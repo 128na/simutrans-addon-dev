@@ -26,9 +26,9 @@
 - 確認画像（2026-11-27、`sim-WinGDI64-OTRPv64.exe`、`flat_512_left_v64.sve`。4 つの向きの車庫を超電導+ガイド・チューブ式+チューブ・ガイド無し・チューブ無しで建てた）: `docs/maglev394_depot_before.png`・`maglev394_depot_after.png`（128）、`maglev394_256_depot_before.png`・`maglev394_256_depot_after.png`（pak256poc）。車庫は高架の上にも建つ（z=2 の高架の行き止まりに `build_depot` が通る。2026-11-27 に同じ版で確かめた）ので、高架も同じにした: `maglev394_elev_depot.png`（128 の前後）・`maglev394_256_elev_depot.png`（256 の後）。トンネルの中の車庫は確かめていない
 - 代わりに、車庫の無い行き止まり（線の端・終点の駅）に車両がいるとき、車両は手前の側壁・端の壁より手前に描かれる（`docs/maglev394_dead_end.png`）。直線・曲がり・T 字・十字・坂は今までどおり。車庫のあるタイルだけ変える手段は本体に無い（way と車庫の絵は別の物で、way の手前の絵が建物より後に描かれる）
 - チューブの輪は半径が車庫の入口より大きく、入口の隣のタイルの手前の輪は車庫に少し重なって見える（隣のタイルの絵。変えていない）
-- 直線（`ns`・`ew`）の手前の壁は、切り口の裏面を描かない（`cull_straight_wall_ends`。#413）。行き止まりのコマの手前の壁を奥の絵に移すと、隣の直線の手前の壁の切り口（暗い面）が端の壁の上に縦の線で見えた
+- 直線・T字・十字・坂の手前の壁は、切り口の裏面を描かない（`cull_straight_wall_ends`。#413）。行き止まりのコマの手前の壁を奥の絵に移すと、隣のコマの手前の壁の切り口（暗い面）が端の壁の上に縦の線で見えた。斜め・カーブのコマは、裏面を消すと草が出る恐れがあるので外した（斜めの区間の継ぎ目の細い縦線は #394 より前からあり、今回は変えていない）
 - 行き止まりの近くのチューブの輪は、脚が防音壁の上に少し長く見える（地上の way-object は way の絵より後に描かれるため。#394 より前との違い）。輪を欠けさせないと隠せないので変えていない（`docs/maglev413_tube.png`）
-- 確認画像（2026-12-01、`sim-WinGDI64-OTRPv64.exe`、`flat_512_left_v64.sve`）: `docs/maglev413_ends.png`・`maglev413_ends_snow.png`・`maglev413_ends_elev.png`（128 の前後）、`maglev413_256_ends.png`・`maglev413_256_depot.png`（pak256poc）、`maglev413_depot.png`（車庫の重なりは直ったまま）
+- 確認画像（2026-12-01、`sim-WinGDI64-OTRPv64.exe`、`flat_512_left_v64.sve`）: `docs/maglev413_ends.png`・`maglev413_ends_snow.png`・`maglev413_ends_elev.png`（128 の前後）、`maglev413_256_ends.png`・`maglev413_256_depot.png`（pak256poc）、`maglev413_depot.png`（車庫の重なりは直ったまま）、`maglev413_junctions.png`（行き止まりの隣がカーブ・T字・十字・坂）、`maglev413_guide_icon.png`（アイコン・カーソル）
 
 ### 超電導
 

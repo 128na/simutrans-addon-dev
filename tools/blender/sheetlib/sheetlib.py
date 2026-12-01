@@ -1202,8 +1202,10 @@ def _track_sheet(profile="new"):
                 cells[(pos[0] + row0, pos[1])], front = render_layers(cname, obs, split, own_exits, mask_slope, cy,
                                                                       prof["spill"], prof.get("rise", WALL_RISE), prof.get("solid", False),
                                                                       lower, frame=near_frame(name, paths, origin),
-                                                                      # 直線の手前の壁の切り口は、隣の行き止まりの奥の壁の上に暗い縦線になる（#413）
-                                                                      cull_straight_wall_ends=bool(prof.get("ends_behind")) and name in ("ns", "ew"))
+                                                                      # 行き止まりの隣のコマ（直線・T字・十字・坂）の手前の壁の切り口は、行き止まりの奥の壁の上に
+                                                                      # 暗い縦線になる（#413）。斜め・カーブのコマは、裏面を消すと草が出る恐れがあるので外す
+                                                                      cull_straight_wall_ends=bool(prof.get("ends_behind"))
+                                                                      and not name.startswith(("diag_", "curve_", "close")))
                 if front:
                     cells[(pos[0] + row0 + prof["front_row"], pos[1])] = front
             else:
