@@ -15,9 +15,9 @@
 import argparse
 import glob
 import os
-import re
 import sys
 
+from check_lib import dat_blocks
 from ex_graft import DONOR_SUFFIX
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,14 +27,14 @@ MARKS = {"ja": "（AMI", "en": "(AMI"}
 
 
 def dat_names():
+    """dat の全部の name= の値。read_dats は使わない: --- を忘れた dat で前の名前が消える。値の空白を落とさず、= の前に空白のある
+    行も拾わない（書き損じを訳との食い違いとして落とす）。提供用の物はファイル（check_lib の DONOR_DAT）でなく名前の末尾で除く
+    （そのファイルに別の名前の物が混ざっても訳を求める）"""
     names = set()
     for d in SRC_DIRS:
         for path in glob.glob(os.path.join(HERE, d, "*.dat")):
-            with open(path, encoding="utf8") as f:
-                for line in f:
-                    m = re.match(r"(?i)name=(.*)$", line.strip())
-                    if m and not m[1].endswith(DONOR_SUFFIX):
-                        names.add(m[1])
+            for block in dat_blocks(path):
+                names.update(v for k, v in block if k.lower() == "name" and not v.endswith(DONOR_SUFFIX))
     return names
 
 

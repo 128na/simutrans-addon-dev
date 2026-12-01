@@ -18,9 +18,10 @@ import os
 import re
 import sys
 
+from check_lib import DONOR_DAT, dat_blocks
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 NUT = os.path.join(HERE, "ingame", "beta_check.nut")
-SKIP = "ex_donors.dat"
 KEYS = ("obj", "name", "waytype", "type", "own_waytype")
 ELECTRIC_NAME = re.compile(r"_(catenary|power|guide)")  # way-object だけに当てる
 NEEDS = {  # 敷き方（obj、building は obj と type） → waytype が要る表
@@ -32,17 +33,17 @@ NEEDS = {  # 敷き方（obj、building は obj と type） → waytype が要�
 
 
 def dat_items():
-    """[(ファイル名, [物ごとの {キー: 値}])]"""
+    """[(ファイル名, [物ごとの {キー: 値}])]。read_dats は使わず、物を --- でなく obj= の行で分ける（beta_check.sh の awk に合わせる）:
+    --- を忘れて 2 つ続いた dat も 2 個と数え、物の無い dat も 0 個として出して、「1 つの dat は 1 つの物」で落とす"""
     result = []
     for path in sorted(glob.glob(os.path.join(HERE, "src", "*.dat"))):
-        if os.path.basename(path) == SKIP:
+        if os.path.basename(path) == DONOR_DAT:
             continue
         objs = []
-        with open(path, encoding="utf8") as f:
-            for line in f:
-                key, sep, value = line.strip().partition("=")
+        for block in dat_blocks(path):
+            for key, value in block:
                 key = key.lower()
-                if not sep or key not in KEYS:
+                if key not in KEYS:
                     continue
                 if key == "obj":
                     objs.append({})

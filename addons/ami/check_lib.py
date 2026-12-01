@@ -22,25 +22,37 @@ REF_OFFSET = re.compile(r"^>?\s*[A-Za-z0-9_\-]+\.\d+\.\d+\s*(?:,\s*(-?\d+)\s*,\s
 
 
 # ---------------------------------------------------------------- dat
+# dat の行の読みは dat_blocks の 1 か所（#303・#421）。物ごとの dict でよい検査は read_dats を使う。read_dats は 1 つの塊の同じキーを
+# 後の値で上書きするので、--- を忘れて 2 つの物が続いた dat は 1 つの物に見える。それで見落とす検査（物を数える・名前を全部拾う）は
+# dat_blocks の並びを自分で見る
+DONOR_DAT = "ex_donors.dat"  # 分岐の追加画像の提供用の dat（blender/ami_dat.py の EX_DONORS_DAT）。配る物を見る検査は除く
+
+
+def dat_blocks(path):
+    """dat を - で始まる行（---）で分けた塊の並び。塊は行の順の (キー, 値)。前後の空白を落とした行を最初の = で分けただけで、
+    キーの大文字・= の前後の空白は呼ぶ側が扱う。空行・# の行・= の無い行は入れない。空の塊も残す（最初の塊は最初の区切りより前）"""
+    blocks = [[]]
+    with open(path, encoding="utf8") as f:
+        lines = f.read().splitlines()
+    for line in lines:
+        line = line.strip()
+        if line.startswith("-"):
+            blocks.append([])
+        elif line and not line.startswith("#") and "=" in line:
+            blocks[-1].append(tuple(line.split("=", 1)))
+    return blocks
+
+
 def read_dats(src):
-    """src の dat を読み、物ごとに {name, obj, waytype, file, keys: {キー: 値}} を返す。1 つのファイルに --- で分けて複数の物が入ってよい"""
+    """src の dat を読み、物ごとに {name, obj, waytype, file, keys: {キー: 値}} を返す。1 つのファイルに --- で分けて複数の物が入ってよい。
+    キーは小文字にし、キーと値の前後の空白は落とす"""
     objs = []
     for path in sorted(glob.glob(os.path.join(src, "*.dat"))):
-        block = {}
-        with open(path, encoding="utf8") as f:
-            lines = f.read().splitlines()
-        for line in lines + ["---"]:
-            line = line.strip()
-            if line.startswith("-"):
-                if block:
-                    objs.append(dict(name=block.get("name", "?"), obj=block.get("obj"), waytype=block.get("waytype"),
-                                     file=os.path.basename(path), keys=block))
-                block = {}
-                continue
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            block[k.strip().lower()] = v.strip()
+        for pairs in dat_blocks(path):
+            block = {k.strip().lower(): v.strip() for k, v in pairs}
+            if block:
+                objs.append(dict(name=block.get("name", "?"), obj=block.get("obj"), waytype=block.get("waytype"),
+                                 file=os.path.basename(path), keys=block))
     return objs
 
 
