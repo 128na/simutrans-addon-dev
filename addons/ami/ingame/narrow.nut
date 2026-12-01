@@ -2,14 +2,16 @@
 // 区画（原点 OX・OY から。30 の木のまくらぎ ami_narrow_wood は y +0〜、60 の砕石 ami_narrow_ballast は y +14〜）:
 //   輪（角 4 つ。北の辺に車庫の口の T字と、輪を横切る十字）・斜め・行き止まり・坂（1 段の丘を東西に越える）
 //   60 だけ: トンネル（東西。丘の両側に地上の版をつなぐ）
-//   比べ（y +10〜12）: 30・60・在来線を平行に並べる（撮る所は narrow.sh の compare。ZOOM=1 で寄せる）
+//   比べ（y +10〜12）: 30・60・在来線を平行に並べる（撮る所は sample_spots.sh の NARROW_SPOTS の compare。ZOOM=1 で寄せる）
 // 車両は、輪の車庫（60 の輪）から、狭軌の車両（1 両で走れる物）を回す。無ければ返り値に「no narrowgauge vehicle」と出す。
-// 降雪側（x=256〜）に敷くときは narrow.sh が OX に 256 を足し、敷いた後に一帯を降雪に塗る。
-// 返り値: 失敗した所と、車両の名前（[v] の行）
+// 降雪側（x=256〜）に敷くときは narrow.sh・sample_parallel.sh が OX に 256 を足して SNOW を 0 にし、敷いた後に一帯を降雪に塗る。
+// 返り値: 先頭が ok（全部できた）か check（失敗した所の行が続く）。その後ろに車両の名前（[v] の行）か「no narrowgauge vehicle」
 local OX = 20;
 local OY = 20;
+local SNOW = 9;  // 0 で区画を降雪に塗る（narrow.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
 local pl = player_x(0);
 local report = "";
+local info = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
 function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
 function way(tag, w, a, b) { r(tag, command_x.build_way(pl, a, b, w, true)); }
@@ -55,7 +57,7 @@ for (local i = 0; i < 3; i++) {
 // ---- 車庫（30・60 の輪の口）
 local depot = null;
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == "ami_narrow_depot") depot = d;
-if (depot == null) return report + "no ami_narrow_depot\n";
+if (depot == null) return "check\n" + report + "no ami_narrow_depot\n";
 foreach (t in TYPES) r(t[0] + " depot", command_x.build_depot(pl, c(1, t[1] + 2), depot));
 
 // ---- 車両（両方の輪で、1 両ずつ）
@@ -63,7 +65,7 @@ local set = null;
 foreach (e in vehicle_desc_x.get_available_vehicles(wt_narrowgauge))
   if (set == null && e.can_be_first() && e.can_be_last() && !e.needs_electrification()) set = e;
 if (set == null) {
-  report += "no narrowgauge vehicle\n";
+  info += "no narrowgauge vehicle\n";
 } else {
   foreach (t in TYPES) {
     local d = depot_x(OX + 1, OY + t[1] + 2, 0);
@@ -71,10 +73,11 @@ if (set == null) {
     local list = d.get_convoy_list();
     local cnv = list[list.len() - 1];
     cnv.change_schedule(pl, schedule_x(wt_narrowgauge, [schedule_entry_x(c(12, t[1] + 8), 0, 0), schedule_entry_x(c(3, t[1] + 8), 0, 0)]));
-    r(t[0] + " start", d.start_convoy(pl, cnv));
+    local started = d.start_convoy(pl, cnv);
+    if (started != true) r(t[0] + " start", started);
   }
-  report += "[v] " + set.get_name() + "\n";
+  info += "[v] " + set.get_name() + "\n";
 }
-if (OX >= 256) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(48, 26), "7"));
+if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(48, 26), "7"));
 gui.close_all_windows();
-return report;
+return (report == "" ? "ok\n" : "check\n" + report) + info;

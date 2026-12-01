@@ -16,6 +16,7 @@ WORK="work/crossover_game/$PORT"
 OX=20; OY=20; SET_DY=22; MODE_DX=20
 [ "$SNOW" = 1 ] && OX=$((OX + 256))
 NUT_SED="s/^local OX = 20;/local OX = $OX;/"
+[ "$SNOW" = 1 ] && NUT_SED="$NUT_SED;s/^local SNOW = 9;/local SNOW = 0;/"
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
 

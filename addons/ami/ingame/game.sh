@@ -9,6 +9,8 @@
 #   PORT=47300 bash ingame/game.sh STOP                                                    … 閉じて写しを消す
 # 道路の見本（road_sample.nut）は ROAD_NAMES="ami_road_expressway"・CLIMATES="snow" で種類・気候を絞れる（空白区切り。既定は全部）
 # NUT の中の行頭の「local OX = <数>;」は、OX を渡すとその値に置き換える（降雪側に同じ見本を敷くとき）
+# SNOW=1 は、行頭の「local SNOW = 9;」を 0 に置き換えて、敷いた後に降雪に塗る（#373。置き場所では決まらないので、降雪側は OX=276 SNOW=1
+# のように両方を渡す）。その行の無い NUT では止まる
 #   ほかの ingame/ のスクリプトと同じ形の STOP=1・RUN=1・CAPTURE=1（環境変数）も同じに扱う（#326。以前は環境変数の STOP=1 を見ずに
 #   起動の側へ進み、ゲームが止まらなかった。#208）。PORT が無いと何もせずに止まる
 PORT=${PORT:?PORT を指定する（閉じるときも、起動したときと同じ PORT を渡す）}
@@ -25,6 +27,10 @@ GAME_TAG=game
 script_of() {
   local sed_ox=()
   [ -n "$OX" ] && sed_ox=(-e "s/^local OX = [0-9]*;/local OX = $OX;/")
+  if [ "$SNOW" = 1 ]; then
+    grep -q '^local SNOW = 9;' "$1" || { echo "SNOW=1 は、行頭に local SNOW = 9; のある NUT だけに効く: $1" >&2; exit 1; }
+    sed_ox+=(-e "s/^local SNOW = 9;/local SNOW = 0;/")
+  fi
   # 道路の見本の絞り込み（#208）: ROAD_NAMES="ami_road_general ..."・CLIMATES="temperate snow"
   if [ -n "$ROAD_NAMES$CLIMATES" ]; then
     case "$1" in *road_sample.nut) ;; *) echo "ROAD_NAMES・CLIMATES は road_sample.nut だけに効く: $1" >&2; exit 1 ;; esac

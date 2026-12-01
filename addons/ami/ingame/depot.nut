@@ -3,10 +3,11 @@
 // 組の中: 道の出る向き 南・東・北・西（layout 0〜3。simtool.cc の tool_depot_aux）の 4 つを、画面 1 枚に入るよう 2×2 に置く（POS）。
 //   道は車庫から出る向きへ STUB タイル延ばす（車庫のタイルは行き止まり）。
 // 最後の行（VEH）は、道が南と東へ出る車庫に車両を 1 編成ずつ入れておく（出すのは depot.sh の CAPTURE=1 VEH=1。手前の絵が車両の上に描かれるのを見る）。
-// 降雪側（x=256〜）に敷くときは depot.sh が OX に 256 を足し、敷いた後に一帯を降雪に塗る。
+// 降雪側（x=256〜）に敷くときは depot.sh が OX に 256 を足して SNOW を 0 にし、敷いた後に一帯を降雪に塗る。
 // 返り値: 失敗した所と、建てた車庫の名前・layout（[d] の行）
 local OX = 20;
 local OY = 20;
+local SNOW = 9;  // 0 で区画を降雪に塗る（depot.sh の SNOW=1、catalog.py の降雪側が書き換える）
 local ROW_DY = 12;
 local DIR_DX = 8;  // 車両の行の間隔
 local STUB = 2;
@@ -73,6 +74,6 @@ foreach (vi, v in VEH) {
     report += "[v] " + v.name + " " + di + " (" + p.x + "," + p.y + ") " + veh.get_name() + "\n";
   }
 }
-if (OX >= 256) r("climate", command_x(tool_set_climate).work(pl, c(OX - 2, OY - 2), c(OX + 6 * DIR_DX * 2, vy + 14), "7"));
+if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(OX - 2, OY - 2), c(OX + 6 * DIR_DX * 2, vy + 14), "7"));
 gui.close_all_windows();
 return report;

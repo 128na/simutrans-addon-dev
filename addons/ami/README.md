@@ -269,7 +269,7 @@ GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/sample_check.sh
 - 高架は地上の区画の東 80 に敷く（`sample.nut` の `ELEVATED`）。区画の並びは基盤の版と同じで、高架の 4 版に壁の 4 版を重ね、真下に橋脚の way を敷く。その南に区画 WV（区画 W の並びを高架で）・WVE（区画 WE の並びを高架で）・高架に架線つきの壁の single・区画 J（高架と地上のつなぎ目）。`[check]` の行の高架の名前の後ろの ` / ami_pier_rail` は、真下の地面の橋脚の way（`(2)` は 2 本）
 - 撮るのは `PORT=<ポート> bash ingame/sample_capture.sh`（`work/sample/ に温暖側・降雪側の区画ごと）。レイアウト検証用モードの pak は `PAK=work/layout/dist/ami.pak` で入れ、`OUT=work/sample_layout` で撮る。終わったら `dist/ami.pak` を入れ直す
 - 全区画をまとめて撮るときは `GAME_DIR=<検証用のフォルダ> TRACK=ami_rail_slab bash ingame/sample_parallel.sh`。8 台のゲームを `work/parallel/` の写しで起動し、見本を敷いて撮り、閉じる。208 画面が準備込みで約 40 秒。`sample_check.sh` は要らず、`GAME_DIR` には書き込まない。台数は `JOBS`
-- モノレールの見本も同じ道具で撮る（#388）: 跨座式は `NUT=ingame/monorail.nut`、懸垂式は `NUT=ingame/suspended_sample.nut`。どちらも原点が 1 つなので、`SEASONS` の原点ごとに敷き直す（`sample_spots.sh` の `PER_SEASON`。懸垂式の原点の y は 24）。車両は `EXTRA_PAKS` で写しにだけ足す。4 台で跨座式の 20 画面が約 70 秒、懸垂式の 50 画面が約 50 秒（2026-11-27）
+- 狭軌・リニア・モノレールの見本も同じ道具で撮る（#388・#373）: `NUT=ingame/narrow.nut`・`ingame/maglev.nut`、跨座式は `ingame/monorail.nut`、懸垂式は `ingame/suspended_sample.nut`。どれも原点が 1 つなので、`SEASONS` の原点ごとに敷き直す（`sample_spots.sh` の `PER_SEASON`。懸垂式の原点の y は 24）。名前が `snow` で始まる原点は降雪に塗る。車両は `EXTRA_PAKS` で写しにだけ足す。4 台で跨座式の 20 画面が約 70 秒、懸垂式の 50 画面が約 50 秒（2026-11-27）
 - **256 のタイル**でも `sample_parallel.sh`・`before_after.sh` が使える（#388。2026-11-27 に `pak256poc` で確かめた。pak256 の本物の pak セットでは試していない）。`SHEET_PAK_SIZE=256` で描いて組んだ pak（`dist256/`）を、`PAKSET=pak256poc PAKSET_SRC=<検証用のフォルダ>/pak256poc PAK=dist256/ami.pak` で渡す（`before_after.sh` は `PAK` の代わりに `PAKDIR*` と `PAKS`）。`PAKSET_SRC` は 1.6GB の pak を写さずにジャンクション（読むだけ）にする指定で、台ごとに作り、撮り終えたら外す。
   - 画面は 128 と同じ 704×560 なので、写るタイルは約半分の幅になる。128 と同じ範囲を撮るには `GAME_ARGS="-screensize 1408x1120"`（画像も 1408×1120）
   - 生活道路の見本は 2 台の 8 画面が約 40 秒。起動を待つ回数を増やす `GAME_WAIT=120` を付けた
@@ -351,7 +351,7 @@ GAME_DIR=<検証用のフォルダ> NUT=ingame/sidewalk_sample.nut OUT=work/side
 
 ```bash
 GAME_DIR=<検証用のフォルダ> PORT=47300 NUT=ingame/sidewalk_struct.nut bash ingame/game.sh
-PORT=47300 OX=276 NUT=ingame/sidewalk_struct.nut bash ingame/game.sh RUN   # 降雪側
+PORT=47300 OX=276 SNOW=1 NUT=ingame/sidewalk_struct.nut bash ingame/game.sh RUN   # 降雪側（SNOW=1 が降雪に塗る）
 PORT=47300 OUT=work/sw119 SPOTS="F1:22:37 E1:25:48" bash ingame/game.sh CAPTURE
 PORT=47300 bash ingame/game.sh STOP
 ```
@@ -386,7 +386,7 @@ PORT=47300 bash ingame/game.sh STOP
 - 作り方（アドオンのディレクトリで。`python -X utf8 build.py` で `dist/` に pak を作っておく）:
   `GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh ALL`
   写し（`work/catalog_game/<PORT>/`）を `settings.xml.v64` で起動し、AMI の pak（`ami.pak` と `ami_rail_old.pak`）だけを入れて、[`ingame/catalog.py`](ingame/catalog.py) で棚を敷き、`world.save_game` で保存して `GAME_DIR/save/ami_catalog.sve` に置く（読み取り専用。既にあれば止まる）。終わったら `PORT=47500 STOP=1 bash ingame/catalog.sh` で閉じる。
-- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除いて、今は 291 個）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。
+- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除いて、今は 291 個）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。あわせて、`ingame/*.nut` に降雪に塗るかを置き場所（`OX` の大小）で決める行があれば止まる（#373）。
 - 軌道・道路の種類は、`blender/catalog.py` の `TRACKS`・`ROADS` から棚に並ぶ（帯の順と y はこの並びで決まる）。ほかの新しい物を足したら、`ingame/catalog.py` の棚（`misc_cells`・`REUSE`。版の形が変わるなら `rail_cells`・`road_cells`）に足して、流し直す。見本が名前を組み立てて敷く物（`"ami_…_" + 版`）は、`catalog.py` の `BUILT` にも書く。踏切は、踏切の見本の way の一覧（`TRACKS`・`ROADS`・`WAYS`）から数える。
 
 | 区画 | y（原点） | x の並び（温暖側。1 マス 14 ごと） |
@@ -407,8 +407,8 @@ y=618〜704 には区画を置かない（`before_after.sh` の `CANAL=1` が、
 - 前後を撮る: [`ingame/before_after.sh`](ingame/before_after.sh)（#197）。カタログの保存データを、前と後の pak の組で別々に起動し、同じ座標を等倍で撮る（`SPOTS_FILE` で座標を渡す。`CANAL=1` で運河・景観の運河を空き地に敷いて、温暖・降雪の両方を撮る）。使い方はスクリプトの冒頭。
   - 複数か所を前後一度に撮る（#227）: `PAKDIR_BEFORE`・`PAKDIR_AFTER` を渡すと、同じ `PORT` で順に 2 回起動して `OUT/before`・`OUT/after` に撮り、`OUT/pairs/` に横に並べる。敷き方は `LAYOUTS_FILE`（NUT と原点・降雪かを 1 行ずつ）、撮る場所は `SPOTS_FILE`（`名前 x y [cx0 cy0 cx1 cy1]`。後ろ 4 つは切り抜きの画素の座標で、最近傍で拡大する。差分から自動では探さない）。書式はスクリプトの冒頭。
 - **地図の大きさに注意**: `ingame/game.sh` の既定の地図（`flat_512_left_v64` など。512 四方）と、`before_after.sh` の地図（`ami_catalog.sve`。1024 四方）は大きさが違う。降雪側は `game.sh` が x=256〜、カタログが x=512〜。見本の座標（`SPOTS` など）を一方から他方へ流用すると、範囲外で止まるか別の所を撮る。座標は、撮る地図で決め直す
-- 運河の見本（`canal.nut`）は、以前は `OX >= 256` で降雪に塗っていたので、カタログの温暖側（x=416）の運河も降雪に塗られていた。降雪に塗るかを `local SNOW`（0 で塗る。`canal.sh` は `SNOW=1`、`catalog.py` は降雪側で 0 に書き換える）で決めるように直した。`ami_catalog.sve` は 2026-11-27 に作り直し、温暖側の運河・懸垂式モノレール・電柱が雪でないことを確かめた（#392。懸垂式と電柱の見本は `OX > 200` で温暖側の x=212 も塗っていたので、`OX >= 256` にした）。
-- 流用した見本は `sidewalk_sample.nut`・`embankment_sample.nut`・`pole_sample.nut`・`roadsign_sample.nut`・`crosswalk_sign_sample.nut`・`marking6_sample.nut`・`marking_sample.nut`・`expwy_marking_sample.nut`・`yard_sample.nut`・`canal.nut`・`depot.nut`・`monorail.nut`・`suspended_sample.nut`・`crossing_sample.nut`・`maglev.nut`・`turntable_sample.nut`・`canal_crossing.nut`・`narrow.nut`・`tram_catenary.nut`・`color_marking_sample.nut`・`scenic_sample.nut`・`stayed.nut`。原点（`ORIGINS`・`OX`・`OY`）を `catalog.py` が書き換えて流す。`OX >= 256` で降雪に塗る見本は、温暖側の原点の x を 256 未満に置く。
+- 運河の見本（`canal.nut`）は、以前は `OX >= 256` で降雪に塗っていたので、カタログの温暖側（x=416）の運河も降雪に塗られていた。降雪に塗るかを `local SNOW`（0 で塗る。`canal.sh` は `SNOW=1`、`catalog.py` は降雪側で 0 に書き換える）で決めるように直した。`ami_catalog.sve` は 2026-11-27 に作り直し、温暖側の運河・懸垂式モノレール・電柱が雪でないことを確かめた（#392。懸垂式と電柱の見本は `OX > 200` で温暖側の x=212 も塗っていたので、`OX >= 256` にした）。#373 で、残っていた置き場所で決める見本もすべて `local SNOW = 9;` の形にした（書き換える側は `game.sh` の `SNOW=1`、各見本の `.sh`、`sample_parallel.sh`、`catalog.py`）。
+- 流用した見本は `sidewalk_sample.nut`・`embankment_sample.nut`・`pole_sample.nut`・`roadsign_sample.nut`・`crosswalk_sign_sample.nut`・`marking6_sample.nut`・`marking_sample.nut`・`expwy_marking_sample.nut`・`yard_sample.nut`・`canal.nut`・`depot.nut`・`monorail.nut`・`suspended_sample.nut`・`crossing_sample.nut`・`maglev.nut`・`turntable_sample.nut`・`canal_crossing.nut`・`narrow.nut`・`tram_catenary.nut`・`color_marking_sample.nut`・`scenic_sample.nut`・`stayed.nut`。原点（`ORIGINS`・`OX`・`OY`）と `SNOW`（降雪に塗るか）を `catalog.py` が書き換えて流す。
 - 分岐の絵の網羅（全方位・近い斜め・坂）は入れていない（撮影用の見本の役目）。ゲーム内の見た目はユーザーが確かめる。
 
 ## 今の決まりごと

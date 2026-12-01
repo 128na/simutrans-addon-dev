@@ -6,10 +6,11 @@
 //   W（x +16〜+24、y +12〜+18）: 歩道 (20,12)-(20,18) を一般道路 (16,15)-(24,15) が横切る（歩道も water なので、水路の踏切が選ばれる）
 // 乗り物: 運河の端に船の車庫を建て、船 1 隻を運河の両端の間で往復させる（H・V に 1 隻ずつ）。
 //         線路・道路は北（V は西）の端に車庫を建て、車両 1 編成を両端の間で往復させる（電化の要らない、いちばん遅いもの）
-// 降雪側（x=256〜）に敷くときは canal_crossing.sh が OX に 256 を足し、敷いた後に一帯を降雪に塗る。
+// 降雪側（x=256〜）に敷くときは canal_crossing.sh が OX に 256 を足して SNOW を 0 にし、敷いた後に一帯を降雪に塗る。
 // 返り値: 失敗した所、[check] の行（踏切のタイルごとの way の名前・踏切か・速さ）、[v] の行（車両）
 local OX = 20;
 local OY = 20;
+local SNOW = 9;  // 0 で区画を降雪に塗る（canal_crossing.sh の SNOW=1、catalog.py の降雪側が書き換える）
 local pl = player_x(0);
 local report = "";
 local WAYS = ["ami_rail_ballast", "ami_rail_concrete", "ami_rail_ladder", "ami_rail_slab",
@@ -101,6 +102,6 @@ foreach (k, name in WAYS) {
   run("H " + name, dn, c(x, 0), wt, c(x, 8), c(x, 1));
   run("V " + name, dn, c(1, y), wt, c(11, y), c(2, y));
 }
-if (OX >= 256) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(62, 52), "7"));
+if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(62, 52), "7"));
 gui.close_all_windows();
 return report;

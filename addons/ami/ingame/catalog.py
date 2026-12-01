@@ -181,8 +181,7 @@ REUSE = [
     ("crossing", "crossing_sample.nut", 8, 480, {}),
     # 約 152×58 マスなので 2 区画ぶん（x 110〜310）を使う。踏切の見本は y=480 の列を x=167 まで使うので、y は 520（#392）
     ("maglev", "maglev.nut", 110, 520, {}),
-    # y=720 の列（#398）。y=618〜704 は before_after.sh の CANAL=1 が空き地として運河を敷くので空ける。canal_crossing.nut と
-    # narrow.nut は OX >= 256 で降雪に塗るので、温暖側の x は 256 未満に置く
+    # y=720 の列（#398）。y=618〜704 は before_after.sh の CANAL=1 が空き地として運河を敷くので空ける
     ("canal_crossing", "canal_crossing.nut", 8, 720, {}),
     ("narrow", "narrow.nut", 110, 720, {}),
     ("tram_catenary", "tram_catenary.nut", 212, 720, {}),
@@ -295,6 +294,21 @@ def coverage():
     return missing
 
 
+def position_snow():
+    """降雪に塗るかを置き場所（OX の大小）で決めている見本の行。見本は「local SNOW = 9;」を書き換える側が 0 にしたときだけ塗る
+    （置き場所で決めると、カタログの温暖側を置く場所が縛られ、置いた所で雪になる。#392・#398・#373）"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = []
+    for f in sorted(os.listdir(here)):
+        if not f.endswith(".nut"):
+            continue
+        with open(os.path.join(here, f), encoding="utf-8") as fp:
+            for i, line in enumerate(fp, 1):
+                if re.search(r"\bOX\s*[<>]=?\s*\d|\d\s*[<>]=?\s*OX\b", line.split("//")[0]):
+                    out.append("%s:%d: %s" % (f, i, line.strip()))
+    return out
+
+
 def draw_map(path, scale=1.5):
     """区画の見取り図（1 マス = scale px。左が温暖側、右が降雪側）を PNG に書く"""
     from PIL import Image, ImageDraw, ImageFont
@@ -355,7 +369,7 @@ def main():
     ap.add_argument("--side", default="both", choices=["both", "temperate", "snow"])
     ap.add_argument("--map", help="区画の見取り図の PNG を書く")
     ap.add_argument("--list", action="store_true")
-    ap.add_argument("--coverage", action="store_true", help="src/ の名前が棚に出てこないものを数える")
+    ap.add_argument("--coverage", action="store_true", help="src/ の名前が棚に出てこないものを数え、雪を置き場所で決める見本が無いかを見る")
     a = ap.parse_args()
     bs = bands()
     if a.map:
@@ -366,7 +380,11 @@ def main():
         for k, n in miss:
             print("[missing]", k, n)
         print("not placed:", len(miss), "/", len(src_names()))
-        return 1 if miss else 0
+        by_pos = position_snow()
+        for line in by_pos:
+            print("[snow by position]", line)
+        print("snow by position:", len(by_pos))
+        return 1 if miss or by_pos else 0
     if a.list:
         for name, (y, cells) in bs.items():
             for i, (cn, _) in enumerate(cells):

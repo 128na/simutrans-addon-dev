@@ -5,11 +5,12 @@
 //   P（y +42〜）: 複線。南北は西の線を back・東の線を front、東西は北の線を back・南の線を front（柱が外側に立つ組）
 //   T（y +50）: トンネル（東西）。丘の両側に地上の版をつなぐ
 // 車両は、電化の要らない monorail の車両（ユーザーが渡した玉野の編成。無ければ 1 両で走れる物）を輪で回す。
-// 降雪側（x=256〜）に敷くときは monorail.sh が OX に 256 を足し、敷いた後に一帯を降雪に塗る。
+// 降雪側（x=256〜）に敷くときは monorail.sh・sample_parallel.sh が OX に 256 を足して SNOW を 0 にし、敷いた後に一帯を降雪に塗る。
 // 返り値: 先頭が ok なら全部敷けた。違えば先頭が check で「名前=[…]」が続く。最後に車両の名前（[v] の行）
 // 使い方: monorail.sh か、sample_parallel.sh に NUT=ingame/monorail.nut（撮る場所は sample_spots.sh の MONORAIL_SPOTS）
 local OX = 20;
 local OY = 20;
+local SNOW = 9;  // 0 で区画を降雪に塗る（monorail.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
 local pl = player_x(0);
 local report = "";
 local info = "";
@@ -87,6 +88,6 @@ if (set.len() == 0) {
   if (started != true) r("start", started);
   foreach (e in set) info += "[v] " + e.get_name() + "\n";
 }
-if (OX >= 256) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(34, 56), "7"));
+if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(34, 56), "7"));
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + info;
