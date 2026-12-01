@@ -157,3 +157,21 @@
 - 見本: `ingame/divider_sample.nut`（撮る場所は `ingame/sample_spots.sh` の `DIVIDER_SPOTS`）。幹線道路と高速道路で（一般道路は基盤・高架が `single` だけなので敷かない。#260）、東西の 4 車線と壁の無い道路の十字（P2）、南北の 4 車線の坂（PN）、壁の無い 4 車線（P0）、3 本並べた道（P3）、高架（PE）、4 車線の輪（R）、近い斜め（PD）を温暖側と降雪側に敷く。残った way-object を `[check]` の行で期待と比べる（違えば返り値の先頭が `check`）
 - ADR 0008 との違い（2026-11-21、ユーザーの指定による。決めた理由は [ADR 0010](../../../../docs/adr/0010-ami-divider-between-two-road-tiles.md)）: ADR は「分離帯だけの版を道路の `center` に置く」としていたが、分離帯の位置を 1 タイルの中心線でなく 2 タイルの境にしたので、版は `front_divider`・`center_divider`（と `twin_divider`）にした。`single_divider`・`back_divider` は作らない（1 タイルの道の中心線の分離帯は、一般の道路には要らない）
 - 後から足せるもの（今は作らない）: 植え込みの分離帯、暫定 2 車線の高速道路用の、1 タイルの中心線に立てる簡易な柵・ワイヤーの分離帯
+
+## 斜張橋の作り（#382）
+
+高架の線路・道路の脇に主塔・ケーブル・桁を足して、斜張橋に見せる way。決めた理由は [ADR 0019](../../../../docs/adr/0019-ami-cable-stayed-dressing.md)。作りは SIS の橋（手前と奥の 2 物を両側に敷く）と同じで、画像と dat は使わず AMI の描画で描く。
+
+- 物（4 つ）: `ami_stayed_rail_front`・`ami_stayed_rail_back`・`ami_stayed_road_front`・`ami_stayed_road_back`。`maglev_track`・`system_type=1`・速さ 1。`ami_scenery.pak`。名前の訳は `release/text/ja_ami.tab`・`en_ami.tab`
+- 敷き方: 本線の両脇の列に、手前の列（東西の線は南、南北の線は東）は `front`、奥の列は `back` を敷く。西（南北なら北）の端から 7 タイルを 0〜6 番とする
+  1. 0 番を 1 段、3 番を 2 段、6 番を 1 段上げる
+  2. 1・2・4・5 番を坂にする。東西: 1 は 1 段で西が高い、2 は 2 段で東が高い、4 は 2 段で西が高い、5 は 1 段で東が高い。南北は西を北、東を南に読み替える（スクリプトの坂の番号は東西 `28`・`24`・`56`・`12`、南北 `36`・`8`・`72`・`4`）
+  3. 0 番から 6 番まで一度に引く
+  4. 地面を平らに戻す。高架のタイルは坂の形を保つので、絵は残る
+- 絵の選び方: 平らな向きと坂の絵の番号。東西は `image[e]`・`imageup[9]`・`imageup2[6]`・`image[ew]`・`imageup2[9]`・`imageup[6]`・`image[w]`、南北は `image[s]`・`imageup[12]`・`imageup2[3]`・`image[ns]`・`imageup2[12]`・`imageup[3]`・`image[n]`。夏と雪。1 タイル（`image[-]`）は主塔のタイルの絵、曲がり・T字・十字は絵が無い
+- 道路・線路のあるタイルは坂にできないので、橋を先に敷いてから下に道路を通す。水面の上は、水面を盛り上げて同じ手順で敷き、水面に戻す
+- 本線の線路・道路は橋につながらない。リニアの本線は橋の端のタイルにつながる（つながっても速さ 1）。7 タイルの橋の端は本線より 1 段高いので、同じ高さの線は直接つながらない
+- 描くのは `tools/blender/sheetlib/stayed.py`。タイルごとに橋の全体を動かして描き、本線の側へ寄せた位置の画面の縦の帯だけを残す（形をタイルの境で切らないので、境に段が出ない）。寸法は同じファイルの `STAYED_` の定数。寄せる量 `STAYED_V` は、道路用が自分のタイルの縁（0.5）、線路用が手前 0.75・奥 0.80（本線のタイルへはみ出す）。雪の絵は桁と主塔の頭に雪を載せ、ケーブルを灰色にする
+- 値（仮）: 費用 3000、維持費 60、登場 1900、速さ 1（`blender/ami_dat.py` の `STAYED_VALUES`）
+- 見本: `ingame/stayed.nut`（`ingame/stayed.sh` で流す。降雪側は気候を先に塗ってから敷く。後から塗っても高架の way の絵は季節の変わり目まで描き直されなかった）。撮った画面は `docs/382_overview.png`・`382_snow.png`・`382_zoom_tower.png`・`382_zoom_end.png`・`382_vehicles.png`・`382_neighbors.png`・`382_catalog.png`
+- 手前と奥の入れ替え・線路用と道路用の入れ替え・地図の回転の見え方は `docs/382_neighbors.png` と [ADR 0019](../../../../docs/adr/0019-ami-cable-stayed-dressing.md) の「影響・トレードオフ」

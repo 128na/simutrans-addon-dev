@@ -56,6 +56,7 @@ way 系アドオンを作るときに、既存のアドオンや本家のどこ�
 | 命名 | `../refs/iss/docs/spec/index.md`、`../refs/sis/standards/SIStandards.xlsx`、`../refs/trackSet/readme.txt` |
 | 層の合成の定義 | `../refs/iss/src/definitions.json`、`../refs/iss/docs/spec/definition.md`、`../refs/iss/py/libs/imageManager.py` |
 | 同じレールを版ごとに展開する方法 | `../refs/iss/src/definitions.json` の `standard_slab_*`（レール層に配置のマスクと壁の層を重ねる） |
+| 橋に見せる飾り（斜張橋・アーチ） | `../refs/sis/bridge/Concrete_Bridge_Extradosed/`・`Steel_Bridge_Arch/`（敷き方の図は `misc/`）、`../refs/iss/src/util/bridge/bridge.dat` と `../refs/iss/docs/technique/bridge.png` | SIS は手前と奥の 2 物を両側に敷き、地形の凹凸で坂の絵を使い分ける。SIS は CC BY-NC-SA 4.0 なので見るだけ（#382。[ADR 0019](../adr/0019-ami-cable-stayed-dressing.md)） |
 | way と way-object の分け方 | `../refs/sis/bridge/Steel_Bridge_Pier/Metal_p1-01/SIS_SteelBridge_Pier1_E01_ds.dat` |
 | dat の生成 | `../refs/rtx/jinja.py`、`../refs/rtx/workspace/dat.j2`、`../refs/rtx/workspace/projects.yml` |
 | 車両の大きさ | `../refs/pak128/vehicles/` のシートを測る |

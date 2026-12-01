@@ -497,6 +497,14 @@ ami_sign_speed_80
 最高速度 80 km/h の標識（AMI。飾りで、速度は変わらない）
 ami_sign_stop
 一時停止の標識（AMI。飾り）
+ami_stayed_rail_back
+斜張橋の飾り・7マス（線路用・奥の列）（AMI）
+ami_stayed_rail_front
+斜張橋の飾り・7マス（線路用・手前の列）（AMI）
+ami_stayed_road_back
+斜張橋の飾り・7マス（道路用・奥の列）（AMI）
+ami_stayed_road_front
+斜張橋の飾り・7マス（道路用・手前の列）（AMI）
 ami_tram
 路面軌道（AMI）
 ami_tram_catenary

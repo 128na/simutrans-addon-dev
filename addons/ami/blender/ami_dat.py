@@ -537,6 +537,34 @@ def describe_dat_text(name, color, elevated):
     return NL.join(out) + NL
 
 
+# 斜張橋に見せる補助の way（#382。ADR 0019）: maglev_track の高架の way。速さ 1（本線のリニアが端につながっても速く走れない）。
+# 費用・維持費は 1 タイルあたりで、線路の壁と同じ値
+STAYED_VALUES = dict(waytype="maglev_track", cost=3000, maintenance=60, intro_year=1900, topspeed=1)
+# 絵の並び（sheetlib の stayed の STAYED_BASES と対）: 西→東（南北は北→南）のタイルの順のキー。行は 東西・南北、季節は 2 行下
+STAYED_KEYS = (("image[e]", "imageup[9]", "imageup2[6]", "image[ew]", "imageup2[9]", "imageup[6]", "image[w]"),
+               ("image[s]", "imageup[12]", "imageup2[3]", "image[ns]", "imageup2[12]", "imageup[3]", "image[n]"))
+# 敷き方に無い向き（曲がり・T字・十字・1 タイル）は絵を持たない
+STAYED_UNUSED = ("[-]", "[ne]", "[nw]", "[se]", "[sw]", "[nse]", "[new]", "[nsw]", "[sew]", "[nsew]")
+
+
+def stayed_dat_text(name, host, side):
+    """斜張橋に見せる way の dat。シートの行は 夏の東西・夏の南北・雪の東西・雪の南北、列がタイル。アイコン・カーソルは (0,8)・(1,8)"""
+    v = STAYED_VALUES
+    label = f"{'線路' if host == 'rail' else '道路'}の高架の{'手前（南・東の列）' if side == 'front' else '奥（北・西の列）'}"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。斜張橋に見せる補助の way（{label}）。シートは blender/render.py が描く",
+                "way", name, v["intro_year"],
+                after=[f"waytype={v['waytype']}", f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"topspeed={v['topspeed']}",
+                       "system_type=1", f"icon=> {name}.0.8", f"cursor={name}.1.8,{OFFSET}"])
+    for season in (0, 1):
+        for direction, keys in enumerate(STAYED_KEYS):
+            for tile, key in enumerate(keys):
+                out.append(f"{key}[{season}]={name}.{season * 2 + direction}.{tile},{OFFSET}")
+        # つながりの無い 1 タイルは主塔のある真ん中のタイルの絵（置き間違いが見えるように。makeobj は image[-] の有無で雪の絵の有無を見る）
+        out.append(f"image[-][{season}]={name}.{season * 2}.3,{OFFSET}")
+        out += [f"image{idx}[{season}]=-" for idx in STAYED_UNUSED if idx != "[-]"]
+    return NL.join(out) + NL
+
+
 # 多車線と交差点の路面表示の way（#187。ADR 0012）: 道路に重ねて敷く白線と路面の way。waytype は橋脚・盛土と同じ tram_track、速さ 1
 # （路面軌道・線路とつながっても速く走れない。車の速さは変わらない）。値は橋脚・盛土と同じ（ADR 0012）
 MARKING_VALUES = dict(waytype="tram_track", cost=1000, maintenance=100, intro_year=1900, topspeed=1)
@@ -849,6 +877,8 @@ def write_all():
         put(name, embankment_building_dat_text(name))
     for name, (color, elevated) in catalog.DESCRIBES.items():
         put(name, describe_dat_text(name, color, elevated))
+    for name, (host, side) in catalog.STAYEDS.items():
+        put(name, stayed_dat_text(name, host, side))
     # 分岐の追加画像の提供用の物（build.py が別の pak に作り、ex_graft.py で写す）。1 つの dat に --- で区切って並べる
     donors = [dat_text(n, BUILT[n], donor=True) for n in EX_WAYS]
     donors += [wall_dat_text(n, CATENARY.get(n, n), catenary=True, donor=True, tram=n == catalog.TRAM_CATENARY) for n in EX_WAYOBJS]
