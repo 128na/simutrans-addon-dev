@@ -206,6 +206,13 @@ def b_edge(R, render):
 
 
 @leaf
+def b_edge2(R, render):
+    """b_edge の雪の絵の帯を淡くする（雪の上の暗い 2 本線を避ける）"""
+    b_edge(R, render)
+    _snow(R, BM, mag_beam_edge=("w6_snow_edge", (0.66, 0.68, 0.72), 0.9))
+
+
+@leaf
 def b_slit(R, render):
     """桁の側面（上の板の下）を暗い鋼にして、T 字の腹との段を見せる"""
     _swap(R, BM, "mag_beam", material=("w6_flange", (0.40, 0.42, 0.45), 0.7))
@@ -630,6 +637,10 @@ ROUND_SETTINGS["2"] = ("g_bed", "g_panel", "u_coil", "u_white", "b_edge", "b_top
 
 ROUND_SETTINGS["3"] = ("g_bed", "g_panel", "u_coil", "u_white", "b_edge", "b_top", "t_curb2", "t_matte", "n_snow2", "r_snow", "r_isle", "r_wear2",
                        "e_open", "e_lip", "s_bed", "m_shadow2")
+
+# 4: 3 から、壁と桁の継ぎ目（#83・#78 の決定に関わる）と m_shadow2 を外し、雪の縁を淡くした版（おすすめ）
+ROUND_SETTINGS["4"] = ("g_bed", "g_coping", "u_coil", "u_white", "b_edge2", "b_stain", "t_curb2", "t_matte", "n_snow2", "r_snow", "r_isle", "r_wear2",
+                       "e_open", "e_lip", "s_bed")
 
 
 def patch_dat(text, n):
