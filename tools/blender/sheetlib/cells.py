@@ -360,7 +360,9 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
     cull_diag_wall_ends なら、画面で縦向きの斜めのタイルの側壁を裏面を描かずに描く（_cull_diag_wall_ends）。タイルの境で切り口の面を取った壁
     （open_ends）は、取った口から壁の中が暗く見える。隣のタイルの壁が後から描かれれば隠れるが、斜めのタイルの手前の絵
     （frontdiagonal）は、隣の行き止まりの奥の壁の絵より後に描かれ、角に暗い縦線（約 1×3px）が出た（AMI #63、2026-11-21）。
-    裏面を描かなければ口は透明になり、隣の絵が見える"""
+    裏面を描かなければ口は透明になり、隣の絵が見える。
+    cull_straight_wall_ends なら、手前の絵にする側壁の全部を裏面を描かずに描く（行き止まりの手前の壁を奥の絵に描く版の、行き止まりでないコマ。
+    AMI #413）。cull_diag_wall_ends と一緒には使わない"""
     tall = [ob for ob in obs if ob.get("tall")]
     body = [ob for ob in obs if not ob.get("tall")]
     for ob in tall:
