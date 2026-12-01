@@ -1,4 +1,4 @@
-// AMI の歩道の種類・高架の歩道・歩道の柵の見本（#119）。ingame/game.sh で flat_512_left_v64.sve に流す（降雪側は OX=276 を渡す。敷いた後に一帯を降雪に塗る）。
+// AMI の歩道の種類・高架の歩道・歩道の柵の見本（#119）。ingame/game.sh で flat_512_left_v64.sve に流す（降雪側は OX=276 SNOW=1 を渡す。敷いた後に一帯を降雪に塗る）。
 // 区画（原点 (OX,OY) から）:
 //   P 舗装の種類: 12 ずつ東へ ami_sidewalk・_asphalt・_brick・_tile。東西の一般道路 (x,2)-(x+8,2) の両脇 (·,1)・(·,3) に歩道、(x+2..x+4, 5..7) に 3x3 の広場
 //   F 柵（地上）: F1 南北の一般道路 (2,12)-(2,22) の東 (3,·) に back、西 (1,·) に front（どちらも道路の側の辺）
@@ -9,6 +9,7 @@
 // 返り値の先頭が ok なら全部敷けた。[check] の行は、高架の歩道のタイル（z=2）の way と柵、地上の道路のタイルの way 2 本の有無
 local OX = 20;
 local OY = 20;
+local SNOW = 9;  // 0 で区画を降雪に塗る（game.sh の SNOW=1、catalog.py の降雪側が書き換える）
 local pl = player_x(0);
 local report = "";
 local checks = "";
@@ -110,7 +111,7 @@ foreach (p in [[3, 15], [1, 15], [14, 12], [27, 15]]) {
   local w = g.get_way(wt_water);
   checks += "[check] (" + p[0] + "," + p[1] + ") ground=" + (w == null ? "-" : w.get_desc().get_name() + "/d" + w.get_dirs()) + " fence=" + wayobj_name(g) + "\n";
 }
-if (OX >= 256)  // 降雪側は OX=276。200 で比べると温暖側の x=200〜255 に置いたときに雪になる（#398）
+if (SNOW == 0)
   report += r("climate", command_x(tool_set_climate).work(pl, c(-2, -6), c(50, 36), "7"));
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

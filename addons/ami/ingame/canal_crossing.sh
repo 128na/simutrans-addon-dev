@@ -18,8 +18,8 @@ PORT=${PORT:?PORT を指定する}
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/canal_crossing_game/$PORT"
 NUT=ingame/canal_crossing.nut
-OX=20; OY=20; CLIM=temperate
-[ "$SNOW" = 1 ] && { OX=$((OX + 256)); CLIM=snow; }
+OX=20; OY=20; CLIM=temperate; SNOWV=9
+[ "$SNOW" = 1 ] && { OX=$((OX + 256)); CLIM=snow; SNOWV=0; }
 NWAYS=7
 
 # 踏切のタイル: 名前 x y（原点からのずれ）
@@ -31,7 +31,7 @@ spots() {
 }
 
 squirrel() { $M --run-squirrel "$1" | sed 's/.*"result":"\(.*\)".*/\1/'; }
-run_nut() { $M --run-squirrel "$(sed -e "s/^local OX = 20;/local OX = $OX;/" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")" --timeout 300; }
+run_nut() { $M --run-squirrel "$(sed -e "s/^local OX = 20;/local OX = $OX;/" -e "s/^local SNOW = 9;/local SNOW = $SNOWV;/" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")" --timeout 300; }
 shoot() {  # $1=x $2=y $3=ファイル（飛んだ直後の 1 回目は前の場所の画面になることがあるので捨てる。crossing_sample.sh と同じ）
   $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d($1,$2,0)); return 1;" > /dev/null 2>&1
   sleep "${SHOT_WAIT:-1}"

@@ -5,8 +5,9 @@
 # 台数は JOBS（既定 8）、出力先は OUT（既定 work/sample）。PAK・NUT・TRACK・SAVE・SPOTS・ZOOM は sample_check.sh・sample_capture.sh と同じ。
 # ラウンドの版（#56）を撮るときは、EXTRA_PAKS（空白区切り）でその pak を足し、SUFFIX（例: _round1）で sample.nut の SUFFIX を替える。
 # SEASONS（既定は温暖側と降雪側の「名前:原点 x:原点 y」2 つ）を渡すと、その原点だけ撮る（温暖側だけの見本は SEASONS=temperate:20:20）。
-# モノレールの見本（NUT=ingame/monorail.nut・suspended_sample.nut）は原点が 1 つ（行頭の local OX・OY）なので、SEASONS の原点ごとに
-# 置き換えて 1 回ずつ敷く（sample_spots.sh の PER_SEASON）。車両は EXTRA_PAKS で写しに足す。
+# 狭軌・リニア・モノレールの見本（NUT=ingame/narrow.nut・maglev.nut・monorail.nut・suspended_sample.nut）は原点が 1 つ（行頭の local OX・OY）
+# なので、SEASONS の原点ごとに置き換えて 1 回ずつ敷く（sample_spots.sh の PER_SEASON）。名前が snow で始まる原点は、行頭の local SNOW を
+# 0 にして降雪に塗る。車両は EXTRA_PAKS で写しに足す。
 # 256 のタイルは PAKSET=pak256poc PAKSET_SRC=<検証用のフォルダ>/pak256poc PAK=dist256/ami.pak（README の「導入と検証」）。
 # ゲームは work/parallel/<BASE_PORT>/ の写しで起動し、撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない。
 # 同じフォルダで同時に起動すると settings.xml が消えることがある（docs/reference/way-addon.md の 8.2）ので、GAME_DIR では起動しない。
@@ -84,14 +85,15 @@ lay() {
 }
 
 worker() {
-  local i=$1 port=$((BASE_PORT + i)) n=0 item season spot s ox oy k x y f
+  local i=$1 port=$((BASE_PORT + i)) n=0 item season spot s ox oy k x y f sn
   GAME_LOG=$(game_log "$i") game_launch "$WORK/$i" "$port"
   game_wait "$port" || { echo "[parallel] $i 台目: 起動しなかった"; return 1; }
   if [ "$PER_SEASON" = 1 ]; then
     # 原点が 1 つの見本は、SEASONS の原点ごとに 1 回ずつ敷く
     for season in ${SEASONS:-temperate:20:20 snow:276:20}; do
       IFS=: read s ox oy <<< "$season"
-      lay "$port" "$(sed -e "s/^local OX = [0-9]*;/local OX = $ox;/" -e "s/^local OY = [0-9]*;/local OY = $oy;/" <<< "$SCRIPT")" "$i" || return 1
+      case $s in snow*) sn=0 ;; *) sn=9 ;; esac
+      lay "$port" "$(sed -e "s/^local OX = [0-9]*;/local OX = $ox;/" -e "s/^local OY = [0-9]*;/local OY = $oy;/" -e "s/^local SNOW = 9;/local SNOW = $sn;/" <<< "$SCRIPT")" "$i" || return 1
     done
   else
     lay "$port" "$SCRIPT" "$i" || return 1

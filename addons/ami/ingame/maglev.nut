@@ -1,4 +1,4 @@
-// リニアの見本（#371）。ingame/maglev.sh がゲームの写しを起動して流す。
+// リニアの見本（#371）。ingame/maglev.sh がゲームの写しを起動して流す（撮る所は sample_spots.sh の MAGLEV_SPOTS）。
 // 区画（原点 OX・OY から）:
 //   G（x +0〜, y +0〜+9）: 超電導の地上の single。車庫と輪（ガイドを重ねる）・斜め・行き止まり・十字（ガイドを重ねる）
 //   B（x +0〜, y +12〜+21）: 常電導の地上。車庫と輪・斜め・行き止まり
@@ -11,14 +11,16 @@
 //   EU（x +120〜, y +0 から 10 ずつ）: チューブ式の高架の 4 版（真下に橋脚の way）。チューブを重ねる
 // 車両は別のアドオンの物（maglev.sh の EXTRA_PAKS で写しにだけ入れる。コミットしない）。VEHICLES の種類ごとに、最初に見つかった
 // 編成を輪で回す（電化の要る編成は G、要らない編成は B・U）。登場年より前の地図でも、名前で引いて連結する
-// 返り値: 失敗した所と、[check]・[v] の行（タイルの way と way-object の名前、車両）。車両が無いとき（カタログ）は [v] の行で知らせる
+// 返り値: 先頭が ok（全部できた）か check（失敗した所の行が続く）。その後ろに [check]・[v] の行（タイルの way と way-object の名前、車両）。
+// 車両が無いとき（カタログ）は [v] の行で知らせる
 // カタログ（ingame/catalog.py の REUSE）でも、原点を書き換えて流す
 local OX = 20;
 local OY = 20;
-local SNOW = 9;  // 0 で区画を降雪に塗る（maglev.sh の SNOW=1、catalog.py の降雪側が書き換える）
+local SNOW = 9;  // 0 で区画を降雪に塗る（maglev.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
 local ELEV_UP = 2;
 local pl = player_x(0);
 local report = "";
+local info = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
 function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
 function wd(n) { local d = way_desc_x(n); if (!d.is_valid()) { report += n + " desc=[missing]\n"; return null; } return d; }
@@ -132,7 +134,7 @@ function find_set(kind) {
 }
 function run(tag, kind, y0) {
   local set = find_set(kind);
-  if (set == null) { report += "[v] " + tag + " no " + kind + " vehicle\n"; return; }
+  if (set == null) { info += "[v] " + tag + " no " + kind + " vehicle\n"; return; }
   local d = depot_x(OX + 1, OY + y0 + 2, 0);
   local ok = d.append_vehicle(pl, convoy_x(0), set[0]);  // convoy_x(0) は新しい編成。2 両目からはその編成に足す
   if (ok != true) r(tag + " append", ok);
@@ -141,8 +143,9 @@ function run(tag, kind, y0) {
   local cnv = list[list.len() - 1];
   for (local k = 1; k < set.len(); k++) { ok = d.append_vehicle(pl, cnv, set[k]); if (ok != true) r(tag + " append", ok); }
   cnv.change_schedule(pl, schedule_x(wt_maglev, [schedule_entry_x(c(12, y0 + 8), 0, 0), schedule_entry_x(c(3, y0 + 8), 0, 0)]));
-  r("start", d.start_convoy(pl, cnv));
-  foreach (e in set) report += "[v] " + tag + " " + e.get_name() + "\n";
+  local started = d.start_convoy(pl, cnv);
+  if (started != true) r(tag + " start", started);
+  foreach (e in set) info += "[v] " + tag + " " + e.get_name() + "\n";
 }
 run("G", "elec", 0);
 run("B", "plain", 12);
@@ -158,7 +161,7 @@ function names(x, y, z) {
 }
 foreach (q in [["G loop", 5, 2, 0], ["G cross", 7, 2, 0], ["EG single", 42, 3, ELEV_UP], ["EG pier", 42, 3, 0], ["P elev", 20, 40, ELEV_UP],
                ["U loop", 5, 26, 0], ["EU single", 122, 3, ELEV_UP]])
-  report += "[check] " + q[0] + " " + names(OX + q[1], OY + q[2], q[3]) + "\n";
+  info += "[check] " + q[0] + " " + names(OX + q[1], OY + q[2], q[3]) + "\n";
 if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(152, 58), "7"));
 gui.close_all_windows();
-return report;
+return (report == "" ? "ok\n" : "check\n" + report) + info;

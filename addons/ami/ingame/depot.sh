@@ -17,6 +17,7 @@ OX=20; OY=20; ROW_DY=12; DIR_DX=8
 ROWS="ami_rail pak_rail ami_tram pak_tram ami_road pak_road ami_cat ami_wall"
 [ "$SNOW" = 1 ] && OX=$((OX + 256))
 NUT_SED="s/^local OX = 20;/local OX = $OX;/"
+[ "$SNOW" = 1 ] && NUT_SED="$NUT_SED;s/^local SNOW = 9;/local SNOW = 0;/"
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
 

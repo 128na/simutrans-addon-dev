@@ -1,4 +1,4 @@
-// AMI の電柱の見本（#120）。ingame/game.sh で flat_512_left_v64.sve に流す（降雪側は OX=276 を渡す。敷いた後に一帯を降雪に塗る）。
+// AMI の電柱の見本（#120）。ingame/game.sh で flat_512_left_v64.sve に流す（降雪側は OX=276 SNOW=1 を渡す。敷いた後に一帯を降雪に塗る）。
 // 区画（原点 (OX,OY) から）:
 //   A 東西の一般道路 (2,2)-(16,2) の両脇の歩道。北 (·,1): x2〜8 に電柱 front（柵なし。柱は道路の側）、x9〜16 に柵つきの電柱 front（道路の側の辺に柵）。
 //     南 (·,3): 全部に柵 back を敷いた後、x9〜16 に柵つきの電柱 back を重ねる（置き換わる）。x4〜5 に電柱 back を重ねる（柵と同じ速さなので置き換わらない）
@@ -10,6 +10,7 @@
 // 返り値の先頭が ok なら全部敷けて、[check] の期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。最後に [check] の行が続く
 local OX = 20;
 local OY = 24;
+local SNOW = 9;  // 0 で区画を降雪に塗る（game.sh の SNOW=1、catalog.py の降雪側が書き換える）
 local pl = player_x(0);
 local report = "";
 local checks = "";
@@ -106,7 +107,7 @@ report += expect("C X", 51, 3, 0, "ami_sidewalk_pole_front");
 report += expect("D slope", 60, 3, 0, "ami_sidewalk_pole_front");
 report += expect("E N", 6, 9, 2, "ami_wall_sidewalk_front_pole");
 report += expect("E S", 6, 11, 2, "ami_sidewalk_pole_back");
-if (OX >= 256)  // 降雪側は OX=276 以上。カタログは温暖側を x=212 に置くので、200 では温暖側も塗られる（#392）
+if (SNOW == 0)
   report += r("climate", command_x(tool_set_climate).work(pl, c(-2, -6), c(72, 18), "7"));
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

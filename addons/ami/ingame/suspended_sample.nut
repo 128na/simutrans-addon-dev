@@ -1,4 +1,4 @@
-// AMI の懸垂式モノレールの見本（#116）。ingame/game.sh で flat_512_left_v64.sve に流す（降雪側は OX=276 を渡す。敷いた後に一帯を降雪に塗る）。
+// AMI の懸垂式モノレールの見本（#116）。ingame/game.sh で flat_512_left_v64.sve に流す（降雪側は OX=276 SNOW=1 を渡す。敷いた後に一帯を降雪に塗る）。
 // 区画（原点 (OX,OY) から。版ごとに y を 12 ずつずらす。i は版の番号 0〜2 = front・center・back）:
 //   G 地上の版（y = 12i）: 直線 南北 (2,y)-(2,y+6)・東西 (4,y+3)-(12,y+3)、L 字 (14,y)-(20,y)-(20,y+6)、T字 (17,y)-(17,y+4)、斜め (24,y)-(30,y+6)
 //   E 高架の版（y = 36 + 12i）: G と同じ並び
@@ -14,6 +14,7 @@
 // 返り値の先頭が ok なら全部敷けて、[check] の期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。最後に [check] の行が続く
 local OX = 20;
 local OY = 24;
+local SNOW = 9;  // 0 で区画を降雪に塗る（game.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
 local pl = player_x(0);
 local report = "";
 local checks = "";
@@ -147,7 +148,7 @@ report += expect_obj("E power ew", 8, 51, 2, "ami_monorail_suspended_power");
 report += expect_obj("S power", 2, 84, 1, "ami_monorail_suspended_power");
 report += expect_obj("W power L", 20, 102, 0, "ami_monorail_power");
 report += expect_obj("W power elev", 8, 111, 2, "ami_monorail_power");
-if (OX >= 256)  // 降雪側は OX=276 以上。カタログは温暖側を x=212 に置くので、200 では温暖側も塗られる（#392）
+if (SNOW == 0)
   report += r("climate", command_x(tool_set_climate).work(pl, c(-2, -6), c(34, 114), "7"));
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;
