@@ -915,6 +915,7 @@ def _curve_end_stubs(prof, parts, side, slope, skin):
     path = [edge - inward * PATH_EXT, edge + inward * prof["curve_end_stubs"]]
     obs = assemble([p for p in parts if p.name in ("wallL", "wallR")], [path], prof["datums"], slope, groups=("wall",), skin=skin)
     select_walls(obs, "ew", [path], side)  # 版（back・front・center）の壁の残し方は直線と同じ
+    near = near_camera(obs, near_frame("ew", [path]))  # 手前の絵か奥の絵かも直線と同じ（カーブの経路から測ると手前の壁が奥になる）
     for ob in obs:
         bm = bmesh.new()
         bm.from_mesh(ob.data)
@@ -923,7 +924,7 @@ def _curve_end_stubs(prof, parts, side, slope, skin):
         bmesh.ops.delete(bm, geom=cap, context="FACES_ONLY")
         bm.to_mesh(ob.data)
         bm.free()
-        ob["front"] = ob["cull_back"] = True
+        ob["front"], ob["cull_back"] = ob in near, True  # 奥の壁の延長は奥の絵（車両の上に描かない）
     return obs
 
 
