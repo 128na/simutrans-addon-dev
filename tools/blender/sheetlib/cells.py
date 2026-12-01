@@ -331,7 +331,8 @@ def _cull_diag_wall_ends(tall):
     画面で縦向きの斜めの側壁は長い面が真横を向くので、切り口から見えるのは縦 1 列の暗い線だけで、面の代わりにはなっていない"""
     saved, copies = [], {}
     for ob in tall:
-        if ob.get("pname") not in ("wallL", "wallR") or ob.get("k", 1.0) >= DIAG_WALL_K or not _screen_vertical(ob):
+        diag_wall = ob.get("pname") in ("wallL", "wallR") and ob.get("k", 1.0) < DIAG_WALL_K and _screen_vertical(ob)
+        if not (diag_wall or ob.get("cull_back")):  # cull_back: カーブのセルに足した壁の延長（sheetlib の _curve_end_stubs）
             continue
         for slot in ob.material_slots:
             if slot.material is None:
