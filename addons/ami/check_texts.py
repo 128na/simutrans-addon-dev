@@ -16,6 +16,7 @@ import argparse
 import glob
 import os
 import sys
+import tempfile
 
 from check_lib import dat_blocks
 from ex_graft import DONOR_SUFFIX
@@ -26,13 +27,13 @@ SRC_DIRS = ("src", "src256")
 MARKS = {"ja": "（AMI", "en": "(AMI"}
 
 
-def dat_names():
+def dat_names(root=HERE):
     """dat の全部の name= の値。read_dats は使わない: --- を忘れた dat で前の名前が消える。値の空白を落とさず、= の前に空白のある
     行も拾わない（書き損じを訳との食い違いとして落とす）。提供用の物はファイル（check_lib の DONOR_DAT）でなく名前の末尾で除く
     （そのファイルに別の名前の物が混ざっても訳を求める）"""
     names = set()
     for d in SRC_DIRS:
-        for path in glob.glob(os.path.join(HERE, d, "*.dat")):
+        for path in glob.glob(os.path.join(root, d, "*.dat")):
             for block in dat_blocks(path):
                 names.update(v for k, v in block if k.lower() == "name" and not v.endswith(DONOR_SUFFIX))
     return names
@@ -113,6 +114,12 @@ def self_test():
     }
     errors = [f"正しい訳で誤り: {e}" for e in check(names, good)]
     errors += [f"見逃した: {label}" for label, files in bad.items() if not check(names, files)]
+    with tempfile.TemporaryDirectory() as d:  # --- を忘れた dat でも、前の物の名前が消えない
+        os.mkdir(os.path.join(d, "src"))
+        with open(os.path.join(d, "src", "t.dat"), "w", encoding="utf8") as f:
+            f.write("obj=way\nname=a\nobj=way\nname=b\n")
+        if dat_names(d) != names:
+            errors.append(f"--- の無い dat の名前が欠ける: {sorted(dat_names(d))}")
     if errors:
         sys.exit("[check_texts] self-test 失敗: " + " / ".join(errors))
     print(f"[check_texts] self-test ok（見つける {len(bad)}）")
