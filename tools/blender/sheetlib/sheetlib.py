@@ -902,6 +902,33 @@ def track_own_exits(prof, name):
 DIAG_WIDTHS = {"gauge": DIAG_RAIL, "bed": DIAG_BALLAST}
 
 
+def _curve_end_stubs(prof, parts, side, slope, skin):
+    """prof["curve_end_stubs"]（無くてよい。壁の延長の長さ）: curve_sw のセルに、西の辺でつながる隣の直線（東西）の壁を
+    少し延ばして足す（AMI のリニア。#418）。隣の直線・行き止まりのセルは壁の東の端の切り口（壁の中の暗い面）がカメラを向き、
+    このカーブは画面で縦向きで壁を真横から見るので隠せず、角に暗い縦の筋が出た。後から描くこのセルの絵で覆う
+    （手前の壁の延長は手前の絵、奥の壁の延長は奥の絵）。延長の先の端の面は消し、裏面を描かない（cull_diag_wall_ends と
+    一緒に使う）ので、口は透明になる。延長が長いと先が東の角の外の縁にはみ出す（0.3 以上は 256 で暗い列が出た）。
+    ほかのセルには足さない: curve_ne は延長なしで筋が無く、北の辺に足すと内側に暗い 1 列が出た。画面で横向きの
+    curve_nw・curve_se は自分の壁が隣の端を覆い、足すと壁に帯が出た。斜めのセルは、隣が斜めのタイルでも直線でも同じセルで、
+    足すと斜めの並びの中に壁の欠片が出た"""
+    inward = Vector((1, 0))
+    edge = Vector((-TILE / 2, 0))
+    path = [edge - inward * PATH_EXT, edge + inward * prof["curve_end_stubs"]]
+    obs = assemble([p for p in parts if p.name in ("wallL", "wallR")], [path], prof["datums"], slope, groups=("wall",), skin=skin)
+    select_walls(obs, "ew", [path], side)  # 版（back・front・center）の壁の残し方は直線と同じ
+    near = near_camera(obs, near_frame("ew", [path]))  # 手前の絵か奥の絵かも直線と同じ（カーブの経路から測ると手前の壁が奥になる）
+    for ob in obs:
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bm.normal_update()
+        cap = [f for f in bm.faces if f.normal.dot(inward.to_3d()) > 0.9]
+        bmesh.ops.delete(bm, geom=cap, context="FACES_ONLY")
+        bm.to_mesh(ob.data)
+        bm.free()
+        ob["front"], ob["cull_back"] = ob in near, True  # 奥の壁の延長は奥の絵（車両の上に描かない）
+    return obs
+
+
 def track_sheet(profile="new"):
     """線路のシート（中身は _track_sheet）。描くあいだだけ、描き分けの "mat_skin"（無くてよい）で材質を名前で差し替える
     （core の named_materials。road_sheet と同じ。AMI の線路の基盤・高架の躯体のコンクリート。#78）"""
@@ -1024,7 +1051,9 @@ def _track_sheet(profile="new"):
     # 壁の版でも使える: 直線と斜めの部分を 1 回の assemble で組み、斜めの部分だけ横幅の倍率と下げ幅を変える（path_opts）ので、
     # 壁の添字（pi）・分岐の通り道の削り（corridor）・基盤の削り（_beyond_prisms）が全部の経路で合う
     diag_of = {}
-    if prof.get("diag_curves"):
+    # prof["diag_curve_cells"]（無くてよい）: カーブのセルだけを斜めの直線にし、T字・十字・分岐の絵のカーブは弧のままにする
+    # （AMI のリニアの way。重ねるガイド・チューブは diag_curves で、カーブは斜めの絵。弧の壁は切り口の面が縦の線で出た。#418）
+    if prof.get("diag_curves") or prof.get("diag_curve_cells"):
         diag_paths = {id(arc_sw): ("diag_sw", straight(S, W, ext=2.5)), id(arc_nw): ("diag_nw", straight(N, W, ext=2.5)),
                       id(arc_ne): ("diag_ne", straight(N, E, ext=2.5)), id(arc_se): ("diag_se", straight(S, E, ext=2.5))}
         swap = lambda ps: [diag_paths[id(p)][1] if id(p) in diag_paths else p for p in ps]
@@ -1032,9 +1061,10 @@ def _track_sheet(profile="new"):
         # 斜めのセルとの違いは、基盤の壁の無い側を削らないことだけ（_diag_open_cut は近い斜めの分け合うタイル用）。
         # 複線の直角の曲がりでは、内側の線のカーブのタイルの外側半分が、外側の線の直線の基盤とつながる（削ると草の三角が残った）
         fresh = {"curve_sw": (S, W), "curve_nw": (N, W), "curve_ne": (N, E), "curve_se": (S, E)}
+        keep_curves = prof.get("curve_cells") or prof.get("diag_curve_cells")
         jobs = {k: ((v[0], [straight(*fresh[v[0]], ext=2.5)], v[2]) if v[0].startswith("curve_") else
-                    (v[0], swap(v[1]), v[2], *[swap(r) for r in v[3:]]))
-                for k, v in jobs.items() if prof.get("curve_cells") or not v[0].startswith("curve_")}
+                    (v[0], swap(v[1]), v[2], *[swap(r) for r in v[3:]]) if prof.get("diag_curves") else v)
+                for k, v in jobs.items() if keep_curves or not v[0].startswith("curve_")}
         diag_of = {id(p): n for n, p in diag_paths.values()}
     if "only" in prof:
         jobs = {k: v for k, v in jobs.items() if v[0] in prof["only"]}
@@ -1179,6 +1209,8 @@ def _track_sheet(profile="new"):
                 if name in grounds:
                     obs.append(build_start_body(paths[0], grounds[name], prof["datums"]["bed"], _M_BASE))
                     mask_slope = grounds[name]  # 持ち分を、坂の地面まで下へ広げる
+            if "curve_end_stubs" in prof and name == "curve_sw":
+                obs += _curve_end_stubs(prof, parts, side, slope, skin)
             cname = f"{prof['sheet']}{suffix}_{name}"
             # 持ち分を下へ広げる行数（prof["lower"]。高架の躯体）。地面に接する橋の端（solid の坂・坂から始まる端）では広げない。
             # 坂の低い側では、基盤・躯体が地面より下にあり、広げると地面の下の部分が描かれて、隣の地上の線路の上に帯（基盤の端の面）と、
