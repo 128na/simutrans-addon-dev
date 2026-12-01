@@ -68,6 +68,31 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 - 描き直しは `python -X utf8 ../../tools/blender/render_parallel.py [--jobs 16] <対象>...`。ログは `work/render_<対象>.log`。ほかの作業者と同時に描いても、Blender の数は共有の描画の枠（`SHEET_SLOTS`）を超えない（`tools/README.md` の「描画が遅いとき」）
 - Boolean は `sheetlib` の `boolean()` を使う（`tools/README.md` の「描画が遅いとき」）
 
+### 物を足すときの追従先（AMI）
+
+上の表と軌道の種類の項のほかに、次をそろえる。
+
+検査が止めるもの（`check.sh`。CI でも走る）:
+
+| 追従先 | 止める検査 |
+|---|---|
+| 256 の dat（`SHEET_PAK_SIZE=256` の `ami_dat.py` で `src256/` に書いてコミット） | 256 の dat の書き忘れの比べ・`check_scaled.py` |
+| 新しい waytype: `blender/icons.py` の `WAY_BG`・`describe`（背景色） | `check_icons.py` |
+| 新しい waytype の車庫: `ami_dat.py` の `DEPOT_VALUES` | `ami_dat.py`（`KeyError`） |
+| 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
+| カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
+| `ingame/beta_check.nut` の敷き方と表 | `check_beta.py`（実際に敷けるかは `beta_check.sh` をゲームで流す） |
+| `build.py` の `KINDS`（新しい名前の頭）、`lineup.py` の `kind_label`（新しい obj） | `lineup.py --check` |
+| 新しい種類の物（scenario が列挙していない obj・建物の type）: `tools/ci/pak_names_scenario/scenario.nut` | `tools/ci/check_pak_load.py`（手元の Windows では飛ばすことがある） |
+
+手で見るもの（忘れても止まらない）:
+
+- `release.py` の `KINDS`（`build.py` の写し）と、配る時の `--paks` の並び
+- `release/readme.txt` の主な中身
+- 物ごとの文書 `docs/objects/<種類>.md`。新しい文書なら README の「物ごとの作り」の表に 1 行
+- README の名前の表（新しい名前の形のとき）
+- `lineup.py` の `WAYTYPES`・`SPECIAL`（種類の呼び方）
+
 ## 4. 確かめ方
 
 | 何を | どうやって |
@@ -87,6 +112,15 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 | アイコン・カーソル（AMI） | 書き込みは `addons/ami/blender/icons.py`、ゲームのメニュー・カーソルの撮影は `addons/ami/ingame/icon_capture.sh`。流し方・札の字などの決まりは [AMI の「アイコン・カーソル」](../../../addons/ami/docs/objects/icons.md#アイコンカーソル25)。シートを描き直した後の流し直しの条件もそこにある |
 | 雪 | 検証の地図（リファレンスの 8.1）の降雪側（x=256〜）に同じ見本を敷く |
 | 車両との重なり | スクリプトで走らせられるものは走らせ、最後の見た目はユーザーが見る |
+
+### 共通の描画を変えて絵が変わるとき（AMI）
+
+共通の描画のコードの直しは、狙った物の外の絵も変える（#401 は車庫の所だけを撮り、way-object を重ねた行き止まりの崩れ #413 を見落とした）。シートは物ごとに別なので、重なりはシートの検査では見えない。
+
+1. 変更前のコードで描いた絵と比べ、**変わったセルを全部列挙して PR に載せる**（描き方と比べ方は上の表の「描画の道具を直して絵が変わらない」。`ALL=1` を付ける）。`sheet_diff.py` は 256px ごとに数えるので、256 の版（512px セル）は行・列を 2 で割ってセルの番号にする
+2. 列挙したセルを dat の絵のキーで引き、形（行き止まり・カーブ・T字・十字・坂・斜めなど）に分ける
+3. 形ごとに、**重ねる物（way-object・車庫）と隣のタイル**を付けて、**地上・高架・雪**を、**128 と 256** で前後に撮る（道具は上の表の「ゲームでの前後」。256 は [AMI の「pak の大きさ」](../../../addons/ami/README.md#pak-の大きさpak256-などで組む261266)）
+4. 重ねる物が無いなど撮れない組み合わせと、撮らなかった形は、PR に「見ていない」と書く
 
 ### 順番（長い所を繰り返さない。AMI）
 
