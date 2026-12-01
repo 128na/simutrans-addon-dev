@@ -44,6 +44,7 @@ D:\bin\blender\blender.exe -b --factory-startup --python ..\..\tools\blender\com
 | `addons/<アドオン>/ingame/` | ゲームで見本を敷くスクリプト。アドオンの名前（`bpoc_*` など）を使うのでアドオンに置く |
 
 - `sheetlib` の `TRACK_PROFILES`・`ROAD_PROFILES` は、入口が登録する。共通の描画が名前で引くのは `TRACK_PROFILES["new"]`（トンネル）と、プロファイルを渡されなかったときの `ROAD_PROFILES["street"]`・`["expressway"]`（`build_road` の `prof`・`tunnel_sheet` の `road_profile` の既定。blender-poc が登録する）。`road_sheet` は自分のプロファイルを `build_road` に渡すので、ほかの名前で登録した道路（AMI の `road_local` など）でもこの名前は要らない
+- 描き分けに書けるキーは `sheetlib/core.py` の `TRACK_PROFILE_KEYS`・`ROAD_PROFILE_KEYS` だけで、ほかのキーがあれば `check_profile_keys` が止める（綴りの違うキーが黙って既定値になるのを防ぐ）。入口が登録の後に呼び、`track_sheet`・`road_sheet`・`tunnel_sheet` も描く前に呼ぶ。読むキーを足すときは一覧にも足す
 - 道路の描き分けのキー（AMI の道路 3 種。#21）。どれも無くてよく、無ければ blender-poc の道路と同じ絵になる:
   - `center`: 中央線の種類。`"solid"`（実線。既定）・`"dash"`（破線）・`"dash_wide"`（広い破線。直線 2・斜め 1 で線の割合 0.4。`road_parts.CENTER_DASHES_WIDE`・`CENTER_DASH_FRAC_WIDE`。白線の種類は `"cdash_wide"`。高速道路。#257）・`None`（中央線なし）。破線は白線の種類 `"cdash"` で、タイルの中の長さ（直線 10・斜め 10/√2）を `road_parts.CENTER_DASHES` 本に割り、タイルの辺がすき間の中ほどに来るように置く（`core.tile_dashes`）。直線・斜め・坂の継ぎ目で区切りがそろう。分岐の口の路側線の点線（`"dash"`）は今までどおり
   - `switches`: 真なら分岐の絵（OTRP の switch 画像）のセルを行 2・3 の列 10〜14 に描き、シートを 15 列にする（`expressway` の道路だけ。中身は `road_sheet` の `switch_lines`）

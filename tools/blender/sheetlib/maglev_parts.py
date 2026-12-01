@@ -60,12 +60,17 @@ _M_GUIDE = mono_concrete("mag_guide", (0.66, 0.66, 0.64))
 _M_COIL = ("mag_coil", (0.12, 0.13, 0.16), 0.5, 0.4)   # 浮上・案内のコイル（暗い紺の灰）
 
 
+def _sides(path, near):
+    """経路の手前（near）か奥の側（sweep の u の符号の一覧）。手前と奥の決まらない向き（経路が画面の縦）は両側とも奥"""
+    s = _near_sign(path)
+    return [s if near else -s] if s else ([] if near else [1, -1])
+
+
 def _guide_side(near, u0, u1, z0, z1):
-    """経路の手前（near）か奥の側の、u0〜u1・z0〜z1 の帯。手前と奥の決まらない向き（経路が画面の縦）は両側とも奥"""
+    """経路の手前（near）か奥の側（_sides）の、u0〜u1・z0〜z1 の帯"""
     def shape(path, k):
-        s = _near_sign(path)
-        sides = [s if near else -s] if s else ([] if near else [1, -1])
-        geo = [sweep(path, [(g * u0 * k, z0), (g * u1 * k, z0), (g * u1 * k, z1), (g * u0 * k, z1)][::g]) for g in sides]
+        geo = [sweep(path, [(g * u0 * k, z0), (g * u1 * k, z0), (g * u1 * k, z1), (g * u0 * k, z1)][::g])
+               for g in _sides(path, near)]
         return merge(geo) if geo else None
     return shape
 
@@ -173,12 +178,6 @@ def _ring_half(p, ang, g, k):
     if d.cross(rad0).dot(tangent) < 0:
         faces = [tuple(reversed(f)) for f in faces]
     return verts, faces
-
-
-def _sides(path, near):
-    """経路の手前（near）か奥の側（sweep の u の符号の一覧）。手前と奥の決まらない向き（経路が画面の縦）は両側とも奥"""
-    s = _near_sign(path)
-    return [s if near else -s] if s else ([] if near else [1, -1])
 
 
 def _tube_rings(near):

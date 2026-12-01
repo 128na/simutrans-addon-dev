@@ -29,6 +29,30 @@ TRACK_PROFILES = {}
 
 ROAD_PROFILES = {}
 
+# 描き分けの辞書（TRACK_PROFILES・ROAD_PROFILES の値）に書けるキー。描く側（sheetlib.py の track_sheet・road_sheet・tunnel_sheet など）が
+# 読むキーの全部で、読むキーを足すときはここにも足す。綴りの違うキーは黙って既定値になるので、check_profile_keys で止める
+TRACK_PROFILE_KEYS = frozenset("""
+    anchor badge band bed_fills cell_fills close cull_diag_wall_ends curve_cells cy datums diag_curves diag_replace elev_body
+    end_from_edge ex_proto ex_switches fill_back_band front_row groups label lower mat_skin only parts pier_box piers
+    ramp_body_under_base replace rise sheet skin snow snow_skin solid spill starts switches tall_pad track_parts wall_label
+    wall_only wall_sheet walls write_walls""".split())
+
+ROAD_PROFILE_KEYS = frozenset("""
+    band base_mat body_d body_inset body_mat bridge center corner_arcs curve curve_cells drive_left elev_body elevated ex_switches
+    expressway front_row groups label lower mat_skin only open_cross pier_box piers prefix priority_cross sheet skin snow_recess
+    snow_skin solid starts style switch_diag switch_ruts switches wall_label wall_only wall_sheet walls write_walls""".split())
+
+
+def check_profile_keys():
+    """登録した描き分けの全部に、知らないキー（TRACK_PROFILE_KEYS・ROAD_PROFILE_KEYS に無いもの）があれば止める。
+    アドオンの入口が登録の後に呼び、track_sheet・road_sheet も描く前に呼ぶ（入口の後で足した描き分けのため）"""
+    bad = [f"{table}[{name!r}]: {' '.join(sorted(set(prof) - allowed))}"
+           for table, profiles, allowed in (("TRACK_PROFILES", TRACK_PROFILES, TRACK_PROFILE_KEYS),
+                                            ("ROAD_PROFILES", ROAD_PROFILES, ROAD_PROFILE_KEYS))
+           for name, prof in profiles.items() if set(prof) - allowed]
+    if bad:
+        raise SystemExit("[profile] 知らないキー（綴りを確かめる。新しいキーは sheetlib/core.py の一覧にも足す）:\n  " + "\n  ".join(bad))
+
 
 # pak の大きさ（sheet_settings.PAK_SIZE。既定は pak128）に対する倍率。画素で書いた値（pak128 で測ったもの）には SCALE を掛ける。
 # SCALE が 1 のとき、この倍率を掛けた式は掛けない式と同じ値（整数の 1 を掛けるだけ）なので、pak128 の絵は変わらない
