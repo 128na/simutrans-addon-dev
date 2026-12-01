@@ -83,7 +83,7 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 | カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
 | `ingame/beta_check.nut` の敷き方と表 | `check_beta.py`（実際に敷けるかは `beta_check.sh` をゲームで流す） |
 | `build.py` の `KINDS`（新しい名前の頭）、`lineup.py` の `kind_label`（新しい obj） | `lineup.py --check` |
-| 新しい waytype・建物の type: `tools/ci/pak_names_scenario/scenario.nut` | `tools/ci/check_pak_load.py`（手元の Windows では飛ばすことがある） |
+| 新しい種類の物（scenario が列挙していない obj・建物の type）: `tools/ci/pak_names_scenario/scenario.nut` | `tools/ci/check_pak_load.py`（手元の Windows では飛ばすことがある） |
 
 手で見るもの（忘れても止まらない）:
 
