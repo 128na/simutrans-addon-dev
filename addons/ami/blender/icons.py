@@ -102,6 +102,9 @@ def describe(d):
     m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_pole)?$", name)
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
                 old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの左下に「旧」
+    if name.startswith("ami_stayed_"):  # 斜張橋に見せる way（#382）: リニアの高架の一覧に出る。左上に「線」「道」（本線）と版（前・後）。速度は出さない
+        info.update(way="maglev", kind="stayed", label="線" if "_rail_" in name else "道")
+        return info
     if name.startswith("ami_describe_"):  # 説明用の色の way（#372）: 左上に「説」。地上は路面軌道、高架は線路の一覧に出る。高架は下の帯
         elev = name.endswith("_elev")
         info.update(way="rail" if elev else "tram", kind="describe", label="説", struct="elev" if elev else None)
@@ -171,6 +174,8 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "marking":  # 路面表示（#187）: MARK_PICTURE のセル
         return [[MARK_PICTURE[d["name"]]]]
+    if kind == "stayed":  # 斜張橋に見せる way（#382）: 主塔のある真ん中のタイル（南北）の絵
+        return [["image[ns][0]"]]
     if kind == "sign":  # 北行きの絵（画面の右の角。表が見える）。一方通行は板を反対の向きに向けた絵なので、表が見える image[1]（#200）
         return [["image[1]" if d["name"].endswith("_one_way") else "image[0]"]]
     if kind in ("wall", "catenary"):
@@ -434,7 +439,7 @@ def icon_picture(d, info, dats):
         return crosswalk_picture(layers(d, keys))
     if info["kind"] == "sign":  # 標識の上の側（板と柱の上）を ICON/2 四方で切り、画素のまま 2 倍にする（板の字がつぶれないように）
         return sign_picture(layers(d, keys))
-    if info["kind"] in ("sidewalk", "depot", "yard", "turntable"):  # 敷石・車庫・転車台はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
+    if info["kind"] in ("sidewalk", "depot", "yard", "turntable", "stayed"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
     return down(center_crop(layers(d, keys, extend=True), 2 * ICON * SCALE), 2 * SCALE)
 

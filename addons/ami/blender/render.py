@@ -963,6 +963,9 @@ for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
         n, k, mat_skin=_emb_skin("ami_embankment_grass", EMBANKMENT_GRASS),
         snow_skin=_emb_skin("ami_embankment_snow", EMBANKMENT_SNOW)))(_name, _kind)
 
+# 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
+for _name, (_host, _side) in catalog.STAYEDS.items():
+    SHEETS[_name] = (lambda n, h, s: lambda: R.stayed_sheet(n, h, s))(_name, _host, _side)
 # 説明用の色の way（#372）: 色ごとに 1 枚のシート（地上と高架の dat が同じシートを指す。sheetlib の describe_sheet）
 for _c, _rgb in catalog.DESCRIBE_COLORS.items():
     SHEETS[f"{catalog.PREFIX}describe_{_c}"] = (lambda n, rgb: lambda: R.describe_sheet(n, rgb))(f"{catalog.PREFIX}describe_{_c}", _rgb)

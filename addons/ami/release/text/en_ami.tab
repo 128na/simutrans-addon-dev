@@ -497,6 +497,14 @@ ami_sign_speed_80
 Speed limit 80 km/h sign (AMI, decoration only; no effect on speed)
 ami_sign_stop
 Stop sign (AMI, decoration only)
+ami_stayed_rail_back
+Cable-stayed bridge dressing, 7 tiles (rail, back row) (AMI)
+ami_stayed_rail_front
+Cable-stayed bridge dressing, 7 tiles (rail, front row) (AMI)
+ami_stayed_road_back
+Cable-stayed bridge dressing, 7 tiles (road, back row) (AMI)
+ami_stayed_road_front
+Cable-stayed bridge dressing, 7 tiles (road, front row) (AMI)
 ami_tram
 Tram track (AMI)
 ami_tram_catenary

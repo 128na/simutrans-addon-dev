@@ -18,6 +18,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0016](../../docs/adr/0016-ami-remove-road-stops.md): 道路の停留所を外す（pak256 が自前を用意した）。ADR 0015 の「停留所は残す」を置き換える
 - [ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md): 狭軌とリニアを範囲に入れる（車両は別のアドオンに任せる）。ADR 0015 の「狭軌とリニアを入れない」を置き換える
 - [ADR 0018](../../docs/adr/0018-ami-scenic-aids.md): 盛土の建物の版・説明用の色の way・ラウンドアバウトを範囲に入れる。ADR 0008 の「入れない物」の一部を置き換える
+- [ADR 0019](../../docs/adr/0019-ami-cable-stayed-dressing.md): 斜張橋に見せる飾りを、SIS と同じ作り（本線の両脇に敷く `maglev_track` の高架の way）で入れる。ADR 0008 の「橋に見せる補助の way」の除外を置き換える
 
 ## 目的と中身
 
@@ -34,7 +35,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 橋脚・歩道 | `ami_pier_rail`（門型は `ami_pier_rail_gate`）・`ami_pier_road`・`ami_sidewalk`。歩道の種類は `ami_sidewalk_<舗装>`（`asphalt`・`brick`・`tile`）、高架の歩道は `ami_sidewalk_elev`（#119） |
 | 歩道の柵 | `ami_wall_sidewalk_<版>`（`single`・`back`・`front`。#119。名前は作業者が決めた。ユーザーが PR で確かめる） |
 | 電柱 | `ami_sidewalk_pole_<版>`（電柱だけ）・`ami_wall_sidewalk_<版>_pole`（柵つき。#120） |
-| 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、道路標識 `ami_sign_<名前>`（6 種。#122）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`・`ami_embankment_building_corner`、説明用の色の way `ami_describe_<色>`・`ami_describe_<色>_elev`（`red`・`blue`・`green`・`yellow`。#372。[「盛土の建物の版の作り」・「説明用の色の way の作り」](docs/objects/roadside.md)） |
+| 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、道路標識 `ami_sign_<名前>`（6 種。#122）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`・`ami_embankment_building_corner`、説明用の色の way `ami_describe_<色>`・`ami_describe_<色>_elev`（`red`・`blue`・`green`・`yellow`。#372。[「盛土の建物の版の作り」・「説明用の色の way の作り」](docs/objects/roadside.md)）。斜張橋に見せる飾り `ami_stayed_<rail\|road>_<front\|back>`（7 マス。#382。[「斜張橋の作り」](docs/objects/roadside.md)） |
 | モノレール | 跨座式 `ami_monorail_straddle`、高架 `ami_monorail_straddle_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_monorail_straddle_tunnel`（ADR 0008。#113）。懸垂式 `ami_monorail_suspended_<版>`、高架 `ami_monorail_suspended_elev_<版>`（どちらも `front`・`center`・`back`。#116）。電化 `ami_monorail_power`（跨座式用）・`ami_monorail_suspended_power`（懸垂式用。#116） |
 | リニア | 超電導 `ami_maglev_guideway_<版>`（`single`・`back`・`center`・`front`。防音壁は way の絵）、高架 `ami_maglev_guideway_elev_<版>`、ガイド `ami_maglev_guide`（電化を兼ねる way-object）、トンネル `ami_maglev_guideway_tunnel`。常電導 `ami_maglev_beam`、高架 `ami_maglev_beam_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_maglev_beam_tunnel`。チューブ式 `ami_maglev_tube_<版>`（超電導と同じ 4 版）、高架 `ami_maglev_tube_elev_<版>`、チューブ `ami_maglev_tube_cover`（way-object）、トンネル `ami_maglev_tube_tunnel`（[ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md)。#371） |
 | 狭軌 | 30 km/h の `ami_narrow_wood`・60 km/h の `ami_narrow_ballast`、トンネル `ami_narrow_ballast_tunnel`（#370） |
@@ -94,7 +95,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
 | 水路の踏切 | 線路 4 種・道路 3 種 × 運河の 7 個の crossing（#117） | `ami_crossing_<線路\|道路>_canal` |
 
-景観（盛土・道路標識）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
+景観（盛土・道路標識・説明用の色の way・斜張橋に見せる飾り）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
 
 橋脚の waytype は #18 で `tram_track` に決めた（[「高架と橋脚の作り」](docs/objects/rail.md)。iss と同じ）。歩道の waytype は #24 で iss と同じ `water` に決めた（2026-11-20、ユーザーの決定。[「歩道の作り」](docs/objects/roadside.md)）。
 
@@ -106,7 +107,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 |---|---|
 | [rail.md](docs/objects/rail.md) | 線路 5 種と旧描画位置の線路、手本、壁・架線・高架と橋脚・橋とトンネル、分岐の追加画像 |
 | [road.md](docs/objects/road.md) | 道路、分岐・十字・T字の絵、道路の壁・高架・橋脚・橋・トンネル、道路の ex 画像 |
-| [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、電柱、中央分離帯 |
+| [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、電柱、中央分離帯、斜張橋に見せる飾り |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切 |
 | [monorail.md](docs/objects/monorail.md) | 跨座式・懸垂式のモノレールと、その電化 |
@@ -148,6 +149,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 - ラウンドアバウトは、一般道路を中心の空いた 3×3 の輪と 4 本の腕に敷き、路面軌道のメニューの路面表示（札は 環）を重ねる。中心のタイルには表示を 1 タイルで置く（[「ラウンドアバウトの路面表示の作り」](docs/objects/marking.md)）
 - 説明用の色の線は、地上が路面軌道のメニュー、高架が線路のメニューにある（札は 説。速さ 1）
 - 盛土の建物は、建物の道具の名所の一覧から選び、向きを回して建てる（アイコンは無い。一覧の窓から建てることは未確認。[「盛土の建物の版の作り」](docs/objects/roadside.md)）
+- 斜張橋に見せる飾り（札は 線前・線後・道前・道後）はリニアのメニューの高架にある。高架の線路・道路の両脇の列に、手前の列（東西の線は南、南北の線は東）は `front`、奥の列は `back` を、地形を凹凸にして 7 マスで敷き、平らに戻す。手順は配る zip の `ami_readme.txt` と[「斜張橋の作り」](docs/objects/roadside.md)
 - ベータの既知の課題は [ACCEPTANCE.md の「ベータ版（第 1 弾）での扱い」](ACCEPTANCE.md#ベータ版第-1-弾での扱い)
 
 ## ライセンス
@@ -384,7 +386,7 @@ PORT=47300 bash ingame/game.sh STOP
 - 作り方（アドオンのディレクトリで。`python -X utf8 build.py` で `dist/` に pak を作っておく）:
   `GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh ALL`
   写し（`work/catalog_game/<PORT>/`）を `settings.xml.v64` で起動し、AMI の pak（`ami.pak` と `ami_rail_old.pak`）だけを入れて、[`ingame/catalog.py`](ingame/catalog.py) で棚を敷き、`world.save_game` で保存して `GAME_DIR/save/ami_catalog.sve` に置く（読み取り専用。既にあれば止まる）。終わったら `PORT=47500 STOP=1 bash ingame/catalog.sh` で閉じる。
-- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除いて、今は 287 個）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。
+- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除いて、今は 291 個）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。
 - 軌道・道路の種類は、`blender/catalog.py` の `TRACKS`・`ROADS` から棚に並ぶ（帯の順と y はこの並びで決まる）。ほかの新しい物を足したら、`ingame/catalog.py` の棚（`misc_cells`・`REUSE`。版の形が変わるなら `rail_cells`・`road_cells`）に足して、流し直す。見本が名前を組み立てて敷く物（`"ami_…_" + 版`）は、`catalog.py` の `BUILT` にも書く。踏切は、踏切の見本の way の一覧（`TRACKS`・`ROADS`・`WAYS`）から数える。
 
 | 区画 | y（原点） | x の並び（温暖側。1 マス 14 ごと） |
@@ -398,6 +400,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 車庫・モノレール・景観の運河 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、景観の運河（314） |
 | 踏切・リニア | 480・520 | 踏切の線路 4 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=167 まで、南北の線は x=12 を y=602 まで）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×58 マスなので 2 区画ぶん） |
 | 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・説明用の色の way・盛土の建物（416） |
+| 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く） |
 
 y=618〜704 には区画を置かない（`before_after.sh` の `CANAL=1` が、空き地として運河を敷く）。
 
@@ -405,7 +408,7 @@ y=618〜704 には区画を置かない（`before_after.sh` の `CANAL=1` が、
   - 複数か所を前後一度に撮る（#227）: `PAKDIR_BEFORE`・`PAKDIR_AFTER` を渡すと、同じ `PORT` で順に 2 回起動して `OUT/before`・`OUT/after` に撮り、`OUT/pairs/` に横に並べる。敷き方は `LAYOUTS_FILE`（NUT と原点・降雪かを 1 行ずつ）、撮る場所は `SPOTS_FILE`（`名前 x y [cx0 cy0 cx1 cy1]`。後ろ 4 つは切り抜きの画素の座標で、最近傍で拡大する。差分から自動では探さない）。書式はスクリプトの冒頭。
 - **地図の大きさに注意**: `ingame/game.sh` の既定の地図（`flat_512_left_v64` など。512 四方）と、`before_after.sh` の地図（`ami_catalog.sve`。1024 四方）は大きさが違う。降雪側は `game.sh` が x=256〜、カタログが x=512〜。見本の座標（`SPOTS` など）を一方から他方へ流用すると、範囲外で止まるか別の所を撮る。座標は、撮る地図で決め直す
 - 運河の見本（`canal.nut`）は、以前は `OX >= 256` で降雪に塗っていたので、カタログの温暖側（x=416）の運河も降雪に塗られていた。降雪に塗るかを `local SNOW`（0 で塗る。`canal.sh` は `SNOW=1`、`catalog.py` は降雪側で 0 に書き換える）で決めるように直した。`ami_catalog.sve` は 2026-11-27 に作り直し、温暖側の運河・懸垂式モノレール・電柱が雪でないことを確かめた（#392。懸垂式と電柱の見本は `OX > 200` で温暖側の x=212 も塗っていたので、`OX >= 256` にした）。
-- 流用した見本は `sidewalk_sample.nut`・`embankment_sample.nut`・`pole_sample.nut`・`roadsign_sample.nut`・`crosswalk_sign_sample.nut`・`marking6_sample.nut`・`marking_sample.nut`・`expwy_marking_sample.nut`・`yard_sample.nut`・`canal.nut`・`depot.nut`・`monorail.nut`・`suspended_sample.nut`・`crossing_sample.nut`・`maglev.nut`・`turntable_sample.nut`・`canal_crossing.nut`・`narrow.nut`・`tram_catenary.nut`・`color_marking_sample.nut`・`scenic_sample.nut`。原点（`ORIGINS`・`OX`・`OY`）を `catalog.py` が書き換えて流す。`OX >= 256` で降雪に塗る見本は、温暖側の原点の x を 256 未満に置く。
+- 流用した見本は `sidewalk_sample.nut`・`embankment_sample.nut`・`pole_sample.nut`・`roadsign_sample.nut`・`crosswalk_sign_sample.nut`・`marking6_sample.nut`・`marking_sample.nut`・`expwy_marking_sample.nut`・`yard_sample.nut`・`canal.nut`・`depot.nut`・`monorail.nut`・`suspended_sample.nut`・`crossing_sample.nut`・`maglev.nut`・`turntable_sample.nut`・`canal_crossing.nut`・`narrow.nut`・`tram_catenary.nut`・`color_marking_sample.nut`・`scenic_sample.nut`・`stayed.nut`。原点（`ORIGINS`・`OX`・`OY`）を `catalog.py` が書き換えて流す。`OX >= 256` で降雪に塗る見本は、温暖側の原点の x を 256 未満に置く。
 - 分岐の絵の網羅（全方位・近い斜め・坂）は入れていない（撮影用の見本の役目）。ゲーム内の見た目はユーザーが確かめる。
 
 ## 今の決まりごと

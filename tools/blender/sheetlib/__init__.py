@@ -29,6 +29,7 @@
     roadsign     道路標識（roadsign）のシート（柱を描き、板の 2D の絵を押す）
     describe     説明用の色つきの way のシート（1 色の帯。名前が describe・DESCRIBE で始まるものだけを出す）
     embankment_building 盛土の建物の版のシート（盛土の way の形を使う。名前が embankment_building・EMBANKMENT_BUILDING で始まるものだけを出す）
+    stayed       斜張橋に見せる補助の way のシート（高架の本線の脇に敷く主塔・ケーブル・桁。名前が stayed・STAYED で始まるものだけを出す）
 
 アドオンの入口と判定の道具からは `import sheetlib as R` で、どのモジュールの名前も `R.名前` で引ける（下で全部をここに出す）。
 """
@@ -45,6 +46,7 @@ from . import roadsign
 from . import marking
 from . import describe
 from . import embankment_building
+from . import stayed
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
@@ -60,3 +62,5 @@ globals().update({_k: _v for _k, _v in vars(marking).items() if _k.lower().start
 globals().update({_k: _v for _k, _v in vars(describe).items() if _k.lower().startswith("describe")})
 # 盛土の建物の版
 globals().update({_k: _v for _k, _v in vars(embankment_building).items() if _k.lower().startswith("embankment_building")})
+# 斜張橋に見せる way
+globals().update({_k: _v for _k, _v in vars(stayed).items() if _k.lower().startswith("stayed")})

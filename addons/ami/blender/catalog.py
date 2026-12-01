@@ -233,6 +233,9 @@ EMBANKMENT_BUILDINGS = {f"{PREFIX}embankment_building": "straight", f"{PREFIX}em
 # 高架は ami_describe_<色>_elev（track・system_type=1）で、同じシート ami_describe_<色> を使う。色はつながる向きで描き分けられないので物を分ける
 DESCRIBE_COLORS = {"red": (195, 13, 35), "blue": (29, 32, 136), "green": (0, 105, 52), "yellow": (248, 182, 45)}
 DESCRIBES = {f"{PREFIX}describe_{_c}{_s}": (_c, _s == "_elev") for _c in DESCRIBE_COLORS for _s in ("", "_elev")}
+# 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
+# front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
+STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
 # 歩道の種類（#119。ADR 0008 の ami_sidewalk_<舗装>）: 舗装の名前。ami_sidewalk（灰色の敷石）は名前を変えずに残す
 SIDEWALK_PAVINGS = ("asphalt", "brick", "tile")
 SIDEWALK_ELEV = "ami_sidewalk_elev"  # 高架の歩道（system_type=1。敷石は ami_sidewalk と同じ）

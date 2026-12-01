@@ -188,6 +188,8 @@ REUSE = [
     ("tram_catenary", "tram_catenary.nut", 212, 720, {}),
     ("color_marking", "color_marking_sample.nut", 314, 720, {}),
     ("scenic", "scenic_sample.nut", 416, 720, {}),
+    # 斜張橋に見せる way（#382）。地形を上げ下げして敷く。y=820 の帯
+    ("stayed", "stayed.nut", 8, 820, {}),
 ]
 
 
@@ -296,7 +298,7 @@ def coverage():
 def draw_map(path, scale=1.5):
     """区画の見取り図（1 マス = scale px。左が温暖側、右が降雪側）を PNG に書く"""
     from PIL import Image, ImageDraw, ImageFont
-    W, H = 1024, 820
+    W, H = 1024, 920
     im = Image.new("RGB", (int(W * scale), int(H * scale)), (250, 250, 250))
     d = ImageDraw.Draw(im)
     try:
