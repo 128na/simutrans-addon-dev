@@ -51,6 +51,10 @@ script_of() {
 
 # 絞り込みの値が不正なら、ゲームを起動する前に止める（script_of の中の exit は $(...) では効かない）
 [ -n "$NUT" ] && { script_of "$NUT" > /dev/null || exit 1; }
+# 以前は OX=276 だけで降雪に塗っていた見本がある（#373）ので、塗らないことを知らせる
+if [ -n "$NUT" ] && [ "$SNOW" != 1 ] && [ "${OX:-0}" -ge 256 ] && grep -q '^local SNOW = 9;' "$NUT"; then
+  echo "[game] OX=$OX だけでは降雪に塗らない（塗るなら SNOW=1 も渡す）: $NUT" >&2
+fi
 
 case "$MODE" in
   "") ;;
