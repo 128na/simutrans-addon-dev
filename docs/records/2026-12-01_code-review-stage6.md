@@ -12,7 +12,7 @@
 
 - 対象の PR: 進捗管理の依頼の 32 件（#356〜#359・#361・#363・#364・#367・#368・#377・#380・#381・#383・#384・#386・#387・#389・#390・#395・#397・#400〜#403・#405〜#407・#410・#411・#414・#416・#417）に、#348 を足した 33 件。`gh pr list --state merged` で一覧の抜けは無かったが、#348（`cfc488be`、release.py の版名の止め）は前回の一覧（#346 まで）にも今回の一覧（#349 の後）にも無かった（マージは #349 より前）。
   - 文書だけは #397・#417、画像だけは #405。#401 は #416 で取り消したので、残った物だけを見た。
-- 触ったファイルは `gh pr view <番号> --json files` で数え、画像・dat・`*.txt`・`rounds/`・記録を除いた。`gh` は 100 件で頭打ちなので、1 件の数は main のコミット（`git log --numstat`）で数えた。README の節ごとの件数は、`git log -p -U100000 cfc488be^..51b67e6b -- addons/ami/README.md` の足した行を、コードの囲みの中を除いた見出しで分けた。
+- 触ったファイルは main のコミット（`git log --numstat cfc488be^..51b67e6b`、#349 を除く）で数え、画像・dat・`*.txt`・`rounds/`・記録を除いた（`gh pr view --json files` は 100 件で頭打ちで、#380 が欠ける）。README の節ごとの件数は、`git log -p -U100000 cfc488be^..51b67e6b -- addons/ami/README.md` の足した行を、コードの囲みの中を除いた見出しで分けた。
 - ぶつかりは、PR のコミットの親が 2 つの物（取り込み）を探し、`git merge-tree --write-tree --name-only <親 1> <親 2>` で確かめた。並べた組は、PR の最初のコミットの親（main のどこから始めたか）と、その後に main に入った PR から数えた。
 - 関数の長さは `ast` で数えた。表の中身は grep と本体を読んで確かめた。
 - ゲームと描画は動かしていない。`check.sh` も流していない（コードは変えていない）。
@@ -30,11 +30,12 @@
 | #354 256 の持ち分マスク | #364 | 戻っていない。副作用（#365）を #368 で直した |
 | #355 256 のコンクリートの粒 | #361 | 戻っていない。残った大きなまだら（#379）を #384 で弱めた |
 
-それより前の案のうち、**#303（検査の共通の関数を `check_lib.py` に）は、dat の読みだけ戻りかけている。** 今回の範囲で足した次の 3 つが、どれも `check_lib.read_dats`（`check_lib.py:25`）を使わず、自分で dat を読む。前からある自前の読みに、`lineup.py:54` の `read_dat`、`ingame/catalog.py:204` の `src_names`（#204。#403 の `--coverage` も使う）がある。
+それより前の案のうち、**#303（検査の共通の関数を `check_lib.py` に）は、dat の読みだけ戻りかけている。** 今回の範囲で足した次の 3 つが、どれも `check_lib.read_dats`（`check_lib.py:25`）を使わず、自分で dat を読む。前からある自前の読みに、`lineup.py:54` と `icons.py:76` の `read_dat`、`ingame/catalog.py:204` の `src_names`（#204。#403 の `--coverage` も使う）がある。
 
 - `check_texts.py:29` の `dat_names`（#402）、`check_beta.py:34` の `dat_items`（#410）
 - `check_curve_join.py:53` の `main`（#381。`check_lib` の定数は引く）
 - 同じ時期に足した `check_snow_edge.py`（#367）は PNG だけを読むので、当たらない
+- わざと違う読み方をしている所もある: `check_beta.py` は「1 つの dat は 1 つの物」を見るために `obj=` で物を分け（`beta_check.sh` の awk に合わせた）、`lineup.py` は 2 つ目の物があると止まる。`check_curve_join.py` は絵のキーを正規表現で取る
 - 分岐の追加画像の提供用の物の除き方も、名前の末尾（`ex_graft.DONOR_SUFFIX`）で除くものと、ファイル名 `ex_donors.dat` で除くものがある
 
 ### 2. 触った回数（33 件。3 件以上の物）
@@ -42,7 +43,7 @@
 | ファイル | 件数 | 層 |
 |---|---|---|
 | `addons/ami/README.md` | 23 | 文書 |
-| `docs/reference/way-addon.md` | 11 | 文書 |
+| `docs/reference/way-addon.md` | 12 | 文書 |
 | `addons/ami/blender/render.py` | 11 | 一覧の表 |
 | `tools/README.md` | 9 | 文書 |
 | `addons/ami/check.sh` | 8 | 検査 |
@@ -53,6 +54,7 @@
 | `release.py`・`check_icons.py`・`ingame/catalog.py`・`ingame/tram_catenary.nut`・`docs/objects/rail.md`・`maglev.md` | 各 4 | 検査・道具・文書 |
 | `build.py`・`lineup.py`・`docs/objects/depot.md`・`roadside.md`・`ingame/beta_check.nut`・`scenic_sample.nut`・`tram_catenary.sh`・スキル `way-addon-build` | 各 3 | 検査・道具・文書 |
 
+- ほかに `tools/blender/sheetlib/monorail_parts.py` が 3 件（描くコード）。
 - 前回（18 件）は README 10 件、`sheetlib.py` 0 件だった。
 - 物を足す PR が触ったファイル（画像・dat・`*.txt` を除く）: 狭軌（#377）18、リニア（#380）21、景観の補助（#383）25、路面軌道の架線（#386）13。前回は 12（路面の色）と 16（転車台）。
 
@@ -75,7 +77,7 @@
   - `build.py:46` の `KINDS`、`lineup.py:25` の `WAYTYPES`・`:36` の `SPECIAL`・`:77` の `kind_label`
   - `icons.py:55` の `WAY_BG` と `:99` の `describe`、`ami_dat.py:674` の `DEPOT_VALUES`
   - `ingame/beta_check.nut:23` の `CARRIER`・`:24` の `DEPOT_OBJ`・`:29` の `WT`
-  - `release.py` の docstring、`release/readme.txt`、README
+  - `release.py:45` の `KINDS`（`build.py` の `KINDS` の名前の写し。注記で「同じ」としていて、一致を見る物は無い）と docstring、`release/readme.txt`、README
 - `icons.py` の `describe` は、名前の頭を `elif` で並べ、どれにも当たらないと線路の色になる。`check_icons.py` の背景色の検査（waytype の違う物の色相の差）が落とすので、黙っては通らない。
 - `ami_dat.py:433` の `monorail_power_dat_text` は、リニアのガイドとチューブの dat も書く（名前と中身が違う。docstring には書いてある）。
 - `ingame/catalog.py` は、Blender を使わない `blender/catalog.py` を引かずに、版・種類の名前を手で写している（`ingame/catalog.py:95` の `SINGLE_ONLY_ROADS` など。`blender/catalog.py` の `Road.variants` と同じ中身）。`--coverage`（#403）は、名前がコードに出てくるかを見る（敷けたかは見ない）。
@@ -102,7 +104,7 @@
 | `sheetlib.py` | 1902 行 | 数えていない |
 | `marking.py` | 1089 行 | 997 行 |
 | `render.py` | 1026 行 | 数えていない |
-| `README.md` | 455 行・111,444 バイト | 約 450 行 |
+| `README.md` | 455 行・111,444 バイト | 455 行 |
 
 - README の大きい節は「導入と検証」31 KB、「pak の大きさ」18 KB、「ビルド」12 KB、頭 10 KB（7 行目の 1 行が 4,678 字）、「目的と中身」8 KB（47 行目の 1 行が 2,065 字）。
 - README を触った 23 件が足した節: 「pak の大きさ」12、「ビルド」7、「導入と検証」4、頭・「目的と中身」・「物ごとの作り」・「カタログ」各 3、「遊ぶ人向けの敷き方」2、ほか 3 つに各 1（1 件が複数の節を触る）。
@@ -134,7 +136,7 @@
 
 ### 9. ゲームの道具
 
-- `ingame/narrow.sh`（53 行）・`maglev.sh`（72 行）・`monorail.sh`（47 行）は、名前・撮る所の一覧・注記のほかは同じ作り（`diff` を読んで確かめた。違いは、ゲームの写しの場所の名前、ポートの例、`SPOTS`、maglev の `ONLY` と `SNOW` の置き換え、起動後に見せる位置）。
+- `ingame/narrow.sh`（53 行）・`maglev.sh`（72 行）・`monorail.sh`（47 行）は、名前・撮る所の一覧・注記のほかは同じ作り（`diff` を読んで確かめた。違いは、ゲームの写しの場所の名前、ポートの例、`SPOTS`（狭軌・リニアは「名前 x y」を 1 行ずつ、monorail は「名前:x:y」を空白で並べた形で、回し方も違う）、maglev の `ONLY` と `SNOW` の置き換え、起動後に見せる位置）。
 - monorail の撮る所は #389 で `sample_spots.sh` の `MONORAIL_SPOTS` に移ったが、狭軌とリニアは自分の中に持つ（`sample_spots.sh` の `case` に `narrow.nut`・`maglev.nut` が無い）。#373 の精細化で、`sample_parallel.sh` の並列の撮影に載らない。
 - 雪の判定 `OX >= 256` が残る見本は 8 本: `canal_crossing.nut:104`・`crossover_wall.nut:84`・`depot.nut:76`・`monorail.nut:90`・`narrow.nut:78`・`pole_sample.nut:109`・`sidewalk_struct.nut:113`・`suspended_sample.nut:150`。`canal.nut`・`maglev.nut`・`tram_catenary.nut` は `local SNOW = 9;` を書き換える形で、置き場所に縛られない。
 - `round.py` の `FAMILIES` に狭軌・リニアが無い（`round.py`・`round_*.py` に `maglev`・`narrow` は 0 件）。#373 で精細化するなら足す。
@@ -143,9 +145,9 @@
 
 | issue | 触る所 | 先に直した方がよい物 |
 |---|---|---|
-| #418（リニアのカーブ・斜めの縦線） | `render.py` のリニアの節、`maglev_parts.py`、`sheetlib.py` の `_track_sheet`、`cells.py` | 案 3（壁の差し替え表・ループ・`render_layers` の引数の通り道）。案 4（確かめの手順） |
-| #373（汚し・精細化） | `round.py`・`round_*.py`、狭軌・リニアの見本と `.sh` | 案 5（`.sh` をまとめ、撮る所を `sample_spots.sh` へ） |
-| #382（橋に見せる補助の way） | 物を足す追従先の全部 | 案 1（README の羅列）。案 7（カタログの名前）は一緒に。「物を足す作業を並べない」は守る |
+| #418（リニアのカーブ・斜めの縦線） | `render.py` のリニアの節、`maglev_parts.py`、`sheetlib.py` の `_track_sheet`、`cells.py` | 案 3（壁の差し替え表・ループ・`render_layers` の引数の通り道）。案 4（確かめの手順）。prof のキーを足すなら案 10 |
+| #373（汚し・精細化。狭軌・リニア・景観の補助） | `round.py`・`round_*.py`、狭軌・リニアの見本と `.sh`、`scenic_sample.nut`（撮る所は `sample_spots.sh` にある） | 案 5（`.sh` をまとめ、撮る所を `sample_spots.sh` へ）。見本を触るとき案 6（雪の判定） |
+| #382（橋に見せる補助の way） | 物を足す追従先の全部 | 案 1（README の羅列）・案 12（追従先の一覧）。案 7（カタログの名前）は一緒に。物を足した次のリリースの前に案 8。「物を足す作業を並べない」は守る |
 
 ## 推測・未確認事項
 
@@ -165,17 +167,17 @@
 | 順 | 何を | なぜ | 場所 | 大きさ | check:user | 256 への影響 | 度合い |
 |---|---|---|---|---|---|---|---|
 | 1 | README の羅列を消す。7 行目の「今あるのは…」と経緯の列、47 行目の dat の名前の列を、`lineup.py` と物ごとの文書へのリンクにする。200 行目の「種類別の 4 つ」と版ごとのコマンドを、今の作り方と記録へのリンクにする | #380 のぶつかりの元で、食い違いが溜まっている（7）。#382 でも書き足す | `addons/ami/README.md` | 小（文書だけ） | 不要 | なし | すぐ直す |
-| 2 | dat の読みを `check_lib.read_dats` にそろえ、提供用の物の除き方も 1 つにする | #303 が戻りかけている（1）。dat の書き方を変えたとき、検査ごとに読み方がずれる | `check_texts.py`・`check_beta.py`・`check_curve_join.py`・`ingame/catalog.py`、できれば `lineup.py` | 小 | 不要 | なし（256 の検査も同じ結果のことを確かめる） | すぐ直す |
+| 2 | dat の読みを `check_lib.read_dats` にそろえ、提供用の物の除き方も 1 つにする。「1 つの dat は 1 つの物」を見る 2 つ（`check_beta.py`・`lineup.py`）は、`read_dats` の結果をファイルごとに数えて同じ所で止める（止まらなくなるなら、その 2 つはそろえない） | #303 が戻りかけている（1）。dat の書き方を変えたとき、検査ごとに読み方がずれる | `check_texts.py`・`check_beta.py`・`check_curve_join.py`・`ingame/catalog.py`、できれば `lineup.py`。描く側の `icons.py` は残す | 小 | 不要 | なし（256 の検査も同じ結果のことを確かめる） | すぐ直す |
 | 3 | リニアの壁の差し替え表と「版 × 地上・高架」のループを 1 つにし、`cull_diag_wall_ends` を `_track_sheet` の両方の枝で `render_layers` に渡せるようにする（指定しない物の絵は変えない） | #418 がちょうどここを触る。今のままだと、壁の直しを 2〜3 か所に書き、切り口の口は効かない枝にある（5） | `blender/render.py`、`sheetlib.py`、`maglev_parts.py` | 小〜中。土台を触るので、ほかの描画の作業と並べない | 不要（絵が変わらない） | 128・256 のシートがバイトで同じことを確かめる | すぐ直す（#418 の最初の別コミットか、前の PR） |
 | 4 | 共通の描画を変えたときの確かめの手順を足す: 前後で変わったセルを列挙して PR に載せ、変わったセルの形（行き止まり・カーブ・T字・坂など）ごとに、重ねる物（way-object・車庫）と隣のタイルを付けてゲームで前後を撮る | この段で副作用が 4 組。#401 は重ねた形を見なかった（8） | スキル `way-addon-build` の「確かめ方」。列挙は今ある `sheet_diff.py` でできるかを着手のときに見る | 小（文書。列挙の道具を足すなら小） | 不要 | 256 でも同じ手順 | すぐ直す（#418 の前） |
 | 5 | `narrow.sh`・`maglev.sh`・`monorail.sh` を 1 つの共通のスクリプトにし、撮る所を `sample_spots.sh` に移す | #373 で狭軌・リニアを何度も撮る。今は並列の撮影に載らない（9） | `addons/ami/ingame/` | 小〜中。ゲームで 1 回流して確かめる | 不要 | 256 の撮影も同じ道具 | 次の段（#373）で触るとき |
-| 6 | 見本の雪の判定 8 本を、`local SNOW = 9;` の形にそろえる | 同じ誤りを 2 度直した（#392・#398）。カタログの置き場所が x<256 に縛られる（9） | `ingame/*.nut` 8 本、`game.sh`・各 `.sh`・`ingame/catalog.py` の書き換えの側 | 小。温暖側・降雪側をゲームで 1 回ずつ流す | 不要（カタログの保存データを作り直すなら、保存はユーザー） | なし | 次の段で触るとき（#373 で `narrow.nut`・`maglev.nut` を触るとき一緒に） |
+| 6 | 見本の雪の判定 8 本を、`local SNOW = 9;` の形にそろえる。そろえたら、見本に `OX >=` の判定が無いことを `ingame/catalog.py --coverage` で見る（戻りを止める） | 同じ誤りを 2 度直した（#392・#398）。カタログの置き場所が x<256 に縛られる（9） | `ingame/*.nut` 8 本、`game.sh`・各 `.sh`・`ingame/catalog.py` の書き換えの側 | 小。温暖側・降雪側をゲームで 1 回ずつ流す | 不要（カタログの保存データを作り直すなら、保存はユーザー） | なし | 次の段で触るとき（#373 で `narrow.nut` を触るとき一緒に） |
 | 7 | `ingame/catalog.py` の版・種類の名前を `blender/catalog.py` から引く | 写しが増え、物を足すたびに手で足す（4） | `ingame/catalog.py` | 小〜中 | 不要 | なし | 次の段（#382）で触るとき |
-| 8 | `release.py` が、`KINDS` にあって `--paks` に無い pak を知らせて止まる（外すときは明示する）。README の「配る形」から版ごとの並びを減らす | 並べ忘れても止まらない（4）。物を足した次のリリースで漏れる | `release.py`（`--check` の自己の確かめも） | 小 | 不要 | なし | 次の段で触るとき（次のリリースの前） |
-| 9 | waytype・名前の頭・pak・種類・色・車庫の対応を 1 か所（`catalog.py`）に置き、`build`・`lineup`・`icons`・`ami_dat` が引く | #380 のぶつかった 8 つのうち 4 つがこの表（3・4） | `catalog.py`・`build.py`・`lineup.py`・`icons.py`・`ami_dat.py`。`beta_check.nut` は `check_beta.py` が守るので残す | 中 | 不要（絵・dat が変わらない） | 128・256 の dat と PNG が同じことを確かめる | 次の段で触るとき（次に waytype を足すとき。第 7 弾の候補に新しい waytype は無い）。代わりに「物を足す作業どうしを並べない」を割り当ての決まりにするだけでも、ぶつかりは避けられる。選ぶのは進捗管理 |
+| 8 | `release.py` が、`build.py` の `KINDS` を引き（自分の写しをやめ）、そこにあって `--paks` に無い pak を知らせて止まる（外すときは明示する）。README の「配る形」から版ごとの並びを減らす | 並べ忘れても止まらない（4）。物を足した次のリリースで漏れる | `release.py`（`--check` の自己の確かめも） | 小 | 不要 | なし | 次の段で触るとき（次のリリースの前） |
+| 9 | waytype・名前の頭・pak・種類・色・車庫の対応を 1 か所（`catalog.py`）に置き、`build`・`lineup`・`icons`・`ami_dat` が引く | #380 のぶつかった 8 つのうち 4 つがこの表（3・4） | `catalog.py`・`build.py`・`release.py`・`lineup.py`・`icons.py`・`ami_dat.py`。`beta_check.nut` は `check_beta.py` が守るので残す | 中 | 不要（絵・dat が変わらない） | 128・256 の dat と PNG が同じことを確かめる | 次の段で触るとき（次に waytype を足すとき。第 7 弾の候補に新しい waytype は無い）。代わりに「物を足す作業どうしを並べない」を割り当ての決まりにするだけでも、ぶつかりは避けられる。選ぶのは進捗管理 |
 | 10 | 描き分けの辞書（prof）のキーの綴りを見る: 許すキーの集合を 1 か所に置き、登録のときに違うキーを止める | 綴りの違いが黙って既定値になる（5） | `sheetlib.py`、`render.py` の入口、blender-poc | 小 | 不要 | なし | 次の段で触るとき（#418 で `cull_*` のキーを足す・変えるとき） |
 | 11 | `check.sh` の絵の検査の並びを、128・256・256（絵のある物だけ）で 1 つの関数にする | 検査を 1 つ足すと 3 か所に書く（8） | `addons/ami/check.sh` | 小 | 不要 | 流れる検査の数が前後で同じことを確かめる | 次の段で触るとき（次に絵の検査を足すとき） |
-| 12 | 物を足すときの追従先の一覧をスキルに足す（訳・カタログの棚・`beta_check`・`KINDS`・`release/readme.txt`・物ごとの文書。検査が止める物と、手で見る物を分けて書く） | スキルは 3 つしか挙げていない（7）。追従の漏れが 4 回起きた | スキル `way-addon-build` の 64 行 | 小（文書） | 不要 | なし | すぐ直す（#382 の前） |
+| 12 | 物を足すときの追従先の一覧をスキルに足す（訳・カタログの棚・`beta_check`・`KINDS`・`release/readme.txt`・物ごとの文書・新しい種類の物なら `tools/ci/pak_names_scenario/scenario.nut`（#383 で足した）。検査が止める物と、手で見る物を分けて書く） | スキルは 3 つしか挙げていない（7）。追従の漏れが 4 回起きた | スキル `way-addon-build` の 64 行 | 小（文書） | 不要 | なし | すぐ直す（#382 の前） |
 
 - 1・2・4・12 は描画もゲームも要らない。1・4・12 は文書だけで、1 つの PR にまとめてもよい。
 - 3 は土台の層なので単独で。2 と 11 は `check.sh`・検査を触るので、続けて 1 人で。
@@ -198,4 +200,5 @@
 | ADR の「README の」の 2 行（#350 の残り） | ADR は書いたら変えない。節は見出しの名前で物ごとの文書から引ける |
 | 共通の描画の副作用を、シートの検査だけで止める | way と way-object の重なりは本体の描き順の合成が要り、検査が大きくなる。現象ごとの検査（今の 3 つ）と、案 4 の手順で足りる |
 | 新しい見本が `null` と比べたときに止める検査（#404） | 見本を足すのは段に数本で、見本の写しから書き始める（写しの元は #407 で直った）。また起きたら検査にする |
+| README の羅列・`release/readme.txt` の主な中身と dat を突き合わせる検査 | 羅列は案 1 で消えれば突き合わせる物が無くなる。`readme.txt` の主な中身は遊ぶ人に向けた文で、名前の一覧は `lineup.py` が別に作るので、名前で突き合わせられない。案 12 の「手で見る物」に入れる |
 | README の手順の節（「導入と検証」「pak の大きさ」「ビルド」）を別の文書に分ける | 回数の元だが、小さな箇所に分かれていてぶつかったのは「ビルド」の長い 1 行だけ。案 1 の後に、まだ食い違いが出るなら見直す |
