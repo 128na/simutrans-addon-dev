@@ -547,6 +547,9 @@ STAYED_KEYS = (("image[e]", "imageup[9]", "imageup2[6]", "image[ew]", "imageup2[
 STAYED_UNUSED = ("[-]", "[ne]", "[nw]", "[se]", "[sw]", "[nse]", "[new]", "[nsw]", "[sew]", "[nsew]")
 
 
+assert all(len(_keys) == 7 for _keys in STAYED_KEYS)  # タイル 7 枚。sheetlib の STAYED_BASES・ingame/stayed.nut の BASE と同じ数
+
+
 def stayed_dat_text(name, host, side):
     """斜張橋に見せる way の dat。シートの行は 夏の東西・夏の南北・雪の東西・雪の南北、列がタイル。アイコン・カーソルは (0,8)・(1,8)"""
     v = STAYED_VALUES
