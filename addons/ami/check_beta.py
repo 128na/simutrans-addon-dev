@@ -17,10 +17,12 @@ import glob
 import os
 import re
 import sys
+import tempfile
+
+from check_lib import DONOR_DAT, dat_blocks
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NUT = os.path.join(HERE, "ingame", "beta_check.nut")
-SKIP = "ex_donors.dat"
 KEYS = ("obj", "name", "waytype", "type", "own_waytype")
 ELECTRIC_NAME = re.compile(r"_(catenary|power|guide)")  # way-object だけに当てる
 NEEDS = {  # 敷き方（obj、building は obj と type） → waytype が要る表
@@ -31,18 +33,18 @@ NEEDS = {  # 敷き方（obj、building は obj と type） → waytype が要�
 }
 
 
-def dat_items():
-    """[(ファイル名, [物ごとの {キー: 値}])]"""
+def dat_items(root=HERE):
+    """[(ファイル名, [物ごとの {キー: 値}])]。read_dats は使わず、物を --- でなく obj= の行で分ける（beta_check.sh の awk に合わせる）:
+    --- を忘れて 2 つ続いた dat も 2 個と数え、物の無い dat も 0 個として出して、「1 つの dat は 1 つの物」で落とす"""
     result = []
-    for path in sorted(glob.glob(os.path.join(HERE, "src", "*.dat"))):
-        if os.path.basename(path) == SKIP:
+    for path in sorted(glob.glob(os.path.join(root, "src", "*.dat"))):
+        if os.path.basename(path) == DONOR_DAT:
             continue
         objs = []
-        with open(path, encoding="utf8") as f:
-            for line in f:
-                key, sep, value = line.strip().partition("=")
+        for block in dat_blocks(path):
+            for key, value in block:
                 key = key.lower()
-                if not sep or key not in KEYS:
+                if key not in KEYS:
                     continue
                 if key == "obj":
                     objs.append({})
@@ -148,6 +150,14 @@ def self_test():
     errors = [f"正しい物で誤り: {e}" for e in check(good, nut)]
     errors += [f"見逃した: {label}" for label, args in bad.items() if not check(*args)]
     errors += [f"見逃した: {label}" for label, (text, *args) in expected.items() if not any(text in e for e in check(*args))]
+    with tempfile.TemporaryDirectory() as d:  # dat の読み: --- を忘れた 2 物は 2 個、物の無い dat は 0 個で出し、提供用の dat は除く
+        os.mkdir(os.path.join(d, "src"))
+        for fname, text in (("a.dat", "obj=way\nname=a\nobj=way\nname=b\n"), ("empty.dat", "# x\n"), (DONOR_DAT, "obj=way\n")):
+            with open(os.path.join(d, "src", fname), "w", encoding="utf8") as f:
+                f.write(text)
+        counts = [(fname, len(objs)) for fname, objs in dat_items(d)]
+        if counts != [("a.dat", 2), ("empty.dat", 0)]:
+            errors.append(f"dat の物の数え方が違う: {counts}")
     if errors:
         sys.exit("[check_beta] self-test 失敗: " + " / ".join(errors))
     print(f"[check_beta] self-test ok（見つける {len(bad) + len(expected)}）")

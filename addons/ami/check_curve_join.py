@@ -20,9 +20,10 @@ import sys
 import numpy as np
 from PIL import Image
 
-from check_lib import CELL, SCALE, SRC, TRANSPARENT
+from check_lib import CELL, SCALE, SRC, TRANSPARENT, read_dats
 
-KEY = re.compile(r"^image\[(ns|ew|sw|nw|ne|se)\]\[([01])\]=([a-z0-9_]+)\.(\d+)\.(\d+),(-?\d+),(-?\d+)", re.M)
+KEY = re.compile(r"image\[(ns|ew|sw|nw|ne|se)\]\[([01])\]")
+VALUE = re.compile(r"([a-z0-9_]+)\.(\d+)\.(\d+),(-?\d+),(-?\d+)")  # セルと offset（どちらも要る）
 CURVES = ("sw", "nw", "ne", "se")
 VERTEX_R = 6  # pak128 での画素
 MIN_HOLES = 3  # 1 つのつなぎでこれ以上なら失敗（点線。直す前は 128 で 3、256 で 14〜28。高架などに、頂点から少し離れた 1〜2 画素の点が直す前からある）
@@ -54,12 +55,18 @@ def main(src):
     skip = bool(os.environ.get("CHECK_SKIP_MISSING"))
     errors, checked = [], 0
     sheets = {}
-    for dat in sorted(f for f in os.listdir(src) if f.startswith("ami_road_") and f.endswith(".dat")):
-        with open(os.path.join(src, dat), encoding="utf-8", errors="replace") as f:
-            text = f.read()
-        cells = {}
-        for k, season, sheet, r, c, _, _ in KEY.findall(text):
-            cells[(k, int(season))] = (sheet, int(r), int(c))
+    if not os.path.isdir(src):  # read_dats は無いフォルダを空として読む。指し間違いを「0 組で成功」にしない
+        raise SystemExit(f"dat のフォルダが無い: {src}")
+    dats = {}  # ファイル名 → {(向き, 季節): セル}
+    for o in read_dats(src):
+        if not o["file"].startswith("ami_road_"):
+            continue
+        cells = dats.setdefault(o["file"], {})
+        for key, value in o["keys"].items():
+            k, v = KEY.fullmatch(key), VALUE.match(value)
+            if k and v:
+                cells[(k[1], int(k[2]))] = (v[1], int(v[2]), int(v[3]))
+    for dat, cells in dats.items():
         for season in (0, 1):
             if not all((k, season) in cells for k in CURVES + ("ns", "ew")):
                 continue

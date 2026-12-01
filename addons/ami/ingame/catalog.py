@@ -12,6 +12,9 @@ import re
 import subprocess
 import sys
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # アドオンのディレクトリの check_lib
+from check_lib import DONOR_DAT, dat_blocks  # noqa: E402
+
 SNOW_DX = 512
 X0 = 8  # 棚の左端
 PITCH = 14  # 棚の 1 マスの幅（マス）
@@ -202,19 +205,22 @@ def reuse_ok(out):
 
 
 def src_names():
-    """src/ の dat の名前（提供用の物 __ex_donor を除く）→ 種類"""
+    """src/ の dat の名前（提供用の dat を除く）→ 種類。read_dats は使わない: --- を忘れた dat で前の名前が消え、棚の抜けを数え落とす"""
     here = os.path.dirname(os.path.abspath(__file__))
     out = {}
     for f in sorted(os.listdir(os.path.join(here, "..", "src"))):
-        if not f.endswith(".dat") or f == "ex_donors.dat":
+        if not f.endswith(".dat") or f == DONOR_DAT:
             continue
         kind = None
-        for l in open(os.path.join(here, "..", "src", f), encoding="utf-8", errors="replace"):
-            m = re.match(r"^\s*(obj|name)\s*=\s*(\S+)", l)
-            if m and m.group(1) == "obj":
-                kind = m.group(2)
-            elif m:
-                out[m.group(2)] = kind
+        for block in dat_blocks(os.path.join(here, "..", "src", f)):
+            for key, value in block:
+                words = value.split()
+                if not words:
+                    continue
+                if key.strip() == "obj":
+                    kind = words[0]
+                elif key.strip() == "name":
+                    out[words[0]] = kind
     return out
 
 

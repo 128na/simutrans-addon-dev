@@ -18,6 +18,7 @@ import unicodedata
 
 from build import KINDS, belongs
 import catalog  # build が blender/ を import の探す先に入れる
+from check_lib import dat_blocks
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "src")
@@ -52,21 +53,15 @@ NOTE = (
 
 
 def read_dat(path):
-    """dat の物のキーと値（キーは小文字）。AMI の dat は 1 ファイルに 1 つの物。2 つ目の物があれば止まる（一覧から黙って落とさない）"""
+    """dat の物のキーと値（キーは小文字）。AMI の dat は 1 ファイルに 1 つの物。2 つ目の物があれば止まる（一覧から黙って落とさない）。
+    read_dats は使わない: 最初の区切りより前だけを読み、その後に obj= があれば止まる（区切りが先頭にある dat も止まる）。
+    同じキーは先の値を取る"""
+    first, *rest = [[(k.strip().lower(), v.strip()) for k, v in block] for block in dat_blocks(path)]
+    if any(k == "obj" for block in rest for k, _ in block):
+        raise ValueError(f"{os.path.basename(path)}: 1 つの dat に物が 2 つ以上ある（lineup.py は 1 つずつを前提にしている）")
     obj = {}
-    after_sep = False
-    with open(path, encoding="utf8") as f:
-        for line in f:
-            line = line.strip()
-            if line.startswith("---"):
-                after_sep = True
-                continue
-            if after_sep and line.lower().startswith("obj="):
-                raise ValueError(f"{os.path.basename(path)}: 1 つの dat に物が 2 つ以上ある（lineup.py は 1 つずつを前提にしている）")
-            if after_sep or not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            obj.setdefault(k.strip().lower(), v.strip())
+    for k, v in first:
+        obj.setdefault(k, v)
     return obj
 
 
