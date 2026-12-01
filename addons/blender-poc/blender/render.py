@@ -79,6 +79,8 @@ for _variant, _walls in (("single", "both"), ("back", "back"), ("center", "cente
 R.TRACK_PROFILES["ex_proto"] = dict(R.TRACK_PROFILES["new"], sheet="track_ex_proto", ex_proto=True, snow=False)
 R.TRACK_PROFILES["ex_proto2"] = dict(R.TRACK_PROFILES["ex_proto"], sheet="track_ex_proto2", ex_proto="crossover")
 
+R.check_profile_keys()  # 登録した描き分けのキーの綴り違いは、ここで止める（AMI #418）
+
 # ---------------------------------------------------------------- 料金所
 
 def build_tollbooth(rot_deg):

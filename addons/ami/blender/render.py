@@ -585,11 +585,14 @@ _MAG_GUIDEWAY = {"spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True, "label":
                  "track_parts": R.guideway_parts(), "snow_skin": R.GUIDEWAY_SNOW_SKIN, "replace": _MAG_WALLS,
                  "curve_cells": True, "rise": R.MAG_WALL_RISE, "mat_skin": TRACK_MAT_SKIN, "ex_switches": False,
                  "end_from_edge": END_FROM_EDGE}  # 行き止まりの手前/奥をタイルの中心から測る（線路と同じ）
-for _v, _walls in BASE_VARIANTS.items():
-    for _elev in (False, True):
-        _n = f"{catalog.MAGLEV_GUIDEWAY}_{'elev_' if _elev else ''}{_v}"
-        R.TRACK_PROFILES[_p(_n)] = dict(_MAG_GUIDEWAY, sheet=_n, walls=_walls, **_way_flags(_n),
-                                        **(dict(elev_body=True, lower=R.ELEV_BODY_LOWER, band="elevated") if _elev else {}))
+# チューブ式: 床と側壁の高さのほかは超電導と同じ。側壁は線路の側壁と同じ高さなので、線路の _EDGE_WALLS をそのまま使う
+_MAG_TUBE = dict(_MAG_GUIDEWAY, track_parts=R.tube_track_parts(), snow_skin=R.TUBE_SNOW_SKIN, replace=_EDGE_WALLS, rise=R.WALL_RISE)
+for _kind, _setting in ((catalog.MAGLEV_GUIDEWAY, _MAG_GUIDEWAY), (catalog.MAGLEV_TUBE, _MAG_TUBE)):
+    for _v, _walls in BASE_VARIANTS.items():
+        for _elev in (False, True):
+            _n = f"{_kind}_{'elev_' if _elev else ''}{_v}"
+            R.TRACK_PROFILES[_p(_n)] = dict(_setting, sheet=_n, walls=_walls, **_way_flags(_n),
+                                            **(dict(elev_body=True, lower=R.ELEV_BODY_LOWER, band="elevated") if _elev else {}))
 # トンネルの坑口に描く床（壁・基盤の無い描き分け。坑口の中に防音壁が立たないように）
 MAGLEV_TUNNEL_KEY = _p(catalog.MAGLEV_GUIDEWAY_TUNNEL) + "_floor"
 R.TRACK_PROFILES[MAGLEV_TUNNEL_KEY] = dict(_MAG_GUIDEWAY, sheet=catalog.MAGLEV_GUIDEWAY_TUNNEL, groups=("body",), replace={})
@@ -597,16 +600,6 @@ R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)] = {
     "sheet": catalog.MAGLEV_GUIDE, "label": "E", "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": False, "groups": ("body",),
     "track_parts": R.guide_parts(), "front_row": sheet_rows.WALL_FRONT_ROW, "rise": R.GUIDE_RISE,
     "diag_curves": True, "close": False, "ex_switches": False}
-_TUBE_WALLS = {n: dataclasses.replace(p, shape=R.to_edge_shape(R._wall_shape(s)))
-               for p in R.TRACK_EXTRAS for n, s in (("wallL", -1), ("wallR", 1)) if p.name == n}
-_TUBE_WALLS["endw"] = dataclasses.replace(next(p for p in R.TRACK_EXTRAS if p.name == "endw"), name="endw_edge",
-                                          shape=R.end_wall_edge_shape())
-_MAG_TUBE = dict(_MAG_GUIDEWAY, track_parts=R.tube_track_parts(), snow_skin=R.TUBE_SNOW_SKIN, replace=_TUBE_WALLS, rise=R.WALL_RISE)
-for _v, _walls in BASE_VARIANTS.items():
-    for _elev in (False, True):
-        _n = f"{catalog.MAGLEV_TUBE}_{'elev_' if _elev else ''}{_v}"
-        R.TRACK_PROFILES[_p(_n)] = dict(_MAG_TUBE, sheet=_n, walls=_walls, **_way_flags(_n),
-                                        **(dict(elev_body=True, lower=R.ELEV_BODY_LOWER, band="elevated") if _elev else {}))
 MAGLEV_TUBE_TUNNEL_KEY = _p(catalog.MAGLEV_TUBE) + "_tunnel_floor"
 R.TRACK_PROFILES[MAGLEV_TUBE_TUNNEL_KEY] = dict(_MAG_TUBE, sheet=f"{catalog.MAGLEV_TUBE}_tunnel", groups=("body",), replace={})
 R.TRACK_PROFILES[_p(catalog.MAGLEV_TUBE_COVER)] = dict(
@@ -764,6 +757,8 @@ for _r in catalog.ROADS:
         _single, sheet=_r.bridge, prefix=_r.bridge + "_", elevated=False, bridge=True, solid=True, starts=True, piers=True,
         groups=_single["groups"] + ("ramp",), only=BRIDGE_CELLS, base_mat=R._M_GIRDER, body_mat=R._M_GIRDER, body_inset=0.0,
         body_d=ROAD_GIRDER_D, pier_box=ROAD_BRIDGE_PIER, band="bridge")
+
+R.check_profile_keys()  # 登録した描き分けのキーの綴り違いは、ここで止める（#418。後で足すキーは描く関数が見る）
 
 # ---------------------------------------------------------------- 対象（シート名 → 描く関数）
 # 基盤の版の対象は、way のシートと壁の way-object のシートを 1 つのプロセスで描く

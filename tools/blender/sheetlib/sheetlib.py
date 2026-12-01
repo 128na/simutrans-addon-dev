@@ -40,6 +40,7 @@ from .core import (  # noqa: F401
     arc,
     boolean,
     box,
+    check_profile_keys,
     clear_models,
     clip_to_tile,
     datum_move,
@@ -188,6 +189,7 @@ ROAD_BASE_DROP = 0.05
 
 def road_sheet(style="street"):
     """道路のシート（中身は _road_sheet）。描くあいだだけ、描き分けの "mat_skin"（無くてよい）で材質を名前で差し替える（core の named_materials）"""
+    check_profile_keys()
     with named_materials(ROAD_PROFILES[style].get("mat_skin")):
         _road_sheet(style)
 
@@ -903,6 +905,7 @@ DIAG_WIDTHS = {"gauge": DIAG_RAIL, "bed": DIAG_BALLAST}
 def track_sheet(profile="new"):
     """線路のシート（中身は _track_sheet）。描くあいだだけ、描き分けの "mat_skin"（無くてよい）で材質を名前で差し替える
     （core の named_materials。road_sheet と同じ。AMI の線路の基盤・高架の躯体のコンクリート。#78）"""
+    check_profile_keys()
     with named_materials(TRACK_PROFILES[profile].get("mat_skin")):
         _track_sheet(profile)
 
@@ -1198,7 +1201,8 @@ def _track_sheet(profile="new"):
                 # 手前の絵を持たない物（front_row が無い）は、高さのある部品を手前と奥に分けず、奥の絵に重ねる（跨座式の桁。#375）
                 cells[(pos[0] + row0, pos[1])], front = render_layers(cname, obs, "front_row" in prof, own_exits, mask_slope, cy,
                                                                       prof["spill"], prof.get("rise", WALL_RISE), prof.get("solid", False),
-                                                                      lower, frame=near_frame(name, paths, origin))
+                                                                      lower, frame=near_frame(name, paths, origin),
+                                                                      cull_diag_wall_ends=prof.get("cull_diag_wall_ends", False))
                 if front:
                     cells[(pos[0] + row0 + prof["front_row"], pos[1])] = front
             else:
@@ -1744,6 +1748,7 @@ TUNNEL_RISE = 36 * SCALE      # 躯体の高さ（画面の px。持ち分を上
 def tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", mat_skin=None):
     """坑口のシート（中身は _tunnel_sheet）。道路の坑口は、描くあいだだけ道路の描き分けの "mat_skin"（無くてよい）で材質を名前で差し替える。
     線路の坑口は引数 mat_skin（無くてよい）で差し替える（線路の描き分けの mat_skin は基盤の板の材質も替えるので使わない。#83）"""
+    check_profile_keys()
     rp = (ROAD_PROFILES[road_profile] if isinstance(road_profile, str) else road_profile) if kind == "expressway" else {}
     with named_materials(rp.get("mat_skin") if kind == "expressway" else mat_skin):
         _tunnel_sheet(kind, profile, sheet, label, road_profile)
