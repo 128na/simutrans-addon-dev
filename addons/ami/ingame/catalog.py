@@ -15,6 +15,19 @@ import sys
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # アドオンのディレクトリの check_lib
 from check_lib import DONOR_DAT, dat_blocks  # noqa: E402
 
+
+def _load_names():
+    """版・種類の名前の表（blender/catalog.py）。このファイルと名前が同じなので、別の名前で読み込む"""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender", "catalog.py")
+    spec = importlib.util.spec_from_file_location("ami_blender_catalog", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # dataclass が自分のモジュールを引く
+    spec.loader.exec_module(mod)
+    return mod
+
+
+names = _load_names()
+
 SNOW_DX = 512
 X0 = 8  # 棚の左端
 PITCH = 14  # 棚の 1 マスの幅（マス）
@@ -75,47 +88,44 @@ def line_nut(way, wall=None, n=10, z=0, pier=None):
     )
 
 
-def rail_cells(style, old):
+def rail_cells(track, old):
     """線路 1 種類の棚（way・基盤 4 版＋壁・架線つき 4 版・高架 4 版・橋・トンネル・複線の壁）"""
-    s = "ami_rail_" + style + ("_old" if old else "")
-    wall = "ami_wall_rail_" + ("old_" if old else "")
-    pier = "ami_pier_rail" + ("_old" if old else "")
+    s = track.way
+    wall = lambda v: names.wall_rail(v, old)
+    pier = names.pier_rail(old=old)
     cells = [(s, line_nut(s))]
-    for v in ("single", "back", "center", "front"):
-        cells.append((f"{s}_base_{v}", line_nut(f"{s}_base_{v}", wall + v)))
-    for v in ("single", "back", "center", "front"):
-        cells.append((f"{s}_base_{v}+catenary", line_nut(f"{s}_base_{v}", wall + v + "_catenary")))
-    for v in ("single", "back", "center", "front"):
-        cells.append((f"{s}_elev_{v}", line_nut(f"{s}_elev_{v}", wall + v, 10, 2, pier)))
-    cells.append((f"{s}_bridge", BRIDGE_NUT % {"bridge": s + "_bridge", "way": s + "_base_single", "wall": wall + "single"}))
-    cells.append((f"{s}_tunnel", TUNNEL_NUT % {"tunnel": s + "_tunnel", "way": s + "_base_single", "wall": wall + "single_catenary"}))
-    cells.append((f"{s}_twin", line_nut(f"{s}_base_single", wall + "twin")))
-    cells.append((f"{s}_twin+catenary", line_nut(f"{s}_base_single", wall + "twin_catenary")))
+    for v in names.VARIANTS:
+        cells.append((track.base(v), line_nut(track.base(v), wall(v))))
+    for v in names.VARIANTS:
+        cells.append((f"{track.base(v)}+catenary", line_nut(track.base(v), wall(v) + "_catenary")))
+    for v in names.VARIANTS:
+        cells.append((track.elev(v), line_nut(track.elev(v), wall(v), 10, 2, pier)))
+    cells.append((track.bridge, BRIDGE_NUT % {"bridge": track.bridge, "way": track.base("single"), "wall": wall("single")}))
+    cells.append((track.tunnel, TUNNEL_NUT % {"tunnel": track.tunnel, "way": track.base("single"), "wall": wall("single") + "_catenary"}))
+    cells.append((f"{s}_twin", line_nut(track.base("single"), wall("twin"))))
+    cells.append((f"{s}_twin+catenary", line_nut(track.base("single"), wall("twin") + "_catenary")))
     return cells
 
 
-# 基盤・高架を single だけ持つ道路（blender/catalog.py の ROAD_LOCAL・ROAD_GENERAL の variants。#260）
-SINGLE_ONLY_ROADS = ("local", "general")
-
-
-def road_cells(kind):
-    s = "ami_road_" + kind
-    variants = ("single",) if kind in SINGLE_ONLY_ROADS else ("single", "back", "center", "front")
-    # 一般道路は円弧、生活道路は L 字のカーブの壁（#260）。直線だけの橋・トンネルは ami_wall_road_single のまま
-    single = {"general": "ami_wall_road_single_arc", "local": "ami_wall_road_single_ell"}.get(kind, "ami_wall_road_single")
-    wall = lambda v: single if v == "single" else "ami_wall_road_" + v
+def road_cells(road):
+    s = road.way
+    plain = f"{names.PREFIX}wall_road_single"  # 直線だけの橋・トンネルの壁
+    # カーブの形を持つ道路（一般道路は円弧、生活道路は L 字。#260）は、その形のカーブの壁
+    shape = names.ROAD_CURVE_SHAPES.get(road.key)
+    single = f"{plain}_{shape}" if shape else plain
+    wall = lambda v: single if v == "single" else f"{names.PREFIX}wall_road_{v}"
     cells = [(s, line_nut(s))]
-    for v in variants:
-        cells.append((f"{s}_base_{v}", line_nut(f"{s}_base_{v}", wall(v))))
-    cells.append((f"{s}_base_single+twin", line_nut(f"{s}_base_single", "ami_wall_road_twin")))
-    if kind not in SINGLE_ONLY_ROADS:
-        for v in ("center", "front", "twin"):
-            base = "single" if v == "twin" else v
-            cells.append((f"{s}_base_{base}+{v}_divider", line_nut(f"{s}_base_{base}", f"ami_wall_road_{v}_divider")))
-    for v in variants:
-        cells.append((f"{s}_elev_{v}", line_nut(f"{s}_elev_{v}", wall(v), 10, 2, "ami_pier_road")))
-    cells.append((f"{s}_bridge", BRIDGE_NUT % {"bridge": s + "_bridge", "way": s + "_base_single", "wall": "ami_wall_road_single"}))
-    cells.append((f"{s}_tunnel", TUNNEL_NUT % {"tunnel": s + "_tunnel", "way": s + "_base_single", "wall": "ami_wall_road_single"}))
+    for v in road.variants:
+        cells.append((road.base(v), line_nut(road.base(v), wall(v))))
+    cells.append((f"{road.base('single')}+twin", line_nut(road.base("single"), names.ROAD_WALL_TWIN)))
+    if road.variants == names.VARIANTS:  # 4 版を持つ道路だけが分離帯の壁を載せる
+        for v, base, divider in (("center", "center", names.ROAD_DIVIDERS["center"]), ("front", "front", names.ROAD_DIVIDERS["front"]),
+                                 ("twin", "single", names.ROAD_DIVIDER_TWIN)):
+            cells.append((f"{road.base(base)}+{v}_divider", line_nut(road.base(base), divider)))
+    for v in road.variants:
+        cells.append((road.elev(v), line_nut(road.elev(v), wall(v), 10, 2, names.PIER_ROAD)))
+    cells.append((road.bridge, BRIDGE_NUT % {"bridge": road.bridge, "way": road.base("single"), "wall": plain}))
+    cells.append((road.tunnel, TUNNEL_NUT % {"tunnel": road.tunnel, "way": road.base("single"), "wall": plain}))
     return cells
 
 
@@ -123,12 +133,12 @@ def road_cells(kind):
 def bands():
     out = {}
     y = 8
-    for old in (False, True):
-        for st in ("ballast", "concrete", "ladder", "slab"):
-            out["rail_%s%s" % (st, "_old" if old else "")] = (y, rail_cells(st, old))
+    for old, tracks in ((False, names.TRACKS), (True, names.OLD_TRACKS)):
+        for track in tracks:
+            out[track.key] = (y, rail_cells(track, old))  # 帯の名前は rail_<種類>[_old]
             y += CELL_H + 4
-    for k in ("local", "general", "trunk", "expressway"):
-        out["road_" + k] = (y, road_cells(k))
+    for road in names.ROADS:
+        out[road.key] = (y, road_cells(road))  # 帯の名前は road_<種類>
         y += CELL_H + 4
     out["misc"] = (190, misc_cells())
     return out
@@ -136,14 +146,18 @@ def bands():
 
 def misc_cells():
     """路面軌道・橋脚（棚の 1 マス）"""
-    cells = [("ami_tram (土の上)", line_nut("ami_tram"))]
-    for k in ("local", "general", "trunk", "expressway"):
-        cells.append((f"ami_tram (ami_road_{k} の上)", 'line(wy("ami_road_%s"), null, 10, 0, null); line(wy("ami_tram"), null, 10, 0, null);' % k))
-    for n in ("ami_pier_rail", "ami_pier_rail_gate", "ami_pier_rail_old", "ami_pier_rail_old_gate", "ami_pier_road",
-              "ami_sidewalk", "ami_sidewalk_asphalt", "ami_sidewalk_brick", "ami_sidewalk_tile"):
+    tram = names.TRAM
+    cells = [(f"{tram} (土の上)", line_nut(tram))]
+    for road in names.ROADS:
+        cells.append((f"{tram} ({road.way} の上)",
+                      'line(wy("%s"), null, 10, 0, null); line(wy("%s"), null, 10, 0, null);' % (road.way, tram)))
+    piers = [names.pier_rail(gate, old) for old in (False, True) for gate in (False, True)]
+    # 高架の歩道は棚に置かない（景観の見本が敷く）
+    for n in piers + [names.PIER_ROAD, names.SIDEWALK] + [names.sidewalk(p) for p in names.SIDEWALK_PAVINGS]:
         cells.append((n, line_nut(n)))
-    for v in ("single", "back", "front"):  # 棚の並びを変えないため、足す版は後ろに置く
-        cells.append((f"ami_sidewalk+ami_wall_sidewalk_{v}", line_nut("ami_sidewalk", f"ami_wall_sidewalk_{v}")))
+    for v in names.SIDEWALK_WALL_VARIANTS:  # 棚の並びを変えないため、足す版は後ろに置く
+        wall = names.sidewalk_wall(v)
+        cells.append((f"{names.SIDEWALK}+{wall}", line_nut(names.SIDEWALK, wall)))
     return cells
 
 
@@ -162,7 +176,7 @@ REUSE = [
     ("depot", "depot.nut", 8, 390, {}),
     ("monorail", "monorail.nut", 110, 390, {}),
     ("suspended", "suspended_sample.nut", 212, 390, {}),
-    ("canal_scenic", "canal.nut", 314, 390, {"ami_canal\"": "ami_canal_scenic\""}),
+    ("canal_scenic", "canal.nut", 314, 390, {names.CANAL + "\"": names.CANAL_SCENIC + "\""}),
     ("turntable", "turntable_sample.nut", 416, 390, {}),
     ("crossing", "crossing_sample.nut", 8, 480, {}),
     # 約 152×58 マスなので 2 区画ぶん（x 110〜310）を使う。踏切の見本は y=480 の列を x=167 まで使うので、y は 520（#392）
@@ -226,12 +240,18 @@ def src_names():
 
 # 見本が名前を組み立てて敷く物（ソースに名前がそのまま出ないもの）: 見本 → [(組み立てる前半の文字列, 後半を回す配列)]。
 # 後半はこの配列の文字列から取る。前半か配列が見本のコードにこのままの形で無ければ、数えない（版を減らしたら抜けとして出る）
-VERSIONS = '["single", "back", "center", "front"]'
-THREE = '["front", "center", "back"]'
+def _literal(items):
+    """見本のコードに書いてある配列の形（["a", "b"]）。版の並びが見本とずれれば数えない"""
+    return "[" + ", ".join('"%s"' % i for i in items) + "]"
+
+
+VERSIONS = _literal(names.VARIANTS)
+THREE = _literal(names.MONORAIL_ELEV_VARIANTS)
 BUILT = {
-    "maglev.nut": [("ami_maglev_guideway_elev_", VERSIONS), ("ami_maglev_tube_elev_", VERSIONS), ("ami_maglev_beam_elev_", THREE)],
-    "suspended_sample.nut": [("ami_monorail_suspended_elev_", THREE)],
-    "scenic_sample.nut": [("ami_describe_", '["red", "blue", "green", "yellow"]')],
+    "maglev.nut": [(names.MAGLEV_GUIDEWAY + "_elev_", VERSIONS), (names.MAGLEV_TUBE + "_elev_", VERSIONS),
+                   (names.MAGLEV_BEAM + "_elev_", THREE)],
+    "suspended_sample.nut": [(names.MONORAIL_SUSPENDED + "_elev_", THREE)],
+    "scenic_sample.nut": [(names.PREFIX + "describe_", _literal(names.DESCRIBE_COLORS))],
 }
 
 
