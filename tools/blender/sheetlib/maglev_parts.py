@@ -71,17 +71,14 @@ def _guide_side(near, u0, u1, z0, z1):
 
 
 def guide_parts():
-    """ガイドの way-object の部品: U 字の側壁と内側のコイル。手前の側は手前の絵（frontimage）、奥の側は奥の絵。
-    way-object の絵は way の高さを基準に描かれるので、床の上面（MAG_FLOOR_T）から立てる"""
+    """ガイドの way-object の部品: 奥の側の側壁と内側のコイル（画面で手前と奥の決まらない向きは両側）。
+    way-object の絵は way の高さを基準に描かれるので、床の上面（MAG_FLOOR_T）から立てる。
+    手前の側は描かない（#413）: 地上の way の絵は全部の way-object より先に描かれるので、行き止まりの手前の壁（way の奥の絵。#394）の上に、
+    同じタイルと隣のタイルの手前の側が重なった。防音壁のある版では、直線の手前の側は防音壁に隠れて元から見えない"""
     z0, z1 = MAG_FLOOR_T, MAG_FLOOR_T + GUIDE_H
     c0, c1 = MAG_FLOOR_T + COIL_Z[0], MAG_FLOOR_T + COIL_Z[1]
-    out = []
-    for near in (False, True):
-        tag = "front" if near else "back"
-        out.append(Part(f"mag_guide_{tag}", "bed", "bed", _M_GUIDE, _guide_side(near, GUIDE_IN, GUIDE_OUT, z0, z1), tall=True, front=near))
-        out.append(Part(f"mag_coil_{tag}", "bed", "bed", _M_COIL, _guide_side(near, GUIDE_IN - COIL_T, GUIDE_IN, c0, c1),
-                        tall=True, front=near, thin=True))
-    return tuple(out)
+    return (Part("mag_guide_back", "bed", "bed", _M_GUIDE, _guide_side(False, GUIDE_IN, GUIDE_OUT, z0, z1), tall=True),
+            Part("mag_coil_back", "bed", "bed", _M_COIL, _guide_side(False, GUIDE_IN - COIL_T, GUIDE_IN, c0, c1), tall=True, thin=True))
 
 
 # ---------------------------------------------------------------- 常電導（T 字の桁）

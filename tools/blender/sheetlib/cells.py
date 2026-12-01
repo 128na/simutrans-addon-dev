@@ -320,8 +320,9 @@ def _screen_vertical(ob):
     return sum((v.x - mx) * (v.y - my) for v in vs) / len(vs) < -1e-3
 
 
-def _cull_diag_wall_ends(tall):
+def _cull_diag_wall_ends(tall, straight=False):
     """画面で縦向きの斜めのタイルの側壁（wallL・wallR。横幅の倍率が 1 より小さい）だけ、裏面を描かない材質の写しに差し替える。
+    straight なら、直線のタイルの側壁（側壁の全部）に当てる（行き止まりの手前の壁を奥の絵に描く版の直線。#413）。
     返すのは元に戻すための [(材質の枠, 元の材質)] と、作った写しの一覧。
     材質は名前で共有され（端の壁などと同じ）、裏面を描かない設定は材質にしか持てないので、写しを作って当てる。
     ほかの部品は変えない。切り口から見える壁の中（暗い）が、取った切り口の面の代わりになっている所がある（2026-11-21）:
@@ -331,7 +332,7 @@ def _cull_diag_wall_ends(tall):
     画面で縦向きの斜めの側壁は長い面が真横を向くので、切り口から見えるのは縦 1 列の暗い線だけで、面の代わりにはなっていない"""
     saved, copies = [], {}
     for ob in tall:
-        if ob.get("pname") not in ("wallL", "wallR") or ob.get("k", 1.0) >= DIAG_WALL_K or not _screen_vertical(ob):
+        if ob.get("pname") not in ("wallL", "wallR") or not straight and (ob.get("k", 1.0) >= DIAG_WALL_K or not _screen_vertical(ob)):
             continue
         for slot in ob.material_slots:
             if slot.material is None:
@@ -346,7 +347,7 @@ def _cull_diag_wall_ends(tall):
 
 
 def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, lower=0, side=None, separate=False, tall_layers=True,
-                  frame=None, cull_diag_wall_ends=False):
+                  frame=None, cull_diag_wall_ends=False, cull_straight_wall_ends=False):
     """高さのある部品（tall）を別の層として描いて重ねる。返すのは（奥の絵のパス, 手前の絵のパス または None）。
     - 本体: 持ち分（地面の範囲）で切る
     - 高さのある部品: 持ち分を上へ rise 行広げた範囲で切る（奥のタイルの絵の上に出る。建物と同じ）
@@ -395,7 +396,9 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
     def layer(objs, suffix):
         for ob in tall:
             ob.hide_render = ob not in objs
-        saved, copies = _cull_diag_wall_ends(tall) if cull_diag_wall_ends else ([], [])
+        # cull_straight_wall_ends は手前の絵にする側壁だけに当てる（奥の絵は変えない）
+        saved, copies = (_cull_diag_wall_ends(front if cull_straight_wall_ends else tall, cull_straight_wall_ends)
+                         if cull_diag_wall_ends or cull_straight_wall_ends else ([], []))
         try:
             return _layer(objs, suffix)
         finally:

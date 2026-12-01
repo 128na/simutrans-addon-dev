@@ -1201,7 +1201,9 @@ def _track_sheet(profile="new"):
                 split = "front_row" in prof and not (prof.get("ends_behind") and name in ("s", "w", "n", "e"))
                 cells[(pos[0] + row0, pos[1])], front = render_layers(cname, obs, split, own_exits, mask_slope, cy,
                                                                       prof["spill"], prof.get("rise", WALL_RISE), prof.get("solid", False),
-                                                                      lower, frame=near_frame(name, paths, origin))
+                                                                      lower, frame=near_frame(name, paths, origin),
+                                                                      # 直線の手前の壁の切り口は、隣の行き止まりの奥の壁の上に暗い縦線になる（#413）
+                                                                      cull_straight_wall_ends=bool(prof.get("ends_behind")) and name in ("ns", "ew"))
                 if front:
                     cells[(pos[0] + row0 + prof["front_row"], pos[1])] = front
             else:
