@@ -76,6 +76,9 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 
 | 追従先 | 止める検査 |
 |---|---|
+| 256 の dat（`SHEET_PAK_SIZE=256` の `ami_dat.py` で `src256/` に書いてコミット） | 256 の dat の書き忘れの比べ・`check_scaled.py` |
+| 新しい waytype: `blender/icons.py` の `WAY_BG`・`describe`（背景色） | `check_icons.py` |
+| 新しい waytype の車庫: `ami_dat.py` の `DEPOT_VALUES` | `ami_dat.py`（`KeyError`） |
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
 | カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
 | `ingame/beta_check.nut` の敷き方と表 | `check_beta.py`（実際に敷けるかは `beta_check.sh` をゲームで流す） |
