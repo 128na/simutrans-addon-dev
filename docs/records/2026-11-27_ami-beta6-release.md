@@ -8,7 +8,7 @@
 
 ## 分かったこと（事実）
 
-組み合わせは、beta.5 までの種類別の 7 本に `ami_maglev`・`ami_narrow` を足した 9 本（進捗管理の判断）。景観の補助は `ami_scenery`、ラウンドアバウトの路面表示は `ami_road`、路面軌道の架線は `ami_tram` に入る。
+組み合わせは、beta.5 までの種類別の 7 本（[beta.5 のリリースの説明](https://github.com/128na/simutrans-addon-dev/releases/tag/ami-beta.5)）に `ami_maglev`・`ami_narrow` を足した 9 本（進捗管理の判断）。景観の補助は `ami_scenery`、ラウンドアバウトの路面表示は `ami_road`、路面軌道の架線は `ami_tram` に入る。
 
 リニアの行き止まりでガイドの部材が手前の側壁の上に描かれる崩れ（[#413](https://github.com/128na/simutrans-addon-dev/issues/413)）が pak256 から報告され、[#416](https://github.com/128na/simutrans-addon-dev/pull/416) で原因の #401 を取り消した。壁と車庫などの建物が重なるのは想定通りとする。beta.5 にリニアは無いので、Release の説明には書かない。
 
