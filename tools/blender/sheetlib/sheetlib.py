@@ -902,34 +902,29 @@ def track_own_exits(prof, name):
 DIAG_WIDTHS = {"gauge": DIAG_RAIL, "bed": DIAG_BALLAST}
 
 
-def _curve_end_stubs(prof, parts, name, side, slope, skin):
-    """prof["curve_end_stubs"]（無くてよい。壁の延長の長さ）: 画面で縦向きのカーブ（curve_sw・curve_ne）のセルに、西か北の辺で
-    つながる隣の直線の壁を少し延ばして足す（AMI のリニア。#418）。隣の直線・行き止まりのセルは壁の端の切り口（壁の中の暗い面）が
-    カメラを向き、このカーブは壁を真横から見るので隠せず、角に暗い縦の筋が出た。後から描くカーブのセルの手前の絵で覆う。
+def _curve_end_stubs(prof, parts, side, slope, skin):
+    """prof["curve_end_stubs"]（無くてよい。壁の延長の長さ）: curve_sw のセルに、西の辺でつながる隣の直線（東西）の壁を
+    少し延ばして足す（AMI のリニア。#418）。隣の直線・行き止まりのセルは壁の東の端の切り口（壁の中の暗い面）がカメラを向き、
+    このカーブは画面で縦向きで壁を真横から見るので隠せず、角に暗い縦の筋が出た。後から描くこのセルの手前の絵で覆う。
     延長の先の端の面は消し、裏面を描かない（cull_diag_wall_ends と一緒に使う）ので、口は透明になる。
-    南と東の隣の端はカメラを向かないので足さない。画面で横向きのカーブ（nw・se）は自分の壁が隣の端を覆い、足すと壁に帯が出た。
-    斜めのセルにも足さない: 隣が斜めのタイルでも直線でも同じセルで、斜めの並びの中に壁の欠片が出た"""
-    half = TILE / 2
-    walls = [p for p in parts if p.name in ("wallL", "wallR")]
-    out = []
-    for edge, line, point in (("w", "ew", Vector((-half, 0))), ("n", "ns", Vector((0, half)))):
-        if edge not in exits_of(name):
-            continue
-        inward = -point.normalized()
-        path = [point - inward * PATH_EXT, point + inward * prof["curve_end_stubs"]]
-        obs = assemble(walls, [path], prof["datums"], slope, groups=("wall",), skin=skin)
-        select_walls(obs, line, [path], side)  # 版（back・front・center）の壁の残し方は直線と同じ
-        for ob in obs:
-            bm = bmesh.new()
-            bm.from_mesh(ob.data)
-            bm.normal_update()
-            cap = [f for f in bm.faces if f.normal.dot(inward.to_3d()) > 0.9]
-            bmesh.ops.delete(bm, geom=cap, context="FACES_ONLY")
-            bm.to_mesh(ob.data)
-            bm.free()
-            ob["front"] = ob["cull_back"] = True
-        out += obs
-    return out
+    ほかのセルには足さない: curve_ne は延長なしで筋が無く、北の辺に足すと内側に暗い 1 列が出た。画面で横向きの
+    curve_nw・curve_se は自分の壁が隣の端を覆い、足すと壁に帯が出た。斜めのセルは、隣が斜めのタイルでも直線でも同じセルで、
+    足すと斜めの並びの中に壁の欠片が出た"""
+    inward = Vector((1, 0))
+    edge = Vector((-TILE / 2, 0))
+    path = [edge - inward * PATH_EXT, edge + inward * prof["curve_end_stubs"]]
+    obs = assemble([p for p in parts if p.name in ("wallL", "wallR")], [path], prof["datums"], slope, groups=("wall",), skin=skin)
+    select_walls(obs, "ew", [path], side)  # 版（back・front・center）の壁の残し方は直線と同じ
+    for ob in obs:
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bm.normal_update()
+        cap = [f for f in bm.faces if f.normal.dot(inward.to_3d()) > 0.9]
+        bmesh.ops.delete(bm, geom=cap, context="FACES_ONLY")
+        bm.to_mesh(ob.data)
+        bm.free()
+        ob["front"] = ob["cull_back"] = True
+    return obs
 
 
 def track_sheet(profile="new"):
@@ -1212,8 +1207,8 @@ def _track_sheet(profile="new"):
                 if name in grounds:
                     obs.append(build_start_body(paths[0], grounds[name], prof["datums"]["bed"], _M_BASE))
                     mask_slope = grounds[name]  # 持ち分を、坂の地面まで下へ広げる
-            if "curve_end_stubs" in prof and name in ("curve_sw", "curve_ne"):
-                obs += _curve_end_stubs(prof, parts, name, side, slope, skin)
+            if "curve_end_stubs" in prof and name == "curve_sw":
+                obs += _curve_end_stubs(prof, parts, side, slope, skin)
             cname = f"{prof['sheet']}{suffix}_{name}"
             # 持ち分を下へ広げる行数（prof["lower"]。高架の躯体）。地面に接する橋の端（solid の坂・坂から始まる端）では広げない。
             # 坂の低い側では、基盤・躯体が地面より下にあり、広げると地面の下の部分が描かれて、隣の地上の線路の上に帯（基盤の端の面）と、

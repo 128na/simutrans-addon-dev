@@ -585,7 +585,7 @@ _MAG_GUIDEWAY = {"spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True, "label":
                  "track_parts": R.guideway_parts(), "snow_skin": R.GUIDEWAY_SNOW_SKIN, "replace": _MAG_WALLS,
                  # カーブは斜めの直線の形（ガイド・チューブとそろえる。ユーザーの決定、2026-12-01）。弧の壁は切り口の面が角の縦の線になった。
                  # 画面で縦向きの斜め（斜め・カーブ）の側壁は、切り口の裏面を描かない（#418）
-                 # 隣の直線の壁の端の切り口は、画面で縦向きのカーブのセルに壁を 0.4 延ばして覆う（直線のセルの絵は変えない）
+                 # 西の隣の直線の壁の端の切り口は、sw のカーブのセルに壁を 0.4 延ばして覆う（直線のセルの絵は変えない）
                  "diag_curve_cells": True, "cull_diag_wall_ends": True, "curve_end_stubs": 0.4,
                  "rise": R.MAG_WALL_RISE, "mat_skin": TRACK_MAT_SKIN, "ex_switches": False,
                  "end_from_edge": END_FROM_EDGE}  # 行き止まりの手前/奥をタイルの中心から測る（線路と同じ）
