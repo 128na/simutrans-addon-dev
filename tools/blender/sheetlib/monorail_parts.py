@@ -186,13 +186,12 @@ def _susp_top_shape(path, k):
     return sweep(path, [(-u, SUSP_BEAM_TOP), (u, SUSP_BEAM_TOP), (u, SUSP_BEAM_TOP + MONO_TOP_T), (-u, SUSP_BEAM_TOP + MONO_TOP_T)])
 
 
-def suspended_parts(slim=False):
-    """slim は、桁の斜めの幅を直線にそろえる（跨座式と同じ width="bed"。角で端面が外へ出ないよう thin も付ける。#373）。
-    懸垂式の桁の部品（高さのある部品。奥の絵に描く）。走行面（rail）の基準面に乗せる（分岐の絵で、分岐の経路の桁が描かれる）"""
-    w = "bed" if slim else "gauge"
+def suspended_parts():
+    """懸垂式の桁の部品（高さのある部品。奥の絵に描く）。桁の斜めの幅を直線にそろえる（跨座式と同じ width="bed"。角で端面が外へ出ないよう
+    thin も付ける。#373）。走行面（rail）の基準面に乗せる（分岐の絵で、分岐の経路の桁が描かれる）"""
     return (
-        Part("susp_beam", "rail", w, _M_SUSP_BEAM, _susp_beam_shape, tall=True, thin=slim),
-        Part("susp_top", "rail", w, _M_SUSP_TOP, _susp_top_shape, tall=True, thin=slim),
+        Part("susp_beam", "rail", "bed", _M_SUSP_BEAM, _susp_beam_shape, tall=True, thin=True),
+        Part("susp_top", "rail", "bed", _M_SUSP_TOP, _susp_top_shape, tall=True, thin=True),
     )
 
 
