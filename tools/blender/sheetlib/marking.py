@@ -753,7 +753,7 @@ def _ra_snow_profile(n, layers=7):
     腕のタイルの中（曲線の前半）は、下の道路の路肩と同じく、線の MARKING_PAVE_GAP だけ内から始め、最後の段（雪）を線の外の MARKING_RA_BANK から始める
     （腕のタイルは外へ 5 までしか描けず、線の外に余裕が無い）。輪へ向かって、輪の外の円と同じ値（MARKING_RA_SNOW）へ寄せる"""
     k = MARKING_RA_FLARE_STEPS
-    arm = (-MARKING_PAVE_GAP, (MARKING_RA_BANK + MARKING_PAVE_GAP) / (layers - 1))
+    arm = (-MARKING_PAVE_GAP, (MARKING_RA_BANK + MARKING_PAVE_GAP) / max(layers - 1, 1))
     ring = (MARKING_RA_SNOW[0], MARKING_RA_SNOW[1])
     return [arm if i <= k else tuple(a + (b - a) * (i - k) / (n - 1 - k) for a, b in zip(arm, ring)) for i in range(n)]
 
