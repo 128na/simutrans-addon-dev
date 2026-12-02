@@ -2,7 +2,7 @@
 
 手本の iss（`../refs/iss/src/ai/` の 40 個）は Illustrator の `.ai`。2026-12-02 に、互換データの無かった 39 個を PDF 互換で保存し直した（iss のコミット `8c9b223`）ので、Illustrator が無くても PDF として読める。このリファレンスは、読み方と癖をまとめる。何がどの AMI の物に当たるかと、比べた結果は [記録](../records/2026-12-02_iss-ai-compare.md)。iss は CC BY 4.0（形と数値は参考にしてよい。[refs-index.md](refs-index.md)）。
 
-- 確かめた日: 2026-12-02（PyMuPDF 2.2（`pymupdf.__version__`）。`pdfCompatible` で保存し直した版の 40 個すべてを開いて描き出せた）
+- 確かめた日: 2026-12-02（PyMuPDF 2.2（`pymupdf.version`＝(2.2, MuPDF 1.28.6)）。`pdfCompatible` で保存し直した版の 40 個すべてを開いて描き出せた）
 - 絵は変えない。`refs/iss` はこのリポジトリの変更対象ではない（iss のリポジトリにコミットしない）
 
 ## 1. 道具
