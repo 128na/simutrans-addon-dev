@@ -719,6 +719,7 @@ MARKING_RA_FLARE_ANGLE = math.degrees(math.atan2(7.46, 11.18))   # 33.7° 縁の
 MARKING_RA_FLARE_LINE_V = 3.28                                    # iss の路側線の中心の v
 MARKING_RA_FLARE_STEPS = 12
 MARKING_RA_ARROW_R = (MARKING_RA_IN + MARKING_RA_OUT) / 2   # 11.0 輪の車線の中ほど（進行方向の矢印の半径）
+MARKING_RA_PAVE_SNOW = 14.9              # 雪の絵の路面の円の半径（縁のぼかしの外の端が曲線の根元で狭くなるので、円がぼかしの外へ出ないようにする。#453）
 MARKING_RA_PAVE_PAD = 0.3                # 縁の曲線の外へ路面を張り出す量
 
 
@@ -753,9 +754,20 @@ def _ra_snow_profile(n, layers=7):
     腕のタイルの中（曲線の前半）は、下の道路の路肩と同じく、線の MARKING_PAVE_GAP だけ内から始め、最後の段（雪）を線の外の MARKING_RA_BANK から始める
     （腕のタイルは外へ 5 までしか描けず、線の外に余裕が無い）。輪へ向かって、輪の外の円と同じ値（MARKING_RA_SNOW）へ寄せる"""
     k = MARKING_RA_FLARE_STEPS
-    arm = (-MARKING_PAVE_GAP, (MARKING_RA_BANK + MARKING_PAVE_GAP) / max(layers - 1, 1))
-    ring = (MARKING_RA_SNOW[0], MARKING_RA_SNOW[1])
-    return [arm if i <= k else tuple(a + (b - a) * (i - k) / (n - 1 - k) for a, b in zip(arm, ring)) for i in range(n)]
+    arm = _ra_arm_starts(layers)
+    ring = [MARKING_RA_SNOW[0] + MARKING_RA_SNOW[1] * li for li in range(layers)]
+    return [arm if i <= k else [a + (b - a) * (i - k) / (n - 1 - k) for a, b in zip(arm, ring)] for i in range(n)]
+
+
+def _ra_arm_starts(layers):
+    """腕の縁の所の、各段（外 = 暗い段から雪まで）の始まりの、縁の線からの距離。下の道路の路肩の雪（road_parts の SNOW_LAYERS の slush0〜2 と積もった雪）の
+    位置にそろえ、腕のタイルの境（u=25）で下の道路の絵と段差が出ないようにする。段の数が 7（slush 6 + 雪）のときは、下の道路の 3 段に近い slush の段
+    （0・2・3 番目。MARKING_SLUSH_T の寄せる具合 0.20・0.44・0.58 が、下の道路の 0.20・0.40・0.55）だけを使う。ほかの段（1・4・5 番目）は、内側の段が
+    上に重なる（段の番号が大きいほど上）ので、見える段と同じ始まりにして隠す（1 番目は 2 番目の下、4・5 番目は雪の下）"""
+    offs = [h - EDGE_LINE for _, h, *_ in SNOW_LAYERS]   # slush0・slush1・slush2・snowbank
+    if layers == 7:
+        return [offs[0], offs[1], offs[1], offs[2], offs[3], offs[3], offs[3]]
+    return [offs[0] + (offs[3] - offs[0]) * li / max(layers - 1, 1) for li in range(layers)]
 
 
 def _ra_shape(plan, snow=False):
@@ -788,7 +800,7 @@ def _ra_shape(plan, snow=False):
                 arm.seg((p[0], s * p[1]), (q[0], s * q[1]))
         prof = _ra_snow_profile(len(flare))
         for i, (p, q) in enumerate(zip(flare, flare[1:])):
-            pads = [(prof[j][0] + 0.1) if snow else MARKING_RA_PAVE_PAD for j in (i, i + 1)]
+            pads = [(prof[j][0] + 0.1) if snow else MARKING_RA_PAVE_PAD for j in (i, i + 1)]  # 雪は、いちばん暗い段の始まりの内側まで
             quad = [(p[0], -p[1] - pads[0]), (q[0], -q[1] - pads[1]), (q[0], q[1] + pads[1]), (p[0], p[1] + pads[0])]
             if _area(quad) < 0:
                 quad = quad[::-1]
@@ -825,7 +837,7 @@ def _ra_tile(tx, ty):
         p = _Plan()
         _ra_shape(p, snow)
         if max(abs(tx), abs(ty)) < 2:  # 輪の路面は輪と中心のタイルだけ（腕のタイルに掛けると、手前の縁に細い路面が出る）
-            p.pave_poly(_ra_circle(MARKING_RA_PAVE))
+            p.pave_poly(_ra_circle(MARKING_RA_PAVE_SNOW if snow else MARKING_RA_PAVE))
         shift = lambda pts: [(x - tx * TILE, y - ty * TILE) for x, y in pts]
         plan.polys += [shift(q) for q in p.polys]
         plan.paves += [shift(q) for q in p.paves]
@@ -848,8 +860,19 @@ def _ra_boundary(layers=7):
                for t in (th + a_f + (math.pi / 2 - 2 * a_f) * i / n for i in range(1, n))]
         last = [(dx2 * u - dy2 * -v, dy2 * u + dx2 * -v) for u, v in flare][::-1]
         st = _ra_snow_profile(len(flare), layers)
-        out.append((first + arc + last, st + [(MARKING_RA_SNOW[0], MARKING_RA_SNOW[1])] * len(arc) + st[::-1]))
+        ring = [MARKING_RA_SNOW[0] + MARKING_RA_SNOW[1] * li for li in range(layers)]
+        en = _ra_snow_ends(flare)
+        out.append((first + arc + last, st + [ring] * len(arc) + st[::-1], en + [MARKING_RA_SNOW[2]] * len(arc) + en[::-1]))
     return out
+
+
+def _ra_snow_ends(flare):
+    """縁の曲線の各点の、雪のぼかしの外の端の、縁の線からの距離。腕のタイルの中（曲線の前半）は、タイルの腕の横の辺（±5）に収まる所まで
+    （辺で切ると、外の端が辺に沿って切れて輪の側のタイルの端と段差になった。#453）。輪へ向かって、輪の外の円の外の端（MARKING_RA_SNOW）へ寄せる"""
+    k = MARKING_RA_FLARE_STEPS
+    n = len(flare)
+    arm = [max(MARKING_HALF - v, MARKING_RA_BANK + 0.1) for _, v in flare[:k + 1]]
+    return arm + [arm[-1] + (MARKING_RA_SNOW[2] - arm[-1]) * (i - k) / (n - 1 - k) for i in range(k + 1, n)]
 
 
 def _ra_normals(pl):
@@ -885,18 +908,18 @@ def _ra_extras(ra, snow_mat, slush, isle):
         return
     if snow_mat is None:
         return
-    o1 = MARKING_RA_SNOW[2]
     h = MARKING_HALF
     mats = [m for _, m in slush or ()] + [snow_mat]
     for li, sm in enumerate(mats):
-        for ci, (pl, prof) in enumerate(_ra_boundary(len(mats))):
+        for ci, (pl, prof, ends) in enumerate(_ra_boundary(len(mats))):
             nm = _ra_normals(pl)
             for i in range(len(pl) - 1):
-                o = [s + st * li for s, st in prof[i:i + 2]]
-                quad = [(pl[k][0] + nm[k][0] * d, pl[k][1] + nm[k][1] * d) for k, d in ((i, o[0]), (i, o1), (i + 1, o1), (i + 1, o[1]))]
+                o = [prof[j][li] for j in (i, i + 1)]
+                e = [ends[j] for j in (i, i + 1)]
+                quad = [(pl[k][0] + nm[k][0] * d, pl[k][1] + nm[k][1] * d) for k, d in ((i, o[0]), (i, e[0]), (i + 1, e[1]), (i + 1, o[1]))]
                 if not _convex(quad):  # 曲がりの内側で縒れたら、その区間だけ長方形にする
                     nx, ny = _ra_normals(pl[i:i + 2])[0]
-                    quad = [(pl[k][0] + nx * d, pl[k][1] + ny * d) for k, d in ((i, o[0]), (i, o1), (i + 1, o1), (i + 1, o[1]))]
+                    quad = [(pl[k][0] + nx * d, pl[k][1] + ny * d) for k, d in ((i, o[0]), (i, e[0]), (i + 1, e[1]), (i + 1, o[1]))]
                 pts = [(x - tx * TILE, y - ty * TILE) for x, y in quad]
                 for n, c in (((1, 0), h), ((-1, 0), h), ((0, 1), h), ((0, -1), h)):
                     pts = _clip(pts, n, c)
