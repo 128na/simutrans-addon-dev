@@ -131,6 +131,7 @@ function setAll(layers, v) {
 
 function exportPics(doc, base, box, pdf) {
   var res = {};
+  try { doc.artboards.setActiveArtboardIndex(0); } catch (e0) { }
   var ab = doc.artboards[0];
   var saved = ab.artboardRect;
   var fitted = false;

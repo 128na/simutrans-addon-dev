@@ -53,7 +53,8 @@ foreach ($f in $files) {
   $out = Join-Path $OutRoot $stem
   $tree = Join-Path $out "tree.json"
   if ((Test-Path $tree) -and -not $Force) {
-    if (Select-String -Path $tree -Pattern '"errors"' -Quiet) { Write-Host "skip $stem (done)"; continue }
+    # 最後まで書けた（errors が空）ものだけ飛ばす。errors に中身があれば流し直す
+    if (Select-String -Path $tree -Pattern '"errors":\s*\[\]' -Quiet) { Write-Host "skip $stem (done)"; continue }
   }
   # ほかの書類が開いていれば待つ
   $t0 = Get-Date

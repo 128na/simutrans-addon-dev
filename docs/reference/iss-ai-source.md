@@ -41,7 +41,7 @@
 
 ## 5. 書き出した物（隠しレイヤーの中身。Illustrator なしで読む）
 
-40 個すべての、レイヤーの木とレイヤーごとの絵を、Illustrator 2027（体験版）で書き出してある（2026-12-02、#450）。置き場は参照資料のフォルダの `iss_ai_layers/<.ai の名前>/`（git 管理外。`../refs/` と同じ階層）。`refs/iss` は変えていない。40 個の要約は [記録](../records/2026-12-02_iss-ai-layers.md)。
+40 個すべての、レイヤーの木とレイヤーごとの絵を、Illustrator 2027 で書き出してある。置き場は参照資料のフォルダの `iss_ai_layers/<.ai の名前>/`（git 管理外。`../refs/` と同じ階層）。`refs/iss` は変えていない。40 個の要約は [記録](../records/2026-12-02_iss-ai-layers.md)。
 
 | ファイル | 中身 |
 |---|---|
@@ -57,7 +57,9 @@
   - `python -X utf8 tools/iss_ai_layers.py tree <書き出しのフォルダ>`: レイヤーの木を読みやすく出す
   - `... find <iss_ai_layers のフォルダ> 塗り`: 名前を含むレイヤーを全ファイルから探す
   - `... render <書き出しのフォルダ> <PNG> --layers 0-3,0-5 --scale 2`: 指定したレイヤーを同じ座標で重ねて描く
-- SVG は使わない。Illustrator の SVG は、隠したレイヤーも `display:none` で中に残し、PyMuPDF はそれに従わず全部描くので、レイヤーごとの絵にならなかった（`util_round_about` の 0-3 で、赤い四角と別のレイヤーの線が写った）。PDF は隠したレイヤーを書かないので、PyMuPDF で PNG と同じ絵になる（`util_round_about` で、7 つのレイヤーの PDF を PyMuPDF で描いたものと PNG の不透明な画素を比べ、違いは縁のアンチエイリアスだけ）。
+- SVG は使わない。Illustrator の SVG は、隠したレイヤーも `display:none` で中に残し、PyMuPDF はそれに従わず全部描くので、レイヤーごとの絵にならない。PDF は隠したレイヤーを書かないので、PyMuPDF で PNG と同じ絵になる（確かめ方は[記録](../records/2026-12-02_iss-ai-layers.md)）。
+- `tree` の「表示」は実効（祖先もすべて表示）。自身のフラグが表示でも親が隠しなら「隠し(親が隠し)」と出る（`tree.json` の `visible` は自身のフラグ）。
+- 新しい `.ai` を足したときは、`tree.json` の `printable` を見る（`false` のレイヤーを PDF が書くかは未確認）。
 
 ### 5.1 例: ラウンドアバウトの全体図（#444）
 
@@ -70,16 +72,16 @@ python -X utf8 tools/iss_ai_layers.py render <参照資料のフォルダ>/iss_a
 
 ## 6. 書き出しの手順（Illustrator があるとき）
 
-`.ai` を足したとき、書き出しを流し直すときの手順。Illustrator（体験版は 2026-12-09 ごろまで。未確認）が要る。無い場合は 5 章の書き出した物を使う。
+`.ai` を足したとき、書き出しを流し直すときの手順。Illustrator が要る。無い場合は 5 章の書き出した物を使う。
 
 - 道具: [`tools/illustrator/export_iss_ai.ps1`](../../tools/illustrator/export_iss_ai.ps1)（流す側）と [`tools/illustrator/iss_ai_layers.jsx`](../../tools/illustrator/iss_ai_layers.jsx)（Illustrator の中で動く ExtendScript）。
-- 流し方（リポジトリの直下から。Windows PowerShell 5 以上）:
+- 流し方（リポジトリの直下から。Windows PowerShell 5.1 で確認。pwsh 7 は未確認）:
 
   ```powershell
   powershell -NoProfile -File tools/illustrator/export_iss_ai.ps1 -SrcDir <iss の src/ai> -OutRoot <参照資料のフォルダ>/iss_ai_layers [-Name util_round_about] [-MaxPx 4096] [-NoPdf] [-Force]
   ```
 
-  `-Name` を省くと全部。書き出し済み（`tree.json` に `errors` の欄がある）は飛ばし、`-Force` で流し直す。1 個 10〜20 秒（重い `water.ai`・`icon_util2.ai` は長い）。
+  `-Name` を省くと全部。書き出し済み（`tree.json` に `errors` の欄がある）は飛ばし、`-Force` で流し直す。1 個 2〜20 秒ほど（40 個を 1 本ずつ流して数分。`export_iss_ai.ps1` の出力に 1 個ごとの秒が出る）。
 - 仕組み:
   - COM で Illustrator を呼ぶ（`New-Object -ComObject Illustrator.Application`）。画面のクリックやキー入力は要らない。`DoJavaScriptFile(<jsx のパス>)` で `.jsx` を流す。
   - `.jsx` に引数を渡す口が無いので、流す側が 1 個ごとに入口の `.jsx`（`var ISS_AI = …; var ISS_OUT = …;` を決めて `$.evalFile` で本体を読む。一時フォルダに作る）を作って流す。

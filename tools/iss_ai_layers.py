@@ -27,10 +27,12 @@ def load_tree(folder):
         return json.load(f)
 
 
-def walk(nodes, depth=0):
+def walk(nodes, depth=0, eff=True):
+    """(深さ, ノード) を順に返す。n["eff"] は、祖先もすべて表示のときだけ True（実際に画面に出るか）。"""
     for n in nodes:
+        n["eff"] = eff and n["visible"]
         yield depth, n
-        yield from walk(n["children"], depth + 1)
+        yield from walk(n["children"], depth + 1, n["eff"])
 
 
 def fmt_bounds(b):
@@ -48,7 +50,8 @@ def cmd_tree(a):
     for ab in t["artboards"]:
         print("  artboard", ab["name"], fmt_bounds(ab["rect"]))
     for depth, n in walk(t["layers"]):
-        vis = "表示" if n["visible"] else "隠し"
+        # 自身のフラグが表示でも、祖先が隠しなら画面には出ない（実効は隠し）
+        vis = "表示" if n["eff"] else ("隠し" if not n["visible"] else "隠し(親が隠し)")
         cnt = " ".join(f"{k}={v}" for k, v in n["own_counts"].items())
         print(f"{'  ' * depth}{n['path']:>5} {n['name']} [{vis}] 自身{n['own_items']} 配下{n['total_items']} "
               f"{fmt_bounds(n['own_bounds'])} {cnt}")
@@ -63,7 +66,7 @@ def cmd_find(a):
             continue
         for _, n in walk(load_tree(os.path.join(a.root, d))["layers"]):
             if a.text in n["name"]:
-                print(f"{d}\t{n['path']}\t{n['name']}\t{'表示' if n['visible'] else '隠し'}\t自身{n['own_items']}")
+                print(f"{d}\t{n['path']}\t{n['name']}\t{'表示' if n['eff'] else '隠し'}\t自身{n['own_items']}")
 
 
 def cmd_render(a):
@@ -79,6 +82,8 @@ def cmd_render(a):
     x1 = y1 = -1e18
     for p in paths:
         n = nodes[p]
+        if "export" not in n:
+            sys.exit(f"レイヤー {p}（{n['name']}）は自身の物が無く、絵が無い。サブレイヤーを指定する（tree で見る）")
         r = n["export"]["artboard_rect"]
         items.append((p, r))
         x0, x1 = min(x0, r[0]), max(x1, r[2])
