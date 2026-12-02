@@ -203,7 +203,9 @@ def cell_rgba(sheet, r, c):
     x = load_sheet(sheet)[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL].astype(np.float32) / 255
     clear = np.all(np.abs(x[..., :3] * 255 - TRANSPARENT) < 1.5, axis=2)
     x[clear, 3] = 0
-    # 半透明のシート（チューブのカバーのガラス。#443）は、シートのアルファを残す。RGB だけのシートはアルファが 1 なので、今までと同じ
+    # 半透明のガラス（チューブのカバー。#443）も不透明として重ねる（アイコン・カーソルは 32 画素の小さな絵で、半透明のままだと
+    # over・down がアルファを掛けた色を二重に扱い、ガラスが暗い紺の塊になった）
+    x[~clear, 3] = 1
     return x
 
 

@@ -14,7 +14,7 @@ import math
 
 from mathutils import Vector
 
-from .core import PATH_EXT, SCALE, Part, along, box, merge, sweep, tiled_concrete_material
+from .core import PATH_EXT, SCALE, TILE, Part, along, box, merge, sweep, tiled_concrete_material
 from .monorail_parts import MONO_SNOW_RGB, _near_sign, mono_concrete
 from .track_parts import to_edge_shape
 
@@ -202,7 +202,7 @@ def _ring_half(p, ang, g, k):
     return verts, faces
 
 
-def _tile_ends(path, half=5.0):
+def _tile_ends(path, half=TILE / 2):
     """タイルの中の経路の始点と終点（辺との交点）の (点, 向きの角) の 2 つ。タイルは辺 2 * half の四角。経路はタイルの外へ延ばしてある"""
     d = (path[-1] - path[0]).normalized()
     lo, hi = -1e9, 1e9
