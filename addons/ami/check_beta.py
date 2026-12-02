@@ -13,13 +13,12 @@
 実際に敷けるかは beta_check.sh をゲームで流して見る。
 """
 import argparse
-import glob
 import os
 import re
 import sys
 import tempfile
 
-from check_lib import DONOR_DAT, dat_blocks
+from check_lib import DONOR_DAT, dat_blocks, dat_files
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NUT = os.path.join(HERE, "ingame", "beta_check.nut")
@@ -37,9 +36,7 @@ def dat_items(root=HERE):
     """[(ファイル名, [物ごとの {キー: 値}])]。read_dats は使わず、物を --- でなく obj= の行で分ける（beta_check.sh の awk に合わせる）:
     --- を忘れて 2 つ続いた dat も 2 個と数え、物の無い dat も 0 個として出して、「1 つの dat は 1 つの物」で落とす"""
     result = []
-    for path in sorted(glob.glob(os.path.join(root, "src", "*.dat"))):
-        if os.path.basename(path) == DONOR_DAT:
-            continue
+    for path in dat_files(os.path.join(root, "src")):
         objs = []
         for block in dat_blocks(path):
             for key, value in block:
