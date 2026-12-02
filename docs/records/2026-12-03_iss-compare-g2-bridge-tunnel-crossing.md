@@ -2,6 +2,8 @@
 
 （2026-12-03）
 
+> Superseded by: [比べ漏れの記録（#467）](2026-12-03_iss-compare-leftovers-467.md)（`rail_tunnel2` を「狭軌のトンネル」とした記述と、線路の坑口 `iss_tt_0360_ffu` が箱で AMI と一致するとした行・起票案 3 の「線路の坑口は iss と同じ」だけ。ほかは有効）
+
 ## 目的 / 発端
 
 #447（#441 の残り）の群 2。iss の完成品（`../refs/iss/release/pak128/` の `iss_rail_bridge.pak`・`iss_road_bridge.pak`・`iss_rail_tunnel.pak`・`iss_road_tunnel.pak`・`iss_crossing.pak` と、群 1 と同じ `iss_rail_way.pak`・`iss_road_way.pak`）と AMI を、ゲームの中で同じ区画・同じ倍率（`gui.set_zoom(3)`）で並べて撮り、差を分類する。絵・dat は変えない。ラウンドアバウト（#453）とチューブ（#443）はほかの作業者が直しているので比べない。`rail_tunnel2`（狭軌のトンネル）・`road_under`（地下の道路）・`bridge`（`bridge.ai`。橋の部品）は、AMI に対応が無いか（`road_under`）、部品の層（`bridge.ai`）なので、撮っていない（「対応なし」）。iss は CC BY 4.0（128na）。画像の iss 側は、その完成品をゲームで撮ったもの（形と色の参考として載せる）。
