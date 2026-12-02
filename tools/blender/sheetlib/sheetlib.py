@@ -849,19 +849,28 @@ def _straight_junction_paths(name):
     return [through_ns if base in ("nse", "nsw") else through_ew, branch]
 
 
-def _junction_corner_cuts(wpaths, k, wu=None, ww=None, zr=(-2, 2)):
+def _junction_corner_cuts(wpaths, kept, k, wu=None, ww=None, zr=(-2, 2)):
     """_straight_junction_paths の経路で壁を作った T字・十字の、壁の外側の角（隣り合う 2 本の腕の壁の外の面より外）を削る柱。
     壁は相手の通り道で削られて「削られた壁」になり、_beyond_prisms はその外側を削らない（先に線路があるため）。角の四半は線路が無いので、
     基盤・躯体がはみ出さないよう、ここで削る。wu・ww・k は _beyond_prisms と同じ（壁の外の面は中心から (wu + ww) * k）"""
     uw = ((wu or WALL_U) + (ww or WALL_W)) * k
-    arms = []
-    for p in wpaths:
+    key = lambda v: (round(v.x, 3), round(v.y, 3))
+    # 残した壁（kept。back・front の版は片側だけ、center は無し）が立つ側: 経路の添字 → 壁の外向きの向きの集まり
+    sides = {}
+    for w in kept:
+        if w["pname"] in ("wallL", "wallR"):
+            d = (wpaths[w["pi"]][-1] - wpaths[w["pi"]][0]).normalized()
+            sides.setdefault(w["pi"], set()).add(key(Vector((d.y, -d.x)) * (-1 if w["pname"] == "wallL" else 1)))
+    arms = []  # (腕の向き, 経路の添字)
+    for i, p in enumerate(wpaths):
         d = (p[-1] - p[0]).normalized()
-        arms += [d, -d] if p[0].length > 1e-6 else [d]
+        arms += [(d, i), (-d, i)] if p[0].length > 1e-6 else [(d, i)]
     cut = []
-    for i, da in enumerate(arms):
-        for db in arms[i + 1:]:
-            if abs(da.dot(db)) > 1e-6:
+    for n, (da, i) in enumerate(arms):
+        for db, j in arms[n + 1:]:
+            # 隣り合う 2 本の腕で、どちらの壁も（相手の腕の側に）残っているときだけ、その角の外側を削る
+            # （壁を残さない側は、タイルの端まで基盤を残して隣の線の基盤とつなぐ）
+            if abs(da.dot(db)) > 1e-6 or key(db) not in sides.get(i, ()) or key(da) not in sides.get(j, ()):
                 continue
             pts = [da * a + db * b for a, b in ((uw, uw), (40, uw), (40, 40), (uw, 40))]
             cut.append(prism([(q.x, q.y) for q in pts], *zr))
@@ -1260,7 +1269,7 @@ def _track_sheet(profile="new"):
                 else:
                     open_cut = _diag_open_cut(kept, paths[0]) if name.startswith("diag_") else None
                     if wpaths:  # 直線の壁の T字・十字: 壁の外側の角（線路の無い四半）の基盤を削る
-                        open_cut = (open_cut or []) + _junction_corner_cuts(wpaths, kb)
+                        open_cut = (open_cut or []) + _junction_corner_cuts(wpaths, kept, kb)
                     obs.append(build_base(kept, wp, kb, prof["datums"]["bed"], slope, div, bmat, extra_cut=open_cut))
                     if prof.get("elev_body"):
                         # 斜めの壁の無い側は、基盤と同じ下ほど中心線へ寄る切り口にし、路盤の面の高さで近い斜めの 2 本の真ん中より内を通す。
@@ -1268,7 +1277,7 @@ def _track_sheet(profile="new"):
                         body_cut = (_diag_open_cut(kept, paths[0], inset=ELEV_BODY_DIAG_INSET)
                                     if name.startswith("diag_") else None)
                         if wpaths:
-                            body_cut = (body_cut or []) + _junction_corner_cuts(wpaths, kb, wu=body_kw["wu"])
+                            body_cut = (body_cut or []) + _junction_corner_cuts(wpaths, kept, kb, wu=body_kw["wu"])
                         obs.append(build_base(kept, wp, kb, prof["datums"]["bed"], slope, div, _M_ELEV_BODY, extra_cut=body_cut,
                                               **body_kw))
                 if name in grounds:
