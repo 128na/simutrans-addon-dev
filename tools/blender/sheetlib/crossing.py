@@ -3,7 +3,8 @@
 本体は踏切のタイルで、道路と線路の way の絵の上に、踏切の奥の絵（乗り物より前に描く）と手前の絵（乗り物の後に描く）を重ねる
 （obj/crossing.cc の calc_image。踏切は way より後に並ぶ: dataobj/objlist.cc の PRI_CROSSING）。
 奥の絵は pak128 の踏切と同じくタイル全面を描き、下の way の絵（道床が路面の上に出る）を隠す:
-    道路の直線の絵（道路の way のシートのセルをそのまま写す）→ 線路に沿う踏板（ゴム）と、レールの頭・溝 → 奥の側の遮断機・警報機
+    道路の直線の絵（道路の way のシートのセルを写し、停止線のあいだの中央線を消す）→ 停止線 → 線路に沿う踏板（ゴム）と、レールの頭・溝
+    → 奥の側の遮断機・警報機
 手前の絵は、手前の側の遮断機・警報機だけ。
 遮断機・警報機は日本式の第 1 種踏切（黄黒の遮断かん、黄黒の柱に X 字の標識と赤い 2 灯）で、道路の左側（左側通行）に線路を挟んで 2 基。
 奥・手前は線路で分ける（東西の線路は南の側、南北の線路は東の側が手前。docs/reference/way-addon.md の 2 章の「手前/奥」）。
@@ -91,18 +92,17 @@ _TILE_EDGE = {"n": (0, TILE / 2), "s": (0, -TILE / 2), "e": (TILE / 2, 0), "w": 
 CROSSING_COLS = {("ns", False): 0, ("ns", True): 1, ("ew", False): 2, ("ew", True): 3}
 
 
-# ---- 停止線（#462）。踏切のタイルの 2 つの道路の口に、向かってくる車の車線（道路の中心線から路側線の中心まで）に引く
-# (線の中心の、タイルの中心からの距離, 線の幅)。None は引かない（位置と太さをユーザーが選ぶまでは None）
-CROSSING_STOP = None
-# 見本を撮るあいだだけの差し替え（"距離,幅"）。選んだ値を CROSSING_STOP に入れて、この行は消す
-if os.environ.get("AMI_CROSSING_STOP"):
-    CROSSING_STOP = tuple(float(v) for v in os.environ["AMI_CROSSING_STOP"].split(","))
+# ---- 停止線（#462）。踏切のタイルの 2 つの道路の口に、向かってくる車の車線（道路の中心線から路側線の中心まで）に引く。
+# 位置はタイルの端、太さは iss の踏切（refs/iss の crossing_rear.png の停止線。距離 4.65〜5.0）と同じ（2026-12-03、ユーザーの決定）。
+# 停止線のあいだには中央線を引かない（路側線は残す。同じ決定）
+STOP_D = 4.75              # 停止線の中心の、タイルの中心からの距離
+STOP_W = 0.5               # 停止線の幅
 
 
 def _stop_lines(assemblies):
     """停止線。柱ごとに 1 本: f（向かってくる車の側）へ距離 d の所に、道路の中心線から柱の側（-a）へ引く。
     柱は車の左側に立つので、停止線は進入する車線に引かれる（左側通行）"""
-    d, w = CROSSING_STOP
+    d, w = STOP_D, STOP_W
     white = make_material(_M_LINE, "road_line")
     obs = []
     for _, a, f, _ in assemblies:
@@ -279,23 +279,20 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
             track_path = straight(Vector(_TILE_EDGE[ends[0]]), Vector(_TILE_EDGE[ends[1]]), PATH_EXT)
             r, c = road_cells[road_dir]
             base = _road_cell(road_png, r + (road_snow_rows if snow else 0), c, stamp)
-            if CROSSING_STOP:
-                base = _erase_center(base, road_dir, CROSSING_STOP[0])
+            base = _erase_center(base, road_dir, STOP_D)
             for closed in (False, True):
                 clear_models()
                 deck = _deck(track_path, snow, datums, rail)
                 parts = [(_assembly(pos, a, f, closed), front) for pos, a, f, front in assemblies]
                 all_obs = deck + [ob for obs, _ in parts for ob in obs]
                 tag = f"{sheet}_{'snow_' if snow else ''}{road_dir}_{'closed' if closed else 'open'}"
-                back = base
-                if CROSSING_STOP:
-                    # 停止線は写した道路のセルと同じ位置（ROAD_CY。道路は地面より 1px 下）で描く
-                    stop = _stop_lines(assemblies)
-                    set_anchor(ROAD_CY)
-                    back = _over(back, _layer(tag + "_stop", stop, all_obs + stop, deck_mask))
-                    set_anchor(GROUND_CY)
-                    for ob in stop:
-                        ob.hide_render = True
+                # 停止線は写した道路のセルと同じ位置（ROAD_CY。道路は地面より 1px 下）で描く。後の層に写らないように隠す
+                stop = _stop_lines(assemblies)
+                set_anchor(ROAD_CY)
+                back = _over(base, _layer(tag + "_stop", stop, all_obs + stop, deck_mask))
+                set_anchor(GROUND_CY)
+                for ob in stop:
+                    ob.hide_render = True
                 back = _over(back, _layer(tag + "_deck", deck, all_obs, deck_mask))
                 back = _over(back, _layer(tag + "_back", [ob for obs, fr in parts if not fr for ob in obs], all_obs,
                                           alpha=GATE_ALPHA))
