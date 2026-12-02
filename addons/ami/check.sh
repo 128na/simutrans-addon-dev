@@ -107,9 +107,11 @@ step "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収�
 "$PY" -X utf8 "$AMI/check_depot.py"
 
 step "物の一覧が全部の dat から作れるか、種類別の pak で全部を覆うか（lineup.py --check）"
+"$PY" -X utf8 "$AMI/lineup.py" --self-test
 "$PY" -X utf8 "$AMI/lineup.py" --check
 
 step "配る物の全部がカタログの棚にあるか（ingame/catalog.py --coverage。#398）"
+"$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
 "$PY" -X utf8 "$AMI/ingame/catalog.py" --coverage
 
 step "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか（release.py --check。#345・#422）"

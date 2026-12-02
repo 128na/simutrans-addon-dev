@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # アドオンのディレクトリの check_lib
-from check_lib import DONOR_DAT, dat_blocks  # noqa: E402
+from check_lib import DONOR_DAT, dat_blocks, dat_files  # noqa: E402
 
 
 def _load_names():
@@ -219,15 +219,12 @@ def reuse_ok(out):
     return True
 
 
-def src_names():
-    """src/ の dat の名前（提供用の dat を除く）→ 種類。read_dats は使わない: --- を忘れた dat で前の名前が消え、棚の抜けを数え落とす"""
-    here = os.path.dirname(os.path.abspath(__file__))
+def src_names(src=None):
+    """src/ の dat の名前（提供用の dat を check_lib の dat_files で除く）→ 種類。read_dats は使わない: --- を忘れた dat で前の名前が消え、棚の抜けを数え落とす"""
     out = {}
-    for f in sorted(os.listdir(os.path.join(here, "..", "src"))):
-        if not f.endswith(".dat") or f == DONOR_DAT:
-            continue
+    for path in dat_files(src or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")):
         kind = None
-        for block in dat_blocks(os.path.join(here, "..", "src", f)):
+        for block in dat_blocks(path):
             for key, value in block:
                 words = value.split()
                 if not words:
@@ -362,8 +359,30 @@ def compact(code):
     return "\n".join(l.strip() for l in code.splitlines() if l.strip() and not l.strip().startswith("//"))
 
 
+def self_test():
+    """src_names の dat の読み: --- を忘れて物が続いても名前が消えない、提供用の dat を除く、名前の前の obj を種類にする"""
+    import tempfile
+    errors = []
+    with tempfile.TemporaryDirectory() as d:
+        def put(fname, text):
+            with open(os.path.join(d, fname), "w", encoding="utf8") as f:
+                f.write(text)
+
+        put("ami_a.dat", "obj=way\nname=ami_a\nobj=bridge\nname=ami_b\n")
+        put("ami_c.dat", "obj=tunnel\nname=ami_c\n---\nobj=way\nname=ami_d\n")
+        put(DONOR_DAT, "obj=way\nname=ami_a__ex_donor\n")
+        got = src_names(d)
+        want = {"ami_a": "way", "ami_b": "bridge", "ami_c": "tunnel", "ami_d": "way"}
+        if got != want:
+            errors.append(f"名前→種類が合わない: {got}")
+    if errors:
+        sys.exit("[catalog] self-test 失敗: " + " / ".join(errors))
+    print("[catalog] self-test ok")
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--self-test", action="store_true", help="src_names の dat の読みの確かめ（check.sh）")
     ap.add_argument("--port", type=int, help="ゲームの MCP のポート（敷くときに要る）")
     ap.add_argument("--only", default="", help="帯の名前の前方一致（カンマ区切り）")
     ap.add_argument("--side", default="both", choices=["both", "temperate", "snow"])
@@ -371,6 +390,9 @@ def main():
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--coverage", action="store_true", help="src/ の名前が棚に出てこないものを数え、雪を置き場所で決める見本が無いかを見る")
     a = ap.parse_args()
+    if a.self_test:
+        self_test()
+        return 0
     bs = bands()
     if a.map:
         draw_map(a.map)
