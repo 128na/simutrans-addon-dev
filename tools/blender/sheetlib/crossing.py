@@ -114,7 +114,8 @@ def _stop_lines(assemblies):
 
 
 CENTER_ERASE_HALF = 0.3    # 中央線を消す帯の半幅（白線の半幅 0.075 と、縁のぼけ）
-CENTER_ERASE_BRIGHT = 72   # これより明るい画素を白線とみなす（RGB の最大値。道路 4 種の路面は 68 以下）
+CENTER_ERASE_REF = (0.35, 0.55)  # 白線の明るさのしきい値を取る帯（中心線からの距離）。この帯の路面の RGB の最大値より明るければ白線とみなす。
+# 路面の明るさは道路の種類で違う（幹線道路・高速道路は暗い）ので、固定の値では白線の縁のぼけが残る
 
 
 def _erase_center(cell, road_dir, half_len):
@@ -126,7 +127,9 @@ def _erase_center(cell, road_dir, half_len):
     b = (yy + 0.5 - CELL / 2) / (3.2 * scale)
     u, v = (a + b) / 2, (b - a) / 2
     across, along, step_x = (u, v, 2) if road_dir == "ns" else (v, u, -2)
-    bright = cell[..., :3].max(axis=-1) > CENTER_ERASE_BRIGHT
+    level = cell[..., :3].max(axis=-1)
+    ref = (np.abs(across) >= CENTER_ERASE_REF[0]) & (np.abs(across) < CENTER_ERASE_REF[1]) & (np.abs(along) < half_len) & (cell[..., 3] > 0)
+    bright = level > level[ref].max()
     todo = bright & (cell[..., 3] > 0) & (np.abs(across) < CENTER_ERASE_HALF) & (np.abs(along) < half_len)
     out = cell.copy()
     for y, x in zip(*np.nonzero(todo)):
