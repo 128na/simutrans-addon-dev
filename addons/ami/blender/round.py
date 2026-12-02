@@ -73,6 +73,11 @@ FAMILIES = {
     # 転車台・遷車台。描くのは試す物だけ（ほかの路面表示は src/ のまま）
     "wave5": {"dats": ("ami_mark_*", "ami_rail_turntable"),
               "targets": ("ami_mark_paving_*", "ami_mark_center_yellow", "ami_rail_turntable"), "module": "round_wave5"},
+    # 第 6 弾の物（#373）: 狭軌・リニア・ラウンドアバウト・盛土の建物と、溜めてあったモノレールの細部（跨座式の高架・懸垂式）
+    "wave6": {"dats": ("ami_narrow_wood", "ami_narrow_ballast", "ami_narrow_ballast_tunnel", "ami_maglev_[bgt]*", "ami_mark_roundabout",
+                       "ami_embankment_building*", "ami_monorail_straddle*", "ami_monorail_suspended*"),
+              "targets": ("ami_narrow_*", "ami_maglev_*", "ami_mark_roundabout", "ami_embankment_building*", "ami_monorail_straddle*",
+                          "ami_monorail_suspended*"), "module": "round_wave6"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:
@@ -159,6 +164,10 @@ def _pack(n):
     shutil.rmtree(out_src, ignore_errors=True)
     os.makedirs(out_src)
     rename = lambda text: re.sub(r"\b(ami_[a-z0-9_]+?)(?=\.\d|\b)", lambda m: m[1] + suffix, text)
+    mod = FAMILIES[FAMILY]["module"]
+    if mod is not None and _HERE not in sys.path:
+        sys.path.insert(0, _HERE)
+    patch = getattr(importlib.import_module(mod), "patch_dat", lambda t, k: t) if mod else (lambda t, k: t)
     dats = sorted({p for g in FAMILIES[FAMILY]["dats"] for p in glob.glob(os.path.join(ROOT, "src", g + ".dat"))
                    if not _is_old(os.path.basename(p)[:-4])})
     sheets = set()
@@ -169,7 +178,7 @@ def _pack(n):
         sheets |= set(re.findall(r"=\s*>?\s*(ami_[a-z0-9_]+)\.\d", text))
         base = os.path.basename(d)[:-4] + suffix
         with open(os.path.join(out_src, base + ".dat"), "w", encoding="utf8", newline="\n") as f:
-            f.write(rename(text))
+            f.write(patch(rename(text), n))
         names.append(base + ".dat")
     for s in sorted(sheets):
         src = os.path.join(drawn, s + ".png")

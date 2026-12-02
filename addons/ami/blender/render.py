@@ -317,7 +317,9 @@ NARROW_EARTH_GRAIN = BALLAST_GRAIN
 _NARROW_EARTH = R.track_noise("ami_narrow_earth", *NARROW_EARTH_RGB, NARROW_EARTH_GRAIN)
 _NARROW_WOOD_SKIN = {"ballast": _NARROW_EARTH, "ballast_fill": _NARROW_EARTH,
                      "sleeper": R.track_noise("ami_narrow_sleeper_wood", *NARROW_WOOD_SLEEPER_RGB, 5.0)}
-NARROW_SETTINGS = {catalog.NARROW_WOOD: {"label": "30", "skin": _NARROW_WOOD_SKIN},
+# 30 の雪の絵は、雪をかぶったまくらぎを淡く出す（60 と見分ける。#373 の判断 133）
+_NARROW_WOOD_SNOW = dict(_BALLAST_SNOW_SKIN, sleeper=R.track_noise("ami_narrow_sleeper_snow", (0.60, 0.585, 0.575), (0.74, 0.73, 0.725), 5.0))
+NARROW_SETTINGS = {catalog.NARROW_WOOD: {"label": "30", "skin": _NARROW_WOOD_SKIN, "snow_skin": _NARROW_WOOD_SNOW},
                    catalog.NARROW_BALLAST: {"label": "60", "skin": _BALLAST_SKIN}}  # 60 は在来線の砕石・PC まくらぎ
 for _n, _s in NARROW_SETTINGS.items():
     # 分岐の追加画像（ex_switches）は描かない: 本体が ex 画像を選ぶのは track・tram・road の way だけ（ami_dat.py の EX_WAYS）
@@ -372,7 +374,8 @@ for _v in catalog.MONORAIL_SUSPENDED_VARIANTS:
     for _elev in (False, True):
         _n = catalog.monorail_suspended(_v, _elev)
         R.TRACK_PROFILES[catalog.profile(_n)] = dict(
-            R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.suspended_parts(), snow_skin=R.SUSP_SNOW_SKIN,
+            R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.suspended_parts(slim=True), tall_pad=R.MONO_TALL_PAD,
+            snow_skin=R.SUSP_SNOW_SKIN,
             cell_fills=R.suspended_pier_fills(_v, _elev), rise=R.SUSP_RISE, badge=_v[0].upper(), **_way_flags(_n),
             **(dict(lower=MONORAIL_ELEV_LOWER, band="elevated") if _elev else {}))
 # 電化の way-object（ami_monorail_power・ami_monorail_suspended_power。#116）: way-object のシート（奥の絵 4 行 → 手前の絵 4 行。雪の絵は無い）。
@@ -530,7 +533,7 @@ for _t in catalog.ALL_TRACKS:
 # しみの濃さを最大 7% にする（しみの大きさはタイルに対して 128 と同じ）。128 と同じ粒としみでは、道路のコンクリートよりまだらが目立った
 # （ユーザーの決定、2026-11-27。判断 82、#379。記録 docs/records/2026-11-27_ami-256-concrete-mottle.md）。
 # タイルの辺で切れない（sheetlib の tiled_concrete_material）。継ぎ目の線は描かない。段 0〜3 と継ぎ目の案を見比べ、ユーザーが段 2・継ぎ目なしに
-# 決めた（2026-11-21。橋もそろえることも同じ日にユーザーが決めた。比べた案は blender/surface_calib.py、記録 docs/records/2026-11-21_ami-surface-detail.md）。
+# 決めた（2026-11-21。リニアの防音壁と桁の上面だけは、2026-12-02 の判断 132 で継ぎ目を入れた。MAG_WALL_JOINT・BEAM_TOP_MAT。橋もそろえることも同じ日にユーザーが決めた。比べた案は blender/surface_calib.py、記録 docs/records/2026-11-21_ami-surface-detail.md）。
 # 線路の基盤・高架の版と橋（床と桁。高架の single と同じ作りで、高架とつながる）に渡す。雪の絵では基盤の上面は雪の材質のまま。
 # 線路の壁（材質 wall）・橋脚（pier。門型は柱 pier_post_<角>・梁 pier_beam_<辺>）・橋の柱（pier）・坑口の躯体（wall）も同じ段 2 にする
 # （#83。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。比べた案の道具 blender/wallpier_calib.py は #336 で消した、
@@ -577,21 +580,42 @@ for _w, _ in _WALL_TRACKS:
 #   版・基盤・高架の躯体に、床と中央の溝を置き、側壁は線路の側壁と同じ高さ（1.2）で way の絵に焼き込む。
 #   チューブ（ami_maglev_tube_cover）は way-object（輪の骨組み。電化しない）。並びはガイドと同じ
 MAGLEV_LABEL = "1200"
+# 精細化のラウンド（#373。2026-12-02 のユーザーの決定、判断 128〜134）で決めた材質。床・桁の上面・超電導の壁は、線路のコンクリートと同じ段（TRACK_SURFACE）
+MAG_FLOOR_FINE = lambda: R.tiled_concrete_material("ami_mag_floor", (0.50, 0.50, 0.485), **TRACK_SURFACE)
+MAG_STRIP_MAT = lambda: R.tiled_concrete_material("ami_mag_strip", (0.66, 0.65, 0.62), 0.06, 3.0)
+MAG_GUIDE_MAT = lambda: R.tiled_concrete_material("ami_mag_guide", (0.80, 0.80, 0.78), 0.05, 3.0)
+MAG_COIL_PLATES = (10 / 16, 0.40)  # コイルの板の (間隔, 長さ)
+# 超電導の防音壁だけの材質: 板の継ぎ目（1.25 おきの線。線路の壁の「継ぎ目なし」（#83）を、リニアについて判断 132 で変えた）と、
+# 笠木（高さ 1.48 から暗い線、1.62 から明るい帯）。mat_skin の wall はリニアの way の絵だけに効く（線路の壁・チューブ式の壁はそのまま）
+MAG_WALL_JOINT = (2.5, 0.16, 0.80)
+MAG_WALL_MAT = R.height_bands(
+    lambda: R.tiled_concrete_material("ami_mag_wall_base", R._M_WALL[1], joint=MAG_WALL_JOINT, **TRACK_SURFACE),
+    "ami_mag_wall", ((-1.0, 1.0), (1.48, 0.80), (1.62, 1.10)))
+# 常電導の桁の上面: しみと、5 おきの継ぎ目（#78 の「継ぎ目なし」を、リニアについて判断 132 で変えた）
+BEAM_TOP_MAT = lambda: R.tiled_concrete_material("ami_mag_beam_top", (0.62, 0.62, 0.60), joint=(5.0, 0.18, 0.70), tint=(1.04, 1.0, 0.92), **TRACK_SURFACE)
+BEAM_EDGE_MAT = ("ami_mag_beam_edge", (0.30, 0.33, 0.37), 0.6)
+TUBE_CURB_MAT = lambda: R.tiled_concrete_material("ami_mag_tcurb", (0.66, 0.65, 0.62), 0.06, 3.0)
+TUBE_GROOVE_MAT = ("ami_mag_tgroove", (0.12, 0.12, 0.13), 0.9)
+TUBE_FRAME_MAT = ("ami_mag_tube_frame", (0.62, 0.65, 0.68), 0.85, 0.0)  # 照り返し（金属）をやめ、輪の白飛びの点の列を消す
 _MAG_WALLS = {n: dataclasses.replace(p, shape=R.to_edge_shape(R._wall_shape(s, wh=R.MAG_WALL_H)))
               for p in R.TRACK_EXTRAS for n, s in (("wallL", -1), ("wallR", 1)) if p.name == n}
 _MAG_WALLS["endw"] = dataclasses.replace(next(p for p in R.TRACK_EXTRAS if p.name == "endw"), name="endw_edge",
                                          shape=R.end_wall_edge_shape(wh=R.MAG_WALL_H))
 _MAG_GUIDEWAY = {"spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True, "label": MAGLEV_LABEL, "groups": ("body", "base", "wall"),
-                 "track_parts": R.guideway_parts(), "snow_skin": R.GUIDEWAY_SNOW_SKIN, "replace": _MAG_WALLS,
+                 "track_parts": R.guideway_parts(MAG_FLOOR_FINE, MAG_STRIP_MAT),
+                 "snow_skin": dict(R.GUIDEWAY_SNOW_SKIN, mag_bedstrip=("ami_snow_mag_strip", (0.94, 0.95, 0.98), 0.9)), "replace": _MAG_WALLS,
                  # カーブは斜めの直線の形（ガイド・チューブとそろえる。ユーザーの決定、2026-12-01）。弧の壁は切り口の面が角の縦の線になった。
                  # 画面で縦向きの斜め（斜め・カーブ）の側壁は、切り口の裏面を描かない（#418）
                  # 西の隣の直線の壁の端の切り口は、sw のカーブのセルに壁を 0.2 延ばして覆う（直線のセルの絵は変えない）。0.3 以上は延長の
                  # 先が東の角の外の縁に暗い列を足した（256）
                  "diag_curve_cells": True, "cull_diag_wall_ends": True, "curve_end_stubs": 0.2,
-                 "rise": R.MAG_WALL_RISE, "mat_skin": TRACK_MAT_SKIN, "ex_switches": False,
+                 "rise": R.MAG_WALL_RISE, "mat_skin": dict(TRACK_MAT_SKIN, **{R._M_WALL[0]: MAG_WALL_MAT}), "ex_switches": False,
                  "end_from_edge": END_FROM_EDGE}  # 行き止まりの手前/奥をタイルの中心から測る（線路と同じ）
 # チューブ式: 床と側壁の高さのほかは超電導と同じ。側壁は線路の側壁と同じ高さなので、線路の _EDGE_WALLS をそのまま使う
-_MAG_TUBE = dict(_MAG_GUIDEWAY, track_parts=R.tube_track_parts(), snow_skin=R.TUBE_SNOW_SKIN, replace=_EDGE_WALLS, rise=R.WALL_RISE)
+_MAG_TUBE = dict(_MAG_GUIDEWAY, track_parts=R.tube_track_parts(MAG_FLOOR_FINE, TUBE_GROOVE_MAT, TUBE_CURB_MAT), replace=_EDGE_WALLS,
+                 rise=R.WALL_RISE, mat_skin=TRACK_MAT_SKIN,
+                 snow_skin=dict(R.TUBE_SNOW_SKIN, mag_tcurb=("ami_snow_tcurb", (0.92, 0.94, 0.97), 0.9),
+                                mag_tgroove=("ami_snow_tgroove", (0.74, 0.77, 0.82), 0.9)))
 for _kind, _setting in ((catalog.MAGLEV_GUIDEWAY, _MAG_GUIDEWAY), (catalog.MAGLEV_TUBE, _MAG_TUBE)):
     for _v, _walls in BASE_VARIANTS.items():
         for _elev in (False, True):
@@ -603,14 +627,16 @@ MAGLEV_TUNNEL_KEY = _p(catalog.MAGLEV_GUIDEWAY_TUNNEL) + "_floor"
 R.TRACK_PROFILES[MAGLEV_TUNNEL_KEY] = dict(_MAG_GUIDEWAY, sheet=catalog.MAGLEV_GUIDEWAY_TUNNEL, groups=("body",), replace={})
 R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)] = {
     "sheet": catalog.MAGLEV_GUIDE, "label": "E", "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": False, "groups": ("body",),
-    "track_parts": R.guide_parts(), "front_row": sheet_rows.WALL_FRONT_ROW, "rise": R.GUIDE_RISE,
+    "track_parts": R.guide_parts(MAG_GUIDE_MAT, MAG_COIL_PLATES), "front_row": sheet_rows.WALL_FRONT_ROW, "rise": R.GUIDE_RISE,
     "diag_curves": True, "close": False, "ex_switches": False}
 MAGLEV_TUBE_TUNNEL_KEY = _p(catalog.MAGLEV_TUBE) + "_tunnel_floor"
 R.TRACK_PROFILES[MAGLEV_TUBE_TUNNEL_KEY] = dict(_MAG_TUBE, sheet=f"{catalog.MAGLEV_TUBE}_tunnel", groups=("body",), replace={})
 R.TRACK_PROFILES[_p(catalog.MAGLEV_TUBE_COVER)] = dict(
-    R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)], sheet=catalog.MAGLEV_TUBE_COVER, label="T", track_parts=R.tube_frame_parts(),
+    R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)], sheet=catalog.MAGLEV_TUBE_COVER, label="T", track_parts=R.tube_frame_parts(TUBE_FRAME_MAT),
     rise=R.TUBE_RISE)
-_MAG_BEAMS = {catalog.MAGLEV_BEAM: (R.beam_parts, R.BEAM_TOP, R.BEAM_SNOW_SKIN)}
+_MAG_BEAMS = {catalog.MAGLEV_BEAM: (lambda z0=0.0: R.beam_parts(z0, BEAM_TOP_MAT, BEAM_EDGE_MAT), R.BEAM_TOP,
+                                    # 縁の帯の雪は淡くする（雪の上の暗い 2 本線を避ける）
+                                    dict(R.BEAM_SNOW_SKIN, mag_beam_edge=("ami_snow_beam_edge", (0.66, 0.68, 0.72), 0.9)))}
 for _w, (_parts, _top, _snow) in _MAG_BEAMS.items():
     R.TRACK_PROFILES[_p(_w)] = {
         "sheet": _w, "label": MAGLEV_LABEL, "spill": 1 * R.SCALE, "datums": R.FLAT, "snow": True, "anchor": 128 * R.SCALE,
@@ -887,7 +913,11 @@ MARKING_LINE_YELLOW = lambda: R.noisy_material("ami_marking_line_yellow", MARKIN
 # 種類 → marking_sheet に渡す材質（無い種類は白線・下の道路のアスファルト）
 MARKING_ISLAND = lambda: R.noisy_material("ami_marking_island", (0.19, 0.19, 0.185), (0.28, 0.28, 0.275), scale=60.0, rough=0.9,
                                           ramp=ROAD_ASPHALT_RAMP)  # ラウンドアバウトの中心の島（#372。コンクリート）
-MARKING_COLOR_ARGS = {"roundabout": dict(accent=MARKING_ISLAND),
+# 中心の島の (縁石, 夏の芝, 雪の芝)（#373 の判断 130。iss は灰の円だが、日本の環状交差点の中央島に多い縁石と植栽にした）。芝は盛土と同じ色
+_marking_isle = lambda nm, spec: lambda: R.noisy_material(nm, spec()[0], spec()[1], scale=spec()[2], rough=0.95)
+MARKING_ISLE = (lambda: R.material("ami_marking_isle_curb", (0.55, 0.55, 0.53), 0.9),
+                _marking_isle("ami_marking_isle", lambda: EMBANKMENT_GRASS), _marking_isle("ami_marking_isle_snow", lambda: EMBANKMENT_SNOW))
+MARKING_COLOR_ARGS = {"roundabout": dict(accent=MARKING_ISLAND, isle=MARKING_ISLE),
                       "paving_red": dict(paving=_marking_color("red"), wear=_marking_faded("red")),
                       "paving_blue": dict(paving=_marking_color("blue"), wear=_marking_faded("blue")),
                       "paving_green": dict(paving=_marking_color("green"), wear=_marking_faded("green")),
@@ -958,10 +988,12 @@ for _name, _side in catalog.EMBANKMENTS.items():
                                                              snow_skin=_emb_skin("ami_embankment_snow", EMBANKMENT_SNOW)))(_name, _side)
 
 # 盛土の建物の版（#372）: 盛土の way と同じ楔と芝・雪の材質（sheetlib の embankment_building_sheet）
+# 高さ 0 の面は描かず（地面が見える）、隣との境で面を少し外へ延ばす（境の線を消す。持ち分の外は切られる。#373）
+EMBANKMENT_BUILDING_LIP = 0.12
 for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.embankment_building_sheet(
         n, k, mat_skin=_emb_skin("ami_embankment_grass", EMBANKMENT_GRASS),
-        snow_skin=_emb_skin("ami_embankment_snow", EMBANKMENT_SNOW)))(_name, _kind)
+        snow_skin=_emb_skin("ami_embankment_snow", EMBANKMENT_SNOW), open_floor=True, lip=EMBANKMENT_BUILDING_LIP))(_name, _kind)
 
 # 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
 for _name, (_host, _side) in catalog.STAYEDS.items():

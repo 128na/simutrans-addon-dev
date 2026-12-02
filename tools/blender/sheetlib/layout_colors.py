@@ -46,6 +46,8 @@ LAYOUT_COLORS = {
     "crossing_panel": (0.30, 0.00, 0.30), "crossing_flange": (0.00, 0.00, 0.00), "crossing_yellow": (1.00, 0.90, 0.00),
     "crossing_black": (0.10, 0.10, 0.10), "crossing_box": (0.00, 0.60, 0.60), "crossing_plate": (0.80, 0.30, 0.00),
     "crossing_lamp": (1.00, 0.00, 0.00),
+    # リニア（maglev_parts）の帯と桁（#373）
+    "mag_bedstrip": (1.00, 0.85, 0.00), "mag_beam_edge": (0.10, 0.20, 0.90), "mag_tcurb": (1.00, 0.60, 0.00),
     # トンネル・そのほか
     "tunnel_dark": (0.05, 0.05, 0.05), "tunnel_plate": (1.00, 0.60, 0.00), "tile": (0.50, 0.50, 0.50), "snow": (0.80, 0.95, 1.00),
 }

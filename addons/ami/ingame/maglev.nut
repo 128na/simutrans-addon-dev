@@ -5,6 +5,7 @@
 //   U（x +0〜, y +24〜+33）: チューブ式の地上の single。車庫と輪・斜め・行き止まり・十字（チューブを重ねる）
 //   P（x +0〜, y +36〜）: 複線（超電導の地上と高架、チューブ式の地上。南北は西を back・東を front、東西は北を back・南を front）。
 //     ガイド・チューブを重ねる。y +46 に center の版（超電導・チューブ式）の直線
+//   S（x +28〜+37, y +0・+12・+24）: 3 種の坂（東西は 2 段、南北は 1 段。#373）
 //   T（x +0〜, y +48〜）: トンネル（東西）。3 種を 3 本並べ、丘の両側に地上の way をつなぐ
 //   EG（x +40〜, y +0 から 10 ずつ）: 超電導の高架の 4 版（真下に橋脚の way）。直線・L 字・T字・斜め・行き止まり。ガイドを重ねる
 //   EB（x +80〜, y +0 から 10 ずつ）: 常電導の高架の 3 版
@@ -14,6 +15,8 @@
 // 返り値: 先頭が ok（全部できた）か check（失敗した所の行が続く）。その後ろに [check]・[v] の行（タイルの way と way-object の名前、車両）。
 // 車両が無いとき（カタログ）は [v] の行で知らせる
 // カタログ（ingame/catalog.py の REUSE）でも、原点を書き換えて流す
+local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
+function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
 local OX = 20;
 local OY = 20;
 local SNOW = 9;  // 0 で区画を降雪に塗る（maglev.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
@@ -23,10 +26,10 @@ local report = "";
 local info = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
 function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
-function wd(n) { local d = way_desc_x(n); if (!d.is_valid()) { report += n + " desc=[missing]\n"; return null; } return d; }
+function wd(n) { local d = wdx(n); if (!d.is_valid()) { report += n + " desc=[missing]\n"; return null; } return d; }
 local WO = {};
 foreach (d in wayobj_desc_x.get_available_wayobjs(wt_maglev)) WO[d.get_name()] <- d;
-function wod(n) { if (!(n in WO)) { report += n + " wayobj=[missing]\n"; return null; } return WO[n]; }
+function wod(n) { if ((n + SUFFIX) in WO) n = n + SUFFIX; if (!(n in WO)) { report += n + " wayobj=[missing]\n"; return null; } return WO[n]; }
 local GUIDE = wod("ami_maglev_guide"), COVER = wod("ami_maglev_tube_cover");
 function way(tag, w, a, b) { if (w != null) r(tag, command_x.build_way(pl, a, b, w, true)); }
 function wo(tag, o, a, b) { if (o != null) r(tag + " wayobj", command_x.build_wayobj(pl, a, b, o)); }
@@ -56,6 +59,25 @@ function ground(tag, w, y0, o) {
     wo(tag + " dead", o, c(25, y0 + 2), c(25, y0 + 6));
   }
 }
+// 坂の区画（x +28〜+37）: 東西に 2 段の坂、南北に 1 段の坂を上って下りる
+function ramps(tag, w, y0, o) {
+  local E = y0 + 8, X = 36;
+  for (local k = 0; k < 2; k++) r(tag + " raise", command_x.set_slope(pl, c(31, E, k), slope.all_up_slope));
+  r(tag + " rampW", command_x.set_slope(pl, c(30, E), 24));
+  r(tag + " rampE", command_x.set_slope(pl, c(32, E), 56));
+  r(tag + " raise1", command_x.set_slope(pl, c(X, y0 + 3), slope.all_up_slope));
+  r(tag + " rampN", command_x.set_slope(pl, c(X, y0 + 2), 4));
+  r(tag + " rampS", command_x.set_slope(pl, c(X, y0 + 4), 36));
+  way(tag + " slopeE", w, c(28, E), c(34, E));
+  way(tag + " slopeN", w, c(X, y0), c(X, y0 + 6));
+  if (o != null) {
+    wo(tag + " slopeE", o, c(28, E), c(34, E));
+    wo(tag + " slopeN", o, c(X, y0), c(X, y0 + 6));
+  }
+}
+ramps("S", wdx("ami_maglev_guideway_single"), 0, GUIDE);
+ramps("S", wdx("ami_maglev_beam"), 12, null);
+ramps("S", wdx("ami_maglev_tube_single"), 24, COVER);
 ground("G", wd("ami_maglev_guideway_single"), 0, GUIDE);
 ground("B", wd("ami_maglev_beam"), 12, null);
 ground("U", wd("ami_maglev_tube_single"), 24, COVER);
@@ -111,7 +133,7 @@ foreach (i, t in [["ami_maglev_guideway_tunnel", "ami_maglev_guideway_single"], 
   for (local x = 3; x <= 5; x++) for (local k = 0; k < 2; k++) r("T raise", set_slope_kept(c(x, ty, k), slope.all_up_slope));
   r("T rampW", set_slope_kept(c(2, ty), 24));
   r("T rampE", set_slope_kept(c(6, ty), 56));
-  r("T tunnel " + t[0], command_x(tool_build_tunnel).work(pl, c(2, ty), t[0]));
+  r("T tunnel " + t[0], command_x(tool_build_tunnel).work(pl, c(2, ty), t[0] + SUFFIX));
   way("T wayW", wd(t[1]), c(0, ty), c(2, ty));
   way("T wayE", wd(t[1]), c(6, ty), c(8, ty));
 }

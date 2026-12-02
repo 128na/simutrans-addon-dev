@@ -118,7 +118,7 @@ SCENIC_SPOTS="RA:6:6 DG:23:6 DE:21:19 MB:40:8 EW:45:8"
 # 狭軌の見本（ingame/narrow.nut。#370）: 30（wood）・60（ballast）の輪・斜め・坂、60 のトンネル、30・60・在来線の比べ
 NARROW_SPOTS="wood_loop:7:5 wood_diag:20:5 wood_slope:30:4 ballast_loop:7:19 ballast_diag:20:19 ballast_slope:30:18 tunnel:42:18 compare:9:11"
 # リニアの見本（ingame/maglev.nut。#371）: 3 種の地上（輪・斜め）、複線、center、トンネル、高架の版
-MAGLEV_SPOTS="guideway:8:5 guideway_diag:21:5 beam:8:17 beam_diag:21:17 tube:8:29 tube_diag:21:29 pair:9:40 pair_elev:27:40 tube_pair:45:40 center:9:46 tunnel:4:51 elev_single:49:3 elev_single_r:63:3 elev_back:49:13 elev_center:49:23 elev_front:49:33 elev_front_r:63:33 beam_elev_front:89:3 beam_elev_center:89:13 beam_elev_back:89:23 beam_elev_r:103:3 tube_elev_single:129:3 tube_elev_back:129:13 tube_elev_center:129:23 tube_elev_front:129:33 tube_elev_r:143:3"
+MAGLEV_SPOTS="guideway:8:5 guideway_diag:21:5 beam:8:17 beam_diag:21:17 tube:8:29 tube_diag:21:29 pair:9:40 pair_elev:27:40 tube_pair:45:40 center:9:46 guideway_slope:31:8 guideway_slope_n:36:3 beam_slope:31:20 beam_slope_n:36:15 tube_slope:31:32 tube_slope_n:36:27 tunnel:4:51 elev_single:49:3 elev_single_r:63:3 elev_back:49:13 elev_center:49:23 elev_front:49:33 elev_front_r:63:33 beam_elev_front:89:3 beam_elev_center:89:13 beam_elev_back:89:23 beam_elev_r:103:3 tube_elev_single:129:3 tube_elev_back:129:13 tube_elev_center:129:23 tube_elev_front:129:33 tube_elev_r:143:3"
 # 跨座式モノレールの見本（ingame/monorail.nut。#113）: 地上の輪と斜め、高架の 3 版、複線、トンネル
 MONORAIL_SPOTS="ground:8:5 ground_diag:21:5 elev_front:9:16 elev_front_r:23:16 elev_center:9:26 elev_center_r:23:26 elev_back:9:36 elev_back_r:23:36 pair:8:46 tunnel:4:52"
 # 懸垂式モノレールの見本（ingame/suspended_sample.nut。#116）: G・E は地上・高架の版（0〜2 = front・center・back）の直線・L 字と T字・斜め、

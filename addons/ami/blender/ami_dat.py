@@ -579,7 +579,8 @@ MARKING_ROWS = sheet_rows.MARKING_ROWS
 
 def marking_dat_text(name, kind):
     """路面表示の way の dat。曲がりは曲がりのセル（斜めの絵は持たない）、分岐の絵は T字・十字のセル（PIER_SWITCH）。
-    雪の絵（[1]）は夏と同じセル（車道は除雪した想定で、路面・白線は夏と同じ。路肩の雪は下の道路の絵。ADR 0012）"""
+    雪の絵（[1]）は夏と同じセル（車道は除雪した想定で、路面・白線は夏と同じ。路肩の雪は下の道路の絵。ADR 0012）。
+    marking_kinds の snow の種類だけは、MARKING_ROWS 行下の雪のセル"""
     v = MARKING_VALUES
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
     out = _head(f"# AMI: {name}（CC BY 4.0）。道路に重ねて敷く路面表示（白線と路面）の way。種類は {kind}。シートは blender/render.py が描く",

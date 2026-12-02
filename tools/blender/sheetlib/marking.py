@@ -206,6 +206,7 @@ class _Plan:
         self.snows = []
         self.accents = []
         self.wears = []
+        self.ra = None   # ラウンドアバウトのタイル (tx, ty, 雪の絵か)。_ra_tile が入れ、emit が _ra_extras に渡す
 
     def accent(self, u0, u1, v0, v1):
         """色の板（長方形。赤の縞など。marking_sheet の accent の材質）"""
@@ -294,10 +295,12 @@ class _Plan:
         """路面の板（凸の多角形）"""
         self.paves.append(list(pts))
 
-    def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None):
+    def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None, isle=None):
         """向き a（単位ベクトル。None なら (u, v) をそのまま (x, y) とする）のタイルへ、横位置を voff だけずらして
         （タイルの v = V - voff）、タイルの範囲で切り抜いて板にする。pave_mat が有れば路面の板も、accent_mat が有れば色の板も、
         wear_mat が有れば色の舗装の走行跡の板（色の板と同じ高さ）も作る"""
+        if self.ra is not None:
+            _ra_extras(self.ra, snow_mat, slush, isle)
         box = (((1, 0), MARKING_HALF), ((-1, 0), MARKING_HALF), ((0, 1), MARKING_HALF), ((0, -1), MARKING_HALF))
         layers = [("marking", self.polys, mat, MARKING_Z)]
         if pave_mat is not None:
@@ -701,6 +704,8 @@ MARKING_RA_PAVE = 15.8                   # 路面を敷く半径（下の道路�
 MARKING_RA_STEPS = 96                    # 円を割る数
 MARKING_RA_DASH = 6                      # 腕の口の点線の分割（口の幅 ±EDGE_LINE を割る）
 MARKING_RA_SPLITTER = (19.8, 24.0, 1.2)  # 腕の分離の導流帯（三角）: 輪の側の底の u、先の u、底の半幅
+MARKING_RA_ISLE = ((3.7, 0.10), (3.3, 0.12))  # 中心の島の縁石・芝の (半径, 高さ)（#373。isle を渡したときだけ）
+MARKING_RA_SNOW = (13.75, 0.17, 16.3)    # 雪の絵の輪の外のぼかし: 始まりの半径、1 段の幅、外の半径（#373）
 MARKING_RA_CROSSWALK = (17.2, 19.2)      # 腕の横断歩道の u（u は輪の中心から腕の向き）
 
 
@@ -756,7 +761,8 @@ def _ra_shape(plan):
 
 def _ra_tile(tx, ty):
     """輪の中心から (tx, ty) タイルのずれたタイルの絵"""
-    def draw(plan):
+    def draw(plan, snow=False):
+        plan.ra = (tx, ty, snow)
         p = _Plan()
         _ra_shape(p)
         if max(abs(tx), abs(ty)) < 2:  # 輪の路面は輪と中心のタイルだけ（腕のタイルに掛けると、手前の縁に細い路面が出る）
@@ -766,6 +772,34 @@ def _ra_tile(tx, ty):
         plan.paves += [shift(q) for q in p.paves]
         plan.accents += [shift(q) for q in p.accents]
     return draw
+
+
+def _ra_extras(ra, snow_mat, slush, isle):
+    """輪の中心から (tx, ty) タイルのずれたタイルに足す物（#373）: 中心のタイルは島の縁石と芝（isle = 縁石・夏の芝・雪の芝の材質）、
+    雪の絵の輪のタイルは、輪の外の縁を下の道路の路肩と同じ雪のぼかしで閉じる（腕の路肩の雪は下の道路の絵なので、腕の路側線の外で切る）"""
+    tx, ty, snow = ra
+    if (tx, ty) == (0, 0):
+        if isle is not None:
+            for tag, (r, h), m in zip("cg", MARKING_RA_ISLE, (isle[0], isle[2 if snow else 1])):
+                _prism(f"marking_isle_{tag}", None, _ra_circle(r), m, (0.0, h))
+        return
+    if snow_mat is None or max(abs(tx), abs(ty)) >= 2:
+        return
+    r0, dr, r2 = MARKING_RA_SNOW
+    h = MARKING_HALF
+    for li, sm in enumerate([m for _, m in slush or ()] + [snow_mat]):
+        r, e = r0 + dr * li, EDGE_LINE + 0.10 + 0.05 * li
+        for i in range(MARKING_RA_STEPS):
+            t0, t1 = (2 * math.pi * (i + j) / MARKING_RA_STEPS for j in (0, 1))
+            tm = (t0 + t1) / 2
+            sx, sy = (1 if math.cos(tm) > 0 else -1), (1 if math.sin(tm) > 0 else -1)
+            pts = [(q * math.cos(t) - tx * TILE, q * math.sin(t) - ty * TILE) for q, t in ((r, t0), (r2, t0), (r2, t1), (r, t1))]
+            for n, c in (((1, 0), h), ((-1, 0), h), ((0, 1), h), ((0, -1), h), ((-sx, 0), sx * tx * TILE - e), ((0, -sy), sy * ty * TILE - e)):
+                pts = _clip(pts, n, c)
+                if len(pts) < 3:
+                    break
+            if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
+                _prism(f"marking_rs{li}_{i}", None, pts, sm, (0.0, 0.0095 + 0.0003 * li))
 
 
 def _roundabout_jobs():
@@ -882,18 +916,20 @@ def _tee(m, closed_edge):
     return draw
 
 
-def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None):
+def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None):
     """多車線と交差点の路面表示の way のシート（4 行 × 10 列）。種類ごとの形 → 絵は marking_jobs。絵の無い形のセル
     （MARKING_EMPTY_CELL ほか）は空。アイコン（0,0）は仮の絵（AMI は icons.py が描き直す）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
     line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (広げる幅, 材質を返す関数)）。
     paving は路面の材質を返す関数（下の道路のアスファルトと同じ物。AMI は render.py の _road_asphalt_skin の "asphalt"。色の舗装（#313）は色の材質）。
-    無ければ白線だけ。accent は色の板（赤の縞。#313）の材質を返す関数、wear は色の舗装の走行跡（#331）の材質を返す関数（無ければ描かない）"""
+    無ければ白線だけ。accent は色の板（赤の縞。#313）の材質を返す関数、wear は色の舗装の走行跡（#331）の材質を返す関数（無ければ描かない）。
+    isle はラウンドアバウトの中心の島の (縁石, 夏の芝, 雪の芝) の材質を返す関数の組（#373。無ければ accent の円だけ）"""
     assert kind in MARKING_KINDS, kind
     set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
     mat = line() if line else material(*MARKING_LINE)
     pave_mat = paving() if paving else None
     accent_mat = accent() if accent else None
     wear_mat = wear() if wear else None
+    isle_mats = [f() for f in isle] if isle else None
     snow_mat = snow() if (snow and kind in marking_kinds.SNOW_KINDS) else None
     slush_mats = [(d, f()) for d, f in (slush or ())] if snow_mat is not None else None
     seasons = (0, 1) if snow_mat is not None else (0,)
@@ -907,7 +943,7 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
             clear_models()
             plan = _Plan()
             (functools.partial(draw, snow=True) if season and "snow" in inspect.signature(draw).parameters else draw)(plan)
-            plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat)
+            plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats)
             if slope:
                 for ob in list(bpy.context.scene.objects):
                     if ob.type == "MESH" and ob.name.startswith("marking"):
@@ -920,7 +956,7 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
     draw, a, voff, _ = jobs[cursor]
     plan = _Plan()
     draw(plan)
-    plan.emit(a, mat, voff, pave_mat, accent_mat=accent_mat, wear_mat=wear_mat)
+    plan.emit(a, mat, voff, pave_mat, accent_mat=accent_mat, wear_mat=wear_mat, isle=isle_mats)
     cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style="tram")
     make_sheet(cells, MARKING_ROWS * len(seasons), MARKING_COLS, os.path.join(_s.SRC, sheet + ".png"))
 
