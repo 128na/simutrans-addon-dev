@@ -13,13 +13,11 @@
 配る zip には release.py が release/text/ の全部を入れる。
 """
 import argparse
-import glob
 import os
 import sys
 import tempfile
 
-from check_lib import dat_blocks
-from ex_graft import DONOR_SUFFIX
+from check_lib import DONOR_DAT, dat_blocks, dat_files
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEXTS = os.path.join(HERE, "release", "text")
@@ -29,13 +27,12 @@ MARKS = {"ja": "（AMI", "en": "(AMI"}
 
 def dat_names(root=HERE):
     """dat の全部の name= の値。read_dats は使わない: --- を忘れた dat で前の名前が消える。値の空白を落とさず、= の前に空白のある
-    行も拾わない（書き損じを訳との食い違いとして落とす）。提供用の物はファイル（check_lib の DONOR_DAT）でなく名前の末尾で除く
-    （そのファイルに別の名前の物が混ざっても訳を求める）"""
+    行も拾わない（書き損じを訳との食い違いとして落とす）。提供用の dat は check_lib の dat_files で除く（lineup・ingame/catalog と同じ除き方。#422）"""
     names = set()
     for d in SRC_DIRS:
-        for path in glob.glob(os.path.join(root, d, "*.dat")):
+        for path in dat_files(os.path.join(root, d)):
             for block in dat_blocks(path):
-                names.update(v for k, v in block if k.lower() == "name" and not v.endswith(DONOR_SUFFIX))
+                names.update(v for k, v in block if k.lower() == "name")
     return names
 
 
@@ -118,8 +115,10 @@ def self_test():
         os.mkdir(os.path.join(d, "src"))
         with open(os.path.join(d, "src", "t.dat"), "w", encoding="utf8") as f:
             f.write("obj=way\nname=a\nobj=way\nname=b\n")
+        with open(os.path.join(d, "src", DONOR_DAT), "w", encoding="utf8") as f:  # 提供用の dat の名前は訳を求めない
+            f.write("obj=way\nname=a__ex_donor\n")
         if dat_names(d) != names:
-            errors.append(f"--- の無い dat の名前が欠ける: {sorted(dat_names(d))}")
+            errors.append(f"--- の無い dat の名前が欠ける・提供用の dat を除けない: {sorted(dat_names(d))}")
     if errors:
         sys.exit("[check_texts] self-test 失敗: " + " / ".join(errors))
     print(f"[check_texts] self-test ok（見つける {len(bad)}）")

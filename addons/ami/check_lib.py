@@ -28,6 +28,11 @@ REF_OFFSET = re.compile(r"^>?\s*[A-Za-z0-9_\-]+\.\d+\.\d+\s*(?:,\s*(-?\d+)\s*,\s
 DONOR_DAT = "ex_donors.dat"  # 分岐の追加画像の提供用の dat（blender/ami_dat.py の EX_DONORS_DAT）。配る物を見る検査は除く
 
 
+def dat_files(src):
+    """src の dat のパス（名前順）。分岐の追加画像の提供用 DONOR_DAT を除く: 配る物を見る検査は、提供用の物をこの 1 つの除き方で外す（#422）"""
+    return [p for p in sorted(glob.glob(os.path.join(src, "*.dat"))) if os.path.basename(p) != DONOR_DAT]
+
+
 def dat_blocks(path):
     """dat を - で始まる行（---）で分けた塊の並び。塊は行の順の (キー, 値)。前後の空白を落とした行を最初の = で分けただけで、
     キーの大文字・= の前後の空白は呼ぶ側が扱う。空行・# の行・= の無い行は入れない。空の塊も残す（最初の塊は最初の区切りより前）"""

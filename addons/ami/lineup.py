@@ -1,8 +1,10 @@
 """AMI の物の一覧を src/ の dat から作る（アドオンのディレクトリで `python -X utf8 lineup.py`。#138）。
 
-    python -X utf8 lineup.py                                # 種類別の 4 つの pak の一覧を標準出力へ（txt の表）
+    python -X utf8 lineup.py                                # 引数なしは build.py の KINDS の種類別の pak の全部の一覧を標準出力へ（txt の表）
     python -X utf8 lineup.py --paks ami_rail ami_road -o work/lineup.txt
     python -X utf8 lineup.py --format html -o work/lineup.html
+    python -X utf8 lineup.py --check                        # 全部の dat から作れ、種類別の pak で全部を一度ずつ覆うか（check.sh）
+    python -X utf8 lineup.py --self-test                    # dat の読み（1 ファイル 1 物・提供用の dat を除く）の確かめ
 
 手で書かず dat から作るので、一覧は dat と必ず一致する。どの dat がどの pak に入るかは build.py の KINDS（名前の頭）と belongs（旧描画位置の物は ami_rail_old.pak だけ。#26）。
 release.py は zip を作るときに、選んだ pak の分の一覧（txt）を ami_lineup.txt として入れる。
@@ -10,15 +12,15 @@ release.py は zip を作るときに、選んだ pak の分の一覧（txt）�
 知らない obj があれば止まる（新しい種類を足したら KIND_LABELS を直す）。
 """
 import argparse
-import glob
 import html
 import os
 import sys
+import tempfile
 import unicodedata
 
 from build import KINDS, belongs
 import catalog  # build が blender/ を import の探す先に入れる
-from check_lib import dat_blocks
+from check_lib import DONOR_DAT, dat_blocks, dat_files
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "src")
@@ -153,12 +155,12 @@ def row(o):
     )
 
 
-def pak_rows(pak):
-    """pak の名前（拡張子なし）に入る物の行。並びは種類（OBJ_ORDER）、名前の順"""
+def pak_rows(pak, src=SRC):
+    """pak の名前（拡張子なし）に入る物の行。並びは種類（OBJ_ORDER）、名前の順。分岐の追加画像の提供用の dat は dat_files が除く"""
     if pak != "ami" and pak + ".pak" not in KINDS:
         raise ValueError(f"知らない pak: {pak}（build.py の KINDS）")
     objs = []
-    for path in sorted(glob.glob(os.path.join(SRC, "ami_*.dat"))):
+    for path in dat_files(src):
         if belongs(pak + ".pak", os.path.splitext(os.path.basename(path))[0]):
             o = read_dat(path)
             if "name" not in o:
@@ -173,6 +175,40 @@ def check_kinds():
     every = {r[0] for r in pak_rows("ami")}
     parts = [r[0] for k in KINDS for r in pak_rows(k[:-4])]
     return sorted(every - set(parts)) + sorted({n for n in parts if parts.count(n) > 1})
+
+
+def self_test():
+    """dat の読み: 物の名前・費用が行になる、提供用の dat は一覧に入らない、1 つの dat に物が 2 つあれば止まる、名前が無ければ止まる"""
+    errors = []
+    with tempfile.TemporaryDirectory() as d:
+        def put(fname, text):
+            with open(os.path.join(d, fname), "w", encoding="utf8") as f:
+                f.write(text)
+
+        put("ami_rail_t.dat", "obj=way\nname=ami_rail_t\nwaytype=track\ntopspeed=100\ncost=12300\nmaintenance=100\nintro_year=1900\n")
+        put(DONOR_DAT, "obj=way\nname=ami_rail_t__ex_donor\nwaytype=track\n---\nobj=way\nname=ami_rail_u__ex_donor\n")
+        rows = pak_rows("ami_rail", d)
+        want = [("ami_rail_t", "線路", "100", "123", "1", "1900")]
+        if rows != want:
+            errors.append(f"物の行が合わない（提供用の dat が入る・費用の割り算が違う）: {rows}")
+        if pak_rows("ami", d) != want:
+            errors.append("全部入りに提供用の dat が入る")
+        put("ami_rail_two.dat", "obj=way\nname=ami_rail_a\n---\nobj=way\nname=ami_rail_b\n")
+        try:
+            pak_rows("ami_rail", d)
+            errors.append("1 つの dat に物が 2 つあっても止まらない")
+        except ValueError:
+            pass
+        os.remove(os.path.join(d, "ami_rail_two.dat"))
+        put("ami_rail_noname.dat", "obj=way\nwaytype=track\n")
+        try:
+            pak_rows("ami_rail", d)
+            errors.append("name の無い dat で止まらない")
+        except ValueError:
+            pass
+    if errors:
+        sys.exit("[lineup] self-test 失敗: " + " / ".join(errors))
+    print("[lineup] self-test ok")
 
 
 def width(s):
@@ -236,7 +272,11 @@ def main():
     ap.add_argument("--format", choices=("txt", "html"), default="txt")
     ap.add_argument("-o", "--output", help="書き出すファイル（無ければ標準出力）")
     ap.add_argument("--check", action="store_true", help="全部の dat から作れることと、種類別の pak で全部の物を一度ずつ覆うことを確かめる（check.sh）")
+    ap.add_argument("--self-test", action="store_true", help="dat の読みの確かめ（check.sh）")
     a = ap.parse_args()
+    if a.self_test:
+        self_test()
+        return
     if a.check:
         try:
             bad = check_kinds()

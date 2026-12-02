@@ -70,8 +70,8 @@ def main(src):
         for season in (0, 1):
             if not all((k, season) in cells for k in CURVES + ("ns", "ew")):
                 continue
-            missing = [s for s in {v[0] for (k, se), v in cells.items() if se == season}
-                       if not os.path.isfile(os.path.join(src, s + ".png"))]
+            missing = sorted(s for s in {v[0] for (k, se), v in cells.items() if se == season}
+                             if not os.path.isfile(os.path.join(src, s + ".png")))  # 集合の順は実行ごとに変わるので並べる（#422）
             if missing:
                 if not skip:
                     errors.append(f"{dat}: シートが無い {missing}")
