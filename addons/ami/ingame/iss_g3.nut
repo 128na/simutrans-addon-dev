@@ -31,7 +31,7 @@ local N = {
     elev = "ami_rail_concrete_elev_single", wall = "ami_wall_rail_single",
     emb = [["ami_embankment_back", "ami_embankment_front"]],
     signs = ["ami_sign_crosswalk", "ami_sign_crosswalk_one_way", "ami_sign_min_50", "ami_sign_stop"],
-    water = ["ami_canal"],
+    water = ["ami_canal", "ami_canal_scenic"],
   },
 }[SIDE];
 function wd(n) { local d = way_desc_x(n); if (!d.is_valid()) report += "missing way " + n + "\n"; return d; }
