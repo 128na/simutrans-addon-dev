@@ -20,6 +20,7 @@ ROUND_SETTINGS = {
     # phi0: 縁の線が輪の外の白線から離れる角（腕の向きから測る。度）。u_end: 縁の線が腕の幅（EDGE_LINE）に着く u。wide: 腕のタイルの切り抜きを広げる量
     "444a": {"phi0": 30.0, "u_end": 19.0, "wide": 3.0},
     "444b": {"phi0": 21.0, "u_end": 17.0, "wide": 0.0},
+    "444c": {"phi0": 30.0, "u_end": 19.0, "wide": 3.0},  # 判断 146: a の縁に、iss の形の導流帯（apply の中身が 444a と違う）
 }
 
 FLARE_STEPS = 16
@@ -94,13 +95,15 @@ def apply(cfg, n, R, render):
             cw0, cw1 = M.MARKING_RA_CROSSWALK
             arm.crosswalk([-2.5, -1.5, 1.5, 2.5], M.MARKING_RA_CROSSWALK)
             isl = 1.2
-            inner = [(cw0 - 0.4, -isl), (13.9, 0.0), (cw0 - 0.4, isl)]       # 輪の側の導流帯（先が輪の口）
-            outer = [(cw1 + 0.4, -isl), (24.4, 0.0), (cw1 + 0.4, isl)]       # 外の側の導流帯（長く先細り）
-            for tri in (inner, outer):
-                for p, q in zip(tri, tri[1:] + tri[:1]):
+            # iss の形（判断 146）: 輪の側は横断歩道までの幅のある短い長方形、外の側は待避島から外へ細く長く先細る三角
+            tip = 27.0
+            inner = [(13.6, -isl), (cw0 - 0.4, -isl), (cw0 - 0.4, isl), (13.6, isl)]
+            outer = [(cw1 + 0.4, -isl), (tip, 0.0), (cw1 + 0.4, isl)]
+            for poly in (inner, outer):
+                for p, q in zip(poly, poly[1:] + poly[:1]):
                     arm.seg(p, q)
-                arm.zebra(tri)
-            arm.line(0.0, 24.4, 5 * half)
+                arm.zebra(poly)
+            arm.line(0.0, tip, 5 * half)
             turn = lambda pts: [(dx * u - dy * v, dy * u + dx * v) for u, v in pts]
             plan.polys += [turn(p) for p in arm.polys]
             plan.paves += [turn(p) for p in arm.paves]
