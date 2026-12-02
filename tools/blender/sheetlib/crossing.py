@@ -113,6 +113,33 @@ def _stop_lines(assemblies):
     return obs
 
 
+CENTER_ERASE_HALF = 0.3    # 中央線を消す帯の半幅（白線の半幅 0.075 と、縁のぼけ）
+CENTER_ERASE_BRIGHT = 72   # これより明るい画素を白線とみなす（RGB の最大値。道路 4 種の路面は 68 以下）
+
+
+def _erase_center(cell, road_dir, half_len):
+    """写した道路のセル（pak128 で 1 の長さが横 6.4px・縦 3.2px）から、停止線のあいだ（タイルの中心から道路の向きに
+    half_len まで）の中央線を消す。白い画素を、道路を横切る向きに 2px（SCALE 倍）ずつ離れた路面の画素で埋める。路側線は残す"""
+    scale = CELL // 256
+    yy, xx = np.mgrid[0:CELL, 0:CELL]
+    a = (xx + 0.5 - CELL / 2) / (6.4 * scale)
+    b = (yy + 0.5 - CELL / 2) / (3.2 * scale)
+    u, v = (a + b) / 2, (b - a) / 2
+    across, along, step_x = (u, v, 2) if road_dir == "ns" else (v, u, -2)
+    bright = cell[..., :3].max(axis=-1) > CENTER_ERASE_BRIGHT
+    todo = bright & (cell[..., 3] > 0) & (np.abs(across) < CENTER_ERASE_HALF) & (np.abs(along) < half_len)
+    out = cell.copy()
+    for y, x in zip(*np.nonzero(todo)):
+        for k in (1, -1, 2, -2, 3, -3):
+            sy, sx = y + k * scale, x + k * step_x * scale
+            if not bright[sy, sx] and cell[sy, sx, 3] > 0:
+                out[y, x] = cell[sy, sx]
+                break
+        else:
+            raise SystemExit(f"[crossing] 中央線を埋める路面の画素が無い（{road_dir} {x},{y}）")
+    return out
+
+
 def _strip(path, u0, u1, z, th, mat, name):
     """経路に沿う、横 u0〜u1・上面 z・厚み th の帯"""
     return mesh_object(name, *sweep(path, [(u0, z - th), (u1, z - th), (u1, z), (u0, z)]), mat)
@@ -252,6 +279,8 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
             track_path = straight(Vector(_TILE_EDGE[ends[0]]), Vector(_TILE_EDGE[ends[1]]), PATH_EXT)
             r, c = road_cells[road_dir]
             base = _road_cell(road_png, r + (road_snow_rows if snow else 0), c, stamp)
+            if CROSSING_STOP:
+                base = _erase_center(base, road_dir, CROSSING_STOP[0])
             for closed in (False, True):
                 clear_models()
                 deck = _deck(track_path, snow, datums, rail)
