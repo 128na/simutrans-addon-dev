@@ -704,7 +704,7 @@ MARKING_RA_PAVE = 15.8                   # 路面を敷く半径（下の道路�
 MARKING_RA_STEPS = 96                    # 円を割る数
 MARKING_RA_ISLE = ((3.7, 0.10), (3.3, 0.12))  # 中心の島の縁石・芝の (半径, 高さ)（#373。isle を渡したときだけ）
 MARKING_RA_SNOW = (0.38, 0.17, 2.93)     # 雪の絵の縁のぼかし（#373・#444）: 縁の線から外へ、始まりの距離、1 段の幅、外の距離（輪の外の円の所）
-MARKING_RA_BANK = 0.35                  # 腕の縁の所のぼかしの終わり（雪）の、線の外の距離（下の道路の積もった雪 snowbank と同じ）
+MARKING_RA_BANK = 0.35                   # 腕の縁の所のぼかしの終わり（雪）の、線の外の距離（下の道路の積もった雪 snowbank と同じ）
 MARKING_RA_CROSSWALK = (16.25, 17.5)     # 腕の横断歩道の u（u は輪の中心から腕の向き。#444。iss の全体図の実測）
 MARKING_RA_BARS = (0.9, 1.55, 2.2, 2.85, 3.45, 4.1)  # 横断歩道の縞の中心の |v|（島の両側に 6 本ずつ。縞の幅は MARKING_STRIPE_W）
 MARKING_RA_REFUGE = 0.6                  # 待避島（灰色の面）の半幅。横断歩道と同じ u の範囲
@@ -720,7 +720,7 @@ MARKING_RA_FLARE_LINE_V = 3.28                                    # iss の路�
 MARKING_RA_FLARE_STEPS = 12
 MARKING_RA_ARROW_R = (MARKING_RA_IN + MARKING_RA_OUT) / 2   # 11.0 輪の車線の中ほど（進行方向の矢印の半径）
 MARKING_RA_PAVE_SNOW = 14.9              # 雪の絵の路面の円の半径（縁のぼかしの外の端が曲線の根元で狭くなるので、円がぼかしの外へ出ないようにする。#453）
-MARKING_RA_PAVE_PAD = 0.3               # 縁の曲線の外へ路面を張り出す量
+MARKING_RA_PAVE_PAD = 0.3                # 縁の曲線の外へ路面を張り出す量
 
 
 def _ra_circle(r, n=MARKING_RA_STEPS):
@@ -762,10 +762,11 @@ def _ra_snow_profile(n, layers=7):
 def _ra_arm_starts(layers):
     """腕の縁の所の、各段（外 = 暗い段から雪まで）の始まりの、縁の線からの距離。下の道路の路肩の雪（road_parts の SNOW_LAYERS の slush0〜2 と積もった雪）の
     位置にそろえ、腕のタイルの境（u=25）で下の道路の絵と段差が出ないようにする。段の数が 7（slush 6 + 雪）のときは、下の道路の 3 段に近い slush の段
-    （0・2・3 番目。MARKING_SLUSH_T の寄せる具合 0.20・0.44・0.58 が、下の道路の 0.20・0.40・0.55）だけを使い、ほかの段はすぐ内側の段の下に隠す"""
+    （0・2・3 番目。MARKING_SLUSH_T の寄せる具合 0.20・0.44・0.58 が、下の道路の 0.20・0.40・0.55）だけを使う。ほかの段（1・4・5 番目）は、内側の段が
+    上に重なる（段の番号が大きいほど上）ので、見える段と同じ始まりにして隠す（1 番目は 2 番目の下、4・5 番目は雪の下）"""
     offs = [h - EDGE_LINE for _, h, *_ in SNOW_LAYERS]   # slush0・slush1・slush2・snowbank
     if layers == 7:
-        return [offs[0], offs[1], offs[1], offs[2], offs[2], offs[2], offs[3]]
+        return [offs[0], offs[1], offs[1], offs[2], offs[3], offs[3], offs[3]]
     return [offs[0] + (offs[3] - offs[0]) * li / max(layers - 1, 1) for li in range(layers)]
 
 
