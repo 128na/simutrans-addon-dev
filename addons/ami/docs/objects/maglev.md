@@ -23,7 +23,7 @@
 
 ### 精細化（#373）
 
-ラウンドの結果から、ユーザーが入れる物を選んだ（2026-12-02、判断 128〜134。[記録](../../../../docs/records/2026-12-02_ami-wave6-refine-production.md)）。材質と値は `blender/render.py` の `MAG_*`・`BEAM_*`・`TUBE_*`、形の口は `maglev_parts.py` の引数（既定の絵は前のまま）。
+ラウンドの結果から、ユーザーが入れる物を選んだ（2026-12-02、判断 128〜134。[記録](../../../../docs/records/2026-12-02_ami-wave6-refine-production.md)）。材質と値は `blender/render.py` の `MAG_*`・`BEAM_*`・`TUBE_*`、形の口は `maglev_parts.py` の引数（必ず渡す。値は `render.py` が持つ。前の絵の既定は無い）。笠木の帯の高さは `render.py` の `MAG_WALL_BANDS`（壁の高さ `MAG_WALL_H` を超えないことを assert で見る）。
 
 - **超電導の防音壁と常電導の桁の上面には、継ぎ目の線を描く**（判断 132）。線路の壁（[#83](https://github.com/128na/simutrans-addon-dev/issues/83)）と基盤の面（[#78](https://github.com/128na/simutrans-addon-dev/issues/78)）の「継ぎ目なし」を、リニアのこの 2 つの面についてだけ変えた。線路の壁・基盤・高架の躯体・橋脚・チューブ式の側壁は、継ぎ目なしのまま
 - 壁の笠木（上の明るい帯と、その下の暗い線）は、高さで色を変える材質（`sheetlib` の `height_bands`）で描く。坂では持ち上げた高さを引く（引かないと、坂の壁に斜めの線が出る）

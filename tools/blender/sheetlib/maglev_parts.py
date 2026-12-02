@@ -22,7 +22,7 @@ from .track_parts import to_edge_shape
 MAG_FLOOR_U = 2.15        # 床の半幅（線路の側壁の内側 WALL_U まで）
 MAG_FLOOR_T = 0.06        # 床の板の厚み（路盤の面から）
 MAG_TROUGH_U = 0.63       # 車両の走る溝の半幅（ガイドの側壁の内側まで）
-MAG_WALL_H = 1.9          # 防音壁の高さ（iss の壁の高さ。線路の側壁 WALL_H 1.2 より高い）
+MAG_WALL_H = 1.9          # 防音壁の高さ（iss の壁の高さ。線路の側壁 WALL_H 1.2 より高い）。笠木の帯の高さは render.py の MAG_WALL_BANDS（この値を超えないことを assert で見る）
 MAG_WALL_RISE = 18 * SCALE  # 防音壁の持ち分を上へ広げる行数（壁の高さ 約 15px と余り。線路の WALL_RISE は 11）
 
 MAG_TROUGH_RGB = (0.46, 0.46, 0.45)
