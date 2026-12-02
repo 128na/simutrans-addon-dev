@@ -83,12 +83,13 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 | カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
 | `ingame/beta_check.nut` の敷き方と表 | `check_beta.py`（実際に敷けるかは `beta_check.sh` をゲームで流す） |
 | `build.py` の `KINDS`（新しい名前の頭）、`lineup.py` の `kind_label`（新しい obj） | `lineup.py --check` |
+| `release.py` は `build.KINDS` を引く。配る時の `--paks` の並べ忘れ | `release.py`（`check.sh`） |
+| `release/readme.txt` の pak の行 | `release.py --check`（`check.sh`） |
 | 新しい種類の物（scenario が列挙していない obj・建物の type）: `tools/ci/pak_names_scenario/scenario.nut` | `tools/ci/check_pak_load.py`（手元の Windows では飛ばすことがある） |
 
 手で見るもの（忘れても止まらない）:
 
-- `release.py` の `KINDS`（`build.py` の写し）と、配る時の `--paks` の並び
-- `release/readme.txt` の主な中身
+- `release/readme.txt` の行の中の説明の文（pak の行そのものは上の表の `release.py --check` が止める）
 - 物ごとの文書 `docs/objects/<種類>.md`。新しい文書なら README の「物ごとの作り」の表に 1 行
 - README の名前の表（新しい名前の形のとき）
 - `lineup.py` の `WAYTYPES`・`SPECIAL`（種類の呼び方）
