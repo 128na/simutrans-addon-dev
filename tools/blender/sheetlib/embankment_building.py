@@ -19,8 +19,9 @@ EMBANKMENT_BUILDING_LAYOUTS = {
 }
 
 
-def embankment_building_sheet(sheet, kind, mat_skin=None, snow_skin=None, open_floor=False, lip=0.0):
-    """盛土の建物のシート。open_floor・lip は _emb_solid のもの。kind は EMBANKMENT_BUILDING_LAYOUTS のキー。mat_skin・snow_skin は embankment_sheet と同じ"""
+def embankment_building_sheet(sheet, kind, mat_skin, snow_skin, open_floor, lip):
+    """盛土の建物のシート。open_floor・lip は _emb_solid のもの（値は呼ぶ側のアドオンが持つ。render.py）。kind は EMBANKMENT_BUILDING_LAYOUTS のキー。
+    mat_skin・snow_skin は embankment_sheet と同じ"""
     top = _s.ELEV_STEPS * H
     set_anchor(GROUND_CY)
     cells = {}

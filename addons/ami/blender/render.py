@@ -374,7 +374,7 @@ for _v in catalog.MONORAIL_SUSPENDED_VARIANTS:
     for _elev in (False, True):
         _n = catalog.monorail_suspended(_v, _elev)
         R.TRACK_PROFILES[catalog.profile(_n)] = dict(
-            R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.suspended_parts(slim=True), tall_pad=R.MONO_TALL_PAD,
+            R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.suspended_parts(), tall_pad=R.MONO_TALL_PAD,
             snow_skin=R.SUSP_SNOW_SKIN,
             cell_fills=R.suspended_pier_fills(_v, _elev), rise=R.SUSP_RISE, badge=_v[0].upper(), **_way_flags(_n),
             **(dict(lower=MONORAIL_ELEV_LOWER, band="elevated") if _elev else {}))
@@ -588,9 +588,13 @@ MAG_COIL_PLATES = (10 / 16, 0.40)  # コイルの板の (間隔, 長さ)
 # 超電導の防音壁だけの材質: 板の継ぎ目（1.25 おきの線。線路の壁の「継ぎ目なし」（#83）を、リニアについて判断 132 で変えた）と、
 # 笠木（高さ 1.48 から暗い線、1.62 から明るい帯）。mat_skin の wall はリニアの way の絵だけに効く（線路の壁・チューブ式の壁はそのまま）
 MAG_WALL_JOINT = (2.5, 0.16, 0.80)
+# 笠木の帯の高さ（(下の高さ, 明るさの倍率)。壁の高さは R.MAG_WALL_H = 1.9）: 壁の上の端（1.9）の下 0.42 から暗い線、0.28 から明るい帯。
+# MAG_WALL_H から引き算で導かない（浮動小数点の端数で絵が変わりうる）。代わりに、帯が壁の高さを超えないことを assert で見る
+MAG_WALL_BANDS = ((-1.0, 1.0), (1.48, 0.80), (1.62, 1.10))
+assert all(h < R.MAG_WALL_H for h, _ in MAG_WALL_BANDS[1:]), "笠木の帯が壁の高さ（MAG_WALL_H）を超えている"
 MAG_WALL_MAT = R.height_bands(
     lambda: R.tiled_concrete_material("ami_mag_wall_base", R._M_WALL[1], joint=MAG_WALL_JOINT, **TRACK_SURFACE),
-    "ami_mag_wall", ((-1.0, 1.0), (1.48, 0.80), (1.62, 1.10)))
+    "ami_mag_wall", MAG_WALL_BANDS)
 # 常電導の桁の上面: しみと、5 おきの継ぎ目（#78 の「継ぎ目なし」を、リニアについて判断 132 で変えた）
 BEAM_TOP_MAT = lambda: R.tiled_concrete_material("ami_mag_beam_top", (0.62, 0.62, 0.60), joint=(5.0, 0.18, 0.70), tint=(1.04, 1.0, 0.92), **TRACK_SURFACE)
 BEAM_EDGE_MAT = ("ami_mag_beam_edge", (0.30, 0.33, 0.37), 0.6)
