@@ -54,7 +54,7 @@ way 系アドオンを作るときに、既存のアドオンや本家のどこ�
 | 雪の絵 | `../refs/pak128/infrastructure/rail_tracks/rail_100_tracks.dat` の `[1]`。iss・SIS・trackSet の線路には雪の絵が無い |
 | 速度・費用の表 | `../refs/iss/docs/spec/way.md`、`../refs/sis/standards/SIS_economy_way.xlsx`、`../refs/rtx/j2class.py` |
 | 命名 | `../refs/iss/docs/spec/index.md`、`../refs/sis/standards/SIStandards.xlsx`、`../refs/trackSet/readme.txt` |
-| iss の元データ（`../refs/iss/src/ai/` の `.ai`）の読み方 | [iss-ai-source.md](iss-ai-source.md)（道具は `tools/iss_ai_render.py`。40 個と AMI の物の対応は [記録](../records/2026-12-02_iss-ai-compare.md)） |
+| iss の元データ（`../refs/iss/src/ai/` の `.ai`）の読み方 | [iss-ai-source.md](iss-ai-source.md)（道具は `tools/iss_ai_render.py`。隠しレイヤーは書き出し済みで `tools/iss_ai_layers.py` で読む。40 個と AMI の物の対応は [記録](../records/2026-12-02_iss-ai-compare.md)、隠しレイヤーの要約は [記録](../records/2026-12-02_iss-ai-layers.md)） |
 | 層の合成の定義 | `../refs/iss/src/definitions.json`、`../refs/iss/docs/spec/definition.md`、`../refs/iss/py/libs/imageManager.py` |
 | 同じレールを版ごとに展開する方法 | `../refs/iss/src/definitions.json` の `standard_slab_*`（レール層に配置のマスクと壁の層を重ねる） |
 | 橋に見せる飾り（斜張橋・アーチ） | `../refs/sis/bridge/Concrete_Bridge_Extradosed/`・`Steel_Bridge_Arch/`（敷き方の図は `misc/`）、`../refs/iss/src/util/bridge/bridge.dat` と `../refs/iss/docs/technique/bridge.png` | SIS は手前と奥の 2 物を両側に敷き、地形の凹凸で坂の絵を使い分ける。SIS は CC BY-NC-SA 4.0 なので見るだけ（#382。[ADR 0019](../adr/0019-ami-cable-stayed-dressing.md)） |
