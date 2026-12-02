@@ -8,6 +8,8 @@
 // 降雪側（x=256〜）に敷くときは monorail.sh・sample_parallel.sh が OX に 256 を足して SNOW を 0 にし、敷いた後に一帯を降雪に塗る。
 // 返り値: 先頭が ok なら全部敷けた。違えば先頭が check で「名前=[…]」が続く。最後に車両の名前（[v] の行）
 // 使い方: monorail.sh か、sample_parallel.sh に NUT=ingame/monorail.nut（撮る場所は sample_spots.sh の MONORAIL_SPOTS）
+local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
+function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
 local OX = 20;
 local OY = 20;
 local SNOW = 9;  // 0 で区画を降雪に塗る（monorail.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
@@ -16,8 +18,8 @@ local report = "";
 local info = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
 function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
-local G = way_desc_x("ami_monorail_straddle");
-local TN = "ami_monorail_straddle_tunnel";
+local G = wdx("ami_monorail_straddle");
+local TN = "ami_monorail_straddle_tunnel" + SUFFIX;
 function way(tag, w, a, b) { r(tag, command_x.build_way(pl, a, b, w, true)); }
 
 // ---- G: 地上
@@ -38,7 +40,7 @@ r("G depot", command_x.build_depot(pl, c(1, 2), depot));
 // ---- E: 高架の 3 版
 local VARIANTS = ["front", "center", "back"];
 foreach (i, v in VARIANTS) {
-  local e = way_desc_x("ami_monorail_straddle_elev_" + v), y = 12 + i * 10;
+  local e = wdx("ami_monorail_straddle_elev_" + v), y = 12 + i * 10;
   way("E " + v + " ns", e, c(2, y), c(2, y + 6));
   way("E " + v + " ew", e, c(4, y + 3), c(12, y + 3));
   way("E " + v + " L1", e, c(14, y), c(20, y));
@@ -48,7 +50,7 @@ foreach (i, v in VARIANTS) {
 }
 
 // ---- P: 複線（柱が外側）
-local eb = way_desc_x("ami_monorail_straddle_elev_back"), ef = way_desc_x("ami_monorail_straddle_elev_front");
+local eb = wdx("ami_monorail_straddle_elev_back"), ef = wdx("ami_monorail_straddle_elev_front");
 way("P ns back", eb, c(2, 42), c(2, 48));
 way("P ns front", ef, c(3, 42), c(3, 48));
 way("P ew back", eb, c(6, 44), c(14, 44));

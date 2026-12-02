@@ -8,6 +8,8 @@
 //   DE: 高架の説明用の線（赤・青は y 18〜、緑・黄は y 18 の x 26〜36）
 //   MB: 盛土の建物。中心 (40,8) の周りに 3x3 の輪（直線 4 向きと角 4 向き）。中心は空き
 //   EW: 盛土の way（back・front）と並べて比べる (48,5)〜(48,12)
+local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
+function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
 local ORIGINS = [[20, 20], [276, 20]];
 local SNOW = 1;
 local AREA = [[-3, -4], [60, 24]];
@@ -20,12 +22,12 @@ local OX = 0, OY = 0;
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
 function c(x, y) { return coord3d(OX + x, OY + y, 0); }
 function way(tag, n, x0, y0, x1, y1) {
-  local w = way_desc_x(n);
+  local w = wdx(n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
   report += r(tag + " " + n, command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true));
 }
 function house(tag, n, x, y, rot) {
-  report += r(tag + " " + n + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "1" + rot + n));
+  report += r(tag + " " + n + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "1" + rot + n + SUFFIX));
 }
 function info(tag, x, y) {
   local t = square_x(OX + x, OY + y).get_ground_tile();

@@ -1433,10 +1433,12 @@ def _emb_height(name, side):
     return lambda x, y: 1.0
 
 
-def _emb_solid(hfun, top, exits=""):
+def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0):
     """高さ top * hfun(x, y) の面を上に持つ、タイル 1 枚の塊（頂点, 面）。面は 2×2 の升を中心の点で 4 つの三角に割るので、
     タイルの 2 本の対角線が辺になり、角の面の稜線で正しく折れる。底は地面より少し下（坂の当てで沈まないように）。
-    つながる辺（exits）には側面を作らない（隣のタイルの盛土が続くので見えず、作るとつなぎ目に細い線が出た）"""
+    つながる辺（exits）には側面を作らない（隣のタイルの盛土が続くので見えず、作るとつなぎ目に細い線が出た）。
+    open_floor は高さ 0 の面と底を作らない（地面を見せる）、lip は上の面の辺をタイルの外へ延ばす長さ（隣との境に側面の暗い色が出ないように。
+    どちらも盛土の建物 #373。way は既定のまま）"""
     half, n = TILE / 2, 2
     step = TILE / n
     verts, faces, idx = [], [], {}
@@ -1471,6 +1473,13 @@ def _emb_solid(hfun, top, exits=""):
         if side_of[k] not in exits and (verts[t0].z > 1e-6 or verts[t1].z > 1e-6):   # 高さ 0 の辺には側面を作らない
             faces.append((b0, b1, t1, t0))   # 外を向く側面
     faces.append(tuple(reversed(low)))   # 底（下を向く）
+    if open_floor:
+        faces = [f for f in faces if not all(verts[i].z < 1e-6 for i in f)]
+    if lip:
+        for p in verts:
+            if p.z > bottom + 0.01:
+                p.x += lip * ((p.x >= half - 1e-6) - (p.x <= -half + 1e-6))
+                p.y += lip * ((p.y >= half - 1e-6) - (p.y <= -half + 1e-6))
     return verts, faces
 
 

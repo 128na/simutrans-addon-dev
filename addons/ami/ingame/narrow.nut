@@ -6,6 +6,8 @@
 // 車両は、輪の車庫（60 の輪）から、狭軌の車両（1 両で走れる物）を回す。無ければ返り値に「no narrowgauge vehicle」と出す。
 // 降雪側（x=256〜）に敷くときは narrow.sh・sample_parallel.sh が OX に 256 を足して SNOW を 0 にし、敷いた後に一帯を降雪に塗る。
 // 返り値: 先頭が ok（全部できた）か check（失敗した所の行が続く）。その後ろに車両の名前（[v] の行）か「no narrowgauge vehicle」
+local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
+function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
 local OX = 20;
 local OY = 20;
 local SNOW = 9;  // 0 で区画を降雪に塗る（narrow.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
@@ -19,7 +21,7 @@ function set_slope_kept(p, s) { return command_x.set_slope(pl, p, s); }
 
 local TYPES = [["ami_narrow_wood", 0], ["ami_narrow_ballast", 14]];
 foreach (t in TYPES) {
-  local w = way_desc_x(t[0]), y0 = t[1], tag = t[0].slice(11);
+  local w = wdx(t[0]), y0 = t[1], tag = t[0].slice(11);
   // 車庫の口の道と十字を先に敷く（build_way は置き換えるので、後から敷くと輪の角のつながりが消える）
   way(tag + " depot", w, c(1, y0 + 2), c(3, y0 + 2));
   way(tag + " cross", w, c(7, y0 + 0), c(7, y0 + 4));  // 輪の北の辺を横切る十字（北は行き止まり）
@@ -38,18 +40,18 @@ foreach (t in TYPES) {
 }
 
 // ---- 60 のトンネル（東西。丘は x 41〜43 を 2 段上げる）
-local ty = 14 + 4, G = way_desc_x("ami_narrow_ballast");
+local ty = 14 + 4, G = wdx("ami_narrow_ballast");
 for (local x = 41; x <= 43; x++) for (local k = 0; k < 2; k++) r("T raise", set_slope_kept(c(x, ty, k), slope.all_up_slope));
 r("T rampW", set_slope_kept(c(40, ty), 24));
 r("T rampE", set_slope_kept(c(44, ty), 56));
-r("T tunnel", command_x(tool_build_tunnel).work(pl, c(40, ty), "ami_narrow_ballast_tunnel"));
+r("T tunnel", command_x(tool_build_tunnel).work(pl, c(40, ty), "ami_narrow_ballast_tunnel" + SUFFIX));
 way("T wayW", G, c(38, ty), c(40, ty));
 way("T wayE", G, c(44, ty), c(46, ty));
 
 // ---- 比べ: 30・60・在来線（ami_rail_ballast）を東西に平行に（y +10〜12）、南北に平行に（x +14〜16）並べる
 local CMP = ["ami_narrow_wood", "ami_narrow_ballast", "ami_rail_ballast"];
 for (local i = 0; i < 3; i++) {
-  local w = way_desc_x(CMP[i]);
+  local w = wdx(CMP[i]);
   way("cmp ew " + CMP[i], w, c(3, 10 + i), c(10, 10 + i));
   way("cmp ns " + CMP[i], w, c(14 + i, 7), c(14 + i, 13));
 }

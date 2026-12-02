@@ -338,6 +338,51 @@ def tiled_concrete_material(name, rgb, amp, grain, stain=0.0, stain_scale=0.35, 
     return m
 
 
+SLOPE_DZ = "slope_dz"  # 坂で持ち上げた高さを書く頂点の属性（height_bands の材質の形にだけ付く）
+
+
+def height_bands(make, name, stops):
+    """材質を返す関数 make の色に、高さ（坂を当てる前の z）で決まる倍率を掛けた材質を返す関数。stops は (高さの下限, 倍率) の昇順（#373 の笠木）。
+    坂の形は apply_slope が持ち上げた高さを頂点の属性 SLOPE_DZ に書くので、それを引く（属性の無い平らな形では 0）"""
+    def build():
+        m = make().copy()
+        m.name = name
+        m[SLOPE_DZ] = True
+        nt = m.node_tree
+        N, L = nt.nodes, nt.links
+        bsdf = N["Principled BSDF"]
+        src = bsdf.inputs["Base Color"].links[0].from_socket
+        sep = N.new("ShaderNodeSeparateXYZ")
+        L.new(N.new("ShaderNodeTexCoord").outputs["Object"], sep.inputs["Vector"])
+        dz = N.new("ShaderNodeAttribute")
+        dz.attribute_name = SLOPE_DZ
+        flat = N.new("ShaderNodeMath")
+        flat.operation = "SUBTRACT"
+        L.new(sep.outputs["Z"], flat.inputs[0])
+        L.new(dz.outputs["Fac"], flat.inputs[1])
+        lo, hi = stops[0][0], stops[-1][0] + 1.0
+        mr = N.new("ShaderNodeMapRange")
+        mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = lo, hi
+        L.new(flat.outputs[0], mr.inputs["Value"])
+        cr = N.new("ShaderNodeValToRGB")
+        cr.color_ramp.interpolation = "CONSTANT"
+        el = cr.color_ramp.elements
+        while len(el) < len(stops):
+            el.new(0.5)
+        for e, (z, f) in zip(el, stops):
+            e.position = (z - lo) / (hi - lo)
+            e.color = (f, f, f, 1)
+        L.new(mr.outputs["Result"], cr.inputs["Fac"])
+        mix = N.new("ShaderNodeVectorMath")
+        mix.operation = "MULTIPLY"
+        L.new(src, mix.inputs[0])
+        L.new(cr.outputs["Color"], mix.inputs[1])
+        L.new(mix.outputs[0], bsdf.inputs["Base Color"])
+        return m
+
+    return lambda: bpy.data.materials[name] if name in bpy.data.materials else build()
+
+
 # 材質の名前による差し替え（material() に渡す名前 → 材質を返す関数）。シートを描く関数（track_sheet・road_sheet・tunnel_sheet・pier_sheet）が、
 # 描き分けの辞書の "mat_skin" を named_materials で描くあいだだけ入れる。壁・基盤・躯体・橋脚は形を作る関数の中で material(*組) を
 # 呼ぶので、部品の名前の skin では届かない（AMI の道路一式のコンクリートの質感。docs/records/2026-11-20_ami-road-refine-production.md）。
@@ -702,8 +747,12 @@ def apply_slope(ob, slope):
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no)
     clamp = lambda t: max(-half, min(half, t))
+    dz = bm.verts.layers.float.new(SLOPE_DZ) if any(m and SLOPE_DZ in m for m in ob.data.materials) else None
     for v in bm.verts:
-        v.co.z += slope(clamp(v.co.x), clamp(v.co.y))
+        z = slope(clamp(v.co.x), clamp(v.co.y))
+        v.co.z += z
+        if dz is not None:
+            v[dz] = z
     bm.to_mesh(ob.data)
     bm.free()
     ob.data.update()

@@ -12,6 +12,8 @@
 //     斜め (24,102)-(30,108) と、高架の center の東西 (4,111)-(12,111) に ami_monorail_power を重ねる
 // つながりは [check] の行で、タイルの way の名前と向き（ribi）を期待と比べる。
 // 返り値の先頭が ok なら全部敷けて、[check] の期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。最後に [check] の行が続く
+local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
+function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
 local OX = 20;
 local OY = 24;
 local SNOW = 9;  // 0 で区画を降雪に塗る（game.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
@@ -20,7 +22,7 @@ local report = "";
 local checks = "";
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
 function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
-function wd(n) { local d = way_desc_x(n); if (!d.is_valid()) { report += n + " desc=[missing]\n"; return null; } return d; }
+function wd(n) { local d = wdx(n); if (!d.is_valid()) { report += n + " desc=[missing]\n"; return null; } return d; }
 function way(tag, d, x0, y0, x1, y1) { if (d != null) report += r(tag, command_x.build_way(pl, c(x0, y0), c(x1, y1), d, true)); }
 local VARIANTS = ["front", "center", "back"];
 local marker = command_x(tool_set_marker);
@@ -60,7 +62,7 @@ way("V W", gc, 3, 98, 3, 92);
 // 電化の way-object（#116）
 local POW = {};
 foreach (d in wayobj_desc_x.get_available_wayobjs(wt_monorail)) POW[d.get_name()] <- d;
-function pd(n) { if (!(n in POW)) { report += n + " wayobj=[missing]\n"; return null; } return POW[n]; }
+function pd(n) { if ((n + SUFFIX) in POW) n = n + SUFFIX; if (!(n in POW)) { report += n + " wayobj=[missing]\n"; return null; } return POW[n]; }
 function pow(tag, d, x0, y0, x1, y1, z = 0) { if (d != null) report += r(tag, command_x.build_wayobj(pl, c(x0, y0, z), c(x1, y1, z), d)); }
 local SP = pd("ami_monorail_suspended_power"), MP = pd("ami_monorail_power");
 foreach (seg in [[1, 92, 3, 92], [3, 92, 12, 92], [12, 92, 12, 98], [12, 98, 3, 98], [3, 98, 3, 92]]) pow("V power", SP, seg[0], seg[1], seg[2], seg[3]);

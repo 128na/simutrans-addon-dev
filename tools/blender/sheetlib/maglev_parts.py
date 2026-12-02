@@ -14,7 +14,7 @@ import math
 
 from mathutils import Vector
 
-from .core import SCALE, Part, along, merge, sweep, tiled_concrete_material
+from .core import PATH_EXT, SCALE, Part, along, box, merge, sweep, tiled_concrete_material
 from .monorail_parts import MONO_SNOW_RGB, _near_sign, mono_concrete
 from .track_parts import to_edge_shape
 
@@ -37,12 +37,24 @@ def _mag_slab(u, z0, z1):
     return shape
 
 
-def guideway_parts():
-    """超電導の way の床: 防音壁の間の板と、車両の走る溝の暗い帯。路盤の面（bed）の基準面に乗せる（基盤・防音壁と同じ）"""
+def _strips(u0, u1, z0, z1):
+    """経路の両側の帯（横 u0〜u1、高さ z0〜z1）"""
+    def shape(path, k):
+        return merge([sweep(path, [(s * u0 * k, z0), (s * u1 * k, z0), (s * u1 * k, z1), (s * u0 * k, z1)][::s]) for s in (1, -1)])
+    return shape
+
+
+MAG_STRIP = (0.63, 1.45, 0.06, 0.12)  # 溝の両脇の桁の帯（横の内・外、高さの下・上。#373。iss の床と桁の 2 色）
+
+
+def guideway_parts(floor=None, strip=None):
+    """超電導の way の床: 防音壁の間の板と、車両の走る溝の暗い帯。路盤の面（bed）の基準面に乗せる（基盤・防音壁と同じ）。
+    floor は床の材質（無ければ _M_MAG_FLOOR）、strip は溝の両脇の桁の帯の材質（無ければ帯を作らない）"""
+    extra = () if strip is None else (Part("mag_bedstrip", "bed", "bed", strip, to_edge_shape(_strips(*MAG_STRIP))),)
     return (
-        Part("mag_floor", "bed", "bed", _M_MAG_FLOOR, to_edge_shape(_mag_slab(MAG_FLOOR_U, 0.0, MAG_FLOOR_T))),
+        Part("mag_floor", "bed", "bed", floor or _M_MAG_FLOOR, to_edge_shape(_mag_slab(MAG_FLOOR_U, 0.0, MAG_FLOOR_T))),
         Part("mag_trough", "bed", "bed", _M_MAG_TROUGH, to_edge_shape(_mag_slab(MAG_TROUGH_U, MAG_FLOOR_T, MAG_FLOOR_T + 0.004))),
-    )
+    ) + extra
 
 
 # 雪の絵: 床の板と溝を雪にする（防音壁は線路の壁と同じく夏と同じ）
@@ -75,16 +87,27 @@ def _guide_side(near, u0, u1, z0, z1):
     return shape
 
 
-def guide_parts():
-    """ガイドの way-object の部品: U 字の側壁と内側のコイル。手前の側は手前の絵（frontimage）、奥の側は奥の絵。
+def _coil_plates(near, pitch, length):
+    """コイルを、経路に pitch おきの長さ length の板で作る（#373。iss のガイドの内側の面の並び）"""
+    def shape(path, k):
+        z, h = MAG_FLOOR_T + sum(COIL_Z) / 2, COIL_Z[1] - COIL_Z[0]
+        geo = [box(p.x + g * (GUIDE_IN - 0.02) * k * math.sin(a), p.y - g * (GUIDE_IN - 0.02) * k * math.cos(a), z, length, 0.05, h, rot=a)
+               for g in _sides(path, near) for p, a in along(path, pitch, PATH_EXT % pitch)]
+        return merge(geo) if geo else None
+    return shape
+
+
+def guide_parts(guide=None, coil=None):
+    """guide は側壁の材質（無ければ _M_GUIDE）、coil はコイルの板の (間隔, 長さ)（無ければ 1 本の帯）。
+    ガイドの way-object の部品: U 字の側壁と内側のコイル。手前の側は手前の絵（frontimage）、奥の側は奥の絵。
     way-object の絵は way の高さを基準に描かれるので、床の上面（MAG_FLOOR_T）から立てる"""
     z0, z1 = MAG_FLOOR_T, MAG_FLOOR_T + GUIDE_H
     c0, c1 = MAG_FLOOR_T + COIL_Z[0], MAG_FLOOR_T + COIL_Z[1]
     out = []
     for near in (False, True):
         tag = "front" if near else "back"
-        out.append(Part(f"mag_guide_{tag}", "bed", "bed", _M_GUIDE, _guide_side(near, GUIDE_IN, GUIDE_OUT, z0, z1), tall=True, front=near))
-        out.append(Part(f"mag_coil_{tag}", "bed", "bed", _M_COIL, _guide_side(near, GUIDE_IN - COIL_T, GUIDE_IN, c0, c1),
+        out.append(Part(f"mag_guide_{tag}", "bed", "bed", guide or _M_GUIDE, _guide_side(near, GUIDE_IN, GUIDE_OUT, z0, z1), tall=True, front=near))
+        out.append(Part(f"mag_coil_{tag}", "bed", "bed", _M_COIL, _guide_side(near, GUIDE_IN - COIL_T, GUIDE_IN, c0, c1) if coil is None else _coil_plates(near, *coil),
                         tall=True, front=near, thin=True))
     return tuple(out)
 
@@ -102,14 +125,18 @@ _M_MAG_BEAM = mono_concrete("mag_beam", MAG_BEAM_RGB)
 _M_MAG_TOP = mono_concrete("mag_beam_top", MAG_BEAM_RGB)
 
 
-def beam_parts(z0=0.0):
-    """常電導の T 字の桁。z0 は腹の下面の高さ（地上は 0、高架は BEAM_TOP − BEAM_ELEV_D）。走行面（rail）の基準面に乗せる"""
+BEAM_EDGE = (0.43, 0.60, 0.421, 0.432)  # 上面の両縁の鋼の帯（横の内・外、高さの下・上。#373。iss の縁の青灰）
+
+
+def beam_parts(z0=0.0, top=None, edge=None):
+    """top は上面の材質（無ければ _M_MAG_TOP）、edge は上面の両縁の帯の材質（無ければ帯を作らない）。
+    常電導の T 字の桁。z0 は腹の下面の高さ（地上は 0、高架は BEAM_TOP − BEAM_ELEV_D）。走行面（rail）の基準面に乗せる"""
     fz = BEAM_TOP - BEAM_FLANGE_T
     return (
         Part("mag_beam_web", "rail", "gauge", _M_MAG_BEAM, _mag_slab(BEAM_WEB_U, z0, fz)),
         Part("mag_beam", "rail", "gauge", _M_MAG_BEAM, _mag_slab(BEAM_FLANGE_U, fz, BEAM_TOP)),
-        Part("mag_beam_top", "rail", "gauge", _M_MAG_TOP, _mag_slab(BEAM_FLANGE_U, BEAM_TOP, BEAM_TOP + TOP_T)),
-    )
+        Part("mag_beam_top", "rail", "gauge", top or _M_MAG_TOP, _mag_slab(BEAM_FLANGE_U, BEAM_TOP, BEAM_TOP + TOP_T)),
+    ) + (() if edge is None else (Part("mag_beam_edge", "rail", "gauge", edge, _strips(*BEAM_EDGE)),))
 
 
 BEAM_SNOW_SKIN = {"mag_beam_top": MAG_SNOW}
@@ -131,12 +158,17 @@ _M_TUBE_GROOVE = _M_MAG_TROUGH
 _M_TUBE_FRAME = ("mag_tube_frame", (0.78, 0.80, 0.82), 0.4, 0.6)   # チューブの骨組み（明るい鋼）
 
 
-def tube_track_parts():
-    """チューブ式の way の床: 側壁の間の板と、中央の溝の暗い帯。路盤の面（bed）の基準面に乗せる（超電導の床と同じ）"""
+TUBE_CURB = (0.28, 0.95, 0.06, 0.24)  # 溝の両脇の低い桁（横の内・外、高さの下・上。#373。marine_express の中央の桁）
+
+
+def tube_track_parts(floor=None, groove=None, curb=None):
+    """チューブ式の way の床: 側壁の間の板と、中央の溝の暗い帯。路盤の面（bed）の基準面に乗せる（超電導の床と同じ）。
+    floor・groove は床と溝の材質（無ければ超電導と同じ）、curb は溝の両脇の低い桁の材質（無ければ作らない）"""
+    extra = () if curb is None else (Part("mag_tcurb", "bed", "bed", curb, to_edge_shape(_strips(*TUBE_CURB))),)
     return (
-        Part("mag_floor", "bed", "bed", _M_MAG_FLOOR, to_edge_shape(_mag_slab(MAG_FLOOR_U, 0.0, MAG_FLOOR_T))),
-        Part("mag_tgroove", "bed", "bed", _M_TUBE_GROOVE, to_edge_shape(_mag_slab(TUBE_GROOVE_U, MAG_FLOOR_T, MAG_FLOOR_T + 0.004))),
-    )
+        Part("mag_floor", "bed", "bed", floor or _M_MAG_FLOOR, to_edge_shape(_mag_slab(MAG_FLOOR_U, 0.0, MAG_FLOOR_T))),
+        Part("mag_tgroove", "bed", "bed", groove or _M_TUBE_GROOVE, to_edge_shape(_mag_slab(TUBE_GROOVE_U, MAG_FLOOR_T, MAG_FLOOR_T + 0.004))),
+    ) + extra
 
 
 TUBE_SNOW_SKIN = {"mag_floor": MAG_SNOW, "mag_tgroove": ("mag_snow_groove", (0.80, 0.84, 0.90), 0.9)}
@@ -205,8 +237,8 @@ def _tube_lines(near):
     return shape
 
 
-def tube_frame_parts():
-    """チューブの way-object の部品: 輪と縦の線の骨組み。手前の側の半分は手前の絵（frontimage）、奥の側は奥の絵。床の上面から立てる（ガイドと同じ）"""
-    return tuple(Part(f"mag_tube_{kind}_{'front' if near else 'back'}", "bed", "bed", _M_TUBE_FRAME, make(near),
+def tube_frame_parts(frame=None):
+    """frame は骨組みの材質（無ければ _M_TUBE_FRAME）。チューブの way-object の部品: 輪と縦の線の骨組み。手前の側の半分は手前の絵（frontimage）、奥の側は奥の絵。床の上面から立てる（ガイドと同じ）"""
+    return tuple(Part(f"mag_tube_{kind}_{'front' if near else 'back'}", "bed", "bed", frame or _M_TUBE_FRAME, make(near),
                       tall=True, front=near, thin=True)
                  for near in (False, True) for kind, make in (("ring", _tube_rings), ("line", _tube_lines)))

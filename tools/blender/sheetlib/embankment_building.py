@@ -19,8 +19,8 @@ EMBANKMENT_BUILDING_LAYOUTS = {
 }
 
 
-def embankment_building_sheet(sheet, kind, mat_skin=None, snow_skin=None):
-    """盛土の建物のシート。kind は EMBANKMENT_BUILDING_LAYOUTS のキー。mat_skin・snow_skin は embankment_sheet と同じ"""
+def embankment_building_sheet(sheet, kind, mat_skin=None, snow_skin=None, open_floor=False, lip=0.0):
+    """盛土の建物のシート。open_floor・lip は _emb_solid のもの。kind は EMBANKMENT_BUILDING_LAYOUTS のキー。mat_skin・snow_skin は embankment_sheet と同じ"""
     top = _s.ELEV_STEPS * H
     set_anchor(GROUND_CY)
     cells = {}
@@ -28,6 +28,6 @@ def embankment_building_sheet(sheet, kind, mat_skin=None, snow_skin=None):
         with named_materials(skin):
             for layout, (name, side) in enumerate(EMBANKMENT_BUILDING_LAYOUTS[kind]):
                 clear_models()
-                mesh_object("embankment", *_s._emb_solid(_s._emb_height(name, side), top), material(*_s.EMBANKMENT_MAT))
+                mesh_object("embankment", *_s._emb_solid(_s._emb_height(name, side), top, open_floor=open_floor, lip=lip), material(*_s.EMBANKMENT_MAT))
                 cells[(row, layout)] = _s._pier_cell(f"{sheet}{tag}_{layout}", None)
     make_sheet(cells, 2, 4, os.path.join(_s.SRC, sheet + ".png"))
