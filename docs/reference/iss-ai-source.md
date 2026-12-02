@@ -94,5 +94,7 @@ python -X utf8 tools/iss_ai_layers.py render <参照資料のフォルダ>/iss_a
   - ExtendScript は ES3。`JSON` が無いので、`tree.json` は手で組み立てる。
   - `ExportOptionsPNG24` の `artBoardClipping = false` だと、ペーストボードの物も含めた範囲が書かれるが、大きくなりすぎる（`util_round_about` は座標が -16119〜1472 に広がる）。代わりに、アートボード 0 を一時的に書き出す物の範囲に合わせ（`artboardRect`）、アートボードで切って書く。保存しないので元のアートボードは変わらない。範囲がアートボードの上限（16383pt）を超えるときは、`export.artboard_fitted` が `false` になり、切らずに書く。
   - SVG は使えない（5 章）。レイヤーごとの PDF は `doc.saveAs(file, PDFSaveOptions)`（`preserveEditability=false`、`artboardRange="1"`）で書く。
+  - **`.jsx` を流せるのは COM（`Illustrator.Application` の `DoJavaScriptFile`）だけ。** Illustrator の exe に `.jsx` を引数で渡す方法と、`.jsx` を開く方法では動かない（確かめた日: 2026-12-02、#444・#450）。流し方は上の仕組みの 1 つ目。
+  - **Windows PowerShell 5.1 は、BOM の無い UTF-8 の `.ps1` に日本語があると、構文エラーになる**（確かめた日: 2026-12-02、#450）。`tools/illustrator/` の `.ps1` は BOM 付き UTF-8 で保存する（`export_iss_ai.ps1` は BOM 付き）。エディタや書き込みの道具が BOM を落とさないかを、保存の後に先頭の 3 バイト（`EF BB BF`）で確かめる。pwsh 7 は BOM が無くても UTF-8 で読むので、5.1 でだけ起きる。
   - Illustrator の書類は `doc.layers[i].layers[j]`…と入れ子。レイヤーのロック（`locked`）は読むだけで、書き出しに影響しない。
 - 書き出した後、`tree` で数を確かめる（`tree.json` の `totals.pathItems` が Illustrator の書類の数）。`errors` が空であること。

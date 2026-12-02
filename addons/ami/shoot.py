@@ -1,0 +1,300 @@
+"""描く → pak を組む → ゲームで撮る、を 1 本で流す（#455）。
+
+ラウンドの試しや撮り直しで、描く手順を飛ばして pak だけ作り、古い絵のまま撮った例が 2 回あった（#444 ほか）ので、
+3 つの手順を続けて流し、間に「絵が直したコードより新しいか」「下の way の絵が揃っているか」を確かめて、違えば止まる。
+アドオンのディレクトリ（addons/ami/）で:
+
+    # 本番のシートを直したとき（ラウンドアバウトを 128 と 256 で）
+    python -X utf8 shoot.py --size 128 --base-port 47320 --game-dir F:/Simutrans/addon_check \
+        --nut ingame/scenic_sample.nut --spots RA:6:6 --out work/shoot128 ami_mark_roundabout
+    python -X utf8 shoot.py --size 256 --base-port 47330 --game-dir F:/Simutrans/addon_check \
+        --pakset-src E:/addon_dev/pak256/work/pak256poc --nut ingame/scenic_sample.nut --spots RA:6:6 --out work/shoot256 ami_mark_roundabout
+
+    # ラウンドの試しの鍵を撮るとき（128 だけ。--family は blender/round.py の FAMILIES）
+    python -X utf8 shoot.py --size 128 --family wave6 --round 444a --base-port 47320 --game-dir F:/Simutrans/addon_check \
+        --nut ingame/scenic_sample.nut --spots RA:6:6 ami_mark_roundabout
+
+位置引数は描く対象（render.py の SHEETS の名前）。手順:
+  1. 描く: render_parallel.py（256 は SHEET_PAK_SIZE=256 で src256/ へ）。対象に加えて、重なる下の way（--under。
+     ami_mark_* は既定で ami_road_general）も描く。256 は、下の way の絵が無いと pak に組まれず、腕の先の道路が無いまま撮れてしまう（#453）。
+     --no-draw で描く手順を飛ばせるが、その場合も 2 へ進む前に更新時刻を確かめる。
+  2. 確かめる: 対象と下の way の dat が指すシートが全部あり、更新時刻が「描くコード」（tools/blender/ と addons/ami/blender/ の *.py。
+     ラウンドの系統は --family の round_<系統>.py だけ）のいちばん新しい更新より新しいこと。.py 以外（設定の JSON など）は見ない。
+     git の持ち出し・rebase で全部の更新時刻が揃い直した後の --no-draw は、誤って止まることがある（その場合は描き直す）。無い・古いときは止める（絵を描き直すか、コードの直しを入れ直す）。
+  3. 組む: 128 は build.py、256 は SHEET_PAK_SIZE=256 で ami_dat.py と build.py（シートの無い dat は組まない BUILD_SKIP_MISSING=1。
+     2 で絵が揃っていると確かめたので、欠けのまま撮ることはない）。ラウンドの鍵は round.py <鍵>（rounds/ にラウンドの pak）。
+     組んだ pak が絵より新しいことも確かめる。
+  4. 撮る: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。256 は pak256poc の
+     ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。
+最後に、各手順の時刻と撮った画像の場所を出す（PR に書く流した記録の元）。ゲームのログは work/shoot_<ポート>.log。
+"""
+import argparse
+import glob
+import os
+import re
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))      # addons/ami
+REPO = os.path.dirname(os.path.dirname(HERE))
+CODE_DIRS = (os.path.join(REPO, "tools", "blender"), os.path.join(HERE, "blender"))
+# 重なる下の way（対象の名前 glob → 名前）。ラウンドアバウトは一般道路の上に重ねる（ingame/scenic_sample.nut）
+DEFAULT_UNDER = {"ami_mark_*": ["ami_road_general"]}
+START = time.time()
+LOG = []
+
+
+def say(msg):
+    line = f"[shoot {time.strftime('%H:%M:%S')} +{int(time.time() - START)}s] {msg}"
+    LOG.append(line)
+    print(line, flush=True)
+
+
+def die(msg):
+    say("止める: " + msg)
+    sys.exit(1)
+
+
+def run(cmd, env, timeout, log, cwd=HERE):
+    """出力はファイルに向ける（子のゲームがパイプを握り続けるのを避ける）。終了コードを返す"""
+    say("実行: " + " ".join(cmd))
+    with open(log, "w", encoding="utf8", errors="replace") as f:
+        p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT)
+        try:
+            return p.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            # 子のゲームも道連れに止める（bash だけ止めても、EXIT のトラップが走らずゲームが残る）。自分が起こした木だけ
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, env=dict(os.environ, MSYS_NO_PATHCONV="1"))
+            else:
+                p.kill()
+            p.wait()
+            say(f"時間切れ（{timeout}s）。ログ: {log}。写し work/parallel/<ポート>/ が残っていれば手で片付ける")
+            return 124
+
+
+def tail(log, n=12):
+    try:
+        with open(log, encoding="utf8", errors="replace") as f:
+            for line in f.read().splitlines()[-n:]:
+                print("    | " + line)
+    except OSError:
+        pass
+
+
+def code_mtime(family=None):
+    """描くコードの更新時刻の最新と、その file。見るのは tools/blender/ と addons/ami/blender/ の *.py だけ
+    （設定の JSON など .py でない物は見ない。使われないコードの更新でも新しい側に倒れる＝誤って止まることはあっても、素通りはしない）。
+    ラウンドの系統の描き分け（round_<系統>.py）は、渡した系統のものだけ見る"""
+    best, who = 0.0, ""
+    skip_rounds = lambda fn: fn.startswith("round_") and fn != f"round_{family}.py"
+    for d in CODE_DIRS:
+        for root, dirs, files in os.walk(d):
+            dirs[:] = [x for x in dirs if x != "__pycache__"]
+            for fn in files:
+                if fn.endswith(".py") and not skip_rounds(fn):
+                    p = os.path.join(root, fn)
+                    m = os.path.getmtime(p)
+                    if m > best:
+                        best, who = m, os.path.relpath(p, REPO)
+    return best, who
+
+
+def sheets_of(dat_path):
+    """dat が指すシートの名前（round.py と同じ読み方）"""
+    with open(dat_path, encoding="utf8") as f:
+        return sorted(set(re.findall(r"=\s*>?\s*(ami_[a-z0-9_]+)\.\d", f.read())))
+
+
+def git_bash():
+    """Git for Windows の bash（PATH の bash は WSL のことがあり、/mnt/ のパスになって動かない）。環境変数 GIT_BASH で替えられる。
+    autocrlf=true の持ち出しでは .sh が CRLF なので、呼ぶ側が -o igncr を付ける"""
+    if os.environ.get("GIT_BASH"):
+        return os.environ["GIT_BASH"]
+    import shutil
+    roots = [r"C:\Program Files\Git"]
+    g = shutil.which("git")
+    d = os.path.dirname(g) if g else ""
+    while d and os.path.dirname(d) != d:   # git.exe の親をたどる（<Git>\cmd・<Git>\mingw64\bin のどちらでも <Git> に着く）
+        roots.insert(0, d)
+        d = os.path.dirname(d)
+    for root in roots:
+        for rel in ("bin", os.path.join("usr", "bin")):
+            p = os.path.join(root, rel, "bash.exe")
+            if os.path.exists(p):
+                return p
+    die("Git for Windows の bash が見つからない（環境変数 GIT_BASH で渡す。PATH の bash は WSL のことがある）")
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="shoot.py", allow_abbrev=False, description="描く → 組む → 撮るを 1 本で流す（#455）。docstring 参照")
+    ap.add_argument("targets", nargs="+", help="描く対象（render.py の SHEETS の名前）")
+    ap.add_argument("--size", type=int, choices=(128, 256), default=128, help="pak の大きさ（SHEET_PAK_SIZE）")
+    ap.add_argument("--under", nargs="*", default=None, help="重なる下の way の名前。既定は DEFAULT_UNDER（ami_mark_* → ami_road_general）。無いなら --under だけ渡す")
+    ap.add_argument("--family", help="ラウンドの系統（AMI_FAMILY）。--round と一緒に渡す")
+    ap.add_argument("--round", dest="round_key", help="ラウンドの試しの鍵（128 だけ）")
+    ap.add_argument("--no-draw", action="store_true", help="描かない（絵が新しいかの確かめは行う）")
+    ap.add_argument("--game-dir", required=True, help="検証用のフォルダ（addon_check。写して使う）")
+    ap.add_argument("--base-port", type=int, required=True, help="割り当てられたポートの範囲の先頭（既定を持たない）")
+    ap.add_argument("--jobs", type=int, default=2, help="同時に撮るゲームの台数（既定 2）")
+    ap.add_argument("--nut", default="ingame/sample.nut")
+    ap.add_argument("--spots", help="撮る区画（sample_spots.sh の SPOTS。例 RA:6:6）")
+    ap.add_argument("--seasons", help="SEASONS（例 temperate:20:20 snow:276:20）")
+    ap.add_argument("--pak", help="ゲームに入れる pak（既定は dist/ami.pak か dist256/ami.pak）")
+    ap.add_argument("--pakset-src", help="256: pak256poc の場所（ジャンクションにする）")
+    ap.add_argument("--out", help="撮った画像の場所（既定 work/shoot<大きさ>）")
+    a = ap.parse_args()
+
+    if bool(a.family) != bool(a.round_key):
+        ap.error("--family と --round は一緒に渡す")
+    if a.round_key and a.size != 128:
+        ap.error("ラウンドの試し（round.py）は 128 だけ。256 は本番のシートで流す")
+    if a.size == 256 and not a.pakset_src:
+        ap.error("256 は --pakset-src（pak256poc の場所）が要る")
+    if a.jobs < 1:
+        ap.error("--jobs は 1 以上")
+    src = "src" if a.size == 128 else "src256"
+    dist = "dist" if a.size == 128 else "dist256"
+    out = a.out or f"work/shoot{a.size}"
+    under = a.under
+    if under is None:
+        under = []
+        for pat, names in DEFAULT_UNDER.items():
+            if any(re.fullmatch(pat.replace("*", ".*"), t) for t in a.targets):
+                under += [n for n in names if n not in under]
+    all_sheets_targets = list(a.targets) + [u for u in under if u not in a.targets]
+    os.makedirs(os.path.join(HERE, "work"), exist_ok=True)
+    env = dict(os.environ)
+    env["PYTHONUTF8"] = "1"
+    if a.size == 256:
+        env["SHEET_PAK_SIZE"] = "256"
+    else:
+        env.pop("SHEET_PAK_SIZE", None)
+    env.pop("BUILD_SKIP_MISSING", None)
+    if a.round_key:
+        env["AMI_FAMILY"] = a.family
+        env["AMI_ROUND"] = a.round_key
+        # ラウンド 0 は描かずに今の src/ の絵を使う（round.py）
+        sheet_dir = os.path.join(HERE, src if a.round_key == "0" else os.path.join("work", "rounds", a.family, f"round{a.round_key}", "src"))
+        if a.round_key == "0":
+            a.no_draw = True
+    else:
+        sheet_dir = os.path.join(HERE, src)
+    say(f"大きさ {a.size}、対象 {' '.join(a.targets)}、下の way {' '.join(under) or '-'}"
+        + (f"、ラウンド {a.family}/{a.round_key}" if a.round_key else ""))
+
+    # 1. 描く
+    t0 = time.time()
+    if a.no_draw:
+        say("描く手順を飛ばす（--no-draw）")
+    else:
+        # ラウンドは対象だけを描く（下の way は本番の絵を使う）。本番は下の way も描く
+        draw = a.targets if a.round_key else all_sheets_targets
+        cmd = [sys.executable, "-X", "utf8", os.path.join(REPO, "tools", "blender", "render_parallel.py")]
+        if a.round_key:
+            cmd += ["--entry", os.path.join("blender", "round.py")]
+        rc = run(cmd + draw, env, 3600, os.path.join(HERE, "work", "shoot_draw.log"))
+        tail(os.path.join(HERE, "work", "shoot_draw.log"), 6)
+        if rc != 0:
+            die(f"描画が失敗（終了コード {rc}）。work/shoot_draw.log")
+        say(f"描いた（{int(time.time() - t0)}s）")
+
+    # 2. 絵が揃い、直したコードより新しいかを確かめる
+    ref, who = code_mtime(a.family)
+    problems = []
+    check = []   # (名前, シートの場所)
+    for t in a.targets:
+        check.append((t, sheet_dir))
+    for u in under:
+        check.append((u, os.path.join(HERE, src)))   # 下の way は本番のシート
+    if a.size == 256:   # dat は 256 の物を作り直してから読む（組む手順と同じ）
+        if run([sys.executable, "-X", "utf8", os.path.join("blender", "ami_dat.py")], env, 600, os.path.join(HERE, "work", "shoot_dat.log")) != 0:
+            tail(os.path.join(HERE, "work", "shoot_dat.log"))
+            die("ami_dat.py が失敗")
+    for name, sdir in check:
+        dat = os.path.join(HERE, src, name + ".dat")
+        if not os.path.exists(dat):
+            problems.append(f"{name}: dat が無い（{os.path.relpath(dat, HERE)}。ami_dat.py）")
+            continue
+        for sheet in sheets_of(dat):
+            p = os.path.join(sdir, sheet + ".png")
+            if a.round_key and not os.path.exists(p):
+                p = os.path.join(HERE, src, sheet + ".png")   # ラウンドで描かなかったシートは src/ のものが入る（round.py の _pack）
+            if not os.path.exists(p):
+                problems.append(f"絵が無い: {os.path.relpath(p, HERE)}（{name} の dat が指す）")
+            elif os.path.getmtime(p) < ref:
+                problems.append(f"絵が古い: {os.path.relpath(p, HERE)} は {who} より前（{time.strftime('%H:%M:%S', time.localtime(os.path.getmtime(p)))} < "
+                                f"{time.strftime('%H:%M:%S', time.localtime(ref))}）。"
+                                + ("ラウンド 0 は描けない。本番の絵を、--family・--round を外して流して描き直す" if a.round_key == "0" else "--no-draw を外して描き直す"))
+    if problems:
+        for p in problems:
+            say("  " + p)
+        die("絵が揃っていないか古い（上）。描いてから組む")
+    say(f"絵を確かめた（対象と下の way のシート。コードの最新は {who}）")
+
+    # 3. 組む
+    t1 = time.time()
+    if a.size == 256:
+        env["BUILD_SKIP_MISSING"] = "1"   # 絵が揃っていると確かめた。ほかの物（描いていない 256 の物）は組まない
+    if run([sys.executable, "-X", "utf8", "build.py"], env, 1800, os.path.join(HERE, "work", "shoot_build.log")) != 0:
+        tail(os.path.join(HERE, "work", "shoot_build.log"))
+        die("build.py が失敗")
+    base_pak = os.path.join(HERE, a.pak or os.path.join(dist, "ami.pak"))
+    if not os.path.exists(base_pak):
+        die(f"pak が無い: {base_pak}")
+    extra = ""
+    if a.round_key:
+        if run([sys.executable, "-X", "utf8", os.path.join("blender", "round.py"), a.round_key], env, 900, os.path.join(HERE, "work", "shoot_round.log")) != 0:
+            tail(os.path.join(HERE, "work", "shoot_round.log"))
+            die("round.py が失敗")
+        extra = os.path.join("rounds", f"ami_{a.family}_round{a.round_key}.pak")
+        if not os.path.exists(os.path.join(HERE, extra)):
+            die(f"ラウンドの pak が無い: {extra}")
+    newest_sheet = max(os.path.getmtime(p) for p in (os.path.join(sdir, s + ".png") if os.path.exists(os.path.join(sdir, s + ".png"))
+                                                      else os.path.join(HERE, src, s + ".png")
+                                                      for n, sdir in check for s in sheets_of(os.path.join(HERE, src, n + ".dat"))))
+    for p in (base_pak, os.path.join(HERE, extra) if extra else None):
+        if p and os.path.getmtime(p) < newest_sheet:
+            die(f"pak が絵より古い: {p}")
+    say(f"組んだ（{int(time.time() - t1)}s）: {os.path.relpath(base_pak, HERE)} {extra}".rstrip())
+
+    # 4. 撮る
+    t2 = time.time()
+    env.pop("BUILD_SKIP_MISSING", None)
+    fwd = lambda s: s.replace("\\", "/")   # bash に渡すパスは / 区切り
+    try:
+        pak_arg = os.path.relpath(base_pak, HERE)
+    except ValueError:   # 別のドライブの絶対パス
+        pak_arg = base_pak
+    for old_png in glob.glob(os.path.join(HERE, out, "*.png")):   # 前の撮影の画像を残さない（古い画像の判定に混ざる）
+        os.remove(old_png)
+    env.update({"GAME_DIR": fwd(a.game_dir), "BASE_PORT": str(a.base_port), "JOBS": str(a.jobs), "NUT": fwd(a.nut), "OUT": fwd(out),
+                "PAK": fwd(pak_arg)})
+    if a.spots:
+        env["SPOTS"] = a.spots
+    if a.seasons:
+        env["SEASONS"] = a.seasons
+    if a.size == 256:
+        env["PAKSET"] = "pak256poc"
+        env["PAKSET_SRC"] = fwd(a.pakset_src)
+    if a.round_key:
+        env["SUFFIX"] = f"_round{a.round_key}"
+        env["EXTRA_PAKS"] = extra.replace("\\", "/")
+    glog = os.path.join(HERE, "work", f"shoot_{a.base_port}.log")
+    rc = run([git_bash(), "-o", "igncr", "ingame/sample_parallel.sh"], env, 1500, glog)
+    tail(glog, 8)
+    if rc != 0:
+        die(f"撮影が失敗（終了コード {rc}）。{glog}")
+    shots = sorted(glob.glob(os.path.join(HERE, out, "*.png")))
+    old = [s for s in shots if os.path.getmtime(s) < t2]
+    if not shots or old:
+        die(f"撮った画像が無いか古い: {out}")
+    say(f"撮った（{int(time.time() - t2)}s）: {out} に {len(shots)} 枚")
+    for s in shots:
+        say("  " + os.path.relpath(s, HERE).replace("\\", "/"))
+    say(f"全部で {int(time.time() - START)}s")
+
+
+if __name__ == "__main__":
+    main()
