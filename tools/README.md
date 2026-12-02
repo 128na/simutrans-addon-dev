@@ -29,6 +29,18 @@ D:\bin\blender\blender.exe -b --factory-startup --python ..\..\tools\blender\com
 - 4.5 では変更前と描いたシートがバイト単位で同じ（AMI 10 枚・blender-poc 10 枚で確認。#223）。4.1 以前・5.x は実機で未確認で、`BLENDER_EEVEE` に切り替わったときの絵（4.1 以前の EEVEE は別の実装）は同じとは限らない。
 - 分岐の確認（リポジトリの直下から）: `D:\bin\blender\blender.exe -b --factory-startup --python tools/blender/test_engine_pick.py`。識別子の一覧を差し替えて 4 通りの分岐と、`setup_scene` が一覧を使っていることを確かめる。
 
+## iss の元データ（`.ai`）の道具
+
+手本の iss の `.ai`（Illustrator のファイル）を読む道具。使い方と癖は [iss-ai-source.md](../docs/reference/iss-ai-source.md)。
+
+| 道具 | 中身 |
+|---|---|
+| `iss_ai_render.py` | `.ai` を PDF として PyMuPDF で開き、PNG に描く（表示のレイヤーだけ。隠しレイヤーは出ない） |
+| `illustrator/export_iss_ai.ps1`・`illustrator/iss_ai_layers.jsx` | Illustrator が要る。COM で `.jsx` を流し、`.ai` のレイヤーの木（サブレイヤーまで再帰）とレイヤーごとの PNG・PDF を参照資料のフォルダの `iss_ai_layers/` に書き出す（40 個は 2026-12-02 に書き出し済み。#450）。`.ai` は保存しない |
+| `iss_ai_layers.py` | 書き出した物を Illustrator なしで読む（`tree`・`find`・`render`）。隠しレイヤーも描ける |
+
+PyMuPDF と Pillow は、リポジトリには入れない（`pip install --target <一時フォルダ>/pylib pymupdf`、`PYLIB` で指す）。
+
 ## 共通とアドオンの設定の分け方
 
 | どこ | 置くもの |
