@@ -612,7 +612,9 @@ _MAG_GUIDEWAY = {"spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True, "label":
                  # 画面で縦向きの斜め（斜め・カーブ）の側壁は、切り口の裏面を描かない（#418）
                  # 西の隣の直線の壁の端の切り口は、sw のカーブのセルに壁を 0.2 延ばして覆う（直線のセルの絵は変えない）。0.3 以上は延長の
                  # 先が東の角の外の縁に暗い列を足した（256）
-                 "diag_curve_cells": True, "cull_diag_wall_ends": True, "curve_end_stubs": 0.2,
+                 # T 字・十字の曲がる枝も斜めの直線にする（diag_curves。壁が線路に合った直線になる。#442）。カーブのセルは dat が指すので
+                 # curve_cells で斜めの形に描く。_way_flags の diag_curves は dat の集まり（DIAG_CURVE_WAYS）から導くので、下の組み立てでは外す
+                 "diag_curves": True, "curve_cells": True, "cull_diag_wall_ends": True, "curve_end_stubs": 0.2,
                  "rise": R.MAG_WALL_RISE, "mat_skin": dict(TRACK_MAT_SKIN, **{R._M_WALL[0]: MAG_WALL_MAT}), "ex_switches": False,
                  "end_from_edge": END_FROM_EDGE}  # 行き止まりの手前/奥をタイルの中心から測る（線路と同じ）
 # チューブ式: 床と側壁の高さのほかは超電導と同じ。側壁は線路の側壁と同じ高さなので、線路の _EDGE_WALLS をそのまま使う
@@ -624,7 +626,8 @@ for _kind, _setting in ((catalog.MAGLEV_GUIDEWAY, _MAG_GUIDEWAY), (catalog.MAGLE
     for _v, _walls in BASE_VARIANTS.items():
         for _elev in (False, True):
             _n = f"{_kind}_{'elev_' if _elev else ''}{_v}"
-            R.TRACK_PROFILES[_p(_n)] = dict(_setting, sheet=_n, walls=_walls, **_way_flags(_n),
+            R.TRACK_PROFILES[_p(_n)] = dict(_setting, sheet=_n, walls=_walls,
+                                            **{k: v for k, v in _way_flags(_n).items() if k != "diag_curves"},
                                             **(dict(elev_body=True, lower=R.ELEV_BODY_LOWER, band="elevated") if _elev else {}))
 # トンネルの坑口に描く床（壁・基盤の無い描き分け。坑口の中に防音壁が立たないように）
 MAGLEV_TUNNEL_KEY = _p(catalog.MAGLEV_GUIDEWAY_TUNNEL) + "_floor"
