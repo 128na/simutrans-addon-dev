@@ -106,6 +106,13 @@ def self_test():
         errors.append("1 本減らした --paks を見逃す")
     if missing_paks(list(MAIN_KINDS[1:]), [MAIN_KINDS[0]]):
         errors.append("--omit で減らしたのに止まる")
+    if sheet_settings.SCALE == 1:  # main が並べ忘れの検査を呼ぶか（dist/ を探す前に止まる）
+        try:
+            main(["--version", "selftest", "--paks", *MAIN_KINDS[1:]])
+            errors.append("1 本減らした --paks で main が止まらない")
+        except SystemExit as e:
+            if "KINDS の pak が --paks に無い" not in str(e.code):
+                errors.append(f"1 本減らした --paks で main が別の理由で止まった: {e.code}")
     full = "".join(f"  {k}.pak  x\n" for k in MAIN_KINDS)
     if missing_readme_paks(full) != ([], []):
         errors.append("全部の行がある readme が合わない")
@@ -140,7 +147,7 @@ def main(argv=None):
     ap.add_argument("--omit", nargs="+", default=[], help="わざと入れない主の pak（名前は拡張子なし）。指定しない並べ忘れは止まる（#422）")
     ap.add_argument("--no-thumbnail", action="store_true", help="thumbnail.png を入れない")
     ap.add_argument("--extract", action="store_true", help="work/release/ami-<版>/ にも展開する")
-    ap.add_argument("--check", action="store_true", help="release/readme*.txt に固定の版名が無いかだけを確かめる（check.sh）")
+    ap.add_argument("--check", action="store_true", help="release/readme*.txt に固定の版名が無いか、readme.txt の pak の行が KINDS と合うかだけを確かめる（check.sh）")
     ap.add_argument("--self-test", action="store_true", help="固定の版名の検出を確かめる")
     a = ap.parse_args(argv)
 
