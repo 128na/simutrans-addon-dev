@@ -42,6 +42,7 @@ from .core import (
     straight,
     sweep,
 )
+from .road_parts import _M_LINE, EDGE_LINE, LINE_TOP
 from .track_parts import RAIL_IN, RAIL_OUT, RAIL_Z1
 
 # ---- 踏板（線路に沿ってタイルの端から端まで。道路の路面の上に重ねる）
@@ -88,6 +89,28 @@ _ASSEMBLIES = {
 _TILE_EDGE = {"n": (0, TILE / 2), "s": (0, -TILE / 2), "e": (TILE / 2, 0), "w": (-TILE / 2, 0)}
 # (道路の向き, 閉じた絵か) → 列
 CROSSING_COLS = {("ns", False): 0, ("ns", True): 1, ("ew", False): 2, ("ew", True): 3}
+
+
+# ---- 停止線（#462）。踏切のタイルの 2 つの道路の口に、向かってくる車の車線（道路の中心線から路側線の中心まで）に引く
+# (線の中心の、タイルの中心からの距離, 線の幅)。None は引かない（位置と太さをユーザーが選ぶまでは None）
+CROSSING_STOP = None
+# 見本を撮るあいだだけの差し替え（"距離,幅"）。選んだ値を CROSSING_STOP に入れて、この行は消す
+if os.environ.get("AMI_CROSSING_STOP"):
+    CROSSING_STOP = tuple(float(v) for v in os.environ["AMI_CROSSING_STOP"].split(","))
+
+
+def _stop_lines(assemblies):
+    """停止線。柱ごとに 1 本: f（向かってくる車の側）へ距離 d の所に、道路の中心線から柱の側（-a）へ引く。
+    柱は車の左側に立つので、停止線は進入する車線に引かれる（左側通行）"""
+    d, w = CROSSING_STOP
+    white = make_material(_M_LINE, "road_line")
+    obs = []
+    for _, a, f, _ in assemblies:
+        a, f = Vector((*a, 0.0)), Vector((*f, 0.0))
+        c = f * d - a * (EDGE_LINE / 2)
+        sx, sy = (w, EDGE_LINE) if f.x else (EDGE_LINE, w)
+        obs.append(mesh_object("crossing_stop_line", *box(c.x, c.y, LINE_TOP / 2, sx, sy, LINE_TOP), white))
+    return obs
 
 
 def _strip(path, u0, u1, z, th, mat, name):
@@ -235,7 +258,16 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
                 parts = [(_assembly(pos, a, f, closed), front) for pos, a, f, front in assemblies]
                 all_obs = deck + [ob for obs, _ in parts for ob in obs]
                 tag = f"{sheet}_{'snow_' if snow else ''}{road_dir}_{'closed' if closed else 'open'}"
-                back = _over(base, _layer(tag + "_deck", deck, all_obs, deck_mask))
+                back = base
+                if CROSSING_STOP:
+                    # 停止線は写した道路のセルと同じ位置（ROAD_CY。道路は地面より 1px 下）で描く
+                    stop = _stop_lines(assemblies)
+                    set_anchor(ROAD_CY)
+                    back = _over(back, _layer(tag + "_stop", stop, all_obs + stop, deck_mask))
+                    set_anchor(GROUND_CY)
+                    for ob in stop:
+                        ob.hide_render = True
+                back = _over(back, _layer(tag + "_deck", deck, all_obs, deck_mask))
                 back = _over(back, _layer(tag + "_back", [ob for obs, fr in parts if not fr for ob in obs], all_obs,
                                           alpha=GATE_ALPHA))
                 front = _layer(tag + "_front", [ob for obs, fr in parts if fr for ob in obs], all_obs, alpha=GATE_ALPHA)
