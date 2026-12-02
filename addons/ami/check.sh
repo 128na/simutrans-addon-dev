@@ -112,7 +112,7 @@ step "物の一覧が全部の dat から作れるか、種類別の pak で全�
 step "配る物の全部がカタログの棚にあるか（ingame/catalog.py --coverage。#398）"
 "$PY" -X utf8 "$AMI/ingame/catalog.py" --coverage
 
-step "配る readme の元に固定の版名が無いか（release.py --check。#345）"
+step "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか（release.py --check。#345・#422）"
 "$PY" -X utf8 "$AMI/release.py" --self-test
 "$PY" -X utf8 "$AMI/release.py" --check
 
