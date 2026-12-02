@@ -14,7 +14,7 @@ local report = "";
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
 local c = function(x, y, z = 0) { return coord3d(OX + x, OY + y, z); };
 local iss = SIDE == "iss";
-local piers = iss ? ["iss_wsg_pier1", "iss_wsg_pier2"] : ["ami_pier_rail", "ami_pier_rail_gate"];
+local piers = iss ? ["iss_wsg_pier1", "iss_wsg_pier5"] : ["ami_pier_rail", "ami_pier_rail_gate"];
 report += r("label", marker.work(pl, c(0, -2), SIDE));
 local lay = function(tag, x0, y0, x1, y1, v, elev) {
   local name = iss ? (elev ? "iss_wte_0240_" : "iss_wtg_0240_") + v : "ami_rail_concrete_" + (elev ? "elev_" : "base_") + v;
