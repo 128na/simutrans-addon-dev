@@ -57,8 +57,10 @@ def empty_cells_pil(path, cells):
     with open(path, "rb") as f:
         depth = f.read(25)[24:25]  # IHDR のビット深度（Pillow は 16bit を 8bit に落として黙って通すので、純 Python の読みと揃えて自分で弾く）
     with Image.open(path) as im:
-        if im.mode != "RGB" or im.info.get("interlace") or depth != b"\x08":
-            raise SystemExit(f"8bit RGB・インターレースなしの PNG でない（読めない）: {path} mode={im.mode} depth={depth[0] if depth else None}")
+        if im.mode not in ("RGB", "RGBA") or im.info.get("interlace") or depth != b"\x08":
+            raise SystemExit(f"8bit RGB か RGBA・インターレースなしの PNG でない（読めない）: {path} mode={im.mode} depth={depth[0] if depth else None}")
+        if im.mode == "RGBA":  # チューブのカバーのシート（半透明のガラス。#443）: アルファは捨てて RGB で見る（透明な画素は #E7FFFF）
+            im = im.convert("RGB")
         w, h = im.size
         out = {}
         for r, c in cells:
