@@ -86,6 +86,7 @@ from .wall_parts import (  # noqa: F401
     _M_PIER_BEAM,
     _M_PIER_POST,
     WALL_U,
+    WALL_W,
     _M_ELEV_BODY,
     _M_PIER,
     PIER_L,
@@ -848,6 +849,25 @@ def _straight_junction_paths(name):
     return [through_ns if base in ("nse", "nsw") else through_ew, branch]
 
 
+def _junction_corner_cuts(wpaths, k, wu=None, ww=None, zr=(-2, 2)):
+    """_straight_junction_paths の経路で壁を作った T字・十字の、壁の外側の角（隣り合う 2 本の腕の壁の外の面より外）を削る柱。
+    壁は相手の通り道で削られて「削られた壁」になり、_beyond_prisms はその外側を削らない（先に線路があるため）。角の四半は線路が無いので、
+    基盤・躯体がはみ出さないよう、ここで削る。wu・ww・k は _beyond_prisms と同じ（壁の外の面は中心から (wu + ww) * k）"""
+    uw = ((wu or WALL_U) + (ww or WALL_W)) * k
+    arms = []
+    for p in wpaths:
+        d = (p[-1] - p[0]).normalized()
+        arms += [d, -d] if p[0].length > 1e-6 else [d]
+    cut = []
+    for i, da in enumerate(arms):
+        for db in arms[i + 1:]:
+            if abs(da.dot(db)) > 1e-6:
+                continue
+            pts = [da * a + db * b for a, b in ((uw, uw), (40, uw), (40, 40), (uw, 40))]
+            cut.append(prism([(q.x, q.y) for q in pts], *zr))
+    return cut
+
+
 def trim_end_walls(kept, paths, k, move, wu=None, ww=None, zr=(-2, 2)):
     """行き止まりの端の壁から、残した側壁の外側を削る（側壁のある側は側壁で止まる）。move は路盤の基準面の動き。zr は _beyond_prisms と同じ"""
     end_walls = [ob for ob in kept if ob.name.startswith("endw")]
@@ -1170,7 +1190,7 @@ def _track_sheet(profile="new"):
                 if wpaths is None:
                     return build(ps, pths)
                 walls = build([p for p in ps if p.group == "wall"], wpaths)
-                if len(wpaths) == 2:
+                if len(wpaths) == 2 and wpaths[1][0].length < 1e-6:  # T字（十字の wpaths[1] は通り抜ける直線で、始点は中心でない）
                     # T字の枝の壁（wpaths[1]。中心から辺までの半直線）。壁の形（to_edge_shape）が始点をタイルの端まで延ばすので、
                     # 枝の反対側（通る線の向こう）へはみ出した分を、枝の向きの後ろの半平面で削る（通る線の壁の内側は通り道の削りで消えている）
                     d = (wpaths[1][1] - wpaths[1][0]).normalized()
@@ -1239,12 +1259,16 @@ def _track_sheet(profile="new"):
                         obs.append(build_base([], paths, kb, prof["datums"]["bed"], slope, div, _M_ELEV_BODY, **body_kw))
                 else:
                     open_cut = _diag_open_cut(kept, paths[0]) if name.startswith("diag_") else None
+                    if wpaths:  # 直線の壁の T字・十字: 壁の外側の角（線路の無い四半）の基盤を削る
+                        open_cut = (open_cut or []) + _junction_corner_cuts(wpaths, kb)
                     obs.append(build_base(kept, wp, kb, prof["datums"]["bed"], slope, div, bmat, extra_cut=open_cut))
                     if prof.get("elev_body"):
                         # 斜めの壁の無い側は、基盤と同じ下ほど中心線へ寄る切り口にし、路盤の面の高さで近い斜めの 2 本の真ん中より内を通す。
                         # 縦に切ると、奥の線の躯体の切り口（カメラを向く暗い面）が手前の線の床の上に三角に出た（2026-11-18、ゲームで確認）
                         body_cut = (_diag_open_cut(kept, paths[0], inset=ELEV_BODY_DIAG_INSET)
                                     if name.startswith("diag_") else None)
+                        if wpaths:
+                            body_cut = (body_cut or []) + _junction_corner_cuts(wpaths, kb, wu=body_kw["wu"])
                         obs.append(build_base(kept, wp, kb, prof["datums"]["bed"], slope, div, _M_ELEV_BODY, extra_cut=body_cut,
                                               **body_kw))
                 if name in grounds:
