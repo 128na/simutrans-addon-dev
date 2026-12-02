@@ -47,6 +47,7 @@ from .core import (  # noqa: F401
     material,
     merge,
     mesh_object,
+    prism,
     named_materials,
     near_camera,
     recalc_normals,
@@ -829,6 +830,24 @@ def _through_paths(paths):
     return [p for p in paths if all(abs(v.x) < 1e-6 for v in p) or all(abs(v.y) < 1e-6 for v in p)]
 
 
+_JUNCTION_BRANCH = {"nse": (1, 0), "new": (0, 1), "nsw": (-1, 0), "sew": (0, -1)}  # T字の枝の向き（x, y）
+
+
+def _straight_junction_paths(name):
+    """T字・十字の側壁用の経路（prof["straight_junction_walls"]）: カーブ・斜めを除き、通り抜ける直線と、T字の枝の中心から辺までの半直線だけ。
+    壁がそれぞれの線に沿った直線になり、枝の壁は通る線の壁へ直角に突き合わさる。T字・十字でないセルは None"""
+    base = _junction(name.split("_")[-1])
+    half = TILE / 2
+    through_ns, through_ew = straight((0, -half), (0, half)), straight((-half, 0), (half, 0))
+    if base == "nsew":
+        return [through_ns, through_ew]
+    if base not in _JUNCTION_BRANCH:
+        return None
+    dx, dy = _JUNCTION_BRANCH[base]
+    branch = [Vector((0.0, 0.0)), Vector((dx * (half + PATH_EXT), dy * (half + PATH_EXT)))]
+    return [through_ns if base in ("nse", "nsw") else through_ew, branch]
+
+
 def trim_end_walls(kept, paths, k, move, wu=None, ww=None, zr=(-2, 2)):
     """行き止まりの端の壁から、残した側壁の外側を削る（側壁のある側は側壁で止まる）。move は路盤の基準面の動き。zr は _beyond_prisms と同じ"""
     end_walls = [ob for ob in kept if ob.name.startswith("endw")]
@@ -1051,9 +1070,7 @@ def _track_sheet(profile="new"):
     # 壁の版でも使える: 直線と斜めの部分を 1 回の assemble で組み、斜めの部分だけ横幅の倍率と下げ幅を変える（path_opts）ので、
     # 壁の添字（pi）・分岐の通り道の削り（corridor）・基盤の削り（_beyond_prisms）が全部の経路で合う
     diag_of = {}
-    # prof["diag_curve_cells"]（無くてよい）: カーブのセルだけを斜めの直線にし、T字・十字・分岐の絵のカーブは弧のままにする
-    # （AMI のリニアの way。重ねるガイド・チューブは diag_curves で、カーブは斜めの絵。弧の壁は切り口の面が縦の線で出た。#418）
-    if prof.get("diag_curves") or prof.get("diag_curve_cells"):
+    if prof.get("diag_curves"):
         diag_paths = {id(arc_sw): ("diag_sw", straight(S, W, ext=2.5)), id(arc_nw): ("diag_nw", straight(N, W, ext=2.5)),
                       id(arc_ne): ("diag_ne", straight(N, E, ext=2.5)), id(arc_se): ("diag_se", straight(S, E, ext=2.5))}
         swap = lambda ps: [diag_paths[id(p)][1] if id(p) in diag_paths else p for p in ps]
@@ -1061,7 +1078,7 @@ def _track_sheet(profile="new"):
         # 斜めのセルとの違いは、基盤の壁の無い側を削らないことだけ（_diag_open_cut は近い斜めの分け合うタイル用）。
         # 複線の直角の曲がりでは、内側の線のカーブのタイルの外側半分が、外側の線の直線の基盤とつながる（削ると草の三角が残った）
         fresh = {"curve_sw": (S, W), "curve_nw": (N, W), "curve_ne": (N, E), "curve_se": (S, E)}
-        keep_curves = prof.get("curve_cells") or prof.get("diag_curve_cells")
+        keep_curves = prof.get("curve_cells")
         jobs = {k: ((v[0], [straight(*fresh[v[0]], ext=2.5)], v[2]) if v[0].startswith("curve_") else
                     (v[0], swap(v[1]), v[2], *[swap(r) for r in v[3:]]) if prof.get("diag_curves") else v)
                 for k, v in jobs.items() if keep_curves or not v[0].startswith("curve_")}
@@ -1144,16 +1161,40 @@ def _track_sheet(profile="new"):
                     fill = replace(layer, shape=bed_fill_shape(pths, {i: k_diag for i in diag_of}, spec))
                     out += assemble([fill], pths[:1], prof["datums"], slope, **dict(kw, widths=None))
                 return out
+            # prof["straight_junction_walls"]（無くてよい）: T字・十字の側壁を、カーブ・斜めでなく、それぞれの線に沿った直線にする
+            # （壁以外の部品は今の経路のまま。壁の添字（pi）はこの経路 wpaths のもの。基盤・端の壁の削りにも wpaths を渡す。AMI #442）
+            wpaths = _straight_junction_paths(name) if prof.get("straight_junction_walls") else None
+            wp = wpaths or paths
+
+            def build_cell(ps, pths):
+                if wpaths is None:
+                    return build(ps, pths)
+                walls = build([p for p in ps if p.group == "wall"], wpaths)
+                if len(wpaths) == 2:
+                    # T字の枝の壁（wpaths[1]。中心から辺までの半直線）。壁の形（to_edge_shape）が始点をタイルの端まで延ばすので、
+                    # 枝の反対側（通る線の向こう）へはみ出した分を、枝の向きの後ろの半平面で削る（通る線の壁の内側は通り道の削りで消えている）
+                    d = (wpaths[1][1] - wpaths[1][0]).normalized()
+                    n = Vector((d.y, -d.x))
+                    cutter = mesh_object("farcut", *prism([(q.x, q.y) for q in (n * 40, -n * 40, -n * 40 - d * 40, n * 40 - d * 40)], -5.0, 10.0),
+                                         material(*_M_WALL))
+                    recalc_normals(cutter)
+                    for ob in [o for o in walls if o["pi"] == 1]:
+                        boolean(ob, cutter, use_self=False)
+                        if not ob.data.polygons:
+                            walls.remove(ob)
+                            bpy.data.objects.remove(ob, do_unlink=True)
+                    bpy.data.objects.remove(cutter, do_unlink=True)
+                return build([p for p in ps if p.group != "wall"], pths) + walls
             if rails:
                 # 分岐の絵: 走行面（rail の基準面の部品）だけを分岐の経路で作る。分岐の追加画像（ex_switches のセル）は、架線の線
                 # （まとまり catenary: トロリ線・ちょう架線・ドロッパ）も走行面の経路に張る（Y字で、無い直線の上に線が残らないように）。
                 # 柱・梁（catenary_support）は通り抜ける直線にだけ作る（cell_grp と下の _through_paths）。1・2 の分岐の絵の線は T字・十字のまま
                 ex_cell = name.startswith(("y_", "three"))
                 on_rails = lambda p: p.datum == "rail" or (ex_cell and p.group == "catenary")
-                obs = (build([p for p in parts if not on_rails(p)], paths)
+                obs = (build_cell([p for p in parts if not on_rails(p)], paths)
                        + build([p for p in parts if on_rails(p)], rails[0]))
             else:
-                obs = build(parts, paths)
+                obs = build_cell(parts, paths)
             if "catenary_support" in grp and len(paths) > 1:
                 # T字・十字（分岐の絵・ex 画像のセルも）の柱・梁・吊り金具は、通り抜ける直線の経路にだけ、直線のセルと同じ形で作る。
                 # 柱は版の壁の側だけ（select_walls）に立ち、梁は壁の無い側へタイルの端まで延びて、渡り線の上を横切る。
@@ -1181,9 +1222,9 @@ def _track_sheet(profile="new"):
                     bpy.data.objects.remove(ob, do_unlink=True)
             mask_slope = slope
             kb = (widths or {}).get("bed", 1.0)
-            trim_end_walls(kept, paths, kb, datum_move(prof["datums"]["bed"], slope, div))
+            trim_end_walls(kept, wp, kb, datum_move(prof["datums"]["bed"], slope, div))
             if "catenary_support" in grp:
-                trim_catenary(obs, kept, paths, kb, datum_move(prof["datums"]["bed"], slope, div))
+                trim_catenary(obs, kept, wp, kb, datum_move(prof["datums"]["bed"], slope, div))
             if "base" in grp:
                 bmat = (skin or {}).get("base", _M_BASE)
                 # prof["elev_body"]（無くてよい）: 高架の躯体（桁）を基盤の下に足す。基盤と同じ決め方で、壁のある側は壁の外の面から
@@ -1198,13 +1239,13 @@ def _track_sheet(profile="new"):
                         obs.append(build_base([], paths, kb, prof["datums"]["bed"], slope, div, _M_ELEV_BODY, **body_kw))
                 else:
                     open_cut = _diag_open_cut(kept, paths[0]) if name.startswith("diag_") else None
-                    obs.append(build_base(kept, paths, kb, prof["datums"]["bed"], slope, div, bmat, extra_cut=open_cut))
+                    obs.append(build_base(kept, wp, kb, prof["datums"]["bed"], slope, div, bmat, extra_cut=open_cut))
                     if prof.get("elev_body"):
                         # 斜めの壁の無い側は、基盤と同じ下ほど中心線へ寄る切り口にし、路盤の面の高さで近い斜めの 2 本の真ん中より内を通す。
                         # 縦に切ると、奥の線の躯体の切り口（カメラを向く暗い面）が手前の線の床の上に三角に出た（2026-11-18、ゲームで確認）
                         body_cut = (_diag_open_cut(kept, paths[0], inset=ELEV_BODY_DIAG_INSET)
                                     if name.startswith("diag_") else None)
-                        obs.append(build_base(kept, paths, kb, prof["datums"]["bed"], slope, div, _M_ELEV_BODY, extra_cut=body_cut,
+                        obs.append(build_base(kept, wp, kb, prof["datums"]["bed"], slope, div, _M_ELEV_BODY, extra_cut=body_cut,
                                               **body_kw))
                 if name in grounds:
                     obs.append(build_start_body(paths[0], grounds[name], prof["datums"]["bed"], _M_BASE))
