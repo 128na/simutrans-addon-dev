@@ -65,6 +65,7 @@ OTRP（v64.3 まで）では、会社の色（特殊色の 0〜15）を 8 ≦ A 
   - pak128: 煙（`base/smokes/misc-engine_smoke-128.png`・`misc-smoke-128.png`）だけ（dat が引く PNG 2721 枚を数えた）
   - ISS: 出力の名前が `_kt.png` の絵（44 枚）だけ、閾値の処理をかけずにアルファを残す。それ以外の 204 枚は半透明の画素が無い。
     海中の磁気浮上式の管・道路の壁（A = 51 が多い）、歩道（A = 26 が多い）、路面に重ねる色（`util/road_misc/blue_kt.png` など、A = 153 が多い）、路面の標示（`util/road_misc/intersection_kt.png`）など
+  - AMI: チューブ式リニアのカバー（`ami_maglev_tube_cover`。#443）だけ、ガラスの殻をアルファ 51〜120 で書く（iss の marine と同じ作り）。ほかのシートは RGB のまま。作りは [AMI のリニアの作り](../../addons/ami/docs/objects/maglev.md)
   - SIS: 高速道路の透明な防音壁（`road/Expressway/sidewall/SideWall_E03/` の `…_E03F_fi.png` など、A = 48）
 - **A = 254 などの取りこぼしに注意する**: 描画の道具・縮小・画像の編集で「ほぼ不透明」の画素が残ると、気づかないまま RGB343 に落ちて暗くなる。
   SIS の路面（`road/Expressway/2lane/SIS_Expwy_Road_G_1-1lane_02S.png` など）には、255 以外のアルファが 254 だけの画素が 5168 あった（意図したものかは分からない）。

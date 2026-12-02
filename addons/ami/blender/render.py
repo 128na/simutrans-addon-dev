@@ -635,9 +635,16 @@ R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)] = {
     "diag_curves": True, "close": False, "ex_switches": False}
 MAGLEV_TUBE_TUNNEL_KEY = _p(catalog.MAGLEV_TUBE) + "_tunnel_floor"
 R.TRACK_PROFILES[MAGLEV_TUBE_TUNNEL_KEY] = dict(_MAG_TUBE, sheet=f"{catalog.MAGLEV_TUBE}_tunnel", groups=("body",), replace={})
-R.TRACK_PROFILES[_p(catalog.MAGLEV_TUBE_COVER)] = dict(
-    R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)], sheet=catalog.MAGLEV_TUBE_COVER, label="T", track_parts=R.tube_frame_parts(TUBE_FRAME_MAT),
-    rise=R.TUBE_RISE)
+# チューブのカバー（#443）: ガラスの殻（半透明）と輪（不透明）を、3 つの版で描いて tube_glass.py が 1 枚の RGBA にする（tube_cover_sheet）。
+# 本物の版（輪。シート名はカバー）、ガラスの殻だけの版、輪から斜めの枝を除いた版（T字・十字用）。後の 2 つは作業用のシート名で、dat は引かない
+TUBE_GLASS_MAT = ("ami_mag_tube_glass", (0.60, 0.80, 0.92), 0.25, 0.0)  # 照り返しは描画の明るさに出て、tube_glass.py が光の筋にする
+_TUBE_COVER_BASE = dict(R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)], label="T", rise=R.TUBE_RISE)
+TUBE_COVER_GLASS = f"{catalog.MAGLEV_TUBE_COVER}__glass"
+TUBE_COVER_NODIAG = f"{catalog.MAGLEV_TUBE_COVER}__nodiag"
+R.TRACK_PROFILES[_p(catalog.MAGLEV_TUBE_COVER)] = dict(_TUBE_COVER_BASE, sheet=catalog.MAGLEV_TUBE_COVER, track_parts=R.tube_frame_parts(TUBE_FRAME_MAT))
+R.TRACK_PROFILES[_p(TUBE_COVER_GLASS)] = dict(_TUBE_COVER_BASE, sheet=TUBE_COVER_GLASS, track_parts=R.tube_glass_parts(TUBE_GLASS_MAT))
+R.TRACK_PROFILES[_p(TUBE_COVER_NODIAG)] = dict(_TUBE_COVER_BASE, sheet=TUBE_COVER_NODIAG,
+                                               track_parts=R.tube_frame_parts(TUBE_FRAME_MAT, skip_diag=True))
 _MAG_BEAMS = {catalog.MAGLEV_BEAM: (lambda z0=0.0: R.beam_parts(z0, BEAM_TOP_MAT, BEAM_EDGE_MAT), R.BEAM_TOP,
                                     # 縁の帯の雪は淡くする（雪の上の暗い 2 本線を避ける）
                                     dict(R.BEAM_SNOW_SKIN, mag_beam_edge=("ami_snow_beam_edge", (0.66, 0.68, 0.72), 0.9)))}
@@ -803,6 +810,19 @@ def _track_target(profile):
     return lambda: R.track_sheet(profile)
 
 
+def tube_cover_sheet():
+    """チューブのカバーのシート: 輪（本物のシート名）・ガラス・輪（斜め無し）を描き、tube_glass.py で RGBA の 1 枚にする。
+    ガラスと斜め無しの作業用のシートは、合成の後に消す"""
+    import tube_glass
+    for name in (TUBE_COVER_GLASS, TUBE_COVER_NODIAG):
+        R.track_sheet(_p(name))
+    R.track_sheet(_p(catalog.MAGLEV_TUBE_COVER))
+    path = {n: os.path.join(R.SRC, n + ".png") for n in (catalog.MAGLEV_TUBE_COVER, TUBE_COVER_GLASS, TUBE_COVER_NODIAG)}
+    tube_glass.compose_files(path[TUBE_COVER_GLASS], path[catalog.MAGLEV_TUBE_COVER], path[TUBE_COVER_NODIAG], path[catalog.MAGLEV_TUBE_COVER])
+    for n in (TUBE_COVER_GLASS, TUBE_COVER_NODIAG):
+        os.remove(path[n])
+
+
 def _tunnel_target(track):
     return lambda: R.tunnel_sheet("track", profile=track.key, sheet=track.tunnel, label=R.TRACK_PROFILES[track.key]["label"],
                                   mat_skin=TRACK_WALL_SKIN)
@@ -823,6 +843,7 @@ for _n in (catalog.MAGLEV_GUIDEWAYS + catalog.MAGLEV_GUIDEWAY_ELEVS + (catalog.M
            + catalog.MAGLEV_TUBES + catalog.MAGLEV_TUBE_ELEVS + (catalog.MAGLEV_TUBE_COVER,)
            + tuple(_x for _w in catalog.MAGLEV_BEAMS for _x in (_w, *catalog.MAGLEV_BEAM_ELEVS[_w]))):
     SHEETS[_n] = _track_target(_p(_n))
+SHEETS[catalog.MAGLEV_TUBE_COVER] = tube_cover_sheet
 for _n, _way in catalog.MAGLEV_TUNNELS.items():
     SHEETS[_n] = (lambda n, k: lambda: R.tunnel_sheet("track", profile=k, sheet=n, label=MAGLEV_LABEL, mat_skin=TRACK_WALL_SKIN))(
         _n, {catalog.MAGLEV_GUIDEWAY_TUNNEL: MAGLEV_TUNNEL_KEY, f"{catalog.MAGLEV_TUBE}_tunnel": MAGLEV_TUBE_TUNNEL_KEY}.get(_n, _p(_way)))

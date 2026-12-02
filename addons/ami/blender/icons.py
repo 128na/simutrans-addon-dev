@@ -187,11 +187,14 @@ def picture_keys(d, kind, for_cursor):
 
 # ---------------------------------------------------------------- 画像
 _sheets = {}
+_alpha_sheets = set()  # 半透明の画素を持つシート（チューブのカバー。#443）。書き戻すときもアルファを残す。ほかのシートは RGB だけ
 
 
 def load_sheet(sheet):
     if sheet not in _sheets:
         _sheets[sheet] = R.load_rgba8(os.path.join(SRC, sheet + ".png")).copy()
+        if (_sheets[sheet][..., 3] < 255).any():
+            _alpha_sheets.add(sheet)
     return _sheets[sheet]
 
 
@@ -200,6 +203,8 @@ def cell_rgba(sheet, r, c):
     x = load_sheet(sheet)[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL].astype(np.float32) / 255
     clear = np.all(np.abs(x[..., :3] * 255 - TRANSPARENT) < 1.5, axis=2)
     x[clear, 3] = 0
+    # 半透明のガラス（チューブのカバー。#443）も不透明として重ねる（アイコン・カーソルは 32 画素の小さな絵で、半透明のままだと
+    # over・down がアルファを掛けた色を二重に扱い、ガラスが暗い紺の塊になった）
     x[~clear, 3] = 1
     return x
 
@@ -470,7 +475,9 @@ def put(sheet, r, c, rgba):
     y0, x0 = r * CELL, c * CELL
     full[y0:y0 + CELL, x0:x0 + CELL, :3] = TRANSPARENT  # セルを空けてから書く
     full[y0:y0 + h, x0:x0 + w, :3] = rgb
-    full[y0:y0 + CELL, x0:x0 + CELL, 3] = 255
+    cell = full[y0:y0 + CELL, x0:x0 + CELL]
+    # 半透明のシートでは、透明色の画素はアルファ 0（RGB だけのシートは、今までどおり全部 255）
+    cell[..., 3] = np.where(np.all(cell[..., :3] == TRANSPARENT, axis=2), 0, 255) if sheet in _alpha_sheets else 255
 
 
 def key_sheets(d, keys):
@@ -533,7 +540,10 @@ def main(targets=None, own_only=False):
         touched |= {isheet, csheet}
         print(f"[icon] {name}: {isheet}.{ir}.{ic_} / {csheet}.{cr}.{cc} {plate_label(info)}")
     for sheet in sorted(touched):
-        R.save_rgb(os.path.join(SRC, sheet + ".png"), _sheets[sheet][..., :3])
+        if sheet in _alpha_sheets:  # 半透明の画素のあるシート（チューブのカバー。#443）はアルファを残して書く
+            R.save_rgba(os.path.join(SRC, sheet + ".png"), _sheets[sheet])
+        else:
+            R.save_rgb(os.path.join(SRC, sheet + ".png"), _sheets[sheet][..., :3])
         print(f"[icon] wrote {sheet}.png")
         write_stamps(sheet, dats)
         write_cells(sheet, dats, written.get(sheet, {}), {k for w in written.values() for k in w})

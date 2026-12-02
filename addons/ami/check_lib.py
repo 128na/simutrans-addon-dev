@@ -80,28 +80,30 @@ def fmt(cell):
     return "%s.%d.%d" % cell
 
 
-# ---------------------------------------------------------------- png（8bit RGB・インターレースなしだけ）
+# ---------------------------------------------------------------- png（8bit RGB か RGBA・インターレースなしだけ。RGBA はアルファを捨てて RGB で返す）
+# RGBA はチューブのカバーのシートだけ（半透明のガラス。#443）。透明な画素は #E7FFFF（アルファ 0）で書くので、アルファを捨てても空のセルは同じに見分けられる
 def read_rows(path, nrows):
     """PNG の上から nrows 行を、行ごとの bytearray（RGB）で返す。幅・高さも返す"""
     with open(path, "rb") as f:
         data = f.read()
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise SystemExit(f"PNG でない: {path}")
-    pos, idat, w, h = 8, [], 0, 0
+    pos, idat, w, h, bpp = 8, [], 0, 0, 3
     while pos < len(data):
         n, typ = struct.unpack(">I4s", data[pos:pos + 8])
         body = data[pos + 8:pos + 8 + n]
         pos += 12 + n
         if typ == b"IHDR":
             w, h, depth, ctype, _, _, interlace = struct.unpack(">IIBBBBB", body)
-            if (depth, ctype, interlace) != (8, 2, 0):
-                raise SystemExit(f"8bit RGB・インターレースなしの PNG でない（読めない）: {path} depth={depth} color={ctype} interlace={interlace}")
+            if depth != 8 or ctype not in (2, 6) or interlace != 0:
+                raise SystemExit(f"8bit RGB か RGBA・インターレースなしの PNG でない（読めない）: {path} depth={depth} color={ctype} interlace={interlace}")
+            bpp = 3 if ctype == 2 else 4
         elif typ == b"IDAT":
             idat.append(body)
         elif typ == b"IEND":
             break
     nrows = min(nrows, h)
-    stride = w * 3
+    stride = w * bpp
     raw = zlib.decompressobj().decompress(b"".join(idat), (stride + 1) * nrows)
     prev = bytearray(stride)
     rows = []
@@ -110,25 +112,29 @@ def read_rows(path, nrows):
         f = raw[off]
         line = bytearray(raw[off + 1:off + 1 + stride])
         if f == 1:  # Sub
-            for i in range(3, stride):
-                line[i] = (line[i] + line[i - 3]) & 255
+            for i in range(bpp, stride):
+                line[i] = (line[i] + line[i - bpp]) & 255
         elif f == 2:  # Up
             line = bytearray((a + b) & 255 for a, b in zip(line, prev))
         elif f == 3:  # Average
             for i in range(stride):
-                line[i] = (line[i] + ((line[i - 3] if i >= 3 else 0) + prev[i]) // 2) & 255
+                line[i] = (line[i] + ((line[i - bpp] if i >= bpp else 0) + prev[i]) // 2) & 255
         elif f == 4:  # Paeth
             for i in range(stride):
-                a = line[i - 3] if i >= 3 else 0
+                a = line[i - bpp] if i >= bpp else 0
                 b = prev[i]
-                c = prev[i - 3] if i >= 3 else 0
+                c = prev[i - bpp] if i >= bpp else 0
                 p = a + b - c
                 pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
                 line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
         elif f != 0:
             raise SystemExit(f"PNG の行のフィルタが分からない: {path} 行 {y} フィルタ {f}")
-        rows.append(line)
         prev = line
+        if bpp == 4:  # アルファを捨てて RGB にする
+            rgb = bytearray(w * 3)
+            rgb[0::3], rgb[1::3], rgb[2::3] = line[0::4], line[1::4], line[2::4]
+            line = rgb
+        rows.append(line)
     return w, h, rows
 
 

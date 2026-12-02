@@ -8,13 +8,13 @@ marine_express（refs の marine_express_1.1。ユーザーのアドオン、WTF
       ガイドの way-object（電化を兼ねる）。AMI では床を線路の基盤の版の上に置き、防音壁は線路の側壁の位置で高さだけ変える（render.py）
     - 常電導（beam）: T 字の桁（上の幅 1.2、高さ 0.4）。高架の版は桁を下へ深くし、柱と腕は跨座式モノレールと同じ並び（monorail_parts）
     - チューブ式（tube）: 床と中央の溝の way（版と側壁は線路の基盤の版と同じ）と、重ねるチューブの way-object（径 6.4）。
-      手本のチューブは透ける輪だが、AMI のシートは 2 値（cells.make_sheet の alpha=False）なので、輪と縦の線の骨組みで描く
+      手本のチューブは透ける輪だが、AMI のシートは 2 値（cells.make_sheet の alpha=False）なので、ガラスの殻と輪の 2 層を描いて重ねる（アドオンの合成。AMI は addons/ami/blender/tube_glass.py。軌道と平行な縦の枠は無い。#443）
 """
 import math
 
 from mathutils import Vector
 
-from .core import PATH_EXT, SCALE, Part, along, box, merge, sweep, tiled_concrete_material
+from .core import PATH_EXT, SCALE, TILE, Part, along, box, merge, sweep, tiled_concrete_material
 from .monorail_parts import MONO_SNOW_RGB, _near_sign, mono_concrete
 from .track_parts import to_edge_shape
 
@@ -144,9 +144,7 @@ TUBE_GROOVE_U = 0.22      # 中央の溝の半幅
 TUBE_R = 3.2              # チューブの半径（径 6.4。側壁（線路の側壁と同じ位置・高さ 1.2）を包む）
 TUBE_ZC = 1.2             # チューブの中心の高さ（床の上面から。輪は床の上面より上だけを描く）
 TUBE_RING_T = 0.22        # 輪の太さ（半径の向き）
-TUBE_RING_W = 0.24       # 輪の太さ（経路に沿う向き）
-TUBE_PITCH = 2.5          # 輪の間隔（タイルの辺から TUBE_PITCH/2 ずらし、タイルの辺に乗せない）
-TUBE_STRINGER = 35.0      # 横の縦の線の角度（水平から。度）
+TUBE_RING_W = 0.36        # 輪の太さ（経路に沿う向き。辺に立てるので、隣のタイルと半分ずつ 0.18 になる。0.24 だと半分の太さが約 1px で、辺の片側の輪が描画で落ちた）
 TUBE_SEG = 8              # 輪の 1 側（床の上面の端から頂点まで）の分け数
 TUBE_RISE = 48 * SCALE    # 持ち分を上へ広げる行数（チューブの頂点 約 35px と余り）
 
@@ -204,33 +202,63 @@ def _ring_half(p, ang, g, k):
     return verts, faces
 
 
-def _tube_rings(near):
-    """チューブの輪の、手前か奥の側の半分。輪どうしは重ならない（部品の形が自分と交わると、タイルで切るときに消える）"""
+def _tile_ends(path, half=TILE / 2):
+    """タイルの中の経路の始点と終点（辺との交点）の (点, 向きの角) の 2 つ。タイルは辺 2 * half の四角。経路はタイルの外へ延ばしてある"""
+    d = (path[-1] - path[0]).normalized()
+    lo, hi = -1e9, 1e9
+    for a in (0, 1):
+        if abs(d[a]) > 1e-9:
+            t0, t1 = (-half - path[0][a]) / d[a], (half - path[0][a]) / d[a]
+            lo, hi = max(lo, min(t0, t1)), min(hi, max(t0, t1))
+    ang = math.atan2(d.y, d.x)
+    return [(path[0] + d * t, ang) for t in (lo, hi)]
+
+
+def _tube_rings(near, skip_diag=False):
+    """チューブの輪の、手前か奥の側の半分。輪はタイルの辺（腕の端）に立てる: 隣のタイルの輪と半分ずつで 1 本に見える（1 タイルに 1 本。
+    #443、判断 153。手本の iss の marine と同じ）。斜めのタイルは辺の中点。輪の面は経路の向きに直角（_ring_half）。
+    skip_diag は斜めの経路に輪を作らない（T字・十字で、斜めの枝の輪を除くとき）"""
     def shape(path, k):
-        geo = [_ring_half(p, ang, g, k) for g in _sides(path, near) for p, ang in along(path, TUBE_PITCH, TUBE_PITCH / 2)]
+        d = (path[-1] - path[0]).normalized()
+        if skip_diag and abs(d.x) > 1e-3 and abs(d.y) > 1e-3:
+            return None
+        geo = [_ring_half(p, ang, g, k) for g in _sides(path, near) for p, ang in _tile_ends(path)]
         return merge(geo) if geo else None
     return shape
 
 
-def _tube_lines(near):
-    """チューブの縦の線: 横の線（手前か奥の側）と、頂点の線（奥の側が持つ）。輪とは別の部品にする（交わると切るときに消える）"""
-    h = TUBE_RING_T / 2
-    r = math.radians(TUBE_STRINGER)
+GLASS_T = 0.15            # ガラスの殻の厚み（薄いと、タイルで切る boolean が空になる）
+GLASS_TOP_DEG = 88.0      # ガラスの殻の上の端の角。頂点（90°）まで届かせない（縦向きの斜めは両側の殻が頂点で接し、重なった面で boolean が空になる）
+
+
+def _glass_half(near):
+    """ガラスの殻: 輪と同じ円の、手前か奥の側の半分の薄い殻。床の上面の高さから頂点の手前まで"""
+    angles = _ring_angles()[:-1] + [GLASS_TOP_DEG]
 
     def shape(path, k):
         geo = []
         for g in _sides(path, near):
-            u, z = g * TUBE_R * math.cos(r) * k, MAG_FLOOR_T + TUBE_ZC + TUBE_R * math.sin(r)
-            geo.append(sweep(path, [(u - h, z - h), (u + h, z - h), (u + h, z + h), (u - h, z + h)]))
-        if not near:
-            zt = MAG_FLOOR_T + TUBE_ZC + TUBE_R
-            geo.append(sweep(path, [(-h, zt - h), (h, zt - h), (h, zt + h), (-h, zt + h)]))
+            outer = [(g * TUBE_R * math.cos(math.radians(a)) * k, MAG_FLOOR_T + TUBE_ZC + TUBE_R * math.sin(math.radians(a))) for a in angles]
+            inner = [(g * (TUBE_R - GLASS_T) * math.cos(math.radians(a)) * k, MAG_FLOOR_T + TUBE_ZC + (TUBE_R - GLASS_T) * math.sin(math.radians(a)))
+                     for a in reversed(angles)]
+            prof = outer + inner
+            geo.append(sweep(path, prof if g > 0 else prof[::-1]))
         return merge(geo) if geo else None
     return shape
 
 
-def tube_frame_parts(frame):
-    """frame は骨組みの材質（値は呼ぶ側のアドオンが持つ。render.py）。チューブの way-object の部品: 輪と縦の線の骨組み。手前の側の半分は手前の絵（frontimage）、奥の側は奥の絵。床の上面から立てる（ガイドと同じ）"""
-    return tuple(Part(f"mag_tube_{kind}_{'front' if near else 'back'}", "bed", "bed", frame, make(near),
+def tube_glass_parts(glass):
+    """ガラスの殻の部品（チューブの way-object。半透明にするのはアドオンの合成。render.py の tube_cover_sheet）。
+    輪と同じく、手前の側の半分は手前の絵（frontimage）、奥の側は奥の絵"""
+    return tuple(Part(f"mag_tube_glass_{'front' if near else 'back'}", "bed", "bed", glass, _glass_half(near),
                       tall=True, front=near, thin=True)
-                 for near in (False, True) for kind, make in (("ring", _tube_rings), ("line", _tube_lines)))
+                 for near in (False, True))
+
+
+def tube_frame_parts(frame, skip_diag=False):
+    """frame は輪の材質（値は呼ぶ側のアドオンが持つ。render.py）。チューブの way-object の部品: 輪だけ（軌道と平行な縦の枠は、
+    ユーザーの判断 149 で外した。#443）。手前の側の半分は手前の絵（frontimage）、奥の側は奥の絵。床の上面から立てる（ガイドと同じ）。
+    skip_diag は斜めの経路に輪を作らない（T字・十字の絵に使う）"""
+    return tuple(Part(f"mag_tube_ring_{'front' if near else 'back'}", "bed", "bed", frame, _tube_rings(near, skip_diag),
+                      tall=True, front=near, thin=True)
+                 for near in (False, True))
