@@ -636,7 +636,9 @@ R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)] = {
 MAGLEV_TUBE_TUNNEL_KEY = _p(catalog.MAGLEV_TUBE) + "_tunnel_floor"
 R.TRACK_PROFILES[MAGLEV_TUBE_TUNNEL_KEY] = dict(_MAG_TUBE, sheet=f"{catalog.MAGLEV_TUBE}_tunnel", groups=("body",), replace={})
 R.TRACK_PROFILES[_p(catalog.MAGLEV_TUBE_COVER)] = dict(
-    R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)], sheet=catalog.MAGLEV_TUBE_COVER, label="T", track_parts=R.tube_frame_parts(TUBE_FRAME_MAT),
+    R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)], sheet=catalog.MAGLEV_TUBE_COVER, label="T",
+    track_parts=(R.tube_glass_parts(("ami_mag_tube_glass", (0.60, 0.80, 0.92), 0.5, 0.0)) if os.environ.get("TUBE_PASS") == "glass"
+                 else R.tube_frame_parts(TUBE_FRAME_MAT)),  # 試作（コミットしない）: TUBE_PASS=glass でガラスの殻だけを描く
     rise=R.TUBE_RISE)
 _MAG_BEAMS = {catalog.MAGLEV_BEAM: (lambda z0=0.0: R.beam_parts(z0, BEAM_TOP_MAT, BEAM_EDGE_MAT), R.BEAM_TOP,
                                     # 縁の帯の雪は淡くする（雪の上の暗い 2 本線を避ける）

@@ -205,10 +205,38 @@ def _ring_half(p, ang, g, k):
 
 def _tube_rings(near):
     """チューブの輪の、手前か奥の側の半分。輪どうしは重ならない（部品の形が自分と交わると、タイルで切るときに消える）"""
+    import os
+    pitch = float(os.environ.get("TUBE_PITCH_TRY", TUBE_PITCH))  # 試作: 輪の間隔と位置を環境変数で替える（コミットしない）
+    off = float(os.environ.get("TUBE_OFFSET_TRY", pitch / 2))
+
     def shape(path, k):
-        geo = [_ring_half(p, ang, g, k) for g in _sides(path, near) for p, ang in along(path, TUBE_PITCH, TUBE_PITCH / 2)]
+        geo = [_ring_half(p, ang, g, k) for g in _sides(path, near) for p, ang in along(path, pitch, off)]
         return merge(geo) if geo else None
     return shape
+
+
+def _glass_half(near, r_shrink=0.0, t=0.15):
+    """ガラスの殻（試作）: 輪と同じ円の、手前か奥の側の半分の薄い殻。床の上面の高さから頂点まで"""
+    a_list = _ring_angles()[:-1] + [88.0]  # 頂点（90°）まで届かせない: 縦向きの斜めは両側の殻が頂点で接し、重なった面で boolean が空になる
+
+    def shape(path, k):
+        geo = []
+        for g in _sides(path, near):
+            outer = [(g * (TUBE_R - r_shrink) * math.cos(math.radians(a)) * k, MAG_FLOOR_T + TUBE_ZC + (TUBE_R - r_shrink) * math.sin(math.radians(a)))
+                     for a in a_list]
+            inner = [(g * (TUBE_R - r_shrink - t) * math.cos(math.radians(a)) * k, MAG_FLOOR_T + TUBE_ZC + (TUBE_R - r_shrink - t) * math.sin(math.radians(a)))
+                     for a in reversed(a_list)]
+            prof = outer + inner
+            geo.append(sweep(path, prof if g > 0 else prof[::-1]))
+        return merge(geo) if geo else None
+    return shape
+
+
+def tube_glass_parts(glass):
+    """ガラスの殻の部品（試作）。輪と同じく、手前の側の半分は手前の絵、奥の側は奥の絵"""
+    return tuple(Part(f"mag_tube_glass_{'front' if near else 'back'}", "bed", "bed", glass, _glass_half(near),
+                      tall=True, front=near, thin=True)
+                 for near in (False, True))
 
 
 def tube_frame_parts(frame):
