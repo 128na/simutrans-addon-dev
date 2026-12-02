@@ -209,8 +209,25 @@ def _tube_rings(near):
     pitch = float(os.environ.get("TUBE_PITCH_TRY", TUBE_PITCH))  # 試作: 輪の間隔と位置を環境変数で替える（コミットしない）
     off = float(os.environ.get("TUBE_OFFSET_TRY", pitch / 2))
 
+    edge = os.environ.get("TUBE_RING_MODE") == "edge"
+    skip_diag = os.environ.get("TUBE_SKIPDIAG") == "1"
+
     def shape(path, k):
-        geo = [_ring_half(p, ang, g, k) for g in _sides(path, near) for p, ang in along(path, pitch, off)]
+        if edge:
+            # 試作: 輪はタイルの辺（腕の端）にだけ立てる。タイルの中の経路の始点と終点（辺との交点）。隣のタイルと半分ずつで 1 本に見える
+            d = (path[-1] - path[0]).normalized()
+            if skip_diag and abs(d.x) > 1e-3 and abs(d.y) > 1e-3:
+                return None
+            lo, hi = -1e9, 1e9
+            for a in (0, 1):
+                if abs(d[a]) > 1e-9:
+                    t0, t1 = (-5.0 - path[0][a]) / d[a], (5.0 - path[0][a]) / d[a]
+                    lo, hi = max(lo, min(t0, t1)), min(hi, max(t0, t1))
+            ang = math.atan2(d.y, d.x)
+            pts = [(path[0] + d * t, ang) for t in (lo, hi)]
+        else:
+            pts = along(path, pitch, off)
+        geo = [_ring_half(p, ang, g, k) for g in _sides(path, near) for p, ang in pts]
         return merge(geo) if geo else None
     return shape
 
