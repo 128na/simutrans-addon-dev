@@ -40,6 +40,9 @@
 ## 5. Illustrator（ExtendScript）で読むとき
 
 - Illustrator 2027（体験版。`C:\Program Files\Adobe\Adobe Illustrator 2027`）は `.jsx` で動かせる。PDF で読めない物（レイヤーの階層、グループ、シンボル）が要るときだけ使う。画面のクリックやキー入力はしない。
+- 流し方（PowerShell。Illustrator は起動していなくてよい。COM で起動して流す）: `$ai = New-Object -ComObject Illustrator.Application; $null = $ai.DoJavaScriptFile("<jsx のパス>")`。結果は `.jsx` がファイルに書く（`File.open("w")`）。`Illustrator.exe <jsx>` と引数で渡す・`.jsx` を開く方法は、スクリプトが動かなかった（2026-12-02）。
+- レイヤーは入れ子。`util_round_about.ai` の最上位 `配置作成用` は `pageItems` が空で、中のサブレイヤー（`doc.layers[0].layers[i]`）に絵がある。見え方は、一つずつ `visible` を切り替えて `exportFile(..., ExportType.PNG24, o)`（`o.artBoardClipping = false`・`o.transparency = true`。倍率は `horizontalScale`・`verticalScale`）で書き出す。パスの点は `pathPoints[i].anchor`・`leftDirection`・`rightDirection`（座標は `visibleBounds` と同じ向きで、Y は下が負）。`pageItems` の要素は `typeName` が読めないことがあるので、`pathPoints`・`pathItems`・`pageItems` を順に試す。
+- `util_round_about.ai` の隠しサブレイヤー（2026-12-02。#444）: `配置作成用` の `線`（真上から見た 3×3 の全体図。縁の線がなめらかな版）・`塗り`（全体図。縁の線がゆるやかな曲線から輪の円へ丸く接する版。1 タイル＝128pt、全体 896pt）・`導線`・`道路幅`（輪の車線の八角形の補助線。矢印は無い）・`ワイヤー`・`タイル`ほか。`アドオン用` の `レイヤー 22` に、タイルに割った後のセル（等角）がある。タイル分割前の全体図の寸法の取り方は[記録](../records/2026-12-02_ami-roundabout-arm-444.md)。
 - 先頭で `app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;` を設定してから `app.open(new File(path))`。`doc.layers.length`・`doc.pathItems.length`・`doc.groupItems.length` で数を取れる（`util_round_about.ai` は 3 レイヤー・2547 パス・431 グループ）。
 - 書き出しは `doc.exportFile(file, ExportType.PNG24, opts)`（`ExportOptionsPNG24`）。
 - 体験版の期限は 2026-12-09 ごろ（未確認）。期限後は PDF の読み方（1〜4 章）に頼る。
