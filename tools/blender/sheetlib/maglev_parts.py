@@ -8,7 +8,7 @@ marine_express（refs の marine_express_1.1。ユーザーのアドオン、WTF
       ガイドの way-object（電化を兼ねる）。AMI では床を線路の基盤の版の上に置き、防音壁は線路の側壁の位置で高さだけ変える（render.py）
     - 常電導（beam）: T 字の桁（上の幅 1.2、高さ 0.4）。高架の版は桁を下へ深くし、柱と腕は跨座式モノレールと同じ並び（monorail_parts）
     - チューブ式（tube）: 床と中央の溝の way（版と側壁は線路の基盤の版と同じ）と、重ねるチューブの way-object（径 6.4）。
-      手本のチューブは透ける輪だが、AMI のシートは 2 値（cells.make_sheet の alpha=False）なので、輪と縦の線の骨組みで描く
+      手本のチューブは透ける輪だが、AMI のシートは 2 値（cells.make_sheet の alpha=False）なので、輪の骨組みで描く（軌道と平行な縦の枠は無い。#443）
 """
 import math
 
@@ -146,7 +146,6 @@ TUBE_ZC = 1.2             # チューブの中心の高さ（床の上面から�
 TUBE_RING_T = 0.22        # 輪の太さ（半径の向き）
 TUBE_RING_W = 0.24       # 輪の太さ（経路に沿う向き）
 TUBE_PITCH = 5.0          # 輪の間隔（タイル 1 辺 10 に 2 本。10 の約数にして継ぎ目で間隔をそろえる。タイルの辺から TUBE_PITCH/2 ずらし、辺に乗せない。2.5 から広げた: #443、判断 145）
-TUBE_STRINGER = 35.0      # 横の縦の線の角度（水平から。度）
 TUBE_SEG = 8              # 輪の 1 側（床の上面の端から頂点まで）の分け数
 TUBE_RISE = 48 * SCALE    # 持ち分を上へ広げる行数（チューブの頂点 約 35px と余り）
 
@@ -212,25 +211,9 @@ def _tube_rings(near):
     return shape
 
 
-def _tube_lines(near):
-    """チューブの縦の線: 横の線（手前か奥の側）と、頂点の線（奥の側が持つ）。輪とは別の部品にする（交わると切るときに消える）"""
-    h = TUBE_RING_T / 2
-    r = math.radians(TUBE_STRINGER)
-
-    def shape(path, k):
-        geo = []
-        for g in _sides(path, near):
-            u, z = g * TUBE_R * math.cos(r) * k, MAG_FLOOR_T + TUBE_ZC + TUBE_R * math.sin(r)
-            geo.append(sweep(path, [(u - h, z - h), (u + h, z - h), (u + h, z + h), (u - h, z + h)]))
-        if not near:
-            zt = MAG_FLOOR_T + TUBE_ZC + TUBE_R
-            geo.append(sweep(path, [(-h, zt - h), (h, zt - h), (h, zt + h), (-h, zt + h)]))
-        return merge(geo) if geo else None
-    return shape
-
-
 def tube_frame_parts(frame):
-    """frame は骨組みの材質（値は呼ぶ側のアドオンが持つ。render.py）。チューブの way-object の部品: 輪と縦の線の骨組み。手前の側の半分は手前の絵（frontimage）、奥の側は奥の絵。床の上面から立てる（ガイドと同じ）"""
-    return tuple(Part(f"mag_tube_{kind}_{'front' if near else 'back'}", "bed", "bed", frame, make(near),
+    """frame は輪の材質（値は呼ぶ側のアドオンが持つ。render.py）。チューブの way-object の部品: 輪だけ（軌道と平行な縦の枠は、
+    ユーザーの判断 149 で外した。#443）。手前の側の半分は手前の絵（frontimage）、奥の側は奥の絵。床の上面から立てる（ガイドと同じ）"""
+    return tuple(Part(f"mag_tube_ring_{'front' if near else 'back'}", "bed", "bed", frame, _tube_rings(near),
                       tall=True, front=near, thin=True)
-                 for near in (False, True) for kind, make in (("ring", _tube_rings), ("line", _tube_lines)))
+                 for near in (False, True))
