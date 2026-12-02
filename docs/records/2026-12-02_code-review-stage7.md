@@ -50,11 +50,14 @@
 
 - 行の読みは `check_lib.dat_blocks` の 1 か所になった。
 - 「1 つの dat は 1 つの物」や「名前を全部拾う」を見る 4 つ（`check_texts.py`・`check_beta.py`・`ingame/catalog.py`・`lineup.py`）は、`read_dats` でなく `dat_blocks` の塊を自分で見る（理由は各 docstring）。#421 の受け入れ条件の「そろえると止まらなくなるならそろえない」どおり。
-- 提供用の dat の除き方は、この 4 つと `check_curve_join.py` では `check_lib.dat_files`（`check_lib.py:31`）にそろった。
+- 提供用の dat の除き方は、この 4 つでは `check_lib.dat_files`（`check_lib.py:31`）にそろった。`check_curve_join.py` は `read_dats` を使い、ファイル名の頭（`ami_road_`。`:62`）で絞るので、提供用の物は入らない。
+- 新しく足した自己テスト（`lineup.py --self-test`・`ingame/catalog.py --self-test`。#434）は、`---` の無い dat・提供用の dat・名前の無い dat を入力に作り、読みが戻ると落ちる作り（差分を読んだ）。`release.py` の自己テストは、1 本減らした `--paks`・`--omit`・readme の行の漏れで止まるかを見る。
 - 残った物:
   - `read_dats`（`check_lib.py:51`）自身は `dat_files` を通らず、提供用の dat も読む。`check_cells`・`check_depot`・`check_icons` などセルを見る検査は、提供用の物のセルも見る（わざと）。
   - `check_icons.py:35` は名前の末尾（`ex_graft.DONOR_SUFFIX`）で除く。
-  - 提供用の dat のファイル名は 6 か所に書いてある: `check_lib.py:28` の `DONOR_DAT`、`blender/ami_dat.py:66` の `EX_DONORS_DAT`、`build.py:71` の `EX_DONORS`、`blender/icons.py:52` の `SKIP_DATS`、`blender/round.py:134` の文字列、`check_scaled.py:21` の `EX_DONORS`。名前の末尾も `ami_dat.py:67` と `ex_graft.py:22` の 2 か所。
+  - `ingame/beta_check.sh` は自分で除く（`:39` の埋め込みの Python と `:43` の `case`）。
+  - 提供用の dat のファイル名は 7 か所に書いてある: `check_lib.py:28` の `DONOR_DAT`、`blender/ami_dat.py:66` の `EX_DONORS_DAT`、`build.py:71` の `EX_DONORS`、`blender/icons.py:52` の `SKIP_DATS`、`blender/round.py:134` の文字列、`check_scaled.py:21` の `EX_DONORS`、`ingame/beta_check.sh:39`・`:43`。
+  - 名前の末尾 `__ex_donor` は、`ami_dat.py:67`・`ex_graft.py:22` の定数のほか、`blender/round.py:138`・`:141` が文字列で持つ（自己テストの入力は除く）。
 
 ### 2. 触った回数（11 件。2 件以上の物）
 
@@ -111,7 +114,7 @@
 - **斜張橋（#430）の作りの写し:**
   - タイルごとの土台の段は 3 か所にある: `sheetlib/stayed.py:23` の `STAYED_BASES`、`blender/ami_dat.py:544` の `STAYED_KEYS`（段に合う絵のキーの並び）、`ingame/stayed.nut:18` の `BASE`。
   - 見ているのは `ami_dat.py:550` の数（7）の assert だけ。段とキーの対応は見ていない。
-  - `ami_dat.py` は Blender を使わないので `sheetlib` を引けない。`blender/catalog.py` なら、3 つの Python の側（`stayed.py`・`ami_dat.py`）から引ける。
+  - `ami_dat.py` は Blender を使わないので `sheetlib` を引けない。共有の `sheetlib` は AMI の `catalog.py` を引かない（`import catalog` は 0 件）。両方が読める先例は、`tools/blender/` に置いた Blender を使わない表（`sheet_rows.py`・`marking_kinds.py`。`marking.py` と `ami_dat.py` が読む）。
 - **`ingame/stayed.sh`（#430）は、#431 の前の撮影のスクリプトと同じ作り**（自前の `run_nut`・撮る所の `SPOTS`・撮影のループ）。
   - #430 は #431 より 1 時間あまり先にマージした。#431 は #430 のマージから始めたが、`waytype_sample.sh` の `case` は narrow・maglev・monorail の 3 つで、`stayed` は入っていない。
   - 撮る所が `sample_spots.sh` に無いので、`sample_parallel.sh` の並列の撮影に載らない（前回の案 5 の理由と同じ）。
@@ -122,8 +125,22 @@
 - **スキル `way-addon-build` の「手で見るもの」の 2 行が、#433 の後で古い。**
   - `SKILL.md:90` の「`release.py` の `KINDS`（`build.py` の写し）と、配る時の `--paks` の並び」: `release.py` は `build.KINDS` を引き、`--paks` の並べ忘れで止まる。
   - `SKILL.md:91` の「`release/readme.txt` の主な中身」: pak の行は `release.py --check`（`check.sh`）が止める。手で見るのは、行の中の説明の文だけ。
-- README は 458 行・103,296 バイト（前回 110,989）。1,500 字を超える行は 4 つ（203・226・230・248 行目。どれも手順の節）。
+- README は 458 行・103,296 バイト（前回 110,989）。1,500 バイトを超える行は 4 つ（203・226・230・248 行目。どれも手順の節。文字数で 1,500 を超えるのは 230 行目だけ）。
 - README を触った 7 件のうち、物を足す PR（#430）が触ったのは、名前の表の「景観」の行・ADR の一覧・「物ごとの作り」の表・遊ぶ人向けの敷き方・カタログの表と流用した見本の羅列（`README.md:411`）。羅列の行は、見本を足す PR が書き足す形のまま。
+
+### 7. 一覧の表（`catalog.py`・`render.py`・`ami_dat.py`・`icons.py`・`build.py`・`lineup.py`）
+
+| ファイル | 今（行） | 前回（`51b67e6b`） | 増えた元 |
+|---|---|---|---|
+| `blender/render.py` | 1061 | 1026 | #432 のリニアの材質と帯（`render.py:583`〜`600`）、#430 の 3 行 |
+| `blender/ami_dat.py` | 910 | 876 | #430 の斜張橋の dat（33 行） |
+| `blender/catalog.py` | 415 | 412 | #430 の `STAYEDS` |
+| `blender/icons.py` | 639 | 634 | #430 の斜張橋（`describe`・`picture_keys`・`icon_picture` の 3 か所） |
+| `build.py` | 161 | 161 | #430 は `KINDS` の行に書き足した |
+| `lineup.py` | 303 | 267 | #434 の自己テスト（34 行）、#430 の `SPECIAL` の 1 行 |
+
+- 物を足した #430 は、この層の 6 つを全部触った（前回の 4 節の「waytype を 1 つ足すと全部に 1 行ずつ」と同じ形。waytype は足していないので、`WAY_BG`・`DEPOT_VALUES`・`beta_check.nut` の表は触っていない）。作業が直列だったので、ぶつかっていない。
+- 長い関数は `ami_dat.py` の `write_all`（68 行）、`render.py` は関数が短く、設定を並べる形のまま。
 
 ## 推測・未確認事項
 
@@ -144,12 +161,12 @@
 
 | 順 | 何を | なぜ | 場所 | 大きさ | check:user | 256 への影響 | 度合い |
 |---|---|---|---|---|---|---|---|
-| 1 | スキルの「手で見るもの」の古い 2 行を、今の検査に合わせて直す（`release.py` の行は「検査が止めるもの」の表へ移し、`readme.txt` は「行の中の説明の文」に絞る）。`TRACK_PROFILE_KEYS`・`ROAD_PROFILE_KEYS` を、1 行 1 キー（名前順）の並びに書き直す | 古い手順が、無くなった写しを見に行かせる（6）。キーの一覧は、足すたびに折り返した行を書き換え、#427 でぶつかった（3） | `.claude/skills/way-addon-build/SKILL.md:90`・`:91`、`tools/blender/sheetlib/core.py:34` | 小（文書と、動きを変えない書き直し） | 不要 | なし | すぐ直す |
-| 2 | #432 の使われない既定の口を畳む: リニアの部品の材質・帯を `maglev_parts.py` の既定にし（`render.py` から移す）、使われない前の材質と引数をやめる。`suspended_parts` の `slim`、`embankment_building_sheet` の `open_floor`・`lip` も同じ。`round.py` の `patch_dat` の口を外す。笠木の帯の高さを `MAG_WALL_H` から導く | 既定の側は誰も通らず、前の絵の値が 2 組目として残る（5）。既定の値を直しても絵が変わらず、迷う。帯の高さが壁の高さと別の所にある（4） | `tools/blender/sheetlib/maglev_parts.py`・`monorail_parts.py`・`embankment_building.py`、`addons/ami/blender/render.py`・`round.py` | 小〜中。描き分けの部品の層だが、全部のシートがバイトで同じことを確かめる（128・256。#432 と同じ比べ方） | 不要（絵が変わらない） | 256 のシートも同じことを確かめる | 次の段で触るとき（リニア・懸垂式・盛土の建物を次に描き直すとき） |
-| 3 | 斜張橋の見本を `waytype_sample.sh` に載せ（`stayed.sh` を 13 行の呼び手にする）、撮る所を `sample_spots.sh` に移す。土台の段の並びを `blender/catalog.py` の 1 か所に置き、`stayed.py`・`ami_dat.py` が引く（段とキーの対応を assert で見る）。`stayed.nut` の `BASE` は注記で対を書いたまま | 前回の案 5 の後に、同じ写しが 1 つ増えた（5）。段の並びが 3 か所にあり、数しか見ていない（5） | `addons/ami/ingame/stayed.sh`・`waytype_sample.sh`・`sample_spots.sh`、`blender/catalog.py`・`ami_dat.py`、`tools/blender/sheetlib/stayed.py` | 小。ゲームで 1 回流して撮影を確かめる。シートと dat が前後で同じことを確かめる | 不要 | なし | 次の段で触るとき（斜張橋を直すか、見本を足すとき） |
-| 4 | 提供用の dat のファイル名と名前の末尾を 1 か所（`ex_graft.py` か `blender/catalog.py`）に置き、6 か所の写しをやめる。`release.py:172` の `"ami_rail_old"` を `OLD` にする | 写しは今そろっているが、名前を変えると 6 か所を直す（1-1）。前回の案 2 の残り | `check_lib.py`・`blender/ami_dat.py`・`build.py`・`blender/icons.py`・`blender/round.py`・`check_scaled.py`・`release.py` | 小 | 不要 | なし（256 の検査も同じ結果のことを確かめる） | 次に触るとき（どれかの検査・組みを触る PR で一緒に） |
+| 1 | スキルの「手で見るもの」の古い 2 行を、今の検査に合わせて直す（`release.py` の並べ忘れと `readme.txt` の pak の行は「検査が止めるもの」の表へ移し、手で見るのは `readme.txt` の行の中の説明の文に絞る） | 古い手順が、無くなった写しを見に行かせる（6） | `.claude/skills/way-addon-build/SKILL.md:90`・`:91` | 小（文書だけ） | 不要 | なし | すぐ直す |
+| 2 | #432 の使われない既定の口を畳む: 値は `render.py` に置いたまま（#432 の決め。共有の部品はアドオンの値を入口から受ける）、`maglev_parts.py` の使われない前の材質と「渡さなければ前の絵」の分かれ道をやめ、引数を必ず渡す形にする。`suspended_parts` の `slim`、`embankment_building_sheet` の `open_floor`・`lip` も同じ（`_emb_solid` の既定は盛土の way が使うので残す）。`round.py` の `patch_dat` の口を外す（スキル `way-refine-rounds` に載せる予定が無いかを着手のときに見る）。笠木の帯の高さの横に `MAG_WALL_H` との関係を書き、帯が壁の高さを超えないことを assert で見る | 既定の側は誰も通らず、前の絵の値が 2 組目として残る（5）。既定の値を直しても絵が変わらず、迷う。帯の高さが壁の高さと別の所にある（4）。帯の高さを `MAG_WALL_H` から引き算で導くと、浮動小数点の端数で絵が変わりうるので、導かない | `tools/blender/sheetlib/maglev_parts.py`・`monorail_parts.py`・`embankment_building.py`、`addons/ami/blender/render.py`・`round.py` | 小〜中。全部のシートがバイトで同じことを確かめる（128・256・blender-poc。#432 と同じ比べ方） | 不要（絵が変わらない） | 256 のシートも同じことを確かめる | 次の段で触るとき（リニア・懸垂式・盛土の建物を次に描き直すとき） |
+| 3 | 斜張橋の見本を `waytype_sample.sh` に載せ（`stayed.sh` を 13 行の呼び手にする）、撮る所を `sample_spots.sh` に移す。土台の段の並びを `tools/blender/` の Blender を使わない表（`sheet_rows.py`・`marking_kinds.py` と同じ置き方）の 1 か所に置き、`sheetlib/stayed.py`・`ami_dat.py` が読む（段とキーの対応を assert で見る）。`stayed.nut` の `BASE` は注記で対を書いたまま | 前回の案 5 の後に、同じ写しが 1 つ増えた（5）。段の並びが 3 か所にあり、数しか見ていない（5） | `addons/ami/ingame/stayed.sh`・`waytype_sample.sh`・`sample_spots.sh`、`blender/ami_dat.py`、`tools/blender/sheetlib/stayed.py` と新しい表 | 小。ゲームで 1 回流して撮影を確かめる。シートと dat が前後で同じことを確かめる | 不要 | なし | 次の段で触るとき（斜張橋を直すか、見本を足すとき） |
+| 4 | 提供用の dat のファイル名と名前の末尾を 1 か所（`ex_graft.py` か `check_lib.py`）に置き、7 か所の写しをやめる。`beta_check.sh` は、埋め込みの Python で `check_lib.dat_files` を引く。`release.py:172` の `"ami_rail_old"` を `OLD` にする | 写しは今そろっているが、名前を変えると 7 か所を直す（1-1）。前回の案 2 の残り | `check_lib.py`・`blender/ami_dat.py`・`build.py`・`blender/icons.py`・`blender/round.py`・`check_scaled.py`・`ingame/beta_check.sh`・`release.py` | 小 | 不要 | なし（256 の検査も同じ結果のことを確かめる） | 次に触るとき（どれかの検査・組みを触る PR で一緒に） |
 
-- 1 は描画もゲームも要らない。文書と、動きを変えない書き直しなので、1 つの PR にしてよい。`core.py` は土台だが、動きを変えないので、ほかの作業と並べてよい（`pm.md` の割り当ての 2）。
+- 1 は描画もゲームも要らない（文書だけ）。
 - 2 は描くコードの層（`maglev_parts.py` など）と一覧の表（`render.py`）を触る。全部のシートを描いて比べるので、ほかの描画の作業と並べない。
 - 3 はゲームを使う。4 は検査だけで、2・3 のどちらとも別に回せる。
 
@@ -157,10 +174,10 @@
 
 | 案 | 題 | 受け入れ条件 |
 |---|---|---|
-| 1 | AMI: way-addon-build の古い追従先を直し、描き分けのキーの一覧を 1 行 1 キーにする | スキルの「手で見るもの」に、検査が止めるものが残っていない。`release.py` の並べ忘れと `readme.txt` の pak の行は「検査が止めるもの」の表にある。`TRACK_PROFILE_KEYS`・`ROAD_PROFILE_KEYS` の中身（キーの集合）が前後で同じ。docs-lint・md-links・`check.sh`・CI が通る |
-| 2 | AMI: リニア・懸垂式・盛土の建物の使われない既定の口を畳む | 128・256 の全部のシートと blender-poc のシートが、前後でバイト単位で同じ。`maglev_parts.py` に使われない材質が残らない。笠木の帯の高さが `MAG_WALL_H` から決まる。`round.py` に定義する物の無い口が残らない。`check.sh`・CI が通る |
-| 3 | AMI: 斜張橋の見本を共通の撮影スクリプトに載せ、段の並びを 1 か所にする | `stayed.sh` が `waytype_sample.sh` を呼ぶだけになり、撮る所が `sample_spots.sh` にある。段の並びの写しが Python の側に無く、段とキーの対応を assert で見る。前後で `src/`・`src256/` の dat とシートが同じ。ゲームで温暖側・降雪側を 1 回ずつ敷いて撮れた |
-| 4 | AMI: 提供用の dat の名前を 1 か所にする | 提供用の dat のファイル名と名前の末尾の文字列が、それぞれ 1 か所にだけある。`release.py` に旧描画位置の pak の名前の文字列が残らない。各検査・`lineup.py --check`・`ingame/catalog.py --coverage` の出力が前後で同じ。`check.sh`・CI が通る |
+| 1 | AMI: way-addon-build の「手で見るもの」を今の検査に合わせる | スキルの「手で見るもの」に、検査が止めるものが残っていない。`release.py` の並べ忘れと `readme.txt` の pak の行は「検査が止めるもの」の表にある。docs-lint・md-links が通る |
+| 2 | AMI: リニア・懸垂式・盛土の建物の使われない既定の口を畳む | 128・256 の全部のシートと blender-poc のシートが、前後でバイト単位で同じ。`maglev_parts.py` に使われない材質と、渡さないときの分かれ道が残らない。笠木の帯の高さと `MAG_WALL_H` の関係が注記と assert にある。`round.py` に定義する物の無い口が残らない。`check.sh`・CI が通る |
+| 3 | AMI: 斜張橋の見本を共通の撮影スクリプトに載せ、段の並びを 1 か所にする | `stayed.sh` が `waytype_sample.sh` を呼ぶだけになり、撮る所が `sample_spots.sh` にある。段の並びの写しが Python の側に無く（`tools/blender/` の表の 1 か所）、段とキーの対応を assert で見る。前後で `src/`・`src256/` の dat とシートが同じ。ゲームで温暖側・降雪側を 1 回ずつ敷いて撮れた |
+| 4 | AMI: 提供用の dat の名前を 1 か所にする | `rg ex_donors` と `rg __ex_donor` の当たりが、定義・注記・自己テストの入力だけになる。`release.py` に旧描画位置の pak の名前の文字列が残らない。各検査・`lineup.py --check`・`ingame/catalog.py --coverage`・`check_beta.py` の出力が前後で同じ。`check.sh`・CI が通る |
 
 - 2〜4 は今すぐ困っている物ではない。1 つの issue（例: 「AMI: 第 7 弾の見直しの残り（使われない口・写し）」）にまとめ、触るときに片付けてもよい。選ぶのは進捗管理とユーザー。
 
@@ -179,4 +196,5 @@
 | 案 9（waytype の表を 1 か所に） | 第 7 弾は新しい waytype を足していない。作業は直列で、ぶつかりは重ねた PR の 1 件だけ。前回の「次に waytype を足すとき」を続ける |
 | 案 11（`check.sh` の 3 か所） | この段に絵の検査を足した PR は無い。前回の「次に絵の検査を足すとき」を続ける |
 | README の名前の表・流用した見本の羅列 | スキルの「手で見るもの」に入っている。この段にぶつかりは無かった。物を足す作業を並べない決まり（#423）のあいだは、ぶつからない |
-| 重ねた PR と squash のぶつかり | 作業の進め方の物で、コードでは防げない。案 1 の 1 行 1 キーで、キーの一覧の所は起きにくくなる。手順（重ねた PR は、前の PR のマージの後に main へ rebase する）は進捗管理が決める |
+| 重ねた PR と squash のぶつかり | 作業の進め方の物で、コードでは防げない。手順（重ねた PR は、前の PR のマージの後に main へ rebase する）は進捗管理が決める |
+| `TRACK_PROFILE_KEYS`・`ROAD_PROFILE_KEYS` を 1 行 1 キーにする | #427 のぶつかりの主な元は重ねた PR と squash で、1 行 1 キーにしても同じ所にキーを足す 2 つの PR はぶつかる。土台の `core.py` のコードの書き直しで、コメントだけの直しではないので、ほかと並べられない（`pm.md` の割り当ての 2）。得る物が小さい |
