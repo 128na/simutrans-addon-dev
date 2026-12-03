@@ -84,7 +84,7 @@ def compose_cell(full, thin):
     a[~mask, 3] = 0.0
     rgba = np.clip(np.rint(a * 255), 0, 255).astype(np.uint8)
     rgba[rgba[..., 3] == 0, :3] = 0
-    return rgba, int(thin_on.sum()), semi
+    return rgba, thin_on, semi
 
 
 # ---------------------------------------------------------------- 検査
@@ -209,10 +209,8 @@ def measure_flat(cells, report):
     c = cells["ew"]
     pitch = C.TILE_M / C.SLEEPERS_PER_TILE
     rows = []
-    # 材質は、その画素がどれかの色なら当たり（レールの頭は 0.5px ほどで、側面の色と混ざる）
     rail = ("v2_rail_head", "v2_rail_side")
-    feats = [("レールの外の端", rail, C.RAIL_TOP, C.RAIL_OUT, 0.0),
-             ("まくらぎの端", ("v2_sleeper",), C.SLEEPER_TOP, C.SLEEPER_HALF, 0.5),
+    feats = [("まくらぎの端", ("v2_sleeper",), C.SLEEPER_TOP, C.SLEEPER_HALF, 0.5),
              ("道床の上面の端", ("v2_ballast",), C.BALLAST_TOP_Z, C.BALLAST_TOP_HALF, 0.0),
              ("道床の底の端", ("v2_ballast_side",), C.BALLAST_BOTTOM_Z, C.BALLAST_BOTTOM_HALF, 0.0)]
     for label, mat, z, spec_u, along_frac in feats:
@@ -252,7 +250,7 @@ def measure_flat(cells, report):
             continue
         vertical = name in ("d_sw", "d_ne")
         near = ((0, 0), (-1, 0), (1, 0)) if vertical else ((0, 0), (0, 1), (0, -1))
-        for u in (-C.GAUGE_HALF, C.GAUGE_HALF):
+        for u in (-C.rail_offset(name), C.rail_offset(name)):
             hit = n = 0
             for along in np.linspace(0.15, 0.85, 200):
                 px, py = path_points(name, (0, 0), along, u, C.RAIL_TOP)
@@ -263,6 +261,43 @@ def measure_flat(cells, report):
                         hit += 1
                         break
             report.append(f"{name} のレール（左へ {u:+.2f}m）の上の点で、1px 以内がレールの色: {hit} / {n} 点")
+
+
+def rail_pixels(cell):
+    """レールが乗るはずの画素: 中心線（経路から C.rail_offset）が通る画素と、その 1px 下（縦寄りの区間は右）。
+    横寄りの区間は列ごと、縦寄りの区間は行ごとに、画素の中心の所で 1 つ選ぶ。持ち分の菱形の中だけ"""
+    ext = 3.0 / C.path_length(cell)
+    lo = 0.0 if C.is_end(cell) else -ext
+    hi = 1.0 if cell == "single" else 1.0 + ext
+    want = np.zeros((C.CELL, C.CELL), bool)
+    for side in (1, -1):
+        u = side * C.rail_offset(cell)
+        pts = [path_points(cell, (0, 0), a, u, C.RAIL_TOP) for a in np.linspace(lo, hi, 600)]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            flat = abs(x1 - x0) >= abs(y1 - y0) - 1e-6
+            a0, a1, b0, b1 = (x0, x1, y0, y1) if flat else (y0, y1, x0, x1)
+            if a0 > a1:
+                a0, a1, b0, b1 = a1, a0, b1, b0
+            for i in range(int(np.ceil(a0 - 0.5)), int(np.floor(a1 - 0.5)) + 1):
+                j = int(np.floor(b0 + (b1 - b0) * ((i + 0.5 - a0) / (a1 - a0) if a1 > a0 else 0) + 1e-3))
+                for x, y in (((i, j), (i, j + 1)) if flat else ((j, i), (j + 1, i))):
+                    if 0 <= x < C.CELL and 0 <= y < C.CELL:
+                        want[y, x] = True
+    return want & ground_mask()
+
+
+def check_rails(thin_on, report):
+    """細い部品の層で残った画素と、レールが乗るはずの画素を比べる（行き止まりは車止めも同じ層なので除く）。知らせるだけ"""
+    for name, on in thin_on.items():
+        if C.is_end(name):
+            continue
+        want, got = rail_pixels(name), on & ground_mask()
+        near = np.zeros_like(want)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                near |= np.roll(np.roll(want, dy, 0), dx, 1)
+        report.append(f"{name} のレールの画素: 決めた位置 {int(want.sum())}、そのうち出た {int((want & got).sum())}、"
+                      f"外に出た {int((got & ~want).sum())}（2px 以上離れた {int((got & ~near).sum())}）")
 
 
 # ---------------------------------------------------------------- シート・dat・pak
@@ -394,17 +429,19 @@ def main():
     os.makedirs(out_cells, exist_ok=True)
     report = []
     cells = {}
+    thin = {}
     ok = True
     for name in C.CELLS:
         if not os.path.exists(os.path.join(raw, f"{name}.png")):
             raise SystemExit(f"[post] {name} の描いた絵が無い。--only を付けずに一度描く")
-        rgba, nthin, semi = compose_cell(load(os.path.join(raw, f"{name}.png")), load(os.path.join(raw, f"{name}_thin.png")))
+        rgba, thin[name], semi = compose_cell(load(os.path.join(raw, f"{name}.png")), load(os.path.join(raw, f"{name}_thin.png")))
         if not o.flat:
             fix_and_check(rgba, report, name, semi)
-        report.append(f"{name}: 細い部品の層で不透明にした画素 {nthin}")
+        report.append(f"{name}: 細い部品の層で不透明にした画素 {int(thin[name].sum())}")
         Image.fromarray(rgba).save(os.path.join(out_cells, f"{name}.png"))
         cells[name] = rgba
     ok &= check_chain(cells, report)
+    check_rails(thin, report)
     if o.flat:
         measure_flat(cells, report)
         view_cells(cells, os.path.join(C.WORK, "view_cells_flat.png"))

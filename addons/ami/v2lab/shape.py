@@ -113,8 +113,44 @@ def ballast_section(bed=1.0):
     return [(-bottom, C.BALLAST_BOTTOM_Z), (bottom, C.BALLAST_BOTTOM_Z), (top, C.BALLAST_TOP_Z), (-top, C.BALLAST_TOP_Z)]
 
 
-def rail_half_width():
-    return (C.RAIL_OUT - C.RAIL_IN + C.RAIL_DRAW_WIDEN) / 2
+def path_piece(col, cell, name, along_mid, verts, faces, mats, face_mats):
+    """経路に沿った部品。verts は (along, 左への m, 高さ)。物の座標の x が経路に沿って進むように置くので、
+    直線の材質（物の座標の模様）のまま、辺で直線とつながる"""
+    k = C.path_length(cell) / C.TILE_M
+    (px, py), (dx, dy) = C.path_frame(cell, along_mid)
+    s_mid = (along_mid - 0.5) * C.TILE_M
+    lx, ly = px - dx * s_mid * k, py - dy * s_mid * k
+    local = []
+    for a, u, z in verts:
+        (qx, qy), (ex, ey) = C.path_frame(cell, a)
+        rx, ry = qx - ey * u - lx, qy + ex * u - ly
+        local.append(((rx * dx + ry * dy) / k, -rx * dy + ry * dx, z))
+    ob = mesh(col, name, local, faces, mats, face_mats)
+    ob.location = (lx, ly, 0)
+    ob.rotation_euler = (0, 0, math.atan2(dy, dx))
+    ob.scale = (k, 1, 1)
+    return ob
+
+
+def rails(col, cell, a0, a1, steps=1):
+    """レール 2 本。立体の断面ではなく、地面の高さの平らな帯を 2 つ並べる: 頭と、画面で 1px 下（縦寄りの線は右）の側面。
+    帯の幅は画面で 1px なので、縮めて割合で残すと、経路の中心線から C.rail_offset の線が通る画素に 1px の線が出る"""
+    parts = []
+    marks = [a0 + (a1 - a0) * i / steps for i in range(steps + 1)]
+    for s, tag in ((1, "n"), (-1, "s")):
+        u = s * C.rail_offset(cell)
+        for i, (b0, b1) in enumerate(zip(marks, marks[1:])):
+            mid = (b0 + b1) / 2
+            k = C.rail_pixel_shift(C.path_frame(cell, mid)[1])
+            half = 0.5 / abs(k)
+            for part, shift, mat, z in (("head", 0.0, "v2_rail_head", C.RAIL_TOP), ("side", 1.0 / k, "v2_rail_side", C.RAIL_TOP)):
+                c = u + shift
+                verts = [(b0, c - half, z), (b1, c - half, z), (b1, c + half, z), (b0, c + half, z)]
+                ob = path_piece(col, cell, f"rail_{tag}_{part}{i}", mid, verts, [(0, 1, 2, 3)], [mat], [0])
+                ob["v2_thin"] = True  # 細い部品（描いた後に割合で残す層）
+                ob["v2_rail"] = True  # 全部の層には描かない（隣の画素へにじむ。render_tile.py）
+                parts.append(ob)
+    return parts
 
 
 def buffer_stop(col, tag, x_end, s):
@@ -157,65 +193,34 @@ def build_end(col, cell):
     for k, cx in sleeper_xs(b0 + C.SLEEPER_WIDTH, b1 - (C.SLEEPER_WIDTH if single else 0), pitch, C.SLEEPER_WIDTH):
         parts.append(box(col, f"sleeper{k}", cx - C.SLEEPER_WIDTH / 2, cx + C.SLEEPER_WIDTH / 2,
                          -C.SLEEPER_HALF, C.SLEEPER_HALF, C.SLEEPER_BOTTOM, C.SLEEPER_TOP, ["v2_sleeper"], 0, 0))
-    w = rail_half_width()
-    for s, tag in ((1, "n"), (-1, "s")):
-        c = s * C.GAUGE_HALF
-        ob = box(col, f"rail_{tag}", r0, r1, c - w, c + w, C.RAIL_FOOT, C.RAIL_TOP, ["v2_rail_head", "v2_rail_side"], 0, 1)
-        ob["v2_thin"] = True
-        parts.append(ob)
     parts += buffer_stop(col, "a", r0, 1)
     if single:
         parts += buffer_stop(col, "b", r1, -1)
     angle = math.atan2(by - ay, bx - ax)
     for ob in parts:
         ob.rotation_euler = (0, 0, angle)
-    return parts
+    over = 0.0 if single else EXT / C.path_length(cell)
+    return parts + rails(col, cell, 0.0, 1.0 + over)
 
 
 def build_curve(col, cell, steps=24):
-    """曲がり。円弧を細かい区切りに分け、区切りごとの物にする。物の座標の x が経路に沿って進むように置くので、
-    直線の材質（物の座標の模様）のまま、辺で直線とつながる"""
+    """曲がり。円弧を細かい区切りに分け、区切りごとの物にする"""
     length = C.path_length(cell)
     k = length / C.TILE_M
     half = C.TILE_M / 2
 
-    def world(along, u, z):
-        (px, py), (dx, dy) = C.path_frame(cell, along)
-        return (px - dy * u, py + dx * u, z)
-
-    def piece(name, along_mid, verts, faces, mats, fm, thin=False):
-        """verts は (along, u, z)"""
-        (px, py), (dx, dy) = C.path_frame(cell, along_mid)
-        s_mid = (along_mid - 0.5) * C.TILE_M
-        lx, ly = px - dx * s_mid * k, py - dy * s_mid * k
-        local = []
-        for a, u, z in verts:
-            wx, wy, wz = world(a, u, z)
-            rx, ry = wx - lx, wy - ly
-            local.append(((rx * dx + ry * dy) / k, -rx * dy + ry * dx, wz))
-        ob = mesh(col, name, local, faces, mats, fm)
-        ob.location = (lx, ly, 0)
-        ob.rotation_euler = (0, 0, math.atan2(dy, dx))
-        ob.scale = (k, 1, 1)
-        ob["v2_thin"] = thin
-        return ob
+    def piece(name, along_mid, verts, faces, mats, fm):
+        return path_piece(col, cell, name, along_mid, verts, faces, mats, fm)
 
     ext = EXT / length
     marks = [-ext] + [i / steps for i in range(steps + 1)] + [1 + ext]
     sec = ballast_section()
-    w = rail_half_width()
-    rail_sec = {s: [(s * C.GAUGE_HALF - w, C.RAIL_FOOT), (s * C.GAUGE_HALF + w, C.RAIL_FOOT),
-                    (s * C.GAUGE_HALF + w, C.RAIL_TOP), (s * C.GAUGE_HALF - w, C.RAIL_TOP)] for s in (1, -1)}
     parts = []
     for i, (a0, a1) in enumerate(zip(marks, marks[1:])):
         mid = (a0 + a1) / 2
         faces = [(j, (j + 1) % 4, 4 + (j + 1) % 4, 4 + j) for j in range(4)]
-        for name, section, mats, fm, thin in (
-                ("ballast", sec, ["v2_ballast", "v2_ballast_side"], [1, 1, 0, 1], False),
-                ("rail_n", rail_sec[1], ["v2_rail_head", "v2_rail_side"], [1, 1, 0, 1], True),
-                ("rail_s", rail_sec[-1], ["v2_rail_head", "v2_rail_side"], [1, 1, 0, 1], True)):
-            verts = [(a0, u, z) for u, z in section] + [(a1, u, z) for u, z in section]
-            parts.append(piece(f"{name}{i}", mid, verts, faces, mats, fm, thin))
+        verts = [(a0, u, z) for u, z in sec] + [(a1, u, z) for u, z in sec]
+        parts.append(piece(f"ballast{i}", mid, verts, faces, ["v2_ballast", "v2_ballast_side"], [1, 1, 0, 1]))
     count = round(C.SLEEPERS_PER_TILE * k)
     pitch = C.TILE_M / count
     half_w = C.SLEEPER_WIDTH / 2 / length
@@ -227,7 +232,7 @@ def build_curve(col, cell, steps=24):
                 (mid + half_w, C.SLEEPER_HALF), (mid - half_w, C.SLEEPER_HALF)]
         verts = [(a, u, C.SLEEPER_BOTTOM) for a, u in quad] + [(a, u, C.SLEEPER_TOP) for a, u in quad]
         parts.append(piece(f"sleeper{n}", mid, verts, box_faces, ["v2_sleeper"], [0] * 5))
-    return parts
+    return parts + rails(col, cell, -ext, 1 + ext, steps=96)
 
 
 def build(cell="ew"):
@@ -246,7 +251,7 @@ def build(cell="ew"):
     bed = C.DIAG_BED if C.is_diagonal(cell) else 1.0
     parts = []
 
-    # 道床: 上面 ±1.8（高さ −0.25）、底 ±2.4（高さ −0.6）。間は斜面
+    # 道床: 上面 ±1.8、底 ±2.4。高さはほぼ地面（common.py）
     top, bottom = C.BALLAST_TOP_HALF * bed, C.BALLAST_BOTTOM_HALF * bed
     sec = [(-bottom, C.BALLAST_BOTTOM_Z), (bottom, C.BALLAST_BOTTOM_Z),
            (top, C.BALLAST_TOP_Z), (-top, C.BALLAST_TOP_Z)]
@@ -268,18 +273,9 @@ def build(cell="ew"):
                          -C.SLEEPER_HALF * bed, C.SLEEPER_HALF * bed, C.SLEEPER_BOTTOM, C.SLEEPER_TOP,
                          ["v2_sleeper"], 0, 0))
 
-    # レール: 中心 ±0.75、頭の幅 0.1、頭の高さ 0。斜めでも実寸。描く幅は RAIL_DRAW_WIDEN だけ両側へ広げられる
-    w = (C.RAIL_OUT - C.RAIL_IN + C.RAIL_DRAW_WIDEN) / 2
-    for s, tag in ((1, "n"), (-1, "s")):
-        c = s * C.GAUGE_HALF
-        parts.append(box(col, f"rail_{tag}", x0, x1, c - w, c + w, C.RAIL_FOOT, C.RAIL_TOP,
-                         ["v2_rail_head", "v2_rail_side"], 0, 1))
-
     place(parts, cell)
-    for ob in parts:
-        if ob.name.startswith("rail_"):
-            ob["v2_thin"] = True  # 細い部品（描いた後に割合で残す層）
-    return parts
+    # レール: 経路の長さの外へも、道床と同じだけ延ばす
+    return parts + rails(col, cell, -ext / length, 1 + ext / length)
 
 
 if __name__ == "__main__":

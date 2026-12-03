@@ -200,7 +200,12 @@ def main():
         saved = None
         if opt["flat"]:
             saved = swap(parts, lambda ob, m: flat_material(m.name, C.FLAT_COLORS.get(m.name, (1, 1, 1))))
+        # レールは細い部品の層だけで描く（全部の層にも描くと、覆いが半分に満たない隣の画素へ色がにじむ）
+        for ob in parts:
+            ob.hide_render = bool(ob.get("v2_rail"))
         render_to(os.path.join(out, f"{cell}.png"))
+        for ob in parts:
+            ob.hide_render = False
         # 細い部品だけの層: ほかの物を holdout にする（透明になるが、落とす影は残る。way-addon.md の 8.2.1）
         s2 = swap(parts, lambda ob, m: m if ob.get("v2_thin") else hold)
         render_to(os.path.join(out, f"{cell}_thin.png"))
