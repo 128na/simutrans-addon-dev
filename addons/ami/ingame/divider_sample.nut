@@ -1,4 +1,4 @@
-// AMI の中央分離帯つきの壁（ami_wall_road_front_divider・ami_wall_road_center_divider・ami_wall_road_twin_divider。#118）の見本。
+// AMI の中央分離帯つきの壁（ami_wall_road_front_divider・ami_wall_road_center_divider・ami_wall_road_twin_divider（#118）・back_divider（#498））の見本。
 // 道路を 2 タイル並べた 4 車線の、手前のタイルに分離帯つきの壁を重ねる。道路 2 種（幹線道路・高速道路。ROADS）それぞれに、種類ごとに SPACING ずつ南へ敷く。
 // 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は一帯を降雪に塗り直す（地形を変えたタイルはその場で塗り直す）。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/divider_sample.nut を付ける（撮る場所は sample_spots.sh の DIVIDER_SPOTS）。
@@ -13,7 +13,9 @@
 //   PE 高架の 4 車線: y=0・1 に高架の版 back・front と、壁 back・front_divider（x=18〜28）
 //   R  4 車線の輪（カーブ）: 外の輪 (18,4)-(26,10)、内の輪 (19,5)-(25,9)。北・西の辺は外が back・内が front、南・東の辺は外が front・内が back。
 //      README の「遊ぶ人向けの敷き方」のとおり、way は東西の辺を先に・南北の辺を角まで後から、壁は南北の辺を角まで先に・東西の辺を後から敷く。
-//      ただし front_divider の東西の辺は、角が back の所（外の南西・内の北東）の 1 つ手前で止める（速いので角を置き換えるため）
+//      ただし front_divider の東西の辺は、角が back の所（外の南西・内の北東）の 1 つ手前で止める（速いので角を置き換えるため）。
+//      内の北東の角には、壁の後で back_divider を 1 タイル重ねる（#498）。分離帯が 1 辺ぶん突き出さないように、
+//      外の北東の角と南隣の 2 タイル (26,4)・(26,5)、外の南西の角の東隣 (19,10) は、front_divider でなく壁 front にする
 //   PD 近い斜め: (32,0) から南東へ 5 段、奥の線に back と壁 back、1 タイル東の手前の線に front と front_divider。
 //      分け合うタイル（way 2 本）の way-object を twin_divider に置き換え、壁を敷き直す（road_struct_sample.nut の W2 と同じ敷き方）
 local ROADS = ["ami_road_trunk", "ami_road_expressway"];  // 一般道路は基盤・高架が single だけ（#260）なので、複線の見本を敷かない
@@ -89,7 +91,7 @@ function lay(name, ox, oy) {
     ed[v] <- way_desc_x(name + "_elev_" + v);
     if (!bd[v].is_valid() || !ed[v].is_valid()) return name + "_base/elev_" + v + " desc=[missing]\n";
   }
-  foreach (v in ["back", "front_divider", "center_divider", "twin_divider"]) {
+  foreach (v in ["back", "front", "back_divider", "front_divider", "center_divider", "twin_divider"]) {
     od[v] <- wayobj_desc_x("ami_wall_road_" + v);
     if (!od[v].is_valid()) return "ami_wall_road_" + v + " desc=[missing]\n";
   }
@@ -130,18 +132,26 @@ function lay(name, ox, oy) {
   // R（輪）: 辺ごとに [x0, y0, x1, y1, 版]。版が front の辺に front_divider、back の辺に壁 back を重ねる
   local ew = [[18, 4, 26, 4, "back"], [18, 10, 26, 10, "front"], [19, 5, 25, 5, "front"], [19, 9, 25, 9, "back"]];
   // 壁の東西の辺: front_divider（1010）は壁 back（1000）より速く、角の back を置き換えるので、角が back の辺（外の南西・内の北東）の手前で止める
-  local ew_wo = [[18, 4, 26, 4, "back"], [19, 10, 26, 10, "front"], [19, 5, 24, 5, "front"], [19, 9, 25, 9, "back"]];
+  // 外の北東の角と南隣、外の南西の角の東隣は、分離帯の無い壁 front（"plain"。#498）。外の北の辺の壁 back は角の 1 つ手前で止める
+  local ew_wo = [[18, 4, 25, 4, "back"], [19, 10, 19, 10, "plain"], [20, 10, 26, 10, "front"], [19, 5, 24, 5, "front"], [19, 9, 25, 9, "back"]];
   local ns = [[18, 4, 18, 10, "back"], [26, 4, 26, 10, "front"], [19, 5, 19, 9, "front"], [25, 5, 25, 9, "back"]];
-  local wo_of = function(v) { return v == "front" ? od["front_divider"] : od["back"]; };
+  local ns_wo = [[18, 4, 18, 10, "back"], [26, 4, 26, 5, "plain"], [26, 6, 26, 10, "front"], [19, 5, 19, 9, "front"], [25, 5, 25, 9, "back"]];
+  local wo_of = function(v) { return v == "front" ? od["front_divider"] : v == "plain" ? od["front"] : od["back"]; };
   foreach (e in ew) s += r("R way ew", command_x.build_way(pl, c(e[0], e[1]), c(e[2], e[3]), bd[e[4]], true));
   foreach (e in ns) s += r("R way ns", command_x.build_way(pl, c(e[0], e[1]), c(e[2], e[3]), bd[e[4]], true));
-  foreach (e in ns) s += r("R wall ns", command_x.build_wayobj(pl, c(e[0], e[1]), c(e[2], e[3]), wo_of(e[4])));
+  foreach (e in ns_wo) s += r("R wall ns", command_x.build_wayobj(pl, c(e[0], e[1]), c(e[2], e[3]), wo_of(e[4])));
   foreach (e in ew_wo) s += r("R wall ew", command_x.build_wayobj(pl, c(e[0], e[1]), c(e[2], e[3]), wo_of(e[4])));
-  // 角は南北の辺の版（外の輪: 北西・南西が back、北東・南東が front_divider。内の輪は逆）
-  s += expect(name + " R nw", ox + 18, oy + 4, "ami_wall_road_back") + expect(name + " R ne", ox + 26, oy + 4, "ami_wall_road_front_divider");
+  // 内の北東の角は、壁 back の上に back_divider を重ねる
+  s += r("R corner", command_x.build_wayobj(pl, c(25, 5), c(25, 5), od["back_divider"]));
+  // 置き換えると両隣の壁の接続が切れて端の壁が立つので、角まで敷き直す（角は速い back_divider のまま残る）
+  s += r("R corner relay w", command_x.build_wayobj(pl, c(24, 5), c(25, 5), od["front_divider"]));
+  s += r("R corner relay s", command_x.build_wayobj(pl, c(25, 6), c(25, 5), od["back"]));
+  // 角は南北の辺の版（外の輪: 北西・南西が back、南東が front_divider、北東が front。内の輪は逆で、北東は back_divider）
+  s += expect(name + " R ne south", ox + 26, oy + 5, "ami_wall_road_front") + expect(name + " R sw east", ox + 19, oy + 10, "ami_wall_road_front");
+  s += expect(name + " R nw", ox + 18, oy + 4, "ami_wall_road_back") + expect(name + " R ne", ox + 26, oy + 4, "ami_wall_road_front");
   s += expect(name + " R sw", ox + 18, oy + 10, "ami_wall_road_back") + expect(name + " R se", ox + 26, oy + 10, "ami_wall_road_front_divider");
   s += expect(name + " R inner nw", ox + 19, oy + 5, "ami_wall_road_front_divider") + expect(name + " R inner se", ox + 25, oy + 9, "ami_wall_road_back");
-  s += expect(name + " R inner ne", ox + 25, oy + 5, "ami_wall_road_back") + expect(name + " R inner sw", ox + 19, oy + 9, "ami_wall_road_front_divider");
+  s += expect(name + " R inner ne", ox + 25, oy + 5, "ami_wall_road_back_divider") + expect(name + " R inner sw", ox + 19, oy + 9, "ami_wall_road_front_divider");
   // PD（近い斜め）
   local dx = 32;
   s += r("PD back", stair(bd["back"], ox + dx, oy, 5));

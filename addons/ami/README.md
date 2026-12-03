@@ -34,7 +34,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | トンネル専用の way | FFU の線路 `ami_rail_ffu`、そのトンネル `ami_rail_ffu_tunnel`（#477。[「FFU の作り」](docs/objects/rail.md)）。地下の道路 `ami_road_general_under`・`ami_road_expressway_under`、そのトンネル `<way の名前>_tunnel`（#478。[「地下の道路の作り」](docs/objects/road.md)） |
 | 路面表示 | `ami_mark_<種類>`（`lane4`・`junction2`・`junction2_t`・`junction4_in`・`junction4_out`・`junction4_c`、6 車線の `lane6_a`・`lane6_b`・`lane6_m`・`junction6_in`・`junction6_out`・`junction6_m`・`junction6_c`。一般道路に重ねる。#187・#189。[「路面表示の作り」](docs/objects/marking.md)）。高速道路の分岐・合流は `diverge_main`・`diverge_ramp`・`merge_main`・`merge_ramp`（高速道路に重ねる。#188。[「高速道路の分岐・合流の路面表示の作り」](docs/objects/marking.md)）。路面の色は `paving_red`・`paving_blue`・`paving_green`・`paving_red_striped`、黄色の中央線は `center_yellow`（一般道路に重ねる。#313。[「路面の色と黄色の中央線の作り」](docs/objects/marking.md)）。ラウンドアバウトは `roundabout`（3×3 の輪の一般道路に重ねる。#372。[「ラウンドアバウトの路面表示の作り」](docs/objects/marking.md)） |
 | 線路の壁 | `ami_wall_rail_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）、架線つきは `ami_wall_rail_<版>_catenary`（`center` は架線と、行き止まりの端の壁だけ）。近い斜めの分け合うタイル用に `ami_wall_rail_twin`（壁だけ。[「壁の敷き方」](docs/objects/rail.md)）と `ami_wall_rail_twin_catenary`（架線つき。[「架線の作り」](docs/objects/rail.md)） |
-| 道路の壁 | `ami_wall_road_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）。カーブの形ごとの `single` の壁 `ami_wall_road_single_arc`（一般道路の円弧用）・`ami_wall_road_single_ell`（生活道路の L 字用。#260）。近い斜めの分け合うタイル用に `ami_wall_road_twin`（名前は確定。2026-11-19、ユーザーの決定。[「道路の壁・高架・橋脚・橋・トンネルの作り」](docs/objects/road.md)）。中央分離帯つきは `ami_wall_road_front_divider`・`ami_wall_road_center_divider`・`ami_wall_road_twin_divider`（[「中央分離帯の作り」](docs/objects/roadside.md)） |
+| 道路の壁 | `ami_wall_road_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）。カーブの形ごとの `single` の壁 `ami_wall_road_single_arc`（一般道路の円弧用）・`ami_wall_road_single_ell`（生活道路の L 字用。#260）。近い斜めの分け合うタイル用に `ami_wall_road_twin`（名前は確定。2026-11-19、ユーザーの決定。[「道路の壁・高架・橋脚・橋・トンネルの作り」](docs/objects/road.md)）。中央分離帯つきは `ami_wall_road_front_divider`・`ami_wall_road_center_divider`・`ami_wall_road_back_divider`・`ami_wall_road_twin_divider`（[「中央分離帯の作り」](docs/objects/roadside.md)） |
 | 橋脚・歩道 | `ami_pier_rail`（門型は `ami_pier_rail_gate`）・`ami_pier_road`・`ami_sidewalk`。歩道の種類は `ami_sidewalk_<舗装>`（`asphalt`・`brick`・`tile`）、高架の歩道は `ami_sidewalk_elev`（#119） |
 | 歩道の柵 | `ami_wall_sidewalk_<版>`（`single`・`back`・`front`。#119。名前は作業者が決めた。ユーザーが PR で確かめる） |
 | 電柱 | `ami_sidewalk_pole_<版>`（電柱だけ）・`ami_wall_sidewalk_<版>_pole`（柵つき。#120） |
@@ -97,7 +97,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 |---|---|---|
 | 線路の壁と架線 | way-object。架線つき（電化）の `single`・`back`・`center`（架線だけ）・`front` と、壁だけの `single`・`back`・`center`（行き止まりの端の壁だけ）・`front` | `ami_wall_rail_*`・`ami_wall_rail_*_catenary` |
 | 路面軌道の架線 | way-object（電化）。歩道の片側の柱と腕に、線路の架線の線（#376。橋・トンネル・高架は無い） | `ami_tram_catenary` |
-| 道路の壁 | way-object。`single`・`back`・`front`。中央分離帯つきの `front_divider`・`center_divider`・`twin_divider`（#118） | `ami_wall_road_*` |
+| 道路の壁 | way-object。`single`・`back`・`front`。中央分離帯つきの `front_divider`・`center_divider`・`back_divider`（#498）・`twin_divider`（#118） | `ami_wall_road_*` |
 | 橋脚 | 高架の真下の地面に敷く、別の waytype の way。線路用（単柱と門型）と道路用 | `ami_pier_rail`・`ami_pier_rail_gate`・`ami_pier_road` |
 | 歩道 | 道路の隣のタイルに敷く、別の waytype の way。舗装の種類と高架の版がある | `ami_sidewalk`・`ami_sidewalk_<舗装>`・`ami_sidewalk_elev` |
 | 歩道の柵 | 歩道に重ねる way-object。`single`・`back`・`front` | `ami_wall_sidewalk_*` |
@@ -151,7 +151,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 - 歩道は船のメニューにある（waytype が `water`）。道路の隣のタイルに敷く
 - 盛土は路面軌道のメニューにある（waytype が `tram_track`）。高架の北・西の脇に `back`（札は 後）、南・東の脇に `front`（札は 前）を敷く。輪にして台を作るときは、北東・南西の角に `front` を後から敷く（[「盛土の作り」](docs/objects/roadside.md)）
 - 電柱は船のメニューの way-object にある（札は 柱 と版。柵なしと柵つきは札が同じで、名前で見分ける）。電柱だけを立てるときは、柱を立てたい側（道路の側など）の版を選ぶ。柵の歩道に立てるときは、同じ版の柵つきの電柱を重ねる（柵が置き換わる）。同じ版を並べると電線がつながる（[「電柱の作り」](docs/objects/roadside.md)）
-- 中央分離帯は道路のメニューの壁（way-object）にある（札は 分前・分中・分双）。4 車線は、奥のタイルに基盤の版 `back` と壁 `back`、手前のタイルに基盤の版 `front` と `front_divider` を敷く。輪にするときは、東西の辺の `front_divider` を、角が `back` のタイルの 1 つ手前で止める（[「中央分離帯の作り」](docs/objects/roadside.md)）
+- 中央分離帯は道路のメニューの壁（way-object）にある（札は 分前・分中・分後・分双）。4 車線は、奥のタイルに基盤の版 `back` と壁 `back`、手前のタイルに基盤の版 `front` と `front_divider` を敷く。輪にするときは、東西の辺の `front_divider` を、角が `back` のタイルの 1 つ手前で止める。内の輪の北東の角には `back_divider` を重ねて両隣の壁を角まで敷き直し、外の輪の北東の角とその南隣、南西の角の東隣は壁 `front` にする（`front_divider` の上に壁を重ねても置き換わらないので、先に外すか、そこを避けて敷く。[「中央分離帯の作り」](docs/objects/roadside.md)）
 - 多車線と交差点の白線は、路面軌道のメニューの路面表示（札は 奥・前・交・丁・入・出）を、一般道路に重ねて敷く。路面軌道・線路のタイルには置かない。手順は[「路面表示の作り」](docs/objects/marking.md)
 - 高速道路の分岐・合流の白線は、同じメニューの路面表示（札は 分・岐・合・流）を、高速道路と、その左のランプの列に重ねて敷く。手順は[「高速道路の分岐・合流の路面表示の作り」](docs/objects/marking.md)
 - 操車場は線路のメニュー（駅の道具）にある。地上の直線の線路の上に建てると、乗客も郵便も扱わない駅になり、列車を止めておける。乗客の駅の隣に建てると、その駅の一部になる（[「操車場の作り」](docs/objects/depot.md)）
@@ -404,7 +404,7 @@ PORT=47300 bash ingame/game.sh STOP
 |---|---|---|
 | 線路 新（ballast・concrete・ladder・slab・wood） | 8, 22, 36, 50, 64 | way、基盤 4 版（single・back・center・front）＋同じ版の壁、同じ 4 版＋架線つきの壁、高架 4 版（壁・橋脚つき）、橋、トンネル、複線の壁（single の上に twin・twin 架線） |
 | 線路 旧描画位置（`_old`。wood を除く 4 種） | 78, 92, 106, 120 | 同上 |
-| 道路（local・general・trunk・expressway） | 134, 148, 162, 176 | way、基盤 4 版＋壁、基盤＋複線の壁、中央分離帯つきの壁 3 種、高架 4 版、橋、トンネル |
+| 道路（local・general・trunk・expressway） | 134, 148, 162, 176 | way、基盤 4 版＋壁、基盤＋複線の壁、中央分離帯つきの壁 4 種、高架 4 版、橋、トンネル |
 | 路面軌道・橋脚・歩道 | 190 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は行の東の端）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front）、トンネル専用の way を尾根に掘って敷くトンネル 3 つ（`ami_rail_ffu_tunnel`、`ami_road_general_under_tunnel`、`ami_road_expressway_under_tunnel`） |
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（212）、道路標識（314）、横断歩道の標識（416） |
 | 路面表示・操車場・運河 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、高速道路の分岐・合流（212）、操車場（314）、運河（416） |

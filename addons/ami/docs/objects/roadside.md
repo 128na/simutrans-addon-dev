@@ -145,17 +145,23 @@
 
 ## 中央分離帯の作り（#118）
 
-4 車線（道路を 2 タイル並べた道）の上下線の境に立てる、縁石の帯とガードレール。手前のタイル（東西の道なら南、南北の道なら東）に重ねる壁の way-object で、奥の側壁の位置（2 タイルの境）に立つ（2026-11-21、ユーザーの指定）。手本は iss の中央分離帯（`../refs/iss/src/way-object/road/center_divider_1.dat`・`wall_with_center_divider.dat`。タイルの辺に沿う細いガードレール）。
+4 車線（道路を 2 タイル並べた道）の上下線の境に立てる、縁石の帯とガードレール。手前のタイル（東西の道なら南、南北の道なら東）に重ねる壁の way-object で、奥の側壁の位置（2 タイルの境）に立つ（2026-11-21、ユーザーの指定。輪の角に使う `back_divider` だけは、奥の版のタイルに重ねて手前の側に立つ。#498）。手本は iss の中央分離帯（`../refs/iss/src/way-object/road/center_divider_1.dat`・`wall_with_center_divider.dat`。タイルの辺に沿う細いガードレール）。
 
 - 版:
   - `ami_wall_road_front_divider`: 手前の側壁と、奥の側壁の位置の分離帯。壁で囲んだ 4 車線の手前のタイル（基盤の版 `front`）に重ねる。奥のタイルは今までどおり基盤の版 `back` と壁 `ami_wall_road_back`
   - `ami_wall_road_center_divider`: 分離帯だけ（側壁なし。行き止まりの端の壁は `center` と同じく持つ）。壁の無い 4 車線（基盤の版 `center` を 2 本）の手前のタイルや、3 本以上並べた道の中ほどのタイルに重ねる
+  - `ami_wall_road_back_divider`: 奥の側壁と、手前の側の位置の分離帯（#498）。4 車線の直角の曲がりで、内の角が `back` のタイルに 1 タイルだけ重ねる（下の「4 車線の輪」）。手本は iss の `iss_or_side_wall_back_and_center_divider_front`（`wall_with_center_divider.dat`）
   - `ami_wall_road_twin_divider`: 近い斜めの分け合うタイル用。西の線（`nw`・`sw`）は `back` の壁、東の線（`ne`・`se`）は `front_divider` の絵。敷き方は `ami_wall_road_twin` と同じ（`back`・`front_divider` を敷いた後に分け合うタイルへ 1 タイルずつ重ね、`back`・`front_divider` を敷き直す）
-- 形: 側壁の位置（経路から `EXPWY_WALL_U` の少し内〜側壁の外の面）に低い縁石の帯を置き、帯の中心に両面のガードレール（2 枚の板と支柱）を立てる。寸法は `tools/blender/sheetlib/road_parts.py` の `MEDIAN_*`。側壁と同じく、T字・十字では横切る道の車道の分を削って開け、斜め・坂・高架でも側壁と同じ位置を通る（見本で見た）。1 タイル（どこにもつながらない way）には立てない（十字と同じ経路で作るので、角の切れ端が点で残った）。左右の両側に作り、壁の版を選ぶ処理（`sheetlib.py` の `select_walls`）が奥の側の 1 本だけを残す（奥の絵に描く）。設定は `blender/render.py` の `ROAD_DIVIDER_LABEL` の所、値は `blender/ami_dat.py` の `DIVIDER_VALUES`
-- 4 車線の輪（直角の曲がり。見本の区画 R、`docs/divider118_GE_R.png`）: 外の輪は北・西の辺が `back`、南・東の辺が `front`、内の輪は逆にする。角のタイルは南北の辺の版（[「遊ぶ人向けの敷き方」](../../README.md)）。壁は南北の辺を角まで先に敷き、東西の辺を後から敷くが、`front_divider`（1010）は壁 `back`（1000）より速く、角の `back` を置き換えてしまう。東西の辺の `front_divider` は、角が `back` のタイル（外の輪の南西・内の輪の北東）の 1 つ手前で止める。こう敷くと、北西・南東・南西の角では分離帯が角に沿って曲がる。北東の角（内の輪の角が `back`）では、分離帯が角の 1 タイルで途切れる（内の輪の北の辺の分離帯が角の手前で終わり、外の輪の東の辺の分離帯が角の次のタイルから始まる）
+- 形: 側壁の位置（経路から `EXPWY_WALL_U` の少し内〜側壁の外の面）に低い縁石の帯を置き、帯の中心に両面のガードレール（2 枚の板と支柱）を立てる。寸法は `tools/blender/sheetlib/road_parts.py` の `MEDIAN_*`。側壁と同じく、T字・十字では横切る道の車道の分を削って開け、斜め・坂・高架でも側壁と同じ位置を通る（見本で見た）。1 タイル（どこにもつながらない way）には立てない（十字と同じ経路で作るので、角の切れ端が点で残った）。左右の両側に作り、壁の版を選ぶ処理（`sheetlib.py` の `select_walls`）が奥の側の 1 本だけを残す（奥の絵に描く）。`back_divider` だけは逆に、手前の側の 1 本を残す（描き分けの `median_near`。手前の絵に描く）。設定は `blender/render.py` の `ROAD_DIVIDER_LABEL` の所、値は `blender/ami_dat.py` の `DIVIDER_VALUES`
+- 4 車線の輪（直角の曲がり。見本の区画 R、`docs/divider118_GE_R.png`）: 外の輪は北・西の辺が `back`、南・東の辺が `front`、内の輪は逆にする。角のタイルは南北の辺の版（[「遊ぶ人向けの敷き方」](../../README.md)）。壁は南北の辺を角まで先に敷き、東西の辺を後から敷くが、`front_divider`（1010）は壁 `back`（1000）より速く、角の `back` を置き換えてしまう。東西の辺の `front_divider` は、角が `back` のタイル（外の輪の南西・内の輪の北東）の 1 つ手前で止める。4 角で分離帯をつなぐには、次も要る（#498。画像は `docs/divider498_GE_corners.png`・`divider498_GS_corners.png`。左が直す前）
+  - 内の輪の北東の角: 壁を敷いた後、`back_divider` を角の 1 タイルに重ねる。置き換えると両隣の壁の接続が切れて端の壁が立つので（[way-addon.md](../../../../docs/reference/way-addon.md) の 10 章の「置き換えで消えるつながり」）、両隣の区間を角まで敷き直す
+  - 外の輪の北東の角と、その南隣のタイル: `front_divider` でなく壁 `front` にする（分離帯が 1 辺ぶん突き出すため）
+  - 外の輪の南西の角の東隣のタイル: 同じ理由で壁 `front` にする
+  - 壁の無い 4 車線（`center_divider`）の輪は、北東の角で分離帯が 1 タイル途切れたまま（`back_divider` は奥の側壁つきなので使えない。画像は `docs/divider498_GE_nowall.png`、[v1 の制限](../v1-known-limitations.md)）
+  - 見本の `[check]` は物の名前だけを比べる。両隣の敷き直しを忘れて端の壁が立つ崩れは、画面でしか分からない
 - 値: 速さ 1010（`twin_divider` は 1011）、費用 3000、維持費 60、登場 1900（#110 の一覧）。速さが壁（1000）・`twin`（1001）より大きいので、壁の上に Ctrl を押さずに重ねると分離帯つきに置き換わる。逆に、分離帯つきの上に壁を敷いても置き換わらない（外してから敷く。[way-addon.md](../../../../docs/reference/way-addon.md) の 10 章）
 - 見本: `ingame/divider_sample.nut`（撮る場所は `ingame/sample_spots.sh` の `DIVIDER_SPOTS`）。幹線道路と高速道路で（一般道路は基盤・高架が `single` だけなので敷かない。#260）、東西の 4 車線と壁の無い道路の十字（P2）、南北の 4 車線の坂（PN）、壁の無い 4 車線（P0）、3 本並べた道（P3）、高架（PE）、4 車線の輪（R）、近い斜め（PD）を温暖側と降雪側に敷く。残った way-object を `[check]` の行で期待と比べる（違えば返り値の先頭が `check`）
-- ADR 0008 との違い（2026-11-21、ユーザーの指定による。決めた理由は [ADR 0010](../../../../docs/adr/0010-ami-divider-between-two-road-tiles.md)）: ADR は「分離帯だけの版を道路の `center` に置く」としていたが、分離帯の位置を 1 タイルの中心線でなく 2 タイルの境にしたので、版は `front_divider`・`center_divider`（と `twin_divider`）にした。`single_divider`・`back_divider` は作らない（1 タイルの道の中心線の分離帯は、一般の道路には要らない）
+- ADR 0008 との違い（2026-11-21、ユーザーの指定による。決めた理由は [ADR 0010](../../../../docs/adr/0010-ami-divider-between-two-road-tiles.md)）: ADR は「分離帯だけの版を道路の `center` に置く」としていたが、分離帯の位置を 1 タイルの中心線でなく 2 タイルの境にしたので、版は `front_divider`・`center_divider`（と `twin_divider`）にした。`single_divider` は作らない（1 タイルの道の中心線の分離帯は、一般の道路には要らない）。`back_divider` は、はじめ同じ理由で作らなかったが、4 車線の輪の角を描くために足した（#498。2026-12-03、ユーザーの決定。判断 209）
 - 後から足せるもの（今は作らない）: 植え込みの分離帯、暫定 2 車線の高速道路用の、1 タイルの中心線に立てる簡易な柵・ワイヤーの分離帯
 
 ## 斜張橋の作り（#382）

@@ -1,6 +1,6 @@
-# ADR: AMI の中央分離帯は、4 車線の 2 タイルの境（手前のタイルの奥の側壁の位置）に立て、版は front_divider・center_divider・twin_divider にする
+# ADR: AMI の中央分離帯は、4 車線の 2 タイルの境（手前のタイルの奥の側壁の位置）に立て、版は front_divider・center_divider・back_divider・twin_divider にする
 
-> ステータス: Accepted (2026-11-21)
+> ステータス: Accepted (2026-11-21)。2026-12-03 に `back_divider` を足した（判断 209、ユーザーの決定。[#498](https://github.com/128na/simutrans-addon-dev/issues/498)）
 > 由来: [#118](https://github.com/128na/simutrans-addon-dev/issues/118)（中央分離帯）・[PR #143](https://github.com/128na/simutrans-addon-dev/pull/143)・[ADR 0008](0008-ami-scope-second-phase.md)
 
 ## 背景と問題
@@ -25,12 +25,14 @@ ADR 0008 の「景観・補助」は、中央分離帯について次のよう�
 
 ADR 0008 の中央分離帯の項目のうち、分離帯の位置と版の構成を、次のとおり置き換える。
 
-- 分離帯は 2 タイルの境に立てる。手前のタイルに重ねる way-object の、奥の側壁の位置に立てる。
-- 版は次の 3 つにする。
+- 分離帯は 2 タイルの境に立てる。手前のタイルに重ねる way-object の、奥の側壁の位置に立てる（`back_divider` だけは、奥の版のタイルに重ねて手前の側に立てる）。
+- 版は次の 4 つにする。
   - `ami_wall_road_front_divider`: 手前の側壁と分離帯
   - `ami_wall_road_center_divider`: 分離帯だけ
+  - `ami_wall_road_back_divider`: 奥の側壁と、手前の側の位置の分離帯（2026-12-03 に追加。判断 209）
   - `ami_wall_road_twin_divider`: 近い斜め用
-- 1 タイルの中心線の分離帯（`single_divider`・`back_divider` を含む）は作らない。
+- 1 タイルの中心線の分離帯（`single_divider` を含む）は作らない。
+- `back_divider` は、はじめ「1 タイルの中心線の分離帯は要らない」に含めて作らないと決めていた。2026-12-03、ユーザーの決定（判断 209）で足した。理由は、4 車線の輪の北東の角（内の輪の角が `back`）で、内側の壁と分離帯を 1 タイルに描くため。1 タイルの中心線の分離帯を作る変更ではない。
 
 壁と分離帯を 1 つの way-object にまとめること、`_divider` で終わる名前、pak（`ami_extra`）は、ADR 0008 のまま変えない。
 
@@ -50,7 +52,7 @@ ADR 0008 の中央分離帯の項目のうち、分離帯の位置と版の構�
 - 4 車線は、奥のタイルに今までどおりの壁 `back`、手前のタイルに `front_divider` を敷く。分離帯つきは壁より速い（1010 と 1000）ので、敷く順番に決まりが要る。
   - 輪にするとき、壁と同じ順番（南北の辺を先、東西の辺を後）では、角の `back` が置き換わる。
   - そのため、東西の辺の `front_divider` を、角が `back` のタイルの 1 つ手前で止める。
-  - 輪の北東の角では、分離帯が 1 タイル途切れる。
+  - 輪の北東の角は、内の角に `back_divider` を重ねてつなぐ（2026-12-03）。壁の無い輪の同じ角は、分離帯が 1 タイル途切れる。
   - 作りと敷き方は `addons/ami/README.md` の「中央分離帯の作り」。
 - ADR 0003 の「道路の `center` に way-object を置かない」の例外は、`center_divider` に引き継ぐ。
 - 再検討のきっかけ:
