@@ -1,0 +1,342 @@
+"""描いた後（Blender の外。Pillow と numpy）: 縮める → 細い部品を重ねる → 透過を 0/255 に → 持ち分の菱形で切る →
+検査 → シートの PNG・dat → makeobj → 確かめの画像。
+
+  python -X utf8 addons/ami/v2lab/post.py [--flat] [--no-pak]
+
+入力は v2lab/work/raw/（--flat は raw_flat/）。出力は v2lab/work/ の下:
+  <SHEET>.png・<SHEET>.dat・<SHEET>.pak … ゲームに入れる物（pak256）
+  cells/<セル>.png                        … 切ったセル（RGBA）
+  view_cells.png                          … セルを 4 倍に拡大し、今の AMI の 256 のセルと並べた物
+  view_chain.png                          … 直線を 3 枚つないだ物（2 倍）
+  check.txt                               … 検査の結果（--flat では寸法の測り）
+"""
+import argparse
+import os
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common as C  # noqa: E402
+
+AMI_DIR = os.path.dirname(C.HERE)  # addons/ami
+AMI256_SHEET = os.path.join(AMI_DIR, "src256", "ami_rail_ballast.png")
+AMI256_CELLS = {"ns": (0, 2), "ew": (0, 3)}  # ami_rail_ballast.dat の image[ns]・[ew]（行, 列）。セル 512・オフセット −128,−64
+GRASS = (88, 120, 64)
+
+# ---------------------------------------------------------------- 画面への投影（render_tile.py のカメラと同じ）
+_R = np.array([0.5 ** 0.5, 0.5 ** 0.5, 0.0])                       # 画面の右
+_U = np.array([-0.5 * 0.5 ** 0.5, 0.5 * 0.5 ** 0.5, 3 ** 0.5 / 2])  # 画面の上
+
+
+def project(x, y, z):
+    """世界の点（m。x 東・y 北・z 上、原点はタイルの中心の地面）→ セルの画素（左上が 0、画素の中心は +0.5）"""
+    p = np.array([x, y, z])
+    return C.ANCHOR[0] + C.PX_PER_M * p.dot(_R), C.ANCHOR[1] - C.PX_PER_M * p.dot(_U)
+
+
+def load(path):
+    return np.asarray(Image.open(path).convert("RGBA"), dtype=np.float64) / 255.0
+
+
+def shrink(a, k):
+    """面積で 1/k に縮める（アルファを掛けた色で平均し、戻す）"""
+    h, w = a.shape[0] // k, a.shape[1] // k
+    pm = a.copy()
+    pm[..., :3] *= pm[..., 3:4]
+    pm = pm.reshape(h, k, w, k, 4).mean(axis=(1, 3))
+    out = pm.copy()
+    al = out[..., 3:4]
+    out[..., :3] = np.where(al > 0, pm[..., :3] / np.maximum(al, 1e-9), 0)
+    return out
+
+
+def ground_mask():
+    """持ち分: 地面の菱形（pak256 の地面と同じ決まり。列ごとに、列の中心で上の辺と下の辺を引き、上 <= y < 下 を塗る）"""
+    m = np.zeros((C.CELL, C.CELL), bool)
+    cx, cy = C.ANCHOR
+    hw, hh = C.CELL / 2, C.CELL / 4
+    for x in range(C.CELL):
+        d = abs(x + 0.5 - cx) / hw * hh
+        top, bot = cy - hh + d, cy + hh - d
+        ys = np.arange(C.CELL) + 0.5
+        m[:, x] = (ys >= top) & (ys < bot)
+    return m
+
+
+def compose_cell(full, thin):
+    """全部の層に、細い部品の層を割合（THIN_ALPHA）で重ね、透過を 0/255 に切って、菱形の外を消す"""
+    a = shrink(full, C.SUPER)
+    t = shrink(thin, C.SUPER)
+    thin_on = t[..., 3] >= C.THIN_ALPHA / 255.0
+    if os.environ.get("V2_NO_THIN") == "1":  # 比べるとき: 細い部品の層を重ねない
+        thin_on[:] = False
+    a[thin_on, :3] = t[thin_on, :3]
+    a[thin_on, 3] = 1.0
+    opaque = a[..., 3] >= C.ALPHA_THRESHOLD / 255.0
+    a[..., 3] = np.where(opaque, 1.0, 0.0)
+    a[~ground_mask(), 3] = 0.0
+    rgba = np.clip(np.rint(a * 255), 0, 255).astype(np.uint8)
+    rgba[rgba[..., 3] == 0, :3] = 0
+    return rgba, int(thin_on.sum())
+
+
+# ---------------------------------------------------------------- 検査
+def special_colors():
+    vals = [0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF,
+            0x7B5803, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xFFF90D,
+            0x57656F, 0x7F9BF1, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3, 0xC9C9C9,
+            0xDFDFDF, 0xE3E3FF, 0xC1B1D1, 0x4D4D4D, 0xFF017F, 0x0101FF]  # tools/blender/sheetlib/core.py の SPECIAL と同じ
+    return {((v >> 16) & 255, (v >> 8) & 255, v & 255) for v in vals}
+
+
+def fix_and_check(rgba, report, name):
+    """特殊色・透過色に当たった画素は 1 だけずらして直し、数を書く。半透明が残っていないかを見る"""
+    op = rgba[..., 3] == 255
+    semi = int(((rgba[..., 3] > 0) & (rgba[..., 3] < 255)).sum())
+    sp = special_colors()
+    hit_sp = 0
+    near_key = 0
+    for y, x in zip(*np.nonzero(op)):
+        c = tuple(int(v) for v in rgba[y, x, :3])
+        if c in sp:
+            rgba[y, x, 2] = c[2] - 1 if c[2] > 0 else 1
+            hit_sp += 1
+        if sum(abs(a - b) for a, b in zip(c, C.TRANSPARENT)) <= 6:
+            rgba[y, x, 0] = max(0, c[0] - 8)
+            near_key += 1
+    report.append(f"{name}: 不透明 {int(op.sum())} 画素、半透明 {semi}、特殊色に当たって直した {hit_sp}、透過色に近くて直した {near_key}")
+    return semi == 0
+
+
+def chain(cells, direction, n=3):
+    """直線を n 枚、本体と同じ並び（奥から）に重ねた絵。東西は 1 タイルで (+128, +64)、南北は (−128, +64)"""
+    dx = 128 if direction == "ew" else -128
+    w = C.CELL + abs(dx) * (n - 1)
+    h = C.CELL + 64 * (n - 1)
+    canvas = np.zeros((h, w, 4), np.uint8)
+    x0 = 0 if dx > 0 else abs(dx) * (n - 1)
+    for i in range(n):
+        ox, oy = x0 + dx * i, 64 * i
+        c = cells[direction]
+        region = canvas[oy:oy + C.CELL, ox:ox + C.CELL]
+        on = c[..., 3] == 255
+        region[on] = c[on]
+    return canvas, x0
+
+
+def check_chain(cells, report):
+    """つないだ直線の、タイルの辺の上で道床の上面の幅の中に透ける画素が無いか"""
+    ok = True
+    for direction in ("ew", "ns"):
+        canvas, x0 = chain(cells, direction)
+        miss = 0
+        total = 0
+        # 1 枚目と 2 枚目の境（タイルの辺）の前後 ±0.5m、道床の上面の幅の中
+        for along in np.linspace(C.TILE_M / 2 - 0.5, C.TILE_M / 2 + 0.5, 21):
+            for u in np.linspace(-C.BALLAST_TOP_HALF + 0.1, C.BALLAST_TOP_HALF - 0.1, 31):
+                x, y = (along, u) if direction == "ew" else (-u, -along)
+                px, py = project(x, y, C.BALLAST_TOP_Z)
+                cx, cy = int(px) + x0, int(py)
+                total += 1
+                if canvas[cy, cx, 3] == 0:
+                    miss += 1
+        report.append(f"つないだ直線（{direction}、3 枚）のタイルの辺の上の、道床の上面の中で透ける画素: {miss} / {total} 点")
+        ok &= miss == 0
+    return ok
+
+
+def measure_flat(cells, report):
+    """平らな色の描画で、rail.md の寸法と比べる。東西のセルで、タイルの中ほど（まくらぎの間）の断面を南へなぞる"""
+    flat = {k: tuple(round(v * 255) for v in rgb) for k, rgb in C.FLAT_COLORS.items()}
+
+    def cls(c):
+        best = min(flat.items(), key=lambda kv: sum(abs(a - b) for a, b in zip(kv[1], c)))
+        return best[0] if sum(abs(a - b) for a, b in zip(best[1], c)) < 120 else "?"
+
+    c = cells["ew"]
+    pitch = C.TILE_M / C.SLEEPERS_PER_TILE
+    rows = []
+    # 材質は、その画素がどれかの色なら当たり（レールの頭は 0.5px ほどで、側面の色と混ざる）
+    rail = ("v2_rail_head", "v2_rail_side")
+    feats = [("レールの外の端", rail, C.RAIL_TOP, C.RAIL_OUT, 0.0),
+             ("まくらぎの端", ("v2_sleeper",), C.SLEEPER_TOP, C.SLEEPER_HALF, 0.5),
+             ("道床の上面の端", ("v2_ballast",), C.BALLAST_TOP_Z, C.BALLAST_TOP_HALF, 0.0),
+             ("道床の底の端", ("v2_ballast_side",), C.BALLAST_BOTTOM_Z, C.BALLAST_BOTTOM_HALF, 0.0)]
+    for label, mat, z, spec_u, along_frac in feats:
+        along = pitch * along_frac  # 0 はまくらぎの間、0.5 はまくらぎの中心（まくらぎの中心は ±pitch/2 から pitch おき）
+        last = None
+        for u in np.arange(0.0, 3.2, 0.01):
+            px, py = project(along, -u, z)
+            col = c[int(py), int(px)]
+            if col[3] == 255 and cls(tuple(int(v) for v in col[:3])) in mat:
+                last = u
+        sx, sy = project(0, -spec_u, z)
+        ex, ey = project(0, 0, z)
+        if last is None:
+            rows.append(f"| {label} | {spec_u} | 見つからない | — | ({sx - ex:.1f}, {sy - ey:.1f}) |")
+        else:
+            err_px = (last - spec_u) * C.PX_PER_M * (5 ** 0.5) / 2 / (2 ** 0.5)  # 断面の向きの 1m は画面で約 4.34px
+            rows.append(f"| {label} | {spec_u} | {last:.2f} | {err_px:+.2f} | ({sx - ex:.1f}, {sy - ey:.1f}) |")
+    report.append("寸法（東西のセル、南の側。測った値は、その材質の色が続く最後の点。ずれは断面の向きの画素）")
+    report.append("| 所 | rail.md（m） | 測った（m） | ずれ（px） | rail.md の表の中心線からのずれ（px） |")
+    report.append("|---|---|---|---|---|")
+    report.extend(rows)
+    # 細い部品（レール）が切れずに続くか: レールの頭の中心線の上の点ごとに、その画素か 1 つ下の画素（側面が映る）がレールの色か
+    for side, u in (("南", -C.GAUGE_HALF), ("北", C.GAUGE_HALF)):
+        hit = n = 0
+        for along in np.linspace(-C.TILE_M / 2 + 1, C.TILE_M / 2 - 1, 200):
+            px, py = project(along, u, C.RAIL_TOP)
+            n += 1
+            for dy in (0, 1):
+                col = c[int(py) + dy, int(px)]
+                if col[3] == 255 and cls(tuple(int(v) for v in col[:3])) in rail:
+                    hit += 1
+                    break
+        report.append(f"レール（{side}）の中心線の上の点で、その画素か 1 つ下がレールの色: {hit} / {n} 点（切れ目が無ければ全部）")
+
+
+# ---------------------------------------------------------------- シート・dat・pak
+def to_key_rgb(rgba):
+    out = rgba[..., :3].copy()
+    out[rgba[..., 3] == 0] = C.TRANSPARENT
+    return out
+
+
+def icon_cell(ew):
+    """アイコン: 東西の直線のタイルの部分を 32×32 に縮め、セルの左上に置く"""
+    crop = Image.fromarray(ew).crop((0, C.CELL // 2, C.CELL, C.CELL))  # 菱形のある下半分（256×128）
+    bg = Image.new("RGBA", crop.size, (*GRASS, 255))
+    bg.alpha_composite(crop)
+    icon = bg.resize((32, 16), Image.LANCZOS)
+    cell = np.zeros((C.CELL, C.CELL, 4), np.uint8)
+    cell[8:24, 0:32] = np.asarray(icon)
+    cell[8:24, 0:32, 3] = 255
+    return cell
+
+
+def write_sheet(cells):
+    order = [("icon", icon_cell(cells["ew"])), ("cursor", cells["ew"]), ("ns", cells["ns"]), ("ew", cells["ew"])]
+    sheet = np.zeros((C.CELL, C.CELL * len(order), 3), np.uint8)
+    col_of = {}
+    for i, (name, cell) in enumerate(order):
+        sheet[:, i * C.CELL:(i + 1) * C.CELL] = to_key_rgb(cell)
+        col_of[name] = i
+    Image.fromarray(sheet).save(os.path.join(C.WORK, f"{C.SHEET}.png"))
+    s = C.SHEET
+    img = lambda key, cell: f"image[{key}][0]={s}.0.{col_of[cell]}"  # noqa: E731
+    lines = [
+        f"# AMI v2 の試し（#495。配布しない）。シートは addons/ami/v2lab/post.py が書く",
+        "obj=way", f"name={C.WAY_NAME}", "copyright=AMI v2lab (CC BY 4.0)",
+        "intro_year=1900", "intro_month=1", "retire_year=2999", "retire_month=1",
+        "waytype=track", "cost=15000", "maintenance=300", "topspeed=160", "system_type=0",
+        f"icon=> {s}.0.{col_of['icon']}", f"cursor={s}.0.{col_of['cursor']}",
+        img("ns", "ns"), img("ew", "ew"),
+        # 行き止まり（敷いた直線の両端）と 1 タイルだけの物も、直線の絵にする（空にしない）
+        img("n", "ns"), img("s", "ns"), img("e", "ew"), img("w", "ew"), img("-", "ew"),
+    ]
+    with open(os.path.join(C.WORK, f"{s}.dat"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def makeobj():
+    r = subprocess.run(["makeobj", "pak256", f"{C.SHEET}.pak", f"{C.SHEET}.dat"], cwd=C.WORK, capture_output=True)
+    out = (r.stdout + r.stderr).decode(errors="replace")
+    bad = [ln for ln in out.splitlines() if "warn" in ln.lower() or "error" in ln.lower()]
+    if r.returncode != 0 or bad or not os.path.exists(os.path.join(C.WORK, f"{C.SHEET}.pak")):
+        print(out)
+        raise SystemExit("makeobj が失敗した")
+    return out
+
+
+# ---------------------------------------------------------------- 確かめの画像
+def on_grass(rgba):
+    bg = Image.new("RGBA", (rgba.shape[1], rgba.shape[0]), (*GRASS, 255))
+    bg.alpha_composite(Image.fromarray(rgba))
+    return bg.convert("RGB")
+
+
+def ami_cell(name):
+    """今の AMI の 256 のセルを、v2 のセルと同じ枠（256×256、タイルの中心が (128, 192)）に切る"""
+    if not os.path.exists(AMI256_SHEET):
+        return None
+    sheet = Image.open(AMI256_SHEET).convert("RGBA")
+    a = np.asarray(sheet).copy()
+    key = np.all(a[..., :3] == C.TRANSPARENT, axis=-1)
+    a[key, 3] = 0
+    r, c = AMI256_CELLS[name]
+    big = a[r * 512:(r + 1) * 512, c * 512:(c + 1) * 512]
+    # dat のオフセット −128,−64: セルの (128, 64) がタイルの枠の (0, 0) に来る
+    return big[64:64 + C.CELL, 128:128 + C.CELL]
+
+
+def view_cells(cells, path, zoom=4):
+    """上の段: v2、下の段: 今の AMI の 256（あれば）。左が南北、右が東西。4 倍（最近傍）。地面は平らな草の色"""
+    rows = [[on_grass(cells["ns"]), on_grass(cells["ew"])]]
+    amis = [ami_cell("ns"), ami_cell("ew")]
+    if all(x is not None for x in amis):
+        rows.append([on_grass(x) for x in amis])
+    W = C.CELL * 2
+    canvas = Image.new("RGB", (W, C.CELL // 2 * len(rows)), (255, 255, 255))
+    for i, row in enumerate(rows):
+        for j, im in enumerate(row):
+            canvas.paste(im.crop((0, C.CELL // 2, C.CELL, C.CELL)), (j * C.CELL, i * C.CELL // 2))
+    canvas.resize((canvas.width * zoom, canvas.height * zoom), Image.NEAREST).save(path)
+
+
+def view_chain(cells, path):
+    ims = []
+    for d in ("ew", "ns"):
+        canvas, _ = chain(cells, d)
+        ims.append(on_grass(canvas))
+    W = sum(i.width for i in ims)
+    H = max(i.height for i in ims)
+    out = Image.new("RGB", (W, H), (255, 255, 255))
+    x = 0
+    for i in ims:
+        out.paste(i, (x, 0))
+        x += i.width
+    out.resize((W * 2, H * 2), Image.NEAREST).save(path)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--flat", action="store_true", help="平らな色の描画（raw_flat/）で寸法を測る")
+    ap.add_argument("--no-pak", action="store_true", help="シート・dat・makeobj を飛ばす")
+    o = ap.parse_args()
+    raw = os.path.join(C.WORK, "raw_flat" if o.flat else "raw")
+    out_cells = os.path.join(C.WORK, "cells_flat" if o.flat else "cells")
+    os.makedirs(out_cells, exist_ok=True)
+    report = []
+    cells = {}
+    ok = True
+    for name, _ in C.CELLS:
+        rgba, nthin = compose_cell(load(os.path.join(raw, f"{name}.png")), load(os.path.join(raw, f"{name}_thin.png")))
+        if not o.flat:
+            ok &= fix_and_check(rgba, report, name)
+        report.append(f"{name}: 細い部品の層で不透明にした画素 {nthin}")
+        Image.fromarray(rgba).save(os.path.join(out_cells, f"{name}.png"))
+        cells[name] = rgba
+    ok &= check_chain(cells, report)
+    if o.flat:
+        measure_flat(cells, report)
+        view_cells(cells, os.path.join(C.WORK, "view_cells_flat.png"))
+    else:
+        view_cells(cells, os.path.join(C.WORK, "view_cells.png"))
+        view_chain(cells, os.path.join(C.WORK, "view_chain.png"))
+        if not o.no_pak:
+            write_sheet(cells)
+            makeobj()
+            report.append(f"makeobj: {C.SHEET}.pak を作った")
+    name = "check_flat.txt" if o.flat else "check.txt"
+    with open(os.path.join(C.WORK, name), "w", encoding="utf-8") as f:
+        f.write("\n".join(report) + "\n")
+    print("\n".join(report))
+    if not ok:
+        raise SystemExit("[post] 検査に落ちた（上の行）")
+
+
+if __name__ == "__main__":
+    main()
