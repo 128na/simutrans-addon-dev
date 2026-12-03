@@ -24,7 +24,7 @@ import common as C  # noqa: E402
 AMI = os.path.dirname(C.HERE)
 BLENDER = os.environ.get("SHEET_BLENDER", "D:/bin/blender/blender.exe")
 AMI256_PAK = os.path.join(AMI, "dist256", "ami_rail.pak")
-SPOTS = "ew:23:22 ns:28:20"  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
+SPOTS = "ew:23:22 ns:28:20 diag_v:35:24 diag_h:36:41"  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
 ZOOM = "0"  # pak256poc で等倍（タイル 256px）。game.sh の既定の 3 では半分の大きさに映った
 
 

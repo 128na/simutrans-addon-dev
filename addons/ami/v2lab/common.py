@@ -7,14 +7,7 @@
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# 斜めの断面の幅（#517。選んでもらうまで 3 案を持つ）: (道床とまくらぎの横の倍率, レールの中心の位置の倍率)。
-# a は実寸、b は 1/√2（直線との境の辺で断面の位置が合う）、c は道床とまくらぎだけ 1/√2 でレールは実寸
-DIAG_VARIANT = os.environ.get("V2_DIAG", "a")
-DIAG_SCALES = {"a": (1.0, 1.0), "b": (0.5 ** 0.5, 0.5 ** 0.5), "c": (0.5 ** 0.5, 1.0)}
-# 案ごとの出力（way の名前も分けて、同じゲームに並べる）。既定（V2_DIAG なし）は分けない
-SUFFIX = f"_{DIAG_VARIANT}" if os.environ.get("V2_DIAG") else ""
-
-WORK = os.path.join(HERE, "work", "diag" + SUFFIX) if SUFFIX else os.path.join(HERE, "work")  # git の外（.gitignore）
+WORK = os.path.join(HERE, "work")          # git の外（.gitignore）
 LOOK_BLEND = os.environ.get("V2_LOOK") or os.path.join(HERE, "look.blend")  # V2_LOOK で別の .blend（写しで試すとき）
 
 # ---------------------------------------------------------------- タイルとセル（pak256）
@@ -35,6 +28,10 @@ SLEEPER_WIDTH = 0.34    # 線路の向きの幅。rail.md に無い（実物 0.2
 SLEEPERS_PER_TILE = 16  # rail.md の見本の本数。周期をタイルの 1 辺にして辺でつながる
 BALLAST_TOP_HALF, BALLAST_TOP_Z = 1.8, -0.25
 BALLAST_BOTTOM_HALF, BALLAST_BOTTOM_Z = 2.4, -0.6
+
+# 斜めの道床とまくらぎの横の幅の倍率（#517、判断 227）。斜めはタイルの辺を 45 度で横切るので、
+# 1/√2 にすると辺の上の断面が直線と合う。レールは実寸（軌間は車両と合わせる）
+DIAG_BED = 0.5 ** 0.5
 
 # 描く幅を広げる（画面で 1px に届かない部品）。0 なら rail.md どおり。ループで決める値なので v2lab の中で持つ
 RAIL_DRAW_WIDEN = float(os.environ.get("V2_RAIL_WIDEN", "0"))
@@ -69,7 +66,7 @@ def is_diagonal(cell):
     return cell.startswith("d_")
 
 
-WAY_NAME = "ami_v2lab_rail" + SUFFIX
+WAY_NAME = "ami_v2lab_rail"
 SHEET = WAY_NAME  # シートの名前（v2lab/work/<SHEET>.png）
 
 TRANSPARENT = (231, 255, 255)

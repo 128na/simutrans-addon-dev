@@ -164,7 +164,7 @@ def path_points(cell, tile, along, offset, z):
 
 
 def check_chain(cells, report):
-    """並べた線路の経路の上に、透ける画素が無いか（斜めの案で幅が変わるので、道床の上面の内側の半分を見る）"""
+    """並べた線路の経路の上（中心から ±0.6m）に、透ける画素が無いか。道床の縁の段は、この検査では分からない"""
     ok = True
     for label, scene in SCENES.items():
         canvas, (ox, oy) = compose_scene(cells, scene)
@@ -240,13 +240,12 @@ def measure_flat(cells, report):
                     break
         report.append(f"レール（{side}）の中心線の上の点で、その画素か 1 つ下がレールの色: {hit} / {n} 点（切れ目が無ければ全部）")
     # 斜め: レールの中心線の上の点ごとに、線に直交する画面の向き（縦の斜めは左右、横の斜めは上下）の 1px 以内を見る
-    gauge = C.DIAG_SCALES[C.DIAG_VARIANT][1]
     for name in C.CELLS:
         if not C.is_diagonal(name):
             continue
         vertical = name in ("d_sw", "d_ne")
         near = ((0, 0), (-1, 0), (1, 0)) if vertical else ((0, 0), (0, 1), (0, -1))
-        for u in (-C.GAUGE_HALF * gauge, C.GAUGE_HALF * gauge):
+        for u in (-C.GAUGE_HALF, C.GAUGE_HALF):
             hit = n = 0
             for along in np.linspace(0.15, 0.85, 200):
                 px, py = path_points(name, (0, 0), along, u, C.RAIL_TOP)

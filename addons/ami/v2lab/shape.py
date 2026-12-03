@@ -103,7 +103,7 @@ def build(cell="ew"):
     half = C.TILE_M / 2
     ext = EXT_DIAG if C.is_diagonal(cell) else EXT
     x0, x1 = -half - ext / kx, half + ext / kx
-    bed, gauge = C.DIAG_SCALES[C.DIAG_VARIANT] if C.is_diagonal(cell) else (1.0, 1.0)
+    bed = C.DIAG_BED if C.is_diagonal(cell) else 1.0
     parts = []
 
     # 道床: 上面 ±1.8（高さ −0.25）、底 ±2.4（高さ −0.6）。間は斜面
@@ -128,11 +128,10 @@ def build(cell="ew"):
                          -C.SLEEPER_HALF * bed, C.SLEEPER_HALF * bed, C.SLEEPER_BOTTOM, C.SLEEPER_TOP,
                          ["v2_sleeper"], 0, 0))
 
-    # レール: 中心 ±0.75、頭の幅 0.1、頭の高さ 0。斜めの案で動くのは中心の位置だけ（幅は変えない）。
-    # 描く幅は RAIL_DRAW_WIDEN だけ両側へ広げられる
+    # レール: 中心 ±0.75、頭の幅 0.1、頭の高さ 0。斜めでも実寸。描く幅は RAIL_DRAW_WIDEN だけ両側へ広げられる
     w = (C.RAIL_OUT - C.RAIL_IN + C.RAIL_DRAW_WIDEN) / 2
     for s, tag in ((1, "n"), (-1, "s")):
-        c = s * C.GAUGE_HALF * gauge
+        c = s * C.GAUGE_HALF
         parts.append(box(col, f"rail_{tag}", x0, x1, c - w, c + w, C.RAIL_FOOT, C.RAIL_TOP,
                          ["v2_rail_head", "v2_rail_side"], 0, 1))
 
