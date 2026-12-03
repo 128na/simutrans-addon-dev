@@ -409,6 +409,8 @@ ami_road_depot
 Road depot (AMI)
 ami_road_expressway
 Expressway (AMI)
+ami_road_expressway_under
+Expressway (underground, tunnel only) (AMI)
 ami_road_expressway_base_back
 Expressway base (back) (AMI)
 ami_road_expressway_base_center
@@ -429,8 +431,12 @@ ami_road_expressway_elev_single
 Elevated expressway (AMI)
 ami_road_expressway_tunnel
 Expressway tunnel (AMI)
+ami_road_expressway_under_tunnel
+Expressway underpass tunnel (AMI)
 ami_road_general
 General road (AMI)
+ami_road_general_under
+General road (underground, tunnel only) (AMI)
 ami_road_general_base_single
 General road base (AMI)
 ami_road_general_bridge
@@ -439,6 +445,8 @@ ami_road_general_elev_single
 Elevated general road (AMI)
 ami_road_general_tunnel
 General road tunnel (AMI)
+ami_road_general_under_tunnel
+General road underpass tunnel (AMI)
 ami_road_local
 Local street (AMI)
 ami_road_local_base_single

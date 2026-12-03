@@ -409,6 +409,8 @@ ami_road_depot
 道路の車庫（AMI）
 ami_road_expressway
 高速道路（AMI）
+ami_road_expressway_under
+高速道路（地下用・トンネル専用）（AMI）
 ami_road_expressway_base_back
 高速道路の基盤（奥）（AMI）
 ami_road_expressway_base_center
@@ -429,8 +431,12 @@ ami_road_expressway_elev_single
 高速道路の高架（AMI）
 ami_road_expressway_tunnel
 高速道路のトンネル（AMI）
+ami_road_expressway_under_tunnel
+高速道路の地下道（AMI）
 ami_road_general
 一般道路（AMI）
+ami_road_general_under
+一般道路（地下用・トンネル専用）（AMI）
 ami_road_general_base_single
 一般道路の基盤（AMI）
 ami_road_general_bridge
@@ -439,6 +445,8 @@ ami_road_general_elev_single
 一般道路の高架（AMI）
 ami_road_general_tunnel
 一般道路のトンネル（AMI）
+ami_road_general_under_tunnel
+一般道路の地下道（AMI）
 ami_road_local
 生活道路（AMI）
 ami_road_local_base_single

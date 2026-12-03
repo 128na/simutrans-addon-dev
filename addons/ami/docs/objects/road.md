@@ -123,3 +123,16 @@
 - pak への入れ方は線路と同じ（`ami_dat.py` の `EX_WAYS` が道路の waytype も拾う。提供用の way を `ex_graft.py` で継ぎ足す）。256 でも同じ（`src256/` の `ami_road_local.png` に新しいセルが入った。ほかの道路の 256 は手元で描いて確かめ、コミットしない）
 - 確かめた組: 絵の番号が固定の道具の T字の枠と同じになることを、道路 4 種の通常の版（4 組）、基盤の版（生活・一般・幹線・高速の single、幹線の back・center・front、高速の front）、高架の版（幹線・一般・生活の single、高速の center）で確かめた。24 個のうち残りの 8 個（高速の基盤の back・center、幹線の高架の back・center・front、高速の高架の single・back・front）は、選ぶ処理が way によらないので同じ結果の見込み（確かめていない）。画面で見たのは通常の版 4 種と幹線の基盤の single・back、降雪の一部
 - 確認: `ingame/ex_sample.nut` の `WAYS` に道路を渡す（`ex_check.sh` の先頭の例。道路は `wt_road` で読む・固定する）。確認画像は `docs/road_switch_ex_<種類>.png`（左が ex 画像なし、右が ex 画像あり。上が Y字分岐 東、下が三方分岐 東。温暖側、`flat_512_left_v64`、`OTRPv64`）。経緯は記録 [2026-11-25_ami-road-switch-ex](../../../../docs/records/2026-11-25_ami-road-switch-ex.md)
+
+## 地下の道路の作り（トンネル専用の道路、#478）
+
+`ami_road_general_under`・`ami_road_expressway_under` は `system_type=64` の way で、それぞれのトンネル `<way の名前>_tunnel` の `way=` を通してだけ敷ける。仕組みは [FFU の線路](rail.md#ffu-の作りトンネル専用の線路477)と同じ。
+
+- 定義: `blender/catalog.py` の `UNDERGROUND_ROADS`（地下の way の名前 → 元の道路）と `UNDERGROUND_WAYS`。`ROADS` には入れない（基盤・高架・橋・壁・踏切・ex 画像は作らない）。
+- 描き分け: 舗装・白線は元の道路のまま、両端に点検用の縁石（`tools/blender/sheetlib/road_parts.py` の `ledgeL`・`ledgeR`。組の名前は `ledge`）を足す。雪の絵は持たず、雪のキーも夏のセルを指す。
+- カーブ: 元の道路にそろう。一般道路は円弧、高速道路は斜めのセル。
+- 値（費用・維持費・登場年・速度）は元の道路と同じ仮の値（#369 で確定）。
+- iss との違い: iss はトンネルの内側の壁の絵がある。AMI は坑口の絵だけで、地下表示では way の絵（縁石つき）だけが出る。
+- メニュー: way は出ず、トンネルだけが出る。アイコンは地上道路のトンネルとよく似ていて（右下の縁石の線だけが違う）、区別は名前（ツールチップ）による。
+
+確認画像: `docs/road_under_vs.png`（地下表示。地上道路のトンネル・iss と同じ配置で並べた。車が通るところを含む）、`docs/road_under_portal.png`（坑口。温暖と降雪）、`docs/road_under_menu.png`（道路ツールの窓とアイコンの拡大）。
