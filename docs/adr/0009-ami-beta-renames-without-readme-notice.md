@@ -1,6 +1,6 @@
 # ADR: AMI のベータの間は、名前が変わったときのセーブデータの注意を readme に書かず、compat.tab での引き継ぎは正式版以降にする
 
-> ステータス: Accepted (2026-11-21)
+> ステータス: Superseded by ADR-0021（[0021-ami-no-compat-tab.md](0021-ami-no-compat-tab.md)、2026-12-03。「正式版を出すときに compat.tab にまとめる」を置き換えた）。2026-11-21 に Accepted
 > 由来: [#137](https://github.com/128na/simutrans-addon-dev/issues/137)（配布用の readme を絞る）・[ADR 0007](0007-ami-beta-distribution.md)
 
 ## 背景と問題

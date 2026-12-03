@@ -21,7 +21,7 @@ pak の名前が dist/ に無いとき、--paks に ami（全部入り）と種�
 pak は zip の直下に置く（pak256 の fetch_ami.py は zip の中の .pak を全部取る）。readme・許諾・一覧・訳・サムネイルは入れない
 （許諾は pak256 が addons/ami/release/license.txt の写しを持つ）。--readme・--no-thumbnail は無視する。pak128 の zip とは名前が違うので混ざらない。
 
-readme の元に固定の版名（beta.3・ami-beta.3.zip・alpha.1 など）が書いてあると止まる（#345）。版ごとの変更は Release の説明に書き、
+readme の元に固定の版名（v1.0・ami-v1.0.zip・beta.3・alpha.1 など）が書いてあると止まる（#345）。版ごとの変更は Release の説明に書き、
 readme には {version} だけを書く（#341）。python -X utf8 release.py --check で release/readme*.txt を全部確かめる（check.sh。--self-test は検出の確かめ）。
 """
 import argparse
@@ -50,8 +50,9 @@ KINDS = tuple(k[:-4] for k in BUILD_KINDS)  # pak の名前（拡張子なし）
 OLD = OLD_PAK[:-4]  # 旧描画位置（#26）。別の zip にするので、主の zip の並べ忘れの検査には入れない
 MAIN_KINDS = tuple(k for k in KINDS if k != OLD)
 PAK_LINE = re.compile(r"^\s+(ami_\w+)\.pak\s")  # readme の「主な中身」の pak の行
-# 固定の版名（版は beta.<n>・タグは ami-beta.<n>。256 の試しは alpha.<n>。README の「配る形」）。前が英数字なら版名ではない
-FIXED_VERSION = re.compile(r"(?<![A-Za-z0-9])(?:alpha|beta)\.\d+", re.IGNORECASE)
+# 固定の版名（正式版は v<n>.<m>・タグは ami-v<n>.<m>。ベータは beta.<n>。256 の試しは alpha.<n>。README の「配る形」）。前が英数字なら版名ではない。
+# v の形は大きい番号が 1 桁だけを版名とする（readme の「OTRP v63.3 以降」は本体の版で、AMI の版ではない）
+FIXED_VERSION = re.compile(r"(?<![A-Za-z0-9])(?:(?:alpha|beta)\.\d+|v\d\.\d+)", re.IGNORECASE)
 
 
 def fixed_versions(text):
@@ -96,8 +97,8 @@ def missing_paks(paks, omit):
 
 def self_test():
     """固定の版名を見つけるか、置き換えの記号や版名でない語を見逃すか、配る zip を組む経路で止まるかを確かめる"""
-    bad = ["ami-beta.3 からの変更", "ami-beta.3.zip を消してから", "beta.3-old の zip", "（beta.12）", "alpha.1", "Beta.3 からの変更"]
-    good = ["AMI（AI Marunage Infrastructure）{version}", "ami-{version}.zip", "beta 版", "alphabeta.3", "pak128.japan", "v1.2"]
+    bad = ["ami-beta.3 からの変更", "ami-beta.3.zip を消してから", "beta.3-old の zip", "（beta.12）", "alpha.1", "Beta.3 からの変更", "AMI v1.0", "ami-v1.0.zip", "v1.0-old の zip", "（V2.13）", "v1.2"]
+    good = ["AMI（AI Marunage Infrastructure）{version}", "ami-{version}.zip", "beta 版", "alphabeta.3", "pak128.japan", "OTRP（pak128）v63.3以降", "本家 125.0.1", "v1-known-limitations.md", "CC BY 4.0"]
     errors = [s for s in bad if not fixed_versions(s)] + [s for s in good if fixed_versions(s)]
     # pak の並べ忘れと readme の行の漏れ（#422）
     if missing_paks(list(MAIN_KINDS), []) or missing_paks([OLD], []) or missing_paks(["ami"], []):
