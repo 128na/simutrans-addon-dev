@@ -180,7 +180,7 @@ if [ "$CAPTURE" = closed ]; then
     read -r x y <<< "$(tile_of "$ox" "$oy" "${key#*:}" "$k")"
     f="$OUT/${key%:*}_${key#*:}_${k}_closed.png"
     tmp="${f%.png}.tmp.png"
-    shoot "$x" "$y" "$tmp" > /dev/null || continue
+    shoot "$x" "$y" "$tmp" > /dev/null || { rm -f "$tmp"; continue; }
     was=${dir[$key]}
     poll
     d=$(ahead "$key" "$k")

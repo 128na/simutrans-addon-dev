@@ -101,7 +101,7 @@ if [ "$CAPTURE" = closed ]; then
         if { [ "$qy" = "$y" ] && [ "$ddx" = 0 ]; } || { [ "$qx" = "$x" ] && [ "$ddy" = 0 ]; }; then
           # 仮の名前で撮り、撮った後も船が踏切のタイルに居るときだけ _closed.png にする（撮る間に船が抜けると開く。#473）
           tmp="${f%.png}.tmp.png"
-          shoot "$x" "$y" "$tmp" > /dev/null || continue
+          shoot "$x" "$y" "$tmp" > /dev/null || { rm -f "$tmp"; continue; }
           if [[ " $(squirrel "$POS_SQ") " == *" 3:$x:$y "* ]]; then
             mv "$tmp" "$f" && echo "[capture] $f ($x,$y)"
           else
