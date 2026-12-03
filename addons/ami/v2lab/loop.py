@@ -69,6 +69,7 @@ def main():
     ap.add_argument("--flat", action="store_true", help="平らな色で描いて寸法を測る（ゲームには進まない）")
     ap.add_argument("--port", type=int, default=int(os.environ["PORT"]) if os.environ.get("PORT") else None,
                     help="ゲームの MCP のポート（--game のとき必須。作業ごとに割り当てられた範囲の中）")
+    ap.add_argument("--only", default="", help="描くセルを絞る（名前の前の部分をカンマで。例: d_）。他のセルは前の回の絵を使う")
     o = ap.parse_args()
     if o.game and not o.flat:
         missing = [n for n, v in (("GAME_DIR", os.environ.get("GAME_DIR")), ("PAKSET_SRC", os.environ.get("PAKSET_SRC")),
@@ -91,7 +92,7 @@ def main():
 
     blend_mtime = datetime.datetime.fromtimestamp(os.path.getmtime(C.LOOK_BLEND)).strftime("%H:%M:%S")
     print(f"[loop] {C.LOOK_BLEND}（保存 {blend_mtime}）を描く。保存していない変更は入らない")
-    rargs = ["--", "--flat"] if o.flat else []
+    rargs = ["--"] + (["--flat"] if o.flat else []) + (["--only", o.only] if o.only else [])
     step("描く（Blender）", lambda: run([BLENDER, "-b", C.LOOK_BLEND, "--python-exit-code", "1", "--python",
                                        os.path.join(C.HERE, "render_tile.py")] + rargs,
                                       os.path.join(C.WORK, "render.log"), 600))

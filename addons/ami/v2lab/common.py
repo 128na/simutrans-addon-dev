@@ -7,7 +7,14 @@
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORK = os.path.join(HERE, "work")          # git の外（.gitignore）
+# 斜めの断面の幅（#517。選んでもらうまで 3 案を持つ）: (道床とまくらぎの横の倍率, レールの中心の位置の倍率)。
+# a は実寸、b は 1/√2（直線との境の辺で断面の位置が合う）、c は道床とまくらぎだけ 1/√2 でレールは実寸
+DIAG_VARIANT = os.environ.get("V2_DIAG", "a")
+DIAG_SCALES = {"a": (1.0, 1.0), "b": (0.5 ** 0.5, 0.5 ** 0.5), "c": (0.5 ** 0.5, 1.0)}
+# 案ごとの出力（way の名前も分けて、同じゲームに並べる）。既定（V2_DIAG なし）は分けない
+SUFFIX = f"_{DIAG_VARIANT}" if os.environ.get("V2_DIAG") else ""
+
+WORK = os.path.join(HERE, "work", "diag" + SUFFIX) if SUFFIX else os.path.join(HERE, "work")  # git の外（.gitignore）
 LOOK_BLEND = os.environ.get("V2_LOOK") or os.path.join(HERE, "look.blend")  # V2_LOOK で別の .blend（写しで試すとき）
 
 # ---------------------------------------------------------------- タイルとセル（pak256）
@@ -44,10 +51,25 @@ FLAT_COLORS = {
     "v2_rail_side": (0.5, 0.0, 0.0),
 }
 
-# 描くセル（名前 → 線路の向き）。行き止まり（n・s・e・w）は直線の絵をそのまま使う（dat で同じセルを指す）
-CELLS = (("ns", "ns"), ("ew", "ew"))
+# ---------------------------------------------------------------- 経路（セルごとの線路の中心線）
+# 座標は m で、x が東（画面の右下）、y が北（画面の右上）。タイルの 4 辺の中点を結ぶ直線で表す。
+_H = TILE_M / 2
+_S, _W, _N, _E = (0.0, -_H), (-_H, 0.0), (0.0, _H), (_H, 0.0)
+# セルの名前 → (始点, 終点)。斜め d_<向き> は dat の diagonal[<向き>]（その 2 辺をつなぐ）。
+# 斜めの並びで模様がつながるように、向かい合う組（sw と ne、nw と se）は同じ向きに引く
+PATHS = {
+    "ns": (_S, _N), "ew": (_W, _E),
+    "d_sw": (_S, _W), "d_ne": (_E, _N),
+    "d_nw": (_W, _N), "d_se": (_S, _E),
+}
+CELLS = tuple(PATHS)  # 行き止まり（n・s・e・w）は直線の絵をそのまま使う（dat で同じセルを指す）
 
-WAY_NAME = "ami_v2lab_rail"
+
+def is_diagonal(cell):
+    return cell.startswith("d_")
+
+
+WAY_NAME = "ami_v2lab_rail" + SUFFIX
 SHEET = WAY_NAME  # シートの名前（v2lab/work/<SHEET>.png）
 
 TRANSPARENT = (231, 255, 255)

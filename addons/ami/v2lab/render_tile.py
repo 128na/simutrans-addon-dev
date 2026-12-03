@@ -37,7 +37,17 @@ CAM = "v2_cam"
 
 def args():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    return {"flat": "--flat" in a}
+    only = a[a.index("--only") + 1] if "--only" in a else ""
+    return {"flat": "--flat" in a, "only": only}
+
+
+def cells_of(only):
+    """--only は、セルの名前の前の部分をカンマで並べる（例: d_ は斜めの全部）。空なら全部"""
+    keys = [k for k in only.split(",") if k]
+    got = [c for c in C.CELLS if not keys or any(c.startswith(k) for k in keys)]
+    if not got:
+        raise SystemExit(f"--only {only} に当たるセルが無い（{', '.join(C.CELLS)}）")
+    return got
 
 
 def enforce_game_rules(scene):
@@ -184,8 +194,9 @@ def main():
         dump_look(scene, os.path.join(C.WORK, "look_dump.json"))
     hold = holdout_material()
     t0 = time.time()
-    for cell, direction in C.CELLS:
-        parts = shape.build(direction)
+    cells = cells_of(opt["only"])
+    for cell in cells:
+        parts = shape.build(cell)
         saved = None
         if opt["flat"]:
             saved = swap(parts, lambda ob, m: flat_material(m.name, C.FLAT_COLORS.get(m.name, (1, 1, 1))))
@@ -196,7 +207,7 @@ def main():
         restore(s2)
         if saved:
             restore(saved)
-    print(f"[render_tile] {len(C.CELLS)} セル（{'flat' if opt['flat'] else 'look'}）を {time.time() - t0:.1f} 秒で描いた: {out}")
+    print(f"[render_tile] {len(cells)} セル（{'flat' if opt['flat'] else 'look'}）を {time.time() - t0:.1f} 秒で描いた: {out}")
 
 
 main()
