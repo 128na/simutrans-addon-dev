@@ -1,5 +1,5 @@
 #!/bin/bash
-# AMI の踏切の見本（#111）。ingame/crossing_sample.nut を流して 16 組 × 2 向きの踏切を温暖・降雪に敷き、開いた絵と閉じた絵を撮る。
+# AMI の踏切の見本（#111）。ingame/crossing_sample.nut を流して 線路 × 道路の組 × 2 向きの踏切を温暖・降雪に敷き、開いた絵と閉じた絵を撮る。
 # ゲームは work/crossing_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）に dist/ami.pak を足して起動する。
 # GAME_DIR には書き込まない。敷いた後はゲームを開いたままにする。
 # 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
@@ -20,7 +20,10 @@
 ORIGINS="temperate:20:24 snow:276:24"
 START=10; SP=6; VX=4; VY=12
 # 区画 M（crossing_sample.nut の MIXED。温暖側だけ）: j 番目の踏切は (ox + MX + j * 8, oy + 2)。MX = LEN + 14
-MX=$((START + 16 * SP + 4 + 14)); NMIXED=5
+# 組の数 N = crossing_sample.nut の TRACKS の数 × ROADS の数（count は nut の 1 行で書いた配列を数える）
+count() { grep "^local $1 = " "$(dirname "$0")/crossing_sample.nut" | grep -o '"[^"]*"' | wc -l; }
+N=$(($(count TRACKS) * $(count ROADS)))
+MX=$((START + N * SP + 4 + 14)); NMIXED=5
 # 区画 M の組ごとに出る踏切（ami = AMI の踏切、other = ほかの pak の踏切）。docs/objects/crossing.md の「踏切の作り」に書いた結果（2026-11-21）
 MIXED_EXPECT=${MIXED_EXPECT:-"other other ami ami ami"}
 # 画面（704x536、gui.jump で踏切のタイルへ飛んだとき）のうち、格子に並べる範囲（x0,y0,x1,y1）。踏切のタイルが中ほどに来る
@@ -30,7 +33,7 @@ if [ "$JUDGE" = 1 ]; then
   OUT=${OUT:-work/crossing/shots}
   BLENDER=${BLENDER:-blender}
   files=(); want=()
-  for o in $ORIGINS; do for line in H V; do for k in $(seq 0 15); do for st in open closed; do
+  for o in $ORIGINS; do for line in H V; do for k in $(seq 0 $((N - 1))); do for st in open closed; do
     files+=("$OUT/${o%%:*}_${line}_${k}_${st}.png"); want+=(ami)
   done; done; done; done
   set -- $MIXED_EXPECT
@@ -62,8 +65,8 @@ if [ "$COMPOSE" = 1 ]; then
     for line in H V; do
       for st in open closed; do
         files=()
-        for k in $(seq 0 15); do files+=("$OUT/${clim}_${line}_${k}_${st}.png"); done
-        "$BLENDER" -b --factory-startup --python ../../tools/blender/grid.py -- "$OUT/../grid_${clim}_${line}_${st}.png" "$CROP" 4 "${files[@]}" \
+        for k in $(seq 0 $((N - 1))); do files+=("$OUT/${clim}_${line}_${k}_${st}.png"); done
+        "$BLENDER" -b --factory-startup --python ../../tools/blender/grid.py -- "$OUT/../grid_${clim}_${line}_${st}.png" "$CROP" "$(count TRACKS)" "${files[@]}" \
           > /dev/null 2>&1 && echo "[compose] $OUT/../grid_${clim}_${line}_${st}.png"
       done
     done
@@ -81,7 +84,7 @@ squirrel() { $M --run-squirrel "$1" | sed 's/.*"result":"\(.*\)".*/\1/'; }
 if [ "$STOP" = 1 ]; then game_stop; echo "[crossing] stopped"; exit 0; fi
 
 if [ "$TRAIN" = 1 ]; then
-  echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' ingame/crossing_train.nut)" --timeout 120)"
+  echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' ingame/crossing_train.nut | sed "s/^local N = [0-9]*;/local N = $N;/")" --timeout 120)"
   exit 0
 fi
 
@@ -107,7 +110,7 @@ if [ "$CAPTURE" = open ]; then
   for o in $ORIGINS; do
     IFS=: read -r clim ox oy <<< "$o"
     for line in H V; do
-      for k in $(seq 0 15); do
+      for k in $(seq 0 $((N - 1))); do
         read -r x y <<< "$(tile_of "$ox" "$oy" "$line" "$k")"
         shoot "$x" "$y" "$OUT/${clim}_${line}_${k}_open.png"
       done
@@ -126,14 +129,14 @@ if [ "$CAPTURE" = closed ]; then
   sq="local out = \"\"; foreach (c in world.get_convoy_list()) { local q = c.get_pos();"
   for o in $ORIGINS; do
     IFS=: read -r clim ox oy <<< "$o"
-    sq="$sq if (q.y == $((oy + 2)) && q.x >= $ox && q.x <= $((ox + 100))) for (local k = 0; k < 16; k++) { local d = q.x - $((ox + START)) - k * $SP; if (d < 0) d = -d; if (d >= 1 && d <= 3) out += \"${clim}:H:\" + k + \" \"; }"
-    sq="$sq if (q.x == $((ox + VX)) && q.y >= $((oy + VY)) && q.y <= $((oy + VY + 100))) for (local k = 0; k < 16; k++) { local d = q.y - $((oy + VY + START)) - k * $SP; if (d < 0) d = -d; if (d >= 1 && d <= 3) out += \"${clim}:V:\" + k + \" \"; }"
+    sq="$sq if (q.y == $((oy + 2)) && q.x >= $ox && q.x <= $((ox + START + N * SP + 4))) for (local k = 0; k < $N; k++) { local d = q.x - $((ox + START)) - k * $SP; if (d < 0) d = -d; if (d >= 1 && d <= 3) out += \"${clim}:H:\" + k + \" \"; }"
+    sq="$sq if (q.x == $((ox + VX)) && q.y >= $((oy + VY)) && q.y <= $((oy + VY + START + N * SP + 4))) for (local k = 0; k < $N; k++) { local d = q.y - $((oy + VY + START)) - k * $SP; if (d < 0) d = -d; if (d >= 1 && d <= 3) out += \"${clim}:V:\" + k + \" \"; }"
   done
   sq="$sq } return out;"
   end_at=$((SECONDS + ${WAIT:-1500}))
   while [ $SECONDS -lt $end_at ]; do
     left=0
-    for o in $ORIGINS; do for line in H V; do for k in $(seq 0 15); do
+    for o in $ORIGINS; do for line in H V; do for k in $(seq 0 $((N - 1))); do
       [ -f "$OUT/${o%%:*}_${line}_${k}_closed.png" ] || left=$((left + 1))
     done; done; done
     [ $left = 0 ] && { echo "[capture] 全部撮った"; exit 0; }
@@ -147,7 +150,7 @@ if [ "$CAPTURE" = closed ]; then
     done
     sleep 0.3
   done
-  for o in $ORIGINS; do for line in H V; do for k in $(seq 0 15); do
+  for o in $ORIGINS; do for line in H V; do for k in $(seq 0 $((N - 1))); do
     [ -f "$OUT/${o%%:*}_${line}_${k}_closed.png" ] || echo "[capture] 撮れなかった: ${o%%:*} ${line} ${k}"
   done; done; done
   exit 1
