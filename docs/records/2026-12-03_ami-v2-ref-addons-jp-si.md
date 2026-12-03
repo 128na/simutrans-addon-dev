@@ -19,6 +19,7 @@ AMI の v2（pak256 を前提とした、より高精細なインフラアドオ
 
 - JP の成果物は CC0 1.0。`scripts/datt.rb` だけ MIT（Copyright (c) 2014 wa）。
 - **JP のテクスチャ（`Texture/`）は使わない。** 出どころの記載が無く、画像生成 AI の名前のファイルと、pak128 本家の地面テクスチャに似た名前のファイルが混ざるため（詳しくは A6）。
+- JP の .blend・PNG には、そのテクスチャを使った材質や絵が含まれうる（A1。.blend は開いておらず未確認）。E は「条件なし」で流用可とするが、.blend・PNG をそのまま流用するときも、テクスチャの出どころを確かめる。
 - SI は Artistic License 2.0 または MIT License（利用者が選ぶデュアルライセンス。Copyright (c) 2026 SomethingIndustrial）。
 
 ## 記録にするときに確かめ直した点（2026-12-03）
@@ -26,6 +27,7 @@ AMI の v2（pak256 を前提とした、より高精細なインフラアドオ
 - JP の `LICENSE` が CC0 1.0 の本文で始まること、README の 7 章が CC0 としていること、`scripts/datt.rb` の先頭が MIT であること、`Texture/` に `Gemini_Generated_*.jpg` が 2 枚あること。
 - SI の `LICENSE.txt` が上のデュアルライセンスであること、README が既存アドオン・`pak.nippon` の画像を流用していないとしていること。
 - このリポジトリの側: `addons/ami/` の `check_cells.py`・`check_snow_edge.py`・`shoot.py`・`lineup.py`・`check.sh`・`ACCEPTANCE.md` と `docs/adr/0002-ami-scope.md` があること。標識の `offset_left` は、C・D の本文の「784 行付近」ではなく、この時点では `addons/ami/blender/ami_dat.py` の 800〜820 行付近にある。
+- E の「ADR 0002 のライセンス方針に合わせるなら…出典と表示を残す」は調査した側の考え。`docs/adr/0002-ami-scope.md` にあるライセンスの決まりは「CC BY 4.0」で、取り込むときの出典の扱いは書かれていない。
 - それ以外（.blend の数と大きさ、スクリプトの行数、画像の寸法、dat の中身など）は確かめ直していない。
 
 ## A. JP（pak128 日本風歴史アドオン。作者 phystam、コミットは 15 件、2026-11〜12）
