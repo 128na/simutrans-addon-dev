@@ -3,7 +3,7 @@
 使い方（アドオンのディレクトリで）:
     python -X utf8 ../../tools/blender/render_parallel.py [--jobs 16] [--entry blender/render.py] [--blender D:\\bin\\blender\\blender.exe] 対象1 対象2 ...
 
-対象は --entry の入口（既定 blender/render.py）の対象と同じ名前（track・track_wall_back など）。アドオンのディレクトリで動かす。対象ごとに 1 プロセスで、同時に動かすのは --jobs 個まで（既定は sheet_settings.JOBS）。
+対象は --entry の入口（既定 blender/render.py）の対象と同じ名前（track・track_wall_back など）。アドオンのディレクトリで動かす（入口が今の場所に無ければ、何も書かずに終了コード 2 で止まる。#512）。対象ごとに 1 プロセスで、同時に動かすのは --jobs 個まで（既定は sheet_settings.JOBS）。
 シートを分けて同時に描くと速い（全 28 枚を 16 並列で約 5 分。2026-11-17）。
 同時に動く Blender の数は、マシン全体で共有する描画の枠（--slots。既定は sheet_settings.SLOTS = 論理コア数 − 4）でも抑える。
 ほかの作業者（別の worktree・セッション）の render_parallel.py と枠を融通し合い、空きが無ければ空くまで待つ（render_slots.py。#74）。
@@ -46,6 +46,10 @@ if args.jobs < 1 or args.slots < 1:
     ap.error(f"--jobs と --slots は 1 以上: jobs={args.jobs} slots={args.slots}")
 if args.priority not in ("low", "below_normal", "normal"):  # choices は既定値（SHEET_PRIORITY）を検査しない
     ap.error(f"SHEET_PRIORITY は low・below_normal・normal のどれか: {args.priority}")
+# Blender は --python のファイルが無くても終了コード 0 で終わるので、呼ぶ場所が違うと何も描かずに ok になる（#475）。
+# 何か書く前（work/ を作る前）に止める
+if not os.path.isfile(os.path.join(HERE, args.entry)):
+    ap.error(f"入口 {args.entry} が今の場所に無い: {HERE}。アドオンのディレクトリ（addons/ami など）で呼ぶ")
 
 
 def priority_opts(level):
