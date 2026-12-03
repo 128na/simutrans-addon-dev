@@ -20,9 +20,6 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "22"
-      # npm プロジェクトで package.json に docs-lint を devDependency として
-      # 追加している場合は、次の2行を使う:
-      #   - run: npm ci
-      #   - run: npx docs-lint
-      # package.json を持たない/追加していない場合は、npx でパッケージを直接指定する:
+      # 版を固定した取得元を -p で指定する（パッケージ名だけだと npm の別物を取る）。
+      # 版を上げるときは、docs/README.md の「検証」のコマンドも同じ PR で直す。
       - run: npx --yes -p "github:128na/docs-lint#v1.1.0" docs-lint

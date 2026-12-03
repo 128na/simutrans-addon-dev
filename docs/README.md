@@ -2,7 +2,7 @@
 
 このリポジトリのドキュメントは「実装とテストが SSOT（唯一の真実）」を前提に、
 md として残すものを次の3種類に限定する。この規約は [docs-lint](https://github.com/128na/docs-lint)
-パッケージで機械検証される（`npx docs-lint`）。
+パッケージで機械検証される（流し方は下の[検証](#検証)）。
 
 ## 原則
 
@@ -126,10 +126,14 @@ md として残すものを次の3種類に限定する。この規約は [docs-
 
 ## 検証
 
+リポジトリの直下で流す。
+
 ```bash
-npx docs-lint
+npx --yes -p "github:128na/docs-lint#v1.1.0" docs-lint
 ```
 
-CI（`.github/workflows/docs-lint.yml`）でも同じものが走る。
+CI（`.github/workflows/docs-lint.yml`）でも同じものが走る。npx には、上のように版を固定した取得元を `-p` で必ず指定する。パッケージ名だけを渡すと、npm にある同じ名前の別の作者のパッケージを取って実行する。
+
+このコマンドを書くのは、md ではここだけにする（ほかの文書はこの節を引く）。版を上げるときは、CI の `run:` の行とこの節を同じ PR で直す。
 
 アンカー（`#見出し`）の切れは docs-lint では分からない。`python -X utf8 tools/ci/check_md_links.py`（CI の `md-links`）で、すべての md の相対リンクとアンカーを検査する。
