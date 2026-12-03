@@ -4,7 +4,6 @@
 
 > Superseded by: [pak256 への影響の記録](2026-12-03_code-review-v1-pak256.md)（直す案が pak256 に効くかの追記だけ。本文はすべて有効）
 
-
 ## 目的 / 発端
 
 AMI は v1（一旦の完成。[#480](https://github.com/128na/simutrans-addon-dev/issues/480)）に向けて再開した。v1 では次の 4 種を足す。
