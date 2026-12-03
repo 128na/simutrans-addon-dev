@@ -5,9 +5,9 @@
   python -X utf8 addons/ami/v2lab/loop.py --flat     … 平らな色で描いて寸法を測る（v2lab/work/check_flat.txt）
 
 どこから流してもよい（パスはこのファイルの場所から決める）。段ごとの秒を出し、v2lab/work/loop_times.txt に足していく。
---game は検証用のフォルダ（GAME_DIR。既定 F:/Simutrans/addon_check）を写した work/game/<PORT>/ で、
-pak256poc（PAKSET_SRC。既定 E:/addon_dev/pak256/work/pak256poc）の地面で起動し、addons/ami/ingame/game.sh で敷いて撮って閉じる。
-GAME_DIR には書き込まない。比べに今の AMI の 256 の在来線（addons/ami/dist256/ami_rail.pak）があれば一緒に入れる
+--game は、検証用のフォルダ（環境変数 GAME_DIR。必須）を写した addons/ami/work/game/<PORT>/ で、
+pak256poc の地面（環境変数 PAKSET_SRC。必須。写さずにジャンクションにする）を読んで起動する。ポートは環境変数 PORT か --port で渡す（必須）。
+addons/ami/ingame/game.sh で敷いて撮って閉じる。GAME_DIR には書き込まない。比べに今の AMI の 256 の在来線（addons/ami/dist256/ami_rail.pak）があれば一緒に入れる
 （作り方は v2lab/README.md の「比べ相手」）。
 """
 import argparse
@@ -23,10 +23,8 @@ import common as C  # noqa: E402
 
 AMI = os.path.dirname(C.HERE)
 BLENDER = os.environ.get("SHEET_BLENDER", "D:/bin/blender/blender.exe")
-GAME_DIR = os.environ.get("GAME_DIR", "F:/Simutrans/addon_check")
-PAKSET_SRC = os.environ.get("PAKSET_SRC", "E:/addon_dev/pak256/work/pak256poc")
 AMI256_PAK = os.path.join(AMI, "dist256", "ami_rail.pak")
-SPOTS = "ew:22:22 ns:28:20"  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
+SPOTS = "ew:23:22 ns:28:20"  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
 ZOOM = "0"  # pak256poc で等倍（タイル 256px）。game.sh の既定の 3 では半分の大きさに映った
 
 
@@ -69,9 +67,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--game", action="store_true", help="ゲームで敷いて撮る")
     ap.add_argument("--flat", action="store_true", help="平らな色で描いて寸法を測る（ゲームには進まない）")
-    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "47340")))
+    ap.add_argument("--port", type=int, default=int(os.environ["PORT"]) if os.environ.get("PORT") else None,
+                    help="ゲームの MCP のポート（--game のとき必須。作業ごとに割り当てられた範囲の中）")
     o = ap.parse_args()
+    if o.game and not o.flat:
+        missing = [n for n, v in (("GAME_DIR", os.environ.get("GAME_DIR")), ("PAKSET_SRC", os.environ.get("PAKSET_SRC")),
+                                  ("PORT（または --port）", o.port)) if not v]
+        if missing:
+            raise SystemExit("[loop] --game には次が要る: " + "、".join(missing) + "（v2lab/README.md の「必要なもの」）")
     os.makedirs(C.WORK, exist_ok=True)
+    # 前の回の材質・光の書き出しを残す（今の回と比べて、何を変えたかを見る）
+    dump = os.path.join(C.WORK, "look_dump.json")
+    if os.path.exists(dump) and not o.flat:
+        shutil.copyfile(dump, os.path.join(C.WORK, "look_dump_prev.json"))
     times = []
     t_all = time.time()
 
@@ -94,7 +102,7 @@ def main():
         print(f.read().rstrip())
 
     if o.game and not o.flat:
-        env = dict(os.environ, GAME_DIR=GAME_DIR, PAKSET="pak256poc", PAKSET_SRC=PAKSET_SRC, PORT=str(o.port),
+        env = dict(os.environ, PAKSET="pak256poc", PORT=str(o.port),
                    GAME_ARGS="-screensize 1408x1120", GAME_WAIT="120",
                    NUT="v2lab/straight.nut", OUT="v2lab/work/shots", SPOTS=SPOTS, WAIT="2", ZOOM=os.environ.get("ZOOM", ZOOM))
         v2pak = "v2lab/work/" + C.SHEET + ".pak"
@@ -113,7 +121,8 @@ def main():
             subprocess.run([bash, "-o", "igncr", game, "STOP"], cwd=AMI, env=env, capture_output=True, timeout=120)
             times.append(("閉じる", time.time() - t))
         with open(os.path.join(C.WORK, "game_start.log"), encoding="utf-8", errors="replace") as f:
-            print("[loop] 敷設: " + f.read().strip().splitlines()[-1])
+            lines = f.read().strip().splitlines()
+        print("[loop] 敷設: " + (lines[-1] if lines else "（ログが空）"))
         print("[loop] 撮った絵: " + os.path.join(C.WORK, "shots"))
 
     total = time.time() - t_all

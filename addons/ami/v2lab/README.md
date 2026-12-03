@@ -1,22 +1,62 @@
 # AMI v2 の試し（v2lab）
 
-AMI v2（pak256 を前提にした高精細な作り方の研究、#497）の試しの置き場です。今は、pak256 の規格（`128-bit-net/pak256` の `site/spec/rail.md`）の線路の直線 1 タイルを 256 で描きます（#495）。
+## 目的と中身
 
-- 配布物（`release/`・`src/`・`src256/`）には入りません。`addons/ami/blender/` と `tools/blender/` の道具は読むだけで、変えません。
+AMI v2（pak256 を前提にした高精細な作り方の研究、#497）の試しの置き場です。今は、pak256 の規格（`128-bit-net/pak256` の `site/spec/rail.md`）の線路の直線 1 タイルを、256 で描きます（#495）。形はスクリプトで作り、材質と光は人が Blender のファイル `look.blend` で触ります。
+
+- 配布物（`release/`・`src/`・`src256/`）には入りません。
+- `addons/ami/blender/` と `tools/blender/` の道具は読むだけで、変えません。
 - 出力は `v2lab/work/`（git の外）に書きます。見本の画像は `v2lab/docs/` に置きます。
-- 経緯と測った値は [記録](../../../docs/records/2026-12-03_ami-v2-straight-tile.md) にあります。
+- 経緯と測った値は、[記録](../../../docs/records/2026-12-03_ami-v2-straight-tile.md) にあります。
 
-## 持ち分
+| ファイル | 役目 |
+|---|---|
+| `common.py` | 寸法（rail.md の m の値）・セルの決まり・材質の枠の名前 |
+| `shape.py` | 形（コレクション `GEN` を作り直す。Blender の中で読む） |
+| `look.blend` | 見た目（材質・光・描画の質）。人が触る |
+| `seed_look.py` | 最初の `look.blend` を作る種 |
+| `render_tile.py` | 描く（Blender の中で流す）。ゲームの決まりをかけ直し、4 倍の大きさで描く |
+| `post.py` | 描いた後: 縮める・切る・検査・シートと dat・makeobj・確かめの画像 |
+| `loop.py` | 1 本の手順（描く → 後処理 →（`--game`）ゲームで撮る） |
+| `straight.nut` | ゲームの見本（v2 と今の AMI の直線を並べて敷く） |
+
+way の名前は `ami_v2lab_rail` です（`work/ami_v2lab_rail.pak`、pak256）。
+
+## 対象
+
+- OTRP v64（`sim-WinGDI64-OTRPv64.exe`）
+- pak256 の大きさのタイル（ゲームでの確かめは `pak256poc` の地面）
+
+## ライセンス
+
+- コードと絵は AMI と同じ CC BY 4.0 です（dat の `copyright=AMI v2lab (CC BY 4.0)`）。
+- 模様は Blender のノード（Noise）で作っており、画像のテクスチャは使っていません。
+- 寸法は pak256 の規格 `rail.md` から引いています。
+
+## 必要なもの
+
+- Blender 4.5 LTS。既定は `D:/bin/blender/blender.exe` で、別の場所は環境変数 `SHEET_BLENDER` で渡します。
+- Python と Pillow・numpy（`post.py`）。
+- makeobj（`PATH` にあるもの）。
+- `--game` のときは、次も要ります。
+  - Git for Windows の bash（別の場所は `GIT_BASH`）。
+  - 環境変数 `GAME_DIR`: 検証用のフォルダ。親フォルダの `AGENTS.md` の `addon_check` です。
+  - 環境変数 `PAKSET_SRC`: `pak256poc` の元のフォルダ（作り方は親フォルダの `AGENTS.md`）。
+  - `PORT`（または `--port`）: 作業ごとに割り当てられた範囲の中の値。
+
+## 今の決まりごと
+
+### 持ち分
 
 | 持ち主 | 中身 | 置き場 |
 |---|---|---|
-| スクリプト（形） | rail.md の寸法で作る形（道床・まくらぎ・レール）。m の値は `common.py` が持つ | `shape.py`・`common.py` |
-| 人（見た目） | 材質（下の 5 つ）・光（太陽 `sun`・空 `World`）・描画の質（エンジン・サンプル数・Filter Size） | `look.blend` |
-| ゲームの決まり | カメラ（正投影・X60°・Z45°）・解像度・基準点・透明の背景・出力の形式・色の変換（Standard）。描くたびにかけ直す | `render_tile.py` |
+| スクリプト（形） | rail.md の寸法で作る形（道床・まくらぎ・レール） | `shape.py`・`common.py` |
+| 人（見た目） | 材質（下の 5 つ）、光（太陽 `sun`・World）、描画の質（エンジン・サンプル数・Filter Size） | `look.blend` |
+| ゲームの決まり | カメラ（正投影・X60°・Z45°）、解像度、基準点、透明の背景、出力の形式、色の変換（Standard） | `render_tile.py` |
 
 - 形のコレクション `GEN` は、描くたびに `shape.py` が消して作り直します。`GEN` の中を手で直しても残りません。
-- `.blend` でカメラなどを動かしても、絵の位置は変わりません（描くときに上書きします）。
-- 描くたびに、材質・光・描画の設定を `work/look_dump.json` に書き出します。前の回と比べれば、何を変えたかが分かります。
+- ゲームの決まりは描くたびにかけ直すので、`.blend` でカメラなどを動かしても、絵の位置は変わりません。
+- 描くたびに、材質・光・描画の設定を `work/look_dump.json` に書き出します。前の回の分は `work/look_dump_prev.json` に残すので、2 つを比べれば何を変えたかが分かります。
 
 材質の枠（`shape.py` が名前で引きます）:
 
@@ -28,43 +68,60 @@ AMI v2（pak256 を前提にした高精細な作り方の研究、#497）の試
 | `v2_rail_head` | レールの頭（上面。画面では 1px に満たない） |
 | `v2_rail_side` | レールの側面 |
 
-模様は、タイルの 1 辺を周期にするノードのグループ `v2_tile_coord` を通して付けています（タイルの辺で模様がつながる）。新しい模様の座標も、このグループの出力 `Vector`・`W` を Noise（4D）につなぎます。
+模様は、タイルの 1 辺を周期にするノードのグループ `v2_tile_coord` を通して付けています（タイルの辺で模様がつながります）。新しい模様を足すときも、このグループの出力 `Vector`・`W` を Noise（4D）につなぎます。
 
-## 触って試す手順
+### セル
 
-1. Blender 4.5 で `addons/ami/v2lab/look.blend` を開きます。
-2. 材質を変えます。Shading の画面で `GEN` の物（`ballast`・`sleeper0`・`rail_n` など）を選ぶと、その材質のノードが出ます。光は `sun` と World です。
-   - 形も見たいときは、Scripting の画面で `shape.py` を開いて流します（`GEN` が作り直されます）。
-3. 保存します（Ctrl+S）。保存していない変更は描かれません。
-4. 次のどちらかを流します（どこから流してもかまいません）。
-   - 速いループ（約 4〜6 秒）: `python -X utf8 addons/ami/v2lab/loop.py`。描いて、検査し、pak まで作ります。
-     - 見るのは `addons/ami/v2lab/work/view_cells.png` です。上の段が v2 のセル、下の段が今の AMI の 256 のセルで、左が南北、右が東西です。4 倍に拡大して草の色の上に置いています。
-     - `work/view_chain.png` は、v2 の直線を 3 枚つないだ絵（2 倍）です。
-   - ゲームまで（約 23 秒）: `python -X utf8 addons/ami/v2lab/loop.py --game`。ゲームを起動し、敷いて撮ってから閉じます。
-     - 見るのは `addons/ami/v2lab/work/shots/ew.png`・`ns.png` です。草の上に v2 の直線と今の AMI の直線を 3 タイルずつ敷いて撮ります。v2 は道床の細い方です。
-5. 気に入ったら `look.blend` をコミットします。`*.blend1`（Blender の控え）は git が無視します。
+- セルは 256×256、makeobj は `pak256`、基準点（タイルの中心）は (128, 192)、dat のオフセットはありません（rail.md の「絵のセルの中の位置」と同じ）。
+  - 今の AMI の 256 は、セル 512・`pak512`・オフセット −128,−64 です。
+- 4 倍（1024×1024）で描いてから、面積で縮めます。
+- レールは、ほかの物を holdout にした層（影は残る）でも描きます。覆った割合が 128/255 以上の画素は、その層の色にします（AMI の `THIN_ALPHA` と同じ）。
+- それから、アルファ 25 未満を透明、それ以上を不透明にして、地面の菱形（pak256 の地面と同じ列ごとの決まり）の外を消します。
+- 行き止まり（`image[n]` など）と 1 タイルだけの絵（`image[-]`）は、直線のセルを指します。
 
-Blender で開いたままでも、手順 4 は描けます（2026-12-03 に確かめました）。別の Blender の場所は環境変数 `SHEET_BLENDER` で渡します。
-
-## コマンド
+## ビルド（描く・組む）
 
 | コマンド | すること |
 |---|---|
 | `python -X utf8 addons/ami/v2lab/loop.py` | 描く → 後処理 → makeobj（速いループ） |
-| `... loop.py --game` | 上に続けて、ゲームで撮る（`GAME_DIR` は既定で `F:/Simutrans/addon_check`、ポートは既定で 47340。`PORT` で替えられます） |
-| `... loop.py --flat` | 材質を平らな色に替えて描き、寸法を rail.md と比べます（`work/check_flat.txt`・`work/view_cells_flat.png`） |
-| `D:/bin/blender/blender.exe -b --factory-startup --python-exit-code 1 --python addons/ami/v2lab/seed_look.py` | 最初の `look.blend` を作ります。`look.blend` があると止まります（人の変更を消さないため） |
+| `python -X utf8 addons/ami/v2lab/loop.py --game` | 上に続けて、ゲームで撮る（「必要なもの」の環境変数が要ります） |
+| `python -X utf8 addons/ami/v2lab/loop.py --flat` | 材質を平らな色に替えて描き、寸法を rail.md と比べる（`work/check_flat.txt`・`work/view_cells_flat.png`） |
+| `D:/bin/blender/blender.exe -b --factory-startup --python-exit-code 1 --python addons/ami/v2lab/seed_look.py` | 最初の `look.blend` を作る。`look.blend` があると止まる（人の変更を消さないため） |
 
-- 段ごとの秒は `work/loop_times.txt` に足していきます。
-- 写しの `.blend` で試すときは、環境変数 `V2_LOOK` にそのパスを渡します。
-- `post.py` は毎回、次を検査します。
-  - 特殊色・透過色に当たった画素を 1 だけずらして直し、その数を書きます。
-  - 半透明の画素が残っていないかを見ます。
-  - 直線を 3 枚つないだときに、タイルの辺の上で道床が透けないかを見ます。
+- どこから流してもかまいません。段ごとの秒は `work/loop_times.txt` に足していきます。
+- `post.py` は毎回、次を `work/check.txt` に書きます。
+  - 特殊色・透過色に当たった画素の数（1 だけずらして直します）。
+  - 切る前に半透明だった縁の画素の数（知らせるだけです）。
+  - 直線を 3 枚つないだときに、タイルの辺の上で道床が透けないか（透ければ止まります）。
 
-  結果は `work/check.txt` に書きます。
+試すときに使う環境変数:
 
-## 比べ相手（今の AMI の 256 の在来線）
+| 変数 | 中身 |
+|---|---|
+| `V2_LOOK` | 別の `.blend` を描く（写しで試すとき） |
+| `V2_RAIL_WIDEN` | レールの描く幅を、この m だけ広げる（両側に半分ずつ）。画面で断面の向きの 1px は約 0.18m。既定は 0 |
+| `V2_NO_THIN` | `1` で、細い部品の層を重ねない（比べるとき） |
+| `ZOOM` | 撮る拡大率（既定 0。`pak256poc` ではこれが等倍で、`ingame/game.sh` の既定の 3 では半分の大きさに映ります） |
+
+## 導入と検証
+
+### 触って試す手順
+
+1. Blender 4.5 で `addons/ami/v2lab/look.blend` を開きます。
+2. 材質を変えます。
+   - Shading の画面で `GEN` の物（`ballast`・`sleeper0`・`rail_n` など）を選ぶと、その材質のノードが出ます。
+   - 光は `sun` と World です。
+   - 形も見たいときは、Scripting の画面で `shape.py` を開いて流します（`GEN` が作り直されます）。
+3. Ctrl+S で保存します。保存していない変更は描かれません。Blender は開いたままでかまいません。
+4. 次のどちらかを流します。
+   - 速いループ（数秒）: `python -X utf8 addons/ami/v2lab/loop.py`。
+     - 見るのは `addons/ami/v2lab/work/view_cells.png` です。上の段が v2 のセル、下の段が今の AMI の 256 のセルで、左が南北、右が東西です。4 倍に拡大して、草の色の上に置いています。
+     - `work/view_chain.png` は、v2 の直線を 3 枚つないだ絵（2 倍）です。
+   - ゲームまで（30 秒ほど）: `loop.py --game`。ゲームを起動し、敷いて撮ってから閉じます。
+     - 見るのは `addons/ami/v2lab/work/shots/ew.png`・`ns.png` です。草の上に、v2 の直線と今の AMI の直線を 3 タイルずつ並べて敷いています。v2 は道床の細い方です。
+5. 気に入ったら `look.blend` をコミットします。`*.blend1`（Blender の控え）は git が無視します。
+
+### 比べ相手（今の AMI の 256 の在来線）
 
 `--game` は、`addons/ami/dist256/ami_rail.pak` があれば一緒に入れます。無ければ v2 だけを敷きます。作るときは、`addons/ami` で次を流します（[AMI の README](../README.md) の「pak の大きさ」）。
 
@@ -75,9 +132,6 @@ SHEET_PAK_SIZE=256 BUILD_SKIP_MISSING=1 python -X utf8 build.py
 
 描いた 256 のシートは手元だけの物です。リポジトリの直下で `git clean -Xfq addons/ami/src256` を流すと消えます。
 
-## セルの決まり
+## 残っていること
 
-- セル 256×256・makeobj `pak256`・基準点（タイルの中心）(128, 192)・dat のオフセットなしです（rail.md の「絵のセルの中の位置」と同じ）。今の AMI の 256 は、セル 512・`pak512`・オフセット −128,−64 です。
-- 4 倍（1024×1024）で描いてから、面積で縮めます。
-  - レールは、ほかの物を holdout にした層（影は残ります）でも描きます。覆った割合が 128/255 以上の画素は、その層の色にします（AMI の `THIN_ALPHA` と同じ）。
-  - それから、アルファ 25 未満を透明、それ以上を不透明にして、地面の菱形の外を消します。
+ほかの形（行き止まりの車止め・斜め・曲がり・坂・分岐・雪）へ広げる手順の案は、[記録](../../../docs/records/2026-12-03_ami-v2-straight-tile.md) の「結果どうしたか」にあります。寸法を設定で替えられるようにする土台は #496 です。

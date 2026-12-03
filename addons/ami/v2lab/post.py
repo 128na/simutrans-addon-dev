@@ -75,12 +75,15 @@ def compose_cell(full, thin):
         thin_on[:] = False
     a[thin_on, :3] = t[thin_on, :3]
     a[thin_on, 3] = 1.0
+    mask = ground_mask()
+    # 切る前に半透明だった画素（持ち分の中）。縁の画素で、切ると不透明か透明に倒れる。数は知らせるだけ（切った後は必ず 0/255）
+    semi = int(((a[..., 3] > 0.5 / 255) & (a[..., 3] < 254.5 / 255) & mask).sum())
     opaque = a[..., 3] >= C.ALPHA_THRESHOLD / 255.0
     a[..., 3] = np.where(opaque, 1.0, 0.0)
-    a[~ground_mask(), 3] = 0.0
+    a[~mask, 3] = 0.0
     rgba = np.clip(np.rint(a * 255), 0, 255).astype(np.uint8)
     rgba[rgba[..., 3] == 0, :3] = 0
-    return rgba, int(thin_on.sum())
+    return rgba, int(thin_on.sum()), semi
 
 
 # ---------------------------------------------------------------- 検査
@@ -92,10 +95,11 @@ def special_colors():
     return {((v >> 16) & 255, (v >> 8) & 255, v & 255) for v in vals}
 
 
-def fix_and_check(rgba, report, name):
-    """特殊色・透過色に当たった画素は 1 だけずらして直し、数を書く。半透明が残っていないかを見る"""
+def fix_and_check(rgba, report, name, semi_before):
+    """特殊色・透過色に当たった画素は 1 だけずらして直し、数を書く。
+    透過は compose_cell が必ず 0/255 に切るので、半透明は切る前の数（縁の画素）を知らせるだけにする"""
     op = rgba[..., 3] == 255
-    semi = int(((rgba[..., 3] > 0) & (rgba[..., 3] < 255)).sum())
+    assert not ((rgba[..., 3] > 0) & (rgba[..., 3] < 255)).any()
     sp = special_colors()
     hit_sp = 0
     near_key = 0
@@ -107,8 +111,8 @@ def fix_and_check(rgba, report, name):
         if sum(abs(a - b) for a, b in zip(c, C.TRANSPARENT)) <= 6:
             rgba[y, x, 0] = max(0, c[0] - 8)
             near_key += 1
-    report.append(f"{name}: 不透明 {int(op.sum())} 画素、半透明 {semi}、特殊色に当たって直した {hit_sp}、透過色に近くて直した {near_key}")
-    return semi == 0
+    report.append(f"{name}: 不透明 {int(op.sum())} 画素、切る前に半透明だった縁の画素 {semi_before}、"
+                  f"特殊色に当たって直した {hit_sp}、透過色に近くて直した {near_key}")
 
 
 def chain(cells, direction, n=3):
@@ -150,7 +154,11 @@ def check_chain(cells, report):
 
 def measure_flat(cells, report):
     """平らな色の描画で、rail.md の寸法と比べる。東西のセルで、タイルの中ほど（まくらぎの間）の断面を南へなぞる"""
-    flat = {k: tuple(round(v * 255) for v in rgb) for k, rgb in C.FLAT_COLORS.items()}
+    # 平らな色は Emission の線形の値で描くので、PNG には sRGB に直った値で出る（0.5 は約 188）
+    def srgb(v):
+        return round(255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))
+
+    flat = {k: tuple(srgb(v) for v in rgb) for k, rgb in C.FLAT_COLORS.items()}
 
     def cls(c):
         best = min(flat.items(), key=lambda kv: sum(abs(a - b) for a, b in zip(kv[1], c)))
@@ -178,7 +186,7 @@ def measure_flat(cells, report):
         if last is None:
             rows.append(f"| {label} | {spec_u} | 見つからない | — | ({sx - ex:.1f}, {sy - ey:.1f}) |")
         else:
-            err_px = (last - spec_u) * C.PX_PER_M * (5 ** 0.5) / 2 / (2 ** 0.5)  # 断面の向きの 1m は画面で約 4.34px
+            err_px = (last - spec_u) * C.PX_PER_M * (5 ** 0.5) / 2 / (2 ** 0.5)  # 断面の向きの 1m は画面で約 5.42px
             rows.append(f"| {label} | {spec_u} | {last:.2f} | {err_px:+.2f} | ({sx - ex:.1f}, {sy - ey:.1f}) |")
     report.append("寸法（東西のセル、南の側。測った値は、その材質の色が続く最後の点。ずれは断面の向きの画素）")
     report.append("| 所 | rail.md（m） | 測った（m） | ずれ（px） | rail.md の表の中心線からのずれ（px） |")
@@ -206,14 +214,16 @@ def to_key_rgb(rgba):
 
 
 def icon_cell(ew):
-    """アイコン: 東西の直線のタイルの部分を 32×32 に縮め、セルの左上に置く"""
+    """アイコン: 東西の直線のタイルの部分を縮め、草の色で埋めた 32×32 の真ん中に置いて、セルの左上に置く
+    （左上 32px 角を全部塗る。v1 の check_icons.py の見方と同じ）"""
     crop = Image.fromarray(ew).crop((0, C.CELL // 2, C.CELL, C.CELL))  # 菱形のある下半分（256×128）
-    bg = Image.new("RGBA", crop.size, (*GRASS, 255))
-    bg.alpha_composite(crop)
-    icon = bg.resize((32, 16), Image.LANCZOS)
+    tile = Image.new("RGBA", crop.size, (*GRASS, 255))
+    tile.alpha_composite(crop)
+    icon = Image.new("RGBA", (32, 32), (*GRASS, 255))
+    icon.paste(tile.resize((32, 16), Image.LANCZOS), (0, 8))
     cell = np.zeros((C.CELL, C.CELL, 4), np.uint8)
-    cell[8:24, 0:32] = np.asarray(icon)
-    cell[8:24, 0:32, 3] = 255
+    cell[0:32, 0:32] = np.asarray(icon)
+    cell[0:32, 0:32, 3] = 255
     return cell
 
 
@@ -228,7 +238,7 @@ def write_sheet(cells):
     s = C.SHEET
     img = lambda key, cell: f"image[{key}][0]={s}.0.{col_of[cell]}"  # noqa: E731
     lines = [
-        f"# AMI v2 の試し（#495。配布しない）。シートは addons/ami/v2lab/post.py が書く",
+        "# AMI v2 の試し（#495。配布しない）。シートは addons/ami/v2lab/post.py が書く",
         "obj=way", f"name={C.WAY_NAME}", "copyright=AMI v2lab (CC BY 4.0)",
         "intro_year=1900", "intro_month=1", "retire_year=2999", "retire_month=1",
         "waytype=track", "cost=15000", "maintenance=300", "topspeed=160", "system_type=0",
@@ -313,9 +323,9 @@ def main():
     cells = {}
     ok = True
     for name, _ in C.CELLS:
-        rgba, nthin = compose_cell(load(os.path.join(raw, f"{name}.png")), load(os.path.join(raw, f"{name}_thin.png")))
+        rgba, nthin, semi = compose_cell(load(os.path.join(raw, f"{name}.png")), load(os.path.join(raw, f"{name}_thin.png")))
         if not o.flat:
-            ok &= fix_and_check(rgba, report, name)
+            fix_and_check(rgba, report, name, semi)
         report.append(f"{name}: 細い部品の層で不透明にした画素 {nthin}")
         Image.fromarray(rgba).save(os.path.join(out_cells, f"{name}.png"))
         cells[name] = rgba
