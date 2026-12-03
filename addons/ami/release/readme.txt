@@ -7,8 +7,10 @@ pak128,128Japan 用のインフラアドオン集です。
 https://github.com/128na/simutrans-addon-dev/releases
 
 ■ 注意点
-まだベータ版です。ノリと勢いでアドオンが増えたり減ったりする場合があります。
+ノリと勢いでアドオンが増えたり減ったりする場合があります。
 クラッシュしなければどうということないという心持ちでご利用ください。
+直していない見た目と制限は次にまとめています。
+https://github.com/128na/simutrans-addon-dev/blob/main/addons/ami/docs/v1-known-limitations.md
 Y字、三方分岐などOTRPでのみ表示可能なものも含まれています。
 道路標識の最高速度・一時停止は飾りで、車の速さは変わりません（効くのは一方通行と最低速度）。
 版ごとの変更（増えた物・無くなった物）は、上の Release の各版の説明に書いています。
