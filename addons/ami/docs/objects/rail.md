@@ -294,4 +294,4 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 - iss との違い: iss は中の way にアイコンが無く、トンネルの中の壁（筒）の絵がある。AMI はアイコンを持つ（メニューには出ない）。AMI のトンネルはほかの種類と同じく坑口の絵だけで、地下表示では way の絵だけが出る。
 - 値（費用・維持費・登場年・速度）は仮（#369 で確定）。
 
-確認画像: `docs/ffu_vs_iss.png`（地下と地上の表示を iss と並べた）、`docs/ffu_train_zoom.png`、`docs/ffu_portal.png`、`docs/ffu_menu.png`。
+確認画像: `docs/ffu_vs_iss.png`（地下と地上の表示を iss と並べた）、`docs/ffu_train_zoom.png`、`docs/ffu_portal.png`、`docs/ffu_menu.png`、`docs/ffu_snow_portal.png`（降雪。坑口の絵はコンクリート直結軌道のトンネルと同じ）。
