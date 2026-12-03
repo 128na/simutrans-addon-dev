@@ -231,23 +231,38 @@ def _depot_layer(tag, layout):
     return "front" if _depot_world_side(tag, layout) in DEPOT_FRONT_SIDES else "back"
 
 
-def _depot_render_layer(name, obs, show):
+def _depot_cover_lower_edge(im):
+    """手前の絵の、タイルの下の 2 辺で六角形の内側に残る 1px の隙間を、真上の画素（腰壁）で塞ぐ（pak128。#499）。
+    道路の絵（タイル全体を塗り、地面より 1px 下に描く）が、腰壁の下に 1 列おきの点線で見えていた。
+    塗るのは各列の六角形の中の一番下の画素だけで、六角形（addons/ami/check_depot.py の HEX。画素の中心で判定）の外の点は残る。
+    真上が透明な列（入口の開口）は塗らない"""
+    dx, dy = BUILDING_OFFSET
+    for x in range(128):  # タイルの 128px の座標。セルの座標は offset を引いた所
+        edge = 96 + (x + 0.5) / 2 if x < 64 else 128 - (x + 0.5 - 64) / 2  # 下の 2 辺の、画素の中心の x での高さ
+        cx, cy = x - dx, math.floor(edge - 0.5) - dy
+        if im[cy, cx, 3] == 0 and im[cy - 1, cx, 3] == 255:
+            im[cy, cx] = im[cy - 1, cx]
+
+
+def _depot_render_layer(name, obs, show, post=None):
     """show の物だけをカメラに映して描く（ほかの物は影だけ落とす。奥の壁の内側は屋根の影で暗くなる）。輪郭の薄い画素は捨てて、描いた絵に書き戻す
-    （特殊色のマスク name_mask.png は render_cell が同じ映り方で描き、make_sheet が絵のパスから引く）"""
+    （特殊色のマスク name_mask.png は render_cell が同じ映り方で描き、make_sheet が絵のパスから引く）。post は書き戻す前に絵を直す関数"""
     for ob in obs:
         ob.visible_camera = ob in show
     path = render_cell(name)
     im = load_rgba8(path).copy()
     im[..., 3] = np.where(im[..., 3] >= ALPHA_KEEP, 255, 0)
+    if post:
+        post(im)
     save_rgba(path, im)
     for ob in obs:
         ob.visible_camera = True
     return path
 
 
-def building_sheet(sheet, build, work, layouts=4, snow=True):
+def building_sheet(sheet, build, work, layouts=4, snow=True, post_front=None):
     """1 タイルの建物のシート。build(snow) は入口を南に置いた [(物, 面)] を返す。layout ごとに回して奥と手前を描く。
-    work は描いたセルを置くディレクトリ。シートは sheet（パス）に書く"""
+    work は描いたセルを置くディレクトリ。シートは sheet（パス）に書く。post_front は手前の絵を直す関数"""
     set_anchor(GROUND_CY + BUILDING_DROP)
     cells = {}
     seasons = (False, True) if snow else (False,)
@@ -263,7 +278,7 @@ def building_sheet(sheet, build, work, layouts=4, snow=True):
             base = os.path.basename(sheet)[:-4]
             for row, (objs, suffix) in enumerate(((back, "b"), (front, "f"))):
                 name = f"{base}_l{layout}_{'snow' if is_snow else 'summer'}_{suffix}"
-                cells[(si * DEPOT_SNOW_ROW + row, layout)] = _depot_render_layer(name, obs, objs)
+                cells[(si * DEPOT_SNOW_ROW + row, layout)] = _depot_render_layer(name, obs, objs, post_front if suffix == "f" else None)
     # アイコン・カーソルのセルは空けておく（透明。AMI では blender/icons.py が書く）
     empty = np.zeros((CELL, CELL, 4), np.uint8)
     empty[..., :3] = TRANSPARENT
@@ -289,4 +304,6 @@ DEPOT_SHAPES = {
 def depot_sheet(sheet, kind, work):
     """車庫のシート（kind は DEPOT_SHAPES のキー）"""
     s = DEPOT_SHAPES[kind]
-    building_sheet(sheet, lambda snow: build_depot(s, snow), work)
+    # 下の縁の隙間を塞ぐのは道路だけ（pak128。256 の絵は v1 では変えない）
+    post = _depot_cover_lower_edge if kind == "road" and SCALE == 1 else None
+    building_sheet(sheet, lambda snow: build_depot(s, snow), work, post_front=post)
