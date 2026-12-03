@@ -309,6 +309,10 @@ ami_rail_concrete_tunnel
 Resilient sleeper track tunnel (AMI)
 ami_rail_depot
 Train depot (AMI)
+ami_rail_ffu
+FFU sleeper track (tunnel only) (AMI)
+ami_rail_ffu_tunnel
+FFU sleeper track tunnel (AMI)
 ami_rail_ladder
 Floating ladder track (AMI)
 ami_rail_ladder_base_back

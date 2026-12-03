@@ -152,7 +152,9 @@ def describe(d):
     else:
         info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
         info["speed"] = d["topspeed"]
-        info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "elev" if "_elev_" in name else None)
+        # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ帯
+        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS else "elev" if "_elev_" in name else None
+        info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
         if name.startswith("ami_monorail_suspended"):
             info["label"] = "懸"  # 懸垂式モノレール（#116）: 跨座式と見分けるため左上に「懸」、右下に版（柱の側）
     return info

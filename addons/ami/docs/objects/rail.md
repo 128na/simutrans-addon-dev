@@ -290,3 +290,15 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 - 二重架線（`ami_wall_rail_twin_catenary`）と高架の橋脚は対象外。道路は[「道路の ex 画像（#210）」](road.md)
 - 確認画像は `docs/rail_switch_ex_<気候>_<区画>_<形><根元の向き>.png`（左が前、右が後。2 倍）。壁だけの way-object を重ねたところは `docs/rail_switch_ex_wallonly.png`（壁は通常の T字・十字の絵のまま）。区画は `ingame/ex_sample.nut` の `WAYS` の順で、0 = 在来線、2 = 高速線、3 = 路面軌道、4 = 在来線の基盤 single と架線つきの壁 single。経緯は記録 [2026-11-21_ami-rail-switch-ex](../../../../docs/records/2026-11-21_ami-rail-switch-ex.md)
 - 高架の版（#82）: 在来線・ラダー軌道の高架の 4 版を `ex_sample.nut` で敷き、地上の版と同じく全部の形で ex の絵の番号が選ばれた（画面で見たのは温暖側の single だけ。架線つきの壁を高架に重ねた組は #85 で確かめ、地上と同じ絵だった（`docs/ex85_*.png`、記録 [2026-11-21_ami-elev-catenary-ex](../../../../docs/records/2026-11-21_ami-elev-catenary-ex.md)）。`docs/ex_elev_temperate_E.png`。左上から在来線の地上の Y字 東、在来線の高架 single の Y字 東、ラダーの高架 single の Y字 東・三方分岐 東。記録 [2026-11-21_ami-ex-elevated](../../../../docs/records/2026-11-21_ami-ex-elevated.md)）。これからの種類は、高架の版の確認を省く（reference の 9.4）
+
+## FFU の作り（トンネル専用の線路、#477）
+
+`ami_rail_ffu` は `system_type=64` の way で、トンネル `ami_rail_ffu_tunnel` の `way=` を通してだけ敷ける（本体の扱いは [way 系アドオンのリファレンス](../../../../docs/reference/way-addon.md) の「5. dat と本体の決まり」）。作りは iss の `iss_wtu_0360_ffu`・`iss_tt_0360_ffu` と同じ。
+
+- 定義: `blender/catalog.py` の `UNDERGROUND_WAYS`（地下の way の名前 → トンネルの名前）。`ami_dat.py`（`system_type`・`way=`）、`icons.py`（トンネルと同じ帯）、`lineup.py`（「（地下）」の札）、`ingame/beta_check.sh`、`ingame/catalog.py`（棚の misc）がこれを読む。地下の way を足すときは、ここに 1 行と、値（`ami_dat.py` の `VALUES`）・描き分け（`render.py`）・訳を足す。
+- 描き分け: 直結軌道のコンクリートの道床・レール・汚れ・車止めを使い回し、まくらぎだけを合成まくらぎの茶（`render.py` の `FFU_SLEEPER_RGB`）にする。坑口は線路のトンネルと同じ形。
+- 版は通常の 1 つだけ。基盤・高架・橋・旧描画位置・踏切は作らない（`TRACKS` に入れない）。
+- iss との違い: iss は中の way にアイコンが無く、トンネルの中の壁（筒）の絵がある。AMI はアイコンを持つ（メニューには出ない）。AMI のトンネルはほかの種類と同じく坑口の絵だけで、地下表示では way の絵だけが出る。
+- 値（費用・維持費・登場年・速度）は仮（#369 で確定）。
+
+確認画像: `docs/ffu_vs_iss.png`（地下と地上の表示を iss と並べた）、`docs/ffu_train_zoom.png`、`docs/ffu_portal.png`、`docs/ffu_menu.png`、`docs/ffu_snow_portal.png`（降雪。坑口の絵はコンクリート直結軌道のトンネルと同じ）。

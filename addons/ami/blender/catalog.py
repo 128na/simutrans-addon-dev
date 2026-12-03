@@ -40,6 +40,13 @@ class Track:
         return f"{self.way}_tunnel"
 
 
+def system_type(name):
+    """way の名前 → dat の system_type（1 は高架、UNDERGROUND_SYSTEM_TYPE は地下、ほかは 0）"""
+    if name in UNDERGROUND_WAYS:
+        return UNDERGROUND_SYSTEM_TYPE
+    return 1 if name in ELEVATED_WAYS else 0
+
+
 def profile(name):
     """way・シートの名前 → TRACK_PROFILES の名前（PREFIX を除く）。"""
     return name[len(PREFIX):]
@@ -186,6 +193,14 @@ NARROW_WOOD = "ami_narrow_wood"  # 30 km/h（軽便）
 NARROW_BALLAST = "ami_narrow_ballast"  # 60 km/h
 NARROWS = (NARROW_WOOD, NARROW_BALLAST)
 NARROW_TUNNEL = f"{NARROW_BALLAST}_tunnel"
+
+# ---------------------------------------------------------------- 地下の way（トンネルの中だけで使う way。#477）
+# 本体に system_type 64 の扱いは無い（simtypes.h の systemtype_t は 0・1・7・255）。建設メニューは system_type が一致する way だけを並べるので、
+# 64 の way はメニューに出ず、プレイヤーはトンネルの dat の way= を通してだけ敷ける（bauer/wegbauer.cc の fill_menu、bauer/tunnelbauer.cc。
+# iss の iss_wtu_0360_ffu と同じ作り）。TRACKS には入れない（基盤・高架・橋・旧描画位置の版・踏切は作らない）
+FFU = "ami_rail_ffu"  # FFU（合成まくらぎ）の線路
+UNDERGROUND_SYSTEM_TYPE = 64
+UNDERGROUND_WAYS = {FFU: f"{FFU}_tunnel"}  # 唯一の定義: 地下の way の名前 → その way を中に敷くトンネルの名前（足す物はここに 1 行）
 
 ROAD_LOCAL = Road("road_local", ("single",))  # 生活道路（40 km/h、中央線なし）
 ROAD_GENERAL = Road("road_general", ("single",))  # 一般道路（120 km/h、中央線は白の実線）
@@ -337,6 +352,7 @@ DIAG_CURVE_WAYS.add(CANAL)  # 運河もカーブは斜めの絵（#114）
 DIAG_CURVE_WAYS |= {*MONORAIL_SUSPENDEDS, *MONORAIL_SUSPENDED_ELEVS}  # 懸垂式（#116）も跨座式と同じ
 # リニアの常電導（#371）も跨座式と同じ（iss の dat と同じ）。超電導・チューブ式は線路の基盤の版と同じくカーブのセルを斜めの形で描く
 DIAG_CURVE_WAYS |= {_n for _w in MAGLEV_BEAMS for _n in (_w, *MAGLEV_BEAM_ELEVS[_w])}
+DIAG_CURVE_WAYS |= set(UNDERGROUND_WAYS)  # 地下の way（#477）も斜めの絵
 DIAG_CURVE_WAYS |= set(NARROWS)  # 狭軌（#370）も線路と同じく斜めの絵（iss の narrow.dat も image[sw] などが斜めと別のセルだが、AMI の線路にそろえる）
 
 
@@ -389,6 +405,7 @@ for _w in MAGLEV_BEAMS:
     NO_CLOSE_WAYS.update((_w, *MAGLEV_BEAM_ELEVS[_w]))
     ELEVATED_WAYS.update(MAGLEV_BEAM_ELEVS[_w])
 BUILT_WAYS += list(NARROWS)  # 狭軌（#370。線路の通常の版と同じく近い斜めの絵を持つ）
+BUILT_WAYS += list(UNDERGROUND_WAYS)  # 地下の way（#477）
 BUILT_WAYS = tuple(BUILT_WAYS)
 NO_CLOSE_WAYS = frozenset(NO_CLOSE_WAYS)  # 書き換えられないようにする（ami_dat.py などが別名で持つ）
 ELEVATED_WAYS = frozenset(ELEVATED_WAYS)

@@ -309,6 +309,10 @@ ami_rail_concrete_tunnel
 弾性まくらぎ直結軌道のトンネル（AMI）
 ami_rail_depot
 鉄道の車庫（AMI）
+ami_rail_ffu
+FFU まくらぎ軌道（トンネル専用）（AMI）
+ami_rail_ffu_tunnel
+FFU まくらぎ軌道のトンネル（AMI）
 ami_rail_ladder
 フローティング・ラダー軌道（AMI）
 ami_rail_ladder_base_back
