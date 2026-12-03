@@ -78,17 +78,19 @@ if (d != null) {
 """
 
 
-# 地下の way（#477。catalog.UNDERGROUND_WAYS）: 同じ尾根を掘り、中の way を読んで確かめる。前後の地上は在来線（地下の way は地上に敷かない。
-# 坑口の way は、速いほうが残る）
+# 地下の way（#477。catalog.UNDERGROUND_WAYS）: 同じ尾根を掘り、中の way を読んで確かめる。前後の地上は way の waytype に合わせて
+# 在来線か道路（地下の way は地上に敷かない）
 UNDERGROUND_NUT = r"""
 for (local x = 3; x <= 5; x++) for (local k = 0; k < 2; k++) report += r("raise", set_slope(x, 4, k, slope.all_up_slope));
 report += r("rampW", set_slope(2, 4, 0, 24));
 report += r("rampE", set_slope(6, 4, 0, 56));
 report += r("tunnel", command_x(tool_build_tunnel).work(pl, c(2, 4), "%(tunnel)s"));
 local inner = c(4, 4);
-local w = square_x(inner.x, inner.y).get_tile_at_height(0).get_way(wt_rail);
+local u = wy("%(way)s");
+local wt = u == null ? wt_rail : u.get_waytype();
+local w = square_x(inner.x, inner.y).get_tile_at_height(0).get_way(wt);
 if (w == null || w.get_desc().get_name() != "%(way)s") report += "tunnel %(tunnel)s has no %(way)s\n";
-local d = wy("%(outer)s");
+local d = wy(wt == wt_road ? "%(road)s" : "%(rail)s");
 if (d != null) {
   report += r("wayW", command_x.build_way(pl, c(0, 4), c(2, 4), d, true));
   report += r("wayE", command_x.build_way(pl, c(6, 4), c(8, 4), d, true));
@@ -177,7 +179,7 @@ def misc_cells():
         wall = names.sidewalk_wall(v)
         cells.append((f"{names.SIDEWALK}+{wall}", line_nut(names.SIDEWALK, wall)))
     for way, tunnel in names.UNDERGROUND_WAYS.items():  # 地下の way とそのトンネル（#477）
-        cells.append((tunnel, UNDERGROUND_NUT % {"tunnel": tunnel, "way": way, "outer": names.RAIL_BALLAST.way}))
+        cells.append((tunnel, UNDERGROUND_NUT % {"tunnel": tunnel, "way": way, "rail": names.RAIL_BALLAST.way, "road": names.ROADS[0].way}))
     return cells
 
 

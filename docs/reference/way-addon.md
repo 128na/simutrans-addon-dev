@@ -144,7 +144,7 @@
 
 - 本体（OTRP）の `systemtype_t` は 0・1・7・255 だけで、64 の特別扱いは無い（`simtypes.h`）。makeobj と読み込みは数字をそのまま保つ。
 - 建設メニューは `system_type` が一致する way だけを並べる（`bauer/wegbauer.cc` の `fill_menu`）。menuconf に `ways(<waytype>,64)` が無いので、64 の way はメニューに出ない。
-- トンネルは dat の `way=` の way を中と坑口に敷く（`bauer/tunnelbauer.cc`、`bauer/wegbauer.cc`）。坑口に地上の way が先にあれば、そちらが残る。後から坑口へ引いた地上の way が遅ければ、速い方が残る。
+- トンネルは dat の `way=` の way を中と坑口に敷く（`bauer/tunnelbauer.cc`、`bauer/wegbauer.cc`）。坑口に地上の way が先にあれば、そちらが残る。
 - スクリプトの `command_x.build_way` では 64 の way を地上にも敷ける（本体が禁じてはいない）。ゲームでの確認は、地上に敷くのでなくトンネルを掘って中の way を読む。
 - アイコンの無い way は道具が作られない（`register_desc`）。iss の中の way はアイコンが無い。
 - 地下表示はスクリプトの `command_x` からは切り替えられない。撮るときは、写しの menuconf の主メニューに `simple_tool[15],44,,U` を置いて `gui.click` で押した。

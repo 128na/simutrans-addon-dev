@@ -208,6 +208,9 @@ def self_test():
             errors.append("name の無い dat で止まらない")
         except ValueError:
             pass
+    under = {"obj": "way", "name": "ami_rail_u", "waytype": "track", "system_type": str(catalog.UNDERGROUND_SYSTEM_TYPE)}
+    if not kind_label(under).endswith("（地下）"):
+        errors.append(f"地下の way の種類に「（地下）」が付かない: {kind_label(under)}")
     if errors:
         sys.exit("[lineup] self-test 失敗: " + " / ".join(errors))
     print("[lineup] self-test ok")
