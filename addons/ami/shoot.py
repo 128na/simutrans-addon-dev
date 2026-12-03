@@ -120,8 +120,7 @@ def dats_of(src_dir, name):
     own = os.path.join(src_dir, name + ".dat")
     if os.path.exists(own):
         return [own]
-    return [d for d in sorted(glob.glob(os.path.join(src_dir, "ami_*.dat")))
-            if os.path.basename(d) != "ex_donors.dat" and name in sheets_of(d)]
+    return [d for d in sorted(glob.glob(os.path.join(src_dir, "ami_*.dat"))) if name in sheets_of(d)]
 
 
 def crossing_under(sheet):
@@ -160,7 +159,7 @@ def main():
     ap = argparse.ArgumentParser(prog="shoot.py", allow_abbrev=False, description="描く → 組む → 撮るを 1 本で流す（#455）。docstring 参照")
     ap.add_argument("targets", nargs="+", help="描く対象（render.py の SHEETS の名前）")
     ap.add_argument("--size", type=int, choices=(128, 256), default=128, help="pak の大きさ（SHEET_PAK_SIZE）")
-    ap.add_argument("--under", nargs="*", default=None, help="重なる下の way の名前。既定は DEFAULT_UNDER（ami_mark_* → ami_road_general）。無いなら --under だけ渡す")
+    ap.add_argument("--under", nargs="*", default=None, help="重なる下の way の名前。既定は DEFAULT_UNDER（ami_mark_* → ami_road_general）と、踏切のシートは組の way の全部。渡すと既定の代わりになる（挙げない way は描かず、確かめもしない）。無いなら --under だけ渡す")
     ap.add_argument("--family", help="ラウンドの系統（AMI_FAMILY）。--round と一緒に渡す")
     ap.add_argument("--round", dest="round_key", help="ラウンドの試しの鍵（128 だけ）")
     ap.add_argument("--no-draw", action="store_true", help="描かない（絵が新しいかの確かめは行う）")
