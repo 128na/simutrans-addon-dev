@@ -129,7 +129,7 @@
 `ami_road_general_under`・`ami_road_expressway_under` は `system_type=64` の way で、それぞれのトンネル `<way の名前>_tunnel` の `way=` を通してだけ敷ける。仕組みは [FFU の線路](rail.md#ffu-の作りトンネル専用の線路477)と同じ。
 
 - 定義: `blender/catalog.py` の `UNDERGROUND_ROADS`（地下の way の名前 → 元の道路）と `UNDERGROUND_WAYS`。`ROADS` には入れない（基盤・高架・橋・壁・踏切・ex 画像は作らない）。
-- 描き分け: 舗装・白線は元の道路のまま、両端に点検用の縁石（`tools/blender/sheetlib/road_parts.py` の `ledgeL`・`ledgeR`。組の名前は `ledge`）を足す。雪の絵は持たず、雪のキーも夏のセルを指す。
+- 描き分け: 舗装・白線は元の道路のまま、両端に点検用の縁石（`tools/blender/sheetlib/road_parts.py` の `ledgeL`・`ledgeR`。組の名前は `ledge`）を足す。雪のキーも夏のセルを指す（シートには使わない雪の行が残る）。
 - カーブ: 元の道路にそろう。一般道路は円弧、高速道路は斜めのセル。
 - 値（費用・維持費・登場年・速度）は元の道路と同じ仮の値（#369 で確定）。
 - iss との違い: iss はトンネルの内側の壁の絵がある。AMI は坑口の絵だけで、地下表示では way の絵（縁石つき）だけが出る。
