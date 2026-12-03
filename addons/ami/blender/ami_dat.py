@@ -74,7 +74,8 @@ ROAD_SWITCH_IMAGES = True
 
 # (速度 km/h, 費用, 維持費, 登場年)。費用・維持費は pak128 の way と同じ単位（1/100 cr）。iss の線路（15000・300）を基準にした
 VALUES = {
-    "ami_tram": dict(waytype="tram_track", speed=60, cost=10000, maintenance=200, intro_year=1900),
+    "ami_tram": dict(waytype="tram_track", speed=80, cost=10000, maintenance=200, intro_year=1900),
+    "ami_tram_stone": dict(waytype="tram_track", speed=40, cost=8000, maintenance=160, intro_year=1900),
     "ami_rail_ballast": dict(waytype="track", speed=160, cost=15000, maintenance=300, intro_year=1900),
     "ami_rail_concrete": dict(waytype="track", speed=240, cost=30000, maintenance=600, intro_year=1960),
     "ami_rail_ladder": dict(waytype="track", speed=360, cost=35000, maintenance=700, intro_year=1990),
@@ -356,7 +357,7 @@ def dat_text(name, sheet, donor=False):
                 continue
             if key == "image" and idx in SWITCH_IDX and v["waytype"] == "road" and not ROAD_SWITCH_IMAGES:
                 continue
-            if key == "image" and idx in SWITCH_IDX and name == catalog.TRAM and not TRAM_SWITCH_IMAGES:
+            if key == "image" and idx in SWITCH_IDX and name in catalog.TRAMS and not TRAM_SWITCH_IMAGES:
                 continue
             if key == "image" and idx in SWITCH_IDX and name in NO_SWITCH:
                 continue

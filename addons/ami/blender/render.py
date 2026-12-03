@@ -62,7 +62,7 @@ def _way_flags(way):
 
 # ---------------------------------------------------------------- 線路の描き分け
 # 新描画位置（レールが低い。今の pak128・iss）。旧描画位置（SIS に合う）は、catalog.OLD_TRACKS の名前で、下の TRACK_SETTINGS が新の設定から導く（#26。ADR 0011）。
-# datums: 基準面ごとの下げ幅。決め方は blender-poc の README の「描画位置の描き分け」。label はアイコンの最高速度の数字
+# datums: 基準面ごとの下げ幅。決め方は blender-poc の README の「描画位置の描き分け」。label は描いた直後の仮の字（配る絵は icons.py が dat の topspeed から書く）
 _DATUMS = {"bed": R.Datum(2 * R.SCALE, 1 * R.SCALE), "rail": R.Datum(4 * R.SCALE, 1 * R.SCALE)}  # px は pak の大きさに比例（R.SCALE）
 
 # 在来線のバラスト（砕石）: 道床を 2 色のまだらにして、石の粒に見せる（夏の絵だけ）。
@@ -252,7 +252,7 @@ WOOD_SLEEPER_RGB = ((0.11, 0.075, 0.05), (0.19, 0.135, 0.09))
 _WOOD_SKIN = dict(_BALLAST_SKIN, sleeper=R.track_noise("ami_wood_sleeper", *WOOD_SLEEPER_RGB, 5.0))
 _WOOD_SNOW = dict(_BALLAST_SNOW_SKIN, sleeper=R.track_noise("ami_wood_sleeper_snow", (0.60, 0.585, 0.575), (0.74, 0.73, 0.725), 5.0))
 
-# 軌道の種類ごとの描き分け（catalog.Track.key → TRACK_PROFILES のキー）。label はアイコンの最高速度の数字
+# 軌道の種類ごとの描き分け（catalog.Track.key → TRACK_PROFILES のキー）。label は描いた直後の仮の字（配る絵は icons.py が dat の topspeed から書く）
 TRACK_SETTINGS = {
     catalog.RAIL_WOOD.key: {"label": "120", "skin": _WOOD_SKIN, "snow_skin": _WOOD_SNOW, "replace": _BALLAST_REPLACE,
                             "parts": _BALLAST_PARTS},
@@ -344,13 +344,25 @@ for _n, _s in NARROW_SETTINGS.items():
 TRAM_KEY = catalog.profile(catalog.TRAM)
 TRAM_DATUMS = R.FLAT  # tram_bed（床と縁の帯）は分岐の絵で作り直さない基準面（スラブ軌道の slab_bed と同じ考え方）
 R.TRACK_PROFILES[TRAM_KEY] = {
-    "sheet": catalog.TRAM, "label": "60", "spill": 0, "datums": TRAM_DATUMS, "snow": True, "anchor": R.ROAD_CY, "cy": R.ROAD_CY,
+    "sheet": catalog.TRAM, "label": "80", "spill": 0, "datums": TRAM_DATUMS, "snow": True, "anchor": R.ROAD_CY, "cy": R.ROAD_CY,
     "groups": ("body", "weathering"), "track_parts": R.TRAM_TRACK_PARTS, "replace": R.TRAM_WEAR_REPLACE,
     "snow_skin": R.TRAM_SNOW_SKIN, "end_from_edge": END_FROM_EDGE, "cell_fills": R.TRAM_CELL_FILLS, "ex_switches": True,
     # 256 で、つながる奥の辺の上の帯も塗る。土の上の軌道と道路の上の軌道の境・車庫の前で、道路がつながらない辺に塗った道路の端を覆う（#365）
     "fill_back_band": True,
     **_way_flags(catalog.TRAM),
 }
+# 40 km/h の版（ami_tram_stone。#475）: レールの位置と形は 80 と同じ（架線・車庫をそのまま使える）。床を石畳にし、さびの帯は敷石の目地を隠すので描かない。
+# 雪の絵も同じ石畳（路面軌道は除雪されている想定）
+TRAM_STONE_KEY = catalog.profile(catalog.TRAM_STONE)
+_TRAM_STONE_BED = lambda: R.brick_material("ami_tram_stone_bed", (0.33, 0.27, 0.21), (0.11, 0.095, 0.08), 0.9)
+_TRAM_STONE_SKIN = {"tram_bed": _TRAM_STONE_BED, "tram_gore": _TRAM_STONE_BED}
+R.TRACK_PROFILES[TRAM_STONE_KEY] = dict(
+    R.TRACK_PROFILES[TRAM_KEY], sheet=catalog.TRAM_STONE, label="40", skin=_TRAM_STONE_SKIN,
+    snow_skin=dict(R.TRAM_SNOW_SKIN, **_TRAM_STONE_SKIN),
+    replace=dict(R.TRAM_WEAR_REPLACE, **{n: dataclasses.replace(R.TRAM_WEAR_REPLACE[n], shape=lambda path, k: None)
+                                         for n in ("rust0", "rust1")}),
+    **_way_flags(catalog.TRAM_STONE))
+TRAM_KEYS = (TRAM_KEY, TRAM_STONE_KEY)
 
 # ---------------------------------------------------------------- 跨座式モノレール（ami_monorail。#113）
 # 物の並びは iss の跨座式（地上・高架の 3 版・トンネル）に合わせる（2026-11-21、ユーザーの決定）。部品は sheetlib の monorail_parts（桁と、高架の柱・腕）。
@@ -837,7 +849,8 @@ def _tunnel_target(track):
 
 
 SHEETS = {_t.way: _track_target(_t.key) for _t in catalog.ALL_TRACKS}
-SHEETS[catalog.TRAM] = _track_target(TRAM_KEY)
+for _n, _k in zip(catalog.TRAMS, TRAM_KEYS):
+    SHEETS[_n] = _track_target(_k)
 SHEETS[catalog.TRAM_CATENARY] = _track_target(f"{TRAM_KEY}_catenary")
 SHEETS[catalog.MONORAIL] = _track_target(MONORAIL_KEY)
 for _n in catalog.MONORAIL_ELEVS:
