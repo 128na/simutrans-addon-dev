@@ -23,7 +23,7 @@ for ox in 20 276; do
   echo "[run $ox] $($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' -e "$SED" ingame/iss_g4.nut)" --timeout 120 | head -c 3000)"
 done
 $M --run-squirrel "command_x(tool_set_climate).work(player_x(0), coord3d(275, 19, 0), coord3d(300, 70, 0), \"7\"); return 1;" > /dev/null 2>&1
-# 建てた建物は、ゲームの時間で少しのあいだ工事中の絵になる（iss の車庫は出ない。AMI の車庫は dat に noconstruction が無い）。撮る前に待つ
+# 建てた建物は、ゲームの時間で少しのあいだ工事中の絵になる（dat に noconstruction=1 のある物は出ない。iss と AMI の車庫は出ない）。撮る前に待つ
 sleep "${WAIT:-100}"
 for season in temperate:20 snow:276; do
   IFS=: read s ox <<< "$season"
