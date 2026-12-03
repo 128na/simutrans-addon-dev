@@ -18,7 +18,7 @@
     列 4: 行 0 がアイコン、行 1 がカーソル（AMI の blender/icons.py が、描いた絵から作って書く。ここでは空けておく）
 絵の位置: タイルの中心をセルの (CELL / 2, GROUND_CY + BUILDING_DROP) に置き、dat のオフセットは BUILDING_OFFSET（pak128 は -64,-96。256 は倍）。
 pak128 のタイルの中心は (64, 95)（線路・踏切の絵と同じ。cells の GROUND_CY = 127 にオフセット -32）なので、上へ 191px の余白がある（256 は倍）。
-BUILDING_OFFSET は tools/blender/sheet_rows.py の定義で、dat を書く側（addons/ami/blender/ami_dat.py の DEPOT_OFFSET）も同じ物を読む。ここでは描画に使わない（対応を示す）。
+BUILDING_OFFSET は tools/blender/sheet_rows.py の定義で、dat を書く側（addons/ami/blender/ami_dat.py の DEPOT_OFFSET）も同じ物を読む。ここでは、床から抜く way の絵を車庫のセルの座標に置くのに使う。
 """
 import math
 import os
@@ -247,7 +247,7 @@ def _depot_layer(tag, layout):
     """どの絵に入れるか（"front"・"back"・None = 描かない）。屋根は手前、壁は回した後の面が南・東なら手前で、北・西なら奥。
     中の面は、奥の壁の内側（入口から見える）だけを奥の絵に入れる。手前の壁の内側はカメラに背を向けているので描かない
     （描くと、薄い板の表の面が建物の床の範囲を覆い、入口から下の way が見えなくなった）。
-    床は、入口が手前の向きだけ奥の絵に入れる（#500。戸口より奥の way は床に隠れる）"""
+    床は、入口が手前の向きだけ奥の絵に入れる（#500。床からは下の way の絵の形を抜く）"""
     if tag == "floor":
         return "back" if _depot_world_side("s", layout) in DEPOT_FRONT_SIDES else None
     if tag == "roof":
