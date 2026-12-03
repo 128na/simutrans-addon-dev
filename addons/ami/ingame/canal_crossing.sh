@@ -98,7 +98,16 @@ if [ "$CAPTURE" = closed ]; then
         x=$((OX + dx)); y=$((OY + dy)); f="$OUT/${CLIM}_${name}_closed.png"
         [ -f "$f" ] && continue
         ddx=$((qx - x)); ddy=$((qy - y)); ddx=${ddx#-}; ddy=${ddy#-}
-        if { [ "$qy" = "$y" ] && [ "$ddx" = 0 ]; } || { [ "$qx" = "$x" ] && [ "$ddy" = 0 ]; }; then shoot "$x" "$y" "$f"; fi
+        if { [ "$qy" = "$y" ] && [ "$ddx" = 0 ]; } || { [ "$qx" = "$x" ] && [ "$ddy" = 0 ]; }; then
+          # 仮の名前で撮り、撮った後も船が踏切のタイルに居るときだけ _closed.png にする（撮る間に船が抜けると開く。#473）
+          tmp="${f%.png}.tmp.png"
+          shoot "$x" "$y" "$tmp" > /dev/null || continue
+          if [[ " $(squirrel "$POS_SQ") " == *" 3:$x:$y "* ]]; then
+            mv "$tmp" "$f" && echo "[capture] $f ($x,$y)"
+          else
+            rm -f "$tmp"; echo "[capture] 捨てた（撮る間に船が抜けた）: $f"
+          fi
+        fi
       done
     done
     sleep 0.3
