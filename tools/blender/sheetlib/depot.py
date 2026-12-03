@@ -18,7 +18,7 @@
     列 4: 行 0 がアイコン、行 1 がカーソル（AMI の blender/icons.py が、描いた絵から作って書く。ここでは空けておく）
 絵の位置: タイルの中心をセルの (CELL / 2, GROUND_CY + BUILDING_DROP) に置き、dat のオフセットは BUILDING_OFFSET（pak128 は -64,-96。256 は倍）。
 pak128 のタイルの中心は (64, 95)（線路・踏切の絵と同じ。cells の GROUND_CY = 127 にオフセット -32）なので、上へ 191px の余白がある（256 は倍）。
-BUILDING_OFFSET は tools/blender/sheet_rows.py の定義で、dat を書く側（addons/ami/blender/ami_dat.py の DEPOT_OFFSET）も同じ物を読む。ここでは、床から抜く way の絵を車庫のセルの座標に置くのに使う。
+BUILDING_OFFSET は tools/blender/sheet_rows.py の定義で、dat を書く側（addons/ami/blender/ami_dat.py の DEPOT_OFFSET）も同じ物を読む。ここでは、道路の車庫の下の縁の隙間を塞ぐ座標と、床から抜く way の絵を車庫のセルの座標に置くのに使う。
 """
 import math
 import os
@@ -257,6 +257,19 @@ def _depot_layer(tag, layout):
     return "front" if _depot_world_side(tag, layout) in DEPOT_FRONT_SIDES else "back"
 
 
+def _depot_cover_lower_edge(im):
+    """手前の絵の、タイルの下の 2 辺で六角形の内側に残る 1px の隙間を、真上の画素（腰壁）で塞ぐ（pak128。#499）。
+    道路の絵（タイル全体を塗り、地面より 1px 下に描く）が、腰壁の下に 1 列おきの点線で見えていた。
+    塗るのは各列の六角形の中の一番下の画素だけで、六角形（addons/ami/check_depot.py の HEX。画素の中心で判定）の外の点は残る。
+    真上が透明な列（入口の開口）は塗らない"""
+    dx, dy = BUILDING_OFFSET
+    for x in range(128):  # タイルの 128px の座標。セルの座標は offset を引いた所
+        edge = 96 + (x + 0.5) / 2 if x < 64 else 128 - (x + 0.5 - 64) / 2  # 下の 2 辺の、画素の中心の x での高さ
+        cx, cy = x - dx, math.floor(edge - 0.5) - dy
+        if im[cy, cx, 3] == 0 and im[cy - 1, cx, 3] == 255:
+            im[cy, cx] = im[cy - 1, cx]
+
+
 def _depot_way_pixels(ref):
     """下の way の絵（pak128 のシートの 1 セル）を、車庫のセルの座標に置いた (画素の色, 塗っているか)。
     ref は (シートのパス, 行, 列, offset の x, y)。256 は 128 の絵を拡大して使う（src256 の PNG はコミットしないので、描く順に依らないように）"""
@@ -303,9 +316,10 @@ def _depot_render_layer(name, obs, show, post=None):
     return path
 
 
-def building_sheet(sheet, build, work, layouts=4, snow=True, floor_post=None):
+def building_sheet(sheet, build, work, layouts=4, snow=True, floor_post=None, post_front=None):
     """1 タイルの建物のシート。build(snow) は入口を南に置いた [(物, 面)] を返す。layout ごとに回して奥と手前を描く。
-    work は描いたセルを置くディレクトリ。シートは sheet（パス）に書く。floor_post(im, bare, layout, snow) は床（面 "floor"）のある奥の絵を直す関数"""
+    work は描いたセルを置くディレクトリ。シートは sheet（パス）に書く。floor_post(im, bare, layout, snow) は床（面 "floor"）のある奥の絵を、
+    post_front(im) は手前の絵を直す関数"""
     set_anchor(GROUND_CY + BUILDING_DROP)
     cells = {}
     seasons = (False, True) if snow else (False,)
@@ -321,7 +335,7 @@ def building_sheet(sheet, build, work, layouts=4, snow=True, floor_post=None):
             base = os.path.basename(sheet)[:-4]
             for row, (objs, suffix) in enumerate(((back, "b"), (front, "f"))):
                 name = f"{base}_l{layout}_{'snow' if is_snow else 'summer'}_{suffix}"
-                post = None
+                post = post_front if suffix == "f" else None
                 floors = [ob for ob, tag in pairs if tag == "floor" and ob in objs]
                 if floor_post and floors:
                     # 床の板なしで一度描いて、板だけで塗られる画素を知る
@@ -353,8 +367,10 @@ DEPOT_SHAPES = {
 def depot_sheet(sheet, kind, work, way):
     """車庫のシート（kind は DEPOT_SHAPES のキー）。way(layout, snow) は床から抜く下の way の絵（_depot_way_pixels の ref）"""
     s = DEPOT_SHAPES[kind]
+    # 下の縁の隙間を塞ぐのは道路だけ（pak128。256 の絵は v1 では変えない）
+    post = _depot_cover_lower_edge if kind == "road" and SCALE == 1 else None
 
     def floor_post(im, bare, layout, snow):
         _depot_paint_floor(im, bare, _depot_way_pixels(way(layout, snow)), s.water)
 
-    building_sheet(sheet, lambda snow: build_depot(s, snow), work, floor_post=floor_post)
+    building_sheet(sheet, lambda snow: build_depot(s, snow), work, floor_post=floor_post, post_front=post)
