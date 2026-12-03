@@ -40,6 +40,10 @@
   隣の丘に隠れるはずの面（坑口の高い側の辺の下）まで持ち分に入れると、丘の上にはみ出して見える
 - **隣の way とつながる絵**（坑口・橋の端など）: 持ち分の手前の 2 辺は線路と同じ量だけ広げ、つながる部分（床・基盤）は
   隣と同じ基準面に乗せて、タイルの辺まで伸ばす。どれか 1 つ欠けると辺に 1 画素おきのすき間が出る
+- **タイルの辺の半透明と模様の周期**（2026-12-03、#506）: makeobj は PNG のアルファ 8〜254 の画素を半透明のまま保存するので（5 章の表）、
+  RGBA の絵をそのまま渡すと、辺の半透明の画素は下の地面が透ける。AMI のシートは書き出すときにアルファ 25 未満を透明色、ほかを不透明にした RGB なので
+  半透明は残らない（`sheetlib` の `cells.py` の `finalize`。`addons/ami/src/` の PNG 288 枚で、半透明の画素があるのはリニアのチューブの覆い `ami_maglev_tube_cover.png` だけ）。
+  路面などの模様は周期をタイルの 1 辺（かその整数分の 1）にすると辺でつながる（`sheetlib` の `core.py` の `tiled_concrete_material`）
 - **手前/奥**: 東西の線路は北が奥、南北の線路は西が奥。斜めは東寄りが手前。T字は、まっすぐ通る線路に対して決める。
   本体の部品の頂点からは測らない（頂点の多い部品を足すと入れ替わる）。経路が 1 本なら中心線の中心、複数ならタイルの中心から、壁の範囲の中心を測る。行き止まりの端の壁は線路の外へ向く向きで決める（`sheetlib` の `near_frame`・`near_camera`。[記録](../records/2026-11-19_near-camera-path-centre.md)、2026-11-19）
 - **斜めのタイルの並びと、画面で縦向きの斜めの継ぎ目**（2026-11-24、#217）: 斜めの way（`diagonal[...]` の 1 枚の絵）は、曲がりのタイルが交互に並んで 1 本の斜めになる。
@@ -96,6 +100,13 @@
 | 橋の端 | 坂のタイルから始まる橋は `Start`（平らな絵）、平地から立ち上がる橋は `Ramp`（坂の絵）。2 段は `Start2`・`Ramp2` | `descriptor/bridge_desc.cc` |
 | 橋の `Ramp[N]` | 北が高い坂の絵（本体の `slope_t::north` は南が高い坂で、そのとき `S` の絵を使う） | 同上 |
 | 橋の `Start[N]` | 南が高い坂のタイルで使われる | 同上 |
+| way と橋の坂の向き | 橋の `ramp[n]` は北が高い坂の絵で、way の `imageup[3]`（writer の 1 番目のキー。`get_slope_image_id` の `slope_t::north` の絵で、南が高い坂）とは逆 | 上の `Ramp[N]` の行と way の坂の番号の行（2026-12-03、#506） |
+| `ramp2` の無い橋 | dat に必須ではないが、無い橋は平らな地面から 1 段しか立ち上がれない（上の「平地から立ち上がる橋の高さ」の行） | `bauer/brueckenbauer.cc` の高さの範囲（`has_double_ramp`。コードの読み）。pak256 の規格 `site/spec/elevated.md`（2026-12-03、#506） |
+| 橋脚の手前の絵 | `frontpillar` は描かれない。橋脚の物は `backpillar` だけを使う。`pillar_asymmetric=1` の橋脚は、その `backpillar` の絵を手前の層（車両の後）に描く。1 つの橋脚を奥と手前の 2 枚に分けられない | `obj/pillar.cc` の `calc_image`（`get_background`）、`obj/pillar.h` の `get_image`・`get_front_image`。橋脚の番号（`NS_Pillar` など）の絵を取るのは本体の中で `pillar_t` だけ（コードの読み。2026-12-03、#506） |
+| PNG の透明・半透明 | makeobj は `#E7FFFF` とアルファ 0〜7 を透明、8〜254 を半透明、255 を不透明にする | `descriptor/writer/image_writer.cc`。pak256 の規格 `site/spec/drawing.md`（2026-12-03、#506） |
+| アイコンの無い道具 | `icon` の無い way・way-object は道具が作られない（way は、橋などに載せる way を選ぶ `weg_search` からも外れる）。橋・トンネルは道具は作られるが、ツールバーに出ない | `bauer/wegbauer.cc` の `register_desc`・`weg_search`、`obj/wayobj.cc` の `register_desc`、`bauer/brueckenbauer.cc`・`tunnelbauer.cc` の `register_desc`、`gui/tool_selector.cc` の `add_tool_selector`。pak256 の規格 `site/spec/gui.md`（コードの読み。2026-12-03、#506） |
+| way-object の坂の絵 | 坂のタイルは `frontimageup`・`backimageup` だけを使い、平らな絵に代えない。無ければ坂で何も描かれない（絵だけの話で、電化は絵と別に付く）。番号は way と同じ数字（`[3]`・`[6]`・`[9]`・`[12]`） | `obj/wayobj.h` の `get_image`、`obj/wayobj.cc` の `calc_image`・`finish_rd`、`descriptor/writer/way_obj_writer.cc`（コードの読み。2026-12-03、#506） |
+| `imageup2` の一部だけを書く | way と way-object の writer は、2 段の坂のキーのうち書いてある物だけを順に詰める。4 つのうち一部だけ書くと向きがずれるので、4 つ全部書くか全部省く。全部省くと 1 段の絵を使う | `descriptor/writer/way_writer.cc`・`way_obj_writer.cc`、`descriptor/way_desc.h`・`way_obj_desc.h` の坂の絵の取り方（コードの読み。2026-12-03、#506） |
 | 平地から立ち上がる橋の高さ | 2 段の坂の地形（pak128）で、橋が `Ramp2` の絵を持つと、平地の端の坂は 2 段（32px）上がり、`Ramp2` が使われる。手前（東・南）へ下る坂の縁は画面でちょうど 45 度、奥（西・北）へ上がる坂の縁は水平になる。`Ramp2` が無い橋（pak128 の `Rail_160_Bridge`）は 1 段の `Ramp` で、坂の縁は横 64px・縦 48px（約 37 度） | `descriptor/bridge_desc.cc` の `get_ramp`。AMI の橋と `Rail_160_Bridge` を `flat_512.sve` で並べて縁を測った（#90、2026-11-21） |
 | トンネルの `image[N]` | 北が高い坂のタイル | `descriptor/tunnel_desc.cc` |
 | トンネルの坑口 | pak128 では 2 段の坂にしか置けない | `bauer/tunnelbauer.cc` |
@@ -214,6 +225,11 @@
 - Blender: Boolean の適用に `bpy.ops.object.modifier_apply` を直接使うと遅い（シーン更新で約 2 倍）。`boolean()` を通す。`use_self` は、削る形が自分と重なるときだけ要る（帯を 1 本ずつ削れば外せる）。詳細は `tools/README.md` の「描画が遅いとき」（2026-11-17）
 - Blender: 厚みが 0 になる形は、切り抜き（Boolean）で形ごと消える。地面に切り上げるときは上面を少し上で止める
 - Blender: 作った直後のカメラの `matrix_world` は更新されていない。向きは `rotation_euler.to_matrix()` から取る
+- Blender: 奥の層と手前の層を分けて描くとき、相手の物を `hide_render` にすると、相手が落とす影も消える。相手の材質を holdout（`ShaderNodeHoldout`）に差し替えると、
+  相手の画素は透明（アルファ 0）のまま影は残る（Blender 4.5.16、`BLENDER_EEVEE_NEXT`。板が地面に落とす太陽の影の画素の値が、そのまま描くと 0、
+  holdout でも 0、`hide_render` では日なたと同じ 0.62。2026-12-03、#506）。holdout は手前にある物の後ろも抜くので、相手に隠れる画素は自分の層に残らない。
+  AMI の `sheetlib` の `render_layers`（`cells.py`）は `hide_render` で分けるので、高さのある部品が本体（路面）や別の層に落とす影は出ない
+  （コードの読み。影を入れると見た目が良くなるかは確かめていない）
 
 #### 8.2.2 ゲーム（起動・画面・保存データ・敷き方）
 
