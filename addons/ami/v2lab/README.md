@@ -97,6 +97,7 @@ way の名前は `ami_v2lab_rail` です（`work/ami_v2lab_rail.pak`、pak256）
 | `python -X utf8 addons/ami/v2lab/loop.py --game` | 上に続けて、ゲームで撮る（「必要なもの」の環境変数が要ります） |
 | `python -X utf8 addons/ami/v2lab/loop.py --flat` | 材質を平らな色に替えて描き、寸法を rail.md と比べる（`work/check_flat.txt`・`work/view_cells_flat.png`） |
 | `D:/bin/blender/blender.exe -b --factory-startup --python-exit-code 1 --python addons/ami/v2lab/seed_look.py` | 最初の `look.blend` を作る。`look.blend` があると止まる（人の変更を消さないため） |
+| `D:/bin/blender/blender.exe -b addons/ami/v2lab/look.blend --python-exit-code 1 --python addons/ami/v2lab/add_materials.py` | `look.blend` に無い材質の枠（車止め）を足す。`seed_look.py` で作った後にも流す |
 
 - `--only d_` のように、描くセルを名前の前の部分で絞れます（カンマで並べる）。ほかのセルは前の回の絵を使います。
 - どこから流してもかまいません。段ごとの秒は `work/loop_times.txt` に足していきます。
@@ -125,7 +126,7 @@ way の名前は `ami_v2lab_rail` です（`work/ami_v2lab_rail.pak`、pak256）
    - 形も見たいときは、Scripting の画面で `shape.py` を開いて流します（`GEN` が作り直されます）。
 3. Ctrl+S で保存します。保存していない変更は描かれません。Blender は開いたままでかまいません。
 4. 次のどちらかを流します。
-   - 速いループ（数秒）: `python -X utf8 addons/ami/v2lab/loop.py`。
+   - 速いループ（15 秒ほど）: `python -X utf8 addons/ami/v2lab/loop.py`。
      - 見るのは `addons/ami/v2lab/work/view_cells.png` です。上の段が v2 のセル、下の段が今の AMI の 256 のセルで、左が南北、右が東西です。4 倍に拡大して、草の色の上に置いています。
      - `work/view_chain.png` は、v2 の直線を 3 枚つないだ絵（2 倍）です。
      - `work/view_scenes.png` は、斜め・曲がり・行き止まりの並びと、1 タイルの絵（等倍）です。

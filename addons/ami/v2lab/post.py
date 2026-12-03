@@ -8,7 +8,7 @@
   cells/<セル>.png                        … 切ったセル（RGBA）
   view_cells.png                          … セルを 4 倍に拡大し、今の AMI の 256 のセルと並べた物
   view_chain.png                          … 直線を 3 枚つないだ物（2 倍）
-  view_scenes.png                         … 斜めと、直線から斜めの並び（等倍）
+  view_scenes.png                         … 斜め・曲がり・行き止まりの並びと、1 タイルの絵（等倍）
   check.txt                               … 検査の結果（--flat では寸法の測り）
 """
 import argparse
