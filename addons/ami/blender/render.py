@@ -825,7 +825,7 @@ for _r in catalog.ROADS:
 # 基盤（BASE_H）と、その下の桁（ROAD_GIRDER_D）を青くし、壁の外の面まで出す（躯体のように内へ下げない）。
 # iss の帯は 256px のセルで 4px（../refs/iss/release/pak128/bridge/road/0120_bridge1.png の NS のセル。2026-11-19 に測った）。
 # 床の下を描くため、平らなセルは高架と同じだけ持ち分を下へ広げる（端の坂と坂から始まる端は広げない。sheetlib の road_sheet）
-ROAD_GIRDER_D = 0.15  # 桁の深さ（基盤の下面から）。基盤と合わせて約 4px
+ROAD_GIRDER_D = dim("bridge.road_girder_d", 0.15)  # 桁の深さ（基盤の下面から）。基盤と合わせて約 4px
 # 橋脚: 道の全幅（両側の壁の下）まで横切る柱（blender-poc の高速道路の橋・高架と同じ考え方。床がタイルいっぱいなので、中央だけの柱は床に隠れる）
 ROAD_PIER_ACROSS = 2 * R.EXPWY_WALL_U
 ROAD_BRIDGE_PIER = (ROAD_PIER_ACROSS, R.PIER_SIZE, R._M_PIER)
