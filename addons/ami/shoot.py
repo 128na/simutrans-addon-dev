@@ -14,9 +14,15 @@
     python -X utf8 shoot.py --size 128 --family wave6 --round 444a --base-port 47320 --game-dir F:/Simutrans/addon_check \
         --nut ingame/scenic_sample.nut --spots RA:6:6 ami_mark_roundabout
 
-位置引数は描く対象（render.py の SHEETS の名前）。手順:
+    # 踏切（シート名は道路の種類ごと。dat は線路との組の名前）。crossing_sample.nut は道路 4 種 × 線路 4 種を敷くので 4 枚とも渡す
+    python -X utf8 shoot.py --size 128 --base-port 47350 --game-dir F:/Simutrans/addon_check --nut ingame/crossing_sample.nut \
+        --seasons "temperate:20:24 snow:276:24" --spots "H5:40:2 V5:4:52" \
+        ami_crossing_road_local ami_crossing_road_general ami_crossing_road_trunk ami_crossing_road_expressway
+
+位置引数は描く対象（render.py の SHEETS の名前）。同じ名前の dat が無いシート（踏切など）は、そのシートを指す dat の全部を見る。手順:
   1. 描く: render_parallel.py（256 は SHEET_PAK_SIZE=256 で src256/ へ）。対象に加えて、重なる下の way（--under。
-     ami_mark_* は既定で ami_road_general）も描く。256 は、下の way の絵が無いと pak に組まれず、腕の先の道路が無いまま撮れてしまう（#453）。
+     ami_mark_* は既定で ami_road_general。踏切のシートは、その踏切の dat が組にする道路・線路・運河の全部）も描く。
+     踏切のシートは下の way のセルを写すので、下の way などを描き終えてから別に描く（2 回に分ける）。256 は、下の way の絵が無いと pak に組まれず、腕の先の道路が無いまま撮れてしまう（#453）。
      --no-draw で描く手順を飛ばせるが、その場合も 2 へ進む前に更新時刻を確かめる。
   2. 確かめる: 対象と下の way の dat が指すシートが全部あり、更新時刻が「描くコード」（tools/blender/ と addons/ami/blender/ の *.py。
      ラウンドの系統は --family の round_<系統>.py だけ）のいちばん新しい更新より新しいこと。.py 以外（設定の JSON など）は見ない。
@@ -39,6 +45,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))      # addons/ami
 REPO = os.path.dirname(os.path.dirname(HERE))
 CODE_DIRS = (os.path.join(REPO, "tools", "blender"), os.path.join(HERE, "blender"))
+sys.path[:0] = [os.path.join(HERE, "blender"), os.path.join(REPO, "tools", "blender")]
+import catalog  # noqa: E402  踏切の組（Blender なしで読める）
 # 重なる下の way（対象の名前 glob → 名前）。ラウンドアバウトは一般道路の上に重ねる（ingame/scenic_sample.nut）
 DEFAULT_UNDER = {"ami_mark_*": ["ami_road_general"]}
 START = time.time()
@@ -107,6 +115,27 @@ def sheets_of(dat_path):
         return sorted(set(re.findall(r"=\s*>?\s*(ami_[a-z0-9_]+)\.\d", f.read())))
 
 
+def dats_of(src_dir, name):
+    """対象のシート name を組む dat。同じ名前の dat があればそれだけ。無ければ（踏切など、シート名と dat の名前が違う物）このシートを指す dat の全部"""
+    own = os.path.join(src_dir, name + ".dat")
+    if os.path.exists(own):
+        return [own]
+    return [d for d in sorted(glob.glob(os.path.join(src_dir, "ami_*.dat")))
+            if os.path.basename(d) != "ex_donors.dat" and name in sheets_of(d)]
+
+
+def crossing_under(sheet):
+    """踏切のシートの下の way（その踏切の dat が組にする way の全部。見本でもその way を敷く）。踏切のシートでなければ空"""
+    names = []
+    for track, road in catalog.CROSSINGS.values():
+        if catalog.crossing_sheet(road) == sheet:
+            names += [road.way, track.way]
+    for way in catalog.CANAL_CROSSINGS.values():
+        if catalog.canal_crossing_sheet(way) == sheet:
+            names += [catalog.CANAL, way.way]
+    return list(dict.fromkeys(names))
+
+
 def git_bash():
     """Git for Windows の bash（PATH の bash は WSL のことがあり、/mnt/ のパスになって動かない）。環境変数 GIT_BASH で替えられる。
     autocrlf=true の持ち出しでは .sh が CRLF なので、呼ぶ側が -o igncr を付ける"""
@@ -163,6 +192,8 @@ def main():
         for pat, names in DEFAULT_UNDER.items():
             if any(re.fullmatch(pat.replace("*", ".*"), t) for t in a.targets):
                 under += [n for n in names if n not in under]
+        for t in a.targets:
+            under += [n for n in crossing_under(t) if n not in under]
     all_sheets_targets = list(a.targets) + [u for u in under if u not in a.targets]
     os.makedirs(os.path.join(HERE, "work"), exist_ok=True)
     env = dict(os.environ)
@@ -194,10 +225,15 @@ def main():
         cmd = [sys.executable, "-X", "utf8", os.path.join(REPO, "tools", "blender", "render_parallel.py")]
         if a.round_key:
             cmd += ["--entry", os.path.join("blender", "round.py")]
-        rc = run(cmd + draw, env, 3600, os.path.join(HERE, "work", "shoot_draw.log"))
-        tail(os.path.join(HERE, "work", "shoot_draw.log"), 6)
-        if rc != 0:
-            die(f"描画が失敗（終了コード {rc}）。work/shoot_draw.log")
+        # 踏切のシートは下の way のセルを写すので、ほか（下の way など）を描き終えてから描く（render_parallel.py は同時に描く）
+        later = [t for t in draw if crossing_under(t)]
+        for part, log in (([t for t in draw if t not in later], "shoot_draw.log"), (later, "shoot_draw_crossing.log")):
+            if not part:
+                continue
+            rc = run(cmd + part, env, 3600, os.path.join(HERE, "work", log))
+            tail(os.path.join(HERE, "work", log), 6)
+            if rc != 0:
+                die(f"描画が失敗（終了コード {rc}）。work/{log}")
         say(f"描いた（{int(time.time() - t0)}s）")
 
     # 2. 絵が揃い、直したコードより新しいかを確かめる
@@ -212,12 +248,14 @@ def main():
         if run([sys.executable, "-X", "utf8", os.path.join("blender", "ami_dat.py")], env, 600, os.path.join(HERE, "work", "shoot_dat.log")) != 0:
             tail(os.path.join(HERE, "work", "shoot_dat.log"))
             die("ami_dat.py が失敗")
+    used = []   # (シートの名前, 場所)。組んだ pak の新しさを見るのにも使う
     for name, sdir in check:
-        dat = os.path.join(HERE, src, name + ".dat")
-        if not os.path.exists(dat):
-            problems.append(f"{name}: dat が無い（{os.path.relpath(dat, HERE)}。ami_dat.py）")
+        dats = dats_of(os.path.join(HERE, src), name)
+        if not dats:
+            problems.append(f"{name}: dat が無い（{src}/{name}.dat も、このシートを指す dat も無い。ami_dat.py）")
             continue
-        for sheet in sheets_of(dat):
+        for sheet in sorted({s for d in dats for s in sheets_of(d)}):
+            used.append((sheet, sdir))
             p = os.path.join(sdir, sheet + ".png")
             if a.round_key and not os.path.exists(p):
                 p = os.path.join(HERE, src, sheet + ".png")   # ラウンドで描かなかったシートは src/ のものが入る（round.py の _pack）
@@ -252,8 +290,7 @@ def main():
         if not os.path.exists(os.path.join(HERE, extra)):
             die(f"ラウンドの pak が無い: {extra}")
     newest_sheet = max(os.path.getmtime(p) for p in (os.path.join(sdir, s + ".png") if os.path.exists(os.path.join(sdir, s + ".png"))
-                                                      else os.path.join(HERE, src, s + ".png")
-                                                      for n, sdir in check for s in sheets_of(os.path.join(HERE, src, n + ".dat"))))
+                                                      else os.path.join(HERE, src, s + ".png") for s, sdir in used))
     for p in (base_pak, os.path.join(HERE, extra) if extra else None):
         if p and os.path.getmtime(p) < newest_sheet:
             die(f"pak が絵より古い: {p}")
