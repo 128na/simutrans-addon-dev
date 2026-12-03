@@ -40,6 +40,9 @@
   隣の丘に隠れるはずの面（坑口の高い側の辺の下）まで持ち分に入れると、丘の上にはみ出して見える
 - **隣の way とつながる絵**（坑口・橋の端など）: 持ち分の手前の 2 辺は線路と同じ量だけ広げ、つながる部分（床・基盤）は
   隣と同じ基準面に乗せて、タイルの辺まで伸ばす。どれか 1 つ欠けると辺に 1 画素おきのすき間が出る
+- **タイルの辺の半透明と模様の周期**（2026-12-03、#506）: 辺に半透明の画素（アルファ 8〜254）が残ると、下の地面が混ざる
+  （[pak の画像の色と透過](pak-image-color.md) の 2 章）。透ける必要の無い絵は、全画素を不透明か透明にする（同 5 章）。
+  路面などの模様は、周期をタイルの 1 辺にすると辺でつながる（`sheetlib` の `core.py` の `tiled_concrete_material`）
 - **手前/奥**: 東西の線路は北が奥、南北の線路は西が奥。斜めは東寄りが手前。T字は、まっすぐ通る線路に対して決める。
   本体の部品の頂点からは測らない（頂点の多い部品を足すと入れ替わる）。経路が 1 本なら中心線の中心、複数ならタイルの中心から、壁の範囲の中心を測る。行き止まりの端の壁は線路の外へ向く向きで決める（`sheetlib` の `near_frame`・`near_camera`。[記録](../records/2026-11-19_near-camera-path-centre.md)、2026-11-19）
 - **斜めのタイルの並びと、画面で縦向きの斜めの継ぎ目**（2026-11-24、#217）: 斜めの way（`diagonal[...]` の 1 枚の絵）は、曲がりのタイルが交互に並んで 1 本の斜めになる。
@@ -96,7 +99,12 @@
 | 橋の端 | 坂のタイルから始まる橋は `Start`（平らな絵）、平地から立ち上がる橋は `Ramp`（坂の絵）。2 段は `Start2`・`Ramp2` | `descriptor/bridge_desc.cc` |
 | 橋の `Ramp[N]` | 北が高い坂の絵（本体の `slope_t::north` は南が高い坂で、そのとき `S` の絵を使う） | 同上 |
 | 橋の `Start[N]` | 南が高い坂のタイルで使われる | 同上 |
-| 平地から立ち上がる橋の高さ | 2 段の坂の地形（pak128）で、橋が `Ramp2` の絵を持つと、平地の端の坂は 2 段（32px）上がり、`Ramp2` が使われる。手前（東・南）へ下る坂の縁は画面でちょうど 45 度、奥（西・北）へ上がる坂の縁は水平になる。`Ramp2` が無い橋（pak128 の `Rail_160_Bridge`）は 1 段の `Ramp` で、坂の縁は横 64px・縦 48px（約 37 度） | `descriptor/bridge_desc.cc` の `get_ramp`。AMI の橋と `Rail_160_Bridge` を `flat_512.sve` で並べて縁を測った（#90、2026-11-21） |
+| 橋の `ramp[n]` と way の坂の番号 | 橋の `ramp[n]`（北が高い）の坂の形は way の `imageup[12]`、`ramp[s]` は `imageup[3]` に当たる。way は数字、橋は文字で書く | 上の `Ramp[N]` の行と way の坂の番号の行（2026-12-03、#506） |
+| 平地から立ち上がる橋の高さ | 2 段の坂の地形（pak128）で、橋が `Ramp2` の絵を持つと、平地の端の坂は 2 段（32px）上がり、`Ramp2` が使われる。手前（東・南）へ下る坂の縁は画面でちょうど 45 度、奥（西・北）へ上がる坂の縁は水平になる。`Ramp2` が無い橋（pak128 の `Rail_160_Bridge`）は 1 段の `Ramp` で、坂の縁は横 64px・縦 48px（約 37 度）。`ramp2` は dat に必須ではないが、無い橋は平らな地面から 1 段しか立ち上がれない | `descriptor/bridge_desc.cc` の `get_ramp`。AMI の橋と `Rail_160_Bridge` を `flat_512.sve` で並べて縁を測った（#90、2026-11-21）。`ramp2` の無い橋は `bauer/brueckenbauer.cc` の高さの範囲（`has_double_ramp`。コードの読み）と pak256 の規格 `site/spec/elevated.md`（2026-12-03、#506） |
+| 橋脚の手前の絵 | 地図の橋脚は `frontpillar` を描かず、`backpillar` だけを使う（道具の窓の見本は別）。`pillar_asymmetric=1` の橋脚は、その `backpillar` の絵を手前の層（車両の後）に描く。1 つの橋脚を奥と手前の 2 枚に分けられない | `obj/pillar.cc` の `calc_image`（`get_background`）、`obj/pillar.h` の `get_image`・`get_front_image`。見本は `gui/way_edit.cc`（本体 `5505075fd`、コードの読み。2026-12-03、#506） |
+| アイコンの無い道具 | `icon` の無い way・way-object は道具が作られない（way は、橋などに載せる way を選ぶ `weg_search` からも外れる）。橋・トンネルは道具は作られるが、ツールバーに出ない | `bauer/wegbauer.cc` の `register_desc`・`weg_search`、`obj/wayobj.cc` の `register_desc`、`bauer/brueckenbauer.cc`・`tunnelbauer.cc` の `register_desc`、`gui/tool_selector.cc` の `add_tool_selector`。pak256 の規格 `site/spec/gui.md`（本体 `5505075fd`、コードの読み。2026-12-03、#506） |
+| way-object の坂の絵 | 坂のタイルは `frontimageup`・`backimageup`（2 段の坂は `…imageup2`）だけを使い、平らな絵に代えない。無ければ坂で何も描かれない（絵だけの話で、電化は絵と別に付く）。番号は way と同じ数字（`[3]`・`[6]`・`[9]`・`[12]`） | `obj/wayobj.h` の `get_image`、`obj/wayobj.cc` の `calc_image`・`finish_rd`、`descriptor/way_obj_desc.h`、`descriptor/writer/way_obj_writer.cc`（本体 `5505075fd`、コードの読み。2026-12-03、#506） |
+| `imageup2` の一部だけを書く | way と way-object の writer は、2 段の坂のキーのうち書いてある物だけを順に詰める。先頭や途中を抜かすと後ろが詰まって向きがずれる。後ろを省くと、その向きは way では描かれず、way-object では 1 段の絵になる。4 つ全部書くか全部省く（全部省くと 1 段の絵を使う） | `descriptor/writer/way_writer.cc`・`way_obj_writer.cc`、`descriptor/way_desc.h` の `get_slope_image_id`、`way_obj_desc.h` の `get_front_slope_image_id`・`get_back_slope_image_id`（本体 `5505075fd`、コードの読み。2026-12-03、#506） |
 | トンネルの `image[N]` | 北が高い坂のタイル | `descriptor/tunnel_desc.cc` |
 | トンネルの坑口 | pak128 では 2 段の坂にしか置けない | `bauer/tunnelbauer.cc` |
 | 地形の坂の番号 | 角の桁は sw=1・se=3・ne=9・nw=27。1 段の北が高い坂は 36、南 4、東 12、西 28（2 段は 2 倍） | blender-poc の `ingame/*.nut` で確認 |
@@ -146,7 +154,7 @@
 - 建設メニューは `system_type` が一致する way だけを並べる（`bauer/wegbauer.cc` の `fill_menu`）。menuconf に `ways(<waytype>,64)` が無いので、64 の way はメニューに出ない。
 - トンネルは dat の `way=` の way を中と坑口に敷く（`bauer/tunnelbauer.cc`、`bauer/wegbauer.cc`）。坑口に地上の way が先にあれば、そちらが残る。
 - スクリプトの `command_x.build_way` では 64 の way を地上にも敷ける（本体が禁じてはいない）。ゲームでの確認は、地上に敷くのでなくトンネルを掘って中の way を読む。
-- アイコンの無い way は道具が作られない（`register_desc`）。iss の中の way はアイコンが無い。
+- アイコンの無い way は道具が作られない（上の表の「アイコンの無い道具」の行）。iss の中の way はアイコンが無い。
 - 地下表示はスクリプトの `command_x` からは切り替えられない。撮るときは、写しの menuconf の主メニューに `simple_tool[15],44,,U` を置いて `gui.click` で押した。
 
 ## 6. 側壁・基盤・バリエーションの作り
@@ -214,6 +222,9 @@
 - Blender: Boolean の適用に `bpy.ops.object.modifier_apply` を直接使うと遅い（シーン更新で約 2 倍）。`boolean()` を通す。`use_self` は、削る形が自分と重なるときだけ要る（帯を 1 本ずつ削れば外せる）。詳細は `tools/README.md` の「描画が遅いとき」（2026-11-17）
 - Blender: 厚みが 0 になる形は、切り抜き（Boolean）で形ごと消える。地面に切り上げるときは上面を少し上で止める
 - Blender: 作った直後のカメラの `matrix_world` は更新されていない。向きは `rotation_euler.to_matrix()` から取る
+- Blender: 奥の層と手前の層を分けて描くとき、相手の物を `hide_render` にすると、相手が落とす影も消える。相手の材質を holdout（`ShaderNodeHoldout`）に差し替えると、
+  相手の画素は透明（アルファ 0）のまま影は残る（Blender 4.5.16、`BLENDER_EEVEE_NEXT`。板が地面に落とす太陽の影の画素の値が、そのまま描くと 0、
+  holdout でも 0、`hide_render` では日なたと同じ 0.62。2026-12-03、#506）。holdout は手前にある物の後ろも抜くので、相手に隠れる画素は自分の層に残らない
 
 #### 8.2.2 ゲーム（起動・画面・保存データ・敷き方）
 
