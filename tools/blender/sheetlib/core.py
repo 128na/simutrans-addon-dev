@@ -11,6 +11,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+import sheet_dims
 import sheet_settings
 from .layout_colors import layout_rgb
 
@@ -52,6 +53,7 @@ def check_profile_keys():
            for name, prof in profiles.items() if set(prof) - allowed]
     if bad:
         raise SystemExit("[profile] 知らないキー（綴りを確かめる。新しいキーは sheetlib/core.py の一覧にも足す）:\n  " + "\n  ".join(bad))
+    sheet_dims.check()  # 寸法の設定の知らないキー（この時点で、描き分けの登録までの寸法は読み終わっている）
 
 
 # pak の大きさ（sheet_settings.PAK_SIZE。既定は pak128）に対する倍率。画素で書いた値（pak128 で測ったもの）には SCALE を掛ける。

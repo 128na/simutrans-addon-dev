@@ -9,6 +9,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
+from sheet_dims import dim
 
 from .core import (  # noqa: F401
     H,
@@ -39,17 +40,17 @@ from .wall_parts import (  # noqa: F401
 # ---------------------------------------------------------------- 道路
 # SIS の一般道（SIS_L_RG1-1_01S、歩道付き 50km/h）の断面に合わせる。横位置はタイル半幅 5 に対する値:
 #   中央線 0 / 車道 ±3.2 / 路側の白線 ±3.3〜3.45 / 縁石 ±3.6〜3.85 / 歩道 〜タイルの端
-ROAD_HW = 3.6          # 車道の半幅（縁石の立ち上がりまで）
+ROAD_HW = dim("road.half", 3.6)  # 車道の半幅（縁石の立ち上がりまで）
 
-CURB_W = 0.25          # 縁石の上面の幅
+CURB_W = dim("road.curb_w", 0.25)  # 縁石の上面の幅
 
-SIDEWALK_H = 0.25      # 歩道の高さ（縁石の立ち上がり 約2px）
+SIDEWALK_H = dim("road.sidewalk_h", 0.25)  # 歩道の高さ（縁石の立ち上がり 約2px）
 
-LINE_W = 0.15          # 白線の幅（約1px）
+LINE_W = dim("road.line_w", 0.15)  # 白線の幅（約1px）
 
 LINE_TOP = 0.012       # 白線の上面の高さ（汚れ・雪の層は、これより下に置く）
 
-EDGE_LINE = 3.37       # 路側の白線の中心
+EDGE_LINE = dim("road.edge_line", 3.37)  # 路側の白線の中心
 CENTER_DASHES_WIDE = (2, 1)  # 広い破線（高速道路の中央線 "dash_wide"。#257）: 直線・斜めのタイルの中の本数。幹線道路・pak128 標準の高速（直線 4）の半分の本数。ISS の高速（直線 2）と同じ
 CENTER_DASH_FRAC_WIDE = 0.4  # 1 周期のうち線の割合。線 8m・すき間 12m（周期 20m。ユーザーの参考図）
 
@@ -88,13 +89,23 @@ def _line_shape(path, u, lw, k):
 #   wear0〜2: 車輪の通る所が磨かれて明るい帯。小型車から大型車まで輪距が違うので幅を広く取り、広く薄い帯（wear0）の上に
 #   狭く濃い帯（wear2）を重ねて縁をぼかす / oil: 車線の中ほどに落ちた油の暗い帯
 #   補修跡（patch）は、1 タイルごとに同じ所に並ぶと目立つのでやめた（2026-11-15、ゲームで確認）
+# 走行跡の帯の中心（中央線からの横の距離。内の車輪・外の車輪）を設定で動かす量。設定が無ければ 0（下の値のまま）
+_WEAR_IN = dim("road.wear_in", 0.975) - 0.975
+_WEAR_OUT = dim("road.wear_out", 2.225) - 2.225
+
+
+def _wear_spans(inner, outer):
+    return ((inner[0] + _WEAR_IN, inner[1] + _WEAR_IN), (outer[0] + _WEAR_OUT, outer[1] + _WEAR_OUT))
+
+
 WEAR_LAYERS = (  # (帯の並び, 路面の色からの寄せ具合, 行き止まりで始点を開ける距離)
-    (((0.55, 1.40), (1.80, 2.65)), 0.30, 0.0),
-    (((0.70, 1.25), (1.95, 2.50)), 0.55, 0.7),
-    (((0.85, 1.10), (2.10, 2.35)), 0.80, 1.4),
+    (_wear_spans((0.55, 1.40), (1.80, 2.65)), 0.30, 0.0),
+    (_wear_spans((0.70, 1.25), (1.95, 2.50)), 0.55, 0.7),
+    (_wear_spans((0.85, 1.10), (2.10, 2.35)), 0.80, 1.4),
 )
 
-OIL_U = (1.45, 1.75)
+_OIL = dim("road.oil", 1.6) - 1.6  # 油の帯の中心（車線の中ほど）を設定で動かす量
+OIL_U = (1.45 + _OIL, 1.75 + _OIL)
 
 _WEAR_LO, _WEAR_HI = (0.030, 0.031, 0.033), (0.060, 0.061, 0.064)
 
@@ -285,14 +296,14 @@ CENTER_DASH_FRAC = 0.5
 
 # 停止線（優先道路のある十字の、従道路の口。sheetlib の road_sheet の priority_cross）。
 # 位置は十字の部分の手前: 優先道路の路側線（EDGE_LINE）の延長より少し外で、タイルの辺の手前
-STOP_LINE_W = 0.35            # 幅（画面で約 2px。路側線・中央線の LINE_W は約 1px）
-STOP_LINE_D = 4.0             # 線の中心の、タイルの中心からの距離（EDGE_LINE 3.37 とタイルの辺 5 の間）
+STOP_LINE_W = dim("road.stop_line_w", 0.35)  # 幅（画面で約 2px。路側線・中央線の LINE_W は約 1px）
+STOP_LINE_D = dim("road.stop_line_d", 4.0)  # 線の中心の、タイルの中心からの距離（EDGE_LINE 3.37 とタイルの辺 5 の間）
 STOP_LINE_SPAN = EDGE_LINE    # 線の端の、腕の中心線からの距離（路側線の中心まで）
 
 # 交差点の角の路側線（sheetlib の road_sheet の corner_arcs）。隣り合う腕の路側線を、角で 4 分の 1 の円弧でつなぐ。
 # 円弧の中心は路側線の交点 (EDGE_LINE, EDGE_LINE) から角の外へ (r, r)。円弧の中ほどは交点から縦横とも r(1 - 1/√2) 外で、
 # r = 0.8 で 0.234。中ほどが車道の半幅 ROAD_HW（3.6）の交点にちょうど来る大きさにした（それより大きいと路面の角の外へ出る）
-EDGE_CORNER_R = 0.8
+EDGE_CORNER_R = dim("road.corner_r", 0.8)
 
 # T字の分岐の絵（switch 画像の 1・2。sheetlib の road_sheet の switch_ruts）の轍のカーブ: 絵の名前 → カーブの角（タイルの角の向き。
 # arc_se は南と東をつなぐ）。OTRP の固定の道具（feature/switch-image-override の gui/ground_info.cc）は、値 1 が「2」の絵、値 2 が「1」の絵で、

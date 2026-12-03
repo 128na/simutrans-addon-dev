@@ -50,6 +50,7 @@ import catalog  # noqa: E402
 import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
+from sheet_dims import dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 
 _p = catalog.profile  # way・シートの名前 → TRACK_PROFILES の名前
@@ -111,11 +112,11 @@ _REPLACE = {
 # くすみのまだら（ラウンド 4）。1/2 の画面（本体がタイルの原点にそろえた 2×2 で平均する）で粒に見えないよう、18 本（約 3.56px おき。
 # 2×2 の格子とずれて、むらのある粒になった）から 16 本にし、位置を辺から半ピッチから辺の上へ動かした（#89、2026-11-21、ユーザーの決定。
 # 記録 docs/records/2026-11-21_ami-half-zoom-grain.md）
-SLEEPER_PITCH = 10 / 16
+SLEEPER_PITCH = dim("rail.sleeper_pitch", 10 / 16)
 SLEEPER_FIRST = R.PATH_EXT % SLEEPER_PITCH
 SLEEPER_RGB = ((0.66, 0.65, 0.62), (0.78, 0.77, 0.74))
 # レール: 側面を暗いさび色の 1px にし（幅 0.14、高さは元の 0.30）、頭頂面に車輪で磨かれた明るい帯を載せる（ラウンド 2・3）
-RAIL_IN, RAIL_OUT, RAIL_Z1 = 0.41, 0.55, 0.30
+RAIL_IN, RAIL_OUT, RAIL_Z1 = dim("rail.in", 0.41), dim("rail.out", 0.55), dim("rail.top", 0.30)
 RAIL_SIDE_RGB = (0.30, 0.19, 0.15)
 RAIL_HEAD_RGB = (0.92, 0.91, 0.88)
 # まくらぎの間を、まくらぎの上面の少し下まで砕石で埋める（ラウンド 2）。汚れの帯はその上に出す
@@ -125,7 +126,8 @@ EMBED_TOP = R.SLEEPER_Z + R.SLEEPER_H / 2 - 0.012
 WEAR_T = {"oil": 0.5}
 WEAR_K = {"rust0": 1.8, "rust1": 1.8, "oil": 1.0}
 # 道床の肩: まくらぎの上面の高さの平らな肩を ±BALLAST_SHOULDER まで延ばし、そこから床（±1.9）まで斜面（ラウンド 5）
-BALLAST_SHOULDER = 1.45
+BALLAST_SHOULDER = dim("rail.ballast_top_half", 1.45)
+_BALLAST_BOTTOM = dim("rail.ballast_bottom_half", 1.9)
 # 雪の絵: 積もったばかりの雪（汚れの帯もまくらぎも雪。レールだけが出る。ラウンド 6）。道床の雪は地面の雪と同じ青みで明るく（ラウンド 7）
 SNOW_BED_RGB = (0.945, 0.945, 1.0)
 
@@ -159,7 +161,7 @@ def _rail_shape(side):
 _FILL_HALF = R.SLEEPER_LEN / 2 + 0.05
 _rail_mat = ("rail_side", RAIL_SIDE_RGB) + tuple(next(p for p in R.TRACK_PARTS if p.name == "railL").material[2:])
 _old = {p.name: p for p in R.TRACK_PARTS + R.TRACK_EXTRAS}
-_BALLAST_SECTION = [(-1.9, 0.0), (1.9, 0.0), (BALLAST_SHOULDER, EMBED_TOP - 0.001), (-BALLAST_SHOULDER, EMBED_TOP - 0.001)]
+_BALLAST_SECTION = [(-_BALLAST_BOTTOM, 0.0), (_BALLAST_BOTTOM, 0.0), (BALLAST_SHOULDER, EMBED_TOP - 0.001), (-BALLAST_SHOULDER, EMBED_TOP - 0.001)]
 _BALLAST_REPLACE = dict(
     _REPLACE,
     ballast=dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_BALLAST_SECTION)),
@@ -191,7 +193,7 @@ _BALLAST_SNOW_SKIN = dict({_n: _snow_bed for _n in ("ballast", "ballast_fill", "
 CONC_BED_HALF = BALLAST_SHOULDER
 CONC_BED_RGB = ((0.47, 0.47, 0.46), (0.56, 0.56, 0.55))  # 道床のコンクリート（まくらぎより暗い。赤みを足さない: slope_measure.py がレールを「赤 − 青」で探す）
 CONC_BED_GRAIN = 25.0  # まだらの細かさ（打ち放しの肌。壁・基盤のコンクリートと同じ Scale）
-_CONC_SECTION = [(-1.9, 0.0), (1.9, 0.0), (CONC_BED_HALF, EMBED_TOP - 0.001), (-CONC_BED_HALF, EMBED_TOP - 0.001)]
+_CONC_SECTION = [(-_BALLAST_BOTTOM, 0.0), (_BALLAST_BOTTOM, 0.0), (CONC_BED_HALF, EMBED_TOP - 0.001), (-CONC_BED_HALF, EMBED_TOP - 0.001)]
 _CONC_BED = R.track_noise("ami_conc_bed", *CONC_BED_RGB, CONC_BED_GRAIN)
 _CONC_REPLACE = dict(_BALLAST_REPLACE, ballast=dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_CONC_SECTION)))
 _CONC_SKIN = dict(_BALLAST_SKIN, ballast=_CONC_BED, ballast_fill=_CONC_BED)
@@ -205,7 +207,7 @@ _CONC_SKIN = dict(_BALLAST_SKIN, ballast=_CONC_BED, ballast_fill=_CONC_BED)
 # 雪の絵は在来線・直結軌道と同じく、積もったばかりの雪（梁・継材も雪）で、雪では見分けない（#70 の決定に合わせる）
 # 縦梁の、経路の中心からの横の範囲（幅約 3.1px、梁の間は約 4.3px）。梁の間は 1/2 の画面でほぼ 2px になり、2×2 の平均で縁が
 # 粒にならない（#89 で内側の縁を 0.23 → 0.30。梁の間が約 1.65px だと、縁が 1 画素ごとに明暗に割れた）
-LADDER_BEAM = (0.30, 0.73)
+LADDER_BEAM = (dim("rail.ladder_beam_in", 0.30), dim("rail.ladder_beam_out", 0.73))
 LADDER_TIE_PITCH = 2.5        # 継材の間隔（タイル 1 辺 10 に 4 本）
 LADDER_TIE_FIRST = (R.PATH_EXT + LADDER_TIE_PITCH / 2) % LADDER_TIE_PITCH
 LADDER_TIE_W = 0.2            # 継材の線路に沿う幅（約 1.4px。本物の鋼管は 1px 未満）

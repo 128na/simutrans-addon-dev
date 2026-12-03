@@ -8,22 +8,23 @@ TRACK_PROFILES の "track_parts"・"replace"・"snow_skin" に渡す（共通の
 from dataclasses import replace
 
 from mathutils import Vector
+from sheet_dims import dim
 
 from .core import Part, merge, sweep
 from .track_parts import RAIL_IN, RAIL_OUT, TRACK_EXTRAS, _edge_reach, _mix, _trim_inner_ends, track_noise
 
 # ---------------------------------------------------------------- 断面（部品の 1 単位 ≈ 9px。高さは路面 0 から上へ薄く積む）
 # 床の上面を路面（道路の asphalt の上面 0）よりわずかに上にし、道路の上に重ねたときに路面を隠す。厚みは画面で 1px 未満（段に見せない）
-TRAM_BED_U = 1.05            # コンクリートの床の半幅（レールの外から約 0.5。斜めは線路の道床と同じ 1/√2 倍）
+TRAM_BED_U = dim("tram.bed_half", 1.05)  # コンクリートの床の半幅（レールの外から約 0.5。斜めは線路の道床と同じ 1/√2 倍）
 TRAM_BED_Z0, TRAM_BED_Z1 = 0.0, 0.006
-TRAM_EDGE_U0 = 0.87          # 縁の明るい帯の内側（外側は床の縁 TRAM_BED_U。画面で約 1.5px。0.93 では 1px に満たず見えなかった）
+TRAM_EDGE_U0 = dim("tram.edge_in", 0.87)  # 縁の明るい帯の内側（外側は床の縁 TRAM_BED_U。画面で約 1.5px。0.93 では 1px に満たず見えなかった）
 # 縁の帯は、床の全幅（TRAM_BED_U）の明るい板を床の下に敷き、その上に縁の帯の内側までの床（TRAM_EDGE_U0）を重ねて作る。
 # T字・十字では、ほかの経路の床が縁の帯を覆うので、帯はつないだ床の外周にだけ出る（帯を床の上に描くと、分岐の中を横切る明るい線になった）
 TRAM_EDGE_Z1 = TRAM_BED_Z1 - 0.001
 # レールの頭（経路の中心からの横位置）。線路のレール（track_parts の RAIL_IN・RAIL_OUT、0.41〜0.55）より少し太く、頭が画面で 1px を超えて見える幅
 # （精細化のラウンド 1、#56。docs/records/2026-11-20_ami-tram-refine-round1.md）
-TRAM_RAIL_IN, TRAM_RAIL_OUT = 0.40, 0.54
-TRAM_GROOVE_W = 0.14         # レールの内側の溝（車輪のフランジの通り道）の幅。細いと画面で 1px に満たず、レールが床に埋もれて見えた（ラウンド 1 で 0.11 → 0.14）
+TRAM_RAIL_IN, TRAM_RAIL_OUT = dim("tram.rail_in", 0.40), dim("tram.rail_out", 0.54)
+TRAM_GROOVE_W = dim("tram.groove_w", 0.14)  # レールの内側の溝（車輪のフランジの通り道）の幅。細いと画面で 1px に満たず、レールが床に埋もれて見えた（ラウンド 1 で 0.11 → 0.14）
 # レールの外側の目地は描かない（ラウンド 1。明るい頭と溝の 2 本線で読ませ、頭の外の暗い線で灰色の帯に見えるのを避けた）
 # 画面で横向きの斜め（北東–南西へ走る経路。diag_nw・diag_se・close1 と、曲線の中ほど）では、経路に直角な向きが画面の縦になり、1 単位が約 4.5px
 # （直線・縦向きの斜めは約 9px）で、頭と溝が 1px に満たず消える。そこだけ頭と溝の幅を広げる（頭の中心は同じ。ラウンド 4）

@@ -22,6 +22,7 @@ import os
 
 import numpy as np
 from mathutils import Vector
+from sheet_dims import dim
 
 from sheet_rows import CROSSING_SNOW_ROW, WAY_SNOW_ROWS  # 雪の絵の行のずらし（夏の奥・手前が行 0・1）。dat を書く側も同じ定義を読む（#302）
 
@@ -47,17 +48,17 @@ from .road_parts import _M_LINE, EDGE_LINE, LINE_TOP
 from .track_parts import RAIL_IN, RAIL_OUT, RAIL_Z1
 
 # ---- 踏板（線路に沿ってタイルの端から端まで。道路の路面の上に重ねる）
-PANEL_HALF = 1.25          # 踏板の半幅（経路の中心から。レールの外側 0.52 の外へ約 0.7。iss・pak128 の踏切の板と同じくらい）
-FLANGE_W = 0.10            # レールの内側の溝（車輪のフランジの通り道）の幅
+PANEL_HALF = dim("crossing.panel_half", 1.25)  # 踏板の半幅（経路の中心から。レールの外側 0.52 の外へ約 0.7。iss・pak128 の踏切の板と同じくらい）
+FLANGE_W = dim("crossing.flange_w", 0.10)  # レールの内側の溝（車輪のフランジの通り道）の幅
 _M_PANEL = ("crossing_panel", (0.075, 0.075, 0.08), 0.9)         # ゴムの踏板（黒灰。光が当たって画面では約 0.2 の灰）
 _M_FLANGE = ("crossing_flange", (0.01, 0.01, 0.01), 0.9)          # 溝
 _M_RAIL_HEAD = ("crossing_rail", (0.92, 0.91, 0.88), 0.4)   # レールの頭（車輪で磨かれた鋼。AMI の線路の RAIL_HEAD_RGB と同じ色）
 _M_PANEL_SNOW = ("crossing_panel_snow", (0.80, 0.83, 0.88), 0.9)  # 雪の絵の踏板（踏まれた雪で、道床の雪より少し暗い）
 
 # ---- 遮断機・警報機（寸法はタイル 1 辺 = 10。道路の車道の半幅は 3.6、路側の白線は 3.37）
-POST_SIDE = 4.2            # 柱の、道路の中心からの距離（路側の白線の外）
-POST_TRACK = 2.4           # 柱の、線路の中心からの距離（線路の道床の半幅 1.9 の外）
-POST_W, POST_H = 0.12, 3.0  # 警報機の柱の太さと高さ
+POST_SIDE = dim("crossing.post_side", 4.2)  # 柱の、道路の中心からの距離（路側の白線の外）
+POST_TRACK = dim("crossing.post_track", 2.4)  # 柱の、線路の中心からの距離（線路の道床の半幅 1.9 の外）
+POST_W, POST_H = 0.12, dim("crossing.post_h", 3.0)  # 警報機の柱の太さと高さ
 POST_STRIPE = 0.3          # 柱の黄黒の縞の長さ
 SIGN_Z = 2.75              # X 字の標識の中心の高さ
 SIGN_L, SIGN_W, SIGN_T = 1.3, 0.22, 0.04  # X 字の板の長さ・幅・厚み
@@ -66,10 +67,10 @@ LAMP_Z = 2.15              # 赤い灯の高さ
 LAMP_GAP = 0.32            # 2 灯の、柱の中心からの横の距離
 LAMP_SIZE = 0.2            # 灯の大きさ
 LAMP_PLATE = (0.95, 0.34, 0.04)  # 灯の背板（横・縦・厚み）
-GATE_IN = 0.35             # 遮断機の箱の、柱から道路の側への距離
+GATE_IN = dim("crossing.gate_in", 0.35)  # 遮断機の箱の、柱から道路の側への距離
 GATE_BOX = (0.3, 0.3, 0.85)  # 遮断機の箱（横・奥行き・高さ）
 ARM_W = 0.1                # 遮断かんの太さ
-ARM_LEN = POST_SIDE - GATE_IN - 0.3  # 遮断かんの長さ（閉じると道路の中心の手前 0.3 まで、進む側の車線をふさぐ）
+ARM_LEN = dim("crossing.arm_len", POST_SIDE - GATE_IN - 0.3)  # 遮断かんの長さ（閉じると道路の中心の手前 0.3 まで、進む側の車線をふさぐ）
 ARM_STRIPE = 0.4           # 遮断かんの黄黒の縞の長さ
 _M_YELLOW = ("crossing_yellow", (0.95, 0.75, 0.05), 0.6)
 _M_BLACK = ("crossing_black", (0.05, 0.05, 0.05), 0.6)
@@ -95,8 +96,8 @@ CROSSING_COLS = {("ns", False): 0, ("ns", True): 1, ("ew", False): 2, ("ew", Tru
 # ---- 停止線（#462）。踏切のタイルの 2 つの道路の口に、向かってくる車の車線（道路の中心線から路側線の中心まで）に引く。
 # 位置はタイルの端、太さは iss の踏切（refs/iss の crossing_rear.png の停止線。距離 4.65〜5.0）と同じ（2026-12-03、ユーザーの決定）。
 # 停止線のあいだには中央線を引かない（路側線は残す。同じ決定）
-STOP_D = 4.75              # 停止線の中心の、タイルの中心からの距離
-STOP_W = 0.5               # 停止線の幅
+STOP_D = dim("crossing.stop_d", 4.75)  # 停止線の中心の、タイルの中心からの距離
+STOP_W = dim("crossing.stop_w", 0.5)  # 停止線の幅
 
 
 def _stop_lines(assemblies):
