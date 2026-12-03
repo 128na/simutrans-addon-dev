@@ -179,7 +179,7 @@ REUSE = [
     ("canal_scenic", "canal.nut", 314, 390, {names.CANAL + "\"": names.CANAL_SCENIC + "\""}),
     ("turntable", "turntable_sample.nut", 416, 390, {}),
     ("crossing", "crossing_sample.nut", 8, 480, {}),
-    # 約 152×58 マスなので 2 区画ぶん（x 110〜310）を使う。踏切の見本は y=480 の列を x=167 まで使うので、y は 520（#392）
+    # 約 152×58 マスなので 2 区画ぶん（x 110〜310）を使う。踏切の見本は y=480 の列を x=191 まで使うので、y は 520（#392）
     ("maglev", "maglev.nut", 110, 520, {}),
     # y=720 の列（#398）。y=618〜704 は before_after.sh の CANAL=1 が空き地として運河を敷くので空ける
     ("canal_crossing", "canal_crossing.nut", 8, 720, {}),

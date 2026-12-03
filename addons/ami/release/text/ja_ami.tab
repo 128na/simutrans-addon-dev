@@ -397,6 +397,8 @@ ami_rail_slab_old_tunnel
 高速線（スラブ軌道）（旧位置）のトンネル（AMI）
 ami_rail_slab_tunnel
 高速線（スラブ軌道）のトンネル（AMI）
+ami_rail_turntable
+転車台・遷車台（AMI）
 ami_rail_wood
 木まくらぎ軌道（AMI）
 ami_rail_wood_base_back
@@ -419,8 +421,6 @@ ami_rail_wood_elev_single
 木まくらぎ軌道の高架（AMI）
 ami_rail_wood_tunnel
 木まくらぎ軌道のトンネル（AMI）
-ami_rail_turntable
-転車台・遷車台（AMI）
 ami_rail_yard
 操車場（AMI）
 ami_road_depot

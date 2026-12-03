@@ -20,7 +20,7 @@
 ORIGINS="temperate:20:24 snow:276:24"
 START=10; SP=6; VX=4; VY=12
 # 区画 M（crossing_sample.nut の MIXED。温暖側だけ）: j 番目の踏切は (ox + MX + j * 8, oy + 2)。MX = LEN + 14
-# 組の数 N = crossing_sample.nut の TRACKS の数 × ROADS の数
+# 組の数 N = crossing_sample.nut の TRACKS の数 × ROADS の数（count は nut の 1 行で書いた配列を数える）
 count() { grep "^local $1 = " "$(dirname "$0")/crossing_sample.nut" | grep -o '"[^"]*"' | wc -l; }
 N=$(($(count TRACKS) * $(count ROADS)))
 MX=$((START + N * SP + 4 + 14)); NMIXED=5
@@ -66,7 +66,7 @@ if [ "$COMPOSE" = 1 ]; then
       for st in open closed; do
         files=()
         for k in $(seq 0 $((N - 1))); do files+=("$OUT/${clim}_${line}_${k}_${st}.png"); done
-        "$BLENDER" -b --factory-startup --python ../../tools/blender/grid.py -- "$OUT/../grid_${clim}_${line}_${st}.png" "$CROP" 4 "${files[@]}" \
+        "$BLENDER" -b --factory-startup --python ../../tools/blender/grid.py -- "$OUT/../grid_${clim}_${line}_${st}.png" "$CROP" "$(count TRACKS)" "${files[@]}" \
           > /dev/null 2>&1 && echo "[compose] $OUT/../grid_${clim}_${line}_${st}.png"
       done
     done

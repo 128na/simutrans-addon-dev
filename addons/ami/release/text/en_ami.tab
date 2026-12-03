@@ -397,6 +397,8 @@ ami_rail_slab_old_tunnel
 High-speed slab track tunnel (old position) (AMI)
 ami_rail_slab_tunnel
 High-speed slab track tunnel (AMI)
+ami_rail_turntable
+Turntable / traverser (AMI)
 ami_rail_wood
 Wooden sleeper track (AMI)
 ami_rail_wood_base_back
@@ -419,8 +421,6 @@ ami_rail_wood_elev_single
 Elevated wooden sleeper track (AMI)
 ami_rail_wood_tunnel
 Wooden sleeper track tunnel (AMI)
-ami_rail_turntable
-Turntable / traverser (AMI)
 ami_rail_yard
 Rail yard (AMI)
 ami_road_depot
