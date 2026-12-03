@@ -392,7 +392,7 @@ PORT=47300 bash ingame/game.sh STOP
 - 作り方（アドオンのディレクトリで。`python -X utf8 build.py` で `dist/` に pak を作っておく）:
   `GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh ALL`
   写し（`work/catalog_game/<PORT>/`）を `settings.xml.v64` で起動し、AMI の pak（`ami.pak` と `ami_rail_old.pak`）だけを入れて、[`ingame/catalog.py`](ingame/catalog.py) で棚を敷き、`world.save_game` で保存して `GAME_DIR/save/ami_catalog.sve` に置く（読み取り専用。既にあれば止まる）。終わったら `PORT=47500 STOP=1 bash ingame/catalog.sh` で閉じる。
-- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除いて、今は 291 個）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。あわせて、`ingame/*.nut` に降雪に塗るかを置き場所（`OX` の大小）で決める行があれば止まる（#373）。
+- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除いて、今は 292 個）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。あわせて、`ingame/*.nut` に降雪に塗るかを置き場所（`OX` の大小）で決める行があれば止まる（#373）。
 - 軌道・道路の種類は、`blender/catalog.py` の `TRACKS`・`ROADS` から棚に並ぶ（帯の順と y はこの並びで決まる）。ほかの新しい物を足したら、`ingame/catalog.py` の棚（`misc_cells`・`REUSE`。版の形が変わるなら `rail_cells`・`road_cells`）に足して、流し直す。見本が名前を組み立てて敷く物（`"ami_…_" + 版`）は、`catalog.py` の `BUILT` にも書く。踏切は、踏切の見本の way の一覧（`TRACKS`・`ROADS`・`WAYS`）から数える。
 
 | 区画 | y（原点） | x の並び（温暖側。1 マス 14 ごと） |

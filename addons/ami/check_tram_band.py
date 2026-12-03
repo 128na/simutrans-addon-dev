@@ -20,10 +20,11 @@ for _m in ("bpy", "bmesh", "mathutils", "bpy_extras", "bpy_extras.object_utils")
 import render  # noqa: E402
 import sheetlib as R  # noqa: E402
 
-if len(render.TRAM_KEYS) != len(render.catalog.TRAMS):
-    sys.exit("[tram-band] render.TRAM_KEYS が catalog.TRAMS と合わない")
-for key in render.TRAM_KEYS:
+for name in render.catalog.TRAMS:
+    key = render.catalog.profile(name)
     prof = R.TRACK_PROFILES[key]
+    if prof["sheet"] != name:
+        sys.exit(f"[tram-band] {key} のシートが {name} でない")
     if not prof.get("fill_back_band"):
         sys.exit(f"[tram-band] {key} に fill_back_band が無い（256 で軌道の境・車庫の前のレールに暗い線が出る。#365）")
     if R.track_own_exits(prof, "ns") != "":
