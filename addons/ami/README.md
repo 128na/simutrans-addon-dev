@@ -426,7 +426,7 @@ y=618〜704 の x=30 以降には区画を置かない（`before_after.sh` の `
 
 - 起動スクリプトは、写した `settings.xml` から使用状況の送信用の記録（`<![CDATA[/registerOTRPUsage?...]]>`）を、起動の前に毎回 [`ingame/strip_usage_log.sh`](ingame/strip_usage_log.sh) で空にする（#235）。OTRP の本体は、この記録が空でないと起動のたびに使用状況を外へ送る（記録は終了のたびに書き出される）。空だと、起動のログ（`-debug 3`）に `statistics log is not send.` が出る。ログは `GAME_ARGS="-debug 3" GAME_LOG=<ファイルの絶対パス>` で残せる（相対パスは写しの中に書かれて、写しと一緒に消える）（`game.sh`・`before_after.sh`・`sample_parallel.sh`。並列は台ごとに `.<台番号>` が付く）。検証環境（GAME_DIR）の `settings.xml` は変えない。起動と停止（写しの作成・上の記録の除去・起動・待ち・閉じる）は `ingame/game_lib.sh` の 1 か所にあり、`ingame/` の起動するスクリプトは全部これを使う（#243）。以前 GAME_DIR で直接起動して使用状況を送っていた `sample_check.sh`・`ex_check.sh` は、写し（`work/sample_game/<PORT>/`・`work/ex_game/<PORT>/`）で起動する形にし、blender-poc の `ingame/switch_check.sh` は（`flat2` と GAME_DIR の直接起動の前提で、今は使えないので）消した。新しく起動するスクリプトも `game_lib.sh` を source して `game_start`・`game_stop` を使う
 
-- 値は次のとおり決めた（2026-11-15）。費用・維持費は pak128 の way と同じ単位（1/100 cr）で、線路は pak128 の約 0.3〜0.7 倍、道路は約 0.15〜0.6 倍（路面軌道・運河も pak128 より安い）。iss の線路（120 km/h で 50000・1000）より安い。全部の値は 2026-12-03 に確定した（#369）。`blender/ami_dat.py` の `VALUES` と同じにする
+- 値は次のとおり決めた（2026-11-15）。費用・維持費は pak128 の way と同じ単位（1/100 cr）で、費用は、線路が pak128 の約 0.3〜0.7 倍、道路が約 0.15〜0.6 倍で、路面軌道・運河も pak128 より安い。線路は iss の線路（120 km/h で 50000・1000）より安い。全部の値は 2026-12-03 に確定した（#369）。`blender/ami_dat.py` の `VALUES` と同じにする
 
 | 種類 | 速度 | 費用 | 維持費 | 登場年 |
 |---|---|---|---|---|

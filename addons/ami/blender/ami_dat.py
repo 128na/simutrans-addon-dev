@@ -72,7 +72,7 @@ SWITCH_IDX = {f"[{_s}{_n}]" for _s in ("nse", "new", "nsw", "sew", "nsew") for _
 # 真にしたら ingame/road_sample.nut の SWITCH_IMAGES も真にする
 ROAD_SWITCH_IMAGES = True
 
-# (速度 km/h, 費用, 維持費, 登場年)。費用・維持費は pak128 の way と同じ単位（1/100 cr）。線路は pak128 の約 0.3〜0.7 倍、道路は約 0.15〜0.6 倍（路面軌道・運河も pak128 より安い）。iss の線路（120 で 50000・1000）より安い。値は #369 で確定（2026-12-03）
+# (速度 km/h, 費用, 維持費, 登場年)。費用・維持費は pak128 の way と同じ単位（1/100 cr）。費用は、線路が pak128 の約 0.3〜0.7 倍、道路が約 0.15〜0.6 倍で、路面軌道・運河も pak128 より安い。線路は iss の線路（120 で 50000・1000）より安い。値は #369 で確定（2026-12-03）
 VALUES = {
     "ami_tram": dict(waytype="tram_track", speed=80, cost=10000, maintenance=200, intro_year=1900),
     "ami_tram_stone": dict(waytype="tram_track", speed=40, cost=8000, maintenance=160, intro_year=1900),
