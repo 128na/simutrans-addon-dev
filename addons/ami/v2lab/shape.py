@@ -1,4 +1,4 @@
-"""形（スクリプトの持ち分）: rail.md の寸法で、1 タイル（直線・斜め・曲がり・行き止まり）の線路をコレクション GEN に作る。
+"""形（スクリプトの持ち分）: rail.md の寸法（レールの幅と高さは common.py）で、1 タイル（直線・斜め・曲がり・行き止まり）の線路をコレクション GEN に作る。
 
 Blender の中で読む。座標は m で、原点がタイルの中心の地面。x が東、y が北（カメラが南東にあるので、
 x の + が画面の右下、y の + が画面の右上に映る）。
@@ -7,6 +7,7 @@ x の + が画面の右下、y の + が画面の右上に映る）。
 材質は look.blend の材質を名前（common.MATERIALS）で引く。無ければ仮の灰色を作って知らせる。
 GEN は描くたびに作り直すので、手で直しても残らない。形を変えるときはこのファイルを直す。
 """
+import importlib
 import math
 import os
 import sys
@@ -21,6 +22,8 @@ if _here not in sys.path:
     sys.path.insert(0, _here)
 
 import common as C  # noqa: E402
+
+importlib.reload(C)  # 開いたままの Blender で流し直すとき、前に読んだ値を使わない
 
 GEN = "GEN"
 EXT = 2.0  # タイルの外へ延ばす長さ（m）。外は持ち分の菱形で切る
@@ -165,7 +168,7 @@ def buffer_stop(col, tag, x_end, s):
     parts = [block("beam", 0.45, 0.95, -1.1, 1.1, 0.0, 0.28),
              block("head", 0.35, 0.95, -0.85, 0.85, 1.15, 1.6),
              block("plate", 1.2, 1.35, -0.5, 0.5, 0.0, 1.15),
-             block("post", -0.15, 0.15, -0.15, 0.15, C.RAIL_FOOT, 2.2, thin=True),
+             block("post", -0.15, 0.15, -0.15, 0.15, C.BUFFER_FOOT, 2.2, thin=True),
              block("lamp", -0.3, 0.3, -0.3, 0.3, 2.1, 2.65, mat="v2_buffer_lamp")]
     for side in (1, -1):  # 斜めの脚: レールの外の下の端から、受けの箱へ
         quads = []

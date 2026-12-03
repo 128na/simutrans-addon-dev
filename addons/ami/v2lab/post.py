@@ -265,14 +265,12 @@ def measure_flat(cells, report):
 
 def rail_pixels(cell):
     """レールが乗るはずの画素: 中心線（経路から C.rail_offset）が通る画素と、その 1px 下（縦寄りの区間は右）。
-    横寄りの区間は列ごと、縦寄りの区間は行ごとに、画素の中心の所で 1 つ選ぶ。持ち分の菱形の中だけ"""
+    行き止まりでないセル用。横寄りの区間は列ごと、縦寄りの区間は行ごとに、画素の中心の所で 1 つ選ぶ。持ち分の菱形の中だけ"""
     ext = 3.0 / C.path_length(cell)
-    lo = 0.0 if C.is_end(cell) else -ext
-    hi = 1.0 if cell == "single" else 1.0 + ext
     want = np.zeros((C.CELL, C.CELL), bool)
     for side in (1, -1):
         u = side * C.rail_offset(cell)
-        pts = [path_points(cell, (0, 0), a, u, C.RAIL_TOP) for a in np.linspace(lo, hi, 600)]
+        pts = [path_points(cell, (0, 0), a, u, C.RAIL_TOP) for a in np.linspace(-ext, 1.0 + ext, 600)]
         for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
             flat = abs(x1 - x0) >= abs(y1 - y0) - 1e-6
             a0, a1, b0, b1 = (x0, x1, y0, y1) if flat else (y0, y1, x0, x1)
@@ -287,7 +285,9 @@ def rail_pixels(cell):
 
 
 def check_rails(thin_on, report):
-    """細い部品の層で残った画素と、レールが乗るはずの画素を比べる（行き止まりは車止めも同じ層なので除く）。知らせるだけ"""
+    """細い部品の層で残った画素と、レールが乗るはずの画素を比べる（行き止まりは車止めも同じ層なので除く）。
+    直線と斜めは全部一致しなければ落とす。曲がりは知らせるだけ。戻り値は合否"""
+    ok = True
     for name, on in thin_on.items():
         if C.is_end(name):
             continue
@@ -298,6 +298,9 @@ def check_rails(thin_on, report):
                 near |= np.roll(np.roll(want, dy, 0), dx, 1)
         report.append(f"{name} のレールの画素: 決めた位置 {int(want.sum())}、そのうち出た {int((want & got).sum())}、"
                       f"外に出た {int((got & ~want).sum())}（2px 以上離れた {int((got & ~near).sum())}）")
+        if name not in C.CURVES and os.environ.get("V2_NO_THIN") != "1":
+            ok &= bool((want == got).all())
+    return ok
 
 
 # ---------------------------------------------------------------- シート・dat・pak
@@ -441,7 +444,7 @@ def main():
         Image.fromarray(rgba).save(os.path.join(out_cells, f"{name}.png"))
         cells[name] = rgba
     ok &= check_chain(cells, report)
-    check_rails(thin, report)
+    ok &= check_rails(thin, report)
     if o.flat:
         measure_flat(cells, report)
         view_cells(cells, os.path.join(C.WORK, "view_cells_flat.png"))

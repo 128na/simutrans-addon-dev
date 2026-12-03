@@ -10,10 +10,11 @@
 - ゲームの決まり（カメラ・解像度・基準点・透明の背景・出力の形式・色の変換）は、ここで毎回かけ直す。
   .blend でカメラを動かしても、絵の位置は変わらない。
 
-出力（v2lab/work/raw/）: <セル>.png（全部）と <セル>_thin.png（細い部品だけ。ほかの物は holdout にして影は残す）。
+出力（v2lab/work/raw/）: <セル>.png（レールのほかの全部）と <セル>_thin.png（細い部品だけ。ほかの物は holdout にして影は残す）。
 look_dump.json に材質・光・描画の設定を書き出す（何を変えたかを差分で読む）。
 --flat は材質を平らな色（common.FLAT_COLORS、光によらない）に替えて描く（寸法を測るとき。raw_flat/ に書く）。
 """
+import importlib
 import json
 import math
 import os
@@ -31,6 +32,8 @@ if _here not in sys.path:
 
 import common as C  # noqa: E402
 import shape  # noqa: E402
+
+importlib.reload(shape)  # 開いたままの Blender で流し直すとき（common は shape が読み直す）
 
 CAM = "v2_cam"
 
