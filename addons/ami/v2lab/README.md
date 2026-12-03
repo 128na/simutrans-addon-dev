@@ -117,7 +117,7 @@ way の名前は `ami_v2lab_rail` です（`work/ami_v2lab_rail.pak`、pak256）
    - 速いループ（数秒）: `python -X utf8 addons/ami/v2lab/loop.py`。
      - 見るのは `addons/ami/v2lab/work/view_cells.png` です。上の段が v2 のセル、下の段が今の AMI の 256 のセルで、左が南北、右が東西です。4 倍に拡大して、草の色の上に置いています。
      - `work/view_chain.png` は、v2 の直線を 3 枚つないだ絵（2 倍）です。
-   - ゲームまで（30 秒ほど）: `loop.py --game`。ゲームを起動し、敷いて撮ってから閉じます。
+   - ゲームまで（25 秒ほど）: `loop.py --game`。ゲームを起動し、敷いて撮ってから閉じます。
      - 見るのは `addons/ami/v2lab/work/shots/ew.png`・`ns.png` です。草の上に、v2 の直線と今の AMI の直線を 3 タイルずつ並べて敷いています。v2 は道床の細い方です。
 5. 気に入ったら `look.blend` をコミットします。`*.blend1`（Blender の控え）は git が無視します。
 
