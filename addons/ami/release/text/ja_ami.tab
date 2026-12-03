@@ -515,6 +515,8 @@ ami_tram_catenary
 路面軌道の架線（AMI）
 ami_tram_depot
 路面軌道の車庫（AMI）
+ami_tram_stone
+路面軌道・石畳（AMI）
 ami_wall_rail_back
 線路の壁（奥）（AMI）
 ami_wall_rail_back_catenary

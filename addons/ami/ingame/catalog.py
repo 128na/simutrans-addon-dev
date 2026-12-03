@@ -178,6 +178,11 @@ def misc_cells():
     for v in names.SIDEWALK_WALL_VARIANTS:  # 棚の並びを変えないため、足す版は後ろに置く
         wall = names.sidewalk_wall(v)
         cells.append((f"{names.SIDEWALK}+{wall}", line_nut(names.SIDEWALK, wall)))
+    stone = names.TRAM_STONE  # 40 km/h の路面軌道（#475）。棚の並びを変えないため後ろに置く
+    cells.append((f"{stone} (土の上)", line_nut(stone)))
+    for road in names.ROADS:
+        cells.append((f"{stone} ({road.way} の上)",
+                      'line(wy("%s"), null, 10, 0, null); line(wy("%s"), null, 10, 0, null);' % (road.way, stone)))
     for way, tunnel in names.UNDERGROUND_WAYS.items():  # 地下の way とそのトンネル（#477）
         cells.append((tunnel, UNDERGROUND_NUT % {"tunnel": tunnel, "way": way, "rail": names.RAIL_BALLAST.way, "road": names.ROADS[0].way}))
     return cells

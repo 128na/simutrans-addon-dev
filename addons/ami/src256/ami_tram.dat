@@ -1,4 +1,4 @@
-# AMI: ami_tram（CC BY 4.0）。60 km/h。シートは blender/render.py が描く
+# AMI: ami_tram（CC BY 4.0）。80 km/h。シートは blender/render.py が描く
 obj=way
 name=ami_tram
 copyright=AMI (CC BY 4.0)
@@ -9,7 +9,7 @@ retire_month=1
 waytype=tram_track
 cost=10000
 maintenance=200
-topspeed=60
+topspeed=80
 system_type=0
 icon=> ami_tram.0.0
 cursor=ami_tram.0.1,-128,-64
