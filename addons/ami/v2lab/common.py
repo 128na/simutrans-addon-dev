@@ -1,6 +1,6 @@
 """v2lab の共通の値（Blender の中と外の両方から読む。bpy を使わない）。
 
-寸法は pak256 の規格 rail.md（128-bit-net/pak256 の site/spec/rail.md、2026-12-03）の m の値をそのまま持つ。
+平面の寸法は pak256 の規格 rail.md（128-bit-net/pak256 の site/spec/rail.md、2026-12-03）の m の値。高さ・レールの幅・斜めの幅は違う（下）。
 今の AMI の道具（tools/blender/sheetlib）はタイルの 1 辺 = 10 の単位で寸法を定数に持ち、ここの値を渡せない。
 寸法を設定で替えられるようにする土台は #496。それまで v2lab の中で持つ。
 """
@@ -17,25 +17,23 @@ CELL = 256             # 絵のセル（px）。makeobj pak256
 ANCHOR = (128, 192)    # タイルの中心が映る画素（rail.md の「絵のセルの中の位置」の基準点）
 SUPER = 4              # この倍率で描いてから面積で縮める（細い部品のため）
 
-# ---------------------------------------------------------------- 線路の断面（rail.md の「断面」。中心からの片側の m・高さの m）
-GAUGE_HALF = 0.75      # レールの中心
-RAIL_IN, RAIL_OUT = 0.70, 0.80   # レールの頭の内と外の端（幅 0.1）
+# ---------------------------------------------------------------- 線路の断面（中心からの片側の m・高さの m）
+# 平面の寸法は rail.md（レールの幅は画面の 1px で決める。rail_pixel_shift）。高さは rail.md と違い、全部を地面の高さに薄く置く（#517、判断 235・237。
+# 道床を地面より下に描くと直線と斜めの境に楔が残り、レールの頭を上げると路面軌道との継ぎ目に段が出る）
+GAUGE_HALF = 0.75      # レールの中心（直線・曲がり・行き止まり。斜めは rail_offset）
 RAIL_TOP = 0.0         # レールの頭（車輪の下端）= 地面の高さ
-RAIL_FOOT = -0.20      # レールの下（まくらぎの上面に載せる。rail.md に無いので決めた値）
+BUFFER_FOOT = -0.005   # 車止めの柱の下端
 SLEEPER_HALF = 1.4     # まくらぎの長さの半分
-SLEEPER_TOP = -0.20
-SLEEPER_BOTTOM = -0.38  # rail.md に無い。道床に少し埋めた
+SLEEPER_TOP = -0.006
+SLEEPER_BOTTOM = -0.015
 SLEEPER_WIDTH = 0.34    # 線路の向きの幅。rail.md に無い（実物 0.24m × 1.40）
 SLEEPERS_PER_TILE = 16  # rail.md の見本の本数。周期をタイルの 1 辺にして辺でつながる
-BALLAST_TOP_HALF, BALLAST_TOP_Z = 1.8, -0.25
-BALLAST_BOTTOM_HALF, BALLAST_BOTTOM_Z = 2.4, -0.6
+BALLAST_TOP_HALF, BALLAST_TOP_Z = 1.8, -0.012
+BALLAST_BOTTOM_HALF, BALLAST_BOTTOM_Z = 2.4, -0.02
 
-# 斜めの道床とまくらぎの横の幅の倍率（#517、判断 227）。斜めはタイルの辺を 45 度で横切るので、
-# 1/√2 にすると辺の上の断面が直線と合う。レールは実寸（軌間は車両と合わせる）
+# 斜めの横の幅の倍率（道床・まくらぎ・軌間。#517、判断 227・237）。斜めはタイルの辺を 45 度で横切るので、
+# 1/√2 にすると辺の上の点が直線と合う
 DIAG_BED = 0.5 ** 0.5
-
-# 描く幅を広げる（画面で 1px に届かない部品）。0 なら rail.md どおり。ループで決める値なので v2lab の中で持つ
-RAIL_DRAW_WIDEN = float(os.environ.get("V2_RAIL_WIDEN", "0"))
 
 # 材質の枠（look.blend の材質の名前。人が触る）
 MATERIALS = ("v2_ballast", "v2_ballast_side", "v2_sleeper", "v2_rail_head", "v2_rail_side",
@@ -107,6 +105,24 @@ def path_length(cell):
 
 def is_diagonal(cell):
     return cell.startswith("d_")
+
+
+def rail_offset(cell):
+    """経路の中心からレールの中心まで（m）。斜めの軌間は約 1.06m（車両の 1.5m より狭い。判断 237）"""
+    return GAUGE_HALF * (DIAG_BED if is_diagonal(cell) else 1.0)
+
+
+def rail_pixel_shift(direction):
+    """レールを画面の 1px の線にするための値。経路の向き direction（単位ベクトル）の左へ 1m ずらすと、
+    線が画面で何 px ずれるかを返す。横寄りの線は縦のずれ（下が +）、縦寄りの線は横のずれ（右が +）。
+    頭の帯は幅 1 / |k| m、側面の帯は同じ幅で中心を 1 / k m ずらした所（画面で 1px 下か右）"""
+    dx, dy = direction
+    scale = PX_PER_M * 0.5 ** 0.5
+    along = (scale * (dx + dy), scale * 0.5 * (dx - dy))      # 画面の (右, 下)
+    left = (scale * (-dy + dx), scale * 0.5 * (-dy - dx))
+    if abs(along[0]) >= abs(along[1]) - 1e-6:
+        return left[1] - left[0] * along[1] / along[0]
+    return left[0] - left[1] * along[0] / along[1]
 
 
 WAY_NAME = "ami_v2lab_rail"

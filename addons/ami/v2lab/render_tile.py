@@ -10,10 +10,11 @@
 - ゲームの決まり（カメラ・解像度・基準点・透明の背景・出力の形式・色の変換）は、ここで毎回かけ直す。
   .blend でカメラを動かしても、絵の位置は変わらない。
 
-出力（v2lab/work/raw/）: <セル>.png（全部）と <セル>_thin.png（細い部品だけ。ほかの物は holdout にして影は残す）。
+出力（v2lab/work/raw/）: <セル>.png（レールのほかの全部）と <セル>_thin.png（細い部品だけ。ほかの物は holdout にして影は残す）。
 look_dump.json に材質・光・描画の設定を書き出す（何を変えたかを差分で読む）。
 --flat は材質を平らな色（common.FLAT_COLORS、光によらない）に替えて描く（寸法を測るとき。raw_flat/ に書く）。
 """
+import importlib
 import json
 import math
 import os
@@ -31,6 +32,8 @@ if _here not in sys.path:
 
 import common as C  # noqa: E402
 import shape  # noqa: E402
+
+importlib.reload(shape)  # 開いたままの Blender で流し直すとき（common は shape が読み直す）
 
 CAM = "v2_cam"
 
@@ -200,7 +203,12 @@ def main():
         saved = None
         if opt["flat"]:
             saved = swap(parts, lambda ob, m: flat_material(m.name, C.FLAT_COLORS.get(m.name, (1, 1, 1))))
+        # レールは細い部品の層だけで描く（全部の層にも描くと、覆いが半分に満たない隣の画素へ色がにじむ）
+        for ob in parts:
+            ob.hide_render = bool(ob.get("v2_rail"))
         render_to(os.path.join(out, f"{cell}.png"))
+        for ob in parts:
+            ob.hide_render = False
         # 細い部品だけの層: ほかの物を holdout にする（透明になるが、落とす影は残る。way-addon.md の 8.2.1）
         s2 = swap(parts, lambda ob, m: m if ob.get("v2_thin") else hold)
         render_to(os.path.join(out, f"{cell}_thin.png"))
