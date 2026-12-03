@@ -80,6 +80,7 @@ VALUES = {
     "ami_rail_concrete": dict(waytype="track", speed=240, cost=30000, maintenance=600, intro_year=1960),
     "ami_rail_ladder": dict(waytype="track", speed=360, cost=35000, maintenance=700, intro_year=1990),
     "ami_rail_slab": dict(waytype="track", speed=480, cost=40000, maintenance=800, intro_year=2000),
+    "ami_rail_wood": dict(waytype="track", speed=120, cost=12000, maintenance=240, intro_year=1900),  # 木まくらぎ（#476）。費用・維持費は仮（#369）
     "ami_road_local": dict(waytype="road", speed=40, cost=5000, maintenance=100, intro_year=1900),
     "ami_road_general": dict(waytype="road", speed=120, cost=8000, maintenance=200, intro_year=1930),
     "ami_road_trunk": dict(waytype="road", speed=240, cost=14000, maintenance=350, intro_year=1960),  # 値は確定（#257。2026-11-24、ユーザーの判断）

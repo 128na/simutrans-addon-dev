@@ -20,6 +20,8 @@ VARIANTS = ("single", "back", "center", "front")  # 基盤・高架の版（並�
 class Track:
     """軌道の種類 1 つ。key は way の名前から PREFIX を除いたもの（render.py の TRACK_PROFILES の名前の元）。"""
     key: str
+    old: bool = True  # 旧描画位置の版（OLD_TRACKS）も作る
+    crossing: bool = True  # 専用の踏切（CROSSINGS・CANAL_CROSSINGS）を作る。作らない種類は、本体が速さで選ぶほかの種類の踏切が出る
 
     @property
     def way(self):
@@ -83,14 +85,16 @@ RAIL_BALLAST = Track("rail_ballast")  # 在来線（バラスト軌道）
 RAIL_SLAB = Track("rail_slab")  # 高速線（スラブ軌道）
 RAIL_CONCRETE = Track("rail_concrete")  # 弾性まくらぎ直結軌道（240 km/h。#62）
 RAIL_LADDER = Track("rail_ladder")  # フローティング・ラダー軌道（360 km/h。#67）
-TRACKS = (RAIL_BALLAST, RAIL_CONCRETE, RAIL_LADDER, RAIL_SLAB)
+# 木まくらぎ軌道（120 km/h。#476）。旧描画位置の版（SIS に木まくらぎの線路は無い）と専用の踏切（本体は速さで踏切を選び、絵は道路ごとで線路に依らない）は作らない
+RAIL_WOOD = Track("rail_wood", old=False, crossing=False)
+TRACKS = (RAIL_BALLAST, RAIL_CONCRETE, RAIL_LADDER, RAIL_SLAB, RAIL_WOOD)
 WALL_TRACK = RAIL_BALLAST  # 共有の壁・架線のシートを描く元の軌道（ほかの種類の基盤の版は、壁のシートを書かない）
 
 # 旧描画位置（SIS に合う。#26。ADR 0011）の線路: 新と同じ 4 種を、基準面を動かさない描き方で作る。名前は way・基盤・高架・橋・トンネルとも
 # 新の名前の種類の後に _old を入れる（ami_rail_ballast_old・ami_rail_ballast_old_base_<版>）。旧用の壁・架線・橋脚も同じ（wall_rail・pier_rail）。
 # 踏切（CROSSINGS）・水路の踏切は新の線路だけ（旧の線路には作らない）ので、TRACKS には旧を入れない
 OLD = "_old"
-OLD_TRACKS = tuple(Track(_t.key + OLD) for _t in TRACKS)
+OLD_TRACKS = tuple(Track(_t.key + OLD) for _t in TRACKS if _t.old)
 ALL_TRACKS = TRACKS + OLD_TRACKS
 WALL_TRACK_OLD = Track(WALL_TRACK.key + OLD)  # 旧用の壁・架線のシートを描く元の軌道
 
@@ -293,7 +297,7 @@ def crossing_sheet(road):
     return f"{PREFIX}crossing_{road.key}"
 
 
-CROSSINGS = {crossing(_t, _r): (_t, _r) for _t in TRACKS for _r in ROADS}  # 踏切の名前 → (線路, 道路)。16 個
+CROSSINGS = {crossing(_t, _r): (_t, _r) for _t in TRACKS if _t.crossing for _r in ROADS}  # 踏切の名前 → (線路, 道路)。16 個
 
 
 # 水路の踏切（#117。ADR 0008 の軌道 6）: 線路 4 種・道路 3 種 × 運河の 7 個。跳ね橋（2026-11-22、ユーザーの決定。#117 のコメント）。
@@ -312,7 +316,7 @@ def canal_crossing_sheet(way):
 
 
 CANAL_ROADS = tuple(_r for _r in ROADS if _r is not ROAD_TRUNK)  # 水路の踏切を作る道路（幹線道路の版は #257 の範囲外）
-CANAL_CROSSINGS = {canal_crossing(_w): _w for _w in TRACKS + CANAL_ROADS}  # 水路の踏切の名前 → 線路か道路。7 個
+CANAL_CROSSINGS = {canal_crossing(_w): _w for _w in tuple(_t for _t in TRACKS if _t.crossing) + CANAL_ROADS}  # 水路の踏切の名前 → 線路か道路。7 個
 
 
 class Depot:

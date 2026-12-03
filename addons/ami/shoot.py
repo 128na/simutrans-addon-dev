@@ -14,7 +14,7 @@
     python -X utf8 shoot.py --size 128 --family wave6 --round 444a --base-port 47320 --game-dir F:/Simutrans/addon_check \
         --nut ingame/scenic_sample.nut --spots RA:6:6 ami_mark_roundabout
 
-    # 踏切（シート名は道路の種類ごと。dat は線路との組の名前）。crossing_sample.nut は道路 4 種 × 線路 4 種を敷くので 4 枚とも渡す
+    # 踏切（シート名は道路の種類ごと。dat は線路との組の名前）。crossing_sample.nut は道路 4 種 × 線路 5 種を敷くので 4 枚とも渡す
     python -X utf8 shoot.py --size 128 --base-port 47350 --game-dir F:/Simutrans/addon_check --nut ingame/crossing_sample.nut \
         --seasons "temperate:20:24 snow:276:24" --spots "H5:40:2 V5:4:52" \
         ami_crossing_road_local ami_crossing_road_general ami_crossing_road_trunk ami_crossing_road_expressway
@@ -124,11 +124,13 @@ def dats_of(src_dir, name):
 
 
 def crossing_under(sheet):
-    """踏切のシートの下の way（その踏切の dat が組にする way の全部。見本でもその way を敷く）。踏切のシートでなければ空"""
+    """踏切のシートの下の way（その踏切の dat が組にする way の全部と、道路の踏切では専用の踏切を持たない線路。見本でもその way を敷く）。踏切のシートでなければ空"""
     names = []
     for track, road in catalog.CROSSINGS.values():
         if catalog.crossing_sheet(road) == sheet:
             names += [road.way, track.way]
+    if names:   # crossing_sample.nut は専用の踏切を持たない線路（木まくらぎ。#476）も敷く
+        names += [t.way for t in catalog.TRACKS if not t.crossing]
     for way in catalog.CANAL_CROSSINGS.values():
         if catalog.canal_crossing_sheet(way) == sheet:
             names += [catalog.CANAL, way.way]

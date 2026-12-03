@@ -206,7 +206,7 @@ REUSE = [
     ("canal_scenic", "canal.nut", 314, 390, {names.CANAL + "\"": names.CANAL_SCENIC + "\""}),
     ("turntable", "turntable_sample.nut", 416, 390, {}),
     ("crossing", "crossing_sample.nut", 8, 480, {}),
-    # 約 152×58 マスなので 2 区画ぶん（x 110〜310）を使う。踏切の見本は y=480 の列を x=167 まで使うので、y は 520（#392）
+    # 約 152×58 マスなので 2 区画ぶん（x 110〜310）を使う。踏切の見本は y=480 の列を x=191 まで使うので、y は 520（#392）
     ("maglev", "maglev.nut", 110, 520, {}),
     # y=720 の列（#398）。y=618〜704 は before_after.sh の CANAL=1 が空き地として運河を敷くので空ける
     ("canal_crossing", "canal_crossing.nut", 8, 720, {}),
@@ -402,9 +402,19 @@ def self_test():
         want = {"ami_a": "way", "ami_b": "bridge", "ami_c": "tunnel", "ami_d": "way"}
         if got != want:
             errors.append(f"名前→種類が合わない: {got}")
+    errors += overlaps()
     if errors:
         sys.exit("[catalog] self-test 失敗: " + " / ".join(errors))
     print("[catalog] self-test ok")
+
+
+def overlaps():
+    """帯どうしが重ならず、流用する見本（REUSE）の区画にもかからないか（帯は y の昇順に CELL_H 行ずつ）"""
+    spans = sorted((y, y + CELL_H, name) for name, (y, _) in bands().items())
+    out = [f"帯が重なる: {a[2]}（y={a[0]}）と {b[2]}（y={b[0]}）" for a, b in zip(spans, spans[1:]) if b[0] < a[1]]
+    top = min(y for _, _, _, y, _ in REUSE)
+    out += [f"帯が見本の区画にかかる: {name}（y={y}、見本は y={top} から）" for y, end, name in spans if end > top]
+    return out
 
 
 def main():

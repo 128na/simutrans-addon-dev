@@ -27,7 +27,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | もの | 名前 |
 |---|---|
 | way（通常の版）: 路面軌道 | `ami_tram`・`ami_tram_stone` |
-| way（通常の版）: 線路 | `ami_rail_ballast`・`ami_rail_concrete`・`ami_rail_ladder`・`ami_rail_slab` |
+| way（通常の版）: 線路 | `ami_rail_ballast`・`ami_rail_concrete`・`ami_rail_ladder`・`ami_rail_slab`・`ami_rail_wood` |
 | way（通常の版）: 道路 | `ami_road_local`・`ami_road_general`・`ami_road_trunk`・`ami_road_expressway` |
 | 基盤・高架の版 | `<way の名前>_base_<版>`・`<way の名前>_elev_<版>`（版は `single`・`back`・`center`・`front`。一般道路・生活道路は `single` だけ。#260） |
 | 橋・トンネル | `<way の名前>_bridge`・`<way の名前>_tunnel` |
@@ -58,6 +58,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 |---|---|---|---|
 | 路面軌道（tram、コンクリートで固めた線路） | 80 km/h | `ami_tram` | 通常だけ（壁・高架・橋・トンネルなし） |
 | 路面軌道・石畳（tram、床を敷石にした低速の版。#475） | 40 km/h | `ami_tram_stone` | 通常だけ（壁・高架・橋・トンネルなし） |
+| 木まくらぎ軌道（#476） | 120 km/h | `ami_rail_wood` | 通常・基盤 4 版・高架 4 版・橋・トンネル（旧描画位置の版・専用の踏切は無い。[「木まくらぎ軌道の作り」](docs/objects/rail.md)） |
 | 在来線（バラスト軌道） | 160 km/h | `ami_rail_ballast` | 通常・基盤 4 版・高架 4 版・橋・トンネル |
 | 弾性まくらぎ直結軌道（コンクリート道床、#62） | 240 km/h | `ami_rail_concrete` | 同上 |
 | フローティング・ラダー軌道（#67） | 360 km/h | `ami_rail_ladder` | 同上 |
@@ -207,7 +208,7 @@ python -X utf8 build.py                                                        #
 - 配る zip は `python -X utf8 release.py --version <版> --paks <pak>...`（`work/release/ami-<版>.zip`。`--paks` は `dist/` の pak の名前を拡張子なしで並べる）。中身は `pak128/` の pak と、`release/readme.txt`（遊ぶ人向けの説明。`{version}` を版の名前に置き換える）・`release/license.txt`（CC BY 4.0 と帰属）・`ami_lineup.txt`（選んだ pak に入る物の一覧。`lineup.py` が `src/` の dat と `build.py` の `KINDS` から作る。列は名前・種類・最高速度・購入費・維持費・登場年。`python -X utf8 lineup.py --format html` で同じ一覧を HTML でも出せる）・`release/text/` の訳のファイル（`pak128/text/` に入れる。#122）。全部入りの `ami` と種類別を同時に選ぶと止まる（同じ物を二重に読む）。readme の元に固定の版名（`beta.3`・`ami-beta.3.zip` など）が書いてあっても止まる（版ごとの変更は Release の説明に書き、readme には `{version}` だけを書く。`check.sh` も `release.py --check` で `release/readme*.txt` を確かめる。#345）。`--extract` で `work/release/ami-<版>/` にも展開する
   - 版ごとの変更（増えた物・無くなった物・保存データへの影響）は、`release/readme.txt`・`release/readme_old.txt` に書かず、GitHub のリリースの説明に書く（readme は版をまたいで同じ文にし、版の名前は `{version}` だけで入れる。古い版の変更の節が残ったため。#341）
   - 配る形（[ADR 0007](../../docs/adr/0007-ami-beta-distribution.md)）: このリポジトリの GitHub リリース（プレリリース）に zip を置く。版は `beta.<n>`、タグは `ami-beta.<n>`。入れるのは `build.py` の `KINDS` の種類別の pak（`ami_rail_old` 以外）で、全部入りの `ami.pak` は入れない（同じフォルダに両方を置くと二重に読む）。旧描画位置の `ami_rail_old` は別の zip にする: `python -X utf8 release.py --version beta.<n>-old --paks ami_rail_old --readme release/readme_old.txt --no-thumbnail`。`--paks` に `KINDS` の pak を並べ忘れると `release.py` が止まる（わざと減らすときは `--omit <pak>...`。旧描画位置だけの zip と 256 の zip は見ない。#422）。`release/readme.txt` の「主な中身」の pak の行も `KINDS` と合わないと止まる（`release.py --check`・`check.sh`）。版ごとに流したコマンドと確かめは記録にある（直近は [beta.7](../../docs/records/2026-12-02_ami-beta7-release.md)）
-- 描く → 組む → 撮るを 1 本で流す（#455）: `python -X utf8 shoot.py <対象> --size 128|256 --game-dir <addon_check> --base-port <ポート> --nut <見本> --spots <区画>`。ラウンドの試しの鍵は `--family <系統> --round <鍵>`（128 だけ）。使い方と手順は `shoot.py` の冒頭。絵の更新時刻が描くコード（`tools/blender/`・`blender/` の `*.py`）より古いとき、対象や下の way（`--under`。`ami_mark_*` は既定で `ami_road_general`）の絵が無いときは、組む前に止まる。256 は下の way も 256 で描いて組む（`BUILD_SKIP_MISSING` で下の道路の絵が組まれず、腕の先の道路が無いまま撮れた例。#453）。踏切のようにシート名と dat の名前が違う対象は、そのシートを指す dat の全部を見る。踏切のシート（`ami_crossing_road_<道路>` など）の下の way は、dat が組にする道路・線路・運河の全部で、下の way を描き終えてから踏切を描く（#468）。`ingame/crossing_sample.nut` は道路 4 種 × 線路 4 種を敷くので、踏切のシート 4 枚を対象にし、`--seasons "temperate:20:24 snow:276:24"` と `--spots`（例 `H5:40:2 V5:4:52`。H・V の k 番目は x = 10 + 6k, y = 2 と x = 4, y = 22 + 6k。k = 道路 × 4 + 線路）を渡す（撮れるのは開いた絵だけ。閉じた絵は `ingame/crossing_sample.sh`）。撮るのは `ingame/sample_parallel.sh`（検証用のフォルダの写し。`save/` は書かない）。pak を組んだ・撮った後で絵だけ直したときも、必ずこれで描くところから流す
+- 描く → 組む → 撮るを 1 本で流す（#455）: `python -X utf8 shoot.py <対象> --size 128|256 --game-dir <addon_check> --base-port <ポート> --nut <見本> --spots <区画>`。ラウンドの試しの鍵は `--family <系統> --round <鍵>`（128 だけ）。使い方と手順は `shoot.py` の冒頭。絵の更新時刻が描くコード（`tools/blender/`・`blender/` の `*.py`）より古いとき、対象や下の way（`--under`。`ami_mark_*` は既定で `ami_road_general`）の絵が無いときは、組む前に止まる。256 は下の way も 256 で描いて組む（`BUILD_SKIP_MISSING` で下の道路の絵が組まれず、腕の先の道路が無いまま撮れた例。#453）。踏切のようにシート名と dat の名前が違う対象は、そのシートを指す dat の全部を見る。踏切のシート（`ami_crossing_road_<道路>` など）の下の way は、dat が組にする道路・線路・運河の全部で、下の way を描き終えてから踏切を描く（#468）。`ingame/crossing_sample.nut` は道路 4 種 × 線路 5 種を敷くので、踏切のシート 4 枚を対象にし、`--seasons "temperate:20:24 snow:276:24"` と `--spots`（例 `H5:40:2 V5:4:52`。H・V の k 番目は x = 10 + 6k, y = 2 と x = 4, y = 22 + 6k。k = 道路 × 5 + 線路）を渡す（撮れるのは開いた絵だけ。閉じた絵は `ingame/crossing_sample.sh`）。撮るのは `ingame/sample_parallel.sh`（検証用のフォルダの写し。`save/` は書かない）。pak を組んだ・撮った後で絵だけ直したときも、必ずこれで描くところから流す
 - 精細化のラウンドの版（#56）: `blender/round.py` が、系統（`AMI_FAMILY`。既定は在来線一式の `rail_ballast`。ほかは `round.py` の `FAMILIES`）ごとに、物を `_round<n>` の名前で描いて pak（在来線は `rounds/ami_round<n>.pak`、ほかは `rounds/ami_<系統>_round<n>.pak`）を作る（`src/`・`dist/` は変えない）。描き分けは `blender/round_<系統>.py` の `ROUND_SETTINGS` と `apply`（今の `render.py` に重ねる）。本番に入れたラウンドの鍵は、重ねると二重にかかるので外してある（#351。在来線・路面軌道・道路・第 3 弾の一部・第 5 弾、#373 の第 6 弾。決めた値は記録）。描かずに `python -X utf8 blender/round.py 0` だけを流すと、今の `src/` の絵を `_round0` の名前にした pak を作る（本番の絵をラウンドの版と並べて撮るとき）。描いた絵（`work/rounds/…/round<n>/src/`）があれば、`round.py <n>` でその pak を作り直せる。`rounds/` の pak は記録としてコミットする。見本は `SUFFIX=_round<n> EXTRA_PAKS=rounds/ami_round<n>.pak bash ingame/sample_parallel.sh`、くどさは `ingame/calib_capture.sh`（`WAYS_NUT`・`PAKS`・`NUT`。検証用のフォルダの写しで起動する。基盤・高架の版は `NUT=ingame/calib_struct.nut`）と `tools/blender/busy_measure.py`（基盤・高架の版は `BUSY_REF` に通常の版の名前を渡し、その範囲に限った値で判定する）。橋・トンネルは `NUT=ingame/calib_bt.nut`（トンネルは地形を作るので `PRE=1`）、壁・橋脚を重ねた版は `NUT=ingame/calib_wall.nut`（重ねる前と比べるのは `BUSY_PAIR`）、拡大率ごとの値は `ZOOMS` と `BUSY_BYZOOM=1`で測る（物差しは [way-addon.md](../../docs/reference/way-addon.md) の 11 章）。回し方はスキル [way-refine-rounds](../../.claude/skills/way-refine-rounds/SKILL.md)
 - 設定は `blender/catalog.py`（軌道の種類と、そこから導く way・基盤・高架・橋・トンネルの名前）、`blender/render.py`（描き分け・シート名）、`blender/ami_dat.py`（dat と値）、`blender/addon_config.py`（判定の道具が読む対応表）
 
@@ -399,18 +400,18 @@ PORT=47300 bash ingame/game.sh STOP
 
 | 区画 | y（原点） | x の並び（温暖側。1 マス 14 ごと） |
 |---|---|---|
-| 線路 新（ballast・concrete・ladder・slab） | 8, 22, 36, 50 | way、基盤 4 版（single・back・center・front）＋同じ版の壁、同じ 4 版＋架線つきの壁、高架 4 版（壁・橋脚つき）、橋、トンネル、複線の壁（single の上に twin・twin 架線） |
-| 線路 旧描画位置（`_old`。同じ 4 種） | 64, 78, 92, 106 | 同上 |
-| 道路（local・general・trunk・expressway） | 120, 134, 148, 162 | way、基盤 4 版＋壁、基盤＋複線の壁、中央分離帯つきの壁 3 種、高架 4 版、橋、トンネル |
+| 線路 新（ballast・concrete・ladder・slab・wood） | 8, 22, 36, 50, 64 | way、基盤 4 版（single・back・center・front）＋同じ版の壁、同じ 4 版＋架線つきの壁、高架 4 版（壁・橋脚つき）、橋、トンネル、複線の壁（single の上に twin・twin 架線） |
+| 線路 旧描画位置（`_old`。wood を除く 4 種） | 78, 92, 106, 120 | 同上 |
+| 道路（local・general・trunk・expressway） | 134, 148, 162, 176 | way、基盤 4 版＋壁、基盤＋複線の壁、中央分離帯つきの壁 3 種、高架 4 版、橋、トンネル |
 | 路面軌道・橋脚・歩道 | 190 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は行の東の端）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front） |
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（212）、道路標識（314）、横断歩道の標識（416） |
 | 路面表示・操車場・運河 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、高速道路の分岐・合流（212）、操車場（314）、運河（416） |
 | 車庫・モノレール・景観の運河 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、景観の運河（314） |
-| 踏切・リニア | 480・520 | 踏切の線路 4 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=167 まで、南北の線は x=12 を y=602 まで）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×58 マスなので 2 区画ぶん） |
+| 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×58 マスなので 2 区画ぶん） |
 | 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・説明用の色の way・盛土の建物（416） |
 | 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く） |
 
-y=618〜704 には区画を置かない（`before_after.sh` の `CANAL=1` が、空き地として運河を敷く）。
+y=618〜704 の x=30 以降には区画を置かない（`before_after.sh` の `CANAL=1` が、空き地として運河を敷く）。
 
 - 前後を撮る: [`ingame/before_after.sh`](ingame/before_after.sh)（#197）。カタログの保存データを、前と後の pak の組で別々に起動し、同じ座標を等倍で撮る（`SPOTS_FILE` で座標を渡す。`CANAL=1` で運河・景観の運河を空き地に敷いて、温暖・降雪の両方を撮る）。使い方はスクリプトの冒頭。
   - 複数か所を前後一度に撮る（#227）: `PAKDIR_BEFORE`・`PAKDIR_AFTER` を渡すと、同じ `PORT` で順に 2 回起動して `OUT/before`・`OUT/after` に撮り、`OUT/pairs/` に横に並べる。敷き方は `LAYOUTS_FILE`（NUT と原点・降雪かを 1 行ずつ）、撮る場所は `SPOTS_FILE`（`名前 x y [cx0 cy0 cx1 cy1]`。後ろ 4 つは切り抜きの画素の座標で、最近傍で拡大する。差分から自動では探さない）。書式はスクリプトの冒頭。
@@ -433,6 +434,7 @@ y=618〜704 には区画を置かない（`before_after.sh` の `CANAL=1` が、
 | 弾性まくらぎ直結軌道 | 240 km/h | 30000 | 600 | 1960 |
 | フローティング・ラダー軌道 | 360 km/h | 35000 | 700 | 1990 |
 | 高速線 | 480 km/h | 40000 | 800 | 2000 |
+| 木まくらぎ軌道 | 120 km/h | 12000（仮） | 240（仮） | 1900（仮。#369 で確定） |
 | 生活道路 | 40 km/h | 5000 | 100 | 1900 |
 | 一般道路 | 120 km/h | 8000 | 200 | 1930 |
 | 幹線道路 | 240 km/h | 14000 | 350 | 1960 |

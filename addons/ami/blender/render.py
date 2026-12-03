@@ -246,8 +246,16 @@ _SLAB_DATUMS = dict(_DATUMS, slab_bed=_DATUMS["rail"])
 # （TRACK_PROFILES["old"]）と同じ。blender-poc は SIS の新幹線の線路と段なくつながることを確かめてある
 _OLD_DATUMS = R.FLAT
 
+# ---- 木まくらぎ軌道（ami_rail_wood。#476）。在来線の部品と砕石の道床のまま、まくらぎだけを焦げ茶の木にする。
+# 雪の絵は、雪をかぶったまくらぎを淡く出す（在来線の雪の絵はまくらぎが見えない）
+WOOD_SLEEPER_RGB = ((0.11, 0.075, 0.05), (0.19, 0.135, 0.09))
+_WOOD_SKIN = dict(_BALLAST_SKIN, sleeper=R.track_noise("ami_wood_sleeper", *WOOD_SLEEPER_RGB, 5.0))
+_WOOD_SNOW = dict(_BALLAST_SNOW_SKIN, sleeper=R.track_noise("ami_wood_sleeper_snow", (0.60, 0.585, 0.575), (0.74, 0.73, 0.725), 5.0))
+
 # 軌道の種類ごとの描き分け（catalog.Track.key → TRACK_PROFILES のキー）。label は描いた直後の仮の字（配る絵は icons.py が dat の topspeed から書く）
 TRACK_SETTINGS = {
+    catalog.RAIL_WOOD.key: {"label": "120", "skin": _WOOD_SKIN, "snow_skin": _WOOD_SNOW, "replace": _BALLAST_REPLACE,
+                            "parts": _BALLAST_PARTS},
     catalog.RAIL_BALLAST.key: {"label": "160", "skin": _BALLAST_SKIN, "snow_skin": _BALLAST_SNOW_SKIN, "replace": _BALLAST_REPLACE,
                                "parts": _BALLAST_PARTS},
     catalog.RAIL_CONCRETE.key: {"label": "240", "skin": _CONC_SKIN, "snow_skin": _BALLAST_SNOW_SKIN, "replace": _CONC_REPLACE,
