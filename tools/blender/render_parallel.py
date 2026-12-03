@@ -46,6 +46,10 @@ if args.jobs < 1 or args.slots < 1:
     ap.error(f"--jobs と --slots は 1 以上: jobs={args.jobs} slots={args.slots}")
 if args.priority not in ("low", "below_normal", "normal"):  # choices は既定値（SHEET_PRIORITY）を検査しない
     ap.error(f"SHEET_PRIORITY は low・below_normal・normal のどれか: {args.priority}")
+# Blender は --python のファイルが無くても終了コード 0 で終わるので、呼ぶ場所が違うと何も描かずに ok になる（#475）。
+# 何か書く前（work/ を作る前）に止める
+if not os.path.isfile(os.path.join(HERE, args.entry)):
+    ap.error(f"入口 {args.entry} が今の場所に無い: {HERE}。アドオンのディレクトリ（addons/ami など）で呼ぶ")
 
 
 def priority_opts(level):
