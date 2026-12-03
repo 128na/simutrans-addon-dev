@@ -3,7 +3,8 @@
 本体は車庫を、道が 1 方向だけに出る平らな行き止まりのタイルに建てる。layout は道の出る向きで、0 = 南・1 = 東・2 = 北・3 = 西
 （simtool.cc の tool_build_depot_t::tool_depot_aux）。building の絵のキーは [layout][y][x][高さ][動き][季節]
 （descriptor/writer/building_writer.cc）。手前の絵（frontimage）は乗り物の後に描かれ、高さは 1 段だけ。
-建物の下の way の絵はそのまま描かれるので、床は描かない（入口から、下の way と、建物の中の壁が見える）。
+入口が手前の向き（layout 0・1）の奥の絵には、壁の内側の床を暗く塗る（#500）。塗らないと、戸口の奥に下の地面（草）が見える。
+戸口より奥の下の way は床に隠れる（船の車庫は暗い水の色）。入口が奥の向き（layout 2・3）の床は手前の絵に隠れて見えないので、描かない。
 
 形は入口を南（Blender の -y）に置いて作り、layout ごとに Z 軸のまわりに 90 度ずつ回す（南 → 東 → 北 → 西）。
 回した後に画面の手前に来る 2 面（南・東）の壁と屋根を手前の絵、奥の 2 面（北・西）の壁を奥の絵にする。
@@ -73,13 +74,16 @@ _M_DEPOT_SHUTTER = ("depot_shutter", (0.42, 0.44, 0.46), 0.5)  # 巻き上げた
 _M_DEPOT_BAND = ("depot_band", (0.35, 0.35, 0.35), 0.6)        # 帯（プレーヤーカラー。灰色の明暗が色の段になる）
 _M_DEPOT_WINDOW = ("depot_window", (0.30, 0.36, 0.42), 0.2)    # 窓（夜に光る暗い窓）
 _M_DEPOT_PLINTH = ("depot_plinth", (0.55, 0.55, 0.53), 0.9)    # 足元の腰壁
+_M_DEPOT_FLOOR = ("depot_floor", (0.22, 0.22, 0.22), 0.9)      # 建物の中の床（戸口から見える。#500）
+_M_DEPOT_WATER = ("depot_water", (0.08, 0.15, 0.20), 0.9)      # 船の車庫の中の水面（暗い水の色。#500）
 
 
 class DepotShape:
     """車庫の寸法。建物はタイル全体（外の面はタイルの端から OUTSET 内）で、高さは BOX_H。入口は -y の面。
-    door_w は入口の幅。windows は側壁に窓を並べるか"""
+    door_w は入口の幅。windows は側壁に窓を並べるか。floor は中の床の材質（None なら床を描かない）"""
 
-    def __init__(self, door_w, windows=True):
+    def __init__(self, door_w, windows=True, floor=_M_DEPOT_FLOOR):
+        self.floor = floor
         self.half_x = self.half_y = TILE / 2 - OUTSET
         self.wall_h = BOX_H
         self.door_w = door_w
@@ -185,9 +189,26 @@ def _depot_plinth(s, side, entry):
     return [_depot_box(x0, x1, -e + t, e - t, z0, z1)]
 
 
+def _depot_floor(s):
+    """建物の中の床と、入口の敷居。地面の高さの水平な面。敷居はタイルの端まで延ばし、幅は腰壁の開き（入口と枠）に合わせる
+    （壁の面で止めたり入口の幅にしたりすると、戸口の手前や枠の足元に地面が 1px 残る）"""
+    hx, hy, t, dw = s.half_x, s.half_y, WALL_T, s.door_w / 2 + FRAME_W
+    verts, faces = [], []
+    for x0, x1, y0, y1 in ((-hx + t, hx - t, -hy + t, hy - t), (-dw, dw, -TILE / 2, -hy + t)):
+        n = len(verts)
+        verts += [Vector(p) for p in ((x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0))]
+        faces.append(tuple(range(n, n + 4)))
+    return verts, faces
+
+
 def build_depot(s, snow):
-    """入口を南に置いた車庫を作り、[(物, 面)] を返す。面は壁の面（s・e・n・w）か、屋根は "roof"、中の面は "inner_<面>" """
+    """入口を南に置いた車庫を作り、[(物, 面)] を返す。面は壁の面（s・e・n・w）か、屋根は "roof"、中の面は "inner_<面>"、床は "floor" """
     out = []
+    if s.floor:
+        floor = mesh_object("depot_floor", *_depot_floor(s), _depot_mat(s.floor))
+        # カメラにだけ映す。ほかの面の明るさや影を変えない
+        floor.visible_diffuse = floor.visible_glossy = floor.visible_transmission = floor.visible_shadow = False
+        out.append((floor, "floor"))
     plinth = _depot_mat(_M_DEPOT_PLINTH)
     for side in _DEPOT_SIDES:
         out.append((mesh_object(f"depot_{side}_plinth", *merge(_depot_plinth(s, side, side == "s")), plinth), side))
@@ -223,7 +244,10 @@ def _depot_world_side(side, layout):
 def _depot_layer(tag, layout):
     """どの絵に入れるか（"front"・"back"・None = 描かない）。屋根は手前、壁は回した後の面が南・東なら手前で、北・西なら奥。
     中の面は、奥の壁の内側（入口から見える）だけを奥の絵に入れる。手前の壁の内側はカメラに背を向けているので描かない
-    （描くと、薄い板の表の面が建物の床の範囲を覆い、入口から下の way が見えなくなった）"""
+    （描くと、薄い板の表の面が建物の床の範囲を覆い、入口から下の way が見えなくなった）。
+    床は、入口が手前の向きだけ奥の絵に入れる（#500。戸口より奥の way は床に隠れる）"""
+    if tag == "floor":
+        return "back" if _depot_world_side("s", layout) in DEPOT_FRONT_SIDES else None
     if tag == "roof":
         return "front"
     if tag.startswith("inner_"):
@@ -281,7 +305,7 @@ DEPOT_SHAPES = {
     "road": DepotShape(door_w=4.6),
     "monorail": DepotShape(door_w=3.4),  # 跨座式モノレール（#113）。入口は線路と同じ（車体の幅は線路の車両と同じくらい）
     "maglev": DepotShape(door_w=3.4),  # リニア（#371）。入口は線路と同じ
-    "canal": DepotShape(door_w=7.0),  # 船（#114）。pak128 の船は幅がタイルの大半あるので、入口を運河の水面に近い幅にする
+    "canal": DepotShape(door_w=7.0, floor=_M_DEPOT_WATER),  #船（#114）。pak128 の船は幅がタイルの大半あるので、入口を運河の水面に近い幅にする
     "narrow": DepotShape(door_w=3.0),  # 狭軌（AMI #370）。狭い軌間に合わせて入口を少し狭める（見た目の選び方。線路の車両の幅でも出られた）
 }
 
