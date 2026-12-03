@@ -15,7 +15,7 @@
     列 4: 行 0 がアイコン、行 1 がカーソル（AMI の blender/icons.py が、描いた絵から作って書く。ここでは空けておく）
 絵の位置: タイルの中心をセルの (CELL / 2, GROUND_CY + BUILDING_DROP) に置き、dat のオフセットは BUILDING_OFFSET（pak128 は -64,-96。256 は倍）。
 pak128 のタイルの中心は (64, 95)（線路・踏切の絵と同じ。cells の GROUND_CY = 127 にオフセット -32）なので、上へ 191px の余白がある（256 は倍）。
-BUILDING_OFFSET は tools/blender/sheet_rows.py の定義で、dat を書く側（addons/ami/blender/ami_dat.py の DEPOT_OFFSET）も同じ物を読む。ここでは描画に使わない（対応を示す）。
+BUILDING_OFFSET は tools/blender/sheet_rows.py の定義で、dat を書く側（addons/ami/blender/ami_dat.py の DEPOT_OFFSET）も同じ物を読む。ここでは、道路の車庫の下の縁の隙間を塞ぐ座標に使う。
 """
 import math
 import os

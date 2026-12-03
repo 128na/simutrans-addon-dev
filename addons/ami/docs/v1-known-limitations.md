@@ -2,7 +2,7 @@
 
 ここに挙げる物は、v1 では直しません。対象は pak128 版だけです。
 
-壊れて見えるので v1 で直す物は、この一覧に入れず issue で追います: [#498](https://github.com/128na/simutrans-addon-dev/issues/498)・[#499](https://github.com/128na/simutrans-addon-dev/issues/499)・[#500](https://github.com/128na/simutrans-addon-dev/issues/500)。分け方の経緯と画像は [#479](https://github.com/128na/simutrans-addon-dev/issues/479) にあります。
+壊れて見えるので v1 で直す物は、この一覧に入れず issue で追います: [#498](https://github.com/128na/simutrans-addon-dev/issues/498)・[#500](https://github.com/128na/simutrans-addon-dev/issues/500)。分け方の経緯と画像は [#479](https://github.com/128na/simutrans-addon-dev/issues/479) にあります。
 
 線路の道床や架線の柱の形と色、橋の路面の色、高速道路のトンネルの坑口、行き止まりの柵、高架の壁の高さ、車庫・転車台の色などは、iss との違いを確かめたうえで今の形にすると決めた物なので、制限には挙げていません（[#447](https://github.com/128na/simutrans-addon-dev/issues/447)）。
 
