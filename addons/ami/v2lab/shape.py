@@ -1,4 +1,4 @@
-"""形（スクリプトの持ち分）: rail.md の寸法（レールの幅と高さは common.py）で、1 タイル（直線・斜め・曲がり・行き止まり）の線路をコレクション GEN に作る。
+"""形（スクリプトの持ち分）: rail.md の寸法（レールの幅と高さは common.py）で、1 タイル（直線・斜め・曲がり・行き止まり・分岐・近い斜め）の線路をコレクション GEN に作る。
 
 Blender の中で読む。座標は m で、原点がタイルの中心の地面。x が東、y が北（カメラが南東にあるので、
 x の + が画面の右下、y の + が画面の右上に映る）。
@@ -206,8 +206,8 @@ def build_end(col, cell):
     return parts + rails(col, cell, 0.0, 1.0 + over)
 
 
-def build_curve(col, cell, steps=24):
-    """曲がり。円弧を細かい区切りに分け、区切りごとの物にする"""
+def curve_bed(col, cell, sleepers=True, steps=24):
+    """曲がりの道床とまくらぎ。円弧を細かい区切りに分け、区切りごとの物にする"""
     length = C.path_length(cell)
     k = length / C.TILE_M
     half = C.TILE_M / 2
@@ -229,22 +229,17 @@ def build_curve(col, cell, steps=24):
     half_w = C.SLEEPER_WIDTH / 2 / length
     box_faces = [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
     margin = int(EXT / (pitch * k)) + 1
-    for n in range(-margin, count + margin):
+    for n in range(-margin, count + margin) if sleepers else ():
         mid = (-half + (n + 0.5) * pitch + half) / C.TILE_M
         quad = [(mid - half_w, -C.SLEEPER_HALF), (mid + half_w, -C.SLEEPER_HALF),
                 (mid + half_w, C.SLEEPER_HALF), (mid - half_w, C.SLEEPER_HALF)]
         verts = [(a, u, C.SLEEPER_BOTTOM) for a, u in quad] + [(a, u, C.SLEEPER_TOP) for a, u in quad]
         parts.append(piece(f"sleeper{n}", mid, verts, box_faces, ["v2_sleeper"], [0] * 5))
-    return parts + rails(col, cell, -ext, 1 + ext, steps=96)
+    return parts
 
 
-def build(cell="ew"):
-    """1 タイルの線路を GEN に作る。cell は common.PATHS の名前"""
-    col = gen_collection()
-    if C.is_end(cell):
-        return build_end(col, cell)
-    if cell in C.CURVES:
-        return build_curve(col, cell)
+def straight_bed(col, cell, sleepers=True):
+    """直線と斜めの道床とまくらぎ"""
     (ax, ay), (bx, by) = C.PATHS[cell]
     length = math.hypot(bx - ax, by - ay)
     kx = length / C.TILE_M  # 経路の長さ ÷ TILE_M。形の x は m をこれで割って作り、place() で戻す
@@ -268,7 +263,7 @@ def build(cell="ew"):
     width = C.SLEEPER_WIDTH / kx
     k0 = math.floor((x0 + half) / pitch) - 1
     k1 = math.ceil((x1 + half) / pitch) + 1
-    for k in range(k0, k1):
+    for k in range(k0, k1) if sleepers else ():
         cx = -half + (k + 0.5) * pitch
         if cx + width / 2 < x0 or cx - width / 2 > x1:
             continue
@@ -277,8 +272,65 @@ def build(cell="ew"):
                          ["v2_sleeper"], 0, 0))
 
     place(parts, cell)
-    # レール: 経路の長さの外へも、道床と同じだけ延ばす
-    return parts + rails(col, cell, -ext / length, 1 + ext / length)
+    return parts
+
+
+def bed(col, cell, sleepers=True):
+    return (curve_bed if cell in C.CURVES else straight_bed)(col, cell, sleepers)
+
+
+def track(col, cell):
+    """経路 1 本のレール。経路の長さの外へも、道床と同じだけ延ばす"""
+    length = C.path_length(cell)
+    ext = (EXT_DIAG if C.is_diagonal(cell) else EXT) / length
+    return rails(col, cell, -ext, 1 + ext, steps=96 if cell in C.CURVES else 1)
+
+
+def tee_fill(col, cell):
+    """T字の、直線と 2 本の曲がりに囲まれた三角の所を道床で埋める（経路の道床の下に敷くので、見えるのはすき間の所だけ）"""
+    arcs = [p for p in C.bed_paths(cell) if p in C.CURVES]
+    through = C.bed_paths(cell)[0]
+    mids = [C.path_frame(p, 0.5)[0] for p in arcs]
+    bx, by = sum(m[0] for m in mids), sum(m[1] for m in mids)
+    n = math.hypot(bx, by)
+    bx, by = bx / n, by / n  # 枝の向き
+    tx, ty = C.path_frame(through, 0.5)[1]
+    mids.sort(key=lambda m: m[0] * tx + m[1] * ty)
+    reach = C.TILE_M * 0.34
+    pts = [(-tx * reach, -ty * reach), mids[0], (bx * reach, by * reach), mids[1], (tx * reach, ty * reach)]
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))
+    if area < 0:
+        pts.reverse()  # 面が上を向く回り順
+    z = C.BALLAST_TOP_Z - len(C.bed_paths(cell)) * C.LAYER_STEP
+    angle = math.atan2(ty, tx)
+    c, s = math.cos(angle), math.sin(angle)
+    verts = [(x * c + y * s, -x * s + y * c, z) for x, y in pts]  # 物の x を直線の向きにする（模様が直線と同じ）
+    ob = mesh(col, "ballast_fill", verts, [tuple(range(len(verts)))], ["v2_ballast"], [0])
+    ob.rotation_euler = (0, 0, angle)
+    return ob
+
+
+def build(cell="ew"):
+    """1 タイルの線路を GEN に作る。cell は common.CELLS の名前"""
+    col = gen_collection()
+    if C.is_end(cell):
+        return build_end(col, cell)
+    parts = []
+    for i, path in enumerate(C.bed_paths(cell)):
+        layer = bed(col, path, sleepers=path in C.track_paths(cell))
+        for ob in layer:
+            ob.location.z -= i * C.LAYER_STEP
+        parts += layer
+    if sum(p in C.CURVES for p in C.bed_paths(cell)) == 2:
+        parts.append(tee_fill(col, cell))
+    for path in C.track_paths(cell):
+        rail_parts = track(col, path)
+        if cell in C.JUNCTIONS:
+            for ob in rail_parts:
+                if "_side" in ob.name:
+                    ob.location.z += C.RAIL_SIDE_Z
+        parts += rail_parts
+    return parts
 
 
 if __name__ == "__main__":

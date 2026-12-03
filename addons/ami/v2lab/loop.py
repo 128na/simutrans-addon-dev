@@ -24,7 +24,9 @@ import common as C  # noqa: E402
 AMI = os.path.dirname(C.HERE)
 BLENDER = os.environ.get("SHEET_BLENDER", "D:/bin/blender/blender.exe")
 AMI256_PAK = os.path.join(AMI, "dist256", "ami_rail.pak")
-SPOTS = "ew:23:22 ns:28:20 ring:24:30 single:29:30 diag_v:33:23 diag_v2:47:23 diag_h:35:41 diag_h2:47:41"  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
+SPOTS = ("ew:23:22 ns:28:20 ring:24:30 single:29:30 diag_v:33:23 diag_v2:47:23 diag_h:35:41 diag_h2:47:41 "  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
+         "t_nse:62:24 t_new:70:24 t_nsw:78:24 t_sew:86:24 cross:62:34 auto_n:70:34 auto_s:78:34 fix1:62:44 fix2:70:44 "
+         "t_diag:80:44 t_bend_t:93:43 close1:104:24 close2:119:24")
 ZOOM = "3"  # 等倍（タイル 256px）。本体の拡大率の表（display/simgraph16.cc の zoom_num・zoom_den）で 3 が 1 倍、0 は 2 倍
 
 
