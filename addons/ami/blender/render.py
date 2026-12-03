@@ -44,7 +44,10 @@ import sys
 _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
+AMI_DIR = os.path.dirname(_HERE)
+sys.path.insert(0, AMI_DIR)
 import catalog  # noqa: E402
+import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
@@ -1089,8 +1092,24 @@ SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
     catalog.CANAL_CROSSING_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1))
 
 # 車庫（#112）: 種類ごとに 1 枚。形と寸法は sheetlib の depot.py（DEPOT_SHAPES）
+# 戸口の奥の床は、下の way の行き止まりの絵の形を抜く（#500）。抜くのに使う way は種類ごとに 1 つで、pak128 の src/ のコミット済みの dat と PNG を読む
+DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
+                    "maglev": "ami_maglev_guideway_single", "canal": catalog.CANAL, "narrow": "ami_narrow_ballast"}
+
+
+def _depot_floor_way(kind):
+    def way(layout, snow):
+        src = os.path.join(AMI_DIR, "src")
+        keys = next(o for o in check_lib.read_dats(src) if o["name"] == DEPOT_FLOOR_WAYS[kind])["keys"]
+        d = ("s", "e")[layout]  # layout は道の出る向き（0 = 南・1 = 東）
+        value = keys.get(f"image[{d}][{int(snow)}]") or keys[f"image[{d}][0]"]
+        sheet, row, col = check_lib.cell_of(value)
+        return (os.path.join(src, sheet + ".png"), row, col) + tuple(check_lib.offset_of(value) or (0, 0))
+    return way
+
+
 for _d in catalog.DEPOTS:
-    SHEETS[_d.name] = (lambda d: lambda: R.depot_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK))(_d)
+    SHEETS[_d.name] = (lambda d: lambda: R.depot_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind)))(_d)
 # 操車場（#115）: 線路の脇の構内通路。形と寸法は sheetlib の yard.py
 SHEETS[catalog.RAIL_YARD] = lambda: R.yard_sheet(R.sheet_path(catalog.RAIL_YARD + ".png"), R.WORK)
 # 転車台・遷車台（#314）: 形と寸法は sheetlib の turntable.py。桁・台車の上の線路は在来線と同じ基準面とレール（水路の踏切の線路の床と同じ渡し方）

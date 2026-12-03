@@ -2,7 +2,7 @@
 
 ここに挙げる物は、v1 では直しません。対象は pak128 版だけです。
 
-壊れて見えるので v1 で直す物は、この一覧に入れず issue で追います: [#499](https://github.com/128na/simutrans-addon-dev/issues/499)・[#500](https://github.com/128na/simutrans-addon-dev/issues/500)。分け方の経緯と画像は [#479](https://github.com/128na/simutrans-addon-dev/issues/479) にあります。
+壊れて見えるので v1 で直す物は、この一覧に入れず issue で追います: [#499](https://github.com/128na/simutrans-addon-dev/issues/499)。分け方の経緯と画像は [#479](https://github.com/128na/simutrans-addon-dev/issues/479) にあります。
 
 線路の道床や架線の柱の形と色、橋の路面の色、高速道路のトンネルの坑口、行き止まりの柵、高架の壁の高さ、車庫・転車台の色などは、iss との違いを確かめたうえで今の形にすると決めた物なので、制限には挙げていません（[#447](https://github.com/128na/simutrans-addon-dev/issues/447)）。
 
@@ -26,6 +26,7 @@
 - 超電導のコイルは、降雪で点の列に見えます。
 - 運河の縁と水の色は iss と違います（通常の運河は暗い水に細い縁、景観の運河は白い縁）。
 - 歩道の敷石は、色と種類の見分けが控えめです。
+- 車庫の戸口の床は 1 つの way の形を抜いているので、ほかの way では戸口の奥に草が残ります（pak128 の細い道路・線路、スラブ軌道、リニアのビームとチューブ、懸垂式モノレールの一部）。
 
 ## 敷き方で避けられる物
 

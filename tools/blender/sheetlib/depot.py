@@ -3,7 +3,10 @@
 本体は車庫を、道が 1 方向だけに出る平らな行き止まりのタイルに建てる。layout は道の出る向きで、0 = 南・1 = 東・2 = 北・3 = 西
 （simtool.cc の tool_build_depot_t::tool_depot_aux）。building の絵のキーは [layout][y][x][高さ][動き][季節]
 （descriptor/writer/building_writer.cc）。手前の絵（frontimage）は乗り物の後に描かれ、高さは 1 段だけ。
-建物の下の way の絵はそのまま描かれるので、床は描かない（入口から、下の way と、建物の中の壁が見える）。
+入口が手前の向き（layout 0・1）の奥の絵には、壁の内側の地面（コンクリート。船の車庫は水面）を、影を付けない平らな色で足す（#500）。
+足さないと、戸口の奥に下の地面（草）が見える。下の way の行き止まりの絵が塗っている画素は抜くので、way は戸口の奥まで見える。
+抜く形は、車庫の種類ごとに決めた way の pak128 のシート（256 は 2 倍に拡大）から取る。way のシートを描き直したら、車庫も描き直す。
+入口が奥の向き（layout 2・3）の床は手前の絵に隠れて見えないので、描かない。
 
 形は入口を南（Blender の -y）に置いて作り、layout ごとに Z 軸のまわりに 90 度ずつ回す（南 → 東 → 北 → 西）。
 回した後に画面の手前に来る 2 面（南・東）の壁と屋根を手前の絵、奥の 2 面（北・西）の壁を奥の絵にする。
@@ -15,7 +18,7 @@
     列 4: 行 0 がアイコン、行 1 がカーソル（AMI の blender/icons.py が、描いた絵から作って書く。ここでは空けておく）
 絵の位置: タイルの中心をセルの (CELL / 2, GROUND_CY + BUILDING_DROP) に置き、dat のオフセットは BUILDING_OFFSET（pak128 は -64,-96。256 は倍）。
 pak128 のタイルの中心は (64, 95)（線路・踏切の絵と同じ。cells の GROUND_CY = 127 にオフセット -32）なので、上へ 191px の余白がある（256 は倍）。
-BUILDING_OFFSET は tools/blender/sheet_rows.py の定義で、dat を書く側（addons/ami/blender/ami_dat.py の DEPOT_OFFSET）も同じ物を読む。ここでは描画に使わない（対応を示す）。
+BUILDING_OFFSET は tools/blender/sheet_rows.py の定義で、dat を書く側（addons/ami/blender/ami_dat.py の DEPOT_OFFSET）も同じ物を読む。ここでは、床から抜く way の絵を車庫のセルの座標に置くのに使う。
 """
 import math
 import os
@@ -73,13 +76,17 @@ _M_DEPOT_SHUTTER = ("depot_shutter", (0.42, 0.44, 0.46), 0.5)  # 巻き上げた
 _M_DEPOT_BAND = ("depot_band", (0.35, 0.35, 0.35), 0.6)        # 帯（プレーヤーカラー。灰色の明暗が色の段になる）
 _M_DEPOT_WINDOW = ("depot_window", (0.30, 0.36, 0.42), 0.2)    # 窓（夜に光る暗い窓）
 _M_DEPOT_PLINTH = ("depot_plinth", (0.55, 0.55, 0.53), 0.9)    # 足元の腰壁
+_M_DEPOT_FLOOR = ("depot_floor", (0.22, 0.22, 0.22), 0.9)      # 建物の中の床の範囲を取る板（色は _depot_paint_floor が塗り替える。#500）
+DEPOT_FLOOR_RGB = (146, 146, 140)                              # 床の色（腰壁に近い明るい灰。影を付けない）
+DEPOT_FLOOR_NOISE = (-6, -3, 0, 0, 3, 6)                       # 地面の肌（画素ごとの明るさの揺れ）
 
 
 class DepotShape:
     """車庫の寸法。建物はタイル全体（外の面はタイルの端から OUTSET 内）で、高さは BOX_H。入口は -y の面。
-    door_w は入口の幅。windows は側壁に窓を並べるか"""
+    door_w は入口の幅。windows は側壁に窓を並べるか。water なら中は床でなく水面（色は下の水路の絵から取る）"""
 
-    def __init__(self, door_w, windows=True):
+    def __init__(self, door_w, windows=True, water=False):
+        self.water = water
         self.half_x = self.half_y = TILE / 2 - OUTSET
         self.wall_h = BOX_H
         self.door_w = door_w
@@ -185,9 +192,25 @@ def _depot_plinth(s, side, entry):
     return [_depot_box(x0, x1, -e + t, e - t, z0, z1)]
 
 
+def _depot_floor(s):
+    """建物の中の床と、入口の敷居。地面の高さの水平な面。敷居はタイルの端まで延ばし、幅は腰壁の開き（入口と枠）に合わせる
+    （壁の面で止めたり入口の幅にしたりすると、戸口の手前や枠の足元に地面が 1px 残る）"""
+    hx, hy, t, dw = s.half_x, s.half_y, WALL_T, s.door_w / 2 + FRAME_W
+    verts, faces = [], []
+    for x0, x1, y0, y1 in ((-hx + t, hx - t, -hy + t, hy - t), (-dw, dw, -TILE / 2, -hy + t)):
+        n = len(verts)
+        verts += [Vector(p) for p in ((x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0))]
+        faces.append(tuple(range(n, n + 4)))
+    return verts, faces
+
+
 def build_depot(s, snow):
-    """入口を南に置いた車庫を作り、[(物, 面)] を返す。面は壁の面（s・e・n・w）か、屋根は "roof"、中の面は "inner_<面>" """
+    """入口を南に置いた車庫を作り、[(物, 面)] を返す。面は壁の面（s・e・n・w）か、屋根は "roof"、中の面は "inner_<面>"、床は "floor" """
     out = []
+    floor = mesh_object("depot_floor", *_depot_floor(s), _depot_mat(_M_DEPOT_FLOOR))
+    # カメラにだけ映す。ほかの面の明るさや影を変えない
+    floor.visible_diffuse = floor.visible_glossy = floor.visible_transmission = floor.visible_shadow = False
+    out.append((floor, "floor"))
     plinth = _depot_mat(_M_DEPOT_PLINTH)
     for side in _DEPOT_SIDES:
         out.append((mesh_object(f"depot_{side}_plinth", *merge(_depot_plinth(s, side, side == "s")), plinth), side))
@@ -223,7 +246,10 @@ def _depot_world_side(side, layout):
 def _depot_layer(tag, layout):
     """どの絵に入れるか（"front"・"back"・None = 描かない）。屋根は手前、壁は回した後の面が南・東なら手前で、北・西なら奥。
     中の面は、奥の壁の内側（入口から見える）だけを奥の絵に入れる。手前の壁の内側はカメラに背を向けているので描かない
-    （描くと、薄い板の表の面が建物の床の範囲を覆い、入口から下の way が見えなくなった）"""
+    （描くと、薄い板の表の面が建物の床の範囲を覆い、入口から下の way が見えなくなった）。
+    床は、入口が手前の向きだけ奥の絵に入れる（#500。床からは下の way の絵の形を抜く）"""
+    if tag == "floor":
+        return "back" if _depot_world_side("s", layout) in DEPOT_FRONT_SIDES else None
     if tag == "roof":
         return "front"
     if tag.startswith("inner_"):
@@ -231,23 +257,55 @@ def _depot_layer(tag, layout):
     return "front" if _depot_world_side(tag, layout) in DEPOT_FRONT_SIDES else "back"
 
 
-def _depot_render_layer(name, obs, show):
+def _depot_way_pixels(ref):
+    """下の way の絵（pak128 のシートの 1 セル）を、車庫のセルの座標に置いた (画素の色, 塗っているか)。
+    ref は (シートのパス, 行, 列, offset の x, y)。256 は 128 の絵を拡大して使う（src256 の PNG はコミットしないので、描く順に依らないように）"""
+    path, row, col, ox, oy = ref
+    size = 256  # pak128 のセル
+    cell = load_rgba8(path)[row * size:(row + 1) * size, col * size:(col + 1) * size]
+    painted = (cell[..., 3] > 0) & np.any(cell[..., :3] != np.array(TRANSPARENT, np.uint8), axis=2)
+    ys, xs = np.nonzero(painted)
+    cx, cy = xs + ox - BUILDING_OFFSET[0] // SCALE, ys + oy - BUILDING_OFFSET[1] // SCALE  # タイルの座標を経て、車庫のセルの座標（128）
+    rgb = np.zeros((size, size, 3), np.uint8)
+    mask = np.zeros((size, size), bool)
+    keep = (cx >= 0) & (cx < size) & (cy >= 0) & (cy < size)
+    rgb[cy[keep], cx[keep]] = cell[ys[keep], xs[keep], :3]
+    mask[cy[keep], cx[keep]] = True
+    return (rgb.repeat(SCALE, 0).repeat(SCALE, 1), mask.repeat(SCALE, 0).repeat(SCALE, 1))
+
+
+def _depot_paint_floor(im, bare, way, water):
+    """床の板だけで塗られた画素（bare = 板なしの絵では透明）を、平らな色に塗り替える。下の way が塗っている画素は抜く。
+    水面の色は、下の水路の絵の色の中央値"""
+    rgb, mask = way
+    floor = (im[..., 3] == 255) & (bare[..., 3] == 0)
+    base = np.median(rgb[mask], axis=0) if water else np.array(DEPOT_FLOOR_RGB)
+    noise = np.random.RandomState(500).randint(0, len(DEPOT_FLOOR_NOISE), (CELL // SCALE, CELL // SCALE))
+    noise = np.array(DEPOT_FLOOR_NOISE)[noise].repeat(SCALE, 0).repeat(SCALE, 1)
+    paint = floor & ~mask
+    im[..., :3][paint] = np.clip(base + noise[..., None], 0, 255).astype(np.uint8)[paint]
+    im[floor & mask] = bare[floor & mask]
+
+
+def _depot_render_layer(name, obs, show, post=None):
     """show の物だけをカメラに映して描く（ほかの物は影だけ落とす。奥の壁の内側は屋根の影で暗くなる）。輪郭の薄い画素は捨てて、描いた絵に書き戻す
-    （特殊色のマスク name_mask.png は render_cell が同じ映り方で描き、make_sheet が絵のパスから引く）"""
+    （特殊色のマスク name_mask.png は render_cell が同じ映り方で描き、make_sheet が絵のパスから引く）。post は書き戻す前に絵を直す関数"""
     for ob in obs:
         ob.visible_camera = ob in show
     path = render_cell(name)
     im = load_rgba8(path).copy()
     im[..., 3] = np.where(im[..., 3] >= ALPHA_KEEP, 255, 0)
+    if post:
+        post(im)
     save_rgba(path, im)
     for ob in obs:
         ob.visible_camera = True
     return path
 
 
-def building_sheet(sheet, build, work, layouts=4, snow=True):
+def building_sheet(sheet, build, work, layouts=4, snow=True, floor_post=None):
     """1 タイルの建物のシート。build(snow) は入口を南に置いた [(物, 面)] を返す。layout ごとに回して奥と手前を描く。
-    work は描いたセルを置くディレクトリ。シートは sheet（パス）に書く"""
+    work は描いたセルを置くディレクトリ。シートは sheet（パス）に書く。floor_post(im, bare, layout, snow) は床（面 "floor"）のある奥の絵を直す関数"""
     set_anchor(GROUND_CY + BUILDING_DROP)
     cells = {}
     seasons = (False, True) if snow else (False,)
@@ -263,7 +321,13 @@ def building_sheet(sheet, build, work, layouts=4, snow=True):
             base = os.path.basename(sheet)[:-4]
             for row, (objs, suffix) in enumerate(((back, "b"), (front, "f"))):
                 name = f"{base}_l{layout}_{'snow' if is_snow else 'summer'}_{suffix}"
-                cells[(si * DEPOT_SNOW_ROW + row, layout)] = _depot_render_layer(name, obs, objs)
+                post = None
+                floors = [ob for ob, tag in pairs if tag == "floor" and ob in objs]
+                if floor_post and floors:
+                    # 床の板なしで一度描いて、板だけで塗られる画素を知る
+                    bare = load_rgba8(_depot_render_layer(name + "_bare", obs, [ob for ob in objs if ob not in floors])).copy()
+                    post = lambda im, bare=bare, layout=layout, is_snow=is_snow: floor_post(im, bare, layout, is_snow)
+                cells[(si * DEPOT_SNOW_ROW + row, layout)] = _depot_render_layer(name, obs, objs, post)
     # アイコン・カーソルのセルは空けておく（透明。AMI では blender/icons.py が書く）
     empty = np.zeros((CELL, CELL, 4), np.uint8)
     empty[..., :3] = TRANSPARENT
@@ -281,12 +345,16 @@ DEPOT_SHAPES = {
     "road": DepotShape(door_w=4.6),
     "monorail": DepotShape(door_w=3.4),  # 跨座式モノレール（#113）。入口は線路と同じ（車体の幅は線路の車両と同じくらい）
     "maglev": DepotShape(door_w=3.4),  # リニア（#371）。入口は線路と同じ
-    "canal": DepotShape(door_w=7.0),  # 船（#114）。pak128 の船は幅がタイルの大半あるので、入口を運河の水面に近い幅にする
+    "canal": DepotShape(door_w=7.0, water=True),  # 船（#114）。pak128 の船は幅がタイルの大半あるので、入口を運河の水面に近い幅にする
     "narrow": DepotShape(door_w=3.0),  # 狭軌（AMI #370）。狭い軌間に合わせて入口を少し狭める（見た目の選び方。線路の車両の幅でも出られた）
 }
 
 
-def depot_sheet(sheet, kind, work):
-    """車庫のシート（kind は DEPOT_SHAPES のキー）"""
+def depot_sheet(sheet, kind, work, way):
+    """車庫のシート（kind は DEPOT_SHAPES のキー）。way(layout, snow) は床から抜く下の way の絵（_depot_way_pixels の ref）"""
     s = DEPOT_SHAPES[kind]
-    building_sheet(sheet, lambda snow: build_depot(s, snow), work)
+
+    def floor_post(im, bare, layout, snow):
+        _depot_paint_floor(im, bare, _depot_way_pixels(way(layout, snow)), s.water)
+
+    building_sheet(sheet, lambda snow: build_depot(s, snow), work, floor_post=floor_post)
