@@ -8,6 +8,7 @@
   cells/<セル>.png                        … 切ったセル（RGBA）
   view_cells.png                          … セルを 4 倍に拡大し、今の AMI の 256 のセルと並べた物
   view_chain.png                          … 直線を 3 枚つないだ物（2 倍）
+  view_scenes.png                         … 斜めと、直線から斜めの並び（等倍）
   check.txt                               … 検査の結果（--flat では寸法の測り）
 """
 import argparse
@@ -164,7 +165,7 @@ def path_points(cell, tile, along, offset, z):
 
 
 def check_chain(cells, report):
-    """並べた線路の経路の上（中心から ±0.6m）に、透ける画素が無いか。道床の縁の段は、この検査では分からない"""
+    """並べた線路の道床の上面（端から 0.1m 内側まで）に、透ける画素が無いか。道床の縁の段は、この検査では分からない"""
     ok = True
     for label, scene in SCENES.items():
         canvas, (ox, oy) = compose_scene(cells, scene)
@@ -177,12 +178,13 @@ def check_chain(cells, report):
                 (ax, ay), (bx, by) = C.PATHS[cell]
                 dx, dy = other[0] - tile[0], other[1] - tile[1]
                 lo, hi = (0.5, 1.0) if bx * dx + by * dy > ax * dx + ay * dy else (0.0, 0.5)
+            half = C.BALLAST_TOP_HALF * (C.DIAG_BED if C.is_diagonal(cell) else 1.0) - 0.1
             for along in np.linspace(lo, hi, 61):
-                for u in np.linspace(-0.6, 0.6, 7):
+                for u in np.linspace(-half, half, 31):
                     px, py = path_points(cell, tile, along, u, C.BALLAST_TOP_Z)
                     total += 1
                     miss += canvas[int(py) + oy, int(px) + ox, 3] == 0
-        report.append(f"並び（{label}）の経路の上で透ける画素: {miss} / {total} 点")
+        report.append(f"並び（{label}）の道床の上面で透ける画素: {miss} / {total} 点")
         ok &= miss == 0
     return ok
 
@@ -367,6 +369,17 @@ def view_chain(cells, path):
     out.resize((W * 2, H * 2), Image.NEAREST).save(path)
 
 
+def view_scenes(cells, path):
+    """斜めを含む並び（SCENES）を、左から順に並べた絵（等倍）"""
+    ims = [on_grass(compose_scene(cells, sc)[0]) for sc in SCENES.values() if any(C.is_diagonal(c) for c, _ in sc)]
+    out = Image.new("RGB", (sum(i.width for i in ims) + 8 * (len(ims) - 1), max(i.height for i in ims)), (255, 255, 255))
+    x = 0
+    for i in ims:
+        out.paste(i, (x, 0))
+        x += i.width + 8
+    out.save(path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--flat", action="store_true", help="平らな色の描画（raw_flat/）で寸法を測る")
@@ -379,6 +392,8 @@ def main():
     cells = {}
     ok = True
     for name in C.CELLS:
+        if not os.path.exists(os.path.join(raw, f"{name}.png")):
+            raise SystemExit(f"[post] {name} の描いた絵が無い。--only を付けずに一度描く")
         rgba, nthin, semi = compose_cell(load(os.path.join(raw, f"{name}.png")), load(os.path.join(raw, f"{name}_thin.png")))
         if not o.flat:
             fix_and_check(rgba, report, name, semi)
@@ -392,6 +407,7 @@ def main():
     else:
         view_cells(cells, os.path.join(C.WORK, "view_cells.png"))
         view_chain(cells, os.path.join(C.WORK, "view_chain.png"))
+        view_scenes(cells, os.path.join(C.WORK, "view_scenes.png"))
         if not o.no_pak:
             write_sheet(cells)
             makeobj()
