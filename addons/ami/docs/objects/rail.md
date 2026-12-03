@@ -174,7 +174,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 - 踏切: 本体は踏切を waytype の組と速さだけで選ぶ（`dataobj/crossing_logic.cc` の `get_crossing`）ので、木まくらぎの線路と道路の組には、速さの足りる別の線路の踏切が出る。絵は道路ごとで線路に依らず、速度は下がらない（`ingame/crossing_sample.sh` の `[check]` の行で、AMI の道路 4 種との組が全部 `full`。2026-12-03、`sim-WinGDI64-OTRPv64.exe`、`flat_512_left_v64.sve`）。踏切の中のまくらぎは木にならない（v1 では直さない。磨きは [#479](https://github.com/128na/simutrans-addon-dev/issues/479)）
 - 壁・架線・橋脚: 在来線と同じ way-object・way を重ねる
 - 設定: `blender/render.py` の「木まくらぎ軌道」（`WOOD_SLEEPER_RGB`・`_WOOD_SKIN`・`_WOOD_SNOW`）。雪の絵は、まくらぎを淡く出す。まくらぎの色は、在来線の砕石と見分けられるように狭軌の 30 の色より明るくした（仮）
-- 確認画像: `docs/rail_wood_iss_cmp.png`（左から iss の木まくらぎ・AMI の木まくらぎ・AMI の在来線）、`docs/rail_wood_zoom.png`（同じ並びの拡大）、`docs/rail_wood_sample.png`、`docs/rail_wood_crossing.png`
+- 確認画像: `docs/rail_wood_iss_cmp.png`（左から iss の木まくらぎ・AMI の木まくらぎ・AMI の在来線）、`docs/rail_wood_zoom.png`（同じ並びの拡大）、`docs/rail_wood_sample.png`、`docs/rail_wood_crossing.png`、`docs/rail_wood_menu.png`（鉄道のメニュー。緑の 120 が木まくらぎの 11 個: 1 段目に通常と基盤 4 版、3 段目に高架 4 版、5 段目に橋、6 段目にトンネル）
 
 ## 壁の敷き方（在来線、#16）
 
