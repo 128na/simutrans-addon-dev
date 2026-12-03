@@ -120,6 +120,7 @@ way の名前は `ami_v2lab_rail` です（`work/ami_v2lab_rail.pak`、pak256）
    - ゲームまで（25 秒ほど）: `loop.py --game`。ゲームを起動し、敷いて撮ってから閉じます。
      - 見るのは `addons/ami/v2lab/work/shots/ew.png`・`ns.png` です。草の上に、v2 の直線と今の AMI の直線を 3 タイルずつ並べて敷いています。v2 は道床の細い方です。
 5. 気に入ったら `look.blend` をコミットします。`*.blend1`（Blender の控え）は git が無視します。
+   - 画面の Blender で保存すると、画面の状態（Shading の左のファイルブラウザが開いていたフォルダなど）も `.blend` に入ります。手元のフォルダのパスが入ることがあります（[記録](../../../docs/records/2026-12-03_ami-v2-straight-tile.md) の「推測・未確認事項」）。
 
 ### 比べ相手（今の AMI の 256 の在来線）
 
