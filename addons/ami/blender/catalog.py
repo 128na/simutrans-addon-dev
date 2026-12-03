@@ -243,7 +243,8 @@ ROAD_WALL_VARIANTS = ("single", "back", "center", "front")  # 道路の壁の wa
 ROAD_WALL_TWIN = "ami_wall_road_twin"
 # 中央分離帯つきの壁（#118。ADR 0008）: 4 車線（道路を 2 タイル並べる）の手前のタイルに重ね、奥の側壁の位置に縁石の帯とガードレールを立てる。
 # front_divider は手前の側壁つき、center_divider は側壁なし（行き止まりの端の壁は持つ）。奥のタイルは今の ami_wall_road_back のまま
-ROAD_DIVIDERS = {_v: f"ami_wall_road_{_v}_divider" for _v in ("front", "center")}
+# back_divider は逆に、奥の側壁と手前の側の分離帯（4 車線の直角の曲がりで、内側の角が back のタイルに重ねる。#498）
+ROAD_DIVIDERS = {_v: f"ami_wall_road_{_v}_divider" for _v in ("front", "center", "back")}
 ROAD_DIVIDER_TWIN = "ami_wall_road_twin_divider"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_divider の絵）
 PIER_ROAD = "ami_pier_road"  # 道路用の橋脚の way
 SIDEWALK = "ami_sidewalk"  # 歩道の way（道路の隣のタイルに敷く、別の waytype の way。ADR 0003）

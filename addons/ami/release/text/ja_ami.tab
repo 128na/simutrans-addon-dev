@@ -589,6 +589,8 @@ ami_wall_rail_twin_catenary
 線路の壁（斜め 2 本用。架線つき）（AMI）
 ami_wall_road_back
 道路の壁（奥）（AMI）
+ami_wall_road_back_divider
+道路の壁（奥。中央分離帯つき）（AMI）
 ami_wall_road_center
 道路の壁（行き止まりの端）（AMI）
 ami_wall_road_center_divider

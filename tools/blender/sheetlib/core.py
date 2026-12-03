@@ -39,7 +39,7 @@ TRACK_PROFILE_KEYS = frozenset("""
 
 ROAD_PROFILE_KEYS = frozenset("""
     band base_mat body_d body_inset body_mat bridge center corner_arcs curve curve_cells drive_left elev_body elevated ex_switches
-    expressway front_row groups label lower mat_skin only open_cross pier_box piers prefix priority_cross sheet skin snow_recess
+    expressway front_row groups label lower mat_skin median_near only open_cross pier_box piers prefix priority_cross sheet skin snow_recess
     snow_skin solid starts style switch_diag switch_ruts switches wall_label wall_only wall_sheet walls write_walls""".split())
 
 
