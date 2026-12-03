@@ -9,7 +9,7 @@
 #   PORT=47500 CAPTURE=open OUT=work/crossing/shots bash ingame/crossing_sample.sh    … 開いた踏切を撮る（<気候>_<線>_<k>_open.png と、
 #                                                         温暖側の区画 M の pak128 の way との組 mixed_<j>_open.png）
 #   PORT=47500 TRAIN=1 bash ingame/crossing_sample.sh                                 … 列車を走らせる（crossing_train.nut）
-#   PORT=47500 CAPTURE=closed OUT=work/crossing/shots bash ingame/crossing_sample.sh  … 列車が踏切の 1〜3 タイル手前に来たら撮る（閉じた絵。
+#   PORT=47500 CAPTURE=closed OUT=work/crossing/shots bash ingame/crossing_sample.sh  … 列車が踏切の 1〜3 タイル手前に近づいてきたら撮る（閉じた絵。
 #                                                         撮った物は飛ばすので流し直せる。WAIT 秒で打ち切る）
 #   COMPOSE=1 OUT=work/crossing/shots bash ingame/crossing_sample.sh                  … 撮った画面を切り出し、気候・線・開閉ごとの格子に並べる
 #   JUDGE=1 OUT=work/crossing/shots bash ingame/crossing_sample.sh                    … 撮った画面に AMI の踏切の絵が出ているかを判定する
@@ -122,17 +122,41 @@ if [ "$CAPTURE" = open ]; then
 fi
 
 if [ "$CAPTURE" = closed ]; then
-  # 4 本の線の列車をまとめて見張り、列車が 1〜3 タイル手前（行き・帰りのどちら向きでも）にある踏切のうち、まだ撮っていないものを撮る。
+  # 4 本の線の列車をまとめて見張り、列車が 1〜3 タイル手前に近づいてきた踏切のうち、まだ撮っていないものを撮る。
+  # 踏切は列車が手前で予約してから抜けるまで閉じ、抜けると開く（crossing_logic.cc）。script からは開閉を読めないので、列車の位置で確かめる（#473）:
+  #   - 向きは直前に居た場所から見る。通り過ぎて離れていく列車（もう開いている）は撮らない
+  #   - 1 回の問い合わせで撮るのは 1 か所（続けて撮ると位置が古くなる）
+  #   - 仮の名前で撮り、撮った後もその列車が踏切を通り過ぎていないときだけ _closed.png にする。違えば捨てて、次に近づいたときに撮る
   # 撮った物（ファイルがある物）は飛ばすので、途中で止めても流し直せる。WAIT 秒で打ち切り、撮れなかった物を出す（開いた絵を閉じた名前で残さない）
   OUT=${OUT:-work/crossing/shots}
   mkdir -p "$OUT"
+  # 返り値は列車ごとに "<気候>:<線>:<線に沿った座標>"
   sq="local out = \"\"; foreach (c in world.get_convoy_list()) { local q = c.get_pos();"
   for o in $ORIGINS; do
     IFS=: read -r clim ox oy <<< "$o"
-    sq="$sq if (q.y == $((oy + 2)) && q.x >= $ox && q.x <= $((ox + START + N * SP + 4))) for (local k = 0; k < $N; k++) { local d = q.x - $((ox + START)) - k * $SP; if (d < 0) d = -d; if (d >= 1 && d <= 3) out += \"${clim}:H:\" + k + \" \"; }"
-    sq="$sq if (q.x == $((ox + VX)) && q.y >= $((oy + VY)) && q.y <= $((oy + VY + START + N * SP + 4))) for (local k = 0; k < $N; k++) { local d = q.y - $((oy + VY + START)) - k * $SP; if (d < 0) d = -d; if (d >= 1 && d <= 3) out += \"${clim}:V:\" + k + \" \"; }"
+    sq="$sq if (q.y == $((oy + 2)) && q.x >= $ox && q.x <= $((ox + START + N * SP + 4))) out += \"${clim}:H:\" + q.x + \" \";"
+    sq="$sq if (q.x == $((ox + VX)) && q.y >= $((oy + VY)) && q.y <= $((oy + VY + START + N * SP + 4))) out += \"${clim}:V:\" + q.y + \" \";"
   done
   sq="$sq } return out;"
+  declare -A now last dir
+  poll() {  # now[<気候>:<線>] に今の座標、dir に直前に動いた向き（+1・-1）を入れる
+    local tok key p
+    now=()
+    for tok in $(squirrel "$sq"); do
+      key=${tok%:*}; p=${tok##*:}
+      [[ $key == *:[HV] && $p =~ ^[0-9]+$ ]] || continue
+      now[$key]=$p
+      if [ -n "${last[$key]}" ] && [ "$p" != "${last[$key]}" ]; then dir[$key]=$((p > last[$key] ? 1 : -1)); fi
+      last[$key]=$p
+    done
+  }
+  ahead() {  # $1=<気候>:<線> $2=k。列車から踏切までの残りタイル数（進む向きに測る。負なら通り過ぎた）。位置か向きが分からなければ -99
+    local o c2 ox oy at
+    if [ -z "${now[$1]}" ] || [ -z "${dir[$1]}" ]; then echo -99; return; fi
+    for o in $ORIGINS; do IFS=: read -r c2 ox oy <<< "$o"; [ "$c2" = "${1%:*}" ] && break; done
+    if [ "${1#*:}" = H ]; then at=$((ox + START + $2 * SP)); else at=$((oy + VY + START + $2 * SP)); fi
+    echo $(((at - now[$1]) * dir[$1]))
+  }
   end_at=$((SECONDS + ${WAIT:-1500}))
   while [ $SECONDS -lt $end_at ]; do
     left=0
@@ -140,15 +164,31 @@ if [ "$CAPTURE" = closed ]; then
       [ -f "$OUT/${o%%:*}_${line}_${k}_closed.png" ] || left=$((left + 1))
     done; done; done
     [ $left = 0 ] && { echo "[capture] 全部撮った"; exit 0; }
-    for tok in $(squirrel "$sq"); do
-      IFS=: read -r clim line k <<< "$tok"
-      f="$OUT/${clim}_${line}_${k}_closed.png"
-      [ -f "$f" ] && continue
-      for o in $ORIGINS; do IFS=: read -r c2 ox oy <<< "$o"; [ "$c2" = "$clim" ] && break; done
-      read -r x y <<< "$(tile_of "$ox" "$oy" "$line" "$k")"
-      shoot "$x" "$y" "$f"
+    poll
+    # 撮れる所のうち、残りがいちばん長い（撮る間に通り過ぎにくい）1 か所
+    best=0; pick=""
+    for key in "${!now[@]}"; do
+      for k in $(seq 0 $((N - 1))); do
+        [ -f "$OUT/${key%:*}_${key#*:}_${k}_closed.png" ] && continue
+        d=$(ahead "$key" "$k")
+        if [ "$d" -le 3 ] && [ "$d" -gt "$best" ]; then best=$d; pick="$key $k"; fi
+      done
     done
-    sleep 0.3
+    if [ -z "$pick" ]; then sleep 0.3; continue; fi
+    read -r key k <<< "$pick"
+    for o in $ORIGINS; do IFS=: read -r c2 ox oy <<< "$o"; [ "$c2" = "${key%:*}" ] && break; done
+    read -r x y <<< "$(tile_of "$ox" "$oy" "${key#*:}" "$k")"
+    f="$OUT/${key%:*}_${key#*:}_${k}_closed.png"
+    tmp="${f%.png}.tmp.png"
+    shoot "$x" "$y" "$tmp" > /dev/null || { rm -f "$tmp"; continue; }
+    was=${dir[$key]}
+    poll
+    d=$(ahead "$key" "$k")
+    if [ "${dir[$key]}" = "$was" ] && [ "$d" -ge 0 ] && [ "$d" -le 3 ]; then
+      mv "$tmp" "$f" && echo "[capture] $f ($x,$y) 手前 $best → $d"
+    else
+      rm -f "$tmp"; echo "[capture] 捨てた（撮る間に通り過ぎた）: $f 手前 $best → $d"
+    fi
   done
   for o in $ORIGINS; do for line in H V; do for k in $(seq 0 $((N - 1))); do
     [ -f "$OUT/${o%%:*}_${line}_${k}_closed.png" ] || echo "[capture] 撮れなかった: ${o%%:*} ${line} ${k}"

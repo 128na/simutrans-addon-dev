@@ -12,7 +12,7 @@
 - 雪の絵: 桁の上面だけを白くする（iss の跨座式は雪の絵を持たない。AMI のほかの way にそろえて足した）。柱は夏と同じ
 - 色と汚し（#154）: 第 1 弾の高架の躯体・橋脚・壁（中性の灰）と見分けるため、桁と柱を少し暖かい灰にし、柱を桁より 8% 暗くした。柱と腕は下ほど暗くする（地際の汚れ。柱の下端〔地面より 0.5 単位下〕で 45%、下端から 3.5 単位で 0。地面の高さでは約 39%）。懸垂式も同じ。値は `sheetlib/monorail_parts.py` の `MONO_*`、作りは `tiled_concrete_material` の汚しの引数。ユーザーが案 A＋C を選んだ（2026-11-22。案の比べは `docs/weather_cases_*.png`、直す前と直した後は `docs/weather_before_after_*.png`。見本は `ingame/weathering_lineup.nut`）
 - 高架と地上のつなぎ方（#375。本体の決まりで、AMI の版の作りではない。決まりは [way-addon.md](../../../../docs/reference/way-addon.md) の「高架の way と地上の way のつながり」。2026-11-27、OTRPv64、`flat_512_left_v64`、pak128、スクリプトで敷設。車両は走らせていない）: 高架の版は、置いた所の地面の高さ + `way_height_clearance`（pak128 は 2）に置かれ、地面が坂なら高架のタイルも坂になる。
-  - つながる: 高架の端の下を平らな地面のままにして、隣のタイルを 1 タイルずつ持ち上げて段差（垂直の壁）の台地にする（`command_x.set_slope` の `all_up` を 2 回）。台地の地面の軌道を高架の端へ敷くと向きがつながる（`ami_monorail_straddle` と pak128 の `Schwebebahn_p_ground` の両方で同じ。[`375_elev_connect_128.png`](../375_elev_connect_128.png)）
+  - つながる: 高架の端の下を平らな地面のままにして、隣のタイルを 1 タイルずつ持ち上げて段差（垂直の壁）の台地にする（`command_x.set_slope` の `all_up_slope` を 2 回）。台地の地面の軌道を高架の端へ敷くと向きがつながる（`ami_monorail_straddle` と pak128 の `Schwebebahn_p_ground` の両方で同じ。[`375_elev_connect_128.png`](../375_elev_connect_128.png)）
   - つながらない: 地面の頂点を上げて作る台地・丘（`grid_raise`）。台地の手前のタイルが坂になり、その上の高架も坂で持ち上がって、台地の高さと合わない
   - ほかに、高架の上から下り坂で始まる橋（pak128 の `Schwebebahn_p_bridge`）を挟んでもつながる。AMI にはモノレールの橋が無い
 - アイコン: 背景は紫（モノレール。`blender/icons.py` の `WAY_BG`）。高架の版は右下に版の札（前・中・後）と下の帯
