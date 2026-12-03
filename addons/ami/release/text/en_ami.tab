@@ -511,6 +511,8 @@ ami_tram_catenary
 Tram catenary (AMI)
 ami_tram_depot
 Tram depot (AMI)
+ami_tram_stone
+Tram track, stone setts (AMI)
 ami_wall_rail_back
 Track wall (back) (AMI)
 ami_wall_rail_back_catenary
