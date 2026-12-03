@@ -1,4 +1,4 @@
-"""描く（Blender の中で流す）: look.blend の見た目で、直線のセルを SUPER 倍の大きさで描く。
+"""描く（Blender の中で流す）: look.blend の見た目で、セルを SUPER 倍の大きさで描く。
 
   blender -b addons/ami/v2lab/look.blend --python-exit-code 1 --python addons/ami/v2lab/render_tile.py -- [--flat]
 
