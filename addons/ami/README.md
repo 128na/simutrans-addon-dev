@@ -26,7 +26,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 
 | もの | 名前 |
 |---|---|
-| way（通常の版）: 路面軌道 | `ami_tram` |
+| way（通常の版）: 路面軌道 | `ami_tram`・`ami_tram_stone` |
 | way（通常の版）: 線路 | `ami_rail_ballast`・`ami_rail_concrete`・`ami_rail_ladder`・`ami_rail_slab` |
 | way（通常の版）: 道路 | `ami_road_local`・`ami_road_general`・`ami_road_trunk`・`ami_road_expressway` |
 | 基盤・高架の版 | `<way の名前>_base_<版>`・`<way の名前>_elev_<版>`（版は `single`・`back`・`center`・`front`。一般道路・生活道路は `single` だけ。#260） |
@@ -55,7 +55,8 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 | 種類 | 速度 | way | 版 |
 |---|---|---|---|
-| 路面軌道（tram、コンクリートで固めた線路） | 60 km/h | `ami_tram` | 通常だけ（壁・高架・橋・トンネルなし） |
+| 路面軌道（tram、コンクリートで固めた線路） | 80 km/h | `ami_tram` | 通常だけ（壁・高架・橋・トンネルなし） |
+| 路面軌道・石畳（tram、床を敷石にした低速の版。#475） | 40 km/h | `ami_tram_stone` | 通常だけ（壁・高架・橋・トンネルなし） |
 | 在来線（バラスト軌道） | 160 km/h | `ami_rail_ballast` | 通常・基盤 4 版・高架 4 版・橋・トンネル |
 | 弾性まくらぎ直結軌道（コンクリート道床、#62） | 240 km/h | `ami_rail_concrete` | 同上 |
 | フローティング・ラダー軌道（#67） | 360 km/h | `ami_rail_ladder` | 同上 |
@@ -329,7 +330,7 @@ GAME_DIR=<検証用のフォルダ> NUT=ingame/road_struct_sample.nut OUT=work/s
 - 撮る場所は `sample_spots.sh` の `STRUCT_SPOTS`（種類ごとに `LO_*`・`GE_*`・`EX_*`）。82 か所 × 温暖側・降雪側で 164 画面
 - 確認画像は `road_struct_*.png`（2026-11-19。一般道路の `WA_B`（通常の版に壁を重ねた輪と十字）・`WP`（基盤の版の複線の輪）・`V_B`（高架の輪と十字）・`VP2`（高架の近い斜めの複線）・`B1`（平地から立ち上がる橋）・`B4`（高架と橋のつなぎ目）・`P1`（`Road_050` の上の橋脚）、高速道路の `T1`（トンネル）、降雪側の `snow_GE_V_B`）と、判断の材料の拡大（`road_wall_close_plain_zoom`・`road_wall_close_base_zoom`・`road_base_pair_corner_zoom`・`road_bridge_girder_zoom`・`road_elev_L_zoom`）、レイアウト検証用モードの拡大（`road_layout_pair_corner_plain`・`road_layout_elev_pair_corner_before`・`_after`・`road_layout_elev_twin_zoom`）。高速道路の中央線の破線の抜けを直した後（2026-11-20）の 4 倍は `road_EX_dash_bridge_zoom`（橋と坂の継ぎ目）・`road_EX_dash_tunnel_zoom`（トンネルの口の前）・`road_EX_dash_elev_zoom`（高架の複線）
 
-路面軌道の見本も別のゲームで敷く:
+路面軌道の見本も別のゲームで敷く（石畳の版は `SUFFIX=_stone`。80 と 40 を並べる見本は `SEASONS=temperate:20:20 NUT=ingame/tram_speeds.nut` に `SPOTS` を指定して `sample_parallel.sh`。区画の表は nut の冒頭）:
 
 ```bash
 GAME_DIR=<検証用のフォルダ> NUT=ingame/tram_sample.nut OUT=work/tram bash ingame/sample_parallel.sh
@@ -399,7 +400,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 線路 新（ballast・concrete・ladder・slab） | 8, 22, 36, 50 | way、基盤 4 版（single・back・center・front）＋同じ版の壁、同じ 4 版＋架線つきの壁、高架 4 版（壁・橋脚つき）、橋、トンネル、複線の壁（single の上に twin・twin 架線） |
 | 線路 旧描画位置（`_old`。同じ 4 種） | 64, 78, 92, 106 | 同上 |
 | 道路（local・general・trunk・expressway） | 120, 134, 148, 162 | way、基盤 4 版＋壁、基盤＋複線の壁、中央分離帯つきの壁 3 種、高架 4 版、橋、トンネル |
-| 路面軌道・橋脚・歩道 | 190 | `ami_tram`（土・道路 3 種の上）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front） |
+| 路面軌道・橋脚・歩道 | 190 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は行の東の端）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front） |
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（212）、道路標識（314）、横断歩道の標識（416） |
 | 路面表示・操車場・運河 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、高速道路の分岐・合流（212）、操車場（314）、運河（416） |
 | 車庫・モノレール・景観の運河 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、景観の運河（314） |
@@ -424,7 +425,8 @@ y=618〜704 には区画を置かない（`before_after.sh` の `CANAL=1` が、
 
 | 種類 | 速度 | 費用 | 維持費 | 登場年 |
 |---|---|---|---|---|
-| 路面軌道 | 60 km/h | 10000 | 200 | 1900 |
+| 路面軌道 | 80 km/h | 10000 | 200 | 1900 |
+| 路面軌道・石畳 | 40 km/h | 8000 | 160 | 1900 |
 | 在来線 | 160 km/h | 15000 | 300 | 1900 |
 | 弾性まくらぎ直結軌道 | 240 km/h | 30000 | 600 | 1960 |
 | フローティング・ラダー軌道 | 360 km/h | 35000 | 700 | 1990 |

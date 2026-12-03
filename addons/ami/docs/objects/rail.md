@@ -78,6 +78,13 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 - 橋脚の way との関係: 線路用・道路用の橋脚（`ami_pier_*`）も `tram_track` なので、路面軌道とつながる。橋脚の列を路面軌道で横切ると、横切るタイルは路面軌道に置き換わり、両隣の橋脚とつながる（見本の区画 P。`[check] P cross=ami_tram west=ami_pier_rail`。`docs/tram_GR_P.png`。2026-11-20）。高架の下の道路に路面軌道を通すときは、橋脚の無いタイルにする
 - 見た手本: pak128 の `Tram_Track_050_A`（`../refs/pak128/infrastructure/tram_tracks/tram_track_050_a.dat`・`.png`。レールの位置と間隔、両側の暗い縁、曲線のカーブ。取り入れた）、iss の `tram.dat`（`../refs/iss/src/way/rail/tram.dat`。`waytype=tram_track` とセルの並び。取り入れた）。iss の路面軌道の絵は層の合成（`standard_kt`）で、元の絵が refs に無いので比べていない
 
+### 速度の段（80 と 40。#475）
+
+- `ami_tram`（80 km/h）と `ami_tram_stone`（40 km/h）。名前の並びは `catalog.TRAMS`、描き分けは `render.TRAM_KEYS`。名前の頭 `ami_tram` で `build.py` が `ami_tram.pak` に入れ、`icons.py` が路面軌道の札にする。`ami_tram` の名前は pak256 が使うので変えない
+- 40 は床だけを石畳（`brick_material`）にし、さびの帯（`rust0`・`rust1`）は目地を隠すので描かない。レールの経路・溝・縁の帯・車庫・架線（`ami_tram_catenary`）は 80 と同じ
+- 手本の iss は 40 と 80 の直線・カーブ・坂が同じ絵で、違うのは T字・十字・分岐だけ（40 は曲線、80 は直線の渡り）。これを写すと直線で見分けられないので、床の材質で分けた。AMI の分岐は両方とも曲線のまま
+- 前後と iss との比べの画像: [80 と 40](../tram_speeds.png)・[iss との比べ](../tram_speeds_iss.png)・[建設のメニュー](../tram_speeds_menu.png)・[アイコンの前後](../tram_speeds_icon_before_after.png)
+
 ## 路面軌道の架線（#376）
 
 `ami_tram_catenary`（way-object。`waytype=tram_track`・`own_waytype=electrified_track`）を、路面軌道を敷いた経路にそのまま張ると、電化の路面電車が走れる。車庫のタイルにも張る（建てる前でも後でもよい）。橋・トンネル・高架は無い（2026-11-26、ユーザーの決定。[#376](https://github.com/128na/simutrans-addon-dev/issues/376)）。
