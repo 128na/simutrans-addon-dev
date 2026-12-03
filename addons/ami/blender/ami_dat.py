@@ -95,6 +95,8 @@ VALUES = {
     # 狭軌（#370）。速さは iss の iss_wng_0030・iss_wng_0060 と同じ。60 の費用・維持費は iss（在来線と同じ 15000・300）、30 は路面軌道と同じ（軽便）
     catalog.NARROW_WOOD: dict(waytype="narrowgauge_track", speed=30, cost=10000, maintenance=200, intro_year=1900),
     catalog.NARROW_BALLAST: dict(waytype="narrowgauge_track", speed=60, cost=15000, maintenance=300, intro_year=1900),
+    # FFU（#477。地下の way）。値は仮（#369 で確定）。速さは iss の iss_wtu_0360_ffu と同じ
+    catalog.FFU: dict(waytype="track", speed=360, cost=35000, maintenance=700, intro_year=1990),
 }
 # リニア（#371）。値はユーザーの判断 75（案 a）: 速さは iss と同じ 1200 km/h、費用・維持費は高速線（40000・800）の 1.5 倍（iss の 500000・10000 は
 # AMI の値から離れすぎるので寄せた）。超電導・常電導・チューブ式で同じ。版・高架は下で写す
@@ -278,6 +280,7 @@ TUNNELS[catalog.MONORAIL_TUNNEL] = (catalog.MONORAIL, catalog.MONORAIL_TUNNEL)  
 TUNNELS.update({_n: (_w, _n) for _n, _w in catalog.MAGLEV_TUNNELS.items()})  # リニアのトンネル（#371）。中の way は地上の way（超電導・チューブ式は center の版）
 # 狭軌のトンネル（#370）: 60 の版だけ（iss の iss_tn_0060 と同じ。費用・維持費も TUNNEL_COST_K 倍で iss と同じ 60000・1200）
 TUNNELS[catalog.NARROW_TUNNEL] = (catalog.NARROW_BALLAST, catalog.NARROW_TUNNEL)
+TUNNELS.update({_n: (_w, _n) for _w, _n in catalog.UNDERGROUND_WAYS.items()})  # 地下の way（#477）のトンネル。中の way はその way
 
 
 def _head(comment, obj, name, intro_year, before=(), after=()):
@@ -345,7 +348,7 @@ def dat_text(name, sheet, donor=False):
         f"# AMI: {name}（CC BY 4.0）。{v['speed']} km/h。シートは blender/render.py が描く"
         + ("。分岐の追加画像の提供用（build.py が ex_graft.py で写す。ゲームには入れない）" if donor else ""),
         "way", f"{name}{DONOR_SUFFIX if donor else ''}", v["intro_year"],
-        after=[*_way_values(v, topspeed=v["speed"]), f"system_type={1 if name in ELEVATED else 0}",
+        after=[*_way_values(v, topspeed=v["speed"]), f"system_type={catalog.system_type(name)}",
                f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
     front = name in FRONT_WAYS
     snow_rows = sheet_rows.CANAL_SNOW_ROWS if name in (catalog.CANAL, catalog.CANAL_SCENIC) else sheet_rows.way_snow_rows(front)

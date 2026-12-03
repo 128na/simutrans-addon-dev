@@ -18,6 +18,7 @@ local ITEMS = [];
 local OX = 20, OY = 20, ROW = 4;
 local MAX_Y = 500, COL_DX = 12;
 local TUNNEL_DX = 40, TUNNEL_ROW = 8;
+local UNDERGROUND = {};  // 地下の way の名前 → 中に敷くトンネルの名前（beta_check.sh が catalog.UNDERGROUND_WAYS に書き換える。#477）
 local ELEV_UP = 2;  // 高架の床の高さ（段。pak128 の既定）
 // dat の waytype を足したら、下の CARRIER・DEPOT_OBJ・WT にも足す（足し忘れは check_beta.py が CI で落とす）
 local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_track = "ami_tram", monorail_track = "ami_monorail_straddle", water = "ami_canal", maglev_track = "ami_maglev_guideway_single", narrowgauge_track = "ami_narrow_ballast"};
@@ -156,12 +157,23 @@ function check_tunnel(n, x, y) {
   return got == n ? null : "tile has " + got;
 }
 
+// 地下の way（#477）: 地上には敷かず、その way のトンネルを掘って、中のタイル（坑口から 2 つ先）の way を読む
+function check_underground_way(n, wt, x, y) {
+  local r = check_tunnel(UNDERGROUND[n], x, y);
+  if (r != null) return r;
+  local t = square_x(x + 4, y).get_tile_at_height(0);
+  if (t == null) return "no tile in tunnel";
+  local got = name_of(t.get_way(WT[wt]));
+  return got == n ? null : "tile has " + got;
+}
+
 local ng = "", count = 0, row = 0, trow = 0, col = 0;
 foreach (it in ITEMS) {
   local n = it[0], obj = it[1], wt = it[2], st = it[3];
   local r = null;
   try {
     if (obj == "tunnel") { r = check_tunnel(n, OX + TUNNEL_DX, OY + trow * TUNNEL_ROW); trow++; }
+    else if (obj == "way" && n in UNDERGROUND) { r = check_underground_way(n, wt, OX + TUNNEL_DX, OY + trow * TUNNEL_ROW); trow++; }
     else {
       if (OY + row * ROW + ROW > MAX_Y) { row = 0; col++; }
       local y = OY + row * ROW, ox = OX + col * COL_DX;

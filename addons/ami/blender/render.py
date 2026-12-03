@@ -335,6 +335,15 @@ for _n, _s in NARROW_SETTINGS.items():
                                      "groups": ("body", "weathering", "buffer"), **_way_flags(_n), "end_from_edge": END_FROM_EDGE,
                                      "snow_skin": _BALLAST_SNOW_SKIN, "replace": _NARROW_REPLACE, "parts": _BALLAST_PARTS}, **_s)
 
+# ---------------------------------------------------------------- FFU（ami_rail_ffu。#477。トンネルの中だけで使う線路）
+# 弾性まくらぎ直結軌道の部品（コンクリートの道床・まくらぎ・レール・汚れ・車止め）をそのまま使い、まくらぎだけを合成まくらぎの茶にする
+FFU_SLEEPER_RGB = ((0.22, 0.155, 0.105), (0.31, 0.225, 0.155))
+_FFU_SKIN = dict(_CONC_SKIN, sleeper=R.track_noise("ami_ffu_sleeper", *FFU_SLEEPER_RGB, 5.0))
+R.TRACK_PROFILES[_p(catalog.FFU)] = dict({"sheet": catalog.FFU, "label": "360", "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True,
+                                          "groups": ("body", "weathering", "buffer"), **_way_flags(catalog.FFU),
+                                          "end_from_edge": END_FROM_EDGE, "ex_switches": True}, skin=_FFU_SKIN,
+                                         snow_skin=_BALLAST_SNOW_SKIN, replace=_CONC_REPLACE, parts=_BALLAST_PARTS)
+
 # ---------------------------------------------------------------- 路面軌道（ami_tram。#23）
 # tram（waytype=tram_track）で道路の上に重ねて敷く（ADR 0002）。コンクリートで固めた床・縁の明るい帯・レールの頭・溝・さび（sheetlib の
 # tram_parts）。床は道路の路面と同じ高さ（基準面は動かさない FLAT）で、絵の基準位置と持ち分は道路と同じ ROAD_CY（spill 0）。
@@ -893,6 +902,10 @@ for _n in catalog.NARROWS:
     SHEETS[_n] = _track_target(_p(_n))
 SHEETS[catalog.NARROW_TUNNEL] = lambda: R.tunnel_sheet("track", profile=_p(catalog.NARROW_BALLAST), sheet=catalog.NARROW_TUNNEL,
                                                         label=NARROW_SETTINGS[catalog.NARROW_BALLAST]["label"], mat_skin=TRACK_WALL_SKIN)
+# FFU（#477）: 地上の way のシートを先に、坑口が線路のトンネルと同じトンネルを後に描く
+SHEETS[catalog.FFU] = _track_target(_p(catalog.FFU))
+SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(
+    "track", profile=_p(catalog.FFU), sheet=catalog.UNDERGROUND_WAYS[catalog.FFU], label="360", mat_skin=TRACK_WALL_SKIN)
 _road_target = lambda key: lambda: R.road_sheet(key)
 for _r in catalog.ROADS:
     SHEETS[_r.way] = _road_target(_r.key)

@@ -105,6 +105,8 @@ def _kind_label(o):
     if t == "way":
         if o.get("system_type") == "1":
             return wt + "（高架）"
+        if o.get("system_type") == str(catalog.UNDERGROUND_SYSTEM_TYPE):
+            return wt + "（地下）"
         return wt + ("（基盤）" if "_base_" in o.get("name", "") else "")
     if t == "bridge":
         return f"{wt}の橋"
@@ -206,6 +208,9 @@ def self_test():
             errors.append("name の無い dat で止まらない")
         except ValueError:
             pass
+    under = {"obj": "way", "name": "ami_rail_u", "waytype": "track", "system_type": str(catalog.UNDERGROUND_SYSTEM_TYPE)}
+    if not kind_label(under).endswith("（地下）"):
+        errors.append(f"地下の way の種類に「（地下）」が付かない: {kind_label(under)}")
     if errors:
         sys.exit("[lineup] self-test 失敗: " + " / ".join(errors))
     print("[lineup] self-test ok")

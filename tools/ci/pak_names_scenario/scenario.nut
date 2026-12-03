@@ -20,7 +20,7 @@ function dump() {
   print("PAKNAMES timeline " + (world.use_timeline() ? "on" : "off"))
   local wts = [wt_road, wt_rail, wt_water, wt_monorail, wt_maglev, wt_tram, wt_narrowgauge, wt_air, wt_power]
   foreach (wt in wts) {
-    foreach (st in [st_flat, st_elevated, st_tram]) {
+    foreach (st in [st_flat, st_elevated, st_tram, 64]) {  // 64 はトンネルの中だけの way（#477。本体に定数は無い）
       foreach (d in way_desc_x.get_available_ways(wt, st)) print("PAKNAMES way " + d.get_name())
     }
     foreach (d in wayobj_desc_x.get_available_wayobjs(wt)) print("PAKNAMES way-object " + d.get_name())
