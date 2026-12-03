@@ -139,6 +139,12 @@ SCENES = {
     "画面で縦の斜め": [("d_sw", (0, 0)), ("d_ne", (-1, 0)), ("d_sw", (-1, 1)), ("d_ne", (-2, 1))],
     "画面で横の斜め": [("d_nw", (0, 0)), ("d_se", (0, 1)), ("d_nw", (1, 1)), ("d_se", (1, 2))],
     "直線から斜め": [("ew", (1, 0)), ("d_ne", (0, 0)), ("d_sw", (0, 1)), ("d_ne", (-1, 1))],
+    "曲がり sw": [("ew", (-1, 0)), ("c_sw", (0, 0)), ("ns", (0, -1))],
+    "曲がり se": [("ew", (1, 0)), ("c_se", (0, 0)), ("ns", (0, -1))],
+    "曲がり nw": [("ew", (-1, 0)), ("c_nw", (0, 0)), ("ns", (0, 1))],
+    "曲がり ne": [("ew", (1, 0)), ("c_ne", (0, 0)), ("ns", (0, 1))],
+    "東西の行き止まり": [("end_e", (0, 0)), ("ew", (1, 0)), ("end_w", (2, 0))],
+    "南北の行き止まり": [("end_n", (0, 0)), ("ns", (0, 1)), ("end_s", (0, 2))],
 }
 
 
@@ -157,10 +163,9 @@ def compose_scene(cells, scene):
 
 def path_points(cell, tile, along, offset, z):
     """セルの経路の上の点（along は始点からの割合、offset は経路の左への m）を、並びの画素に直す"""
-    (ax, ay), (bx, by) = C.PATHS[cell]
-    length = float(np.hypot(bx - ax, by - ay))
-    x = ax + (bx - ax) * along - (by - ay) / length * offset + tile[0] * C.TILE_M
-    y = ay + (by - ay) * along + (bx - ax) / length * offset + tile[1] * C.TILE_M
+    (px, py), (dx, dy) = C.path_frame(cell, float(along))
+    x = px - dy * offset + tile[0] * C.TILE_M
+    y = py + dx * offset + tile[1] * C.TILE_M
     return project(x, y, z)
 
 
@@ -298,13 +303,12 @@ def write_sheet(cells):
         "waytype=track", "cost=15000", "maintenance=300", "topspeed=160", "system_type=0",
         f"icon=> {s}.0.{col_of['icon']}", f"cursor={s}.0.{col_of['cursor']}",
         img("ns", "ns"), img("ew", "ew"),
-        # 行き止まり（敷いた直線の両端）と 1 タイルだけの物も、直線の絵にする（空にしない）
-        img("n", "ns"), img("s", "ns"), img("e", "ew"), img("w", "ew"), img("-", "ew"),
+        img("n", "end_n"), img("s", "end_s"), img("e", "end_e"), img("w", "end_w"), img("-", "single"),
     ]
-    # 斜め。曲がり（image[sw] など）は、円弧の絵を描くまで斜めの絵を指す（#517 の PR 2）
+    # 斜め（diagonal）と、斜めが続かない角の曲がり（image）
     for d in ("sw", "nw", "ne", "se"):
         lines.append(f"diagonal[{d}][0]={s}.0.{col_of['d_' + d]}")
-        lines.append(img(d, "d_" + d))
+        lines.append(img(d, "c_" + d))
     with open(os.path.join(C.WORK, f"{s}.dat"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -370,13 +374,13 @@ def view_chain(cells, path):
 
 
 def view_scenes(cells, path):
-    """斜めを含む並び（SCENES）を、左から順に並べた絵（等倍）"""
-    ims = [on_grass(compose_scene(cells, sc)[0]) for sc in SCENES.values() if any(C.is_diagonal(c) for c, _ in sc)]
-    out = Image.new("RGB", (sum(i.width for i in ims) + 8 * (len(ims) - 1), max(i.height for i in ims)), (255, 255, 255))
-    x = 0
-    for i in ims:
-        out.paste(i, (x, 0))
-        x += i.width + 8
+    """直線だけでない並び（SCENES）と 1 タイルだけの絵を、3 つずつ並べた絵（等倍）"""
+    scenes = [sc for sc in SCENES.values() if any(c not in ("ns", "ew") for c, _ in sc)] + [[("single", (0, 0))]]
+    ims = [on_grass(compose_scene(cells, sc)[0]) for sc in scenes]
+    w, h = max(i.width for i in ims) + 8, max(i.height for i in ims) + 8
+    out = Image.new("RGB", (w * 3, h * ((len(ims) + 2) // 3)), (255, 255, 255))
+    for n, i in enumerate(ims):
+        out.paste(i, (w * (n % 3), h * (n // 3)))
     out.save(path)
 
 

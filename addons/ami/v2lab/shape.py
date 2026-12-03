@@ -94,9 +94,149 @@ def box(col, name, x0, x1, y0, y1, z0, z1, mats, top, side):
     return mesh(col, name, v, f, mats, [top, side, side, side, side])
 
 
+def hexa(col, name, near, far, mats, face_mats=None):
+    """4 点ずつの 2 つの面（同じ回り順）を結ぶ角柱"""
+    faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    return mesh(col, name, list(near) + list(far), faces, mats, face_mats or [0] * 6)
+
+
+def sleeper_xs(x0, x1, pitch, width):
+    """直線の並び（タイルの辺の両側で同じ）のまくらぎの中心のうち、x0〜x1 に掛かる物"""
+    half = C.TILE_M / 2
+    k0, k1 = math.floor((x0 + half) / pitch) - 1, math.ceil((x1 + half) / pitch) + 1
+    return [(k, -half + (k + 0.5) * pitch) for k in range(k0, k1)
+            if not (-half + (k + 0.5) * pitch + width / 2 < x0 or -half + (k + 0.5) * pitch - width / 2 > x1)]
+
+
+def ballast_section(bed=1.0):
+    top, bottom = C.BALLAST_TOP_HALF * bed, C.BALLAST_BOTTOM_HALF * bed
+    return [(-bottom, C.BALLAST_BOTTOM_Z), (bottom, C.BALLAST_BOTTOM_Z), (top, C.BALLAST_TOP_Z), (-top, C.BALLAST_TOP_Z)]
+
+
+def rail_half_width():
+    return (C.RAIL_OUT - C.RAIL_IN + C.RAIL_DRAW_WIDEN) / 2
+
+
+def buffer_stop(col, tag, x_end, s):
+    """車止め（形は今の AMI の在来線の車止めと同じ組み立て）。x_end はレールの終点、s は線路の側の向き（+1・-1）。
+    t は終点から線路の側へ、u は横、z は高さ（m）"""
+    def block(name, t0, t1, u0, u1, z0, z1, mat="v2_buffer", thin=False):
+        xa, xb = sorted((x_end + s * t0, x_end + s * t1))
+        ob = box(col, f"{name}_{tag}", xa, xb, u0, u1, z0, z1, [mat], 0, 0)
+        ob["v2_thin"] = thin
+        return ob
+
+    parts = [block("beam", 0.45, 0.95, -1.1, 1.1, 0.0, 0.28),
+             block("head", 0.35, 0.95, -0.85, 0.85, 1.15, 1.6),
+             block("plate", 1.2, 1.35, -0.5, 0.5, 0.0, 1.15),
+             block("post", -0.15, 0.15, -0.15, 0.15, C.RAIL_FOOT, 2.2, thin=True),
+             block("lamp", -0.3, 0.3, -0.3, 0.3, 2.1, 2.65, mat="v2_buffer_lamp")]
+    for side in (1, -1):  # 斜めの脚: レールの外の下の端から、受けの箱へ
+        quads = []
+        for t, u, z in ((2.1, 0.95, 0.0), (0.65, 0.6, 1.3)):
+            x = x_end + s * t
+            quads.append([(x, side * u - 0.13, z), (x, side * u + 0.13, z), (x, side * u + 0.13, z + 0.26), (x, side * u - 0.13, z + 0.26)])
+        ob = hexa(col, f"leg{side}_{tag}", quads[0], quads[1], ["v2_buffer"])
+        ob["v2_thin"] = True
+        parts.append(ob)
+    return parts
+
+
+def build_end(col, cell):
+    """行き止まりと 1 タイルだけの線路。形の x はタイルの中心から開いた辺の向き（模様と、まくらぎの並びは直線と同じ）"""
+    half, stop = C.TILE_M / 2, C.END_STOP
+    (ax, ay), (bx, by) = C.PATHS[cell]
+    single = cell == "single"
+    r0, r1 = -stop, (stop if single else half + EXT)
+    b0, b1 = r0 - C.END_PAST, (stop + C.END_PAST if single else r1)
+    sec = ballast_section()
+    parts = [prism_along_x(col, "ballast", b0, b1, sec, ["v2_ballast", "v2_ballast_side"], lambda i: 0 if i == 2 else 1)]
+    for tag, x in [("cap0", b0)] + ([("cap1", b1)] if single else []):
+        parts.append(mesh(col, tag, [(x, y, z) for y, z in sec], [(0, 1, 2, 3)], ["v2_ballast_side"], [0]))
+    pitch = C.TILE_M / C.SLEEPERS_PER_TILE
+    for k, cx in sleeper_xs(b0 + C.SLEEPER_WIDTH, b1 - (C.SLEEPER_WIDTH if single else 0), pitch, C.SLEEPER_WIDTH):
+        parts.append(box(col, f"sleeper{k}", cx - C.SLEEPER_WIDTH / 2, cx + C.SLEEPER_WIDTH / 2,
+                         -C.SLEEPER_HALF, C.SLEEPER_HALF, C.SLEEPER_BOTTOM, C.SLEEPER_TOP, ["v2_sleeper"], 0, 0))
+    w = rail_half_width()
+    for s, tag in ((1, "n"), (-1, "s")):
+        c = s * C.GAUGE_HALF
+        ob = box(col, f"rail_{tag}", r0, r1, c - w, c + w, C.RAIL_FOOT, C.RAIL_TOP, ["v2_rail_head", "v2_rail_side"], 0, 1)
+        ob["v2_thin"] = True
+        parts.append(ob)
+    parts += buffer_stop(col, "a", r0, 1)
+    if single:
+        parts += buffer_stop(col, "b", r1, -1)
+    angle = math.atan2(by - ay, bx - ax)
+    for ob in parts:
+        ob.rotation_euler = (0, 0, angle)
+    return parts
+
+
+def build_curve(col, cell, steps=24):
+    """曲がり。円弧を細かい区切りに分け、区切りごとの物にする。物の座標の x が経路に沿って進むように置くので、
+    直線の材質（物の座標の模様）のまま、辺で直線とつながる"""
+    length = C.path_length(cell)
+    k = length / C.TILE_M
+    half = C.TILE_M / 2
+
+    def world(along, u, z):
+        (px, py), (dx, dy) = C.path_frame(cell, along)
+        return (px - dy * u, py + dx * u, z)
+
+    def piece(name, along_mid, verts, faces, mats, fm, thin=False):
+        """verts は (along, u, z)"""
+        (px, py), (dx, dy) = C.path_frame(cell, along_mid)
+        s_mid = (along_mid - 0.5) * C.TILE_M
+        lx, ly = px - dx * s_mid * k, py - dy * s_mid * k
+        local = []
+        for a, u, z in verts:
+            wx, wy, wz = world(a, u, z)
+            rx, ry = wx - lx, wy - ly
+            local.append(((rx * dx + ry * dy) / k, -rx * dy + ry * dx, wz))
+        ob = mesh(col, name, local, faces, mats, fm)
+        ob.location = (lx, ly, 0)
+        ob.rotation_euler = (0, 0, math.atan2(dy, dx))
+        ob.scale = (k, 1, 1)
+        ob["v2_thin"] = thin
+        return ob
+
+    ext = EXT / length
+    marks = [-ext] + [i / steps for i in range(steps + 1)] + [1 + ext]
+    sec = ballast_section()
+    w = rail_half_width()
+    rail_sec = {s: [(s * C.GAUGE_HALF - w, C.RAIL_FOOT), (s * C.GAUGE_HALF + w, C.RAIL_FOOT),
+                    (s * C.GAUGE_HALF + w, C.RAIL_TOP), (s * C.GAUGE_HALF - w, C.RAIL_TOP)] for s in (1, -1)}
+    parts = []
+    for i, (a0, a1) in enumerate(zip(marks, marks[1:])):
+        mid = (a0 + a1) / 2
+        faces = [(j, (j + 1) % 4, 4 + (j + 1) % 4, 4 + j) for j in range(4)]
+        for name, section, mats, fm, thin in (
+                ("ballast", sec, ["v2_ballast", "v2_ballast_side"], [1, 1, 0, 1], False),
+                ("rail_n", rail_sec[1], ["v2_rail_head", "v2_rail_side"], [1, 1, 0, 1], True),
+                ("rail_s", rail_sec[-1], ["v2_rail_head", "v2_rail_side"], [1, 1, 0, 1], True)):
+            verts = [(a0, u, z) for u, z in section] + [(a1, u, z) for u, z in section]
+            parts.append(piece(f"{name}{i}", mid, verts, faces, mats, fm, thin))
+    count = round(C.SLEEPERS_PER_TILE * k)
+    pitch = C.TILE_M / count
+    half_w = C.SLEEPER_WIDTH / 2 / length
+    box_faces = [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    margin = int(EXT / (pitch * k)) + 1
+    for n in range(-margin, count + margin):
+        mid = (-half + (n + 0.5) * pitch + half) / C.TILE_M
+        quad = [(mid - half_w, -C.SLEEPER_HALF), (mid + half_w, -C.SLEEPER_HALF),
+                (mid + half_w, C.SLEEPER_HALF), (mid - half_w, C.SLEEPER_HALF)]
+        verts = [(a, u, C.SLEEPER_BOTTOM) for a, u in quad] + [(a, u, C.SLEEPER_TOP) for a, u in quad]
+        parts.append(piece(f"sleeper{n}", mid, verts, box_faces, ["v2_sleeper"], [0] * 5))
+    return parts
+
+
 def build(cell="ew"):
     """1 タイルの線路を GEN に作る。cell は common.PATHS の名前"""
     col = gen_collection()
+    if C.is_end(cell):
+        return build_end(col, cell)
+    if cell in C.CURVES:
+        return build_curve(col, cell)
     (ax, ay), (bx, by) = C.PATHS[cell]
     length = math.hypot(bx - ax, by - ay)
     kx = length / C.TILE_M  # 経路の長さ ÷ TILE_M。形の x は m をこれで割って作り、place() で戻す

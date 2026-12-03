@@ -1,7 +1,7 @@
 """1 本の手順（#495）: 保存した look.blend を描く → 後処理（縮める・切る・検査・シート・dat・makeobj）→（--game）ゲームで撮る。
 
   python -X utf8 addons/ami/v2lab/loop.py            … 速いループ（ゲームなし）。見る物は v2lab/work/view_cells.png・view_chain.png・view_scenes.png
-  python -X utf8 addons/ami/v2lab/loop.py --game     … ゲームまで。見る物は v2lab/work/shots/ の PNG（直線 2 枚・斜め 4 枚）
+  python -X utf8 addons/ami/v2lab/loop.py --game     … ゲームまで。見る物は v2lab/work/shots/ の PNG（直線 2 枚・曲がり・1 タイル・斜め 4 枚）
   python -X utf8 addons/ami/v2lab/loop.py --flat     … 平らな色で描いて寸法を測る（v2lab/work/check_flat.txt）
 
 どこから流してもよい（パスはこのファイルの場所から決める）。段ごとの秒を出し、v2lab/work/loop_times.txt に足していく。
@@ -24,7 +24,7 @@ import common as C  # noqa: E402
 AMI = os.path.dirname(C.HERE)
 BLENDER = os.environ.get("SHEET_BLENDER", "D:/bin/blender/blender.exe")
 AMI256_PAK = os.path.join(AMI, "dist256", "ami_rail.pak")
-SPOTS = "ew:23:22 ns:28:20 diag_v:33:23 diag_v2:47:23 diag_h:35:41 diag_h2:47:41"  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
+SPOTS = "ew:23:22 ns:28:20 ring:24:30 single:29:30 diag_v:33:23 diag_v2:47:23 diag_h:35:41 diag_h2:47:41"  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
 ZOOM = "3"  # 等倍（タイル 256px）。本体の拡大率の表（display/simgraph16.cc の zoom_num・zoom_den）で 3 が 1 倍、0 は 2 倍
 
 
