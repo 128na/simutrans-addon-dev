@@ -31,7 +31,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | way（通常の版）: 道路 | `ami_road_local`・`ami_road_general`・`ami_road_trunk`・`ami_road_expressway` |
 | 基盤・高架の版 | `<way の名前>_base_<版>`・`<way の名前>_elev_<版>`（版は `single`・`back`・`center`・`front`。一般道路・生活道路は `single` だけ。#260） |
 | 橋・トンネル | `<way の名前>_bridge`・`<way の名前>_tunnel` |
-| トンネル専用の way | FFU の線路 `ami_rail_ffu`、そのトンネル `ami_rail_ffu_tunnel`（#477。[「FFU の作り」](docs/objects/rail.md)） |
+| トンネル専用の way | FFU の線路 `ami_rail_ffu`、そのトンネル `ami_rail_ffu_tunnel`（#477。[「FFU の作り」](docs/objects/rail.md)）。地下の道路 `ami_road_general_under`・`ami_road_expressway_under`、そのトンネル `<way の名前>_tunnel`（#478。[「地下の道路の作り」](docs/objects/road.md)） |
 | 路面表示 | `ami_mark_<種類>`（`lane4`・`junction2`・`junction2_t`・`junction4_in`・`junction4_out`・`junction4_c`、6 車線の `lane6_a`・`lane6_b`・`lane6_m`・`junction6_in`・`junction6_out`・`junction6_m`・`junction6_c`。一般道路に重ねる。#187・#189。[「路面表示の作り」](docs/objects/marking.md)）。高速道路の分岐・合流は `diverge_main`・`diverge_ramp`・`merge_main`・`merge_ramp`（高速道路に重ねる。#188。[「高速道路の分岐・合流の路面表示の作り」](docs/objects/marking.md)）。路面の色は `paving_red`・`paving_blue`・`paving_green`・`paving_red_striped`、黄色の中央線は `center_yellow`（一般道路に重ねる。#313。[「路面の色と黄色の中央線の作り」](docs/objects/marking.md)）。ラウンドアバウトは `roundabout`（3×3 の輪の一般道路に重ねる。#372。[「ラウンドアバウトの路面表示の作り」](docs/objects/marking.md)） |
 | 線路の壁 | `ami_wall_rail_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）、架線つきは `ami_wall_rail_<版>_catenary`（`center` は架線と、行き止まりの端の壁だけ）。近い斜めの分け合うタイル用に `ami_wall_rail_twin`（壁だけ。[「壁の敷き方」](docs/objects/rail.md)）と `ami_wall_rail_twin_catenary`（架線つき。[「架線の作り」](docs/objects/rail.md)） |
 | 道路の壁 | `ami_wall_road_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）。カーブの形ごとの `single` の壁 `ami_wall_road_single_arc`（一般道路の円弧用）・`ami_wall_road_single_ell`（生活道路の L 字用。#260）。近い斜めの分け合うタイル用に `ami_wall_road_twin`（名前は確定。2026-11-19、ユーザーの決定。[「道路の壁・高架・橋脚・橋・トンネルの作り」](docs/objects/road.md)）。中央分離帯つきは `ami_wall_road_front_divider`・`ami_wall_road_center_divider`・`ami_wall_road_twin_divider`（[「中央分離帯の作り」](docs/objects/roadside.md)） |
@@ -74,6 +74,8 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 一般道路 | 120 km/h | 白線 | `ami_road_general` | 同上 |
 | 幹線道路 | 240 km/h | 破線 | `ami_road_trunk` | 同上 |
 | 高速道路 | 360 km/h | 広い破線 | `ami_road_expressway` | 同上 |
+| 地下の一般道路（トンネルの中だけ、#478） | 120 km/h | 白線 | `ami_road_general_under` | 通常だけ（`system_type=64`）と、そのトンネル |
+| 地下の高速道路（トンネルの中だけ、#478） | 360 km/h | 広い破線 | `ami_road_expressway_under` | 同上 |
 
 - 一般道路・生活道路の基盤と高架は `single`（両側に壁）だけ（#260。#209 の 3 本目。2026-11-24、ユーザーの判断「バリエーションを減らして整理したい。center などの 4 種類→single のみ、橋、トンネルは残しカーブはそろえる」）。消したのは `ami_road_<general|local>_<base|elev>_<back|center|front>` の 12 個（`catalog.py` の `Road.variants`）。幹線道路・高速道路は 4 版のまま。奥だけ・手前だけ・壁なしの複線や 4 車線の分離帯（`ami_wall_road_*_divider`）は、幹線道路・高速道路で組む。消した物を使った保存データは読み込めなくなる。代わりの物への置き換えはしない（ベータ版のため。リリースの readme に書いた）
 - 断面はどれも blender-poc の高速道路と同じ（片側 1 車線、タイル全面が路面、歩道なし）
@@ -395,7 +397,7 @@ PORT=47300 bash ingame/game.sh STOP
 - 作り方（アドオンのディレクトリで。`python -X utf8 build.py` で `dist/` に pak を作っておく）:
   `GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh ALL`
   写し（`work/catalog_game/<PORT>/`）を `settings.xml.v64` で起動し、AMI の pak（`ami.pak` と `ami_rail_old.pak`）だけを入れて、[`ingame/catalog.py`](ingame/catalog.py) で棚を敷き、`world.save_game` で保存して `GAME_DIR/save/ami_catalog.sve` に置く（読み取り専用。既にあれば止まる）。終わったら `PORT=47500 STOP=1 bash ingame/catalog.sh` で閉じる。
-- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除いて、今は 292 個）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。あわせて、`ingame/*.nut` に降雪に塗るかを置き場所（`OX` の大小）で決める行があれば止まる（#373）。
+- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除いて、今は 309 個）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。あわせて、`ingame/*.nut` に降雪に塗るかを置き場所（`OX` の大小）で決める行があれば止まる（#373）。
 - 軌道・道路の種類は、`blender/catalog.py` の `TRACKS`・`ROADS` から棚に並ぶ（帯の順と y はこの並びで決まる）。ほかの新しい物を足したら、`ingame/catalog.py` の棚（`misc_cells`・`REUSE`。版の形が変わるなら `rail_cells`・`road_cells`）に足して、流し直す。見本が名前を組み立てて敷く物（`"ami_…_" + 版`）は、`catalog.py` の `BUILT` にも書く。踏切は、踏切の見本の way の一覧（`TRACKS`・`ROADS`・`WAYS`）から数える。
 
 | 区画 | y（原点） | x の並び（温暖側。1 マス 14 ごと） |
@@ -403,7 +405,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 線路 新（ballast・concrete・ladder・slab・wood） | 8, 22, 36, 50, 64 | way、基盤 4 版（single・back・center・front）＋同じ版の壁、同じ 4 版＋架線つきの壁、高架 4 版（壁・橋脚つき）、橋、トンネル、複線の壁（single の上に twin・twin 架線） |
 | 線路 旧描画位置（`_old`。wood を除く 4 種） | 78, 92, 106, 120 | 同上 |
 | 道路（local・general・trunk・expressway） | 134, 148, 162, 176 | way、基盤 4 版＋壁、基盤＋複線の壁、中央分離帯つきの壁 3 種、高架 4 版、橋、トンネル |
-| 路面軌道・橋脚・歩道 | 190 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は行の東の端）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front） |
+| 路面軌道・橋脚・歩道 | 190 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は行の東の端）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front）、トンネル専用の way を尾根に掘って敷くトンネル 3 つ（`ami_rail_ffu_tunnel`、`ami_road_general_under_tunnel`、`ami_road_expressway_under_tunnel`） |
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（212）、道路標識（314）、横断歩道の標識（416） |
 | 路面表示・操車場・運河 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、高速道路の分岐・合流（212）、操車場（314）、運河（416） |
 | 車庫・モノレール・景観の運河 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、景観の運河（314） |

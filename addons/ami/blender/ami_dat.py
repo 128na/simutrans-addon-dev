@@ -98,6 +98,8 @@ VALUES = {
     # FFU（#477。地下の way）。値は仮（#369 で確定）。速さは iss の iss_wtu_0360_ffu と同じ
     catalog.FFU: dict(waytype="track", speed=360, cost=35000, maintenance=700, intro_year=1990),
 }
+# 地下の道路（#478）: 値は元の道路と同じ（仮。#369 で確定）
+VALUES.update({_w: dict(VALUES[_r.way]) for _w, _r in catalog.UNDERGROUND_ROADS.items()})
 # リニア（#371）。値はユーザーの判断 75（案 a）: 速さは iss と同じ 1200 km/h、費用・維持費は高速線（40000・800）の 1.5 倍（iss の 500000・10000 は
 # AMI の値から離れすぎるので寄せた）。超電導・常電導・チューブ式で同じ。版・高架は下で写す
 MAGLEV_VALUES = dict(waytype="maglev_track", speed=1200, cost=60000, maintenance=1200, intro_year=1900)
@@ -352,6 +354,8 @@ def dat_text(name, sheet, donor=False):
                f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
     front = name in FRONT_WAYS
     snow_rows = sheet_rows.CANAL_SNOW_ROWS if name in (catalog.CANAL, catalog.CANAL_SCENIC) else sheet_rows.way_snow_rows(front)
+    if name in catalog.UNDERGROUND_ROADS:
+        snow_rows = 0  # 地下の道路（#478）は雪が積もらない: 雪の絵のキーも夏のセルを指す
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
             if name in NO_CLOSE and idx.startswith("[close"):

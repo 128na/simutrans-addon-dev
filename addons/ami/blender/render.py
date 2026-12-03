@@ -829,6 +829,11 @@ for _r in catalog.ROADS:
         groups=_single["groups"] + ("ramp",), only=BRIDGE_CELLS, base_mat=R._M_GIRDER, body_mat=R._M_GIRDER, body_inset=0.0,
         body_d=ROAD_GIRDER_D, pier_box=ROAD_BRIDGE_PIER, band="bridge")
 
+# 地下の道路（#478）: 元の道路の通常の版に、両端の点検用の縁石（group "ledge"）を足す
+for _w, _r in catalog.UNDERGROUND_ROADS.items():
+    R.ROAD_PROFILES[_p(_w)] = dict(R.ROAD_PROFILES[_r.key], sheet=_w, prefix=_w + "_",
+                                   groups=R.ROAD_PROFILES[_r.key]["groups"] + ("ledge",))
+
 R.check_profile_keys()  # 登録した描き分けのキーの綴り違いは、ここで止める（#418。後で足すキーは描く関数が見る）
 
 # ---------------------------------------------------------------- 対象（シート名 → 描く関数）
@@ -1001,6 +1006,11 @@ for _r in catalog.ROADS:
     SHEETS[_r.bridge] = _road_target(_p(_r.bridge))
     # トンネル: 坑口は blender-poc の高速道路のトンネル（iss の都市高速の坑口が手本）で、路面・白線は道路の種類ごと。
     SHEETS[_r.tunnel] = (lambda r: lambda: R.tunnel_sheet("expressway", sheet=r.tunnel, road_profile=R.ROAD_PROFILES[r.key]))(_r)
+# 地下の道路（#478）: way のシートと、坑口が道路のトンネルと同じで中の路面が地下の道路のトンネル
+for _w in catalog.UNDERGROUND_ROADS:
+    SHEETS[_w] = _road_target(_p(_w))
+    SHEETS[catalog.UNDERGROUND_WAYS[_w]] = (lambda w: lambda: R.tunnel_sheet(
+        "expressway", sheet=catalog.UNDERGROUND_WAYS[w], road_profile=R.ROAD_PROFILES[_p(w)]))(_w)
 # 道路用の橋脚の way（ami_pier_road）: 高架の道路の真下の地面に敷く。柱は道の全幅を横切り（ROAD_PIER_ACROSS。斜めは 1/√2）、
 # 上端は道路の高架の躯体の下面に合わせる。絵の位置・持ち分は道路と同じ（ROAD_CY）
 SHEETS[catalog.PIER_ROAD] = lambda: R.pier_sheet(catalog.PIER_ROAD, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,

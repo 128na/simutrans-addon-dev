@@ -7,7 +7,7 @@
 （文字を描く場面を、シートの場面と分けるため）。決まり（2026-11-21、ユーザーの決定。#25 の案 A・版の字は漢字）:
 
 - アイコン（32px）: 背景色 = 種類（線路・路面軌道・道路・高速道路・モノレール。WAY_BG）、左上 = 最高速度、右下の黒い札 = 版の漢字
-  （単・後・中・前・双。VERSION_MARK）、下の帯 = 構造（高架・橋・トンネル。橋脚は高架の帯）。
+  （単・後・中・前・双。VERSION_MARK。地下道のトンネルは同じ札に「地」）、下の帯 = 構造（高架・橋・トンネル。橋脚は高架の帯）。
   絵は、その物の直線のセルを北と南の隣のタイルの位置にもつないで、半分の大きさにしたもの（歩道はタイル 1 枚を 1/4 に）。
   等倍で真ん中を切ると、壁の single は片側しか入らず、橋脚は灰色の塊になって見分けにくかった。
   壁は版の札だけ（中央分離帯つきは左上に「分」、電柱と柵つきの電柱は左上に「柱」）、架線は左上に稲妻、橋脚は左上に「脚」「門」、歩道は左上に「歩」、車庫は左上に「庫」（絵は道が南へ出る向きの建物を 1/4 に）、
@@ -59,6 +59,7 @@ WAY_BG = {"rail": ((0, 196, 96), (0, 112, 56)), "tram": ((214, 160, 0), (140, 92
           "maglev": ((214, 40, 72), (120, 16, 36)),  # リニア（#371）は紅（色相 349。モノレールの 285・路面軌道の 45 から 20 度以上離す）
           "narrow": ((210, 70, 40), (130, 40, 20))}  # 狭軌（#370）は赤（色相 11。路面軌道 44・モノレール 285 から 20 度以上離す。黄緑は盛土 102 に近い）
 VERSION_MARK = {"single": "単", "back": "後", "center": "中", "front": "前", "twin": "双"}
+UNDER_MARK = "地"  # 地下道のトンネルのアイコンの右下の札（#478）
 DECK = (215, 215, 220)  # 帯の床・柱の色
 BOLT = [(13, 1), (4, 15), (9, 15), (6, 26), (17, 10), (12, 10), (16, 1)]  # 稲妻（32px の座標）
 TRANSPARENT = np.array(R.TRANSPARENT)
@@ -157,6 +158,9 @@ def describe(d):
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
         if name.startswith("ami_monorail_suspended"):
             info["label"] = "懸"  # 懸垂式モノレール（#116）: 跨座式と見分けるため左上に「懸」、右下に版（柱の側）
+        # 地下道（#478）: 地上道路のトンネルと絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
+        if obj == "tunnel" and d.get("way") in catalog.UNDERGROUND_ROADS:
+            info["icon_mark"] = UNDER_MARK
     return info
 
 
@@ -382,11 +386,12 @@ def make_icon(info, pic):
         poly(ic, BOLT, (255, 225, 30), SS)
     if items:
         over(ic, text(I, I, items))
-    if info["version"]:
+    mark = VERSION_MARK[info["version"]] if info["version"] else info.get("icon_mark")
+    if mark:
         s = 13 * SS
         x1, y1 = I - SS, I - (7 * SS if has_band else SS)
         rect(ic, x1 - s, y1 - s, x1, y1, (20, 20, 20), 0.85)
-        over(ic, text(s, s, [(VERSION_MARK[info["version"]], s / 2, 2 * SS, 10 * SS, (1, 1, 1), "CENTER", False)]), x1 - s, y1 - s)
+        over(ic, text(s, s, [(mark, s / 2, 2 * SS, 10 * SS, (1, 1, 1), "CENTER", False)]), x1 - s, y1 - s)
     return down(ic, SS)
 
 

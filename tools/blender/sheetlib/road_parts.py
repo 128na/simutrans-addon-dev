@@ -239,6 +239,11 @@ ROAD_PARTS += tuple(Part(f"median_{n}{'L' if s < 0 else 'R'}", "bed", "lane", ma
                          corridor=EXPWY_WALL_U, thick=EXPWY_WALL_W)
                     for s in (-1, 1) for n, mat, shp in zip(("curb", "rail"), (_M_MEDIAN_CURB, _M_MEDIAN_RAIL), _median_shapes(s)))
 
+# 点検用の縁石（AMI の地下の道路。#478。group "ledge"）: 両側のタイルの端に立つ低い段。横位置と分岐の削り方は側壁と同じ。
+# 部品の添字をずらさないように ROAD_PARTS の末尾で足す（下）
+LEDGE_U, LEDGE_W, LEDGE_H = 4.35, 0.60, 0.22
+_M_LEDGE = ("road_ledge", (0.50, 0.49, 0.46))
+
 EXPWY_PIER_ACROSS = 2 * EXPWY_WALL_U  # 高架の橋脚の、道を横切る向きの長さ。床がタイルいっぱいなので、両側の壁の下まで届かせて床の縁から見せる（中央だけの柱は床に隠れた）
 
 
@@ -257,6 +262,10 @@ ROAD_PARTS += (Part("rampbody", "bed", "lane", _M_BASE,
 
 # 橋の桁: iss の都市高速の橋（bridge/road の 0120_bridge1）と同じく、床の縁を青い鋼の帯に見せる（基盤の側面）
 _M_GIRDER = ("girder", (0.22, 0.40, 0.62))
+
+ROAD_PARTS += tuple(Part(f"ledge{n}", "bed", "lane", _M_LEDGE, _wall_shape(sg, LEDGE_U, LEDGE_W, LEDGE_H), "ledge",
+                         corridor=LEDGE_U, thick=LEDGE_W) for n, sg in (("L", -1), ("R", 1)))
+
 
 def asphalt_skin(tag, lo, hi, spec=None, ramp=(0.35, 0.65), wear_t=1.0):
     """路面の色を替えるときの材質の差し替え（部品の名前 → 材質）。アスファルト・走行跡（wear*）・路肩のまだらの雪（slush*）を、
