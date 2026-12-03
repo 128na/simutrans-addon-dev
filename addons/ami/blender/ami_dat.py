@@ -721,7 +721,7 @@ def depot_dat_text(depot):
     sheet = depot.name
     out = _head(f"# AMI: {depot.name}（CC BY 4.0）。車庫。シートは blender/render.py が描く（sheetlib の depot.py）",
                 "building", depot.name, DEPOT_INTRO_YEAR, before=["type=depot", f"waytype={depot.waytype}"],
-                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", "noinfo=1", f"dims=1,1,{DEPOT_LAYOUTS}", "needs_ground=1",
+                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", "noinfo=1", "noconstruction=1", f"dims=1,1,{DEPOT_LAYOUTS}", "needs_ground=1",
                        f"icon=> {sheet}.{DEPOT_ICON_CELL}", f"cursor={sheet}.{DEPOT_CURSOR_CELL},{DEPOT_OFFSET}"])
     for season in (0, 1):
         for layout in range(DEPOT_LAYOUTS):
