@@ -29,6 +29,10 @@ SLEEPERS_PER_TILE = 16  # rail.md の見本の本数。周期をタイルの 1 �
 BALLAST_TOP_HALF, BALLAST_TOP_Z = 1.8, -0.25
 BALLAST_BOTTOM_HALF, BALLAST_BOTTOM_Z = 2.4, -0.6
 
+# 斜めの道床とまくらぎの横の幅の倍率（#517、判断 227）。斜めはタイルの辺を 45 度で横切るので、
+# 1/√2 にすると辺の上の断面が直線と合う。レールは実寸（軌間は車両と合わせる）
+DIAG_BED = 0.5 ** 0.5
+
 # 描く幅を広げる（画面で 1px に届かない部品）。0 なら rail.md どおり。ループで決める値なので v2lab の中で持つ
 RAIL_DRAW_WIDEN = float(os.environ.get("V2_RAIL_WIDEN", "0"))
 
@@ -44,8 +48,23 @@ FLAT_COLORS = {
     "v2_rail_side": (0.5, 0.0, 0.0),
 }
 
-# 描くセル（名前 → 線路の向き）。行き止まり（n・s・e・w）は直線の絵をそのまま使う（dat で同じセルを指す）
-CELLS = (("ns", "ns"), ("ew", "ew"))
+# ---------------------------------------------------------------- 経路（セルごとの線路の中心線）
+# 座標は m で、x が東（画面の右下）、y が北（画面の右上）。タイルの 4 辺の中点を結ぶ直線で表す。
+_H = TILE_M / 2
+_S, _W, _N, _E = (0.0, -_H), (-_H, 0.0), (0.0, _H), (_H, 0.0)
+# セルの名前 → (始点, 終点)。斜め d_<向き> は dat の diagonal[<向き>]（その 2 辺をつなぐ）。
+# 斜めの並びで模様がつながるように、向かい合う組（sw と ne、nw と se）は同じ向きに引く
+PATHS = {
+    "ns": (_S, _N), "ew": (_W, _E),
+    "d_sw": (_S, _W), "d_ne": (_E, _N),
+    "d_nw": (_W, _N), "d_se": (_S, _E),
+}
+CELLS = tuple(PATHS)  # 行き止まり（n・s・e・w）は直線の絵をそのまま使う（dat で同じセルを指す）
+
+
+def is_diagonal(cell):
+    return cell.startswith("d_")
+
 
 WAY_NAME = "ami_v2lab_rail"
 SHEET = WAY_NAME  # シートの名前（v2lab/work/<SHEET>.png）

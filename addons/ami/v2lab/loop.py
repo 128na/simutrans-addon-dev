@@ -1,7 +1,7 @@
 """1 本の手順（#495）: 保存した look.blend を描く → 後処理（縮める・切る・検査・シート・dat・makeobj）→（--game）ゲームで撮る。
 
-  python -X utf8 addons/ami/v2lab/loop.py            … 速いループ（ゲームなし）。見る物は v2lab/work/view_cells.png・view_chain.png
-  python -X utf8 addons/ami/v2lab/loop.py --game     … ゲームまで。見る物は v2lab/work/shots/ew.png・ns.png
+  python -X utf8 addons/ami/v2lab/loop.py            … 速いループ（ゲームなし）。見る物は v2lab/work/view_cells.png・view_chain.png・view_scenes.png
+  python -X utf8 addons/ami/v2lab/loop.py --game     … ゲームまで。見る物は v2lab/work/shots/ の PNG（直線 2 枚・斜め 4 枚）
   python -X utf8 addons/ami/v2lab/loop.py --flat     … 平らな色で描いて寸法を測る（v2lab/work/check_flat.txt）
 
 どこから流してもよい（パスはこのファイルの場所から決める）。段ごとの秒を出し、v2lab/work/loop_times.txt に足していく。
@@ -24,8 +24,8 @@ import common as C  # noqa: E402
 AMI = os.path.dirname(C.HERE)
 BLENDER = os.environ.get("SHEET_BLENDER", "D:/bin/blender/blender.exe")
 AMI256_PAK = os.path.join(AMI, "dist256", "ami_rail.pak")
-SPOTS = "ew:23:22 ns:28:20"  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
-ZOOM = "0"  # pak256poc で等倍（タイル 256px）。game.sh の既定の 3 では半分の大きさに映った
+SPOTS = "ew:23:22 ns:28:20 diag_v:33:23 diag_v2:47:23 diag_h:35:41 diag_h2:47:41"  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
+ZOOM = "3"  # 等倍（タイル 256px）。本体の拡大率の表（display/simgraph16.cc の zoom_num・zoom_den）で 3 が 1 倍、0 は 2 倍
 
 
 def git_bash():
@@ -69,6 +69,7 @@ def main():
     ap.add_argument("--flat", action="store_true", help="平らな色で描いて寸法を測る（ゲームには進まない）")
     ap.add_argument("--port", type=int, default=int(os.environ["PORT"]) if os.environ.get("PORT") else None,
                     help="ゲームの MCP のポート（--game のとき必須。作業ごとに割り当てられた範囲の中）")
+    ap.add_argument("--only", default="", help="描くセルを絞る（名前の前の部分をカンマで。例: d_）。他のセルは前の回の絵を使う")
     o = ap.parse_args()
     if o.game and not o.flat:
         missing = [n for n, v in (("GAME_DIR", os.environ.get("GAME_DIR")), ("PAKSET_SRC", os.environ.get("PAKSET_SRC")),
@@ -91,7 +92,7 @@ def main():
 
     blend_mtime = datetime.datetime.fromtimestamp(os.path.getmtime(C.LOOK_BLEND)).strftime("%H:%M:%S")
     print(f"[loop] {C.LOOK_BLEND}（保存 {blend_mtime}）を描く。保存していない変更は入らない")
-    rargs = ["--", "--flat"] if o.flat else []
+    rargs = ["--"] + (["--flat"] if o.flat else []) + (["--only", o.only] if o.only else [])
     step("描く（Blender）", lambda: run([BLENDER, "-b", C.LOOK_BLEND, "--python-exit-code", "1", "--python",
                                        os.path.join(C.HERE, "render_tile.py")] + rargs,
                                       os.path.join(C.WORK, "render.log"), 600))

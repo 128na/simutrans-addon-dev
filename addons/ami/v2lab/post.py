@@ -8,6 +8,7 @@
   cells/<セル>.png                        … 切ったセル（RGBA）
   view_cells.png                          … セルを 4 倍に拡大し、今の AMI の 256 のセルと並べた物
   view_chain.png                          … 直線を 3 枚つないだ物（2 倍）
+  view_scenes.png                         … 斜めと、直線から斜めの並び（等倍）
   check.txt                               … 検査の結果（--flat では寸法の測り）
 """
 import argparse
@@ -131,23 +132,59 @@ def chain(cells, direction, n=3):
     return canvas, x0
 
 
+# つなぎの検査の並び: 名前 → [(セル, タイルの位置 (東, 北))]。経路の順に書く
+SCENES = {
+    "東西の直線": [("ew", (0, 0)), ("ew", (1, 0)), ("ew", (2, 0))],
+    "南北の直線": [("ns", (0, 0)), ("ns", (0, -1)), ("ns", (0, -2))],
+    "画面で縦の斜め": [("d_sw", (0, 0)), ("d_ne", (-1, 0)), ("d_sw", (-1, 1)), ("d_ne", (-2, 1))],
+    "画面で横の斜め": [("d_nw", (0, 0)), ("d_se", (0, 1)), ("d_nw", (1, 1)), ("d_se", (1, 2))],
+    "直線から斜め": [("ew", (1, 0)), ("d_ne", (0, 0)), ("d_sw", (0, 1)), ("d_ne", (-1, 1))],
+}
+
+
+def compose_scene(cells, scene):
+    """本体と同じ並び（奥から）にセルを重ねる。戻り値は絵と、タイル (0, 0) のセルの左上の位置"""
+    offs = [(128 * (tx + ty), 64 * (tx - ty)) for _, (tx, ty) in scene]
+    ox, oy = -min(o[0] for o in offs), -min(o[1] for o in offs)
+    canvas = np.zeros((C.CELL + max(o[1] for o in offs) + oy, C.CELL + max(o[0] for o in offs) + ox, 4), np.uint8)
+    for (name, _), (x, y) in sorted(zip(scene, offs), key=lambda p: p[1][1]):
+        c = cells[name]
+        region = canvas[y + oy:y + oy + C.CELL, x + ox:x + ox + C.CELL]
+        on = c[..., 3] == 255
+        region[on] = c[on]
+    return canvas, (ox, oy)
+
+
+def path_points(cell, tile, along, offset, z):
+    """セルの経路の上の点（along は始点からの割合、offset は経路の左への m）を、並びの画素に直す"""
+    (ax, ay), (bx, by) = C.PATHS[cell]
+    length = float(np.hypot(bx - ax, by - ay))
+    x = ax + (bx - ax) * along - (by - ay) / length * offset + tile[0] * C.TILE_M
+    y = ay + (by - ay) * along + (bx - ax) / length * offset + tile[1] * C.TILE_M
+    return project(x, y, z)
+
+
 def check_chain(cells, report):
-    """つないだ直線の、タイルの辺の上で道床の上面の幅の中に透ける画素が無いか"""
+    """並べた線路の道床の上面（端から 0.1m 内側まで）に、透ける画素が無いか。道床の縁の段は、この検査では分からない"""
     ok = True
-    for direction in ("ew", "ns"):
-        canvas, x0 = chain(cells, direction)
-        miss = 0
-        total = 0
-        # 1 枚目と 2 枚目の境（タイルの辺）の前後 ±0.5m、道床の上面の幅の中
-        for along in np.linspace(C.TILE_M / 2 - 0.5, C.TILE_M / 2 + 0.5, 21):
-            for u in np.linspace(-C.BALLAST_TOP_HALF + 0.1, C.BALLAST_TOP_HALF - 0.1, 31):
-                x, y = (along, u) if direction == "ew" else (-u, -along)
-                px, py = project(x, y, C.BALLAST_TOP_Z)
-                cx, cy = int(px) + x0, int(py)
-                total += 1
-                if canvas[cy, cx, 3] == 0:
-                    miss += 1
-        report.append(f"つないだ直線（{direction}、3 枚）のタイルの辺の上の、道床の上面の中で透ける画素: {miss} / {total} 点")
+    for label, scene in SCENES.items():
+        canvas, (ox, oy) = compose_scene(cells, scene)
+        miss = total = 0
+        for i, (cell, tile) in enumerate(scene):
+            # 並びの両端のタイルは、隣のタイルの側の半分だけを見る（経路の向きは並びの順と逆のことがある）
+            lo, hi = 0.0, 1.0
+            if i in (0, len(scene) - 1):
+                other = scene[1 if i == 0 else i - 1][1]
+                (ax, ay), (bx, by) = C.PATHS[cell]
+                dx, dy = other[0] - tile[0], other[1] - tile[1]
+                lo, hi = (0.5, 1.0) if bx * dx + by * dy > ax * dx + ay * dy else (0.0, 0.5)
+            half = C.BALLAST_TOP_HALF * (C.DIAG_BED if C.is_diagonal(cell) else 1.0) - 0.1
+            for along in np.linspace(lo, hi, 61):
+                for u in np.linspace(-half, half, 31):
+                    px, py = path_points(cell, tile, along, u, C.BALLAST_TOP_Z)
+                    total += 1
+                    miss += canvas[int(py) + oy, int(px) + ox, 3] == 0
+        report.append(f"並び（{label}）の道床の上面で透ける画素: {miss} / {total} 点")
         ok &= miss == 0
     return ok
 
@@ -204,6 +241,23 @@ def measure_flat(cells, report):
                     hit += 1
                     break
         report.append(f"レール（{side}）の中心線の上の点で、その画素か 1 つ下がレールの色: {hit} / {n} 点（切れ目が無ければ全部）")
+    # 斜め: レールの中心線の上の点ごとに、線に直交する画面の向き（縦の斜めは左右、横の斜めは上下）の 1px 以内を見る
+    for name in C.CELLS:
+        if not C.is_diagonal(name):
+            continue
+        vertical = name in ("d_sw", "d_ne")
+        near = ((0, 0), (-1, 0), (1, 0)) if vertical else ((0, 0), (0, 1), (0, -1))
+        for u in (-C.GAUGE_HALF, C.GAUGE_HALF):
+            hit = n = 0
+            for along in np.linspace(0.15, 0.85, 200):
+                px, py = path_points(name, (0, 0), along, u, C.RAIL_TOP)
+                n += 1
+                for dx, dy in near:
+                    col = cells[name][int(py) + dy, int(px) + dx]
+                    if col[3] == 255 and cls(tuple(int(v) for v in col[:3])) in rail:
+                        hit += 1
+                        break
+            report.append(f"{name} のレール（左へ {u:+.2f}m）の上の点で、1px 以内がレールの色: {hit} / {n} 点")
 
 
 # ---------------------------------------------------------------- シート・dat・pak
@@ -228,7 +282,7 @@ def icon_cell(ew):
 
 
 def write_sheet(cells):
-    order = [("icon", icon_cell(cells["ew"])), ("cursor", cells["ew"]), ("ns", cells["ns"]), ("ew", cells["ew"])]
+    order = [("icon", icon_cell(cells["ew"])), ("cursor", cells["ew"])] + [(n, cells[n]) for n in C.CELLS]
     sheet = np.zeros((C.CELL, C.CELL * len(order), 3), np.uint8)
     col_of = {}
     for i, (name, cell) in enumerate(order):
@@ -247,6 +301,10 @@ def write_sheet(cells):
         # 行き止まり（敷いた直線の両端）と 1 タイルだけの物も、直線の絵にする（空にしない）
         img("n", "ns"), img("s", "ns"), img("e", "ew"), img("w", "ew"), img("-", "ew"),
     ]
+    # 斜め。曲がり（image[sw] など）は、円弧の絵を描くまで斜めの絵を指す（#517 の PR 2）
+    for d in ("sw", "nw", "ne", "se"):
+        lines.append(f"diagonal[{d}][0]={s}.0.{col_of['d_' + d]}")
+        lines.append(img(d, "d_" + d))
     with open(os.path.join(C.WORK, f"{s}.dat"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -311,6 +369,17 @@ def view_chain(cells, path):
     out.resize((W * 2, H * 2), Image.NEAREST).save(path)
 
 
+def view_scenes(cells, path):
+    """斜めを含む並び（SCENES）を、左から順に並べた絵（等倍）"""
+    ims = [on_grass(compose_scene(cells, sc)[0]) for sc in SCENES.values() if any(C.is_diagonal(c) for c, _ in sc)]
+    out = Image.new("RGB", (sum(i.width for i in ims) + 8 * (len(ims) - 1), max(i.height for i in ims)), (255, 255, 255))
+    x = 0
+    for i in ims:
+        out.paste(i, (x, 0))
+        x += i.width + 8
+    out.save(path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--flat", action="store_true", help="平らな色の描画（raw_flat/）で寸法を測る")
@@ -322,7 +391,9 @@ def main():
     report = []
     cells = {}
     ok = True
-    for name, _ in C.CELLS:
+    for name in C.CELLS:
+        if not os.path.exists(os.path.join(raw, f"{name}.png")):
+            raise SystemExit(f"[post] {name} の描いた絵が無い。--only を付けずに一度描く")
         rgba, nthin, semi = compose_cell(load(os.path.join(raw, f"{name}.png")), load(os.path.join(raw, f"{name}_thin.png")))
         if not o.flat:
             fix_and_check(rgba, report, name, semi)
@@ -336,6 +407,7 @@ def main():
     else:
         view_cells(cells, os.path.join(C.WORK, "view_cells.png"))
         view_chain(cells, os.path.join(C.WORK, "view_chain.png"))
+        view_scenes(cells, os.path.join(C.WORK, "view_scenes.png"))
         if not o.no_pak:
             write_sheet(cells)
             makeobj()
