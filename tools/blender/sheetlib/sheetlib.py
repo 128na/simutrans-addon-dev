@@ -589,7 +589,7 @@ def _road_sheet(style="street"):
         """組み立てた 1 タイルを描いてシートのセルに置く。側壁の版は、残す壁を選び、壁を別の層（奥の絵・手前の絵）で描く。"""
         if walls:
             kl = DIAG_EDGE if name.startswith("diag_") else 1.0
-            kept = select_walls(obs, name, paths, walls)
+            kept = select_walls(obs, name, paths, walls, median_near=prof.get("median_near", False))
             trim_end_walls(kept, paths, kl, None, EXPWY_WALL_U, EXPWY_WALL_W, ROAD_CUT_Z)
             # 路面・白線・走行跡・路肩の雪も、残した壁の外側を削る（基盤と同じ型）。斜めでは壁が経路から約 3.2 にあり、
             # タイルの角（3.54）までの路面が壁の外へはみ出して見えた（2026-11-15、ゲームで確認）
@@ -754,7 +754,7 @@ def _road_sheet(style="street"):
     clear_models()
     obs = build_road([sn], both(sn), sidewalk=not expwy, groups=groups, prof=prof)
     if walls:
-        select_walls(obs, "ns", [sn], walls)
+        select_walls(obs, "ns", [sn], walls, median_near=prof.get("median_near", False))
     cells[(0, 1)] = render_cursor(prefix + "cursor", prof["label"], prof["style"])
     if not wall_only:
         make_sheet(cells, 2 * block, 15 if prof.get("switches") else 10, os.path.join(SRC, prof["sheet"] + ".png"))
@@ -799,7 +799,7 @@ def is_median(ob):
     return str(ob.get("pname", "")).startswith("median")
 
 
-def select_walls(obs, name, paths, side, wall_names=None, origin=None):
+def select_walls(obs, name, paths, side, wall_names=None, origin=None, median_near=False):
     """側壁のバリエーション（複線以上を並べて作るとき用）: back はカメラから遠い側の壁だけ、front は近い側の壁だけ、center は無し。
     残さない壁は消して obs から外し、残した壁（高さのある部品）を返す。行き止まりの端の壁は、壁のある版ならいつも残す。
     手前/奥の測り方は near_frame。origin を渡すと、その点から測る。
@@ -811,8 +811,9 @@ def select_walls(obs, name, paths, side, wall_names=None, origin=None):
     # 中央分離帯（road_parts の median_*。AMI #118）は側壁ではない: 版に関わらず奥の側の 1 本だけを残し、残した壁（基盤・端の壁の
     # 削りに使う）にも数えない。手前の側の分は消す（手前のタイルの、奥の側壁の位置に立つ）。1 タイル（single のセル）は十字と同じ経路で
     # 作るので、通り道で削った角の切れ端が点で残った。1 タイルには分離帯を立てない
+    # median_near なら逆に、手前の側の 1 本を残す（奥の側壁と組む back_divider。4 車線の直角の曲がりの内側の角で、分離帯が手前の側に要る。AMI #498）
     medians = [ob for ob in obs if is_median(ob)]
-    for ob in [ob for ob in medians if ob in near or name == "single"]:
+    for ob in [ob for ob in medians if (ob in near) != median_near or name == "single"]:
         obs.remove(ob)
         bpy.data.objects.remove(ob, do_unlink=True)
     walls = [ob for ob in obs if ob.get("tall") and not is_catenary(ob) and not is_median(ob)]

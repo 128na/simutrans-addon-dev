@@ -140,7 +140,8 @@ def road_cells(road):
     cells.append((f"{road.base('single')}+twin", line_nut(road.base("single"), names.ROAD_WALL_TWIN)))
     if road.variants == names.VARIANTS:  # 4 版を持つ道路だけが分離帯の壁を載せる
         for v, base, divider in (("center", "center", names.ROAD_DIVIDERS["center"]), ("front", "front", names.ROAD_DIVIDERS["front"]),
-                                 ("twin", "single", names.ROAD_DIVIDER_TWIN)):
+                                 ("twin", "single", names.ROAD_DIVIDER_TWIN),
+                                 ("back", "back", names.ROAD_DIVIDERS["back"])):  # 後ろに置く（前の棚の位置を動かさない）
             cells.append((f"{road.base(base)}+{v}_divider", line_nut(road.base(base), divider)))
     for v in road.variants:
         cells.append((road.elev(v), line_nut(road.elev(v), wall(v), 10, 2, names.PIER_ROAD)))

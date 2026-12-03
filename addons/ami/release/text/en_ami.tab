@@ -589,6 +589,8 @@ ami_wall_rail_twin_catenary
 Track wall (twin diagonal, with catenary) (AMI)
 ami_wall_road_back
 Road wall (back) (AMI)
+ami_wall_road_back_divider
+Road wall (back, with median) (AMI)
 ami_wall_road_center
 Road wall (dead end) (AMI)
 ami_wall_road_center_divider
