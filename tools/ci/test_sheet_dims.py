@@ -45,7 +45,7 @@ class SheetDimsTest(unittest.TestCase):
             m.check()
 
     def test_addon_only_key_does_not_stop(self):
-        self.reload_with({"rail.ladder_beam_in": 1.0}).check()
+        self.reload_with({"rail.ladder_beam_in": 1.0, "bridge.road_girder_d": 1.0}).check()
 
     def test_non_number_stops(self):
         for bad in ("1.0", True, None):
