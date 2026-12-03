@@ -78,6 +78,24 @@ if (d != null) {
 """
 
 
+# 地下の way（#477。catalog.UNDERGROUND_WAYS）: 同じ尾根を掘り、中の way を読んで確かめる。前後の地上は在来線（地下の way は地上に敷かない。
+# 坑口の way は、速いほうが残る）
+UNDERGROUND_NUT = r"""
+for (local x = 3; x <= 5; x++) for (local k = 0; k < 2; k++) report += r("raise", set_slope(x, 4, k, slope.all_up_slope));
+report += r("rampW", set_slope(2, 4, 0, 24));
+report += r("rampE", set_slope(6, 4, 0, 56));
+report += r("tunnel", command_x(tool_build_tunnel).work(pl, c(2, 4), "%(tunnel)s"));
+local inner = c(4, 4);
+local w = square_x(inner.x, inner.y).get_tile_at_height(0).get_way(wt_rail);
+if (w == null || w.get_desc().get_name() != "%(way)s") report += "tunnel %(tunnel)s has no %(way)s\n";
+local d = wy("%(outer)s");
+if (d != null) {
+  report += r("wayW", command_x.build_way(pl, c(0, 4), c(2, 4), d, true));
+  report += r("wayE", command_x.build_way(pl, c(6, 4), c(8, 4), d, true));
+}
+"""
+
+
 def line_nut(way, wall=None, n=10, z=0, pier=None):
     return 'line(wy("%s"), %s, %d, %d, %s);' % (
         way,
@@ -158,6 +176,8 @@ def misc_cells():
     for v in names.SIDEWALK_WALL_VARIANTS:  # 棚の並びを変えないため、足す版は後ろに置く
         wall = names.sidewalk_wall(v)
         cells.append((f"{names.SIDEWALK}+{wall}", line_nut(names.SIDEWALK, wall)))
+    for way, tunnel in names.UNDERGROUND_WAYS.items():  # 地下の way とそのトンネル（#477）
+        cells.append((tunnel, UNDERGROUND_NUT % {"tunnel": tunnel, "way": way, "outer": names.RAIL_BALLAST.way}))
     return cells
 
 

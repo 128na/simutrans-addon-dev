@@ -105,6 +105,8 @@ def _kind_label(o):
     if t == "way":
         if o.get("system_type") == "1":
             return wt + "（高架）"
+        if o.get("system_type") == str(catalog.UNDERGROUND_SYSTEM_TYPE):
+            return wt + "（地下）"
         return wt + ("（基盤）" if "_base_" in o.get("name", "") else "")
     if t == "bridge":
         return f"{wt}の橋"

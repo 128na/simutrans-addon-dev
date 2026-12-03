@@ -45,7 +45,14 @@ ITEMS=$(for f in src/*.dat; do
   awk -F= 'tolower($1)=="obj"{o=$2} tolower($1)=="name"{n=$2} tolower($1)=="waytype"{w=$2} tolower($1)=="system_type"{s=$2} tolower($1)=="type"{t=$2} tolower($1)=="own_waytype"{ow=$2}
     END{gsub(/\r/,"",o); gsub(/\r/,"",n); gsub(/\r/,"",w); gsub(/\r/,"",s); gsub(/\r/,"",t); gsub(/\r/,"",ow); if (s=="") s=0; printf "[\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\"],", n, o, w, s, t, ow}' "$f"
 done | sed 's/,$//')
-SQ=$(sed -e '/^[[:space:]]*\/\//d' -e '/^[[:space:]]*$/d' -e "s/^local ITEMS = .*/local ITEMS = [$ITEMS];/" "$NUT")
+# 地下の way（#477）: 名前 → トンネルの名前（唯一の定義は blender/catalog.py の UNDERGROUND_WAYS）
+UNDERGROUND=$(python -X utf8 -c "
+import sys
+sys.path.insert(0, 'blender')
+import catalog
+print(', '.join('%s = \\\"%s\\\"' % kv for kv in catalog.UNDERGROUND_WAYS.items()), end='')
+")
+SQ=$(sed -e '/^[[:space:]]*\/\//d' -e '/^[[:space:]]*$/d' -e "s/^local ITEMS = .*/local ITEMS = [$ITEMS];/" -e "s/^local UNDERGROUND = .*/local UNDERGROUND = {$UNDERGROUND};/" "$NUT")
 RESULT=$(python -X utf8 -c "import json,sys; print(json.load(sys.stdin).get('result'))" <<< "$($M --timeout 300 --run-squirrel "$SQ")")
 echo "$RESULT"
 fail=0
