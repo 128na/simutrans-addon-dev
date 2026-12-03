@@ -72,7 +72,7 @@ SWITCH_IDX = {f"[{_s}{_n}]" for _s in ("nse", "new", "nsw", "sew", "nsew") for _
 # 真にしたら ingame/road_sample.nut の SWITCH_IMAGES も真にする
 ROAD_SWITCH_IMAGES = True
 
-# (速度 km/h, 費用, 維持費, 登場年)。費用・維持費は pak128 の way と同じ単位（1/100 cr）。iss の線路（15000・300）を基準にした
+# (速度 km/h, 費用, 維持費, 登場年)。費用・維持費は pak128 の way と同じ単位（1/100 cr）。費用は、線路が pak128 の約 0.3〜0.7 倍、道路が約 0.15〜0.6 倍で、路面軌道・運河も pak128 より安い。線路は iss の線路（120 で 50000・1000）より安い。値は #369 で確定（2026-12-03）
 VALUES = {
     "ami_tram": dict(waytype="tram_track", speed=80, cost=10000, maintenance=200, intro_year=1900),
     "ami_tram_stone": dict(waytype="tram_track", speed=40, cost=8000, maintenance=160, intro_year=1900),
@@ -80,7 +80,7 @@ VALUES = {
     "ami_rail_concrete": dict(waytype="track", speed=240, cost=30000, maintenance=600, intro_year=1960),
     "ami_rail_ladder": dict(waytype="track", speed=360, cost=35000, maintenance=700, intro_year=1990),
     "ami_rail_slab": dict(waytype="track", speed=480, cost=40000, maintenance=800, intro_year=2000),
-    "ami_rail_wood": dict(waytype="track", speed=120, cost=12000, maintenance=240, intro_year=1900),  # 木まくらぎ（#476）。費用・維持費は仮（#369）
+    "ami_rail_wood": dict(waytype="track", speed=120, cost=12000, maintenance=240, intro_year=1900),  # 木まくらぎ（#476）
     "ami_road_local": dict(waytype="road", speed=40, cost=5000, maintenance=100, intro_year=1900),
     "ami_road_general": dict(waytype="road", speed=120, cost=8000, maintenance=200, intro_year=1930),
     "ami_road_trunk": dict(waytype="road", speed=240, cost=14000, maintenance=350, intro_year=1960),  # 値は確定（#257。2026-11-24、ユーザーの判断）
@@ -92,13 +92,13 @@ VALUES = {
     "ami_canal_scenic": dict(waytype="water", speed=60, cost=25000, maintenance=500, intro_year=1900),  # 景観の運河（#161）。実用と同じ値
     # 懸垂式モノレール（#116）。値は #110 の一覧（跨座式と同じ）。地上の 3 版の値（下で版ごとに写す）
     "ami_monorail_suspended": dict(waytype="monorail_track", speed=150, cost=30000, maintenance=600, intro_year=1900),
-    # 狭軌（#370）。速さは iss の iss_wng_0030・iss_wng_0060 と同じ。60 の費用・維持費は iss（在来線と同じ 15000・300）、30 は路面軌道と同じ（軽便）
-    catalog.NARROW_WOOD: dict(waytype="narrowgauge_track", speed=30, cost=10000, maintenance=200, intro_year=1900),
-    catalog.NARROW_BALLAST: dict(waytype="narrowgauge_track", speed=60, cost=15000, maintenance=300, intro_year=1900),
-    # FFU（#477。地下の way）。値は仮（#369 で確定）。速さは iss の iss_wtu_0360_ffu と同じ
+    # 狭軌（#370）。速さは iss の iss_wng_0030・iss_wng_0060 と同じ。費用・維持費は速さの順が線路・路面軌道とそろう値（#369。iss はどちらも 15000・300）
+    catalog.NARROW_WOOD: dict(waytype="narrowgauge_track", speed=30, cost=8000, maintenance=160, intro_year=1900),
+    catalog.NARROW_BALLAST: dict(waytype="narrowgauge_track", speed=60, cost=10000, maintenance=200, intro_year=1900),
+    # FFU（#477。地下の way）。速さは iss の iss_wtu_0360_ffu と同じ
     catalog.FFU: dict(waytype="track", speed=360, cost=35000, maintenance=700, intro_year=1990),
 }
-# 地下の道路（#478）: 値は元の道路と同じ（仮。#369 で確定）
+# 地下の道路（#478）: 値は元の道路と同じ
 VALUES.update({_w: dict(VALUES[_r.way]) for _w, _r in catalog.UNDERGROUND_ROADS.items()})
 # リニア（#371）。値はユーザーの判断 75（案 a）: 速さは iss と同じ 1200 km/h、費用・維持費は高速線（40000・800）の 1.5 倍（iss の 500000・10000 は
 # AMI の値から離れすぎるので寄せた）。超電導・常電導・チューブ式で同じ。版・高架は下で写す
@@ -143,7 +143,7 @@ for _r in catalog.ROADS:
         VALUES[_n] = VALUES[_r.way]
 
 # ---------------------------------------------------------------- 高架の 4 版（#18）
-# 基盤の版と同じ並び（近い斜めの絵を持たない）で、system_type=1。値は仮: iss と同じく地上の 2 倍の費用・維持費（速さは地上と同じ）
+# 基盤の版と同じ並び（近い斜めの絵を持たない）で、system_type=1。iss と同じく地上の 2 倍の費用・維持費（速さは地上と同じ）
 ELEV_COST_K = 2
 ELEVATED = catalog.ELEVATED_WAYS  # 高架（system_type=1）の way（唯一の定義は catalog.py）
 for _t in catalog.ALL_TRACKS:
@@ -188,10 +188,10 @@ NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC}  # 分岐の絵（image[nse1] 
 # ---------------------------------------------------------------- 橋脚の way（#18）
 # 高架の真下の地面のタイルに敷く。waytype は tram_track（iss と同じ。ユーザーの決定、2026-11-18。docs/objects/rail.md の「高架と橋脚の作り」）。
 # 本体は track（system_type=7）として読むので、線路の網とつながり、線路の way-object（壁・架線）も載り、道路に重ねられる。
-# 値は仮（iss の橋脚と同じ費用・維持費）。topspeed は走らせる物ではないので 1
+# 費用・維持費は iss の橋脚と同じ。topspeed は走らせる物ではないので 1
 PIER_VALUES = dict(waytype="tram_track", cost=1000, maintenance=100, intro_year=1900, topspeed=1)
 PIERS = {catalog.pier_rail(_g, _o): catalog.pier_rail(_g, _o) for _o in (False, True) for _g in (False, True)}  # 単柱と門型（門型は #18 の追加）。旧描画位置（#26）の橋脚も同じ並び
-# 道路用の橋脚（#22）: 線路用と同じ waytype（tram_track。2026-11-19 にユーザーが確定）と値（仮）。シートの並びは単柱の橋脚と同じ（docs/objects/road.md の「道路の壁・高架・橋脚・橋・トンネルの作り」）
+# 道路用の橋脚（#22）: 線路用と同じ waytype（tram_track。2026-11-19 にユーザーが確定）と値。シートの並びは単柱の橋脚と同じ（docs/objects/road.md の「道路の壁・高架・橋脚・橋・トンネルの作り」）
 PIERS[catalog.PIER_ROAD] = catalog.PIER_ROAD
 # 手前の絵（frontimage）を持つ橋脚: 名前 → 手前の絵の行のずらし。シートを描く側の tools/blender/sheetlib/sheetlib.py の
 # PIER_GATE_FRONT_ROW（tools/blender/sheet_rows.py）を引く。門型は柱・梁を手前の絵に描く
@@ -201,7 +201,7 @@ PIER_SWITCH = {"[nse1]": "[nse]", "[nse2]": "[nse]", "[new1]": "[new]", "[new2]"
                "[sew1]": "[sew]", "[sew2]": "[sew]", "[nsew1]": "[nsew]", "[nsew2]": "[nsew]"}
 
 # ---------------------------------------------------------------- 壁の way-object（線路用、壁だけ。架線つきは下の CATENARY）
-# 値は仮（README の「今の決まりごと」）。topspeed は架線でない way-object では列車の速さを縛らない（本体は電化した編成にだけ
+# topspeed は架線でない way-object では列車の速さを縛らない（本体は電化した編成にだけ
 # max_wayobj_speed を当てる。vehicle/simvehicle.cc）。同じ waytype の way-object は、遅い物を速い物で置き換える（Ctrl なし。
 # obj/wayobj.cc の extend_wayobj）ので、twin だけ 1 速くして、back・front を敷き直しても twin が残るようにする
 WALL_VALUES = dict(cost=3000, maintenance=60, intro_year=1900, topspeed=1000)
@@ -216,7 +216,7 @@ TWIN_ICON_CELLS = ("0.4", "1.4")
 TWIN_FROM = {"[nw]": "ami_wall_rail_back", "[sw]": "ami_wall_rail_back", "[ne]": "ami_wall_rail_front", "[se]": "ami_wall_rail_front"}
 
 # ---------------------------------------------------------------- 道路の壁の way-object（#22）
-# waytype=road・own_waytype=road。値は線路の壁と同じ（仮）。版は single・back・center・front（center は線路の center と同じく、側壁が無く
+# waytype=road・own_waytype=road。値は線路の壁と同じ。版は single・back・center・front（center は線路の center と同じく、側壁が無く
 # 行き止まりの端の壁だけ）。シートの並びは線路の壁と同じ。
 # 近い斜めの分け合うタイル用の ami_wall_road_twin（名前は 2026-11-19 にユーザーが確定）は、線路の twin と同じ作りで、back・front の斜めのセルを指す
 ROAD_WALLS = {f"ami_wall_road_{_v}": f"ami_wall_road_{_v}" for _v in catalog.ROAD_WALL_VARIANTS}
@@ -231,7 +231,7 @@ ROAD_DIVIDERS = {_n: _n for _n in catalog.ROAD_DIVIDERS.values()}
 ROAD_DIVIDER_TWIN_FROM = {k: (v if v.endswith("_back") else catalog.ROAD_DIVIDERS["front"]) for k, v in ROAD_TWIN_FROM.items()}
 
 # ---------------------------------------------------------------- 架線つきの壁の way-object（線路用、電化。#17）
-# 値は仮（docs/objects/rail.md の「架線の作り」）。架線の way-object の topspeed は、電化した編成の速さを縛る（本体の max_wayobj_speed）ので、
+# 架線の way-object の topspeed は、電化した編成の速さを縛る（本体の max_wayobj_speed）ので、
 # いちばん速い線路（高速線 480 km/h）より大きくする。壁だけの版（1000・twin 1001）より速くして、壁の上に敷くと架線つきに置き換わる
 # （逆に、架線つきの上に壁だけの版を敷いても置き換わらない。外してから敷く）。近い斜めの分け合うタイル用の twin は 1 速くする（壁だけの版と同じ理由。
 # 壁だけの twin 1001 も置き換える）。twin の絵は、斜めの梁を短くした back・front の版のシート（render.py の TWIN_FROM）
@@ -239,7 +239,7 @@ CATENARY_VALUES = dict(cost=4000, maintenance=100, intro_year=1900, topspeed=110
 CATENARY_TWIN_TOPSPEED = CATENARY_VALUES["topspeed"] + 1
 CATENARY = {f"{catalog.wall_rail(_v, _o)}_catenary": f"{catalog.wall_rail(_v, _o)}_catenary" for _o in (False, True) for _v in BASE_VARIANTS}
 TWIN_FROM_CATENARY = {k: v.replace("ami_wall_rail_", "ami_wall_rail_twin_catenary_") for k, v in TWIN_FROM.items()}
-# 路面軌道の架線（#376）: 費用・維持費は架線つきの壁と同じ（仮）。本体は読み込むときに tram_track の way-object を track にする
+# 路面軌道の架線（#376）: 費用・維持費は架線つきの壁と同じ。本体は読み込むときに tram_track の way-object を track にする
 # （descriptor/reader/way_obj_reader.cc）ので、道具は線路の way-object の一覧に並び、1 タイルの way-object は線路の壁・架線と 1 つを分け合う。
 # topspeed は、AMI の線路でいちばん速い 480 より上（電化した編成の速さを縛らない）で、壁（1000）・架線つきの壁（1100）より下
 # （壁・架線は敷けば置き換わり、本体が古い保存データ用に選ぶ既定の架線（いちばん速い物）を変えない）
@@ -256,13 +256,13 @@ EX_WAYOBJS = list(CATENARY) + [catalog.TRAM_CATENARY]  # 路面軌道の架線�
 
 
 # ---------------------------------------------------------------- 橋とトンネル（#19）
-# 橋は欄干を描かず、壁・架線は地上と同じ way-object を重ねる（ADR 0003）。値は仮: 費用・維持費は地上の BRIDGE_COST_K・TUNNEL_COST_K 倍、
+# 橋は欄干を描かず、壁・架線は地上と同じ way-object を重ねる（ADR 0003）。費用・維持費は地上の BRIDGE_COST_K（高架と同じ）・TUNNEL_COST_K 倍、
 # 速さは地上と同じ（docs/objects/rail.md の「橋とトンネルの作り」）。橋の pillar_distance は iss の橋と同じ 1（全部のタイルに橋脚）。
 # 橋のシートの並び（render.py の rail_ballast_bridge。blender-poc の橋と同じセル）: 行 0 の列 2・3 が平らな橋（NS・EW）、
 # 行 1 が端の坂（列 0〜3 が 1 段、5〜8 が 2 段。並びは way の imageup と同じ 12・9・3・6）、行 2 の列 0・1 が橋脚（南北の橋・東西の橋）、
 # 行 3 が坂から始まる端（列 0〜3 が 1 段、5〜8 が 2 段。並びは n・s・e・w）。雪の絵は BRIDGE_SNOW_ROWS 下（橋脚は夏と同じセル）。
 # Ramp[N] は北が高い坂の絵、Start[N] は南が高い坂のタイルで使われる（docs/reference/way-addon.md の 5 章）
-BRIDGE_COST_K = 4
+BRIDGE_COST_K = 2
 TUNNEL_COST_K = 4
 BRIDGE_SNOW_ROWS = sheet_rows.BRIDGE_SNOW_ROWS
 BRIDGE_RAMPS = (("n", 0), ("w", 1), ("s", 2), ("e", 3))  # Ramp の向き → 列（2 段は +5）
@@ -280,7 +280,7 @@ TUNNELS = {_t.tunnel: (_t.way, _t.tunnel) for _t in catalog.ALL_TRACKS}  # 名�
 TUNNELS.update({_r.tunnel: (_r.way, _r.tunnel) for _r in catalog.ROADS})  # 道路のトンネル（#22）。シートの並びは線路のトンネルと同じ
 TUNNELS[catalog.MONORAIL_TUNNEL] = (catalog.MONORAIL, catalog.MONORAIL_TUNNEL)  # 跨座式モノレールのトンネル（#113）。中の way は地上の版
 TUNNELS.update({_n: (_w, _n) for _n, _w in catalog.MAGLEV_TUNNELS.items()})  # リニアのトンネル（#371）。中の way は地上の way（超電導・チューブ式は center の版）
-# 狭軌のトンネル（#370）: 60 の版だけ（iss の iss_tn_0060 と同じ。費用・維持費も TUNNEL_COST_K 倍で iss と同じ 60000・1200）
+# 狭軌のトンネル（#370）: 60 の版だけ（iss の iss_tn_0060 と同じ。費用・維持費も TUNNEL_COST_K 倍）
 TUNNELS[catalog.NARROW_TUNNEL] = (catalog.NARROW_BALLAST, catalog.NARROW_TUNNEL)
 TUNNELS.update({_n: (_w, _n) for _w, _n in catalog.UNDERGROUND_WAYS.items()})  # 地下の way（#477）のトンネル。中の way はその way
 
@@ -427,8 +427,8 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
     return NL.join(out) + NL
 
 
-# モノレールの電化の way-object（#116）: waytype=monorail_track・own_waytype=electrified_track。値は線路の架線つきの壁（CATENARY_VALUES）と同じ（仮。
-# #110 の一覧に無い）。topspeed は電化した編成の速さを縛る（本体の max_wayobj_speed）ので、モノレール（150 km/h）より大きい
+# モノレールの電化の way-object（#116）: waytype=monorail_track・own_waytype=electrified_track。値は線路の架線つきの壁（CATENARY_VALUES）と同じ（#110 の一覧に無い）。
+# topspeed は電化した編成の速さを縛る（本体の max_wayobj_speed）ので、モノレール（150 km/h）より大きい
 MONORAIL_POWER_VALUES = dict(CATENARY_VALUES)
 # リニアのガイド（ami_maglev_guide。#371）: waytype=maglev_track・own_waytype=electrified_track（iss の linear_guide と同じく電化を兼ねる）。
 # 値は架線と同じ費用・維持費（ユーザーの判断 75）。topspeed は電化した編成の速さを縛るので、way（1200 km/h）より大きくする
@@ -609,7 +609,7 @@ def marking_dat_text(name, kind):
     return NL.join(out) + NL
 
 # 歩道の way（ami_sidewalk。#24）。waytype は iss の歩道（../refs/iss/src/util/sidewalk/ground.dat）と同じ water（docs/objects/roadside.md の「歩道の作り」）。
-# 値は仮（費用・維持費は橋脚と同じ考え方の小さい値。速さ 1 は橋脚と同じ）
+# 費用・維持費は橋脚と同じ考え方の小さい値。速さ 1 は橋脚と同じ
 SIDEWALK_VALUES = dict(waytype="water", cost=1000, maintenance=20, intro_year=1900, topspeed=1)
 # 高架の歩道（ami_sidewalk_elev。#119）: 値は #110 の一覧（docs/objects/roadside.md の「歩道の作り」）。高架は地上の 2 倍
 SIDEWALK_ELEV_VALUES = dict(SIDEWALK_VALUES, cost=2000, maintenance=40)
@@ -664,7 +664,7 @@ def sidewalk_wall_dat_text(name, sheet, values=None, kind="歩道の柵"):
 # ---------------------------------------------------------------- 踏切（線路 × 道路。#111）
 # 線路 4 種 × 道路 4 種の 16 個（catalog.CROSSINGS）。本体は踏切を waytype の組と速さだけで選ぶ（dataobj/crossing_logic.cc の get_crossing。
 # way の名前は見ない）ので、組ごとに速さの合う踏切を置く。絵は道路の種類ごとのシート（catalog.crossing_sheet）で、線路の 4 種で同じ。
-# 値は仮（#110 で決める）: 速さは両方の way の最高速度（踏切で速度を落とさない）、登場年は 2 つの way の遅い方、音なし（iss と同じ sound=-1）。
+# 値: 速さは両方の way の最高速度（踏切で速度を落とさない）、登場年は 2 つの way の遅い方、音なし（iss と同じ sound=-1）。
 # シートの並び（sheetlib の crossing.py）: 列 = (道路の向き, 閉じた絵か)、行 0・1 が夏の奥・手前、行 2・3 が雪の奥・手前。
 # dat の [ns]・[ew] は waytype[0]（道路）の向き
 CROSSING_COLS = {("ns", False): 0, ("ns", True): 1, ("ew", False): 2, ("ew", True): 3}  # crossing.py の CROSSING_COLS と同じ
@@ -674,7 +674,7 @@ CROSSING_SNOW_ROW = sheet_rows.CROSSING_SNOW_ROW
 def crossing_dat_text(name, track, road):
     t, r = VALUES[track.way], VALUES[road.way]
     sheet = catalog.crossing_sheet(road)
-    out = _head(f"# AMI: {name}（CC BY 4.0）。{track.way} × {road.way} の踏切。値は仮（#110）。シートは blender/render.py が描く",
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{track.way} × {road.way} の踏切。シートは blender/render.py が描く",
                 "crossing", name, max(t["intro_year"], r["intro_year"]),
                 after=["sound=-1", "waytype[0]=road", f"speed[0]={r['speed']}", "waytype[1]=track", f"speed[1]={t['speed']}"])
     for season in (0, 1):

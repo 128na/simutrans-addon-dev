@@ -1,4 +1,4 @@
-# AMI: ami_crossing_rail_ladder_road_trunk（CC BY 4.0）。ami_rail_ladder × ami_road_trunk の踏切。値は仮（#110）。シートは blender/render.py が描く
+# AMI: ami_crossing_rail_ladder_road_trunk（CC BY 4.0）。ami_rail_ladder × ami_road_trunk の踏切。シートは blender/render.py が描く
 obj=crossing
 name=ami_crossing_rail_ladder_road_trunk
 copyright=AMI (CC BY 4.0)

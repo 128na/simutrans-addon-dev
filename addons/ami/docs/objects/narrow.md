@@ -17,13 +17,13 @@
 - トンネル: 在来線のトンネルの坑口と同じ作りで、中の道床を狭軌にした（`render.py` の `SHEETS[catalog.NARROW_TUNNEL]`）。30 のトンネルは作らない（iss も 60 だけ）
 - 車庫: 線路の車庫と同じ形で、入口の幅を 3.0 にした（線路は 3.4。`tools/blender/sheetlib/depot.py` の `DEPOT_SHAPES["narrow"]`）。狭い軌間に合わせた見た目の選び方で、車両の幅は測っていない（pak128 に狭軌の車両が無い）。試しの車両（線路の気動車の写しで、線路の車両と同じ幅）は入口から出た
 - アイコン: 背景は赤（狭軌。`blender/icons.py` の `WAY_BG`。色相 11）。札は 30・60
-- 値（仮。PR でユーザーが確かめる）: 下の表（`blender/ami_dat.py` の `VALUES`・`TUNNELS`・`DEPOT_VALUES`）。iss は 30・60 とも費用 15000・維持費 300 なので、30 を安くした。トンネルは第 1 弾と同じく地上の 4 倍（iss の `iss_tn_0060` と同じ 60000・1200）、車庫は線路の車庫と同じ
+- 値: 下の表（`blender/ami_dat.py` の `VALUES`・`TUNNELS`・`DEPOT_VALUES`）。iss は 30・60 とも費用 15000・維持費 300 だが、速さの順が線路・路面軌道とそろうように下げた（2026-12-03、ユーザーの決定。#369）。トンネルは第 1 弾と同じく地上の 4 倍、車庫は線路の車庫と同じ
 
 | 物 | 速さ | 費用 | 維持費 | 登場 |
 |---|---|---|---|---|
-| `ami_narrow_wood` | 30 km/h | 10000 | 200 | 1900 |
-| `ami_narrow_ballast` | 60 km/h | 15000 | 300 | 1900 |
-| `ami_narrow_ballast_tunnel` | 60 km/h | 60000 | 1200 | 1900 |
+| `ami_narrow_wood` | 30 km/h | 8000 | 160 | 1900 |
+| `ami_narrow_ballast` | 60 km/h | 10000 | 200 | 1900 |
+| `ami_narrow_ballast_tunnel` | 60 km/h | 40000 | 800 | 1900 |
 | `ami_narrow_depot` | – | 850000 | 1800 | 1900 |
 
 - pak は `ami_narrow.pak`（`build.py` の `KINDS`。名前の頭 `ami_narrow_`。トンネル・車庫も入る）。全部入りの `ami.pak` にも入る

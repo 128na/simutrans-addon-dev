@@ -427,7 +427,7 @@ y=618〜704 の x=30 以降には区画を置かない（`before_after.sh` の `
 
 - 起動スクリプトは、写した `settings.xml` から使用状況の送信用の記録（`<![CDATA[/registerOTRPUsage?...]]>`）を、起動の前に毎回 [`ingame/strip_usage_log.sh`](ingame/strip_usage_log.sh) で空にする（#235）。OTRP の本体は、この記録が空でないと起動のたびに使用状況を外へ送る（記録は終了のたびに書き出される）。空だと、起動のログ（`-debug 3`）に `statistics log is not send.` が出る。ログは `GAME_ARGS="-debug 3" GAME_LOG=<ファイルの絶対パス>` で残せる（相対パスは写しの中に書かれて、写しと一緒に消える）（`game.sh`・`before_after.sh`・`sample_parallel.sh`。並列は台ごとに `.<台番号>` が付く）。検証環境（GAME_DIR）の `settings.xml` は変えない。起動と停止（写しの作成・上の記録の除去・起動・待ち・閉じる）は `ingame/game_lib.sh` の 1 か所にあり、`ingame/` の起動するスクリプトは全部これを使う（#243）。以前 GAME_DIR で直接起動して使用状況を送っていた `sample_check.sh`・`ex_check.sh` は、写し（`work/sample_game/<PORT>/`・`work/ex_game/<PORT>/`）で起動する形にし、blender-poc の `ingame/switch_check.sh` は（`flat2` と GAME_DIR の直接起動の前提で、今は使えないので）消した。新しく起動するスクリプトも `game_lib.sh` を source して `game_start`・`game_stop` を使う
 
-- 値は次のとおり決めた（2026-11-15）。費用・維持費は pak128 の way と同じ単位（1/100 cr）で、iss の線路（15000・300）を基準にした。`blender/ami_dat.py` の `VALUES` と同じにする
+- 値は次のとおり決めた（2026-11-15）。費用・維持費は pak128 の way と同じ単位（1/100 cr）で、費用は、線路が pak128 の約 0.3〜0.7 倍、道路が約 0.15〜0.6 倍で、路面軌道・運河も pak128 より安い。線路は iss の線路（120 km/h で 50000・1000）より安い。全部の値は 2026-12-03 に確定した（#369）。`blender/ami_dat.py` の `VALUES` と同じにする
 
 | 種類 | 速度 | 費用 | 維持費 | 登場年 |
 |---|---|---|---|---|
@@ -437,7 +437,7 @@ y=618〜704 の x=30 以降には区画を置かない（`before_after.sh` の `
 | 弾性まくらぎ直結軌道 | 240 km/h | 30000 | 600 | 1960 |
 | フローティング・ラダー軌道 | 360 km/h | 35000 | 700 | 1990 |
 | 高速線 | 480 km/h | 40000 | 800 | 2000 |
-| 木まくらぎ軌道 | 120 km/h | 12000（仮） | 240（仮） | 1900（仮。#369 で確定） |
+| 木まくらぎ軌道 | 120 km/h | 12000 | 240 | 1900 |
 | 生活道路 | 40 km/h | 5000 | 100 | 1900 |
 | 一般道路 | 120 km/h | 8000 | 200 | 1930 |
 | 幹線道路 | 240 km/h | 14000 | 350 | 1960 |
@@ -449,8 +449,8 @@ y=618〜704 の x=30 以降には区画を置かない（`before_after.sh` の `
 
 決め方:
 
-- way・way-object は、iss の値を基準にする。iss の補助の物は値が目印（費用 10、速度 65480 など）なので、第 1 弾の同じ種類（壁・歩道・橋脚）の値に合わせる。基準にした第 1 弾の値は、まだ仮のものを含む
-- 高架・橋・トンネルの版は、第 1 弾と同じ倍率にする（高架 ×2、橋・トンネル ×4）。モノレール・運河に版を作るかは、それぞれの issue で決める
+- way・way-object は、iss の値を基準にする。iss の補助の物は値が目印（費用 10、速度 65480 など）なので、第 1 弾の同じ種類（壁・歩道・橋脚）の値に合わせる。
+- 高架・橋・トンネルの版は、第 1 弾と同じ倍率にする（高架・橋 ×2、トンネル ×4。橋は #369 で ×4 から ×2 にした。2026-12-03）。モノレール・運河に版を作るかは、それぞれの issue で決める
 - 車庫・操車場（building）は、`cost`・`maintenance` を省いたり 0 にしたりせず、pak128 の既定値と同じ値を dat に明示する（2026-11-21、ユーザーの決定。省略や 0 は、考慮漏れでクラッシュすることがあるため）。書かないときの値の決まりは [way-addon.md](../../docs/reference/way-addon.md) の 5 章。iss・pak128 は書いていない
   - dat の値は 1/100 cr。車庫の費用は pak128 の `cost_depot_<種類>`（線路・路面軌道・モノレールが 8500 cr、道路が 7000 cr、船が 9000 cr）。
   - 操車場の費用は `cost_multiply_station`（600 cr。面積 1 タイル、level 1 のとき）。維持費は、どちらも `maintenance_building`（1800）。
@@ -469,5 +469,5 @@ y=618〜704 の x=30 以降には区画を置かない（`before_after.sh` の `
 ## 残っていること
 
 - v1 では直さない見た目と制限は [v1 の既知の見た目と制限](docs/v1-known-limitations.md)
-- できたと言う条件と、その状態（未確認・仮のものを含む）は [ACCEPTANCE.md](ACCEPTANCE.md)。ベータの既知の課題と、後に回した issue は [ACCEPTANCE.md の「ベータ版（第 1 弾）での扱い」](ACCEPTANCE.md#ベータ版第-1-弾での扱い)
-- やり残し・未解決の課題は、このリポジトリの [issue（ラベル `AMI`）](https://github.com/128na/simutrans-addon-dev/issues?q=is%3Aissue+is%3Aopen+label%3AAMI) で追う（[AGENTS.md](../../AGENTS.md) の「TODO・未解決の課題」）。物ごとの作りで値が仮のものは、物ごとの文書（上の「物ごとの作り」）の各節に書く
+- できたと言う条件と、その状態（未確認を含む）は [ACCEPTANCE.md](ACCEPTANCE.md)。ベータの既知の課題と、後に回した issue は [ACCEPTANCE.md の「ベータ版（第 1 弾）での扱い」](ACCEPTANCE.md#ベータ版第-1-弾での扱い)
+- やり残し・未解決の課題は、このリポジトリの [issue（ラベル `AMI`）](https://github.com/128na/simutrans-addon-dev/issues?q=is%3Aissue+is%3Aopen+label%3AAMI) で追う（[AGENTS.md](../../AGENTS.md) の「TODO・未解決の課題」）。値の決め方は、物ごとの文書（上の「物ごとの作り」）の各節に書く
