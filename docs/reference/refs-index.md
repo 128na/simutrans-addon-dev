@@ -3,7 +3,7 @@
 way 系アドオンを作るときに、既存のアドオンや本家のどこを見ればよいかを引くための索引。
 
 - パスはこのリポジトリの直下から見た相対パス。`../refs/` はこのリポジトリの隣にあり、変更しない
-- 中身を確かめた日: 2026-11-19（`../refs/` の各フォルダの dat・文書・画像の一覧。例外は各項目に書く）
+- 中身を確かめた日: 2026-11-19（`../refs/` の各フォルダの dat・文書・画像の一覧。JP と SI は 2026-12-03。例外は各項目に書く）
 - 作業の手順は [way-addon-build](../../.claude/skills/way-addon-build/SKILL.md) にある。本体の描き方と dat の決まりは [way-addon.md](way-addon.md)
 
 ## 1. 資料の一覧と使ってよい範囲
@@ -20,6 +20,8 @@ way 系アドオンを作るときに、既存のアドオンや本家のどこ�
 | `../refs/rtg` | 正方形のテクスチャを菱形のタイルへ変換する道具 | 路面の画像変換の実例 | MIT | 手法の参考。線路には使わない |
 | `../refs/Simutrans_KUTA_211212` | OTRP v30 系の改造本体の配布物 | 当時の機能の説明（`README.md`） | Artistic License に従うと記載 | 文書だけ読む。exe は動かさない |
 | `../refs/marine_express_1.1` | ユーザーのアドオン marine_express（チューブ式のリニア）。dat・絵と、ビルド済みの pak（`pak/for_double_Slope(120.0~)/`）がある | チューブ式のリニアの作り（床の way と、軌道に重ねるチューブの way-object）、値の比、動作の確かめの車両 | WTFPL（`readme.html`） | 形と値の比の参考。車両の pak は検証の写しにだけ入れ、リポジトリに入れない（#371） |
+| `../refs/pak128-jp-historical-addons`（JP） | pak128 の日本の歴史もののアドオン集。物ごとの `.blend`・dat・絵と、知見の md（`simutrans_blender.md`・`bridges/README.md`） | タイルの辺の処理、前後の層の描き分け、橋の dat の考え方。中身は本体と照らしてから使う（[記録](../records/2026-12-03_ami-v2-ref-addons-jp-si.md)） | CC0 1.0（dat の前処理の `datt.rb` だけ MIT）。`Texture/` は出どころの記載が無い | 考え方の参考。**`Texture/` のテクスチャは使わない**。`.blend`・PNG を流用するときは、そのテクスチャが含まれないかを先に確かめる |
+| `../refs/SomethingIndustrial_Rail_Infra_v1.0.0/SomethingIndustrial_Rail_Infra_v1.0.0`（SI） | 日本型の鉄道インフラのパック。ビルド済み pak、dat・PNG・`.blend`（描くスクリプトは無い） | 坂・斜め・分岐まで入った dat とシートの並び、橋脚を way にする作り、本体のソースに触れた dat のコメント | Artistic License 2.0 または MIT（利用者が選ぶ。`LICENSE.txt`） | 形と dat の参考。取り込むときは選んだライセンスの表示を残す。dat のコメントは本体と照らしてから使う |
 | `../refs/image` | 実物の構造の参考画像 | スラブ軌道、架線、車止めの形 | 記載なし | 形を文章に書き起こすだけ。リポジトリにコピーしない |
 | `../refs/simutrans-blender-kit` | Blender から Simutrans の絵と dat を作るアドオン（kit。Dkijas/simutrans-blender-kit、コミット `0bc64b7`、0.10.1）。6 つの部品を回して 16 通りの絵を作る。pak64・pak128 向け | dat の linter（kit 内の lint_dat.py）と、本体のソースから作ったキー表（`core/dat_schema.json`）、特殊色の近似の検査（`core/colorcheck.py`）、way・橋・トンネルの dat の枠。経緯は [blender-kit-survey](../records/2026-11-24_blender-kit-survey.md) | コード・テンプレートは MIT（`assets/` の 3D モデルは CC BY 4.0 などで別） | 考え方を借りる。置き換え・取り込みはしない。コードやキー表を使うときは MIT の著作権表示と許諾の文を残す（例: `tools/dat_lint_extra/LICENSE.simutrans-blender-kit`）。`assets/` は使わない。way の坂の綴り `imageup[n\|w\|e\|s]` はこの fork の writer（3・6・9・12）と合わないので借りない |
 

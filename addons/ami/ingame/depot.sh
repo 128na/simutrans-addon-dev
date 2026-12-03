@@ -14,9 +14,9 @@ source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M
 WORK="work/depot_game/$PORT"
 # depot.nut の OX・OY・ROW_DY・DIR_DX と行の並びに合わせる
 OX=20; OY=20; ROW_DY=12; DIR_DX=8
-ROWS="ami_rail pak_rail ami_tram pak_tram ami_road pak_road ami_cat ami_wall"
+ROWS="ami_rail pak_rail ami_tram pak_tram ami_road pak_road ami_cat ami_wall ami_canal pak_canal ami_narrow ami_monorail pak_monorail ami_maglev"
 [ "$SNOW" = 1 ] && OX=$((OX + 256))
-NUT_SED="s/^local OX = 20;/local OX = $OX;/"
+NUT_SED="s/^local OX = 20;/local OX = $OX;/;s/^local EXTRA = false;/local EXTRA = true;/"
 [ "$SNOW" = 1 ] && NUT_SED="$NUT_SED;s/^local SNOW = 9;/local SNOW = 0;/"
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 

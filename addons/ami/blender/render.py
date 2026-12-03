@@ -20,7 +20,7 @@
     src/ami_road_<種類>.png    道路の通常の版（local・general・expressway）。断面は blender-poc の高速道路で、中央線と路面の色が種類ごとに違う
     src/ami_mark_<種類>.png  多車線と交差点の路面表示の way（一般道路に重ねる白線と路面。#187）
     src/ami_wall_road_<版>.png  道路の壁の way-object（single・back・center・front。3 種で共有。center は行き止まりの端の壁だけ）。上 4 行が奥、下 4 行が手前の絵
-    src/ami_wall_road_<front|center>_divider.png  中央分離帯つきの壁の way-object（壁の版に、奥の側壁の位置の縁石の帯とガードレールを足した）
+    src/ami_wall_road_<front|center|back>_divider.png  中央分離帯つきの壁の way-object（壁の版に、側壁の位置の縁石の帯とガードレールを足した。front・center は奥の側、back は手前の側）
     src/ami_road_<種類>_base_<版>.png  道路の地上の基盤の版（4 版。2026-11-19 にユーザーが確定）。壁の外を削り、カーブを斜めの形のセルに描く
     src/ami_road_<種類>_elev_<版>.png  道路の高架の版（4 版）。床（路面と基盤）と躯体だけ（橋脚・壁は描かない）
     src/ami_road_<種類>_bridge.png  道路の橋（欄干なし。床の縁の下に青い桁を見せる）
@@ -44,7 +44,10 @@ import sys
 _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
+AMI_DIR = os.path.dirname(_HERE)
+sys.path.insert(0, AMI_DIR)
 import catalog  # noqa: E402
+import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
@@ -780,13 +783,15 @@ for _v in catalog.ROAD_WALL_VARIANTS:
 for _name, _shape in catalog.ROAD_WALL_CURVED.items():
     R.ROAD_PROFILES["wall_road_" + _name[len("ami_wall_road_"):]] = dict(
         R.ROAD_PROFILES["wall_road_single"], sheet=f"{_name}_way", prefix=f"{_name}_", wall_sheet=_name, curve=_shape)
-# 中央分離帯つきの壁（ami_wall_road_<front|center>_divider。#118）: 壁の way-object と同じ作りに、側壁の位置に立つ縁石の帯とガードレール
-# （sheetlib の road_parts の median_*）を足す。分離帯は奥の側の 1 本だけが残る（select_walls）。4 車線の手前のタイルに重ねる
+# 中央分離帯つきの壁（ami_wall_road_<front|center|back>_divider。#118・#498）: 壁の way-object と同じ作りに、側壁の位置に立つ縁石の帯とガードレール
+# （sheetlib の road_parts の median_*）を足す。分離帯は 1 本だけが残る（select_walls。front・center は奥の側で 4 車線の手前のタイルに重ね、
+# back は手前の側で、輪の内の北東の角に重ねる）
 ROAD_DIVIDER_LABEL = "D"  # 描画のアイコンの文字（ゲームのアイコンは icons.py が書き直す）
 for _v, _name in catalog.ROAD_DIVIDERS.items():
     R.ROAD_PROFILES[f"wall_road_{_v}_divider"] = dict(
         R.ROAD_PROFILES[f"wall_road_{_v}"], sheet=f"{_name}_way", prefix=f"{_name}_",
-        groups=R.ROAD_PROFILES[f"wall_road_{_v}"]["groups"] + ("median",), wall_sheet=_name, wall_label=ROAD_DIVIDER_LABEL)
+        groups=R.ROAD_PROFILES[f"wall_road_{_v}"]["groups"] + ("median",), wall_sheet=_name, wall_label=ROAD_DIVIDER_LABEL,
+        median_near=_v == "back")  # 奥の側壁の版は、分離帯を手前の側に残す（#498）
 
 # 地上の基盤の版（<道路>_base_<版>。2026-11-19 にユーザーが確定）: 通常の版の路面から壁の外を削り、カーブのセルを斜めの形で描いて
 # 壁の無い側をタイルの端まで延ばす（curve_cells。並べた車線の直角の曲がりで、内側の線との間に草の三角が出ない）。
@@ -1087,8 +1092,24 @@ SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
     catalog.CANAL_CROSSING_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1))
 
 # 車庫（#112）: 種類ごとに 1 枚。形と寸法は sheetlib の depot.py（DEPOT_SHAPES）
+# 戸口の奥の床は、下の way の行き止まりの絵の形を抜く（#500）。抜くのに使う way は種類ごとに 1 つで、pak128 の src/ のコミット済みの dat と PNG を読む
+DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
+                    "maglev": "ami_maglev_guideway_single", "canal": catalog.CANAL, "narrow": "ami_narrow_ballast"}
+
+
+def _depot_floor_way(kind):
+    def way(layout, snow):
+        src = os.path.join(AMI_DIR, "src")
+        keys = next(o for o in check_lib.read_dats(src) if o["name"] == DEPOT_FLOOR_WAYS[kind])["keys"]
+        d = ("s", "e")[layout]  # layout は道の出る向き（0 = 南・1 = 東）
+        value = keys.get(f"image[{d}][{int(snow)}]") or keys[f"image[{d}][0]"]
+        sheet, row, col = check_lib.cell_of(value)
+        return (os.path.join(src, sheet + ".png"), row, col) + tuple(check_lib.offset_of(value) or (0, 0))
+    return way
+
+
 for _d in catalog.DEPOTS:
-    SHEETS[_d.name] = (lambda d: lambda: R.depot_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK))(_d)
+    SHEETS[_d.name] = (lambda d: lambda: R.depot_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind)))(_d)
 # 操車場（#115）: 線路の脇の構内通路。形と寸法は sheetlib の yard.py
 SHEETS[catalog.RAIL_YARD] = lambda: R.yard_sheet(R.sheet_path(catalog.RAIL_YARD + ".png"), R.WORK)
 # 転車台・遷車台（#314）: 形と寸法は sheetlib の turntable.py。桁・台車の上の線路は在来線と同じ基準面とレール（水路の踏切の線路の床と同じ渡し方）

@@ -1,6 +1,6 @@
 # ADR: AMI の中央分離帯は、4 車線の 2 タイルの境（手前のタイルの奥の側壁の位置）に立て、版は front_divider・center_divider・twin_divider にする
 
-> ステータス: Accepted (2026-11-21)
+> ステータス: Accepted (2026-11-21)。版の構成のうち `back_divider` を作らない決定は [ADR 0020](0020-ami-back-divider-for-ring-corner.md) が置き換えた（2026-12-03）。ほかの決定は有効
 > 由来: [#118](https://github.com/128na/simutrans-addon-dev/issues/118)（中央分離帯）・[PR #143](https://github.com/128na/simutrans-addon-dev/pull/143)・[ADR 0008](0008-ami-scope-second-phase.md)
 
 ## 背景と問題
