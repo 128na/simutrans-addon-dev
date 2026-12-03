@@ -111,6 +111,49 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 - アドオンのディレクトリは、道具が `os.getcwd()` で決める。アドオンの外では動かさない
 - 入口が `tools/blender` を探す相対パスは、`addons/<アドオン>/blender/` から見た `../../../tools/blender`
 
+## 寸法の設定
+
+道路・線路などの寸法を、コードを直さずに替える口（#496。`tools/blender/sheet_dims.py`）。環境変数 `SHEET_DIMS` に JSON のファイル（絶対パス）を渡す。
+
+```json
+{"rail.in": 0.70, "rail.out": 0.80, "road.edge_line": 6.75}
+```
+
+- 値は m（1 タイル = 26.4m、描く道具の 1 単位 = 2.64m）。横の位置は、断りが無ければ経路の中心からの距離。高さは地面から。
+- 無いキーは今の値のまま。環境変数が無ければ、絵は今までと同じ。
+- どの定数も読まないキー（綴りの違い）と、数でない値は止める。
+- 定数は `sheetlib` の import で決まるので、環境変数は import より前に入れる（`render.py` を Python から読み込む道具は `os.environ["SHEET_DIMS"]` を先に書く）。効くのは Blender のプロセス全体で、対象ごとには替えられない。踏切のようにほかのシートの画素を読む絵は、同じ設定で描く。
+- `render_parallel.py` で描くときも環境変数はそのまま渡る。出力先は設定の有無で変わらないので、設定を入れて描くと同じ `src/`・`src256/` を上書きする。
+- 値を替えるだけで、形（車線の数、舗装の端など）は変わらない。互いに合わせる必要のある値は自動で比例しないので、一緒に指定する（例: 軌間を替えたら、まくらぎ・道床・踏切の柱も）。持ち分の行数は架線柱の高さ（`catenary.pole_top`）のほかは広がらないので、今より高くすると上が切れることがある。値の正負は見ないので、長さと間隔は正の値にする。路面表示・転車台・水路の踏切・歩道の柵などは、これらのキーに一部だけ追従する（例: 転車台と水路の踏切はレールが動き、まくらぎは固定。歩道の柵は高さだけ）ので、キーを替えたら一緒に描き直す。
+
+| キー | 意味（括弧は今の値を m にしたもの。AMI が上書きする値は後ろ） |
+|---|---|
+| `rail.in`・`rail.out` | レールの内側・外側（1.10・1.36。AMI 1.08・1.45） |
+| `rail.foot`・`rail.top` | レールの下面・上面の高さ（0.50・0.79） |
+| `rail.sleeper_len`・`sleeper_w`・`sleeper_h`・`sleeper_z` | まくらぎの長さ（5.28）・幅（0.63）・厚み（0.21）・中心の高さ（0.40）。`sleeper_len` 以外も頭に `rail.` を付ける |
+| `rail.sleeper_pitch`・`rail.sleeper_first` | まくらぎの間隔（1.64。AMI 1.65）・最初の位置（0.82。AMI は間隔から計算し、`first` は効かない） |
+| `rail.ballast_h` | 道床の高さ（0.32）。AMI の道床の上面はまくらぎ（`sleeper_z`・`sleeper_h`）から決まるので、AMI では指定しない |
+| `rail.ballast_top_half`・`rail.ballast_bottom_half` | 道床の上面・底の半幅（4.09・5.02。AMI の上面 3.83） |
+| `rail.ladder_beam_in`・`rail.ladder_beam_out` | ラダーまくらぎの縦梁の内側・外側（AMI だけ） |
+| `rail.stop_post_u`・`rail.buffer_beam_w`・`buffer_leg_u0`・`buffer_leg_u1`・`buffer_head_w`・`buffer_plate_w` | 車止めの部品の横の位置・幅（軌間を替えるときに合わせる。`buffer_*` は頭に `rail.`） |
+| `slab.bed_half`・`slab.bed_top_half`・`slab.half` | スラブ軌道のコンクリート道床の半幅（下・上）とスラブの半幅 |
+| `road.half`・`road.curb_w`・`road.sidewalk_h` | 車道の半幅（9.50）・縁石の幅・歩道の高さ |
+| `road.edge_line`・`road.line_w` | 路側の白線の位置（8.90）・白線の幅 |
+| `road.wear_in`・`road.wear_out`・`road.oil` | 走行跡の帯の中心（内の車輪 2.57・外の車輪 5.87）・油の帯の中心（4.22）。`edge_line` を替えるときに合わせる |
+| `road.stop_line_w`・`road.stop_line_d`・`road.corner_r` | 停止線の幅・中心からの距離、分岐の角の丸みの半径 |
+| `tram.bed_half`・`tram.edge_in` | 路面軌道の床の半幅（2.77）・縁の帯の内側（2.30） |
+| `tram.rail_in`・`tram.rail_out`・`tram.groove_w` | 路面軌道のレールの内側・外側（1.06・1.43）、溝の幅 |
+| `catenary.pole_u`・`pole_top`・`pole_w` | 架線柱の位置（線路）・上端の高さ・太さ（`pole_u` 以外も頭に `catenary.`。高さと太さは路面軌道の架線にも効く）。梁は壁の位置で切るので、柱だけ内へ寄せると梁が柱の先へ出る |
+| `catenary.wire_z`・`catenary.messenger_z` | トロリ線・ちょう架線の高さ（路面軌道の架線も同じ）。`messenger_z` が無ければ `wire_z` の上へ今の間隔 |
+| `catenary.beam_h`・`catenary.beam_t` | 梁の高さ・厚み（路面軌道の架線にも効く） |
+| `tram_catenary.pole_u`・`arm_over`・`block` | 路面軌道の架線柱の位置・腕の張り出し・柱の側に枝があるとみなす横の距離（`block`。基礎の大きさではない）（頭に `tram_catenary.`） |
+| `crossing.post_side`・`crossing.post_track` | 踏切の柱の、道路の中心から・線路の中心からの距離（11.09・6.34） |
+| `crossing.post_h`・`gate_in`・`arm_len` | 柱の高さ・遮断桿の付け根の位置・長さ（`arm_len` が無ければ `post_side` と `gate_in` から計算。頭に `crossing.`） |
+| `crossing.panel_half`・`crossing.flange_w` | 踏切の敷板の半幅・レールの内側の溝の幅 |
+| `crossing.stop_d`・`crossing.stop_w` | 踏切の停止線の距離・幅 |
+
+寸法の定数を足すときは、定義の所で `dim("分類.名前", 今の式)` にして、この表に足す。
+
 ## 描画が遅いとき
 
 blender-poc の `src/` のシート 28 枚（描画対象 29 個からアイコンの一覧を除いたもの）を 16 並列で描いて約 2 分（117 秒）。時間のほとんどは Boolean（Exact ソルバー）の演算で、描画と後処理は 1 割に満たない（[記録](../docs/records/2026-11-17_sheet-render-speed.md)）。

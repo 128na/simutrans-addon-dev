@@ -5,6 +5,7 @@ from dataclasses import replace
 import math
 
 from mathutils import Vector
+from sheet_dims import dim
 
 from .core import Part, TILE, _SNOW, box, merge, sweep
 from .track_parts import (
@@ -27,13 +28,13 @@ from .track_parts import (
 # ---------------------------------------------------------------- 断面（部品の 1 単位 ≈ 9px。高さは下から順に積む）
 # どれもレールと同じだけ動かす。コンクリート道床は基準面 slab_bed（値は rail と同じにする。名前を分けるのは、分岐の絵で rail の部品だけが
 # 分岐の経路で作り直されるため。道床は bed の道床と同じく、T字・十字の形のままにする）。bed のままだと、スラブが道床の手前へ 2px 寄って見えた
-SLAB_BED_U = 1.72                   # 道床の下面の半幅（在来線の道床の下面 1.9 より狭く、上面 1.55 より広い）
-SLAB_BED_TOP_U = 1.68               # 道床の上面の半幅
+SLAB_BED_U = dim("slab.bed_half", 1.72)  # 道床の下面の半幅（在来線の道床の下面 1.9 より狭く、上面 1.55 より広い）
+SLAB_BED_TOP_U = dim("slab.bed_top_half", 1.68)  # 道床の上面の半幅
 SLAB_BED_H = 0.08                   # 道床の厚み
 SLAB_FILL_Z0, SLAB_FILL_Z1 = 0.08, 0.11   # てん充層の下面・上面
 SLAB_FILL_OVER = 0.05               # てん充層がスラブの縁から出る幅（黒い線に見える）
 SLAB_Z0, SLAB_Z1 = SLAB_FILL_Z1, 0.15     # 軌道スラブの下面・上面（レールの下面 0.19 との間に締結装置が入る）
-SLAB_U = 1.02                       # 軌道スラブの半幅（在来線のまくらぎの半分の長さ 1.0 に合わせる）
+SLAB_U = dim("slab.half", 1.02)  # 軌道スラブの半幅（在来線のまくらぎの半分の長さ 1.0 に合わせる）
 
 # ---------------------------------------------------------------- 線路に沿った割り付け
 SLAB_PITCH = 5.0       # スラブ 1 枚の長さの目安（直線はタイルに 2 枚。継ぎ目はタイルの辺から 2.5 の所で、辺には来ない）

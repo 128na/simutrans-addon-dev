@@ -21,6 +21,7 @@ import dataclasses
 import math
 
 from mathutils import Vector
+from sheet_dims import dim
 
 from .core import (  # noqa: F401
     H,
@@ -41,8 +42,8 @@ from .wall_parts import (  # noqa: F401
 # 高さは路盤（道床の基準面）から。部品の座標 1 単位は、画面の縦で約 7.8px（H = 16px が 1 段）、横で約 9.05px（PX_PER_UNIT）。
 # 線は pak128 の架線（infrastructure/catenary_all の classic_catenary）と同じく上下 2 本: 上がちょう架線、下がトロリ線。
 # pak128 はタイルの中心で地面から下 約 24px・上 約 28px、どちらも 1px（2026-11-18 に測った。way-addon.md の 10 章）
-CAT_WIRE_Z = 3.0         # トロリ線（下の線）の下の面（線の中ほどで約 24px）
-CAT_MESSENGER_Z = CAT_WIRE_Z + H / 4  # ちょう架線（上の線）の下の面（トロリ線のちょうど 4px 上。画素への乗り方を下の線とそろえる）
+CAT_WIRE_Z = dim("catenary.wire_z", 3.0)  # トロリ線（下の線）の下の面（線の中ほどで約 24px）
+CAT_MESSENGER_Z = dim("catenary.messenger_z", CAT_WIRE_Z + H / 4)  # ちょう架線（上の線）の下の面（トロリ線のちょうど 4px 上。画素への乗り方を下の線とそろえる）
 # 線の太さ。直線は線が画面で 2:1 に傾くので、横幅と縦の厚みの両方が画面の縦の太さになる。合わせて約 1px（1 行に 2px ずつの階段）
 CAT_WIRE_W = 0.05        # 線の横幅
 CAT_WIRE_H = 0.09        # 線の縦の厚み
@@ -51,11 +52,11 @@ CAT_WIRE_H = 0.09        # 線の縦の厚み
 CAT_WIRE_W_DIAG = 0.12   # 画面で縦向きの斜めの線の横幅（約 1px）
 CAT_DIAG_SHIFT = 0.5 / PX_PER_UNIT  # 画面で縦向きの斜めの線を、画面の右へずらす量（半画素）
 CAT_DIAG_SHIFT_Z = H / 32  # 画面で横向きの斜め（nw・se）の線を上げる量（半画素）
-CAT_POLE_TOP = 5.2       # 柱の上端（約 41px）
-CAT_POLE_S = 0.35        # 柱の太さ（約 3px）
-CAT_POLE_U = WALL_U + WALL_W / 2  # 柱の横位置（経路の中心から。壁の厚みの真ん中）
-CAT_BEAM_H = 0.35        # 梁の高さ（上端は柱の上端にそろえる）
-CAT_BEAM_T = 0.25        # 梁の、線路に沿う向きの厚み
+CAT_POLE_TOP = dim("catenary.pole_top", 5.2)  # 柱の上端（約 41px）
+CAT_POLE_S = dim("catenary.pole_w", 0.35)  # 柱の太さ（約 3px）
+CAT_POLE_U = dim("catenary.pole_u", WALL_U + WALL_W / 2)  # 柱の横位置（経路の中心から。壁の厚みの真ん中）
+CAT_BEAM_H = dim("catenary.beam_h", 0.35)  # 梁の高さ（上端は柱の上端にそろえる）
+CAT_BEAM_T = dim("catenary.beam_t", 0.25)  # 梁の、線路に沿う向きの厚み
 CAT_BEAM_REACH = TILE    # 梁の、経路から横への長さ（直線。タイルの外は切り抜きで落とす）
 # 斜めの梁の長さ。斜めの線を隣のタイルに並べた複線（・3 本並び）は、線の間が TILE * √2 あり、梁は線の間のタイルを横切って、
 # タイルの角で隣の線の梁とつながる。どの斜めのタイルでも、経路から反対の角まで（最も遠くて TILE * 1.5 / √2）届くようにし、
@@ -217,9 +218,9 @@ def beam_part(reach_diag):
 # 柱・腕・吊り金具は経路の全部から側を決めるので、TRACK_PROFILES の "cell_fills" に渡す（TRAM_CAT_FILLS）。
 # 基準面は "tram_bed"（路面軌道の床と同じ）: cell_fills は、部品の基準面の部品を持つ組にだけ作られるので、分岐の絵の走行面（rail）の組で
 # 二重に作らない
-TRAM_CAT_POLE_U = 4.2    # 柱の横位置（経路の中心から）。AMI の道路の車道の半幅 3.6・縁石の外 3.85 より外（歩道の上）
-TRAM_CAT_ARM_OVER = 0.4  # 腕が軌道の中心を越える長さ（吊り金具の上を覆う）
-TRAM_CAT_BLOCK = 1.5     # 経路の点が、柱の側へこれより離れていれば、その側に枝がある
+TRAM_CAT_POLE_U = dim("tram_catenary.pole_u", 4.2)  # 柱の横位置（経路の中心から）。AMI の道路の車道の半幅 3.6・縁石の外 3.85 より外（歩道の上）
+TRAM_CAT_ARM_OVER = dim("tram_catenary.arm_over", 0.4)  # 腕が軌道の中心を越える長さ（吊り金具の上を覆う）
+TRAM_CAT_BLOCK = dim("tram_catenary.block", 1.5)  # 経路の点が、柱の側へこれより離れていれば、その側に枝がある
 _VIEWER = Vector((1, -1)) / math.sqrt(2)  # 平面で手前（カメラ）へ向かう向き
 
 

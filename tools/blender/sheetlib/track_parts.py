@@ -9,6 +9,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
+from sheet_dims import dim
 
 from .core import (  # noqa: F401
     Part,
@@ -36,24 +37,27 @@ from .catenary_parts import CATENARY_PARTS  # noqa: F401
 
 
 # pak128 標準に合わせて低くする: 道床の厚み0.12（画面で約1px）、レール上面0.30（約2px）
-BALLAST_H = 0.12
+BALLAST_H = dim("rail.ballast_h", 0.12)
+_BALLAST_BOTTOM = dim("rail.ballast_bottom_half", 1.9)
+_BALLAST_TOP = dim("rail.ballast_top_half", 1.55)
 
-BALLAST = [(-1.9, 0.0), (1.9, 0.0), (1.55, BALLAST_H), (-1.55, BALLAST_H)]
+BALLAST = [(-_BALLAST_BOTTOM, 0.0), (_BALLAST_BOTTOM, 0.0), (_BALLAST_TOP, BALLAST_H), (-_BALLAST_TOP, BALLAST_H)]
 
-SLEEPER_Z, SLEEPER_H, SLEEPER_LEN = 0.15, 0.08, 2.0
-SLEEPER_W = 0.24       # まくらぎ 1 本の線路に沿う幅
-SLEEPER_PITCH = 0.62   # まくらぎの間隔
-SLEEPER_FIRST = 0.31   # 経路の始点から最初のまくらぎまで
+SLEEPER_Z, SLEEPER_H, SLEEPER_LEN = dim("rail.sleeper_z", 0.15), dim("rail.sleeper_h", 0.08), dim("rail.sleeper_len", 2.0)
+SLEEPER_W = dim("rail.sleeper_w", 0.24)  # まくらぎ 1 本の線路に沿う幅
+SLEEPER_PITCH = dim("rail.sleeper_pitch", 0.62)  # まくらぎの間隔
+SLEEPER_FIRST = dim("rail.sleeper_first", 0.31)  # 経路の始点から最初のまくらぎまで
 
 # 車止め（行き止まりの端から線路の側へ STOP_INSET 入った所に、線路を横切る向きで置く）
 STOP_INSET = 0.7
 STOP_POST = dict(sy=0.16, sz=0.75, back=0.12)   # 柱 2 本（中心線から STOP_POST_U 離れた左右）
-STOP_POST_U = 0.47
+STOP_POST_U = dim("rail.stop_post_u", 0.47)
 STOP_BEAM = dict(sy=1.7, sz=0.36, dz=0.68)       # 横木（赤）
 STOP_MARK = dict(sy=0.5, sz=0.38, dz=0.68, sx=0.22)  # 中央の白い印
 
 # レールの間隔は iss・SIS に合わせて画面上 6px（直線で 1単位 ≈ 6.4px）
-RAIL_IN, RAIL_OUT, RAIL_Z0, RAIL_Z1 = 0.417, 0.517, 0.19, 0.30
+RAIL_IN, RAIL_OUT = dim("rail.in", 0.417), dim("rail.out", 0.517)
+RAIL_Z0, RAIL_Z1 = dim("rail.foot", 0.19), dim("rail.top", 0.30)
 
 
 # 斜めのタイルの横幅の倍率。3D のまま描くと、斜めは横幅が縮まずに映って直線の約1.6倍太く見える。
@@ -185,7 +189,7 @@ def _sleeper_patch_shape(u0, u1, pitch=None, first=None):
             n = Vector((-math.sin(ang), math.cos(ang)))
             for sg in (1, -1):
                 c = p + n * (sg * (u0 + u1) / 2 * k)
-                out.append(box(c.x, c.y, z, 0.24, (u1 - u0) * k, 0.004, rot=ang))
+                out.append(box(c.x, c.y, z, SLEEPER_W, (u1 - u0) * k, 0.004, rot=ang))
         return merge(out) if out else None
     return shape
 
@@ -345,10 +349,10 @@ def centre_strip_shape(u, z, th):
 # 形は鉄道模型の車止めの写真から書き起こした（ユーザーから受け取った画像、2026-11-17。リポジトリには入れない）:
 # レールの上を横切る低い台座、両側のレールの外から奥へ斜めに立ち上がる脚 2 本、上の受けの箱、レールの間の緩衝板、
 # 奥の中央に立つ柱と、その上の標識灯の箱。全体は黒、灯は光る色。座標は行き止まりの端（経路の始点）から線路の側へ t、横へ u、高さ z
-BUFFER_BEAM = dict(t=0.30, st=0.28, su=1.30, z0=RAIL_Z1, sz=0.12)          # 台座（レールの上を横切る）
-BUFFER_LEG = dict(t0=1.05, u0=0.62, t1=0.30, u1=0.32, z1=0.95, w=0.11)     # 斜めの脚（下の端 → 上の端）
-BUFFER_HEAD = dict(t=0.28, st=0.30, su=0.80, z=0.98, sz=0.24)               # 受けの箱
-BUFFER_PLATE = dict(t=0.62, st=0.06, su=0.46, z0=RAIL_Z1, z1=0.88)          # 緩衝板（レールの間に立つ）
+BUFFER_BEAM = dict(t=0.30, st=0.28, su=dim("rail.buffer_beam_w", 1.30), z0=RAIL_Z1, sz=0.12)          # 台座（レールの上を横切る）
+BUFFER_LEG = dict(t0=1.05, u0=dim("rail.buffer_leg_u0", 0.62), t1=0.30, u1=dim("rail.buffer_leg_u1", 0.32), z1=0.95, w=0.11)     # 斜めの脚（下の端 → 上の端）
+BUFFER_HEAD = dict(t=0.28, st=0.30, su=dim("rail.buffer_head_w", 0.80), z=0.98, sz=0.24)               # 受けの箱
+BUFFER_PLATE = dict(t=0.62, st=0.06, su=dim("rail.buffer_plate_w", 0.46), z0=RAIL_Z1, z1=0.88)          # 緩衝板（レールの間に立つ）
 BUFFER_POST = dict(t=-0.12, s=0.14, z0=RAIL_Z0, z1=1.55)                     # 柱（奥の中央）
 BUFFER_LAMP = dict(t=-0.12, s=0.34, z0=1.50, sz=0.32)                        # 標識灯の箱
 BUFFER_LAMP_FACE = dict(st=0.02, s=0.26, sz=0.24)                           # 灯の光る面（箱の線路の側の面に貼る）
