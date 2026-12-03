@@ -98,7 +98,7 @@ def missing_paks(paks, omit):
 def self_test():
     """固定の版名を見つけるか、置き換えの記号や版名でない語を見逃すか、配る zip を組む経路で止まるかを確かめる"""
     bad = ["ami-beta.3 からの変更", "ami-beta.3.zip を消してから", "beta.3-old の zip", "（beta.12）", "alpha.1", "Beta.3 からの変更", "AMI v1.0", "ami-v1.0.zip", "v1.0-old の zip", "（V2.13）", "v1.2"]
-    good = ["AMI（AI Marunage Infrastructure）{version}", "ami-{version}.zip", "beta 版", "alphabeta.3", "pak128.japan", "OTRP（pak128）v63.3以降", "本家 125.0.1", "v1-known-limitations.md", "CC BY 4.0"]
+    good = ["AMI（AI Marunage Infrastructure）{version}", "ami-{version}.zip", "beta 版", "alphabeta.3", "pak128.japan", "OTRP（pak128）v63.3以降", "本家 125.0.1", "v1-known-limitations.md", "CC BY 4.0", "rev1.0"]
     errors = [s for s in bad if not fixed_versions(s)] + [s for s in good if fixed_versions(s)]
     # pak の並べ忘れと readme の行の漏れ（#422）
     if missing_paks(list(MAIN_KINDS), []) or missing_paks([OLD], []) or missing_paks(["ami"], []):

@@ -12,7 +12,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0005](../../docs/adr/0005-ami-render-tool-conventions.md): 部品のまとめ方・レイアウト検証用モード・設定値・並列
 - [ADR 0006](../../docs/adr/0006-ami-track-variants-by-track-form.md): 線路のバリエーションを軌道の形式で足す
 - [ADR 0007](../../docs/adr/0007-ami-beta-distribution.md): 第 1 弾のベータの配り方（場所・版の名前・zip の中身）
-- [ADR 0021](../../docs/adr/0021-ami-no-compat-tab.md): `compat.tab` は作らず、ベータの間の保存データは追わない
+- [ADR 0021](../../docs/adr/0021-ami-no-compat-tab.md): ベータからの引き継ぎの `compat.tab` は作らず、ベータの間の保存データは追わない
 - [ADR 0008](../../docs/adr/0008-ami-scope-second-phase.md): 第 2 弾の範囲（入れる物・入れない物・順番・名前・pak）。ADR 0002 を置き換える。ADR 0014 に置き換えられ、0014 は ADR 0015 に置き換えられた
 - [ADR 0014](../../docs/adr/0014-ami-scope-stations-and-signals.md): 駅・停留所・線路の信号を範囲に入れていた。ADR 0015 に置き換えられた
 - [ADR 0015](../../docs/adr/0015-ami-scope-back-to-iss.md): 範囲を iss にある物に戻す。閉塞信号 `ami_rail_signal` を外し、ADR 0014 を置き換える
