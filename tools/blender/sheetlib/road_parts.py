@@ -201,7 +201,8 @@ ROAD_PARTS += tuple(
 
 # 高速道路の側壁（iss の都市高速 wrg_0120 と同じく、タイルの端に立つコンクリートの壁）。路面の基準面に乗り、横位置は車線と同じ倍率
 # （斜めは直線の 1/√2 で、タイルの辺で直線の壁と同じ点を通る）。外側の面はタイルの端の少し内側（4.95）
-EXPWY_WALL_U, EXPWY_WALL_W, EXPWY_WALL_H = 4.55, 0.40, 1.1
+EXPWY_WALL_U, EXPWY_WALL_W = dim("expressway.wall_u", 4.55), dim("expressway.wall_w", 0.40)
+EXPWY_WALL_H = dim("expressway.wall_h", 1.1)
 
 ROAD_CUT_Z = (-10.0, 4 * H)  # 坂を当てた後の道路の部品から削る型の高さ（急坂 2H より十分高く）
 
@@ -252,7 +253,7 @@ ROAD_PARTS += tuple(Part(f"median_{n}{'L' if s < 0 else 'R'}", "bed", "lane", ma
 
 # 点検用の縁石（AMI の地下の道路。#478。group "ledge"）: 両側のタイルの端に立つ低い段。横位置と分岐の削り方は側壁と同じ。
 # 部品の添字をずらさないように ROAD_PARTS の末尾で足す（下）
-LEDGE_U, LEDGE_W, LEDGE_H = 4.35, 0.60, 0.22
+LEDGE_U, LEDGE_W, LEDGE_H = dim("ledge.u", 4.35), dim("ledge.w", 0.60), dim("ledge.h", 0.22)
 _M_LEDGE = ("road_ledge", (0.50, 0.49, 0.46))
 
 EXPWY_PIER_ACROSS = 2 * EXPWY_WALL_U  # 高架の橋脚の、道を横切る向きの長さ。床がタイルいっぱいなので、両側の壁の下まで届かせて床の縁から見せる（中央だけの柱は床に隠れた）

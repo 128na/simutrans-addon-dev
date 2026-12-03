@@ -1,4 +1,6 @@
 """寸法の設定（tools/blender/sheet_dims.py）の読み込み・差し替え・読み忘れの確認"""
+import ast
+import glob
 import importlib
 import json
 import os
@@ -49,6 +51,22 @@ class SheetDimsTest(unittest.TestCase):
         for bad in ("1.0", True, None):
             with self.subTest(bad=bad), self.assertRaises(SystemExit):
                 self.reload_with({"rail.in": bad})
+
+    def test_dim_is_not_called_inside_functions(self):
+        """check() は import の後に呼ぶので、関数の中で読むキーは「どの寸法でもないキー」で止まる"""
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+        paths = glob.glob(os.path.join(root, "tools", "blender", "sheetlib", "*.py"))
+        paths += glob.glob(os.path.join(root, "addons", "*", "blender", "render.py"))
+        self.assertTrue(paths)
+        for path in paths:
+            with open(path, encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+            for func in ast.walk(tree):
+                if isinstance(func, (ast.FunctionDef, ast.Lambda)):
+                    body = func.body if isinstance(func.body, list) else [func.body]
+                    calls = [n.lineno for b in body for n in ast.walk(b)
+                             if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "dim"]
+                    self.assertEqual(calls, [], path)
 
 
 if __name__ == "__main__":

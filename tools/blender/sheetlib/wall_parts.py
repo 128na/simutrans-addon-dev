@@ -9,6 +9,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
+from sheet_dims import dim
 
 from .core import (  # noqa: F401
     H,
@@ -23,7 +24,7 @@ from .core import (  # noqa: F401
 # 高さのある部品の切り抜きの余白（約 1.5px）。0 だと、切り口の面（暗い）がタイルの境に縦線で見えた
 TALL_PAD = 0.15
 
-WALL_U, WALL_W, WALL_H = 2.15, 0.22, 1.2
+WALL_U, WALL_W, WALL_H = dim("wall.u", 2.15), dim("wall.w", 0.22), dim("wall.h", 1.2)
 
 _M_WALL = ("wall", (0.60, 0.60, 0.58))
 
@@ -61,17 +62,18 @@ def _ramp_body_shape(path, k):
     return sweep(path, [(-u, -RAMP_DEPTH), (u, -RAMP_DEPTH), (u, -BASE_H), (-u, -BASE_H)])
 
 # 橋: 床版（路盤の下の板）と橋脚。床版は路盤に乗る部品、橋脚は橋の下の地面のタイルに描く別の絵
-BASE_H = 0.35
+BASE_H = dim("elevated.base_h", 0.35)
 
-PIER_W, PIER_L = 1.6, 3.2
+PIER_W, PIER_L = dim("bridge.pier_along", 1.6), dim("bridge.pier_across", 3.2)
 END_WALL_SPAN = 14.0   # 行き止まりの端の壁の幅（タイルの幅より広く作り、後で削る）
 RAMP_DEPTH = 60.0      # 橋の端の坂の躯体を地面より下へ延ばす深さ
 
 
 _M_BASE = ("base", (0.50, 0.50, 0.48))
 
-PIER_SIZE = 1.6
-PIER_ACROSS_K = 2.4   # 高架の橋脚の、線路を横切る向きの長さ（PIER_SIZE の倍率）
+PIER_SIZE = dim("pier.along", 1.6)
+_PIER_ACROSS = dim("pier.across", None)  # 線路を横切る向きの長さの指定（無ければ倍率 2.4 のまま）
+PIER_ACROSS_K = 2.4 if _PIER_ACROSS is None else _PIER_ACROSS / PIER_SIZE   # 高架の橋脚の、線路を横切る向きの長さ（PIER_SIZE の倍率）
 
 
 # 高架の床の高さ（段）。本体は、pak の simuconf に way_height_clearance が無いと height_conversion_factor（pak128 は 2）を使う
@@ -88,9 +90,9 @@ ELEV_LOWER = 16 * SCALE * ELEV_STEPS
 #   切り口は基盤と同じ傾き（DIAG_OPEN_UNDERCUT）で、下ほど中心線へ寄る（躯体の上面で約 1.35 内）
 #   ELEV_BODY_D は、高架下を 2 階建てバス（pak128 の aec_aclo_regent_iii・cst_urban_city_dd。屋根は地面から約 20 px）が
 #   余裕をもって通れるよう浅くしてある（躯体の下面は地面から約 27 px。iss の高架は床の下に躯体が無く、門型の橋脚 pier5 の梁の下面も約 27 px）
-ELEV_BODY_D = 0.25
-ELEV_BODY_INSET = 0.45
-ELEV_BODY_DIAG_INSET = 0.3
+ELEV_BODY_D = dim("elevated.body_d", 0.25)
+ELEV_BODY_INSET = dim("elevated.body_inset", 0.45)
+ELEV_BODY_DIAG_INSET = dim("elevated.body_diag_inset", 0.3)
 ELEV_BODY_LOWER = math.ceil((BASE_H + ELEV_BODY_D) * 16 * SCALE / H) + 2
 _M_ELEV_BODY = ("elev_body", (0.56, 0.56, 0.54))
 
@@ -110,9 +112,9 @@ _M_PIER = ("pier", (0.56, 0.56, 0.54))
 #   PIER_GATE_BEAM_SHOW: 梁の、躯体の下面より下に見える厚み。高架下の通れる高さは 床の高さ − 基盤 − 躯体 − これ
 #   PIER_GATE_BEAM_D: 梁の深さ（上の 2 つの和）
 #   PIER_GATE_CLEAR: 柱の内側の面の、タイルの中心からの距離（道路が通れる半幅）
-PIER_GATE_POST = 1.0
-PIER_GATE_BEAM_EMBED = 0.2
-PIER_GATE_BEAM_SHOW = 0.15
+PIER_GATE_POST = dim("pier_gate.post", 1.0)
+PIER_GATE_BEAM_EMBED = dim("pier_gate.beam_embed", 0.2)
+PIER_GATE_BEAM_SHOW = dim("pier_gate.beam_show", 0.15)
 PIER_GATE_BEAM_D = PIER_GATE_BEAM_EMBED + PIER_GATE_BEAM_SHOW
 PIER_GATE_CLEAR = TILE / 2 - PIER_GATE_POST
 _M_PIER_POST = ("pier_post", (0.56, 0.56, 0.54))

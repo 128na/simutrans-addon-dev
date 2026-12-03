@@ -9,6 +9,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
+from sheet_dims import dim
 from sheet_rows import (  # 行の並びの唯一の定義（dat を書く側も同じ物を読む。#302）
     EMBANKMENT_SNOW_ROWS as _EMB_SNOW_ROW,
     PIER_GATE_FRONT_ROW,
@@ -84,6 +85,7 @@ from .wall_parts import (  # noqa: F401
     PIER_GATE_POST,
     _M_PIER_BEAM,
     _M_PIER_POST,
+    WALL_H,
     WALL_U,
     _M_ELEV_BODY,
     _M_PIER,
@@ -98,6 +100,7 @@ from .road_parts import (  # noqa: F401
     DIAG_EDGE,
     EDGE_LINE,
     CENTER_DASHES_WIDE,
+    EXPWY_WALL_H,
     EXPWY_WALL_U,
     EXPWY_WALL_W,
     ROAD_CUT_Z,
@@ -774,7 +777,8 @@ def _road_sheet(style="street"):
 
 ICON_BADGE = {"both": "S", "back": "B", "center": "C", "front": "F"}  # アイコンの右下の印（single / back / center / front）
 
-WALL_RISE = 11 * SCALE  # 側壁の高さ（画面の px。持ち分を上へ広げる行数）
+# 壁を設定で今より高くした分は、行数を足す（設定が無ければ 0）
+WALL_RISE = 11 * SCALE + max(0, math.ceil(max(WALL_H - 1.2, EXPWY_WALL_H - 1.1) * 7.84 * SCALE))  # 側壁の高さ（画面の px。持ち分を上へ広げる行数）
 
 # 壁を way-object に分ける版（TRACK_PROFILES の wall_sheet）の、壁のシートの行の並び: 奥の絵（dat の backimage）4 行 → 手前の絵（frontimage）4 行。
 # セルの位置は way のシートと同じ。way-object には雪の絵が無いので、雪の行は無い
@@ -1780,11 +1784,13 @@ def icon_gallery():
 # 口は低い側の辺にあり、幅も高さもタイルいっぱいに近い（128jp の大きめの車両も通る）
 TUNNEL_FACE = 0.0                       # 低い側の辺から坑口の面までの距離
 
-TUNNEL_BORE = (3.4, 2 * H - 0.6)        # 穴の半幅と高さ（屋根の厚み 0.6 を残す）
+TUNNEL_BORE = (dim("tunnel.bore_half", 3.4), dim("tunnel.bore_h", 2 * H - 0.6))        # 穴の半幅と高さ（屋根の厚み 0.6 を残す）
 
-TUNNEL_HOOD = (TILE / 2, 2 * H)         # 躯体の半幅と高さ
+TUNNEL_EXPWY_BORE = dim("tunnel.expressway_bore_half", EXPWY_WALL_U - 0.1)  # 高速道路の坑口の穴の半幅（側壁の内側まで）
 
-TUNNEL_RISE = 36 * SCALE      # 躯体の高さ（画面の px。持ち分を上へ広げる行数）
+TUNNEL_HOOD = (dim("tunnel.hood_half", TILE / 2), dim("tunnel.hood_h", 2 * H))         # 躯体の半幅と高さ
+
+TUNNEL_RISE = 36 * SCALE + max(0, math.ceil((TUNNEL_HOOD[1] - 2 * H) * 7.84 * SCALE))  # 躯体の高さ（画面の px。持ち分を上へ広げる行数）
 
 
 def tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", mat_skin=None):
@@ -1814,7 +1820,7 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
     parts = None if expwy else track_sheet_parts(prof)
     # 高速道路: iss の都市高速の坑口（tunnel/road。タイルいっぱいの箱と口の上の名板）が手本。穴は両側の壁の内側まで広げる。
     # 道路は地面の菱形より 1px 下に描く（ROAD_CY）。持ち分も同じだけ下げ、隣の道路と同じく spill は 0
-    bore_w = EXPWY_WALL_U - 0.1 if expwy else TUNNEL_BORE[0]
+    bore_w = TUNNEL_EXPWY_BORE if expwy else TUNNEL_BORE[0]
     cy, spill = (ROAD_CY, 0) if expwy else (GROUND_CY, prof["spill"])
     # 道路の作業ファイルの名前と白線: sheet を渡したとき（AMI の道路 3 種）は sheet を名前にし、中央線は道路の描き分けの center
     # （None は無し・"dash" は破線。road_sheet と同じ）。渡さない blender-poc の高速道路は今までどおり（名前は expwy_tunnel、中央線は実線）
