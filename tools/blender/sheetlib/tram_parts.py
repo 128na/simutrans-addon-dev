@@ -11,7 +11,7 @@ from mathutils import Vector
 from sheet_dims import dim
 
 from .core import Part, merge, sweep
-from .track_parts import RAIL_IN, RAIL_OUT, TRACK_EXTRAS, _edge_reach, _mix, _trim_inner_ends, track_noise
+from .track_parts import TRACK_EXTRAS, _edge_reach, _mix, _trim_inner_ends, track_noise
 
 # ---------------------------------------------------------------- 断面（部品の 1 単位 ≈ 9px。高さは路面 0 から上へ薄く積む）
 # 床の上面を路面（道路の asphalt の上面 0）よりわずかに上にし、道路の上に重ねたときに路面を隠す。厚みは画面で 1px 未満（段に見せない）
@@ -35,10 +35,11 @@ TRAM_RAIL_Z0, TRAM_RAIL_Z1 = TRAM_BED_Z1, 0.014   # レールの頭（床の面�
 TRAM_TH = 0.001              # 帯の厚み
 
 # 汚れの帯（部品の名前 → 経路の中心からの (u0, u1)、さび色への寄せ具合）。線路の汚れ（rust0・rust1・oil）と同じ名前で差し替える。
-# 汚れは床の縁の帯より内に止める
+# 汚れは床の縁の帯より内に止める。帯の基準は線路のレールの今の値（0.417・0.517）で、路面軌道のレールを設定で動かした分だけ一緒に動く
+_WEAR_IN, _WEAR_OUT = 0.417 + (TRAM_RAIL_IN - 0.40), 0.517 + (TRAM_RAIL_OUT - 0.54)
 TRAM_WEAR = (
-    ("rust0", (RAIL_IN - 0.22, RAIL_OUT + 0.30), 0.40),
-    ("rust1", (RAIL_IN - 0.10, RAIL_OUT + 0.12), 0.75),
+    ("rust0", (_WEAR_IN - 0.22, _WEAR_OUT + 0.30), 0.40),
+    ("rust1", (_WEAR_IN - 0.10, _WEAR_OUT + 0.12), 0.75),
 )
 # レールの間の油の帯は描かない（電車は油を落とさず、レールの間だけが暗い理由が無い。ラウンド 3）。線路の油の部品（oil）を差し替えて消すために、材質だけ残す
 TRAM_OIL_T = 0.35

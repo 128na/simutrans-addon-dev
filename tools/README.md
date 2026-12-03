@@ -124,7 +124,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 - どの定数も読まないキー（綴りの違い）と、数でない値は止める。
 - 定数は `sheetlib` の import で決まるので、環境変数は import より前に入れる（`render.py` を Python から読み込む道具は `os.environ["SHEET_DIMS"]` を先に書く）。効くのは Blender のプロセス全体で、対象ごとには替えられない。踏切のようにほかのシートの画素を読む絵は、同じ設定で描く。
 - `render_parallel.py` で描くときも環境変数はそのまま渡る。出力先は設定の有無で変わらないので、設定を入れて描くと同じ `src/`・`src256/` を上書きする。
-- 値を替えるだけで、形（車線の数、舗装の端など）は変わらない。互いに合わせる必要のある値は自動で比例しないので、一緒に指定する（例: 軌間を替えたら、まくらぎ・道床・踏切の柱も）。持ち分の行数は広がらないので、今より高くすると上が切れることがある。
+- 値を替えるだけで、形（車線の数、舗装の端など）は変わらない。互いに合わせる必要のある値は自動で比例しないので、一緒に指定する（例: 軌間を替えたら、まくらぎ・道床・踏切の柱も）。持ち分の行数は架線柱の高さ（`catenary.pole_top`）のほかは広がらないので、今より高くすると上が切れることがある。値の正負は見ないので、長さと間隔は正の値にする。路面表示・転車台・水路の踏切・歩道の柵などは、これらのキーに追従しない。
 
 | キー | 意味（括弧は今の値を m にしたもの。AMI が上書きする値は後ろ） |
 |---|---|
@@ -132,7 +132,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | `rail.foot`・`rail.top` | レールの下面・上面の高さ（0.50・0.79） |
 | `rail.sleeper_len`・`sleeper_w`・`sleeper_h`・`sleeper_z` | まくらぎの長さ（5.28）・幅（0.63）・厚み（0.21）・中心の高さ（0.40）。`sleeper_len` 以外も頭に `rail.` を付ける |
 | `rail.sleeper_pitch`・`rail.sleeper_first` | まくらぎの間隔（1.64。AMI 1.65）・最初の位置（0.82。AMI は間隔から計算し、`first` は効かない） |
-| `rail.ballast_h` | 道床の高さ（0.32） |
+| `rail.ballast_h` | 道床の高さ（0.32）。AMI の道床の上面はまくらぎ（`sleeper_z`・`sleeper_h`）から決まるので、AMI では指定しない |
 | `rail.ballast_top_half`・`rail.ballast_bottom_half` | 道床の上面・底の半幅（4.09・5.02。AMI の上面 3.83） |
 | `rail.ladder_beam_in`・`rail.ladder_beam_out` | ラダーまくらぎの縦梁の内側・外側（AMI だけ） |
 | `rail.stop_post_u`・`rail.buffer_beam_w`・`buffer_leg_u0`・`buffer_leg_u1`・`buffer_head_w`・`buffer_plate_w` | 車止めの部品の横の位置・幅（軌間を替えるときに合わせる。`buffer_*` は頭に `rail.`） |
@@ -143,10 +143,10 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | `road.stop_line_w`・`road.stop_line_d`・`road.corner_r` | 停止線の幅・中心からの距離、分岐の角の丸みの半径 |
 | `tram.bed_half`・`tram.edge_in` | 路面軌道の床の半幅（2.77）・縁の帯の内側（2.30） |
 | `tram.rail_in`・`tram.rail_out`・`tram.groove_w` | 路面軌道のレールの内側・外側（1.06・1.43）、溝の幅 |
-| `catenary.pole_u`・`pole_top`・`pole_w` | 線路の架線柱の位置・上端の高さ・太さ（`pole_u` 以外も頭に `catenary.`）。梁は壁の位置で切るので、柱だけ内へ寄せると梁が柱の先へ出る |
+| `catenary.pole_u`・`pole_top`・`pole_w` | 架線柱の位置（線路）・上端の高さ・太さ（`pole_u` 以外も頭に `catenary.`。高さと太さは路面軌道の架線にも効く）。梁は壁の位置で切るので、柱だけ内へ寄せると梁が柱の先へ出る |
 | `catenary.wire_z`・`catenary.messenger_z` | トロリ線・ちょう架線の高さ（路面軌道の架線も同じ）。`messenger_z` が無ければ `wire_z` の上へ今の間隔 |
-| `catenary.beam_h`・`catenary.beam_t` | 梁の高さ・厚み |
-| `tram_catenary.pole_u`・`arm_over`・`block` | 路面軌道の架線柱の位置・腕の張り出し・基礎の大きさ（頭に `tram_catenary.`） |
+| `catenary.beam_h`・`catenary.beam_t` | 梁の高さ・厚み（路面軌道の架線にも効く） |
+| `tram_catenary.pole_u`・`arm_over`・`block` | 路面軌道の架線柱の位置・腕の張り出し・柱の側に枝があるとみなす横の距離（`block`。基礎の大きさではない）（頭に `tram_catenary.`） |
 | `crossing.post_side`・`crossing.post_track` | 踏切の柱の、道路の中心から・線路の中心からの距離（11.09・6.34） |
 | `crossing.post_h`・`gate_in`・`arm_len` | 柱の高さ・遮断桿の付け根の位置・長さ（`arm_len` が無ければ `post_side` と `gate_in` から計算。頭に `crossing.`） |
 | `crossing.panel_half`・`crossing.flange_w` | 踏切の敷板の半幅・レールの内側の溝の幅 |

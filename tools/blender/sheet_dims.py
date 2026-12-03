@@ -30,6 +30,8 @@ def load(path):
 PATH = os.environ.get("SHEET_DIMS", "")
 VALUES = load(PATH)
 _READ = set()
+# アドオンの入口だけが読むキー。ほかのアドオンの入口では読まれないが、綴りの違いではないので止めない（1 つの設定を共有できる）
+ADDON_KEYS = frozenset({"rail.ladder_beam_in", "rail.ladder_beam_out"})  # AMI の blender/render.py
 
 if VALUES:
     print(f"[dims] 寸法を差し替える: {PATH}（{len(VALUES)} 個）", flush=True)
@@ -44,6 +46,6 @@ def dim(key, default):
 def check():
     """設定にあるのに、どの定数も読んでいないキーがあれば止める（綴りの違いが黙って無視されるのを防ぐ）。
     定数を全部読んだ後（描き分けの登録の後）に呼ぶ"""
-    unknown = sorted(set(VALUES) - _READ)
+    unknown = sorted(set(VALUES) - _READ - ADDON_KEYS)
     if unknown:
         raise SystemExit(f"[dims] {PATH}: どの寸法でもないキー（綴りを確かめる。一覧は tools/README.md）: {' '.join(unknown)}")
