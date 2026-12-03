@@ -1,0 +1,35 @@
+"""render_parallel.py が、呼ぶ場所の違いを何も書く前に止めること（#512）。Blender は使わない。"""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender", "render_parallel.py")
+
+
+def run(cwd):
+    # Blender には無いパスを渡し、判定を通った場合も描画を始めない
+    cmd = [sys.executable, "-X", "utf8", SCRIPT, "--blender", os.path.join(cwd, "no-blender"),
+           "--slot-dir", os.path.join(cwd, "slots"), "target"]
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, timeout=60)
+
+
+class RenderParallelPlaceTest(unittest.TestCase):
+    def test_stops_without_entry_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = run(d)
+            self.assertEqual(r.returncode, 2, r.stderr.decode(errors="replace"))
+            self.assertEqual(os.listdir(d), [])
+
+    def test_passes_with_entry(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "blender"))
+            open(os.path.join(d, "blender", "render.py"), "w").close()
+            r = run(d)
+            self.assertNotEqual(r.returncode, 2, r.stderr.decode(errors="replace"))
+            self.assertTrue(os.path.isdir(os.path.join(d, "work")))
+
+
+if __name__ == "__main__":
+    unittest.main()
