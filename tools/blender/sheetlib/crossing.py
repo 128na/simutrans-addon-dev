@@ -3,7 +3,8 @@
 本体は踏切のタイルで、道路と線路の way の絵の上に、踏切の奥の絵（乗り物より前に描く）と手前の絵（乗り物の後に描く）を重ねる
 （obj/crossing.cc の calc_image。踏切は way より後に並ぶ: dataobj/objlist.cc の PRI_CROSSING）。
 奥の絵は pak128 の踏切と同じくタイル全面を描き、下の way の絵（道床が路面の上に出る）を隠す:
-    道路の直線の絵（道路の way のシートのセルをそのまま写す）→ 線路に沿う踏板（ゴム）と、レールの頭・溝 → 奥の側の遮断機・警報機
+    道路の直線の絵（道路の way のシートのセルを写し、停止線のあいだの中央線を消す）→ 停止線 → 線路に沿う踏板（ゴム）と、レールの頭・溝
+    → 奥の側の遮断機・警報機
 手前の絵は、手前の側の遮断機・警報機だけ。
 遮断機・警報機は日本式の第 1 種踏切（黄黒の遮断かん、黄黒の柱に X 字の標識と赤い 2 灯）で、道路の左側（左側通行）に線路を挟んで 2 基。
 奥・手前は線路で分ける（東西の線路は南の側、南北の線路は東の側が手前。docs/reference/way-addon.md の 2 章の「手前/奥」）。
@@ -42,6 +43,7 @@ from .core import (
     straight,
     sweep,
 )
+from .road_parts import _M_LINE, EDGE_LINE, LINE_TOP
 from .track_parts import RAIL_IN, RAIL_OUT, RAIL_Z1
 
 # ---- 踏板（線路に沿ってタイルの端から端まで。道路の路面の上に重ねる）
@@ -88,6 +90,57 @@ _ASSEMBLIES = {
 _TILE_EDGE = {"n": (0, TILE / 2), "s": (0, -TILE / 2), "e": (TILE / 2, 0), "w": (-TILE / 2, 0)}
 # (道路の向き, 閉じた絵か) → 列
 CROSSING_COLS = {("ns", False): 0, ("ns", True): 1, ("ew", False): 2, ("ew", True): 3}
+
+
+# ---- 停止線（#462）。踏切のタイルの 2 つの道路の口に、向かってくる車の車線（道路の中心線から路側線の中心まで）に引く。
+# 位置はタイルの端、太さは iss の踏切（refs/iss の crossing_rear.png の停止線。距離 4.65〜5.0）と同じ（2026-12-03、ユーザーの決定）。
+# 停止線のあいだには中央線を引かない（路側線は残す。同じ決定）
+STOP_D = 4.75              # 停止線の中心の、タイルの中心からの距離
+STOP_W = 0.5               # 停止線の幅
+
+
+def _stop_lines(assemblies):
+    """停止線。柱ごとに 1 本: f（向かってくる車の側）へ距離 d の所に、道路の中心線から柱の側（-a）へ引く。
+    柱は車の左側に立つので、停止線は進入する車線に引かれる（左側通行）"""
+    d, w = STOP_D, STOP_W
+    white = make_material(_M_LINE, "road_line")
+    obs = []
+    for _, a, f, _ in assemblies:
+        a, f = Vector((*a, 0.0)), Vector((*f, 0.0))
+        c = f * d - a * (EDGE_LINE / 2)
+        sx, sy = (w, EDGE_LINE) if f.x else (EDGE_LINE, w)
+        obs.append(mesh_object("crossing_stop_line", *box(c.x, c.y, LINE_TOP / 2, sx, sy, LINE_TOP), white))
+    return obs
+
+
+CENTER_ERASE_HALF = 0.3    # 中央線を消す帯の半幅（白線の半幅 0.075 と、縁のぼけ）
+CENTER_ERASE_REF = (0.35, 0.55)  # 白線の明るさのしきい値を取る帯（中心線からの距離）。この帯の路面の RGB の最大値より明るければ白線とみなす。
+# 路面の明るさは道路の種類で違う（幹線道路・高速道路は暗い）ので、固定の値では白線の縁のぼけが残る
+
+
+def _erase_center(cell, road_dir, half_len):
+    """写した道路のセル（pak128 で 1 の長さが横 6.4px・縦 3.2px）から、停止線のあいだ（タイルの中心から道路の向きに
+    half_len まで）の中央線を消す。白い画素を、道路を横切る向きに 2px（SCALE 倍）ずつ離れた路面の画素で埋める。路側線は残す"""
+    scale = CELL // 256
+    yy, xx = np.mgrid[0:CELL, 0:CELL]
+    a = (xx + 0.5 - CELL / 2) / (6.4 * scale)
+    b = (yy + 0.5 - CELL / 2) / (3.2 * scale)
+    u, v = (a + b) / 2, (b - a) / 2
+    across, along, step_x = (u, v, 2) if road_dir == "ns" else (v, u, -2)
+    level = cell[..., :3].max(axis=-1)
+    ref = (np.abs(across) >= CENTER_ERASE_REF[0]) & (np.abs(across) < CENTER_ERASE_REF[1]) & (np.abs(along) < half_len) & (cell[..., 3] > 0)
+    bright = level > level[ref].max()
+    todo = bright & (cell[..., 3] > 0) & (np.abs(across) < CENTER_ERASE_HALF) & (np.abs(along) < half_len)
+    out = cell.copy()
+    for y, x in zip(*np.nonzero(todo)):
+        for k in (1, -1, 2, -2, 3, -3):
+            sy, sx = y + k * scale, x + k * step_x * scale
+            if not bright[sy, sx] and cell[sy, sx, 3] > 0:
+                out[y, x] = cell[sy, sx]
+                break
+        else:
+            raise SystemExit(f"[crossing] 中央線を埋める路面の画素が無い（{road_dir} {x},{y}）")
+    return out
 
 
 def _strip(path, u0, u1, z, th, mat, name):
@@ -229,13 +282,21 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
             track_path = straight(Vector(_TILE_EDGE[ends[0]]), Vector(_TILE_EDGE[ends[1]]), PATH_EXT)
             r, c = road_cells[road_dir]
             base = _road_cell(road_png, r + (road_snow_rows if snow else 0), c, stamp)
+            base = _erase_center(base, road_dir, STOP_D)
             for closed in (False, True):
                 clear_models()
                 deck = _deck(track_path, snow, datums, rail)
                 parts = [(_assembly(pos, a, f, closed), front) for pos, a, f, front in assemblies]
                 all_obs = deck + [ob for obs, _ in parts for ob in obs]
                 tag = f"{sheet}_{'snow_' if snow else ''}{road_dir}_{'closed' if closed else 'open'}"
-                back = _over(base, _layer(tag + "_deck", deck, all_obs, deck_mask))
+                # 停止線は写した道路のセルと同じ位置（ROAD_CY。道路は地面より 1px 下）で描く。後の層に写らないように隠す
+                stop = _stop_lines(assemblies)
+                set_anchor(ROAD_CY)
+                back = _over(base, _layer(tag + "_stop", stop, all_obs + stop, deck_mask))
+                set_anchor(GROUND_CY)
+                for ob in stop:
+                    ob.hide_render = True
+                back = _over(back, _layer(tag + "_deck", deck, all_obs, deck_mask))
                 back = _over(back, _layer(tag + "_back", [ob for obs, fr in parts if not fr for ob in obs], all_obs,
                                           alpha=GATE_ALPHA))
                 front = _layer(tag + "_front", [ob for obs, fr in parts if fr for ob in obs], all_obs, alpha=GATE_ALPHA)
