@@ -1,6 +1,6 @@
 # AMI の線路の作り
 
-線路（路面軌道・在来線・直結軌道・ラダー軌道・高速線）と、その壁・架線・高架・橋脚・橋・トンネル・分岐の追加画像の作り。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`docs/…` などのパスは `addons/ami/` から数える。
+線路（路面軌道・在来線・直結軌道・ラダー軌道・高速線・木まくらぎ軌道）と、その壁・架線・高架・橋脚・橋・トンネル・分岐の追加画像の作り。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`docs/…` などのパスは `addons/ami/` から数える。
 
 ## 旧描画位置の線路（SIS に合う。#26）
 
@@ -158,6 +158,16 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 確認画像は `docs/rail_ladder_cmp_<気候>_<区画>.png`。同じ区画を、左から直結軌道・ラダー・スラブの順に等倍で並べ、黄色の枠の中を下に 4 倍で拡大した（区画は輪と十字 `B`・分岐 `H0`・行き止まりと 1 タイル `AFC`・坂 `DE`・高架 single `VS_B`、降雪は `B`）。分岐の追加画像は `docs/rail_ladder_ex_temperate_E.png`（左から直結軌道の Y字 東、ラダーの Y字 東・三方分岐 東）。経緯と値は記録 [2026-11-21_ami-rail-ladder](../../../../docs/records/2026-11-21_ami-rail-ladder.md)
 
 手本の扱い: iss の `iss_wtg_0360_ladder_*`（`../refs/iss/src/way/rail/track_ladder.dat`）は、コンクリートの面に明るい梁を 2 本描き、継材は描かない。AMI は継材を太らせて描き、梁の間を暗くした。
+
+## 木まくらぎ軌道の作り（#476）
+
+在来線と同じ版（通常・基盤 4 版・高架 4 版・橋・トンネル）を、在来線の部品と砕石の道床のまま、まくらぎの色だけを替えて作った（速度 120）。手本は iss の `iss_wtg_0120_*`・`iss_wte_0120_*`（`../refs/iss/src/way/rail/track_wood.dat`）。
+
+- 作らない物（2026-12-03、#476 の決定）: 旧描画位置の版（SIS に木まくらぎの線路は無い）、踏切・水路の踏切。`blender/catalog.py` の `Track` の `old`・`crossing` が偽
+- 踏切: 本体は踏切を waytype の組と速さだけで選ぶ（`dataobj/crossing_logic.cc` の `get_crossing`）ので、木まくらぎの線路と道路の組には、速さの足りる別の線路の踏切が出る。絵は道路ごとで線路に依らず、速度は下がらない（`ingame/crossing_sample.sh` の `[check]` の行で、AMI の道路 4 種との組が全部 `full`。2026-12-03、`sim-WinGDI64-OTRPv64.exe`、`flat_512_left_v64.sve`）。踏切の中のまくらぎは木にならない
+- 壁・架線・橋脚: 在来線と同じ way-object・way を重ねる
+- 設定: `blender/render.py` の「木まくらぎ軌道」（`WOOD_SLEEPER_RGB`・`_WOOD_SKIN`・`_WOOD_SNOW`）。雪の絵は、まくらぎを淡く出す
+- 確認画像: `docs/rail_wood_iss_cmp.png`（左から iss の木まくらぎ・AMI の木まくらぎ・AMI の在来線）、`docs/rail_wood_zoom.png`（同じ並びの拡大）、`docs/rail_wood_sample.png`、`docs/rail_wood_crossing.png`
 
 ## 壁の敷き方（在来線、#16）
 
