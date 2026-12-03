@@ -8,7 +8,7 @@
   cells/<セル>.png                        … 切ったセル（RGBA）
   view_cells.png                          … セルを 4 倍に拡大し、今の AMI の 256 のセルと並べた物
   view_chain.png                          … 直線を 3 枚つないだ物（2 倍）
-  view_scenes.png                         … 斜め・曲がり・行き止まりの並びと、1 タイルの絵（等倍）
+  view_scenes.png                         … 斜め・曲がり・行き止まり・分岐の並びと、1 タイルの絵（等倍）
   check.txt                               … 検査の結果（--flat では寸法の測り）
 """
 import argparse
@@ -150,8 +150,8 @@ SCENES = {
     "T字 nsw": [("nsw", (0, 0)), ("ns", (0, 1)), ("ns", (0, -1)), ("ew", (-1, 0))],
     "T字 sew": [("sew", (0, 0)), ("ew", (-1, 0)), ("ew", (1, 0)), ("ns", (0, -1))],
     "十字": [("nsew", (0, 0)), ("ns", (0, 1)), ("ns", (0, -1)), ("ew", (-1, 0)), ("ew", (1, 0))],
-    "T字の枝が曲がりへ": [("nse", (0, 0)), ("c_nw", (1, 0)), ("ns", (1, 1)), ("ns", (0, 1)), ("ns", (0, -1))],
-    "T字の枝が斜めへ": [("nse", (0, 0)), ("d_nw", (1, 0)), ("d_se", (1, 1)), ("d_nw", (2, 1)), ("ns", (0, 1)), ("ns", (0, -1))],
+    "T字の枝が曲がりへ": [("nse2", (0, 0)), ("c_nw", (1, 0)), ("ns", (1, 1)), ("ns", (0, 1)), ("ns", (0, -1))],
+    "T字の枝が斜めへ": [("nse2", (0, 0)), ("d_nw", (1, 0)), ("d_se", (1, 1)), ("d_nw", (2, 1)), ("ns", (0, 1)), ("ns", (0, -1))],
     "近い斜め close1": [("close1", (0, 0)), ("d_se", (-1, 0)), ("d_se", (0, 1)), ("d_nw", (0, -1)), ("d_nw", (1, 0))],
     "近い斜め close2": [("close2", (0, 0)), ("d_sw", (0, 1)), ("d_sw", (1, 0)), ("d_ne", (0, -1)), ("d_ne", (-1, 0))],
 }
@@ -301,19 +301,22 @@ def path_rail_pixels(cell):
     return want & ground_mask()
 
 
+def grow(m):
+    """画素を周り 1px に広げる"""
+    return np.logical_or.reduce([np.roll(np.roll(m, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
+
+
 def check_rails(thin_on, report):
     """細い部品の層で残った画素と、レールが乗るはずの画素を比べる（行き止まりは車止めも同じ層なので除く）。
-    曲がりを含まないセル（直線・斜め・近い斜め）は全部一致しなければ落とす。分岐は、直線の経路の画素が欠けたら落とす。
-    ほかは知らせるだけ。戻り値は合否"""
+    曲がりを含まないセル（直線・斜め・近い斜め）は全部一致しなければ落とす。曲がりを含むセル（曲がり・分岐）は、
+    直線の経路の画素が欠けるか、決めた画素と出た画素が 1px より離れたら落とす。
+    決めた画素も common.py から出すので、分岐の曲がりの対応（JUNCTIONS）の誤りは分からない。戻り値は合否"""
     ok = True
     for name, on in thin_on.items():
         if C.is_end(name):
             continue
         want, got = rail_pixels(name), on & ground_mask()
-        near = np.zeros_like(want)
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                near |= np.roll(np.roll(want, dy, 0), dx, 1)
+        near, near_got = grow(want), grow(got)
         report.append(f"{name} のレールの画素: 決めた位置 {int(want.sum())}、そのうち出た {int((want & got).sum())}、"
                       f"外に出た {int((got & ~want).sum())}（2px 以上離れた {int((got & ~near).sum())}）")
         if os.environ.get("V2_NO_THIN") == "1":
@@ -325,6 +328,7 @@ def check_rails(thin_on, report):
         else:
             for p in straight:
                 ok &= bool(got[path_rail_pixels(p)].all())
+            ok &= not (got & ~near).any() and not (want & ~near_got).any()
     return ok
 
 
