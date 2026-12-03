@@ -102,9 +102,11 @@ def pier_rail(gate=False, old=False):
     """線路用の橋脚の way の名前（ami_pier_rail・ami_pier_rail_gate。旧は ami_pier_rail_old・ami_pier_rail_old_gate）"""
     return f"{PREFIX}pier_rail{'_old' if old else ''}{'_gate' if gate else ''}"
 
-# 路面軌道（60 km/h、tram で道路に重ねる。ADR 0002）。通常の版だけ（壁・基盤・高架・橋・トンネルを作らない）ので、TRACKS に入れない
+# 路面軌道（tram で道路に重ねる。ADR 0002。80 km/h の TRAM と、床を石畳にした 40 km/h の TRAM_STONE。#475）。通常の版だけ（壁・基盤・高架・橋・トンネルを作らない）ので、TRACKS に入れない
 # （TRACKS の種類は基盤・高架・橋・トンネルの名前を導き、カーブを斜めの絵にする。路面軌道のカーブは曲線のまま。docs/objects/rail.md の「路面軌道の作り」）
 TRAM = "ami_tram"
+TRAM_STONE = "ami_tram_stone"  # 40 km/h。名前の頭 ami_tram で build.py・icons.py が路面軌道として扱う
+TRAMS = (TRAM, TRAM_STONE)
 # 路面軌道の架線の way-object（#376。waytype=tram_track・電化）。名前の頭 ami_tram で build.py が ami_tram.pak に入れる
 TRAM_CATENARY = "ami_tram_catenary"
 
@@ -349,7 +351,7 @@ for _t in ALL_TRACKS:
     BUILT_WAYS.append(_t.way)
     BUILT_WAYS += [_t.base(_v) for _v in VARIANTS]  # 基盤の版（カーブは斜めの形の別のセル。近い斜め無し）
     NO_CLOSE_WAYS.update(_t.base(_v) for _v in VARIANTS)
-BUILT_WAYS.append(TRAM)  # 路面軌道（通常の版だけ）
+BUILT_WAYS += TRAMS  # 路面軌道（通常の版だけ）
 for _r in ROADS:
     BUILT_WAYS.append(_r.way)
 for _r in ROADS:

@@ -15,7 +15,7 @@
 // 高架の版（名前に _elev_ を含む way）は、地面の座標で敷き（本体が ELEV_UP 段の高さに架ける）、固定の道具と絵の番号の読み出しを
 // ELEV_UP 段のタイルで行う（#82）。way-object を重ねるときは ELEV_UP 段の高さに敷く（#85）。既定の WAYS には入れていない（区画が地図の南へはみ出す）ので、
 // WAYS で渡す（ex_check.sh の WAYS。例は ex_check.sh の先頭）
-local WAYS = [["ami_rail_ballast", null], ["ami_rail_concrete", null], ["ami_rail_ladder", null], ["ami_rail_slab", null], ["ami_tram", null], ["ami_rail_ballast_base_single", "ami_wall_rail_single_catenary"], ["ami_rail_ballast_base_back", "ami_wall_rail_back_catenary"], ["ami_rail_ballast_base_center", "ami_wall_rail_center_catenary"], ["ami_rail_ballast_base_front", "ami_wall_rail_front_catenary"]];
+local WAYS = [["ami_rail_ballast", null], ["ami_rail_concrete", null], ["ami_rail_ladder", null], ["ami_rail_slab", null], ["ami_tram", null], ["ami_tram_stone", null], ["ami_rail_ballast_base_single", "ami_wall_rail_single_catenary"], ["ami_rail_ballast_base_back", "ami_wall_rail_back_catenary"], ["ami_rail_ballast_base_center", "ami_wall_rail_center_catenary"], ["ami_rail_ballast_base_front", "ami_wall_rail_front_catenary"]];
 local OX = 150;
 local OY = 20;
 local SPACING = 40;
