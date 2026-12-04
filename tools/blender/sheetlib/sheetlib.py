@@ -263,6 +263,14 @@ def _road_sheet(style="street"):
     lane_line = prof.get("lane_line", False)
     if (prof.get("paved_edge") or prof.get("road_curb")) and (walls_ := prof.get("walls")):
         raise SystemExit(f"[road_sheet] {style}: paved_edge・road_curb は壁の無い地上の道路だけ（walls={walls_}）")
+    # 形を作っていない組み合わせは、崩れた絵を出さずに止める（#525）
+    if (prof.get("paved_edge") or prof.get("road_curb")) and not expwy:
+        raise SystemExit(f"[road_sheet] {style}: paved_edge・road_curb は expressway の描き分けだけ")
+    if (center_kind == "double" or lane_line or prof.get("paved_edge")) and (
+            prof.get("switch_diag") or prof.get("ex_switches")):
+        raise SystemExit(f"[road_sheet] {style}: double・lane_line・paved_edge は switch_diag・ex_switches を false にする")
+    if lane_line and prof.get("curve"):
+        raise SystemExit(f"[road_sheet] {style}: lane_line は curve の無い描き分けだけ（曲がりの破線は未対応）")
 
     def center(p, u=0.0, k=1.0):
         """中央線（無しなら空）。破線は区切りをタイルの辺にそろえる。広い破線（dash_wide。高速道路。線が長くすき間も広い。CENTER_DASHES_WIDE・CENTER_DASH_FRAC_WIDE）"""
@@ -1849,6 +1857,9 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
     expwy = kind == "expressway"
     prof = None if expwy else TRACK_PROFILES[profile]  # 道路の坑口は線路の描き分けを使わない
     road_prof = (ROAD_PROFILES[road_profile] if isinstance(road_profile, str) else road_profile) if expwy else None
+    if road_prof is not None:
+        # 坑内は路面の板がタイル全面にある前提（床を置かない）なので、舗装の端では削らない（#525）
+        road_prof = {k: v for k, v in road_prof.items() if k not in ("paved_edge", "road_curb")}
     parts = None if expwy else track_sheet_parts(prof)
     # 高速道路: iss の都市高速の坑口（tunnel/road。タイルいっぱいの箱と口の上の名板）が手本。穴は両側の壁の内側まで広げる。
     # 道路は地面の菱形より 1px 下に描く（ROAD_CY）。持ち分も同じだけ下げ、隣の道路と同じく spill は 0

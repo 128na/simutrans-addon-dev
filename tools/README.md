@@ -173,12 +173,12 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 
 形は値でなく、道路の描き分け（`ROAD_PROFILES`）のキーで選ぶ。どれも書かなければ今の絵のまま。値は上の表の寸法で替える（路側の白線は `road.edge_line`、走行跡は `road.wear_in`・`wear_out`・`oil`。2 車線の外の車線に合わせて指定する）。
 
-- `center: "double"`: 中央線を実線 2 本にする。規格の既定の値（±0.15m・幅 0.15m）では間が 1 画素に満たず、256 でも 1 本の太い線に見える（2026-12-04 に描いて確かめた）。
+- `center: "double"`: 中央線を実線 2 本にする。2 本の中心の距離の既定は ±0.15m（線の幅は `road.line_w`。pak256 の規格は 0.15m で、既定の幅はそれより太い）。規格の値（±0.15m・幅 0.15m）では間が 1 画素に満たず、256 でも 1 本の太い線に見える（2026-12-04 に描いて確かめた）。
 - `lane_line: true`: 中央線の両側に、車線の境の破線を引く（周期は中央線の破線と同じ、1 タイルに 4 本）。
 - `paved_edge: true`: `road.paved_half` より外を描かない（透明。地面や歩道の地面が見える）。分岐と分岐の絵の路面は、枝の経路まで作る。
 - `road_curb: true`: 舗装の端に縁石を立てる（`paved_edge` が要る）。雪の絵の材質は、`skin`・`snow_skin` の `curb` と同じ。
 
-壁の無い地上の道路（`expressway: true` の描き分け）で使う。`paved_edge`・`road_curb` は壁のある版では止まる。トンネルの坑口（`tunnel_sheet`）は `double`・`lane_line` を読まない。曲がり・分かれ道の形は pak256 の規格で未定で、斜めの枝の分岐（`switch_diag`・`ex_switches`）に合わせた形は作っていない（試しでは両方 `false`、手本は `curve` の無い `ami_road_trunk`）。
+壁の無い地上の道路（`expressway: true` の描き分け）で使う。`paved_edge`・`road_curb` は壁のある版と `expressway` でない描き分けでは止まる。`paved_edge` を使うときは、路側の白線（`road.edge_line`）と走行跡を舗装の内側に指定する（既定の値のままだと白線が舗装の端で削れる）。トンネルの坑口（`tunnel_sheet`）はこの 4 つの形を描かない（中央線は実線 1 本）。曲がり・分かれ道の形は pak256 の規格で未定で、次の組み合わせは止まる: `double`・`lane_line`・`paved_edge` と `switch_diag`・`ex_switches`、`lane_line` と `curve`（手本は `curve` の無い `ami_road_trunk` で、`switch_diag`・`ex_switches` は `false` にする）。残りの形は [#525](https://github.com/128na/simutrans-addon-dev/issues/525)。
 
 ## 描画が遅いとき
 
