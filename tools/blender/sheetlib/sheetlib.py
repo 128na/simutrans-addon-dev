@@ -226,6 +226,7 @@ def _road_sheet(style="street"):
         （nsew1 は南北が優先、nsew2 は東西が優先。下の priority_lines）。無ければ、nsew1 は南北の中央線と点線、nsew2 は線なし
     open_cross: 真なら通常の十字（nsew）を、交差点の中に白線を通さない開いた十字にする
         （どちらも優先道路に見せない）。無ければ、東西の中央線と両側の点線（高速道路の十字の作り）
+    open_tee: 真なら通常の T字を、開いた十字と同じ見た目にする（枝の口にも本線にも交差点の中の線を通さない。open_cross が要る。#525）
     corner_arcs: 真なら分岐の絵（T字・十字・1・2・優先道路の十字）で、隣り合う腕の路側線を角で円弧（EDGE_CORNER_R）でつなぐ
     switch_diag: 真なら switch_ruts の轍の枝を、カーブでなく斜めの直線にする（線路の diag_curves と同じ。高速道路だけ。#205）
     curve: expressway（歩道なし）の道路で、カーブのセル（行 2 の列 5〜8）を描く形（#259）。"arc" は 4 分の 1 の円弧（路面軌道と同じ。
@@ -269,6 +270,8 @@ def _road_sheet(style="street"):
     if (center_kind == "double" or lane_line or prof.get("paved_edge")) and (
             prof.get("switch_diag") or prof.get("ex_switches")):
         raise SystemExit(f"[road_sheet] {style}: double・lane_line・paved_edge は switch_diag・ex_switches を false にする")
+    if prof.get("open_tee") and not (expwy and prof.get("open_cross")):
+        raise SystemExit(f"[road_sheet] {style}: open_tee は expressway で open_cross の描き分けだけ")
     if lane_line and prof.get("curve"):
         raise SystemExit(f"[road_sheet] {style}: lane_line は curve の無い描き分けだけ（曲がりの破線は未対応）")
 
@@ -410,6 +413,15 @@ def _road_sheet(style="street"):
                 cross += corner(AX[a], AX[b])
             for a in "nesw":
                 cross += arm_center(AX[a])
+        if prof.get("open_tee"):
+            def tee(n):
+                """開いた十字と同じ見た目の T字（#525）: 枝の無い側の実線、2 つの角の路側線、3 本の腕の口までの中央線（と車線の線）"""
+                branch, main = tee_axes[n]
+                back = {"n": "s", "s": "n", "e": "w", "w": "e"}[main]
+                out = [(tees[n][0], tees[n][1])] + corner(AX[branch], AX[main]) + corner(AX[branch], AX[back])
+                for a in (branch, main, back):
+                    out += arm_center(AX[a])
+                return out
         jobs.update({
             (0, 5): ("s", [sn], both(sn), None),
             (0, 6): ("w", [we], both(we), None),
