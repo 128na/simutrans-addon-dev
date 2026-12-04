@@ -14,16 +14,19 @@ import math
 
 from mathutils import Vector
 
+from sheet_dims import dim
+
 from .core import H, SCALE, TILE, Part, box, merge, sweep, tiled_concrete_material
 from .wall_parts import ELEV_STEPS, PIER_FOOT
 
 # ---------------------------------------------------------------- 寸法（部品の 1 単位 ≈ 9px。高さ 1 単位 ≈ 7.8px）
-MONO_BEAM_W = 0.85        # 桁の幅（iss の地上の桁の画面の帯から測った値）
-MONO_BEAM_TOP = 0.7       # 桁の上面の高さ（way の高さから。iss の地上の桁は地面からこの高さまで）
-MONO_ELEV_BEAM_D = 1.6    # 高架の桁の深さ（上面から。下面は way の高さより MONO_BEAM_TOP − これ だけ下）
+MONO_BEAM_W = dim("monorail.beam_w", 0.85)  # 桁の幅（iss の地上の桁の画面の帯から測った値）
+MONO_BEAM_TOP = dim("monorail.beam_top", 0.7)  # 桁の上面の高さ（way の高さから。iss の地上の桁は地面からこの高さまで）
+MONO_ELEV_BEAM_D = dim("monorail.elev_beam_d", 1.6)  # 高架の桁の深さ（上面から。下面は way の高さより MONO_BEAM_TOP − これ だけ下）
 MONO_TOP_T = 0.02         # 桁の上面の板（雪の絵で雪にする面）の厚み
-MONO_POST = 0.7           # 高架の柱の太さ（正方形の 1 辺）。隣のタイルの柱と背中合わせになる
-MONO_ARM_D = 0.6          # 腕（柱の頭から桁の下へ渡す梁）の深さ
+MONO_POST = dim("monorail.post", 0.7)  # 高架の柱の太さ（正方形の 1 辺）。隣のタイルの柱と背中合わせになる
+MONO_POST_U = dim("monorail.post_u", TILE / 2 - MONO_POST / 2)  # 柱の中心の横位置（経路の中心から。指定が無ければ柱の面をタイルの横の辺に合わせる）
+MONO_ARM_D = dim("monorail.arm_d", 0.6)  # 腕（柱の頭から桁の下へ渡す梁）の深さ
 MONO_ARM_EMBED = 0.1      # 腕の上面を桁の下面より上へ食い込ませる高さ（桁に隠れる）
 # 跨座式の桁の持ち分を上へ広げる行数（桁の上面は地面から 0.72 = 画面で約 6px。余りを含む。#375）
 MONO_RISE = 24 * SCALE
@@ -130,8 +133,8 @@ def _pier_geometry(paths, side, z_beam):
             front = (t * s).dot(_FRONT) > 0
             if side != "center" and front != (side == "front"):
                 continue
-            # 柱は、腕の線の上で、タイルの横の辺に面を合わせる（t の向きの位置が s × (half − p/2)）
-            c = line + t * (s * (half - p / 2) - line.dot(t))
+            # 柱は、腕の線の上で、横位置 MONO_POST_U（既定はタイルの横の辺に面を合わせる。t の向きの位置が s × MONO_POST_U）
+            c = line + t * (s * MONO_POST_U - line.dot(t))
             key = (round(c.x, 3), round(c.y, 3))
             posts[key] = c
             mid = (c + line) / 2
@@ -166,8 +169,8 @@ def monorail_pier_fills(side, z_beam=None):
 # 桁の高さ: 最初は iss の地上の桁（下面 約 25px・上面 約 35px）に合わせたが、ユーザーが渡した懸垂式の車両（Higashiyama_1A）を
 # 走らせると、屋根の吊り具の先と桁の下面の間が約 3px 空いた（pak128 の Schwebebahn は桁の下面が車両の屋根に接する）。
 # 桁を 0.4（約 3px）下げて、吊り具が桁に届くようにした（2026-11-22。#116 の PR の画面）
-SUSP_BEAM_BOT = 2.8       # 桁の下面の高さ（way の高さから。約 22px）
-SUSP_BEAM_TOP = 4.1       # 桁の上面の高さ（約 32px）
+SUSP_BEAM_BOT = dim("monorail.susp_beam_bottom", 2.8)  # 桁の下面の高さ（way の高さから。約 22px）
+SUSP_BEAM_TOP = dim("monorail.susp_beam_top", 4.1)  # 桁の上面の高さ（約 32px）
 SUSP_BEAM_W = MONO_BEAM_W  # 桁の幅（跨座式と同じ）
 SUSP_ARM_D = 0.6          # 梁の深さ（桁の上に載る。柱の頭は桁の上面 + これ − 食い込み。約 36px）
 SUSP_RISE = 50 * SCALE            # 持ち分を上へ広げる行数（柱の頭 約 39px と余り）
@@ -217,7 +220,7 @@ def _susp_geometry(paths, side, post_bot, near):
                 continue
             if front != near:
                 continue
-            c = line + t * (s * (half - p / 2) - line.dot(t))
+            c = line + t * (s * MONO_POST_U - line.dot(t))
             posts[(round(c.x, 3), round(c.y, 3))] = c
             mid = (c + line) / 2
             length = (c - line).length + p / 2

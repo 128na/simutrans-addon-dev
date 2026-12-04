@@ -26,6 +26,7 @@ import os
 import numpy as np
 from mathutils import Vector
 
+from sheet_dims import dim
 from sheet_rows import BUILDING_OFFSET, DEPOT_SNOW_ROW  # dat の offset（画素）と雪の絵の行のずらし。dat を書く側も同じ定義を読む（#302）
 
 from .cells import GROUND_CY, load_rgba8, make_sheet, render_cell, save_rgba
@@ -42,8 +43,8 @@ ALPHA_KEEP = 250                    # この不透明度より薄い輪郭の画
 # 箱積み駅舎の箱 1 段（1 タイル × 高さ 2 段 = 32px。#140）に収める（2026-11-21、ユーザーの決定）:
 # 外へ出る部品も含めてタイルの中、笠木の上面は 2 段（BOX_H）ちょうど
 BOX_H = 2 * H              # 箱の高さ（32px）
-WALL_T = 0.3               # 壁の厚み
-OUTSET = 0.1               # 壁の外の面をタイルの端から内へ下げる量（帯・柱形・枠を、この中で外へ出す）
+WALL_T = dim("depot.wall_t", 0.3)  # 壁の厚み
+OUTSET = dim("depot.outset", 0.1)  # 壁の外の面をタイルの端から内へ下げる量（帯・柱形・枠を、この中で外へ出す）
 ROOF_T = 0.2               # 屋根の床版の厚み
 PARAPET_H = 0.18           # 屋上の立ち上がり（屋根の面から笠木の上面まで）
 COPING_T = 0.12            # 笠木の高さ（壁の上端の明るい縁）
@@ -83,14 +84,14 @@ DEPOT_FLOOR_NOISE = (-6, -3, 0, 0, 3, 6)                       # 地面の肌（
 
 class DepotShape:
     """車庫の寸法。建物はタイル全体（外の面はタイルの端から OUTSET 内）で、高さは BOX_H。入口は -y の面。
-    door_w は入口の幅。windows は側壁に窓を並べるか。water なら中は床でなく水面（色は下の水路の絵から取る）"""
+    door_w は入口の幅、door_h は入口の高さ。windows は側壁に窓を並べるか。water なら中は床でなく水面（色は下の水路の絵から取る）"""
 
-    def __init__(self, door_w, windows=True, water=False):
+    def __init__(self, door_w, door_h, windows=True, water=False):
         self.water = water
         self.half_x = self.half_y = TILE / 2 - OUTSET
         self.wall_h = BOX_H
         self.door_w = door_w
-        self.door_h = DOOR_PX * H / 16
+        self.door_h = door_h
         self.windows = windows
 
 
@@ -352,15 +353,20 @@ def building_sheet(sheet, build, work, layouts=4, snow=True, floor_post=None, po
     make_sheet(cells, 2 * len(seasons), layouts + 1, sheet)
 
 
-# 車庫の種類ごとの入口の幅。箱の大きさと入口の高さは 3 種で同じ。道路はバス・トラックが入る幅の広い入口
+# 車庫の種類ごとの入口の幅。箱の大きさは全部の種類で同じで、入口の高さも既定は同じ（DOOR_PX）。道路はバス・トラックが入る幅の広い入口
+_DOOR_WIDTHS = {
+    "rail": 3.4,
+    "tram": 3.2,
+    "road": 4.6,
+    "monorail": 3.4,  # 跨座式モノレール（#113）。入口は線路と同じ（車体の幅は線路の車両と同じくらい）
+    "maglev": 3.4,  # リニア（#371）。入口は線路と同じ
+    "canal": 7.0,  # 船（#114）。pak128 の船は幅がタイルの大半あるので、入口を運河の水面に近い幅にする
+    "narrow": 3.0,  # 狭軌（AMI #370）。狭い軌間に合わせて入口を少し狭める（見た目の選び方。線路の車両の幅でも出られた）
+}
+# 寸法の設定（depot.<種類>.door_w・door_h）はここで読む（dim は関数の中で呼ばない）
 DEPOT_SHAPES = {
-    "rail": DepotShape(door_w=3.4),
-    "tram": DepotShape(door_w=3.2),
-    "road": DepotShape(door_w=4.6),
-    "monorail": DepotShape(door_w=3.4),  # 跨座式モノレール（#113）。入口は線路と同じ（車体の幅は線路の車両と同じくらい）
-    "maglev": DepotShape(door_w=3.4),  # リニア（#371）。入口は線路と同じ
-    "canal": DepotShape(door_w=7.0, water=True),  # 船（#114）。pak128 の船は幅がタイルの大半あるので、入口を運河の水面に近い幅にする
-    "narrow": DepotShape(door_w=3.0),  # 狭軌（AMI #370）。狭い軌間に合わせて入口を少し狭める（見た目の選び方。線路の車両の幅でも出られた）
+    kind: DepotShape(door_w=dim(f"depot.{kind}.door_w", w), door_h=dim(f"depot.{kind}.door_h", DOOR_PX * H / 16), water=kind == "canal")
+    for kind, w in _DOOR_WIDTHS.items()
 }
 
 

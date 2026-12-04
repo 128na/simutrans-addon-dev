@@ -16,6 +16,7 @@ import os
 
 import numpy as np
 
+from sheet_dims import dim
 from sheet_rows import CANAL_SNOW_ROWS  # 雪の絵の行のずらし（dat を書く側も同じ定義を読む。#302）
 
 from . import sheetlib as _s
@@ -23,11 +24,12 @@ from .cells import ROAD_CY, _ground_mask, exits_of, make_sheet, render_cell, sav
 from .core import H, LAYOUT, ONLY, SCALE, TILE, _SNOW, apply_slope, boolean, clear_models, make_material, mesh_object, noisy_material, set_anchor
 
 # ---------------------------------------------------------------- 寸法（部品の 1 単位 ≈ 9px。高さ 1 単位 ≈ 7.8px）
-CANAL_BANK = 0.5         # タイルの辺から水面の縁（護岸の内の面）まで。iss・pak128 と同じく水面をタイルいっぱい近くにする
-CANAL_COPING = 0.35      # 笠石の幅（護岸の内の面から外へ）
-CANAL_WATER_Z = -0.45    # 水面の高さ（地面から。約 3.5px 下）
-CANAL_WALL_BOTTOM = -0.7  # 護岸の下端（水面より下。水面との継ぎ目に穴を出さない）
-CANAL_COPING_T = 0.03    # 笠石の厚み（地面より上に出す分）
+_CANAL_WATER_HALF = dim("canal.water_half", None)  # 水面の半幅（中心から）の指定。無ければ下の CANAL_BANK のまま
+CANAL_BANK = 0.5 if _CANAL_WATER_HALF is None else TILE / 2 - _CANAL_WATER_HALF  # タイルの辺から水面の縁（護岸の内の面）まで。iss・pak128 と同じく水面をタイルいっぱい近くにする
+CANAL_COPING = dim("canal.coping_w", 0.35)  # 笠石の幅（護岸の内の面から外へ）
+CANAL_WATER_Z = dim("canal.water_z", -0.45)  # 水面の高さ（地面から。約 3.5px 下）
+CANAL_WALL_BOTTOM = dim("canal.wall_bottom", -0.7)  # 護岸の下端（水面より下。水面との継ぎ目に穴を出さない）
+CANAL_COPING_T = dim("canal.coping_t", 0.03)  # 笠石の厚み（地面より上に出す分）
 CANAL_PAD = 1.0          # つながる辺で、腕・帯をタイルの外へ延ばす量（持ち分で切る）
 CANAL_EARTH_EPS = 0.02   # 地面（holdout）を水路より広く抜く量（護岸の内の面と重ねない）
 
