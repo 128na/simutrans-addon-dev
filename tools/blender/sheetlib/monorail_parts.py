@@ -152,18 +152,20 @@ def _pier_geometry(paths, side, z_beam):
 def _gate_frames(paths):
     """門を立てる所: (桁の真下の点, 桁に沿う向き) の一覧。
     直線と行き止まり（出る辺が 1 つか、向かい合う 2 つ）はタイルの中央に 1 つ。曲がり（斜め）・T字・十字は規格に決まりが無く、
-    出る辺ごとに 1 つ（辺からは脚の太さの半分だけ内へ。斜めは中央に 1 つでは脚がタイルの外へ出る）"""
+    出る辺の 1 つに 1 つ（辺からは脚の太さの半分だけ内へ。斜めは中央に 1 つでは脚がタイルの外へ出る）。辺は北・西・東・南の順に選ぶ
+    （辺ごとに置くと隣のタイルの門と背中合わせに連なる。この順なら、どちらの向きの斜めも隣と同じ継ぎ目を選ばない）"""
     half = TILE / 2
     supports = _supports(paths)
     edges = [(q, o) for q, o in supports if abs(abs(q.dot(o)) - half) < 0.01]
     if len(edges) < 2 or (len(edges) == 2 and edges[0][1].dot(edges[1][1]) < -0.5):
         return [(Vector((0, 0)), (edges or supports)[0][1])] if supports else []
-    return [(q - o * (MONO_GATE_POST / 2), o) for q, o in edges]
+    q, o = min(edges, key=lambda e: [(0, 1), (-1, 0), (1, 0), (0, -1)].index((round(e[1].x), round(e[1].y))))
+    return [(q - o * (MONO_GATE_POST / 2), o)]
 
 
 def _gate_geometry(c, o, z_beam):
     """門 1 つの形: 桁の両側の脚（地面の下 PIER_FOOT から梁の上面まで）と梁を、П 形の断面を桁に沿う向き o へ押し出した 1 つの閉じた形にする
-    （脚と梁の箱を重ねて 1 つの物にすると、タイルの切り抜きの Boolean が脚と梁を消した。#525）"""
+    （脚と梁の箱を重ねて 1 つの物にすると、タイルの切り抜きの Boolean が脚と梁を消した。重ねないこと。#525）"""
     top = z_beam + MONO_ARM_EMBED
     ground = -ELEV_STEPS * H
     beam_bot = ground + MONO_GATE_BEAM_BOT
@@ -186,17 +188,14 @@ def monorail_gate_fills(z_beam=None):
     if z_beam is None:
         z_beam = MONO_BEAM_TOP - MONO_ELEV_BEAM_D
 
-    def maker(i):
-        def make(paths):
-            frames = _gate_frames(paths)
-            if i >= len(frames):
-                return None
-            geo = _gate_geometry(*frames[i], z_beam)
-            return lambda path, k: geo
-        return make
+    def make(paths):
+        frames = _gate_frames(paths)
+        if not frames:
+            return None
+        geo = _gate_geometry(*frames[0], z_beam)
+        return lambda path, k: geo
     pier = mono_concrete("mono_pier", MONO_PIER_RGB, ground=-ELEV_STEPS * H - PIER_FOOT)
-    # 門どうしは重なる（斜め・曲がり・T字・十字）ので、1 つずつ別の物にする（出る辺は 4 つまで）
-    return tuple((Part("mono_pier", "rail", "gauge", pier, None), maker(i)) for i in range(4))
+    return ((Part("mono_pier", "rail", "gauge", pier, None), make),)
 
 
 def monorail_pier_fills(side, z_beam=None):
