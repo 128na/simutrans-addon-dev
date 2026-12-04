@@ -1,7 +1,7 @@
 """1 本の手順（#495）: 保存した look.blend を描く → 後処理（縮める・切る・検査・シート・dat・makeobj）→（--game）ゲームで撮る。
 
   python -X utf8 addons/ami/v2lab/loop.py            … 速いループ（ゲームなし）。見る物は v2lab/work/view_cells.png・view_chain.png・view_scenes.png
-  python -X utf8 addons/ami/v2lab/loop.py --game     … ゲームまで。見る物は v2lab/work/shots/ の PNG（直線 2 枚・曲がり・1 タイル・斜め 4 枚）
+  python -X utf8 addons/ami/v2lab/loop.py --game     … ゲームまで。見る物は v2lab/work/shots/ の PNG（直線・曲がり・1 タイル・斜め・分岐・近い斜め・坂。s_ は降雪側）
   python -X utf8 addons/ami/v2lab/loop.py --flat     … 平らな色で描いて寸法を測る（v2lab/work/check_flat.txt）
 
 どこから流してもよい（パスはこのファイルの場所から決める）。段ごとの秒を出し、v2lab/work/loop_times.txt に足していく。
@@ -26,7 +26,9 @@ BLENDER = os.environ.get("SHEET_BLENDER", "D:/bin/blender/blender.exe")
 AMI256_PAK = os.path.join(AMI, "dist256", "ami_rail.pak")
 SPOTS = ("ew:23:22 ns:28:20 ring:24:30 single:29:30 diag_v:33:23 diag_v2:47:23 diag_h:35:41 diag_h2:47:41 "  # gui.jump に渡す座標（撮って合わせた値。straight.nut の並びを変えたら合わせ直す）
          "t_nse:62:24 t_new:70:24 t_nsw:78:24 t_sew:86:24 cross:62:34 auto_n:70:34 auto_s:78:34 fix1:62:44 fix2:70:44 "
-         "t_diag:80:44 t_bend_t:93:43 close2:104:24 close1:119:24")
+         "t_diag:80:44 t_bend_t:93:43 close2:104:24 close1:119:24 slope1:32:62 slope2:48:62")
+# 降雪側は x + 256 の同じ並び（名前の前に s_）
+SPOTS += " " + " ".join(f"s_{n}:{int(x) + 256}:{y}" for n, x, y in (s.split(":") for s in SPOTS.split()))
 ZOOM = "3"  # 等倍（タイル 256px）。本体の拡大率の表（display/simgraph16.cc の zoom_num・zoom_den）で 3 が 1 倍、0 は 2 倍
 
 
@@ -118,7 +120,8 @@ def main():
         game = os.path.join("ingame", "game.sh").replace("\\", "/")
         try:
             step("ゲームの起動と敷設", lambda: run([bash, "-o", "igncr", game], os.path.join(C.WORK, "game_start.log"), 400, env, AMI))
-            step("撮る", lambda: run([bash, "-o", "igncr", game, "CAPTURE"], os.path.join(C.WORK, "game_capture.log"), 120, env, AMI))
+            step("撮る", lambda: run([bash, "-o", "igncr", game, "CAPTURE"], os.path.join(C.WORK, "game_capture.log"),
+                                      max(120, 6 * len(SPOTS.split())), env, AMI))  # 1 か所 2.4 秒ほど
         finally:
             t = time.time()
             subprocess.run([bash, "-o", "igncr", game, "STOP"], cwd=AMI, env=env, capture_output=True, timeout=120)
