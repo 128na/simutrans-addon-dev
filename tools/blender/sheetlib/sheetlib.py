@@ -170,6 +170,9 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
         groups = tuple(groups) + ("edge_curb",)
         if "curb" in skin:  # 雪の絵・色の差し替えは歩道の縁石と同じ
             skin.setdefault("edge_curb", skin["curb"])
+    if paved is not None:
+        # 雪の絵は路面の板を内で切り、切り口の縦の面（影の色の暗い 1 行になる）を雪の板で隠す（snow_recess と同じ。#360）
+        paved = (paved, paved - (ROAD_SNOW_ASPHALT_RECESS if "snow" in groups else 0.0))
     main = groups if wear_paths is None else tuple(g for g in groups if g != "weathering")
     obs = assemble(ROAD_PARTS, paths, datums, slope, clip, widths, div, main, ends,
                    skin=skin, tile=tile, half=half, half_over=half_over, paved=paved,

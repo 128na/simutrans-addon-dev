@@ -175,7 +175,7 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
     道路: tile（RoadTile）を渡すと、where="tile" の板と "line" の白線を先に作る（板・白線・経路の部品の順）。
     half は斜めのタイルで残す半分を決める経路（切り抜いた後に、角の側の帯だけを残す。half_over は中心線を越えて残す幅）。
     tall_pad は高さのある部品をタイルの辺の外へ残す幅。
-    paved（無くてよい）は舗装の半幅（経路の横幅の倍率を掛けた後）。これより外を、坂を当てる前に削る（道路の paved_edge。#525）。
+    paved（無くてよい）は (舗装の半幅, 路面の板の半幅)（経路の横幅の倍率を掛けた後）。これより外を、坂を当てる前に削る（道路の paved_edge。#525）。
     path_opts（無くてよい）は経路の添字 → (widths, div) か (widths, div, 差し替え)。その経路だけ横幅の倍率と下げ幅を変える（カーブを斜めの絵で表す T字・十字の
     斜めの部分。diag_curves）。差し替え（部品の名前 → 部品）があれば、その経路だけ部品を差し替える（ラダー軌道の分岐の側のまくらぎ。AMI #67）。1 回の組み立てで全部の経路を作るので、部品の添字（pi）と分岐の通り道の削り（corridor）は全部の経路で合う"""
     skin = skin or {}
@@ -205,7 +205,9 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
             if path_opts and obs and obs[-1] is ob:
                 ob["diag"] = i in path_opts
     if paved is not None:
-        obs = _trim_outside(obs, tile, paved)
+        w, w_asphalt = paved  # 舗装の端と、路面の板（asphalt）の端
+        slab = [ob for ob in obs if ob.get("pname") == "asphalt"]
+        obs = _trim_outside([ob for ob in obs if ob.get("pname") != "asphalt"], tile, w) + _trim_outside(slab, tile, w_asphalt)
     for ob in obs:
         if slope:
             apply_slope(ob, slope)
