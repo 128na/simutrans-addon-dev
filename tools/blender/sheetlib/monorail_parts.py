@@ -14,7 +14,7 @@ import math
 
 from mathutils import Vector
 
-from sheet_dims import dim
+from sheet_dims import UNIT_M, dim
 
 from .core import H, SCALE, TILE, Part, box, merge, sweep, tiled_concrete_material
 from .wall_parts import ELEV_STEPS, PIER_FOOT
@@ -28,6 +28,10 @@ MONO_POST = dim("monorail.post", 0.7)  # 高架の柱の太さ（正方形の 1 
 MONO_POST_U = dim("monorail.post_u", TILE / 2 - MONO_POST / 2)  # 柱の中心の横位置（経路の中心から。指定が無ければ柱の面をタイルの横の辺に合わせる）
 MONO_ARM_D = dim("monorail.arm_d", 0.6)  # 腕（柱の頭から桁の下へ渡す梁）の深さ
 MONO_ARM_EMBED = 0.1      # 腕の上面を桁の下面より上へ食い込ませる高さ（桁に隠れる）
+# 門型の柱（描き分けのキー mono_gate。#525）。値は pak256 の規格（脚 12.0〜12.9m、梁の下面は地面から 7.6m）
+MONO_GATE_INNER = dim("monorail.gate_inner", 12.0 / UNIT_M)  # 脚の内の面の、経路の中心からの距離
+MONO_GATE_POST = dim("monorail.gate_post", 0.9 / UNIT_M)     # 脚の太さ（正方形の 1 辺。梁の沿う向きの幅も同じ）
+MONO_GATE_BEAM_BOT = dim("monorail.gate_beam_bottom", 7.6 / UNIT_M)  # 梁の下面の高さ（地面から）。上面は桁の下面に食い込む
 # 跨座式の桁の持ち分を上へ広げる行数（桁の上面は地面から 0.72 = 画面で約 6px。余りを含む。#375）
 MONO_RISE = 24 * SCALE
 # 跨座式の桁を辺より長く残す余白（TALL_PAD より小さい）。0.15 だと角で端面が約 1px 外へ出て、0 だと継ぎ目に薄い点が出た（2026-11-27、#375）
@@ -143,6 +147,55 @@ def _pier_geometry(paths, side, z_beam):
             arms.append(box(mid.x, mid.y, (arm_top + arm_bot) / 2, length, p, arm_top - arm_bot, rot=rot))
     geo = [box(c.x, c.y, (arm_top + post_bot) / 2, p, p, arm_top - post_bot) for c in posts.values()]
     return merge(geo + arms) if geo or arms else None
+
+
+def _gate_frames(paths):
+    """門を立てる所: (桁の真下の点, 桁に沿う向き) の一覧。
+    直線と行き止まり（出る辺が 1 つか、向かい合う 2 つ）はタイルの中央に 1 つ。曲がり（斜め）・T字・十字は規格に決まりが無く、
+    出る辺の 1 つに 1 つ（辺からは脚の太さの半分だけ内へ。斜めは中央に 1 つでは脚がタイルの外へ出る）。辺は北・西・東・南の順に選ぶ
+    （辺ごとに置くと隣のタイルの門と背中合わせに連なる。この順なら、どちらの向きの斜めも隣と同じ継ぎ目を選ばない）"""
+    half = TILE / 2
+    supports = _supports(paths)
+    edges = [(q, o) for q, o in supports if abs(abs(q.dot(o)) - half) < 0.01]
+    if len(edges) < 2 or (len(edges) == 2 and edges[0][1].dot(edges[1][1]) < -0.5):
+        return [(Vector((0, 0)), (edges or supports)[0][1])] if supports else []
+    q, o = min(edges, key=lambda e: [(0, 1), (-1, 0), (1, 0), (0, -1)].index((round(e[1].x), round(e[1].y))))
+    return [(q - o * (MONO_GATE_POST / 2), o)]
+
+
+def _gate_geometry(c, o, z_beam):
+    """門 1 つの形: 桁の両側の脚（地面の下 PIER_FOOT から梁の上面まで）と梁を、П 形の断面を桁に沿う向き o へ押し出した 1 つの閉じた形にする
+    （脚と梁の箱を重ねて 1 つの物にすると、タイルの切り抜きの Boolean が脚と梁を消した。重ねないこと。#525）"""
+    top = z_beam + MONO_ARM_EMBED
+    ground = -ELEV_STEPS * H
+    beam_bot = ground + MONO_GATE_BEAM_BOT
+    post_bot = ground - PIER_FOOT
+    a, b = MONO_GATE_INNER, MONO_GATE_INNER + MONO_GATE_POST
+    o = Vector((o.x, o.y, 0))
+    t = Vector((-o.y, o.x, 0))
+    c = Vector((c.x, c.y, 0))
+    shape = [(-b, post_bot), (-a, post_bot), (-a, beam_bot), (a, beam_bot), (a, post_bot), (b, post_bot), (b, top), (-b, top)]
+    n = len(shape)
+    verts = [c + o * (s * MONO_GATE_POST / 2) + t * u + Vector((0, 0, z)) for s in (-1, 1) for u, z in shape]
+    faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+    faces += [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
+    return verts, faces
+
+
+def monorail_gate_fills(z_beam=None):
+    """高架の版の門型の柱（TRACK_PROFILES の "cell_fills"。描き分けのキー mono_gate が使う。#525）。
+    z_beam は桁の下面の高さ（無ければ跨座式の高架の桁）"""
+    if z_beam is None:
+        z_beam = MONO_BEAM_TOP - MONO_ELEV_BEAM_D
+
+    def make(paths):
+        frames = _gate_frames(paths)
+        if not frames:
+            return None
+        geo = _gate_geometry(*frames[0], z_beam)
+        return lambda path, k: geo
+    pier = mono_concrete("mono_pier", MONO_PIER_RGB, ground=-ELEV_STEPS * H - PIER_FOOT)
+    return ((Part("mono_pier", "rail", "gauge", pier, None), make),)
 
 
 def monorail_pier_fills(side, z_beam=None):
