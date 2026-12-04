@@ -293,7 +293,15 @@ def _depot_paint_floor(im, bare, way, water):
     水面の色は、下の水路の絵の色の中央値"""
     rgb, mask = way
     floor = (im[..., 3] == 255) & (bare[..., 3] == 0)
-    base = np.median(rgb[mask], axis=0) if water else np.array(DEPOT_FLOOR_RGB)
+    if SCALE > 1 and not water:
+        # 256 の抜く形は 128 の絵の拡大で、256 の way の縁はそれより細かい。そのまま抜くと、縁に沿って下の地面が点々と透けた
+        # （跨座式の桁。AMI #535）。抜く形を 1px 縮め（上下左右の隣も塗られた画素だけ残す）、床を way の縁に重ねる
+        inner = mask.copy()
+        for axis in (0, 1):
+            for step in (1, -1):
+                inner &= np.roll(mask, step, axis)
+        mask = inner
+    base =np.median(rgb[mask], axis=0) if water else np.array(DEPOT_FLOOR_RGB)
     noise = np.random.RandomState(500).randint(0, len(DEPOT_FLOOR_NOISE), (CELL // SCALE, CELL // SCALE))
     noise = np.array(DEPOT_FLOOR_NOISE)[noise].repeat(SCALE, 0).repeat(SCALE, 1)
     paint = floor & ~mask
