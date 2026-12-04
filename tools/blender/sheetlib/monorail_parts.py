@@ -152,7 +152,7 @@ def _pier_geometry(paths, side, z_beam):
 def _gate_frames(paths):
     """門を立てる所: (桁の真下の点, 桁に沿う向き) の一覧。
     直線と行き止まり（出る辺が 1 つか、向かい合う 2 つ）はタイルの中央に 1 つ。曲がり（斜め）・T字・十字は規格に決まりが無く、
-    中央に 1 つでは脚がタイルの外へ出るので、出る辺ごとに 1 つ（辺からは脚の太さの半分だけ内へ。隣のタイルの門と背中合わせ）"""
+    出る辺ごとに 1 つ（辺からは脚の太さの半分だけ内へ。斜めは中央に 1 つでは脚がタイルの外へ出る）"""
     half = TILE / 2
     supports = _supports(paths)
     edges = [(q, o) for q, o in supports if abs(abs(q.dot(o)) - half) < 0.01]
@@ -195,7 +195,7 @@ def monorail_gate_fills(z_beam=None):
             return lambda path, k: geo
         return make
     pier = mono_concrete("mono_pier", MONO_PIER_RGB, ground=-ELEV_STEPS * H - PIER_FOOT)
-    # 門どうしは重なる（T字・十字）ので、1 つずつ別の物にする（出る辺は 4 つまで）
+    # 門どうしは重なる（斜め・曲がり・T字・十字）ので、1 つずつ別の物にする（出る辺は 4 つまで）
     return tuple((Part("mono_pier", "rail", "gauge", pier, None), maker(i)) for i in range(4))
 
 
