@@ -8,7 +8,8 @@
   cells/<セル>.png                        … 切ったセル（RGBA）
   view_cells.png                          … セルを 4 倍に拡大し、今の AMI の 256 のセルと並べた物
   view_chain.png                          … 直線を 3 枚つないだ物（2 倍）
-  view_scenes.png                         … 斜め・曲がり・行き止まり・分岐の並びと、1 タイルの絵（等倍）
+  view_scenes.png                         … 斜め・曲がり・行き止まり・分岐・坂の並びと、1 タイルの絵（等倍）
+  view_scenes_snow.png                    … 同じ並びの雪の絵
   check.txt                               … 検査の結果（--flat では寸法の測り）
 """
 import argparse
@@ -80,7 +81,7 @@ def ground_mask(cell=None):
 
 
 def own_mask(cell):
-    """絵を残す範囲。坂は、持ち分を上下に 1 行ずつ広げる（地面の菱形のままだと、坂と下の平地の継ぎ目に、
+    """絵を残す範囲。坂は、持ち分を上下に 2 行ずつ広げる（地面の菱形のままだと、坂と下の平地の継ぎ目に、
     4 列おきに地面の画素が出る。ゲームで確認）"""
     m = ground_mask(cell)
     if cell in C.SLOPES:
@@ -338,6 +339,27 @@ def grow(m):
     return np.logical_or.reduce([np.roll(np.roll(m, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
 
 
+# レールの画素が決めた位置と違ってよい所（x, y）。どれもタイルの端
+EDGE_ROUNDING = {"up2_12": {(196, 98)}, "up2_3": {(189, 159), (190, 159)}, "up2_6": {(65, 159), (66, 159)}}
+# dat のキーの番号と高い辺。common.SLOPES から出さずに、ここに直接書いて比べる
+SLOPE_HIGH = {"12": "n", "3": "s", "6": "e", "9": "w"}
+
+
+def check_slopes(cells, report):
+    """坂の名前と高い辺の対応と、地面の形から上下に 2 行目まで絵が残っているか（own_mask の広げ）"""
+    bad = []
+    for name, (_, _, high) in C.SLOPES.items():
+        ground = ground_mask(name)
+        near = ground | np.roll(ground, 1, 0) | np.roll(ground, -1, 0)
+        if SLOPE_HIGH[name.rsplit("_", 1)[-1].removeprefix("up")] != high:
+            bad.append(f"{name}（高い辺が違う）")
+        for n in (name, name + "_snow"):
+            if n in cells and not ((cells[n][..., 3] == 255) & ~near).any():
+                bad.append(f"{n}（地面の形の外の 2 行目に絵が無い）")
+    report.append(f"坂の高い辺と継ぎ目の広げで、違うもの: {', '.join(bad) or 'なし'}")
+    return not bad
+
+
 def check_rails(thin_on, report):
     """細い部品の層で残った画素と、レールが乗るはずの画素を比べる（行き止まりは車止めも同じ層なので除く）。
     曲がりを含まないセル（直線・斜め・近い斜め）は全部一致しなければ落とす。曲がりを含むセル（曲がり・分岐）は、
@@ -356,9 +378,9 @@ def check_rails(thin_on, report):
         paths = C.track_paths(name)
         straight = [p for p in paths if p not in C.CURVES]
         if len(straight) == len(paths):
-            # 2 段の坂は、レールが画面で横か 45 度になり、タイルの端の丸めで 2 画素まで違う
-            allow = 2 if name in C.SLOPES and C.SLOPES[name][1] == 2 else 0
-            ok &= int((want != got).sum()) <= allow
+            # 2 段の坂は、レールが画面で横か 45 度になり、タイルの端の丸めで下の画素だけ違ってよい
+            diff = {(int(x), int(y)) for y, x in zip(*np.nonzero(want != got))}
+            ok &= diff <= EDGE_ROUNDING.get(name, set())
         else:
             for p in straight:
                 ok &= bool(got[path_rail_pixels(p)].all())
@@ -367,10 +389,12 @@ def check_rails(thin_on, report):
 
 
 def check_snow(cells, thin, report):
-    """雪の絵は、夏と透ける所・細い部品の画素が同じか"""
+    """雪の絵は、夏と透ける所・細い部品の画素が同じで、色が違うか"""
     bad = [n for n in C.CELLS if (thin[n] != thin[n + "_snow"]).any() or (cells[n][..., 3] != cells[n + "_snow"][..., 3]).any()]
     report.append(f"雪の絵で、夏と覆いか細い部品の画素が違うセル: {', '.join(bad) or 'なし'}")
-    return not bad
+    same = [n for n in C.CELLS if (cells[n] == cells[n + "_snow"]).all()]
+    report.append(f"雪の絵が夏と全く同じセル: {', '.join(same) or 'なし'}")
+    return not bad and not same
 
 
 # ---------------------------------------------------------------- シート・dat・pak
@@ -525,6 +549,7 @@ def main():
         cells[name] = rgba
     ok &= check_chain(cells, report)
     ok &= check_rails({n: thin[n] for n in C.CELLS}, report)
+    ok &= check_slopes(cells, report)
     if not o.flat:
         ok &= check_snow(cells, thin, report)
     if o.flat:
@@ -534,6 +559,7 @@ def main():
         view_cells(cells, os.path.join(C.WORK, "view_cells.png"))
         view_chain(cells, os.path.join(C.WORK, "view_chain.png"))
         view_scenes(cells, os.path.join(C.WORK, "view_scenes.png"))
+        view_scenes({n: cells[n + "_snow"] for n in C.CELLS}, os.path.join(C.WORK, "view_scenes_snow.png"))
         if not o.no_pak:
             write_sheet(cells)
             makeobj()

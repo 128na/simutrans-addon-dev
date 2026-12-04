@@ -1,7 +1,7 @@
 """1 本の手順（#495）: 保存した look.blend を描く → 後処理（縮める・切る・検査・シート・dat・makeobj）→（--game）ゲームで撮る。
 
   python -X utf8 addons/ami/v2lab/loop.py            … 速いループ（ゲームなし）。見る物は v2lab/work/view_cells.png・view_chain.png・view_scenes.png
-  python -X utf8 addons/ami/v2lab/loop.py --game     … ゲームまで。見る物は v2lab/work/shots/ の PNG（直線 2 枚・曲がり・1 タイル・斜め 4 枚）
+  python -X utf8 addons/ami/v2lab/loop.py --game     … ゲームまで。見る物は v2lab/work/shots/ の PNG（直線・曲がり・1 タイル・斜め・分岐・近い斜め・坂。s_ は降雪側）
   python -X utf8 addons/ami/v2lab/loop.py --flat     … 平らな色で描いて寸法を測る（v2lab/work/check_flat.txt）
 
 どこから流してもよい（パスはこのファイルの場所から決める）。段ごとの秒を出し、v2lab/work/loop_times.txt に足していく。
@@ -120,7 +120,8 @@ def main():
         game = os.path.join("ingame", "game.sh").replace("\\", "/")
         try:
             step("ゲームの起動と敷設", lambda: run([bash, "-o", "igncr", game], os.path.join(C.WORK, "game_start.log"), 400, env, AMI))
-            step("撮る", lambda: run([bash, "-o", "igncr", game, "CAPTURE"], os.path.join(C.WORK, "game_capture.log"), 120, env, AMI))
+            step("撮る", lambda: run([bash, "-o", "igncr", game, "CAPTURE"], os.path.join(C.WORK, "game_capture.log"),
+                                      max(120, 6 * len(SPOTS.split())), env, AMI))  # 1 か所 2.4 秒ほど
         finally:
             t = time.time()
             subprocess.run([bash, "-o", "igncr", game, "STOP"], cwd=AMI, env=env, capture_output=True, timeout=120)
