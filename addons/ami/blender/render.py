@@ -832,7 +832,7 @@ for _r in catalog.ROADS:
 # 床の下を描くため、平らなセルは高架と同じだけ持ち分を下へ広げる（端の坂と坂から始まる端は広げない。sheetlib の road_sheet）
 ROAD_GIRDER_D = dim("bridge.road_girder_d", 0.15)  # 桁の深さ（基盤の下面から）。基盤と合わせて約 4px
 # 橋脚: 道の全幅（両側の壁の下）まで横切る柱（blender-poc の高速道路の橋・高架と同じ考え方。床がタイルいっぱいなので、中央だけの柱は床に隠れる）
-ROAD_PIER_ACROSS = 2 * R.EXPWY_WALL_U
+ROAD_PIER_ACROSS = dim("pier.road_across", 2 * R.EXPWY_WALL_U)  # 道路の橋の柱と道路用の橋脚の way の、道を横切る向きの長さ
 ROAD_BRIDGE_PIER = (ROAD_PIER_ACROSS, R.PIER_SIZE, R._M_PIER)
 for _r in catalog.ROADS:
     _single = R.ROAD_PROFILES[_p(_r.elev("single"))]

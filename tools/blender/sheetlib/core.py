@@ -34,7 +34,7 @@ ROAD_PROFILES = {}
 # 読むキーの全部で、読むキーを足すときはここにも足す。綴りの違うキーは黙って既定値になるので、check_profile_keys で止める
 TRACK_PROFILE_KEYS = frozenset("""
     anchor badge band bed_fills cell_fills close cull_diag_wall_ends curve_cells curve_end_stubs cy datums diag_curve_cells
-    diag_curves diag_replace elev_body end_from_edge ex_proto ex_switches fill_back_band front_row groups label lower mat_skin only parts pier_box piers
+    diag_curves diag_replace diag_widths elev_body end_from_edge ex_proto ex_switches fill_back_band front_row groups label lower mat_skin only parts pier_box piers
     ramp_body_under_base replace rise sheet skin snow snow_skin solid spill starts switches tall_pad track_parts wall_label
     wall_only wall_sheet walls write_walls""".split())
 
@@ -53,7 +53,22 @@ def check_profile_keys():
            for name, prof in profiles.items() if set(prof) - allowed]
     if bad:
         raise SystemExit("[profile] 知らないキー（綴りを確かめる。新しいキーは sheetlib/core.py の一覧にも足す）:\n  " + "\n  ".join(bad))
+    for name, prof in TRACK_PROFILES.items():
+        widths = prof.get("diag_widths", {})
+        if set(widths) - {"gauge", "bed"} or any(not isinstance(v, (int, float)) or not v > 0 for v in widths.values()):
+            raise SystemExit(f"[profile] TRACK_PROFILES[{name!r}] の diag_widths は gauge・bed の正の倍率: {widths}")
     sheet_dims.check()  # 寸法の設定の知らないキー（この時点で、描き分けの登録までの寸法は読み終わっている）
+
+
+def baked_walls(prof):
+    """壁を way-object に分ける描き分け（wall_sheet）を写して、壁を way の絵に両側とも焼き込む版（欄干）にする。元の辞書は変えない。
+    高架で手前の壁を車両の前に描くには、呼ぶ側で front_row（sheet_rows.WAY_FRONT_ROW）を足す。無ければ奥の絵に重なる。
+    橋には front_row を足さない（橋の dat は手前の絵を持たず、雪の行が 4 行下に固定なので、雪の絵がずれる）"""
+    prof = {k: v for k, v in prof.items() if k not in ("wall_sheet", "write_walls", "wall_only")}
+    prof["walls"] = "both"
+    if "groups" in prof and "wall" not in prof["groups"]:  # groups を省いた描き分けは、全部のまとまりを描く
+        prof["groups"] = prof["groups"] + ("wall",)
+    return prof
 
 
 # pak の大きさ（sheet_settings.PAK_SIZE。既定は pak128）に対する倍率。画素で書いた値（pak128 で測ったもの）には SCALE を掛ける。

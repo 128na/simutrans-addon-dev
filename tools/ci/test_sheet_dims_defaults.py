@@ -33,6 +33,7 @@ print("@@" + json.dumps({
     "ELEV_BODY_LOWER": wall_parts.ELEV_BODY_LOWER,
     "SIGN_Z": crossing.SIGN_Z, "LAMP_Z": crossing.LAMP_Z, "CENTER_ERASE_HALF": crossing.CENTER_ERASE_HALF,
     "CENTER_ERASE_REF": crossing.CENTER_ERASE_REF, "FASTENER_Z1": slab_parts.FASTENER_Z1,
+    "ROAD_PIER": [render.ROAD_PIER_ACROSS, render.ROAD_BRIDGE_PIER[0]],
     "EMBED_TOP": render.EMBED_TOP, "BALLAST_TOP_Z": render._BALLAST_SECTION[2][1],
 }))
 """
@@ -51,7 +52,7 @@ DEFAULTS = {
     "ledge.h": 0.22, "ledge.u": 4.35, "ledge.w": 0.6,
     "monorail.arm_d": 0.6, "monorail.beam_top": 0.7, "monorail.beam_w": 0.85, "monorail.elev_beam_d": 1.6,
     "monorail.post": 0.7, "monorail.post_u": 4.65, "monorail.susp_beam_bottom": 2.8, "monorail.susp_beam_top": 4.1,
-    "pier.across": None, "pier.along": 1.6,
+    "pier.across": None, "pier.along": 1.6, "pier.road_across": 9.1,
     "pier_gate.beam_embed": 0.2, "pier_gate.beam_show": 0.15, "pier_gate.post": 1.0,
     "tunnel.bore_h": 3.482483, "tunnel.bore_half": 3.4, "tunnel.expressway_bore_half": 4.45,
     "tunnel.hood_h": 4.082483, "tunnel.hood_half": 5.0,
@@ -132,6 +133,10 @@ class SheetDimsDefaultsTest(unittest.TestCase):
         self.assertAlmostEqual(m["CENTER_ERASE_HALF"], 0.4)
         self.assertAlmostEqual(m["CENTER_ERASE_REF"][0], 0.45)
         self.assertAlmostEqual(m["CENTER_ERASE_REF"][1], 0.65)
+
+    def test_road_pier_across_reaches_bridge_pier(self):
+        for got in probe({"pier.road_across": 3.0 * UNIT_M})["ROAD_PIER"]:
+            self.assertAlmostEqual(got, 3.0)
 
     def test_ballast_height_moves_ami_ballast_top(self):
         m = probe({"rail.ballast_h": 0.25 * UNIT_M})
