@@ -28,9 +28,16 @@ pak256 の道路の規格（片側 2 車線・車線の境の破線・中央の�
 | 4 倍: 直線と斜めの継ぎ目 | [zoom_diag_join](2026-12-04_road-two-lanes-screens/zoom_diag_join_x4.png) |
 | 4 倍: 雪の端 | [zoom_snow_edge](2026-12-04_road-two-lanes-screens/zoom_snow_edge_x4.png) |
 
+坂（温帯・街の道路。東西にまっすぐ高台を越える）。1 段・2 段とも線がつながって見える。
+
+| 段 | 画像 |
+|---|---|
+| 1 段 | [temp_city_slope1](2026-12-04_road-two-lanes-screens/temp_city_slope1.png) |
+| 2 段 | [temp_city_slope2](2026-12-04_road-two-lanes-screens/temp_city_slope2.png) |
+
 ## 推測・未確認事項
 
-- 坂のタイルは、描いたシートで見ただけで、ゲームでは撮っていない。
+- 雪の坂の絵と南北の坂は、ゲームでは撮っていない（降雪側に作った高台は地面が草になった）。
 - 曲がり・分かれ道の形は pak256 の規格で未定。分かれ道は今の白線の作り（角の円弧・開いた十字）に車線の境の破線を足した形になる。
 - トンネル・橋・高架・路面軌道・架線・踏切はこの変更の対象外。
 
