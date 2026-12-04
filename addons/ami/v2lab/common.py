@@ -38,8 +38,10 @@ BALLAST_BOTTOM_HALF, BALLAST_BOTTOM_Z = 2.4, -0.02
 DIAG_BED = 0.5 ** 0.5
 
 # 材質の枠（look.blend の材質の名前。人が触る）
+# 雪の絵は、SNOW_BASES の材質を <名前>_snow に差し替えて描く（レールと車止めは夏と同じ）
+SNOW_BASES = ("v2_ballast", "v2_ballast_side", "v2_sleeper")
 MATERIALS = ("v2_ballast", "v2_ballast_side", "v2_sleeper", "v2_rail_head", "v2_rail_side",
-             "v2_buffer", "v2_buffer_lamp")
+             "v2_buffer", "v2_buffer_lamp") + tuple(n + "_snow" for n in SNOW_BASES)
 
 # 平らな色の描画（--flat。寸法を測るとき）。makeobj の特殊色・透過色と当たらない色
 FLAT_COLORS = {
@@ -92,7 +94,36 @@ JUNCTIONS["nsew2"] = (_CROSS, ("ns", "ew", "c_nw", "c_se"))
 # 近い斜め（dat の diagonal[close1]・[close2]）: 斜め 2 本が 1 つのタイルに入る
 JUNCTIONS["close1"] = (("d_nw", "d_se"), ("d_nw", "d_se"))
 JUNCTIONS["close2"] = (("d_ne", "d_sw"), ("d_ne", "d_sw"))
+# 坂（dat の imageup[N]・imageup2[N]。N は 12 = 北が高い、3 = 南、6 = 東、9 = 西）。名前 → (経路, 段, 高い辺)
+# 1 段は画面の 32px（pak256poc の地面）。imageup は 1 段、imageup2 は 2 段
+SLOPE_PX = 32
+SLOPES = {f"up{'2_' if level == 2 else ''}{n}": (path, level, high)
+          for level in (1, 2) for n, path, high in ((12, "ns", "n"), (3, "ns", "s"), (6, "ew", "e"), (9, "ew", "w"))}
+PATHS.update({name: PATHS[path] for name, (path, _, _) in SLOPES.items()})
 CELLS = tuple(PATHS) + tuple(JUNCTIONS)
+
+
+def level_m():
+    """坂の 1 段の高さ（m）。画面の SLOPE_PX"""
+    return SLOPE_PX / Z_PX_PER_M
+
+
+def height(cell, x, y):
+    """セルの地面の高さ（m）。平らなセルは 0。坂はタイルの中で直線に上がり、外は辺の高さのまま"""
+    if cell not in SLOPES:
+        return 0.0
+    _, level, high = SLOPES[cell]
+    v = {"n": y, "s": -y, "e": x, "w": -x}[high]
+    return level * level_m() * min(1.0, max(0.0, v / TILE_M + 0.5))
+
+
+def rise(cell, direction):
+    """経路を direction（単位ベクトル）へ 1m 進むと上がる高さ（m）"""
+    if cell not in SLOPES:
+        return 0.0
+    _, level, high = SLOPES[cell]
+    hx, hy = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}[high]
+    return level * level_m() / TILE_M * (direction[0] * hx + direction[1] * hy)
 
 
 def bed_paths(cell):
@@ -138,13 +169,13 @@ def rail_offset(cell):
     return GAUGE_HALF * (DIAG_BED if is_diagonal(cell) else 1.0)
 
 
-def rail_pixel_shift(direction):
+def rail_pixel_shift(direction, up=0.0):
     """レールを画面の 1px の線にするための値。経路の向き direction（単位ベクトル）の左へ 1m ずらすと、
     線が画面で何 px ずれるかを返す。横寄りの線は縦のずれ（下が +）、縦寄りの線は横のずれ（右が +）。
-    頭の帯は幅 1 / |k| m、側面の帯は同じ幅で中心を 1 / k m ずらした所（画面で 1px 下か右）"""
+    頭の帯は幅 1 / |k| m、側面の帯は同じ幅で中心を 1 / k m ずらした所（画面で 1px 下か右）。up は坂の rise()"""
     dx, dy = direction
     scale = PX_PER_M * 0.5 ** 0.5
-    along = (scale * (dx + dy), scale * 0.5 * (dx - dy))      # 画面の (右, 下)
+    along = (scale * (dx + dy), scale * 0.5 * (dx - dy) - up * Z_PX_PER_M)  # 画面の (右, 下)
     left = (scale * (-dy + dx), scale * 0.5 * (-dy - dx))
     if abs(along[0]) >= abs(along[1]) - 1e-6:
         return left[1] - left[0] * along[1] / along[0]

@@ -1,4 +1,4 @@
-"""形（スクリプトの持ち分）: rail.md の寸法（レールの幅と高さは common.py）で、1 タイル（直線・斜め・曲がり・行き止まり・分岐・近い斜め）の線路をコレクション GEN に作る。
+"""形（スクリプトの持ち分）: rail.md の寸法（レールの幅と高さは common.py）で、1 タイル（直線・斜め・曲がり・行き止まり・分岐・近い斜め・坂）の線路をコレクション GEN に作る。
 
 Blender の中で読む。座標は m で、原点がタイルの中心の地面。x が東、y が北（カメラが南東にあるので、
 x の + が画面の右下、y の + が画面の右上に映る）。
@@ -12,6 +12,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 
 _here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else None
@@ -22,6 +23,7 @@ if _here not in sys.path:
     sys.path.insert(0, _here)
 
 import common as C  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 importlib.reload(C)  # 開いたままの Blender で流し直すとき、前に読んだ値を使わない
 
@@ -144,7 +146,8 @@ def rails(col, cell, a0, a1, steps=1):
         u = s * C.rail_offset(cell)
         for i, (b0, b1) in enumerate(zip(marks, marks[1:])):
             mid = (b0 + b1) / 2
-            k = C.rail_pixel_shift(C.path_frame(cell, mid)[1])
+            direction = C.path_frame(cell, mid)[1]
+            k = C.rail_pixel_shift(direction, C.rise(cell, direction))
             half = 0.5 / abs(k)
             for part, shift, mat, z in (("head", 0.0, "v2_rail_head", C.RAIL_TOP), ("side", 1.0 / k, "v2_rail_side", C.RAIL_TOP)):
                 c = u + shift
@@ -310,6 +313,27 @@ def tee_fill(col, cell):
     return ob
 
 
+def lift(parts, cell):
+    """坂の高さを形に当てる。タイルの辺で面を切ってから、頂点を上げる（外は辺の高さのまま平らに延ばす）。
+    物の座標の x・y は変えないので、模様の並びは平らな直線と同じ（z に依る模様は、坂の高い側で変わる）"""
+    half = C.TILE_M / 2
+    for ob in parts:
+        m = ob.matrix_basis.copy()
+        inv, turn = m.inverted(), m.to_3x3().transposed()
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        for co, no in (((half, 0, 0), (1, 0, 0)), ((-half, 0, 0), (1, 0, 0)),
+                       ((0, half, 0), (0, 1, 0)), ((0, -half, 0), (0, 1, 0))):
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
+                                   plane_co=inv @ Vector(co), plane_no=(turn @ Vector(no)).normalized())
+        for v in bm.verts:
+            w = m @ v.co
+            v.co.z += C.height(cell, w.x, w.y)
+        bm.to_mesh(ob.data)
+        bm.free()
+        ob.data.update()
+
+
 def build(cell="ew"):
     """1 タイルの線路を GEN に作る。cell は common.CELLS の名前"""
     col = gen_collection()
@@ -330,6 +354,8 @@ def build(cell="ew"):
                 if "_side" in ob.name:
                     ob.location.z += C.RAIL_SIDE_Z
         parts += rail_parts
+    if cell in C.SLOPES:
+        lift(parts, cell)
     return parts
 
 

@@ -116,6 +116,16 @@ def holdout_material():
     return m
 
 
+def snow_material(m):
+    """雪の絵の材質。SNOW_BASES でなければそのまま"""
+    if m.name not in C.SNOW_BASES:
+        return m
+    snow = bpy.data.materials.get(m.name + "_snow")
+    if snow is None:
+        raise SystemExit(f"look.blend に材質 {m.name}_snow が無い（add_materials.py で足す）")
+    return snow
+
+
 def swap(parts, fn):
     """部品ごとの材質の枠を fn(物, 元の材質) に替える。戻すための控えを返す"""
     saved = []
@@ -204,15 +214,19 @@ def main():
         if opt["flat"]:
             saved = swap(parts, lambda ob, m: flat_material(m.name, C.FLAT_COLORS.get(m.name, (1, 1, 1))))
         # レールは細い部品の層だけで描く（全部の層にも描くと、覆いが半分に満たない隣の画素へ色がにじむ）
-        for ob in parts:
-            ob.hide_render = bool(ob.get("v2_rail"))
-        render_to(os.path.join(out, f"{cell}.png"))
-        for ob in parts:
-            ob.hide_render = False
-        # 細い部品だけの層: ほかの物を holdout にする（透明になるが、落とす影は残る。way-addon.md の 8.2.1）
-        s2 = swap(parts, lambda ob, m: m if ob.get("v2_thin") else hold)
-        render_to(os.path.join(out, f"{cell}_thin.png"))
-        restore(s2)
+        for season in ("",) if opt["flat"] else ("", "_snow"):
+            snowed = swap(parts, lambda ob, m: snow_material(m)) if season else None
+            for ob in parts:
+                ob.hide_render = bool(ob.get("v2_rail"))
+            render_to(os.path.join(out, f"{cell}{season}.png"))
+            for ob in parts:
+                ob.hide_render = False
+            # 細い部品だけの層: ほかの物を holdout にする（透明になるが、落とす影は残る。way-addon.md の 8.2.1）
+            s2 = swap(parts, lambda ob, m: m if ob.get("v2_thin") else hold)
+            render_to(os.path.join(out, f"{cell}{season}_thin.png"))
+            restore(s2)
+            if snowed:
+                restore(snowed)
         if saved:
             restore(saved)
     print(f"[render_tile] {len(cells)} セル（{'flat' if opt['flat'] else 'look'}）を {time.time() - t0:.1f} 秒で描いた: {out}")
