@@ -56,6 +56,13 @@ CENTER_DASH_FRAC_WIDE = 0.4  # 1 周期のうち線の割合。線 8m・すき�
 
 ROAD_DIAG = 2 / math.sqrt(10)  # 斜めの横幅の倍率（SIS も線路と同じく縮めている）
 
+# 片側 2 車線の道路（描き分けの center="double"・lane_line・paved_edge・road_curb。pak256 の規格の値が既定。#525）
+CENTER_GAP = dim("road.center_gap", 0.15 / 2.64)  # 中央の実線 2 本の、中心からの距離
+LANE_LINE = dim("road.lane_line", 3.25 / 2.64)  # 車線の境の破線の位置
+PAVED_HALF = dim("road.paved_half", 8.8 / 2.64)  # 舗装の端（paved_edge。縁石があれば縁石の外の端まで）
+EDGE_CURB_W = dim("road.edge_curb_w", 0.2 / 2.64)  # 舗装の端の縁石の幅（road_curb）
+EDGE_CURB_H = dim("road.edge_curb_h", 0.15 / 2.64)  # 舗装の端の縁石の高さ
+
 # 斜めのタイルの車道・縁石・白線は、直線とのつなぎ目（タイルの辺）で直線と同じ点を通るようにする。
 # 斜めは辺を 45° で横切るので、経路からの距離は直線の 1/√2。SIS の斜め（車道 2.7、白線は直線の 0.632〜0.68 倍）は
 # これより少し外・内にずれていて、つなぎ目で白線が1px 切れ、縁石が1〜2px 段になっていた
@@ -277,6 +284,12 @@ _M_GIRDER = ("girder", (0.22, 0.40, 0.62))
 
 ROAD_PARTS += tuple(Part(f"ledge{n}", "bed", "lane", _M_LEDGE, _wall_shape(sg, LEDGE_U, LEDGE_W, LEDGE_H), "ledge",
                          corridor=LEDGE_U, thick=LEDGE_W) for n, sg in (("L", -1), ("R", 1)))
+
+# 舗装の端の縁石（#525。group "edge_curb"）: 全面の板から縁石の内側より中を抜く。舗装の端より外は、build_road がほかの部品と一緒に削る
+# （分岐でも舗装の外周にだけ残る）。carve の半幅は、斜めのセルでは車道の半幅と同じ倍率で縮める
+ROAD_PARTS += (Part("edge_curb", "bed", "road", _M_CURB,
+                    lambda t, k: box(0, 0, EDGE_CURB_H / 2, *t.size, EDGE_CURB_H), "edge_curb", "tile",
+                    carve=lambda t, k: (PAVED_HALF - EDGE_CURB_W) * t.hw / ROAD_HW),)
 
 
 def asphalt_skin(tag, lo, hi, spec=None, ramp=(0.35, 0.65), wear_t=1.0):

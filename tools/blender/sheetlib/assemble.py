@@ -72,6 +72,11 @@ class RoadTile:
                 out += [(d, u, LINE_W * 2) for d in dashes(path, dash=0.45)]
             elif kind and kind[0] == "stop":
                 out.append((path, u, STOP_LINE_W))
+            elif kind and kind[0] == "lane":
+                # 車線の境の破線（#525）。直線は中央線の破線と同じ周期と位相。折れ線（カーブ・分岐の腕）は道のりで同じ周期に切る
+                # （曲がり・分かれ道の形は pak256 の規格で未定）
+                cut = tile_dashes(path, CENTER_DASHES, CENTER_DASH_FRAC) if len(path) == 2 else _polyline_dashes(path)
+                out += [(d, u, LINE_W) for d in cut]
             elif kind and kind[0] == "cdash":
                 out += [(d, u, LINE_W) for d in tile_dashes(path, CENTER_DASHES, CENTER_DASH_FRAC)]
             elif kind and kind[0] == "cdash_wide":
@@ -79,6 +84,28 @@ class RoadTile:
             else:
                 out.append((path, u, LINE_W))
         return out
+
+
+def _polyline_dashes(path):
+    """折れ線の経路を、道のりで直線の破線と同じ周期（1 タイルの辺を CENTER_DASHES[0] 本）に分ける。"""
+    period = TILE / CENTER_DASHES[0]
+    pts = [Vector(p) for p in path]
+    out, t = [], 0.0  # t は経路の始点からの道のり
+    start, end = period * (1 - CENTER_DASH_FRAC) / 2, period * (1 + CENTER_DASH_FRAC) / 2  # 1 周期の中の線の範囲
+    for a, b in zip(pts[:-1], pts[1:]):
+        length = (b - a).length
+        if length < 1e-9:
+            continue
+        for j in range(int((t - end) // period), int((t + length) // period) + 1):
+            s0, s1 = max(j * period + start, t), min(j * period + end, t + length)
+            if s1 - s0 > 1e-6:
+                piece = [a.lerp(b, (s0 - t) / length), a.lerp(b, (s1 - t) / length)]
+                if out and (out[-1][-1] - piece[0]).length < 1e-6:
+                    out[-1].append(piece[1])
+                else:
+                    out.append(piece)
+        t += length
+    return out
 
 
 DIAG_TURN_K = 2 / math.sqrt(10)  # road_parts の ROAD_DIAG と同じ値（assemble は road_parts を読まない）
@@ -105,6 +132,26 @@ def _carve(ob, tile, w, k, transfer, mat, turns=False):
         bpy.data.objects.remove(cutter, do_unlink=True)
 
 
+def _trim_outside(obs, tile, w):
+    """平らな物（高さのある部品を除く）から、全部の経路に沿った半幅 w の帯の外を削る。消えた物は外して返す。"""
+    if not obs:
+        return obs
+    mat = obs[0].data.materials[0]
+    # 型は「大きな板から帯を抜いた残り」。板の厚みは、帯の型（_carve。z -1〜1）が貫く厚みにする
+    outside = mesh_object("outside", *box(0, 0, 0.0, tile.size[0] + 8, tile.size[1] + 8, 1.0), mat)
+    outside.hide_render = True
+    _carve(outside, tile, w, 1.0, False, mat)
+    out = []
+    for ob in obs:
+        boolean(ob, outside, use_self=False)
+        if ob.data.polygons:
+            out.append(ob)
+        else:
+            bpy.data.objects.remove(ob, do_unlink=True)
+    bpy.data.objects.remove(outside, do_unlink=True)
+    return out
+
+
 def _part_objects(part, paths, widths, skin, tile):
     """部品の物を作る（作った順に (番号, 物) を返す）。tile は道路の板・白線の部品が受ける RoadTile。"""
     k = widths.get(part.width, 1.0)
@@ -121,13 +168,14 @@ def _part_objects(part, paths, widths, skin, tile):
 
 
 def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=1, groups=("body",), ends=False, skin=None,
-             tile=None, half=None, half_over=None, path_opts=None, tall_pad=TALL_PAD):
+             tile=None, half=None, half_over=None, path_opts=None, tall_pad=TALL_PAD, paved=None):
     """部品を経路ごとに作り、乗っている基準面の分だけ動かし、slope(x,y)->z で傾け、タイルの外を切り落とす。
     widths は横幅の倍率（Part.width → 倍率。無いものは 1）。ends は経路の始点が行き止まりの端か（where="end" の部品を作る）。
     skin は材質の差し替え（部品の名前 → 材質。雪など）。
     道路: tile（RoadTile）を渡すと、where="tile" の板と "line" の白線を先に作る（板・白線・経路の部品の順）。
     half は斜めのタイルで残す半分を決める経路（切り抜いた後に、角の側の帯だけを残す。half_over は中心線を越えて残す幅）。
     tall_pad は高さのある部品をタイルの辺の外へ残す幅。
+    paved（無くてよい）は (舗装の半幅, 路面の板の半幅)（経路の横幅の倍率を掛けた後）。これより外を、坂を当てる前に削る（道路の paved_edge。#525）。
     path_opts（無くてよい）は経路の添字 → (widths, div) か (widths, div, 差し替え)。その経路だけ横幅の倍率と下げ幅を変える（カーブを斜めの絵で表す T字・十字の
     斜めの部分。diag_curves）。差し替え（部品の名前 → 部品）があれば、その経路だけ部品を差し替える（ラダー軌道の分岐の側のまくらぎ。AMI #67）。1 回の組み立てで全部の経路を作るので、部品の添字（pi）と分岐の通り道の削り（corridor）は全部の経路で合う"""
     skin = skin or {}
@@ -156,6 +204,10 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
             obs += _place(ob, part, i, paths, widths_of[i], moves_of[i], widths_of if path_opts else None)
             if path_opts and obs and obs[-1] is ob:
                 ob["diag"] = i in path_opts
+    if paved is not None:
+        w, w_asphalt = paved  # 舗装の端と、路面の板（asphalt）の端
+        slab = [ob for ob in obs if ob.get("pname") == "asphalt"]
+        obs = _trim_outside([ob for ob in obs if ob.get("pname") != "asphalt"], tile, w) + _trim_outside(slab, tile, w_asphalt)
     for ob in obs:
         if slope:
             apply_slope(ob, slope)

@@ -100,6 +100,9 @@ from .road_parts import (  # noqa: F401
     DIAG_EDGE,
     EDGE_LINE,
     CENTER_DASHES_WIDE,
+    CENTER_GAP,
+    LANE_LINE,
+    PAVED_HALF,
     EXPWY_WALL_H,
     EXPWY_WALL_U,
     EXPWY_WALL_W,
@@ -155,19 +158,32 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
     if prof is None:
         prof = ROAD_PROFILES["street" if sidewalk else "expressway"]
     groups = groups or prof["groups"]
-    tile = RoadTile(paths, lines, corners, size if isinstance(size, tuple) else (size, size), hw, curb_w, wear_paths or ())
+    tile = RoadTile(paths, lines, corners or (), size if isinstance(size, tuple) else (size, size), hw, curb_w, wear_paths or ())
     # 車線の倍率: 斜め（scale が 1 でない）は直線の 1/√2（タイルの辺で直線の車線と同じ点を通る）
     widths = {"road": scale, "lane": 1.0 if scale == 1.0 else DIAG_EDGE}
     skin = dict(prof["skin"], **(skin or {}))
+    # 舗装の端（paved_edge）と、その縁石（road_curb）。半幅は車道の型と同じ倍率（斜めは直線の 1/√2）
+    paved = PAVED_HALF * (hw / ROAD_HW) * widths["road"] if prof.get("paved_edge") else None
+    if prof.get("road_curb"):
+        if paved is None:
+            raise SystemExit("[road_sheet] road_curb は paved_edge と一緒に使う")
+        groups = tuple(groups) + ("edge_curb",)
+        if "curb" in skin:  # 雪の絵・色の差し替えは歩道の縁石と同じ
+            skin.setdefault("edge_curb", skin["curb"])
+    if paved is not None:
+        # 雪の絵は路面の板を内で切り、切り口の縦の面（影の色の暗い 1 行になる）を雪の板で隠す（snow_recess と同じ。#360）
+        paved = (paved, paved - (ROAD_SNOW_ASPHALT_RECESS if "snow" in groups else 0.0))
     main = groups if wear_paths is None else tuple(g for g in groups if g != "weathering")
     obs = assemble(ROAD_PARTS, paths, datums, slope, clip, widths, div, main, ends,
-                   skin=skin, tile=tile, half=half, half_over=half_over, **({} if tall_pad is None else {"tall_pad": tall_pad}))
+                   skin=skin, tile=tile, half=half, half_over=half_over, paved=paved,
+                   **({} if tall_pad is None else {"tall_pad": tall_pad}))
     if wear_paths is not None and "weathering" in groups:
         # 斜めの直線の走行跡（WearPath.diag）は、斜めのセルと同じ幅の倍率で別に組む
         straight_w = [p for p in wear_paths if not getattr(p, "diag", False)]
         diag_w = [p for p in wear_paths if getattr(p, "diag", False)]
         for ps, wd in ((straight_w, widths), (diag_w, {"road": ROAD_DIAG, "lane": DIAG_EDGE})):
             if ps:
+                # 走行跡は舗装の中に置く寸法にする（paved_edge でも削らない）
                 obs += assemble(ROAD_PARTS, ps, datums, slope, clip, wd, div, ("weathering",), skin=skin, half=half,
                                 half_over=half_over)
     return obs
@@ -202,6 +218,7 @@ def _road_sheet(style="street"):
     snow_skin: 雪の絵の材質の差し替え（部品の名前 → 材質）。ROAD_SNOW_SKIN（歩道・縁石と路肩の雪 snowbank）に重ねる。坑口（tunnel_sheet）も使う
     mat_skin: 材質の名前（material() に渡す名前）→ 材質を返す関数。壁・基盤・躯体・橋脚など、部品の名前の skin で届かない材質を替える
         （road_sheet が core の named_materials で入れる。坑口も使う）
+    lane_line・paved_edge・road_curb と center の "double": 片側 2 車線の形（tools/README.md の「片側 2 車線の道路の形」。#525）
     center: 中央線の種類。"solid"（実線。既定）・"dash"（破線。区切りはタイルの辺。tile_dashes）・"dash_wide"（広い破線。#257）・None（中央線なし）
     switches: 真なら分岐の絵（OTRP の switch 画像。dat の image[nse1]〜image[nsew2]）を行 2・3 の列 10〜14 に描く（シートは 15 列）。
         expressway（歩道なし）の道路だけ。絵の中身は下の switch_lines
@@ -241,16 +258,31 @@ def _road_sheet(style="street"):
     arc_se = arc((half, -half), 90, 180)
     sn, we = straight(S, N), straight(W, E)
     center_kind = prof.get("center", "solid")
-    if center_kind not in ("solid", "dash", "dash_wide", None):
-        raise SystemExit(f"[road_sheet] {style}: center は solid・dash・dash_wide・None のどれか: {center_kind}")
+    if center_kind not in ("solid", "double", "dash", "dash_wide", None):
+        raise SystemExit(f"[road_sheet] {style}: center は solid・double・dash・dash_wide・None のどれか: {center_kind}")
+    lane_line = prof.get("lane_line", False)
+    if (prof.get("paved_edge") or prof.get("road_curb")) and (walls_ := prof.get("walls")):
+        raise SystemExit(f"[road_sheet] {style}: paved_edge・road_curb は壁の無い地上の道路だけ（walls={walls_}）")
+    # 形を作っていない組み合わせは、崩れた絵を出さずに止める（#525）
+    if (prof.get("paved_edge") or prof.get("road_curb")) and not expwy:
+        raise SystemExit(f"[road_sheet] {style}: paved_edge・road_curb は expressway の描き分けだけ")
+    if (center_kind == "double" or lane_line or prof.get("paved_edge")) and (
+            prof.get("switch_diag") or prof.get("ex_switches")):
+        raise SystemExit(f"[road_sheet] {style}: double・lane_line・paved_edge は switch_diag・ex_switches を false にする")
+    if lane_line and prof.get("curve"):
+        raise SystemExit(f"[road_sheet] {style}: lane_line は curve の無い描き分けだけ（曲がりの破線は未対応）")
 
-    def center(p, u=0.0):
+    def center(p, u=0.0, k=1.0):
         """中央線（無しなら空）。破線は区切りをタイルの辺にそろえる。広い破線（dash_wide。高速道路。線が長くすき間も広い。CENTER_DASHES_WIDE・CENTER_DASH_FRAC_WIDE）"""
+        # lane_line なら、中央線の両側に車線の境の破線も引く（#525）。k は横の距離の倍率（斜めのセル）
+        lanes = [(p, u + s * LANE_LINE * k, "lane") for s in (-1, 1)] if lane_line else []
         if center_kind is None:
-            return []
+            return lanes
+        if center_kind == "double":
+            return [(p, u - CENTER_GAP * k), (p, u + CENTER_GAP * k)] + lanes
         if center_kind == "dash_wide":
-            return [(p, u, "cdash_wide")]
-        return [(p, u, "cdash")] if center_kind == "dash" else [(p, u)]
+            return [(p, u, "cdash_wide")] + lanes
+        return ([(p, u, "cdash")] if center_kind == "dash" else [(p, u)]) + lanes
 
     both = lambda p: [(p, -EDGE_LINE)] + center(p) + [(p, EDGE_LINE)]  # 両側の白線と中央線
     # 行き止まり: 車道は奥の歩道の手前（両脇の歩道と同じ幅を残す）まで
@@ -460,8 +492,16 @@ def _road_sheet(style="street"):
                 paths = [sn, we] if base_name == "nsew" else [sn if "ns" in base_name else we]
                 jobs[(2, 10 + col)] = (f"{base_name}1", paths, lines1, None)
                 jobs[(3, 10 + col)] = (f"{base_name}2", paths, lines2, None)
+    if expwy and prof.get("paved_edge"):
+        # 舗装の端がある道路は、分岐・分岐の絵の路面を枝の経路まで作る（本線だけだと、枝の舗装が舗装の端で切れる。#525）
+        branched = {"nse": [sn, straight(O, E)], "new": [we, straight(O, N)], "nsw": [sn, straight(O, W)],
+                    "sew": [we, straight(O, S)]}
+        for pos_, job in list(jobs.items()):
+            base_name = job[0].rstrip("12")
+            if base_name in branched:
+                jobs[pos_] = (job[0], branched[base_name], *job[2:])
     walls = prof.get("walls")
-    wall_sheet, write_walls, wall_only = prof.get("wall_sheet"), prof.get("write_walls", True), prof.get("wall_only", False)
+    wall_sheet, write_walls, wall_only =prof.get("wall_sheet"), prof.get("write_walls", True), prof.get("wall_only", False)
     if walls:
         # 側壁の版: 分岐は枝の経路も通す（壁を枝の口で開ける。白線はそのまま）。行き止まりは、閉じた側の辺の手前に端の壁を立てる
         # （経路の始点を壁の内側に置く。端の壁は経路の始点の奥に立つ）
@@ -706,7 +746,7 @@ def _road_sheet(style="street"):
                 # 路側の白線も、経路（画素の行の境）からの距離を「整数 + 0.5」px に丸めて1行に収める（約 0.3px 内へ）。
                 # 縦向きの斜め（sw・ne）はそのままで列に収まる。両方を同時に収める EDGE_LINE は無い
                 e = (math.floor(EDGE_LINE * DIAG_EDGE * DIAG_PX) + DIAG_HALF_PX) / DIAG_PX / ROAD_DIAG
-            lines = [(path, -e)] + center(path, c) + [(path, e)]
+            lines = [(path, -e)] + center(path, c, k) + [(path, e)]
             return build_road([path], lines, scale=ROAD_DIAG,
                               half=path if cut_half else None, hw=ROAD_HW * k, curb_w=CURB_W * DIAG_EDGE, half_over=over, **kw)
 
@@ -1817,6 +1857,9 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
     expwy = kind == "expressway"
     prof = None if expwy else TRACK_PROFILES[profile]  # 道路の坑口は線路の描き分けを使わない
     road_prof = (ROAD_PROFILES[road_profile] if isinstance(road_profile, str) else road_profile) if expwy else None
+    if road_prof is not None:
+        # 坑内は路面の板がタイル全面にある前提（床を置かない）なので、舗装の端では削らない（#525）
+        road_prof = {k: v for k, v in road_prof.items() if k not in ("paved_edge", "road_curb")}
     parts = None if expwy else track_sheet_parts(prof)
     # 高速道路: iss の都市高速の坑口（tunnel/road。タイルいっぱいの箱と口の上の名板）が手本。穴は両側の壁の内側まで広げる。
     # 道路は地面の菱形より 1px 下に描く（ROAD_CY）。持ち分も同じだけ下げ、隣の道路と同じく spill は 0
