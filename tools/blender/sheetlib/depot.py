@@ -353,7 +353,7 @@ def building_sheet(sheet, build, work, layouts=4, snow=True, floor_post=None, po
     make_sheet(cells, 2 * len(seasons), layouts + 1, sheet)
 
 
-# 車庫の種類ごとの入口の幅。箱の大きさと入口の高さ（DOOR_PX）は全部の種類で同じ。道路はバス・トラックが入る幅の広い入口
+# 車庫の種類ごとの入口の幅。箱の大きさは全部の種類で同じで、入口の高さも既定は同じ（DOOR_PX）。道路はバス・トラックが入る幅の広い入口
 _DOOR_WIDTHS = {
     "rail": 3.4,
     "tram": 3.2,
