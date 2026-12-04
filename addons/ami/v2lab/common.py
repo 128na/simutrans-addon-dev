@@ -22,6 +22,8 @@ SUPER = 4              # この倍率で描いてから面積で縮める（細�
 # 道床を地面より下に描くと直線と斜めの境に楔が残り、レールの頭を上げると路面軌道との継ぎ目に段が出る）
 GAUGE_HALF = 0.75      # レールの中心（直線・曲がり・行き止まり。斜めは rail_offset）
 RAIL_TOP = 0.0         # レールの頭（車輪の下端）= 地面の高さ
+RAIL_SIDE_Z = -0.001   # 分岐と近い斜めの側面の帯の高さ。経路が交わる所で、頭の帯が上になる（ほかのセルは 0。ずらすと画素が変わる）
+LAYER_STEP = 0.0005    # 分岐と近い斜めで重なる経路の高さの差（同じ高さの面が重なって斑にならないように）
 BUFFER_FOOT = -0.005   # 車止めの柱の下端
 SLEEPER_HALF = 1.4     # まくらぎの長さの半分
 SLEEPER_TOP = -0.006
@@ -74,7 +76,31 @@ PATHS.update({
 # 2 辺には直線と同じ向き・同じ断面で入る。値は円の中心。PATHS には始点と終点を入れる
 CURVES = {"c_sw": (-_H, -_H), "c_se": (_H, -_H), "c_nw": (-_H, _H), "c_ne": (_H, _H)}
 PATHS.update({"c_sw": (_S, _W), "c_se": (_S, _E), "c_nw": (_W, _N), "c_ne": (_E, _N)})
-CELLS = tuple(PATHS)
+# 分岐と近い斜めのセル（dat のキーの名前）→ (道床を置く経路, まくらぎとレールを置く経路)。経路は PATHS の名前で、
+# 先に書いた経路ほど重なりの上に描く（直線を先に）。分岐の絵（<名前>1・2。OTRP の switch 画像）は、道床は元の T字・十字のまま、
+# まくらぎとレールだけを直線と片側の曲がりにする（並びは tools/blender/sheetlib の switch_arcs と way-addon.md の 9.2）
+_TEES = {"nse": ("ns", "c_ne", "c_se"), "new": ("ew", "c_ne", "c_nw"),
+         "nsw": ("ns", "c_sw", "c_nw"), "sew": ("ew", "c_sw", "c_se")}
+_CROSS = ("ns", "ew", "c_sw", "c_nw", "c_ne", "c_se")
+JUNCTIONS = {name: (paths, paths) for name, paths in _TEES.items()}
+JUNCTIONS["nsew"] = (_CROSS, _CROSS)
+for _name, (_through, _a, _b) in _TEES.items():
+    JUNCTIONS[_name + "1"] = (_TEES[_name], (_through, _a))
+    JUNCTIONS[_name + "2"] = (_TEES[_name], (_through, _b))
+JUNCTIONS["nsew1"] = (_CROSS, ("ns", "ew", "c_sw", "c_ne"))
+JUNCTIONS["nsew2"] = (_CROSS, ("ns", "ew", "c_nw", "c_se"))
+# 近い斜め（dat の diagonal[close1]・[close2]）: 斜め 2 本が 1 つのタイルに入る
+JUNCTIONS["close1"] = (("d_nw", "d_se"), ("d_nw", "d_se"))
+JUNCTIONS["close2"] = (("d_ne", "d_sw"), ("d_ne", "d_sw"))
+CELLS = tuple(PATHS) + tuple(JUNCTIONS)
+
+
+def bed_paths(cell):
+    return JUNCTIONS[cell][0] if cell in JUNCTIONS else (cell,)
+
+
+def track_paths(cell):
+    return JUNCTIONS[cell][1] if cell in JUNCTIONS else (cell,)
 
 
 def is_end(cell):
