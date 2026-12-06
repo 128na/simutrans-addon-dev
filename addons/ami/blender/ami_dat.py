@@ -343,8 +343,9 @@ def tunnel_dat_text(name, base, sheet):
     return NL.join(out) + NL
 
 
-def dat_text(name, sheet, donor=False):
-    """way の dat。donor なら分岐の追加画像の提供用の物（名前 + DONOR_SUFFIX。1・2 の 10 枚のキーが EX_CELLS を指す）"""
+def dat_text(name, sheet, donor=False, front=None):
+    """way の dat。donor なら分岐の追加画像の提供用の物（名前 + DONOR_SUFFIX。1・2 の 10 枚のキーが EX_CELLS を指す）。
+    front は手前の絵（frontimage）を持つか。None なら FRONT_WAYS にある物（別の名前で描く側は True を渡す。#532）"""
     v = VALUES[name]
     out = _head(
         f"# AMI: {name}（CC BY 4.0）。{v['speed']} km/h。シートは blender/render.py が描く"
@@ -352,7 +353,8 @@ def dat_text(name, sheet, donor=False):
         "way", f"{name}{DONOR_SUFFIX if donor else ''}", v["intro_year"],
         after=[*_way_values(v, topspeed=v["speed"]), f"system_type={catalog.system_type(name)}",
                f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
-    front = name in FRONT_WAYS
+    if front is None:
+        front = name in FRONT_WAYS
     snow_rows = sheet_rows.CANAL_SNOW_ROWS if name in (catalog.CANAL, catalog.CANAL_SCENIC) else sheet_rows.way_snow_rows(front)
     if name in catalog.UNDERGROUND_ROADS:
         snow_rows = 0  # 地下の道路（#478）は雪が積もらない: 雪の絵のキーも夏のセルを指す
