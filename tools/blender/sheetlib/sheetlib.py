@@ -41,6 +41,7 @@ from .core import (  # noqa: F401
     arc,
     boolean,
     box,
+    baked_walls,
     check_profile_keys,
     clear_models,
     clip_to_tile,
@@ -227,6 +228,7 @@ def _road_sheet(style="street"):
         （nsew1 は南北が優先、nsew2 は東西が優先。下の priority_lines）。無ければ、nsew1 は南北の中央線と点線、nsew2 は線なし
     open_cross: 真なら通常の十字（nsew）を、交差点の中に白線を通さない開いた十字にする
         （どちらも優先道路に見せない）。無ければ、東西の中央線と両側の点線（高速道路の十字の作り）
+    open_tee: 真なら通常の T字を、開いた十字と同じ見た目にする（交差点の中の線は枝の無い側の実線だけ。open_cross が要る。#525）
     corner_arcs: 真なら分岐の絵（T字・十字・1・2・優先道路の十字）で、隣り合う腕の路側線を角で円弧（EDGE_CORNER_R）でつなぐ
     switch_diag: 真なら switch_ruts の轍の枝を、カーブでなく斜めの直線にする（線路の diag_curves と同じ。高速道路だけ。#205）
     curve: expressway（歩道なし）の道路で、カーブのセル（行 2 の列 5〜8）を描く形（#259）。"arc" は 4 分の 1 の円弧（路面軌道と同じ。
@@ -249,6 +251,8 @@ def _road_sheet(style="street"):
         （AMI の道路の地上の基盤の版。#360）
     lower と solid を両方持つ橋は、平らなセルだけ持ち分を下へ広げる（端の坂と坂から始まる端は広げない。track_sheet と同じ）"""
     prof = ROAD_PROFILES[style]
+    if prof.get("bake_walls"):
+        prof = baked_walls(prof)
     expwy = prof.get("expressway", False)
     prefix, groups = prof["prefix"], prof["groups"]
     half = TILE / 2
@@ -270,6 +274,8 @@ def _road_sheet(style="street"):
     if (center_kind == "double" or lane_line or prof.get("paved_edge")) and (
             prof.get("switch_diag") or prof.get("ex_switches")):
         raise SystemExit(f"[road_sheet] {style}: double・lane_line・paved_edge は switch_diag・ex_switches を false にする")
+    if prof.get("open_tee") and not (expwy and prof.get("open_cross")):
+        raise SystemExit(f"[road_sheet] {style}: open_tee は expressway で open_cross の描き分けだけ")
     if lane_line and prof.get("curve"):
         raise SystemExit(f"[road_sheet] {style}: lane_line は curve の無い描き分けだけ（曲がりの破線は未対応）")
 
@@ -411,6 +417,15 @@ def _road_sheet(style="street"):
                 cross += corner(AX[a], AX[b])
             for a in "nesw":
                 cross += arm_center(AX[a])
+        if prof.get("open_tee"):
+            def tee(n):
+                """開いた十字と同じ見た目の T字（#525）: 枝の無い側の実線、2 つの角の路側線、3 本の腕の口までの中央線（と車線の線）"""
+                branch, main = tee_axes[n]
+                back = {"n": "s", "s": "n", "e": "w", "w": "e"}[main]
+                out = [(tees[n][0], tees[n][1])] + corner(AX[branch], AX[main]) + corner(AX[branch], AX[back])
+                for a in (branch, main, back):
+                    out += arm_center(AX[a])
+                return out
         jobs.update({
             (0, 5): ("s", [sn], both(sn), None),
             (0, 6): ("w", [we], both(we), None),
@@ -717,7 +732,8 @@ def _road_sheet(style="street"):
             if wfront:
                 wcells[(pos[0] + WALL_FRONT_ROW, pos[1])] = wfront
         elif any(ob.get("tall") for ob in obs):
-            cells[(pos[0] + row0, pos[1])], front = render_layers(cname, obs, True, exits_of(name), slope, ROAD_CY, 0,
+            # 手前の絵を持たない物（front_row が無い）は、高さのある部品を奥の絵に重ねる（線路と同じ。#532）
+            cells[(pos[0] + row0, pos[1])], front = render_layers(cname, obs, "front_row" in prof, exits_of(name), slope, ROAD_CY, 0,
                                                                   WALL_RISE, solid, lower, side=side,
                                                                   frame=near_frame(name, paths))
             if front:
@@ -985,6 +1001,8 @@ def track_sheet(profile="new"):
 
 def _track_sheet(profile="new"):
     prof = TRACK_PROFILES[profile]
+    if prof.get("bake_walls"):
+        prof = baked_walls(prof)
     # prof["mono_gate"]（無くてよい）: 跨座式の高架の版の柱を、片側の脚と腕（cell_fills）でなく門型にする（#525）
     cell_fills = prof.get("cell_fills", ())
     if prof.get("mono_gate"):
@@ -1141,6 +1159,8 @@ def _track_sheet(profile="new"):
     # 雪の絵は下の 4 行に同じ並びで置く（dat の image[..][1]）。汚れは、雪の絵では雪の上の汚れ（灰色）に差し替える
     # 行の並び: 奥の絵 4 行 →（手前の絵 4 行）→ 雪の奥の絵 4 行 →（雪の手前の絵 4 行）
     block = way_snow_rows("front_row" in prof)
+    # prof["diag_widths"]（無くてよい）: 斜めの部分の横幅の倍率を替える（Part.width の名前 → 倍率。指定の無い名前は DIAG_WIDTHS のまま。#532）
+    diag_widths = {**DIAG_WIDTHS, **prof.get("diag_widths", {})}
     # prof["wall_sheet"]（無くてよい）: 壁を way の絵に焼き込まず、この名前の way-object のシートに分ける（AMI の基盤の版と壁。ADR 0003）。
     # way のシートには壁を除いた本体（基盤は壁の位置で止まる）を、壁のシートには壁だけを描く
     wall_sheet = prof.get("wall_sheet")
@@ -1159,7 +1179,7 @@ def _track_sheet(profile="new"):
             # diag_curves のカーブのセル（curve_cells）は斜めのセルと同じ形
             shape = name.replace("curve_", "diag_") if diag_of and name.startswith("curve_") else name
             div = 2 if shape in ("diag_nw", "diag_se", "close1") else 1
-            widths = DIAG_WIDTHS if shape.startswith(("diag_", "close")) else None
+            widths = diag_widths if shape.startswith(("diag_", "close")) else None
             # 架線の柱・梁（catenary_support）は経路ごとには作らない（分岐・十字に経路ごとの門を作らない。トロリ線は全部の経路）。
             # 分岐・十字は下で、通り抜ける直線にだけ作る
             cell_grp = grp if len(paths) == 1 else tuple(g for g in grp if g != "catenary_support")
@@ -1175,7 +1195,7 @@ def _track_sheet(profile="new"):
             def build(ps, pths):
                 # diag_curves の斜めの部分は、斜めのセルと同じ幅・下げ幅で組む（同じ assemble の中で、経路ごとに変える）
                 # prof["diag_replace"]（無くてよい）: 斜めの部分だけ部品を差し替える（部品の名前 → 部品。ラダー軌道の分岐の側のまくらぎ。AMI #67）
-                opts = {i: (DIAG_WIDTHS, 2 if diag_of[id(p)] in ("diag_nw", "diag_se") else 1, prof.get("diag_replace", {}))
+                opts = {i: (diag_widths, 2 if diag_of[id(p)] in ("diag_nw", "diag_se") else 1, prof.get("diag_replace", {}))
                         for i, p in enumerate(pths) if id(p) in diag_of}
                 out = assemble(ps, pths, prof["datums"], slope, **dict(kw, path_opts=opts or None))
                 # prof["cell_fills"]（無くてよい）: セルの経路全部から作る部品。(部品, make) の組で、make(経路の一覧) が形（path, k → 形）か
@@ -1192,7 +1212,7 @@ def _track_sheet(profile="new"):
                         continue
                     # 直線と斜めの層の間にできる三角のすき間を、層の上面の凸包で埋める（pak128 標準の T字・十字と同じ）。
                     # 部品の名前のままにして、材質の差し替えとレイアウト検証用モードの色をそのまま使う
-                    k_diag = DIAG_WIDTHS.get(layer.width, 1.0)
+                    k_diag = diag_widths.get(layer.width, 1.0)
                     fill = replace(layer, shape=bed_fill_shape(pths, {i: k_diag for i in diag_of}, spec))
                     out += assemble([fill], pths[:1], prof["datums"], slope, **dict(kw, widths=None))
                 return out
