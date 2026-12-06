@@ -65,6 +65,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
   - `priority_cross`: 十字の分岐の絵（`nsew1`・`nsew2`）を、優先道路のある十字にする（`nsew1` は南北、`nsew2` は東西が優先。従道路に停止線。`road_sheet` の `priority_lines`）
   - `drive_left`: `priority_cross` の停止線の通行の側。真（既定）は左側通行、偽は右側通行
   - `open_cross`: 通常の十字を、交差点の中に白線を通さない開いた十字にする。無ければ、東西の中央線と両側の点線（blender-poc の高速道路の十字）
+  - `open_tee`: 通常の T字を、開いた十字と同じ見た目にする（全部の腕の中央線・車線の線を口で切り、角の路側線と枝の無い側の実線だけ。#525）。`expressway` で `open_cross` の描き分けだけで、ほかは止まる。壁のある版の T 字の白線にも効く（見た目は未確認）。分岐の絵（1・2）と追加画像は変わらないので、分岐の絵を dat に入れる道路では、本体が自動で選ぶ「1」の T 字は開いた見た目にならない
   - `corner_arcs`: 分岐の絵（T字・十字・1・2・優先道路の十字）で、隣り合う腕の路側線を角で円弧（`road_parts.EDGE_CORNER_R`）でつなぐ
   - 壁を way-object に分ける版（AMI の道路の壁・基盤の版・高架・橋。#22）のキー。意味は線路の同じ名前のキーと同じ（下の「壁を way-object に分けるためのキー」「高架と橋脚」）: `wall_sheet`・`write_walls`・`wall_only`・`curve_cells`・`elev_body`（躯体の深さ `body_d`、壁の外の面から内へ止める幅 `body_inset`、材質 `body_mat`。既定は高架の `ELEV_BODY_D`・`ELEV_BODY_INSET`・`_M_ELEV_BODY`。橋の桁は `body_inset=0` と桁の材質）・`pier_box`（橋の柱。無ければ POC の橋の柱）。`wall_sheet` の坂のセルは、`build_road` の `tall_pad` で壁をタイルの外へ `SLOPE_WALL_PAD` だけ残す（線路と同じ）
   - `switches` 以外のこの 5 つは、AMI の道路の分岐の絵の作り（記録 [2026-11-20_ami-road-switch-design](../docs/records/2026-11-20_ami-road-switch-design.md)）。AMI は今、分岐の絵を dat に入れていないが、シートには描く
