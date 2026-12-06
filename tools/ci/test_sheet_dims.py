@@ -52,6 +52,20 @@ class SheetDimsTest(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(SystemExit):
                 self.reload_with({"rail.in": bad})
 
+    def test_negative_stops(self):
+        for key in ("rail.in", "road.half", "rail.sleeper_pitch", "crossing.gate_in", "rail.foot", "unknown.key"):
+            with self.subTest(key=key), self.assertRaises(SystemExit):
+                self.reload_with({key: -0.1})
+
+    def test_zero_stops_except_zero_ok_keys(self):
+        for key in ("rail.sleeper_pitch", "road.line_w", "wall.h"):
+            with self.subTest(key=key), self.assertRaises(SystemExit):
+                self.reload_with({key: 0})
+        self.reload_with({key: 0 for key in sheet_dims.ZERO_OK_KEYS | sheet_dims.SIGNED_KEYS})
+
+    def test_signed_keys_accept_negative(self):
+        self.reload_with({"canal.water_z": -1.19, "canal.wall_bottom": -1.85})
+
     def test_dim_is_not_called_inside_functions(self):
         """check() は import の後に呼ぶので、関数の中で読むキーは「どの寸法でもないキー」で止まる"""
         root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")

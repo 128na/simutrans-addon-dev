@@ -11,6 +11,7 @@ from .core import Part, TILE, _SNOW, box, merge, sweep
 from .track_parts import (
     RAIL_IN,
     RAIL_OUT,
+    RAIL_Z0,
     TRACK_EXTRAS,
     TRACK_PARTS,
     TRACK_WEAR,
@@ -56,7 +57,8 @@ FASTENER_ACROSS = 0.34  # 線路を横切る幅
 # 1/2 の画面（本体がタイルの原点にそろえた 2×2 で平均する）で、締結装置の並びが粒に見えないようにする（AMI #89、2026-11-21、ユーザーの決定）。
 # 斜め・カーブ・行き止まりは変えない（斜めのセルの粒はもともと出ず、変えると等倍の締結装置が見えにくくなった）
 FASTENER_ACROSS_STRAIGHT = 0.26
-FASTENER_Z0, FASTENER_Z1 = SLAB_Z1, 0.20   # 下面はスラブの上面、上面はレールの下面より少し上
+# 下面はスラブの上面、上面はレールの下面より少し上（rail.foot に追従。下げすぎても高さは負にしない）
+FASTENER_Z0, FASTENER_Z1 = SLAB_Z1, max(SLAB_Z1 + 0.001, 0.20 + (RAIL_Z0 - 0.19))
 RAIL_CENTRE = (RAIL_IN + RAIL_OUT) / 2
 
 # ---------------------------------------------------------------- 色

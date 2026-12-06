@@ -12,6 +12,16 @@ import os
 
 UNIT_M = 2.64  # 描く道具の 1 単位の長さ（m）。タイル 1 辺 = 10 単位 = 26.4m
 
+# 値の符号。ここに無いキーは正の数だけ（長さ・幅・間隔・位置の 0 や負は、形が壊れるか黙って裏返る）
+SIGNED_KEYS = frozenset({"canal.water_z", "canal.wall_bottom"})  # 地面より下の高さ（負が普通）
+ZERO_OK_KEYS = frozenset({  # 0 で「無し」「ぴったり」になるキー
+    "rail.foot", "rail.sleeper_z", "rail.sleeper_first",
+    "road.curb_w", "road.sidewalk_h", "road.edge_curb_h", "road.center_gap", "road.corner_r",
+    "tram.groove_w", "tram_catenary.arm_over", "crossing.gate_in", "crossing.flange_w",
+    "elevated.body_d", "elevated.body_inset", "elevated.body_diag_inset",
+    "pier_gate.beam_embed", "pier_gate.beam_show", "canal.coping_t",
+})
+
 
 def load(path):
     """設定のファイルを読んで {キー: 値（m）} にする。path が空なら空の辞書"""
@@ -24,6 +34,12 @@ def load(path):
     bad = [k for k, v in values.items() if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)]
     if bad:
         raise SystemExit(f"[dims] {path}: 値が数（m）でないキー: {' '.join(bad)}")
+    negative = [k for k, v in values.items() if v < 0 and k not in SIGNED_KEYS]
+    if negative:
+        raise SystemExit(f"[dims] {path}: 負の値にできないキー: {' '.join(negative)}")
+    zero = [k for k, v in values.items() if v == 0 and k not in SIGNED_KEYS | ZERO_OK_KEYS]
+    if zero:
+        raise SystemExit(f"[dims] {path}: 0 にできないキー: {' '.join(zero)}")
     return values
 
 
