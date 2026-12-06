@@ -47,7 +47,8 @@ PATH = os.environ.get("SHEET_DIMS", "")
 VALUES = load(PATH)
 _READ = set()
 # アドオンの入口だけが読むキー。ほかのアドオンの入口では読まれないが、綴りの違いではないので止めない（1 つの設定を共有できる）
-ADDON_KEYS = frozenset({"rail.ladder_beam_in", "rail.ladder_beam_out", "bridge.road_girder_d"})  # AMI の blender/render.py
+ADDON_KEYS = frozenset({"rail.ladder_beam_in", "rail.ladder_beam_out", "bridge.road_girder_d", "pier.road_across",
+                        "bridge.box_across", "bridge.box_along", "bridge.road_box_along"})  # AMI の blender/render.py
 
 if VALUES:
     print(f"[dims] 寸法を差し替える: {PATH}（{len(VALUES)} 個）", flush=True)
