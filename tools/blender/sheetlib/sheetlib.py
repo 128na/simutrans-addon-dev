@@ -129,6 +129,7 @@ from .assemble import (  # noqa: F401
     build_base,
     build_start_body,
 )
+from .monorail_parts import monorail_gate_fills
 from .road_ex import EX_TEES, center_paths, edge_lines, make_arm
 from .cells import (  # noqa: F401
     GROUND_CY,
@@ -1002,6 +1003,12 @@ def _track_sheet(profile="new"):
     prof = TRACK_PROFILES[profile]
     if prof.get("bake_walls"):
         prof = baked_walls(prof)
+    # prof["mono_gate"]（無くてよい）: 跨座式の高架の版の柱を、片側の脚と腕（cell_fills）でなく門型にする（#525）
+    cell_fills = prof.get("cell_fills", ())
+    if prof.get("mono_gate"):
+        if prof.get("band") != "elevated" or not any(p.name == "mono_beam" for p in prof.get("track_parts", ())):
+            raise SystemExit(f"[profile] {profile}: mono_gate は跨座式の高架の版（band='elevated' で桁が mono_beam）だけ")
+        cell_fills = monorail_gate_fills()
     half = TILE / 2
     N, S, E, W, O = (0, half), (0, -half), (half, 0), (-half, 0), (0, 0)
     up = lambda f: (lambda x, y: f(x, y))
@@ -1193,7 +1200,7 @@ def _track_sheet(profile="new"):
                 out = assemble(ps, pths, prof["datums"], slope, **dict(kw, path_opts=opts or None))
                 # prof["cell_fills"]（無くてよい）: セルの経路全部から作る部品。(部品, make) の組で、make(経路の一覧) が形（path, k → 形）か
                 # None を返す。部品の基準面の部品が ps にあるときだけ作る（分岐の絵の走行面の組には入れない）。路面軌道の T字のすき間埋め
-                for fpart, make in prof.get("cell_fills", ()):
+                for fpart, make in cell_fills:
                     if not any(p.datum == fpart.datum for p in ps):
                         continue
                     fshape = make(pths)

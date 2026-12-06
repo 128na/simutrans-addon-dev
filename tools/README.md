@@ -180,6 +180,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | `monorail.beam_w`・`beam_top` | 跨座式の桁の幅（2.24）・上面の高さ（1.85）。幅は懸垂式の桁も同じ |
 | `monorail.elev_beam_d` | 跨座式の高架の桁の深さ（4.22） |
 | `monorail.post`・`post_u`・`arm_d` | 高架と懸垂式の柱の太さ（1.85。腕の沿う向きの幅も同じ）・柱の中心の横位置（無ければ柱の面をタイルの辺に合わせる = 12.28）・跨座式と常電導リニアの腕の深さ（1.58。懸垂式の梁は固定）（頭に `monorail.`） |
+| `monorail.gate_inner`・`gate_inner_diag`・`gate_post`・`gate_beam_bottom` | 門型の柱（描き分けのキー `mono_gate` のときだけ効く）の、脚の内の面の経路の中心からの距離（12.0。斜めの門は `gate_inner_diag`、8.0）・脚の太さ（0.9）・梁の下面の高さ（地面から 7.6）（頭に `monorail.`） |
 | `monorail.susp_beam_bottom`・`susp_beam_top` | 懸垂式の桁の下面（7.39）・上面（10.82）の高さ |
 | `depot.wall_t`・`outset` | 車庫の壁の厚み（0.79）・壁の外の面をタイルの端から内へ下げる幅（0.26）（頭に `depot.`） |
 | `depot.<種類>.door_w` | 車庫の入口の幅（半幅でなく全幅）。種類は `rail` 8.98・`tram` 8.45・`road` 12.14・`monorail` 8.98・`maglev` 8.98・`canal` 18.48・`narrow` 7.92 |
@@ -194,7 +195,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 - `depot.outset` は 0.16 以上（下回ると柱形と枠がタイルの外へ出る）。`canal.water_half` + `coping_w` と `monorail.post_u` + `post` の半分は、13.2（タイルの辺）以下にする。
 - 車庫の床の抜き形と運河の車庫の水の色は、256 でも pak128 の `src/` の下の way の絵から取る。運河やモノレールの寸法を替えて 256 の車庫を描くときは、先に下の way を pak128 でも同じ設定で描く。
 - 常電導リニアの高架の桁の深さは `monorail.elev_beam_d` に追従しない。
-- 岸の道、1 タイルに 1 つの門型の柱のような今の道具に無い形は、キーでは作れない。
+- 岸の道のような今の道具に無い形は、キーでは作れない。跨座式の高架の門型の柱は、描き分けのキー `mono_gate`（下の「跨座式の高架の門型の柱」）で選ぶ。
 
 キーにしていない直書きの寸法と、その理由:
 
@@ -216,6 +217,16 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 - `road_curb: true`: 舗装の端に縁石を立てる（`paved_edge` が要る）。雪の絵の材質は、`skin`・`snow_skin` の `curb` と同じ。
 
 壁の無い地上の道路（`expressway: true` の描き分け）で使う。`paved_edge`・`road_curb` は壁のある版と `expressway` でない描き分けでは止まる。`paved_edge` を使うときは、路側の白線（`road.edge_line`）と走行跡を舗装の内側に指定する（既定の値のままだと白線が舗装の端で削れる）。トンネルの坑口（`tunnel_sheet`）はこの 4 つの形を描かない（中央線は実線 1 本）。曲がり・分かれ道の形は pak256 の規格で未定で、次の組み合わせは止まる: `double`・`lane_line`・`paved_edge` と `switch_diag`・`ex_switches`、`lane_line` と `curve`（手本は `curve` の無い `ami_road_trunk` で、`switch_diag`・`ex_switches` は `false` にする）。残りの形は [#525](https://github.com/128na/simutrans-addon-dev/issues/525)。
+
+### 跨座式の高架の門型の柱（描き分けのキー。#525）
+
+跨座式の高架の版の描き分け（`TRACK_PROFILES`。AMI の `ami_monorail_straddle_elev_<版>` の写し）に `mono_gate: true` を足すと、柱の側の版（front・center・back）の脚と腕の代わりに、桁の両側の脚と梁の門型を描く。どの版を写しても way の絵は同じになる（アイコンの印は版ごと）。書かなければ今の絵のまま。値は上の表の `monorail.gate_*`（既定は pak256 の規格の値）で替える。梁の上面は桁の下面に少し食い込むので、`monorail.elev_beam_d` を替えると脚と梁の上端も追従する。
+
+- 直線・坂・行き止まり・単独のタイルは、中央に 1 つ。
+- 曲がり（斜めの絵）は、毎タイル、2 つの辺の中点を結ぶ線の中央（斜めの桁の真下）に、桁に直交する向きで置く。斜めに続く線路では毎タイルで、向きがそろう。脚が縦につながって柵のように見える。脚の内は `gate_inner_diag`（8.0。規格の 12.0 は 1 タイルのセルに収まらず、片脚が切れる。タイルの中央から角まで約 9.3m なので、`gate_inner_diag` + `gate_post` は 9.3 以下にする）。単独の 90 度の曲がりの角にも短い門が立つ。
+- T字・十字は 1 タイルに 1 つで、出る辺の 1 つ（北・西・東・南の順に選ぶ）に置く。T字が東西に隣り合う並びでは、同じ継ぎ目に門が 2 つ並ぶことがある。pak256 の規格は直線しか決めていない。
+- 跨座式の高架でない描き分け（高架でない物、懸垂式・リニア・線路の高架）では止まる。
+- `gate_beam_bottom` は門の梁の上面（桁の下面への食い込みを含む高さ。既定の寸法で地面から約 8.7m。桁の上面ではない）より下に、`gate_inner` + `gate_post` は 13.2（タイルの辺）以下にする（道具は確かめない）。
 
 ## 描画が遅いとき
 
