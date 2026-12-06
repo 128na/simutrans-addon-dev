@@ -30,6 +30,7 @@ MONO_ARM_D = dim("monorail.arm_d", 0.6)  # 腕（柱の頭から桁の下へ渡�
 MONO_ARM_EMBED = 0.1      # 腕の上面を桁の下面より上へ食い込ませる高さ（桁に隠れる）
 # 門型の柱（描き分けのキー mono_gate。#525）。値は pak256 の規格（脚 12.0〜12.9m、梁の下面は地面から 7.6m）
 MONO_GATE_INNER = dim("monorail.gate_inner", 12.0 / UNIT_M)  # 脚の内の面の、経路の中心からの距離
+MONO_GATE_INNER_DIAG = dim("monorail.gate_inner_diag", 8.0 / UNIT_M)  # 斜め（桁に直交する向き）の門の、脚の内の面の距離。タイルに収める
 MONO_GATE_POST = dim("monorail.gate_post", 0.9 / UNIT_M)     # 脚の太さ（正方形の 1 辺。梁の沿う向きの幅も同じ）
 MONO_GATE_BEAM_BOT = dim("monorail.gate_beam_bottom", 7.6 / UNIT_M)  # 梁の下面の高さ（地面から）。上面は桁の下面に食い込む
 # 跨座式の桁の持ち分を上へ広げる行数（桁の上面は地面から 0.72 = 画面で約 6px。余りを含む。#375）
@@ -152,16 +153,19 @@ def _pier_geometry(paths, side, z_beam):
 def _gate_frames(paths):
     """門を立てる所: (桁の真下の点, 桁に沿う向き) の一覧。
     直線と行き止まり（出る辺が 1 つか、向かい合う 2 つ）はタイルの中央に 1 つ。曲がり（斜め）・T字・十字は規格に決まりが無い。
-    門は出る辺に置く（辺からは脚の太さの半分だけ内へ。斜めは中央に 1 つでは脚がタイルの外へ出る）。
-    曲がり（隣り合う 2 辺）は北の辺を持つタイルだけ北の辺に置く（斜めは 2 タイルに 1 つで向きがそろう。北の辺の無い曲がりには立たない）。
-    T字・十字などは、北・西・東・南の順で最初の辺に 1 つ"""
+    曲がり（隣り合う 2 辺）は、北の辺を持つタイルだけ、2 つの辺の中点を結ぶ線（斜めの桁の向き）の中央に、桁に直交する門を 1 つ置く
+    （斜めは 2 タイルに 1 つで向きがそろう。北の辺の無い曲がりには立たない。脚の内は MONO_GATE_INNER_DIAG。_gate_geometry）。
+    T字・十字などは、出る辺の 1 つ（北・西・東・南の順）に、辺から脚の太さの半分だけ内へ 1 つ"""
     half = TILE / 2
     supports = _supports(paths)
     edges = [(q, o) for q, o in supports if abs(abs(q.dot(o)) - half) < 0.01]
     if len(edges) < 2 or (len(edges) == 2 and edges[0][1].dot(edges[1][1]) < -0.5):
         return [(Vector((0, 0)), (edges or supports)[0][1])] if supports else []
     if len(edges) == 2 and abs(edges[0][1].dot(edges[1][1])) <= 0.5:
-        return [(q - o * (MONO_GATE_POST / 2), o) for q, o in edges if o.y > 0.5]
+        if not any(o.y > 0.5 for _, o in edges):
+            return []
+        (q1, _), (q2, _) = edges
+        return [((q1 + q2) / 2, (q2 - q1).normalized())]
     q, o = min(edges,key=lambda e: [(0, 1), (-1, 0), (1, 0), (0, -1)].index((round(e[1].x), round(e[1].y))))
     return [(q - o * (MONO_GATE_POST / 2), o)]
 
@@ -173,7 +177,9 @@ def _gate_geometry(c, o, z_beam):
     ground = -ELEV_STEPS * H
     beam_bot = ground + MONO_GATE_BEAM_BOT
     post_bot = ground - PIER_FOOT
-    a, b = MONO_GATE_INNER, MONO_GATE_INNER + MONO_GATE_POST
+    # 斜めの向き（桁に直交する門）は、脚がタイルの中に収まるよう狭い値（タイルの中央から角までは約 9.3m で、規格の 12.0m は収まらない）
+    inner = MONO_GATE_INNER_DIAG if abs(o.x) > 0.1 and abs(o.y) > 0.1 else MONO_GATE_INNER
+    a, b = inner, inner + MONO_GATE_POST
     o = Vector((o.x, o.y, 0))
     t = Vector((-o.y, o.x, 0))
     c = Vector((c.x, c.y, 0))
