@@ -34,7 +34,7 @@ ROAD_PROFILES = {}
 # 読むキーの全部で、読むキーを足すときはここにも足す。綴りの違うキーは黙って既定値になるので、check_profile_keys で止める
 TRACK_PROFILE_KEYS = frozenset("""
     anchor badge bake_walls band bed_fills cell_fills close cull_diag_wall_ends curve_cells curve_end_stubs cy datums diag_curve_cells
-    diag_curves diag_replace diag_widths elev_body end_from_edge ex_proto ex_switches fill_back_band front_row groups label lower mat_skin only parts pier_box piers
+    diag_curves diag_replace diag_widths elev_body end_from_edge ex_proto ex_switches fill_back_band front_row groups junction_no_shadow label lower mat_skin only parts pier_box piers
     ramp_body_under_base replace rise sheet skin snow snow_skin solid spill starts switches tall_pad track_parts wall_label
     wall_only wall_sheet walls write_walls""".split())
 
