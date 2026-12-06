@@ -301,7 +301,7 @@ def _depot_paint_floor(im, bare, way, water):
             for step in (1, -1):
                 inner &= np.roll(mask, step, axis)
         mask = inner
-    base =np.median(rgb[mask], axis=0) if water else np.array(DEPOT_FLOOR_RGB)
+    base = np.median(rgb[mask], axis=0) if water else np.array(DEPOT_FLOOR_RGB)
     noise = np.random.RandomState(500).randint(0, len(DEPOT_FLOOR_NOISE), (CELL // SCALE, CELL // SCALE))
     noise = np.array(DEPOT_FLOOR_NOISE)[noise].repeat(SCALE, 0).repeat(SCALE, 1)
     paint = floor & ~mask
