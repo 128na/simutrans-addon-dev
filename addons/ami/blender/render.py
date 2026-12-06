@@ -120,7 +120,8 @@ RAIL_IN, RAIL_OUT, RAIL_Z1 = dim("rail.in", 0.41), dim("rail.out", 0.55), dim("r
 RAIL_SIDE_RGB = (0.30, 0.19, 0.15)
 RAIL_HEAD_RGB = (0.92, 0.91, 0.88)
 # まくらぎの間を、まくらぎの上面の少し下まで砕石で埋める（ラウンド 2）。汚れの帯はその上に出す
-EMBED_TOP = R.SLEEPER_Z + R.SLEEPER_H / 2 - 0.012
+# AMI の道床の上面の高さ（寸法の設定 rail.ballast_h。指定が無ければまくらぎの上面の少し下）
+EMBED_TOP = dim("rail.ballast_h", R.SLEEPER_Z + R.SLEEPER_H / 2 - 0.012)
 # 汚れの帯（sheetlib の TRACK_WEAR）の色: 道床の色からの寄せ具合（無ければ sheetlib の値）と、道床の色から離す倍率。
 # 離す倍率 1.8 はラウンド 1、油（レールの間）の 0.5・1.0 はラウンド 4（黒い梯子に見えた）
 WEAR_T = {"oil": 0.5}
@@ -176,8 +177,10 @@ _BALLAST_PARTS = (
     R.Part("rail_head", "rail", "gauge", ("rail_head", RAIL_HEAD_RGB, 0.4, 0.0),
            R._strip_shape(RAIL_IN + 0.01, RAIL_OUT - 0.01, RAIL_Z1 + 0.001, 0.004)),
     R.Part("ballast_fill", "rail", "gauge", _old["ballast"].material,
-           lambda path, k: R.sweep(path, [(-_FILL_HALF * k, R.BALLAST_H - 0.01), (_FILL_HALF * k, R.BALLAST_H - 0.01),
-                                          (_FILL_HALF * k, EMBED_TOP), (-_FILL_HALF * k, EMBED_TOP)])),
+           # 道床（rail.ballast_h）が下面より低いときは作らない（断面が裏返る）
+           lambda path, k: None if EMBED_TOP <= R.BALLAST_H - 0.01 else R.sweep(
+               path, [(-_FILL_HALF * k, R.BALLAST_H - 0.01), (_FILL_HALF * k, R.BALLAST_H - 0.01),
+                      (_FILL_HALF * k, EMBED_TOP), (-_FILL_HALF * k, EMBED_TOP)])),
 )
 _BALLAST_SKIN = {"ballast": _BALLAST_STONE, "ballast_fill": _BALLAST_STONE,
                  "sleeper": R.track_noise("ami_track_sleeper", *SLEEPER_RGB, 5.0)}
@@ -224,6 +227,8 @@ def _beam_shape(path, k):
 
 def _tie_shape(path, k):
     z0 = _GAP_Z + 0.0015  # 暗い帯の上から梁の上面まで
+    if z0 >= _BEAM_Z1:  # 道床（rail.ballast_h）を梁の上面まで上げると継材は埋まる（高さが負の箱を作らない）
+        return None
     boxes = [R.box(p.x, p.y, (z0 + _BEAM_Z1) / 2, LADDER_TIE_W, (LADDER_BEAM[0] + 0.05) * 2 * k, _BEAM_Z1 - z0, rot=ang)
              for p, ang in R.along(path, LADDER_TIE_PITCH, LADDER_TIE_FIRST)]
     return R.merge(boxes) if boxes else None
@@ -421,7 +426,8 @@ for _n, _susp in catalog.MONORAIL_POWERS.items():
 # 跨座式の桁は高さのある部品（monorail_parts の tall）で、持ち分を上へ MONO_RISE 行広げる（#375）。
 # 懸垂式は上の dict(R.TRACK_PROFILES[MONORAIL_KEY], ...) が写すので、写し終えた後に跨座式の地上・高架だけに足す（電化は自分の rise を持つ）
 for _n in (catalog.MONORAIL, *catalog.MONORAIL_ELEVS):
-    R.TRACK_PROFILES[catalog.profile(_n)].update(rise=R.MONO_RISE, tall_pad=R.MONO_TALL_PAD)
+    # junction_no_shadow: T字・十字のセルでは桁が影を落とさない（曲がりの桁の影が直線の桁の側面に暗い三角で出た。#535）
+    R.TRACK_PROFILES[catalog.profile(_n)].update(rise=R.MONO_RISE, tall_pad=R.MONO_TALL_PAD, junction_no_shadow=("mono_beam", "mono_top"))
 
 # ---------------------------------------------------------------- 基盤の版と壁の way-object（ADR 0003。#16）
 # 基盤の版の way（ami_rail_ballast_base_<版>）は、通常の版の道床の下に基盤を敷き、基盤は壁の位置で止まる（壁の無い側はタイルの端まで）。

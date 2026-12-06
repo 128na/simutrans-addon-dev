@@ -44,7 +44,7 @@ from .core import (
     straight,
     sweep,
 )
-from .road_parts import _M_LINE, EDGE_LINE, LINE_TOP
+from .road_parts import _M_LINE, EDGE_LINE, LINE_TOP, LINE_W
 from .track_parts import RAIL_IN, RAIL_OUT, RAIL_Z1
 
 # ---- 踏板（線路に沿ってタイルの端から端まで。道路の路面の上に重ねる）
@@ -60,10 +60,10 @@ POST_SIDE = dim("crossing.post_side", 4.2)  # 柱の、道路の中心からの�
 POST_TRACK = dim("crossing.post_track", 2.4)  # 柱の、線路の中心からの距離（線路の道床の半幅 1.9 の外）
 POST_W, POST_H = 0.12, dim("crossing.post_h", 3.0)  # 警報機の柱の太さと高さ
 POST_STRIPE = 0.3          # 柱の黄黒の縞の長さ
-SIGN_Z = 2.75              # X 字の標識の中心の高さ
+SIGN_Z = dim("crossing.sign_z", 2.75 + (POST_H - 3.0))  # X 字の標識の中心の高さ（指定が無ければ柱の高さに追従）
 SIGN_L, SIGN_W, SIGN_T = 1.3, 0.22, 0.04  # X 字の板の長さ・幅・厚み
 SIGN_ANGLE = 30            # X 字の板の傾き（水平から、度）
-LAMP_Z = 2.15              # 赤い灯の高さ
+LAMP_Z = dim("crossing.lamp_z", 2.15 + (POST_H - 3.0))  # 赤い灯の高さ（指定が無ければ柱の高さに追従）
 LAMP_GAP = 0.32            # 2 灯の、柱の中心からの横の距離
 LAMP_SIZE = 0.2            # 灯の大きさ
 LAMP_PLATE = (0.95, 0.34, 0.04)  # 灯の背板（横・縦・厚み）
@@ -114,9 +114,11 @@ def _stop_lines(assemblies):
     return obs
 
 
-CENTER_ERASE_HALF = 0.3    # 中央線を消す帯の半幅（白線の半幅 0.075 と、縁のぼけ）
-CENTER_ERASE_REF = (0.35, 0.55)  # 白線の明るさのしきい値を取る帯（中心線からの距離）。この帯の路面の RGB の最大値より明るければ白線とみなす。
+# 中央線を消す帯の半幅（白線の半幅 0.075 と、縁のぼけ）。指定が無ければ road.line_w の半分の増減に追従する
+CENTER_ERASE_HALF = dim("crossing.center_erase_half", 0.3 + (LINE_W - 0.15) / 2)
+# 白線の明るさのしきい値を取る帯（中心線からの距離。消す帯の外側で、同じだけ動く）。この帯の路面の RGB の最大値より明るければ白線とみなす。
 # 路面の明るさは道路の種類で違う（幹線道路・高速道路は暗い）ので、固定の値では白線の縁のぼけが残る
+CENTER_ERASE_REF = (0.35 + (CENTER_ERASE_HALF - 0.3), 0.55 + (CENTER_ERASE_HALF - 0.3))
 
 
 def _erase_center(cell, road_dir, half_len):
