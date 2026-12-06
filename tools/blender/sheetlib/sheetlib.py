@@ -41,6 +41,7 @@ from .core import (  # noqa: F401
     arc,
     boolean,
     box,
+    baked_walls,
     check_profile_keys,
     clear_models,
     clip_to_tile,
@@ -248,6 +249,8 @@ def _road_sheet(style="street"):
         （AMI の道路の地上の基盤の版。#360）
     lower と solid を両方持つ橋は、平らなセルだけ持ち分を下へ広げる（端の坂と坂から始まる端は広げない。track_sheet と同じ）"""
     prof = ROAD_PROFILES[style]
+    if prof.get("bake_walls"):
+        prof = baked_walls(prof)
     expwy = prof.get("expressway", False)
     prefix, groups = prof["prefix"], prof["groups"]
     half = TILE / 2
@@ -985,6 +988,8 @@ def track_sheet(profile="new"):
 
 def _track_sheet(profile="new"):
     prof = TRACK_PROFILES[profile]
+    if prof.get("bake_walls"):
+        prof = baked_walls(prof)
     half = TILE / 2
     N, S, E, W, O = (0, half), (0, -half), (half, 0), (-half, 0), (0, 0)
     up = lambda f: (lambda x, y: f(x, y))

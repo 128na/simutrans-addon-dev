@@ -550,7 +550,8 @@ PIER_GATE_LABEL = "G"
 # 壁は way-object が描くので、ここでは基盤を削るためだけに置き、シートには書かない（write_walls。高架の版と同じ）。
 # セルは blender-poc の橋（track_bridge）と同じ並び: 行 0 の列 2・3 が平らな橋、行 1 が端の坂（Ramp・Ramp2）、行 2 が橋脚、行 3 が坂から始まる端
 # （Start・Start2）。手前の絵は無い（欄干が無く、車両より手前に描く物が無い）。雪の絵は 4 行下
-BRIDGE_PIER = (R.PIER_SIZE * R.PIER_ACROSS_K, R.PIER_SIZE, R._M_PIER)  # 橋脚の柱（横切る向き × 沿う向き）。高架の単柱の橋脚と同じ太さ
+# 橋脚の柱（横切る向き × 沿う向き）。既定は高架の単柱の橋脚と同じ太さ。橋の柱だけを替えるキーは bridge.box_*（#532）
+BRIDGE_PIER = (dim("bridge.box_across", R.PIER_SIZE * R.PIER_ACROSS_K), dim("bridge.box_along", R.PIER_SIZE), R._M_PIER)
 BRIDGE_CELLS = ("ns", "ew", "up12", "up9", "up3", "up6", "up2_12", "up2_9", "up2_3", "up2_6")
 for _t in catalog.ALL_TRACKS:
     _bridge_base = R.TRACK_PROFILES[_p(_t.elev("single"))]
@@ -833,7 +834,7 @@ for _r in catalog.ROADS:
 ROAD_GIRDER_D = dim("bridge.road_girder_d", 0.15)  # 桁の深さ（基盤の下面から）。基盤と合わせて約 4px
 # 橋脚: 道の全幅（両側の壁の下）まで横切る柱（blender-poc の高速道路の橋・高架と同じ考え方。床がタイルいっぱいなので、中央だけの柱は床に隠れる）
 ROAD_PIER_ACROSS = dim("pier.road_across", 2 * R.EXPWY_WALL_U)  # 道路の橋の柱と道路用の橋脚の way の、道を横切る向きの長さ
-ROAD_BRIDGE_PIER = (ROAD_PIER_ACROSS, R.PIER_SIZE, R._M_PIER)
+ROAD_BRIDGE_PIER = (ROAD_PIER_ACROSS, dim("bridge.road_box_along", R.PIER_SIZE), R._M_PIER)  # 沿う向きは橋の柱だけ（#532）
 for _r in catalog.ROADS:
     _single = R.ROAD_PROFILES[_p(_r.elev("single"))]
     R.ROAD_PROFILES[_p(_r.bridge)] = dict(

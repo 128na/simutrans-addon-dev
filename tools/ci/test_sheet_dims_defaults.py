@@ -34,12 +34,14 @@ print("@@" + json.dumps({
     "SIGN_Z": crossing.SIGN_Z, "LAMP_Z": crossing.LAMP_Z, "CENTER_ERASE_HALF": crossing.CENTER_ERASE_HALF,
     "CENTER_ERASE_REF": crossing.CENTER_ERASE_REF, "FASTENER_Z1": slab_parts.FASTENER_Z1,
     "ROAD_PIER": [render.ROAD_PIER_ACROSS, render.ROAD_BRIDGE_PIER[0]],
+    "BOXES": [*render.BRIDGE_PIER[:2], render.ROAD_BRIDGE_PIER[1]],
     "EMBED_TOP": render.EMBED_TOP, "BALLAST_TOP_Z": render._BALLAST_SECTION[2][1],
 }))
 """
 
 # 壁・高架・橋・橋脚・トンネル・運河・モノレール・車庫のキーの既定値（描く道具の単位）。変えるときは絵が変わる
 DEFAULTS = {
+    "bridge.box_across": 3.84, "bridge.box_along": 1.6, "bridge.road_box_along": 1.6,
     "bridge.pier_across": 3.2, "bridge.pier_along": 1.6,
     "canal.coping_t": 0.03, "canal.coping_w": 0.35, "canal.wall_bottom": -0.7, "canal.water_half": None, "canal.water_z": -0.45,
     "depot.canal.door_h": 3.317017, "depot.canal.door_w": 7.0, "depot.maglev.door_h": 3.317017, "depot.maglev.door_w": 3.4,
@@ -137,6 +139,11 @@ class SheetDimsDefaultsTest(unittest.TestCase):
     def test_road_pier_across_reaches_bridge_pier(self):
         for got in probe({"pier.road_across": 3.0 * UNIT_M})["ROAD_PIER"]:
             self.assertAlmostEqual(got, 3.0)
+
+    def test_bridge_box_keys(self):
+        m = probe({"bridge.box_across": 3.0 * UNIT_M, "bridge.box_along": 2.0 * UNIT_M, "bridge.road_box_along": 1.0 * UNIT_M})
+        for got, want in zip(m["BOXES"], (3.0, 2.0, 1.0)):
+            self.assertAlmostEqual(got, want)
 
     def test_ballast_height_moves_ami_ballast_top(self):
         m = probe({"rail.ballast_h": 0.25 * UNIT_M})

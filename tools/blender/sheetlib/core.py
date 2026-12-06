@@ -33,13 +33,13 @@ ROAD_PROFILES = {}
 # 描き分けの辞書（TRACK_PROFILES・ROAD_PROFILES の値）に書けるキー。描く側（sheetlib.py の track_sheet・road_sheet・tunnel_sheet など）が
 # 読むキーの全部で、読むキーを足すときはここにも足す。綴りの違うキーは黙って既定値になるので、check_profile_keys で止める
 TRACK_PROFILE_KEYS = frozenset("""
-    anchor badge band bed_fills cell_fills close cull_diag_wall_ends curve_cells curve_end_stubs cy datums diag_curve_cells
+    anchor badge bake_walls band bed_fills cell_fills close cull_diag_wall_ends curve_cells curve_end_stubs cy datums diag_curve_cells
     diag_curves diag_replace diag_widths elev_body end_from_edge ex_proto ex_switches fill_back_band front_row groups label lower mat_skin only parts pier_box piers
     ramp_body_under_base replace rise sheet skin snow snow_skin solid spill starts switches tall_pad track_parts wall_label
     wall_only wall_sheet walls write_walls""".split())
 
 ROAD_PROFILE_KEYS = frozenset("""
-    band base_mat body_d body_inset body_mat bridge center corner_arcs curve curve_cells drive_left elev_body elevated ex_switches
+    bake_walls band base_mat body_d body_inset body_mat bridge center corner_arcs curve curve_cells drive_left elev_body elevated ex_switches
     expressway front_row groups label lane_line lower mat_skin median_near only open_cross paved_edge pier_box piers prefix priority_cross
     road_curb sheet skin snow_recess snow_skin solid starts style switch_diag switch_ruts switches wall_label wall_only wall_sheet walls write_walls""".split())
 
@@ -61,7 +61,7 @@ def check_profile_keys():
 
 
 def baked_walls(prof):
-    """壁を way-object に分ける描き分け（wall_sheet）を写して、壁を way の絵に両側とも焼き込む版（欄干）にする。元の辞書は変えない。
+    """描き分けのキー "bake_walls" が真のとき、track_sheet・road_sheet が使う。壁を way-object に分ける描き分け（wall_sheet）を写して、壁を way の絵に両側とも焼き込む版（欄干）にする。元の辞書は変えない。
     高架で手前の壁を車両の前に描くには、呼ぶ側で front_row（sheet_rows.WAY_FRONT_ROW）を足す。無ければ奥の絵に重なる。
     橋には front_row を足さない（橋の dat は手前の絵を持たず、雪の行が 4 行下に固定なので、雪の絵がずれる）"""
     prof = {k: v for k, v in prof.items() if k not in ("wall_sheet", "write_walls", "wall_only")}

@@ -22,7 +22,7 @@ assert out == {"groups": ("body", "wall"), "walls": "both", "label": "1"}, out
 assert src["wall_sheet"] == "x" and src["groups"] == ("body",), src
 assert R.baked_walls({"groups": ("wall",)})["groups"] == ("wall",)
 
-R.TRACK_PROFILES["t"] = {"groups": (), "diag_widths": {"gauge": 0.5}}
+R.TRACK_PROFILES["t"] = {"groups": (), "diag_widths": {"gauge": 0.5}, "bake_walls": True}
 R.check_profile_keys()
 for bad in ({"guage": 0.5}, {"bed": 0}):
     R.TRACK_PROFILES["t"] = {"groups": (), "diag_widths": bad}
