@@ -153,8 +153,8 @@ def _pier_geometry(paths, side, z_beam):
 def _gate_frames(paths):
     """門を立てる所: (桁の真下の点, 桁に沿う向き) の一覧。
     直線と行き止まり（出る辺が 1 つか、向かい合う 2 つ）はタイルの中央に 1 つ。曲がり（斜め）・T字・十字は規格に決まりが無い。
-    曲がり（隣り合う 2 辺）は、北の辺を持つタイルだけ、2 つの辺の中点を結ぶ線（斜めの桁の向き）の中央に、桁に直交する門を 1 つ置く
-    （斜めは 2 タイルに 1 つで向きがそろう。北の辺の無い曲がりには立たない。脚の内は MONO_GATE_INNER_DIAG。_gate_geometry）。
+    曲がり（隣り合う 2 辺）は、2 つの辺の中点を結ぶ線（斜めの桁の向き）の中央に、桁に直交する門を毎タイル 1 つ置く
+    （斜めは向きがそろう。曲がりの角にも短い門が立つ。脚の内は MONO_GATE_INNER_DIAG。_gate_geometry）。
     T字・十字などは、出る辺の 1 つ（北・西・東・南の順）に、辺から脚の太さの半分だけ内へ 1 つ"""
     half = TILE / 2
     supports = _supports(paths)
@@ -162,8 +162,6 @@ def _gate_frames(paths):
     if len(edges) < 2 or (len(edges) == 2 and edges[0][1].dot(edges[1][1]) < -0.5):
         return [(Vector((0, 0)), (edges or supports)[0][1])] if supports else []
     if len(edges) == 2 and abs(edges[0][1].dot(edges[1][1])) <= 0.5:
-        if not any(o.y > 0.5 for _, o in edges):
-            return []
         (q1, _), (q2, _) = edges
         return [((q1 + q2) / 2, (q2 - q1).normalized())]
     q, o = min(edges,key=lambda e: [(0, 1), (-1, 0), (1, 0), (0, -1)].index((round(e[1].x), round(e[1].y))))
