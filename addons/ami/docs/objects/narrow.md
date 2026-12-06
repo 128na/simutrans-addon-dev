@@ -12,7 +12,7 @@
   - 道床は幅を `NARROW_BED_K`（0.75）倍にする
   - レールの間は、ew のセルで在来線 約 6.1px に対して狭軌 約 4.3px（iss は標準軌 6px・狭軌 4px。`../refs/iss/release/pak128/way/rail/standard_kt.png`・`narrow_kt.png`）。並べた画像は `docs/narrow_compare.png`（手前から在来線・60・30）
 - 30 の材質: 木のまくらぎ（暗い茶）と土の道床（`NARROW_WOOD_SLEEPER_RGB`・`NARROW_EARTH_RGB`）。土の道床は、まくらぎが見分けられるよう、在来線の砕石より暗い灰褐色にした
-- 絵の並び: 在来線の通常の版と同じシート（`sheetlib` の `track_sheet`）。カーブは斜めの絵、近い斜めの絵も持つ（`catalog.DIAG_CURVE_WAYS`）。分岐の絵（1・2）は持つ（iss と同じ）。本体が狭軌で自動で選ぶかは見ていない（[way-addon.md](../../../../docs/reference/way-addon.md) の 9.2 は「線路と道路だけ」と書くが、同じ文書の v64 の ex 画像の節は「`select_switch_image` は way の種類を問わない」と書く）。分岐の追加画像（ex 画像）は無い（`blender/ami_dat.py` の `EX_WAYS` が waytype で絞る）
+- 絵の並び: 在来線の通常の版と同じシート（`sheetlib` の `track_sheet`）。カーブは斜めの絵、近い斜めの絵も持つ（`catalog.DIAG_CURVE_WAYS`）。分岐の絵（1・2）は持つ（iss と同じ）。本体が狭軌で自動で選ぶかは見ていない（版による条件は [way-addon.md](../../../../docs/reference/way-addon.md) の 9.2）。分岐の追加画像（ex 画像）は無い（`blender/ami_dat.py` の `EX_WAYS` が waytype で絞る）
 - 雪の絵: 在来線の雪の材質を使う。30 だけは、雪をかぶったまくらぎを淡く出して 60 と見分ける（判断 133、#373。`render.py` の `_NARROW_WOOD_SNOW`。それまではほぼ同じに見えた。`docs/narrow_compare_snow.png` は変える前）
 - トンネル: 在来線のトンネルの坑口と同じ作りで、中の道床を狭軌にした（`render.py` の `SHEETS[catalog.NARROW_TUNNEL]`）。30 のトンネルは作らない（iss も 60 だけ）
 - 車庫: 線路の車庫と同じ形で、入口の幅を 3.0 にした（線路は 3.4。`tools/blender/sheetlib/depot.py` の `DEPOT_SHAPES["narrow"]`）。狭い軌間に合わせた見た目の選び方で、車両の幅は測っていない（pak128 に狭軌の車両が無い）。試しの車両（線路の気動車の写しで、線路の車両と同じ幅）は入口から出た

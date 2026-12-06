@@ -161,8 +161,8 @@ for _r in catalog.ROADS:
 
 # ---------------------------------------------------------------- 跨座式モノレール（#113）
 # 物の並びは iss の跨座式に合わせる（2026-11-21、ユーザーの決定）: 地上・高架の 3 版（front・center・back。system_type=1）・トンネル。
-# 近い斜めの絵は持たない（iss の dat にキーが無い）。分岐の絵（1・2）は iss と同じく書く（本体は今のところ monorail_track では選ばない。
-# boden/wege/weg.cc の calc_image は track_wt と road_wt だけ select_switch_image を呼ぶ）。高架の値の倍率は線路と同じ ELEV_COST_K
+# 近い斜めの絵は持たない（iss の dat にキーが無い）。分岐の絵（1・2）は iss と同じく書く（ゲームは monorail_track の T字にも 1・2 を
+# 自動で選んだ。#535。条件は docs/reference/way-addon.md の 9.2）。高架の値の倍率は線路と同じ ELEV_COST_K
 for _n in catalog.MONORAIL_ELEVS:
     VALUES[_n] = dict(VALUES[catalog.MONORAIL], cost=VALUES[catalog.MONORAIL]["cost"] * ELEV_COST_K,
                       maintenance=VALUES[catalog.MONORAIL]["maintenance"] * ELEV_COST_K)
@@ -181,7 +181,7 @@ for _n in (*catalog.MAGLEV_GUIDEWAY_ELEVS, *catalog.MAGLEV_TUBE_ELEVS,
 
 # ---------------------------------------------------------------- 運河（#114）
 # 地上の版だけ（iss の運河と同じ。2026-11-22、ユーザーの決定）。近い斜めの絵は持つ（壁の無い way と同じ）。分岐の絵（1・2）は持たない
-# （本体は water の way の分岐の絵を選ばない。boden/wege/weg.cc の calc_image は track_wt と road_wt だけ）
+# （運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は docs/reference/way-addon.md の 9.2）
 NO_DIAG = {catalog.CANAL_SCENIC}  # 斜めの絵（diagonal[...]）を書かない way。景観の運河（#217）は、斜めを L 字のカーブのジグザグにする（iss と同じ）
 NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC}  # 分岐の絵（image[nse1] など）を書かない way
 

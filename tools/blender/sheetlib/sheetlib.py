@@ -1268,6 +1268,12 @@ def _track_sheet(profile="new"):
                     mask_slope = grounds[name]  # 持ち分を、坂の地面まで下へ広げる
             if "curve_end_stubs" in prof and name == "curve_sw":
                 obs += _curve_end_stubs(prof, parts, side, slope, skin)
+            if len(paths) > 1:
+                # prof["junction_no_shadow"]（無くてよい）: 経路が 2 本以上のセル（T字・十字と、その分岐・ex 画像の絵）では、
+                # この名前の部品は影を落とさない。跨座式の桁は、曲がりの桁の影が直線の桁の側面に暗い三角で出た（AMI #535）
+                for ob in obs:
+                    if ob.get("pname") in prof.get("junction_no_shadow", ()):
+                        ob.visible_shadow = False
             cname = f"{prof['sheet']}{suffix}_{name}"
             # 持ち分を下へ広げる行数（prof["lower"]。高架の躯体）。地面に接する橋の端（solid の坂・坂から始まる端）では広げない。
             # 坂の低い側では、基盤・躯体が地面より下にあり、広げると地面の下の部分が描かれて、隣の地上の線路の上に帯（基盤の端の面）と、
