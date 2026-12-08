@@ -99,6 +99,15 @@ ALL_TRACKS = TRACKS + OLD_TRACKS
 WALL_TRACK_OLD = Track(WALL_TRACK.key + OLD)  # 旧用の壁・架線のシートを描く元の軌道
 
 
+def catenary_track(name):
+    """架線・電化のアイコンで、下に見せる軌道の物の名前（#549）。無ければ None（近い斜めの twin は架線が斜めなので、直線の軌道を重ねない）。
+    blender/icons.py と check_icons.py が使う"""
+    if name.startswith("ami_wall_rail_") and name.endswith("_catenary") and not name.endswith("_twin_catenary"):
+        return "ami_rail_ballast_old" if is_old(name) else "ami_rail_ballast"
+    return {"ami_tram_catenary": "ami_tram", "ami_monorail_power": "ami_monorail_straddle",
+            "ami_monorail_suspended_power": "ami_monorail_suspended_center", "ami_maglev_guide": "ami_maglev_beam"}.get(name)
+
+
 def is_old(name):
     """名前（way・way-object・シート）が旧描画位置の物か。ami_rail_<種類>_old…・ami_wall_rail_old_…・ami_pier_rail_old…"""
     return re.match(r"(rail_[a-z]+_old(_|$)|wall_rail_old_|pier_rail_old)", name[len(PREFIX):]) is not None

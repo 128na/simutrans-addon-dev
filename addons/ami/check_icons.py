@@ -34,6 +34,9 @@ import sys
 from check_lib import CELL, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, offset_of, read_dats, read_rows, size_error
 from ex_graft import DONOR_SUFFIX as SHARE_SUFFIX
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender"))
+from catalog import catenary_track  # noqa: E402  架線・電化のアイコンの下の軌道（#549）
+
 ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab も icon_width = 32）
 
 # cursor= の offset が絵の offset と違ってよい物（名前 → 理由）。今は無い（#287）。足すときは理由を書く
@@ -84,10 +87,14 @@ def hue(rgb):
 
 def background_hue(rows, r, c):
     """アイコン（セルの左上 32px）の背景の色相。背景は左上から右下へのグラデーションなので、上の行と左の列（下の帯より上）の、
-    彩りのある画素の色相を 10 度ごとに数え、一番多い所の平均を取る（角に絵や稲妻がかぶる物がある）"""
+    彩りのある画素の色相を 10 度ごとに数え、一番多い所の平均を取る（角に絵や字がかぶる物がある）。
+    上と左に色が無ければ、下の行と右の列を見る（絵が地をほぼ覆う、スラブの高架の center。#549）"""
     x0, y0 = c * CELL, r * CELL
-    pts = [(x0 + x, y0) for x in range(ICON)] + [(x0, y0 + y) for y in range(1, ICON - 7)]
-    hs = [h for h in (hue(pixel(rows, x, y)) for x, y in pts) if h is not None]
+    for pts in ([(x0 + x, y0) for x in range(ICON)] + [(x0, y0 + y) for y in range(1, ICON - 7)],
+                [(x0 + x, y0 + ICON - 1) for x in range(ICON)] + [(x0 + ICON - 1, y0 + y) for y in range(ICON - 1)]):
+        hs = [h for h in (hue(pixel(rows, x, y)) for x, y in pts) if h is not None]
+        if hs:
+            break
     if not hs:
         return None
     bins = {}
@@ -162,7 +169,8 @@ WAYOBJ_PICTURE_GROUPS = [[f"back{k}", f"front{k}"] for k in ("image[ns]", "image
 
 def expected_sources(objs):
     """ほかのシートの絵から作るので控えが要る (物, icon|cursor) → 絵のセルの集合（控えのセルと等しくなければならない）。
-    トンネルの icon は中の way の直線のセル。way-object（壁・架線）は、icons.py と同じ候補の組のうち dat にある最初の組で、
+    トンネルの icon は中の way の直線のセル。架線・電化の icon は下に見せる軌道の直線のセルも。
+    way-object（壁・架線）は、icons.py と同じ候補の組のうち dat にある最初の組で、
     そのセルが icon・cursor と別のシートにあるもの（twin の壁は front の版の斜め）"""
     by_name = {o["name"]: o for o in objs}
     out = {}
@@ -179,6 +187,9 @@ def expected_sources(objs):
             for kind in ("icon", "cursor"):
                 own = cell_of(keys[kind])
                 other = {c for c in cells if own and c[0] != own[0]}
+                track = by_name.get(catenary_track(o["name"])) if kind == "icon" else None
+                if track and own:
+                    other |= {cell_of(track["keys"][k]) for k in TUNNEL_PICTURE_KEYS if k in track["keys"]} - {None}
                 if other:
                     out[(o["name"], kind)] = other
     return out
