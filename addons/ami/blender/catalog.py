@@ -335,6 +335,9 @@ class Depot:
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
           Depot("canal", "water"), Depot("maglev", "maglev_track"),  # リニア（#371）
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
+# 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
+DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
+                    "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
 
 # 操車場（building の stop。#115。ADR 0008 の ami_rail_yard）: 荷を扱わない線路の駅の建物。線路の脇の構内通路（2026-11-22、ユーザーの決定）。
 # 名前の頭 ami_rail_ で、build.py が線路の pak（ami_rail.pak）に入れる

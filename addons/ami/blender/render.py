@@ -1086,7 +1086,7 @@ for _c, _rgb in catalog.DESCRIBE_COLORS.items():
     SHEETS[f"{catalog.PREFIX}describe_{_c}"] = (lambda n, rgb: lambda: R.describe_sheet(n, rgb))(f"{catalog.PREFIX}describe_{_c}", _rgb)
 
 # 踏切（#111）: 道路の種類ごとに 1 枚（線路の 4 種で共有）。奥の絵の下地に、その道路の直線のセルを写すので、道路のシートの後に描く
-# （SHEETS の登録順に描く。別の Blender で並べて描くときは、道路のシートを先に描き終えておく）。
+# （SHEETS の登録順に描く。render_parallel.py で並べて描くときは、render_after.py の順で道路のシートを待つ）。
 # レールと踏板は線路の way と同じ基準面（_DATUMS の rail。4 種で同じ）。レールの横の範囲と上面の高さ（踏板の上面）も線路と同じ値を渡す（#129）
 for _r in catalog.ROADS:
     SHEETS[catalog.crossing_sheet(_r)] = (lambda r: lambda: R.crossing_sheet(catalog.crossing_sheet(r), r.way + ".png", _DATUMS,
@@ -1100,16 +1100,15 @@ for _r in catalog.CANAL_ROADS:
 SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
     catalog.CANAL_CROSSING_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1))
 
+# 別の対象のシートを読む物（上の踏切・水路の踏切と、下の車庫）は、blender/render_after.py に先に描く対象を書く（#539）
 # 車庫（#112）: 種類ごとに 1 枚。形と寸法は sheetlib の depot.py（DEPOT_SHAPES）
 # 戸口の奥の床は、下の way の行き止まりの絵の形を抜く（#500）。抜くのに使う way は種類ごとに 1 つで、pak128 の src/ のコミット済みの dat と PNG を読む
-DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
-                    "maglev": "ami_maglev_guideway_single", "canal": catalog.CANAL, "narrow": "ami_narrow_ballast"}
 
 
 def _depot_floor_way(kind):
     def way(layout, snow):
         src = os.path.join(AMI_DIR, "src")
-        keys = next(o for o in check_lib.read_dats(src) if o["name"] == DEPOT_FLOOR_WAYS[kind])["keys"]
+        keys = next(o for o in check_lib.read_dats(src) if o["name"] == catalog.DEPOT_FLOOR_WAYS[kind])["keys"]
         d = ("s", "e")[layout]  # layout は道の出る向き（0 = 南・1 = 東）
         value = keys.get(f"image[{d}][{int(snow)}]") or keys[f"image[{d}][0]"]
         sheet, row, col = check_lib.cell_of(value)
