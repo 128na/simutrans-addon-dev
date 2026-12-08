@@ -1910,7 +1910,7 @@ def tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_prof
     線路の坑口は引数 mat_skin（無くてよい）で差し替える（線路の描き分けの mat_skin は基盤の板の材質も替えるので使わない。#83）。
     clearance は車両の通る空間の (半幅, 高さ)（描く道具の単位。m は UNIT_M で割る）。渡すと、奥の絵に坑口の全体を描き、
     手前の絵からは車両の空間より奥に見える躯体（穴の奥の壁・口の奥の側の柱）を抜く（#546）。渡さなければ手前の絵は躯体の全部。
-    slope_cut=True は、躯体を坂の面で切って、坂より下をどちらの絵にも描かない（clearance が要る）。
+    slope_cut=True は、躯体を坂の面で切って、坂より下の躯体をどちらの絵にも描かない（穴を通して見える奥の側の壁は残す。clearance が要る）。
     中の way の高さを描き分けの "anchor" に合わせる直し（モノレール・常電導リニア）は、引数に関係なく効く"""
     check_profile_keys()
     if slope_cut and clearance is None:
