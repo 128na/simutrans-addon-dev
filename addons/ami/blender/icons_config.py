@@ -82,6 +82,8 @@ class Config:
                 die(f"colors に無い色: {rule['color']}")
             if "dat" in rule and not (isinstance(rule["dat"], dict) and all(isinstance(v, str) for v in rule["dat"].values())):
                 die(f"dat は {{キー: 値の模様}}: {rule}")
+            if not all(isinstance(rule[k], str) for k in ("under", "speed_of") if rule.get(k) is not None):
+                die(f"under・speed_of は物の名前 1 つ: {rule}")
             for key in set(rule) & {*CORNERS, "plate"}:
                 for item in self.items(rule[key]):
                     if item.startswith("@") and item[1:] not in self.symbols and item[1:] not in BUILTIN_SYMBOLS:
@@ -118,7 +120,7 @@ class Config:
         merged = {}
         for rule in self.rules:
             if fnmatch.fnmatchcase(name, rule.get("match", "*")) and \
-                    all(k in d and fnmatch.fnmatchcase(d[k], v) for k, v in rule.get("dat", {}).items()):
+                    all(k.lower() in d and fnmatch.fnmatchcase(d[k.lower()], v) for k, v in rule.get("dat", {}).items()):
                 merged.update({k: v for k, v in rule.items() if k not in MATCH_KEYS})
         for key in ("under", "speed_of"):
             if merged.get(key) and merged[key] not in dats:
@@ -154,14 +156,25 @@ def self_test():
     # dat の値で当てる・色を替える・下に敷く物と速度を借りる物
     by_dat = Config(dict(data, corners=[
         {"match": "*", "tl": "{speed}"},
-        {"dat": {"obj": "way-object", "own_waytype": "electrified*"}, "color": "road", "under": "p_rail", "speed_of": "p_rail",
+        {"dat": {"obj": "way-object", "Own_Waytype": "electrified*"}, "color": "road", "under": "p_bed", "speed_of": "p_rail",
          "plate": ["@bolt", "{speed}"]}]), "base")
-    wire = {"name": "p_rail_wire", "obj": "way-object", "own_waytype": "electrified_track"}
-    got = by_dat.resolve(wire, {"p_rail": {"topspeed": "160"}})
+    wire = {"name": "p_rail_wire", "obj": "way-object", "own_waytype": "electrified_track", "topspeed": "90"}
+    got = by_dat.resolve(wire, {"p_rail": {"topspeed": "160"}, "p_bed": {"topspeed": "50"}})
     assert got == {"corners": {"tl": ["160"], "tr": [], "bl": [], "br": [], "plate": ["@bolt", "160"]},
-                   "way": "road", "under": "p_rail"}, got
+                   "way": "road", "under": "p_bed"}, got
     plain = by_dat.resolve({"name": "p_rail_x", "obj": "way", "topspeed": "40"}, {})
     assert plain["corners"]["tl"] == ["40"] and plain["way"] == "rail" and plain["under"] is None
+    # dat の条件は全部が合うときだけ。match と dat の両方がある組は両方が要る。無い物を借りると止まる
+    assert by_dat.resolve(dict(wire, own_waytype="x"), {})["under"] is None
+    both = Config(dict(data, corners=[{"match": "*_pier", "dat": {"obj": "way"}, "tl": "P"}]), "base")
+    assert both.resolve({"name": "p_rail", "obj": "way"}, {})["corners"]["tl"] == []
+    assert both.resolve({"name": "p_rail_pier", "obj": "way"}, {})["corners"]["tl"] == ["P"]
+    try:
+        by_dat.resolve(wire, {"p_rail": {}})
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("under の物が無いのに止まらない")
     # 見本の設定が読め、dat を設定の path で見つける
     with tempfile.TemporaryDirectory() as tmp:
         os.makedirs(os.path.join(tmp, "infra", "rail", "p_rail"))
