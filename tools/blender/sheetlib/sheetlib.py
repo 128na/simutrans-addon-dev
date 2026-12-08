@@ -79,6 +79,8 @@ from .wall_parts import (  # noqa: F401
     ELEV_BODY_INSET,
     ELEV_STEPS,
     PIER_ACROSS_K,
+    PIER_CAP_ACROSS,
+    pier_cap_mesh,
     PIER_FOOT,
     PIER_RISE,
     PIER_SIZE,
@@ -1457,6 +1459,14 @@ def _pier_cell(cname, slope, cy=GROUND_CY):
     return path
 
 
+def _pier_cap(c, d, k, col_across, top, datums, name, slope):
+    """橋脚の頭の梁（#525。寸法のキー pier.cap_across があるときだけ）。k は柱の斜めの倍率で、梁の長さも同じだけ縮める"""
+    if PIER_CAP_ACROSS is None:
+        return
+    ob = mesh_object("pier_cap", *pier_cap_mesh(c, d, PIER_CAP_ACROSS * k, col_across, top - PIER_TOP_OVERLAP, top), material(*_M_PIER))
+    _pier_place(ob, datums, name, slope)
+
+
 def pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anchor=128 * SCALE + BALLAST_DY, cy=GROUND_CY, top_drop=0.0,
                diag_k=1.0, style="track", mat_skin=None):
     """橋脚の way のシート（中身は _pier_sheet）。mat_skin（無くてよい）は描くあいだだけの材質の名前による差し替え（road_sheet と同じ）"""
@@ -1486,10 +1496,14 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
             ob = mesh_object("pier", *box(c.x, c.y, (top + bottom) / 2, PIER_SIZE, ac, top - bottom, rot=math.atan2(d.y, d.x)),
                              material(*_M_PIER))
             _pier_place(ob, datums, name, slope)
+            _pier_cap(c, d, ac / across, ac, top, datums, name, slope)
         cells[pos] = _pier_cell(f"{sheet}_{name}", slope, cy)
     # アイコン（仮の絵。ステップ 13 でまとめて作る）: 直線の柱に、文字と高架の帯。カーソルは南北の直線の柱
     clear_models()
     mesh_object("pier", *box(0, 0, (top + bottom) / 2, PIER_SIZE, across, top - bottom), material(*_M_PIER))
+    if PIER_CAP_ACROSS is not None:
+        mesh_object("pier_cap", *pier_cap_mesh(Vector((0, 0)), Vector((1, 0)), PIER_CAP_ACROSS, across, top - PIER_TOP_OVERLAP, top),
+                    material(*_M_PIER))
     cells[(0, 0)] = render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style, band="elevated")
     cells[(0, 1)] = cells[(0, 2)]
     make_sheet(cells, 4, 10, os.path.join(SRC, sheet + ".png"))
