@@ -35,7 +35,8 @@ print("@@" + json.dumps({
     "CENTER_ERASE_REF": crossing.CENTER_ERASE_REF, "FASTENER_Z1": slab_parts.FASTENER_Z1,
     "ROAD_PIER": [render.ROAD_PIER_ACROSS, render.ROAD_BRIDGE_PIER[0]],
     "BOXES": [*render.BRIDGE_PIER[:2], render.ROAD_BRIDGE_PIER[1]],
-    "EMBED_TOP": render.EMBED_TOP, "BALLAST_TOP_Z": render._BALLAST_SECTION[2][1],
+    "PIER_END_INSET": wall_parts.PIER_END_INSET,
+    "EMBED_TOP": render.EMBED_TOP,"BALLAST_TOP_Z": render._BALLAST_SECTION[2][1],
 }))
 """
 
@@ -99,6 +100,10 @@ class SheetDimsDefaultsTest(unittest.TestCase):
         self.assertLessEqual(sheet_dims.ZERO_OK_KEYS | sheet_dims.SIGNED_KEYS, set(self.base["defaults"]))
         for key in ("rail.foot", "road.curb_w", "crossing.gate_in"):
             probe({key: 0})
+
+    def test_pier_end_inset_zero_is_not_unset(self):
+        self.assertIsNone(self.base["PIER_END_INSET"])
+        self.assertEqual(probe({"pier.end_inset": 0})["PIER_END_INSET"], 0.0)
 
     def test_default_ami_ballast_top(self):
         self.assertAlmostEqual(self.base["EMBED_TOP"], 0.178)

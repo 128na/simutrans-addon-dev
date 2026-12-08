@@ -105,7 +105,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
   - `build_base` の `z0`・`depth`・`name`、`_diag_open_cut` の `inset` は、既定の値で前と同じ形になる（既存のシートは画素単位で変わらないことを、blender-poc の描画対象 29 個（`src/` で追跡しているシート 28 枚と、`work/` に書くアイコンの一覧）と AMI の既存の対象で確かめた。2026-11-18、#36 の時点）
   - 欄干（壁を way の絵に焼き込む版。#532）: `wall_sheet` のある描き分けに `bake_walls: true`（真偽値の描き分けのキー。寸法の設定ではない。`dict(元, …)` で派生を作ると引き継がれるので、`wall_only` の派生には足さない）を足すと、`track_sheet`・`road_sheet` は `wall_sheet`・`write_walls`・`wall_only` を外して `walls="both"` にし、`groups` に `wall` が無ければ足す。高架で手前の壁を車両の前に描くときは `front_row`（`sheet_rows.WAY_FRONT_ROW`）を足し、dat は `ami_dat.dat_text(..., front=True)` で書く。`front_row` が無ければ、線路も道路も高さのある部品を奥の絵に重ねる。橋には `front_row` を足さない（橋の dat は手前の絵を持たず、雪の行が 4 行下に固定なので、雪の絵がずれる。橋の手前の欄干はまだ描けない。#525）。AMI の橋の柱の太さは寸法の `bridge.box_across`・`box_along`（線路）、`pier.road_across`・`bridge.road_box_along`（道路）で決める
   - `ELEV_BODY_D` を 1.0 から 0.25 に浅くした変更（2 階建てバスを高架の下に通すため。PR #37、2026-11-18）では、AMI の高架の 4 版（`ami_rail_ballast_elev_<版>`）と橋脚の 2 種（`ami_pier_rail`・`ami_pier_rail_gate`）のシートだけが変わる。blender-poc と AMI のほかのシートは画素単位で変わらないことを、描き直して確かめた
-  - `pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style)`: 橋脚の way のシート（線路と同じセルの並び、4 × 10）。経路の中ほどに柱を 1 本（近い斜めは 2 本）立て、上端を高架の躯体の下面に `PIER_TOP_OVERLAP` 重ね、下端は地面の下 `PIER_FOOT` まで。坂は `apply_slope` で地面の坂を当てる。持ち分は地面の菱形を `PIER_RISE` 行上へ広げたもので、不透明度 250 未満を捨てる。道路用の橋脚（AMI の `ami_pier_road`。#22）のために次の引数を足した。`anchor`・`cy`（絵の基準位置と持ち分の菱形の中心。既定は線路の way と同じで、道路は `ROAD_CY`）、`top_drop`（上端を下げる量。道路の高架は基盤を路面の板の下へ `ROAD_BASE_DROP` 下げてある）、`diag_k`（斜めの柱の横切る向きの長さの倍率。道路は 1/√2）、`style`（アイコンの背景）、`mat_skin`（描くあいだだけの材質の名前による差し替え。道路の描き分けの `mat_skin` と同じ）。既定の値で前と同じ形になる
+  - `pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style)`: 橋脚の way のシート（線路と同じセルの並び、4 × 10）。経路の中ほどに柱を 1 本（近い斜めは 2 本。寸法の `pier.end_inset` を書くと直線と坂は両端に 2 本）立て、上端を高架の躯体の下面に `PIER_TOP_OVERLAP` 重ね、下端は地面の下 `PIER_FOOT` まで。坂は `apply_slope` で地面の坂を当てる。持ち分は地面の菱形を `PIER_RISE` 行上へ広げたもので、不透明度 250 未満を捨てる。道路用の橋脚（AMI の `ami_pier_road`。#22）のために次の引数を足した。`anchor`・`cy`（絵の基準位置と持ち分の菱形の中心。既定は線路の way と同じで、道路は `ROAD_CY`）、`top_drop`（上端を下げる量。道路の高架は基盤を路面の板の下へ `ROAD_BASE_DROP` 下げてある）、`diag_k`（斜めの柱の横切る向きの長さの倍率。道路は 1/√2）、`style`（アイコンの背景）、`mat_skin`（描くあいだだけの材質の名前による差し替え。道路の描き分けの `mat_skin` と同じ）。既定の値で前と同じ形になる
   - `pier_gate_sheet(sheet, datums, label, mat_skin)`: 門型の橋脚の way のシート（8 × 10。行 0〜3 が奥の絵、行 `PIER_GATE_FRONT_ROW`〜 が手前の絵）。部品は `_gate_parts` が経路ごとに決める（経路が出る手前の辺（南・東）に門、行き止まりは閉じた側の辺にも門、斜めは中心の柱と外の角への片持ちの梁）。柱と梁の上端は躯体の下面に `PIER_GATE_BEAM_EMBED` 食い込ませ、梁は躯体の下面より `PIER_GATE_BEAM_SHOW` 下まで。寸法は `PIER_GATE_POST`・`PIER_GATE_CLEAR`（`wall_parts.py`）。手前の絵は北西の角の柱と経路より奥の中心の柱を除く（`_GATE_CENTER_FRONT`）。高さ・坂・持ち分は `pier_sheet` と同じ。`mat_skin` は `pier_sheet` と同じ材質の名前による差し替え（#83）。柱と梁の材質の名前は角・辺ごとに `pier_post_<角>`・`pier_beam_<辺>` なので、差し替えの表にはその名前で入れる
 - 橋とトンネル（AMI の在来線。#19）:
   - 橋は `track_sheet` の橋の作り（`starts`・`piers`。blender-poc の橋）に、次の描き分けのキーを足した。`pier_box`（橋脚の柱の `(横切る向きの長さ, 沿う向きの長さ, 材質)`。無ければ POC の橋の柱）、`badge`（アイコンの印。無ければ `walls` から引く）。床・端の坂の躯体（`rampbody`）・坂から始まる端の躯体（`build_start_body`）の横幅は、どれも既定の壁の外の面まで（`WALL_U + WALL_W`）。`solid` の描き分けでは、端の坂と坂から始まる端のセルで `lower`（持ち分を下へ広げる行数）を使わない。広げると、坂の低い側で地面より下の基盤・躯体まで描かれ、隣の地上の線路の上に帯が出た（2026-11-18）。`solid` と `lower` を両方持つのは AMI の橋だけなので、ほかのシートは変わらない（blender-poc の `track_bridge` と AMI の `ami_rail_ballast_elev_single`・`ami_pier_rail` を描き直して確かめた）
@@ -167,6 +167,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | `elevated.base_h`・`elevated.body_d` | 床（基盤）の厚み（0.92）・その下の躯体の深さ（0.66）。持ち分の下の行数は自動で合う。橋脚の上端も合う |
 | `elevated.body_inset`・`elevated.body_diag_inset` | 躯体を壁の外の面から内へ下げる幅（1.19）・斜めの壁の無い側の下げる幅（0.79） |
 | `pier.along`・`pier.across` | 高架の単柱の橋脚の、線に沿う向き（4.22）・横切る向き（10.14。無ければ `along` の 2.4 倍）の長さ。AMI の橋の柱も同じ |
+| `pier.cap_across`・`cap_d`・`cap_end_d`・`end_inset` | 高架の単柱の橋脚の頭の梁と両端への寄せ（無ければ梁も寄せも無し。下の「高架の単柱の橋脚の頭の梁と両端への寄せ」） |
 | `pier_gate.post`・`beam_embed`・`beam_show` | 門型の橋脚の柱の太さ（2.64）・梁が躯体へ食い込む高さ（0.53）・下に見える厚み（0.40）（頭に `pier_gate.`） |
 | `bridge.pier_along`・`bridge.pier_across` | 描き分けに `pier_box` が無い橋の柱の、沿う向き（4.22。線路と道路）・横切る向き（8.45。線路だけ。道路は高速道路の側壁の位置の 2 倍） |
 | `bridge.box_across`・`box_along`・`road_box_along` | AMI の橋の柱の、線路の橋の横切る向き（10.14）・沿う向き（4.22）、道路の橋の沿う向き（4.22）（無ければ `pier.along`・`pier.across` に従う。道路の橋の横切る向きは `pier.road_across`。AMI だけ） |
@@ -240,8 +241,10 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | `pier.cap_across` | 頭の梁の、線を横切る向きの全長。これを書くと梁を描く（柱より長くする） |
 | `pier.cap_d` | 梁の、高架の躯体の下面から下の厚み（既定 1.2） |
 | `pier.cap_end_d` | 梁の端の厚み。`cap_d` より小さくすると、下面を端へ向けて斜めに絞る。書かなければ角い梁 |
-| `pier.end_inset` | 直線と坂の柱を、線の向きの両端の 2 本にする。値はタイルの境から柱の面までの距離（0 で境に合わせる）。斜め・分岐・行き止まり・単独のタイルは中央の 1 本のまま |
+| `pier.end_inset` | 直線と坂の柱を、線の向きの両端の 2 本にする。値はタイルの境から柱の面までの距離（0 で境に合わせる）。斜め・分岐・行き止まり・単独のタイルは今の位置のまま |
 
+- 次は止まらずに効かないか崩れる（道具は確かめない）: `cap_across` が無いと `cap_d`・`cap_end_d` は効かない。`cap_across` は柱の横切る向きの長さより長く、`cap_end_d` は `cap_d` より小さくする。`end_inset` は 13.2 − 柱の沿う向きの長さの半分（m）より小さくする（超えると 2 本が入れ替わる）。
+- AMI は線路と道路の橋脚が同じキーを読むので、片方に合わせた `cap_across` はもう片方に合わないことがある。
 - 梁の沿う向きの長さは柱と同じ。道路の橋脚の斜めは、梁も柱と同じ倍率で縮む。
 - 梁は高架の床より内側だと、床の下にほぼ隠れて見えない（床の無い所と、区間の手前の端で見える）。
 - pak256 の値（線路と道路は設定のファイルが別）: 線路は `cap_across` 8.0・`cap_d` 1.2・`cap_end_d` 0.5、道路は 20.0・1.3・0.5。どちらも `end_inset` 0。
