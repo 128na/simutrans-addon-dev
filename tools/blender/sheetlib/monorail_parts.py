@@ -203,7 +203,8 @@ def monorail_gate_fills(z_beam=None, ends=False):
     def maker(i):
         # 門は 1 つずつ別の物にする（i 番目の門が無いセルは作らない）
         def make(paths):
-            frames = _gate_frames(paths, ends)
+            # キーが無いときは前と同じ呼び方（_gate_frames を差し替えている側が壊れないように）
+            frames = _gate_frames(paths, True) if ends else _gate_frames(paths)
             if i >= len(frames):
                 return None
             geo = _gate_geometry(*frames[i], z_beam)
