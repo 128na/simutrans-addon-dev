@@ -67,7 +67,9 @@ from .track_parts import (  # noqa: F401
     TRACK_WEAR_SKIN,
 )
 from .catenary_parts import (  # noqa: F401
+    CAT_MAST_FILLS,
     CAT_POLE_TOP,
+    CAT_RISE,
     is_catenary,
 )
 from .wall_parts import (  # noqa: F401
@@ -1012,6 +1014,16 @@ def _track_sheet(profile="new"):
         if prof.get("band") != "elevated" or not any(p.name == "mono_beam" for p in prof.get("track_parts", ())):
             raise SystemExit(f"[profile] {profile}: mono_gate は跨座式の高架の版（band='elevated' で桁が mono_beam）だけ")
         cell_fills = monorail_gate_fills(ends=bool(prof.get("mono_gate_ends")))
+    # prof["cat_mast"]（無くてよい）: 壁の無い線路の架線の、片側の柱と腕を足す（#525）。持ち分は柱の上端まで広げる
+    if prof.get("cat_mast"):
+        groups = prof.get("groups", ())
+        if "catenary" not in groups or "catenary_support" in groups or "wall" in groups:
+            raise SystemExit(f"[profile] {profile}: cat_mast は groups に 'catenary' を入れ、'catenary_support'・'wall' を入れない版だけ")
+        # walls（側壁の版の残し方）は手前の側の柱を消し、wall_sheet が無いと架線が way のシートに焼き込まれる
+        if prof.get("walls") or not prof.get("wall_sheet"):
+            raise SystemExit(f"[profile] {profile}: cat_mast は wall_sheet を指定し、'walls' を指定しない版だけ")
+        cell_fills = tuple(cell_fills) + CAT_MAST_FILLS
+        prof = dict(prof, rise=max(prof.get("rise", 0), CAT_RISE))
     half = TILE / 2
     N, S, E, W, O = (0, half), (0, -half), (half, 0), (-half, 0), (0, 0)
     up = lambda f: (lambda x, y: f(x, y))

@@ -21,7 +21,7 @@ import dataclasses
 import math
 
 from mathutils import Vector
-from sheet_dims import dim
+from sheet_dims import UNIT_M, dim
 
 from .core import (  # noqa: F401
     H,
@@ -333,6 +333,84 @@ def _tram_dropper_shape(path, k):
 
 
 TRAM_CAT_DROPPER = dataclasses.replace(next(p for p in CATENARY_PARTS if p.name == "cat_dropper"), shape=_tram_dropper_shape)
+
+
+# ---------------------------------------------------------------- 線路の架線の片側の柱（壁の無い線路用。描き分けのキー cat_mast。#525）
+# 柱は地面に立て、画面の奥の側（画面で縦向きの斜めは左）の 1 本だけ。腕は軌道の中心を少し越える。線と吊り金具は線路の架線の
+# 部品を使う。経路が 1 本のセル（直線・坂・斜め・曲がり・行き止まり）は毎タイル。分岐は通り抜ける直線に立て、奥の側に枝がある
+# T 字と十字には立てない（線だけ。2026-12-08、ユーザーの決定）
+CAT_MAST_BASE = dim("catenary.pole_base", 0.0)  # 柱の下端の高さ（レールの頭を地面に描く版は、レールの高さを指定する）
+CAT_MAST_ARM_OVER = dim("catenary.arm_over", 0.4)  # 腕が軌道の中心を越える長さ
+# 太さの既定は細い 0.4m（2026-12-08、ユーザーの決定）。キーは壁の上の架線と同じで、指定すればどちらにも効く
+CAT_MAST_S = dim("catenary.pole_w", 0.4 / UNIT_M)
+CAT_MAST_ARM_T = dim("catenary.beam_t", 0.3 / UNIT_M)  # 腕の、線路に沿う向きの厚み
+
+
+def _mast_spots(paths):
+    """柱を立てる所の一覧: (経路の上の点, 経路の向き, 柱の側の単位ベクトル)"""
+    through = paths if len(paths) == 1 else [
+        q for q in paths if all(abs(v.x) < 1e-6 for v in q) or all(abs(v.y) < 1e-6 for v in q)]
+    spots = []
+    for path in through:
+        p, d = _anchor(path)
+        n = Vector((d.y, -d.x))
+        toward = n.dot(_VIEWER)
+        if toward > 1e-6 or (abs(toward) <= 1e-6 and n.x + n.y > 0):
+            n = -n  # 奥の側（路面軌道の架線と同じ決め方）
+        if not any((q - p).dot(n) > TRAM_CAT_BLOCK for other in paths if other is not path for q in _mast_in_tile(other)):
+            spots.append((p, d, n))
+    return spots
+
+
+def _mast_in_tile(path):
+    """経路のうちタイルの中の点。斜めの経路は辺の外へ長く延びるので、延びた分で側が塞がれたことにしない"""
+    pts = [Vector((q.x, q.y)) for q in path]
+    for a, b in zip(pts[:-1], pts[1:]):
+        for i in range(21):
+            q = a.lerp(b, i / 20)
+            if max(abs(q.x), abs(q.y)) <= TILE / 2 + 1e-6:
+                yield q
+
+
+def _mast_u(k):
+    return CAT_POLE_U * (math.sqrt(0.5) if _diag(k) else 1.0)
+
+
+def _mast_pole(p, d, n, k):
+    c = p + n * _mast_u(k)
+    return box(c.x, c.y, (CAT_MAST_BASE + CAT_POLE_TOP) / 2, CAT_MAST_S, CAT_MAST_S, CAT_POLE_TOP - CAT_MAST_BASE,
+               rot=math.atan2(d.y, d.x))
+
+
+def _mast_arm(p, d, n, k):
+    u = _mast_u(k)
+    c = p + n * ((u - CAT_MAST_ARM_OVER) / 2)
+    return box(c.x, c.y, CAT_POLE_TOP - CAT_BEAM_H / 2, CAT_MAST_ARM_T, u + CAT_MAST_ARM_OVER, CAT_BEAM_H,
+               rot=math.atan2(d.y, d.x))
+
+
+def _mast_hanger(p, d, n, k):
+    return _thin_post(p, d, _line_z([p - d, p + d], k, CAT_MESSENGER_Z), CAT_POLE_TOP - CAT_BEAM_H)
+
+
+def _mast_make(build):
+    def make(paths):
+        spots = _mast_spots(paths)
+        if not spots:
+            return None
+        return lambda path, k: merge([build(p, d, n, k) for p, d, n in spots])
+    return make
+
+
+# 描き分けのキー cat_mast が "cell_fills" に足す部品。柱と腕に front を付けないのは、奥の側の腕を車両の奥に描くため
+# （pak256 の架線の規格。手前の側に来る部分は経路の位置で決まる）。吊り金具と線は今の架線と同じく手前の絵
+CAT_MAST_FILLS = tuple(
+    (Part(name, "bed", "bed", mat, None, "catenary", tall=True, **flags), _mast_make(build))
+    for name, mat, build, flags in (
+        ("cat_pole_mast", _M_POLE, _mast_pole, {}),
+        ("cat_arm_mast", _M_BEAM, _mast_arm, {}),
+        ("cat_hanger", _M_WIRE, _mast_hanger, dict(front=True, thin=True)),
+    ))
 
 
 def is_catenary(ob):
