@@ -62,6 +62,8 @@ LANE_LINE = dim("road.lane_line", 3.25 / 2.64)  # 車線の境の破線の位置
 PAVED_HALF = dim("road.paved_half", 8.8 / 2.64)  # 舗装の端（paved_edge。縁石があれば縁石の外の端まで）
 EDGE_CURB_W = dim("road.edge_curb_w", 0.2 / 2.64)  # 舗装の端の縁石の幅（road_curb）
 EDGE_CURB_H = dim("road.edge_curb_h", 0.15 / 2.64)  # 舗装の端の縁石の高さ
+# 舗装の端の縁石（road_curb）の、T 字・十字の角の丸みの半径（縁石の外の面）。0 は直角（#552）
+EDGE_CURB_CORNER_R = dim("road.edge_curb_corner_r", 0.0)
 
 # 斜めのタイルの車道・縁石・白線は、直線とのつなぎ目（タイルの辺）で直線と同じ点を通るようにする。
 # 斜めは辺を 45° で横切るので、経路からの距離は直線の 1/√2。SIS の斜め（車道 2.7、白線は直線の 0.632〜0.68 倍）は
