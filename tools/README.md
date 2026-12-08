@@ -153,6 +153,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | `catenary.pole_u`・`pole_top`・`pole_w` | 架線柱の位置（線路）・上端の高さ・太さ（`pole_u` 以外も頭に `catenary.`。高さと太さは路面軌道の架線にも効く）。梁は壁の位置で切るので、柱だけ内へ寄せると梁が柱の先へ出る |
 | `catenary.wire_z`・`catenary.messenger_z` | トロリ線・ちょう架線の高さ（路面軌道の架線も同じ）。`messenger_z` が無ければ `wire_z` の上へ今の間隔 |
 | `catenary.beam_h`・`catenary.beam_t` | 梁の高さ・厚み（路面軌道の架線にも効く） |
+| `catenary.pole_base`・`catenary.arm_over` | 片側の柱（描き分けのキー `cat_mast` のときだけ効く。下の「壁の無い線路の架線の片側の柱」）の下端の高さ・腕の張り出し |
 | `tram_catenary.pole_u`・`arm_over`・`block` | 路面軌道の架線柱の位置・腕の張り出し・柱の側に枝があるとみなす横の距離（`block`。基礎の大きさではない）（頭に `tram_catenary.`） |
 | `crossing.post_side`・`crossing.post_track` | 踏切の柱の、道路の中心から・線路の中心からの距離（11.09・6.34） |
 | `crossing.post_h`・`gate_in`・`arm_len` | 柱の高さ・遮断桿の付け根の位置・長さ（`arm_len` が無ければ `post_side` と `gate_in` から計算。頭に `crossing.`） |
@@ -227,6 +228,26 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 - T字・十字は 1 タイルに 1 つで、出る辺の 1 つ（北・西・東・南の順に選ぶ）に置く。T字が東西に隣り合う並びでは、同じ継ぎ目に門が 2 つ並ぶことがある。pak256 の規格は直線しか決めていない。
 - 跨座式の高架でない描き分け（高架でない物、懸垂式・リニア・線路の高架）では止まる。
 - `gate_beam_bottom` は門の梁の上面（桁の下面への食い込みを含む高さ。既定の寸法で地面から約 8.7m。桁の上面ではない）より下に、`gate_inner` + `gate_post` は 13.2（タイルの辺）以下にする（道具は確かめない）。
+
+### 壁の無い線路の架線の片側の柱（描き分けのキー。#525）
+
+線路の描き分け（`TRACK_PROFILES`）に `cat_mast: true` を足すと、画面の奥の側（東西の直線は北、南北は西、画面で縦向きの斜めは左）に、地面に立つ柱 1 本と軌道の中心を少し越える腕を描く。線と吊り金具は線路の架線の部品。way-object にするので、手本の線路の描き分け（AMI の `ami_rail_ballast` など）を写して、次も指定する。持ち分の上の行数（`rise`）は自動で合う。
+
+- `groups`: 手本の値に `catenary` を足す。`catenary_support`・`wall` が入っていると止まる。
+- `wall_sheet`（way-object のシートの名前）、`wall_only: true`（way のシートを書かない）、`sheet`（作業ファイルの名前。way と別の名前）。
+
+置き方:
+
+- 直線・坂・斜め・曲がり・行き止まりは毎タイル。
+- T 字は通り抜ける直線に立てる。奥の側に枝がある T 字と十字には立てず、線だけ。
+
+寸法（頭に `catenary.`）:
+
+- `pole_u`: 経路の中心から柱まで。**指定が無いと壁の上の架線と同じ 5.97m**。斜めは 1/√2。
+- `pole_base`: 柱の下端の高さ（0）。レールの頭を地面に描く版は、レールの上面の高さ（`rail.top`）を指定し、`pole_top`・`wire_z`・`messenger_z` にも同じ高さを足す。
+- `arm_over`: 腕が軌道の中心を越える長さ（描く単位の 0.4 = 1.06m）。
+- `pole_w`・`beam_t`: 柱の太さ・腕の厚み。`cat_mast` の既定は 0.4・0.3（壁の上の架線と路面軌道の架線は 0.92・0.66 のまま。指定するとどれにも効く）。
+- `pole_top`・`beam_h`・`wire_z`・`messenger_z`: 上の「寸法の設定」の表と同じ。
 
 ## 描画が遅いとき
 
