@@ -150,16 +150,21 @@ def _pier_geometry(paths, side, z_beam):
     return merge(geo + arms) if geo or arms else None
 
 
-def _gate_frames(paths):
+def _gate_frames(paths, ends=False):
     """門を立てる所: (桁の真下の点, 桁に沿う向き) の一覧。
     直線と行き止まり（出る辺が 1 つか、向かい合う 2 つ）はタイルの中央に 1 つ。曲がり（斜め）・T字・十字は規格に決まりが無い。
+    ends が真なら、直線（向かい合う 2 辺。坂も）は中央でなく両端に 1 つずつ（辺から脚の太さの半分だけ内。隣のタイルの門と
+    背中合わせになる。#550）。行き止まりと単独のタイルは中央のまま。
     曲がり（隣り合う 2 辺）は、2 つの辺の中点を結ぶ線（斜めの桁の向き）の中央に、桁に直交する門を毎タイル 1 つ置く
     （斜めは向きがそろう。曲がりの角にも短い門が立つ。脚の内は MONO_GATE_INNER_DIAG。_gate_geometry）。
     T字・十字などは、出る辺の 1 つ（北・西・東・南の順）に、辺から脚の太さの半分だけ内へ 1 つ"""
     half = TILE / 2
     supports = _supports(paths)
     edges = [(q, o) for q, o in supports if abs(abs(q.dot(o)) - half) < 0.01]
-    if len(edges) < 2 or (len(edges) == 2 and edges[0][1].dot(edges[1][1]) < -0.5):
+    straight = len(edges) == 2 and edges[0][1].dot(edges[1][1]) < -0.5
+    if straight and ends:
+        return [(q - o * (MONO_GATE_POST / 2), o) for q, o in edges]
+    if len(edges) < 2 or straight:
         return [(Vector((0, 0)), (edges or supports)[0][1])] if supports else []
     if len(edges) == 2 and abs(edges[0][1].dot(edges[1][1])) <= 0.5:
         (q1, _), (q2, _) = edges
@@ -189,20 +194,23 @@ def _gate_geometry(c, o, z_beam):
     return verts, faces
 
 
-def monorail_gate_fills(z_beam=None):
+def monorail_gate_fills(z_beam=None, ends=False):
     """高架の版の門型の柱（TRACK_PROFILES の "cell_fills"。描き分けのキー mono_gate が使う。#525）。
-    z_beam は桁の下面の高さ（無ければ跨座式の高架の桁）"""
+    z_beam は桁の下面の高さ（無ければ跨座式の高架の桁）。ends は直線の門を両端に置く（キー mono_gate_ends。#550）"""
     if z_beam is None:
         z_beam = MONO_BEAM_TOP - MONO_ELEV_BEAM_D
 
-    def make(paths):
-        frames = _gate_frames(paths)
-        if not frames:
-            return None
-        geo = _gate_geometry(*frames[0], z_beam)
-        return lambda path, k: geo
+    def maker(i):
+        # 門は 1 つずつ別の物にする（i 番目の門が無いセルは作らない）
+        def make(paths):
+            frames = _gate_frames(paths, ends)
+            if i >= len(frames):
+                return None
+            geo = _gate_geometry(*frames[i], z_beam)
+            return lambda path, k: geo
+        return make
     pier = mono_concrete("mono_pier", MONO_PIER_RGB, ground=-ELEV_STEPS * H - PIER_FOOT)
-    return ((Part("mono_pier", "rail", "gauge", pier, None), make),)
+    return tuple((Part("mono_pier", "rail", "gauge", pier, None), maker(i)) for i in range(2 if ends else 1))
 
 
 def monorail_pier_fills(side, z_beam=None):

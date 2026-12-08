@@ -1005,10 +1005,13 @@ def _track_sheet(profile="new"):
         prof = baked_walls(prof)
     # prof["mono_gate"]（無くてよい）: 跨座式の高架の版の柱を、片側の脚と腕（cell_fills）でなく門型にする（#525）
     cell_fills = prof.get("cell_fills", ())
+    # prof["mono_gate_ends"]（無くてよい。mono_gate と一緒に）: 直線の門を両端に置く（#550）
+    if prof.get("mono_gate_ends") and not prof.get("mono_gate"):
+        raise SystemExit(f"[profile] {profile}: mono_gate_ends は mono_gate と一緒に使う")
     if prof.get("mono_gate"):
         if prof.get("band") != "elevated" or not any(p.name == "mono_beam" for p in prof.get("track_parts", ())):
             raise SystemExit(f"[profile] {profile}: mono_gate は跨座式の高架の版（band='elevated' で桁が mono_beam）だけ")
-        cell_fills = monorail_gate_fills()
+        cell_fills = monorail_gate_fills(ends=bool(prof.get("mono_gate_ends")))
     half = TILE / 2
     N, S, E, W, O = (0, half), (0, -half), (half, 0), (-half, 0), (0, 0)
     up = lambda f: (lambda x, y: f(x, y))
