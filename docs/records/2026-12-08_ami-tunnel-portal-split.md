@@ -19,7 +19,7 @@
 
 - 256 はゲームで撮っていない。桁の段はシートを重ねた絵で確かめた（[mono_seam_256.png](2026-12-08_ami-tunnel-portal-split-screens/mono_seam_256.png)）。
 - 雪の坑口はゲームで撮っていない。
-- pak256 の差し替え（`cut_tunnel_hood`）の絵と、`clearance`・`slope_cut=True` の絵が一致するかは比べていない（pak256 の側で比べる）。
+- pak256 の差し替え（`cut_tunnel_hood`）の絵と、`clearance`・`slope_cut=True` の絵が一致するかは比べていない（pak256 の側で比べる。[#546](https://github.com/128na/simutrans-addon-dev/issues/546) の PR で伝える）。
 
 ## 結果どうしたか
 

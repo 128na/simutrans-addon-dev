@@ -50,7 +50,7 @@ import catalog  # noqa: E402
 import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
-from sheet_dims import dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
+from sheet_dims import UNIT_M, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 
 _p = catalog.profile  # way・シートの名前 → TRACK_PROFILES の名前
@@ -874,7 +874,7 @@ def tube_cover_sheet():
 # 坑口を通る車両の空間（半幅, 高さ。描く道具の単位）: 車庫の入口の寸法。道路は 2 車線の車両が左右に寄るので、車庫の入口より広い 7.5m
 def _tunnel_split(kind):
     shape = R.DEPOT_SHAPES[kind]
-    half = 7.5 / 2.64 if kind == "road" else shape.door_w / 2
+    half = 7.5 / UNIT_M if kind == "road" else shape.door_w / 2
     return {"clearance": (half, shape.door_h)}
 
 

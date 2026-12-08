@@ -129,6 +129,9 @@ step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方
 step "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）"
 "$PY" -X utf8 "$AMI/check_embankment.py"
 
+step "坑口の奥の絵が全体で、手前の絵がその一部か（check_tunnel.py。#546）"
+"$PY" -X utf8 "$AMI/check_tunnel.py"
+
 step "雪の基盤の版の下の端に路面の板の切り口が出ていないか（暗い列が通常の版より多くないか。check_snow_edge.py。#360・#366）"
 "$PY" -X utf8 "$AMI/check_snow_edge.py" --self-test
 "$PY" -X utf8 "$AMI/check_snow_edge.py"
@@ -155,6 +158,7 @@ if [ "${CHECK_256_FULL:-}" = "1" ]; then
   "$PY" -X utf8 "$AMI/check_crossing.py"
   "$PY" -X utf8 "$AMI/check_depot.py"
   "$PY" -X utf8 "$AMI/check_embankment.py"
+  "$PY" -X utf8 "$AMI/check_tunnel.py"
   "$PY" -X utf8 "$AMI/check_snow_edge.py"
   "$PY" -X utf8 "$AMI/check_curve_join.py"
 else

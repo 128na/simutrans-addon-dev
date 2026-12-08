@@ -273,7 +273,7 @@ BRIDGE_FRONT_KEYS = (("image", "ns ew".split()), ("start", "nsew"), ("ramp", "ns
 BRIDGE_EMPTY_CELL = "0.9"
 BRIDGES = {_t.bridge: (_t.way, _t.bridge) for _t in catalog.ALL_TRACKS}  # 名前 → (地上の way, シート)
 BRIDGES.update({_r.bridge: (_r.way, _r.bridge) for _r in catalog.ROADS})  # 道路の橋（#22）。シートの並びは線路の橋と同じ
-# トンネルのシートの並び（sheetlib の tunnel_sheet）: 行 0 が奥の絵、行 1 が手前の絵（坑口の躯体）、行 2・3 が雪。列 2〜5 が n・s・e・w。
+# トンネルのシートの並び（sheetlib の tunnel_sheet）: 行 0 が奥の絵、行 1 が手前の絵（車両に覆いかぶさる躯体）、行 2・3 が雪。列 2〜5 が n・s・e・w。
 # image[N] は北が高い坂のタイル。トンネルの中の way は地上の通常の版（way=）
 TUNNEL_DIRS = (("n", 2), ("s", 3), ("e", 4), ("w", 5))
 TUNNELS = {_t.tunnel: (_t.way, _t.tunnel) for _t in catalog.ALL_TRACKS}  # 名前 → (中の way, シート)
