@@ -5,7 +5,7 @@
 （descriptor/writer/building_writer.cc）。手前の絵（frontimage）は乗り物の後に描かれ、高さは 1 段だけ。
 入口が手前の向き（layout 0・1）の奥の絵には、壁の内側の地面（コンクリート。船の車庫は水面）を、影を付けない平らな色で足す（#500）。
 足さないと、戸口の奥に下の地面（草）が見える。下の way の行き止まりの絵が塗っている画素は抜くので、way は戸口の奥まで見える。
-抜く形は、車庫の種類ごとに決めた way の pak128 のシート（256 は 2 倍に拡大）から取る。way のシートを描き直したら、車庫も描き直す。
+抜く形は、車庫の種類ごとに決めた way のシートから取る（AMI は pak128 のシートで、256 は 2 倍に拡大。_depot_way_pixels）。way のシートを描き直したら、車庫も描き直す。
 入口が奥の向き（layout 2・3）の床は手前の絵に隠れて見えないので、描かない。
 
 形は入口を南（Blender の -y）に置いて作り、layout ごとに Z 軸のまわりに 90 度ずつ回す（南 → 東 → 北 → 西）。
@@ -280,6 +280,8 @@ def _depot_way_pixels(ref):
     if size < 256 or size % 256 or CELL % size:
         raise ValueError(f"下の way のセルの画素数 {size} は、256 から {CELL} までの {CELL} の約数にする")
     cell = load_rgba8(path)[row * size:(row + 1) * size, col * size:(col + 1) * size]
+    if cell.shape[:2] != (size, size):
+        raise ValueError(f"{path} に {size}px のセル {row}.{col} が無い")
     painted = (cell[..., 3] > 0) & np.any(cell[..., :3] != np.array(TRANSPARENT, np.uint8), axis=2)
     ys, xs = np.nonzero(painted)
     up = CELL // size  # 読んだ絵を描く大きさにする倍率
