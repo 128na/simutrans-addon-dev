@@ -234,7 +234,10 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 線路の描き分け（`TRACK_PROFILES`）に `cat_mast: true` を足すと、画面の奥の側（東西の直線は北、南北は西、画面で縦向きの斜めは左）に、地面に立つ柱 1 本と軌道の中心を少し越える腕を描く。線と吊り金具は線路の架線の部品。way-object にするので、手本の線路の描き分け（AMI の `ami_rail_ballast` など）を写して、次も指定する。持ち分の上の行数（`rise`）は自動で合う。
 
 - `groups`: 手本の値に `catenary` を足す。`catenary_support`・`wall` が入っていると止まる。
-- `wall_sheet`（way-object のシートの名前）、`wall_only: true`（way のシートを書かない）、`sheet`（作業ファイルの名前。way と別の名前）。
+- `wall_sheet`（way-object のシートの名前）、`wall_only: true`（way のシートを書かない）、`sheet`（作業ファイルの名前。way と別の名前）。`wall_sheet` が無いか、`walls` を指定した版は止まる。
+- `snow: false`（架線は雪の絵を作らないとき）。手本の `snow`・`close` は写すと残るので、使わないなら切る。
+- `end_from_edge` の無い手本を使うと、行き止まりの柱が手前の絵に入ることがある（座標の手計算で、描いて確かめていない）。AMI の線路の描き分けにはある。
+- way が近い斜めの絵（`close`）を持つと、分け合うタイルは十字の絵になるので、柱が立たない。
 
 置き方:
 
@@ -248,6 +251,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 - `arm_over`: 腕が軌道の中心を越える長さ（描く単位の 0.4 = 1.06m）。
 - `pole_w`・`beam_t`: 柱の太さ・腕の厚み。`cat_mast` の既定は 0.4・0.3（壁の上の架線と路面軌道の架線は 0.92・0.66 のまま。指定するとどれにも効く）。
 - `pole_top`・`beam_h`・`wire_z`・`messenger_z`: 上の「寸法の設定」の表と同じ。
+- `tram_catenary.block`: 分岐で柱の側が塞がっているとみなす横の距離は、路面軌道の架線と同じこのキー。
 
 ## 描画が遅いとき
 

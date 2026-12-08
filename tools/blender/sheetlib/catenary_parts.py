@@ -357,12 +357,12 @@ def _mast_spots(paths):
         toward = n.dot(_VIEWER)
         if toward > 1e-6 or (abs(toward) <= 1e-6 and n.x + n.y > 0):
             n = -n  # 奥の側（路面軌道の架線と同じ決め方）
-        if not any((q - p).dot(n) > TRAM_CAT_BLOCK for other in paths if other is not path for q in _in_tile(other)):
+        if not any((q - p).dot(n) > TRAM_CAT_BLOCK for other in paths if other is not path for q in _mast_in_tile(other)):
             spots.append((p, d, n))
     return spots
 
 
-def _in_tile(path):
+def _mast_in_tile(path):
     """経路のうちタイルの中の点。斜めの経路は辺の外へ長く延びるので、延びた分で側が塞がれたことにしない"""
     pts = [Vector((q.x, q.y)) for q in path]
     for a, b in zip(pts[:-1], pts[1:]):
@@ -402,7 +402,8 @@ def _mast_make(build):
     return make
 
 
-# 描き分けのキー cat_mast が "cell_fills" に足す部品
+# 描き分けのキー cat_mast が "cell_fills" に足す部品。柱と腕に front を付けないのは、奥の側の腕を車両の奥に描くため
+# （pak256 の架線の規格。手前の側に来る部分は経路の位置で決まる）。吊り金具と線は今の架線と同じく手前の絵
 CAT_MAST_FILLS = tuple(
     (Part(name, "bed", "bed", mat, None, "catenary", tall=True, **flags), _mast_make(build))
     for name, mat, build, flags in (

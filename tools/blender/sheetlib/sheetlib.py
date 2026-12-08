@@ -1016,6 +1016,9 @@ def _track_sheet(profile="new"):
         groups = prof.get("groups", ())
         if "catenary" not in groups or "catenary_support" in groups or "wall" in groups:
             raise SystemExit(f"[profile] {profile}: cat_mast は groups に 'catenary' を入れ、'catenary_support'・'wall' を入れない版だけ")
+        # walls（側壁の版の残し方）は手前の側の柱を消し、wall_sheet が無いと架線が way のシートに焼き込まれる
+        if prof.get("walls") or not prof.get("wall_sheet"):
+            raise SystemExit(f"[profile] {profile}: cat_mast は wall_sheet を指定し、'walls' を指定しない版だけ")
         cell_fills = tuple(cell_fills) + CAT_MAST_FILLS
         prof = dict(prof, rise=max(prof.get("rise", 0), CAT_RISE))
     half = TILE / 2
