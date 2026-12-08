@@ -22,7 +22,7 @@
 位置引数は描く対象（render.py の SHEETS の名前）。同じ名前の dat が無いシート（踏切など）は、そのシートを指す dat の全部を見る。手順:
   1. 描く: render_parallel.py（256 は SHEET_PAK_SIZE=256 で src256/ へ）。対象に加えて、重なる下の way（--under。
      ami_mark_* は既定で ami_road_general。踏切のシートは、その踏切の dat が組にする道路・線路・運河の全部）も描く。
-     踏切のシートは下の way のセルを写すので、下の way などを描き終えてから別に描く（2 回に分ける）。256 は、下の way の絵が無いと pak に組まれず、腕の先の道路が無いまま撮れてしまう（#453）。
+     踏切のシートは下の way のセルを写すので、下の way などを描き終えてから別に描く（2 回に分ける。1 回に渡しても render_after.py の順で待つが（#539）、線路など順に書いていない下の way も先に描き終える）。256 は、下の way の絵が無いと pak に組まれず、腕の先の道路が無いまま撮れてしまう（#453）。
      --no-draw で描く手順を飛ばせるが、その場合も 2 へ進む前に更新時刻を確かめる。
   2. 確かめる: 対象と下の way の dat が指すシートが全部あり、更新時刻が「描くコード」（tools/blender/ と addons/ami/blender/ の *.py。
      ラウンドの系統は --family の round_<系統>.py だけ）のいちばん新しい更新より新しいこと。.py 以外（設定の JSON など）は見ない。
@@ -226,7 +226,7 @@ def main():
         cmd = [sys.executable, "-X", "utf8", os.path.join(REPO, "tools", "blender", "render_parallel.py")]
         if a.round_key:
             cmd += ["--entry", os.path.join("blender", "round.py")]
-        # 踏切のシートは下の way のセルを写すので、ほか（下の way など）を描き終えてから描く（render_parallel.py は同時に描く）
+        # 踏切のシートは下の way のセルを写すので、ほか（下の way など）を描き終えてから描く
         later = [t for t in draw if crossing_under(t)]
         for part, log in (([t for t in draw if t not in later], "shoot_draw.log"), (later, "shoot_draw_crossing.log")):
             if not part:

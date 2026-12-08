@@ -154,9 +154,9 @@ Road marking: 6-lane junction, exit (AMI)
 ami_mark_lane4
 Road marking: 4 lanes (AMI)
 ami_mark_lane6_a
-Road marking: 6 lanes, outer lane (AMI)
+Road marking: 6 lanes, outer row (south/east side) (AMI)
 ami_mark_lane6_b
-Road marking: 6 lanes, inner lane (AMI)
+Road marking: 6 lanes, outer row (north/west side) (AMI)
 ami_mark_lane6_m
 Road marking: 6 lanes, middle (AMI)
 ami_mark_merge_main

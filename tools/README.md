@@ -49,7 +49,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | `tools/blender/sheet_settings.py` | 設定値: 並列数（`JOBS`、環境変数 `SHEET_JOBS`）・描画の枠（`SLOTS`・`SLOT_DIR`、`SHEET_SLOTS`・`SHEET_SLOT_DIR`）・描画の優先度（`PRIORITY`、`SHEET_PRIORITY`。既定は低）・Blender の場所（`SHEET_BLENDER`）・モード（`SHEET_LAYOUT`・`SHEET_ONLY`）・pak の大きさ（`SHEET_PAK_SIZE`。タイルの幅の画素数。既定 128 = pak128、128 の整数倍だけ。`SCALE`・`PAKSET`・`SUFFIX` も出す。出力は `src256/` などに分ける。#266）。Blender を使わないので `render_parallel.py` も読む |
 | `tools/blender/sheet_rows.py` | シートの行の並び（雪の絵・手前の絵の行のずらし。`WAY_SNOW_ROWS`・`WALL_FRONT_ROW`・`DEPOT_SNOW_ROW` など）と、車庫・操車場の dat の offset（`BUILDING_OFFSET`）の唯一の定義。描く側（`sheetlib`）と dat を書く側（AMI の `ami_dat.py`）が同じ値をここから読む（片方だけ直して、dat が別の行の絵を指すのを防ぐ。#302）。Blender を使わない。種類ごとの描き方の値（全アドオン共通）だけを置き、どの物がどの並びを使うか（手前の絵を持つ way など）はアドオンの側（AMI は `catalog.py`）に置く |
 | `tools/blender/marking_kinds.py` | 路面表示の種類ごとの表（`KINDS`。種類の一覧・絵のあるセル・カーソルのセル・アイコンの絵と字・雪の絵を持つか）の唯一の定義。描く側（`sheetlib` の `marking.py`）と、AMI の `ami_dat.py`・`icons.py`・`catalog.py` がここから読む。Blender を使わない。種類を足すときに触る表はこれだけで、ほかは描く関数（`marking.py` の `marking_jobs`）と、材質を変える種類なら AMI の `render.py`（`MARKING_COLOR_ARGS` など）。描いたセルが表の `cells` と違えば `marking_sheet` が止める（#352） |
-| `tools/blender/` のそのほか | 判定・比較・確認の道具（`profile_sheet`（描画の時間の内訳を測る）・`busy_measure`（画面のくどさの数値。物差しは `docs/reference/way-addon.md` の 11 章）・`half_measure`（1/2 の画面の粒を、シートを本体と同じ 2×2 の平均で縮めて測る）・`compose`・`ingame_diff`・`seam_judge`・`slope_measure`・`sheet_diff`・`sheet_audit`（dat が参照するセルの欠陥の候補を数値で探す）・`special`・`special_preview`・`zoom`・`hcat`・`grid`（画面の同じ範囲を切り出して格子に並べる）・`shift_diff`（2 枚の画面を片方ずらして物の差を数える。高架と地上の絵が同じかを見る）・`ref_measure`・`check`）と並列描画（`render_parallel`。作業者どうしで共有する描画の枠は `render_slots`） |
+| `tools/blender/` のそのほか | 判定・比較・確認の道具（`profile_sheet`（描画の時間の内訳を測る）・`busy_measure`（画面のくどさの数値。物差しは `docs/reference/way-addon.md` の 11 章）・`half_measure`（1/2 の画面の粒を、シートを本体と同じ 2×2 の平均で縮めて測る）・`compose`・`ingame_diff`・`seam_judge`・`slope_measure`・`sheet_diff`・`sheet_audit`（dat が参照するセルの欠陥の候補を数値で探す）・`special`・`special_preview`・`zoom`・`hcat`・`grid`（画面の同じ範囲を切り出して格子に並べる）・`shift_diff`（2 枚の画面を片方ずらして物の差を数える。高架と地上の絵が同じかを見る）・`ref_measure`・`check`）と並列描画（`render_parallel`。作業者どうしで共有する描画の枠は `render_slots`。ほかの対象のシートを読む対象を後に始める順は `render_order`（アドオンは入口の隣の `render_after.py` に書く。#539）） |
 | `addons/<アドオン>/blender/render.py` | アドオンのシートの入口。`sys.path` に `tools/blender` を足して `sheetlib` を import し、描き分け（`R.TRACK_PROFILES`・`R.ROAD_PROFILES` への登録）と、対象名 → 描く関数の対応（`SHEETS`）を決めて `R.run_targets(SHEETS, 既定の対象)` を呼ぶ |
 | `addons/<アドオン>/blender/addon_config.py` | 判定・比較の道具が読む設定。`PREFIX`（ゲームのタイル一覧でこのアドオンの道を見分ける名前の接頭辞）・`SHEETS`（道の名前 → シート名）・`DIAG_CURVE_SHEETS`（カーブに斜めの絵を使うシート） |
 | `addons/<アドオン>/blender/` のそのほか | アドオンの dat の書き出し（`track_dat.py` など）・アドオン固有の確認（`preview.py`・`icons_only.py`）。dat の中身はアドオンの値なので共通には置かない |
@@ -194,7 +194,8 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 - 笠石の厚み、跨座式・懸垂式の桁の高さを上げても持ち分の行数は広がらないので、大きく上げると上が切れる。電化の給電レールの高さ（跨座式の桁の側面）も追従しない。
 - 車庫の箱の高さは固定（2 段）。入口の高さは約 9.0 まで（超えると枠が帯に掛かる）、幅は四隅の柱形に掛からない範囲（23.76 − 2 × `outset` より内）にする。入口の高さを約 8.4 以下にすると、入口の上に巻き上げたシャッターの帯が出る。
 - `depot.outset` は 0.16 以上（下回ると柱形と枠がタイルの外へ出る）。`canal.water_half` + `coping_w` と `monorail.post_u` + `post` の半分は、13.2（タイルの辺）以下にする。
-- 車庫の床の抜き形と運河の車庫の水の色は、256 でも pak128 の `src/` の下の way の絵から取る。運河やモノレールの寸法を替えて 256 の車庫を描くときは、先に下の way を pak128 でも同じ設定で描く。
+- 車庫の床の抜き形と運河の車庫の水の色は、AMI では 256 でも pak128 の `src/` の下の way の絵から取る。運河やモノレールの寸法を替えて 256 の車庫を描くときは、先に下の way を pak128 でも同じ設定で描く。
+- `depot_sheet` に渡す下の way の絵は `(シートのパス, 行, 列, offset の x, y)` で、pak128 のシートとして読む。描く大きさの way のシートを持つアドオンは、6 つ目にセルの画素数を足すと（256px の pak なら 512。offset はそのシートの dat の値）、縮めた写しを作らずに渡せる。この場合は拡大した形を 1px 縮める処理（AMI #535）をしない。
 - 常電導リニアの高架の桁の深さは `monorail.elev_beam_d` に追従しない。
 - 岸の道のような今の道具に無い形は、キーでは作れない。跨座式の高架の門型の柱は、描き分けのキー `mono_gate`（下の「跨座式の高架の門型の柱」）で選ぶ。
 
@@ -224,6 +225,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 跨座式の高架の版の描き分け（`TRACK_PROFILES`。AMI の `ami_monorail_straddle_elev_<版>` の写し）に `mono_gate: true` を足すと、柱の側の版（front・center・back）の脚と腕の代わりに、桁の両側の脚と梁の門型を描く。どの版を写しても way の絵は同じになる（アイコンの印は版ごと）。書かなければ今の絵のまま。値は上の表の `monorail.gate_*`（既定は pak256 の規格の値）で替える。梁の上面は桁の下面に少し食い込むので、`monorail.elev_beam_d` を替えると脚と梁の上端も追従する。
 
 - 直線・坂・行き止まり・単独のタイルは、中央に 1 つ。
+- `mono_gate_ends: true` を足すと、直線と坂の門を中央でなく、桁の向きの両端（タイルの境から脚の太さの半分だけ内）に 1 つずつ置く（#550）。隣も直線か坂なら、境で隣のタイルの門と背中合わせになり、太い 1 つの門に見える（行き止まりや斜めの隣では細い門が 1 つ）。行き止まり・単独のタイル・曲がり・斜め・T字・十字は変わらない。`mono_gate` の無い描き分けでは止まる。
 - 曲がり（斜めの絵）は、毎タイル、2 つの辺の中点を結ぶ線の中央（斜めの桁の真下）に、桁に直交する向きで置く。斜めに続く線路では毎タイルで、向きがそろう。脚が縦につながって柵のように見える。脚の内は `gate_inner_diag`（8.0。規格の 12.0 は 1 タイルのセルに収まらず、片脚が切れる。タイルの中央から角まで約 9.3m なので、`gate_inner_diag` + `gate_post` は 9.3 以下にする）。単独の 90 度の曲がりの角にも短い門が立つ。
 - T字・十字は 1 タイルに 1 つで、出る辺の 1 つ（北・西・東・南の順に選ぶ）に置く。T字が東西に隣り合う並びでは、同じ継ぎ目に門が 2 つ並ぶことがある。pak256 の規格は直線しか決めていない。
 - 跨座式の高架でない描き分け（高架でない物、懸垂式・リニア・線路の高架）では止まる。

@@ -12,7 +12,8 @@
   等倍で真ん中を切ると、壁の single は片側しか入らず、橋脚は灰色の塊になって見分けにくかった。
   壁は版の札だけ（中央分離帯つきは左上に「分」、電柱と柵つきの電柱は左上に「柱」）、架線は左上に稲妻、橋脚は左上に「脚」「門」、歩道は左上に「歩」、車庫は左上に「庫」（絵は道が南へ出る向きの建物を 1/4 に）、
   盛土は左上に「盛」と版の札（背景は路面軌道の色。tram_track の way）、路面表示は左上に catalog.MARK_LABELS の字（背景は路面軌道の色。#187）、
-  道路標識は道路の色に標識の板を 2 倍にした絵だけ（#122）
+  道路標識は道路の色に標識の板を 2 倍にした絵だけ（#122）。
+  部品の位置・大きさ・色と、物ごとに付ける物の規格は docs/objects/icons.md の「アイコンの規格」（#543）
 - カーソル（256px のセル）: その物の直線の絵（トンネルは坑口）に、アイコンと同じ背景色の札で「速度 + 版」（例 160後）
 - 絵と札の中身は dat から読む（名前・obj・waytype・topspeed と、image[ns] などのキーが指すセル）。dat の icon・cursor が指すセルに書く
 - シート名を渡すと、そのシートに書くアイコン・カーソルと、そのシートの絵から作るアイコン・カーソル（トンネルは中の way の絵、
@@ -150,6 +151,9 @@ def describe(d):
         info.update(kind="embankment", label="盛")
     elif name.startswith("ami_mark_"):  # 路面表示（#187）: 左上に catalog.MARK_LABELS の字。速度は出さない
         info.update(kind="marking", label=catalog.MARK_LABELS[name])
+        lanes = re.match(r"(?:lane|junction)([46])", catalog.MARKINGS[name])
+        if lanes:  # 4・6 車線用の表示（#543）: 字が同じ物があるので、アイコンだけ右下の札に車線の数（カーソルの札には足さない）
+            info["icon_mark"] = lanes.group(1)
     else:
         info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
         info["speed"] = d["topspeed"]

@@ -9,6 +9,8 @@
 ほかの作業者（別の worktree・セッション）の render_parallel.py と枠を融通し合い、空きが無ければ空くまで待つ（render_slots.py。#74）。
 --jobs はこの回だけの上限で、枠はマシン全体の上限。止めたり落ちたりした回の枠は OS が返し、その回の Blender も止まる。
 Blender のプロセスは優先度「低」で起動する（--priority。既定は sheet_settings.PRIORITY）。ほかの作業が重くならないようにするため。
+ほかの対象が書いたシートを読む対象（踏切など）は、入口の隣の render_after.py が挙げる先の対象が終わってから始める（render_order.py。#539）。
+先の対象が失敗したら、始めずに失敗にする。
 ログは work/render_<対象>.log。終わったら、失敗した対象（終了コードが 0 でないか、ログに Traceback がある）を出して 1 で終わる。
 
 時間の見方（遅いときに、枠の順番待ちか Blender の失速かを分ける。#30）:
@@ -26,6 +28,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import render_order  # noqa: E402
 import render_slots  # noqa: E402
 import sheet_settings  # noqa: E402
 
@@ -92,6 +95,7 @@ def now_text():
     return time.strftime("%Y-%m-%d %H:%M:%S")
 
 
+after = render_order.load_after(os.path.join(HERE, args.entry))
 os.makedirs(os.path.join(HERE, "work"), exist_ok=True)
 pool = render_slots.SlotPool(args.slot_dir, args.slots)
 jobbed = render_slots.kill_children_with_parent()
@@ -105,11 +109,22 @@ blocked = {}  # 対象 -> 枠が無くて始められなくなった時刻（--j
 times = {}  # 対象 -> (待ちの秒, 描画の秒, CPU の秒か None)
 try:
     while queue or running:
-        while queue and len(running) < args.jobs:
+        ready, doomed = render_order.split_queue(queue, running, failed, after)
+        for t in doomed:  # 先に描く物が失敗した対象は、始めない
+            queue.remove(t)
+            failed.append(t)
+            why = f"先に描く対象が失敗: {' '.join(b for b in after[t] if b in failed)}"
+            with open(os.path.join(HERE, "work", f"render_{t}.log"), "w", encoding="utf8") as f:
+                f.write(why + "\n")
+            print(f"[render] {t}: FAILED ({time.time() - start:.0f}s) {why}", flush=True)
+        if queue and not (ready or doomed or running):
+            raise SystemExit(f"[render] render_after.py の順が輪になっていて始められない: {' '.join(queue)}")
+        while ready and len(running) < args.jobs:
             slot = pool.try_acquire()
             if slot is None:
                 break
-            t = queue.pop(0)
+            t = ready.pop(0)
+            queue.remove(t)
             begun = time.time()
             waited = begun - blocked.pop(t) if t in blocked else 0.0
             log = open(os.path.join(HERE, "work", f"render_{t}.log"), "w", encoding="utf8")
@@ -122,10 +137,10 @@ try:
                 raise
             running[t] = (p, log, slot, begun, waited)
         # この回の上限では動かせるのに始まっていない対象は、枠の待ちを数え始める
-        for t in queue[:max(0, args.jobs - len(running))]:
+        for t in ready[:max(0, args.jobs - len(running))]:
             blocked.setdefault(t, time.time())
-        # 枠が足りずに、この回の上限より少なくしか動かせていない本数（ほかの作業者が枠を使っている）
-        waiting = min(len(queue), args.jobs - len(running))
+        # 枠が足りずに、この回の上限より少なくしか動かせていない本数（ほかの作業者が枠を使っている。先の対象を待つ物は数えない）
+        waiting = min(len(ready), args.jobs - len(running))
         if waiting != waiting_shown and (waiting or waiting_shown):
             print(f"[render] 枠待ち: {waiting} 本（動いている {len(running)} 本、残り {len(queue)} 対象。枠の合計 {pool.total}）"
                   if waiting else "[render] 枠待ちが解けた", flush=True)
