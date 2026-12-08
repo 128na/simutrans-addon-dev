@@ -21,4 +21,4 @@
 
 ## 結果どうしたか
 
-`blender/icons.py`・`blender/icon_font.bdf`・`blender/catalog.py`（`catenary_track`）・`check_icons.py` を直し、全アイコンを作り直した。規格は [アイコンの規格](../objects/icons.md)。
+`blender/icons.py`・`blender/icon_font.bdf`・`blender/catalog.py`（`catenary_track`）・`check_icons.py` を直し、全アイコンを作り直した。規格は [アイコンの規格](../../addons/ami/docs/objects/icons.md)。

@@ -86,7 +86,7 @@ def hue(rgb):
 
 
 def background_hue(rows, r, c):
-    """アイコン（セルの左上 32px）の背景の色相。背景は左上から右下へのグラデーションなので、上の行と左の列（下の帯より上）の、
+    """アイコン（セルの左上 32px）の背景の色相。背景は左上から右下へのグラデーションなので、上の行と左の列（下の端より上）の、
     彩りのある画素の色相を 10 度ごとに数え、一番多い所の平均を取る（角に絵や字がかぶる物がある）。
     上と左に色が無ければ、下の行と右の列を見る（絵が地をほぼ覆う、スラブの高架の center。#549）"""
     x0, y0 = c * CELL, r * CELL
@@ -159,6 +159,21 @@ def check_sources(src, objs, skipped_names=()):
         elif got != cells:
             errors.append(f"{name}: {kind} の控えのセル {sorted(got)} が、今の dat の指す絵のセル {sorted(cells)} と合わない。"
                           f"blender/icons.py を流し直す")
+    return errors
+
+
+def check_catenary_tracks(objs):
+    """架線・電化の全部に、下に見せる軌道（catalog.catenary_track）があるか（#549）。twin（斜めだけ）と提供用の物は除く。
+    対応を書き忘れた・消した物は、icons.py も控えも軌道なしでそろうので、控えの比べでは気づけない"""
+    names = {o["name"] for o in objs}
+    errors = []
+    for o in objs:
+        name = o["name"]
+        if o["keys"].get("own_waytype") != "electrified_track" or name.endswith(("_twin_catenary", SHARE_SUFFIX)):
+            continue
+        track = catenary_track(name)
+        if track not in names:
+            errors.append(f"{name}: アイコンの下に見せる軌道が無い（{track}）。blender/catalog.py の catenary_track に書く")
     return errors
 
 
@@ -365,6 +380,7 @@ def main(src):
 
     # 4. ほかのシートの絵から作ったアイコン・カーソルが、今の絵のシートから作られているか（#141）
     errors += check_sources(src, objs, skipped_names)
+    errors += check_catenary_tracks(all_objs)
 
     # 5. cursor= の offset が絵と同じか（#287。シートの有無に関わらないので、飛ばした物も含めた全部を見る）
     errors += check_cursor_offsets(all_objs)

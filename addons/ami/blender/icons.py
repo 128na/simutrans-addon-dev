@@ -99,7 +99,7 @@ def describe(d):
     name, obj = d["name"], d["obj"]
     m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_pole)?$", name)
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
-                old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの左下に「旧」
+                old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
     if name.startswith("ami_stayed_"):  # 斜張橋に見せる way（#382）: リニアの高架の一覧に出る。左上に「線」「道」（本線）と版（前・後）。速度は出さない
         info.update(way="maglev", kind="stayed", label="線" if "_rail_" in name else "道")
         return info
@@ -151,7 +151,7 @@ def describe(d):
     else:
         info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
         info["speed"] = d["topspeed"]
-        # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ帯
+        # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号
         way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS else "elev" if "_elev_" in name else None
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
         # 地下道（#478）: 地上道路のトンネルと絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
@@ -298,7 +298,7 @@ _glyphs = {}
 
 
 def glyphs():
-    """FONT_BDF の字 → 点の集まり（ベースラインを揃えた座標）と送り幅"""
+    """FONT_BDF の字 → (点の集まり, 送り幅)。word() は字の外形だけを使い、下をそろえる"""
     if _glyphs:
         return _glyphs
     code = None
@@ -519,10 +519,10 @@ def main(targets=None, own_only=False):
             continue
         icells = [c for sd, sk in sources for c in used_cells(sd, sk)]
         ccells = used_cells(d, ckeys)
-        stamp = {isheet: [], csheet: []}
-        stamp[isheet] += [(name, "icon", *c, cell_digest(*c)) for c in icells if c[0] != isheet]
-        stamp[csheet] += [(name, "cursor", *c, cell_digest(*c)) for c in ccells if c[0] != csheet]
-        for sheet, rows in stamp.items():
+        rows_by_sheet = {isheet: [], csheet: []}
+        rows_by_sheet[isheet] += [(name, "icon", *c, cell_digest(*c)) for c in icells if c[0] != isheet]
+        rows_by_sheet[csheet] += [(name, "cursor", *c, cell_digest(*c)) for c in ccells if c[0] != csheet]
+        for sheet, rows in rows_by_sheet.items():
             stamps = load_stamps(sheet)
             stamps[:] = [t for t in stamps if t[0] != name] + rows
         icon = make_icon(info, icon_picture(d, info, dats))
