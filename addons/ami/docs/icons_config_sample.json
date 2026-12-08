@@ -1,0 +1,36 @@
+{
+  "root": ".",
+  "path": "infra/{kind}/{name}",
+  "kinds": {
+    "pak256_rail": "rail",
+    "pak256_road": "road",
+    "pak256_canal": "canal",
+    "pak256_monorail": "monorail",
+    "pak256_tram": "tram"
+  },
+  "colors": {
+    "rail": [[0, 196, 96], [0, 112, 56]],
+    "road": [[96, 132, 196], [40, 64, 120]],
+    "canal": [[0, 170, 190], [0, 96, 112]],
+    "monorail": [[168, 72, 200], [96, 32, 120]],
+    "tram": [[214, 160, 0], [140, 92, 0]]
+  },
+  "glyphs": {
+    "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."]
+  },
+  "symbols": {
+    "depot": ["....##....", "...####...", "..######..", ".########.", "##########", ".##....##.", ".##....##.", ".##....##.", ".##....##."],
+    "pier": ["#########", "#########", "...###...", "...###...", "...###...", "...###...", "...###...", "...###...", "...###..."]
+  },
+  "corners": [
+    {"match": "pak256_*", "tl": "{speed}", "plate": "{speed}"},
+    {"match": "pak256_*_elev", "bl": "@elev"},
+    {"match": "pak256_*_bridge", "bl": "@bridge"},
+    {"match": "pak256_*_tunnel", "bl": "@tunnel"},
+    {"match": "pak256_*_catenary", "tr": "@bolt"},
+    {"match": "pak256_*_pier", "tl": "@pier", "plate": "@pier"},
+    {"match": "pak256_*_depot", "tl": "@depot", "plate": "@depot"},
+    {"match": "pak256_road_trial", "br": "T"}
+  ],
+  "plate_scale": 3
+}

@@ -19,6 +19,8 @@
   ほかのプロセスが描いている途中のシートを上書きしないように）。ほかのシートにある分は、描き終えてから流す命令を出す
 - 読むシート（書くシートと、絵にするシート）が無い物は飛ばし、その物の控えも変えない。何が無くて何を飛ばしたかを最後に知らせる（#409。
   一部の対象だけ描いた 256 など）
+- AMI の外の物（pak256 など）には、環境変数 ICONS_CONFIG の JSON で、場所・名前の頭と種類・地の色・四隅と札の中身・字と記号を渡す
+  （icons_config.py と docs/objects/icons.md の「ほかのアドオンから使う」。#532）。このときは控え（下の 2 つ）を書かない
 - ほかのシートの絵から作った物は、絵のセルの sha256 を、書いたシートの横の <シート>.icon_sources.txt に控える。check_icons.py が比べる
 - 書いたアイコン・カーソルのセルの sha256 を、書いたシートの横の <シート>.icon_cells.txt に控える。check_icons.py が比べ、
   icons.py を流していないシート（描画の仮のアイコンのまま）に気づく（#330）
@@ -37,6 +39,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
 import catalog  # noqa: E402
+import icons_config  # noqa: E402
 import marking_kinds  # noqa: E402  路面表示の種類ごとの表（アイコンの絵にする形。#352）
 import sheetlib as R  # noqa: E402
 
@@ -46,6 +49,13 @@ CELL = R.CELL
 ICON = 32
 FONT_BDF = os.path.join(_HERE, "icon_font.bdf")  # M+ 10px の使う字だけ。字を足すときはここに足す（docs/objects/icons.md）
 SKIP_DATS = ("ex_donors.dat",)
+CFG = icons_config.load(os.environ.get("ICONS_CONFIG", ""))  # None は AMI（#532）
+
+
+def sheet_path(sheet, suffix=".png"):
+    """シート（と、その横の控え）のパス"""
+    return CFG.file(sheet, suffix) if CFG else os.path.join(SRC, sheet + suffix)
+
 
 # 背景色（左上 → 右下のグラデーション）。種類で決める
 WAY_BG = {"rail": ((0, 196, 96), (0, 112, 56)), "tram": ((214, 160, 0), (140, 92, 0)),
@@ -97,6 +107,9 @@ MARK_PICTURE = {_n: f"image{marking_kinds.KINDS[_k].icon}[0]" for _n, _k in cata
 def describe(d):
     """dat から、アイコンの決まりに使う中身を取る"""
     name, obj = d["name"], d["obj"]
+    if CFG:  # AMI の名前の決まりは使わない。絵の作り方は obj で、四隅の中身は設定で決める
+        kind = {"building": "depot", "bridge": "bridge", "tunnel": "tunnel", "way-object": "wall"}.get(obj, "way")
+        return dict(name=name, kind=kind, way=CFG.kind_of(name), corners=CFG.corners(name, d.get("topspeed")))
     m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_pole)?$", name)
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
                 old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
@@ -194,7 +207,7 @@ _alpha_sheets = set()  # 半透明の画素を持つシート（チューブの�
 
 def load_sheet(sheet):
     if sheet not in _sheets:
-        _sheets[sheet] = R.load_rgba8(os.path.join(SRC, sheet + ".png")).copy()
+        _sheets[sheet] = R.load_rgba8(sheet_path(sheet)).copy()
         if (_sheets[sheet][..., 3] < 255).any():
             _alpha_sheets.add(sheet)
     return _sheets[sheet]
@@ -321,17 +334,39 @@ def glyphs():
     return _glyphs
 
 
+def digit_run(run):
+    return shape([(i * 4 + x, y) for i, ch in enumerate(run) for y, r in enumerate(DIGITS[ch].split())
+                  for x, c in enumerate(r) if c == "#"])
+
+
+def items_forms(items):
+    """設定の隅・札の中身（字か @記号）→ [(形, 色)]"""
+    out = []
+    for item in items:
+        if not item.startswith("@"):
+            out.append((word(item), WHITE))
+        elif item[1:] in CFG.symbols:
+            rows, color = CFG.symbols[item[1:]]
+            out.append((art(*rows), tuple(color) if color else WHITE))
+        else:
+            out.append((BOLT, YELLOW) if item == "@bolt" else (STRUCT[item[1:]], WHITE))
+    return out
+
+
 def word(body):
-    """字の並びの形。2 桁以上の数字は DIGITS、ほかは M+ の字。下をそろえて 1px 空けて並べる"""
+    """字の並びの形。2 桁以上の数字は DIGITS、ほかは M+ の字。下をそろえて 1px 空けて並べる。設定の glyphs にある字はそれを使う"""
     parts = []
+    own = CFG.glyphs if CFG else {}
     for run in re.findall(r"\d{2,}|.", body):
-        if len(run) > 1:
-            parts.append(shape([(i * 4 + x, y) for i, ch in enumerate(run) for y, r in enumerate(DIGITS[ch].split())
-                                for x, c in enumerate(r) if c == "#"]))
+        if any(ch in own for ch in run):  # 設定の字を含む並びは 1 字ずつ（設定に無い字は同じ決まりの字）
+            parts += [art(*own[ch]) if ch in own else digit_run(ch) for ch in run]
+        elif len(run) > 1:
+            parts.append(digit_run(run))
         elif run in glyphs():
             parts.append(shape(glyphs()[run][0]))
         else:
-            raise SystemExit(f"[icon] {FONT_BDF} に字が無い: {run}（docs/objects/icons.md の「字を足す」）")
+            hint = "設定の glyphs に足す" if CFG else "docs/objects/icons.md の「字を足す」"
+            raise SystemExit(f"[icon] {FONT_BDF} に字が無い: {run}（{hint}）")
     height = max(p[2] for p in parts)
     points, x = [], 0
     for pts, w, h in parts:
@@ -360,8 +395,10 @@ OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻
 
 def make_icon(info, pic):
     """32px のアイコン（RGBA 0〜1）。四隅の意味は固定（docs/objects/icons.md の「アイコンの規格」）"""
-    ic = grad(*WAY_BG[info["way"]], ICON, ICON)
+    ic = grad(*background(info), ICON, ICON)
     over(ic, pic)
+    if CFG:
+        return stamp_corners(ic, info["corners"])
     head = info["speed"] or info["label"]
     if head:
         stamp(ic, word(head), 1, 1)
@@ -379,7 +416,23 @@ def make_icon(info, pic):
     return ic
 
 
+def background(info):
+    return (CFG.colors if CFG else WAY_BG)[info["way"]]
+
+
+def stamp_corners(ic, corners):
+    """設定の中身を四隅に置く。1 つの隅に 2 つ以上あるときは、2px 空けて横に並べる（左の隅は左から、右の隅は右端にそろえる）"""
+    for key, x, y in (("tl", 1, 1), ("tr", -1, 1), ("bl", 1, -1), ("br", -1, -1)):
+        forms = items_forms(corners[key])
+        for form, color in (forms if x > 0 else forms[::-1]):
+            stamp(ic, form, x, y, color)
+            x += (form[1] + 2) * (1 if x > 0 else -1)
+    return ic
+
+
 def plate_label(info):
+    if CFG:
+        return "".join(info["corners"]["plate"])
     mark = VERSION_MARK.get(info["version"], "")
     return (info["speed"] or info["label"] or "") + mark
 
@@ -387,19 +440,24 @@ def plate_label(info):
 def make_cursor(info, pic):
     """256px のカーソル（RGBA 0〜1）。絵の上に札を足す"""
     cur = pic.copy()
-    label = plate_label(info)
-    bolt = info["kind"] == "catenary"
-    if not label and not bolt:
+    if CFG:
+        forms = items_forms(info["corners"]["plate"])
+    else:
+        label = plate_label(info)
+        bolt = info["kind"] == "catenary"
+        forms = ([(BOLT, YELLOW)] if bolt else []) + ([(word(label), WHITE)] if label else [])
+    if not forms:
         return cur
-    forms = ([(BOLT, YELLOW)] if bolt else []) + ([(word(label), WHITE)] if label else [])
+    scale = CFG and CFG.plate_scale or SCALE
+    top = CFG and CFG.plate_top or PLATE_TOP
     w = sum(f[1] for f, _ in forms) + 2 * (len(forms) - 1) + 2 * PLATE_PAD
-    pl = grad(*WAY_BG[info["way"]], PLATE_H, w)
+    pl = grad(*background(info), PLATE_H, w)
     x = PLATE_PAD
     for form, color in forms:
         stamp(pl, form, x, (PLATE_H - form[2]) // 2, color)
         x += form[1] + 2
-    pl = pl.repeat(SCALE, 0).repeat(SCALE, 1)  # 札は絵（SCALE 倍）に合わせて、ドットのまま大きくする
-    over(cur, pl, CELL // 2 - pl.shape[1] // 2, PLATE_TOP)
+    pl = pl.repeat(scale, 0).repeat(scale, 1)  # 札は絵（SCALE 倍。設定で変えられる）に合わせて、ドットのまま大きくする
+    over(cur, pl, CELL // 2 - pl.shape[1] // 2, top)
     return cur
 
 
@@ -483,11 +541,16 @@ def key_sheets(d, keys):
 
 def main(targets=None, own_only=False):
     dats = {}
-    for p in sorted(glob.glob(os.path.join(SRC, "*.dat"))):
+    for p in CFG.dats() if CFG else sorted(glob.glob(os.path.join(SRC, "*.dat"))):
         if os.path.basename(p) in SKIP_DATS:
             continue
         d = read_dat(p)
+        # 大きさの違う pak の dat にはセルの位置がずれて書くので、書く前に止める（SHEET_PAK_SIZE の付け忘れ）
+        if CFG and int(d.get("cell_size", CELL)) != CELL:
+            raise SystemExit(f"[icon] {p}: cell_size={d['cell_size']} と今のセル {CELL} が違う。SHEET_PAK_SIZE を合わせる")
         dats[d["name"]] = d
+    if CFG and not dats:
+        raise SystemExit(f"[icon] dat が 1 つも無い。設定の root・path を確かめる: {CFG.root} / {CFG.path}")
     touched, skipped = set(), set()
     gone, gone_names, gone_sheets = set(), [], set()  # 読むシートが無くて飛ばした物（#409）: 無いシート、物の名前、物が書くシート
     written = {}  # シート → {(物, icon|cursor): (行, 列)}。書いたセルの控え（write_cells）に使う
@@ -511,7 +574,7 @@ def main(targets=None, own_only=False):
                 continue
         # 一部の対象だけ描いた手元（256 の描き残しなど）では、読むシートが無い物がある。物ごと飛ばし、控えも変えない（#409）
         need = {isheet, csheet} | pkey_sheets | key_sheets(d, ckeys)
-        missing = sorted(s for s in need if not os.path.exists(os.path.join(SRC, s + ".png")))
+        missing = sorted(s for s in need if not os.path.exists(sheet_path(s)))
         if missing:
             gone.update(missing)
             gone_names.append(name)
@@ -522,7 +585,7 @@ def main(targets=None, own_only=False):
         rows_by_sheet = {isheet: [], csheet: []}
         rows_by_sheet[isheet] += [(name, "icon", *c, cell_digest(*c)) for c in icells if c[0] != isheet]
         rows_by_sheet[csheet] += [(name, "cursor", *c, cell_digest(*c)) for c in ccells if c[0] != csheet]
-        for sheet, rows in rows_by_sheet.items():
+        for sheet, rows in () if CFG else rows_by_sheet.items():
             stamps = load_stamps(sheet)
             stamps[:] = [t for t in stamps if t[0] != name] + rows
         icon = make_icon(info, icon_picture(d, info, dats))
@@ -538,13 +601,15 @@ def main(targets=None, own_only=False):
         print(f"[icon] {name}: {isheet}.{ir}.{ic_} / {csheet}.{cr}.{cc} {plate_label(info)}")
     for sheet in sorted(touched):
         if sheet in _alpha_sheets:  # 半透明の画素のあるシート（チューブのカバー。#443）はアルファを残して書く
-            R.save_rgba(os.path.join(SRC, sheet + ".png"), _sheets[sheet])
+            R.save_rgba(sheet_path(sheet), _sheets[sheet])
         else:
-            R.save_rgb(os.path.join(SRC, sheet + ".png"), _sheets[sheet][..., :3])
+            R.save_rgb(sheet_path(sheet), _sheets[sheet][..., :3])
         print(f"[icon] wrote {sheet}.png")
+        if CFG:
+            continue
         write_stamps(sheet, dats)
         write_cells(sheet, dats, written.get(sheet, {}), {k for w in written.values() for k in w})
-    if not targets:  # 全部を書いたときは、アイコンを書かなくなったシートの控えを消す
+    if not targets and not CFG:  # 全部を書いたときは、アイコンを書かなくなったシートの控えを消す
         for suffix in (STAMP_SUFFIX, CELLS_SUFFIX):
             for path in glob.glob(os.path.join(SRC, "*" + suffix)):
                 if os.path.basename(path)[:-len(suffix)] not in touched | gone_sheets:  # 飛ばした物のシートの控えは残す
@@ -632,7 +697,8 @@ def write_cells(sheet, dats, rows_now, written_any):
 def run_in_new_blender(targets):
     """render.py から呼ぶ。シートの場面と分けるため、別の Blender で動かす"""
     cmd = [bpy.app.binary_path, "-b", "--factory-startup", "--python", os.path.abspath(__file__), "--", "--own"] + list(targets)
-    r = subprocess.run(cmd, cwd=os.path.join(_HERE, ".."), capture_output=True, text=True, encoding="utf8", errors="replace")
+    env = {k: v for k, v in os.environ.items() if k != "ICONS_CONFIG"}  # AMI の描画は、ほかのアドオン向けの設定を引き継がない
+    r = subprocess.run(cmd, cwd=os.path.join(_HERE, ".."), env=env, capture_output=True,text=True, encoding="utf8", errors="replace")
     for line in r.stdout.splitlines():
         if line.startswith("[icon]") or "Error" in line or "Traceback" in line:
             print(line)

@@ -95,6 +95,7 @@ step "路面軌道の版が、256 でつながる奥の辺の上の帯も塗る�
 
 step "アイコン・カーソルの参照先（セルの重なり・絵の有無・背景色・別のシートの絵・カーソルの offset・icons.py が書いた物か（*.icon_cells.txt と比べる。#330）。check_icons.py）"
 "$PY" -X utf8 "$AMI/check_icons.py"
+"$PY" -X utf8 "$AMI/blender/icons_config.py"  # icons.py をほかのアドオンから使うときの設定の読み（自己テスト。#532）
 
 step "dat が指すセルが空（全部透明）でないか（check_cells.py。意図して空のものは check_cells.allow.txt。#241）"
 "$PY" -X utf8 "$AMI/check_cells.py" --self-test
