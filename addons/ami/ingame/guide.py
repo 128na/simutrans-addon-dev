@@ -319,8 +319,12 @@ def draw_panel(g, p, shot, head, ja):
         if t.mark:
             label += "　アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
         d.text((128, y + 20), label, font=font(24), fill=WHITE)
-    if p.tools and p.arrows:  # 1 マスだけの敷設は、本体が Ctrl を押したときだけ敷く（simtool.cc の single_tile_way）
-        d.text((16, head - 34), "※ Ctrl を押しながら敷く（図の矢印のとおりの直線になる）", font=font(22, True), fill=(255, 220, 0))
+    if p.tools and p.arrows:
+        # 1 マスだけの敷設は、本体が Ctrl を押したときだけ敷く。OTRP v64 以降は、禁止する設定が既定で入っている（simtool.cc の single_tile_way）
+        single = any(s[:2] == s[2:] for t in p.tools for s in t.drags)
+        foot = ("※ Ctrl を押しながら敷く（v64 以降は設定「prohibit one tile way」を外す）" if single
+                else "※ Ctrl を押しながら敷く（図の矢印のとおりの直線になる）")
+        d.text((16, head - 34), foot, font=font(22, True), fill=(255, 220, 0))
     return panel
 
 

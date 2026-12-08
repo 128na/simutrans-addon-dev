@@ -147,6 +147,17 @@ def self_test():
     # 置き方の画像の行の漏れとファイルの欠け（#544）
     if guide_mismatch("guide/a.png\n", ["a.png"]) != ([], []) or guide_mismatch("guide/a.png\n", ["b.png"]) != (["b.png"], ["a.png"]):
         errors.append("置き方の画像の行とファイルの食い違いを見分けられない")
+    if sheet_settings.SCALE == 1:  # main が置き方の画像の検査を呼ぶか
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "readme.txt")
+            with open(path, "w", encoding="utf8") as f:
+                f.write(full + "guide/no_such.png\n")
+            try:
+                main(["--version", "selftest", "--paks", *MAIN_KINDS, "--readme", path])
+                errors.append("画像の無い guide/ の行で main が止まらない")
+            except SystemExit as e:
+                if "guide/ の行" not in str(e.code):
+                    errors.append(f"画像の無い guide/ の行で main が別の理由で止まった: {e.code}")
     # 組む経路: 版名入りの readme なら、pak を探す前に止まる（無い pak の名前を渡しても readme の件で止まる）。
     # 256 の zip は readme を入れないので、この確かめは pak128 のときだけ
     if sheet_settings.SCALE != 1:
