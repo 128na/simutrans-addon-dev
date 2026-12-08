@@ -6,7 +6,7 @@
 
 ## 分かったこと（事実）
 
-- 直す前（c722c7f1）の再現（2026-12-08、256 の 281 対象を 1 回で）: 踏切の 8 枚のうち 7 枚が、始めて 2〜4 秒で落ちた。
+- 直す前（ec9f607a）の再現（2026-12-08、256 の 281 対象を 1 回で）: 踏切の 8 枚のうち 7 枚が、始めて 2〜4 秒で落ちた。
   - `ami_crossing_road_general`・`_road_trunk`・`_road_expressway`: `[crossing] 道路のシートが無い（先に描く）: …/src256/ami_road_<道路>.png`
   - `ami_crossing_canal_rail`・`_canal_road_local`・`_canal_road_general`・`_canal_road_expressway`: `[canal_crossing] 写すシートが無い（先に描く）: …/src256/ami_canal.png`
   - `ami_crossing_road_local` は通った（下の `src256/ami_road_local.png` だけがコミットされているため）。
@@ -17,7 +17,7 @@
 
 ## 推測・未確認事項
 
-- 「Invalid argument」は、直す前と後の描画では再現しなかった。原因の見当は、`ami_road_trunk` の保存中に、別の対象（道路のトンネルのアイコンなど、中の way のシートを読むもの）が同じ PNG を開いていたことだが、Blender の画像の読み込みが mmap を使うかは確かめていない。トンネルのアイコンの読み込みは、今回の順には入れていない。
+- 「Invalid argument」は、直す前と後の描画では再現しなかった。原因の見当は、`ami_road_trunk` の保存中に、別の対象（道路のトンネルのアイコンなど、中の way のシートを読むもの）が同じ PNG を開いていたことだが、Blender の画像の読み込みが mmap を使うかは確かめていない。トンネルや twin の壁のアイコンの読み込みは、今回の順には入れていない。
 
 ## 結果どうしたか
 
