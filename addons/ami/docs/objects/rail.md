@@ -14,7 +14,7 @@
 
 - 作り: 新と同じ部品・材質・寸法で、基準面を動かさず（`datums=R.FLAT`）、持ち分を手前へはみ出させない（`spill=0`）。blender-poc の旧描画位置（`TRACK_PROFILES["old"]`）と同じ。`blender/render.py` の `TRACK_SETTINGS` が新の設定から導く。名前は `catalog.OLD_TRACKS`・`catalog.is_old`
 - 壁・架線は新と別のシート（壁の足元を旧の基準面に合わせるため。新の壁は基準面 `bed` が 2px 下）。旧の基盤は旧の壁で止まる
-- pak: 旧の物は `ami.pak` と種類別の pak に入れず、`dist/ami_rail_old.pak` にまとめる（`build.py` の `belongs`）。SIS と並べて使う人だけが読み込む。道具のメニューでは、アイコンの左下に「旧」が付く。一覧（`lineup.py`）の種類の欄には「（旧位置）」が付く
+- pak: 旧の物は `ami.pak` と種類別の pak に入れず、`dist/ami_rail_old.pak` にまとめる（`build.py` の `belongs`）。SIS と並べて使う人だけが読み込む。道具のメニューでは、アイコンの右上に「旧」が付く。一覧（`lineup.py`）の種類の欄には「（旧位置）」が付く
 - 速さ・費用・維持費・登場年は新と同じ。新の線路・踏切とつなぐと数 px ずれる。旧の線路への踏切は作らない
 - 確かめ方: `ingame/seam_slope_check.sh` に `TRACKS_LIST`・`REF` を渡すと、SIS の線路との継ぎ目を `seam_judge.py` で測る（ACCEPTANCE の 10-1）。新と並べた画像は `bash ingame/old_seam.sh`（`ingame/old_seam.nut`）で撮り、`docs/old_seam/<種類>.png` に書く
 - 測った結果と、確かめていないこと: [記録](../../../../docs/records/2026-11-22_ami-old-draw-position-seam.md)。新と旧を並べた画像は `docs/old_seam/<種類>.png`（SIS の線路との継ぎ目）と `docs/old_base.png`（基盤・壁・架線つきの壁。`bash ingame/old_base.sh`）
@@ -278,7 +278,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 - 橋脚: 高架の橋脚（`ami_pier_rail`）と同じ寸法の柱（`BRIDGE_PIER`）を、1 段ごとに積む（本体は橋の高さの段数だけ橋脚の絵を重ねる。`../simutrans` の `bauer/brueckenbauer.cc`）。`pillar_distance=1`（iss と同じ。全部のタイルに立つ）。床が壁の位置で止まるので、柱は床の下から地面まで見える
 - 高架とのつなぎ目: 2 段の坂から始まる橋（Start2）の床は高架と同じ高さで、高架の端のタイルとつながる。スクリプトでは、高架を橋の両側に先に敷いてから橋を架ける（橋を先に架けると、高架を橋の端へつなげない。`sample.nut` の B4）。壁は高架の高さの座標で、高架と橋を通して 1 本で敷く
 - トンネル: 坑口の覆いの形は blender-poc のトンネル（`tools/blender/sheetlib` の `tunnel_sheet`）で、道床・まくらぎ・レールは AMI の在来線の通常の版。壁・架線は、坑口とトンネルの中を通して 1 本で敷く。坑口のタイルに way-object が無いと、隣の壁のタイルが行き止まりの絵（線路を横切る端の壁）になる。坑口のタイルの壁と架線は覆いに隠れ、覆いから突き出さない。iss のトンネルに iss の架線を重ねても、架線は覆いのところで終わる。トンネルの中の way も架線つきの壁で電化される（`[check]` の行の `elec`）
-- 名前と並び: 橋の道具の一覧は waytype・速さ・名前の順で、AMI の在来線の橋は 1 つ。トンネルも 1 つ。アイコンは[「アイコン・カーソル」](icons.md)（数字の 160 と橋・トンネルの帯。版の札は付けない）
+- 名前と並び: 橋の道具の一覧は waytype・速さ・名前の順で、AMI の在来線の橋は 1 つ。トンネルも 1 つ。アイコンは[「アイコン・カーソル」](icons.md)（数字の 160 と橋・トンネルの記号。版の字は付けない）
 - 値: 橋は地上の 2 倍（高架と同じ。30000・600）、トンネルは地上の 4 倍（60000・1200）の費用・維持費（`blender/ami_dat.py` の `BRIDGE_COST_K`・`TUNNEL_COST_K`）、速さ 160。橋は 2026-12-03 に 4 倍から下げた（ユーザーの決定、#369。pak128・iss とも橋は高架とほぼ同じ額）
 - 描く対象: `ami_rail_ballast_bridge`・`ami_rail_ballast_tunnel`（`blender/render.py`）
 - 確かめていないこと:

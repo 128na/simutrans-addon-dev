@@ -67,7 +67,9 @@ from .track_parts import (  # noqa: F401
     TRACK_WEAR_SKIN,
 )
 from .catenary_parts import (  # noqa: F401
+    CAT_MAST_FILLS,
     CAT_POLE_TOP,
+    CAT_RISE,
     is_catenary,
 )
 from .wall_parts import (  # noqa: F401
@@ -1012,6 +1014,16 @@ def _track_sheet(profile="new"):
         if prof.get("band") != "elevated" or not any(p.name == "mono_beam" for p in prof.get("track_parts", ())):
             raise SystemExit(f"[profile] {profile}: mono_gate は跨座式の高架の版（band='elevated' で桁が mono_beam）だけ")
         cell_fills = monorail_gate_fills(ends=bool(prof.get("mono_gate_ends")))
+    # prof["cat_mast"]（無くてよい）: 壁の無い線路の架線の、片側の柱と腕を足す（#525）。持ち分は柱の上端まで広げる
+    if prof.get("cat_mast"):
+        groups = prof.get("groups", ())
+        if "catenary" not in groups or "catenary_support" in groups or "wall" in groups:
+            raise SystemExit(f"[profile] {profile}: cat_mast は groups に 'catenary' を入れ、'catenary_support'・'wall' を入れない版だけ")
+        # walls（側壁の版の残し方）は手前の側の柱を消し、wall_sheet が無いと架線が way のシートに焼き込まれる
+        if prof.get("walls") or not prof.get("wall_sheet"):
+            raise SystemExit(f"[profile] {profile}: cat_mast は wall_sheet を指定し、'walls' を指定しない版だけ")
+        cell_fills = tuple(cell_fills) + CAT_MAST_FILLS
+        prof = dict(prof, rise=max(prof.get("rise", 0), CAT_RISE))
     half = TILE / 2
     N, S, E, W, O = (0, half), (0, -half), (half, 0), (-half, 0), (0, 0)
     up = lambda f: (lambda x, y: f(x, y))
@@ -1855,7 +1867,7 @@ def icon_gallery():
     save_rgba(os.path.join(WORK, "icon_gallery.png"), np.concatenate(tiles[:-1], 1))
 
 
-# ---- トンネル（obj=tunnel）: 坂のタイルに置く坑口。奥の絵 = 線路と暗い内側、手前の絵 = 坑口の躯体（車両を隠す）
+# ---- トンネル（obj=tunnel）: 坂のタイルに置く坑口。奥の絵 = 線路と暗い内側、手前の絵 = 坑口の躯体（車両を隠す。clearance を渡すと、車両に覆いかぶさる所だけ）
 # 手本（pak128 標準の rail_100_tunnel、iss の tunnel_surface）と同じ作り: 躯体はタイル全体を覆う箱で、屋根は丘の上面（2 段）と同じ高さ。
 # 口は低い側の辺にあり、幅も高さもタイルいっぱいに近い（128jp の大きめの車両も通る）
 TUNNEL_FACE = 0.0                       # 低い側の辺から坑口の面までの距離
@@ -1951,11 +1963,12 @@ def _split_portal(cell, back_path, own, d, name, bore_w, clearance, slope_cut):
     if slope_cut:
         # 穴を通して見える奥の側の壁は、坂の面より下でも描く（抜くと、暗い壁が三角に覗いた）
         moved = own & ((behind & shown) | (solid & through & ~kept))
-        gone = solid & ~kept & ~moved
+        left = shown & ~behind  # 切った後も手前に残る画素（持ち分を掛ける前。持ち分の外を抜いた所の種にしない）
+        gone = solid & ~left & ~moved
         # 奥の壁の縁は躯体より 1〜2 画素はみ出すので、抜いた所の周りも透かす（残すと坂の上に細い線が出る）
         for _ in range(2):
             gone = gone | np.roll(gone, 1, 0) | np.roll(gone, -1, 0) | np.roll(gone, 1, 1) | np.roll(gone, -1, 1)
-        gone &= ~kept & ~moved & ~through
+        gone &= ~left & ~moved & ~through
         back[..., 3] = np.where(gone, 0, back[..., 3])
     else:
         moved = own & solid & ~kept
@@ -1998,7 +2011,7 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
         road_lines = lambda p: [(p, -EDGE_LINE), (p, 0.0), (p, EDGE_LINE)]
     anchor = ROAD_CY if expwy else 128 * SCALE + BALLAST_DY
     set_anchor(anchor)
-    # 中の way の描き分けの基準位置が躯体と違うとき（モノレール・リニアは "anchor" が地面の高さ）は、way だけをその分下げる。
+    # 中の way の描き分けの基準位置が躯体と違うとき（跨座式モノレール・常電導リニアは "anchor" が地面の高さ）は、way だけをその分下げる。
     # 合わせないと隣の地上の桁と段になる。床・暗い壁・躯体は動かさない（動かすと躯体の脇からのぞく。#546）
     way_drop = 0.0 if expwy else (prof.get("anchor", anchor) - anchor) * H / (16 * SCALE)
     cells = {}

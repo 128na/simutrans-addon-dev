@@ -110,8 +110,8 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 - 橋とトンネル（AMI の在来線。#19）:
   - 橋は `track_sheet` の橋の作り（`starts`・`piers`。blender-poc の橋）に、次の描き分けのキーを足した。`pier_box`（橋脚の柱の `(横切る向きの長さ, 沿う向きの長さ, 材質)`。無ければ POC の橋の柱）、`badge`（アイコンの印。無ければ `walls` から引く）。床・端の坂の躯体（`rampbody`）・坂から始まる端の躯体（`build_start_body`）の横幅は、どれも既定の壁の外の面まで（`WALL_U + WALL_W`）。`solid` の描き分けでは、端の坂と坂から始まる端のセルで `lower`（持ち分を下へ広げる行数）を使わない。広げると、坂の低い側で地面より下の基盤・躯体まで描かれ、隣の地上の線路の上に帯が出た（2026-11-18）。`solid` と `lower` を両方持つのは AMI の橋だけなので、ほかのシートは変わらない（blender-poc の `track_bridge` と AMI の `ami_rail_ballast_elev_single`・`ami_pier_rail` を描き直して確かめた）
   - `tunnel_sheet(kind, profile, sheet, label, road_profile, mat_skin)`: `profile` で道床・レールの描き分け（`kind="track"` のときだけ。`TRACK_PROFILES` の名前。`replace`・夏の `skin` も使う）、`sheet` でシート・アイコンの名前、`label` でアイコンの数字を選ぶ。既定は前と同じ（`TRACK_PROFILES["new"]`・`track_tunnel`・`100`）。`kind="expressway"` では `profile` を引かず、`road_profile`（`ROAD_PROFILES` の名前かその値の辞書）の `groups`・`skin`・`label`・`style` で路面を描き、`sheet` を渡したときは中央線を `center` に合わせる（無ければ blender-poc の `expressway_tunnel` と同じ白線）。`sheet` を渡すと道路の種類ごとの坑口のシートを作れる（AMI の `ami_road_*_tunnel`。#22）。`mat_skin` は `kind="track"` のときの材質の名前による差し替え（AMI の線路の坑口の躯体。#83）。道路の坑口は `road_profile` の `mat_skin` を使い、この引数は見ない
-  - `tunnel_sheet` の `clearance`・`slope_cut`（#546）: `clearance` は車両の通る空間の `(半幅, 高さ)`（描く道具の単位。m は `sheet_dims.UNIT_M` で割る）。渡すと、奥の絵（`backimage`）に坑口の全体を描き、手前の絵（`frontimage`）からは、車両の空間より奥に見える躯体（穴の奥の壁・口の奥の側の柱）を抜く。車両が無いときの見た目は変わらない。AMI は車庫の入口の寸法（`DEPOT_SHAPES`。道路の半幅だけ 7.5 m）を渡す。`slope_cut=True` は躯体を坂の面で切る（AMI は使わない）。渡さなければ、手前の絵は躯体の全部。中の way の高さを描き分けの `anchor` に合わせる直し（跨座式モノレール・常電導リニア）は、引数に関係なく効く
   - どれも既定の値で前と同じ形になる。blender-poc の `track_bridge`・`track_tunnel`・`expressway_tunnel` と、AMI の既存の対象の一部（`ami_rail_ballast_elev_center`・`ami_rail_ballast_base_single`・`ami_pier_rail`）を描き直し、`src/` のシートが変わらないことを確かめた（2026-11-18）
+  - `tunnel_sheet` の `clearance`・`slope_cut`（#546）: `clearance` は車両の通る空間の `(半幅, 高さ)`（描く道具の単位。m は `sheet_dims.UNIT_M` で割る）。渡すと、奥の絵（`backimage`）に坑口の全体を描き、手前の絵（`frontimage`）からは、車両の空間より奥に見える躯体（穴の奥の壁・口の奥の側の柱）を抜く。車両が無いときの見た目は変わらない。AMI は車庫の入口の寸法（`DEPOT_SHAPES`。道路の半幅だけ 7.5 m）を渡す。`slope_cut=True` は躯体を坂の面で切る（AMI は使わない）。渡さなければ、手前の絵は躯体の全部。中の way の高さを描き分けの `anchor` に合わせる直し（跨座式モノレール・常電導リニア）は、引数に関係なく効く
 - アドオンのディレクトリは、道具が `os.getcwd()` で決める。アドオンの外では動かさない
 - 入口が `tools/blender` を探す相対パスは、`addons/<アドオン>/blender/` から見た `../../../tools/blender`
 
@@ -154,6 +154,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | `catenary.pole_u`・`pole_top`・`pole_w` | 架線柱の位置（線路）・上端の高さ・太さ（`pole_u` 以外も頭に `catenary.`。高さと太さは路面軌道の架線にも効く）。梁は壁の位置で切るので、柱だけ内へ寄せると梁が柱の先へ出る |
 | `catenary.wire_z`・`catenary.messenger_z` | トロリ線・ちょう架線の高さ（路面軌道の架線も同じ）。`messenger_z` が無ければ `wire_z` の上へ今の間隔 |
 | `catenary.beam_h`・`catenary.beam_t` | 梁の高さ・厚み（路面軌道の架線にも効く） |
+| `catenary.pole_base`・`catenary.arm_over` | 片側の柱（描き分けのキー `cat_mast` のときだけ効く。下の「壁の無い線路の架線の片側の柱」）の下端の高さ・腕の張り出し |
 | `tram_catenary.pole_u`・`arm_over`・`block` | 路面軌道の架線柱の位置・腕の張り出し・柱の側に枝があるとみなす横の距離（`block`。基礎の大きさではない）（頭に `tram_catenary.`） |
 | `crossing.post_side`・`crossing.post_track` | 踏切の柱の、道路の中心から・線路の中心からの距離（11.09・6.34） |
 | `crossing.post_h`・`gate_in`・`arm_len` | 柱の高さ・遮断桿の付け根の位置・長さ（`arm_len` が無ければ `post_side` と `gate_in` から計算。頭に `crossing.`） |
@@ -230,6 +231,30 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 - T字・十字は 1 タイルに 1 つで、出る辺の 1 つ（北・西・東・南の順に選ぶ）に置く。T字が東西に隣り合う並びでは、同じ継ぎ目に門が 2 つ並ぶことがある。pak256 の規格は直線しか決めていない。
 - 跨座式の高架でない描き分け（高架でない物、懸垂式・リニア・線路の高架）では止まる。
 - `gate_beam_bottom` は門の梁の上面（桁の下面への食い込みを含む高さ。既定の寸法で地面から約 8.7m。桁の上面ではない）より下に、`gate_inner` + `gate_post` は 13.2（タイルの辺）以下にする（道具は確かめない）。
+
+### 壁の無い線路の架線の片側の柱（描き分けのキー。#525）
+
+線路の描き分け（`TRACK_PROFILES`）に `cat_mast: true` を足すと、画面の奥の側（東西の直線は北、南北は西、画面で縦向きの斜めは左）に、地面に立つ柱 1 本と軌道の中心を少し越える腕を描く。線と吊り金具は線路の架線の部品。way-object にするので、手本の線路の描き分け（AMI の `ami_rail_ballast` など）を写して、次も指定する。持ち分の上の行数（`rise`）は自動で合う。
+
+- `groups`: 手本の値に `catenary` を足す。`catenary_support`・`wall` が入っていると止まる。
+- `wall_sheet`（way-object のシートの名前）、`wall_only: true`（way のシートを書かない）、`sheet`（作業ファイルの名前。way と別の名前）。`wall_sheet` が無いか、`walls` を指定した版は止まる。
+- `snow: false`（架線は雪の絵を作らないとき）。手本の `snow`・`close` は写すと残るので、使わないなら切る。
+- `end_from_edge` の無い手本を使うと、行き止まりの柱が手前の絵に入ることがある（座標の手計算で、描いて確かめていない）。AMI の線路の描き分けにはある。
+- way が近い斜めの絵（`close`）を持つと、分け合うタイルは十字の絵になるので、柱が立たない。
+
+置き方:
+
+- 直線・坂・斜め・曲がり・行き止まりは毎タイル。
+- T 字は通り抜ける直線に立てる。奥の側に枝がある T 字と十字には立てず、線だけ。
+
+寸法（頭に `catenary.`）:
+
+- `pole_u`: 経路の中心から柱まで。**指定が無いと壁の上の架線と同じ 5.97m**。斜めは 1/√2。
+- `pole_base`: 柱の下端の高さ（0）。レールの頭を地面に描く版は、レールの上面の高さ（`rail.top`）を指定し、`pole_top`・`wire_z`・`messenger_z` にも同じ高さを足す。
+- `arm_over`: 腕が軌道の中心を越える長さ（描く単位の 0.4 = 1.06m）。
+- `pole_w`・`beam_t`: 柱の太さ・腕の厚み。`cat_mast` の既定は 0.4・0.3（壁の上の架線と路面軌道の架線は 0.92・0.66 のまま。指定するとどれにも効く）。
+- `pole_top`・`beam_h`・`wire_z`・`messenger_z`: 上の「寸法の設定」の表と同じ。
+- `tram_catenary.block`: 分岐で柱の側が塞がっているとみなす横の距離は、路面軌道の架線と同じこのキー。
 
 ## 描画が遅いとき
 
