@@ -272,28 +272,32 @@ def _depot_cover_lower_edge(im):
 
 
 def _depot_way_pixels(ref):
-    """下の way の絵（pak128 のシートの 1 セル）を、車庫のセルの座標に置いた (画素の色, 塗っているか)。
-    ref は (シートのパス, 行, 列, offset の x, y)。256 は 128 の絵を拡大して使う（src256 の PNG はコミットしないので、描く順に依らないように）"""
-    path, row, col, ox, oy = ref
-    size = 256  # pak128 のセル
+    """下の way の絵（シートの 1 セル）を、車庫のセルの座標に置いた (画素の色, 塗っているか, 拡大して使ったか)。
+    ref は (シートのパス, 行, 列, offset の x, y[, セルの画素数])。セルの画素数は省くと pak128 の 256 で、offset はそのシートの dat の値。
+    描く大きさより小さい絵は拡大して使う（AMI の 256 は 128 の絵を使う。src256 の PNG はコミットしないので、描く順に依らないように）"""
+    path, row, col, ox, oy = ref[:5]
+    size = ref[5] if len(ref) > 5 else 256
+    if size < 256 or size % 256 or CELL % size:
+        raise ValueError(f"下の way のセルの画素数 {size} は、256 から {CELL} までの {CELL} の約数にする")
     cell = load_rgba8(path)[row * size:(row + 1) * size, col * size:(col + 1) * size]
     painted = (cell[..., 3] > 0) & np.any(cell[..., :3] != np.array(TRANSPARENT, np.uint8), axis=2)
     ys, xs = np.nonzero(painted)
-    cx, cy = xs + ox - BUILDING_OFFSET[0] // SCALE, ys + oy - BUILDING_OFFSET[1] // SCALE  # タイルの座標を経て、車庫のセルの座標（128）
+    up = CELL // size  # 読んだ絵を描く大きさにする倍率
+    cx, cy = xs + ox - BUILDING_OFFSET[0] // up, ys + oy - BUILDING_OFFSET[1] // up  # タイルの座標を経て、車庫のセルの座標（読んだ絵の大きさ）
     rgb = np.zeros((size, size, 3), np.uint8)
     mask = np.zeros((size, size), bool)
     keep = (cx >= 0) & (cx < size) & (cy >= 0) & (cy < size)
     rgb[cy[keep], cx[keep]] = cell[ys[keep], xs[keep], :3]
     mask[cy[keep], cx[keep]] = True
-    return (rgb.repeat(SCALE, 0).repeat(SCALE, 1), mask.repeat(SCALE, 0).repeat(SCALE, 1))
+    return (rgb.repeat(up, 0).repeat(up, 1), mask.repeat(up, 0).repeat(up, 1), up > 1)
 
 
 def _depot_paint_floor(im, bare, way, water):
     """床の板だけで塗られた画素（bare = 板なしの絵では透明）を、平らな色に塗り替える。下の way が塗っている画素は抜く。
     水面の色は、下の水路の絵の色の中央値"""
-    rgb, mask = way
+    rgb, mask, upscaled = way
     floor = (im[..., 3] == 255) & (bare[..., 3] == 0)
-    if SCALE > 1 and not water:
+    if upscaled and not water:
         # 256 の抜く形は 128 の絵の拡大で、256 の way の縁はそれより細かい。そのまま抜くと、縁に沿って下の地面が点々と透けた
         # （跨座式の桁。AMI #535）。抜く形を 1px 縮め（上下左右の隣も塗られた画素だけ残す）、床を way の縁に重ねる
         inner = mask.copy()
@@ -379,7 +383,8 @@ DEPOT_SHAPES = {
 
 
 def depot_sheet(sheet, kind, work, way):
-    """車庫のシート（kind は DEPOT_SHAPES のキー）。way(layout, snow) は床から抜く下の way の絵（_depot_way_pixels の ref）"""
+    """車庫のシート（kind は DEPOT_SHAPES のキー）。way(layout, snow) は床から抜く下の way の絵（_depot_way_pixels の ref。
+    描く大きさの way のシートがあるアドオンは、ref の 6 つ目にそのセルの画素数を入れる）"""
     s = DEPOT_SHAPES[kind]
     # 下の縁の隙間を塞ぐのは道路だけ（pak128。256 の絵は v1 では変えない）
     post = _depot_cover_lower_edge if kind == "road" and SCALE == 1 else None
