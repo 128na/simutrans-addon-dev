@@ -91,9 +91,9 @@ def junction6():
     return Guide("junction6", "6 車線の交差点", (9, 9), (9, 9), (960, 528), steps([
         ("道路を敷く", "一般道路を東西 3 本・南北 3 本、真ん中で交差させる", [road]),
         ("直線の白線", "交差点の 2 マス手前まで引く。南・東の列が甲、北・西の列が乙", lanes),
-        ("L 字を 4 本", "矢印の順に 2 回ずつ引く（外の端 → 中心の角 → 左の腕の外の端）", [ells]),
+        ("L 字を 4 本", "矢印の順に 2 回ずつ引く（外の端 → 中心の角 → 左折した先の腕の外の端）", [ells]),
         ("横につなぐ", "腕の 1 マス目の 3 列を横に引き、中央の列は 2 マス目へも引く", [links]),
-        ("1 マスずつ敷き直す", "印のマスを 1 マスずつ敷く（始点と終点を同じマスにする）", relay),
+        ("1 マスずつ敷き直す", "印のマスを 1 マスずつ敷く（Ctrl を押しながら、同じマスを 2 回クリック）", relay),
         ("中心", "中心を十字に 2 本引いて完成", [center])]))
 
 
@@ -126,9 +126,9 @@ def lane4():
     panels = steps([
         ("道路を敷く", "一般道路を 2 本ずつ並べて交差させる", [road]),
         ("直線の白線", "2 列とも同じ物を、交差点の 2 マス手前まで引く（直線だけなら、ここまで）", [lanes]),
-        ("L 字を 4 本", "矢印の順に 2 回ずつ引く（外の端 → 中心の角 → 左の腕の外の端）", [ells]),
+        ("L 字を 4 本", "矢印の順に 2 回ずつ引く（外の端 → 中心の角 → 左折した先の腕の外の端）", [ells]),
         ("横につなぐ", "腕の 1 マス目の 2 列を横に引く", [links]),
-        ("出る側を敷き直す", "印のマスを 1 マスずつ敷く（始点と終点を同じマスにする）", [relay]),
+        ("出る側を敷き直す", "印のマスを 1 マスずつ敷く（Ctrl を押しながら、同じマスを 2 回クリック）", [relay]),
         ("中心", "中心の 4 マスを 1 マスずつ敷いて完成", [mid])])
     before_center = panels[4].state
     panels.append(Panel("別の形　スクランブル", "手順 5 の代わりに、中心の 4 マスを「出口」で 1 マスずつ敷く",
@@ -152,13 +152,17 @@ def expwy(merge):
     link = Tool(BLUE, ramp, [seg(f, 8, f, 7) for f in linked], rm)
     relay = Tool(RED, main, [one(f, 8) for f in linked], mm)
     where = "手前（西）" if merge else "先（東）"
-    return Guide(key, title, (7, 8), (7.5, 8), (1088, 528), steps([
-        ("道路を敷く", "本線（上下 2 本）と、分かれ目から左へ 1 マス出て%sへ続くランプを敷く" % where, [road]),
-        ("本線の列", "テーパーから分かれ目まで、本線の列に引く（3 マス）", [a]),
+    parts = ("分かれ目", "平行", "テーパー") if merge else ("テーパー", "平行", "分かれ目")
+    notes = [(f0 + i, 5.5, 0, t) for i, t in enumerate(parts)] + [(f0 - 1, 11, 0, "進む向き ↘")]
+    panels = steps([
+        ("道路を敷く", "図は東行き（左側通行）。本線 2 本と、分かれ目から左へ出て%sへ続くランプ" % where, [road]),
+        ("本線の列", "%sまで、本線の列に引く（3 マス）" % ("分かれ目からテーパー" if merge else "テーパーから分かれ目"), [a]),
         ("ランプの列", "同じ 3 マスを、ランプの列に引く（道路の無いマスにも引く）", [b]),
         ("横につなぐ", "%sの 2 マスを、本線の列とランプの列の間で 1 マスずつ横に引く" % ("分かれ目と平行部分" if merge else "平行部分と分かれ目"), [link]),
-        ("本線を敷き直す", "印のマスを 1 マスずつ敷く（始点と終点を同じマスにする）", [relay])],
-        "図は東行き（左側通行）。ほかの向きは、進む向きの左にランプが来るように回して読む"))
+        ("本線を敷き直す", "印のマスを 1 マスずつ敷く（Ctrl を押しながら、同じマスを 2 回クリック）", [relay])],
+        "図は東行き（左側通行）。ほかの向きは、進む向きの左にランプが来るように回して読む")
+    panels[0].notes = notes
+    return Guide(key, title, (7, 8), (7.5, 8), (1088, 528), panels)
 
 
 # ---- 斜張橋の飾り（東西の線路。本線 y=4、奥の列 y=3、手前の列 y=5。x=4..10 が 0〜6 番） ----
@@ -191,12 +195,12 @@ def cable_stayed():
         Panel("手順 0　本線を敷く", "高架の線路と橋脚。両脇の列を空けておく。下の数字は、西の端からの番号", state0, notes=num_notes),
         Panel("手順 1　地面を上げる", "両脇の列とも、0 番を 1 段、3 番を 2 段、6 番を 1 段上げる", s1, notes=up_notes + num_notes),
         Panel("手順 2　坂にする", "札は「高い側と段の数」。西1 は西が高い 1 段の坂、東2 は東が高い 2 段の坂", s2, notes=slope_notes + num_notes),
-        Panel("手順 3　0 番から 6 番まで引く", "奥（北）の列は「後」、手前（南）の列は「前」を、一度に引く", s2, [back, front], notes=num_notes),
+        Panel("手順 3　0 番から 6 番まで引く", "北（南北の線は西）の列は「後」、南（南北は東）の列は「前」を、1 列ずつ引く", s2, [back, front], notes=num_notes),
         Panel("手順 4　地面を平らに戻して完成", "橋の形は残る", s2 + build + flat),
         Panel("引いた直後（手順 4 の前）", "地面を戻す前は、このように見える", s2 + build)]
     panels[4], panels[5] = panels[5], panels[4]
     panels[4].title, panels[5].title = "手順 3 を引いた直後", "手順 4　地面を平らに戻して完成"
-    panels[5].text = "橋は残る。道路用（左上「道」）も同じ手順。南北は 西→北・東→南 と読む"
+    panels[5].text = "道路用（左上「道」）も同じ手順。南北は番号と坂の 西→北・東→南 と読む"
     return Guide("cable_stayed", "斜張橋の飾り", (7, 4), (7, 4), (1088, 640), panels)
 
 
@@ -315,6 +319,8 @@ def draw_panel(g, p, shot, head, ja):
         if t.mark:
             label += "　アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
         d.text((128, y + 20), label, font=font(24), fill=WHITE)
+    if p.tools and p.arrows:  # 1 マスだけの敷設は、本体が Ctrl を押したときだけ敷く（simtool.cc の single_tile_way）
+        d.text((16, head - 34), "※ Ctrl を押しながら敷く（図の矢印のとおりの直線になる）", font=font(22, True), fill=(255, 220, 0))
     return panel
 
 
@@ -323,7 +329,7 @@ def draw(shots):
     os.makedirs(OUT, exist_ok=True)
     ja = names()
     for g in guides():
-        head = 92 + 72 * max(len(p.tools) for p in g.panels)
+        head = 124 + 72 * max(len(p.tools) for p in g.panels)
         panels = [draw_panel(g, p, os.path.join(shots, "%s_%d.png" % (g.key, i)), head, ja) for i, p in enumerate(g.panels)]
         # 2 列に並べて半分に縮める
         w, h = panels[0].width // 2, panels[0].height // 2

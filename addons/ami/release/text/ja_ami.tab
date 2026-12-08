@@ -154,9 +154,9 @@ ami_mark_junction6_out
 ami_mark_lane4
 路面表示・4 車線（AMI）
 ami_mark_lane6_a
-路面表示・6 車線（外の列・南東側）（AMI）
+路面表示・6 車線（外の列・南/東側）（AMI）
 ami_mark_lane6_b
-路面表示・6 車線（外の列・北西側）（AMI）
+路面表示・6 車線（外の列・北/西側）（AMI）
 ami_mark_lane6_m
 路面表示・6 車線（中央）（AMI）
 ami_mark_merge_main

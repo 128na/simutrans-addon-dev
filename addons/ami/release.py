@@ -96,13 +96,19 @@ def guide_files():
     return sorted(glob.glob(os.path.join(GUIDE, "*.png")))
 
 
+def guide_mismatch(text, files):
+    """readme の行が無い画像と、行があるのにファイルが無い画像を返す"""
+    listed = set(GUIDE_LINE.findall(text))
+    return sorted(set(files) - listed), sorted(listed - set(files))
+
+
 def check_readme_guides(path):
     """release/readme.txt に書いた置き方の画像と、release/guide/ のファイルが合っているか（#544）"""
     with open(path, encoding="utf8") as f:
-        listed = set(GUIDE_LINE.findall(f.read()))
-    have = {os.path.basename(p) for p in guide_files()}
-    if listed != have:
-        sys.exit(f"[release] {path} の guide/ の行と release/guide/ が合わない: 行が無い {sorted(have - listed)}・ファイルが無い {sorted(listed - have)}")
+        text = f.read()
+    missing, extra = guide_mismatch(text, [os.path.basename(p) for p in guide_files()])
+    if missing or extra:
+        sys.exit(f"[release] {path} の guide/ の行と release/guide/ が合わない: 行が無い {missing}・ファイルが無い {extra}")
 
 
 def missing_paks(paks, omit):
@@ -138,6 +144,9 @@ def self_test():
         errors.append("行を 1 つ消した readme を見逃す")
     if missing_readme_paks(full + "  ami_nothing.pak  x\n") != ([], ["ami_nothing"]):
         errors.append("KINDS に無い行を見逃す")
+    # 置き方の画像の行の漏れとファイルの欠け（#544）
+    if guide_mismatch("guide/a.png\n", ["a.png"]) != ([], []) or guide_mismatch("guide/a.png\n", ["b.png"]) != (["b.png"], ["a.png"]):
+        errors.append("置き方の画像の行とファイルの食い違いを見分けられない")
     # 組む経路: 版名入りの readme なら、pak を探す前に止まる（無い pak の名前を渡しても readme の件で止まる）。
     # 256 の zip は readme を入れないので、この確かめは pak128 のときだけ
     if sheet_settings.SCALE != 1:
@@ -180,7 +189,7 @@ def main(argv=None):
             check_readme(path)
         check_readme_paks(os.path.join(TEMPLATE, "readme.txt"))
         check_readme_guides(os.path.join(TEMPLATE, "readme.txt"))
-        print(f"[release] readme に固定の版名なし（{len(readmes)} 個）、readme.txt の pak の行は KINDS と一致")
+        print(f"[release] readme に固定の版名なし（{len(readmes)} 個）、readme.txt の pak の行は KINDS と一致・guide/ の行はファイルと一致")
         return
     if not a.version or not a.paks:
         ap.error("--version と --paks が要る")

@@ -4,6 +4,7 @@
 #   GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/guide.sh
 # ゲームは ingame/game.sh の写し（work/game/<PORT>/）で起動し、撮り終えたら閉じる。撮った生の画面は work/guide/。
 # 画面の大きさは guide.py の画素の位置の値と組なので、変えない。
+# 撮る間にマウスがゲームの窓の上にあると、タイルのカーソルが写り込む。撮った画像を開いて、写っていれば撮り直す。
 PORT=${PORT:?PORT を指定する}
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p work/guide
