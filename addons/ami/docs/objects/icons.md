@@ -107,7 +107,7 @@ SHEET_PAK_SIZE=256 ICONS_CONFIG=<設定の json> <Blender> -b --factory-startup 
 - dat の `cell_size` が `SHEET_PAK_SIZE` のセルと違うとき、dat が 1 つも見つからないときは、書かずに止まる。
 - 字と記号は 11 行まで。空の行は詰めて下にそろえる（`-` のような中ほどの字は下に出る）。
 
-設定の例は [icons_config_sample.json](../icons_config_sample.json)（中身は仮。pak256#394 の決定に合わせた）。それで pak256 の物を描いた見本が [icons_532_pak256_sample.png](../icons_532_pak256_sample.png)。キー:
+設定の例は [icons_config_sample.json](../icons_config_sample.json)（pak256 の規格の頁 `site/spec/gui.md` の「道のアイコンとカーソルの中身」に合わせた。2026-12-08）。それで pak256 の物を描いた見本が [icons_532_pak256_sample.png](../icons_532_pak256_sample.png)。キー:
 
 | キー | 中身 |
 |---|---|
@@ -115,11 +115,11 @@ SHEET_PAK_SIZE=256 ICONS_CONFIG=<設定の json> <Blender> -b --factory-startup 
 | `path` | 物のディレクトリ（`{kind}`・`{name}`）。dat とシート `<name>.png` はここにある |
 | `kinds` | 名前の頭（`_` の区切り。最も長く合うもの）→ 種類。どれにも合わない名前があると止まる |
 | `colors` | 種類 → 地の色（左上、右下） |
-| `corners` | `{"match": 名前の模様（`*` が使える）, "tl"・"tr"・"bl"・"br"・"plate": 中身}` の並び。合う組を順に重ね、後の組が勝つ。中身は字、`@記号`、その並び、`null`（出さない）。`{speed}` は dat の `topspeed`。`plate` はカーソルの札 |
+| `corners` | 組の並び。条件は `match`（名前の模様。`*` が使える）と `dat`（`{キー: 値の模様}`。全部が合うとき）で、どちらかは要る。中身は `tl`・`tr`・`bl`・`br`・`plate`（字、`@記号`、その並び、`null` は出さない）、`color`（`colors` の鍵。省くと名前の頭の種類）、`under`（アイコンの絵の下に敷く物の名前。架線の下の道）、`speed_of`（`{speed}` をその物の `topspeed` から取る）。合う組を順に重ね、後の組が勝つ。`{speed}` は dat の `topspeed`（無ければ空） |
 | `glyphs` | 字 → ドットの行（`#` が点）。ここに無い字は、2 桁以上の数字は `DIGITS`、ほかは `icon_font.bdf`（ラテン字は入っていないので、使う字は渡す） |
 | `symbols` | 記号の名前 → ドットの行か `{"rows": 行, "color": [r, g, b]}`。組み込みは `@elev`・`@bridge`・`@tunnel`・`@bolt` |
-| `plate_scale` | 札の倍率（省くと pak の倍率。256 は 2） |
-| `plate_top` | 札の上端（セルの中の画素。省くと AMI と同じ） |
+
+カーソルの札の大きさと位置は AMI と同じ（倍率は pak の大きさ。256 は 2）。
 
 ## リリース用のサムネイル（#96）
 

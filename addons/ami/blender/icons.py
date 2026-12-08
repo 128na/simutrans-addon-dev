@@ -19,7 +19,7 @@
   ほかのプロセスが描いている途中のシートを上書きしないように）。ほかのシートにある分は、描き終えてから流す命令を出す
 - 読むシート（書くシートと、絵にするシート）が無い物は飛ばし、その物の控えも変えない。何が無くて何を飛ばしたかを最後に知らせる（#409。
   一部の対象だけ描いた 256 など）
-- AMI の外の物（pak256 など）には、環境変数 ICONS_CONFIG の JSON で、場所・名前の頭と種類・地の色・四隅と札の中身・字と記号を渡す
+- AMI の外の物（pak256 など）には、環境変数 ICONS_CONFIG の JSON で、場所・名前の頭と種類・地の色・四隅と札の中身・下に敷く道・字と記号を渡す
   （icons_config.py と docs/objects/icons.md の「ほかのアドオンから使う」。#532）。このときは控え（下の 2 つ）を書かない
 - ほかのシートの絵から作った物は、絵のセルの sha256 を、書いたシートの横の <シート>.icon_sources.txt に控える。check_icons.py が比べる
 - 書いたアイコン・カーソルのセルの sha256 を、書いたシートの横の <シート>.icon_cells.txt に控える。check_icons.py が比べ、
@@ -109,7 +109,7 @@ def describe(d):
     name, obj = d["name"], d["obj"]
     if CFG:  # AMI の名前の決まりは使わない。絵の作り方は obj で、四隅の中身は設定で決める
         kind = {"building": "depot", "bridge": "bridge", "tunnel": "tunnel", "way-object": "wall"}.get(obj, "way")
-        return dict(name=name, kind=kind, way=CFG.kind_of(name), corners=CFG.corners(name, d.get("topspeed")))
+        return dict(name=name, kind=kind)  # 四隅・色・下に敷く物は、全部の dat を読んだ後に main が CFG.resolve で足す
     m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_pole)?$", name)
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
                 old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
@@ -448,16 +448,14 @@ def make_cursor(info, pic):
         forms = ([(BOLT, YELLOW)] if bolt else []) + ([(word(label), WHITE)] if label else [])
     if not forms:
         return cur
-    scale = CFG and CFG.plate_scale or SCALE
-    top = CFG and CFG.plate_top or PLATE_TOP
     w = sum(f[1] for f, _ in forms) + 2 * (len(forms) - 1) + 2 * PLATE_PAD
     pl = grad(*background(info), PLATE_H, w)
     x = PLATE_PAD
     for form, color in forms:
         stamp(pl, form, x, (PLATE_H - form[2]) // 2, color)
         x += form[1] + 2
-    pl = pl.repeat(scale, 0).repeat(scale, 1)  # 札は絵（SCALE 倍。設定で変えられる）に合わせて、ドットのまま大きくする
-    over(cur, pl, CELL // 2 - pl.shape[1] // 2, top)
+    pl = pl.repeat(SCALE, 0).repeat(SCALE, 1)  # 札は絵（SCALE 倍）に合わせて、ドットのまま大きくする
+    over(cur, pl, CELL // 2 - pl.shape[1] // 2, PLATE_TOP)
     return cur
 
 
@@ -467,7 +465,7 @@ def icon_source(d, info, dats):
         way = dats[d["way"]]
         return [(way, picture_keys(way, "way", False))]
     own = (d, picture_keys(d, info["kind"], False))
-    track = catalog.catenary_track(d["name"]) if info["kind"] == "catenary" else None
+    track = info.get("under") if CFG else catalog.catenary_track(d["name"]) if info["kind"] == "catenary" else None
     if track:
         return [(dats[track], picture_keys(dats[track], "way", False)), own]
     return [own]
@@ -561,6 +559,8 @@ def main(targets=None, own_only=False):
         isheet, ir, ic_ = ref(d["icon"])
         csheet, cr, cc = ref(d["cursor"])
         info = describe(d)
+        if CFG:
+            info.update(CFG.resolve(d, dats))
         sources = icon_source(d, info, dats)
         pkey_sheets = set().union(*(key_sheets(sd, sk) for sd, sk in sources))
         ckeys = picture_keys(d, info["kind"], True)

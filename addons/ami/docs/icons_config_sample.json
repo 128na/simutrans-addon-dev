@@ -10,27 +10,28 @@
   },
   "colors": {
     "rail": [[0, 196, 96], [0, 112, 56]],
+    "tram": [[214, 160, 0], [140, 92, 0]],
     "road": [[96, 132, 196], [40, 64, 120]],
-    "canal": [[0, 170, 190], [0, 96, 112]],
     "monorail": [[168, 72, 200], [96, 32, 120]],
-    "tram": [[214, 160, 0], [140, 92, 0]]
-  },
-  "glyphs": {
-    "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."]
+    "canal": [[0, 170, 190], [0, 96, 112]]
   },
   "symbols": {
-    "depot": ["....##....", "...####...", "..######..", ".########.", "##########", ".##....##.", ".##....##.", ".##....##.", ".##....##."],
-    "pier": ["#########", "#########", "...###...", "...###...", "...###...", "...###...", "...###...", "...###...", "...###..."]
+    "depot": ["....##....", "..######..", "##########", "#........#", "#.######.#", "#.#....#.#", "#.#....#.#", "#.#....#.#", "###....###"],
+    "pier": ["#########", "#########", "...###...", "...###...", "...###...", "...###...", "...###...", "..#####..", ".#######."]
   },
   "corners": [
-    {"match": "pak256_*", "tl": "{speed}", "plate": "{speed}"},
-    {"match": "pak256_*_elev", "bl": "@elev"},
-    {"match": "pak256_*_bridge", "bl": "@bridge"},
-    {"match": "pak256_*_tunnel", "bl": "@tunnel"},
-    {"match": "pak256_*_catenary", "tr": "@bolt"},
-    {"match": "pak256_*_pier", "tl": "@pier", "plate": "@pier"},
-    {"match": "pak256_*_depot", "tl": "@depot", "plate": "@depot"},
-    {"match": "pak256_road_trial", "br": "T"}
-  ],
-  "plate_scale": 3
+    {"match": "*", "tl": "{speed}", "plate": "{speed}"},
+    {"dat": {"waytype": "track"}, "color": "rail"},
+    {"dat": {"waytype": "tram_track"}, "color": "tram"},
+    {"dat": {"waytype": "road"}, "color": "road"},
+    {"dat": {"waytype": "monorail_track"}, "color": "monorail"},
+    {"dat": {"waytype": "water"}, "color": "canal"},
+    {"dat": {"obj": "way-object"}, "tr": "@bolt", "plate": ["@bolt", "{speed}"]},
+    {"dat": {"obj": "way", "system_type": "1"}, "bl": "@elev"},
+    {"dat": {"obj": "way"}, "match": "*_rail_pier", "color": "rail", "tl": "@pier", "bl": "@elev", "plate": "@pier"},
+    {"dat": {"obj": "way"}, "match": "*_road_pier", "color": "road", "tl": "@pier", "bl": "@elev", "plate": "@pier"},
+    {"dat": {"obj": "bridge"}, "bl": "@bridge"},
+    {"dat": {"obj": "tunnel"}, "bl": "@tunnel"},
+    {"dat": {"obj": "building", "type": "depot"}, "tl": "@depot", "plate": "@depot"}
+  ]
 }
