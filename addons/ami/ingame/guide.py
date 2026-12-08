@@ -1,0 +1,351 @@
+"""配布の zip に入れる、置き方の画像（release/guide/*.png。#544）の手順の表と、注記の描き込み。
+
+撮り直しは ingame/guide.sh（アドオンのディレクトリで。敷く・撮る・描き込むを 1 本で流す）。このファイルは guide.sh が呼ぶ:
+    python -X utf8 ingame/guide.py nut <出力.nut>              敷く Squirrel を書き、撮る場所（SPOTS）を標準出力に出す
+    python -X utf8 ingame/guide.py draw <撮った画像のフォルダ>  release/guide/ に 1 物 1 枚の画像を書く
+手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・expwy_marking_sample.nut・
+stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
+flags では Ctrl を押した操作に当たる）で敷く。ひし形は 1 マスだけ敷くタイル。
+
+画面の画素の位置は、次の値で決めている。SCREEN_DX・SCREEN_DY は、撮った画面を見て目で合わせた値（式から出したものではない）で、
+画面の大きさ（guide.sh の -screensize 1600x900）と等倍（ZOOM=3）のときだけ合う。本体や画面の大きさを変えたら、撮った画像で
+矢印・ひし形がタイルに載っているかを見て直す。
+"""
+import os
+import re
+import sys
+
+SCREEN_DX, SCREEN_DY = 32, 94   # gui.jump したタイルの中心の、画面の中央からのずれ（目で合わせた値）
+TILE_X, TILE_Y = 64, 32         # 隣のタイルの画面上のずれ（pak128 の等倍）
+LEVEL = 16                      # 地面 1 段の画面上の高さ（pak128 の等倍）
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ADDON = os.path.dirname(HERE)
+SRC = os.path.join(ADDON, "src")
+TEXTS = os.path.join(ADDON, "release", "text", "ja_ami.tab")
+OUT = os.path.join(ADDON, "release", "guide")
+
+RED, BLUE, YELLOW, PINK, ORANGE, WHITE = (255, 80, 80), (60, 170, 255), (255, 220, 0), (255, 120, 255), (255, 150, 0), (255, 255, 255)
+
+
+def seg(x0, y0, x1, y1):
+    return (x0, y0, x1, y1)
+
+
+def one(x, y):
+    return (x, y, x, y)
+
+
+class Tool:
+    """way 1 つと、それを引く区間。mark はアイコンの（左上の字, 右下の札）"""
+
+    def __init__(self, color, name, drags, mark=None, heights=None):
+        self.color, self.name, self.drags, self.mark, self.heights = color, name, drags, mark, heights or {}
+
+
+def lay(tools):
+    """tools を敷く Squirrel の行（OX・OY は区画の原点）"""
+    return ["foreach (s in [%s]) way(\"%s\", OX, OY, s);" % (",".join("[%d,%d,%d,%d]" % d for d in t.drags), t.name) for t in tools]
+
+
+class Panel:
+    """state は敷いておく手順（行の並び）、tools は印を描く物、notes は (x, y, 高さ, 字) の札"""
+
+    def __init__(self, title, text, state, tools=(), notes=(), arrows=True):
+        self.title, self.text, self.state, self.tools, self.notes, self.arrows = title, text, state, list(tools), list(notes), arrows
+
+
+class Guide:
+    def __init__(self, key, title, jump, view, size, panels):
+        self.key, self.title, self.jump, self.view, self.size, self.panels = key, title, jump, view, size, panels
+
+
+def steps(guide_steps, done_text=""):
+    """[(見出し, 説明, [Tool …]) …] から、手順を積み重ねたパネルと「完成」を作る"""
+    panels, state = [], []
+    for i, (title, text, tools) in enumerate(guide_steps):
+        state = state + lay(tools)
+        panels.append(Panel("手順 %d　%s" % (i, title), text, state, tools, arrows=i > 0))
+    panels.append(Panel("完成", done_text, state))
+    return panels
+
+
+# ---- 6 車線の交差点（中心 3×3 が (8..10, 8..10)） ----
+def junction6():
+    road = Tool(WHITE, "ami_road_general", [seg(4, y, 14, y) for y in (8, 9, 10)] + [seg(x, 4, x, 14) for x in (8, 9, 10)])
+    lanes = [
+        Tool(RED, "ami_mark_lane6_a", [seg(4, 10, 5, 10), seg(13, 10, 14, 10), seg(10, 4, 10, 5), seg(10, 13, 10, 14)], ("甲", "6")),
+        Tool(BLUE, "ami_mark_lane6_b", [seg(4, 8, 5, 8), seg(13, 8, 14, 8), seg(8, 4, 8, 5), seg(8, 13, 8, 14)], ("乙", "6")),
+        Tool(YELLOW, "ami_mark_lane6_m", [seg(4, 9, 5, 9), seg(13, 9, 14, 9), seg(9, 4, 9, 5), seg(9, 13, 9, 14)], ("央", "6"))]
+    corners = (((10, 6), (10, 8), (12, 8)), ((12, 10), (10, 10), (10, 12)), ((8, 12), (8, 10), (6, 10)), ((6, 8), (8, 8), (8, 6)))
+    ells = Tool(PINK, "ami_mark_junction4_in", [s for a, b, c in corners for s in (seg(*a, *b), seg(*b, *c))], ("入", "4"))
+    links = Tool(YELLOW, "ami_mark_junction6_m",
+                 [seg(7, 8, 7, 10), seg(11, 8, 11, 10), seg(8, 7, 10, 7), seg(8, 11, 10, 11),
+                  seg(6, 9, 7, 9), seg(12, 9, 11, 9), seg(9, 6, 9, 7), seg(9, 12, 9, 11)], ("中", "6"))
+    relay = [
+        Tool(RED, "ami_mark_junction6_in",
+             [one(*p) for p in ((6, 8), (7, 8), (12, 10), (11, 10), (10, 6), (10, 7), (8, 12), (8, 11))], ("入", "6")),
+        Tool(BLUE, "ami_mark_junction6_out",
+             [one(*p) for p in ((6, 10), (7, 10), (12, 8), (11, 8), (8, 6), (8, 7), (10, 12), (10, 11))], ("出", "6"))]
+    center = Tool(ORANGE, "ami_mark_junction6_c", [seg(9, 8, 9, 10), seg(8, 9, 10, 9)], ("心", "6"))
+    return Guide("junction6", "6 車線の交差点", (9, 9), (9, 9), (960, 528), steps([
+        ("道路を敷く", "一般道路を東西 3 本・南北 3 本、真ん中で交差させる", [road]),
+        ("直線の白線", "交差点の 2 マス手前まで引く。南・東の列が甲、北・西の列が乙", lanes),
+        ("L 字を 4 本", "矢印の順に 2 回ずつ引く（外の端 → 中心の角 → 左の腕の外の端）", [ells]),
+        ("横につなぐ", "腕の 1 マス目の 3 列を横に引き、中央の列は 2 マス目へも引く", [links]),
+        ("1 マスずつ敷き直す", "印のマスを 1 マスずつ敷く（始点と終点を同じマスにする）", relay),
+        ("中心", "中心を十字に 2 本引いて完成", [center])]))
+
+
+# ---- 6 車線の直線（西の区画は東西の道 y=9..11、東の区画は南北の道 x=11..13） ----
+def straight6():
+    road = Tool(WHITE, "ami_road_general", [seg(3, y, 7, y) for y in (9, 10, 11)] + [seg(x, 3, x, 7) for x in (11, 12, 13)])
+    lanes = [
+        Tool(RED, "ami_mark_lane6_a", [seg(3, 11, 7, 11), seg(13, 3, 13, 7)], ("甲", "6")),
+        Tool(BLUE, "ami_mark_lane6_b", [seg(3, 9, 7, 9), seg(11, 3, 11, 7)], ("乙", "6")),
+        Tool(YELLOW, "ami_mark_lane6_m", [seg(3, 10, 7, 10), seg(12, 3, 12, 7)], ("央", "6"))]
+    return Guide("straight6", "6 車線の直線", (8, 7), (8, 7), (1280, 448), steps([
+        ("道路を敷く", "一般道路を 3 本並べる（左が東西の道、右が南北の道）", [road]),
+        ("白線を 3 列に引く", "東西の道は南の列が甲・北の列が乙。南北の道は東の列が甲・西の列が乙。真ん中が央", lanes)]))
+
+
+# ---- 4 車線の直線と交差点（中心の 4 マスが (8..9, 8..9)） ----
+def lane4():
+    road = Tool(WHITE, "ami_road_general", [seg(4, y, 13, y) for y in (8, 9)] + [seg(x, 4, x, 13) for x in (8, 9)])
+    lanes = Tool(YELLOW, "ami_mark_lane4",
+                 [s for y in (8, 9) for s in (seg(4, y, 5, y), seg(12, y, 13, y))] +
+                 [s for x in (8, 9) for s in (seg(x, 4, x, 5), seg(x, 12, x, 13))], ("線", "4"))
+    corners = (((9, 6), (9, 8), (11, 8)), ((11, 9), (9, 9), (9, 11)), ((8, 11), (8, 9), (6, 9)), ((6, 8), (8, 8), (8, 6)))
+    ells = Tool(PINK, "ami_mark_junction4_in", [s for a, b, c in corners for s in (seg(*a, *b), seg(*b, *c))], ("入", "4"))
+    links = Tool(PINK, "ami_mark_junction4_in", [seg(8, 7, 9, 7), seg(10, 8, 10, 9), seg(8, 10, 9, 10), seg(7, 8, 7, 9)], ("入", "4"))
+    outs = [(8, 6), (8, 7), (10, 8), (11, 8), (9, 10), (9, 11), (6, 9), (7, 9)]
+    centers = [(8, 8), (9, 8), (8, 9), (9, 9)]
+    relay = Tool(BLUE, "ami_mark_junction4_out", [one(*p) for p in outs], ("出", "4"))
+    mid = Tool(ORANGE, "ami_mark_junction4_c", [one(*p) for p in centers], ("印", "4"))
+    scramble = Tool(BLUE, "ami_mark_junction4_out", [one(*p) for p in centers], ("出", "4"))
+    panels = steps([
+        ("道路を敷く", "一般道路を 2 本ずつ並べて交差させる", [road]),
+        ("直線の白線", "2 列とも同じ物を、交差点の 2 マス手前まで引く（直線だけなら、ここまで）", [lanes]),
+        ("L 字を 4 本", "矢印の順に 2 回ずつ引く（外の端 → 中心の角 → 左の腕の外の端）", [ells]),
+        ("横につなぐ", "腕の 1 マス目の 2 列を横に引く", [links]),
+        ("出る側を敷き直す", "印のマスを 1 マスずつ敷く（始点と終点を同じマスにする）", [relay]),
+        ("中心", "中心の 4 マスを 1 マスずつ敷いて完成", [mid])])
+    before_center = panels[4].state
+    panels.append(Panel("別の形　スクランブル", "手順 5 の代わりに、中心の 4 マスを「出口」で 1 マスずつ敷く",
+                        before_center + lay([scramble]), [scramble]))
+    return Guide("lane4", "4 車線の直線と交差点", (9, 9), (8.5, 8.5), (960, 528), panels)
+
+
+# ---- 高速道路の分岐・合流（東行き。本線は y=8、ランプの列は y=7。平行 1 マス） ----
+def expwy(merge):
+    key, title = ("expwy_merge", "高速道路の合流") if merge else ("expwy_diverge", "高速道路の分岐")
+    main, ramp = ("ami_mark_merge_main", "ami_mark_merge_ramp") if merge else ("ami_mark_diverge_main", "ami_mark_diverge_ramp")
+    mm, rm = (("合", None), ("流", None)) if merge else (("分", None), ("岐", None))
+    f0, length = 6, 2
+    split = f0 if merge else f0 + length
+    linked = range(f0, f0 + length) if merge else range(f0 + 1, f0 + length + 1)
+    ramp_run = seg(split, 7, split - 4, 7) if merge else seg(split, 7, split + 4, 7)
+    road = Tool(WHITE, "ami_road_expressway", [seg(f0 - 3, 8, f0 + length + 4, 8), seg(f0 - 3, 9, f0 + length + 4, 9),
+                                               seg(split, 8, split, 7), ramp_run])
+    a = Tool(RED, main, [seg(f0, 8, f0 + length, 8)], mm)
+    b = Tool(BLUE, ramp, [seg(f0, 7, f0 + length, 7)], rm)
+    link = Tool(BLUE, ramp, [seg(f, 8, f, 7) for f in linked], rm)
+    relay = Tool(RED, main, [one(f, 8) for f in linked], mm)
+    where = "手前（西）" if merge else "先（東）"
+    return Guide(key, title, (7, 8), (7.5, 8), (1088, 528), steps([
+        ("道路を敷く", "本線（上下 2 本）と、分かれ目から左へ 1 マス出て%sへ続くランプを敷く" % where, [road]),
+        ("本線の列", "テーパーから分かれ目まで、本線の列に引く（3 マス）", [a]),
+        ("ランプの列", "同じ 3 マスを、ランプの列に引く（道路の無いマスにも引く）", [b]),
+        ("横につなぐ", "%sの 2 マスを、本線の列とランプの列の間で 1 マスずつ横に引く" % ("分かれ目と平行部分" if merge else "平行部分と分かれ目"), [link]),
+        ("本線を敷き直す", "印のマスを 1 マスずつ敷く（始点と終点を同じマスにする）", [relay])],
+        "図は東行き（左側通行）。ほかの向きは、進む向きの左にランプが来るように回して読む"))
+
+
+# ---- 斜張橋の飾り（東西の線路。本線 y=4、奥の列 y=3、手前の列 y=5。x=4..10 が 0〜6 番） ----
+def cable_stayed():
+    base = [1, 0, 0, 2, 0, 0, 1]
+    slopes = [0, 28, 24, 0, 56, 12, 0]
+    mean = [1, 0.5, 1, 2, 1, 0.5, 1]  # タイルの中心の高さ（段）
+    rows = (3, 5)
+    host = [Tool(WHITE, "ami_rail_ballast_elev_single", [seg(1, 4, 13, 4)]), Tool(WHITE, "ami_pier_rail", [seg(1, 4, 13, 4)])]
+    state0 = lay(host)
+    up, slope, flat = [], [], []
+    for y in rows:
+        for i in range(7):
+            at = "OX + %d, OY + %d" % (4 + i, y)
+            if slopes[i] == 0:
+                up += ["set(coord3d(%s, %d), slope.all_up_slope);" % (at, k) for k in range(base[i])]
+                flat += ["set(coord3d(%s, %d), slope.all_down_slope);" % (at, k) for k in range(base[i], 0, -1)]
+            else:
+                slope.append("set(coord3d(%s, 0), %d);" % (at, slopes[i]))
+                flat.append("set(coord3d(%s, 0), 0);" % at)
+    back = Tool(BLUE, "ami_stayed_rail_back", [seg(4, 3, 10, 3)], ("線", "後"), {(4, 3): 1, (10, 3): 1})
+    front = Tool(RED, "ami_stayed_rail_front", [seg(4, 5, 10, 5)], ("線", "前"), {(4, 5): 1, (10, 5): 1})
+    build = ["way_z(\"%s\", OX, OY, [4,%d,10,%d], 1);" % (t.name, y, y) for t, y in ((back, 3), (front, 5))]
+    up_notes = [(4 + i, y, base[i], "%d段" % base[i]) for y in rows for i in range(7) if base[i]]
+    slope_text = {1: "西1", 2: "東2", 4: "西2", 5: "東1"}
+    slope_notes = [(4 + i, y, mean[i], t) for y in rows for i, t in slope_text.items()]
+    num_notes = [(4 + i, 6, 0, str(i)) for i in range(7)]
+    s1, s2 = state0 + up, state0 + up + slope
+    panels = [
+        Panel("手順 0　本線を敷く", "高架の線路と橋脚。両脇の列を空けておく。下の数字は、西の端からの番号", state0, notes=num_notes),
+        Panel("手順 1　地面を上げる", "両脇の列とも、0 番を 1 段、3 番を 2 段、6 番を 1 段上げる", s1, notes=up_notes + num_notes),
+        Panel("手順 2　坂にする", "札は「高い側と段の数」。西1 は西が高い 1 段の坂、東2 は東が高い 2 段の坂", s2, notes=slope_notes + num_notes),
+        Panel("手順 3　0 番から 6 番まで引く", "奥（北）の列は「後」、手前（南）の列は「前」を、一度に引く", s2, [back, front], notes=num_notes),
+        Panel("手順 4　地面を平らに戻して完成", "橋の形は残る", s2 + build + flat),
+        Panel("引いた直後（手順 4 の前）", "地面を戻す前は、このように見える", s2 + build)]
+    panels[4], panels[5] = panels[5], panels[4]
+    panels[4].title, panels[5].title = "手順 3 を引いた直後", "手順 4　地面を平らに戻して完成"
+    panels[5].text = "橋は残る。道路用（左上「道」）も同じ手順。南北は 西→北・東→南 と読む"
+    return Guide("cable_stayed", "斜張橋の飾り", (7, 4), (7, 4), (1088, 640), panels)
+
+
+def guides():
+    return [junction6(), straight6(), lane4(), expwy(False), expwy(True), cable_stayed()]
+
+
+def origins(all_guides):
+    """パネルごとの区画の原点。温暖側に 32×24 マスおきに並べる"""
+    n = 0
+    for g in all_guides:
+        for i, p in enumerate(g.panels):
+            yield g, i, p, 20 + 32 * (n % 7), 20 + 24 * (n // 7)
+            n += 1
+
+
+def nut():
+    lines = [
+        "local pl = player_x(0);", "local report = \"\";",
+        "function way_z(n, OX, OY, s, z) { local e = command_x.build_way(pl, coord3d(OX + s[0], OY + s[1], z), "
+        "coord3d(OX + s[2], OY + s[3], z), way_desc_x(n), true); if (e != null) report += n + \" \" + (OX + s[0]) + \",\" + (OY + s[1]) + \" \" + e + \"; \"; }",
+        "function way(n, OX, OY, s) { way_z(n, OX, OY, s, 0); }",
+        "function set(c, s) { local e = command_x.set_slope(pl, c, s); if (e != null) report += \"slope \" + c.x + \",\" + c.y + \" \" + e + \"; \"; }"]
+    # 同じ行の並びは関数にまとめる（コマンドラインの長さの上限を超えないように）
+    funcs, calls, spots = {}, [], []
+    for g, i, p, ox, oy in origins(guides()):
+        for line in p.state:
+            if line not in funcs:
+                funcs[line] = "f%d" % len(funcs)
+        calls.append("foreach (f in [%s]) f(%d, %d);" % (",".join(funcs[line] for line in p.state), ox, oy))
+        spots.append("%s_%d:%d:%d" % (g.key, i, ox + g.jump[0], oy + g.jump[1]))
+    lines += ["function %s(OX, OY) { %s }" % (name, line) for line, name in funcs.items()]
+    lines += calls + ["gui.close_all_windows();", "return report == \"\" ? \"ok\" : \"check \" + report;"]
+    return "\n".join(lines) + "\n", " ".join(spots)
+
+
+def names():
+    with open(TEXTS, encoding="utf-8") as f:
+        rows = f.read().splitlines()
+    return {k: v for k, v in zip(rows, rows[1:]) if k.startswith("ami_")}
+
+
+def icon(name):
+    """dat の icon= が指すシートの左上 32px"""
+    from PIL import Image
+    for dat in sorted(os.listdir(SRC)):
+        if not dat.endswith(".dat"):
+            continue
+        with open(os.path.join(SRC, dat), encoding="utf-8") as f:
+            text = f.read()
+        for obj in re.split(r"^-+\s*$", text, flags=re.M):
+            if not re.search(r"^name=%s\s*$" % name, obj, flags=re.M):
+                continue
+            m = re.search(r"^icon=>\s*(\S+?)\.(\d+)\.(\d+)", obj, flags=re.M)
+            sheet = Image.open(os.path.join(SRC, m.group(1) + ".png")).convert("RGBA")
+            x, y = int(m.group(3)) * 256, int(m.group(2)) * 256  # src/ のシートは 256px のセル
+            im = sheet.crop((x, y, x + 32, y + 32))
+            bg = Image.new("RGBA", im.size, (60, 60, 60, 255))
+            clear = im.copy()
+            clear.putdata([(0, 0, 0, 0) if q[:3] == (231, 255, 255) else q for q in im.get_flattened_data()])
+            return Image.alpha_composite(bg, clear).convert("RGB").resize((64, 64), Image.NEAREST)
+    raise ValueError("icon が無い: " + name)
+
+
+def font(size, bold=False):
+    from PIL import ImageFont
+    return ImageFont.truetype("C:/Windows/Fonts/%s.ttc" % ("meiryob" if bold else "meiryo"), size)
+
+
+def draw_panel(g, p, shot, head, ja):
+    from PIL import Image, ImageDraw
+    im = Image.open(shot).convert("RGBA")
+    cx, cy = im.width // 2 + SCREEN_DX, im.height // 2 + SCREEN_DY
+
+    def px(x, y, h=0):
+        dx, dy = x - g.jump[0], y - g.jump[1]
+        return (cx + (dx - dy) * TILE_X, cy + (dx + dy) * TILE_Y - h * LEVEL)
+
+    layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for t in p.tools if p.arrows else ():
+        c = t.color
+        for x0, y0, x1, y1 in t.drags:
+            a = px(x0, y0, t.heights.get((x0, y0), 0))
+            b = px(x1, y1, t.heights.get((x1, y1), 0))
+            if (x0, y0) == (x1, y1):
+                x, y = a
+                d.polygon([(x, y - 22), (x + 44, y), (x, y + 22), (x - 44, y)], outline=c + (255,), fill=c + (60,), width=3)
+                continue
+            d.line([a, b], fill=(0, 0, 0, 200), width=8)
+            d.line([a, b], fill=c + (255,), width=4)
+            n = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
+            ux, uy = (b[0] - a[0]) / n, (b[1] - a[1]) / n
+            d.polygon([b, (b[0] - ux * 18 - uy * 9, b[1] - uy * 18 + ux * 9), (b[0] - ux * 18 + uy * 9, b[1] - uy * 18 - ux * 9)],
+                      fill=c + (255,), outline=(0, 0, 0, 255))
+            d.ellipse([a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6], fill=c + (255,), outline=(0, 0, 0, 255))
+    for x, y, h, text in p.notes:
+        q = px(x, y, h)
+        box = d.textbbox(q, text, font=font(20, True), anchor="mm")
+        d.rectangle([box[0] - 4, box[1] - 2, box[2] + 4, box[3] + 2], fill=(0, 0, 0, 190))
+        d.text(q, text, font=font(20, True), anchor="mm", fill=(255, 255, 255, 255))
+    im = Image.alpha_composite(im, layer)
+    w, h = g.size
+    vx, vy = px(*g.view)
+    vx, vy = int(vx), int(vy)
+    panel = Image.new("RGB", (w, h + head), (30, 30, 30))
+    panel.paste(im.crop((vx - w // 2, vy - h // 2, vx + w // 2, vy + h // 2)).convert("RGB"), (0, head))
+    d = ImageDraw.Draw(panel)
+    d.text((16, 6), "%s — %s" % (g.title, p.title), font=font(34, True), fill=WHITE)
+    d.text((16, 52), p.text, font=font(24), fill=(220, 220, 220))
+    for k, t in enumerate(p.tools):
+        y = 90 + 72 * k
+        d.rectangle([16, y + 24, 40, y + 48], fill=t.color)
+        panel.paste(icon(t.name), (52, y + 4))
+        label = ja[t.name].replace("（AMI）", "")
+        if t.mark:
+            label += "　アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
+        d.text((128, y + 20), label, font=font(24), fill=WHITE)
+    return panel
+
+
+def draw(shots):
+    from PIL import Image
+    os.makedirs(OUT, exist_ok=True)
+    ja = names()
+    for g in guides():
+        head = 92 + 72 * max(len(p.tools) for p in g.panels)
+        panels = [draw_panel(g, p, os.path.join(shots, "%s_%d.png" % (g.key, i)), head, ja) for i, p in enumerate(g.panels)]
+        # 2 列に並べて半分に縮める
+        w, h = panels[0].width // 2, panels[0].height // 2
+        rows = (len(panels) + 1) // 2
+        sheet = Image.new("RGB", (w * 2 + 12, h * rows + 12 * (rows - 1)), (255, 255, 255))
+        for i, p in enumerate(panels):
+            sheet.paste(p.resize((w, h), Image.LANCZOS), ((i % 2) * (w + 12), (i // 2) * (h + 12)))
+        path = os.path.join(OUT, g.key + ".png")
+        # 256 色に減らすと、草の緑が色を占めて矢印やアイコンの色が灰色に化けるので、減らさない
+        sheet.save(path, optimize=True)
+        print("[guide] %s %dx%d %d B" % (os.path.relpath(path, ADDON), sheet.width, sheet.height, os.path.getsize(path)))
+
+
+def main():
+    if sys.argv[1] == "nut":
+        script, spots = nut()
+        with open(sys.argv[2], "w", encoding="utf-8", newline="\n") as f:
+            f.write(script)
+        print(spots)
+    else:
+        draw(sys.argv[2])
+
+
+if __name__ == "__main__":
+    main()

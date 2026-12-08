@@ -11,6 +11,8 @@ zip（work/release/ami-<版>.zip）の中身:
     ami_license.txt    release/license.txt（CC BY 4.0 と帰属）
     ami_lineup.txt     --paks で選んだ pak に入る物の一覧。src/ の dat から lineup.py が作る（#138）
     thumbnail.png      docs/thumbnail/thumbnail.png があれば入れる（#96）
+    guide/*.png        置き方の画像（release/guide/。撮り直しは ingame/guide.sh。#544）。旧描画位置だけの zip には入れない。
+                       readme.txt に書いた guide/ の名前とファイルが合わないと止まる（--check・check.sh も）
     pak128/text/ja_ami.tab・en_ami.tab  release/text/ の日本語・英語の名前（#122・#396。check_texts.py が dat の名前と突き合わせる）。
                        ゲームの addons/pak128/text/ に入り、本体はファイル名の先頭 2 文字で言語を決める（dataobj/translator.cc）。
                        読んでいない pak の物の訳は使われないだけ
@@ -43,6 +45,8 @@ DIST = os.path.join(HERE, "dist" + sheet_settings.SUFFIX)
 OUT = os.path.join(HERE, "work", "release")
 TEMPLATE = os.path.join(HERE, "release")
 TEXTS = os.path.join(TEMPLATE, "text")
+GUIDE = os.path.join(TEMPLATE, "guide")
+GUIDE_LINE = re.compile(r"guide/(\w+\.png)")  # readme の置き方の画像の名前
 THUMBNAIL = os.path.join(HERE, "docs", "thumbnail", "thumbnail.png")
 from build import KINDS as BUILD_KINDS, OLD_PAK  # noqa: E402  配る pak の表は build.py の KINDS を引く（#422。写しを持たない）
 
@@ -86,6 +90,19 @@ def check_readme_paks(path):
         missing, extra = missing_readme_paks(f.read())
     if missing or extra:
         sys.exit(f"[release] {path} の「主な中身」の pak の行が build.py の KINDS と合わない: 行が無い {missing}・KINDS に無い {extra}")
+
+
+def guide_files():
+    return sorted(glob.glob(os.path.join(GUIDE, "*.png")))
+
+
+def check_readme_guides(path):
+    """release/readme.txt に書いた置き方の画像と、release/guide/ のファイルが合っているか（#544）"""
+    with open(path, encoding="utf8") as f:
+        listed = set(GUIDE_LINE.findall(f.read()))
+    have = {os.path.basename(p) for p in guide_files()}
+    if listed != have:
+        sys.exit(f"[release] {path} の guide/ の行と release/guide/ が合わない: 行が無い {sorted(have - listed)}・ファイルが無い {sorted(listed - have)}")
 
 
 def missing_paks(paks, omit):
@@ -162,6 +179,7 @@ def main(argv=None):
         for path in readmes:
             check_readme(path)
         check_readme_paks(os.path.join(TEMPLATE, "readme.txt"))
+        check_readme_guides(os.path.join(TEMPLATE, "readme.txt"))
         print(f"[release] readme に固定の版名なし（{len(readmes)} 個）、readme.txt の pak の行は KINDS と一致")
         return
     if not a.version or not a.paks:
@@ -181,6 +199,7 @@ def main(argv=None):
             sys.exit(f"[release] build.py の KINDS の pak が --paks に無い: {', '.join(lost)}（わざと減らすなら --omit で指定する。旧描画位置は別の zip）")
         if os.path.basename(a.readme) == "readme.txt":
             check_readme_paks(a.readme)
+            check_readme_guides(a.readme)
     paks = []
     for p in a.paks:
         path = os.path.join(DIST, p + ".pak")
@@ -230,6 +249,9 @@ def write_full_zip(zpath, a, paks):
             z.write(os.path.join(TEXTS, t), "pak128/text/" + t)
         if os.path.isfile(THUMBNAIL) and not a.no_thumbnail:
             z.write(THUMBNAIL, "thumbnail.png")
+        if any(p != OLD for p in a.paks):  # 旧描画位置だけの zip には、置き方の画像の物が無い
+            for path in guide_files():
+                z.write(path, "guide/" + os.path.basename(path))
 
 
 if __name__ == "__main__":

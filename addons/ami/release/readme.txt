@@ -38,6 +38,18 @@ pak は種類ごとに分かれています。使わない種類は入れなく�
   ami_scenery.pak  景観：盛土（way と建物）、道路標識（横断歩道を含む）、説明用の色の線、斜張橋の飾り
   pak128/text/ja_ami.tab・en_ami.tab  日本語・英語の名前。pak128 フォルダと一緒に入ります
 
+■ 置き方の画像
+
+敷き方に順番がある物は、zip の guide フォルダに手順の画像があります（addons に入れる必要はありません）。
+図は温暖な地面・左側通行です。
+
+  guide/junction6.png      6 車線の交差点
+  guide/straight6.png      6 車線の直線
+  guide/lane4.png          4 車線の直線と交差点（スクランブルも）
+  guide/expwy_diverge.png  高速道路の分岐
+  guide/expwy_merge.png    高速道路の合流
+  guide/cable_stayed.png   斜張橋の飾り
+
 ■ 斜張橋の飾りの敷き方
 
 高架の線路・道路の脇に主塔・ケーブル・桁を足して、斜張橋に見せる飾りです。リニアのメニュー（高架）にあります。
