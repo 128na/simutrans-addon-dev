@@ -153,8 +153,9 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
                sidewalk=True, curb_w=CURB_W, half_over=DIAG_OVERFILL, groups=None, skin=None, datums=FLAT, div=1, ends=False,
                wear_paths=None, prof=None, tall_pad=None):
     """道路を部品（ROAD_PARTS）の組み立てで作る。paths は車道の中心線（複数で分岐・十字）、lines は (path, u)・(path, u, "dash")
-    （分岐の口の点線）・(path, u, "cdash")（中央線の破線。区切りはタイルの辺）の白線。
-    corners は歩道の角を丸くするタイルの角、half は斜めのタイルで残す半分を決める経路。
+    （分岐の口の点線）・(path, u, "cdash")（中央線の破線。区切りはタイルの辺）の白線。路側線でない線には必ず印（"center"・"cdash"・
+    "cdash_wide"・"lane"・"stop"）を付ける（印の無い線と "dash" は路側線とみなし、描き分けの edge_line が偽なら引かない）。
+    corners は角を丸くする扇形の中心（歩道はタイルの角）、half は斜めのタイルで残す半分を決める経路。
     prof は道路の描き分け（ROAD_PROFILES の値の辞書。groups・skin を使う）。無ければ sidewalk で ROAD_PROFILES の "street"（歩道あり）か
     "expressway"（歩道なし）を引く（blender-poc が登録する名前）。sidewalk=False は歩道・縁石を作らず、タイル全面をアスファルトにする
     （groups・skin を渡すとそちらが優先）。

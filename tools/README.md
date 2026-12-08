@@ -147,7 +147,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | `road.paved_half` | 舗装の端（`paved_edge`）の、中心からの距離（8.8）。縁石（`road_curb`）があれば縁石の外の端まで |
 | `road.edge_curb_w`・`road.edge_curb_h` | 舗装の端の縁石（`road_curb`）の幅（0.2）・高さ（0.15）。歩道の縁石（`road.curb_w`・`road.sidewalk_h`）とは別 |
 | `road.edge_curb_corner_r` | 舗装の端の縁石（`road_curb`）の、T 字・十字の角の丸みの半径（縁石の外の面。0 = 直角） |
-| `road.wear_in`・`road.wear_out`・`road.oil` | 走行跡の帯の中心（内の車輪 2.57・外の車輪 5.87）・油の帯の中心（4.22）。`edge_line` を替えるときに合わせる |
+| `road.wear_in`・`road.wear_out`・`road.oil` | 走行跡の帯の中心（内の車輪 2.57・外の車輪 5.87）・油の帯の中心（4.22）。`road.edge_line` を替えるときに合わせる |
 | `road.stop_line_w`・`road.stop_line_d`・`road.corner_r` | 停止線の幅・中心からの距離、分岐の角の丸みの半径 |
 | `tram.bed_half`・`tram.edge_in` | 路面軌道の床の半幅（2.77）・縁の帯の内側（2.30） |
 | `tram.rail_in`・`tram.rail_out`・`tram.groove_w` | 路面軌道のレールの内側・外側（1.06・1.43）、溝の幅 |
@@ -219,9 +219,10 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 - `paved_edge: true`: `road.paved_half` より外を描かない（透明。地面や歩道の地面が見える）。分岐と分岐の絵の路面は、枝の経路まで作る。
 - `road_curb: true`: 舗装の端に縁石を立てる（`paved_edge` が要る）。雪の絵の材質は、`skin`・`snow_skin` の `curb` と同じ。
   - T 字・十字・単独のタイルと分岐の絵の角は、寸法 `road.edge_curb_corner_r`（縁石の外の面の半径、m）で丸める。無ければ直角。上限はタイルの半幅 13.2 − `road.paved_half`（超えると止まる。上限のとき、扇形の中心はタイルの角）（#552）。
-- `edge_line: false`: 路側線を引かない。直線・曲がり・斜め・坂、分岐の口の点線と角の円弧、坑口、アイコン・カーソルの全部が対象で、中央線・車線の境の破線・停止線は残る（#552）。この 1 つは `paved_edge` などが無い道路でも使える。
+- `edge_line: false`: 路側線を引かない。直線・曲がり・斜め・坂、分岐の口の点線と角の円弧、坑口、アイコン・カーソルの全部が対象で、中央線・車線の境の破線・停止線は残る（#552）。この 1 つは、下の段落の制限が掛からず、歩道・壁のある道路と坑口でも効く。
+  - 角を丸めても路側線は直角のまま追従しない。丸める道路で路側線を縁石の下に隠す指定（`road.edge_line`）にしていると、丸めた角の内側に線が出るので、`edge_line: false` を一緒に指定する。
 
-壁の無い地上の道路（`expressway: true` の描き分け）で使う。`paved_edge`・`road_curb` は壁のある版と `expressway` でない描き分けでは止まる。`paved_edge` を使うときは、路側の白線（`road.edge_line`）と走行跡を舗装の内側に指定する（既定の値のままだと白線が舗装の端で削れる）。トンネルの坑口（`tunnel_sheet`）はこの 4 つの形を描かない（中央線は実線 1 本）。曲がり・分かれ道の形は pak256 の規格で未定で、次の組み合わせは止まる: `double`・`lane_line`・`paved_edge` と `switch_diag`・`ex_switches`、`lane_line` と `curve`（手本は `curve` の無い `ami_road_trunk` で、`switch_diag`・`ex_switches` は `false` にする）。残りの形は [#525](https://github.com/128na/simutrans-addon-dev/issues/525)。
+壁の無い地上の道路（`expressway: true` の描き分け）で使う。`paved_edge`・`road_curb` は壁のある版と `expressway` でない描き分けでは止まる。`paved_edge` を使うときは、路側の白線（`road.edge_line`）と走行跡を舗装の内側に指定する（既定の値のままだと白線が舗装の端で削れる）。トンネルの坑口（`tunnel_sheet`）は `center: "double"`・`lane_line`・`paved_edge`・`road_curb` の形を描かない（中央線は実線 1 本）。曲がり・分かれ道の形は pak256 の規格で未定で、次の組み合わせは止まる: `double`・`lane_line`・`paved_edge` と `switch_diag`・`ex_switches`、`lane_line` と `curve`（手本は `curve` の無い `ami_road_trunk` で、`switch_diag`・`ex_switches` は `false` にする）。残りの形は [#525](https://github.com/128na/simutrans-addon-dev/issues/525)。
 
 ### 跨座式の高架の門型の柱（描き分けのキー。#525）
 

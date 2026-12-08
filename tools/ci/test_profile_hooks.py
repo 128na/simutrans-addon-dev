@@ -33,6 +33,19 @@ for bad in ({"guage": 0.5}, {"bed": 0}):
     else:
         raise AssertionError(bad)
 
+# edge_line: false は路側線（印の無い線と口の点線 "dash"）だけを落とし、中央線・車線の境・停止線は残す（#552）
+R.TRACK_PROFILES.clear()
+R.ROAD_PROFILES["r"] = {"groups": (), "skin": {}, "edge_line": False}
+R.check_profile_keys()
+tiles = []
+R.build_road.__globals__["assemble"] = lambda *a, **k: tiles.append(k["tile"]) or []
+kept = [("p", 0.0, k) for k in ("center", "cdash", "cdash_wide", "lane", "stop")]
+lines = [("p", 1.0), ("p", -1.0, "dash")] + kept
+R.build_road([], lines, prof=R.ROAD_PROFILES["r"])
+R.build_road([], lines, prof={"groups": (), "skin": {}})
+assert tiles[0].lines == kept, tiles[0].lines
+assert tiles[1].lines == lines, tiles[1].lines
+
 name = next(n for n in ami_dat.VALUES if n not in ami_dat.FRONT_WAYS and n in ami_dat.BUILT)
 assert "frontimage" not in ami_dat.dat_text(name, name)
 text = ami_dat.dat_text(name, name, front=True)
