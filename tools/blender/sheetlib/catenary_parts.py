@@ -335,5 +335,82 @@ def _tram_dropper_shape(path, k):
 TRAM_CAT_DROPPER = dataclasses.replace(next(p for p in CATENARY_PARTS if p.name == "cat_dropper"), shape=_tram_dropper_shape)
 
 
+# ---------------------------------------------------------------- 線路の架線の片側の柱（壁の無い線路用。#525）
+# 柱は地面に立て、画面の奥の側の 1 本だけ。腕は軌道の中心を少し越える。線と吊り金具は線路の架線の部品を使う。側の決め方は
+# 路面軌道の架線と同じ（_tram_supports）。曲線のカーブは、弧の外側へ経路から CAT_POLE_U に立てる（道路の上ではないので角に寄せない）
+CAT_MAST_BASE = dim("catenary.pole_base", 0.0)  # 柱の下端の高さ（レールの頭を地面に描く版は、レールの高さを指定する）
+CAT_MAST_ARM_OVER = dim("catenary.arm_over", 0.4)  # 腕が軌道の中心を越える長さ
+
+
+def _mast_supports(paths, flip):
+    """柱を立てる所の一覧 (経路の上の点, 経路の向き, 柱の側の単位ベクトル)。flip が偽なら、手前の側にしか立てられない所は立てない"""
+    if len(paths) == 1 and not _tram_straight(paths[0]):
+        p, d, out, _, _ = _tram_curve_support(paths[0])
+        return [(p, d, out)]
+    through = paths if len(paths) == 1 else [
+        q for q in paths if all(abs(v.x) < 1e-6 for v in q) or all(abs(v.y) < 1e-6 for v in q)]
+    spots = []
+    for path in through:
+        p, d = _anchor(path)
+        n = Vector((d.y, -d.x))
+        toward = n.dot(_VIEWER)
+        if toward > 1e-6 or (abs(toward) <= 1e-6 and n.x + n.y > 0):
+            n = -n  # 奥の側（路面軌道の架線と同じ決め方）
+        blocked = lambda s: any((q - p).dot(s) > TRAM_CAT_BLOCK
+                                for other in paths if other is not path for q in _in_tile(other))
+        side = next((s for s in ((n, -n) if flip else (n,)) if not blocked(s)), None)
+        if side is not None:
+            spots.append((p, d, side))
+    return spots
+
+
+def _in_tile(path):
+    """経路のうちタイルの中の点。斜めの経路は辺の外へ長く延びるので、延びた分で側が塞がれたことにしない"""
+    pts = [Vector((q.x, q.y)) for q in path]
+    for a, b in zip(pts[:-1], pts[1:]):
+        for i in range(21):
+            q = a.lerp(b, i / 20)
+            if max(abs(q.x), abs(q.y)) <= TILE / 2 + 1e-6:
+                yield q
+
+
+def _mast_u(k):
+    return CAT_POLE_U * (math.sqrt(0.5) if _diag(k) else 1.0)
+
+
+def _mast_pole(p, d, n, k):
+    c = p + n * _mast_u(k)
+    return box(c.x, c.y, (CAT_MAST_BASE + CAT_POLE_TOP) / 2, CAT_POLE_S, CAT_POLE_S, CAT_POLE_TOP - CAT_MAST_BASE,
+               rot=math.atan2(d.y, d.x))
+
+
+def _mast_arm(p, d, n, k):
+    u = _mast_u(k)
+    c = p + n * ((u - CAT_MAST_ARM_OVER) / 2)
+    return box(c.x, c.y, CAT_POLE_TOP - CAT_BEAM_H / 2, CAT_BEAM_T, u + CAT_MAST_ARM_OVER, CAT_BEAM_H, rot=math.atan2(d.y, d.x))
+
+
+def _mast_hanger(p, d, n, k):
+    return _thin_post(p, d, _line_z([p - d, p + d], k, CAT_MESSENGER_Z), CAT_POLE_TOP - CAT_BEAM_H)
+
+
+def mast_fills(flip=True):
+    """壁の無い片側の柱の部品（描き分けの "cell_fills" に渡す）。flip は、奥の側に枝があるとき手前の側に立てるか"""
+    def make_for(build):
+        def make(paths):
+            spots = _mast_supports(paths, flip)
+            if not spots:
+                return None
+            return lambda path, k: merge([build(p, d, n, k) for p, d, n in spots])
+        return make
+    return tuple(
+        (Part(name, "bed", "bed", mat, None, "catenary", tall=True, **flags), make_for(build))
+        for name, mat, build, flags in (
+            ("cat_pole_mast", _M_POLE, _mast_pole, {}),
+            ("cat_arm_mast", _M_BEAM, _mast_arm, {}),
+            ("cat_hanger", _M_WIRE, _mast_hanger, dict(front=True, thin=True)),
+        ))
+
+
 def is_catenary(ob):
     return str(ob.get("pname", "")).startswith("cat_")
