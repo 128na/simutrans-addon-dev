@@ -1,0 +1,2 @@
+# 物 icon|cursor 絵のシート 行 列 sha256（blender/icons.py が書き、check_icons.py が今のシートと比べる。#141）
+ami_tram_catenary icon ami_tram 0 2 c45f09cbe4413900f4f903a267c2316d6f4e8473c1500638a00c6286b8ccfe3f
