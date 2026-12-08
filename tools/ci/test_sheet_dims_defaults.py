@@ -55,6 +55,7 @@ DEFAULTS = {
     "monorail.arm_d": 0.6, "monorail.beam_top": 0.7, "monorail.beam_w": 0.85, "monorail.elev_beam_d": 1.6,
     "monorail.post": 0.7, "monorail.post_u": 4.65, "monorail.susp_beam_bottom": 2.8, "monorail.susp_beam_top": 4.1,
     "pier.across": None, "pier.along": 1.6, "pier.road_across": 9.1,
+    "pier.cap_across": None, "pier.cap_d": 0.454545, "pier.cap_end_d": None, "pier.end_inset": None,
     "pier_gate.beam_embed": 0.2, "pier_gate.beam_show": 0.15, "pier_gate.post": 1.0,
     "tunnel.bore_h": 3.482483, "tunnel.bore_half": 3.4, "tunnel.expressway_bore_half": 4.45,
     "tunnel.hood_h": 4.082483, "tunnel.hood_half": 5.0,
