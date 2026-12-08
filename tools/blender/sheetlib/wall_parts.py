@@ -80,6 +80,8 @@ PIER_ACROSS_K = 2.4 if _PIER_ACROSS is None else _PIER_ACROSS / PIER_SIZE   # �
 PIER_CAP_ACROSS = dim("pier.cap_across", None)
 PIER_CAP_D = dim("pier.cap_d", 1.2 / 2.64)
 PIER_CAP_END_D = dim("pier.cap_end_d", None)
+# 指定すると、直線と坂の橋脚を中央の 1 本でなく、線の向きの両端の 2 本にする。値はタイルの境から柱の面までの距離（0 で境に面を合わせる）
+PIER_END_INSET = dim("pier.end_inset", None)
 
 
 def pier_cap_mesh(c, d, across, col_across, z_under, z_top):
@@ -88,7 +90,8 @@ def pier_cap_mesh(c, d, across, col_across, z_under, z_top):
     half, col, a = across / 2, min(col_across, across) / 2, PIER_SIZE / 2 + 0.005
     low = z_under - PIER_CAP_D
     end = low if PIER_CAP_END_D is None else z_under - min(PIER_CAP_END_D, PIER_CAP_D)
-    prof = [(-half, z_top), (-half, end), (-col, low), (col, low), (half, end), (half, z_top)]
+    z_top += 0.005  # 柱の上の面と重ならないように（躯体の中で見えない）
+    prof = [(-half, z_top),(-half, end), (-col, low), (col, low), (half, end), (half, z_top)]
     ux = Vector((d.x, d.y)).normalized()
     uy = Vector((-ux.y, ux.x))
     n = len(prof)

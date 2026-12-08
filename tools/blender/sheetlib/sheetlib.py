@@ -81,6 +81,7 @@ from .wall_parts import (  # noqa: F401
     PIER_ACROSS_K,
     PIER_CAP_ACROSS,
     pier_cap_mesh,
+    PIER_END_INSET,
     PIER_FOOT,
     PIER_RISE,
     PIER_SIZE,
@@ -1467,6 +1468,14 @@ def _pier_cap(c, d, k, col_across, top, datums, name, slope):
     _pier_place(ob, datums, name, slope)
 
 
+def _pier_spots(name, c, d):
+    """橋脚の柱の中心。寸法のキー pier.end_inset があるときだけ、直線と坂は線の向きの両端の 2 本（#525）。ほかの形は中央のまま"""
+    if PIER_END_INSET is None or not (name in ("ns", "ew") or name.startswith("up")):
+        return [c]
+    k = d.normalized() * (TILE / 2 - PIER_SIZE / 2 - PIER_END_INSET)
+    return [c + k, c - k]
+
+
 def pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anchor=128 * SCALE + BALLAST_DY, cy=GROUND_CY, top_drop=0.0,
                diag_k=1.0, style="track", mat_skin=None):
     """橋脚の way のシート（中身は _pier_sheet）。mat_skin（無くてよい）は描くあいだだけの材質の名前による差し替え（road_sheet と同じ）"""
@@ -1492,7 +1501,7 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
     for pos, (name, piers, slope) in _pier_jobs().items():
         clear_models()
         ac = across * (diag_k if name.startswith(("diag_", "close")) else 1.0)
-        for c, d in piers:
+        for c, d in ((s, d) for c0, d in piers for s in _pier_spots(name, c0, d)):
             ob = mesh_object("pier", *box(c.x, c.y, (top + bottom) / 2, PIER_SIZE, ac, top - bottom, rot=math.atan2(d.y, d.x)),
                              material(*_M_PIER))
             _pier_place(ob, datums, name, slope)

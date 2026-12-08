@@ -19,7 +19,7 @@ ZERO_OK_KEYS = frozenset({  # 0 で「無し」「ぴったり」になるキー
     "road.curb_w", "road.sidewalk_h", "road.edge_curb_h", "road.center_gap", "road.corner_r",
     "tram.groove_w", "tram_catenary.arm_over", "catenary.pole_base", "catenary.arm_over", "crossing.gate_in", "crossing.flange_w",
     "elevated.body_d", "elevated.body_inset", "elevated.body_diag_inset",
-    "pier_gate.beam_embed", "pier_gate.beam_show", "canal.coping_t",
+    "pier_gate.beam_embed", "pier_gate.beam_show", "canal.coping_t", "pier.end_inset",
 })
 
 
