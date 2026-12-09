@@ -1,6 +1,6 @@
 // AMI の踏切の見本（#111）: 線路 × 道路の組（TRACKS × ROADS の N 組）の踏切を、道路が南北の向き（H 線）と東西の向き（V 線）で敷く。
 // 検証用の flat_512_left_v64.sve に、温暖側 ORIGINS[0] と降雪側 ORIGINS[1] の 2 か所へ同じ並びで敷く。降雪側は敷いた後に一帯を降雪に塗り直す。
-// 使い方（アドオンのディレクトリで）: ingame/crossing_sample.sh が流す。返り値の先頭が ok なら全部敷けた。続けて [check] の行。
+// 使い方（アドオンのディレクトリで）: ingame/crossing_sample.sh が流す。返り値の先頭が ok なら全部敷けて期待どおり（違えば check）。続けて [check] の行。
 //
 // 区画（原点 (ox, oy)）:
 //   H 線: 東西の線路 (0, 2)-(LEN, 2)。k 番目（k = 道路 × 線路の数 + 線路）の踏切は x = START + k * SP で、南北の道路 (x, 0)-(x, 4) が横切る。
@@ -112,4 +112,4 @@ foreach (n, o in ORIGINS) {
                                                             coord3d(o[0] + LEN + 4, o[1] + VY + LEN + 4, 0), "7"));
 }
 gui.close_all_windows();
-return (report == "" ? "ok\n" : "ng\n" + report) + checks;
+return (report == "" ? "ok\n" : "check\n" + report) + checks;

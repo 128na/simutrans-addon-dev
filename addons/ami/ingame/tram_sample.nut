@@ -4,7 +4,7 @@
 // 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷く。降雪側は敷いた後に一帯を降雪に塗り直す。
 // 下に敷く物は UNDER の順に SPACING タイルずつ南へずらす（null は土の上）。名札（ASCII）付き。見つからない way は失敗として報告する。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/tram_sample.nut を付ける（撮る場所は sample_spots.sh の TRAM_SPOTS）。
-// 返り値の先頭が ok なら全部敷けた。失敗した所は「名前 場所=[…]」で続く。最後に確かめた値（[check] の行）が続く。
+// 返り値の先頭が ok なら全部敷けて期待どおり（違えば check）。失敗した所は「名前 場所=[…]」で続く。最後に確かめた値（[check] の行）が続く。
 //
 // 1 つの下敷きごとの区画（64x27）。原点 (ox,oy) から（区画の並びは sample.nut と同じ）:
 //   A 行き止まり 4 方向・F 1 タイルだけ・C 斜め 2 本（階段）・B 輪と十字（カーブは曲線のセル）・D 坂の十字・E 急坂の十字・G 近い斜め
@@ -107,11 +107,11 @@ function lay(under, ox, oy) {
   }
   s += r("I label", marker.work(pl, c(0, 17), pin != null ? "nsew pin 1 / 2" : "nsew (no pin tool)"));
   local cross = img(ox + 3, oy + 7);
+  local nsew_ok = SWITCH_IMAGES ? pinned[0] != cross && pinned[1] != cross && pinned[0] != pinned[1]
+                                : pinned[0] == cross && pinned[1] == cross;
   checks += "[check] " + tag + " nsew pin1=" + pinned[0] + " pin2=" + pinned[1] + " plain=" + cross
-            + (pin == null ? "" : ((SWITCH_IMAGES ? pinned[0] != cross && pinned[1] != cross && pinned[0] != pinned[1]
-                                                  : pinned[0] == cross && pinned[1] == cross) ? " ok" : " NG")) + "\n";
-  if (pin != null && !(SWITCH_IMAGES ? pinned[0] != cross && pinned[1] != cross && pinned[0] != pinned[1]
-                                     : pinned[0] == cross && pinned[1] == cross)) s += tag + " (" + ox + "," + oy + ") nsew=[switch image NG]\n";
+            + (pin == null ? "" : (nsew_ok ? " ok" : " NG")) + "\n";
+  if (pin != null && !nsew_ok) s += tag + " (" + ox + "," + oy + ") nsew=[switch image NG]\n";
   // 通常の T字（区画 B の (0,7) nse・(6,7) nsw・(3,10) new・(3,4) sew）
   local plain = {nse = img(ox, oy + 7), nsw = img(ox + 6, oy + 7), new = img(ox + 3, oy + 10), sew = img(ox + 3, oy + 4)};
   local autos = "";

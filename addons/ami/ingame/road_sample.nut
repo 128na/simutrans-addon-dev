@@ -5,7 +5,7 @@
 // 道路は ROADS の順に、SPACING タイルずつ南へずらして 1 種ずつ敷く。名札（ASCII）付き。見つからない way は失敗として報告する。
 // 使い方（アドオンのディレクトリで）: sample_check.sh・sample_parallel.sh に NUT=ingame/road_sample.nut を付ける（撮る場所は sample_spots.sh の ROAD_SPOTS）。
 // 絞る（#208）: game.sh に ROAD_NAMES="ami_road_expressway"（空白区切り）・CLIMATES="snow"（temperate・snow）を渡すと、その種類・気候だけ敷く（game.sh が下の ROADS・ORIGINS の行を置き換える。既定は全部）。
-// 返り値の先頭が ok なら全部敷けた。失敗した所は「名前 場所=[…]」で続く。最後に確かめた値（[check] の行）が続く。
+// 返り値の先頭が ok なら全部敷けて期待どおり（違えば check）。失敗した所は「名前 場所=[…]」で続く。最後に確かめた値（[check] の行）が続く。
 //
 // 1 種ずつの区画（64x27）。原点 (ox,oy) から:
 //   A 行き止まり 4 方向: 東西 (0,0)-(2,0)・南北 (4,0)-(4,2)                       … image[w] [e] [n] [s]

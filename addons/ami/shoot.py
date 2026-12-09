@@ -33,8 +33,8 @@
   4. 撮る: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。256 は pak256poc の
      ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。
 最後に、各手順の時刻と撮った画像の場所を出す（PR に書く流した記録の元）。ゲームのログは work/shoot_<ポート>.log。
-見本の nut が check（敷けていない物がある）を返したら、撮り終えた後にその行を出して終了コード 1 で終わる（#487）。
-ng など ok・check で始まらない返り値（crossing_sample.nut の失敗）は、撮る前に「撮影が失敗」で止まる。
+見本の nut が check（敷けていないか期待と違う物がある）を返したら、撮り終えた後にその行を出して終了コード 1 で終わる（#487）。
+ng など ok・check で始まらない返り値は、撮る前に「撮影が失敗」で止まる。
 """
 import argparse
 import glob
@@ -387,11 +387,11 @@ def main():
     failures = sample_failures(glog)
     if failures is None:
         die(f"見本の報告が読めない（敷けたかを確かめられない）。{glog}")
-    if failures:   # 画像は撮れているが、敷けていない物がある
+    if failures:   # 画像は撮れているが、敷けていないか期待と違う物がある
         say(f"見本の check が失敗（{len(failures)} 件。{glog}）:")
         for x in failures:
             say("  " + x)
-        die("見本に敷けていない物がある（上）")
+        die("見本に敷けていないか期待と違う物がある（上）")
 
 
 if __name__ == "__main__":
