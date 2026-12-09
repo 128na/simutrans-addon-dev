@@ -15,6 +15,7 @@ STRAIGHTS = frozenset({(0, 2), (0, 3)})                                         
 SLOPES = frozenset({(1, 0), (1, 1), (1, 2), (1, 3), (1, 5), (1, 6), (1, 7), (1, 8)})  # 坂（1 段・2 段）
 DEADENDS = frozenset({(0, 5), (0, 6), (0, 7), (0, 8)})                             # 行き止まり（[s]・[w]・[n]・[e]）
 CURVES = frozenset({(2, 5), (2, 6), (2, 7), (2, 8)})                               # 曲がり（[sw]・[nw]・[ne]・[se]）
+DIAGONALS = frozenset({(2, 0), (2, 1), (2, 2), (2, 3)})                            # 斜め（diagonal[sw]・[nw]・[ne]・[se]。#564）
 TEES = frozenset({(3, 5), (3, 6), (3, 7), (3, 8)})                                 # T字（[nse]・[new]・[nsw]・[sew]）
 SINGLE = (0, 9)                                                                     # 1 タイル（[-]）
 CROSS = (3, 9)                                                                      # 十字（[nsew]）
@@ -29,21 +30,22 @@ CROSS = (3, 9)                                                                  
 Kind = namedtuple("Kind", "group cells cursor icon label snow")
 
 _LANE = STRAIGHTS | SLOPES | DEADENDS
+_LANE_BENT = _LANE | CURVES | DIAGONALS  # 直線の絵を道路の曲がり（円弧）と斜め（直線）に沿わせた物を足す（#564。sheetlib の marking.py の _bend_jobs）
 _CENTER2 = DEADENDS | TEES | {SINGLE, CROSS}
 _ARM4 = DEADENDS | TEES | CURVES
 
 # 種類 → 値。並びは物の一覧（AMI の catalog.MARKINGS）の並び
 KINDS = {
     # 一般道路の多車線と交差点（#187・#189。種類の意味は sheetlib の marking.py の冒頭）
-    "lane4": Kind("street", _LANE, (0, 2), "[ns]", "線", False),
+    "lane4": Kind("street", _LANE_BENT, (0, 2), "[ns]", "線", False),
     "junction2": Kind("street", _CENTER2, (0, 7), "[n]", "交", False),
     "junction2_t": Kind("street", _CENTER2, (0, 7), "[sew]", "丁", False),
     "junction4_in": Kind("street", _ARM4, (3, 5), "[nse]", "入", True),
     "junction4_out": Kind("street", _ARM4, (3, 7), "[nsw]", "出", True),
     "junction4_c": Kind("street", CURVES, (2, 8), "[se]", "印", False),
-    "lane6_a": Kind("street", _LANE, (0, 2), "[ns]", "甲", False),
-    "lane6_b": Kind("street", _LANE, (0, 2), "[ns]", "乙", False),
-    "lane6_m": Kind("street", _LANE, (0, 2), "[ns]", "央", True),
+    "lane6_a": Kind("street", _LANE_BENT, (0, 2), "[ns]", "甲", False),
+    "lane6_b": Kind("street", _LANE_BENT, (0, 2), "[ns]", "乙", False),
+    "lane6_m": Kind("street", _LANE_BENT, (0, 2), "[ns]", "央", True),
     "junction6_in": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "入", True),
     "junction6_out": Kind("street", DEADENDS | TEES, (3, 7), "[nsw]", "出", True),
     "junction6_m": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "中", True),
@@ -56,11 +58,11 @@ KINDS = {
     "merge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "合", False),
     "merge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "流", False),
     # 路面の色と黄色の中央線（#313）: 直線・坂・行き止まり（直線と同じ絵）。色の舗装は十字・1 タイル・T字も
-    "paving_red": Kind("color", _LANE | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "赤", False),
-    "paving_blue": Kind("color", _LANE | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "青", False),
-    "paving_green": Kind("color", _LANE | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "緑", False),
-    "paving_red_striped": Kind("color", _LANE, (0, 2), "[ns]", "縞", False),
-    "center_yellow": Kind("color", _LANE, (0, 2), "[ns]", "黄", False),
+    "paving_red": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "赤", False),
+    "paving_blue": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "青", False),
+    "paving_green": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "緑", False),
+    "paving_red_striped": Kind("color", _LANE_BENT, (0, 2), "[ns]", "縞", False),
+    "center_yellow": Kind("color", _LANE_BENT, (0, 2), "[ns]", "黄", False),
 }
 
 
