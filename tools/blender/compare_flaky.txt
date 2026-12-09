@@ -1,0 +1,3 @@
+# 描くたびに絵が変わる既知の対象。render_snapshot.py の compare は、ここにある対象の違いを失敗にせず「揺れ（既知）」と数える。
+# 1 行 1 対象「対象 # 理由」。直ったら（同じ版で 2 回描いて同じになったら）その行を消す。
+ami_wall_rail_old_twin_catenary_back  # #590
