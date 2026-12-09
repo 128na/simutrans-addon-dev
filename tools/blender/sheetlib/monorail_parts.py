@@ -62,8 +62,8 @@ def mono_concrete(name, rgb, ground=None):
 
 _M_MONO_BEAM = mono_concrete("mono_beam", MONO_BEAM_RGB)
 _M_MONO_TOP = mono_concrete("mono_top", MONO_BEAM_RGB)
-# 門型の柱の材質（片側の柱と同じ名前の材質。下端は地面より PIER_FOOT 下）
-_gate_concrete = mono_concrete("mono_pier", MONO_PIER_RGB, ground=-ELEV_STEPS * H - PIER_FOOT)
+# 高架の柱の材質（片側の柱と門型で同じ。地際の汚れは、柱の下端 = 地面より PIER_FOOT 下 から）
+_M_MONO_PIER = mono_concrete("mono_pier", MONO_PIER_RGB, ground=-ELEV_STEPS * H - PIER_FOOT)
 
 # 手前（画面の下）の向き。南（−y）と東（+x）が手前
 _FRONT = Vector((1, -1))
@@ -100,7 +100,7 @@ def _gate_snow_material():
     found = bpy.data.materials.get("mono_gate_snow")
     if found:
         return found
-    mat = _gate_concrete().copy()
+    mat = _M_MONO_PIER().copy()
     mat.name = "mono_gate_snow"
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     color = nodes["Principled BSDF"].inputs["Base Color"]
@@ -240,7 +240,7 @@ def monorail_gate_fills(z_beam=None, ends=False):
             return lambda path, k: geo
         return make
     # 部品の名前は片側の柱（mono_pier）と分ける: 雪の絵の差し替え（MONO_SNOW_SKIN）は部品の名前で引く
-    return tuple((Part("mono_gate_pier", "rail", "gauge", _gate_concrete, None), maker(i)) for i in range(2 if ends else 1))
+    return tuple((Part("mono_gate_pier", "rail", "gauge", _M_MONO_PIER, None), maker(i)) for i in range(2 if ends else 1))
 
 
 def monorail_pier_fills(side, z_beam=None):
@@ -252,8 +252,7 @@ def monorail_pier_fills(side, z_beam=None):
     def make(paths):
         geo = _pier_geometry(paths, side, z_beam)
         return None if geo is None else (lambda path, k: geo)
-    pier = mono_concrete("mono_pier", MONO_PIER_RGB, ground=-ELEV_STEPS * H - PIER_FOOT)   # 柱の下端（_pier_geometry の post_bot）
-    return ((Part("mono_pier", "rail", "gauge", pier, None), make),)
+    return ((Part("mono_pier", "rail", "gauge", _M_MONO_PIER, None), make),)
 
 
 # ================================================================ 懸垂式モノレール（#116）

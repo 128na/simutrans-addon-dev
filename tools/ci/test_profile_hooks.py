@@ -46,6 +46,10 @@ R.build_road([], lines, prof={"groups": (), "skin": {}})
 assert tiles[0].lines == kept, tiles[0].lines
 assert tiles[1].lines == lines, tiles[1].lines
 
+# 雪の差し替えは部品の名前で引くので、門型の柱だけが当たり、片側の柱は当たらないこと（#560）
+assert R.monorail_gate_fills()[0][0].name in R.MONO_SNOW_SKIN
+assert R.monorail_pier_fills("center")[0][0].name not in R.MONO_SNOW_SKIN
+
 name = next(n for n in ami_dat.VALUES if n not in ami_dat.FRONT_WAYS and n in ami_dat.BUILT)
 assert "frontimage" not in ami_dat.dat_text(name, name)
 text = ami_dat.dat_text(name, name, front=True)
