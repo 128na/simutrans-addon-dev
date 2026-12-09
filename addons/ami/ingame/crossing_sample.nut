@@ -37,6 +37,11 @@ function state(x, y) {
     + " speed=" + t.get_max_speed() + "/" + td.get_topspeed() + " " + d.get_max_speed() + "/" + rd.get_topspeed() + (same ? " full" : " capped");
 }
 
+// 踏切になっていない（need_full なら速さが下がった物も）ときに、report の行を返す
+function verdict(tag, st, need_full) {
+  return st.find("crossing=true") == null || (need_full && st.find(" full") == null) ? tag + "=[" + st + "]\n" : "";
+}
+
 // 線を敷く。p(i) は線に沿って i 番目のタイルの座標（i = 0〜LEN）、q(i, s) はその i で横へ s ずらした座標。
 // road_first なら道路を先に敷いてから線路を横切らせる（踏切を作る順で選ばれる踏切が変わらないかを見る。H 線は線路が先、V 線は道路が先）
 function lay_line(tag, p, q, road_first) {
@@ -69,8 +74,11 @@ function lay(ox, oy) {
     local label = short(TRACKS[k % NT]) + "/" + short(ROADS[k / NT]);
     s += r("label H " + k, marker.work(pl, hq(i, -4), label));
     s += r("label V " + k, marker.work(pl, vq(i, 4), label));
-    checks += "[check] H " + k + " (" + (ox + i) + "," + (oy + 2) + ") " + state(ox + i, oy + 2) + "\n";
-    checks += "[check] V " + k + " (" + (ox + VX) + "," + (oy + VY + i) + ") " + state(ox + VX, oy + VY + i) + "\n";
+    local hs = state(ox + i, oy + 2), vs = state(ox + VX, oy + VY + i);
+    checks += "[check] H " + k + " (" + (ox + i) + "," + (oy + 2) + ") " + hs + "\n";
+    checks += "[check] V " + k + " (" + (ox + VX) + "," + (oy + VY + i) + ") " + vs + "\n";
+    s += verdict("H " + k + " (" + (ox + i) + "," + (oy + 2) + ")", hs, true);
+    s += verdict("V " + k + " (" + (ox + VX) + "," + (oy + VY + i) + ")", vs, true);
   }
   return s;
 }
@@ -89,7 +97,9 @@ function lay_mixed(ox, oy) {
     s += r("M track " + j, command_x.build_way(pl, coord3d(x - 3, y, 0), coord3d(x + 3, y, 0), td, true));
     s += r("M road " + j, command_x.build_way(pl, coord3d(x, y - 2, 0), coord3d(x, y + 2, 0), rd, true));
     s += r("label M " + j, marker.work(pl, coord3d(x, y - 4, 0), m[0] + "/" + m[1]));
-    checks += "[check] M " + j + " (" + x + "," + y + ") " + state(x, y) + "\n";
+    local ms = state(x, y);
+    checks += "[check] M " + j + " (" + x + "," + y + ") " + ms + "\n";
+    s += verdict("M " + j + " (" + x + "," + y + ")", ms, false);
   }
   return s;
 }

@@ -99,6 +99,7 @@ function lay(under, ox, oy) {
   local corner = way_at(ox + 5, oy + 1, swt);
   checks += "[check] " + under + " road=" + (same ? "same" : "CHANGED " + before.reduce(@(a, b) a + "," + b) + " -> " + after.reduce(@(a, b) a + "," + b))
             + " sidewalk_wt=" + swt + " corner(5,1)=" + (corner == null ? "-" : corner.get_dirs()) + "\n";
+  if (!same) s += under + " (" + ox + "," + oy + ") road=[CHANGED]\n";
   return s;
 }
 

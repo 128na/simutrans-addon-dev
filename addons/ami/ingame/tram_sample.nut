@@ -110,6 +110,8 @@ function lay(under, ox, oy) {
   checks += "[check] " + tag + " nsew pin1=" + pinned[0] + " pin2=" + pinned[1] + " plain=" + cross
             + (pin == null ? "" : ((SWITCH_IMAGES ? pinned[0] != cross && pinned[1] != cross && pinned[0] != pinned[1]
                                                   : pinned[0] == cross && pinned[1] == cross) ? " ok" : " NG")) + "\n";
+  if (pin != null && !(SWITCH_IMAGES ? pinned[0] != cross && pinned[1] != cross && pinned[0] != pinned[1]
+                                     : pinned[0] == cross && pinned[1] == cross)) s += tag + " (" + ox + "," + oy + ") nsew=[switch image NG]\n";
   // 通常の T字（区画 B の (0,7) nse・(6,7) nsw・(3,10) new・(3,4) sew）
   local plain = {nse = img(ox, oy + 7), nsw = img(ox + 6, oy + 7), new = img(ox + 3, oy + 10), sew = img(ox + 3, oy + 4)};
   local autos = "";
@@ -123,6 +125,7 @@ function lay(under, ox, oy) {
     s += r("H label", marker.work(pl, c(jx - cs[2], jy - cs[3]), cs[0]));
     local v = img(ox + jx, oy + jy);
     autos += " " + cs[0] + "=" + v + (v == plain[cs[0].slice(0, cs[0].len() - 1)] ? "(plain)" : "");
+    if (SWITCH_IMAGES && v == plain[cs[0].slice(0, cs[0].len() - 1)]) s += tag + " (" + ox + "," + oy + ") " + cs[0] + "=[auto stays plain]\n";
   }
   checks += "[check] " + tag + " auto" + autos + "\n";
   if (u != null) {
@@ -131,6 +134,7 @@ function lay(under, ox, oy) {
     foreach (p in [[1, 0], [3, 7], [9, 1], [11, 6]]) {
       local rw = square_x(ox + p[0], oy + p[1]).get_ground_tile().get_way(wt_road);
       roads += " " + (rw == null ? "-" : "ok");
+      if (rw == null) s += tag + " (" + (ox + p[0]) + "," + (oy + p[1]) + ") road=[missing]\n";
     }
     checks += "[check] " + tag + " road=" + roads + "\n";
   }
@@ -155,5 +159,6 @@ foreach (n, o in ORIGINS) {
                                                              coord3d(o[0] + AREA[0], o[1] + (UNDER.len() - 1) * SPACING + AREA[1], 0), "7"));
 }
 checks += "[check] pin tool=" + (pin != null) + "\n";
+if (pin == null) report += "pin tool=[none]\n";
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

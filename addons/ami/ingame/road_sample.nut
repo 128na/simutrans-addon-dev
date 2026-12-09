@@ -158,11 +158,13 @@ function lay(name, ox, oy) {
                              : (v == plain[k] && pinned[k + "1"] == plain[k] && pinned[k + "2"] == plain[k]);
     checks += "[check] " + name + " " + k + " auto=" + v + " pin1=" + pinned[k + "1"] + " pin2=" + pinned[k + "2"] + " plain=" + plain[k]
               + (pin == null ? "" : (ok ? " ok" : " NG")) + (SWITCH_IMAGES && pinned[k + "1"] == pinned[k + "2"] ? " same12" : "") + "\n";
+    if (pin != null && !ok) s += name + " (" + ox + "," + oy + ") " + k + "=[switch image NG]\n";
   }
   local m = img(ox + 61, oy + 14);
   local m_state = m == plain["nse"] ? "plain" : (m == pinned["nse1"] ? "is1" : (m == pinned["nse2"] ? "is2" : "other"));
   checks += "[check] " + name + " M tee_curve=" + m + " pin1=" + pinned["nse1"] + " pin2=" + pinned["nse2"] + " plain=" + plain["nse"] + " " + m_state
             + (pin == null ? "" : ((SWITCH_IMAGES ? m_state == "is1" : m_state == "plain") ? " ok" : " NG")) + "\n";
+  if (pin != null && m_state != (SWITCH_IMAGES ? "is1" : "plain")) s += name + " (" + ox + "," + oy + ") M=[" + m_state + "]\n";
   local m2 = img(ox + 61, oy + 22);
   checks += "[check] " + name + " M2 tee_curve=" + m2 + " pin1=" + pinned["nsw1"] + " pin2=" + pinned["nsw2"] + " plain=" + plain["nsw"] + " " + (m2 == plain["nsw"] ? "plain" : (m2 == pinned["nsw1"] ? "is1" : (m2 == pinned["nsw2"] ? "is2" : "other"))) + "\n";
   local nsew_ok = SWITCH_IMAGES ? (pinned["nsew1"] != cross && pinned["nsew2"] != cross && pinned["nsew1"] != pinned["nsew2"])
@@ -173,6 +175,8 @@ function lay(name, ox, oy) {
   local l_ok = lw == cross && le == cross;
   checks += "[check] " + name + " L west=" + lw + " east=" + le + " plain=" + cross
             + (l_ok ? " ok" : " NG") + "\n";
+  if (pin != null && !nsew_ok) s += name + " (" + ox + "," + oy + ") nsew=[switch image NG]\n";
+  if (!l_ok) s += name + " (" + ox + "," + oy + ") L=[not plain cross]\n";
   return s;
 }
 
@@ -183,5 +187,6 @@ foreach (n, o in ORIGINS) {
                                                              coord3d(o[0] + AREA[0], o[1] + (ROADS.len() - 1) * SPACING + AREA[1], 0), "7"));
 }
 checks += "[check] pin tool=" + (pin != null) + "\n";
+if (pin == null) report += "pin tool=[none]\n";
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;
