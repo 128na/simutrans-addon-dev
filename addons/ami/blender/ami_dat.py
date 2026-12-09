@@ -776,6 +776,7 @@ TURNTABLE_KEYS = ("[ns]", "[ew]", "[s]", "[w]", "[n]", "[e]", "[-]", "[sw]", "[n
 
 
 def turntable_dat_text(name):
+    # frontimage を image と同じセルで置くのは、路面軌道（同じタイルの 2 本目の way）より前に描くため（#567）。要らない行に見えても消さない
     v = TURNTABLE_VALUES
     out = _head(f"# AMI: {name}（CC BY 4.0）。転車台・遷車台（道路の way。1 タイルで転車台、直線に敷くと遷車台）。シートは blender/render.py が描く（sheetlib の turntable.py）",
                 "way", name, v["intro_year"],
