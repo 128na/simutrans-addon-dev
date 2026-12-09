@@ -127,7 +127,7 @@ step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方
 "$PY" -X utf8 "$AMI/check_beta.py" --self-test
 "$PY" -X utf8 "$AMI/check_beta.py"
 
-step "shoot.py が見本の check の失敗を読めるか（shoot.py --self-test。#487）"
+step "shoot.py が見本の check の失敗とポートの空きを読めるか（shoot.py --self-test。#487・#606）"
 "$PY" -X utf8 "$AMI/shoot.py" --self-test
 
 step "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）"
