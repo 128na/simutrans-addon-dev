@@ -589,7 +589,7 @@ MARKING_ROWS = sheet_rows.MARKING_ROWS
 
 
 def marking_dat_text(name, kind):
-    """路面表示の way の dat。曲がりは曲がりのセル（斜めの絵は持たない）、分岐の絵は T字・十字のセル（PIER_SWITCH）。
+    """路面表示の way の dat。曲がりは曲がりのセル（斜めの絵は、曲がりと斜めを持つ種類だけ。#564）、分岐の絵は T字・十字のセル（PIER_SWITCH）。
     雪の絵（[1]）は夏と同じセル（車道は除雪した想定で、路面・白線は夏と同じ。路肩の雪は下の道路の絵。ADR 0012）。
     marking_kinds の snow の種類だけは、MARKING_ROWS 行下の雪のセル"""
     v = MARKING_VALUES
@@ -599,8 +599,8 @@ def marking_dat_text(name, kind):
                 after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
-            if key == "diagonal":
-                continue
+            if key == "diagonal" and (row, col) not in marking_kinds.KINDS[kind].cells:
+                continue  # 斜めの絵を持つ種類（marking_kinds の DIAGONALS。#564）だけが diagonal を書く。ほかは本体が曲がりの絵を使う
             if key == "image" and idx in PIER_SWITCH:
                 row, col = cell[("image", PIER_SWITCH[idx])]
             if (row, col) not in marking_kinds.KINDS[kind].cells:
