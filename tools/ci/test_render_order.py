@@ -62,6 +62,20 @@ class AmiRenderAfterTest(unittest.TestCase):
             r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
             self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
 
+    def test_catenary_and_tunnel_icons_wait_for_their_way(self):
+        """導出の本体: 架線・電力のアイコンは下の way、トンネルのアイコンは中の way の後（#611）"""
+        code = ("import catalog, render_after as a;"
+                "cat = [t for t in catalog.SCALED_TARGETS if catalog.catenary_track(t)];"
+                "assert cat, 'no catenary';"
+                "miss = [t for t in cat if catalog.catenary_track(t) not in a.AFTER.get(t, ())];"
+                "tun = [t for t in catalog.SCALED_TARGETS if t.endswith('_tunnel')];"
+                "assert tun, 'no tunnel';"
+                "miss += [t for t in tun if not a.AFTER.get(t)]; assert not miss, miss")
+        for size in ("128", "256"):
+            env = dict(os.environ, SHEET_PAK_SIZE=size, PYTHONPATH=os.pathsep.join((AMI, TOOLS)))
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
+
     def test_load_after_reads_the_ami_entry(self):
         """入口の隣の render_after.py の中身を読めること。水路の踏切の道路と、128 の車庫の分も確かめる"""
         code = ("import os, render_order as o; a = o.load_after(os.path.join(r'%s', 'render.py'));"

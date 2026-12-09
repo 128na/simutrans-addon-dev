@@ -52,6 +52,16 @@ class RenderDoneTest(unittest.TestCase):
         self.assertEqual(found, {"div": {"back": ["src/back.png"]}})
         self.assertEqual(render_done.cross_reads(self.addon, os.path.join(self.addon, "nothing")), {})
 
+    def test_cross_reads_ignores_own_sheet_and_counts_every_writer(self):
+        # 自分で書いて自分で読んだシートは数えない。2 つの対象が書いたシートは、どちらも持ち主
+        self.draw("a", read=("src/a.png",), output="src/a.png")
+        self.draw("b", read=(), output="src/shared.png")
+        self.draw("c", read=(), output="src/shared.png")
+        self.draw("d", read=("src/shared.png",), output="src/d.png")
+        found = render_done.cross_reads(self.addon, self.folder)
+        self.assertNotIn("a", found)
+        self.assertEqual(found, {"d": {"b": ["src/shared.png"], "c": ["src/shared.png"]}})
+
     def test_read_version_is_the_one_at_read_time(self):
         # 読んだ後にほかの対象が書き換えたシートは、印を書いた時に中身が合わないので描き直す
         self.assertTrue(self.draw(read=(), extra=[("r", "src/t_in.png", "old")]))
