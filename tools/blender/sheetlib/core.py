@@ -894,7 +894,6 @@ def _apply_modifier(ob, mod):
                 me.materials[i] = m
             BOOL_STATS["hit"] += 1
             old = ob.data
-            me.name = old.name
             ob.modifiers.remove(mod)
             ob.data = me
             bpy.data.meshes.remove(old)
@@ -907,6 +906,10 @@ def _apply_modifier(ob, mod):
                 bpy.data.meshes.remove(tmpl)
             _BOOL_CACHE.clear()
             _BOOL_CACHE_VERTS[0] = 0
+        stale = _BOOL_CACHE.pop(key, None)  # 材質が消えて当たりを捨てた後の置き換え。古いテンプレートを残さない
+        if stale is not None:
+            _BOOL_CACHE_VERTS[0] -= len(stale[0].vertices)
+            bpy.data.meshes.remove(stale[0])
         tmpl = me.copy()
         tmpl.name = "boolcache"
         tmpl.use_fake_user = True
