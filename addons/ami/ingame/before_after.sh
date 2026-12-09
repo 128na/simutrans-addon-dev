@@ -37,7 +37,13 @@ if [ -n "$PAKDIR_BEFORE$PAKDIR_AFTER" ]; then  # 前後を一度に撮る（#227
   exit $?
 fi
 PAKDIR=${PAKDIR:?PAKDIR を指定する}
-mkdir -p "$OUT" && rm -f "$OUT"/*.png  # 前の実行の画像が残って、撮れなかった物が撮れたように見えないようにする
+mkdir -p "$OUT" || exit 1
+# 前の実行の画像を、最初に全部は消さない（止まった回の続きを撮れるように。#571）。代わりに次の決まりで、撮れなかった物が撮れたように見えないようにする:
+#   - 画像は一時の名前（.<名前>.new.png。先頭が . なので *.png に拾われない）に撮り、撮れたときだけ <名前>.png に置き換える。撮れなかった物は前の画像も消す
+#   - 回の途中は OUT/.incomplete がある（最後まで撮れたら消える）。残っているときは、画像の一部が前の回の物
+#   - 今回の撮る名前に無い画像（前の回の別の座標の分）は、最後に消す
+#   - SKIP_DONE=1 なら、撮り終えた画像（pak・SPOTS_FILE・LAYOUTS_FILE・敷く NUT より新しい）を撮り直さない。ゲーム本体・保存データを替えたときは付けない
+if [ "$STOP" != 1 ]; then rm -f "$OUT/.names" "$OUT/.failed" "$OUT"/.*.new.png; : > "$OUT/.incomplete"; fi
 SAVE=${SAVE:-ami_catalog}; ZOOM=${ZOOM:-3}  # カタログの保存データ（GAME_DIR/save/ami_catalog.sve。作り方は README の「カタログ」）
 PAKS=${PAKS:-"ami.pak ami_rail_old.pak"}
 W="work/ba_game/$PORT"; WORK=$W
@@ -58,11 +64,37 @@ mkdir -p "$OUT"
 GAME_WAIT=${GAME_WAIT:-60}
 COPY_DIRS="${COPY_DIRS:-config font themes text script music ${PAKSET:-pak128}}"  # addons/<PAKSET> には前後の pak だけを入れる（256 は PAKSET・PAKSET_SRC）
 PAKLIST=""; for p in $PAKS; do PAKLIST="$PAKLIST $PAKDIR/$p"; done
+
+if [ -n "$SPOTS_FILE" ]; then SPOTS=$(grep -v '^#' "$SPOTS_FILE"); elif [ "$CANAL" = 1 ] || [ -n "$LAYOUTS_FILE" ]; then SPOTS=""; else SPOTS="$SPOTS_DEFAULT"; fi
+
+# 撮り終えた画像か（SKIP_DONE=1 のとき）: 画像があり、pak・SPOTS_FILE・LAYOUTS_FILE・敷く NUT のどれより新しい
+REFS="$PAKLIST $SPOTS_FILE $LAYOUTS_FILE"
+[ -n "$LAYOUTS_FILE" ] && REFS="$REFS $(grep -v '^#' "$LAYOUTS_FILE" | awk 'NF{print $1}' | tr '\n' ' ')"
+fresh() { # 名前
+  [ "$SKIP_DONE" = 1 ] && [ -f "$OUT/$1.png" ] && [ -z "$(find $REFS -newer "$OUT/$1.png" -print -quit 2>/dev/null)" ]
+}
+if [ "$SKIP_DONE" = 1 ] && [ "$CANAL" != 1 ] && [ -z "$LAYOUTS_FILE" ]; then  # 全部撮り終えていれば、ゲームを起こさない
+  todo=$(echo "$SPOTS" | while read -r name x y _; do [ -n "$name" ] && { echo "$name" >> "$OUT/.names"; fresh "$name" || echo "$name"; }; done)
+  if [ -z "$todo" ]; then
+    echo "[ba] 撮り終えているので飛ばす（SKIP_DONE=1）: $(echo "$SPOTS" | grep -c .) か所"
+    for f in "$OUT"/*.png; do [ -e "$f" ] || continue; grep -qxF "$(basename "$f" .png)" "$OUT/.names" || { rm -f "$f"; echo "[ba] 今回の名前に無い画像を消した: $f"; }; done
+    rm -f "$OUT/.incomplete" "$OUT/.names"; echo "[ba] done"; exit 0
+  fi
+  rm -f "$OUT/.names"
+fi
 game_start $PAKLIST || exit 1
 
 shot() { # 名前 x y
+  echo "$1" >> "$OUT/.names"
+  if fresh "$1"; then echo "[ba] 撮り終えているので飛ばす: $OUT/$1.png"; return 0; fi
   timeout 60 $M --run-squirrel "gui.close_all_windows(); gui.set_zoom($ZOOM); gui.jump(coord3d($2,$3,0)); return 1;" > /dev/null 2>&1; sleep 1
-  timeout 60 $M --capture "$OUT/$1.png" > /dev/null 2>&1 && echo "[ba] $OUT/$1.png"
+  rm -f "$OUT/.$1.new.png"
+  if timeout 60 $M --capture "$OUT/.$1.new.png" > /dev/null 2>&1 && [ -s "$OUT/.$1.new.png" ]; then
+    mv -f "$OUT/.$1.new.png" "$OUT/$1.png" && echo "[ba] $OUT/$1.png"
+  else
+    rm -f "$OUT/.$1.new.png" "$OUT/$1.png"  # 前の回の画像が撮れたように残らないようにする
+    echo "[ba] 撮れない: $1" >&2; echo "$1" >> "$OUT/.failed"
+  fi
 }
 
 if [ "$CANAL" = 1 ]; then
@@ -99,7 +131,12 @@ if [ -n "$LAYOUTS_FILE" ]; then
   done
 fi
 
-if [ -n "$SPOTS_FILE" ]; then SPOTS=$(grep -v '^#' "$SPOTS_FILE"); elif [ "$CANAL" = 1 ] || [ -n "$LAYOUTS_FILE" ]; then SPOTS=""; else SPOTS="$SPOTS_DEFAULT"; fi
 echo "$SPOTS" | while read -r name x y _; do [ -n "$name" ] && shot "$name" "$x" "$y"; done
 game_stop
+for f in "$OUT"/*.png; do  # 今回の名前に無い画像（前の回の別の座標の分）を消す
+  [ -e "$f" ] || continue
+  grep -qxF "$(basename "$f" .png)" "$OUT/.names" || { rm -f "$f"; echo "[ba] 今回の名前に無い画像を消した: $f"; }
+done
+if [ -s "$OUT/.failed" ]; then echo "[ba] 撮れなかった: $(tr '\n' ' ' < "$OUT/.failed")（OUT/.incomplete を残す）" >&2; exit 1; fi
+rm -f "$OUT/.incomplete" "$OUT/.names" "$OUT/.failed"
 echo "[ba] done"
