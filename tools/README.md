@@ -4,6 +4,8 @@
 
 使うアドオン: [blender-poc](../addons/blender-poc/README.md)。AMI も使う（[ADR 0005](../docs/adr/0005-ami-render-tool-conventions.md)）。
 
+リポジトリの外（pak256）からも使う。外に出す口と、変えるときの決まりは [sheetlib-api.md](sheetlib-api.md)。
+
 ## 使い方
 
 道具は、**アドオンのディレクトリで**動かす（出力と読み込みは、そのアドオンの `src/`・`work/` 以下）。`render_parallel.py` は、入口（`--entry`）が今の場所に無ければ 0 以外で止まる（#512）。
