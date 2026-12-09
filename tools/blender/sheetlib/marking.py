@@ -672,14 +672,19 @@ def _bend_plan(src, f, ext=0.0):
 def _bend_jobs(draw, fill=frozenset()):
     """直線の絵 draw から、曲がり（円弧）と斜め（直線）のセルの仕事を作る（セル → (描く関数, None, 0.0, None)）。
     fill は、曲がりのセルの路面をタイルの四角の全面に広げる角（"sw" など。6 車線の輪と輪のあいだの、円弧の外の地面を黒くする）"""
-    def make(fs, ext=0.0, full=False):
+    takes_snow = "snow" in inspect.signature(draw).parameters
+
+    def make(fs, ext=0.0, full=False, snowy=False):
         def bent(plan, snow=False):
-            # snow は受けるだけ（marking_sheet が雪の絵に渡す）。曲がり・斜めの雪の絵は夏と同じ（路面を全面黒にし、lane6_m の分離帯の雪は
-            # 出さない。ユーザーの決定、判断 299。曲がりで太い白い扇形になり、斜めで隣の車線との継ぎ目がずれるため）
+            # 雪の絵（snow）は、曲がり（snowy）だけ円弧に沿わせる（lane6_m の分離帯の雪が曲がりでも続く。判断 303）。円弧の外の地面（3 本の輪は
+            # 角が 1 タイルずつずれて同心にならず、白い扇形の隙間ができる）は、full の全面の黒い路面で塞ぐ。斜めと近い斜めは雪の絵も夏と同じ
+            # （路面を全面黒にする。斜めで隣の車線との継ぎ目がずれるため。判断 299）
             # fs は写像の並び（斜めと曲がりは 1 つ、近い斜めは 2 つ。2 本の斜めは同じタイルの中で離れていて重ならない）
             for f in fs:
                 src = _Plan()
-                if getattr(draw, "periodic", False):
+                if snow and snowy and takes_snow:
+                    draw(src, snow=True)
+                elif getattr(draw, "periodic", False):
                     draw(src, ext)  # 縞のように周期のある絵は、延ばす長さの先も周期どおりに描く（隣の斜めのタイルの縞とつなぐ）
                 else:
                     draw(src)
@@ -692,7 +697,7 @@ def _bend_jobs(draw, fill=frozenset()):
         return bent
     jobs = {}
     for rc, c in MARKING_CURVES.items():
-        jobs[rc] = (make([_bend_arc(c)], full=c in fill), None, 0.0, None)
+        jobs[rc] = (make([_bend_arc(c)], full=c in fill, snowy=True), None, 0.0, None)
     for rc, c in MARKING_DIAGONALS.items():
         jobs[rc] = (make([_bend_diag(c)], MARKING_DIAG_EXT), None, 0.0, None)
     for rc, cs in MARKING_CLOSES.items():
