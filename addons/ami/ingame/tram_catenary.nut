@@ -112,12 +112,13 @@ foreach (ui, under in UNDER) {
   if (veh != null) {
     local p = c(0, y), q = c(12, y), back = c(1, y);
     local depot = depot_x(p.x, p.y, 0);
-    depot.append_vehicle(pl, convoy_x(0), veh);
+    local ok = depot.append_vehicle(pl, convoy_x(0), veh);
+    if (ok != true) report += r("V append", ok);
     local list = depot.get_convoy_list();
     if (list.len() == 0) report += "V no convoy\n";
     else {
       local cnv = list[list.len() - 1];
-      cnv.change_schedule(pl, schedule_x(wt_tram, [schedule_entry_x(q, 0, 0), schedule_entry_x(back, 0, 0)]));
+      if (!cnv.change_schedule(pl, schedule_x(wt_tram, [schedule_entry_x(q, 0, 0), schedule_entry_x(back, 0, 0)]))) report += "V schedule=[failed]\n";
     }
   }
   local tag = under == null ? "ground" : under;

@@ -164,7 +164,7 @@ function run(tag, kind, y0) {
   if (list.len() == 0) { report += tag + " convoy=[none]\n"; return; }
   local cnv = list[list.len() - 1];
   for (local k = 1; k < set.len(); k++) { ok = d.append_vehicle(pl, cnv, set[k]); if (ok != true) r(tag + " append", ok); }
-  cnv.change_schedule(pl, schedule_x(wt_maglev, [schedule_entry_x(c(12, y0 + 8), 0, 0), schedule_entry_x(c(3, y0 + 8), 0, 0)]));
+  if (!cnv.change_schedule(pl, schedule_x(wt_maglev, [schedule_entry_x(c(12, y0 + 8), 0, 0), schedule_entry_x(c(3, y0 + 8), 0, 0)]))) r(tag + " schedule", "failed");
   local started = d.start_convoy(pl, cnv);
   if (started != true) r(tag + " start", started);
   foreach (e in set) info += "[v] " + tag + " " + e.get_name() + "\n";
