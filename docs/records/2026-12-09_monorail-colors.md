@@ -18,7 +18,7 @@
 ## 変えたもの
 
 - `tools/blender/sheetlib/monorail_parts.py` の `MONO_BEAM_RGB`・`MONO_PIER_RGB`。色味（`MONO_TINT`）、まだら、柱の地際の汚れは変えていない。
-- 桁の色は、跨座式（地上・高架）と懸垂式の桁、桁の上面の板が使う。柱の色は、跨座式の高架の柱、懸垂式の柱、常電導リニアの高架の柱が使う。
+- 桁の色は、跨座式（地上・高架）と懸垂式の桁、桁の上面の板が使う。柱の色は、跨座式の高架の柱、懸垂式の柱、常電導リニアの高架の柱、門型の柱（`mono_gate`。AMI の対象には無く、pak256 が使う）が使う。門型の柱の色も変わるが、形・寸法は変えない色だけの変更。pak256 の門型の柱は、このリポジトリでは描いていない（未確認）。
 - 描き直した 128 のシート（16 枚）: 跨座式の地上・高架 3 版・トンネル、懸垂式の地上 3 版と高架 3 版、電化の 2 枚（アイコンの欄だけ）、常電導リニアの高架 3 版。
 - 見本の画像（前後の比べ。降雪は直した後だけ）: [高架 center の拡大](2026-12-09_monorail-colors/elev_center_zoom.png)・[複線](2026-12-09_monorail-colors/pair.png)・[地上](2026-12-09_monorail-colors/ground.png)・[懸垂式の高架](2026-12-09_monorail-colors/susp_elev.png)・[懸垂式の地上](2026-12-09_monorail-colors/susp_ground.png)・[リニアの高架](2026-12-09_monorail-colors/maglev_elev.png)・[降雪](2026-12-09_monorail-colors/snow_after.png)。
 
