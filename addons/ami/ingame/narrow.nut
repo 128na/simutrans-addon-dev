@@ -71,10 +71,12 @@ if (set == null) {
 } else {
   foreach (t in TYPES) {
     local d = depot_x(OX + 1, OY + t[1] + 2, 0);
-    d.append_vehicle(pl, convoy_x(0), set);
+    local ok = d.append_vehicle(pl, convoy_x(0), set);
+    if (ok != true) r(t[0] + " append", ok);
     local list = d.get_convoy_list();
+    if (list.len() == 0) { report += t[0] + " convoy=[none]\n"; continue; }
     local cnv = list[list.len() - 1];
-    cnv.change_schedule(pl, schedule_x(wt_narrowgauge, [schedule_entry_x(c(12, t[1] + 8), 0, 0), schedule_entry_x(c(3, t[1] + 8), 0, 0)]));
+    if (!cnv.change_schedule(pl, schedule_x(wt_narrowgauge, [schedule_entry_x(c(12, t[1] + 8), 0, 0), schedule_entry_x(c(3, t[1] + 8), 0, 0)]))) report += t[0] + " schedule=[failed]\n";
     local started = d.start_convoy(pl, cnv);
     if (started != true) r(t[0] + " start", started);
   }
