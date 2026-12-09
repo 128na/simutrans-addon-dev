@@ -30,7 +30,7 @@
   3. 組む: 128 は build.py、256 は SHEET_PAK_SIZE=256 で ami_dat.py と build.py（シートの無い dat は組まない BUILD_SKIP_MISSING=1。
      2 で絵が揃っていると確かめたので、欠けのまま撮ることはない）。ラウンドの鍵は round.py <鍵>（rounds/ にラウンドの pak）。
      組んだ pak が絵より新しいことも確かめる。
-  4. 撮る: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。256 は pak256poc の
+  4. 撮る（--stop-vehicles <秒> で、見本の車両を止めて撮る。#614）: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。256 は pak256poc の
      ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。起動の前に、そのポートが空くまで待つ（#606。
      前の回のゲームが閉じきる前に次の回を流しても「ポート使用中」で止まらない）。待っても空かないときは、使っているプロセスを出して止まる。
 最後に、各手順の時刻と撮った画像の場所を出す（PR に書く流した記録の元）。ゲームのログは work/shoot_<ポート>.log。
@@ -361,6 +361,7 @@ def main():
     ap.add_argument("--seasons", help="SEASONS（例 temperate:20:20 snow:276:20）")
     ap.add_argument("--pak", help="ゲームに入れる pak（既定は dist/ami.pak か dist256/ami.pak）")
     ap.add_argument("--pakset-src", help="256: pak256poc の場所（ジャンクションにする）")
+    ap.add_argument("--stop-vehicles", type=float, metavar="秒", help="車両を止めて撮る（#614）。見本を敷いて SETTLE（5 秒）の後、さらにこの秒数走らせてから debug.set_game_speed(0) で止め、撮り終えたら等速に戻す。前後で同じ秒数なら車両はほぼ同じ位置に止まる")
     ap.add_argument("--out", help="撮った画像の場所（既定 work/shoot<大きさ>）")
     a = ap.parse_args()
 
@@ -380,6 +381,8 @@ def main():
         ap.error("256 は --pakset-src（pak256poc の場所）が要る")
     if a.jobs < 1:
         ap.error("--jobs は 1 以上")
+    if a.stop_vehicles is not None and a.stop_vehicles < 0:
+        ap.error("--stop-vehicles は 0 以上の秒数")
     src = "src" if a.size == 128 else "src256"
     dist = "dist" if a.size == 128 else "dist256"
     out = a.out or f"work/shoot{a.size}"
@@ -511,6 +514,10 @@ def main():
         os.remove(old_png)
     env.update({"GAME_DIR": fwd(a.game_dir), "BASE_PORT": str(a.base_port), "JOBS": str(a.jobs), "NUT": fwd(a.nut), "OUT": fwd(out),
                 "PAK": fwd(pak_arg)})
+    if a.stop_vehicles is not None:
+        env["STOP_VEHICLES"] = f"{a.stop_vehicles:g}"
+    else:
+        env.pop("STOP_VEHICLES", None)   # 環境に残っていた値で、意図せず止めない
     if a.spots:
         env["SPOTS"] = a.spots
     if a.seasons:

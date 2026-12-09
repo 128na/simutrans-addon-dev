@@ -6,7 +6,7 @@
 # ラウンドの版（#56）を撮るときは、EXTRA_PAKS（空白区切り）でその pak を足し、SUFFIX（例: _round1）で sample.nut の SUFFIX を替える。
 # SEASONS（既定は温暖側と降雪側の「名前:原点 x:原点 y」2 つ）を渡すと、その原点だけ撮る（温暖側だけの見本は SEASONS=temperate:20:20）。
 # 狭軌・リニア・モノレールの見本（NUT=ingame/narrow.nut・maglev.nut・monorail.nut・suspended_sample.nut）は原点が 1 つ（行頭の local OX・OY）
-# なので、SEASONS の原点ごとに置き換えて 1 回ずつ敷く（sample_spots.sh の PER_SEASON）。名前が snow で始まる原点は、行頭の local SNOW を
+# なので、SEASONS の原点ごとに置き換えて 1 回ずつ敷く（sample_spots.sh の PER_SEASON。一覧に無くても、行頭の local OX・OY・SNOW = 9 を持つ nut は自動で。#615）。名前が snow で始まる原点は、行頭の local SNOW を
 # 0 にして降雪に塗る。車両は EXTRA_PAKS で写しに足す。
 # 256 のタイルは PAKSET=pak256poc PAKSET_SRC=<検証用のフォルダ>/pak256poc PAK=dist256/ami.pak（README の「導入と検証」）。
 # ゲームは work/parallel/<BASE_PORT>/ の写しで起動し、撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない。
@@ -19,12 +19,23 @@ OUT=${OUT:-work/sample}
 ZOOM=${ZOOM:-3}
 WAIT=${WAIT:-0.3}     # 移動してから撮るまでの秒数
 SETTLE=${SETTLE:-5}   # 敷いた後、建設費の表示が消えるまで待つ秒数
+# STOP_VEHICLES=<秒>: 車両を止めて撮る（#614）。見本が出した車両は、敷いた後（SETTLE の後）さらに <秒> 走らせてから debug.set_game_speed(0) で止め、
+# 止めたまま全部を撮り、撮り終えたら set_game_speed(1) で等速に戻す（debug.pause() は戻せないので使わない。docs/reference/script-api.md の 5 章）。
+# 空なら止めない。止める時刻は敷き終えた時刻からの経過なので、前後で同じ <秒>・SETTLE なら車両はほぼ同じ位置に止まる（ゲームの時間は実時間と同じ進み方なので、
+# 数百 ms ほどはずれる。遅い車両なら 1 マスに満たない）
+STOP_VEHICLES=${STOP_VEHICLES:-}
 WORK="work/parallel/$BASE_PORT"
 LOG="work/parallel/$BASE_PORT.log"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止の共通（#243。PORT は台ごとなので M は使わない）
 GAME_TAG=parallel
 CLIENT=$MCP_CLIENT
 source "$(dirname "$0")/sample_spots.sh"
+# 原点が 1 つの見本（行頭の local OX・OY・SNOW = 9 を持つ nut）は、sample_spots.sh の一覧に無くても、SEASONS の原点ごとに敷く。
+# 一覧に無いと温暖側（OX=20）にしか敷かれず、降雪側の撮影場所は何も無い空の画面になる（#615。turntable_tram_sample.nut）
+if [ "$PER_SEASON" != 1 ] && grep -qE '^[[:space:]]*local OX = [0-9]+;' "$NUT" && grep -qE '^[[:space:]]*local OY = [0-9]+;' "$NUT" \
+   && grep -qE '^[[:space:]]*local SNOW = 9;' "$NUT"; then
+  PER_SEASON=1
+fi
 
 game_log() { if [ -n "$GAME_LOG" ]; then echo "$GAME_LOG.$1"; else echo /dev/null; fi; }  # GAME_LOG があれば台ごとに .<台番号> を付けて残す
 mcp() { local port=$1; shift; python -X utf8 "$CLIENT" --port "$port" "$@"; }
@@ -103,6 +114,10 @@ worker() {
     lay "$port" "$SCRIPT" "$i" || return 1
   fi
   sleep "$SETTLE"
+  if [ -n "$STOP_VEHICLES" ]; then
+    sleep "$STOP_VEHICLES"
+    mcp "$port" --run-squirrel "debug.set_game_speed(0); return 1;" > /dev/null 2>&1 || { echo "[parallel] $i 台目: ゲームを止められない（STOP_VEHICLES）"; return 1; }
+  fi
   for item in "${ALL[@]}"; do
     if [ $((n % JOBS)) -eq "$i" ]; then
       IFS=/ read season spot <<< "$item"; IFS=: read s ox oy <<< "$season"; IFS=: read k x y <<< "$spot"
@@ -114,6 +129,15 @@ worker() {
     fi
     n=$((n + 1))
   done
+  if [ -n "$STOP_VEHICLES" ]; then   # 撮ったら速さを戻す（このゲームは撮った後に閉じるが、閉じるまでの間も止めたままにしない）
+    local t1 t2
+    mcp "$port" --run-squirrel "debug.set_game_speed(1); return 1;" > /dev/null 2>&1 || echo "[parallel] $i 台目: 速さを戻せない"
+    # 戻ったかを、ゲームの時刻（ticks）が進むので確かめる（止めたままだと進まない）
+    t1=$(mcp "$port" --run-squirrel "return world.get_time().ticks;" 2>&1 | grep -o '"result":"[0-9]*' | grep -o '[0-9]*$')
+    sleep 1
+    t2=$(mcp "$port" --run-squirrel "return world.get_time().ticks;" 2>&1 | grep -o '"result":"[0-9]*' | grep -o '[0-9]*$')
+    if [ -n "$t1" ] && [ -n "$t2" ] && [ "$t2" -gt "$t1" ]; then echo "[parallel] $i 台目: 速さを戻した（ticks $t1 → $t2）"; else echo "[parallel] $i 台目: 速さが戻ったか確かめられない（ticks '$t1' → '$t2'）"; fi
+  fi
 }
 
 : > "$LOG"
