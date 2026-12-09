@@ -80,7 +80,7 @@ lay() {
   case $r in
     # 1 台目の報告（[check] の行を含む）は、全部敷けたときも出す
     *'"result":"ok'* | *'"result":"check'*) [ "$3" -ne 0 ] || echo "[parallel] 見本の報告: $r" ;;
-    *) echo "[parallel] $3 台目: 見本を敷けない: ${r:0:200}"; return 1 ;;
+    *) echo "[parallel] $3 台目: 見本を敷けない: ${r:0:2000}"; return 1 ;;
   esac
 }
 

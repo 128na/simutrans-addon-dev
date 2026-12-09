@@ -33,9 +33,11 @@
   4. 撮る: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。256 は pak256poc の
      ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。
 最後に、各手順の時刻と撮った画像の場所を出す（PR に書く流した記録の元）。ゲームのログは work/shoot_<ポート>.log。
+見本の nut が check（敷けていない物がある）を返したら、撮り終えた後にその行を出して終了コード 1 で終わる（#487）。
 """
 import argparse
 import glob
+import json
 import os
 import re
 import subprocess
@@ -89,6 +91,29 @@ def tail(log, n=12):
                 print("    | " + line)
     except OSError:
         pass
+
+
+def sample_failures(log):
+    """sample_parallel.sh のログの「見本の報告」（1 台目の run_squirrel の返り値）が check なら、失敗の行を返す（#487）。
+    見本の nut は「check\\n<敷けなかった物の行>」の後ろに確かめた値（[check]・[info]・[v] の行）を付けて返すので、それは除く。
+    ok・check で始まらない返り値は sample_parallel.sh が失敗にする"""
+    mark = "[parallel] 見本の報告: "
+    found = []
+    with open(log, encoding="utf8", errors="replace") as f:
+        for line in f:
+            if not line.startswith(mark):
+                continue
+            text = line[len(mark):].strip()
+            try:
+                result = json.loads(text, strict=False)["result"]
+            except (ValueError, KeyError, TypeError):
+                if '"result":"check' in text:   # 読めなくても失敗は落とさない
+                    found.append(text)
+                continue
+            head, _, rest = result.partition("\n")
+            if head == "check":
+                found += [x for x in rest.splitlines() if x and not x.startswith(("[check]", "[info]", "[v]"))] or [result]
+    return list(dict.fromkeys(found))
 
 
 def code_mtime(family=None):
@@ -332,6 +357,12 @@ def main():
     for s in shots:
         say("  " + os.path.relpath(s, HERE).replace("\\", "/"))
     say(f"全部で {int(time.time() - START)}s")
+    failures = sample_failures(glog)
+    if failures:   # 画像は撮れているが、敷けていない物がある
+        say(f"見本の check が失敗（{len(failures)} 件。{glog}）:")
+        for x in failures:
+            say("  " + x)
+        die("見本に敷けていない物がある（上）")
 
 
 if __name__ == "__main__":
