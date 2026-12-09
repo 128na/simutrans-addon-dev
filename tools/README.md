@@ -4,6 +4,8 @@
 
 使うアドオン: [blender-poc](../addons/blender-poc/README.md)。AMI も使う（[ADR 0005](../docs/adr/0005-ami-render-tool-conventions.md)）。
 
+リポジトリの外（pak256）からも使う。外に出す口と、変えるときの決まりは [sheetlib-api.md](sheetlib-api.md)。
+
 ## 使い方
 
 道具は、**アドオンのディレクトリで**動かす（出力と読み込みは、そのアドオンの `src/`・`work/` 以下）。`render_parallel.py` は、入口（`--entry`）が今の場所に無ければ 0 以外で止まる（#512）。
@@ -228,7 +230,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 
 ### 跨座式の高架の門型の柱（描き分けのキー。#525）
 
-跨座式の高架の版の描き分け（`TRACK_PROFILES`。AMI の `ami_monorail_straddle_elev_<版>` の写し）に `mono_gate: true` を足すと、柱の側の版（front・center・back）の脚と腕の代わりに、桁の両側の脚と梁の門型を描く。どの版を写しても way の絵は同じになる（アイコンの印は版ごと）。書かなければ今の絵のまま。値は上の表の `monorail.gate_*`（既定は pak256 の規格の値）で替える。梁の上面は桁の下面に少し食い込むので、`monorail.elev_beam_d` を替えると脚と梁の上端も追従する。
+跨座式の高架の版の描き分け（`TRACK_PROFILES`。AMI の `ami_monorail_straddle_elev_<版>` の写し）に `mono_gate: true` を足すと、柱の側の版（front・center・back）の脚と腕の代わりに、桁の両側の脚と梁の門型を描く。どの版を写しても way の絵は同じになる（アイコンの印は版ごと）。書かなければ今の絵のまま。値は上の表の `monorail.gate_*`（既定は pak256 の規格の値）で替える。梁の上面は桁の下面に少し食い込むので、`monorail.elev_beam_d` を替えると脚と梁の上端も追従する。雪の絵は、桁の上面に加えて門の梁の上面（上を向いた面）を雪にする（#560。門の部品の名前は `mono_gate_pier` で、`snow_skin` の `MONO_SNOW_SKIN` が差し替える）。
 
 - 直線・坂・行き止まり・単独のタイルは、中央に 1 つ。
 - `mono_gate_ends: true` を足すと、直線と坂の門を中央でなく、桁の向きの両端（タイルの境から脚の太さの半分だけ内）に 1 つずつ置く（#550）。隣も直線か坂なら、境で隣のタイルの門と背中合わせになり、太い 1 つの門に見える（行き止まりや斜めの隣では細い門が 1 つ）。行き止まり・単独のタイル・曲がり・斜め・T字・十字は変わらない。`mono_gate` の無い描き分けでは止まる。
