@@ -229,13 +229,28 @@ def resolve_rev(addon, rev):
 
 def inputs_match_rev(addon, rev_sha, entry, tools, suffix):
     """描くコードと設定（render_done.input_files）が、コミットの版と同じか。違う物の一覧（空なら同じ）"""
-    paths = [os.path.relpath(p, addon).replace(os.sep, "/") for p in render_done.input_files(addon, entry, tools, suffix)]
-    bad = []
-    for p in paths:
-        want = git_blob_sha(addon, rev_sha, p)
-        if want != render_done.file_sha(os.path.join(addon, p)):
-            bad.append(p)
-    return bad
+    # 作業ツリーのコードは autocrlf で CRLF のことがあり、blob の sha256 とは比べられない。git の差分（改行を正規化する）に任せる。
+    # 出力の PNG（src/ など）は差分に出うるので、入力のファイル（描くコード・dat）だけに絞る。無くなった入力・新しく足した入力も拾う
+    def run(*args):
+        p = subprocess.run(["git", *args], cwd=addon, capture_output=True)
+        return [os.path.normcase(os.path.abspath(os.path.join(top, n))) for n in p.stdout.decode("utf8", "replace").split("\0") if n]
+
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=addon, capture_output=True, text=True).stdout.strip()
+    dirs = [os.path.abspath(d) for d in (tools, os.path.join(addon, "blender"), os.path.dirname(os.path.join(addon, entry)))]
+    src_dirs = [os.path.abspath(os.path.join(addon, s)) for s in {"src", "src" + suffix}]
+    probe = dirs + src_dirs + [os.path.abspath(addon)]
+    changed = run("diff", "-z", "--name-only", rev_sha, "--", *probe) + run("ls-files", "-z", "--others", "--exclude-standard", "--", *probe)
+    addon_abs = os.path.normcase(os.path.abspath(addon))
+
+    def is_input(path):
+        d = os.path.dirname(path)
+        if any(os.path.normcase(x) == d or d.startswith(os.path.normcase(x) + os.sep) for x in dirs) and "__pycache__" not in path:
+            return True
+        if d == addon_abs and path.endswith(".py"):
+            return True
+        return any(d == os.path.normcase(x) for x in src_dirs) and path.endswith(".dat")
+
+    return sorted({os.path.relpath(p, addon).replace(os.sep, "/") for p in changed if is_input(p)})
 
 
 def cache_dir(addon, pak_size, rev_sha, env=None):

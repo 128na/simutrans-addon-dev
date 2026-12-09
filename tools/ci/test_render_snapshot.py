@@ -258,6 +258,22 @@ class CacheTest(RepoCase):
         self.assertIn("blender/render.py", err)
         self.assertFalse(os.path.exists(os.path.join(self.addon, "work", "compare", "before", "a.json")))
 
+    def test_crlf_working_tree_is_not_a_difference(self):
+        git(self.addon, "config", "core.autocrlf", "true")
+        self.write("blender/render.py", b"x\ny\n")
+        git(self.addon, "add", "-A")
+        git(self.addon, "commit", "-q", "-m", "lf")
+        self.write("blender/render.py", b"x\r\ny\r\n")  # 作業ツリーだけ CRLF（autocrlf）
+        self.draw("a", {"a.png": b"old-a"})
+        self.assertEqual(self.run_main("snapshot", "before", "a", "--icons", "--base", "HEAD")[0], 0)
+
+    def test_snapshot_base_refuses_new_untracked_code(self):
+        self.write("blender/new_helper.py", b"x")
+        self.draw("a", {"a.png": b"old-a"})
+        rc, _, err = self.run_main("snapshot", "before", "a", "--icons", "--base", self.base)
+        self.assertEqual(rc, 1)
+        self.assertIn("blender/new_helper.py", err)
+
     def test_save_refuses_snapshot_without_base_or_icons(self):
         self.draw("a", {"a.png": b"old-a"})
         self.run_main("snapshot", "before", "a", "--icons")  # --base が無い
