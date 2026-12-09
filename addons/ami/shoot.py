@@ -34,6 +34,7 @@
      ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。
 最後に、各手順の時刻と撮った画像の場所を出す（PR に書く流した記録の元）。ゲームのログは work/shoot_<ポート>.log。
 見本の nut が check（敷けていない物がある）を返したら、撮り終えた後にその行を出して終了コード 1 で終わる（#487）。
+ng など ok・check で始まらない返り値（crossing_sample.nut の失敗）は、撮る前に「撮影が失敗」で止まる。
 """
 import argparse
 import glob
@@ -42,6 +43,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))      # addons/ami
@@ -96,9 +98,11 @@ def tail(log, n=12):
 def sample_failures(log):
     """sample_parallel.sh のログの「見本の報告」（1 台目の run_squirrel の返り値）が check なら、失敗の行を返す（#487）。
     見本の nut は「check\\n<敷けなかった物の行>」の後ろに確かめた値（[check]・[info]・[v] の行）を付けて返すので、それは除く。
-    ok・check で始まらない返り値は sample_parallel.sh が失敗にする"""
+    ok・check で始まらない返り値は sample_parallel.sh が失敗にする。
+    報告が 1 行も読めなければ None（確かめられないので、呼ぶ側は成功にしない）"""
     mark = "[parallel] 見本の報告: "
     found = []
+    read = 0
     with open(log, encoding="utf8", errors="replace") as f:
         for line in f:
             if not line.startswith(mark):
@@ -109,11 +113,34 @@ def sample_failures(log):
             except (ValueError, KeyError, TypeError):
                 if '"result":"check' in text:   # 読めなくても失敗は落とさない
                     found.append(text)
+                    read += 1
                 continue
+            read += 1
             head, _, rest = result.partition("\n")
             if head == "check":
                 found += [x for x in rest.splitlines() if x and not x.startswith(("[check]", "[info]", "[v]"))] or [result]
-    return list(dict.fromkeys(found))
+    return list(dict.fromkeys(found)) if read else None
+
+
+def self_test():
+    """sample_failures の読み方の確かめ（check.sh から。ゲームは要らない）"""
+    mark = "[parallel] 見本の報告: "
+    cases = [
+        (mark + json.dumps({"result": "ok\n[check] a\n"}), []),
+        (mark + json.dumps({"result": "check\nx desc=[missing]\nx desc=[missing]\n[info] i\n[v] v\n[check] c\n"}), ["x desc=[missing]"]),
+        (mark + '{"result":"check\\nbroken', ['{"result":"check\\nbroken']),
+        (mark + "garbage", None),
+        ("[parallel] 2 / 2 画面を撮った", None),
+    ]
+    with tempfile.TemporaryDirectory() as d:
+        log = os.path.join(d, "g.log")
+        for line, want in cases:
+            with open(log, "w", encoding="utf8") as f:
+                f.write(line + "\n")
+            got = sample_failures(log)
+            if got != want:
+                sys.exit(f"shoot.py --self-test: 失敗 {line!r}: {got!r} != {want!r}")
+    print(f"shoot.py --self-test: ok（{len(cases)} 件）")
 
 
 def code_mtime(family=None):
@@ -358,6 +385,8 @@ def main():
         say("  " + os.path.relpath(s, HERE).replace("\\", "/"))
     say(f"全部で {int(time.time() - START)}s")
     failures = sample_failures(glog)
+    if failures is None:
+        die(f"見本の報告が読めない（敷けたかを確かめられない）。{glog}")
     if failures:   # 画像は撮れているが、敷けていない物がある
         say(f"見本の check が失敗（{len(failures)} 件。{glog}）:")
         for x in failures:
@@ -366,4 +395,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+    else:
+        main()
