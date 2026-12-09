@@ -58,8 +58,8 @@ sys.path[:0] = [os.path.join(HERE, "blender"), os.path.join(REPO, "tools", "blen
 import catalog  # noqa: E402  踏切の組（Blender なしで読める）
 # 重なる下の way（対象の名前 glob → 名前）。ラウンドアバウトは一般道路の上に重ねる（ingame/scenic_sample.nut）
 # 盛土の見本（ingame/embankment_sample.nut）は、盛土のほかに高架・壁・橋脚の desc が全部そろわないと何も敷かない（#621）。
-# 256 は下の way を描いて組まないと pak に入らず、見本は「desc=[missing]」で空のまま地面だけが写る。名前は nut の RAIL_ELEV・RAIL_WALL・ROAD_ELEV・ROAD_WALL・PIER と、その下の地面の way
-_EMBANKMENT_UNDER = ["ami_rail_ballast_elev_single", "ami_wall_rail_single", "ami_road_general_elev_single", "ami_wall_road_single_arc", "ami_pier_rail", "ami_rail_ballast", "ami_road_general"]
+# 256 は下の way を描いて組まないと pak に入らず、見本は「desc=[missing]」で空のまま地面だけが写る。名前は nut の RAIL_ELEV・ROAD_ELEV・ROAD_WALL・PIER と、その下の地面の way。線路の壁 RAIL_WALL（ami_wall_rail_single）は 256 の描く対象ではなく、基盤の版 ami_rail_ballast_base_single と一緒に描かれる
+_EMBANKMENT_UNDER = ["ami_rail_ballast_elev_single", "ami_rail_ballast_base_single", "ami_road_general_elev_single", "ami_wall_road_single_arc", "ami_pier_rail", "ami_rail_ballast", "ami_road_general"]
 DEFAULT_UNDER = {"ami_mark_*": ["ami_road_general"], "ami_embankment_front": _EMBANKMENT_UNDER, "ami_embankment_back": _EMBANKMENT_UNDER}
 START = time.time()
 LOG = []

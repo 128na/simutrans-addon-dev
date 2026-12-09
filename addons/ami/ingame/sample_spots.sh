@@ -88,9 +88,6 @@ done
 # 盛土の見本（ingame/embankment_sample.nut。区画の原点は温暖側・降雪側の原点の 4 南）: A 線路の高架（東西）、B 線路の高架（南北）、R 道路の高架、
 #   M 台の輪、P 窪みの輪、S 坂、T 急坂、D 斜め、X 橋脚と同じタイル
 EMBANKMENT_SPOTS="A:8:8 B:20:9 R:8:14 M:28:7 P:36:7 S:45:8 T:51:8 D:58:7 X:37:13"
-# 256 のタイルは画面（zoom 3 で等倍）に入る範囲が 128 の半分（約 ±2.7 タイル）なので、上の 128 用の位置のままだと盛土の高架が外れて地面だけが写る（#621）。
-#   256 用は各要素の中心に寄せる（y を 4 北へ）。PAKSET が pak256poc のときだけこちらを使う
-EMBANKMENT_SPOTS_256="A:8:4 B:20:5 R:8:10 M:28:3 P:36:3 S:45:4 T:51:4 D:58:4 X:37:9"
 # 盛土を路面軌道の道路・跨座式モノレールに重ねる見本（ingame/embankment_tram_sample.nut。#565。区画の原点は原点の 4 南）: Q 直線（上が盛土つき、下が無し）、W 斜め、M 跨座式モノレール
 EMBANKMENT_TRAM_SPOTS="Q:7:8 W:22:8 M:9:16"
 # 盛土と AMI のモノレールの高架の重なり（ingame/embankment_mono_sample.nut。#617。区画の原点は原点の 4 南）: A 同じタイル（跨座式→盛土）、B 同じタイル（盛土→跨座式）、C 一直線につなぐ、D 直交、E 懸垂式、F 撤去は A・B の中
@@ -157,7 +154,7 @@ case "${NUT:-}" in
   *road_junction_sample.nut) SPOTS=${SPOTS:-$JUNCTION_SPOTS} ;;
   *road_struct_sample.nut) SPOTS=${SPOTS:-$STRUCT_SPOTS} ;;
   *sidewalk_sample.nut) SPOTS=${SPOTS:-$SIDEWALK_SPOTS} ;;
-  *embankment_sample.nut) if [ "${PAKSET:-}" = pak256poc ]; then SPOTS=${SPOTS:-$EMBANKMENT_SPOTS_256}; else SPOTS=${SPOTS:-$EMBANKMENT_SPOTS}; fi ;;
+  *embankment_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_SPOTS} ;;
   *divider_sample.nut) SPOTS=${SPOTS:-$DIVIDER_SPOTS} ;;
   *color_marking_sample.nut) SPOTS=${SPOTS:-$COLOR_MARKING_SPOTS} ;;  # *marking_sample.nut より前に置く（後ろだとそちらに当たる）
   *expwy_marking_sample.nut) SPOTS=${SPOTS:-$EXPWY_MARKING_SPOTS} ;;
