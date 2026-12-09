@@ -821,7 +821,6 @@ _PLAIN_ATTRS = {"position", ".edge_verts", ".corner_vert", ".corner_edge", "mate
 def _mesh_sig(ob):
     """形（頂点・辺・面・材質の番号と枠・位置と向きと拡大率）の指紋。使い回せない形は None"""
     import hashlib
-    import numpy as np
     me = ob.data
     if ob.parent is not None or ob.constraints or len(me.vertices) == 0:
         return None
