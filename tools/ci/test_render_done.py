@@ -100,6 +100,49 @@ class RenderDoneTest(unittest.TestCase):
             put(root, name, "b" + name)
             self.assertFalse(self.done(), name)
 
+    def test_tools_that_do_not_draw_are_not_in_the_key(self):
+        # 描く処理が import しない道具（比べ・枠・控え。#603）を直しても「済み」は残る。import する物（直接・sheetlib 経由）は失効する
+        put(self.addon, "blender/render.py", "import sheet_settings\nfrom sheetlib import core\n")
+        put(self.tools, "sheetlib/cells.py", "import render_done\n")
+        for name in ("sheet_settings.py", "render_done.py", "render_snapshot.py", "render_slots.py", "compare_flaky.txt"):
+            put(self.tools, name, "a")
+        put(self.tools, "render_snapshot.py", "import render_slots\n")
+        for name, effect in (("render_snapshot.py", True), ("render_slots.py", True), ("compare_flaky.txt", True),
+                             ("sheet_settings.py", False), ("render_done.py", False)):
+            self.draw()
+            put(self.tools, name, "b" + name)
+            self.assertEqual(self.done(), effect, name)
+        # 途中の物（描く処理が import する物の import 先）もたどる
+        put(self.tools, "sheet_settings.py", "import sheet_dims\n")
+        put(self.tools, "sheet_dims.py", "a")
+        self.draw()
+        put(self.tools, "sheet_dims.py", "b")
+        self.assertFalse(self.done())
+
+    def test_import_forms_are_followed(self):
+        # try の中・1 行に複数の文・継続行・as・import_module("…") も、描く処理が読む道具として鍵に入る
+        for name in ("a.py", "b.py", "c.py", "d.py", "e.py", "sub_x.py"):
+            put(self.tools, name, "a")
+        put(self.addon, "blender/render.py",
+            "try:\n    import a\nexcept ImportError:\n    pass\nx = 1; import b\nimport os, \\\n    c as cc\n"
+            "import importlib\nimporlib = importlib.import_module('d')\nimport sub_x.y\n")
+        for name in ("a.py", "b.py", "c.py", "d.py", "sub_x.py"):
+            self.draw()
+            put(self.tools, name, "b" + name)
+            self.assertFalse(self.done(), name)
+        put(self.addon, "blender/render.py", "import os\n")  # e.py は import されない
+        self.draw()
+        put(self.tools, "e.py", "b")
+        self.assertTrue(self.done())
+
+    def test_waiting_only_tool_imported_by_drawing_code_is_not_in_the_key(self):
+        # icons.py が import する render_slots（枠を待つだけ。#604）を直しても済みは残る
+        put(self.tools, "render_slots.py", "a")
+        put(self.addon, "blender/icons.py", "import render_slots\n")
+        self.draw()
+        put(self.tools, "render_slots.py", "b")
+        self.assertTrue(self.done())
+
     def test_env_invalidates_but_parallel_settings_do_not(self):
         self.draw()
         self.assertTrue(self.done(env={"SHEET_JOBS": "2", "SHEET_SLOTS": "4"}))

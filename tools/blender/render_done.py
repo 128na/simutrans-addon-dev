@@ -2,14 +2,16 @@
 
 印は work/render_done/<pak の大きさ>/<対象>.json。対象が成功した（Blender が終了コード 0 で、ログに Traceback が無い）ときに書き、
 描き始める前に消す。次の全部がそろうときだけ「済み」と数える。
-- 描くコードと設定の鍵（input_key）が今と同じ: tools/blender/、アドオンの blender/・直下の .py・入口のフォルダ、src の dat、
+- 描くコードと設定の鍵（input_key）が今と同じ: tools/blender/（sheetlib と、描く処理が import でたどり着く物だけ。#603）、アドオンの blender/・直下の .py・入口のフォルダ、src の dat、
   出力が変わる環境変数（SHEET_・AMI_ で始まる物。SHEET_DIMS はファイルの中身も）、Blender の実行ファイル
 - その対象が書いた PNG と、読んだ PNG（work の途中の物は除く）が、描き終えたときと同じ中身（sha256）
 読み書きした PNG は、sheetlib の load_rgba8・save_rgb・save_rgba が、環境変数 SHEET_FILE_LOG のファイルに書き足す。
 """
+import ast
 import hashlib
 import json
 import os
+import re
 
 LOG_ENV = "SHEET_FILE_LOG"
 # 出力を変えない環境変数（描く並べ方・場所の指定）
@@ -36,13 +38,92 @@ def _walk(folder):
             yield os.path.join(base, name)
 
 
+# 描く処理（icons.py）が import しても、絵を変えない道具（枠を待つだけ。#604）。import でたどり着いても鍵に入れない
+NOT_DRAWING = {"render_slots"}
+# 構文を読めない .py の予備（ast が使えないときだけ。行頭の import 文と import_module("…")・__import__("…")）
+_IMPORT_RE = re.compile(r"^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import\b|import[ \t]+([\w.]+(?:[ \t]+as[ \t]+\w+)?(?:[ \t]*,[ \t]*[\w.]+(?:[ \t]+as[ \t]+\w+)?)*))",
+                        re.M)
+_DYNAMIC_RE = re.compile(r"(?:import_module|__import__)\(\s*[\"']([\w.]+)")
+
+
+def _imported_ast(tree):
+    """構文木から、import 文（try の中・1 行に複数の文・継続行も）と、文字列を直に渡した import_module・__import__ を拾う。
+    変数で渡す import_module や exec は拾えない（今の tools/blender・アドオンには無い。足すときはその行き先を鍵に入れる）"""
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(a.name.split(".")[0] for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level == 0 and node.module:
+                names.add(node.module.split(".")[0])
+        elif isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+            f = node.func
+            if (getattr(f, "id", None) or getattr(f, "attr", None)) in ("import_module", "__import__"):
+                names.add(node.args[0].value.split(".")[0])
+    return names
+
+
+def _imported(path):
+    """.py ファイルが import する最上位のモジュール名の集まり（import 文と import_module("…")・__import__("…")）"""
+    try:
+        with open(path, encoding="utf8", errors="replace") as f:
+            text = f.read()
+    except OSError:
+        return set()
+    try:
+        return _imported_ast(ast.parse(text))
+    except (SyntaxError, ValueError):
+        pass
+    names = set()
+    for m in _IMPORT_RE.finditer(text):
+        if m.group(1):
+            names.add(m.group(1).split(".")[0])
+        else:
+            for part in m.group(2).split(","):
+                names.add(part.split()[0].split(".")[0])
+    names.update(m.group(1).split(".")[0] for m in _DYNAMIC_RE.finditer(text))
+    return names
+
+
+def tool_files(tools, roots):
+    """tools/blender/ のうち、描く処理（roots の .py）が import でたどり着く物。絵を描かない道具（render_snapshot.py・render_slots.py・
+    比べ・検査の道具、compare_flaky.txt など）は入れない（直しても全対象の「済み」が失効しない。#603）。
+    たどり着いた最上位のモジュール（tools/blender/<名前>.py）と、パッケージ（tools/blender/<名前>/__init__.py。sheetlib）は
+    その物から、さらに import する物も数える。パッケージは中身を全部入れる"""
+    modules = {n[:-3]: os.path.join(tools, n) for n in os.listdir(tools) if n.endswith(".py") and n[:-3] not in NOT_DRAWING}
+    packages = {n: os.path.join(tools, n) for n in os.listdir(tools) if os.path.isfile(os.path.join(tools, n, "__init__.py"))}
+    found, pending = set(), []
+    for root in roots:
+        pending.extend(_imported(root))
+    seen = set()
+    while pending:
+        name = pending.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        if name in modules:
+            found.add(modules[name])
+            pending.extend(_imported(modules[name]))
+        elif name in packages:
+            for path in _walk(packages[name]):
+                found.add(path)
+                if path.endswith(".py"):
+                    pending.extend(_imported(path))
+    return found
+
+
 def input_files(addon, entry, tools, suffix):
     """鍵に入れるファイル。addon はアドオンのディレクトリ、entry は入口（addon からの相対）、tools は tools/blender、
-    suffix は出力の大きさの後ろ（pak128 は空、256 は "256"）"""
+    suffix は出力の大きさの後ろ（pak128 は空、256 は "256"）。tools/blender/ は、描く処理が import でたどり着く物だけ（tool_files）。
+    sheetlib は、描く処理から import されなくても入れる（描く部品の置き場。入口が sys.path に入れて読む）"""
     found = set()
-    for folder in (tools, os.path.join(addon, "blender"), os.path.dirname(os.path.join(addon, entry))):
+    for folder in (os.path.join(addon, "blender"), os.path.dirname(os.path.join(addon, entry))):
         found.update(_walk(folder))
     found.update(os.path.join(addon, n) for n in os.listdir(addon) if n.endswith(".py"))
+    sheetlib = os.path.join(tools, "sheetlib")
+    if os.path.isdir(sheetlib):
+        found.update(_walk(sheetlib))
+    found.update(tool_files(tools, [p for p in found if p.endswith(".py")]))
     for src in {"src", "src" + suffix}:  # dat はアイコンと車庫の床が読む
         folder = os.path.join(addon, src)
         if os.path.isdir(folder):

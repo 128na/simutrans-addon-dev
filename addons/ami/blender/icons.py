@@ -710,6 +710,29 @@ def run_in_new_blender(targets):
         raise SystemExit("[icon] アイコン・カーソルの書き込みに失敗")
 
 
+def wait_for_slot():
+    """単独で流した icons.py は、render_parallel.py と同じ枠（tools/blender/render_slots.py）を 1 つ取ってから動く。空きが無ければ待つ
+    （待つ上限は環境変数 ICONS_SLOT_WAIT の秒数。既定 1800。超えたら止まる。#604）。取った枠はプロセスが終われば OS が外す。
+    取らないとき: render.py の子（--own。親の Blender が枠を持っている）、環境変数 SHEET_SLOT_HELD=1（呼んだ側が枠を持っている）、
+    ICONS_CONFIG が渡されたとき（pak256 の ami_way.py など。呼んだ側が枠を取って起動する）"""
+    if "--own" in sys.argv or os.environ.get("SHEET_SLOT_HELD") == "1" or os.environ.get("ICONS_CONFIG"):
+        return
+    import render_slots
+
+    pool = render_slots.SlotPool(R.sheet_settings.SLOT_DIR, R.sheet_settings.SLOTS)
+    try:
+        wait = float(os.environ.get("ICONS_SLOT_WAIT") or 1800)
+    except ValueError:
+        raise SystemExit("[icon] ICONS_SLOT_WAIT は秒数（数）で渡す: " + os.environ["ICONS_SLOT_WAIT"])
+    slot = render_slots.acquire_wait(
+        pool, timeout=wait,
+        report=lambda sec, total: print(f"[icon] Blender の枠が空くのを待っている（合計 {total}、{sec} 秒待った。上限 {int(wait)} 秒）", flush=True))
+    if slot is None:
+        raise SystemExit(f"[icon] Blender の枠が {int(wait)} 秒待っても空かなかった（ICONS_SLOT_WAIT で上限を変えられる）")
+    print(f"[icon] 枠 {slot.index} を取った", flush=True)
+    globals()["_SLOT"] = slot  # 終わるまで持つ
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     own = "--own" in args  # render.py の子（run_in_new_blender）。描いた対象の名前が来る
@@ -719,4 +742,5 @@ if __name__ == "__main__":
         unknown = [n for n in names if not os.path.exists(sheet_path(n))]
         if unknown:
             raise SystemExit(f"[icon] シートが無い（名前を確かめるか、先に描く）: {' '.join(unknown)}")
+    wait_for_slot()  # 引数の誤りで止まるときは、枠を待たずにすぐ止める
     main(set(names) or None, own_only=own)
