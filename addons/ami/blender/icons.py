@@ -41,6 +41,7 @@ sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディ
 import catalog  # noqa: E402
 import icons_config  # noqa: E402
 import marking_kinds  # noqa: E402  路面表示の種類ごとの表（アイコンの絵にする形。#352）
+import run_checks  # noqa: E402  対象の引数の確かめ（#573）
 import sheetlib as R  # noqa: E402
 
 SCALE = R.SCALE  # pak の大きさ（pak128 を 1 とする倍率。sheet_settings.PAK_SIZE）。アイコン（ICON px）は大きさによらず 32px のまま
@@ -711,4 +712,11 @@ def run_in_new_blender(targets):
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    main({a for a in args if a != "--own"} or None, own_only="--own" in args)
+    own = "--own" in args  # render.py の子（run_in_new_blender）。描いた対象の名前が来る
+    names = [a for a in args if a != "--own"]
+    if "--" in sys.argv and not own:
+        names = run_checks.asked_targets(["--", *names])  # 空・名前でない引数は止める（#573）
+        unknown = [n for n in names if not os.path.exists(sheet_path(n))]
+        if unknown:
+            raise SystemExit(f"[icon] シートが無い（名前を確かめるか、先に描く）: {' '.join(unknown)}")
+    main(set(names) or None, own_only=own)

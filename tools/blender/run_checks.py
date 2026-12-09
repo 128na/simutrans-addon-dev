@@ -12,7 +12,7 @@ def asked_targets(argv):
         return None
     asked = argv[argv.index("--") + 1:]
     if not asked:
-        raise SystemExit("[render] 描く対象が無い（`--` の後が空）。全部を描くなら `--` を付けない")
+        raise SystemExit("[render] 描く対象が無い（`--` の後が空）。既定の対象を描くなら `--` を付けない")
     options = [a for a in asked if a.startswith("-") or "=" in a]
     if options:
         raise SystemExit(f"[render] `--` の後に置けるのは対象の名前だけ（指定は環境変数で渡す。例 SHEET_ONLY=ns）: {' '.join(options)}")

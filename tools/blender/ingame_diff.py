@@ -153,6 +153,8 @@ def main():
         if y0 < y1 and x0 < x1:
             covered[y0:y1, x0:x1] |= paste_mask[y0 - y:y1 - y, x0 - x:x1 - x]
         del cov
+    # 全部のタイルが画面の外（位置合わせの誤り）なら、0 px と出さない（#573）。範囲は下で除く帯の内側
+    run_checks.require_compared(int(covered[56:-48, 16:-16].sum()), "画素")
     diff = np.abs(game - pred).sum(-1) >= THRESH
     # 画面の上下の帯（ツールバー・状態表示）と、その近くは除く（端で切れたタイルは、カーブと斜めの絵の選び分けを誤る）
     diff[:56] = False

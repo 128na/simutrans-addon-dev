@@ -551,6 +551,8 @@ def save_rgb(path, rgb):
 
 
 def make_sheet(cells, rows, cols, out):
+    if not cells:  # SHEET_ONLY の絞り込みがどのセルにも当たらないとき（踏切は ns・ew だけ）。空のシートを書かない（#573）
+        raise SystemExit(f"[sheet] 描くセルが 0 件（SHEET_ONLY を確かめる）: {out}")
     sheet = np.zeros((rows * CELL, cols * CELL, 4), np.uint8)
     masked = []
     for (r, c), path in cells.items():

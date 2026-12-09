@@ -31,7 +31,7 @@ class RunChecksTest(unittest.TestCase):
         self.stops("空", run_checks.render_targets, argv(), SHEETS, ["a"])
         self.stops("unknown target: c", run_checks.render_targets, argv("a", "c"), SHEETS, ["a"])
         self.stops("環境変数", run_checks.render_targets, argv("--foo"), SHEETS, ["a"])
-        self.stops("SHEET_ONLY=ns", run_checks.render_targets, argv("a", "SHEET_ONLY=ns"), SHEETS, ["a"])
+        self.stops("環境変数", run_checks.render_targets, argv("a", "SHEET_ONLY=ns"), SHEETS, ["a"])
         self.stops("0 件", run_checks.render_targets, ["blender"], SHEETS, [])
 
     def test_compare_inputs(self):
