@@ -14,9 +14,10 @@
     python -X utf8 shoot.py --size 128 --family wave6 --round 444a --base-port 47320 --game-dir F:/Simutrans/addon_check \
         --nut ingame/scenic_sample.nut --spots RA:6:6 ami_mark_roundabout
 
-    # 踏切（シート名は道路の種類ごと。dat は線路との組の名前）。crossing_sample.nut は道路 4 種 × 線路 5 種を敷くので 4 枚とも渡す
+    # 踏切（シート名は道路の種類ごと。dat は線路との組の名前）。crossing_sample.nut は道路 4 種 × 線路 5 種を敷くので 4 枚とも渡す。
+    # 撮る区画と季節の既定は sample_spots.sh にある（全 40 区画 × 温暖・降雪。#492）。絞るときだけ --spots "H5:40:2 V5:4:52" --seasons "temperate:20:24" を足す
     python -X utf8 shoot.py --size 128 --base-port 47350 --game-dir F:/Simutrans/addon_check --nut ingame/crossing_sample.nut \
-        --seasons "temperate:20:24 snow:276:24" --spots "H5:40:2 V5:4:52" \
+        --out work/shoot128 \
         ami_crossing_road_local ami_crossing_road_general ami_crossing_road_trunk ami_crossing_road_expressway
 
 位置引数は描く対象（render.py の SHEETS の名前）。同じ名前の dat が無いシート（踏切など）は、そのシートを指す dat の全部を見る。手順:

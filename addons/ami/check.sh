@@ -104,6 +104,10 @@ step "dat が指すセルが空（全部透明）でないか（check_cells.py�
 step "踏切のシートが今の道路のシートから描かれているか（check_crossing.py）"
 "$PY" -X utf8 "$AMI/check_crossing.py"
 
+step "踏切の見本の並び（組の数 N・START・SP・VX・VY・ORIGINS）が nut・列車の nut・撮影の sh・撮影場所でそろっているか（check_crossing_sample.py。#492）"
+"$PY" -X utf8 "$AMI/check_crossing_sample.py" --self-test
+"$PY" -X utf8 "$AMI/check_crossing_sample.py"
+
 step "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収まるか。check_depot.py）"
 "$PY" -X utf8 "$AMI/check_depot.py"
 
