@@ -720,7 +720,10 @@ def wait_for_slot():
     import render_slots
 
     pool = render_slots.SlotPool(R.sheet_settings.SLOT_DIR, R.sheet_settings.SLOTS)
-    wait = float(os.environ.get("ICONS_SLOT_WAIT") or 1800)
+    try:
+        wait = float(os.environ.get("ICONS_SLOT_WAIT") or 1800)
+    except ValueError:
+        raise SystemExit("[icon] ICONS_SLOT_WAIT は秒数（数）で渡す: " + os.environ["ICONS_SLOT_WAIT"])
     slot = render_slots.acquire_wait(
         pool, timeout=wait,
         report=lambda sec, total: print(f"[icon] Blender の枠が空くのを待っている（合計 {total}、{sec} 秒待った。上限 {int(wait)} 秒）", flush=True))
@@ -731,7 +734,6 @@ def wait_for_slot():
 
 
 if __name__ == "__main__":
-    wait_for_slot()
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     own = "--own" in args  # render.py の子（run_in_new_blender）。描いた対象の名前が来る
     names = [a for a in args if a != "--own"]
@@ -740,4 +742,5 @@ if __name__ == "__main__":
         unknown = [n for n in names if not os.path.exists(sheet_path(n))]
         if unknown:
             raise SystemExit(f"[icon] シートが無い（名前を確かめるか、先に描く）: {' '.join(unknown)}")
+    wait_for_slot()  # 引数の誤りで止まるときは、枠を待たずにすぐ止める
     main(set(names) or None, own_only=own)

@@ -119,6 +119,30 @@ class RenderDoneTest(unittest.TestCase):
         put(self.tools, "sheet_dims.py", "b")
         self.assertFalse(self.done())
 
+    def test_import_forms_are_followed(self):
+        # try の中・1 行に複数の文・継続行・as・import_module("…") も、描く処理が読む道具として鍵に入る
+        for name in ("a.py", "b.py", "c.py", "d.py", "e.py", "sub_x.py"):
+            put(self.tools, name, "a")
+        put(self.addon, "blender/render.py",
+            "try:\n    import a\nexcept ImportError:\n    pass\nx = 1; import b\nimport os, \\\n    c as cc\n"
+            "import importlib\nimporlib = importlib.import_module('d')\nimport sub_x.y\n")
+        for name in ("a.py", "b.py", "c.py", "d.py", "sub_x.py"):
+            self.draw()
+            put(self.tools, name, "b" + name)
+            self.assertFalse(self.done(), name)
+        put(self.addon, "blender/render.py", "import os\n")  # e.py は import されない
+        self.draw()
+        put(self.tools, "e.py", "b")
+        self.assertTrue(self.done())
+
+    def test_waiting_only_tool_imported_by_drawing_code_is_not_in_the_key(self):
+        # icons.py が import する render_slots（枠を待つだけ。#604）を直しても済みは残る
+        put(self.tools, "render_slots.py", "a")
+        put(self.addon, "blender/icons.py", "import render_slots\n")
+        self.draw()
+        put(self.tools, "render_slots.py", "b")
+        self.assertTrue(self.done())
+
     def test_env_invalidates_but_parallel_settings_do_not(self):
         self.draw()
         self.assertTrue(self.done(env={"SHEET_JOBS": "2", "SHEET_SLOTS": "4"}))

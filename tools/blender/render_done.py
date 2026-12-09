@@ -7,6 +7,7 @@
 - その対象が書いた PNG と、読んだ PNG（work の途中の物は除く）が、描き終えたときと同じ中身（sha256）
 読み書きした PNG は、sheetlib の load_rgba8・save_rgb・save_rgba が、環境変数 SHEET_FILE_LOG のファイルに書き足す。
 """
+import ast
 import hashlib
 import json
 import os
@@ -39,9 +40,27 @@ def _walk(folder):
 
 # 描く処理（icons.py）が import しても、絵を変えない道具（枠を待つだけ。#604）。import でたどり着いても鍵に入れない
 NOT_DRAWING = {"render_slots"}
-_IMPORT_RE =re.compile(r"^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import\b|import[ \t]+([\w.]+(?:[ \t]+as[ \t]+\w+)?(?:[ \t]*,[ \t]*[\w.]+(?:[ \t]+as[ \t]+\w+)?)*))",
+# 構文を読めない .py の予備（ast が使えないときだけ。行頭の import 文と import_module("…")・__import__("…")）
+_IMPORT_RE = re.compile(r"^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import\b|import[ \t]+([\w.]+(?:[ \t]+as[ \t]+\w+)?(?:[ \t]*,[ \t]*[\w.]+(?:[ \t]+as[ \t]+\w+)?)*))",
                         re.M)
 _DYNAMIC_RE = re.compile(r"(?:import_module|__import__)\(\s*[\"']([\w.]+)")
+
+
+def _imported_ast(tree):
+    """構文木から、import 文（try の中・1 行に複数の文・継続行も）と、文字列を直に渡した import_module・__import__ を拾う。
+    変数で渡す import_module や exec は拾えない（今の tools/blender・アドオンには無い。足すときはその行き先を鍵に入れる）"""
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(a.name.split(".")[0] for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level == 0 and node.module:
+                names.add(node.module.split(".")[0])
+        elif isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+            f = node.func
+            if (getattr(f, "id", None) or getattr(f, "attr", None)) in ("import_module", "__import__"):
+                names.add(node.args[0].value.split(".")[0])
+    return names
 
 
 def _imported(path):
@@ -51,6 +70,10 @@ def _imported(path):
             text = f.read()
     except OSError:
         return set()
+    try:
+        return _imported_ast(ast.parse(text))
+    except (SyntaxError, ValueError):
+        pass
     names = set()
     for m in _IMPORT_RE.finditer(text):
         if m.group(1):
