@@ -28,7 +28,8 @@ for spec in ${SPECS:-steep_new:20:60:track:- steep_old:30:60:track_old:- steep_r
   sed -n 's/^\[locate\] .*ずれ \(-\{0,1\}[0-9]*,-\{0,1\}[0-9]*\).*/\1/p' "$OUT/$n.log" > "$OUT/$n.off"
   if [ "$sheet" != "-" ]; then
     cut -d" " -f1-5 "$OUT/$n.txt" > "$OUT/${n}_tiles.txt"
-    INGAME_OFFSET=$(cat "$OUT/$n.off") "$B" -b --factory-startup --python ../../tools/blender/ingame_diff.py -- "$OUT/$n.png" "$sheet" "$OUT/${n}_tiles.txt" "$OUT/${n}_diff.png" "$x,$y" 2>&1 \
-      | grep "^\[" | sed "s/^/$n /"
+    INGAME_OFFSET=$(cat "$OUT/$n.off") "$B" -b --factory-startup --python-exit-code 1 --python ../../tools/blender/ingame_diff.py -- "$OUT/$n.png" "$sheet" "$OUT/${n}_tiles.txt" "$OUT/${n}_diff.png" "$x,$y" > "$OUT/${n}_diff.log" 2>&1 || fail=1
+    grep -E "^\[|Error|Traceback" "$OUT/${n}_diff.log" | sed "s/^/$n /"
   fi
 done
+exit ${fail:-0}  # 比べられなかった所があれば 0 以外（#573）

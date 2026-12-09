@@ -179,11 +179,12 @@ CC BY 4.0。
 アドオンのディレクトリ（`addons/ami/`）で、描画の道具は `tools/` にある（[tools/README.md](../../tools/README.md)）。
 
 ```powershell
-D:\bin\blender\blender.exe -b --factory-startup --python blender/render.py   # シートを src/ へ（対象を絞るなら末尾に -- ami_rail_ballast）
+D:\bin\blender\blender.exe -b --factory-startup --python-exit-code 1 --python blender/render.py   # シートを src/ へ（対象を絞るなら末尾に -- ami_rail_ballast）
 python -X utf8 blender/ami_dat.py                                              # dat を src/ へ
 python -X utf8 build.py                                                        # makeobj で dist/ へ
 ```
 
+- `render.py` の `--` の後に置けるのは対象の名前だけで、ほかの指定は環境変数で渡す。`--` を付けなければ全部を描き、後が空・名前でない引数・知らない名前は何も描かずに 0 以外で止まる（#573）。比べの道具（`sheet_diff.py`・`ingame_diff.py`・`shift_diff.py`）も、比べる画像が無い・比べた数が 0 のときは 0 以外で止まる。まとめて比べるスクリプトを書くときは、終了コードを見て、比べた組の数を出す
 - `build.py` は、全部入りのまとめ `dist/ami.pak` と、種類別の `ami_rail.pak`（線路）・`ami_tram.pak`（路面軌道）・`ami_road.pak`（道路と路面表示 `ami_mark_*`）・`ami_monorail.pak`（モノレール）・`ami_canal.pak`（運河）・`ami_maglev.pak`（リニア）・`ami_narrow.pak`（狭軌）・`ami_extra.pak`（付属）・`ami_scenery.pak`（景観）と、旧描画位置の物（#26）だけを集めた `ami_rail_old.pak` を作る。旧の物は `ami.pak` と種類別の pak（旧の `ami_rail_old.pak` 以外）に入らない（`build.py` の `belongs`）。dat が無い種類は作らない。makeobj の出力に警告かエラーがあれば止まる
 - `build.py` は続けて、`src/ex_donors.dat` から提供用の pak（`work/ex/donors.pak`）を作り、各 pak の線路・路面軌道・道路の way と架線つきの壁へ ex 画像を継ぎ足す（[「分岐の追加画像」](docs/objects/rail.md)）。継ぎ足した数を出し、pak ごとに名前で当たる提供用の物が全部写ったことと、継ぎ足した絵（26〜29・31〜34 番が空でなく、通常の T字・十字と違うこと、30・35 番が通常の十字と同じこと）を確かめ、違えば止まる。pak の中の ex 画像の数は `python -X utf8 ex_graft.py --list dist/ami.pak` で見られる
 - シートを複数描くときは `python -X utf8 ..\..\tools\blender\render_parallel.py <対象>...`。レイアウト検証用モードは `SHEET_LAYOUT=1`（`work/layout/` に書く）
