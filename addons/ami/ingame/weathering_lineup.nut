@@ -1,6 +1,6 @@
 // 汚し（ウェザリング。#154）の見本: 第 2 弾の物と、同じ素材の色の第 1 弾の物（高架の躯体・橋脚・壁）を隣り合わせに敷く。
 // 等倍の画面（約 4 タイル四方）に 1 組が入るよう、組ごとに 5 タイル四方に収め、PITCH タイルずつ離して並べる。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は敷いた後に一帯を降雪に塗り直す。
+// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は敷く前に一帯を降雪に塗る。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/weathering_lineup.nut と、SPOTS に下の「撮る場所」を渡す。
 //   直す前と直した後を同じ nut・同じ SPOTS で撮る。汚しの案の pak（名前の後ろに SUFFIX）を撮るときは SUFFIX を替える。
 // 返り値の先頭が ok なら全部敷けた。違えば先頭が check で、「組 名前=[…]」が続く。
@@ -102,9 +102,10 @@ function lay(ox, oy) {
 }
 
 foreach (n, o in ORIGINS) {
-  try { report += lay(o[0], o[1]); } catch (err) { report += "error=[" + err + "]\n"; }
+  // 降雪側は、敷く前に一帯を降雪に塗る（高架の way の雪の絵は敷くときの気候で決まり、敷いた後に塗っても替わらない。#617。docs/reference/way-addon.md の「高架の way の雪の絵」）
   if (n == SNOW)
     report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 2, o[1] - 3, 0), coord3d(o[0] + AREA[0], o[1] + AREA[1], 0), "7"));
+  try { report += lay(o[0], o[1]); } catch (err) { report += "error=[" + err + "]\n"; }
 }
 gui.close_all_windows();
 return report == "" ? "ok\n" : "check\n" + report;
