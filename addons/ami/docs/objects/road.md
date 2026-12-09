@@ -130,10 +130,10 @@
 `ami_road_general_under`・`ami_road_expressway_under` は `system_type=64` の way で、それぞれのトンネル `<way の名前>_tunnel` の `way=` を通してだけ敷ける。仕組みは [FFU の線路](rail.md#ffu-の作りトンネル専用の線路477)と同じ。
 
 - 定義: `blender/catalog.py` の `UNDERGROUND_ROADS`（地下の way の名前 → 元の道路）と `UNDERGROUND_WAYS`。`ROADS` には入れない（基盤・高架・橋・壁・踏切・ex 画像は作らない）。
-- 描き分け: 舗装・白線は元の道路のまま、両端に点検用の縁石（`tools/blender/sheetlib/road_parts.py` の `ledgeL`・`ledgeR`。組の名前は `ledge`）を足す。雪のキーも夏のセルを指す（シートには使わない雪の行が残る）。
+- 描き分け: 舗装・白線は元の道路のまま、両端に点検用の縁石（`tools/blender/sheetlib/road_parts.py` の `ledgeL`・`ledgeR`。組の名前は `ledge`）を足す。雪のキーも夏のセルを指す（シートには使わない雪の行が残る）。シートの T字のセル（分岐の絵・Y字のセルを含む）は、枝の経路も通して組む（`road_sheet` の `ledge_tees`）。枝の口の縁石は、枝の通り道で削られて角に小さく残る（十字と同じ。本線だけの経路で組んでいた間は、本線の縁石が枝の口をふさいだ。#570）。
 - カーブ: 元の道路にそろう。一般道路は円弧、高速道路は斜めのセル。
 - 値（費用・維持費・登場年・速度）は元の道路と同じ（2026-12-03 に確定、#369）。
 - iss との違い: iss はトンネルの内側の壁の絵がある。AMI は坑口の絵だけで、地下表示では way の絵（縁石つき）だけが出る。
 - メニュー: way は出ず、トンネルだけが出る。アイコンの絵は地上道路のトンネルとほぼ同じ（右下の縁石の線だけが違う）なので、右下に「地」を足す（`blender/icons.py` の `UNDER_MARK`。カーソルの札には足さない。2026-12-03、ユーザーが目印を足すと決めた）。
 
-確認画像: `docs/road_under_vs.png`（地下表示。地上道路のトンネル・iss と同じ配置で並べた。車が通るところを含む）、`docs/road_under_portal.png`（坑口。温暖と降雪）、`docs/road_under_menu.png`（道路ツールの窓とアイコンの拡大）。
+確認画像: `docs/road_under_vs.png`（地下表示。地上道路のトンネル・iss と同じ配置で並べた。車が通るところを含む）、`docs/road_under_portal.png`（坑口。温暖と降雪）、`docs/road_under_menu.png`（道路ツールの窓とアイコンの拡大）、`docs/road_under_t_{128,256}_general_nse.png`・`docs/road_under_t_{128,256}_expressway_nsw.png`（T字の枝の口。左が #570 の修正前、右が修正後。地下表示、`ingame/under_t_sample.nut`）。同じ並びで、枝の先が行き止まり（`…_general_e1.png`）、本線が東西向き（`…_general_new.png`、`…_256_expressway_sew.png`）、坑口の隣（`…_general_pe.png`、`…_128_expressway_pw.png`）、降雪側（`…_general_snow_nse.png`）。

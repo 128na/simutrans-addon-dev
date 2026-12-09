@@ -573,6 +573,15 @@ def _road_sheet(style="street"):
             # 白線の端が壁の下の縁から 1px 出て、明るい点に見えた（AMI の道路の高架の行き止まり、2026-11-19、ゲームで確認）。
             # 壁を焼き込む版は壁の外側を削る型で消えるので変えない
             jobs[pos] = (name, [p_end], both(p_end if wall_sheet else (sn if name in "ns" else we)), None)
+    if "ledge" in prof.get("groups", ()):
+        # 点検用の縁石（group "ledge"。AMI の地下の道路。#570）: T字の枝の経路も通し、枝の口で縁石を切る（側壁と同じ。corridor の削りは
+        # 経路が 2 本以上のときだけ働く。本線だけの経路では、本線の縁石が枝の口をふさいだ）。分岐の絵（1・2）も同じ
+        ledge_tees = {"nse": [sn, straight(O, E)], "new": [we, straight(O, N)], "nsw": [sn, straight(O, W)],
+                      "sew": [we, straight(O, S)]}
+        for pos_, job in list(jobs.items()):
+            base_name = job[0].rstrip("12")
+            if base_name in ledge_tees:
+                jobs[pos_] = (job[0], ledge_tees[base_name], *job[2:])
     # prof["ex_switches"]（無くてよい）: 分岐の追加画像（ex 画像。OTRP の絵の番号 26〜35。docs/reference/way-addon.md の 9.4。#210）を、
     # 線路の track_sheet の ex_switches と同じセルに描く。dat のキーが無いので、AMI は別に作った pak から絵を継ぎ足す（addons/ami/ex_graft.py）。
     #   行 0 の列 10〜13: Y字分岐（26〜29。T字 nse・new・nsw・sew の順。根元が東・北・西・南）。T字のタイルに出る。轍は根元と両隣をつなぐ 2 本だけ（直進なし）
