@@ -57,7 +57,10 @@ CODE_DIRS = (os.path.join(REPO, "tools", "blender"), os.path.join(HERE, "blender
 sys.path[:0] = [os.path.join(HERE, "blender"), os.path.join(REPO, "tools", "blender")]
 import catalog  # noqa: E402  踏切の組（Blender なしで読める）
 # 重なる下の way（対象の名前 glob → 名前）。ラウンドアバウトは一般道路の上に重ねる（ingame/scenic_sample.nut）
-DEFAULT_UNDER = {"ami_mark_*": ["ami_road_general"]}
+# 盛土の見本（ingame/embankment_sample.nut）は、盛土のほかに高架・壁・橋脚の desc が全部そろわないと何も敷かない（#621）。
+# 256 は下の way を描いて組まないと pak に入らず、見本は「desc=[missing]」で空のまま地面だけが写る。名前は nut の RAIL_ELEV・RAIL_WALL・ROAD_ELEV・ROAD_WALL・PIER と、その下の地面の way
+_EMBANKMENT_UNDER = ["ami_rail_ballast_elev_single", "ami_wall_rail_single", "ami_road_general_elev_single", "ami_wall_road_single_arc", "ami_pier_rail", "ami_rail_ballast", "ami_road_general"]
+DEFAULT_UNDER = {"ami_mark_*": ["ami_road_general"], "ami_embankment_front": _EMBANKMENT_UNDER, "ami_embankment_back": _EMBANKMENT_UNDER}
 START = time.time()
 LOG = []
 
@@ -230,6 +233,11 @@ def self_test():
     for name, want in (("marking_sample", True), ("scenic_sample", True), ("surface_sample", False), ("embankment_sample", False)):
         if has_suffix_line(os.path.join(HERE, "ingame", name + ".nut")) != want:
             sys.exit(f"shoot.py --self-test: has_suffix_line({name}.nut) != {want}")
+    # 盛土のシートの下の way（#621）: 256 で高架・壁・橋脚が pak に入らず、見本が空のまま地面だけになるのを防ぐ。前後どちらも同じ way。無関係な対象は空
+    if "ami_pier_rail" not in default_under(["ami_embankment_front"]) or default_under(["ami_embankment_front"]) != default_under(["ami_embankment_back"]):
+        sys.exit("shoot.py --self-test: 盛土の下の way が足りない")
+    if default_under(["ami_mark_x"]) != ["ami_road_general"] or default_under(["ami_rail_ballast"]):
+        sys.exit("shoot.py --self-test: DEFAULT_UNDER の当たり方が違う")
     # ポートが使用中かの読み方（#606）。UDP・別の状態・ポートの前方一致（47200 に 147200・472001）は数えない
     ns = ("  TCP    0.0.0.0:47200          0.0.0.0:0              LISTENING       1234\n"
           "  TCP    [::]:47200             [::]:0                 LISTENING       1234\n"
@@ -323,6 +331,15 @@ def dats_of(src_dir, name):
     return [d for d in sorted(glob.glob(os.path.join(src_dir, "ami_*.dat"))) if name in sheets_of(d)]
 
 
+def default_under(targets):
+    """DEFAULT_UNDER の、対象に当たる下の way（名前の glob は * だけ）"""
+    under = []
+    for pat, names in DEFAULT_UNDER.items():
+        if any(re.fullmatch(pat.replace("*", ".*"), t) for t in targets):
+            under += [n for n in names if n not in under]
+    return under
+
+
 def crossing_under(sheet):
     """踏切のシートの下の way（その踏切の dat が組にする way の全部と、道路の踏切では専用の踏切を持たない線路。見本でもその way を敷く）。踏切のシートでなければ空"""
     names = []
@@ -401,10 +418,7 @@ def main():
     out = a.out or f"work/shoot{a.size}"
     under = a.under
     if under is None:
-        under = []
-        for pat, names in DEFAULT_UNDER.items():
-            if any(re.fullmatch(pat.replace("*", ".*"), t) for t in a.targets):
-                under += [n for n in names if n not in under]
+        under = default_under(a.targets)
         for t in a.targets:
             under += [n for n in crossing_under(t) if n not in under]
     all_sheets_targets = list(a.targets) + [u for u in under if u not in a.targets]
