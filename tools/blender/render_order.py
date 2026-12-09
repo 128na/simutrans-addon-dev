@@ -40,6 +40,23 @@ def split_queue(queue, running, failed, after):
     return ready, doomed
 
 
+def uncovered(cross, after):
+    """描く順（after）で先に描くと決めていないのに、読んだシートの持ち主がある対象。cross は render_done.cross_reads の値。
+    [(対象, 持ち主, [シート])] を対象・持ち主の順で返す。after の連なり（A の先に B、B の先に C なら A の先に C）で足りる物は数えない（#611）"""
+    def reach(t, seen):
+        for b in after.get(t, ()):
+            if b not in seen:
+                seen.add(b)
+                reach(b, seen)
+        return seen
+
+    out = []
+    for target in sorted(cross):
+        before = reach(target, set())
+        out.extend((target, owner, sorted(sheets)) for owner, sheets in sorted(cross[target].items()) if owner not in before)
+    return out
+
+
 def shard_targets(targets, after, i, n):
     """targets を n 組に分けた i 番目（1 から）。(組の対象, 先に描く対象が後の組にある対象の一覧)。
     先に描く対象（after）を持つ物を後ろに回してから、連続で n 個に割る。先に描く対象は同じ組か前の組になる（前の組から順に流す）"""
