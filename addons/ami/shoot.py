@@ -22,7 +22,7 @@
 
 位置引数は描く対象（render.py の SHEETS の名前）。同じ名前の dat が無いシート（踏切など）は、そのシートを指す dat の全部を見る。手順:
   1. 描く: render_parallel.py（256 は SHEET_PAK_SIZE=256 で src256/ へ）。対象に加えて、重なる下の way（--under。
-     ami_mark_* は既定で ami_road_general。踏切のシートは、その踏切の dat が組にする道路・線路・運河の全部）も描く。
+     ami_mark_* は既定で ami_road_general、盛土は見本が使う高架・壁・橋脚の 5 つ（#621）。踏切のシートは、その踏切の dat が組にする道路・線路・運河の全部）も描く。
      踏切のシートは下の way のセルを写すので、下の way などを描き終えてから別に描く（2 回に分ける。1 回に渡しても render_after.py の順で待つが（#539）、線路など順に書いていない下の way も先に描き終える）。256 は、下の way の絵が無いと pak に組まれず、腕の先の道路が無いまま撮れてしまう（#453）。
      --no-draw で描く手順を飛ばせるが、その場合も 2 へ進む前に更新時刻を確かめる。
   2. 確かめる: 対象と下の way の dat が指すシートが全部あり、更新時刻が「描くコード」（tools/blender/ と addons/ami/blender/ の *.py。
@@ -58,7 +58,12 @@ CODE_DIRS = (os.path.join(REPO, "tools", "blender"), os.path.join(HERE, "blender
 sys.path[:0] = [os.path.join(HERE, "blender"), os.path.join(REPO, "tools", "blender")]
 import catalog  # noqa: E402  踏切の組（Blender なしで読める）
 # 重なる下の way（対象の名前 glob → 名前）。ラウンドアバウトは一般道路の上に重ねる（ingame/scenic_sample.nut）
-DEFAULT_UNDER = {"ami_mark_*": ["ami_road_general"]}
+# 盛土の見本（ingame/embankment_sample.nut）は、盛土のほかに高架・壁・橋脚の desc が全部そろわないと何も敷かない（#621）。
+# 下の way を描いて組まないと pak に入らず（256 はシートの無い dat を組まない）、見本は「desc=[missing]」で空のまま地面だけが写る。
+# 名前は nut の RAIL_ELEV・ROAD_ELEV・ROAD_WALL・PIER。線路の壁 RAIL_WALL（ami_wall_rail_single）は 256 の描く対象ではなく（catalog.SCALED_WALL_SINGLES）、
+# 基盤の版 ami_rail_ballast_base_single と一緒に描かれる。地面の線路・道路は見本が敷かないので挙げない。128 でも同じ下の way を描き、絵の新しさを確かめる
+_EMBANKMENT_UNDER = ["ami_rail_ballast_elev_single", "ami_rail_ballast_base_single", "ami_road_general_elev_single", "ami_wall_road_single_arc", "ami_pier_rail"]
+DEFAULT_UNDER = {"ami_mark_*": ["ami_road_general"], "ami_embankment_front": _EMBANKMENT_UNDER, "ami_embankment_back": _EMBANKMENT_UNDER}
 START = time.time()
 LOG = []
 
@@ -231,6 +236,18 @@ def self_test():
     for name, want in (("marking_sample", True), ("scenic_sample", True), ("surface_sample", False), ("embankment_sample", False)):
         if has_suffix_line(os.path.join(HERE, "ingame", name + ".nut")) != want:
             sys.exit(f"shoot.py --self-test: has_suffix_line({name}.nut) != {want}")
+    # 盛土のシートの下の way（#621）: 盛土の見本が引く desc の名前（RAIL_ELEV・ROAD_ELEV・ROAD_WALL・PIER。RAIL_WALL は基盤の版と一緒に描かれる）が全部入り、256 で描ける対象であること
+    nut_text = open(os.path.join(HERE, "ingame", "embankment_sample.nut"), encoding="utf8").read()
+    want = {m.group(1) for m in re.finditer(r'^local (?:RAIL_ELEV|ROAD_ELEV|ROAD_WALL|PIER) = "([a-z0-9_]+)"', nut_text, re.M)}
+    want = {"ami_rail_ballast_base_single" if n == "ami_wall_rail_single" else n for n in want} | {"ami_rail_ballast_base_single"}
+    got = default_under(["ami_embankment_front"])
+    if len(want) != 5 or set(got) != want or got != default_under(["ami_embankment_back"]):
+        sys.exit(f"shoot.py --self-test: 盛土の下の way が nut と合わない（nut {sorted(want)}、下の way {got}）")
+    scaled = set(catalog.SCALED_TARGETS)
+    if any(n not in scaled for n in got + ["ami_embankment_front", "ami_embankment_back"]):
+        sys.exit("shoot.py --self-test: 盛土の下の way に 256 で描けない対象がある")
+    if default_under(["ami_mark_x"]) != ["ami_road_general"] or default_under(["ami_rail_ballast"]):
+        sys.exit("shoot.py --self-test: DEFAULT_UNDER の当たり方が違う")
     # ポートが使用中かの読み方（#606）。UDP・別の状態・ポートの前方一致（47200 に 147200・472001）は数えない
     ns = ("  TCP    0.0.0.0:47200          0.0.0.0:0              LISTENING       1234\n"
           "  TCP    [::]:47200             [::]:0                 LISTENING       1234\n"
@@ -324,6 +341,15 @@ def dats_of(src_dir, name):
     return [d for d in sorted(glob.glob(os.path.join(src_dir, "ami_*.dat"))) if name in sheets_of(d)]
 
 
+def default_under(targets):
+    """DEFAULT_UNDER の、対象に当たる下の way（名前の glob は * だけ）"""
+    under = []
+    for pat, names in DEFAULT_UNDER.items():
+        if any(re.fullmatch(pat.replace("*", ".*"), t) for t in targets):
+            under += [n for n in names if n not in under]
+    return under
+
+
 def crossing_under(sheet):
     """踏切のシートの下の way（その踏切の dat が組にする way の全部と、道路の踏切では専用の踏切を持たない線路。見本でもその way を敷く）。踏切のシートでなければ空"""
     names = []
@@ -362,7 +388,7 @@ def main():
     ap = argparse.ArgumentParser(prog="shoot.py", allow_abbrev=False, description="描く → 組む → 撮るを 1 本で流す（#455）。docstring 参照")
     ap.add_argument("targets", nargs="+", help="描く対象（render.py の SHEETS の名前）")
     ap.add_argument("--size", type=int, choices=(128, 256), default=128, help="pak の大きさ（SHEET_PAK_SIZE）")
-    ap.add_argument("--under", nargs="*", default=None, help="重なる下の way の名前。既定は DEFAULT_UNDER（ami_mark_* → ami_road_general）と、踏切のシートは組の way の全部。渡すと既定の代わりになる（挙げない way は描かず、確かめもしない）。無いなら --under だけ渡す")
+    ap.add_argument("--under", nargs="*", default=None, help="重なる下の way の名前。既定は DEFAULT_UNDER（ami_mark_* → ami_road_general、盛土 → 高架・壁・橋脚）と、踏切のシートは組の way の全部。渡すと既定の代わりになる（挙げない way は描かず、確かめもしない）。無いなら --under だけ渡す")
     ap.add_argument("--family", help="ラウンドの系統（AMI_FAMILY）。--round と一緒に渡す")
     ap.add_argument("--round", dest="round_key", help="ラウンドの試しの鍵（128 だけ）")
     ap.add_argument("--no-draw", action="store_true", help="描かない（絵が新しいかの確かめは行う）")
@@ -402,10 +428,7 @@ def main():
     out = a.out or f"work/shoot{a.size}"
     under = a.under
     if under is None:
-        under = []
-        for pat, names in DEFAULT_UNDER.items():
-            if any(re.fullmatch(pat.replace("*", ".*"), t) for t in a.targets):
-                under += [n for n in names if n not in under]
+        under = default_under(a.targets)
         for t in a.targets:
             under += [n for n in crossing_under(t) if n not in under]
     all_sheets_targets = list(a.targets) + [u for u in under if u not in a.targets]

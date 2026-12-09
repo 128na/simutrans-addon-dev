@@ -193,6 +193,30 @@ def read_file_log(addon, log):
     return written, read
 
 
+def cross_reads(addon, folder):
+    """印の控え（folder の <対象>.files）から、{対象: {読んだシートを書いた別の対象: [そのシートの相対パス]}}。
+    ほかの対象が書いたシートを読む対象は、描く順（render_after.py の AFTER）でその対象の後に並べる（#611）。
+    途中の物（work/）は数えない（read_file_log と同じ）。書いた物が 2 つの対象にまたがるシートは、どちらも持ち主にする"""
+    writers, reads = {}, {}
+    if not os.path.isdir(folder):
+        return {}
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".files"):
+            continue
+        target = name[:-len(".files")]
+        written, read = read_file_log(addon, os.path.join(folder, name))
+        for path in written:
+            writers.setdefault(path, set()).add(target)
+        reads[target] = read
+    found = {}
+    for target, read in reads.items():
+        for path in read:
+            for owner in writers.get(path, ()):
+                if owner != target:
+                    found.setdefault(target, {}).setdefault(owner, []).append(os.path.relpath(path, addon).replace(os.sep, "/"))
+    return found
+
+
 def write(folder, target, key, addon):
     """成功した対象の印を書く。出力の PNG が無ければ（描いていないかもしれないので）印を置かない。置いたら True。
     書いた物は描き終えた時の中身、読んだだけの物は読んだ時の中身を残す。書いた後に消した物（途中の一時の絵）は数えない"""
