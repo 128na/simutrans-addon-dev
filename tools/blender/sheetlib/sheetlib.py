@@ -9,6 +9,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
+import run_checks
 from sheet_dims import dim
 from sheet_rows import (  # 行の並びの唯一の定義（dat を書く側も同じ物を読む。#302）
     EMBANKMENT_SNOW_ROWS as _EMB_SNOW_ROW,
@@ -2163,8 +2164,10 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
 
 def run_targets(sheets, default_targets):
     """入口から呼ぶ。sheets は {対象名: 描く関数}、default_targets は対象を渡されなかったときの既定。
-    `--` の後の引数を対象名として読み、LAYOUT・ONLY のときは出力先を work/ に替える。知らない対象名は失敗で止める"""
+    `--` の後の引数を対象名として読み、LAYOUT・ONLY のときは出力先を work/ に替える。
+    知らない対象名・名前でない引数・描く対象が 0 件は、失敗で止める（run_checks.py。#573）"""
     global SRC
+    targets = run_checks.render_targets(sys.argv, sheets, default_targets)
     if LAYOUT:
         import shutil
         dbg = os.path.join(WORK, "layout")
@@ -2179,11 +2182,6 @@ def run_targets(sheets, default_targets):
     os.makedirs(SRC, exist_ok=True)
     setup_scene()
     print(f"[info] ortho={ORTHO:.4f} px/unit={PX_PER_UNIT:.4f} height_step={H:.4f}")
-    targets = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(default_targets)
-    unknown = [t for t in targets if t not in sheets]
-    if unknown:
-        # 名前の打ち間違いで何も描かずに正常終了しないように止める（render_parallel.py が失敗として拾う）
-        raise SystemExit(f"[render] unknown target: {' '.join(unknown)}")
     for name, draw in sheets.items():  # 登録した順に描く（対象の指定順ではない）
         if name in targets:
             draw()
