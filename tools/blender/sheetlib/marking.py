@@ -27,7 +27,7 @@
 位置と幅は道路の白線（road_parts の EDGE_LINE・LINE_W・LINE_TOP・EDGE_CORNER_R・CENTER_DASHES）に合わせる。停止線（MARKING_STOP_U）は横断歩道の手前に置く。
 雪の絵は持たない（車道は除雪した想定で、路面・白線は夏と同じ。路肩の雪は下の道路の絵。dat は雪の絵に夏のセルを使う）。坂は lane4・lane6_m だけ。
 曲がりと斜め（#564）は、lane4・lane6_a/b/m・paving_*・center_yellow だけが持つ（直線の絵を円弧・斜めの直線に沿わせる。_bend_jobs。
-junction*_ は交差点の中心の絵なので変えない）。雪の絵は、ここでは lane6_m の分離帯の雪の板が曲がりと斜めに沿う。
+junction*_ は交差点の中心の絵なので変えない）。雪の絵は夏と同じ（6 車線の曲がり・斜めは路面を全面黒にし、分離帯の雪は出さない。MARKING_LANE6_FILL）。
 """
 import functools
 import inspect
@@ -604,6 +604,10 @@ MARKING_BEND_STEPS = 12
 _BEND_ARC = {"sw": ((-MARKING_HALF, -MARKING_HALF), {1: 0.0, -1: 90.0}), "nw": ((-MARKING_HALF, MARKING_HALF), {1: -90.0, -1: 0.0}),
              "ne": ((MARKING_HALF, MARKING_HALF), {1: 180.0, -1: 270.0}), "se": ((MARKING_HALF, -MARKING_HALF), {1: 90.0, -1: 180.0})}
 MARKING_BEND_SGN = {"sw": -1, "nw": -1, "ne": 1, "se": 1}  # 南北優先（a の外の側 = +v が、sw・nw は外の弧の側、ne・se は内の弧の側）
+# 6 車線の曲がりで、路面をタイルの四角の全面に広げる角（輪と輪のあいだの、円弧の外の地面。降雪で白い扇形に見えたので黒にする。判断 299）。
+# セルの名前は、つながる向き（輪の北東の角のタイルは南と西につながるので sw）。外の輪の角（北東・南東の角 = sw・nw のセルは lane6_a、
+# 南西・北西の角 = ne・se のセルは lane6_b）は、外が道の外なので広げない（敷き方 A の外の輪。MARKING_BEND_SGN）
+MARKING_LANE6_FILL = {"lane6_a": frozenset({"ne", "se"}), "lane6_b": frozenset({"sw", "nw"}), "lane6_m": frozenset(_BEND_ARC)}
 MARKING_DIAG_EXT = 6.0  # 斜めの絵を辺の外へ延ばす長さ（u の単位。写すと DIAG_EDGE 倍。三角の隙間は、絵の横幅 v = ±5 の端で u = 5 の深さ）
 MARKING_DIAGONALS = {(2, 0): "sw", (2, 1): "nw", (2, 2): "ne", (2, 3): "se"}
 assert set(MARKING_DIAGONALS) == marking_kinds.DIAGONALS  # セルの位置は marking_kinds.py と同じ（#352 と同じ決まり）
@@ -662,21 +666,25 @@ def _bend_plan(src, f, ext=0.0):
     return dst
 
 
-def _bend_jobs(draw):
-    """直線の絵 draw から、曲がり（円弧）と斜め（直線）のセルの仕事を作る（セル → (描く関数, None, 0.0, None)）"""
-    takes_snow = "snow" in inspect.signature(draw).parameters
-
-    def make(f, ext=0.0):
+def _bend_jobs(draw, fill=frozenset()):
+    """直線の絵 draw から、曲がり（円弧）と斜め（直線）のセルの仕事を作る（セル → (描く関数, None, 0.0, None)）。
+    fill は、曲がりのセルの路面をタイルの四角の全面に広げる角（"sw" など。6 車線の輪と輪のあいだの、円弧の外の地面を黒くする）"""
+    def make(f, ext=0.0, full=False):
         def bent(plan, snow=False):
+            # snow は受けるだけ（marking_sheet が雪の絵に渡す）。曲がり・斜めの雪の絵は夏と同じ（路面を全面黒にし、lane6_m の分離帯の雪は
+            # 出さない。ユーザーの決定、判断 299。曲がりで太い白い扇形になり、斜めで隣の車線との継ぎ目がずれるため）
             src = _Plan()
-            (functools.partial(draw, snow=True) if snow and takes_snow else draw)(src)
+            draw(src)
             dst = _bend_plan(src, f, ext)
             for name in ("polys", "paves", "snows", "accents", "wears"):
                 getattr(plan, name).extend(getattr(dst, name))
+            if full:
+                h = MARKING_HALF
+                plan.paves.append([(-h, -h), (h, -h), (h, h), (-h, h)])
         return bent
     jobs = {}
     for rc, c in MARKING_CURVES.items():
-        jobs[rc] = (make(_bend_arc(c)), None, 0.0, None)
+        jobs[rc] = (make(_bend_arc(c), full=c in fill), None, 0.0, None)
     for rc, c in MARKING_DIAGONALS.items():
         jobs[rc] = (make(_bend_diag(c), MARKING_DIAG_EXT), None, 0.0, None)
     return jobs
@@ -1073,7 +1081,7 @@ def marking_jobs(kind):
             jobs[rc] = (draw, d("s" if c in "ns" else "w"), 0.0, None)
         for rc, (axis, slope) in MARKING_SLOPES.items():
             jobs[rc] = (draw, d(axis[1]), 0.0, slope)
-        jobs.update(_bend_jobs(draw))
+        jobs.update(_bend_jobs(draw, MARKING_LANE6_FILL[kind]))
         return jobs
     if kind == "junction6_c":
         for rc in MARKING_DEADENDS:
