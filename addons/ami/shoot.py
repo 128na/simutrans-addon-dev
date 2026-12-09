@@ -105,12 +105,21 @@ def parse_listening(text, port):
 
 
 def netstat_text():
-    r = subprocess.run(["netstat", "-ano"], capture_output=True)
-    return r.stdout.decode("cp932", errors="replace")
+    """netstat -ano の出力。読めなければ警告を出して空を返す（その回は「全部空き」に見えるので、見逃しに気づけるように）"""
+    try:
+        r = subprocess.run(["netstat", "-ano"], capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        say(f"警告: netstat を読めない（{e}）。ポートの空きを確かめられない")
+        return ""
+    text = r.stdout.decode("cp932", errors="replace")
+    if r.returncode != 0 or not text.strip():
+        say(f"警告: netstat が失敗か空（終了コード {r.returncode}）。ポートの空きを確かめられない")
+    return text
 
 
 def port_busy(port, text=None):
-    """port で待ち受けているプロセスの PID の一覧（Windows）。Windows 以外は、つながるかだけを見て ["?"] か []（#606）"""
+    """port で待ち受けているプロセスの PID の一覧（Windows）。text があればそれを読む（無ければ netstat を流す）。
+    Windows 以外は、つながるかだけを見て ["?"] か []（#606）"""
     if os.name == "nt":
         return parse_listening(netstat_text() if text is None else text, port)
     with socket.socket() as sock:
@@ -134,7 +143,8 @@ def wait_ports_free(base, jobs, limit=PORT_WAIT, poll=2.0, busy=port_busy, sleep
     t0 = clock()
     waited = False
     while True:
-        held = {p: b for p in ports if (b := busy(p))}
+        text = netstat_text() if (busy is port_busy and os.name == "nt") else None   # 1 回の確認で netstat は 1 回だけ流す
+        held = {p: b for p in ports if (b := (busy(p, text) if text is not None else busy(p)))}
         if not held:
             if waited:
                 say(f"ポートが空いた（{int(clock() - t0)}s 待った）")
@@ -462,6 +472,12 @@ def main():
         pak_arg = os.path.relpath(base_pak, HERE)
     except ValueError:   # 別のドライブの絶対パス
         pak_arg = base_pak
+    # 前の回のゲームが閉じきるのを待つ（#606）。止まったときに前の画像が残るよう、画像を消す前に
+    held = wait_ports_free(a.base_port, a.jobs)
+    if held:
+        for p, pids in held.items():
+            say(f"  ポート {p}: " + ", ".join(f"PID {x}（{process_name(x)}）" for x in pids))
+        die(f"ポートが {PORT_WAIT}s 待っても空かない（上）。前のゲームが残っているなら、その PID を閉じるか、--base-port を替える")
     for old_png in glob.glob(os.path.join(HERE, out, "*.png")):   # 前の撮影の画像を残さない（古い画像の判定に混ざる）
         os.remove(old_png)
     env.update({"GAME_DIR": fwd(a.game_dir), "BASE_PORT": str(a.base_port), "JOBS": str(a.jobs), "NUT": fwd(a.nut), "OUT": fwd(out),
@@ -476,11 +492,6 @@ def main():
     if a.round_key:
         env["SUFFIX"] = f"_round{a.round_key}"
         env["EXTRA_PAKS"] = extra.replace("\\", "/")
-    held = wait_ports_free(a.base_port, a.jobs)
-    if held:
-        for p, pids in held.items():
-            say(f"  ポート {p}: " + ", ".join(f"PID {x}（{process_name(x)}）" for x in pids))
-        die(f"ポートが {PORT_WAIT}s 待っても空かない（上）。前のゲームが残っているなら、その PID を閉じるか、--base-port を替える")
     glog = os.path.join(HERE, "work", f"shoot_{a.base_port}.log")
     rc = run([git_bash(), "-o", "igncr", "ingame/sample_parallel.sh"], env, 1500, glog)
     tail(glog, 8)
