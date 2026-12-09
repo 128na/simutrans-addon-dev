@@ -18,7 +18,7 @@ class RenderSnapshotTest(unittest.TestCase):
         self.addon = tmp.name
         os.makedirs(os.path.join(self.addon, "src"))
 
-    def draw(self, target, files):
+    def draw(self, target, files, marker=True):
         """対象が描いた体にする: PNG を書き、書いた控え（.files）を残す"""
         folder = render_done.marker_dir(self.addon, 128)
         os.makedirs(folder, exist_ok=True)
@@ -30,6 +30,9 @@ class RenderSnapshotTest(unittest.TestCase):
             lines.append(f"w\t{path}\t")
         with open(os.path.join(folder, target + ".files"), "w", encoding="utf8") as f:
             f.write("\n".join(lines) + "\n")
+        if marker:
+            with open(os.path.join(folder, target + ".json"), "w", encoding="utf8") as f:
+                f.write("{}")
 
     def run_main(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -43,9 +46,9 @@ class RenderSnapshotTest(unittest.TestCase):
         self.assertEqual(self.run_main("snapshot", "before", "a", "b")[0], 0)
         self.assertEqual(self.run_main("snapshot", "after", "a")[0], 0)  # 後は 1 組目だけ
         rc, out, _ = self.run_main("compare", "before", "after")
-        self.assertEqual(rc, 0)
+        self.assertEqual(rc, 1)  # b の組の流し忘れは通さない
         self.assertIn("a: same", out)
-        self.assertNotIn("b:", out)  # 後の控えが無い対象は、対象を省いた比べに入らない
+        self.assertIn("b: missing", out)
         self.draw("b", {"b.png": b"changed"})
         self.assertEqual(self.run_main("snapshot", "after", "b")[0], 0)
         rc, out, _ = self.run_main("compare", "before", "after")
@@ -75,6 +78,22 @@ class RenderSnapshotTest(unittest.TestCase):
         self.draw("a", {"a.png": b"1"})
         os.remove(os.path.join(self.addon, "src", "a.png"))
         self.assertEqual(self.run_main("snapshot", "before", "a")[0], 1)
+
+    def test_snapshot_skips_temporary_png_removed_after_writing(self):
+        self.draw("a", {"a.png": b"1", "tmp.png": b"x"})
+        os.remove(os.path.join(self.addon, "src", "tmp.png"))
+        self.assertEqual(self.run_main("snapshot", "before", "a")[0], 0)
+
+    def test_snapshot_needs_done_marker(self):
+        self.draw("a", {"a.png": b"1"}, marker=False)  # 失敗か途中の対象
+        rc, _, err = self.run_main("snapshot", "before", "a")
+        self.assertEqual(rc, 1)
+        self.assertIn("a", err)
+
+    def test_bad_snapshot_name_is_refused(self):
+        for bad in ("../x", "a/b", "..", ""):
+            with self.assertRaises(SystemExit):
+                self.run_main("snapshot", bad, "a")
 
     def test_rewritten_snapshot_invalidates_old_result(self):
         self.draw("a", {"a.png": b"1"})

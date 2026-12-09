@@ -65,10 +65,15 @@ GAME_WAIT=${GAME_WAIT:-60}
 COPY_DIRS="${COPY_DIRS:-config font themes text script music ${PAKSET:-pak128}}"  # addons/<PAKSET> には前後の pak だけを入れる（256 は PAKSET・PAKSET_SRC）
 PAKLIST=""; for p in $PAKS; do PAKLIST="$PAKLIST $PAKDIR/$p"; done
 
+for p in $PAKLIST; do [ -f "$p" ] || { echo "[ba] pak が無い: $p（PAKDIR・PAKS を確かめる）" >&2; exit 1; }; done
+[ -z "$SPOTS_FILE" ] || [ -f "$SPOTS_FILE" ] || { echo "[ba] SPOTS_FILE が無い: $SPOTS_FILE" >&2; exit 1; }
+[ -z "$LAYOUTS_FILE" ] || [ -f "$LAYOUTS_FILE" ] || { echo "[ba] LAYOUTS_FILE が無い: $LAYOUTS_FILE" >&2; exit 1; }
 if [ -n "$SPOTS_FILE" ]; then SPOTS=$(grep -v '^#' "$SPOTS_FILE"); elif [ "$CANAL" = 1 ] || [ -n "$LAYOUTS_FILE" ]; then SPOTS=""; else SPOTS="$SPOTS_DEFAULT"; fi
 
 # 撮り終えた画像か（SKIP_DONE=1 のとき）: 画像があり、pak・SPOTS_FILE・LAYOUTS_FILE・敷く NUT のどれより新しい
+[ -n "$(echo "$SPOTS" | grep .)" ] || [ "$CANAL" = 1 ] || [ -n "$LAYOUTS_FILE" ] || { echo "[ba] 撮る場所が 0 か所（SPOTS_FILE に行が無い）" >&2; exit 1; }
 REFS="$PAKLIST $SPOTS_FILE $LAYOUTS_FILE"
+[ "$CANAL" = 1 ] && REFS="$REFS ingame/canal.nut"
 [ -n "$LAYOUTS_FILE" ] && REFS="$REFS $(grep -v '^#' "$LAYOUTS_FILE" | awk 'NF{print $1}' | tr '\n' ' ')"
 fresh() { # 名前
   [ "$SKIP_DONE" = 1 ] && [ -f "$OUT/$1.png" ] && [ -z "$(find $REFS -newer "$OUT/$1.png" -print -quit 2>/dev/null)" ]
@@ -90,7 +95,8 @@ shot() { # 名前 x y
   timeout 60 $M --run-squirrel "gui.close_all_windows(); gui.set_zoom($ZOOM); gui.jump(coord3d($2,$3,0)); return 1;" > /dev/null 2>&1; sleep 1
   rm -f "$OUT/.$1.new.png"
   if timeout 60 $M --capture "$OUT/.$1.new.png" > /dev/null 2>&1 && [ -s "$OUT/.$1.new.png" ]; then
-    mv -f "$OUT/.$1.new.png" "$OUT/$1.png" && echo "[ba] $OUT/$1.png"
+    if mv -f "$OUT/.$1.new.png" "$OUT/$1.png"; then echo "[ba] $OUT/$1.png"
+    else rm -f "$OUT/.$1.new.png" "$OUT/$1.png"; echo "[ba] 置き換えられない: $1" >&2; echo "$1" >> "$OUT/.failed"; fi
   else
     rm -f "$OUT/.$1.new.png" "$OUT/$1.png"  # 前の回の画像が撮れたように残らないようにする
     echo "[ba] 撮れない: $1" >&2; echo "$1" >> "$OUT/.failed"

@@ -8,7 +8,9 @@ render_parallel.py を対象の組（--shard など）に分けて流し、組�
 使い方（アドオンのディレクトリで。128 は何も付けず、256 は SHEET_PAK_SIZE=256 を付けて render_parallel.py と同じ環境で）:
     python -X utf8 ../../tools/blender/render_snapshot.py snapshot before 対象1 対象2 ...   # 組を描き終えるたびに。直す前
     python -X utf8 ../../tools/blender/render_snapshot.py snapshot after 対象1 対象2 ...    # 直した後に、同じ組を描き終えるたびに
-    python -X utf8 ../../tools/blender/render_snapshot.py compare before after [対象 ...]   # 対象を省くと、前後の両方にある対象すべて
+    python -X utf8 ../../tools/blender/render_snapshot.py compare before after [対象 ...]   # 対象を省くと、前後どちらかにある対象すべて（片側だけなら「控え無し」で失敗）
+snapshot は描き終えた印（work/render_done/<大きさ>/<対象>.json）がある対象だけ控える。控えの名前は実験ごとに変える（使い回すと前の控えが混ざる）。
+描き比べにアイコン・カーソルは含めない（render_parallel.py は icons.py の全部を流す前の PNG を書く）。含めるなら icons.py を流してから snapshot する。
 
 控えは work/compare/<名前>/<対象>.json（256 は work256/compare/…）。比べた結果は work/compare/<前>_vs_<後>/<対象>.json で、
 前後の控えが前に比べたときと同じ対象は比べ直さず、残した結果を使う（止まった回の続き）。違う対象・控えが無い対象があれば終了コード 1。
@@ -32,8 +34,11 @@ def snapshot_target(addon, pak_size, name, target):
     """対象 1 つの控えを書く。書いた PNG が無ければ（描いていない）失敗として None を返す"""
     log = os.path.join(render_done.marker_dir(addon, pak_size), target + ".files")
     written, _ = render_done.read_file_log(addon, log)
+    if not os.path.exists(os.path.join(render_done.marker_dir(addon, pak_size), target + ".json")):
+        return None  # 描き終えた印（render_done.write）が無い = 失敗か途中。途中の PNG を控えない
     files = {os.path.relpath(p, addon).replace(os.sep, "/"): render_done.file_sha(p) for p in sorted(written)}
-    if not files or any(sha is None for sha in files.values()):
+    files = {p: sha for p, sha in files.items() if sha is not None}  # 描いた後に消した一時の絵は数えない（render_done.write と同じ）
+    if not files:
         return None
     folder = os.path.join(compare_dir(addon, pak_size), name)
     os.makedirs(folder, exist_ok=True)
@@ -101,6 +106,12 @@ def targets_in(addon, pak_size, name):
     return sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))
 
 
+def _name(text):
+    if not text or text in (".", "..") or any(ch in text for ch in "/\\:"):
+        raise argparse.ArgumentTypeError(f"控えの名前に / \\ : . .. や空は使えない: {text!r}")
+    return text
+
+
 def main(argv, addon=None, pak_size=None):
     addon = addon or os.getcwd()
     if pak_size is None:
@@ -109,11 +120,11 @@ def main(argv, addon=None, pak_size=None):
     ap = argparse.ArgumentParser(description="描き比べの控えと比べ（#571）")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("snapshot", help="対象が書いた PNG の sha256 を控える")
-    s.add_argument("name")
+    s.add_argument("name", type=_name)
     s.add_argument("targets", nargs="+")
     c = sub.add_parser("compare", help="前後の控えを対象ごとに比べる")
-    c.add_argument("before")
-    c.add_argument("after")
+    c.add_argument("before", type=_name)
+    c.add_argument("after", type=_name)
     c.add_argument("targets", nargs="*")
     args = ap.parse_args(argv)
 
@@ -126,9 +137,10 @@ def main(argv, addon=None, pak_size=None):
             return 1
         return 0
 
-    targets = args.targets or sorted(set(targets_in(addon, pak_size, args.before)) & set(targets_in(addon, pak_size, args.after)))
+    # 対象を省くと前後どちらかにある対象すべて。片側にしか控えが無い対象は「控え無し」で失敗する（組の流し忘れを通さない）
+    targets = args.targets or sorted(set(targets_in(addon, pak_size, args.before)) | set(targets_in(addon, pak_size, args.after)))
     if not targets:
-        print("[compare] 比べる対象が無い（前後の両方に控えのある対象が 0）。snapshot を先に流す", file=sys.stderr)
+        print("[compare] 比べる対象が無い（前後どちらにも控えが無い）。snapshot を先に流す", file=sys.stderr)
         return 1
     counts = {"same": 0, "diff": 0, "missing": 0}
     for t in targets:
