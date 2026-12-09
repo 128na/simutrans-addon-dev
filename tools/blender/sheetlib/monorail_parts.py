@@ -270,21 +270,37 @@ def monorail_pier_fills(side, z_beam=None):
 # 桁を 0.4（約 3px）下げて、吊り具が桁に届くようにした（2026-11-22。#116 の PR の画面）
 SUSP_BEAM_BOT = dim("monorail.susp_beam_bottom", 2.8)  # 桁の下面の高さ（way の高さから。約 22px）
 SUSP_BEAM_TOP = dim("monorail.susp_beam_top", 4.1)  # 桁の上面の高さ（約 32px）
-SUSP_BEAM_W = MONO_BEAM_W  # 桁の幅（跨座式と同じ）
+# 桁の断面は I 形の鋼桁（#568。2026-12-09、ユーザーが案 c を選んだ・判断 306）。上の板・細いウェブ・下の走行面の板で、
+# 跨座式のコンクリートの四角い桁を吊った形と見分けられる。桁の下面・上面の高さ（上の 2 つ）は変えない（車両の吊り具が届く高さ）。
+# 案 a（箱桁 + 下のスリット）・案 b（逆 U 字の鋼桁）は、見分けが小さい・桁の内側が上から見えない、で選ばれなかった
+SUSP_FLANGE_TOP_W = 1.3   # 上の板の幅
+SUSP_FLANGE_TOP_T = 0.3   # 上の板の厚み（桁の上面から下へ）
+SUSP_WEB_W = 0.28         # ウェブ（上下の板をつなぐ縦の板）の幅
+SUSP_FLANGE_BOT_W = 0.9   # 下の走行面の板の幅
+SUSP_FLANGE_BOT_T = 0.3   # 下の板の厚み（桁の下面から上へ）
+SUSP_BEAM_RGB = (0.40, 0.42, 0.45)  # 桁の色（鋼。上面の板だけは雪の絵のためコンクリートの色のまま）
 SUSP_ARM_D = 0.6          # 梁の深さ（桁の上に載る。柱の頭は桁の上面 + これ − 食い込み。約 36px）
 SUSP_RISE = 50 * SCALE            # 持ち分を上へ広げる行数（柱の頭 約 39px と余り）
 
-_M_SUSP_BEAM = mono_concrete("susp_beam", MONO_BEAM_RGB)
+_M_SUSP_BEAM = mono_concrete("susp_beam", SUSP_BEAM_RGB)
 _M_SUSP_TOP = mono_concrete("susp_top", MONO_BEAM_RGB)
 
 
+def _susp_section(top=SUSP_BEAM_TOP):
+    """I 形の断面の輪郭（u = 桁の中心線からの横、z = way の高さからの高さ。反時計回りの 12 点）。top は上面の高さ"""
+    hb, hw, ht = SUSP_FLANGE_BOT_W / 2, SUSP_WEB_W / 2, SUSP_FLANGE_TOP_W / 2
+    z1, z2 = SUSP_BEAM_BOT + SUSP_FLANGE_BOT_T, top - SUSP_FLANGE_TOP_T
+    return ((-hb, SUSP_BEAM_BOT), (hb, SUSP_BEAM_BOT), (hb, z1), (hw, z1), (hw, z2), (ht, z2),
+            (ht, top), (-ht, top), (-ht, z2), (-hw, z2), (-hw, z1), (-hb, z1))
+
+
 def _susp_beam_shape(path, k):
-    u = SUSP_BEAM_W / 2 * k
-    return sweep(path, [(-u, SUSP_BEAM_BOT), (u, SUSP_BEAM_BOT), (u, SUSP_BEAM_TOP), (-u, SUSP_BEAM_TOP)])
+    # 断面は 1 本の輪郭を押し出す（箱を並べて結合すると、面で接した所がタイルで切る処理で壊れて側面が消えた。#568 の試し）
+    return sweep(path, [(u * k, z) for u, z in _susp_section()])
 
 
 def _susp_top_shape(path, k):
-    u = SUSP_BEAM_W / 2 * k
+    u = SUSP_FLANGE_TOP_W / 2 * k
     return sweep(path, [(-u, SUSP_BEAM_TOP), (u, SUSP_BEAM_TOP), (u, SUSP_BEAM_TOP + MONO_TOP_T), (-u, SUSP_BEAM_TOP + MONO_TOP_T)])
 
 
@@ -348,7 +364,7 @@ def suspended_pier_fills(side, elevated=False):
 # 電車のモノレールの車両（ユーザーが渡した Higashiyama_1A など）は、電化した way でしか走らない。電化は own_waytype=electrified_track の
 # way-object で付ける（本体の weg_t の IS_ELECTRIFIED）。物は方式ごとに 2 つ（2026-11-22、進捗管理の決定。#116）:
 #   ami_monorail_power（跨座式用）: 桁の両の側面に給電レールと碍子
-#   ami_monorail_suspended_power（懸垂式用）: 桁の下面の両脇に給電レールと、柱の所ごとに碍子
+#   ami_monorail_suspended_power（懸垂式用）: 桁の下の板の縁（下面の両脇）に給電レールと、柱の所ごとに碍子
 # way-object の絵は way の高さを基準に描かれ、桁の高さは方式で違うので、見た目が合うのはそれぞれの方式の way の上だけ（README）。
 # 手前の側のレール・碍子は手前の絵（frontimage。車両の後に描く）、奥の側は奥の絵。桁は holdout（透明に描いて、後ろを隠す）で置き、
 # 桁の向こうの奥のレールを隠す（way の絵の桁の上に、奥のレールが描かれないように）。画面で手前と奥の決まらない向き（経路が _FRONT に沿う）の
@@ -392,7 +408,7 @@ def _near_sign(path):
 def _power_spec(suspended):
     """方式ごとの (桁の半幅, 桁の下面, 桁の上面, レールの横の範囲 (内, 外), レールの高さの範囲 (下, 上))"""
     if suspended:
-        u = SUSP_BEAM_W / 2
+        u = SUSP_FLANGE_BOT_W / 2  # 給電レールは、下の走行面の板の縁にぶら下げる（#568）
         z1 = SUSP_BEAM_BOT - POWER_SUSP_DROP
         return u, SUSP_BEAM_BOT, SUSP_BEAM_TOP + MONO_TOP_T, (u - POWER_RAIL_W, u), (z1 - POWER_RAIL_H, z1 + POWER_SUSP_DROP)
     u = MONO_BEAM_W / 2
@@ -404,6 +420,8 @@ def power_parts(suspended):
     _, zb, zt, (ui, uo), (z0, z1) = _power_spec(suspended)
 
     def beam(path, k):
+        if suspended:  # 桁の形の holdout も I 形の断面（#568）
+            return sweep(path, [(u * k, z) for u, z in _susp_section(zt)])
         u = _power_spec(suspended)[0] * k
         return sweep(path, [(-u, zb), (u, zb), (u, zt), (-u, zt)])
 

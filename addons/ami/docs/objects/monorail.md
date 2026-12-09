@@ -27,18 +27,20 @@
 ## 懸垂式モノレールの作り（#116）
 
 - 物: 地上の 3 版 `ami_monorail_suspended_front`・`_center`・`_back` と、高架の 3 版 `ami_monorail_suspended_elev_front`・`_center`・`_back`（`system_type=1`）。waytype は `monorail_track`（跨座式と同じ。車庫は跨座式の `ami_monorail_depot` を使う。跨座式の way とつながるはずだが、ゲームでは見ていない）。並びは iss の懸垂式（`../refs/iss/src/way/monorail/`）に合わせ、支柱は way の絵に持たせた（iss と同じ。2026-11-22、進捗管理の決定。[#116](https://github.com/128na/simutrans-addon-dev/issues/116)）。版は柱を立てる側で、`front` は手前（南北の線は東、東西の線は南）、`back` は奥、`center` は両側（門型）。複線は、西（北）の線を `back`・東（南）の線を `front` にすると柱が外側に並ぶ（`docs/susp116_temperate_P.png`）
-- 形: 桁は打ち放しのコンクリートの箱（幅は跨座式と同じ）で、下面は way の高さから 2.8（画面で約 22px）、上面は 4.1（約 32px）。柱はタイルごとに 1 組で、桁の上に載る梁から下ろす。高架の版は柱を高架の段（2 段）の分だけ下へ延ばす
+- 形: 桁は I 形の鋼桁（#568。跨座式のコンクリートの四角い桁を吊った形と見分けるため）で、下面は way の高さから 2.8（画面で約 22px）、上面は 4.1（約 32px）。断面は、上の板（幅 1.3・厚み 0.3。上面だけはコンクリートの色で、雪の絵で白くする）・ウェブ（幅 0.28）・下の走行面の板（幅 0.9・厚み 0.3）の 1 本の輪郭を押し出す（`monorail_parts.py` の `_susp_section`。鋼の色は `SUSP_BEAM_RGB`）。柱はタイルごとに 1 組で、桁の上に載る梁から下ろす。高架の版は柱を高架の段（2 段）の分だけ下へ延ばす
+  - 断面の経緯（#568）: v1 のユーザーの指摘「跨座式の軌道をつるしているだけ」を受け、断面の案 3 つを 128 のゲームで比べ、ユーザーが案 c（I 形の鋼桁）を選んだ（2026-12-09、判断 306）。ほかの案は、a が箱桁に下のスリット（コンクリート。跨座式の桁との見分けが小さい）、b が逆 U 字の鋼桁（下が開いて内側の走行面が上から見えない）。試しの途中で、箱を並べて 1 つに結合した断面は、タイルで切る処理（ブーリアン）が壊れて桁の側面が消えた（面で接した箱どうし）。断面は 1 本の輪郭で押し出す
   - 桁の高さは、最初は iss の地上の桁（下面 約 25px・上面 約 35px）に合わせた。ユーザーが渡した懸垂式の車両（pak128.japan の Higashiyama_1A）を走らせると、屋根の吊り具の先と桁の下面の間が約 3px 空いた（pak128 の懸垂式 `Schwebebahn_p_ground` は桁の下面が車両の屋根に接する）ので、桁を 0.4（約 3px）下げた（2026-11-22。`docs/susp116_vehicle_zoom.png`）
 - 絵の並び: 線路の通常の版と同じシート（`sheetlib` の `track_sheet`。部品は `tools/blender/sheetlib/monorail_parts.py` の `suspended_parts`・`suspended_pier_fills`）。桁と奥の柱は奥の絵（`image`）、手前の柱は手前の絵（`frontimage`）に描く。手前の柱が車両の前に、桁と奥の柱が車両の後ろに描かれる（シートは 16 行。夏の 8 行は奥 0〜3・手前 4〜7、雪の 8 行は奥 8〜11・手前 12〜15）。カーブは斜めの絵（跨座式と同じセルの並び）。直角の曲がりの角の段は、#375 では懸垂式を直していない。近い斜めの絵・分岐の追加画像は無い
 - 斜めの桁は、跨座式（#375）と同じく幅を直線にそろえ、高さのある部品の余白を 0.05 にする（`suspended_parts()`・`tall_pad`。角の段が消える。#373）
 - 雪の絵: 桁の上面だけを白くする（跨座式と同じ）
-- 色と汚し: 跨座式と同じ（上の「跨座式モノレールの作り」。#154）。地上の版も柱の下端から汚す
+- 色と汚し: 柱は跨座式と同じ（上の「跨座式モノレールの作り」。#154）。地上の版も柱の下端から汚す。桁は鋼の色（`SUSP_BEAM_RGB`）で、まだらと汚しは同じ材質の作り（`mono_concrete`）
 - トンネルは作らない: トンネルの穴の高さ（2 段 − 0.6 ≒ 3.5）に、桁の上面（4.1）が入らない。iss も懸垂式専用のトンネルを持たない（`monorail_track` に共通のトンネルはある）。AMI の跨座式のトンネル（`ami_monorail_straddle_tunnel`）に懸垂式の way をつなぐことはできるはずだが、ゲームでは見ていない
 - アイコン: 背景は紫（モノレール）、右下に版の字（前・中・後）。高架の版は左下に高架の記号。跨座式とは絵で見分ける（#549）
 - 値: 150 km/h、地上 30000・600、高架 60000・1200（地上の 2 倍）、登場 1900（#110 の一覧。跨座式と同じ。`blender/ami_dat.py` の `VALUES`）
 - pak は `ami_monorail.pak`
 - 見本は `ingame/suspended_sample.nut`（`ingame/game.sh` で流す。降雪側は `OX=276 SNOW=1`）。地上・高架の 3 版の直線・L 字・T字・斜め（G・E）、複線（P）、坂（S）、車庫と輪（V）を敷き、タイルの way の名前と向き（ribi）を `[check]` の行で期待と比べる。V の輪と車庫の口、G・E の center と S の坂には懸垂式用の電化を張り、V では懸垂式の車両を輪で回す。区画 W（y = 102〜111）には、跨座式の地上の way（南北・東西・L 字・斜め）と高架の center の東西に、跨座式用の電化を張る。電化は、タイルの way-object の名前を `[check]` の行で比べる
   - 確認画像（2026-11-22、`OTRPv64_3.exe`、`flat_512.sve`）: `docs/susp116_temperate_G.png`（地上の center）、`susp116_temperate_E.png`（高架）、`susp116_temperate_P.png`（複線）、`susp116_temperate_S.png`（坂）、`susp116_snow_G.png`・`susp116_snow_E.png`（降雪）、`susp116_vehicle.png`・`susp116_vehicle_snow.png`・`susp116_vehicle_zoom.png`（輪を回る車両。電化の物を足す前の、見えない試験用の電化で撮った）、`susp116_power_suspended.png`（懸垂式用の電化。いちばん寄せた画面）、`susp116_power_vehicle.png`（懸垂式用の電化を張った輪を回る車両）、`susp116_power_straddle.png`・`susp116_power_straddle_elev.png`（跨座式用の電化。地上と高架）
+  - 断面を I 形にした後（#568、2026-12-09、128、`flat_512_left_v64`）の確認画像は、直す前（左）と後（右）を並べた `docs/susp568_temperate_G1_ew.png`（直線）・`susp568_temperate_G1_LT.png`（L 字・T 字）・`susp568_temperate_G1_diag.png`（斜め）・`susp568_temperate_E1_ew.png`（高架）・`susp568_snow_G1_ew.png`（降雪）・`susp568_temperate_V.png`（輪を回る車両と電化）。128 の全対象と 256 の全 281 対象を前後で比べ、違うのは懸垂式の 6 枚と電化の 1 枚だけだった
   - 車両は、ユーザーが渡した Higashiyama_1A を、ゲームの写しの中にだけ入れて走らせた（リポジトリには入れていない）。この車両は電車（`engine_type=electric`）で、電化した way しか走れない。pak128 にはモノレールを電化する物が無いので、下の「モノレールの電化の作り」の物を足した。見本の輪に懸垂式用の電化（`ami_monorail_suspended_power`）を張ると、Higashiyama_1A が車庫を出て輪を回った（2026-11-22、温暖側と降雪側。試験用の電化の物は入れずに確かめた。`docs/susp116_power_vehicle.png`）。電化の物を足す前は、配らない見えない試験用の電化の way-object を写しの中にだけ入れて走らせた。比べるために、pak128 の懸垂式の way（`Schwebebahn_p_ground`）の輪に、Higashiyama_1A と電化の要らない pak128 の懸垂式の車両（`yoshi_wup1950`）を走らせた（`yoshi_wup1950` を AMI の懸垂式で走らせては見ていない）。高架の上を走る編成は見ていない（地上から高架へ上がる坂を敷いていない）
 
 ## モノレールの電化の作り（#116）
@@ -47,7 +49,7 @@
 
 - 物: どちらも `waytype=monorail_track`、`own_waytype=electrified_track`（電化）
   - `ami_monorail_power`（跨座式用）: 跨座式の桁の両の側面に、給電レールと碍子を付ける
-  - `ami_monorail_suspended_power`（懸垂式用）: 懸垂式の桁の下面の両脇に給電レールを付け、柱ごとに碍子を付ける
+  - `ami_monorail_suspended_power`（懸垂式用）: 懸垂式の桁の下の板の縁（下面の両脇）に給電レールを付け、柱ごとに碍子を付ける。桁の形の holdout は I 形の断面（#568）
 - **見た目が合うのは、それぞれの方式の way の上だけ。** 跨座式の桁と懸垂式の桁は高さが違うので、跨座式用を懸垂式の way に張る（またはその逆）と、給電レールが桁から離れて浮く。電化としては、どちらもどの `monorail_track` の way でも働く
 - 形: 部品は `tools/blender/sheetlib/monorail_parts.py` の `power_parts`・`power_insulator_fills`。桁は描かず、桁の形の holdout（描画では透明になり、後ろの物を隠す）を置いて、奥の側のレールが桁に隠れるようにした。手前のレールと碍子は手前の絵（`frontimage`）、奥のものは奥の絵（`backimage`）に描く。シートは 8 行（奥 0〜3・手前 4〜7）。雪の絵は持たない（レールと碍子に雪が積もる面が無い）
 - アイコン: 背景は紫（モノレール）で右上に稲妻。跨座式用と懸垂式用は、下に見せる軌道の絵で見分ける（#549）
