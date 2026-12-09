@@ -12,7 +12,7 @@
 
 ```powershell
 cd addons\blender-poc
-D:\bin\blender\blender.exe -b --factory-startup --python blender/render.py -- track      # アドオンの入口
+D:\bin\blender\blender.exe -b --factory-startup --python-exit-code 1 --python blender/render.py -- track      # アドオンの入口
 python -X utf8 ..\..\tools\blender\render_parallel.py --jobs 16 track track_old          # 入口の対象を別プロセスで並列に
 D:\bin\blender\blender.exe -b --factory-startup --python ..\..\tools\blender\compose.py -- road work\compose_road.png
 ```
@@ -48,6 +48,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | どこ | 置くもの |
 |---|---|
 | `tools/blender/sheetlib/` | 描画の共通部分（パッケージ）。部品をそれが表す物ごとに分けてある: `core`（設定値・シーン・材質・形の部品・基準面 `Datum` と部品 `Part` の型）、`slab_parts`（スラブ軌道の部品。コンクリート道床・てん充層・スラブ・突起・締結装置と、スラブの上の汚れ。レールは `track_parts` のものを使う）、`tram_parts`（路面軌道の部品。コンクリートの床・縁の帯・レールの頭・溝・さびと、T字・十字のすき間埋め。レールの横位置は `track_parts` と同じ）、`track_parts`（線路: 道床・まくらぎ・レール・車止め・汚れ）、`deck_track`（桁・床の板の上に載せるまくらぎとレールの寸法・並べ方・材質の色。転車台・遷車台と水路の踏切が共通に使う。材質と物の名前は使う側が持つ。#353）、`wall_parts`（壁・基盤・橋・高架の橋脚。線路と道路で共通）、`catenary_parts`（架線: 柱・梁・吊り金具・トロリ線・ちょう架線・ハンガー）、`road_parts`（道路: 路面・縁石・歩道・白線・車線・汚れ・雪）、`road_ex`（道路の分岐の追加画像 = ex 画像の白線と轍の経路。`road_sheet` の `ex_switches`）、`assemble`（部品を経路ごとに組み立てる）、`cells`（セルの描画・特殊色・シート化）、`sheetlib`（線路・道路・トンネル・アイコンのシートと `run_targets`）、`sidewalk`（歩道の way のシート `sidewalk_sheet`。道路の隣のタイルに敷く別の way で、絵は自分のつながりだけで決まる。部品の寸法・材質は `road_parts` の歩道と同じ。引数 `paving`・`snow` で敷石と雪の絵の材質を替えられる）。シート名や、部品をどの版に使うかは持たない |
+| `tools/blender/run_checks.py` | 描く対象の引数と、比べる画像の確かめ（対象 0・比べる物なしで黙って正常に終わらないようにする。#573） |
 | `tools/blender/sheet_settings.py` | 設定値: 並列数（`JOBS`、環境変数 `SHEET_JOBS`）・描画の枠（`SLOTS`・`SLOT_DIR`、`SHEET_SLOTS`・`SHEET_SLOT_DIR`）・描画の優先度（`PRIORITY`、`SHEET_PRIORITY`。既定は低）・Blender の場所（`SHEET_BLENDER`）・モード（`SHEET_LAYOUT`・`SHEET_ONLY`）・pak の大きさ（`SHEET_PAK_SIZE`。タイルの幅の画素数。既定 128 = pak128、128 の整数倍だけ。`SCALE`・`PAKSET`・`SUFFIX` も出す。出力は `src256/` などに分ける。#266）。Blender を使わないので `render_parallel.py` も読む |
 | `tools/blender/sheet_rows.py` | シートの行の並び（雪の絵・手前の絵の行のずらし。`WAY_SNOW_ROWS`・`WALL_FRONT_ROW`・`DEPOT_SNOW_ROW` など）と、車庫・操車場の dat の offset（`BUILDING_OFFSET`）の唯一の定義。描く側（`sheetlib`）と dat を書く側（AMI の `ami_dat.py`）が同じ値をここから読む（片方だけ直して、dat が別の行の絵を指すのを防ぐ。#302）。Blender を使わない。種類ごとの描き方の値（全アドオン共通）だけを置き、どの物がどの並びを使うか（手前の絵を持つ way など）はアドオンの側（AMI は `catalog.py`）に置く |
 | `tools/blender/marking_kinds.py` | 路面表示の種類ごとの表（`KINDS`。種類の一覧・絵のあるセル・カーソルのセル・アイコンの絵と字・雪の絵を持つか）の唯一の定義。描く側（`sheetlib` の `marking.py`）と、AMI の `ami_dat.py`・`icons.py`・`catalog.py` がここから読む。Blender を使わない。種類を足すときに触る表はこれだけで、ほかは描く関数（`marking.py` の `marking_jobs`）と、材質を変える種類なら AMI の `render.py`（`MARKING_COLOR_ARGS` など）。描いたセルが表の `cells` と違えば `marking_sheet` が止める（#352） |
@@ -302,6 +303,8 @@ blender-poc の `src/` のシート 28 枚（描画対象 29 個からアイコ�
   - 飛ばすのは、描くコードと設定（`tools/blender/`、アドオンの `blender/`・直下の `.py`、`src/`・`src256/` の dat、`SHEET_`・`AMI_` で始まる環境変数（並べ方の指定は除く）、Blender の実行ファイル）が同じで、その対象が書いた PNG が描き終えたときのままで、読んだ PNG が読んだときのまま（無くて飛ばした物は、無いまま）のときだけ。先に描く対象（`render_after.py`）を描き直すときも描き直す。時刻は見ない
   - 描き終えた後に `icons.py`（全部）を流すと、そこで初めてアイコン・カーソルを書き換えられたシート（基盤の対象が一緒に書く壁など）の対象は、次の `--skip-existing` で描き直す（描き直したら `icons.py` をもう一度流す）
   - ほかのリポジトリの道具（pak256 の `build_ami256.py` など）から分けて流すときは、対象を何個かずつに分けて `render_parallel.py --skip-existing <対象>...` を順に呼び、全部が済んでから `icons.py` を流す。作業ツリー（`work/`・`src256/`）は消さずに残す
+- 分けて流すときは `--shard i/n`（#571）。渡した対象のうち、先に描く対象（`render_after.py`。踏切・車庫など）を持つ物を後ろに回し、連続で n 組に割った i 番目（i は 1 から n。`i/n` が範囲外なら 2 で止まる）だけを描く。同じ対象の並びなら同じ組になるので、組は 1 から順に流す（先に描く対象は同じ組か前の組。後の組にあると、古いシートを読むので失敗にする）。組が空（対象より n が大きい）でも、そう表示して 0 で終わる。256 の全部の後は `icons.py`（全部）を流す
+- 描き比べ（直す前と後で全対象の出力が同じか）の組ごとの控えと比べは `tools/blender/render_snapshot.py`（#571。Blender は使わない）。組を描き終えるたびに `render_snapshot.py snapshot before <対象>...`（直した後は `after`）で、その対象が書いた PNG の sha256 を `work/compare/<名前>/`（256 は `work256/compare/`）に控え、`render_snapshot.py compare before after [<対象>...]` で対象ごとに比べる。比べた結果は `work/compare/before_vs_after/` に残り、前後の控えが前の比べと同じ対象は比べ直さない（止まった回の続き）。違う対象・控えの無い対象（対象を省くと、前後どちらかにしか控えが無い対象。組の流し忘れ）があれば 1 で終わり、比べる対象が 0 でも 1 で終わる。控えるのは描き終えた印（`work/render_done/<大きさ>/<対象>.json`）がある対象だけ。控えの名前は実験ごとに変える。控えの対象にアイコン・カーソルは含まない（`icons.py` の全部を流した後の PNG まで見るなら、流してから `snapshot` する）。控えは PNG の写しでなく sha256 だけで、バイトが同じなら同じ絵。違った対象だけ、前後どちらかの絵を残して `sheet_diff.py` で画素を見る
 - シートの PNG は、隣の一時ファイル（`<名前>.png.<PID>.tmp`）に書いてから置き換えるので、途中で止めても書きかけの PNG は残らない。強制終了すると `.tmp` が残ることがある（組み立て・検査は読まない。消してよい）
 - `render_parallel.py` は Blender を優先度「低」で起動する（`--priority`、環境変数 `SHEET_PRIORITY`。`low`・`below_normal`・`normal`）。描画が CPU を使い切っても、ほかの作業が重くならないようにするため（ほかの作業が CPU を使う間は、描画のほうが遅くなる）。Blender を直接 `blender -b` で動かすときは、優先度は下がらない（PowerShell なら `Start-Process -Priority` は無いので、起動後に `(Get-Process blender).PriorityClass = 'Idle'`）
 - 絵を変えない改善は、描き直したシートが前と全画素同じ（`git status` の `src/` の差分なし）であることで確かめる。形（透明の範囲）が同じで色の差が数程度のノイズなら、差分図（`sheet_diff.py`）で見て許す
@@ -312,7 +315,7 @@ blender-poc の `src/` のシート 28 枚（描画対象 29 個からアイコ�
 
 ```powershell
 cd addons\blender-poc
-$env:SHEET_LAYOUT = "1"; D:\bin\blender\blender.exe -b --factory-startup --python blender/render.py -- track_wall_single
+$env:SHEET_LAYOUT = "1"; D:\bin\blender\blender.exe -b --factory-startup --python-exit-code 1 --python blender/render.py -- track_wall_single
 ```
 
 - 部品ごとに単色で、光の当たり方に関わらず一様に塗る。色の割り当ては `sheetlib/layout_colors.py`。部品を足したらそこにも足す（無いと `[layout] 色が未登録の部品` と出て、名前から決めた色で描く）

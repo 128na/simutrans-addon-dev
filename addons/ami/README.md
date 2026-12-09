@@ -179,11 +179,12 @@ CC BY 4.0。
 アドオンのディレクトリ（`addons/ami/`）で、描画の道具は `tools/` にある（[tools/README.md](../../tools/README.md)）。
 
 ```powershell
-D:\bin\blender\blender.exe -b --factory-startup --python blender/render.py   # シートを src/ へ（対象を絞るなら末尾に -- ami_rail_ballast）
+D:\bin\blender\blender.exe -b --factory-startup --python-exit-code 1 --python blender/render.py   # シートを src/ へ（対象を絞るなら末尾に -- ami_rail_ballast）
 python -X utf8 blender/ami_dat.py                                              # dat を src/ へ
 python -X utf8 build.py                                                        # makeobj で dist/ へ
 ```
 
+- `render.py` の `--` の後に置けるのは対象の名前だけで、ほかの指定は環境変数で渡す。`--` を付けなければ全部を描き、後が空・名前でない引数・知らない名前は何も描かずに 0 以外で止まる（#573）。比べの道具（`sheet_diff.py`・`ingame_diff.py`・`shift_diff.py`）も、比べる画像が無い・比べた数が 0 のときは 0 以外で止まる。まとめて比べるスクリプトを書くときは、終了コードを見て、比べた組の数を出す
 - `build.py` は、全部入りのまとめ `dist/ami.pak` と、種類別の `ami_rail.pak`（線路）・`ami_tram.pak`（路面軌道）・`ami_road.pak`（道路と路面表示 `ami_mark_*`）・`ami_monorail.pak`（モノレール）・`ami_canal.pak`（運河）・`ami_maglev.pak`（リニア）・`ami_narrow.pak`（狭軌）・`ami_extra.pak`（付属）・`ami_scenery.pak`（景観）と、旧描画位置の物（#26）だけを集めた `ami_rail_old.pak` を作る。旧の物は `ami.pak` と種類別の pak（旧の `ami_rail_old.pak` 以外）に入らない（`build.py` の `belongs`）。dat が無い種類は作らない。makeobj の出力に警告かエラーがあれば止まる
 - `build.py` は続けて、`src/ex_donors.dat` から提供用の pak（`work/ex/donors.pak`）を作り、各 pak の線路・路面軌道・道路の way と架線つきの壁へ ex 画像を継ぎ足す（[「分岐の追加画像」](docs/objects/rail.md)）。継ぎ足した数を出し、pak ごとに名前で当たる提供用の物が全部写ったことと、継ぎ足した絵（26〜29・31〜34 番が空でなく、通常の T字・十字と違うこと、30・35 番が通常の十字と同じこと）を確かめ、違えば止まる。pak の中の ex 画像の数は `python -X utf8 ex_graft.py --list dist/ami.pak` で見られる
 - シートを複数描くときは `python -X utf8 ..\..\tools\blender\render_parallel.py <対象>...`。レイアウト検証用モードは `SHEET_LAYOUT=1`（`work/layout/` に書く）
@@ -191,6 +192,8 @@ python -X utf8 build.py                                                        #
   - `render.py` に対象を並べて 1 本で順に描かず、`render_parallel.py` で並列に描く。ほかの作業者と同時に描いても、マシン全体で共有する描画の枠（`SHEET_SLOTS`）を取って順番待ちにするので、`--jobs` と `SHEET_SLOTS` は既定のままにする（`SHEET_SLOTS` を変えるときは全員でそろえる）
   - 全対象の名前は `catalog.SCALED_TARGETS` で取る。`src/*.png` から作らない（壁の `ami_wall_rail_*` の 8 枚は基盤の対象 `ami_rail_*_base_*` が一緒に書くので、対象に渡すと「unknown target」で止まる）。全対象の描画は約 14 分かかる（ほかの作業者の描画と重なると、枠の順番待ちでさらに延びる）
   - 全対象は 1 本 15 分以内になるように分けて流し、止まったら同じコマンドに `--skip-existing`（別名 `--resume`）を付けて続ける（描き終えた対象を飛ばす。決まりは [tools/README.md](../../tools/README.md)。#571）
+  - 描画以外の道具の所要（2026-12-09、Windows の手元で 1 回ずつ。#571）: `check.sh` 全体 8 分 49 秒（256 の全シートがそろわない手元で、画面を出さない本体の検査と、`CHECK_256_FULL` の全部の検査は飛ばした。そろえると延びる見込みで未測定）、`build.py` 57 秒、`release.py`（zip 作り）2 秒、`round.py 0` 4 秒。測れた範囲では 15 分を超えないので、`check.sh` のステップ指定・途中からの指定は足さない（全部そろえた場合を測って超えたら足す）。`calib.py` は先に `render_parallel.py` の描画が要るので、描画の分を `--shard` で分ける。`check.sh` が 15 分を超えるようになったら、そのとき足す
+  - 対象を `--shard i/n` で n 組に分けて流せる（描き比べの組ごとの控えと比べは `tools/blender/render_snapshot.py`。どちらも [tools/README.md](../../tools/README.md)。#571）
   - `render_parallel.py` は `render.py` を `--own` で描くので、描いたシートの外にあるアイコン・カーソル（トンネルのアイコンなど）は書かない（[アイコン・カーソル](docs/objects/icons.md)）。シートを描き直して前後で比べるときは、描いた後に `icons.py`（全部）を流してから比べる（流さないと、アイコンだけの違いが描画のずれに見える）
   - `icons.py` は Blender で流す（`D:/bin/blender/blender.exe -b --factory-startup --python-exit-code 1 --python blender/icons.py`）。`python` で流すと `bpy` が無く終了コード 1 で終わり、出力をログに向けていると見落とす。`--python-exit-code 1` を `--python` より前に置かないと、中で例外が出ても Blender の終了コードは 0（後ろに置いても 0。#412）
   - シートの PNG をコミットするときは、`icons.py` が書いたセルの控え `src/<シート>.icon_cells.txt` も一緒にコミットする（#330）。描画はアイコン・カーソルのセルに仮の絵を描き、`icons.py` がそれを描き直して、書いたセルの sha256 をこの控えに書く（`render.py` は描いたシートの分だけ `icons.py --own` を自分で呼ぶ。ほかのシートにある分は、上のとおり描き終えてから `icons.py` を流す）。`check.sh` の `check_icons.py` が控えと今のシートを比べるので、仮の絵のままのセルや、控えをコミットし忘れたシートは落ちる
@@ -421,7 +424,7 @@ PORT=47300 bash ingame/game.sh STOP
 
 y=618〜704 の x=30 以降には区画を置かない（`before_after.sh` の `CANAL=1` が、空き地として運河を敷く）。
 
-- 前後を撮る: [`ingame/before_after.sh`](ingame/before_after.sh)（#197）。カタログの保存データを、前と後の pak の組で別々に起動し、同じ座標を等倍で撮る（`SPOTS_FILE` で座標を渡す。`CANAL=1` で運河・景観の運河を空き地に敷いて、温暖・降雪の両方を撮る）。使い方はスクリプトの冒頭。
+- 前後を撮る: [`ingame/before_after.sh`](ingame/before_after.sh)（#197）。カタログの保存データを、前と後の pak の組で別々に起動し、同じ座標を等倍で撮る（`SPOTS_FILE` で座標を渡す。`CANAL=1` で運河・景観の運河を空き地に敷いて、温暖・降雪の両方を撮る）。使い方はスクリプトの冒頭。前の画像は最初に消さず、画像は一時の名前（`.<名前>.new.png`）に撮って、撮れたときだけ置き換える。撮れなかった物は、前の画像も消して `OUT/.failed` に名前を書き、終了コード 1 で終わる。回の途中は `OUT/.incomplete` がある（最後まで撮れたら消える。残っていれば画像の一部は前の回の物）。`SKIP_DONE=1` を付けると、pak・`SPOTS_FILE`・`LAYOUTS_FILE`・敷く NUT（`CANAL=1` は `ingame/canal.nut`）より新しい画像を撮り直さない（止まった回の続き。ゲーム本体・`SAVE`・`ZOOM` を替えたときは付けない。運河・敷き方の指定があるときもゲームは起こす）。前後を一度に撮るときの `.incomplete`・`.failed` は `OUT/before/`・`OUT/after/` の下にでき、残っていると `ba_pairs.py` は並べずに止まる。`SPOTS_FILE` を分けて撮るときは `OUT` も分ける（今回の名前に無い画像は消すため）。pak が無い・`SPOTS_FILE` が無い・撮る場所が 0 か所は、何も消さずに 1 で止まる。ゲームを起こせないので、この書き換えは `bash -n` と、撮り終えた画像だけのときの動作（ゲームを起こさずに終わる）だけを確かめた（#571）。`shoot.py` の区画ごとの飛ばしは未対応（撮る道具の `before_after.sh` を通さず `sample_parallel.sh` を呼ぶ）。
   - 複数か所を前後一度に撮る（#227）: `PAKDIR_BEFORE`・`PAKDIR_AFTER` を渡すと、同じ `PORT` で順に 2 回起動して `OUT/before`・`OUT/after` に撮り、`OUT/pairs/` に横に並べる。敷き方は `LAYOUTS_FILE`（NUT と原点・降雪かを 1 行ずつ）、撮る場所は `SPOTS_FILE`（`名前 x y [cx0 cy0 cx1 cy1]`。後ろ 4 つは切り抜きの画素の座標で、最近傍で拡大する。差分から自動では探さない）。書式はスクリプトの冒頭。
 - **地図の大きさに注意**: `ingame/game.sh` の既定の地図（`flat_512_left_v64` など。512 四方）と、`before_after.sh` の地図（`ami_catalog.sve`。1024 四方）は大きさが違う。降雪側は `game.sh` が x=256〜、カタログが x=512〜。見本の座標（`SPOTS` など）を一方から他方へ流用すると、範囲外で止まるか別の所を撮る。座標は、撮る地図で決め直す
 - 運河の見本（`canal.nut`）は、以前は `OX >= 256` で降雪に塗っていたので、カタログの温暖側（x=416）の運河も降雪に塗られていた。降雪に塗るかを `local SNOW`（0 で塗る。`canal.sh` は `SNOW=1`、`catalog.py` は降雪側で 0 に書き換える）で決めるように直した。`ami_catalog.sve` は 2026-11-27 に作り直し、温暖側の運河・懸垂式モノレール・電柱が雪でないことを確かめた（#392。懸垂式と電柱の見本は `OX > 200` で温暖側の x=212 も塗っていたので、`OX >= 256` にした）。#373 で、残っていた置き場所で決める見本もすべて `local SNOW = 9;` の形にした（書き換える側は `game.sh` の `SNOW=1`、各見本の `.sh`、`sample_parallel.sh`、`catalog.py`）。

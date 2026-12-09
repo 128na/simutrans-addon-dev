@@ -38,3 +38,16 @@ def split_queue(queue, running, failed, after):
         elif not any(b in pending for b in before):
             ready.append(t)
     return ready, doomed
+
+
+def shard_targets(targets, after, i, n):
+    """targets を n 組に分けた i 番目（1 から）。(組の対象, 先に描く対象が後の組にある対象の一覧)。
+    先に描く対象（after）を持つ物を後ろに回してから、連続で n 個に割る。先に描く対象は同じ組か前の組になる（前の組から順に流す）"""
+    plain = [t for t in targets if not after.get(t)]
+    ordered = plain + [t for t in targets if after.get(t)]
+    size = len(ordered)
+    parts = [ordered[k * size // n:(k + 1) * size // n] for k in range(n)]
+    where = {t: k for k, part in enumerate(parts) for t in part}
+    mine = parts[i - 1]
+    late = [t for t in mine if any(where.get(b, -1) > i - 1 for b in after.get(t, ()))]
+    return mine, late

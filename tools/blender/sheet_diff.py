@@ -2,16 +2,23 @@
 
 使い方（アドオンのディレクトリで）:
     git show HEAD:addons/blender-poc/src/track.png > work/before_track.png
-    blender -b --factory-startup --python ../../tools/blender/sheet_diff.py -- work/before_track.png src/track.png
+    blender -b --factory-startup --python-exit-code 1 --python ../../tools/blender/sheet_diff.py -- work/before_track.png src/track.png
 
-透過の範囲が変わったセルだけを出し、最後に合計を出す。環境変数 ALL=1 で、色だけが変わったセルも出す。
+どちらかの画像が無い・読めない・大きさが違う・比べたセルが 0 のときは、終了コード 0 以外で止まる（#573）。
+透過の範囲が変わったセルだけを出し、最後に合計と比べたセルの数を出す。環境変数 ALL=1 で、色だけが変わったセルも出す。
 汚れのように色だけを意図して変えたときは、透過の範囲の差が 0 であることを見る（輪郭が変わっていない）。
 """
 import os, sys
 import bpy
 import numpy as np
 
-a = sys.argv[sys.argv.index("--") + 1:]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import run_checks  # noqa: E402
+
+a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+if len(a) != 2:
+    raise SystemExit("[diff] 引数は `-- 前.png 後.png` の 2 つ（比べていない）")
+run_checks.require_files(a)
 
 
 def load(p):
@@ -30,6 +37,7 @@ key = lambda x: (x[..., 0] == 231) & (x[..., 1] == 255) & (x[..., 2] == 255)
 kb, kn = key(b), key(n)
 col = (np.abs(b - n).max(-1) > 0) & ~kb & ~kn
 rows, cols = b.shape[0] // 256, b.shape[1] // 256
+run_checks.require_compared(rows * cols, "セル")
 tot_a = tot_c = 0
 for r in range(rows):
     for c in range(cols):
@@ -39,4 +47,4 @@ for r in range(rows):
         tot_c += dc
         if da or (os.environ.get("ALL") and dc):
             print(f"[diff] cell {r},{c}: alpha {da} px, colour {dc} px")
-print(f"[diff] {os.path.basename(a[1])}: alpha differs {tot_a} px, colour differs {tot_c} px")
+print(f"[diff] {os.path.basename(a[1])}: alpha differs {tot_a} px, colour differs {tot_c} px (cells {rows * cols})")

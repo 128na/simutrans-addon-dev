@@ -48,8 +48,16 @@ ap.add_argument("--slots", type=int, default=sheet_settings.SLOTS,
 ap.add_argument("--slot-dir", default=sheet_settings.SLOT_DIR, help="描画の枠を数える共有の場所（環境変数 SHEET_SLOT_DIR）")
 ap.add_argument("--skip-existing", "--resume", action="store_true", dest="skip_existing",
                 help="描き終えた対象を飛ばす（止まった回の続き。描くコードや出力が変わった対象は描き直す。render_done.py。#571）")
+ap.add_argument("--shard", metavar="i/n", help="対象を n 組に分け、i 番目（1 から）だけ描く。先に描く対象（render_after.py）を持つ物を後ろに回し、連続で n 個に割る。組は 1 から順に流す（先に描く対象は同じ組か前の組。後の組にあれば失敗）")
 ap.add_argument("targets", nargs="+")
 args = ap.parse_args()
+if args.shard is not None:
+    try:
+        _i, _n = (int(x) for x in args.shard.split("/"))
+        if not 1 <= _i <= _n:
+            raise ValueError
+    except ValueError:
+        ap.error(f"--shard は i/n（1 <= i <= n の整数）: {args.shard!r}")
 if args.jobs < 1 or args.slots < 1:
     ap.error(f"--jobs と --slots は 1 以上: jobs={args.jobs} slots={args.slots}")
 if args.priority not in ("low", "below_normal", "normal"):  # choices は既定値（SHEET_PRIORITY）を検査しない
@@ -101,6 +109,11 @@ def now_text():
 
 
 after = render_order.load_after(os.path.join(HERE, args.entry))
+if args.shard is not None:
+    args.targets, _late = render_order.shard_targets(args.targets, after, _i, _n)
+    print(f"[render] --shard {_i}/{_n}: {len(args.targets)} 対象（{' '.join(args.targets) or 'なし'}）", flush=True)
+    if _late:  # 並べ方で必ず前の組になるはずだが、念のため（先に描く対象が後の組にあると、古いシートを読む）
+        raise SystemExit(f"[render] 先に描く対象が後の組にある: {' '.join(_late)}")
 os.makedirs(os.path.join(HERE, "work"), exist_ok=True)
 pool = render_slots.SlotPool(args.slot_dir, args.slots)
 jobbed = render_slots.kill_children_with_parent()

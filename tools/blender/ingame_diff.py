@@ -1,7 +1,7 @@
 """ゲーム画面と、シートのセルを同じ位置・順番で貼った「予想図」を比べ、違う画素に印を付ける。
 
 使い方（アドオンのディレクトリで）:
-    blender -b --factory-startup --python ../../tools/blender/ingame_diff.py -- 画面.png シート名 タイル一覧.txt 出力.png x,y（jump したタイル）
+    blender -b --factory-startup --python-exit-code 1 --python ../../tools/blender/ingame_diff.py -- 画面.png シート名 タイル一覧.txt 出力.png x,y（jump したタイル）
 
 タイル一覧は ingame/tiles.nut で書き出す（1行に x y z 坂 向き）。画面は等倍（gui.set_zoom(3)）で撮る。
 予想図は画面の地面の上にセルを貼ったもの。セルの透明な画素は画面のまま残す。
@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from compose import IMG, IMG_EXPWY, load  # noqa: E402
 from sheetlib import CELL, TRANSPARENT  # noqa: E402
 from compose import addon_config  # noqa: E402
+import run_checks  # noqa: E402
 
 THRESH = 40
 BITS = {"n": 1, "e": 2, "s": 4, "w": 8}
@@ -85,8 +86,11 @@ def locate(game, cl, guess, rng=80):
 
 
 def main():
-    args = sys.argv[sys.argv.index("--") + 1:]
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if len(args) != 5:
+        raise SystemExit("[diff] 引数は `-- 画面.png シート名 タイル一覧.txt 出力.png x,y` の 5 つ（比べていない）")
     shot, name, tiles_path, out_path = args[:4]
+    run_checks.require_files([shot, tiles_path, os.path.join(os.getcwd(), "src", name + ".png")])
     # 撮る前に gui.jump で画面の中央へ動かしたタイル。位置合わせの見当に使う
     jx, jy = (int(v) for v in args[4].split(","))
     game = load(shot).astype(int)
@@ -99,6 +103,7 @@ def main():
             tiles.append(tuple(int(v) for v in p))
     tiles = [(x, y, z, sl, d, candidates(sl, d, img)) for x, y, z, sl, d in tiles]
     tiles = [t for t in tiles if t[5]]
+    run_checks.require_compared(len(tiles), "タイル")
     # 位置合わせ: 形が一つに決まるタイル（カーブ・行き止まり・分岐）。直線は道に沿ってずらしても合ってしまう
     H, W = game.shape[:2]
     xs = [t[0] for t in tiles]
@@ -148,13 +153,15 @@ def main():
         if y0 < y1 and x0 < x1:
             covered[y0:y1, x0:x1] |= paste_mask[y0 - y:y1 - y, x0 - x:x1 - x]
         del cov
+    # 全部のタイルが画面の外（位置合わせの誤り）なら、0 px と出さない（#573）。範囲は下で除く帯の内側
+    run_checks.require_compared(int(covered[56:-48, 16:-16].sum()), "画素")
     diff = np.abs(game - pred).sum(-1) >= THRESH
     # 画面の上下の帯（ツールバー・状態表示）と、その近くは除く（端で切れたタイルは、カーブと斜めの絵の選び分けを誤る）
     diff[:56] = False
     diff[-48:] = False
     diff[:, :16] = False
     diff[:, -16:] = False
-    print(f"[diff] {name}: {int(diff.sum())} px")
+    print(f"[diff] {name}: {int(diff.sum())} px (tiles {len(tiles)})")
     # 形の欠け・出っ張り: 上下左右の4画素のうち3つ以上と、自分の覆われ方が違う画素
     c = covered.astype(int)
     nb = np.zeros_like(c)

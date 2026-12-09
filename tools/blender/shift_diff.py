@@ -1,7 +1,7 @@
 """2 枚の画面を、片方をずらして比べ、物（背景と違う画素）の差を数える。高架の絵が地上の絵と同じかを確かめるのに使う
 （高架は地上より 2 段上に描かれるので、同じ場所へ飛んで撮った画面では上へずれる。pak128 の等倍では 32px）。
 
-使い方: blender -b --factory-startup --python ../../tools/blender/shift_diff.py -- 出力のフォルダ dx,dy 背景.png a1.png b1.png [a2.png b2.png ...]
+使い方: blender -b --factory-startup --python-exit-code 1 --python ../../tools/blender/shift_diff.py -- 出力のフォルダ dx,dy 背景.png a1.png b1.png [a2.png b2.png ...]
     背景は、同じ倍率で何も無い所へ飛んで撮った画面（平らな草や雪は、どこへ飛んでも画面の同じ位置に同じ模様が出る）。
     b を (dx, dy) だけずらして a と比べる（b の (x - dx, y - dy) を a の (x, y) と比べる）。dy が正なら b の絵が a より上にある。
     物の画素は、背景と RGB のどれかが 0.02 を超えて違う画素。差は、片方だけに物がある画素と、両方に物があって色が 0.06 を超えて違う画素。
@@ -16,7 +16,13 @@ import sys
 import bpy
 import numpy as np
 
-a = sys.argv[sys.argv.index("--") + 1:]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import run_checks  # noqa: E402
+
+a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+if len(a) < 5 or len(a) % 2 == 0:
+    raise SystemExit("[diff] 引数は `-- 出力のフォルダ dx,dy 背景.png a1.png b1.png ...`（a と b の組が無いか、片方が無い。比べていない）")
+run_checks.require_files(a[2:])
 out_dir = a[0]
 dx, dy = map(int, a[1].split(","))
 pairs = a[3:]
@@ -57,3 +63,4 @@ for k in range(0, len(pairs), 2):
     o.filepath_raw = os.path.abspath(os.path.join(out_dir, name))
     o.file_format = "PNG"
     o.save()
+print("[diff] compared %d pairs" % (len(pairs) // 2))

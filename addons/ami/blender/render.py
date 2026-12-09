@@ -1,6 +1,10 @@
 """AMI のシートの入口。アドオンのディレクトリで Blender から動かす:
 
-    blender -b --factory-startup --python blender/render.py [-- 対象名 ...]
+    blender -b --factory-startup --python-exit-code 1 --python blender/render.py [-- 対象名 ...]
+
+`--` を付けなければ全部を描く。`--` の後に置けるのは対象の名前だけで、ほかの指定は環境変数で渡す（SHEET_ONLY・SHEET_LAYOUT など）。
+`--` の後が空・名前でない引数・知らない名前は、何も描かずに終了コード 0 以外で止まる（pak の大きさによらず同じ。#573）。
+`--python-exit-code 1` は `--python` より前に置く（無いと、描く途中の例外で終了コードが 0 になる）。
 
 描画の道具は tools/blender/sheetlib/。ここには AMI のシートの設定（描き分け・シート名）だけを置く
 （共通とアドオンの設定の分け方は tools/README.md）。dat は blender/ami_dat.py、pak は build.py。
@@ -48,6 +52,7 @@ AMI_DIR = os.path.dirname(_HERE)
 sys.path.insert(0, AMI_DIR)
 import catalog  # noqa: E402
 import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
+import run_checks  # noqa: E402  対象の引数の確かめ（#573）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
 from sheet_dims import UNIT_M, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
@@ -1157,7 +1162,7 @@ if __name__ == "__main__":
         _lost = [t for t in catalog.SCALED_TARGETS if t not in SHEETS]
         if _lost:
             raise SystemExit(f"[render] src/ に絵があるが render.py の SHEETS に無い（SHEETS に足すか、catalog.SCALED_EXCLUDED に理由を付けて書く）: {' '.join(_lost)}")
-        _asked = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+        _asked = run_checks.asked_targets(sys.argv) or []  # `--` が無ければ全部。後が空・名前でない引数はここで止まる（#573）
         _bad = [t for t in _asked if t not in catalog.SCALED_TARGETS]
         if _bad:
             raise SystemExit(f"[render] pak{R.sheet_settings.PAK_SIZE} で描けない対象（catalog.SCALED_TARGETS に無い。組まない物か、壁の単独の名前は基盤の版と一緒に描かれる）: {' '.join(_bad)}")
