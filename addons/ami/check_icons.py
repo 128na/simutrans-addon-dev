@@ -1,6 +1,8 @@
 """アイコン・カーソルの参照先の検査（#97）。check.sh が呼ぶ。Python の標準ライブラリだけで動く（CI に numpy・Blender は無い）。
 
-    python -X utf8 check_icons.py [src のディレクトリ]
+    python -X utf8 check_icons.py [src のディレクトリ] [--shard i/n] [--only 名前…] [--cross]
+
+引数なしは全部を 1 本で流す。長いとき（256 で約 850 秒）は、--shard 1/n … n/n と --cross を 1 本ずつ流す。それらを合わせた結果は 1 本で流した結果と同じ（#591）。
 
 #25 で、次の 1〜3 の誤りを目で見て見つけた。同じ種類の誤りを機械的に見つける（4 は #141、5 は #287、6 は #330 で足した）。
 
@@ -26,6 +28,7 @@
 
 意図して共有・借用するものは、下の SHARE_SUFFIX と BG_BORROW に書く。意図して offset が違うものは CURSOR_OFFSET_ALLOW に書く。
 """
+import argparse
 import glob
 import os
 import re
@@ -117,10 +120,11 @@ NO_TOOL_OBJS = {"crossing"}
 STAMP_SUFFIX = ".icon_sources.txt"  # blender/icons.py と同じ
 
 
-def check_sources(src, objs, skipped_names=()):
+def check_sources(src, objs, skipped_names=(), mine=lambda name: True, whole=True):
     """icons.py が <シート>.icon_sources.txt に控えた、ほかのシートの絵のセルの sha256 を、今のシートと比べる。
     控えが要る物（expected_sources）に控えがあり、控えのセルが今の dat の指すセルか、も見る。
-    skipped_names は、シートが無くて飛ばした物（CHECK_SKIP_MISSING）の名前。その控えの行は見ない"""
+    skipped_names は、シートが無くて飛ばした物（CHECK_SKIP_MISSING）の名前。その控えの行は見ない。
+    mine(名前) は、その物の検査をこの流しが受け持つか（分けて流すとき。dat に無い物の行は全体の検査の受け持ち）"""
     errors, cache, stamped = [], {}, {}
     names = {o["name"] for o in objs}
     for path in sorted(glob.glob(os.path.join(src, "*" + STAMP_SUFFIX))):
@@ -130,10 +134,13 @@ def check_sources(src, objs, skipped_names=()):
                 continue
             t = line.split()
             if len(t) != 6 or t[1] not in ("icon", "cursor") or not t[3].isdigit() or not t[4].isdigit():
-                errors.append(f"{stamp}: 控えの行の形が違う（物 icon|cursor 絵のシート 行 列 sha256）: {line.strip()}")
+                if whole:  # どの物の行か分からないので、全体の検査の受け持ち
+                    errors.append(f"{stamp}: 控えの行の形が違う（物 icon|cursor 絵のシート 行 列 sha256）: {line.strip()}")
                 continue
             name, kind, sheet, row, col, digest = t[0], t[1], t[2], int(t[3]), int(t[4]), t[5]
             if name in skipped_names:
+                continue
+            if not mine(name):
                 continue
             if name not in names:
                 errors.append(f"{stamp}: dat に無い物 {name} の行がある。blender/icons.py を流し直す")
@@ -153,6 +160,8 @@ def check_sources(src, objs, skipped_names=()):
                 errors.append(f"{name} の {kind} が、今の {sheet} のセル {row}.{col} から作られていない。"
                               f"絵のシートを描き直したら blender/icons.py を流し直す")
     for (name, kind), cells in expected_sources(objs).items():
+        if not mine(name):
+            continue
         got = stamped.get((name, kind))
         if not got:
             errors.append(f"{name}: {kind} を作ったほかのシートの絵の控え（<シート>{STAMP_SUFFIX}）が無い。blender/icons.py を流し直す")
@@ -162,14 +171,14 @@ def check_sources(src, objs, skipped_names=()):
     return errors
 
 
-def check_catenary_tracks(objs):
+def check_catenary_tracks(objs, mine=lambda name: True):
     """架線・電化の全部に、下に見せる軌道（catalog.catenary_track）があるか（#549）。twin（斜めだけ）と提供用の物は除く。
     対応を書き忘れた・消した物は、icons.py も控えも軌道なしでそろうので、控えの比べでは気づけない"""
     names = {o["name"] for o in objs}
     errors = []
     for o in objs:
         name = o["name"]
-        if o["keys"].get("own_waytype") != "electrified_track" or name.endswith(("_twin_catenary", SHARE_SUFFIX)):
+        if o["keys"].get("own_waytype") != "electrified_track" or name.endswith(("_twin_catenary", SHARE_SUFFIX)) or not mine(name):
             continue
         track = catenary_track(name)
         if track not in names:
@@ -213,7 +222,7 @@ def expected_sources(objs):
 CELLS_SUFFIX = ".icon_cells.txt"  # blender/icons.py と同じ
 
 
-def check_written(src, targets, skipped_names=()):
+def check_written(src, targets, skipped_names=(), mine=lambda name: True, whole=True):
     """icons.py が <シート>.icon_cells.txt に控えた、書いたアイコン・カーソルのセルの sha256 を、今のシートと比べる（#330）。
     targets は (物, キー, セル) の並び。どの物にも控えの行があり、行のセルが dat の指すセルで、sha256 が今のセルと同じでなければならない。
     控えの無い物・違う物は、icons.py を流さずに描いたシート（render_icon の仮のアイコン・仮のカーソルのまま）か、描き直した後に流し忘れた物。
@@ -226,10 +235,12 @@ def check_written(src, targets, skipped_names=()):
                 continue
             t = line.split()
             if len(t) != 5 or t[1] not in ("icon", "cursor") or not t[2].isdigit() or not t[3].isdigit():
-                errors.append(f"{sheet}{CELLS_SUFFIX}: 控えの行の形が違う（物 icon|cursor 行 列 sha256）: {line.strip()}")
+                if whole:
+                    errors.append(f"{sheet}{CELLS_SUFFIX}: 控えの行の形が違う（物 icon|cursor 行 列 sha256）: {line.strip()}")
                 continue
             if (t[0], t[1]) in rows_of:  # セルが別のシートへ移った後、前のシートを流し直していない（icons.py の全部の流しで消える）
-                errors.append(f"{t[0]} の {t[1]} の行が {rows_of[(t[0], t[1])][0]}{CELLS_SUFFIX} と {sheet}{CELLS_SUFFIX} の両方にある。"
+                if mine(t[0]):
+                    errors.append(f"{t[0]} の {t[1]} の行が {rows_of[(t[0], t[1])][0]}{CELLS_SUFFIX} と {sheet}{CELLS_SUFFIX} の両方にある。"
                               f"blender/icons.py（全部）を流し直す")
                 continue
             rows_of[(t[0], t[1])] = (sheet, int(t[2]), int(t[3]), t[4])
@@ -238,9 +249,11 @@ def check_written(src, targets, skipped_names=()):
         name = o["name"][:-len(SHARE_SUFFIX)] if o["name"].endswith(SHARE_SUFFIX) else o["name"]
         want[(name, key)] = cell
     for (name, key), (sheet, r, c, _) in sorted(rows_of.items()):
-        if (name, key) not in want and name not in skipped_names:
+        if (name, key) not in want and name not in skipped_names and mine(name):
             errors.append(f"{sheet}{CELLS_SUFFIX}: dat に無い物 {name} の {key} の行がある。blender/icons.py を流し直す")
     for (name, key), cell in sorted(want.items()):
+        if not mine(name):
+            continue
         got = rows_of.get((name, key))
         if got is None:
             errors.append(f"{name}: {key} を icons.py が書いた控え（<シート>{CELLS_SUFFIX}）が無い。描画の仮の絵のままか、"
@@ -266,12 +279,12 @@ def check_written(src, targets, skipped_names=()):
     return errors
 
 
-def check_cursor_offsets(objs):
+def check_cursor_offsets(objs, mine=lambda name: True):
     """cursor= の offset が、同じ dat のほかの絵のキー（icon 以外のセルの参照）の offset と同じか（#287）"""
     errors = []
     for o in objs:
         cursor = o["keys"].get("cursor")
-        if cursor is None or not cell_of(cursor) or o["name"] in CURSOR_OFFSET_ALLOW:
+        if cursor is None or not cell_of(cursor) or o["name"] in CURSOR_OFFSET_ALLOW or not mine(o["name"]):
             continue
         want = offset_of(cursor)
         got = {}
@@ -287,20 +300,69 @@ def check_cursor_offsets(objs):
     return errors
 
 
-def main(src):
+def unit_of(obj):
+    """分けて流すときの単位（対象の名前）= 物を書いた dat のファイル名の拡張子なし。render_parallel.py の対象の名前と同じ"""
+    return os.path.splitext(obj["file"])[0]
+
+
+def base_name(name):
+    return name[:-len(SHARE_SUFFIX)] if name.endswith(SHARE_SUFFIX) else name
+
+
+def pick_units(all_objs, shard, only):
+    """分けて流す単位（dat の名前）の集合。shard は (i, n) か None、only は名前（単位か物）の並びか None。どちらも無ければ None（全部）。
+    --shard は、単位を名前順に並べて連続で n 個に割った i 番目（連続で割る式は render_order.shard_targets と同じ。先に描く対象は無いので並べ替えない）。両方あれば、その共通部分"""
+    if shard is None and not only:
+        return None
+    units = sorted({unit_of(o) for o in all_objs})
+    picked = set(units)
+    if shard is not None:
+        i, n = shard
+        picked = set(units[(i - 1) * len(units) // n:i * len(units) // n])
+    if only:
+        by_name = {o["name"]: unit_of(o) for o in all_objs}
+        want = set()
+        for name in only:
+            if name in units:
+                want.add(name)
+            elif name in by_name or base_name(name) in by_name:
+                want.add(by_name.get(base_name(name)) or by_name[name])
+            else:
+                raise SystemExit(f"--only の名前が dat の名前にも物の名前にも無い: {name}")
+        picked &= want
+    return picked
+
+
+def main(src, shard=None, only=None, cross=False):
+    """shard・only で分けると、その単位（dat）の物だけを検査する。全体にまたがる検査（背景色の組・dat に無い物の控えの行・
+    飛ばした物の数）は、分けた流しでは見ず、cross=True（--cross）の流しだけが見る。分けた流しと --cross の流しの結果を合わせると、
+    引数なしで 1 本で流した結果と同じになる（引数なしは全部）"""
     all_objs = read_dats(src)
     objs, skipped = drop_missing(src, all_objs)
     skipped_names = {o["name"] for o in all_objs} - {o["name"] for o in objs}
+    picked = pick_units(all_objs, shard, only)
+    if picked is None and cross:  # --cross だけ: 物ごとの検査は受け持たない
+        picked = set()
+    filtered = picked is not None
+    cross = cross or not filtered
+    unit_by_name = {o["name"]: unit_of(o) for o in all_objs}
     errors = []
+
+    def base_of(name):
+        return name[:-len(SHARE_SUFFIX)] if name.endswith(SHARE_SUFFIX) else name
+
+    def mine(name):
+        """この流しが、物 name の検査を受け持つか。提供用の物（<物><SHARE_SUFFIX>）は <物> の単位。dat に無い物は全体の検査の受け持ち"""
+        if not filtered:
+            return True
+        unit = unit_by_name.get(base_of(name)) or unit_by_name.get(name)
+        return unit in picked if unit else cross
     users = {}  # セル → [(名前, キー)]
     for o in objs:
         for k, v in o["keys"].items():
             cell = cell_of(v)
             if cell:
                 users.setdefault(cell, []).append((o["name"], k))
-
-    def base_of(name):
-        return name[:-len(SHARE_SUFFIX)] if name.endswith(SHARE_SUFFIX) else name
 
     # 1. セルの重なり（セルごとに 1 件）。共有してよいのは、<物> と <物><SHARE_SUFFIX> の同じキーだけ
     targets = []  # (物, キー, セル)
@@ -311,61 +373,78 @@ def main(src):
             continue
         for key in ("icon", "cursor"):
             if key not in o["keys"]:
-                errors.append(f"{o['name']}（{o['file']}）: {key} が無い")
+                if mine(o["name"]):
+                    errors.append(f"{o['name']}（{o['file']}）: {key} が無い")
                 continue
             cell = cell_of(o["keys"][key])
             if not cell:
-                errors.append(f"{o['name']}（{o['file']}）: {key} の値がセルの参照でない: {o['keys'][key]}")
+                if mine(o["name"]):
+                    errors.append(f"{o['name']}（{o['file']}）: {key} の値がセルの参照でない: {o['keys'][key]}")
                 continue
             targets.append((o, key, cell))
             if cell in reported or len({(base_of(n), k) for n, k in users[cell]}) == 1:
                 continue
             reported.add(cell)
+            if not mine(users[cell][0][0]):  # 重なりは、そのセルを最初に指す物の受け持ち
+                continue
             who = "・".join(f"{n} の {k}" for n, k in users[cell][:5]) + ("ほか" if len(users[cell]) > 5 else "")
             errors.append(f"セル {fmt(cell)} を {len(users[cell])} か所が指している（{who}）。"
                           f"icon・cursor のセルはその物だけが指す（icons.py が書くと、相手の絵が消えるか、同じアイコンになる）")
 
-    # 2. 絵の有無（シートごとに、要る行までだけ読む）
+    # 2. 絵の有無（シートごとに、要る行までだけ読む）。分けて流すときは、受け持つ物と、全体の検査（背景色）が要る物のシートだけ読む
+    wanted = [(t, mine(t[0]["name"])) for t in targets]
+    sheet_owner = {}  # シート → そのシートを最初に指す物（シートが無い・大きさが違う、の受け持ち）
+    for o, _, (sheet, _, _) in targets:
+        sheet_owner.setdefault(sheet, o["name"])
     need = {}
-    for _, _, (sheet, r, _) in targets:
-        need[sheet] = max(need.get(sheet, 0), (r + 1) * CELL)
+    for (_, _, (sheet, r, _)), own in wanted:
+        if own or cross:
+            need[sheet] = max(need.get(sheet, 0), (r + 1) * CELL)
     sheets = {}
     for sheet, nrows in need.items():
         path = os.path.join(src, sheet + ".png")
+        report = mine(sheet_owner[sheet])
         if not os.path.exists(path):
-            errors.append(f"シートが無い: {sheet}.png")
+            if report:
+                errors.append(f"シートが無い: {sheet}.png")
             continue
         sheets[sheet] = read_rows(path, nrows)
         bad = size_error(path, *sheets[sheet][:2])
         if bad:
-            errors.append(bad)
+            if report:
+                errors.append(bad)
             del sheets[sheet]
     hues = {}  # 名前 → (色相, 色を比べる waytype)
-    for o, key, cell in targets:
+    for (o, key, cell), own in wanted:
         sheet, r, c = cell
         if sheet not in sheets:
             continue
         w, h, rows = sheets[sheet]
         if (c + 1) * CELL > w or (r + 1) * CELL > h:
-            errors.append(f"{o['name']}: {key} のセル {fmt(cell)} がシート（{w}x{h}）の外")
+            if own:
+                errors.append(f"{o['name']}: {key} のセル {fmt(cell)} がシート（{w}x{h}）の外")
             continue
         x0, y0 = c * CELL, r * CELL
         if key == "icon":
+            if not (own or cross):
+                continue  # 受け持たない物の行は、読んでいないことがある（同じシートの下の行を別の dat の物が指すとき）
             empty = sum(1 for y in range(ICON) for x in range(ICON) if pixel(rows, x0 + x, y0 + y) == TRANSPARENT)
             if empty:
-                errors.append(f"{o['name']}: icon のセル {fmt(cell)} の左上 {ICON}px に、透明な画素が {empty} ある（アイコンが描かれていない）")
+                if own:
+                    errors.append(f"{o['name']}: icon のセル {fmt(cell)} の左上 {ICON}px に、透明な画素が {empty} ある（アイコンが描かれていない）")
                 continue
             hh = background_hue(rows, r, c)
             if hh is None:
-                errors.append(f"{o['name']}: icon のセル {fmt(cell)} の背景に色が無い")
+                if own:
+                    errors.append(f"{o['name']}: icon のセル {fmt(cell)} の背景に色が無い")
                 continue
             hues[o["name"]] = (hh, BG_BORROW.get(o["name"], o["waytype"]))
-        else:
+        elif own:
             if all(pixel(rows, x0 + x, y0 + y) == TRANSPARENT for y in range(CELL) for x in range(CELL)):
                 errors.append(f"{o['name']}: cursor のセル {fmt(cell)} が空")
 
-    # 3. 背景色（waytype の違う物どうしで、色相が近すぎないか。組ごとに 1 件にまとめる）
-    names = sorted(hues)
+    # 3. 背景色（waytype の違う物どうしで、色相が近すぎないか。組ごとに 1 件にまとめる）。全部のアイコンを比べるので、全体の検査（--cross）が受け持つ
+    names = sorted(hues) if cross else []
     clash = {}
     for i, a in enumerate(names):
         for b in names[i + 1:]:
@@ -379,28 +458,51 @@ def main(src):
                       f"差の下限 {HUE_MIN_DIFF} 度）。意図して借りる色なら check_icons.py の BG_BORROW に書く")
 
     # 4. ほかのシートの絵から作ったアイコン・カーソルが、今の絵のシートから作られているか（#141）
-    errors += check_sources(src, objs, skipped_names)
-    errors += check_catenary_tracks(all_objs)
+    errors += check_sources(src, objs, skipped_names, mine, cross)
+    errors += check_catenary_tracks(all_objs, mine)
 
     # 5. cursor= の offset が絵と同じか（#287。シートの有無に関わらないので、飛ばした物も含めた全部を見る）
-    errors += check_cursor_offsets(all_objs)
+    errors += check_cursor_offsets(all_objs, mine)
 
     # 6. アイコン・カーソルのセルが、icons.py が書いた物のままか（#330。描画の仮の絵のままの物を見つける）
-    errors += check_written(src, targets, skipped_names)
+    errors += check_written(src, targets, skipped_names, mine, cross)
 
-    n = len(objs)
-    if skipped and not n:  # 絵のある物が 1 つも無い（dat の綴りやシートの名前が崩れて、全部飛ばされた）なら、通さない
+    n = sum(1 for o in objs if mine(o["name"]))
+    scope = ""  # 分けた流しだけ、受け持ちを書く（引数なしの出力は変えない）
+    if filtered:
+        scope = f"。分けた流し: {len(picked)} 単位{'・全体の検査' if cross else ''}"
+    if cross and skipped and not objs:  # 絵のある物が 1 つも無い（dat の綴りやシートの名前が崩れて、全部飛ばされた）なら、通さない
         errors.append(f"CHECK_SKIP_MISSING で、シートのある物が 1 つも残らなかった（{skipped} 物を飛ばした）")
     if errors:
         for e in errors:
             print(e)
-        print(f"{'::error::' if os.environ.get('GITHUB_ACTIONS') else ''}アイコン・カーソルの検査で {len(errors)} 件（{n} 物）")
+        print(f"{'::error::' if os.environ.get('GITHUB_ACTIONS') else ''}アイコン・カーソルの検査で {len(errors)} 件（{n} 物{scope}）")
         return 1
     gone = sorted(skipped_names)
     note = f"。シートの無い {skipped} 物は飛ばした（{' '.join(gone[:4])}{'…' if len(gone) > 4 else ''}）" if skipped else ""
-    print(f"アイコン・カーソルの検査は通った（{n} 物・{len(need)} シート{note}）")
+    print(f"アイコン・カーソルの検査は通った（{n} 物・{len(need)} シート{scope}{note}）")
     return 0
 
 
+def parse_shard(text):
+    try:
+        i, n = (int(x) for x in text.split("/"))
+        if not 1 <= i <= n:
+            raise ValueError
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"i/n（1 <= i <= n の整数）: {text!r}")
+    return i, n
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else SRC))
+    ap = argparse.ArgumentParser(description="アイコン・カーソルの参照先の検査。引数なしは全部を 1 本で流す")
+    ap.add_argument("src", nargs="?", default=SRC, help="src のディレクトリ")
+    ap.add_argument("--shard", type=parse_shard, metavar="i/n",
+                    help="dat の名前（対象）を名前順に並べて連続で n 個に割り、i 番目（1 から）の物だけ検査する（連続で割る式は render_parallel.py の --shard と同じ）。--only に提供用の物（__ex_donor）を渡すと、元の物の単位になる。"
+                         "全体にまたがる検査は見ない（--cross）")
+    ap.add_argument("--only", nargs="+", metavar="名前", help="dat の名前（対象）か物の名前で、検査する物を絞る（--shard との共通部分）")
+    ap.add_argument("--cross", action="store_true",
+                    help="全体にまたがる検査（アイコンの背景色の組・dat に無い物の控えの行・飛ばした物の数）も見る。"
+                         "--shard・--only が無ければ、これだけを見る。分けた流しは全体の検査を見ないので、全部をそろえるなら --cross を 1 本足す")
+    args = ap.parse_args()
+    sys.exit(main(args.src, shard=args.shard, only=args.only, cross=args.cross))

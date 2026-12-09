@@ -80,6 +80,17 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | `icons.py` と `ICONS_CONFIG` | [icons.md の「ほかのアドオンから使う」](../addons/ami/docs/objects/icons.md#ほかのアドオンから使う532)（pak256 はまだ使っていない） |
 | 手本にする物の名前 | `ami_road_local`・`ami_road_trunk`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_rail_ballast`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_pier_rail`・`ami_pier_road`・`ami_canal`・`ami_monorail_straddle`（`_elev_center`・`_tunnel`）・`ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary`・`ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` |
 
+### `addons/ami/` の検査
+
+| 口 | 使い方 |
+|---|---|
+| `check_icons.py [src のディレクトリ]`（[#591](https://github.com/128na/simutrans-addon-dev/issues/591)） | アイコン・カーソルの検査。引数なしは全部を 1 本で流す。終了コードは 0 = 通った・1 = 落ちた（出力の形は変えない） |
+| `check_icons.py --shard i/n` | dat の名前（対象。`render_parallel.py` の対象の名前と同じ）を名前順に並べて連続で n 個に割り、i 番目（1 から）の物だけ検査する。割る式は `render_parallel.py --shard` と同じ（先に描く対象の並べ替えは無い）。全体にまたがる検査は見ない（`--shard` だけでは全部をそろえたことにならない） |
+| `check_icons.py --only 名前…` | dat の名前か物の名前で絞る。`--shard` と一緒なら共通部分。知らない名前は終了コード 1 で止まる |
+| `check_icons.py --cross` | 全体にまたがる検査（アイコンの背景色の組・dat に無い物の控えの行・飛ばした物の数）。`--shard`・`--only` が無ければ、これだけを見る |
+
+分けて流すときは `--shard 1/n` … `--shard n/n` と `--cross` を 1 本ずつ流す。全部の終了コードが 0 なら 1 本の流しが 0 のときで、出るエラーの行の合計も 1 本のときと同じ（行は重ならない）。`--cross` は全部のアイコンの上の行を読むので、`--shard` 1 本より重い。
+
 ## 口でない所の差し替え
 
 pak256 が中の物を差し替えている所。ここに挙げた中の名前は口にしない。
