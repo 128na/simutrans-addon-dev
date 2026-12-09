@@ -82,7 +82,7 @@ function lay(w, wo, ox, oy, z) {
 
 function check(name, ox, oy, z) {
   local s = "";
-  if (pin == null) return "[check] " + name + " pin=none\n";
+  if (pin == null) { report += name + " pin=[none]\n"; return "[check] " + name + " pin=none\n"; }
   foreach (k, d in DIRS) {
     // Y は選択肢 4（26〜29）、三方分岐は選択肢 3（31〜34）の同じ向きの T字と比べる
     foreach (row, three in [false, true]) {
@@ -90,8 +90,9 @@ function check(name, ox, oy, z) {
       local want = img(ox + 2 + 6 * d[3], oy + 24 + 4 * (three ? 1 : 0), z);
       local plain = img(ox + 2 + 6 * d[3], oy + 32, z);
       // 読めないとき（-1）は missing を出す（-1 同士を「通常と同じ」と読まない）
-      if (got == -1 || want == -1 || plain == -1) { s += (three ? " 3W" : " Y") + d[0] + "=missing"; continue; }
+      if (got == -1 || want == -1 || plain == -1) { s += (three ? " 3W" : " Y") + d[0] + "=missing"; report += name + " " + (three ? "3W" : "Y") + d[0] + "=[missing]\n"; continue; }
       s += (three ? " 3W" : " Y") + d[0] + "=" + (got == plain ? "plain" : got == want ? "ok" : "got " + got + " want " + want);
+      if (got == plain || got != want) report += name + " " + (three ? "3W" : "Y") + d[0] + "=[" + (got == plain ? "plain" : "got " + got + " want " + want) + "]\n";
     }
   }
   return "[check] " + name + s + "\n";
@@ -113,4 +114,4 @@ foreach (i, pair in WAYS) {
   }
 }
 gui.close_all_windows();
-return (report == "" ? "ok\n" : report) + checks;
+return (report == "" ? "ok\n" : "check\n" + report) + checks;

@@ -5,7 +5,7 @@
 //   G 近い斜め（分け合うタイル）・H 車庫を建てた後に車庫のタイルまで架線を張る
 //   I 道路の丁字・十字の上で、路面軌道だけが曲がる（道路の組だけ。#393）
 // 電車（V）: 輪の外の直線の西の端に路面軌道の車庫を建て、電化の要る路面電車を 1 編成入れて、東の端と車庫の前を往復させる（出すのは .sh の CAPTURE）。
-// 返り値の先頭が ok なら全部敷けた。[check] の行は、電化されたか（elec）と、使った車両
+// 返り値の先頭が ok なら全部敷けて期待どおり（違えば check）。[check] の行は、電化されたか（elec）と、使った車両
 local TRAM = "ami_tram";
 local CAT = "ami_tram_catenary";
 local DEPOT = "ami_tram_depot";
@@ -87,6 +87,7 @@ foreach (ui, under in UNDER) {
   report += r("H catenary", command_x.build_wayobj(pl, c(22, 12), c(27, 12), wo));
   local hway = square_x(ox + 22, oy + 12).get_ground_tile().get_way(wt_rail);
   checks += "[check] depot-after (" + (ox + 22) + "," + (oy + 12) + ")=" + (hway == null ? "-" : (hway.is_electrified() ? "elec" : "NG")) + "\n";
+  if (hway == null || !hway.is_electrified()) report += "depot-after (" + (ox + 22) + "," + (oy + 12) + ")=[not electrified]\n";
 
   // I 路面軌道だけが曲がる交差点: 道路は丁字（西側の組）と十字（東側の組）
   if (u != null) {
@@ -124,6 +125,7 @@ foreach (ui, under in UNDER) {
   foreach (p in [[1, 0], [5, 1], [3, 8], [11, 6], [0, y], [6, y]]) {
     local way = square_x(ox + p[0], oy + p[1]).get_ground_tile().get_way(wt_rail);
     elec += " (" + (ox + p[0]) + "," + (oy + p[1]) + ")=" + (way == null ? "-" : (way.is_electrified() ? "elec" : "NG"));
+    if (way == null || !way.is_electrified()) report += "catenary (" + (ox + p[0]) + "," + (oy + p[1]) + ")=[not electrified]\n";
   }
   checks += "[check] " + tag + elec + "\n";
 }
