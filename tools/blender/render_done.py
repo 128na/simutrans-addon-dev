@@ -13,7 +13,8 @@ import os
 
 LOG_ENV = "SHEET_FILE_LOG"
 # 出力を変えない環境変数（描く並べ方・場所の指定）
-IGNORED_ENV = {"SHEET_JOBS", "SHEET_SLOTS", "SHEET_SLOT_DIR", "SHEET_PRIORITY", "SHEET_BLENDER", LOG_ENV}
+IGNORED_ENV = {"SHEET_JOBS", "SHEET_SLOTS", "SHEET_SLOT_DIR", "SHEET_PRIORITY", "SHEET_BLENDER", LOG_ENV,
+               "AMI_REPO", "AMI_SRC_LOCK"}  # AMI_ の 2 つは、道具の場所とロックの受け渡し
 
 
 def file_sha(path):
@@ -94,26 +95,33 @@ def _middle(addon, path):
 
 
 def read_file_log(addon, log):
-    """控えの行（"w\\t<パス>"・"r\\t<パス>"）から、(印に残すパス, 出力を書いたか)。途中の物（_middle）は数えない"""
-    written, read = set(), set()
+    """控えの行（"w\\t<パス>\\t"・"r\\t<パス>\\t<読んだ時の sha256>"）から、(書いたパスの集まり, {読んだパス: 最初に読んだ時の sha256})。
+    途中の物（_middle）は数えない。無かった物の sha256 は None"""
+    written, read = set(), {}
     if os.path.exists(log):
         with open(log, encoding="utf8", errors="replace") as f:
             for line in f:
-                kind, _, path = line.rstrip("\n").partition("\t")
-                if path:
-                    (written if kind == "w" else read).add(os.path.abspath(path))
-    written = {p for p in written if not _middle(addon, p)}
-    return sorted(written | {p for p in read if not _middle(addon, p)}), bool(written)
+                parts = line.rstrip("\n").split("\t")
+                if len(parts) != 3 or _middle(addon, os.path.abspath(parts[1])):
+                    continue
+                path = os.path.abspath(parts[1])
+                if parts[0] == "w":
+                    written.add(path)
+                else:
+                    read.setdefault(path, parts[2] or None)
+    return written, read
 
 
 def write(folder, target, key, addon):
-    """成功した対象の印を書く。PNG を何も書いていなければ（描いていないかもしれないので）印を置かない。置いたら True"""
-    paths, wrote = read_file_log(addon, os.path.join(folder, target + ".files"))
-    if not wrote:
+    """成功した対象の印を書く。出力の PNG が無ければ（描いていないかもしれないので）印を置かない。置いたら True。
+    書いた物は描き終えた時の中身、読んだだけの物は読んだ時の中身を残す。書いた後に消した物（途中の一時の絵）は数えない"""
+    written, read = read_file_log(addon, os.path.join(folder, target + ".files"))
+    outputs = {p: file_sha(p) for p in written}
+    temporary = {p for p, sha in outputs.items() if sha is None}
+    if len(temporary) == len(outputs):
         return False
-    files = {os.path.relpath(p, addon).replace(os.sep, "/"): file_sha(p) for p in paths}
-    if None in files.values():
-        return False
+    kept = {p: sha for p, sha in {**read, **outputs}.items() if p not in temporary}
+    files = {os.path.relpath(p, addon).replace(os.sep, "/"): sha for p, sha in kept.items()}
     path = os.path.join(folder, target + ".json")
     with open(path + ".tmp", "w", encoding="utf8") as f:
         json.dump({"key": key, "files": files}, f, indent=1)

@@ -146,6 +146,7 @@ from .cells import (  # noqa: F401
     exits_of,
     load_rgba8,
     make_sheet,
+    note_read,
     render_cell,
     render_layers,
     save_rgba,

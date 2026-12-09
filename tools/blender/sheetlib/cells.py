@@ -11,6 +11,8 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+import render_done  # tools/blender/（sheetlib の入口が sys.path に入れる）
+
 from .core import (  # noqa: F401
     ALPHA_THRESHOLD,
     CELL,
@@ -480,11 +482,18 @@ def apply_special(rgb, render, mask):
 
 
 def _note(kind, path):
-    """読み書きした PNG を、SHEET_FILE_LOG のファイルに書き足す（render_parallel.py の「済み」の印。render_done.py。#571）"""
+    """読み書きした PNG を、SHEET_FILE_LOG のファイルに書き足す（render_parallel.py の「済み」の印。render_done.py。#571）。
+    読んだ物は、読む時点の中身の sha256 も残す（後でほかのプロセスが書き換えても、読んだ版が分かる。無ければ空）"""
     log = os.environ.get("SHEET_FILE_LOG")
     if log:
+        sha = (render_done.file_sha(path) or "") if kind == "r" else ""
         with open(log, "a", encoding="utf8") as f:
-            f.write(f"{kind}\t{os.path.abspath(path)}\n")
+            f.write(f"{kind}\t{os.path.abspath(path)}\t{sha}\n")
+
+
+def note_read(path):
+    """読み込みを伴わずに「この PNG の有無と中身で結果が変わる」と控える（icons.py が、無いシートの物を飛ばすとき）"""
+    _note("r", path)
 
 
 def _save_png(img, path):

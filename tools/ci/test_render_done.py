@@ -31,15 +31,59 @@ class RenderDoneTest(unittest.TestCase):
     def key(self, env=None):
         return render_done.input_key(self.addon, "blender/render.py", self.tools, "", "no-blender", env or {})
 
-    def draw(self, target="t", read=("src/road.png", "work/cell.png")):
-        """描いた回のまね: 読み書きの控えと出力を置いて、印を書く"""
+    def draw(self, target="t", read=("src/road.png", "work/cell.png"), output="src/t.png", extra=()):
+        """描いた回のまね: 読み書きの控えと出力を置いて、印を書く。extra は控えに足す (種類, パス, sha)"""
         log = render_done.clear(self.folder, target)
-        lines = [("w", put(self.addon, f"src/{target}.png", "sheet"))]
-        lines += [("w", put(self.addon, "work/cell.png", "in"))]
-        lines += [("r", put(self.addon, p, "in")) for p in read]
+        lines = [("w", put(self.addon, output, "sheet"), "")]
+        lines += [("w", put(self.addon, "work/cell.png", "in"), "")]
+        for p in read:
+            path = put(self.addon, p, "in")
+            lines.append(("r", path, render_done.file_sha(path)))
+        lines += [(k, os.path.join(self.addon, p), sha) for k, p, sha in extra]
         with open(log, "w", encoding="utf8") as f:
-            f.writelines(f"{k}\t{p}\n" for k, p in lines)
+            f.writelines(f"{k}\t{p}\t{sha}\n" for k, p, sha in lines)
         return render_done.write(self.folder, target, self.key(), self.addon)
+
+    def test_read_version_is_the_one_at_read_time(self):
+        # 読んだ後にほかの対象が書き換えたシートは、印を書いた時に中身が合わないので描き直す
+        self.assertTrue(self.draw(read=(), extra=[("r", "src/t_in.png", "old")]))
+        put(self.addon, "src/t_in.png", "new")
+        self.assertFalse(self.done())
+
+    def test_missing_input_stays_done_until_it_appears(self):
+        self.assertTrue(self.draw(read=(), extra=[("r", "src/tunnel.png", "")]))
+        self.assertTrue(self.done())
+        put(self.addon, "src/tunnel.png", "now")
+        self.assertFalse(self.done())
+
+    def test_temporary_sheet_removed_by_the_target_is_ignored(self):
+        extra = [("w", "src/t__glass.png", ""), ("r", "src/t__glass.png", "x")]
+        self.assertTrue(self.draw(extra=extra))
+        self.assertTrue(self.done())
+
+    def test_layout_and_only_outputs_are_checked(self):
+        for output in ("work/layout/t.png", "work256/only/t.png"):
+            self.assertTrue(self.draw(read=(), output=output), output)
+            put(self.addon, output, "other")
+            self.assertFalse(self.done(), output)
+
+    def test_dims_blender_and_scaled_dat_are_in_the_key(self):
+        def key(env=None, blender="no-blender", suffix=""):
+            return render_done.input_key(self.addon, "blender/render.py", self.tools, suffix, blender, env or {})
+
+        dims = put(self.addon, "dims.json", "1")
+        before = key({"SHEET_DIMS": dims})
+        put(self.addon, "dims.json", "2")
+        self.assertNotEqual(key({"SHEET_DIMS": dims}), before)
+        exe = put(self.tools, "..//blender.exe", "1")
+        before = key(blender=exe)
+        put(self.tools, "..//blender.exe", "22")
+        self.assertNotEqual(key(blender=exe), before)
+        put(self.addon, "src256/y.dat", "1")
+        before = key(suffix="256")
+        put(self.addon, "src256/y.dat", "2")
+        self.assertNotEqual(key(suffix="256"), before)
+        self.assertEqual(key({"AMI_REPO": "x"}), key())
 
     def done(self, target="t", env=None):
         return render_done.is_done(self.folder, target, self.key(env), self.addon)

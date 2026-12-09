@@ -168,7 +168,10 @@ try:
                 text = open(log.name, encoding="utf8", errors="replace").read()
                 ok = p.returncode == 0 and "Traceback" not in text
                 if ok:
-                    render_done.write(done_dir, t, done_key, HERE)
+                    try:
+                        render_done.write(done_dir, t, done_key, HERE)
+                    except OSError as e:  # 印が置けないだけ（次の --skip-existing で描き直す）。回は止めない
+                        print(f"[render] {t}: 印を書けない: {e}", flush=True)
                 else:
                     failed.append(t)
                 print(f"[render] {t}: {'ok' if ok else 'FAILED'} ({time.time() - start:.0f}s)"

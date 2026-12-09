@@ -576,6 +576,8 @@ def main(targets=None, own_only=False):
         need = {isheet, csheet} | pkey_sheets | key_sheets(d, ckeys)
         missing = sorted(s for s in need if not os.path.exists(sheet_path(s)))
         if missing:
+            for s in missing:  # シートができたら描き直すように控える（render_done.py。#571）
+                R.note_read(sheet_path(s))
             gone.update(missing)
             gone_names.append(name)
             gone_sheets |= {isheet, csheet}
