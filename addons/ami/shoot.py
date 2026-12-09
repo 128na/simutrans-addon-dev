@@ -30,7 +30,7 @@
   3. 組む: 128 は build.py、256 は SHEET_PAK_SIZE=256 で ami_dat.py と build.py（シートの無い dat は組まない BUILD_SKIP_MISSING=1。
      2 で絵が揃っていると確かめたので、欠けのまま撮ることはない）。ラウンドの鍵は round.py <鍵>（rounds/ にラウンドの pak）。
      組んだ pak が絵より新しいことも確かめる。
-  4. 撮る: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。256 は pak256poc の
+  4. 撮る（--stop-vehicles <秒> で、見本の車両を止めて撮る。#614）: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。256 は pak256poc の
      ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。起動の前に、そのポートが空くまで待つ（#606。
      前の回のゲームが閉じきる前に次の回を流しても「ポート使用中」で止まらない）。待っても空かないときは、使っているプロセスを出して止まる。
 最後に、各手順の時刻と撮った画像の場所を出す（PR に書く流した記録の元）。ゲームのログは work/shoot_<ポート>.log。
@@ -42,6 +42,7 @@ import contextlib
 import glob
 import io
 import json
+import math
 import os
 import re
 import socket
@@ -221,6 +222,10 @@ def self_test():
                 f.write(text)
             if has_suffix_line(nut) != want:
                 sys.exit(f"shoot.py --self-test: has_suffix_line({text!r}) != {want}")
+    # --stop-vehicles の値（#614）: 渡さない・0・小数・上限は正しい。負・上限超え・nan・inf は誤り
+    for v, bad in ((None, False), (0.0, False), (12.5, False), (600.0, False), (-1.0, True), (601.0, True), (float("nan"), True), (float("inf"), True)):
+        if bool(stop_vehicles_error(v)) != bad:
+            sys.exit(f"shoot.py --self-test: stop_vehicles_error({v!r}) の判定が違う")
     # 本物の nut（#612）: 名前の末尾を替える行がある見本と、無い見本
     for name, want in (("marking_sample", True), ("scenic_sample", True), ("surface_sample", False), ("embankment_sample", False)):
         if has_suffix_line(os.path.join(HERE, "ingame", name + ".nut")) != want:
@@ -287,6 +292,13 @@ def code_mtime(family=None):
                     if m > best:
                         best, who = m, os.path.relpath(p, REPO)
     return best, who
+
+
+def stop_vehicles_error(sec):
+    """--stop-vehicles の値の検査（#614）。None（渡さない）は正しい。誤りなら理由、正しければ空を返す"""
+    if sec is None or (math.isfinite(sec) and 0 <= sec <= 600):
+        return ""
+    return "--stop-vehicles は 0 以上 600 以下の秒数"
 
 
 def has_suffix_line(nut_path):
@@ -361,6 +373,7 @@ def main():
     ap.add_argument("--seasons", help="SEASONS（例 temperate:20:20 snow:276:20）")
     ap.add_argument("--pak", help="ゲームに入れる pak（既定は dist/ami.pak か dist256/ami.pak）")
     ap.add_argument("--pakset-src", help="256: pak256poc の場所（ジャンクションにする）")
+    ap.add_argument("--stop-vehicles", type=float, metavar="秒", help="車両を止めて撮る（#614）。見本を敷いて SETTLE（5 秒）の後、さらにこの秒数走らせてから debug.set_game_speed(0) で（本体は 0 を 1 にするので等速の 1/16 に）落とし、撮り終えたら等速に戻す。前後で同じ秒数なら車両はほぼ同じ位置に止まる")
     ap.add_argument("--out", help="撮った画像の場所（既定 work/shoot<大きさ>）")
     a = ap.parse_args()
 
@@ -380,6 +393,9 @@ def main():
         ap.error("256 は --pakset-src（pak256poc の場所）が要る")
     if a.jobs < 1:
         ap.error("--jobs は 1 以上")
+    err = stop_vehicles_error(a.stop_vehicles)
+    if err:
+        ap.error(err)
     src = "src" if a.size == 128 else "src256"
     dist = "dist" if a.size == 128 else "dist256"
     out = a.out or f"work/shoot{a.size}"
@@ -511,6 +527,10 @@ def main():
         os.remove(old_png)
     env.update({"GAME_DIR": fwd(a.game_dir), "BASE_PORT": str(a.base_port), "JOBS": str(a.jobs), "NUT": fwd(a.nut), "OUT": fwd(out),
                 "PAK": fwd(pak_arg)})
+    if a.stop_vehicles is not None:
+        env["STOP_VEHICLES"] = f"{a.stop_vehicles:g}"
+    else:
+        env.pop("STOP_VEHICLES", None)   # 環境に残っていた値で、意図せず止めない
     if a.spots:
         env["SPOTS"] = a.spots
     if a.seasons:

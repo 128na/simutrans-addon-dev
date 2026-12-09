@@ -130,6 +130,13 @@ step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方
 step "shoot.py が見本の check の失敗とポートの空きを読めるか（shoot.py --self-test。#487・#606）"
 "$PY" -X utf8 "$AMI/shoot.py" --self-test
 
+step "原点が 1 つの見本の nut の見分け（ingame/nut_lib.sh の is_single_origin_nut。sample_parallel.sh が降雪側にも敷くか。#615）"
+. "$AMI/ingame/nut_lib.sh"
+is_single_origin_nut "$AMI/ingame/turntable_tram_sample.nut" || { echo "turntable_tram_sample.nut が原点 1 つの見本と読めない" >&2; exit 1; }
+for n in scenic_sample turntable_vehicle_sample marking_sample; do
+  if is_single_origin_nut "$AMI/ingame/$n.nut"; then echo "$n.nut を原点 1 つの見本と誤って読んだ" >&2; exit 1; fi
+done
+
 step "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）"
 "$PY" -X utf8 "$AMI/check_embankment.py"
 
