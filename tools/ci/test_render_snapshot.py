@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))
 import render_done  # noqa: E402
@@ -146,8 +147,10 @@ class RepoCase(unittest.TestCase):
         lines = [f"w\t{self.write('src/' + n, d)}\t" for n, d in files.items()]
         with open(os.path.join(folder, target + ".files"), "w", encoding="utf8") as f:
             f.write("\n".join(lines) + "\n")
+        key = render_done.input_key(self.addon, os.path.join("blender", "render.py"), os.path.join(self.addon, "tools"), "", "none",
+                                    {"SHEET_COMPARE_CACHE": self.cache})
         with open(os.path.join(folder, target + ".json"), "w", encoding="utf8") as f:
-            f.write("{}")
+            json.dump({"key": key, "files": {}}, f)
 
     def run_main(self, *argv, env=None):
         env = dict(env or {}, SHEET_COMPARE_CACHE=self.cache)
@@ -274,6 +277,26 @@ class CacheTest(RepoCase):
         self.draw("a", {"a.png": b"old-a"})
         self.assertEqual(self.run_main("snapshot", "before", "a", "--icons", "--base", "HEAD")[0], 0)
 
+    def test_stale_marker_key_is_refused(self):
+        self.draw("a", {"a.png": b"old-a"})  # 描いたときの鍵
+        rc, _, err = self.run_main("snapshot", "before", "a", "--icons", "--base", self.base, env={"SHEET_X": "1"})  # 今は環境が違う
+        self.assertEqual(rc, 1)
+        self.assertIn("描いたときのコード・設定・環境が今と違う", err)
+
+    def test_stale_local_copy_of_other_target_is_removed(self):
+        self.make_before()
+        self.run_main("cache-save", "before", "--base", self.base)
+        self.run_main("cache-load", "before", "--base", self.base)
+        os.remove(os.path.join(self.cache, os.path.basename(self.addon), "128", self.base, "b.json"))
+        rc, out, _ = self.run_main("cache-load", "before", "--base", self.base)
+        self.assertFalse(os.path.exists(os.path.join(self.addon, "work", "compare", "before", "b.json")))
+
+    def test_git_failure_is_not_a_clean_result(self):
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        with self.assertRaises(RuntimeError):
+            S.inputs_match_rev(self.addon, self.base, os.path.join("blender", "render.py"), outside.name, "")
+
     def test_snapshot_base_refuses_new_untracked_code(self):
         self.write("blender/new_helper.py", b"x")
         self.draw("a", {"a.png": b"old-a"})
@@ -311,8 +334,21 @@ class IconAndFlakyTest(RepoCase):
         self.assertEqual(rc, 1)
         self.assertNotIn("アイコン前", out)
 
+    def test_git_snapshot_counts_as_after_icons(self):
+        self.draw("a", {"a.png": b"old-a"})
+        self.run_main("snapshot-git", "before", "HEAD", "a")
+        self.draw("a", {"a.png": b"new-a"})
+        self.run_main("snapshot", "after", "a", "--icons")
+        self.assertNotIn("アイコン前", self.run_main("compare", "before", "after")[1])
+
     def test_flaky_target_does_not_fail_but_is_counted(self):
-        name = next(iter(S.read_flaky()))  # compare_flaky.txt の対象
+        name = "flaky_t"
+        path = os.path.join(self.addon, "flaky.txt")
+        with open(path, "w", encoding="utf8") as f:
+            f.write(name + " # #590\n")
+        patcher = mock.patch.object(S, "FLAKY_FILE", path)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.draw(name, {"f.png": b"1"})
         self.run_main("snapshot", "before", name, "--icons")
         self.draw(name, {"f.png": b"2"})
@@ -321,6 +357,30 @@ class IconAndFlakyTest(RepoCase):
         self.assertEqual(rc, 0)
         self.assertIn(f"{name}: flaky", out)
         self.assertIn("揺れ（既知）1", out)
+
+    def test_flaky_target_with_structural_change_still_fails(self):
+        name = "flaky_t"
+        path = os.path.join(self.addon, "flaky.txt")
+        with open(path, "w", encoding="utf8") as f:
+            f.write(name + "\n")
+        patcher = mock.patch.object(S, "FLAKY_FILE", path)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.draw(name, {"f.png": b"1"})
+        self.run_main("snapshot", "before", name, "--icons")
+        self.draw(name, {"f.png": b"1", "g.png": b"new"})  # 後だけの PNG = 構造の変化
+        self.run_main("snapshot", "after", name, "--icons")
+        rc, out, _ = self.run_main("compare", "before", "after")
+        self.assertEqual(rc, 1)
+        self.assertIn(f"{name}: diff", out)
+
+    def test_git_before_notes_blind_spot(self):
+        self.draw("a", {"a.png": b"old-a"})
+        self.run_main("snapshot-git", "before", "HEAD", "a")
+        self.run_main("snapshot", "after", "a", "--icons")
+        rc, out, _ = self.run_main("compare", "before", "after")
+        self.assertEqual(rc, 0)
+        self.assertIn("前だけにある PNG", out)
 
     def test_non_flaky_target_still_fails(self):
         self.draw("other", {"f.png": b"1"})

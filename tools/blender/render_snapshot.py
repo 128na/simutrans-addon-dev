@@ -52,11 +52,12 @@ def compare_dir(addon, pak_size):
     return os.path.join(addon, "work" + ("" if str(pak_size) == "128" else str(pak_size)), "compare")
 
 
-def read_flaky(path=FLAKY_FILE):
+def read_flaky(path=None):
     """描くたびに絵が変わる既知の対象 {対象: 理由}。1 行 1 対象「対象 # 理由」"""
+    path = path or FLAKY_FILE
     out = {}
     try:
-        with open(path, encoding="utf8") as f:
+        with open(path, encoding="utf-8-sig") as f:
             for line in f:
                 name, _, why = line.partition("#")
                 if name.strip():
@@ -121,6 +122,14 @@ def snapshot_git_target(addon, pak_size, name, rev_sha, rev, target):
     return files
 
 
+def _marker_key(addon, pak_size, target):
+    try:
+        with open(os.path.join(render_done.marker_dir(addon, pak_size), target + ".json"), encoding="utf8") as f:
+            return json.load(f).get("key")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def _load(folder, target):
     try:
         with open(os.path.join(folder, target + ".json"), encoding="utf8") as f:
@@ -180,7 +189,8 @@ def compare_target(addon, pak_size, before, after, target, flaky=None):
     diffs = diff_files(a, b)
     result = "same"
     if diffs:
-        result = "flaky" if target in flaky else "diff"
+        # 揺れ扱いは、既知の対象で、違いが「中身が違う」だけのとき（前だけ・後だけの PNG という構造の変化は揺れにしない）
+        result = "flaky" if target in flaky and all(why == "中身が違う" for _, why in diffs) else "diff"
         warn = icon_warning(da, db)
         if warn:
             diffs.append((target, warn))
@@ -213,6 +223,8 @@ def env_key(env, blender, pak_size):
     for n in sorted(env):
         if n.startswith(("SHEET_", "AMI_")) and n not in render_done.IGNORED_ENV and n not in ("SHEET_PAK_SIZE",):
             parts.append([n, env[n]])
+    if env.get("SHEET_DIMS"):
+        parts.append(["dims", render_done.file_sha(env["SHEET_DIMS"])])  # 中身も（render_done.input_key と同じ）
     try:
         st = os.stat(blender)
         parts.append(["blender", os.path.basename(blender), st.st_size])  # 場所と更新日時は作業ツリーで変わりうるので、名前と大きさ
@@ -233,14 +245,23 @@ def inputs_match_rev(addon, rev_sha, entry, tools, suffix):
     # 出力の PNG（src/ など）は差分に出うるので、入力のファイル（描くコード・dat）だけに絞る。無くなった入力・新しく足した入力も拾う
     def run(*args):
         p = subprocess.run(["git", *args], cwd=addon, capture_output=True)
-        return [os.path.normcase(os.path.abspath(os.path.join(top, n))) for n in p.stdout.decode("utf8", "replace").split("\0") if n]
+        if p.returncode != 0:  # 失敗を「差なし」にしない
+            raise RuntimeError("git " + " ".join(args[:3]) + " が失敗: " + p.stderr.decode("utf8", "replace").strip()[:200])
+        return [os.path.normcase(os.path.realpath(os.path.join(top, n))) for n in p.stdout.decode("utf8", "replace").split("\0") if n]
 
-    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=addon, capture_output=True, text=True).stdout.strip()
-    dirs = [os.path.abspath(d) for d in (tools, os.path.join(addon, "blender"), os.path.dirname(os.path.join(addon, entry)))]
-    src_dirs = [os.path.abspath(os.path.join(addon, s)) for s in {"src", "src" + suffix}]
-    probe = dirs + src_dirs + [os.path.abspath(addon)]
-    changed = run("diff", "-z", "--name-only", rev_sha, "--", *probe) + run("ls-files", "-z", "--others", "--exclude-standard", "--", *probe)
-    addon_abs = os.path.normcase(os.path.abspath(addon))
+    p = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=addon, capture_output=True, text=True)
+    if p.returncode != 0 or not p.stdout.strip():
+        raise RuntimeError("git のリポジトリの中ではない: " + addon)
+    top = p.stdout.strip()
+    for d_ in (tools, addon):  # 道具もアドオンも、同じリポジトリの中でなければ照合できない
+        if not os.path.normcase(os.path.realpath(d_)).startswith(os.path.normcase(os.path.realpath(top))):
+            raise RuntimeError(f"{d_} が git のリポジトリ {top} の外にある（基点の版と照合できない）")
+    dirs = [os.path.realpath(d) for d in (tools, os.path.join(addon, "blender"), os.path.dirname(os.path.join(addon, entry)))]
+    src_dirs = [os.path.realpath(os.path.join(addon, s)) for s in {"src", "src" + suffix}]
+    probe = dirs + src_dirs + [os.path.realpath(addon)]
+    changed = (run("diff", "-z", "--name-only", "--no-renames", rev_sha, "--", *probe)
+               + run("ls-files", "-z", "--others", "--exclude-standard", "--full-name", "--", *probe))
+    addon_abs = os.path.normcase(os.path.realpath(addon))
 
     def is_input(path):
         d = os.path.dirname(path)
@@ -299,7 +320,16 @@ def main(argv, addon=None, pak_size=None, env=None, blender=None, entry=None, to
             if sha is None:
                 print(f"[snapshot] 基点 {args.base} を引けない", file=sys.stderr)
                 return 1
-            bad = inputs_match_rev(addon, sha, entry, tools, suffix)
+            try:
+                bad = inputs_match_rev(addon, sha, entry, tools, suffix)
+            except RuntimeError as e:
+                print(f"[snapshot] 基点の版と照合できない: {e}", file=sys.stderr)
+                return 1
+            now_key = render_done.input_key(addon, entry, tools, suffix, blender, env)
+            stale_draw = [t for t in args.targets if _marker_key(addon, pak_size, t) != now_key]
+            if stale_draw:  # 描いた後にコード・設定・環境を替えた（今の状態は基点の版でも、描いた版は違うかもしれない）
+                print(f"[snapshot] 描いたときのコード・設定・環境が今と違う（基点の版で描き直す）: {' '.join(stale_draw)}", file=sys.stderr)
+                return 1
             if bad:
                 print(f"[snapshot] 描くコード・設定が基点 {sha[:8]} の版と違う（前の控えにできない）: {' '.join(bad[:8])}"
                       + (f" ほか {len(bad) - 8} 件" if len(bad) > 8 else ""), file=sys.stderr)
@@ -323,6 +353,11 @@ def main(argv, addon=None, pak_size=None, env=None, blender=None, entry=None, to
         bad = [t for t in args.targets if snapshot_git_target(addon, pak_size, args.name, sha, args.rev, t) is None]
         for t in args.targets:
             print(f"[snapshot-git] {args.name}/{t}: " + ("後の描画の書いた PNG の一覧が無い（描き終えていない）" if t in bad else f"ok（{sha[:8]}）"), flush=True)
+        head = resolve_rev(addon, "HEAD")
+        subject = subprocess.run(["git", "log", "-1", "--format=%s", sha], cwd=addon, capture_output=True, text=True).stdout.strip()
+        print(f"[snapshot-git] 前 = {sha[:8]} {subject}")
+        if sha == head:
+            print("[snapshot-git] 注意: 前が HEAD。この変更の絵を既にコミットしていると、前 = 後で全部同じになる（基点は origin/main か、変更の最初のコミットの親）")
         if bad:
             print(f"[snapshot-git] 控えられない: {' '.join(bad)}", file=sys.stderr)
             return 1
@@ -369,6 +404,10 @@ def main(argv, addon=None, pak_size=None, env=None, blender=None, entry=None, to
             return 1
         loaded, stale, redraw = [], [], []
         folder = os.path.join(compare_dir(addon, pak_size), args.name)
+        if os.path.isdir(folder):  # 前の回に写した古い控え（別の基点・置き場から）を残さない。compare が前に使ってしまう
+            for n in os.listdir(folder):
+                if n.endswith(".json") and (not args.targets or n[:-5] in args.targets):
+                    os.remove(os.path.join(folder, n))
         for t in names:
             data = _load(src, t)
             meta = (data or {}).get("meta") or {}
@@ -405,6 +444,11 @@ def main(argv, addon=None, pak_size=None, env=None, blender=None, entry=None, to
         counts[result] += 1
         print(f"[compare] {t}: {result}" + (" (前の回の結果)" if reused else "")
               + "".join(f"\n  {p}: {why}" for p, why in diffs), flush=True)
+    if any(((_load(os.path.join(compare_dir(addon, pak_size), args.before), t) or {}).get("meta") or {}).get("source") == "git" for t in targets):
+        print("[compare] 注意: 前はコミットの版（snapshot-git）。前だけにある PNG（直しで書かなくなった物）は見えない（同じ = 後が書いた PNG はすべて前と同じ）")
+    names = [t for t in targets if counts["flaky"] and compare_target(addon, pak_size, args.before, args.after, t, flaky)[0] == "flaky"]
+    if names:
+        print("[compare] 揺れ（既知）の対象: " + " ".join(names) + "（直した対象なら sheet_diff.py で画素を見る）")
     print(f"[compare] 同じ {counts['same']}、違う {counts['diff']}、揺れ（既知）{counts['flaky']}、控え無し {counts['missing']}（計 {len(targets)} 対象）")
     return 1 if counts["diff"] or counts["missing"] else 0
 
