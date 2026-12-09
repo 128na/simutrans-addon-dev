@@ -119,8 +119,8 @@ function expect(tag, x, y, z, want_name, want_dirs) {
   local w = t == null ? null : t.get_way(wt_monorail);
   local got = w == null ? "-" : w.get_desc().get_name() + " " + w.get_dirs();
   checks += "[check] " + tag + " (" + x + "," + y + "," + z + ")=" + got + "\n";
-  local want = want_name + " " + want_dirs;
-  return got == want ? "" : tag + " (" + x + "," + y + ")=[" + got + " want " + want + "]\n";
+  local want = want_name + " " + want_dirs, want_s = want_name + SUFFIX + " " + want_dirs;   // ラウンドの版は名前の末尾に SUFFIX が付く（無い物は元の名前で引く）
+  return (got == want || got == want_s) ? "" : tag + " (" + x + "," + y + ")=[" + got + " want " + want + "]\n";
 }
 foreach (i, v in VARIANTS) {
   foreach (k, pre in ["ami_monorail_suspended_", "ami_monorail_suspended_elev_"]) {
@@ -141,7 +141,7 @@ function expect_obj(tag, x, y, z, want) {
   local o = t == null ? null : t.find_object(mo_wayobj);
   local got = o == null ? "-" : o.get_desc().get_name();
   checks += "[check] " + tag + " (" + x + "," + y + "," + z + ")=" + got + "\n";
-  return got == want ? "" : tag + " (" + x + "," + y + ")=[" + got + " want " + want + "]\n";
+  return (got == want || got == want + SUFFIX) ? "" : tag + " (" + x + "," + y + ")=[" + got + " want " + want + "]\n";
 }
 report += expect_obj("V power", 8, 98, 0, "ami_monorail_suspended_power");
 report += expect_obj("V power depot", 2, 92, 0, "ami_monorail_suspended_power");

@@ -40,7 +40,7 @@ function expect(tag, p, road, mark, dirs) {
   local w = t.get_way(wt_road), m = t.get_way(wt_rail);
   local rn = w == null ? "-" : w.get_desc().get_name(), mn = m == null ? "-" : m.get_desc().get_name();
   checks += "[check] " + tag + " (" + p[0] + "," + p[1] + ") " + rn + "/d" + (w == null ? "-" : w.get_dirs()) + " + " + mn + "/d" + (m == null ? "-" : m.get_dirs()) + "\n";
-  if (rn != road || mn != mark) report += tag + " (" + p[0] + "," + p[1] + ") want=[" + road + " + " + mark + "] got=[" + rn + " + " + mn + "]\n";
+  if (rn != road || mn != (mark.find("ami_mark_") == 0 ? mark + SUFFIX : mark)) report += tag + " (" + p[0] + "," + p[1] + ") want=[" + road + " + " + (mark.find("ami_mark_") == 0 ? mark + SUFFIX : mark) + "] got=[" + rn + " + " + mn + "]\n";
   else if (dirs != null && m.get_dirs() != dirs) report += tag + " (" + p[0] + "," + p[1] + ") want=[d" + dirs + "] got=[d" + m.get_dirs() + "]\n";
 }
 

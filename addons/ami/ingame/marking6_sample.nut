@@ -33,7 +33,7 @@ function expect(tag, x, y, road, mark, d) {
   local rn = w == null ? "-" : w.get_desc().get_name(), mn = m == null ? "-" : m.get_desc().get_name();
   checks += "[check] " + tag + " (" + x + "," + y + ") " + rn + "/d" + (w == null ? "-" : w.get_dirs()) + " + " + mn + "/d" + (m == null ? "-" : m.get_dirs()) + "\n";
   if (d != null && (m == null ? -1 : m.get_dirs()) != d) report += tag + " (" + x + "," + y + ") want dirs=[" + d + "] got=[" + (m == null ? "-" : m.get_dirs()) + "]\n";
-  if (rn != road || mn != mark) report += tag + " (" + x + "," + y + ") want=[" + road + " + " + mark + "] got=[" + rn + " + " + mn + "]\n";
+  if (rn != road || mn != (mark.find("ami_mark_") == 0 ? mark + SUFFIX : mark)) report += tag + " (" + x + "," + y + ") want=[" + road + " + " + (mark.find("ami_mark_") == 0 ? mark + SUFFIX : mark) + "] got=[" + rn + " + " + mn + "]\n";
 }
 
 function x6(tag) {

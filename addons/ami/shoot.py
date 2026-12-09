@@ -31,16 +31,20 @@
      2 で絵が揃っていると確かめたので、欠けのまま撮ることはない）。ラウンドの鍵は round.py <鍵>（rounds/ にラウンドの pak）。
      組んだ pak が絵より新しいことも確かめる。
   4. 撮る: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。256 は pak256poc の
-     ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。
+     ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。起動の前に、そのポートが空くまで待つ（#606。
+     前の回のゲームが閉じきる前に次の回を流しても「ポート使用中」で止まらない）。待っても空かないときは、使っているプロセスを出して止まる。
 最後に、各手順の時刻と撮った画像の場所を出す（PR に書く流した記録の元）。ゲームのログは work/shoot_<ポート>.log。
 見本の nut が check（敷けていないか期待と違う物がある）を返したら、撮り終えた後にその行を出して終了コード 1 で終わる（#487）。
 ng など ok・check で始まらない返り値は、撮る前に「撮影が失敗」で止まる。
 """
 import argparse
+import contextlib
 import glob
+import io
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -86,6 +90,64 @@ def run(cmd, env, timeout, log, cwd=HERE):
             return 124
 
 
+PORT_WAIT = 90   # 起動の前に、使うポートが空くのを待つ上限の秒数（#606）
+
+
+def parse_listening(text, port):
+    """netstat -ano の出力から、port で LISTENING しているプロセスの PID を返す（#606）。
+    sample_parallel.sh の pids と同じ読み方（ローカルアドレスの末尾が :port で、状態が LISTENING）"""
+    pids = set()
+    for line in text.splitlines():
+        cols = line.split()
+        if len(cols) >= 5 and cols[0].upper().startswith("TCP") and cols[3] == "LISTENING" and cols[1].endswith(f":{port}"):
+            pids.add(cols[4])
+    return sorted(pids)
+
+
+def netstat_text():
+    r = subprocess.run(["netstat", "-ano"], capture_output=True)
+    return r.stdout.decode("cp932", errors="replace")
+
+
+def port_busy(port, text=None):
+    """port で待ち受けているプロセスの PID の一覧（Windows）。Windows 以外は、つながるかだけを見て ["?"] か []（#606）"""
+    if os.name == "nt":
+        return parse_listening(netstat_text() if text is None else text, port)
+    with socket.socket() as sock:
+        sock.settimeout(0.5)
+        return ["?"] if sock.connect_ex(("127.0.0.1", port)) == 0 else []
+
+
+def process_name(pid):
+    """PID のプロセスの名前（出せなければ ?）。止まった理由を出すのに使う"""
+    if os.name != "nt" or not pid.isdigit():
+        return "?"
+    r = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True, env=dict(os.environ, MSYS_NO_PATHCONV="1"))
+    out = r.stdout.decode("cp932", errors="replace").strip()
+    return out.split(",")[0].strip('"') if out.startswith('"') else "?"
+
+
+def wait_ports_free(base, jobs, limit=PORT_WAIT, poll=2.0, busy=port_busy, sleep=time.sleep, clock=time.time):
+    """base から jobs 個のポートが空くまで待つ（#606）。前の回のゲームは、撮影が終わって bash が戻った後も、閉じきるまでポートを握っていることがある。
+    limit 秒待っても空かなければ {ポート: [PID...]} を返す（空なら全部空いた）。busy・sleep・clock は確かめ用に差し替える"""
+    ports = [base + i for i in range(jobs)]
+    t0 = clock()
+    waited = False
+    while True:
+        held = {p: b for p in ports if (b := busy(p))}
+        if not held:
+            if waited:
+                say(f"ポートが空いた（{int(clock() - t0)}s 待った）")
+            return {}
+        if clock() - t0 >= limit:
+            return held
+        if not waited:
+            say("ポートが使用中。前の回のゲームが閉じきるのを待つ（上限 " + str(int(limit)) + "s）: "
+                + " ".join(f"{p}(PID {','.join(b)})" for p, b in held.items()))
+            waited = True
+        sleep(poll)
+
+
 def tail(log, n=12):
     try:
         with open(log, encoding="utf8", errors="replace") as f:
@@ -123,7 +185,7 @@ def sample_failures(log):
 
 
 def self_test():
-    """sample_failures の読み方の確かめ（check.sh から。ゲームは要らない）"""
+    """sample_failures の読み方と、ポートの空きを待つ所の確かめ（check.sh から。ゲームは要らない）"""
     mark = "[parallel] 見本の報告: "
     cases = [
         (mark + json.dumps({"result": "ok\n[check] a\n"}), []),
@@ -140,7 +202,50 @@ def self_test():
             got = sample_failures(log)
             if got != want:
                 sys.exit(f"shoot.py --self-test: 失敗 {line!r}: {got!r} != {want!r}")
-    print(f"shoot.py --self-test: ok（{len(cases)} 件）")
+    # ポートが使用中かの読み方（#606）。UDP・別の状態・ポートの前方一致（47200 に 147200・472001）は数えない
+    ns = ("  TCP    0.0.0.0:47200          0.0.0.0:0              LISTENING       1234\n"
+          "  TCP    [::]:47200             [::]:0                 LISTENING       1234\n"
+          "  TCP    127.0.0.1:47201        0.0.0.0:0              LISTENING       5678\n"
+          "  TCP    127.0.0.1:47200        127.0.0.1:50000        ESTABLISHED     1234\n"
+          "  TCP    127.0.0.1:47202        127.0.0.1:50001        TIME_WAIT       0\n"
+          "  TCP    0.0.0.0:147200         0.0.0.0:0              LISTENING       99\n"
+          "  UDP    0.0.0.0:47203          *:*                                    77\n")
+    for port, want in ((47200, ["1234"]), (47201, ["5678"]), (47202, []), (47203, []), (47204, [])):
+        got = parse_listening(ns, port)
+        if got != want:
+            sys.exit(f"shoot.py --self-test: parse_listening({port}): {got!r} != {want!r}")
+    # 待つ所: 最初は使用中で、少し後に空く → 空くまで待って {} を返す。空かない → 上限で、握っているポートと PID を返す。最初から空き → 待たない
+    now = [0.0]
+    slept = []
+
+    def clock():
+        return now[0]
+
+    def sleep(sec):
+        slept.append(sec)
+        now[0] += sec
+
+    def busy_until(t_free, pid="1234"):
+        return lambda p: [pid] if (p == 47210 and now[0] < t_free) else []
+
+    saved = LOG[:]
+    quiet = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(quiet):
+            got = wait_ports_free(47210, 2, limit=60, poll=2, busy=busy_until(6), sleep=sleep, clock=clock)
+            if got != {} or slept != [2, 2, 2]:
+                sys.exit(f"shoot.py --self-test: 空くのを待てない: {got!r} {slept!r}")
+            slept.clear(); now[0] = 0.0
+            got = wait_ports_free(47210, 2, limit=10, poll=2, busy=busy_until(1e9), sleep=sleep, clock=clock)
+            if got != {47210: ["1234"]} or len(slept) != 5:
+                sys.exit(f"shoot.py --self-test: 上限で止まらない: {got!r} {slept!r}")
+            slept.clear(); now[0] = 0.0
+            got = wait_ports_free(47210, 2, limit=10, poll=2, busy=lambda p: [], sleep=sleep, clock=clock)
+            if got != {} or slept:
+                sys.exit(f"shoot.py --self-test: 空いているのに待った: {got!r} {slept!r}")
+    finally:
+        LOG[:] = saved
+    print(f"shoot.py --self-test: ok（{len(cases)} 件と、ポートの待ち）")
 
 
 def code_mtime(family=None):
@@ -371,6 +476,11 @@ def main():
     if a.round_key:
         env["SUFFIX"] = f"_round{a.round_key}"
         env["EXTRA_PAKS"] = extra.replace("\\", "/")
+    held = wait_ports_free(a.base_port, a.jobs)
+    if held:
+        for p, pids in held.items():
+            say(f"  ポート {p}: " + ", ".join(f"PID {x}（{process_name(x)}）" for x in pids))
+        die(f"ポートが {PORT_WAIT}s 待っても空かない（上）。前のゲームが残っているなら、その PID を閉じるか、--base-port を替える")
     glog = os.path.join(HERE, "work", f"shoot_{a.base_port}.log")
     rc = run([git_bash(), "-o", "igncr", "ingame/sample_parallel.sh"], env, 1500, glog)
     tail(glog, 8)
