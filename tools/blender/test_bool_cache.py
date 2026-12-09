@@ -1,7 +1,8 @@
 """Boolean の使い回し（sheetlib.core._apply_modifier。#557）の確認。Blender の中で動かす:
     blender -b --factory-startup --python-exit-code 1 --python tools/blender/test_bool_cache.py
-使い回しあり（既定）と なし（SHEET_BOOL_CACHE=0）で同じ入力を 2 回ずつ通し、頂点・面ごとの材質の番号・材質名が一致すること、
-2 回目が当たること、入力を 1 つ変えると外れることを確かめる。失敗は終了コード 1。"""
+使い回しあり（既定）と なし（SHEET_BOOL_CACHE=0）で同じ入力を 2 回ずつ通し、頂点・面ごとの材質の番号・材質名・辺の鋭さ・頂点グループの重み・
+シェイプキー・show_viewport（モディファイアと物）が一致すること（#594）、2 回目が当たること、入力を 1 つ変えると外れることを確かめる。
+頂点グループとシェイプキーの形は使い回さない（当たらなくてよい。結果が使い回し無しと同じならよい）。失敗は終了コード 1。"""
 import os
 import sys
 
@@ -125,10 +126,11 @@ def exercised(label, r):
         return any(r[4])
     if label == "頂点グループ":
         return any(r[5])
-    if label in ("シェイプキー", "show_viewport（モディファイア）"):
-        return r[1] != BASE_OFF[1]  # 削られた形と位置が違う（シェイプキーで動いた・モディファイアが切れて削られなかった）
-    if label.startswith("show_viewport"):
-        return r[7] == (label == "show_viewport（削られる形の物）")
+    if label in ("シェイプキー", "show_viewport（モディファイア）", "show_viewport（削られる形の物）"):
+        return r[1] != BASE_OFF[1]  # 削られた形と位置が違う（シェイプキーで動いた・削られなかった）
+    if label == "show_viewport（削る形の物）":
+        # 削る形の hide は結果を変えない（座標も材質も同じ）。それでも指紋に入れる過剰な指定を、下の「入力が違えば外れる」節が見る
+        return True
     if label == "材質名":
         return all(n.startswith("tbd") for n in r[3] if n)
     return True
@@ -162,7 +164,7 @@ for label, kw in (("削る形の位置", {"cutter_loc": (0.5, 0.2, 0.1)}), ("向
                   ("材質名", {"mats": MATS_B}), ("シェイプキー", {"shape": 0.5}), ("頂点グループ", {"vgroup": True})):
     h0 = core.BOOL_STATS["hit"]
     other = run(**kw)
-    if core.BOOL_STATS["hit"] != h0 and other == base:
+    if core.BOOL_STATS["hit"] != h0:  # 置き場には基準の 1 回だけ（ほかの試しは互いに入力が違う）。当たれば指紋の入れ漏れ
         fails.append(f"{label}: 入力が違うのに前の結果が当たった")
 
 # 坂の属性（SLOPE_DZ）を持つ形は使い回さない
