@@ -44,4 +44,4 @@ foreach (h in [[11, 7, 1], [17, 7, 2]]) {
   report += r("hill ns", line(cx, cy - 2, cx, cy + 2));
   report += r("hill ew", line(cx - 2, cy, cx + 2, cy));
 }
-return "ok\n" + report;
+return (report == "" ? "ok\n" : "check\n" + report);

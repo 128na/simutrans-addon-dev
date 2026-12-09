@@ -1,6 +1,6 @@
 // AMI の踏切の見本（#111）: 線路 × 道路の組（TRACKS × ROADS の N 組）の踏切を、道路が南北の向き（H 線）と東西の向き（V 線）で敷く。
 // 検証用の flat_512_left_v64.sve に、温暖側 ORIGINS[0] と降雪側 ORIGINS[1] の 2 か所へ同じ並びで敷く。降雪側は敷いた後に一帯を降雪に塗り直す。
-// 使い方（アドオンのディレクトリで）: ingame/crossing_sample.sh が流す。返り値の先頭が ok なら全部敷けた。続けて [check] の行。
+// 使い方（アドオンのディレクトリで）: ingame/crossing_sample.sh が流す。返り値の先頭が ok なら全部敷けて期待どおり（違えば check）。続けて [check] の行。
 //
 // 区画（原点 (ox, oy)）:
 //   H 線: 東西の線路 (0, 2)-(LEN, 2)。k 番目（k = 道路 × 線路の数 + 線路）の踏切は x = START + k * SP で、南北の道路 (x, 0)-(x, 4) が横切る。
@@ -37,6 +37,11 @@ function state(x, y) {
     + " speed=" + t.get_max_speed() + "/" + td.get_topspeed() + " " + d.get_max_speed() + "/" + rd.get_topspeed() + (same ? " full" : " capped");
 }
 
+// 踏切になっていない（need_full なら速さが下がった物も）ときに、report の行を返す
+function verdict(tag, st, need_full) {
+  return st.find("crossing=true") == null || (need_full && st.find(" full") == null) ? tag + "=[" + st + "]\n" : "";
+}
+
 // 線を敷く。p(i) は線に沿って i 番目のタイルの座標（i = 0〜LEN）、q(i, s) はその i で横へ s ずらした座標。
 // road_first なら道路を先に敷いてから線路を横切らせる（踏切を作る順で選ばれる踏切が変わらないかを見る。H 線は線路が先、V 線は道路が先）
 function lay_line(tag, p, q, road_first) {
@@ -69,8 +74,11 @@ function lay(ox, oy) {
     local label = short(TRACKS[k % NT]) + "/" + short(ROADS[k / NT]);
     s += r("label H " + k, marker.work(pl, hq(i, -4), label));
     s += r("label V " + k, marker.work(pl, vq(i, 4), label));
-    checks += "[check] H " + k + " (" + (ox + i) + "," + (oy + 2) + ") " + state(ox + i, oy + 2) + "\n";
-    checks += "[check] V " + k + " (" + (ox + VX) + "," + (oy + VY + i) + ") " + state(ox + VX, oy + VY + i) + "\n";
+    local hs = state(ox + i, oy + 2), vs = state(ox + VX, oy + VY + i);
+    checks += "[check] H " + k + " (" + (ox + i) + "," + (oy + 2) + ") " + hs + "\n";
+    checks += "[check] V " + k + " (" + (ox + VX) + "," + (oy + VY + i) + ") " + vs + "\n";
+    s += verdict("H " + k + " (" + (ox + i) + "," + (oy + 2) + ")", hs, true);
+    s += verdict("V " + k + " (" + (ox + VX) + "," + (oy + VY + i) + ")", vs, true);
   }
   return s;
 }
@@ -89,7 +97,9 @@ function lay_mixed(ox, oy) {
     s += r("M track " + j, command_x.build_way(pl, coord3d(x - 3, y, 0), coord3d(x + 3, y, 0), td, true));
     s += r("M road " + j, command_x.build_way(pl, coord3d(x, y - 2, 0), coord3d(x, y + 2, 0), rd, true));
     s += r("label M " + j, marker.work(pl, coord3d(x, y - 4, 0), m[0] + "/" + m[1]));
-    checks += "[check] M " + j + " (" + x + "," + y + ") " + state(x, y) + "\n";
+    local ms = state(x, y);
+    checks += "[check] M " + j + " (" + x + "," + y + ") " + ms + "\n";
+    s += verdict("M " + j + " (" + x + "," + y + ")", ms, false);
   }
   return s;
 }
@@ -102,4 +112,4 @@ foreach (n, o in ORIGINS) {
                                                             coord3d(o[0] + LEN + 4, o[1] + VY + LEN + 4, 0), "7"));
 }
 gui.close_all_windows();
-return (report == "" ? "ok\n" : "ng\n" + report) + checks;
+return (report == "" ? "ok\n" : "check\n" + report) + checks;
