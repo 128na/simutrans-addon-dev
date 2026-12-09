@@ -53,7 +53,8 @@ MARKING_Z = (0.0, LINE_TOP + 0.004)  # 白線の下面・上面（道路の白�
 # 路面の板: 白線より下。敷くのは、路側線から MARKING_PAVE_GAP だけ内まで（下の道路の路側の雪のまだらの始まり。そこから外は下の道路の絵）
 MARKING_PAVE_Z = (-0.002, 0.008)
 MARKING_BLEED_KINDS = frozenset({"lane6_a", "lane6_b", "lane6_m"})  # 路面の板を外へ出す種類
-MARKING_FILL_CHAMFER = 2.0                # 曲がりの全面の四角の、円弧の中心の頂点を斜めに切り落とす長さ（#593）
+MARKING_FILL_R = 1.4                      # 曲がりの全面の四角の、円弧の中心の頂点を削る雪の島の丸い角の半径（#593）
+MARKING_FILL_TIP = 1.7                    # その先端が頂点から四角の中へ入る長さ
 MARKING_SLIVER = 0.15                    # 6 車線の白線の欠片として捨てる面積の上限（#593）
 MARKING_PAVE_BLEED = 0.25                # 6 車線の路面の板を、タイルの辺の外へ出す長さ（輪と輪の境目に透ける下の道路の雪の白線を隠す。#593）
 MARKING_SNOW_Z = (0.0, 0.0115)          # 雪の板（下の道路の積もった雪 snowbank と同じ厚み。白線より薄い）
@@ -696,6 +697,32 @@ def _bend_plan(src, f, ext=0.0):
     return dst
 
 
+def _notch_round(sq, v):
+    """四角 sq（軸に平行）の頂点 v から、角へ向かう対角線の向きに、半径 MARKING_FILL_R・先端が頂点から MARKING_FILL_TIP の円（雪の島の丸い角）を削る"""
+    n = len(sq)
+    k = next(i for i, q in enumerate(sq) if abs(q[0] - v[0]) < 1e-6 and abs(q[1] - v[1]) < 1e-6)
+    prv, nxt = sq[k - 1], sq[(k + 1) % n]
+    ux, uy = nxt[0] - v[0], nxt[1] - v[1]
+    vx, vy = prv[0] - v[0], prv[1] - v[1]
+    lu, lv = math.hypot(ux, uy), math.hypot(vx, vy)
+    ux, uy, vx, vy = ux / lu, uy / lu, vx / lv, vy / lv
+    wx, wy = (ux + vx) / math.sqrt(2), (uy + vy) / math.sqrt(2)  # 頂点から四角の中へ向かう対角線
+    r, t = MARKING_FILL_R, MARKING_FILL_TIP
+    cx, cy = v[0] + (t - r) * wx, v[1] + (t - r) * wy
+
+    def hit(ex, ey):  # 頂点から辺の向き (ex, ey) へ出る半直線と円の、遠い方の交点
+        dx, dy = v[0] - cx, v[1] - cy
+        bq = dx * ex + dy * ey
+        lam = -bq + math.sqrt(max(bq * bq - (dx * dx + dy * dy - r * r), 0.0))
+        return (v[0] + lam * ex, v[1] + lam * ey)
+
+    a, b = hit(ux, uy), hit(vx, vy)
+    a0, a1 = math.atan2(a[1] - cy, a[0] - cx), math.atan2(b[1] - cy, b[0] - cx)
+    da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+    arc = [(cx + r * math.cos(a0 + da * i / 12), cy + r * math.sin(a0 + da * i / 12)) for i in range(13)]
+    return sq[:k] + arc[::-1] + sq[k + 1:]  # 前の頂点 → b 側 → a 側 → 次の頂点の順
+
+
 def _bend_jobs(draw, fill=frozenset(), bleed=False):
     """直線の絵 draw から、曲がり（円弧）と斜め（直線）のセルの仕事を作る（セル → (描く関数, None, 0.0, None)）。
     fill は、曲がりのセルの路面をタイルの四角の全面に広げる角（"sw" など。6 車線の輪と輪のあいだの、円弧の外の地面を黒くする）。
@@ -726,19 +753,8 @@ def _bend_jobs(draw, fill=frozenset(), bleed=False):
                 x0, x1, y0, y1 = {"sw": (-h, h + b, -h, h + b), "nw": (-h, h + b, -h - b, h),
                                   "ne": (-h - b, h, -h - b, h), "se": (-h - b, h, -h, h + b)}[corner]
                 sq = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-                if bleed:  # 円弧の中心の頂点（曲がりの内の角）は、四角の先がタイルの外の雪へ楔になって出るので、斜めに切り落とす（#593）
-                    cx, cy = _BEND_ARC[corner][0]
-                    d = MARKING_FILL_CHAMFER
-                    cut = []
-                    for k, (px, py) in enumerate(sq):
-                        if abs(px - cx) < 1e-6 and abs(py - cy) < 1e-6:
-                            nxt, prv = sq[(k + 1) % 4], sq[k - 1]
-                            for q in (prv, nxt):
-                                ln = math.hypot(q[0] - px, q[1] - py)
-                                cut.append((px + (q[0] - px) / ln * d, py + (q[1] - py) / ln * d))
-                        else:
-                            cut.append((px, py))
-                    sq = cut
+                if bleed:  # 円弧の中心の頂点（曲がりの内の角）は、四角の先が下の道路の雪の島の丸い角へ楔になって出るので、島の角の円弧で削る（#593）
+                    sq = _notch_round(sq, _BEND_ARC[corner][0])
                 plan.paves.append(sq)
                 if bleed:  # 四隅の点にも小さな板（隣のタイルとの境目の端の点に、下の道路の雪が 2px ほど点で透けるため）
                     for sx in (-1, 1):
