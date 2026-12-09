@@ -50,7 +50,7 @@ import catalog  # noqa: E402
 import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
-from sheet_dims import dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
+from sheet_dims import UNIT_M, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 
 _p = catalog.profile  # way・シートの名前 → TRACK_PROFILES の名前
@@ -871,9 +871,16 @@ def tube_cover_sheet():
         os.remove(path[n])
 
 
+# 坑口を通る車両の空間（半幅, 高さ。描く道具の単位）: 車庫の入口の寸法。道路は 2 車線の車両が左右に寄るので、車庫の入口より広い 7.5m
+def _tunnel_split(kind):
+    shape = R.DEPOT_SHAPES[kind]
+    half = 7.5 / UNIT_M if kind == "road" else shape.door_w / 2
+    return {"clearance": (half, shape.door_h)}
+
+
 def _tunnel_target(track):
     return lambda: R.tunnel_sheet("track", profile=track.key, sheet=track.tunnel, label=R.TRACK_PROFILES[track.key]["label"],
-                                  mat_skin=TRACK_WALL_SKIN)
+                                  mat_skin=TRACK_WALL_SKIN, **_tunnel_split("rail"))
 
 
 SHEETS = {_t.way: _track_target(_t.key) for _t in catalog.ALL_TRACKS}
@@ -886,7 +893,7 @@ for _n in catalog.MONORAIL_ELEVS:
 for _n in catalog.MONORAIL_SUSPENDEDS + catalog.MONORAIL_SUSPENDED_ELEVS + tuple(catalog.MONORAIL_POWERS):
     SHEETS[_n] = _track_target(catalog.profile(_n))
 SHEETS[catalog.MONORAIL_TUNNEL] = lambda: R.tunnel_sheet("track", profile=MONORAIL_KEY, sheet=catalog.MONORAIL_TUNNEL, label=MONORAIL_LABEL,
-                                                          mat_skin=TRACK_WALL_SKIN)
+                                                          mat_skin=TRACK_WALL_SKIN, **_tunnel_split("monorail"))
 # リニア（#371）: 地上の way を先に、トンネルを後に描く（トンネルのアイコンは中の way の絵を読む）
 for _n in (catalog.MAGLEV_GUIDEWAYS + catalog.MAGLEV_GUIDEWAY_ELEVS + (catalog.MAGLEV_GUIDE,)
            + catalog.MAGLEV_TUBES + catalog.MAGLEV_TUBE_ELEVS + (catalog.MAGLEV_TUBE_COVER,)
@@ -894,7 +901,8 @@ for _n in (catalog.MAGLEV_GUIDEWAYS + catalog.MAGLEV_GUIDEWAY_ELEVS + (catalog.M
     SHEETS[_n] = _track_target(_p(_n))
 SHEETS[catalog.MAGLEV_TUBE_COVER] = tube_cover_sheet
 for _n, _way in catalog.MAGLEV_TUNNELS.items():
-    SHEETS[_n] = (lambda n, k: lambda: R.tunnel_sheet("track", profile=k, sheet=n, label=MAGLEV_LABEL, mat_skin=TRACK_WALL_SKIN))(
+    SHEETS[_n] = (lambda n, k: lambda: R.tunnel_sheet("track", profile=k, sheet=n, label=MAGLEV_LABEL, mat_skin=TRACK_WALL_SKIN,
+                                           **_tunnel_split("maglev")))(
         _n, {catalog.MAGLEV_GUIDEWAY_TUNNEL: MAGLEV_TUNNEL_KEY, f"{catalog.MAGLEV_TUBE}_tunnel": MAGLEV_TUBE_TUNNEL_KEY}.get(_n, _p(_way)))
 for _t in catalog.ALL_TRACKS:
     for _v in BASE_VARIANTS:
@@ -920,11 +928,13 @@ for _t in catalog.ALL_TRACKS:
 for _n in catalog.NARROWS:
     SHEETS[_n] = _track_target(_p(_n))
 SHEETS[catalog.NARROW_TUNNEL] = lambda: R.tunnel_sheet("track", profile=_p(catalog.NARROW_BALLAST), sheet=catalog.NARROW_TUNNEL,
-                                                        label=NARROW_SETTINGS[catalog.NARROW_BALLAST]["label"], mat_skin=TRACK_WALL_SKIN)
+                                                        label=NARROW_SETTINGS[catalog.NARROW_BALLAST]["label"], mat_skin=TRACK_WALL_SKIN,
+                                                        **_tunnel_split("narrow"))
 # FFU（#477）: 地上の way のシートを先に、坑口が線路のトンネルと同じトンネルを後に描く
 SHEETS[catalog.FFU] = _track_target(_p(catalog.FFU))
 SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(
-    "track", profile=_p(catalog.FFU), sheet=catalog.UNDERGROUND_WAYS[catalog.FFU], label="360", mat_skin=TRACK_WALL_SKIN)
+    "track", profile=_p(catalog.FFU), sheet=catalog.UNDERGROUND_WAYS[catalog.FFU], label="360", mat_skin=TRACK_WALL_SKIN,
+    **_tunnel_split("rail"))
 _road_target = lambda key: lambda: R.road_sheet(key)
 for _r in catalog.ROADS:
     SHEETS[_r.way] = _road_target(_r.key)
@@ -1019,12 +1029,14 @@ for _r in catalog.ROADS:
         SHEETS[_r.elev(_v)] = _road_target(_p(_r.elev(_v)))
     SHEETS[_r.bridge] = _road_target(_p(_r.bridge))
     # トンネル: 坑口は blender-poc の高速道路のトンネル（iss の都市高速の坑口が手本）で、路面・白線は道路の種類ごと。
-    SHEETS[_r.tunnel] = (lambda r: lambda: R.tunnel_sheet("expressway", sheet=r.tunnel, road_profile=R.ROAD_PROFILES[r.key]))(_r)
+    SHEETS[_r.tunnel] = (lambda r: lambda: R.tunnel_sheet("expressway", sheet=r.tunnel, road_profile=R.ROAD_PROFILES[r.key],
+                                                    **_tunnel_split("road")))(_r)
 # 地下の道路（#478）: way のシートと、坑口が道路のトンネルと同じで中の路面が地下の道路のトンネル
 for _w in catalog.UNDERGROUND_ROADS:
     SHEETS[_w] = _road_target(_p(_w))
     SHEETS[catalog.UNDERGROUND_WAYS[_w]] = (lambda w: lambda: R.tunnel_sheet(
-        "expressway", sheet=catalog.UNDERGROUND_WAYS[w], road_profile=R.ROAD_PROFILES[_p(w)]))(_w)
+        "expressway", sheet=catalog.UNDERGROUND_WAYS[w], road_profile=R.ROAD_PROFILES[_p(w)],
+        **_tunnel_split("road")))(_w)
 # 道路用の橋脚の way（ami_pier_road）: 高架の道路の真下の地面に敷く。柱は道の全幅を横切り（ROAD_PIER_ACROSS。斜めは 1/√2）、
 # 上端は道路の高架の躯体の下面に合わせる。絵の位置・持ち分は道路と同じ（ROAD_CY）
 SHEETS[catalog.PIER_ROAD] = lambda: R.pier_sheet(catalog.PIER_ROAD, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,

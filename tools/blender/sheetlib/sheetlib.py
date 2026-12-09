@@ -1890,7 +1890,7 @@ def icon_gallery():
     save_rgba(os.path.join(WORK, "icon_gallery.png"), np.concatenate(tiles[:-1], 1))
 
 
-# ---- トンネル（obj=tunnel）: 坂のタイルに置く坑口。奥の絵 = 線路と暗い内側、手前の絵 = 坑口の躯体（車両を隠す）
+# ---- トンネル（obj=tunnel）: 坂のタイルに置く坑口。奥の絵 = 線路と暗い内側、手前の絵 = 坑口の躯体（車両を隠す。clearance を渡すと、車両に覆いかぶさる所だけ）
 # 手本（pak128 標準の rail_100_tunnel、iss の tunnel_surface）と同じ作り: 躯体はタイル全体を覆う箱で、屋根は丘の上面（2 段）と同じ高さ。
 # 口は低い側の辺にあり、幅も高さもタイルいっぱいに近い（128jp の大きめの車両も通る）
 TUNNEL_FACE = 0.0                       # 低い側の辺から坑口の面までの距離
@@ -1904,16 +1904,104 @@ TUNNEL_HOOD = (dim("tunnel.hood_half", TILE / 2), dim("tunnel.hood_h", 2 * H))  
 TUNNEL_RISE = 36 * SCALE + max(0, math.ceil((TUNNEL_HOOD[1] - 2 * H) * 7.84 * SCALE))  # 躯体の高さ（画面の px。持ち分を上へ広げる行数）
 
 
-def tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", mat_skin=None):
+def tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", mat_skin=None, clearance=None,
+                 slope_cut=False):
     """坑口のシート（中身は _tunnel_sheet）。道路の坑口は、描くあいだだけ道路の描き分けの "mat_skin"（無くてよい）で材質を名前で差し替える。
-    線路の坑口は引数 mat_skin（無くてよい）で差し替える（線路の描き分けの mat_skin は基盤の板の材質も替えるので使わない。#83）"""
+    線路の坑口は引数 mat_skin（無くてよい）で差し替える（線路の描き分けの mat_skin は基盤の板の材質も替えるので使わない。#83）。
+    clearance は車両の通る空間の (半幅, 高さ)（描く道具の単位。m は UNIT_M で割る）。渡すと、奥の絵に坑口の全体を描き、
+    手前の絵からは車両の空間より奥に見える躯体（穴の奥の壁・口の奥の側の柱）を抜く（#546）。渡さなければ手前の絵は躯体の全部。
+    slope_cut=True は、躯体を坂の面で切って、坂より下の躯体をどちらの絵にも描かない（穴を通して見える奥の側の壁は残す。clearance が要る）。
+    中の way の高さを描き分けの "anchor" に合わせる直し（モノレール・常電導リニア）は、引数に関係なく効く"""
     check_profile_keys()
+    if slope_cut and clearance is None:
+        raise ValueError("tunnel_sheet: slope_cut には clearance が要ります")
     rp = (ROAD_PROFILES[road_profile] if isinstance(road_profile, str) else road_profile) if kind == "expressway" else {}
     with named_materials(rp.get("mat_skin") if kind == "expressway" else mat_skin):
-        _tunnel_sheet(kind, profile, sheet, label, road_profile)
+        _tunnel_sheet(kind, profile, sheet, label, road_profile, clearance, slope_cut)
 
 
-def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway"):
+_TUNNEL_MOUTH_SEEN = ("n", "w")  # 口の面が手前を向く坑口
+
+
+def _holdout_material():
+    mat = bpy.data.materials.new("tunnel_holdout")
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    nodes.clear()
+    out = nodes.new("ShaderNodeOutputMaterial")
+    mat.node_tree.links.new(nodes.new("ShaderNodeHoldout").outputs[0], out.inputs[0])
+    return mat
+
+
+def _slope_cutter(d, sink=0.02):
+    """坂の面（d の反対の辺で 0、d の辺で 2H）より sink だけ下を抜く形"""
+    tx, ty = -d.y, d.x
+    verts = []
+    for s in (-TILE / 2 - 0.2, TILE / 2 + 0.2):
+        top = 2 * H * (s + TILE / 2) / TILE - sink
+        for t in (-TILE, TILE):
+            for z in (-2.0, top):
+                verts.append((s * d.x + t * tx, s * d.y + t * ty, z))
+    return verts, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+
+
+def _split_portal(cell, back_path, own, d, name, bore_w, clearance, slope_cut):
+    """坑口の躯体（場面にある物）を、奥の絵（back_path に重ねる）と手前の絵（返すパス）に分ける。
+    own は持ち分（真偽の配列）、d は高い側の向き、name は向きの名前（"n" など）。"""
+    hood = bpy.data.objects["hood"]
+    mat = hood.data.materials[0]
+    rot = math.atan2(d.y, d.x)
+    half, height = clearance
+    bodies = [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.hide_render]
+    whole = load_rgba8(render_cell(f"{cell}_whole"))
+    solid = whole[..., 3] >= 128
+    # 車両の通る空間: 口の外へタイルの半分だけ延ばす（口から出る車両が、口の奥の側の柱の手前を通る）
+    space = mesh_object("space", *box(-TILE / 4 * d.x, -TILE / 4 * d.y, height / 2, 1.5 * TILE, 2 * half, height, rot=rot), mat)
+    space.data.materials[0] = _holdout_material()
+    behind = solid & (load_rgba8(render_cell(f"{cell}_behind"))[..., 3] < 128)  # 車両の空間が躯体より手前の画素
+    bpy.data.objects.remove(space, do_unlink=True)
+
+    through = np.zeros_like(solid)  # 口が手前の向きで、穴を通して見える画素（slope_cut で使う）
+    if slope_cut and name in _TUNNEL_MOUTH_SEEN:
+        for s in (-TILE / 2 + 0.01, -TILE / 2 + 0.01 + TUNNEL_FACE):
+            plate = mesh_object("mouth", *box(s * d.x, s * d.y, TUNNEL_BORE[1] / 2, 0.01, 2 * bore_w, TUNNEL_BORE[1], rot=rot), mat)
+            for o in bodies:
+                o.hide_render = True
+            through |= load_rgba8(render_cell(f"{cell}_mouth"))[..., 3] >= 128
+            for o in bodies:
+                o.hide_render = False
+            bpy.data.objects.remove(plate, do_unlink=True)
+    if slope_cut:
+        wedge = mesh_object("slope_cutter", *_slope_cutter(d), mat)
+        boolean(hood, wedge)
+        bpy.data.objects.remove(wedge, do_unlink=True)
+    front = load_rgba8(render_cell(f"{cell}_front")).copy()
+    shown = front[..., 3] >= 128
+    front[..., 3] = np.where(own & shown & ~behind, 255, 0)
+    kept = front[..., 3] >= 128
+    front_path = os.path.join(WORK, f"{cell}_front_full.png")
+    save_rgba(front_path, front)
+
+    back = load_rgba8(back_path).copy()
+    if slope_cut:
+        # 穴を通して見える奥の側の壁は、坂の面より下でも描く（抜くと、暗い壁が三角に覗いた）
+        moved = own & ((behind & shown) | (solid & through & ~kept))
+        left = shown & ~behind  # 切った後も手前に残る画素（持ち分を掛ける前。持ち分の外を抜いた所の種にしない）
+        gone = solid & ~left & ~moved
+        # 奥の壁の縁は躯体より 1〜2 画素はみ出すので、抜いた所の周りも透かす（残すと坂の上に細い線が出る）
+        for _ in range(2):
+            gone = gone | np.roll(gone, 1, 0) | np.roll(gone, -1, 0) | np.roll(gone, 1, 1) | np.roll(gone, -1, 1)
+        gone &= ~left & ~moved & ~through
+        back[..., 3] = np.where(gone, 0, back[..., 3])
+    else:
+        moved = own & solid & ~kept
+    back[moved | kept] = whole[moved | kept]  # 奥の絵は坑口の全体（手前の絵の画素も持つ）
+    back[moved | kept, 3] = 255
+    save_rgba(back_path, back)
+    return front_path
+
+
+def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", clearance=None, slope_cut=False):
     """坑口 4 方向（kind: track・expressway）。profile は kind="track" のときの線路の描き分け（TRACK_PROFILES の名前。部品の差し替え replace と夏の材質 skin も使う）、
     road_profile は kind="expressway" のときの道路の描き分け（ROAD_PROFILES の名前か、その値の辞書。groups・skin・label・style を使う）、
     sheet はシート名（無ければ track_tunnel・expressway_tunnel）、label はアイコンの最高速度。pak128 では坑口は 2 段の坂にしか置けない（本体の tunnelbauer）。BackImage[N] は北が高い坂（南から入る）。シートは 行 0: 奥の絵、行 1: 手前の絵、行 2・3: 雪。"""
@@ -1944,7 +2032,11 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
         road_lines = lambda p: [(p, -EDGE_LINE)] + ([] if ck is None else [(p, 0.0, {"dash": "cdash", "dash_wide": "cdash_wide"}.get(ck, "center"))]) + [(p, EDGE_LINE)]
     else:
         road_lines = lambda p: [(p, -EDGE_LINE), (p, 0.0, "center"), (p, EDGE_LINE)]
-    set_anchor(ROAD_CY if expwy else 128 * SCALE + BALLAST_DY)
+    anchor = ROAD_CY if expwy else 128 * SCALE + BALLAST_DY
+    set_anchor(anchor)
+    # 中の way の描き分けの基準位置が躯体と違うとき（跨座式モノレール・常電導リニアは "anchor" が地面の高さ）は、way だけをその分下げる。
+    # 合わせないと隣の地上の桁と段になる。床・暗い壁・躯体は動かさない（動かすと躯体の脇からのぞく。#546）
+    way_drop = 0.0 if expwy else (prof.get("anchor", anchor) - anchor) * H / (16 * SCALE)
     cells = {}
     a0, a1 = -half + TUNNEL_FACE, half  # 坑口の面と、躯体の奥の端（経路に沿った位置）
     snow = dict(ROAD_SNOW_SKIN, **road_prof.get("snow_skin", {})) if expwy else SNOW_SKIN  # 雪の絵の材質は road_sheet と同じ
@@ -1981,6 +2073,10 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
                 grp = prof["groups"]
                 tskin = track_profile_skin(prof, grp, snow=bool(skin))  # 夏・雪の材質の差し替えは track_sheet と同じ
                 assemble(parts, [path], prof["datums"], groups=grp, skin=tskin)
+                if way_drop:
+                    for o in bpy.context.scene.objects:
+                        if o.type == "MESH" and not o.name.startswith("clip"):  # clip は残して使い回す切り抜きの形
+                            o.location.z -= way_drop
                 # 穴の内側: 床（基盤と同じ材質）と暗い左右の壁だけを置く（線路は床の上に見える。箱で埋めると線路まで隠れた）
                 # 床はタイルの幅いっぱい（躯体の下は隠れる。口の辺では、隣の側壁つきの線路の基盤と 1 行重なってすき間を埋める）
                 floor = mesh_object("floor", *box(c.x, c.y, 0.005, a1 - a0, TILE, 0.01, rot=rot),
@@ -2013,7 +2109,11 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
                 plate = mesh_object("plate", *box(q.x, q.y, TUNNEL_BORE[1] + 0.3, 0.12, 2.2, 0.4, rot=rot),
                                     material("tunnel_plate", (0.85, 0.55, 0.12)))
                 clip_to_tile(plate, 0.3)
-            cells[(row0 + 1, col)] = shot("_front")
+            if clearance is None:
+                cells[(row0 + 1, col)] = shot("_front")
+            else:
+                cells[(row0 + 1, col)] = _split_portal(f"{pre}{'_snow' if skin else ''}_{name}", cells[(row0, col)], m, d, name,
+                                                       bore_w, clearance, slope_cut)
     clear_models()
     long = straight((0, -12), (0, 12), ext=0.6)
     if expwy:
