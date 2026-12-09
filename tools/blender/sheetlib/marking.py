@@ -611,6 +611,9 @@ MARKING_LANE6_FILL = {"lane6_a": frozenset({"ne", "se"}), "lane6_b": frozenset({
 MARKING_DIAG_EXT = 6.0  # 斜めの絵を辺の外へ延ばす長さ（u の単位。写すと DIAG_EDGE 倍。三角の隙間は、絵の横幅 v = ±5 の端で u = 5 の深さ）
 MARKING_DIAGONALS = {(2, 0): "sw", (2, 1): "nw", (2, 2): "ne", (2, 3): "se"}
 assert set(MARKING_DIAGONALS) == marking_kinds.DIAGONALS  # セルの位置は marking_kinds.py と同じ（#352 と同じ決まり）
+# 近い斜め（close1 は北西と南東、close2 は北東と南西の角の 2 片。道路の sheetlib の close1・close2 と同じ。本体 get_close_diagonal_image_id）
+MARKING_CLOSES = {(2, 4): ("nw", "se"), (2, 9): ("ne", "sw")}
+assert set(MARKING_CLOSES) == marking_kinds.CLOSES
 
 
 def _bend_arc(corner):
@@ -656,7 +659,7 @@ def _bend_plan(src, f, ext=0.0):
             if ext > 0:
                 # 辺に触れる頂点は、辺に垂直な長方形の端（2 頂点ずつ）であること（台形などは延ばすと形が変わる）
                 assert all(sum(1 for u, _ in pts if abs(u - e) < 1e-6) in (0, 2) for e in (-h, h)), pts
-                pts = [(-h - ext if u < -h + 1e-6 else (h + ext if u > h - 1e-6 else u), v) for u, v in pts]
+                pts = [(-h - ext if abs(u + h) < 1e-6 else (h + ext if abs(u - h) < 1e-6 else u), v) for u, v in pts]
             for i in range(n):
                 u0 = -h - ext + (TILE + 2 * ext) * i / n
                 u1 = u0 + (TILE + 2 * ext) / n
@@ -669,24 +672,31 @@ def _bend_plan(src, f, ext=0.0):
 def _bend_jobs(draw, fill=frozenset()):
     """直線の絵 draw から、曲がり（円弧）と斜め（直線）のセルの仕事を作る（セル → (描く関数, None, 0.0, None)）。
     fill は、曲がりのセルの路面をタイルの四角の全面に広げる角（"sw" など。6 車線の輪と輪のあいだの、円弧の外の地面を黒くする）"""
-    def make(f, ext=0.0, full=False):
+    def make(fs, ext=0.0, full=False):
         def bent(plan, snow=False):
             # snow は受けるだけ（marking_sheet が雪の絵に渡す）。曲がり・斜めの雪の絵は夏と同じ（路面を全面黒にし、lane6_m の分離帯の雪は
             # 出さない。ユーザーの決定、判断 299。曲がりで太い白い扇形になり、斜めで隣の車線との継ぎ目がずれるため）
-            src = _Plan()
-            draw(src)
-            dst = _bend_plan(src, f, ext)
-            for name in ("polys", "paves", "snows", "accents", "wears"):
-                getattr(plan, name).extend(getattr(dst, name))
+            # fs は写像の並び（斜めと曲がりは 1 つ、近い斜めは 2 つ。2 本の斜めは同じタイルの中で離れていて重ならない）
+            for f in fs:
+                src = _Plan()
+                if getattr(draw, "periodic", False):
+                    draw(src, ext)  # 縞のように周期のある絵は、延ばす長さの先も周期どおりに描く（隣の斜めのタイルの縞とつなぐ）
+                else:
+                    draw(src)
+                dst = _bend_plan(src, f, ext)
+                for name in ("polys", "paves", "snows", "accents", "wears"):
+                    getattr(plan, name).extend(getattr(dst, name))
             if full:
                 h = MARKING_HALF
                 plan.paves.append([(-h, -h), (h, -h), (h, h), (-h, h)])
         return bent
     jobs = {}
     for rc, c in MARKING_CURVES.items():
-        jobs[rc] = (make(_bend_arc(c), full=c in fill), None, 0.0, None)
+        jobs[rc] = (make([_bend_arc(c)], full=c in fill), None, 0.0, None)
     for rc, c in MARKING_DIAGONALS.items():
-        jobs[rc] = (make(_bend_diag(c), MARKING_DIAG_EXT), None, 0.0, None)
+        jobs[rc] = (make([_bend_diag(c)], MARKING_DIAG_EXT), None, 0.0, None)
+    for rc, cs in MARKING_CLOSES.items():
+        jobs[rc] = (make([_bend_diag(c) for c in cs], MARKING_DIAG_EXT), None, 0.0, None)
     return jobs
 
 
@@ -711,14 +721,19 @@ def _color_lane(plan):
     _color_bands(plan.pave, -MARKING_HALF, MARKING_HALF, plan.wear)
 
 
-def _color_striped(plan):
-    """赤の縞の直線の 1 タイル（#313）: 道を横切る縞を、中央線の両側の帯（_color_bands）の幅に並べる。路面は敷かない（縞のあいだは下の道路）"""
+def _color_striped(plan, reach=0.0):
+    """赤の縞の直線の 1 タイル（#313）: 道を横切る縞を、中央線の両側の帯（_color_bands）の幅に並べる。路面は敷かない（縞のあいだは下の道路）。
+    reach > 0 なら、タイルの辺の外 reach までも周期どおりに縞を並べる（斜めの絵。辺が経路に斜めなので、縞が隣のタイルへまたがる。#564）"""
     h = MARKING_HALF
     w = MARKING_COLOR_STRIPE_W / 2
-    c = -h + MARKING_COLOR_STRIPE_PERIOD / 2
-    while c < h:
+    p = MARKING_COLOR_STRIPE_PERIOD
+    c = -h + p / 2 - p * math.ceil(reach / p)
+    while c - w < h + reach:
         _color_bands(plan.accent, c - w, c + w)
-        c += MARKING_COLOR_STRIPE_PERIOD
+        c += p
+
+
+_color_striped.periodic = True
 
 
 def _color_center_line(plan):

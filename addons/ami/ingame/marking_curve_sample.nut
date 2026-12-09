@@ -8,10 +8,11 @@
 //       角は、外の側が輪の外（凸）の側になる名前（外の輪の角は 北東・南東が a、南西・北西が b、内の輪の角は北東・南東が b、南西・北西が a）。真ん中の輪は m
 //   P: 色の舗装・縞・黄線の曲がり。輪 (7i,16)-(7i+3,19)（i = 0〜4: 赤・青・緑・赤の縞・黄線）
 //   D: 斜め。3 段の階段を 4 段ぶん南東へ。lane4 2 本（0,24）・lane6 3 本（10,24）・赤・赤の縞・黄線（22,24・26,24・30,24）
+//   C: 近い斜め（close1・close2）。lane4・lane6_m・赤の縞を、南東へ (2+10i,44)・北東へ (2+10i,58)（i = 0〜2）
 local SUFFIX = "";
 local ORIGINS = [[20, 20], [276, 20]];
 local SNOW = 1;
-local AREA = [[-3, -6], [40, 40]];
+local AREA = [[-3, -6], [40, 64]];
 local G = "ami_road_general";
 local L4 = "ami_mark_lane4", LA = "ami_mark_lane6_a", LB = "ami_mark_lane6_b", LM = "ami_mark_lane6_m";
 local PK = ["ami_mark_paving_red", "ami_mark_paving_blue", "ami_mark_paving_green", "ami_mark_paving_red_striped", "ami_mark_center_yellow"];
@@ -83,6 +84,21 @@ function lay() {
   foreach (i, x in [22, 26, 30]) {
     stair("D", G, x, 24, 3);
     stair("D", [PK[0], PK[3], PK[4]][i], x, 24, 3);
+  }
+  // C: 近い斜め（diagonal[close1]・[close2]）。道路の見本（road_sample.nut の G）と同じ敷き方: 東西 2 タイルと南北 2 タイルの直線を 1 タイルずつずらして
+  // 重ね、分け合うタイルを十字にする。(gx,gy) から南東へ（sy=1。close1 = 北西と南東の 2 片）・北東へ（sy=-1。close2 = 北東と南西の 2 片）。
+  // 道路と同じ向きで表示（lane4・lane6_m・赤の縞）を重ねる。分け合うタイル (gx+2,gy+sy) の表示が十字（つながる向き 15）か確かめる
+  foreach (i, k in [L4, LM, PK[3]]) {
+    foreach (g in [[2 + 10 * i, 44, 1], [2 + 10 * i, 58, -1]]) {
+      local gx = g[0], gy = g[1], sy = g[2];
+      for (local j = 0; j < 5; j++) {
+        foreach (n in [G, k]) {
+          way("C", n, gx + j, gy + sy * j, gx + j + 2, gy + sy * j);
+          way("C", n, gx + j + 1, gy + sy * (j - 1), gx + j + 1, gy + sy * (j + 1));
+        }
+      }
+      expect("C " + k + " " + (sy > 0 ? "close1" : "close2"), gx + 2, gy + sy, k, 15);
+    }
   }
 }
 

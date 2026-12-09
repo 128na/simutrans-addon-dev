@@ -16,6 +16,7 @@ SLOPES = frozenset({(1, 0), (1, 1), (1, 2), (1, 3), (1, 5), (1, 6), (1, 7), (1, 
 DEADENDS = frozenset({(0, 5), (0, 6), (0, 7), (0, 8)})                             # 行き止まり（[s]・[w]・[n]・[e]）
 CURVES = frozenset({(2, 5), (2, 6), (2, 7), (2, 8)})                               # 曲がり（[sw]・[nw]・[ne]・[se]）
 DIAGONALS = frozenset({(2, 0), (2, 1), (2, 2), (2, 3)})                            # 斜め（diagonal[sw]・[nw]・[ne]・[se]。#564）
+CLOSES = frozenset({(2, 4), (2, 9)})                                               # 近い斜め（diagonal[close1]・[close2]。#564。1 タイル空けて並ぶ斜め 2 本が分け合う十字のタイル）
 TEES = frozenset({(3, 5), (3, 6), (3, 7), (3, 8)})                                 # T字（[nse]・[new]・[nsw]・[sew]）
 SINGLE = (0, 9)                                                                     # 1 タイル（[-]）
 CROSS = (3, 9)                                                                      # 十字（[nsew]）
@@ -30,7 +31,7 @@ CROSS = (3, 9)                                                                  
 Kind = namedtuple("Kind", "group cells cursor icon label snow")
 
 _LANE = STRAIGHTS | SLOPES | DEADENDS
-_LANE_BENT = _LANE | CURVES | DIAGONALS  # 直線の絵を道路の曲がり（円弧）と斜め（直線）に沿わせた物を足す（#564。sheetlib の marking.py の _bend_jobs）
+_LANE_BENT = _LANE | CURVES | DIAGONALS | CLOSES # 直線の絵を道路の曲がり（円弧）と斜め（直線）に沿わせた物を足す（#564。sheetlib の marking.py の _bend_jobs）
 _CENTER2 = DEADENDS | TEES | {SINGLE, CROSS}
 _ARM4 = DEADENDS | TEES | CURVES
 
