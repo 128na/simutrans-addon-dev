@@ -44,3 +44,10 @@
 | `command_x.build_sign_at(pl, coord3d, sign_desc)` | 置けたら null、置けなければ文字列を返すこともあるが、**標識が既にある踏切などでは例外「Tool has no effects」を投げる**ので、`try`/`catch` で包む。1 マスに標識は 1 つで、信号と道路標識はどちらを先に置いても同じタイルに置けない | ゲームで確認（2026-11-25、#278。本体の `simtool.cc` の標識の置き方も reviewer が読んだ） |
 | `sign_x(x, y, z).get_state()` | 信号の状態（0 = 停止、1 = 進行）。列車が通る間だけ 1 になる | ゲームで確認（2026-11-25、#278。`api_map_objects.cc` の `roadsign_get_state`） |
 | `vehicle_desc_x.get_available_vehicles(wt_rail)` の機関車 | 電化が要る機関車（`v.needs_electrification()` が真）は、架線の無い線路では出庫しても動かない（`convoy.get_state()` が 0 のまま）。試しの列車は電化不要の機関車を選ぶ | ゲームで確認（2026-11-25、#278。pak128 の先頭の機関車が `aceG_Head`（電化）で、車庫から動かなかった） |
+
+## 5. 車両を止めて撮る
+
+| 使い方 | 意味 | 確かめた場所（日付） |
+|---|---|---|
+| `debug.set_game_speed(0)` と `debug.set_game_speed(1)` | 車両を止めて、動かし直せる。`0` で止まり、`1` で等速に戻る（本体は `speed * 16` を時間の倍率にする）。止めた間は `gui.jump`・撮影ができる | ゲームで確認（#567、2026-12-09、#607、2026-12-09。OTRP v64。列車・道路車両を橋の上で止めて撮り、`1` で動き出した）。`script/api/api_control.cc` の `set_game_speed` |
+| `debug.pause()` | **元に戻せない**。撮影のために使わず、止めるときは上の `set_game_speed(0)` を使う | `script/api/api_control.cc` の `pause_game`（コードの読み。ゲームでは動かしていない） |
