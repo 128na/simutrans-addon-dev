@@ -313,7 +313,7 @@ class _Plan:
         if pave_mat is not None:
             paves = self.paves
             if bleed > 0 and a is not None:  # 直線の向き a のセルだけ（曲がり・斜めの全面の四角は、写した所で bleed 分広げてある。_bend_jobs）
-                paves = [_bleed(pts, voff, bleed) for pts in paves]
+                paves = [_bleed(pts, voff, bleed) for pts in paves] + _corner_patches(paves, voff, bleed)
             layers.append(("marking_pave", paves, pave_mat, MARKING_PAVE_Z))
         if accent_mat is not None and self.accents:
             layers.append(("marking_accent", self.accents, accent_mat, MARKING_ACCENT_Z))
@@ -338,6 +338,21 @@ class _Plan:
                     _prism(f"{tag}{i}", a, pts, m, z)
 
 
+def _corner_patches(paves, voff, bleed):
+    """タイルの四隅の点（4 タイルの出会う点）に、下の道路の雪が 2px ほど点で透けるのを防ぐ小さな板。路面の板の頂点がタイルの角に乗る所だけ。
+    板の頂点を道の向きに出すと斜めに歪んで、雪の帯の縁に黒い短い印が出るので、別の小さな四角にする（#593）"""
+    h = MARKING_HALF
+    done, out = set(), []
+    for pts in paves:
+        for u, v in pts:
+            if abs(abs(u) - h) < 1e-6 and abs(abs(v - voff) - h) < 1e-6 and (u > 0, v - voff > 0) not in done:
+                done.add((u > 0, v - voff > 0))
+                sx, sy = (1 if u > 0 else -1), (1 if v - voff > 0 else -1)
+                us, vs = sorted((sx * (h - 0.1), sx * (h + bleed))), sorted((sy * (h - 0.1), sy * (h + bleed)))
+                out.append([(us[0], vs[0] + voff), (us[1], vs[0] + voff), (us[1], vs[1] + voff), (us[0], vs[1] + voff)])
+    return out
+
+
 def _bleed(pts, voff, bleed):
     """路面の板 pts（(u, v)。タイルの v は v - voff）の、道を横切る向きの辺（v - voff = ±MARKING_HALF）に乗る頂点を bleed だけ外へ出す
     （道の向きの辺は出さない。出すと、分離帯の雪の帯の縁に、隣のタイルの黒い路面の短い印が出る）"""
@@ -347,8 +362,6 @@ def _bleed(pts, voff, bleed):
         at_side = abs(abs(v - voff) - h) < 1e-6
         if at_side:
             v += bleed if v - voff > 0 else -bleed
-        if at_side and abs(abs(u) - h) < 1e-6:  # タイルの四隅の点だけ、道の向きにも出す（4 タイルの出会う点に下の道路の雪が点で透けるのを防ぐ。
-            u += bleed if u > 0 else -bleed  # 分離帯の縁の頂点は出さない。出すと雪の帯の縁に黒い短い印が出る）
         out.append((u, v))
     return out
 
