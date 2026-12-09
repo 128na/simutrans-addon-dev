@@ -147,6 +147,8 @@ def engine_ids(render):
 
 def setup_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    _BOOL_CACHE.clear()  # 工場出荷状態に戻すとテンプレートのメッシュも消える（Boolean の使い回し。#557）
+    _BOOL_CACHE_VERTS[0] = 0
     scene = bpy.context.scene
     r = scene.render
     r.engine = pick_eevee(engine_ids(r))
@@ -804,10 +806,114 @@ def clip_to_tile(ob, pad=CLIP_PAD):
     _apply_modifier(ob, mod)
 
 
+# ---- Boolean の結果の使い回し（#557）
+# 同じプロセスの中で、削られる形・削る形・位置・設定が前の呼びと同じなら、前の結果のメッシュを写す（Boolean が描き出しの時間の中心）。
+# 材質は名前で付け直す。入力に見慣れない属性（坂の高さ SLOPE_DZ など）・親・拘束・ほかのモディファイアがあるときは使い回さない。
+# SHEET_BOOL_CACHE=0 で切る（前後の比べ用）
+_BOOL_CACHE = {}
+_BOOL_CACHE_VERTS = [0]
+_BOOL_CACHE_MAX_VERTS = 3_000_000
+BOOL_STATS = {"hit": 0, "miss": 0, "skip": 0}
+_PLAIN_ATTRS = {"position", ".edge_verts", ".corner_vert", ".corner_edge", "material_index", "sharp_face", "sharp_edge",
+                ".select_vert", ".select_edge", ".select_poly"}
+
+
+def _mesh_sig(ob):
+    """形（頂点・辺・面・材質の番号と枠・位置と向きと拡大率）の指紋。使い回せない形は None"""
+    import hashlib
+    me = ob.data
+    if ob.parent is not None or ob.constraints or len(me.vertices) == 0:
+        return None
+    if me.shape_keys is not None or ob.vertex_groups or any(s.link != "DATA" for s in ob.material_slots):
+        return None
+    for a in me.attributes:
+        if a.name not in _PLAIN_ATTRS:
+            return None
+    if me.uv_layers or me.color_attributes:
+        return None
+    h = hashlib.blake2b(digest_size=16)
+    n, ne, npoly, nl = len(me.vertices), len(me.edges), len(me.polygons), len(me.loops)
+    co = np.empty(n * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    ev = np.empty(ne * 2, dtype=np.int32)
+    me.edges.foreach_get("vertices", ev)
+    ls = np.empty(npoly, dtype=np.int32)
+    me.polygons.foreach_get("loop_start", ls)
+    lt = np.empty(npoly, dtype=np.int32)
+    me.polygons.foreach_get("loop_total", lt)
+    mi = np.empty(npoly, dtype=np.int32)
+    me.polygons.foreach_get("material_index", mi)
+    sm = np.empty(npoly, dtype=np.bool_)
+    me.polygons.foreach_get("use_smooth", sm)
+    lv = np.empty(nl, dtype=np.int32)
+    me.loops.foreach_get("vertex_index", lv)
+    es = np.empty(ne, dtype=np.bool_)
+    me.edges.foreach_get("use_edge_sharp", es)
+    h.update(np.array([n, ne, npoly, nl], dtype=np.int64).tobytes())
+    for arr in (co, ev, ls, lt, mi, sm, lv, es):
+        h.update(arr.tobytes())
+        h.update(b"|")
+    mats = tuple(m.name if m else "" for m in me.materials)
+    tr = (tuple(ob.matrix_basis[i][j] for i in range(4) for j in range(4)), ob.rotation_mode,
+          tuple(ob.delta_location), tuple(ob.delta_rotation_euler), tuple(ob.delta_scale))
+    return (h.digest(), mats, tr, bool(ob.hide_viewport))
+
+
+def _bool_key(ob, mod):
+    if mod.type != "BOOLEAN" or len(ob.modifiers) != 1 or mod.operand_type != "OBJECT":
+        return None
+    cutter = mod.object
+    if cutter is None or cutter.modifiers or cutter.type != "MESH":
+        return None
+    a = _mesh_sig(ob)
+    b = _mesh_sig(cutter)
+    if a is None or b is None:
+        return None
+    return (a, b, mod.operation, mod.solver, mod.use_self, mod.use_hole_tolerant, mod.double_threshold, mod.material_mode,
+            mod.show_viewport)
+
+
 def _apply_modifier(ob, mod):
     """モディファイアを適用する。bpy.ops.object.modifier_apply の代わり
     （ops は呼ぶたびにシーン全体の更新が走り、物が多いほど遅い）。評価した形を新しいメッシュにして差し替える"""
+    key = _bool_key(ob, mod) if os.environ.get("SHEET_BOOL_CACHE", "1") != "0" else None
+    if key is None:
+        BOOL_STATS["skip"] += 1
+    else:
+        hit = _BOOL_CACHE.get(key)
+        mats = None
+        if hit is not None:
+            tmpl, names = hit
+            mats = [bpy.data.materials.get(nm) if nm else None for nm in names]
+            if any(m is None and nm for m, nm in zip(mats, names)) or len(tmpl.materials) != len(names):
+                mats = None  # 名前の材質が無い・枠の数が合わないときは使い回さず、評価し直す
+        if mats is not None:
+            me = tmpl.copy()
+            for i, m in enumerate(mats):  # 添字で代入する（materials.clear() は面ごとの材質の番号を 0 に潰す）
+                me.materials[i] = m
+            BOOL_STATS["hit"] += 1
+            old = ob.data
+            ob.modifiers.remove(mod)
+            ob.data = me
+            bpy.data.meshes.remove(old)
+            return
     me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    if key is not None:
+        BOOL_STATS["miss"] += 1
+        if _BOOL_CACHE_VERTS[0] + len(me.vertices) > _BOOL_CACHE_MAX_VERTS:
+            for tmpl, _ in _BOOL_CACHE.values():
+                bpy.data.meshes.remove(tmpl)
+            _BOOL_CACHE.clear()
+            _BOOL_CACHE_VERTS[0] = 0
+        stale = _BOOL_CACHE.pop(key, None)  # 材質が消えて当たりを捨てた後の置き換え。古いテンプレートを残さない
+        if stale is not None:
+            _BOOL_CACHE_VERTS[0] -= len(stale[0].vertices)
+            bpy.data.meshes.remove(stale[0])
+        tmpl = me.copy()
+        tmpl.name = "boolcache"
+        tmpl.use_fake_user = True
+        _BOOL_CACHE[key] = (tmpl, [m.name if m else "" for m in me.materials])
+        _BOOL_CACHE_VERTS[0] += len(me.vertices)
     old = ob.data
     ob.modifiers.remove(mod)
     ob.data = me
