@@ -62,6 +62,8 @@ def mono_concrete(name, rgb, ground=None):
 
 _M_MONO_BEAM = mono_concrete("mono_beam", MONO_BEAM_RGB)
 _M_MONO_TOP = mono_concrete("mono_top", MONO_BEAM_RGB)
+# 門型の柱の材質（片側の柱と同じ名前の材質。下端は地面より PIER_FOOT 下）
+_gate_concrete = mono_concrete("mono_pier", MONO_PIER_RGB, ground=-ELEV_STEPS * H - PIER_FOOT)
 
 # 手前（画面の下）の向き。南（−y）と東（+x）が手前
 _FRONT = Vector((1, -1))
@@ -91,8 +93,35 @@ def monorail_parts(z0=0.0):
     )
 
 
-# 雪の絵（TRACK_PROFILES の "snow_skin"）: 桁の上面の板だけを雪にする
-MONO_SNOW_SKIN = {"mono_top": ("mono_snow", MONO_SNOW_RGB, 0.9)}
+def _gate_snow_material():
+    """門型の柱の雪の材質: 夏の柱の材質の写しで、上を向いた面（梁の上面。坂で傾いた面も含む）だけを雪の色にする。側面は夏と同じ（#560）"""
+    import bpy
+
+    found = bpy.data.materials.get("mono_gate_snow")
+    if found:
+        return found
+    mat = _gate_concrete().copy()
+    mat.name = "mono_gate_snow"
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    color = nodes["Principled BSDF"].inputs["Base Color"]
+    normal = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(nodes.new("ShaderNodeNewGeometry").outputs["Normal"], normal.inputs["Vector"])
+    up = nodes.new("ShaderNodeMath")
+    up.operation = "GREATER_THAN"
+    up.inputs[1].default_value = 0.9
+    links.new(normal.outputs["Z"], up.inputs[0])
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    links.new(up.outputs[0], mix.inputs["Factor"])
+    links.new(color.links[0].from_socket, mix.inputs[6])  # A（夏の色）
+    mix.inputs[7].default_value = (*MONO_SNOW_RGB, 1)  # B（雪の色）
+    links.new(mix.outputs[2], color)
+    return mat
+
+
+# 雪の絵（TRACK_PROFILES の "snow_skin"）: 桁の上面の板と、門型の柱（mono_gate）の梁の上面を雪にする。
+# 片側の脚と腕の柱（mono_pier）は夏と同じ
+MONO_SNOW_SKIN = {"mono_top": ("mono_snow", MONO_SNOW_RGB, 0.9), "mono_gate_pier": _gate_snow_material}
 
 
 def _near(path, q, tol=0.3):
@@ -210,8 +239,8 @@ def monorail_gate_fills(z_beam=None, ends=False):
             geo = _gate_geometry(*frames[i], z_beam)
             return lambda path, k: geo
         return make
-    pier = mono_concrete("mono_pier", MONO_PIER_RGB, ground=-ELEV_STEPS * H - PIER_FOOT)
-    return tuple((Part("mono_pier", "rail", "gauge", pier, None), maker(i)) for i in range(2 if ends else 1))
+    # 部品の名前は片側の柱（mono_pier）と分ける: 雪の絵の差し替え（MONO_SNOW_SKIN）は部品の名前で引く
+    return tuple((Part("mono_gate_pier", "rail", "gauge", _gate_concrete, None), maker(i)) for i in range(2 if ends else 1))
 
 
 def monorail_pier_fills(side, z_beam=None):
