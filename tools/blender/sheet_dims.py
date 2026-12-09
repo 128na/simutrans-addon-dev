@@ -16,7 +16,8 @@ UNIT_M = 2.64  # 描く道具の 1 単位の長さ（m）。タイル 1 辺 = 10
 SIGNED_KEYS = frozenset({"canal.water_z", "canal.wall_bottom"})  # 地面より下の高さ（負が普通）
 ZERO_OK_KEYS = frozenset({  # 0 で「無し」「ぴったり」になるキー
     "rail.foot", "rail.sleeper_z", "rail.sleeper_first",
-    "road.curb_w", "road.sidewalk_h", "road.edge_curb_h", "road.center_gap", "road.corner_r",
+    "road.curb_w", "road.sidewalk_h", "road.edge_curb_h", "road.edge_curb_corner_r", "road.center_gap",
+    "road.corner_r",
     "tram.groove_w", "tram_catenary.arm_over", "catenary.pole_base", "catenary.arm_over", "crossing.gate_in", "crossing.flange_w",
     "elevated.body_d", "elevated.body_inset", "elevated.body_diag_inset",
     "pier_gate.beam_embed", "pier_gate.beam_show", "canal.coping_t", "pier.end_inset",

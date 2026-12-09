@@ -109,6 +109,7 @@ from .road_parts import (  # noqa: F401
     CENTER_GAP,
     LANE_LINE,
     PAVED_HALF,
+    EDGE_CURB_CORNER_R,
     EXPWY_WALL_H,
     EXPWY_WALL_U,
     EXPWY_WALL_W,
@@ -155,8 +156,9 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
                sidewalk=True, curb_w=CURB_W, half_over=DIAG_OVERFILL, groups=None, skin=None, datums=FLAT, div=1, ends=False,
                wear_paths=None, prof=None, tall_pad=None):
     """道路を部品（ROAD_PARTS）の組み立てで作る。paths は車道の中心線（複数で分岐・十字）、lines は (path, u)・(path, u, "dash")
-    （分岐の口の点線）・(path, u, "cdash")（中央線の破線。区切りはタイルの辺）の白線。
-    corners は歩道の角を丸くするタイルの角、half は斜めのタイルで残す半分を決める経路。
+    （分岐の口の点線）・(path, u, "cdash")（中央線の破線。区切りはタイルの辺）の白線。路側線でない線には必ず印（"center"・"cdash"・
+    "cdash_wide"・"lane"・"stop"）を付ける（印の無い線と "dash" は路側線とみなし、描き分けの edge_line が偽なら引かない）。
+    corners は角を丸くする扇形の中心（歩道はタイルの角）、half は斜めのタイルで残す半分を決める経路。
     prof は道路の描き分け（ROAD_PROFILES の値の辞書。groups・skin を使う）。無ければ sidewalk で ROAD_PROFILES の "street"（歩道あり）か
     "expressway"（歩道なし）を引く（blender-poc が登録する名前）。sidewalk=False は歩道・縁石を作らず、タイル全面をアスファルトにする
     （groups・skin を渡すとそちらが優先）。
@@ -165,6 +167,10 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
     if prof is None:
         prof = ROAD_PROFILES["street" if sidewalk else "expressway"]
     groups = groups or prof["groups"]
+    if not prof.get("edge_line", True):
+        # 路側線を引かない（#552）。残すのは中央線（"center"・"cdash"・"cdash_wide"）・車線の境（"lane"）・停止線（"stop"）で、
+        # ほか（印の無い実線と "dash" の口の点線）は路側線
+        lines = [line for line in lines if line[2:] and line[2] != "dash"]
     tile = RoadTile(paths, lines, corners or (), size if isinstance(size, tuple) else (size, size), hw, curb_w, wear_paths or ())
     # 車線の倍率: 斜め（scale が 1 でない）は直線の 1/√2（タイルの辺で直線の車線と同じ点を通る）
     widths = {"road": scale, "lane": 1.0 if scale == 1.0 else DIAG_EDGE}
@@ -227,6 +233,7 @@ def _road_sheet(style="street"):
         （road_sheet が core の named_materials で入れる。坑口も使う）
     lane_line・paved_edge・road_curb と center の "double": 片側 2 車線の形（tools/README.md の「片側 2 車線の道路の形」。#525）
     center: 中央線の種類。"solid"（実線。既定）・"dash"（破線。区切りはタイルの辺。tile_dashes）・"dash_wide"（広い破線。#257）・None（中央線なし）
+    edge_line: 偽なら路側線を引かない（直線・曲がり・斜め・分岐の口の点線・角の円弧・坑口・アイコンの全部。#552）。既定は真
     switches: 真なら分岐の絵（OTRP の switch 画像。dat の image[nse1]〜image[nsew2]）を行 2・3 の列 10〜14 に描く（シートは 15 列）。
         expressway（歩道なし）の道路だけ。絵の中身は下の switch_lines
     priority_cross: 真なら十字の分岐の絵（nsew1・nsew2。固定の道具・詳細ダイアログでだけ選べる）を、優先道路のある十字にする
@@ -291,10 +298,10 @@ def _road_sheet(style="street"):
         if center_kind is None:
             return lanes
         if center_kind == "double":
-            return [(p, u - CENTER_GAP * k), (p, u + CENTER_GAP * k)] + lanes
+            return [(p, u - CENTER_GAP * k, "center"), (p, u + CENTER_GAP * k, "center")] + lanes
         if center_kind == "dash_wide":
             return [(p, u, "cdash_wide")] + lanes
-        return ([(p, u, "cdash")] if center_kind == "dash" else [(p, u)]) + lanes
+        return ([(p, u, "cdash")] if center_kind == "dash" else [(p, u, "center")]) + lanes
 
     both = lambda p: [(p, -EDGE_LINE)] + center(p) + [(p, EDGE_LINE)]  # 両側の白線と中央線
     # 行き止まり: 車道は奥の歩道の手前（両脇の歩道と同じ幅を残す）まで
@@ -386,10 +393,10 @@ def _road_sheet(style="street"):
         (2, 7): ("curve_ne", [arc_ne], both(arc_ne), None),
         (2, 8): ("curve_se", [arc_se], both(arc_se), None),
         # 分岐: 直線の中央線と、枝の無い側の白線だけを引く
-        (3, 5): ("nse", [sn, straight(O, E)], [(sn, 0.0), (sn, -EDGE_LINE)], None, (NE_, SE_)),
-        (3, 6): ("new", [we, straight(O, N)], [(we, 0.0), (we, EDGE_LINE)], None, (NE_, NW_)),
-        (3, 7): ("nsw", [sn, straight(O, W)], [(sn, 0.0), (sn, EDGE_LINE)], None, (NW_, SW_)),
-        (3, 8): ("sew", [we, straight(O, S)], [(we, 0.0), (we, -EDGE_LINE)], None, (SE_, SW_)),
+        (3, 5): ("nse", [sn, straight(O, E)], [(sn, 0.0, "center"), (sn, -EDGE_LINE)], None, (NE_, SE_)),
+        (3, 6): ("new", [we, straight(O, N)], [(we, 0.0, "center"), (we, EDGE_LINE)], None, (NE_, NW_)),
+        (3, 7): ("nsw", [sn, straight(O, W)], [(sn, 0.0, "center"), (sn, EDGE_LINE)], None, (NW_, SW_)),
+        (3, 8): ("sew", [we, straight(O, S)], [(we, 0.0, "center"), (we, -EDGE_LINE)], None, (SE_, SW_)),
         (3, 9): ("nsew", [sn, we], [], None, (NE_, NW_, SE_, SW_)),
     }
     if expwy:
@@ -521,6 +528,22 @@ def _road_sheet(style="street"):
             base_name = job[0].rstrip("12")
             if base_name in branched:
                 jobs[pos_] = (job[0], branched[base_name], *job[2:])
+    if prof.get("road_curb") and EDGE_CURB_CORNER_R > 0:
+        # 縁石の角を丸める（#552）: T字は枝の側の 2 つ、十字と単独のタイルは 4 つ。分岐の絵（1・2）も元の形と同じ。
+        # 扇形の中心は、舗装の端から半径の分だけ角の側。タイルの辺を超える半径は、隣のタイルの舗装の端とつながらない
+        c = PAVED_HALF + EDGE_CURB_CORNER_R
+        if c > half + 1e-6:
+            raise SystemExit(f"[road_sheet] {style}: road.edge_curb_corner_r はタイルの半幅 - road.paved_half まで")
+        if c > half - 1e-6:
+            c = half
+        ne, nw, se, sw = (c, c), (-c, c), (c, -c), (-c, -c)
+        # 角を抜く順（西→東、南→北）は pak256 の差し替えと同じにする（順が違うと、雪の絵の画素がわずかに変わる）
+        round_at = {"nse": (se, ne), "new": (nw, ne), "nsw": (sw, nw), "sew": (sw, se),
+                    "nsew": (sw, nw, se, ne), "single": (sw, nw, se, ne)}
+        for pos_, job in list(jobs.items()):
+            base_name = job[0].rstrip("12")
+            if base_name in round_at:
+                jobs[pos_] = (*job[:4], round_at[base_name])
     walls = prof.get("walls")
     wall_sheet, write_walls, wall_only =prof.get("wall_sheet"), prof.get("write_walls", True), prof.get("wall_only", False)
     if walls:
@@ -1942,9 +1965,9 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
     pre = (sheet or "expwy_tunnel") if expwy else (sheet or "tunnel")
     if expwy and sheet:
         ck = road_prof.get("center", "solid")
-        road_lines = lambda p: [(p, -EDGE_LINE)] + ([] if ck is None else [(p, 0.0, {"dash": "cdash", "dash_wide": "cdash_wide"}[ck]) if ck in ("dash", "dash_wide") else (p, 0.0)]) + [(p, EDGE_LINE)]
+        road_lines = lambda p: [(p, -EDGE_LINE)] + ([] if ck is None else [(p, 0.0, {"dash": "cdash", "dash_wide": "cdash_wide"}.get(ck, "center"))]) + [(p, EDGE_LINE)]
     else:
-        road_lines = lambda p: [(p, -EDGE_LINE), (p, 0.0), (p, EDGE_LINE)]
+        road_lines = lambda p: [(p, -EDGE_LINE), (p, 0.0, "center"), (p, EDGE_LINE)]
     set_anchor(ROAD_CY if expwy else 128 * SCALE + BALLAST_DY)
     cells = {}
     a0, a1 = -half + TUNNEL_FACE, half  # 坑口の面と、躯体の奥の端（経路に沿った位置）
