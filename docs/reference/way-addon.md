@@ -254,6 +254,7 @@
 
 - Blender: Boolean の適用に `bpy.ops.object.modifier_apply` を直接使うと遅い（シーン更新で約 2 倍）。`boolean()` を通す。`use_self` は、削る形が自分と重なるときだけ要る（帯を 1 本ずつ削れば外せる）。詳細は `tools/README.md` の「描画が遅いとき」（2026-11-17）
 - Blender: 厚みが 0 になる形は、切り抜き（Boolean）で形ごと消える。地面に切り上げるときは上面を少し上で止める
+- Blender: 断面が凹む桁（I 形・逆 U 字など）は、箱を並べて `merge` で 1 つにせず、**1 本の輪郭（反時計回りの点列）を `sweep` で押し出して 1 つの閉じた立体にする**。面で接した箱どうし（上の板とウェブなど）を 1 つのメッシュにすると、高さのある部品をタイルで切る処理（`clip_to_tile` の Boolean）で壊れ、側面が丸ごと消えた（上の板だけが残る。128 のシートの拡大で、今の形には桁の側面があり、箱を結合した案には無いことで確かめた）。凹んだ輪郭の端面（`sweep` の端の 1 枚の n 角形）はそのまま切れた（2026-12-09、AMI #568。懸垂式の I 形の桁 `monorail_parts.py` の `_susp_section`）
 - Blender: 作った直後のカメラの `matrix_world` は更新されていない。向きは `rotation_euler.to_matrix()` から取る
 - Blender: 奥の層と手前の層を分けて描くとき、相手の物を `hide_render` にすると、相手が落とす影も消える。相手の材質を holdout（`ShaderNodeHoldout`）に差し替えると、
   相手の画素は透明（アルファ 0）のまま影は残る（Blender 4.5.16、`BLENDER_EEVEE_NEXT`。板が地面に落とす太陽の影の画素の値が、そのまま描くと 0、
