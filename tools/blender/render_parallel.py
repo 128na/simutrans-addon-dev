@@ -207,6 +207,9 @@ print(f"[render] 終了 {now_text()}。枠待ち 合計 {sum(w for w, _, _ in ti
       + f"）、描画 合計 {sum(d for _, d, _ in times.values()):.0f}s"
       + (f"、CPU 合計 {sum(cpus):.0f}s" if cpus else ""))
 print("[render] 描画が長い対象: " + ", ".join(f"{t} {times[t][1]:.0f}s" for t in slowest))
+for t, owner, sheets in render_order.uncovered(render_done.cross_reads(HERE, done_dir), after):
+    print(f"[render] 警告: 描く順（render_after.py）に足りない: {t} は {owner} が描いたシートを読む（{', '.join(sheets)}）。"
+          f"{owner} を描き直すと {t} の「済み」が合わなくなる（#611）")
 # 次の行は pak256 の tools/build_ami256.py が読むので、形を変えない
 print(f"[render] done in {time.time() - start:.0f}s" + (f", failed: {' '.join(failed)}" if failed else ""))
 sys.exit(1 if failed else 0)

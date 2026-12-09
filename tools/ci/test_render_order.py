@@ -24,7 +24,34 @@ class SplitQueueTest(unittest.TestCase):
         self.assertEqual(render_order.split_queue(["crossing"], ["road"], ["canal"], AFTER), ([], ["crossing"]))
 
 
+class UncoveredTest(unittest.TestCase):
+    def test_reports_reads_not_covered_by_after(self):
+        cross = {"div": {"back": ["src/back.png"]}, "base": {"wall": ["src/wall.png"], "back": ["src/b.png"]}}
+        after = {"base": ("wall",)}
+        self.assertEqual(render_order.uncovered(cross, after),
+                         [("base", "back", ["src/b.png"]), ("div", "back", ["src/back.png"])])
+
+    def test_chain_of_after_covers(self):
+        self.assertEqual(render_order.uncovered({"a": {"c": ["x.png"]}}, {"a": ("b",), "b": ("c",)}), [])
+
+    def test_cycle_does_not_hang(self):
+        self.assertEqual(render_order.uncovered({"a": {"c": ["x.png"]}}, {"a": ("b",), "b": ("a",)}),
+                         [("a", "c", ["x.png"])])
+
+
 class AmiRenderAfterTest(unittest.TestCase):
+    def test_sheet_readers_wait_for_their_writers(self):
+        """別の対象のシートを読む対象は、その対象の後に描く（#611）。読む物の組は pak256 の印から拾った物の代表"""
+        code = ("import render_after as a;"
+                "need = [('ami_wall_road_front_divider', 'ami_wall_road_back'),"
+                "('ami_wall_rail_twin_catenary_back', 'ami_wall_rail_twin_catenary_front'),"
+                "('ami_wall_road_back', 'ami_wall_road_front')];"
+                "miss = [(t, b) for t, b in need if b not in a.AFTER.get(t, ())]; assert not miss, miss")
+        for size in ("128", "256"):
+            env = dict(os.environ, SHEET_PAK_SIZE=size, PYTHONPATH=os.pathsep.join((AMI, TOOLS)))
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
+
     def test_names_are_targets(self):
         """順に書いた名前が、描く対象にある（打ち間違いは、待たずに始まるので気づけない）。128 は車庫も含む"""
         code = ("import catalog, render_after as a; n = {x for k, v in a.AFTER.items() for x in (k, *v)};"

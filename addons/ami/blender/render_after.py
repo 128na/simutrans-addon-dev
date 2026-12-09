@@ -6,6 +6,30 @@ import catalog
 import sheet_settings
 
 AFTER = {}
+
+
+def _after(target, *before):
+    AFTER[target] = tuple(dict.fromkeys(AFTER.get(target, ()) + before))
+
+
+# 描くときに（render.py の --own のアイコンが）別の対象のシートを読む物。先に描いていないと、読んだ後に相手のシートが書き換わり、
+# 印（render_done）の読んだ PNG の sha256 が合わなくなって、次の回に描き直しになる（#611。pak256 #415 の front_divider）。
+# 読む先は、描いた後の印（work/render_done/<大きさ>/<対象>.files）から拾った（tools/blender/render_done.cross_reads。
+# render_parallel.py が、ここに無い読む先を最後に知らせる）
+_targets = set(catalog.SCALED_TARGETS)
+for _t in sorted(_targets):
+    _src = catalog.catenary_track(_t)  # 架線・電化のアイコン: 下に見せる軌道のシート
+    if _src:
+        _after(_t, _src)
+    elif _t.endswith("_tunnel"):  # トンネルのアイコン: 中の way のシート（磁気浮上は名前で引けないので表がある）
+        _in = catalog.MAGLEV_TUNNELS.get(_t, _t[:-len("_tunnel")])
+        if _in in _targets:
+            _after(_t, _in)
+# 壁の front・back どうし: 奥の壁は手前の壁の絵、分離帯つきの手前の壁は今の奥の壁（ami_wall_road_back）をそのまま使う
+_after("ami_wall_road_back", "ami_wall_road_front")
+_after("ami_wall_road_front_divider", "ami_wall_road_back")
+for _old in ("", "old_"):
+    _after(f"ami_wall_rail_{_old}twin_catenary_back", f"ami_wall_rail_{_old}twin_catenary_front")
 # 踏切: 道路の直線のセルを写す。水路の踏切: 運河（道路の版は道路も）の直線のセルを写す
 for _r in catalog.ROADS:
     AFTER[catalog.crossing_sheet(_r)] = (_r.way,)
