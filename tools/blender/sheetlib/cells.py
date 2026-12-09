@@ -4,11 +4,14 @@ from typing import Callable
 import math
 import os
 import sys
+import time
 
 import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
+
+import render_done  # tools/blender/（sheetlib の入口が sys.path に入れる）
 
 from .core import (  # noqa: F401
     ALPHA_THRESHOLD,
@@ -478,7 +481,45 @@ def apply_special(rgb, render, mask):
     return n
 
 
+def _note(kind, path):
+    """読み書きした PNG を、SHEET_FILE_LOG のファイルに書き足す（render_parallel.py の「済み」の印。render_done.py。#571）。
+    読んだ物は、読む時点の中身の sha256 も残す（後でほかのプロセスが書き換えても、読んだ版が分かる。無ければ空）"""
+    log = os.environ.get("SHEET_FILE_LOG")
+    if log:
+        sha = (render_done.file_sha(path) or "") if kind == "r" else ""
+        with open(log, "a", encoding="utf8") as f:
+            f.write(f"{kind}\t{os.path.abspath(path)}\t{sha}\n")
+
+
+def note_read(path):
+    """読み込みを伴わずに「この PNG の有無と中身で結果が変わる」と控える（icons.py が、無いシートの物を飛ばすとき）"""
+    _note("r", path)
+
+
+def _save_png(img, path):
+    """隣の一時ファイルに書いてから置き換える（途中で止めても、書きかけの PNG を残さない。#571）。
+    拡張子は .png にしない（残っても、*.png を拾う組み立て・検査に入らない）"""
+    tmp = f"{path}.{os.getpid()}.tmp"
+    try:
+        img.filepath_raw = tmp
+        img.file_format = "PNG"
+        img.save()
+        for left in range(20, -1, -1):  # Windows は、置き換える先をほかのプロセスが開いている間は失敗する
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:
+                if not left:
+                    raise
+                time.sleep(0.5)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    _note("w", path)
+
+
 def load_rgba8(path):
+    _note("r", path)
     img = bpy.data.images.load(path, check_existing=False)
     w, h = img.size
     px = np.empty(w * h * 4, dtype=np.float32)
@@ -505,9 +546,7 @@ def save_rgb(path, rgb):
     img = bpy.data.images.new(os.path.basename(path), w, h, alpha=False)
     rgba = np.concatenate([rgb, np.full((h, w, 1), 255, np.uint8)], axis=2)
     img.pixels.foreach_set((np.flipud(rgba).astype(np.float32) / 255).ravel())
-    img.filepath_raw = path
-    img.file_format = "PNG"
-    img.save()
+    _save_png(img, path)
     bpy.data.images.remove(img)
 
 
@@ -536,7 +575,5 @@ def save_rgba(path, rgba):
     h, w, _ = rgba.shape
     img = bpy.data.images.new(os.path.basename(path), w, h, alpha=True)
     img.pixels.foreach_set((np.flipud(rgba).astype(np.float32) / 255).ravel())
-    img.filepath_raw = path
-    img.file_format = "PNG"
-    img.save()
+    _save_png(img, path)
     bpy.data.images.remove(img)
