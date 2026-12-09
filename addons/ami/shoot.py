@@ -42,6 +42,7 @@ import contextlib
 import glob
 import io
 import json
+import math
 import os
 import re
 import socket
@@ -221,6 +222,10 @@ def self_test():
                 f.write(text)
             if has_suffix_line(nut) != want:
                 sys.exit(f"shoot.py --self-test: has_suffix_line({text!r}) != {want}")
+    # --stop-vehicles の値（#614）: 渡さない・0・小数・上限は正しい。負・上限超え・nan・inf は誤り
+    for v, bad in ((None, False), (0.0, False), (12.5, False), (600.0, False), (-1.0, True), (601.0, True), (float("nan"), True), (float("inf"), True)):
+        if bool(stop_vehicles_error(v)) != bad:
+            sys.exit(f"shoot.py --self-test: stop_vehicles_error({v!r}) の判定が違う")
     # 本物の nut（#612）: 名前の末尾を替える行がある見本と、無い見本
     for name, want in (("marking_sample", True), ("scenic_sample", True), ("surface_sample", False), ("embankment_sample", False)):
         if has_suffix_line(os.path.join(HERE, "ingame", name + ".nut")) != want:
@@ -287,6 +292,13 @@ def code_mtime(family=None):
                     if m > best:
                         best, who = m, os.path.relpath(p, REPO)
     return best, who
+
+
+def stop_vehicles_error(sec):
+    """--stop-vehicles の値の検査（#614）。None（渡さない）は正しい。誤りなら理由、正しければ空を返す"""
+    if sec is None or (math.isfinite(sec) and 0 <= sec <= 600):
+        return ""
+    return "--stop-vehicles は 0 以上 600 以下の秒数"
 
 
 def has_suffix_line(nut_path):
@@ -361,7 +373,7 @@ def main():
     ap.add_argument("--seasons", help="SEASONS（例 temperate:20:20 snow:276:20）")
     ap.add_argument("--pak", help="ゲームに入れる pak（既定は dist/ami.pak か dist256/ami.pak）")
     ap.add_argument("--pakset-src", help="256: pak256poc の場所（ジャンクションにする）")
-    ap.add_argument("--stop-vehicles", type=float, metavar="秒", help="車両を止めて撮る（#614）。見本を敷いて SETTLE（5 秒）の後、さらにこの秒数走らせてから debug.set_game_speed(0) で止め、撮り終えたら等速に戻す。前後で同じ秒数なら車両はほぼ同じ位置に止まる")
+    ap.add_argument("--stop-vehicles", type=float, metavar="秒", help="車両を止めて撮る（#614）。見本を敷いて SETTLE（5 秒）の後、さらにこの秒数走らせてから debug.set_game_speed(0) で（本体は 0 を 1 にするので等速の 1/16 に）落とし、撮り終えたら等速に戻す。前後で同じ秒数なら車両はほぼ同じ位置に止まる")
     ap.add_argument("--out", help="撮った画像の場所（既定 work/shoot<大きさ>）")
     a = ap.parse_args()
 
@@ -381,8 +393,9 @@ def main():
         ap.error("256 は --pakset-src（pak256poc の場所）が要る")
     if a.jobs < 1:
         ap.error("--jobs は 1 以上")
-    if a.stop_vehicles is not None and a.stop_vehicles < 0:
-        ap.error("--stop-vehicles は 0 以上の秒数")
+    err = stop_vehicles_error(a.stop_vehicles)
+    if err:
+        ap.error(err)
     src = "src" if a.size == 128 else "src256"
     dist = "dist" if a.size == 128 else "dist256"
     out = a.out or f"work/shoot{a.size}"

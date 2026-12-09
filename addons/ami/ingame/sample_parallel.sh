@@ -20,9 +20,11 @@ ZOOM=${ZOOM:-3}
 WAIT=${WAIT:-0.3}     # 移動してから撮るまでの秒数
 SETTLE=${SETTLE:-5}   # 敷いた後、建設費の表示が消えるまで待つ秒数
 # STOP_VEHICLES=<秒>: 車両を止めて撮る（#614）。見本が出した車両は、敷いた後（SETTLE の後）さらに <秒> 走らせてから debug.set_game_speed(0) で止め、
-# 止めたまま全部を撮り、撮り終えたら set_game_speed(1) で等速に戻す（debug.pause() は戻せないので使わない。docs/reference/script-api.md の 5 章）。
-# 空なら止めない。止める時刻は敷き終えた時刻からの経過なので、前後で同じ <秒>・SETTLE なら車両はほぼ同じ位置に止まる（ゲームの時間は実時間と同じ進み方なので、
-# 数百 ms ほどはずれる。遅い車両なら 1 マスに満たない）
+# そのまま全部を撮り、撮り終えたら set_game_speed(1) で等速に戻す（debug.pause() は戻せないので使わない。docs/reference/script-api.md の 5 章）。
+# 本体は倍率が 0 以下になると 1 にする（simworld.cc の change_time_multiplier）ので、set_game_speed(0) は完全に止めず、等速の 1/16 に落とす。
+# 止めた間と戻した後のゲームの時刻（ticks）の進みを測ってログに出す（[parallel] N 台目: …）。
+# 空なら止めない。止める時刻は敷き終えた時刻からの経過なので、前後で同じ <秒>・SETTLE なら車両はほぼ同じ位置に止まる
+# （PER_SEASON の見本は原点ごとに続けて敷くので、2 つ目の原点の車両は走った時間が短い）。
 STOP_VEHICLES=${STOP_VEHICLES:-}
 WORK="work/parallel/$BASE_PORT"
 LOG="work/parallel/$BASE_PORT.log"
@@ -30,15 +32,20 @@ source "$(dirname "$0")/game_lib.sh"   # 起動・停止の共通（#243。PORT 
 GAME_TAG=parallel
 CLIENT=$MCP_CLIENT
 source "$(dirname "$0")/sample_spots.sh"
+source "$(dirname "$0")/nut_lib.sh"
 # 原点が 1 つの見本（行頭の local OX・OY・SNOW = 9 を持つ nut）は、sample_spots.sh の一覧に無くても、SEASONS の原点ごとに敷く。
 # 一覧に無いと温暖側（OX=20）にしか敷かれず、降雪側の撮影場所は何も無い空の画面になる（#615。turntable_tram_sample.nut）
-if [ "$PER_SEASON" != 1 ] && grep -qE '^[[:space:]]*local OX = [0-9]+;' "$NUT" && grep -qE '^[[:space:]]*local OY = [0-9]+;' "$NUT" \
-   && grep -qE '^[[:space:]]*local SNOW = 9;' "$NUT"; then
+if [ "$PER_SEASON" != 1 ] && is_single_origin_nut "$NUT"; then
   PER_SEASON=1
+  echo "[parallel] 原点が 1 つの見本（local OX・OY・SNOW = 9）なので、SEASONS の原点ごとに敷く"
 fi
 
 game_log() { if [ -n "$GAME_LOG" ]; then echo "$GAME_LOG.$1"; else echo /dev/null; fi; }  # GAME_LOG があれば台ごとに .<台番号> を付けて残す
 mcp() { local port=$1; shift; python -X utf8 "$CLIENT" --port "$port" "$@"; }
+# ゲームの時刻（ticks）。読めなければ空
+game_ticks() { mcp "$1" --run-squirrel "return world.get_time().ticks;" 2>&1 | grep -o '"result":"[0-9]*' | grep -o '[0-9]*$'; }
+# ゲームの速さを替える。Squirrel の失敗は終了コードに出ない（mcp_client は 0 で終わる）ので、返り値が 1 かを見る
+set_speed() { mcp "$1" --run-squirrel "debug.set_game_speed($2); return 1;" 2>&1 | grep -q '"result":"1'; }
 pids() { netstat -ano | tr -d '\r' | awk -v p=":$1" '$4 == "LISTENING" && $2 ~ p "$" {print $NF}' | sort -u; }
 # 写しの中の exe で動いているものだけを止める（ポートを開く前のゲームも含む）
 stop_games() {
@@ -100,7 +107,7 @@ lay() {
 }
 
 worker() {
-  local i=$1 port=$((BASE_PORT + i)) n=0 item season spot s ox oy k x y f sn
+  local i=$1 port=$((BASE_PORT + i)) n=0 item season spot s ox oy k x y f sn t1 t2
   GAME_LOG=$(game_log "$i") game_launch "$WORK/$i" "$port"
   game_wait "$port" || { echo "[parallel] $i 台目: 起動しなかった"; return 1; }
   if [ "$PER_SEASON" = 1 ]; then
@@ -116,7 +123,9 @@ worker() {
   sleep "$SETTLE"
   if [ -n "$STOP_VEHICLES" ]; then
     sleep "$STOP_VEHICLES"
-    mcp "$port" --run-squirrel "debug.set_game_speed(0); return 1;" > /dev/null 2>&1 || { echo "[parallel] $i 台目: ゲームを止められない（STOP_VEHICLES）"; return 1; }
+    set_speed "$port" 0 || { echo "[parallel] $i 台目: ゲームの速さを 0 にできない（STOP_VEHICLES）"; return 1; }
+    t1=$(game_ticks "$port"); sleep 1; t2=$(game_ticks "$port")
+    echo "[parallel] $i 台目: 止めた間の ticks の進み ${t1:-?} → ${t2:-?}（約 1 秒の間。本体は倍率 0 を 1 にするので、戻した後より大きく遅い）"
   fi
   for item in "${ALL[@]}"; do
     if [ $((n % JOBS)) -eq "$i" ]; then
@@ -129,14 +138,10 @@ worker() {
     fi
     n=$((n + 1))
   done
-  if [ -n "$STOP_VEHICLES" ]; then   # 撮ったら速さを戻す（このゲームは撮った後に閉じるが、閉じるまでの間も止めたままにしない）
-    local t1 t2
-    mcp "$port" --run-squirrel "debug.set_game_speed(1); return 1;" > /dev/null 2>&1 || echo "[parallel] $i 台目: 速さを戻せない"
-    # 戻ったかを、ゲームの時刻（ticks）が進むので確かめる（止めたままだと進まない）
-    t1=$(mcp "$port" --run-squirrel "return world.get_time().ticks;" 2>&1 | grep -o '"result":"[0-9]*' | grep -o '[0-9]*$')
-    sleep 1
-    t2=$(mcp "$port" --run-squirrel "return world.get_time().ticks;" 2>&1 | grep -o '"result":"[0-9]*' | grep -o '[0-9]*$')
-    if [ -n "$t1" ] && [ -n "$t2" ] && [ "$t2" -gt "$t1" ]; then echo "[parallel] $i 台目: 速さを戻した（ticks $t1 → $t2）"; else echo "[parallel] $i 台目: 速さが戻ったか確かめられない（ticks '$t1' → '$t2'）"; fi
+  if [ -n "$STOP_VEHICLES" ]; then   # 撮ったら速さを戻す（このゲームは撮った後に閉じるが、閉じるまでの間も遅いままにしない）
+    set_speed "$port" 1 || echo "[parallel] $i 台目: 速さを 1 に戻せない"
+    t1=$(game_ticks "$port"); sleep 1; t2=$(game_ticks "$port")
+    echo "[parallel] $i 台目: 戻した後の ticks の進み ${t1:-?} → ${t2:-?}（約 1 秒の間。止めた間より大きく増えていれば戻っている）"
   fi
 }
 

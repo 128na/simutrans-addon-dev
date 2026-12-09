@@ -49,6 +49,6 @@
 
 | 使い方 | 意味 | 確かめた場所（日付） |
 |---|---|---|
-| `debug.set_game_speed(0)` と `debug.set_game_speed(1)` | 車両を止めて、動かし直せる。`0` で止まり、`1` で等速に戻る（本体は `speed * 16` を時間の倍率にする）。止めた間は `gui.jump`・撮影ができる | ゲームで確認（#567、2026-12-09、#607、2026-12-09。OTRP v64。列車・道路車両を橋の上で止めて撮り、`1` で動き出した）。`script/api/api_control.cc` の `set_game_speed` |
-| `shoot.py --stop-vehicles <秒>`（`ingame/sample_parallel.sh` の `STOP_VEHICLES`） | 上の `set_game_speed(0)`・`(1)` を撮影の道具に組み込んだ口（#614）。敷いて `SETTLE` の後に指定の秒数走らせて止め、撮った後に戻す。使い方は `addons/ami/README.md` の `shoot.py` の項 | ゲームで確認（2026-12-09、#614。OTRP v64、128。`turntable_vehicle_sample.nut` を 2 回撮ると車両が近い位置に止まり、止めた後の `world.get_time().ticks` が戻した後は進む） |
+| `debug.set_game_speed(0)` と `debug.set_game_speed(1)` | 車両をほぼ止めて、動かし直せる。`0` は完全には止めず、等速の約 1/16 に落とす（本体は `speed * 16` を時間の倍率にし、倍率が 0 以下になると 1 にする。#614 の実測は下の `ticks` の行）。`1` で等速に戻る。落とした間は `gui.jump`・撮影ができる | ゲームで確認（#567、2026-12-09、#607、2026-12-09。OTRP v64。列車・道路車両を橋の上で止めて撮り、`1` で動き出した）。`script/api/api_control.cc` の `set_game_speed` |
+| `world.get_time().ticks` | ゲームの時刻（ticks）。`set_game_speed` が効いたかを、1 秒あけて 2 回読んだ差で測れる | ゲームで確認（2026-12-09、#614。OTRP v64、128。`set_game_speed(0)` の間は 1 秒あたり約 80、`(1)` で戻した後は約 1600 進んだ。止まらず約 1/16 の速さになっている） |
 | `debug.pause()` | **元に戻せない**。撮影のために使わず、止めるときは上の `set_game_speed(0)` を使う | `script/api/api_control.cc` の `pause_game`（コードの読み。ゲームでは動かしていない） |
