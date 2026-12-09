@@ -9,7 +9,7 @@
 //   C 一直線につなぐ: 跨座式の高架 (2,10)-(6,10)、盛土 front (7,10)-(11,10)
 //   D 直交: 跨座式の高架 (2,14)-(8,14) を、盛土 front (5,12)-(5,16) が横切る
 //   E 懸垂式の高架を同じタイルに: 懸垂式の高架 (2,18)-(8,18) の上に盛土 front
-//   F 撤去: A の (5,2) の盛土だけ remover で消す（高さ 2 を指す）。B の (5,6) は跨座式の高架だけ消す
+//   F 撤去: A の (5,2) と B の (5,6) を remover で消す（高さ 2 を指す）。同じタイルには 1 本しか載らないので、残っている高架の way が消える（値は期待と比べず、[check] の行に出すだけの観察用の見本）
 local FRONT = "ami_embankment_front";
 local STRADDLE = "ami_monorail_straddle_elev_center";
 local SUSP = "ami_monorail_suspended_elev_center";
@@ -49,7 +49,7 @@ function lay(ox, oy) {
   s += r("E susp", way(ud, 2, 18, 8, 18)); s += r("E emb", way(fd, 2, 18, 8, 18));
   foreach (p in [[4, 2], [5, 2], [4, 6], [5, 6], [6, 10], [7, 10], [8, 10], [5, 13], [5, 14], [4, 14], [5, 15], [5, 18]])
     checks += "[check] 高架 (" + p[0] + "," + p[1] + ") " + mono(ox + p[0], oy + p[1]) + "\n";
-  // F: 撤去（A の (5,2) に盛土を指す、B の (5,6) に跨座式を指す。どちらも高さ 2 の同じタイルなので、どちらが消えるかを見る）
+  // F: 撤去（A の (5,2) に盛土を指す、B の (5,6) に跨座式を指す。どちらも置き換わった後の 1 本が消えるかを見る）
   try {
     local e = command_x(tool_remover).work(pl, c(5, 2, ELEV_UP));
     checks += "[check] F 撤去 A(5,2)=" + (e == null ? "ok" : "[" + e + "]") + " 後=" + mono(ox + 5, oy + 2) + "\n";
