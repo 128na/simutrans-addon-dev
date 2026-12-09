@@ -35,7 +35,8 @@ print("@@" + json.dumps({
     "CENTER_ERASE_REF": crossing.CENTER_ERASE_REF, "FASTENER_Z1": slab_parts.FASTENER_Z1,
     "ROAD_PIER": [render.ROAD_PIER_ACROSS, render.ROAD_BRIDGE_PIER[0]],
     "BOXES": [*render.BRIDGE_PIER[:2], render.ROAD_BRIDGE_PIER[1]],
-    "EMBED_TOP": render.EMBED_TOP, "BALLAST_TOP_Z": render._BALLAST_SECTION[2][1],
+    "PIER_END_INSET": wall_parts.PIER_END_INSET,
+    "EMBED_TOP": render.EMBED_TOP,"BALLAST_TOP_Z": render._BALLAST_SECTION[2][1],
 }))
 """
 
@@ -55,6 +56,7 @@ DEFAULTS = {
     "monorail.arm_d": 0.6, "monorail.beam_top": 0.7, "monorail.beam_w": 0.85, "monorail.elev_beam_d": 1.6,
     "monorail.post": 0.7, "monorail.post_u": 4.65, "monorail.susp_beam_bottom": 2.8, "monorail.susp_beam_top": 4.1,
     "pier.across": None, "pier.along": 1.6, "pier.road_across": 9.1,
+    "pier.cap_across": None, "pier.cap_d": 0.454545, "pier.cap_end_d": None, "pier.end_inset": None,
     "pier_gate.beam_embed": 0.2, "pier_gate.beam_show": 0.15, "pier_gate.post": 1.0,
     "tunnel.bore_h": 3.482483, "tunnel.bore_half": 3.4, "tunnel.expressway_bore_half": 4.45,
     "tunnel.hood_h": 4.082483, "tunnel.hood_half": 5.0,
@@ -98,6 +100,10 @@ class SheetDimsDefaultsTest(unittest.TestCase):
         self.assertLessEqual(sheet_dims.ZERO_OK_KEYS | sheet_dims.SIGNED_KEYS, set(self.base["defaults"]))
         for key in ("rail.foot", "road.curb_w", "crossing.gate_in"):
             probe({key: 0})
+
+    def test_pier_end_inset_zero_is_not_unset(self):
+        self.assertIsNone(self.base["PIER_END_INSET"])
+        self.assertEqual(probe({"pier.end_inset": 0})["PIER_END_INSET"], 0.0)
 
     def test_default_ami_ballast_top(self):
         self.assertAlmostEqual(self.base["EMBED_TOP"], 0.178)

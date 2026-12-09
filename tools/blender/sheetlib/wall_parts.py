@@ -75,6 +75,31 @@ PIER_SIZE = dim("pier.along", 1.6)
 _PIER_ACROSS = dim("pier.across", None)  # 線路を横切る向きの長さの指定（無ければ倍率 2.4 のまま）
 PIER_ACROSS_K = 2.4 if _PIER_ACROSS is None else _PIER_ACROSS / PIER_SIZE   # 高架の橋脚の、線路を横切る向きの長さ（PIER_SIZE の倍率）
 
+# 橋脚の頭の梁（pier_sheet。#525）。cap_across（梁の、線を横切る向きの全長）を指定したときだけ描く。cap_d は躯体の下面から下の厚み、
+# cap_end_d は梁の端の厚み（cap_d より小さいと、下面を端へ向けて斜めに絞る。無ければ角い梁）
+PIER_CAP_ACROSS = dim("pier.cap_across", None)
+PIER_CAP_D = dim("pier.cap_d", 1.2 / 2.64)
+PIER_CAP_END_D = dim("pier.cap_end_d", None)
+# 指定すると、直線と坂の橋脚を中央の 1 本でなく、線の向きの両端の 2 本にする。値はタイルの境から柱の面までの距離（0 で境に面を合わせる）
+PIER_END_INSET = dim("pier.end_inset", None)
+
+
+def pier_cap_mesh(c, d, across, col_across, z_under, z_top):
+    """橋脚の頭の梁（頂点, 面）。c は柱の中心、d は経路の向き、across は梁の全長、col_across は柱の横切る向きの長さ、
+    z_under は躯体の下面の高さ、z_top は上端（躯体に食い込む）。沿う向きは柱の太さ（面が重ならないように少し大きい）"""
+    half, col, a = across / 2, min(col_across, across) / 2, PIER_SIZE / 2 + 0.005
+    low = z_under - PIER_CAP_D
+    end = low if PIER_CAP_END_D is None else z_under - min(PIER_CAP_END_D, PIER_CAP_D)
+    z_top += 0.005  # 柱の上の面と重ならないように（躯体の中で見えない）
+    prof = [(-half, z_top),(-half, end), (-col, low), (col, low), (half, end), (half, z_top)]
+    ux = Vector((d.x, d.y)).normalized()
+    uy = Vector((-ux.y, ux.x))
+    n = len(prof)
+    verts = [Vector((c.x + ux.x * s + uy.x * y, c.y + ux.y * s + uy.y * y, z)) for s in (-a, a) for y, z in prof]
+    faces = [list(range(n - 1, -1, -1)), list(range(n, 2 * n))]
+    faces += [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
+    return verts, faces
+
 
 # 高架の床の高さ（段）。本体は、pak の simuconf に way_height_clearance が無いと height_conversion_factor（pak128 は 2）を使う
 # （simmain.cc）。橋脚はこの段数だけ下の地面まで伸ばし、持ち分も同じだけ下へ広げる（lower = 16 行 × 段数）
