@@ -52,6 +52,8 @@ MARKING_E = LINE_W / 2         # 線の半幅（線の縁に合わせるとき�
 MARKING_Z = (0.0, LINE_TOP + 0.004)  # 白線の下面・上面（道路の白線より少しだけ上）
 # 路面の板: 白線より下。敷くのは、路側線から MARKING_PAVE_GAP だけ内まで（下の道路の路側の雪のまだらの始まり。そこから外は下の道路の絵）
 MARKING_PAVE_Z = (-0.002, 0.008)
+MARKING_BLEED_KINDS = frozenset({"lane6_a", "lane6_b", "lane6_m"})  # 路面の板を外へ出す種類
+MARKING_PAVE_BLEED = 0.25                # 6 車線の路面の板を、タイルの辺の外へ出す長さ（輪と輪の境目に透ける下の道路の雪の白線を隠す。#593）
 MARKING_SNOW_Z = (0.0, 0.0115)          # 雪の板（下の道路の積もった雪 snowbank と同じ厚み。白線より薄い）
 MARKING_SLUSH_DZ = 0.0004                # 雪の縁のぼかしの段ごとの厚みの差（外の段ほど低く、板の縁を重ねて見せる）
 MARKING_PAVE_IN = SNOW_LAYERS[0][1]                # 2.47（2 車線の道路の中心からの半幅）
@@ -297,16 +299,20 @@ class _Plan:
         """路面の板（凸の多角形）"""
         self.paves.append(list(pts))
 
-    def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None, isle=None):
+    def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None, isle=None, bleed=0.0):
         """向き a（単位ベクトル。None なら (u, v) をそのまま (x, y) とする）のタイルへ、横位置を voff だけずらして
         （タイルの v = V - voff）、タイルの範囲で切り抜いて板にする。pave_mat が有れば路面の板も、accent_mat が有れば色の板も、
-        wear_mat が有れば色の舗装の走行跡の板（色の板と同じ高さ）も作る"""
+        wear_mat が有れば色の舗装の走行跡の板（色の板と同じ高さ）も作る。bleed > 0 なら、タイルの辺に届く路面の板の頂点を bleed だけ外へ
+        出す（隣のタイルの路面との境目に、下の道路の雪の白がすき間から透けて、細い白線に見えるのを防ぐ。#593）"""
         if self.ra is not None:
             _ra_extras(self.ra, snow_mat, slush, isle)
         box = (((1, 0), MARKING_HALF), ((-1, 0), MARKING_HALF), ((0, 1), MARKING_HALF), ((0, -1), MARKING_HALF))
         layers = [("marking", self.polys, mat, MARKING_Z)]
         if pave_mat is not None:
-            layers.append(("marking_pave", self.paves, pave_mat, MARKING_PAVE_Z))
+            paves = self.paves
+            if bleed > 0 and a is not None:  # 直線の向き a のセルだけ（曲がり・斜めの全面の四角は、写した所で bleed 分広げてある。_bend_jobs）
+                paves = [_bleed(pts, voff, bleed) for pts in paves]
+            layers.append(("marking_pave", paves, pave_mat, MARKING_PAVE_Z))
         if accent_mat is not None and self.accents:
             layers.append(("marking_accent", self.accents, accent_mat, MARKING_ACCENT_Z))
         if wear_mat is not None and self.wears:
@@ -319,14 +325,27 @@ class _Plan:
                                (MARKING_SNOW_Z[0], zt)))
             layers.append(("marking_snow", self.snows, snow_mat, MARKING_SNOW_Z))
         for tag, polys, m, z in layers:
+            margin = bleed if tag == "marking_pave" else 0.0
             for i, pts in enumerate(polys):
                 pts = [(u, v - voff) for u, v in pts]
                 for n, c in box:
-                    pts = _clip(pts, n, c)
+                    pts = _clip(pts, n, c + margin)
                     if len(pts) < 3:
                         break
                 if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
                     _prism(f"{tag}{i}", a, pts, m, z)
+
+
+def _bleed(pts, voff, bleed):
+    """路面の板 pts（(u, v)。タイルの v は v - voff）の、道を横切る向きの辺（v - voff = ±MARKING_HALF）に乗る頂点を bleed だけ外へ出す
+    （道の向きの辺は出さない。出すと、分離帯の雪の帯の縁に、隣のタイルの黒い路面の短い印が出る）"""
+    h = MARKING_HALF
+    out = []
+    for u, v in pts:
+        if abs(abs(v - voff) - h) < 1e-6:
+            v += bleed if v - voff > 0 else -bleed
+        out.append((u, v))
+    return out
 
 
 def _prism(name, a, pts, mat, z=MARKING_Z):
@@ -669,12 +688,13 @@ def _bend_plan(src, f, ext=0.0):
     return dst
 
 
-def _bend_jobs(draw, fill=frozenset()):
+def _bend_jobs(draw, fill=frozenset(), bleed=False):
     """直線の絵 draw から、曲がり（円弧）と斜め（直線）のセルの仕事を作る（セル → (描く関数, None, 0.0, None)）。
-    fill は、曲がりのセルの路面をタイルの四角の全面に広げる角（"sw" など。6 車線の輪と輪のあいだの、円弧の外の地面を黒くする）"""
+    fill は、曲がりのセルの路面をタイルの四角の全面に広げる角（"sw" など。6 車線の輪と輪のあいだの、円弧の外の地面を黒くする）。
+    bleed は、その全面の四角を MARKING_PAVE_BLEED だけ外へ広げる（輪と輪の境目の隙間を隠す。#593）"""
     takes_snow = "snow" in inspect.signature(draw).parameters
 
-    def make(fs, ext=0.0, full=False, snowy=False):
+    def make(fs, ext=0.0, full=False, snowy=False, corner=None):
         def bent(plan, snow=False):
             # 雪の絵（snow）は、曲がり（snowy）だけ円弧に沿わせる（lane6_m の分離帯の雪が曲がりでも続く。判断 303）。円弧の外の地面（3 本の輪は
             # 角が 1 タイルずつずれて同心にならず、白い扇形の隙間ができる）は、full の全面の黒い路面で塞ぐ。斜めと近い斜めは雪の絵も夏と同じ
@@ -693,11 +713,15 @@ def _bend_jobs(draw, fill=frozenset()):
                     getattr(plan, name).extend(getattr(dst, name))
             if full:
                 h = MARKING_HALF
-                plan.paves.append([(-h, -h), (h, -h), (h, h), (-h, h)])
+                # bleed は _bend_jobs の引数。広げるのは、道につながらない 2 辺（つながる辺に広げると、隣の直線の分離帯の雪の帯を黒い線が横切る）
+                b = MARKING_PAVE_BLEED if bleed else 0.0
+                x0, x1, y0, y1 = {"sw": (-h, h + b, -h, h + b), "nw": (-h, h + b, -h - b, h),
+                                  "ne": (-h - b, h, -h - b, h), "se": (-h - b, h, -h, h + b)}[corner]
+                plan.paves.append([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
         return bent
     jobs = {}
     for rc, c in MARKING_CURVES.items():
-        jobs[rc] = (make([_bend_arc(c)], full=c in fill, snowy=True), None, 0.0, None)
+        jobs[rc] = (make([_bend_arc(c)], full=c in fill, snowy=True, corner=c), None, 0.0, None)
     for rc, c in MARKING_DIAGONALS.items():
         jobs[rc] = (make([_bend_diag(c)], MARKING_DIAG_EXT), None, 0.0, None)
     for rc, cs in MARKING_CLOSES.items():
@@ -1101,7 +1125,7 @@ def marking_jobs(kind):
             jobs[rc] = (draw, d("s" if c in "ns" else "w"), 0.0, None)
         for rc, (axis, slope) in MARKING_SLOPES.items():
             jobs[rc] = (draw, d(axis[1]), 0.0, slope)
-        jobs.update(_bend_jobs(draw, MARKING_LANE6_FILL[kind]))
+        jobs.update(_bend_jobs(draw, MARKING_LANE6_FILL[kind], bleed=True))
         return jobs
     if kind == "junction6_c":
         for rc in MARKING_DEADENDS:
@@ -1192,7 +1216,8 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
             clear_models()
             plan = _Plan()
             (functools.partial(draw, snow=True) if season and "snow" in inspect.signature(draw).parameters else draw)(plan)
-            plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats)
+            plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats,
+                      bleed=MARKING_PAVE_BLEED if kind in MARKING_BLEED_KINDS else 0.0)
             if slope:
                 for ob in list(bpy.context.scene.objects):
                     if ob.type == "MESH" and ob.name.startswith("marking"):
