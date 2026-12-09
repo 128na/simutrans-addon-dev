@@ -725,6 +725,11 @@ def _bend_jobs(draw, fill=frozenset(), bleed=False):
                 x0, x1, y0, y1 = {"sw": (-h, h + b, -h, h + b), "nw": (-h, h + b, -h - b, h),
                                   "ne": (-h - b, h, -h - b, h), "se": (-h - b, h, -h, h + b)}[corner]
                 plan.paves.append([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+                if bleed:  # 四隅の点にも小さな板（隣のタイルとの境目の端の点に、下の道路の雪が 2px ほど点で透けるため）
+                    for sx in (-1, 1):
+                        for sy in (-1, 1):
+                            xs, ys = sorted((sx * (h - 0.1), sx * (h + b))), sorted((sy * (h - 0.1), sy * (h + b)))
+                            plan.paves.append([(xs[0], ys[0]), (xs[1], ys[0]), (xs[1], ys[1]), (xs[0], ys[1])])
         return bent
     jobs = {}
     for rc, c in MARKING_CURVES.items():
