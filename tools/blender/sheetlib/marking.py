@@ -53,6 +53,7 @@ MARKING_Z = (0.0, LINE_TOP + 0.004)  # 白線の下面・上面（道路の白�
 # 路面の板: 白線より下。敷くのは、路側線から MARKING_PAVE_GAP だけ内まで（下の道路の路側の雪のまだらの始まり。そこから外は下の道路の絵）
 MARKING_PAVE_Z = (-0.002, 0.008)
 MARKING_BLEED_KINDS = frozenset({"lane6_a", "lane6_b", "lane6_m"})  # 路面の板を外へ出す種類
+MARKING_SLIVER = 0.15                    # 6 車線の白線の欠片として捨てる面積の上限（#593）
 MARKING_PAVE_BLEED = 0.25                # 6 車線の路面の板を、タイルの辺の外へ出す長さ（輪と輪の境目に透ける下の道路の雪の白線を隠す。#593）
 MARKING_SNOW_Z = (0.0, 0.0115)          # 雪の板（下の道路の積もった雪 snowbank と同じ厚み。白線より薄い）
 MARKING_SLUSH_DZ = 0.0004                # 雪の縁のぼかしの段ごとの厚みの差（外の段ほど低く、板の縁を重ねて見せる）
@@ -333,6 +334,9 @@ class _Plan:
                     if len(pts) < 3:
                         break
                 if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
+                    # 白線の、ごく小さな欠片（円弧に写した線の端が、タイルの角に掛かった切れ端）は描かない。2px ほどの白い点になる（6 車線だけ。#593）
+                    if bleed > 0 and tag == "marking" and abs(_area(pts)) < MARKING_SLIVER:
+                        continue
                     _prism(f"{tag}{i}", a, pts, m, z)
 
 
@@ -342,8 +346,11 @@ def _bleed(pts, voff, bleed):
     h = MARKING_HALF
     out = []
     for u, v in pts:
-        if abs(abs(v - voff) - h) < 1e-6:
+        at_side = abs(abs(v - voff) - h) < 1e-6
+        if at_side:
             v += bleed if v - voff > 0 else -bleed
+        if at_side and abs(abs(u) - h) < 1e-6:  # タイルの四隅の点だけ、道の向きにも出す（4 タイルの出会う点に下の道路の雪が点で透けるのを防ぐ。
+            u += bleed if u > 0 else -bleed  # 分離帯の縁の頂点は出さない。出すと雪の帯の縁に黒い短い印が出る）
         out.append((u, v))
     return out
 
