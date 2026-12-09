@@ -161,6 +161,9 @@ def check_obj(o, side, src, sheets, cache, errors):
     """1 つの dat の全部の絵のキーを見る。見た枚数を返す"""
     keys = o["keys"]
     checked = 0
+    # 盛土は monorail_track の高架（#565）。waytype・system_type が戻ると、offset だけ下げた絵になる
+    if keys.get("waytype") != "monorail_track" or keys.get("system_type") != "1":
+        errors.append(f"{o['name']}: waytype={keys.get('waytype')}・system_type={keys.get('system_type')}（monorail_track・1 のはず。#565）")
     for base in KEYS:
         spec = shape_of(base)
         for season in (0, 1):

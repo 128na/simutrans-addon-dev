@@ -483,7 +483,7 @@ def pier_dat_text(name, sheet):
 EMBANKMENT_VALUES = dict(waytype="monorail_track", cost=1000, maintenance=100, intro_year=1900, topspeed=1)
 # 雪の絵（[1]）の行のずらし。シートを描く側（tools/blender/sheetlib/sheetlib.py の _EMB_SNOW_ROW）と同じ定義（sheet_rows.py）を引く
 EMBANKMENT_SNOW_ROWS = sheet_rows.EMBANKMENT_SNOW_ROWS
-# 高架の way は地面の 1 段上のタイルに載り、絵が 1 段（pak の高さの 1 刻み = 32 * SCALE）上にずれるので、絵を同じだけ下げて地面に合わせる（#565）
+# 高架の way は地面の 2 段（高さの 1 刻み 16 * SCALE の 2 つ = 32 * SCALE）上のタイルに載り、絵がその分上にずれるので、絵を同じだけ下げて地面に合わせる（#565）
 EMBANKMENT_OFFSET = f"{-64 * sheet_settings.SCALE},{-32 * sheet_settings.SCALE + 32 * sheet_settings.SCALE}"
 # 曲がり（image[sw] など）は行 2 の列 0〜3 の曲がりのセル。斜めの絵（diagonal）は持たない（本体は曲がりの絵を使い、斜めに敷くと角が並ぶ）
 EMBANKMENT_CURVES = {"[sw]": (2, 0), "[nw]": (2, 1), "[ne]": (2, 2), "[se]": (2, 3)}
@@ -582,7 +582,7 @@ def stayed_dat_text(name, host, side):
     return NL.join(out) + NL
 
 
-# 多車線と交差点の路面表示の way（#187。ADR 0012）: 道路に重ねて敷く白線と路面の way。waytype は橋脚・盛土と同じ tram_track、速さ 1
+# 多車線と交差点の路面表示の way（#187。ADR 0012）: 道路に重ねて敷く白線と路面の way。waytype は橋脚と同じ tram_track、速さ 1
 # （路面軌道・線路とつながっても速く走れない。車の速さは変わらない）。値は橋脚・盛土と同じ（ADR 0012）
 MARKING_VALUES = dict(waytype="tram_track", cost=1000, maintenance=100, intro_year=1900, topspeed=1)
 # 種類 → 絵のあるセル・雪の絵を持つか: tools/blender/marking_kinds.py の KINDS（描く側の sheetlib の marking.py も同じ表を読む。#352）。
