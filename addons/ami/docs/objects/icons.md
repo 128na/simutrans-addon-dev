@@ -92,6 +92,36 @@ M+ の条件（`icon_font.bdf` の頭にも書いてある）:
 - 今の一覧は、前後を並べた `docs/icons_549_all.png`（左が #549 の前、右が後。waytype ごと）。代表は `docs/icons_549_reps.png`、カーソルの札は `docs/icons_549_cursors.png`。`icons_all.png`・`icons_menu_*.png` は #25 のときの見た目
 - ゲームで撮るのは `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/icon_capture.sh`（`work/icons/`。メニューの中の位置はスクリプトの `CURSORS`）
 
+### ほかのアドオンから使う（#532）
+
+`icons.py` は、環境変数 `ICONS_CONFIG` に JSON のファイルを渡すと、AMI の `src/` と上の規格の代わりに、その設定で動く（pak256 で使う）。無ければ何も変わらない。四隅の位置、縁取り、ドットの字の置き方は AMI と同じ。
+
+```bash
+SHEET_PAK_SIZE=256 ICONS_CONFIG=<設定の json> <Blender> -b --factory-startup --python-exit-code 1 --python <AMI>/blender/icons.py [-- シート名 ...]
+```
+
+- dat とシートを**その場で書き換える**（dat の `icon`・`cursor` が指すセル）。シート名は物の名前と同じにする。アイコンは 32px でセルの左上、カーソルはセル全体。
+- 控え（`*.icon_cells.txt`・`*.icon_sources.txt`）は書かない。AMI の `check_icons.py` は使えないので、シートを描き直したら流し直す。
+- 読むシートが無い物は飛ばし、AMI と同じ `[icon] 読むシートが無いので…` の行を出す。
+- 絵の作り方は dat の `obj` で決まる（way は直線をつないで半分、橋は奥の絵、トンネルは `way=` の物の直線とカーソルに坑口、建物は車庫として 1 タイル）。way-object は奥と手前の直線を重ねる。架線の下の道は `under` で指定する（建物・橋・トンネルには使わない。物の絵の代わりに道が出る）。標識を拡大するなどの AMI だけの扱いは無い。
+- 置き場にある dat は全部書く。アイコンを作らない物（pak256 の `pak256_road_trial`）があるときは、書くシート名を引数で並べる。
+- dat の `cell_size` が `SHEET_PAK_SIZE` のセルと違うとき、dat が 1 つも見つからないときは、書かずに止まる。
+- 字と記号は 11 行まで。空の行は詰めて下にそろえる（`-` のような中ほどの字は下に出る）。
+
+設定の例は [icons_config_sample.json](../icons_config_sample.json)（pak256 の規格の頁 `site/spec/gui.md` の「道のアイコンとカーソルの中身」に合わせた。2026-12-08）。それで pak256 の物を描いた見本が [icons_532_pak256_sample.png](../icons_532_pak256_sample.png)。キー:
+
+| キー | 中身 |
+|---|---|
+| `root` | 物の置き場の根（設定のファイルからの相対。省くと同じ所） |
+| `path` | 物のディレクトリ（`{kind}`・`{name}`）。dat とシート `<name>.png` はここにある |
+| `kinds` | 名前の頭（`_` の区切り。最も長く合うもの）→ 種類。どれにも合わない名前があると止まる |
+| `colors` | 種類 → 地の色（左上、右下） |
+| `corners` | 組の並び。条件は `match`（名前の模様。`*` が使える）と `dat`（`{キー: 値の模様}`。全部が合うとき）で、どちらかは要る。中身は `tl`・`tr`・`bl`・`br`・`plate`（字、`@記号`、その並び、`null` は出さない）、`color`（`colors` の鍵。省くと名前の頭の種類）、`under`（アイコンの絵の下に敷く物の名前。架線の下の道）、`speed_of`（`{speed}` をその物の `topspeed` から取る）。合う組を順に重ね、後の組が勝つ。`{speed}` は dat の `topspeed`（無ければ空） |
+| `glyphs` | 字 → ドットの行（`#` が点）。ここに無い字は、2 桁以上の数字は `DIGITS`、ほかは `icon_font.bdf`（ラテン字は入っていないので、使う字は渡す） |
+| `symbols` | 記号の名前 → ドットの行か `{"rows": 行, "color": [r, g, b]}`。組み込みは `@elev`・`@bridge`・`@tunnel`・`@bolt` |
+
+カーソルの札の大きさと位置は AMI と同じ（倍率は pak の大きさ。256 は 2）。
+
 ## リリース用のサムネイル（#96）
 
 公開物に使う画像は `docs/thumbnail/` の `thumbnail.png`（文字入り、OGP の 1.91:1）と `ogp.jpg`（同じ絵を Web 用に 1200x628 へ縮めた JPEG）。文字なしの画面は `plain.png`。生成画像は使わず、手本の iss（`docs/thumbnail.png`）と同じく、ゲームの画面に文字を重ねて作る。
