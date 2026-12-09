@@ -1,6 +1,6 @@
 """描画の枠: マシン全体で同時に動く Blender の数を、作業者（worktree・セッション）をまたいで抑える（#74）。
 
-render_parallel.py が使う。標準ライブラリだけで動く（Blender は使わない）。
+render_parallel.py と、単独で流す icons.py（acquire_wait。#604）が使う。標準ライブラリだけで動く（Blender は使わない）。
 
 - 枠は共有の場所（sheet_settings.SLOT_DIR）の slot_<番号>.lock で、番号は 0 から sheet_settings.SLOTS - 1 まで。
   1 本の Blender を起こす前に、どれか 1 つのファイルに OS のロック（Windows は msvcrt.locking、ほかは fcntl.flock）を
@@ -97,6 +97,28 @@ class SlotPool:
                 return Slot(i, fd)
             os.close(fd)
         return None
+
+
+def acquire_wait(pool, timeout=None, interval=2.0, report=None, report_every=30.0, sleep=None, clock=None):
+    """空きが出るまで待って枠を 1 つ取る。timeout 秒（None は無限）待っても空かなければ None。
+    待っている間、report_every 秒おきに report(待った秒, 合計) を呼ぶ（None なら何も出さない）。
+    Blender 自身が（render_parallel を通さず）起動してから枠を取る道具（icons.py。#604）が使う。取った枠はプロセスが終われば OS が外す"""
+    import time
+    sleep = sleep or time.sleep
+    clock = clock or time.monotonic
+    begun = clock()
+    last = None  # 最初に空きが無かったときにすぐ 1 回出す
+    while True:
+        slot = pool.try_acquire()
+        if slot is not None:
+            return slot
+        now = clock()
+        if timeout is not None and now - begun >= timeout:
+            return None
+        if report is not None and (last is None or now - last >= report_every):
+            report(int(now - begun), pool.total)
+            last = now
+        sleep(interval)
 
 
 def kill_children_with_parent():
