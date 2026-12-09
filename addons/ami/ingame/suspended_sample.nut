@@ -103,12 +103,16 @@ if (vset == null) foreach (e in vehicle_desc_x.get_available_vehicles(wt_monorai
 if (vset == null || depot == null) report += "V vehicle=[none:" + vnames + "]\n";
 else {
   local d = depot_x(OX + 1, OY + 92, 0);
-  d.append_vehicle(pl, convoy_x(0), vset);
+  local ok = d.append_vehicle(pl, convoy_x(0), vset);
+  if (ok != true) report += r("V append", ok);
   local list = d.get_convoy_list();
-  local cnv = list[list.len() - 1];
-  cnv.change_schedule(pl, schedule_x(wt_monorail, [schedule_entry_x(c(12, 98), 0, 0), schedule_entry_x(c(3, 98), 0, 0)]));
-  local st = d.start_convoy(pl, cnv);
-  if (st != true) report += r("V start", st);
+  if (list.len() == 0) report += "V convoy=[none]\n";
+  else {
+    local cnv = list[list.len() - 1];
+    if (!cnv.change_schedule(pl, schedule_x(wt_monorail, [schedule_entry_x(c(12, 98), 0, 0), schedule_entry_x(c(3, 98), 0, 0)]))) report += "V schedule=[failed]\n";
+    local st = d.start_convoy(pl, cnv);
+    if (st != true) report += r("V start", st);
+  }
   checks += "[v] " + vset.get_name() + "\n";
 }
 

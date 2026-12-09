@@ -97,7 +97,7 @@ EMBANKMENT_MONO_SPOTS="A:5:6 B:5:10 C:7:14 D:5:18 E:5:22"
 DIVIDER_SPOTS=""
 for v in TR:0 EX:16; do
   IFS=: read n dy <<< "$v"
-  DIVIDER_SPOTS="$DIVIDER_SPOTS ${n}_P2:5:$((1 + dy)) ${n}_PN:13:$((4 + dy)) ${n}_P0:5:$((5 + dy)) ${n}_P3:5:$((9 + dy)) ${n}_PE:23:$((1 + dy)) ${n}_R:22:$((7 + dy)) ${n}_PD:35:$((3 + dy))"
+  DIVIDER_SPOTS="$DIVIDER_SPOTS ${n}_P2:5:$((1 + dy)) ${n}_PN:13:$((4 + dy)) ${n}_P0:5:$((5 + dy)) ${n}_P3:5:$((9 + dy)) ${n}_PE:23:$((1 + dy)) ${n}_R:22:$((7 + dy)) ${n}_PD:35:$((3 + dy)) ${n}_R0NE:50:$((5 + dy)) ${n}_R0NW:44:$((6 + dy)) ${n}_R0SW:42:$((10 + dy)) ${n}_R0SE:50:$((10 + dy))"
 done
 # 路面表示の見本（ingame/marking_sample.nut。#187）: X4 4 車線どうしの十字、X4S スクランブル、X42 4 車線 × 2 車線、X2 2 車線の十字、T2 2 車線の T字路
 MARKING_SPOTS="X4:9:9 X4S:31:9 X42:53:8 X2:5:27 T2:19:27"

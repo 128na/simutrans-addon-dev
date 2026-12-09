@@ -16,13 +16,14 @@
 //      ただし front_divider の東西の辺は、角が back の所（外の南西・内の北東）の 1 つ手前で止める（速いので角を置き換えるため）。
 //      内の北東の角には、壁の後で back_divider を 1 タイル重ねる（#498）。分離帯が 1 辺ぶん突き出さないように、
 //      外の北東の角と南隣の 2 タイル (26,4)・(26,5)、外の南西の角の東隣 (19,10) は、front_divider でなく壁 front にする
+//   R0 壁の無い 4 車線の輪（#513）: x=42〜50、y=4〜10（外 (42,4)-(50,10)、内 (43,5)-(49,9)）。基盤の版 center だけ。分離帯 center_divider は手前の側の 4 辺に重ね、外の北東の角 (50,4) には壁 center を 1 つ重ねる
 //   PD 近い斜め: (32,0) から南東へ 5 段、奥の線に back と壁 back、1 タイル東の手前の線に front と front_divider。
 //      分け合うタイル（way 2 本）の way-object を twin_divider に置き換え、壁を敷き直す（road_struct_sample.nut の W2 と同じ敷き方）
 local ROADS = ["ami_road_trunk", "ami_road_expressway"];  // 一般道路は基盤・高架が single だけ（#260）なので、複線の見本を敷かない
 local ORIGINS = [[20, 20], [276, 20]];
 local SNOW = 1;
 local SPACING = 16;
-local AREA = [44, 13];
+local AREA = [54, 13];
 local ELEV_UP = 2;
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
@@ -91,7 +92,7 @@ function lay(name, ox, oy) {
     ed[v] <- way_desc_x(name + "_elev_" + v);
     if (!bd[v].is_valid() || !ed[v].is_valid()) return name + "_base/elev_" + v + " desc=[missing]\n";
   }
-  foreach (v in ["back", "front", "back_divider", "front_divider", "center_divider", "twin_divider"]) {
+  foreach (v in ["back", "front", "center", "back_divider", "front_divider", "center_divider", "twin_divider"]) {
     od[v] <- wayobj_desc_x("ami_wall_road_" + v);
     if (!od[v].is_valid()) return "ami_wall_road_" + v + " desc=[missing]\n";
   }
@@ -152,6 +153,16 @@ function lay(name, ox, oy) {
   s += expect(name + " R sw", ox + 18, oy + 10, "ami_wall_road_back") + expect(name + " R se", ox + 26, oy + 10, "ami_wall_road_front_divider");
   s += expect(name + " R inner nw", ox + 19, oy + 5, "ami_wall_road_front_divider") + expect(name + " R inner se", ox + 25, oy + 9, "ami_wall_road_back");
   s += expect(name + " R inner ne", ox + 25, oy + 5, "ami_wall_road_back_divider") + expect(name + " R inner sw", ox + 19, oy + 9, "ami_wall_road_front_divider");
+  // R0（壁の無い 4 車線の輪。#513）: 基盤の版 center だけ。分離帯 center_divider は、内の北の辺・内の西の辺・外の東の辺・外の南の辺に重ねる（手前の側の辺）。
+  // 外の北東の角 (50,4) には分離帯を敷かず、壁 center を 1 つ重ねる（分離帯を角まで敷くと角の先に出っ張りが残り、敷かないと南隣 (50,5) の端の壁が横に立つ）
+  local rx = 42;
+  foreach (e in [[0, 0, 8, 0], [0, 6, 8, 6], [1, 1, 7, 1], [1, 5, 7, 5], [0, 0, 0, 6], [8, 0, 8, 6], [1, 1, 1, 5], [7, 1, 7, 5]])
+    s += r("R0 way", command_x.build_way(pl, c(rx + e[0], 4 + e[1]), c(rx + e[2], 4 + e[3]), bd["center"], true));
+  foreach (e in [[8, 1, 8, 6], [1, 1, 1, 5], [1, 1, 7, 1], [0, 6, 8, 6]])
+    s += r("R0 divider", command_x.build_wayobj(pl, c(rx + e[0], 4 + e[1]), c(rx + e[2], 4 + e[3]), od["center_divider"]));
+  s += r("R0 corner", command_x.build_wayobj(pl, c(rx + 8, 4), c(rx + 8, 4), od["center"]));
+  s += expect(name + " R0 ne", ox + rx + 8, oy + 4, "ami_wall_road_center") + expect(name + " R0 ne south", ox + rx + 8, oy + 5, "ami_wall_road_center_divider");
+  s += expect(name + " R0 inner ne", ox + rx + 7, oy + 5, "ami_wall_road_center_divider") + expect(name + " R0 sw", ox + rx, oy + 10, "ami_wall_road_center_divider");
   // PD（近い斜め）
   local dx = 32;
   s += r("PD back", stair(bd["back"], ox + dx, oy, 5));

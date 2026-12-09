@@ -81,13 +81,17 @@ if (set.len() == 0) {
   info += "\n";
 } else {
   local d = depot_x(OX + 1, OY + 2, 0);
-  d.append_vehicle(pl, convoy_x(0), set[0]);  // convoy_x(0) は新しい編成。2 両目からはその編成に足す
+  local ok = d.append_vehicle(pl, convoy_x(0), set[0]);  // convoy_x(0) は新しい編成。2 両目からはその編成に足す
+  if (ok != true) r("append", ok);
   local list = d.get_convoy_list();
-  local cnv = list[list.len() - 1];
-  for (local k = 1; k < set.len(); k++) d.append_vehicle(pl, cnv, set[k]);
-  cnv.change_schedule(pl, schedule_x(wt_monorail, [schedule_entry_x(c(12, 8), 0, 0), schedule_entry_x(c(3, 8), 0, 0)]));
-  local started = d.start_convoy(pl, cnv);
-  if (started != true) r("start", started);
+  if (list.len() == 0) report += "convoy=[none]\n";
+  else {
+    local cnv = list[list.len() - 1];
+    for (local k = 1; k < set.len(); k++) { ok = d.append_vehicle(pl, cnv, set[k]); if (ok != true) r("append", ok); }
+    if (!cnv.change_schedule(pl, schedule_x(wt_monorail, [schedule_entry_x(c(12, 8), 0, 0), schedule_entry_x(c(3, 8), 0, 0)]))) report += "schedule=[failed]\n";
+    local started = d.start_convoy(pl, cnv);
+    if (started != true) r("start", started);
+  }
   foreach (e in set) info += "[v] " + e.get_name() + "\n";
 }
 if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(34, 56), "7"));
