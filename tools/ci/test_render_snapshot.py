@@ -227,6 +227,13 @@ class CacheTest(RepoCase):
         self.assertIn("描き直す: a b", out)
         self.assertFalse(os.path.exists(os.path.join(self.addon, "work", "compare", "before", "a.json")))
 
+    def test_stale_local_copy_is_removed_when_key_no_longer_matches(self):
+        self.make_before()
+        self.run_main("cache-save", "before", "--base", self.base)
+        self.assertEqual(self.run_main("cache-load", "before", "--base", self.base)[0], 0)
+        self.run_main("cache-load", "before", "--base", self.base, env={"SHEET_DIMS": "other.txt"})
+        self.assertFalse(os.path.exists(os.path.join(self.addon, "work", "compare", "before", "a.json")))
+
     def test_tampered_base_in_store_is_not_used(self):
         self.make_before()
         self.run_main("cache-save", "before", "--base", self.base)

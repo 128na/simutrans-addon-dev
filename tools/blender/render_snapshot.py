@@ -382,6 +382,11 @@ def main(argv, addon=None, pak_size=None, env=None, blender=None, entry=None, to
                 shutil.copyfile(os.path.join(src, t + ".json"), os.path.join(folder, t + ".json.tmp"))
                 os.replace(os.path.join(folder, t + ".json.tmp"), os.path.join(folder, t + ".json"))
                 loaded.append(t)
+        for t in redraw:  # 前の回に写した古い控えを残さない（compare が使ってしまう）
+            try:
+                os.remove(os.path.join(folder, t + ".json"))
+            except OSError:
+                pass
         print(f"[cache-load] 基点 {sha[:8]}: 使う {len(loaded)} 対象、使わない（鍵が合わない）{len(stale)}、置き場に無い {len(redraw) - len(stale)}")
         for t in stale:
             print(f"[cache-load] {t}: 鍵（基点・環境）が合わないので使わない")
