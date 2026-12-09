@@ -61,6 +61,10 @@ def main():
     ap.add_argument("--scale", type=int, default=6)
     a = ap.parse_args()
     crops = read_crops(a.spots)
+    for side in ("before", "after"):  # 撮りきっていない回（before_after.sh が .incomplete を残す。#571）の画像は並べない
+        if os.path.exists(os.path.join(a.out, side, ".incomplete")):
+            print(f"[pairs] {a.out}/{side} は撮りきっていない（.incomplete がある）。before_after.sh を流し直す", file=sys.stderr)
+            return 1
     os.makedirs(os.path.join(a.out, "pairs"), exist_ok=True)
     have = {s: {f[:-4] for f in os.listdir(os.path.join(a.out, s)) if f.endswith(".png")} for s in ("before", "after")}
     # --spots に書いた名前は全部数える（撮れなかった物を黙って飛ばさない）
