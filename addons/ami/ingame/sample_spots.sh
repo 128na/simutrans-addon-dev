@@ -142,6 +142,7 @@ SUSPENDED_SPOTS="$SUSPENDED_SPOTS P:6:75 S:4:84 V:8:95 W_ew:8:105 W_LT:18:105 W_
 #   H 線（x = 10 + 6k, y = 2）と V 線（x = 4, y = 22 + 6k）に敷く。H${k}・V${k} がその k 番目の踏切。撮れるのは開いた絵だけ（閉じた絵は ingame/crossing_sample.sh）。
 #   N は nut の 1 行で書いた配列を数える（crossing_sample.sh の count と同じ）。原点は温暖側 (20,24)・降雪側 (276,24)（下の case で SEASONS の既定にする）
 _cross_nut="$(dirname "${BASH_SOURCE[0]}")/crossing_sample.nut"; [ -f "$_cross_nut" ] || _cross_nut=crossing_sample.nut  # source でなく評価で読むとき（check_crossing_sample.py）は ingame/ で流す
+[ -f "$_cross_nut" ] || { echo "sample_spots.sh: crossing_sample.nut が見つからない（ingame/ で流す）" >&2; exit 1; }
 _cross_count() { grep "^local $1 = " "$_cross_nut" | grep -o '"[^"]*"' | wc -l; }
 CROSSING_SPOTS=""
 for ((k = 0; k < $(_cross_count TRACKS) * $(_cross_count ROADS); k++)); do

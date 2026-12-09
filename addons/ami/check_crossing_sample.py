@@ -42,7 +42,7 @@ def nut_origins(src):
 
 
 def sh_int(src, name):
-    m = re.search(r"\b%s=(\d+)" % re.escape(name), src)
+    m = re.search(r"(?:^|;\s*)%s=(\d+)" % re.escape(name), src, re.M)   # 行頭か `;` の後ろだけ（コメントの例に当たらない）
     return None if m is None else int(m.group(1))
 
 
@@ -73,18 +73,30 @@ def problems(sample, train, sh):
     return out
 
 
-def spots_count():
-    """sample_spots.sh を NUT=crossing_sample.nut で読んだときの SPOTS の数（bash が無ければ None）"""
-    # 手元（Windows）の作業ツリーは CRLF で、bash は読めないので、CR を落として評価する（ingame/ で流す。nut は同じ場所の物を読む）
-    cmd = "NUT=ingame/crossing_sample.nut; eval \"$(tr -d '\\r' < sample_spots.sh)\"; echo $SPOTS"
+def spots_and_seasons():
+    """sample_spots.sh を NUT=crossing_sample.nut で読んだときの (SPOTS, SEASONS)。読めなければ None（check.sh は bash が必ずある）"""
+    # 手元（Windows）の作業ツリーは CRLF で、bash は読めないので、CR を落として評価する（ingame/ で流す）。環境の SPOTS・SEASONS は空にして読む
+    cmd = "SPOTS=; SEASONS=; NUT=ingame/crossing_sample.nut; eval \"$(tr -d '\r' < sample_spots.sh)\"; echo \"$SPOTS|$SEASONS\""
+    bash = shutil.which("bash")
+    if bash is None:
+        return None
     try:
-        bash = shutil.which("bash")   # Windows の PATH の先頭にある WSL の bash（System32）は使わない（Git の bash を探す）
-        if bash is None:
-            return None
         r = subprocess.run([bash, "-c", cmd], cwd=ING, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
-    return len(r.stdout.split()) if r.returncode == 0 else None
+    if r.returncode != 0 or "|" not in r.stdout:
+        return None
+    sp, se = r.stdout.strip().rsplit("|", 1)
+    return sp.split(), se.split()
+
+
+def expected_spots(sample, n):
+    """nut の値から作る撮影場所（H = START + SP * k の列・y = 2、V = VX の列・y = VY + START + SP * k）と季節（ORIGINS の x:y）"""
+    start, sp, vx, vy = (nut_int(sample, k) for k in ("START", "SP", "VX", "VY"))
+    spots = []
+    for k in range(n):
+        spots += ["H%d:%d:2" % (k, start + sp * k), "V%d:%d:%d" % (k, vx, vy + start + sp * k)]
+    return spots
 
 
 def self_test():
@@ -108,14 +120,21 @@ def main():
     sample, train, sh = read("crossing_sample.nut"), read("crossing_train.nut"), read("crossing_sample.sh")
     out = problems(sample, train, sh)
     n = (count_items(sample, "TRACKS") or 0) * (count_items(sample, "ROADS") or 0)
-    sc = spots_count()
-    if sc is not None and sc != 2 * n:
-        out.append("sample_spots.sh の踏切の撮影場所が %d 個。2N = %d 個のはず" % (sc, 2 * n))
+    got = spots_and_seasons()
+    if got is None:
+        out.append("sample_spots.sh を bash で評価できない（踏切の撮影場所を確かめられない）")
+    else:
+        spots, seasons = got
+        if spots != expected_spots(sample, n):
+            out.append("sample_spots.sh の踏切の撮影場所が nut の並びと合わない（%d 個。期待 %d 個。先頭 %s）" % (len(spots), 2 * n, spots[:4]))
+        want = ["%s:%s:%s" % (nm, x, y) for nm, (x, y) in zip(("temperate", "snow"), re.findall(r"\[(\d+),\s*(\d+)\]", nut_origins(sample) or ""))]
+        if seasons != want:
+            out.append("sample_spots.sh の踏切の季節の既定 %s が、nut の ORIGINS（%s）と合わない" % (seasons, want))
     for p in out:
         print("NG:", p, file=sys.stderr)
     if out:
         return 1
-    print("check_crossing_sample: ok（N=%d、撮影場所 %s 個）" % (n, "?" if sc is None else sc))
+    print("check_crossing_sample: ok（N=%d、撮影場所 %d 個）" % (n, 2 * n))
     return 0
 
 
