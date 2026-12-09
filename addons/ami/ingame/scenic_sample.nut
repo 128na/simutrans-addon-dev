@@ -1,5 +1,5 @@
 // 景観の補助（#372）の見本: ラウンドアバウトの路面表示（ami_mark_roundabout）・説明用の色の way（ami_describe_*）・盛土の建物の版。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は一帯を降雪に塗り直す。
+// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は敷く前に一帯を降雪に塗る。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/scenic_sample.nut を付ける（撮る場所は sample_spots.sh の SCENIC_SPOTS）。
 // 返り値の先頭が ok なら全部敷けた。違えば先頭が check で、「名前 場所=[…]」が続く。最後に [check] の行が続く。
 // 区画（原点から）:
@@ -38,6 +38,9 @@ function info(tag, x, y) {
 
 foreach (n, o in ORIGINS) {
   OX = o[0]; OY = o[1];
+  // 降雪側は、敷く前に一帯を降雪に塗る（高架の way（盛土）の雪の絵は敷くときの気候で決まり、敷いた後に塗っても替わらない。#617。docs/reference/way-addon.md の「高架の way の雪の絵」）
+  if (n == SNOW)
+    report += r("climate", command_x(tool_set_climate).work(pl, c(AREA[0][0], AREA[0][1]), c(AREA[1][0], AREA[1][1]), "7"));
   // ラウンドアバウト。輪は辺ごとに敷く（角が曲がりになる）。腕は辺の中央から外へ（辺の中央が T字になる）
   foreach (w in [G, RA]) {
     way("RA", w, 5, 5, 7, 5); way("RA", w, 7, 5, 7, 7); way("RA", w, 7, 7, 5, 7); way("RA", w, 5, 7, 5, 5);
@@ -70,8 +73,6 @@ foreach (n, o in ORIGINS) {
   // 比べ: 盛土の way
   way("EW", "ami_embankment_back", 48, 5, 48, 12);
   way("EW", "ami_embankment_front", 50, 5, 50, 12);
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, c(AREA[0][0], AREA[0][1]), c(AREA[1][0], AREA[1][1]), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

@@ -37,8 +37,17 @@
 - 高架の way なので、盛土は地面の 2 段上のタイルに載る（地面のタイルは道路・路面軌道・橋脚のまま）。絵は地面の位置に見えるよう、dat の画像の offset の y を `EMBANKMENT_OFFSET`（32 × SCALE 下げた `-64,0`）にしている。シートは変えていない。カーソルの offset は通常のまま（`check_icons.py` の `CURSOR_OFFSET_ALLOW`。ゲームでの見え方は未確認）
 - 重ねられる所（#565。ゲームで確かめた。`ingame/embankment_tram_sample.nut`、`ingame/embankment_sample.nut` の `[check]`）: 路面軌道を敷いた道路の直線・斜め、橋脚（前は橋脚が盛土の十字に置き換わって切れていたが、今は橋脚が残る）。盛土は高架のタイルなので、`get_ground_tile().get_way(…)` では見えず、`get_tile_at_height(2)` で読む。撤去（remover で高さ 2 を指す）は盛土だけ消え、路面軌道は残る。同じ高さに高架の線路を敷くことも通る（waytype が違う）。この 2 つは `embankment_tram_sample.nut` の `PROBE = true` にして確かめた（既定は false）。前後の画像は `docs/embankment565/`（pak128、2026-12-09。R_zoom4x_temperate.png は R 区画の縁を 4 倍にした物で、盛土の縁が道路の高架の縁に 2〜3px 重なる）
 - 跨座式モノレール（`monorail_track` の地上線）とは、同じタイルでも高さが違うのでつながらない（地面から高架へ上がる所が無い）。判断 288-3 のとおり、つながっても直さない
-- 確かめていない: 橋・トンネルの下に置けるか、地下表示での見え方、高架どうし（盛土と同じ waytype・同じ高さ）の重なり
-- 雪の見本を作るとき: 高架の way の雪の絵は、敷くときの気候で決まる（敷いた後に塗り直しても替わらない）。坂を作ると気候が温暖（`get_climate()` が 4）に戻るので、坂を作った後・way を敷く前に降雪（7）に塗る（`docs/reference/way-addon.md` の「高架の way の雪の絵」の行と、フリープレイの気候の行。`embankment_sample.nut` の降雪側の順）。盛土を敷いた後に塗る見本（`scenic_sample.nut`・`weathering_lineup.nut`）は、降雪側で盛土が夏の絵になる見込み（未確認。issue 起票案）
+- 高架どうしの重なり（#617。ゲームで確かめた。`ingame/embankment_mono_sample.nut`、撮る場所は `ingame/sample_spots.sh` の `EMBANKMENT_MONO_SPOTS`。画像は `docs/embankment617/mono_temperate_A.png` ほか。降雪側も同じ動き）。AMI の跨座式（`ami_monorail_straddle_*`）・懸垂式の高架は、盛土と同じ `monorail_track` の高さ 2 なので、同じタイルには 1 本しか載らない:
+  - A 跨座式の上に盛土を敷く: 盛土が跨座式を置き換える（そのタイルは `ami_embankment_front`）
+  - B 盛土の上に跨座式を敷く: 跨座式が盛土を置き換える
+  - C 一直線に並べる（跨座式の端の次のタイルから盛土）: つながらない（互いの端が開かない）
+  - D 交差させる: 交点のタイルが盛土に替わり、跨座式は両側に残る。桁に切れ目が出る
+  - E 懸垂式との重なり: A と同じく盛土が置き換える
+  - F remover で高さ 2 を指す: そのタイルに残っている高架の way が丸ごと消える（同じタイルに 1 本しか載らないので、盛土だけ・桁だけを選ぶ場面が無い）
+  - 盛土は、跨座式・懸垂式の高架と同じタイルに並べて載せられず（後から敷いた方が置き換わる）、つなぐこともできない。A の画像（`mono_*_A.png`）は F で消した後で、(5,2) に切れ目が写る。盛土は高架の線路・道路の「脇」に置く使い方になる。直す案（判断待ち。ここでは直していない）: ① 現状を仕様として文書に残す（ADR 0008）、② 盛土を AMI の高架が使わない waytype（`narrowgauge_track` など。未確認）に移す。② は iss の盛土が track の高架で高架の線路とつながるのとは別の道になる
+- 256（pak256poc）で盛土が地面に合うかは未確認（#617）。`shoot.py --size 256` で撮った画面が、区画をどう変えても地面だけの絵になり（盛土・坂・窪みが写らない）、位置合わせを見られなかった。原因は未特定（撮る位置の指定が 256 に合っていない可能性）
+- 確かめていない: 橋・トンネルの下に置けるか、地下表示での見え方、盛土どうし（同じ waytype・同じ高さ）の重なり
+- 雪の見本を作るとき: 高架の way の雪の絵は、敷くときの気候で決まる（敷いた後に塗り直しても替わらない）。坂を作ると気候が温暖（`get_climate()` が 4）に戻るので、坂を作った後・way を敷く前に降雪（7）に塗る（`docs/reference/way-addon.md` の「高架の way の雪の絵」の行と、フリープレイの気候の行。`embankment_sample.nut` の降雪側の順）。`scenic_sample.nut`・`weathering_lineup.nut` は、降雪側は一帯を降雪に塗ってから敷く順にした（#617）。平らな所の盛土は、敷いた後に塗っても雪の絵になり、前後の降雪側の画素の差は 0 だった（`docs/embankment617/scenic_snow_EW.png`・`scenic_snow_MB.png`・`weather_snow_EM.png`）。夏の絵になるのは坂のタイルだけなので、順は揃えたが見た目は変わらない
 - 見本: `ingame/embankment_sample.nut`（撮る場所は `ingame/sample_spots.sh` の `EMBANKMENT_SPOTS`）。線路の高架（東西・南北）・道路の高架の両脇、台の輪（M）、窪みの輪（P）、坂・急坂、斜め、橋脚との交わりを、温暖側と降雪側に敷く。輪の角に残った版を `[check]` の行で期待と比べる（違えば返り値の先頭が `check`）
 - 後から足せるもの（今は作らない。2026-11-21、進捗管理の決定。[#123 のコメント](https://github.com/128na/simutrans-addon-dev/issues/123)）: 半分の高さ（1 段）の版、コンクリートの法面、iss の `distorted` の坂の形、斜めの法面の絵
 
