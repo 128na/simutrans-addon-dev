@@ -10,7 +10,7 @@
     python -X utf8 shoot.py --size 256 --base-port 47330 --game-dir F:/Simutrans/addon_check \
         --pakset-src E:/addon_dev/pak256/work/pak256poc --nut ingame/scenic_sample.nut --spots RA:6:6 --out work/shoot256 ami_mark_roundabout
 
-    # ラウンドの試しの鍵を撮るとき（128 だけ。--family は blender/round.py の FAMILIES）
+    # ラウンドの試しの鍵を撮るとき（128 だけ。--family は blender/round.py の FAMILIES）。--nut は行頭の `local SUFFIX = ` を持つ物だけ（#612）
     python -X utf8 shoot.py --size 128 --family wave6 --round 444a --base-port 47320 --game-dir F:/Simutrans/addon_check \
         --nut ingame/scenic_sample.nut --spots RA:6:6 ami_mark_roundabout
 
@@ -212,6 +212,15 @@ def self_test():
             got = sample_failures(log)
             if got != want:
                 sys.exit(f"shoot.py --self-test: 失敗 {line!r}: {got!r} != {want!r}")
+    # ラウンドの鍵に置き換えられる行（#612）: 行頭の空白があっても読む。コメントの中・別の名前の local・SUFFIX_X は数えない
+    with tempfile.TemporaryDirectory() as d:
+        nut = os.path.join(d, "a.nut")
+        for text, want in (('local SUFFIX = "";\n', True), ('  local SUFFIX = "";  // 説明\r\n', True), ('// local SUFFIX = ""\n', False),
+                           ('local SUFFIX2 = "";\n', False), ('local suffix = "";\n', False), ('local X = 1;\n', False), ('', False)):
+            with open(nut, "w", encoding="utf8", newline="") as f:
+                f.write(text)
+            if has_suffix_line(nut) != want:
+                sys.exit(f"shoot.py --self-test: has_suffix_line({text!r}) != {want}")
     # ポートが使用中かの読み方（#606）。UDP・別の状態・ポートの前方一致（47200 に 147200・472001）は数えない
     ns = ("  TCP    0.0.0.0:47200          0.0.0.0:0              LISTENING       1234\n"
           "  TCP    [::]:47200             [::]:0                 LISTENING       1234\n"
@@ -255,7 +264,7 @@ def self_test():
                 sys.exit(f"shoot.py --self-test: 空いているのに待った: {got!r} {slept!r}")
     finally:
         LOG[:] = saved
-    print(f"shoot.py --self-test: ok（{len(cases)} 件と、ポートの待ち）")
+    print(f"shoot.py --self-test: ok（{len(cases)} 件と、SUFFIX の行・ポートの待ち）")
 
 
 def code_mtime(family=None):
@@ -274,6 +283,14 @@ def code_mtime(family=None):
                     if m > best:
                         best, who = m, os.path.relpath(p, REPO)
     return best, who
+
+
+def has_suffix_line(nut_path):
+    """見本の nut が、ラウンドの名前の末尾を替える行（先頭の `local SUFFIX = `）を持つか（#612）。
+    sample_parallel.sh は、この行を `--round` の鍵（_round<鍵>）に置き換える（行頭の空白は先に外してから）。無い nut では置き換えが効かず、
+    前の回と同じ名前のまま黙って撮れてしまう"""
+    with open(nut_path, encoding="utf8", errors="replace") as f:
+        return any(re.match(r"\s*local SUFFIX = ", line) for line in f)
 
 
 def sheets_of(dat_path):
@@ -347,6 +364,14 @@ def main():
         ap.error("--family と --round は一緒に渡す")
     if a.round_key and a.size != 128:
         ap.error("ラウンドの試し（round.py）は 128 だけ。256 は本番のシートで流す")
+    if a.round_key:   # 描く前に止める（SUFFIX の行が無い nut では、ラウンドの名前に置き換わらない。#612）
+        nut_path = os.path.join(HERE, a.nut)
+        if not os.path.exists(nut_path):
+            ap.error(f"--nut の見本が無い: {a.nut}")
+        if not has_suffix_line(nut_path):
+            ap.error(f"--round は、行頭に `local SUFFIX = \"\";` を持つ見本の nut だけで使える（{a.nut} には無い）。"
+                     "SUFFIX が効かず、前の回と同じ名前のまま撮れてしまうため止める。nut に SUFFIX の行を足して名前の引き方に使うか（例: ingame/marking_sample.nut）、"
+                     "--family・--round を外して本番の絵で撮る")
     if a.size == 256 and not a.pakset_src:
         ap.error("256 は --pakset-src（pak256poc の場所）が要る")
     if a.jobs < 1:
