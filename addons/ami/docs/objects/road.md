@@ -136,4 +136,4 @@
 - iss との違い: iss はトンネルの内側の壁の絵がある。AMI は坑口の絵だけで、地下表示では way の絵（縁石つき）だけが出る。
 - メニュー: way は出ず、トンネルだけが出る。アイコンの絵は地上道路のトンネルとほぼ同じ（右下の縁石の線だけが違う）なので、右下に「地」を足す（`blender/icons.py` の `UNDER_MARK`。カーソルの札には足さない。2026-12-03、ユーザーが目印を足すと決めた）。
 
-確認画像: `docs/road_under_vs.png`（地下表示。地上道路のトンネル・iss と同じ配置で並べた。車が通るところを含む）、`docs/road_under_portal.png`（坑口。温暖と降雪）、`docs/road_under_menu.png`（道路ツールの窓とアイコンの拡大）、`docs/road_under_t_{128,256}_general_nse.png`・`docs/road_under_t_{128,256}_expressway_nsw.png`（T字の枝の口。左が #570 の修正前、右が修正後。地下表示、`ingame/under_t_sample.nut`）。
+確認画像: `docs/road_under_vs.png`（地下表示。地上道路のトンネル・iss と同じ配置で並べた。車が通るところを含む）、`docs/road_under_portal.png`（坑口。温暖と降雪）、`docs/road_under_menu.png`（道路ツールの窓とアイコンの拡大）、`docs/road_under_t_{128,256}_general_nse.png`・`docs/road_under_t_{128,256}_expressway_nsw.png`（T字の枝の口。左が #570 の修正前、右が修正後。地下表示、`ingame/under_t_sample.nut`）。同じ並びで、枝の先が行き止まり（`…_general_e1.png`）、本線が東西向き（`…_general_new.png`、`…_256_expressway_sew.png`）、坑口の隣（`…_general_pe.png`、`…_128_expressway_pw.png`）、降雪側（`…_general_snow_nse.png`）。
