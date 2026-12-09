@@ -478,10 +478,13 @@ def pier_dat_text(name, sheet):
                 out.append(f"{'front' if dr else ''}{key}{idx}[{season}]={sheet}.{row + dr}.{col},{OFFSET}")
     return NL.join(out) + NL
 
-# 盛土の way（#123。ADR 0008 の景観 6）: 高架の脇の地面に敷く法面の楔。waytype は橋脚と同じ tram_track、速さ 1（ADR 0008）。値は #110 の一覧
-EMBANKMENT_VALUES = dict(waytype="tram_track", cost=1000, maintenance=100, intro_year=1900, topspeed=1)
+# 盛土の way（#123。ADR 0008 の景観 6）: 高架の脇の地面に敷く法面の楔。waytype は monorail_track の高架（system_type=1。#565）、速さ 1。
+# 路面軌道（tram_track は本体では track の system_type=7）と 1 タイル 1 本の枠を取り合わないようにするため（#565）。値は #110 の一覧
+EMBANKMENT_VALUES = dict(waytype="monorail_track", cost=1000, maintenance=100, intro_year=1900, topspeed=1)
 # 雪の絵（[1]）の行のずらし。シートを描く側（tools/blender/sheetlib/sheetlib.py の _EMB_SNOW_ROW）と同じ定義（sheet_rows.py）を引く
 EMBANKMENT_SNOW_ROWS = sheet_rows.EMBANKMENT_SNOW_ROWS
+# 高架の way は地面の 1 段上のタイルに載り、絵が 1 段（pak の高さの 1 刻み = 32 * SCALE）上にずれるので、絵を同じだけ下げて地面に合わせる（#565）
+EMBANKMENT_OFFSET = f"{-64 * sheet_settings.SCALE},{-32 * sheet_settings.SCALE + 32 * sheet_settings.SCALE}"
 # 曲がり（image[sw] など）は行 2 の列 0〜3 の曲がりのセル。斜めの絵（diagonal）は持たない（本体は曲がりの絵を使い、斜めに敷くと角が並ぶ）
 EMBANKMENT_CURVES = {"[sw]": (2, 0), "[nw]": (2, 1), "[ne]": (2, 2), "[se]": (2, 3)}
 
@@ -492,7 +495,7 @@ def embankment_dat_text(name, sheet):
     v = EMBANKMENT_VALUES
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
     out = _head(f"# AMI: {name}（CC BY 4.0）。高架の脇の地面に敷く盛土（法面）の way。シートは blender/render.py が描く", "way", name, v["intro_year"],
-                after=[*_way_values(v), "system_type=0", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
+                after=[*_way_values(v), "system_type=1", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
             if key == "diagonal":
@@ -501,7 +504,7 @@ def embankment_dat_text(name, sheet):
                 row, col = EMBANKMENT_CURVES[idx]
             elif key == "image" and idx in PIER_SWITCH:
                 row, col = cell[("image", PIER_SWITCH[idx])]
-            out.append(f"{key}{idx}[{season}]={sheet}.{row + season * EMBANKMENT_SNOW_ROWS}.{col},{OFFSET}")
+            out.append(f"{key}{idx}[{season}]={sheet}.{row + season * EMBANKMENT_SNOW_ROWS}.{col},{EMBANKMENT_OFFSET}")
     return NL.join(out) + NL
 
 # 盛土の建物の版（#372。ADR 0018）: type=cur の 1 タイルの建物。passengers=0 で乗客の行き先にならず（本体の weight_by_distance は 0 を 0 にする）、

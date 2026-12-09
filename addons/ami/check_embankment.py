@@ -11,7 +11,7 @@
   - つながる辺には側面が無く、地面より上の辺には側面がある（T字・十字の箱は、開いた辺から底が見える）
 - キーと形: image[ns] は南北の直線、[n] などは行き止まり、[-] は 1 タイル、[sw] などは曲がり、[nse] などと分岐の絵
   （[nse1]・[nse2]）は T字・十字、imageup[12] などは坂（imageup2 は 2 段の坂）。雪の絵（[1]）も同じ形
-- そろっているか: front と back の両方の dat があり、どちらも KEYS のキーを夏・雪とも持つ。オフセットは -64,-32（way の決まり）
+- そろっているか: front と back の両方の dat があり、どちらも KEYS のキーを夏・雪とも持つ。オフセットは -64,0（高架の way が地面の 2 段上に載る分、way の決まりの -64,-32 から 32 下げる。#565）
 - 比べ方: 形を細かい点に分けて 128px の座標に写し（地面の菱形は (64,64)(128,96)(64,128)(0,96)、1 段は 16px）、塗る画素の集まりを作る。
   絵の塗った画素のうち、期待の範囲から TOL px より離れた画素と、期待の範囲を TOL px 削った内側で塗られていない画素を数える
   （輪郭の 1〜2px の差は、つなぎ目で隣へ延ばす分（EMB_OVERLAP）・持ち分の切り方・輪郭の半透明の画素を捨てる分）
@@ -40,7 +40,10 @@ STEPS = 160 * SCALE      # タイル 1 辺を割る数（1 つの点が約 0.4px
 OVERLAP = 0.025  # つながる辺で隣のタイルへ延ばす長さ（タイル 1 辺 = 1。sheetlib の EMB_OVERLAP 0.25 / TILE 10）
 LEVEL = 16 * SCALE  # 1 段の高さ（px。タイルの幅 ÷ 8）
 HIGH = 2         # 楔の高い辺の段数（高架と同じ）
-OFFSET = (-64 * SCALE, -32 * SCALE)  # way の絵のオフセット（セルを切る AMI の決まり。ami_dat.py）
+# 盛土の絵のオフセット（ami_dat.py の EMBANKMENT_OFFSET）。高架の way は地面の 2 段（HIGH * LEVEL = 32 * SCALE）上のタイルに載り絵が上へずれるので、
+# 他の way の -32 * SCALE から同じだけ下げて地面に合わせる（#565）
+OFFSET = (-64 * SCALE, -32 * SCALE + HIGH * LEVEL)
+CELL_OFFSET = (-64 * SCALE, -32 * SCALE)  # セルを切る AMI の決まりのオフセット（シートの絵の形は変えていない）
 SNOW_ROWS = 4    # 雪の絵の行のずらし（sheet_rows.py の EMBANKMENT_SNOW_ROWS。dat が決まりどおりかを見る検査なので、定義を読まず値を持つ。変えるときは両方）
 SIDES = ("front", "back")
 
@@ -195,7 +198,7 @@ def check_obj(o, side, src, sheets, cache, errors):
                 summer = cell_of(keys.get(f"{base}[0]", ""))
                 if summer is not None and (sheet, r - SNOW_ROWS, c) != summer:
                     errors.append(f"{o['name']}: {key} のセル {fmt(cell)} が夏の絵 {fmt(summer)} の {SNOW_ROWS} 行下でない")
-            got, mean = painted(rows, r, c, *offset)
+            got, mean = painted(rows, r, c, *CELL_OFFSET)  # 絵の形は dat のオフセットによらず、セルを切る決まりのオフセットで見る
             if not color_ok(mean, season):
                 what = "芝" if season == 0 else "雪"
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
