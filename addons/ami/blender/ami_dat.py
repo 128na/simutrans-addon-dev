@@ -783,7 +783,9 @@ def turntable_dat_text(name):
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
             if key == "image" and idx in TURNTABLE_KEYS:
-                out.append(f"image{idx}[{season}]={name}.{row + season * sheet_rows.WAY_SNOW_ROWS}.{col},{OFFSET}")
+                cell = f"{name}.{row + season * sheet_rows.WAY_SNOW_ROWS}.{col},{OFFSET}"
+                out.append(f"image{idx}[{season}]={cell}")
+                out.append(f"frontimage{idx}[{season}]={cell}")
     return NL.join(out) + NL
 
 
