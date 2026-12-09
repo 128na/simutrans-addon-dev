@@ -190,6 +190,7 @@ python -X utf8 build.py                                                        #
   - `addons/ami` の直下で呼ぶ（今の場所をアドオンのディレクトリとして使う）。入口（`--entry`。既定 `blender/render.py`）が今の場所に無ければ、何も書かずに 0 以外で止まる（#512）
   - `render.py` に対象を並べて 1 本で順に描かず、`render_parallel.py` で並列に描く。ほかの作業者と同時に描いても、マシン全体で共有する描画の枠（`SHEET_SLOTS`）を取って順番待ちにするので、`--jobs` と `SHEET_SLOTS` は既定のままにする（`SHEET_SLOTS` を変えるときは全員でそろえる）
   - 全対象の名前は `catalog.SCALED_TARGETS` で取る。`src/*.png` から作らない（壁の `ami_wall_rail_*` の 8 枚は基盤の対象 `ami_rail_*_base_*` が一緒に書くので、対象に渡すと「unknown target」で止まる）。全対象の描画は約 14 分かかる（ほかの作業者の描画と重なると、枠の順番待ちでさらに延びる）
+  - 全対象は 1 本 15 分以内になるように分けて流し、止まったら同じコマンドに `--skip-existing`（別名 `--resume`）を付けて続ける（描き終えた対象を飛ばす。決まりは [tools/README.md](../../tools/README.md)。#571）
   - `render_parallel.py` は `render.py` を `--own` で描くので、描いたシートの外にあるアイコン・カーソル（トンネルのアイコンなど）は書かない（[アイコン・カーソル](docs/objects/icons.md)）。シートを描き直して前後で比べるときは、描いた後に `icons.py`（全部）を流してから比べる（流さないと、アイコンだけの違いが描画のずれに見える）
   - `icons.py` は Blender で流す（`D:/bin/blender/blender.exe -b --factory-startup --python-exit-code 1 --python blender/icons.py`）。`python` で流すと `bpy` が無く終了コード 1 で終わり、出力をログに向けていると見落とす。`--python-exit-code 1` を `--python` より前に置かないと、中で例外が出ても Blender の終了コードは 0（後ろに置いても 0。#412）
   - シートの PNG をコミットするときは、`icons.py` が書いたセルの控え `src/<シート>.icon_cells.txt` も一緒にコミットする（#330）。描画はアイコン・カーソルのセルに仮の絵を描き、`icons.py` がそれを描き直して、書いたセルの sha256 をこの控えに書く（`render.py` は描いたシートの分だけ `icons.py --own` を自分で呼ぶ。ほかのシートにある分は、上のとおり描き終えてから `icons.py` を流す）。`check.sh` の `check_icons.py` が控えと今のシートを比べるので、仮の絵のままのセルや、控えをコミットし忘れたシートは落ちる

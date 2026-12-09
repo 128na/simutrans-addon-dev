@@ -12,6 +12,8 @@ Blender のプロセスは優先度「低」で起動する（--priority。既�
 ほかの対象が書いたシートを読む対象（踏切など）は、入口の隣の render_after.py が挙げる先の対象が終わってから始める（render_order.py。#539）。
 先の対象が失敗したら、始めずに失敗にする。
 ログは work/render_<対象>.log。終わったら、失敗した対象（終了コードが 0 でないか、ログに Traceback がある）を出して 1 で終わる。
+--skip-existing（別名 --resume）を付けると、前の回に描き終えた対象を飛ばす。描くコード・設定・出力の PNG が変わった対象と、
+先に描く対象を描き直す対象は飛ばさない（印の決まりは render_done.py。#571）。
 
 時間の見方（遅いときに、枠の順番待ちか Blender の失速かを分ける。#30）:
 - 対象ごとの行 `[render] <対象>: ok (<開始からの秒>s) 待ち <秒>s 描画 <秒>s CPU <秒>s`
@@ -28,6 +30,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import render_done  # noqa: E402
 import render_order  # noqa: E402
 import render_slots  # noqa: E402
 import sheet_settings  # noqa: E402
@@ -43,6 +46,8 @@ ap.add_argument("--priority", choices=("low", "below_normal", "normal"), default
 ap.add_argument("--slots", type=int, default=sheet_settings.SLOTS,
                 help="マシン全体で共有する描画の枠の合計（既定は sheet_settings.SLOTS = 論理コア数 − 4。環境変数 SHEET_SLOTS）")
 ap.add_argument("--slot-dir", default=sheet_settings.SLOT_DIR, help="描画の枠を数える共有の場所（環境変数 SHEET_SLOT_DIR）")
+ap.add_argument("--skip-existing", "--resume", action="store_true", dest="skip_existing",
+                help="描き終えた対象を飛ばす（止まった回の続き。描くコードや出力が変わった対象は描き直す。render_done.py。#571）")
 ap.add_argument("targets", nargs="+")
 args = ap.parse_args()
 if args.jobs < 1 or args.slots < 1:
@@ -104,6 +109,14 @@ print(f"[render] 枠: 合計 {pool.total}（{pool.directory}）、この回の�
 print(f"[render] 開始 {now_text()}（{len(args.targets)} 対象）", flush=True)
 queue, running, failed = list(args.targets), {}, []
 start = time.time()
+done_dir = render_done.marker_dir(HERE, sheet_settings.PAK_SIZE)
+done_key = render_done.input_key(HERE, args.entry, os.path.dirname(os.path.abspath(__file__)), sheet_settings.SUFFIX,
+                                 args.blender, os.environ)
+if args.skip_existing:
+    skipped = render_done.skippable(queue, after, lambda t: render_done.is_done(done_dir, t, done_key, HERE))
+    queue = [t for t in queue if t not in skipped]
+    print(f"[render] 描き終えているので飛ばす: {len(skipped)} 対象（描くのは {len(queue)} 対象）"
+          + (f": {' '.join(skipped)}" if skipped else ""), flush=True)
 waiting_shown = None  # 最後に表示した、枠を待っている本数（変わったときだけ表示する）
 blocked = {}  # 対象 -> 枠が無くて始められなくなった時刻（--jobs の上限では動かせるようになった最初の時刻）
 times = {}  # 対象 -> (待ちの秒, 描画の秒, CPU の秒か None)
@@ -130,7 +143,8 @@ try:
             log = open(os.path.join(HERE, "work", f"render_{t}.log"), "w", encoding="utf8")
             cmd = [args.blender, "-b", "--factory-startup", "--python", args.entry, "--", t]
             try:
-                p = subprocess.Popen(cmd, cwd=HERE, stdout=log, stderr=subprocess.STDOUT, **POPEN_PRIORITY)
+                env = dict(os.environ, **{render_done.LOG_ENV: render_done.clear(done_dir, t)})
+                p = subprocess.Popen(cmd, cwd=HERE, env=env, stdout=log, stderr=subprocess.STDOUT, **POPEN_PRIORITY)
             except BaseException:
                 log.close()
                 slot.release()
@@ -153,7 +167,9 @@ try:
                 log.close()
                 text = open(log.name, encoding="utf8", errors="replace").read()
                 ok = p.returncode == 0 and "Traceback" not in text
-                if not ok:
+                if ok:
+                    render_done.write(done_dir, t, done_key, HERE)
+                else:
                     failed.append(t)
                 print(f"[render] {t}: {'ok' if ok else 'FAILED'} ({time.time() - start:.0f}s)"
                       f" 待ち {waited:.0f}s 描画 {took:.0f}s CPU {'-' if cpu is None else f'{cpu:.0f}'}s", flush=True)
