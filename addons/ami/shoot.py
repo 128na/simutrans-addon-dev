@@ -221,6 +221,10 @@ def self_test():
                 f.write(text)
             if has_suffix_line(nut) != want:
                 sys.exit(f"shoot.py --self-test: has_suffix_line({text!r}) != {want}")
+    # 本物の nut（#612）: 名前の末尾を替える行がある見本と、無い見本
+    for name, want in (("marking_sample", True), ("scenic_sample", True), ("surface_sample", False), ("embankment_sample", False)):
+        if has_suffix_line(os.path.join(HERE, "ingame", name + ".nut")) != want:
+            sys.exit(f"shoot.py --self-test: has_suffix_line({name}.nut) != {want}")
     # ポートが使用中かの読み方（#606）。UDP・別の状態・ポートの前方一致（47200 に 147200・472001）は数えない
     ns = ("  TCP    0.0.0.0:47200          0.0.0.0:0              LISTENING       1234\n"
           "  TCP    [::]:47200             [::]:0                 LISTENING       1234\n"
@@ -366,7 +370,7 @@ def main():
         ap.error("ラウンドの試し（round.py）は 128 だけ。256 は本番のシートで流す")
     if a.round_key:   # 描く前に止める（SUFFIX の行が無い nut では、ラウンドの名前に置き換わらない。#612）
         nut_path = os.path.join(HERE, a.nut)
-        if not os.path.exists(nut_path):
+        if not os.path.isfile(nut_path):
             ap.error(f"--nut の見本が無い: {a.nut}")
         if not has_suffix_line(nut_path):
             ap.error(f"--round は、行頭に `local SUFFIX = \"\";` を持つ見本の nut だけで使える（{a.nut} には無い）。"

@@ -40,6 +40,10 @@ stop_games() {
 for ((i = 0; i < JOBS; i++)); do
   [ -z "$(pids $((BASE_PORT + i)))" ] || { echo "[parallel] ポート $((BASE_PORT + i)) で既にゲームが動いている（BASE_PORT を替えるか、そのゲームを閉じる）"; exit 1; }
 done
+# SUFFIX を渡されたのに nut に置き換える行（行頭の local SUFFIX = ）が無いと、前の回と同じ名前のまま黙って撮れる。止める（#612）
+if [ -n "$SUFFIX" ] && ! grep -qE '^[[:space:]]*local SUFFIX = ' "$NUT"; then
+  echo "[parallel] $NUT に「local SUFFIX = 」の行が無く、SUFFIX=$SUFFIX が効かない（前の回と同じ名前のまま撮れてしまう）。nut に SUFFIX の行を足すか、SUFFIX を外す"; exit 1
+fi
 [ -f "$PAK" ] || { echo "[parallel] $PAK が無い"; exit 1; }
 
 # 写しの元を毎回作り直す（GAME_DIR の今の状態で撮る）。台ごとのフォルダはハードリンクなので容量も時間もほとんど使わない
