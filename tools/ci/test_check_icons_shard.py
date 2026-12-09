@@ -2,14 +2,17 @@
 import contextlib
 import io
 import os
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 
 AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "addons", "ami")
 sys.path.insert(0, AMI)
 import check_icons  # noqa: E402
+from check_lib import CELL  # noqa: E402
 
 NAMES = ["a_one", "b_two", "c_three", "d_four", "e_five"]
 
@@ -82,6 +85,46 @@ class MergeTest(unittest.TestCase):
         for i in (1, 2):
             _, lines = self.run_main(shard=(i, 2))
             self.assertFalse(any("ghost" in x for x in lines))
+
+
+def write_png(path, width, height, rgb):
+    raw = b"".join(bytes([0]) + bytes(rgb) * width for _ in range(height))
+
+    def chunk(typ, body):
+        return struct.pack(">I", len(body)) + typ + body + struct.pack(">I", zlib.crc32(typ + body))
+
+    with open(path, "wb") as f:
+        f.write(bytes([0x89]) + b"PNG" + bytes([13, 10, 26, 10]) + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+class SharedSheetTest(unittest.TestCase):
+    """別の dat の物が同じシートの別の行を指す・形の崩れた控えの行。分けた流しが落ちず、行の合計が 1 本と同じ（レビューの指摘）"""
+
+    def test_union_equals_full(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_png(os.path.join(tmp, "shared.png"), CELL, 2 * CELL, (200, 50, 50))
+            for n, row in (("a_one", 0), ("b_two", 1), ("c_three", 1)):
+                with open(os.path.join(tmp, n + ".dat"), "w", encoding="utf8") as f:
+                    f.write("\n".join(["obj=way", f"name={n}", "waytype=road", f"icon=> shared.{row}.0", f"cursor=shared.{row}.1,0,0", ""]))
+            for suffix in (".icon_sources.txt", ".icon_cells.txt"):
+                with open(os.path.join(tmp, "a_one" + suffix), "w", encoding="utf8") as f:
+                    f.write("broken line" + chr(10))
+
+            def run(**kw):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    rc = check_icons.main(tmp, **kw)
+                return rc, buf.getvalue().splitlines()[:-1]
+
+            _, full = run()
+            self.assertGreater(len(full), 4)
+            for n in (1, 2, 3, 5):
+                got = []
+                for i in range(1, n + 1):
+                    got += run(shard=(i, n))[1]
+                got += run(cross=True)[1]
+                self.assertEqual(sorted(got), sorted(full), n)
 
 
 class CliTest(unittest.TestCase):

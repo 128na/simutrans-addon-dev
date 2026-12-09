@@ -85,7 +85,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | 口 | 使い方 |
 |---|---|
 | `check_icons.py [src のディレクトリ]`（[#591](https://github.com/128na/simutrans-addon-dev/issues/591)） | アイコン・カーソルの検査。引数なしは全部を 1 本で流す。終了コードは 0 = 通った・1 = 落ちた（出力の形は変えない） |
-| `check_icons.py --shard i/n` | dat の名前（対象。`render_parallel.py` の対象の名前と同じ）を名前順に並べて連続で n 個に割り、i 番目（1 から）の物だけ検査する。割り方は `render_parallel.py --shard` と同じ。全体にまたがる検査は見ない |
+| `check_icons.py --shard i/n` | dat の名前（対象。`render_parallel.py` の対象の名前と同じ）を名前順に並べて連続で n 個に割り、i 番目（1 から）の物だけ検査する。割る式は `render_parallel.py --shard` と同じ（先に描く対象の並べ替えは無い）。全体にまたがる検査は見ない（`--shard` だけでは全部をそろえたことにならない） |
 | `check_icons.py --only 名前…` | dat の名前か物の名前で絞る。`--shard` と一緒なら共通部分。知らない名前は終了コード 1 で止まる |
 | `check_icons.py --cross` | 全体にまたがる検査（アイコンの背景色の組・dat に無い物の控えの行・飛ばした物の数）。`--shard`・`--only` が無ければ、これだけを見る |
 
