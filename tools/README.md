@@ -184,7 +184,7 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | `canal.water_half` | 水面の半幅（無ければタイルの辺の 1.32 内 = 11.88）。水路の踏切の桁の軸も一緒に動く |
 | `canal.coping_w`・`coping_t` | 笠石の幅（0.92）・地面より上に出す厚み（0.08）（頭に `canal.`） |
 | `canal.water_z`・`wall_bottom` | 水面の高さ（−1.19）・護岸の下端（−1.85。水面より下にする）（頭に `canal.`） |
-| `monorail.beam_w`・`beam_top` | 跨座式の桁の幅（2.24）・上面の高さ（1.85）。幅は懸垂式の桁も同じ |
+| `monorail.beam_w`・`beam_top` | 跨座式の桁の幅（2.24）・上面の高さ（1.85）。懸垂式の桁の幅は I 形の断面の固定値（`monorail_parts.py` の `SUSP_FLANGE_*`・`SUSP_WEB_W`。#568）で、このキーに従わない |
 | `monorail.elev_beam_d` | 跨座式の高架の桁の深さ（4.22） |
 | `monorail.post`・`post_u`・`arm_d` | 高架と懸垂式の柱の太さ（1.85。腕の沿う向きの幅も同じ）・柱の中心の横位置（無ければ柱の面をタイルの辺に合わせる = 12.28）・跨座式と常電導リニアの腕の深さ（1.58。懸垂式の梁は固定）（頭に `monorail.`） |
 | `monorail.gate_inner`・`gate_inner_diag`・`gate_post`・`gate_beam_bottom` | 門型の柱（描き分けのキー `mono_gate` のときだけ効く）の、脚の内の面の経路の中心からの距離（12.0。斜めの門は `gate_inner_diag`、8.0）・脚の太さ（0.9）・梁の下面の高さ（地面から 7.6）（頭に `monorail.`） |
