@@ -43,7 +43,12 @@ from catalog import catenary_track  # noqa: E402  架線・電化のアイコン
 ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab も icon_width = 32）
 
 # cursor= の offset が絵の offset と違ってよい物（名前 → 理由）。今は無い（#287）。足すときは理由を書く
-CURSOR_OFFSET_ALLOW = {}
+CURSOR_OFFSET_ALLOW = {
+    # 盛土は高架の way（#565）で、絵は地面の 2 段上のタイルに載る分、offset の y を 32 * SCALE 下げて地面に合わせている（ami_dat.py の EMBANKMENT_OFFSET）。
+    # カーソルは地面の位置に出ると見て通常の offset のまま。ゲームでの見え方はユーザーが確かめる（#565）
+    "ami_embankment_front": "高架の way の絵の offset を下げた分（#565）",
+    "ami_embankment_back": "同上",
+}
 
 # 意図して共有するもの: 名前が <物><SHARE_SUFFIX> の物は、<物> と同じキーで同じセルを指してよい
 # （ex_donors.dat の分岐の追加画像の提供用の物。SHARE_SUFFIX は ex_graft.py の DONOR_SUFFIX。icons.py は ex_donors.dat を書かず、
@@ -55,6 +60,8 @@ BG_BORROW = {
     "ami_pier_rail_gate": "track",  # 同上
     "ami_pier_rail_old": "track",  # 旧描画位置（#26）の橋脚も同じ
     "ami_pier_rail_old_gate": "track",
+    "ami_embankment_front": "tram_track",  # 盛土は monorail_track の高架（#565）だが、シート（アイコン含む）は変えず路面軌道の色のまま
+    "ami_embankment_back": "tram_track",  # 同上
     "ami_pier_road": "road",  # 道路の下に立てる橋脚なので道路の色（#25）
     "ami_rail_turntable": "track",  # 転車台は iss と同じく road の way だが、線路につなぐ物なので線路の色（#314）
     "ami_sidewalk": "road",  # 歩道は water の way だが、道路の脇に敷く物なので道路の色（#25）
