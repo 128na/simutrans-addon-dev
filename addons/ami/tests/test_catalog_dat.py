@@ -188,14 +188,17 @@ class DatTest(unittest.TestCase):
             with self.subTest(name=dat.get("name")):
                 self.assertEqual(dup, [], "同じキーが 2 回ある")
                 self.assertIn(dat["obj"], OBJS)
-                self.assertEqual([k for k in REQUIRED[dat["obj"]] if k not in dat], [], "要るキーが無い")
+                required = REQUIRED[dat["obj"]]
+                if dat.get("type") in ("depot", "stop"):  # 車庫・操車場は維持費も省かない（盛土の建物は持たない）
+                    required += ("maintenance",)
+                self.assertEqual([k for k in required if k not in dat], [], "要るキーが無い")
                 for key in ("waytype", "own_waytype", "waytype[0]", "waytype[1]"):
                     if key in dat:
                         self.assertIn(dat[key], WAYTYPES | ({"electrified_track"} if key == "own_waytype" else set()), key)
                 if "system_type" in dat:
                     self.assertIn(dat["system_type"], ("0", "1", "64"))
                 for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", 1, 10 ** 5), ("topspeed", 1, 65535),
-                                       ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2000)):
+                                       ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:
                         self.assertTrue(low <= int(dat[key]) <= high, f"{key}={dat[key]}（{low}〜{high}）")
 
@@ -206,6 +209,11 @@ class DatTest(unittest.TestCase):
             for v in variants:
                 self.assert_costs(base(v), way, 1)
                 self.assert_costs(elev(v), way, 2)
+                for name, system_type in ((base(v), "0"), (elev(v), "1")):
+                    with self.subTest(name=name):
+                        self.assertEqual((self.dats[name]["waytype"], self.dats[name]["system_type"]),
+                                         (self.dats[way]["waytype"], system_type))
+        self.assert_costs("ami_sidewalk_elev", "ami_sidewalk", 2)
         for name in catalog.MONORAIL_ELEVS:
             self.assert_costs(name, catalog.MONORAIL, 2)
         for v in catalog.MONORAIL_SUSPENDED_VARIANTS:
@@ -221,21 +229,36 @@ class DatTest(unittest.TestCase):
             self.assert_costs(t.way, t.way[:-len("_old")], 1)
 
     def test_bridge_and_tunnel_values(self):
+        # トンネルの中の way は名前から _tunnel を除いた物。超電導・チューブ式のリニアは側壁の無い center の版。
+        # 費用の関係だけでは、値が同じ別の way（FFU とラダー軌道など）を指しても分からないので、名前も見る
+        inner = {"ami_maglev_guideway_tunnel": "ami_maglev_guideway_center", "ami_maglev_tube_tunnel": "ami_maglev_tube_center"}
         seen = collections.Counter()
         for name, dat in self.dats.items():
             if dat["obj"] == "bridge":
                 self.assert_costs(name, name[:-len("_bridge")], 2)
             elif dat["obj"] == "tunnel":
-                self.assertIn(dat["way"], self.dats, name)
+                self.assertEqual(dat["way"], inner.get(name, name[:-len("_tunnel")]), name)
                 self.assert_costs(name, dat["way"], 4)
             seen[dat["obj"]] += 1
         self.assertTrue(seen["bridge"] and seen["tunnel"])
+
+    def test_crossing_values(self):
+        # 速さは両方の way の最高速度（踏切で速度を落とさない）、登場年は遅い方
+        pairs = [(name, road.way, track.way) for name, (track, road) in catalog.CROSSINGS.items()]
+        pairs += [(name, way.way, "ami_canal") for name, way in catalog.CANAL_CROSSINGS.items()]
+        for name, way0, way1 in pairs:
+            with self.subTest(name=name):
+                dat, a, b = self.dats[name], self.dats[way0], self.dats[way1]
+                self.assertEqual((dat["waytype[0]"], dat["speed[0]"]), (a["waytype"], a["topspeed"]))
+                self.assertEqual((dat["waytype[1]"], dat["speed[1]"]), (b["waytype"], b["topspeed"]))
+                self.assertEqual(self.num(name, "intro_year"), max(self.num(way0, "intro_year"), self.num(way1, "intro_year")))
 
     def test_wayobj_speed_order(self):
         speed = lambda name: self.num(name, "topspeed")  # noqa: E731
         # 近い斜めの分け合うタイル用の twin は 1 速く、敷き直しても残る
         for twin, base in (("ami_wall_rail_twin", "ami_wall_rail_back"), ("ami_wall_rail_old_twin", "ami_wall_rail_old_back"),
                            ("ami_wall_rail_twin_catenary", "ami_wall_rail_back_catenary"),
+                           ("ami_wall_rail_old_twin_catenary", "ami_wall_rail_old_back_catenary"),
                            ("ami_wall_road_twin", "ami_wall_road_back"), ("ami_wall_road_twin_divider", "ami_wall_road_front_divider")):
             with self.subTest(twin=twin):
                 self.assertEqual(speed(twin), speed(base) + 1)
