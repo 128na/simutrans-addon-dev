@@ -129,7 +129,7 @@ MAGLEV_SPOTS="guideway:8:5 guideway_diag:21:5 beam:8:17 beam_diag:21:17 tube:8:2
 # 斜めの継ぎ目とカーブの隣（J・JU 区画。#428）。継ぎ目は a が始め、b が終わり
 for _j in ":60" "tube_:74"; do
   _p=${_j%:*}; _y=${_j#*:}
-  for _s in v1a:3:1 v1b:7:3 v2a:13:3 v2b:15:7 h1a:21:5 h1b:25:4 h2a:30:6 h2b:33:2 end:40:5 tee:56:4 slope_ns:68:3 slope_ew:77:4; do
+  for _s in v1a:3:1 v1b:7:3 v2a:13:3 v2b:15:7 h1a:21:5 h1b:25:4 h2a:30:6 h2b:33:2 end_w:37:6 end_e:44:6 tee_a:52:4 tee_b:61:4 slope_ns:68:3 slope_ew:77:4; do
     IFS=: read -r _n _x _dy <<< "$_s"
     MAGLEV_SPOTS="$MAGLEV_SPOTS ${_p}j_$_n:$_x:$((_y + _dy))"
   done

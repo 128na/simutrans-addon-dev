@@ -292,7 +292,7 @@ GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/sample_check.sh
 - 撮るのは `PORT=<ポート> bash ingame/sample_capture.sh`（`work/sample/ に温暖側・降雪側の区画ごと）。レイアウト検証用モードの pak は `PAK=work/layout/dist/ami.pak` で入れ、`OUT=work/sample_layout` で撮る。終わったら `dist/ami.pak` を入れ直す
 - 全区画をまとめて撮るときは `GAME_DIR=<検証用のフォルダ> TRACK=ami_rail_slab bash ingame/sample_parallel.sh`。8 台のゲームを `work/parallel/` の写しで起動し、見本を敷いて撮り、閉じる。208 画面が準備込みで約 40 秒。`sample_check.sh` は要らず、`GAME_DIR` には書き込まない。台数は `JOBS`
 - 狭軌・リニア・モノレールの見本も同じ道具で撮る（#388・#373）: `NUT=ingame/narrow.nut`・`ingame/maglev.nut`、跨座式は `ingame/monorail.nut`、懸垂式は `ingame/suspended_sample.nut`。どれも原点が 1 つなので、`SEASONS` の原点ごとに敷き直す（`sample_spots.sh` の `PER_SEASON`。懸垂式の原点の y は 24）。名前が `snow` で始まる原点は降雪に塗る。車両は `EXTRA_PAKS` で写しにだけ足す。この 5 つと `scenic_sample.nut` は、ラウンドの版を `SUFFIX` で引く（無い物は元の名前。#373）。リニアの見本には 3 種の坂の区画がある（`sample_spots.sh` の `*_slope`）。4 台で跨座式の 20 画面が約 70 秒、懸垂式の 50 画面が約 50 秒（2026-11-27）
-- 車両と壁・架線・橋の重なりは、車両を走らせた見本で `python -X utf8 ingame/vehicle_shot.py --port <ポート> --tile x,y --out work/vehicle`（`--tile` は何個でも）。車両の先頭がそのタイルに来た瞬間に撮る（`--near` タイル手前から等速の約 1/16 に落とすので、遅い車両は時間がかかる）。車両は作らないので、先に走らせる（踏切の見本なら `TRAIN=1 bash ingame/crossing_sample.sh`）。2026-12-10 に、踏切の見本の時速 30 km の列車と `--waytype rail` で確かめた
+- 車両と壁・架線・橋の重なりは、車両を走らせた見本で `python -X utf8 ingame/vehicle_shot.py --port <ポート> --tile x,y --out work/vehicle`（`--tile` は何個でも）。車両の先頭がそのタイルに来た瞬間に撮る（`--near` タイル手前から等速の約 1/16 に落とすので、遅い車両や、停車する駅の近くのタイルは時間がかかる）。画面は撮り直すと上書きし、`--keep` で撮ってあるタイルを飛ばす。車両は作らないので、先に走らせる（踏切の見本なら、`ingame/crossing_sample.sh` で敷いた後に `PORT=<ポート> TRAIN=1 bash ingame/crossing_sample.sh`）。2026-12-10 に、踏切の見本の時速 30 km の列車と `--waytype rail` で確かめた
 - **256 のタイル**でも `sample_parallel.sh`・`before_after.sh` が使える（#388。2026-11-27 に `pak256poc` で確かめた。pak256 の本物の pak セットでは試していない）。`SHEET_PAK_SIZE=256` で描いて組んだ pak（`dist256/`）を、`PAKSET=pak256poc PAKSET_SRC=<検証用のフォルダ>/pak256poc PAK=dist256/ami.pak` で渡す（`before_after.sh` は `PAK` の代わりに `PAKDIR*` と `PAKS`）。`PAKSET_SRC` は 1.6GB の pak を写さずにジャンクション（読むだけ）にする指定で、台ごとに作り、撮り終えたら外す。
   - 画面は 128 と同じ 704×560 なので、写るタイルは約半分の幅になる。128 と同じ範囲を撮るには `GAME_ARGS="-screensize 1408x1120"`（画像も 1408×1120）
   - 生活道路の見本は 2 台の 8 画面が約 40 秒。起動を待つ回数を増やす `GAME_WAIT=120` を付けた
@@ -421,7 +421,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（212）、道路標識（314）、横断歩道の標識（416） |
 | 路面表示・操車場・運河 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、高速道路の分岐・合流（212）、操車場（314）、運河（416） |
 | 車庫・モノレール・景観の運河 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、景観の運河（314） |
-| 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×58 マスなので 2 区画ぶん） |
+| 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
 | 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・説明用の色の way・盛土の建物（416） |
 | 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く） |
 

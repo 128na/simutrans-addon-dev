@@ -159,11 +159,11 @@ foreach (j in [["J", wd("ami_maglev_guideway_single"), GUIDE, 60], ["JU", wd("am
   path(t + " v2", w, o, 12, y0, "SSSESESESSS");       // 画面で縦向き・南北の直線
   path(t + " h1", w, o, 18, y0 + 6, "EEENENENEEE");   // 画面で横向き・東西の直線
   path(t + " h2", w, o, 30, y0 + 9, "NNNENENENNN");   // 画面で横向き・南北の直線
-  // カーブの隣の行き止まり（4 向き）
+  // カーブの隣の行き止まり（カーブ 4 通り。行き止まりのタイルがつながる向きは北・西・南・東の順）
   path(t + " end", w, o, 36, y0 + 3, "EEES");
-  path(t + " end", w, o, 36, y0 + 8, "EEEN");
-  path(t + " end", w, o, 45, y0 + 3, "WWWS");
+  path(t + " end", w, o, 36, y0 + 9, "NNNE");
   path(t + " end", w, o, 45, y0 + 8, "WWWN");
+  path(t + " end", w, o, 45, y0 + 2, "SSSW");
   // カーブの隣の T 字（枝の向きが違う 2 つ）
   path(t + " tee", w, o, 49, y0 + 2, "EEEESSS");
   path(t + " tee", w, o, 52, y0 + 2, "SSS");
