@@ -12,6 +12,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(HERE, "..", "..", "tools", "blender"))
 import sheet_settings  # noqa: E402  pak の大きさ（環境変数 SHEET_PAK_SIZE。既定は pak128。256 の検査は SHEET_PAK_SIZE=256 で流す。#261）
+from donor_dat import DONOR_DAT  # noqa: E402  分岐の追加画像の提供用の dat の名前。配る物を見る検査は除く
 
 SCALE = sheet_settings.SCALE  # pak128 に対する倍率。検査の対象は、128 は src/、256 は src256/（blender/ami_dat.py の SRC と同じ）
 SRC = os.path.join(HERE, "src" + sheet_settings.SUFFIX)
@@ -25,7 +26,6 @@ REF_OFFSET = re.compile(r"^>?\s*[A-Za-z0-9_\-]+\.\d+\.\d+\s*(?:,\s*(-?\d+)\s*,\s
 # dat の行の読みは dat_blocks の 1 か所（#303・#421）。物ごとの dict でよい検査は read_dats を使う。read_dats は 1 つの塊の同じキーを
 # 後の値で上書きするので、--- を忘れて 2 つの物が続いた dat は 1 つの物に見える。それで見落とす検査（物を数える・名前を全部拾う）は
 # dat_blocks の並びを自分で見る
-DONOR_DAT = "ex_donors.dat"  # 分岐の追加画像の提供用の dat（blender/ami_dat.py の EX_DONORS_DAT）。配る物を見る検査は除く
 
 
 def dat_files(src):

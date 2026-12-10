@@ -133,15 +133,17 @@ def _graft_ex(out, out_src, suffix, bases):
     """ラウンドの pak に、分岐の追加画像（ex 画像。絵の番号 26〜35）を継ぎ足す（build.py の graft_ex と同じ。#256）。
     src/ex_donors.dat の提供用の物のうち、この pak に入れた物（bases。suffix 抜きの名前）のものだけを、名前に suffix を付けて作る"""
     sys.path.insert(0, ROOT)
+    sys.path.insert(0, os.path.join(ROOT, "..", "..", "tools", "blender"))
     import ex_graft  # noqa: E402
-    with open(os.path.join(ROOT, "src", "ex_donors.dat"), encoding="utf8") as f:
+    from donor_dat import DONOR_DAT, DONOR_SUFFIX  # noqa: E402
+    with open(os.path.join(ROOT, "src", DONOR_DAT), encoding="utf8") as f:
         blocks = re.split(r"(?m)^(?=obj=)", f.read())
     keep = []
     for b in blocks:
-        m = re.search(r"(?m)^name=(\S+?)__ex_donor\s*$", b)
+        m = re.search(r"(?m)^name=(\S+?)" + re.escape(DONOR_SUFFIX) + r"\s*$", b)
         if b.startswith("obj=") and m and m[1] in bases:
             keep.append(re.sub(r"\b(ami_[a-z0-9_]+?)(?=\.\d|\b)", lambda mm: mm[1] + suffix, b)
-                        .replace("__ex_donor" + suffix, suffix + "__ex_donor"))
+                        .replace(DONOR_SUFFIX + suffix, suffix + DONOR_SUFFIX))
     if not keep:
         return 0
     name = "donors_ex.dat"
@@ -153,7 +155,7 @@ def _graft_ex(out, out_src, suffix, bases):
         print(r.stdout + r.stderr)
         sys.exit("[round] 提供用の pak が失敗か警告あり")
     _, root = ex_graft.read_pak(pak)
-    donors = {n: node for n, node in ex_graft.objects(root).items() if n.endswith(ex_graft.DONOR_SUFFIX)}
+    donors = {n: node for n, node in ex_graft.objects(root).items() if n.endswith(DONOR_SUFFIX)}
     done = ex_graft.graft(out, donors)
     if len(done) != len(donors):
         sys.exit(f"[round] 継ぎ足す対象 {len(donors)} 個のうち {len(done)} 個にしか継ぎ足せなかった")

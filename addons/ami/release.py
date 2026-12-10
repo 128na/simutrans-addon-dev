@@ -208,7 +208,7 @@ def main(argv=None):
     scaled = sheet_settings.SCALE != 1  # pak128 以外の大きさ: pak だけの zip（#266）
     if not scaled:
         check_readme(a.readme)  # pak を作り直す前に気づけるよう、pak を探すより先に見る
-    if "ami" in a.paks and any(p in KINDS and p != "ami_rail_old" for p in a.paks):  # 旧描画位置（#26）の pak は ami に入らないので、一緒に入れてよい
+    if "ami" in a.paks and any(p in KINDS and p != OLD for p in a.paks):  # 旧描画位置（#26）の pak は ami に入らないので、一緒に入れてよい
         sys.exit("[release] 全部入りの ami と種類別の pak を同時に入れると、同じ物を二重に読む")
     bad_omit = [p for p in a.omit if p not in MAIN_KINDS or p in a.paks]
     if bad_omit:

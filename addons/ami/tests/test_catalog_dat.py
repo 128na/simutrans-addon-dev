@@ -180,8 +180,8 @@ class DatTest(unittest.TestCase):
             self.assertEqual(dat["name"], name)
             self.assertTrue(name.startswith("ami_"), name)
         for dat in self.donors:
-            self.assertTrue(dat["name"].endswith("__ex_donor"), dat["name"])
-            self.assertIn(dat["name"][:-len("__ex_donor")], self.dats)
+            self.assertTrue(dat["name"].endswith(ami_dat.DONOR_SUFFIX), dat["name"])
+            self.assertIn(dat["name"][:-len(ami_dat.DONOR_SUFFIX)], self.dats)
 
     def test_keys_and_values(self):
         for dat, dup in self.objects:
