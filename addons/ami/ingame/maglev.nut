@@ -10,6 +10,8 @@
 //   EG（x +40〜, y +0 から 10 ずつ）: 超電導の高架の 4 版（真下に橋脚の way）。直線・L 字・T字・斜め・行き止まり。ガイドを重ねる
 //   EB（x +80〜, y +0 から 10 ずつ）: 常電導の高架の 3 版
 //   EU（x +120〜, y +0 から 10 ずつ）: チューブ式の高架の 4 版（真下に橋脚の way）。チューブを重ねる
+//   J・JU（x +0〜+79, y +60〜+69・+74〜+83）: 超電導・チューブ式の single。斜め 4 通り（画面で縦向き・横向き × 東西・南北の直線）の継ぎ目と、
+//     カーブの隣の行き止まり（4 向き）・T 字・坂（#428）
 // 車両は別のアドオンの物（maglev.sh の EXTRA_PAKS で写しにだけ入れる。コミットしない）。VEHICLES の種類ごとに、最初に見つかった
 // 編成を輪で回す（電化の要る編成は G、要らない編成は B・U）。登場年より前の地図でも、名前で引いて連結する
 // 返り値: 先頭が ok（全部できた）か check（失敗した所の行が続く）。その後ろに [check]・[v] の行（タイルの way と way-object の名前、車両）。
@@ -138,6 +140,46 @@ foreach (i, t in [["ami_maglev_guideway_tunnel", "ami_maglev_guideway_single"], 
   way("T wayE", wd(t[1]), c(6, ty), c(8, ty));
 }
 
+// ---- J: 斜めの並びの継ぎ目と、カーブの隣（超電導は y +60〜、チューブ式は y +74〜）。1 タイルずつ敷いて形を決める
+// moves は 1 文字が 1 タイル（E 東・W 西・S 南・N 北）
+function path(tag, w, o, x, y, moves) {
+  local g = function(px, py) { return square_x(OX + px, OY + py).get_ground_tile(); };  // 坂の上は z が 1 なので地面を引く
+  foreach (m in moves) {
+    local nx = x + (m == 'E' ? 1 : (m == 'W' ? -1 : 0)), ny = y + (m == 'S' ? 1 : (m == 'N' ? -1 : 0));
+    way(tag, w, g(x, y), g(nx, ny));
+    wo(tag, o, g(x, y), g(nx, ny));
+    x = nx;
+    y = ny;
+  }
+}
+foreach (j in [["J", wd("ami_maglev_guideway_single"), GUIDE, 60], ["JU", wd("ami_maglev_tube_single"), COVER, 74]]) {
+  local t = j[0], w = j[1], o = j[2], y0 = j[3];
+  // 斜め 4 通り（直線 3 → 斜め 6 → 直線 3。始めと終わりの 2 か所ずつの継ぎ目）
+  path(t + " v1", w, o, 0, y0, "EEESESESEEE");        // 画面で縦向き・東西の直線
+  path(t + " v2", w, o, 12, y0, "SSSESESESSS");       // 画面で縦向き・南北の直線
+  path(t + " h1", w, o, 18, y0 + 6, "EEENENENEEE");   // 画面で横向き・東西の直線
+  path(t + " h2", w, o, 30, y0 + 9, "NNNENENENNN");   // 画面で横向き・南北の直線
+  // カーブの隣の行き止まり（カーブ 4 通り。行き止まりのタイルがつながる向きは北・西・南・東の順）
+  path(t + " end", w, o, 36, y0 + 3, "EEES");
+  path(t + " end", w, o, 36, y0 + 9, "NNNE");
+  path(t + " end", w, o, 45, y0 + 8, "WWWN");
+  path(t + " end", w, o, 45, y0 + 2, "SSSW");
+  // カーブの隣の T 字（枝の向きが違う 2 つ）
+  path(t + " tee", w, o, 49, y0 + 2, "EEEESSS");
+  path(t + " tee", w, o, 52, y0 + 2, "SSS");
+  path(t + " tee", w, o, 57, y0 + 2, "EEEESSS");
+  path(t + " tee", w, o, 61, y0 + 3, "EEE");
+  // カーブの隣の坂（南北に上って下りる、東西に上って下りる。坂は先に地形を作る）
+  r(t + " raise", command_x.set_slope(pl, c(68, y0 + 3), slope.all_up_slope));
+  r(t + " rampN", command_x.set_slope(pl, c(68, y0 + 2), 4));
+  r(t + " rampS", command_x.set_slope(pl, c(68, y0 + 4), 36));
+  path(t + " slopeNS", w, o, 65, y0 + 1, "EEESSSSEEE");
+  r(t + " raise", command_x.set_slope(pl, c(77, y0 + 4), slope.all_up_slope));
+  r(t + " rampW", command_x.set_slope(pl, c(76, y0 + 4), 12));  // 1 段の坂（東の辺が上）。24・56 は 2 段
+  r(t + " rampE", command_x.set_slope(pl, c(78, y0 + 4), 28));
+  path(t + " slopeEW", w, o, 75, y0 + 1, "SSSEEEESSS");
+}
+
 // ---- 車両（編成の候補。電化の要る物と要らない物。先に見つかった物を使う）
 local VEHICLES = {
   elec = [["test_maglev_e"]],
@@ -184,6 +226,6 @@ function names(x, y, z) {
 foreach (q in [["G loop", 5, 2, 0], ["G cross", 7, 2, 0], ["EG single", 42, 3, ELEV_UP], ["EG pier", 42, 3, 0], ["P elev", 20, 40, ELEV_UP],
                ["U loop", 5, 26, 0], ["EU single", 122, 3, ELEV_UP]])
   info += "[check] " + q[0] + " " + names(OX + q[1], OY + q[2], q[3]) + "\n";
-if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(152, 58), "7"));
+if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(152, 88), "7"));
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + info;

@@ -114,7 +114,8 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 | 色加減 | 前後の比較は `ALL=1` を付けた `sheet_diff.py`、タイルどうしの比較は同じ部品の画素の値で見る。小さな色の差は画像を読んでも分からない。最後の見た目はユーザーが見る |
 | アイコン・カーソル（AMI） | 書き込みは `addons/ami/blender/icons.py`、ゲームのメニュー・カーソルの撮影は `addons/ami/ingame/icon_capture.sh`。流し方・札の字などの決まりは [AMI の「アイコン・カーソル」](../../../addons/ami/docs/objects/icons.md#アイコンカーソル25)。シートを描き直した後の流し直しの条件もそこにある |
 | 雪 | 検証の地図（リファレンスの 8.1）の降雪側（x=256〜）に同じ見本を敷く |
-| 車両との重なり | スクリプトで走らせられるものは走らせ、最後の見た目はユーザーが見る |
+| 車両との重なり | スクリプトで走らせられるものは走らせ（`ingame/*_train.nut`）、決まったタイルに来た瞬間を `addons/ami/ingame/vehicle_shot.py` で撮る（[使い方](../../../addons/ami/README.md#導入と検証)）。最後の見た目はユーザーが見る |
+| 斜めの継ぎ目・カーブの隣の行き止まりや T 字や坂（AMI のリニア） | `ingame/maglev.nut` の J・JU 区画（撮る所の名前は `j_*`・`tube_j_*`） |
 
 ### 共通の描画を変えて絵が変わるとき（AMI）
 
