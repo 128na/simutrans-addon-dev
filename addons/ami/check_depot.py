@@ -12,6 +12,8 @@
 2. 奥の絵の上端が y32（256 は y64）より下か。本体は奥の絵の不透明な上端から建物の高さ（段）を出し、その上に高架を引けるかを決める
    （OTRP の building_desc.cc の get_drawn_height: 段 = (64 - 上端) / 16 の切り捨て。wegbauer.cc は車庫も見る）。
    y32 なら 2 段で、箱の 2 段目（高架の運河、+2 段）を上に積める
+3. 車庫（type=depot）と操車場（type=stop）に noconstruction=1 があるか（#486）。無いと、建てた直後に本体が「工事中の穴」の絵を出す
+   （docs/reference/way-addon.md）
 """
 import os
 import sys
@@ -39,6 +41,9 @@ def main(src):
         # 盛土の建物（type=cur。#372）は箱に積まない。絵は盛土の way と同じ持ち分（地面の菱形の列）で切るので、見ない
         if o["obj"] != "building" or o["keys"].get("type") == "cur":
             continue
+        # makeobj は整数として読み、0 より大きければ工事中の絵を出さない（building_writer.cc）
+        if o["keys"].get("type") in ("depot", "stop") and o["keys"].get("noconstruction") != "1":
+            errors.append(f"{o['name']}: noconstruction=1 が無い（建てた直後に工事中の穴の絵が出る）")
         for key, value in o["keys"].items():
             if not (key.startswith("backimage[") or key.startswith("frontimage[")):
                 continue

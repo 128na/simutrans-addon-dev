@@ -275,7 +275,10 @@
 - ゲーム: `sample_check.sh` のようにゲームを裏で起動するスクリプトの出力を `| tail` に流すと、ゲームを閉じるまで返ってこなかった。出力をファイルに書くと、敷き終えたところで返った（2026-11-17）
 - ゲーム: 同じフォルダで複数のゲームを同時に起動すると、`settings.xml` が消えることがある。起動のたびに `settings_old.xml` を消し、`settings.xml` をそこへ改名してテーマを読み、名前を戻す（OTRP の `simmain.cc`）ので、別の台の削除が退避中の設定に当たる。4 台同時で 26 回中 2 回消えた。並列で動かすときは台ごとに別のフォルダで起動する（`addons/ami/ingame/sample_parallel.sh`）。`settings.xml` を読み取り専用にすると削除は失敗して設定は残るが、ゲームの終了時に設定が保存されなくなる（2026-11-19）
 - ゲーム: `pak256poc` の地面で `gui.set_zoom(3)`（pak128 での等倍）にすると、256 のタイルが約 133px（半分）に映った。`gui.set_zoom(0)` で約 256px（等倍）になった（OTRP v64、`flat_512_left_v64`、`-screensize 1408x1120`、2026-12-03、#495。理由は確かめていない。[記録](../records/2026-12-03_ami-v2-straight-tile.md)）。256 を等倍で撮るときは、撮った絵のタイルの幅を見てから拡大率を決める
-- dat に `noconstruction=1` の無い車庫・操車場（building）は、建ててからゲーム内の時間が進むまで、本体が「工事中の穴」の絵を出す（pak の絵ではない。pak128 の車庫は出る。ゲームの画面で確かめるときは約 100 秒待つ。2026-11-25、#261 の D）。`noconstruction=1` を書くと出ない（`descriptor/writer/building_writer.cc`、`obj/gebaeude.cc` の `set_tile`）。AMI の車庫（#466）と操車場には書いてある（2026-12-03）。`check_depot.py` は、本物の 256 のシートでは半画素の許し無しで 96 枚とも通る。
+- dat に `noconstruction=1` の無い車庫・操車場（building）は、建ててから**ゲームの時刻が 5000 tick を超えて進むまで**、本体が「工事中の穴」の絵を出す（pak の絵ではない。pak の `construction_site` の絵。pak128 の車庫は出る）。`noconstruction=1` を書くと出ない。AMI の車庫（#466）と操車場には書いてあり、`check_depot.py` が見る（#486）。`check_depot.py` は、本物の 256 のシートでは半画素の許し無しで 96 枚とも通る。
+  - 実時間の待ちはゲームの速さで変わる。tick は実時間 1 ms × 時間の倍率 / 16 ずつ進むので、計算では等速で約 5 秒、`debug.set_game_speed(0)`（倍率 1）で約 80 秒。[`script-api.md`](script-api.md) の ticks の実測（1 秒あけて等速で約 1600、`set_game_speed(0)` で約 80）で割ると約 3 秒と約 60 秒。一時停止中は時刻が進まず、終わらない。撮影では、等速の `SETTLE=5` で対照の pak128 の `TrainDepot` が完成し、`SETTLE=0.5` で工事中の穴が写った（2026-12-03、#481）。以前書いていた「約 100 秒」（2026-11-25、#261 の D）の時のゲームの速さは記録が無く、分からない。
+  - 保存データを読み込んだ建物は工事中にならない（工事中かどうかは保存しない）。新しい地図の始め（ticks が 2 未満）に建てた物も工事中にならない。
+  - 本体の根拠（2026-12-10、手元の `simutrans/` を読んだ）: `descriptor/writer/building_writer.cc:119`（`noconstruction` → `FLAG_NO_PIT`）、`obj/gebaeude.cc:295`（`set_tile` で工事中にする）・`:424-433`（`sync_step` が 5000 tick で終える）・`:1139-1140`（`rdwr` が保存するのは建てた時刻まで）、`bauer/hausbauer.cc:837-839`（地図の始め）、`simintr.cc:109`（tick の進み方）、`simworld.cc:7155-7156`（一時停止はタイマーを止める）・`:7257-7259`（倍率の下限 1）。
 
 #### 8.2.3 ゲームのスクリプト（Squirrel）
 
