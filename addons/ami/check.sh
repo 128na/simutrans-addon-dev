@@ -137,6 +137,10 @@ step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方
 step "shoot.py が見本の check の失敗とポートの空きを読めるか（shoot.py --self-test。#487・#606）"
 "$PY" -X utf8 "$AMI/shoot.py" --self-test
 
+step "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）"
+"$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test
+"$PY" -X utf8 "$ROOT/tools/blender/screen_cells.py" --self-test
+
 step "原点が 1 つの見本の nut の見分け（ingame/nut_lib.sh の is_single_origin_nut。sample_parallel.sh が降雪側にも敷くか。#615）"
 . "$AMI/ingame/nut_lib.sh"
 is_single_origin_nut "$AMI/ingame/turntable_tram_sample.nut" || { echo "turntable_tram_sample.nut が原点 1 つの見本と読めない" >&2; exit 1; }

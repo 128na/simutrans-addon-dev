@@ -108,6 +108,8 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 | AMI の全体 | README の「導入と検証」の順に `blender/ami_dat.py`・`build.py`・`ingame/sample_check.sh`・`ingame/sample_capture.sh`。全区画をまとめて撮るだけなら `ingame/sample_parallel.sh`（8 台） |
 | blender-poc の全体 | README の手順と `addons/blender-poc/ingame/` の各スクリプト |
 | シート全体の欠陥の候補 | `tools/blender/sheet_audit.py`（参照先の空セル、端の切れ、小さな穴と点、つないだときのすき間）。同じ作りの軌道は `--compare` で塗りの範囲を比べる |
+| 画面の細い暗い縦の筋（前後の比べ） | `tools/blender/screen_lines.py`（[使い方](../../../tools/README.md#ゲームの画面を測る道具筋を拾う描いたコマを数える)） |
+| 画面の筋やはみ出しを、どのコマが描いたか | `tools/blender/screen_cells.py`（[使い方](../../../tools/README.md#ゲームの画面を測る道具筋を拾う描いたコマを数える)） |
 | ドットの欠け・はみ出し・接続部のずれ | 見たい所を `tools/blender/zoom.py` で 3 倍以上に拡大して読む。等倍の画像だけで「問題なし」としない（限界はリファレンスの 8.3） |
 | 色加減 | 前後の比較は `ALL=1` を付けた `sheet_diff.py`、タイルどうしの比較は同じ部品の画素の値で見る。小さな色の差は画像を読んでも分からない。最後の見た目はユーザーが見る |
 | アイコン・カーソル（AMI） | 書き込みは `addons/ami/blender/icons.py`、ゲームのメニュー・カーソルの撮影は `addons/ami/ingame/icon_capture.sh`。流し方・札の字などの決まりは [AMI の「アイコン・カーソル」](../../../addons/ami/docs/objects/icons.md#アイコンカーソル25)。シートを描き直した後の流し直しの条件もそこにある |
@@ -122,6 +124,7 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 2. 列挙したセルを dat の絵のキーで引き、形（行き止まり・カーブ・T字・十字・坂・斜めなど）に分ける
 3. 形ごとに、**重ねる物（way-object・車庫）と隣のタイル**を付けて、**地上・高架・雪**を、**128 と 256** で前後に撮る（道具は上の表の「ゲームでの前後」。256 は [AMI の「pak の大きさ」](../../../addons/ami/README.md#pak-の大きさpak256-などで組む261266)）
 4. 重ねる物が無いなど撮れない組み合わせと、撮らなかった形は、PR に「見ていない」と書く
+5. 撮った前後は、目で見る前に `tools/blender/screen_lines.py` で新しく出た筋の候補を拾い、残った筋は `screen_cells.py` でどのコマの絵かを数える（[使い方](../../../tools/README.md#ゲームの画面を測る道具筋を拾う描いたコマを数える)）
 
 ### 順番（長い所を繰り返さない。AMI）
 
