@@ -42,6 +42,9 @@ else
 fi
 (cd "$ROOT" && "${ruff[@]}" check addons/ami tools)
 
+step "catalog の名前の導き方と、ami_dat の dat の名前の一意性・値（tests/。unittest。Blender なし。#628）"
+"$PY" -X utf8 -m unittest discover -s "$AMI/tests" -p "test_*.py"
+
 # dat の書き忘れ: ami_dat.py に一時のフォルダへ書かせて、src/（src256/）の dat と比べる。src/ の dat は消さない
 # （以前は消して書き直してから戻していたので、ほかの ami_dat.py・build.py と重なったり途中で止めたりすると dat が消えた。#326）
 dat_compare() {  # <src のフォルダ名> <SHEET_PAK_SIZE>
