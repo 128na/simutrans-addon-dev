@@ -51,7 +51,7 @@ CURSOR_OFFSET_ALLOW = {
 }
 
 # 意図して共有するもの: 名前が <物><SHARE_SUFFIX> の物は、<物> と同じキーで同じセルを指してよい
-# （ex_donors.dat の分岐の追加画像の提供用の物。SHARE_SUFFIX は ex_graft.py の DONOR_SUFFIX。icons.py は ex_donors.dat を書かず、
+# （ex_donors.dat の分岐の追加画像の提供用の物。SHARE_SUFFIX は donor_dat.py の DONOR_SUFFIX。icons.py は ex_donors.dat を書かず、
 # 提供用の物のアイコン・カーソルは <物> のセルをそのまま使う）
 
 # 背景色を、dat の waytype でなく別の種類の色で描く物（名前 → 色を借りる waytype）。理由はそれぞれの行に書く
