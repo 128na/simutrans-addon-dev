@@ -60,7 +60,8 @@ bridge("rail ns front", RF, 31, 4, true);
 host("road ns", ROAD, PIER_ROAD, 40, 0, 40, 14);
 bridge("road ns back", DB, 39, 4, true);
 bridge("road ns front", DF, 41, 4, true);
-// ここまでに何か記録されていれば失敗（sample_parallel.sh は、返り値の先頭が ok でなく check なら失敗として知らせる）
+snow();
+// ここまでに何か記録されていれば失敗（返り値の先頭の ok・check は sample_parallel.sh・catalog.py・shoot.py が読む）
 local failed = report != "";
 // [check] 橋の真ん中のタイル（高さ 4）の way の名前
 function name_at(x, y) {
@@ -73,6 +74,5 @@ foreach (q in [["rail ew", 7, 3, 5], ["road ew", 7, 13, 15]])
   report += "[check] " + q[0] + " " + name_at(q[1], q[2]) + " " + name_at(q[1], q[3]) + "\n";
 foreach (q in [["rail ns", 29, 31], ["road ns", 39, 41]])
   report += "[check] " + q[0] + " " + name_at(q[1], 7) + " " + name_at(q[2], 7) + "\n";
-snow();
 gui.close_all_windows();
 return (failed ? "check\n" : "ok\n") + report;
