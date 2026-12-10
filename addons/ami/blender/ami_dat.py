@@ -565,7 +565,8 @@ STAYED_UNUSED = ("[-]", "[ne]", "[nw]", "[se]", "[sw]", "[nse]", "[new]", "[nsw]
 for _keys in STAYED_KEYS:
     assert len(_keys) == len(sheet_rows.STAYED_BASES), f"斜張橋のキーの数が段の数と違う: {_keys}"
     for _i, (_key, _base) in enumerate(zip(_keys, sheet_rows.STAYED_BASES)):
-        _kind = "image" if _base else {1: "imageup", 2: "imageup2"}[max(sheet_rows.STAYED_BASES[_i - 1], sheet_rows.STAYED_BASES[_i + 1])]
+        _kind = "image" if _base else {1: "imageup", 2: "imageup2"}.get(max(sheet_rows.STAYED_BASES[_i - 1], sheet_rows.STAYED_BASES[_i + 1]))
+        assert _kind, f"斜張橋の {_i} 番目のタイル（段 0）の隣の段が 1 でも 2 でもない: {sheet_rows.STAYED_BASES}"
         assert _key.startswith(_kind + "["), f"斜張橋の {_i} 番目のタイルのキー {_key} が土台の段と合わない（{_kind} のはず）"
 
 

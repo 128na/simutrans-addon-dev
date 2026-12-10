@@ -1,4 +1,4 @@
-"""シートの行の並び（雪の絵・手前の絵の行のずらし）と、セルの位置合わせ（offset）の唯一の定義（Blender を使わない）。
+"""シートの行の並び（雪の絵・手前の絵の行のずらし）と、セルの位置合わせ（offset）、斜張橋の飾りの土台の段の唯一の定義（Blender を使わない）。
 
 シートを描く側（sheetlib）と、dat を書く側（アドオンの dat を書くスクリプト。AMI の ami_dat.py）が、同じ値を別々に持って
 注記でそろえていた（#302。片方だけ直すと、dat が別の行の絵を指す。指す先に別の絵があると検査で拾えない）。
@@ -42,11 +42,11 @@ BUILDING_OFFSET = (-64 * sheet_settings.SCALE, -96 * sheet_settings.SCALE)
 # ---------------------------------------------------------------- 斜張橋に見せる way（AMI #382）
 # 敷くときのタイルごとの土台の段（0 番が西・北の端。長さがタイルの数）。描く側（sheetlib の stayed.py）は段の分だけ絵を下げ、
 # dat を書く側（ami_dat.py の STAYED_KEYS）は段に合うキー（段のあるタイルは平らな絵、段 0 のタイルは坂の絵）を並べる。
-# ingame/stayed.nut の BASE は同じ並びの写し（Squirrel から読めない）
+# 配布の置き方の画像の手順（ingame/guide.py）もこの値を読む。ingame/stayed.nut の BASE は同じ並びの写し（Squirrel から読めない）
 STAYED_BASES = (1, 0, 0, 2, 0, 0, 1)
 
 # ---------------------------------------------------------------- 路面表示
-MARKING_ROWS = 4          # 路面表示のシートの、夏の絵の行数（雪の絵は MARKING_ROWS 行下）
+MARKING_ROWS = 4           #路面表示のシートの、夏の絵の行数（雪の絵は MARKING_ROWS 行下）
 MARKING_COLS = 10
 MARKING_EMPTY_CELL = (0, 4)  # 絵の無い形が指す空のセル
 # 種類ごとの値（雪の絵を夏と別のセルに持つか・絵のあるセルなど）は marking_kinds.py（#352）

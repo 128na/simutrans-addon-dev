@@ -159,7 +159,7 @@ for ((k = 0; k < $(_cross_count TRACKS) * $(_cross_count ROADS); k++)); do
   CROSSING_SPOTS="$CROSSING_SPOTS H$k:$((10 + 6 * k)):2 V$k:4:$((22 + 6 * k))"
 done
 case "${NUT:-}" in
-  # 狭軌・リニア・モノレールの見本は原点が 1 つなので、sample_parallel.sh は原点ごとに敷く（PER_SEASON）。懸垂式の原点の y は 24
+  # 狭軌・リニア・モノレール・斜張橋の見本は原点が 1 つなので、sample_parallel.sh は原点ごとに敷く（PER_SEASON）。懸垂式の原点の y は 24
   *narrow.nut) SPOTS=${SPOTS:-$NARROW_SPOTS}; PER_SEASON=1 ;;
   *maglev.nut) SPOTS=${SPOTS:-$MAGLEV_SPOTS}; PER_SEASON=1 ;;
   *monorail.nut) SPOTS=${SPOTS:-$MONORAIL_SPOTS}; PER_SEASON=1 ;;
