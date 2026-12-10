@@ -41,8 +41,8 @@ def main(src):
         # 盛土の建物（type=cur。#372）は箱に積まない。絵は盛土の way と同じ持ち分（地面の菱形の列）で切るので、見ない
         if o["obj"] != "building" or o["keys"].get("type") == "cur":
             continue
-        # makeobj は整数として読み、0 より大きければ工事中の絵を出さない（building_writer.cc）
-        if o["keys"].get("type") in ("depot", "stop") and o["keys"].get("noconstruction") != "1":
+        # 本体は 0 より大きい値で工事中の絵を出さないが、AMI の dat は 1 に決める。type は makeobj が大文字小文字を区別しない
+        if o["keys"].get("type", "").lower() in ("depot", "stop") and o["keys"].get("noconstruction") != "1":
             errors.append(f"{o['name']}: noconstruction=1 が無い（建てた直後に工事中の穴の絵が出る）")
         for key, value in o["keys"].items():
             if not (key.startswith("backimage[") or key.startswith("frontimage[")):
@@ -81,7 +81,7 @@ def main(src):
         print(e)
     if errors:
         sys.exit(f"[check_depot] {len(errors)} 件")
-    print(f"[check_depot] 建物の絵 {checked} 枚が箱 1 段（{32 * SCALE}px）に収まる")
+    print(f"[check_depot] 建物の絵 {checked} 枚が箱 1 段（{32 * SCALE}px）に収まる。車庫・操車場の noconstruction=1 もある")
 
 
 if __name__ == "__main__":
