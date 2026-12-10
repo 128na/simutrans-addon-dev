@@ -10,12 +10,15 @@
 暗い灰色でない（明るい壁・床か草）列が、縦に --min-height 以上続くもの。
 **出るのは候補で、支柱や橋脚の縁も拾う。画像（--out）を開いて目で確かめる。**
 前を渡すと「前の同じ位置（横 2・縦 4 画素以内）に無い筋」を「新しい」として出す。直す前からある筋も要るときは --all。
+フォルダの比べで片方にしか無い画面があると、注意を出して終了コード 1 で終わる。
 
 座標は、--crop で切り出し --scale で縮めた後の画像の左上から。画面を拡大して貼り合わせた画像（記録の比べの図など）は、
 --crop で 1 枚分を切り出し、--scale に拡大の倍率を渡して元の画素に戻し、上下の帯を除かないように --margin 0,0 にする。
 128 の等倍は --min-height 12、256 は 24 を目安にする。
 """
 import argparse
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -98,6 +101,8 @@ def in_rect(found, rect):
 def sheet_of_candidates(path, before, after, found, zoom=6):
     """候補ごとの切り抜き（左が前、右が後。後に赤い枠）を縦に並べて 1 枚に書く。前が無ければ後だけ"""
     rows = []
+    if len(found) > 30:
+        print(f"注意: {os.path.basename(path)} には候補 {len(found)} 本のうち上から 30 本だけを描いた（--rect で絞る）")
     for x, y0, y1, width in found[:30]:
         box = (x - 16, y0 - 8, x + width + 16, y1 + 8)
         parts = []
@@ -123,7 +128,7 @@ def sheet_of_candidates(path, before, after, found, zoom=6):
 
 
 def pairs_of(images):
-    """[(名前, 前の path か None, 後の path)]"""
+    """([(名前, 前の path か None, 後の path)], 片方にしか無くて比べない名前の数)"""
     if len(images) == 1:
         a, b = None, images[0]
     else:
@@ -132,18 +137,50 @@ def pairs_of(images):
         if a is not None and not os.path.isdir(a):
             raise SystemExit("前と後は、どちらもファイルかどちらもフォルダにする")
         names = sorted(n for n in os.listdir(b) if n.lower().endswith(".png"))
+        unpaired = 0
         if a is not None:
-            skipped = [n for n in names if not os.path.isfile(os.path.join(a, n))]
-            if skipped:
-                print(f"前に無いので比べない: {len(skipped)} 枚（{skipped[0]} など）")
-            names = [n for n in names if n not in skipped]
+            befores = sorted(n for n in os.listdir(a) if n.lower().endswith(".png"))
+            for label, only in (("前", [n for n in names if n not in befores]), ("後", [n for n in befores if n not in names])):
+                if only:
+                    other = "後" if label == "前" else "前"
+                    print(f"注意: {label}に無いので比べない（{other}だけにある）: {len(only)} 枚（{only[0]} など）")
+                    unpaired += len(only)
+            names = [n for n in names if n in befores]
         if not names:
             raise SystemExit("比べる PNG が無い")
-        return [(n, os.path.join(a, n) if a else None, os.path.join(b, n)) for n in names]
+        return [(n, os.path.join(a, n) if a else None, os.path.join(b, n)) for n in names], unpaired
     for p in (a, b):
         if p is not None and not os.path.isfile(p):
             raise SystemExit(f"画像が無い: {p}")
-    return [(os.path.basename(b), a, b)]
+    return [(os.path.basename(b), a, b)], 0
+
+
+def compare(images, opt, crop=None, scale=1, rect=None, show_all=False, out=None):
+    """画面ごとの筋を出す。({"pairs": 組の数, "before": 前の筋, "after": 後の筋, "new": 新しい筋}, 比べなかった枚数)"""
+    pairs, unpaired = pairs_of(images)
+    total = {"pairs": len(pairs), "before": 0, "after": 0, "new": 0}
+    if out:
+        os.makedirs(out, exist_ok=True)
+    for name, pa, pb in pairs:
+        after = load(pb, crop, scale)
+        before = load(pa, crop, scale) if pa else None
+        if before is not None and before.shape != after.shape:
+            raise SystemExit(f"前と後の大きさが違う: {name} {before.shape[1::-1]} {after.shape[1::-1]}")
+        if rect and not (0 <= rect[0] < rect[2] <= after.shape[1] and 0 <= rect[1] < rect[3] <= after.shape[0]):
+            raise SystemExit(f"--rect {rect} が画像 {name}（{after.shape[1]}x{after.shape[0]}）の外か、逆向き")
+        sa = in_rect(streaks(after, **opt), rect)
+        sb = streaks(before, **opt) if before is not None else []  # 前は範囲で切らない（範囲の縁の筋を新しいと数えないように）
+        new = new_streaks(sb, sa) if before is not None else sa
+        total["before"] += len(in_rect(sb, rect))
+        total["after"] += len(sa)
+        total["new"] += len(new)
+        show = sa if show_all else new
+        for x, y0, y1, width in show:
+            tag = "" if before is None else ("新しい " if (x, y0, y1, width) in new else "前にも ")
+            print(f"{name}: {tag}x={x} y={y0}〜{y1 - 1} 高さ {y1 - y0} 幅 {width}")
+        if out and show:
+            sheet_of_candidates(os.path.join(out, os.path.splitext(name)[0] + "_lines.png"), before, after, show)
+    return total, unpaired
 
 
 def self_test():
@@ -171,11 +208,30 @@ def self_test():
     want("同じ画像", new_streaks(streaks(two, **opt), streaks(two, **opt)), [])
     want("帯の下の座標", streaks(one, margin=(20, 10)), [(100, 40, 53, 1)])
     want("範囲の外", in_rect(streaks(two, **opt), (120, 0, 200, 120)), [(140, 60, 74, 2)])
+    red, blue = base.copy(), base.copy()
+    red[40:53, 100] = (120, 100, 100)   # 暗くても灰色でない（赤と緑の差）
+    blue[40:53, 100] = (100, 100, 125)  # 同じく緑と青の差
+    want("赤みの筋", streaks(red, **opt), [])
+    want("青みの筋", streaks(blue, **opt), [])
+    at = [(100, 40, 53, 1)]
+    want("横に 2 ずれは同じ筋", new_streaks([(98, 40, 53, 1)], at), [])
+    want("横に 3 ずれは新しい", new_streaks([(97, 40, 53, 1)], at), at)
+    want("縦に 4 空くまで同じ筋", new_streaks([(100, 20, 36, 1)], at), [])
+    want("縦に 5 空けば新しい", new_streaks([(100, 20, 35, 1)], at), at)
     with tempfile.TemporaryDirectory() as d:
         big = os.path.join(d, "big.png")
         Image.fromarray(one).resize((400, 240), Image.NEAREST).save(big)
-        want("拡大した画像", streaks(load(big, scale=2), **opt), [(100, 40, 53, 1)])
-        sheet_of_candidates(os.path.join(d, "c.png"), base, one, streaks(one, **opt))
+        want("拡大した画像", streaks(load(big, scale=2), **opt), at)
+        before, after = os.path.join(d, "before"), os.path.join(d, "after")
+        for folder, files in ((before, {"x.png": one, "only_before.png": base}),
+                              (after, {"x.png": two, "only_after.png": base})):
+            os.makedirs(folder)
+            for name, img in files.items():
+                Image.fromarray(img).save(os.path.join(folder, name))
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = compare([before, after], opt, out=os.path.join(d, "out"))
+        want("フォルダの比べ", got, ({"pairs": 1, "before": 1, "after": 2, "new": 1}, 2))
+        want("候補の図", os.path.isfile(os.path.join(d, "out", "x_lines.png")), True)
     if errors:
         sys.exit("[screen_lines] self-test 失敗: " + " / ".join(errors))
     print("[screen_lines] self-test ok")
@@ -210,31 +266,13 @@ def main():
         ap.error("--scale・--max-width・--min-height は 1 以上")
     opt = dict(min_height=args.min_height, max_width=args.max_width, bright=args.bright, black=args.black,
                margin=args.margin)
-    total = {"before": 0, "after": 0, "new": 0}
-    pairs = pairs_of(args.images)
-    if args.out:
-        os.makedirs(args.out, exist_ok=True)
-    for name, pa, pb in pairs:
-        after = load(pb, args.crop, args.scale)
-        before = load(pa, args.crop, args.scale) if pa else None
-        if before is not None and before.shape != after.shape:
-            raise SystemExit(f"前と後の大きさが違う: {name} {before.shape[1::-1]} {after.shape[1::-1]}")
-        sa = in_rect(streaks(after, **opt), args.rect)
-        sb = streaks(before, **opt) if before is not None else []  # 前は範囲で切らない（範囲の縁の筋を新しいと数えないように）
-        new = new_streaks(sb, sa) if before is not None else sa
-        total["before"] += len(in_rect(sb, args.rect))
-        total["after"] += len(sa)
-        total["new"] += len(new)
-        show = sa if args.all else new
-        for x, y0, y1, width in show:
-            tag = "" if before is None else ("新しい " if (x, y0, y1, width) in new else "前にも ")
-            print(f"{name}: {tag}x={x} y={y0}〜{y1 - 1} 高さ {y1 - y0} 幅 {width}")
-        if args.out and show:
-            sheet_of_candidates(os.path.join(args.out, os.path.splitext(name)[0] + "_lines.png"), before, after, show)
+    total, unpaired = compare(args.images, opt, args.crop, args.scale, args.rect, args.all, args.out)
     if len(args.images) == 2:
-        print(f"[lines] {len(pairs)} 組。筋の数 前 {total['before']} 後 {total['after']}、前の同じ位置に無い筋 {total['new']}")
+        print(f"[lines] {total['pairs']} 組。筋の数 前 {total['before']} 後 {total['after']}、前の同じ位置に無い筋 {total['new']}")
     else:
-        print(f"[lines] {len(pairs)} 枚。筋の数 {total['after']}")
+        print(f"[lines] {total['pairs']} 枚。筋の数 {total['after']}")
+    if unpaired:
+        sys.exit(f"[lines] 比べていない画面が {unpaired} 枚ある（上の注意）")
 
 
 if __name__ == "__main__":

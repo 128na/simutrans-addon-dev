@@ -50,13 +50,13 @@ PyMuPDF と Pillow は、リポジトリには入れない（`pip install --targ
 | 道具 | することと使い方 |
 |---|---|
 | `blender/screen_lines.py` | 直す前と後の画面（2 枚か、同じ名前の PNG の 2 フォルダ）から、新しく出た細い暗い縦の筋を拾う。直す前からある筋を探すときは `--all`、1 枚だけなら全部を出す。`--out` で候補の切り抜きを書く。**出るのは候補で、支柱や橋脚の縁も拾う。切り抜きを開いて目で確かめる。** `--min-height` は 128 が 12、256 が 24 を目安にする。明るめの壁の筋は `--bright 150` まで上げる |
-| `blender/screen_cells.py` | シートのセルをゲームの並びに重ねて画面に合わせ、`--rect` の画素を描いたコマ（タイル・奥/手前）を数える。位置合わせの一致の割合も出す。`--tile 名前=x,y,行,列` でタイルを並べ、`--sheet` は何個でも渡せる（直す前・後）。256 は `--size 256` と 256 のシート。`--out` で画面・重ねた絵・コマの色分けを並べた図を書く |
+| `blender/screen_cells.py` | シートのセルをゲームの並びに重ねて画面に合わせ、`--rect` の画素を描いたコマ（タイル・奥/手前）を数える。位置合わせの一致の割合も出す。`--tile 名前=x,y,行,列` でタイルを並べ、`--sheet` は何個でも渡せる（直す前・後）。`--front-rows` は、手前の絵を持つ way・壁が 4、持たない way が 0（持たない way に 4 を渡すと雪の絵を重ねる）。壁などを `+` で重ね、セルが違うときは `--tile` に `/行,列` を足す。256 は `--size 256` と 256 のシート。`--out` で画面・重ねた絵・コマの色分けを並べた図を書く。一致の割合が低いか次の候補と近いときは終了コード 1 |
 
 画面は同じ位置・同じ拡大率で撮った物どうしを比べる。記録の比べの図（拡大して貼り合わせた画像）を画面の代わりにするときは、`--crop` で 1 枚分を切り出し、`--scale` で拡大を戻し、`--margin 0,0` を付ける。例（リニアの直線と斜めの継ぎ目に残る筋。#418。リポジトリの直下で）:
 
 ```powershell
 python -X utf8 tools\blender\screen_lines.py addons\ami\docs\maglev418_joints_128.png --crop 528,0,1048,440 --scale 2 --margin 0,0
-python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_joints_128.png --crop 528,0,1048,440 --scale 2 --margin 0,0 --sheet addons\ami\src\ami_maglev_guideway_single.png --tile e=15,1,0,8 --tile a=16,1,2,0 --tile b=16,2,2,2 --tile c=17,2,2,0 --tile d=17,3,2,2 --rect 146,151,147,165
+python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_joints_128.png --crop 528,0,1048,440 --scale 2 --margin 0,0 --sheet addons\ami\src\ami_maglev_guideway_single.png --front-rows 4 --tile e=15,1,0,8 --tile a=16,1,2,0 --tile b=16,2,2,2 --tile c=17,2,2,0 --tile d=17,3,2,2 --rect 146,151,147,165
 ```
 
 2 つ目は、筋の 14 画素を `e` の手前の絵が描いたと出る。図は #418 の時点の画面で、シートはその後に描き直したので、一致の割合は低め（約 0.57。当時のシートなら 0.86）。
