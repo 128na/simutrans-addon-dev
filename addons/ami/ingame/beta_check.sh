@@ -34,13 +34,14 @@ KEEP=" $(python -X utf8 -c "
 import os, sys
 sys.path.insert(0, '.')
 import build
+import check_lib
 paks = [os.path.basename(p) for p in sys.argv[1:]]
-for f in sorted(os.listdir('src')):
-    if f.endswith('.dat') and f != 'ex_donors.dat' and any(build.belongs(p, f[:-4]) for p in paks):
-        print(f[:-4], end=' ')
+for path in check_lib.dat_files('src'):  # 提供用の dat は dat_files が除く
+    name = os.path.basename(path)[:-4]
+    if any(build.belongs(p, name) for p in paks):
+        print(name, end=' ')
 " $PAKS)"
 ITEMS=$(for f in src/*.dat; do
-  case $f in *ex_donors.dat) continue ;; esac
   case $KEEP in *" $(basename "$f" .dat) "*) ;; *) continue ;; esac
   awk -F= 'tolower($1)=="obj"{o=$2} tolower($1)=="name"{n=$2} tolower($1)=="waytype"{w=$2} tolower($1)=="system_type"{s=$2} tolower($1)=="type"{t=$2} tolower($1)=="own_waytype"{ow=$2}
     END{gsub(/\r/,"",o); gsub(/\r/,"",n); gsub(/\r/,"",w); gsub(/\r/,"",s); gsub(/\r/,"",t); gsub(/\r/,"",ow); if (s=="") s=0; printf "[\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\"],", n, o, w, s, t, ow}' "$f"

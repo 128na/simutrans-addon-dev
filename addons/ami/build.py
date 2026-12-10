@@ -34,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "blender"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
 import catalog  # noqa: E402
+from donor_dat import DONOR_DAT as EX_DONORS  # noqa: E402  分岐の追加画像の提供用の dat の名前
 import sheet_settings  # noqa: E402  pak の大きさ（SHEET_PAK_SIZE。既定は pak128）
 import src_lock  # noqa: E402  check.sh・ami_dat.py と同時に走らないためのロック（#326）
 # SHEET_LAYOUT=1 のときは、レイアウト検証用モードのシートと dat（render.py が work/layout/ に書く）から、
@@ -68,7 +69,6 @@ def belongs(pak, name):
     return pak == "ami.pak" or name.startswith(KINDS[pak])
 
 
-EX_DONORS = "ex_donors.dat"  # blender/ami_dat.py の EX_DONORS_DAT
 EX_WORK = os.path.join(SRC, "dist", "ex") if LAYOUT else os.path.join(HERE, "work", "ex")
 
 

@@ -505,7 +505,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="アイコン・カーソルの参照先の検査。引数なしは全部を 1 本で流す")
     ap.add_argument("src", nargs="?", default=SRC, help="src のディレクトリ")
     ap.add_argument("--shard", type=parse_shard, metavar="i/n",
-                    help="dat の名前（対象）を名前順に並べて連続で n 個に割り、i 番目（1 から）の物だけ検査する（連続で割る式は render_parallel.py の --shard と同じ）。--only に提供用の物（__ex_donor）を渡すと、元の物の単位になる。"
+                    help="dat の名前（対象）を名前順に並べて連続で n 個に割り、i 番目（1 から）の物だけ検査する（連続で割る式は render_parallel.py の --shard と同じ）。--only に提供用の物（" + SHARE_SUFFIX + "）を渡すと、元の物の単位になる。"
                          "全体にまたがる検査は見ない（--cross）")
     ap.add_argument("--only", nargs="+", metavar="名前", help="dat の名前（対象）か物の名前で、検査する物を絞る（--shard との共通部分）")
     ap.add_argument("--cross", action="store_true",

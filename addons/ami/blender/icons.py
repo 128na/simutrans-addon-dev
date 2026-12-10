@@ -39,6 +39,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
 import catalog  # noqa: E402
+import donor_dat  # noqa: E402  分岐の追加画像の提供用の dat の名前
 import icons_config  # noqa: E402
 import marking_kinds  # noqa: E402  路面表示の種類ごとの表（アイコンの絵にする形。#352）
 import run_checks  # noqa: E402  対象の引数の確かめ（#573）
@@ -49,7 +50,7 @@ SRC = os.path.join(_HERE, "..", "src" + R.sheet_settings.SUFFIX)
 CELL = R.CELL
 ICON = 32
 FONT_BDF = os.path.join(_HERE, "icon_font.bdf")  # M+ 10px の使う字だけ。字を足すときはここに足す（docs/objects/icons.md）
-SKIP_DATS = ("ex_donors.dat",)
+SKIP_DATS = (donor_dat.DONOR_DAT,)
 CFG = icons_config.load(os.environ.get("ICONS_CONFIG", ""))  # None は AMI（#532）
 
 

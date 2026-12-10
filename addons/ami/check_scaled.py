@@ -15,10 +15,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(HERE, "blender"))
 import catalog  # noqa: E402
+sys.path.append(os.path.join(HERE, "..", "..", "tools", "blender"))
+from donor_dat import DONOR_DAT  # noqa: E402
 
-SRC = os.path.join(HERE, "src")
+SRC =os.path.join(HERE, "src")
 SRC256 = os.path.join(HERE, "src256")
-EX_DONORS = "ex_donors"  # 分岐の追加画像の提供用の dat（物ではない。blender/ami_dat.py の EX_DONORS_DAT）
+EX_DONORS = os.path.splitext(DONOR_DAT)[0]  # 分岐の追加画像の提供用の dat（物ではない）
 
 
 def names(folder, ext):
