@@ -27,9 +27,12 @@
      --no-draw で描く手順を飛ばせるが、その場合も 2 へ進む前に更新時刻を確かめる。
   2. 確かめる: 対象と下の way の dat が指すシートが全部あり、更新時刻が「描くコード」（tools/blender/ と addons/ami/blender/ の *.py。
      ラウンドの系統は --family の round_<系統>.py だけ）のいちばん新しい更新より新しいこと。.py 以外（設定の JSON など）は見ない。
-     git の持ち出しは絵をコードより先に書くので、時刻だけでは作りたての作業ツリーのコミット済みの絵が「古い」になる（#588）。
-     コミットしたままの絵が時刻で古いときは、origin/main との分かれ目から中身が変わったコード（コミット済み・未コミット・未追跡）だけと比べ直す。
-     手元で描いた絵（未追跡・変更あり）と、git で確かめられないときは、全部のコードと比べる。
+     git の持ち出しはファイルをパスの順に書くので、時刻だけでは作りたての作業ツリーのコミット済みの絵が「古い」になる（絵は tools/blender/ より先。#588）。
+     コミットしたままの絵が時刻で古いときは、次の 2 つで比べ直す。どちらも無ければ通す。
+       - 未コミット・未追跡のコード: 更新時刻が絵より新しい（または消した）。
+       - origin/main との分かれ目より後にコミットしたコード: 絵を最後に変えたコミットに入っていない（時刻でなく git の履歴で見る）。
+     分かれ目より前（origin/main）の絵は、コードと合っている前提で信じる。
+     手元で描いた絵（未追跡・変更あり）と、git で確かめられないときは、全部のコードの更新時刻と比べる。
      無い・古いときは止める（絵を描き直すか、コードの直しを入れ直す）。
      比べる前に ami_dat.py を流して、dat を今のコードで出し直す（128 も。古い dat のまま撮らない。#588）。
   3. 組む: 128 は build.py、256 は SHEET_PAK_SIZE=256 で build.py（シートの無い dat は組まない BUILD_SKIP_MISSING=1。
@@ -223,47 +226,62 @@ def self_test():
             got = sample_failures(log)
             if got != want:
                 sys.exit(f"shoot.py --self-test: 失敗 {line!r}: {got!r} != {want!r}")
-    # 絵の古さ（#588）: 全部のコードより新しい → 新しい。コミットしたままの絵は、変わったコードが無いか絵が新しければ通る。
-    # 変わったコードより古い・手元で描いた絵・git で確かめられないときは止める
-    all_ref, none_changed, changed = (100.0, "a.py"), (0.0, ""), (90.0, "b.py")
-    clean = {"s.png"}
-    for mtime, sheet, changed_ref, want in ((100.0, "x.png", None, None), (99.0, "s.png", none_changed, None), (95.0, "s.png", changed, None),
-                                            (80.0, "s.png", changed, changed), (99.0, "x.png", none_changed, all_ref), (99.0, "s.png", None, all_ref)):
-        got = stale_against(mtime, sheet, all_ref, changed_ref, clean)
-        if got != want:
-            sys.exit(f"shoot.py --self-test: stale_against({mtime}, {sheet}, {changed_ref}) = {got!r} != {want!r}")
-    # git の読み方（#588）: 仮のリポジトリで、直したコードはコミットしても「変わった」に残り、描き直した絵は「コミットしたまま」から外れる
+    # 絵の古さ（#588）: 仮のリポジトリで、更新時刻を決めて確かめる。持ち出しと同じ「addons/ami/blender → 絵 → tools/blender」の順
     with tempfile.TemporaryDirectory() as d:
-        code, sheet = "tools/blender/a.py", "addons/ami/src/s.png"
+        own, sheet, tool = "addons/ami/blender/render.py", "addons/ami/src/s.png", "tools/blender/a.py"
+        rnd = "addons/ami/blender/round_road.py"
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
         def git(*args):
             subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", *args],
-                           cwd=d, check=True, capture_output=True, timeout=60)
+                           cwd=d, env=env, check=True, capture_output=True, timeout=60)
 
-        def write(rel, body):
-            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
-            with open(os.path.join(d, rel), "w", encoding="utf8") as f:
+        def write(rel, body, mtime):
+            full = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w", encoding="utf8") as f:
                 f.write(body)
+            os.utime(full, (mtime, mtime))
 
-        def expect(label, want):
-            got = git_state(d)
-            if got != want:
-                sys.exit(f"shoot.py --self-test: git_state（{label}）: {got!r} != {want!r}")
+        def commit():
+            git("add", ".")
+            git("commit", "-qm", "c")
 
-        write(code, "1\n")
-        write(sheet, "1\n")
+        def expect(label, stale, rel=sheet, family=None):
+            got = stale_reason(os.path.join(d, rel), (3000.0, tool), git_state(d), family, repo=d)
+            if (got is not None) != stale:
+                sys.exit(f"shoot.py --self-test: stale_reason（{label}）: {got!r}")
+
+        write(own, "1\n", 1000)
+        write(sheet, "1\n", 2000)
+        write(tool, "1\n", 3000)
         git("init", "-q")
-        git("add", ".")
-        git("commit", "-qm", "base")
+        commit()
         git("update-ref", "refs/remotes/origin/main", "HEAD")
-        expect("作りたて", (set(), {sheet}))
-        write(code, "2\n")
-        write("tools/blender/new.py", "1\n")
-        expect("未コミットと未追跡", ({code, "tools/blender/new.py"}, {sheet}))
-        git("add", ".")
-        git("commit", "-qm", "code")
-        write(sheet, "2\n")
-        expect("コードをコミットし絵を描き直した", ({code, "tools/blender/new.py"}, set()))
+        expect("作りたて", False)
+        write("addons/ami/src/new.png", "1\n", 2000)
+        expect("手元で描いた絵（未追跡）", True, "addons/ami/src/new.png")
+        os.remove(os.path.join(d, "addons/ami/src/new.png"))
+        write(own, "22\n", 1500)
+        expect("絵より前の未コミットの直し", False)
+        write(own, "333\n", 2500)
+        expect("絵より後の未コミットの直し", True)
+        os.utime(os.path.join(d, own), (1000, 1000))
+        commit()
+        expect("コミットして描き直していない（持ち出しで絵より先に書かれる側）", True)
+        write(sheet, "22\n", 2000)
+        commit()
+        expect("描き直してコミットした", False)
+        write(tool, "22\n", 3000)
+        write(sheet, "333\n", 2000)
+        commit()
+        expect("tools の直しと絵を一緒にコミットした", False)
+        write(rnd, "1\n", 1000)
+        commit()
+        expect("ほかの系統の round の直し", False)
+        expect("その系統の round の直し", True, family="road")
+        os.remove(os.path.join(d, tool))
+        expect("コードを消した（未コミット）", True)
     # ラウンドの鍵に置き換えられる行（#612）: 行頭の空白があっても読む。コメントの中・別の名前の local・SUFFIX_X は数えない
     with tempfile.TemporaryDirectory() as d:
         nut = os.path.join(d, "a.nut")
@@ -339,65 +357,88 @@ def self_test():
     print(f"shoot.py --self-test: ok（{len(cases)} 件と、SUFFIX の行・ポートの待ち・絵の古さ）")
 
 
-def code_mtime(family=None, only=None):
+def counts_as_code(path, family=None):
+    """描くコードか。.py だけで、ラウンドの系統の描き分け（round_<系統>.py）は渡した系統のものだけ"""
+    fn = os.path.basename(path)
+    return fn.endswith(".py") and (not fn.startswith("round_") or fn == f"round_{family}.py")
+
+
+def code_mtime(family=None):
     """描くコードの更新時刻の最新と、その file。見るのは tools/blender/ と addons/ami/blender/ の *.py だけ
     （設定の JSON など .py でない物は見ない。使われないコードの更新でも新しい側に倒れる＝誤って止まることはあっても、素通りはしない）。
-    ラウンドの系統の描き分け（round_<系統>.py）は、渡した系統のものだけ見る。only（リポジトリからの / 区切りのパスの集合）を渡すと、その中だけを見る"""
+    ラウンドの系統の描き分け（round_<系統>.py）は、渡した系統のものだけ見る"""
     best, who = 0.0, ""
-    skip_rounds = lambda fn: fn.startswith("round_") and fn != f"round_{family}.py"
     for d in CODE_DIRS:
         for root, dirs, files in os.walk(d):
             dirs[:] = [x for x in dirs if x != "__pycache__"]
             for fn in files:
-                if fn.endswith(".py") and not skip_rounds(fn):
+                if counts_as_code(fn, family):
                     p = os.path.join(root, fn)
-                    if only is not None and os.path.relpath(p, REPO).replace("\\", "/") not in only:
-                        continue
                     m = os.path.getmtime(p)
                     if m > best:
                         best, who = m, os.path.relpath(p, REPO)
     return best, who
 
 
-def git_state(repo=REPO):
-    """(origin/main との分かれ目から中身が変わったか未追跡の .py, コミットしたままの絵)。パスはリポジトリからの / 区切り。
-    git で確かめられなければ None（#588）"""
-    def git(*args):
-        r = subprocess.run(["git", *args], cwd=repo, capture_output=True, timeout=120)
-        if r.returncode != 0:
-            raise OSError(r.stderr.decode("utf8", errors="replace").strip())
-        return [x for x in r.stdout.decode("utf8", errors="replace").split("\0") if x.strip()]
+GIT_CODE = ("tools/blender", "addons/ami/blender")
 
-    code = ("tools/blender", "addons/ami/blender")
+
+def git_lines(repo, *args):
+    """repo で git を流し、-z の出力を分けて返す。失敗は OSError"""
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+    r = subprocess.run(["git", *args], cwd=repo, env=env, capture_output=True, timeout=120)
+    if r.returncode != 0:
+        raise OSError(r.stderr.decode("utf8", errors="replace").strip())
+    return [x.strip("\n") for x in r.stdout.decode("utf8", errors="replace").split("\0") if x.strip()]
+
+
+def git_state(repo=REPO):
+    """(origin/main との分かれ目, 未コミット・未追跡のコード, コミットしたままの絵)。パスはリポジトリからの / 区切り。
+    git で確かめられなければ None（#588）"""
     sheets = ("addons/ami/src", "addons/ami/src256")
     try:
-        base = git("merge-base", "origin/main", "HEAD")[0].strip()
-        changed = git("diff", "--name-only", "--no-renames", "-z", base, "--", *code)
-        changed += git("ls-files", "--others", "--exclude-standard", "-z", "--", *code)
-        tracked = git("ls-files", "-z", "--", *sheets)
-        dirty = git("diff", "--name-only", "--no-renames", "-z", "HEAD", "--", *sheets)
+        base = git_lines(repo, "merge-base", "origin/main", "HEAD")[0].strip()
+        loose = git_lines(repo, "diff", "--name-only", "--no-renames", "-z", "HEAD", "--", *GIT_CODE)
+        loose += git_lines(repo, "ls-files", "--others", "--exclude-standard", "-z", "--", *GIT_CODE)
+        tracked = git_lines(repo, "ls-files", "-z", "--", *sheets)
+        dirty = git_lines(repo, "diff", "--name-only", "--no-renames", "-z", "HEAD", "--", *sheets)
     except (OSError, IndexError, subprocess.TimeoutExpired) as e:
         say(f"警告: git で確かめられない（{e}）。絵は全部のコードの更新時刻と比べる")
         return None
-    return {p for p in changed if p.endswith(".py")}, set(tracked) - set(dirty)
+    return base, set(loose), set(tracked) - set(dirty)
 
 
-def changed_code_mtime(state, family=None, repo=REPO):
-    """git_state の「中身が変わったコード」の更新時刻の最新と file。変わった物が無ければ (0.0, "")。
-    state が None か、消えたコードがある（時刻で比べられない）なら None"""
-    if state is None or any(not os.path.exists(os.path.join(repo, p)) for p in state[0]):
-        return None
-    return code_mtime(family, only=state[0])
-
-
-def stale_against(mtime, sheet, all_ref, changed_ref, clean):
-    """絵が古ければ比べた相手 (時刻, コード) を、新しければ None を返す（#588）。
-    持ち出しは絵をコードより先に書くので、コミットしたままの絵（clean）は、中身が変わったコードとだけ比べ直す"""
+def stale_reason(path, all_ref, state, family=None, repo=REPO):
+    """絵 path が古ければ理由（「…より前」など）を、新しければ None を返す（#588）。all_ref は code_mtime の返り値"""
+    mtime = os.path.getmtime(path)
     if mtime >= all_ref[0]:
         return None
-    if changed_ref is None or sheet not in clean:
-        return all_ref
-    return changed_ref if mtime < changed_ref[0] else None
+
+    def older(code, t):
+        return f"{code} より前（{time.strftime('%H:%M:%S', time.localtime(mtime))} < {time.strftime('%H:%M:%S', time.localtime(t))}）"
+
+    sheet = os.path.relpath(path, repo).replace("\\", "/")
+    if state is None or sheet not in state[2]:
+        return older(all_ref[1], all_ref[0])
+    base, loose, _ = state
+    for p in sorted(x for x in loose if counts_as_code(x, family)):
+        full = os.path.join(repo, p)
+        if not os.path.exists(full):
+            return f"消した {p}（未コミット）より前"
+        if os.path.getmtime(full) > mtime:
+            return older(p + "（未コミット）", os.path.getmtime(full))
+    try:
+        # 分かれ目より後で、絵を最後に変えたコミットに入っていないコミットが触ったコード
+        last = git_lines(repo, "log", "-1", "--format=%H", "HEAD", "--", sheet)[0].strip()
+        names = git_lines(repo, "log", "--format=", "--name-only", "--no-renames", "--diff-merges=c", "-z",
+                          "HEAD", "^" + base, "^" + last, "--", *GIT_CODE)
+    except (OSError, IndexError, subprocess.TimeoutExpired) as e:
+        say(f"警告: git で確かめられない（{e}）")
+        return older(all_ref[1], all_ref[0])
+    newer = sorted(x for x in names if counts_as_code(x, family))
+    if newer:
+        return f"{newer[0]} を直したコミットより前（絵が描き直されていない）"
+    return None
 
 
 def stop_vehicles_error(sec):
@@ -564,8 +605,6 @@ def main():
     # 2. 絵が揃い、直したコードより新しいかを確かめる
     all_ref = code_mtime(a.family)
     state = git_state()
-    changed_ref = changed_code_mtime(state, a.family)
-    clean = state[1] if state else set()
     problems = []
     check = []   # (名前, シートの場所)
     for t in a.targets:
@@ -589,10 +628,8 @@ def main():
                 p = os.path.join(HERE, src, sheet + ".png")   # ラウンドで描かなかったシートは src/ のものが入る（round.py の _pack）
             if not os.path.exists(p):
                 problems.append(f"絵が無い: {os.path.relpath(p, HERE)}（{name} の dat が指す）")
-            elif old := stale_against(os.path.getmtime(p), os.path.relpath(p, REPO).replace("\\", "/"), all_ref, changed_ref, clean):
-                ref, who = old
-                problems.append(f"絵が古い: {os.path.relpath(p, HERE)} は {who} より前（{time.strftime('%H:%M:%S', time.localtime(os.path.getmtime(p)))} < "
-                                f"{time.strftime('%H:%M:%S', time.localtime(ref))}）。"
+            elif reason := stale_reason(p, all_ref, state, a.family):
+                problems.append(f"絵が古い: {os.path.relpath(p, HERE)} は {reason}。"
                                 + ("ラウンド 0 は描けない。本番の絵を、--family・--round を外して流して描き直す" if a.round_key == "0" else "--no-draw を外して描き直す"))
     if problems:
         for p in problems:

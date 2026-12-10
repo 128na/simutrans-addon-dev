@@ -131,7 +131,7 @@ step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方
 "$PY" -X utf8 "$AMI/check_beta.py" --self-test
 "$PY" -X utf8 "$AMI/check_beta.py"
 
-step "shoot.py が見本の check の失敗とポートの空きを読めるか（shoot.py --self-test。#487・#606）"
+step "shoot.py が見本の check の失敗・ポートの空き・絵の古さを読めるか（shoot.py --self-test。#487・#606・#588）"
 "$PY" -X utf8 "$AMI/shoot.py" --self-test
 
 step "原点が 1 つの見本の nut の見分け（ingame/nut_lib.sh の is_single_origin_nut。sample_parallel.sh が降雪側にも敷くか。#615）"
