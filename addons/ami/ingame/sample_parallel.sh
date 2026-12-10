@@ -5,7 +5,7 @@
 # 台数は JOBS（既定 8）、出力先は OUT（既定 work/sample）。PAK・NUT・TRACK・SAVE・SPOTS・ZOOM は sample_check.sh・sample_capture.sh と同じ。
 # ラウンドの版（#56）を撮るときは、EXTRA_PAKS（空白区切り）でその pak を足し、SUFFIX（例: _round1）で sample.nut の SUFFIX を替える。
 # SEASONS（既定は温暖側と降雪側の「名前:原点 x:原点 y」2 つ）を渡すと、その原点だけ撮る（温暖側だけの見本は SEASONS=temperate:20:20）。
-# 狭軌・リニア・モノレールの見本（NUT=ingame/narrow.nut・maglev.nut・monorail.nut・suspended_sample.nut）は原点が 1 つ（行頭の local OX・OY）
+# 狭軌・リニア・モノレール・斜張橋の見本（NUT=ingame/narrow.nut・maglev.nut・monorail.nut・suspended_sample.nut・stayed.nut）は原点が 1 つ（行頭の local OX・OY）
 # なので、SEASONS の原点ごとに置き換えて 1 回ずつ敷く（sample_spots.sh の PER_SEASON。一覧に無くても、行頭の local OX・OY・SNOW = 9 を持つ nut は自動で。#615）。名前が snow で始まる原点は、行頭の local SNOW を
 # 0 にして降雪に塗る。車両は EXTRA_PAKS で写しに足す。
 # 256 のタイルは PAKSET=pak256poc PAKSET_SRC=<検証用のフォルダ>/pak256poc PAK=dist256/ami.pak（README の「導入と検証」）。

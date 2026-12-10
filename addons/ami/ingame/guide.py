@@ -24,6 +24,8 @@ ADDON = os.path.dirname(HERE)
 SRC = os.path.join(ADDON, "src")
 TEXTS = os.path.join(ADDON, "release", "text", "ja_ami.tab")
 OUT = os.path.join(ADDON, "release", "guide")
+sys.path.append(os.path.join(ADDON, "..", "..", "tools", "blender"))
+from sheet_rows import STAYED_BASES  # noqa: E402  斜張橋の飾りのタイルごとの土台の段。描く側・dat を書く側と同じ定義（#438）
 
 RED, BLUE, YELLOW, PINK, ORANGE, WHITE = (255, 80, 80), (60, 170, 255), (255, 220, 0), (255, 120, 255), (255, 150, 0), (255, 255, 255)
 
@@ -167,7 +169,7 @@ def expwy(merge):
 
 # ---- 斜張橋の飾り（東西の線路。本線 y=4、奥の列 y=3、手前の列 y=5。x=4..10 が 0〜6 番） ----
 def cable_stayed():
-    base = [1, 0, 0, 2, 0, 0, 1]
+    base = list(STAYED_BASES)
     slopes = [0, 28, 24, 0, 56, 12, 0]
     mean = [1, 0.5, 1, 2, 1, 0.5, 1]  # タイルの中心の高さ（段）
     rows = (3, 5)
@@ -183,9 +185,9 @@ def cable_stayed():
             else:
                 slope.append("set(coord3d(%s, 0), %d);" % (at, slopes[i]))
                 flat.append("set(coord3d(%s, 0), 0);" % at)
-    back = Tool(BLUE, "ami_stayed_rail_back", [seg(4, 3, 10, 3)], ("線", "後"), {(4, 3): 1, (10, 3): 1})
-    front = Tool(RED, "ami_stayed_rail_front", [seg(4, 5, 10, 5)], ("線", "前"), {(4, 5): 1, (10, 5): 1})
-    build = ["way_z(\"%s\", OX, OY, [4,%d,10,%d], 1);" % (t.name, y, y) for t, y in ((back, 3), (front, 5))]
+    back = Tool(BLUE, "ami_stayed_rail_back", [seg(4, 3, 10, 3)], ("線", "後"), {(4, 3): base[0], (10, 3): base[-1]})
+    front = Tool(RED, "ami_stayed_rail_front", [seg(4, 5, 10, 5)], ("線", "前"), {(4, 5): base[0], (10, 5): base[-1]})
+    build = ["way_z(\"%s\", OX, OY, [4,%d,10,%d], %d);" % (t.name, y, y, base[0]) for t, y in ((back, 3), (front, 5))]
     up_notes = [(4 + i, y, base[i], "%d段" % base[i]) for y in rows for i in range(7) if base[i]]
     slope_text = {1: "西1", 2: "東2", 4: "西2", 5: "東1"}
     slope_notes = [(4 + i, y, mean[i], t) for y in rows for i, t in slope_text.items()]

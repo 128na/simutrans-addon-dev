@@ -15,12 +15,13 @@ import os
 import numpy as np
 from mathutils import Vector
 
+from sheet_rows import STAYED_BASES  # タイルごとの土台の段。dat を書く側も同じ定義を読む（#438）
+
 from . import sheetlib as _s
 from .cells import THIN_ALPHA, load_rgba8, make_sheet, render_cell, save_rgba
 from .core import CELL, H, SCALE, TILE, box, clear_models, material, mesh_object, noisy_material, set_anchor
 
 # 寸法。横の位置の単位はタイル、高さは pak128 の画面の px
-STAYED_BASES = (1, 0, 0, 2, 0, 0, 1)  # 敷くときのタイルごとの土台の段（0 番が西・北の端）。dat の絵のキーと対（AMI の ami_dat.py）
 STAYED_HALF = 3.5      # 橋の長さの半分
 STAYED_TOP = 92        # 本線の路面からの主塔の高さ
 STAYED_LEG = 32        # 主塔の脚の長さ（路面から地面まで。高架は 2 段）

@@ -4,7 +4,7 @@
 //   線路の東西（y +4。x +4〜+10）・道路の東西（y +14）・線路の南北（x +30。y +4〜+10）・道路の南北（x +40）
 local OX = 20;
 local OY = 20;
-local SNOW = 9;  // 0 で区画を降雪に塗る（stayed.sh の SNOW=1、catalog.py の降雪側が書き換える）
+local SNOW = 9;  // 0 で区画を降雪に塗る（waytype_sample.sh の SNOW=1、catalog.py の降雪側が書き換える）
 local pl = player_x(0);
 local report = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
@@ -14,7 +14,7 @@ local RAIL = wd("ami_rail_ballast_elev_single"), ROAD = wd("ami_road_general_ele
 local PIER_RAIL = wd("ami_pier_rail"), PIER_ROAD = wd("ami_pier_road");
 local RF = wd("ami_stayed_rail_front"), RB = wd("ami_stayed_rail_back");
 local DF = wd("ami_stayed_road_front"), DB = wd("ami_stayed_road_back");
-// タイルごと（西・北の端から）の土台の段と坂（東西は西・南北は北が 0 番）。sheetlib の stayed の STAYED_BASES と対
+// タイルごと（西・北の端から）の土台の段と坂（東西は西・南北は北が 0 番）。tools/blender/sheet_rows.py の STAYED_BASES と対
 local BASE = [1, 0, 0, 2, 0, 0, 1];
 local SLOPE_EW = [0, 28, 24, 0, 56, 12, 0];
 local SLOPE_NS = [0, 36, 8, 0, 72, 4, 0];
@@ -60,6 +60,9 @@ bridge("rail ns front", RF, 31, 4, true);
 host("road ns", ROAD, PIER_ROAD, 40, 0, 40, 14);
 bridge("road ns back", DB, 39, 4, true);
 bridge("road ns front", DF, 41, 4, true);
+snow();
+// ここまでに何か記録されていれば失敗（返り値の先頭の ok・check は sample_parallel.sh・catalog.py・shoot.py が読む）
+local failed = report != "";
 // [check] 橋の真ん中のタイル（高さ 4）の way の名前
 function name_at(x, y) {
   local t = tile_x(OX + x, OY + y, 4);
@@ -71,6 +74,5 @@ foreach (q in [["rail ew", 7, 3, 5], ["road ew", 7, 13, 15]])
   report += "[check] " + q[0] + " " + name_at(q[1], q[2]) + " " + name_at(q[1], q[3]) + "\n";
 foreach (q in [["rail ns", 29, 31], ["road ns", 39, 41]])
   report += "[check] " + q[0] + " " + name_at(q[1], 7) + " " + name_at(q[2], 7) + "\n";
-snow();
 gui.close_all_windows();
-return report;
+return (failed ? "check\n" : "ok\n") + report;

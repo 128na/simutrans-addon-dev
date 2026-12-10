@@ -9,5 +9,5 @@
 #   PORT=47320 CAPTURE=1 OUT=work/narrow/shots bash ingame/narrow.sh  … 区画ごとに撮る（SNOW=1 を足すと降雪側。名前の先頭に snow_）
 #   PORT=47320 STOP=1 bash ingame/narrow.sh                         … 閉じて写しを消す
 # ZOOM は gui.set_zoom の値（3 が等倍）
-# 中身は waytype_sample.sh（狭軌・リニア・モノレールで共通）。撮る所は sample_spots.sh の NARROW_SPOTS（sample_parallel.sh と共通）
+# 中身は waytype_sample.sh（狭軌・リニア・モノレール・斜張橋で共通）。撮る所は sample_spots.sh の NARROW_SPOTS（sample_parallel.sh と共通）
 exec bash "$(dirname "$0")/waytype_sample.sh" narrow
