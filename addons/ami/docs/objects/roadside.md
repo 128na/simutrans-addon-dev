@@ -143,6 +143,7 @@
   - `ami_wall_sidewalk_<版>_pole`（`back`・`front`）: 歩道の柵（`ami_wall_sidewalk_<版>`）と同じ辺に柵を立て、柱を柵の側へ寄せる
   - タイルの中心に立てる版（最初の PR の `ami_sidewalk_pole`・`ami_wall_sidewalk_single_pole`）はやめた（歩道の中央に電柱は立たない。2026-11-22、ユーザーの指定で進捗管理が決めた）。`single` の柵の歩道に電柱を立てる物は無い
 - 形: 毎タイルに柱を 1 本立て、つながる向きに電線を渡す。柱はコンクリートの灰色で、高さ約 5.5 単位（画面で約 43px。iss の電柱 `../refs/iss/src/util/road_misc/pole.png` にそろえた。最初は約 70px で、架線の柱より高く見えた。2026-11-22、ユーザーの指定。`docs/pole120_temperate_F.png` で架線つきの壁と並べた）。上に鋼の腕木（電線に直角。曲がり・T字・十字では十字に 2 本）、腕木の上に電線 3 本、柱の脇の低い所に通信線 1 本。柱の位置は版ごとに決まった点（`tools/blender/sheetlib/sidewalk.py` の `pole_shift`）で、南北の辺を出る電線は同じ x、東西の辺を出る電線は同じ y を通るので、同じ版を並べると電線が辺でつながる。`back` と `front` を並べると、境のタイルで電線がずれる（柵の有り無しは同じ版なら同じ位置なのでずれない。`docs/pole120_temperate_A.png` の北の歩道）
+- 電線の形と色（#464、2026-12-10 のユーザーの指定）: 柱と柱の間の中央で画面の約 5px たるむ放物線（`POLE_SAG`）で、色は暗い茶（画面で約 (44,38,37)）。通信線も同じ深さでたるむ。たるみは柱から柱まで（1 タイル）を 1 周期にするので、タイルの辺（柱の寄せの分だけ中央からずれる）でも、同じ版・同じ勾配なら隣の電線と同じ高さ・傾きでつながる。勾配が変わる辺では、電線の端（辺の外へ延ばした分。`POLE_PAD`）が短く二股に出る（直線だった時からある）。iss の元の絵の電線のたるみは約 3.5〜5px で、色は (35,24,21) の半透明（草の上では緑がかって見える。AMI のシートは不透明）。案の比べは `docs/464_pole_sag/`（`docs/pole120_*.png` は #464 より前の直線の電線の絵）
 - 柱・腕木・電線は手前の絵（`frontimage`）に描く（iss と同じ。電線は歩行者の上を通る）。柵の奥の辺は奥の絵のまま。坂では電線も坂の面に沿って折れる（`docs/pole120_temperate_D.png`）。雪の絵は無い（way-object に季節の絵は無い）。高架の歩道にも重ねられる（`docs/pole120_temperate_E.png`）
 - 描くのは `sheetlib/sidewalk.py` の `sidewalk_pole_sheet`、設定は `blender/catalog.py` の `SIDEWALK_POLES`
 - 値（#110 の一覧から移した。`blender/ami_dat.py` の `SIDEWALK_POLE_VALUES`・`SIDEWALK_WALL_POLE_VALUES`）:
