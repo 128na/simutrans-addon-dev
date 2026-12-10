@@ -141,6 +141,9 @@ step "ゲームの画面の筋を拾う・描いたコマを数える道具の�
 "$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test
 "$PY" -X utf8 "$ROOT/tools/blender/screen_cells.py" --self-test
 
+step "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）"
+"$PY" -X utf8 "$AMI/ingame/vehicle_shot.py" --self-test
+
 step "原点が 1 つの見本の nut の見分け（ingame/nut_lib.sh の is_single_origin_nut。sample_parallel.sh が降雪側にも敷くか。#615）"
 . "$AMI/ingame/nut_lib.sh"
 is_single_origin_nut "$AMI/ingame/turntable_tram_sample.nut" || { echo "turntable_tram_sample.nut が原点 1 つの見本と読めない" >&2; exit 1; }
