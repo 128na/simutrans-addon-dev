@@ -1,0 +1,283 @@
+"""AMI の名前の導き方（blender/catalog.py）と、dat の名前の一意性・値（blender/ami_dat.py）を守る（#628）。Blender は使わない。
+
+check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
+名前の期待値は f 文字列で組み直さず、そのままの文字で書く（組み直すと、導き方を間違えても落ちない）。
+dat は src/ に書かず、ami_dat.write_all() の出力を受け取って読む。
+"""
+import collections
+import contextlib
+import io
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, os.path.join(AMI, "blender"))  # ingame/catalog.py ではなく、こちらの catalog を読む
+import ami_dat  # noqa: E402
+import catalog  # noqa: E402
+
+VARIANTS = ("single", "back", "center", "front")
+# 壁の単独の名前（基盤の版を描くと一緒に書かれ、render.py の描く対象ではない）
+WALL_SINGLES = {"ami_wall_rail_single", "ami_wall_rail_back", "ami_wall_rail_center", "ami_wall_rail_front",
+                "ami_wall_rail_old_single", "ami_wall_rail_old_back", "ami_wall_rail_old_center", "ami_wall_rail_old_front"}
+OBJS = {"way", "way-object", "bridge", "tunnel", "crossing", "building", "roadsign"}
+WAYTYPES = {"road", "track", "tram_track", "monorail_track", "maglev_track", "narrowgauge_track", "water"}
+# obj ごとに、無いと値の検査が素通りするキー（building・roadsign は cost だけ。roadsign の cost は cr 単位）
+REQUIRED = {
+    "way": ("waytype", "cost", "maintenance", "topspeed", "system_type", "intro_year"),
+    "way-object": ("waytype", "own_waytype", "cost", "maintenance", "topspeed", "intro_year"),
+    "bridge": ("waytype", "cost", "maintenance", "topspeed", "intro_year"),
+    "tunnel": ("waytype", "cost", "maintenance", "topspeed", "intro_year", "way"),
+    "crossing": ("waytype[0]", "waytype[1]", "speed[0]", "speed[1]", "intro_year"),
+    "building": ("type", "cost", "intro_year"),
+    "roadsign": ("waytype", "cost", "intro_year"),
+}
+
+
+class CatalogNameTest(unittest.TestCase):
+    def test_track_and_road_names(self):
+        t = catalog.Track("rail_ballast")
+        self.assertEqual((t.way, t.base("back"), t.elev("front"), t.bridge, t.tunnel),
+                         ("ami_rail_ballast", "ami_rail_ballast_base_back", "ami_rail_ballast_elev_front",
+                          "ami_rail_ballast_bridge", "ami_rail_ballast_tunnel"))
+        r = catalog.Road("road_trunk")
+        self.assertEqual((r.way, r.base("center"), r.elev("single"), r.bridge, r.tunnel),
+                         ("ami_road_trunk", "ami_road_trunk_base_center", "ami_road_trunk_elev_single",
+                          "ami_road_trunk_bridge", "ami_road_trunk_tunnel"))
+        self.assertEqual(catalog.profile("ami_rail_slab"), "rail_slab")
+
+    def test_old_tracks(self):
+        # 木まくらぎには旧描画位置の版を作らない（#476）
+        self.assertEqual({t.way for t in catalog.OLD_TRACKS},
+                         {"ami_rail_ballast_old", "ami_rail_concrete_old", "ami_rail_ladder_old", "ami_rail_slab_old"})
+        self.assertEqual(catalog.WALL_TRACK_OLD.way, "ami_rail_ballast_old")
+
+    def test_is_old(self):
+        for name in ("ami_rail_ballast_old", "ami_rail_ballast_old_base_single", "ami_rail_slab_old_tunnel",
+                     "ami_wall_rail_old_back", "ami_wall_rail_old_twin_catenary", "ami_pier_rail_old", "ami_pier_rail_old_gate"):
+            self.assertTrue(catalog.is_old(name), name)
+        for name in ("ami_rail_ballast", "ami_rail_ballast_base_single", "ami_wall_rail_back", "ami_wall_rail_twin",
+                     "ami_pier_rail", "ami_pier_rail_gate", "ami_road_general"):
+            self.assertFalse(catalog.is_old(name), name)
+
+    def test_catenary_track(self):
+        # 架線・電化のアイコンの下に見せる軌道（#549）。斜めの twin には重ねない
+        want = {
+            "ami_wall_rail_single_catenary": "ami_rail_ballast",
+            "ami_wall_rail_back_catenary": "ami_rail_ballast",
+            "ami_wall_rail_old_front_catenary": "ami_rail_ballast_old",
+            "ami_wall_rail_twin_catenary": None,
+            "ami_wall_rail_old_twin_catenary": None,
+            "ami_wall_rail_back": None,
+            "ami_tram_catenary": "ami_tram",
+            "ami_monorail_power": "ami_monorail_straddle",
+            "ami_monorail_suspended_power": "ami_monorail_suspended_center",
+            "ami_maglev_guide": "ami_maglev_beam",
+            "ami_maglev_tube_cover": None,
+        }
+        self.assertEqual({n: catalog.catenary_track(n) for n in want}, want)
+
+    def test_wall_pier_and_other_names(self):
+        self.assertEqual((catalog.wall_rail("back"), catalog.wall_rail("front", True)),
+                         ("ami_wall_rail_back", "ami_wall_rail_old_front"))
+        self.assertEqual((catalog.pier_rail(), catalog.pier_rail(gate=True), catalog.pier_rail(old=True), catalog.pier_rail(True, True)),
+                         ("ami_pier_rail", "ami_pier_rail_gate", "ami_pier_rail_old", "ami_pier_rail_old_gate"))
+        self.assertEqual(catalog.MONORAIL_ELEVS,
+                         ("ami_monorail_straddle_elev_front", "ami_monorail_straddle_elev_center", "ami_monorail_straddle_elev_back"))
+        self.assertEqual((catalog.monorail_suspended("back"), catalog.monorail_suspended("back", True)),
+                         ("ami_monorail_suspended_back", "ami_monorail_suspended_elev_back"))
+        self.assertEqual((catalog.sidewalk("brick"), catalog.sidewalk_wall("front")), ("ami_sidewalk_brick", "ami_wall_sidewalk_front"))
+
+    def test_system_type(self):
+        self.assertEqual(catalog.system_type("ami_rail_ballast"), 0)
+        self.assertEqual(catalog.system_type("ami_rail_ballast_elev_single"), 1)
+        self.assertEqual(catalog.system_type("ami_rail_ffu"), 64)
+        self.assertEqual(catalog.system_type("ami_road_general_under"), 64)
+
+    def test_tunnel_ways(self):
+        self.assertEqual(catalog.MAGLEV_TUNNELS, {"ami_maglev_guideway_tunnel": "ami_maglev_guideway_center",
+                                                  "ami_maglev_beam_tunnel": "ami_maglev_beam",
+                                                  "ami_maglev_tube_tunnel": "ami_maglev_tube_center"})
+        self.assertEqual(catalog.UNDERGROUND_WAYS, {"ami_rail_ffu": "ami_rail_ffu_tunnel",
+                                                    "ami_road_general_under": "ami_road_general_under_tunnel",
+                                                    "ami_road_expressway_under": "ami_road_expressway_under_tunnel"})
+
+    def test_crossings(self):
+        self.assertEqual(len(catalog.CROSSINGS), 16)  # 踏切を作る線路 4 種 × 道路 4 種（木まくらぎは作らない）
+        self.assertIn("ami_crossing_rail_ballast_road_general", catalog.CROSSINGS)
+        self.assertEqual(len(catalog.CANAL_CROSSINGS), 7)  # 線路 4 種と道路 3 種（幹線道路は作らない）
+        self.assertIn("ami_crossing_rail_slab_canal", catalog.CANAL_CROSSINGS)
+        self.assertNotIn("ami_crossing_road_trunk_canal", catalog.CANAL_CROSSINGS)
+        self.assertEqual(catalog.canal_crossing_sheet(catalog.RAIL_SLAB), "ami_crossing_canal_rail")
+        self.assertEqual(catalog.canal_crossing_sheet(catalog.ROAD_LOCAL), "ami_crossing_canal_road_local")
+
+    def test_built_ways_have_no_duplicates(self):
+        # ami_dat.BUILT は dict なので、並びの重複はここで見ないと消える
+        dup = [n for n, c in collections.Counter(catalog.BUILT_WAYS).items() if c > 1]
+        self.assertEqual(dup, [])
+        for name, flags in (("NO_CLOSE_WAYS", catalog.NO_CLOSE_WAYS), ("ELEVATED_WAYS", catalog.ELEVATED_WAYS),
+                            ("FRONT_WAYS", catalog.FRONT_WAYS), ("DIAG_CURVE_WAYS", catalog.DIAG_CURVE_WAYS)):
+            self.assertEqual(sorted(set(flags) - set(catalog.BUILT_WAYS)), [], f"{name} に BUILT_WAYS に無い名前がある")
+
+    def test_scaled_targets(self):
+        src = os.path.join(AMI, "src")
+        pngs = {os.path.splitext(f)[0] for f in os.listdir(src) if f.startswith("ami_") and f.endswith(".png")}
+        self.assertEqual(list(catalog.SCALED_TARGETS), sorted(pngs - WALL_SINGLES - set(catalog.SCALED_EXCLUDED)))
+        self.assertEqual(set(catalog.SCALED_WALL_SINGLES), WALL_SINGLES)
+        self.assertEqual(set(catalog.SCALED_CROSSING_SHEETS),
+                         {"ami_crossing_road_local", "ami_crossing_road_general", "ami_crossing_road_trunk",
+                          "ami_crossing_road_expressway", "ami_crossing_canal_road_local", "ami_crossing_canal_road_general",
+                          "ami_crossing_canal_road_expressway", "ami_crossing_canal_rail"})
+
+
+def parse_dat(text):
+    """dat の 1 つの物 → (キー → 値, 2 回以上出たキー)"""
+    pairs = [line.split("=", 1) for line in text.splitlines() if line and not line.startswith("#")]
+    dup = [k for k, c in collections.Counter(k for k, _ in pairs).items() if c > 1]
+    return dict(pairs), dup
+
+
+def generate():
+    """ami_dat.write_all() の出力を受け取る → ([(ファイル名, dat の中身)], [提供用の物の中身])"""
+    puts = []
+    with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ami_dat, "SRC", tmp), \
+            mock.patch.object(ami_dat, "put", lambda name, text: puts.append((name, text))), \
+            contextlib.redirect_stdout(io.StringIO()):
+        ami_dat.write_all()
+        with open(os.path.join(tmp, ami_dat.EX_DONORS_DAT), encoding="utf8") as f:
+            donors = f.read().split("---\n")
+    return puts, donors
+
+
+class DatTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.puts, donor_texts = generate()
+        cls.dats = {name: parse_dat(text)[0] for name, text in cls.puts}
+        cls.objects = [parse_dat(text) for _, text in cls.puts] + [parse_dat(text) for text in donor_texts]
+        cls.donors = [parse_dat(text)[0] for text in donor_texts]
+
+    def num(self, name, key):
+        return int(self.dats[name][key])
+
+    def assert_costs(self, name, base, k):
+        """name の費用・維持費が base の k 倍で、最高速度と登場年が同じ"""
+        with self.subTest(name=name, base=base):
+            self.assertEqual((self.num(name, "cost"), self.num(name, "maintenance")),
+                             (self.num(base, "cost") * k, self.num(base, "maintenance") * k))
+            self.assertEqual((self.num(name, "topspeed"), self.num(name, "intro_year")),
+                             (self.num(base, "topspeed"), self.num(base, "intro_year")))
+
+    def test_names_are_unique(self):
+        # put() は同じ名前を黙って上書きするので、check.sh の dat の比べでは分からない
+        dup = [n for n, c in collections.Counter(n for n, _ in self.puts).items() if c > 1]
+        self.assertEqual(dup, [], "同じ名前の dat を 2 回書いている")
+        names = [d["name"] for d, _ in self.objects]
+        self.assertEqual([n for n, c in collections.Counter(names).items() if c > 1], [], "name= が重複している")
+        for name, dat in self.dats.items():
+            self.assertEqual(dat["name"], name)
+            self.assertTrue(name.startswith("ami_"), name)
+        for dat in self.donors:
+            self.assertTrue(dat["name"].endswith("__ex_donor"), dat["name"])
+            self.assertIn(dat["name"][:-len("__ex_donor")], self.dats)
+
+    def test_keys_and_values(self):
+        for dat, dup in self.objects:
+            with self.subTest(name=dat.get("name")):
+                self.assertEqual(dup, [], "同じキーが 2 回ある")
+                self.assertIn(dat["obj"], OBJS)
+                required = REQUIRED[dat["obj"]]
+                if dat.get("type") in ("depot", "stop"):  # 車庫・操車場は維持費も省かない（盛土の建物は持たない）
+                    required += ("maintenance",)
+                self.assertEqual([k for k in required if k not in dat], [], "要るキーが無い")
+                for key in ("waytype", "own_waytype", "waytype[0]", "waytype[1]"):
+                    if key in dat:
+                        self.assertIn(dat[key], WAYTYPES | ({"electrified_track"} if key == "own_waytype" else set()), key)
+                if "system_type" in dat:
+                    self.assertIn(dat["system_type"], ("0", "1", "64"))
+                for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", 1, 10 ** 5), ("topspeed", 1, 65535),
+                                       ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
+                    if key in dat:
+                        self.assertTrue(low <= int(dat[key]) <= high, f"{key}={dat[key]}（{low}〜{high}）")
+
+    def test_base_and_elevated_values(self):
+        families = [(t.way, t.base, t.elev, VARIANTS) for t in catalog.ALL_TRACKS]
+        families += [(r.way, r.base, r.elev, r.variants) for r in catalog.ROADS]
+        for way, base, elev, variants in families:
+            for v in variants:
+                self.assert_costs(base(v), way, 1)
+                self.assert_costs(elev(v), way, 2)
+                for name, system_type in ((base(v), "0"), (elev(v), "1")):
+                    with self.subTest(name=name):
+                        self.assertEqual((self.dats[name]["waytype"], self.dats[name]["system_type"]),
+                                         (self.dats[way]["waytype"], system_type))
+        self.assert_costs("ami_sidewalk_elev", "ami_sidewalk", 2)
+        for name in catalog.MONORAIL_ELEVS:
+            self.assert_costs(name, catalog.MONORAIL, 2)
+        for v in catalog.MONORAIL_SUSPENDED_VARIANTS:
+            self.assert_costs(catalog.monorail_suspended(v, True), catalog.monorail_suspended(v), 2)
+        for v in VARIANTS:
+            self.assert_costs(f"ami_maglev_guideway_elev_{v}", f"ami_maglev_guideway_{v}", 2)
+            self.assert_costs(f"ami_maglev_tube_elev_{v}", f"ami_maglev_tube_{v}", 2)
+        for v in ("front", "center", "back"):
+            self.assert_costs(f"ami_maglev_beam_elev_{v}", "ami_maglev_beam", 2)
+
+    def test_old_values_equal_new(self):
+        for t in catalog.OLD_TRACKS:
+            self.assert_costs(t.way, t.way[:-len("_old")], 1)
+
+    def test_bridge_and_tunnel_values(self):
+        # トンネルの中の way は名前から _tunnel を除いた物。超電導・チューブ式のリニアは側壁の無い center の版。
+        # 費用の関係だけでは、値が同じ別の way（FFU とラダー軌道など）を指しても分からないので、名前も見る
+        inner = {"ami_maglev_guideway_tunnel": "ami_maglev_guideway_center", "ami_maglev_tube_tunnel": "ami_maglev_tube_center"}
+        seen = collections.Counter()
+        for name, dat in self.dats.items():
+            if dat["obj"] == "bridge":
+                self.assert_costs(name, name[:-len("_bridge")], 2)
+            elif dat["obj"] == "tunnel":
+                self.assertEqual(dat["way"], inner.get(name, name[:-len("_tunnel")]), name)
+                self.assert_costs(name, dat["way"], 4)
+            seen[dat["obj"]] += 1
+        self.assertTrue(seen["bridge"] and seen["tunnel"])
+
+    def test_crossing_values(self):
+        # 速さは両方の way の最高速度（踏切で速度を落とさない）、登場年は遅い方
+        pairs = [(name, road.way, track.way) for name, (track, road) in catalog.CROSSINGS.items()]
+        pairs += [(name, way.way, "ami_canal") for name, way in catalog.CANAL_CROSSINGS.items()]
+        for name, way0, way1 in pairs:
+            with self.subTest(name=name):
+                dat, a, b = self.dats[name], self.dats[way0], self.dats[way1]
+                self.assertEqual((dat["waytype[0]"], dat["speed[0]"]), (a["waytype"], a["topspeed"]))
+                self.assertEqual((dat["waytype[1]"], dat["speed[1]"]), (b["waytype"], b["topspeed"]))
+                self.assertEqual(self.num(name, "intro_year"), max(self.num(way0, "intro_year"), self.num(way1, "intro_year")))
+
+    def test_wayobj_speed_order(self):
+        speed = lambda name: self.num(name, "topspeed")  # noqa: E731
+        # 近い斜めの分け合うタイル用の twin は 1 速く、敷き直しても残る
+        for twin, base in (("ami_wall_rail_twin", "ami_wall_rail_back"), ("ami_wall_rail_old_twin", "ami_wall_rail_old_back"),
+                           ("ami_wall_rail_twin_catenary", "ami_wall_rail_back_catenary"),
+                           ("ami_wall_rail_old_twin_catenary", "ami_wall_rail_old_back_catenary"),
+                           ("ami_wall_road_twin", "ami_wall_road_back"), ("ami_wall_road_twin_divider", "ami_wall_road_front_divider")):
+            with self.subTest(twin=twin):
+                self.assertEqual(speed(twin), speed(base) + 1)
+        # 壁の上に重ねると置き換わる順: 壁 < 分離帯つき、壁 < 架線つき。路面軌道の架線は壁より遅い（#376）
+        self.assertLess(speed("ami_wall_road_twin"), speed("ami_wall_road_front_divider"))
+        self.assertLess(speed("ami_wall_rail_twin"), speed("ami_wall_rail_back_catenary"))
+        self.assertLess(speed("ami_tram_catenary"), speed("ami_wall_rail_back"))
+        # 電化の way-object の topspeed は電化した編成の速さを縛るので、同じ網のどの way より速い（本体は tram_track を track にする）
+        net = lambda waytype: "track" if waytype == "tram_track" else waytype  # noqa: E731
+        fastest = collections.defaultdict(int)
+        for name, dat in self.dats.items():
+            if dat["obj"] == "way":
+                fastest[net(dat["waytype"])] = max(fastest[net(dat["waytype"])], speed(name))
+        electric = [n for n, d in self.dats.items() if d.get("own_waytype") == "electrified_track"]
+        self.assertTrue(electric)
+        for name in electric:
+            with self.subTest(name=name):
+                self.assertGreater(speed(name), fastest[net(self.dats[name]["waytype"])])
+
+
+if __name__ == "__main__":
+    unittest.main()
