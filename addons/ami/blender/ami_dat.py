@@ -30,6 +30,7 @@ import catalog
 import src_lock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
+import donor_dat  # noqa: E402  分岐の追加画像の提供用の dat と物の名前
 import marking_kinds  # noqa: E402  路面表示の種類ごとの表（絵のあるセル・雪の絵）。描く側（sheetlib の marking.py）も同じ表を読む（#352）
 import sheet_rows  # noqa: E402  行の並び（雪の絵・手前の絵の行のずらし）と offset。シートを描く側（sheetlib）も同じ定義を読む（#302）
 import sheet_settings  # noqa: E402  pak の大きさ（SHEET_PAK_SIZE。既定は pak128）
@@ -56,15 +57,15 @@ IMAGES = (  # (キー, 添字, 行, 列)。セル配置は iss・blender-poc の
 )
 
 # 分岐の追加画像（ex 画像。本体の絵の番号 26〜35。docs/reference/way-addon.md の 9.4）: makeobj の dat のキーが無いので、
-# 26〜35 番に入れる絵を 1・2 の 10 枚のキー（16〜25 番）に割り当てた提供用の物（名前 + ex_graft.DONOR_SUFFIX）を EX_DONORS_DAT に書き、
+# 26〜35 番に入れる絵を 1・2 の 10 枚のキー（16〜25 番）に割り当てた提供用の物（名前 + donor_dat.DONOR_SUFFIX）を EX_DONORS_DAT に書き、
 # build.py が別の pak に作って、ex_graft.py で対象の物の画像リストの末尾へ写す。添字 → (行, 列)。並びは 26〜30 が「1」、31〜35 が「2」の枠:
 #   [nse1]〜[sew1]: Y字分岐（26〜29。根元が東・北・西・南）。シートの行 0 の列 10〜13（sheetlib の ex_switches）
 #   [nse2]〜[sew2]: 三方分岐（31〜34。十字のタイルに出る。根元が東・北・西・南）。行 1 の列 10〜13
 #   [nsew1]・[nsew2]: 30・35 番。自動では使われないので、通常の十字のセル（その形の標準の絵。#57）
 EX_CELLS = {"[nse1]": (0, 10), "[new1]": (0, 11), "[nsw1]": (0, 12), "[sew1]": (0, 13), "[nsew1]": (3, 9),
             "[nse2]": (1, 10), "[new2]": (1, 11), "[nsw2]": (1, 12), "[sew2]": (1, 13), "[nsew2]": (3, 9)}
-EX_DONORS_DAT = "ex_donors.dat"  # src/ の中。build.py の pak（ami_*.dat）には入らない
-DONOR_SUFFIX = "__ex_donor"  # ex_graft.py の DONOR_SUFFIX と同じにする
+EX_DONORS_DAT = donor_dat.DONOR_DAT  # src/ の中。build.py の pak（ami_*.dat）には入らない
+DONOR_SUFFIX = donor_dat.DONOR_SUFFIX
 # 分岐の絵（switch 画像）の添字。dat の image[<添字>] の 1・2 の 10 枚
 SWITCH_IDX = {f"[{_s}{_n}]" for _s in ("nse", "new", "nsw", "sew", "nsew") for _n in (1, 2)}
 # 道路の way（waytype=road）の dat に分岐の絵を書くか。真（既定）で書く。OTRP v64 で KUTA 流の道路の決まりが無くなり、戻した（#46、teamhimeh/simutrans#816、2026-11-23）。外すときは偽にする。

@@ -19,7 +19,9 @@ import os
 import struct
 import sys
 
-DONOR_SUFFIX = "__ex_donor"
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "blender"))
+from donor_dat import DONOR_SUFFIX  # noqa: E402  提供用の物の名前の末尾（dat を書く側・検査と同じ定義）
+
 SWITCH_COUNT = 26      # 分岐の絵（switch 画像）まで持つリストの枚数
 EX_COUNT = 10          # 継ぎ足す枚数（26〜35 番）
 LARGE = 0xFFFF         # ノードの大きさがこの値なら、続く uint32 が本当の大きさ
