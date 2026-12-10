@@ -43,7 +43,7 @@ description: できあがった way アドオン（線路・道路と、その�
 
 ### 4. ラウンドの版を作って撮る
 
-1. 採った葉を合わせたラウンドの設定（`ROUND_SETTINGS["<n>"]`）で対象一式を描き、pak にする（AMI は `AMI_FAMILY=<系統> python -X utf8 blender/round.py <n>` で `rounds/ami_<系統>_round<n>.pak`。在来線だけ `rounds/ami_round<n>.pak`）。ラウンド 0 は描かずに pak だけ作る（今の `src/` の絵）。pak を作る前に `work/rounds/<系統>/` を消さない（描いていないシートが `src/` のまま入り、ラウンドの絵に見えてしまう。#197）
+1. 採った葉を合わせたラウンドの設定（`ROUND_SETTINGS["<n>"]`）で対象一式を描き、pak にする（AMI は `AMI_FAMILY=<系統> python -X utf8 blender/round.py <n>` で `work/rounds/ami_<系統>_round<n>.pak`。在来線だけ `work/rounds/ami_round<n>.pak`。記録として残す版は `--write-record` を付けて `rounds/` の同じ名前に作る）。ラウンド 0 は描かずに pak だけ作る（今の `src/` の絵）。pak を作る前に `work/rounds/<系統>/` を消さない（描いていないシートが `src/` のまま入り、ラウンドの絵に見えてしまう。#197）
 2. 描く → 組む → 撮るは `addons/ami/shoot.py` で 1 本にして流せる（使い方は [AMI の README](../../../addons/ami/README.md) の「ビルド」。絵が古いままなら撮る前に止まる。ラウンドの鍵は `--family`・`--round`、128 だけ）。**256 の見本を撮るときは、重ねる下の way（ラウンドアバウトなら `ami_road_general`）も 256 で描いて組む。`BUILD_SKIP_MISSING=1` で欠けた絵のまま撮らない**（腕の先の道路が無いまま撮れる。#453）。`shoot.py` は下の way（`--under`。`ami_mark_*` は既定で `ami_road_general`）を自分で描き、絵が無ければ止まる。個別に流すなら、見本をゲームで撮る（AMI は `SUFFIX=_round<n> EXTRA_PAKS=<ラウンドの pak> bash ingame/sample_parallel.sh`、見本は `NUT=` で系統のものを選ぶ。見本が `SUFFIX` を引けないときは、`sample.nut` の `wdx` と同じ作りを足す）。種類違い（AMI はスラブ軌道の `TRACK=`）にも効く変更なら、その見本も撮る
 3. 前のラウンドの画面と画素で比べ、違いが出た区画だけを拡大して見る。変えていない区画に差が出たら、共通部品の巻き添えを疑う
 4. くどさを撮って測る: 前のラウンドと今のラウンドを並べて `ingame/calib_capture.sh`（`WAYS_NUT`・`PAKS`・`PORT`、見本は `NUT=`）、`busy_measure.py` で測る。判定と雪の扱いはリファレンス 11 章。物差しの境は在来線の温暖の絵で合わせたもので、ほかの way には前のラウンドからの動きと手本の幅で判定し、「物差しが無い」ことを判断できない点として報告する
@@ -63,7 +63,7 @@ description: できあがった way アドオン（線路・道路と、その�
 
 1. 記録を書く: `docs/records/YYYY-MM-DD_<アドオン>-refine-round<n>.md`（目的、葉ごとの試しと判断、ラウンドの版、評価の表、分かったこと）。比べた画像はアドオンの `docs/` に置き、記録から名前で引く
 2. 新しく確かめた決まり（部品の大きさ、道具の癖、物差しの扱い）はリファレンスに足す
-3. ラウンドの pak（`rounds/`）・設定・記録・画像をローカルでコミットする。push・PR はユーザーの指示を待つ
+3. ラウンドの pak（`rounds/`。`round.py <n> --write-record` で作る）・設定・記録・画像をローカルでコミットする。push・PR はユーザーの指示を待つ
 4. ユーザーに報告する: 評価の表、比べた画像（`SendUserFile`）、ためておいた判断できない点。issue へのコメントは指示があったときだけ
 
 ## 本番に入れる（ユーザーの指示があったとき）
