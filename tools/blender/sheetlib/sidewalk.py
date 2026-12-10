@@ -18,6 +18,7 @@ import math
 import os
 
 import numpy as np
+from mathutils import Vector
 
 from sheet_rows import FENCE_FRONT_ROW, SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらしと、柵の手前の絵の行（奥の絵 4 行 → 手前の絵 4 行）。dat を書く側も同じ定義を読む（#302）
 
@@ -266,6 +267,8 @@ POLE_ARM = (1.9, 0.16, 0.18)  # 腕木の長さ（電線に直角）・厚み・
 POLE_ARM_DOWN = 0.45     # 柱の上端から腕木の中心まで
 POLE_WIRE_X = (-0.75, 0.0, 0.75)  # 腕木の上の電線の位置（腕木に沿って）
 POLE_WIRE = (0.1, 0.14)  # 電線の幅・高さ（画面で約 1px。細いと縁の画素が捨てられて点線になる）
+POLE_SAG = 0.64          # 電線のたるみ（柱と柱の間の中央で下がる高さ。画面で約 5px。iss の電柱の電線のたるみ約 3.5〜5px の上の側。#464、2026-12-10 のユーザーの指定）
+POLE_SAG_SEGMENTS = 16   # たるむ電線を 1 タイルの長さあたりに分ける数
 POLE_CABLE_Z = 3.2       # 通信線の高さ（1 本。柱の脇を通る）
 POLE_CABLE_OFF = 0.3     # 通信線の柱からのずれ（腕木の向き）
 POLE_PAD = 0.6           # 隣のタイルへ続く電線をタイルの外へ延ばす量（持ち分で切る）
@@ -273,7 +276,7 @@ POLE_RISE = 58 * SCALE           # 持ち分を上へ広げる行数（柱の高
 POLE_IN = 0.6            # 柵つきの版で、柵の中心から柱の中心まで（歩道の内側へ）
 _M_SW_POLE = ("sidewalk_pole", (0.66, 0.66, 0.63), 0.7, 0.0)   # コンクリートの柱
 _M_SW_POLE_ARM = ("sidewalk_pole_arm", (0.30, 0.30, 0.31), 0.5, 0.3)  # 鋼の腕木
-_M_SW_POLE_WIRE = ("sidewalk_pole_wire", (0.10, 0.10, 0.11), 0.6, 0.0)  # 電線
+_M_SW_POLE_WIRE = ("sidewalk_pole_wire", (0.022, 0.012, 0.010), 1.0, 0.0)  # 電線（暗い茶。画面で約 (44,38,37)。iss の電線の色に近い。#464）
 
 
 def pole_shift(variant):
@@ -281,6 +284,29 @@ def pole_shift(variant):
     タイルの中心に立てる版は作らない（歩道の中央に電柱は立たない。#120、2026-11-22 のユーザーの指定）"""
     d = TILE / 2 - FENCE_IN - POLE_IN
     return {"back": (-d, d), "front": (d, -d)}[variant]
+
+
+def _pole_wire(axis, a0, a1, across, z, pole_at, mat):
+    """電線 1 本の、柱（pole_at）からタイルの端の先までの区間。axis は電線の向き（"x"・"y"）、a0・a1 はその向きの両端。
+    たるみは柱から柱まで（長さ TILE）を 1 周期にするので、隣のタイルの電線と辺で同じ高さ・同じ傾きになる"""
+    wide, high = POLE_WIRE
+    lo, hi = min(a0, a1), max(a0, a1)
+    place = (lambda a, c, h: (a, c, h)) if axis == "x" else (lambda a, c, h: (c, a, h))
+    n = max(1, math.ceil((hi - lo) / TILE * POLE_SAG_SEGMENTS))
+    verts, faces = [], []
+    for i in range(n + 1):
+        a = lo + (hi - lo) * i / n
+        t = ((a - pole_at) / TILE) % 1.0
+        zc = z - POLE_SAG * 4 * t * (1 - t)
+        for c, h in ((-wide / 2, -high / 2), (wide / 2, -high / 2), (wide / 2, high / 2), (-wide / 2, high / 2)):
+            verts.append(Vector(place(a, across + c, zc + h)))
+    for i in range(n):
+        b = i * 4
+        faces += [(b + k, b + (k + 1) % 4, b + 4 + (k + 1) % 4, b + 4 + k) for k in range(4)]
+    faces += [(0, 3, 2, 1), (n * 4, n * 4 + 1, n * 4 + 2, n * 4 + 3)]
+    if axis == "y":  # place が軸を入れ替えると裏返るので、面の向きを直す
+        faces = [f[::-1] for f in faces]
+    return mesh_object("pole_wire", verts, faces, mat)
 
 
 def _pole_parts(exits, slope, variant):
@@ -309,12 +335,12 @@ def _pole_parts(exits, slope, variant):
             y0, y1 = oy, sign * (half + POLE_PAD)
             lines = [(ox + w, zw) for w in POLE_WIRE_X] + [(ox + POLE_CABLE_OFF, z0 + POLE_CABLE_Z)]
             for x, z in lines:
-                obs.append(mesh_object("pole_wire", *box(x, (y0 + y1) / 2, z, POLE_WIRE[0], abs(y1 - y0), POLE_WIRE[1]), wire))
+                obs.append(_pole_wire("y", y0, y1, x, z, oy, wire))
         else:
             x0, x1 = ox, sign * (half + POLE_PAD)
             lines = [(oy + w, zw) for w in POLE_WIRE_X] + [(oy + POLE_CABLE_OFF, z0 + POLE_CABLE_Z)]
             for y, z in lines:
-                obs.append(mesh_object("pole_wire", *box((x0 + x1) / 2, y, z, abs(x1 - x0), POLE_WIRE[0], POLE_WIRE[1]), wire))
+                obs.append(_pole_wire("x", x0, x1, y, z, ox, wire))
     if slope:
         for ob in obs:
             apply_slope(ob, slope)
