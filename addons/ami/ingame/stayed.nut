@@ -4,7 +4,7 @@
 //   線路の東西（y +4。x +4〜+10）・道路の東西（y +14）・線路の南北（x +30。y +4〜+10）・道路の南北（x +40）
 local OX = 20;
 local OY = 20;
-local SNOW = 9;  // 0 で区画を降雪に塗る（stayed.sh の SNOW=1、catalog.py の降雪側が書き換える）
+local SNOW = 9;  // 0 で区画を降雪に塗る（waytype_sample.sh の SNOW=1、catalog.py の降雪側が書き換える）
 local pl = player_x(0);
 local report = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
@@ -14,7 +14,7 @@ local RAIL = wd("ami_rail_ballast_elev_single"), ROAD = wd("ami_road_general_ele
 local PIER_RAIL = wd("ami_pier_rail"), PIER_ROAD = wd("ami_pier_road");
 local RF = wd("ami_stayed_rail_front"), RB = wd("ami_stayed_rail_back");
 local DF = wd("ami_stayed_road_front"), DB = wd("ami_stayed_road_back");
-// タイルごと（西・北の端から）の土台の段と坂（東西は西・南北は北が 0 番）。sheetlib の stayed の STAYED_BASES と対
+// タイルごと（西・北の端から）の土台の段と坂（東西は西・南北は北が 0 番）。tools/blender/sheet_rows.py の STAYED_BASES と対
 local BASE = [1, 0, 0, 2, 0, 0, 1];
 local SLOPE_EW = [0, 28, 24, 0, 56, 12, 0];
 local SLOPE_NS = [0, 36, 8, 0, 72, 4, 0];

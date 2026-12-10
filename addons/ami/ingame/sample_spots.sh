@@ -121,7 +121,9 @@ YARD_SPOTS="Y1:2:3 YP:6:4 YE:3:13 YG:11:4 YW:15:3 YT:19:5 YX:30:4"
 TURNTABLE_SPOTS="TT:6:2 VN:17:3 VE:4:11 VX:32:4 VX2:46:3 VC:56:3 TIT:66:4 TIV:72:3"
 # 景観の補助の見本（ingame/scenic_sample.nut。#372）: ラウンドアバウト・説明用の線（地上と高架）・盛土の建物
 SCENIC_SPOTS="RA:6:6 DG:23:6 DE:21:19 MB:40:8 EW:45:8"
-# 狭軌・リニア・跨座式モノレールの見本の一覧は、narrow.sh・maglev.sh・monorail.sh の CAPTURE=1（waytype_sample.sh）も同じ物を読む
+# 狭軌・リニア・跨座式モノレール・斜張橋の見本の一覧は、narrow.sh・maglev.sh・monorail.sh・stayed.sh の CAPTURE=1（waytype_sample.sh）も同じ物を読む
+# 斜張橋に見せる way の見本（ingame/stayed.nut。#382）: 線路・道路の高架の東西と南北
+STAYED_SPOTS="rail_ew:7:4 road_ew:7:14 rail_ns:30:7 road_ns:40:7"
 # 狭軌の見本（ingame/narrow.nut。#370）: 30（wood）・60（ballast）の輪・斜め・坂、60 のトンネル、30・60・在来線の比べ
 NARROW_SPOTS="wood_loop:7:5 wood_diag:20:5 wood_slope:30:4 ballast_loop:7:19 ballast_diag:20:19 ballast_slope:30:18 tunnel:42:18 compare:9:11"
 # リニアの見本（ingame/maglev.nut。#371）: 3 種の地上（輪・斜め）、複線、center、トンネル、高架の版
@@ -161,6 +163,7 @@ case "${NUT:-}" in
   *narrow.nut) SPOTS=${SPOTS:-$NARROW_SPOTS}; PER_SEASON=1 ;;
   *maglev.nut) SPOTS=${SPOTS:-$MAGLEV_SPOTS}; PER_SEASON=1 ;;
   *monorail.nut) SPOTS=${SPOTS:-$MONORAIL_SPOTS}; PER_SEASON=1 ;;
+  *stayed.nut) SPOTS=${SPOTS:-$STAYED_SPOTS}; PER_SEASON=1 ;;
   *crossing_sample.nut) SPOTS=${SPOTS:-$CROSSING_SPOTS}; SEASONS=${SEASONS:-temperate:20:24 snow:276:24} ;;
   *suspended_sample.nut) SPOTS=${SPOTS:-$SUSPENDED_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:24 snow:276:24} ;;
   *scenic_sample.nut) SPOTS=${SPOTS:-$SCENIC_SPOTS} ;;

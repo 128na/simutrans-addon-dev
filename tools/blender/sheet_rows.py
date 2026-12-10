@@ -39,8 +39,14 @@ YARD_SNOW_ROW = 1          # 操車場の雪の行（夏の奥の絵が行 0）
 # GROUND_CY + BUILDING_DROP - 96 = 95 が、線路の絵（GROUND_CY - 32）と同じ行になる（128 のとき）
 BUILDING_OFFSET = (-64 * sheet_settings.SCALE, -96 * sheet_settings.SCALE)
 
+# ---------------------------------------------------------------- 斜張橋に見せる way（AMI #382）
+# 敷くときのタイルごとの土台の段（0 番が西・北の端。長さがタイルの数）。描く側（sheetlib の stayed.py）は段の分だけ絵を下げ、
+# dat を書く側（ami_dat.py の STAYED_KEYS）は段に合うキー（段のあるタイルは平らな絵、段 0 のタイルは坂の絵）を並べる。
+# ingame/stayed.nut の BASE は同じ並びの写し（Squirrel から読めない）
+STAYED_BASES = (1, 0, 0, 2, 0, 0, 1)
+
 # ---------------------------------------------------------------- 路面表示
-MARKING_ROWS = 4           # 路面表示のシートの、夏の絵の行数（雪の絵は MARKING_ROWS 行下）
+MARKING_ROWS = 4          # 路面表示のシートの、夏の絵の行数（雪の絵は MARKING_ROWS 行下）
 MARKING_COLS = 10
 MARKING_EMPTY_CELL = (0, 4)  # 絵の無い形が指す空のセル
 # 種類ごとの値（雪の絵を夏と別のセルに持つか・絵のあるセルなど）は marking_kinds.py（#352）

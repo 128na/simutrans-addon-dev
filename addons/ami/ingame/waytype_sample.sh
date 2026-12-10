@@ -1,12 +1,12 @@
 #!/bin/bash
-# 原点が 1 つの見本（狭軌・リニア・跨座式モノレール）を敷いて撮る共通のスクリプト（#373）。narrow.sh・maglev.sh・monorail.sh が呼ぶ。
-# 引数は narrow・maglev・monorail のどれか（ingame/<引数>.nut を流す。写しは work/<引数>_game/<PORT>/、撮る先の既定は work/<引数>/shots）。
-# 撮る所（見本の区画の原点からのずれ）は sample_spots.sh の NARROW_SPOTS・MAGLEV_SPOTS・MONORAIL_SPOTS（sample_parallel.sh と共通）。
+# 原点が 1 つの見本（狭軌・リニア・跨座式モノレール・斜張橋）を敷いて撮る共通のスクリプト（#373）。narrow.sh・maglev.sh・monorail.sh・stayed.sh が呼ぶ。
+# 引数は narrow・maglev・monorail・stayed のどれか（ingame/<引数>.nut を流す。写しは work/<引数>_game/<PORT>/、撮る先の既定は work/<引数>/shots）。
+# 撮る所（見本の区画の原点からのずれ）は sample_spots.sh の NARROW_SPOTS・MAGLEV_SPOTS・MONORAIL_SPOTS・STAYED_SPOTS（sample_parallel.sh と共通）。
 # 環境変数（PORT・GAME_DIR・EXTRA_PAKS・SNOW・CAPTURE・OUT・ONLY・ZOOM・STOP・PAK）の使い方は、呼ぶ側のスクリプトの先頭の注記。
 KIND=${1:-}
 case $KIND in
-  narrow | maglev | monorail) ;;
-  *) echo "waytype_sample.sh の引数は narrow・maglev・monorail: $KIND" >&2; exit 1 ;;
+  narrow | maglev | monorail | stayed) ;;
+  *) echo "waytype_sample.sh の引数は narrow・maglev・monorail・stayed: $KIND" >&2; exit 1 ;;
 esac
 PORT=${PORT:?PORT を指定する}
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
@@ -21,6 +21,7 @@ case $KIND in
   narrow) LIST=$NARROW_SPOTS ;;
   maglev) LIST=$MAGLEV_SPOTS ;;
   monorail) LIST=$MONORAIL_SPOTS ;;
+  stayed) LIST=$STAYED_SPOTS ;;
 esac
 
 if [ "$STOP" = 1 ]; then game_stop; echo "[$KIND] stopped"; exit 0; fi
