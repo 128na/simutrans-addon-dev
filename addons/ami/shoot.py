@@ -37,7 +37,7 @@
      無い・古いときは止める（絵を描き直すか、コードの直しを入れ直す）。
      比べる前に ami_dat.py を流して、dat を今のコードで出し直す（128 も。古い dat のまま撮らない。#588）。
   3. 組む: 128 は build.py、256 は SHEET_PAK_SIZE=256 で build.py（シートの無い dat は組まない BUILD_SKIP_MISSING=1。
-     2 で絵が揃っていると確かめたので、欠けのまま撮ることはない）。ラウンドの鍵は round.py <鍵>（rounds/ にラウンドの pak）。
+     2 で絵が揃っていると確かめたので、欠けのまま撮ることはない）。ラウンドの鍵は round.py <鍵>（work/rounds/ にラウンドの pak）。
      組んだ pak が絵より新しいことも確かめる。
   4. 撮る（--stop-vehicles <秒> で、見本の車両を止めて撮る。#614）: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。256 は pak256poc の
      ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。起動の前に、そのポートが空くまで待つ（#606。
@@ -666,7 +666,8 @@ def main():
         if run([sys.executable, "-X", "utf8", os.path.join("blender", "round.py"), a.round_key], env, 900, os.path.join(HERE, "work", "shoot_round.log")) != 0:
             tail(os.path.join(HERE, "work", "shoot_round.log"))
             die("round.py が失敗")
-        extra = os.path.join("rounds", f"ami_{a.family}_round{a.round_key}.pak")
+        extra = subprocess.check_output([sys.executable, "-X", "utf8", os.path.join("blender", "round.py"), "--pak-path", a.round_key],
+                                        cwd=HERE, env=env, timeout=60).decode("utf8", errors="replace").strip()
         if not os.path.exists(os.path.join(HERE, extra)):
             die(f"ラウンドの pak が無い: {extra}")
     newest_sheet = max(os.path.getmtime(p) for p in (os.path.join(sdir, s + ".png") if os.path.exists(os.path.join(sdir, s + ".png"))

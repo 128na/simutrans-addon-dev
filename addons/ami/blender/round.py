@@ -3,7 +3,8 @@
 アドオンのディレクトリで:
 
     python -X utf8 blender/round.py 0     # ラウンド 0（今の src/ をそのまま）の pak を作る（Blender を使わない）
-    python -X utf8 blender/round.py <n>   # 描いた絵（work/rounds/round<n>/src/）があれば、それから rounds/ami_round<n>.pak を作り直す
+    python -X utf8 blender/round.py <n>   # 描いた絵（work/rounds/round<n>/src/）があれば、それから work/rounds/ami_round<n>.pak を作り直す
+    python -X utf8 blender/round.py <n> --write-record   # 記録の pak（git で追跡する rounds/ami_round<n>.pak）を作り直す
 
 対象は在来線一式（ROUND_TARGETS）。描いた絵は work/rounds/round<n>/src/ に置き、src/・dist/ は変えない。
 描かなかったシート（ラウンド 0 の全部、ラウンドで変えない絵）は src/ のものを使う。
@@ -17,7 +18,8 @@ FAMILIES の rail_ballast の module に名前を書く（鍵の検査と描く�
 系統（family）: 在来線一式のほかの系統は、環境変数 AMI_FAMILY で選ぶ（FAMILIES。既定は rail_ballast）。
 系統ごとの描き分けは blender/round_<系統>.py の ROUND_SETTINGS と apply(cfg, n, R, render)（render.py の設定の上に重ねる）。
 module が None の系統（今は rail_ballast）は描き分けの鍵を持たず、描かずに pak を作る（ラウンド 0 など）ことだけができる。
-描いた絵は work/rounds/<系統>/round<n>/src/、pak は rounds/ami_<系統>_round<n>.pak（rail_ballast だけは前からの名前のまま）。
+描いた絵は work/rounds/<系統>/round<n>/src/、pak は work/rounds/ami_<系統>_round<n>.pak（rail_ballast だけは前からの名前のまま）。
+--write-record を付けたときだけ rounds/ の同じ名前に作る（記録としてコミットする pak。確かめで流しても書き換わらない。#645）。
 
     AMI_FAMILY=road4 AMI_ROUND=1sh python -X utf8 ../../tools/blender/render_parallel.py --entry blender/round.py <対象 ...>
     AMI_FAMILY=road4 python -X utf8 blender/round.py 1sh
@@ -94,9 +96,10 @@ def round_dir(n):
     return os.path.join(ROOT, "work", "rounds", FAMILY, f"round{n}")
 
 
-def pak_path(n):
+def pak_path(n, record=False):
+    """ラウンドの pak の場所。record のときだけ git で追跡する rounds/（記録）、ほかは git 管理外の work/rounds/"""
     name = f"ami_round{n}.pak" if FAMILY == "rail_ballast" else f"ami_{FAMILY}_round{n}.pak"
-    return os.path.join(ROOT, "rounds", name)
+    return os.path.join(ROOT, *(("rounds",) if record else ("work", "rounds")), name)
 
 
 def family_targets(names):
@@ -157,7 +160,7 @@ def _graft_ex(out, out_src, suffix, bases):
     return len(done)
 
 
-def _pack(n):
+def _pack(n, record=False):
     suffix = f"_round{n}"
     drawn = os.path.join(round_dir(n), "src")
     out_src = os.path.join(round_dir(n), "pak_src")
@@ -181,8 +184,8 @@ def _pack(n):
         if str(n) == "0" or not os.path.exists(src):
             src = os.path.join(ROOT, "src", s + ".png")
         shutil.copy(src, os.path.join(out_src, s + suffix + ".png"))
-    os.makedirs(os.path.join(ROOT, "rounds"), exist_ok=True)
-    out = pak_path(n)
+    out = pak_path(n, record)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     r = subprocess.run(["makeobj", "pak256", out, *names], cwd=out_src, capture_output=True, text=True,
                        encoding="utf8", errors="replace")
     text = r.stdout + r.stderr
@@ -203,8 +206,13 @@ if __name__ == "__main__":
             prog="round.py", allow_abbrev=False, description="精細化のラウンドの pak を作る（Blender を使わない）。系統は環境変数 AMI_FAMILY（既定 rail_ballast）。")
         ap.add_argument("rounds", nargs="*", metavar="鍵", help="ラウンドの鍵（ROUND_SETTINGS の鍵。例: 0・1sh）。並べると順に pak を作る")
         ap.add_argument("--targets", action="store_true", help="その系統の描く対象を出す（pak は作らない）")
+        ap.add_argument("--write-record", action="store_true", help="記録の pak（git で追跡する rounds/）を作り直す（既定は work/rounds/）")
+        ap.add_argument("--pak-path", action="store_true", help="鍵の pak の場所（アドオンからの相対）を出す（pak は作らない）")
         args = ap.parse_args()
-        if args.targets:
+        if args.pak_path:
+            for key in args.rounds:
+                print(os.path.relpath(pak_path(key, args.write_record), ROOT).replace(os.sep, "/"))
+        elif args.targets:
             if args.rounds:
                 ap.error("--targets には鍵を渡さない")
             sys.path.insert(0, _HERE)
@@ -224,7 +232,7 @@ if __name__ == "__main__":
             if unknown:
                 ap.error(f"系統 {FAMILY} に無いラウンドの鍵: " + " ".join(unknown))
             for key in args.rounds:
-                _pack(key)
+                _pack(key, args.write_record)
     else:
         sys.path.insert(0, _HERE)
         sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))

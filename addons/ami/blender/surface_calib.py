@@ -1,6 +1,7 @@
 """基盤・高架の面の描き込みの量を、段に分けて見比べる試作（#78）。決定済みの履歴で、今は流さない。
 
-流すと、コミット済みの rounds/ami_surface_calib.pak（決める前の段 0 の絵を持つ記録）を、段 2 を入れた後の絵で上書きする（下の説明）。
+pak は work/surface/ami_surface_calib.pak に作る。--write-record を付けると、コミット済みの rounds/ami_surface_calib.pak（決める前の段 0 の
+絵を持つ記録）を、段 2 を入れた後の絵で上書きする（下の説明。#645）。
 流すと止まる（描く入口も pak を作る入口も）。それでも流すときは SURFACE_CALIB_FORCE=1 を付ける（#351）。
 
 在来線の基盤の 4 版・高架の 4 版（ami_rail_ballast_base_<版>・_elev_<版>）だけを、段ごとに別の名前で描く。変えるのは、
@@ -10,7 +11,7 @@
 アドオンのディレクトリで:
 
     AMI_SURFACE=<段> python -X utf8 ../../tools/blender/render_parallel.py --entry blender/surface_calib.py <対象 ...>   # 描く（対象は TARGETS）
-    python -X utf8 blender/surface_calib.py      # 描いた後: dat を書き、rounds/ami_surface_calib.pak を作る（Blender を使わない）
+    python -X utf8 blender/surface_calib.py      # 描いた後: dat を書き、work/surface/ami_surface_calib.pak を作る（Blender を使わない）
 
 描いた絵は work/surface/<段>/src/。pak には段ごとに、8 版の way を <元の名前>_surf<段> の名前で入れる（壁・橋脚は入れない。
 見本は dist/ami.pak の壁・橋脚を重ねる）。段 0 は今の版で、描かずに src/ の絵を _surf0 の名前で入れる。
@@ -86,8 +87,8 @@ def _render():
     R.run_targets({t: render.SHEETS[t] for t in TARGETS}, TARGETS)
 
 
-def _pack():
-    """描いた段のシートから dat を書き、rounds/ami_surface_calib.pak を作る（段 0 は src/ の絵）。"""
+def _pack(record=False):
+    """描いた段のシートから dat を書き、work/surface/ami_surface_calib.pak を作る（段 0 は src/ の絵）。record のときは rounds/ の記録を作り直す"""
     pak_src = os.path.join(WORK_DIR, "pak_src")
     shutil.rmtree(pak_src, ignore_errors=True)
     os.makedirs(pak_src)
@@ -104,8 +105,9 @@ def _pack():
             with open(os.path.join(pak_src, new + ".dat"), "w", encoding="utf8", newline="\n") as f:
                 f.write(re.sub(rf"\b{t}\b", new, dat))
             names.append(new + ".dat")
-    os.makedirs(os.path.join(ROOT, "rounds"), exist_ok=True)
-    out = os.path.join(ROOT, "rounds", "ami_surface_calib.pak")
+    out_dir = os.path.join(ROOT, "rounds") if record else WORK_DIR
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, "ami_surface_calib.pak")
     r = subprocess.run(["makeobj", "pak256", out, *names], cwd=pak_src, capture_output=True, text=True,
                        encoding="utf8", errors="replace")
     text = r.stdout + r.stderr
@@ -117,11 +119,11 @@ def _pack():
 
 if __name__ == "__main__":
     if os.environ.get("SURFACE_CALIB_FORCE") != "1":
-        sys.exit("[surface] 決定済みの履歴で、流すと rounds/ami_surface_calib.pak を上書きする（先頭の説明）。流すときは SURFACE_CALIB_FORCE=1 を付ける")
+        sys.exit("[surface] 決定済みの履歴で、今は流さない（先頭の説明）。流すときは SURFACE_CALIB_FORCE=1 を付ける")
     try:
         import bpy  # noqa: F401
     except ImportError:
-        _pack()
+        _pack("--write-record" in sys.argv[1:])
     else:
         sys.path.insert(0, _HERE)
         sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
