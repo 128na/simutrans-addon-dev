@@ -45,6 +45,7 @@ class AmiRenderAfterTest(unittest.TestCase):
         code = ("import render_after as a;"
                 "need = [('ami_wall_road_front_divider', 'ami_wall_road_back'),"
                 "('ami_wall_rail_twin_catenary_back', 'ami_wall_rail_twin_catenary_front'),"
+                "('ami_wall_rail_old_twin_catenary_back', 'ami_wall_rail_old_twin_catenary_front'),"
                 "('ami_wall_road_back', 'ami_wall_road_front')];"
                 "miss = [(t, b) for t, b in need if b not in a.AFTER.get(t, ())]; assert not miss, miss")
         for size in ("128", "256"):
