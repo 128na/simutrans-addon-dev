@@ -32,6 +32,7 @@
        - 未コミット・未追跡のコード: 更新時刻が絵より新しい（または消した）。
        - origin/main との分かれ目より後にコミットしたコード: 絵を最後に変えたコミットに入っていない（時刻でなく git の履歴で見る）。
      分かれ目より前（origin/main）の絵は、コードと合っている前提で信じる。
+     main を取り込んで絵が衝突したときは、どちらかを残すのでなく描き直す（残すと、この確かめでは古いと分からない）。
      手元で描いた絵（未追跡・変更あり）と、git で確かめられないときは、全部のコードの更新時刻と比べる。
      無い・古いときは止める（絵を描き直すか、コードの直しを入れ直す）。
      比べる前に ami_dat.py を流して、dat を今のコードで出し直す（128 も。古い dat のまま撮らない。#588）。
@@ -280,6 +281,19 @@ def self_test():
         commit()
         expect("ほかの系統の round の直し", False)
         expect("その系統の round の直し", True, family="road")
+        write(own, "4444\n", 1000)
+        commit()
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        expect("origin/main に入ったコードは信じる", False)
+        write(sheet, "55555\n", 2000)
+        expect("手元で直した絵（変更あり）", True)
+        git("checkout", "--", sheet)
+        os.utime(os.path.join(d, sheet), (2000, 2000))
+        write("tools/blender/new.py", "1\n", 2500)
+        expect("未追跡のコード", True)
+        os.remove(os.path.join(d, "tools/blender/new.py"))
+        if stale_reason(os.path.join(d, sheet), (3000.0, tool), None, repo=d) is None:
+            sys.exit("shoot.py --self-test: git で確かめられないのに通した")
         os.remove(os.path.join(d, tool))
         expect("コードを消した（未コミット）", True)
     # ラウンドの鍵に置き換えられる行（#612）: 行頭の空白があっても読む。コメントの中・別の名前の local・SUFFIX_X は数えない
