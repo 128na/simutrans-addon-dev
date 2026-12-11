@@ -883,9 +883,26 @@ def _tunnel_split(kind):
     return {"clearance": (half, shape.door_h)}
 
 
+# 坑口だけの描き分け（#649）。way のシートは変えない。
+# 基準面を動かさない（FLAT）床は口の下辺の 1 行に届かず地面が見えたので、基盤の基準面まで下げた床を足す（floor_skirt）。
+# 旧描画位置の way は spill=0 だが、坑口も 0 だと覆いの手前の辺が欠けて丘の側面との境に線が見えたので、坑口は 1 行はみ出させる
+_SKIRT = {"floor_skirt": _DATUMS["bed"]}
+_TUNNEL_EXTRA = {_t.key: dict(_SKIRT, spill=1 * R.SCALE) for _t in catalog.OLD_TRACKS}
+_TUNNEL_EXTRA.update({_k: _SKIRT for _k in (MONORAIL_KEY, _p(catalog.MAGLEV_BEAM))})
+
+
+def _tunnel_profile(key):
+    """坑口を描くときの描き分けの名前。足す指定があれば、way の描き分けを描く時に写して足す（描く前に描き分けを重ねる round_* などの変更も写る）。"""
+    if key not in _TUNNEL_EXTRA:
+        return key
+    name = f"{key}_mouth"
+    R.TRACK_PROFILES[name] = dict(R.TRACK_PROFILES[key], **_TUNNEL_EXTRA[key])
+    return name
+
+
 def _tunnel_target(track):
-    return lambda: R.tunnel_sheet("track", profile=track.key, sheet=track.tunnel, label=R.TRACK_PROFILES[track.key]["label"],
-                                  mat_skin=TRACK_WALL_SKIN, **_tunnel_split("rail"))
+    return lambda: R.tunnel_sheet("track", profile=_tunnel_profile(track.key), sheet=track.tunnel,
+                                  label=R.TRACK_PROFILES[track.key]["label"], mat_skin=TRACK_WALL_SKIN, **_tunnel_split("rail"))
 
 
 SHEETS = {_t.way: _track_target(_t.key) for _t in catalog.ALL_TRACKS}
@@ -897,8 +914,8 @@ for _n in catalog.MONORAIL_ELEVS:
     SHEETS[_n] = _track_target(catalog.profile(_n))
 for _n in catalog.MONORAIL_SUSPENDEDS + catalog.MONORAIL_SUSPENDED_ELEVS + tuple(catalog.MONORAIL_POWERS):
     SHEETS[_n] = _track_target(catalog.profile(_n))
-SHEETS[catalog.MONORAIL_TUNNEL] = lambda: R.tunnel_sheet("track", profile=MONORAIL_KEY, sheet=catalog.MONORAIL_TUNNEL, label=MONORAIL_LABEL,
-                                                          mat_skin=TRACK_WALL_SKIN, **_tunnel_split("monorail"))
+SHEETS[catalog.MONORAIL_TUNNEL] = lambda: R.tunnel_sheet("track", profile=_tunnel_profile(MONORAIL_KEY), sheet=catalog.MONORAIL_TUNNEL,
+                                                          label=MONORAIL_LABEL, mat_skin=TRACK_WALL_SKIN, **_tunnel_split("monorail"))
 # リニア（#371）: 地上の way を先に、トンネルを後に描く（トンネルのアイコンは中の way の絵を読む）
 for _n in (catalog.MAGLEV_GUIDEWAYS + catalog.MAGLEV_GUIDEWAY_ELEVS + (catalog.MAGLEV_GUIDE,)
            + catalog.MAGLEV_TUBES + catalog.MAGLEV_TUBE_ELEVS + (catalog.MAGLEV_TUBE_COVER,)
@@ -906,7 +923,7 @@ for _n in (catalog.MAGLEV_GUIDEWAYS + catalog.MAGLEV_GUIDEWAY_ELEVS + (catalog.M
     SHEETS[_n] = _track_target(_p(_n))
 SHEETS[catalog.MAGLEV_TUBE_COVER] = tube_cover_sheet
 for _n, _way in catalog.MAGLEV_TUNNELS.items():
-    SHEETS[_n] = (lambda n, k: lambda: R.tunnel_sheet("track", profile=k, sheet=n, label=MAGLEV_LABEL, mat_skin=TRACK_WALL_SKIN,
+    SHEETS[_n] = (lambda n, k: lambda: R.tunnel_sheet("track", profile=_tunnel_profile(k), sheet=n, label=MAGLEV_LABEL, mat_skin=TRACK_WALL_SKIN,
                                            **_tunnel_split("maglev")))(
         _n, {catalog.MAGLEV_GUIDEWAY_TUNNEL: MAGLEV_TUNNEL_KEY, f"{catalog.MAGLEV_TUBE}_tunnel": MAGLEV_TUBE_TUNNEL_KEY}.get(_n, _p(_way)))
 for _t in catalog.ALL_TRACKS:
