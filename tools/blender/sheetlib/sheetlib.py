@@ -2122,7 +2122,7 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
                     floor.location += mv
                 clip_to_tile(floor)
                 # floor_skirt: この基準面まで下げた床をもう 1 枚足す（#649）。基準面を動かさない（datums が FLAT の）床は
-                # 手前の辺の下の 1 行に届かず、地面が見えた。上の床に隠れるので、絵が増えるのは手前の辺だけ
+                # 手前の辺の下の 1 行に届かず、地面が見えた。上の床に隠れるので、変わるのは手前の辺の行だけ（画素が増え、辺の半透明だった画素は色も変わる）
                 if prof.get("floor_skirt") is not None:
                     skirt = mesh_object("floor_skirt", *box(c.x, c.y, 0.005, a1 - a0, TILE, 0.01, rot=rot),
                                         material(*(tskin or {}).get("base", _M_BASE)))
