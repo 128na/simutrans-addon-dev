@@ -12,7 +12,7 @@
 | 橋脚（旧用） | `ami_pier_rail_old`・`ami_pier_rail_old_gate` | 単柱と門型 |
 | 壁・架線つきの壁（旧用） | `ami_wall_rail_old_<版>`・`ami_wall_rail_old_<版>_catenary`・`ami_wall_rail_old_twin`・`ami_wall_rail_old_twin_catenary` | 新と同じ 4 版と twin |
 
-- 作り: 新と同じ部品・材質・寸法で、基準面を動かさず（`datums=R.FLAT`）、持ち分を手前へはみ出させない（`spill=0`）。blender-poc の旧描画位置（`TRACK_PROFILES["old"]`）と同じ。`blender/render.py` の `TRACK_SETTINGS` が新の設定から導く。名前は `catalog.OLD_TRACKS`・`catalog.is_old`
+- 作り: 新と同じ部品・材質・寸法で、基準面を動かさず（`datums=R.FLAT`）、持ち分を手前へはみ出させない（`spill=0`）。blender-poc の旧描画位置（`TRACK_PROFILES["old"]`）と同じ。トンネルの坑口だけは 1 行はみ出させ、基盤の基準面まで下げた床を足す（`render.py` の `_tunnel_profile`。#649）。`blender/render.py` の `TRACK_SETTINGS` が新の設定から導く。名前は `catalog.OLD_TRACKS`・`catalog.is_old`
 - 壁・架線は新と別のシート（壁の足元を旧の基準面に合わせるため。新の壁は基準面 `bed` が 2px 下）。旧の基盤は旧の壁で止まる
 - pak: 旧の物は `ami.pak` と種類別の pak に入れず、`dist/ami_rail_old.pak` にまとめる（`build.py` の `belongs`）。SIS と並べて使う人だけが読み込む。道具のメニューでは、アイコンの右上に「旧」が付く。一覧（`lineup.py`）の種類の欄には「（旧位置）」が付く
 - 速さ・費用・維持費・登場年は新と同じ。新の線路・踏切とつなぐと数 px ずれる。旧の線路への踏切は作らない

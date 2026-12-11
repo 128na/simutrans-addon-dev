@@ -101,6 +101,7 @@ python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_
   - `cell_fills`: セルの経路全部から形を作る部品。`(部品, make)` の組の並びで、`make(経路の並び)` が形（None なら描かない）を返す。その部品と同じ基準面の部品がセルにあるときだけ描く（路面軌道の `TRAM_CELL_FILLS`）
   - `snow_skin`: 雪の絵だけの材質の差し替え（部品の名前 → 材質）。`track_skin` の雪の結果に重ねる（`track_profile_skin`。夏の絵の `skin` と対）。`track_sheet` とトンネルの坑口の両方に効く
   - `anchor`・`cy`: 絵の基準位置（タイルの中心をセルの何行目に映すか）と、持ち分の菱形の中心の行。無ければ線路と同じ `128 + BALLAST_DY`・`GROUND_CY`。道路の上に重ねる路面軌道（AMI の `ami_tram`。#23）は道路と同じ `ROAD_CY` にし、`spill` を 0 にする
+  - `floor_skirt`: トンネルの坑口（`tunnel_sheet`）だけが読む基準面（`Datum`）。指定すると、坑内の床の下に、この基準面まで下げた床をもう 1 枚足す。基準面を動かさない（`datums` が `FLAT` の）床は手前の辺の下の 1 行に届かず地面が見えるので、そこを埋める（AMI の旧描画位置の線路・モノレール・常電導リニア（`ami_maglev_beam`）の坑口。#649）
   - `fill_back_band`: 真なら、256 で平らなタイルのつながる奥の辺の上の帯も塗る（`track_own_exits` が持ち分に `exits` を空で渡す）。路面軌道は道路と同じタイルに重なり、道路がつながらない辺で塗った道路の端をレールで覆うために付ける（#365）
 - 路面軌道の部品（`tram_parts`。AMI の `ami_tram`）: `TRAM_TRACK_PARTS`（`track_parts` に渡す。縁の帯の板・コンクリートの床・溝・レールの頭。どれも路面の高さ 0 のすぐ上の薄い板。画面で横向きの斜めでは頭と溝を太くする）、`TRAM_CELL_FILLS`（`cell_fills` に渡す。T字・十字の床のすき間を埋める）、`TRAM_WEAR_REPLACE`（`replace` に渡す。線路の汚れ `rust0`・`rust1`・`oil` を床の上の帯に差し替え、まくらぎのさびを消す）、`TRAM_SNOW_SKIN`（`snow_skin` に渡す。雪の絵でも汚れを夏の材質のままにする）。床と縁の帯は基準面 `tram_bed`（`FLAT` にある。スラブ軌道の `slab_bed` と同じく、分岐の絵で作り直さない）に乗る。縁の帯は床の全幅の明るい板を床の下に敷いて作るので、T字・十字ではつないだ床の外周にだけ出る
 - 線路の描き分けのうち、壁を way-object に分けるためのキー（AMI の基盤の版。#16）:
