@@ -901,6 +901,9 @@ MARKING_RA_ISLAND = 5.0                  # 中心の島の半径（中心のタ�
 MARKING_RA_PAVE = 15.8                   # 路面を敷く半径（下の道路の角の円弧の外の線まで覆う）
 MARKING_RA_STEPS = 96                    # 円を割る数
 MARKING_RA_ISLE = ((3.7, 0.10), (3.3, 0.12))  # 中心の島の縁石・芝の (半径, 高さ)（#373。isle を渡したときだけ）
+# 角のタイルの、輪の路面の円の外の塗り（#656。isle を渡したときだけ）: コンクリの縁（幅は中心の島のコンクリートの輪と同じ）と、その外の芝
+MARKING_RA_CORNER_CURB = MARKING_RA_ISLAND - MARKING_RA_ISLE[0][0]   # 1.3
+MARKING_RA_CORNER_Z = 0.013               # 雪の縁のぼかし（_ra_extras の一番上の段 0.0113）より上。円の外はぼかしを切って、境を滑らかな円弧にする
 MARKING_RA_SNOW = (0.38, 0.17, 2.93)     # 雪の絵の縁のぼかし（#373・#444）: 縁の線から外へ、始まりの距離、1 段の幅、外の距離（輪の外の円の所）
 MARKING_RA_BANK = 0.35                   # 腕の縁の所のぼかしの終わり（雪）の、線の外の距離（下の道路の積もった雪 snowbank と同じ）
 MARKING_RA_CROSSWALK = (16.25, 17.5)     # 腕の横断歩道の u（u は輪の中心から腕の向き。#444。iss の全体図の実測）
@@ -1095,10 +1098,33 @@ def _convex(poly):
     return all(x >= -1e-9 for x in s) or all(x <= 1e-9 for x in s)
 
 
+def _ra_corner(tx, ty, curb, grass):
+    """角のタイル（tx, ty は ±1）の、輪の路面の円（MARKING_RA_PAVE）の外を、コンクリの縁（curb）と芝（grass）で塗る（#656）。
+    腕の無い辺の隣の角では、下の道路の曲がりが直角の全面で描かれ、円の外へ出るので覆う。表示は下の道路を知らないので、腕が 4 本の輪も塗る"""
+    h = MARKING_HALF
+    n = 48
+    r0 = MARKING_RA_PAVE
+    bands = (("curb", r0, r0 + MARKING_RA_CORNER_CURB, curb), ("grass", r0 + MARKING_RA_CORNER_CURB, 3 * TILE, grass))
+    for tag, ri, ro, mat in bands:
+        for i in range(n):
+            t0, t1 = (math.pi / 2 * j / n for j in (i, i + 1))
+            quad = [(r * math.cos(t), r * math.sin(t)) for r, t in ((ri, t0), (ro, t0), (ro, t1), (ri, t1))]
+            pts = [(x * tx - tx * TILE, y * ty - ty * TILE) for x, y in quad]
+            for nm, c in (((1, 0), h), ((-1, 0), h), ((0, 1), h), ((0, -1), h)):
+                pts = _clip(pts, nm, c)
+                if len(pts) < 3:
+                    break
+            if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
+                _prism(f"marking_corner_{tag}_{i}", None, pts if _area(pts) > 0 else pts[::-1], mat, (0.0, MARKING_RA_CORNER_Z))
+
+
 def _ra_extras(ra, snow_mat, slush, isle):
     """輪の中心から (tx, ty) タイルのずれたタイルに足す物（#373）: 中心のタイルは島の縁石と芝（isle = 縁石・夏の芝・雪の芝の材質）、
+    角のタイルは輪の円の外のコンクリの縁と芝（#656）、
     雪の絵の輪のタイルは、輪の外の縁を下の道路の路肩と同じ雪のぼかしで閉じる（腕の路肩の雪は下の道路の絵なので、腕の路側線の外で切る）"""
     tx, ty, snow = ra
+    if isle is not None and abs(tx) == 1 and abs(ty) == 1:
+        _ra_corner(tx, ty, isle[0], isle[2 if snow else 1])
     if (tx, ty) == (0, 0):
         if isle is not None:
             for tag, (r, h), m in zip("cg", MARKING_RA_ISLE, (isle[0], isle[2 if snow else 1])):
