@@ -19,5 +19,6 @@
 
 ## 結果どうしたか
 
+- ゲームの直す前後（OTRPv64、pak128。左が直す前）: [線路](../../addons/ami/docs/659_pier/rail_temperate.png)（十字と行き止まり・丁字・斜め・直線と坂）・[道路](../../addons/ami/docs/659_pier/road_temperate.png)・[懸垂式](../../addons/ami/docs/659_pier/suspended_temperate.png)・[降雪側](../../addons/ami/docs/659_pier/snow.png)。
 - ユーザーの決定（2026-12-12〜13）: 色は暖かい暗い灰。直線・坂・行き止まり・T字・十字は端に立てる（道路も）。行き止まりの閉じた端は全部の長さ。分岐の中央の柱は外す。斜め・1 タイルは今の形のまま。懸垂式の柱の筋は直す。
 - 作りは [線路の「高架と橋脚の作り」](../../addons/ami/docs/objects/rail.md#高架と橋脚の作り在来線18)。
