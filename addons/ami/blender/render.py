@@ -254,12 +254,22 @@ def _beam_shape(path, k):
     return R.merge([R.sweep(path, [(s * a, _BEAM_Z0), (s * b, _BEAM_Z0), (s * b, _BEAM_Z1), (s * a, _BEAM_Z1)][::s]) for s in (1, -1)])
 
 
+def _ties(path):
+    """経路 path に渡す継材の (位置, 向き角)。直線と同じく辺から半ピッチの位置で、行き止まり（片方の端だけがタイルの中）は
+    レールの末端にも 1 本置く（末端の手前は半ピッチに詰まる。#658、2026-12-12、ユーザーの判断 384）。"""
+    ties = R.along(path, *_sleeper_fit(path, LADDER_TIE_PITCH, LADDER_TIE_PITCH / 2))
+    if len(path) == 2 and R._inner(path[0]) != R._inner(path[1]):
+        d = path[1] - path[0]
+        ties.append((path[0] if R._inner(path[0]) else path[1], math.atan2(d.y, d.x)))
+    return ties
+
+
 def _tie_shape(path, k):
     z0 = _GAP_Z + 0.0015  # 暗い帯の上から梁の上面まで
     if z0 >= _BEAM_Z1:  # 道床（rail.ballast_h）を梁の上面まで上げると継材は埋まる（高さが負の箱を作らない）
         return None
     boxes = [R.box(p.x, p.y, (z0 + _BEAM_Z1) / 2, LADDER_TIE_W, (LADDER_BEAM[0] + 0.05) * 2 * k, _BEAM_Z1 - z0, rot=ang)
-             for p, ang in R.along(path, *_sleeper_fit(path, LADDER_TIE_PITCH, LADDER_TIE_PITCH / 2))]
+             for p, ang in _ties(path)]
     return R.merge(boxes) if boxes else None
 
 
