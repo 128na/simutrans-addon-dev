@@ -88,54 +88,54 @@ elif [ "$rc" != 0 ]; then
 fi
 
 step "256 の dat の名前が pak128 と同じか、組まない物の表が実在するか（check_scaled.py。256 の PNG が無い CI でも見る。#261・#301）"
-"$PY" -X utf8 "$AMI/check_scaled.py"
+"$PY" -X utf8 "$AMI/checks/check_scaled.py"
 
 step "256 の持ち分マスクが pak256 の地面の形と画素で一致するか（tools/blender/check_ground_mask.py。Blender なし。#321）"
 "$PY" -X utf8 "$ROOT/tools/blender/check_ground_mask.py"
 
 step "路面軌道の版が、256 でつながる奥の辺の上の帯も塗る印を持つか（check_tram_band.py。Blender なし。#365）"
-"$PY" -X utf8 "$AMI/check_tram_band.py"
+"$PY" -X utf8 "$AMI/checks/check_tram_band.py"
 
 step "アイコン・カーソルの参照先（セルの重なり・絵の有無・背景色・別のシートの絵・カーソルの offset・icons.py が書いた物か（*.icon_cells.txt と比べる。#330）。check_icons.py）"
-"$PY" -X utf8 "$AMI/check_icons.py"
+"$PY" -X utf8 "$AMI/checks/check_icons.py"
 "$PY" -X utf8 "$AMI/blender/icons_config.py"  # icons.py をほかのアドオンから使うときの設定の読み（自己テスト。#532）
 
 step "dat が指すセルが空（全部透明）でないか（check_cells.py。意図して空のものは check_cells.allow.txt。#241）"
-"$PY" -X utf8 "$AMI/check_cells.py" --self-test
-"$PY" -X utf8 "$AMI/check_cells.py"
+"$PY" -X utf8 "$AMI/checks/check_cells.py" --self-test
+"$PY" -X utf8 "$AMI/checks/check_cells.py"
 
 step "踏切のシートが今の道路のシートから描かれているか（check_crossing.py）"
-"$PY" -X utf8 "$AMI/check_crossing.py"
+"$PY" -X utf8 "$AMI/checks/check_crossing.py"
 
 step "踏切の見本の並び（組の数 N・START・SP・VX・VY・ORIGINS）が nut・列車の nut・撮影の sh・撮影場所でそろっているか（check_crossing_sample.py。#492）"
-"$PY" -X utf8 "$AMI/check_crossing_sample.py" --self-test
-"$PY" -X utf8 "$AMI/check_crossing_sample.py"
+"$PY" -X utf8 "$AMI/checks/check_crossing_sample.py" --self-test
+"$PY" -X utf8 "$AMI/checks/check_crossing_sample.py"
 
 step "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収まるか。check_depot.py）"
-"$PY" -X utf8 "$AMI/check_depot.py"
+"$PY" -X utf8 "$AMI/checks/check_depot.py"
 
 step "物の一覧が全部の dat から作れるか、種類別の pak で全部を覆うか（lineup.py --check）"
-"$PY" -X utf8 "$AMI/lineup.py" --self-test
-"$PY" -X utf8 "$AMI/lineup.py" --check
+"$PY" -X utf8 "$AMI/pack/lineup.py" --self-test
+"$PY" -X utf8 "$AMI/pack/lineup.py" --check
 
 step "配る物の全部がカタログの棚にあるか（ingame/catalog.py --coverage。#398）"
 "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
 "$PY" -X utf8 "$AMI/ingame/catalog.py" --coverage
 
 step "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか（release.py --check。#345・#422）"
-"$PY" -X utf8 "$AMI/release.py" --self-test
-"$PY" -X utf8 "$AMI/release.py" --check
+"$PY" -X utf8 "$AMI/pack/release.py" --self-test
+"$PY" -X utf8 "$AMI/pack/release.py" --check
 
 step "名前の訳（ja・en）と dat の name= がそろっているか（check_texts.py。#396）"
-"$PY" -X utf8 "$AMI/check_texts.py" --self-test
-"$PY" -X utf8 "$AMI/check_texts.py"
+"$PY" -X utf8 "$AMI/checks/check_texts.py" --self-test
+"$PY" -X utf8 "$AMI/checks/check_texts.py"
 
 step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方と表が dat の物の種類にそろっているか（check_beta.py。#408）"
-"$PY" -X utf8 "$AMI/check_beta.py" --self-test
-"$PY" -X utf8 "$AMI/check_beta.py"
+"$PY" -X utf8 "$AMI/checks/check_beta.py" --self-test
+"$PY" -X utf8 "$AMI/checks/check_beta.py"
 
 step "shoot.py が見本の check の失敗・ポートの空き・絵の古さを読めるか（shoot.py --self-test。#487・#606・#588）"
-"$PY" -X utf8 "$AMI/shoot.py" --self-test
+"$PY" -X utf8 "$AMI/ingame/shoot.py" --self-test
 
 step "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）"
 "$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test
@@ -152,18 +152,18 @@ for n in scenic_sample turntable_vehicle_sample marking_sample; do
 done
 
 step "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）"
-"$PY" -X utf8 "$AMI/check_embankment.py"
+"$PY" -X utf8 "$AMI/checks/check_embankment.py"
 
 step "坑口の奥の絵が全体で、手前の絵がその一部か（check_tunnel.py。#546）"
-"$PY" -X utf8 "$AMI/check_tunnel.py"
+"$PY" -X utf8 "$AMI/checks/check_tunnel.py"
 
 step "雪の基盤の版の下の端に路面の板の切り口が出ていないか（暗い列が通常の版より多くないか。check_snow_edge.py。#360・#366）"
-"$PY" -X utf8 "$AMI/check_snow_edge.py" --self-test
-"$PY" -X utf8 "$AMI/check_snow_edge.py"
+"$PY" -X utf8 "$AMI/checks/check_snow_edge.py" --self-test
+"$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
 
 step "道路のカーブと隣の直線をつないだとき、タイルの辺に地面が透けないか（check_curve_join.py。#378）"
-"$PY" -X utf8 "$AMI/check_curve_join.py" --self-test
-"$PY" -X utf8 "$AMI/check_curve_join.py"
+"$PY" -X utf8 "$AMI/checks/check_curve_join.py" --self-test
+"$PY" -X utf8 "$AMI/checks/check_curve_join.py"
 
 # 256 のシート（src256/。SHEET_PAK_SIZE=256。#261）。256 の PNG は dat と生活道路だけをコミットする（全部は大きすぎる）ので、CI は絵のある物だけを見る
 # （CHECK_SKIP_MISSING=1: シートの無い物は飛ばす）。全部のシートを描いた手元では CHECK_256_FULL=1 を付けて、全部を厳しく見る
@@ -178,20 +178,20 @@ if [ "${CHECK_256_FULL:-}" != "1" ]; then
 fi
 if [ "${CHECK_256_FULL:-}" = "1" ]; then
   step "256 のシートの検査（全部。アイコン・カーソル・空のセル・踏切・車庫・盛土・雪の基盤の版の下の端。SHEET_PAK_SIZE=256。#261）"
-  "$PY" -X utf8 "$AMI/check_icons.py"
-  "$PY" -X utf8 "$AMI/check_cells.py"
-  "$PY" -X utf8 "$AMI/check_crossing.py"
-  "$PY" -X utf8 "$AMI/check_depot.py"
-  "$PY" -X utf8 "$AMI/check_embankment.py"
-  "$PY" -X utf8 "$AMI/check_tunnel.py"
-  "$PY" -X utf8 "$AMI/check_snow_edge.py"
-  "$PY" -X utf8 "$AMI/check_curve_join.py"
+  "$PY" -X utf8 "$AMI/checks/check_icons.py"
+  "$PY" -X utf8 "$AMI/checks/check_cells.py"
+  "$PY" -X utf8 "$AMI/checks/check_crossing.py"
+  "$PY" -X utf8 "$AMI/checks/check_depot.py"
+  "$PY" -X utf8 "$AMI/checks/check_embankment.py"
+  "$PY" -X utf8 "$AMI/checks/check_tunnel.py"
+  "$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
+  "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
 else
   step "256 のシートの検査（絵のある物だけ。アイコン・カーソル・空のセル・雪の基盤の版の下の端。SHEET_PAK_SIZE=256。#261）"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/check_icons.py"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/check_cells.py"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/check_snow_edge.py"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/check_curve_join.py"
+  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_icons.py"
+  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_cells.py"
+  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
+  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
 fi
 unset SHEET_PAK_SIZE
 
@@ -211,7 +211,7 @@ if [ "${CHECK_256_FULL:-}" = "1" ]; then
 else
   # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（絵の無い dat は missing-image-file で落ちる）
   rm -rf "$AMI/work256/lint"
-  (cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 build.py --stage-sheeted work256/lint)
+  (cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py --stage-sheeted work256/lint)
   (cd "$AMI/work256/lint" && dat_linter lint --tile-size 512 .)
 fi
 
@@ -225,12 +225,12 @@ if [ -n "${SKIP_BUILD:-}" ]; then
 else
   step "pak を作る"
   { makeobj || true; } | head -1
-  (cd "$AMI" && "$PY" -X utf8 build.py)
+  (cd "$AMI" && "$PY" -X utf8 pack/build.py)
   step "256 の pak を作る（SHEET_PAK_SIZE=256。makeobj pak512。警告があれば止まる。#266。256 の PNG は dat と生活道路だけなので、CHECK_256_FULL=1 が無いときは BUILD_SKIP_MISSING=1 で絵のある物だけを組む。#261）"
   if [ "${CHECK_256_FULL:-}" = "1" ]; then
-    (cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 build.py)
+    (cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py)
   else
-    (cd "$AMI" && SHEET_PAK_SIZE=256 BUILD_SKIP_MISSING=1 "$PY" -X utf8 build.py)
+    (cd "$AMI" && SHEET_PAK_SIZE=256 BUILD_SKIP_MISSING=1 "$PY" -X utf8 pack/build.py)
   fi
 fi
 

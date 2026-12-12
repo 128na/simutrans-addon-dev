@@ -2,7 +2,7 @@
 # 車庫の見本（#112）。ingame/depot.nut を流す。
 # ゲームは work/depot_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）に AMI の pak を足して起動する。
 # GAME_DIR には書き込まない。敷いた後はゲームを開いたままにする（撮るのは CAPTURE=1）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47400 bash ingame/depot.sh   … 起動して敷く
 #   PORT=47400 SNOW=1 bash ingame/depot.sh                                          … 動いているゲームの降雪側（x+256）に同じ見本を敷く
 #   PORT=47400 CAPTURE=1 OUT=work/depot/shots bash ingame/depot.sh                  … 撮る（行ごと。SNOW=1 を足すと降雪側。名前の先頭に snow_）

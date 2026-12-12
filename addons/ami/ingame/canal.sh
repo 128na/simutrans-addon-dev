@@ -4,7 +4,7 @@
 #   ingame/canal.nut      … AMI の運河と船の車庫を敷いて、船を走らせる
 # ゲームは work/canal_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）に AMI の pak を足して起動する。
 # GAME_DIR には書き込まない。敷いた後はゲームを開いたままにする（撮るのは CAPTURE=1）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47401 bash ingame/canal.sh   … 起動して NUT を流す
 #   PORT=47401 NUT=ingame/canal_link.nut RUN=1 bash ingame/canal.sh                 … 動いているゲームに NUT を流す
 #   PORT=47401 SNOW=1 bash ingame/canal.sh                                           … 動いているゲームの降雪側（x+256）に同じ見本を敷く

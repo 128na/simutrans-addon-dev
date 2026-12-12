@@ -10,9 +10,9 @@ import unittest
 import zlib
 
 AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "addons", "ami")
-sys.path.insert(0, AMI)
+sys.path.insert(0, os.path.join(AMI, "checks"))
 import check_icons  # noqa: E402
-from check_lib import CELL  # noqa: E402
+from check_lib import CELL  # noqa: E402  check_icons が blender/ を探す先に足す
 
 NAMES = ["a_one", "b_two", "c_three", "d_four", "e_five"]
 
@@ -130,7 +130,7 @@ class SharedSheetTest(unittest.TestCase):
 class CliTest(unittest.TestCase):
     def test_bad_shard_is_rejected(self):
         for bad in ("0/3", "4/3", "x", "1/0"):
-            r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(AMI, "check_icons.py"), "--shard", bad],
+            r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(AMI, "checks", "check_icons.py"), "--shard", bad],
                                capture_output=True, text=True, encoding="utf8")
             self.assertNotEqual(r.returncode, 0, bad)
             self.assertIn("--shard", r.stderr, bad)

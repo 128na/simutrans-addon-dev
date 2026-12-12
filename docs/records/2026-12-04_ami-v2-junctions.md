@@ -35,7 +35,7 @@
 - 近い斜めは、斜め 2 枚を重ねた物と覆い（透ける・透けないの別）が同じです。色は 221 画素（`close1`）・321 画素（`close2`）違います。経路の高さの差で模様がずれるためと推測していますが、確かめていません。
 - 道床の上面で透ける画素は、並び 20 通りで 0 です。
 - ゲーム（`loop.py --game`、OTRP v64、`pak256poc`、温暖、等倍）:
-  - T字 4 向き、十字、近い斜め、T字の枝から斜めの並び、T字 - 角 - T字を敷きました（[分岐](../../addons/ami/v2lab/docs/pr3_game.png)・[斜め](../../addons/ami/v2lab/docs/pr3_game_diag.png)・[4 倍](../../addons/ami/v2lab/docs/pr3_game_x4.png)）。
+  - T字 4 向き、十字、近い斜め、T字の枝から斜めの並び、T字 - 角 - T字を敷きました（[分岐](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr3_game.png?raw=true)・[斜め](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr3_game_diag.png?raw=true)・[4 倍](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr3_game_x4.png?raw=true)）。
   - 自動の切り替え: `nse` の枝の隣が北へ曲がると `nse2`、南へ曲がると `nse1` の番号の絵になりました。
   - 固定の道具（`tool_set_switch_image`、線路の十字）: 値 1 で `nsew2`、値 2 で `nsew1` の番号の絵になりました。
 - ループの時間: 速いループは 21.5〜22.2 秒（前は 15 セルで 7.5 秒）、ゲームまでは 89.5〜91.1 秒でした。描く段が 67〜68 秒かかる回があり、速いループ（`--flat`）が 83.1 秒、ゲームまでが 170.2 秒でした（原因は調べていません）。

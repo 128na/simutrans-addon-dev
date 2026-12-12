@@ -83,7 +83,8 @@ class AmiRenderAfterTest(unittest.TestCase):
                 "assert a['ami_crossing_road_general'] == ('ami_road_general',), a;"
                 "assert a['ami_crossing_canal_road_local'] == ('ami_canal', 'ami_road_local'), a;"
                 "assert a['ami_crossing_canal_rail'] == ('ami_canal',), a;"
-                "assert a['ami_road_depot'] == ('ami_road_general',), a") % AMI
+                "assert a['ami_road_depot'] == ('ami_road_general',), a;"
+                "assert o.load_after(os.path.join(r'%s', 'refine', 'round.py')) == a") % (AMI, AMI)
         env = dict(os.environ, SHEET_PAK_SIZE="128", PYTHONPATH=TOOLS)
         r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))

@@ -1,7 +1,7 @@
 #!/bin/bash
 # くどさの物差しを合わせる見本（ingame/calib.nut）を撮る（#56 の C）。
 # 敷く前の地面と敷いた後を、同じ場所・同じ拡大率で撮る（差から way の画素だけを選ぶため。tools/blender/busy_measure.py）。
-# 使い方（アドオンのディレクトリで。python -X utf8 blender/calib.py で work/calib/ami_calib.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 blender/refine/calib.py で work/calib/ami_calib.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47125 bash ingame/calib_capture.sh
 # ゲームは work/calib_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）に PAKS を足して起動し、
 # 撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない（同時に別のセッションが撮っても取り合わない。ポートは PORT で分ける）。

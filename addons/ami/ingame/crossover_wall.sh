@@ -2,7 +2,7 @@
 # 壁つきの線路の間の渡り線（#101）の見本。ingame/crossover_wall.nut を流す。
 # ゲームは work/crossover_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）に、AMI の pak と iss の線路・架線の pak を
 # 足して起動する。GAME_DIR には書き込まない。敷いた後はゲームを開いたままにする（撮るのは CAPTURE=1）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47400 bash ingame/crossover_wall.sh   … 起動して敷く（T字のタイルの way と壁を出す）
 #   PORT=47400 CAPTURE=1 OUT=work/crossover/shots bash ingame/crossover_wall.sh              … 撮る（組・壁の敷き方・線の並びごと）
 #   PORT=47400 SNOW=1 bash ingame/crossover_wall.sh                                          … 動いているゲームの降雪側（x+256）に同じ見本を敷く

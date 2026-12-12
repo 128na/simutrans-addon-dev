@@ -90,7 +90,7 @@ M_Kasumi「箱積み拡張アクセサリーセット」の [src/hako_glass/Hako
 
 ## 3. AMI の 256px セルへの読み替え
 
-makeobj は、画像の切り抜きの上端・左端に dat のオフセットを足して pak に書く（`../simutrans/descriptor/writer/image_writer.cc`、2026-11-21）。よって **128px 座標 = 256px セルの座標 ＋ dat のオフセット**。AMI は `makeobj pak256` で 256px セルから切り出し、ゲームの基準は pak128 の 128px（`addons/ami/build.py`）。
+makeobj は、画像の切り抜きの上端・左端に dat のオフセットを足して pak に書く（`../simutrans/descriptor/writer/image_writer.cc`、2026-11-21）。よって **128px 座標 = 256px セルの座標 ＋ dat のオフセット**。AMI は `makeobj pak256` で 256px セルから切り出し、ゲームの基準は pak128 の 128px（`addons/ami/pack/build.py`）。
 
 下の表は、そのオフセットで箱と同じ大きさの物を描くときの位置の換算。料金所や歩道が箱の寸法を持っているわけではない。オフセットは代表例で、ほかの値もある（例: アクセサリーセットのベランダは `-64,-64`）。
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 旧描画位置の線路（#26）を、新と並べて SIS の線路につないで撮る（確認画像用。自動の判定は seam_slope_check.sh）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami_rail.pak・dist/ami_rail_old.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami_rail.pak・dist/ami_rail_old.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/old_seam.sh
 # ゲームは work/game/<PORT>/ の写し（ingame/game.sh）で起動し、旧の pak（ami_rail_old.pak）と新の pak（ami_rail.pak）を入れる。
 # GAME_DIR の addons/pak128 に SIS の新幹線の線路（way.SIS_ShinkansenTrack_Ballast_E01_ds.pak）を入れておく。

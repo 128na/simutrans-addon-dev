@@ -25,9 +25,9 @@
 
 | 案 | 結果 | 見本 |
 |---|---|---|
-| 高さを変える（A 全体を +0.6m、B レールを +0.2m、C 全部を地面） | A・B は路面軌道との継ぎ目に段（計算で約 3.6px・約 1.2px）。C は段が無く楔が消える | [継ぎ目](../../addons/ami/v2lab/docs/tram_joint.png)・[境](../../addons/ami/v2lab/docs/wedge_options_c.png) |
-| 斜めのレールを端だけ寄せる | 斜めの絵は向きごとに 1 枚で、境の側だけを替えられないので、斜めの並びがタイルごとに波打つ | [境](../../addons/ami/v2lab/docs/joint_fix_bounds.png)・[斜め](../../addons/ami/v2lab/docs/joint_fix_diagonal.png) |
-| 後処理でドットのレールを重ねる（D は斜め 1/√2、E は実寸） | D は 8 通りで 2 本が続く。E は段が残る | [境](../../addons/ami/v2lab/docs/joint_dot_bounds.png)・[斜め](../../addons/ami/v2lab/docs/joint_dot_diagonal.png)・[曲がり](../../addons/ami/v2lab/docs/joint_dot_curve_x4.png) |
+| 高さを変える（A 全体を +0.6m、B レールを +0.2m、C 全部を地面） | A・B は路面軌道との継ぎ目に段（計算で約 3.6px・約 1.2px）。C は段が無く楔が消える | [継ぎ目](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/tram_joint.png?raw=true)・[境](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/wedge_options_c.png?raw=true) |
+| 斜めのレールを端だけ寄せる | 斜めの絵は向きごとに 1 枚で、境の側だけを替えられないので、斜めの並びがタイルごとに波打つ | [境](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/joint_fix_bounds.png?raw=true)・[斜め](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/joint_fix_diagonal.png?raw=true) |
+| 後処理でドットのレールを重ねる（D は斜め 1/√2、E は実寸） | D は 8 通りで 2 本が続く。E は段が残る | [境](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/joint_dot_bounds.png?raw=true)・[斜め](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/joint_dot_diagonal.png?raw=true)・[曲がり](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/joint_dot_curve_x4.png?raw=true) |
 
 路面軌道の v2 の絵はまだ無いので、継ぎ目の見本は `road.md` の寸法で作った仮の絵です。これらの試しのスクリプトはリポジトリに入れていません。
 
@@ -44,11 +44,11 @@
   - 直線 2 つと斜め 4 つは、決めた位置が全部出て、外に出た画素は 0 です。
   - 曲がりは、出なかった画素が 1 セルで 2〜4、外に出た画素が 0〜8 で、どれも 1px 以内です。
   - 行き止まりは車止めが同じ層なので、比べていません。
-- 後処理のドットの見本 D と「決めた位置」の差は、直線と斜めと `c_se`・`c_nw` で 0、`c_sw` で 4、`c_ne` で 3 画素です。直線と斜めは Blender のレールも決めた位置と全部同じなので D と同じ画素で、曲がりは上の数だけずれます。D を作ったスクリプトはリポジトリに入れていません（[境](../../addons/ami/v2lab/docs/pr25_bounds_x4.png)・[曲がり](../../addons/ami/v2lab/docs/pr25_curves_x4.png)）。
+- 後処理のドットの見本 D と「決めた位置」の差は、直線と斜めと `c_se`・`c_nw` で 0、`c_sw` で 4、`c_ne` で 3 画素です。直線と斜めは Blender のレールも決めた位置と全部同じなので D と同じ画素で、曲がりは上の数だけずれます。D を作ったスクリプトはリポジトリに入れていません（[境](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr25_bounds_x4.png?raw=true)・[曲がり](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr25_curves_x4.png?raw=true)）。
 - 画素の色は D と違い、2px ずつの階段の線では頭と側面の色が混ざります。
 - 道床の上面で透ける画素は、並び 11 通りで 0 です。
 - 寸法の測り（`loop.py --flat`）は、道床の上面の端 1.85m、底の端 2.42m、まくらぎの端 1.22m（−0.98px）です。まくらぎの端は[直線の記録](2026-12-03_ami-v2-straight-tile.md)では 1.44m でした。まくらぎの長さの定数は変えていないので、高さを変えて画素の位相がずれたためと推測していますが、確かめていません。
-- ゲーム（`loop.py --game`、OTRP v64、`pak256poc`、温暖、等倍）で敷いて撮りました（[等倍](../../addons/ami/v2lab/docs/pr25_game.png)・[境を 4 倍](../../addons/ami/v2lab/docs/pr25_game_x4.png)）。`ami_rail_ballast missing` は、今の AMI の 256 の pak を作っていないためです。
+- ゲーム（`loop.py --game`、OTRP v64、`pak256poc`、温暖、等倍）で敷いて撮りました（[等倍](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr25_game.png?raw=true)・[境を 4 倍](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr25_game_x4.png?raw=true)）。`ami_rail_ballast missing` は、今の AMI の 256 の pak を作っていないためです。
 
 ## pak256 の `rail.md` との違い
 

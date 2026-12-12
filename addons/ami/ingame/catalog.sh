@@ -2,7 +2,7 @@
 # AMI のカタログ（見て回るための保存データ。#203）を敷いて保存するスクリプト。
 # v64 の設定（settings.xml.v64）と土台（flat_1024_left.sve）で、work/catalog_game/<PORT>/ の写しを起動し、ingame/catalog.py で棚を敷く。
 # 検証用のフォルダ GAME_DIR には書き込まない。addons/pak128 には AMI の pak だけを入れる（他のアドオンが入ると、カタログが読めなくなる）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh           … 起動して catalog.nut を流す
 #   python -X utf8 ingame/catalog.py --port 47500 [--only 帯の名前] [--side temperate|snow]                       … 動いているゲームに敷く（--coverage は src/ の名前が棚に有るかの確認で、--port もゲームも要らない）
 #   GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh ALL                                                                       … 起動して catalog.py で全部敷き、保存する（SAVE_AS の既定は ami_catalog）

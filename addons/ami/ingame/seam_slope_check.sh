@@ -1,7 +1,7 @@
 #!/bin/bash
 # AMI の線路の、pak128 標準の線路とのつなぎ目（tools/blender/seam_judge.py）と、坂・急坂でのレールの寄り（tools/blender/slope_measure.py）を測る。
 # 見本は ingame/seam_slope.nut（線路の種類ごとに、つなぎ目の 4 か所と、急坂・1 段の坂の十字）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/seam_slope_check.sh
 # 旧描画位置の線路を SIS の新幹線の線路とつなぐとき（#26）: PAK=dist/ami_rail_old.pak に、
 #   TRACKS_LIST="ami_rail_ballast_old ami_rail_concrete_old ami_rail_ladder_old ami_rail_slab_old" REF=SIS_ST_TGbl_E01-999B を足す

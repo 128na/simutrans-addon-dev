@@ -12,7 +12,7 @@ import re
 import subprocess
 import sys
 
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # アドオンのディレクトリの check_lib
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib
 from check_lib import DONOR_DAT, dat_blocks, dat_files  # noqa: E402
 
 

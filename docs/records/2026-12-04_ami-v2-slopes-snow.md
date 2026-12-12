@@ -27,7 +27,7 @@
   - 敷設の失敗は出ませんでした。比べ相手の今の AMI の pak はログに `ami_rail_ballast missing` が出て、今回の画面に並んでいません。
   - 坂 8 つは、`imageup` の 3・6・9・12、`imageup2` の同じ順の番号の絵になりました。
   - 降雪側の絵の番号は、読んだタイル（坂、直線、斜め、曲がり、分岐、近い斜め）で、温暖側より 41 大きい番号でした。
-  - 見本: [温暖](../../addons/ami/v2lab/docs/pr4_game_temperate.png)・[降雪](../../addons/ami/v2lab/docs/pr4_game_snow.png)・[坂](../../addons/ami/v2lab/docs/pr4_game_slope.png)・[坂の 4 倍](../../addons/ami/v2lab/docs/pr4_game_x4.png)
+  - 見本: [温暖](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr4_game_temperate.png?raw=true)・[降雪](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr4_game_snow.png?raw=true)・[坂](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr4_game_slope.png?raw=true)・[坂の 4 倍](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/pr4_game_x4.png?raw=true)
 - ループの時間（40 セル × 夏と雪）: 速いループ 48.0 秒（描く 35.6 秒）、ゲームまで 166.6〜175.5 秒（うち撮る 108.6〜109.3 秒）、`--flat`（夏だけ）26.4 秒。描く段は回によってばらつきます。
 
 ## 推測・未確認事項

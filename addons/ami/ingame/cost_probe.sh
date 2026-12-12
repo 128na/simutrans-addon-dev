@@ -1,6 +1,6 @@
 #!/bin/bash
 # 駅・車庫の建設費の測定（#160）。ゲームを検証用フォルダの写し（work/cost/<PORT>/）で起動し、ingame/cost_probe.nut を流して閉じる。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47300 bash ingame/cost_probe.sh
 # 建てる前後の所持金（float）の差と、純資産（整数）の差を並べて出す。
 PORT=${PORT:?PORT に MCP のポートを指定する}

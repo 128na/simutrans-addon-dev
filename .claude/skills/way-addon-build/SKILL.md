@@ -52,7 +52,7 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 | `addons/ami/blender/render.py` | AMI のプロファイル（`TRACK_PROFILES`。種類ごとの設定は `TRACK_SETTINGS`）と描く対象（`SHEETS`） |
 | `addons/ami/blender/ami_dat.py` | dat の書き出しと値。dat は手で書かない |
 | `addons/ami/blender/addon_config.py` | 判定の道具が読む名前の対応 |
-| `addons/ami/build.py` | makeobj で pak を作る |
+| `addons/ami/pack/build.py` | makeobj で pak を作る |
 | `addons/ami/ingame/sample.nut` | ゲームに敷く見本。先頭の `TRACK` で軌道の種類を選ぶ |
 | `Datum(drop, ground)` | 基準面。`bed`（路盤）と `rail`（走行面）。描画位置のずれは部品ではなく基準面が持つ |
 | `Part` | 部品。基準面・横幅の倍率・材質・形・まとまり（`group`） |
