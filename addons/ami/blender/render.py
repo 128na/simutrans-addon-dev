@@ -708,7 +708,9 @@ R.TRACK_PROFILES[MAGLEV_TUBE_TUNNEL_KEY] = dict(_MAG_TUBE, sheet=f"{catalog.MAGL
 # チューブのカバー（#443）: ガラスの殻（半透明）と輪（不透明）を、3 つの版で描いて tube_glass.py が 1 枚の RGBA にする（tube_cover_sheet）。
 # 本物の版（輪。シート名はカバー）、ガラスの殻だけの版、輪から斜めの枝を除いた版（T字・十字用）。後の 2 つは作業用のシート名で、dat は引かない
 TUBE_GLASS_MAT = ("ami_mag_tube_glass", (0.60, 0.80, 0.92), 0.25, 0.0)  # 照り返しは描画の明るさに出て、tube_glass.py が光の筋にする
-_TUBE_COVER_BASE = dict(R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)], label="T", rise=R.TUBE_RISE)
+# end_from_edge=0: 行き止まりのガラスは閉じた側の辺まで通し、口は開けたままにする（ふたは付けない。手本の iss marine・marine_express と同じ。
+# #655、ユーザーの判断 366）。無いと経路がタイルの中心で始まり、ガラスが途中で切れて、閉じた辺の輪だけが離れて立った
+_TUBE_COVER_BASE = dict(R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)], label="T", rise=R.TUBE_RISE, end_from_edge=0.0)
 TUBE_COVER_GLASS = f"{catalog.MAGLEV_TUBE_COVER}__glass"
 TUBE_COVER_NODIAG = f"{catalog.MAGLEV_TUBE_COVER}__nodiag"
 R.TRACK_PROFILES[_p(catalog.MAGLEV_TUBE_COVER)] = dict(_TUBE_COVER_BASE, sheet=catalog.MAGLEV_TUBE_COVER, track_parts=R.tube_frame_parts(TUBE_FRAME_MAT))
