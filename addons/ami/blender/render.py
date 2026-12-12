@@ -17,7 +17,7 @@
     src/ami_wall_rail_<版>_catenary.png  架線つきの壁の way-object（4 版。center は架線と行き止まりの端の壁だけ）。行の並びは壁と同じ
     src/ami_wall_rail_twin_catenary_<back|front>.png  近い斜めの分け合うタイル用の架線つきの壁の絵（back・front の版で、斜めの梁を短くした）
     src/ami_rail_ballast_elev_<版>.png  高架の版（4 版）の way。基盤の版の絵の下に躯体を足す（橋脚・壁は描かない）
-    src/ami_pier_rail.png     高架の真下の地面に敷く橋脚の way
+    src/ami_pier_rail.png     高架の真下の地面に敷く橋脚の way（直線・坂・分岐は柱をタイルの端に立てる。#659）
     src/ami_pier_rail_gate.png  門型の橋脚の way（柱をタイルの角の近くに立て、直下に道路を通せる）
     src/ami_rail_ballast_bridge.png  橋（欄干なし。床はタイルの幅いっぱいで、壁は way-object を重ねる）。並びは blender-poc の橋と同じ
     src/ami_rail_ballast_tunnel.png  トンネルの坑口（覆いは blender-poc のトンネル、道床・レールは在来線の通常の版）
@@ -595,10 +595,10 @@ def _track_concrete(nm, rgb):
 
 
 TRACK_WALL_SKIN = {R._M_WALL[0]: _track_concrete(*R._M_WALL)}
-# 地際の汚れは材質の高さで掛かる。橋脚の way は地面が z=0、橋の柱は床が z=0 で地面は ELEV_STEPS 段下なので、材質を分ける
-_PIER_DARK = mono_concrete("ami_pier_dark", MONO_PIER_RGB, ground=-R.PIER_FOOT)
+# 地際の汚れは橋脚の way（地面が z=0）だけ。橋の柱は本体が 1 段の絵を高さの段数だけ積むので、汚れを掛けると段ごとの縞になる
+_PIER_DARK = mono_concrete("ami_pier_dark", MONO_PIER_RGB, ground=-R.PIER_FOOT, grime_flat=True)
 TRACK_PIER_SKIN = {R._M_PIER[0]: _PIER_DARK}
-_BRIDGE_PIER_SKIN = {R._M_PIER[0]: mono_concrete("ami_bridge_pier_dark", MONO_PIER_RGB, ground=-R.ELEV_STEPS * R.H - R.PIER_FOOT)}
+_BRIDGE_PIER_SKIN = {R._M_PIER[0]: mono_concrete("ami_bridge_pier_dark", MONO_PIER_RGB)}
 # 門型の橋脚の柱と梁の材質の名前（sheetlib の _gate_parts の角・辺。斜めの片持ちの梁は角の名前）
 TRACK_GATE_SKIN = {f"{spec[0]}_{k}": _PIER_DARK
                    for spec, keys in ((R._M_PIER_POST, ("c", "ne", "nw", "se", "sw")),

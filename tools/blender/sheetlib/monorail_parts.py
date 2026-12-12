@@ -56,9 +56,10 @@ MONO_GRIME_SPAN = 3.5   # 部品の座標（高さ 1 単位 ≈ 7.8px）
 MONO_SNOW_RGB = (0.92, 0.94, 0.97)
 
 
-def mono_concrete(name, rgb, ground=None):
-    """モノレールのコンクリートの材質を返す関数。ground（柱の下端の高さ）を渡すと地際の汚れを掛ける"""
-    grime = {} if ground is None else dict(grime=MONO_GRIME, grime_z=(ground, ground + MONO_GRIME_SPAN))
+def mono_concrete(name, rgb, ground=None, grime_flat=False):
+    """モノレールのコンクリートの材質を返す関数。ground（柱の下端の高さ）を渡すと地際の汚れを掛ける。
+    grime_flat は汚れの高さを坂を当てる前の高さにする（tiled_concrete_material）"""
+    grime = {} if ground is None else dict(grime=MONO_GRIME, grime_z=(ground, ground + MONO_GRIME_SPAN), grime_flat=grime_flat)
     return lambda: tiled_concrete_material(name, rgb, MONO_AMP, MONO_GRAIN, rough=0.9, tint=MONO_TINT, **grime)
 
 
