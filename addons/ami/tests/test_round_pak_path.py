@@ -16,7 +16,7 @@ with mock.patch.dict(os.environ, {"AMI_FAMILY": "rail_ballast"}):   # round.py ã
 class PakPathTest(unittest.TestCase):
     def rel(self, family, **kwargs):
         with mock.patch.object(ami_round, "FAMILY", family):
-            return os.path.relpath(ami_round.pak_path("1", **kwargs), ami_round.ROOT).replace(os.sep, "/")
+            return os.path.relpath(ami_round.pak_path("1", **kwargs), AMI).replace(os.sep, "/")
 
     def test_default_is_untracked_work_dir(self):
         self.assertEqual(self.rel("rail_ballast"), "work/rounds/ami_round1.pak")

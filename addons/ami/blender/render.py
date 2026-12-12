@@ -49,7 +49,6 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
 AMI_DIR = os.path.dirname(_HERE)
-sys.path.insert(0, AMI_DIR)
 import catalog  # noqa: E402
 import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import run_checks  # noqa: E402  対象の引数の確かめ（#573）

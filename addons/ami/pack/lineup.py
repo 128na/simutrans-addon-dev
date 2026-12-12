@@ -19,7 +19,7 @@ import tempfile
 import unicodedata
 
 from build import KINDS, belongs
-import catalog  # build が blender/ を import の探す先に入れる
+import catalog  # build が blender/ を import の探す先に入れる（下の check_lib も同じ）
 from check_lib import DONOR_DAT, dat_blocks, dat_files
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ

@@ -1,5 +1,5 @@
 # check_cells.py が許す、空のセルを指す絵の種類（物: 層・季節ごとの絵のキー…）。意図して描かない向き・坂・層。
-# python -X utf8 check_cells.py --update で書き直し、差分を読んでからコミットする（手で直さない）。
+# python -X utf8 checks/check_cells.py --update で書き直し、差分を読んでからコミットする（手で直さない）。
 ami_crossing_rail_ballast_canal: front_openimage[ew][0] front_openimage[ew][1] front_openimage[ns][0] front_openimage[ns][1]
 ami_crossing_rail_concrete_canal: front_openimage[ew][0] front_openimage[ew][1] front_openimage[ns][0] front_openimage[ns][1]
 ami_crossing_rail_ladder_canal: front_openimage[ew][0] front_openimage[ew][1] front_openimage[ns][0] front_openimage[ns][1]

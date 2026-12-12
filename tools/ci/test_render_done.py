@@ -118,6 +118,11 @@ class RenderDoneTest(unittest.TestCase):
             put(root, name, "b" + name)
             self.assertFalse(self.done(), name)
 
+    def test_entry_in_subfolder_counts_each_file_once(self):
+        put(self.addon, "blender/refine/round.py", "a")
+        files = render_done.input_files(self.addon, "blender/refine/round.py", self.tools, "")
+        self.assertEqual(len(files), len(set(files)))
+
     def test_tools_that_do_not_draw_are_not_in_the_key(self):
         # 描く処理が import しない道具（比べ・枠・控え。#603）を直しても「済み」は残る。import する物（直接・sheetlib 経由）は失効する
         put(self.addon, "blender/render.py", "import sheet_settings\nfrom sheetlib import core\n")
