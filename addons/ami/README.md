@@ -294,6 +294,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 ## 導入と検証
 
 ゲームでの確認は、検証用のフォルダ（`addon_check`。親フォルダの `AGENTS.md`）の写しを OTRP（v64）で起動し、MCP のスクリプトを流す。`ingame/` のスクリプトの起動・停止は `ingame/game_lib.sh` の共通の関数で、実行ファイル・地図・設定の既定は v64（`sim-WinGDI64-OTRPv64.exe`・`flat_512_left_v64.sve`・`settings.xml.v64`）。`GAME_DIR` は必ず渡し（絶対パスを既定に持たない）、`PORT` は作業ごとに割り当てられた範囲の中を渡す。
+ゲームは最小化して起動し、使っている窓から最前面を奪わない（`ingame/launch_min.py`。撮影と MCP は最小化のまま動く。#654、本体の癖は [`script-api.md`](../../docs/reference/script-api.md) の 6 章）。開いたままのゲームを画面で見るときは、タスクバーから戻す。`GAME_KEEP=1` を付けると、今までどおり画面に出して起動し（最前面に出る）、終わりに閉じるスクリプトでも閉じない。
 makeobj は本家と同じもの（60.12）なので、ふだんの確認は OTRP だけで行う。配る pak の本家 125.0.1 での読み込みは、配る前にユーザーが確かめる（スクリプトが使えない。ACCEPTANCE の 6-4）。
 
 ```bash
