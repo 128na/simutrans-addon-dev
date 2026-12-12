@@ -1510,15 +1510,55 @@ def _pier_spots(name, c, d):
     return [c + k, c - k]
 
 
+# 端に立てる脚（pier_sheet の end_legs。AMI #659）の切り口に下から敷く写しのずらし（画素。奥の側へ）。半透明の画素を捨てるので、
+# 隣のタイルの半分との間に 1px のすき間が出る。値は pak256 が同じ直しに使う値（pak256 #499）で、128 でも同じ値で線が消えた
+_PIER_UNDER_SHIFT = {"x": -2, "y": 2}  # 経路の向き → 横（縦は上へ 1）
+
+
+def _pier_exits(name, d):
+    """端に立てる脚の形を作る、セルのつながる辺。斜め（近い斜めを含む）と 1 タイルは空（中央の柱のまま）"""
+    if name.startswith("up"):
+        return "ns" if abs(d.y) > abs(d.x) else "ew"
+    return name if set(name) <= set("nsew") else ""
+
+
+def _pier_end_cell(cname, exits, slope, datums, cy, top, across):
+    """端に立てる脚のセル（AMI #659）: つながる辺に沿う向きの長さが半分の脚（隣のタイルの半分と合わさって境に 1 本になる）。
+    行き止まりは閉じた端にも全部の長さの脚。中央の柱は置かない。
+    柱は基準面で動かさず（地面の菱形とずれて下端が欠ける）上端だけを同じ分下げ、下端は地面の高さで止める（pak256 #499）"""
+    top -= datums["bed"].drop / (PX_PER_UNIT * math.sin(math.radians(60)))
+    half = TILE / 2
+    dirs = {"n": Vector((0, 1)), "s": Vector((0, -1)), "e": Vector((1, 0)), "w": Vector((-1, 0))}
+    legs = [(dirs[e] * (half - PIER_SIZE / 4), dirs[e], PIER_SIZE / 2) for e in exits]
+    closed = [(-dirs[exits] * (half - PIER_SIZE / 2), -dirs[exits], PIER_SIZE)] if len(exits) == 1 else []
+
+    def render(part, name):
+        clear_models()
+        for c, d, size in part:
+            ob = mesh_object("pier", *box(c.x, c.y, top / 2, size, across, top, rot=math.atan2(d.y, d.x)), material(*_M_PIER))
+            _pier_place(ob, FLAT, name, slope)
+        return _pier_cell(name, slope, cy)
+
+    path = render(legs + closed, cname)
+    img = load_rgba8(path).copy()
+    for axis, dx in _PIER_UNDER_SHIFT.items():
+        part = [g for g in legs if (abs(g[1].x) > abs(g[1].y)) == (axis == "x")]
+        if part:
+            under = np.roll(load_rgba8(render(part, f"{cname}_{axis}")), (-1, dx), axis=(0, 1))
+            img = np.where(img[..., 3:4] > 0, img, under)
+    save_rgba(path, img)
+    return path
+
+
 def pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anchor=128 * SCALE + BALLAST_DY, cy=GROUND_CY, top_drop=0.0,
-               diag_k=1.0, style="track", mat_skin=None):
+               diag_k=1.0, style="track", mat_skin=None, end_legs=False):
     """橋脚の way のシート（中身は _pier_sheet）。mat_skin（無くてよい）は描くあいだだけの材質の名前による差し替え（road_sheet と同じ）"""
     with named_materials(mat_skin):
-        _pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style)
+        _pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, end_legs)
 
 
 def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anchor=128 * SCALE + BALLAST_DY, cy=GROUND_CY, top_drop=0.0,
-                diag_k=1.0, style="track"):
+                diag_k=1.0, style="track", end_legs=False):
     """高架の真下の地面のタイルに敷く、橋脚の way のシート（AMI。ADR 0003）。セルの位置は線路の way と同じ（行 0〜3）。
     柱は経路の中ほど（直線・行き止まり・T字・十字はタイルの中心、斜めは斜めの部分の中ほど）の下に、線路を横切る向きに長く立つ。
     T字・十字は通り抜ける線（T字）・南北の線（十字）の向き。近い斜めの分け合うタイル（close1・close2）は 2 本の柱。
@@ -1528,13 +1568,18 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
     持ち分は地面の菱形を上へ PIER_RISE 行広げた範囲で、輪郭の半透明の画素は捨てる（高さのある部品の層と同じ）。
     anchor・cy は絵の基準位置と持ち分の菱形の中心（既定は線路の way と同じ。道路用の橋脚は道路の ROAD_CY）、
     top_drop は上端を下げる量（道路の高架は基盤を路面の板の下へ ROAD_BASE_DROP 下げてあり、躯体の下面もその分低い）。
-    diag_k は斜め（近い斜めを含む）の柱の横切る向きの長さの倍率（道路は斜めの幅が直線の 1/√2）。style はアイコンの背景"""
+    diag_k は斜め（近い斜めを含む）の柱の横切る向きの長さの倍率（道路は斜めの幅が直線の 1/√2）。style はアイコンの背景。
+    end_legs が真なら、直線・坂・行き止まり・T字・十字は柱をタイルの端に立てる（_pier_end_cell。AMI #659）"""
     top, bottom = _pier_top_bottom()
     top -= top_drop
     set_anchor(anchor)  # 線路の way と同じ（dat のオフセット -64,-32）
     cells = {}
     for pos, (name, piers, slope) in _pier_jobs().items():
         clear_models()
+        exits = _pier_exits(name, piers[0][1]) if end_legs else ""
+        if exits:
+            cells[pos] = _pier_end_cell(f"{sheet}_{name}", exits, slope, datums, cy, top, across)
+            continue
         ac = across * (diag_k if name.startswith(("diag_", "close")) else 1.0)
         for c, d in ((s, d) for c0, d in piers for s in _pier_spots(name, c0, d)):
             ob = mesh_object("pier", *box(c.x, c.y, (top + bottom) / 2, PIER_SIZE, ac, top - bottom, rot=math.atan2(d.y, d.x)),

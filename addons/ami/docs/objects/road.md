@@ -42,7 +42,7 @@
 - 雪: 車道は除雪されて夏と同じ（路面・白線・走行跡）。路側の白線の外から路肩に雪が積もり、白線の内側をまだらの雪でぼかす（blender-poc の道路と同じ `snow` の部品）
 - 精細化（#56。ラウンド 1〜4 で試し、ラウンド 3 を本番に入れた。2026-11-20、ユーザーの決定。ラウンド 4 の明るい路面はリアルだが色があせて見えた）: 設定は `blender/render.py` の「道路一式の質感」で、道路 3 種とその版・道路の壁・道路用の橋脚・歩道にだけ渡す（`sheetlib` の既定は blender-poc・在来線・スラブ軌道と共通なので変えない）。決め方は `docs/records/2026-11-20_ami-road-refine-round1.md`〜`round3.md`、入れ方は `2026-11-20_ami-road-refine-production.md`
   - 路面: 照り返しを切り（生活道路・一般道路。前は空の色の映り込みが明るさの大半で、色とまだらが効かなかった）、2 色を明るくして平均から 1.4 倍離し、色の段を 0.47〜0.53 に狭めて 1 画素の骨材の粒を出す（iss の路面と同じ描き方）。走行跡の寄せ具合は半分（高速道路は 4 分の 1）で、明るい縞でなくかすかな帯にする（`asphalt_skin` の `ramp`・`wear_t`）
-  - コンクリート（壁・基盤・高架の躯体・橋脚・坑口の躯体）: 元の色を中心に ±12% のまだら（Scale 25）で、打ち放しの肌を出す。形を作る関数の中で材質を作るので、材質の名前で差し替える（`road_sheet`・`tunnel_sheet`・`pier_sheet` の `mat_skin`）
+  - コンクリート（壁・基盤・高架の躯体・橋の柱・坑口の躯体。道路の橋脚の way は #659 でモノレールの柱の材質に替えた）: 元の色を中心に ±12% のまだら（Scale 25）で、打ち放しの肌を出す。形を作る関数の中で材質を作るので、材質の名前で差し替える（`road_sheet`・`tunnel_sheet`・`pier_sheet` の `mat_skin`）
   - 雪の歩道・縁石と路肩の雪: 地面の雪に合わせ、青みの色（0.88・0.86・0.97）を中心に ±10% のまだらと発光 0.15（`road_sheet` の `snow_skin`、`sidewalk_sheet` の `snow`）。一色の雪では、地面の雪の上に灰色の板が置いてあるように見えた
   - 歩道の敷石: 灰色の敷石と暗い目地（`sidewalk_sheet` の `paving`。Brick テクスチャ、約 6 x 3px）。前は緑がかったまだらで、草地か砂利に見えた
 - 汚れ: 走行跡（車輪の通る所が磨かれた明るい帯）と油の帯。交差点は右左折の経路にも付ける（blender-poc と同じ）
@@ -92,7 +92,7 @@
 - 行き止まりの白線: 基盤の版・高架の版（壁を way-object に分ける版）は、行き止まりの白線を端の壁の内側の面で止める（`sheetlib` の `road_sheet`）。タイルの辺まで引いていたときは、壁と別に描いた way の絵で白線の端が端の壁の下の縁から 1px 出て、高架の行き止まり（区画 WV3）の手前の端の壁の下に明るい点が並んだ（`docs/road_GE_WV3_end_dot_before.png`・`_after.png`。4 倍。2026-11-19）
 - 高架の 4 版（`<道路>_elev_<版>`、`system_type=1`）: 床（路面と基盤）と躯体だけで、橋脚と壁は描かない。基盤と躯体は路面の板の下へ `ROAD_BASE_DROP`（0.05）下げる。カーブは基盤の版と同じくカーブのセルに描く（斜めのセルのままだと、高架の複線の直角の曲がりに三角の穴が開き、下の地面と橋脚が見えた。`docs/road_layout_elev_pair_corner_before.png`・`_after.png`）。近い斜めは線路の高架と同じく way が 2 本で、`twin` の壁が合う（`docs/road_layout_elev_twin_zoom.png`）
 - 道路用の橋脚（`ami_pier_road`。判断 3、waytype は確定。2026-11-19、ユーザーの決定）: waytype は線路用と同じ `tram_track`。iss の橋脚は全部 `tram_track` で、道路専用の橋脚は無い（`../refs/iss/src/util/pier/ground/pier.dat` の `iss_wsg_pier1`〜`6`）。本体は `track` の `system_type=7` として読むので（`../simutrans` の `descriptor/reader/way_reader.cc`）、道路のタイルに平行でも直交でも重ねて敷け、踏切は作られない。見本の区画 P で、pak128 の `Road_050`・AMI の道路と同じタイルに way 2 本で置けることと、地上の線路が横切るタイルでは線路とつながる（線路用の橋脚と同じ）ことを、スクリプトでタイルの中身を読んで確かめた
-  - 形: 道の全幅を横切る柱（`ROAD_PIER_ACROSS` = 両側の壁の外の面の間。斜めは 1/√2）。上端は道路の高架の躯体の下面（`pier_sheet` の `top_drop`）。絵の位置は道路と同じ `ROAD_CY`
+  - 形: 道の全幅を横切る柱（`ROAD_PIER_ACROSS` = 両側の壁の外の面の間。斜めは 1/√2）。上端は道路の高架の躯体の下面（`pier_sheet` の `top_drop`）。絵の位置は道路と同じ `ROAD_CY`。柱をタイルの端に立てる形と色は線路の橋脚と同じ（#659。[線路の「高架と橋脚の作り」](rail.md)。道路一式のコンクリートではなく、モノレールの柱の材質）
 - 橋（`<道路>_bridge`）: 欄干を描かず、`single` の壁の way-object を重ねる（線路の橋と同じ）。床・躯体の高さは高架にそろえ、橋脚は道路用の橋脚と同じ全幅の柱を全部のタイルに立てる
   - 桁（POC の C6、判断 2、見せ方は確定。2026-11-19、ユーザーの決定）: iss の都市高速の橋（`../refs/iss/src/bridge/road/bridge.dat` の `iss_br_0120_bridge1`）と同じく、床の縁の下に青い鋼の帯を見せる。基盤と、その下の桁（`ROAD_GIRDER_D`）を青くし、壁の外の面まで出す（躯体のように内へ下げない）。iss の帯は 256px のセルで 4px（`../refs/iss/release/pak128/bridge/road/0120_bridge1.png` の南北のセル。2026-11-19 に測った）で、AMI も約 4px（`docs/road_bridge_girder_zoom.png`。4 倍）
   - 橋の上の way: 橋の道具を引いて架けると、橋の上の way は本体が選ぶ（橋の速さ以下で一番速い、平地の道路。`../simutrans` の `simtool.cc` の `tool_build_bridge_t::do_work` と `bauer/wegbauer.cc` の `weg_search`）。同じ速さの道路が複数あると、どれになるかは決まらない（見本では、一般道路の橋に blender-poc の `bpoc_expressway_wall_back` が載った）。道路の端のタイルを 1 回押して架けると、その道路が載る（`bauer/brueckenbauer.cc`）。橋の上の way は後から道路を敷いても替わらない。見本は端を押す形（`build_bridge_at`）で架ける
