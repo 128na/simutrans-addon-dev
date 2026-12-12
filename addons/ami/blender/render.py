@@ -118,7 +118,34 @@ _REPLACE = {
 # 2×2 の格子とずれて、むらのある粒になった）から 16 本にし、位置を辺から半ピッチから辺の上へ動かした（#89、2026-11-21、ユーザーの決定。
 # 記録 docs/records/2026-11-21_ami-half-zoom-grain.md）
 SLEEPER_PITCH = dim("rail.sleeper_pitch", 10 / 16)
-SLEEPER_FIRST = R.PATH_EXT % SLEEPER_PITCH
+
+
+def _sleeper_fit(path, pitch, phase=0.0):
+    """経路 path に置くまくらぎの (間隔, 経路の始点から最初の 1 本まで)。phase は通り抜ける直線で、タイルの辺から 1 本目までの距離（#658）。
+    始点から数えると隣の直線とそろわない経路は、タイルの辺から数える: 行き止まり（片方の端だけがタイルの中）は開いた側の辺から
+    直線と同じ間隔で、斜め（どちらの端もタイルの外）は辺から辺までを整数本に割る。ほかの経路は今までどおり始点から数える。
+    行き止まりのレールの末端に 1 本来るのは、今の寸法では辺から末端まで（7.5）が間隔の倍数だから（END_FROM_EDGE か間隔を変えると離れる）。"""
+    if len(path) == 2:
+        inner = [R._inner(p) for p in path]
+        d = path[1] - path[0]
+        s0, s1, _ = R._tile_span(path)
+        if inner[0] != inner[1]:
+            first = ((s1 - phase) if inner[0] else (s0 + phase)) % pitch
+            return pitch, 0.0 if pitch - first < 1e-4 else first
+        if not inner[0] and abs(d.x) > 1e-3 and abs(d.y) > 1e-3:
+            fit = (s1 - s0) / max(1, round((s1 - s0) / pitch))
+            return fit, (s0 + phase * fit / pitch) % fit
+    return pitch, (R.PATH_EXT + phase) % pitch
+
+
+def _sleeper_shape(path, k):
+    return R.sleeper_shape(*_sleeper_fit(path, SLEEPER_PITCH))(path, k)
+
+
+def _sleeper_rust_shape(path, k):
+    return R._sleeper_patch_shape(R.RAIL_IN - 0.16, R.RAIL_OUT + 0.16, *_sleeper_fit(path, SLEEPER_PITCH))(path, k)
+
+
 SLEEPER_RGB = ((0.66, 0.65, 0.62), (0.78, 0.77, 0.74))
 # レール: 側面を暗いさび色の 1px にし（幅 0.14、高さは元の 0.30）、頭頂面に車輪で磨かれた明るい帯を載せる（ラウンド 2・3）
 RAIL_IN, RAIL_OUT, RAIL_Z1 = dim("rail.in", 0.41), dim("rail.out", 0.55), dim("rail.top", 0.30)
@@ -171,9 +198,8 @@ _BALLAST_SECTION = [(-_BALLAST_BOTTOM, 0.0), (_BALLAST_BOTTOM, 0.0), (BALLAST_SH
 _BALLAST_REPLACE = dict(
     _REPLACE,
     ballast=dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_BALLAST_SECTION)),
-    sleeper=dataclasses.replace(_old["sleeper"], shape=R.sleeper_shape(SLEEPER_PITCH, SLEEPER_FIRST)),
-    sleeper_rust=dataclasses.replace(_old["sleeper_rust"], shape=R._sleeper_patch_shape(
-        R.RAIL_IN - 0.16, R.RAIL_OUT + 0.16, SLEEPER_PITCH, SLEEPER_FIRST)),
+    sleeper=dataclasses.replace(_old["sleeper"], shape=_sleeper_shape),
+    sleeper_rust=dataclasses.replace(_old["sleeper_rust"], shape=_sleeper_rust_shape),
     railL=R.Part("railL", "rail", "gauge", _rail_mat, _rail_shape(-1)),
     railR=R.Part("railR", "rail", "gauge", _rail_mat, _rail_shape(1)),
     **{_n: R.Part(_n, _old[_n].datum, _old[_n].width, _m, _lifted(_REPLACE.get(_n, _old[_n]).shape, EMBED_TOP - R.BALLAST_H),
@@ -217,7 +243,6 @@ _CONC_SKIN = dict(_BALLAST_SKIN, ballast=_CONC_BED, ballast_fill=_CONC_BED)
 # 粒にならない（#89 で内側の縁を 0.23 → 0.30。梁の間が約 1.65px だと、縁が 1 画素ごとに明暗に割れた）
 LADDER_BEAM = (dim("rail.ladder_beam_in", 0.30), dim("rail.ladder_beam_out", 0.73))
 LADDER_TIE_PITCH = 2.5        # 継材の間隔（タイル 1 辺 10 に 4 本）
-LADDER_TIE_FIRST = (R.PATH_EXT + LADDER_TIE_PITCH / 2) % LADDER_TIE_PITCH
 LADDER_TIE_W = 0.2            # 継材の線路に沿う幅（約 1.4px。本物の鋼管は 1px 未満）
 LADDER_TIE_RGB = ((0.50, 0.50, 0.50), (0.58, 0.58, 0.58))  # 継材（鋼管の灰）。暗い帯の上で明るく見える
 LADDER_GAP_RGB = ((0.10, 0.10, 0.10), (0.16, 0.16, 0.16))  # 梁の間の暗い帯（赤みを足さない）
@@ -230,12 +255,22 @@ def _beam_shape(path, k):
     return R.merge([R.sweep(path, [(s * a, _BEAM_Z0), (s * b, _BEAM_Z0), (s * b, _BEAM_Z1), (s * a, _BEAM_Z1)][::s]) for s in (1, -1)])
 
 
+def _ties(path):
+    """経路 path に渡す継材の (位置, 向き角)。直線と同じく辺から半ピッチの位置で、行き止まり（片方の端だけがタイルの中）は
+    レールの末端にも 1 本置く（末端の手前は半ピッチに詰まる。#658、2026-12-12、ユーザーの判断 384）。"""
+    ties = R.along(path, *_sleeper_fit(path, LADDER_TIE_PITCH, LADDER_TIE_PITCH / 2))
+    if len(path) == 2 and R._inner(path[0]) != R._inner(path[1]):
+        d = path[1] - path[0]
+        ties.append((path[0] if R._inner(path[0]) else path[1], math.atan2(d.y, d.x)))
+    return ties
+
+
 def _tie_shape(path, k):
     z0 = _GAP_Z + 0.0015  # 暗い帯の上から梁の上面まで
     if z0 >= _BEAM_Z1:  # 道床（rail.ballast_h）を梁の上面まで上げると継材は埋まる（高さが負の箱を作らない）
         return None
     boxes = [R.box(p.x, p.y, (z0 + _BEAM_Z1) / 2, LADDER_TIE_W, (LADDER_BEAM[0] + 0.05) * 2 * k, _BEAM_Z1 - z0, rot=ang)
-             for p, ang in R.along(path, LADDER_TIE_PITCH, LADDER_TIE_FIRST)]
+             for p, ang in _ties(path)]
     return R.merge(boxes) if boxes else None
 
 
@@ -1035,7 +1070,8 @@ MARKING_ISLAND = lambda: R.noisy_material("ami_marking_island", (0.19, 0.19, 0.1
 _marking_isle = lambda nm, spec: lambda: R.noisy_material(nm, spec()[0], spec()[1], scale=spec()[2], rough=0.95)
 MARKING_ISLE = (lambda: R.material("ami_marking_isle_curb", (0.55, 0.55, 0.53), 0.9),
                 _marking_isle("ami_marking_isle", lambda: EMBANKMENT_GRASS), _marking_isle("ami_marking_isle_snow", lambda: EMBANKMENT_SNOW))
-MARKING_COLOR_ARGS = {"roundabout": dict(accent=MARKING_ISLAND, isle=MARKING_ISLE),
+MARKING_COLOR_ARGS = {"lane6_m": dict(isle=MARKING_ISLE), "junction6_m": dict(isle=MARKING_ISLE),  # 6 車線の分離帯（#657）
+                      "roundabout": dict(accent=MARKING_ISLAND, isle=MARKING_ISLE),
                       "paving_red": dict(paving=_marking_color("red"), wear=_marking_faded("red")),
                       "paving_blue": dict(paving=_marking_color("blue"), wear=_marking_faded("blue")),
                       "paving_green": dict(paving=_marking_color("green"), wear=_marking_faded("green")),

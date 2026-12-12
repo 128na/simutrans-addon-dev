@@ -14,7 +14,7 @@
                  iss の intersection2-2 と同じ）
   lane6_m:       6 車線（#189。3 タイル）の真ん中のタイル（分離帯）の直線。外のタイルの直線は lane4、中心の角は junction4_in の曲がりを使う
   junction6_in・junction6_out: 6 車線の腕の入る側・出る側の外の列。行き止まり = 2 マス目、T字 = 1 マス目（欠ける向きが外の側）
-  junction6_m:   6 車線の腕の真ん中の列（右折車線）。行き止まり = 2 マス目、T字 = 1 マス目（欠ける向きが交差点の側）
+  junction6_m:   6 車線の腕の真ん中の列（右折車線と分離帯）。行き止まり = 2 マス目、T字 = 1 マス目（欠ける向きが交差点の側）
   junction4_c:   4 車線どうしの中心の 4 枚（曲がり = 中心の角の縁石と、4 枚が接する角の中心の印の 1/4。#313）。ふつうの十字の中心は
                  junction4_in の代わりにこれで敷き直す（junction4_in の曲がりは 6 車線の中心の角にも使うので、印を持たない）
   junction6_c:   6 車線の中心 3×3 の角を除く 5 枚（辺の 4 枚 = 行き止まり、中央 = 十字）。タイル全面の路面と、中央の中心の印
@@ -26,8 +26,11 @@
 腕の 3 車線の幅の区間と中心を路側線まで覆う（MARKING_W2_PAVE。_wide_pave）。
 位置と幅は道路の白線（road_parts の EDGE_LINE・LINE_W・LINE_TOP・EDGE_CORNER_R・CENTER_DASHES）に合わせる。停止線（MARKING_STOP_U）は横断歩道の手前に置く。
 雪の絵は持たない（車道は除雪した想定で、路面・白線は夏と同じ。路肩の雪は下の道路の絵。dat は雪の絵に夏のセルを使う）。坂は lane4・lane6_m だけ。
+例外は marking_kinds.SNOW_KINDS（交差点の腕の 2 マス目の帯の雪と、6 車線の分離帯の雪）。
+6 車線の分離帯（lane6_m・junction6_m。#657）は、コンクリの縁と芝の板（雪の絵は白い雪）。腕では右折車線を避けて出る側の半分へ細くなって寄り、
+停止線の手前で丸く終わる。交差点の中心の 3×3 には置かない。
 曲がりと斜め（#564）は、lane4・lane6_a/b/m・paving_*・center_yellow だけが持つ（直線の絵を円弧・斜めの直線に沿わせる。_bend_jobs。
-junction*_ は交差点の中心の絵なので変えない）。雪の絵は夏と同じ（6 車線の曲がり・斜めは路面を全面黒にし、分離帯の雪は出さない。MARKING_LANE6_FILL）。
+junction*_ は交差点の中心の絵なので変えない）。6 車線の曲がりの円弧の外の地面は、路面を全面黒にする（MARKING_LANE6_FILL）。
 """
 import functools
 import inspect
@@ -120,7 +123,12 @@ MARKING_W6_TILE = 2 * MARKING_HALF                 # 10 外のタイルの中心
 MARKING_W6_EDGE = MARKING_W6_TILE + EDGE_LINE      # 13.37 外の路側線
 MARKING_W6_INNER = MARKING_W6_TILE - EDGE_LINE     # 6.63 外のタイルの内の線（B と境の帯 C のあいだ）
 MARKING_W6_MEDIAN = EDGE_LINE                      # 3.37 境の帯 C と分離帯のあいだの路側線
-MARKING_W6_CURB = EDGE_LINE / 2                    # 1.685 分離帯の縁（真ん中のタイルの直線）
+MARKING_W6_CURB = EDGE_LINE / 2                    # 1.685 分離帯の外の縁（分離帯の半幅）
+# 分離帯の板（#657。ラウンドアバウトの中心の島と同じ作りで、コンクリの縁と芝）。車両が埋まって見えないよう、島より低い
+MARKING_MEDIAN_CURB_W = 0.4                        # コンクリの縁の幅（ラウンドアバウトの島の縁 MARKING_RA_ISLE と同じ）
+MARKING_MEDIAN_CURB_Z = (0.0, 0.045)
+MARKING_MEDIAN_GRASS_Z = (0.0, 0.055)              # 芝（雪の絵は雪）。コンクリより少しだけ上
+MARKING_MEDIAN_END = 0.15                          # 腕の分離帯の先（丸い端）と停止線のすき間
 
 # 路面の色と黄色の中央線（AMI #313。iss の util/road_misc の pav_*・line の作りを、ADR 0012 の路面ごと描く表示で作る）:
 #   paving_<色>: 色の舗装。路面（marking_sheet の paving に色の材質を渡す）は lane4 と同じ ±MARKING_PAVE_IN の内（外の路肩と路側線は下の道路）。
@@ -203,6 +211,9 @@ def _grow(poly, d, big=30.0):
     return out
 
 
+_PLAN_LAYERS = ("polys", "paves", "snows", "accents", "wears", "curbs", "grasses")  # _Plan の多角形の並び（曲げるときに全部を写す）
+
+
 class _Plan:
     """白線の多角形を (u, v) で集める。emit で、向き a のタイルへ横位置をずらし、切り抜いて板にする"""
 
@@ -212,6 +223,8 @@ class _Plan:
         self.snows = []
         self.accents = []
         self.wears = []
+        self.curbs = []
+        self.grasses = []
         self.ra = None   # ラウンドアバウトのタイル (tx, ty, 雪の絵か)。_ra_tile が入れ、emit が _ra_extras に渡す
 
     def accent(self, u0, u1, v0, v1):
@@ -289,10 +302,6 @@ class _Plan:
         for c in centers:
             self.quad(*span, c - w, c + w)
 
-    def snow(self, u0, u1, v0, v1):
-        """雪の板（長方形。雪の絵だけ。下の道路の中央線を隠して雪を見せる）"""
-        self.snows.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
-
     def snow_poly(self, pts):
         """雪の板（凸の多角形。導流帯の三角など。雪の絵だけ）"""
         self.snows.append(list(pts))
@@ -301,11 +310,36 @@ class _Plan:
         """路面の板（凸の多角形）"""
         self.paves.append(list(pts))
 
+    def median(self, prof, nose=False):
+        """分離帯（#657）: prof = [(u, v の下の縁, v の上の縁), ...]（u の昇順）の形のコンクリの板と、縁の幅だけ内の芝の板。
+        区間ごとに凸の四角に分ける。nose は u の大きい側の端を半円に丸める"""
+        def strip(inset):
+            pts = [(u, a + inset, b - inset) for u, a, b in prof]
+            if not nose:
+                return pts
+            end, lo, hi = prof[-1]
+            mid, r = (lo + hi) / 2, (hi - lo) / 2
+            pts = [p for p in pts[:-1] if p[0] < end - r] + [(end - r, lo + inset, hi - inset)]
+            for i in range(1, 9):
+                t = math.pi / 2 * i / 8
+                half = (r - inset) * math.cos(t)
+                pts.append((end - r + (r - inset) * math.sin(t), mid - half, mid + half))
+            return pts
+
+        for out, inset in ((self.curbs, 0.0), (self.grasses, MARKING_MEDIAN_CURB_W)):
+            pts = strip(inset)
+            for (u0, a0, b0), (u1, a1, b1) in zip(pts, pts[1:]):
+                q = [(u0, a0), (u1, a1), (u1, b1), (u0, b0)]
+                if abs(_area(q)) > 1e-6:
+                    out.append(q)
+
     def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None, isle=None, bleed=0.0):
         """向き a（単位ベクトル。None なら (u, v) をそのまま (x, y) とする）のタイルへ、横位置を voff だけずらして
         （タイルの v = V - voff）、タイルの範囲で切り抜いて板にする。pave_mat が有れば路面の板も、accent_mat が有れば色の板も、
         wear_mat が有れば色の舗装の走行跡の板（色の板と同じ高さ）も作る。bleed > 0 なら、タイルの辺に届く路面の板の頂点を bleed だけ外へ
-        出す（隣のタイルの路面との境目に、下の道路の雪の白がすき間から透けて、細い白線に見えるのを防ぐ。#593）"""
+        出す（隣のタイルの路面との境目に、下の道路の雪の白がすき間から透けて、細い白線に見えるのを防ぐ。#593）。分離帯の板も同じ幅だけ
+        タイルの外へ残す（斜めで、隣のタイルの路面が分離帯の上に黒い線を引かないように。#657）。isle は分離帯の (コンクリ, 芝) の材質
+        （ラウンドアバウトでは中心の島の組）。雪の絵（snow_mat がある）の分離帯は、芝の代わりに snow_mat"""
         if self.ra is not None:
             _ra_extras(self.ra, snow_mat, slush, isle)
         box = (((1, 0), MARKING_HALF), ((-1, 0), MARKING_HALF), ((0, 1), MARKING_HALF), ((0, -1), MARKING_HALF))
@@ -319,6 +353,9 @@ class _Plan:
             layers.append(("marking_accent", self.accents, accent_mat, MARKING_ACCENT_Z))
         if wear_mat is not None and self.wears:
             layers.append(("marking_accent", self.wears, wear_mat, MARKING_ACCENT_Z))
+        if isle is not None and self.ra is None:
+            layers.append(("marking_curb", self.curbs, isle[0], MARKING_MEDIAN_CURB_Z))
+            layers.append(("marking_grass", self.grasses, isle[1] if snow_mat is None else snow_mat, MARKING_MEDIAN_GRASS_Z))
         if snow_mat is not None and self.snows:
             # 雪の板の縁のぼかし（#197）: 板を縦（v）に広げた帯を、外が暗く内が明るい順に下から重ねる（slush は外 → 内の (広げる幅, 材質)）
             for i, (d, sm) in enumerate(slush or ()):
@@ -327,7 +364,7 @@ class _Plan:
                                (MARKING_SNOW_Z[0], zt)))
             layers.append(("marking_snow", self.snows, snow_mat, MARKING_SNOW_Z))
         for tag, polys, m, z in layers:
-            margin = bleed if tag == "marking_pave" else 0.0
+            margin = bleed if tag in ("marking_pave", "marking_curb", "marking_grass") else 0.0
             for i, pts in enumerate(polys):
                 pts = [(u, v - voff) for u, v in pts]
                 for n, c in box:
@@ -565,19 +602,14 @@ def _lane6_b(plan):
     _lane6_outer(plan, -1)
 
 
-def _lane6_m(plan, snow=False):
+def _lane6_m(plan):
     """6 車線の真ん中のタイルの直線（向き a の座標。左右対称）: 路側線 ±MARKING_W6_MEDIAN（外のタイルの内の線と合わせて、境の帯 C が走行車線）と、
-    分離帯の縁 ±MARKING_W6_CURB（実線。中は飾りを置く）。路面はタイルの全面（C の外の半分を除雪し、下の中央線を隠す）。
-    雪の絵（snow）は、分離帯の部分（縁のあいだ）に雪を見せる（下の中央線は雪で隠す）"""
+    半幅 MARKING_W6_CURB の分離帯（#657。下の中央線を隠す）。路面はタイルの全面（C の外の半分を除雪する）"""
     h, C = MARKING_HALF, MARKING_W6_CURB
-    for v in (-MARKING_W6_MEDIAN, -C, C, MARKING_W6_MEDIAN):
+    for v in (-MARKING_W6_MEDIAN, MARKING_W6_MEDIAN):
         plan.line(v, -h, h)
-    if snow:
-        plan.pave(-h, h, -h, -C)
-        plan.pave(-h, h, C, h)
-        plan.snow(-h, h, -C, C)
-    else:
-        plan.pave(-h, h, -h, h)
+    plan.pave(-h, h, -h, h)
+    plan.median([(-h, -C, C), (h, -C, C)])
 
 
 def _arm6_pave(plan):
@@ -588,7 +620,8 @@ def _arm6_pave(plan):
 
 def _arm6_first(plan):
     """6 車線の腕の 1 マス目（3 タイル共通の V）: 線は実線で停止線まで、矢印（A 直進・左、B 直進、C 直進、右折車線 右折）、停止線、
-    横断歩道（全幅）。右折車線は分離帯のタイルの入る側の半分（V = 0〜MARKING_W6_MEDIAN）"""
+    横断歩道（全幅）。右折車線は分離帯のタイルの入る側の半分（V = 0〜MARKING_W6_MEDIAN）。分離帯は出る側の半分（V = -MARKING_W6_CURB〜0）を
+    停止線の手前まで続け、先を丸める（#657）"""
     h, stop = MARKING_HALF, MARKING_STOP_U
     E, I, T, M = MARKING_W6_EDGE, MARKING_W6_INNER, MARKING_W6_TILE, MARKING_W6_MEDIAN
     for v in (-E, E):
@@ -602,25 +635,27 @@ def _arm6_first(plan):
     plan.arrow((I + T) / 2, "straight")
     plan.arrow((M + I) / 2, "straight")
     plan.arrow(M / 2, "right")
+    plan.median([(-h, -MARKING_W6_CURB, 0.0), (stop[0] - MARKING_MEDIAN_END, -MARKING_W6_CURB, 0.0)], nose=True)
     plan.crosswalk([i + 0.5 for i in range(-13, 13)])      # -12.5〜12.5（分離帯の真ん中 0 は縞のあいだ）
     _arm6_pave(plan)
 
 
-def _arm6_second(plan, snow=False):
+def _arm6_second(plan):
     """6 車線の腕の 2 マス目（3 タイル共通の V）: 通る車線の境（A|B・B|C）は破線、右折車線の入る側の縁（C との境）は破線、
-    右折車線の出る側の縁（V=0）と、出る側の C の内の線（V=-MARKING_W6_MEDIAN）は実線。右折車線の外の端に導流帯の三角（4 車線の _arm4_second と同じ向き）。出る側の外の列の車線の境（-T・-I）は破線。A は一番外の車線、C は分離帯に近い車線"""
-    h, e = MARKING_HALF, MARKING_E
+    右折車線の出る側の縁（V=0）と、出る側の C の内の線（V=-MARKING_W6_MEDIAN）は実線。右折車線の外の端に導流帯の三角（4 車線の _arm4_second と同じ向き）。出る側の外の列の車線の境（-T・-I）は破線。A は一番外の車線、C は分離帯に近い車線。
+    分離帯（#657）は、直線の幅（±MARKING_W6_CURB）から、導流帯の先（MARKING_W4_TRI_U）までに入る側の縁が V=0 へ寄って、出る側の半分だけになる。
+    導流帯の三角は、分離帯の斜めの縁と右折車線への線のあいだ"""
+    h, e, C, tu = MARKING_HALF, MARKING_E, MARKING_W6_CURB, MARKING_W4_TRI_U
     E, I, T, M = MARKING_W6_EDGE, MARKING_W6_INNER, MARKING_W6_TILE, MARKING_W6_MEDIAN
     for v in (-E, E, 0.0, -M):
         plan.line(v, -h, h)
     for v in (T, I, M, -T, -I):
         plan.dashed(v)
-    top, bot, tip = (-h, M), (-h, 0.0), (MARKING_W4_TRI_U, 0.0)
+    top, bot, tip = (-h, M), (-h, C), (tu, 0.0)
     plan.seg(top, tip)
     plan.seg((-h + e, bot[1]), (-h + e, top[1]))
     plan.zebra([top, bot, tip])
-    if snow:  # 分離帯の雪の板が、導流帯の三角の中へ細くなって続く（斜めの縁。縞の線は雪の上に残る）
-        plan.snow_poly([top, bot, tip])
+    plan.median([(-h, -C, C), (tu, -C, 0.0), (h, -C, 0.0)])
     _arm6_pave(plan)
 
 
@@ -690,7 +725,7 @@ def _bend_plan(src, f, ext=0.0):
     dst = _Plan()
     n = 1 if ext > 0 else MARKING_BEND_STEPS
     h = MARKING_HALF
-    for name in ("polys", "paves", "snows", "accents", "wears"):
+    for name in _PLAN_LAYERS:
         out = getattr(dst, name)
         for pts in getattr(src, name):
             if ext > 0:
@@ -736,28 +771,23 @@ def _bend_jobs(draw, fill=frozenset(), bleed=False):
     """直線の絵 draw から、曲がり（円弧）と斜め（直線）のセルの仕事を作る（セル → (描く関数, None, 0.0, None)）。
     fill は、曲がりのセルの路面をタイルの四角の全面に広げる角（"sw" など。6 車線の輪と輪のあいだの、円弧の外の地面を黒くする）。
     bleed は、その全面の四角を MARKING_PAVE_BLEED だけ外へ広げる（輪と輪の境目の隙間を隠す。#593）"""
-    takes_snow = "snow" in inspect.signature(draw).parameters
-
-    def make(fs, ext=0.0, full=False, snowy=False, corner=None):
-        def bent(plan, snow=False):
-            # 雪の絵（snow）は、曲がり（snowy）だけ円弧に沿わせる（lane6_m の分離帯の雪が曲がりでも続く。判断 303）。円弧の外の地面（3 本の輪は
-            # 角が 1 タイルずつずれて同心にならず、白い扇形の隙間ができる）は、full の全面の黒い路面で塞ぐ。斜めと近い斜めは雪の絵も夏と同じ
-            # （路面を全面黒にする。斜めで隣の車線との継ぎ目がずれるため。判断 299）
+    def make(fs, ext=0.0, full=False, corner=None):
+        def bent(plan):
+            # 円弧の外の地面（3 本の輪は角が 1 タイルずつずれて同心にならず、白い扇形の隙間ができる）は、full の全面の黒い路面で塞ぐ（判断 299）。
+            # 6 車線の分離帯の板（lane6_m）は、夏も雪も曲がりと斜めに沿わせる（雪の絵は材質だけが替わる。判断 303・#657）
             # fs は写像の並び（斜めと曲がりは 1 つ、近い斜めは 2 つ。2 本の斜めは同じタイルの中で離れていて重ならない）
             for f in fs:
                 src = _Plan()
-                if snow and snowy and takes_snow:
-                    draw(src, snow=True)
-                elif getattr(draw, "periodic", False):
+                if getattr(draw, "periodic", False):
                     draw(src, ext)  # 縞のように周期のある絵は、延ばす長さの先も周期どおりに描く（隣の斜めのタイルの縞とつなぐ）
                 else:
                     draw(src)
                 dst = _bend_plan(src, f, ext)
-                for name in ("polys", "paves", "snows", "accents", "wears"):
+                for name in _PLAN_LAYERS:
                     getattr(plan, name).extend(getattr(dst, name))
             if full:
                 h = MARKING_HALF
-                # bleed は _bend_jobs の引数。広げるのは、道につながらない 2 辺（つながる辺に広げると、隣の直線の分離帯の雪の帯を黒い線が横切る）
+                # bleed は _bend_jobs の引数。広げるのは、道につながらない 2 辺（つながる辺に広げると、隣の直線の分離帯を黒い線が横切る）
                 b = MARKING_PAVE_BLEED if bleed else 0.0
                 x0, x1, y0, y1 = {"sw": (-h, h + b, -h, h + b), "nw": (-h, h + b, -h - b, h),
                                   "ne": (-h - b, h, -h - b, h), "se": (-h - b, h, -h, h + b)}[corner]
@@ -775,7 +805,7 @@ def _bend_jobs(draw, fill=frozenset(), bleed=False):
         return bent
     jobs = {}
     for rc, c in MARKING_CURVES.items():
-        jobs[rc] = (make([_bend_arc(c)], full=c in fill, snowy=True, corner=c), None, 0.0, None)
+        jobs[rc] = (make([_bend_arc(c)], full=c in fill, corner=c), None, 0.0, None)
     for rc, c in MARKING_DIAGONALS.items():
         jobs[rc] = (make([_bend_diag(c)], MARKING_DIAG_EXT), None, 0.0, None)
     for rc, cs in MARKING_CLOSES.items():
@@ -1281,7 +1311,8 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
     line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (広げる幅, 材質を返す関数)）。
     paving は路面の材質を返す関数（下の道路のアスファルトと同じ物。AMI は render.py の _road_asphalt_skin の "asphalt"。色の舗装（#313）は色の材質）。
     無ければ白線だけ。accent は色の板（赤の縞。#313）の材質を返す関数、wear は色の舗装の走行跡（#331）の材質を返す関数（無ければ描かない）。
-    isle はラウンドアバウトの中心の島の (縁石, 夏の芝, 雪の芝) の材質を返す関数の組（#373。無ければ accent の円だけ）"""
+    isle はラウンドアバウトの中心の島の (縁石, 夏の芝, 雪の芝) の材質を返す関数の組（#373。無ければ accent の円だけ）。6 車線の分離帯
+    （lane6_m・junction6_m。#657）の縁と芝にも使う（無ければ分離帯を描かない）"""
     assert kind in MARKING_KINDS, kind
     set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
     mat = line() if line else material(*MARKING_LINE)

@@ -13,7 +13,7 @@ dat は src/ のものを写し、ami_ で始まる名前を全部 _round<n> 付
 関数（_render・_trial_parts）は、入れる前の render.py に重ねる作りで、今の render.py に重ねると二重にかかるので、#351 で外した。
 試した葉と決めた値は docs/records/2026-11-20_ami-refine-round<n>.md、外す前の設定と関数は a15b576 のこのファイルにある。
 在来線の次のラウンドを回すときは、ほかの系統と同じく今の render.py を土台にした round_<系統>.py（ROUND_SETTINGS と apply）を足し、
-FAMILIES の rail_ballast の module に名前を書く（鍵の検査と描く入口は module で分かれるので、ほかは変えなくてよい。今の render.py はまくらぎの形を間隔ごと束ねて作るので、まくらぎの間隔を変えるときは sleeper の部品を作り直す）。
+FAMILIES の rail_ballast の module に名前を書く（鍵の検査と描く入口は module で分かれるので、ほかは変えなくてよい。今の render.py はまくらぎの間隔 render.SLEEPER_PITCH を描くときに読むので、間隔を変えるときはその値を書き換える。行き止まりと斜めは _sleeper_fit が辺から数え直す）。
 
 系統（family）: 在来線一式のほかの系統は、環境変数 AMI_FAMILY で選ぶ（FAMILIES。既定は rail_ballast）。
 系統ごとの描き分けは blender/refine/round_<系統>.py の ROUND_SETTINGS と apply(cfg, n, R, render)（render.py の設定の上に重ねる）。
