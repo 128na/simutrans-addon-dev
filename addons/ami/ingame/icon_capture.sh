@@ -1,6 +1,6 @@
 #!/bin/bash
 # アイコン・カーソル（#25）をゲームで撮る: 道具のメニュー（鉄道・道路・路面軌道・船）の窓と、道具を選んで地図を押したときのカーソル。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47200 bash ingame/icon_capture.sh
 # ゲームは work/icon_game/<PORT>/ の写しで起動し、GAME_DIR には書き込まない。写しからは AMI のほかのアドオンの pak を外す
 # （検証用のフォルダには、古い AMI の写し amib.pak が入っていて、同じ形のアイコンが混ざる）。終わったらゲームを閉じる。

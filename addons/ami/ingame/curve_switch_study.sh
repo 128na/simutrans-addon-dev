@@ -2,7 +2,7 @@
 # iss と AMI の版ごとのカーブ・分岐の絵を、同じ配置で敷いて並べる検討用の見本（#88）。ingame/curve_switch_study.nut を流す。
 # ゲームは work/study_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）に、AMI の pak と iss の線路の pak を
 # 足して起動する。GAME_DIR には書き込まない（iss の pak は写しの中だけに置く）。敷いた後はゲームを開いたままにする（撮るのは CAPTURE=1）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47400 bash ingame/curve_switch_study.sh   … 起動して敷く
 #   PORT=47400 CLASSIFY=1 bash ingame/curve_switch_study.sh                                     … 分岐のタイルの自動の絵が標準・分岐 1・2 のどれかを出す
 #   PORT=47400 TRAIN=1 bash ingame/curve_switch_study.sh                                        … 列車を走らせ、渡り線の絵が予約で変わるかを読む

@@ -17,7 +17,7 @@ pak256 の `rail.md` は「斜めの線路の車両も中心を走るので、�
 
 ### 幅の 3 案
 
-![3 案の比較](../../addons/ami/v2lab/docs/diag_width_compare.png)
+![3 案の比較](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/diag_width_compare.png?raw=true)
 
 上の画像の (c') は、元の (c)（曲がりで幅を変える）の代わりに撮った案。この画像は拡大率 0 で撮ったもので、等倍ではなく 2 倍（下の「撮った拡大率」）。
 
@@ -31,7 +31,7 @@ pak256 の `rail.md` は「斜めの線路の車両も中心を走るので、�
 
 ### 決まった斜めの作りと `rail.md` との違い
 
-![斜め 4 本（等倍）](../../addons/ami/v2lab/docs/game_diag.png)
+![斜め 4 本（等倍）](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/game_diag.png?raw=true)
 
 - 道床とまくらぎの横の幅は 1/√2（`common.py` の `DIAG_BED`）。レールの中心（±0.75）・幅・高さは直線と同じ。
 - `rail.md` は、斜めを 1/√2 に縮めないとしている。道床とまくらぎは、この点が違う。pak256 への知らせは進捗管理が行う。
@@ -47,7 +47,7 @@ pak256 の `rail.md` は「斜めの線路の車両も中心を走るので、�
 
 - (c') でも、直線と斜めの境の内側の角に小さな草の楔が、外側の角に小さな出っ張りが残る。境の 8 通り（斜め 4 セル × 直線 2 向き）をゲームで撮った（下は 4 倍に拡大）。
 
-![直線と斜めの境 8 通り（4 倍）](../../addons/ami/v2lab/docs/game_diag_bounds_x4.png)
+![直線と斜めの境 8 通り（4 倍）](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/game_diag_bounds_x4.png?raw=true)
 
 - 原因として考えているのは、地面より下の道床（高さ −0.25〜−0.6m）を、地面の高さの菱形で切っていること。道床の底は画面で約 3.6px 下に映るので、辺（傾き 1:2）の所で横に約 7px の食い違いが出る。直線どうしは隣が同じ形を描くので出ない。直線と斜めの境では、隣の絵の形が違う。
 - 確かめ方: 形全体を 0.6m 持ち上げて（道床の底を地面の高さにして）描き、セルを画像の上で本体と同じ並びに重ねた。見たのは境の 1 か所（斜め `ne` と東西）で、周りの、列の中で不透明にはさまれた透ける画素が 6 から 0 になった。ほかの境と、ゲームでは確かめていない。

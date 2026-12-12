@@ -2,7 +2,7 @@
 # AMI の踏切の見本（#111）。ingame/crossing_sample.nut を流して 線路 × 道路の組 × 2 向きの踏切を温暖・降雪に敷き、開いた絵と閉じた絵を撮る。
 # ゲームは work/crossing_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）に dist/ami.pak を足して起動する。
 # GAME_DIR には書き込まない。敷いた後はゲームを開いたままにする。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/crossing_sample.sh > work/crossing/launch.log
 #                                                       … 起動して敷き、[check] の行を出す（出力は管に通さずファイルへ。
 #                                                         ゲームを起動した子のシェルが管を持ったままになり、ゲームを閉じるまで終わらない）

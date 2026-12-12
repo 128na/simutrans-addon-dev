@@ -10,9 +10,9 @@
 
 ### 作った絵（OTRPv64、`pak256poc`、温暖、拡大率 3 = 等倍）
 
-![曲がり 4 つと 1 タイルの絵](../../addons/ami/v2lab/docs/game_curves.png)
+![曲がり 4 つと 1 タイルの絵](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/game_curves.png?raw=true)
 
-![曲がり・行き止まり・1 タイルの絵（4 倍）](../../addons/ami/v2lab/docs/game_curves_ends_x4.png)
+![曲がり・行き止まり・1 タイルの絵（4 倍）](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/game_curves_ends_x4.png?raw=true)
 
 - 曲がり（`image[sw/se/nw/ne]`）は、タイルの角を中心にした半径 13.2m の円弧。2 辺には直線と同じ断面で、辺に直角に入る。まくらぎは 13 本。
 - 模様の座標の向きは、`c_sw` の西の辺、`c_ne` の東の辺、`end_s`、`end_w` で直線（`ns` は北向き、`ew` は東向き）と逆になる。そこでは模様の横の並びが鏡になり、辺で直線と一致しないはず（見え方は確かめていない。今の材質は細かいまだら）。
@@ -28,7 +28,7 @@
 - 残っている。曲がりの絵は、直線と斜めの境には出ない（直線の隣は斜めの絵になる。[1 本目の記録](2026-12-03_ami-v2-diagonal.md)）。
 - 直し方の案を 2 つ、画像の上で試した（ゲームでは試していない。形は変えていない）。
 
-![楔の直し方の案（境 8 通り、4 倍）](../../addons/ami/v2lab/docs/wedge_options.png)
+![楔の直し方の案（境 8 通り、4 倍）](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/docs/wedge_options.png?raw=true)
 
 数え方: セルを画像の上で本体と同じ並びに重ね、境の周りの 64×48px で、列の中の不透明にはさまれた透ける画素を数えた。出っ張りは数えておらず、画像の目視。境の順は、`sw`・東西、`sw`・南北、`ne`・東西、`ne`・南北、`nw`・東西、`nw`・南北、`se`・東西、`se`・南北。
 

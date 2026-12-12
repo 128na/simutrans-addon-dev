@@ -128,7 +128,8 @@ def input_files(addon, entry, tools, suffix):
         folder = os.path.join(addon, src)
         if os.path.isdir(folder):
             found.update(os.path.join(folder, n) for n in os.listdir(folder) if n.endswith(".dat"))
-    return sorted(os.path.abspath(p) for p in found if os.path.isfile(p))
+    # 入口を blender/refine/x.py のように渡すと、区切りが混ざった同じファイルが 2 回入るので、abspath でそろえてから重ねを除く（#653）
+    return sorted({os.path.abspath(p) for p in found if os.path.isfile(p)})
 
 
 def input_key(addon, entry, tools, suffix, blender, env):

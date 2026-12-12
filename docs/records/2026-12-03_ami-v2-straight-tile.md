@@ -14,7 +14,7 @@ AMI v2（pak256 を前提にした高精細な作り方の研究、[#497](https:
 
 設計の案は #495 のコメントで出し、ユーザーが判断 215「このまま始める (推奨)」を選んだ。look.blend はコミットし、セルは 256・`pak256` にする。細い部品は、4 倍で描いて縮め、途切れたら描く幅を 1px に広げる。
 
-置き場は `addons/ami/v2lab/` で、使い方は [v2lab の README](../../addons/ami/v2lab/README.md) にある。v1 の土台（`addons/ami/blender/`・`tools/blender/`）と配布物は変えていない。
+置き場は `addons/ami/v2lab/` で、使い方は [v2lab の README](https://github.com/128na/simutrans-addon-dev/blob/34189c815a548b84114c929b4c187e78d5a67062/addons/ami/v2lab/README.md) にある。v1 の土台（`addons/ami/blender/`・`tools/blender/`）と配布物は変えていない。
 
 ## 分かったこと（事実）
 

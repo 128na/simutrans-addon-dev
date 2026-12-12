@@ -1,6 +1,6 @@
 #!/bin/bash
 # 配布の zip に入れる置き方の画像（release/guide/*.png。#544）を撮り直す。手順の表と注記は ingame/guide.py。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/guide.sh
 # ゲームは ingame/game.sh の写し（work/game/<PORT>/）で起動し、撮り終えたら閉じる。撮った生の画面は work/guide/。
 # 画面の大きさは guide.py の画素の位置の値と組なので、変えない。

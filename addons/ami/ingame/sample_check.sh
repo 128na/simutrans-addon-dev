@@ -1,7 +1,7 @@
 #!/bin/bash
 # AMI の見本を敷く準備: 検証用のフォルダの写し（work/sample_game/<PORT>/）に pak を入れ、OTRP を MCP つきで起動して ingame/sample.nut を流す。
 # 敷いた後はゲームを開いたままにする（見て回るのは手で。閉じるのは STOP=1 か手で）。GAME_DIR には書き込まない（#243。以前は GAME_DIR で直接起動して、使用状況を送っていた）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47300 bash ingame/sample_check.sh
 #   PORT=47300 STOP=1 bash ingame/sample_check.sh        … 閉じて写しを消す
 # 地図は GAME_DIR/save/ の flat_512_left_v64.sve（SAVE で替えられる）。保存はユーザーが行う（開くたびに空なので、見本は毎回流す）

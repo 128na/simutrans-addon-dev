@@ -261,7 +261,7 @@ def _depot_layer(tag, layout):
 def _depot_cover_lower_edge(im):
     """手前の絵の、タイルの下の 2 辺で六角形の内側に残る 1px の隙間を、真上の画素（腰壁）で塞ぐ（pak128。#499）。
     道路の絵（タイル全体を塗り、地面より 1px 下に描く）が、腰壁の下に 1 列おきの点線で見えていた。
-    塗るのは各列の六角形の中の一番下の画素だけで、六角形（addons/ami/check_depot.py の HEX。画素の中心で判定）の外の点は残る。
+    塗るのは各列の六角形の中の一番下の画素だけで、六角形（addons/ami/checks/check_depot.py の HEX。画素の中心で判定）の外の点は残る。
     真上が透明な列（入口の開口）は塗らない"""
     dx, dy = BUILDING_OFFSET
     for x in range(128):  # タイルの 128px の座標。セルの座標は offset を引いた所

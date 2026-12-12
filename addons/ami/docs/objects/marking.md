@@ -131,7 +131,7 @@
   - iss の色は半透明（アルファ 153）で下の白線が透けるが、AMI の描画の道具は透過を二分する（[pak-image-color.md](../../../../docs/reference/pak-image-color.md) の 1 章）ので、不透明に描き、線にかからない帯にした
   - 色は、アスファルトに近い暗さで色みを付けた値に、1.6 倍の明るさを掛けたもの（`blender/render.py` の `MARKING_COLORS`・`MARKING_COLOR_LIFT`・`MARKING_YELLOW`）。1.6 倍は #331 の精細化のラウンド 1（`1lift`）で、iss の色の舗装と並べると沈んで見えたので足した。雪の絵は夏と同じセル（ほかの路面表示と同じ）
   - 走行跡（#331。ラウンド 1 の `1wp`）: 色の舗装（赤・青・緑）の帯の上に、車輪の通る所だけ色が褪せた帯を重ねる。位置は下の一般道路の走行跡（`sheetlib/road_parts.py` の `WEAR_LAYERS` の 2 段目。中央線の中心から 0.70〜1.25・1.95〜2.50）を帯の範囲で切ったもの（`marking.py` の `MARKING_COLOR_WEAR`）。色は帯の色を路面の走行跡の灰色へ半分寄せた粗いまだら（`render.py` の `MARKING_COLOR_FADE`・`_marking_faded`）。十字・T字の腕にも付け、交差点の中の四角には付けない。赤の縞・黄線には付けない。経緯は [記録](../../../../docs/records/2026-11-26_ami-wave5-refine-round1.md)
-  - 精細化（#331。系統 `wave5` の精細化のラウンド。`blender/round_wave5.py`）: 上の 1.6 倍と走行跡を入れた。iss の同じ物と並べた見本（`PI`・`PI2`）で、なじみも見た。前後の画像は [docs/331_refine/](../331_refine/)。黄線・交差点の中心の印（`junction4_c`）は変えていない（1px の線で、濃淡を足しても見分けられない）
+  - 精細化（#331。系統 `wave5` の精細化のラウンド。`blender/refine/round_wave5.py`）: 上の 1.6 倍と走行跡を入れた。iss の同じ物と並べた見本（`PI`・`PI2`）で、なじみも見た。前後の画像は [docs/331_refine/](../331_refine/)。黄線・交差点の中心の印（`junction4_c`）は変えていない（1px の線で、濃淡を足しても見分けられない）
 - 形と絵:
 
 | way | 直線・坂 | 行き止まり | 十字・1 タイル | T字 | 曲がり・斜め |

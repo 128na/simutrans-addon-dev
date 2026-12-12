@@ -1,7 +1,7 @@
 #!/bin/bash
 # 分岐の追加画像（ex 画像）の見本（ingame/ex_sample.nut）を敷く: 検証用のフォルダの写し（work/ex_game/<PORT>/）に pak を入れ、OTRP を MCP つきで起動して見本を流す。
 # 敷いた後はゲームを開いたままにする（撮るのは ingame/ex_capture.sh。閉じるのは STOP=1 か手で）。GAME_DIR には書き込まない（#243。以前は GAME_DIR で直接起動して、使用状況を送っていた）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47300 bash ingame/ex_check.sh
 #   PORT=47300 STOP=1 bash ingame/ex_check.sh        … 閉じて写しを消す
 # PORT は必ず渡す（ほかの作業とポートを分けるため）。WAYS で敷く組を替えられる（ex_sample.nut の WAYS の行を置き換える。Squirrel の配列の式）

@@ -1,6 +1,6 @@
 #!/bin/bash
 # iss と AMI の橋・トンネル・踏切を、同じ区画（ingame/iss_g2.nut）に敷いて撮る（#447 群 2）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/iss_g2.sh iss <出力フォルダ> > work/g2.log 2>&1
 #   GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/iss_g2.sh ami <出力フォルダ> > work/g2.log 2>&1
 # <出力>/<iss|ami>_<温暖|雪>_<場所>.png ができる。ZOOM（既定 3）で拡大率を替える。ゲームは work/g2_game/<PORT>/ の写しで、終わると閉じる。

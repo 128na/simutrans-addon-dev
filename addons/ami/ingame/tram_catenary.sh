@@ -1,7 +1,7 @@
 #!/bin/bash
 # 路面軌道の架線の見本（#376）。ingame/tram_catenary.nut を流す。
 # ゲームは work/tram_cat_game/<PORT>/ の写しで起動し、GAME_DIR には書き込まない。敷いた後はゲームを開いたままにする。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47320 bash ingame/tram_catenary.sh   … 起動して敷く
 #   PORT=47320 CAPTURE=1 OUT=work/tram_cat/shots bash ingame/tram_catenary.sh   … 撮る（区画ごと。電車は 1 回だけ出す）
 #   PORT=47320 TOOLBAR=1 OUT=work/tram_cat/shots bash ingame/tram_catenary.sh   … 線路・路面軌道の道具の窓を撮る（架線がどこに並ぶか）

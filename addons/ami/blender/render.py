@@ -49,7 +49,6 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
 AMI_DIR = os.path.dirname(_HERE)
-sys.path.insert(0, AMI_DIR)
 import catalog  # noqa: E402
 import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import run_checks  # noqa: E402  対象の引数の確かめ（#573）
@@ -579,7 +578,7 @@ for _t in catalog.ALL_TRACKS:
 # しみの濃さを最大 7% にする（しみの大きさはタイルに対して 128 と同じ）。128 と同じ粒としみでは、道路のコンクリートよりまだらが目立った
 # （ユーザーの決定、2026-11-27。判断 82、#379。記録 docs/records/2026-11-27_ami-256-concrete-mottle.md）。
 # タイルの辺で切れない（sheetlib の tiled_concrete_material）。継ぎ目の線は描かない。段 0〜3 と継ぎ目の案を見比べ、ユーザーが段 2・継ぎ目なしに
-# 決めた（2026-11-21。リニアの防音壁と桁の上面だけは、2026-12-02 の判断 132 で継ぎ目を入れた。MAG_WALL_JOINT・BEAM_TOP_MAT。橋もそろえることも同じ日にユーザーが決めた。比べた案は blender/surface_calib.py、記録 docs/records/2026-11-21_ami-surface-detail.md）。
+# 決めた（2026-11-21。リニアの防音壁と桁の上面だけは、2026-12-02 の判断 132 で継ぎ目を入れた。MAG_WALL_JOINT・BEAM_TOP_MAT。橋もそろえることも同じ日にユーザーが決めた。比べた案は blender/refine/surface_calib.py、記録 docs/records/2026-11-21_ami-surface-detail.md）。
 # 線路の基盤・高架の版と橋（床と桁。高架の single と同じ作りで、高架とつながる）に渡す。雪の絵では基盤の上面は雪の材質のまま。
 # 線路の壁（材質 wall）・橋脚（pier。門型は柱 pier_post_<角>・梁 pier_beam_<辺>）・橋の柱（pier）・坑口の躯体（wall）も同じ段 2 にする
 # （#83。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。比べた案の道具 blender/wallpier_calib.py は #336 で消した、

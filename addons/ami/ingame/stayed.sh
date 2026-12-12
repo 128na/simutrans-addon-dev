@@ -1,7 +1,7 @@
 #!/bin/bash
 # 斜張橋に見せる way（#382）の見本。ingame/stayed.nut を流す。
 # ゲームは work/stayed_game/<PORT>/ の写し。GAME_DIR には書き込まない。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47320 bash ingame/stayed.sh             … 起動して敷く
 #   PORT=47320 SNOW=1 bash ingame/stayed.sh                                  … 動いているゲームの降雪側（x+256）に同じ見本を敷く
 #   PORT=47320 CAPTURE=1 OUT=work/stayed/shots bash ingame/stayed.sh         … 区画ごとに撮る（SNOW=1 を足すと降雪側。名前の先頭に snow_）

@@ -2,7 +2,7 @@
 # 水路の踏切（跳ね橋）の見本（#117）。ingame/canal_crossing.nut を流して、線路 4 種・道路 3 種 × 運河の踏切を 2 向きで敷き、
 # 船と列車・車を往復させる。ゲームは work/canal_crossing_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）に
 # dist/ami.pak を足して起動する。GAME_DIR には書き込まない。敷いた後はゲームを開いたままにする。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47200 bash ingame/canal_crossing.sh > work/canal_crossing/launch.log
 #                                                  … 起動して温暖側に敷き、[check] の行を出す（出力はファイルへ。ゲームを閉じるまで管が閉じないため）
 #   PORT=47200 SNOW=1 bash ingame/canal_crossing.sh          … 動いているゲームの降雪側（x+256）に同じ見本を敷く

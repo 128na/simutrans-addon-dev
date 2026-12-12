@@ -1,7 +1,7 @@
 #!/bin/bash
 # リリース用のサムネイル（#96）の画面を撮る。見本の街区（ingame/thumbnail.nut）を敷き、等倍（gui.set_zoom(3)）で 1 枚撮る。
 # 文字を重ねるのは ingame/thumbnail_compose.py（撮った画面は拡大・縮小しない）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47300 bash ingame/thumbnail_capture.sh
 # ゲームは work/thumbnail_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）に dist/ami.pak を足して起動し、
 # 撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない（保存データは写しを読むだけで、保存しない）。

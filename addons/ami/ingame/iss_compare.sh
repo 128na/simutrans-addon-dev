@@ -1,6 +1,6 @@
 #!/bin/bash
 # iss の way と AMI の way を、同じ区画（ingame/iss_lineup.nut。sample.nut の A・F・C・B・D・E と同じ座標）で敷いて撮る（#447）。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> bash ingame/iss_compare.sh iss <PORT> <出力フォルダ> <way の名前:短い名>...
 #   GAME_DIR=<検証用のフォルダ> bash ingame/iss_compare.sh ami <PORT> <出力フォルダ> <way の名前:短い名>...
 # 例: iss_wtg_0360_slab_single:slab を iss 側、ami_rail_slab:slab を ami 側に渡すと、<出力>/iss_slab_temperate_B.png と <出力>/ami_slab_temperate_B.png ができる。

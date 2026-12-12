@@ -1,6 +1,6 @@
 #!/bin/bash
 # #447 で比べ漏れた物（#467）を、iss と AMI の同じ区画（ingame/iss_rest.nut）に敷いて撮る。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ami.pak を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/iss_rest.sh iss|ami <出力フォルダ> > work/rest.log 2>&1
 # <出力>/<iss|ami>_<温暖|雪>_<場所>.png ができる。ZOOM（既定 3）。ゲームは work/rest_game/<PORT>/ の写しで、終わると閉じる。
 # 建てた車庫は少しのあいだ工事中の絵になるので、撮る前に WAIT 秒（既定 100）待つ。

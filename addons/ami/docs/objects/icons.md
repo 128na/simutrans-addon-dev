@@ -88,7 +88,7 @@ M+ の条件（`icon_font.bdf` の頭にも書いてある）:
 - 壁だけの twin（`ami_wall_rail_twin`・`ami_wall_road_twin`）は back の版のシートを借りるので、アイコン・カーソルは back の版のセル（0.0・0.1）を指していて、back と同じ「B」が出ていた。今は back の版のシートの使っていないセル（0.4・1.4。`blender/ami_dat.py` の `TWIN_ICON_CELLS`）に置く
 - 検査: `check.sh` が `check_icons.py` を回す（#97）。icon・cursor のセルをほかのキーが指していないか（重なると `icons.py` が書いたときに相手の絵が消えるか、同じアイコンになる）、icon の 32px とカーソルに絵があるか、waytype の違う物どうしでアイコンの背景の色相が 20 度以上離れているか、を見る（組は dat の waytype なので、どちらも `road` の道路と高速道路は比べない）。`icons.py` が dat の参照先に書いたかは、そのセルに絵があるかで見る（提供用の物 `__ex_donor` は `icons.py` が書かず、元の物のセルを使う）。色は `icons.py` の表を読まず、描かれた画素で比べる。別のシートの絵から作った物が、今の絵のシートから作られているかも見る（上の控え。#141）。`cursor=` の offset が同じ dat の絵の offset と同じかも見る（付け忘れ・値違いで置く前のカーソルがずれるのを防ぐ。#287）。意図して共有・借用するもの（提供用の物 `__ex_donor` のセル、橋脚・歩道の背景色）は、`check_icons.py` の `SHARE_SUFFIX`・`BG_BORROW` に理由と一緒に書く
 - 検査の共通の関数（dat の読み・セルの参照・PNG の読み・`offset_of`・セルの digest）は `check_lib.py` に 1 つだけ置く（#303）。各 `check_*.py` はここから import し、同じ物を別々に持たない。
-- 検査: `check.sh` が `check_cells.py` を回す（#241）。dat の絵のキー（`image`・`imageup`・`diagonal`・`frontimage`・`backimage`・`openimage` など）が指すセルを PNG で読み、同じ物の同じ向き・坂の絵が、奥・手前の層とも全部透明なセルを指していないかを見る（icon・cursor は `check_icons.py`）。壁・架線・路面表示の way は、描かない向き・層を意図して空のセルへ向けるので、空のセルを指す絵のキー（層・季節ごと。`backimage[ns]`・`image[ns][1]` など）を物ごとに `check_cells.allow.txt` に控え、控えに無いものが新しく空を指したときと、控えにあるのに空でなくなったときに落ちる。意図して足す・絵を描いて外すときは `python -X utf8 check_cells.py --update` で控えを書き直し、差分を読んでコミットする。PNG は Pillow（CI も手元も `pip install Pillow`）で読み、シートごとに別のプロセスで行う。手元の 24 コアで約 2 秒（#251 の前は純 Python の読みで約 60 秒）。Pillow が無いと純 Python の読みに戻り、数分かかる（結果は同じ）
+- 検査: `check.sh` が `check_cells.py` を回す（#241）。dat の絵のキー（`image`・`imageup`・`diagonal`・`frontimage`・`backimage`・`openimage` など）が指すセルを PNG で読み、同じ物の同じ向き・坂の絵が、奥・手前の層とも全部透明なセルを指していないかを見る（icon・cursor は `check_icons.py`）。壁・架線・路面表示の way は、描かない向き・層を意図して空のセルへ向けるので、空のセルを指す絵のキー（層・季節ごと。`backimage[ns]`・`image[ns][1]` など）を物ごとに `check_cells.allow.txt` に控え、控えに無いものが新しく空を指したときと、控えにあるのに空でなくなったときに落ちる。意図して足す・絵を描いて外すときは `python -X utf8 checks/check_cells.py --update` で控えを書き直し、差分を読んでコミットする。PNG は Pillow（CI も手元も `pip install Pillow`）で読み、シートごとに別のプロセスで行う。手元の 24 コアで約 2 秒（#251 の前は純 Python の読みで約 60 秒）。Pillow が無いと純 Python の読みに戻り、数分かかる（結果は同じ）
 - 今の一覧は、前後を並べた `docs/icons_549_all.png`（左が #549 の前、右が後。waytype ごと）。代表は `docs/icons_549_reps.png`、カーソルの札は `docs/icons_549_cursors.png`。`icons_all.png`・`icons_menu_*.png` は #25 のときの見た目
 - ゲームで撮るのは `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/icon_capture.sh`（`work/icons/`。メニューの中の位置はスクリプトの `CURSORS`）
 
@@ -134,6 +134,6 @@ SHEET_PAK_SIZE=256 ICONS_CONFIG=<設定の json> <Blender> -b --factory-startup 
 構図を自動で作る仕組み（#103 で詰める）は、次の手順で 1 枚撮れる。
 
 - 見本の街区は `ingame/thumbnail.nut` が `flat_512_left_v64.sve` の写しに敷く（保存はしない）。並びはスクリプトの冒頭の表
-- どちらもアドオンのディレクトリで動かす。先に `python -X utf8 build.py` で `dist/ami.pak` を作っておく
+- どちらもアドオンのディレクトリで動かす。先に `python -X utf8 pack/build.py` で `dist/ami.pak` を作っておく
 - 撮る: `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/thumbnail_capture.sh`。ゲームを 2560x1400 の画面で起動し、等倍（`gui.set_zoom(3)`）で `work/thumbnail/shot.png` に撮る。敷けなかったときは撮らずに止まる
 - 文字を重ねる: `uv run ingame/thumbnail_compose.py`（`--plain` で文字なしの `plain.png` だけ）。道具欄と状態欄を切り落とすだけで、拡大・縮小はしない。題名・内容・種類の数（`src/` の dat から数える）はスクリプトの頭にある。フォントは Windows の Segoe UI と游ゴシック。`docs/thumbnail/` の画像を書き換える

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 配る pak の読み込みの確認（#91）: 配る zip と同じ種類別の pak だけを入れたゲームを起動し、ingame/beta_check.nut で全部の物を 1 つずつ道具で敷く。
-# 使い方（アドオンのディレクトリで。python -X utf8 build.py で dist/ を作っておく）:
+# 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47400 bash ingame/beta_check.sh
 # ゲームは work/beta_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）で起動し、GAME_DIR には書き込まない。
 # 写しからは AMI の古い pak（addons/pak128/ami*.pak）を外し、PAKS（既定は build.py の KINDS の種類別の pak 全部から旧描画位置の 1 本を除いたもの）を入れる。
@@ -13,7 +13,7 @@ PORT=${PORT:?PORT に MCP のポートを指定する}
 # 既定の PAKS は build.py の KINDS の全部（旧描画位置の ami_rail_old.pak を除く）。ラインナップが増えても build.py に追従する（#177）
 PAKS=${PAKS:-$(python -X utf8 -c "
 import sys
-sys.path.insert(0, '.')
+sys.path.insert(0, 'pack')
 import build
 print(' '.join('dist/' + k for k in build.KINDS if k != build.OLD_PAK))
 ")}
@@ -32,7 +32,7 @@ sleep 3
 # 敷く物の一覧: [名前, obj, waytype, system_type, type, own_waytype]。PAKS の pak に入る物だけ（build.py の belongs。旧描画位置の物は ami_rail_old.pak だけに入る。#26）
 KEEP=" $(python -X utf8 -c "
 import os, sys
-sys.path.insert(0, '.')
+sys.path.insert(0, 'pack')
 import build
 import check_lib
 paks = [os.path.basename(p) for p in sys.argv[1:]]

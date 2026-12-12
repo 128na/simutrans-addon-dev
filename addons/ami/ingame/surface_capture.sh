@@ -1,6 +1,6 @@
 #!/bin/bash
-# 基盤・高架の面の描き込みの段（#78。blender/surface_calib.py）の見本（ingame/surface_sample.nut）を敷いて撮る。
-# 使い方（アドオンのディレクトリで。先に python -X utf8 build.py で dist/ami.pak を作っておく。段の pak はコミット済みの
+# 基盤・高架の面の描き込みの段（#78。blender/refine/surface_calib.py）の見本（ingame/surface_sample.nut）を敷いて撮る。
+# 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく。段の pak はコミット済みの
 # rounds/ami_surface_calib.pak を使う。surface_calib.py は決定済みの履歴で止まり、この pak を上書きするのは --write-record を付けたときだけ。#351・#645）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47400 bash ingame/surface_capture.sh
 # ゲームは work/calib_game/<PORT>/ の写し（calib_capture.sh と同じ作り）で起動し、撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない。
