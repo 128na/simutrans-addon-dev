@@ -20,7 +20,8 @@
 #   GAME_WAIT … 起動を待つ回数（2 秒おき。既定 60）
 #   GAME_TAG  … メッセージの先頭の名前（既定 game）
 #   COPY_DIRS … 写すフォルダ（既定 config font themes text script music pak128 addons）
-#   GAME_KEEP=1 … game_cleanup で閉じない（開いたままにする）
+#   GAME_KEEP=1 … 画面に出して起動し（呼び方によっては最前面に出る）、game_cleanup で閉じない（開いたままにする）。
+#                 無いときは最小化して起動する。開いたままのスクリプトの画面を見るときは、タスクバーから戻す
 #   NO_SETTINGS=1 … game_copy で settings.xml を写さない（sample_parallel.sh が台ごとに写す）
 #   PAKSET    … 地面などの元になる pak のフォルダ名（GAME_DIR の中。既定 pak128）。256 の確認は pak256poc（#266）。-objects と addons/<PAKSET>/ に使う
 #   PAKSET_SRC … 渡すと、写しの <PAKSET>/ を写さず、この場所へのジャンクション（読むだけ）にする。pak256poc は 1.6GB あるので写さない。
@@ -80,15 +81,31 @@ game_copy() {
   done
 }
 
-# game_launch <写し> <ポート>: 写しの中の exe を MCP つきで起動する（待たない）
+# game_launch <写し> <ポート>: 写しの中の exe を MCP つきで起動する（待たない）。
+# 最小化・非アクティブで起動して、ユーザーが使っている窓から最前面を奪わない（launch_min.py。#654）。GAME_KEEP=1 は画面に出して起動する
 game_launch() {
-  (cd "$1" && "./$EXE" -objects ${PAKSET:-pak128}/ -addons -load "$SAVE" -mcp-port "$2" ${GAME_ARGS:-} > "${GAME_LOG:-/dev/null}" 2>&1 &)
+  local args=(-objects ${PAKSET:-pak128}/ -addons -load "$SAVE" -mcp-port "$2" ${GAME_ARGS:-})
+  if [ -n "$GAME_KEEP" ]; then
+    (cd "$1" && "./$EXE" "${args[@]}" > "${GAME_LOG:-/dev/null}" 2>&1 &)
+  else
+    (cd "$1" && python -X utf8 "$_GL_DIR/launch_min.py" "./$EXE" "${args[@]}" > "${GAME_LOG:-/dev/null}" 2>&1)
+  fi
 }
 
-# game_wait <ポート>: MCP が応えるまで待つ（GAME_WAIT 回、2 秒おき）。応えなければ 1
+# game_wait <ポート>: MCP が応えるまで待つ（GAME_WAIT 回、2 秒おき）。応えなければ 1。
+# 応えたら画面の外を 1 回クリックする。最小化の起動では左上の道具の帯の吹き出しが撮影に写るので、何も押さずに消す
+# （#654。docs/reference/way-addon.md の 8.2.2）
 game_wait() {
   local i
-  for i in $(seq 1 "${GAME_WAIT:-60}"); do game_up "$1" && return 0; sleep 2; done
+  for i in $(seq 1 "${GAME_WAIT:-60}"); do
+    if game_up "$1"; then
+      timeout 20 python -X utf8 "$MCP_CLIENT" --port "$1" --run-squirrel "gui.click(-10000000, -10000000); return 1;" 2>&1 | grep -q '"result":"1' \
+        || echo "[${GAME_TAG:-game}] 画面の外のクリックに失敗した（撮影に吹き出しが写ることがある。ポート $1）" >&2
+      sleep 1
+      return 0
+    fi
+    sleep 2
+  done
   echo "[${GAME_TAG:-game}] ゲームが起動しなかった（ポート $1）" >&2
   return 1
 }
