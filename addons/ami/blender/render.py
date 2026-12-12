@@ -1131,6 +1131,9 @@ for _v in catalog.SIDEWALK_WALL_VARIANTS:
 # 電柱（ami_sidewalk_pole_<版> と、柵つきの ami_wall_sidewalk_<版>_pole。#120）: 毎タイルの柱と、つながる向きの電線（sheetlib の sidewalk_pole_sheet）
 for _n, (_v, _f) in catalog.SIDEWALK_POLES.items():
     SHEETS[_n] = (lambda n, v, f: lambda: R.sidewalk_pole_sheet(n, v, fence=f))(_n, _v, _f)
+# 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
+for _n, _v in catalog.ROAD_POLES.items():
+    SHEETS[_n] = (lambda n, v: lambda: R.road_pole_sheet(n, v))(_n, _v)
 
 # 盛土の way（#123）: 高架の脇の地面に敷く法面の楔（sheetlib の embankment_sheet）。法面は芝の土（2026-11-21、ユーザーの決定。#123）。
 # 芝は 2 色のまだら（EMBANKMENT_GRASS の暗い色・明るい色・細かさ）、雪の絵は雪のまだら

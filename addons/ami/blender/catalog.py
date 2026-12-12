@@ -298,6 +298,9 @@ SIDEWALK_POLES = {
     **{f"{SIDEWALK}_pole_{_v}": (_v, False) for _v in SIDEWALK_POLE_VARIANTS},
     **{f"{sidewalk_wall(_v)}_pole": (_v, True) for _v in SIDEWALK_POLE_VARIANTS},
 }
+# 道路の電柱（#662。ami_road_pole_<版>）: 道路の way-object（飾り。電化はしない）。柱は道路の片側（back は北西、front は南東。
+# 画面で縦の斜めは南北の道の側）。壁と一体の版は作らない（2026-12-13、ユーザーの決定）。名前 → 柱を寄せる版
+ROAD_POLES = {f"{PREFIX}road_pole_{_v}": _v for _v in SIDEWALK_POLE_VARIANTS}
 
 
 def crossing(track, road):

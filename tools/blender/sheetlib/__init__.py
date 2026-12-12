@@ -19,6 +19,7 @@
     cells        セルの描画・特殊色・シート化
     sheetlib     シートの組み立て（線路・道路・トンネル・アイコン）と run_targets
     sidewalk     歩道の way（地上・高架）と歩道の柵・電柱の way-object のシート（sheetlib の render_icon を使う）
+    roadpole     道路の片側の電柱の way-object のシート（sidewalk の電柱の部品を路面に下ろす。名前が road_pole・ROAD_POLE で始まるものだけを出す）
     crossing     踏切（線路 × 道路）のシート（道路の way のシートのセルを下地に写す）
     canal_crossing 水路の踏切（線路・道路 × 運河。跳ね橋）のシート（運河・道路の way のシートのセルを下地に写す。名前が canal_crossing で始まるものだけを出す）
     canal        運河の way のシート（水面・護岸・笠石。sheetlib の render_icon を使う。名前が canal・CANAL で始まるものだけを出す）
@@ -47,6 +48,7 @@ from . import marking
 from . import describe
 from . import embankment_building
 from . import stayed
+from . import roadpole
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
@@ -64,3 +66,5 @@ globals().update({_k: _v for _k, _v in vars(describe).items() if _k.lower().star
 globals().update({_k: _v for _k, _v in vars(embankment_building).items() if _k.lower().startswith("embankment_building")})
 # 斜張橋に見せる way
 globals().update({_k: _v for _k, _v in vars(stayed).items() if _k.lower().startswith("stayed")})
+# 道路の電柱は、sidewalk と同じ名前の部品を持つので、名前が road_pole で始まるものだけを出す
+globals().update({_k: _v for _k, _v in vars(roadpole).items() if _k.lower().startswith("road_pole")})

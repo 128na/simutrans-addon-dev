@@ -217,6 +217,7 @@ REUSE = [
     ("scenic", "scenic_sample.nut", 416, 720, {}),
     # 斜張橋に見せる way（#382）。地形を上げ下げして敷く。y=820 の帯
     ("stayed", "stayed.nut", 8, 820, {}),
+    ("road_pole", "road_pole_sample.nut", 212, 820, {}),  # 道路の電柱（#662）。約 87×28 マス
 ]
 
 
