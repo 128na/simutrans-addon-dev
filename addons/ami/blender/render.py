@@ -1063,7 +1063,8 @@ MARKING_ISLAND = lambda: R.noisy_material("ami_marking_island", (0.19, 0.19, 0.1
 _marking_isle = lambda nm, spec: lambda: R.noisy_material(nm, spec()[0], spec()[1], scale=spec()[2], rough=0.95)
 MARKING_ISLE = (lambda: R.material("ami_marking_isle_curb", (0.55, 0.55, 0.53), 0.9),
                 _marking_isle("ami_marking_isle", lambda: EMBANKMENT_GRASS), _marking_isle("ami_marking_isle_snow", lambda: EMBANKMENT_SNOW))
-MARKING_COLOR_ARGS = {"roundabout": dict(accent=MARKING_ISLAND, isle=MARKING_ISLE),
+MARKING_COLOR_ARGS = {"lane6_m": dict(isle=MARKING_ISLE), "junction6_m": dict(isle=MARKING_ISLE),  # 6 車線の分離帯（#657）
+                      "roundabout": dict(accent=MARKING_ISLAND, isle=MARKING_ISLE),
                       "paving_red": dict(paving=_marking_color("red"), wear=_marking_faded("red")),
                       "paving_blue": dict(paving=_marking_color("blue"), wear=_marking_faded("blue")),
                       "paving_green": dict(paving=_marking_color("green"), wear=_marking_faded("green")),
