@@ -329,6 +329,10 @@ def _susp_geometry(paths, side, post_bot, near):
         t = Vector((-o.y, o.x))
         on_edge = abs(abs(q.dot(o)) - half) < 0.01
         line = q - o * (p / 2) if on_edge else q
+        # 奥の側の辺（北・西）の柱と梁は、タイルの外へ残す幅だけ外へ出す。背中合わせの隣の柱の側面が 1px 見えて筋になった（#659）。
+        # MONO_TALL_PAD より外へ出すと、タイルで切る Boolean が重なった柱と梁を消す
+        if on_edge and o.dot(_FRONT) < 0:
+            line += o * MONO_TALL_PAD
         for s in (1, -1):
             front = (t * s).dot(_FRONT) > 0
             if side != "center" and front != (side == "front"):
