@@ -335,6 +335,23 @@ CANAL_ROADS = tuple(_r for _r in ROADS if _r is not ROAD_TRUNK)  # 水路の踏�
 CANAL_CROSSINGS = {canal_crossing(_w): _w for _w in tuple(_t for _t in TRACKS if _t.crossing) + CANAL_ROADS}  # 水路の踏切の名前 → 線路か道路。7 個
 
 
+def narrow_crossing(narrow, other):
+    """狭軌の踏切の名前（#663。ami_crossing_<狭軌>_<道路|線路>。例 ami_crossing_narrow_wood_road_local・ami_crossing_narrow_ballast_rail_slab）。
+    narrow は狭軌の way の名前、other は Road か Track"""
+    return f"{PREFIX}crossing_{narrow[len(PREFIX):]}_{other.key}"
+
+
+def narrow_crossing_sheet(road):
+    """狭軌 × 道路の踏切のシートの名前。絵は道路の種類ごとに 1 枚で、狭軌の 2 種で同じ"""
+    return f"{PREFIX}crossing_narrow_{road.key}"
+
+
+# 狭軌 × 道路の 8 個と、狭軌 × 線路の 8 個（#663。2026-12-15、ユーザーの決定）。線路の相手は踏切を作る 4 種（木まくらぎは作らない）
+NARROW_ROAD_CROSSINGS = {narrow_crossing(_n, _r): (_n, _r) for _n in NARROWS for _r in ROADS}
+NARROW_RAIL_CROSSINGS = {narrow_crossing(_n, _t): (_n, _t) for _n in NARROWS for _t in TRACKS if _t.crossing}
+NARROW_CROSSING_RAIL_SHEET = f"{PREFIX}crossing_narrow_rail"  # 狭軌 × 線路の絵は、組によらず共通の 1 枚
+
+
 class Depot:
     """車庫（building の depot。#112）。名前は ami_<種類>_depot（ADR 0008）で、build.py の名前の頭の振り分けでその waytype の pak に入る。
     kind は sheetlib の depot.DEPOT_SHAPES のキー（寸法）、waytype は dat の waytype"""
@@ -455,4 +472,5 @@ SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v
 SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの）。dat を持たず、踏切の dat が指す。pak256 の build_ami256.py が 2 回目に描く物として読む
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                          + (CANAL_CROSSING_RAIL_SHEET,))
+                          + (CANAL_CROSSING_RAIL_SHEET,)
+                          + tuple(narrow_crossing_sheet(_r) for _r in ROADS) + (NARROW_CROSSING_RAIL_SHEET,))
