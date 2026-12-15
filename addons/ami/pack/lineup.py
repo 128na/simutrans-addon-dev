@@ -39,6 +39,7 @@ WAYTYPES = {
 SPECIAL = {
     "ami_pier_rail": "線路の橋脚",
     "ami_pier_road": "道路の橋脚",
+    "ami_road_floor_elev": "分岐・合流の床",
     "ami_sidewalk": "歩道",
     "ami_wall_sidewalk_": "歩道の柵",
     "ami_embankment_": "盛土",
