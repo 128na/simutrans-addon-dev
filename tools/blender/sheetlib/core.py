@@ -248,7 +248,8 @@ def brick_material(name, rgb, mortar, scale):
 
 
 def tiled_concrete_material(name, rgb, amp, grain, stain=0.0, stain_scale=0.35, joint=None, rough=0.8,
-                            tint=None, streak=0.0, streak_scale=3.0, streak_stretch=0.12, grime=0.0, grime_z=(0.0, 1.0)):
+                            tint=None, streak=0.0, streak_scale=3.0, streak_stretch=0.12, grime=0.0, grime_z=(0.0, 1.0),
+                            grime_flat=False):
     """コンクリートの面の材質（AMI の線路の基盤・高架の躯体。#78）: rgb を中心に ±amp のまだら（grain は pak128 での部品の座標 1 単位あたりの細かさ。中で SCALE を掛ける）に、
     大きなしみ（stain_scale の細かさ、最大 stain だけ暗く）を掛ける。joint=(間隔, 幅, 色の倍率) を渡すと、x・y が間隔の半分ずれた所ごとに
     縦横の暗い線を引く（タイルの辺には置かない）。
@@ -258,7 +259,8 @@ def tiled_concrete_material(name, rgb, amp, grain, stain=0.0, stain_scale=0.35, 
       tint: 色に掛ける倍率 (r, g, b)。素材の色味を物ごとに少しずらす
       streak: 雨だれ。縦の面だけ、縦に長い筋（横は streak_scale の細かさ、縦はその streak_stretch 倍に伸ばす）で最大 streak だけ暗くする。
         筋も x・y はタイルの 1 辺を周期にするので、タイルの辺でつながる
-      grime: 地際の汚れ。高さ（Object の z）が grime_z=(下, 上) の上から下へ行くほど暗くし、下の端で 1 − grime 倍"""
+      grime: 地際の汚れ。高さ（Object の z）が grime_z=(下, 上) の上から下へ行くほど暗くし、下の端で 1 − grime 倍
+      grime_flat: 汚れの高さを、坂を当てる前の z にする（坂で持ち上げた側の脚が薄くならず、隣の平らなタイルの半分と同じ明るさになる。#659）"""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     if tint is not None:
@@ -339,7 +341,13 @@ def tiled_concrete_material(name, rgb, amp, grain, stain=0.0, stain_scale=0.35, 
         k = sk if k is None else op("MULTIPLY", k, sk)
     if grime:
         lo, hi = grime_z
-        g = op("MINIMUM", op("MAXIMUM", op("DIVIDE", op("SUBTRACT", hi, sep.outputs["Z"]), hi - lo), 0.0), 1.0)
+        z = sep.outputs["Z"]
+        if grime_flat:
+            m[SLOPE_DZ] = True
+            dz = N.new("ShaderNodeAttribute")
+            dz.attribute_name = SLOPE_DZ
+            z = op("SUBTRACT", z, dz.outputs["Fac"])
+        g = op("MINIMUM", op("MAXIMUM", op("DIVIDE", op("SUBTRACT", hi, z), hi - lo), 0.0), 1.0)
         gk = op("SUBTRACT", 1.0, op("MULTIPLY", g, grime))
         k = gk if k is None else op("MULTIPLY", k, gk)
     if k is not None:
