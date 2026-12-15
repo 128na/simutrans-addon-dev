@@ -1092,7 +1092,7 @@ def _ra_boundary(layers=7, closed=False):
     ring = [MARKING_RA_SNOW[0] + MARKING_RA_SNOW[1] * li for li in range(layers)]
     if closed:
         n = MARKING_RA_STEPS
-        # 継ぎ目は 45°（角のタイル）に置く。腕の無い輪を描くのは辺のタイルだけなので、写らない
+        # 継ぎ目（45°）は角のタイル (1, 1) に写るので、_ra_normals が両端の法線をまたいで平均する
         pl = [(MARKING_RA_OUT * math.cos(t), MARKING_RA_OUT * math.sin(t)) for t in (math.pi / 4 + 2 * math.pi * i / n for i in range(n + 1))]
         return [(pl, [ring] * len(pl), [MARKING_RA_SNOW[2]] * len(pl))]
     flare = _ra_flare()
@@ -1120,15 +1120,17 @@ def _ra_snow_ends(flare):
 
 
 def _ra_normals(pl):
-    """点列 pl の各点の、進む向きの右の単位法線（前後の線分の向きの平均）"""
+    """点列 pl の各点の、進む向きの右の単位法線（前後の線分の向きの平均）。閉じた点列（始点と終点が同じ）は、継ぎ目をまたいで平均する
+    （片側の線分だけにすると、継ぎ目の両側の帯が開いて、角のタイルに切れ目ができた。#672）"""
     seg = []
     for p, q in zip(pl, pl[1:]):
         ln = math.hypot(q[0] - p[0], q[1] - p[1]) or 1.0
         seg.append(((q[1] - p[1]) / ln, -(q[0] - p[0]) / ln))
+    closed = len(pl) > 2 and math.hypot(pl[-1][0] - pl[0][0], pl[-1][1] - pl[0][1]) < 1e-6
     out = []
     for i in range(len(pl)):
-        a = seg[max(i - 1, 0)]
-        b = seg[min(i, len(seg) - 1)]
+        a = seg[i - 1] if i > 0 else seg[-1 if closed else 0]
+        b = seg[i] if i < len(seg) else seg[0 if closed else -1]
         nx, ny = a[0] + b[0], a[1] + b[1]
         ln = math.hypot(nx, ny) or 1.0
         out.append((nx / ln, ny / ln))
