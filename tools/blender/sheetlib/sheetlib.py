@@ -1134,9 +1134,9 @@ def _track_sheet(profile="new"):
                 jobs[(2 + k, 10 + col)] = (f"{base_name}{k + 1}", full, None, rails)
     # prof["ex_switches"]（無くてよい）: 分岐の追加画像（ex 画像。OTRP の絵の番号 26〜35。docs/reference/way-addon.md の 9.4）の走行面を描く。
     # dat のキーが無いので、AMI は別に作った pak から絵を継ぎ足す（addons/ami/pack/ex_graft.py）。並びは T字の nse・new・nsw・sew（根元が東・北・西・南）:
-    #   行 0 の列 10〜13: Y字分岐（26〜29）。T字のタイルに出る。走行面は根元と両隣をつなぐ 2 本のカーブだけ（直線なし）。道床・壁・基盤は T字のまま
+    #   行 0 の列 10〜13: Y字分岐（26〜29）。T字のタイルに出る。走行面は根元と両隣をつなぐ 2 本のカーブだけ（直線なし）。道床はその 2 本の肩の幅だけ（#676）、壁・基盤は T字のまま
     #   行 1 の列 10〜13: 三方分岐（31〜34）。十字のタイルに出る（番号は T字の枠）。走行面は根元を通る直線と、根元と両隣をつなぐ 2 本のカーブ。
-    #     道床・壁・基盤・持ち分は十字（T字で描くと 4 本目の腕がふさがる）
+    #     道床は 3 本の経路の肩の幅だけ（#676）、壁・基盤・持ち分は十字（T字で描くと 4 本目の腕がふさがる）
     # 十字の枠の 30・35 番は自動では使われないので描かない（dat では通常の十字のセルを指す）。セルの名前の最後の _ の後ろが元の T字・十字で、
     # つながる辺（exits_of）と手前/奥の向き（near_frame）はそこから決まる
     if prof.get("ex_switches"):
@@ -1266,8 +1266,8 @@ def _track_sheet(profile="new"):
                     # 直線と斜めの層の間にできる三角のすき間を、層の上面の凸包で埋める（pak128 標準の T字・十字と同じ）。
                     # 部品の名前のままにして、材質の差し替えとレイアウト検証用モードの色をそのまま使う
                     k_diag = diag_widths.get(layer.width, 1.0)
-                    fill = replace(layer, shape=bed_fill_shape(pths, {i: k_diag for i in diag_of}, spec))
-                    out += assemble([fill], pths[:1], prof["datums"], slope, **dict(kw, widths=None))
+                    fill_part = replace(layer, shape=bed_fill_shape(pths, {i: k_diag for i in diag_of}, spec))
+                    out += assemble([fill_part], pths[:1], prof["datums"], slope, **dict(kw, widths=None))
                 return out
             if rails:
                 # 分岐の絵: 走行面（rail の基準面の部品）だけを分岐の経路で作る。分岐の追加画像（ex_switches のセル）は、架線の線
