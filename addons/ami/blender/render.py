@@ -1245,7 +1245,7 @@ for _n, _k in catalog.ROADSIGNS.items():
 
 # 路面の横断歩道の標識（#162）: 柱も板も無く、縞と停止線だけ（sheetlib の roadsign.py）
 for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
-    SHEETS[_n] = (lambda n, o: lambda: R.crosswalk_sign_sheet(R.sheet_path(n + ".png"), o, R.WORK))(_n, _o)
+    SHEETS[_n] = (lambda n, o: lambda: R.crosswalk_sign_sheet(R.sheet_path(n + ".png"), o, R.WORK, line=MARKING_LINE_WORN))(_n, _o)
 
 if __name__ == "__main__":
     if R.SCALE != 1:
