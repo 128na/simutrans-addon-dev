@@ -83,22 +83,6 @@ ami_crossing_road_general_canal
 一般道路と運河の踏切（跳ね橋）（AMI）
 ami_crossing_road_local_canal
 生活道路と運河の踏切（跳ね橋）（AMI）
-ami_describe_blue
-説明用の線・青（AMI）
-ami_describe_blue_elev
-説明用の線・青（高架）（AMI）
-ami_describe_green
-説明用の線・緑（AMI）
-ami_describe_green_elev
-説明用の線・緑（高架）（AMI）
-ami_describe_red
-説明用の線・赤（AMI）
-ami_describe_red_elev
-説明用の線・赤（高架）（AMI）
-ami_describe_yellow
-説明用の線・黄（AMI）
-ami_describe_yellow_elev
-説明用の線・黄（高架）（AMI）
 ami_embankment_back
 盛土（奥）（AMI）
 ami_embankment_building
@@ -165,6 +149,8 @@ ami_mark_diverge_main
 路面表示・分岐（本線）（AMI）
 ami_mark_diverge_ramp
 路面表示・分岐（ランプ）（AMI）
+ami_mark_diverge_ramp_elev
+路面表示・分岐（ランプ・高架用。下に高架の床を敷く）（AMI）
 ami_mark_junction2
 路面表示・2 車線の交差点（AMI）
 ami_mark_junction2_t
@@ -195,6 +181,8 @@ ami_mark_merge_main
 路面表示・合流（本線）（AMI）
 ami_mark_merge_ramp
 路面表示・合流（ランプ）（AMI）
+ami_mark_merge_ramp_elev
+路面表示・合流（ランプ・高架用。下に高架の床を敷く）（AMI）
 ami_mark_paving_blue
 路面表示・青の舗装（AMI）
 ami_mark_paving_green
@@ -495,6 +483,8 @@ ami_road_expressway_tunnel
 高速道路のトンネル（AMI）
 ami_road_expressway_under_tunnel
 高速道路の地下道（AMI）
+ami_road_floor_elev
+高架の分岐・合流の床（絵なし。ランプの列の路面表示の下に敷く）（AMI）
 ami_road_general
 一般道路（AMI）
 ami_road_general_under

@@ -83,22 +83,6 @@ ami_crossing_road_general_canal
 Drawbridge crossing: general road and canal (AMI)
 ami_crossing_road_local_canal
 Drawbridge crossing: local street and canal (AMI)
-ami_describe_blue
-Annotation line (blue) (AMI)
-ami_describe_blue_elev
-Annotation line (blue, elevated) (AMI)
-ami_describe_green
-Annotation line (green) (AMI)
-ami_describe_green_elev
-Annotation line (green, elevated) (AMI)
-ami_describe_red
-Annotation line (red) (AMI)
-ami_describe_red_elev
-Annotation line (red, elevated) (AMI)
-ami_describe_yellow
-Annotation line (yellow) (AMI)
-ami_describe_yellow_elev
-Annotation line (yellow, elevated) (AMI)
 ami_embankment_back
 Embankment (back) (AMI)
 ami_embankment_building
@@ -165,6 +149,8 @@ ami_mark_diverge_main
 Road marking: diverge, main line (AMI)
 ami_mark_diverge_ramp
 Road marking: diverge, ramp (AMI)
+ami_mark_diverge_ramp_elev
+Road marking: diverge, ramp (for elevated roads; lay the elevated floor under it) (AMI)
 ami_mark_junction2
 Road marking: 2-lane junction (AMI)
 ami_mark_junction2_t
@@ -195,6 +181,8 @@ ami_mark_merge_main
 Road marking: merge, main line (AMI)
 ami_mark_merge_ramp
 Road marking: merge, ramp (AMI)
+ami_mark_merge_ramp_elev
+Road marking: merge, ramp (for elevated roads; lay the elevated floor under it) (AMI)
 ami_mark_paving_blue
 Road marking: blue paving (AMI)
 ami_mark_paving_green
@@ -495,6 +483,8 @@ ami_road_expressway_tunnel
 Expressway tunnel (AMI)
 ami_road_expressway_under_tunnel
 Expressway underpass tunnel (AMI)
+ami_road_floor_elev
+Elevated diverge/merge floor (no picture; lay it under the ramp-side marking) (AMI)
 ami_road_general
 General road (AMI)
 ami_road_general_under

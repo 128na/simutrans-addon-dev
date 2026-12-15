@@ -221,6 +221,7 @@ REUSE = [
     ("stayed", "stayed.nut", 8, 820, {}),
     ("road_pole", "road_pole_sample.nut", 212, 820, {}),  # 道路の電柱（#662）。約 77×25 マス
     ("narrow_crossing", "narrow_crossing_sample.nut", 270, 480, {}),  # 狭軌の踏切（#663）。約 115×122 マス
+    ("expwy_marking_elev", "expwy_marking_elev_sample.nut", 314, 820, {}),  # 高架の分岐・合流（#664）。約 95×73 マス。y=820 の帯
 ]
 
 
@@ -282,7 +283,6 @@ BUILT = {
     "maglev.nut": [(names.MAGLEV_GUIDEWAY + "_elev_", VERSIONS), (names.MAGLEV_TUBE + "_elev_", VERSIONS),
                    (names.MAGLEV_BEAM + "_elev_", THREE)],
     "suspended_sample.nut": [(names.MONORAIL_SUSPENDED + "_elev_", THREE)],
-    "scenic_sample.nut": [(names.PREFIX + "describe_", _literal(names.DESCRIBE_COLORS))],
 }
 
 

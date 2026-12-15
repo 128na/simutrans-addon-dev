@@ -530,32 +530,6 @@ def embankment_building_dat_text(name):
     return NL.join(out) + NL
 
 
-# 説明用の色の way（#372。ADR 0018）: iss の util/describe と同じ値（速さ 1・費用 1・維持費 1）。地上は tram_track、高架は track の system_type=1
-DESCRIBE_VALUES = dict(cost=1, maintenance=1, intro_year=1900, topspeed=1)
-
-
-def describe_dat_text(name, color, elevated):
-    """説明用の色の way の dat。地上と高架は同じシート。高架のアイコン・カーソルは (0,4)・(1,4)。雪の絵は夏と同じ。
-    近い斜め（close）と分岐の絵は T字・十字のセル（持たない）"""
-    v = DESCRIBE_VALUES
-    sheet = f"{catalog.PREFIX}describe_{color}"
-    cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
-    icon, cursor = ("0.4", "1.4") if elevated else ("0.0", "0.1")
-    waytype = "track" if elevated else "tram_track"
-    out = _head(f"# AMI: {name}（CC BY 4.0）。説明用の色の way（{color}。{'高架' if elevated else '地上'}）。シートは blender/render.py が描く",
-                "way", name, v["intro_year"],
-                after=[f"waytype={waytype}", f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"topspeed={v['topspeed']}",
-                       f"system_type={1 if elevated else 0}", f"icon=> {sheet}.{icon}", f"cursor={sheet}.{cursor},{OFFSET}"])
-    for season in (0, 1):
-        for key, idx, row, col in IMAGES:
-            if idx.startswith("[close"):
-                continue
-            if key == "image" and idx in PIER_SWITCH:
-                row, col = cell[("image", PIER_SWITCH[idx])]
-            out.append(f"{key}{idx}[{season}]={sheet}.{row}.{col},{OFFSET}")
-    return NL.join(out) + NL
-
-
 # 斜張橋に見せる補助の way（#382。ADR 0019）: maglev_track の高架の way。速さ 1（本線のリニアが端につながっても速く走れない）。
 # 費用・維持費は 1 タイルあたりで、線路の壁と同じ値
 STAYED_VALUES = dict(waytype="maglev_track", cost=3000, maintenance=60, intro_year=1900, topspeed=1)
@@ -627,6 +601,16 @@ def marking_dat_text(name, kind):
 # 歩道の way（ami_sidewalk。#24）。waytype は iss の歩道（../refs/iss/src/util/sidewalk/ground.dat）と同じ water（docs/objects/roadside.md の「歩道の作り」）。
 # 費用・維持費は橋脚と同じ考え方の小さい値。速さ 1 は橋脚と同じ
 SIDEWALK_VALUES = dict(waytype="water", cost=1000, maintenance=20, intro_year=1900, topspeed=1)
+def road_floor_dat_text(name):
+    """路面表示の下に敷く、絵の無い高架の床（#664）。waytype は road（tram_track の way は高架にできず、線路の高架の床は上に敷く表示を
+    飲み込む）。どの向きの絵も空（-）で、値は高架の高速道路（single）と同じ"""
+    v = VALUES[catalog.ROAD_EXPRESSWAY.elev("single")]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。高架の分岐・合流で、ランプの列の路面表示の下に敷く絵の無い床（高架の道路）", "way", name, v["intro_year"],
+                after=[*_way_values(v, topspeed=v["speed"]), "system_type=1", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    out += [f"{key}{idx}[{season}]=-" for season in (0, 1) for key, idx, _row, _col in IMAGES if key == "image" and not idx.startswith("[close")]
+    return NL.join(out) + NL
+
+
 # 高架の歩道（ami_sidewalk_elev。#119）: 値は #110 の一覧（docs/objects/roadside.md の「歩道の作り」）。高架は地上の 2 倍
 SIDEWALK_ELEV_VALUES = dict(SIDEWALK_VALUES, cost=2000, maintenance=40)
 # 歩道の柵（ami_wall_sidewalk_<版>。#119）: water の way-object。値は #110 の一覧（壁と同じ。速さ 1000 は道路の壁と同じで、
@@ -947,10 +931,9 @@ def write_all():
         put(name, embankment_dat_text(name, name))
     for name, kind in catalog.MARKINGS.items():
         put(name, marking_dat_text(name, kind))
+    put(catalog.ROAD_FLOOR_ELEV, road_floor_dat_text(catalog.ROAD_FLOOR_ELEV))
     for name in catalog.EMBANKMENT_BUILDINGS:
         put(name, embankment_building_dat_text(name))
-    for name, (color, elevated) in catalog.DESCRIBES.items():
-        put(name, describe_dat_text(name, color, elevated))
     for name, (host, side) in catalog.STAYEDS.items():
         put(name, stayed_dat_text(name, host, side))
     # 分岐の追加画像の提供用の物（build.py が別の pak に作り、ex_graft.py で写す）。1 つの dat に --- で区切って並べる

@@ -241,6 +241,12 @@ MARKINGS = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.KINDS}
 MARKINGS_EXPWY = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.kinds_of("expwy")}
 # 路面の色と黄色の中央線（#313。iss の util/road_misc の pav_*・line）: 一般道路に重ねる。色の舗装 3 色・赤の縞・黄色の中央線
 MARKINGS_COLOR = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.kinds_of("color")}
+# 高架の高速道路の分岐・合流（#664）: ランプの列の表示の高架版（テーパー・平行の路面に床の側面を描く。種類は地上と同じ）と、その下に敷く絵の無い
+# 高架の床（路面表示は tram_track の way で高架にできないので、道路の高架の way を床にする。2026-12-15、ユーザーの判断 419・420）
+MARKINGS_ELEV = {f"{PREFIX}mark_{_k}_elev": _k for _k in ("diverge_ramp", "merge_ramp")}
+MARKINGS.update(MARKINGS_ELEV)
+MARKINGS_EXPWY.update(MARKINGS_ELEV)
+ROAD_FLOOR_ELEV = f"{PREFIX}road_floor_elev"
 # 路面表示のアイコンの左上の字（icons.py が書く。#187）: marking_kinds.KINDS の label
 MARK_LABELS = {_n: marking_kinds.KINDS[_k].label for _n, _k in MARKINGS.items()}
 WALL_ROAD = ROAD_GENERAL  # 道路の壁のシートを描く元の道路（壁の形は 3 種で同じ。断面とカーブの作りが同じため）
@@ -267,10 +273,6 @@ EMBANKMENTS = {f"{PREFIX}embankment_{_s}": _s for _s in EMBANKMENT_SIDES}
 # 盛土の建物の版（#372。ADR 0018）: type=cur の 1 タイルの建物。名前 → 種類（straight = 4 辺のどれかを向く法面、corner = 台の外の角）。
 # 4 向きずつ（layout 0〜3）に分けるのは、建物の layout が 8 だと地図の回転で向きが崩れるため
 EMBANKMENT_BUILDINGS = {f"{PREFIX}embankment_building": "straight", f"{PREFIX}embankment_building_corner": "corner"}
-# 説明用の色の way（#372。ADR 0018。手本 iss の util/describe）: 色 → sRGB 8bit（iss の画像の色）。地上は ami_describe_<色>（tram_track）、
-# 高架は ami_describe_<色>_elev（track・system_type=1）で、同じシート ami_describe_<色> を使う。色はつながる向きで描き分けられないので物を分ける
-DESCRIBE_COLORS = {"red": (195, 13, 35), "blue": (29, 32, 136), "green": (0, 105, 52), "yellow": (248, 182, 45)}
-DESCRIBES = {f"{PREFIX}describe_{_c}{_s}": (_c, _s == "_elev") for _c in DESCRIBE_COLORS for _s in ("", "_elev")}
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}

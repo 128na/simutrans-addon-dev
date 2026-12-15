@@ -39,11 +39,11 @@ WAYTYPES = {
 SPECIAL = {
     "ami_pier_rail": "線路の橋脚",
     "ami_pier_road": "道路の橋脚",
+    "ami_road_floor_elev": "分岐・合流の床",
     "ami_sidewalk": "歩道",
     "ami_wall_sidewalk_": "歩道の柵",
     "ami_embankment_": "盛土",
     "ami_mark_": "路面表示",
-    "ami_describe_": "説明用の線",  # 説明用の色の way（#372）。地上は路面軌道、高架は線路。速さ 1
     "ami_stayed_": "斜張橋の飾り",  # 斜張橋に見せる way（#382）。リニアの高架の way を借りる。速さ 1
     "ami_rail_turntable": "転車台・遷車台",  # 道路の way（iss と同じ。#314）。速さ 65535 は自動で選ばれないための値なので、速度の欄は空ける
 }

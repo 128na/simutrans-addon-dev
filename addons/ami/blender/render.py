@@ -1086,12 +1086,18 @@ MARKING_COLOR_ARGS = {"lane6_m": dict(isle=MARKING_ISLE), "junction6_m": dict(is
                       "paving_green": dict(paving=_marking_color("green"), wear=_marking_faded("green")),
                       "paving_red_striped": dict(paving=None, accent=_marking_color("red")),
                       "center_yellow": dict(paving=None, line=MARKING_LINE_YELLOW)}
+# 高架版のランプの表示（#664）の床の側面: 高架の道路の基盤の下の板（base）と躯体（elev_body）と同じ深さ・同じコンクリート
+_DECK_MID = -(R.ROAD_BASE_DROP + R.BASE_H)
+MARKING_DECK = (((_DECK_MID, R.MARKING_PAVE_Z[0]), ROAD_MAT_SKIN["base"]),
+                ((_DECK_MID - R.ELEV_BODY_D, _DECK_MID), ROAD_MAT_SKIN["elev_body"]))
 for _name, _kind in catalog.MARKINGS.items():
     _paving = MARKING_EXPWY_PAVING if _name in catalog.MARKINGS_EXPWY else MARKING_PAVING
     # line の既定（MARKING_LINE_WORN）は描くときに引く（ラウンドの版 round_wave3.py が後から差し替えるため）
-    SHEETS[_name] = (lambda n, k, pv: lambda: R.marking_sheet(
-        n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH,
-        **dict(dict(paving=pv, line=MARKING_LINE_WORN), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving)
+    _deck = MARKING_DECK if _name in catalog.MARKINGS_ELEV else None
+    SHEETS[_name] = (lambda n, k, pv, dk: lambda: R.marking_sheet(
+        n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk,
+        **dict(dict(paving=pv, line=MARKING_LINE_WORN), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _deck)
+SHEETS[catalog.ROAD_FLOOR_ELEV] = lambda: R.marking_floor_sheet(catalog.ROAD_FLOOR_ELEV, MARKING_LABEL)  # 絵の無い高架の床（#664）
 for _v in catalog.ROAD_WALL_VARIANTS:
     SHEETS[f"ami_wall_road_{_v}"] = _road_target(f"wall_road_{_v}")
 for _name in catalog.ROAD_WALL_CURVED:
@@ -1183,9 +1189,6 @@ for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
 # 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
 for _name, (_host, _side) in catalog.STAYEDS.items():
     SHEETS[_name] = (lambda n, h, s: lambda: R.stayed_sheet(n, h, s))(_name, _host, _side)
-# 説明用の色の way（#372）: 色ごとに 1 枚のシート（地上と高架の dat が同じシートを指す。sheetlib の describe_sheet）
-for _c, _rgb in catalog.DESCRIBE_COLORS.items():
-    SHEETS[f"{catalog.PREFIX}describe_{_c}"] = (lambda n, rgb: lambda: R.describe_sheet(n, rgb))(f"{catalog.PREFIX}describe_{_c}", _rgb)
 
 # 踏切（#111）: 道路の種類ごとに 1 枚（線路の 4 種で共有）。奥の絵の下地に、その道路の直線のセルを写すので、道路のシートの後に描く
 # （SHEETS の登録順に描く。render_parallel.py で並べて描くときは、render_after.py の順で道路のシートを待つ）。
