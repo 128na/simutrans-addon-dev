@@ -92,6 +92,8 @@ def _kind_label(o):
         return "リニアのガイド（電化）"  # 超電導のガイド（#371）。own_waytype=electrified_track
     if t == "way-object" and name == "ami_maglev_tube_cover":
         return "リニアのチューブ"  # チューブ式のチューブ（#371）。電化しない
+    if t == "way-object" and name.startswith("ami_road_pole_"):
+        return "道路の電柱"  # #662（電化はしない）。歩道の電柱より先に当てる
     if t == "way-object" and "_pole" in name:
         # 歩道の電柱（ami_sidewalk_pole_<版>）と柵つきの電柱（ami_wall_sidewalk_<版>_pole。#120）。SPECIAL の歩道・歩道の柵より先に当てる
         return "柵つきの電柱" if name.startswith("ami_wall_") else "電柱"

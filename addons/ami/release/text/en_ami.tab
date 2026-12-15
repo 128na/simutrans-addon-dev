@@ -479,6 +479,10 @@ ami_road_local_elev_single
 Elevated local street (AMI)
 ami_road_local_tunnel
 Local street tunnel (AMI)
+ami_road_pole_back
+Road utility pole (back) (AMI)
+ami_road_pole_front
+Road utility pole (front) (AMI)
 ami_road_trunk
 Trunk road (AMI)
 ami_road_trunk_base_back
