@@ -1551,14 +1551,14 @@ def _pier_end_cell(cname, exits, slope, datums, cy, top, across):
 
 
 def pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anchor=128 * SCALE + BALLAST_DY, cy=GROUND_CY, top_drop=0.0,
-               diag_k=1.0, style="track", mat_skin=None, end_legs=False):
+               diag_k=1.0, style="track", mat_skin=None, end_legs=False, single_side=None):
     """橋脚の way のシート（中身は _pier_sheet）。mat_skin（無くてよい）は描くあいだだけの材質の名前による差し替え（road_sheet と同じ）"""
     with named_materials(mat_skin):
-        _pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, end_legs)
+        _pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, end_legs, single_side)
 
 
 def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anchor=128 * SCALE + BALLAST_DY, cy=GROUND_CY, top_drop=0.0,
-                diag_k=1.0, style="track", end_legs=False):
+                diag_k=1.0, style="track", end_legs=False, single_side=None):
     """高架の真下の地面のタイルに敷く、橋脚の way のシート（AMI。ADR 0003）。セルの位置は線路の way と同じ（行 0〜3）。
     柱は経路の中ほど（直線・行き止まり・T字・十字はタイルの中心、斜めは斜めの部分の中ほど）の下に、線路を横切る向きに長く立つ。
     T字・十字は通り抜ける線（T字）・南北の線（十字）の向き。近い斜めの分け合うタイル（close1・close2）は 2 本の柱。
@@ -1569,7 +1569,9 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
     anchor・cy は絵の基準位置と持ち分の菱形の中心（既定は線路の way と同じ。道路用の橋脚は道路の ROAD_CY）、
     top_drop は上端を下げる量（道路の高架は基盤を路面の板の下へ ROAD_BASE_DROP 下げてあり、躯体の下面もその分低い）。
     diag_k は斜め（近い斜めを含む）の柱の横切る向きの長さの倍率（道路は斜めの幅が直線の 1/√2）。style はアイコンの背景。
-    end_legs が真なら、直線・坂・行き止まり・T字・十字は柱をタイルの端に立てる（_pier_end_cell。AMI #659）"""
+    end_legs が真なら、直線・坂・行き止まり・T字・十字は柱をタイルの端に立てる（_pier_end_cell。AMI #659）。
+    single_side を渡すと、1 タイル（single）の柱を、沿う向き・横切る向きとも一辺 single_side の正四角柱にする（AMI #660）。
+    柱の頭の梁（pier.cap_across）の沿う向きは PIER_SIZE のままなので、併用すると柱と形が合わない"""
     top, bottom = _pier_top_bottom()
     top -= top_drop
     set_anchor(anchor)  # 線路の way と同じ（dat のオフセット -64,-32）
@@ -1581,8 +1583,11 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
             cells[pos] = _pier_end_cell(f"{sheet}_{name}", exits, slope, datums, cy, top, across)
             continue
         ac = across * (diag_k if name.startswith(("diag_", "close")) else 1.0)
+        along = PIER_SIZE
+        if name == "single" and single_side:
+            along = ac = single_side
         for c, d in ((s, d) for c0, d in piers for s in _pier_spots(name, c0, d)):
-            ob = mesh_object("pier", *box(c.x, c.y, (top + bottom) / 2, PIER_SIZE, ac, top - bottom, rot=math.atan2(d.y, d.x)),
+            ob = mesh_object("pier", *box(c.x, c.y, (top + bottom) / 2, along, ac, top - bottom, rot=math.atan2(d.y, d.x)),
                              material(*_M_PIER))
             _pier_place(ob, datums, name, slope)
             _pier_cap(c, d, ac / across, ac, top, datums, name, slope)
