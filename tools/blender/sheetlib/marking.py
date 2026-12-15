@@ -936,7 +936,8 @@ MARKING_RA_CORNER_CURB = MARKING_RA_ISLAND - MARKING_RA_ISLE[0][0]   # 1.3
 MARKING_RA_CORNER_Z = 0.013               # 雪の縁のぼかし（_ra_extras の一番上の段 0.0113）より上。円の外はぼかしを切って、境を滑らかな円弧にする
 MARKING_RA_CORNER_SNOW_Z = 0.009          # 雪の絵の隙間を塞ぐ雪の板（ぼかしの一番下の段 0.0095 より下）
 MARKING_RA_SNOW = (0.38, 0.17, 2.93)     # 雪の絵の縁のぼかし（#373・#444）: 縁の線から外へ、始まりの距離、1 段の幅、外の距離（輪の外の円の所）
-MARKING_RA_BANK = 0.35                   # 腕の縁の所のぼかしの終わり（雪）の、線の外の距離（下の道路の積もった雪 snowbank と同じ）
+MARKING_RA_END_MIN = 0.1                 # 腕の縁の所のぼかしの外の端の、縁の線からの距離の下限（辺のタイルの端 ±5 の手前で縁の線が円に接する所）
+MARKING_RA_END_SNOW = 0.02               # 腕の縁の所のぼかしの外の端に残す、いちばん外の段（雪）の幅
 MARKING_RA_CROSSWALK = (16.25, 17.5)     # 腕の横断歩道の u（u は輪の中心から腕の向き。#444。iss の全体図の実測）
 MARKING_RA_BARS = (0.9, 1.55, 2.2, 2.85, 3.45, 4.1)  # 横断歩道の縞の中心の |v|（島の両側に 6 本ずつ。縞の幅は MARKING_STRIPE_W）
 MARKING_RA_REFUGE = 0.6                  # 待避島（灰色の面）の半幅。横断歩道と同じ u の範囲
@@ -946,8 +947,8 @@ MARKING_RA_MOUTH_V = ((1.6, 2.2), (2.8, 3.4), (3.9, 4.5))  # 口の点線（譲�
 # 腕の縁の線（#444。iss の util_round_about.ai の「塗り」の版。腕のタイルの外の端 u=25 で路側線から、輪の外の円へ接するまでの 3 次ベジエ 2 つ）。
 # 点は iss の値の (u, v)（片側 +。線の中心の v は 3.28）。AMI の路側線 EDGE_LINE との差（EDGE_LINE - 3.28）を v に足して使う。
 # 2 つ目のベジエは AMI の形（#672）: 腕の縁の線と口の点線を辺のタイルの中（|v| < 5）で終わらせて、角のタイルに口の形を残さない。角に口の形が残ると、
-# 腕の無い辺（roundabout_closed）の隣で切れた形になる。雪の絵だけは、口のぼかしが角のタイルに少し掛かり、腕の無い辺との境に短い灰色の線が残る
-# （角のタイルの絵は 1 枚で、隣が腕ありか腕なしかを区別できない）
+# 腕の無い辺（roundabout_closed）の隣で切れた形になる。雪のぼかしも同じで、角のタイルは輪の円のぼかしだけにし、腕の口のぼかしは辺までに収める
+# （_ra_extras・_ra_snow_ends。角のタイルの絵は 1 枚で、隣が腕ありか腕なしかを区別できない）
 MARKING_RA_FLARE_A = ((25.0, 3.28), (24.94, 3.29), (19.95, 3.84), (16.24, 4.45))
 MARKING_RA_FLARE_B = ((16.24, 4.45), (14.0, 4.50))              # 2 つ目の始点と第 1 制御点（残りは輪の円の上の点から決める）
 MARKING_RA_FLARE_ANGLE = 21.5                                   # 縁の線が輪の外の円に接する角（腕の向きから）。|v| = R sin 21.5° = 4.9
@@ -987,7 +988,7 @@ def _ra_flare():
 
 def _ra_snow_profile(n, layers=7):
     """雪の絵で、縁の曲線の各点（_ra_flare の n 点）の、雪のぼかしの (始まりの縁の線からの距離, 1 段ごとの距離)。layers は段の数（slush + 雪）。
-    腕のタイルの中（曲線の前半）は、下の道路の路肩と同じく、線の MARKING_PAVE_GAP だけ内から始め、最後の段（雪）を線の外の MARKING_RA_BANK から始める
+    腕のタイルの中（曲線の前半）は、下の道路の路肩と同じく、線の MARKING_PAVE_GAP だけ内から始め、最後の段（雪）を下の道路の積もった雪の位置から始める
     （腕のタイルは外へ 5 までしか描けず、線の外に余裕が無い）。輪へ向かって、輪の外の円と同じ値（MARKING_RA_SNOW）へ寄せる"""
     k = MARKING_RA_FLARE_STEPS
     arm = _ra_arm_starts(layers)
@@ -1086,8 +1087,8 @@ def _ra_tile(tx, ty, closed=False):
 def _ra_boundary(layers=7, closed=False):
     """路面の縁（外の側へ雪のぼかしを張る線）の区間の並び (点列, 雪の段の始まり, 外の端): 隣り合う腕のあいだの角ごとに、腕の縁の曲線（u=25 から
     輪の外の円へ）・輪の外の円弧・次の腕の縁の曲線（円から u=25 へ）の 3 区間。腕の無い輪（closed）は輪の外の円の 1 周。輪の中心が原点の (x, y)。
-    進む向きの右が外（路面でない側）。区間を分けるのは、縁の曲線と円が角をつくる所で帯を 1 本につなぐと縒れるのと、角のタイルの円弧を円のままにして
-    腕の無い輪とつなぐため（#672）"""
+    進む向きの右が外（路面でない側）。区間を分けるのは、縁の曲線と円が角をつくる所で帯を 1 本につなぐと縒れるため（#672）。
+    縁の曲線の段は、外の端（_ra_snow_ends）より外に始まる分を畳んで、外の端がいつも雪になるようにする"""
     ring = [MARKING_RA_SNOW[0] + MARKING_RA_SNOW[1] * li for li in range(layers)]
     if closed:
         n = MARKING_RA_STEPS
@@ -1105,19 +1106,17 @@ def _ra_boundary(layers=7, closed=False):
         arc = [(MARKING_RA_OUT * math.cos(t), MARKING_RA_OUT * math.sin(t))
                for t in (th + a_f + (math.pi / 2 - 2 * a_f) * i / n for i in range(n + 1))]
         last = [(dx2 * u - dy2 * -v, dy2 * u + dx2 * -v) for u, v in flare][::-1]
-        st = _ra_snow_profile(len(flare), layers)
         en = _ra_snow_ends(flare)
+        st = [[min(b, e - MARKING_RA_END_SNOW) for b in row] for row, e in zip(_ra_snow_profile(len(flare), layers), en)]
         out += [(first, st, en), (arc, [ring] * len(arc), [MARKING_RA_SNOW[2]] * len(arc)), (last, st[::-1], en[::-1])]
     return out
 
 
 def _ra_snow_ends(flare):
-    """縁の曲線の各点の、雪のぼかしの外の端の、縁の線からの距離。腕のタイルの中（曲線の前半）は、タイルの腕の横の辺（±5）に収まる所まで
-    （辺で切ると、外の端が辺に沿って切れて輪の側のタイルの端と段差になった。#453）。輪へ向かって、輪の外の円の外の端（MARKING_RA_SNOW）へ寄せる"""
-    k = MARKING_RA_FLARE_STEPS
-    n = len(flare)
-    arm = [max(MARKING_HALF - v, MARKING_RA_BANK + 0.1) for _, v in flare[:k + 1]]
-    return arm + [arm[-1] + (MARKING_RA_SNOW[2] - arm[-1]) * (i - k) / (n - 1 - k) for i in range(k + 1, n)]
+    """縁の曲線の各点の、雪のぼかしの外の端の、縁の線からの距離: タイルの腕の横の辺（±5）に収まる所まで。腕のタイルは外へ 5 までしか描けない
+    （辺で切ると、外の端が辺に沿って切れて輪の側のタイルの端と段差になった。#453）。辺のタイルもここまでにして、角との境を輪の円のぼかしだけにする
+    （#672 の判断 409）"""
+    return [max(MARKING_HALF - v, MARKING_RA_END_MIN) for _, v in flare]
 
 
 def _ra_normals(pl):
@@ -1167,12 +1166,52 @@ def _ra_corner(tx, ty, curb, grass, snow_mat):
                 _prism(f"marking_corner_{tag}_{i}", None, pts if _area(pts) > 0 else pts[::-1], mat, (0.0, z))
 
 
+def _ra_band(pl, prof, ends, li, layers):
+    """縁の区間 (pl, prof, ends) の、雪のぼかしの li 段目の (点の番号, 四角)（輪の中心が原点）。どの段も始まりは一番内側の段にそろえ、次の段の始まりまで
+    （最後の段は外の端まで）敷いて、暗い段を上にする（_ra_band_emit）。区間が重なる所（縁の曲線と円の角）は、縁の線に近いほうの色になる"""
+    nm = _ra_normals(pl)
+    for i in range(len(pl) - 1):
+        o = [prof[j][0] for j in (i, i + 1)]
+        e = [prof[j][li + 1] if li + 1 < layers else ends[j] for j in (i, i + 1)]
+        quad = [(pl[k][0] + nm[k][0] * d, pl[k][1] + nm[k][1] * d) for k, d in ((i, o[0]), (i, e[0]), (i + 1, e[1]), (i + 1, o[1]))]
+        if not _convex(quad):  # 曲がりの内側で縒れたら、その区間だけ長方形にする
+            nx, ny = _ra_normals(pl[i:i + 2])[0]
+            quad = [(pl[k][0] + nx * d, pl[k][1] + ny * d) for k, d in ((i, o[0]), (i, e[0]), (i + 1, e[1]), (i + 1, o[1]))]
+        yield i, quad
+
+
+def _ra_band_emit(name, pts, tx, ty, li, layers, mat):
+    """帯の多角形 pts（輪の中心が原点）を、タイル (tx, ty) で切って、li 段目の高さに置く（暗い段を上にする）"""
+    h = MARKING_HALF
+    pts = [(x - tx * TILE, y - ty * TILE) for x, y in pts]
+    for n, c in (((1, 0), h), ((-1, 0), h), ((0, 1), h), ((0, -1), h)):
+        pts = _clip(pts, n, c)
+        if len(pts) < 3:
+            return
+    if abs(_area(pts)) > 1e-4:
+        _prism(name, None, pts, mat, (0.0, 0.0095 + 0.0003 * (layers - 1 - li)))
+
+
+def _ra_outside_mouth(tx, ty):
+    """腕のある辺のタイル (tx, ty) の、口の外（腕の縁の線と、腕の横のタイルの辺のあいだ）の台形の並び（輪の中心が原点。反時計回り）"""
+    flare = _ra_flare()
+    out = []
+    for s in (-1, 1):
+        for p, q in zip(flare, flare[1:]):
+            trap = [(tx * u - ty * s * v, ty * u + tx * s * v) for u, v in (p, q, (q[0], MARKING_HALF), (p[0], MARKING_HALF))]
+            out.append(trap if _area(trap) > 0 else trap[::-1])
+    return out
+
+
 def _ra_extras(ra, snow_mat, slush, isle):
     """輪の中心から (tx, ty) タイルのずれたタイルに足す物（#373）: 中心のタイルは島の縁石と芝（isle = 縁石・夏の芝・雪の芝の材質）、
     角のタイルは輪の円の外のコンクリの縁と芝（#656）、
-    雪の絵の輪のタイルは、輪の外の縁を下の道路の路肩と同じ雪のぼかしで閉じる（腕の路肩の雪は下の道路の絵なので、腕の路側線の外で切る）"""
+    雪の絵の輪のタイルは、輪の外の縁を下の道路の路肩と同じ雪のぼかしで閉じる（腕の路肩の雪は下の道路の絵なので、腕の路側線の外で切る）。
+    角のタイルの絵は隣の辺が腕ありでも腕なしでも同じなので、ぼかしは輪の円だけにする。腕のある辺は、口の外にも輪の円のぼかしを敷いて、角との境を
+    角の絵と同じにする（腕の口のぼかしは辺までに収まる。_ra_snow_ends。#672）"""
     tx, ty, snow, closed = ra
-    if isle is not None and abs(tx) == 1 and abs(ty) == 1:
+    corner = abs(tx) == 1 and abs(ty) == 1
+    if isle is not None and corner:
         _ra_corner(tx, ty, isle[0], isle[2 if snow else 1], snow_mat)
     if (tx, ty) == (0, 0):
         if isle is not None:
@@ -1181,27 +1220,26 @@ def _ra_extras(ra, snow_mat, slush, isle):
         return
     if snow_mat is None:
         return
-    h = MARKING_HALF
     mats = [m for _, m in slush or ()] + [snow_mat]
+    armed_side = not closed and abs(tx) + abs(ty) == 1
     for li, sm in enumerate(mats):
-        for ci, (pl, prof, ends) in enumerate(_ra_boundary(len(mats), closed)):
-            nm = _ra_normals(pl)
-            for i in range(len(pl) - 1):
-                # どの段も始まりは一番内側の段にそろえ、次の段の始まりまで（最後の段は外の端まで）敷いて、暗い段を上にする。区間が重なる所
-                # （縁の曲線と円の角）は、縁の線に近いほうの色になる
-                o = [prof[j][0] for j in (i, i + 1)]
-                e = [prof[j][li + 1] if li + 1 < len(mats) else ends[j] for j in (i, i + 1)]
-                quad = [(pl[k][0] + nm[k][0] * d, pl[k][1] + nm[k][1] * d) for k, d in ((i, o[0]), (i, e[0]), (i + 1, e[1]), (i + 1, o[1]))]
-                if not _convex(quad):  # 曲がりの内側で縒れたら、その区間だけ長方形にする
-                    nx, ny = _ra_normals(pl[i:i + 2])[0]
-                    quad = [(pl[k][0] + nx * d, pl[k][1] + ny * d) for k, d in ((i, o[0]), (i, e[0]), (i + 1, e[1]), (i + 1, o[1]))]
-                pts = [(x - tx * TILE, y - ty * TILE) for x, y in quad]
-                for n, c in (((1, 0), h), ((-1, 0), h), ((0, 1), h), ((0, -1), h)):
-                    pts = _clip(pts, n, c)
+        for ci, (pl, prof, ends) in enumerate(_ra_boundary(len(mats), closed or corner)):
+            for i, quad in _ra_band(pl, prof, ends, li, len(mats)):
+                _ra_band_emit(f"marking_rs{li}_{ci}_{i}", quad, tx, ty, li, len(mats), sm)
+        if not armed_side:
+            continue
+        (pl, prof, ends), = _ra_boundary(len(mats), True)
+        for i, quad in _ra_band(pl, prof, ends, li, len(mats)):
+            quad = quad if _area(quad) > 0 else quad[::-1]
+            for j, trap in enumerate(_ra_outside_mouth(tx, ty)):
+                pts = quad
+                for a, b in zip(trap, trap[1:] + trap[:1]):
+                    n = (b[1] - a[1], a[0] - b[0])  # 反時計回りの辺の外向き
+                    pts = _clip(pts, n, n[0] * a[0] + n[1] * a[1])
                     if len(pts) < 3:
                         break
-                if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
-                    _prism(f"marking_rs{li}_{ci}_{i}", None, pts, sm, (0.0, 0.0095 + 0.0003 * (len(mats) - 1 - li)))
+                if len(pts) >= 3:
+                    _ra_band_emit(f"marking_rm{li}_{i}_{j}", pts, tx, ty, li, len(mats), sm)
 
 
 def _roundabout_jobs():
