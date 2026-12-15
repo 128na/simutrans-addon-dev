@@ -83,22 +83,6 @@ ami_crossing_road_general_canal
 Drawbridge crossing: general road and canal (AMI)
 ami_crossing_road_local_canal
 Drawbridge crossing: local street and canal (AMI)
-ami_describe_blue
-Annotation line (blue) (AMI)
-ami_describe_blue_elev
-Annotation line (blue, elevated) (AMI)
-ami_describe_green
-Annotation line (green) (AMI)
-ami_describe_green_elev
-Annotation line (green, elevated) (AMI)
-ami_describe_red
-Annotation line (red) (AMI)
-ami_describe_red_elev
-Annotation line (red, elevated) (AMI)
-ami_describe_yellow
-Annotation line (yellow) (AMI)
-ami_describe_yellow_elev
-Annotation line (yellow, elevated) (AMI)
 ami_embankment_back
 Embankment (back) (AMI)
 ami_embankment_building

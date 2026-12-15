@@ -28,7 +28,6 @@
     turntable    転車台・遷車台の way（道路の waytype。つながりの無い 1 タイルが転車台、直線が遷車台）のシート（名前が turntable で始まるものだけを出す）
     marking      多車線と交差点の路面表示の way のシート（道路に重ねる白線と路面。名前が marking・MARKING で始まるものだけを出す）
     roadsign     道路標識（roadsign）のシート（柱を描き、板の 2D の絵を押す）
-    describe     説明用の色つきの way のシート（1 色の帯。名前が describe・DESCRIBE で始まるものだけを出す）
     embankment_building 盛土の建物の版のシート（盛土の way の形を使う。名前が embankment_building・EMBANKMENT_BUILDING で始まるものだけを出す）
     stayed       斜張橋に見せる補助の way のシート（高架の本線の脇に敷く主塔・ケーブル・桁。名前が stayed・STAYED で始まるものだけを出す）
 
@@ -45,7 +44,6 @@ from . import canal
 from . import canal_crossing
 from . import roadsign
 from . import marking
-from . import describe
 from . import embankment_building
 from . import stayed
 from . import roadpole
@@ -60,8 +58,6 @@ globals().update({_k: _v for _k, _v in vars(canal_crossing).items() if _k.lower(
 globals().update({_k: _v for _k, _v in vars(turntable).items() if _k.lower().startswith("turntable")})
 # 路面表示も同じく、名前が marking・MARKING で始まるものだけを出す
 globals().update({_k: _v for _k, _v in vars(marking).items() if _k.lower().startswith("marking")})
-# 説明用の色の way も同じく、名前が describe・DESCRIBE で始まるものだけを出す
-globals().update({_k: _v for _k, _v in vars(describe).items() if _k.lower().startswith("describe")})
 # 盛土の建物の版
 globals().update({_k: _v for _k, _v in vars(embankment_building).items() if _k.lower().startswith("embankment_building")})
 # 斜張橋に見せる way

@@ -1177,9 +1177,6 @@ for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
 # 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
 for _name, (_host, _side) in catalog.STAYEDS.items():
     SHEETS[_name] = (lambda n, h, s: lambda: R.stayed_sheet(n, h, s))(_name, _host, _side)
-# 説明用の色の way（#372）: 色ごとに 1 枚のシート（地上と高架の dat が同じシートを指す。sheetlib の describe_sheet）
-for _c, _rgb in catalog.DESCRIBE_COLORS.items():
-    SHEETS[f"{catalog.PREFIX}describe_{_c}"] = (lambda n, rgb: lambda: R.describe_sheet(n, rgb))(f"{catalog.PREFIX}describe_{_c}", _rgb)
 
 # 踏切（#111）: 道路の種類ごとに 1 枚（線路の 4 種で共有）。奥の絵の下地に、その道路の直線のセルを写すので、道路のシートの後に描く
 # （SHEETS の登録順に描く。render_parallel.py で並べて描くときは、render_after.py の順で道路のシートを待つ）。

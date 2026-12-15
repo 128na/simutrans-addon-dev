@@ -18,7 +18,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0015](../../docs/adr/0015-ami-scope-back-to-iss.md): 範囲を iss にある物に戻す。閉塞信号 `ami_rail_signal` を外し、ADR 0014 を置き換える
 - [ADR 0016](../../docs/adr/0016-ami-remove-road-stops.md): 道路の停留所を外す（pak256 が自前を用意した）。ADR 0015 の「停留所は残す」を置き換える
 - [ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md): 狭軌とリニアを範囲に入れる（車両は別のアドオンに任せる）。ADR 0015 の「狭軌とリニアを入れない」を置き換える
-- [ADR 0018](../../docs/adr/0018-ami-scenic-aids.md): 盛土の建物の版・説明用の色の way・ラウンドアバウトを範囲に入れる。ADR 0008 の「入れない物」の一部を置き換える
+- [ADR 0018](../../docs/adr/0018-ami-scenic-aids.md): 盛土の建物の版・説明用の色の way・ラウンドアバウトを範囲に入れる（説明用の色の way は #674 で外した）。ADR 0008 の「入れない物」の一部を置き換える
 - [ADR 0019](../../docs/adr/0019-ami-cable-stayed-dressing.md): 斜張橋に見せる飾りを、SIS と同じ作り（本線の両脇に敷く `maglev_track` の高架の way）で入れる。ADR 0008 の「橋に見せる補助の way」の除外を置き換える
 
 ## 目的と中身
@@ -40,7 +40,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道の柵 | `ami_wall_sidewalk_<版>`（`single`・`back`・`front`。#119。名前は作業者が決めた。ユーザーが PR で確かめる） |
 | 電柱 | `ami_sidewalk_pole_<版>`（電柱だけ）・`ami_wall_sidewalk_<版>_pole`（柵つき。#120） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
-| 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、道路標識 `ami_sign_<名前>`（6 種。#122）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`・`ami_embankment_building_corner`、説明用の色の way `ami_describe_<色>`・`ami_describe_<色>_elev`（`red`・`blue`・`green`・`yellow`。#372。[「盛土の建物の版の作り」・「説明用の色の way の作り」](docs/objects/roadside.md)）。斜張橋に見せる飾り `ami_stayed_<rail\|road>_<front\|back>`（7 マス。#382。[「斜張橋の作り」](docs/objects/roadside.md)） |
+| 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、道路標識 `ami_sign_<名前>`（6 種。#122）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`・`ami_embankment_building_corner`（#372。[「盛土の建物の版の作り」](docs/objects/roadside.md)）。斜張橋に見せる飾り `ami_stayed_<rail\|road>_<front\|back>`（7 マス。#382。[「斜張橋の作り」](docs/objects/roadside.md)） |
 | モノレール | 跨座式 `ami_monorail_straddle`、高架 `ami_monorail_straddle_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_monorail_straddle_tunnel`（ADR 0008。#113）。懸垂式 `ami_monorail_suspended_<版>`、高架 `ami_monorail_suspended_elev_<版>`（どちらも `front`・`center`・`back`。#116）。電化 `ami_monorail_power`（跨座式用）・`ami_monorail_suspended_power`（懸垂式用。#116） |
 | リニア | 超電導 `ami_maglev_guideway_<版>`（`single`・`back`・`center`・`front`。防音壁は way の絵）、高架 `ami_maglev_guideway_elev_<版>`、ガイド `ami_maglev_guide`（電化を兼ねる way-object）、トンネル `ami_maglev_guideway_tunnel`。常電導 `ami_maglev_beam`、高架 `ami_maglev_beam_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_maglev_beam_tunnel`。チューブ式 `ami_maglev_tube_<版>`（超電導と同じ 4 版）、高架 `ami_maglev_tube_elev_<版>`、チューブ `ami_maglev_tube_cover`（way-object）、トンネル `ami_maglev_tube_tunnel`（[ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md)。#371） |
 | 狭軌 | 30 km/h の `ami_narrow_wood`・60 km/h の `ami_narrow_ballast`、トンネル `ami_narrow_ballast_tunnel`（#370） |
@@ -110,7 +110,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 水路の踏切 | 線路 4 種・道路 3 種 × 運河の 7 個の crossing（#117） | `ami_crossing_<線路\|道路>_canal` |
 | 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・線路 4 種の 16 個の crossing（#663） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
-景観（盛土・道路標識・説明用の色の way・斜張橋に見せる飾り）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
+景観（盛土・道路標識・斜張橋に見せる飾り）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
 
 橋脚の waytype は #18 で `tram_track` に決めた（[「高架と橋脚の作り」](docs/objects/rail.md)。iss と同じ）。歩道の waytype は #24 で iss と同じ `water` に決めた（2026-11-20、ユーザーの決定。[「歩道の作り」](docs/objects/roadside.md)）。
 
@@ -164,7 +164,6 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 - 操車場は線路のメニュー（駅の道具）にある。地上の直線の線路の上に建てると、乗客も郵便も扱わない駅になり、列車を止めておける。乗客の駅の隣に建てると、その駅の一部になる（[「操車場の作り」](docs/objects/depot.md)）
 - 道路標識は道路のメニューの標識の道具にある。最高速度・一時停止の標識は飾りで、車の速さは変わらない。最低速度の標識は、それより遅い車を通さない。一方通行の標識は、同じタイルにもう一度置くと向きが逆になる（[「道路標識の作り」](docs/objects/roadside.md)）
 - ラウンドアバウトは、一般道路を中心の空いた 3×3 の輪と腕（0〜4 本）に敷き、路面軌道のメニューの路面表示（左上の字は 環）を重ねる。中心のタイルには表示を 1 タイルで置く。腕の無い辺は「ラウンドアバウトの腕なし」（左上の字は 無）を辺の中央から外へ 1 マス引く（代償と敷き直しは[「ラウンドアバウトの路面表示の作り」](docs/objects/marking.md)）
-- 説明用の色の線は、地上が路面軌道のメニュー、高架が線路のメニューにある（札は 説。速さ 1）
 - 盛土の建物は、建物の道具の名所の一覧から選び、向きを回して建てる（アイコンは無い。一覧の窓から建てることは未確認。[「盛土の建物の版の作り」](docs/objects/roadside.md)）
 - 斜張橋に見せる飾り（札は 線前・線後・道前・道後）はリニアのメニューの高架にある。高架の線路・道路の両脇の列に、手前の列（東西の線は南、南北の線は東）は `front`、奥の列は `back` を、地形を凹凸にして 7 マスで敷き、平らに戻す。手順は配る zip の `ami_readme.txt` と[「斜張橋の作り」](docs/objects/roadside.md)
 - ベータの既知の課題は [ACCEPTANCE.md の「ベータ版（第 1 弾）での扱い」](ACCEPTANCE.md#ベータ版第-1-弾での扱い)
@@ -445,7 +444,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 路面表示・操車場・運河 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、高速道路の分岐・合流（212）、操車場（314）、運河（416） |
 | 車庫・モノレール・景観の運河 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、景観の運河（314） |
 | 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、狭軌の踏切（x=270。`narrow_crossing_sample.nut`。約 115×122 マス）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
-| 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・説明用の色の way・盛土の建物（416） |
+| 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・盛土の建物（416） |
 | 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`） |
 
 y=618〜704 の x=30 以降には区画を置かない（`before_after.sh` の `CANAL=1` が、空き地として運河を敷く）。

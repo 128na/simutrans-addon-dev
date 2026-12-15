@@ -267,10 +267,6 @@ EMBANKMENTS = {f"{PREFIX}embankment_{_s}": _s for _s in EMBANKMENT_SIDES}
 # 盛土の建物の版（#372。ADR 0018）: type=cur の 1 タイルの建物。名前 → 種類（straight = 4 辺のどれかを向く法面、corner = 台の外の角）。
 # 4 向きずつ（layout 0〜3）に分けるのは、建物の layout が 8 だと地図の回転で向きが崩れるため
 EMBANKMENT_BUILDINGS = {f"{PREFIX}embankment_building": "straight", f"{PREFIX}embankment_building_corner": "corner"}
-# 説明用の色の way（#372。ADR 0018。手本 iss の util/describe）: 色 → sRGB 8bit（iss の画像の色）。地上は ami_describe_<色>（tram_track）、
-# 高架は ami_describe_<色>_elev（track・system_type=1）で、同じシート ami_describe_<色> を使う。色はつながる向きで描き分けられないので物を分ける
-DESCRIBE_COLORS = {"red": (195, 13, 35), "blue": (29, 32, 136), "green": (0, 105, 52), "yellow": (248, 182, 45)}
-DESCRIBES = {f"{PREFIX}describe_{_c}{_s}": (_c, _s == "_elev") for _c in DESCRIBE_COLORS for _s in ("", "_elev")}
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}

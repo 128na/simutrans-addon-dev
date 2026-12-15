@@ -1,4 +1,4 @@
-// 景観の補助（#372）の見本: ラウンドアバウトの路面表示（ami_mark_roundabout）・説明用の色の way（ami_describe_*）・盛土の建物の版。
+// 景観の補助（#372）の見本: ラウンドアバウトの路面表示（ami_mark_roundabout）・盛土の建物の版。
 // 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20)（高さ 8 の台地で雪になる）の 2 か所へ同じ並びで敷く。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/scenic_sample.nut を付ける（撮る場所は sample_spots.sh の SCENIC_SPOTS）。
 // 返り値の先頭が ok なら全部敷けた。違えば先頭が check で、「名前 場所=[…]」が続く。最後に [check] の行が続く。
@@ -6,8 +6,6 @@
 //   RA: ラウンドアバウト。中心 (6,6)。一般道路を 3x3 の輪と 4 本の腕（中心から 5 マスまで）に敷き、表示を輪・中心・腕の 1 マス目に重ねる
 //   RC: 腕の無い辺のあるラウンドアバウト（#672）。中心 (6,30) は北と西の辺が腕なし、中心 (20,30) は 4 辺とも腕なし。
 //       腕なしの辺は、道路を敷かずに、辺の中央から外へ 1 マスを ami_mark_roundabout_closed で引く（外の 1 マスは絵が無い）
-//   DG: 地上の説明用の線（y 2〜）。赤・青・緑・黄を東西の直線・曲がり・T字・十字で。x 18〜
-//   DE: 高架の説明用の線（赤・青は y 18〜、緑・黄は y 18 の x 26〜36）
 //   MB: 盛土の建物。中心 (40,8) の周りに 3x3 の輪（直線 4 向きと角 4 向き）。中心は空き
 //   EW: 盛土の way（back・front）と並べて比べる (48,5)〜(48,12)
 local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
@@ -67,22 +65,6 @@ foreach (o in ORIGINS) {
     way("RC", RA, cx, cy, cx, cy);
     foreach (p in [[-1, 0], [-2, 0], [1, 0], [0, -1], [-1, -1]]) info("RC", cx + p[0], cy + p[1]);
   }
-  // 地上の説明用の線
-  foreach (i, col in ["red", "blue", "green", "yellow"]) {
-    local name = "ami_describe_" + col, y = 1 + 4 * i;
-    way("DG", name, 18, y, 24, y);
-    way("DG", name, 21, y, 21, y + 2);
-    way("DG", name, 26, y, 28, y);
-    way("DG", name, 28, y, 28, y + 2);
-  }
-  info("DG", 21, 1);
-  // 高架の説明用の線
-  way("DE", "ami_describe_red_elev", 18, 18, 24, 18);
-  way("DE", "ami_describe_blue_elev", 21, 18, 21, 21);
-  way("DE", "ami_describe_green_elev", 26, 18, 30, 18);
-  way("DE", "ami_describe_yellow_elev", 32, 18, 36, 18);
-  // 高架に載れば、地面のタイルに way は無い（[check] の DE は road=- tram=-）
-  info("DE", 19, 18); info("DE", 21, 20);
   // 盛土の建物の輪（直線の layout 0 南・1 東・2 北・3 西、角の高い角は 0 北西・1 南西・2 南東・3 北東）
   local B = "ami_embankment_building", K = "ami_embankment_building_corner";
   house("MB", K, 39, 7, 2); house("MB", B, 40, 7, 2); house("MB", K, 41, 7, 1);

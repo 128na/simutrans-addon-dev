@@ -118,10 +118,6 @@ def describe(d):
     if name.startswith("ami_stayed_"):  # 斜張橋に見せる way（#382）: リニアの高架の一覧に出る。左上に「線」「道」（本線）と版（前・後）。速度は出さない
         info.update(way="maglev", kind="stayed", label="線" if "_rail_" in name else "道")
         return info
-    if name.startswith("ami_describe_"):  # 説明用の色の way（#372）: 左上に「説」。地上は路面軌道、高架は線路の一覧に出る。高架は下の帯
-        elev = name.endswith("_elev")
-        info.update(way="rail" if elev else "tram", kind="describe", label="説", struct="elev" if elev else None)
-        return info
     if name.startswith(("ami_tram", "ami_embankment", "ami_mark_")):  # 盛土・路面表示は tram_track の way（路面軌道の道具の一覧に出る）
         info["way"] = "tram"
     elif name.startswith("ami_road_expressway"):
