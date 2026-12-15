@@ -33,6 +33,7 @@ for _old in ("", "old_"):
 # 踏切: 道路の直線のセルを写す。水路の踏切: 運河（道路の版は道路も）の直線のセルを写す
 for _r in catalog.ROADS:
     AFTER[catalog.crossing_sheet(_r)] = (_r.way,)
+    AFTER[catalog.narrow_crossing_sheet(_r)] = (_r.way,)
 for _r in catalog.CANAL_ROADS:
     AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
 AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)

@@ -46,6 +46,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 狭軌 | 30 km/h の `ami_narrow_wood`・60 km/h の `ami_narrow_ballast`、トンネル `ami_narrow_ballast_tunnel`（#370） |
 | 運河 | `ami_canal`（ADR 0008。#114）、景観の運河 `ami_canal_scenic`（#161） |
 | 水路の踏切 | `ami_crossing_<線路\|道路>_canal`（例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。#117） |
+| 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。#663） |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_canal_depot`（ADR 0008）・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370） |
 | 操車場 | `ami_rail_yard`（#115） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |
@@ -107,6 +108,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 道路の電柱 | 道路に重ねる way-object。道路の片側の電柱と電線（飾り。電化はしない。#662） | `ami_road_pole_<版>` |
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
 | 水路の踏切 | 線路 4 種・道路 3 種 × 運河の 7 個の crossing（#117） | `ami_crossing_<線路\|道路>_canal` |
+| 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・線路 4 種の 16 個の crossing（#663） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
 景観（盛土・道路標識・説明用の色の way・斜張橋に見せる飾り）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
 
@@ -122,7 +124,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [road.md](docs/objects/road.md) | 道路、分岐・十字・T字の絵、道路の壁・高架・橋脚・橋・トンネル、道路の ex 画像 |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、電柱、中央分離帯、斜張橋に見せる飾り |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
-| [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切 |
+| [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
 | [monorail.md](docs/objects/monorail.md) | 跨座式・懸垂式のモノレールと、その電化 |
 | [maglev.md](docs/objects/maglev.md) | リニア（超電導・常電導・チューブ式）とガイド・チューブ |
 | [narrow.md](docs/objects/narrow.md) | 狭軌（30・60）とそのトンネル |

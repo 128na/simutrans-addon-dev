@@ -19,6 +19,7 @@ STAMP_SUFFIX = ".road_cells.txt"  # tools/blender/sheetlib/crossing.py の ROAD_
 # 控えに無ければならないセル（道路・運河の直線の ns・ew と、その雪の行。blender/render.py の crossing_sheet の既定）。
 # 一部の向きだけ描いた控え（SHEET_ONLY）を src に持ち込んだときにも気づけるように、全部そろっているかを見る
 EXPECTED_CELLS = {(0, 2), (0, 3), (4, 2), (4, 3)}
+NARROW_RAIL_SHEET = "ami_crossing_narrow_rail.png"  # catalog.NARROW_CROSSING_RAIL_SHEET
 
 
 def expected_sources(name):
@@ -28,7 +29,7 @@ def expected_sources(name):
     if name.startswith("ami_crossing_canal_"):
         rest = name[len("ami_crossing_canal_"):]
         return {"ami_canal.png"} | ({"ami_" + rest} if rest.startswith("road_") else set())
-    return {name.replace("ami_crossing_", "ami_")}
+    return {name.replace("ami_crossing_narrow_", "ami_").replace("ami_crossing_", "ami_")}  # 狭軌 × 道路（#663）も道路のシートを写す
 
 
 def main(src):
@@ -40,6 +41,8 @@ def main(src):
     for png in sheets:
         stamp = png[:-len(".png")] + STAMP_SUFFIX
         name = os.path.basename(png)
+        if name == NARROW_RAIL_SHEET:  # 狭軌 × 線路の交差（#663）は、レールを描くだけで何も写さない
+            continue
         if not os.path.exists(stamp):
             errors.append(f"{name}: 写した道路のセルの控え（{os.path.basename(stamp)}）が無い。踏切のシートを描き直す")
             continue

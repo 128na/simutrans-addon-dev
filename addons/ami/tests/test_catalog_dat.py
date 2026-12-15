@@ -110,6 +110,10 @@ class CatalogNameTest(unittest.TestCase):
         self.assertEqual(len(catalog.CANAL_CROSSINGS), 7)  # 線路 4 種と道路 3 種（幹線道路は作らない）
         self.assertIn("ami_crossing_rail_slab_canal", catalog.CANAL_CROSSINGS)
         self.assertNotIn("ami_crossing_road_trunk_canal", catalog.CANAL_CROSSINGS)
+        self.assertEqual(len(catalog.NARROW_ROAD_CROSSINGS), 8)  # 狭軌 2 種 × 道路 4 種（#663）
+        self.assertEqual(len(catalog.NARROW_RAIL_CROSSINGS), 8)  # 狭軌 2 種 × 線路 4 種
+        self.assertIn("ami_crossing_narrow_wood_road_local", catalog.NARROW_ROAD_CROSSINGS)
+        self.assertIn("ami_crossing_narrow_ballast_rail_slab", catalog.NARROW_RAIL_CROSSINGS)
         self.assertEqual(catalog.canal_crossing_sheet(catalog.RAIL_SLAB), "ami_crossing_canal_rail")
         self.assertEqual(catalog.canal_crossing_sheet(catalog.ROAD_LOCAL), "ami_crossing_canal_road_local")
 
@@ -129,7 +133,9 @@ class CatalogNameTest(unittest.TestCase):
         self.assertEqual(set(catalog.SCALED_CROSSING_SHEETS),
                          {"ami_crossing_road_local", "ami_crossing_road_general", "ami_crossing_road_trunk",
                           "ami_crossing_road_expressway", "ami_crossing_canal_road_local", "ami_crossing_canal_road_general",
-                          "ami_crossing_canal_road_expressway", "ami_crossing_canal_rail"})
+                          "ami_crossing_canal_road_expressway", "ami_crossing_canal_rail",
+                          "ami_crossing_narrow_road_local", "ami_crossing_narrow_road_general", "ami_crossing_narrow_road_trunk",
+                          "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail"})
 
 
 def parse_dat(text):
@@ -255,6 +261,8 @@ class DatTest(unittest.TestCase):
         # 速さは両方の way の最高速度（踏切で速度を落とさない）、登場年は遅い方
         pairs = [(name, road.way, track.way) for name, (track, road) in catalog.CROSSINGS.items()]
         pairs += [(name, way.way, "ami_canal") for name, way in catalog.CANAL_CROSSINGS.items()]
+        pairs += [(name, road.way, narrow) for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items()]
+        pairs += [(name, track.way, narrow) for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items()]
         for name, way0, way1 in pairs:
             with self.subTest(name=name):
                 dat, a, b = self.dats[name], self.dats[way0], self.dats[way1]
