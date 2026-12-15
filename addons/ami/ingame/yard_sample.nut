@@ -1,5 +1,5 @@
 // AMI の操車場（ami_rail_yard。#115）の見本。在来線（ami_rail_ballast）の上に操車場を建てる。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は一帯を降雪に塗り直す。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、高さで雪になる（塗り直しは要らない）。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/yard_sample.nut を付ける（撮る場所は sample_spots.sh の YARD_SPOTS）。
 // 返り値の先頭が ok なら全部建ち、[check] で比べた駅も期待どおり。違えば先頭が check で、「名前=[…]」が続く。
 // [info] の行は、建てられるかを試しただけの所（斜め・坂・高架。建たなくてもよい）。最後に確かめた値（[check] の行）が続く。
@@ -12,22 +12,19 @@
 //   YW 壁つき: x=15 に基盤の版 back と壁 back（y=0〜8）、y=2〜4 に操車場
 //   YT 列車: x=19 の線路（y=0〜10）の北の端に車庫、y=4〜6 に操車場。列車を出し、操車場で「荷を満載まで待つ」で止めておく
 //   YX 試し: 斜め（(23,0) から南東へ 4 段）・坂（x=30 の線路の y=4 を 1 段上げる）・高架（x=33、y=0〜8 を高さ 2）の上に建てる
-local ORIGINS = [[20, 20], [276, 20]];
-local SNOW = 1;
-local AREA = [38, 18];
+local ORIGINS = [[20, 20], [532, 20]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local report = "";
 local checks = "";
 local infos = "";
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
-local mode = {snow = false};
 function set_slope_kept(p, s) {
-  local e = command_x.set_slope(pl, p, s);
-  if (e == null && mode.snow) e = command_x(tool_set_climate).work(pl, coord3d(p.x - 1, p.y - 1, 0), coord3d(p.x + 1, p.y + 1, 0), "7");
-  return e;
+  return command_x.set_slope(pl, p, s);
 }
 function halt_at(x, y, z = 0) {
-  local t = square_x(x, y).get_tile_at_height(z);
+  local t = square_x(x, y).get_tile_at_height(z + gz(x));
   if (t == null) return null;
   return t.get_halt();
 }
@@ -53,7 +50,7 @@ function lay(ox, oy) {
   foreach (d in building_desc_x.get_available_stations(building_desc_x.station, wt_rail, good_desc_x.passenger)) { st = d; break; }
   local depot_desc = null;
   foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_waytype() == wt_rail && d.get_name() == "ami_rail_depot") depot_desc = d;
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local way = function(tag, a, b, w = null) { return r(tag, command_x.build_way(pl, a, b, w == null ? rail : w, true)); };
   local build = function(tag, x, y, z = 0) { return r(tag + " (" + x + "," + y + ")", command_x.build_station(pl, c(x, y, z), yard)); };
   local s = "";
@@ -87,7 +84,7 @@ function lay(ox, oy) {
   foreach (v in vehicle_desc_x.get_available_vehicles(wt_rail))
     if (v.get_power() > 0 && !v.needs_electrification() && v.can_be_first() && v.can_be_last() && (loco == null || v.get_topspeed() > loco.get_topspeed())) loco = v;
   local dp = c(19, 0);
-  local depot = depot_x(dp.x, dp.y, 0);
+  local depot = depot_x(dp.x, dp.y, dp.z);
   depot.append_vehicle(pl, convoy_x(0), loco);
   local list = depot.get_convoy_list();
   local cnv = list[list.len() - 1];
@@ -113,10 +110,7 @@ function lay(ox, oy) {
 }
 
 foreach (n, o in ORIGINS) {
-  mode.snow = n == SNOW;
   try { report += lay(o[0], o[1]); } catch (err) { report += "error=[" + err + "]\n"; }
-  if (mode.snow)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 3, o[1] - 4, 0), coord3d(o[0] + AREA[0], o[1] + AREA[1], 0), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + infos + checks;

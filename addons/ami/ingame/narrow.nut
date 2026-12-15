@@ -4,18 +4,19 @@
 //   60 だけ: トンネル（東西。丘の両側に地上の版をつなぐ）
 //   比べ（y +10〜12）: 30・60・在来線を平行に並べる（撮る所は sample_spots.sh の NARROW_SPOTS の compare。ZOOM=1 で寄せる）
 // 車両は、輪の車庫（60 の輪）から、狭軌の車両（1 両で走れる物）を回す。無ければ返り値に「no narrowgauge vehicle」と出す。
-// 降雪側（x=256〜）に敷くときは narrow.sh・sample_parallel.sh が OX に 256 を足して SNOW を 0 にし、敷いた後に一帯を降雪に塗る。
+// 降雪側（x=512〜。flat_1024_left_3 の高さ 8 の台地）に敷くときは narrow.sh・sample_parallel.sh が OX に 512 を足す。
 // 返り値: 先頭が ok（全部できた）か check（失敗した所の行が続く）。その後ろに車両の名前（[v] の行）か「no narrowgauge vehicle」
 local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
 function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
 local OX = 20;
 local OY = 20;
-local SNOW = 9;  // 0 で区画を降雪に塗る（narrow.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local report = "";
 local info = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
-function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
+function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
 function way(tag, w, a, b) { r(tag, command_x.build_way(pl, a, b, w, true)); }
 function set_slope_kept(p, s) { return command_x.set_slope(pl, p, s); }
 
@@ -70,7 +71,7 @@ if (set == null) {
   info += "no narrowgauge vehicle\n";
 } else {
   foreach (t in TYPES) {
-    local d = depot_x(OX + 1, OY + t[1] + 2, 0);
+    local d = depot_x(OX + 1, OY + t[1] + 2, gz(OX + 1));
     local ok = d.append_vehicle(pl, convoy_x(0), set);
     if (ok != true) r(t[0] + " append", ok);
     local list = d.get_convoy_list();
@@ -82,6 +83,5 @@ if (set == null) {
   }
   info += "[v] " + set.get_name() + "\n";
 }
-if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(48, 26), "7"));
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + info;

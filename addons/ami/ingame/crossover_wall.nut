@@ -10,17 +10,18 @@
 //   plain … 本線と壁を敷いた後に、壁の無い通常の版（ami_rail_ballast。iss は iss_wtg_0240_single）で渡り線を敷く
 //   relay … late の後に、本線をそれぞれの版で敷き直す（docs/objects/rail.md の「壁の敷き方」で勧める手順。壁は敷き直さない）
 // main・all の way は本線の版。渡り線は先に敷き、本線をそれぞれの版で敷き直す（渡り線を敷くと端のタイルがその way に置き換わる。リファレンスの 6 章）。
-// 降雪側（x=256〜）に敷くときは crossover_wall.sh が OX に 256 を足して SNOW を 0 にする。SNOW が 0 なら敷いた後に一帯を降雪に塗る。
+// 降雪側（x=512〜。flat_1024_left_3 の高さ 8 の台地）に敷くときは crossover_wall.sh が OX に 512 を足す。
 // 返り値: 失敗した所と、T字のタイルの way・壁の名前と向き（[t] の行）
 local OX = 20;
 local OY = 20;
-local SNOW = 9;  // 0 で区画を降雪に塗る（crossover_wall.sh の SNOW=1、catalog.py の降雪側が書き換える）
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local SET_DY = 22;
 local MODE_DX = 20;
 local pl = player_x(0);
 local report = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
-function c(x, y) { return coord3d(x, y, 0); }
+function c(x, y) { return coord3d(x, y, gz(x)); }
 
 local SETS = [
   {name = "ami_wall", way = "ami_rail_ballast_base_", wo = "ami_wall_rail_", wosuf = "", plain = "ami_rail_ballast"},
@@ -82,6 +83,5 @@ foreach (si, s in SETS) foreach (mi, m in MODES) {
     y += n + 2;
   }
 }
-if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(OX - 2, OY - 2), c(OX + 5 * MODE_DX, OY + 3 * SET_DY), "7"));
 gui.close_all_windows();
 return report;

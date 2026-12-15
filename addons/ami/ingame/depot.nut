@@ -3,18 +3,19 @@
 // 組の中: 道の出る向き 南・東・北・西（layout 0〜3。simtool.cc の tool_depot_aux）の 4 つを、画面 1 枚に入るよう 2×2 に置く（POS）。
 //   道は車庫から出る向きへ STUB タイル延ばす（車庫のタイルは行き止まり）。
 // 最後の行（VEH）は、道が南と東へ出る車庫に車両を 1 編成ずつ入れておく（出すのは depot.sh の CAPTURE=1 VEH=1。手前の絵が車両の上に描かれるのを見る）。
-// 降雪側（x=256〜）に敷くときは depot.sh が OX に 256 を足して SNOW を 0 にし、敷いた後に一帯を降雪に塗る。
+// 降雪側（x=512〜。flat_1024_left_3 の高さ 8 の台地）に敷くときは depot.sh が OX に 512 を足す。
 // 返り値: 失敗した所と、建てた車庫の名前・layout（[d] の行）
 local OX = 20;
 local OY = 20;
-local SNOW = 9;  // 0 で区画を降雪に塗る（depot.sh の SNOW=1、catalog.py の降雪側が書き換える）
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local ROW_DY = 12;
 local DIR_DX = 8;  // 車両の行の間隔
 local STUB = 2;
 local pl = player_x(0);
 local report = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
-function c(x, y) { return coord3d(x, y, 0); }
+function c(x, y) { return coord3d(x, y, gz(x)); }
 
 local DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];  // 南・東・北・西（道の出る向き）
 local POS = [[2, 2], [6, 6], [6, 2], [2, 6]];  // 向きごとの車庫の位置（組の左上から）。道が隣の車庫に当たらない並び
@@ -73,7 +74,7 @@ foreach (vi, v in VEH) {
     local p = c(x0 + 3, vy + 3), q = c(x0 + 3 + dir[0] * 8, vy + 3 + dir[1] * 8);
     r("veh way " + v.name + di, command_x.build_way(pl, p, q, way_desc_x(v.way), true));
     r("veh depot " + v.name + di, command_x.build_depot(pl, p, depots[v.depot]));
-    local depot = depot_x(p.x, p.y, 0);
+    local depot = depot_x(p.x, p.y, p.z);
     depot.append_vehicle(pl, convoy_x(0), veh);
     local list = depot.get_convoy_list();
     local cnv = list[list.len() - 1];
@@ -84,6 +85,5 @@ foreach (vi, v in VEH) {
     report += "[v] " + v.name + " " + di + " (" + p.x + "," + p.y + ") " + veh.get_name() + "\n";
   }
 }
-if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(OX - 2, OY - 2), c(OX + 6 * DIR_DX * 2, vy + 14), "7"));
 gui.close_all_windows();
 return report;

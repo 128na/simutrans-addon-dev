@@ -1,6 +1,6 @@
 #!/bin/bash
 # AMI のカタログ（見て回るための保存データ。#203）を敷いて保存するスクリプト。
-# v64 の設定（settings.xml.v64）と土台（flat_1024_left.sve）で、work/catalog_game/<PORT>/ の写しを起動し、ingame/catalog.py で棚を敷く。
+# v64 の設定（settings.xml.v64）と土台（flat_1024_left_3.sve。降雪側は高さ 8 の台地）で、work/catalog_game/<PORT>/ の写しを起動し、ingame/catalog.py で棚を敷く。
 # 検証用のフォルダ GAME_DIR には書き込まない。addons/pak128 には AMI の pak だけを入れる（他のアドオンが入ると、カタログが読めなくなる）。
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh           … 起動して catalog.nut を流す
@@ -14,7 +14,7 @@ cd "$INGAME/.." || exit 1
 WORK="work/catalog_game/$PORT"
 source "$INGAME/game_lib.sh"  # 起動・停止・MCP のコマンド M（#243）
 GAME_TAG=catalog
-SAVE=${BASE:-flat_1024_left}  # 土台の保存データ（GAME_DIR/save/）
+SAVE=${BASE:-flat_1024_left_3}  # 土台の保存データ（GAME_DIR/save/）
 COPY_DIRS="${COPY_DIRS:-config font themes text script music pak128}"  # addons/pak128 には AMI の pak だけを入れる
 
 script_of() { sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$1"; }

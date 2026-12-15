@@ -5,7 +5,7 @@
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47400 bash ingame/crossover_wall.sh   … 起動して敷く（T字のタイルの way と壁を出す）
 #   PORT=47400 CAPTURE=1 OUT=work/crossover/shots bash ingame/crossover_wall.sh              … 撮る（組・壁の敷き方・線の並びごと）
-#   PORT=47400 SNOW=1 bash ingame/crossover_wall.sh                                          … 動いているゲームの降雪側（x+256）に同じ見本を敷く
+#   PORT=47400 SNOW=1 bash ingame/crossover_wall.sh                                          … 動いているゲームの降雪側（x+512 の台地）に同じ見本を敷く
 #   （CAPTURE=1 に SNOW=1 を足すと降雪側を撮る。画像の名前の先頭に snow_ が付く）
 #   PORT=47400 STOP=1 bash ingame/crossover_wall.sh                                          … 閉じて写しを消す
 # PAK で AMI の pak を替えられる（直す前の pak と比べるとき）。ISS_PAKS で iss の pak を渡す
@@ -14,9 +14,8 @@ source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M
 WORK="work/crossover_game/$PORT"
 # crossover_wall.nut の OX・OY・SET_DY・MODE_DX と、組の中の線の並びの y（0・4・8・12）に合わせる
 OX=20; OY=20; SET_DY=22; MODE_DX=20
-[ "$SNOW" = 1 ] && OX=$((OX + 256))
+[ "$SNOW" = 1 ] && OX=$((OX + 512))
 NUT_SED="s/^local OX = 20;/local OX = $OX;/"
-[ "$SNOW" = 1 ] && NUT_SED="$NUT_SED;s/^local SNOW = 9;/local SNOW = 0;/"
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
 
@@ -42,7 +41,7 @@ if [ "$CAPTURE" = 1 ]; then
         IFS=: read g gy <<< "$gspec"
         if [[ " $SETS " == *" $s "* && " $MODES " == *" $m "* ]]; then
           x=$((OX + mi * MODE_DX + 7)); y=$((OY + si * SET_DY + gy + 1))
-          $M --run-squirrel "gui.close_all_windows(); gui.set_zoom($ZOOM); gui.jump(coord3d($x,$y,0)); return 1;" > /dev/null 2>&1
+          $M --run-squirrel "$(jump_nut $x $y "$ZOOM")" > /dev/null 2>&1
           sleep 1
           $M --capture "$OUT/${PRE}${s}_${m}_${g}.png" > /dev/null 2>&1 && echo "[capture] $OUT/${PRE}${s}_${m}_${g}.png"
         fi
@@ -62,4 +61,4 @@ NUT=${NUT:-ingame/crossover_wall.nut}
 GAME_TAG=crossover
 game_start "$PAK=ami.pak" $ISS_PAKS || exit 1
 echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")" --timeout 300)"
-$M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d($((OX + 7)), $((OY + 1)), 0)); return 1;" > /dev/null
+$M --run-squirrel "$(jump_nut $((OX + 7)) $((OY + 1)) 3)" > /dev/null

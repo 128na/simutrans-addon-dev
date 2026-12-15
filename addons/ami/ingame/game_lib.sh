@@ -12,7 +12,8 @@
 # 環境変数（既定は v64 の検証。親の AGENTS.md の「Simutrans 本体の検証環境の使い分け」）:
 #   GAME_DIR  … 必須（検証用のフォルダ。addon_check）。絶対パスは既定に書かない
 #   EXE       … 既定 sim-WinGDI64-OTRPv64.exe
-#   SAVE      … 既定 flat_512_left_v64（512 四方・左側通行・フリープレイ）。カタログは SAVE=ami_catalog
+#   SAVE      … 既定 flat_1024_left_3（1024 四方・左側通行。x=0〜507 は温暖で高さ 0、x=512〜1022 は降雪の高さの台地で高さ 8、
+#                間の x=508〜511 と y=0 は坂。#696）。カタログの保存データは SAVE=ami_catalog
 #   SETTINGS  … 写しに入れる設定（GAME_DIR の中のファイル名。既定 settings.xml.v64。settings.xml は OTRPv64_3 の形で v64 は読めない）
 #   GAME_ARGS … ゲームに足す引数（例: -screensize 2560x1400）
 #   EXTRA_TEXTS … 写しの addons/pak128/text/ に入れる訳のファイル（*.tab。空白区切り）
@@ -33,8 +34,13 @@ source "$_GL_DIR/mcp_client.sh" || return 1
 game_defaults() {
   GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する（addon_check の場所は親の AGENTS.md）}
   EXE=${EXE:-sim-WinGDI64-OTRPv64.exe}
-  SAVE=${SAVE:-flat_512_left_v64}
+  SAVE=${SAVE:-flat_1024_left_3}
   SETTINGS=${SETTINGS:-settings.xml.v64}
+}
+
+# jump_nut <x> <y> <倍率>: タイル (x, y) の地面の高さへ飛ぶ squirrel。降雪側の台地は高さ 8（#696）で、平らな地図では 0 になる
+jump_nut() {
+  echo "gui.close_all_windows(); gui.set_zoom($3); gui.jump(coord3d($1, $2, square_x($1, $2).get_ground_tile().z)); return 1;"
 }
 
 # game_up <ポート>: MCP が応えるか

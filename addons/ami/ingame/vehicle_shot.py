@@ -99,7 +99,7 @@ class Game:
         return parse_positions(self.squirrel(poll_code(self.waytype)))
 
     def jump(self, tile, zoom):
-        self.squirrel(f"gui.close_all_windows(); gui.set_zoom({zoom}); gui.jump(coord3d({tile[0]}, {tile[1]}, 0)); return 1;")
+        self.squirrel(f"gui.close_all_windows(); gui.set_zoom({zoom}); gui.jump(coord3d({tile[0]}, {tile[1]}, square_x({tile[0]}, {tile[1]}).get_ground_tile().z)); return 1;")
 
     def capture(self, path):
         sock = self.m.connect(["::1", "127.0.0.1"], self.port, 8.0)

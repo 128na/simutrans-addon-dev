@@ -147,7 +147,7 @@ step "車両が決まったタイルに来た瞬間に撮る道具の自己の�
 step "原点が 1 つの見本の nut の見分け（ingame/nut_lib.sh の is_single_origin_nut。sample_parallel.sh が降雪側にも敷くか。#615）"
 . "$AMI/ingame/nut_lib.sh"
 is_single_origin_nut "$AMI/ingame/turntable_tram_sample.nut" || { echo "turntable_tram_sample.nut が原点 1 つの見本と読めない" >&2; exit 1; }
-for n in scenic_sample turntable_vehicle_sample marking_sample; do
+for n in scenic_sample turntable_vehicle_sample marking_sample ex_sample under_t_sample; do
   if is_single_origin_nut "$AMI/ingame/$n.nut"; then echo "$n.nut を原点 1 つの見本と誤って読んだ" >&2; exit 1; fi
 done
 

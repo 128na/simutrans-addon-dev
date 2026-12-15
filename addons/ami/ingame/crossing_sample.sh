@@ -17,7 +17,7 @@
 #                                                         違う物か撮っていない物があれば終了コード 1）
 #   PORT=47500 STOP=1 bash ingame/crossing_sample.sh                                  … 閉じて写しを消す
 # 並びの値は crossing_sample.nut と同じにする（ORIGINS・START・SP・VX・VY）
-ORIGINS="temperate:20:24 snow:276:24"
+ORIGINS="temperate:20:24 snow:532:24"
 START=10; SP=6; VX=4; VY=12
 # 区画 M（crossing_sample.nut の MIXED。温暖側だけ）: j 番目の踏切は (ox + MX + j * 8, oy + 2)。MX = LEN + 14
 # 組の数 N = crossing_sample.nut の TRACKS の数 × ROADS の数（count は nut の 1 行で書いた配列を数える）
@@ -95,7 +95,7 @@ tile_of() {  # $1=ox $2=oy $3=線 $4=k
 }
 
 shoot() {  # $1=x $2=y $3=ファイル
-  $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d($1,$2,0)); return 1;" > /dev/null 2>&1
+  $M --run-squirrel "$(jump_nut $1 $2 3)" > /dev/null 2>&1
   # 飛んだ直後の 1 回目の撮影は、前に飛んだ場所の画面になることがある（2026-11-21、閉じた絵の 48 枚のうち 8 枚。待ちを 2 秒にしても 3 枚）。
   # 1 回目は捨てて、2 回目を残す
   sleep "${SHOT_WAIT:-1}"

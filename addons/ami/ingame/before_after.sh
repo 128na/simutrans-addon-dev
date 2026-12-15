@@ -10,13 +10,14 @@
 #     OUT/pairs/<名前>.png に前後を横に並べる（ingame/ba_pairs.py）。
 #   PAKDIR_BEFORE=work/ba/before PAKDIR_AFTER=work/ba/after OUT=work/ba/shots PORT=47200 LAYOUTS_FILE=layouts.txt SPOTS_FILE=spots.txt bash ingame/before_after.sh
 #   LAYOUTS_FILE（敷き方。1 行 1 つ。# で始まる行は飛ばす）: 「NUT の相対パス  OX  OY  SNOW  [名前=値 …]」。NUT の行頭の
-#     「local OX = …;」「local OY = …;」「local SNOW = …;」を置き換えて、ゲームに流す（SNOW は 0 で降雪に塗る、9 で塗らない。canal.nut と同じ決まりの NUT）。
+#     「local OX = …;」「local OY = …;」「local SNOW = …;」を置き換えて、ゲームに流す（SNOW は、その行のある crossing_sample.nut の区画 M の有無だけに効く。見本は降雪に塗らない。#696）。
+#     平らな地図のカタログでは、地形を上げ下げする敷き方は降雪側のそのタイルが温暖に戻る（塗り直さない。CANAL=1 の運河だけは塗り直す）。
 #     「名前=値」は、NUT の行頭の「local 名前 = …;」の右辺を値に置き換える（値に空白・/・& を入れない。sed の置き換えに使うため。例: W=way_desc_x("ami_canal_scenic")）。
 #     NUT に該当する「local 名前 = …;」の行が無いと警告する（置き換わらないので）。
 #     例: ingame/canal.nut 30 620 9 / ingame/canal.nut 542 620 0 W=way_desc_x("ami_canal_scenic")
 #   SPOTS_FILE（撮る場所。1 行 1 か所）: 「名前 x y [cx0 cy0 cx1 cy1]」。後ろの 4 つは、並べる画像で切り抜く範囲（撮った画面の画素の座標。
 #     左上が原点、画面は 704×560）。切り抜きは差分から自動で探さず、座標で決める。切り抜きは最近傍で CROP_SCALE（既定 6）倍にする。
-#     座標は ami_catalog.sve（1024 四方）のもの。game.sh の既定の地図（512 四方）の座標とは違うので流用しない（README の「カタログ」）。
+#     座標は ami_catalog.sve（1024 四方）のもの。game.sh の既定の地図（flat_1024_left_3）で敷いた見本の座標とは違うので流用しない（README の「カタログ」）。
 # 環境変数: PAKDIR（必須。ami.pak と ami_rail_old.pak がある場所。PAKS で名前を替える）、OUT（必須）、PORT（既定 47200）、GAME_DIR（既定
 #   検証用のフォルダ。必須）、EXE（既定 sim-WinGDI64-OTRPv64.exe）、SAVE（既定 ami_catalog）、ZOOM（既定 3）、SPOTS_FILE（1 行 1 か所:
 #   名前 x y。# で始まる行は飛ばす）、CANAL=1（運河・景観の運河を (30,620) 以降に敷いて撮る）。
@@ -92,7 +93,7 @@ game_start $PAKLIST || exit 1
 shot() { # 名前 x y
   echo "$1" >> "$OUT/.names"
   if fresh "$1"; then echo "[ba] 撮り終えているので飛ばす: $OUT/$1.png"; return 0; fi
-  timeout 60 $M --run-squirrel "gui.close_all_windows(); gui.set_zoom($ZOOM); gui.jump(coord3d($2,$3,0)); return 1;" > /dev/null 2>&1; sleep 1
+  timeout 60 $M --run-squirrel "$(jump_nut "$2" "$3" "$ZOOM")" > /dev/null 2>&1; sleep 1
   rm -f "$OUT/.$1.new.png"
   if timeout 60 $M --capture "$OUT/.$1.new.png" > /dev/null 2>&1 && [ -s "$OUT/.$1.new.png" ]; then
     if mv -f "$OUT/.$1.new.png" "$OUT/$1.png"; then echo "[ba] $OUT/$1.png"
@@ -104,15 +105,18 @@ shot() { # 名前 x y
 }
 
 if [ "$CANAL" = 1 ]; then
-  # 運河の見本を空き地（y=620・680）に敷く。温暖は x=30、降雪は x=542（SNOW を 0 にして、敷いた後に降雪に塗る）
+  # 運河の見本を空き地（y=620・680）に敷く。温暖は x=30、降雪は x=542（土台の降雪側。#696）
   for ox in 30 542; do
     for spec in "ami_canal 620" "ami_canal_scenic 680"; do
       read -r way oy <<< "$spec"
-      sv=9; [ $ox = 542 ] && sv=0
-      sed -e "s/^local SNOW = 9;/local SNOW = $sv;/" -e "s/^local OX = 20;/local OX = $ox;/" -e "s/^local OY = 20;/local OY = $oy;/" \
+      sed -e "s/^local OX = 20;/local OX = $ox;/" -e "s/^local OY = 20;/local OY = $oy;/" \
           -e "s/^local W = way_desc_x(\"ami_canal\");/local W = way_desc_x(\"$way\");/" ingame/canal.nut \
         | sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' > "$W/run.nut"
       timeout 300 $M --run-squirrel "$(cat "$W/run.nut")" --timeout 280 | cut -c1-100
+      # 前の平らな地図のカタログは、降雪側を塗って雪にしている。地形を上げ下げしたタイルは温暖に戻るので、塗り直す（高さで雪になる土台では何もしない）
+      if [ $ox = 542 ]; then
+        timeout 60 $M --run-squirrel "if (square_x(514, 1).get_ground_tile().z == 0) command_x(tool_set_climate).work(player_x(0), coord3d($((ox - 2)), $((oy - 2)), 0), coord3d($((ox + 32)), $((oy + 24)), 0), \"7\"); return 1;" > /dev/null
+      fi
     done
   done
   for side in t s; do
@@ -128,7 +132,7 @@ if [ -n "$LAYOUTS_FILE" ]; then
   # 敷き方（#227）: NUT の OX・OY・SNOW と、名前=値で渡した行頭の local を置き換えて流す
   grep -v '^#' "$LAYOUTS_FILE" | while read -r nut ox oy snow extra; do
     [ -n "$nut" ] || continue
-    for k in SNOW OX OY; do grep -q "^local $k = " "$nut" || echo "[ba] 警告: $nut に local $k の行が無い（置き換わらない）"; done
+    for k in OX OY; do grep -q "^local $k = " "$nut" || echo "[ba] 警告: $nut に local $k の行が無い（置き換わらない）"; done
     seds=(-e "s/^local SNOW = .*;/local SNOW = $snow;/" -e "s/^local OX = .*;/local OX = $ox;/" -e "s/^local OY = .*;/local OY = $oy;/")
     for kv in $extra; do grep -q "^local ${kv%%=*} = " "$nut" || echo "[ba] 警告: $nut に local ${kv%%=*} の行が無い（置き換わらない）"; seds+=(-e "s/^local ${kv%%=*} = .*;/local ${kv%%=*} = ${kv#*=};/"); done
     sed -e 's/\r$//' "$nut" | sed "${seds[@]}" | sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' > "$W/run.nut"

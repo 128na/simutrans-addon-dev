@@ -9,8 +9,8 @@
 #   PORT=47300 bash ingame/game.sh STOP                                                    … 閉じて写しを消す
 # 道路の見本（road_sample.nut）は ROAD_NAMES="ami_road_expressway"・CLIMATES="snow" で種類・気候を絞れる（空白区切り。既定は全部）
 # NUT の中の行頭の「local OX = <数>;」は、OX を渡すとその値に置き換える（降雪側に同じ見本を敷くとき）
-# SNOW=1 は、行頭の「local SNOW = 9;」を 0 に置き換えて、敷いた後に降雪に塗る（#373。置き場所では決まらないので、降雪側は OX=276 SNOW=1
-# のように両方を渡す）。その行の無い NUT では止まる
+# 降雪側は x=512 から東の台地（高さ 8。#696）。塗らなくても雪になる。SNOW=1 は OX（渡さなければ、NUT の行頭の local OX に 512 を足した値）で
+# 降雪側に敷く。行頭の local OX の無い NUT では止まる
 #   ほかの ingame/ のスクリプトと同じ形の STOP=1・RUN=1・CAPTURE=1（環境変数）も同じに扱う（#326。以前は環境変数の STOP=1 を見ずに
 #   起動の側へ進み、ゲームが止まらなかった。#208）。PORT が無いと何もせずに止まる
 PORT=${PORT:?PORT を指定する（閉じるときも、起動したときと同じ PORT を渡す）}
@@ -25,11 +25,22 @@ source "$INGAME/game_lib.sh"  # 起動・停止・MCP のコマンド M（#243�
 GAME_TAG=game
 
 script_of() {
-  local sed_ox=()
-  [ -n "$OX" ] && sed_ox=(-e "s/^local OX = [0-9]*;/local OX = $OX;/")
-  if [ "$SNOW" = 1 ]; then
-    grep -q '^local SNOW = 9;' "$1" || { echo "SNOW=1 は、行頭に local SNOW = 9; のある NUT だけに効く: $1" >&2; exit 1; }
-    sed_ox+=(-e "s/^local SNOW = 9;/local SNOW = 0;/")
+  local sed_ox=() ox=$OX
+  if [ "$SNOW" = 1 ] && [ -z "$ox" ]; then
+    ox=$(sed -n 's/^local OX = \([0-9]*\);.*/\1/p' "$1")
+    [ -n "$ox" ] || { echo "SNOW=1 は、行頭に local OX = <数>; のある NUT だけに効く: $1" >&2; exit 1; }
+    ox=$((ox + 512))
+  fi
+  if [ "$SNOW" = 1 ] && [ "$ox" -lt 512 ]; then
+    echo "SNOW=1 の OX は降雪側の台地（512 以上）にする（OX=$ox は温暖側。SNOW=1 だけなら NUT の OX に 512 を足す）" >&2; exit 1
+  fi
+  if [ -n "$ox" ]; then
+    grep -qE '^local OX = [0-9]+;' "$1" || { echo "行頭に local OX = <数>; が無く、OX を置き換えられない: $1" >&2; exit 1; }
+    if [ "$ox" -ge 512 ]; then
+      grep -qE '^function gz\(x\)' "$1" || { echo "function gz(x) の無い NUT は台地（OX=$ox）に敷けない: $1" >&2; exit 1; }
+      ! grep -qE '^local SNOW_DX' "$1" || { echo "降雪側も自分で敷く NUT（local SNOW_DX）は、OX・SNOW を渡さずに流す: $1" >&2; exit 1; }
+    fi
+    sed_ox=(-e "s/^local OX = [0-9]*;/local OX = $ox;/")
   fi
   # 道路の見本の絞り込み（#208）: ROAD_NAMES="ami_road_general ..."・CLIMATES="temperate snow"
   if [ -n "$ROAD_NAMES$CLIMATES" ]; then
@@ -41,7 +52,7 @@ script_of() {
   fi
   if [ -n "$CLIMATES" ]; then
     local ol="" c; for c in $CLIMATES; do
-      case "$c" in temperate) ol+="[20, 20, 0], " ;; snow) ol+="[276, 20, 1], " ;; *) echo "CLIMATES は temperate・snow（空白区切り）: $c" >&2; exit 1 ;; esac
+      case "$c" in temperate) ol+="[20, 20, 0], " ;; snow) ol+="[532, 20, 1], " ;; *) echo "CLIMATES は temperate・snow（空白区切り）: $c" >&2; exit 1 ;; esac
     done
     [ -n "$ol" ] || { echo "CLIMATES が空" >&2; exit 1; }
     sed_ox+=(-e "s/^local ORIGINS = .*/local ORIGINS = [${ol%, }];/")
@@ -51,10 +62,6 @@ script_of() {
 
 # 絞り込みの値が不正なら、ゲームを起動する前に止める（script_of の中の exit は $(...) では効かない）
 [ -n "$NUT" ] && { script_of "$NUT" > /dev/null || exit 1; }
-# 以前は OX=276 だけで降雪に塗っていた見本がある（#373）ので、塗らないことを知らせる
-if [ -n "$NUT" ] && [ "$SNOW" != 1 ] && [ "${OX:-0}" -ge 256 ] && grep -q '^local SNOW = 9;' "$NUT"; then
-  echo "[game] OX=$OX だけでは降雪に塗らない（塗るなら SNOW=1 も渡す）: $NUT" >&2
-fi
 
 case "$MODE" in
   "") ;;
@@ -68,7 +75,7 @@ case "$MODE" in
     OUT=${OUT:-work/game_shots}; ZOOM=${ZOOM:-3}; mkdir -p "$OUT"
     for spot in ${SPOTS:?SPOTS を指定する}; do
       IFS=: read n x y <<< "$spot"
-      $M --run-squirrel "gui.close_all_windows(); gui.set_zoom($ZOOM); gui.jump(coord3d($x,$y,0)); return 1;" > /dev/null 2>&1
+      $M --run-squirrel "$(jump_nut "$x" "$y" "$ZOOM")" > /dev/null 2>&1
       sleep "${WAIT:-1}"
       $M --capture "$OUT/$n.png" > /dev/null 2>&1 && echo "[capture] $OUT/$n.png"
     done

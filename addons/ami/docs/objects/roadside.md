@@ -87,7 +87,7 @@
 - アイコンは道路の色に、標識の板を画素のまま 2 倍にした絵だけ（字も札も無い。板の模様で見分ける）。北行きの絵から作るので、板はゲームの中と同じく斜め。カーソルは北行きの絵（`blender/icons.py`）
 - 名前の訳: 道具の説明に出る名前を日本語・英語にする訳のファイル `release/text/ja_ami.tab`・`en_ami.tab`（AMI の全部の物。#396）。配る zip の `pak128/text/` に入り、ゲームの `addons/pak128/text/` から読まれる（本体はファイル名の先頭 2 文字で言語を決める。[way-addon.md](../../../../docs/reference/way-addon.md) の 5 章）。「飾り」などの注記は、dat に説明のキーが無いので、訳のファイルにだけ書いた。英語の表示の確かめは [`../en396_names.png`](../en396_names.png)（2026-11-27、OTRP v64、`-lang en`。ポート 47500 の写しで情報の窓を撮った。全 287 件は `translate` が `en_ami.tab` と一致）
 - 値: 費用 500 cr、登場 1900（#110 の一覧。`blender/ami_dat.py` の `ROADSIGN_*`）。維持費のキーは無い。`ami_scenery.pak` に入る（ADR 0008）
-- 見本: `ingame/roadsign_sample.nut`。6 種を南北・東西の一般道路に置き、一方通行を 1 回・2 回置いて向きを変える。温暖側 (20,24) と降雪側 (276,24)。`[check]` の行で、置いた標識の名前、一方通行か、道の向き（`dirs`）と標識で絞った向き（`masked`）を期待と比べ（飾りの標識は絞らない、一方通行は南北で 4・2 回で 1、東西で 8・2 回で 2）、訳（`translate`）を出す。最低速度は script から読めないので、情報の窓の「最低速度: 50」で見た（`docs/roadsign122_info_min50.png`）
+- 見本: `ingame/roadsign_sample.nut`。6 種を南北・東西の一般道路に置き、一方通行を 1 回・2 回置いて向きを変える。温暖側 (20,24) と降雪側 (532,24)。`[check]` の行で、置いた標識の名前、一方通行か、道の向き（`dirs`）と標識で絞った向き（`masked`）を期待と比べ（飾りの標識は絞らない、一方通行は南北で 4・2 回で 1、東西で 8・2 回で 2）、訳（`translate`）を出す。最低速度は script から読めないので、情報の窓の「最低速度: 50」で見た（`docs/roadsign122_info_min50.png`）
 - 左側通行: 左側通行の地図で見た（2026-11-22）。検証用の `flat_512.sve` は右側通行なので、起動した写しのゲームで、`gui.open_dialog_tool(27)`（高度な設定の窓）を開き、`gui.click` で `drive_left` の箱を押して窓を閉じ（`settings.get_drive_on_left()` が `true`）、見本を流した。標識は道路の反対の側の角へずれる（南北の道路では表の見える北行きの板が西の側、東西の道路では西行きの板が南の側）。撮った画面は `docs/roadsign122_left_temperate.png`（拡大率 4）、`roadsign122_left_ns.png`・`roadsign122_left_ew.png`（拡大率 1）、`roadsign122_left_oneway.png`（区画 O、拡大率 3）。車両を走らせての奥・手前の重なりは見ていない
 - 撮った画面: `docs/roadsign122_temperate.png`・`roadsign122_snow.png`（拡大率 4。上の 4 本が南北の道路の標識 0〜3、左下に東西の道路の標識の一部）、`roadsign122_temperate_oneway.png`・`roadsign122_snow_oneway.png`（区画 O）、`roadsign122_plates_x4.png`（6 種の表・裏・アイコンを 4 倍）
 
@@ -108,7 +108,7 @@
 - 雪の絵は無い（roadsign は季節の絵を持たない）。降雪でも同じ白で、道路の上に敷くので縞は読める（`docs/crosswalk162_snow.png`）。坂では絵が浮く（iss も同じ）。車両との重なり: `offset_left=0` の標識は、向きによって車両の上（北・東の絵）か下（西・南の絵）に描かれる（本体のコード `calc_image` を読んだ。[cityscape.md](../../../../docs/reference/cityscape.md) の 6.1）。縞が車両を覆わないよう、dat に `no_foreground=1`（すべて奥 = 車両の下に描く。OTRP）を書いた。車両を走らせての見え方は見ていない。
 - アイコンは、縞と停止線の全体を道路の色に縮めた絵（`blender/icons.py` の `crosswalk_picture`）。カーソルは北行きの絵のセル。
 - 停止線の位置（撮った画像で確かめた。左側通行）: 両方向の南北は南端の西側と北端の東側、東西は西端の北側と東端の南側。一方通行は、通れる向きの進入側（南行きは北端、北行きは南端、西行きは東端、東行きは西端）。
-- 見本: `ingame/crosswalk_sign_sample.nut`。両方向（南北・東西）と一方通行（1 回・2 回置いた南北・東西）を一般道路に置く。左側通行の `flat_512_left.sve` の温暖側 (20,24)・降雪側 (276,24)。`[check]` の行で、名前・一方通行か・`masked` を期待と比べる。撮った画面は `docs/crosswalk162_temperate.png`・`crosswalk162_snow.png`（拡大率 3）と、等倍の `crosswalk162_temperate_x1.png`・`crosswalk162_snow_x1.png`。
+- 見本: `ingame/crosswalk_sign_sample.nut`。両方向（南北・東西）と一方通行（1 回・2 回置いた南北・東西）を一般道路に置く。`flat_1024_left_3.sve` の温暖側 (20,24)・降雪側 (532,24)。`[check]` の行で、名前・一方通行か・`masked` を期待と比べる。撮った画面は `docs/crosswalk162_temperate.png`・`crosswalk162_snow.png`（拡大率 3）と、等倍の `crosswalk162_temperate_x1.png`・`crosswalk162_snow_x1.png`。
 - ゲーム内の見た目（縞と停止線の位置、車の止まる側とのずれ）はユーザーが PR で確かめる。車を走らせての重なりは見ていない。
 
 ## 歩道の種類・高架の歩道・歩道の柵の作り（#119）
@@ -154,7 +154,7 @@
 | 柵つきの電柱（`ami_wall_sidewalk_<版>_pole`） | 1010 | 4000 | 80 | 1900 |
 
 - 置き換え: 柵つきの電柱は柵（1000）より速いので、柵の上に Ctrl を押さずに重ねると置き換わる。電柱だけの物は柵と同じ速さなので、柵の上に重ねても柵が残る（見本の区画 A の南の歩道。`[check]` の行）。柵つきの電柱の版どうし（例: `front_pole` の上に `back_pole`）は同じ速さなので、置き換えるには Ctrl を押して重ねる。置き換えた区間の端では、隣のタイルの柵・電線とのつながりが切れることがある（本体の `~wayobj_t` が隣の向きを外す。ゲームでは確かめていない）ので、そのときは端をまたいで敷き直す
-- 見本: `ingame/pole_sample.nut`（`ingame/game.sh` で流す。降雪側は `OX=276 SNOW=1`）。東西・南北の道路の両脇（A・B）、L字・T字・十字（C）、坂・急坂（D）、高架の歩道（E）、架線つきの線路の隣（F。電柱と架線の柱の高さを比べる）。残った way-object を `[check]` の行で期待と比べる（違えば返り値の先頭が `check`）。撮った画面は `docs/pole120_<気候>_<区画>.png`（拡大率 3）
+- 見本: `ingame/pole_sample.nut`（`ingame/game.sh` で流す。降雪側は `SNOW=1`）。東西・南北の道路の両脇（A・B）、L字・T字・十字（C）、坂・急坂（D）、高架の歩道（E）、架線つきの線路の隣（F。電柱と架線の柱の高さを比べる）。残った way-object を `[check]` の行で期待と比べる（違えば返り値の先頭が `check`）。撮った画面は `docs/pole120_<気候>_<区画>.png`（拡大率 3）
 
 ## 道路の電柱の作り（#662）
 
@@ -166,7 +166,7 @@
 - 斜めと直線の境: 縦の斜めでは、端の柱が直線の 1 本目の柱と同じ角に立って 2 本並んで見えることがある（way-object の絵は隣のタイルを知らないので避けていない）
 - 描くのは `tools/blender/sheetlib/roadpole.py` の `road_pole_sheet`、設定は `blender/catalog.py` の `ROAD_POLES`、dat は `blender/ami_dat.py` の `road_pole_dat_text`。分岐の追加画像と近い斜めは持たない。雪の絵は無い
 - 値（`ROAD_POLE_VALUES`。歩道の電柱と同じ）: 速さ 1000、費用 1000、維持費 20、登場年 1900
-- 見本: `ingame/road_pole_sample.nut`（`ingame/game.sh` で流す。降雪側は `OX=276 SNOW=1`）。直線（A・B）、斜め（C）、曲がり・T字・十字（D）、坂・急坂（E）。撮った画面は `docs/road_pole662_temperate.png`・`road_pole662_snow.png`（拡大率 3）
+- 見本: `ingame/road_pole_sample.nut`（`ingame/game.sh` で流す。降雪側は `SNOW=1`）。直線（A・B）、斜め（C）、曲がり・T字・十字（D）、坂・急坂（E）。撮った画面は `docs/road_pole662_temperate.png`・`road_pole662_snow.png`（拡大率 3）
 - 画面で縦の斜めは、電線の高さが線の向きと重なるので、たるみが見えず、路面の上の電線は見えにくい（ゲームで見た）
 
 ## 中央分離帯の作り（#118）

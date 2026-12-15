@@ -150,7 +150,7 @@ done
 SUSPENDED_SPOTS="$SUSPENDED_SPOTS P:6:75 S:4:84 V:8:95 W_ew:8:105 W_LT:18:105 W_diag:27:105 W_elev:8:111"
 # 踏切の見本（ingame/crossing_sample.nut。#111・#492）: 線路 × 道路の組（TRACKS の数 × ROADS の数 = N 組。k = 道路 × 線路の数 + 線路）を、
 #   H 線（x = 10 + 6k, y = 2）と V 線（x = 4, y = 22 + 6k）に敷く。H${k}・V${k} がその k 番目の踏切。撮れるのは開いた絵だけ（閉じた絵は ingame/crossing_sample.sh）。
-#   N は nut の 1 行で書いた配列を数える（crossing_sample.sh の count と同じ）。原点は温暖側 (20,24)・降雪側 (276,24)（下の case で SEASONS の既定にする）
+#   N は nut の 1 行で書いた配列を数える（crossing_sample.sh の count と同じ）。原点は温暖側 (20,24)・降雪側 (532,24)（下の case で SEASONS の既定にする）
 _cross_nut="$(dirname "${BASH_SOURCE[0]}")/crossing_sample.nut"; [ -f "$_cross_nut" ] || _cross_nut=crossing_sample.nut  # source でなく評価で読むとき（check_crossing_sample.py）は ingame/ で流す
 [ -f "$_cross_nut" ] || { echo "sample_spots.sh: crossing_sample.nut が見つからない（ingame/ で流す）" >&2; exit 1; }
 _cross_count() { grep "^local $1 = " "$_cross_nut" | grep -o '"[^"]*"' | wc -l; }
@@ -164,8 +164,8 @@ case "${NUT:-}" in
   *maglev.nut) SPOTS=${SPOTS:-$MAGLEV_SPOTS}; PER_SEASON=1 ;;
   *monorail.nut) SPOTS=${SPOTS:-$MONORAIL_SPOTS}; PER_SEASON=1 ;;
   *stayed.nut) SPOTS=${SPOTS:-$STAYED_SPOTS}; PER_SEASON=1 ;;
-  *crossing_sample.nut) SPOTS=${SPOTS:-$CROSSING_SPOTS}; SEASONS=${SEASONS:-temperate:20:24 snow:276:24} ;;
-  *suspended_sample.nut) SPOTS=${SPOTS:-$SUSPENDED_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:24 snow:276:24} ;;
+  *crossing_sample.nut) SPOTS=${SPOTS:-$CROSSING_SPOTS}; SEASONS=${SEASONS:-temperate:20:24 snow:532:24} ;;
+  *suspended_sample.nut) SPOTS=${SPOTS:-$SUSPENDED_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:24 snow:532:24} ;;
   *scenic_sample.nut) SPOTS=${SPOTS:-$SCENIC_SPOTS} ;;
   *embankment_mono_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_MONO_SPOTS} ;;
   *embankment_tram_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_TRAM_SPOTS} ;;  # *tram_sample.nut より前に置く（後ろだとそちらに当たる）

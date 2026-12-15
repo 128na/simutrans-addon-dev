@@ -21,13 +21,14 @@ local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。
 function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
 local OX = 20;
 local OY = 20;
-local SNOW = 9;  // 0 で区画を降雪に塗る（maglev.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local ELEV_UP = 2;
 local pl = player_x(0);
 local report = "";
 local info = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
-function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
+function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
 function wd(n) { local d = wdx(n); if (!d.is_valid()) { report += n + " desc=[missing]\n"; return null; } return d; }
 local WO = {};
 foreach (d in wayobj_desc_x.get_available_wayobjs(wt_maglev)) WO[d.get_name()] <- d;
@@ -143,7 +144,7 @@ foreach (i, t in [["ami_maglev_guideway_tunnel", "ami_maglev_guideway_single"], 
 // ---- J: 斜めの並びの継ぎ目と、カーブの隣（超電導は y +60〜、チューブ式は y +74〜）。1 タイルずつ敷いて形を決める
 // moves は 1 文字が 1 タイル（E 東・W 西・S 南・N 北）
 function path(tag, w, o, x, y, moves) {
-  local g = function(px, py) { return square_x(OX + px, OY + py).get_ground_tile(); };  // 坂の上は z が 1 なので地面を引く
+  local g = function(px, py) { return square_x(OX + px, OY + py).get_ground_tile(); };  // 坂の上は z が 1 段高いので地面を引く
   foreach (m in moves) {
     local nx = x + (m == 'E' ? 1 : (m == 'W' ? -1 : 0)), ny = y + (m == 'S' ? 1 : (m == 'N' ? -1 : 0));
     way(tag, w, g(x, y), g(nx, ny));
@@ -199,7 +200,7 @@ function find_set(kind) {
 function run(tag, kind, y0) {
   local set = find_set(kind);
   if (set == null) { info += "[v] " + tag + " no " + kind + " vehicle\n"; return; }
-  local d = depot_x(OX + 1, OY + y0 + 2, 0);
+  local d = depot_x(OX + 1, OY + y0 + 2, gz(OX + 1));
   local ok = d.append_vehicle(pl, convoy_x(0), set[0]);  // convoy_x(0) は新しい編成。2 両目からはその編成に足す
   if (ok != true) r(tag + " append", ok);
   local list = d.get_convoy_list();
@@ -217,7 +218,7 @@ run("U", "plain", 24);
 
 // ---- [check] タイルの way と way-object
 function names(x, y, z) {
-  local t = tile_x(x, y, z);
+  local t = tile_x(x, y, z + gz(x));
   if (!t.is_valid()) return "(none)";
   local w = t.get_way(wt_maglev), p = t.get_way(wt_rail), o = t.find_object(mo_wayobj);
   return (w == null ? "-" : w.get_desc().get_name()) + (p == null ? "" : " / " + p.get_desc().get_name())
@@ -226,6 +227,5 @@ function names(x, y, z) {
 foreach (q in [["G loop", 5, 2, 0], ["G cross", 7, 2, 0], ["EG single", 42, 3, ELEV_UP], ["EG pier", 42, 3, 0], ["P elev", 20, 40, ELEV_UP],
                ["U loop", 5, 26, 0], ["EU single", 122, 3, ELEV_UP]])
   info += "[check] " + q[0] + " " + names(OX + q[1], OY + q[2], q[3]) + "\n";
-if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(152, 88), "7"));
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + info;
