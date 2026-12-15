@@ -1737,7 +1737,7 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None):
         with named_materials(skin):
             for (r, c), (name, slope) in _emb_jobs().items():
                 clear_models()
-                ob = mesh_object("embankment", *_emb_solid(_emb_height(name, side), top, exits_of(name)),
+                ob = mesh_object("embankment", *_emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True),
                                  material(*EMBANKMENT_MAT))
                 if slope:
                     apply_slope(ob, slope)

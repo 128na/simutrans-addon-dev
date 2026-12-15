@@ -1161,18 +1161,24 @@ for _n, _v in catalog.ROAD_POLES.items():
 # 芝は 2 色のまだら（EMBANKMENT_GRASS の暗い色・明るい色・細かさ）、雪の絵は雪のまだら
 EMBANKMENT_GRASS = ((0.086, 0.315, 0.03), (0.185, 0.59, 0.07), 30.0)  # ゲームの草地（画面で約 80,147,53）に合わせた
 EMBANKMENT_SNOW = ((0.80, 0.84, 0.90), (0.92, 0.95, 0.99), 30.0)
-_emb_skin = lambda nm, spec: {R.EMBANKMENT_MAT[0]: lambda: R.noisy_material(nm, spec[0], spec[1], scale=spec[2], rough=0.95)}
+# 法面はコンクリートの法枠（2026-12-15、ユーザーの決定 判断 433・436・437・439・440。#675）。iss のコンクリート法面（iss_wte_embankment1・2）に倣い、
+# 傾斜面に 1 タイル 4 x 4 の枠（リブ。タイルの辺に線が来る）、縦の面は無地。リブの出っ張りは Bump の陰影で見せる（強さ 1.0 = 「弱」）。
+# 雪の絵はブロックが雪色で、リブは雪から出た灰色のコンクリ。材質は sheetlib の lattice_concrete_material
+EMBANKMENT_LATTICE = {"summer": ((0.30, 0.30, 0.295), (0.48, 0.48, 0.47)), "snow": ((0.78, 0.82, 0.90), (0.40, 0.40, 0.40)),
+                      "period": 2.5, "bump": 1.0}
+_emb_skin = lambda season: {R.EMBANKMENT_MAT[0]: lambda: R.lattice_concrete_material(
+    f"ami_embankment_lattice_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_LATTICE["period"], bump=EMBANKMENT_LATTICE["bump"])}
 for _name, _side in catalog.EMBANKMENTS.items():
-    SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("ami_embankment_grass", EMBANKMENT_GRASS),
-                                                             snow_skin=_emb_skin("ami_embankment_snow", EMBANKMENT_SNOW)))(_name, _side)
+    SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
+                                                             snow_skin=_emb_skin("snow")))(_name, _side)
 
 # 盛土の建物の版（#372）: 盛土の way と同じ楔と芝・雪の材質（sheetlib の embankment_building_sheet）
 # 高さ 0 の面は描かず（地面が見える）、隣との境で面を少し外へ延ばす（境の線を消す。持ち分の外は切られる。#373）
 EMBANKMENT_BUILDING_LIP = 0.12
 for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.embankment_building_sheet(
-        n, k, mat_skin=_emb_skin("ami_embankment_grass", EMBANKMENT_GRASS),
-        snow_skin=_emb_skin("ami_embankment_snow", EMBANKMENT_SNOW), open_floor=True, lip=EMBANKMENT_BUILDING_LIP))(_name, _kind)
+        n, k, mat_skin=_emb_skin("summer"),
+        snow_skin=_emb_skin("snow"), open_floor=True, lip=EMBANKMENT_BUILDING_LIP))(_name, _kind)
 
 # 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
 for _name, (_host, _side) in catalog.STAYEDS.items():

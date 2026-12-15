@@ -8,7 +8,7 @@
 - 期待する形は、ここで docs/objects/roadside.md の「盛土の作り」から書き直したもの（sheetlib を読まない。読むと、作りが崩れたときに一緒に崩れる）
   - 楔: 高い辺は高架と同じ 2 段（32px）。front は北・西が高い（法面が南・東を向く）、back は逆
   - 直線・行き止まり・坂は直線の楔、曲がりは台の角（外の角・内の角を斜めの稜線で折る）、T字・十字・1 タイルは上が平らな箱
-  - つながる辺には側面が無く、地面より上の辺には側面がある（T字・十字の箱は、開いた辺から底が見える）
+  - つながる辺には側面が無く、地面より上の辺には側面がある。底と、高さ 0 の面（角の地面の部分。2×2 の升の三角のうち 3 点とも高さ 0 の物）は描かない（#675。地面を見せる）
 - キーと形: image[ns] は南北の直線、[n] などは行き止まり、[-] は 1 タイル、[sw] などは曲がり、[nse] などと分岐の絵
   （[nse1]・[nse2]）は T字・十字、imageup[12] などは坂（imageup2 は 2 段の坂）。雪の絵（[1]）も同じ形
 - そろっているか: front と back の両方の dat があり、どちらも KEYS のキーを夏・雪とも持つ。オフセットは -64,0（高架の way が地面の 2 段上に載る分、way の決まりの -64,-32 から 32 下げる。#565）
@@ -16,7 +16,7 @@
   絵の塗った画素のうち、期待の範囲から TOL px より離れた画素と、期待の範囲を TOL px 削った内側で塗られていない画素を数える
   （輪郭の 1〜2px の差は、つなぎ目で隣へ延ばす分（EMB_OVERLAP）・持ち分の切り方・輪郭の半透明の画素を捨てる分）
 - 雪: 雪の絵（[1]）が夏の絵の 4 行下（ami_dat.py の EMBANKMENT_SNOW_ROWS）を指すかと、塗った画素の平均の色が雪（白に近い）か、
-  夏の絵が芝（緑が青より強い）かを見る
+  夏の絵がコンクリート（灰色。緑が青より強くない）かを見る（法面は芝からコンクリートの法枠に替えた。#675）
 
 256（SHEET_PAK_SIZE=256。src256/ を見る）は、座標・段・許しを全部 SCALE 倍にする（#261）。
 
@@ -47,6 +47,10 @@ OFFSET = (-64 * SCALE, -32 * SCALE + HIGH * LEVEL)
 CELL_OFFSET = (-64 * SCALE, -32 * SCALE)  # セルを切る AMI の決まりのオフセット（シートの絵の形は変えていない）
 SNOW_ROWS = 4    # 雪の絵の行のずらし（sheet_rows.py の EMBANKMENT_SNOW_ROWS。dat が決まりどおりかを見る検査なので、定義を読まず値を持つ。変えるときは両方）
 SIDES = ("front", "back")
+# 法面の斜面が視点の反対側（北・西）を向く角は、見える面が地面の部分（描かない）だけで、セルが空になる（#675）。
+# back の外の角 se は、高い角が視点側（南東）にあり、斜面（水平 5 に対して高さ 4）は視線の仰角より急で見えない。
+# 以前は高さ 0 の地面の面がこのセルを塗っていた。ゲームでは地面がそのまま見える
+HIDDEN = {("back", "corner_se")}
 
 F = {"n": lambda x, y: y + 0.5, "s": lambda x, y: 0.5 - y, "e": lambda x, y: x + 0.5, "w": lambda x, y: 0.5 - x}
 OPP = {"n": "s", "s": "n", "e": "w", "w": "e"}
@@ -103,6 +107,16 @@ def expected(name, side, exits, slope_hi, slope_n):
         for y in range(int(min(sy0, sy1)), int(max(sy0, sy1)) + 1):
             pts.add((x, y))
 
+    def bare(ex, ey):
+        """描かない面（#675）: 2×2 の升を中心で 4 つに割った三角のうち、3 点とも高さ 0 の物。点 (ex, ey) がその三角の中なら True"""
+        cx, cy = (-0.25 if ex < 0 else 0.25), (-0.25 if ey < 0 else 0.25)
+        dx, dy = ex - cx, ey - cy
+        if abs(dy) > abs(dx):
+            a, b = (cx - 0.25, cy + 0.25 * (1 if dy > 0 else -1)), (cx + 0.25, cy + 0.25 * (1 if dy > 0 else -1))
+        else:
+            a, b = (cx + 0.25 * (1 if dx > 0 else -1), cy - 0.25), (cx + 0.25 * (1 if dx > 0 else -1), cy + 0.25)
+        return all(h(px, py) < 1e-6 for px, py in ((cx, cy), a, b))
+
     lo = {s: -0.5 - (OVERLAP if s in exits else 0.0) for s in "sw"}
     hi = {s: 0.5 + (OVERLAP if s in exits else 0.0) for s in "ne"}
     n = STEPS
@@ -114,10 +128,10 @@ def expected(name, side, exits, slope_hi, slope_n):
             sx = SCALE * (64 + 64 * (x + y))
             base = SCALE * (96 - 32 * (y - x)) - LEVEL * slope_n * g(ex, ey)
             top = base - LEVEL * HIGH * min(1.0, max(0.0, h(ex, ey)))
-            put(sx, top, top)    # 上の面
-            put(sx, base, base)  # 底
+            if not bare(ex, ey) and h(ex, ey) > 0.03:   # 高さ 0 の辺の細い線は、輪郭の半透明の画素として捨てられる（#675）
+                put(sx, top, top)    # 上の面（底は描かない）
             edge = [s for s, on in (("w", i == 0), ("e", i == n), ("s", j == 0), ("n", j == n)) if on]
-            if top < base and any(s not in exits for s in edge):
+            if top < base and not bare(ex, ey) and h(ex, ey) > 0.03 and any(s not in exits for s in edge):
                 put(sx, top, base)  # 側面（地面より上の、つながらない辺）
     return pts
 
@@ -153,9 +167,9 @@ def painted(rows, r, c, dx, dy):
 
 
 def color_ok(mean, season):
-    """夏は芝（緑が青より 30 以上強い）、雪は白に近い（赤も 120 以上で、青が緑の 9 割以上）"""
+    """夏はコンクリートの灰色（緑が青より 15 以上強くなく、3 色の差が 30 未満で、暗すぎない。#675）、雪は白に近い（赤も 120 以上で、青が緑の 9 割以上）"""
     r, g, b = mean
-    return g > b + 30 if season == 0 else (r > 120 and b > 0.9 * g)
+    return (g < b + 15 and max(mean) - min(mean) < 30 and max(mean) > 60) if season == 0 else (r > 120 and b > 0.9 * g)
 
 
 def check_obj(o, side, src, sheets, cache, errors):
@@ -203,8 +217,11 @@ def check_obj(o, side, src, sheets, cache, errors):
                 if summer is not None and (sheet, r - SNOW_ROWS, c) != summer:
                     errors.append(f"{o['name']}: {key} のセル {fmt(cell)} が夏の絵 {fmt(summer)} の {SNOW_ROWS} 行下でない")
             got, mean = painted(rows, r, c, *CELL_OFFSET)  # 絵の形は dat のオフセットによらず、セルを切る決まりのオフセットで見る
+            if not got and (side, spec[0]) in HIDDEN:
+                checked += 1   # 描く面が無い向き（#675。下の注）。何も塗らないのが正しい
+                continue
             if not color_ok(mean, season):
-                what = "芝" if season == 0 else "雪"
+                what = "コンクリート（灰色）" if season == 0 else "雪"
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
             ck = (spec, side)
             if ck not in cache:
