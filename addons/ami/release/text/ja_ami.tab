@@ -205,6 +205,8 @@ ami_mark_paving_red_striped
 路面表示・赤の縞の舗装（AMI）
 ami_mark_roundabout
 路面表示・ラウンドアバウト（AMI）
+ami_mark_roundabout_closed
+路面表示・ラウンドアバウトの腕なし（AMI）
 ami_monorail_depot
 モノレールの車庫（AMI）
 ami_monorail_power
