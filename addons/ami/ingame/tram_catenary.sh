@@ -15,7 +15,7 @@ if [ "$STOP" = 1 ]; then game_stop; echo "[tram_cat] stopped"; exit 0; fi
 
 sq() { $M --run-squirrel "$1" > /dev/null 2>&1; }
 shot() {  # shot <x> <y> <名前>
-  sq "gui.close_all_windows(); gui.set_zoom(${ZOOM:-3}); gui.jump(coord3d($1,$2,0)); return 1;"
+  sq "$(jump_nut $1 $2 "${ZOOM:-3}")"
   sleep 1
   $M --capture "$OUT/$3.png" > /dev/null 2>&1 && echo "[capture] $OUT/$3.png"
 }

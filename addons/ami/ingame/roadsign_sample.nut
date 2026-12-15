@@ -1,5 +1,5 @@
 // AMI の道路標識の見本（#122）: 6 種を、南北と東西の一般道路（ami_road_general）に置く。一方通行は 1 回・2 回置いて向きを変える。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,24) と降雪側 (276,24) の 2 か所へ同じ並びで置く。降雪側は置いた後に一帯を降雪に塗り直す。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,24) と降雪側 (532,24)（高さ 8 の台地で雪になる）の 2 か所へ同じ並びで置く。
 // 使い方（アドオンのディレクトリで）: GAME_DIR=<検証用のフォルダ> PORT=47300 EXTRA_TEXTS=release/text/ja_ami.tab bash ingame/game.sh で起動し、
 // PORT=47300 NUT=ingame/roadsign_sample.nut bash ingame/game.sh RUN で流す。撮る場所は docs/objects/roadside.md の「道路標識の作り」。
 // 返り値の先頭が ok なら全部置けて、[check] で比べた値も期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。最後に確かめた値（[check] の行）が続く。
@@ -11,9 +11,9 @@
 local SIGNS = ["ami_sign_one_way", "ami_sign_stop", "ami_sign_speed_40", "ami_sign_speed_60", "ami_sign_speed_80", "ami_sign_min_50"];
 local ONE_WAY = "ami_sign_one_way";
 local ROAD = "ami_road_general";
-local ORIGINS = [[20, 24], [276, 24]];
-local SNOW = 1;
-local AREA = [30, 12];
+local ORIGINS = [[20, 24], [532, 24]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
 local report = "";
@@ -26,7 +26,7 @@ function lay(ox, oy) {
   local desc = {};
   foreach (d in sign_desc_x.get_available_signs(wt_road)) desc[d.get_name()] <- d;
   foreach (n in SIGNS) if (!(n in desc)) return n + " desc=[missing]\n";
-  local c = function(x, y) { return coord3d(ox + x, oy + y, 0); };
+  local c = function(x, y) { return coord3d(ox + x, oy + y, gz(ox + x)); };
   local way = function(x0, y0, x1, y1) { return command_x.build_way(pl, c(x0, y0), c(x1, y1), road, true); };
   local sign = function(n, x, y, times = 1) {
     local e = null;
@@ -74,11 +74,8 @@ function lay(ox, oy) {
 
 // 訳（release/text/ja_ami.tab を game.sh の EXTRA_TEXTS で入れたとき日本語になる。入れなければ名前のまま。比べずに出すだけ）
 foreach (n in SIGNS) checks += "[check] tr " + n + "=" + translate(n) + "\n";
-foreach (n, o in ORIGINS) {
+foreach (o in ORIGINS) {
   report += lay(o[0], o[1]);
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 2, o[1] - 5, 0),
-                                                             coord3d(o[0] + AREA[0], o[1] + AREA[1], 0), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

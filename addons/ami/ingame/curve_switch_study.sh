@@ -10,6 +10,7 @@
 #   PORT=47400 STOP=1 bash ingame/curve_switch_study.sh                                         … 閉じて写しを消す
 # ISS_PAKS で iss の pak を渡す（既定は親フォルダの refs/iss/release/pak128/iss_rail_way.pak）
 PORT=${PORT:?PORT を指定する}
+SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/study_game/$PORT"
 OX=150; OY=20; SPACING=34

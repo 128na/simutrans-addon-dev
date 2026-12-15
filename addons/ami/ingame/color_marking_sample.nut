@@ -1,5 +1,5 @@
 // AMI の路面の色と黄色の中央線（ami_mark_paving_*・ami_mark_center_yellow。#313）の見本。一般道路（ami_road_general）を敷き、表示を重ねる。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は一帯を降雪に塗り直す。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20)（高さ 8 の台地で雪になる）の 2 か所へ同じ並びで敷く。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/color_marking_sample.nut を付ける（撮る場所は sample_spots.sh の COLOR_MARKING_SPOTS）。
 // 返り値の先頭が ok なら全部敷けて、[check] で比べた名前も期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。最後に [check] の行が続く。
 // 区画（原点から）:
@@ -11,9 +11,9 @@
 //     x 71〜76 に重ねる。iss の pak が無ければ iss の分は敷かず、[info] に書く（sample_parallel.sh の EXTRA_PAKS で iss の pak を足す）
 // ラウンドの版（#56・#331）: SUFFIX を AMI の表示の名前（KINDS）の末尾に付ける。下の道路には付けない（sample_parallel.sh の SUFFIX が置き換える）
 local SUFFIX = "";
-local ORIGINS = [[20, 20], [276, 20]];
-local SNOW = 1;
-local AREA = [[-3, -4], [80, 18]];
+local ORIGINS = [[20, 20], [532, 20]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local G = "ami_road_general";
 local KINDS = ["ami_mark_paving_red", "ami_mark_paving_blue", "ami_mark_paving_green", "ami_mark_paving_red_striped", "ami_mark_center_yellow"];
 foreach (i, k in KINDS) KINDS[i] = k + SUFFIX;
@@ -24,7 +24,7 @@ local checks = "";
 local infos = "";
 local OX = 0, OY = 0;
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
-function c(x, y) { return coord3d(OX + x, OY + y, 0); }
+function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 function way(tag, n, x0, y0, x1, y1) {
   local w = way_desc_x(n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
@@ -39,7 +39,7 @@ function expect(tag, x, y, road, mark) {
   if (rn != road || mn != mark) report += tag + " (" + x + "," + y + ") want=[" + road + " + " + mark + "] got=[" + rn + " + " + mn + "]\n";
 }
 
-foreach (n, o in ORIGINS) {
+foreach (o in ORIGINS) {
   OX = o[0]; OY = o[1];
   foreach (i, k in KINDS) {
     local y = 2 + 3 * i, x = 16 + 3 * i;
@@ -71,8 +71,6 @@ foreach (n, o in ORIGINS) {
     way("PI iss", ISS[i], 71, y, 76, y);
     expect("PI iss", 73, y, G, ISS[i]);
   }
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, c(AREA[0][0], AREA[0][1]), c(AREA[1][0], AREA[1][1]), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + infos + checks;

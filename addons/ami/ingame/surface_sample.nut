@@ -1,7 +1,7 @@
 // 基盤・高架の面の描き込みの段を見比べる見本（#78。blender/refine/surface_calib.py の段）。
 // 段ごとに同じ並びを DX タイルずつ東へずらして敷く。way は ami_rail_ballast_base_<版>_surf<段>・_elev_<版>_surf<段>（rounds/ami_surface_calib.pak）、
 // 壁の way-object（ami_wall_rail_<版>）と橋脚の way（ami_pier_rail）は dist/ami.pak の今の版を重ねる。
-// flat_512_left_v64.sve の温暖側 (20,20) と降雪側 (276,20) に敷く。降雪側は敷いた後に一帯を降雪に塗り直す。
+// flat_1024_left_3.sve の温暖側 (20,20) と降雪側 (532,20) に敷く。降雪側は高さ 8 の台地（x>=512）で、高さで雪になる（塗り直しは要らない）。
 // 区画（段ごと。原点 (ox + i * DX, oy) から）:
 //   G 地上（基盤の版）: 東西の 3 線 (0,0)-(9,0) back・(0,1)-(9,1) center・(0,2)-(9,2) front、1 本 (0,4)-(9,4) single、
 //     南北の 3 線 (12,0)-(12,9) back・(13,..) center・(14,..) front、斜めの 1 本 (17,0) から南東へ 4 段 single
@@ -11,8 +11,9 @@
 local STEPS = ["0", "1", "2", "3", "j"];
 local TRACK = "ami_rail_ballast";
 local PIER = "ami_pier_rail";
-local ORIGINS = [[20, 20], [276, 20]];
-local SNOW = 1;
+local ORIGINS = [[20, 20], [532, 20]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local DX = 26;
 local VY = 14;
 local ELEV_UP = 2;
@@ -31,8 +32,8 @@ function way2(w, wo, a, b) {
 function stair(w, x, y, n, dy, wo) {
   local e = null;
   for (local k = 0; k < n; k++) {
-    local a = way2(w, wo, coord3d(x + k, y + k * dy, 0), coord3d(x + k, y + (k + 1) * dy, 0));
-    local b = way2(w, wo, coord3d(x + k, y + (k + 1) * dy, 0), coord3d(x + k + 1, y + (k + 1) * dy, 0));
+    local a = way2(w, wo, coord3d(x + k, y + k * dy, gz(x + k)), coord3d(x + k, y + (k + 1) * dy, gz(x + k)));
+    local b = way2(w, wo, coord3d(x + k, y + (k + 1) * dy, gz(x + k)), coord3d(x + k + 1, y + (k + 1) * dy, gz(x + k + 1)));
     if (a != null) e = a;
     if (b != null) e = b;
   }
@@ -47,7 +48,7 @@ function lay(step, kind, ox, oy) {
     od[v] <- wayobj_desc_x("ami_wall_rail_" + v);
     if (!od[v].is_valid()) return "ami_wall_rail_" + v + " desc=[missing]\n";
   }
-  local c = function(x, y) { return coord3d(ox + x, oy + y, 0); };
+  local c = function(x, y) { return coord3d(ox + x, oy + y, gz(ox + x)); };
   local tag = kind + step;
   local s = r(tag + " label", marker.work(pl, c(0, -2), (kind == "elev" ? "elevated" : "ground") + " surf" + step));
   foreach (k, v in ["back", "center", "front"]) {
@@ -57,7 +58,7 @@ function lay(step, kind, ox, oy) {
   s += r(tag + " single", way2(wd["single"], od["single"], c(0, 4), c(9, 4)));
   s += r(tag + " diag", stair(wd["single"], ox + 17, oy, 4, 1, od["single"]));
   // 敷けた way の名前を確かめる（高架の版は高架の高さのタイルを見る）
-  local g = mode.z ? square_x(ox + 1, oy + 1).get_tile_at_height(mode.z) : square_x(ox + 1, oy + 1).get_ground_tile();
+  local g = mode.z ? square_x(ox + 1, oy + 1).get_tile_at_height(mode.z + gz(ox + 1)) : square_x(ox + 1, oy + 1).get_ground_tile();
   local t = g == null ? null : g.get_way(wt_rail);
   local want = TRACK + "_" + kind + "_center_surf" + step;
   if (t == null || t.get_desc().get_name() != want) s += tag + " check=[" + (t == null ? "none" : t.get_desc().get_name()) + "]\n";
@@ -75,8 +76,6 @@ foreach (n, o in ORIGINS) {
   }
   mode.z = 0;
   mode.pier = null;
-  if (n == SNOW) report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 3, o[1] - 4, 0),
-                                                      coord3d(o[0] + STEPS.len() * DX + 3, o[1] + VY + 14, 0), "7"));
 }
 gui.close_all_windows();
 return report == "" ? "ok" : report;

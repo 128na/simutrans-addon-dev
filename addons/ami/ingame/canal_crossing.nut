@@ -6,11 +6,12 @@
 //   W（x +16〜+24、y +12〜+18）: 歩道 (20,12)-(20,18) を一般道路 (16,15)-(24,15) が横切る（歩道も water なので、水路の踏切が選ばれる）
 // 乗り物: 運河の端に船の車庫を建て、船 1 隻を運河の両端の間で往復させる（H・V に 1 隻ずつ）。
 //         線路・道路は北（V は西）の端に車庫を建て、車両 1 編成を両端の間で往復させる（電化の要らない、いちばん遅いもの）
-// 降雪側（x=256〜）に敷くときは canal_crossing.sh が OX に 256 を足して SNOW を 0 にし、敷いた後に一帯を降雪に塗る。
+// 降雪側（x=512〜。flat_1024_left_3 の高さ 8 の台地）に敷くときは canal_crossing.sh が OX に 512 を足す。
 // 返り値: 失敗した所、[check] の行（踏切のタイルごとの way の名前・踏切か・速さ）、[v] の行（車両）
 local OX = 20;
 local OY = 20;
-local SNOW = 9;  // 0 で区画を降雪に塗る（canal_crossing.sh の SNOW=1、catalog.py の降雪側が書き換える）
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local report = "";
 local WAYS = ["ami_rail_ballast", "ami_rail_concrete", "ami_rail_ladder", "ami_rail_slab",
@@ -18,7 +19,7 @@ local WAYS = ["ami_rail_ballast", "ami_rail_concrete", "ami_rail_ladder", "ami_r
 local MIXED = [[47, "Rail_160_Tracks"], [53, "Road_050"]];
 local DEPOTS = {track = "ami_rail_depot", road = "ami_road_depot"};
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
-function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
+function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
 local CANAL = way_desc_x("ami_canal");
 function way(tag, a, b, desc) { r(tag, command_x.build_way(pl, a, b, desc, true)); }
 local depots = {};
@@ -51,7 +52,7 @@ function run(tag, depot_name, at, wt, a, b) {
   local veh = vehicles[wt];
   if (veh == null) { report += "no vehicle " + tag + "\n"; return; }
   r(tag + " depot", command_x.build_depot(pl, at, depots[depot_name]));
-  local d = depot_x(at.x, at.y, 0);
+  local d = depot_x(at.x, at.y, at.z);
   d.append_vehicle(pl, convoy_x(0), veh);
   local list = d.get_convoy_list();
   local cnv = list[list.len() - 1];
@@ -102,6 +103,5 @@ foreach (k, name in WAYS) {
   run("H " + name, dn, c(x, 0), wt, c(x, 8), c(x, 1));
   run("V " + name, dn, c(1, y), wt, c(11, y), c(2, y));
 }
-if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(62, 52), "7"));
 gui.close_all_windows();
 return report;

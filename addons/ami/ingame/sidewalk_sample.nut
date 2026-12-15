@@ -1,6 +1,6 @@
 // AMI の歩道の見本: ami_sidewalk を道路の隣のタイルに敷き、縁石が道路とつながるかを見る（ACCEPTANCE の 5-1）。
 // 道路は UNDER の順に SPACING タイルずつ南へずらす（AMI の道路 3 種・pak128 標準の Road_050）。名札（ASCII）付き。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,24) と降雪側 (276,24) の 2 か所へ同じ並びで敷く。降雪側は敷いた後に一帯を降雪に塗り直す。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,24) と降雪側 (532,24) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、高さで雪になる（塗り直しは要らない）。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/sidewalk_sample.nut を付ける（撮る場所は sample_spots.sh の SIDEWALK_SPOTS）。
 // 返り値の先頭が ok なら全部敷けて期待どおり（違えば check）。失敗した所は「名前 場所=[…]」で続く。最後に確かめた値（[check] の行）が続く。
 //
@@ -17,10 +17,10 @@ local UNDER = ["ami_road_local", "ami_road_general", "ami_road_expressway", "Roa
 // ラウンドの版（#56）: AMI の名前（ami_ で始まるもの）の末尾に付ける。例: "_round1"。空なら今の名前（sample_parallel.sh の SUFFIX が置き換える）
 local SUFFIX = "";
 function wdx(n) { return way_desc_x(n.find("ami_") == 0 ? n + SUFFIX : n); }
-local ORIGINS = [[20, 24], [276, 24]];
-local SNOW = 1;
+local ORIGINS = [[20, 24], [532, 24]];
 local SPACING = 14;
-local AREA = [50, 11];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
 local report = "";
@@ -35,7 +35,7 @@ function lay(under, ox, oy) {
   local rd = wdx(under);
   if (!rd.is_valid()) return under + " desc=[missing]\n";
   local swt = sd.get_waytype();
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local road = function(x0, y0, x1, y1) { return command_x.build_way(pl, c(x0, y0), c(x1, y1), rd, true); };
   local side = function(x0, y0, x1, y1) { return command_x.build_way(pl, c(x0, y0), c(x1, y1), sd, true); };
   local stair = function(f, x, y, n) {
@@ -105,9 +105,6 @@ function lay(under, ox, oy) {
 
 foreach (n, o in ORIGINS) {
   foreach (i, under in UNDER) report += lay(under, o[0], o[1] + i * SPACING);
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 2, o[1] - 6, 0),
-                                                             coord3d(o[0] + AREA[0], o[1] + (UNDER.len() - 1) * SPACING + AREA[1], 0), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

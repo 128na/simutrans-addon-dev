@@ -11,7 +11,9 @@ local report = "";
 local checks = "";
 local TT = "ami_rail_turntable";
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
-function c(x, y) { return coord3d(OX + x, OY + y, 0); }
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
+function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 function way(tag, n, x0, y0, x1, y1) {
   local w = way_desc_x(n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
@@ -34,7 +36,7 @@ if (tram == null) report += "tram=[missing]\n";
 function run(tag, depot_desc, wt, veh, dx, dy, qx, qy, bx, by) {
   report += r(tag + " depot", command_x.build_depot(pl, c(dx, dy), depot_desc));
   local p = c(dx, dy);
-  local depot = depot_x(p.x, p.y, 0);
+  local depot = depot_x(p.x, p.y, p.z);
   depot.append_vehicle(pl, convoy_x(0), veh);
   local list = depot.get_convoy_list();
   if (list.len() == 0) { report += tag + " convoy=[none]\n"; return; }

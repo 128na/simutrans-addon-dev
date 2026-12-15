@@ -1,7 +1,7 @@
 // AMI の路面軌道の見本: ami_tram の絵を、周りのタイルとつながった形で全部出す（全方位・分岐・近い斜め・坂・雪）。
 // 路面軌道は道路に重ねて敷く（ADR 0002）ので、同じ並びを「土の上」と「道路の上」（AMI の道路 3 種・pak128 標準の Road_050）に敷く。
 // 線路の見本（sample.nut）とは別のゲームで敷く（sample.nut は Windows のコマンドラインの長さの上限に近いので、区画を足さない）。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷く。降雪側は敷いた後に一帯を降雪に塗り直す。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、高さで雪になる（塗り直しは要らない）。
 // 下に敷く物は UNDER の順に SPACING タイルずつ南へずらす（null は土の上）。名札（ASCII）付き。見つからない way は失敗として報告する。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/tram_sample.nut を付ける（撮る場所は sample_spots.sh の TRAM_SPOTS）。
 // 返り値の先頭が ok なら全部敷けて期待どおり（違えば check）。失敗した所は「名前 場所=[…]」で続く。最後に確かめた値（[check] の行）が続く。
@@ -21,10 +21,10 @@ local SUFFIX = "";
 local SWITCH_IMAGES = true;  // dat に分岐の絵（switch 画像 1・2）があるか（ami_dat.py の TRAM_SWITCH_IMAGES と同じにする）
 local UNDER = [null, "ami_road_local", "ami_road_general", "ami_road_expressway", "Road_050"];
 local PIER = "ami_pier_rail";
-local ORIGINS = [[20, 20], [276, 20]];
-local SNOW = 1;
+local ORIGINS = [[20, 20], [532, 20]];
 local SPACING = 30;
-local AREA = [64, 27];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
 local report = "";
@@ -48,7 +48,7 @@ function lay(under, ox, oy) {
     u = way_desc_x(under);
     if (!u.is_valid()) return under + " desc=[missing]\n";
   }
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   // 道路を先に敷き、同じ経路に路面軌道を重ねる
   local line = function(x0, y0, x1, y1) {
     local e = null;
@@ -154,9 +154,6 @@ function lay(under, ox, oy) {
 
 foreach (n, o in ORIGINS) {
   foreach (i, under in UNDER) report += lay(under, o[0], o[1] + i * SPACING);
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 2, o[1] - 4, 0),
-                                                             coord3d(o[0] + AREA[0], o[1] + (UNDER.len() - 1) * SPACING + AREA[1], 0), "7"));
 }
 checks += "[check] pin tool=" + (pin != null) + "\n";
 if (pin == null) report += "pin tool=[none]\n";

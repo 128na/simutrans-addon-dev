@@ -4,7 +4,7 @@
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47300 bash ingame/sample_check.sh
 #   PORT=47300 STOP=1 bash ingame/sample_check.sh        … 閉じて写しを消す
-# 地図は GAME_DIR/save/ の flat_512_left_v64.sve（SAVE で替えられる）。保存はユーザーが行う（開くたびに空なので、見本は毎回流す）
+# 地図は GAME_DIR/save/ の flat_1024_left_3.sve（SAVE で替えられる）。保存はユーザーが行う（開くたびに空なので、見本は毎回流す）
 PORT=${PORT:?PORT に MCP のポートを指定する}
 WORK="work/sample_game/$PORT"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）

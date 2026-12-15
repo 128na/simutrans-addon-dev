@@ -1,5 +1,5 @@
 // AMI の路面表示の曲がりと斜め（ami_mark_lane4・lane6_a/b/m・paving_*・center_yellow。#564）の見本。一般道路（ami_road_general）を敷き、表示を重ねる。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は一帯を降雪に塗り直す。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20)（高さ 8 の台地で雪になる）の 2 か所へ同じ並びで敷く。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/marking_curve_sample.nut を付ける（撮る場所は sample_spots.sh の MARKING_CURVE_SPOTS）。
 // 返り値の先頭が ok なら全部敷けて、[check] で比べた名前も期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。
 // 区画（原点から。道路はどれも一般道路の円弧のカーブ。ring = 長方形の輪）:
@@ -10,9 +10,9 @@
 //   D: 斜め。3 段の階段を 4 段ぶん南東へ。lane4 2 本（0,24）・lane6 3 本（10,24）・赤・赤の縞・黄線（22,24・26,24・30,24）
 //   C: 近い斜め（close1・close2）。lane4・lane6_m・赤の縞を、南東へ (2+10i,44)・北東へ (2+10i,58)（i = 0〜2）
 local SUFFIX = "";
-local ORIGINS = [[20, 20], [276, 20]];
-local SNOW = 1;
-local AREA = [[-3, -6], [40, 64]];
+local ORIGINS = [[20, 20], [532, 20]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local G = "ami_road_general";
 local L4 = "ami_mark_lane4", LA = "ami_mark_lane6_a", LB = "ami_mark_lane6_b", LM = "ami_mark_lane6_m";
 local PK = ["ami_mark_paving_red", "ami_mark_paving_blue", "ami_mark_paving_green", "ami_mark_paving_red_striped", "ami_mark_center_yellow"];
@@ -21,7 +21,7 @@ local report = "";
 local checks = "";
 local OX = 0, OY = 0;
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
-function c(x, y) { return coord3d(OX + x, OY + y, 0); }
+function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 function way(tag, n, x0, y0, x1, y1) {
   local w = way_desc_x(n.find("ami_mark_") == 0 ? n + SUFFIX : n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
@@ -102,11 +102,9 @@ function lay() {
   }
 }
 
-foreach (n, o in ORIGINS) {
+foreach (o in ORIGINS) {
   OX = o[0]; OY = o[1];
   lay();
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, c(AREA[0][0], AREA[0][1]), c(AREA[1][0], AREA[1][1]), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

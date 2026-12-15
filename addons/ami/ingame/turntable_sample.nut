@@ -1,5 +1,5 @@
 // AMI の転車台・遷車台（ami_rail_turntable。#314）の見本。在来線（ami_rail_ballast）の行き止まりの隣に敷く。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は一帯を降雪に塗り直す。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20)（高さ 8 の台地で雪になる）の 2 か所へ同じ並びで敷く。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/turntable_sample.nut を付ける（撮る場所は sample_spots.sh の TURNTABLE_SPOTS）。
 // 返り値の先頭が ok なら全部敷けて、[check] で比べた向きと絵も期待どおり（敷いたタイルの絵が空でない）。違えば先頭が check で、「名前=[…]」が続く。
 // [info] の行は、線路を横切らせた試し（踏切になる。期待の値は決めない）。最後に確かめた値（[check] の行）が続く。
@@ -15,9 +15,9 @@
 //     iss（iss_util_rail_misc.pak の iss_wrg_turntable_traverser）が無ければ iss の分は敷かず、[info] に書く（sample_parallel.sh の EXTRA_PAKS で足す）
 // ラウンドの版（#56・#331）: SUFFIX を転車台の名前の末尾に付ける。線路には付けない（sample_parallel.sh の SUFFIX が置き換える）
 local SUFFIX = "";
-local ORIGINS = [[20, 20], [276, 20]];
-local SNOW = 1;
-local AREA = [[-3, -4], [78, 18]];
+local ORIGINS = [[20, 20], [532, 20]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local TT = "ami_rail_turntable" + SUFFIX;
 local ISS_TT = "iss_wrg_turntable_traverser";
 local RAIL = "ami_rail_ballast";
@@ -27,7 +27,7 @@ local checks = "";
 local infos = "";
 local OX = 0, OY = 0;
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
-function c(x, y) { return coord3d(OX + x, OY + y, 0); }
+function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 function way(tag, n, x0, y0, x1, y1) {
   local w = way_desc_x(n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
@@ -83,11 +83,9 @@ function lay() {
   expect("TI", 66, 2, 0); expect("TI", 71, 0, 4);
 }
 
-foreach (n, o in ORIGINS) {
+foreach (o in ORIGINS) {
   OX = o[0]; OY = o[1];
   try { lay(); } catch (err) { report += "error=[" + err + "]\n"; }
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(OX + AREA[0][0], OY + AREA[0][1], 0), coord3d(OX + AREA[1][0], OY + AREA[1][1], 0), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + infos + checks;

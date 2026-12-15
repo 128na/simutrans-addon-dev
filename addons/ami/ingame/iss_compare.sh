@@ -10,6 +10,7 @@
 # iss 側は iss_rail_way.pak（ISS_PAK で替えられる）を足して起動する。ゲームは work/cmp_game/<PORT>/ の写しで、GAME_DIR には書き込まない。終わると閉じる。
 SIDE=${1:?iss か ami}; PORT=${2:?PORT}; OUT=${3:?出力フォルダ}; shift 3
 export PORT
+SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
 source "$(dirname "$0")/game_lib.sh"
 WORK="work/cmp_game/$PORT"
 REFS=$(cd "$(dirname "$0")" && git rev-parse --path-format=absolute --git-common-dir 2> /dev/null | xargs dirname | xargs dirname)/refs

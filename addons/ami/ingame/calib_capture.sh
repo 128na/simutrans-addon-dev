@@ -11,6 +11,7 @@
 PORT=${PORT:-47125}
 OUT=${OUT:-work/calib/shots}
 ZOOMS=${ZOOMS:-"3 4 6"}   # 3 が等倍、4 が 3/4、6 が 1/2（本体 display/simgraph16.cc の zoom_num・zoom_den）
+SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 # 並べる way（calib.nut の WAYS）と、画像の名前に使う短い名前。手本の way は GAME_DIR に入っているもの（既定は pak128 本体の在来線と SIS の新幹線の線路）。WAYS_NUT を渡すと、その way を並べる（ラウンドの比べ: #56）
 WAYS_NUT=${WAYS_NUT:-"ami_rail_ballast_calib0 ami_rail_ballast_calib1 ami_rail_ballast_calib2 ami_rail_ballast_calib3 ami_rail_ballast_calib4 Rail_160_Tracks SIS_ST_TGbl_E01-999S"}
