@@ -7,6 +7,7 @@
 部品の寸法・材質は道路の歩道（road_parts の curb・paving。SIDEWALK_H・CURB_W）と同じ。雪の絵は道路の歩道と同じく雪の材質（ROAD_SNOW_SKIN）。
 敷石と雪の材質は sidewalk_sheet の引数で替えられる（AMI の歩道は敷石の種類ごとに 1 枚と、まだらの雪）。
 elevated なら高架の版（dat は system_type=1）: 板の下に、道路の高架と同じ深さの基盤と躯体を足し、持ち分を躯体の下まで広げる。
+2 段の坂（急坂）は階段にする（#679。STAIR_STEPS。高架の版と、1 段の坂は斜面のまま）。
 斜めの絵（diagonal）は持たない（本体は斜めの絵の無い way に、カーブの絵を使う。boden/wege/weg.cc の calc_image）。
 
 歩道の柵（sidewalk_fence_sheet）: 歩道の上に立つ柵の way-object（#119）。柵は経路ではなく、歩道の板の縁（つながらない辺）に沿って立てる
@@ -16,6 +17,7 @@ elevated なら高架の版（dat は system_type=1）: 板の下に、道路の
 """
 import math
 import os
+import re
 
 import numpy as np
 from mathutils import Vector
@@ -32,6 +34,11 @@ from .wall_parts import BASE_H, ELEV_BODY_D, ELEV_BODY_INSET, _M_BASE, _M_ELEV_B
 SIDEWALK_PAD = 1.0       # つながる辺で、板と敷石をタイルの外へ延ばす量（持ち分で切る。隣の歩道との継ぎ目に地面を出さない）
 SIDEWALK_FOOT = 0.3      # 板の下端（地面より下。手前の辺の立ち上がりの下の縁を持ち分の縁まで届かせる）
 PAVING_TH = 0.02         # 敷石の厚み（道路の歩道の paving と同じ）
+# 2 段の坂（急坂）は階段にする（#679）。段の数は STAIR_STEPS。1 段の坂は斜面のまま（iss の歩道と同じ）。
+# 試しの案（両脇の壁・1 段の坂も階段）は、ユーザーが「階段のみ」を選んだので入れていない。
+STAIR_STEPS = {"up2": 8}
+STAIR_SINK = 0.05        # 踏面の箱を斜面の板の中へ食い込ませる量
+STAIR_AXIS = {"12": (0, 1), "9": (-1, 0), "3": (0, -1), "6": (1, 0)}  # 坂の名前 → 上がる向き。t = ax*x + ay*y + TILE/2 が 0（低い辺）〜TILE（高い辺）
 # 持ち分を上へ広げる行数。板の上面は地面より SIDEWALK_H 高く、奥の辺（北・西）の縁石の上面の帯が地面の菱形より上に出る
 SIDEWALK_RISE = 3 * SCALE
 
@@ -89,6 +96,17 @@ def _jobs():
     return jobs
 
 
+def _stair_of(cname_base):
+    """セルの名前（up12・up2_9 など）→ (上がる向き, 高さ, 段数)。階段にしないセルは None"""
+    m = re.fullmatch(r"(up2?)_?(12|9|3|6)", cname_base)
+    if not m:
+        return None
+    n = STAIR_STEPS.get(m.group(1), 0)
+    if n <= 0:
+        return None
+    return STAIR_AXIS[m.group(2)], (2 if m.group(1) == "up2" else 1) * H, n
+
+
 def _side_extent(exits, side, inset):
     """辺 side（n/s/e/w）の端の座標の絶対値。つながる辺はタイルの外へ SIDEWALK_PAD 延ばし、つながらない辺は inset だけ内へ"""
     half = TILE / 2
@@ -104,11 +122,42 @@ def _slab(exits, inset, z0, z1, mat, name, slope):
     return ob
 
 
-def _build(exits, slope, snow, paving_mat, snow_mat, elevated):
-    """歩道 1 タイルの形。elevated なら板の下に基盤と躯体を足す"""
+def _stair_treads(exits, curb, paving, stair):
+    """階段の踏面。坂の斜面の板（_slab）の上に、坂の向き（低い辺から高い辺）を n 段に切り、段 k（0 始まり）を高さ rise*(k+1)/n の平らな箱にして重ねる。
+    斜面の板が下の面と側面（地面より SIDEWALK_FOOT 下まで）を受け持つので、段の下の面が地面から飛び出さない。
+    箱は斜面の板の上面（段の低い側の高さ）から重ね、板の中へ少し食い込ませる"""
+    (ax, ay), rise, n = stair
+    half = TILE / 2
+    for name, mat, inset, z_lo, z_hi in (("tread", curb, 0.0, SIDEWALK_H, SIDEWALK_H), ("tread_paving", paving, CURB_W, SIDEWALK_H, SIDEWALK_H + PAVING_TH)):
+        # 敷石の箱は、坂の向きの両端を PAVING_TH だけ縮める。縁石の箱の蹴上げの面と同じ平面に敷石の蹴上げの面が重なると、
+        # 2 色が重なって縞・くさび形の斑に見える（#679。縮めると、蹴上げは縁石の色だけになる）
+        shrink = PAVING_TH if name == "tread_paving" else 0.0
+        w, e = -_side_extent(exits, "w", inset), _side_extent(exits, "e", inset)
+        s, nn = -_side_extent(exits, "s", inset), _side_extent(exits, "n", inset)
+        for k in range(n):
+            ta, tb = k * TILE / n + shrink, (k + 1) * TILE / n - shrink
+            lo, hi = (ta - half, tb - half) if (ax + ay) > 0 else (half - tb, half - ta)
+            x0, x1, y0, y1 = w, e, s, nn
+            if ax:
+                x0, x1 = max(x0, lo), min(x1, hi)
+            else:
+                y0, y1 = max(y0, lo), min(y1, hi)
+            if x1 - x0 < 1e-6 or y1 - y0 < 1e-6:
+                continue
+            zb = z_lo + rise * k / n - STAIR_SINK
+            zt = z_hi + rise * (k + 1) / n
+            mesh_object(f"{name}_{k}", *box((x0 + x1) / 2, (y0 + y1) / 2, (zb + zt) / 2, x1 - x0, y1 - y0, zt - zb), mat)
+
+
+def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None):
+    """歩道 1 タイルの形。elevated なら板の下に基盤と躯体を足す。stair は階段にする坂（_stair_of の値。elevated とは同時に使わない）"""
     curb = make_material(snow_mat if snow else _M_CURB, "curb")
     paving = make_material(snow_mat if snow else paving_mat, "paving")
     drop = _s.ROAD_BASE_DROP
+    if stair:
+        _slab(exits, 0.0, -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
+        _stair_treads(exits, curb, paving, stair)
+        return
     _slab(exits, 0.0, -drop if elevated else -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
     _slab(exits, CURB_W, SIDEWALK_H, SIDEWALK_H + PAVING_TH, paving, "paving", slope)
     if elevated:
@@ -130,9 +179,10 @@ def _own(cname, slope, rise, lower=0):
     return m
 
 
-def _cell(cname, exits, slope, snow, paving_mat, snow_mat, elevated):
+def _cell(cname, exits, slope, snow, paving_mat, snow_mat, elevated, base=None):
     clear_models()
-    _build(exits, slope, snow, paving_mat, snow_mat, elevated)
+    stair = _stair_of(base) if base and slope and not elevated else None
+    _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair)
     path = render_cell(cname)
     _own(cname, slope, SIDEWALK_RISE, SIDEWALK_ELEV_LOWER if elevated else 0)
     return path
@@ -149,7 +199,7 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
         for is_snow, dr in ((False, 0), (True, SIDEWALK_SNOW_ROWS)):
             for (r, c), (name, exits, slope) in _jobs().items():
                 cname = f"{sheet}_{'snow_' if is_snow else ''}{name}"
-                cells[(r + dr, c)] = _cell(cname, exits, slope, is_snow, paving, snow, elevated)
+                cells[(r + dr, c)] = _cell(cname, exits, slope, is_snow, paving, snow, elevated, name)
         clear_models()
         _build("ns", None, False, paving, snow, elevated)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
