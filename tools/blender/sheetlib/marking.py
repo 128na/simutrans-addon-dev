@@ -225,6 +225,7 @@ class _Plan:
         self.wears = []
         self.curbs = []
         self.grasses = []
+        self.deck_paves = None   # 高架版で下に床の側面を描く路面（#664）。None なら paves の全部
         self.ra = None   # ラウンドアバウトのタイル (tx, ty, 雪の絵か, 腕の無い輪か)。_ra_tile が入れ、emit が _ra_extras に渡す
 
     def accent(self, u0, u1, v0, v1):
@@ -333,13 +334,15 @@ class _Plan:
                 if abs(_area(q)) > 1e-6:
                     out.append(q)
 
-    def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None, isle=None, bleed=0.0):
+    def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None, isle=None, bleed=0.0,
+             deck=None):
         """向き a（単位ベクトル。None なら (u, v) をそのまま (x, y) とする）のタイルへ、横位置を voff だけずらして
         （タイルの v = V - voff）、タイルの範囲で切り抜いて板にする。pave_mat が有れば路面の板も、accent_mat が有れば色の板も、
         wear_mat が有れば色の舗装の走行跡の板（色の板と同じ高さ）も作る。bleed > 0 なら、タイルの辺に届く路面の板の頂点を bleed だけ外へ
         出す（隣のタイルの路面との境目に、下の道路の雪の白がすき間から透けて、細い白線に見えるのを防ぐ。#593）。分離帯の板も同じ幅だけ
         タイルの外へ残す（斜めで、隣のタイルの路面が分離帯の上に黒い線を引かないように。#657）。isle は分離帯の (コンクリ, 芝) の材質
-        （ラウンドアバウトでは中心の島の組）。雪の絵（snow_mat がある）の分離帯は、芝の代わりに snow_mat"""
+        （ラウンドアバウトでは中心の島の組）。雪の絵（snow_mat がある）の分離帯は、芝の代わりに snow_mat。
+        deck は高架版の床の側面の (z の下端と上端, 材質) の並び（#664）。deck_paves（None なら paves）の下に、その形の板を重ねる"""
         if self.ra is not None:
             _ra_extras(self.ra, snow_mat, slush, isle)
         box = (((1, 0), MARKING_HALF), ((-1, 0), MARKING_HALF), ((0, 1), MARKING_HALF), ((0, -1), MARKING_HALF))
@@ -349,6 +352,8 @@ class _Plan:
             if bleed > 0 and a is not None:  # 直線の向き a のセルだけ（曲がり・斜めの全面の四角は、写した所で bleed 分広げてある。_bend_jobs）
                 paves = [_bleed(pts, voff, bleed) for pts in paves] + _corner_patches(paves, voff, bleed)
             layers.append(("marking_pave", paves, pave_mat, MARKING_PAVE_Z))
+        for i, (z, dm) in enumerate(deck or ()):
+            layers.append((f"marking_deck{i}_", self.paves if self.deck_paves is None else self.deck_paves, dm, z))
         if accent_mat is not None and self.accents:
             layers.append(("marking_accent", self.accents, accent_mat, MARKING_ACCENT_Z))
         if wear_mat is not None and self.wears:
@@ -1371,14 +1376,15 @@ def _tee(m, closed_edge):
     return draw
 
 
-def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None):
+def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None, deck=None):
     """多車線と交差点の路面表示の way のシート（4 行 × 10 列）。種類ごとの形 → 絵は marking_jobs。絵の無い形のセル
     （MARKING_EMPTY_CELL ほか）は空。アイコン（0,0）は仮の絵（AMI は icons.py が描き直す）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
     line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (広げる幅, 材質を返す関数)）。
     paving は路面の材質を返す関数（下の道路のアスファルトと同じ物。AMI は render.py の _road_asphalt_skin の "asphalt"。色の舗装（#313）は色の材質）。
     無ければ白線だけ。accent は色の板（赤の縞。#313）の材質を返す関数、wear は色の舗装の走行跡（#331）の材質を返す関数（無ければ描かない）。
     isle はラウンドアバウトの中心の島の (縁石, 夏の芝, 雪の芝) の材質を返す関数の組（#373。無ければ accent の円だけ）。6 車線の分離帯
-    （lane6_m・junction6_m。#657）の縁と芝にも使う（無ければ分離帯を描かない）"""
+    （lane6_m・junction6_m。#657）の縁と芝にも使う（無ければ分離帯を描かない）。
+    deck は高架版（#664）の床の側面の ((z の下端, 上端), 材質を返す関数) の並び。路面の下に重ねる（無ければ描かない）"""
     assert kind in MARKING_KINDS, kind
     set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
     mat = line() if line else material(*MARKING_LINE)
@@ -1388,6 +1394,7 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
     isle_mats = [f() for f in isle] if isle else None
     snow_mat = snow() if (snow and kind in marking_kinds.SNOW_KINDS) else None
     slush_mats = [(d, f()) for d, f in (slush or ())] if snow_mat is not None else None
+    deck_mats = [(z, f()) for z, f in deck] if deck else None
     seasons = (0, 1) if snow_mat is not None else (0,)
     cells = {}
     jobs = marking_jobs(kind)
@@ -1400,7 +1407,7 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
             plan = _Plan()
             (functools.partial(draw, snow=True) if season and "snow" in inspect.signature(draw).parameters else draw)(plan)
             plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats,
-                      bleed=MARKING_PAVE_BLEED if kind in MARKING_BLEED_KINDS else 0.0)
+                      bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS) else 0.0, deck=deck_mats)
             if slope:
                 for ob in list(bpy.context.scene.objects):
                     if ob.type == "MESH" and ob.name.startswith("marking"):
@@ -1416,6 +1423,16 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
     plan.emit(a, mat, voff, pave_mat, accent_mat=accent_mat, wear_mat=wear_mat, isle=isle_mats)
     cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style="tram")
     make_sheet(cells, MARKING_ROWS * len(seasons), MARKING_COLS, os.path.join(_s.SRC, sheet + ".png"))
+
+
+def marking_floor_sheet(sheet, label="M"):
+    """路面表示の下に敷く、絵の無い高架の床の way のシート（#664）。way の絵は持たないので、アイコン（0,0）とカーソル（0,1）のセルだけ。
+    アイコンは仮の絵（AMI は icons.py が描き直す）、カーソルは空（icons.py が札を載せる）"""
+    set_anchor(ROAD_CY)
+    clear_models()
+    cells = {(0, 1): render_cell(f"{sheet}_0_1")}
+    cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style="tram")
+    make_sheet(cells, 1, MARKING_COLS, os.path.join(_s.SRC, sheet + ".png"))
 
 
 
@@ -1544,6 +1561,9 @@ def _expwy_split(plan):
     us = [-h + TILE * i / 200 for i in range(201)]
     start = next(u for u in us if _expwy_upper(u) - _expwy_lower(u) >= MARKING_EXPWY_RAMP_DASH_W)
     _expwy_dashes(plan, mid, LINE_W, u0=start)
+    # 高架版（#664）の床の側面: ランプの道路の曲がり（斜めの形。本線の側の辺と先の辺を含む三角 = v <= u + TILE）が床を持つので、その外へ
+    # はみ出す路面の下だけに描く（全部に描くと、道路の路面の上に側面が出る）
+    plan.deck_paves = [q for q in (_clip(pts, (1, -1), -TILE) for pts in plan.paves) if len(q) >= 3]
 
 
 def _mirror(draw):
@@ -1553,6 +1573,8 @@ def _mirror(draw):
         draw(p)
         plan.polys += [[(-u, v) for u, v in pts] for pts in p.polys]
         plan.paves += [[(-u, v) for u, v in pts] for pts in p.paves]
+        if p.deck_paves is not None:
+            plan.deck_paves = [[(-u, v) for u, v in pts] for pts in p.deck_paves]
     return mirrored
 
 
