@@ -221,6 +221,9 @@ DIAG_EXT = 8.0
 ROAD_BASE_DROP = 0.05
 
 
+ELL_RUT_RADIUS = 3.5  # 生活道路の L 字のカーブの轍の、角の丸めの半径（#682）
+
+
 def road_sheet(style="street"):
     """道路のシート（中身は _road_sheet）。描くあいだだけ、描き分けの "mat_skin"（無くてよい）で材質を名前で差し替える（core の named_materials）"""
     check_profile_keys()
@@ -649,6 +652,18 @@ def _road_sheet(style="street"):
     for d_name, open_ in (("s", S), ("w", W), ("n", N), ("e", E)):
         dv = Vector(open_).normalized()
         wear[d_name] = [WearPath([-dv * 1.0, Vector(open_) + dv * PATH_EXT], fade=True)]
+    # 生活道路の L 字のカーブ（curve が "ell"）の轍は、L 字の車線に平行なまま角だけ半径 ELL_RUT_RADIUS で丸める（#682、判断 452。
+    # 直角に折れると不自然。見本は A 円弧 r5・B 丸め r3.5・C 丸め r2.8 から B を選んだ。路面・縁石・白線は L 字のまま）
+    if prof.get("curve") == "ell":
+        def _fillet(sx, sy, r):
+            # 垂直の腕（x=0）の辺の中点 → 角を半径 r で丸める → 水平の腕の辺の中点。sx・sy は角の向き（e=+1・w=-1、n=+1・s=-1）
+            a0 = 0.0 if sx < 0 else 180.0
+            c = Vector((sx * r, sy * r))
+            pts = [c + Vector((math.cos(math.radians(a0 + 90.0 * sx * sy * i / 16)), math.sin(math.radians(a0 + 90.0 * sx * sy * i / 16)))) * r
+                   for i in range(17)]
+            return [Vector((0, sy * (half + PATH_EXT)))] + pts + [Vector((sx * (half + PATH_EXT), 0))]
+        for cname_, sx_, sy_ in (("curve_sw", -1, -1), ("curve_nw", -1, 1), ("curve_ne", 1, 1), ("curve_se", 1, -1)):
+            wear[cname_] = [_fillet(sx_, sy_, ELL_RUT_RADIUS)]
     if prof.get("switch_ruts"):
         # T字の分岐の絵の轍: 直進と、枝とつなぐカーブ 1 本（SWITCH_RUT_ARCS の向き）
         arcs = {"sw": arc_sw, "nw": arc_nw, "ne": arc_ne, "se": arc_se}
