@@ -17,7 +17,7 @@
     src/ami_wall_rail_<版>_catenary.png  架線つきの壁の way-object（4 版。center は架線と行き止まりの端の壁だけ）。行の並びは壁と同じ
     src/ami_wall_rail_twin_catenary_<back|front>.png  近い斜めの分け合うタイル用の架線つきの壁の絵（back・front の版で、斜めの梁を短くした）
     src/ami_rail_ballast_elev_<版>.png  高架の版（4 版）の way。基盤の版の絵の下に躯体を足す（橋脚・壁は描かない）
-    src/ami_pier_rail.png     高架の真下の地面に敷く橋脚の way
+    src/ami_pier_rail.png     高架の真下の地面に敷く橋脚の way（直線・坂・分岐は柱をタイルの端に立てる。#659）
     src/ami_pier_rail_gate.png  門型の橋脚の way（柱をタイルの角の近くに立て、直下に道路を通せる）
     src/ami_rail_ballast_bridge.png  橋（欄干なし。床はタイルの幅いっぱいで、壁は way-object を重ねる）。並びは blender-poc の橋と同じ
     src/ami_rail_ballast_tunnel.png  トンネルの坑口（覆いは blender-poc のトンネル、道床・レールは在来線の通常の版）
@@ -56,6 +56,7 @@ import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。da
 import sheetlib as R  # noqa: E402
 from sheet_dims import UNIT_M, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
+from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
 
 _p = catalog.profile  # way・シートの名前 → TRACK_PROFILES の名前
 
@@ -615,10 +616,12 @@ for _t in catalog.ALL_TRACKS:
 # タイルの辺で切れない（sheetlib の tiled_concrete_material）。継ぎ目の線は描かない。段 0〜3 と継ぎ目の案を見比べ、ユーザーが段 2・継ぎ目なしに
 # 決めた（2026-11-21。リニアの防音壁と桁の上面だけは、2026-12-02 の判断 132 で継ぎ目を入れた。MAG_WALL_JOINT・BEAM_TOP_MAT。橋もそろえることも同じ日にユーザーが決めた。比べた案は blender/refine/surface_calib.py、記録 docs/records/2026-11-21_ami-surface-detail.md）。
 # 線路の基盤・高架の版と橋（床と桁。高架の single と同じ作りで、高架とつながる）に渡す。雪の絵では基盤の上面は雪の材質のまま。
-# 線路の壁（材質 wall）・橋脚（pier。門型は柱 pier_post_<角>・梁 pier_beam_<辺>）・橋の柱（pier）・坑口の躯体（wall）も同じ段 2 にする
-# （#83。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。比べた案の道具 blender/wallpier_calib.py は #336 で消した、
-# 記録 docs/records/2026-11-21_ami-wall-pier-surface.md）。壁の way-object のシートは基盤の版の対象が書くので、基盤の版の表に wall を入れる
-# （way のシートの壁は基盤を削るためだけに置くので、way の絵は変わらない）。道路の壁・橋脚は道路一式のコンクリート（ROAD_MAT_SKIN）のまま
+# 線路の壁（材質 wall）・坑口の躯体（wall）も同じ段 2 にする（#83。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。
+# 比べた案の道具 blender/wallpier_calib.py は #336 で消した、記録 docs/records/2026-11-21_ami-wall-pier-surface.md）。壁の way-object の
+# シートは基盤の版の対象が書くので、基盤の版の表に wall を入れる（way のシートの壁は基盤を削るためだけに置くので、way の絵は変わらない）。
+# 道路の壁は道路一式のコンクリート（ROAD_MAT_SKIN）のまま。
+# 橋脚（pier。門型は柱 pier_post_<角>・梁 pier_beam_<辺>。道路の橋脚も）と線路の橋の柱は、モノレール・リニアの高架の柱と同じ材質
+# （暖かい暗い灰 + 地際の汚れ。#659。#83 の「橋脚と壁をそろえる」は橋脚の側だけ置き換えた）。道路の橋の柱は道路のコンクリートのまま
 TRACK_SURFACE = dict(amp=0.12, grain=2.5 if R.SCALE == 1 else 5.0, stain=0.15 if R.SCALE == 1 else 0.07, stain_scale=0.35)
 
 
@@ -627,9 +630,12 @@ def _track_concrete(nm, rgb):
 
 
 TRACK_WALL_SKIN = {R._M_WALL[0]: _track_concrete(*R._M_WALL)}
-TRACK_PIER_SKIN = {R._M_PIER[0]: _track_concrete(*R._M_PIER)}
+# 地際の汚れは橋脚の way（地面が z=0）だけ。橋の柱は本体が 1 段の絵を高さの段数だけ積むので、汚れを掛けると段ごとの縞になる
+_PIER_DARK = mono_concrete("ami_pier_dark", MONO_PIER_RGB, ground=-R.PIER_FOOT, grime_flat=True)
+TRACK_PIER_SKIN = {R._M_PIER[0]: _PIER_DARK}
+_BRIDGE_PIER_SKIN = {R._M_PIER[0]: mono_concrete("ami_bridge_pier_dark", MONO_PIER_RGB)}
 # 門型の橋脚の柱と梁の材質の名前（sheetlib の _gate_parts の角・辺。斜めの片持ちの梁は角の名前）
-TRACK_GATE_SKIN = {f"{spec[0]}_{k}": _track_concrete(f"{spec[0]}_{k}", spec[1])
+TRACK_GATE_SKIN = {f"{spec[0]}_{k}": _PIER_DARK
                    for spec, keys in ((R._M_PIER_POST, ("c", "ne", "nw", "se", "sw")),
                                       (R._M_PIER_BEAM, ("n", "s", "e", "w", "ne", "nw", "se", "sw")))
                    for k in keys}
@@ -638,7 +644,7 @@ for _t in catalog.ALL_TRACKS:
     for _v in BASE_VARIANTS:
         for _name in (_t.base(_v), _t.elev(_v)):
             R.TRACK_PROFILES[_p(_name)]["mat_skin"] = TRACK_MAT_SKIN
-    R.TRACK_PROFILES[_p(_t.bridge)]["mat_skin"] = TRACK_MAT_SKIN
+    R.TRACK_PROFILES[_p(_t.bridge)]["mat_skin"] = TRACK_MAT_SKIN | _BRIDGE_PIER_SKIN
 # 架線つきの壁は基盤の版の描き分けを上で写したもの（mat_skin を持たない）なので、壁の表を渡す
 for _w, _ in _WALL_TRACKS:
     for _v in BASE_VARIANTS:
@@ -975,7 +981,8 @@ for _t in catalog.ALL_TRACKS:
         SHEETS[_t.elev(_v)] = _track_target(_p(_t.elev(_v)))
 # 橋脚（旧描画位置の物は基準面を動かさない。#26）
 for _old_pier, _pier_datums in ((False, _DATUMS), (True, _OLD_DATUMS)):
-    SHEETS[catalog.pier_rail(False, _old_pier)] = (lambda n, d: lambda: R.pier_sheet(n, d, label=PIER_LABEL, mat_skin=TRACK_PIER_SKIN))(
+    SHEETS[catalog.pier_rail(False, _old_pier)] = (lambda n, d: lambda: R.pier_sheet(n, d, label=PIER_LABEL, mat_skin=TRACK_PIER_SKIN,
+                                                                                     end_legs=True))(
         catalog.pier_rail(False, _old_pier), _pier_datums)
     SHEETS[catalog.pier_rail(True, _old_pier)] = (lambda n, d: lambda: R.pier_gate_sheet(n, d, label=PIER_GATE_LABEL, mat_skin=TRACK_GATE_SKIN))(
         catalog.pier_rail(True, _old_pier), _pier_datums)
@@ -1100,7 +1107,7 @@ for _w in catalog.UNDERGROUND_ROADS:
 # 上端は道路の高架の躯体の下面に合わせる。絵の位置・持ち分は道路と同じ（ROAD_CY）
 SHEETS[catalog.PIER_ROAD] = lambda: R.pier_sheet(catalog.PIER_ROAD, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,
                                                  anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE,
-                                                 style="road", mat_skin=ROAD_MAT_SKIN)
+                                                 style="road", mat_skin=ROAD_MAT_SKIN | TRACK_PIER_SKIN, end_legs=True)
 # 歩道の way（ami_sidewalk）: 道路の隣のタイルに敷く。絵は自分のつながりだけで決まる（sheetlib の sidewalk_sheet）。
 # 絵の位置・持ち分は道路と同じ（ROAD_CY）
 SIDEWALK_LABEL = "S"  # アイコンの文字（仮。アイコンはステップ 13 でまとめて作る）
