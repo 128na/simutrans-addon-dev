@@ -166,7 +166,8 @@
 - 斜めと直線の境: 縦の斜めでは、端の柱が直線の 1 本目の柱と同じ角に立って 2 本並んで見えることがある（way-object の絵は隣のタイルを知らないので避けていない）
 - 描くのは `tools/blender/sheetlib/roadpole.py` の `road_pole_sheet`、設定は `blender/catalog.py` の `ROAD_POLES`、dat は `blender/ami_dat.py` の `road_pole_dat_text`。分岐の追加画像と近い斜めは持たない。雪の絵は無い
 - 値（`ROAD_POLE_VALUES`。歩道の電柱と同じ）: 速さ 1000、費用 1000、維持費 20、登場年 1900
-- 見本: `ingame/road_pole_sample.nut`（`ingame/game.sh` で流す。降雪側は `OX=276 SNOW=1`）。直線（A・B）、斜め（C）、曲がり・T字・十字（D）、坂・急坂（E）
+- 見本: `ingame/road_pole_sample.nut`（`ingame/game.sh` で流す。降雪側は `OX=276 SNOW=1`）。直線（A・B）、斜め（C）、曲がり・T字・十字（D）、坂・急坂（E）。撮った画面は `docs/road_pole662_temperate.png`・`road_pole662_snow.png`（拡大率 3）
+- 画面で縦の斜めは、電線の高さが線の向きと重なるので、たるみが見えず、路面の上の電線は見えにくい（ゲームで見た）
 
 ## 中央分離帯の作り（#118）
 
