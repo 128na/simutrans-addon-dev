@@ -1670,7 +1670,7 @@ def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0):
     タイルの 2 本の対角線が辺になり、角の面の稜線で正しく折れる。底は地面より少し下（坂の当てで沈まないように）。
     つながる辺（exits）には側面を作らない（隣のタイルの盛土が続くので見えず、作るとつなぎ目に細い線が出た）。
     open_floor は高さ 0 の面と底を作らない（地面を見せる）、lip は上の面の辺をタイルの外へ延ばす長さ（隣との境に側面の暗い色が出ないように。
-    どちらも盛土の建物 #373。way は既定のまま）"""
+    盛土の建物 #373 と way #675 が使う。アイコンは既定のまま）"""
     half, n = TILE / 2, 2
     step = TILE / n
     verts, faces, idx = [], [], {}
@@ -1734,7 +1734,7 @@ def _emb_jobs():
     return jobs
 
 
-EMBANKMENT_MAT = ("embankment", (0.16, 0.30, 0.07))   # 法面の材質（芝）。描き分けは呼ぶ側の mat_skin で名前ごと差し替える
+EMBANKMENT_MAT = ("embankment", (0.16, 0.30, 0.07))   # 法面の材質（呼ぶ側の mat_skin が法枠に替える。素の色は芝）。描き分けは呼ぶ側の mat_skin で名前ごと差し替える
 
 
 def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None):
@@ -1749,7 +1749,7 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None):
         with named_materials(skin):
             for (r, c), (name, slope) in _emb_jobs().items():
                 clear_models()
-                ob = mesh_object("embankment", *_emb_solid(_emb_height(name, side), top, exits_of(name)),
+                ob = mesh_object("embankment", *_emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True),
                                  material(*EMBANKMENT_MAT))
                 if slope:
                     apply_slope(ob, slope)
