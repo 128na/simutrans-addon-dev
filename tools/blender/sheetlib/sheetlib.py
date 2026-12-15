@@ -652,7 +652,7 @@ def _road_sheet(style="street"):
     for d_name, open_ in (("s", S), ("w", W), ("n", N), ("e", E)):
         dv = Vector(open_).normalized()
         wear[d_name] = [WearPath([-dv * 1.0, Vector(open_) + dv * PATH_EXT], fade=True)]
-    # 生活道路の L 字のカーブ（curve が "ell"）の轍は、L 字の車線に平行なまま角だけ半径 ELL_RUT_RADIUS で丸める（#682、判断 452。
+    # 生活道路の L 字のカーブ（curve が "ell"）の轍は、L 字の車線に平行なまま角だけ半径 ELL_RUT_RADIUS で丸める（#682。半径は轍の帯の外縁（最大 2.65）より大きく。油の帯も同じ経路。
     # 直角に折れると不自然。見本は A 円弧 r5・B 丸め r3.5・C 丸め r2.8 から B を選んだ。路面・縁石・白線は L 字のまま）
     if prof.get("curve") == "ell":
         def _fillet(sx, sy, r):
