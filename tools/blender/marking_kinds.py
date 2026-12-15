@@ -53,6 +53,8 @@ KINDS = {
     "junction6_c": Kind("street", DEADENDS | {CROSS}, (3, 9), "[nsew]", "心", False),
     # ラウンドアバウト 3×3（#372）: 行き止まり = 腕、T字 = 腕のある辺、曲がり = 輪の角、1 タイル = 中心の島
     "roundabout": Kind("street", DEADENDS | CURVES | TEES | {SINGLE}, (2, 5), "[sw]", "環", True),
+    # 腕の無い辺（#672）: T字 = 辺のタイルの、輪の円のまま閉じた絵。辺のタイルから外へ引いた先（行き止まり）は空
+    "roundabout_closed": Kind("street", TEES, (3, 5), "[nse]", "無", True),
     # 高速道路の分岐・合流（#188）: 行き止まり = テーパー、T字 = 平行、曲がり = 分かれ
     "diverge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "分", False),
     "diverge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "岐", False),

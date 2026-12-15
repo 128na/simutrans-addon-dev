@@ -4,6 +4,8 @@
 // 返り値の先頭が ok なら全部敷けた。違えば先頭が check で、「名前 場所=[…]」が続く。最後に [check] の行が続く。
 // 区画（原点から）:
 //   RA: ラウンドアバウト。中心 (6,6)。一般道路を 3x3 の輪と 4 本の腕（中心から 5 マスまで）に敷き、表示を輪・中心・腕の 1 マス目に重ねる
+//   RC: 腕の無い辺のあるラウンドアバウト（#672）。中心 (6,30) は北と西の辺が腕なし、中心 (20,30) は 4 辺とも腕なし。
+//       腕なしの辺は、道路を敷かずに、辺の中央から外へ 1 マスを ami_mark_roundabout_closed で引く（外の 1 マスは絵が無い）
 //   DG: 地上の説明用の線（y 2〜）。赤・青・緑・黄を東西の直線・曲がり・T字・十字で。x 18〜
 //   DE: 高架の説明用の線（赤・青は y 18〜、緑・黄は y 18 の x 26〜36）
 //   MB: 盛土の建物。中心 (40,8) の周りに 3x3 の輪（直線 4 向きと角 4 向き）。中心は空き
@@ -12,7 +14,7 @@ local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。
 function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
 local ORIGINS = [[20, 20], [276, 20]];
 local SNOW = 1;
-local AREA = [[-3, -4], [60, 24]];
+local AREA = [[-3, -4], [60, 40]];
 local G = "ami_road_general", RA = "ami_mark_roundabout";
 local pl = player_x(0);
 local pub = player_x(1);
@@ -49,6 +51,25 @@ foreach (n, o in ORIGINS) {
   way("RA", RA, 7, 6, 8, 6); way("RA", RA, 5, 6, 4, 6); way("RA", RA, 6, 5, 6, 4); way("RA", RA, 6, 7, 6, 8);
   way("RA", RA, 6, 6, 6, 6);
   foreach (p in [[6, 6], [5, 5], [7, 5], [6, 5], [7, 6], [8, 6], [6, 8]]) info("RA", p[0], p[1]);
+  // 腕の無い辺（#672）。arms は [辺の中央の向き x, y, 腕があるか]
+  foreach (ra in [[[6, 30], [[1, 0, true], [-1, 0, false], [0, -1, false], [0, 1, true]]],
+                  [[20, 30], [[1, 0, false], [-1, 0, false], [0, -1, false], [0, 1, false]]]]) {
+    local cx = ra[0][0], cy = ra[0][1];
+    foreach (w in [G, RA]) {
+      way("RC", w, cx - 1, cy - 1, cx + 1, cy - 1); way("RC", w, cx + 1, cy - 1, cx + 1, cy + 1);
+      way("RC", w, cx + 1, cy + 1, cx - 1, cy + 1); way("RC", w, cx - 1, cy + 1, cx - 1, cy - 1);
+    }
+    foreach (a in ra[1]) {
+      local dx = a[0], dy = a[1];
+      if (a[2]) {
+        way("RC", G, cx + dx, cy + dy, cx + 5 * dx, cy + 5 * dy);
+        way("RC", RA, cx + dx, cy + dy, cx + 2 * dx, cy + 2 * dy);
+      }
+      else way("RC", RA + "_closed", cx + dx, cy + dy, cx + 2 * dx, cy + 2 * dy);
+    }
+    way("RC", RA, cx, cy, cx, cy);
+    foreach (p in [[-1, 0], [-2, 0], [1, 0], [0, -1], [-1, -1]]) info("RC", cx + p[0], cy + p[1]);
+  }
   // 地上の説明用の線
   foreach (i, col in ["red", "blue", "green", "yellow"]) {
     local name = "ami_describe_" + col, y = 1 + 4 * i;

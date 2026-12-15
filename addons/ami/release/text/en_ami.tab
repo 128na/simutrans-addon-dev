@@ -173,6 +173,8 @@ ami_mark_paving_red_striped
 Road marking: red striped paving (AMI)
 ami_mark_roundabout
 Road marking: roundabout (AMI)
+ami_mark_roundabout_closed
+Road marking: roundabout, closed side (AMI)
 ami_monorail_depot
 Monorail depot (AMI)
 ami_monorail_power
