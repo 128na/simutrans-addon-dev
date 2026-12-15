@@ -270,6 +270,19 @@ class DatTest(unittest.TestCase):
                 self.assertEqual((dat["waytype[1]"], dat["speed[1]"]), (b["waytype"], b["topspeed"]))
                 self.assertEqual(self.num(name, "intro_year"), max(self.num(way0, "intro_year"), self.num(way1, "intro_year")))
 
+    def test_narrow_crossing_images(self):
+        # 道路との踏切は狭軌用の道路のシート、線路との交差は waytype[0]（線路）の向きと逆の列（#663）
+        for name, (_narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items():
+            with self.subTest(name=name):
+                self.assertEqual(self.dats[name]["openimage[ns][0]"].split(".")[0], catalog.narrow_crossing_sheet(road))
+        sheet = catalog.NARROW_CROSSING_RAIL_SHEET
+        for name in catalog.NARROW_RAIL_CROSSINGS:
+            for season in (0, 1):
+                for d, col in (("ns", 1), ("ew", 0)):
+                    for key in ("openimage", "closedimage"):
+                        with self.subTest(name=name, key=key, d=d, season=season):
+                            self.assertEqual(self.dats[name][f"{key}[{d}][{season}]"], f"{sheet}.0.{col},-64,-32")
+
     def test_wayobj_speed_order(self):
         speed = lambda name: self.num(name, "topspeed")  # noqa: E731
         # 近い斜めの分け合うタイル用の twin は 1 速く、敷き直しても残る

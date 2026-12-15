@@ -266,7 +266,8 @@ def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb):
     """線路 × 線路の平面交差のシート（#663。狭軌が線路を横切る）。本体は 2 本の way の絵の上に踏切の絵を重ねるので、上に描かれる way の道床に
     隠れる下の way のレール（側面と頭頂面）だけを描き直す。レールを切る溝は描かない。道床とまくらぎは 2 本の way の絵のまま。
     rail は下の way のレール (内側, 外側, 上面)、reach は描き直す長さ（タイルの中心から。上の way の道床の半幅より少し長く）、side_rgb は側面の色。
-    シートは 1 行 2 列で、列 0 が dat の [ns]（waytype[0] = 上の way が南北。下の way は東西）、列 1 が [ew]。雪の絵も同じセルを指す"""
+    シートは 1 行 2 列で、列 0 が上の way が南北（下の way は東西）、列 1 が上の way が東西。dat の waytype[0] は番号の小さい下の way（線路）なので、
+    列 0 を [ew]、列 1 を [ns] が指す（blender/ami_dat.py の NARROW_RAIL_CROSSING_COLS）。雪の絵も同じセルを指す"""
     set_anchor(GROUND_CY)  # 線路の way と同じ（dat のオフセット -64,-32）
     side = make_material(("rail_side", side_rgb, 0.6), "rail_side")
     head = make_material(_M_RAIL_HEAD, "rail_head")

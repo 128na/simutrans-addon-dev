@@ -1177,7 +1177,7 @@ for _r in catalog.ROADS:
 for _r in catalog.ROADS:
     SHEETS[catalog.narrow_crossing_sheet(_r)] = (lambda r: lambda: R.crossing_sheet(
         catalog.narrow_crossing_sheet(r), r.way + ".png", _DATUMS, rail=(NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1)))(_r)
-# 線路との交差は、上に描かれる狭軌の道床（底の半幅 _BALLAST_SECTION の端 × NARROW_BED_K）に隠れる線路のレールだけを描き直す（共通の 1 枚）
+# 線路との交差は、上に描かれる狭軌の道床に隠れる線路のレールだけを描き直す（共通の 1 枚）。描き直す長さは、道床の肩の半幅 1.45 × NARROW_BED_K より 0.2 長く
 SHEETS[catalog.NARROW_CROSSING_RAIL_SHEET] = lambda: R.rail_crossing_sheet(
     catalog.NARROW_CROSSING_RAIL_SHEET, _DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
     reach=1.45 * NARROW_BED_K + 0.2, side_rgb=RAIL_SIDE_RGB)

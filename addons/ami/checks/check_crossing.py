@@ -82,7 +82,7 @@ def main(src):
         print("[crossing] 道路・運河のシートを描き直したら、踏切のシートも描き直す（blender/render.py の ami_crossing_road_<道路>・"
               "ami_crossing_canal_<road_<道路>|rail>）")
         return 1
-    print(f"[crossing] 踏切のシート {len(sheets)} 枚、写した道路のセル {checked} 個が、今の道路のシートと同じ")
+    print(f"[crossing] 踏切のシート {len([s for s in sheets if os.path.basename(s) != NARROW_RAIL_SHEET])} 枚、写した道路のセル {checked} 個が、今の道路のシートと同じ")
     return 0
 
 

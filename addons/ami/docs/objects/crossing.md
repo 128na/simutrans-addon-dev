@@ -41,7 +41,7 @@
 
 相手は道路 4 種と在来線の線路 4 種（`blender/catalog.py` の `NARROW_ROAD_CROSSINGS`・`NARROW_RAIL_CROSSINGS`）。狭軌の 2 種と組で 16 個。pak128 には狭軌の踏切が無い。
 
-- 道路の踏切（`ami_crossing_<narrow_wood|narrow_ballast>_<道路>`）: 在来線の踏切と同じ絵の作りで、レールと踏板の横の範囲だけを狭軌に寄せる。踏板と遮断機の柱は在来線と同じ大きさ（ユーザーの決定、2026-12-15）。絵は道路ごとに 1 枚（`src/ami_crossing_narrow_road_<道路>.png`）で、狭軌の 2 種で共用する。dat の `waytype[0]` は道路、`waytype[1]` は狭軌
+- 道路の踏切（`ami_crossing_<narrow_wood|narrow_ballast>_<道路>`）: 在来線の踏切と同じ絵の作りで、レールの頭と溝の位置だけを狭軌に寄せる。踏板と遮断機の柱は在来線と同じ大きさ（ユーザーの決定、2026-12-15）。絵は道路ごとに 1 枚（`src/ami_crossing_narrow_road_<道路>.png`）で、狭軌の 2 種で共用する。dat の `waytype[0]` は道路、`waytype[1]` は狭軌
 - 線路との直角交差（`ami_crossing_<narrow_wood|narrow_ballast>_rail_<線路>`）: 絵はレールだけ（`src/ami_crossing_narrow_rail.png`。ユーザーの決定、同日）。本体は waytype の番号の小さい線路を下、狭軌を上に描くので、狭軌の道床に隠れる線路のレールを中央の道床の幅だけ描き直す（`tools/blender/sheetlib/crossing.py` の `rail_crossing_sheet`）。開閉の絵と雪の絵は同じ
   - dat の `waytype[0]` は線路、`waytype[1]` は狭軌。本体は踏切を `waytype[0]` が番号の小さい方という前提で速さを合わせて選ぶ（`dataobj/crossing_logic.cc` の `get_crossing`）。逆に書くと速さの違う踏切が選ばれ、240 km/h 以上の線路が 160 km/h に下がった。iss の狭軌の交差（`iss_ctn_*`）は逆の順で書かれている
   - 列車が重なる所では、`waytype[1]` の狭軌が優先になる

@@ -37,6 +37,7 @@ for _r in catalog.ROADS:
 for _r in catalog.CANAL_ROADS:
     AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
 AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)
+AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = ()  # 何も写さない（#663）。踏切のシートはすべてここに載せる（tools/ci/test_render_order.py）
 # 車庫: 戸口の奥の床に pak128 の src/ の way のシートを読む。ほかの大きさの回は src/ を書かないので待たない
 if sheet_settings.SCALE == 1:
     for _d in catalog.DEPOTS:
