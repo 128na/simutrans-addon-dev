@@ -881,6 +881,7 @@ WALL_RISE = 11 * SCALE + max(0, math.ceil(max(WALL_H - 1.2, EXPWY_WALL_H - 1.1) 
 # （WALL_FRONT_ROW は tools/blender/sheet_rows.py の定義。dat を書く側も同じ物を読む）
 # その版の坂のセルで、壁をタイルの辺の外へ残す幅（高さのある部品の TALL_PAD の代わり）
 SLOPE_WALL_PAD = TALL_PAD * 2
+FLAT_FILL_H = 0.004  # 高架の分岐の絵で、道床を消した所に敷く薄い板の厚さ（#676）
 
 # datums: 基準面ごとの下げ幅（Datum(drop, ground)）。絵の基準位置は両方とも BALLAST_DY（地面の菱形より 1px 上 = 旧の位置）。
 # ground: 下げ幅のうち、地面の上での位置のずれにあたる px（datum_move）。新は道床の輪郭が地面の菱形の中心線より 1px 下
@@ -1246,14 +1247,15 @@ def _track_sheet(profile="new"):
                 kw["tall_pad"] = prof["tall_pad"]
 
             def build(ps, pths, fill=True):
+                # fill: True=凸包の埋めを足す、False=足さない、"flat"=埋めだけを、床の高さの薄い板にして返す（高架の分岐の絵。#676）
                 # diag_curves の斜めの部分は、斜めのセルと同じ幅・下げ幅で組む（同じ assemble の中で、経路ごとに変える）
                 # prof["diag_replace"]（無くてよい）: 斜めの部分だけ部品を差し替える（部品の名前 → 部品。ラダー軌道の分岐の側のまくらぎ。AMI #67）
                 opts = {i: (diag_widths, 2 if diag_of[id(p)] in ("diag_nw", "diag_se") else 1, prof.get("diag_replace", {}))
                         for i, p in enumerate(pths) if id(p) in diag_of}
-                out = assemble(ps, pths, prof["datums"], slope, **dict(kw, path_opts=opts or None))
+                out = [] if fill == "flat" else assemble(ps, pths, prof["datums"], slope, **dict(kw, path_opts=opts or None))
                 # prof["cell_fills"]（無くてよい）: セルの経路全部から作る部品。(部品, make) の組で、make(経路の一覧) が形（path, k → 形）か
                 # None を返す。部品の基準面の部品が ps にあるときだけ作る（分岐の絵の走行面の組には入れない）。路面軌道の T字のすき間埋め
-                for fpart, make in cell_fills:
+                for fpart, make in cell_fills if fill != "flat" else ():
                     if not any(p.datum == fpart.datum for p in ps):
                         continue
                     fshape = make(pths)
@@ -1266,6 +1268,8 @@ def _track_sheet(profile="new"):
                     # 直線と斜めの層の間にできる三角のすき間を、層の上面の凸包で埋める（pak128 標準の T字・十字と同じ）。
                     # 部品の名前のままにして、材質の差し替えとレイアウト検証用モードの色をそのまま使う
                     k_diag = diag_widths.get(layer.width, 1.0)
+                    if fill == "flat":
+                        spec = (spec[0], spec[1], spec[1] + FLAT_FILL_H)
                     fill_part = replace(layer, shape=bed_fill_shape(pths, {i: k_diag for i in diag_of}, spec))
                     out += assemble([fill_part], pths[:1], prof["datums"], slope, **dict(kw, widths=None))
                 return out
@@ -1280,6 +1284,10 @@ def _track_sheet(profile="new"):
                 on_bed = lambda p: p.name in bed_fills and p.group == "body"
                 obs = (build([p for p in parts if not on_rails(p) and not on_bed(p)], paths)
                        + build([p for p in parts if on_rails(p) or on_bed(p)], rails[0], fill=False))
+                if prof.get("elev_body"):
+                    # 高架は、道床を消した所に出る基盤の上面が周りの道床より明るく浮くので、その所だけ道床と同じ色の薄い板
+                    # （高さ FLAT_FILL_H）を敷く。外側の帯（基盤の上面のまま）と道床の高さは変えない（#676）
+                    obs += build([p for p in parts if on_bed(p)], paths, fill="flat")
             else:
                 obs = build(parts, paths)
             if "catenary_support" in grp and len(paths) > 1:

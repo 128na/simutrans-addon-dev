@@ -97,7 +97,7 @@ python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_
 - 線路の描き分けのうち、軌道の種類を増やすためのキー（#20 の前準備）。どれも無くてよく、無ければ今の線路と同じ絵になる。`replace`・`skin`・`groups` は今までどおり一緒に使える:
   - `track_parts`: 本体の部品（既定 `TRACK_PARTS`）を丸ごと置き換える。`track_sheet`・`tunnel_sheet`・線路のアイコンは `track_body_parts(prof)` で本体の部品を引く（アイコンには `replace` を当てない）
   - `parts`: 追加の部品。シートに描く部品は `track_sheet_parts(prof)` が決める（本体 + `parts` + `TRACK_EXTRAS` に `replace` を当てたもの）。アドオンの `R.TRACK_EXTRAS += ...` は `R` の名前を付け替えるだけで効かないので、このキーで渡す。足した部品の色は `sheetlib/layout_colors.py` に足す
-  - `bed_fills`: 分岐（`diag_curves` の T字・十字）の直線と斜めの間のすき間を埋める層。`{部品の名前: (上面の半幅, 板の下面の高さ, 板の上面の高さ)}` で、書いた順に埋める（複数の層を埋められる）。斜めの部分の横幅の倍率は、その部品の `width` で決まる。無ければ `BED_FILLS`（`ballast` だけ。`ballast` が無い部品の組では何も埋めない）。指定した名前の部品が無いときは止まる。分岐の絵 1・2 と ex 画像のセルでは、この層の部品（`group` が `body` のもの）は走行面の経路だけで作り、すき間は埋めない（線路の無い向きに道床を敷かない。#676）
+  - `bed_fills`: 分岐（`diag_curves` の T字・十字）の直線と斜めの間のすき間を埋める層。`{部品の名前: (上面の半幅, 板の下面の高さ, 板の上面の高さ)}` で、書いた順に埋める（複数の層を埋められる）。斜めの部分の横幅の倍率は、その部品の `width` で決まる。無ければ `BED_FILLS`（`ballast` だけ。`ballast` が無い部品の組では何も埋めない）。指定した名前の部品が無いときは止まる。分岐の絵 1・2 と ex 画像のセルでは、この層の部品（`group` が `body` のもの）は走行面の経路だけで作り、すき間は埋めない（線路の無い向きに道床を敷かない。高架（`elev_body` のある物のうち、道床の層がある物）だけは、その所に道床と同じ色の薄い板 `FLAT_FILL_H` を敷く。#676）
   - `cell_fills`: セルの経路全部から形を作る部品。`(部品, make)` の組の並びで、`make(経路の並び)` が形（None なら描かない）を返す。その部品と同じ基準面の部品がセルにあるときだけ描く（路面軌道の `TRAM_CELL_FILLS`）
   - `snow_skin`: 雪の絵だけの材質の差し替え（部品の名前 → 材質）。`track_skin` の雪の結果に重ねる（`track_profile_skin`。夏の絵の `skin` と対）。`track_sheet` とトンネルの坑口の両方に効く
   - `anchor`・`cy`: 絵の基準位置（タイルの中心をセルの何行目に映すか）と、持ち分の菱形の中心の行。無ければ線路と同じ `128 + BALLAST_DY`・`GROUND_CY`。道路の上に重ねる路面軌道（AMI の `ami_tram`。#23）は道路と同じ `ROAD_CY` にし、`spill` を 0 にする
