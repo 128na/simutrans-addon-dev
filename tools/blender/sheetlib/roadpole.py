@@ -4,7 +4,7 @@
 歩道の電柱に無い斜めのセルは、ここで作る:
 - 線は斜めの経路と平行で、横へ d/√2（d は直線の柱の寄せ）。タイルの辺では直線の線と同じ位置（x = ∓d または y = ±d）を通る。
 - 柱は 1 タイルおき（間隔 2 × TILE/√2。2026-12-13、ユーザーの決定）。立てるのは柱がタイルの角に寄るセルで、角のセルから 0.65 の所が
-  どの辺にもなるので、どの辺でも電線のたるみが直線の電線と 1px 以内で合う（中ほどのセルに立てると、辺がたるみの中央に来て約 3px ずれる）。
+  どの辺にもなるので、辺での電線の高さの差は直線の電線と最大約 1.5px（中ほどのセルに立てると、辺がたるみの中央に来て約 3px ずれる）。
 - 画面で縦の斜め（sw・ne）の側は、南北の道につながる側（西の側）にする（2026-12-13、ユーザーの決定）。東西の道とは側が逆になる。
 """
 import math
@@ -89,11 +89,18 @@ def _diag_parts(exits, back, variant):
 
 
 def _level_parts(exits, slope, variant):
-    """歩道の電柱の部品を、路面の高さ（歩道の敷石の分を下げる）に置いて坂に沿わせる"""
+    """歩道の電柱の部品を、路面の高さ（歩道の敷石の分を下げる）に置いて坂に沿わせる。東西の通信線だけは柱の反対の脇
+    （寄せ − POLE_CABLE_OFF）へ移す: 画面で横の斜め（nw・se）のセルは南北の辺の通信線に合わせてあり、東西の辺ではこの位置を通る"""
     drop = _sw.SIDEWALK_H + _sw.PAVING_TH
+    cable_y = _sw.pole_shift(variant)[1] + _sw.POLE_CABLE_OFF
     for ob in _sw._pole_parts(exits, None, variant):
+        ys = [v.co.y for v in ob.data.vertices]
+        # 東西の通信線: y の幅が電線の太さだけで、中心が柱の通信線の位置にある
+        move = max(ys) - min(ys) < _sw.POLE_WIRE[0] * 1.5 and abs((max(ys) + min(ys)) / 2 - cable_y) < 1e-3
         for v in ob.data.vertices:
             v.co.z -= drop
+            if move:
+                v.co.y -= 2 * _sw.POLE_CABLE_OFF
         if slope:
             apply_slope(ob, slope)
 
