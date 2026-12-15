@@ -1,5 +1,0 @@
-# 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_describe_yellow cursor 0 1 db9abae6e7abacb7bfc83bdfadde0057137e134eb1b288083b2502ef21cc2459
-ami_describe_yellow icon 0 0 fbd75902af540491f49a339e693ef5038bababfdb2fc98313a14a613436ad595
-ami_describe_yellow_elev cursor 1 4 3d8bbc262e5c38a1b97eab02c3567f9648b3e661cf81429e3bf151d06e361e4d
-ami_describe_yellow_elev icon 0 4 e012fda876d3eff6542ba7adaeccc14004d2ec33dba9c450bcacb369e166c39a

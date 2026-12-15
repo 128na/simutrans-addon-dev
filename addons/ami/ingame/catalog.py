@@ -282,7 +282,6 @@ BUILT = {
     "maglev.nut": [(names.MAGLEV_GUIDEWAY + "_elev_", VERSIONS), (names.MAGLEV_TUBE + "_elev_", VERSIONS),
                    (names.MAGLEV_BEAM + "_elev_", THREE)],
     "suspended_sample.nut": [(names.MONORAIL_SUSPENDED + "_elev_", THREE)],
-    "scenic_sample.nut": [(names.PREFIX + "describe_", _literal(names.DESCRIBE_COLORS))],
 }
 
 
