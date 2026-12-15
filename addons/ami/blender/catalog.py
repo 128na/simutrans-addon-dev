@@ -240,6 +240,12 @@ MARKINGS = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.KINDS}
 MARKINGS_EXPWY = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.kinds_of("expwy")}
 # 路面の色と黄色の中央線（#313。iss の util/road_misc の pav_*・line）: 一般道路に重ねる。色の舗装 3 色・赤の縞・黄色の中央線
 MARKINGS_COLOR = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.kinds_of("color")}
+# 高架の高速道路の分岐・合流（#664）: ランプの列の表示の高架版（テーパー・平行の路面に床の側面を描く。種類は地上と同じ）と、その下に敷く絵の無い
+# 高架の床（路面表示は tram_track の way で高架にできないので、道路の高架の way を床にする。2026-12-15、ユーザーの判断 419・420）
+MARKINGS_ELEV = {f"{PREFIX}mark_{_k}_elev": _k for _k in ("diverge_ramp", "merge_ramp")}
+MARKINGS.update(MARKINGS_ELEV)
+MARKINGS_EXPWY.update(MARKINGS_ELEV)
+ROAD_FLOOR_ELEV = f"{PREFIX}road_floor_elev"
 # 路面表示のアイコンの左上の字（icons.py が書く。#187）: marking_kinds.KINDS の label
 MARK_LABELS = {_n: marking_kinds.KINDS[_k].label for _n, _k in MARKINGS.items()}
 WALL_ROAD = ROAD_GENERAL  # 道路の壁のシートを描く元の道路（壁の形は 3 種で同じ。断面とカーブの作りが同じため）

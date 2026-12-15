@@ -623,6 +623,16 @@ def marking_dat_text(name, kind):
 # 歩道の way（ami_sidewalk。#24）。waytype は iss の歩道（../refs/iss/src/util/sidewalk/ground.dat）と同じ water（docs/objects/roadside.md の「歩道の作り」）。
 # 費用・維持費は橋脚と同じ考え方の小さい値。速さ 1 は橋脚と同じ
 SIDEWALK_VALUES = dict(waytype="water", cost=1000, maintenance=20, intro_year=1900, topspeed=1)
+def road_floor_dat_text(name):
+    """路面表示の下に敷く、絵の無い高架の床（#664）。waytype は road（tram_track の way は高架にできず、線路の高架の床は上に敷く表示を
+    飲み込む）。どの向きの絵も空（-）で、値は高架の高速道路（single）と同じ"""
+    v = VALUES[catalog.ROAD_EXPRESSWAY.elev("single")]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。高架の分岐・合流で、ランプの列の路面表示の下に敷く絵の無い床（高架の道路）", "way", name, v["intro_year"],
+                after=[*_way_values(v, topspeed=v["speed"]), "system_type=1", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    out += [f"{key}{idx}[{season}]=-" for season in (0, 1) for key, idx, _row, _col in IMAGES if key == "image" and not idx.startswith("[close")]
+    return NL.join(out) + NL
+
+
 # 高架の歩道（ami_sidewalk_elev。#119）: 値は #110 の一覧（docs/objects/roadside.md の「歩道の作り」）。高架は地上の 2 倍
 SIDEWALK_ELEV_VALUES = dict(SIDEWALK_VALUES, cost=2000, maintenance=40)
 # 歩道の柵（ami_wall_sidewalk_<版>。#119）: water の way-object。値は #110 の一覧（壁と同じ。速さ 1000 は道路の壁と同じで、
@@ -943,6 +953,7 @@ def write_all():
         put(name, embankment_dat_text(name, name))
     for name, kind in catalog.MARKINGS.items():
         put(name, marking_dat_text(name, kind))
+    put(catalog.ROAD_FLOOR_ELEV, road_floor_dat_text(catalog.ROAD_FLOOR_ELEV))
     for name in catalog.EMBANKMENT_BUILDINGS:
         put(name, embankment_building_dat_text(name))
     for name, (color, elevated) in catalog.DESCRIBES.items():

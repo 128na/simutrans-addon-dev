@@ -158,8 +158,10 @@ def describe(d):
         info["kind"] = "sign"
     elif name.startswith("ami_embankment"):  # 盛土（#123）: 左上に「盛」、右下に版（前・後）
         info.update(kind="embankment", label="盛")
-    elif name.startswith("ami_mark_"):  # 路面表示（#187）: 左上に catalog.MARK_LABELS の字。速度は出さない
-        info.update(kind="marking", label=catalog.MARK_LABELS[name])
+    elif name == catalog.ROAD_FLOOR_ELEV:  # 路面表示の下の、絵の無い高架の床（#664）: 左上に「床」。高架は下の帯。速度は出さない
+        info.update(kind="floor", label="床", struct="elev")
+    elif name.startswith("ami_mark_"):  # 路面表示（#187）: 左上に catalog.MARK_LABELS の字。速度は出さない。高架版（#664）は下の帯
+        info.update(kind="marking", label=catalog.MARK_LABELS[name], struct="elev" if name in catalog.MARKINGS_ELEV else None)
         lanes = re.match(r"(?:lane|junction)([46])", catalog.MARKINGS[name])
         if lanes:  # 4・6 車線用の表示（#543）: 字が同じ物があるので、アイコンだけ右下の札に車線の数（カーソルの札には足さない）
             info["icon_mark"] = lanes.group(1)
@@ -191,6 +193,8 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "marking":  # 路面表示（#187）: MARK_PICTURE のセル
         return [[MARK_PICTURE[d["name"]]]]
+    if kind == "floor":  # 絵の無い高架の床（#664）: 絵は置かず、字と札だけ
+        return [[]]
     if kind == "stayed":  # 斜張橋に見せる way（#382）: 主塔のある真ん中のタイル（南北）の絵
         return [["image[ns][0]"]]
     if kind == "sign":  # 北行きの絵（画面の右の角。表が見える）。一方通行は板を反対の向きに向けた絵なので、表が見える image[1]（#200）
