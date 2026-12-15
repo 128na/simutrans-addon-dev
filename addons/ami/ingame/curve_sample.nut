@@ -1,6 +1,6 @@
 // AMI の道路のカーブ（一般道路の円弧・生活道路の L 字。#259。#209 の 2 本目）の見本。WALLED=0 なら通常の版（壁なし。#259）、1 なら基盤の版 single に壁（#260。カーブの形ごとの壁、無ければ ami_wall_road_single）で、カーブの前後のつながりを見る。
-// 道路 2 種（ROADS）それぞれに、種類ごとに SPACING ずつ南へ敷く。検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ
-// 同じ並びで敷き、降雪側は敷いた後に一帯を降雪に塗り直す（土地を上げたタイルは温暖に変わるため。docs/reference/way-addon.md の 8.2）。
+// 道路 2 種（ROADS）それぞれに、種類ごとに SPACING ずつ南へ敷く。検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20) の 2 か所へ
+// 同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、高さで雪になる（地形を変えても雪のまま。塗り直しは要らない）。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/curve_sample.nut を付ける（撮る場所は sample_spots.sh の CURVE_SPOTS）。
 // 返り値の先頭が ok なら全部敷けた。失敗した所は「名前 場所=[…]」で続く。
 //
@@ -11,21 +11,19 @@
 //   D  斜めとの継ぎ目: (12,12) から南東へ 3 段の階段の先に、(15,15) で南へ曲がるカーブ
 //   T  T字・十字の隣のカーブ: 東西 (20,12)-(28,12) と 南北 (24,12)-(24,18)（T字）、(24,18) から東へ (28,18) の曲がり
 local ROADS = ["ami_road_local", "ami_road_general"];
-local ORIGINS = [[20, 20], [276, 20]];
-local SNOW = 1;
+local ORIGINS = [[20, 20], [532, 20]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local WALLED = 1;  // 1: 基盤の版 single + 壁（#260）、0: 通常の版（壁なし。#259）
 local SPACING = 30;
-local AREA = [34, 22];
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
 local report = "";
 local checks = "";
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
-local mode = {snow = false, wall = null};  // wall: lay が決める壁（道路ごと。#260）
+local mode = {wall = null};  // wall: lay が決める壁（道路ごと。#260）
 function set_slope_kept(p, s) {
-  local e = command_x.set_slope(pl, p, s);
-  if (e == null && mode.snow) e = command_x(tool_set_climate).work(pl, coord3d(p.x - 1, p.y - 1, 0), coord3d(p.x + 1, p.y + 1, 0), "7");
-  return e;
+  return command_x.set_slope(pl, p, s);
 }
 // 基盤の版（<道路>_base_single）に壁を重ねて敷く（#260）。WALLED が 0 なら通常の版（壁なし）。壁は、カーブの形ごとの壁
 // （ami_wall_road_single_arc・_ell）があればそれ、無ければ ami_wall_road_single（#260 より前の pak。前後の比べ用）
@@ -66,7 +64,7 @@ function lay(name, ox, oy) {
     mode.wall = ("ami_wall_road_single_" + shape) in objs ? objs["ami_wall_road_single_" + shape] : (("ami_wall_road_single") in objs ? objs["ami_wall_road_single"] : null);
     if (mode.wall == null) return "ami_wall_road_single desc=[missing]\n";
   }
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local s = r(name + " label", marker.work(pl, c(0, -3), name + ": R1 ring / R2 double ring / S slope / D diagonal / T tee"));
   // R1
   s += ring(w, c, 0, 0, 8, 8);
@@ -100,11 +98,7 @@ function lay(name, ox, oy) {
 }
 
 foreach (n, o in ORIGINS) {
-  mode.snow = n == SNOW;
   foreach (i, name in ROADS) report += lay(name, o[0], o[1] + i * SPACING);
-  if (mode.snow)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 3, o[1] - 4, 0),
-                                                             coord3d(o[0] + AREA[0], o[1] + (ROADS.len() - 1) * SPACING + AREA[1], 0), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

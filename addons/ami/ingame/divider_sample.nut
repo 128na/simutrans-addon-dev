@@ -1,6 +1,6 @@
 // AMI の中央分離帯つきの壁（ami_wall_road_front_divider・ami_wall_road_center_divider・ami_wall_road_twin_divider（#118）・back_divider（#498））の見本。
 // 道路を 2 タイル並べた 4 車線の、手前のタイルに分離帯つきの壁を重ねる。道路 2 種（幹線道路・高速道路。ROADS）それぞれに、種類ごとに SPACING ずつ南へ敷く。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は一帯を降雪に塗り直す（地形を変えたタイルはその場で塗り直す）。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、高さで雪になる（塗り直しは要らない）。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/divider_sample.nut を付ける（撮る場所は sample_spots.sh の DIVIDER_SPOTS）。
 // 返り値の先頭が ok なら全部敷けて、[check] で比べた way-object も期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。最後に確かめた値（[check] の行）が続く。
 //
@@ -20,10 +20,10 @@
 //   PD 近い斜め: (32,0) から南東へ 5 段、奥の線に back と壁 back、1 タイル東の手前の線に front と front_divider。
 //      分け合うタイル（way 2 本）の way-object を twin_divider に置き換え、壁を敷き直す（road_struct_sample.nut の W2 と同じ敷き方）
 local ROADS = ["ami_road_trunk", "ami_road_expressway"];  // 一般道路は基盤・高架が single だけ（#260）なので、複線の見本を敷かない
-local ORIGINS = [[20, 20], [276, 20]];
-local SNOW = 1;
+local ORIGINS = [[20, 20], [532, 20]];
 local SPACING = 16;
-local AREA = [54, 13];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local ELEV_UP = 2;
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
@@ -32,7 +32,7 @@ local checks = "";
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
 // タイルの道路と way-object の名前（d の後ろは道路の向き）。(2) は way が 2 本
 function names(x, y, z = 0) {
-  local t = square_x(x, y).get_tile_at_height(z);
+  local t = square_x(x, y).get_tile_at_height(z + gz(x));
   if (t == null) return "-";
   local w = t.get_way(wt_road), o = t.find_object(mo_wayobj);
   return (w == null ? "-" : w.get_desc().get_name() + " d" + w.get_dirs()) + "+" + (o == null ? "-" : o.get_desc().get_name())
@@ -41,23 +41,20 @@ function names(x, y, z = 0) {
 // タイルの way-object の名前が want でなければ（two なら way 2 本でなければ）、返り値に足す（返り値の先頭が check になる）
 function expect(tag, x, y, want, two = false, z = 0) {
   checks += "[check] " + tag + " " + names(x, y, z) + "\n";
-  local t = square_x(x, y).get_tile_at_height(z);
+  local t = square_x(x, y).get_tile_at_height(z + gz(x));
   local o = t == null ? null : t.find_object(mo_wayobj);
   local got = o == null ? "-" : o.get_desc().get_name();
   if (got == want && (!two || t.has_two_ways())) return "";
   return tag + " want=[" + want + (two ? "(2)" : "") + "] got=[" + got + "]\n";
 }
-local mode = {snow = false};
 function set_slope_kept(p, s) {
-  local e = command_x.set_slope(pl, p, s);
-  if (e == null && mode.snow) e = command_x(tool_set_climate).work(pl, coord3d(p.x - 1, p.y - 1, 0), coord3d(p.x + 1, p.y + 1, 0), "7");
-  return e;
+  return command_x.set_slope(pl, p, s);
 }
 // way を敷き、同じ経路に way-object を重ねる（wo が null なら way だけ）。z は way-object を敷く高さ（高架）
 function way2(w, wo, a, b, z = 0) {
   local e = command_x.build_way(pl, a, b, w, true);
   if (wo != null) {
-    local e2 = command_x.build_wayobj(pl, coord3d(a.x, a.y, z), coord3d(b.x, b.y, z), wo);
+    local e2 = command_x.build_wayobj(pl, coord3d(a.x, a.y, z + gz(a.x)), coord3d(b.x, b.y, z + gz(b.x)), wo);
     if (e2 != null) e = e2;
   }
   return e;
@@ -65,8 +62,8 @@ function way2(w, wo, a, b, z = 0) {
 function stair(w, x, y, n) {
   local e = null;
   for (local k = 0; k < n; k++) {
-    local a = command_x.build_way(pl, coord3d(x + k, y + k, 0), coord3d(x + k, y + k + 1, 0), w, true);
-    local b = command_x.build_way(pl, coord3d(x + k, y + k + 1, 0), coord3d(x + k + 1, y + k + 1, 0), w, true);
+    local a = command_x.build_way(pl, coord3d(x + k, y + k, gz(x + k)), coord3d(x + k, y + k + 1, gz(x + k)), w, true);
+    local b = command_x.build_way(pl, coord3d(x + k, y + k + 1, gz(x + k)), coord3d(x + k + 1, y + k + 1, gz(x + k + 1)), w, true);
     if (a != null) e = a;
     if (b != null) e = b;
   }
@@ -75,8 +72,8 @@ function stair(w, x, y, n) {
 function stair_wo(wo, x, y, n) {
   local e = null;
   for (local k = 0; k < n; k++) {
-    local a = command_x.build_wayobj(pl, coord3d(x + k, y + k, 0), coord3d(x + k, y + k + 1, 0), wo);
-    local b = command_x.build_wayobj(pl, coord3d(x + k, y + k + 1, 0), coord3d(x + k + 1, y + k + 1, 0), wo);
+    local a = command_x.build_wayobj(pl, coord3d(x + k, y + k, gz(x + k)), coord3d(x + k, y + k + 1, gz(x + k)), wo);
+    local b = command_x.build_wayobj(pl, coord3d(x + k, y + k + 1, gz(x + k)), coord3d(x + k + 1, y + k + 1, gz(x + k + 1)), wo);
     if (a != null) e = a;
     if (b != null) e = b;
   }
@@ -96,7 +93,7 @@ function lay(name, ox, oy) {
     od[v] <- wayobj_desc_x("ami_wall_road_" + v);
     if (!od[v].is_valid()) return "ami_wall_road_" + v + " desc=[missing]\n";
   }
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local s = r(name + " label", marker.work(pl, c(0, -3), name + ": P2 ew / PN ns slope / P0 no walls / P3 6 lanes / PE elevated / R ring / PD close diagonal"));
   // P2
   s += r("P2 back", way2(bd["back"], od["back"], c(0, 0), c(10, 0)));
@@ -186,11 +183,7 @@ function lay(name, ox, oy) {
 }
 
 foreach (n, o in ORIGINS) {
-  mode.snow = n == SNOW;
   foreach (i, name in ROADS) report += lay(name, o[0], o[1] + i * SPACING);
-  if (mode.snow)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 3, o[1] - 4, 0),
-                                                             coord3d(o[0] + AREA[0], o[1] + (ROADS.len() - 1) * SPACING + AREA[1], 0), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

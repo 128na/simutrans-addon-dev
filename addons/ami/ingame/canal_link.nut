@@ -12,12 +12,14 @@ local CANAL = "canal_020";
 local pl = player_x(0);
 local report = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
-function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
+function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
 local CW = way_desc_x(CANAL);
 local SW = way_desc_x("ami_sidewalk");
 function way(tag, w, a, b) { r(tag, command_x.build_way(pl, a, b, w, true)); }
 function look(tag, x, y) {
-  local t = tile_x(OX + x, OY + y, 0);
+  local t = tile_x(OX + x, OY + y, gz(OX + x));
   local w = t.get_way(wt_water);
   report += "[link] " + tag + " (" + x + "," + y + ") " + (w == null ? "-" : w.get_desc().get_name() + "/d" + w.get_dirs()) + " ways=" + (t.has_two_ways() ? 2 : (w == null ? 0 : 1)) + "\n";
 }
@@ -48,7 +50,7 @@ foreach (e in vehicle_desc_x.get_available_vehicles(wt_water)) if (ship == null 
 if (depot == null || ship == null) return report + "no ship depot or ship\n";
 foreach (x in [14, 18]) {
   r("depot" + x, command_x.build_depot(pl, c(x, 1), depot));
-  local d = depot_x(OX + x, OY + 1, 0);
+  local d = depot_x(OX + x, OY + 1, gz(OX + x));
   d.append_vehicle(pl, convoy_x(0), ship);
   local list = d.get_convoy_list();
   local cnv = list[list.len() - 1];

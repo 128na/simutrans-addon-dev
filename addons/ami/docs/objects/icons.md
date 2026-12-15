@@ -133,7 +133,7 @@ SHEET_PAK_SIZE=256 ICONS_CONFIG=<設定の json> <Blender> -b --factory-startup 
 
 構図を自動で作る仕組み（#103 で詰める）は、次の手順で 1 枚撮れる。
 
-- 見本の街区は `ingame/thumbnail.nut` が `flat_512_left_v64.sve` の写しに敷く（保存はしない）。並びはスクリプトの冒頭の表
+- 見本の街区は `ingame/thumbnail.nut` が `flat_1024_left_3.sve` の写しに敷く（保存はしない）。並びはスクリプトの冒頭の表
 - どちらもアドオンのディレクトリで動かす。先に `python -X utf8 pack/build.py` で `dist/ami.pak` を作っておく
 - 撮る: `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/thumbnail_capture.sh`。ゲームを 2560x1400 の画面で起動し、等倍（`gui.set_zoom(3)`）で `work/thumbnail/shot.png` に撮る。敷けなかったときは撮らずに止まる
 - 文字を重ねる: `uv run ingame/thumbnail_compose.py`（`--plain` で文字なしの `plain.png` だけ）。道具欄と状態欄を切り落とすだけで、拡大・縮小はしない。題名・内容・種類の数（`src/` の dat から数える）はスクリプトの頭にある。フォントは Windows の Segoe UI と游ゴシック。`docs/thumbnail/` の画像を書き換える

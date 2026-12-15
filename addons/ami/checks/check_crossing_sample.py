@@ -100,14 +100,14 @@ def expected_spots(sample, n):
 
 
 def self_test():
-    sample = 'local TRACKS = ["a", "b"];\nlocal ROADS = ["x", "y", "z"];\nlocal ORIGINS = [[20, 24], [276, 24]];\nlocal START = 10, SP = 6;\nlocal VX = 4, VY = 12;\n'
-    train = 'local ORIGINS = [[20, 24], [276, 24]];\nlocal START = 10, SP = 6;\nlocal N = 6;  // 組の数\nlocal VX = 4, VY = 12;\n'
-    sh = 'ORIGINS="temperate:20:24 snow:276:24"\nSTART=10; SP=6; VX=4; VY=12\n'
+    sample = 'local TRACKS = ["a", "b"];\nlocal ROADS = ["x", "y", "z"];\nlocal ORIGINS = [[20, 24], [532, 24]];\nlocal START = 10, SP = 6;\nlocal VX = 4, VY = 12;\n'
+    train = 'local ORIGINS = [[20, 24], [532, 24]];\nlocal START = 10, SP = 6;\nlocal N = 6;  // 組の数\nlocal VX = 4, VY = 12;\n'
+    sh = 'ORIGINS="temperate:20:24 snow:532:24"\nSTART=10; SP=6; VX=4; VY=12\n'
     assert problems(sample, train, sh) == [], problems(sample, train, sh)
     assert problems(sample, train.replace("N = 6", "N = 5"), sh), "N の違いを見逃した"
     assert problems(sample, train.replace("SP = 6", "SP = 7"), sh), "SP の違いを見逃した"
     assert problems(sample, train, sh.replace("VY=12", "VY=13")), "VY の違いを見逃した"
-    assert problems(sample, train, sh.replace("snow:276:24", "snow:276:20")), "ORIGINS の違いを見逃した"
+    assert problems(sample, train, sh.replace("snow:532:24", "snow:532:20")), "ORIGINS の違いを見逃した"
     assert problems(sample.replace('["x", "y", "z"]', '["x", "y"]'), train, sh), "ROADS の数の違いを見逃した"
     assert problems("", train, sh), "TRACKS・ROADS が無いのを見逃した"
     print("check_crossing_sample --self-test: ok")

@@ -12,9 +12,9 @@ PORT=${PORT:?PORT を指定する}
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/${KIND}_game/$PORT"
 OX=20; OY=20
-[ "$SNOW" = 1 ] && OX=$((OX + 256))
+[ "$SNOW" = 1 ] && OX=$((OX + 512))
 NUT_SED="s/^local OX = 20;/local OX = $OX;/"
-[ "$SNOW" = 1 ] && NUT_SED="$NUT_SED;s/^local SNOW = 9;/local SNOW = 0;/"
+grep -q '^local OX = 20;' "$(dirname "$0")/$KIND.nut" || { echo "$KIND.nut に行頭の「local OX = 20;」が無く、原点を置き換えられない" >&2; exit 1; }
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 source "$(dirname "$0")/sample_spots.sh"
 case $KIND in
@@ -31,7 +31,7 @@ run_nut() { $M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^
 if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then run_nut; exit 0; fi
 
 # jump <ずれ x> <ずれ y> <ズーム>
-jump() { $M --run-squirrel "gui.close_all_windows(); gui.set_zoom($3); gui.jump(coord3d($((OX + $1)),$((OY + $2)),0)); return 1;" > /dev/null 2>&1; }
+jump() { $M --run-squirrel "$(jump_nut $((OX + $1)) $((OY + $2)) "$3")" > /dev/null 2>&1; }
 
 if [ "$CAPTURE" = 1 ]; then
   OUT=${OUT:-work/$KIND/shots}

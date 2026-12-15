@@ -23,13 +23,13 @@ GAME_TAG=calib
 game_start $PAKS || exit 1
 mkdir -p "$OUT"
 echo "[surface] $($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")" --timeout 300)"
-for season in temperate:20:20 snow:276:20; do
+for season in temperate:20:20 snow:532:20; do
   IFS=: read s ox oy <<< "$season"
   i=0
   for st in $STEPS; do
     for spot in G:10:4 V:10:$((VY + 4)) GD:19:2 VD:19:$((VY + 2)); do
       IFS=: read k dx dy <<< "$spot"
-      $M --run-squirrel "gui.close_all_windows(); gui.set_zoom($ZOOM); gui.jump(coord3d($((ox + i * DX + dx)),$((oy + dy)),0)); return 1;" > /dev/null 2>&1
+      $M --run-squirrel "$(jump_nut $((ox + i * DX + dx)) $((oy + dy)) "$ZOOM")" > /dev/null 2>&1
       sleep 1
       $M --capture "$OUT/${s}_${k}_surf${st}.png" > /dev/null 2>&1 || echo "[surface] 撮れなかった: ${s}_${k}_surf${st}"
     done

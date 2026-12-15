@@ -4,7 +4,7 @@
 # GAME_DIR には書き込まない。敷いた後はゲームを開いたままにする（撮るのは CAPTURE=1）。
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47400 bash ingame/depot.sh   … 起動して敷く
-#   PORT=47400 SNOW=1 bash ingame/depot.sh                                          … 動いているゲームの降雪側（x+256）に同じ見本を敷く
+#   PORT=47400 SNOW=1 bash ingame/depot.sh                                          … 動いているゲームの降雪側（x+512 の台地）に同じ見本を敷く
 #   PORT=47400 CAPTURE=1 OUT=work/depot/shots bash ingame/depot.sh                  … 撮る（行ごと。SNOW=1 を足すと降雪側。名前の先頭に snow_）
 #   PORT=47400 CAPTURE=1 VEH=1 OUT=work/depot/shots bash ingame/depot.sh            … 車庫から編成を出して、続けて SHOTS 枚撮る（1 回だけ。出した編成は戻らない）
 #   PORT=47400 STOP=1 bash ingame/depot.sh                                          … 閉じて写しを消す
@@ -15,9 +15,8 @@ WORK="work/depot_game/$PORT"
 # depot.nut の OX・OY・ROW_DY・DIR_DX と行の並びに合わせる
 OX=20; OY=20; ROW_DY=12; DIR_DX=8
 ROWS="ami_rail pak_rail ami_tram pak_tram ami_road pak_road ami_cat ami_wall ami_canal pak_canal ami_narrow ami_monorail pak_monorail ami_maglev"
-[ "$SNOW" = 1 ] && OX=$((OX + 256))
+[ "$SNOW" = 1 ] && OX=$((OX + 512))
 NUT_SED="s/^local OX = 20;/local OX = $OX;/;s/^local EXTRA = false;/local EXTRA = true;/"
-[ "$SNOW" = 1 ] && NUT_SED="$NUT_SED;s/^local SNOW = 9;/local SNOW = 0;/"
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
 
@@ -28,7 +27,7 @@ run_nut() { $M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^
 if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then run_nut; exit 0; fi
 
 shot() {  # shot <x> <y> <名前>
-  $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(${ZOOM:-3}); gui.jump(coord3d($1,$2,0)); return 1;" > /dev/null 2>&1
+  $M --run-squirrel "$(jump_nut $1 $2 "${ZOOM:-3}")" > /dev/null 2>&1
   sleep 1
   $M --capture "$OUT/${PRE}$3.png" > /dev/null 2>&1 && echo "[capture] $OUT/${PRE}$3.png"
 }
@@ -43,9 +42,9 @@ if [ "$CAPTURE" = 1 ]; then
     for v in rail tram road; do
       for di in 0 1; do
         x=$((OX + (k * 2 + di) * DIR_DX * 2 + 3))
-        $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(${ZOOM:-3}); gui.jump(coord3d($((x + 1)),$((vy + 1)),0)); return 1;" > /dev/null 2>&1
+        $M --run-squirrel "$(jump_nut $((x + 1)) $((vy + 1)) "${ZOOM:-3}")" > /dev/null 2>&1
         sleep 1
-        $M --run-squirrel "local d = depot_x($x, $vy, 0); local l = d.get_convoy_list(); if (l.len() > 0) d.start_convoy(player_x(0), l[0]); return 1;" > /dev/null 2>&1
+        $M --run-squirrel "local d = depot_x($x, $vy, square_x($x, $vy).get_ground_tile().z); local l = d.get_convoy_list(); if (l.len() > 0) d.start_convoy(player_x(0), l[0]); return 1;" > /dev/null 2>&1
         for i in $(seq 1 ${SHOTS:-6}); do
           $M --capture "$OUT/${PRE}veh_${v}_${di}_$i.png" > /dev/null 2>&1 && echo "[capture] $OUT/${PRE}veh_${v}_${di}_$i.png"
         done
@@ -69,4 +68,4 @@ PAK=${PAK:-dist/ami.pak}
 GAME_TAG=depot
 game_start "$PAK=ami.pak" || exit 1
 run_nut
-$M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d($((OX + 4)), $((OY + 4)), 0)); return 1;" > /dev/null
+$M --run-squirrel "$(jump_nut $((OX + 4)) $((OY + 4)) 3)" > /dev/null

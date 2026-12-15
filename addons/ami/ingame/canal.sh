@@ -7,7 +7,7 @@
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47401 bash ingame/canal.sh   … 起動して NUT を流す
 #   PORT=47401 NUT=ingame/canal_link.nut RUN=1 bash ingame/canal.sh                 … 動いているゲームに NUT を流す
-#   PORT=47401 SNOW=1 bash ingame/canal.sh                                           … 動いているゲームの降雪側（x+256）に同じ見本を敷く
+#   PORT=47401 SNOW=1 bash ingame/canal.sh                                           … 動いているゲームの降雪側（x+512 の台地）に同じ見本を敷く
 #   PORT=47401 CAPTURE=1 OUT=work/canal/shots bash ingame/canal.sh                   … 区画ごとに撮る（SNOW=1 を足すと降雪側。名前の先頭に snow_）
 #   WAY=ami_canal_scenic …                                                           … 景観の運河（#161）を敷く（canal.nut の W を替える）
 #   PORT=47401 STOP=1 bash ingame/canal.sh                                           … 閉じて写しを消す
@@ -17,10 +17,9 @@ source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M
 WORK="work/canal_game/$PORT"
 NUT=${NUT:-ingame/canal.nut}
 OX=20; OY=20
-[ "$SNOW" = 1 ] && OX=$((OX + 256))
+[ "$SNOW" = 1 ] && OX=$((OX + 512))
 WAY=${WAY:-ami_canal}   # 敷く way（景観の運河なら WAY=ami_canal_scenic。#161）
-SNOWV=9; [ "$SNOW" = 1 ] && SNOWV=0
-NUT_SED="s/^local SNOW = 9;/local SNOW = $SNOWV;/; s/^local OX = 20;/local OX = $OX;/; s/^local W = way_desc_x(\"ami_canal\");/local W = way_desc_x(\"$WAY\");/"
+NUT_SED="s/^local OX = 20;/local OX = $OX;/; s/^local W = way_desc_x(\"ami_canal\");/local W = way_desc_x(\"$WAY\");/"
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 # 撮る所: 名前 x y（canal.nut の区画の原点からのずれ）
 SPOTS=${SPOTS:-"ground 7 5
@@ -41,7 +40,7 @@ if [ "$CAPTURE" = 1 ]; then
   mkdir -p "$OUT"
   echo "$SPOTS" | while read -r name dx dy; do
     if [ -z "$ONLY" ] || [[ " $ONLY " == *" $name "* ]]; then
-      $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(${ZOOM:-3}); gui.jump(coord3d($((OX + dx)),$((OY + dy)),0)); return 1;" > /dev/null 2>&1
+      $M --run-squirrel "$(jump_nut $((OX + dx)) $((OY + dy)) "${ZOOM:-3}")" > /dev/null 2>&1
       sleep 1
       $M --capture "$OUT/${PRE}$name.png" > /dev/null 2>&1 && echo "[capture] $OUT/${PRE}$name.png"
     fi
@@ -54,4 +53,4 @@ PAK=${PAK:-dist/ami.pak}
 GAME_TAG=canal
 game_start "$PAK=ami.pak" || exit 1
 run_nut
-$M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d($((OX + 8)), $((OY + 5)), 0)); return 1;" > /dev/null
+$M --run-squirrel "$(jump_nut $((OX + 8)) $((OY + 5)) 3)" > /dev/null

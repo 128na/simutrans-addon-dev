@@ -5,6 +5,7 @@
 # 建てる前後の所持金（float）の差と、純資産（整数）の差を並べて出す。
 PORT=${PORT:?PORT に MCP のポートを指定する}
 WORK="work/cost/$PORT"
+SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 GAME_TAG=cost
 trap game_cleanup EXIT

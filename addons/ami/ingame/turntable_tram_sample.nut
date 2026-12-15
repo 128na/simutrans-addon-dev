@@ -1,6 +1,6 @@
 // AMI の転車台・遷車台と路面軌道の重なりの見本（#567）。転車台の絵が路面軌道の線路より下に描かれる件の再現と、直した後の確かめ。
-// 使い方（アドオンのディレクトリで）: game.sh に NUT=ingame/turntable_tram_sample.nut を付ける（降雪側は OX=276 SNOW=1）。撮る場所の例（温暖側）: A:23:22 B:30:23 D:42:22
-// shoot.py で撮るとき（--seasons "temperate:20:20 snow:276:20" --spots "A:3:2 D:22:2"）は ami_rail_turntable ami_tram を渡す
+// 使い方（アドオンのディレクトリで）: game.sh に NUT=ingame/turntable_tram_sample.nut を付ける（降雪側は OX=532。flat_1024_left_3 の高さ 8 の台地で雪になる）。撮る場所の例（温暖側）: A:23:22 B:30:23 D:42:22
+// shoot.py で撮るとき（--seasons "temperate:20:20 snow:532:20" --spots "A:3:2 D:22:2"）は ami_rail_turntable ami_tram を渡す
 // 区画（原点 (ox,oy) から。路面軌道は ami_tram）:
 //   A 転車台 (3,2) の上を東西の路面軌道（x 0〜6）が通る
 //   B 南北の遷車台 x=10（y 0〜6）の y=3 を東西の路面軌道（x 8〜12）が横切る
@@ -9,7 +9,8 @@
 local SUFFIX = "";
 local OX = 20;
 local OY = 20;
-local SNOW = 9;  // 0 で区画を降雪に塗る（sample_parallel.sh の降雪側・game.sh の SNOW=1 が書き換える）
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local TT ="ami_rail_turntable" + SUFFIX;
 local TRAM = "ami_tram";
 local ROAD = "ami_road_general";
@@ -17,7 +18,7 @@ local pl = player_x(0);
 local report = "";
 local checks = "";
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
-function c(x, y) { return coord3d(OX + x, OY + y, 0); }
+function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 function way(tag, n, x0, y0, x1, y1) {
   local w = way_desc_x(n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
@@ -37,7 +38,5 @@ function lay() {
 }
 
 try { lay(); } catch (err) { report += "error=[" + err + "]\n"; }
-if (SNOW == 0)
-  report += r("climate", command_x(tool_set_climate).work(pl, c(-3, -4), c(27, 8), "7"));
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

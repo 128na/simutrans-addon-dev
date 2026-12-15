@@ -540,7 +540,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=2, help="同時に撮るゲームの台数（既定 2）")
     ap.add_argument("--nut", default="ingame/sample.nut")
     ap.add_argument("--spots", help="撮る区画（sample_spots.sh の SPOTS。例 RA:6:6）")
-    ap.add_argument("--seasons", help="SEASONS（例 temperate:20:20 snow:276:20）")
+    ap.add_argument("--seasons", help="SEASONS（例 temperate:20:20 snow:532:20）")
     ap.add_argument("--pak", help="ゲームに入れる pak（既定は dist/ami.pak か dist256/ami.pak）")
     ap.add_argument("--pakset-src", help="256: pak256poc の場所（ジャンクションにする）")
     ap.add_argument("--stop-vehicles", type=float, metavar="秒", help="車両を止めて撮る（#614）。見本を敷いて SETTLE（5 秒）の後、さらにこの秒数走らせてから debug.set_game_speed(0) で（本体は 0 を 1 にするので等速の 1/16 に）落とし、撮り終えたら等速に戻す。前後で同じ秒数なら車両はほぼ同じ位置に止まる")

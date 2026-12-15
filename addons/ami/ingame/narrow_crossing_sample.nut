@@ -1,5 +1,5 @@
 // AMI の狭軌の踏切の見本（#663）: 狭軌 × 相手（道路 4 種と線路 4 種）の踏切を、狭軌が東西の向き（H 線）と南北の向き（V 線）で敷く。
-// 検証用の flat_512_left_v64.sve に、温暖側 ORIGINS[0] と降雪側 ORIGINS[1] の 2 か所へ同じ並びで敷く。降雪側は敷いた後に一帯を降雪に塗り直す。
+// 検証用の flat_1024_left_3.sve に、温暖側 ORIGINS[0] と降雪側 ORIGINS[1]（高さ 8 の台地で雪になる）の 2 か所へ同じ並びで敷く。
 // 使い方（アドオンのディレクトリで）: コメント行を除いて run_squirrel に渡す（カタログ ingame/catalog.py も流す）。
 // 返り値の先頭が ok なら全部敷けて期待どおり（違えば check）。続けて [check] の行。
 //
@@ -9,8 +9,9 @@
 local ROADS = ["ami_road_local", "ami_road_general", "ami_road_trunk", "ami_road_expressway"];
 local TRACKS = ["ami_rail_ballast", "ami_rail_concrete", "ami_rail_ladder", "ami_rail_slab"];
 local NARROWS = ["ami_narrow_wood", "ami_narrow_ballast"];
-local ORIGINS = [[20, 24], [276, 24]];
-local SNOW = 1;
+local ORIGINS = [[20, 24], [532, 24]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local OTHERS = [];
 foreach (w in ROADS) OTHERS.append(w);
 foreach (w in TRACKS) OTHERS.append(w);
@@ -59,10 +60,10 @@ function lay_line(tag, p, q, other_first) {
 
 function lay(ox, oy) {
   local s = "";
-  local h = function(i) { return coord3d(ox + i, oy + 2, 0); };
-  local hq = function(i, d) { return coord3d(ox + i, oy + 2 + d, 0); };
-  local v = function(i) { return coord3d(ox + VX, oy + VY + i, 0); };
-  local vq = function(i, d) { return coord3d(ox + VX + d, oy + VY + i, 0); };
+  local h = function(i) { return coord3d(ox + i, oy + 2, gz(ox + i)); };
+  local hq = function(i, d) { return coord3d(ox + i, oy + 2 + d, gz(ox + i)); };
+  local v = function(i) { return coord3d(ox + VX, oy + VY + i, gz(ox + VX)); };
+  local vq = function(i, d) { return coord3d(ox + VX + d, oy + VY + i, gz(ox + VX + d)); };
   s += lay_line("H", h, hq, false);
   s += lay_line("V", v, vq, true);
   for (local k = 0; k < N; k++) {
@@ -79,11 +80,8 @@ function lay(ox, oy) {
   return s;
 }
 
-foreach (n, o in ORIGINS) {
+foreach (o in ORIGINS) {
   report += lay(o[0], o[1]);
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 4, o[1] - 6, 0),
-                                                            coord3d(o[0] + LEN + 4, o[1] + VY + LEN + 4, 0), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

@@ -6,6 +6,7 @@
 # 建てた車庫は少しのあいだ工事中の絵になるので、撮る前に WAIT 秒（既定 100）待つ。
 SIDE=${1:?iss か ami}; OUT=${2:?出力フォルダ}
 export PORT=${PORT:?PORT}
+SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
 source "$(dirname "$0")/game_lib.sh"
 WORK="work/rest_game/$PORT"
 REFS=$(cd "$(dirname "$0")" && git rev-parse --path-format=absolute --git-common-dir 2> /dev/null | xargs dirname | xargs dirname)/refs

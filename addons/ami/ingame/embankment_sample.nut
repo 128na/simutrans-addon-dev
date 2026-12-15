@@ -1,5 +1,5 @@
 // AMI の盛土の見本（#123）: ami_embankment_front・ami_embankment_back を、高架の脇・台の輪・窪みの輪・坂・斜めに敷く。名札（ASCII）付き。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,24) と降雪側 (276,24) の 2 か所へ同じ並びで敷く。降雪側は、坂を作る → 降雪に塗る → way を敷く の順（高架の way の雪の絵は敷くときの気候で決まる。#565）。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,24) と降雪側 (532,24) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、高さで雪になる（塗り直しは要らない）。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/embankment_sample.nut を付ける（撮る場所は sample_spots.sh の EMBANKMENT_SPOTS）。
 // 返り値の先頭が ok なら全部敷けて、[check] で比べた値も期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。最後に確かめた値（[check] の行）が続く。
 //
@@ -19,12 +19,11 @@ local RAIL_WALL = "ami_wall_rail_single";
 local ROAD_ELEV = "ami_road_general_elev_single";
 local ROAD_WALL = "ami_wall_road_single_arc";  // 一般道路の高架（#260）
 local PIER = "ami_pier_rail";
-local ORIGINS = [[20, 24], [276, 24]];
-local SNOW = 1;
-local AREA = [64, 14];
+local ORIGINS = [[20, 24], [532, 24]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local ELEV_UP = 2;
 local MODE = 0;  // 0 全部、1 坂だけ、2 way だけ
-local EXP_PAINT_MID = true;  // 降雪側は、坂だけ先に作って降雪に塗ってから way を敷く。高架の way の雪の絵は敷くときの気候で決まり、敷いた後に塗っても替わらない（#565）
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
 local report = "";
@@ -33,7 +32,7 @@ function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
 function way_at(x, y, wt) { return square_x(x, y).get_ground_tile().get_way(wt); }
 function name_at(x, y, wt) { local w = way_at(x, y, wt); return w == null ? "-" : w.get_desc().get_name(); }
 // 盛土は高架の way（monorail_track の system_type=1）で、地面の 2 段上（ELEV_UP）のタイルに載る（#565）
-function elev_name(x, y) { local t = square_x(x, y).get_tile_at_height(ELEV_UP); if (t == null) return "-"; local w = t.get_way(wt_monorail); return w == null ? "-" : w.get_desc().get_name(); }
+function elev_name(x, y) { local t = square_x(x, y).get_tile_at_height(ELEV_UP + gz(x)); if (t == null) return "-"; local w = t.get_way(wt_monorail); return w == null ? "-" : w.get_desc().get_name(); }
 
 function lay(ox, oy) {
   local fd = way_desc_x(FRONT), bd = way_desc_x(BACK);
@@ -42,7 +41,7 @@ function lay(ox, oy) {
   foreach (n, d in {front = fd, back = bd, rail_elev = re, rail_wall = rw, road_elev = de, road_wall = dw, pier = pd})
     if (!d.is_valid()) return n + " desc=[missing]\n";
   local wt = fd.get_waytype();
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local way = function(d, x0, y0, x1, y1) { return command_x.build_way(pl, c(x0, y0), c(x1, y1), d, true); };
   local elev = function(d, w, x0, y0, x1, y1) {
     local e = command_x.build_way(pl, c(x0, y0), c(x1, y1), d, true);
@@ -116,19 +115,7 @@ function lay(ox, oy) {
 }
 
 foreach (n, o in ORIGINS) {
-  if (n == SNOW && EXP_PAINT_MID) {
-    MODE = 1; report += lay(o[0], o[1]);  // 坂だけ先に作り、降雪に塗ってから way を敷く（試し）
-    checks += "[check] climate 坂を作った直後 S(45,4)=" + square_x(o[0] + 45, o[1] + 4).get_climate() + " T(51,4)=" + square_x(o[0] + 51, o[1] + 4).get_climate() + "\n";
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 2, o[1] - 5, 0),
-                                                             coord3d(o[0] + AREA[0], o[1] + AREA[1], 0), "7"));
-    checks += "[check] climate 塗り直した後 S(45,4)=" + square_x(o[0] + 45, o[1] + 4).get_climate() + " T(51,4)=" + square_x(o[0] + 51, o[1] + 4).get_climate() + "\n";
-    MODE = 2; report += lay(o[0], o[1]);
-    continue;
-  }
   report += lay(o[0], o[1]);
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 2, o[1] - 5, 0),
-                                                             coord3d(o[0] + AREA[0], o[1] + AREA[1], 0), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;
