@@ -9,8 +9,8 @@
 //   4 車線 × 2 車線: 4 車線の 2 列を junction4_in で通して敷き、1 マス目を横につなぎ、2 車線の腕から中心へ junction2、出る側を junction4_out
 //   2 車線: 腕の外の端から反対の腕の外の端へ junction2（T字路は junction2_t）
 //   2 車線の T字路（#681）: 通りの腕と枝の腕の 3 マスに junction2_t を敷いた後、右折先の無い通りの腕と枝の腕のタイルに役割の way を 1 マスずつ敷き直す（向きはそのまま）。
-//     枝が右手に来る通りの腕（右折先がある）は junction2_t のまま、枝が左手に来る通りの腕（右折先が無い）は junction2_ts、枝の腕は junction2_tb。
-//     左側通行で腕の入る向き（外から中心へ）に向いたとき、枝が右にあれば junction2_t のまま、左にあれば ts
+//     左側通行で腕の入る向き（外から中心へ）に向いたとき、枝が右手にあれば junction2_t のまま（右折先がある）、左手にあれば junction2_ts、枝の腕は junction2_tb。
+//     役割は docs/objects/marking.md の表と同じ物を、x2t の呼び出しに定数で書く（敷く側と期待を同じ式から出さない。取り違えを [check] で見つける）
 // 区画（原点から。左側通行。東西の道は北の列が東行き、南北の道は東の列が南行き）:
 //   X4（中心 (8..9, 8..9)）: 4 車線どうしの十字。X4S（x を 22 東へ）: 同じでスクランブル
 //   X42（x を 44 東。4 車線が南北の x 8・9、2 車線が東西の y 8）: 4 車線 × 2 車線の十字
@@ -97,22 +97,18 @@ function x2(tag, x, y) {
 }
 
 // 2 車線の T字路（中心 (x,y)、枝の向き (bx,by)。#681）。通りの腕と枝の腕を junction2_t で敷いた後、腕のタイルに役割の way を敷き直す
-function x2t(tag, x, y, bx, by) {
+function x2t(tag, x, y, bx, by, roles) {
   local tx = by != 0 ? 1 : 0, ty = by != 0 ? 0 : 1;   // 通りの向き
   way(tag, G, x - 5 * tx, y - 5 * ty, x + 5 * tx, y + 5 * ty);
   way(tag, G, x, y, x + 5 * bx, y + 5 * by);
   way(tag, J2T, x - tx, y - ty, x + tx, y + ty);
   way(tag, J2T, x, y, x + bx, y + by);
   expect(tag, x, y, G, J2T);
-  foreach (s in [-1, 1]) {
-    // 腕は中心から (s*tx, s*ty) の所。腕へ入る車は中心へ向かう（向き h = -(s*tx, s*ty)）。左側通行なので、枝が右手（h の右 = (-hy, hx)）にあれば右折先がある
-    local hx = -s * tx, hy = -s * ty;
-    local right = (-hy == bx && hx == by);
-    if (!right) one(tag + " arm", J2TS, x + s * tx, y + s * ty);
-    expect(tag + " arm", x + s * tx, y + s * ty, G, right ? J2T : J2TS);
+  // roles: 腕ごとの [中心からの dx, dy, 役割の way]。J2T のままの腕（右折先がある通りの腕）は敷き直さない
+  foreach (r in roles) {
+    if (r[2] != J2T) one(tag + " arm", r[2], x + r[0], y + r[1]);
+    expect(tag + " arm", x + r[0], y + r[1], G, r[2]);
   }
-  one(tag + " arm", J2TB, x + bx, y + by);
-  expect(tag + " arm", x + bx, y + by, G, J2TB);
   expect(tag + " road", x - 3 * tx, y - 3 * ty, G, "-");
 }
 
@@ -122,10 +118,10 @@ foreach (o in ORIGINS) {
   x4("X4S", 22, true);
   x42("X42", 44);
   x2("X2", 5, 27);
-  x2t("T2", 19, 27, 0, 1);
-  x2t("T2N", 33, 27, 0, -1);
-  x2t("T2E", 47, 27, 1, 0);
-  x2t("T2W", 61, 27, -1, 0);
+  x2t("T2", 19, 27, 0, 1, [[-1, 0, J2T], [1, 0, J2TS], [0, 1, J2TB]]);
+  x2t("T2N", 33, 27, 0, -1, [[-1, 0, J2TS], [1, 0, J2T], [0, -1, J2TB]]);
+  x2t("T2E", 47, 27, 1, 0, [[0, -1, J2TS], [0, 1, J2T], [1, 0, J2TB]]);
+  x2t("T2W", 61, 27, -1, 0, [[0, -1, J2T], [0, 1, J2TS], [-1, 0, J2TB]]);
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;
