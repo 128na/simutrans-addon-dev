@@ -36,7 +36,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 路面表示 | `ami_mark_<種類>`（`lane4`・`junction2`・`junction2_t`・`junction4_in`・`junction4_out`・`junction4_c`、6 車線の `lane6_a`・`lane6_b`・`lane6_m`・`junction6_in`・`junction6_out`・`junction6_m`・`junction6_c`。一般道路に重ねる。#187・#189。[「路面表示の作り」](docs/objects/marking.md)）。高速道路の分岐・合流は `diverge_main`・`diverge_ramp`・`merge_main`・`merge_ramp`（高速道路に重ねる。#188。[「高速道路の分岐・合流の路面表示の作り」](docs/objects/marking.md)）。路面の色は `paving_red`・`paving_blue`・`paving_green`・`paving_red_striped`、黄色の中央線は `center_yellow`（一般道路に重ねる。#313。[「路面の色と黄色の中央線の作り」](docs/objects/marking.md)）。ラウンドアバウトは `roundabout`（3×3 の輪の一般道路に重ねる。#372）と、腕の無い辺の `roundabout_closed`（#672。[「ラウンドアバウトの路面表示の作り」](docs/objects/marking.md)） |
 | 線路の壁 | `ami_wall_rail_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）、架線つきは `ami_wall_rail_<版>_catenary`（`center` は架線と、行き止まりの端の壁だけ）。近い斜めの分け合うタイル用に `ami_wall_rail_twin`（壁だけ。[「壁の敷き方」](docs/objects/rail.md)）と `ami_wall_rail_twin_catenary`（架線つき。[「架線の作り」](docs/objects/rail.md)） |
 | 道路の壁 | `ami_wall_road_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）。カーブの形ごとの `single` の壁 `ami_wall_road_single_arc`（一般道路の円弧用）・`ami_wall_road_single_ell`（生活道路の L 字用。#260）。近い斜めの分け合うタイル用に `ami_wall_road_twin`（名前は確定。2026-11-19、ユーザーの決定。[「道路の壁・高架・橋脚・橋・トンネルの作り」](docs/objects/road.md)）。中央分離帯つきは `ami_wall_road_front_divider`・`ami_wall_road_center_divider`・`ami_wall_road_back_divider`・`ami_wall_road_twin_divider`（[「中央分離帯の作り」](docs/objects/roadside.md)） |
-| 橋脚・歩道 | `ami_pier_rail`（門型は `ami_pier_rail_gate`）・`ami_pier_road`・`ami_sidewalk`。歩道の種類は `ami_sidewalk_<舗装>`（`asphalt`・`brick`・`tile`）、高架の歩道は `ami_sidewalk_elev`（#119） |
+| 橋脚・歩道 | `ami_pier_rail`（門型は `ami_pier_rail_gate`、高架属性は `ami_pier_rail_elev`）・`ami_pier_road`（高架属性は `ami_pier_road_elev`）・`ami_sidewalk`。歩道の種類は `ami_sidewalk_<舗装>`（`asphalt`・`brick`・`tile`）、高架の歩道は `ami_sidewalk_elev`（#119） |
 | 歩道の柵 | `ami_wall_sidewalk_<版>`（`single`・`back`・`front`。#119。名前は作業者が決めた。ユーザーが PR で確かめる） |
 | 電柱 | `ami_sidewalk_pole_<版>`（電柱だけ）・`ami_wall_sidewalk_<版>_pole`（柵つき。#120） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
@@ -101,7 +101,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 線路の壁と架線 | way-object。架線つき（電化）の `single`・`back`・`center`（架線だけ）・`front` と、壁だけの `single`・`back`・`center`（行き止まりの端の壁だけ）・`front` | `ami_wall_rail_*`・`ami_wall_rail_*_catenary` |
 | 路面軌道の架線 | way-object（電化）。歩道の片側の柱と腕に、線路の架線の線（#376。橋・トンネル・高架は無い） | `ami_tram_catenary` |
 | 道路の壁 | way-object。`single`・`back`・`front`。中央分離帯つきの `front_divider`・`center_divider`・`back_divider`（#498）・`twin_divider`（#118） | `ami_wall_road_*` |
-| 橋脚 | 高架の真下の地面に敷く、別の waytype の way。線路用（単柱と門型）と道路用 | `ami_pier_rail`・`ami_pier_rail_gate`・`ami_pier_road` |
+| 橋脚 | 高架の真下の地面に敷く、別の waytype の way。線路用（単柱と門型）と道路用。2 層の高架の下の段に立てる高架属性の版（単柱。`_elev`。下の段の高架が通るタイルには置けない。[rail.md](docs/objects/rail.md)） | `ami_pier_rail`・`ami_pier_rail_gate`・`ami_pier_road`・`ami_pier_rail_elev`・`ami_pier_road_elev` |
 | 歩道 | 道路の隣のタイルに敷く、別の waytype の way。舗装の種類と高架の版がある | `ami_sidewalk`・`ami_sidewalk_<舗装>`・`ami_sidewalk_elev` |
 | 歩道の柵 | 歩道に重ねる way-object。`single`・`back`・`front` | `ami_wall_sidewalk_*` |
 | 電柱 | 歩道に重ねる way-object。タイルのわきに立てる電柱だけと、柵の版ごとの柵つき（#120） | `ami_sidewalk_pole_<版>`・`ami_wall_sidewalk_<版>_pole` |

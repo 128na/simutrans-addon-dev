@@ -985,6 +985,10 @@ for _old_pier, _pier_datums in ((False, _DATUMS), (True, _OLD_DATUMS)):
     SHEETS[catalog.pier_rail(False, _old_pier)] = (lambda n, d: lambda: R.pier_sheet(n, d, label=PIER_LABEL, mat_skin=TRACK_PIER_SKIN,
                                                                                      end_legs=True, single_side=PIER_SINGLE_SIDE))(
         catalog.pier_rail(False, _old_pier), _pier_datums)
+    # 高架属性の橋脚（#661）: 地上の橋脚と同じ柱で、足を床の厚みの分だけ下へ伸ばす。地際の汚れは掛けない（つなぎ目に色の段が出る）
+    SHEETS[catalog.pier_rail(old=_old_pier, elev=True)] = (lambda n, d: lambda: R.pier_sheet(
+        n, d, label=PIER_LABEL, mat_skin=_BRIDGE_PIER_SKIN, end_legs=True, single_side=PIER_SINGLE_SIDE, to_lower_pier=True))(
+        catalog.pier_rail(old=_old_pier, elev=True), _pier_datums)
     SHEETS[catalog.pier_rail(True, _old_pier)] = (lambda n, d: lambda: R.pier_gate_sheet(n, d, label=PIER_GATE_LABEL, mat_skin=TRACK_GATE_SKIN))(
         catalog.pier_rail(True, _old_pier), _pier_datums)
 for _t in catalog.ALL_TRACKS:
@@ -1111,6 +1115,11 @@ SHEETS[catalog.PIER_ROAD] = lambda: R.pier_sheet(catalog.PIER_ROAD, R.FLAT, labe
                                                  anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE,
                                                  style="road", mat_skin=ROAD_MAT_SKIN | TRACK_PIER_SKIN, end_legs=True,
                                                  single_side=PIER_SINGLE_SIDE)
+# 高架属性の道路用の橋脚（#661）: 上と同じ柱で、足を下の段の橋脚へ伸ばす。地際の汚れは掛けない
+SHEETS[catalog.PIER_ROAD_ELEV] = lambda: R.pier_sheet(catalog.PIER_ROAD_ELEV, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,
+                                                      anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE,
+                                                      style="road", mat_skin=ROAD_MAT_SKIN | _BRIDGE_PIER_SKIN, end_legs=True,
+                                                      single_side=PIER_SINGLE_SIDE, to_lower_pier=True)
 # 歩道の way（ami_sidewalk）: 道路の隣のタイルに敷く。絵は自分のつながりだけで決まる（sheetlib の sidewalk_sheet）。
 # 絵の位置・持ち分は道路と同じ（ROAD_CY）
 SIDEWALK_LABEL = "S"  # アイコンの文字（仮。アイコンはステップ 13 でまとめて作る）

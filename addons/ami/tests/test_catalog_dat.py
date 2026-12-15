@@ -90,6 +90,22 @@ class CatalogNameTest(unittest.TestCase):
                          ("ami_monorail_suspended_back", "ami_monorail_suspended_elev_back"))
         self.assertEqual((catalog.sidewalk("brick"), catalog.sidewalk_wall("front")), ("ami_sidewalk_brick", "ami_wall_sidewalk_front"))
 
+    def test_elevated_piers(self):
+        # 高架属性の橋脚（#661）: 名前、真下の地上の橋脚との対応、dat の waytype・system_type
+        self.assertEqual((catalog.pier_rail(elev=True), catalog.pier_rail(old=True, elev=True), catalog.PIER_ROAD_ELEV),
+                         ("ami_pier_rail_elev", "ami_pier_rail_old_elev", "ami_pier_road_elev"))
+        self.assertEqual(catalog.ELEV_PIERS, {"ami_pier_rail_elev": "ami_pier_rail", "ami_pier_rail_old_elev": "ami_pier_rail_old",
+                                              "ami_pier_road_elev": "ami_pier_road"})
+        self.assertTrue(catalog.is_old("ami_pier_rail_old_elev"))
+        self.assertFalse(catalog.is_old("ami_pier_rail_elev"))
+        for elev, ground in catalog.ELEV_PIERS.items():
+            self.assertIn(elev, ami_dat.PIERS)
+            up, down = ami_dat.pier_dat_text(elev, elev), ami_dat.pier_dat_text(ground, ground)
+            self.assertIn("waytype=track", up, elev)
+            self.assertIn("system_type=1", up, elev)
+            self.assertIn("waytype=tram_track", down, ground)
+            self.assertIn("system_type=0", down, ground)
+
     def test_system_type(self):
         self.assertEqual(catalog.system_type("ami_rail_ballast"), 0)
         self.assertEqual(catalog.system_type("ami_rail_ballast_elev_single"), 1)

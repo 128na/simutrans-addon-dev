@@ -65,6 +65,7 @@ BG_BORROW = {
     "ami_embankment_front": "tram_track",  # 盛土は monorail_track の高架（#565）だが、シート（アイコン含む）は変えず路面軌道の色のまま
     "ami_embankment_back": "tram_track",  # 同上
     "ami_pier_road": "road",  # 道路の下に立てる橋脚なので道路の色（#25）
+    "ami_pier_road_elev": "road",  # 高架属性の橋脚（#661）は waytype が track だが、道路の高架を支える物なので道路の色（線路用の版は track のまま）
     "ami_rail_turntable": "track",  # 転車台は iss と同じく road の way だが、線路につなぐ物なので線路の色（#314）
     "ami_sidewalk": "road",  # 歩道は water の way だが、道路の脇に敷く物なので道路の色（#25）
     **{_n: "road" for _n in ("ami_sidewalk_asphalt", "ami_sidewalk_brick", "ami_sidewalk_tile", "ami_sidewalk_elev",

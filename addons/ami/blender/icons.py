@@ -145,7 +145,8 @@ def describe(d):
         elif "_pole" in name:
             info["label"] = "柱"  # 電柱（ami_sidewalk_pole_<版>）と柵つきの電柱（#120）: 左上に「柱」、右下に版
     elif name.startswith("ami_pier"):
-        info.update(kind="pier", label="門" if name.endswith("_gate") else "脚", struct="elev")
+        # 高架属性の橋脚（#661。下の段の高さに敷く）は「高」で、地上の橋脚の「脚」と分ける
+        info.update(kind="pier", label="門" if name.endswith("_gate") else "高" if name.endswith("_elev") else "脚", struct="elev")
     elif name.startswith("ami_sidewalk"):  # 歩道の種類と高架の歩道（#119）も同じ決まり。高架は下の帯
         info.update(kind="sidewalk", label="歩", struct="elev" if name.endswith("_elev") else None)
     elif name == catalog.RAIL_TURNTABLE:  # 転車台・遷車台（#314）。道路の way だが線路の色。速度は出さず、左上に「転」

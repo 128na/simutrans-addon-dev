@@ -253,6 +253,12 @@ ami_pier_rail_old_gate
 線路用の橋脚（門型。旧位置）（AMI）
 ami_pier_road
 道路用の橋脚（AMI）
+ami_pier_rail_elev
+線路用の橋脚（高架属性）（AMI）
+ami_pier_rail_old_elev
+線路用の橋脚（高架属性。旧位置）（AMI）
+ami_pier_road_elev
+道路用の橋脚（高架属性）（AMI）
 ami_rail_ballast
 在来線（バラスト軌道）（AMI）
 ami_rail_ballast_base_back
