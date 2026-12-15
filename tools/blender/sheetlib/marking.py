@@ -1083,8 +1083,10 @@ def _ra_tile(tx, ty, closed=False):
 
 
 def _ra_boundary(layers=7, closed=False):
-    """路面の縁（外の側へ雪のぼかしを張る線）: 隣り合う腕のあいだの角ごとに、腕の縁の曲線（u=25 から輪の外の円へ）→ 輪の外の円弧 → 次の腕の縁の曲線
-    （円から u=25 へ）。腕の無い輪（closed）は輪の外の円の 1 周。輪の中心が原点の (x, y)。進む向きの右が外（路面でない側）"""
+    """路面の縁（外の側へ雪のぼかしを張る線）の区間の並び (点列, 雪の段の始まり, 外の端): 隣り合う腕のあいだの角ごとに、腕の縁の曲線（u=25 から
+    輪の外の円へ）・輪の外の円弧・次の腕の縁の曲線（円から u=25 へ）の 3 区間。腕の無い輪（closed）は輪の外の円の 1 周。輪の中心が原点の (x, y)。
+    進む向きの右が外（路面でない側）。区間を分けるのは、縁の曲線と円が角をつくる所で帯を 1 本につなぐと縒れるのと、角のタイルの円弧を円のままにして
+    腕の無い輪とつなぐため（#672）"""
     ring = [MARKING_RA_SNOW[0] + MARKING_RA_SNOW[1] * li for li in range(layers)]
     if closed:
         n = MARKING_RA_STEPS
@@ -1100,11 +1102,11 @@ def _ra_boundary(layers=7, closed=False):
         first = [(dx * u - dy * v, dy * u + dx * v) for u, v in flare]
         n = 12
         arc = [(MARKING_RA_OUT * math.cos(t), MARKING_RA_OUT * math.sin(t))
-               for t in (th + a_f + (math.pi / 2 - 2 * a_f) * i / n for i in range(1, n))]
+               for t in (th + a_f + (math.pi / 2 - 2 * a_f) * i / n for i in range(n + 1))]
         last = [(dx2 * u - dy2 * -v, dy2 * u + dx2 * -v) for u, v in flare][::-1]
         st = _ra_snow_profile(len(flare), layers)
         en = _ra_snow_ends(flare)
-        out.append((first + arc + last, st + [ring] * len(arc) + st[::-1], en + [MARKING_RA_SNOW[2]] * len(arc) + en[::-1]))
+        out += [(first, st, en), (arc, [ring] * len(arc), [MARKING_RA_SNOW[2]] * len(arc)), (last, st[::-1], en[::-1])]
     return out
 
 
@@ -1131,48 +1133,6 @@ def _ra_normals(pl):
         ln = math.hypot(nx, ny) or 1.0
         out.append((nx / ln, ny / ln))
     return out
-
-
-def _ra_cross(p0, p1, p2, p3):
-    """直線 p0p1 と直線 p2p3 の交点。平行なら None"""
-    ax, ay, bx, by = p1[0] - p0[0], p1[1] - p0[1], p3[0] - p2[0], p3[1] - p2[1]
-    den = ax * by - ay * bx
-    if abs(den) < 1e-9:
-        return None
-    t = ((p2[0] - p0[0]) * by - (p2[1] - p0[1]) * bx) / den
-    return (p0[0] + t * ax, p0[1] + t * ay)
-
-
-def _ra_offset(pl, normals, dists):
-    """点列 pl を法線の向きに dists ずつ離した点列。外へ離すとき（正の距離）、縁の曲線と輪の円がつくる内角では離した点が重なって帯が縒れ、
-    ぼかしが急に途切れるので、縁の線から距離より近くなる点の並びを、前後の線の交点 1 つにまとめる（#672）"""
-    q = [(p[0] + n[0] * d, p[1] + n[1] * d) for p, n, d in zip(pl, normals, dists)]
-
-    def near(x):
-        best = 1e9
-        for a, b in zip(pl, pl[1:]):
-            vx, vy = b[0] - a[0], b[1] - a[1]
-            t = max(0.0, min(1.0, ((x[0] - a[0]) * vx + (x[1] - a[1]) * vy) / ((vx * vx + vy * vy) or 1.0)))
-            best = min(best, math.hypot(x[0] - a[0] - t * vx, x[1] - a[1] - t * vy))
-        return best
-
-    bad = [d > 0 and near(x) < d * 0.92 - 0.03 for x, d in zip(q, dists)]
-    i = 0
-    while i < len(q):
-        if not bad[i]:
-            i += 1
-            continue
-        j = i
-        while j < len(q) and bad[j]:
-            j += 1
-        if i > 0 and j < len(q):  # 両端の区間は、そのままにする
-            mid = ((q[i - 1][0] + q[j][0]) / 2, (q[i - 1][1] + q[j][1]) / 2)
-            m = _ra_cross(q[i - 2], q[i - 1], q[j], q[j + 1]) if i > 1 and j + 1 < len(q) else None
-            if m is None or math.hypot(m[0] - mid[0], m[1] - mid[1]) > max(dists[i:j]):
-                m = mid
-            q[i:j] = [m] * (j - i)
-        i = j
-    return q
 
 
 def _convex(poly):
@@ -1225,19 +1185,22 @@ def _ra_extras(ra, snow_mat, slush, isle):
     for li, sm in enumerate(mats):
         for ci, (pl, prof, ends) in enumerate(_ra_boundary(len(mats), closed)):
             nm = _ra_normals(pl)
-            inner = _ra_offset(pl, nm, [s[li] for s in prof])
-            outer = _ra_offset(pl, nm, ends)
             for i in range(len(pl) - 1):
-                quad = [inner[i], outer[i], outer[i + 1], inner[i + 1]]
-                # 凸でない四角形は、切り抜き（_clip）が崩れるので三角形 2 つに分ける
-                for k, part in enumerate([quad] if _convex(quad) else [quad[:3], [quad[0], quad[2], quad[3]]]):
-                    pts = [(x - tx * TILE, y - ty * TILE) for x, y in part]
-                    for n, c in (((1, 0), h), ((-1, 0), h), ((0, 1), h), ((0, -1), h)):
-                        pts = _clip(pts, n, c)
-                        if len(pts) < 3:
-                            break
-                    if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
-                        _prism(f"marking_rs{li}_{ci}_{i}_{k}", None, pts if _area(pts) > 0 else pts[::-1], sm, (0.0, 0.0095 + 0.0003 * li))
+                # どの段も始まりは一番内側の段にそろえ、次の段の始まりまで（最後の段は外の端まで）敷いて、暗い段を上にする。区間が重なる所
+                # （縁の曲線と円の角）は、縁の線に近いほうの色になる
+                o = [prof[j][0] for j in (i, i + 1)]
+                e = [prof[j][li + 1] if li + 1 < len(mats) else ends[j] for j in (i, i + 1)]
+                quad = [(pl[k][0] + nm[k][0] * d, pl[k][1] + nm[k][1] * d) for k, d in ((i, o[0]), (i, e[0]), (i + 1, e[1]), (i + 1, o[1]))]
+                if not _convex(quad):  # 曲がりの内側で縒れたら、その区間だけ長方形にする
+                    nx, ny = _ra_normals(pl[i:i + 2])[0]
+                    quad = [(pl[k][0] + nx * d, pl[k][1] + ny * d) for k, d in ((i, o[0]), (i, e[0]), (i + 1, e[1]), (i + 1, o[1]))]
+                pts = [(x - tx * TILE, y - ty * TILE) for x, y in quad]
+                for n, c in (((1, 0), h), ((-1, 0), h), ((0, 1), h), ((0, -1), h)):
+                    pts = _clip(pts, n, c)
+                    if len(pts) < 3:
+                        break
+                if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
+                    _prism(f"marking_rs{li}_{ci}_{i}", None, pts, sm, (0.0, 0.0095 + 0.0003 * (len(mats) - 1 - li)))
 
 
 def _roundabout_jobs():
