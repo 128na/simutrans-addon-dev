@@ -250,11 +250,12 @@ def _crosswalk_plan(plan, one_way):
         plan.quad(-u1, -u0, -e, -CROSSWALK_LANE_MARGIN)                # 反対の向きの進入側（縞の向こう側。互い違い）
 
 
-def crosswalk_sign_sheet(sheet, one_way, work):
-    """横断歩道の標識のシート（2 行 × 5 列。アイコン・カーソルのセルは空け、AMI の blender/icons.py が書く）"""
+def crosswalk_sign_sheet(sheet, one_way, work, line=None):
+    """横断歩道の標識のシート（2 行 × 5 列。アイコン・カーソルのセルは空け、AMI の blender/icons.py が書く）。
+    line は白の材質を返す関数（路面表示 marking_sheet の line と同じ。#678。無ければ一色の MARKING_LINE）"""
     from . import marking as mk
     set_anchor(ROAD_CY)
-    mat = material(*mk.MARKING_LINE)
+    mat = line() if line else material(*mk.MARKING_LINE)
     dirs = CROSSWALK_ONE_WAY_DIRS if one_way else CROSSWALK_TWO_WAY_AXES
     cells = {}
     for i, a in enumerate(dirs):
