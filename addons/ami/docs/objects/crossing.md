@@ -1,6 +1,6 @@
 # AMI の踏切の作り
 
-線路と道路の踏切と、水路の踏切の作り。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`docs/…` などのパスは `addons/ami/` から数える。
+線路と道路の踏切、水路の踏切、狭軌の踏切の作り。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`docs/…` などのパスは `addons/ami/` から数える。
 
 ## 踏切の作り（#111）
 
@@ -36,3 +36,15 @@
 - 見本は `ingame/canal_crossing.sh`（`ingame/canal_crossing.nut`）。ゲームの写し（`work/canal_crossing_game/<PORT>/`）を起動し、東西の運河を南北の 7 種が横切る区画 H（`[ns]` の絵）と、南北の運河を東西の 7 種が横切る区画 V（`[ew]` の絵）を敷き、船・列車・車を往復させる。区画 H には pak128 の `Rail_160_Tracks`・`Road_050` との組（M）、別に歩道を一般道路が横切るタイル（W）も敷く。`SNOW=1` で降雪側、`CAPTURE=open|closed` で撮る（閉じた絵は船が踏切のタイルに乗ったとき）、`WATCH=<秒>` で踏切のタイルを船と列車・車が通ったかを数える
   - 確かめたこと（2026-11-22、`OTRPv64_3.exe`、`flat_512.sve`）: 14 か所と M・W がどれも踏切になり（`is_crossing`）、way の速さは踏切で下がらなかった（`[check]` の `full`）。船と、線路の機関車・道路の車が、どの踏切のタイルも通った（`WATCH`。車は桁が下りるまで岸で待ち、船は車が渡り終えるまで待った）。M の `Rail_160_Tracks`×運河は AMI の線路の跳ね橋（pak128 の運河の踏切と速さが同じ 160 で、後に読んだ AMI が選ばれる）、`Road_050`×運河は AMI の一般道路の跳ね橋（pak128 の道路の上に AMI の路面が出る）。W は AMI の一般道路の跳ね橋
   - 確認画像: `docs/canal_crossing_<気候>_<H|V>_<open|closed>.png`（左上から ballast・concrete・ladder・slab・local・general・expressway）、`docs/canal_crossing_mixed.png`（上の段が M の 2 つと W の開いた絵、下の段が M の閉じた絵と降雪側の W）、`docs/canal_crossing_zoom_*.png`（3 倍に拡大した切り抜き）
+
+## 狭軌の踏切の作り（#663）
+
+相手は道路 4 種と在来線の線路 4 種（`blender/catalog.py` の `NARROW_ROAD_CROSSINGS`・`NARROW_RAIL_CROSSINGS`）。狭軌の 2 種と組で 16 個。pak128 には狭軌の踏切が無い。
+
+- 道路の踏切（`ami_crossing_<narrow_wood|narrow_ballast>_<道路>`）: 在来線の踏切と同じ絵の作りで、レールの頭と溝の位置だけを狭軌に寄せる。踏板と遮断機の柱は在来線と同じ大きさ（ユーザーの決定、2026-12-15）。絵は道路ごとに 1 枚（`src/ami_crossing_narrow_road_<道路>.png`）で、狭軌の 2 種で共用する。dat の `waytype[0]` は道路、`waytype[1]` は狭軌
+- 線路との直角交差（`ami_crossing_<narrow_wood|narrow_ballast>_rail_<線路>`）: 絵はレールだけ（`src/ami_crossing_narrow_rail.png`。ユーザーの決定、同日）。本体は waytype の番号の小さい線路を下、狭軌を上に描くので、狭軌の道床に隠れる線路のレールを中央の道床の幅だけ描き直す（`tools/blender/sheetlib/crossing.py` の `rail_crossing_sheet`）。開閉の絵と雪の絵は同じ
+  - dat の `waytype[0]` は線路、`waytype[1]` は狭軌。本体は踏切を `waytype[0]` が番号の小さい方という前提で速さを合わせて選ぶ（`dataobj/crossing_logic.cc` の `get_crossing`）。逆に書くと速さの違う踏切が選ばれ、240 km/h 以上の線路が 160 km/h に下がった。iss の狭軌の交差（`iss_ctn_*`）は逆の順で書かれている
+  - 列車が重なる所では、`waytype[1]` の狭軌が優先になる
+- 値は在来線の踏切と同じ決め方（両方の way の最高速度、登場年は遅い方、音なし）
+- 見本は `ingame/narrow_crossing_sample.nut`（`ingame/catalog.py` も流す）。16 組を狭軌が東西・南北の向き、温暖側と降雪側に敷く。2026-12-15 に `flat_512_left_v64.sve` で 64 タイルすべてが踏切になり速さが下がらないこと、狭軌・道路・在来線の試しの車両が通ることを見た。狭軌の車両は、pak128 の気動車の写しの waytype を変えた試しの物（リポジトリには入れていない）
+  - 確認画像: `docs/narrow_crossing_before_after.png`（直す前後）、`docs/narrow_crossing_vehicles.png`（車両が通る所）

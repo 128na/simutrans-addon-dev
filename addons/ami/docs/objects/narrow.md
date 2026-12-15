@@ -32,4 +32,4 @@
   - pak128 には狭軌の車両が無い。動作の確かめには、pak128 の気動車（`620_Railcar_Addon`）の dat を写して waytype を `narrowgauge_track`・速さを 60 にした試しの車両を作り、`EXTRA_PAKS` でゲームの写しの中にだけ入れた（リポジトリには入れていない）。30 と 60 の輪を、それぞれ 30 km/h・60 km/h で回った
   - 確認画像（2026-11-26、`OTRPv64_3.exe`、`flat_512_left_v64.sve`）: `docs/narrow_wood_ground.png`（30 の車庫と輪・十字）、`narrow_ballast_ground.png`（60）、`narrow_diag.png`（斜め）、`narrow_slope.png`（坂）、`narrow_tunnel.png`（トンネル）、`narrow_snow.png`（降雪側）、`narrow_compare.png`・`narrow_compare_snow.png`（30・60・在来線を並べた所。雪の側は走る試しの車両も写る）、`narrow_256_cells.png`（256 で描いたシートのセル。上が 30、下が 60）、`narrow_menu.png`（pak128 の狭軌の道具の窓に 30・60・トンネル・車庫が並び、30 の道具で地図を押して敷いた所。2026-11-27）
 - 256: `catalog.SCALED_TARGETS` に自動で入る（README の「pak の大きさ」）。256 で描いたシートを見た（`docs/narrow_256_cells.png`）。256 の pak をゲームに入れては見ていない
-- 入れていない物（必要なら別の issue）: 道路 × 狭軌・狭軌 × 線路・狭軌 × 運河の踏切、地下の way、留置線（iss にはある）、基盤・高架・橋
+- 入れていない物（必要なら別の issue）: 狭軌 × 運河の踏切（道路・在来線との踏切は[「狭軌の踏切の作り」](crossing.md#狭軌の踏切の作り663)）、地下の way、留置線（iss にはある）、基盤・高架・橋
