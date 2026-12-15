@@ -8,6 +8,8 @@ import sys
 import unittest
 from unittest import mock
 
+import numpy  # noqa: F401  (sheetlib が読む。下の patch.dict が外すと読み直せないので、先に読む)
+
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender")
 STUBS = ("bpy", "bmesh", "mathutils", "mathutils.geometry", "mathutils.bvhtree", "bpy_extras", "bpy_extras.object_utils")
 EDGE = 0.005                      # 境の両側で見る点の、境からの距離
@@ -45,6 +47,11 @@ class RoundaboutSnowTest(unittest.TestCase):
 
     def mismatches(self, a, b, pairs):
         return [(p, q) for p, q in pairs if abs(self.level(a, p) - self.level(b, q)) >= 2]
+
+    def test_the_snow_band_is_there(self):
+        """ほかの項目は段を比べるだけで、帯が 1 枚も出なくても一致するので、角の 45° の既知の点を見る"""
+        corner, c = self.tile(1, 1), math.cos(math.radians(45))
+        self.assertEqual([self.level(corner, (r * c, r * c)) for r in (13.8, 15.5)], [0, 6])
 
     def test_corner_matches_both_kinds_of_side(self):
         xs = [12 + 0.05 * i for i in range(91)]
