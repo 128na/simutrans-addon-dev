@@ -580,6 +580,7 @@ for _t in catalog.ALL_TRACKS:
 # 橋脚の way（ami_pier_rail）: 高架の真下の地面のタイルに敷く。柱の上端は高架の躯体の下面に合わせる（sheetlib の pier_sheet）。
 # 基準面は在来線と同じ（高架の床と同じ動かし方）
 PIER_LABEL = "P"  # アイコンの文字（仮。アイコンはステップ 13 でまとめて作る）
+PIER_SINGLE_SIDE = 2.4  # 1 タイルだけの橋脚（線路・旧・道路）の正四角柱の一辺（#660。約 6.3 m）
 # 門型の橋脚の way（ami_pier_rail_gate。#18 の追加）: 柱をタイルの角の近くに立て、上に梁を渡す（sheetlib の pier_gate_sheet）
 PIER_GATE_LABEL = "G"
 
@@ -982,7 +983,7 @@ for _t in catalog.ALL_TRACKS:
 # 橋脚（旧描画位置の物は基準面を動かさない。#26）
 for _old_pier, _pier_datums in ((False, _DATUMS), (True, _OLD_DATUMS)):
     SHEETS[catalog.pier_rail(False, _old_pier)] = (lambda n, d: lambda: R.pier_sheet(n, d, label=PIER_LABEL, mat_skin=TRACK_PIER_SKIN,
-                                                                                     end_legs=True))(
+                                                                                     end_legs=True, single_side=PIER_SINGLE_SIDE))(
         catalog.pier_rail(False, _old_pier), _pier_datums)
     SHEETS[catalog.pier_rail(True, _old_pier)] = (lambda n, d: lambda: R.pier_gate_sheet(n, d, label=PIER_GATE_LABEL, mat_skin=TRACK_GATE_SKIN))(
         catalog.pier_rail(True, _old_pier), _pier_datums)
@@ -1108,7 +1109,8 @@ for _w in catalog.UNDERGROUND_ROADS:
 # 上端は道路の高架の躯体の下面に合わせる。絵の位置・持ち分は道路と同じ（ROAD_CY）
 SHEETS[catalog.PIER_ROAD] = lambda: R.pier_sheet(catalog.PIER_ROAD, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,
                                                  anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE,
-                                                 style="road", mat_skin=ROAD_MAT_SKIN | TRACK_PIER_SKIN, end_legs=True)
+                                                 style="road", mat_skin=ROAD_MAT_SKIN | TRACK_PIER_SKIN, end_legs=True,
+                                                 single_side=PIER_SINGLE_SIDE)
 # 歩道の way（ami_sidewalk）: 道路の隣のタイルに敷く。絵は自分のつながりだけで決まる（sheetlib の sidewalk_sheet）。
 # 絵の位置・持ち分は道路と同じ（ROAD_CY）
 SIDEWALK_LABEL = "S"  # アイコンの文字（仮。アイコンはステップ 13 でまとめて作る）
