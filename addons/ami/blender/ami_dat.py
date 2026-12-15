@@ -571,8 +571,7 @@ def stayed_dat_text(name, host, side):
 # （路面軌道・線路とつながっても速く走れない。車の速さは変わらない）。値は橋脚・盛土と同じ（ADR 0012）
 MARKING_VALUES = dict(waytype="tram_track", cost=1000, maintenance=100, intro_year=1900, topspeed=1)
 # 種類 → 絵のあるセル・雪の絵を持つか: tools/blender/marking_kinds.py の KINDS（描く側の sheetlib の marking.py も同じ表を読む。#352）。
-# ほかの形は空のセル（MARKING_EMPTY_CELL）。雪の絵は MARKING_ROWS 行下
-MARKING_EMPTY_CELL = sheet_rows.MARKING_EMPTY_CELL
+# ほかの形（平地の形・坂）は図のセル（marking_kinds.HINT）。雪の絵は MARKING_ROWS 行下
 MARKING_ROWS = sheet_rows.MARKING_ROWS
 
 
@@ -592,8 +591,8 @@ def marking_dat_text(name, kind):
             if key == "image" and idx in PIER_SWITCH:
                 row, col = cell[("image", PIER_SWITCH[idx])]
             if (row, col) not in marking_kinds.KINDS[kind].cells:
-                row, col = MARKING_EMPTY_CELL
-            elif season and kind in marking_kinds.SNOW_KINDS:
+                row, col = marking_kinds.HINT  # 絵の無い形・坂は「ここには置かない」の図（全種類・全キーで同じ 1 セル。#677）
+            if season and kind in marking_kinds.SNOW_KINDS:
                 row += MARKING_ROWS
             out.append(f"{key}{idx}[{season}]={name}.{row}.{col},{OFFSET}")
     return NL.join(out) + NL

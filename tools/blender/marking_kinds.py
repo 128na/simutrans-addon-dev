@@ -23,7 +23,7 @@ CROSS = (3, 9)                                                                  
 
 # 種類の値:
 #   group: "street"（一般道路に重ねる白線と路面。#187・#189）、"expwy"（高速道路に重ねる分岐・合流。#188）、"color"（一般道路に重ねる路面の色と黄色の中央線。#313）
-#   cells: 絵のあるセル。ほかの形は空のセル（sheet_rows.MARKING_EMPTY_CELL）を指す
+#   cells: 絵のあるセル。ほかの形（平地の形・坂）は、全種類で同じ図のセル（HINT）を指す（#677）
 #   cursor: カーソル（シートの (0, 1)）に写すセル
 #   icon: アイコンの絵にする形（dat の image の添字。AMI は icons.py が image<icon>[0] の絵を使う）
 #   label: アイコンの左上の字（AMI は icons.py が書く）
@@ -55,7 +55,7 @@ KINDS = {
     "junction6_c": Kind("street", DEADENDS | {CROSS}, (3, 9), "[nsew]", "心", False),
     # ラウンドアバウト 3×3（#372）: 行き止まり = 腕、T字 = 腕のある辺、曲がり = 輪の角、1 タイル = 中心の島
     "roundabout": Kind("street", DEADENDS | CURVES | TEES | {SINGLE}, (2, 5), "[sw]", "環", True),
-    # 腕の無い辺（#672）: T字 = 辺のタイルの、輪の円のまま閉じた絵。辺のタイルから外へ引いた先（行き止まり）は空
+    # 腕の無い辺（#672）: T字 = 辺のタイルの、輪の円のまま閉じた絵。辺のタイルから外へ引いた先（行き止まり）は図（HINT。#677）
     "roundabout_closed": Kind("street", TEES, (3, 5), "[nse]", "無", True),
     # 高速道路の分岐・合流（#188）: 行き止まり = テーパー、T字 = 平行、曲がり = 分かれ
     "diverge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "分", False),
@@ -69,6 +69,12 @@ KINDS = {
     "paving_red_striped": Kind("color", _LANE_BENT, (0, 2), "[ns]", "縞", False),
     "center_yellow": Kind("color", _LANE_BENT, (0, 2), "[ns]", "黄", False),
 }
+
+
+# 絵の無い形（つながる向き 16 通りの平地の形・坂）に置く「ここには置かない」の図（#677）のセル。全種類が、このセルに同じ 1 枚の図を持ち、
+# dat の絵の無いキー（image・imageup・imageup2）はすべてこのセルを指す（種類ごと・形ごとに描き分けない）。シートの 4 行目の左端（形のセルと重ならない空き）
+HINT = (3, 0)
+KINDS = {k: v._replace(cells=frozenset(v.cells) | {HINT}) for k, v in KINDS.items()}
 
 
 def kinds_of(group):
