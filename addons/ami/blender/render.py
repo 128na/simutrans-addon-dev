@@ -33,7 +33,7 @@
     src/ami_tram_catenary.png  路面軌道の架線の way-object（#376。上 4 行が奥、下 4 行が手前。片側の柱と腕・線）
     src/ami_tram.png          路面軌道（tram_track）の通常の版。道路の上に重ねて敷く想定で、コンクリートの床・縁の帯・レールの頭・溝だけ（段も壁も無い）
     src/ami_sidewalk.png      歩道の way（道路の隣のタイルに敷く。敷石と、つながらない辺の縁石）
-    src/ami_embankment_<front|back>.png  盛土の way（高架の脇の地面に敷く芝の法面の楔。#123）
+    src/ami_embankment_<front|back>.png  盛土の way（高架の脇の地面に敷くコンクリートの法枠の法面の楔。#123・#675）
     src/ami_sign_<名前>.png   道路標識（roadsign）。柱と板の 4 向きの絵（#122）
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
@@ -1074,7 +1074,7 @@ MARKING_LINE_YELLOW = lambda: R.noisy_material("ami_marking_line_yellow", MARKIN
 # 種類 → marking_sheet に渡す材質（無い種類は白線・下の道路のアスファルト）
 MARKING_ISLAND = lambda: R.noisy_material("ami_marking_island", (0.19, 0.19, 0.185), (0.28, 0.28, 0.275), scale=60.0, rough=0.9,
                                           ramp=ROAD_ASPHALT_RAMP)  # ラウンドアバウトの中心の島（#372。コンクリート）
-# 中心の島の (縁石, 夏の芝, 雪の芝)（#373 の判断 130。iss は灰の円だが、日本の環状交差点の中央島に多い縁石と植栽にした）。芝は盛土と同じ色
+# 中心の島の (縁石, 夏の芝, 雪の芝)（#373 の判断 130。iss は灰の円だが、日本の環状交差点の中央島に多い縁石と植栽にした）。芝の色は路面表示専用（盛土は #675 で法枠に替えた）
 _marking_isle = lambda nm, spec: lambda: R.noisy_material(nm, spec()[0], spec()[1], scale=spec()[2], rough=0.95)
 MARKING_ISLE = (lambda: R.material("ami_marking_isle_curb", (0.55, 0.55, 0.53), 0.9),
                 _marking_isle("ami_marking_isle", lambda: EMBANKMENT_GRASS), _marking_isle("ami_marking_isle_snow", lambda: EMBANKMENT_SNOW))
@@ -1163,8 +1163,8 @@ for _n, (_v, _f) in catalog.SIDEWALK_POLES.items():
 for _n, _v in catalog.ROAD_POLES.items():
     SHEETS[_n] = (lambda n, v: lambda: R.road_pole_sheet(n, v))(_n, _v)
 
-# 盛土の way（#123）: 高架の脇の地面に敷く法面の楔（sheetlib の embankment_sheet）。法面は芝の土（2026-11-21、ユーザーの決定。#123）。
-# 芝は 2 色のまだら（EMBANKMENT_GRASS の暗い色・明るい色・細かさ）、雪の絵は雪のまだら
+# 盛土の way（#123）: 高架の脇の地面に敷く法面の楔（sheetlib の embankment_sheet）。法面はコンクリートの法枠（2026-12-15 に芝から替えた。#675）。
+# 法枠の色・間隔は EMBANKMENT_LATTICE（夏は灰色のブロックと薄い灰色のリブ、雪は雪色のブロックと灰色のリブ）
 EMBANKMENT_GRASS = ((0.086, 0.315, 0.03), (0.185, 0.59, 0.07), 30.0)  # ゲームの草地（画面で約 80,147,53）に合わせた
 EMBANKMENT_SNOW = ((0.80, 0.84, 0.90), (0.92, 0.95, 0.99), 30.0)
 # 法面はコンクリートの法枠（2026-12-15、ユーザーの決定 判断 433・436・437・439・440。#675）。iss のコンクリート法面（iss_wte_embankment1・2）に倣い、
@@ -1178,7 +1178,7 @@ for _name, _side in catalog.EMBANKMENTS.items():
     SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
                                                              snow_skin=_emb_skin("snow")))(_name, _side)
 
-# 盛土の建物の版（#372）: 盛土の way と同じ楔と芝・雪の材質（sheetlib の embankment_building_sheet）
+# 盛土の建物の版（#372）: 盛土の way と同じ楔と法枠の材質（sheetlib の embankment_building_sheet）
 # 高さ 0 の面は描かず（地面が見える）、隣との境で面を少し外へ延ばす（境の線を消す。持ち分の外は切られる。#373）
 EMBANKMENT_BUILDING_LIP = 0.12
 for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
