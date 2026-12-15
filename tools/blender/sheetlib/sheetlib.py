@@ -1106,8 +1106,9 @@ def _track_sheet(profile="new"):
         (3, 8): ("sew", [straight(W, E), arc_sw, arc_se], None),
         (3, 9): ("nsew", [straight(S, N), straight(W, E), arc_sw, arc_nw, arc_ne, arc_se], None),
     }
-    # 分岐の絵（OTRP の switch 画像。dat の image[nse1]〜image[nsew2]）: まくらぎとレールだけを、直線 + 片側のカーブにする。
-    # 道床・側壁・基盤は元の T字・十字と同じ（片側のカーブだけで組むと、カーブの内側に丸い壁が立ち、隣とつながらない）。
+    # 分岐の絵（OTRP の switch 画像。dat の image[nse1]〜image[nsew2]）: まくらぎとレールを、直線 + 片側のカーブにする。
+    # 道床（bed_fills の部品）も同じ経路の肩の幅だけにする（線路の無い向きに敷かない。#676）。側壁・基盤は元の T字・十字と同じ
+    # （片側のカーブだけで組むと、カーブの内側に丸い壁が立ち、隣とつながらない）。
     # 行 2 の列 10〜14 が「1」（本体の nw=false）、行 3 の列 10〜14 が「2」（nw=true）。並びは nse・new・nsw・sew・nsew。
     # どちらのカーブかは本体の weg_t::select_switch_image から: nse は東の隣が北西のカーブ（北へ分かれる）とき 2 で、
     # このタイルの中では南–東のカーブを通る。十字の 1 は北西–南東が直進（南西・北東のカーブ）、2 は北東–南西が直進
@@ -1244,7 +1245,7 @@ def _track_sheet(profile="new"):
                 # prof["tall_pad"]（無くてよい）: 高さのある部品を辺より長く残す余白（既定 TALL_PAD。跨座式の桁は 0.05: 角で端面が外へ出ないように。#375）
                 kw["tall_pad"] = prof["tall_pad"]
 
-            def build(ps, pths):
+            def build(ps, pths, fill=True):
                 # diag_curves の斜めの部分は、斜めのセルと同じ幅・下げ幅で組む（同じ assemble の中で、経路ごとに変える）
                 # prof["diag_replace"]（無くてよい）: 斜めの部分だけ部品を差し替える（部品の名前 → 部品。ラダー軌道の分岐の側のまくらぎ。AMI #67）
                 opts = {i: (diag_widths, 2 if diag_of[id(p)] in ("diag_nw", "diag_se") else 1, prof.get("diag_replace", {}))
@@ -1258,7 +1259,7 @@ def _track_sheet(profile="new"):
                     fshape = make(pths)
                     if fshape is not None:
                         out += assemble([replace(fpart, shape=fshape)], pths[:1], prof["datums"], slope, **dict(kw, path_opts=None))
-                for pname, spec in bed_fills.items() if opts else ():
+                for pname, spec in bed_fills.items() if opts and fill else ():  # fill が偽: 分岐の絵の道床は経路の肩の幅だけ（経路の間を埋めない。#676）
                     layer = next((p for p in ps if p.name == pname), None)
                     if layer is None:
                         continue
@@ -1274,8 +1275,11 @@ def _track_sheet(profile="new"):
                 # 柱・梁（catenary_support）は通り抜ける直線にだけ作る（cell_grp と下の _through_paths）。1・2 の分岐の絵の線は T字・十字のまま
                 ex_cell = name.startswith(("y_", "three"))
                 on_rails = lambda p: p.datum == "rail" or (ex_cell and p.group == "catenary")
-                obs = (build([p for p in parts if not on_rails(p)], paths)
-                       + build([p for p in parts if on_rails(p)], rails[0]))
+                # 道床の層（bed_fills の部品）も走行面の経路（直線 + 斜め）の肩の幅だけに敷く。線路の無い向きには敷かず、
+                # 経路の間のすき間も埋めない（凸包の埋めは T字・十字・分岐の絵 1・2 の外の通常のセルだけ。#676）
+                on_bed = lambda p: p.name in bed_fills and p.group == "body"
+                obs = (build([p for p in parts if not on_rails(p) and not on_bed(p)], paths)
+                       + build([p for p in parts if on_rails(p) or on_bed(p)], rails[0], fill=False))
             else:
                 obs = build(parts, paths)
             if "catenary_support" in grp and len(paths) > 1:
