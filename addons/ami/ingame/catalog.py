@@ -218,6 +218,7 @@ REUSE = [
     # 斜張橋に見せる way（#382）。地形を上げ下げして敷く。y=820 の帯
     ("stayed", "stayed.nut", 8, 820, {}),
     ("road_pole", "road_pole_sample.nut", 212, 820, {}),  # 道路の電柱（#662）。約 77×25 マス
+    ("narrow_crossing", "narrow_crossing_sample.nut", 270, 480, {}),  # 狭軌の踏切（#663）。約 115×122 マス
 ]
 
 
@@ -307,6 +308,9 @@ def coverage():
                 built.update(head + t for t in re.findall(r'"([^"]+)"', array))
         if nut == "crossing_sample.nut":
             pairs.update("ami_crossing_%s_%s" % (a[4:], b[4:]) for a in nut_array(src, "TRACKS") for b in nut_array(src, "ROADS"))
+        if nut == "narrow_crossing_sample.nut":
+            pairs.update("ami_crossing_%s_%s" % (a[4:], b[4:]) for a in nut_array(src, "NARROWS")
+                         for b in nut_array(src, "ROADS") + nut_array(src, "TRACKS"))
         if nut == "canal_crossing.nut":
             pairs.update("ami_crossing_%s_canal" % a[4:] for a in nut_array(src, "WAYS"))
     text = "\n".join(codes)

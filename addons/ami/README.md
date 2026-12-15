@@ -46,6 +46,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 狭軌 | 30 km/h の `ami_narrow_wood`・60 km/h の `ami_narrow_ballast`、トンネル `ami_narrow_ballast_tunnel`（#370） |
 | 運河 | `ami_canal`（ADR 0008。#114）、景観の運河 `ami_canal_scenic`（#161） |
 | 水路の踏切 | `ami_crossing_<線路\|道路>_canal`（例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。#117） |
+| 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。#663） |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_canal_depot`（ADR 0008）・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370） |
 | 操車場 | `ami_rail_yard`（#115） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |
@@ -107,6 +108,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 道路の電柱 | 道路に重ねる way-object。道路の片側の電柱と電線（飾り。電化はしない。#662） | `ami_road_pole_<版>` |
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
 | 水路の踏切 | 線路 4 種・道路 3 種 × 運河の 7 個の crossing（#117） | `ami_crossing_<線路\|道路>_canal` |
+| 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・線路 4 種の 16 個の crossing（#663） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
 景観（盛土・道路標識・説明用の色の way・斜張橋に見せる飾り）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
 
@@ -122,7 +124,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [road.md](docs/objects/road.md) | 道路、分岐・十字・T字の絵、道路の壁・高架・橋脚・橋・トンネル、道路の ex 画像 |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、電柱、中央分離帯、斜張橋に見せる飾り |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
-| [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切 |
+| [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
 | [monorail.md](docs/objects/monorail.md) | 跨座式・懸垂式のモノレールと、その電化 |
 | [maglev.md](docs/objects/maglev.md) | リニア（超電導・常電導・チューブ式）とガイド・チューブ |
 | [narrow.md](docs/objects/narrow.md) | 狭軌（30・60）とそのトンネル |
@@ -430,8 +432,8 @@ PORT=47300 bash ingame/game.sh STOP
 - 作り方（アドオンのディレクトリで。`python -X utf8 pack/build.py` で `dist/` に pak を作っておく）:
   `GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh ALL`
   写し（`work/catalog_game/<PORT>/`）を `settings.xml.v64` で起動し、AMI の pak（`ami.pak` と `ami_rail_old.pak`）だけを入れて、[`ingame/catalog.py`](ingame/catalog.py) で棚を敷き、`world.save_game` で保存して `GAME_DIR/save/ami_catalog.sve` に置く（読み取り専用。既にあれば止まる）。終わったら `PORT=47500 STOP=1 bash ingame/catalog.sh` で閉じる。
-- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除いて、今は 311 個）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。あわせて、`ingame/*.nut` に降雪に塗るかを置き場所（`OX` の大小）で決める行があれば止まる（#373）。
-- 軌道・道路の種類は、`blender/catalog.py` の `TRACKS`・`ROADS` から棚に並ぶ（帯の順と y はこの並びで決まる）。ほかの新しい物を足したら、`ingame/catalog.py` の棚（`misc_cells`・`REUSE`。版の形が変わるなら `rail_cells`・`road_cells`）に足して、流し直す。見本が名前を組み立てて敷く物（`"ami_…_" + 版`）は、`catalog.py` の `BUILT` にも書く。踏切は、踏切の見本の way の一覧（`TRACKS`・`ROADS`・`WAYS`）から数える。
+- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除いて、今は 329 個）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。あわせて、`ingame/*.nut` に降雪に塗るかを置き場所（`OX` の大小）で決める行があれば止まる（#373）。
+- 軌道・道路の種類は、`blender/catalog.py` の `TRACKS`・`ROADS` から棚に並ぶ（帯の順と y はこの並びで決まる）。ほかの新しい物を足したら、`ingame/catalog.py` の棚（`misc_cells`・`REUSE`。版の形が変わるなら `rail_cells`・`road_cells`）に足して、流し直す。見本が名前を組み立てて敷く物（`"ami_…_" + 版`）は、`catalog.py` の `BUILT` にも書く。踏切は、踏切の見本の way の一覧（`TRACKS`・`ROADS`・`WAYS`。狭軌の踏切は `NARROWS`）から数える。
 
 | 区画 | y（原点） | x の並び（温暖側。1 マス 14 ごと） |
 |---|---|---|
@@ -442,7 +444,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（212）、道路標識（314）、横断歩道の標識（416） |
 | 路面表示・操車場・運河 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、高速道路の分岐・合流（212）、操車場（314）、運河（416） |
 | 車庫・モノレール・景観の運河 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、景観の運河（314） |
-| 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
+| 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、狭軌の踏切（x=270。`narrow_crossing_sample.nut`。約 115×122 マス）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
 | 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・説明用の色の way・盛土の建物（416） |
 | 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`） |
 

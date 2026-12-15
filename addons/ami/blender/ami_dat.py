@@ -703,12 +703,11 @@ CROSSING_COLS = {("ns", False): 0, ("ns", True): 1, ("ew", False): 2, ("ew", Tru
 CROSSING_SNOW_ROW = sheet_rows.CROSSING_SNOW_ROW
 
 
-def crossing_dat_text(name, track, road):
-    t, r = VALUES[track.way], VALUES[road.way]
-    sheet = catalog.crossing_sheet(road)
-    out = _head(f"# AMI: {name}（CC BY 4.0）。{track.way} × {road.way} の踏切。シートは blender/render.py が描く",
+def crossing_dat_text(name, track_way, road, sheet):
+    t, r = VALUES[track_way], VALUES[road.way]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{track_way} × {road.way} の踏切。シートは blender/render.py が描く",
                 "crossing", name, max(t["intro_year"], r["intro_year"]),
-                after=["sound=-1", "waytype[0]=road", f"speed[0]={r['speed']}", "waytype[1]=track", f"speed[1]={t['speed']}"])
+                after=["sound=-1", "waytype[0]=road", f"speed[0]={r['speed']}", f"waytype[1]={t['waytype']}", f"speed[1]={t['speed']}"])
     for season in (0, 1):
         row = season * CROSSING_SNOW_ROW
         for d in ("ns", "ew"):
@@ -740,6 +739,27 @@ def canal_crossing_dat_text(name, way):
                 out.append(f"{key}[{d}][{season}]={sheet}.{row}.{col},{OFFSET}")
                 out.append(f"front_{key}[{d}][{season}]={sheet}.{row + 1}.{col},{OFFSET}")
     return NL.join(out) + NL
+
+# ---------------------------------------------------------------- 狭軌 × 線路の交差（#663）
+# waytype[0] が線路（[ns]・[ew] は線路の向き）、waytype[1] が狭軌。本体は踏切を waytype の番号の小さい方（線路）が waytype[0] の
+# 前提で速さを合わせて選ぶ（crossing_logic.cc の get_crossing）。逆に書くと、速さの違う踏切が選ばれて線路が遅くなる（iss の狭軌の交差は逆の順）。
+# 絵は上に描かれる狭軌の道床に隠れる線路のレールだけで、開閉と雪で同じ（catalog.NARROW_CROSSING_RAIL_SHEET の 1 行 2 列。手前の絵は無い）
+# crossing.py の rail_crossing_sheet の列は、0 が狭軌が南北（線路は東西 = [ew]）、1 が狭軌が東西（線路は南北 = [ns]）
+NARROW_RAIL_CROSSING_COLS = {"ns": 1, "ew": 0}
+
+
+def narrow_rail_crossing_dat_text(name, narrow, track):
+    n, t = VALUES[narrow], VALUES[track.way]
+    sheet = catalog.NARROW_CROSSING_RAIL_SHEET
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{narrow} × {track.way} の平面交差。シートは blender/render.py が描く",
+                "crossing", name, max(n["intro_year"], t["intro_year"]),
+                after=["sound=-1", f"waytype[0]={t['waytype']}", f"speed[0]={t['speed']}", f"waytype[1]={n['waytype']}", f"speed[1]={n['speed']}"])
+    for season in (0, 1):
+        for d, col in NARROW_RAIL_CROSSING_COLS.items():
+            for key in ("openimage", "closedimage"):
+                out.append(f"{key}[{d}][{season}]={sheet}.0.{col},{OFFSET}")
+    return NL.join(out) + NL
+
 
 # 車庫（building の depot。#112）。シートの並びは sheetlib の depot.py（列 = layout 0〜3、行 0・1 が夏の奥・手前、行 2・3 が雪の奥・手前、
 # 列 4 の行 0・1 がアイコン・カーソル）。layout は道の出る向き（0 = 南・1 = 東・2 = 北・3 = 西。simtool.cc の tool_depot_aux）。
@@ -939,7 +959,11 @@ def write_all():
         for name, (base, sheet) in table.items():
             put(name, text(name, base, sheet))
     for name, (track, road) in catalog.CROSSINGS.items():
-        put(name, crossing_dat_text(name, track, road))
+        put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
+    for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items():  # 狭軌の踏切（#663）
+        put(name, crossing_dat_text(name, narrow, road, catalog.narrow_crossing_sheet(road)))
+    for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items():
+        put(name, narrow_rail_crossing_dat_text(name, narrow, track))
     for name, way in catalog.CANAL_CROSSINGS.items():
         put(name, canal_crossing_dat_text(name, way))
     for depot in catalog.DEPOTS:

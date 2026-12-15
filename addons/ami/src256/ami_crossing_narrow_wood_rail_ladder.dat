@@ -1,0 +1,21 @@
+# AMI: ami_crossing_narrow_wood_rail_ladder（CC BY 4.0）。ami_narrow_wood × ami_rail_ladder の平面交差。シートは blender/render.py が描く
+obj=crossing
+name=ami_crossing_narrow_wood_rail_ladder
+copyright=AMI (CC BY 4.0)
+intro_year=1990
+intro_month=1
+retire_year=2999
+retire_month=1
+sound=-1
+waytype[0]=track
+speed[0]=360
+waytype[1]=narrowgauge_track
+speed[1]=30
+openimage[ns][0]=ami_crossing_narrow_rail.0.1,-128,-64
+closedimage[ns][0]=ami_crossing_narrow_rail.0.1,-128,-64
+openimage[ew][0]=ami_crossing_narrow_rail.0.0,-128,-64
+closedimage[ew][0]=ami_crossing_narrow_rail.0.0,-128,-64
+openimage[ns][1]=ami_crossing_narrow_rail.0.1,-128,-64
+closedimage[ns][1]=ami_crossing_narrow_rail.0.1,-128,-64
+openimage[ew][1]=ami_crossing_narrow_rail.0.0,-128,-64
+closedimage[ew][1]=ami_crossing_narrow_rail.0.0,-128,-64

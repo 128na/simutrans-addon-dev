@@ -5,6 +5,38 @@ ami_canal_depot
 運河の船庫（AMI）
 ami_canal_scenic
 景観の運河（AMI）
+ami_crossing_narrow_ballast_rail_ballast
+狭軌（60 km/h）と在来線（バラスト軌道）の平面交差（AMI）
+ami_crossing_narrow_ballast_rail_concrete
+狭軌（60 km/h）と弾性まくらぎ直結軌道の平面交差（AMI）
+ami_crossing_narrow_ballast_rail_ladder
+狭軌（60 km/h）とフローティング・ラダー軌道の平面交差（AMI）
+ami_crossing_narrow_ballast_rail_slab
+狭軌（60 km/h）と高速線（スラブ軌道）の平面交差（AMI）
+ami_crossing_narrow_ballast_road_expressway
+狭軌（60 km/h）と高速道路の踏切（AMI）
+ami_crossing_narrow_ballast_road_general
+狭軌（60 km/h）と一般道路の踏切（AMI）
+ami_crossing_narrow_ballast_road_local
+狭軌（60 km/h）と生活道路の踏切（AMI）
+ami_crossing_narrow_ballast_road_trunk
+狭軌（60 km/h）と幹線道路の踏切（AMI）
+ami_crossing_narrow_wood_rail_ballast
+狭軌（30 km/h）と在来線（バラスト軌道）の平面交差（AMI）
+ami_crossing_narrow_wood_rail_concrete
+狭軌（30 km/h）と弾性まくらぎ直結軌道の平面交差（AMI）
+ami_crossing_narrow_wood_rail_ladder
+狭軌（30 km/h）とフローティング・ラダー軌道の平面交差（AMI）
+ami_crossing_narrow_wood_rail_slab
+狭軌（30 km/h）と高速線（スラブ軌道）の平面交差（AMI）
+ami_crossing_narrow_wood_road_expressway
+狭軌（30 km/h）と高速道路の踏切（AMI）
+ami_crossing_narrow_wood_road_general
+狭軌（30 km/h）と一般道路の踏切（AMI）
+ami_crossing_narrow_wood_road_local
+狭軌（30 km/h）と生活道路の踏切（AMI）
+ami_crossing_narrow_wood_road_trunk
+狭軌（30 km/h）と幹線道路の踏切（AMI）
 ami_crossing_rail_ballast_canal
 在来線（バラスト軌道）と運河の踏切（跳ね橋）（AMI）
 ami_crossing_rail_ballast_road_expressway

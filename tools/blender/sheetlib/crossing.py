@@ -45,7 +45,7 @@ from .core import (
     sweep,
 )
 from .road_parts import _M_LINE, EDGE_LINE, LINE_TOP, LINE_W
-from .track_parts import RAIL_IN, RAIL_OUT, RAIL_Z1
+from .track_parts import RAIL_IN, RAIL_OUT, RAIL_Z0, RAIL_Z1
 
 # ---- 踏板（線路に沿ってタイルの端から端まで。道路の路面の上に重ねる）
 PANEL_HALF = dim("crossing.panel_half", 1.25)  # 踏板の半幅（経路の中心から。レールの外側 0.52 の外へ約 0.7。iss・pak128 の踏切の板と同じくらい）
@@ -260,6 +260,40 @@ def _road_cell(road_png, row, col, stamp=None):
     clear = np.all(cell[..., :3] == np.array(TRANSPARENT, np.uint8), axis=-1)
     cell[..., 3] = np.where(clear, 0, 255)
     return cell
+
+
+def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb):
+    """線路 × 線路の平面交差のシート（#663。狭軌が線路を横切る）。本体は 2 本の way の絵の上に踏切の絵を重ねるので、上に描かれる way の道床に
+    隠れる下の way のレール（側面と頭頂面）だけを描き直す。レールを切る溝は描かない。道床とまくらぎは 2 本の way の絵のまま。
+    rail は下の way のレール (内側, 外側, 上面)、reach は描き直す長さ（タイルの中心から。上の way の道床の半幅より少し長く）、side_rgb は側面の色。
+    シートは 1 行 2 列で、列 0 が上の way が南北（下の way は東西）、列 1 が上の way が東西。dat の waytype[0] は番号の小さい下の way（線路）なので、
+    列 0 を [ew]、列 1 を [ns] が指す（blender/ami_dat.py の NARROW_RAIL_CROSSING_COLS）。雪の絵も同じセルを指す"""
+    set_anchor(GROUND_CY)  # 線路の way と同じ（dat のオフセット -64,-32）
+    side = make_material(("rail_side", side_rgb, 0.6), "rail_side")
+    head = make_material(_M_RAIL_HEAD, "rail_head")
+    move = datum_move(datums["rail"])
+    cells = {}
+    for col, (over_dir, under_axis) in enumerate((("ns", ("w", "e")), ("ew", ("s", "n")))):
+        if _core.ONLY and over_dir not in _core.ONLY:
+            continue
+        unit = Vector(_TILE_EDGE[under_axis[1]]).normalized()
+        path = straight(-unit * reach, unit * reach, 0)
+        clear_models()
+        obs = []
+        for s in (-1, 1):
+            u0, u1 = sorted((s * rail[0], s * rail[1]))
+            obs.append(_strip(path, u0, u1, rail[2] + 0.002, rail[2] - RAIL_Z0, side, "rail_side"))
+            obs.append(_strip(path, u0 + 0.01, u1 - 0.01, rail[2] + 0.004, 0.004, head, "rail_head"))
+        for ob in obs:
+            if move is not None:
+                for v in ob.data.vertices:
+                    v.co += move
+            clip_to_tile(ob)
+        img = _layer(f"{sheet}_{over_dir}", obs, obs, alpha=100)
+        path_png = os.path.join(_s.WORK, f"{sheet}_{over_dir}_full.png")
+        save_rgba(path_png, img)
+        cells[(0, col)] = path_png
+    make_sheet(cells, 1, 2, os.path.join(_s.SRC, sheet + ".png"))
 
 
 def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), road_cells=None, road_snow_rows=WAY_SNOW_ROWS):

@@ -5,6 +5,38 @@ ami_canal_depot
 Canal ship depot (AMI)
 ami_canal_scenic
 Scenic canal (AMI)
+ami_crossing_narrow_ballast_rail_ballast
+Diamond crossing: 60 km/h narrow gauge and ballasted track (AMI)
+ami_crossing_narrow_ballast_rail_concrete
+Diamond crossing: 60 km/h narrow gauge and resilient sleeper track (AMI)
+ami_crossing_narrow_ballast_rail_ladder
+Diamond crossing: 60 km/h narrow gauge and floating ladder track (AMI)
+ami_crossing_narrow_ballast_rail_slab
+Diamond crossing: 60 km/h narrow gauge and high-speed slab track (AMI)
+ami_crossing_narrow_ballast_road_expressway
+Level crossing: 60 km/h narrow gauge and expressway (AMI)
+ami_crossing_narrow_ballast_road_general
+Level crossing: 60 km/h narrow gauge and general road (AMI)
+ami_crossing_narrow_ballast_road_local
+Level crossing: 60 km/h narrow gauge and local street (AMI)
+ami_crossing_narrow_ballast_road_trunk
+Level crossing: 60 km/h narrow gauge and trunk road (AMI)
+ami_crossing_narrow_wood_rail_ballast
+Diamond crossing: 30 km/h narrow gauge and ballasted track (AMI)
+ami_crossing_narrow_wood_rail_concrete
+Diamond crossing: 30 km/h narrow gauge and resilient sleeper track (AMI)
+ami_crossing_narrow_wood_rail_ladder
+Diamond crossing: 30 km/h narrow gauge and floating ladder track (AMI)
+ami_crossing_narrow_wood_rail_slab
+Diamond crossing: 30 km/h narrow gauge and high-speed slab track (AMI)
+ami_crossing_narrow_wood_road_expressway
+Level crossing: 30 km/h narrow gauge and expressway (AMI)
+ami_crossing_narrow_wood_road_general
+Level crossing: 30 km/h narrow gauge and general road (AMI)
+ami_crossing_narrow_wood_road_local
+Level crossing: 30 km/h narrow gauge and local street (AMI)
+ami_crossing_narrow_wood_road_trunk
+Level crossing: 30 km/h narrow gauge and trunk road (AMI)
 ami_crossing_rail_ballast_canal
 Drawbridge crossing: ballasted track and canal (AMI)
 ami_crossing_rail_ballast_road_expressway
