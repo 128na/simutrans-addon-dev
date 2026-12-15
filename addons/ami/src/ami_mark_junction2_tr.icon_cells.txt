@@ -1,0 +1,3 @@
+# 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
+ami_mark_junction2_tr cursor 0 1 1b5ff6895d61fb1807acc78eb8f8cc635b43aa959322c1aa4feaffbe42bb9280
+ami_mark_junction2_tr icon 0 0 491e3b4dc3e8bcca365d41c2d9e4cd4e47b7b6b891cb3377fcd57844fdf516ab

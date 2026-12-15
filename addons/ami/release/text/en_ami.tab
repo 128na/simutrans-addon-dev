@@ -155,6 +155,12 @@ ami_mark_junction2
 Road marking: 2-lane junction (AMI)
 ami_mark_junction2_t
 Road marking: 2-lane T-junction (AMI)
+ami_mark_junction2_tr
+Road marking: 2-lane T-junction, through arm with a right turn (AMI)
+ami_mark_junction2_ts
+Road marking: 2-lane T-junction, through arm without a right turn (AMI)
+ami_mark_junction2_tb
+Road marking: 2-lane T-junction, branch arm (AMI)
 ami_mark_junction4_in
 Road marking: 4-lane junction, entry (AMI)
 ami_mark_junction4_out
