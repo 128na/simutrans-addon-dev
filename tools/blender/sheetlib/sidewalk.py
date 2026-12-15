@@ -181,7 +181,7 @@ def _own(cname, slope, rise, lower=0):
 
 def _cell(cname, exits, slope, snow, paving_mat, snow_mat, elevated, base=None):
     clear_models()
-    stair = None if elevated or not slope else _stair_of(base)
+    stair = _stair_of(base) if base and slope and not elevated else None
     _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair)
     path = render_cell(cname)
     _own(cname, slope, SIDEWALK_RISE, SIDEWALK_ELEV_LOWER if elevated else 0)
