@@ -365,6 +365,68 @@ def tiled_concrete_material(name, rgb, amp, grain, stain=0.0, stain_scale=0.35, 
     return m
 
 
+def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18, amp=0.03, grain=6.0, bump=0.8, rough=0.85):
+    """法枠（格子状のリブ）つきの法面の材質（AMI の盛土。#675）。上を向いた面（傾斜面。法線の z が大きい）だけに、タイルの辺（物の座標で period の
+    整数倍）に中心を置く幅 width のリブ（出っ張った枠）を置き、リブの色は rib、枠の中のブロックは cell（±amp のまだら）。period を TILE の約数
+    （TILE / 4 など）にすると、タイルの辺と枠の線がそろう。リブの高さの分布を Bump の高さに入れて凹凸の陰影を付ける（出っ張りは明るく、縁に影）。
+    縦の面（法線の z が小さい）は枠を置かず cell の無地。soft はリブの縁の幅（物の座標の単位。ぼかさないと凹凸が 1 画素の線になる）"""
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    bsdf = N["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = rough
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(N.new("ShaderNodeTexCoord").outputs["Object"], sep.inputs["Vector"])
+
+    def op(kind, a, b=None, clamp=False):
+        n = N.new("ShaderNodeMath")
+        n.operation = kind
+        n.use_clamp = clamp
+        for i, v in enumerate((a, b)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                L.new(v, n.inputs[i])
+        return n.outputs[0]
+
+    def rib_h(s):  # s の座標がリブの中心（period の整数倍）に近いほど 1。縁は soft で落とす
+        f = op("FRACT", op("DIVIDE", s, period))
+        d = op("MULTIPLY", op("MINIMUM", f, op("SUBTRACT", 1.0, f)), period)  # 最も近いリブの中心までの距離
+        return op("MULTIPLY", op("SUBTRACT", width / 2 + soft / 2, d), 1.0 / soft, clamp=True)
+
+    nsep = N.new("ShaderNodeSeparateXYZ")
+    L.new(N.new("ShaderNodeNewGeometry").outputs["Normal"], nsep.inputs["Vector"])
+    up = op("MULTIPLY", op("SUBTRACT", op("ABSOLUTE", nsep.outputs["Z"]), 0.4), 4.0, clamp=True)  # 上を向いた面だけ 1
+    h = op("MULTIPLY", op("MAXIMUM", rib_h(sep.outputs["X"]), rib_h(sep.outputs["Y"])), up)
+    noise = N.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = grain * SCALE
+    noise.inputs["Detail"].default_value = 2.0
+    L.new(N.new("ShaderNodeTexCoord").outputs["Object"], noise.inputs["Vector"])
+    ramp = N.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.35
+    ramp.color_ramp.elements[0].color = (*(x * (1 - amp) for x in cell), 1)
+    ramp.color_ramp.elements[1].position = 0.65
+    ramp.color_ramp.elements[1].color = (*(x * (1 + amp) for x in cell), 1)
+    L.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    mix = N.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    L.new(h, mix.inputs["Factor"])
+    L.new(ramp.outputs["Color"], mix.inputs["A"])
+    mix.inputs["B"].default_value = (*rib, 1)
+    L.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+    bp = N.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = bump
+    bp.inputs["Distance"].default_value = 0.35
+    L.new(h, bp.inputs["Height"])
+    L.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
 SLOPE_DZ = "slope_dz"  # 坂で持ち上げた高さを書く頂点の属性（height_bands の材質の形にだけ付く）
 
 
