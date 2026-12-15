@@ -118,9 +118,10 @@ def wall_rail(variant, old=False):
     return f"{PREFIX}wall_rail_{'old_' if old else ''}{variant}"
 
 
-def pier_rail(gate=False, old=False):
-    """線路用の橋脚の way の名前（ami_pier_rail・ami_pier_rail_gate。旧は ami_pier_rail_old・ami_pier_rail_old_gate）"""
-    return f"{PREFIX}pier_rail{'_old' if old else ''}{'_gate' if gate else ''}"
+def pier_rail(gate=False, old=False, elev=False):
+    """線路用の橋脚の way の名前（ami_pier_rail・ami_pier_rail_gate。旧は ami_pier_rail_old・ami_pier_rail_old_gate。
+    高架属性の版（#661。門型は無い）は後ろに _elev）"""
+    return f"{PREFIX}pier_rail{'_old' if old else ''}{'_gate' if gate else ''}{'_elev' if elev else ''}"
 
 # 路面軌道（tram で道路に重ねる。ADR 0002。80 km/h の TRAM と、床を石畳にした 40 km/h の TRAM_STONE。#475）。通常の版だけ（壁・基盤・高架・橋・トンネルを作らない）ので、TRACKS に入れない
 # （TRACKS の種類は基盤・高架・橋・トンネルの名前を導き、カーブを斜めの絵にする。路面軌道のカーブは曲線のまま。docs/objects/rail.md の「路面軌道の作り」）
@@ -256,6 +257,9 @@ ROAD_WALL_TWIN = "ami_wall_road_twin"
 ROAD_DIVIDERS = {_v: f"ami_wall_road_{_v}_divider" for _v in ("front", "center", "back")}
 ROAD_DIVIDER_TWIN = "ami_wall_road_twin_divider"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_divider の絵）
 PIER_ROAD = "ami_pier_road"  # 道路用の橋脚の way
+PIER_ROAD_ELEV = "ami_pier_road_elev"  # 高架属性の版（2 層の高架の下の段に敷く。#661）
+# 高架属性の橋脚の way（線路・旧・道路の単柱）: 名前 → 真下に敷く地上の橋脚の way
+ELEV_PIERS = {pier_rail(elev=True): pier_rail(), pier_rail(old=True, elev=True): pier_rail(old=True), PIER_ROAD_ELEV: PIER_ROAD}
 SIDEWALK = "ami_sidewalk"  # 歩道の way（道路の隣のタイルに敷く、別の waytype の way。ADR 0003）
 # 盛土の way（#123。ADR 0008 の景観 6）: 高架の脇の地面に敷く法面の楔。front は法面が手前（南・東）、back は奥（北・西）を向く
 EMBANKMENT_SIDES = ("front", "back")

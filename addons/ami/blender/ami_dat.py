@@ -194,6 +194,8 @@ PIER_VALUES = dict(waytype="tram_track", cost=1000, maintenance=100, intro_year=
 PIERS = {catalog.pier_rail(_g, _o): catalog.pier_rail(_g, _o) for _o in (False, True) for _g in (False, True)}  # 単柱と門型（門型は #18 の追加）。旧描画位置（#26）の橋脚も同じ並び
 # 道路用の橋脚（#22）: 線路用と同じ waytype（tram_track。2026-11-19 にユーザーが確定）と値。シートの並びは単柱の橋脚と同じ（docs/objects/road.md の「道路の壁・高架・橋脚・橋・トンネルの作り」）
 PIERS[catalog.PIER_ROAD] = catalog.PIER_ROAD
+# 高架属性の橋脚（#661。判断 421〜423）: 2 層の高架の下の段に敷く。waytype は track で system_type=1（iss の橋脚の高架版と同じ）。値は地上と同じ
+PIERS.update({_n: _n for _n in catalog.ELEV_PIERS})
 # 手前の絵（frontimage）を持つ橋脚: 名前 → 手前の絵の行のずらし。シートを描く側の tools/blender/sheetlib/sheetlib.py の
 # PIER_GATE_FRONT_ROW（tools/blender/sheet_rows.py）を引く。門型は柱・梁を手前の絵に描く
 PIER_FRONT_ROW = {catalog.pier_rail(True, _o): sheet_rows.PIER_GATE_FRONT_ROW for _o in (False, True)}
@@ -464,10 +466,12 @@ def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=No
 def pier_dat_text(name, sheet):
     """橋脚の way の dat。カーブは斜めのセル、分岐の絵は T字・十字のセル。雪の絵（[1]）は夏と同じセル（柱に雪は描かない）。
     PIER_FRONT_ROW にある橋脚は、同じキーの手前の絵（front<キー>）を、行を下げたセルで足す"""
-    v = PIER_VALUES
+    elev = name in catalog.ELEV_PIERS
+    v = dict(PIER_VALUES, waytype="track") if elev else PIER_VALUES
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
-    out = _head(f"# AMI: {name}（CC BY 4.0）。高架の真下の地面に敷く橋脚の way。シートは blender/render.py が描く", "way", name, v["intro_year"],
-                after=[*_way_values(v), "system_type=0", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
+    head = ("2 層の高架の下の段に敷く、高架属性の橋脚の way" if elev else "高架の真下の地面に敷く橋脚の way")
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{head}。シートは blender/render.py が描く", "way", name, v["intro_year"],
+                after=[*_way_values(v), f"system_type={int(elev)}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
     front_rows = (0, PIER_FRONT_ROW[name]) if name in PIER_FRONT_ROW else (0,)
     for dr in front_rows:
         for season in (0, 1):

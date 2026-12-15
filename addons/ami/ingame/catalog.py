@@ -186,6 +186,8 @@ def misc_cells():
                       'line(wy("%s"), null, 10, 0, null); line(wy("%s"), null, 10, 0, null);' % (road.way, stone)))
     for way, tunnel in names.UNDERGROUND_WAYS.items():  # 地下の way とそのトンネル（#477）
         cells.append((tunnel, UNDERGROUND_NUT % {"tunnel": tunnel, "way": way, "rail": names.RAIL_BALLAST.way, "road": names.ROADS[0].way}))
+    for n in names.ELEV_PIERS:  # 高架属性の橋脚（#661）。棚の並びを変えないため後ろに置く。真下の地上の橋脚を敷き、その上に立てる
+        cells.append((n, 'line(wy("%s"), null, 10, 0, null); line(wy("%s"), null, 10, 0, null);' % (names.ELEV_PIERS[n], n)))
     return cells
 
 

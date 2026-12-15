@@ -253,6 +253,12 @@ ami_pier_rail_old_gate
 Rail pier (portal, old position) (AMI)
 ami_pier_road
 Road pier (AMI)
+ami_pier_rail_elev
+Rail pier (elevated type) (AMI)
+ami_pier_rail_old_elev
+Rail pier (elevated type, old position) (AMI)
+ami_pier_road_elev
+Road pier (elevated type) (AMI)
 ami_rail_ballast
 Ballasted track (AMI)
 ami_rail_ballast_base_back
