@@ -481,6 +481,10 @@ ami_road_local_elev_single
 生活道路の高架（AMI）
 ami_road_local_tunnel
 生活道路のトンネル（AMI）
+ami_road_pole_back
+道路の電柱（奥）（AMI）
+ami_road_pole_front
+道路の電柱（手前）（AMI）
 ami_road_trunk
 幹線道路（AMI）
 ami_road_trunk_base_back

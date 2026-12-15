@@ -634,6 +634,10 @@ SIDEWALK_POLE_VALUES = dict(cost=1000, maintenance=20, intro_year=1900, topspeed
 SIDEWALK_WALL_POLE_VALUES = dict(cost=4000, maintenance=80, intro_year=1900, topspeed=1010)
 # 柵の上に柵つきの電柱を重ねると置き換わり、電柱だけでは置き換わらない関係（obj/wayobj.cc の extend_wayobj は速さの小さい方を置き換える）を守る
 assert SIDEWALK_WALL_POLE_VALUES["topspeed"] > SIDEWALK_WALL_VALUES["topspeed"] == SIDEWALK_POLE_VALUES["topspeed"], "歩道の柵・電柱の速さの関係が崩れた（#120）"
+# 道路の電柱（ami_road_pole_<版>。#662）: 値は歩道の電柱と同じ。速さを道路の壁と同じにするので、壁の上には Ctrl を押して重ねると置き換わり
+# （道路の way-object は 1 タイルに 1 つ）、中央分離帯つきの壁（速さ 1010）を重ねると電柱が置き換わる
+ROAD_POLE_VALUES = SIDEWALK_POLE_VALUES
+assert ROAD_POLE_VALUES["topspeed"] == WALL_VALUES["topspeed"] < DIVIDER_VALUES["topspeed"], "道路の電柱と壁の速さの関係が崩れた（#662）"
 # 歩道の柵のセル（sheetlib の sidewalk_fence_sheet）: 歩道の way と同じ位置。カーブはシートのカーブのセル（行 2 の列 5〜8）で、斜めのキーは持たない
 SIDEWALK_WALL_KEYS = ("image", "imageup", "imageup2")
 # 歩道のシートにあるセル（sheetlib の sidewalk_sheet）。斜めの絵・分岐の絵は持たない（本体はカーブの絵を使う）
@@ -670,6 +674,22 @@ def sidewalk_wall_dat_text(name, sheet, values=None, kind="歩道の柵"):
             continue
         for side, dr in (("back", 0), ("front", WALL_FRONT_ROW)):
             out.append(f"{side}{WAYOBJ_KEYS[key]}{idx}={sheet}.{row + dr}.{col},{OFFSET}")
+    return NL.join(out) + NL
+
+
+def road_pole_dat_text(name, sheet, side):
+    """道路の電柱の way-object（#662。waytype=road・own_waytype=road。飾りで、電化はしない）の dat。side（back・front）は柱を寄せる側。
+    back の版は全部の絵を奥の絵（backimage。車両より先に描かれる）、front の版は手前の絵（frontimage。車両の上）にする。
+    カーブはシートのカーブのセル、斜めは斜めのセル。分岐の絵・近い斜めは持たない"""
+    v = ROAD_POLE_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。道路の片側に立てる電柱と電線の way-object（電化はしない）。シートは blender/render.py が描く",
+                "way-object", name, v["intro_year"],
+                after=["waytype=road", "own_waytype=road", f"cost={v['cost']}", f"maintenance={v['maintenance']}",
+                       f"topspeed={v['topspeed']}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
+    for key, idx, row, col in IMAGES:
+        if key not in WAYOBJ_KEYS or idx in SWITCH_IDX or idx.startswith("[close"):
+            continue
+        out.append(f"{side}{WAYOBJ_KEYS[key]}{idx}={sheet}.{row}.{col},{OFFSET}")
     return NL.join(out) + NL
 
 
@@ -897,6 +917,8 @@ def write_all():
     for name, (variant, fence) in catalog.SIDEWALK_POLES.items():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_WALL_POLE_VALUES if fence else SIDEWALK_POLE_VALUES,
                                          f"歩道の柵（{variant}）と電柱" if fence else f"電柱（{variant}。タイルのわきに立てる）"))
+    for name, variant in catalog.ROAD_POLES.items():
+        put(name, road_pole_dat_text(name, name, variant))
     for name in catalog.EMBANKMENTS:
         put(name, embankment_dat_text(name, name))
     for name, kind in catalog.MARKINGS.items():

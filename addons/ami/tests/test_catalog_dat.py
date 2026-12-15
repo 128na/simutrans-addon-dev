@@ -224,6 +224,15 @@ class DatTest(unittest.TestCase):
         for v in ("front", "center", "back"):
             self.assert_costs(f"ami_maglev_beam_elev_{v}", "ami_maglev_beam", 2)
 
+    def test_road_pole_layers(self):
+        # 道路の電柱（#662）: back は奥の絵だけ（車両より先に描く）、front は手前の絵だけ。直線・坂・斜めのキーを持つ
+        for name, side, other in (("ami_road_pole_back", "back", "front"), ("ami_road_pole_front", "front", "back")):
+            with self.subTest(name=name):
+                keys = set(self.dats[name])
+                for part in ("image[ns]", "imageup[3]", "imageup2[3]", "diagonal[sw]", "diagonal[se]"):
+                    self.assertIn(side + part, keys)
+                self.assertEqual([k for k in keys if k.startswith(other)], [])
+
     def test_old_values_equal_new(self):
         for t in catalog.OLD_TRACKS:
             self.assert_costs(t.way, t.way[:-len("_old")], 1)
