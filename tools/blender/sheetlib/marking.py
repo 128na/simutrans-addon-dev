@@ -42,7 +42,7 @@ import os
 import bpy
 
 import marking_kinds  # 種類ごとの表（種類の一覧・絵のあるセル・カーソルのセル・雪の絵を持つか）。dat を書く側も同じ表を読む（#352）
-from sheet_rows import MARKING_COLS, MARKING_EMPTY_CELL, MARKING_ROWS  # 空のセル・行数（シートは行を 2 倍にし、雪は MARKING_ROWS 行下）。dat を書く側も同じ定義を読む（#302）
+from sheet_rows import MARKING_COLS, MARKING_ROWS  # 行数（シートは行を 2 倍にし、雪は MARKING_ROWS 行下）。dat を書く側も同じ定義を読む（#302）
 
 from . import sheetlib as _s
 from .cells import ROAD_CY, make_sheet, render_cell
@@ -1300,8 +1300,34 @@ def _roundabout_closed_jobs():
     return jobs
 
 
+# ---------------------------------------------------------------- 絵の無い形（平地の形・坂）に置く「ここには置かない」の図（#677。全種類で同じ 1 枚）
+MARKING_HINT_LINE_W = 0.5        # 枠の線の太さ（路面表示の白線 LINE_W より太く、遠目にも見える）
+MARKING_HINT_FRAME = 4.4         # 枠の外の端（線の中心。タイルの辺 ±5 の内）
+MARKING_HINT_CROSS = 2.7         # × の腕の長さ（中心から。×の線の太さは 0.7）
+
+
+def _hint_x(plan):
+    """タイル全面の路面に、白い細い枠と大きな ×。つながる向きが合わない形（置いても道路とつながらない形）だと分かるようにする。
+    × はタイルの軸に沿う 2 本（画面では斜めに交わる ×。タイルの対角線に沿うと、画面では縦横の十字に見える）"""
+    h = MARKING_HINT_FRAME + 0.5
+    f, w = MARKING_HINT_FRAME, MARKING_HINT_LINE_W
+    plan.pave(-h, h, -h, h)
+    for sgn in (-1, 1):
+        plan.seg((-f, sgn * f), (f, sgn * f), w)
+        plan.seg((sgn * f, -f), (sgn * f, f), w)
+    r = MARKING_HINT_CROSS
+    plan.seg((-r, 0), (r, 0), 0.7)
+    plan.seg((0, -r), (0, r), 0.7)
+
+
 def marking_jobs(kind):
-    """種類 → {セル: (描く関数, 向き a か None, 横位置のずらし, 坂)}"""
+    """種類 → {セル: (描く関数, 向き a か None, 横位置のずらし, 坂)}。絵の無い形に使う図のセル（marking_kinds.HINT）は、全種類が同じ絵を描く"""
+    jobs = _marking_jobs(kind)
+    jobs[marking_kinds.HINT] = (_hint_x, None, 0.0, None)
+    return jobs
+
+
+def _marking_jobs(kind):
     if kind == "roundabout":
         return _roundabout_jobs()
     if kind == "roundabout_closed":
@@ -1409,7 +1435,7 @@ def _tee(m, closed_edge):
 
 def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None, deck=None):
     """多車線と交差点の路面表示の way のシート（4 行 × 10 列）。種類ごとの形 → 絵は marking_jobs。絵の無い形のセル
-    （MARKING_EMPTY_CELL ほか）は空。アイコン（0,0）は仮の絵（AMI は icons.py が描き直す）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
+    は、全種類で同じ図のセル（marking_kinds.HINT。#677）を指すので、描かない。アイコン（0,0）は仮の絵（AMI は icons.py が描き直す）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
     line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (広げる幅, 材質を返す関数)）。
     paving は路面の材質を返す関数（下の道路のアスファルトと同じ物。AMI は render.py の _road_asphalt_skin の "asphalt"。色の舗装（#313）は色の材質）。
     無ければ白線だけ。accent は色の板（赤の縞。#313）の材質を返す関数、wear は色の舗装の走行跡（#331）の材質を返す関数（無ければ描かない）。
