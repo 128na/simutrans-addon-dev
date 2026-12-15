@@ -8,7 +8,9 @@
   lane4:         4 車線の直線の 1 タイル（2 列とも同じ絵。左右対称なので、地図を回しても崩れない）。直線・坂・行き止まり（直線と同じ絵）。
                  路面は MARKING_PAVE_IN の内だけで、2 つの列のあいだの帯と外の路肩は、下の道路の絵（雪も）を見せる
   junction2:     2 車線の腕（行き止まり）、2 車線どうしの中心（十字・1 タイル。中心の印）、4 車線 × 2 車線の中心（T字。欠ける向きが相方のタイル）
-  junction2_t:   2 車線の腕（行き止まり）、2 車線の T字路の中心（T字。欠ける向きの側に路側線）、十字・1 タイルは junction2 と同じ
+  junction2_t:   2 車線の腕（行き止まり。右折のある通りの腕。#681）、2 車線の T字路の中心（T字。欠ける向きの側に路側線）、十字・1 タイルは junction2 と同じ
+  junction2_ts・junction2_tb: 2 車線の T字路の腕の役割（#681。行き止まり）。ts = 右折のない通りの腕（右折レーン・楔なし）、tb = 枝の腕（矢印は左・右）。
+                 右折のある通りの腕は junction2_t の腕（矢印は直進・右折）
   junction4_in:  4 車線の腕の入る側。行き止まり = 2 マス目（導流帯の三角）、T字 = 1 マス目（矢印・停止線・横断歩道）、曲がり = 中心（角の縁石）
   junction4_out: 4 車線の腕の出る側。行き止まり = 2 マス目、T字 = 1 マス目、曲がり = 中心のスクランブル（中心の 4 タイルの対角線に沿う X の横断歩道。
                  iss の intersection2-2 と同じ）
@@ -520,8 +522,7 @@ def _arm2(plan, kerb="straight_left", inner="right"):
     plan.pave_poly([(u0, -P), (u1, -W), (h, -W), (h, W), (u1, W), (u0, P)])
 
 
-_ARM2_ROLES = {  # T字路の腕の役割（#681）: tr 右折のある通りの腕、ts 右折の無い通りの腕、tb 枝の腕
-    "junction2_tr": _arm2_turns("straight", "right"),
+_ARM2_ROLES = {  # T字路の腕の役割（#681）: ts 右折の無い通りの腕、tb 枝の腕（右折のある通りの腕は junction2_t の腕）
     "junction2_ts": _arm2_plain,
     "junction2_tb": _arm2_turns("left", "right"),
 }
@@ -1327,8 +1328,8 @@ def marking_jobs(kind):
     if kind in ("junction2", "junction2_t"):
         four = lambda p: (_center(p, (("n", "e"), ("e", "s"), ("s", "w"), ("w", "n")), (), "nesw"), _center_mark(p))
         jobs[MARKING_CROSS_CELL] = jobs[MARKING_SINGLE_CELL] = (four, None, 0.0, None)
-        for rc, c in MARKING_DEADENDS.items():
-            jobs[rc] = (_arm2, d(c), 0.0, None)
+        for rc, c in MARKING_DEADENDS.items():   # junction2_t の腕は右折のある通りの腕（矢印は直進・右折。#681）
+            jobs[rc] = (_arm2_turns("straight", "right") if kind == "junction2_t" else _arm2, d(c), 0.0, None)
         for rc, m in MARKING_TEES.items():
             jobs[rc] = (_tee(m, kind == "junction2_t"), None, 0.0, None)
         return jobs

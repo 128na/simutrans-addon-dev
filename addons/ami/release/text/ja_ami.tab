@@ -155,8 +155,6 @@ ami_mark_junction2
 路面表示・2 車線の交差点（AMI）
 ami_mark_junction2_t
 路面表示・2 車線の T 字路（AMI）
-ami_mark_junction2_tr
-路面表示・2 車線の T 字路（右折のある通りの腕）（AMI）
 ami_mark_junction2_ts
 路面表示・2 車線の T 字路（右折のない通りの腕）（AMI）
 ami_mark_junction2_tb

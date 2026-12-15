@@ -8,9 +8,9 @@
 //   junction4_out で 1 マスずつ敷き直す 5. ふつうの中心は、中心の 4 マスを junction4_c で 1 マスずつ敷き直す（中心の印。#313）
 //   4 車線 × 2 車線: 4 車線の 2 列を junction4_in で通して敷き、1 マス目を横につなぎ、2 車線の腕から中心へ junction2、出る側を junction4_out
 //   2 車線: 腕の外の端から反対の腕の外の端へ junction2（T字路は junction2_t）
-//   2 車線の T字路（#681）: 通りの腕と枝の腕の 3 マスに junction2_t を敷いた後、腕のタイルに役割の way を 1 マスずつ敷き直す（向きはそのまま）。
-//     枝が右手に来る通りの腕（右折先がある）は junction2_tr、枝が左手に来る通りの腕（右折先が無い）は junction2_ts、枝の腕は junction2_tb。
-//     左側通行で腕の入る向き（外から中心へ）に向いたとき、枝が右にあれば tr、左にあれば ts
+//   2 車線の T字路（#681）: 通りの腕と枝の腕の 3 マスに junction2_t を敷いた後、右折先の無い通りの腕と枝の腕のタイルに役割の way を 1 マスずつ敷き直す（向きはそのまま）。
+//     枝が右手に来る通りの腕（右折先がある）は junction2_t のまま、枝が左手に来る通りの腕（右折先が無い）は junction2_ts、枝の腕は junction2_tb。
+//     左側通行で腕の入る向き（外から中心へ）に向いたとき、枝が右にあれば junction2_t のまま、左にあれば ts
 // 区画（原点から。左側通行。東西の道は北の列が東行き、南北の道は東の列が南行き）:
 //   X4（中心 (8..9, 8..9)）: 4 車線どうしの十字。X4S（x を 22 東へ）: 同じでスクランブル
 //   X42（x を 44 東。4 車線が南北の x 8・9、2 車線が東西の y 8）: 4 車線 × 2 車線の十字
@@ -23,7 +23,7 @@ function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local SUFFIX = "";
 local G = "ami_road_general";
 local L4 = "ami_mark_lane4", J2 = "ami_mark_junction2", J2T = "ami_mark_junction2_t";
-local J2TR = "ami_mark_junction2_tr", J2TS = "ami_mark_junction2_ts", J2TB = "ami_mark_junction2_tb";
+local J2TS = "ami_mark_junction2_ts", J2TB = "ami_mark_junction2_tb";
 local JI = "ami_mark_junction4_in", JO = "ami_mark_junction4_out", JC = "ami_mark_junction4_c";
 local pl = player_x(0);
 local report = "";
@@ -108,8 +108,8 @@ function x2t(tag, x, y, bx, by) {
     // 腕は中心から (s*tx, s*ty) の所。腕へ入る車は中心へ向かう（向き h = -(s*tx, s*ty)）。左側通行なので、枝が右手（h の右 = (-hy, hx)）にあれば右折先がある
     local hx = -s * tx, hy = -s * ty;
     local right = (-hy == bx && hx == by);
-    one(tag + " arm", right ? J2TR : J2TS, x + s * tx, y + s * ty);
-    expect(tag + " arm", x + s * tx, y + s * ty, G, right ? J2TR : J2TS);
+    if (!right) one(tag + " arm", J2TS, x + s * tx, y + s * ty);
+    expect(tag + " arm", x + s * tx, y + s * ty, G, right ? J2T : J2TS);
   }
   one(tag + " arm", J2TB, x + bx, y + by);
   expect(tag + " arm", x + bx, y + by, G, J2TB);

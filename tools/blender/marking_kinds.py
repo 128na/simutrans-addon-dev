@@ -41,7 +41,6 @@ KINDS = {
     "lane4": Kind("street", _LANE_BENT, (0, 2), "[ns]", "線", False),
     "junction2": Kind("street", _CENTER2, (0, 7), "[n]", "交", False),
     "junction2_t": Kind("street", _CENTER2, (0, 7), "[sew]", "丁", False),
-    "junction2_tr": Kind("street", DEADENDS, (0, 7), "[n]", "右", False),
     "junction2_ts": Kind("street", DEADENDS, (0, 7), "[n]", "直", False),
     "junction2_tb": Kind("street", DEADENDS, (0, 7), "[n]", "枝", False),
     "junction4_in": Kind("street", _ARM4, (3, 5), "[nse]", "入", True),
