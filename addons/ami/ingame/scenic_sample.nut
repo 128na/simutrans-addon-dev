@@ -1,5 +1,5 @@
 // 景観の補助（#372）の見本: ラウンドアバウトの路面表示（ami_mark_roundabout）・説明用の色の way（ami_describe_*）・盛土の建物の版。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷き、降雪側は敷く前に一帯を降雪に塗る。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20)（高さ 8 の台地で雪になる）の 2 か所へ同じ並びで敷く。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/scenic_sample.nut を付ける（撮る場所は sample_spots.sh の SCENIC_SPOTS）。
 // 返り値の先頭が ok なら全部敷けた。違えば先頭が check で、「名前 場所=[…]」が続く。最後に [check] の行が続く。
 // 区画（原点から）:
@@ -12,9 +12,9 @@
 //   EW: 盛土の way（back・front）と並べて比べる (48,5)〜(48,12)
 local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
 function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
-local ORIGINS = [[20, 20], [276, 20]];
-local SNOW = 1;
-local AREA = [[-3, -4], [60, 40]];
+local ORIGINS = [[20, 20], [532, 20]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local G = "ami_road_general", RA = "ami_mark_roundabout", NO = "ami_mark_roundabout_closed";  // 名前は組み立てずに書く（ingame/catalog.py --coverage が数える）
 local pl = player_x(0);
 local pub = player_x(1);
@@ -22,7 +22,7 @@ local report = "";
 local checks = "";
 local OX = 0, OY = 0;
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
-function c(x, y) { return coord3d(OX + x, OY + y, 0); }
+function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 function way(tag, n, x0, y0, x1, y1) {
   local w = wdx(n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
@@ -38,11 +38,8 @@ function info(tag, x, y) {
     " tram=" + (m == null ? "-" : m.get_desc().get_name() + "/d" + m.get_dirs()) + "\n";
 }
 
-foreach (n, o in ORIGINS) {
+foreach (o in ORIGINS) {
   OX = o[0]; OY = o[1];
-  // 降雪側は、敷く前に一帯を降雪に塗る（高架の way（盛土）の雪の絵は敷くときの気候で決まり、敷いた後に塗っても替わらない。#617。docs/reference/way-addon.md の「高架の way の雪の絵」）
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, c(AREA[0][0], AREA[0][1]), c(AREA[1][0], AREA[1][1]), "7"));
   // ラウンドアバウト。輪は辺ごとに敷く（角が曲がりになる）。腕は辺の中央から外へ（辺の中央が T字になる）
   foreach (w in [G, RA]) {
     way("RA", w, 5, 5, 7, 5); way("RA", w, 7, 5, 7, 7); way("RA", w, 7, 7, 5, 7); way("RA", w, 5, 7, 5, 5);

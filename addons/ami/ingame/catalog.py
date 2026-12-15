@@ -2,7 +2,7 @@
 
 使い方（アドオンのディレクトリで。MCP_CLIENT は ingame/mcp_client.sh が決める）:
     python -X utf8 ingame/catalog.py --port 47500 [--only rail_new,road] [--side temperate|snow] [--list]
-区画の割り付けは README.md の「カタログ」。温暖側は x=8〜、降雪側は同じ配置を x+512（土台の降雪側は x≥512）。
+区画の割り付けは README.md の「カタログ」。温暖側は x=8〜、降雪側は同じ配置を x+512（土台 flat_1024_left_3 の降雪側は、x≥512 の高さ 8 の台地。塗らなくても雪になる。#696）。
 Squirrel のコードは長くなるので、MCP のクライアントの関数を直接呼び、棚の 1 マスずつ別の呼び出しで流す。
 """
 import argparse
@@ -39,11 +39,11 @@ local report = "";
 function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function wy(n) { local d = way_desc_x(n); if (!d.is_valid()) { report += "missing way " + n + "\n"; return null; } return d; }
 function wo(n) { local d = wayobj_desc_x(n); if (!d.is_valid()) { report += "missing wayobj " + n + "\n"; return null; } return d; }
-local SNOW = %(snow)d;
 local OX = %(ox)d, OY = %(oy)d;
-function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
-function snow_fix(x0, y0, x1, y1) { if (SNOW) report += r("snow", command_x(tool_set_climate).work(pl, c(x0, y0), c(x1, y1), "7")); }
-function set_slope(x, y, z, s) { local e = command_x.set_slope(pl, c(x, y, z), s); if (e == null && SNOW) snow_fix(x - 1, y - 1, x + 1, y + 1); return e; }
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
+function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
+function set_slope(x, y, z, s) { return command_x.set_slope(pl, c(x, y, z), s); }
 // 東西の直線 (0..n, y=4) に way を敷き、壁 wl（null なら無し）を重ねる。z は壁の高さ（高架は 2）。pier があれば真下に橋脚の way
 function line(w, wall, n = 10, z = 0, pier = null, y = 4) {
   if (w == null) return;
@@ -88,7 +88,7 @@ report += r("tunnel", command_x(tool_build_tunnel).work(pl, c(2, 4), "%(tunnel)s
 local inner = c(4, 4);
 local u = wy("%(way)s");
 local wt = u == null ? wt_rail : u.get_waytype();
-local w = square_x(inner.x, inner.y).get_tile_at_height(0).get_way(wt);
+local w = square_x(inner.x, inner.y).get_tile_at_height(gz(inner.x)).get_way(wt);
 if (w == null || w.get_desc().get_name() != "%(way)s") report += "tunnel %(tunnel)s has no %(way)s\n";
 local d = wy(wt == wt_road ? "%(road)s" : "%(rail)s");
 if (d != null) {
@@ -228,6 +228,7 @@ def reuse_code(nut, ox, oy, snow, repl):
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), nut), encoding="utf-8").read()
     sx = SNOW_DX if snow else 0
     src = re.sub(r"^local ORIGINS = \[\[.*?\]\];", "local ORIGINS = [[%d, %d]];" % (ox + sx, oy), src, flags=re.M)
+    # crossing_sample.nut の SNOW は「区画 M を敷かない原点の番号」（降雪側の 1 つ目 = 0 なら敷かない）
     src = re.sub(r"^local SNOW = \d+;", "local SNOW = %d;" % (0 if snow else 9), src, flags=re.M)
     src = re.sub(r"^local OX = \d+;", "local OX = %d;" % (ox + sx), src, flags=re.M)
     src = re.sub(r"^local OY = \d+;", "local OY = %d;" % oy, src, flags=re.M)
@@ -326,21 +327,6 @@ def coverage():
     return missing
 
 
-def position_snow():
-    """降雪に塗るかを置き場所（OX の大小）で決めている見本の行。見本は「local SNOW = 9;」を書き換える側が 0 にしたときだけ塗る
-    （置き場所で決めると、カタログの温暖側を置く場所が縛られ、置いた所で雪になる。#392・#398・#373）"""
-    here = os.path.dirname(os.path.abspath(__file__))
-    out = []
-    for f in sorted(os.listdir(here)):
-        if not f.endswith(".nut"):
-            continue
-        with open(os.path.join(here, f), encoding="utf-8") as fp:
-            for i, line in enumerate(fp, 1):
-                if re.search(r"\bOX\s*[<>]=?\s*\d|\d\s*[<>]=?\s*OX\b", line.split("//")[0]):
-                    out.append("%s:%d: %s" % (f, i, line.strip()))
-    return out
-
-
 def draw_map(path, scale=1.5):
     """区画の見取り図（1 マス = scale px。左が温暖側、右が降雪側）を PNG に書く"""
     from PIL import Image, ImageDraw, ImageFont
@@ -433,7 +419,7 @@ def main():
     ap.add_argument("--side", default="both", choices=["both", "temperate", "snow"])
     ap.add_argument("--map", help="区画の見取り図の PNG を書く")
     ap.add_argument("--list", action="store_true")
-    ap.add_argument("--coverage", action="store_true", help="src/ の名前が棚に出てこないものを数え、雪を置き場所で決める見本が無いかを見る")
+    ap.add_argument("--coverage", action="store_true", help="src/ の名前が棚に出てこないものを数える")
     a = ap.parse_args()
     if a.self_test:
         self_test()
@@ -447,11 +433,7 @@ def main():
         for k, n in miss:
             print("[missing]", k, n)
         print("not placed:", len(miss), "/", len(src_names()))
-        by_pos = position_snow()
-        for line in by_pos:
-            print("[snow by position]", line)
-        print("snow by position:", len(by_pos))
-        return 1 if miss or by_pos else 0
+        return 1 if miss else 0
     if a.list:
         for name, (y, cells) in bs.items():
             for i, (cn, _) in enumerate(cells):
@@ -468,7 +450,7 @@ def main():
                 continue
             for i, (cn, body) in enumerate(cells):
                 ox = X0 + i * PITCH + (SNOW_DX if side == "snow" else 0)
-                code = compact((PRELUDE % {"snow": 1 if side == "snow" else 0, "ox": ox, "oy": y}) + body + "\nsnow_fix(-1, 0, 13, 8);\nreturn report;")
+                code = compact((PRELUDE % {"ox": ox, "oy": y}) + body + "\nreturn report;")
                 out = run_squirrel(m, a.port, code)
                 ok = '"result":""' in out or out.strip() in ('{"result":""}', "")
                 if not ok:

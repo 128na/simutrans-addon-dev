@@ -5,6 +5,7 @@
 # <出力>/<iss|ami>_temperate_<場所>.png ができる。ZOOM（既定 3）。ゲームは work/g1r_game/<PORT>/ の写しで、終わると閉じる。
 SIDE=${1:?iss か ami}; OUT=${2:?出力フォルダ}
 export PORT=${PORT:?PORT}
+SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
 source "$(dirname "$0")/game_lib.sh"
 WORK="work/g1r_game/$PORT"
 REFS=$(cd "$(dirname "$0")" && git rev-parse --path-format=absolute --git-common-dir 2> /dev/null | xargs dirname | xargs dirname)/refs

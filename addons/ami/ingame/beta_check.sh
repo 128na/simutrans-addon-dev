@@ -18,6 +18,7 @@ import build
 print(' '.join('dist/' + k for k in build.KINDS if k != build.OLD_PAK))
 ")}
 NUT=ingame/beta_check.nut
+SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/beta_game/$PORT"
 [ -n "$PAKS" ] || { echo "[beta] PAKS が空（既定の組み立てに失敗した）"; exit 1; }

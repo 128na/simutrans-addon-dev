@@ -1,4 +1,4 @@
-// AMI の懸垂式モノレールの見本（#116）。ingame/game.sh で flat_512_left_v64.sve に流す（降雪側は OX=276 SNOW=1 を渡す。敷いた後に一帯を降雪に塗る）。
+// AMI の懸垂式モノレールの見本（#116）。ingame/game.sh で flat_1024_left_3.sve に流す（降雪側は OX=532 を渡す。高さ 8 の台地で雪になる）。
 // 区画（原点 (OX,OY) から。版ごとに y を 12 ずつずらす。i は版の番号 0〜2 = front・center・back）:
 //   G 地上の版（y = 12i）: 直線 南北 (2,y)-(2,y+6)・東西 (4,y+3)-(12,y+3)、L 字 (14,y)-(20,y)-(20,y+6)、T字 (17,y)-(17,y+4)、斜め (24,y)-(30,y+6)
 //   E 高架の版（y = 36 + 12i）: G と同じ並び
@@ -16,12 +16,13 @@ local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。
 function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
 local OX = 20;
 local OY = 24;
-local SNOW = 9;  // 0 で区画を降雪に塗る（game.sh の SNOW=1・sample_parallel.sh、catalog.py の降雪側が書き換える）
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local report = "";
 local checks = "";
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
-function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
+function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
 function wd(n) { local d = wdx(n); if (!d.is_valid()) { report += n + " desc=[missing]\n"; return null; } return d; }
 function way(tag, d, x0, y0, x1, y1) { if (d != null) report += r(tag, command_x.build_way(pl, c(x0, y0), c(x1, y1), d, true)); }
 local VARIANTS = ["front", "center", "back"];
@@ -102,7 +103,7 @@ foreach (e in vehicle_desc_x.get_available_vehicles(wt_monorail)) {
 if (vset == null) foreach (e in vehicle_desc_x.get_available_vehicles(wt_monorail)) if (vset == null && e.can_be_first() && e.can_be_last() && !e.needs_electrification()) vset = e;
 if (vset == null || depot == null) report += "V vehicle=[none:" + vnames + "]\n";
 else {
-  local d = depot_x(OX + 1, OY + 92, 0);
+  local d = depot_x(OX + 1, OY + 92, gz(OX + 1));
   local ok = d.append_vehicle(pl, convoy_x(0), vset);
   if (ok != true) report += r("V append", ok);
   local list = d.get_convoy_list();
@@ -119,7 +120,7 @@ else {
 // [check]: タイルの way の名前と向き（ribi。北 1・東 2・南 4・西 8）
 function expect(tag, x, y, z, want_name, want_dirs) {
   local s = square_x(OX + x, OY + y);
-  local t = z == 0 ? s.get_ground_tile() : s.get_tile_at_height(z);
+  local t = z == 0 ? s.get_ground_tile() : s.get_tile_at_height(z + gz(OX + x));
   local w = t == null ? null : t.get_way(wt_monorail);
   local got = w == null ? "-" : w.get_desc().get_name() + " " + w.get_dirs();
   checks += "[check] " + tag + " (" + x + "," + y + "," + z + ")=" + got + "\n";
@@ -141,7 +142,7 @@ report += expect("S ramp", 2, 83, 0, "ami_monorail_suspended_center", 5);
 // 電化: タイルの way-object の名前
 function expect_obj(tag, x, y, z, want) {
   local s = square_x(OX + x, OY + y);
-  local t = z == 0 ? s.get_ground_tile() : s.get_tile_at_height(z);
+  local t = z == 0 ? s.get_ground_tile() : s.get_tile_at_height(z + gz(OX + x));
   local o = t == null ? null : t.find_object(mo_wayobj);
   local got = o == null ? "-" : o.get_desc().get_name();
   checks += "[check] " + tag + " (" + x + "," + y + "," + z + ")=" + got + "\n";
@@ -154,7 +155,5 @@ report += expect_obj("E power ew", 8, 51, 2, "ami_monorail_suspended_power");
 report += expect_obj("S power", 2, 84, 1, "ami_monorail_suspended_power");
 report += expect_obj("W power L", 20, 102, 0, "ami_monorail_power");
 report += expect_obj("W power elev", 8, 111, 2, "ami_monorail_power");
-if (SNOW == 0)
-  report += r("climate", command_x(tool_set_climate).work(pl, c(-2, -6), c(34, 114), "7"));
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

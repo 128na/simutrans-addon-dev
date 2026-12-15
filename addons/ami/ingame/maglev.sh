@@ -5,7 +5,7 @@
 # リポジトリにも GAME_DIR にも置かない）。敷いた後はゲームを開いたままにする（撮るのは CAPTURE=1）。
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47500 EXTRA_PAKS="test.pak" bash ingame/maglev.sh  … 起動して敷く
-#   PORT=47500 SNOW=1 bash ingame/maglev.sh                         … 動いているゲームの降雪側（x+256）に同じ見本を敷く
+#   PORT=47500 SNOW=1 bash ingame/maglev.sh                         … 動いているゲームの降雪側（x+512 の台地）に同じ見本を敷く
 #   PORT=47500 CAPTURE=1 OUT=work/maglev/shots bash ingame/maglev.sh  … 区画ごとに撮る（SNOW=1 を足すと降雪側。名前の先頭に snow_）
 #   PORT=47500 STOP=1 bash ingame/maglev.sh                         … 閉じて写しを消す
 # ZOOM は gui.set_zoom の値（3 が等倍）。ONLY に撮る所の名前（空白区切り）を渡すと、それだけ撮る

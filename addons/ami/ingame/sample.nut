@@ -1,8 +1,8 @@
 // AMI の見本: 絵を作った way の絵を、周りのタイルとつながった形で全部出す（全方位・分岐・近い斜め・坂・雪）。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷く。降雪側は敷いた後に一帯を降雪に塗り直す
-// （土地を上げたタイルは温暖に変わり、坂の道が雪の絵にならないため。docs/reference/way-addon.md の 8.2）。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、
+// 高さで雪になる（地形を変えても雪のまま。塗り直しは要らない）。
 // way は WAYS の順に、SPACING タイルずつ南へずらして 1 本ずつ敷く。名札（ASCII）付き。見つからない way は失敗として報告する（TRACK には dat と pak を作った軌道の way だけを指定する）。
-// 使い方: ゲームを -mcp-port 47123 で起動し、flat_512_left_v64 を開いて
+// 使い方: ゲームを -mcp-port 47123 で起動し、flat_1024_left_3 を開いて
 //   python <mcp_client.py> --port 47123 --timeout 300 --run-squirrel "$(cat ingame/sample.nut)"
 // 返り値の先頭が ok なら全部敷けた。失敗した所は「名前 場所=[…]」で続く。最後に確かめた値（[check] の行）が続く。
 //
@@ -70,7 +70,6 @@ foreach (v in VARIANTS) {
   CATENARY.append([TRACK + "_base_" + v, WALL + v + "_catenary"]);
   ELEVATED.append([TRACK + "_elev_" + v, WALL + v]);
 }
-local W_AREA = [24, 18];  // 区画 W の大きさ（降雪の塗り直しに使う）
 // 橋脚の way。ELEV_DX は地上の区画からの東へのずらし
 local PIER = TRACK.find("_old") != null ? "ami_pier_rail_old" : "ami_pier_rail";  // 旧描画位置（#26）は旧用の橋脚
 local PIER_GATE = PIER + "_gate";
@@ -79,16 +78,15 @@ local GATE_ONLY = false;
 local BRIDGE = TRACK + "_bridge";
 local TUNNEL = TRACK + "_tunnel";
 local BT_DY = 130;
-local BT_AREA = [32, 62];  // 区画の大きさ（降雪の塗り直しに使う）
 local BT_ONLY = false;
 // 区画 R に敷く道路（pak128 の 50 km/h の道路）
 local ROAD = "Road_050";
 local ELEV_DX = 80;
 local ELEV_UP = 2;       // 高架の床の高さ（段。pak128 の既定）
-local ORIGINS = [[20, 20], [276, 20]];
-local SNOW = 1;          // ORIGINS の何番目を降雪に塗り直すか
+local ORIGINS = [[20, 20], [532, 20]];
 local SPACING = 30;
-local AREA = [64, 27];   // 区画の大きさ（降雪の塗り直しに使う）
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
 local report = "";
@@ -96,13 +94,11 @@ local checks = "";
 local elec_spots = [];   // 電化を確かめるタイル（[壁の名前, x, y, z]。架線つきの区画。z は高架なら ELEV_UP、地上は 0）
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
 // 高架の区画を敷く間だけ、z を ELEV_UP にし、pier に橋脚の way を入れる（way-object は高架の高さの座標で敷く。地面の座標では敷けない）
-local mode = {z = 0, pier = null, snow = false};
+local mode = {z = 0, pier = null};
 function up(p) { return coord3d(p.x, p.y, p.z + mode.z); }
-// 地形を変える。変えたタイルの気候は元に戻り、最後の塗り直しでは高架の way の絵が替わらないので、降雪の区画ではその場で塗り直す
+// 地形を変える
 function set_slope_kept(p, s) {
-  local e = command_x.set_slope(pl, p, s);
-  if (e == null && mode.snow) e = command_x(tool_set_climate).work(pl, coord3d(p.x - 1, p.y - 1, 0), coord3d(p.x + 1, p.y + 1, 0), "7");
-  return e;
+  return command_x.set_slope(pl, p, s);
 }
 // way を a から b へ敷き、壁の way-object（wo。null なら無し）を同じ経路に重ねる。高架なら真下の地面に橋脚の way も敷く
 function way2(w, wo, a, b) {
@@ -114,8 +110,8 @@ function way2(w, wo, a, b) {
 function stair(w, x, y, n, dy, wo = null) {
   local e = null;
   for (local k = 0; k < n; k++) {
-    local a = way2(w, wo, coord3d(x + k, y + k * dy, 0), coord3d(x + k, y + (k + 1) * dy, 0));
-    local b = way2(w, wo, coord3d(x + k, y + (k + 1) * dy, 0), coord3d(x + k + 1, y + (k + 1) * dy, 0));
+    local a = way2(w, wo, coord3d(x + k, y + k * dy, gz(x + k)), coord3d(x + k, y + (k + 1) * dy, gz(x + k)));
+    local b = way2(w, wo, coord3d(x + k, y + (k + 1) * dy, gz(x + k)), coord3d(x + k + 1, y + (k + 1) * dy, gz(x + k + 1)));
     if (a != null) e = a;
     if (b != null) e = b;
   }
@@ -125,15 +121,15 @@ function stair(w, x, y, n, dy, wo = null) {
 function stair_wo(wo, x, y, n, dy) {
   local e = null;
   for (local k = 0; k < n; k++) {
-    local a = command_x.build_wayobj(pl, coord3d(x + k, y + k * dy, mode.z), coord3d(x + k, y + (k + 1) * dy, mode.z), wo);
-    local b = command_x.build_wayobj(pl, coord3d(x + k, y + (k + 1) * dy, mode.z), coord3d(x + k + 1, y + (k + 1) * dy, mode.z), wo);
+    local a = command_x.build_wayobj(pl, coord3d(x + k, y + k * dy, mode.z + gz(x + k)), coord3d(x + k, y + (k + 1) * dy, mode.z + gz(x + k)), wo);
+    local b = command_x.build_wayobj(pl, coord3d(x + k, y + (k + 1) * dy, mode.z + gz(x + k)), coord3d(x + k + 1, y + (k + 1) * dy, mode.z + gz(x + k + 1)), wo);
     if (a != null) e = a;
     if (b != null) e = b;
   }
   return e;
 }
 // 高さ z の地面か高架のタイル（z=0 は地面のタイル）
-function tile(x, y, z = 0) { return z == 0 ? square_x(x, y).get_ground_tile() : square_x(x, y).get_tile_at_height(z); }
+function tile(x, y, z = 0) { return z == 0 ? square_x(x, y).get_ground_tile() : square_x(x, y).get_tile_at_height(z + gz(x)); }
 // タイルの way と壁の名前（[check] の行に出す）。(2) は way が 2 本（近い斜めの分け合うタイル）。z は高架の高さ。
 // 高架なら、真下の地面の橋脚の way の名前を / の後ろに出す（(2) は橋脚の way が 2 本）
 function names(x, y, z = 0) {
@@ -166,7 +162,7 @@ function lay(name, wall, ox, oy) {
     if (!wo.is_valid()) return wall + " desc=[missing]\n";
   }
   local is_base = name.find("_base_") != null || name.find("_elev_") != null;  // 近い斜めの絵を持たない（区画 G を敷かない）
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local line = function(x0, y0, x1, y1) { return way2(w, wo, c(x0, y0), c(x1, y1)); };
   local s = r(name + " label", marker.work(pl, c(0, -2), name));
   // A・F
@@ -239,7 +235,7 @@ function lay_pairs(ox, oy, suffix = "", kind = "base") {
     od[v] <- wodx(WALL + v + suffix);
     if (!od[v].is_valid()) return WALL + v + suffix + " desc=[missing]\n";
   }
-  local c = function(x, y) { return coord3d(ox + x, oy + y, 0); };
+  local c = function(x, y) { return coord3d(ox + x, oy + y, gz(ox + x)); };
   local way = function(v, x0, y0, x1, y1) { return way2(wd[v], null, c(x0, y0), c(x1, y1)); };
   local obj = function(v, x0, y0, x1, y1) { return command_x.build_wayobj(pl, up(c(x0, y0)), up(c(x1, y1)), od[v]); };
   local tag = (kind == "elev" ? "WV" : "W") + (suffix == "" ? "" : "E");
@@ -289,7 +285,7 @@ function lay_pairs(ox, oy, suffix = "", kind = "base") {
 function lay_join(ox, oy) {
   local e = wdx(TRACK + "_elev_single"), g = wdx(TRACK + "_base_single");
   local wo = wodx(WALL + "single"), p = wdx(PIER);
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local s = r("J label", marker.work(pl, c(0, -2), "elevated <-> ground"));
   for (local x = 8; x <= 12; x++)
     for (local y = 0; y <= 6; y++)
@@ -310,7 +306,7 @@ function lay_join(ox, oy) {
 function lay_roads(ox, oy) {
   local e = wdx(ELEVATED[0][0]), wo = wodx(ELEVATED[0][1]);
   local rd = wdx(ROAD);  // 無い名前でも null にならない（使うと失敗する）ので、pak128 にある名前を書く
-  local c = function(x, y) { return coord3d(ox + x, oy + y, 0); };
+  local c = function(x, y) { return coord3d(ox + x, oy + y, gz(ox + x)); };
   local s = r("R label", marker.work(pl, c(0, -3), "gate piers + road (" + rd.get_name() + ")"));
   s += r("R1 elev", way2(e, wo, c(2, 0), c(2, 10)));
   s += r("R1 road", command_x.build_way(pl, c(2, 0), c(2, 10), rd, true));
@@ -352,7 +348,7 @@ function lay_bt(bx, by) {
     od[v] <- wodx(WALL + v);
   }
   local ws = wodx(WALL + "single_catenary"), ev = wdx(ELEVATED[0][0]), pr = wdx(PIER);
-  local c = function(x, y, z = 0) { return coord3d(bx + x, by + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(bx + x, by + y, z + gz(bx + x)); };
   local s = r("BT label", marker.work(pl, c(0, -2), "bridge + tunnel"));
   // way を a から b へ敷き、壁を重ねる（橋は先に架けておく。way は橋の上も通して 1 本で敷く）
   local wl = function(v, a, b, wo = null) {
@@ -437,7 +433,7 @@ function lay_bt(bx, by) {
 }
 // 高さ z のタイル（橋の床・トンネルの中）の way（d の後ろは向き。東西につながると 10、南北は 5）・壁と、橋か坑口・トンネルか
 function bt_names(x, y, z) {
-  local t = square_x(x, y).get_tile_at_height(z);
+  local t = square_x(x, y).get_tile_at_height(z + gz(x));
   if (t == null) return "(no tile at z=" + z + ")";
   local w = t.get_way(wt_rail), o = t.find_object(mo_wayobj);
   return (w == null ? "-" : w.get_desc().get_name() + " d" + w.get_dirs()) + "+" + (o == null ? "-" : o.get_desc().get_name())
@@ -446,12 +442,9 @@ function bt_names(x, y, z) {
 
 if (GATE_ONLY) ORIGINS = [ORIGINS[0]];
 foreach (n, o in ORIGINS) {
-  mode.snow = n == SNOW;
   if (GATE_ONLY) { report += lay_gate(o[0] + 2 * ELEV_DX, o[1]); continue; }
   if (BT_ONLY) {
     report += lay_bt(o[0] + 2 * ELEV_DX, o[1] + BT_DY);
-    if (n == SNOW) report += r("climate bt", command_x(tool_set_climate).work(pl, coord3d(o[0] + 2 * ELEV_DX - 2, o[1] + BT_DY - 3, 0),
-                                                coord3d(o[0] + 2 * ELEV_DX + BT_AREA[0], o[1] + BT_DY + BT_AREA[1], 0), "7"));
     continue;
   }
   foreach (i, name in WAYS) report += lay(name, null, o[0], o[1] + i * SPACING);
@@ -479,16 +472,6 @@ foreach (n, o in ORIGINS) {
   report += lay_join(ex, vy + 3 * SPACING);
   report += lay_gate(o[0] + 2 * ELEV_DX, o[1]);
   report += lay_bt(o[0] + 2 * ELEV_DX, o[1] + BT_DY);
-  if (n == SNOW) {
-    local y1 = wey + W_AREA[1];
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 2, o[1] - 3, 0), coord3d(o[0] + AREA[0], y1, 0), "7"));
-    report += r("climate elev", command_x(tool_set_climate).work(pl, coord3d(ex - 2, o[1] - 3, 0),
-                                                                   coord3d(ex + AREA[0], vy + 3 * SPACING + 14, 0), "7"));
-    report += r("climate gate", command_x(tool_set_climate).work(pl, coord3d(ex + ELEV_DX - 2, o[1] - 3, 0),
-                                                                   coord3d(ex + ELEV_DX + AREA[0], o[1] + 3 * SPACING + 16, 0), "7"));
-    report += r("climate bt", command_x(tool_set_climate).work(pl, coord3d(ex + ELEV_DX - 2, o[1] + BT_DY - 3, 0),
-                                                                 coord3d(ex + ELEV_DX + BT_AREA[0], o[1] + BT_DY + BT_AREA[1], 0), "7"));
-  }
 }
 foreach (e in elec_spots) checks += "[check] " + e[0] + " (" + e[1] + "," + e[2] + (e[3] ? ",z=" + e[3] : "") + ") " + names(e[1], e[2], e[3]) + "\n";
 checks += "[check] pin tool=" + (pin != null) + "\n";

@@ -1,7 +1,7 @@
 // AMI の道路の見本（交差点の組み合わせ）: 道路を何本か隣り合わせに並べた「多車線」どうしの交差点で、本体が十字のタイルにどの絵を選ぶかを見る。
 // OTRP v64 の本体は、多車線の交差点（4×2・4×4・6×6・T4x2・T4x4）の十字を標準の十字の絵にする（KUTA 流の決まりは無くなった: teamhimeh/simutrans#816）。
 // AMI の道路は分岐の絵（switch 画像 1・2）を dat に持つ（ami_dat.py の ROAD_SWITCH_IMAGES、#46）が、十字はどれも通常の十字、T字は通常の T字になるはず。
-// 検証用の flat_512_left_v64.sve の温暖側 (20,20) に敷く。道路は ROADS の順に、SPACING タイルずつ南へずらして 1 種ずつ。
+// 検証用の flat_1024_left_3.sve の温暖側 (20,20) に敷く。道路は ROADS の順に、SPACING タイルずつ南へずらして 1 種ずつ。
 // 使い方（アドオンのディレクトリで）: sample_check.sh・sample_parallel.sh に NUT=ingame/road_junction_sample.nut を付ける
 // （撮る場所は sample_spots.sh の JUNCTION_SPOTS）。返り値の先頭が ok なら全部敷けた。最後に確かめた値（[check] の行）が続く。
 //
@@ -18,6 +18,8 @@ local ROADS = ["ami_road_local", "ami_road_general", "ami_road_trunk", "ami_road
 local SUFFIX = "";
 function wdx(n) { return way_desc_x(n.find("ami_") == 0 ? n + SUFFIX : n); }
 local ORIGINS = [[20, 20]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local SPACING = 22;
 local COMBOS = [[2, 1], [1, 2], [3, 1], [1, 3], [2, 2], [2, 3], [3, 2], [3, 3]];
 local TEES = [[2, 1], [2, 2]];
@@ -37,7 +39,7 @@ local PINS = [["nse", "ns", 1, 0], ["new", "ew", 0, -1], ["nsw", "ns", -1, 0], [
 function lay(name, ox, oy) {
   local w = wdx(name);
   if (!w.is_valid()) return name + " desc=[missing]\n";
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local line = function(x0, y0, x1, y1) { return command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true); };
   local s = r(name + " label", marker.work(pl, c(0, -2), name));
   foreach (k, cb in COMBOS) {

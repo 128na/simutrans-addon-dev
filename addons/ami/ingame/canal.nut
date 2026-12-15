@@ -3,17 +3,16 @@
 //   G（y +0〜+9）: 車庫（運河が東へ出る）と、角 4 つの輪（車庫の口が T字）・十字（北は行き止まり）・斜め・行き止まり。船は輪を回る
 //   S（y +12〜+18）: 坂（丘を 1 段と 2 段上げ、南北・東西に運河を通す）
 //   C（x +16〜、y +12〜+18）: 近い斜め（1 タイルずらして並べた斜め 2 本。分け合うタイルが十字）
-// 降雪側（x=256〜）に敷くときは canal.sh が OX に 256 を足し、敷いた後に一帯を降雪に塗る。
+// 降雪側（x=512〜。flat_1024_left_3 の高さ 8 の台地）に敷くときは canal.sh が OX に 512 を足す。
 // 返り値: 失敗した所と、船の名前（[v] の行）・確かめの行（[check]）
-// SNOW: 0 なら敷いた後に一帯を降雪に塗る（catalog.py の流用の決まりと同じ。9 は塗らない）。以前は OX >= 256 で決めていたので、
-// カタログの温暖側（x=416）の運河も降雪に塗られた（#197）
-local SNOW = 9;
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local OX = 20;
 local OY = 20;
 local pl = player_x(0);
 local report = "";
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
-function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
+function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
 local W = way_desc_x("ami_canal");
 function way(tag, a, b) { r(tag, command_x.build_way(pl, a, b, W, true)); }
 function set_slope_kept(p, s) { return command_x.set_slope(pl, p, s); }
@@ -59,7 +58,7 @@ foreach (e in vehicle_desc_x.get_available_vehicles(wt_water)) if (ship == null 
 if (ship == null) {
   report += "no ship\n";
 } else {
-  local d = depot_x(OX + 1, OY + 2, 0);
+  local d = depot_x(OX + 1, OY + 2, gz(OX + 1));
   d.append_vehicle(pl, convoy_x(0), ship);
   local list = d.get_convoy_list();
   local cnv = list[list.len() - 1];
@@ -67,6 +66,5 @@ if (ship == null) {
   r("start", d.start_convoy(pl, cnv));
   report += "[v] " + ship.get_name() + "\n";
 }
-if (SNOW == 0) r("climate", command_x(tool_set_climate).work(pl, c(-2, -2), c(32, 24), "7"));
 gui.close_all_windows();
 return report;

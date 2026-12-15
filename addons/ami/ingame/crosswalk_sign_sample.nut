@@ -1,5 +1,5 @@
 // AMI の路面の横断歩道の標識の見本（#162）: 両方向と一方通行を、南北・東西の一般道路（ami_road_general）に置く。
-// 検証用の flat_512_left_v64.sve（左側通行）に、温暖側 (20,24) と降雪側 (276,24) へ同じ並びで置く。降雪側は置いた後に一帯を降雪に塗り直す。
+// 検証用の flat_1024_left_3.sve（左側通行）に、温暖側 (20,24) と降雪側 (532,24)（高さ 8 の台地で雪になる）へ同じ並びで置く。
 // 使い方は roadsign_sample.nut と同じ（sample_parallel.sh に NUT・SPOTS・SAVE を渡して撮る）。
 // 区画（原点 (ox,oy) から。標識の位置は道路の中ほど）:
 //   A 南北の両方向 (2,0)-(2,6) の (2,3)、B 東西の両方向 (10,3)-(16,3) の (13,3)
@@ -8,9 +8,9 @@
 local TWO = "ami_sign_crosswalk";
 local ONE = "ami_sign_crosswalk_one_way";
 local ROAD = "ami_road_general";
-local ORIGINS = [[20, 24], [276, 24]];
-local SNOW = 1;
-local AREA = [20, 20];
+local ORIGINS = [[20, 24], [532, 24]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
 local report = "";
@@ -23,7 +23,7 @@ function lay(ox, oy) {
   local desc = {};
   foreach (d in sign_desc_x.get_available_signs(wt_road)) desc[d.get_name()] <- d;
   foreach (n in [TWO, ONE]) if (!(n in desc)) return n + " desc=[missing]\n";
-  local c = function(x, y) { return coord3d(ox + x, oy + y, 0); };
+  local c = function(x, y) { return coord3d(ox + x, oy + y, gz(ox + x)); };
   local way = function(x0, y0, x1, y1) { return command_x.build_way(pl, c(x0, y0), c(x1, y1), road, true); };
   local sign = function(n, x, y, times = 1) {
     local e = null;
@@ -55,11 +55,8 @@ function lay(ox, oy) {
   return s;
 }
 
-foreach (n, o in ORIGINS) {
+foreach (o in ORIGINS) {
   report += lay(o[0], o[1]);
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 2, o[1] - 5, 0),
-                                                             coord3d(o[0] + AREA[0], o[1] + AREA[1], 0), "7"));
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

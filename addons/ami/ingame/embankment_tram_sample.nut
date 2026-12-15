@@ -1,4 +1,4 @@
-// AMI の盛土を、路面軌道で飾った道路・跨座式モノレールに重ねる見本（#565）。検証用の flat_512_left_v64.sve に、温暖側 (20,24)・降雪側 (276,24) へ同じ並びで敷く。
+// AMI の盛土を、路面軌道で飾った道路・跨座式モノレールに重ねる見本（#565）。検証用の flat_1024_left_3.sve に、温暖側 (20,24)・降雪側 (532,24。高さ 8 の台地で、高さで雪になる) へ同じ並びで敷く。
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/embankment_tram_sample.nut を付ける（撮る場所は sample_spots.sh の EMBANKMENT_TRAM_SPOTS）。
 // 返り値の先頭が ok なら全部敷けて、[check] の値も期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。最後に確かめた値（[check] の行）が続く。
 //
@@ -11,9 +11,9 @@ local BACK = "ami_embankment_back";
 local ROAD = "ami_road_general";
 local TRAM = "ami_tram";
 local MONO = "ami_monorail_straddle";
-local ORIGINS = [[20, 24], [276, 24]];
-local SNOW = 1;
-local AREA = [30, 20];
+local ORIGINS = [[20, 24], [532, 24]];
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
 local report = "";
@@ -23,13 +23,13 @@ function nm(x, y, wt) { local w = square_x(x, y).get_ground_tile().get_way(wt); 
 
 local PROBE = false;  // 高架どうしの重ね・撤去の試し（見た目の見本では false にする。区画 Q の (3,2)-(4,2) と (10,2) が変わる）
 local ELEV_UP = 2;  // 高架のタイルの高さ（地面の 2 段上。embankment_sample.nut と同じ）
-function elev_name(x, y) { local t = square_x(x, y).get_tile_at_height(ELEV_UP); if (t == null) return "-"; local w = t.get_way(wt_monorail); return w == null ? "-" : w.get_desc().get_name(); }
+function elev_name(x, y) { local t = square_x(x, y).get_tile_at_height(ELEV_UP + gz(x)); if (t == null) return "-"; local w = t.get_way(wt_monorail); return w == null ? "-" : w.get_desc().get_name(); }
 
 function lay(ox, oy) {
   local fd = way_desc_x(FRONT), bd = way_desc_x(BACK), rd = way_desc_x(ROAD), td = way_desc_x(TRAM), md = way_desc_x(MONO);
   foreach (n, d in {front = fd, back = bd, road = rd, tram = td, mono = md})
     if (!d.is_valid()) return n + " desc=[missing]\n";
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local way = function(d, x0, y0, x1, y1) { return command_x.build_way(pl, c(x0, y0), c(x1, y1), d, true); };
   local stair = function(d, x, y, n) {
     local e = null;
@@ -74,10 +74,6 @@ function lay(ox, oy) {
 }
 
 foreach (n, o in ORIGINS) {
-  // 降雪側は、敷く前に降雪に塗る（高架の way の雪の絵は敷くときの気候で決まり、敷いた後に塗っても替わらない。#565）
-  if (n == SNOW)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 2, o[1] - 5, 0),
-                                                             coord3d(o[0] + AREA[0], o[1] + AREA[1], 0), "7"));
   report += lay(o[0], o[1]);
 }
 gui.close_all_windows();

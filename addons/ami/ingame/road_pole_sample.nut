@@ -1,4 +1,4 @@
-// AMI の道路の電柱の見本（#662）。ingame/game.sh で flat_512_left_v64.sve に流す（降雪側は OX=276 SNOW=1 を渡す。敷いた後に一帯を降雪に塗る）。
+// AMI の道路の電柱の見本（#662）。ingame/game.sh で flat_1024_left_3.sve に流す（降雪側は OX=532 を渡す。高さ 8 の台地で雪になる）。
 // 区画（原点 (OX,OY) から。道路は一般道路）:
 //   A 東西の直線 (2,2)-(16,2) に back、(2,6)-(16,6) に front
 //   B 南北の直線 (22,0)-(22,12) に back、(26,0)-(26,12) に front
@@ -8,12 +8,13 @@
 // 返り値の先頭が ok なら全部敷けて、[check] の期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く
 local OX = 20;
 local OY = 24;
-local SNOW = 9;  // 0 で区画を降雪に塗る（game.sh の SNOW=1、catalog.py の降雪側が書き換える）
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local report = "";
 local checks = "";
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
-function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z); }
+function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
 function wd(n) { local d = way_desc_x(n); if (!d.is_valid()) { report += n + " desc=[missing]\n"; return null; } return d; }
 local OBJS = {};
 foreach (d in wayobj_desc_x.get_available_wayobjs(wt_road)) OBJS[d.get_name()] <- d;
@@ -86,7 +87,5 @@ report += expect("B back", 22, 6, "ami_road_pole_back");
 report += expect("C diag", 31, 0, "ami_road_pole_back");
 report += expect("D X", 63, 13, "ami_road_pole_front");
 report += expect("E slope", 2, 19, "ami_road_pole_back");
-if (SNOW == 0)
-  report += r("climate", command_x(tool_set_climate).work(pl, c(-2, -6), c(90, 28), "7"));
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

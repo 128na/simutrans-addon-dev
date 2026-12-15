@@ -1,7 +1,7 @@
 // AMI の分岐の追加画像（ex 画像。Y字分岐 26〜29・三方分岐 31〜34）の見本。本体が ex 画像を自動で選ぶ線路・道路の形を敷き、
 // 選ばれた絵が、固定の道具で選んだ ex の絵と同じかを確かめる（#57。決まりは docs/reference/way-addon.md の 9.4）。
-// 検証用の flat_512_left_v64.sve に、温暖側 (OX, OY) と降雪側 (OX + 256, OY) の 2 か所へ同じ並びで敷き、降雪側は敷いた後に降雪に塗り直す。
-// 使い方（ゲームを -mcp-port で起動し、flat_512_left_v64 を開いて）: bash ingame/ex_check.sh（PORT を渡す）
+// 検証用の flat_1024_left_3.sve に、温暖側 (OX, OY) と降雪側 (OX + 512, OY) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、高さで雪になる（塗り直しは要らない）。
+// 使い方（ゲームを -mcp-port で起動し、flat_1024_left_3 を開いて）: bash ingame/ex_check.sh（PORT を渡す）
 //
 // WAYS の 1 組（[way, 重ねる way-object か null]）ごとに 40x36 の区画を、SPACING ずつ南へ敷く。区画の原点 (ox,oy) から:
 //   Y   y=4  の行: Y字分岐。根元（1 本側）が東・西・北・南の順に x=4 から 10 ずつ。T字の両隣が、そろって根元と反対の側へ曲がる  … 26〜29
@@ -19,7 +19,9 @@ local WAYS = [["ami_rail_ballast", null], ["ami_rail_concrete", null], ["ami_rai
 local OX = 150;
 local OY = 20;
 local SPACING = 40;
-local SNOW_DX = 256;
+local SNOW_DX = 512;
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 // 高架の床の高さ（段。sample.nut と同じ）
 local ELEV_UP = 2;
 local pl = player_x(0);
@@ -31,18 +33,18 @@ local pin = null;
 try { pin = command_x(tool_set_switch_image); } catch (e) { pin = null; }
 // 道路（名前が ami_road_ で始まる組）は wt_road で読む・固定する（#210）。ほかは wt_rail（路面軌道もこれで読めている）
 local G = { wt = wt_rail };
-function rail_at(x, y, z) { local t = z == 0 ? square_x(x, y).get_ground_tile() : square_x(x, y).get_tile_at_height(z); return t == null ? null : t.get_way(G.wt); }
+function rail_at(x, y, z) { local t = z == 0 ? square_x(x, y).get_ground_tile() : square_x(x, y).get_tile_at_height(z + gz(x)); return t == null ? null : t.get_way(G.wt); }
 function img(x, y, z) { local w = rail_at(x, y, z); return w == null ? -1 : w.get_image_id(); }
 // [名札, 根元の向き dx, dy, 固定の T字の列]
 local DIRS = [["E", 1, 0, 0], ["W", -1, 0, 1], ["N", 0, -1, 2], ["S", 0, 1, 3]];
 
 function lay(w, wo, ox, oy, z) {
   local s = "";
-  local c = function(x, y) { return coord3d(ox + x, oy + y, 0); };
+  local c = function(x, y) { return coord3d(ox + x, oy + y, gz(ox + x)); };
   local line = function(x0, y0, x1, y1) {
     local e = command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true);
     // way-object は way の乗る高さに敷く（高架は z = ELEV_UP。#85）
-    if (e == null && wo != null) e = command_x.build_wayobj(pl, coord3d(ox + x0, oy + y0, z), coord3d(ox + x1, oy + y1, z), wo);
+    if (e == null && wo != null) e = command_x.build_wayobj(pl, coord3d(ox + x0, oy + y0, z + gz(ox + x0)), coord3d(ox + x1, oy + y1, z + gz(ox + x1)), wo);
     return e;
   };
   // Y・3W: 両隣を先に 1 本で通してから根元と両隣の曲がりを足す（カーブになったタイルから 3 本目を足すと、つながりが崩れた）
@@ -74,7 +76,7 @@ function lay(w, wo, ox, oy, z) {
     local qx = 2 + 6 * 4;
     s += r("P ns", line(qx, py - 1, qx, py + 1));
     s += r("P ew", line(qx - 1, py, qx + 1, py));
-    if (pin != null && v != 0) for (local k = 0; k <= 4; k++) s += r("pin", pin.work(pl, coord3d(ox + 2 + 6 * k, oy + py, z), "" + G.wt + "," + v));
+    if (pin != null && v != 0) for (local k = 0; k <= 4; k++) s += r("pin", pin.work(pl, coord3d(ox + 2 + 6 * k, oy + py, z + gz(ox + 2 + 6 * k)), "" + G.wt + "," + v));
     s += r("label", marker.work(pl, c(0, py - 2), v == 0 ? "plain" : "pin " + v));
   }
   return s;
@@ -107,9 +109,8 @@ foreach (i, pair in WAYS) {
   foreach (snow in [false, true]) {
     local ox = OX + (snow ? SNOW_DX : 0);
     local oy = OY + i * SPACING;
-    report += r(pair[0] + " label", marker.work(pl, coord3d(ox, oy - 2, 0), pair[0] + (pair[1] == null ? "" : " + " + pair[1])));
+    report += r(pair[0] + " label", marker.work(pl, coord3d(ox, oy - 2, gz(ox)), pair[0] + (pair[1] == null ? "" : " + " + pair[1])));
     report += lay(w, wo, ox, oy, z);
-    if (snow) report += r("climate", command_x(tool_set_climate).work(pl, coord3d(ox - 2, oy - 3, 0), coord3d(ox + 40, oy + SPACING - 4, 0), "7"));
     checks += check(pair[0] + (snow ? " snow" : "") + (z == 0 ? "" : " z=" + z), ox, oy, z);
   }
 }

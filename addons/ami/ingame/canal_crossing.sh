@@ -5,7 +5,7 @@
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47200 bash ingame/canal_crossing.sh > work/canal_crossing/launch.log
 #                                                  … 起動して温暖側に敷き、[check] の行を出す（出力はファイルへ。ゲームを閉じるまで管が閉じないため）
-#   PORT=47200 SNOW=1 bash ingame/canal_crossing.sh          … 動いているゲームの降雪側（x+256）に同じ見本を敷く
+#   PORT=47200 SNOW=1 bash ingame/canal_crossing.sh          … 動いているゲームの降雪側（x+512 の台地）に同じ見本を敷く
 #   PORT=47200 WATCH=480 bash ingame/canal_crossing.sh       … 480 秒、乗り物の位置を見張り、踏切のタイルを船と列車・車が通ったかを出す
 #                                                  （区画 H の船は端から端まで約 400 秒かかる。AMI の 14 か所でどちらかが通らなければ終了コード 1）
 #   PORT=47200 CAPTURE=open OUT=work/canal_crossing/shots bash ingame/canal_crossing.sh
@@ -18,8 +18,8 @@ PORT=${PORT:?PORT を指定する}
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/canal_crossing_game/$PORT"
 NUT=ingame/canal_crossing.nut
-OX=20; OY=20; CLIM=temperate; SNOWV=9
-[ "$SNOW" = 1 ] && { OX=$((OX + 256)); CLIM=snow; SNOWV=0; }
+OX=20; OY=20; CLIM=temperate
+[ "$SNOW" = 1 ] && { OX=$((OX + 512)); CLIM=snow; }
 NWAYS=7
 
 # 踏切のタイル: 名前 x y（原点からのずれ）
@@ -31,9 +31,9 @@ spots() {
 }
 
 squirrel() { $M --run-squirrel "$1" | sed 's/.*"result":"\(.*\)".*/\1/'; }
-run_nut() { $M --run-squirrel "$(sed -e "s/^local OX = 20;/local OX = $OX;/" -e "s/^local SNOW = 9;/local SNOW = $SNOWV;/" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")" --timeout 300; }
+run_nut() { $M --run-squirrel "$(sed -e "s/^local OX = 20;/local OX = $OX;/" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")" --timeout 300; }
 shoot() {  # $1=x $2=y $3=ファイル（飛んだ直後の 1 回目は前の場所の画面になることがあるので捨てる。crossing_sample.sh と同じ）
-  $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d($1,$2,0)); return 1;" > /dev/null 2>&1
+  $M --run-squirrel "$(jump_nut $1 $2 3)" > /dev/null 2>&1
   sleep "${SHOT_WAIT:-1}"
   $M --capture "$3" > /dev/null 2>&1
   sleep 1
@@ -54,7 +54,7 @@ if [ -n "$WATCH" ]; then
   done
   # AMI の 14 か所（M・W を除く）は、船と相手の乗り物の両方が通っていなければ NG（M は相手の乗り物を走らせない。W は歩道で船が通らない）
   ng=0
-  for ox in 20 276; do
+  for ox in 20 532; do
     while read -r name dx dy; do
       [ "$name" = W_0 ] && continue
       x=$((ox + dx)); y=$((OY + dy))
@@ -123,4 +123,4 @@ PAK=${PAK:-dist/ami.pak}
 GAME_TAG=canal_crossing
 game_start "$PAK=ami.pak" || exit 1
 run_nut
-$M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d($((OX + 5)), $((OY + 4)), 0)); return 1;" > /dev/null
+$M --run-squirrel "$(jump_nut $((OX + 5)) $((OY + 4)) 3)" > /dev/null

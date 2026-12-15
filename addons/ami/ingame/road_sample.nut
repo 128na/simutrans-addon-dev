@@ -1,7 +1,7 @@
 // AMI の道路の見本: 道路 3 種（ROADS）の通常の版の絵を、周りのタイルとつながった形で全部出す（全方位・分岐・近い斜め・坂・雪）。
 // 線路の見本（sample.nut）とは別のゲームで敷く（sample.nut は Windows のコマンドラインの長さの上限に近いので、道路の区画を足さない）。
-// 検証用の flat_512_left_v64.sve に、温暖側 (20,20) と降雪側 (276,20) の 2 か所へ同じ並びで敷く。降雪側は敷いた後に一帯を降雪に塗り直す
-// （土地を上げたタイルは温暖に変わり、坂の道が雪の絵にならないため。docs/reference/way-addon.md の 8.2）。
+// 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、
+// 高さで雪になる（地形を変えても雪のまま。塗り直しは要らない）。
 // 道路は ROADS の順に、SPACING タイルずつ南へずらして 1 種ずつ敷く。名札（ASCII）付き。見つからない way は失敗として報告する。
 // 使い方（アドオンのディレクトリで）: sample_check.sh・sample_parallel.sh に NUT=ingame/road_sample.nut を付ける（撮る場所は sample_spots.sh の ROAD_SPOTS）。
 // 絞る（#208）: game.sh に ROAD_NAMES="ami_road_expressway"（空白区切り）・CLIMATES="snow"（temperate・snow）を渡すと、その種類・気候だけ敷く（game.sh が下の ROADS・ORIGINS の行を置き換える。既定は全部）。
@@ -34,9 +34,10 @@ local SUFFIX = "";
 function wdx(n) { return way_desc_x(n.find("ami_") == 0 ? n + SUFFIX : n); }
 local SWITCH_IMAGES = true;  // dat に分岐の絵（switch 画像 1・2）があるか（ami_dat.py の ROAD_SWITCH_IMAGES と同じにする）
 local STANDARD = "Road_050";   // 区画 K でつなぐ pak128 標準の道路
-local ORIGINS = [[20, 20, 0], [276, 20, 1]];  // [x, y, 降雪か]。降雪は敷いた後に塗り直す
+local ORIGINS = [[20, 20, 0], [532, 20, 1]];  // [x, y, 降雪か]。降雪側は高さ 8 の台地
 local SPACING = 30;
-local AREA = [64, 27];   // 1 種の区画の大きさ（降雪の塗り直しに使う）
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
 local marker = command_x(tool_set_marker);
 local report = "";
@@ -46,8 +47,8 @@ function set_slope_kept(p, s) { return command_x.set_slope(pl, p, s); }
 function stair(w, x, y, n, dy) {
   local e = null;
   for (local k = 0; k < n; k++) {
-    local a = command_x.build_way(pl, coord3d(x + k, y + k * dy, 0), coord3d(x + k, y + (k + 1) * dy, 0), w, true);
-    local b = command_x.build_way(pl, coord3d(x + k, y + (k + 1) * dy, 0), coord3d(x + k + 1, y + (k + 1) * dy, 0), w, true);
+    local a = command_x.build_way(pl, coord3d(x + k, y + k * dy, gz(x + k)), coord3d(x + k, y + (k + 1) * dy, gz(x + k)), w, true);
+    local b = command_x.build_way(pl, coord3d(x + k, y + (k + 1) * dy, gz(x + k)), coord3d(x + k + 1, y + (k + 1) * dy, gz(x + k + 1)), w, true);
     if (a != null) e = a;
     if (b != null) e = b;
   }
@@ -64,7 +65,7 @@ local PINS = [["nse", "ns", 1, 0], ["new", "ew", 0, -1], ["nsw", "ns", -1, 0], [
 function lay(name, ox, oy) {
   local w = wdx(name);
   if (!w.is_valid()) return name + " desc=[missing]\n";
-  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z); };
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local line = function(x0, y0, x1, y1) { return command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true); };
   local s = r(name + " label", marker.work(pl, c(0, -2), name));
   // A・F
@@ -182,9 +183,6 @@ function lay(name, ox, oy) {
 
 foreach (n, o in ORIGINS) {
   foreach (i, name in ROADS) report += lay(name, o[0], o[1] + i * SPACING);
-  if (o[2] == 1)
-    report += r("climate", command_x(tool_set_climate).work(pl, coord3d(o[0] - 2, o[1] - 3, 0),
-                                                             coord3d(o[0] + AREA[0], o[1] + (ROADS.len() - 1) * SPACING + AREA[1], 0), "7"));
 }
 checks += "[check] pin tool=" + (pin != null) + "\n";
 if (pin == null) report += "pin tool=[none]\n";
