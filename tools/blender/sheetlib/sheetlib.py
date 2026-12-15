@@ -896,6 +896,7 @@ WALL_RISE = 11 * SCALE + max(0, math.ceil(max(WALL_H - 1.2, EXPWY_WALL_H - 1.1) 
 # （WALL_FRONT_ROW は tools/blender/sheet_rows.py の定義。dat を書く側も同じ物を読む）
 # その版の坂のセルで、壁をタイルの辺の外へ残す幅（高さのある部品の TALL_PAD の代わり）
 SLOPE_WALL_PAD = TALL_PAD * 2
+FLAT_FILL_H = 0.004  # 高架の分岐の絵で、道床を消した所に敷く薄い板の厚さ（#676）
 
 # datums: 基準面ごとの下げ幅（Datum(drop, ground)）。絵の基準位置は両方とも BALLAST_DY（地面の菱形より 1px 上 = 旧の位置）。
 # ground: 下げ幅のうち、地面の上での位置のずれにあたる px（datum_move）。新は道床の輪郭が地面の菱形の中心線より 1px 下
@@ -1121,8 +1122,9 @@ def _track_sheet(profile="new"):
         (3, 8): ("sew", [straight(W, E), arc_sw, arc_se], None),
         (3, 9): ("nsew", [straight(S, N), straight(W, E), arc_sw, arc_nw, arc_ne, arc_se], None),
     }
-    # 分岐の絵（OTRP の switch 画像。dat の image[nse1]〜image[nsew2]）: まくらぎとレールだけを、直線 + 片側のカーブにする。
-    # 道床・側壁・基盤は元の T字・十字と同じ（片側のカーブだけで組むと、カーブの内側に丸い壁が立ち、隣とつながらない）。
+    # 分岐の絵（OTRP の switch 画像。dat の image[nse1]〜image[nsew2]）: まくらぎとレールを、直線 + 片側のカーブにする。
+    # 道床（bed_fills の部品）も同じ経路の肩の幅だけにする（線路の無い向きに敷かない。#676）。側壁・基盤は元の T字・十字と同じ
+    # （片側のカーブだけで組むと、カーブの内側に丸い壁が立ち、隣とつながらない）。
     # 行 2 の列 10〜14 が「1」（本体の nw=false）、行 3 の列 10〜14 が「2」（nw=true）。並びは nse・new・nsw・sew・nsew。
     # どちらのカーブかは本体の weg_t::select_switch_image から: nse は東の隣が北西のカーブ（北へ分かれる）とき 2 で、
     # このタイルの中では南–東のカーブを通る。十字の 1 は北西–南東が直進（南西・北東のカーブ）、2 は北東–南西が直進
@@ -1148,9 +1150,9 @@ def _track_sheet(profile="new"):
                 jobs[(2 + k, 10 + col)] = (f"{base_name}{k + 1}", full, None, rails)
     # prof["ex_switches"]（無くてよい）: 分岐の追加画像（ex 画像。OTRP の絵の番号 26〜35。docs/reference/way-addon.md の 9.4）の走行面を描く。
     # dat のキーが無いので、AMI は別に作った pak から絵を継ぎ足す（addons/ami/pack/ex_graft.py）。並びは T字の nse・new・nsw・sew（根元が東・北・西・南）:
-    #   行 0 の列 10〜13: Y字分岐（26〜29）。T字のタイルに出る。走行面は根元と両隣をつなぐ 2 本のカーブだけ（直線なし）。道床・壁・基盤は T字のまま
+    #   行 0 の列 10〜13: Y字分岐（26〜29）。T字のタイルに出る。走行面は根元と両隣をつなぐ 2 本のカーブだけ（直線なし）。道床はその 2 本の肩の幅だけ（#676）、壁・基盤は T字のまま
     #   行 1 の列 10〜13: 三方分岐（31〜34）。十字のタイルに出る（番号は T字の枠）。走行面は根元を通る直線と、根元と両隣をつなぐ 2 本のカーブ。
-    #     道床・壁・基盤・持ち分は十字（T字で描くと 4 本目の腕がふさがる）
+    #     道床は 3 本の経路の肩の幅だけ（#676）、壁・基盤・持ち分は十字（T字で描くと 4 本目の腕がふさがる）
     # 十字の枠の 30・35 番は自動では使われないので描かない（dat では通常の十字のセルを指す）。セルの名前の最後の _ の後ろが元の T字・十字で、
     # つながる辺（exits_of）と手前/奥の向き（near_frame）はそこから決まる
     if prof.get("ex_switches"):
@@ -1259,29 +1261,32 @@ def _track_sheet(profile="new"):
                 # prof["tall_pad"]（無くてよい）: 高さのある部品を辺より長く残す余白（既定 TALL_PAD。跨座式の桁は 0.05: 角で端面が外へ出ないように。#375）
                 kw["tall_pad"] = prof["tall_pad"]
 
-            def build(ps, pths):
+            def build(ps, pths, fill=True):
+                # fill: True=凸包の埋めを足す、False=足さない、"flat"=埋めだけを、床の高さの薄い板にして返す（高架の分岐の絵。#676）
                 # diag_curves の斜めの部分は、斜めのセルと同じ幅・下げ幅で組む（同じ assemble の中で、経路ごとに変える）
                 # prof["diag_replace"]（無くてよい）: 斜めの部分だけ部品を差し替える（部品の名前 → 部品。ラダー軌道の分岐の側のまくらぎ。AMI #67）
                 opts = {i: (diag_widths, 2 if diag_of[id(p)] in ("diag_nw", "diag_se") else 1, prof.get("diag_replace", {}))
                         for i, p in enumerate(pths) if id(p) in diag_of}
-                out = assemble(ps, pths, prof["datums"], slope, **dict(kw, path_opts=opts or None))
+                out = [] if fill == "flat" else assemble(ps, pths, prof["datums"], slope, **dict(kw, path_opts=opts or None))
                 # prof["cell_fills"]（無くてよい）: セルの経路全部から作る部品。(部品, make) の組で、make(経路の一覧) が形（path, k → 形）か
                 # None を返す。部品の基準面の部品が ps にあるときだけ作る（分岐の絵の走行面の組には入れない）。路面軌道の T字のすき間埋め
-                for fpart, make in cell_fills:
+                for fpart, make in cell_fills if fill != "flat" else ():
                     if not any(p.datum == fpart.datum for p in ps):
                         continue
                     fshape = make(pths)
                     if fshape is not None:
                         out += assemble([replace(fpart, shape=fshape)], pths[:1], prof["datums"], slope, **dict(kw, path_opts=None))
-                for pname, spec in bed_fills.items() if opts else ():
+                for pname, spec in bed_fills.items() if opts and fill else ():  # fill が偽: 分岐の絵の道床は経路の肩の幅だけ（経路の間を埋めない。#676）
                     layer = next((p for p in ps if p.name == pname), None)
                     if layer is None:
                         continue
                     # 直線と斜めの層の間にできる三角のすき間を、層の上面の凸包で埋める（pak128 標準の T字・十字と同じ）。
                     # 部品の名前のままにして、材質の差し替えとレイアウト検証用モードの色をそのまま使う
                     k_diag = diag_widths.get(layer.width, 1.0)
-                    fill = replace(layer, shape=bed_fill_shape(pths, {i: k_diag for i in diag_of}, spec))
-                    out += assemble([fill], pths[:1], prof["datums"], slope, **dict(kw, widths=None))
+                    if fill == "flat":
+                        spec = (spec[0], spec[1], spec[1] + FLAT_FILL_H)
+                    fill_part = replace(layer, shape=bed_fill_shape(pths, {i: k_diag for i in diag_of}, spec))
+                    out += assemble([fill_part], pths[:1], prof["datums"], slope, **dict(kw, widths=None))
                 return out
             if rails:
                 # 分岐の絵: 走行面（rail の基準面の部品）だけを分岐の経路で作る。分岐の追加画像（ex_switches のセル）は、架線の線
@@ -1289,8 +1294,15 @@ def _track_sheet(profile="new"):
                 # 柱・梁（catenary_support）は通り抜ける直線にだけ作る（cell_grp と下の _through_paths）。1・2 の分岐の絵の線は T字・十字のまま
                 ex_cell = name.startswith(("y_", "three"))
                 on_rails = lambda p: p.datum == "rail" or (ex_cell and p.group == "catenary")
-                obs = (build([p for p in parts if not on_rails(p)], paths)
-                       + build([p for p in parts if on_rails(p)], rails[0]))
+                # 道床の層（bed_fills の部品）も走行面の経路（直線 + 斜め）の肩の幅だけに敷く。線路の無い向きには敷かず、
+                # 経路の間のすき間も埋めない（凸包の埋めは T字・十字・分岐の絵 1・2 の外の通常のセルだけ。#676）
+                on_bed = lambda p: p.name in bed_fills and p.group == "body"
+                obs = (build([p for p in parts if not on_rails(p) and not on_bed(p)], paths)
+                       + build([p for p in parts if on_rails(p) or on_bed(p)], rails[0], fill=False))
+                if prof.get("elev_body"):
+                    # 高架は、道床を消した所に出る基盤の上面が周りの道床より明るく浮くので、その所だけ道床と同じ色の薄い板
+                    # （高さ FLAT_FILL_H）を敷く。外側の帯（基盤の上面のまま）と道床の高さは変えない（#676）
+                    obs += build([p for p in parts if on_bed(p)], paths, fill="flat")
             else:
                 obs = build(parts, paths)
             if "catenary_support" in grp and len(paths) > 1:
