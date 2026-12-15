@@ -771,6 +771,9 @@ DRIVE_LEFT = True
 #   路面: 照り返しを切り（生活道路・一般道路。高速道路はもともと切ってある）、2 色を明るくして（生活道路・一般道路 2.4 倍、高速道路 1.6 倍）
 #     平均から 1.4 倍離し、色の段を 0.47〜0.53 に狭めて 1 画素の粒にする。走行跡の寄せ具合は半分（高速道路は 4 分の 1。暗い路面では明るく出る）
 #   幹線道路（#257）の路面は、街路と高速道路の 2 色の間（元の色を幾何平均。明るさの倍率・寄せ具合も間）にして、並べたときに見分ける
+#   生活道路・一般道路・路面表示（ami_mark_*。高速の分岐・合流を除く）は、幹線道路の路面（TRUNK_ASPHALT・倍率 2.0・寄せ具合 0.35）にそろえた
+#   （#665。2026-12-15、ユーザーの判断 358・425〜427: 景観の路面表示とのつなぎで轍・色味のずれをなくすため。高速道路は見分けるためそのまま、
+#   白線の種類（中央線）はそろえない）。"street" の値（STREET_ASPHALT・倍率 2.4・寄せ具合 0.5）は、pak256 の way.json の asphalt 指定が引くので残す
 TRUNK_ASPHALT = tuple(tuple(math.sqrt(a * b) for a, b in zip(s, e)) for s, e in zip(R.STREET_ASPHALT, R.EXPWY_ASPHALT))
 ROAD_ASPHALT_LIFT = {"street": 2.4, "trunk": 2.0, "expwy": 1.6}
 ROAD_ASPHALT_AWAY = 1.4
@@ -806,9 +809,9 @@ SIDEWALK_PAVING = lambda: R.brick_material("ami_sidewalk_paving", (0.30, 0.295, 
 _ROAD_LOOK = {"mat_skin": ROAD_MAT_SKIN, "snow_skin": AMI_ROAD_SNOW_SKIN}
 ROAD_SETTINGS = {
     catalog.ROAD_LOCAL.key: dict(_ROAD_LOOK, label="40", style="road", center=None,
-                                 skin=_road_asphalt_skin("street", R.STREET_ASPHALT, 0.0)),
+                                 skin=_road_asphalt_skin("trunk", TRUNK_ASPHALT, 0.0)),
     catalog.ROAD_GENERAL.key: dict(_ROAD_LOOK, label="120", style="road", center="solid",
-                                   skin=_road_asphalt_skin("street", R.STREET_ASPHALT, 0.0)),
+                                   skin=_road_asphalt_skin("trunk", TRUNK_ASPHALT, 0.0)),
     # 幹線道路（#257）: 高速道路と同じ断面・斜めの直線のカーブ（switch_diag）。中央線は破線（直線 4・斜め 3。pak128 標準の高速と同じ割り方。高速道路は dash_wide でもっと広い）、路面は街路と高速道路の中間の明るさ
     catalog.ROAD_TRUNK.key: dict(_ROAD_LOOK, label="240", style="expressway", center="dash", switch_diag=True,
                                  skin=_road_asphalt_skin("trunk", TRUNK_ASPHALT, 0.0)),
@@ -1005,7 +1008,7 @@ _road_target = lambda key: lambda: R.road_sheet(key)
 for _r in catalog.ROADS:
     SHEETS[_r.way] = _road_target(_r.key)
 # 多車線と交差点の路面表示の way（#187。ADR 0012）: 一般道路に重ねて敷く白線と路面の way（sheetlib の marking_sheet）。
-# 路面は一般道路のアスファルトと同じ材質（MARKING_PAVING。走行跡は描かない）
+# 路面は一般道路のアスファルトと同じ材質（MARKING_PAVING。幹線道路の路面にそろえた一般道路と同じ。走行跡は描かない。#665・判断 427）
 MARKING_LABEL = "M"  # 描画のアイコンの文字（ゲームのアイコンは icons.py が書き直す）
 MARKING_PAVING = ROAD_SETTINGS[catalog.ROAD_GENERAL.key]["skin"]["asphalt"]
 # 高速道路の分岐・合流（#188）は、高速道路のアスファルト（MARKING_EXPWY_PAVING）
@@ -1025,7 +1028,7 @@ MARKING_SLUSH_T = ((0.80, 0.20), (0.67, 0.32), (0.53, 0.44), (0.40, 0.58), (0.27
 
 def _marking_slush(t):
     mix = lambda a, b: tuple(x + (y - x) * t for x, y in zip(a, b))
-    asphalt = tuple(tuple(x * ROAD_ASPHALT_LIFT["street"] for x in c) for c in R.STREET_ASPHALT)
+    asphalt = tuple(tuple(x * ROAD_ASPHALT_LIFT["trunk"] for x in c) for c in TRUNK_ASPHALT)
     snow = tuple(tuple(x * (1 + sg * ROAD_SNOW_AMP) for x in ROAD_SNOW_RGB) for sg in (-1, 1))
     return lambda: R.noisy_material(f"ami_marking_slush_{round(t * 100)}", mix(asphalt[0], snow[0]), mix(asphalt[1], snow[1]),
                                     scale=45.0, rough=0.9, emit=0.15 * t)
@@ -1054,7 +1057,7 @@ def _marking_color(color):
 
 
 def _marking_faded(color):
-    lift = ROAD_ASPHALT_LIFT["street"]
+    lift = ROAD_ASPHALT_LIFT["trunk"]
     gray = tuple(tuple(x * lift for x in c) for c in (RP._WEAR_LO, RP._WEAR_HI))
     mix = lambda a, b: tuple(x + (y - x) * MARKING_COLOR_FADE for x, y in zip(a, b))
     lo, hi = MARKING_COLORS[color]
