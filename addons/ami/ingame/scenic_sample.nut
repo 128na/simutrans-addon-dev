@@ -15,7 +15,7 @@ function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : wa
 local ORIGINS = [[20, 20], [276, 20]];
 local SNOW = 1;
 local AREA = [[-3, -4], [60, 40]];
-local G = "ami_road_general", RA = "ami_mark_roundabout";
+local G = "ami_road_general", RA = "ami_mark_roundabout", NO = "ami_mark_roundabout_closed";  // 名前は組み立てずに書く（ingame/catalog.py --coverage が数える）
 local pl = player_x(0);
 local pub = player_x(1);
 local report = "";
@@ -65,7 +65,7 @@ foreach (n, o in ORIGINS) {
         way("RC", G, cx + dx, cy + dy, cx + 5 * dx, cy + 5 * dy);
         way("RC", RA, cx + dx, cy + dy, cx + 2 * dx, cy + 2 * dy);
       }
-      else way("RC", RA + "_closed", cx + dx, cy + dy, cx + 2 * dx, cy + 2 * dy);
+      else way("RC", NO, cx + dx, cy + dy, cx + 2 * dx, cy + 2 * dy);
     }
     way("RC", RA, cx, cy, cx, cy);
     foreach (p in [[-1, 0], [-2, 0], [1, 0], [0, -1], [-1, -1]]) info("RC", cx + p[0], cy + p[1]);
