@@ -503,6 +503,8 @@ _ARM4_ROLES = {
     "junction2_tb": (True, _turns4("left")),                # 枝の腕（左・右）
     "junction2_ts": (True, _turns4(right=False)),           # 右折の無い腕の入る側
 }
+# 閉じた側のマスを片側からだけつなぐと、反対の腕の 1 マス目（出る側）は曲がりの形になる: 曲がりのセル → 欠ける向きの外の側（T字の mm と同じ意味）
+_OUTER_OF_CURVE = {"sw": "e", "nw": "s", "ne": "w", "se": "n"}
 _CW = {"n": "e", "e": "s", "s": "w", "w": "n"}
 _OPP = {"n": "s", "s": "n", "e": "w", "w": "e"}
 # 4×2（通りが 2 車線）の中心の曲がり: セル → (4 車線の腕, 2 車線の腕)。閉じた側は 4 車線の腕の反対。2 つは鏡の組（#687）
@@ -525,13 +527,11 @@ def _closed_side(m):
 
 
 def _closed_jobs(turn):
-    """閉じた側の絵のセル。行き止まり（つながる向き c）は、閉じた側が c を turn 回した向き。直線は ns・ew の 2 つ"""
+    """閉じた側の絵のセル。行き止まり（つながる向き c）は、閉じた側が c を turn 回した向き。直線のセルは持たない（直線の絵は 2 向きしか
+    無く、地図を回すと閉じた側が反対になる。中心の閉じた側のマスは、片側の腕からだけつないで敷く。#687）"""
     jobs = {}
     for rc, c in MARKING_DEADENDS.items():
         jobs[rc] = (_closed_side(turn(c)), None, 0.0, None)
-    for rc, axis in MARKING_STRAIGHTS.items():
-        m = turn("n") if axis == "ns" else turn("e")
-        jobs[rc] = (_closed_side(m), None, 0.0, None)
     return jobs
 
 
@@ -1418,10 +1418,14 @@ def _extra_jobs(kind):
         for rc, mm in MARKING_TEES.items():
             mx, my = _DIRS[mm]
             jobs[rc] = (draw, (my, -mx) if inbound else (-my, mx), _tile_v(inbound), None)
+    if kind == "junction4_out_ts":
+        for rc, c in MARKING_CURVES.items():
+            mx, my = _DIRS[_OUTER_OF_CURVE[c]]
+            jobs[rc] = (_ARM4_ROLES[kind][1], (-my, mx), _tile_v(False), None)
     if kind in _CURVE_T:
         for rc, c in MARKING_CURVES.items():
             jobs[rc] = (_curve_t(*_CURVE_T[kind][c]), None, 0.0, None)
-    if kind == "junction4_c":   # 甲: 行き止まりの閉じた側は時計回りに 90 度。直線は ns → 東、ew → 南
+    if kind == "junction4_c":   # 甲: 行き止まりの閉じた側は時計回りに 90 度
         jobs.update(_closed_jobs(lambda c: _CW[c]))
     if kind == "junction4_e":   # 乙: 甲の反対
         jobs.update(_closed_jobs(lambda c: _OPP[_CW[c]]))
