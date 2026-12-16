@@ -102,7 +102,7 @@ WALL_TRACK_OLD = Track(WALL_TRACK.key + OLD)  # 旧用の壁・架線のシー�
 def catenary_track(name):
     """架線・電化のアイコンで、下に見せる軌道の物の名前（#549）。無ければ None（近い斜めの twin は架線が斜めなので、直線の軌道を重ねない）。
     blender/icons.py と check_icons.py が使う"""
-    if name.startswith("ami_wall_rail_") and name.endswith("_catenary") and not name.endswith("_twin_catenary"):
+    if name.startswith(("ami_wall_rail_", "ami_tunnel_")) and name.endswith("_catenary") and not name.endswith("_twin_catenary"):
         return "ami_rail_ballast_old" if is_old(name) else "ami_rail_ballast"
     return {"ami_tram_catenary": "ami_tram", "ami_monorail_power": "ami_monorail_straddle",
             "ami_monorail_suspended_power": "ami_monorail_suspended_center", "ami_maglev_guide": "ami_maglev_beam"}.get(name)
@@ -110,12 +110,25 @@ def catenary_track(name):
 
 def is_old(name):
     """名前（way・way-object・シート）が旧描画位置の物か。ami_rail_<種類>_old…・ami_wall_rail_old_…・ami_pier_rail_old…"""
-    return re.match(r"(rail_[a-z]+_old(_|$)|wall_rail_old_|pier_rail_old)", name[len(PREFIX):]) is not None
+    return re.match(r"(rail_[a-z]+_old(_|$)|wall_rail_old_|pier_rail_old|tunnel_[a-z]+_rail_old)", name[len(PREFIX):]) is not None
 
 
 def wall_rail(variant, old=False):
     """線路の壁の way-object の名前（ami_wall_rail_<版>。旧は ami_wall_rail_old_<版>）"""
     return f"{PREFIX}wall_rail_{'old_' if old else ''}{variant}"
+
+
+TUNNEL_WALL_KINDS = ("box", "shield")  # トンネルの内壁の way-object の形（開削・シールド。#688）
+
+
+def tunnel_wall_rail(kind, old=False, catenary=False):
+    """線路のトンネルの内壁の way-object の名前（ami_tunnel_<形>_rail。旧の描画位置は _old、架線つきは _catenary）"""
+    return f"{PREFIX}tunnel_{kind}_rail{'_old' if old else ''}{'_catenary' if catenary else ''}"
+
+
+def tunnel_wall_road(kind, shape=None):
+    """道路のトンネルの内壁の way-object の名前（ami_tunnel_<形>_road。円弧・L 字のカーブ用は _arc・_ell）"""
+    return f"{PREFIX}tunnel_{kind}_road{'_' + shape if shape else ''}"
 
 
 def pier_rail(gate=False, old=False, elev=False):
@@ -254,6 +267,8 @@ WALL_ROAD = ROAD_GENERAL  # 道路の壁のシートを描く元の道路（壁�
 # 名前 → 形（ROAD_CURVE_SHAPES の値）。直線・T字・十字・坂・端の壁は ami_wall_road_single と同じ絵で、カーブのセル（行 2 の列 5〜8）だけが違う。
 # 幹線道路・高速道路と、橋・トンネルは ami_wall_road_single（カーブは斜め）を使う
 ROAD_WALL_CURVED = {f"ami_wall_road_single_{_s}": _s for _s in ("arc", "ell")}
+# 道路のトンネルの内壁のカーブの形ごとの版（#688）: 名前 → (内壁の形, カーブの形)。ROAD_WALL_CURVED と同じく、カーブのセルだけが違う
+TUNNEL_WALL_CURVED = {tunnel_wall_road(_k, _s): (_k, _s) for _k in TUNNEL_WALL_KINDS for _s in ("arc", "ell")}
 ROAD_WALL_VARIANTS = ("single", "back", "center", "front")  # 道路の壁の way-object の版（README の名前の表。center は行き止まりの端の壁だけ）
 # 近い斜めの分け合うタイル用の道路の壁（名前は 2026-11-19 にユーザーが確定。docs/objects/road.md の「道路の壁・高架・橋脚・橋・トンネルの作り」）
 ROAD_WALL_TWIN = "ami_wall_road_twin"

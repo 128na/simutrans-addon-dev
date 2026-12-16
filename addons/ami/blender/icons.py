@@ -138,7 +138,9 @@ def describe(d):
         info.update(kind="floor", label="透")
     elif obj == "way-object":
         info["kind"] = "catenary" if d.get("own_waytype") == "electrified_track" else "wall"
-        if name.endswith("_divider"):
+        if name.startswith("ami_tunnel_"):  # トンネルの内壁（#688）: 左上に「開」（開削）・「盾」（シールド）
+            info["label"] = "開" if "_box_" in name else "盾"
+        elif name.endswith("_divider"):
             info["label"] = "分"  # 中央分離帯つきの壁（#118）: 左上に「分」
         elif "_pole" in name:
             info["label"] = "柱"  # 電柱（ami_sidewalk_pole_<版>）と柵つきの電柱（#120）: 左上に「柱」、右下に版

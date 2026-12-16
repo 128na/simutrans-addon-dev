@@ -81,6 +81,9 @@ def _kind_label(o):
     t = o.get("obj")
     wt = waytype(o.get("waytype", ""))
     name = o.get("name", "")
+    if t == "way-object" and name.startswith("ami_tunnel_"):  # トンネルの内壁（#688）
+        own = o.get("own_waytype", "")
+        return f"{wt}のトンネルの内壁" + ("（架線つき）" if own == "electrified_track" else "")
     if t == "way-object" and name.endswith("_divider"):
         return "中央分離帯"  # 道路の壁の版（ami_wall_road_<版>_divider。#118）
     if t == "way-object" and name.startswith("ami_monorail") and name.endswith("_power"):

@@ -255,7 +255,15 @@ EX_WAYS = [_n for _n in BUILT if VALUES[_n]["waytype"] in ("track", "tram_track"
 # 架線つきの壁の way-object（twin を除く）: トロリ線を Y字・三方分岐の走行面に合わせた絵を持つ（壁だけの版は絵が T字・十字と同じなので持たない）。
 # 本体（obj/wayobj.cc）は、way-object の 26 番の絵があると、隣のタイルの way-object の向きから way と同じ条件で ex 画像を選ぶ。
 # 分岐の絵（16 番）が無いとその処理に入らないので、1・2 の 10 枚は T字・十字と同じセルを指す
-EX_WAYOBJS = list(CATENARY) + [catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
+# トンネルの内壁の way-object（#688）: 名前 → (道路か, 架線つきか, 旧描画位置か)。値は地上の壁・架線つきの壁と同じ。壁は奥の絵だけで、近い斜めの twin は無い
+TUNNEL_WALLS = {}
+for _k in catalog.TUNNEL_WALL_KINDS:
+    for _s in (None, "arc", "ell"):
+        TUNNEL_WALLS[catalog.tunnel_wall_road(_k, _s)] = (True, False, False)
+    for _o in (False, True):
+        for _c in (False, True):
+            TUNNEL_WALLS[catalog.tunnel_wall_rail(_k, _o, _c)] = (False, _c, _o)
+EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
 
 
 # ---------------------------------------------------------------- 橋とトンネル（#19）
@@ -383,7 +391,7 @@ def dat_text(name, sheet, donor=False, front=None):
     return NL.join(out) + NL
 
 
-def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=False, divider=False, old=False, tram=False):
+def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=False, divider=False, old=False, tram=False, tunnel=False):
     """壁の way-object の dat。セルは way と同じ位置（分岐の絵・近い斜めは持たない。壁は通常の T字・十字と同じ）。
     カーブは way と同じく斜めのセルを指す。twin は近い斜めの分け合うタイル用（斜めとカーブのキーだけ、TWIN_FROM のシートを指す）。
     catenary は架線つき（電化。own_waytype=electrified_track、値は CATENARY_VALUES。twin は TWIN_FROM_CATENARY のシート）。
@@ -403,6 +411,8 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
     wt = "road" if road else "tram_track" if tram else "track"
     if tram:
         kind = "路面軌道の架線の way-object（電化）"
+    if tunnel:
+        kind = f"トンネルの内壁の way-object（{'道路' if road else '線路'}{'・架線つき（電化）' if catenary else ''}。地下表示で見える）"
     out = _head(
         f"# AMI: {name}（CC BY 4.0）。{kind}。シートは blender/render.py が描く"
         + ("。分岐の追加画像の提供用（build.py が ex_graft.py で写す。ゲームには入れない）" if donor else ""),
@@ -420,7 +430,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
             if not ex:
                 continue
             row, col = EX_CELLS[idx] if donor else cell[("image", PIER_SWITCH[idx])]
-        if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and not tram:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
+        if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and name not in catalog.TUNNEL_WALL_CURVED and not tram:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
             row, col = CURVE_TO_DIAG[idx]
         src = sheet
         if twin:
@@ -923,6 +933,8 @@ def write_all():
     for name, sheet in CATENARY.items():
         put(name, wall_dat_text(name, sheet, catenary=True, old=catalog.is_old(name)))
     put(catalog.TRAM_CATENARY, wall_dat_text(catalog.TRAM_CATENARY, catalog.TRAM_CATENARY, catenary=True, tram=True))
+    for name, (road, cat, old) in TUNNEL_WALLS.items():
+        put(name, wall_dat_text(name, name, road=road, catenary=cat, old=old, tunnel=True))
     for name, suspended in catalog.MONORAIL_POWERS.items():
         put(name, monorail_power_dat_text(name, suspended))
     put(catalog.MAGLEV_GUIDE, monorail_power_dat_text(catalog.MAGLEV_GUIDE, False, "maglev_track", MAGLEV_GUIDE_VALUES,
@@ -962,7 +974,8 @@ def write_all():
         put(name, stayed_dat_text(name, host, side))
     # 分岐の追加画像の提供用の物（build.py が別の pak に作り、ex_graft.py で写す）。1 つの dat に --- で区切って並べる
     donors = [dat_text(n, BUILT[n], donor=True) for n in EX_WAYS]
-    donors += [wall_dat_text(n, CATENARY.get(n, n), catenary=True, donor=True, tram=n == catalog.TRAM_CATENARY) for n in EX_WAYOBJS]
+    donors += [wall_dat_text(n, CATENARY.get(n, n), catenary=True, donor=True, tram=n == catalog.TRAM_CATENARY, tunnel=n in TUNNEL_WALLS)
+               for n in EX_WAYOBJS]
     with open(os.path.join(SRC, EX_DONORS_DAT), "w", encoding="utf8", newline=NL) as f:
         f.write(("---" + NL).join(donors))
     print(f"[dat] {EX_DONORS_DAT}（{len(donors)} 個）")
