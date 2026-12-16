@@ -47,11 +47,17 @@ OTRP v64 以降は、先に設定「prohibit one tile way」のチェックを�
 本家 125.0.1 は 1 マスだけの敷設ができないので、1 マスずつ敷き直す手順（交差点、高速道路の分岐と合流）と、ラウンドアバウトの中心は OTRP が必要です。
 ラウンドアバウトの腕が無い辺は、道路を敷かず、輪の辺の中央のマスから外へ 1 マス「ラウンドアバウトの腕なし」を引くと閉じます。
 
-  guide/junction6.png      6 車線の交差点
-  guide/straight6.png      6 車線の直線
-  guide/lane4.png          4 車線の直線と交差点（スクランブルも）
-  guide/expwy_diverge.png  高速道路の分岐
-  guide/expwy_merge.png    高速道路の合流
+かっこの字は、その画像で使う道具のアイコンの左上の字です。
+  guide/junction2.png      2 車線の交差点と T 字路（交・丁・直・枝）
+  guide/lane4.png          4 車線の直線と交差点（線・入・出・印。スクランブルも）
+  guide/junction4x2.png    4 車線と 2 車線の交差点（線・入・出・交）
+  guide/straight6.png      6 車線の直線（甲・乙・央）
+  guide/curve6.png         6 車線の曲がり（甲・乙・央）
+  guide/junction6.png      6 車線の交差点（甲・乙・央・入・中・出・心）
+  guide/roundabout.png     ラウンドアバウト（環・無）
+  guide/expwy_diverge.png  高速道路の分岐（分・岐）
+  guide/expwy_merge.png    高速道路の合流（合・流）
+  guide/expwy_elevated.png 高架の高速道路の分岐と合流（分・岐・合・流・床）
   guide/cable_stayed.png   斜張橋の飾り
 
 ■ 斜張橋の飾りの敷き方

@@ -3,8 +3,8 @@
 撮り直しは ingame/guide.sh（アドオンのディレクトリで。敷く・撮る・描き込むを 1 本で流す）。このファイルは guide.sh が呼ぶ:
     python -X utf8 ingame/guide.py nut <出力.nut>              敷く Squirrel を書き、撮る場所（SPOTS）を標準出力に出す
     python -X utf8 ingame/guide.py draw <撮った画像のフォルダ>  release/guide/ に 1 物 1 枚の画像を書く
-手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・expwy_marking_sample.nut・
-stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
+手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・marking_curve_sample.nut・
+scenic_sample.nut・expwy_marking_sample.nut・expwy_marking_elev_sample.nut・stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
 flags では Ctrl を押した操作に当たる）で敷く。ひし形は 1 マスだけ敷くタイル。
 
 画面の画素の位置は、次の値で決めている。SCREEN_DX・SCREEN_DY は、撮った画面を見て目で合わせた値（式から出したものではない）で、
@@ -206,8 +206,119 @@ def cable_stayed():
     return Guide("cable_stayed", "斜張橋の飾り", (7, 4), (7, 4), (1088, 640), panels)
 
 
+# ---- 2 車線の十字（中心 (5,11)）と T 字路（中心 (11,5)。枝が南。#716） ----
+def junction2():
+    road = Tool(WHITE, "ami_road_general", [seg(2, 11, 8, 11), seg(5, 8, 5, 14), seg(8, 5, 14, 5), seg(11, 5, 11, 8)])
+    cross = Tool(YELLOW, "ami_mark_junction2", [seg(4, 11, 6, 11), seg(5, 10, 5, 12)], ("交", None))
+    tee = Tool(PINK, "ami_mark_junction2_t", [seg(10, 5, 12, 5), seg(11, 5, 11, 6)], ("丁", None))
+    ts = Tool(BLUE, "ami_mark_junction2_ts", [one(12, 5)], ("直", None))
+    tb = Tool(ORANGE, "ami_mark_junction2_tb", [one(11, 6)], ("枝", None))
+    return Guide("junction2", "2 車線の交差点と T 字路", (8, 8), (8, 8), (1280, 528), steps([
+        ("道路を敷く", "一般道路で、左に十字、右に T 字路（図は枝が南）を作る", [road]),
+        ("中心から 1 マス先まで", "十字は「交」を 2 本。T 字路は「丁」を通りに 1 本、中心から枝へ 1 本", [cross, tee]),
+        ("T 字路の腕を敷き直す", "右折先の無い通りの腕は「直」、枝の腕は「枝」を 1 マスずつ（十字はこのまま）", [ts, tb])],
+        "通りの腕は、中心へ向かって枝が右手なら「丁」のまま、左手なら「直」"))
+
+
+# ---- 4 車線（南北）× 2 車線（東西）の交差点（中心の 2 マスが (8..9, 8)。#716） ----
+def junction42():
+    road = Tool(WHITE, "ami_road_general", [seg(5, 8, 12, 8), seg(8, 4, 8, 12), seg(9, 4, 9, 12)])
+    lanes = Tool(YELLOW, "ami_mark_lane4", [s for x in (8, 9) for s in (seg(x, 4, x, 5), seg(x, 11, x, 12))], ("線", "4"))
+    through = Tool(PINK, "ami_mark_junction4_in", [seg(x, 6, x, 10) for x in (8, 9)], ("入", "4"))
+    links = Tool(PINK, "ami_mark_junction4_in", [seg(8, 7, 9, 7), seg(8, 9, 9, 9)], ("入", "4"))
+    two = Tool(ORANGE, "ami_mark_junction2", [seg(7, 8, 8, 8), seg(10, 8, 9, 8)], ("交", None))
+    relay = Tool(BLUE, "ami_mark_junction4_out", [one(*p) for p in ((8, 6), (8, 7), (9, 9), (9, 10))], ("出", "4"))
+    return Guide("junction4x2", "4 車線と 2 車線の交差点", (9, 8), (8.5, 8), (960, 528), steps([
+        ("道路を敷く", "一般道路を、4 車線の道は 2 本並べ、2 車線の道は 1 本で交差させる", [road]),
+        ("直線の白線", "4 車線の 2 列に、交差点の 2 マス手前まで引く", [lanes]),
+        ("4 車線を通して引く", "2 列とも、腕の外の端から反対の腕の外の端まで引く（途中の × は後の手順で消える）", [through]),
+        ("横につなぐ", "4 車線の腕の 1 マス目の 2 列を横に引く", [links]),
+        ("2 車線の腕", "2 車線の腕の外の端から、中心へ引く", [two]),
+        ("出る側を敷き直す", "印のマスを 1 マスずつ敷く（Ctrl を押しながら、同じマスを 2 回クリック）", [relay])],
+        "図は 4 車線が南北。東西のときは、進む向きの左右をそのまま回して読む"))
+
+
+# ---- ラウンドアバウト（中心 (8,8)。北の辺は腕なし。#716） ----
+def roundabout():
+    ring = [seg(7, 7, 9, 7), seg(9, 7, 9, 9), seg(9, 9, 7, 9), seg(7, 9, 7, 7)]
+    road = Tool(WHITE, "ami_road_general", ring + [seg(9, 8, 12, 8), seg(7, 8, 4, 8), seg(8, 9, 8, 12)])
+    mark = Tool(YELLOW, "ami_mark_roundabout", ring + [seg(9, 8, 10, 8), seg(7, 8, 6, 8), seg(8, 9, 8, 10)], ("環", None))
+    center = Tool(PINK, "ami_mark_roundabout", [one(8, 8)], ("環", None))
+    closed = Tool(BLUE, "ami_mark_roundabout_closed", [seg(8, 7, 8, 6)], ("無", None))
+    return Guide("roundabout", "ラウンドアバウト", (8, 8), (8, 8), (1088, 528), steps([
+        ("道路を敷く", "中心を空けた 3×3 の輪と、腕（0〜4 本。図は 3 本）。中心には道路を敷かない", [road]),
+        ("輪と腕の根元", "「環」を輪に引き、腕へは辺の中央から 1 マスだけ引く（腕の無い辺の × は手順 3 で閉じる）", [mark]),
+        ("中心の島", "中心のマスに「環」を 1 マス敷く", [center]),
+        ("腕の無い辺", "辺の中央から外へ「無」を引く。外に出る 1 マスの × は残してよい", [closed])]))
+
+
+# ---- 6 車線の曲がり（輪の外周 (4..12)。#716。ingame/marking_curve_sample.nut の L6 と同じ名前の並び） ----
+def curve6():
+    def ring(a, b):
+        return [seg(a, a, b, a), seg(b, a, b, b), seg(b, b, a, b), seg(a, b, a, a)]
+    outer, mid, inner = ring(4, 12), ring(5, 11), ring(6, 10)
+    road = Tool(WHITE, "ami_road_general", outer + mid + inner)
+    a = Tool(RED, "ami_mark_lane6_a", [outer[1], outer[2], inner[0], inner[3]], ("甲", "6"))
+    b = Tool(BLUE, "ami_mark_lane6_b", [outer[0], outer[3], inner[1], inner[2]], ("乙", "6"))
+    m = Tool(YELLOW, "ami_mark_lane6_m", mid, ("央", "6"))
+    fix_a = Tool(RED, "ami_mark_lane6_a", [one(*p) for p in ((12, 4), (12, 12), (6, 10), (6, 6))], ("甲", "6"))
+    fix_b = Tool(BLUE, "ami_mark_lane6_b", [one(*p) for p in ((4, 12), (4, 4), (10, 6), (10, 10))], ("乙", "6"))
+    return Guide("curve6", "6 車線の曲がり", (8, 8), (8, 8), (1280, 640), steps([
+        ("道路を敷く", "一般道路を 3 本の輪にする（図は 4 つの角をまとめて示す）", [road]),
+        ("辺ごとに引く", "東西の道は南の列が甲・北が乙。南北の道は東が甲・西が乙。真ん中の列は央", [a, b, m]),
+        ("角を敷き直す", "外の列の角は北東・南東が甲、南西・北西が乙。内の列の角は逆。1 マスずつ敷く", [fix_a, fix_b])]))
+
+
+# ---- 高架の分岐・合流（東行き。本線は y=8、ランプの列は y=7。平行 1 マス。高さは地面から 2 段。#716） ----
+def expwy_elev():
+    H = 2
+    f0, length = 6, 2
+
+    def up(color, name, drags, mark=None):
+        tiles = [(x, y) for d in drags for x, y in ((d[0], d[1]), (d[2], d[3]))]
+        return Tool(color, name, drags, mark, {t: H for t in tiles})
+
+    def lay_high(tools):
+        return ["foreach (s in [%s]) way_z(\"%s\", OX, OY, s, %d);" % (",".join("[%d,%d,%d,%d]" % d for d in t.drags), t.name, H)
+                for t in tools]
+
+    def parts(merge):
+        split = f0 if merge else f0 + length
+        linked = range(f0, f0 + length) if merge else range(f0 + 1, f0 + length + 1)
+        main, ramp = ("ami_mark_merge_main", "ami_mark_merge_ramp_elev") if merge else ("ami_mark_diverge_main", "ami_mark_diverge_ramp_elev")
+        mm, rm = (("合", None), ("流", None)) if merge else (("分", None), ("岐", None))
+        road = up(WHITE, "ami_road_expressway_elev_single",
+                  [seg(f0 - 3, 8, f0 + length + 4, 8), seg(f0 - 3, 9, f0 + length + 4, 9), seg(split, 8, split, 7),
+                   seg(split, 7, split - 4, 7) if merge else seg(split, 7, split + 4, 7)])
+        pier = up(ORANGE, "ami_pier_road", [seg(f0 - 3, 8, f0 + length + 4, 8), seg(f0 - 3, 9, f0 + length + 4, 9)])
+        floor = up(PINK, "ami_road_floor_elev", [seg(f0 + 1, 7, f0 + length, 7) if merge else seg(f0, 7, f0 + length - 1, 7)], ("床", None))
+        a = up(RED, main, [seg(f0, 8, f0 + length, 8)], mm)
+        b = up(BLUE, ramp, [seg(f0, 7, f0 + length, 7)], rm)
+        link = up(BLUE, ramp, [seg(f, 8, f, 7) for f in linked], rm)
+        relay = up(RED, main, [one(f, 8) for f in linked], mm)
+        return road, pier, floor, a, b, link, relay
+
+    road, pier, floor, a, b, link, relay = parts(False)
+    todo = [("高架を敷く", "図は東行き。本線 2 本とランプは高架の高速道路、本線の下に橋脚", [road, pier], lay([road, pier])),
+            ("床を敷く", "ランプの列の、道路の無いマス（テーパーと平行）に「床」を引く（絵は無い）", [floor], lay([floor])),
+            ("本線の列", "テーパーから分かれ目まで、本線の列に引く（3 マス）", [a], lay_high([a])),
+            ("ランプの列", "同じ 3 マスを、ランプの列に高架用の「岐」で引く", [b], lay_high([b])),
+            ("横につなぐ", "平行部分と分かれ目の 2 マスを、本線の列とランプの列の間で 1 マスずつ引く", [link], lay_high([link])),
+            ("本線を敷き直す", "印のマスを 1 マスずつ敷く（Ctrl を押しながら、同じマスを 2 回クリック）", [relay], lay_high([relay]))]
+    panels, state = [], []
+    for i, (title, text, tools, lines) in enumerate(todo):
+        state = state + lines
+        panels.append(Panel("手順 %d　%s" % (i, title), text, state, tools, arrows=i > 0))
+    panels.append(Panel("完成", "絵の無い「床」は画面では見えない", state))
+    road, pier, floor, a, b, link, relay = parts(True)
+    merged = lay([road, pier, floor]) + lay_high([a, b, link, relay])
+    panels.append(Panel("合流の完成", "合流は分かれ目が先・テーパーが後。「合」と高架用の「流」を同じ順で引く", merged))
+    return Guide("expwy_elevated", "高架の分岐と合流", (7, 7), (7, 7), (1280, 560), panels)  # 「床」の名前が長いので幅を広げる
+
+
 def guides():
-    return [junction6(), straight6(), lane4(), expwy(False), expwy(True), cable_stayed()]
+    return [junction6(), straight6(), curve6(), lane4(), junction2(), junction42(), roundabout(), expwy(False), expwy(True), expwy_elev(),
+            cable_stayed()]
 
 
 def origins(all_guides):
