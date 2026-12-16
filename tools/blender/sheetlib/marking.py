@@ -1586,7 +1586,7 @@ def _tee(m, closed_edge):
 def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None, deck=None,
                   wall=None):
     """多車線と交差点の路面表示の way のシート（4 行 × 10 列）。種類ごとの形 → 絵は marking_jobs。絵の無い形のセル
-    は、全種類で同じ図のセル（marking_kinds.HINT。#677）を指す。図は marking_jobs が描く。アイコン（0,0）は仮の絵（AMI は icons.py が描き直す）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
+    は、全種類で同じ図のセル（marking_kinds.HINT。#677）を指す。図は marking_jobs が描く。アイコン（0,0）は仮の絵（AMI は描かず、icons.py が書く）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
     line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (幅, 材質を返す関数)。今は材質だけを使う）。
     paving は路面の材質を返す関数（下の道路のアスファルトと同じ物。AMI は render.py の _road_asphalt_skin の "asphalt"。色の舗装（#313）は色の材質）。
     無ければ白線だけ。accent は色の板（赤の縞。#313）の材質を返す関数、wear は色の舗装の走行跡（#331）の材質を返す関数（無ければ描かない）。
@@ -1653,7 +1653,7 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
 
 def marking_floor_sheet(sheet, label="M"):
     """路面表示の下に敷く、絵の無い高架の床の way のシート（#664）。way の絵は持たないので、アイコン（0,0）とカーソル（0,1）のセルだけ。
-    アイコンは仮の絵（AMI は icons.py が描き直す）、カーソルは空（icons.py が札を載せる）"""
+    アイコンは仮の絵（AMI は描かず、icons.py が書く）、カーソルは空（icons.py が札を載せる）"""
     set_anchor(ROAD_CY)
     clear_models()
     cells = {(0, 1): render_cell(f"{sheet}_0_1")}

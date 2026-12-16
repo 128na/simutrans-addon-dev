@@ -1455,7 +1455,7 @@ def _track_sheet(profile="new"):
         clear_models()
         assemble(track_body_parts(prof), [straight((0, -12), (0, 12), ext=0.6)], clip=False)
         wcells[(0, 0)] = render_icon(wall_sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=prof.get("wall_label", "W"), style="track",
-                                     badge=ICON_BADGE.get(prof.get("walls")))
+                                     badge=ICON_BADGE.get(prof.get("walls")), keep=prof.get("wall_icon_keep", False))
         ns = wcells.get((0, 2)) or wcells.get((WALL_FRONT_ROW, 2))  # front の版の直線は手前の絵だけ
         ns = ns or wcells.get((0, 5))  # 側壁の無い版（center）は、行き止まりの端の壁の絵をカーソルにする
         if ns:
@@ -1766,7 +1766,7 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None):
                 if slope:
                     apply_slope(ob, slope)
                 cells[(row0 + r, c)] = _pier_cell(f"{sheet}{tag}_{name}", slope)
-    # アイコン（仮の絵。icons.py が描き直す）: 直線の楔。カーソルは南北の直線
+    # アイコン（仮の絵。AMI は描かず、icons.py が書く）: 直線の楔。カーソルは南北の直線
     with named_materials(mat_skin):
         clear_models()
         mesh_object("embankment", *_emb_solid(_emb_height("ns", side), top, "ns"), material(*EMBANKMENT_MAT))
@@ -1936,10 +1936,33 @@ def add_label(text, x, y, height, color=(1, 1, 1), align="LEFT", res=ICON):
     return obs
 
 
+# render_icon・render_cursor が仮の絵を描くか。描いた後にアイコン・カーソルを自分で書く入口（AMI の blender/render.py が
+# blender/icons.py を流すとき）は skip_placeholder_icons を呼んで、描く所を 1 つにする（#753）。呼ばない入口（blender-poc は
+# この絵がそのままアイコン。pak256 は AMI の render を import して使う）は今までどおり描く
+_PLACEHOLDER_ICONS = True
+
+
+def skip_placeholder_icons():
+    """この後の render_icon・render_cursor は、描かずに空のセルを返す。呼んだ入口が、アイコン・カーソルを後で書くこと。"""
+    global _PLACEHOLDER_ICONS
+    _PLACEHOLDER_ICONS = False
+
+
+def _empty_cell(name):
+    """透明なセル（アイコン・カーソルを後で書くセルの場所を取る）。描画の _own・_mask の控えを拾わないように、名前を分ける"""
+    cell = np.zeros((CELL, CELL, 4), np.uint8)
+    cell[..., :3] = TRANSPARENT
+    path = os.path.join(WORK, name + "_empty.png")
+    save_rgba(path, cell)
+    return path
+
+
 def render_cursor(name, label, style, base=None):
-    """今のモデル（1タイル分の絵）をカーソルにする。タイルの上に、アイコンと同じ背景色の札と文字を足す。
+    """今のモデル（1タイル分の絵）をカーソルにする（skip_placeholder_icons の後は空のセル）。タイルの上に、アイコンと同じ背景色の札と文字を足す。
     選んでいる物が何かは札の色（waytype）と文字（最高速度など）で分かる。
     base（RGBA の配列）を渡すと、モデルの代わりにその絵に札を足す（文字だけを空の場面で描く。トンネルの重ね絵）。"""
+    if not _PLACEHOLDER_ICONS:
+        return _empty_cell(name)
     c0, c1 = ICON_STYLES[style]["bg"]
     if base is not None:
         clear_models()
@@ -1962,9 +1985,12 @@ def render_cursor(name, label, style, base=None):
     return path
 
 
-def render_icon(name, zoom, shift=(0.0, 0.0), label=None, style=None, badge=None, band=None):
+def render_icon(name, zoom, shift=(0.0, 0.0), label=None, style=None, badge=None, band=None, keep=False):
     """今のモデルをアイコンにする。背景を塗り、文字を重ね、セルの左上 32x32 に置く。
-    style は ICON_STYLES の名前（背景色）、badge は右下の短い印、band は ICON_BANDS の名前（下の帯）。"""
+    style は ICON_STYLES の名前（背景色）、badge は右下の短い印、band は ICON_BANDS の名前（下の帯）。
+    skip_placeholder_icons の後は空のセル。keep が真なら、その後も描く（どの dat も指さず、後で書かれないセル）。"""
+    if not (_PLACEHOLDER_ICONS or keep):
+        return _empty_cell(name)
     sc = bpy.context.scene
     cam = sc.camera.data
     saved = (cam.shift_x, cam.shift_y)

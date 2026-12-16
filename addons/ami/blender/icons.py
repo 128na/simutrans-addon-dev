@@ -23,7 +23,7 @@
   （icons_config.py と docs/objects/icons.md の「ほかのアドオンから使う」。#532）。このときは控え（下の 2 つ）を書かない
 - ほかのシートの絵から作った物は、絵のセルの sha256 を、書いたシートの横の <シート>.icon_sources.txt に控える。check_icons.py が比べる
 - 書いたアイコン・カーソルのセルの sha256 を、書いたシートの横の <シート>.icon_cells.txt に控える。check_icons.py が比べ、
-  icons.py を流していないシート（描画の仮のアイコンのまま）に気づく（#330）
+  icons.py を流していないシート（アイコン・カーソルが空か古いまま）に気づく（#330）
 """
 import glob
 import hashlib
@@ -647,7 +647,7 @@ def write_stamps(sheet, dats):
 
 # ---------------------------------------------------------------- 書いたセルの控え（#330）
 # icons.py が書いたアイコン・カーソルのセルの sha256 を、そのシートの横の控え（<シート>.icon_cells.txt）に書く。
-# check_icons.py が今のシートと比べ、icons.py を流さずに描いたシート（render_icon の仮のアイコン・仮のカーソルのまま）に気づく
+# check_icons.py が今のシートと比べ、icons.py を流さずに描いたシート（アイコンが空のまま）や、描き直した後の流し忘れに気づく
 # （#318 で、ami_mark_junction4_c が仮の「M」のアイコンのままマージされた）。控えをシートごとに分けるのは、上の控えと同じ理由
 CELLS_SUFFIX = ".icon_cells.txt"  # check_icons.py と同じ
 CELLS_HEADER = "# 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）"

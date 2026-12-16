@@ -352,7 +352,7 @@ def _own(cname, slope, depth_px=0):
 
 def canal_sheet(sheet, label="C", style="road", variant="road"):
     """運河の way のシート。夏の絵は行 0〜3、雪の絵（笠石に雪）は行 CANAL_SNOW_ROWS 下。アイコン（0,0）・カーソル（0,1。南北の直線）は
-    仮の絵（AMI は icons.py が描き直す）"""
+    仮の絵（AMI は描かず、icons.py が書く）"""
     set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
     st = CANAL_STYLES[variant]  # "scenic" は景観の運河（#161）
     cells = {}
