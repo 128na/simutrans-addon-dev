@@ -468,8 +468,8 @@ def _arm4_pave(plan):
     plan.pave(-MARKING_HALF, MARKING_HALF, -w, w)
 
 
-def _arm4_first(plan):
-    """4 車線の腕の 1 マス目（2 タイル共通の V）: 線は実線で停止線まで、矢印、停止線、横断歩道。外の路側線は交差点の辺まで"""
+def _arm4_first(plan, kerb="straight_left", right=True, snow=False):
+    """4 車線の腕の 1 マス目（kerb: 路側寄りの車線の矢印、right: 右折車線の矢印があるか。#687）（2 タイル共通の V）: 線は実線で停止線まで、矢印、停止線、横断歩道。外の路側線は交差点の辺まで"""
     h, stop = MARKING_HALF, MARKING_STOP_U
     for v in (-MARKING_W4_EDGE, MARKING_W4_EDGE):
         plan.line(v, -h, h)
@@ -477,12 +477,70 @@ def _arm4_first(plan):
         plan.line(v, -h, stop[0])
     for v in (-MARKING_W4_LANE, -MARKING_W4_BAND):         # 出る側: 停止線の向こうの縁まで
         plan.line(v, -h, stop[1])
-    plan.quad(stop[0], stop[1], -MARKING_W4_BAND - MARKING_E, MARKING_W4_EDGE - MARKING_E)
-    plan.arrow((MARKING_W4_LANE + MARKING_W4_EDGE) / 2, "straight_left")
-    plan.arrow((MARKING_W4_BAND + MARKING_W4_LANE) / 2, "straight")
-    plan.arrow(0.0, "right")
+    # 右折車線が無い腕は、停止線を中央の帯にかけない（空の右折レーンに見えないように。#687）
+    plan.quad(stop[0], stop[1], (-MARKING_W4_BAND if right else MARKING_W4_BAND) - MARKING_E, MARKING_W4_EDGE - MARKING_E)
+    plan.arrow((MARKING_W4_LANE + MARKING_W4_EDGE) / 2, kerb)
+    plan.arrow((MARKING_W4_BAND + MARKING_W4_LANE) / 2, "left" if kerb == "left" else "straight")
+    if right:
+        plan.arrow(0.0, "right")
     plan.crosswalk([i + 0.5 for i in range(-8, 8)])        # -7.5〜7.5（境 0 は縞のあいだ）
+    if snow and not right:  # 右折車線が無い腕は、2 つの道路のあいだの雪の帯が停止線の手前まで細くなって続く（路面の板が下の道路の雪を覆うので、ここで描く。#687）
+        b = MARKING_W4_BAND
+        plan.snow_poly([(-h, b), (-1.0, b), (stop[0], 0.0), (-1.0, -b), (-h, -b)])
     _arm4_pave(plan)
+
+
+def _turns4(kerb="straight_left", right=True):
+    def draw(plan, snow=False):
+        _arm4_first(plan, kerb, right, snow)
+    return draw
+
+
+# T字の 4 車線の腕（#687）: 種類 → (入る側か, 描く関数)。どれも 1 マス目（T字の形）だけ
+_ARM4_ROLES = {
+    "junction4_in_t": (True, _turns4("straight")),          # 右折だけ（左折先が無い）
+    "junction4_out_ts": (False, _turns4(right=False)),      # 右折の無い腕の出る側
+    "junction2_tb": (True, _turns4("left")),                # 枝の腕（左・右）
+    "junction2_ts": (True, _turns4(right=False)),           # 右折の無い腕の入る側
+}
+_CW = {"n": "e", "e": "s", "s": "w", "w": "n"}
+_OPP = {"n": "s", "s": "n", "e": "w", "w": "e"}
+# 4×2（通りが 2 車線）の中心の曲がり: セル → (4 車線の腕, 2 車線の腕)。閉じた側は 4 車線の腕の反対。2 つは鏡の組（#687）
+_CURVE_T = {"junction2": {"sw": "sw", "nw": "wn", "ne": "ne", "se": "es"}, "junction2_t": {"se": "se", "sw": "ws", "nw": "nw", "ne": "en"}}
+
+
+def _closed_line(plan, m):
+    """閉じた側（m）の路側線（タイルの端から端まで）"""
+    mx, my = _DIRS[m]
+    h = MARKING_HALF
+    plan.seg((mx * EDGE_LINE - abs(my) * h, my * EDGE_LINE - abs(mx) * h), (mx * EDGE_LINE + abs(my) * h, my * EDGE_LINE + abs(mx) * h))
+
+
+def _closed_side(m):
+    """4 車線の T字の、中心の閉じた側の 1 マス（#687）"""
+    def draw(plan):
+        _center_pave(plan, (), (m,))
+        _closed_line(plan, m)
+    return draw
+
+
+def _closed_jobs(turn):
+    """閉じた側の絵のセル。行き止まり（つながる向き c）は、閉じた側が c を turn 回した向き。直線は ns・ew の 2 つ"""
+    jobs = {}
+    for rc, c in MARKING_DEADENDS.items():
+        jobs[rc] = (_closed_side(turn(c)), None, 0.0, None)
+    for rc, axis in MARKING_STRAIGHTS.items():
+        m = turn("n") if axis == "ns" else turn("e")
+        jobs[rc] = (_closed_side(m), None, 0.0, None)
+    return jobs
+
+
+def _curve_t(four, two):
+    def draw(plan):
+        m = _OPP[four]
+        _center(plan, ((four, two),), (m,), (two,))
+        _closed_line(plan, m)
+    return draw
 
 
 def _arm4_second(plan, snow=False):
@@ -1346,11 +1404,33 @@ def _hint_x(plan):
 def marking_jobs(kind):
     """種類 → {セル: (描く関数, 向き a か None, 横位置のずらし, 坂)}。絵の無い形に使う図のセル（marking_kinds.HINT）は、全種類が同じ絵を描く"""
     jobs = _marking_jobs(kind)
+    if kind not in ("junction4_in_t", "junction4_out_ts", "junction4_e"):
+        jobs.update(_extra_jobs(kind))
     jobs[marking_kinds.HINT] = (_hint_x, None, 0.0, None)
     return jobs
 
 
+def _extra_jobs(kind):
+    """4 車線の T字（#687）で、空いている形の枠に足す絵"""
+    jobs = {}
+    if kind in _ARM4_ROLES:
+        inbound, draw = _ARM4_ROLES[kind]
+        for rc, mm in MARKING_TEES.items():
+            mx, my = _DIRS[mm]
+            jobs[rc] = (draw, (my, -mx) if inbound else (-my, mx), _tile_v(inbound), None)
+    if kind in _CURVE_T:
+        for rc, c in MARKING_CURVES.items():
+            jobs[rc] = (_curve_t(*_CURVE_T[kind][c]), None, 0.0, None)
+    if kind == "junction4_c":   # 甲: 行き止まりの閉じた側は時計回りに 90 度。直線は ns → 東、ew → 南
+        jobs.update(_closed_jobs(lambda c: _CW[c]))
+    if kind == "junction4_e":   # 乙: 甲の反対
+        jobs.update(_closed_jobs(lambda c: _OPP[_CW[c]]))
+    return jobs
+
+
 def _marking_jobs(kind):
+    if kind in ("junction4_in_t", "junction4_out_ts", "junction4_e"):
+        return _extra_jobs(kind)
     if kind == "roundabout":
         return _roundabout_jobs()
     if kind == "roundabout_closed":

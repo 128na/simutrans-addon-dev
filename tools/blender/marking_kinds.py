@@ -39,13 +39,17 @@ _ARM4 = DEADENDS | TEES | CURVES
 KINDS = {
     # 一般道路の多車線と交差点（#187・#189。種類の意味は sheetlib の marking.py の冒頭）
     "lane4": Kind("street", _LANE_BENT, (0, 2), "[ns]", "線", False),
-    "junction2": Kind("street", _CENTER2, (0, 7), "[n]", "交", False),
-    "junction2_t": Kind("street", _CENTER2, (0, 7), "[sew]", "丁", False),
-    "junction2_ts": Kind("street", DEADENDS, (0, 7), "[n]", "直", False),
-    "junction2_tb": Kind("street", DEADENDS, (0, 7), "[n]", "枝", False),
+    "junction2": Kind("street", _CENTER2 | CURVES, (0, 7), "[n]", "交", False),
+    "junction2_t": Kind("street", _CENTER2 | CURVES, (0, 7), "[sew]", "丁", False),
+    "junction2_ts": Kind("street", DEADENDS | TEES, (0, 7), "[n]", "直", True),
+    "junction2_tb": Kind("street", DEADENDS | TEES, (0, 7), "[n]", "枝", False),
     "junction4_in": Kind("street", _ARM4, (3, 5), "[nse]", "入", True),
     "junction4_out": Kind("street", _ARM4, (3, 7), "[nsw]", "出", True),
-    "junction4_c": Kind("street", CURVES, (2, 8), "[se]", "印", False),
+    "junction4_c": Kind("street", CURVES | DEADENDS | STRAIGHTS, (2, 8), "[se]", "印", False),
+    # 4 車線の T 字（#687）: 右折だけの腕の入る側、右折の無い腕の出る側（どちらも 1 マス目）、中心の閉じた側の乙（甲は junction4_c）
+    "junction4_in_t": Kind("street", TEES, (3, 5), "[nse]", "入", False),
+    "junction4_out_ts": Kind("street", TEES, (3, 7), "[nsw]", "直", True),
+    "junction4_e": Kind("street", DEADENDS | STRAIGHTS, (0, 7), "[n]", "心", False),
     "lane6_a": Kind("street", _LANE_BENT, (0, 2), "[ns]", "甲", False),
     "lane6_b": Kind("street", _LANE_BENT, (0, 2), "[ns]", "乙", False),
     "lane6_m": Kind("street", _LANE_BENT, (0, 2), "[ns]", "央", True),
