@@ -100,8 +100,9 @@ def _coil_plates(near, pitch, length):
 
 
 def _to_end_wall(path):
-    """行き止まりの経路（始点がタイルの中）の始点を、way の端の壁の内側の面まで延ばす。(経路, 延ばした後の始点から元の始点まで) を返す。
-    ガイドは way の床と防音壁に重ねるので、タイルの中心で止めると端の壁の手前で途切れて見える（#684）。ほかの経路はそのまま (経路, None)"""
+    """行き止まりの経路（始点がタイルの中）の始点を、超電導の way の端の壁の内側の面の位置まで延ばす。(経路, 延ばした後の始点から元の始点まで) を返す。
+    ガイドは超電導の床と防音壁に重ねるので、タイルの中心で止めると端の壁の手前で途切れて見える。常電導の桁も、ガイドを重ねるので同じ所まで
+    延ばす（#684）。ほかの経路はそのまま (経路, None)"""
     e = _edge_reach(path)
     if e is None:
         return path, None
@@ -142,11 +143,16 @@ def beam_parts(z0, top, edge):
     """top は上面の材質、edge は上面の両縁の帯の材質（値は呼ぶ側のアドオンが持つ。render.py）。
     常電導の T 字の桁。z0 は腹の下面の高さ（地上は 0、高架は BEAM_TOP − BEAM_ELEV_D）。走行面（rail）の基準面に乗せる"""
     fz = BEAM_TOP - BEAM_FLANGE_T
+
+    # 行き止まりは、重ねたガイドと同じ所まで延ばす（タイルの中心で止めると、ガイドが桁の端より先に突き出る。#684）
+    def ends(shape):
+        return lambda path, k: shape(_to_end_wall(path)[0], k)
+
     return (
-        Part("mag_beam_web", "rail", "gauge", _M_MAG_BEAM, _mag_slab(BEAM_WEB_U, z0, fz)),
-        Part("mag_beam", "rail", "gauge", _M_MAG_BEAM, _mag_slab(BEAM_FLANGE_U, fz, BEAM_TOP)),
-        Part("mag_beam_top", "rail", "gauge", top, _mag_slab(BEAM_FLANGE_U, BEAM_TOP, BEAM_TOP + TOP_T)),
-        Part("mag_beam_edge", "rail", "gauge", edge, _strips(*BEAM_EDGE)),
+        Part("mag_beam_web", "rail", "gauge", _M_MAG_BEAM, ends(_mag_slab(BEAM_WEB_U, z0, fz))),
+        Part("mag_beam", "rail", "gauge", _M_MAG_BEAM, ends(_mag_slab(BEAM_FLANGE_U, fz, BEAM_TOP))),
+        Part("mag_beam_top", "rail", "gauge", top, ends(_mag_slab(BEAM_FLANGE_U, BEAM_TOP, BEAM_TOP + TOP_T))),
+        Part("mag_beam_edge", "rail", "gauge", edge, ends(_strips(*BEAM_EDGE))),
     )
 
 
