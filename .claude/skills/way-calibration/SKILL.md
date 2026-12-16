@@ -58,6 +58,8 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 
 ### 3. ゲームで差分を取る
 
+`ingame/*_check.sh`（手順 3・4・坂）は、環境変数 `MCP_CLIENT` に `mcp_client.py` の場所を渡して流す（[blender-poc の README](../../../addons/blender-poc/README.md)）。
+
 1. pak を作ってゲームの `addons/pak128/` に置き、ゲームを MCP ポート付きで起動する（検証の地図。リファレンスの 8.1）。
 2. 見本は `ingame/all_dirs.nut` を `--run-squirrel` で流して敷く（検証の地図は開くたびに空。古い `flat.sve` には保存済み）。
 3. `sh ingame/capture_check.sh` を回す（`SPECS` で種類を絞れる）。

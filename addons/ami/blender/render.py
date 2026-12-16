@@ -23,7 +23,7 @@
     src/ami_rail_ballast_tunnel.png  トンネルの坑口（覆いは blender-poc のトンネル、道床・レールは在来線の通常の版）
     src/ami_road_<種類>.png    道路の通常の版（local・general・expressway）。断面は blender-poc の高速道路で、中央線と路面の色が種類ごとに違う
     src/ami_mark_<種類>.png  多車線と交差点の路面表示の way（一般道路に重ねる白線と路面。#187）
-    src/ami_wall_road_<版>.png  道路の壁の way-object（single・back・center・front。3 種で共有。center は行き止まりの端の壁だけ）。上 4 行が奥、下 4 行が手前の絵
+    src/ami_wall_road_<版>.png  道路の壁の way-object（single・back・center・front。道路の種類で共有。center は行き止まりの端の壁だけ）。上 4 行が奥、下 4 行が手前の絵
     src/ami_wall_road_<front|center|back>_divider.png  中央分離帯つきの壁の way-object（壁の版に、側壁の位置の縁石の帯とガードレールを足した。front・center は奥の側、back は手前の側）
     src/ami_road_<種類>_base_<版>.png  道路の地上の基盤の版（4 版。2026-11-19 にユーザーが確定）。壁の外を削り、カーブを斜めの形のセルに描く
     src/ami_road_<種類>_elev_<版>.png  道路の高架の版（4 版）。床（路面と基盤）と躯体だけ（橋脚・壁は描かない）
@@ -534,8 +534,7 @@ for _t in catalog.ALL_TRACKS:
 # center は壁が無く、架線（梁・トロリ線）と行き止まりの端の壁だけ。寸法は catenary_parts の CAT_* にまとめた（docs/objects/rail.md の「架線の作り」）。
 # 壁は基盤の版と同じ形で描き（groups も同じにする。手前/奥の分け方が本体の重心で決まるため）、way のシートは書かない（wall_only。
 # way は基盤の版の対象が書く）。sheet は作業ファイルの名前だけに使い、基盤の版と分ける（同時に描いても work/ のセルが混ざらない）
-CATENARY_LABEL = "E"  # 架線つきの壁のアイコンの文字（仮。アイコンはステップ 13 でまとめて作る）
-_WT = catalog.WALL_TRACK  # 壁・架線のシートを描く元の軌道
+CATENARY_LABEL = "E"  # 架線つきの壁のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す。docs/objects/icons.md）
 _WALL_TRACKS = ((catalog.WALL_TRACK, False), (catalog.WALL_TRACK_OLD, True))  # 新と旧（#26）
 for _w, _wold in _WALL_TRACKS:
     for _v in BASE_VARIANTS:
@@ -580,7 +579,7 @@ for _t in catalog.ALL_TRACKS:
 
 # 橋脚の way（ami_pier_rail）: 高架の真下の地面のタイルに敷く。柱の上端は高架の躯体の下面に合わせる（sheetlib の pier_sheet）。
 # 基準面は在来線と同じ（高架の床と同じ動かし方）
-PIER_LABEL = "P"  # アイコンの文字（仮。アイコンはステップ 13 でまとめて作る）
+PIER_LABEL = "P"  # 橋脚のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す。docs/objects/icons.md）
 PIER_SINGLE_SIDE = 2.4  # 1 タイルだけの橋脚（線路・旧・道路）の正四角柱の一辺（#660。約 6.3 m）
 # 門型の橋脚の way（ami_pier_rail_gate。#18 の追加）: 柱をタイルの角の近くに立て、上に梁を渡す（sheetlib の pier_gate_sheet）
 PIER_GATE_LABEL = "G"
@@ -779,15 +778,15 @@ assert not any("endstop" in R.TRACK_PROFILES[_p(_n)]["groups"] for _n in
                (*catalog.MONORAIL_POWERS, catalog.MAGLEV_GUIDE, catalog.MAGLEV_TUBE_COVER)), "way-object に車止めが付いている"
 assert not any("endstop" in R.TRACK_PROFILES[_k]["groups"] for _k in (MAGLEV_TUNNEL_KEY, MAGLEV_TUBE_TUNNEL_KEY)), "坑口の床に車止めが付いている"
 
-# ---------------------------------------------------------------- 道路 3 種の通常の版（#21）
+# ---------------------------------------------------------------- 道路の通常の版（#21・#257）
 # 断面は blender-poc の高速道路（ROAD_PROFILES["expressway"]）と同じ: 片側 1 車線、タイル全面が路面、歩道なし、路側の白線は実線
 # （分岐の口は点線）。描くのは sheetlib の road_sheet（expressway=True が歩道なしの作り）。種類ごとに変えるのは中央線・路面の色・アイコン:
 #   center: 中央線。生活道路は無し、一般道路は白の実線、高速道路は白の破線（区切りはタイルの辺。sheetlib の tile_dashes）
 #   skin: 路面の色。生活道路・一般道路は幹線道路と同じ（#665。前は blender-poc の街路の灰色で、pak128 標準の道路とつなぐ色だった）、高速道路は blender-poc の
 #         高速道路の暗く青みのある色を元にする（走行跡と路肩の雪のぼかしも同じ色から作る。sheetlib の asphalt_skin）。
 #         明るさと粒は下の「道路一式の質感」で変えてある
-# カーブは 3 種とも斜めの絵（dat の image[sw] などが diagonal と同じセル）。道路の壁（#22）は 3 種で共通の way-object にするので、
-# カーブの形を種類でそろえる（docs/objects/road.md の「道路の作り」）。分岐の絵（switch 画像 1・2）の中身は sheetlib の road_sheet の switch_lines。
+# カーブの形は道路の種類で違う（catalog.ROAD_CURVE_SHAPES。#259）。道路の壁（#22）は道路の種類で共通の way-object
+# （docs/objects/road.md の「道路の作り」）。分岐の絵（switch 画像 1・2）の中身は sheetlib の road_sheet の switch_lines。
 # T字の 1・2 は、どちらも枝の無い側を実線でふさいだ T字の形で、違いは轍（走行跡）のカーブの向きだけ（switch_ruts。向きは
 # sheetlib の road_parts の SWITCH_RUT_ARCS）。十字の分岐の絵（nsew1・nsew2。固定の道具・詳細ダイアログでだけ選べる）は
 # 優先道路のある十字（priority_cross。nsew1 が南北優先、nsew2 が東西優先）。どちらも 2026-11-19、ユーザーの決定
@@ -797,7 +796,7 @@ assert not any("endstop" in R.TRACK_PROFILES[_k]["groups"] for _k in (MAGLEV_TUN
 DRIVE_LEFT = True
 
 # 道路一式の質感（精細化のラウンド 1〜3 を本番に入れたもの。#56。値の決め方は docs/records/2026-11-20_ami-road-refine-round1.md〜round3.md、
-# 入れ方は 2026-11-20_ami-road-refine-production.md）。どれも AMI の道路一式（道路 3 種とその版・道路の壁・道路用の橋脚・歩道）にだけ渡し、
+# 入れ方は 2026-11-20_ami-road-refine-production.md）。どれも AMI の道路一式（道路とその版・道路の壁・道路用の橋脚・歩道）にだけ渡し、
 # sheetlib の既定（blender-poc・在来線・スラブ軌道も使う）は変えない
 #   路面: 照り返しを切り（生活道路・一般道路。高速道路はもともと切ってある）、2 色を明るくして（生活道路・一般道路 2.4 倍、高速道路 1.6 倍）
 #     平均から 1.4 倍離し、色の段を 0.47〜0.53 に狭めて 1 画素の粒にする。走行跡の寄せ具合は半分（高速道路は 4 分の 1。暗い路面では明るく出る。生活道路・一般道路は #665 で幹線と同じ値に替えた。下）
@@ -860,9 +859,9 @@ for _r in catalog.ROADS:
 # ---------------------------------------------------------------- 道路の壁の way-object・高架の 4 版・橋・トンネル・道路用の橋脚（#22）
 # 道路の壁（ami_wall_road_<版>。single・back・center・front。center は側壁が無く、行き止まりの端の壁だけ）: blender-poc の高速道路の壁（sheetlib の road_parts の wallL・wallR・endw。
 # iss の都市高速と同じくタイルの端に立つコンクリートの壁）を、way の絵に焼き込まず way-object のシートに分ける（sheetlib の road_sheet の
-# wall_sheet）。壁の形は 3 種で同じなので、シートは catalog.WALL_ROAD の道路から 1 回だけ描く（wall_only。way のシートは書かない）。
+# wall_sheet）。壁の形はどの道路も同じなので、シートは catalog.WALL_ROAD の道路から 1 回だけ描く（wall_only。way のシートは書かない）。
 # 地上は通常の版の way にも重ねられるが、並べた車線の直角の曲がりと近い斜めは、地上の基盤の版（下）と組む
-ROAD_WALL_LABEL = "W"  # 道路の壁のアイコンの文字（仮。アイコンはステップ 13 でまとめて作る）
+ROAD_WALL_LABEL = "W"  # 道路の壁のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す。docs/objects/icons.md）
 _WR = catalog.WALL_ROAD
 for _v in catalog.ROAD_WALL_VARIANTS:
     R.ROAD_PROFILES[f"wall_road_{_v}"] = dict(
@@ -1176,7 +1175,7 @@ SHEETS[catalog.PIER_ROAD_ELEV] = lambda: R.pier_sheet(catalog.PIER_ROAD_ELEV, R.
                                                       single_side=PIER_SINGLE_SIDE, to_lower_pier=True)
 # 歩道の way（ami_sidewalk）: 道路の隣のタイルに敷く。絵は自分のつながりだけで決まる（sheetlib の sidewalk_sheet）。
 # 絵の位置・持ち分は道路と同じ（ROAD_CY）
-SIDEWALK_LABEL = "S"  # アイコンの文字（仮。アイコンはステップ 13 でまとめて作る）
+SIDEWALK_LABEL = "S"  # 歩道のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す。docs/objects/icons.md）
 # 運河の way（#114）のアイコンの文字。AMI は運河を配らないので SHEETS に登録しない（catalog.NOT_DISTRIBUTED。#680）。
 # pak256 の tools/ami_way_blender.py が R.canal_sheet に渡すので残す
 CANAL_LABEL = "60"

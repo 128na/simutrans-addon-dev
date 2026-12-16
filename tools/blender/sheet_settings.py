@@ -3,6 +3,7 @@
 環境変数で上書きできる。アドオンごとの値（シート名・部品の組み合わせ）はここに置かない（tools/README.md）。
 """
 import os
+import shutil
 import tempfile
 
 # 並列で描くプロセスの数（render_parallel.py の --jobs の既定）。作業する PC（i9-12900F・メモリ 128GB）に合わせた値。
@@ -21,8 +22,12 @@ SLOT_DIR = os.environ.get("SHEET_SLOT_DIR") or os.path.join(
 # 既定は low。描画が CPU を使い切っても、ほかの作業（エディタ・ブラウザ・ゲームの確認）が重くならないようにする
 PRIORITY = os.environ.get("SHEET_PRIORITY", "low")
 
-# Blender の実行ファイル（render_parallel.py の --blender の既定）
-BLENDER = os.environ.get("SHEET_BLENDER", r"D:\bin\blender\blender.exe")
+# Blender の実行ファイル（render_parallel.py の --blender の既定）。環境変数 SHEET_BLENDER、無ければ PATH の blender。
+# どちらも無ければ None（Blender の中からも読まれるので、ここでは止めない。描画を起動する render_parallel.py が BLENDER_HELP を出して止まる）
+BLENDER = os.environ.get("SHEET_BLENDER") or shutil.which("blender")
+BLENDER_HELP = ("Blender の場所が分からない。環境変数 SHEET_BLENDER に blender の実行ファイルのパスを入れる（PowerShell の例: "
+                '[Environment]::SetEnvironmentVariable("SHEET_BLENDER", "<blender.exe の場所>", "User")。設定した後に開いた端末に効く）か、'
+                "PATH に blender を通すか、--blender で指定する")
 
 # レイアウト検証用モード: SHEET_LAYOUT=1 で、部品ごとに画像で見分けやすい単色で塗る（sheetlib/layout_colors.py）。
 # 塗り（材質・汚れ・雪）を見る前に、部品の配置・組み合わせ・タイルどうしの接合を確かめるときに使う。

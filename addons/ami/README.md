@@ -97,7 +97,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 ### 付属（別の pak にして同梱）
 
-| もの | 作り | 名前（仮） |
+| もの | 作り | 名前 |
 |---|---|---|
 | 線路の壁と架線 | way-object。架線つき（電化）の `single`・`back`・`center`（架線だけ）・`front` と、壁だけの `single`・`back`・`center`（行き止まりの端の壁だけ）・`front` | `ami_wall_rail_*`・`ami_wall_rail_*_catenary` |
 | 路面軌道の架線 | way-object（電化）。歩道の片側の柱と腕に、線路の架線の線（#376。橋・トンネル・高架は無い） | `ami_tram_catenary` |
@@ -131,10 +131,6 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [canal.md](docs/objects/canal.md) | 運河、景観の運河、運河の汚しと景観の運河の斜め・行き止まり（配らない。#680） |
 | [depot.md](docs/objects/depot.md) | 車庫、操車場、転車台・遷車台 |
 | [icons.md](docs/objects/icons.md) | アイコン・カーソル、リリース用のサムネイル |
-
-### 後で足すもの
-
-- なし（旧描画位置の線路は、高架・橋・トンネル・橋脚まで作った。#26）
 
 ### 範囲に入れないもの
 
@@ -176,7 +172,11 @@ CC BY 4.0。
 
 ## 必要なもの
 
-- Blender 4.5 LTS（`PATH` には無い。場所は `D:/bin/blender/blender.exe` で、`tools/blender/sheet_settings.py` の既定なので `render_parallel.py` には渡さなくてよい。別の場所は `--blender` か環境変数 `SHEET_BLENDER` で渡す）
+- Blender 4.5 LTS。描画の道具は、環境変数 `SHEET_BLENDER`（`blender.exe` の場所）、無ければ `PATH` の `blender` を使う（`render_parallel.py` は `--blender` でも渡せる）。どちらも無ければ止まる。ユーザーの環境変数への設定は、PowerShell で 1 回次を流し、ターミナルやアプリを開き直す（下の PowerShell の例の `$env:SHEET_BLENDER` もこれ）:
+
+  ```powershell
+  [Environment]::SetEnvironmentVariable("SHEET_BLENDER", "<blender.exe の場所>", "User")
+  ```
 - makeobj（`PATH` にある）
 
 ## フォルダの構成
@@ -201,7 +201,7 @@ CC BY 4.0。
 アドオンのディレクトリ（`addons/ami/`）で、描画の道具は `tools/` にある（[tools/README.md](../../tools/README.md)）。
 
 ```powershell
-D:\bin\blender\blender.exe -b --factory-startup --python-exit-code 1 --python blender/render.py   # シートを src/ へ（対象を絞るなら末尾に -- ami_rail_ballast）
+& $env:SHEET_BLENDER -b --factory-startup --python-exit-code 1 --python blender/render.py   # シートを src/ へ（対象を絞るなら末尾に -- ami_rail_ballast）
 python -X utf8 blender/ami_dat.py                                              # dat を src/ へ
 python -X utf8 pack/build.py                                                        # makeobj で dist/ へ
 ```
@@ -217,7 +217,7 @@ python -X utf8 pack/build.py                                                    
   - 描画以外の道具の所要（2026-12-09、Windows の手元で 1 回ずつ。#571）: `check.sh` 全体 8 分 49 秒（256 の全シートがそろわない手元で、画面を出さない本体の検査と、`CHECK_256_FULL` の全部の検査は飛ばした。そろえると延びる見込みで未測定）、`build.py` 57 秒、`release.py`（zip 作り）2 秒、`round.py 0` 4 秒。測れた範囲では 15 分を超えないので、`check.sh` のステップ指定・途中からの指定は足さない（全部そろえた場合を測って超えたら足す）。`calib.py` は先に `render_parallel.py` の描画が要るので、描画の分を `--shard` で分ける。`check.sh` が 15 分を超えるようになったら、そのとき足す
   - 対象を `--shard i/n` で n 組に分けて流せる（描き比べの組ごとの控えと比べは `tools/blender/render_snapshot.py`。どちらも [tools/README.md](../../tools/README.md)。#571）。描き比べの「前」は、128 はコミット済みの絵（`snapshot-git`）、256 は基点のコミットを鍵にした控えの使い回し（`cache-save`・`cache-load`）で、描かずに済ませられる（#558）
   - `render_parallel.py` は `render.py` を `--own` で描くので、描いたシートの外にあるアイコン・カーソル（トンネルのアイコンなど）は書かない（[アイコン・カーソル](docs/objects/icons.md)）。シートを描き直して前後で比べるときは、描いた後に `icons.py`（全部）を流してから比べる（流さないと、アイコンだけの違いが描画のずれに見える）
-  - `icons.py` は Blender で流す（`D:/bin/blender/blender.exe -b --factory-startup --python-exit-code 1 --python blender/icons.py`）。`python` で流すと `bpy` が無く終了コード 1 で終わり、出力をログに向けていると見落とす。`--python-exit-code 1` を `--python` より前に置かないと、中で例外が出ても Blender の終了コードは 0（後ろに置いても 0。#412）
+  - `icons.py` は Blender で流す（`& $env:SHEET_BLENDER -b --factory-startup --python-exit-code 1 --python blender/icons.py`）。`python` で流すと `bpy` が無く終了コード 1 で終わり、出力をログに向けていると見落とす。`--python-exit-code 1` を `--python` より前に置かないと、中で例外が出ても Blender の終了コードは 0（後ろに置いても 0。#412）
   - シートの PNG をコミットするときは、`icons.py` が書いたセルの控え `src/<シート>.icon_cells.txt` も一緒にコミットする（#330）。描画はアイコン・カーソルのセルに仮の絵を描き、`icons.py` がそれを描き直して、書いたセルの sha256 をこの控えに書く（`render.py` は描いたシートの分だけ `icons.py --own` を自分で呼ぶ。ほかのシートにある分は、上のとおり描き終えてから `icons.py` を流す）。`check.sh` の `check_icons.py` が控えと今のシートを比べるので、仮の絵のままのセルや、控えをコミットし忘れたシートは落ちる
   - 比べるためだけに描いたときは、比べた後に `git checkout -- addons/ami/src` で戻す（256 は下の「256 の描き残しの消し方」）
   - 道具が LF で書く文字のファイル（`src*/` の dat と控え、`check_cells.allow.txt`）は、`.gitattributes` が持ち出しも LF にするので、改行だけの「変更あり」は出ない（#385）。この属性が入る前に持ち出した作業ツリーは CRLF のままなので、描き直す前に一度持ち出し直す。リポジトリの根元の Git Bash で次を流す（`addons/ami` に未コミットの変更があると、何も消さずに知らせる）:
@@ -293,7 +293,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 - 名前の訳（#396）: `check_texts.py` が、`src/`・`src256/` の dat の `name=`（分岐の追加画像の提供用を除く）の全部が `release/text/ja_ami.tab`・`en_ami.tab` にあり、2 つの名前の並びが同じで、dat に無い名前が無いことを確かめる（訳のファイルの形も見る。書き直しで訳が消えるのを防ぐ）。物を足したら、ja と en の両方に名前と訳を足す。
 - 配る pak の読み込みの確認の追いつき（#408）: `check_beta.py` が、`src/` の dat（分岐の追加画像の提供用を除く）の obj（建物は type）に `ingame/beta_check.nut` の敷き方があり、waytype が nut の表（`WT`・`CARRIER`・`DEPOT_OBJ`）にあり、運び手の名前が dat にあり、1 つの dat が 1 つの物であることを、ゲームなしで確かめる。way-object は 1 つずつ、nut が選ぶ運び手（`CARRIER`・`_old`・`OVERRIDE` の差し替え）がその waytype の way であることと、電化の名前（`_catenary`・`_power`・`_guide`）の物が `own_waytype=electrified_track` であることも見る。ゲームの電化の確かめは `own_waytype` で判定する（#412）。実際に敷けるかは `beta_check.sh` をゲームで流して見る。
 - 道路のカーブのつなぎ（#378）: `check_curve_join.py` が、道路の dat（`ami_road_*.dat`）ごとに温帯と雪のカーブ 4 つを隣の直線と本体と同じ並びに重ね、タイルの辺に透ける画素（地面が見える点線）を数え、1 つのつなぎで 3 画素以上なら落ちる（タイルの菱形の頂点の近くは数えない。数え方はファイルの先頭）。`check.sh` は 128 と 256 で流す。CI の 256 は生活道路の通常の版だけを見る（基盤の版の 256 の PNG はコミットしない）ので、#378 が出た 256 の基盤の版は `CHECK_256_FULL=1` か `SHEET_PAK_SIZE=256 python -X utf8 checks/check_curve_join.py`（シートの無い dat が落ちるので、生活道路だけ描いた手元は `CHECK_SKIP_MISSING=1` を付ける）で見る。128 では直す前の絵がちょうど 3 画素で、しきい値の余裕が無い。
-- 256 のゲームでの確認: 地面は pak128 を 2 倍にした `addon_check/pak256poc/`（`-objects pak256poc/`。作り方は親の `AGENTS.md`）。`ingame/game_lib.sh` に `PAKSET=pak256poc`・`PAKSET_SRC=<pak256poc の元>`（1.6GB なので写さずジャンクションにする）を渡すと、その pak と `addons/pak256poc/` で起動する。例: `GAME_DIR=<addon_check> PAKSET=pak256poc PAKSET_SRC=E:\addon_dev\pak256\work\pak256poc PORT=47200 PAK=dist256/ami_road.pak NUT=ingame/road_sample.nut ROAD_NAMES=ami_road_local CLIMATES=temperate bash ingame/game.sh`。撮る・閉じるも同じスクリプト（`PAKSET`・`PAKSET_SRC` を同じ値で渡す）。
+- 256 のゲームでの確認: 地面は pak128 を 2 倍にした `addon_check/pak256poc/`（`-objects pak256poc/`。作り方は親の `AGENTS.md`）。`ingame/game_lib.sh` に `PAKSET=pak256poc`・`PAKSET_SRC=<pak256poc の元>`（1.6GB なので写さずジャンクションにする）を渡すと、その pak と `addons/pak256poc/` で起動する。例: `GAME_DIR=<addon_check> PAKSET=pak256poc PAKSET_SRC=<pak256 の checkout>\work\pak256poc PORT=47200 PAK=dist256/ami_road.pak NUT=ingame/road_sample.nut ROAD_NAMES=ami_road_local CLIMATES=temperate bash ingame/game.sh`。撮る・閉じるも同じスクリプト（`PAKSET`・`PAKSET_SRC` を同じ値で渡す）。
 
 ## 導入と検証
 
@@ -351,8 +351,8 @@ GAME_DIR=<検証用のフォルダ> NUT=ingame/road_sample.nut OUT=work/road_sam
 ```
 
 - 絞って敷く（#208）: `ingame/game.sh` に `ROAD_NAMES`（敷く道路。空白区切り。例 `"ami_road_expressway"`）・`CLIMATES`（`temperate` と `snow`。空白区切り）を渡すと、その種類・気候だけ敷く（game.sh が `road_sample.nut` の `ROADS`・`ORIGINS` の行を置き換える。既定は全部）。`SETTINGS` で、写しに入れる GAME_DIR の設定ファイルを替えられる（v64 は `SETTINGS=settings.xml.v64`）。例: `ROAD_NAMES=ami_road_expressway CLIMATES=temperate GAME_DIR=<検証用のフォルダ> PORT=<ポート> NUT=ingame/road_sample.nut bash ingame/game.sh`。`sample_check.sh`・`sample_parallel.sh` には効かない。区画の名前での絞り込みは無い。絞ると残った道路は先頭の枠（南へのずれ 0）に詰まって敷かれるので、`ROAD_SPOTS` の `GE_*`・`EX_*` の座標とはずれる（撮るなら `SPOTS` を自分で指定する）。`road_sample.nut` 以外の NUT に渡すと止まる。`SETTINGS` は #208 の測定のために足した（v64 の設定で起動する）。v64（`flat_512_left_v64`）で、高速道路・温暖だけは起動から敷設まで 14.8 秒、全部は 30.8 秒（1 回ずつ）
-- `ingame/road_sample.nut` は道路 3 種（`ROADS`）を、温暖側 (20,20) と降雪側 (532,20) に 30 ずつ南へずらして敷く（生活道路・一般道路・高速道路の順）。区画は線路の見本と同じ A・F・C・B・D・E・G に、分岐の自動選択（H。2 本の道路を隣り合わせに並べて渡り口でつないだ形。南北と東西）、分岐の絵の固定（I。T字 4 種と十字を選択 2・1 の順に）、pak128 標準の `Road_050` とのつなぎ目（K）、隣り合う十字（L）。表は `road_sample.nut` の冒頭
-- `[check]` の行: 近い斜めの分け合うタイルが way 1 本か（`two_ways=false`）と、区画 H（自動選択の `auto`）・I（固定の `pin1`・`pin2`）・L（隣り合う十字の `west`・`east`）の絵。値は `way_x.get_image_id()`。判定は `road_sample.nut` の `SWITCH_IMAGES`（`ami_dat.py` の `ROAD_SWITCH_IMAGES` と同じにする）で変わる。今（真。v64 の仕様）は、H（隣が T字・十字）の自動選択（`auto`）が通常の T字と同じで、固定の `pin1`・`pin2` が通常とも互いとも違えば `ok`、L の十字が通常の十字なら `ok`、M（枝の隣がカーブの T字）の自動選択が `pin1` なら `is1`（`pin2` なら `is2`、通常なら `plain`）
+- `ingame/road_sample.nut` は道路（`ROADS`）を、温暖側 (20,20) と降雪側 (532,20) に 30 ずつ南へずらして敷く（生活道路・一般道路・幹線道路・高速道路の順）。区画は線路の見本と同じ A・F・C・B・D・E・G に、分岐の自動選択（H。2 本の道路を隣り合わせに並べて渡り口でつないだ形。南北と東西）、分岐の絵の固定（I。T字 4 種と十字を選択 2・1 の順に）、pak128 標準の `Road_050` とのつなぎ目（K）、隣り合う十字（L）。表は `road_sample.nut` の冒頭
+- `[check]` の行: 近い斜めの分け合うタイルが way 1 本か（`two_ways=false`）と、区画 H（自動選択の `auto`）・I（固定の `pin1`・`pin2`）・L（隣り合う十字の `west`・`east`）の絵。値は `way_x.get_image_id()`。判定（v64 の仕様）は、H（隣が T字・十字）の自動選択（`auto`）が通常の T字と同じで、固定の `pin1`・`pin2` が通常とも互いとも違えば `ok`、L の十字が通常の十字なら `ok`、M（枝の隣がカーブの T字）の自動選択が `pin1` なら `is1`（`pin2` なら `is2`、通常なら `plain`）
 
 道路を何本か並べた交差点の組み合わせ（2×4〜6×6）は別の見本で敷く（温暖側だけ）:
 
@@ -360,8 +360,8 @@ GAME_DIR=<検証用のフォルダ> NUT=ingame/road_sample.nut OUT=work/road_sam
 SEASONS=temperate:20:20 GAME_DIR=<検証用のフォルダ> NUT=ingame/road_junction_sample.nut OUT=work/junction bash ingame/sample_parallel.sh
 ```
 
-- `ingame/road_junction_sample.nut` は道路 3 種を (20,20) から 22 ずつ南へ、組み合わせ 8 つ（南北の本数 × 東西の本数が 2×1・1×2・3×1・1×3・2×2・2×3・3×2・3×3）を東へ 12 ずつ敷く。`[check]` の行に、十字のタイルごとに通常の十字（`nsew`）か T字の「2」（`nse2` など）かを出す（判定は、同じ見本の中で固定の道具で固定した T字の絵と比べる。2026-12-10 に、分岐の絵が入った dat（`ROAD_SWITCH_IMAGES` が真）の pak で流しても、組み合わせ 8 つの十字のタイルはどれも `nsew` だった（`[check]` の行で確認。記録は取っていない）。T字の組み（`T4x2`・`T4x4`）は、固定の T字と一致せず画像番号の行で出る）。撮る場所は `sample_spots.sh` の `JUNCTION_SPOTS`
-- `NUT` に `road_sample.nut` を渡すと、撮る場所は `sample_spots.sh` の `ROAD_SPOTS`（`LO_*`・`GE_*`・`EX_*`）になる。`sample_parallel.sh` は全部敷けたときも 1 台目の報告の要約をログ（`work/parallel/<ポート>.log`）と画面に出し、全文（`[check]` の行）は `OUT/report*.txt` に書く
+- `ingame/road_junction_sample.nut` は道路（`ROADS`）を (20,20) から 22 ずつ南へ、組み合わせ 8 つ（南北の本数 × 東西の本数が 2×1・1×2・3×1・1×3・2×2・2×3・3×2・3×3）を東へ 12 ずつ敷く。`[check]` の行に、十字のタイルごとに通常の十字（`nsew`）か T字の「2」（`nse2` など）かを出す（判定は、同じ見本の中で固定の道具で固定した T字の絵と比べる。2026-12-10 に、分岐の絵が入った dat の pak で流しても、組み合わせ 8 つの十字のタイルはどれも `nsew` だった（`[check]` の行で確認。記録は取っていない）。T字の組み（`T4x2`・`T4x4`）は、固定の T字と一致せず画像番号の行で出る）。撮る場所は `sample_spots.sh` の `JUNCTION_SPOTS`
+- `NUT` に `road_sample.nut` を渡すと、撮る場所は `sample_spots.sh` の `ROAD_SPOTS`（`LO_*`・`GE_*`・`TR_*`・`EX_*`）になる。`sample_parallel.sh` は全部敷けたときも 1 台目の報告の要約をログ（`work/parallel/<ポート>.log`）と画面に出し、全文（`[check]` の行）は `OUT/report*.txt` に書く
 - 道路の確認画像は `road_*.png`（2026-11-19）。`LO`・`GE`・`EX` は生活道路・一般道路・高速道路。`B`（輪と十字）・`AFC`（行き止まり・1 タイル・斜め）・`DE`（坂と急坂の十字）・`G1`（近い斜め）・`HV`・`HH`（分岐の自動選択。2 本並べた道路の渡り口）・`I0`（T字 nse の固定の 1・2）・`I4`（十字の固定の 1・2）・`K`（pak128 標準の `Road_050` とのつなぎ目）、`GE_L_zoom`（隣り合う十字に、前の T字の形の「2」の絵が出たところ。3 倍）、`*_priority_*`（優先道路の十字）・`GE_4x4_cross_zoom`・`GE_6x6_cross_zoom`（隣り合う十字。記録 [2026-11-20_ami-road-switch-design](../../docs/records/2026-11-20_ami-road-switch-design.md)）、`snow_*` は降雪側、`layout_*` はレイアウト検証用モード、`EX_dash_zoom`（直線と斜めの継ぎ目の破線。4 倍）・`EX_slope_zoom`（坂と平地の継ぎ目。4 倍。この 2 枚は、直線と坂の破線が 1 本抜けていたときのもの）、`EX_dash_*`（2026-11-20 に破線の抜けを直した後。`sheet_before`・`sheet_after` はシートの直線のセルを 3 枚つないだもの、`straight_ew`・`straight_ns`・`slope`・`close_diag` はゲームの画面の 4 倍）
 
 道路の壁・基盤の版・高架・橋脚・橋・トンネルの見本も別のゲームで敷く:
@@ -370,9 +370,9 @@ SEASONS=temperate:20:20 GAME_DIR=<検証用のフォルダ> NUT=ingame/road_junc
 GAME_DIR=<検証用のフォルダ> NUT=ingame/road_struct_sample.nut OUT=work/struct bash ingame/sample_parallel.sh
 ```
 
-- `ingame/road_struct_sample.nut` は道路 3 種を、温暖側 (20,20) と降雪側 (532,20) に 30 ずつ南へずらして敷く。1 種ずつ東へ、地上の壁（通常の版に `single` の壁。近い斜めの区画 G は `back`・`front`）・地上の複線（基盤の版と同じ版の壁。輪 W1・行き止まりの並び W3・近い斜め W2）・高架（`single` と壁と真下の橋脚。隣り合う十字 L）・高架の複線（WV1〜WV3）・分岐の絵の固定（IB は基盤の版、IV は高架）・橋とトンネル（B1・B2・B4・T1・T3）・橋脚のつながり（P1 は `Road_050`、P2 は AMI の道路、P3 は地上の線路）。表は `road_struct_sample.nut` の冒頭
+- `ingame/road_struct_sample.nut` は道路（`ROADS`）を、温暖側 (20,20) と降雪側 (532,20) に 30 ずつ南へずらして敷く。1 種ずつ東へ、地上の壁（通常の版に `single` の壁。近い斜めの区画 G は `back`・`front`）・地上の複線（基盤の版と同じ版の壁。輪 W1・行き止まりの並び W3・近い斜め W2）・高架（`single` と壁と真下の橋脚。隣り合う十字 L）・高架の複線（WV1〜WV3）・分岐の絵の固定（IB は基盤の版、IV は高架）・橋とトンネル（B1・B2・B4・T1・T3）・橋脚のつながり（P1 は `Road_050`、P2 は AMI の道路、P3 は地上の線路）。表は `road_struct_sample.nut` の冒頭
 - `[check]` の行: 区画 G の分け合うタイルの way と壁（way 1 本で向きが 15 なら、通常の版の近い斜め）、複線の角と近い斜めの分け合うタイル（`(2)` は way 2 本で、壁が `twin` になっているか）、橋の床・端と坑口・トンネルの中の way と壁（`bridge`・`tunnel`）、橋脚の区画の地面の way（` / ` の後ろが橋脚の way と道路）、区画 IB・IV で固定した絵の番号（`get_image_id`）
-- 撮る場所は `sample_spots.sh` の `STRUCT_SPOTS`（種類ごとに `LO_*`・`GE_*`・`EX_*`）。82 か所 × 温暖側・降雪側で 164 画面
+- 撮る場所は `sample_spots.sh` の `STRUCT_SPOTS`（種類ごとに `LO_*`・`GE_*`・`TR_*`・`EX_*`）。126 か所 × 温暖側・降雪側で 252 画面
 - 確認画像は `road_struct_*.png`（2026-11-19。一般道路の `WA_B`（通常の版に壁を重ねた輪と十字）・`WP`（基盤の版の複線の輪）・`V_B`（高架の輪と十字）・`VP2`（高架の近い斜めの複線）・`B1`（平地から立ち上がる橋）・`B4`（高架と橋のつなぎ目）・`P1`（`Road_050` の上の橋脚）、高速道路の `T1`（トンネル）、降雪側の `snow_GE_V_B`）と、判断の材料の拡大（`road_wall_close_plain_zoom`・`road_wall_close_base_zoom`・`road_base_pair_corner_zoom`・`road_bridge_girder_zoom`・`road_elev_L_zoom`）、レイアウト検証用モードの拡大（`road_layout_pair_corner_plain`・`road_layout_elev_pair_corner_before`・`_after`・`road_layout_elev_twin_zoom`）。高速道路の中央線の破線の抜けを直した後（2026-11-20）の 4 倍は `road_EX_dash_bridge_zoom`（橋と坂の継ぎ目）・`road_EX_dash_tunnel_zoom`（トンネルの口の前）・`road_EX_dash_elev_zoom`（高架の複線）
 
 路面軌道の見本も別のゲームで敷く（石畳の版は `SUFFIX=_stone`。80 と 40 を並べる見本は `SEASONS=temperate:20:20 NUT=ingame/tram_speeds.nut` に `SPOTS` を指定して `sample_parallel.sh`。区画の表は nut の冒頭）:
@@ -382,7 +382,7 @@ GAME_DIR=<検証用のフォルダ> NUT=ingame/tram_sample.nut OUT=work/tram bas
 ```
 
 - `ingame/tram_sample.nut` は、線路の見本と同じ区画（A・F・C・B・D・E・G・I・H）を、土の上と、AMI の道路 3 種・pak128 標準の `Road_050` の上（道路を先に敷いて同じ経路に重ねる）に、温暖側 (20,20) と降雪側 (532,20) で 30 ずつ南へずらして敷く。土の上の区画には、橋脚とのつながりの区画 P もある。表は `tram_sample.nut` の冒頭
-- `[check]` の行: 区画 G の分け合うタイル（道路の上では道路と路面軌道で `two_ways=true` になる）、区画 I の固定の絵、区画 H の自動選択の絵（通常の T字と同じなら `(plain)`）、道路の上の区画で道路が残っているか（`road=`）、区画 P のタイルの way。判定は `tram_sample.nut` の `SWITCH_IMAGES`（`ami_dat.py` の `TRAM_SWITCH_IMAGES` と同じにする）で変わる
+- `[check]` の行: 区画 G の分け合うタイル（道路の上では道路と路面軌道で `two_ways=true` になる）、区画 I の固定の絵、区画 H の自動選択の絵（通常の T字と同じなら `(plain)`）、道路の上の区画で道路が残っているか（`road=`）、区画 P のタイルの way
 - 撮る場所は `sample_spots.sh` の `TRAM_SPOTS`（`GR`・`LO`・`GE`・`EX`・`ST` は土・生活道路・一般道路・高速道路・`Road_050` の上）。47 か所 × 温暖側・降雪側で 94 画面
 - 路面軌道の架線（#376）は `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/tram_catenary.sh`。一般道路の上・土の上・生活道路の上に路面軌道と架線を敷き（道路の組には、路面軌道だけが曲がる丁字・十字の区画 I もある）、電化の路面電車の車庫を建てる。`CAPTURE=1`（区画と走る電車を撮る）・`TOOLBAR=1`（鉄道と路面軌道のメニューを撮る）・`STOP=1`（閉じて写しを消す）。区画の表は `ingame/tram_catenary.nut` の冒頭、`[check]` の行は電化（`elec`）と使った車両。Y字・三方分岐の線は `WAYS='[["ami_tram", "ami_tram_catenary"]]' ... bash ingame/ex_check.sh`
 - 確認画像は `tram_*.png`（2026-11-20）。`GE_B`・`EX_B`・`ST_B`・`GR_B` は輪と十字（一般道路・高速道路・`Road_050`・土の上）、`GE_B_zoom` はその十字・カーブ・T字の 4 倍、`GE_AFC`・`GR_AFC`（行き止まり・1 タイル・斜め）、`GE_DE`（坂と急坂）、`GR_G1`・`GE_G1`（近い斜め）、`GR_I`（十字の固定の 1・2）、`GR_H0`（分岐の自動選択）、`switch_H0_zoom`（左が分岐の絵あり、右が無し。5 倍）、`GR_P`（橋脚の列を横切る）、`snow_*` は降雪側、`layout_*` はレイアウト検証用モード
@@ -486,7 +486,7 @@ y=618〜704 の x=30 以降には区画を置いていない。
 
 ### 第 2 弾の物の値
 
-[ADR 0008](../../docs/adr/0008-ami-scope-second-phase.md) で足す物の値は、作る前に次のとおり決めた（2026-11-21、ユーザーの決定。[#110](https://github.com/128na/simutrans-addon-dev/issues/110)）。物を作ったら、その値をこの表から物の節へ移す。iss・pak128 の値と並べた比べ方は、記録 [2026-11-21_ami-second-phase-values](../../docs/records/2026-11-21_ami-second-phase-values.md)。
+[ADR 0008](../../docs/adr/0008-ami-scope-second-phase.md) で足した物の値は、作る前に次の決め方で決めた（2026-11-21、ユーザーの決定。[#110](https://github.com/128na/simutrans-addon-dev/issues/110)）。値は物ごとの文書の節にある。iss・pak128 の値と並べた比べ方は、記録 [2026-11-21_ami-second-phase-values](../../docs/records/2026-11-21_ami-second-phase-values.md)。
 
 決め方:
 
@@ -498,9 +498,6 @@ y=618〜704 の x=30 以降には区画を置いていない。
   - 操車場の下に敷く線路の費用は、別にかかる。
 - 登場年は 1900
 - 新しい waytype の速さは、pak128 の車両が最高速度で走れる値にする（モノレールの車両は最高 150 km/h、船は 53 km/h）
-
-| 物 | 速さ | 費用 | 維持費 |
-|---|---|---|---|
 
 - モノレールの費用は、在来線の高架と同じにした。iss の値（50000・1000）だと、高速線（40000・800）より高くなるため
 - 運河は在来線より高い。pak128 では、運河の費用は線路の 6〜12 倍ある

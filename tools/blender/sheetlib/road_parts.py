@@ -77,9 +77,6 @@ _M_ROAD_ASPHALT = lambda: noisy_material("road_asphalt", *STREET_ASPHALT, scale=
 
 # 高速道路は SIS に合わせて暗く青みのあるアスファルト（平均 20,20,27）。照り返しを切らないと空の色が映って明るくなる
 EXPWY_ASPHALT = ((0.0027, 0.0027, 0.004), (0.016, 0.016, 0.023))  # 高速道路のアスファルトの 2 色（暗い色・明るい色）
-_M_EXPWY_ASPHALT = lambda: noisy_material("expwy_asphalt", *EXPWY_ASPHALT, scale=60,
-                                          rough=0.9, spec=0.0)
-
 _M_CURB = ("road_curb", (0.62, 0.61, 0.59))
 
 _M_PAVING = lambda: noisy_material("road_paving", (0.025, 0.035, 0.02), (0.26, 0.31, 0.22), scale=35)
@@ -297,7 +294,7 @@ ROAD_PARTS += (Part("edge_curb", "bed", "road", _M_CURB,
 def asphalt_skin(tag, lo, hi, spec=None, ramp=(0.35, 0.65), wear_t=1.0):
     """路面の色を替えるときの材質の差し替え（部品の名前 → 材質）。アスファルト・走行跡（wear*）・路肩のまだらの雪（slush*）を、
     同じ 2 色（lo・hi）から作る（走行跡と雪のぼかしは路面の色から混ぜるので、路面だけ替えると暗い路面に明るい帯が乗る）。
-    blender-poc の高速道路（tag="expwy"、暗く青みのある色）と AMI の道路 3 種が使う。
+    blender-poc の高速道路（tag="expwy"、暗く青みのある色）と AMI の道路が使う。
     ramp は路面のまだらの色の段の位置（noisy_material の ramp）、wear_t は走行跡の寄せ具合（WEAR_LAYERS の t）にかける倍率"""
     return dict({"asphalt": lambda: noisy_material(f"{tag}_asphalt", lo, hi, scale=60, rough=0.9, spec=spec, ramp=ramp)},
                 **{f"wear{i}": _wear_material(tag, lo, hi, t * wear_t, spec) for i, (_, t, _) in enumerate(WEAR_LAYERS)},

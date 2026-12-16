@@ -1,8 +1,10 @@
 #!/bin/sh
 # 等倍で見本の各部分を撮り、タイル一覧を書き出して tools/blender/ingame_diff.py で比べる。
 # 使い方（アドオンのディレクトリで、ゲームを -mcp-port 47123 で起動しておく）: sh ingame/capture_check.sh
-M=${MCP_CLIENT:-E:/addon_dev/simutrans/.agents/skills/simutrans-mcp-gui-debug/scripts/mcp_client.py}
-B=${BLENDER:-D:/bin/blender/blender.exe}
+: "${MCP_CLIENT:?MCP_CLIENT に mcp_client.py の場所を渡す（OTRP の fork の .agents/skills/simutrans-mcp-gui-debug/scripts/）}"
+M=$MCP_CLIENT
+B=${BLENDER:-${SHEET_BLENDER:-blender}}
+command -v "$B" > /dev/null 2>&1 || { echo "Blender が見つからない: $B（環境変数 SHEET_BLENDER に blender.exe の場所を渡す）" >&2; exit 1; }
 mkdir -p work/check
 # 見本の左上 x0（ingame/all_dirs.nut と同じ）、y0=20
 for spec in ${SPECS:-track:bpoc_track:20 track_old:bpoc_track_old:46 road:bpoc_road:72 expressway:bpoc_expressway:98}; do

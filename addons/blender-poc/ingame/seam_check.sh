@@ -3,8 +3,10 @@
 # BASES の「名前:y」ごとに、東西の直線(_ew)・南北の直線(_ns)・斜め(_dg)・坂(_sl)を等倍で撮り、
 # work/seam/<名前>_<種類>.png（画面）・.txt（タイル一覧）・_judge.png（継ぎ目の拡大）を書く。
 # 使い方（アドオンのディレクトリで、ゲームを -mcp-port 47123 で起動しておく）: bash ingame/seam_check.sh
-M="python ${MCP_CLIENT:-E:/addon_dev/simutrans/.agents/skills/simutrans-mcp-gui-debug/scripts/mcp_client.py} --port ${PORT:-47123}"
-B=${BLENDER:-D:/bin/blender/blender.exe}
+: "${MCP_CLIENT:?MCP_CLIENT に mcp_client.py の場所を渡す（OTRP の fork の .agents/skills/simutrans-mcp-gui-debug/scripts/）}"
+M="python $MCP_CLIENT --port ${PORT:-47123}"
+B=${BLENDER:-${SHEET_BLENDER:-blender}}
+command -v "$B" > /dev/null 2>&1 || { echo "Blender が見つからない: $B（環境変数 SHEET_BLENDER に blender.exe の場所を渡す）" >&2; exit 1; }
 OUT=${OUT:-work/seam}
 mkdir -p "$OUT"
 for base in ${BASES:-road:140 expwy:160 def:180 old:100 new:120}; do

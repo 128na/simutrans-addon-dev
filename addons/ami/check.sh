@@ -6,7 +6,7 @@
 #   MAKEOBJ_FROM_PATH=1 bash addons/ami/check.sh   # ci.env の makeobj でなく、PATH の makeobj を使う
 #   HEADLESS_SIM_BIN=<sim> HEADLESS_PAKSET=<simutrans-test-base.zip> bash addons/ami/check.sh   # 画面を出さない本体で pak を読む検査（下記）。Windows の手元はこれを渡す。渡さないと飛ばす
 # 道具の版は ci.env。makeobj と dat_linter は TOOLS_DIR（既定は ~/.cache/simutrans-addon-dev/ci-tools）に取ってくる。
-# 要るもの: Python（と Pillow・numpy。Pillow は check_lib.py・check_cells.py が PNG を速く読む（無くても通るが数分かかる）のと、check_snow_edge.py・tools/blender/screen_*.py が要る。numpy は check_ground_mask.py・check_snow_edge.py・check_curve_join.py・screen_*.py が要る。版は ci.env）、gh（道具を取るとき。サインイン済み）、uvx か pipx（ruff）。
+# 要るもの: Python（と Pillow・numpy。Pillow は check_lib.py（これを読む検査）・check_cells.py が PNG を速く読む（無くても通るが数分かかる）のと、check_snow_edge.py・check_curve_join.py・tools/blender/screen_*.py が要る（tests/test_capture_tools.py は、無いと一部を飛ばす）。numpy は check_ground_mask.py・check_tram_band.py・check_snow_edge.py・check_curve_join.py・screen_*.py と、tests/ のうち sheetlib を読むものが要る。版は ci.env）、gh（道具を取るとき。サインイン済み）、uvx か pipx（ruff）。
 # シートの描画（Blender）はしない（#50）。
 set -euo pipefail
 unset CHECK_SKIP_MISSING  # 環境に残っていると、128 の検査もシートの無い物を黙って飛ばす。256 の検査の行だけで付ける

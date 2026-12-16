@@ -66,13 +66,8 @@ EX_CELLS = {"[nse1]": (0, 10), "[new1]": (0, 11), "[nsw1]": (0, 12), "[sew1]": (
             "[nse2]": (1, 10), "[new2]": (1, 11), "[nsw2]": (1, 12), "[sew2]": (1, 13), "[nsew2]": (3, 9)}
 EX_DONORS_DAT = donor_dat.DONOR_DAT  # src/ の中。build.py の pak（ami_*.dat）には入らない
 DONOR_SUFFIX = donor_dat.DONOR_SUFFIX
-# 分岐の絵（switch 画像）の添字。dat の image[<添字>] の 1・2 の 10 枚
+# 分岐の絵（switch 画像）の添字。dat の image[<添字>] の 1・2 の 10 枚。線路・道路（#46）・路面軌道（#23）の way の dat に書く（NO_SWITCH の物を除く）
 SWITCH_IDX = {f"[{_s}{_n}]" for _s in ("nse", "new", "nsw", "sew", "nsew") for _n in (1, 2)}
-# 道路の way（waytype=road）の dat に分岐の絵を書くか。真（既定）で書く。OTRP v64 で KUTA 流の道路の決まりが無くなり、戻した（#46、teamhimeh/simutrans#816、2026-11-23）。外すときは偽にする。
-# 外していた間（2026-11-20〜23）の経緯は docs/objects/road.md の「分岐の絵（switch 画像 1・2）」。シートの分岐のセルは描いたまま残す。
-# 真にしたら ingame/road_sample.nut の SWITCH_IMAGES も真にする
-ROAD_SWITCH_IMAGES = True
-
 # (速度 km/h, 費用, 維持費, 登場年)。費用・維持費は pak128 の way と同じ単位（1/100 cr）。費用は、線路が pak128 の約 0.3〜0.7 倍、道路が約 0.15〜0.6 倍で、路面軌道・運河も pak128 より安い。線路は iss の線路（120 で 50000・1000）より安い。値は #369 で確定（2026-12-03）
 VALUES = {
     "ami_tram": dict(waytype="tram_track", speed=80, cost=10000, maintenance=200, intro_year=1900),
@@ -132,10 +127,6 @@ for _t in catalog.ALL_TRACKS:
         _n = _t.base(_v)
         VALUES[_n] = VALUES[_t.way]
 # 路面軌道（#23）。通常の版だけ（並びは catalog.BUILT_WAYS。線路の通常の版と同じで、近い斜め・分岐の絵を持つ）。カーブはカーブのセル（曲線。DIAG_CURVES に入れない）
-# 路面軌道の dat に分岐の絵（switch 画像 1・2）を書くか。tram_track は本体で線路と同じ選び方（weg_t::calc_image の track_wt →
-# select_switch_image。docs/reference/way-addon.md の 9.2）で、道路の 1・2 のような多車線の交差点の意味は無いので、線路と同じく入れる。
-# 道路（ROAD_SWITCH_IMAGES）とはそろえず入れる（2026-11-20、ユーザーの決定。#23）。偽にすると dat から 10 枚を外す（シートのセルは残る）
-TRAM_SWITCH_IMAGES = True
 # 道路の地上の基盤の版（#22。2026-11-19 にユーザーが確定）: 線路の基盤の版と同じく近い斜めの絵を持たず、カーブはカーブのセル（斜めの形）。
 # 値は通常の版と同じ（docs/objects/road.md の「道路の壁・高架・橋脚・橋・トンネルの作り」）
 for _r in catalog.ROADS:
@@ -374,10 +365,6 @@ def dat_text(name, sheet, donor=False, front=None):
             if name in NO_CLOSE and idx.startswith("[close"):
                 continue
             if name in NO_DIAG and key == "diagonal":
-                continue
-            if key == "image" and idx in SWITCH_IDX and v["waytype"] == "road" and not ROAD_SWITCH_IMAGES:
-                continue
-            if key == "image" and idx in SWITCH_IDX and name in catalog.TRAMS and not TRAM_SWITCH_IMAGES:
                 continue
             if key == "image" and idx in SWITCH_IDX and name in NO_SWITCH:
                 continue

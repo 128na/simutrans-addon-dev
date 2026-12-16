@@ -5,8 +5,10 @@
 # work/steep/<名前>.png（画面）・.txt（タイル一覧）・_measure.png（測ったタイルの拡大）・_diff.png（予想図との違い）を書く。
 # 使い方（アドオンのディレクトリで、ゲームを -mcp-port 47123 で起動しておく）: bash ingame/steep_check.sh
 # 出力の [slope] の行が坂のタイルごとの結果（寄り・まくらぎの濃淡・OK/NG）。[diff] は 0 px が合格。
-M="python ${MCP_CLIENT:-E:/addon_dev/simutrans/.agents/skills/simutrans-mcp-gui-debug/scripts/mcp_client.py} --port ${PORT:-47123}"
-B=${BLENDER:-D:/bin/blender/blender.exe}
+: "${MCP_CLIENT:?MCP_CLIENT に mcp_client.py の場所を渡す（OTRP の fork の .agents/skills/simutrans-mcp-gui-debug/scripts/）}"
+M="python $MCP_CLIENT --port ${PORT:-47123}"
+B=${BLENDER:-${SHEET_BLENDER:-blender}}
+command -v "$B" > /dev/null 2>&1 || { echo "Blender が見つからない: $B（環境変数 SHEET_BLENDER に blender.exe の場所を渡す）" >&2; exit 1; }
 OUT=${OUT:-work/steep}
 mkdir -p "$OUT"
 # 名前:x:y:シート:位置合わせ。シートが - なら手本（測るだけ）。

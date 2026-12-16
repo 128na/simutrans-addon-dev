@@ -170,10 +170,6 @@ def _wear_pair(u0, u1, z):
     return lambda path, k: pair(_trim_inner_ends(path), k)
 
 
-def _wear_centre(u, z):
-    return lambda path, k: sweep(_trim_inner_ends(path), _section(-u * k, u * k, z, z + TRAM_TH / 4))
-
-
 def _tram_wear_parts():
     by_name = {p.name: p for p in TRACK_EXTRAS}
     out = {}

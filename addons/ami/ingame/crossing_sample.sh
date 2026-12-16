@@ -31,7 +31,7 @@ CROP=${CROP:-196,250,456,470}
 
 if [ "$JUDGE" = 1 ]; then
   OUT=${OUT:-work/crossing/shots}
-  BLENDER=${BLENDER:-blender}
+  BLENDER=${BLENDER:-${SHEET_BLENDER:-blender}}
   files=(); want=()
   for o in $ORIGINS; do for line in H V; do for k in $(seq 0 $((N - 1))); do for st in open closed; do
     files+=("$OUT/${o%%:*}_${line}_${k}_${st}.png"); want+=(ami)
@@ -59,7 +59,7 @@ fi
 
 if [ "$COMPOSE" = 1 ]; then
   OUT=${OUT:-work/crossing/shots}
-  BLENDER=${BLENDER:-blender}
+  BLENDER=${BLENDER:-${SHEET_BLENDER:-blender}}
   for o in $ORIGINS; do
     clim=${o%%:*}
     for line in H V; do

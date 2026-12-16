@@ -1,7 +1,7 @@
 """シートを Blender の別々のプロセスで同時に描く（Blender は使わず、ふつうの Python で動かす）。
 
 使い方（アドオンのディレクトリで）:
-    python -X utf8 ../../tools/blender/render_parallel.py [--jobs 16] [--entry blender/render.py] [--blender D:\\bin\\blender\\blender.exe] 対象1 対象2 ...
+    python -X utf8 ../../tools/blender/render_parallel.py [--jobs 16] [--entry blender/render.py] [--blender <blender の実行ファイル>] 対象1 対象2 ...
 
 対象は --entry の入口（既定 blender/render.py）の対象と同じ名前（track・track_wall_back など）。アドオンのディレクトリで動かす（入口が今の場所に無ければ、何も書かずに終了コード 2 で止まる。#512）。対象ごとに 1 プロセスで、同時に動かすのは --jobs 個まで（既定は sheet_settings.JOBS）。
 シートを分けて同時に描くと速い（全 28 枚を 16 並列で約 5 分。2026-11-17）。
@@ -40,7 +40,7 @@ HERE = os.getcwd()  # アドオンのディレクトリ
 ap = argparse.ArgumentParser()
 ap.add_argument("--jobs", type=int, default=sheet_settings.JOBS, help="同時に描くプロセスの数（既定は sheet_settings.JOBS。環境変数 SHEET_JOBS）")
 ap.add_argument("--entry", default=os.path.join("blender", "render.py"), help="アドオンの入口（アドオンのディレクトリからの相対）")
-ap.add_argument("--blender", default=sheet_settings.BLENDER)
+ap.add_argument("--blender", default=sheet_settings.BLENDER, help="Blender の実行ファイル（既定は環境変数 SHEET_BLENDER、無ければ PATH の blender）")
 ap.add_argument("--priority", choices=("low", "below_normal", "normal"), default=sheet_settings.PRIORITY,
                 help="Blender のプロセスの優先度（既定は sheet_settings.PRIORITY = low。環境変数 SHEET_PRIORITY）")
 ap.add_argument("--slots", type=int, default=sheet_settings.SLOTS,
@@ -66,6 +66,8 @@ if args.priority not in ("low", "below_normal", "normal"):  # choices は既定�
 # 何か書く前（work/ を作る前）に止める
 if not os.path.isfile(os.path.join(HERE, args.entry)):
     ap.error(f"入口 {args.entry} が今の場所に無い: {HERE}。アドオンのディレクトリ（addons/ami など）で呼ぶ")
+if not args.blender:
+    ap.error(sheet_settings.BLENDER_HELP)
 
 
 def priority_opts(level):

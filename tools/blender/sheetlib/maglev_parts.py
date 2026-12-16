@@ -63,7 +63,6 @@ GUIDEWAY_SNOW_SKIN = {"mag_floor": MAG_SNOW, "mag_trough": ("mag_snow_trough", (
 # ---------------------------------------------------------------- 超電導のガイド（way-object の track_parts）
 GUIDE_IN, GUIDE_OUT = 0.63, 0.93   # 側壁の内側・外側の面（経路から。壁の厚さ 0.3、中心の間 1.56）
 GUIDE_H = 0.4                      # 側壁の高さ（床の上面から）
-COIL_T = 0.025                     # 側壁の内側の面のコイルの板の厚み
 COIL_Z = (0.08, 0.34)              # コイルの板の高さの範囲（床の上面から）
 GUIDE_RISE = 11 * SCALE            # 持ち分を上へ広げる行数（側壁の高さ 約 4px と余り。線路の WALL_RISE と同じ）
 

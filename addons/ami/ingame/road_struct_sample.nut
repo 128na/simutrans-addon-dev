@@ -1,5 +1,5 @@
 // AMI の道路の構造物の見本（#22）: 道路の壁（ami_wall_road_*）・高架の 4 版（<道路>_elev_<版>）・道路用の橋脚（ami_pier_road）・橋・トンネルを、
-// 道路 3 種（ROADS）それぞれに敷く。道路の通常の版の見本（road_sample.nut）とは別のゲームで敷く（sample.nut はコマンドラインの長さの上限に近いため）。
+// 道路（ROADS）の種類ごとに敷く。道路の通常の版の見本（road_sample.nut）とは別のゲームで敷く（sample.nut はコマンドラインの長さの上限に近いため）。
 // 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、高さで雪になる（塗り直しは要らない）。
 // 使い方（アドオンのディレクトリで）: sample_check.sh・sample_parallel.sh に NUT=ingame/road_struct_sample.nut を付ける（撮る場所は sample_spots.sh の STRUCT_SPOTS）。
 // 返り値の先頭が ok なら全部敷けた。失敗した所は「名前 場所=[…]」で続く。最後に確かめた値（[check] の行）が続く。
