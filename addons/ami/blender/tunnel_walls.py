@@ -16,6 +16,7 @@ BOX_H_RAIL, BOX_H_ROAD = 3.6, 3.8
 SHIELD_ZC_RAIL, SHIELD_ZC_ROAD = 1.2, 0.6         # 輪の中心の高さ
 POST_PITCH = core.TILE / 4
 SEG_PITCH, SEG_GAP = core.TILE / 6, 0.16
+CHAMBER_ANGLE = math.radians(50)                  # 分岐の版の弧の上端（カメラの仰角で、内側の面が裏に回る角度）
 CORRIDOR_TOP = 8.0                                # 分岐の口を削る型の上端（どの内壁より高く）
 THICK = 0.32
 
@@ -242,15 +243,19 @@ def _backing(s, u, zc):
     return _far(_bent(shape, u + 0.5), s)
 
 
-def _chamber(s, u, zc, h):
-    """分岐・十字の版: 内側の面より内へは出さず（ほかの線路にかぶさらない）、下の弧の途中から真上に高さ h まで立ち上げる。
-    分岐の口を削れるよう、厚みのある閉じた形にする（開いた面は削りが壊れた）"""
+def _shell(s, u, zc, g0, g1, gap):
+    """分岐・十字の版: 隣のタイルの輪と同じ弧を、厚み（弧の外へ g0〜g1）のある閉じた形にする（開いた面は分岐の口の削りが壊れた）。
+    真上に立てると、角に残る短い壁が、内へ丸まる隣の輪より上へ突き出た。弧は CHAMBER_ANGLE で止める（それより上は、隣の輪も
+    内側の面が裏になって見えない。上まで作ると外側の面が屋根に見え、分岐の枝にもかかる）。gap があれば区間に分ける"""
     def shape(path, k):
-        a1 = math.acos(u / math.hypot(u, zc))
-        inner = _arc(u, zc, k, 0.0, a1) + [(u * k, h)]
-        outer = _arc(u, zc, k, 0.2, a1) + [((u + 0.2) * k, h)]
+        inner = _arc(u, zc, k, g0, CHAMBER_ANGLE)
+        outer = _arc(u, zc, k, g1, CHAMBER_ANGLE)
         profile = [(s * x, z) for x, z in inner + outer[::-1]]
-        return core.sweep(path, profile[::s])
+        if not gap:
+            return core.sweep(path, profile[::s])
+        marks, step = _marks(path, SEG_PITCH)
+        return _merge([core.sweep(p, profile[::s]) for p in
+                       (_piece(path, m + gap / 2, m + step - gap / 2) for m in marks) if p])
     return shape
 
 
@@ -280,12 +285,11 @@ def parts(kind, road):
             ]
         else:
             zc = SHIELD_ZC_ROAD if road else SHIELD_ZC_RAIL
-            h = BOX_H_ROAD if road else BOX_H_RAIL
-            chamber = _part(f"wall{side}", width, CONC, _chamber(s, u, zc, h), u)
-            nothing = _part(f"tun_{side}_joint", width, JOINT, lambda path, k: None, u)
             out += [
-                _part(f"wall{side}", width, SEG, _segments(s, u, zc), 0.0, junction=chamber),
-                _part(f"tun_{side}_joint", width, JOINT, _backing(s, u, zc), 0.0, junction=nothing),
+                _part(f"wall{side}", width, SEG, _segments(s, u, zc), 0.0,
+                      junction=_part(f"wall{side}", width, CONC, _shell(s, u, zc, 0.0, 0.08, SEG_GAP), u)),
+                _part(f"tun_{side}_joint", width, JOINT, _backing(s, u, zc), 0.0,
+                      junction=_part(f"tun_{side}_joint", width, JOINT, _shell(s, u, zc, 0.09, 0.2, 0.0), u)),
             ]
             out.append(_part(f"tun_{side}_kerb", width, LIGHT, _strip(s, u, -0.30, 0.0, 0.0, 0.3), u - 0.30))
     return tuple(out)
