@@ -51,6 +51,6 @@ PAK=${PAK:-dist/ami.pak}
 
 GAME_TAG=$KIND
 game_start "$PAK=ami.pak" $EXTRA_PAKS || exit 1
-run_nut
+run_nut || exit 1
 IFS=: read -r name dx dy <<< "${LIST%% *}"  # 起動した後は、撮る所の 1 つ目を見せる
 jump "$dx" "$dy" 3

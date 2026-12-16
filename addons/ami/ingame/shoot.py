@@ -280,10 +280,10 @@ def self_test():
             sys.exit("shoot.py --self-test: git で確かめられないのに通した")
         os.remove(os.path.join(d, tool))
         expect("コードを消した（未コミット）", True)
-    # ラウンドの鍵に置き換えられる行（#612）: 行頭の空白があっても読む。コメントの中・別の名前の local・SUFFIX_X は数えない
+    # ラウンドの鍵に置き換えられる行（#612）: 字下げした行・コメントの中・別の名前の local・SUFFIX_X は数えない
     with tempfile.TemporaryDirectory() as d:
         nut = os.path.join(d, "a.nut")
-        for text, want in (('local SUFFIX = "";\n', True), ('  local SUFFIX = "";  // 説明\r\n', True), ('// local SUFFIX = ""\n', False),
+        for text, want in (('local SUFFIX = "";\n', True), ('local SUFFIX = "";  // 説明\r\n', True), ('  local SUFFIX = "";\n', False), ('// local SUFFIX = ""\n', False),
                            ('local SUFFIX2 = "";\n', False), ('local suffix = "";\n', False), ('local X = 1;\n', False), ('', False)):
             with open(nut, "w", encoding="utf8", newline="") as f:
                 f.write(text)
@@ -447,11 +447,11 @@ def stop_vehicles_error(sec):
 
 
 def has_suffix_line(nut_path):
-    """見本の nut が、ラウンドの名前の末尾を替える行（先頭の `local SUFFIX = `）を持つか（#612）。
-    sample_parallel.sh は、この行を `--round` の鍵（_round<鍵>）に置き換える（行頭の空白は先に外してから）。無い nut では置き換えが効かず、
+    """見本の nut が、ラウンドの名前の末尾を替える行（行頭の `local SUFFIX = `）を持つか（#612）。
+    sample_parallel.sh は、この行を `--round` の鍵（_round<鍵>）に置き換える（字下げした行には当たらない）。無い nut では置き換えが効かず、
     前の回と同じ名前のまま黙って撮れてしまう"""
     with open(nut_path, encoding="utf8", errors="replace") as f:
-        return any(re.match(r"\s*local SUFFIX = ", line) for line in f)
+        return any(re.match(r"local SUFFIX = ", line) for line in f)
 
 
 def sheets_of(dat_path):

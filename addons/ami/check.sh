@@ -159,10 +159,14 @@ nutdir=$(mktemp -d)
 printf 'local OX = 20;\r\n// 注記\r\n\r\nfunction gz(x) { return 0; }\r\nfunction f() {\r\n  local OX = 1;  // 中\r\n}\r\n' > "$nutdir/a.nut"
 want=$'local OX = 532;\nfunction gz(x) { return 0; }\nfunction f() {\nlocal OX = 1;  // 中\n}'
 got=$(nut_script "$nutdir/a.nut" "" "$(nut_ox_expr "$nutdir/a.nut" 532)")
-[ "${got//$'\r'/}" = "$want" ] || { printf 'nut_script の出力が違う:\n%s\n' "$got" >&2; exit 1; }
+[ "$got" = "$want" ] || { printf 'nut_script の出力が違う:\n%s\n' "$got" >&2; exit 1; }
 printf 'local OX = 20;\n' > "$nutdir/flat.nut"  # gz が無いので台地に敷けない
-nut_ox_expr "$nutdir/flat.nut" 40 > /dev/null || { echo "nut_ox_expr が温暖側のずらしを止めた" >&2; exit 1; }
-if nut_ox_expr "$nutdir/flat.nut" 532 > /dev/null 2>&1; then echo "nut_ox_expr が gz の無い nut の台地へのずらしを通した" >&2; exit 1; fi
+printf 'function gz(x) { return 0; }\n' > "$nutdir/no_ox.nut"
+printf 'local OX = 20;\nlocal SNOW_DX = 512;\nfunction gz(x) { return 0; }\n' > "$nutdir/snow_dx.nut"
+nut_ox_expr "$nutdir/flat.nut" 511 > /dev/null || { echo "nut_ox_expr が温暖側のずらしを止めた" >&2; exit 1; }
+for case in flat:512 no_ox:40 snow_dx:532; do
+  if nut_ox_expr "$nutdir/${case%:*}.nut" "${case#*:}" > /dev/null 2>&1; then echo "nut_ox_expr が止めるべきずらしを通した: $case" >&2; exit 1; fi
+done
 rm -rf "$nutdir"
 
 step "見本の nut の無い名前の見張り（ingame/nut_lib.sh の guard_nut の置き換え。#737）"

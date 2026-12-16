@@ -71,5 +71,5 @@ PAK=${PAK:-dist/ami.pak}
 
 GAME_TAG=depot
 game_start "$PAK=ami.pak" || exit 1
-run_nut
+run_nut || exit 1
 $M --run-squirrel "$(jump_nut $((OX + 4)) $((OY + 4)) 3)" > /dev/null
