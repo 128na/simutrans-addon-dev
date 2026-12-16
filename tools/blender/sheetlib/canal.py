@@ -15,13 +15,12 @@ AMI はこの絵を配らない（#680）。pak256 の tools/ami_way.py が自�
 """
 import os
 
-import numpy as np
 
 from sheet_dims import dim
 from sheet_rows import CANAL_SNOW_ROWS  # 雪の絵の行のずらし（dat を書く側も同じ定義を読む。#302）
 
 from . import sheetlib as _s
-from .cells import ROAD_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, save_rgba, spread_rows
+from .cells import ROAD_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, spread_rows
 from .core import H, LAYOUT, ONLY, SCALE, TILE, _SNOW, apply_slope, boolean, clear_models, make_material, mesh_object, noisy_material, set_anchor
 
 # ---------------------------------------------------------------- 寸法（部品の 1 単位 ≈ 9px。高さ 1 単位 ≈ 7.8px）

@@ -19,7 +19,6 @@ import math
 import os
 import re
 
-import numpy as np
 from mathutils import Vector
 
 from sheet_rows import FENCE_FRONT_ROW, SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらしと、柵の手前の絵の行（奥の絵 4 行 → 手前の絵 4 行）。dat を書く側も同じ定義を読む（#302）

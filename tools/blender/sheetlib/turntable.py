@@ -20,13 +20,12 @@ iss はカーブ・T 字の絵を持たず、敷くと見えない way が残る
 import math
 import os
 
-import numpy as np
 from mathutils import Vector
 
 from sheet_rows import WAY_SNOW_ROWS  # 雪の絵の行のずらし。dat を書く側（ami_dat.py）も同じ定義を読む
 
 from . import sheetlib as _s
-from .cells import GROUND_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, save_rgba, spread_rows
+from .cells import GROUND_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, spread_rows
 from .core import SCALE, TILE, _SNOW, box, clear_models, datum_move, make_material, merge, mesh_object, set_anchor
 from .deck_track import DECK_LOOK, deck_top, deck_track
 

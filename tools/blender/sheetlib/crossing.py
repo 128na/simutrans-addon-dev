@@ -28,7 +28,7 @@ from sheet_rows import CROSSING_SNOW_ROW, WAY_SNOW_ROWS  # 雪の絵の行のず
 
 from . import core as _core
 from . import sheetlib as _s
-from .cells import GROUND_CY, ROAD_CY, _ground_mask, load_rgba8, make_sheet, render_cell, save_rgba
+from .cells import GROUND_CY, ROAD_CY, _ground_mask, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba
 from .core import (
     CELL,
     PATH_EXT,
@@ -227,10 +227,13 @@ def _layer(cname, obs_on, all_obs, mask=None, alpha=0):
     for ob in all_obs:
         ob.hide_render = ob not in obs_on
     img = load_rgba8(render_cell(cname)).copy()
-    keep = img[..., 3] >= max(alpha, 1)
-    if mask is not None:
-        keep &= mask
-    img[..., 3] = np.where(keep, np.where(alpha, 255, img[..., 3]), 0)
+    if alpha:
+        cut_alpha(img, alpha, mask)
+    else:  # 半透明は残して、mask の外だけ透明にする
+        keep = img[..., 3] > 0
+        if mask is not None:
+            keep &= mask
+        img[..., 3] = np.where(keep, img[..., 3], 0)
     return img
 
 

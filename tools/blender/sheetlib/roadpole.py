@@ -10,7 +10,6 @@
 import math
 import os
 
-import numpy as np
 from mathutils import Vector
 
 from . import sheetlib as _s

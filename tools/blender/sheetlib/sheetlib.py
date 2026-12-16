@@ -2105,7 +2105,7 @@ def _split_portal(cell, back_path, own, d, name, bore_w, clearance, slope_cut):
         bpy.data.objects.remove(wedge, do_unlink=True)
     front = load_rgba8(render_cell(f"{cell}_front")).copy()
     shown = front[..., 3] >= 128
-    front[..., 3] = np.where(own & shown & ~behind, 255, 0)
+    cut_alpha(front, 128, own & ~behind)
     kept = front[..., 3] >= 128
     front_path = os.path.join(WORK, f"{cell}_front_full.png")
     save_rgba(front_path, front)
