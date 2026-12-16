@@ -4,15 +4,22 @@
 import glob
 import hashlib
 import os
+import random
 import re
 import struct
 import sys
+import tempfile
 import zlib
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 sys.path.append(os.path.join(HERE, "..", "..", "tools", "blender"))
 import sheet_settings  # noqa: E402  pak の大きさ（環境変数 SHEET_PAK_SIZE。既定は pak128。256 の検査は SHEET_PAK_SIZE=256 で流す。#261）
 from donor_dat import DONOR_DAT  # noqa: E402  分岐の追加画像の提供用の dat の名前。配る物を見る検査は除く
+
+try:
+    from PIL import Image  # あれば PNG を速く読む（CI は pip install Pillow）。無ければ read_rows_pure。Blender の Python には無い
+except ImportError:
+    Image = None
 
 SCALE = sheet_settings.SCALE  # pak128 に対する倍率。検査の対象は、128 は src/、256 は src256/（blender/ami_dat.py の SRC と同じ）
 SRC = os.path.join(HERE, "src" + sheet_settings.SUFFIX)
@@ -82,23 +89,45 @@ def fmt(cell):
 
 # ---------------------------------------------------------------- png（8bit RGB か RGBA・インターレースなしだけ。RGBA はアルファを捨てて RGB で返す）
 # RGBA はチューブのカバーのシートだけ（半透明のガラス。#443）。透明な画素は #E7FFFF（アルファ 0）で書くので、アルファを捨てても空のセルは同じに見分けられる
+# 読みは 2 つ: Pillow があれば read_rows_pil（速い）、無ければ read_rows_pure（標準ライブラリだけ）。弾く PNG は png_header の 1 か所で決め、
+# 返す画素は同じ（check_lib.py --self-test が突き合わせる。#744）
+def png_header(path, head):
+    """PNG の先頭（署名と IHDR。29 バイト以上）から (w, h, 1 画素のバイト数) を返す。読めない形の PNG は SystemExit"""
+    if head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        raise SystemExit(f"PNG でない: {path}")
+    w, h, depth, ctype, _, _, interlace = struct.unpack(">IIBBBBB", head[16:29])
+    if depth != 8 or ctype not in (2, 6) or interlace != 0:  # Pillow は 16bit を 8bit に落として黙って通すので、IHDR を自分で見る
+        raise SystemExit(f"8bit RGB か RGBA・インターレースなしの PNG でない（読めない）: {path} depth={depth} color={ctype} interlace={interlace}")
+    return w, h, 3 if ctype == 2 else 4
+
+
 def read_rows(path, nrows):
     """PNG の上から nrows 行を、行ごとの bytearray（RGB）で返す。幅・高さも返す"""
+    return (read_rows_pure if Image is None else read_rows_pil)(path, nrows)
+
+
+def read_rows_pil(path, nrows):
+    """read_rows の Pillow の読み"""
+    with open(path, "rb") as f:
+        w, h, _ = png_header(path, f.read(29))
+    with Image.open(path) as im:
+        nrows = min(nrows, h)
+        data = memoryview(im.convert("RGB").tobytes())  # RGBA はアルファを捨てるだけ（合成しない）
+    stride = w * 3
+    return w, h, [bytearray(data[y * stride:(y + 1) * stride]) for y in range(nrows)]
+
+
+def read_rows_pure(path, nrows):
+    """read_rows の純 Python の読み（PNG の行のフィルタを自分で解く）"""
     with open(path, "rb") as f:
         data = f.read()
-    if data[:8] != b"\x89PNG\r\n\x1a\n":
-        raise SystemExit(f"PNG でない: {path}")
-    pos, idat, w, h, bpp = 8, [], 0, 0, 3
+    w, h, bpp = png_header(path, data[:29])
+    pos, idat = 8, []
     while pos < len(data):
         n, typ = struct.unpack(">I4s", data[pos:pos + 8])
         body = data[pos + 8:pos + 8 + n]
         pos += 12 + n
-        if typ == b"IHDR":
-            w, h, depth, ctype, _, _, interlace = struct.unpack(">IIBBBBB", body)
-            if depth != 8 or ctype not in (2, 6) or interlace != 0:
-                raise SystemExit(f"8bit RGB か RGBA・インターレースなしの PNG でない（読めない）: {path} depth={depth} color={ctype} interlace={interlace}")
-            bpp = 3 if ctype == 2 else 4
-        elif typ == b"IDAT":
+        if typ == b"IDAT":
             idat.append(body)
         elif typ == b"IEND":
             break
@@ -167,3 +196,72 @@ def cell_digest(rows, row, col):
     for y in range(row * CELL, (row + 1) * CELL):
         h.update(bytes(rows[y][col * CELL * 3:(col + 1) * CELL * 3]))
     return h.hexdigest()
+
+
+# ---------------------------------------------------------------- 自己テスト
+def _write_png(path, w, h, ctype, pixels, depth=8, interlace=0):
+    """pixels（行ごとの bytes）を、行ごとにフィルタ 0〜4 を順に使った PNG にする（圧縮する側の Pillow にはフィルタを選ばせられない）"""
+    bpp = {0: 1, 2: 3, 3: 1, 6: 4}[ctype] * (depth // 8)
+    raw, prev = bytearray(), bytes(w * bpp)
+    for y, line in enumerate(pixels):
+        kind = y % 5
+        raw.append(kind)
+        for i, v in enumerate(line):
+            a = line[i - bpp] if i >= bpp else 0
+            b = prev[i]
+            c = prev[i - bpp] if i >= bpp else 0
+            p = a + b - c
+            paeth = a if abs(p - a) <= abs(p - b) and abs(p - a) <= abs(p - c) else b if abs(p - b) <= abs(p - c) else c
+            raw.append((v - (0, a, b, (a + b) // 2, paeth)[kind]) & 255)
+        prev = line
+
+    def chunk(typ, body):
+        return struct.pack(">I", len(body)) + typ + body + struct.pack(">I", zlib.crc32(typ + body))
+
+    z = zlib.compress(bytes(raw))
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, depth, ctype, 0, 0, interlace))
+                + chunk(b"IDAT", z[:7]) + chunk(b"IDAT", z[7:]) + chunk(b"IEND", b""))  # IDAT は分かれていてよい
+
+
+def self_test():
+    readers = [read_rows_pure] + ([] if Image is None else [read_rows_pil])
+    errors = []
+    w, h = 13, 12
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "t.png")
+        for ctype, bpp in ((2, 3), (6, 4)):
+            rnd = random.Random(744)
+            pixels = [bytes(rnd.choice((0, 1, 127, 128, 254, 255, rnd.randrange(256))) for _ in range(w * bpp)) for _ in range(h)]
+            _write_png(path, w, h, ctype, pixels)
+            rgb = [bytearray(b for i, b in enumerate(line) if bpp == 3 or i % 4 != 3) for line in pixels]  # アルファ（0 も混ざる）は捨てる
+            for read in readers:
+                for nrows in (1, 7, h, h + 5):
+                    got = read(path, nrows)
+                    if got != (w, h, rgb[:nrows]) or not all(type(r) is bytearray for r in got[2]):
+                        errors.append(f"{read.__name__}: color={ctype} nrows={nrows} の画素が違う")
+        for label, kw in (("16bit", dict(ctype=2, depth=16)), ("グレースケール", dict(ctype=0)),
+                          ("パレット", dict(ctype=3)), ("インターレース", dict(ctype=2, interlace=1)), ("PNG でない", None)):
+            if kw is None:
+                with open(path, "wb") as f:
+                    f.write(b"GIF89a" + bytes(40))
+            else:
+                size = w * {0: 1, 2: 3, 3: 1}[kw["ctype"]] * (kw.get("depth", 8) // 8)
+                _write_png(path, w, h, pixels=[bytes(size)] * h, **kw)
+            for read in readers:
+                try:
+                    read(path, h)
+                    errors.append(f"{read.__name__}: {label} の PNG を弾かなかった")
+                except SystemExit:
+                    pass
+    for e in errors:
+        print(e)
+    if errors:
+        raise SystemExit(1)
+    print("check_lib の PNG の読みの自己テスト: OK（" + "・".join(r.__name__ for r in readers) + "）")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["--self-test"]:
+        raise SystemExit("使い方: python -X utf8 blender/check_lib.py --self-test")
+    self_test()
