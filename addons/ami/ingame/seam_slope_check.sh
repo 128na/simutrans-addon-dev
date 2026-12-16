@@ -10,12 +10,15 @@
 # 撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない。
 # 出力: OUT（既定 work/seam_slope）に <種類>_<場所>.png（画面）・.txt（タイル一覧）・_judge.png・_measure.png（拡大）。
 # [seam] の行がつなぎ目ごとの判定、[slope] の行が坂のタイルごとの判定（読み方は各道具の冒頭）
+# 終了コード: Blender が見つからない・[seam] か [slope] の判定（OK・NG）が 1 件も出ないときは 1（#764。Blender の出力は OUT/blender.log）。
+# NG があっても 0（合否は判定の行で読む）
 PORT=${PORT:?PORT に MCP のポートを指定する}
 PAK=${PAK:-dist/ami.pak}
 NUT=${NUT:-ingame/seam_slope.nut}
 OUT=${OUT:-work/seam_slope}
 B=${BLENDER:-${SHEET_BLENDER:-blender}}  # Blender の場所（PATH に無ければ BLENDER か SHEET_BLENDER で渡す）
-command -v "$B" > /dev/null 2>&1 || [ -x "$B" ] || { echo "[seam] Blender が見つからない: $B（BLENDER か SHEET_BLENDER で渡す）"; exit 1; }
+# [ -x ] はフォルダ（アドオンの blender/）も通すので使わない
+command -v "$B" > /dev/null 2>&1 || { echo "[seam] Blender が見つからない: $B（BLENDER か SHEET_BLENDER で渡す）"; exit 1; }
 SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
 source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
@@ -42,11 +45,19 @@ sleep 5
 
 shot() {  # shot <名前> <x> <y> <半径>
   local n=$1 x=$2 y=$3 d=$4
+  rm -f "$OUT/$n.png" "$OUT/$n.txt"  # 撮れなかったときに、前回の画面で判定しないように
   $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d($x,$y,0)); return 1;" > /dev/null 2>&1
   sleep 1
   $M --capture "$OUT/$n.png" > /dev/null 2>&1
   $M --run-squirrel "local s=\"\"; for(local yy=$y-$d;yy<=$y+$d;yy++) for(local xx=$x-$d;xx<=$x+$d;xx++){ local t=square_x(xx,yy).get_ground_tile(); local w=t.get_way(wt_rail); if(w!=null) s+=xx+\" \"+yy+\" \"+t.z+\" \"+t.get_slope()+\" \"+w.get_dirs()+\" \"+w.get_desc().get_name()+\"\n\"; } return s" 2>/dev/null \
     | python -c "import sys,json; print(json.loads(sys.stdin.read())['result'], end='')" > "$OUT/$n.txt"
+}
+
+: > "$OUT/judge.log"
+: > "$OUT/blender.log"
+judge() {  # judge <行の前置き> <Blender の引数 …>: 道具の [ ] の行を出し、judge.log にも控える
+  local pre=$1; shift
+  "$B" -b --factory-startup "$@" 2>&1 | tr -d '\r' | tee -a "$OUT/blender.log" | grep "^\[" | sed "s/^/$pre /" | tee -a "$OUT/judge.log"
 }
 
 i=0
@@ -55,15 +66,19 @@ for t in ${TRACKS_LIST:-$(sed -n 's/^local TRACKS = \[\(.*\)\];/\1/p' "$NUT" | t
   for spec in ew:136:0 ns:146:6 dg:133:7 sl:152:2; do
     IFS=: read s x dy <<< "$spec"
     shot "${k}_$s" "$x" $((y0 + dy)) 6
-    "$B" -b --factory-startup --python ../../tools/blender/seam_judge.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$OUT/${k}_${s}_judge.png" "$x,$((y0 + dy))" 2>&1 \
-      | grep "^\[" | sed "s/^/$k $s /"
+    judge "$k $s" --python ../../tools/blender/seam_judge.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$OUT/${k}_${s}_judge.png" "$x,$((y0 + dy))"
   done
   for spec in steep:40 slope:60; do
     IFS=: read s y <<< "$spec"
     x=$((20 + 20 * i))
     shot "${k}_$s" "$x" "$y" 4
-    "$B" -b --factory-startup --python ../../tools/blender/slope_measure.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$x,$y" "$OUT/${k}_${s}_measure.png" 2>&1 \
-      | grep "^\[" | sed "s/^/$k $s /"
+    judge "$k $s" --python ../../tools/blender/slope_measure.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$x,$y" "$OUT/${k}_${s}_measure.png"
   done
   i=$((i + 1))
 done
+
+# 判定の行（seam_judge.py の「[seam] OK …」「[seam] NG …」、slope_measure.py の行末の OK・NG）が無い道具があれば失敗にする
+rc=0
+grep -qE '\[seam\] (OK|NG) ' "$OUT/judge.log" || { echo "[seam] つなぎ目の判定が 1 件も出なかった（Blender の出力は $OUT/blender.log）"; rc=1; }
+grep -qE '\[slope\] .* (OK|NG)$' "$OUT/judge.log" || { echo "[seam] 坂の判定が 1 件も出なかった（Blender の出力は $OUT/blender.log）"; rc=1; }
+exit $rc
