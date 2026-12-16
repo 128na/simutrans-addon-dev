@@ -31,11 +31,9 @@ local ROWS = [
   // 壁の版の上（壁だけ）
   {name = "ami_wall", way = "ami_rail_ballast_base_single", depot = "ami_rail_depot", wo = "ami_wall_rail_single"},
 ];
-// 船・狭軌・モノレール・リニア（#500）。depot.sh が EXTRA を true に書き換えたときだけ足す（カタログの区画はこの 6 行が入らない大きさ）
+// 狭軌・モノレール・リニア（#500）。depot.sh が EXTRA を true に書き換えたときだけ足す（カタログの区画はこの 4 行が入らない大きさ）
 local EXTRA = false;
 if (EXTRA) ROWS.extend([
-  {name = "ami_canal", way = "ami_canal", depot = "ami_canal_depot"},
-  {name = "pak_canal", way = "ami_canal", depot = "ShipDepot"},
   {name = "ami_narrow", way = "ami_narrow_ballast", depot = "ami_narrow_depot"},
   {name = "ami_monorail", way = "ami_monorail_straddle", depot = "ami_monorail_depot"},
   {name = "pak_monorail", way = "ami_monorail_straddle", depot = "MonorailDepot"},

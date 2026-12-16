@@ -9,10 +9,11 @@ AMI の描く道具を、このリポジトリの外（pak256.LongScale の `too
 口は「[口の一覧](#口の一覧)」に載っている物だけ。関数は、載っている引数だけが口。載っていない名前と引数は、`R.名前`（`sheetlib/__init__.py` は `_` で始まる名前も出す）やモジュールのグローバルで引けても中の物で、断りなく変わる。
 
 - 口は、足すのは自由。引数やキーを足すときは、書かなければ前と同じ絵・同じ dat になるようにする。
-- 次の PR は、マージの前に pak256 の担当に知らせて返事を待ち、この文書も同じ PR で直す。
+- 次の PR は、本文の「pak256 への影響」の節に、改名・削除した物の名前、口の変更（絵や既定値が変わるならその中身）、pak256 の呼び元を grep した結果を書く。口を変える PR は、この文書も同じ PR で直す。
+  - 物を改名する、または消す。
   - 口の名前・引数・戻り値・キーの意味・出力の置き場を変える、または消す。
   - 同じ指定のまま、口の関数で描く形や、寸法・描き分けのキーの既定値（`sheetlib` の値と、`addons/ami/blender/render.py` が上書きする値の両方）が変わる。
-- それ以外の AMI の物の見た目の改良（手本の描き分けや材質を変える）は、知らせる対象にしない。pak256 は AMI の版をコミットで固定しているので、版を上げるときに描き比べて気づく。
+- それ以外の AMI の物の見た目の改良（手本の描き分けや材質を変える）は、書く対象にしない。pak256 は AMI の版をコミットで固定しているので、版を上げるときに描き比べて気づく。
 - 版を上げるときは、下の「[口でない所の差し替え](#口でない所の差し替え)」が当たるかも確かめる。
 - 外から使う側が新しい名前・引数・キーを使い始めるときは、先に起票して、この一覧に足す。中の関数の差し替えは、口ができるまでのつなぎにする。
 
@@ -78,7 +79,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | dat の本文の形 | 1 行 1 キー。`obj=`・`name=`・`copyright=` の行と、絵の参照 `シート名.行.列`（`シート名` は渡した名前） |
 | dat のキー | pak256 が行を差し替える `intro_year`・`topspeed`・`cost`・`maintenance`・`way`・`pillar_distance`・`waytype`（行が無いと pak256 が止まる）。車庫の床に読む `image[s][0]`・`image[e][0]`（雪は `[1]`）と、値の形 `シート名.行.列,x,y` |
 | `icons.py` と `ICONS_CONFIG` | [icons.md の「ほかのアドオンから使う」](../addons/ami/docs/objects/icons.md#ほかのアドオンから使う532)（pak256 はまだ使っていない） |
-| 手本にする物の名前 | `ami_road_local`・`ami_road_trunk`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_rail_ballast`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_pier_rail`・`ami_pier_road`・`ami_canal`・`ami_monorail_straddle`（`_elev_center`・`_tunnel`）・`ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary`・`ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` |
+| 手本にする物の名前 | `ami_road_local`・`ami_road_trunk`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_rail_ballast`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_pier_rail`・`ami_pier_road`・`ami_canal`（配らないが定義は残す。#680）・`ami_monorail_straddle`（`_elev_center`・`_tunnel`）・`ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary`・`ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`（同じ）・`ami_monorail_depot`・`ami_tram_depot` |
 
 ### `addons/ami/` の検査
 

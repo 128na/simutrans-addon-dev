@@ -148,8 +148,7 @@ class CatalogNameTest(unittest.TestCase):
         self.assertEqual(set(catalog.SCALED_WALL_SINGLES), WALL_SINGLES)
         self.assertEqual(set(catalog.SCALED_CROSSING_SHEETS),
                          {"ami_crossing_road_local", "ami_crossing_road_general", "ami_crossing_road_trunk",
-                          "ami_crossing_road_expressway", "ami_crossing_canal_road_local", "ami_crossing_canal_road_general",
-                          "ami_crossing_canal_road_expressway", "ami_crossing_canal_rail",
+                          "ami_crossing_road_expressway",
                           "ami_crossing_narrow_road_local", "ami_crossing_narrow_road_general", "ami_crossing_narrow_road_trunk",
                           "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail"})
 
@@ -285,6 +284,41 @@ class DatTest(unittest.TestCase):
                 self.assertEqual((dat["waytype[0]"], dat["speed[0]"]), (a["waytype"], a["topspeed"]))
                 self.assertEqual((dat["waytype[1]"], dat["speed[1]"]), (b["waytype"], b["topspeed"]))
                 self.assertEqual(self.num(name, "intro_year"), max(self.num(way0, "intro_year"), self.num(way1, "intro_year")))
+
+    def test_not_distributed(self):
+        # 運河の物（#680）は配らないので、put() が dat を書かない。定義は pak256 の tools/ami_way.py が呼ぶので残し、
+        # 中身はこのクラスのほかのテストが見る（generate() は put を差し替えるので、配らない物も受け取る）
+        canal = {"ami_canal", "ami_canal_scenic", "ami_canal_depot", *catalog.CANAL_CROSSINGS}
+        self.assertEqual(set(catalog.NOT_DISTRIBUTED), canal)
+        self.assertEqual(canal - set(self.dats), set())
+        self.assertEqual(canal & set(catalog.SCALED_TARGETS), set())
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ami_dat, "SRC", tmp), \
+                contextlib.redirect_stdout(io.StringIO()):
+            ami_dat.write_all()
+            written = {os.path.splitext(f)[0] for f in os.listdir(tmp)}
+        self.assertEqual(canal & written, set())
+        self.assertIn("ami_sidewalk", written)
+
+    def test_names_pak256_calls(self):
+        # 配らない運河の描く道具（#680）は AMI では流れないので、pak256 の tools/ami_way_blender.py が引く名前があることだけを見る
+        # （Blender が要るので読み込まず、定義の行を探す）
+        root = os.path.join(AMI, "..", "..")
+        for path, names in (("addons/ami/blender/render.py", ("CANAL_LABEL =",)),
+                            ("tools/blender/sheetlib/canal.py", ("def canal_sheet(", "def canal_build(")),
+                            ("tools/blender/sheetlib/canal_crossing.py", ("def canal_crossing_sheet(", "CANAL_CROSSING_HINGE ="))):
+            with open(os.path.join(root, path), encoding="utf8") as f:
+                lines = f.read().splitlines()
+            for name in names:
+                with self.subTest(name=name):
+                    self.assertTrue(any(line.startswith(name) for line in lines), name)
+        # pak256 は R.canal_sheet・R.canal_crossing_sheet で引くので、sheetlib の再輸出の行も見る
+        with open(os.path.join(root, "tools/blender/sheetlib/__init__.py"), encoding="utf8") as f:
+            lines = f.read().splitlines()
+        for name in ("from . import canal", "from . import canal_crossing",
+                     'globals().update({_k: _v for _k, _v in vars(canal).items() if _k.lower().startswith("canal")})',
+                     'globals().update({_k: _v for _k, _v in vars(canal_crossing).items() if _k.lower().startswith("canal_crossing")})'):
+            with self.subTest(name=name):
+                self.assertIn(name, lines)
 
     def test_narrow_crossing_images(self):
         # 道路との踏切は狭軌用の道路のシート、線路との交差は waytype[0]（線路）の向きと逆の列（#663）
