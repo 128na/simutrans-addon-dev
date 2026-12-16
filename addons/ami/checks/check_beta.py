@@ -141,7 +141,8 @@ def self_test():
            'else if (obj == "building" && it[4] == "depot") r = 3;\nelse if (obj == "building" && it[4] == "stop") r = 4;\n'
            'local OVERRIDE = [["track", "sub", "ami_a"]];\n'
            'function check_crossing(n, x, y) {\n  local cut = rest.find("_road_");\n  cut = rest.find("_rail_");\n'
-           '  local a = t.get_way(td.get_waytype());\n}\nif (obj == "crossing") r = 5;\n')
+           '  local a = t.get_way(td.get_waytype());\n  local b = t.get_way(rd.get_waytype());\n}\n'
+           'if (obj == "crossing") r = 5;\n')
 
     def items(*objs):
         return [(f"{o['name']}.dat", [o]) for o in objs]
@@ -176,11 +177,12 @@ def self_test():
     }
     # 踏切（#777）。nut_before は #765 の直し前の形（_road_ だけで分け、wt_rail・wt_road で読む）
     wt_nut = nut.replace("WT = {track = wt_rail", "WT = {road = wt_road, narrow = wt_narrow, track = wt_rail")
-    nut_before = wt_nut.replace('  cut = rest.find("_rail_");\n', "").replace("t.get_way(td.get_waytype())", "t.get_way(wt_rail)")
+    nut_before = wt_nut.replace('  cut = rest.find("_rail_");\n', "").replace("t.get_way(td.get_waytype())", "t.get_way(wt_rail)").replace("t.get_way(rd.get_waytype())", "t.get_way(wt_road)")
     rail = {**way, "name": "ami_rail_b"}
     road_x = {**way, "name": "ami_road_x", "waytype": "road"}
     narrow = {**way, "name": "ami_narrow_x", "waytype": "narrow"}
-    ways = (way, rail, road_x, narrow)
+    road_n = {**way, "name": "ami_road_n", "waytype": "narrow"}
+    ways = (way, rail, road_x, narrow, road_n)
 
     def crossing(rest):
         return {"obj": "crossing", "name": f"ami_crossing_{rest}"}
@@ -188,8 +190,10 @@ def self_test():
     by_road, by_rail = crossing("rail_b_road_x"), crossing("narrow_x_rail_b")
     expected.update({
         "#765 直し前の nut は軽便×線路の名前を分けられない": ("名前を分けられない", items(*ways, by_rail), nut_before),
-        "#765 直し前の nut は軽便×道路を wt_rail で読む": ("wt_rail で読む", items(*ways, crossing("narrow_x_road_x")), nut_before),
-        "踏切の片方の way が無い": ("way の dat が無い: ami_road_y", items(*ways, crossing("rail_b_road_y")), wt_nut),
+        "#765 直し前の nut は軽便×道路を wt_rail で読む": ("ami_narrow_x を wt_rail で読む", items(*ways, crossing("narrow_x_road_x")), nut_before),
+        "決まった waytype の読みに 2 本目が合わない": ("ami_road_n を wt_road で読む", items(*ways, crossing("rail_b_road_n")), nut_before),
+        "踏切の 1 本目の way が無い": ("way の dat が無い: ami_rail_z", items(*ways, crossing("rail_z_road_x")), wt_nut),
+        "踏切の 2 本目の way が無い": ("way の dat が無い: ami_road_y", items(*ways, crossing("rail_b_road_y")), wt_nut),
         "踏切の相手が way でない": ("way の dat が無い: ami_rail_o", items(*ways, {**wayobj, "name": "ami_rail_o"}, crossing("narrow_x_rail_o")), wt_nut),
         "頭が ami_crossing_ でない": ("名前を分けられない", items(*ways, {**by_rail, "name": "ami_cross_narrow_x_rail_b"}), wt_nut),
         "踏切の分け目が読めない": ("分け目が読めない", items(*ways, by_rail), wt_nut.replace("rest.find", "rest.search")),
@@ -197,6 +201,8 @@ def self_test():
     good = items(way, old, wayobj, catenary, {**wayobj, "name": "o_sub"}, {**wayobj, "name": "o_old"}, depot, stop,
                  rail, road_x, narrow, by_road, by_rail)
     errors = [f"正しい物で誤り: {e}" for e in check(good, wt_nut)]
+    # 直し前の nut でも在来×道路は敷ける
+    errors += [f"直し前の nut の在来×道路で誤り: {e}" for e in check(items(*ways, by_road), nut_before)]
     errors += [f"見逃した: {label}" for label, args in bad.items() if not check(*args)]
     errors += [f"見逃した: {label}" for label, (text, *args) in expected.items() if not any(text in e for e in check(*args))]
     with tempfile.TemporaryDirectory() as d:  # dat の読み: --- を忘れた 2 物は 2 個、物の無い dat は 0 個で出し、提供用の dat は除く
