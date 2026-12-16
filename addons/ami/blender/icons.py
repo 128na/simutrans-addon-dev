@@ -339,7 +339,7 @@ def make_cursor(info, pic):
         forms = items_forms(info["corners"]["plate"])
     else:
         label = plate_label(info)
-        bolt = info["kind"] == "catenary"
+        bolt = icon_info.icon_parts(info)["bolt"]
         forms = ([(BOLT, YELLOW)] if bolt else []) + ([(word(label), WHITE)] if label else [])
     if not forms:
         return cur

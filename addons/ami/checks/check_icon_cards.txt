@@ -1,6 +1,6 @@
 # アイコン・カーソルの札の中身の控え（#767。checks/check_icon_cards.py --update が書き、比べる）。空欄は -
 # 地の色の行: 色 <種類> <左上の RGB> <右下の RGB>
-# 物の行: <物> <色の種類> <左上の字> <右上> <左下の記号> <右下の字> <カーソルの札>
+# 物の行: <物> <色の種類> <絵の種類> <左上の字> <右上> <左下の記号> <右下の字> <カーソルの札>
 色 canal 0,170,190 0,96,112
 色 expwy 70,90,190 24,30,96
 色 maglev 214,40,72 120,16,36
@@ -9,310 +9,310 @@
 色 rail 0,196,96 0,112,56
 色 road 96,132,196 40,64,120
 色 tram 214,160,0 140,92,0
-ami_embankment_back tram 盛 - - 後 盛後
-ami_embankment_front tram 盛 - - 前 盛前
-ami_maglev_beam maglev 1200 - - - 1200
-ami_maglev_beam_elev_back maglev 1200 - elev 後 1200後
-ami_maglev_beam_elev_center maglev 1200 - elev 中 1200中
-ami_maglev_beam_elev_front maglev 1200 - elev 前 1200前
-ami_maglev_beam_tunnel maglev 1200 - tunnel - 1200
-ami_maglev_depot maglev 庫 - - - 庫
-ami_maglev_guide maglev - 稲妻 - - -
-ami_maglev_guideway_back maglev 1200 - - 後 1200後
-ami_maglev_guideway_center maglev 1200 - - 中 1200中
-ami_maglev_guideway_elev_back maglev 1200 - elev 後 1200後
-ami_maglev_guideway_elev_center maglev 1200 - elev 中 1200中
-ami_maglev_guideway_elev_front maglev 1200 - elev 前 1200前
-ami_maglev_guideway_elev_single maglev 1200 - elev 単 1200単
-ami_maglev_guideway_front maglev 1200 - - 前 1200前
-ami_maglev_guideway_single maglev 1200 - - 単 1200単
-ami_maglev_guideway_tunnel maglev 1200 - tunnel - 1200
-ami_maglev_tube_back maglev 1200 - - 後 1200後
-ami_maglev_tube_center maglev 1200 - - 中 1200中
-ami_maglev_tube_cover maglev - - - - -
-ami_maglev_tube_elev_back maglev 1200 - elev 後 1200後
-ami_maglev_tube_elev_center maglev 1200 - elev 中 1200中
-ami_maglev_tube_elev_front maglev 1200 - elev 前 1200前
-ami_maglev_tube_elev_single maglev 1200 - elev 単 1200単
-ami_maglev_tube_front maglev 1200 - - 前 1200前
-ami_maglev_tube_single maglev 1200 - - 単 1200単
-ami_maglev_tube_tunnel maglev 1200 - tunnel - 1200
-ami_mark_center_yellow tram 黄 - - - 黄
-ami_mark_diverge_main tram 分 - - - 分
-ami_mark_diverge_ramp tram 岐 - - - 岐
-ami_mark_diverge_ramp_elev tram 岐 - elev - 岐
-ami_mark_junction2 tram 交 - - - 交
-ami_mark_junction2_t tram 丁 - - - 丁
-ami_mark_junction2_tb tram 枝 - - - 枝
-ami_mark_junction2_ts tram 直 - - - 直
-ami_mark_junction4_c tram 印 - - 4 印
-ami_mark_junction4_e tram 閉 - - 4 閉
-ami_mark_junction4_in tram 入 - - 4 入
-ami_mark_junction4_in_t tram 右 - - 4 右
-ami_mark_junction4_out tram 出 - - 4 出
-ami_mark_junction4_out_ts tram 直 - - 4 直
-ami_mark_junction6_c tram 心 - - 6 心
-ami_mark_junction6_e tram 閉 - - 6 閉
-ami_mark_junction6_in tram 入 - - 6 入
-ami_mark_junction6_in_t tram 右 - - 6 右
-ami_mark_junction6_in_tb tram 枝 - - 6 枝
-ami_mark_junction6_m tram 中 - - 6 中
-ami_mark_junction6_m_tb tram 岐 - - 6 岐
-ami_mark_junction6_out tram 出 - - 6 出
-ami_mark_lane4 tram 線 - - 4 線
-ami_mark_lane6_a tram 甲 - - 6 甲
-ami_mark_lane6_b tram 乙 - - 6 乙
-ami_mark_lane6_m tram 央 - - 6 央
-ami_mark_merge_main tram 合 - - - 合
-ami_mark_merge_ramp tram 流 - - - 流
-ami_mark_merge_ramp_elev tram 流 - elev - 流
-ami_mark_paving_blue tram 青 - - - 青
-ami_mark_paving_green tram 緑 - - - 緑
-ami_mark_paving_red tram 赤 - - - 赤
-ami_mark_paving_red_striped tram 縞 - - - 縞
-ami_mark_roundabout tram 環 - - - 環
-ami_mark_roundabout_closed tram 無 - - - 無
-ami_monorail_depot monorail 庫 - - - 庫
-ami_monorail_power monorail - 稲妻 - - -
-ami_monorail_straddle monorail 150 - - - 150
-ami_monorail_straddle_elev_back monorail 150 - elev 後 150後
-ami_monorail_straddle_elev_center monorail 150 - elev 中 150中
-ami_monorail_straddle_elev_front monorail 150 - elev 前 150前
-ami_monorail_straddle_tunnel monorail 150 - tunnel - 150
-ami_monorail_suspended_back monorail 150 - - 後 150後
-ami_monorail_suspended_center monorail 150 - - 中 150中
-ami_monorail_suspended_elev_back monorail 150 - elev 後 150後
-ami_monorail_suspended_elev_center monorail 150 - elev 中 150中
-ami_monorail_suspended_elev_front monorail 150 - elev 前 150前
-ami_monorail_suspended_front monorail 150 - - 前 150前
-ami_monorail_suspended_power monorail - 稲妻 - - -
-ami_narrow_ballast narrow 60 - - - 60
-ami_narrow_ballast_tunnel narrow 60 - tunnel - 60
-ami_narrow_depot narrow 庫 - - - 庫
-ami_narrow_wood narrow 30 - - - 30
-ami_pier_rail rail 脚 - elev - 脚
-ami_pier_rail_elev rail 高 - elev - 高
-ami_pier_rail_gate rail 門 - elev - 門
-ami_pier_rail_old rail 脚 旧 elev - 脚
-ami_pier_rail_old_elev rail 高 旧 elev - 高
-ami_pier_rail_old_gate rail 門 旧 elev - 門
-ami_pier_road road 脚 - elev - 脚
-ami_pier_road_elev road 高 - elev - 高
-ami_rail_ballast rail 160 - - - 160
-ami_rail_ballast_base_back rail 160 - - 後 160後
-ami_rail_ballast_base_center rail 160 - - 中 160中
-ami_rail_ballast_base_front rail 160 - - 前 160前
-ami_rail_ballast_base_single rail 160 - - 単 160単
-ami_rail_ballast_bridge rail 160 - bridge - 160
-ami_rail_ballast_elev_back rail 160 - elev 後 160後
-ami_rail_ballast_elev_center rail 160 - elev 中 160中
-ami_rail_ballast_elev_front rail 160 - elev 前 160前
-ami_rail_ballast_elev_single rail 160 - elev 単 160単
-ami_rail_ballast_old rail 160 旧 - - 160
-ami_rail_ballast_old_base_back rail 160 旧 - 後 160後
-ami_rail_ballast_old_base_center rail 160 旧 - 中 160中
-ami_rail_ballast_old_base_front rail 160 旧 - 前 160前
-ami_rail_ballast_old_base_single rail 160 旧 - 単 160単
-ami_rail_ballast_old_bridge rail 160 旧 bridge - 160
-ami_rail_ballast_old_elev_back rail 160 旧 elev 後 160後
-ami_rail_ballast_old_elev_center rail 160 旧 elev 中 160中
-ami_rail_ballast_old_elev_front rail 160 旧 elev 前 160前
-ami_rail_ballast_old_elev_single rail 160 旧 elev 単 160単
-ami_rail_ballast_old_tunnel rail 160 旧 tunnel - 160
-ami_rail_ballast_tunnel rail 160 - tunnel - 160
-ami_rail_concrete rail 240 - - - 240
-ami_rail_concrete_base_back rail 240 - - 後 240後
-ami_rail_concrete_base_center rail 240 - - 中 240中
-ami_rail_concrete_base_front rail 240 - - 前 240前
-ami_rail_concrete_base_single rail 240 - - 単 240単
-ami_rail_concrete_bridge rail 240 - bridge - 240
-ami_rail_concrete_elev_back rail 240 - elev 後 240後
-ami_rail_concrete_elev_center rail 240 - elev 中 240中
-ami_rail_concrete_elev_front rail 240 - elev 前 240前
-ami_rail_concrete_elev_single rail 240 - elev 単 240単
-ami_rail_concrete_old rail 240 旧 - - 240
-ami_rail_concrete_old_base_back rail 240 旧 - 後 240後
-ami_rail_concrete_old_base_center rail 240 旧 - 中 240中
-ami_rail_concrete_old_base_front rail 240 旧 - 前 240前
-ami_rail_concrete_old_base_single rail 240 旧 - 単 240単
-ami_rail_concrete_old_bridge rail 240 旧 bridge - 240
-ami_rail_concrete_old_elev_back rail 240 旧 elev 後 240後
-ami_rail_concrete_old_elev_center rail 240 旧 elev 中 240中
-ami_rail_concrete_old_elev_front rail 240 旧 elev 前 240前
-ami_rail_concrete_old_elev_single rail 240 旧 elev 単 240単
-ami_rail_concrete_old_tunnel rail 240 旧 tunnel - 240
-ami_rail_concrete_tunnel rail 240 - tunnel - 240
-ami_rail_depot rail 庫 - - - 庫
-ami_rail_ffu rail 360 - tunnel - 360
-ami_rail_ffu_tunnel rail 360 - tunnel 地 360
-ami_rail_ladder rail 360 - - - 360
-ami_rail_ladder_base_back rail 360 - - 後 360後
-ami_rail_ladder_base_center rail 360 - - 中 360中
-ami_rail_ladder_base_front rail 360 - - 前 360前
-ami_rail_ladder_base_single rail 360 - - 単 360単
-ami_rail_ladder_bridge rail 360 - bridge - 360
-ami_rail_ladder_elev_back rail 360 - elev 後 360後
-ami_rail_ladder_elev_center rail 360 - elev 中 360中
-ami_rail_ladder_elev_front rail 360 - elev 前 360前
-ami_rail_ladder_elev_single rail 360 - elev 単 360単
-ami_rail_ladder_old rail 360 旧 - - 360
-ami_rail_ladder_old_base_back rail 360 旧 - 後 360後
-ami_rail_ladder_old_base_center rail 360 旧 - 中 360中
-ami_rail_ladder_old_base_front rail 360 旧 - 前 360前
-ami_rail_ladder_old_base_single rail 360 旧 - 単 360単
-ami_rail_ladder_old_bridge rail 360 旧 bridge - 360
-ami_rail_ladder_old_elev_back rail 360 旧 elev 後 360後
-ami_rail_ladder_old_elev_center rail 360 旧 elev 中 360中
-ami_rail_ladder_old_elev_front rail 360 旧 elev 前 360前
-ami_rail_ladder_old_elev_single rail 360 旧 elev 単 360単
-ami_rail_ladder_old_tunnel rail 360 旧 tunnel - 360
-ami_rail_ladder_tunnel rail 360 - tunnel - 360
-ami_rail_slab rail 480 - - - 480
-ami_rail_slab_base_back rail 480 - - 後 480後
-ami_rail_slab_base_center rail 480 - - 中 480中
-ami_rail_slab_base_front rail 480 - - 前 480前
-ami_rail_slab_base_single rail 480 - - 単 480単
-ami_rail_slab_bridge rail 480 - bridge - 480
-ami_rail_slab_elev_back rail 480 - elev 後 480後
-ami_rail_slab_elev_center rail 480 - elev 中 480中
-ami_rail_slab_elev_front rail 480 - elev 前 480前
-ami_rail_slab_elev_single rail 480 - elev 単 480単
-ami_rail_slab_old rail 480 旧 - - 480
-ami_rail_slab_old_base_back rail 480 旧 - 後 480後
-ami_rail_slab_old_base_center rail 480 旧 - 中 480中
-ami_rail_slab_old_base_front rail 480 旧 - 前 480前
-ami_rail_slab_old_base_single rail 480 旧 - 単 480単
-ami_rail_slab_old_bridge rail 480 旧 bridge - 480
-ami_rail_slab_old_elev_back rail 480 旧 elev 後 480後
-ami_rail_slab_old_elev_center rail 480 旧 elev 中 480中
-ami_rail_slab_old_elev_front rail 480 旧 elev 前 480前
-ami_rail_slab_old_elev_single rail 480 旧 elev 単 480単
-ami_rail_slab_old_tunnel rail 480 旧 tunnel - 480
-ami_rail_slab_tunnel rail 480 - tunnel - 480
-ami_rail_turntable rail 転 - - - 転
-ami_rail_wood rail 120 - - - 120
-ami_rail_wood_base_back rail 120 - - 後 120後
-ami_rail_wood_base_center rail 120 - - 中 120中
-ami_rail_wood_base_front rail 120 - - 前 120前
-ami_rail_wood_base_single rail 120 - - 単 120単
-ami_rail_wood_bridge rail 120 - bridge - 120
-ami_rail_wood_elev_back rail 120 - elev 後 120後
-ami_rail_wood_elev_center rail 120 - elev 中 120中
-ami_rail_wood_elev_front rail 120 - elev 前 120前
-ami_rail_wood_elev_single rail 120 - elev 単 120単
-ami_rail_wood_tunnel rail 120 - tunnel - 120
-ami_rail_yard rail 操 - - - 操
-ami_road_depot road 庫 - - - 庫
-ami_road_expressway expwy 360 - - - 360
-ami_road_expressway_base_back expwy 360 - - 後 360後
-ami_road_expressway_base_center expwy 360 - - 中 360中
-ami_road_expressway_base_front expwy 360 - - 前 360前
-ami_road_expressway_base_single expwy 360 - - 単 360単
-ami_road_expressway_bridge expwy 360 - bridge - 360
-ami_road_expressway_elev_back expwy 360 - elev 後 360後
-ami_road_expressway_elev_center expwy 360 - elev 中 360中
-ami_road_expressway_elev_front expwy 360 - elev 前 360前
-ami_road_expressway_elev_single expwy 360 - elev 単 360単
-ami_road_expressway_tunnel expwy 360 - tunnel - 360
-ami_road_expressway_under expwy 360 - tunnel - 360
-ami_road_expressway_under_tunnel expwy 360 - tunnel 地 360
-ami_road_floor_elev road 床 - elev - 床
-ami_road_general road 120 - - - 120
-ami_road_general_base_single road 120 - - 単 120単
-ami_road_general_bridge road 120 - bridge - 120
-ami_road_general_elev_single road 120 - elev 単 120単
-ami_road_general_tunnel road 120 - tunnel - 120
-ami_road_general_under road 120 - tunnel - 120
-ami_road_general_under_tunnel road 120 - tunnel 地 120
-ami_road_local road 40 - - - 40
-ami_road_local_base_single road 40 - - 単 40単
-ami_road_local_bridge road 40 - bridge - 40
-ami_road_local_elev_single road 40 - elev 単 40単
-ami_road_local_tunnel road 40 - tunnel - 40
-ami_road_pole_back road 柱 - - 後 柱後
-ami_road_pole_front road 柱 - - 前 柱前
-ami_road_trunk road 240 - - - 240
-ami_road_trunk_base_back road 240 - - 後 240後
-ami_road_trunk_base_center road 240 - - 中 240中
-ami_road_trunk_base_front road 240 - - 前 240前
-ami_road_trunk_base_single road 240 - - 単 240単
-ami_road_trunk_bridge road 240 - bridge - 240
-ami_road_trunk_elev_back road 240 - elev 後 240後
-ami_road_trunk_elev_center road 240 - elev 中 240中
-ami_road_trunk_elev_front road 240 - elev 前 240前
-ami_road_trunk_elev_single road 240 - elev 単 240単
-ami_road_trunk_tunnel road 240 - tunnel - 240
-ami_sidewalk road 歩 - - - 歩
-ami_sidewalk_asphalt road 歩 - - - 歩
-ami_sidewalk_brick road 歩 - - - 歩
-ami_sidewalk_elev road 歩 - elev - 歩
-ami_sidewalk_pole_back road 柱 - - 後 柱後
-ami_sidewalk_pole_front road 柱 - - 前 柱前
-ami_sidewalk_tile road 歩 - - - 歩
-ami_sign_crosswalk road - - - - -
-ami_sign_crosswalk_one_way road - - - - -
-ami_sign_min_50 road - - - - -
-ami_sign_one_way road - - - - -
-ami_sign_speed_40 road - - - - -
-ami_sign_speed_60 road - - - - -
-ami_sign_speed_80 road - - - - -
-ami_sign_stop road - - - - -
-ami_stayed_rail_back maglev 線 - - 後 線後
-ami_stayed_rail_front maglev 線 - - 前 線前
-ami_stayed_road_back maglev 道 - - 後 道後
-ami_stayed_road_front maglev 道 - - 前 道前
-ami_tram tram 80 - - - 80
-ami_tram_catenary tram - 稲妻 - - -
-ami_tram_depot tram 庫 - - - 庫
-ami_tram_stone tram 40 - - - 40
-ami_tunnel_box_rail rail 開 - - - 開
-ami_tunnel_box_rail_catenary rail 開 稲妻 - - 開
-ami_tunnel_box_rail_old rail 開 旧 - - 開
-ami_tunnel_box_rail_old_catenary rail 開 稲妻+旧 - - 開
-ami_tunnel_box_road road 開 - - - 開
-ami_tunnel_box_road_arc road 開 - arc - 開
-ami_tunnel_box_road_ell road 開 - ell - 開
-ami_tunnel_shield_rail rail 盾 - - - 盾
-ami_tunnel_shield_rail_catenary rail 盾 稲妻 - - 盾
-ami_tunnel_shield_rail_old rail 盾 旧 - - 盾
-ami_tunnel_shield_rail_old_catenary rail 盾 稲妻+旧 - - 盾
-ami_tunnel_shield_road road 盾 - - - 盾
-ami_tunnel_shield_road_arc road 盾 - arc - 盾
-ami_tunnel_shield_road_ell road 盾 - ell - 盾
-ami_wall_rail_back rail - - - 後 後
-ami_wall_rail_back_catenary rail - 稲妻 - 後 後
-ami_wall_rail_center rail - - - 中 中
-ami_wall_rail_center_catenary rail - 稲妻 - 中 中
-ami_wall_rail_front rail - - - 前 前
-ami_wall_rail_front_catenary rail - 稲妻 - 前 前
-ami_wall_rail_old_back rail - 旧 - 後 後
-ami_wall_rail_old_back_catenary rail - 稲妻+旧 - 後 後
-ami_wall_rail_old_center rail - 旧 - 中 中
-ami_wall_rail_old_center_catenary rail - 稲妻+旧 - 中 中
-ami_wall_rail_old_front rail - 旧 - 前 前
-ami_wall_rail_old_front_catenary rail - 稲妻+旧 - 前 前
-ami_wall_rail_old_single rail - 旧 - 単 単
-ami_wall_rail_old_single_catenary rail - 稲妻+旧 - 単 単
-ami_wall_rail_old_twin rail - 旧 - 双 双
-ami_wall_rail_old_twin_catenary rail - 稲妻+旧 - 双 双
-ami_wall_rail_single rail - - - 単 単
-ami_wall_rail_single_catenary rail - 稲妻 - 単 単
-ami_wall_rail_twin rail - - - 双 双
-ami_wall_rail_twin_catenary rail - 稲妻 - 双 双
-ami_wall_road_back road - - - 後 後
-ami_wall_road_back_divider road 分 - - 後 分後
-ami_wall_road_center road - - - 中 中
-ami_wall_road_center_divider road 分 - - 中 分中
-ami_wall_road_clear road 透 - - - 透
-ami_wall_road_front road - - - 前 前
-ami_wall_road_front_divider road 分 - - 前 分前
-ami_wall_road_single road - - - 単 単
-ami_wall_road_single_arc road - - arc 単 単
-ami_wall_road_single_ell road - - ell 単 単
-ami_wall_road_twin road - - - 双 双
-ami_wall_road_twin_divider road 分 - - 双 分双
-ami_wall_sidewalk_back road - - - 後 後
-ami_wall_sidewalk_back_pole road 柱 - - 後 柱後
-ami_wall_sidewalk_front road - - - 前 前
-ami_wall_sidewalk_front_pole road 柱 - - 前 柱前
-ami_wall_sidewalk_single road - - - 単 単
+ami_embankment_back tram embankment 盛 - - 後 盛後
+ami_embankment_front tram embankment 盛 - - 前 盛前
+ami_maglev_beam maglev way 1200 - - - 1200
+ami_maglev_beam_elev_back maglev way 1200 - elev 後 1200後
+ami_maglev_beam_elev_center maglev way 1200 - elev 中 1200中
+ami_maglev_beam_elev_front maglev way 1200 - elev 前 1200前
+ami_maglev_beam_tunnel maglev tunnel 1200 - tunnel - 1200
+ami_maglev_depot maglev depot 庫 - - - 庫
+ami_maglev_guide maglev catenary - 稲妻 - - 稲妻
+ami_maglev_guideway_back maglev way 1200 - - 後 1200後
+ami_maglev_guideway_center maglev way 1200 - - 中 1200中
+ami_maglev_guideway_elev_back maglev way 1200 - elev 後 1200後
+ami_maglev_guideway_elev_center maglev way 1200 - elev 中 1200中
+ami_maglev_guideway_elev_front maglev way 1200 - elev 前 1200前
+ami_maglev_guideway_elev_single maglev way 1200 - elev 単 1200単
+ami_maglev_guideway_front maglev way 1200 - - 前 1200前
+ami_maglev_guideway_single maglev way 1200 - - 単 1200単
+ami_maglev_guideway_tunnel maglev tunnel 1200 - tunnel - 1200
+ami_maglev_tube_back maglev way 1200 - - 後 1200後
+ami_maglev_tube_center maglev way 1200 - - 中 1200中
+ami_maglev_tube_cover maglev wall - - - - -
+ami_maglev_tube_elev_back maglev way 1200 - elev 後 1200後
+ami_maglev_tube_elev_center maglev way 1200 - elev 中 1200中
+ami_maglev_tube_elev_front maglev way 1200 - elev 前 1200前
+ami_maglev_tube_elev_single maglev way 1200 - elev 単 1200単
+ami_maglev_tube_front maglev way 1200 - - 前 1200前
+ami_maglev_tube_single maglev way 1200 - - 単 1200単
+ami_maglev_tube_tunnel maglev tunnel 1200 - tunnel - 1200
+ami_mark_center_yellow tram marking 黄 - - - 黄
+ami_mark_diverge_main tram marking 分 - - - 分
+ami_mark_diverge_ramp tram marking 岐 - - - 岐
+ami_mark_diverge_ramp_elev tram marking 岐 - elev - 岐
+ami_mark_junction2 tram marking 交 - - - 交
+ami_mark_junction2_t tram marking 丁 - - - 丁
+ami_mark_junction2_tb tram marking 枝 - - - 枝
+ami_mark_junction2_ts tram marking 直 - - - 直
+ami_mark_junction4_c tram marking 印 - - 4 印
+ami_mark_junction4_e tram marking 閉 - - 4 閉
+ami_mark_junction4_in tram marking 入 - - 4 入
+ami_mark_junction4_in_t tram marking 右 - - 4 右
+ami_mark_junction4_out tram marking 出 - - 4 出
+ami_mark_junction4_out_ts tram marking 直 - - 4 直
+ami_mark_junction6_c tram marking 心 - - 6 心
+ami_mark_junction6_e tram marking 閉 - - 6 閉
+ami_mark_junction6_in tram marking 入 - - 6 入
+ami_mark_junction6_in_t tram marking 右 - - 6 右
+ami_mark_junction6_in_tb tram marking 枝 - - 6 枝
+ami_mark_junction6_m tram marking 中 - - 6 中
+ami_mark_junction6_m_tb tram marking 岐 - - 6 岐
+ami_mark_junction6_out tram marking 出 - - 6 出
+ami_mark_lane4 tram marking 線 - - 4 線
+ami_mark_lane6_a tram marking 甲 - - 6 甲
+ami_mark_lane6_b tram marking 乙 - - 6 乙
+ami_mark_lane6_m tram marking 央 - - 6 央
+ami_mark_merge_main tram marking 合 - - - 合
+ami_mark_merge_ramp tram marking 流 - - - 流
+ami_mark_merge_ramp_elev tram marking 流 - elev - 流
+ami_mark_paving_blue tram marking 青 - - - 青
+ami_mark_paving_green tram marking 緑 - - - 緑
+ami_mark_paving_red tram marking 赤 - - - 赤
+ami_mark_paving_red_striped tram marking 縞 - - - 縞
+ami_mark_roundabout tram marking 環 - - - 環
+ami_mark_roundabout_closed tram marking 無 - - - 無
+ami_monorail_depot monorail depot 庫 - - - 庫
+ami_monorail_power monorail catenary - 稲妻 - - 稲妻
+ami_monorail_straddle monorail way 150 - - - 150
+ami_monorail_straddle_elev_back monorail way 150 - elev 後 150後
+ami_monorail_straddle_elev_center monorail way 150 - elev 中 150中
+ami_monorail_straddle_elev_front monorail way 150 - elev 前 150前
+ami_monorail_straddle_tunnel monorail tunnel 150 - tunnel - 150
+ami_monorail_suspended_back monorail way 150 - - 後 150後
+ami_monorail_suspended_center monorail way 150 - - 中 150中
+ami_monorail_suspended_elev_back monorail way 150 - elev 後 150後
+ami_monorail_suspended_elev_center monorail way 150 - elev 中 150中
+ami_monorail_suspended_elev_front monorail way 150 - elev 前 150前
+ami_monorail_suspended_front monorail way 150 - - 前 150前
+ami_monorail_suspended_power monorail catenary - 稲妻 - - 稲妻
+ami_narrow_ballast narrow way 60 - - - 60
+ami_narrow_ballast_tunnel narrow tunnel 60 - tunnel - 60
+ami_narrow_depot narrow depot 庫 - - - 庫
+ami_narrow_wood narrow way 30 - - - 30
+ami_pier_rail rail pier 脚 - elev - 脚
+ami_pier_rail_elev rail pier 高 - elev - 高
+ami_pier_rail_gate rail pier 門 - elev - 門
+ami_pier_rail_old rail pier 脚 旧 elev - 脚
+ami_pier_rail_old_elev rail pier 高 旧 elev - 高
+ami_pier_rail_old_gate rail pier 門 旧 elev - 門
+ami_pier_road road pier 脚 - elev - 脚
+ami_pier_road_elev road pier 高 - elev - 高
+ami_rail_ballast rail way 160 - - - 160
+ami_rail_ballast_base_back rail way 160 - - 後 160後
+ami_rail_ballast_base_center rail way 160 - - 中 160中
+ami_rail_ballast_base_front rail way 160 - - 前 160前
+ami_rail_ballast_base_single rail way 160 - - 単 160単
+ami_rail_ballast_bridge rail bridge 160 - bridge - 160
+ami_rail_ballast_elev_back rail way 160 - elev 後 160後
+ami_rail_ballast_elev_center rail way 160 - elev 中 160中
+ami_rail_ballast_elev_front rail way 160 - elev 前 160前
+ami_rail_ballast_elev_single rail way 160 - elev 単 160単
+ami_rail_ballast_old rail way 160 旧 - - 160
+ami_rail_ballast_old_base_back rail way 160 旧 - 後 160後
+ami_rail_ballast_old_base_center rail way 160 旧 - 中 160中
+ami_rail_ballast_old_base_front rail way 160 旧 - 前 160前
+ami_rail_ballast_old_base_single rail way 160 旧 - 単 160単
+ami_rail_ballast_old_bridge rail bridge 160 旧 bridge - 160
+ami_rail_ballast_old_elev_back rail way 160 旧 elev 後 160後
+ami_rail_ballast_old_elev_center rail way 160 旧 elev 中 160中
+ami_rail_ballast_old_elev_front rail way 160 旧 elev 前 160前
+ami_rail_ballast_old_elev_single rail way 160 旧 elev 単 160単
+ami_rail_ballast_old_tunnel rail tunnel 160 旧 tunnel - 160
+ami_rail_ballast_tunnel rail tunnel 160 - tunnel - 160
+ami_rail_concrete rail way 240 - - - 240
+ami_rail_concrete_base_back rail way 240 - - 後 240後
+ami_rail_concrete_base_center rail way 240 - - 中 240中
+ami_rail_concrete_base_front rail way 240 - - 前 240前
+ami_rail_concrete_base_single rail way 240 - - 単 240単
+ami_rail_concrete_bridge rail bridge 240 - bridge - 240
+ami_rail_concrete_elev_back rail way 240 - elev 後 240後
+ami_rail_concrete_elev_center rail way 240 - elev 中 240中
+ami_rail_concrete_elev_front rail way 240 - elev 前 240前
+ami_rail_concrete_elev_single rail way 240 - elev 単 240単
+ami_rail_concrete_old rail way 240 旧 - - 240
+ami_rail_concrete_old_base_back rail way 240 旧 - 後 240後
+ami_rail_concrete_old_base_center rail way 240 旧 - 中 240中
+ami_rail_concrete_old_base_front rail way 240 旧 - 前 240前
+ami_rail_concrete_old_base_single rail way 240 旧 - 単 240単
+ami_rail_concrete_old_bridge rail bridge 240 旧 bridge - 240
+ami_rail_concrete_old_elev_back rail way 240 旧 elev 後 240後
+ami_rail_concrete_old_elev_center rail way 240 旧 elev 中 240中
+ami_rail_concrete_old_elev_front rail way 240 旧 elev 前 240前
+ami_rail_concrete_old_elev_single rail way 240 旧 elev 単 240単
+ami_rail_concrete_old_tunnel rail tunnel 240 旧 tunnel - 240
+ami_rail_concrete_tunnel rail tunnel 240 - tunnel - 240
+ami_rail_depot rail depot 庫 - - - 庫
+ami_rail_ffu rail way 360 - tunnel - 360
+ami_rail_ffu_tunnel rail tunnel 360 - tunnel 地 360
+ami_rail_ladder rail way 360 - - - 360
+ami_rail_ladder_base_back rail way 360 - - 後 360後
+ami_rail_ladder_base_center rail way 360 - - 中 360中
+ami_rail_ladder_base_front rail way 360 - - 前 360前
+ami_rail_ladder_base_single rail way 360 - - 単 360単
+ami_rail_ladder_bridge rail bridge 360 - bridge - 360
+ami_rail_ladder_elev_back rail way 360 - elev 後 360後
+ami_rail_ladder_elev_center rail way 360 - elev 中 360中
+ami_rail_ladder_elev_front rail way 360 - elev 前 360前
+ami_rail_ladder_elev_single rail way 360 - elev 単 360単
+ami_rail_ladder_old rail way 360 旧 - - 360
+ami_rail_ladder_old_base_back rail way 360 旧 - 後 360後
+ami_rail_ladder_old_base_center rail way 360 旧 - 中 360中
+ami_rail_ladder_old_base_front rail way 360 旧 - 前 360前
+ami_rail_ladder_old_base_single rail way 360 旧 - 単 360単
+ami_rail_ladder_old_bridge rail bridge 360 旧 bridge - 360
+ami_rail_ladder_old_elev_back rail way 360 旧 elev 後 360後
+ami_rail_ladder_old_elev_center rail way 360 旧 elev 中 360中
+ami_rail_ladder_old_elev_front rail way 360 旧 elev 前 360前
+ami_rail_ladder_old_elev_single rail way 360 旧 elev 単 360単
+ami_rail_ladder_old_tunnel rail tunnel 360 旧 tunnel - 360
+ami_rail_ladder_tunnel rail tunnel 360 - tunnel - 360
+ami_rail_slab rail way 480 - - - 480
+ami_rail_slab_base_back rail way 480 - - 後 480後
+ami_rail_slab_base_center rail way 480 - - 中 480中
+ami_rail_slab_base_front rail way 480 - - 前 480前
+ami_rail_slab_base_single rail way 480 - - 単 480単
+ami_rail_slab_bridge rail bridge 480 - bridge - 480
+ami_rail_slab_elev_back rail way 480 - elev 後 480後
+ami_rail_slab_elev_center rail way 480 - elev 中 480中
+ami_rail_slab_elev_front rail way 480 - elev 前 480前
+ami_rail_slab_elev_single rail way 480 - elev 単 480単
+ami_rail_slab_old rail way 480 旧 - - 480
+ami_rail_slab_old_base_back rail way 480 旧 - 後 480後
+ami_rail_slab_old_base_center rail way 480 旧 - 中 480中
+ami_rail_slab_old_base_front rail way 480 旧 - 前 480前
+ami_rail_slab_old_base_single rail way 480 旧 - 単 480単
+ami_rail_slab_old_bridge rail bridge 480 旧 bridge - 480
+ami_rail_slab_old_elev_back rail way 480 旧 elev 後 480後
+ami_rail_slab_old_elev_center rail way 480 旧 elev 中 480中
+ami_rail_slab_old_elev_front rail way 480 旧 elev 前 480前
+ami_rail_slab_old_elev_single rail way 480 旧 elev 単 480単
+ami_rail_slab_old_tunnel rail tunnel 480 旧 tunnel - 480
+ami_rail_slab_tunnel rail tunnel 480 - tunnel - 480
+ami_rail_turntable rail turntable 転 - - - 転
+ami_rail_wood rail way 120 - - - 120
+ami_rail_wood_base_back rail way 120 - - 後 120後
+ami_rail_wood_base_center rail way 120 - - 中 120中
+ami_rail_wood_base_front rail way 120 - - 前 120前
+ami_rail_wood_base_single rail way 120 - - 単 120単
+ami_rail_wood_bridge rail bridge 120 - bridge - 120
+ami_rail_wood_elev_back rail way 120 - elev 後 120後
+ami_rail_wood_elev_center rail way 120 - elev 中 120中
+ami_rail_wood_elev_front rail way 120 - elev 前 120前
+ami_rail_wood_elev_single rail way 120 - elev 単 120単
+ami_rail_wood_tunnel rail tunnel 120 - tunnel - 120
+ami_rail_yard rail yard 操 - - - 操
+ami_road_depot road depot 庫 - - - 庫
+ami_road_expressway expwy way 360 - - - 360
+ami_road_expressway_base_back expwy way 360 - - 後 360後
+ami_road_expressway_base_center expwy way 360 - - 中 360中
+ami_road_expressway_base_front expwy way 360 - - 前 360前
+ami_road_expressway_base_single expwy way 360 - - 単 360単
+ami_road_expressway_bridge expwy bridge 360 - bridge - 360
+ami_road_expressway_elev_back expwy way 360 - elev 後 360後
+ami_road_expressway_elev_center expwy way 360 - elev 中 360中
+ami_road_expressway_elev_front expwy way 360 - elev 前 360前
+ami_road_expressway_elev_single expwy way 360 - elev 単 360単
+ami_road_expressway_tunnel expwy tunnel 360 - tunnel - 360
+ami_road_expressway_under expwy way 360 - tunnel - 360
+ami_road_expressway_under_tunnel expwy tunnel 360 - tunnel 地 360
+ami_road_floor_elev road floor 床 - elev - 床
+ami_road_general road way 120 - - - 120
+ami_road_general_base_single road way 120 - - 単 120単
+ami_road_general_bridge road bridge 120 - bridge - 120
+ami_road_general_elev_single road way 120 - elev 単 120単
+ami_road_general_tunnel road tunnel 120 - tunnel - 120
+ami_road_general_under road way 120 - tunnel - 120
+ami_road_general_under_tunnel road tunnel 120 - tunnel 地 120
+ami_road_local road way 40 - - - 40
+ami_road_local_base_single road way 40 - - 単 40単
+ami_road_local_bridge road bridge 40 - bridge - 40
+ami_road_local_elev_single road way 40 - elev 単 40単
+ami_road_local_tunnel road tunnel 40 - tunnel - 40
+ami_road_pole_back road wall 柱 - - 後 柱後
+ami_road_pole_front road wall 柱 - - 前 柱前
+ami_road_trunk road way 240 - - - 240
+ami_road_trunk_base_back road way 240 - - 後 240後
+ami_road_trunk_base_center road way 240 - - 中 240中
+ami_road_trunk_base_front road way 240 - - 前 240前
+ami_road_trunk_base_single road way 240 - - 単 240単
+ami_road_trunk_bridge road bridge 240 - bridge - 240
+ami_road_trunk_elev_back road way 240 - elev 後 240後
+ami_road_trunk_elev_center road way 240 - elev 中 240中
+ami_road_trunk_elev_front road way 240 - elev 前 240前
+ami_road_trunk_elev_single road way 240 - elev 単 240単
+ami_road_trunk_tunnel road tunnel 240 - tunnel - 240
+ami_sidewalk road sidewalk 歩 - - - 歩
+ami_sidewalk_asphalt road sidewalk 歩 - - - 歩
+ami_sidewalk_brick road sidewalk 歩 - - - 歩
+ami_sidewalk_elev road sidewalk 歩 - elev - 歩
+ami_sidewalk_pole_back road wall 柱 - - 後 柱後
+ami_sidewalk_pole_front road wall 柱 - - 前 柱前
+ami_sidewalk_tile road sidewalk 歩 - - - 歩
+ami_sign_crosswalk road sign - - - - -
+ami_sign_crosswalk_one_way road sign - - - - -
+ami_sign_min_50 road sign - - - - -
+ami_sign_one_way road sign - - - - -
+ami_sign_speed_40 road sign - - - - -
+ami_sign_speed_60 road sign - - - - -
+ami_sign_speed_80 road sign - - - - -
+ami_sign_stop road sign - - - - -
+ami_stayed_rail_back maglev stayed 線 - - 後 線後
+ami_stayed_rail_front maglev stayed 線 - - 前 線前
+ami_stayed_road_back maglev stayed 道 - - 後 道後
+ami_stayed_road_front maglev stayed 道 - - 前 道前
+ami_tram tram way 80 - - - 80
+ami_tram_catenary tram catenary - 稲妻 - - 稲妻
+ami_tram_depot tram depot 庫 - - - 庫
+ami_tram_stone tram way 40 - - - 40
+ami_tunnel_box_rail rail wall 開 - - - 開
+ami_tunnel_box_rail_catenary rail catenary 開 稲妻 - - 稲妻+開
+ami_tunnel_box_rail_old rail wall 開 旧 - - 開
+ami_tunnel_box_rail_old_catenary rail catenary 開 稲妻+旧 - - 稲妻+開
+ami_tunnel_box_road road wall 開 - - - 開
+ami_tunnel_box_road_arc road wall 開 - arc - 開
+ami_tunnel_box_road_ell road wall 開 - ell - 開
+ami_tunnel_shield_rail rail wall 盾 - - - 盾
+ami_tunnel_shield_rail_catenary rail catenary 盾 稲妻 - - 稲妻+盾
+ami_tunnel_shield_rail_old rail wall 盾 旧 - - 盾
+ami_tunnel_shield_rail_old_catenary rail catenary 盾 稲妻+旧 - - 稲妻+盾
+ami_tunnel_shield_road road wall 盾 - - - 盾
+ami_tunnel_shield_road_arc road wall 盾 - arc - 盾
+ami_tunnel_shield_road_ell road wall 盾 - ell - 盾
+ami_wall_rail_back rail wall - - - 後 後
+ami_wall_rail_back_catenary rail catenary - 稲妻 - 後 稲妻+後
+ami_wall_rail_center rail wall - - - 中 中
+ami_wall_rail_center_catenary rail catenary - 稲妻 - 中 稲妻+中
+ami_wall_rail_front rail wall - - - 前 前
+ami_wall_rail_front_catenary rail catenary - 稲妻 - 前 稲妻+前
+ami_wall_rail_old_back rail wall - 旧 - 後 後
+ami_wall_rail_old_back_catenary rail catenary - 稲妻+旧 - 後 稲妻+後
+ami_wall_rail_old_center rail wall - 旧 - 中 中
+ami_wall_rail_old_center_catenary rail catenary - 稲妻+旧 - 中 稲妻+中
+ami_wall_rail_old_front rail wall - 旧 - 前 前
+ami_wall_rail_old_front_catenary rail catenary - 稲妻+旧 - 前 稲妻+前
+ami_wall_rail_old_single rail wall - 旧 - 単 単
+ami_wall_rail_old_single_catenary rail catenary - 稲妻+旧 - 単 稲妻+単
+ami_wall_rail_old_twin rail wall - 旧 - 双 双
+ami_wall_rail_old_twin_catenary rail catenary - 稲妻+旧 - 双 稲妻+双
+ami_wall_rail_single rail wall - - - 単 単
+ami_wall_rail_single_catenary rail catenary - 稲妻 - 単 稲妻+単
+ami_wall_rail_twin rail wall - - - 双 双
+ami_wall_rail_twin_catenary rail catenary - 稲妻 - 双 稲妻+双
+ami_wall_road_back road wall - - - 後 後
+ami_wall_road_back_divider road wall 分 - - 後 分後
+ami_wall_road_center road wall - - - 中 中
+ami_wall_road_center_divider road wall 分 - - 中 分中
+ami_wall_road_clear road floor 透 - - - 透
+ami_wall_road_front road wall - - - 前 前
+ami_wall_road_front_divider road wall 分 - - 前 分前
+ami_wall_road_single road wall - - - 単 単
+ami_wall_road_single_arc road wall - - arc 単 単
+ami_wall_road_single_ell road wall - - ell 単 単
+ami_wall_road_twin road wall - - - 双 双
+ami_wall_road_twin_divider road wall 分 - - 双 分双
+ami_wall_sidewalk_back road wall - - - 後 後
+ami_wall_sidewalk_back_pole road wall 柱 - - 後 柱後
+ami_wall_sidewalk_front road wall - - - 前 前
+ami_wall_sidewalk_front_pole road wall 柱 - - 前 柱前
+ami_wall_sidewalk_single road wall - - - 単 単

@@ -8,7 +8,8 @@ src/ の dat の全部の物（icon を持つ物。icons.py と同じ）につ�
 check_icon_cards.txt と比べる。catalog.NAME_KINDS の色や字の誤り、物の足し忘れ・消し忘れは、Blender を流さずにここで落ちる。
 色の種類が icon_info.WAY_BG に無い物と、icon_font.bdf に無い字を使う物も失敗にする（icons.py はそこで止まる）。
 意図して変えた・物を足したときは --update で控えを書き直し、差分を読んでコミットする。256（src256/）は dat の名前が同じ（check_scaled.py）なので見ない。
-控えにあるのは札の中身だけで、下の絵・字の形・置く位置は check_icons.py（*.icon_cells.txt）の側。
+控えにあるのは札の中身と絵の種類（icons.py の kind）だけ。下の絵・字の形・置く位置は見ない。控えを書き直しただけではアイコンは変わらないので、
+icons.py も流し直して PNG とセルの控え（*.icon_cells.txt。check_icons.py が見る）をコミットする。
 """
 import glob
 import os
@@ -23,7 +24,7 @@ from donor_dat import DONOR_DAT  # noqa: E402
 CARDS_FILE = os.path.join(HERE, "checks", "check_icon_cards.txt")
 HEADER = """# アイコン・カーソルの札の中身の控え（#767。checks/check_icon_cards.py --update が書き、比べる）。空欄は -
 # 地の色の行: 色 <種類> <左上の RGB> <右下の RGB>
-# 物の行: <物> <色の種類> <左上の字> <右上> <左下の記号> <右下の字> <カーソルの札>
+# 物の行: <物> <色の種類> <絵の種類> <左上の字> <右上> <左下の記号> <右下の字> <カーソルの札>
 """
 
 
@@ -42,7 +43,8 @@ def card(d):
                       if len(run) == 1 and run not in icon_info.glyphs()})
     if missing:
         errors.append(f"icon_font.bdf に字が無い: {' '.join(missing)}（docs/objects/icons.md の「字を足す」）")
-    fields = (d["name"], info["way"], p["head"], top_right, bottom_left, p["mark"], plate)
+    cursor = "+".join(x for x in ("稲妻" if p["bolt"] else None, plate) if x)
+    fields = (d["name"], info["way"], info["kind"], p["head"], top_right, bottom_left, p["mark"], cursor)
     return " ".join(x or "-" for x in fields), errors
 
 
@@ -77,7 +79,7 @@ def diff(want, have):
 def self_test():
     d = dict(name="ami_rail_ballast_old", obj="way", icon="x.0.0", topspeed="160")
     lines, errors = cards([d])
-    assert not errors and "ami_rail_ballast_old rail 160 旧 - - 160" in lines, (lines, errors)
+    assert not errors and "ami_rail_ballast_old rail way 160 旧 - - 160" in lines, (lines, errors)
     assert diff(lines, lines) == []
     assert len(diff(lines, cards([dict(d, topspeed="130")])[0])) == 1
     assert len(diff(lines, cards([])[0])) == 1
@@ -93,6 +95,7 @@ def self_test():
 
 
 def main(update=False):
+    # check_lib.read_dats でなく icons.py と同じ読み方にする（絵にする中身と同じ物を見る）
     dats = [icon_info.read_dat(p) for p in sorted(glob.glob(os.path.join(HERE, "src", "*.dat")))
             if os.path.basename(p) != DONOR_DAT]
     have, errors = cards(dats)
@@ -106,7 +109,10 @@ def main(update=False):
             want = [x for x in f.read().splitlines() if x and not x.startswith("#")]
         changed = diff(want, have)
         if changed:
-            errors += changed + ["意図した変更なら python -X utf8 checks/check_icon_cards.py --update で控えを書き直し、差分を読んでコミットする"]
+            errors += changed + ["意図した変更なら python -X utf8 checks/check_icon_cards.py --update で控えを書き直し、差分を読んでコミットする。"
+                                 "アイコンが変わるので icons.py も流し直し、PNG と控えもコミットする"]
+    if update and errors:
+        errors.append("控えは書いていない（上の失敗を直してから --update）")
     for e in errors:
         print(f"check_icon_cards: {e}", file=sys.stderr)
     if not errors:
