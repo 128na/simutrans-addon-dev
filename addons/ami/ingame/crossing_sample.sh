@@ -85,7 +85,7 @@ squirrel() { $M --run-squirrel "$1" | sed 's/.*"result":"\(.*\)".*/\1/'; }
 if [ "$STOP" = 1 ]; then game_stop; echo "[crossing] stopped"; exit 0; fi
 
 if [ "$TRAIN" = 1 ]; then
-  echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' ingame/crossing_train.nut | sed "s/^local N = [0-9]*;/local N = $N;/" | guard_nut)" --timeout 120)"
+  echo "$($M --run-squirrel "$(nut_script ingame/crossing_train.nut "s/^local N = [0-9]*;/local N = $N;/" | guard_nut)" --timeout 120)"
   exit 0
 fi
 
@@ -201,5 +201,5 @@ PAK=${PAK:-dist/ami.pak}
 
 GAME_TAG=crossing
 game_start "$PAK=ami.pak" || exit 1
-echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' ingame/crossing_sample.nut | guard_nut)" --timeout 300)"
+echo "$($M --run-squirrel "$(nut_script ingame/crossing_sample.nut | guard_nut)" --timeout 300)"
 $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d(30, 26, 0)); return 1;" > /dev/null

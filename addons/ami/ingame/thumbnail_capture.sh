@@ -13,6 +13,7 @@ NUT=${NUT:-ingame/thumbnail.nut}
 OUT=${OUT:-work/thumbnail/shot.png}
 VIEW=${VIEW:-101,101}
 SETTLE=${SETTLE:-6}   # 敷いた後、建設費の表示が消えるまで待つ秒数
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/thumbnail_game/$PORT"
 
@@ -24,8 +25,7 @@ GAME_ARGS="${GAME_ARGS:-} -screensize $SCREEN"
 GAME_WAIT=${GAME_WAIT:-90}
 game_start dist/ami.pak=ami.pak || exit 1
 
-# コメントと空行を落として 1 本の文字列にする（コマンドラインの長さを抑える）
-SCRIPT=$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")
+SCRIPT=$(nut_script "$NUT" | guard_nut)
 RESULT=$($M --run-squirrel "$SCRIPT" --timeout 600)
 echo "[thumb] $RESULT"
 # 全部敷けたとき（返り値が ok）だけ撮る

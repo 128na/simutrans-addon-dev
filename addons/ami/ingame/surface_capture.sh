@@ -23,7 +23,7 @@ trap 'exit 130' INT TERM
 GAME_TAG=calib
 game_start $PAKS || exit 1
 mkdir -p "$OUT"
-echo "[surface] $($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT" | guard_nut)" --timeout 300)"
+echo "[surface] $($M --run-squirrel "$(nut_script "$NUT" | guard_nut)" --timeout 300)"
 for season in temperate:20:20 snow:532:20; do
   IFS=: read s ox oy <<< "$season"
   i=0

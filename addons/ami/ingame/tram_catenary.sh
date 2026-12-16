@@ -72,4 +72,4 @@ fi
 PAK=${PAK:-dist/ami.pak}
 GAME_TAG=tram_cat
 game_start "$PAK=ami.pak" || exit 1
-$M --run-squirrel "$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${NUT:-ingame/tram_catenary.nut}" | guard_nut)" --timeout 300
+$M --run-squirrel "$(nut_script "${NUT:-ingame/tram_catenary.nut}" | guard_nut)" --timeout 300

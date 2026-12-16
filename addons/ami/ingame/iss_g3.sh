@@ -6,6 +6,7 @@
 SIDE=${1:?iss か ami}; OUT=${2:?出力フォルダ}
 export PORT=${PORT:?PORT}
 SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"
 WORK="work/g3_game/$PORT"
 REFS=$(cd "$(dirname "$0")" && git rev-parse --path-format=absolute --git-common-dir 2> /dev/null | xargs dirname | xargs dirname)/refs
@@ -22,7 +23,7 @@ fi
 mkdir -p "$OUT"
 for ox in 20 276; do
   SED="s/^local SIDE = .*/local SIDE = \"$SIDE\";/;s/^local OX = .*/local OX = $ox;/"
-  echo "[run $ox] $($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' -e "$SED" ingame/iss_g3.nut)" --timeout 120 | head -c 3000)"
+  echo "[run $ox] $($M --run-squirrel "$(nut_script ingame/iss_g3.nut "$SED" | guard_nut)" --timeout 120 | head -c 3000)"
 done
 $M --run-squirrel "command_x(tool_set_climate).work(player_x(0), coord3d(275, 19, 0), coord3d(300, 70, 0), \"7\"); return 1;" > /dev/null 2>&1
 for season in temperate:20 snow:276; do

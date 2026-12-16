@@ -6,10 +6,11 @@
 PORT=${PORT:?PORT に MCP のポートを指定する}
 WORK="work/cost/$PORT"
 SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 GAME_TAG=cost
 trap game_cleanup EXIT
 trap 'exit 130' INT TERM
 game_start "${PAK:-dist/ami.pak}=ami.pak" || exit 1
-S=$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' ${NUT:-ingame/cost_probe.nut})
+S=$(nut_script "${NUT:-ingame/cost_probe.nut}" | guard_nut)
 $M --run-squirrel "$S" --timeout 120

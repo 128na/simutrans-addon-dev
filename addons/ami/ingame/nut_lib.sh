@@ -1,5 +1,5 @@
 #!/bin/bash
-# ingame/ のスクリプトが source する、見本の nut の見分け（#615）。check.sh が実際の nut で確かめる
+# ingame/ のスクリプトが source する、見本の nut の見分け（#615）と前処理（#750）。check.sh が確かめる
 # is_single_origin_nut <nut>: 原点が 1 つの見本か。行頭に local OX = <数>;・local OY = <数>; と、台地の高さを読む function gz(x) を持つ nut
 # （sample_parallel.sh は、OX・OY の 2 行を SEASONS の原点ごとに置き換えて敷く。gz の無い nut は降雪側の台地に敷けない。#696）。
 # 複数の原点を ORIGINS の一覧で持つ nut や、local OX = 20, OY = 20; のように 1 行にまとめた nut は含まない
@@ -7,6 +7,27 @@ is_single_origin_nut() {
   # 降雪側も自分で敷く nut（local SNOW_DX を持つ ex_sample.nut）は除く
   grep -qE '^[[:space:]]*local OX = [0-9]+;' "$1" && grep -qE '^[[:space:]]*local OY = [0-9]+;' "$1" && grep -qE '^[[:space:]]*function gz\(x\)' "$1" \
     && ! grep -qE '^[[:space:]]*local SNOW_DX' "$1"
+}
+
+# nut_script <nut> [sed の式 …]: ゲームに流す形にして標準出力に出す（#750）。改行の CR・行頭の字下げ・// で始まる行・空行を除く
+# （コマンドラインで渡すので、Windows の長さの上限 32,767 文字に収める）。行単位で消すので、nut に複数行の文字列を書かない。
+# 式は字下げを除く前の行に当てる（「^local 名前 = 」は、元の nut で行頭にある行だけに当たる）。空の式は飛ばす
+nut_script() {
+  local nut=$1 e args=()
+  shift
+  for e in "$@"; do [ -n "$e" ] && args+=(-e "$e"); done
+  sed -e 's/\r$//' "${args[@]}" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$nut"
+}
+
+# nut_ox_expr <nut> <x>: 行頭の local OX を <x> にする sed の式を出す（降雪側へのずらし）。置き換える行が無いか、
+# 台地（x が 512 以上。#696）に敷けない nut なら、理由を出して 1。$(...) で受けて || で止める
+nut_ox_expr() {
+  grep -qE '^local OX = [0-9]+;' "$1" || { echo "行頭に local OX = <数>; が無く、OX を置き換えられない: $1" >&2; return 1; }
+  if [ "$2" -ge 512 ]; then
+    grep -qE '^function gz\(x\)' "$1" || { echo "function gz(x) の無い NUT は台地（OX=$2）に敷けない: $1" >&2; return 1; }
+    ! grep -qE '^local SNOW_DX' "$1" || { echo "降雪側も自分で敷く NUT（local SNOW_DX）は、OX・SNOW を渡さずに流す: $1" >&2; return 1; }
+  fi
+  echo "s/^local OX = [0-9]*;/local OX = $2;/"
 }
 
 # guard_nut: 見本の nut（行頭のコメント・字下げ・空行を除いた後のもの）を標準入力で受け、pak に無い名前を返せる形にして出す（#737）。

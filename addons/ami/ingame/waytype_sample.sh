@@ -14,8 +14,7 @@ source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M
 WORK="work/${KIND}_game/$PORT"
 OX=20; OY=20
 [ "$SNOW" = 1 ] && OX=$((OX + 512))
-NUT_SED="s/^local OX = 20;/local OX = $OX;/"
-grep -q '^local OX = 20;' "$(dirname "$0")/$KIND.nut" || { echo "$KIND.nut に行頭の「local OX = 20;」が無く、原点を置き換えられない" >&2; exit 1; }
+NUT_SED=$(nut_ox_expr "$(dirname "$0")/$KIND.nut" "$OX") || exit 1
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 source "$(dirname "$0")/sample_spots.sh"
 case $KIND in
@@ -27,9 +26,9 @@ esac
 
 if [ "$STOP" = 1 ]; then game_stop; echo "[$KIND] stopped"; exit 0; fi
 
-run_nut() { $M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "ingame/$KIND.nut" | guard_nut)" --timeout 300; }
+run_nut() { $M --run-squirrel "$(nut_script "ingame/$KIND.nut" "$NUT_SED" | guard_nut)" --timeout 300; }
 
-if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then run_nut; exit 0; fi
+if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then run_nut || exit 1; exit 0; fi
 
 # jump <ずれ x> <ずれ y> <ズーム>
 jump() { $M --run-squirrel "$(jump_nut $((OX + $1)) $((OY + $2)) "$3")" > /dev/null 2>&1; }
@@ -52,6 +51,6 @@ PAK=${PAK:-dist/ami.pak}
 
 GAME_TAG=$KIND
 game_start "$PAK=ami.pak" $EXTRA_PAKS || exit 1
-run_nut
+run_nut || exit 1
 IFS=: read -r name dx dy <<< "${LIST%% *}"  # 起動した後は、撮る所の 1 つ目を見せる
 jump "$dx" "$dy" 3

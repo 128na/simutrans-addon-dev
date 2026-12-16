@@ -39,9 +39,13 @@ if [ "$PER_SEASON" != 1 ] && is_single_origin_nut "$NUT"; then
   PER_SEASON=1
   echo "[parallel] 原点が 1 つの見本（local OX・OY）なので、SEASONS の原点ごとに敷く"
 fi
-# 置き換える行が無いと、降雪側の分も温暖側に敷いて、撮る所が空になる。止める
-if [ "$PER_SEASON" = 1 ] && ! { grep -qE '^local OX = [0-9]+;' "$NUT" && grep -qE '^local OY = [0-9]+;' "$NUT"; }; then
-  echo "[parallel] $NUT に行頭の「local OX = <数>;」「local OY = <数>;」が無く、原点を置き換えられない"; exit 1
+# 置き換える行が無いと、降雪側の分も温暖側に敷いて、撮る所が空になる。台地に敷けない nut も同じ。止める
+if [ "$PER_SEASON" = 1 ]; then
+  grep -qE '^local OY = [0-9]+;' "$NUT" || { echo "[parallel] $NUT に行頭の「local OY = <数>;」が無く、原点を置き換えられない"; exit 1; }
+  for season in ${SEASONS:-temperate:20:20 snow:532:20}; do
+    IFS=: read -r _ ox _ <<< "$season"
+    nut_ox_expr "$NUT" "$ox" > /dev/null || exit 1
+  done
 fi
 
 game_log() { if [ -n "$GAME_LOG" ]; then echo "$GAME_LOG.$1"; else echo /dev/null; fi; }  # GAME_LOG があれば台ごとに .<台番号> を付けて残す
@@ -63,7 +67,7 @@ for ((i = 0; i < JOBS; i++)); do
   [ -z "$(pids $((BASE_PORT + i)))" ] || { echo "[parallel] ポート $((BASE_PORT + i)) で既にゲームが動いている（BASE_PORT を替えるか、そのゲームを閉じる）"; exit 1; }
 done
 # SUFFIX を渡されたのに nut に置き換える行（行頭の local SUFFIX = ）が無いと、前の回と同じ名前のまま黙って撮れる。止める（#612）
-if [ -n "$SUFFIX" ] && ! grep -qE '^[[:space:]]*local SUFFIX = ' "$NUT"; then
+if [ -n "$SUFFIX" ] && ! grep -qE '^local SUFFIX = ' "$NUT"; then
   echo "[parallel] $NUT に「local SUFFIX = 」の行が無く、SUFFIX=$SUFFIX が効かない（前の回と同じ名前のまま撮れてしまう）。nut に SUFFIX の行を足すか、SUFFIX を外す"; exit 1
 fi
 [ -f "$PAK" ] || { echo "[parallel] $PAK が無い"; exit 1; }
@@ -91,11 +95,7 @@ done
 
 TRACK_SED=${TRACK:+s/^local TRACK = .*/local TRACK = \"$TRACK\";/}
 SUFFIX_SED=${SUFFIX:+s/^local SUFFIX = .*/local SUFFIX = \"$SUFFIX\";/}
-# 置き換えは渡されたものだけを足す（無いときに b を渡すと、sed は残りの置き換えを飛ばす）
-SED_ARGS=()
-[ -n "$TRACK_SED" ] && SED_ARGS+=(-e "$TRACK_SED")
-[ -n "$SUFFIX_SED" ] && SED_ARGS+=(-e "$SUFFIX_SED")
-SCRIPT=$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${SED_ARGS[@]}" "$NUT" | guard_nut)
+SCRIPT=$(nut_script "$NUT" "$TRACK_SED" "$SUFFIX_SED" | guard_nut)
 OUT_ABS=$(cd "$OUT" && pwd -W)
 ALL=()
 for season in ${SEASONS:-temperate:20:20 snow:532:20}; do for spot in $SPOTS; do ALL+=("$season/$spot"); done; done
