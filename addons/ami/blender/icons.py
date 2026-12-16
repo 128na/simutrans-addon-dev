@@ -7,7 +7,7 @@
 （シートの場面と分けるため）。決まり（2026-11-21、ユーザーの決定。#25 の案 A・版の字は漢字）:
 
 - アイコン（32px）は四隅の意味を固定する（#549。案 A）: 左上 = 最高速度か種類の字、右上 = 稲妻と「旧」、左下 = 構造の記号
-  （高架・橋・トンネル。橋脚は高架）、右下 = 版の漢字（単・後・中・前・双）か「地」・車線の数。背景色 = 種類（WAY_BG）。
+  （高架・橋・トンネル。橋脚は高架）かカーブの形の記号（_arc・_ell の壁）、右下 = 版の漢字（単・後・中・前・双）か「地」・車線の数。背景色 = 種類（WAY_BG）。
   字はドットで、速度は幅 3px の自作の数字、ほかは M+ 10px（icon_font.bdf）。どれも 1px の暗い縁取り。
   絵は、その物の直線のセルを北と南の隣のタイルの位置にもつないで半分にしたもの（歩道などはタイル 1 枚を 1/4 に）。
   架線・電化は、敷く先の軌道（catalog.catenary_track）の上に重ねる。
@@ -67,7 +67,7 @@ WAY_BG = {"rail": ((0, 196, 96), (0, 112, 56)), "tram": ((214, 160, 0), (140, 92
           "maglev": ((214, 40, 72), (120, 16, 36)),  # リニア（#371）は紅（色相 349。モノレールの 285・路面軌道の 45 から 20 度以上離す）
           "narrow": ((210, 70, 40), (130, 40, 20))}  # 狭軌（#370）は赤（色相 11。路面軌道 44・モノレール 285 から 20 度以上離す。黄緑は盛土 102 に近い）
 VERSION_MARK = {"single": "単", "back": "後", "center": "中", "front": "前", "twin": "双"}
-UNDER_MARK = "地"  # 地下道のトンネルのアイコンの右下の札（#478）
+UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
 WHITE = (255, 255, 255)
 INK = (10, 10, 10)  # 字と記号の縁取り
 YELLOW = (255, 225, 30)  # 稲妻
@@ -115,6 +115,7 @@ def describe(d):
     m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_pole)?$", name)
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
                 old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
+    info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]
     if name.startswith("ami_stayed_"):  # 斜張橋に見せる way（#382）: リニアの高架の一覧に出る。左上に「線」「道」（本線）と版（前・後）。速度は出さない
         info.update(way="maglev", kind="stayed", label="線" if "_rail_" in name else "道")
         return info
@@ -172,8 +173,8 @@ def describe(d):
         # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号
         way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS else "elev" if "_elev_" in name else None
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
-        # 地下道（#478）: 地上道路のトンネルと絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
-        if obj == "tunnel" and d.get("way") in catalog.UNDERGROUND_ROADS:
+        # 地下の way のトンネル（地下道 #478、FFU #746）: 中の way と絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
+        if obj == "tunnel" and d.get("way") in catalog.UNDERGROUND_WAYS:
             info["icon_mark"] = UNDER_MARK
     return info
 
@@ -314,6 +315,11 @@ STRUCT = {
     "tunnel": art("..######..", ".########.", "###....###", "##......##", "##......##", "##......##"),
     "bridge": art("##########", "#.#.##.#.#", "##########", "..........", "##..##..##", "..##..##.."),
 }
+# 道路のカーブの形ごとの壁・内壁（#746）: 直線の絵が基本の版と同じなので、左下（壁は構造の記号が無い）に形の記号を置く。基本の版は無し
+CURVE = {
+    "arc": art("###.....", "#####...", "...###..", "....###.", ".....##.", "......##", "......##", "......##"),
+    "ell": art("##......", "##......", "##......", "##......", "##......", "##......", "########", "########"),
+}
 _glyphs = {}
 
 
@@ -417,6 +423,8 @@ def make_icon(info, pic):
         stamp(ic, word(OLD_MARK), right, 1)
     if info["struct"]:
         stamp(ic, STRUCT[info["struct"]], 1, -1)
+    if info["curve"]:
+        stamp(ic, CURVE[info["curve"]], 1, -1)
     mark = VERSION_MARK[info["version"]] if info["version"] else info.get("icon_mark")
     if mark:
         stamp(ic, word(mark), -1, -1)

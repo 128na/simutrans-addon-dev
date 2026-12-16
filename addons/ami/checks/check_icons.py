@@ -26,6 +26,9 @@
    控えが無いか違えば、icons.py を流さずに描いたシート（#318 で ami_mark_junction4_c が仮の「M」のアイコンのままマージされた）。
    仮の絵は背景色も字の置き方も icons.py の絵に近く（線路・道路・高速道路の背景色は同じ）、画素からは見分けられないので、控えで見る
 
+7. 同じ絵のアイコン: icon の 32px の画素が同じ物が 2 つ以上ないか（#746。カーブの形ごとの壁は直線の絵が同じで、名前でしか選び分けられなかった）。
+   共有するのは <物> と <物><SHARE_SUFFIX> だけ
+
 意図して共有・借用するものは、下の SHARE_SUFFIX と BG_BORROW に書く。意図して offset が違うものは CURSOR_OFFSET_ALLOW に書く。
 """
 import argparse
@@ -344,7 +347,7 @@ def pick_units(all_objs, shard, only):
 
 
 def main(src, shard=None, only=None, cross=False):
-    """shard・only で分けると、その単位（dat）の物だけを検査する。全体にまたがる検査（背景色の組・dat に無い物の控えの行・
+    """shard・only で分けると、その単位（dat）の物だけを検査する。全体にまたがる検査（背景色の組・同じ絵のアイコン・dat に無い物の控えの行・
     飛ばした物の数）は、分けた流しでは見ず、cross=True（--cross）の流しだけが見る。分けた流しと --cross の流しの結果を合わせると、
     引数なしで 1 本で流した結果と同じになる（引数なしは全部）"""
     all_objs = read_dats(src)
@@ -425,6 +428,7 @@ def main(src, shard=None, only=None, cross=False):
                 errors.append(bad)
             del sheets[sheet]
     hues = {}  # 名前 → (色相, 色を比べる waytype)
+    pictures = {}  # icon の画素 → 物の名前の集合（提供用の物は元の物にまとめる）
     for (o, key, cell), own in wanted:
         sheet, r, c = cell
         if sheet not in sheets:
@@ -443,6 +447,9 @@ def main(src, shard=None, only=None, cross=False):
                 if own:
                     errors.append(f"{o['name']}: icon のセル {fmt(cell)} の左上 {ICON}px に、透明な画素が {empty} ある（アイコンが描かれていない）")
                 continue
+            if cross:
+                picture = tuple(bytes(rows[y][x0 * 3:(x0 + ICON) * 3]) for y in range(y0, y0 + ICON))
+                pictures.setdefault(picture, set()).add(base_of(o["name"]))
             hh = background_hue(rows, r, c)
             if hh is None:
                 if own:
@@ -466,6 +473,10 @@ def main(src, shard=None, only=None, cross=False):
         a, ha, b, hb = min(pairs, key=lambda p: (p[0] in BG_BORROW) + (p[2] in BG_BORROW))
         errors.append(f"waytype {wa} と {wb} のアイコンの背景の色相が近い（{len(pairs)} 組。例: {a} {ha:.0f} 度・{b} {hb:.0f} 度。"
                       f"差の下限 {HUE_MIN_DIFF} 度）。意図して借りる色なら check_icons.py の BG_BORROW に書く")
+
+    # 7. 同じ絵のアイコンが無いか（#746）。全部のアイコンを比べるので、全体の検査（--cross）が受け持つ
+    for same in sorted(sorted(g) for g in pictures.values() if len(g) > 1):
+        errors.append(f"アイコンの絵が同じ: {'・'.join(same)}。blender/icons.py で見分ける印を付ける（docs/objects/icons.md の「アイコンの規格」）")
 
     # 4. ほかのシートの絵から作ったアイコン・カーソルが、今の絵のシートから作られているか（#141）
     errors += check_sources(src, objs, skipped_names, mine, cross)
@@ -512,7 +523,7 @@ if __name__ == "__main__":
                          "全体にまたがる検査は見ない（--cross）")
     ap.add_argument("--only", nargs="+", metavar="名前", help="dat の名前（対象）か物の名前で、検査する物を絞る（--shard との共通部分）")
     ap.add_argument("--cross", action="store_true",
-                    help="全体にまたがる検査（アイコンの背景色の組・dat に無い物の控えの行・飛ばした物の数）も見る。"
+                    help="全体にまたがる検査（アイコンの背景色の組・同じ絵のアイコン・dat に無い物の控えの行・飛ばした物の数）も見る。"
                          "--shard・--only が無ければ、これだけを見る。分けた流しは全体の検査を見ないので、全部をそろえるなら --cross を 1 本足す")
     args = ap.parse_args()
     sys.exit(main(args.src, shard=args.shard, only=args.only, cross=args.cross))
