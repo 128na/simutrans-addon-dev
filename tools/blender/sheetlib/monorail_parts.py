@@ -152,15 +152,16 @@ def _supports(paths):
     return out
 
 
-def _pier_geometry(paths, side, z_beam):
-    """柱と腕の形。side は front・back・center（柱を立てる側）、z_beam は桁の下面の高さ"""
+def _pier_geometry(paths, side, z_beam, extra=None):
+    """柱と腕の形。side は front・back・center（柱を立てる側）、z_beam は桁の下面の高さ。
+    extra は経路の一覧から腕を渡す所を足す関数（_supports と同じ形の一覧を返す）"""
     half = TILE / 2
     arm_top = z_beam + MONO_ARM_EMBED
     arm_bot = arm_top - MONO_ARM_D
     post_bot = -ELEV_STEPS * H - PIER_FOOT
     p = MONO_POST
     posts, arms = {}, []
-    for q, o in _supports(paths):
+    for q, o in _supports(paths) + (extra(paths) if extra else []):
         q, o = Vector((q.x, q.y)), Vector((o.x, o.y))
         t = Vector((-o.y, o.x))
         # 辺の上の腕は、タイルの内側へ柱の太さの半分だけ下げた線の上（隣のタイルの腕と背中合わせ）。タイルの中の端はその位置
@@ -246,14 +247,15 @@ def monorail_gate_fills(z_beam=None, ends=False):
     return tuple((Part("mono_gate_pier", "rail", "gauge", _M_MONO_PIER, None), maker(i)) for i in range(2 if ends else 1))
 
 
-def monorail_pier_fills(side, z_beam=None):
+def monorail_pier_fills(side, z_beam=None, extra=None):
     """高架の版の柱と腕（TRACK_PROFILES の "cell_fills"）。セルの全部の経路から、桁が出入りする辺と端を求めて作る。
-    z_beam は腕を渡す桁の下面の高さ（無ければ跨座式の高架の桁 MONO_BEAM_TOP − MONO_ELEV_BEAM_D。リニアの桁は maglev_parts が渡す。#371）"""
+    z_beam は腕を渡す桁の下面の高さ（無ければ跨座式の高架の桁 MONO_BEAM_TOP − MONO_ELEV_BEAM_D。リニアの桁は maglev_parts が渡す。#371）。
+    extra は腕を渡す所を足す関数（常電導の行き止まりの maglev_parts.beam_end_supports。#724）"""
     if z_beam is None:
         z_beam = MONO_BEAM_TOP - MONO_ELEV_BEAM_D
 
     def make(paths):
-        geo = _pier_geometry(paths, side, z_beam)
+        geo = _pier_geometry(paths, side, z_beam, extra)
         return None if geo is None else (lambda path, k: geo)
     return ((Part("mono_pier", "rail", "gauge", _M_MONO_PIER, None), make),)
 

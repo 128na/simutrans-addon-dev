@@ -15,7 +15,7 @@ import math
 from mathutils import Vector
 
 from .core import PATH_EXT, SCALE, TILE, Part, along, box, merge, sweep, tiled_concrete_material
-from .monorail_parts import MONO_SNOW_RGB, _near_sign, mono_concrete
+from .monorail_parts import MONO_POST, MONO_SNOW_RGB, _near_sign, mono_concrete
 from .track_parts import _edge_reach, to_edge_shape
 from .wall_parts import WALL_W
 
@@ -137,6 +137,18 @@ _M_MAG_BEAM = mono_concrete("mag_beam", MAG_BEAM_RGB)
 
 
 BEAM_EDGE = (0.68, 0.85, 0.421, 0.432)  # 上面の両縁の鋼の帯（横の内・外、高さの下・上。#373。iss の縁の青灰。帯の幅 0.17 は変えず外へ。#683）
+
+
+def beam_end_supports(paths):
+    """常電導の高架の行き止まりで、延ばした桁の端にも腕を渡す（monorail_pier_fills の extra。#724）。
+    桁はタイルの中心より先へ延びるので（_to_end_wall）、中心の柱だけだと端が張り出す。柱の外の面を桁の端にそろえる。
+    経路が 1 本の行き止まりだけで、ほかのセルには足さない"""
+    e = _edge_reach(paths[0]) if len(paths) == 1 else None
+    if e is None:
+        return []
+    reach, d = e
+    end = paths[0][0] - d * (reach - WALL_W - MONO_POST / 2)
+    return [(Vector((end.x, end.y)), -Vector((d.x, d.y)).normalized())]
 
 
 def beam_parts(z0, top, edge):
