@@ -578,12 +578,28 @@ MARKING_ROWS = sheet_rows.MARKING_ROWS
 MARKING_BLANK = {"roundabout_closed": ("[n]", "[s]", "[e]", "[w]")}
 
 
+def road_wall_clear_dat_text(name):
+    """絵の無い道路の壁（#706）。値は道路の壁と同じ。どの向きの絵も空（-）で、アイコンとカーソルだけを持つ"""
+    v = WALL_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。絵の無い道路の壁の way-object。壁の隣の、壁を置きたくないマスに置いて、端の壁を隠す",
+                "way-object", name, v["intro_year"],
+                after=["waytype=road", "own_waytype=road", f"cost={v['cost']}", f"maintenance={v['maintenance']}",
+                       f"topspeed={v['topspeed']}", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    out += [f"{face}{WAYOBJ_KEYS[key]}{idx}=-" for key, idx, _row, _col in IMAGES
+            if key in WAYOBJ_KEYS and not idx.startswith("[close") and not (key == "image" and idx in SWITCH_IDX)
+            for face in ("back", "front")]
+    return NL.join(out) + NL
+
+
 def marking_dat_text(name, kind):
     """路面表示の way の dat。曲がりは曲がりのセル（斜めの絵は、曲がりと斜めを持つ種類だけ。#564）、分岐の絵は T字・十字のセル（PIER_SWITCH）。
     雪の絵（[1]）は夏と同じセル（車道は除雪した想定で、路面・白線は夏と同じ。路肩の雪は下の道路の絵。ADR 0012）。
     marking_kinds の snow の種類だけは、MARKING_ROWS 行下の雪のセル"""
     v = MARKING_VALUES
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
+    # 高架版のランプ側（#706）は手前の絵（frontimage）を持つ: 側壁がカメラの側のセルだけ絵があり、ほかは透明
+    front = name in catalog.MARKINGS_ELEV
+    snow_rows = sheet_rows.way_snow_rows(True) if front else MARKING_ROWS
     out = _head(f"# AMI: {name}（CC BY 4.0）。道路に重ねて敷く路面表示（白線と路面）の way。種類は {kind}。シートは blender/render.py が描く",
                 "way", name, v["intro_year"],
                 after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
@@ -599,8 +615,10 @@ def marking_dat_text(name, kind):
             if (row, col) not in marking_kinds.KINDS[kind].cells:
                 row, col = marking_kinds.HINT  # 絵の無い形・坂は「ここには置かない」の図（全種類・全キーで同じ 1 セル。#677）
             if season and kind in marking_kinds.SNOW_KINDS:
-                row += MARKING_ROWS
+                row += snow_rows
             out.append(f"{key}{idx}[{season}]={name}.{row}.{col},{OFFSET}")
+            if front and (row % snow_rows, col) != marking_kinds.HINT:
+                out.append(f"front{key}{idx}[{season}]={name}.{row + FRONT_ROW}.{col},{OFFSET}")
     return NL.join(out) + NL
 
 # 歩道の way（ami_sidewalk。#24）。waytype は iss の歩道（../refs/iss/src/util/sidewalk/ground.dat）と同じ water（docs/objects/roadside.md の「歩道の作り」）。
@@ -917,6 +935,7 @@ def write_all():
     for name, sheet in ROAD_WALLS.items():
         put(name, wall_dat_text(name, sheet, road=True))
     put(catalog.ROAD_WALL_TWIN, wall_dat_text(catalog.ROAD_WALL_TWIN, "ami_wall_road_back", twin=True, road=True))
+    put(catalog.ROAD_WALL_CLEAR, road_wall_clear_dat_text(catalog.ROAD_WALL_CLEAR))
     for name, sheet in ROAD_DIVIDERS.items():
         put(name, wall_dat_text(name, sheet, road=True, divider=True))
     # twin_divider のアイコン・カーソルは front_divider のシートの、どの dat も指さないセル（TWIN_ICON_CELLS。壁の twin は back のシートの同じセル）

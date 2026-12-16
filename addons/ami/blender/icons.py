@@ -134,7 +134,9 @@ def describe(d):
         info["way"] = "road"
     else:
         info["way"] = "rail"
-    if obj == "way-object":
+    if name == catalog.ROAD_WALL_CLEAR:  # 絵の無い道路の壁（#706）: 左上に「透」。絵は置かない
+        info.update(kind="floor", label="透")
+    elif obj == "way-object":
         info["kind"] = "catenary" if d.get("own_waytype") == "electrified_track" else "wall"
         if name.endswith("_divider"):
             info["label"] = "分"  # 中央分離帯つきの壁（#118）: 左上に「分」
@@ -189,7 +191,7 @@ def picture_keys(d, kind, for_cursor):
     if kind == "depot":  # 道が南へ出る向き（layout 0）の奥と手前の絵
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "marking":  # 路面表示（#187）: MARK_PICTURE のセル
-        return [[MARK_PICTURE[d["name"]]]]
+        return [[MARK_PICTURE[d["name"]], "front" + MARK_PICTURE[d["name"]]]]  # 手前の絵（高架版のランプ側の壁。#706）も重ねる
     if kind == "floor":  # 絵の無い高架の床（#664）: 絵は置かず、字と札だけ
         return [[]]
     if kind == "stayed":  # 斜張橋に見せる way（#382）: 主塔のある真ん中のタイル（南北）の絵

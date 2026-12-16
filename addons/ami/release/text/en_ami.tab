@@ -613,6 +613,8 @@ ami_wall_road_center
 Road wall (dead end) (AMI)
 ami_wall_road_center_divider
 Road wall (dead end, with median) (AMI)
+ami_wall_road_clear
+Road wall (blank; place next to a wall to hide its end) (AMI)
 ami_wall_road_front
 Road wall (front) (AMI)
 ami_wall_road_front_divider

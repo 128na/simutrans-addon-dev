@@ -1,6 +1,6 @@
 """高速道路の分岐・合流の路面表示の雪（#705）。
 
-雪の絵で、地上は外の路面を道路の路肩の幅まで広げ、高架は床の縁を夏と同じ位置に保ち、夏の絵には雪の肩が入らないこと。
+雪の絵で、地上は外の路面を道路の路肩の幅まで広げ、高架は夏と雪で床の縁が同じ（地上の雪の幅。#706）で、夏の絵には雪の肩が入らないこと。
 tools/blender/sheetlib/marking.py の _Plan に集まる多角形を、bpy を差し替えて調べる（Blender は使わない）。
 """
 import os
@@ -49,6 +49,8 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
                 summer = self.outer(self.plan(draw, False, False))
                 self.assertAlmostEqual(self.outer(self.plan(draw, True, False)) - summer, wider)
                 self.assertAlmostEqual(self.outer(self.plan(draw, True, True)), self.outer(self.plan(draw, False, True)))
+                # 高架版の床の縁は、温暖も地上の雪の絵と同じ幅（路側線の 1.63 外。#706）
+                self.assertAlmostEqual(self.outer(self.plan(draw, False, True)) - summer, wider)
 
     def test_shoulders_only_in_snow(self):
         for name, draw in self.draws():
@@ -56,6 +58,37 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
                 with self.subTest(draw=name, elev=elev):
                     self.assertEqual(self.plan(draw, False, elev).shoulders, [])
                     self.assertTrue(self.plan(draw, True, elev).shoulders)
+
+    def test_ramp_wall_joins_the_road_walls(self):
+        """高架版の側壁（#706）は、テーパーの端が本線の道路の壁の位置、分かれの先の端がランプの道路の壁の位置。合流は u の裏返し。
+        地上の版には無い"""
+        M = self.M
+        half = M.MARKING_HALF
+        ends = (("_expwy_taper", -half, M.EXPWY_WALL_U), ("_expwy_split", half, M.TILE + M.EXPWY_WALL_U))
+        for name, u, v in ends:
+            for draw, at in ((getattr(M, name), u), (M._mirror(getattr(M, name)), -u)):
+                with self.subTest(draw=name, at=at):
+                    pts = [p for quad in self.plan(draw, False, True).walls for p in quad if abs(p[0] - at) < 1e-6]
+                    self.assertAlmostEqual(min(w for _u, w in pts), v)
+        for name, draw in self.draws():
+            with self.subTest(draw=name):
+                self.assertEqual(self.plan(draw, False, False).walls, [])
+
+    def test_ramp_wall_keeps_the_gap_along_the_whole_tile(self):
+        """側壁の内側の面は、どの区間も帯の車線（分かれはランプの道路）の外の路側線の 1.18 外（#706）"""
+        M = self.M
+        h, I, O = M.MARKING_HALF, M.MARKING_EXPWY_IN, M.MARKING_EXPWY_OUT
+        gap = M.EXPWY_WALL_U - M.EDGE_LINE
+        lines = {"_expwy_taper": lambda u: I + (O - I) * (u + h) / M.TILE, "_expwy_parallel": lambda u: O,
+                 "_expwy_split": M._expwy_upper}
+        for name, line in lines.items():
+            for draw, sign in ((getattr(M, name), 1), (M._mirror(getattr(M, name)), -1)):
+                with self.subTest(draw=name, sign=sign):
+                    walls = self.plan(draw, False, True).walls
+                    self.assertEqual(len(walls), M.MARKING_EXPWY_STEPS)
+                    for quad in walls:
+                        for u, v in quad[:2]:
+                            self.assertAlmostEqual(v - line(sign * u), gap)
 
     def test_split_has_the_gore_wedge(self):
         """分かれは、外の肩の区間のほかに導流帯のくさびを持つ（合流の裏返しにも写る）"""
