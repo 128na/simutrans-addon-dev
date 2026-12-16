@@ -4,7 +4,7 @@
 //   東西: y +2 の (0)-(8)。丘は x 3〜5 を 2 段上げ、口は x 2（西）と 6（東）
 //   南北: x +11 の (0)-(10)。丘は y 4〜6 を 2 段上げ、口は y 3（北）と 7（南）
 // 旧描画位置の物（*_old）は ami_rail_old.pak が要る（EXTRA_PAKS=dist/ami_rail_old.pak）。無い物は地形を変えずに飛ばし、「名前=[…]」で知らせる。
-// 降雪側（x=512〜。flat_1024_left_3 の高さ 8 の台地）に敷くときは、sample_parallel.sh が OX に 512 を足す。
+// 降雪側（x=512〜。flat_1024_left_3 の高さ 8 の台地）に敷くときは、sample_parallel.sh が OX を SEASONS の降雪側の原点（既定 532）に置き換える。
 // 返り値: 先頭が ok なら全部敷けた。違えば先頭が check で「名前=[…]」が続く
 // 使い方: sample_parallel.sh に NUT=ingame/tunnel_portal.nut（撮る場所は sample_spots.sh の TUNNEL_PORTAL_SPOTS。名前は <TUNNELS の 1 列目>_e・_s）
 local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
