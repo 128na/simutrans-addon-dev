@@ -496,20 +496,21 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # 斜張橋に見せる way（#382）: リニアの高架の一覧に出る。左上は本線の「線」「道」。速さ 1
     ("stayed_rail_", NameKind("maglev", "斜張橋の飾り", speed=False, icon="stayed", mark="線")),
     ("stayed_road_", NameKind("maglev", "斜張橋の飾り", speed=False, icon="stayed", mark="道")),
-    # 盛土・路面表示は tram_track の way（路面軌道の道具の一覧に出る）。歩道と歩道の柵の waytype は運河。一覧の速度の欄は空ける
+    # 盛土と路面表示の地の色は路面軌道と同じ。一覧の速度の欄は空ける
     ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372）
     ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
     ("tram_catenary$", NameKind("tram", "路面軌道の架線")),  # #376。道具は線路の way-object の一覧に出る（本体が tram_track を track として読む）
     ("tram", NameKind("tram")),
     ("road_expressway", NameKind("expwy")),
-    ("road_floor_elev$", NameKind("road", "分岐・合流の床", speed=False, icon="floor", mark="床", elev=True)),
+    ("road_floor_elev(_|$)", NameKind("road", "分岐・合流の床", speed=False, icon="floor", mark="床", elev=True)),
     ("road_pole_", NameKind("road", "道路の電柱", mark="柱")),  # #662（電化はしない）
     ("road_", NameKind("road")),
     # モノレールの電化（#116）。見た目が合うのは、それぞれの方式の way の上
     ("monorail_suspended_power$", NameKind("monorail", "モノレールの電化（懸垂式用）")),
     ("monorail_power$", NameKind("monorail", "モノレールの電化（跨座式用）")),
-    ("monorail_suspended", NameKind("monorail", "懸垂式モノレール")),  # 跨座式と見分ける（#116）
+    # 跨座式と見分ける（#116）。way だけ（懸垂式のトンネル・車庫などは、下の monorail_ の行で obj から呼ぶ）
+    ("monorail_suspended_(elev_)?(front|center|back)$", NameKind("monorail", "懸垂式モノレール")),
     ("monorail_", NameKind("monorail")),
     ("canal", NameKind("canal")),
     ("maglev_guide$", NameKind("maglev", "リニアのガイド（電化）")),  # 超電導のガイド（#371）
@@ -520,7 +521,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("pier_rail.*_gate$", NameKind("rail", "線路の橋脚", speed=False, icon="pier", mark="門", elev=True)),
     ("pier_rail.*_elev$", NameKind("rail", "線路の橋脚", speed=False, icon="pier", mark="高", elev=True)),
     ("pier_rail", NameKind("rail", "線路の橋脚", speed=False, icon="pier", mark="脚", elev=True)),
-    ("pier_road_elev$", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="高", elev=True)),
+    ("pier_road.*_gate$", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="門", elev=True)),
+    ("pier_road.*_elev$", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="高", elev=True)),
     ("pier_road", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="脚", elev=True)),
     ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
@@ -537,7 +539,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tunnel_shield_rail", NameKind("rail", "{wt}のトンネルの内壁", mark="盾")),
     ("tunnel_shield_road", NameKind("road", "{wt}のトンネルの内壁", mark="盾")),
     # 転車台・遷車台（#314）: 道路の way だが線路の色。速さ 65535 は自動で選ばれないための値なので、速度は出さない
-    ("rail_turntable$", NameKind("rail", "転車台・遷車台", speed=False, icon="turntable", mark="転")),
+    ("rail_turntable(_|$)", NameKind("rail", "転車台・遷車台", speed=False, icon="turntable", mark="転")),
     ("rail_", NameKind("rail")),
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない

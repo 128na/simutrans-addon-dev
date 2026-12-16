@@ -94,7 +94,7 @@ def _kind_label(o):
         return f"{wt}の操車場"  # 荷を扱わない駅の建物（ami_rail_yard。#115）
     if t == "roadsign":
         return "道路標識"
-    raise ValueError(f"{o.get('name')}: 知らない obj（{t} {o.get('type', '')}）。lineup.py の kind_label に足す")
+    raise ValueError(f"{o.get('name')}: 知らない obj（{t} {o.get('type', '')}）。blender/catalog.py の NAME_KINDS か lineup.py の kind_label に足す")
 
 
 def money(v):

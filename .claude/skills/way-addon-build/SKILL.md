@@ -78,7 +78,7 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 |---|---|
 | 256 の dat（`SHEET_PAK_SIZE=256` の `ami_dat.py` で `src256/` に書いてコミット） | 256 の dat の書き忘れの比べ・`check_scaled.py` |
 | 新しい waytype: `blender/icons.py` の `WAY_BG`（背景色） | `check_icons.py` |
-| 新しい名前の頭: `blender/catalog.py` の `NAME_KINDS`（アイコンの地の色・字と、一覧の種類の呼び方） | `icons.py`・`lineup.py --check` |
+| 新しい名前の頭: `blender/catalog.py` の `NAME_KINDS`（アイコンの地の色・字と、一覧の種類の呼び方） | `lineup.py --check`（`icons.py` も流したときに失敗する） |
 | 新しい waytype の車庫: `ami_dat.py` の `DEPOT_VALUES` | `ami_dat.py`（`KeyError`） |
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
 | カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
@@ -93,7 +93,7 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 - `release/readme.txt` の行の中の説明の文（pak の行そのものは上の表の `release.py --check` が止める）
 - 物ごとの文書 `docs/objects/<種類>.md`。新しい文書なら README の「物ごとの作り」の表に 1 行
 - README の名前の表（新しい名前の形のとき）
-- `lineup.py` の `WAYTYPES` と `catalog.py` の `NAME_KINDS` の `label`（種類の呼び方。名前の頭が今ある行に当たると、呼び方を足し忘れても止まらない）
+- `lineup.py` の `WAYTYPES` と `catalog.py` の `NAME_KINDS` の `label`（種類の呼び方。名前の頭が今ある行に当たると、way-object のほかは呼び方を足し忘れても止まらない）
 
 ## 4. 確かめ方
 
