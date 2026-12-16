@@ -75,7 +75,7 @@ function check_bridge(n, x, y) {
   return got == n ? null : "tile has " + got;
 }
 
-// 踏切（#111・軽便は #765）: 名前 ami_crossing_<線路>_<道路> か ami_crossing_<軽便>_<線路> の 1 本目の way を (0)-(5) に東西に、
+// 踏切（#111・軽便は #765）: 名前 ami_crossing_<線路>_<道路> か ami_crossing_<軽便>_<道路|線路> の 1 本目の way を (0)-(5) に東西に、
 // 2 本目を (2) の南北に (-1)-(1) で横切らせ、(2) のタイルの両方の way（waytype は way の desc から読む）が踏切になっているかを読む。
 // どの踏切が選ばれたかは script から読めない（crossing_t の get_name は固定）
 function check_crossing(n, x, y) {
