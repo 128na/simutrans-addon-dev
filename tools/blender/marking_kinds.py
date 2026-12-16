@@ -58,10 +58,10 @@ KINDS = {
     # 腕の無い辺（#672）: T字 = 辺のタイルの、輪の円のまま閉じた絵。辺のタイルから外へ引いた先（行き止まり）は dat で空（ami_dat.py の MARKING_BLANK。#716）
     "roundabout_closed": Kind("street", TEES, (3, 5), "[nse]", "無", True),
     # 高速道路の分岐・合流（#188）: 行き止まり = テーパー、T字 = 平行、曲がり = 分かれ
-    "diverge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "分", False),
-    "diverge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "岐", False),
-    "merge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "合", False),
-    "merge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "流", False),
+    "diverge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "分", True),
+    "diverge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "岐", True),
+    "merge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "合", True),
+    "merge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "流", True),
     # 路面の色と黄色の中央線（#313）: 直線・坂・行き止まり（直線と同じ絵）。色の舗装は十字・1 タイル・T字も
     "paving_red": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "赤", False),
     "paving_blue": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "青", False),
