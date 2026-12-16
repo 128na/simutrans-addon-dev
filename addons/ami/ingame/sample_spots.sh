@@ -158,7 +158,20 @@ CROSSING_SPOTS=""
 for ((k = 0; k < $(_cross_count TRACKS) * $(_cross_count ROADS); k++)); do
   CROSSING_SPOTS="$CROSSING_SPOTS H$k:$((10 + 6 * k)):2 V$k:4:$((22 + 6 * k))"
 done
+# 手前を向くトンネルの口の見本（ingame/tunnel_portal.nut。#651）: <種類>_e は東の口、<種類>_s は南の口。
+#   種類と並びは nut の TUNNELS の行から読む（i 番目の区画の原点は東へ (i % 4) * 14、南へ (i / 4) * 14）
+_portal_nut="$(dirname "${BASH_SOURCE[0]}")/tunnel_portal.nut"; [ -f "$_portal_nut" ] || _portal_nut=tunnel_portal.nut  # 踏切の nut と同じ理由
+TUNNEL_PORTAL_SPOTS=""
+_i=0
+for _n in $(sed -n 's/^[[:space:]]*\["\([a-z0-9_]*\)", "ami_[a-z0-9_]*_tunnel".*/\1/p' "$_portal_nut" 2> /dev/null); do
+  TUNNEL_PORTAL_SPOTS="$TUNNEL_PORTAL_SPOTS ${_n}_e:$(((_i % 4) * 14 + 6)):$(((_i / 4) * 14 + 2)) ${_n}_s:$(((_i % 4) * 14 + 11)):$(((_i / 4) * 14 + 7))"
+  _i=$((_i + 1))
+done
 case "${NUT:-}" in
+  # 読めない行があると撮る場所が区画 1 つずつずれ、一覧が空だと sample.nut の場所を撮るので、数が合わなければ止める
+  *tunnel_portal.nut)
+    [ "$_i" -gt 0 ] && [ "$_i" = "$(grep -c '^[[:space:]]*\["' "$_portal_nut")" ] || { echo "sample_spots.sh: tunnel_portal.nut の TUNNELS の行を読めない（$_i 個）" >&2; exit 1; }
+    SPOTS=${SPOTS:-$TUNNEL_PORTAL_SPOTS}; PER_SEASON=1 ;;
   # 狭軌・リニア・モノレール・斜張橋の見本は原点が 1 つなので、sample_parallel.sh は原点ごとに敷く（PER_SEASON）。懸垂式の原点の y は 24
   *narrow.nut) SPOTS=${SPOTS:-$NARROW_SPOTS}; PER_SEASON=1 ;;
   *maglev.nut) SPOTS=${SPOTS:-$MAGLEV_SPOTS}; PER_SEASON=1 ;;
