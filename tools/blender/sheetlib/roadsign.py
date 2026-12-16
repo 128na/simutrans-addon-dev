@@ -16,7 +16,7 @@
 板があるので柱の画素を上から消さない（柱は板の中心で終わる）。
 セルの中のタイルは pak の大きさ（pak128 は幅 128px）で描かれるので、板の絵は画面の画素のまま押す（pak128 以外は、画素の絵を倍率の分だけ最近傍で拡大する）。
 
-シートの並び（make_sheet。dat を書く側の addons/ami/blender/ami_dat.py の ROADSIGN_* と同じ）:
+シートの並び（make_sheet。アイコン・カーソルのセルは tools/blender/sheet_rows.py の定義で、dat を書く側も同じ物を読む）:
     行 0 の列 0〜3: image[0]〜[3]。列 4: 行 0 がアイコン、行 1 がカーソル（AMI の blender/icons.py が書く。ここでは空けておく）
 絵の位置は道路と同じ（ROAD_CY。dat のオフセット -64,-32）。雪の絵は無い（roadsign は季節の絵を持たない）。
 """
@@ -25,14 +25,13 @@ import os
 import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
+from sheet_rows import ROADSIGN_CURSOR_CELL, ROADSIGN_ICON_CELL  # dat を書く側も同じ定義を読む
 
 import bpy
 
 from .cells import ROAD_CY, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba
 from .core import CELL, H, SCALE, TILE, TRANSPARENT, box, clear_models, material, mesh_object, set_anchor
 
-ROADSIGN_ICON_CELL = (0, 4)       # アイコンのセル（行, 列）
-ROADSIGN_CURSOR_CELL = (1, 4)     # カーソルのセル
 ROADSIGN_ALPHA_KEEP = 128         # この不透明度より薄い輪郭の画素は捨てる（壁と同じ。細い柱が消えない値）
 # 柱の位置: 向きごとのタイルの角（Blender の x が東、y が北）。pak128 の標識の柱は、タイルの中心から角までの約 0.87 の所に立つ
 ROADSIGN_CORNERS = ((1, 1), (-1, -1), (-1, 1), (1, -1))  # image[0]〜[3]: 北東・南西・北西・南東
@@ -215,7 +214,7 @@ def roadsign_sheet(sheet, plate, work):
     save_rgba(empty_path, empty)
     for cell in (ROADSIGN_ICON_CELL, ROADSIGN_CURSOR_CELL):
         cells[cell] = empty_path
-    make_sheet(cells, 2, 5, sheet)
+    make_sheet(cells, 2, ROADSIGN_ICON_CELL[1] + 1, sheet)
 
 
 # ---------------------------------------------------------------- 路面の横断歩道の標識（#162）
@@ -271,4 +270,4 @@ def crosswalk_sign_sheet(sheet, one_way, work, line=None):
     save_rgba(empty_path, empty)
     for cell in (ROADSIGN_ICON_CELL, ROADSIGN_CURSOR_CELL):
         cells[cell] = empty_path
-    make_sheet(cells, 2, 5, sheet)
+    make_sheet(cells, 2, ROADSIGN_ICON_CELL[1] + 1, sheet)

@@ -11,7 +11,7 @@
 通路は線路の奥の側（南北の線路なら西、東西の線路なら北）に置き、全部を奥の絵（backimage）にする。車両は奥の絵の後に
 描かれるので、通路の上に重なる。線路の側の縁は pak128 の乗客の駅のプラットフォームにそろえる（YARD_U0）。切れた端には階段を付ける。
 
-シートの並び（addons/ami/blender/ami_dat.py の YARD_* と同じ）:
+シートの並び（セルの位置は tools/blender/sheet_rows.py の定義で、dat を書く側も同じ物を読む）:
     列 0〜7: layout 0〜7
     行 0: 夏の奥の絵、行 1: 雪の奥の絵（dat の季節 [1]）
     列 8: 行 0 がアイコン、行 1 がカーソル（AMI の blender/icons.py が書く。ここでは空けておく）
@@ -22,15 +22,12 @@ import os
 
 import numpy as np
 
-from sheet_rows import YARD_SNOW_ROW  # 雪の絵の行（夏の奥の絵が行 0）。dat を書く側も同じ定義を読む（#302）
+# 雪の絵の行（夏の奥の絵が行 0）・layout の数とアイコン・カーソルのセル。dat を書く側も同じ定義を読む（#302）
+from sheet_rows import YARD_CURSOR_CELL, YARD_ICON_CELL, YARD_LAYOUTS, YARD_SNOW_ROW
 
 from .cells import GROUND_CY, make_sheet, save_rgba
 from .core import CELL, TILE, TRANSPARENT, clear_models, material, merge, mesh_object, set_anchor
 from .depot import BUILDING_DROP, _depot_box, _depot_render_layer
-
-YARD_LAYOUTS = 8
-YARD_ICON_CELL = (0, YARD_LAYOUTS)  # アイコンのセル（行, 列）
-YARD_CURSOR_CELL = (1, YARD_LAYOUTS)
 
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px）。線路の中心から奥の側へ測る
 # 線路の側の縁は、pak128 の乗客の駅（train_platform_early。SNFOSstations.png の layout 6）のプラットフォームの

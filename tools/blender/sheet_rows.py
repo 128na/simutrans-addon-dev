@@ -1,4 +1,5 @@
-"""シートの行の並び（雪の絵・手前の絵の行のずらし）と、セルの位置合わせ（offset）、斜張橋の飾りの土台の段の唯一の定義（Blender を使わない）。
+"""シートの行の並び（雪の絵・手前の絵の行のずらし）と、建物・標識・踏切のセルの位置、セルの位置合わせ（offset）、斜張橋の飾りの土台の段の
+唯一の定義（Blender を使わない）。
 
 シートを描く側（sheetlib）と、dat を書く側（アドオンの dat を書くスクリプト。AMI の ami_dat.py）が、同じ値を別々に持って
 注記でそろえていた（#302。片方だけ直すと、dat が別の行の絵を指す。指す先に別の絵があると検査で拾えない）。
@@ -38,6 +39,21 @@ YARD_SNOW_ROW = 1          # 操車場の雪の行（夏の奥の絵が行 0）
 # 車庫・操車場の dat の offset（画素。セルの左上から建物の基準点まで）。pak128 は -64,-96。大きな pak は倍。
 # GROUND_CY + BUILDING_DROP - 96 = 95 が、線路の絵（GROUND_CY - 32）と同じ行になる（128 のとき）
 BUILDING_OFFSET = (-64 * sheet_settings.SCALE, -96 * sheet_settings.SCALE)
+
+# ---------------------------------------------------------------- 車庫・操車場・標識・踏切のセルの位置
+# セルは (行, 列)。車庫・操車場は layout の数、標識は 4 向きの列が並び、その右の 1 列がアイコン（行 0）とカーソル（行 1）
+DEPOT_LAYOUTS = 4
+DEPOT_ICON_CELL = (0, DEPOT_LAYOUTS)
+DEPOT_CURSOR_CELL = (1, DEPOT_LAYOUTS)
+YARD_LAYOUTS = 8
+YARD_ICON_CELL = (0, YARD_LAYOUTS)
+YARD_CURSOR_CELL = (1, YARD_LAYOUTS)
+ROADSIGN_ICON_CELL = (0, 4)  # 標識は行 0 の列 0〜3 が 4 向きの絵
+ROADSIGN_CURSOR_CELL = (1, 4)
+# 踏切（線路 × 道路・水路）の列: (道路または線路の向き, 閉じた絵か) → 列
+CROSSING_COLS = {("ns", False): 0, ("ns", True): 1, ("ew", False): 2, ("ew", True): 3}
+# 狭軌 × 線路の平面交差（#663）の列: dat の [ns]・[ew]（waytype[0] の線路の向き。上に描く狭軌はその直角）→ 列
+NARROW_RAIL_CROSSING_COLS = {"ns": 1, "ew": 0}
 
 # ---------------------------------------------------------------- 斜張橋に見せる way（AMI #382）
 # 敷くときのタイルごとの土台の段（0 番が西・北の端。長さがタイルの数）。描く側（sheetlib の stayed.py）は段の分だけ絵を下げ、

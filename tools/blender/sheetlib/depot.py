@@ -12,7 +12,7 @@
 回した後に画面の手前に来る 2 面（南・東）の壁と屋根を手前の絵、奥の 2 面（北・西）の壁を奥の絵にする。
 入口が手前（layout 0・1）なら、乗り物は手前の壁の開口から見え、屋根と壁に隠れる。入口が奥（layout 2・3）なら、手前は閉じた壁になる。
 
-シートの並び（make_sheet。dat を書く側の addons/ami/blender/ami_dat.py の DEPOT_* と同じ）:
+シートの並び（make_sheet。セルの位置は tools/blender/sheet_rows.py の定義で、dat を書く側も同じ物を読む）:
     列 0〜3: layout 0〜3
     行 0: 夏の奥の絵、行 1: 夏の手前の絵、行 2・3: 雪の奥・手前（dat の季節 [1]）
     列 4: 行 0 がアイコン、行 1 がカーソル（AMI の blender/icons.py が、描いた絵から作って書く。ここでは空けておく）
@@ -27,14 +27,13 @@ import numpy as np
 from mathutils import Vector
 
 from sheet_dims import dim
-from sheet_rows import BUILDING_OFFSET, DEPOT_SNOW_ROW  # dat の offset（画素）と雪の絵の行のずらし。dat を書く側も同じ定義を読む（#302）
+# dat の offset（画素）・雪の絵の行のずらし・layout の数とアイコン・カーソルのセル。dat を書く側も同じ定義を読む（#302）
+from sheet_rows import BUILDING_OFFSET, DEPOT_CURSOR_CELL, DEPOT_ICON_CELL, DEPOT_LAYOUTS, DEPOT_SNOW_ROW
 
 from .cells import GROUND_CY, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba
 from .core import CELL, H, SCALE, TILE, TRANSPARENT, clear_models, material, merge, mesh_object, set_anchor
 
 BUILDING_DROP = 64 * SCALE          # 建物の絵のタイルの中心を、線路の絵（GROUND_CY）より何 px 下に置くか（上に余白を作る。画素の値なので pak の大きさに比例。#261 の D）
-DEPOT_ICON_CELL = (0, 4)            # アイコンのセル（行, 列）
-DEPOT_CURSOR_CELL = (1, 4)          # カーソルのセル
 DEPOT_FRONT_SIDES = ("s", "e")            # 画面の手前に来る面（南・東）。この向きの壁は手前の絵にする
 _DEPOT_SIDES = ("s", "e", "n", "w")
 ALPHA_KEEP = 250                    # この不透明度より薄い輪郭の画素は捨てる（render_layers の _layer と同じ。縁に暗い点が出るため）
@@ -331,7 +330,7 @@ def _depot_render_layer(name, obs, show, post=None):
     return path
 
 
-def building_sheet(sheet, build, work, layouts=4, snow=True, floor_post=None, post_front=None):
+def building_sheet(sheet, build, work, layouts=DEPOT_LAYOUTS, snow=True, floor_post=None, post_front=None):
     """1 タイルの建物のシート。build(snow) は入口を南に置いた [(物, 面)] を返す。layout ごとに回して奥と手前を描く。
     work は描いたセルを置くディレクトリ。シートは sheet（パス）に書く。floor_post(im, bare, layout, snow) は床（面 "floor"）のある奥の絵を、
     post_front(im) は手前の絵を直す関数"""
