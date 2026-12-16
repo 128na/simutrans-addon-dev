@@ -1445,7 +1445,7 @@ def marking_jobs(kind):
 
 
 def _extra_jobs(kind):
-    """4 車線の T字（#687）で、空いている形の枠に足す絵"""
+    """4・6 車線の T字（#687）で、空いている形の枠に足す絵"""
     jobs = {}
     if kind in _ARM4_ROLES:
         inbound, draw = _ARM4_ROLES[kind]

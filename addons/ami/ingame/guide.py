@@ -3,7 +3,7 @@
 撮り直しは ingame/guide.sh（アドオンのディレクトリで。敷く・撮る・描き込むを 1 本で流す）。このファイルは guide.sh が呼ぶ:
     python -X utf8 ingame/guide.py nut <出力.nut>              敷く Squirrel を書き、撮る場所（SPOTS）を標準出力に出す
     python -X utf8 ingame/guide.py draw <撮った画像のフォルダ>  release/guide/ に 1 物 1 枚の画像を書く
-手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・marking_curve_sample.nut・
+手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・marking6t_sample.nut・marking_curve_sample.nut・
 scenic_sample.nut・expwy_marking_sample.nut・expwy_marking_elev_sample.nut・stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
 flags では Ctrl を押した操作に当たる）で敷く。ひし形は 1 マスだけ敷くタイル。
 
@@ -505,7 +505,7 @@ def expwy_elev():
 
 
 def guides():
-    return [junction6(), straight6(), curve6(), lane4(), junction2(), junction42(), junction42t(), junction2t4(), junction4t(), junction6t(), junction6x4t(), junction4x6t(), roundabout(),expwy(False), expwy(True), expwy_elev(),
+    return [junction6(), straight6(), curve6(), lane4(), junction2(), junction42(), junction42t(), junction2t4(), junction4t(), junction6t(), junction6x4t(), junction4x6t(), roundabout(), expwy(False), expwy(True), expwy_elev(),
             cable_stayed()]
 
 
