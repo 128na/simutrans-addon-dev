@@ -23,7 +23,7 @@ SLOT_DIR = os.environ.get("SHEET_SLOT_DIR") or os.path.join(
 PRIORITY = os.environ.get("SHEET_PRIORITY", "low")
 
 # Blender の実行ファイル（render_parallel.py の --blender の既定）。環境変数 SHEET_BLENDER、無ければ PATH の blender。
-# どちらも無ければ None（Blender の中からも読まれるので、ここでは止めない。使う側が BLENDER_HELP を出して止まる）
+# どちらも無ければ None（Blender の中からも読まれるので、ここでは止めない。描画を起動する render_parallel.py が BLENDER_HELP を出して止まる）
 BLENDER = os.environ.get("SHEET_BLENDER") or shutil.which("blender")
 BLENDER_HELP = ("Blender の場所が分からない。環境変数 SHEET_BLENDER に blender の実行ファイルのパスを入れる（PowerShell の例: "
                 '[Environment]::SetEnvironmentVariable("SHEET_BLENDER", "<blender.exe の場所>", "User")。設定した後に開いた端末に効く）か、'

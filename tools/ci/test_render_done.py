@@ -86,6 +86,8 @@ class RenderDoneTest(unittest.TestCase):
             self.assertFalse(self.done(), output)
 
     def test_dims_blender_and_scaled_dat_are_in_the_key(self):
+        render_done.input_key(self.addon, "blender/render.py", self.tools, "", None, {})  # Blender の場所が無くても落ちない
+
         def key(env=None, blender="no-blender", suffix=""):
             return render_done.input_key(self.addon, "blender/render.py", self.tools, suffix, blender, env or {})
 

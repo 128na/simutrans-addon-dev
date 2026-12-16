@@ -17,7 +17,7 @@ OX=150; OY=20; LDX=12; SDY=12
 if [ "$COMPOSE" = 1 ]; then
   # 格子は行が SETS の順、列が LAYOUTS の順。画面（704x536）の上のツールバーと下の状態行を切る
   OUT=${OUT:-work/curve94/shots}
-  BLENDER=${BLENDER:-blender}
+  BLENDER=${BLENDER:-${SHEET_BLENDER:-blender}}
   for spot in $CORNERS; do
     name=${spot%%:*}
     files=()

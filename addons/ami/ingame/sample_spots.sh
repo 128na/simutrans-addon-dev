@@ -26,7 +26,7 @@ WALLED_SPOTS="$WALLED_SPOTS WV1:86:125 WV2a:99:123 WV2b:99:133 WV3:82:133 WVE1:8
 # BT_B2 は坂から始まる橋（東西の 1 段・2 段）、BT_B2ns は南北、BT_B4 は高架と橋のつなぎ目、
 # BT_T1・BT_T1ns は壁だけのトンネル、BT_T2・BT_T2ns は架線つき、BT_T3 は複線
 BT_SPOTS="BT_B1:167:131 BT_B1ns:179:137 BT_B2:164:151 BT_B2ns:186:150 BT_B4:168:168 BT_T1:164:174 BT_T1ns:182:172 BT_T2:164:180 BT_T2ns:187:178 BT_T3:164:186"
-# 道路の見本（ingame/road_sample.nut。NUT に渡すと、SPOTS を渡さなければこちらを撮る）: 種類ごとに 30 ずつ南（LO 生活道路・GE 一般道路・EX 高速道路）。
+# 道路の見本（ingame/road_sample.nut。NUT に渡すと、SPOTS を渡さなければこちらを撮る）: 種類ごとに 30 ずつ南（LO 生活道路・GE 一般道路・TR 幹線道路・EX 高速道路）。
 #   AFC・B・DE・G1・G2 は線路と同じ区画、HV・HH は分岐の自動選択（2 本を並べた渡り口。南北・東西）、K は pak128 標準の道路とのつなぎ目、L は隣り合う十字、
 #   I0〜I4 は分岐の絵の固定（nse・new・nsw・sew・nsew の 1・2）
 ROAD_SPOTS=""

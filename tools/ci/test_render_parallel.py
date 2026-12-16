@@ -1,4 +1,4 @@
-"""render_parallel.py が、呼ぶ場所の違いを何も書く前に止めること（#512）。Blender は使わない。"""
+"""render_parallel.py が、呼ぶ場所の違い（#512）と Blender の場所が無いことを、何も書く前に止めること。Blender は使わない。"""
 import os
 import subprocess
 import sys
@@ -29,6 +29,18 @@ class RenderParallelPlaceTest(unittest.TestCase):
             r = run(d)
             self.assertNotEqual(r.returncode, 2, r.stderr.decode(errors="replace"))
             self.assertTrue(os.path.isdir(os.path.join(d, "work")))
+
+    def test_stops_without_blender_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "blender"))
+            open(os.path.join(d, "blender", "render.py"), "w").close()
+            env = {k: v for k, v in os.environ.items() if k.upper() != "SHEET_BLENDER"}
+            env["PATH"] = d  # blender が PATH にも無い状態にする
+            cmd = [sys.executable, "-X", "utf8", SCRIPT, "--slot-dir", os.path.join(d, "slots"), "target"]
+            r = subprocess.run(cmd, cwd=d, env=env, capture_output=True, timeout=60)
+            self.assertEqual(r.returncode, 2, r.stderr.decode(errors="replace"))
+            self.assertIn("SHEET_BLENDER", r.stderr.decode("utf-8", errors="replace"))
+            self.assertEqual(os.listdir(d), ["blender"])
 
 
 if __name__ == "__main__":
