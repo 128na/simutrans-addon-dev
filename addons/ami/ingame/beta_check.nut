@@ -75,20 +75,22 @@ function check_bridge(n, x, y) {
   return got == n ? null : "tile has " + got;
 }
 
-// 踏切（#111）: 名前 ami_crossing_<線路>_<道路> の線路を (0)-(5) に東西に、道路を (2) の南北に (-1)-(1) で横切らせ、
-// (2) のタイルの両方の way が踏切になっているかを読む。どの踏切が選ばれたかは script から読めない（crossing_t の get_name は固定）
+// 踏切（#111・軽便は #765）: 名前 ami_crossing_<線路>_<道路> か ami_crossing_<軽便>_<線路> の 1 本目の way を (0)-(5) に東西に、
+// 2 本目を (2) の南北に (-1)-(1) で横切らせ、(2) のタイルの両方の way（waytype は way の desc から読む）が踏切になっているかを読む。
+// どの踏切が選ばれたかは script から読めない（crossing_t の get_name は固定）
 function check_crossing(n, x, y) {
   local rest = n.slice("ami_crossing_".len());
   local cut = rest.find("_road_");
-  if (cut == null) return "name not ami_crossing_<track>_<road>";
+  if (cut == null) cut = rest.find("_rail_");  // 軽便の線路 × 在来の線路
+  if (cut == null) return "name not ami_crossing_<way>_<road|rail>";
   local td = way_desc_x("ami_" + rest.slice(0, cut));
   local rd = way_desc_x("ami_" + rest.slice(cut + 1));
   if (!td.is_valid() || !rd.is_valid()) return "way desc missing";
   local e = err(command_x.build_way(pl, c(x, y), c(x + 5, y), td, true));
   if (e == null) e = err(command_x.build_way(pl, c(x + 2, y - 1), c(x + 2, y + 1), rd, true));
   if (e != null) return "build_way: " + e;
-  local t = at(x + 2, y), a = t.get_way(wt_rail);
-  local b = t.get_way(wt_road);
+  local t = at(x + 2, y), a = t.get_way(td.get_waytype());
+  local b = t.get_way(rd.get_waytype());
   if (a == null || b == null) return "ways missing";
   return a.is_crossing() && b.is_crossing() ? null : "no crossing";
 }
