@@ -1292,7 +1292,7 @@ def _roundabout_jobs():
 
 
 def _roundabout_closed_jobs():
-    """腕の無い辺（#672）: 辺のタイルから外へ引いて重ねるので、辺のタイルは腕のある辺と同じ T字になる。外の 1 タイル（行き止まり）は図のセル（HINT。#677）"""
+    """腕の無い辺（#672）: 辺のタイルから外へ引いて重ねるので、辺のタイルは腕のある辺と同じ T字になる。外の 1 タイル（行き止まり）は dat で空（ami_dat.py の MARKING_BLANK。#716）"""
     jobs = {}
     for rc, m in MARKING_TEES.items():
         x, y = _DIRS[m]
