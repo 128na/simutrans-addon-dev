@@ -47,7 +47,7 @@ jobs:
           path: ${{ env.TOOLS_DIR }}
           key: ci-tools-${{ runner.os }}-${{ env.IMAGE_OS }}-makeobj-${{ env.MAKEOBJ }}-datlinter-${{ env.DAT_LINTER }}-headless-${{ env.HEADLESS_SIM }}-setup-${{ hashFiles('tools/ci/setup-*.sh') }}
 
-      - name: Pillow・numpy（check_cells.py が PNG を速く読む。#251。check_ground_mask.py。#321。版は ci.env）
+      - name: Pillow・numpy（検査の PNG の読みと計算。#251・#321・#744。版は ci.env）
         run: pip install "Pillow==$PILLOW" "numpy==$NUMPY"
 
       - name: 検査
