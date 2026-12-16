@@ -51,7 +51,7 @@ shoot() {  # $1 = bare|way
 }
 
 WAYS_SQ="[$(printf '"%s",' $WAYS_NUT | sed 's/,$//')]"
-nut() { nut_script "$NUT" "s/^local WAYS = .*/local WAYS = $WAYS_SQ;/" "s/^local STAGE = .*/local STAGE = \"$1\";/"; }
+nut() { nut_script "$NUT" "s/^local WAYS = .*/local WAYS = $WAYS_SQ;/" "s/^local STAGE = .*/local STAGE = \"$1\";/" | guard_nut; }
 # PRE=1: 地面を撮る前に、NUT の STAGE を "pre" にして流す（地形を作る。ingame/calib_bt.nut のトンネル）
 [ -n "$PRE" ] && echo "[calib] pre: $($M --run-squirrel "$(nut pre)" --timeout 300)"
 shoot bare

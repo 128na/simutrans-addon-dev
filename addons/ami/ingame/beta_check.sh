@@ -55,7 +55,7 @@ sys.path.insert(0, 'blender')
 import catalog
 print(', '.join('%s = \\\"%s\\\"' % kv for kv in catalog.UNDERGROUND_WAYS.items()), end='')
 ")
-SQ=$(nut_script "$NUT" "s/^local ITEMS = .*/local ITEMS = [$ITEMS];/" "s/^local UNDERGROUND = .*/local UNDERGROUND = {$UNDERGROUND};/")
+SQ=$(nut_script "$NUT" "s/^local ITEMS = .*/local ITEMS = [$ITEMS];/" "s/^local UNDERGROUND = .*/local UNDERGROUND = {$UNDERGROUND};/" | guard_nut)
 RESULT=$(python -X utf8 -c "import json,sys; print(json.load(sys.stdin).get('result'))" <<< "$($M --timeout 300 --run-squirrel "$SQ")")
 echo "$RESULT"
 fail=0

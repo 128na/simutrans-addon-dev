@@ -12,5 +12,5 @@ GAME_TAG=cost
 trap game_cleanup EXIT
 trap 'exit 130' INT TERM
 game_start "${PAK:-dist/ami.pak}=ami.pak" || exit 1
-S=$(nut_script "${NUT:-ingame/cost_probe.nut}")
+S=$(nut_script "${NUT:-ingame/cost_probe.nut}" | guard_nut)
 $M --run-squirrel "$S" --timeout 120

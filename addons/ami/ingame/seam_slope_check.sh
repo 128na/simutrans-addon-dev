@@ -31,9 +31,11 @@ if [ -n "$TRACKS_LIST" ]; then  # 見本の TRACKS（線路の種類）と REF�
   q=$(for t in $TRACKS_LIST; do printf '"%s", ' "$t"; done); q=${q%, }
   exprs=("s/^local TRACKS = .*/local TRACKS = [$q];/" "s/^local REF = .*/local REF = \"${REF:-Rail_160_Tracks}\";/")
 fi
-SCRIPT=$(nut_script "$NUT" "${exprs[@]}")
+SCRIPT=$(nut_script "$NUT" "${exprs[@]}" | guard_nut)
 r=$($M --run-squirrel "$SCRIPT" --timeout 300 2>&1)
 case $r in *'"result":"'*) ;; *) echo "[seam] 見本を敷けない: ${r:0:400}"; exit 1 ;; esac
+# pak に無い名前で途中で止まったとき（guard_nut の返り値）
+case $r in *'"result":"missing'*) echo "[seam] 見本を敷けない: ${r:0:600}"; exit 1 ;; esac
 # 敷く命令のうち失敗したもの（名前=[理由]）
 echo "$r" | python -c "import sys,json; print(json.loads(sys.stdin.read())['result'], end='')" | grep '=\[' | sed 's/^/[seam] 失敗: /'
 sleep 5

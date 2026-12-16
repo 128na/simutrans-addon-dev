@@ -39,5 +39,5 @@ if [ "$1" = ALL ]; then
   PORT=$PORT GAME_DIR=$GAME_DIR SAVE_AS=${SAVE_AS:-ami_catalog} bash "$0"
   exit $?
 fi
-[ -n "$NUT" ] && echo "$($M --run-squirrel "$(nut_script "$NUT")" --timeout 600)"
+[ -n "$NUT" ] && echo "$($M --run-squirrel "$(nut_script "$NUT" | guard_nut)" --timeout 600)"
 exit 0

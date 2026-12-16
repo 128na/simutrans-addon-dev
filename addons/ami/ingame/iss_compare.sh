@@ -30,7 +30,7 @@ for spec in "$@"; do
   OY=$((20 + k * 32))
   for ox in 20 276; do
     SED="s/^local WAY = .*/local WAY = \"$TR\";/;s/^local OX = .*/local OX = $ox;/;s/^local OY = .*/local OY = $OY;/"
-    echo "[$NAME $ox] $($M --run-squirrel "$(nut_script ingame/iss_lineup.nut "$SED")" --timeout 120 | head -c 400)"
+    echo "[$NAME $ox] $($M --run-squirrel "$(nut_script ingame/iss_lineup.nut "$SED" | guard_nut)" --timeout 120 | head -c 400)"
   done
   # 降雪側を雪の気候に塗り直す（敷いた後でないと、土地を上げたタイルが温暖に変わる）
   $M --run-squirrel "command_x(tool_set_climate).work(player_x(0), coord3d(275, $((OY - 1)), 0), coord3d(300, $((OY + 14)), 0), \"7\"); return 1;" > /dev/null 2>&1

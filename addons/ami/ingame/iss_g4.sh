@@ -22,7 +22,7 @@ fi
 mkdir -p "$OUT"
 for ox in 20 276; do
   SED="s/^local SIDE = .*/local SIDE = \"$SIDE\";/;s/^local OX = .*/local OX = $ox;/"
-  echo "[run $ox] $($M --run-squirrel "$(nut_script ingame/iss_g4.nut "$SED")" --timeout 120 | head -c 3000)"
+  echo "[run $ox] $($M --run-squirrel "$(nut_script ingame/iss_g4.nut "$SED" | guard_nut)" --timeout 120 | head -c 3000)"
 done
 $M --run-squirrel "command_x(tool_set_climate).work(player_x(0), coord3d(275, 19, 0), coord3d(300, 70, 0), \"7\"); return 1;" > /dev/null 2>&1
 # 建てた建物は、ゲームの時間で少しのあいだ工事中の絵になる（dat に noconstruction=1 のある物は出ない。iss と AMI の車庫は出ない）。撮る前に待つ

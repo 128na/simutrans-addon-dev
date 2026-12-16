@@ -25,8 +25,7 @@ GAME_ARGS="${GAME_ARGS:-} -screensize $SCREEN"
 GAME_WAIT=${GAME_WAIT:-90}
 game_start dist/ami.pak=ami.pak || exit 1
 
-# コメントと空行を落として 1 本の文字列にする（コマンドラインの長さを抑える）
-SCRIPT=$(nut_script "$NUT")
+SCRIPT=$(nut_script "$NUT" | guard_nut)
 RESULT=$($M --run-squirrel "$SCRIPT" --timeout 600)
 echo "[thumb] $RESULT"
 # 全部敷けたとき（返り値が ok）だけ撮る

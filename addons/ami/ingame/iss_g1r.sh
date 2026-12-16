@@ -20,7 +20,7 @@ else
 fi
 mkdir -p "$OUT"
 SED="s/^local SIDE = .*/local SIDE = \"$SIDE\";/"
-echo "[run] $($M --run-squirrel "$(nut_script ingame/iss_g1r.nut "$SED")" --timeout 120 | head -c 3000)"
+echo "[run] $($M --run-squirrel "$(nut_script ingame/iss_g1r.nut "$SED" | guard_nut)" --timeout 120 | head -c 3000)"
 for spot in W:6:6 Wns:18:6 E:6:21 Ens:18:21 P:7:32; do
   IFS=: read n x y <<< "$spot"
   $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(${ZOOM:-3}); gui.jump(coord3d($((20 + x)),$((20 + y)),0)); return 1;" > /dev/null 2>&1
