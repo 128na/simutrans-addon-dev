@@ -16,6 +16,7 @@
 //   X42（x を 44 東。4 車線が南北の x 8・9、2 車線が東西の y 8）: 4 車線 × 2 車線の十字
 //   X2（中心 (5,27)）: 2 車線どうしの十字。T2（中心 (19,27)、南へ枝）: 2 車線の T字路。T2N（中心 (33,27)、北へ枝）・T2E（中心 (47,27)、東へ枝）・
 //   T2W（中心 (61,27)、西へ枝）: 枝の向きを替えた T字路（腕の役割が入れ替わる）
+//   TA・TB・TC（y を 34 南）: 4 車線の T字路（#687）。4×2（通りが 4 車線）・4×2（枝が 4 車線）・4×4
 local ORIGINS = [[20, 20], [532, 20]];
 // 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
@@ -25,6 +26,7 @@ local G = "ami_road_general";
 local L4 = "ami_mark_lane4", J2 = "ami_mark_junction2", J2T = "ami_mark_junction2_t";
 local J2TS = "ami_mark_junction2_ts", J2TB = "ami_mark_junction2_tb";
 local JI = "ami_mark_junction4_in", JO = "ami_mark_junction4_out", JC = "ami_mark_junction4_c";
+local INT = "ami_mark_junction4_in_t", OTS = "ami_mark_junction4_out_ts", JE = "ami_mark_junction4_e";
 local pl = player_x(0);
 local report = "";
 local checks = "";
@@ -112,6 +114,47 @@ function x2t(tag, x, y, bx, by, roles) {
   expect(tag + " road", x - 3 * tx, y - 3 * ty, G, "-");
 }
 
+// 4 車線の T字路（#687。敷き方は docs/objects/marking.md の「4 車線の T 字路」）。dx, dy は区画のずれ
+// TA: 通りが 4 車線（南北）、枝が 2 車線（西）。閉じた側の中心は北からだけつなぐ
+function t42(tag, dx, dy) {
+  way(tag, G, dx + 5, dy + 8, dx + 8, dy + 8);
+  foreach (x in [8, 9]) way(tag, G, dx + x, dy + 4, dx + x, dy + 12);
+  foreach (x in [8, 9]) { way(tag, L4, dx + x, dy + 4, dx + x, dy + 5); way(tag, L4, dx + x, dy + 11, dx + x, dy + 12); }
+  foreach (k in [[8, 6, 8, 10], [9, 6, 9, 8], [9, 10, 9, 9], [8, 7, 9, 7], [8, 9, 9, 9]]) way(tag, JI, dx + k[0], dy + k[1], dx + k[2], dy + k[3]);
+  way(tag, J2, dx + 7, dy + 8, dx + 8, dy + 8);
+  local parts = [[8, 6, JO], [8, 7, JO], [9, 8, JC], [9, 7, INT], [9, 9, OTS], [8, 9, J2TS], [7, 8, J2TB], [8, 10, L4], [9, 10, L4]];
+  foreach (p in parts) one(tag, p[2], dx + p[0], dy + p[1]);
+  foreach (p in parts) expect(tag, dx + p[0], dy + p[1], G, p[2]);
+  expect(tag, dx + 8, dy + 8, G, J2);
+}
+
+// TB: 通りが 2 車線（東西）、枝が 4 車線（南）
+function t24(tag, dx, dy) {
+  way(tag, G, dx + 3, dy + 8, dx + 14, dy + 8);
+  foreach (x in [8, 9]) way(tag, G, dx + x, dy + 8, dx + x, dy + 13);
+  foreach (x in [8, 9]) way(tag, L4, dx + x, dy + 11, dx + x, dy + 13);
+  way(tag, J2, dx + 7, dy + 8, dx + 8, dy + 8);
+  way(tag, J2, dx + 10, dy + 8, dx + 9, dy + 8);
+  foreach (k in [[8, 10, 8, 8], [9, 10, 9, 8], [8, 9, 9, 9]]) way(tag, JI, dx + k[0], dy + k[1], dx + k[2], dy + k[3]);
+  local parts = [[9, 9, JO], [9, 10, JO], [8, 8, J2], [9, 8, J2T], [7, 8, J2T], [10, 8, J2TS], [8, 9, J2TB]];
+  foreach (p in parts) one(tag, p[2], dx + p[0], dy + p[1]);
+  foreach (p in parts) expect(tag, dx + p[0], dy + p[1], G, p[2]);
+}
+
+// TC: 4 車線どうし。枝が西
+function t44(tag, dx, dy) {
+  foreach (y in [8, 9]) way(tag, G, dx + 2, dy + y, dx + 8, dy + y);
+  foreach (x in [8, 9]) way(tag, G, dx + x, dy + 1, dx + x, dy + 16);
+  foreach (y in [8, 9]) way(tag, L4, dx + 2, dy + y, dx + 5, dy + y);
+  foreach (x in [8, 9]) { way(tag, L4, dx + x, dy + 1, dx + x, dy + 5); way(tag, L4, dx + x, dy + 12, dx + x, dy + 16); }
+  foreach (x in [8, 9]) { way(tag, JI, dx + x, dy + 6, dx + x, dy + 8); way(tag, JI, dx + x, dy + 11, dx + x, dy + 9); }
+  foreach (k in [[6, 8, 8, 8], [6, 9, 8, 9], [8, 7, 9, 7], [8, 10, 9, 10], [7, 8, 7, 9]]) way(tag, JI, dx + k[0], dy + k[1], dx + k[2], dy + k[3]);
+  local parts = [[8, 6, JO], [8, 7, JO], [7, 9, JO], [6, 9, JO], [9, 8, JC], [9, 9, JE], [9, 7, INT], [9, 10, OTS], [8, 10, J2TS], [7, 8, J2TB],
+    [8, 11, L4], [9, 11, L4]];
+  foreach (p in parts) one(tag, p[2], dx + p[0], dy + p[1]);
+  foreach (p in parts) expect(tag, dx + p[0], dy + p[1], G, p[2]);
+}
+
 foreach (o in ORIGINS) {
   OX = o[0]; OY = o[1];
   x4("X4", 0, false);
@@ -122,6 +165,9 @@ foreach (o in ORIGINS) {
   x2t("T2N", 33, 27, 0, -1, [[-1, 0, J2TS], [1, 0, J2T], [0, -1, J2TB]]);
   x2t("T2E", 47, 27, 1, 0, [[0, -1, J2TS], [0, 1, J2T], [1, 0, J2TB]]);
   x2t("T2W", 61, 27, -1, 0, [[0, -1, J2T], [0, 1, J2TS], [-1, 0, J2TB]]);
+  t42("TA", 0, 34);
+  t24("TB", 20, 34);
+  t44("TC", 40, 34);
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;
