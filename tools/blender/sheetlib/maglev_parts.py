@@ -6,7 +6,7 @@ marine_express（refs の marine_express_1.1。ユーザーのアドオン、WTF
 常電導の桁とチューブの太さは、AMI のシートを手本と同じ倍率で並べて合わせた（タイルの 1 辺は 10 単位）:
     - 超電導（guideway）: 床と防音壁（壁の高さ 1.9）は way の絵。U 字の側壁（厚さ 0.3、高さ 0.4、壁の中心の間 1.56）は
       ガイドの way-object（電化を兼ねる）。AMI では床を線路の基盤の版の上に置き、防音壁は線路の側壁の位置で高さだけ変える（render.py）
-    - 常電導（beam）: T 字の桁（上の幅 1.7、高さ 0.4）。高架の版は桁を下へ深くし、柱と腕は跨座式モノレールと同じ並び（monorail_parts）
+    - 常電導（beam）: T 字の桁（上の幅 1.7、高さ 0.4）。高架の版は桁を下へ深くし、柱と腕は跨座式モノレールと同じ並び（monorail_parts。行き止まりだけ延ばした桁の端へ移す。beam_pier_paths）
     - チューブ式（tube）: 床と中央の溝の way（版と側壁は線路の基盤の版と同じ）と、重ねるチューブの way-object（径 6.4）。
       手本のチューブは透ける輪だが、AMI のシートは 2 値（cells.make_sheet の alpha=False）なので、ガラスの殻と輪の 2 層を描いて重ねる（アドオンの合成。AMI は addons/ami/blender/tube_glass.py。軌道と平行な縦の枠は無い。#443）
 """
@@ -15,7 +15,7 @@ import math
 from mathutils import Vector
 
 from .core import PATH_EXT, SCALE, TILE, Part, along, box, merge, sweep, tiled_concrete_material
-from .monorail_parts import MONO_SNOW_RGB, _near_sign, mono_concrete
+from .monorail_parts import MONO_POST, MONO_SNOW_RGB, _near_sign, mono_concrete
 from .track_parts import _edge_reach, to_edge_shape
 from .wall_parts import WALL_W
 
@@ -137,6 +137,17 @@ _M_MAG_BEAM = mono_concrete("mag_beam", MAG_BEAM_RGB)
 
 
 BEAM_EDGE = (0.68, 0.85, 0.421, 0.432)  # 上面の両縁の鋼の帯（横の内・外、高さの下・上。#373。iss の縁の青灰。帯の幅 0.17 は変えず外へ。#683）
+
+
+def beam_pier_paths(paths):
+    """常電導の高架の行き止まりは、柱を立てる経路を桁の端の側へ延ばす（monorail_pier_fills の pier_paths。#724）。
+    桁はタイルの中心より先へ延びるので（_to_end_wall）、柱と腕をタイルの中心から延ばした桁の端へ移す。柱の外の面を桁の端にそろえる。
+    経路が 1 本の行き止まりだけで、ほかのセルは変えない"""
+    e = _edge_reach(paths[0]) if len(paths) == 1 else None
+    if e is None:
+        return paths
+    reach, d = e
+    return [[paths[0][0] - d * (reach - WALL_W - MONO_POST / 2)] + list(paths[0])]
 
 
 def beam_parts(z0, top, edge):
