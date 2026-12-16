@@ -527,8 +527,8 @@ _ARM4_ROLES = {
 # T字の 6 車線の腕（#687）: 種類 → (列: 入る側の外の列か真ん中の列か, 車線 A・B・C の矢印, 右折車線があるか)。どれも 1 マス目（T字の形）だけ
 _ARM6_ROLES = {
     "junction6_in_t": ("in", ("straight", "straight", "straight"), True),   # 左折先が無い（真ん中の列は junction6_m）
-    "junction6_in_tb": ("in", ("left", "left", "left"), True),              # 枝の腕（直進先が無い）の入る列
-    "junction6_m_tb": ("mid", ("left", "left", "left"), True),              # 枝の腕の真ん中の列
+    "junction6_in_tb": ("in", ("left", "left", "right"), True),             # 枝の腕（直進先が無い）の入る列。右折車線と合わせて左・左・右・右
+    "junction6_m_tb": ("mid", ("left", "left", "right"), True),             # 枝の腕の真ん中の列
     "lane6_m": ("mid", ("straight_left", "straight", "straight"), False),   # 右折の無い腕の真ん中の列
 }
 _NEW_ONLY = ("junction4_in_t", "junction4_out_ts", "junction4_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e")  # _extra_jobs だけで描く種類
