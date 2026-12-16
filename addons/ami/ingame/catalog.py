@@ -202,17 +202,14 @@ REUSE = [
     ("marking", "marking_sample.nut", 110, 300, {}),
     ("expwy_marking", "expwy_marking_sample.nut", 212, 300, {}),
     ("yard", "yard_sample.nut", 314, 300, {}),
-    ("canal", "canal.nut", 416, 300, {}),
     ("depot", "depot.nut", 8, 390, {}),
     ("monorail", "monorail.nut", 110, 390, {}),
     ("suspended", "suspended_sample.nut", 212, 390, {}),
-    ("canal_scenic", "canal.nut", 314, 390, {names.CANAL + "\"": names.CANAL_SCENIC + "\""}),
     ("turntable", "turntable_sample.nut", 416, 390, {}),
     ("crossing", "crossing_sample.nut", 8, 480, {}),
     # 約 152×88 マスなので 2 区画ぶん（x 110〜310）を使う。踏切の見本は y=480 の列を x=191 まで使うので、y は 520（#392）
     ("maglev", "maglev.nut", 110, 520, {}),
-    # y=720 の列（#398）。y=618〜704 は before_after.sh の CANAL=1 が空き地として運河を敷くので空ける
-    ("canal_crossing", "canal_crossing.nut", 8, 720, {}),
+    # y=720 の列（#398）
     ("narrow", "narrow.nut", 110, 720, {}),
     ("tram_catenary", "tram_catenary.nut", 212, 720, {}),
     ("color_marking", "color_marking_sample.nut", 314, 720, {}),
@@ -314,8 +311,6 @@ def coverage():
         if nut == "narrow_crossing_sample.nut":
             pairs.update("ami_crossing_%s_%s" % (a[4:], b[4:]) for a in nut_array(src, "NARROWS")
                          for b in nut_array(src, "ROADS") + nut_array(src, "TRACKS"))
-        if nut == "canal_crossing.nut":
-            pairs.update("ami_crossing_%s_canal" % a[4:] for a in nut_array(src, "WAYS"))
     text = "\n".join(codes)
     missing = []
     for n, kind in src_names().items():

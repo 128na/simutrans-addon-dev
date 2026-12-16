@@ -1,5 +1,7 @@
 # AMI の運河の作り
 
+> この文書の物（運河・景観の運河）は AMI では配らない（#680。[ADR 0023](../../../../docs/adr/0023-ami-stop-distributing-canal.md)）。pak256 が使う定義と描く道具は残している。見本のスクリプト（`ingame/canal*`）は外した（git の履歴にある）。
+
 運河と景観の運河の作り。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`docs/…` などのパスは `addons/ami/` から数える。
 
 ## 運河の作り（#114）

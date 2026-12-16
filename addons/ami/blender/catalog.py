@@ -340,6 +340,11 @@ def canal_crossing_sheet(way):
 CANAL_ROADS = tuple(_r for _r in ROADS if _r is not ROAD_TRUNK)  # 水路の踏切を作る道路（幹線道路の版は #257 の範囲外）
 CANAL_CROSSINGS = {canal_crossing(_w): _w for _w in tuple(_t for _t in TRACKS if _t.crossing) + CANAL_ROADS}  # 水路の踏切の名前 → 線路か道路。7 個
 
+# AMI では配らない物（#680。2026-12-16、ユーザーの決定: 運河は廃止し、配布だけ外す）。dat・絵を作らず、pak にも入れない。
+# 名前と定義・描く道具（ami_dat の dat を作る関数、sheetlib の canal.py・canal_crossing.py・depot.py の water の形）は、
+# pak256 の tools/ami_way.py が自分の運河・船の車庫・水路の踏切を作るのに読むので残す。消す・変えるときは pak256 への影響を確かめる
+NOT_DISTRIBUTED = frozenset((CANAL, CANAL_SCENIC, f"{PREFIX}canal_depot", *CANAL_CROSSINGS))
+
 
 def narrow_crossing(narrow, other):
     """狭軌の踏切の名前（#663。ami_crossing_<狭軌>_<道路|線路>。例 ami_crossing_narrow_wood_road_local・ami_crossing_narrow_ballast_rail_slab）。
@@ -477,6 +482,5 @@ SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v
 # 並びは名前順。render.py は、これが自分の SHEETS のキーであることを描く前に確かめる
 SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの）。dat を持たず、踏切の dat が指す。pak256 の build_ami256.py が 2 回目に描く物として読む
-SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                          + (CANAL_CROSSING_RAIL_SHEET,)
+SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS)
                           + tuple(narrow_crossing_sheet(_r) for _r in ROADS) + (NARROW_CROSSING_RAIL_SHEET,))

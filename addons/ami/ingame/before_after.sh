@@ -5,22 +5,21 @@
 #   mkdir -p work/ba/before && cp dist/ami.pak dist/ami_rail_old.pak work/ba/before/            # 前（直す前にビルドした pak）
 #   PAKDIR=work/ba/before OUT=work/ba/before_shots PORT=47200 bash ingame/before_after.sh        # 既定の座標（下の SPOTS）を撮る
 #   PAKDIR=work/ba/after OUT=work/ba/after_shots PORT=47200 SPOTS_FILE=my_spots.txt bash ingame/before_after.sh
-#   PAKDIR=… OUT=… CANAL=1 bash ingame/before_after.sh                                          # 運河の見本（温暖・降雪）を空き地に敷いて撮る
 #   前後を一度に撮る（#227）: PAKDIR の代わりに PAKDIR_BEFORE と PAKDIR_AFTER を渡す。OUT/before・OUT/after に撮り（同じ PORT で順に 2 回起動する）、
 #     OUT/pairs/<名前>.png に前後を横に並べる（ingame/ba_pairs.py）。
 #   PAKDIR_BEFORE=work/ba/before PAKDIR_AFTER=work/ba/after OUT=work/ba/shots PORT=47200 LAYOUTS_FILE=layouts.txt SPOTS_FILE=spots.txt bash ingame/before_after.sh
 #   LAYOUTS_FILE（敷き方。1 行 1 つ。# で始まる行は飛ばす）: 「NUT の相対パス  OX  OY  SNOW  [名前=値 …]」。NUT の行頭の
 #     「local OX = …;」「local OY = …;」「local SNOW = …;」を置き換えて、ゲームに流す（SNOW は、その行のある crossing_sample.nut の区画 M の有無だけに効く。見本は降雪に塗らない。#696）。
-#     平らな地図のカタログでは、地形を上げ下げする敷き方は降雪側のそのタイルが温暖に戻る（塗り直さない。CANAL=1 の運河だけは塗り直す）。
-#     「名前=値」は、NUT の行頭の「local 名前 = …;」の右辺を値に置き換える（値に空白・/・& を入れない。sed の置き換えに使うため。例: W=way_desc_x("ami_canal_scenic")）。
+#     平らな地図のカタログでは、地形を上げ下げする敷き方は降雪側のそのタイルが温暖に戻る（塗り直さない）。
+#     「名前=値」は、NUT の行頭の「local 名前 = …;」の右辺を値に置き換える（値に空白・/・& を入れない。sed の置き換えに使うため。例: W=way_desc_x("ami_road_general")）。
 #     NUT に該当する「local 名前 = …;」の行が無いと警告する（置き換わらないので）。
-#     例: ingame/canal.nut 30 620 9 / ingame/canal.nut 542 620 0 W=way_desc_x("ami_canal_scenic")
+#     例: ingame/crossing_sample.nut 30 620 9 / ingame/crossing_sample.nut 542 620 0
 #   SPOTS_FILE（撮る場所。1 行 1 か所）: 「名前 x y [cx0 cy0 cx1 cy1]」。後ろの 4 つは、並べる画像で切り抜く範囲（撮った画面の画素の座標。
 #     左上が原点、画面は 704×560）。切り抜きは差分から自動で探さず、座標で決める。切り抜きは最近傍で CROP_SCALE（既定 6）倍にする。
 #     座標は ami_catalog.sve（1024 四方）のもの。game.sh の既定の地図（flat_1024_left_3）で敷いた見本の座標とは違うので流用しない（README の「カタログ」）。
 # 環境変数: PAKDIR（必須。ami.pak と ami_rail_old.pak がある場所。PAKS で名前を替える）、OUT（必須）、PORT（既定 47200）、GAME_DIR（既定
 #   検証用のフォルダ。必須）、EXE（既定 sim-WinGDI64-OTRPv64.exe）、SAVE（既定 ami_catalog）、ZOOM（既定 3）、SPOTS_FILE（1 行 1 か所:
-#   名前 x y。# で始まる行は飛ばす）、CANAL=1（運河・景観の運河を (30,620) 以降に敷いて撮る）。
+#   名前 x y。# で始まる行は飛ばす）。
 # ゲームは work/ba_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定 settings.xml.v64 と pak128 などに、PAKDIR の pak だけを足す）で起動し、
 # 撮り終えたら閉じて写しを消す（このスクリプトが起動したゲームだけ）。GAME_DIR には書き込まない。
 # 降雪側は温暖側の x に 512 を足した所（カタログの決まり）。画面の撮影（--capture）は 704×560 で、上の道具の帯が写る
@@ -69,17 +68,16 @@ PAKLIST=""; for p in $PAKS; do PAKLIST="$PAKLIST $PAKDIR/$p"; done
 for p in $PAKLIST; do [ -f "$p" ] || { echo "[ba] pak が無い: $p（PAKDIR・PAKS を確かめる）" >&2; exit 1; }; done
 [ -z "$SPOTS_FILE" ] || [ -f "$SPOTS_FILE" ] || { echo "[ba] SPOTS_FILE が無い: $SPOTS_FILE" >&2; exit 1; }
 [ -z "$LAYOUTS_FILE" ] || [ -f "$LAYOUTS_FILE" ] || { echo "[ba] LAYOUTS_FILE が無い: $LAYOUTS_FILE" >&2; exit 1; }
-if [ -n "$SPOTS_FILE" ]; then SPOTS=$(grep -v '^#' "$SPOTS_FILE"); elif [ "$CANAL" = 1 ] || [ -n "$LAYOUTS_FILE" ]; then SPOTS=""; else SPOTS="$SPOTS_DEFAULT"; fi
+if [ -n "$SPOTS_FILE" ]; then SPOTS=$(grep -v '^#' "$SPOTS_FILE"); elif [ -n "$LAYOUTS_FILE" ]; then SPOTS=""; else SPOTS="$SPOTS_DEFAULT"; fi
 
 # 撮り終えた画像か（SKIP_DONE=1 のとき）: 画像があり、pak・SPOTS_FILE・LAYOUTS_FILE・敷く NUT のどれより新しい
-[ -n "$(echo "$SPOTS" | grep .)" ] || [ "$CANAL" = 1 ] || [ -n "$LAYOUTS_FILE" ] || { echo "[ba] 撮る場所が 0 か所（SPOTS_FILE に行が無い）" >&2; exit 1; }
+[ -n "$(echo "$SPOTS" | grep .)" ] || [ -n "$LAYOUTS_FILE" ] || { echo "[ba] 撮る場所が 0 か所（SPOTS_FILE に行が無い）" >&2; exit 1; }
 REFS="$PAKLIST $SPOTS_FILE $LAYOUTS_FILE"
-[ "$CANAL" = 1 ] && REFS="$REFS ingame/canal.nut"
 [ -n "$LAYOUTS_FILE" ] && REFS="$REFS $(grep -v '^#' "$LAYOUTS_FILE" | awk 'NF{print $1}' | tr '\n' ' ')"
 fresh() { # 名前
   [ "$SKIP_DONE" = 1 ] && [ -f "$OUT/$1.png" ] && [ -z "$(find $REFS -newer "$OUT/$1.png" -print -quit 2>/dev/null)" ]
 }
-if [ "$SKIP_DONE" = 1 ] && [ "$CANAL" != 1 ] && [ -z "$LAYOUTS_FILE" ]; then  # 全部撮り終えていれば、ゲームを起こさない
+if [ "$SKIP_DONE" = 1 ] && [ -z "$LAYOUTS_FILE" ]; then  # 全部撮り終えていれば、ゲームを起こさない
   todo=$(echo "$SPOTS" | while read -r name x y _; do [ -n "$name" ] && { echo "$name" >> "$OUT/.names"; fresh "$name" || echo "$name"; }; done)
   if [ -z "$todo" ]; then
     echo "[ba] 撮り終えているので飛ばす（SKIP_DONE=1）: $(echo "$SPOTS" | grep -c .) か所"

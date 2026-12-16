@@ -1,6 +1,6 @@
 // #447 で比べ漏れた物（#467）: iss と AMI の水路の踏切・トンネル・車庫・橋脚・遷車台を、同じ座標に敷く。
 // SIDE を "iss" か "ami" にして流す（ingame/iss_rest.sh）。区画（原点 OX, OY）:
-//   C 水路の踏切: 東西の線路 (y=2)・道路 (y=7) を、南北の水路 (x=4) が横切る
+//   C 水路の踏切: 東西の線路 (y=2)・道路 (y=7) を、南北の水路 (x=4) が横切る（iss だけ。AMI は運河を配らない。#680）
 //   T トンネル 7 行（y=14 から 4 ずつ）: 線路・狭軌・跨座式モノレール・懸垂式（iss だけ）・リニア（ガイドウェイ・トランスラピッド/梁・マリン/チューブ）
 //   D 車庫 4 行（y=46 から 6 ずつ）: モノレール・リニア・狭軌・船。道の出る向き 南 (x=2) と東 (x=7)
 //   P 橋脚（x=20〜32）: 高架の線路の下に橋脚 3 行（y=2・7・12）。iss は wte の橋脚だけの行も（y=17・22・27）
@@ -19,11 +19,12 @@ function way(tag, a, b, n) {
   report += r(tag + " " + n, command_x.build_way(pl, a, b, d, true));
 }
 // C
-local water = iss ? "iss_wwg_0050" : "ami_canal";
-way("C", c(0, 2), c(8, 2), iss ? "iss_wtg_0120_single" : "ami_rail_concrete");
-way("C", c(4, 0), c(4, 4), water);
-way("C", c(0, 7), c(8, 7), iss ? "iss_wrg_0050" : "ami_road_general");
-way("C", c(4, 5), c(4, 9), water);
+if (iss) {
+  way("C", c(0, 2), c(8, 2), "iss_wtg_0120_single");
+  way("C", c(4, 0), c(4, 4), "iss_wwg_0050");
+  way("C", c(0, 7), c(8, 7), "iss_wrg_0050");
+  way("C", c(4, 5), c(4, 9), "iss_wwg_0050");
+}
 // T: [way, tunnel]。null はその側に物が無い
 local tunnels = iss ? [
   ["iss_wtg_0360_slab_single", "iss_tt_0360_ffu"], ["iss_wng_0060", "iss_tn_0060"],
@@ -55,7 +56,7 @@ local rows = iss ? [
   ["iss_wng_0060", "iss_und_depot"], ["iss_wwg_0050", "iss_uwd_depot"]
 ] : [
   ["ami_monorail_straddle", "ami_monorail_depot"], ["ami_maglev_guideway_single", "ami_maglev_depot"],
-  ["ami_narrow_ballast", "ami_narrow_depot"], ["ami_canal", "ami_canal_depot"]
+  ["ami_narrow_ballast", "ami_narrow_depot"]
 ];
 foreach (i, row in rows) {
   local y = 46 + i * 6;
