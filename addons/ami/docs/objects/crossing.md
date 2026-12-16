@@ -1,6 +1,6 @@
 # AMI の踏切の作り
 
-> 水路の踏切（運河の跳ね橋）は AMI では配らない（#680。[ADR 0023](../../../../docs/adr/0023-ami-stop-distributing-canal.md)）。pak256 が使う定義と描く道具は残している。見本のスクリプト（`ingame/canal*`）は外した（git の履歴にある）。
+> 水路の踏切（運河の跳ね橋）は AMI では配らない（#680。[ADR 0022](../../../../docs/adr/0022-ami-stop-distributing-canal.md)）。pak256 が使う定義と描く道具は残している。見本のスクリプト（`ingame/canal*`）は外した（git の履歴にある）。
 
 線路と道路の踏切、水路の踏切、狭軌の踏切の作り。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`docs/…` などのパスは `addons/ami/` から数える。
 

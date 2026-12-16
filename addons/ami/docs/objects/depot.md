@@ -1,6 +1,6 @@
 # AMI の車庫・操車場・転車台の作り
 
-> 船の車庫 `ami_canal_depot` は AMI では配らない（#680。[ADR 0023](../../../../docs/adr/0023-ami-stop-distributing-canal.md)）。pak256 が使う定義と描く道具は残している。見本のスクリプト（`ingame/canal*`）は外した（git の履歴にある）。
+> 船の車庫 `ami_canal_depot` は AMI では配らない（#680。[ADR 0022](../../../../docs/adr/0022-ami-stop-distributing-canal.md)）。pak256 が使う定義と描く道具は残している。見本のスクリプト（`ingame/canal*`）は外した（git の履歴にある）。
 
 車庫と操車場（building）と、転車台・遷車台（道路の way）の作り。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`docs/…` などのパスは `addons/ami/` から数える。
 

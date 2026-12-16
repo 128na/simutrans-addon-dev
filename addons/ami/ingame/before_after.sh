@@ -102,30 +102,6 @@ shot() { # 名前 x y
   fi
 }
 
-if [ "$CANAL" = 1 ]; then
-  # 運河の見本を空き地（y=620・680）に敷く。温暖は x=30、降雪は x=542（土台の降雪側。#696）
-  for ox in 30 542; do
-    for spec in "ami_canal 620" "ami_canal_scenic 680"; do
-      read -r way oy <<< "$spec"
-      sed -e "s/^local OX = 20;/local OX = $ox;/" -e "s/^local OY = 20;/local OY = $oy;/" \
-          -e "s/^local W = way_desc_x(\"ami_canal\");/local W = way_desc_x(\"$way\");/" ingame/canal.nut \
-        | sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' > "$W/run.nut"
-      timeout 300 $M --run-squirrel "$(cat "$W/run.nut")" --timeout 280 | cut -c1-100
-      # 前の平らな地図のカタログは、降雪側を塗って雪にしている。地形を上げ下げしたタイルは温暖に戻るので、塗り直す（高さで雪になる土台では何もしない）
-      if [ $ox = 542 ]; then
-        timeout 60 $M --run-squirrel "if (square_x(514, 1).get_ground_tile().z == 0) command_x(tool_set_climate).work(player_x(0), coord3d($((ox - 2)), $((oy - 2)), 0), coord3d($((ox + 32)), $((oy + 24)), 0), \"7\"); return 1;" > /dev/null
-      fi
-    done
-  done
-  for side in t s; do
-    dx=0; [ $side = s ] && dx=512
-    shot ${side}_canal $((37 + dx)) 625
-    shot ${side}_canal_diag $((50 + dx)) 625
-    shot ${side}_scenic $((37 + dx)) 685
-    shot ${side}_scenic_diag $((50 + dx)) 685
-  done
-fi
-
 if [ -n "$LAYOUTS_FILE" ]; then
   # 敷き方（#227）: NUT の OX・OY・SNOW と、名前=値で渡した行頭の local を置き換えて流す
   grep -v '^#' "$LAYOUTS_FILE" | while read -r nut ox oy snow extra; do

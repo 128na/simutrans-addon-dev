@@ -299,6 +299,19 @@ class DatTest(unittest.TestCase):
         self.assertEqual(canal & written, set())
         self.assertIn("ami_sidewalk", written)
 
+    def test_names_pak256_calls(self):
+        # 配らない運河の描く道具（#680）は AMI では流れないので、pak256 の tools/ami_way_blender.py が引く名前があることだけを見る
+        # （Blender が要るので読み込まず、定義の行を探す）
+        root = os.path.join(AMI, "..", "..")
+        for path, names in (("addons/ami/blender/render.py", ("CANAL_LABEL =",)),
+                            ("tools/blender/sheetlib/canal.py", ("def canal_sheet(", "def canal_build(")),
+                            ("tools/blender/sheetlib/canal_crossing.py", ("def canal_crossing_sheet(", "CANAL_CROSSING_HINGE ="))):
+            with open(os.path.join(root, path), encoding="utf8") as f:
+                lines = f.read().splitlines()
+            for name in names:
+                with self.subTest(name=name):
+                    self.assertTrue(any(line.startswith(name) for line in lines), name)
+
     def test_narrow_crossing_images(self):
         # 道路との踏切は狭軌用の道路のシート、線路との交差は waytype[0]（線路）の向きと逆の列（#663）
         for name, (_narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items():
