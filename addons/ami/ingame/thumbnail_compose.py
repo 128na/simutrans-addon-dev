@@ -45,8 +45,9 @@ FONT_BODY = os.environ.get("FONT_BODY", str(FONTS / "YuGothB.ttc"))  # 游ゴシ
 TITLE = "AI Marunage Infrastructure"
 BODY = [
     "内容",
-    "　線路 4 種（バラスト・直結・ラダー・スラブ）",
-    "　道路 3 種、路面軌道、歩道",
+    "　線路 5 種（木まくらぎ・バラスト・直結・ラダー・スラブ）",
+    "　道路 4 種（生活・一般・幹線・高速）、路面軌道、歩道",
+    "　狭軌・モノレール・リニア",
     "　高架・橋・トンネル・壁・架線",
 ]
 COUNT = "約 {n} 種類"
