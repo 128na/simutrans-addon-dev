@@ -79,7 +79,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | dat の本文の形 | 1 行 1 キー。`obj=`・`name=`・`copyright=` の行と、絵の参照 `シート名.行.列`（`シート名` は渡した名前） |
 | dat のキー | pak256 が行を差し替える `intro_year`・`topspeed`・`cost`・`maintenance`・`way`・`pillar_distance`・`waytype`（行が無いと pak256 が止まる）。車庫の床に読む `image[s][0]`・`image[e][0]`（雪は `[1]`）と、値の形 `シート名.行.列,x,y` |
 | `icons.py` と `ICONS_CONFIG` | [icons.md の「ほかのアドオンから使う」](../addons/ami/docs/objects/icons.md#ほかのアドオンから使う532)（pak256 はまだ使っていない） |
-| 手本にする物の名前 | `ami_road_local`・`ami_road_trunk`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_rail_ballast`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_pier_rail`・`ami_pier_road`・`ami_canal`・`ami_monorail_straddle`（`_elev_center`・`_tunnel`）・`ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary`・`ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` |
+| 手本にする物の名前 | `ami_road_local`・`ami_road_trunk`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_rail_ballast`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_pier_rail`・`ami_pier_road`・`ami_canal`（配らないが定義は残す。#680）・`ami_monorail_straddle`（`_elev_center`・`_tunnel`）・`ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary`・`ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`（同じ）・`ami_monorail_depot`・`ami_tram_depot` |
 
 ### `addons/ami/` の検査
 

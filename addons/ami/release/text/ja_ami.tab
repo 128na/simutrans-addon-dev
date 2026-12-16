@@ -1,10 +1,4 @@
 §# AMI の日本語の名前（#122・#162・#263・#396）。dat の物の name= の全部を入れる（check_texts.py が en_ami.tab と一緒に確かめる）。先頭の § は UTF-8 の印、# で始まる行は読まれない（OTRP の dataobj/translator.cc）。後は名前と訳の行が交互（空行は入れない）
-ami_canal
-運河（AMI）
-ami_canal_depot
-運河の船庫（AMI）
-ami_canal_scenic
-景観の運河（AMI）
 ami_crossing_narrow_ballast_rail_ballast
 狭軌（60 km/h）と在来線（バラスト軌道）の平面交差（AMI）
 ami_crossing_narrow_ballast_rail_concrete
@@ -37,8 +31,6 @@ ami_crossing_narrow_wood_road_local
 狭軌（30 km/h）と生活道路の踏切（AMI）
 ami_crossing_narrow_wood_road_trunk
 狭軌（30 km/h）と幹線道路の踏切（AMI）
-ami_crossing_rail_ballast_canal
-在来線（バラスト軌道）と運河の踏切（跳ね橋）（AMI）
 ami_crossing_rail_ballast_road_expressway
 在来線（バラスト軌道）と高速道路の踏切（AMI）
 ami_crossing_rail_ballast_road_general
@@ -47,8 +39,6 @@ ami_crossing_rail_ballast_road_local
 在来線（バラスト軌道）と生活道路の踏切（AMI）
 ami_crossing_rail_ballast_road_trunk
 在来線（バラスト軌道）と幹線道路の踏切（AMI）
-ami_crossing_rail_concrete_canal
-弾性まくらぎ直結軌道と運河の踏切（跳ね橋）（AMI）
 ami_crossing_rail_concrete_road_expressway
 弾性まくらぎ直結軌道と高速道路の踏切（AMI）
 ami_crossing_rail_concrete_road_general
@@ -57,8 +47,6 @@ ami_crossing_rail_concrete_road_local
 弾性まくらぎ直結軌道と生活道路の踏切（AMI）
 ami_crossing_rail_concrete_road_trunk
 弾性まくらぎ直結軌道と幹線道路の踏切（AMI）
-ami_crossing_rail_ladder_canal
-フローティング・ラダー軌道と運河の踏切（跳ね橋）（AMI）
 ami_crossing_rail_ladder_road_expressway
 フローティング・ラダー軌道と高速道路の踏切（AMI）
 ami_crossing_rail_ladder_road_general
@@ -67,8 +55,6 @@ ami_crossing_rail_ladder_road_local
 フローティング・ラダー軌道と生活道路の踏切（AMI）
 ami_crossing_rail_ladder_road_trunk
 フローティング・ラダー軌道と幹線道路の踏切（AMI）
-ami_crossing_rail_slab_canal
-高速線（スラブ軌道）と運河の踏切（跳ね橋）（AMI）
 ami_crossing_rail_slab_road_expressway
 高速線（スラブ軌道）と高速道路の踏切（AMI）
 ami_crossing_rail_slab_road_general
@@ -77,12 +63,6 @@ ami_crossing_rail_slab_road_local
 高速線（スラブ軌道）と生活道路の踏切（AMI）
 ami_crossing_rail_slab_road_trunk
 高速線（スラブ軌道）と幹線道路の踏切（AMI）
-ami_crossing_road_expressway_canal
-高速道路と運河の踏切（跳ね橋）（AMI）
-ami_crossing_road_general_canal
-一般道路と運河の踏切（跳ね橋）（AMI）
-ami_crossing_road_local_canal
-生活道路と運河の踏切（跳ね橋）（AMI）
 ami_embankment_back
 盛土（奥）（AMI）
 ami_embankment_building

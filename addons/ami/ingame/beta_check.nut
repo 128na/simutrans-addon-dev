@@ -10,7 +10,6 @@
 //   操車場（building の stop）: 在来線の運び手を (0)-(5) に敷き、(2) に建てる。(2) の建物の名前を読む
 //   名所の建物（building の cur。盛土の建物）: 平地の (0) に公共事業者で建てる。(0) の建物の名前を読む
 //   道路標識: 一般道路を (0)-(5) に敷き、(2) に置く。(2) の標識の名前を読む
-//   水路の踏切（ami_crossing_<線路・道路>_canal）: 運河を (0)-(5) に東西に、線路・道路を (2) の南北に横切らせる
 //   トンネル: 別の列（原点 (OX + TUNNEL_DX, OY)。TUNNEL_ROW タイルずつ南へ）で、(3)-(5) を 2 段上げて両端を 2 段の坂にし、(2) から掘る。(2) の坑口のトンネルの名前を読む
 // way の行が 1 列に収まらないときは、東（COL_DX）へ列を増やす（flat_512_left_v64 は 512 タイル四方。1 列は MAX_Y まで。#177）。
 // 返り値の先頭が ok なら全部敷けた。NG の行に名前と理由が続く。
@@ -21,7 +20,7 @@ local TUNNEL_DX = 40, TUNNEL_ROW = 8;
 local UNDERGROUND = {};  // 地下の way の名前 → 中に敷くトンネルの名前（beta_check.sh が catalog.UNDERGROUND_WAYS に書き換える。#477）
 local ELEV_UP = 2;  // 高架の床の高さ（段。pak128 の既定）
 // dat の waytype を足したら、下の CARRIER・DEPOT_OBJ・WT にも足す（足し忘れは check_beta.py が CI で落とす）
-local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_track = "ami_tram", monorail_track = "ami_monorail_straddle", water = "ami_canal", maglev_track = "ami_maglev_guideway_single", narrowgauge_track = "ami_narrow_ballast"};
+local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_track = "ami_tram", monorail_track = "ami_monorail_straddle", water = "ami_sidewalk", maglev_track = "ami_maglev_guideway_single", narrowgauge_track = "ami_narrow_ballast"};
 local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail, water = mo_depot_water, maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge};
 // CARRIER の代わりの運び手 [waytype, way-object の名前に含む語, 運び手の way]。歩道の壁・柵は歩道（water の way）、懸垂式の電化は懸垂式の way、
 // チューブの覆いはチューブ式の way に重ねる。check_beta.py もこの表を読むので 1 行で書く
@@ -80,18 +79,16 @@ function check_bridge(n, x, y) {
 // (2) のタイルの両方の way が踏切になっているかを読む。どの踏切が選ばれたかは script から読めない（crossing_t の get_name は固定）
 function check_crossing(n, x, y) {
   local rest = n.slice("ami_crossing_".len());
-  // 水路の踏切（#117）: ami_crossing_<線路・道路>_canal は運河を東西に、線路・道路を南北に横切らせる
-  local canal = rest.len() > 6 && rest.slice(rest.len() - 6) == "_canal";
-  local cut = canal ? rest.len() - 6 : rest.find("_road_");
-  if (cut == null) return "name not ami_crossing_<track>_<road> or ami_crossing_<way>_canal";
-  local td = way_desc_x(canal ? "ami_canal" : "ami_" + rest.slice(0, cut));
-  local rd = way_desc_x("ami_" + (canal ? rest.slice(0, cut) : rest.slice(cut + 1)));
+  local cut = rest.find("_road_");
+  if (cut == null) return "name not ami_crossing_<track>_<road>";
+  local td = way_desc_x("ami_" + rest.slice(0, cut));
+  local rd = way_desc_x("ami_" + rest.slice(cut + 1));
   if (!td.is_valid() || !rd.is_valid()) return "way desc missing";
   local e = err(command_x.build_way(pl, c(x, y), c(x + 5, y), td, true));
   if (e == null) e = err(command_x.build_way(pl, c(x + 2, y - 1), c(x + 2, y + 1), rd, true));
   if (e != null) return "build_way: " + e;
-  local t = at(x + 2, y), a = t.get_way(canal ? wt_water : wt_rail);
-  local b = t.get_way(canal ? (rest.slice(0, 4) == "rail" ? wt_rail : wt_road) : wt_road);
+  local t = at(x + 2, y), a = t.get_way(wt_rail);
+  local b = t.get_way(wt_road);
   if (a == null || b == null) return "ways missing";
   return a.is_crossing() && b.is_crossing() ? null : "no crossing";
 }
