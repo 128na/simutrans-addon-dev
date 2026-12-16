@@ -24,7 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      TOOLS_DIR: ${{ github.workspace }}/../ci-tools
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -34,10 +33,15 @@ jobs:
       - name: 道具の版を読む
         run: grep -E '^[A-Z_]+=' addons/ami/ci.env >> "$GITHUB_ENV"
 
+      # actions/cache は「..」を含むパスを保存できないので、置き場はホームの下の絶対パスにする（#743）
+      - name: 道具の置き場を決める
+        run: echo "TOOLS_DIR=$HOME/ci-tools" >> "$GITHUB_ENV"
+
+      # setup-* は道具があれば何もしないので、入れ方を直したら古いキャッシュを使わないようにキーに中身を入れる。restore-keys は足さない
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.TOOLS_DIR }}
-          key: ci-tools-${{ runner.os }}-makeobj-${{ env.MAKEOBJ }}-datlinter-${{ env.DAT_LINTER }}-headless-${{ env.HEADLESS_SIM }}
+          key: ci-tools-${{ runner.os }}-makeobj-${{ env.MAKEOBJ }}-datlinter-${{ env.DAT_LINTER }}-headless-${{ env.HEADLESS_SIM }}-setup-${{ hashFiles('tools/ci/setup-*.sh') }}
 
       - name: Pillow・numpy（check_cells.py が PNG を速く読む。#251。check_ground_mask.py。#321。版は ci.env）
         run: pip install "Pillow==$PILLOW" "numpy==$NUMPY"
