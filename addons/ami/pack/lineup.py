@@ -9,7 +9,7 @@
 手で書かず dat から作るので、一覧は dat と必ず一致する。どの dat がどの pak に入るかは build.py の KINDS（名前の頭）と belongs（旧描画位置の物は ami_rail_old.pak だけ。#26）。
 release.py は zip を作るときに、選んだ pak の分の一覧（txt）を ami_lineup.txt として入れる。
 列: 名前・種類・最高速度（km/h）・購入費（cr）・維持費（cr/月）・登場年。dat の cost・maintenance は 1/100 cr なので 100 で割る（roadsign の cost は cr 単位なのでそのまま。#122）。
-知らない obj があれば止まる（新しい種類を足したら KIND_LABELS を直す）。
+知らない名前（blender/catalog.py の NAME_KINDS に無い）と知らない obj があれば止まる（新しい種類を足したら NAME_KINDS か kind_label を直す）。
 """
 import argparse
 import html
@@ -33,19 +33,6 @@ WAYTYPES = {
     "monorail_track": "モノレール",
     "maglev_track": "リニア",
     "narrowgauge_track": "狭軌",
-}
-# 別の waytype を借りている物（橋脚・盛土・路面表示は路面軌道、歩道と歩道の柵は運河。iss と同じ作り）。名前の頭で種類を出し、速度の欄は空ける。
-# 高架（system_type=1）の way には「（高架）」を足す。上から順に当てる
-SPECIAL = {
-    "ami_pier_rail": "線路の橋脚",
-    "ami_pier_road": "道路の橋脚",
-    "ami_road_floor_elev": "分岐・合流の床",
-    "ami_sidewalk": "歩道",
-    "ami_wall_sidewalk_": "歩道の柵",
-    "ami_embankment_": "盛土",
-    "ami_mark_": "路面表示",
-    "ami_stayed_": "斜張橋の飾り",  # 斜張橋に見せる way（#382）。リニアの高架の way を借りる。速さ 1
-    "ami_rail_turntable": "転車台・遷車台",  # 道路の way（iss と同じ。#314）。速さ 65535 は自動で選ばれないための値なので、速度の欄は空ける
 }
 OBJ_ORDER = ("way", "bridge", "tunnel", "way-object", "crossing", "building")
 COLUMNS = ("名前", "種類", "最高速度", "購入費", "維持費", "登場年")
@@ -81,32 +68,14 @@ def _kind_label(o):
     t = o.get("obj")
     wt = waytype(o.get("waytype", ""))
     name = o.get("name", "")
-    if t == "way-object" and name.startswith("ami_tunnel_"):  # トンネルの内壁（#688）
-        own = o.get("own_waytype", "")
-        return f"{wt}のトンネルの内壁" + ("（架線つき）" if own == "electrified_track" else "")
-    if t == "way-object" and name.endswith("_divider"):
-        return "中央分離帯"  # 道路の壁の版（ami_wall_road_<版>_divider。#118）
-    if t == "way-object" and name.startswith("ami_monorail") and name.endswith("_power"):
-        # モノレールの電化（#116）。見た目が合うのは、それぞれの方式の way の上
-        return "モノレールの電化（" + ("懸垂式用" if "_suspended_" in name else "跨座式用") + "）"
-    if t == "way-object" and name == "ami_tram_catenary":
-        return "路面軌道の架線"  # #376。道具は線路の way-object の一覧に出る（本体が tram_track を track として読む）
-    if t == "way-object" and name == "ami_maglev_guide":
-        return "リニアのガイド（電化）"  # 超電導のガイド（#371）。own_waytype=electrified_track
-    if t == "way-object" and name == "ami_maglev_tube_cover":
-        return "リニアのチューブ"  # チューブ式のチューブ（#371）。電化しない
-    if t == "way-object" and name.startswith("ami_road_pole_"):
-        return "道路の電柱"  # #662（電化はしない）。歩道の電柱より先に当てる
-    if t == "way-object" and "_pole" in name:
-        # 歩道の電柱（ami_sidewalk_pole_<版>）と柵つきの電柱（ami_wall_sidewalk_<版>_pole。#120）。SPECIAL の歩道・歩道の柵より先に当てる
-        return "柵つきの電柱" if name.startswith("ami_wall_") else "電柱"
-    if t == "building" and name.startswith("ami_embankment_"):
-        return "盛土の建物"  # 盛土の建物の版（#372）。SPECIAL の盛土の way より先に当てる
-    for prefix, label in SPECIAL.items():
-        if name.startswith(prefix):
-            return label + ("（高架）" if t == "way" and o.get("system_type") == "1" else "")
-    if t == "way" and name.startswith("ami_monorail_suspended"):  # 懸垂式モノレール（#116）。跨座式と見分ける
-        return "懸垂式モノレール" + ("（高架）" if o.get("system_type") == "1" else "")
+    kind = catalog.name_kind(name)  # 表に無い名前は失敗する（#751）
+    if kind.label:  # 名前で呼び方が決まる物
+        label = kind.label.format(wt=wt)
+        if t == "way" and o.get("system_type") == "1":
+            label += "（高架）"
+        if t == "way-object" and "{wt}" in kind.label and o.get("own_waytype") == "electrified_track":
+            label += "（架線つき）"  # 壁・トンネルの内壁
+        return label
     if t == "way":
         if o.get("system_type") == "1":
             return wt + "（高架）"
@@ -117,10 +86,6 @@ def _kind_label(o):
         return f"{wt}の橋"
     if t == "tunnel":
         return f"{wt}のトンネル"
-    if t == "way-object":
-        own = o.get("own_waytype", "")
-        part = "壁" if name.startswith("ami_wall_") else "付属物"
-        return f"{wt}の{part}" + ("（架線つき）" if own == "electrified_track" else "")
     if t == "crossing":
         return f"踏切（{waytype(o.get('waytype[0]', ''))}×{waytype(o.get('waytype[1]', ''))}）"
     if t == "building" and o.get("type") == "depot":
@@ -146,7 +111,7 @@ def speed(o):
     t = o.get("obj")
     if t == "crossing":
         return "/".join(o.get(f"speed[{i}]", "?") for i in (0, 1))
-    if t in ("way-object", "building", "roadsign") or o.get("name", "").startswith(tuple(SPECIAL)):
+    if t in ("way-object", "building", "roadsign") or not catalog.name_kind(o.get("name", "")).speed:
         return ""
     return o.get("topspeed", "")
 
@@ -216,6 +181,11 @@ def self_test():
     under = {"obj": "way", "name": "ami_rail_u", "waytype": "track", "system_type": str(catalog.UNDERGROUND_SYSTEM_TYPE)}
     if not kind_label(under).endswith("（地下）"):
         errors.append(f"地下の way の種類に「（地下）」が付かない: {kind_label(under)}")
+    try:
+        kind_label({"obj": "way", "name": "ami_nothing", "waytype": "track"})
+        errors.append("表に無い名前で止まらない")
+    except ValueError:
+        pass
     if errors:
         sys.exit("[lineup] self-test 失敗: " + " / ".join(errors))
     print("[lineup] self-test ok")

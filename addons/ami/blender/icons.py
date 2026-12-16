@@ -78,7 +78,6 @@ PLATE_H = 14
 PLATE_PAD = 3  # カーソルの札の、中身の左右の余白（等倍の px）
 YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
 DEPOT_LABEL = "庫"  # 車庫のアイコンの左上の字と、カーソルの札（#112）
-TURNTABLE_LABEL = "転"  # 転車台・遷車台のアイコンの左上の字と、カーソルの札（#314）
 NS_STEP = (64 * SCALE, -32 * SCALE)  # 南北の直線で、北の隣のタイルの画面のずれ（pak128 のタイルは幅 128・高さ 64）
 
 
@@ -116,57 +115,24 @@ def describe(d):
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
                 old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
     info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]
-    if name.startswith("ami_stayed_"):  # 斜張橋に見せる way（#382）: リニアの高架の一覧に出る。左上に「線」「道」（本線）と版（前・後）。速度は出さない
-        info.update(way="maglev", kind="stayed", label="線" if "_rail_" in name else "道")
-        return info
-    if name.startswith(("ami_tram", "ami_embankment", "ami_mark_")):  # 盛土・路面表示は tram_track の way（路面軌道の道具の一覧に出る）
-        info["way"] = "tram"
-    elif name.startswith("ami_road_expressway"):
-        info["way"] = "expwy"
-    elif name.startswith("ami_monorail"):  # 跨座式モノレールの way・高架・トンネルと車庫（#113）
-        info["way"] = "monorail"
-    elif name.startswith("ami_canal"):  # 運河と船の車庫（#114）
-        info["way"] = "canal"
-    elif name.startswith("ami_maglev"):  # リニアの way・高架・トンネル・ガイドと車庫（#371）
-        info["way"] = "maglev"
-    elif name.startswith("ami_narrow"):  # 狭軌の way・トンネルと車庫（#370）
-        info["way"] = "narrow"
-    elif "road" in name or "sidewalk" in name or obj == "roadsign":  # 歩道（ami_sidewalk*）と歩道の柵（ami_wall_sidewalk_*）は道路の色（#25・#119）。道路標識も（#122）
-        info["way"] = "road"
-    else:
-        info["way"] = "rail"
-    if name == catalog.ROAD_WALL_CLEAR:  # 絵の無い道路の壁（#706）: 左上に「透」。絵は置かない
-        info.update(kind="floor", label="透")
-    elif obj == "way-object":
+    kind = catalog.name_kind(name)  # 地の色・字など、名前で決まる中身（知らない名前は失敗する。#751）
+    info["way"] = kind.way
+    if obj == "way-object" and not kind.icon:  # 電柱（ami_sidewalk_pole_<版>・柵つきの電柱 #120）などは右下に版
         info["kind"] = "catenary" if d.get("own_waytype") == "electrified_track" else "wall"
-        if name.startswith("ami_tunnel_"):  # トンネルの内壁（#688）: 左上に「開」（開削）・「盾」（シールド）
-            info["label"] = "開" if "_box_" in name else "盾"
-        elif name.endswith("_divider"):
-            info["label"] = "分"  # 中央分離帯つきの壁（#118）: 左上に「分」
-        elif "_pole" in name:
-            info["label"] = "柱"  # 電柱（ami_sidewalk_pole_<版>）と柵つきの電柱（#120）: 左上に「柱」、右下に版
-    elif name.startswith("ami_pier"):
-        # 高架属性の橋脚（#661。下の段の高さに敷く）は「高」で、地上の橋脚の「脚」と分ける
-        info.update(kind="pier", label="門" if name.endswith("_gate") else "高" if name.endswith("_elev") else "脚", struct="elev")
-    elif name.startswith("ami_sidewalk"):  # 歩道の種類と高架の歩道（#119）も同じ決まり。高架は下の帯
-        info.update(kind="sidewalk", label="歩", struct="elev" if name.endswith("_elev") else None)
-    elif name == catalog.RAIL_TURNTABLE:  # 転車台・遷車台（#314）。道路の way だが線路の色。速度は出さず、左上に「転」
-        info.update(kind="turntable", label=TURNTABLE_LABEL, way="rail")
+        info["label"] = kind.mark
+    elif kind.icon == "marking":  # 路面表示（#187）: 左上に catalog.MARK_LABELS の字。速度は出さない。高架版（#664）は下の帯
+        info.update(kind="marking", label=catalog.MARK_LABELS[name], struct="elev" if name in catalog.MARKINGS_ELEV else None)
+        lanes = re.match(r"(?:lane|junction)([46])", catalog.MARKINGS[name])
+        if lanes:  # 4・6 車線用の表示（#543）: 字が同じ物があるので、アイコンだけ右下の札に車線の数（カーソルの札には足さない）
+            info["icon_mark"] = lanes.group(1)
+    elif kind.icon:  # 斜張橋・橋脚・歩道・転車台・盛土・絵の無い床と壁。速度は出さない
+        info.update(kind=kind.icon, label=kind.mark, struct="elev" if kind.elev else None)
     elif obj == "building" and d.get("type") == "stop":  # 操車場（#115）。速度は無く、左上に「操」
         info.update(kind="yard", label=YARD_LABEL)
     elif obj == "building":  # 車庫（#112）。速度は無く、左上に「庫」
         info.update(kind="depot", label=DEPOT_LABEL)
     elif obj == "roadsign":  # 道路標識（#122）: 字も札も無く、標識の板を 2 倍にした絵だけ（板の模様で見分ける）
         info["kind"] = "sign"
-    elif name.startswith("ami_embankment"):  # 盛土（#123）: 左上に「盛」、右下に版（前・後）
-        info.update(kind="embankment", label="盛")
-    elif name == catalog.ROAD_FLOOR_ELEV:  # 路面表示の下の、絵の無い高架の床（#664）: 左上に「床」。高架は下の帯。速度は出さない
-        info.update(kind="floor", label="床", struct="elev")
-    elif name.startswith("ami_mark_"):  # 路面表示（#187）: 左上に catalog.MARK_LABELS の字。速度は出さない。高架版（#664）は下の帯
-        info.update(kind="marking", label=catalog.MARK_LABELS[name], struct="elev" if name in catalog.MARKINGS_ELEV else None)
-        lanes = re.match(r"(?:lane|junction)([46])", catalog.MARKINGS[name])
-        if lanes:  # 4・6 車線用の表示（#543）: 字が同じ物があるので、アイコンだけ右下の札に車線の数（カーソルの札には足さない）
-            info["icon_mark"] = lanes.group(1)
     else:
         info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
         info["speed"] = d["topspeed"]
