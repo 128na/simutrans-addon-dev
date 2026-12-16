@@ -526,18 +526,18 @@ def embankment_dat_text(name, sheet):
     return NL.join(out) + NL
 
 # 盛土の建物の版（#372。ADR 0018）: type=cur の 1 タイルの建物。passengers=0 で乗客の行き先にならず（本体の weight_by_distance は 0 を 0 にする）、
-# chance=0 で地図の作成や町の成長で建たない（hausbauer の get_random_desc は 0 を選ばない）。4 向きは layout 0〜3
+# chance=0 で地図の作成や町の成長で建たない（hausbauer の get_random_desc は 0 を選ばない）。向きは layout ごと
 EMBANKMENT_BUILDING_VALUES = dict(cost=1000, intro_year=1900)
 
 
 def embankment_building_dat_text(name):
-    """盛土の建物の dat。シートは 2 行（夏・雪）× 4 列（layout）で、絵の位置は way と同じ（OFFSET）"""
+    """盛土の建物の dat。シートは 2 行（夏・雪）× layout の列で、絵の位置は way と同じ（OFFSET）"""
     v = EMBANKMENT_BUILDING_VALUES
     out = _head(f"# AMI: {name}（CC BY 4.0）。高架の脇の地面に建てる盛土（法面）の建物。シートは blender/render.py が描く", "building", name,
                 v["intro_year"], before=["type=cur"],
-                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                after=[f"dims=1,1,{sheet_rows.EMBANKMENT_BUILDING_LAYOUT_COUNT}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
-    for layout in range(4):
+    for layout in range(sheet_rows.EMBANKMENT_BUILDING_LAYOUT_COUNT):
         for season in (0, 1):
             out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
     return NL.join(out) + NL
@@ -562,14 +562,18 @@ for _keys in STAYED_KEYS:
         assert _key.startswith(_kind + "["), f"斜張橋の {_i} 番目のタイルのキー {_key} が土台の段と合わない（{_kind} のはず）"
 
 
+STAYED_ICON_CELL = _cell(sheet_rows.STAYED_ICON_CELL)
+STAYED_CURSOR_CELL = _cell(sheet_rows.STAYED_CURSOR_CELL)
+
+
 def stayed_dat_text(name, host, side):
-    """斜張橋に見せる way の dat。シートの行は 夏の東西・夏の南北・雪の東西・雪の南北、列がタイル。アイコン・カーソルは (0,8)・(1,8)"""
+    """斜張橋に見せる way の dat。シートの行は 夏の東西・夏の南北・雪の東西・雪の南北、列がタイル。アイコン・カーソルは sheet_rows の STAYED_ICON_CELL・STAYED_CURSOR_CELL"""
     v = STAYED_VALUES
     label = f"{'線路' if host == 'rail' else '道路'}の高架の{'手前（南・東の列）' if side == 'front' else '奥（北・西の列）'}"
     out = _head(f"# AMI: {name}（CC BY 4.0）。斜張橋に見せる補助の way（{label}）。シートは blender/render.py が描く",
                 "way", name, v["intro_year"],
                 after=[f"waytype={v['waytype']}", f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"topspeed={v['topspeed']}",
-                       "system_type=1", f"icon=> {name}.0.8", f"cursor={name}.1.8,{OFFSET}"])
+                       "system_type=1", f"icon=> {name}.{STAYED_ICON_CELL}", f"cursor={name}.{STAYED_CURSOR_CELL},{OFFSET}"])
     for season in (0, 1):
         for direction, keys in enumerate(STAYED_KEYS):
             for tile, key in enumerate(keys):
