@@ -16,6 +16,8 @@
 #                間の x=508〜511 と y=0 は坂。#696）。カタログの保存データは SAVE=ami_catalog
 #   SETTINGS  … 写しに入れる設定（GAME_DIR の中のファイル名。既定 settings.xml.v64。settings.xml は OTRPv64_3 の形で v64 は読めない）
 #   GAME_ARGS … ゲームに足す引数（例: -screensize 2560x1400）
+#   DAYNIGHT_LEVEL … 画面の暗さ 0〜9（昼夜の切り替えは止めたまま固定する）。4 で夜（夜に光る色が点き切る）。
+#                無いときは SETTINGS の値のまま。効き方は docs/reference/way-addon.md の 8.2.2
 #   EXTRA_TEXTS … 写しの addons/pak128/text/ に入れる訳のファイル（*.tab。空白区切り）
 #   GAME_LOG… ゲームの標準出力・エラーの書き先の絶対パス（既定は捨てる）
 #   GAME_WAIT … 起動を待つ回数（2 秒おき。既定 60）
@@ -63,6 +65,10 @@ game_junction() {
 game_copy() {
   local dir=${1:?写しの場所を渡す} p src dest d; shift
   game_defaults
+  case $DAYNIGHT_LEVEL in
+    '' | [0-9]) ;;
+    *) echo "[${GAME_TAG:-game}] DAYNIGHT_LEVEL は 0〜9 の整数にする: $DAYNIGHT_LEVEL" >&2; return 1 ;;
+  esac
   mkdir -p "$dir/save" || return 1
   cp "$GAME_DIR/$EXE" "$GAME_DIR"/*.dll "$dir/" || return 1
   for d in ${COPY_DIRS:-config font themes text script music ${PAKSET:-pak128} addons}; do
@@ -76,6 +82,11 @@ game_copy() {
   mkdir -p "$dir/addons/${PAKSET:-pak128}" "$dir/config" || return 1
   rm -f "$dir"/addons/${PAKSET:-pak128}/ami*.pak  # 検証用のフォルダに古い AMI の写しがあっても、二重に読まない
   printf '\nday_night_shift = 0\n' >> "$dir/config/simuconf.tab"
+  if [ -n "$DAYNIGHT_LEVEL" ]; then
+    # 同じキーが 2 つあると本体は先の行を使うので、先頭に足す（docs/reference/way-addon.md の 8.2.2）
+    { printf 'daynight_level = %s\n' "$DAYNIGHT_LEVEL"; cat "$dir/config/simuconf.tab"; } > "$dir/config/simuconf.tab.new" &&
+      mv -f "$dir/config/simuconf.tab.new" "$dir/config/simuconf.tab" || return 1
+  fi
   cp "$GAME_DIR/save/$SAVE.sve" "$dir/save/" || return 1
   [ -n "$NO_SETTINGS" ] || game_settings "$dir" || return 1
   # 訳のファイル（EXTRA_TEXTS。addons/pak128/text/<言語>_<名前>.tab。本体は名前の先頭 2 文字で言語を決める: dataobj/translator.cc）
