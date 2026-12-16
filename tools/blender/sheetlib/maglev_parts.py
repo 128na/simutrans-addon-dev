@@ -16,7 +16,8 @@ from mathutils import Vector
 
 from .core import PATH_EXT, SCALE, TILE, Part, along, box, merge, sweep, tiled_concrete_material
 from .monorail_parts import MONO_SNOW_RGB, _near_sign, mono_concrete
-from .track_parts import to_edge_shape
+from .track_parts import _edge_reach, to_edge_shape
+from .wall_parts import WALL_W
 
 # ---------------------------------------------------------------- 超電導の床（way の track_parts）
 MAG_FLOOR_U = 2.15        # 床の半幅（線路の側壁の内側 WALL_U まで）
@@ -78,6 +79,7 @@ def _sides(path, near):
 def _guide_side(near, u0, u1, z0, z1):
     """経路の手前（near）か奥の側（_sides）の、u0〜u1・z0〜z1 の帯"""
     def shape(path, k):
+        path = _to_end_wall(path)[0]
         geo = [sweep(path, [(g * u0 * k, z0), (g * u1 * k, z0), (g * u1 * k, z1), (g * u0 * k, z1)][::g])
                for g in _sides(path, near)]
         return merge(geo) if geo else None
@@ -88,10 +90,24 @@ def _coil_plates(near, pitch, length):
     """コイルを、経路に pitch おきの長さ length の板で作る（#373。iss のガイドの内側の面の並び）"""
     def shape(path, k):
         z, h = MAG_FLOOR_T + sum(COIL_Z) / 2, COIL_Z[1] - COIL_Z[0]
+        path, added = _to_end_wall(path)
+        # 延ばした行き止まりは、元の始点（タイルの中心）から pitch の倍数の所に板が来るようにする（直線の板の並びとそろう）
+        first = PATH_EXT % pitch if added is None else added % pitch
         geo = [box(p.x + g * (GUIDE_IN - 0.02) * k * math.sin(a), p.y - g * (GUIDE_IN - 0.02) * k * math.cos(a), z, length, 0.05, h, rot=a)
-               for g in _sides(path, near) for p, a in along(path, pitch, PATH_EXT % pitch)]
+               for g in _sides(path, near) for p, a in along(path, pitch, first)]
         return merge(geo) if geo else None
     return shape
+
+
+def _to_end_wall(path):
+    """行き止まりの経路（始点がタイルの中）の始点を、超電導の way の端の壁の内側の面の位置まで延ばす。(経路, 延ばした後の始点から元の始点まで) を返す。
+    ガイドは超電導の床と防音壁に重ねるので、タイルの中心で止めると端の壁の手前で途切れて見える。常電導の桁も、ガイドを重ねるので同じ所まで
+    延ばす（#684）。ほかの経路はそのまま (経路, None)"""
+    e = _edge_reach(path)
+    if e is None:
+        return path, None
+    reach, d = e
+    return [path[0] - d * (reach - WALL_W)] + list(path), reach - WALL_W
 
 
 def guide_parts(guide, coil):
@@ -127,11 +143,16 @@ def beam_parts(z0, top, edge):
     """top は上面の材質、edge は上面の両縁の帯の材質（値は呼ぶ側のアドオンが持つ。render.py）。
     常電導の T 字の桁。z0 は腹の下面の高さ（地上は 0、高架は BEAM_TOP − BEAM_ELEV_D）。走行面（rail）の基準面に乗せる"""
     fz = BEAM_TOP - BEAM_FLANGE_T
+
+    # 行き止まりは、重ねたガイドと同じ所まで延ばす（タイルの中心で止めると、ガイドが桁の端より先に突き出る。#684）
+    def ends(shape):
+        return lambda path, k: shape(_to_end_wall(path)[0], k)
+
     return (
-        Part("mag_beam_web", "rail", "gauge", _M_MAG_BEAM, _mag_slab(BEAM_WEB_U, z0, fz)),
-        Part("mag_beam", "rail", "gauge", _M_MAG_BEAM, _mag_slab(BEAM_FLANGE_U, fz, BEAM_TOP)),
-        Part("mag_beam_top", "rail", "gauge", top, _mag_slab(BEAM_FLANGE_U, BEAM_TOP, BEAM_TOP + TOP_T)),
-        Part("mag_beam_edge", "rail", "gauge", edge, _strips(*BEAM_EDGE)),
+        Part("mag_beam_web", "rail", "gauge", _M_MAG_BEAM, ends(_mag_slab(BEAM_WEB_U, z0, fz))),
+        Part("mag_beam", "rail", "gauge", _M_MAG_BEAM, ends(_mag_slab(BEAM_FLANGE_U, fz, BEAM_TOP))),
+        Part("mag_beam_top", "rail", "gauge", top, ends(_mag_slab(BEAM_FLANGE_U, BEAM_TOP, BEAM_TOP + TOP_T))),
+        Part("mag_beam_edge", "rail", "gauge", edge, ends(_strips(*BEAM_EDGE))),
     )
 
 
