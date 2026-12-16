@@ -6,6 +6,7 @@
 手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・marking6t_sample.nut・marking_curve_sample.nut・
 scenic_sample.nut・expwy_marking_sample.nut・expwy_marking_elev_sample.nut・stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
 flags では Ctrl を押した操作に当たる）で敷く。ひし形は 1 マスだけ敷くタイル。
+題・説明・凡例の文が画像の幅（Guide の size）からはみ出すと、どちらの呼び方も止まる。凡例は道具ごとに 1 行。
 
 画面の画素の位置は、次の値で決めている。SCREEN_DX・SCREEN_DY は、撮った画面を見て目で合わせた値（式から出したものではない）で、
 画面の大きさ（guide.sh の -screensize 1600x900）と等倍（ZOOM=3）のときだけ合う。本体や画面の大きさを変えたら、撮った画像で
@@ -569,6 +570,54 @@ def font(size, bold=False):
     return ImageFont.truetype("C:/Windows/Fonts/%s.ttc" % ("meiryob" if bold else "meiryo"), size)
 
 
+def legend(tools):
+    """凡例の行にする Tool。同じ道具（名前と札）は区間を別の Tool に書いても 1 行（#754）"""
+    rows = {}
+    for t in tools:
+        if rows.setdefault((t.name, t.mark), t).color != t.color:
+            raise ValueError("同じ道具の矢印の色が 2 つあると、凡例を 1 行にできない: " + t.name)
+    return list(rows.values())
+
+
+def head_height(g):
+    return 124 + 72 * max(len(legend(p.tools)) for p in g.panels)
+
+
+def panel_texts(g, p, head, ja):
+    """パネルに書く題・説明・凡例・注の文。(x, y, 字, 大きさ, 太字, 色)"""
+    out = [(16, 6, "%s — %s" % (g.title, p.title), 34, True, WHITE), (16, 52, p.text, 24, False, (220, 220, 220))]
+    for k, t in enumerate(legend(p.tools)):
+        label = ja[t.name].replace("（AMI）", "")
+        if t.mark:
+            label += "　アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
+        out.append((128, 90 + 72 * k + 20, label, 24, False, WHITE))
+    if p.tools and p.arrows:
+        # 1 マスだけの敷設は、本体が Ctrl を押したときだけ敷く。OTRP v64 以降は、禁止する設定が既定で入っている（simtool.cc の single_tile_way）
+        single = any(s[:2] == s[2:] for t in p.tools for s in t.drags)
+        foot = ("※ Ctrl で敷く。OTRP が必要（v64 以降は「prohibit one tile way」を外す）" if single
+                else "※ Ctrl を押しながら敷く（図の矢印のとおりの直線になる）")
+        out.append((16, head - 34, foot, 22, True, (255, 220, 0)))
+    return out
+
+
+def check_texts(all_guides):
+    """文が画像の幅からはみ出していたら、全部挙げて止める。右端は、実際に描く画素で見る（文の箱は全角の括弧の余白まで数える）"""
+    from PIL import Image, ImageDraw
+    ja = names()
+    over = []
+    for g in all_guides:
+        width = g.size[0]
+        for p in g.panels:
+            for x, _, text, size, bold, _ in panel_texts(g, p, head_height(g), ja):
+                im = Image.new("L", (width * 2, size * 3))
+                ImageDraw.Draw(im).text((x, size), text, font=font(size, bold), fill=255)
+                box = im.getbbox()
+                if box and box[2] > width:
+                    over.append("%s「%s」の「%s」（幅 %d）" % (g.key, p.title, text, width))
+    if over:
+        sys.exit("[guide] 文が画像の幅からはみ出している:\n" + "\n".join(over))
+
+
 def draw_panel(g, p, shot, head, ja):
     from PIL import Image, ImageDraw
     im = Image.open(shot).convert("RGBA")
@@ -608,22 +657,12 @@ def draw_panel(g, p, shot, head, ja):
     panel = Image.new("RGB", (w, h + head), (30, 30, 30))
     panel.paste(im.crop((vx - w // 2, vy - h // 2, vx + w // 2, vy + h // 2)).convert("RGB"), (0, head))
     d = ImageDraw.Draw(panel)
-    d.text((16, 6), "%s — %s" % (g.title, p.title), font=font(34, True), fill=WHITE)
-    d.text((16, 52), p.text, font=font(24), fill=(220, 220, 220))
-    for k, t in enumerate(p.tools):
+    for k, t in enumerate(legend(p.tools)):
         y = 90 + 72 * k
         d.rectangle([16, y + 24, 40, y + 48], fill=t.color)
         panel.paste(icon(t.name), (52, y + 4))
-        label = ja[t.name].replace("（AMI）", "")
-        if t.mark:
-            label += "　アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
-        d.text((128, y + 20), label, font=font(24), fill=WHITE)
-    if p.tools and p.arrows:
-        # 1 マスだけの敷設は、本体が Ctrl を押したときだけ敷く。OTRP v64 以降は、禁止する設定が既定で入っている（simtool.cc の single_tile_way）
-        single = any(s[:2] == s[2:] for t in p.tools for s in t.drags)
-        foot = ("※ Ctrl で敷く。OTRP が必要（v64 以降は「prohibit one tile way」を外す）" if single
-                else "※ Ctrl を押しながら敷く（図の矢印のとおりの直線になる）")
-        d.text((16, head - 34), foot, font=font(22, True), fill=(255, 220, 0))
+    for x, y, text, size, bold, color in panel_texts(g, p, head, ja):
+        d.text((x, y), text, font=font(size, bold), fill=color)
     return panel
 
 
@@ -632,7 +671,7 @@ def draw(shots):
     os.makedirs(OUT, exist_ok=True)
     ja = names()
     for g in guides():
-        head = 124 + 72 * max(len(p.tools) for p in g.panels)
+        head = head_height(g)
         panels = [draw_panel(g, p, os.path.join(shots, "%s_%d.png" % (g.key, i)), head, ja) for i, p in enumerate(g.panels)]
         # 2 列に並べて半分に縮める
         w, h = panels[0].width // 2, panels[0].height // 2
@@ -647,6 +686,7 @@ def draw(shots):
 
 
 def main():
+    check_texts(guides())  # nut でも調べる（guide.sh がゲームを起動する前に止まる）
     if sys.argv[1] == "nut":
         script, spots = nut()
         with open(sys.argv[2], "w", encoding="utf-8", newline="\n") as f:
