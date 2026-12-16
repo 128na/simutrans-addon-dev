@@ -162,7 +162,7 @@ def save_own_mask(path, m):
 
 def cut_alpha(im, threshold, mask=None):
     """縁の半透明を無くす（im を書き換える）: 不透明度が threshold 以上の画素（mask を渡すと、さらにその中だけ）を不透明に、
-    ほかを透明にする。しきい値は部品ごとに違うので、呼び元が渡す（理由は呼び元の定数や注）"""
+    ほかを透明にする。しきい値は部品ごとに違うので、呼び元が渡す"""
     keep = im[..., 3] >= threshold
     if mask is not None:
         keep &= mask

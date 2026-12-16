@@ -15,7 +15,6 @@ AMI はこの絵を配らない（#680）。pak256 の tools/ami_way.py が自�
 """
 import os
 
-
 from sheet_dims import dim
 from sheet_rows import CANAL_SNOW_ROWS  # 雪の絵の行のずらし（dat を書く側も同じ定義を読む。#302）
 
