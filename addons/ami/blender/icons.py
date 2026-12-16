@@ -115,6 +115,7 @@ def describe(d):
     m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_pole)?$", name)
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
                 old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
+    info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]
     if name.startswith("ami_stayed_"):  # 斜張橋に見せる way（#382）: リニアの高架の一覧に出る。左上に「線」「道」（本線）と版（前・後）。速度は出さない
         info.update(way="maglev", kind="stayed", label="線" if "_rail_" in name else "道")
         return info
@@ -172,8 +173,8 @@ def describe(d):
         # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号
         way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS else "elev" if "_elev_" in name else None
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
-        # 地下道（#478）: 地上道路のトンネルと絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
-        if obj == "tunnel" and d.get("way") in catalog.UNDERGROUND_ROADS:
+        # 地下の way のトンネル（地下道 #478、FFU #746）: 中の way と絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
+        if obj == "tunnel" and d.get("way") in catalog.UNDERGROUND_WAYS:
             info["icon_mark"] = UNDER_MARK
     return info
 
@@ -314,6 +315,11 @@ STRUCT = {
     "tunnel": art("..######..", ".########.", "###....###", "##......##", "##......##", "##......##"),
     "bridge": art("##########", "#.#.##.#.#", "##########", "..........", "##..##..##", "..##..##.."),
 }
+# 道路のカーブの形ごとの壁・内壁（#746）: 直線の絵が基本の版と同じなので、左下（壁は構造の記号が無い）に形の記号を置く。基本の版は無し
+CURVE = {
+    "arc": art("###.....", "#####...", "...###..", "....###.", ".....##.", "......##", "......##", "......##"),
+    "ell": art("##......", "##......", "##......", "##......", "##......", "##......", "########", "########"),
+}
 _glyphs = {}
 
 
@@ -417,6 +423,8 @@ def make_icon(info, pic):
         stamp(ic, word(OLD_MARK), right, 1)
     if info["struct"]:
         stamp(ic, STRUCT[info["struct"]], 1, -1)
+    if info["curve"]:
+        stamp(ic, CURVE[info["curve"]], 1, -1)
     mark = VERSION_MARK[info["version"]] if info["version"] else info.get("icon_mark")
     if mark:
         stamp(ic, word(mark), -1, -1)
