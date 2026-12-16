@@ -475,10 +475,19 @@ def _arm4_first(plan, kerb="straight_left", right=True, snow=False):
     h, stop = MARKING_HALF, MARKING_STOP_U
     for v in (-MARKING_W4_EDGE, MARKING_W4_EDGE):
         plan.line(v, -h, h)
-    for v in (MARKING_W4_LANE, MARKING_W4_BAND):           # 入る側: 停止線の手前まで
-        plan.line(v, -h, stop[0])
-    for v in (-MARKING_W4_LANE, -MARKING_W4_BAND):         # 出る側: 停止線の向こうの縁まで
-        plan.line(v, -h, stop[1])
+    plan.line(MARKING_W4_LANE, -h, stop[0])                # 入る側: 停止線の手前まで
+    plan.line(-MARKING_W4_LANE, -h, stop[1])               # 出る側: 停止線の向こうの縁まで
+    b = MARKING_W4_BAND
+    nose = stop[0] - MARKING_MEDIAN_END - b                # 閉じた帯の半円の中心（先は停止線の手前。6 車線の分離帯の先と同じ）
+    if right:
+        plan.line(b, -h, stop[0])
+        plan.line(-b, -h, stop[1])
+    else:                                                  # 右折車線が無い腕は、帯の 2 本の線を半円でつないで閉じる（車線に見えないように）
+        arc = [(nose + b * math.cos(t), b * math.sin(t)) for t in (math.pi * (i / 16 - 0.5) for i in range(17))]
+        for v in (-b, b):
+            plan.line(v, -h, nose)
+        for p0, p1 in zip(arc, arc[1:]):
+            plan.seg(p0, p1)
     # 右折車線が無い腕は、停止線を中央の帯にかけない（空の右折レーンに見えないように。#687）
     plan.quad(stop[0], stop[1], (-MARKING_W4_BAND if right else MARKING_W4_BAND) - MARKING_E, MARKING_W4_EDGE - MARKING_E)
     plan.arrow((MARKING_W4_LANE + MARKING_W4_EDGE) / 2, kerb)
@@ -487,8 +496,7 @@ def _arm4_first(plan, kerb="straight_left", right=True, snow=False):
         plan.arrow(0.0, "right")
     plan.crosswalk([i + 0.5 for i in range(-8, 8)])        # -7.5〜7.5（境 0 は縞のあいだ）
     if snow and not right:  # 右折車線が無い腕は、2 つの道路のあいだの雪の帯が停止線の手前まで細くなって続く（路面の板が下の道路の雪を覆うので、ここで描く。#687）
-        b = MARKING_W4_BAND
-        plan.snow_poly([(-h, b), (-1.0, b), (stop[0], 0.0), (-1.0, -b), (-h, -b)])
+        plan.snow_poly([(-h, b)] + arc[::-1] + [(-h, -b)])
     _arm4_pave(plan)
 
 
