@@ -51,6 +51,9 @@ OTRP v64 以降は、先に設定「prohibit one tile way」のチェックを�
   guide/junction2.png      2 車線の交差点と T 字路（交・丁・直・枝）
   guide/lane4.png          4 車線の直線と交差点（線・入・出・印。スクランブルも）
   guide/junction4x2.png    4 車線と 2 車線の交差点（線・入・出・交）
+  guide/junction4x2t.png   4 車線の通りと 2 車線の枝の T 字路（線・入・交・出・印・右・直・枝）
+  guide/junction2x4t.png   2 車線の通りと 4 車線の枝の T 字路（線・交・入・出・丁・直・枝）
+  guide/junction4x4t.png   4 車線どうしの T 字路（線・入・出・印・閉・右・直・枝）
   guide/straight6.png      6 車線の直線（甲・乙・央）
   guide/curve6.png         6 車線の曲がり（甲・乙・央）
   guide/junction6.png      6 車線の交差点（甲・乙・央・入・中・出・心）
