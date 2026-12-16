@@ -14,7 +14,7 @@ def endstop_parts(z, half, datum="rail", tall=False, hang=False, to_wall=False):
     """z は載せる面の高さ（hang なら吊る面の高さで、下へ作る）。half は緩衝器の半幅（0.6 で頭打ち）。
     tall は持ち分の外へ上下にはみ出す形（桁の上・下）。高さのある部品は select_walls が側壁に数えるので、側壁の版の残し方（walls）が
     "both" でない描き分けでは消える。to_wall は常電導の桁（始点を端の壁の位置まで延ばす。#684）。
-    灯の面は light_white の指定だが、重ねた絵では特殊色が落ちるので、今の AMI のシートでは夜に光らない"""
+    灯の面は light_white の指定で、在来線の車止めと同じく夜に光る"""
     up = -1.0 if hang else 1.0
     w = min(half, 0.6)
     # (端から線路の側への距離, 横の位置, 下の高さ, 上の高さ, 線路に沿う長さ, 横幅)
