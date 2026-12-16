@@ -46,7 +46,7 @@ KINDS = {
     "junction4_in": Kind("street", _ARM4, (3, 5), "[nse]", "入", True),
     "junction4_out": Kind("street", _ARM4, (3, 7), "[nsw]", "出", True),
     "junction4_c": Kind("street", CURVES | DEADENDS, (2, 8), "[se]", "印", False),
-    # 4 車線の T 字（#687）: 右折だけの腕の入る側、右折の無い腕の出る側（どちらも 1 マス目）、中心の閉じた側の乙（甲は junction4_c）
+    # 4 車線の T 字（#687）: 左折先の無い腕の入る側、右折の無い腕の出る側（どちらも 1 マス目）、中心の閉じた側の乙（甲は junction4_c）
     "junction4_in_t": Kind("street", TEES, (3, 5), "[nse]", "右", False),
     "junction4_out_ts": Kind("street", TEES | CURVES, (3, 7), "[nsw]", "直", True),
     "junction4_e": Kind("street", DEADENDS, (0, 7), "[n]", "閉", False),

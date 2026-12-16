@@ -146,7 +146,7 @@ ami_mark_junction4_out
 ami_mark_junction4_c
 路面表示・4 車線の交差点（中心）（AMI）
 ami_mark_junction4_in_t
-路面表示・4 車線の T 字路（右折だけの腕の入口）（AMI）
+路面表示・4 車線の T 字路（左折先の無い腕の入口）（AMI）
 ami_mark_junction4_out_ts
 路面表示・4 車線の T 字路（右折のない通りの腕の出口）（AMI）
 ami_mark_junction4_e

@@ -114,6 +114,13 @@ function x2t(tag, x, y, bx, by, roles) {
   expect(tag + " road", x - 3 * tx, y - 3 * ty, G, "-");
 }
 
+// 閉じた側のマスと反対の腕の 1 マス目は、つながる向き（ribi）で絵が決まるので向きも比べる（N=1・E=2・S=4・W=8）
+function dirs(tag, x, y, want) {
+  local m = square_x(OX + x, OY + y).get_ground_tile().get_way(wt_rail);
+  local d = m == null ? 0 : m.get_dirs();
+  if (d != want) report += tag + " (" + x + "," + y + ") want_dirs=" + want + " got=" + d + "\n";
+}
+
 // 4 車線の T字路（#687。敷き方は docs/objects/marking.md の「4 車線の T 字路」）。dx, dy は区画のずれ
 // TA: 通りが 4 車線（南北）、枝が 2 車線（西）。閉じた側の中心は北からだけつなぐ
 function t42(tag, dx, dy) {
@@ -126,6 +133,8 @@ function t42(tag, dx, dy) {
   foreach (p in parts) one(tag, p[2], dx + p[0], dy + p[1]);
   foreach (p in parts) expect(tag, dx + p[0], dy + p[1], G, p[2]);
   expect(tag, dx + 8, dy + 8, G, J2);
+  dirs(tag, dx + 9, dy + 8, 1);
+  dirs(tag, dx + 9, dy + 9, 12);
 }
 
 // TB: 通りが 2 車線（東西）、枝が 4 車線（南）
@@ -153,6 +162,8 @@ function t44(tag, dx, dy) {
     [8, 11, L4], [9, 11, L4]];
   foreach (p in parts) one(tag, p[2], dx + p[0], dy + p[1]);
   foreach (p in parts) expect(tag, dx + p[0], dy + p[1], G, p[2]);
+  dirs(tag, dx + 9, dy + 8, 1);
+  dirs(tag, dx + 9, dy + 9, 4);
 }
 
 foreach (o in ORIGINS) {

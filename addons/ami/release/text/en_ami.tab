@@ -146,11 +146,11 @@ Road marking: 4-lane junction, exit (AMI)
 ami_mark_junction4_c
 Road marking: 4-lane junction, center (AMI)
 ami_mark_junction4_in_t
-Road marking: 4-lane T-junction, right-turn-only entry (AMI)
+Road marking: 4-lane T-junction, entry of an arm without a left turn (AMI)
 ami_mark_junction4_out_ts
-Road marking: 4-lane T-junction, through exit without a right turn (AMI)
+Road marking: 4-lane T-junction, exit of a through arm without a right turn (AMI)
 ami_mark_junction4_e
-Road marking: 4-lane T-junction, closed side (AMI)
+Road marking: 4-lane T-junction, closed side of the center (AMI)
 ami_mark_junction6_c
 Road marking: 6-lane junction, crossing point (AMI)
 ami_mark_junction6_in

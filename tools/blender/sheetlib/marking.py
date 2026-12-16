@@ -28,7 +28,9 @@
 腕の 3 車線の幅の区間と中心を路側線まで覆う（MARKING_W2_PAVE。_wide_pave）。
 位置と幅は道路の白線（road_parts の EDGE_LINE・LINE_W・LINE_TOP・EDGE_CORNER_R・CENTER_DASHES）に合わせる。停止線（MARKING_STOP_U）は横断歩道の手前に置く。
 雪の絵は持たない（車道は除雪した想定で、路面・白線は夏と同じ。路肩の雪は下の道路の絵。dat は雪の絵に夏のセルを使う）。坂は lane4・lane6_m だけ。
-例外は marking_kinds.SNOW_KINDS（交差点の腕の 2 マス目の帯の雪、6 車線の分離帯の雪、高速道路の分岐・合流の外の路肩と導流帯の雪。#705）。
+4 車線の T字路（#687）: junction4_in_t（左折先の無い腕の入る側）・junction4_out_ts（右折の無い腕の出る側。曲がりの形も同じ絵）・
+junction4_e（中心の閉じた側の乙。甲は junction4_c の行き止まり）。ほかの役割は junction2_ts・tb の T字、junction2・junction2_t の曲がりに足した。
+例外は marking_kinds.SNOW_KINDS（交差点の腕の 2 マス目の帯の雪、右折の無い腕の 1 マス目の帯の雪、6 車線の分離帯の雪、高速道路の分岐・合流の外の路肩と導流帯の雪。#705）。
 6 車線の分離帯（lane6_m・junction6_m。#657）は、コンクリの縁と芝の板（雪の絵は白い雪）。腕では右折車線を避けて出る側の半分へ細くなって寄り、
 停止線の手前で丸く終わる。交差点の中心の 3×3 には置かない。
 曲がりと斜め（#564）は、lane4・lane6_a/b/m・paving_*・center_yellow だけが持つ（直線の絵を円弧・斜めの直線に沿わせる。_bend_jobs。
