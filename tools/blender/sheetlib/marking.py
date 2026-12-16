@@ -64,6 +64,7 @@ MARKING_FILL_R = 2.8                      # 曲がりの全面の四角の、円
 MARKING_FILL_TIP = 3.1                    # その先端が頂点から四角の中へ入る長さ
 MARKING_PAVE_BLEED = 0.25                # 6 車線の路面の板を、タイルの辺の外へ出す長さ（輪と輪の境目に透ける下の道路の雪の白線を隠す。#593）
 MARKING_SNOW_Z = (0.0, 0.0115)          # 雪の板（下の道路の積もった雪 snowbank と同じ厚み。白線より薄い）
+MARKING_SNOW_BAND = MARKING_HALF - SNOW_LAYERS[-1][1]  # 1.28 2 つの道路のあいだの帯の、積もった雪の半幅（直線の区間と同じ。#732）
 MARKING_SLUSH_DZ = 0.0004                # 雪の縁のぼかしの段ごとの厚みの差（外の段ほど低く、板の縁を重ねて見せる）
 MARKING_PAVE_IN = SNOW_LAYERS[0][1]                # 2.47（2 車線の道路の中心からの半幅）
 MARKING_PAVE_GAP = EDGE_LINE - MARKING_PAVE_IN     # 0.9
@@ -207,12 +208,19 @@ def _inset_planes(poly, e):
     return planes
 
 
-def _grow(poly, d, big=30.0):
-    """凸の多角形 poly を外へ d だけ広げた多角形（各辺を外へ寄せた半平面の交わり。角は尖る）"""
-    out = [(-big, -big), (big, -big), (big, big), (-big, big)]
-    for n, c in _inset_planes(poly, -d):
-        out = _clip(out, n, c)
-    return out
+def _grow_round(poly, d, n=24):
+    """凸の多角形 poly を外へ d だけ、角を丸めて広げた多角形（各頂点の半径 d の円をまとめた凸包。鋭い角が遠くへ伸びない。#732）"""
+    pts = sorted({(x + d * math.cos(2 * math.pi * i / n), y + d * math.sin(2 * math.pi * i / n)) for x, y in poly for i in range(n)})
+
+    def half(seq):
+        out = []
+        for p in seq:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) <= 0:
+                out.pop()
+            out.append(p)
+        return out[:-1]
+
+    return half(pts) + half(pts[::-1])
 
 
 _PLAN_LAYERS = ("polys", "paves", "snows", "accents", "wears", "curbs", "grasses")  # _Plan の多角形の並び（曲げるときに全部を写す）
@@ -372,10 +380,12 @@ class _Plan:
             layers.append(("marking_curb", self.curbs, isle[0], MARKING_MEDIAN_CURB_Z))
             layers.append(("marking_grass", self.grasses, isle[1] if snow_mat is None else snow_mat, MARKING_MEDIAN_GRASS_Z))
         if snow_mat is not None and self.snows:
-            # 雪の板の縁のぼかし（#197）: 板を縦（v）に広げた帯を、外が暗く内が明るい順に下から重ねる（slush は外 → 内の (広げる幅, 材質)）
-            for i, (d, sm) in enumerate(slush or ()):
-                zt = MARKING_SNOW_Z[1] - MARKING_SLUSH_DZ * (len(slush) - i)
-                layers.append((f"marking_slush{i}", [_grow(pts, d) for pts in self.snows], sm,
+            # 雪の板の縁のぼかし（#197）: 板を角を丸めて広げた帯を、外が暗く内が明るい順に下から重ねる（slush は外 → 内の (幅, 材質)。幅は使わず、SNOW_LAYERS から出す）
+            # 段の位置は下の道路の路肩の雪（SNOW_LAYERS）に合わせ、色は近い段を使って、直線の区間の帯と段差が出ないようにする（#732）
+            sb = SNOW_LAYERS[-1][1]
+            for i, (_, h, _, _, _) in enumerate(SNOW_LAYERS[:-1] if slush else ()):
+                zt = MARKING_SNOW_Z[1] - MARKING_SLUSH_DZ * (len(SNOW_LAYERS) - 1 - i)
+                layers.append((f"marking_slush{i}", [_grow_round(pts, sb - h) for pts in self.snows], slush[(0, 2, 3)[i]][1],
                                (MARKING_SNOW_Z[0], zt)))
             layers.append(("marking_snow", self.snows, snow_mat, MARKING_SNOW_Z))
         if snow_mat is not None and self.shoulders:
@@ -495,8 +505,9 @@ def _arm4_first(plan, kerb="straight_left", right=True, snow=False):
     if right:
         plan.arrow(0.0, "right")
     plan.crosswalk([i + 0.5 for i in range(-8, 8)])        # -7.5〜7.5（境 0 は縞のあいだ）
-    if snow and not right:  # 右折車線が無い腕は、2 つの道路のあいだの雪の帯が停止線の手前まで細くなって続く（路面の板が下の道路の雪を覆うので、ここで描く。#687）
-        plan.snow_poly([(-h, b)] + arc[::-1] + [(-h, -b)])
+    if snow and not right:  # 右折車線が無い腕は、2 つの道路のあいだの雪の帯が停止線の手前まで続き、先を丸める（路面の板が下の道路の雪を覆うので、ここで描く。#687）
+        s = MARKING_SNOW_BAND
+        plan.snow_poly([(-h, s)] + [(nose + s * math.cos(t), s * math.sin(t)) for t in (math.pi * (0.5 - i / 16) for i in range(17))] + [(-h, -s)])
     _arm4_pave(plan)
 
 
@@ -566,7 +577,8 @@ def _arm4_second(plan, snow=False):
     plan.seg((-h + e, bot[1]), (-h + e, top[1]))
     plan.zebra([top, bot, tip])
     if snow:  # 2 つの道路のあいだの雪の帯が、導流帯の三角の中へ細くなって続く（斜めの縁。縞の線は雪の上に残る）
-        plan.snow_poly([top, bot, tip])
+        s = MARKING_SNOW_BAND
+        plan.snow_poly([(-h, s), (-h, -s), (MARKING_W4_TRI_U - SNOW_LAYERS[-1][1] + SNOW_LAYERS[0][1], -s)])
     _arm4_pave(plan)
 
 
@@ -1554,7 +1566,7 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
                   wall=None):
     """多車線と交差点の路面表示の way のシート（4 行 × 10 列）。種類ごとの形 → 絵は marking_jobs。絵の無い形のセル
     は、全種類で同じ図のセル（marking_kinds.HINT。#677）を指す。図は marking_jobs が描く。アイコン（0,0）は仮の絵（AMI は icons.py が描き直す）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
-    line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (広げる幅, 材質を返す関数)）。
+    line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (幅, 材質を返す関数)。今は材質だけを使う）。
     paving は路面の材質を返す関数（下の道路のアスファルトと同じ物。AMI は render.py の _road_asphalt_skin の "asphalt"。色の舗装（#313）は色の材質）。
     無ければ白線だけ。accent は色の板（赤の縞。#313）の材質を返す関数、wear は色の舗装の走行跡（#331）の材質を返す関数（無ければ描かない）。
     isle はラウンドアバウトの中心の島の (縁石, 夏の芝, 雪の芝) の材質を返す関数の組（#373。無ければ accent の円だけ）。6 車線の分離帯
@@ -1780,7 +1792,7 @@ def _expwy_split(plan, snow=False):
     u0 = MARKING_EXPWY_SPLIT_U
     if snow:
         _expwy_shoulder_snow(plan, _expwy_upper)
-        # 導流帯の先へ、本線とランプの道路のあいだの雪が細くなって入る（縞の線は雪の上に残る。_arm4_second と同じ作り）
+        # 導流帯の先へ、本線とランプの道路のあいだの雪が細くなって入る（縞の線は雪の上に残る）
         g = SNOW_LAYERS[-1][1] - EDGE_LINE
         us = [2.0 + (h - 2.0) * i / MARKING_EXPWY_STEPS for i in range(MARKING_EXPWY_STEPS + 1)]  # 導流帯の先の方だけ（縞を残す。案イ）
         mid = lambda u: I + (_expwy_lower(u) - I) / 2
