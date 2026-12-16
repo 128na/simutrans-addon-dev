@@ -151,7 +151,7 @@ def input_key(addon, entry, tools, suffix, blender, env):
     try:
         st = os.stat(blender)
         add("blender", blender, st.st_size, st.st_mtime_ns)
-    except OSError:
+    except (OSError, TypeError):  # TypeError は Blender の場所が無い（None）とき
         add("blender", blender)
     return h.hexdigest()
 

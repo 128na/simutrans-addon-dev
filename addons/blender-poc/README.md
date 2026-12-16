@@ -51,7 +51,7 @@ iss（Illustrator で作ったインフラアドオン）の作り方を Blender
 
 ## 必要なもの
 
-- Blender 4.5 LTS（`D:\bin\blender\blender.exe` で確認）
+- Blender 4.5 LTS。下の例と `ingame/*_check.sh` は、環境変数 `SHEET_BLENDER`（`blender.exe` の場所。設定の仕方は [AMI の README の「必要なもの」](../ami/README.md#必要なもの)）を使う
 - makeobj（PATH 上。60.12 で確認）
 
 ## ビルド
@@ -59,7 +59,7 @@ iss（Illustrator で作ったインフラアドオン）の作り方を Blender
 アドオンのディレクトリで:
 
 ```powershell
-D:\bin\blender\blender.exe -b --factory-startup --python blender/render.py
+& $env:SHEET_BLENDER -b --factory-startup --python blender/render.py
 cd src; makeobj pak256 ..\dist\bpoc.pak track.dat track_old.dat track_trial.dat track_wall_single.dat track_wall_back.dat track_wall_center.dat track_wall_front.dat track_elev_single.dat track_elev_back.dat track_elev_center.dat track_elev_front.dat track_bridge.dat track_tunnel.dat road.dat expressway.dat expressway_wall_single.dat expressway_wall_back.dat expressway_wall_center.dat expressway_wall_front.dat expressway_elev_single.dat expressway_elev_back.dat expressway_elev_center.dat expressway_elev_front.dat expressway_bridge.dat expressway_tunnel.dat tollbooth.dat; cd ..
 ```
 
@@ -76,7 +76,7 @@ python -X utf8 ../../tools/blender/render_parallel.py --jobs 16 track track_old 
 位置の検証:
 
 ```powershell
-D:\bin\blender\blender.exe -b --factory-startup --python ../../tools/blender/check.py -- ..\..\..\refs\iss\src\way\rail\standard_slab.png
+& $env:SHEET_BLENDER -b --factory-startup --python ../../tools/blender/check.py -- ..\..\..\refs\iss\src\way\rail\standard_slab.png
 ```
 
 ## 描画の決まりごと
@@ -346,7 +346,7 @@ Simutrans の特殊色は 31 色（本体 `descriptor/image.cc` の `rgbtab`）�
 - ずらした先がまた特殊色になる色は無い（`tools/blender/special.py` で確認）
 - 不具合を1つ直した: 色を `R*65536+G*256+B` の整数にするとき int16 で計算していて桁あふれし、見逃しと誤検出が起きていた。
   int32 に直す前は `road.png` に灰色の特殊色が 14px 残っていた（灰 2 が 10px、灰 3 が 4px。夜も暗くならない灰色として表示される）。直したあとは全シートで 0px
-- 確認: `D:\bin\blender\blender.exe -b --factory-startup --python ../../tools/blender/special.py -- src/track.png src/road.png ...`
+- 確認: `& $env:SHEET_BLENDER -b --factory-startup --python ../../tools/blender/special.py -- src/track.png src/road.png ...`
   （シートごと・特殊色の種類ごと・セルごとの画素数を出す）
 
 ### 意図して特殊色を入れる
@@ -925,7 +925,7 @@ pak に入れるときの `makeobj` の引数は、上の「ビルド」の行�
 ex 画像は今の makeobj では書けない（[リファレンス](../../docs/reference/way-addon.md) の 9.1・9.4）。書けるようになったらどう見えるかを、分岐の絵の 1・2 の枠に ex の形を入れた別のアドオンで試した。
 
 - アドオン: `bpoc_track_ex_proto`（`src/track_ex_proto.dat`・`.png`。雪なし）。本体の pak とは別に作る:
-  `D:\bin\blender\blender.exe -b --factory-startup --python blender/render.py -- track_ex_proto` → `python -X utf8 blender/track_dat.py` → `cd src; makeobj pak256 ..\dist\bpoc_ex_proto.pak track_ex_proto.dat; cd ..`
+  `& $env:SHEET_BLENDER -b --factory-startup --python blender/render.py -- track_ex_proto` → `python -X utf8 blender/track_dat.py` → `cd src; makeobj pak256 ..\dist\bpoc_ex_proto.pak track_ex_proto.dat; cd ..`
 - 絵の割り当て（`render.py` の `ex_proto`）: T字の 1 = Y字（両側のカーブだけで直線なし）、T字の 2 = 通常の分岐のまま、十字の 1 = 三方分岐（東西の直線 + 東へ 1 本で西へ開く）、十字の 2 = 三方分岐（西へ 1 本で東へ開く）。
   道床・基盤は元の T字・十字と同じ
 - ゲームでは自動では選ばれないので、`ingame/switch_ex_shapes.nut` で敷いてタイルの詳細の固定で見た（選択肢 1 が dat の「2」、2 が dat の「1」）

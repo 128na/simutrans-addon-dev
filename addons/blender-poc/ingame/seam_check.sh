@@ -5,7 +5,8 @@
 # 使い方（アドオンのディレクトリで、ゲームを -mcp-port 47123 で起動しておく）: bash ingame/seam_check.sh
 : "${MCP_CLIENT:?MCP_CLIENT に mcp_client.py の場所を渡す（OTRP の fork の .agents/skills/simutrans-mcp-gui-debug/scripts/）}"
 M="python $MCP_CLIENT --port ${PORT:-47123}"
-B=${BLENDER:-D:/bin/blender/blender.exe}
+B=${BLENDER:-${SHEET_BLENDER:-blender}}
+command -v "$B" > /dev/null 2>&1 || { echo "Blender が見つからない: $B（環境変数 SHEET_BLENDER に blender.exe の場所を渡す）" >&2; exit 1; }
 OUT=${OUT:-work/seam}
 mkdir -p "$OUT"
 for base in ${BASES:-road:140 expwy:160 def:180 old:100 new:120}; do

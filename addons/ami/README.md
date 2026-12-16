@@ -172,7 +172,11 @@ CC BY 4.0。
 
 ## 必要なもの
 
-- Blender 4.5 LTS（`PATH` には無い。場所は `D:/bin/blender/blender.exe` で、`tools/blender/sheet_settings.py` の既定なので `render_parallel.py` には渡さなくてよい。別の場所は `--blender` か環境変数 `SHEET_BLENDER` で渡す）
+- Blender 4.5 LTS。描画の道具は、環境変数 `SHEET_BLENDER`（`blender.exe` の場所）、無ければ `PATH` の `blender` を使う（`render_parallel.py` は `--blender` でも渡せる）。どちらも無ければ止まる。ユーザーの環境変数への設定は、PowerShell で 1 回次を流し、ターミナルやアプリを開き直す（下の PowerShell の例の `$env:SHEET_BLENDER` もこれ）:
+
+  ```powershell
+  [Environment]::SetEnvironmentVariable("SHEET_BLENDER", "<blender.exe の場所>", "User")
+  ```
 - makeobj（`PATH` にある）
 
 ## フォルダの構成
@@ -197,7 +201,7 @@ CC BY 4.0。
 アドオンのディレクトリ（`addons/ami/`）で、描画の道具は `tools/` にある（[tools/README.md](../../tools/README.md)）。
 
 ```powershell
-D:\bin\blender\blender.exe -b --factory-startup --python-exit-code 1 --python blender/render.py   # シートを src/ へ（対象を絞るなら末尾に -- ami_rail_ballast）
+& $env:SHEET_BLENDER -b --factory-startup --python-exit-code 1 --python blender/render.py   # シートを src/ へ（対象を絞るなら末尾に -- ami_rail_ballast）
 python -X utf8 blender/ami_dat.py                                              # dat を src/ へ
 python -X utf8 pack/build.py                                                        # makeobj で dist/ へ
 ```
@@ -213,7 +217,7 @@ python -X utf8 pack/build.py                                                    
   - 描画以外の道具の所要（2026-12-09、Windows の手元で 1 回ずつ。#571）: `check.sh` 全体 8 分 49 秒（256 の全シートがそろわない手元で、画面を出さない本体の検査と、`CHECK_256_FULL` の全部の検査は飛ばした。そろえると延びる見込みで未測定）、`build.py` 57 秒、`release.py`（zip 作り）2 秒、`round.py 0` 4 秒。測れた範囲では 15 分を超えないので、`check.sh` のステップ指定・途中からの指定は足さない（全部そろえた場合を測って超えたら足す）。`calib.py` は先に `render_parallel.py` の描画が要るので、描画の分を `--shard` で分ける。`check.sh` が 15 分を超えるようになったら、そのとき足す
   - 対象を `--shard i/n` で n 組に分けて流せる（描き比べの組ごとの控えと比べは `tools/blender/render_snapshot.py`。どちらも [tools/README.md](../../tools/README.md)。#571）。描き比べの「前」は、128 はコミット済みの絵（`snapshot-git`）、256 は基点のコミットを鍵にした控えの使い回し（`cache-save`・`cache-load`）で、描かずに済ませられる（#558）
   - `render_parallel.py` は `render.py` を `--own` で描くので、描いたシートの外にあるアイコン・カーソル（トンネルのアイコンなど）は書かない（[アイコン・カーソル](docs/objects/icons.md)）。シートを描き直して前後で比べるときは、描いた後に `icons.py`（全部）を流してから比べる（流さないと、アイコンだけの違いが描画のずれに見える）
-  - `icons.py` は Blender で流す（`D:/bin/blender/blender.exe -b --factory-startup --python-exit-code 1 --python blender/icons.py`）。`python` で流すと `bpy` が無く終了コード 1 で終わり、出力をログに向けていると見落とす。`--python-exit-code 1` を `--python` より前に置かないと、中で例外が出ても Blender の終了コードは 0（後ろに置いても 0。#412）
+  - `icons.py` は Blender で流す（`& $env:SHEET_BLENDER -b --factory-startup --python-exit-code 1 --python blender/icons.py`）。`python` で流すと `bpy` が無く終了コード 1 で終わり、出力をログに向けていると見落とす。`--python-exit-code 1` を `--python` より前に置かないと、中で例外が出ても Blender の終了コードは 0（後ろに置いても 0。#412）
   - シートの PNG をコミットするときは、`icons.py` が書いたセルの控え `src/<シート>.icon_cells.txt` も一緒にコミットする（#330）。描画はアイコン・カーソルのセルに仮の絵を描き、`icons.py` がそれを描き直して、書いたセルの sha256 をこの控えに書く（`render.py` は描いたシートの分だけ `icons.py --own` を自分で呼ぶ。ほかのシートにある分は、上のとおり描き終えてから `icons.py` を流す）。`check.sh` の `check_icons.py` が控えと今のシートを比べるので、仮の絵のままのセルや、控えをコミットし忘れたシートは落ちる
   - 比べるためだけに描いたときは、比べた後に `git checkout -- addons/ami/src` で戻す（256 は下の「256 の描き残しの消し方」）
   - 道具が LF で書く文字のファイル（`src*/` の dat と控え、`check_cells.allow.txt`）は、`.gitattributes` が持ち出しも LF にするので、改行だけの「変更あり」は出ない（#385）。この属性が入る前に持ち出した作業ツリーは CRLF のままなので、描き直す前に一度持ち出し直す。リポジトリの根元の Git Bash で次を流す（`addons/ami` に未コミットの変更があると、何も消さずに知らせる）:
