@@ -12,8 +12,10 @@ rm -f work/guide/*.png
 spots=$(python -X utf8 ingame/guide.py nut work/guide/guide.nut | tr -d '\r') || exit 1
 [ -n "$spots" ] || { echo "[guide] 撮る場所が無い"; exit 1; }
 trap 'PORT=$PORT bash -o igncr ingame/game.sh STOP' EXIT
+# 地図は ingame/ の既定（flat_1024_left_3）でなく、前の平らな地図を使う。既定の地図は地面を上げると気候が変わり、斜張橋の手順の
+# 上げた地面が周りと違う模様の草になる（#740）。
 # ゲームが出力を握るので、$(...) やパイプで受けずにファイルに向ける
-PORT=$PORT GAME_ARGS="-screensize 1600x900" NUT=work/guide/guide.nut bash -o igncr ingame/game.sh > work/guide/lay.log 2>&1
+SAVE=${SAVE:-flat_512_left_v64} PORT=$PORT GAME_ARGS="-screensize 1600x900" NUT=work/guide/guide.nut bash -o igncr ingame/game.sh > work/guide/lay.log 2>&1
 res=$(cat work/guide/lay.log)
 echo "$res"
 case $res in
