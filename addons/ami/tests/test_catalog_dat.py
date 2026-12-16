@@ -56,10 +56,12 @@ class CatalogNameTest(unittest.TestCase):
 
     def test_is_old(self):
         for name in ("ami_rail_ballast_old", "ami_rail_ballast_old_base_single", "ami_rail_slab_old_tunnel",
-                     "ami_wall_rail_old_back", "ami_wall_rail_old_twin_catenary", "ami_pier_rail_old", "ami_pier_rail_old_gate"):
+                     "ami_wall_rail_old_back", "ami_wall_rail_old_twin_catenary", "ami_pier_rail_old", "ami_pier_rail_old_gate",
+                     "ami_tunnel_box_rail_old", "ami_tunnel_shield_rail_old_catenary"):
             self.assertTrue(catalog.is_old(name), name)
         for name in ("ami_rail_ballast", "ami_rail_ballast_base_single", "ami_wall_rail_back", "ami_wall_rail_twin",
-                     "ami_pier_rail", "ami_pier_rail_gate", "ami_road_general"):
+                     "ami_pier_rail", "ami_pier_rail_gate", "ami_road_general",
+                     "ami_tunnel_box_rail", "ami_tunnel_shield_road"):
             self.assertFalse(catalog.is_old(name), name)
 
     def test_catenary_track(self):
@@ -76,6 +78,9 @@ class CatalogNameTest(unittest.TestCase):
             "ami_monorail_suspended_power": "ami_monorail_suspended_center",
             "ami_maglev_guide": "ami_maglev_beam",
             "ami_maglev_tube_cover": None,
+            "ami_tunnel_box_rail_old_catenary": "ami_rail_ballast_old",
+            "ami_tunnel_shield_rail_catenary": "ami_rail_ballast",
+            "ami_tunnel_box_rail": None,
         }
         self.assertEqual({n: catalog.catenary_track(n) for n in want}, want)
 

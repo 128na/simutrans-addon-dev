@@ -102,6 +102,36 @@ def _piece(path, a, b):
     return pts
 
 
+def _bent(shape, ext):
+    """L 字のカーブ（MiterPath の 3 点）では、柱やセグメントを経路の道のりに沿って置くと、角で反対側の車道にはみ出す。
+    2 本の直線に分けて作り、角の二等分線で留め継ぎにする（線より先の頂点は線の上へ寄せ、丸ごと先の面の集まりは捨てる）。
+    ext は角の外側を閉じるために直線を角の先へ延ばす長さ"""
+    def bent(path, k):
+        if not isinstance(path, core.MiterPath) or len(path) != 3:
+            return shape(path, k)
+        a, c, b = path
+        d0, d1 = (c - a).normalized(), (b - c).normalized()
+        pieces = []
+        for leg, d, toward, sign in (([a, c + d0 * ext], d0, d1, 1), ([c - d1 * ext, b], d1, -d0, -1)):
+            made = shape(leg, k)
+            if not made:
+                continue
+            verts, faces = made
+            out, past = [], []
+            for v in verts:
+                v = core.Vector(v)
+                flat = v.to_2d() - c.to_2d()
+                over = sign * flat.dot(d.to_2d()) + flat.dot(toward.to_2d())
+                past.append(over > 1e-4)
+                if over > 1e-4:
+                    v = v - d.to_3d() * (sign * over)
+                out.append(v)
+            faces = [f for f in faces if not all(past[i] for i in f)]
+            pieces.append((out, faces))
+        return _merge(pieces)
+    return bent
+
+
 def _strip(s, u, o0, o1, z0, z1):
     """経路に沿う角材。内側の面 u から o0〜o1（外向きが正）、高さ z0〜z1"""
     def shape(path, k):
@@ -126,7 +156,7 @@ def _posts(s, u, z0, z1, depth=0.35, half_len=0.28):
             pieces.append(core.box(p.x + n.x, p.y + n.y, (z0 + z1) / 2, half_len * 2, depth, z1 - z0,
                                    rot=math.atan2(d.y, d.x)))
         return _merge(pieces)
-    return shape
+    return _bent(shape, u + 0.5)
 
 
 def _surface(path, profile, s):
@@ -170,14 +200,14 @@ def _segments(s, u, zc):
         pieces = [_surface(p, profile, s) for p in
                   (_piece(path, m + SEG_GAP / 2, m + step - SEG_GAP / 2) for m in marks) if p]
         return _merge(pieces)
-    return shape
+    return _bent(shape, u + 0.5)
 
 
 def _backing(s, u, zc):
     """セグメントの継ぎ目にのぞく暗い下地"""
     def shape(path, k):
         return _surface(path, _arc(u, zc, k, 0.06, math.pi / 2), s)
-    return shape
+    return _bent(shape, u + 0.5)
 
 
 def _chamber(s, u, zc, h):
@@ -193,8 +223,11 @@ def _chamber(s, u, zc, h):
 
 
 def _part(name, width, mat, shape, corridor, **kw):
+    # 道路は分岐の口で、後の経路の部品をタイルの端まで削る（thick は削る幅だけに使う）。内側の面がタイルの端に近く、枝に残るのは
+    # 端の細い切れ端だけで、T字の手前の角にも縦線で出た。線路は枝に長い壁が残るので、部品の厚みのまま
+    thick = max(THICK, core.TILE / 2 - corridor) if width == "lane" else THICK
     return core.Part(name, "bed", width, mat, R.to_edge_shape(shape), "tunwall", tall=True, corridor=corridor,
-                     thick=THICK, corridor_top=CORRIDOR_TOP, **kw)
+                     thick=thick, corridor_top=CORRIDOR_TOP, **kw)
 
 
 def parts(kind, road):
@@ -243,8 +276,9 @@ def register(catalog, profile_of):
                 prof.pop("skin", None)
                 prof.pop("mat_skin", None)
                 R.TRACK_PROFILES[name] = prof
-        name = catalog.tunnel_wall_road(kind)
         src = R.ROAD_PROFILES["wall_road_back"]
         groups = tuple(g for g in src["groups"] if g != "wall") + ("tunwall",)
-        R.ROAD_PROFILES[name] = dict(src, sheet=f"{name}_way", prefix=f"{name}_", wall_sheet=name, groups=groups,
-                                     parts=parts(kind, True), rise=R.CAT_RISE)
+        for shape in (None, "arc", "ell"):  # カーブの形（無しは斜め。幹線道路・高速道路）
+            name = catalog.tunnel_wall_road(kind, shape)
+            R.ROAD_PROFILES[name] = dict(src, sheet=f"{name}_way", prefix=f"{name}_", wall_sheet=name, groups=groups,
+                                         parts=parts(kind, True), rise=R.CAT_RISE, curve=shape)

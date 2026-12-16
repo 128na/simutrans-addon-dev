@@ -255,10 +255,11 @@ EX_WAYS = [_n for _n in BUILT if VALUES[_n]["waytype"] in ("track", "tram_track"
 # 架線つきの壁の way-object（twin を除く）: トロリ線を Y字・三方分岐の走行面に合わせた絵を持つ（壁だけの版は絵が T字・十字と同じなので持たない）。
 # 本体（obj/wayobj.cc）は、way-object の 26 番の絵があると、隣のタイルの way-object の向きから way と同じ条件で ex 画像を選ぶ。
 # 分岐の絵（16 番）が無いとその処理に入らないので、1・2 の 10 枚は T字・十字と同じセルを指す
-# トンネルの内壁の way-object（#688）: 名前 → (道路か, 架線つきか, 旧描画位置か)。値は地上の壁・架線つきの壁と同じ。奥の絵だけで、近い斜めの twin は無い
+# トンネルの内壁の way-object（#688）: 名前 → (道路か, 架線つきか, 旧描画位置か)。値は地上の壁・架線つきの壁と同じ。壁は奥の絵だけで、近い斜めの twin は無い
 TUNNEL_WALLS = {}
 for _k in catalog.TUNNEL_WALL_KINDS:
-    TUNNEL_WALLS[catalog.tunnel_wall_road(_k)] = (True, False, False)
+    for _s in (None, "arc", "ell"):
+        TUNNEL_WALLS[catalog.tunnel_wall_road(_k, _s)] = (True, False, False)
     for _o in (False, True):
         for _c in (False, True):
             TUNNEL_WALLS[catalog.tunnel_wall_rail(_k, _o, _c)] = (False, _c, _o)
@@ -429,7 +430,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
             if not ex:
                 continue
             row, col = EX_CELLS[idx] if donor else cell[("image", PIER_SWITCH[idx])]
-        if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and not tram:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
+        if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and name not in catalog.TUNNEL_WALL_CURVED and not tram:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
             row, col = CURVE_TO_DIAG[idx]
         src = sheet
         if twin:

@@ -575,6 +575,10 @@ ami_tunnel_box_rail_old_catenary
 Rail tunnel inner wall (cut-and-cover, old position, with catenary) (AMI)
 ami_tunnel_box_road
 Road tunnel inner wall (cut-and-cover) (AMI)
+ami_tunnel_box_road_arc
+Road tunnel inner wall (cut-and-cover, arc curve for general road) (AMI)
+ami_tunnel_box_road_ell
+Road tunnel inner wall (cut-and-cover, L-shaped curve for local street) (AMI)
 ami_tunnel_shield_rail
 Rail tunnel inner wall (shield) (AMI)
 ami_tunnel_shield_rail_catenary
@@ -585,6 +589,10 @@ ami_tunnel_shield_rail_old_catenary
 Rail tunnel inner wall (shield, old position, with catenary) (AMI)
 ami_tunnel_shield_road
 Road tunnel inner wall (shield) (AMI)
+ami_tunnel_shield_road_arc
+Road tunnel inner wall (shield, arc curve for general road) (AMI)
+ami_tunnel_shield_road_ell
+Road tunnel inner wall (shield, L-shaped curve for local street) (AMI)
 ami_wall_rail_back
 Track wall (back) (AMI)
 ami_wall_rail_back_catenary

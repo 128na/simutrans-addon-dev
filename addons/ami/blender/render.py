@@ -1142,7 +1142,8 @@ for _name in catalog.ROAD_WALL_CURVED:
 for _v, _name in catalog.ROAD_DIVIDERS.items():
     SHEETS[_name] = _road_target(f"wall_road_{_v}_divider")
 for _k in catalog.TUNNEL_WALL_KINDS:
-    SHEETS[catalog.tunnel_wall_road(_k)] = _road_target(catalog.tunnel_wall_road(_k))
+    for _s in (None, "arc", "ell"):
+        SHEETS[catalog.tunnel_wall_road(_k, _s)] = _road_target(catalog.tunnel_wall_road(_k, _s))
     for _old in (False, True):
         for _cat in (False, True):
             SHEETS[catalog.tunnel_wall_rail(_k, _old, _cat)] = _track_target(catalog.tunnel_wall_rail(_k, _old, _cat))

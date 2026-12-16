@@ -196,8 +196,9 @@ def misc_cells():
             for cat in (False, True):
                 wall = names.tunnel_wall_rail(kind, old, cat)
                 cells.append((wall, line_nut(track.base("single"), wall)))
-        wall = names.tunnel_wall_road(kind)
-        cells.append((wall, line_nut(names.ROADS[0].base("single"), wall)))
+        for shape in (None, "arc", "ell"):
+            wall = names.tunnel_wall_road(kind, shape)
+            cells.append((wall, line_nut(names.ROADS[0].base("single"), wall)))
     return cells
 
 
