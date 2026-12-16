@@ -479,6 +479,82 @@ NO_CLOSE_WAYS = frozenset(NO_CLOSE_WAYS)  # 書き換えられないようにす
 ELEVATED_WAYS = frozenset(ELEVATED_WAYS)
 FRONT_WAYS = frozenset(FRONT_WAYS)
 
+# ---------------------------------------------------------------- 名前から引く種類（#751）
+@dataclass(frozen=True)
+class NameKind:
+    """物の名前から決まる、アイコン（blender/icons.py）と物の一覧（pack/lineup.py）の中身"""
+    way: str  # アイコンの地の色（icons.py の WAY_BG のキー）
+    label: str = None  # 一覧の種類の名前（{wt} は waytype の呼び方）。None は obj と waytype から決める
+    speed: bool = True  # False は一覧の速度の欄を空ける
+    icon: str = None  # アイコンの描き方（icons.py の kind）。None は obj から決める
+    mark: str = None  # アイコンの左上の字
+    elev: bool = False  # アイコンの左下に高架の記号
+
+
+# 唯一の定義: 名前の正規表現（頭から当てる）→ NameKind。上から順に当て、どれにも当たらない名前は失敗する（name_kind）
+NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
+    # 斜張橋に見せる way（#382）: リニアの高架の一覧に出る。左上は本線の「線」「道」。速さ 1
+    ("stayed_rail_", NameKind("maglev", "斜張橋の飾り", speed=False, icon="stayed", mark="線")),
+    ("stayed_road_", NameKind("maglev", "斜張橋の飾り", speed=False, icon="stayed", mark="道")),
+    # 盛土と路面表示の地の色は路面軌道と同じ。一覧の速度の欄は空ける
+    ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372）
+    ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
+    ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
+    ("tram_catenary$", NameKind("tram", "路面軌道の架線")),  # #376。道具は線路の way-object の一覧に出る（本体が tram_track を track として読む）
+    ("tram", NameKind("tram")),
+    ("road_expressway", NameKind("expwy")),
+    ("road_floor_elev(_|$)", NameKind("road", "分岐・合流の床", speed=False, icon="floor", mark="床", elev=True)),
+    ("road_pole_", NameKind("road", "道路の電柱", mark="柱")),  # #662（電化はしない）
+    ("road_", NameKind("road")),
+    # モノレールの電化（#116）。見た目が合うのは、それぞれの方式の way の上
+    ("monorail_suspended_power$", NameKind("monorail", "モノレールの電化（懸垂式用）")),
+    ("monorail_power$", NameKind("monorail", "モノレールの電化（跨座式用）")),
+    # 跨座式と見分ける（#116）。way だけ（懸垂式のトンネル・車庫などは、下の monorail_ の行で obj から呼ぶ）
+    ("monorail_suspended_(elev_)?(front|center|back)$", NameKind("monorail", "懸垂式モノレール")),
+    ("monorail_", NameKind("monorail")),
+    ("canal", NameKind("canal")),
+    ("maglev_guide$", NameKind("maglev", "リニアのガイド（電化）")),  # 超電導のガイド（#371）
+    ("maglev_tube_cover$", NameKind("maglev", "リニアのチューブ")),  # チューブ式のチューブ（#371）。電化しない
+    ("maglev_", NameKind("maglev")),
+    ("narrow_", NameKind("narrow")),
+    # 橋脚: 高架属性の版（#661。下の段の高さに敷く）は「高」で、地上の橋脚の「脚」と分ける
+    ("pier_rail.*_gate$", NameKind("rail", "線路の橋脚", speed=False, icon="pier", mark="門", elev=True)),
+    ("pier_rail.*_elev$", NameKind("rail", "線路の橋脚", speed=False, icon="pier", mark="高", elev=True)),
+    ("pier_rail", NameKind("rail", "線路の橋脚", speed=False, icon="pier", mark="脚", elev=True)),
+    ("pier_road.*_gate$", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="門", elev=True)),
+    ("pier_road.*_elev$", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="高", elev=True)),
+    ("pier_road", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="脚", elev=True)),
+    ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
+    ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
+    ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),
+    ("wall_sidewalk_.*_pole", NameKind("road", "柵つきの電柱", speed=False, mark="柱")),  # #120
+    ("wall_sidewalk_", NameKind("road", "歩道の柵", speed=False)),
+    ("wall_road_clear$", NameKind("road", "{wt}の壁", icon="floor", mark="透")),  # 絵の無い道路の壁（#706）: 絵は置かない
+    ("wall_road_.*_divider$", NameKind("road", "中央分離帯", mark="分")),  # #118
+    ("wall_road_", NameKind("road", "{wt}の壁")),
+    ("wall_rail_", NameKind("rail", "{wt}の壁")),
+    # トンネルの内壁（#688）: 左上に「開」（開削）・「盾」（シールド）
+    ("tunnel_box_rail", NameKind("rail", "{wt}のトンネルの内壁", mark="開")),
+    ("tunnel_box_road", NameKind("road", "{wt}のトンネルの内壁", mark="開")),
+    ("tunnel_shield_rail", NameKind("rail", "{wt}のトンネルの内壁", mark="盾")),
+    ("tunnel_shield_road", NameKind("road", "{wt}のトンネルの内壁", mark="盾")),
+    # 転車台・遷車台（#314）: 道路の way だが線路の色。速さ 65535 は自動で選ばれないための値なので、速度は出さない
+    ("rail_turntable(_|$)", NameKind("rail", "転車台・遷車台", speed=False, icon="turntable", mark="転")),
+    ("rail_", NameKind("rail")),
+    ("sign_", NameKind("road")),  # 道路標識（#122）
+    # 踏切（#111・#117・#663）はアイコンを持たない
+    ("crossing_", NameKind("road")),
+))
+
+
+def name_kind(name):
+    """物の名前 → NameKind。表に無い名前は ValueError"""
+    for pattern, kind in NAME_KINDS:
+        if pattern.match(name):
+            return kind
+    raise ValueError(f"{name}: 名前の種類が分からない。blender/catalog.py の NAME_KINDS に足す")
+
+
 # pak128 以外の大きさ（sheet_settings.PAK_SIZE が 128 でない。#261・#266）の、描き・組む物（#301 で、組む物の表から組まない物の表に裏返した）。
 # 既定は、pak128 の絵（src/<名前>.png）か dat（src/<名前>.dat）がある物は全部 256 でも描き・組む。物を足したときに、ここへ書き足さなくてよい。
 # 256 の絵が合わない物（画素で書いた値を大きさに合わせていない物など）だけを SCALED_EXCLUDED に「名前: 理由」で書く（今は無い）。
