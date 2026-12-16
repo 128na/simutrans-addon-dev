@@ -40,6 +40,7 @@ sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
 import catalog  # noqa: E402
 import donor_dat  # noqa: E402  分岐の追加画像の提供用の dat の名前
+import icon_info  # noqa: E402  札の中身（色の種類と字。Blender を使わない。#767）
 import icons_config  # noqa: E402
 import marking_kinds  # noqa: E402  路面表示の種類ごとの表（アイコンの絵にする形。#352）
 import run_checks  # noqa: E402  対象の引数の確かめ（#573）
@@ -49,7 +50,6 @@ SCALE = R.SCALE  # pak の大きさ（pak128 を 1 とする倍率。sheet_setti
 SRC = os.path.join(_HERE, "..", "src" + R.sheet_settings.SUFFIX)
 CELL = R.CELL
 ICON = 32
-FONT_BDF = os.path.join(_HERE, "icon_font.bdf")  # M+ 10px の使う字だけ。字を足すときはここに足す（docs/objects/icons.md）
 SKIP_DATS = (donor_dat.DONOR_DAT,)
 CFG = icons_config.load(os.environ.get("ICONS_CONFIG", ""))  # None は AMI（#532）
 
@@ -59,15 +59,6 @@ def sheet_path(sheet, suffix=".png"):
     return CFG.file(sheet, suffix) if CFG else os.path.join(SRC, sheet + suffix)
 
 
-# 背景色（左上 → 右下のグラデーション）。種類で決める
-WAY_BG = {"rail": ((0, 196, 96), (0, 112, 56)), "tram": ((214, 160, 0), (140, 92, 0)),
-          "road": ((96, 132, 196), (40, 64, 120)), "expwy": ((70, 90, 190), (24, 30, 96)),
-          "monorail": ((168, 72, 200), (96, 32, 120)),  # モノレール（#113）は紫（色相 285。ほかの waytype と 20 度以上離す。check_icons.py）
-          "canal": ((0, 170, 190), (0, 96, 112)),  # 運河（#114）は青緑（色相 186）
-          "maglev": ((214, 40, 72), (120, 16, 36)),  # リニア（#371）は紅（色相 349。モノレールの 285・路面軌道の 45 から 20 度以上離す）
-          "narrow": ((210, 70, 40), (130, 40, 20))}  # 狭軌（#370）は赤（色相 11。路面軌道 44・モノレール 285 から 20 度以上離す。黄緑は盛土 102 に近い）
-VERSION_MARK = {"single": "単", "back": "後", "center": "中", "front": "前", "twin": "双"}
-UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
 WHITE = (255, 255, 255)
 INK = (10, 10, 10)  # 字と記号の縁取り
 YELLOW = (255, 225, 30)  # 稲妻
@@ -76,23 +67,10 @@ TRANSPARENT = np.array(R.TRANSPARENT)
 PLATE_TOP = 78 * SCALE
 PLATE_H = 14
 PLATE_PAD = 3  # カーソルの札の、中身の左右の余白（等倍の px）
-YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
-DEPOT_LABEL = "庫"  # 車庫のアイコンの左上の字と、カーソルの札（#112）
 NS_STEP = (64 * SCALE, -32 * SCALE)  # 南北の直線で、北の隣のタイルの画面のずれ（pak128 のタイルは幅 128・高さ 64）
 
 
 # ---------------------------------------------------------------- dat を読む
-def read_dat(path):
-    d = {}
-    for line in open(path, encoding="utf8"):
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        k, v = line.split("=", 1)
-        d[k.strip().lower()] = v.strip()
-    return d
-
-
 def ref(v):
     """"sheet.r.c,x,y" や "> sheet.r.c" → (シート, 行, 列)"""
     v = v.lstrip("> ").split(",")[0]
@@ -106,43 +84,11 @@ MARK_PICTURE = {_n: f"image{marking_kinds.KINDS[_k].icon}[0]" for _n, _k in cata
 
 
 def describe(d):
-    """dat から、アイコンの決まりに使う中身を取る"""
-    name, obj = d["name"], d["obj"]
+    """dat から、アイコンの決まりに使う中身を取る（AMI の決まりは icon_info.describe）"""
     if CFG:  # AMI の名前の決まりは使わない。絵の作り方は obj で、四隅の中身は設定で決める
-        kind = {"building": "depot", "bridge": "bridge", "tunnel": "tunnel", "way-object": "wall"}.get(obj, "way")
-        return dict(name=name, kind=kind)  # 四隅・色・下に敷く物は、全部の dat を読んだ後に main が CFG.resolve で足す
-    m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_pole)?$", name)
-    info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
-                old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
-    info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]
-    kind = catalog.name_kind(name)  # 地の色・字など、名前で決まる中身（知らない名前は失敗する。#751）
-    info["way"] = kind.way
-    if obj == "way-object" and not kind.icon:  # 電柱（ami_sidewalk_pole_<版>・柵つきの電柱 #120）などは右下に版
-        info["kind"] = "catenary" if d.get("own_waytype") == "electrified_track" else "wall"
-        info["label"] = kind.mark
-    elif kind.icon == "marking":  # 路面表示（#187）: 左上に catalog.MARK_LABELS の字。速度は出さない。高架版（#664）は下の帯
-        info.update(kind="marking", label=catalog.MARK_LABELS[name], struct="elev" if name in catalog.MARKINGS_ELEV else None)
-        lanes = re.match(r"(?:lane|junction)([46])", catalog.MARKINGS[name])
-        if lanes:  # 4・6 車線用の表示（#543）: 字が同じ物があるので、アイコンだけ右下の札に車線の数（カーソルの札には足さない）
-            info["icon_mark"] = lanes.group(1)
-    elif kind.icon:  # 斜張橋・橋脚・歩道・転車台・盛土・絵の無い床と壁。速度は出さない
-        info.update(kind=kind.icon, label=kind.mark, struct="elev" if kind.elev else None)
-    elif obj == "building" and d.get("type") == "stop":  # 操車場（#115）。速度は無く、左上に「操」
-        info.update(kind="yard", label=YARD_LABEL)
-    elif obj == "building":  # 車庫（#112）。速度は無く、左上に「庫」
-        info.update(kind="depot", label=DEPOT_LABEL)
-    elif obj == "roadsign":  # 道路標識（#122）: 字も札も無く、標識の板を 2 倍にした絵だけ（板の模様で見分ける）
-        info["kind"] = "sign"
-    else:
-        info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
-        info["speed"] = d["topspeed"]
-        # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号
-        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS else "elev" if "_elev_" in name else None
-        info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
-        # 地下の way のトンネル（地下道 #478、FFU #746）: 中の way と絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
-        if obj == "tunnel" and d.get("way") in catalog.UNDERGROUND_WAYS:
-            info["icon_mark"] = UNDER_MARK
-    return info
+        kind = {"building": "depot", "bridge": "bridge", "tunnel": "tunnel", "way-object": "wall"}.get(d["obj"], "way")
+        return dict(name=d["name"], kind=kind)  # 四隅・色・下に敷く物は、全部の dat を読んだ後に main が CFG.resolve で足す
+    return icon_info.describe(d)
 
 
 def picture_keys(d, kind, for_cursor):
@@ -286,33 +232,6 @@ CURVE = {
     "arc": art("###.....", "#####...", "...###..", "....###.", ".....##.", "......##", "......##", "......##"),
     "ell": art("##......", "##......", "##......", "##......", "##......", "##......", "########", "########"),
 }
-_glyphs = {}
-
-
-def glyphs():
-    """FONT_BDF の字 → (点の集まり, 送り幅)。word() は字の外形だけを使い、下をそろえる"""
-    if _glyphs:
-        return _glyphs
-    code = None
-    with open(FONT_BDF, encoding="utf8") as f:
-        lines = iter(f.read().split("\n"))
-    for line in lines:
-        t = line.split()
-        if t[:1] == ["ENCODING"]:
-            code = int(t[1])
-        elif t[:1] == ["DWIDTH"]:
-            advance = int(t[1])
-        elif t[:1] == ["BBX"]:
-            w, h, ox, oy = map(int, t[1:5])
-        elif t[:1] == ["BITMAP"]:
-            points = []
-            for r, row in enumerate(iter(lambda: next(lines).strip(), "ENDCHAR")):
-                bits = bin(int(row, 16))[2:].zfill(len(row) * 4)
-                points += [(ox + c, r - oy - h) for c in range(w) if bits[c] == "1"]
-            _glyphs[chr(code)] = (points, advance)
-    return _glyphs
-
-
 def digit_run(run):
     return shape([(i * 4 + x, y) for i, ch in enumerate(run) for y, r in enumerate(DIGITS[ch].split())
                   for x, c in enumerate(r) if c == "#"])
@@ -336,16 +255,16 @@ def word(body):
     """字の並びの形。2 桁以上の数字は DIGITS、ほかは M+ の字。下をそろえて 1px 空けて並べる。設定の glyphs にある字はそれを使う"""
     parts = []
     own = CFG.glyphs if CFG else {}
-    for run in re.findall(r"\d{2,}|.", body):
+    for run in re.findall(icon_info.WORD_RUNS, body):
         if any(ch in own for ch in run):  # 設定の字を含む並びは 1 字ずつ（設定に無い字は同じ決まりの字）
             parts += [art(*own[ch]) if ch in own else digit_run(ch) for ch in run]
         elif len(run) > 1:
             parts.append(digit_run(run))
-        elif run in glyphs():
-            parts.append(shape(glyphs()[run][0]))
+        elif run in icon_info.glyphs():
+            parts.append(shape(icon_info.glyphs()[run][0]))
         else:
             hint = "設定の glyphs に足す" if CFG else "docs/objects/icons.md の「字を足す」"
-            raise SystemExit(f"[icon] {FONT_BDF} に字が無い: {run}（{hint}）")
+            raise SystemExit(f"[icon] {icon_info.FONT_BDF} に字が無い: {run}（{hint}）")
     height = max(p[2] for p in parts)
     points, x = [], 0
     for pts, w, h in parts:
@@ -369,36 +288,32 @@ def stamp(dst, form, x, y, color=WHITE):
 
 
 # ---------------------------------------------------------------- アイコンとカーソル
-OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻があるときはその左）
-
-
 def make_icon(info, pic):
     """32px のアイコン（RGBA 0〜1）。四隅の意味は固定（docs/objects/icons.md の「アイコンの規格」）"""
     ic = grad(*background(info), ICON, ICON)
     over(ic, pic)
     if CFG:
         return stamp_corners(ic, info["corners"])
-    head = info["speed"] or info["label"]
-    if head:
-        stamp(ic, word(head), 1, 1)
+    parts = icon_info.icon_parts(info)
+    if parts["head"]:
+        stamp(ic, word(parts["head"]), 1, 1)
     right = -1
-    if info["kind"] == "catenary":
+    if parts["bolt"]:
         stamp(ic, BOLT, right, 1, YELLOW)
         right -= BOLT[1] + 2
-    if info["old"]:
-        stamp(ic, word(OLD_MARK), right, 1)
-    if info["struct"]:
-        stamp(ic, STRUCT[info["struct"]], 1, -1)
-    if info["curve"]:
-        stamp(ic, CURVE[info["curve"]], 1, -1)
-    mark = VERSION_MARK[info["version"]] if info["version"] else info.get("icon_mark")
-    if mark:
-        stamp(ic, word(mark), -1, -1)
+    if parts["old"]:
+        stamp(ic, word(icon_info.OLD_MARK), right, 1)
+    if parts["struct"]:
+        stamp(ic, STRUCT[parts["struct"]], 1, -1)
+    if parts["curve"]:
+        stamp(ic, CURVE[parts["curve"]], 1, -1)
+    if parts["mark"]:
+        stamp(ic, word(parts["mark"]), -1, -1)
     return ic
 
 
 def background(info):
-    return (CFG.colors if CFG else WAY_BG)[info["way"]]
+    return (CFG.colors if CFG else icon_info.WAY_BG)[info["way"]]
 
 
 def stamp_corners(ic, corners):
@@ -414,8 +329,7 @@ def stamp_corners(ic, corners):
 def plate_label(info):
     if CFG:
         return "".join(info["corners"]["plate"])
-    mark = VERSION_MARK.get(info["version"], "")
-    return (info["speed"] or info["label"] or "") + mark
+    return icon_info.plate_label(info)
 
 
 def make_cursor(info, pic):
@@ -523,7 +437,7 @@ def main(targets=None, own_only=False):
     for p in CFG.dats() if CFG else sorted(glob.glob(os.path.join(SRC, "*.dat"))):
         if os.path.basename(p) in SKIP_DATS:
             continue
-        d = read_dat(p)
+        d = icon_info.read_dat(p)
         # 大きさの違う pak の dat にはセルの位置がずれて書くので、書く前に止める（SHEET_PAK_SIZE の付け忘れ）
         if CFG and int(d.get("cell_size", CELL)) != CELL:
             raise SystemExit(f"[icon] {p}: cell_size={d['cell_size']} と今のセル {CELL} が違う。SHEET_PAK_SIZE を合わせる")

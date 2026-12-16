@@ -99,6 +99,10 @@ step "路面軌道の版が、256 でつながる奥の辺の上の帯も塗る�
 step "PNG の読み（Pillow と純 Python）の画素が一致するか（blender/check_lib.py --self-test。#744）"
 "$PY" -X utf8 "$AMI/blender/check_lib.py" --self-test
 
+step "アイコン・カーソルの札の中身（色の種類と字）が控え check_icon_cards.txt と同じか（check_icon_cards.py。Blender なし。#767）"
+"$PY" -X utf8 "$AMI/checks/check_icon_cards.py" --self-test
+"$PY" -X utf8 "$AMI/checks/check_icon_cards.py"
+
 step "アイコン・カーソルの参照先（セルの重なり・絵の有無・背景色・同じ絵のアイコン・別のシートの絵・カーソルの offset・icons.py が書いた物か（*.icon_cells.txt と比べる。#330）。check_icons.py）"
 "$PY" -X utf8 "$AMI/checks/check_icons.py"
 "$PY" -X utf8 "$AMI/blender/icons_config.py"  # icons.py をほかのアドオンから使うときの設定の読み（自己テスト。#532）

@@ -8,7 +8,7 @@
 
 ### アイコンの規格（部品と配置。#543・#549）
 
-AMI の全部のアイコンは、次の部品の組み合わせで作る（2026-12-08、ユーザーの決定。#549 の「案A 四隅を固定」）。値は `blender/icons.py`（`make_icon`・`STRUCT`・`BOLT`・`WAY_BG`）にあるもの。名前で決まる地の色の種類と左上の字は `blender/catalog.py` の `NAME_KINDS`（表に無い名前は失敗する）。座標は 32px のアイコンの左上が (0, 0)。256px の pak でもアイコンは 32px。部品を足す・変えるときは、ここも直す。
+AMI の全部のアイコンは、次の部品の組み合わせで作る（2026-12-08、ユーザーの決定。#549 の「案A 四隅を固定」）。値は、形と置く位置が `blender/icons.py`（`make_icon`・`STRUCT`・`BOLT`）、地の色と札の字が `blender/icon_info.py`（`WAY_BG`・`describe`・`icon_parts`。Blender を使わない。#767）にあるもの。名前で決まる地の色の種類と左上の字は `blender/catalog.py` の `NAME_KINDS`（表に無い名前は失敗する）。座標は 32px のアイコンの左上が (0, 0)。256px の pak でもアイコンは 32px。部品を足す・変えるときは、ここも直す。
 
 見分けの役: **絵**が「何の物か」（跨座式と懸垂式、架線と電化の先の軌道を含む）、**四隅の字と記号**が「同じ物の中の違い」。**地の色**は補助（道具のメニューは waytype ごとに分かれるので、同じメニューの中では道路・路面軌道・運河のほかは同じ色）。経緯と比べた案は [#549 の記録](../../../../docs/records/2026-12-08_ami-icon-corners.md)。
 
@@ -88,6 +88,7 @@ M+ の条件（`icon_font.bdf` の頭にも書いてある）:
 - 壁だけの twin（`ami_wall_rail_twin`・`ami_wall_road_twin`）は back の版のシートを借りるので、アイコン・カーソルは back の版のセル（0.0・0.1）を指していて、back と同じ「B」が出ていた。今は back の版のシートの使っていないセル（0.4・1.4。`blender/ami_dat.py` の `TWIN_ICON_CELLS`）に置く
 - 検査: `check.sh` が `check_icons.py` を回す（#97）。icon の 32px が同じ物が無いか（#746。提供用の物 `__ex_donor` は除く）、icon・cursor のセルをほかのキーが指していないか（重なると `icons.py` が書いたときに相手の絵が消えるか、同じアイコンになる）、icon の 32px とカーソルに絵があるか、waytype の違う物どうしでアイコンの背景の色相が 20 度以上離れているか、を見る（組は dat の waytype なので、どちらも `road` の道路と高速道路は比べない）。`icons.py` が dat の参照先に書いたかは、そのセルに絵があるかで見る（提供用の物 `__ex_donor` は `icons.py` が書かず、元の物のセルを使う）。色は `icons.py` の表を読まず、描かれた画素で比べる。別のシートの絵から作った物が、今の絵のシートから作られているかも見る（上の控え。#141）。`cursor=` の offset が同じ dat の絵の offset と同じかも見る（付け忘れ・値違いで置く前のカーソルがずれるのを防ぐ。#287）。意図して共有・借用するもの（提供用の物 `__ex_donor` のセル、橋脚・歩道の背景色）は、`check_icons.py` の `SHARE_SUFFIX`・`BG_BORROW` に理由と一緒に書く
 - 検査の共通の関数（dat の読み・セルの参照・PNG の読み・`offset_of`・セルの digest）は `check_lib.py` に 1 つだけ置く（#303）。各 `check_*.py` はここから import し、同じ物を別々に持たない。
+- 検査: `check.sh` が `check_icon_cards.py` を回す（#767）。全部の物の札の中身（地の色の種類と `WAY_BG` の値・左上・右上・左下・右下・カーソルの札）を、Blender 無しで引いて控え `checks/check_icon_cards.txt` と比べる。`NAME_KINDS` の色や字の誤り、`WAY_BG` に無い色の種類、`icon_font.bdf` に無い字はここで落ちる。物を足した・札を変えたときは `python -X utf8 checks/check_icon_cards.py --update` で控えを書き直し、差分を読んでコミットする
 - 検査: `check.sh` が `check_cells.py` を回す（#241）。dat の絵のキー（`image`・`imageup`・`diagonal`・`frontimage`・`backimage`・`openimage` など）が指すセルを PNG で読み、同じ物の同じ向き・坂の絵が、奥・手前の層とも全部透明なセルを指していないかを見る（icon・cursor は `check_icons.py`）。壁・架線・路面表示の way は、描かない向き・層を意図して空のセルへ向けるので、空のセルを指す絵のキー（層・季節ごと。`backimage[ns]`・`image[ns][1]` など）を物ごとに `check_cells.allow.txt` に控え、控えに無いものが新しく空を指したときと、控えにあるのに空でなくなったときに落ちる。意図して足す・絵を描いて外すときは `python -X utf8 checks/check_cells.py --update` で控えを書き直し、差分を読んでコミットする。PNG は Pillow（CI も手元も `pip install Pillow`）で読み、シートごとに別のプロセスで行う。手元の 24 コアで約 2 秒（#251 の前は純 Python の読みで約 60 秒）。Pillow が無いと純 Python の読みに戻り、数分かかる（結果は同じ）
 - 今の一覧は、前後を並べた `docs/icons_549_all.png`（左が #549 の前、右が後。waytype ごと）。代表は `docs/icons_549_reps.png`、カーソルの札は `docs/icons_549_cursors.png`。`icons_all.png`・`icons_menu_*.png` は #25 のときの見た目
 - ゲームで撮るのは `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/icon_capture.sh`（`work/icons/`。メニューの中の位置はスクリプトの `CURSORS`）

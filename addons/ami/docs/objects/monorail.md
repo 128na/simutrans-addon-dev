@@ -17,7 +17,7 @@
   - つながる: 高架の端の下を平らな地面のままにして、隣のタイルを 1 タイルずつ持ち上げて段差（垂直の壁）の台地にする（`command_x.set_slope` の `all_up_slope` を 2 回）。台地の地面の軌道を高架の端へ敷くと向きがつながる（`ami_monorail_straddle` と pak128 の `Schwebebahn_p_ground` の両方で同じ。[`375_elev_connect_128.png`](../375_elev_connect_128.png)）
   - つながらない: 地面の頂点を上げて作る台地・丘（`grid_raise`）。台地の手前のタイルが坂になり、その上の高架も坂で持ち上がって、台地の高さと合わない
   - ほかに、高架の上から下り坂で始まる橋（pak128 の `Schwebebahn_p_bridge`）を挟んでもつながる。AMI にはモノレールの橋が無い
-- アイコン: 背景は紫（モノレール。`blender/icons.py` の `WAY_BG`）。高架の版は右下に版の字（前・中・後）と左下に高架の記号
+- アイコン: 背景は紫（モノレール。`blender/icon_info.py` の `WAY_BG`）。高架の版は右下に版の字（前・中・後）と左下に高架の記号
 - 値: 150 km/h、地上 30000・600、高架 60000・1200（地上の 2 倍）、トンネル 120000・2400（4 倍）、登場 1900（#110 の一覧。`blender/ami_dat.py` の `VALUES`）
 - pak は `ami_monorail.pak`（`build.py` の `KINDS`。車庫も入る）
 - 角と接続の前後の画像（#375。2026-11-27、OTRPv64、`flat_512_left_v64`、pak128 と pak256。左が直す前）: 直角の曲がり [`375_corners_128.png`](../375_corners_128.png)・[`_256`](../375_corners_256.png)、3 つ・4 つ続く曲がり・T 字と十字の隣・斜めの走りと端 [`375_bends_128.png`](../375_bends_128.png)・[`_256`](../375_bends_256.png)、高架（center）[`375_elevated_128.png`](../375_elevated_128.png)・[`_256`](../375_elevated_256.png)。直した後の高架の front・back と降雪側 [`375_corner_front_back_snow_128.png`](../375_corner_front_back_snow_128.png)、sw・ne・se の電化 [`375_power_128.png`](../375_power_128.png)、車両の走る所 [`375_vehicle_256.png`](../375_vehicle_256.png)、1 段・2 段の坂 [`375_slopes_128.png`](../375_slopes_128.png)、トンネルの口（256） [`375_tunnel_256.png`](../375_tunnel_256.png)。256 の直角の角の外側には、幅 1px の端面が残る
