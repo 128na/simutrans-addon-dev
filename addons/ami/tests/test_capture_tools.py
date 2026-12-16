@@ -6,7 +6,7 @@ import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ingame"))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ingame"))  # 末尾に足す。先頭だと ingame/catalog.py が blender/catalog.py を隠す
 import mcp_result  # noqa: E402
 
 try:

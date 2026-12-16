@@ -121,7 +121,7 @@ run_nut() { # 秒 スクリプト
 ticks() { run_nut 30 'return world.get_time().ticks;'; }
 # 敷いた直後の建物・駅は、本体が 5000 ticks のあいだ工事中の敷地の絵を出す（obj/gebaeude.cc の sync_step）。終わるまで待つ（#729）
 wait_built() {
-  local t0 now end=$((SECONDS + ${WAIT_TIMEOUT:-120}))
+  local t0 now end=$((SECONDS + 120))
   t0=$(ticks) && [[ $t0 =~ ^[0-9]+$ ]] || { echo "[ba] ticks が読めない: $t0" >&2; return 1; }
   while [ "$SECONDS" -lt "$end" ]; do
     now=$(ticks) && [[ $now =~ ^[0-9]+$ ]] || { echo "[ba] ticks が読めない: $now" >&2; return 1; }
