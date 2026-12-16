@@ -197,6 +197,8 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
     for i, path in enumerate(paths):
         for part in parts:
             part = swaps_of[i].get(part.name, part)
+            if part.junction is not None and len(paths) > 1:
+                part = part.junction
             if part.where in ("tile", "line") or part.group not in groups or (part.where == "end" and not ends)                     or (part.ground and not slope):
                 continue
             geo = part.shape(path, widths_of[i].get(part.width, 1.0))
@@ -255,7 +257,8 @@ def _place(ob, part, i, paths, widths, moves, widths_of=None):
         kj = lambda j: (widths_of[j] if widths_of else widths).get(part.width, 1.0)
         narrow = lambda j: part.corridor * kj(j) - 0.02
         wide = lambda j: (part.corridor + (part.thick or WALL_W)) * kj(j) + 0.02
-        band = lambda w: [(-w, -1.0), (w, -1.0), (w, 3.0), (-w, 3.0)]
+        top = part.corridor_top
+        band = lambda w: [(-w, -1.0), (w, -1.0), (w, top), (-w, top)]
         others = [j for j in range(len(paths)) if j != i]
         if mixed and part.tall:
             # 壁は、ほかの経路のうちタイルの中でこの壁の側にあるものの通り道でだけ削る。斜めの部分の経路はタイルの外へ長く
@@ -268,7 +271,7 @@ def _place(ob, part, i, paths, widths, moves, widths_of=None):
             # 経路の中心線の凸包（タイルの中）も削る。直線と斜めの部分の間（道床の凸包で埋めた所）に、直線の壁の切れ端が残った
             hull = _centre_hull(paths)
             if len(hull) >= 3:
-                geo.append([prism(hull, -1.0, 3.0)])
+                geo.append([prism(hull, -1.0, top)])
         for g in geo:
             cutter = mesh_object("corridor", *merge(g), make_material(part.material, part.name))
             recalc_normals(cutter)

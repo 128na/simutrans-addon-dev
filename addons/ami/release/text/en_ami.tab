@@ -565,6 +565,26 @@ ami_tram_depot
 Tram depot (AMI)
 ami_tram_stone
 Tram track, stone setts (AMI)
+ami_tunnel_box_rail
+Rail tunnel inner wall (cut-and-cover) (AMI)
+ami_tunnel_box_rail_catenary
+Rail tunnel inner wall (cut-and-cover, with catenary) (AMI)
+ami_tunnel_box_rail_old
+Rail tunnel inner wall (cut-and-cover, old position) (AMI)
+ami_tunnel_box_rail_old_catenary
+Rail tunnel inner wall (cut-and-cover, old position, with catenary) (AMI)
+ami_tunnel_box_road
+Road tunnel inner wall (cut-and-cover) (AMI)
+ami_tunnel_shield_rail
+Rail tunnel inner wall (shield) (AMI)
+ami_tunnel_shield_rail_catenary
+Rail tunnel inner wall (shield, with catenary) (AMI)
+ami_tunnel_shield_rail_old
+Rail tunnel inner wall (shield, old position) (AMI)
+ami_tunnel_shield_rail_old_catenary
+Rail tunnel inner wall (shield, old position, with catenary) (AMI)
+ami_tunnel_shield_road
+Road tunnel inner wall (shield) (AMI)
 ami_wall_rail_back
 Track wall (back) (AMI)
 ami_wall_rail_back_catenary

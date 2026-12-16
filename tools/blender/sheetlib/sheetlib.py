@@ -189,7 +189,7 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
         # 雪の絵は路面の板を内で切り、切り口の縦の面（影の色の暗い 1 行になる）を雪の板で隠す（snow_recess と同じ。#360）
         paved = (paved, paved - (ROAD_SNOW_ASPHALT_RECESS if "snow" in groups else 0.0))
     main = groups if wear_paths is None else tuple(g for g in groups if g != "weathering")
-    obs = assemble(ROAD_PARTS, paths, datums, slope, clip, widths, div, main, ends,
+    obs = assemble(ROAD_PARTS + tuple(prof.get("parts", ())), paths, datums, slope, clip, widths, div, main, ends,
                    skin=skin, tile=tile, half=half, half_over=half_over, paved=paved,
                    **({} if tall_pad is None else {"tall_pad": tall_pad}))
     if wear_paths is not None and "weathering" in groups:
@@ -777,7 +777,7 @@ def _road_sheet(style="street"):
             lower = 0
         if wall_sheet and any(ob.get("tall") for ob in obs):
             # 壁を way-object に分ける版: 本体（壁なし）は way のシート、壁は way-object のシート（夏の絵だけ）へ
-            body_path, wback, wfront = render_layers(cname, obs, True, exits_of(name), slope, ROAD_CY, 0, WALL_RISE, solid, lower,
+            body_path, wback, wfront = render_layers(cname, obs, True, exits_of(name), slope, ROAD_CY, 0, prof.get("rise", WALL_RISE), solid, lower,
                                                      side=side, separate=True, tall_layers=row0 == 0 and write_walls,
                                                      frame=near_frame(name, paths))
             cells[(pos[0] + row0, pos[1])] = body_path

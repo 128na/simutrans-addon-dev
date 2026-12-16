@@ -55,6 +55,7 @@ import run_checks  # noqa: E402  対象の引数の確かめ（#573）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
 from sheet_dims import UNIT_M, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
+import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
 
@@ -935,6 +936,10 @@ R.check_profile_keys()  # 登録した描き分けのキーの綴り違いは、
 # 基盤の版の対象は、way のシートと壁の way-object のシートを 1 つのプロセスで描く
 
 
+# トンネルの内壁の way-object（#688。tunnel_walls.py）: 壁・道路の壁の描き分けを写すので、その登録の後に
+tunnel_walls.register(catalog, _p)
+
+
 def _track_target(profile):
     return lambda: R.track_sheet(profile)
 
@@ -1136,6 +1141,11 @@ for _name in catalog.ROAD_WALL_CURVED:
     SHEETS[_name] = _road_target("wall_road_" + _name[len("ami_wall_road_"):])
 for _v, _name in catalog.ROAD_DIVIDERS.items():
     SHEETS[_name] = _road_target(f"wall_road_{_v}_divider")
+for _k in catalog.TUNNEL_WALL_KINDS:
+    SHEETS[catalog.tunnel_wall_road(_k)] = _road_target(catalog.tunnel_wall_road(_k))
+    for _old in (False, True):
+        for _cat in (False, True):
+            SHEETS[catalog.tunnel_wall_rail(_k, _old, _cat)] = _track_target(catalog.tunnel_wall_rail(_k, _old, _cat))
 for _r in catalog.ROADS:
     for _v in _r.variants:
         SHEETS[_r.base(_v)] = _road_target(_p(_r.base(_v)))

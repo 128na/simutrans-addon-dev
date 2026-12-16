@@ -40,8 +40,8 @@ TRACK_PROFILE_KEYS = frozenset("""
 
 ROAD_PROFILE_KEYS = frozenset("""
     bake_walls band base_mat body_d body_inset body_mat bridge center corner_arcs curve curve_cells drive_left edge_line elev_body elevated ex_switches
-    expressway front_row groups label lane_line lower mat_skin median_near only open_cross open_tee paved_edge pier_box piers prefix priority_cross
-    road_curb sheet skin snow_recess snow_skin solid starts style switch_diag switch_ruts switches wall_label wall_only wall_sheet walls write_walls""".split())
+    expressway front_row groups label lane_line lower mat_skin median_near only open_cross open_tee parts paved_edge pier_box piers prefix priority_cross
+    rise road_curb sheet skin snow_recess snow_skin solid starts style switch_diag switch_ruts switches wall_label wall_only wall_sheet walls write_walls""".split())
 
 
 def check_profile_keys():
@@ -687,6 +687,8 @@ class Part:
     thin: bool = False      # 1px ほどの細い部品。高さのある部品の層で、半透明の画素を THIN_ALPHA 以上なら残す（架線の線。render_layers）
     widen: bool = False     # 斜めのタイルで角の先まで切り残し（WIDEN_PAD。assemble）、高さのある部品の層で持ち分を左右へ 1 列広げて描く
                             # （タイルの角をまたいで隣の斜めのタイルとつながる架線の梁。render_layers）
+    junction: object = None  # 経路が 2 本以上のセル（分岐・十字）で、この部品の代わりに使う Part（無ければそのまま）
+    corridor_top: float = 3.0  # corridor で削る型の上端の高さ。これより高い部品では、部品より上にする
 
 
 def layout_material(name):

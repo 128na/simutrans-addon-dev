@@ -102,7 +102,7 @@ WALL_TRACK_OLD = Track(WALL_TRACK.key + OLD)  # 旧用の壁・架線のシー�
 def catenary_track(name):
     """架線・電化のアイコンで、下に見せる軌道の物の名前（#549）。無ければ None（近い斜めの twin は架線が斜めなので、直線の軌道を重ねない）。
     blender/icons.py と check_icons.py が使う"""
-    if name.startswith("ami_wall_rail_") and name.endswith("_catenary") and not name.endswith("_twin_catenary"):
+    if name.startswith(("ami_wall_rail_", "ami_tunnel_")) and name.endswith("_catenary") and not name.endswith("_twin_catenary"):
         return "ami_rail_ballast_old" if is_old(name) else "ami_rail_ballast"
     return {"ami_tram_catenary": "ami_tram", "ami_monorail_power": "ami_monorail_straddle",
             "ami_monorail_suspended_power": "ami_monorail_suspended_center", "ami_maglev_guide": "ami_maglev_beam"}.get(name)
@@ -110,12 +110,25 @@ def catenary_track(name):
 
 def is_old(name):
     """名前（way・way-object・シート）が旧描画位置の物か。ami_rail_<種類>_old…・ami_wall_rail_old_…・ami_pier_rail_old…"""
-    return re.match(r"(rail_[a-z]+_old(_|$)|wall_rail_old_|pier_rail_old)", name[len(PREFIX):]) is not None
+    return re.match(r"(rail_[a-z]+_old(_|$)|wall_rail_old_|pier_rail_old|tunnel_[a-z]+_rail_old)", name[len(PREFIX):]) is not None
 
 
 def wall_rail(variant, old=False):
     """線路の壁の way-object の名前（ami_wall_rail_<版>。旧は ami_wall_rail_old_<版>）"""
     return f"{PREFIX}wall_rail_{'old_' if old else ''}{variant}"
+
+
+TUNNEL_WALL_KINDS = ("box", "shield")  # トンネルの内壁の way-object の形（開削・シールド。#688）
+
+
+def tunnel_wall_rail(kind, old=False, catenary=False):
+    """線路のトンネルの内壁の way-object の名前（ami_tunnel_<形>_rail。旧の描画位置は _old、架線つきは _catenary）"""
+    return f"{PREFIX}tunnel_{kind}_rail{'_old' if old else ''}{'_catenary' if catenary else ''}"
+
+
+def tunnel_wall_road(kind):
+    """道路のトンネルの内壁の way-object の名前（ami_tunnel_<形>_road）"""
+    return f"{PREFIX}tunnel_{kind}_road"
 
 
 def pier_rail(gate=False, old=False, elev=False):

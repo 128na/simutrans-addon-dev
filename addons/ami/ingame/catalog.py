@@ -190,6 +190,14 @@ def misc_cells():
         cells.append((tunnel, UNDERGROUND_NUT % {"tunnel": tunnel, "way": way, "rail": names.RAIL_BALLAST.way, "road": names.ROADS[0].way}))
     for n in names.ELEV_PIERS:  # 高架属性の橋脚（#661）。棚の並びを変えないため後ろに置く。真下の地上の橋脚を敷き、その上に立てる
         cells.append((n, 'line(wy("%s"), null, 10, 0, null); line(wy("%s"), null, 10, 0, null);' % (names.ELEV_PIERS[n], n)))
+    # トンネルの内壁（#688）: 地上の way に敷いて並べる（地下表示の見本は work/ で撮る）。棚の並びを変えないため後ろに置く
+    for kind in names.TUNNEL_WALL_KINDS:
+        for old, track in ((False, names.RAIL_BALLAST), (True, next(t for t in names.OLD_TRACKS if t.key == names.RAIL_BALLAST.key + names.OLD))):
+            for cat in (False, True):
+                wall = names.tunnel_wall_rail(kind, old, cat)
+                cells.append((wall, line_nut(track.base("single"), wall)))
+        wall = names.tunnel_wall_road(kind)
+        cells.append((wall, line_nut(names.ROADS[0].base("single"), wall)))
     return cells
 
 

@@ -112,6 +112,10 @@
   費用・維持費は生活道路・一般道路・幹線道路・高速道路の順。登場年は道路と同じ（壁と橋脚は 1900）
 - 描く対象: `ami_wall_road_<版>`・`<道路>_base_<版>`・`<道路>_elev_<版>`・`<道路>_bridge`・`<道路>_tunnel`・`ami_pier_road`（`blender/render.py`）。`ami_wall_road_twin` は `back`・`front` のシートを指す
 
+## トンネルの内壁（#688）
+
+道路にも `ami_tunnel_box_road`・`ami_tunnel_shield_road` がある。作りと制限は線路と同じ（[「トンネルの内壁の作り」](rail.md)）。
+
 ## 道路の ex 画像（#210）
 
 道路 4 種（`ami_road_local`・`_general`・`_trunk`・`_expressway`）の通常・基盤・高架の way（24 個）に、線路と同じ ex 画像（26〜29 番の Y字分岐、31〜34 番の三方分岐。30・35 番は通常の十字）を入れた。壁の way-object・橋・トンネル・橋脚は入れない（壁は通常の T字・十字と同じで、橋・トンネルは分岐の絵を持たない）。本体（v64）が道路でも線路と同じ決めで ex 画像を選ぶことは、reference の 9.4。
