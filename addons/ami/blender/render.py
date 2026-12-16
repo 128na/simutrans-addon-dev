@@ -748,7 +748,7 @@ for _w, (_parts, _top, _snow) in _MAG_BEAMS.items():
     for _v in catalog.MAGLEV_ELEV_VARIANTS:
         _n = catalog.maglev_elev(_w, _v)
         R.TRACK_PROFILES[_p(_n)] = dict(
-            R.TRACK_PROFILES[_p(_w)], sheet=_n, track_parts=_parts(_z), cell_fills=R.monorail_pier_fills(_v, _z, R.beam_end_supports),
+            R.TRACK_PROFILES[_p(_w)], sheet=_n, track_parts=_parts(_z), cell_fills=R.monorail_pier_fills(_v, _z, R.beam_pier_paths),
             lower=MONORAIL_ELEV_LOWER, band="elevated", badge=_v[0].upper(), **_way_flags(_n))
 
 # ---------------------------------------------------------------- モノレール・リニアの行き止まりの車止め（#685）
