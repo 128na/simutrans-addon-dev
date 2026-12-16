@@ -127,6 +127,43 @@ class SharedSheetTest(unittest.TestCase):
                 self.assertEqual(sorted(got), sorted(full), n)
 
 
+class SamePictureTest(unittest.TestCase):
+    """同じ絵のアイコンの検査（#746）。画素が同じ別の物だけが落ち、提供用の物（__ex_donor）は落ちない"""
+
+    def lines(self, colors):
+        """colors: [(物の名前, 行, 色)]。行ごとの色のシートを作り、検査の「アイコンの絵が同じ」の行を返す"""
+        rows = {row: color for _, row, color in colors}
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = b"".join((bytes([0]) + bytes(rows[r]) * CELL) * CELL for r in sorted(rows))
+
+            def chunk(typ, body):
+                return struct.pack(">I", len(body)) + typ + body + struct.pack(">I", zlib.crc32(typ + body))
+
+            with open(os.path.join(tmp, "s.png"), "wb") as f:
+                f.write(bytes([0x89]) + b"PNG" + bytes([13, 10, 26, 10])
+                        + chunk(b"IHDR", struct.pack(">IIBBBBB", CELL, len(rows) * CELL, 8, 2, 0, 0, 0))
+                        + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+            for name, row, _ in colors:
+                with open(os.path.join(tmp, name + ".dat"), "w", encoding="utf8") as f:
+                    f.write(f"obj=way\nname={name}\nwaytype=road\nicon=> s.{row}.0\n")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                check_icons.main(tmp)
+        return [x for x in buf.getvalue().splitlines() if x.startswith("アイコンの絵が同じ")]
+
+    def test_same_pixels_of_different_objects_fail(self):
+        got = self.lines([("a", 0, (200, 50, 50)), ("b", 1, (200, 50, 50))])
+        self.assertEqual(len(got), 1)
+        self.assertIn("a・b", got[0])
+
+    def test_different_pixels_pass(self):
+        self.assertEqual(self.lines([("a", 0, (200, 50, 50)), ("b", 1, (200, 50, 51))]), [])
+
+    def test_donor_of_the_same_object_passes(self):
+        donor = "a" + check_icons.SHARE_SUFFIX
+        self.assertEqual(self.lines([("a", 0, (200, 50, 50)), (donor, 0, (200, 50, 50))]), [])
+
+
 class CliTest(unittest.TestCase):
     def test_bad_shard_is_rejected(self):
         for bad in ("0/3", "4/3", "x", "1/0"):

@@ -347,7 +347,7 @@ def pick_units(all_objs, shard, only):
 
 
 def main(src, shard=None, only=None, cross=False):
-    """shard・only で分けると、その単位（dat）の物だけを検査する。全体にまたがる検査（背景色の組・dat に無い物の控えの行・
+    """shard・only で分けると、その単位（dat）の物だけを検査する。全体にまたがる検査（背景色の組・同じ絵のアイコン・dat に無い物の控えの行・
     飛ばした物の数）は、分けた流しでは見ず、cross=True（--cross）の流しだけが見る。分けた流しと --cross の流しの結果を合わせると、
     引数なしで 1 本で流した結果と同じになる（引数なしは全部）"""
     all_objs = read_dats(src)
@@ -523,7 +523,7 @@ if __name__ == "__main__":
                          "全体にまたがる検査は見ない（--cross）")
     ap.add_argument("--only", nargs="+", metavar="名前", help="dat の名前（対象）か物の名前で、検査する物を絞る（--shard との共通部分）")
     ap.add_argument("--cross", action="store_true",
-                    help="全体にまたがる検査（アイコンの背景色の組・dat に無い物の控えの行・飛ばした物の数）も見る。"
+                    help="全体にまたがる検査（アイコンの背景色の組・同じ絵のアイコン・dat に無い物の控えの行・飛ばした物の数）も見る。"
                          "--shard・--only が無ければ、これだけを見る。分けた流しは全体の検査を見ないので、全部をそろえるなら --cross を 1 本足す")
     args = ap.parse_args()
     sys.exit(main(args.src, shard=args.shard, only=args.only, cross=args.cross))
