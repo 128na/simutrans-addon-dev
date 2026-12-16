@@ -21,6 +21,7 @@ fi
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1  # アドオンのディレクトリ（work/ と相対のパスはここから）
 WORK="work/game/$PORT"
+source "$INGAME/nut_lib.sh"
 source "$INGAME/game_lib.sh"  # 起動・停止・MCP のコマンド M（#243）
 GAME_TAG=game
 
@@ -70,7 +71,7 @@ case "$MODE" in
 esac
 case "$MODE" in
   STOP) game_stop; echo "[game] stopped"; exit 0 ;;
-  RUN) echo "$($M --run-squirrel "$(script_of "${NUT:?NUT を指定する}")" --timeout 300)"; exit 0 ;;
+  RUN) echo "$($M --run-squirrel "$(script_of "${NUT:?NUT を指定する}" | guard_nut)" --timeout 300)"; exit 0 ;;
   CAPTURE)
     OUT=${OUT:-work/game_shots}; ZOOM=${ZOOM:-3}; mkdir -p "$OUT"
     for spot in ${SPOTS:?SPOTS を指定する}; do
@@ -84,5 +85,5 @@ esac
 
 PAK=${PAK:-dist/ami.pak}
 game_start "$PAK=ami.pak" ${EXTRA_PAKS:-} || exit 1
-[ -n "$NUT" ] && echo "$($M --run-squirrel "$(script_of "$NUT")" --timeout 300)"
+[ -n "$NUT" ] && echo "$($M --run-squirrel "$(script_of "$NUT" | guard_nut)" --timeout 300)"
 exit 0

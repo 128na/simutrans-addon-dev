@@ -9,6 +9,7 @@ case $KIND in
   *) echo "waytype_sample.sh の引数は narrow・maglev・monorail・stayed: $KIND" >&2; exit 1 ;;
 esac
 PORT=${PORT:?PORT を指定する}
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/${KIND}_game/$PORT"
 OX=20; OY=20
@@ -26,7 +27,7 @@ esac
 
 if [ "$STOP" = 1 ]; then game_stop; echo "[$KIND] stopped"; exit 0; fi
 
-run_nut() { $M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "ingame/$KIND.nut")" --timeout 300; }
+run_nut() { $M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "ingame/$KIND.nut" | guard_nut)" --timeout 300; }
 
 if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then run_nut; exit 0; fi
 

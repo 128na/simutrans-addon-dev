@@ -151,6 +151,15 @@ for n in scenic_sample turntable_vehicle_sample marking_sample ex_sample under_t
   if is_single_origin_nut "$AMI/ingame/$n.nut"; then echo "$n.nut を原点 1 つの見本と誤って読んだ" >&2; exit 1; fi
 done
 
+step "見本の nut の無い名前の見張り（ingame/nut_lib.sh の guard_nut の置き換え。#737）"
+guarded=$(printf '%s\n' 'local OX = 20;' 'local a = [way_desc_x("a"), wayobj_desc_x("b"), bridge_desc_x("c"), sign_desc_x("d")];' \
+  'foreach (w in way_desc_x.get_available_ways(wt_rail, st_flat)) {}' | guard_nut)
+for want in 'local OX = 20;' 'local a = [ami_way("a"), ami_wayobj("b"), ami_bridge("c"), ami_sign("d")];' \
+  'foreach (w in way_desc_x.get_available_ways(wt_rail, st_flat)) {}' 'try {' 'if (ami_missing.len() == 0) throw ami_error;'; do
+  grep -qxF "$want" <<< "$guarded" || { echo "guard_nut の出力に無い行: $want" >&2; exit 1; }
+done
+grep -qF 'local s = "missing\n' <<< "$guarded" || { echo "guard_nut の失敗の返り値が missing で始まらない（ok・check だと sample_parallel.sh が成功にする）" >&2; exit 1; }
+
 step "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）"
 "$PY" -X utf8 "$AMI/checks/check_embankment.py"
 

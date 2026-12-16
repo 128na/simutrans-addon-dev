@@ -8,6 +8,7 @@
 #   PORT=47320 STOP=1 bash ingame/tram_catenary.sh                              … 閉じて写しを消す
 # PAK で AMI の pak を替えられる
 PORT=${PORT:?PORT を指定する}
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/tram_cat_game/$PORT"
 OUT=${OUT:-work/tram_cat/shots}
@@ -71,4 +72,4 @@ fi
 PAK=${PAK:-dist/ami.pak}
 GAME_TAG=tram_cat
 game_start "$PAK=ami.pak" || exit 1
-$M --run-squirrel "$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${NUT:-ingame/tram_catenary.nut}")" --timeout 300
+$M --run-squirrel "$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${NUT:-ingame/tram_catenary.nut}" | guard_nut)" --timeout 300

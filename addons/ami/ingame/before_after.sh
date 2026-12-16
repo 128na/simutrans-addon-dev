@@ -52,6 +52,7 @@ if [ "$STOP" != 1 ]; then rm -f "$OUT/.names" "$OUT/.failed" "$OUT/layouts.log" 
 SAVE=${SAVE:-ami_catalog}; ZOOM=${ZOOM:-3}  # カタログの保存データ（GAME_DIR/save/ami_catalog.sve。作り方は README の「カタログ」）
 PAKS=${PAKS:-"ami.pak ami_rail_old.pak"}
 W="work/ba_game/$PORT"; WORK=$W
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"  # 起動・停止・MCP のコマンド M（#243）
 GAME_TAG=ba
 
@@ -148,10 +149,12 @@ if [ -n "$LAYOUTS_FILE" ]; then
     for k in OX OY; do grep -q "^local $k = " "$nut" || echo "[ba] 警告: $nut に local $k の行が無い（置き換わらない）"; done
     seds=(-e "s/^local SNOW = .*;/local SNOW = $snow;/" -e "s/^local OX = .*;/local OX = $ox;/" -e "s/^local OY = .*;/local OY = $oy;/")
     for kv in $extra; do grep -q "^local ${kv%%=*} = " "$nut" || echo "[ba] 警告: $nut に local ${kv%%=*} の行が無い（置き換わらない）"; seds+=(-e "s/^local ${kv%%=*} = .*;/local ${kv%%=*} = ${kv#*=};/"); done
-    sed -e 's/\r$//' "$nut" | sed "${seds[@]}" | sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' > "$W/run.nut"
+    sed -e 's/\r$//' "$nut" | sed "${seds[@]}" | sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' | guard_nut > "$W/run.nut"
     echo "[ba] layout $nut ($ox,$oy)" | tee -a "$OUT/layouts.log"
-    run_nut 280 "$(cat "$W/run.nut")" | tee -a "$OUT/layouts.log"
-    [ "${PIPESTATUS[0]}" = 0 ] || echo "layout:$nut($ox,$oy)" >> "$OUT/.failed"
+    r=$(run_nut 280 "$(cat "$W/run.nut")"); s=$?
+    echo "$r" | tee -a "$OUT/layouts.log"
+    # 無い名前で止まった返り値（先頭の行が missing。guard_nut）も失敗にする
+    { [ "$s" = 0 ] && [ "${r%%$'\n'*}" != missing ]; } || echo "layout:$nut($ox,$oy)" >> "$OUT/.failed"
   done
   wait_built || { echo "[ba] 工事中の絵が消えるのを待てなかった（ゲームの時間が進まないか、MCP が応えない）" >&2; echo "wait_built" >> "$OUT/.failed"; }
 fi
