@@ -249,7 +249,7 @@ def roundabout():
         ("道路を敷く", "中心を空けた 3×3 の輪と、腕（0〜4 本。図は 3 本）。中心には道路を敷かない", [road]),
         ("輪と腕の根元", "「環」を輪に引き、腕へは辺の中央から 1 マスだけ引く（腕の無い辺の × は手順 3 で閉じる）", [mark]),
         ("中心の島", "中心のマスに「環」を 1 マス敷く", [center]),
-        ("腕の無い辺", "辺の中央から外へ「無」を引く。外に出る 1 マスの × は残してよい", [closed])]))
+        ("腕の無い辺", "辺の中央から外へ「無」を引く。外の 1 マスの × は残す（消すと閉じた絵も消える）", [closed])]))
 
 
 # ---- 6 車線の曲がり（輪の外周 (4..12)。#716。ingame/marking_curve_sample.nut の L6 と同じ名前の並び） ----
@@ -300,9 +300,9 @@ def expwy_elev():
 
     road, pier, floor, a, b, link, relay = parts(False)
     todo = [("高架を敷く", "図は東行き。本線 2 本とランプは高架の高速道路、本線の下に橋脚", [road, pier], lay([road, pier])),
-            ("床を敷く", "ランプの列の、道路の無いマス（テーパーと平行）に「床」を引く（絵は無い）", [floor], lay([floor])),
+            ("床を敷く", "ランプの列の道路の無いマス（テーパーと平行）に、道路のメニューの「床」を引く（絵は無い）", [floor], lay([floor])),
             ("本線の列", "テーパーから分かれ目まで、本線の列に引く（3 マス）", [a], lay_high([a])),
-            ("ランプの列", "同じ 3 マスを、ランプの列に高架用の「岐」で引く", [b], lay_high([b])),
+            ("ランプの列", "同じ 3 マスを、ランプの列に高架用（高架の印つき）の「岐」で引く（途中の × は後の手順で消える）", [b], lay_high([b])),
             ("横につなぐ", "平行部分と分かれ目の 2 マスを、本線の列とランプの列の間で 1 マスずつ引く", [link], lay_high([link])),
             ("本線を敷き直す", "印のマスを 1 マスずつ敷く（Ctrl を押しながら、同じマスを 2 回クリック）", [relay], lay_high([relay]))]
     panels, state = [], []
@@ -310,9 +310,10 @@ def expwy_elev():
         state = state + lines
         panels.append(Panel("手順 %d　%s" % (i, title), text, state, tools, arrows=i > 0))
     panels.append(Panel("完成", "絵の無い「床」は画面では見えない", state))
+    panels[0].notes = [(f0 + i, 5.5, H, t) for i, t in enumerate(("テーパー", "平行", "分かれ目"))] + [(f0 - 1, 11, H, "進む向き ↘")]
     road, pier, floor, a, b, link, relay = parts(True)
     merged = lay([road, pier, floor]) + lay_high([a, b, link, relay])
-    panels.append(Panel("合流の完成", "合流は分かれ目が先・テーパーが後。「合」と高架用の「流」を同じ順で引く", merged))
+    panels.append(Panel("合流の完成", "合流は分かれ目が先。床は分かれ目の次の 2 マス、横つなぎは分かれ目と平行。道具は「合」と高架用の「流」", merged))
     return Guide("expwy_elevated", "高架の分岐と合流", (7, 7), (7, 7), (1280, 560), panels)  # 「床」の名前が長いので幅を広げる
 
 
