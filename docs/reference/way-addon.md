@@ -292,8 +292,17 @@ AMI の動作検証は `flat_1024_left_3.sve`（検証用のフォルダ `addon_
   - 本体の根拠（2026-12-10、手元の `simutrans/` の `5505075fd` を読んだ）: `descriptor/writer/building_writer.cc:119`（`noconstruction` → `FLAG_NO_PIT`）、`obj/gebaeude.cc:295`（`set_tile` で工事中にする。差し替えは `:222`・`:378` から工事中なしで呼ぶ）・`:424-433`（`sync_step` が 5000 tick で終える）・`:1140`（`rdwr` は建てた時刻を保存する）、`simintr.cc:109`（tick の進み方）、`simworld.cc:7155-7156`（一時停止はタイマーを止める）・`:7257-7259`（倍率の下限 1）。
 - ゲーム: GDI 版は窓を作った後に `ShowWindow(hwnd, SW_SHOW)` を呼び（`sys/simsys_w.cc` の `create_window`）、起動する側の `STARTUPINFO`（`STARTF_USESHOWWINDOW`）の `wShowWindow` がこれを置き換える。`7`（`SW_SHOWMINNOACTIVE`）は最小化して最前面を奪わない（起動の役は `addons/ami/ingame/launch_min.py`）。`4`（`SW_SHOWNOACTIVATE`）は奪わないが手前に重なる（小さい試し窓で確認）。指定なしは、Claude の Bash ツール（Git Bash）から流した Python の `subprocess.Popen` では、窓が出た直後に最前面を奪った。指定なしで奪うかは起動元で変わる（AMI でも、Claude の Bash ツールから `sample_parallel.sh` を流して `./exe &` で 4 台を画面に出した起動は、一度も最前面にならなかった。pak256 の作業では、裏の Git Bash からは奪わず、PowerShell からは奪った）ので、前後を比べる測定は起動元をそろえて書く（OTRP v64、Windows 11、2026-12-12、#654）
 - ゲーム: 最小化で起動しても MCP と `capture_screen`（内部の画面バッファを読む。`display_snapshot_png`）は使え、ゲームの時間も等速で進む（10.26 秒で `ticks` が 10253 増えた）。`-screensize` を付けないときの大きさは起動のしかたに関係なく 704x560（`simmain.cc`）で、最小化した窓を `SW_SHOWNOACTIVATE` で戻してもこの大きさと撮影の大きさは変わらなかった（2026-12-12、#654）
+- ゲーム: 敷くスクリプトが返った時点で駅（`noconstruction=1` の無い建物）はあるが、上の 5000 tick のあいだは撮影に敷地の穴の絵で写る（駅を建てた直後と約 3,300 tick 後は穴）。撮る側は `world.get_time().ticks` が敷いた後から 5000 を超えるまで待つ（`ingame/before_after.sh` の `wait_built`）。車両はさらに時間がかかる（最も遅い機関車は、約 18,400 tick で車庫から 6 タイルだった）。704x560 の撮影の下 21 行（539 行目から）は日付・時刻・所持金の帯で、撮るたびに変わるので、画素の差を数えるときは除く（2026-12-16、OTRP v64、#729）
 - ゲーム: 最小化で起動すると、左上の道具の帯の吹き出しが撮影に写る（ゲーム内のマウスが初期の位置のままになるためと読んでいる。未確認）。本体はどのクリックでも吹き出しを消すので（`gui/simwin.cc` の `EVENT_CLICK`）、何も押さない画面の外への `gui.click(-10000000, -10000000)` で消える。`config/simuconf.tab` の `show_tooltips = 0` は、テーマ（`themes/*.tab`）の指定が後から上書きするので効かない（2026-12-12、#654）
 - ゲーム: 最小化で起動していても、致命的エラーの通知の窓は約 1 秒最前面を奪う（pak256 の作業で確認した。128-bit-net/pak256#522。AMI では未確認、2026-12-12）
+- ゲーム: 夜の撮影は、写しの `config/simuconf.tab` の `day_night_shift = 0`（昼夜の切り替えを止める）と `daynight_level = <0〜9>`（暗さ）で固定する（`ingame/game_lib.sh` の `DAYNIGHT_LEVEL`）。値 n の効き方（2026-12-16、OTRP v64、`flat_1024_left_3` に `ami_rail_ballast` の行き止まりを敷き、704×560・`set_zoom(3)` で 0〜9 を撮って比べた。#731）:
+  - 地面や特殊色でない絵は、赤と緑が 0.75^n 倍、青が 0.83^n 倍（`display/simgraph16.cc` の `calc_base_pal_from_night_shift`）。掛けた後に RGB565 へ切り捨てるので、暗い色ほど式より暗くなる。上の道具の帯と下の日付の帯を除く 330880 画素で、「0 の画素 × 倍率を切り捨て」が 1〜9 のどれでも 330878 画素で一致した（4 と 9 で外れた画素の位置を見ると、灯の 2 画素だった）。画面の平均の赤の比は、1 で 0.71、4 で 0.27、9 で 0.006（式の値は 0.75・0.32・0.075）
+  - 夜に光る色は、昼の色と夜の色を n/4 で混ぜ、**4 で点き切る**。5 以上は周りが暗くなるだけ（同じ関数の `min(night, 4)`）。車止めの灯（昼 `E3E3FF`、夜 `FFFFE3`）の撮影の画素は、0〜4 で `E0E0F8`・`E8E8F8`・`F0F0F0`・`F8F8E8`・`F8FCE0`、5〜9 は `F8FCE0` のまま
+  - 会社の色にも、地面と同じ倍率が掛かる。夜に光る色のうち、昼と夜が同じ値の灰・黄・赤・緑などは暗くならない（同じ関数の `special_pal` と `display_day_lights`・`display_night_lights` を読んだ。撮っていない）
+  - 上の道具の帯（高さ 32 画素）は、0・4・9 で画素まで同じ
+  - 指定が無いときの値は、写した `settings.xml` の値（検証用のフォルダの `settings.xml.v64` では 0。指定なしと 0 の撮影は、帯を除く範囲が画素まで同じ）。`simuconf.tab` の指定は `settings.xml` より後に読まれて勝つ（`simmain.cc`）
+  - `simuconf.tab` に同じキーが 2 つあると、**先の行**が使われる（`dataobj/tabfile.cc` の `tabfileobj_t::put`）。`game_lib.sh` は `daynight_level` を先頭に足す。pak セットの `config/simuconf.tab` と `addons/<pak セット>/config/simuconf.tab` は後から別に読むので、そこに書いてあれば上書きする（検証用の pak128 にはどちらも無い）
+  - ソースで読んだだけで撮っていないこと: `day_night_shift = 1` では、値は時刻ごとの暗さ（0〜4）に足される。地下の全表示では 0 として描く（`display/simview.cc`）。`simuconf.tab` の値は 0〜9 に丸める（`dataobj/settings.cc`）
 
 #### 8.2.3 ゲームのスクリプト（Squirrel）
 

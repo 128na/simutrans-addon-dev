@@ -238,6 +238,81 @@ def junction42():
         "図は 4 車線が南北。東西のときは、進む向きの左右をそのまま回して読む"))
 
 
+# ---- 4 車線の T 字路（#687）。閉じた側の中心のマスは、片側の腕からだけつなぐ（直線で通すと × のまま） ----
+T_HELP = "図は枝が西。ほかの向きは、そのまま回して読む（左側通行）"
+T_FIX = "印のマスを 1 マスずつ敷く（Ctrl を押しながら、同じマスを 2 回クリック）"
+
+
+def junction42t():
+    """通りが 4 車線（南北）、枝が 2 車線（西）"""
+    road = Tool(WHITE, "ami_road_general", [seg(5, 8, 8, 8), seg(8, 4, 8, 12), seg(9, 4, 9, 12)])
+    lanes = Tool(YELLOW, "ami_mark_lane4", [s for x in (8, 9) for s in (seg(x, 4, x, 5), seg(x, 11, x, 12))], ("線", "4"))
+    through = Tool(PINK, "ami_mark_junction4_in", [seg(8, 6, 8, 10), seg(9, 6, 9, 8), seg(9, 10, 9, 9)], ("入", "4"))
+    links = Tool(PINK, "ami_mark_junction4_in", [seg(8, 7, 9, 7), seg(8, 9, 9, 9)], ("入", "4"))
+    two = Tool(ORANGE, "ami_mark_junction2", [seg(7, 8, 8, 8)], ("交", None))
+    relay = Tool(BLUE, "ami_mark_junction4_out", [one(8, 6), one(8, 7)], ("出", "4"))
+    closed = Tool(ORANGE, "ami_mark_junction4_c", [one(9, 8)], ("印", "4"))
+    int_ = Tool(RED, "ami_mark_junction4_in_t", [one(9, 7)], ("右", "4"))
+    ots = Tool(YELLOW, "ami_mark_junction4_out_ts", [one(9, 9)], ("直", "4"))
+    ts = Tool(BLUE, "ami_mark_junction2_ts", [one(8, 9)], ("直", None))
+    tb = Tool(PINK, "ami_mark_junction2_tb", [one(7, 8)], ("枝", None))
+    back = Tool(WHITE, "ami_mark_lane4", [one(8, 10), one(9, 10)], ("線", "4"))
+    return Guide("junction4x2t", "4 車線の通りと 2 車線の枝の T 字路", (8, 8), (8, 8), (1200, 528), steps([
+        ("道路を敷く", "一般道路を、通りは 2 本並べ、枝は 1 本で T 字にする", [road]),
+        ("直線の白線", "通りの 2 列に、交差点の 2 マス手前まで引く", [lanes]),
+        ("通りを引く", "枝の側の列は通し、反対の列は北と南に分けて引く（途中の × は後で消える）", [through]),
+        ("横につなぐ・枝", "腕の 1 マス目を横に引き、枝は外の端から中心へ引く", [links, two]),
+        ("閉じた側と出る側", T_FIX, [relay, closed]),
+        ("通りの腕", T_FIX, [int_, ots, ts]),
+        ("枝の腕と外の端", T_FIX, [tb, back])], T_HELP))
+
+
+def junction2t4():
+    """通りが 2 車線（東西）、枝が 4 車線（南）"""
+    road = Tool(WHITE, "ami_road_general", [seg(3, 8, 14, 8), seg(8, 8, 8, 13), seg(9, 8, 9, 13)])
+    lanes = Tool(YELLOW, "ami_mark_lane4", [seg(x, 11, x, 13) for x in (8, 9)], ("線", "4"))
+    two = Tool(ORANGE, "ami_mark_junction2", [seg(7, 8, 8, 8), seg(10, 8, 9, 8)], ("交", None))
+    branch = Tool(PINK, "ami_mark_junction4_in", [seg(8, 10, 8, 8), seg(9, 10, 9, 8), seg(8, 9, 9, 9)], ("入", "4"))
+    relay = Tool(BLUE, "ami_mark_junction4_out", [one(9, 9), one(9, 10)], ("出", "4"))
+    mid_a = Tool(ORANGE, "ami_mark_junction2", [one(8, 8)], ("交", None))
+    mid_b = Tool(RED, "ami_mark_junction2_t", [one(9, 8), one(7, 8)], ("丁", None))
+    ts = Tool(BLUE, "ami_mark_junction2_ts", [one(10, 8)], ("直", None))
+    tb = Tool(PINK, "ami_mark_junction2_tb", [one(8, 9)], ("枝", None))
+    return Guide("junction2x4t", "2 車線の通りと 4 車線の枝の T 字路", (9, 9), (8.5, 9), (1200, 528), steps([
+        ("道路を敷く", "一般道路を、通りは 1 本、枝は 2 本並べて T 字にする", [road]),
+        ("直線の白線", "枝の 2 列に、交差点の 2 マス手前まで引く", [lanes]),
+        ("通りの 2 車線", "通りの腕の外の端から中心へ引く", [two]),
+        ("枝の 4 車線", "枝の 2 列を外の端から中心まで引き、1 マス目を横につなぐ", [branch]),
+        ("出る側と中心", T_FIX, [relay, mid_a, mid_b]),
+        ("腕を敷き直す", T_FIX, [ts, tb])], "図は枝が南。ほかの向きは、そのまま回して読む（左側通行）"))
+
+
+def junction4t():
+    """4 車線どうし。枝が西"""
+    road = Tool(WHITE, "ami_road_general", [seg(2, y, 8, y) for y in (8, 9)] + [seg(x, 1, x, 16) for x in (8, 9)])
+    lanes = Tool(YELLOW, "ami_mark_lane4", [seg(2, y, 5, y) for y in (8, 9)] +
+                 [s for x in (8, 9) for s in (seg(x, 1, x, 5), seg(x, 12, x, 16))], ("線", "4"))
+    through = Tool(PINK, "ami_mark_junction4_in", [s for x in (8, 9) for s in (seg(x, 6, x, 8), seg(x, 11, x, 9))] +
+                   [seg(6, y, 8, y) for y in (8, 9)], ("入", "4"))
+    links = Tool(PINK, "ami_mark_junction4_in", [seg(8, 7, 9, 7), seg(8, 10, 9, 10), seg(7, 8, 7, 9)], ("入", "4"))
+    relay = Tool(BLUE, "ami_mark_junction4_out", [one(*p) for p in ((8, 6), (8, 7), (7, 9), (6, 9))], ("出", "4"))
+    closed_a = Tool(ORANGE, "ami_mark_junction4_c", [one(9, 8)], ("印", "4"))
+    closed_b = Tool(RED, "ami_mark_junction4_e", [one(9, 9)], ("閉", "4"))
+    int_ = Tool(RED, "ami_mark_junction4_in_t", [one(9, 7)], ("右", "4"))
+    ots = Tool(YELLOW, "ami_mark_junction4_out_ts", [one(9, 10)], ("直", "4"))
+    ts = Tool(BLUE, "ami_mark_junction2_ts", [one(8, 10)], ("直", None))
+    tb = Tool(PINK, "ami_mark_junction2_tb", [one(7, 8)], ("枝", None))
+    back = Tool(WHITE, "ami_mark_lane4", [one(8, 11), one(9, 11)], ("線", "4"))
+    return Guide("junction4x4t", "4 車線どうしの T 字路", (8, 9), (7.5, 8.5), (1200, 640), steps([
+        ("道路を敷く", "一般道路を 2 本ずつ並べて T 字にする", [road]),
+        ("直線の白線", "3 本の腕の 2 列に、交差点の 2 マス手前まで引く", [lanes]),
+        ("通りと枝を引く", "通りは北と南に分け、中心を直線で通さない（途中の × は後で消える）", [through]),
+        ("横につなぐ", "腕の 1 マス目の 2 列を横に引く", [links]),
+        ("出る側と閉じた側", T_FIX, [relay, closed_a, closed_b]),
+        ("通りの腕", T_FIX, [int_, ots, ts]),
+        ("枝の腕と外の端", T_FIX, [tb, back])], T_HELP))
+
+
 # ---- ラウンドアバウト（中心 (8,8)。北の辺は腕なし。#716） ----
 def roundabout():
     ring = [seg(7, 7, 9, 7), seg(9, 7, 9, 9), seg(9, 9, 7, 9), seg(7, 9, 7, 7)]
@@ -318,7 +393,7 @@ def expwy_elev():
 
 
 def guides():
-    return [junction6(), straight6(), curve6(), lane4(), junction2(), junction42(), roundabout(), expwy(False), expwy(True), expwy_elev(),
+    return [junction6(), straight6(), curve6(), lane4(), junction2(), junction42(), junction42t(), junction2t4(), junction4t(), roundabout(), expwy(False), expwy(True), expwy_elev(),
             cable_stayed()]
 
 
