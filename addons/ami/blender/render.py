@@ -1097,10 +1097,12 @@ for _name, _kind in catalog.MARKINGS.items():
     _paving = MARKING_EXPWY_PAVING if _name in catalog.MARKINGS_EXPWY else MARKING_PAVING
     # line の既定（MARKING_LINE_WORN）は描くときに引く（ラウンドの版 round_wave3.py が後から差し替えるため）
     _deck = MARKING_DECK if _name in catalog.MARKINGS_ELEV else None
-    SHEETS[_name] = (lambda n, k, pv, dk: lambda: R.marking_sheet(
-        n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk,
-        **dict(dict(paving=pv, line=MARKING_LINE_WORN), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _deck)
+    _wall = ROAD_MAT_SKIN[R._M_WALL[0]] if _name in catalog.MARKINGS_ELEV else None  # 高架版はランプ側に側壁を描く（#706）
+    SHEETS[_name] = (lambda n, k, pv, dk, wl: lambda: R.marking_sheet(
+        n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl,
+        **dict(dict(paving=pv, line=MARKING_LINE_WORN), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _deck, _wall)
 SHEETS[catalog.ROAD_FLOOR_ELEV] = lambda: R.marking_floor_sheet(catalog.ROAD_FLOOR_ELEV, MARKING_LABEL)  # 絵の無い高架の床（#664）
+SHEETS[catalog.ROAD_WALL_CLEAR] = lambda: R.marking_floor_sheet(catalog.ROAD_WALL_CLEAR, MARKING_LABEL)  # 絵の無い道路の壁（#706。アイコンとカーソルだけ）
 for _v in catalog.ROAD_WALL_VARIANTS:
     SHEETS[f"ami_wall_road_{_v}"] = _road_target(f"wall_road_{_v}")
 for _name in catalog.ROAD_WALL_CURVED:

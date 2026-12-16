@@ -257,6 +257,8 @@ ROAD_WALL_CURVED = {f"ami_wall_road_single_{_s}": _s for _s in ("arc", "ell")}
 ROAD_WALL_VARIANTS = ("single", "back", "center", "front")  # 道路の壁の way-object の版（README の名前の表。center は行き止まりの端の壁だけ）
 # 近い斜めの分け合うタイル用の道路の壁（名前は 2026-11-19 にユーザーが確定。docs/objects/road.md の「道路の壁・高架・橋脚・橋・トンネルの作り」）
 ROAD_WALL_TWIN = "ami_wall_road_twin"
+# 絵の無い道路の壁（#706）: 壁の隣の、壁を置きたくないマスに置くと、壁の向きがつながって端の壁（道を横切る蓋）が出なくなる
+ROAD_WALL_CLEAR = "ami_wall_road_clear"
 # 中央分離帯つきの壁（#118。ADR 0008）: 4 車線（道路を 2 タイル並べる）の手前のタイルに重ね、奥の側壁の位置に縁石の帯とガードレールを立てる。
 # front_divider は手前の側壁つき、center_divider は側壁なし（行き止まりの端の壁は持つ）。奥のタイルは今の ami_wall_road_back のまま
 # back_divider は逆に、奥の側壁と手前の側の分離帯（4 車線の直角の曲がりで、内側の角が back のタイルに重ねる。#498）

@@ -147,6 +147,8 @@ def road_cells(road):
         cells.append((road.elev(v), line_nut(road.elev(v), wall(v), 10, 2, names.PIER_ROAD)))
     cells.append((road.bridge, BRIDGE_NUT % {"bridge": road.bridge, "way": road.base("single"), "wall": plain}))
     cells.append((road.tunnel, TUNNEL_NUT % {"tunnel": road.tunnel, "way": road.base("single"), "wall": plain}))
+    if road.key == "road_expressway":  # 絵の無い壁（#706）。後ろに置く
+        cells.append((names.ROAD_WALL_CLEAR, line_nut(road.base("single"), names.ROAD_WALL_CLEAR)))
     return cells
 
 

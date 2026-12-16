@@ -57,6 +57,21 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
                     self.assertEqual(self.plan(draw, False, elev).shoulders, [])
                     self.assertTrue(self.plan(draw, True, elev).shoulders)
 
+    def test_ramp_wall_joins_the_road_walls(self):
+        """高架版の側壁（#706）は、テーパーの端が本線の道路の壁の位置、分かれの先の端がランプの道路の壁の位置。合流は u の裏返し。
+        地上の版には無い"""
+        M = self.M
+        half = M.MARKING_HALF
+        ends = (("_expwy_taper", -half, M.EXPWY_WALL_U), ("_expwy_split", half, M.TILE + M.EXPWY_WALL_U))
+        for name, u, v in ends:
+            for draw, at in ((getattr(M, name), u), (M._mirror(getattr(M, name)), -u)):
+                with self.subTest(draw=name, at=at):
+                    pts = [p for quad in self.plan(draw, False, True).walls for p in quad if abs(p[0] - at) < 1e-6]
+                    self.assertAlmostEqual(min(w for _u, w in pts), v)
+        for name, draw in self.draws():
+            with self.subTest(draw=name):
+                self.assertEqual(self.plan(draw, False, False).walls, [])
+
     def test_split_has_the_gore_wedge(self):
         """分かれは、外の肩の区間のほかに導流帯のくさびを持つ（合流の裏返しにも写る）"""
         M = self.M

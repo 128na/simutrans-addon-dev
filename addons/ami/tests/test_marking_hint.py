@@ -55,6 +55,18 @@ class MarkingHintTest(unittest.TestCase):
         self.assertIn("image[ns][0]=ami_mark_x.3.0,", text)
         self.assertIn("image[ns][1]=ami_mark_x.7.0,", text)
 
+    def test_elevated_ramp_front_pictures(self):
+        """高架版のランプの表示は、手前の絵（#706。ランプ側の側壁）を奥の絵の 4 行下に持つ。雪の行は 8 行下"""
+        for name in ("ami_mark_diverge_ramp_elev", "ami_mark_merge_ramp_elev"):
+            text = ami_dat.marking_dat_text(name, name[len("ami_mark_"):-len("_elev")])
+            back = dict(re.findall(r"^(image\S*?)=\S+?\.(\d+\.\d+),", text, re.M))
+            front = dict(re.findall(r"^front(image\S*?)=\S+?\.(\d+\.\d+),", text, re.M))
+            self.assertIn("image[s][1]", front)
+            for key, cell in front.items():
+                row, col = map(int, cell.split("."))
+                self.assertEqual(back[key], f"{row - 4}.{col}", key)
+            self.assertEqual(front["image[s][1]"].split(".")[0], str(int(front["image[s][0]"].split(".")[0]) + 8))
+
     def test_closed_roundabout_dead_end_is_blank(self):
         # 「腕なし」は外の 1 マス（行き止まりの形）が残るので、そこだけ図を出さず空にする（#716）。ほかの形と、ほかの種類は空にしない
         blank = {f"image[{d}][{s}]=-" for d in "nsew" for s in (0, 1)}
