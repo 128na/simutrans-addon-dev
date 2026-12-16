@@ -9,6 +9,7 @@ PORT=${PORT:?PORT に MCP のポートを指定する}
 WORK="work/sample_game/$PORT"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 GAME_TAG=sample
+source "$(dirname "$0")/nut_lib.sh"
 if [ "$STOP" = 1 ]; then game_stop; echo "[sample] stopped"; exit 0; fi
 # PAK で入れる pak を替えられる（レイアウト検証用モードは PAK=work/layout/dist/ami.pak）
 PAK=${PAK:-dist/ami.pak}
@@ -20,5 +21,5 @@ game_start "$PAK=ami.pak" || exit 1
 NUT=${NUT:-ingame/sample.nut}
 # TRACK で敷く軌道を替えられる（例: TRACK=ami_rail_slab。sample.nut の先頭の TRACK を置き換えて流す）
 TRACK_SED=${TRACK:+s/^local TRACK = .*/local TRACK = \"$TRACK\";/}
-echo "[sample] $($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' -e "${TRACK_SED:-b}" "$NUT")" --timeout 300)"
+echo "[sample] $($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' -e "${TRACK_SED:-b}" "$NUT" | guard_nut)" --timeout 300)"
 $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d(24, 24, 0)); return 1;" > /dev/null

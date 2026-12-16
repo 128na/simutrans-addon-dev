@@ -1,8 +1,10 @@
 """前後の撮影の道具（ingame/mcp_result.py と ba_pairs.py の差の数え方。#729）。ゲームは使わない。"""
 import contextlib
 import io
+import json
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -33,6 +35,49 @@ class McpResultTest(unittest.TestCase):
         for raw in ("", '{"error":"Call function failed"}', "Traceback (most recent call last):"):
             with self.subTest(raw=raw):
                 self.assertEqual(run_result(raw)[0], 1)
+
+
+class SampleSummaryTest(unittest.TestCase):
+    """sample_parallel.sh の見本の報告の要約（#737）"""
+
+    def run_sample(self, raw, out=True):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "report.txt")
+            text = io.StringIO()
+            with mock.patch("sys.stdin", io.StringIO(raw)), contextlib.redirect_stdout(text):
+                code = mcp_result.main(["--sample", "--who", "1"] + (["--out", path] if out else []))
+            full = None
+            if os.path.exists(path):
+                with open(path, encoding="utf8") as f:
+                    full = f.read()
+        return code, text.getvalue().splitlines(), full
+
+    def test_ok_prints_one_line_and_keeps_full_text(self):
+        code, lines, full = self.run_sample(json.dumps({"result": "ok\n" + "[check] a\n" * 30}))
+        self.assertEqual((code, len(lines)), (0, 1))
+        self.assertIn("確かめた値 30 行", lines[0])
+        self.assertEqual(full.count("[check] a"), 30)
+
+    def test_check_lists_failures_only_and_caps_them(self):
+        body = "check\n" + "".join("x%d desc=[missing]\n" % i for i in range(12)) + "[check] c\n"
+        code, lines, _ = self.run_sample(json.dumps({"result": body}))
+        self.assertEqual(code, 0)
+        self.assertEqual(len(lines), 12)  # 見出し、10 件、残りの件数
+        self.assertNotIn("[check] c", "".join(lines))
+        self.assertEqual(lines[-1], "[parallel]   ほか 2 行")
+
+    def test_missing_names_and_errors_fail(self):
+        for raw, word in ((json.dumps({"result": "missing\nami_typo desc=[missing]\n"}), "ami_typo"),
+                          ('{"error":"Call function failed"}', "Call function failed"), ("", "応答が無い")):
+            for out in (True, False):
+                with self.subTest(raw=raw, out=out):
+                    code, lines, _ = self.run_sample(raw, out)
+                    self.assertEqual(code, 1)
+                    self.assertIn(word, "\n".join(lines))
+                    self.assertTrue(all(x.startswith("[parallel] ") for x in lines))
+
+    def test_other_workers_are_quiet_when_laid(self):
+        self.assertEqual(self.run_sample(json.dumps({"result": "ok\n"}), out=False)[:2], (0, []))
 
 
 @unittest.skipIf(Image is None, "Pillow が無い")

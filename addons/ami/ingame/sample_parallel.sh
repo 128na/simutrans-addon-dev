@@ -73,6 +73,7 @@ game_unlink_all "$WORK" || exit 1  # 前の実行が残したジャンクショ�
 rm -rf "$WORK"
 BASE="$WORK/base"
 mkdir -p "$BASE/save" "$OUT"
+rm -f "$OUT/report.txt" "$OUT"/report_*.txt  # 前の回の見本の報告を残さない
 pids_w=()
 trap stop_games EXIT
 trap 'exit 130' INT TERM
@@ -94,20 +95,21 @@ SUFFIX_SED=${SUFFIX:+s/^local SUFFIX = .*/local SUFFIX = \"$SUFFIX\";/}
 SED_ARGS=()
 [ -n "$TRACK_SED" ] && SED_ARGS+=(-e "$TRACK_SED")
 [ -n "$SUFFIX_SED" ] && SED_ARGS+=(-e "$SUFFIX_SED")
-SCRIPT=$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${SED_ARGS[@]}" "$NUT")
+SCRIPT=$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${SED_ARGS[@]}" "$NUT" | guard_nut)
 OUT_ABS=$(cd "$OUT" && pwd -W)
 ALL=()
 for season in ${SEASONS:-temperate:20:20 snow:532:20}; do for spot in $SPOTS; do ALL+=("$season/$spot"); done; done
 
-# lay <ポート> <Squirrel> <台番号>: 見本を敷く。返り値が ok か check で始まらなければ失敗
+# lay <ポート> <Squirrel> <台番号> [<報告の名前の後ろ>]: 見本を敷く。返り値が ok か check で始まらなければ失敗。
+# 1 台目の報告の全文（[check] の行を含む）は OUT/report<後ろ>.txt に書き、画面には要約だけを出す（#737）
 lay() {
-  local r
-  r=$(mcp "$1" --run-squirrel "$2" --timeout 300 2>&1)
-  case $r in
-    # 1 台目の報告（[check] の行を含む）は、全部敷けたときも出す
-    *'"result":"ok'* | *'"result":"check'*) [ "$3" -ne 0 ] || echo "[parallel] 見本の報告: $r" ;;
-    *) echo "[parallel] $3 台目: 見本を敷けない: ${r:0:2000}"; return 1 ;;
-  esac
+  local out=() r s
+  [ "$3" -ne 0 ] || out=(--out "$OUT/report$4.txt")
+  r=$(mcp "$1" --run-squirrel "$2" --timeout 300 2>&1 | python -X utf8 "$(dirname "$0")/mcp_result.py" --sample --who "$3" "${out[@]}")
+  s=$?
+  # 要約は bash の echo で出す。Python に直に書かせると、台どうしで同じログに追記できず、ほかの台の行を上書きする（MSYS の >> は Windows の実行ファイルに効かない）
+  [ -z "$r" ] || echo "${r//$'\r'/}"
+  return $s
 }
 
 worker() {
@@ -118,7 +120,7 @@ worker() {
     # 原点が 1 つの見本は、SEASONS の原点ごとに 1 回ずつ敷く
     for season in ${SEASONS:-temperate:20:20 snow:532:20}; do
       IFS=: read s ox oy <<< "$season"
-      lay "$port" "$(sed -e "s/^local OX = [0-9]*;/local OX = $ox;/" -e "s/^local OY = [0-9]*;/local OY = $oy;/" <<< "$SCRIPT")" "$i" || return 1
+      lay "$port" "$(sed -e "s/^local OX = [0-9]*;/local OX = $ox;/" -e "s/^local OY = [0-9]*;/local OY = $oy;/" <<< "$SCRIPT")" "$i" "_$s" || return 1
     done
   else
     lay "$port" "$SCRIPT" "$i" || return 1
@@ -148,10 +150,13 @@ worker() {
   fi
 }
 
-: > "$LOG"
-for ((i = 0; i < JOBS; i++)); do worker "$i" >> "$LOG" 2>&1 & pids_w+=($!); done
+# 台ごとのログに分けて書き、終わってから台の順にまとめる（1 つのログに同時に書くと、台どうしの行が混ざる）
+rm -f "$LOG" "$LOG".*
+for ((i = 0; i < JOBS; i++)); do worker "$i" > "$LOG.$i" 2>&1 & pids_w+=($!); done
 status=0
 for p in "${pids_w[@]}"; do wait "$p" || status=1; done
+for ((i = 0; i < JOBS; i++)); do cat "$LOG.$i"; done > "$LOG"
+rm -f "$LOG".*
 got=$(grep -c '^\[capture\]' "$LOG")
 grep '^\[parallel\]' "$LOG"
 echo "[parallel] ${got} / ${#ALL[@]} 画面を $OUT に撮った（$JOBS 台）"

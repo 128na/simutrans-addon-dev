@@ -10,6 +10,7 @@
 #   PORT=47400 STOP=1 bash ingame/crossover_wall.sh                                          … 閉じて写しを消す
 # PAK で AMI の pak を替えられる（直す前の pak と比べるとき）。ISS_PAKS で iss の pak を渡す
 PORT=${PORT:?PORT を指定する}
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/crossover_game/$PORT"
 # crossover_wall.nut の OX・OY・SET_DY・MODE_DX と、組の中の線の並びの y（0・4・8・12）に合わせる
@@ -22,7 +23,7 @@ PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 if [ "$STOP" = 1 ]; then game_stop; echo "[crossover] stopped"; exit 0; fi
 
 if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then
-  echo "$($M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${NUT:-ingame/crossover_wall.nut}")" --timeout 300)"
+  echo "$($M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${NUT:-ingame/crossover_wall.nut}" | guard_nut)" --timeout 300)"
   exit 0
 fi
 
@@ -60,5 +61,5 @@ NUT=${NUT:-ingame/crossover_wall.nut}
 
 GAME_TAG=crossover
 game_start "$PAK=ami.pak" $ISS_PAKS || exit 1
-echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")" --timeout 300)"
+echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT" | guard_nut)" --timeout 300)"
 $M --run-squirrel "$(jump_nut $((OX + 7)) $((OY + 1)) 3)" > /dev/null

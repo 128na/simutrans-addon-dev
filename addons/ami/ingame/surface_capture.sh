@@ -12,6 +12,7 @@ ZOOM=${ZOOM:-3}
 STEPS=${STEPS:-"0 1 2 3 j"}   # surface_sample.nut の STEPS と同じ並び
 DX=26
 VY=14
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 PAKS=${PAKS:-"dist/ami.pak rounds/ami_surface_calib.pak"}
 NUT=ingame/surface_sample.nut
@@ -22,7 +23,7 @@ trap 'exit 130' INT TERM
 GAME_TAG=calib
 game_start $PAKS || exit 1
 mkdir -p "$OUT"
-echo "[surface] $($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")" --timeout 300)"
+echo "[surface] $($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT" | guard_nut)" --timeout 300)"
 for season in temperate:20:20 snow:532:20; do
   IFS=: read s ox oy <<< "$season"
   i=0

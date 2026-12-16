@@ -11,6 +11,7 @@
 # ISS_PAKS で iss の pak を渡す（既定は親フォルダの refs/iss/release/pak128/iss_rail_way.pak）
 PORT=${PORT:?PORT を指定する}
 SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/study_game/$PORT"
 OX=150; OY=20; SPACING=34
@@ -22,7 +23,7 @@ if [ "$STOP" = 1 ]; then game_stop; echo "[study] stopped"; exit 0; fi
 if [ "$TRAIN" = 1 ]; then
   # curve_switch_train.nut を流し、渡り線の 2 タイル（組ごとに (OX+36, y+5) の back と (OX+36, y+6) の front）の絵の番号を
   # 1 秒ごとに SECONDS_TRAIN 秒読み、変わったときだけ出す。番号の意味は CLASSIFY の back-T@4,12・front-T@8,14 と同じ way・同じ向き
-  echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' ingame/curve_switch_train.nut)" --timeout 120)"
+  echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' ingame/curve_switch_train.nut | guard_nut)" --timeout 120)"
   NSETS=$(echo $SETS | wc -w)
   prev=""
   for t in $(seq 1 ${SECONDS_TRAIN:-90}); do
@@ -90,5 +91,5 @@ NUT=${NUT:-ingame/curve_switch_study.nut}
 
 GAME_TAG=study
 game_start "$PAK=ami.pak" $ISS_PAKS || exit 1
-echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")" --timeout 300)"
+echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT" | guard_nut)" --timeout 300)"
 $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d($((OX + 6)), $((OY + 13)), 0)); return 1;" > /dev/null

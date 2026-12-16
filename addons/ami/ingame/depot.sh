@@ -10,6 +10,7 @@
 #   PORT=47400 STOP=1 bash ingame/depot.sh                                          … 閉じて写しを消す
 # PAK で AMI の pak を替えられる。ZOOM は gui.set_zoom の値（3 が等倍）
 PORT=${PORT:?PORT を指定する}
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/depot_game/$PORT"
 # depot.nut の OX・OY・ROW_DY・DIR_DX と行の並びに合わせる
@@ -22,7 +23,7 @@ PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
 if [ "$STOP" = 1 ]; then game_stop; echo "[depot] stopped"; exit 0; fi
 
-run_nut() { $M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${NUT:-ingame/depot.nut}")" --timeout 300; }
+run_nut() { $M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${NUT:-ingame/depot.nut}" | guard_nut)" --timeout 300; }
 
 if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then run_nut; exit 0; fi
 

@@ -65,6 +65,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 CODE_DIRS = (os.path.join(REPO, "tools", "blender"), os.path.join(HERE, "blender"))
 sys.path[:0] = [os.path.join(HERE, "blender"), os.path.join(REPO, "tools", "blender")]
 import catalog  # noqa: E402  踏切の組（Blender なしで読める）
+import mcp_result  # noqa: E402  見本の報告の読み方（このスクリプトと同じ ingame/）
 # 重なる下の way（対象の名前 glob → 名前）。ラウンドアバウトは一般道路の上に重ねる（ingame/scenic_sample.nut）
 # 盛土の見本（ingame/embankment_sample.nut）は、盛土のほかに高架・壁・橋脚の desc が全部そろわないと何も敷かない（#621）。
 # 下の way を描いて組まないと pak に入らず（256 はシートの無い dat を組まない）、見本は「desc=[missing]」で空のまま地面だけが写る。
@@ -182,51 +183,35 @@ def tail(log, n=12):
         pass
 
 
-def sample_failures(log):
-    """sample_parallel.sh のログの「見本の報告」（1 台目の run_squirrel の返り値）が check なら、失敗の行を返す（#487）。
-    見本の nut は「check\\n<敷けなかった物の行>」の後ろに確かめた値（[check]・[info]・[v] の行）を付けて返すので、それは除く。
+def sample_failures(out):
+    """sample_parallel.sh が OUT に書いた見本の報告（report*.txt。1 台目の run_squirrel の返り値の全文）が check なら、失敗の行を返す（#487）。
+    見本の nut は「check\\n<敷けなかった物の行>」の後ろに確かめた値の行を付けて返すので、それは除く（mcp_result.failure_lines）。
     ok・check で始まらない返り値は sample_parallel.sh が失敗にする。
-    報告が 1 行も読めなければ None（確かめられないので、呼ぶ側は成功にしない）"""
-    mark = "[parallel] 見本の報告: "
+    報告が 1 つも無ければ None（確かめられないので、呼ぶ側は成功にしない）"""
     found = []
-    read = 0
-    with open(log, encoding="utf8", errors="replace") as f:
-        for line in f:
-            if not line.startswith(mark):
-                continue
-            text = line[len(mark):].strip()
-            try:
-                result = json.loads(text, strict=False)["result"]
-            except (ValueError, KeyError, TypeError):
-                if '"result":"check' in text:   # 読めなくても失敗は落とさない
-                    found.append(text)
-                    read += 1
-                continue
-            read += 1
-            head, _, rest = result.partition("\n")
-            if head == "check":
-                found += [x for x in rest.splitlines() if x and not x.startswith(("[check]", "[info]", "[v]"))] or [result]
-    return list(dict.fromkeys(found)) if read else None
+    paths = sorted(glob.glob(os.path.join(out, "report.txt")) + glob.glob(os.path.join(out, "report_*.txt")))
+    for path in paths:
+        with open(path, encoding="utf8", errors="replace") as f:
+            found += mcp_result.failure_lines(f.read())
+    return list(dict.fromkeys(found)) if paths else None
 
 
 def self_test():
     """sample_failures の読み方と、ポートの空きを待つ所の確かめ（check.sh から。ゲームは要らない）"""
-    mark = "[parallel] 見本の報告: "
     cases = [
-        (mark + json.dumps({"result": "ok\n[check] a\n"}), []),
-        (mark + json.dumps({"result": "check\nx desc=[missing]\nx desc=[missing]\n[info] i\n[v] v\n[check] c\n"}), ["x desc=[missing]"]),
-        (mark + '{"result":"check\\nbroken', ['{"result":"check\\nbroken']),
-        (mark + "garbage", None),
-        ("[parallel] 2 / 2 画面を撮った", None),
+        ({}, None),
+        ({"report.txt": "ok\n[check] a\n"}, []),
+        ({"report.txt": "check\nx desc=[missing]\nx desc=[missing]\n[info] i\n[v] v\n[check] c\n"}, ["x desc=[missing]"]),
+        ({"report_snow.txt": "check\ny\n", "report_temperate.txt": "ok\n"}, ["y"]),
     ]
-    with tempfile.TemporaryDirectory() as d:
-        log = os.path.join(d, "g.log")
-        for line, want in cases:
-            with open(log, "w", encoding="utf8") as f:
-                f.write(line + "\n")
-            got = sample_failures(log)
+    for files, want in cases:
+        with tempfile.TemporaryDirectory() as d:
+            for name, body in files.items():
+                with open(os.path.join(d, name), "w", encoding="utf8") as f:
+                    f.write(body)
+            got = sample_failures(d)
             if got != want:
-                sys.exit(f"shoot.py --self-test: 失敗 {line!r}: {got!r} != {want!r}")
+                sys.exit(f"shoot.py --self-test: 失敗 {files!r}: {got!r} != {want!r}")
     # 絵の古さ（#588）: 仮のリポジトリで、更新時刻を決めて確かめる。持ち出しと同じ「addons/ami/blender → 絵 → tools/blender」の順
     with tempfile.TemporaryDirectory() as d:
         own, sheet, tool = "addons/ami/blender/render.py", "addons/ami/src/s.png", "tools/blender/a.py"
@@ -719,11 +704,11 @@ def main():
     for s in shots:
         say("  " + os.path.relpath(s, HERE).replace("\\", "/"))
     say(f"全部で {int(time.time() - START)}s")
-    failures = sample_failures(glog)
+    failures = sample_failures(os.path.join(HERE, out))
     if failures is None:
         die(f"見本の報告が読めない（敷けたかを確かめられない）。{glog}")
     if failures:   # 画像は撮れているが、敷けていないか期待と違う物がある
-        say(f"見本の check が失敗（{len(failures)} 件。{glog}）:")
+        say(f"見本の check が失敗（{len(failures)} 件。全文は {out}/report*.txt）:")
         for x in failures:
             say("  " + x)
         die("見本に敷けていないか期待と違う物がある（上）")
