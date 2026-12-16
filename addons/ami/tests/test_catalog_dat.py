@@ -311,6 +311,14 @@ class DatTest(unittest.TestCase):
             for name in names:
                 with self.subTest(name=name):
                     self.assertTrue(any(line.startswith(name) for line in lines), name)
+        # pak256 は R.canal_sheet・R.canal_crossing_sheet で引くので、sheetlib の再輸出の行も見る
+        with open(os.path.join(root, "tools/blender/sheetlib/__init__.py"), encoding="utf8") as f:
+            lines = f.read().splitlines()
+        for name in ("from . import canal", "from . import canal_crossing",
+                     'globals().update({_k: _v for _k, _v in vars(canal).items() if _k.lower().startswith("canal")})',
+                     'globals().update({_k: _v for _k, _v in vars(canal_crossing).items() if _k.lower().startswith("canal_crossing")})'):
+            with self.subTest(name=name):
+                self.assertIn(name, lines)
 
     def test_narrow_crossing_images(self):
         # 道路との踏切は狭軌用の道路のシート、線路との交差は waytype[0]（線路）の向きと逆の列（#663）
