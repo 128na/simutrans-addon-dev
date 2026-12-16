@@ -72,6 +72,7 @@ way 系アドオンを作るときに、既存のアドオンや本家のどこ�
 | 景観アドオン（交差点の標示・歩道・街路樹・箱積みの駅ビル）の作りと敷き方 | ISS は `../refs/iss/src/util/road_misc/`、SIS は `../refs/sis/road/`。ほかのアドオンのソースは無い（2026-11-22）。[cityscape.md](cityscape.md) |
 | `diagonal[close1]`・`[close2]` などの OTRP の新しいキーの実例 | refs には無い。`../simutrans/descriptor/` と [way-addon.md](way-addon.md) |
 | 車止めの専用の dat | 見つからない（`buffer`・`bumper`・`車止` で検索）。形は `../refs/image/` の写真から起こす |
+| モノレール・リニアの行き止まりの形 | `../refs/iss/src/way/{monorail,maglev}/*.png`（セル 256px、行 0 の列 5〜8 が s・w・n・e）。跨座式・常電導（`transrapid`）・チューブ式（`marine`）は柱と黒白の標、超電導は U 字の壁で閉じて標は無い。懸垂式は標を確かめていない。`../refs/sis` にモノレール・リニアの軌道は無い（2026-12-16） |
 | 新描画位置の pak128 標準の線路 | pak128 は新描画位置ではない。新描画位置の手本は iss |
 | dat が読まれるかの確定 | 本体の `../simutrans/descriptor/writer/`。SIS の `overtaking_info` は writer に無い |
 
