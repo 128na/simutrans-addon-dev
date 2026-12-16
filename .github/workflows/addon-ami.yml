@@ -34,14 +34,18 @@ jobs:
         run: grep -E '^[A-Z_]+=' addons/ami/ci.env >> "$GITHUB_ENV"
 
       # actions/cache は「..」を含むパスを保存できないので、置き場はホームの下の絶対パスにする（#743）
+      # ImageOS（ubuntu24 などの runner のイメージ）はキーに使う。env の文脈で読めるように書き出す
       - name: 道具の置き場を決める
-        run: echo "TOOLS_DIR=$HOME/ci-tools" >> "$GITHUB_ENV"
+        run: |
+          echo "TOOLS_DIR=$HOME/ci-tools" >> "$GITHUB_ENV"
+          echo "IMAGE_OS=$ImageOS" >> "$GITHUB_ENV"
 
-      # setup-* は道具があれば何もしないので、入れ方を直したら古いキャッシュを使わないようにキーに中身を入れる。restore-keys は足さない
+      # setup-* は道具があれば何もしないので、入れ方を直したら古いキャッシュを使わないようにキーに中身を入れる。restore-keys は足さない。
+      # 本体（sim）は共有ライブラリに動的につなぐので、ubuntu-latest のイメージが替わったら作り直す
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.TOOLS_DIR }}
-          key: ci-tools-${{ runner.os }}-makeobj-${{ env.MAKEOBJ }}-datlinter-${{ env.DAT_LINTER }}-headless-${{ env.HEADLESS_SIM }}-setup-${{ hashFiles('tools/ci/setup-*.sh') }}
+          key: ci-tools-${{ runner.os }}-${{ env.IMAGE_OS }}-makeobj-${{ env.MAKEOBJ }}-datlinter-${{ env.DAT_LINTER }}-headless-${{ env.HEADLESS_SIM }}-setup-${{ hashFiles('tools/ci/setup-*.sh') }}
 
       - name: Pillow・numpy（check_cells.py が PNG を速く読む。#251。check_ground_mask.py。#321。版は ci.env）
         run: pip install "Pillow==$PILLOW" "numpy==$NUMPY"
