@@ -29,7 +29,7 @@ from mathutils import Vector
 from sheet_dims import dim
 from sheet_rows import BUILDING_OFFSET, DEPOT_SNOW_ROW  # dat の offset（画素）と雪の絵の行のずらし。dat を書く側も同じ定義を読む（#302）
 
-from .cells import GROUND_CY, load_rgba8, make_sheet, render_cell, save_rgba
+from .cells import GROUND_CY, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba
 from .core import CELL, H, SCALE, TILE, TRANSPARENT, clear_models, material, merge, mesh_object, set_anchor
 
 BUILDING_DROP = 64 * SCALE          # 建物の絵のタイルの中心を、線路の絵（GROUND_CY）より何 px 下に置くか（上に余白を作る。画素の値なので pak の大きさに比例。#261 の D）
@@ -322,7 +322,7 @@ def _depot_render_layer(name, obs, show, post=None):
         ob.visible_camera = ob in show
     path = render_cell(name)
     im = load_rgba8(path).copy()
-    im[..., 3] = np.where(im[..., 3] >= ALPHA_KEEP, 255, 0)
+    cut_alpha(im, ALPHA_KEEP)
     if post:
         post(im)
     save_rgba(path, im)

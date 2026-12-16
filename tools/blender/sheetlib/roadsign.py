@@ -28,7 +28,7 @@ from mathutils import Vector
 
 import bpy
 
-from .cells import ROAD_CY, load_rgba8, make_sheet, render_cell, save_rgba
+from .cells import ROAD_CY, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba
 from .core import CELL, H, SCALE, TILE, TRANSPARENT, box, clear_models, material, mesh_object, set_anchor
 
 ROADSIGN_ICON_CELL = (0, 4)       # アイコンのセル（行, 列）
@@ -181,7 +181,7 @@ def _pole_cell(base, i, z):
     mesh_object(f"{base}_pole", *box(x, y, z / 2, ROADSIGN_POLE_W, ROADSIGN_POLE_W, z), material(*_M_ROADSIGN_POLE))
     path = render_cell(f"{base}_{i}")
     im = load_rgba8(path).copy()
-    im[..., 3] = np.where(im[..., 3] >= ROADSIGN_ALPHA_KEEP, 255, 0)
+    cut_alpha(im, ROADSIGN_ALPHA_KEEP)
     cx, cy = _cell_xy((x, y, z))
     ax, ay = ROADSIGN_PLATE_AXES[i]
     ex, ey = _cell_xy((x + ax, y + ay, z))
