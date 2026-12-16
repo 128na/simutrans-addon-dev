@@ -24,13 +24,14 @@ import os
 
 import numpy as np
 from mathutils import Vector
+from sheet_rows import CROSSING_COLS, CROSSING_SNOW_ROW  # 踏切の列と雪の行。dat を書く側も同じ定義を読む
 
 from . import core as _core
 from . import sheetlib as _s
 from .canal import CANAL_BANK, CANAL_SNOW_ROWS
 from .cells import GROUND_CY, ROAD_CY, make_sheet, save_rgba
 from .core import TILE, _SNOW, box, clear_models, clip_to_tile, datum_move, make_material, mesh_object, set_anchor
-from .crossing import CROSSING_COLS, CROSSING_SNOW_ROW, ROAD_STAMP_SUFFIX, _layer, _over, _road_cell
+from .crossing import ROAD_STAMP_SUFFIX, _layer, _over, _road_cell
 from .deck_track import DECK_LOOK, deck_top, deck_track
 
 # ---------------------------------------------------------------- 寸法（タイル 1 辺 = 10）

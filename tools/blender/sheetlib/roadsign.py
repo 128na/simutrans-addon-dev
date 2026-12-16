@@ -214,7 +214,7 @@ def roadsign_sheet(sheet, plate, work):
     save_rgba(empty_path, empty)
     for cell in (ROADSIGN_ICON_CELL, ROADSIGN_CURSOR_CELL):
         cells[cell] = empty_path
-    make_sheet(cells, 2, 5, sheet)
+    make_sheet(cells, 2, ROADSIGN_ICON_CELL[1] + 1, sheet)
 
 
 # ---------------------------------------------------------------- 路面の横断歩道の標識（#162）
@@ -270,4 +270,4 @@ def crosswalk_sign_sheet(sheet, one_way, work, line=None):
     save_rgba(empty_path, empty)
     for cell in (ROADSIGN_ICON_CELL, ROADSIGN_CURSOR_CELL):
         cells[cell] = empty_path
-    make_sheet(cells, 2, 5, sheet)
+    make_sheet(cells, 2, ROADSIGN_ICON_CELL[1] + 1, sheet)

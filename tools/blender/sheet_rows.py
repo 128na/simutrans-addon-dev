@@ -41,7 +41,7 @@ YARD_SNOW_ROW = 1          # 操車場の雪の行（夏の奥の絵が行 0）
 BUILDING_OFFSET = (-64 * sheet_settings.SCALE, -96 * sheet_settings.SCALE)
 
 # ---------------------------------------------------------------- 車庫・操車場・標識・踏切のセルの位置
-# 列は layout の数だけ並び、その右の 1 列がアイコン（行 0）とカーソル（行 1）。セルは (行, 列)
+# セルは (行, 列)。車庫・操車場は layout の数、標識は 4 向きの列が並び、その右の 1 列がアイコン（行 0）とカーソル（行 1）
 DEPOT_LAYOUTS = 4
 DEPOT_ICON_CELL = (0, DEPOT_LAYOUTS)
 DEPOT_CURSOR_CELL = (1, DEPOT_LAYOUTS)
