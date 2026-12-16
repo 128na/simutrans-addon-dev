@@ -177,6 +177,22 @@ def generate():
     return puts, donors
 
 
+class TunnelWallPackTest(unittest.TestCase):
+    """トンネルの内壁（#688）が、付属の pak に入り、カーブの形ごとの版が自分のカーブのセルを指すこと"""
+
+    def test_pak(self):
+        sys.path.insert(0, os.path.join(AMI, "pack"))
+        import build
+        self.assertTrue(build.belongs("ami_extra.pak", "ami_tunnel_box_road"))
+        self.assertTrue(build.belongs("ami_rail_old.pak", "ami_tunnel_shield_rail_old"))
+
+    def test_curve_cells(self):
+        for name, cell in (("ami_tunnel_box_road", "2.0"), ("ami_tunnel_box_road_arc", "2.5"),
+                           ("ami_tunnel_shield_road_ell", "2.5")):
+            with open(os.path.join(AMI, "src", name + ".dat"), encoding="utf8") as f:
+                self.assertIn(f"backimage[sw]={name}.{cell},", f.read(), name)
+
+
 class DatTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

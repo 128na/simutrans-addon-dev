@@ -132,12 +132,44 @@ def _bent(shape, ext):
     return bent
 
 
+def _far(shape, s):
+    """カーブで壁の向きが奥から手前へ回る所（外側の壁の片方の脚が手前の辺に立つ）は、奥を向く分だけを作る。
+    壁の版の選び方（select_walls）は物ごとに奥か手前かを決めるので、そのままだと手前の脚まで奥の絵に入り、路面を隠した。
+    カメラは南東（+x, -y）にある。s の側の壁の向きは s*(t.y, -t.x) なので、s*(t.x+t.y) が正なら手前"""
+    def far(path, k):
+        v = [s * ((b - a).normalized().x + (b - a).normalized().y) for a, b in zip(path, path[1:])]
+        if not (min(v) < -1e-3 and max(v) > 1e-3):
+            return shape(path, k)
+        if isinstance(path, core.MiterPath):  # L 字: 手前の脚の頂点を角の二等分線へ寄せ、丸ごと先の面を捨てる
+            made = shape(path, k)
+            if not made:
+                return made
+            a, c, b = path
+            keep, other = (a, b) if v[0] < 0 else (b, a)
+            d = (other - c).normalized()      # 手前の脚の向き
+            toward = (keep - c).normalized()  # 残す脚の向き
+            out, past = [], []
+            for p in made[0]:
+                p = core.Vector(p)
+                flat = p.to_2d() - c.to_2d()
+                over = flat.dot(d.to_2d()) - flat.dot(toward.to_2d())
+                past.append(over > 1e-4)
+                if over > 1e-4:
+                    p = p - d.to_3d() * over
+                out.append(p)
+            faces = [f for f in made[1] if not all(past[i] for i in f)]
+            return (out, faces) if faces else None
+        idx = [i for i, x in enumerate(v) if x <= 1e-3]
+        return shape(path[idx[0]:idx[-1] + 2], k)
+    return far
+
+
 def _strip(s, u, o0, o1, z0, z1):
     """経路に沿う角材。内側の面 u から o0〜o1（外向きが正）、高さ z0〜z1"""
     def shape(path, k):
         u0, u1 = s * (u + o0) * k, s * (u + o1) * k
         return core.sweep(path, [(u0, z0), (u1, z0), (u1, z1), (u0, z1)][::s])
-    return shape
+    return _far(shape, s)
 
 
 def _posts(s, u, z0, z1, depth=0.35, half_len=0.28):
@@ -156,7 +188,7 @@ def _posts(s, u, z0, z1, depth=0.35, half_len=0.28):
             pieces.append(core.box(p.x + n.x, p.y + n.y, (z0 + z1) / 2, half_len * 2, depth, z1 - z0,
                                    rot=math.atan2(d.y, d.x)))
         return _merge(pieces)
-    return _bent(shape, u + 0.5)
+    return _far(_bent(shape, u + 0.5), s)
 
 
 def _surface(path, profile, s):
@@ -200,14 +232,14 @@ def _segments(s, u, zc):
         pieces = [_surface(p, profile, s) for p in
                   (_piece(path, m + SEG_GAP / 2, m + step - SEG_GAP / 2) for m in marks) if p]
         return _merge(pieces)
-    return _bent(shape, u + 0.5)
+    return _far(_bent(shape, u + 0.5), s)
 
 
 def _backing(s, u, zc):
     """セグメントの継ぎ目にのぞく暗い下地"""
     def shape(path, k):
         return _surface(path, _arc(u, zc, k, 0.06, math.pi / 2), s)
-    return _bent(shape, u + 0.5)
+    return _far(_bent(shape, u + 0.5), s)
 
 
 def _chamber(s, u, zc, h):
