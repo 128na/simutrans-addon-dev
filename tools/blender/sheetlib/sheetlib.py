@@ -37,6 +37,7 @@ from .core import (  # noqa: F401
     SRC,
     TILE,
     TRACK_PROFILES,
+    TRANSPARENT,
     WORK,
     apply_slope,
     arc,
