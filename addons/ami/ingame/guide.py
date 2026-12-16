@@ -309,7 +309,7 @@ def expwy_elev():
     for i, (title, text, tools, lines) in enumerate(todo):
         state = state + lines
         panels.append(Panel("手順 %d　%s" % (i, title), text, state, tools, arrows=i > 0))
-    panels.append(Panel("完成", "絵の無い「床」は画面では見えない", state))
+    panels.append(Panel("完成", "側壁は表示に描いてある。前後の道路の壁は、隣に「透」の壁を置くと端が出ない", state))
     panels[0].notes = [(f0 + i, 5.5, H, t) for i, t in enumerate(("テーパー", "平行", "分かれ目"))] + [(f0 - 1, 11, H, "進む向き ↘")]
     road, pier, floor, a, b, link, relay = parts(True)
     merged = lay([road, pier, floor]) + lay_high([a, b, link, relay])
