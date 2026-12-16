@@ -55,6 +55,14 @@ class MarkingHintTest(unittest.TestCase):
         self.assertIn("image[ns][0]=ami_mark_x.3.0,", text)
         self.assertIn("image[ns][1]=ami_mark_x.7.0,", text)
 
+    def test_closed_roundabout_dead_end_is_blank(self):
+        # 「腕なし」は外の 1 マス（行き止まりの形）が残るので、そこだけ図を出さず空にする（#716）。ほかの形と、ほかの種類は空にしない
+        blank = {f"image[{d}][{s}]=-" for d in "nsew" for s in (0, 1)}
+        for kind in marking_kinds.KINDS:
+            lines = ami_dat.marking_dat_text("ami_mark_x", kind).splitlines()
+            got = {line for line in lines if line.startswith(("image", "diagonal")) and line.endswith("=-")}
+            self.assertEqual(got, blank if kind == "roundabout_closed" else set(), kind)
+
 
 if __name__ == "__main__":
     unittest.main()
