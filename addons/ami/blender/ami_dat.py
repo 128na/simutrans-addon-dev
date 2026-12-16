@@ -32,7 +32,7 @@ import src_lock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
 import donor_dat  # noqa: E402  分岐の追加画像の提供用の dat と物の名前
 import marking_kinds  # noqa: E402  路面表示の種類ごとの表（絵のあるセル・雪の絵）。描く側（sheetlib の marking.py）も同じ表を読む（#352）
-import sheet_rows  # noqa: E402  行の並び（雪の絵・手前の絵の行のずらし）と offset。シートを描く側（sheetlib）も同じ定義を読む（#302）
+import sheet_rows  # noqa: E402  行の並び（雪の絵・手前の絵の行のずらし）・セルの位置と offset。シートを描く側（sheetlib）も同じ定義を読む（#302）
 import sheet_settings  # noqa: E402  pak の大きさ（SHEET_PAK_SIZE。既定は pak128）
 
 # dat の位置合わせ（セルの左上からタイルの左上までの画素。pak128 は -64,-32）。pak の大きさに比例する（sheetlib の GROUND_CY・ROAD_CY と対応）
@@ -319,6 +319,30 @@ def _head_base(name, kind, obj, base, cost_k):
                  after=_way_values(v, cost_k, topspeed=v["speed"]))
 
 
+def _cell(cell):
+    """(行, 列) を dat のセルの指定（"行.列"）にする"""
+    return f"{cell[0]}.{cell[1]}"
+
+
+def _wayobj_head(comment, name, v, waytype, own_waytype, sheet, topspeed=None, icon="0.0", cursor="0.1"):
+    """way-object の dat の頭の行。v は cost・maintenance・intro_year・topspeed を持つ値の表（topspeed を渡せばそれを使う）。
+    icon・cursor は sheet の中のセル"""
+    return _head(comment, "way-object", name, v["intro_year"],
+                 after=[f"waytype={waytype}", f"own_waytype={own_waytype}", f"cost={v['cost']}", f"maintenance={v['maintenance']}",
+                        f"topspeed={v['topspeed'] if topspeed is None else topspeed}",
+                        f"icon=> {sheet}.{icon}", f"cursor={sheet}.{cursor},{OFFSET}"])
+
+
+def _wayobj_images():
+    """IMAGES のうち way-object が持つキーの物（way-object に無いキーと、近い斜め（close）を除く）"""
+    return [(key, idx, row, col) for key, idx, row, col in IMAGES if key in WAYOBJ_KEYS and not idx.startswith("[close")]
+
+
+def _back_front(key, idx, sheet, row, col):
+    """way-object の 1 つのキーの 2 行: 奥の絵（back）と、WALL_FRONT_ROW 下の手前の絵（front）"""
+    return [f"{side}{WAYOBJ_KEYS[key]}{idx}={sheet}.{row + dr}.{col},{OFFSET}" for side, dr in (("back", 0), ("front", WALL_FRONT_ROW))]
+
+
 def bridge_dat_text(name, base, sheet):
     out = _head_base(name, "橋（欄干なし。壁は way-object を重ねる）", "bridge", base, BRIDGE_COST_K)
     out += ["pillar_distance=1", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"]
@@ -400,19 +424,15 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
         kind = "路面軌道の架線の way-object（電化）"
     if tunnel:
         kind = f"トンネルの内壁の way-object（{'道路' if road else '線路'}{'・架線つき（電化）' if catenary else ''}。地下表示で見える）"
-    out = _head(
+    twin_speed = CATENARY_TWIN_TOPSPEED if catenary else DIVIDER_TWIN_TOPSPEED if divider else WALL_TWIN_TOPSPEED
+    out = _wayobj_head(
         f"# AMI: {name}（CC BY 4.0）。{kind}。シートは blender/render.py が描く"
         + ("。分岐の追加画像の提供用（build.py が ex_graft.py で写す。ゲームには入れない）" if donor else ""),
-        "way-object", f"{name}{DONOR_SUFFIX if donor else ''}", v["intro_year"],
-        after=[f"waytype={wt}", f"own_waytype={'electrified_track' if catenary else wt}",
-               f"cost={v['cost']}", f"maintenance={v['maintenance']}",
-               f"topspeed={(CATENARY_TWIN_TOPSPEED if catenary else DIVIDER_TWIN_TOPSPEED if divider else WALL_TWIN_TOPSPEED) if twin else v['topspeed']}",
-               f"icon=> {sheet}.{icon_cell}", f"cursor={sheet}.{cursor_cell},{OFFSET}"])
+        f"{name}{DONOR_SUFFIX if donor else ''}", v, wt, "electrified_track" if catenary else wt, sheet,
+        topspeed=twin_speed if twin else None, icon=icon_cell, cursor=cursor_cell)
     ex = name in EX_WAYOBJS or donor
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
-    for key, idx, row, col in IMAGES:
-        if key not in WAYOBJ_KEYS or idx.startswith("[close"):
-            continue
+    for key, idx, row, col in _wayobj_images():
         if key == "image" and idx in SWITCH_IDX:
             if not ex:
                 continue
@@ -424,8 +444,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
             if not ((key == "diagonal" or key == "image") and idx in twin_from):
                 continue
             src = twin_from[idx]
-        for side, dr in (("back", 0), ("front", WALL_FRONT_ROW)):
-            out.append(f"{side}{WAYOBJ_KEYS[key]}{idx}={src}.{row + dr}.{col},{OFFSET}")
+        out += _back_front(key, idx, src, row, col)
     return NL.join(out) + NL
 
 
@@ -447,16 +466,13 @@ def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=No
     リニアのガイドとチューブ（#371）も同じ並びで、waytype・values・kind（注記の物の説明）・own_waytype を渡す"""
     v = values or MONORAIL_POWER_VALUES
     kind = kind or ("懸垂式モノレールの電化（桁の下面の給電レールと碍子）" if suspended else "跨座式モノレールの電化（桁の側面の給電レールと碍子）")
-    out = _head(f"# AMI: {name}（CC BY 4.0）。{kind}の way-object。シートは blender/render.py が描く", "way-object", name, v["intro_year"],
-                after=[f"waytype={waytype}", f"own_waytype={own_waytype}", f"cost={v['cost']}", f"maintenance={v['maintenance']}",
-                       f"topspeed={v['topspeed']}", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
-    for key, idx, row, col in IMAGES:
-        if key not in WAYOBJ_KEYS or idx.startswith("[close") or (key == "image" and idx in SWITCH_IDX):
+    out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。{kind}の way-object。シートは blender/render.py が描く", name, v, waytype, own_waytype, name)
+    for key, idx, row, col in _wayobj_images():
+        if key == "image" and idx in SWITCH_IDX:
             continue
         if key == "image" and idx in CURVE_TO_DIAG:
             row, col = CURVE_TO_DIAG[idx]
-        for side, dr in (("back", 0), ("front", WALL_FRONT_ROW)):
-            out.append(f"{side}{WAYOBJ_KEYS[key]}{idx}={name}.{row + dr}.{col},{OFFSET}")
+        out += _back_front(key, idx, name, row, col)
     return NL.join(out) + NL
 
 
@@ -578,13 +594,10 @@ MARKING_BLANK = {"roundabout_closed": ("[n]", "[s]", "[e]", "[w]")}
 def road_wall_clear_dat_text(name):
     """絵の無い道路の壁（#706）。値は道路の壁と同じ。どの向きの絵も空（-）で、アイコンとカーソルだけを持つ"""
     v = WALL_VALUES
-    out = _head(f"# AMI: {name}（CC BY 4.0）。絵の無い道路の壁の way-object。壁の隣の、壁を置きたくないマスに置いて、端の壁を隠す",
-                "way-object", name, v["intro_year"],
-                after=["waytype=road", "own_waytype=road", f"cost={v['cost']}", f"maintenance={v['maintenance']}",
-                       f"topspeed={v['topspeed']}", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
-    out += [f"{face}{WAYOBJ_KEYS[key]}{idx}=-" for key, idx, _row, _col in IMAGES
-            if key in WAYOBJ_KEYS and not idx.startswith("[close") and not (key == "image" and idx in SWITCH_IDX)
-            for face in ("back", "front")]
+    out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。絵の無い道路の壁の way-object。壁の隣の、壁を置きたくないマスに置いて、端の壁を隠す",
+                       name, v, "road", "road", name)
+    out += [f"{face}{WAYOBJ_KEYS[key]}{idx}=-" for key, idx, _row, _col in _wayobj_images()
+            if not (key == "image" and idx in SWITCH_IDX) for face in ("back", "front")]
     return NL.join(out) + NL
 
 
@@ -673,15 +686,12 @@ def sidewalk_wall_dat_text(name, sheet, values=None, kind="歩道の柵"):
     """歩道の柵の way-object の dat（waytype=water・own_waytype=water）。奥の絵は行 0〜3、手前の絵は WALL_FRONT_ROW 下の行。
     カーブは歩道の way と同じくカーブのセル（斜めのキーは持たない。本体は斜めの絵の無い way-object にカーブの絵を使う）"""
     v = values or SIDEWALK_WALL_VALUES
-    out = _head(f"# AMI: {name}（CC BY 4.0）。{kind}（歩道の way に重ねる way-object）。シートは blender/render.py が描く",
-                "way-object", name, v["intro_year"],
-                after=["waytype=water", "own_waytype=water", f"cost={v['cost']}", f"maintenance={v['maintenance']}",
-                       f"topspeed={v['topspeed']}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
-    for key, idx, row, col in IMAGES:
-        if key not in SIDEWALK_WALL_KEYS or idx in SWITCH_IDX or idx.startswith("[close"):
+    out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。{kind}（歩道の way に重ねる way-object）。シートは blender/render.py が描く",
+                       name, v, "water", "water", sheet)
+    for key, idx, row, col in _wayobj_images():
+        if key not in SIDEWALK_WALL_KEYS or idx in SWITCH_IDX:
             continue
-        for side, dr in (("back", 0), ("front", WALL_FRONT_ROW)):
-            out.append(f"{side}{WAYOBJ_KEYS[key]}{idx}={sheet}.{row + dr}.{col},{OFFSET}")
+        out += _back_front(key, idx, sheet, row, col)
     return NL.join(out) + NL
 
 
@@ -690,12 +700,10 @@ def road_pole_dat_text(name, sheet, side):
     back の版は全部の絵を奥の絵（backimage。車両より先に描かれる）、front の版は手前の絵（frontimage。車両の上）にする。
     カーブはシートのカーブのセル、斜めは斜めのセル。分岐の絵・近い斜めは持たない"""
     v = ROAD_POLE_VALUES
-    out = _head(f"# AMI: {name}（CC BY 4.0）。道路の片側に立てる電柱と電線の way-object（電化はしない）。シートは blender/render.py が描く",
-                "way-object", name, v["intro_year"],
-                after=["waytype=road", "own_waytype=road", f"cost={v['cost']}", f"maintenance={v['maintenance']}",
-                       f"topspeed={v['topspeed']}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
-    for key, idx, row, col in IMAGES:
-        if key not in WAYOBJ_KEYS or idx in SWITCH_IDX or idx.startswith("[close"):
+    out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。道路の片側に立てる電柱と電線の way-object（電化はしない）。シートは blender/render.py が描く",
+                       name, v, "road", "road", sheet)
+    for key, idx, row, col in _wayobj_images():
+        if idx in SWITCH_IDX:
             continue
         out.append(f"{side}{WAYOBJ_KEYS[key]}{idx}={sheet}.{row}.{col},{OFFSET}")
     return NL.join(out) + NL
@@ -707,15 +715,13 @@ def road_pole_dat_text(name, sheet, side):
 # 値: 速さは両方の way の最高速度（踏切で速度を落とさない）、登場年は 2 つの way の遅い方、音なし（iss と同じ sound=-1）。
 # シートの並び（sheetlib の crossing.py）: 列 = (道路の向き, 閉じた絵か)、行 0・1 が夏の奥・手前、行 2・3 が雪の奥・手前。
 # dat の [ns]・[ew] は waytype[0]（道路）の向き
-CROSSING_COLS = {("ns", False): 0, ("ns", True): 1, ("ew", False): 2, ("ew", True): 3}  # crossing.py の CROSSING_COLS と同じ
+CROSSING_COLS = sheet_rows.CROSSING_COLS
 CROSSING_SNOW_ROW = sheet_rows.CROSSING_SNOW_ROW
 
 
-def crossing_dat_text(name, track_way, road, sheet):
-    t, r = VALUES[track_way], VALUES[road.way]
-    out = _head(f"# AMI: {name}（CC BY 4.0）。{track_way} × {road.way} の踏切。シートは blender/render.py が描く",
-                "crossing", name, max(t["intro_year"], r["intro_year"]),
-                after=["sound=-1", "waytype[0]=road", f"speed[0]={r['speed']}", f"waytype[1]={t['waytype']}", f"speed[1]={t['speed']}"])
+def _crossing_images(sheet):
+    """踏切の絵の行（線路×道路・水路で同じ）: 向き × 開閉の奥の絵と手前の絵（1 行下）。雪の絵（[1]）は CROSSING_SNOW_ROW 下"""
+    out = []
     for season in (0, 1):
         row = season * CROSSING_SNOW_ROW
         for d in ("ns", "ew"):
@@ -723,7 +729,15 @@ def crossing_dat_text(name, track_way, road, sheet):
                 col = CROSSING_COLS[(d, closed)]
                 out.append(f"{key}[{d}][{season}]={sheet}.{row}.{col},{OFFSET}")
                 out.append(f"front_{key}[{d}][{season}]={sheet}.{row + 1}.{col},{OFFSET}")
-    return NL.join(out) + NL
+    return out
+
+
+def crossing_dat_text(name, track_way, road, sheet):
+    t, r = VALUES[track_way], VALUES[road.way]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{track_way} × {road.way} の踏切。シートは blender/render.py が描く",
+                "crossing", name, max(t["intro_year"], r["intro_year"]),
+                after=["sound=-1", "waytype[0]=road", f"speed[0]={r['speed']}", f"waytype[1]={t['waytype']}", f"speed[1]={t['speed']}"])
+    return NL.join(out + _crossing_images(sheet)) + NL
 
 
 
@@ -739,21 +753,14 @@ def canal_crossing_dat_text(name, way):
     out = _head(f"# AMI: {name}（CC BY 4.0）。{way.way} × {catalog.CANAL} の踏切（跳ね橋）。シートは blender/render.py が描く",
                 "crossing", name, max(w["intro_year"], c["intro_year"]),
                 after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={w['speed']}", "waytype[1]=water", f"speed[1]={c['speed']}"])
-    for season in (0, 1):
-        row = season * CROSSING_SNOW_ROW
-        for d in ("ns", "ew"):
-            for closed, key in ((False, "openimage"), (True, "closedimage")):
-                col = CROSSING_COLS[(d, closed)]
-                out.append(f"{key}[{d}][{season}]={sheet}.{row}.{col},{OFFSET}")
-                out.append(f"front_{key}[{d}][{season}]={sheet}.{row + 1}.{col},{OFFSET}")
-    return NL.join(out) + NL
+    return NL.join(out + _crossing_images(sheet)) + NL
 
 # ---------------------------------------------------------------- 狭軌 × 線路の交差（#663）
 # waytype[0] が線路（[ns]・[ew] は線路の向き）、waytype[1] が狭軌。本体は踏切を waytype の番号の小さい方（線路）が waytype[0] の
 # 前提で速さを合わせて選ぶ（crossing_logic.cc の get_crossing）。逆に書くと、速さの違う踏切が選ばれて線路が遅くなる（iss の狭軌の交差は逆の順）。
 # 絵は上に描かれる狭軌の道床に隠れる線路のレールだけで、開閉と雪で同じ（catalog.NARROW_CROSSING_RAIL_SHEET の 1 行 2 列。手前の絵は無い）
-# crossing.py の rail_crossing_sheet の列は、0 が狭軌が南北（線路は東西 = [ew]）、1 が狭軌が東西（線路は南北 = [ns]）
-NARROW_RAIL_CROSSING_COLS = {"ns": 1, "ew": 0}
+# 列は、0 が狭軌が南北（線路は東西 = [ew]）、1 が狭軌が東西（線路は南北 = [ns]）。crossing.py の rail_crossing_sheet も同じ定義を読む
+NARROW_RAIL_CROSSING_COLS = sheet_rows.NARROW_RAIL_CROSSING_COLS
 
 
 def narrow_rail_crossing_dat_text(name, narrow, track):
@@ -778,10 +785,10 @@ DEPOT_VALUES = {"track": dict(cost=850000, maintenance=1800), "tram_track": dict
                 "maglev_track": dict(cost=850000, maintenance=1800),  # リニアの車庫（#371。モノレールと同じ）
                 "narrowgauge_track": dict(cost=850000, maintenance=1800)}  # 狭軌の車庫（#370）。線路の車庫と同じ
 DEPOT_INTRO_YEAR = 1900
-DEPOT_LAYOUTS = 4
+DEPOT_LAYOUTS = sheet_rows.DEPOT_LAYOUTS
 DEPOT_SNOW_ROW = sheet_rows.DEPOT_SNOW_ROW
-DEPOT_ICON_CELL = "0.4"  # sheetlib の depot.DEPOT_ICON_CELL と同じ
-DEPOT_CURSOR_CELL = "1.4"  # sheetlib の depot.DEPOT_CURSOR_CELL と同じ
+DEPOT_ICON_CELL = _cell(sheet_rows.DEPOT_ICON_CELL)
+DEPOT_CURSOR_CELL = _cell(sheet_rows.DEPOT_CURSOR_CELL)
 DEPOT_OFFSET = f"{sheet_rows.BUILDING_OFFSET[0]},{sheet_rows.BUILDING_OFFSET[1]}"  # sheetlib の depot.BUILDING_OFFSET（同じ定義）
 
 
@@ -806,10 +813,10 @@ def depot_dat_text(depot):
 # 費用・維持費は省かず書く（#110。pak128 の cost_multiply_station 600 cr・maintenance_building 1800。dat の値は 1/100 cr）
 YARD_VALUES = dict(cost=60000, maintenance=1800, level=1)
 YARD_INTRO_YEAR = 1900
-YARD_LAYOUTS = 8
+YARD_LAYOUTS = sheet_rows.YARD_LAYOUTS
 YARD_SNOW_ROW = sheet_rows.YARD_SNOW_ROW
-YARD_ICON_CELL = f"0.{YARD_LAYOUTS}"  # sheetlib の yard.YARD_ICON_CELL と同じ
-YARD_CURSOR_CELL = f"1.{YARD_LAYOUTS}"
+YARD_ICON_CELL = _cell(sheet_rows.YARD_ICON_CELL)
+YARD_CURSOR_CELL = _cell(sheet_rows.YARD_CURSOR_CELL)
 
 
 def yard_dat_text(name):
@@ -854,8 +861,8 @@ ROADSIGN_COST = 500
 ROADSIGN_INTRO_YEAR = 1900
 ROADSIGN_EFFECT = {"one_way": "single_way=1", "min_50": "min_speed=50"}
 ROADSIGN_OFFSET_LEFT = 14  # 左側通行のときのずらし（本体の既定と同じ値を明示する。obj/roadsign.cc の calc_image）。単位はタイルの幅の 1/64（描くときに tile_raster_scale_x で現在のタイルの幅に直す）なので、pak の大きさによらず同じ値（256 でも 14。倍にすると標識が 1 タイル近く外へずれる。#261 の B で確かめた）
-ROADSIGN_ICON_CELL = "0.4"  # sheetlib の roadsign.ROADSIGN_ICON_CELL と同じ
-ROADSIGN_CURSOR_CELL = "1.4"  # sheetlib の roadsign.ROADSIGN_CURSOR_CELL と同じ
+ROADSIGN_ICON_CELL = _cell(sheet_rows.ROADSIGN_ICON_CELL)
+ROADSIGN_CURSOR_CELL = _cell(sheet_rows.ROADSIGN_CURSOR_CELL)
 ROADSIGN_OFFSET = OFFSET  # 道路の way と同じ（sheetlib の ROAD_CY）
 
 

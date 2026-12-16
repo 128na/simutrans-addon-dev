@@ -10,7 +10,7 @@
 奥・手前は線路で分ける（東西の線路は南の側、南北の線路は東の側が手前。docs/reference/way-addon.md の 2 章の「手前/奥」）。
 車は踏切のタイルの外（隣の道路のタイル）で止まるので、タイルの上を通る列車に合わせる。
 
-シートの並び（make_sheet。dat を書く側の addons/ami/blender/ami_dat.py の CROSSING_CELLS と同じ）:
+シートの並び（make_sheet。列と雪の行は tools/blender/sheet_rows.py の定義で、dat を書く側も同じ物を読む）:
     列 0: 道路が南北（dat の [ns]）で開いた絵、列 1: 同じ向きで閉じた絵、列 2・3: 道路が東西（[ew]）の開いた絵・閉じた絵
     行 0: 夏の奥の絵、行 1: 夏の手前の絵、行 2・3: 雪の奥・手前（dat の [1]）
 dat の [ns]・[ew] は waytype[0]（道路）の向き（本体は waytype[1] の線路が南北のとき [ew] の絵を使う。crossing_desc.h の get_background と
@@ -24,7 +24,8 @@ import numpy as np
 from mathutils import Vector
 from sheet_dims import dim
 
-from sheet_rows import CROSSING_SNOW_ROW, WAY_SNOW_ROWS  # 雪の絵の行のずらし（夏の奥・手前が行 0・1）。dat を書く側も同じ定義を読む（#302）
+# 列・雪の絵の行のずらし（夏の奥・手前が行 0・1）。dat を書く側も同じ定義を読む（#302）
+from sheet_rows import CROSSING_COLS, CROSSING_SNOW_ROW, NARROW_RAIL_CROSSING_COLS, WAY_SNOW_ROWS
 
 from . import core as _core
 from . import sheetlib as _s
@@ -89,8 +90,6 @@ _ASSEMBLIES = {
                         ((POST_TRACK, -POST_SIDE), (0, 1), (1, 0), True)]),
 }
 _TILE_EDGE = {"n": (0, TILE / 2), "s": (0, -TILE / 2), "e": (TILE / 2, 0), "w": (-TILE / 2, 0)}
-# (道路の向き, 閉じた絵か) → 列
-CROSSING_COLS = {("ns", False): 0, ("ns", True): 1, ("ew", False): 2, ("ew", True): 3}
 
 
 # ---- 停止線（#462）。踏切のタイルの 2 つの道路の口に、向かってくる車の車線（道路の中心線から路側線の中心まで）に引く。
@@ -270,15 +269,16 @@ def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb):
     隠れる下の way のレール（側面と頭頂面）だけを描き直す。レールを切る溝は描かない。道床とまくらぎは 2 本の way の絵のまま。
     rail は下の way のレール (内側, 外側, 上面)、reach は描き直す長さ（タイルの中心から。上の way の道床の半幅より少し長く）、side_rgb は側面の色。
     シートは 1 行 2 列で、列 0 が上の way が南北（下の way は東西）、列 1 が上の way が東西。dat の waytype[0] は番号の小さい下の way（線路）なので、
-    列 0 を [ew]、列 1 を [ns] が指す（blender/ami_dat.py の NARROW_RAIL_CROSSING_COLS）。雪の絵も同じセルを指す"""
+    列 0 を [ew]、列 1 を [ns] が指す（tools/blender/sheet_rows.py の NARROW_RAIL_CROSSING_COLS）。雪の絵も同じセルを指す"""
     set_anchor(GROUND_CY)  # 線路の way と同じ（dat のオフセット -64,-32）
     side = make_material(("rail_side", side_rgb, 0.6), "rail_side")
     head = make_material(_M_RAIL_HEAD, "rail_head")
     move = datum_move(datums["rail"])
     cells = {}
-    for col, (over_dir, under_axis) in enumerate((("ns", ("w", "e")), ("ew", ("s", "n")))):
+    for over_dir, under_dir, under_axis in (("ns", "ew", ("w", "e")), ("ew", "ns", ("s", "n"))):
         if _core.ONLY and over_dir not in _core.ONLY:
             continue
+        col = NARROW_RAIL_CROSSING_COLS[under_dir]
         unit = Vector(_TILE_EDGE[under_axis[1]]).normalized()
         path = straight(-unit * reach, unit * reach, 0)
         clear_models()
