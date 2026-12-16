@@ -10,7 +10,7 @@
 # 撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない。
 # 出力: OUT（既定 work/seam_slope）に <種類>_<場所>.png（画面）・.txt（タイル一覧）・_judge.png・_measure.png（拡大）。
 # [seam] の行がつなぎ目ごとの判定、[slope] の行が坂のタイルごとの判定（読み方は各道具の冒頭）
-# 終了コード: Blender が見つからない・[seam] か [slope] の判定（OK・NG）が 1 件も出ないときは 1（#764。Blender の出力は OUT/blender.log）。
+# 終了コード: Blender が見つからない・調べる場所のどれかで判定（OK・NG）の数が足りないときは 1（#764・#776。Blender の出力は OUT/blender.log）。
 # NG があっても 0（合否は判定の行で読む）
 PORT=${PORT:?PORT に MCP のポートを指定する}
 PAK=${PAK:-dist/ami.pak}
@@ -55,30 +55,34 @@ shot() {  # shot <名前> <x> <y> <半径>
 
 : > "$OUT/judge.log"
 : > "$OUT/blender.log"
-judge() {  # judge <行の前置き> <Blender の引数 …>: 道具の [ ] の行を出し、judge.log にも控える
-  local pre=$1; shift
-  "$B" -b --factory-startup "$@" 2>&1 | tr -d '\r' | tee -a "$OUT/blender.log" | grep "^\[" | sed "s/^/$pre /" | tee -a "$OUT/judge.log"
+rc=0
+SEAM_LINE='\[seam\] (OK|NG) '           # seam_judge.py の判定の行
+SLOPE_LINE='\[slope\] .* (OK|NG)$'      # slope_measure.py の判定の行（行末の OK・NG）
+judge() {  # judge <行の前置き> <判定の数> <判定の行の形> <Blender の引数 …>: 道具の [ ] の行を出し、judge.log にも控える。判定が足りなければ rc=1
+  local pre=$1 want=$2 re=$3 lines n; shift 3
+  lines=$("$B" -b --factory-startup "$@" 2>&1 | tr -d '\r' | tee -a "$OUT/blender.log" | grep "^\[" | sed "s/^/$pre /")
+  [ -z "$lines" ] || echo "$lines" | tee -a "$OUT/judge.log"
+  n=$(grep -cE "$re" <<< "$lines")
+  [ "$n" -ge "$want" ] || { echo "[seam] $pre: 判定が $n 件（$want 件のはず。Blender の出力は $OUT/blender.log）" | tee -a "$OUT/judge.log"; rc=1; }
 }
 
 i=0
 for t in ${TRACKS_LIST:-$(sed -n 's/^local TRACKS = \[\(.*\)\];/\1/p' "$NUT" | tr -d '",')}; do
   y0=$((100 + 30 * i)); k=${t#ami_}
-  for spec in ew:136:0 ns:146:6 dg:133:7 sl:152:2; do
-    IFS=: read s x dy <<< "$spec"
+  # 最後の欄は判定の数（見本の継ぎ目のうち画面に入る数。斜めの 2 か所目は画面の下に外れる）
+  for spec in ew:136:0:2 ns:146:6:2 dg:133:7:1 sl:152:2:2; do
+    IFS=: read s x dy want <<< "$spec"
     shot "${k}_$s" "$x" $((y0 + dy)) 6
-    judge "$k $s" --python ../../tools/blender/seam_judge.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$OUT/${k}_${s}_judge.png" "$x,$((y0 + dy))"
+    judge "$k $s" "$want" "$SEAM_LINE" --python ../../tools/blender/seam_judge.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$OUT/${k}_${s}_judge.png" "$x,$((y0 + dy))"
   done
   for spec in steep:40 slope:60; do
     IFS=: read s y <<< "$spec"
     x=$((20 + 20 * i))
     shot "${k}_$s" "$x" "$y" 4
-    judge "$k $s" --python ../../tools/blender/slope_measure.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$x,$y" "$OUT/${k}_${s}_measure.png"
+    judge "$k $s" 4 "$SLOPE_LINE" --python ../../tools/blender/slope_measure.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$x,$y" "$OUT/${k}_${s}_measure.png"
   done
   i=$((i + 1))
 done
 
-# 判定の行（seam_judge.py の「[seam] OK …」「[seam] NG …」、slope_measure.py の行末の OK・NG）が無い道具があれば失敗にする
-rc=0
-grep -qE '\[seam\] (OK|NG) ' "$OUT/judge.log" || { echo "[seam] つなぎ目の判定が 1 件も出なかった（Blender の出力は $OUT/blender.log）"; rc=1; }
-grep -qE '\[slope\] .* (OK|NG)$' "$OUT/judge.log" || { echo "[seam] 坂の判定が 1 件も出なかった（Blender の出力は $OUT/blender.log）"; rc=1; }
+[ $i -gt 0 ] || { echo "[seam] 調べる線路の種類が無い（$NUT の TRACKS か TRACKS_LIST）"; rc=1; }
 exit $rc
