@@ -11,10 +11,10 @@ import mcp_result  # noqa: E402
 
 try:
     from PIL import Image
-
-    import ba_pairs
 except ImportError:  # Pillow が無い手元では、差の数え方だけを飛ばす
     Image = None
+else:
+    import ba_pairs
 
 
 def run_result(raw):
@@ -40,10 +40,10 @@ class DiffPixelsTest(unittest.TestCase):
     def test_counts_one_step_differences_and_box(self):
         a = Image.new("RGB", (40, 30), (10, 20, 30))
         b = a.copy()
-        for xy in ((5, 5), (6, 5), (30, 25)):
-            b.putpixel(xy, (10, 20, 31))
+        for xy, color in (((5, 5), (11, 20, 30)), ((6, 5), (10, 21, 30)), ((30, 25), (10, 20, 31))):  # R・G・B を 1 つずつ
+            b.putpixel(xy, color)
         self.assertEqual(ba_pairs.diff_pixels(a, b), (3, (5, 5, 31, 26)))
-        self.assertEqual(ba_pairs.diff_pixels(a, b, (0, 0, 10, 10)), (2, (5, 5, 7, 6)))
+        self.assertEqual(ba_pairs.diff_pixels(a, b, (2, 3, 10, 10)), (2, (5, 5, 7, 6)))
         self.assertEqual(ba_pairs.diff_pixels(a, a), (0, None))
 
 
