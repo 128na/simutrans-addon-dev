@@ -1500,6 +1500,8 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
                         apply_slope(ob, slope)
             row = rc[0] + season * snow_step
             walls = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob.name.startswith("marking_wall")]
+            for ob in walls:  # 路面と雪に影を落とさない（隣の道路の壁は別の絵で道路に影が無いので、境に段が出る。#706）
+                ob.visible_shadow = False
             if walls and a in (_DIRS["s"], _DIRS["w"]):  # ランプ側（進む向きの左）がカメラの側: 壁は車両の上に描く
                 others = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob not in walls]
                 for ob in walls:
@@ -1547,7 +1549,7 @@ MARKING_EXPWY_KINDS = marking_kinds.kinds_of("expwy")
 MARKING_EXPWY_IN = EDGE_LINE                     # 3.37 本線の左の路側線 = 帯の車線との境（太い破線）
 MARKING_EXPWY_OUT = TILE - EDGE_LINE             # 6.63 帯の車線の外の路側線（ランプのタイルの、本線の側の路側線の位置）
 MARKING_EXPWY_RAMP_TOP = TILE + EDGE_LINE        # 13.37 分かれの先の端の、ランプの道路の外の路側線
-MARKING_EXPWY_SHOULDER = 0.4                     # 帯の車線の外の路側線の外に敷く路面（下が草地の所で、線が草に接しないように）
+MARKING_EXPWY_SHOULDER = 0.4                     # 地上の夏の絵の、帯の車線の外の路側線の外に敷く路面（下が草地の所で、線が草に接しないように）
 MARKING_EXPWY_BOUNDARY_W = 2 * LINE_W            # 太い破線の幅（車線境界線。路側線の 2 倍）
 MARKING_EXPWY_SPLIT_U = -3.0                     # 分かれで、帯の車線の内の線が本線の路側線から離れ始める所（u）
 MARKING_EXPWY_RAMP_DASH_W = 5.5                  # ランプの中央の破線を描き始める、車線の幅（分かれた車線が 2 車線へ広がる所）
@@ -1616,7 +1618,7 @@ def _expwy_zebra(plan, lo, hi, u0, u1):
         k += step
 
 
-MARKING_EXPWY_WALL_GAP = 0.1                     # 高架版の側壁の内側の面の、外の路側線からの距離（#706）
+MARKING_EXPWY_WALL_GAP = EXPWY_WALL_U - EDGE_LINE  # 1.18 高架版の側壁の内側の面の、外の路側線からの距離（普通の道路の壁と同じ。#706）
 
 
 def _expwy_wall(plan, inner):
@@ -1635,18 +1637,17 @@ def _expwy_main_lines(plan):
 
 
 def _expwy_side(plan, snow):
-    """外の路側線の外の路面の幅。雪の絵は道路の路肩と同じ幅まで広げる。高架版（床の側面を持つ）は、床の縁を温暖と同じ位置に保つ（#705。ユーザーの決定）"""
-    return MARKING_HALF - EDGE_LINE if snow and not plan.elev else MARKING_EXPWY_SHOULDER
+    """外の路側線の外の路面の幅。雪の絵と高架版（床の側面と側壁を持つ。温暖も。#706 で #705 の「床は広げない」を改めた）は道路の路肩と同じ幅"""
+    return MARKING_HALF - EDGE_LINE if snow or plan.elev else MARKING_EXPWY_SHOULDER
 
 
-def _expwy_shoulder_snow(plan, line, edge=None):
-    """外の路側線 v = line(u) の外の雪の肩（#705）。幅は _expwy_side の路面の縁まで。edge(u) を渡すと、そこまで広げる（#706。側壁まで）"""
+def _expwy_shoulder_snow(plan, line):
+    """外の路側線 v = line(u) の外の雪の肩（#705）。幅は _expwy_side の路面の縁まで"""
     n, h = MARKING_EXPWY_STEPS, MARKING_HALF
     us = [-h + TILE * i / n for i in range(n + 1)]
     lo, hi = SNOW_LAYERS[-1][1] - EDGE_LINE, _expwy_side(plan, True)
-    far = lambda u: max(line(u) + hi, edge(u)) if edge else line(u) + hi
     for a, b in zip(us, us[1:]):
-        plan.shoulders.append([(a, line(a) + lo), (b, line(b) + lo), (b, far(b)), (a, far(a))])
+        plan.shoulders.append([(a, line(a) + lo), (b, line(b) + lo), (b, line(b) + hi), (a, line(a) + hi)])
 
 
 def _expwy_taper(plan, snow=False):
@@ -1660,8 +1661,8 @@ def _expwy_taper(plan, snow=False):
     _expwy_main_lines(plan)
     _expwy_dashes(plan, lambda u: I, MARKING_EXPWY_BOUNDARY_W)
     plan.seg((-h, I), (h, O))
-    # 本線の道路の壁の位置（v = EXPWY_WALL_U。ランプのタイルの辺 v = 5 の少し外）から、外の路側線に沿って広がる
-    _expwy_wall(plan, lambda u: max(outer(u) + MARKING_EXPWY_WALL_GAP, EXPWY_WALL_U))
+    # 外の路側線に沿って広がる。始まりは本線の道路の壁の位置（v = EXPWY_WALL_U。ランプのタイルの辺 v = 5 の少し外）
+    _expwy_wall(plan, lambda u: outer(u) + MARKING_EXPWY_WALL_GAP)
 
 
 def _expwy_parallel(plan, snow=False):
@@ -1683,11 +1684,8 @@ def _expwy_split(plan, snow=False):
     h, I = MARKING_HALF, MARKING_EXPWY_IN
     S = _expwy_side(plan, snow)
     u0 = MARKING_EXPWY_SPLIT_U
-    # 高架版の側壁の内側の面（#706）: 先の端では、ランプの道路に重ねる道路の壁の位置（中心から EXPWY_WALL_U）に合わせる。
-    # ランプの道路の曲がりの床の斜めの縁（v = u + TILE）の内に沿って寄せるので、床は広げない
-    wall = lambda u: max(_expwy_upper(u) + MARKING_EXPWY_WALL_GAP, min(u + TILE - EXPWY_WALL_W, TILE + EXPWY_WALL_U))
     if snow:
-        _expwy_shoulder_snow(plan, _expwy_upper, wall if plan.elev else None)
+        _expwy_shoulder_snow(plan, _expwy_upper)
         # 導流帯の先へ、本線とランプの道路のあいだの雪が細くなって入る（縞の線は雪の上に残る。_arm4_second と同じ作り）
         g = SNOW_LAYERS[-1][1] - EDGE_LINE
         us = [2.0 + (h - 2.0) * i / MARKING_EXPWY_STEPS for i in range(MARKING_EXPWY_STEPS + 1)]  # 導流帯の先の方だけ（縞を残す。案イ）
@@ -1699,8 +1697,7 @@ def _expwy_split(plan, snow=False):
             if _expwy_lower(a) - I > 2 * g:
                 q = [(a, lo(a)), (b, lo(b)), (b, hi(b)), (a, hi(a))]
                 plan.shoulders.append(q)         # 本線の側の縁を、道路の肩と同じ段でぼかす（ランプの側はぼかさない）
-    # 高架版の路面は、寄せた壁の内側まで敷く（路面と壁のあいだに下の草地が見えないように）
-    _expwy_pave(plan, lambda u: -MARKING_PAVE_IN, lambda u: max(_expwy_upper(u) + S, wall(u)) if plan.elev else _expwy_upper(u) + S)
+    _expwy_pave(plan, lambda u: -MARKING_PAVE_IN, lambda u: _expwy_upper(u) + S)
     _expwy_main_lines(plan)
     _expwy_dashes(plan, lambda u: I, MARKING_EXPWY_BOUNDARY_W, u1=u0)
     plan.line(I, u0, h)
@@ -1715,7 +1712,8 @@ def _expwy_split(plan, snow=False):
     # 高架版（#664）の床の側面: ランプの道路の曲がり（斜めの形。本線の側の辺と先の辺を含む三角 = v <= u + TILE）が床を持つので、その外へ
     # はみ出す路面の下だけに描く（全部に描くと、道路の路面の上に側面が出る）
     plan.deck_paves = [q for q in (_clip(pts, (1, -1), -TILE) for pts in plan.paves) if len(q) >= 3]
-    _expwy_wall(plan, wall)
+    # 高架版の側壁（#706）: 先の端は、ランプの道路に重ねる道路の壁の位置（中心から EXPWY_WALL_U）になる
+    _expwy_wall(plan, lambda u: _expwy_upper(u) + MARKING_EXPWY_WALL_GAP)
 
 
 def _mirror(draw):
