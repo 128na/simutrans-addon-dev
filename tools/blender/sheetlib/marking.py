@@ -208,14 +208,6 @@ def _inset_planes(poly, e):
     return planes
 
 
-def _grow(poly, d, big=30.0):
-    """凸の多角形 poly を外へ d だけ広げた多角形（各辺を外へ寄せた半平面の交わり。角は尖る）"""
-    out = [(-big, -big), (big, -big), (big, big), (-big, big)]
-    for n, c in _inset_planes(poly, -d):
-        out = _clip(out, n, c)
-    return out
-
-
 def _grow_round(poly, d, n=24):
     """凸の多角形 poly を外へ d だけ、角を丸めて広げた多角形（各頂点の半径 d の円をまとめた凸包。鋭い角が遠くへ伸びない。#732）"""
     pts = sorted({(x + d * math.cos(2 * math.pi * i / n), y + d * math.sin(2 * math.pi * i / n)) for x, y in poly for i in range(n)})
@@ -388,8 +380,8 @@ class _Plan:
             layers.append(("marking_curb", self.curbs, isle[0], MARKING_MEDIAN_CURB_Z))
             layers.append(("marking_grass", self.grasses, isle[1] if snow_mat is None else snow_mat, MARKING_MEDIAN_GRASS_Z))
         if snow_mat is not None and self.snows:
-            # 雪の板の縁のぼかし（#197）: 板を縦（v）に広げた帯を、外が暗く内が明るい順に下から重ねる（slush は外 → 内の (広げる幅, 材質)）
-            # 段の位置と色は下の道路の路肩の雪（SNOW_LAYERS）に合わせ、直線の区間の帯と段差が出ないようにする（#732）
+            # 雪の板の縁のぼかし（#197）: 板を角を丸めて広げた帯を、外が暗く内が明るい順に下から重ねる（slush は外 → 内の (幅, 材質)。幅は使わず、SNOW_LAYERS から出す）
+            # 段の位置は下の道路の路肩の雪（SNOW_LAYERS）に合わせ、色は近い段を使って、直線の区間の帯と段差が出ないようにする（#732）
             sb = SNOW_LAYERS[-1][1]
             for i, (_, h, _, _, _) in enumerate(SNOW_LAYERS[:-1] if slush else ()):
                 zt = MARKING_SNOW_Z[1] - MARKING_SLUSH_DZ * (len(SNOW_LAYERS) - 1 - i)
@@ -1574,7 +1566,7 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
                   wall=None):
     """多車線と交差点の路面表示の way のシート（4 行 × 10 列）。種類ごとの形 → 絵は marking_jobs。絵の無い形のセル
     は、全種類で同じ図のセル（marking_kinds.HINT。#677）を指す。図は marking_jobs が描く。アイコン（0,0）は仮の絵（AMI は icons.py が描き直す）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
-    line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (広げる幅, 材質を返す関数)）。
+    line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (幅, 材質を返す関数)。今は材質だけを使う）。
     paving は路面の材質を返す関数（下の道路のアスファルトと同じ物。AMI は render.py の _road_asphalt_skin の "asphalt"。色の舗装（#313）は色の材質）。
     無ければ白線だけ。accent は色の板（赤の縞。#313）の材質を返す関数、wear は色の舗装の走行跡（#331）の材質を返す関数（無ければ描かない）。
     isle はラウンドアバウトの中心の島の (縁石, 夏の芝, 雪の芝) の材質を返す関数の組（#373。無ければ accent の円だけ）。6 車線の分離帯
@@ -1800,7 +1792,7 @@ def _expwy_split(plan, snow=False):
     u0 = MARKING_EXPWY_SPLIT_U
     if snow:
         _expwy_shoulder_snow(plan, _expwy_upper)
-        # 導流帯の先へ、本線とランプの道路のあいだの雪が細くなって入る（縞の線は雪の上に残る。_arm4_second と同じ作り）
+        # 導流帯の先へ、本線とランプの道路のあいだの雪が細くなって入る（縞の線は雪の上に残る）
         g = SNOW_LAYERS[-1][1] - EDGE_LINE
         us = [2.0 + (h - 2.0) * i / MARKING_EXPWY_STEPS for i in range(MARKING_EXPWY_STEPS + 1)]  # 導流帯の先の方だけ（縞を残す。案イ）
         mid = lambda u: I + (_expwy_lower(u) - I) / 2
