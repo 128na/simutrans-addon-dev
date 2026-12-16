@@ -1,0 +1,70 @@
+"""高速道路の分岐・合流の路面表示の雪（#705）。
+
+雪の絵で、地上は外の路面を道路の路肩の幅まで広げ、高架は床の縁を夏と同じ位置に保ち、夏の絵には雪の肩が入らないこと。
+tools/blender/sheetlib/marking.py の _Plan に集まる多角形を、bpy を差し替えて調べる（Blender は使わない）。
+"""
+import os
+import sys
+import unittest
+from unittest import mock
+
+import numpy  # noqa: F401  (sheetlib が読む。下の patch.dict が外すと読み直せないので、先に読む)
+
+TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender")
+STUBS = ("bpy", "bmesh", "mathutils", "mathutils.geometry", "mathutils.bvhtree", "bpy_extras", "bpy_extras.object_utils")
+
+
+class ExpwyMarkingSnowTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in STUBS}), mock.patch.object(sys, "path", [TOOLS] + sys.path):
+            from sheetlib import marking
+        cls.M = marking
+
+    def draws(self):
+        M = self.M
+        base = (M._expwy_taper, M._expwy_parallel, M._expwy_split)
+        return [(f.__name__, f) for f in base] + [("merge " + f.__name__, M._mirror(f)) for f in base]
+
+    def plan(self, draw, snow, elev):
+        p = self.M._Plan()
+        p.elev = elev
+        draw(p, snow=snow)
+        return p
+
+    @staticmethod
+    def outer(plan):
+        return max(v for pts in plan.paves for _u, v in pts)
+
+    def test_kinds_have_snow_cells(self):
+        for kind in ("diverge_main", "diverge_ramp", "merge_main", "merge_ramp"):
+            with self.subTest(kind=kind):
+                self.assertIn(kind, self.M.marking_kinds.SNOW_KINDS)
+
+    def test_outer_edge_of_the_paving(self):
+        M = self.M
+        wider = M.MARKING_HALF - M.EDGE_LINE - M.MARKING_EXPWY_SHOULDER
+        for name, draw in self.draws():
+            with self.subTest(draw=name):
+                summer = self.outer(self.plan(draw, False, False))
+                self.assertAlmostEqual(self.outer(self.plan(draw, True, False)) - summer, wider)
+                self.assertAlmostEqual(self.outer(self.plan(draw, True, True)), self.outer(self.plan(draw, False, True)))
+
+    def test_shoulders_only_in_snow(self):
+        for name, draw in self.draws():
+            for elev in (False, True):
+                with self.subTest(draw=name, elev=elev):
+                    self.assertEqual(self.plan(draw, False, elev).shoulders, [])
+                    self.assertTrue(self.plan(draw, True, elev).shoulders)
+
+    def test_split_has_the_gore_wedge(self):
+        """分かれは、外の肩の区間のほかに導流帯のくさびを持つ（合流の裏返しにも写る）"""
+        M = self.M
+        for name, draw in self.draws():
+            if "split" in name:
+                with self.subTest(draw=name):
+                    self.assertEqual(len(self.plan(draw, True, False).shoulders), 2 * M.MARKING_EXPWY_STEPS)
+
+
+if __name__ == "__main__":
+    unittest.main()

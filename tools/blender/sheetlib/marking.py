@@ -28,7 +28,7 @@
 腕の 3 車線の幅の区間と中心を路側線まで覆う（MARKING_W2_PAVE。_wide_pave）。
 位置と幅は道路の白線（road_parts の EDGE_LINE・LINE_W・LINE_TOP・EDGE_CORNER_R・CENTER_DASHES）に合わせる。停止線（MARKING_STOP_U）は横断歩道の手前に置く。
 雪の絵は持たない（車道は除雪した想定で、路面・白線は夏と同じ。路肩の雪は下の道路の絵。dat は雪の絵に夏のセルを使う）。坂は lane4・lane6_m だけ。
-例外は marking_kinds.SNOW_KINDS（交差点の腕の 2 マス目の帯の雪と、6 車線の分離帯の雪）。
+例外は marking_kinds.SNOW_KINDS（交差点の腕の 2 マス目の帯の雪、6 車線の分離帯の雪、高速道路の分岐・合流の外の路肩と導流帯の雪。#705）。
 6 車線の分離帯（lane6_m・junction6_m。#657）は、コンクリの縁と芝の板（雪の絵は白い雪）。腕では右折車線を避けて出る側の半分へ細くなって寄り、
 停止線の手前で丸く終わる。交差点の中心の 3×3 には置かない。
 曲がりと斜め（#564）は、lane4・lane6_a/b/m・paving_*・center_yellow だけが持つ（直線の絵を円弧・斜めの直線に沿わせる。_bend_jobs。
@@ -1651,7 +1651,7 @@ def _expwy_split(plan, snow=False):
         for a, b in zip(us, us[1:]):
             if _expwy_lower(a) - I > 2 * g:
                 q = [(a, lo(a)), (b, lo(b)), (b, hi(b)), (a, hi(a))]
-                plan.shoulders += [q, q[::-1]]   # 本線の側と、ランプの側の両方の縁を、道路の肩と同じ段でぼかす
+                plan.shoulders.append(q)         # 本線の側の縁を、道路の肩と同じ段でぼかす（ランプの側はぼかさない）
     _expwy_pave(plan, lambda u: -MARKING_PAVE_IN, lambda u: _expwy_upper(u) + S)
     _expwy_main_lines(plan)
     _expwy_dashes(plan, lambda u: I, MARKING_EXPWY_BOUNDARY_W, u1=u0)
