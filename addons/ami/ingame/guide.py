@@ -327,8 +327,8 @@ def lanes6(through_x, branch_y=()):
     return out
 
 
-def ells6(corners):
-    return Tool(PINK, "ami_mark_junction4_in", [s for a, b, c in corners for s in (seg(*a, *b), seg(*b, *c))], ("入", "4"))
+def ells6(corners, across):
+    return Tool(PINK, "ami_mark_junction4_in", [s for a, b, c in corners for s in (seg(*a, *b), seg(*b, *c))] + across, ("入", "4"))
 
 
 def placed(color, name, mark, *points):
@@ -339,8 +339,7 @@ def junction6t():
     """6 車線どうし"""
     road = Tool(WHITE, "ami_road_general", [seg(4, y, 14, y) for y in (8, 9, 10)] + [seg(x, 8, x, 14) for x in (8, 9, 10)])
     lanes = lanes6([(4, 5), (13, 14)], [(13, 14)])
-    ells = ells6((((12, 10), (10, 10), (10, 12)), ((8, 12), (8, 10), (6, 10))))
-    two = Tool(PINK, "ami_mark_junction4_in", [seg(6, 8, 8, 8), seg(12, 8, 10, 8)], ("入", "4"))
+    ells = ells6((((12, 10), (10, 10), (10, 12)), ((8, 12), (8, 10), (6, 10))), [seg(6, 8, 8, 8), seg(12, 8, 10, 8)])
     links = Tool(YELLOW, "ami_mark_junction6_m",
                  [seg(7, 8, 7, 10), seg(11, 8, 11, 10), seg(8, 11, 10, 11),
                   seg(6, 9, 7, 9), seg(12, 9, 11, 9), seg(9, 12, 9, 11)], ("中", "6"))
@@ -357,7 +356,7 @@ def junction6t():
     return Guide("junction6x6t", "6 車線どうしの T 字路", (9, 11), (9, 11), (1200, 640), steps([
         ("道路を敷く", "一般道路を 3 本ずつ並べて T 字にする", [road]),
         ("直線の白線", "3 本の腕に、交差点の 2 マス手前まで引く", lanes),
-        ("L 字と通りの北の列", "矢印の順に引く（途中の × は後の手順で消える）", [ells, two]),
+        ("L 字と通りの北の列", "矢印の順に引く（途中の × は後の手順で消える）", [ells]),
         ("横につなぐ", "腕の 1 マス目の 3 列を横に引き、中央の列は 2 マス目へも引く", [links]),
         ("入る側と出る側", T_FIX, relay),
         ("中心", "中心を十字に 2 本引く", [center]),
@@ -370,8 +369,7 @@ def junction6x4t():
     road = Tool(WHITE, "ami_road_general", [seg(4, y, 13, y) for y in (8, 9, 10)] + [seg(x, 8, x, 14) for x in (8, 9)])
     lanes = lanes6([(4, 5), (12, 13)])
     four = Tool(GREEN, "ami_mark_lane4", [seg(x, 13, x, 14) for x in (8, 9)], ("線", "4"))
-    ells = ells6((((11, 10), (9, 10), (9, 12)), ((8, 12), (8, 10), (6, 10))))
-    two = Tool(PINK, "ami_mark_junction4_in", [seg(6, 8, 8, 8), seg(11, 8, 9, 8), seg(8, 11, 9, 11)], ("入", "4"))
+    ells = ells6((((11, 10), (9, 10), (9, 12)), ((8, 12), (8, 10), (6, 10))), [seg(6, 8, 8, 8), seg(11, 8, 9, 8), seg(8, 11, 9, 11)])
     links = Tool(YELLOW, "ami_mark_junction6_m", [seg(7, 8, 7, 10), seg(10, 8, 10, 10), seg(6, 9, 7, 9), seg(11, 9, 10, 9)], ("中", "6"))
     center = Tool(ORANGE, "ami_mark_junction6_c", [seg(8, 9, 9, 9)], ("心", "6"))
     relay = [placed(RED, "ami_mark_junction6_in", ("入", "6"), (6, 8), (7, 8), (11, 10), (10, 10)),
@@ -385,7 +383,7 @@ def junction6x4t():
     return Guide("junction6x4t", "6 車線の通りと 4 車線の枝の T 字路", (9, 11), (8.5, 11), (1200, 640), steps([
         ("道路を敷く", "一般道路を、通りは 3 本、枝は 2 本並べて T 字にする", [road]),
         ("直線の白線", "3 本の腕に、交差点の 2 マス手前まで引く", lanes + [four]),
-        ("L 字と横の線", "矢印の順に引く（途中の × は後の手順で消える）", [ells, two]),
+        ("L 字と横の線", "矢印の順に引く（途中の × は後の手順で消える）", [ells]),
         ("通りを横につなぐ", "通りの腕の 1 マス目の 3 列を横に引き、中央の列は 2 マス目へも引く", [links]),
         ("中心", "中心を横に 1 本引く", [center]),
         ("入る側と出る側", T_FIX, relay),
@@ -398,8 +396,7 @@ def junction4x6t():
     road = Tool(WHITE, "ami_road_general", [seg(4, y, 14, y) for y in (8, 9)] + [seg(x, 8, x, 14) for x in (8, 9, 10)])
     four = Tool(GREEN, "ami_mark_lane4", [seg(a, y, b, y) for y in (8, 9) for a, b in ((4, 5), (13, 14))], ("線", "4"))
     lanes = lanes6([], [(12, 14)])
-    ells = ells6((((12, 9), (10, 9), (10, 11)), ((8, 11), (8, 9), (6, 9))))
-    two = Tool(PINK, "ami_mark_junction4_in", [seg(6, 8, 8, 8), seg(12, 8, 10, 8), seg(7, 8, 7, 9), seg(11, 8, 11, 9)], ("入", "4"))
+    ells = ells6((((12, 9), (10, 9), (10, 11)), ((8, 11), (8, 9), (6, 9))), [seg(6, 8, 8, 8), seg(12, 8, 10, 8), seg(7, 8, 7, 9), seg(11, 8, 11, 9)])
     links = Tool(YELLOW, "ami_mark_junction6_m", [seg(8, 10, 10, 10), seg(9, 11, 9, 10)], ("中", "6"))
     center = Tool(ORANGE, "ami_mark_junction6_c", [seg(9, 8, 9, 9)], ("心", "6"))
     relay = [placed(RED, "ami_mark_junction6_in", ("入", "6"), (8, 11), (8, 10)),
@@ -417,7 +414,7 @@ def junction4x6t():
     return Guide("junction4x6t", "4 車線の通りと 6 車線の枝の T 字路", (9, 11), (9, 11), (1200, 640), steps([
         ("道路を敷く", "一般道路を、通りは 2 本、枝は 3 本並べて T 字にする", [road]),
         ("直線の白線", "3 本の腕に、交差点の 2 マス手前まで引く", [four] + lanes),
-        ("L 字と横の線", "矢印の順に引く（途中の × は後の手順で消える）", [ells, two]),
+        ("L 字と横の線", "矢印の順に引く（途中の × は後の手順で消える）", [ells]),
         ("枝を横につなぐ", "枝の腕の 1 マス目の 3 列を横に引き、中央の列は 2 マス目へも引く", [links]),
         ("中心", "中心を縦に 1 本引く", [center]),
         ("入る側と出る側", T_FIX, relay),
