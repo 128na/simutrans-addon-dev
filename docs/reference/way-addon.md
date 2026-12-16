@@ -244,7 +244,7 @@
 
 ### 8.1 検証用の保存データ（2026-12-15 から）
 
-AMI の動作検証は `flat_1024_left_3.sve`（検証用のフォルダ `addon_check` の `save/` にある、1024 四方・左側通行・年代設定なしの v64 の地図）を OTRP v64（`sim-WinGDI64-OTRPv64.exe`）で開いて行う。ほかのアドオンと AMI の一回きりの比べ（`iss_*.sh`・`calib_capture.sh` など）は、前の地図 `flat_512_left_v64.sve`（512 四方の平らな地図。x=0〜255 が温暖、x=256〜511 が塗った降雪）も使う。
+AMI の動作検証は `flat_1024_left_3.sve`（検証用のフォルダ `addon_check` の `save/` にある、1024 四方・左側通行・年代設定なしの v64 の地図）を OTRP v64（`sim-WinGDI64-OTRPv64.exe`）で開いて行う。ほかのアドオンと AMI の一回きりの比べ（`iss_*.sh`・`calib_capture.sh` など）は、前の地図 `flat_512_left_v64.sve`（512 四方の平らな地図。x=0〜255 が温暖、x=256〜511 が塗った降雪）も使う。AMI の配る案内の画像を撮る `addons/ami/ingame/guide.sh` も、例外としてこの前の地図を使う（下の `flat_1024_left_3` は地面を上げると気候が変わる。#740）。
 
 以下は `flat_1024_left_3` の値（2026-12-15 に実測。#696）。
 
