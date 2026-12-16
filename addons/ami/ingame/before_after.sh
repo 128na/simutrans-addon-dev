@@ -147,9 +147,9 @@ if [ -n "$LAYOUTS_FILE" ]; then
   grep -v '^#' "$LAYOUTS_FILE" | while read -r nut ox oy snow extra; do
     [ -n "$nut" ] || continue
     for k in OX OY; do grep -q "^local $k = " "$nut" || echo "[ba] 警告: $nut に local $k の行が無い（置き換わらない）"; done
-    seds=(-e "s/^local SNOW = .*;/local SNOW = $snow;/" -e "s/^local OX = .*;/local OX = $ox;/" -e "s/^local OY = .*;/local OY = $oy;/")
-    for kv in $extra; do grep -q "^local ${kv%%=*} = " "$nut" || echo "[ba] 警告: $nut に local ${kv%%=*} の行が無い（置き換わらない）"; seds+=(-e "s/^local ${kv%%=*} = .*;/local ${kv%%=*} = ${kv#*=};/"); done
-    sed -e 's/\r$//' "$nut" | sed "${seds[@]}" | sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' | guard_nut > "$W/run.nut"
+    exprs=("s/^local SNOW = .*;/local SNOW = $snow;/" "s/^local OX = .*;/local OX = $ox;/" "s/^local OY = .*;/local OY = $oy;/")
+    for kv in $extra; do grep -q "^local ${kv%%=*} = " "$nut" || echo "[ba] 警告: $nut に local ${kv%%=*} の行が無い（置き換わらない）"; exprs+=("s/^local ${kv%%=*} = .*;/local ${kv%%=*} = ${kv#*=};/"); done
+    nut_script "$nut" "${exprs[@]}" | guard_nut > "$W/run.nut"
     echo "[ba] layout $nut ($ox,$oy)" | tee -a "$OUT/layouts.log"
     r=$(run_nut 280 "$(cat "$W/run.nut")"); s=$?
     echo "$r" | tee -a "$OUT/layouts.log"

@@ -17,15 +17,18 @@ WORK="work/depot_game/$PORT"
 OX=20; OY=20; ROW_DY=12; DIR_DX=8
 ROWS="ami_rail pak_rail ami_tram pak_tram ami_road pak_road ami_cat ami_wall ami_narrow ami_monorail pak_monorail ami_maglev"
 [ "$SNOW" = 1 ] && OX=$((OX + 512))
-NUT_SED="s/^local OX = 20;/local OX = $OX;/;s/^local EXTRA = false;/local EXTRA = true;/"
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
 
 if [ "$STOP" = 1 ]; then game_stop; echo "[depot] stopped"; exit 0; fi
 
-run_nut() { $M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${NUT:-ingame/depot.nut}" | guard_nut)" --timeout 300; }
+run_nut() {
+  local nut=${NUT:-ingame/depot.nut} e
+  e=$(nut_ox_expr "$nut" "$OX") || return 1
+  $M --run-squirrel "$(nut_script "$nut" "$e" "s/^local EXTRA = false;/local EXTRA = true;/" | guard_nut)" --timeout 300
+}
 
-if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then run_nut; exit 0; fi
+if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then run_nut || exit 1; exit 0; fi
 
 shot() {  # shot <x> <y> <名前>
   $M --run-squirrel "$(jump_nut $1 $2 "${ZOOM:-3}")" > /dev/null 2>&1

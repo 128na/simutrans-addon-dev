@@ -12,12 +12,11 @@ PORT=${PORT:?PORT を指定する}
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1
 WORK="work/catalog_game/$PORT"
+source "$INGAME/nut_lib.sh"
 source "$INGAME/game_lib.sh"  # 起動・停止・MCP のコマンド M（#243）
 GAME_TAG=catalog
 SAVE=${BASE:-flat_1024_left_3}  # 土台の保存データ（GAME_DIR/save/）
 COPY_DIRS="${COPY_DIRS:-config font themes text script music pak128}"  # addons/pak128 には AMI の pak だけを入れる
-
-script_of() { sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$1"; }
 
 if [ "$STOP" = 1 ]; then game_stop; echo "[catalog] stopped"; exit 0; fi
 game_defaults  # GAME_DIR は STOP 以外で必要（SAVE_AS の保存先と起動）
@@ -40,5 +39,5 @@ if [ "$1" = ALL ]; then
   PORT=$PORT GAME_DIR=$GAME_DIR SAVE_AS=${SAVE_AS:-ami_catalog} bash "$0"
   exit $?
 fi
-[ -n "$NUT" ] && echo "$($M --run-squirrel "$(script_of "$NUT")" --timeout 600)"
+[ -n "$NUT" ] && echo "$($M --run-squirrel "$(nut_script "$NUT")" --timeout 600)"
 exit 0

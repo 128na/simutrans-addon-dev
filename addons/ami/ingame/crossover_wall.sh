@@ -16,14 +16,15 @@ WORK="work/crossover_game/$PORT"
 # crossover_wall.nut の OX・OY・SET_DY・MODE_DX と、組の中の線の並びの y（0・4・8・12）に合わせる
 OX=20; OY=20; SET_DY=22; MODE_DX=20
 [ "$SNOW" = 1 ] && OX=$((OX + 512))
-NUT_SED="s/^local OX = 20;/local OX = $OX;/"
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
 
 if [ "$STOP" = 1 ]; then game_stop; echo "[crossover] stopped"; exit 0; fi
 
 if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then
-  echo "$($M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${NUT:-ingame/crossover_wall.nut}" | guard_nut)" --timeout 300)"
+  nut=${NUT:-ingame/crossover_wall.nut}
+  NUT_SED=$(nut_ox_expr "$nut" "$OX") || exit 1
+  echo "$($M --run-squirrel "$(nut_script "$nut" "$NUT_SED" | guard_nut)" --timeout 300)"
   exit 0
 fi
 
@@ -61,5 +62,5 @@ NUT=${NUT:-ingame/crossover_wall.nut}
 
 GAME_TAG=crossover
 game_start "$PAK=ami.pak" $ISS_PAKS || exit 1
-echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT" | guard_nut)" --timeout 300)"
+echo "$($M --run-squirrel "$(nut_script "$NUT" | guard_nut)" --timeout 300)"
 $M --run-squirrel "$(jump_nut $((OX + 7)) $((OY + 1)) 3)" > /dev/null

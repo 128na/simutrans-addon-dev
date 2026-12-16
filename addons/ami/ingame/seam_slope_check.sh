@@ -17,6 +17,7 @@ OUT=${OUT:-work/seam_slope}
 B=${BLENDER:-${SHEET_BLENDER:-blender}}  # Blender の場所（PATH に無ければ BLENDER か SHEET_BLENDER で渡す）
 command -v "$B" > /dev/null 2>&1 || [ -x "$B" ] || { echo "[seam] Blender が見つからない: $B（BLENDER か SHEET_BLENDER で渡す）"; exit 1; }
 SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/seam_game/$PORT"
 [ -f "$PAK" ] || { echo "[seam] $PAK が無い"; exit 1; }
@@ -25,11 +26,12 @@ trap 'exit 130' INT TERM
 mkdir -p "$OUT"
 GAME_TAG=seam
 game_start "$PAK=ami.pak" || exit 1
-SCRIPT=$(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")
+exprs=()
 if [ -n "$TRACKS_LIST" ]; then  # 見本の TRACKS（線路の種類）と REF（つなぐ相手）を替える
   q=$(for t in $TRACKS_LIST; do printf '"%s", ' "$t"; done); q=${q%, }
-  SCRIPT=$(echo "$SCRIPT" | sed -e "s/^local TRACKS = .*/local TRACKS = [$q];/" -e "s/^local REF = .*/local REF = \"${REF:-Rail_160_Tracks}\";/")
+  exprs=("s/^local TRACKS = .*/local TRACKS = [$q];/" "s/^local REF = .*/local REF = \"${REF:-Rail_160_Tracks}\";/")
 fi
+SCRIPT=$(nut_script "$NUT" "${exprs[@]}")
 r=$($M --run-squirrel "$SCRIPT" --timeout 300 2>&1)
 case $r in *'"result":"'*) ;; *) echo "[seam] 見本を敷けない: ${r:0:400}"; exit 1 ;; esac
 # 敷く命令のうち失敗したもの（名前=[理由]）

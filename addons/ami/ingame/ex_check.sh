@@ -20,5 +20,5 @@ NUT=${NUT:-ingame/ex_sample.nut}
 
 game_start "$PAK=ami.pak" || exit 1
 WAYS_SED=${WAYS:+s/^local WAYS = .*/local WAYS = $WAYS;/}
-echo "$($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' -e "${WAYS_SED:-b}" "$NUT" | guard_nut)" --timeout 300)"
+echo "$($M --run-squirrel "$(nut_script "$NUT" "$WAYS_SED" | guard_nut)" --timeout 300)"
 $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d(154, 24, 0)); return 1;" > /dev/null

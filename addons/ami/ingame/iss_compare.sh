@@ -11,6 +11,7 @@
 SIDE=${1:?iss か ami}; PORT=${2:?PORT}; OUT=${3:?出力フォルダ}; shift 3
 export PORT
 SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"
 WORK="work/cmp_game/$PORT"
 REFS=$(cd "$(dirname "$0")" && git rev-parse --path-format=absolute --git-common-dir 2> /dev/null | xargs dirname | xargs dirname)/refs
@@ -29,7 +30,7 @@ for spec in "$@"; do
   OY=$((20 + k * 32))
   for ox in 20 276; do
     SED="s/^local WAY = .*/local WAY = \"$TR\";/;s/^local OX = .*/local OX = $ox;/;s/^local OY = .*/local OY = $OY;/"
-    echo "[$NAME $ox] $($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' -e "$SED" ingame/iss_lineup.nut)" --timeout 120 | head -c 400)"
+    echo "[$NAME $ox] $($M --run-squirrel "$(nut_script ingame/iss_lineup.nut "$SED")" --timeout 120 | head -c 400)"
   done
   # 降雪側を雪の気候に塗り直す（敷いた後でないと、土地を上げたタイルが温暖に変わる）
   $M --run-squirrel "command_x(tool_set_climate).work(player_x(0), coord3d(275, $((OY - 1)), 0), coord3d(300, $((OY + 14)), 0), \"7\"); return 1;" > /dev/null 2>&1

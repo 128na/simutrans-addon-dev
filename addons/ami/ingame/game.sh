@@ -26,7 +26,7 @@ source "$INGAME/game_lib.sh"  # 起動・停止・MCP のコマンド M（#243�
 GAME_TAG=game
 
 script_of() {
-  local sed_ox=() ox=$OX
+  local exprs=() ox=$OX
   if [ "$SNOW" = 1 ] && [ -z "$ox" ]; then
     ox=$(sed -n 's/^local OX = \([0-9]*\);.*/\1/p' "$1")
     [ -n "$ox" ] || { echo "SNOW=1 は、行頭に local OX = <数>; のある NUT だけに効く: $1" >&2; exit 1; }
@@ -36,12 +36,8 @@ script_of() {
     echo "SNOW=1 の OX は降雪側の台地（512 以上）にする（OX=$ox は温暖側。SNOW=1 だけなら NUT の OX に 512 を足す）" >&2; exit 1
   fi
   if [ -n "$ox" ]; then
-    grep -qE '^local OX = [0-9]+;' "$1" || { echo "行頭に local OX = <数>; が無く、OX を置き換えられない: $1" >&2; exit 1; }
-    if [ "$ox" -ge 512 ]; then
-      grep -qE '^function gz\(x\)' "$1" || { echo "function gz(x) の無い NUT は台地（OX=$ox）に敷けない: $1" >&2; exit 1; }
-      ! grep -qE '^local SNOW_DX' "$1" || { echo "降雪側も自分で敷く NUT（local SNOW_DX）は、OX・SNOW を渡さずに流す: $1" >&2; exit 1; }
-    fi
-    sed_ox=(-e "s/^local OX = [0-9]*;/local OX = $ox;/")
+    local e; e=$(nut_ox_expr "$1" "$ox") || exit 1
+    exprs+=("$e")
   fi
   # 道路の見本の絞り込み（#208）: ROAD_NAMES="ami_road_general ..."・CLIMATES="temperate snow"
   if [ -n "$ROAD_NAMES$CLIMATES" ]; then
@@ -49,16 +45,16 @@ script_of() {
   fi
   if [ -n "$ROAD_NAMES" ]; then
     [[ "$ROAD_NAMES" =~ ^[A-Za-z0-9_\ ]+$ ]] || { echo "ROAD_NAMES は英数字・_・空白だけ" >&2; exit 1; }
-    local rl; rl=$(printf '"%s", ' $ROAD_NAMES); sed_ox+=(-e "s/^local ROADS = .*/local ROADS = [${rl%, }];/")
+    local rl; rl=$(printf '"%s", ' $ROAD_NAMES); exprs+=("s/^local ROADS = .*/local ROADS = [${rl%, }];/")
   fi
   if [ -n "$CLIMATES" ]; then
     local ol="" c; for c in $CLIMATES; do
       case "$c" in temperate) ol+="[20, 20, 0], " ;; snow) ol+="[532, 20, 1], " ;; *) echo "CLIMATES は temperate・snow（空白区切り）: $c" >&2; exit 1 ;; esac
     done
     [ -n "$ol" ] || { echo "CLIMATES が空" >&2; exit 1; }
-    sed_ox+=(-e "s/^local ORIGINS = .*/local ORIGINS = [${ol%, }];/")
+    exprs+=("s/^local ORIGINS = .*/local ORIGINS = [${ol%, }];/")
   fi
-  sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "${sed_ox[@]}" "$1"
+  nut_script "$1" "${exprs[@]}"
 }
 
 # 絞り込みの値が不正なら、ゲームを起動する前に止める（script_of の中の exit は $(...) では効かない）

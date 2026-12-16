@@ -6,6 +6,7 @@
 SIDE=${1:?iss か ami}; OUT=${2:?出力フォルダ}
 export PORT=${PORT:?PORT}
 SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
+source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"
 WORK="work/g1r_game/$PORT"
 REFS=$(cd "$(dirname "$0")" && git rev-parse --path-format=absolute --git-common-dir 2> /dev/null | xargs dirname | xargs dirname)/refs
@@ -19,7 +20,7 @@ else
 fi
 mkdir -p "$OUT"
 SED="s/^local SIDE = .*/local SIDE = \"$SIDE\";/"
-echo "[run] $($M --run-squirrel "$(sed -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' -e "$SED" ingame/iss_g1r.nut)" --timeout 120 | head -c 3000)"
+echo "[run] $($M --run-squirrel "$(nut_script ingame/iss_g1r.nut "$SED")" --timeout 120 | head -c 3000)"
 for spot in W:6:6 Wns:18:6 E:6:21 Ens:18:21 P:7:32; do
   IFS=: read n x y <<< "$spot"
   $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(${ZOOM:-3}); gui.jump(coord3d($((20 + x)),$((20 + y)),0)); return 1;" > /dev/null 2>&1
