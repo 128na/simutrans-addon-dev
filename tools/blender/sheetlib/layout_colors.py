@@ -13,6 +13,8 @@ LAYOUT_COLORS = {
     "buffer_beam": (1.00, 0.20, 0.20), "buffer_leg": (0.20, 0.20, 1.00), "buffer_head": (0.10, 0.60, 0.10),
     "buffer_plate": (1.00, 0.55, 0.85), "buffer_post": (0.40, 0.20, 0.00), "buffer_lamp": (0.00, 0.00, 0.00),
     "buffer_light": (1.00, 1.00, 0.00),
+    # モノレール・リニアの車止め（endstop_parts。AMI #685）
+    "endstop_frame": (0.85, 0.20, 0.55), "endstop_white": (0.55, 1.00, 0.00),
     "ballast_fill": (0.60, 0.50, 0.00), "rail_head": (0.40, 0.90, 1.00),
     "rust0": (0.90, 0.50, 0.20), "rust1": (0.90, 0.30, 0.00), "oil": (0.50, 0.00, 0.60), "sleeper_rust": (0.00, 0.90, 0.90),
     # スラブ軌道（slab_parts）
