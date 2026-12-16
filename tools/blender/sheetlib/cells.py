@@ -349,6 +349,24 @@ def _cull_diag_wall_ends(tall):
     return saved, list(copies.values())
 
 
+def _read_mask(path):
+    """render_cell が書いた絵（path）の特殊色のマスク。無ければ全部 0（特殊色の材質が無いシーン）"""
+    p = path[:-4] + "_mask.png"
+    return load_rgba8(p).copy() if os.path.exists(p) else np.zeros((CELL, CELL, 4), np.uint8)
+
+
+def _save_mask(path, mask, img):
+    """重ねた絵（path）の特殊色のマスクを書く。make_sheet は絵のパスからマスクを引くので、重ねた絵にも要る。
+    絵が透明な画素には付けない（apply_special は絵のアルファを見ないので、透明な所に色が出る）。
+    付く画素が無ければ書かず、前の回の残りは消す"""
+    p = path[:-4] + "_mask.png"
+    mask[img[..., 3] < ALPHA_THRESHOLD] = 0
+    if (mask[..., 3] >= 128).any():
+        save_rgba(p, mask)
+    elif os.path.exists(p):
+        os.remove(p)
+
+
 def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, lower=0, side=None, separate=False, tall_layers=True,
                   frame=None, cull_diag_wall_ends=False):
     """高さのある部品（tall）を別の層として描いて重ねる。返すのは（奥の絵のパス, 手前の絵のパス または None）。
@@ -409,7 +427,8 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
                 bpy.data.materials.remove(c)
 
     def _layer(objs, suffix):
-        im = load_rgba8(render_cell(name + suffix)).copy()
+        path = render_cell(name + suffix)
+        im, sm = load_rgba8(path).copy(), _read_mask(path)
         # 輪郭の半透明の画素は捨てる（色が暗く出て、壁の上の縁とタイルの境に黒い点線が見えた）
         im[..., 3] = np.where(m & (im[..., 3] >= 250), 255, 0)
         # 細い部品（架線の線）: それだけを描き直し、捨てた画素のうち THIN_ALPHA 以上覆われた所を不透明にして足す
@@ -425,34 +444,43 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
                 continue
             for ob in tall:
                 ob.hide_render = ob not in sel
-            th = load_rgba8(render_cell(name + suffix + "_" + key))
+            th_path = render_cell(name + suffix + "_" + key)
+            th = load_rgba8(th_path)
             fill = mask & (im[..., 3] == 0) & (th[..., 3] >= alpha)
             im[fill, :3] = th[fill, :3]
             im[fill, 3] = 255
-        return im
+            sm[fill] = _read_mask(th_path)[fill]
+        return im, sm
 
-    back = layer([ob for ob in tall if ob not in front], "_tallb")
+    back, back_mask = layer([ob for ob in tall if ob not in front], "_tallb")
     if separate:
         out = [body_path, None, None]
-        for k, (objs, im, suffix) in enumerate(((None, back, "_wback"), (front, None, "_wfront"))):
+        for k, (objs, done, suffix) in enumerate(((None, (back, back_mask), "_wback"), (front, None, "_wfront"))):
             if objs is not None and not objs:
                 continue
-            im = layer(objs, "_tallf") if im is None else im
+            im, sm = layer(objs, "_tallf") if done is None else done
             if im[..., 3].any():
                 out[1 + k] = os.path.join(WORK, name + suffix + ".png")
                 save_rgba(out[1 + k], im)
+                _save_mask(out[1 + k], sm, im)
         for ob in obs:
             ob.hide_render = False
         return tuple(out)
     a = back[..., 3:4].astype(np.float32) / 255
+    # 特殊色のマスクも絵と同じ順に重ねる（本体の灯が手前の部品に隠れた所は消える）
+    body_mask = _read_mask(body_path)
+    body_mask[back[..., 3] > 0] = back_mask[back[..., 3] > 0]
     img[..., :3] = (back[..., :3] * a + img[..., :3] * (1 - a)).astype(np.uint8)
     img[..., 3] = np.maximum(img[..., 3], back[..., 3])
     path = os.path.join(WORK, name + "_full.png")
     save_rgba(path, img)
+    _save_mask(path, body_mask, img)
     fpath = None
     if front:
         fpath = os.path.join(WORK, name + "_front.png")
-        save_rgba(fpath, layer(front, "_tallf"))
+        im, sm = layer(front, "_tallf")
+        save_rgba(fpath, im)
+        _save_mask(fpath, sm, im)
     for ob in obs:
         ob.hide_render = False
     return path, fpath
