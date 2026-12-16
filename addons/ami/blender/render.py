@@ -1061,7 +1061,8 @@ MARKING_WORN = ((0.72, 0.72, 0.74), (0.88, 0.88, 0.90), 12.0)
 MARKING_LINE_WORN = lambda: R.noisy_material("ami_marking_line_worn", MARKING_WORN[0], MARKING_WORN[1], scale=MARKING_WORN[2], rough=0.6,
                                              emit=0.35, ramp=ROAD_ASPHALT_RAMP)
 #   雪の板の縁のぼかし: 路面（幹線道路のアスファルト。#665 の前は街路）の色から雪（ROAD_SNOW）の色へ、6 段で寄せる。下の道路の路肩の雪のまだら（SNOW_LAYERS）と同じ作り。
-#     幅は 0.13〜0.14 ごと（6 段。ラウンド 2 で 4 段から細かくした）で、外（暗い）から内（明るい）の順
+#     6 段の色（外 = 暗い → 内 = 明るい）。帯の雪の板と路肩の雪の段は、位置を SNOW_LAYERS に合わせ、色は 0・2・3 番目を使う（#732。sheetlib/marking.py の emit）。
+#     ラウンドアバウトの縁は、幅を別に決めて 6 段を使う（MARKING_RA_SNOW）
 MARKING_SLUSH_T = ((0.80, 0.20), (0.67, 0.32), (0.53, 0.44), (0.40, 0.58), (0.27, 0.72), (0.13, 0.86))  # (広げる幅, 路面から雪へ寄せる具合)。4 段から 6 段へ（精細化のラウンド 2 の 2slush6）
 
 
