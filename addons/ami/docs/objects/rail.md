@@ -75,7 +75,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 - 行き止まり: 在来線と同じく、レールと溝は閉じた側のタイルの端からタイル 1 辺の 1/4 の所で止める（`blender/render.py` の `END_FROM_EDGE` を路面軌道の設定にも渡す）。床と縁の帯はタイルの端まで敷き、閉じた端にも縁の帯が回る（`tram_parts` の `_to_edge`。2026-11-20 のユーザーの指摘。前はレールも床もタイルの中心で止めていた）。車止めは置かない（道路の上に立つので）。`docs/tram_GE_AFC.png`・`tram_end_zoom.png`（5 倍）
 - 雪: 道路の車道と同じく除雪された想定で、夏と同じ絵（`TRAM_SNOW_SKIN`。線路の汚れは雪の絵で雪の上の汚れに変わるので、夏の材質に戻す）
 - 近い斜め: `diagonal[close1]`・`[close2]` を持つ
-- 分岐の絵（switch 画像 1・2）: dat に入れている（`blender/ami_dat.py` の `TRAM_SWITCH_IMAGES`。真が既定）。tram は本体で線路と同じ選び方（`weg_t::calc_image` の `track_wt` → `select_switch_image`。[reference](../../../../docs/reference/way-addon.md) の 9.2）で、道路の 1・2 のような多車線の交差点の意味は無い。見本の区画 H の 8 通りが、どれも通常の T字と違う分岐の絵になり、区画 I で十字の 1・2 を固定できる（`[check]` の行。2026-11-20）。道路（外している）とはそろえず、入れたままにする（2026-11-20、ユーザーの決定）。偽にしたときの絵は `docs/tram_switch_H0_zoom.png` の右（左が今）
+- 分岐の絵（switch 画像 1・2）: dat に入れている（`blender/ami_dat.py`）。tram は本体で線路と同じ選び方（`weg_t::calc_image` の `track_wt` → `select_switch_image`。[reference](../../../../docs/reference/way-addon.md) の 9.2）で、道路の 1・2 のような多車線の交差点の意味は無い。見本の区画 H の 8 通りが、どれも通常の T字と違う分岐の絵になり、区画 I で十字の 1・2 を固定できる（`[check]` の行。2026-11-20）。道路の way にも入れている（#46。[road.md](road.md)）。分岐の絵を入れないときの絵は `docs/tram_switch_H0_zoom.png` の右（左が入れた絵）
 - 橋脚の way との関係: 線路用・道路用の橋脚（`ami_pier_*`）も `tram_track` なので、路面軌道とつながる。橋脚の列を路面軌道で横切ると、横切るタイルは路面軌道に置き換わり、両隣の橋脚とつながる（見本の区画 P。`[check] P cross=ami_tram west=ami_pier_rail`。`docs/tram_GR_P.png`。2026-11-20）。高架の下の道路に路面軌道を通すときは、橋脚の無いタイルにする
 - 見た手本: pak128 の `Tram_Track_050_A`（`../refs/pak128/infrastructure/tram_tracks/tram_track_050_a.dat`・`.png`。レールの位置と間隔、両側の暗い縁、曲線のカーブ。取り入れた）、iss の `tram.dat`（`../refs/iss/src/way/rail/tram.dat`。`waytype=tram_track` とセルの並び。取り入れた）。iss の路面軌道の絵は層の合成（`standard_kt`）で、元の絵が refs に無いので比べていない
 

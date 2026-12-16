@@ -3,7 +3,8 @@
 # 使い方（アドオンのディレクトリで、ゲームを -mcp-port 47123 で起動しておく。雪は -load flat_snow で起動して OUT=work/full_snow）:
 #   bash ingame/full_check.sh
 # 並べた画像を目で見る（絵の欠け・縦線・段・すき間・基盤の突き抜け）。見る観点は ACCEPTANCE.md の「全方位の表示確認」。
-M="python ${MCP_CLIENT:-E:/addon_dev/simutrans/.agents/skills/simutrans-mcp-gui-debug/scripts/mcp_client.py} --port ${PORT:-47123}"
+: "${MCP_CLIENT:?MCP_CLIENT に mcp_client.py の場所を渡す（OTRP の fork の .agents/skills/simutrans-mcp-gui-debug/scripts/）}"
+M="python $MCP_CLIENT --port ${PORT:-47123}"
 B=${BLENDER:-D:/bin/blender/blender.exe}
 OUT=${OUT:-work/full}
 # OY で並べ始める行を変えられる（既定 130。保存データの空いている所に合わせる）

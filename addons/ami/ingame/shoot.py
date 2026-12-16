@@ -5,18 +5,18 @@
 アドオンのディレクトリ（addons/ami/）で:
 
     # 本番のシートを直したとき（ラウンドアバウトを 128 と 256 で）
-    python -X utf8 ingame/shoot.py --size 128 --base-port 47320 --game-dir F:/Simutrans/addon_check \
+    python -X utf8 ingame/shoot.py --size 128 --base-port 47320 --game-dir <検証用のフォルダ> \
         --nut ingame/scenic_sample.nut --spots RA:6:6 --out work/shoot128 ami_mark_roundabout
-    python -X utf8 ingame/shoot.py --size 256 --base-port 47330 --game-dir F:/Simutrans/addon_check \
-        --pakset-src E:/addon_dev/pak256/work/pak256poc --nut ingame/scenic_sample.nut --spots RA:6:6 --out work/shoot256 ami_mark_roundabout
+    python -X utf8 ingame/shoot.py --size 256 --base-port 47330 --game-dir <検証用のフォルダ> \
+        --pakset-src <pak256 の checkout>/work/pak256poc --nut ingame/scenic_sample.nut --spots RA:6:6 --out work/shoot256 ami_mark_roundabout
 
     # ラウンドの試しの鍵を撮るとき（128 だけ。--family は blender/refine/round.py の FAMILIES）。--nut は行頭の `local SUFFIX = ` を持つ物だけ（#612）
-    python -X utf8 ingame/shoot.py --size 128 --family wave6 --round 444a --base-port 47320 --game-dir F:/Simutrans/addon_check \
+    python -X utf8 ingame/shoot.py --size 128 --family wave6 --round 444a --base-port 47320 --game-dir <検証用のフォルダ> \
         --nut ingame/scenic_sample.nut --spots RA:6:6 ami_mark_roundabout
 
     # 踏切（シート名は道路の種類ごと。dat は線路との組の名前）。crossing_sample.nut は道路 4 種 × 線路 5 種を敷くので 4 枚とも渡す。
     # 撮る区画と季節の既定は sample_spots.sh にある（全 40 区画 × 温暖・降雪。#492）。絞るときだけ --spots "H5:40:2 V5:4:52" --seasons "temperate:20:24" を足す
-    python -X utf8 ingame/shoot.py --size 128 --base-port 47350 --game-dir F:/Simutrans/addon_check --nut ingame/crossing_sample.nut \
+    python -X utf8 ingame/shoot.py --size 128 --base-port 47350 --game-dir <検証用のフォルダ> --nut ingame/crossing_sample.nut \
         --out work/shoot128 \
         ami_crossing_road_local ami_crossing_road_general ami_crossing_road_trunk ami_crossing_road_expressway
 

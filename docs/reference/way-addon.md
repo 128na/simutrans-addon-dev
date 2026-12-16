@@ -276,7 +276,7 @@ AMI の動作検証は `flat_1024_left_3.sve`（検証用のフォルダ `addon_
 - ゲーム: 検証用のフォルダの `script/` が本家（125.0.1）のままだと、`schedule_entry_x(pos, load, wait)` が座標を読めず、`change_schedule` が「項目が 2 未満」で失敗する。OTRP の `script/`（`script_base.nut` など）に揃える（2026-11-18、`docs/records/2026-11-18_script-schedule-entry-stale-script-dir.md`）
 - ゲーム: 急坂のある所へ `gui.jump` すると、画面の縦の位置が見当から大きくずれる（急坂の十字で 64px）
 - ゲーム: 坂の見本の斜め隣を崖のままにすると、崖の岩が草の色の判定に掛からず、道床の縁が測れない。角だけ上げた坂にする
-- ゲーム: OTRP 本体を手元でビルドした `../simutrans/build/default/sim.exe` は MSYS2 の DLL を使う。`/c/msys64/mingw64/bin` を PATH に足して起動しないと、`libpng16-16.dll` が無いと言って起動しない
+- ゲーム: OTRP 本体を手元でビルドした `../simutrans/build/default/sim.exe` は MSYS2 の DLL を使う。MSYS2 の `mingw64/bin` を PATH に足して起動しないと、`libpng16-16.dll` が無いと言って起動しない
 - ゲーム: MCP の `run_squirrel` で渡したスクリプトの中の日本語の文字列は、`選` が `u9078` のような形に崩れる。名札（`tool_set_marker`）など画面に出す文字は ASCII にする
 - ゲーム: 古い検証用の `flat2` はフリープレイになっておらず、残高が大きく負のまま。しばらくすると破産し、MCP が応答しなくなったりゲームが終わったりする。フリープレイはスクリプトから切り替えられず、`player_x.book_cash` もシナリオ専用で使えない（2026-11-14）。見本は起動してすぐに敷いて撮る
 - ゲーム: 平らなマップで土地を上げると、そのタイルは雪でなくなる（`flat_snow` で、上げた所の地面が岩の色になり、坂の道は雪なしの絵 `[0]` で描かれた。2026-11-14。`flat_512` の降雪側でも同じだった。2026-11-15）。上げたタイルの気候は温暖（`get_climate()` が 4）に変わっていた。敷いた後に `command_x(tool_set_climate).work(pl, 始点, 終点, "7")` で一帯を降雪に塗り直すと、坂の道も雪の絵になった（`flat_512`、2026-11-15）。ただしこの塗り直しで絵が替わるのは地面のタイルだけで、高架の way は敷いたときの絵のまま残る（`simworld.cc` の `recalc_transitions` は `get_kartenboden` だけを見る）。土地を上げたタイルの上に高架を敷くなら、土地を変えた直後、way を敷く前に塗り直す（`flat_512`、2026-11-19）。高さで雪になる台地（8.1 の `flat_1024_left_3`）では、塗り直しは要らない（2026-12-15、#696）

@@ -2155,7 +2155,7 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
     # 道路は地面の菱形より 1px 下に描く（ROAD_CY）。持ち分も同じだけ下げ、隣の道路と同じく spill は 0
     bore_w = TUNNEL_EXPWY_BORE if expwy else TUNNEL_BORE[0]
     cy, spill = (ROAD_CY, 0) if expwy else (GROUND_CY, prof["spill"])
-    # 道路の作業ファイルの名前と白線: sheet を渡したとき（AMI の道路 3 種）は sheet を名前にし、中央線は道路の描き分けの center
+    # 道路の作業ファイルの名前と白線: sheet を渡したとき（AMI の道路）は sheet を名前にし、中央線は道路の描き分けの center
     # （None は無し・"dash" は破線。road_sheet と同じ）。渡さない blender-poc の高速道路は今までどおり（名前は expwy_tunnel、中央線は実線）
     pre = (sheet or "expwy_tunnel") if expwy else (sheet or "tunnel")
     if expwy and sheet:

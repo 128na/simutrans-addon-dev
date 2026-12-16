@@ -17,7 +17,7 @@ iss（Illustrator で作ったインフラアドオン）の作り方を Blender
 | `tools/blender/ingame_diff.py` | ゲームの画面と、シートのセルを同じ順に貼った予想図を画素単位で比べる |
 | `tools/blender/ref_measure.py` | 手本の画像（pak128 のソース・iss の元絵・このアドオンのシート）で、直線・斜めが理想の位置から何 px ずれているかと、直線のレールの行を測る |
 | `tools/blender/zoom.py` | 画像の指定した座標の周りを拡大して並べる（ツールが出した候補を目で確かめる） |
-| `ingame/sis_check.sh` | SIS・pak128 標準の道路とのつなぎ目を MCP で撮る（`ingame/road_seam.nut` を敷いた後） |
+| `ingame/sis_check.sh` | SIS・pak128 標準の道路とのつなぎ目を MCP で撮る（`ingame/road_seam.nut` を敷いた後）。MCP で撮る `ingame/*_check.sh` は、環境変数 `MCP_CLIENT` に `mcp_client.py`（OTRP の fork の `.agents/skills/simutrans-mcp-gui-debug/scripts/`）の場所を渡す |
 | `ingame/slope_ref.nut` | 手本どうしの継ぎ目: `seam.nut` の坂と同じ並びを x=156 に Rail_100 だけで敷く。こちらの継ぎ目と同じ判定にかけて比べる |
 | `ingame/seam_check.sh` | 他のアドオン・pak128 標準とのつなぎ目を撮り、`tools/blender/seam_judge.py` で継ぎ目ごとに合否を出す（`seam.nut`・`road_seam.nut` を敷いた後） |
 | `tools/blender/seam_judge.py` | 他のアドオンとの継ぎ目の判定。継ぎ目の草・帯の中心のずれ・模様（レール・白線）のずれを測る |

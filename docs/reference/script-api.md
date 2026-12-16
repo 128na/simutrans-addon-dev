@@ -2,7 +2,7 @@
 
 ゲームの見本（`addons/*/ingame/*.nut`）で、建てた物を確かめるときに使う本体のスクリプト API と、駅の建て方の癖。作業の手順は書かない。
 
-- 本体のソースは `E:\addon_dev\simutrans\script\api\`（OTRP の fork）。名前を探すときは、`register_method` や `create_class` の行を `grep` する
+- 本体のソースは、このリポジトリの隣の `simutrans/script/api/`（OTRP の fork）。名前を探すときは、`register_method` や `create_class` の行を `grep` する
 - 各項目に確かめた場所と日付を書く。ゲームで動かして確かめたものは「ゲームで確認」と書く
 
 ## 1. 貨物

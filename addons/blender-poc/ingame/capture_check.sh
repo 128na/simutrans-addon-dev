@@ -1,7 +1,8 @@
 #!/bin/sh
 # 等倍で見本の各部分を撮り、タイル一覧を書き出して tools/blender/ingame_diff.py で比べる。
 # 使い方（アドオンのディレクトリで、ゲームを -mcp-port 47123 で起動しておく）: sh ingame/capture_check.sh
-M=${MCP_CLIENT:-E:/addon_dev/simutrans/.agents/skills/simutrans-mcp-gui-debug/scripts/mcp_client.py}
+: "${MCP_CLIENT:?MCP_CLIENT に mcp_client.py の場所を渡す（OTRP の fork の .agents/skills/simutrans-mcp-gui-debug/scripts/）}"
+M=$MCP_CLIENT
 B=${BLENDER:-D:/bin/blender/blender.exe}
 mkdir -p work/check
 # 見本の左上 x0（ingame/all_dirs.nut と同じ）、y0=20

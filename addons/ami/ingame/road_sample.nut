@@ -1,4 +1,4 @@
-// AMI の道路の見本: 道路 3 種（ROADS）の通常の版の絵を、周りのタイルとつながった形で全部出す（全方位・分岐・近い斜め・坂・雪）。
+// AMI の道路の見本: 道路（ROADS）の通常の版の絵を、周りのタイルとつながった形で全部出す（全方位・分岐・近い斜め・坂・雪）。
 // 線路の見本（sample.nut）とは別のゲームで敷く（sample.nut は Windows のコマンドラインの長さの上限に近いので、道路の区画を足さない）。
 // 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、
 // 高さで雪になる（地形を変えても雪のまま。塗り直しは要らない）。
@@ -24,15 +24,12 @@
 //   L 隣り合う十字: 南北 (50,11)-(50,19)・(51,11)-(51,19) を東西 (46,15)-(55,15) が横切る。十字の隣が T字か十字だと、ex 画像の無い way では
 //     十字のタイルに T字の「2」の絵（西の十字は image[nse2]、東の十字は image[nsw2]）が出る（select_switch_road_image の ribi_t::all）
 // [check] の行: 区画 G の分け合うタイルが way 1 本か（two_ways=false なら近い斜めの絵）、区画 H・I・L の絵（get_image_id）、固定の道具があるか。
-// H・I・L の判定は SWITCH_IMAGES で変わる（blender/ami_dat.py の ROAD_SWITCH_IMAGES に合わせる。#46）:
-//   偽（今）: 分岐の絵が無いので、自動選択（H）・固定（I）・隣り合う十字（L）がどれも通常の T字・十字と同じ絵なら ok
-//   真（v64 の仕様。KUTA 流の決まりは無くなった: teamhimeh/simutrans#816）: H（隣が T字・十字）の自動選択は通常の T字と同じで、固定の 1・2 は通常と違い互いにも違えば ok、
-//   L の十字は通常の十字（標準の十字の絵）なら ok。M（枝の隣がカーブの T字）の自動選択が 1・2 の絵なら is1・is2（通常なら plain）
+// H・I・L の判定（v64 の仕様。KUTA 流の決まりは無くなった: teamhimeh/simutrans#816。#46）: H（隣が T字・十字）の自動選択は通常の T字と同じで、
+// 固定の 1・2 は通常と違い互いにも違えば ok、L の十字は通常の十字（標準の十字の絵）なら ok。M（枝の隣がカーブの T字）の自動選択が 1 の絵なら ok（is1。2 の絵は is2、通常は plain）
 local ROADS = ["ami_road_local", "ami_road_general", "ami_road_trunk", "ami_road_expressway"];
 // ラウンドの版（#56）: AMI の名前（ami_ で始まるもの）の末尾に付ける。例: "_round1"。空なら今の名前（sample_parallel.sh の SUFFIX が置き換える）
 local SUFFIX = "";
 function wdx(n) { return way_desc_x(n.find("ami_") == 0 ? n + SUFFIX : n); }
-local SWITCH_IMAGES = true;  // dat に分岐の絵（switch 画像 1・2）があるか（ami_dat.py の ROAD_SWITCH_IMAGES と同じにする）
 local STANDARD = "Road_050";   // 区画 K でつなぐ pak128 標準の道路
 local ORIGINS = [[20, 20, 0], [532, 20, 1]];  // [x, y, 降雪か]。降雪側は高さ 8 の台地
 local SPACING = 30;
@@ -155,21 +152,19 @@ function lay(name, ox, oy) {
   local auto = {nse = img(ox + 34, oy + 4), nsw = img(ox + 35, oy + 4), sew = img(ox + 38, oy + 12), new = img(ox + 38, oy + 13)};
   local cross = img(ox + 3, oy + 7);
   foreach (k, v in auto) {
-    local ok = SWITCH_IMAGES ? (v == plain[k] && pinned[k + "1"] != plain[k] && pinned[k + "2"] != plain[k] && pinned[k + "1"] != pinned[k + "2"])
-                             : (v == plain[k] && pinned[k + "1"] == plain[k] && pinned[k + "2"] == plain[k]);
+    local ok = v == plain[k] && pinned[k + "1"] != plain[k] && pinned[k + "2"] != plain[k] && pinned[k + "1"] != pinned[k + "2"];
     checks += "[check] " + name + " " + k + " auto=" + v + " pin1=" + pinned[k + "1"] + " pin2=" + pinned[k + "2"] + " plain=" + plain[k]
-              + (pin == null ? "" : (ok ? " ok" : " NG")) + (SWITCH_IMAGES && pinned[k + "1"] == pinned[k + "2"] ? " same12" : "") + "\n";
+              + (pin == null ? "" : (ok ? " ok" : " NG")) + (pinned[k + "1"] == pinned[k + "2"] ? " same12" : "") + "\n";
     if (pin != null && !ok) s += name + " (" + ox + "," + oy + ") " + k + "=[switch image NG]\n";
   }
   local m = img(ox + 61, oy + 14);
   local m_state = m == plain["nse"] ? "plain" : (m == pinned["nse1"] ? "is1" : (m == pinned["nse2"] ? "is2" : "other"));
   checks += "[check] " + name + " M tee_curve=" + m + " pin1=" + pinned["nse1"] + " pin2=" + pinned["nse2"] + " plain=" + plain["nse"] + " " + m_state
-            + (pin == null ? "" : ((SWITCH_IMAGES ? m_state == "is1" : m_state == "plain") ? " ok" : " NG")) + "\n";
-  if (pin != null && m_state != (SWITCH_IMAGES ? "is1" : "plain")) s += name + " (" + ox + "," + oy + ") M=[" + m_state + "]\n";
+            + (pin == null ? "" : (m_state == "is1" ? " ok" : " NG")) + "\n";
+  if (pin != null && m_state != "is1") s += name + " (" + ox + "," + oy + ") M=[" + m_state + "]\n";
   local m2 = img(ox + 61, oy + 22);
   checks += "[check] " + name + " M2 tee_curve=" + m2 + " pin1=" + pinned["nsw1"] + " pin2=" + pinned["nsw2"] + " plain=" + plain["nsw"] + " " + (m2 == plain["nsw"] ? "plain" : (m2 == pinned["nsw1"] ? "is1" : (m2 == pinned["nsw2"] ? "is2" : "other"))) + "\n";
-  local nsew_ok = SWITCH_IMAGES ? (pinned["nsew1"] != cross && pinned["nsew2"] != cross && pinned["nsew1"] != pinned["nsew2"])
-                                : (pinned["nsew1"] == cross && pinned["nsew2"] == cross);
+  local nsew_ok = pinned["nsew1"] != cross && pinned["nsew2"] != cross && pinned["nsew1"] != pinned["nsew2"];
   checks += "[check] " + name + " nsew pin1=" + pinned["nsew1"] + " pin2=" + pinned["nsew2"] + " plain=" + cross
             + (pin == null ? "" : (nsew_ok ? " ok" : " NG")) + "\n";
   local lw = img(ox + 50, oy + 15), le = img(ox + 51, oy + 15);

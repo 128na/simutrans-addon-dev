@@ -13,12 +13,11 @@
 //   P 橋脚とのつながり（土の上の区画だけ）: (40,0)-(44,0) に線路用の橋脚 ami_pier_rail（tram_track）を敷き、(42,-1)-(42,2) に路面軌道を横切らせる。
 //     同じ waytype なので、横切るタイルは 1 本の way（置き換え）になる。[check] の行に、そのタイルと隣の way の名前を出す
 // [check] の行: 区画 G の分け合うタイルが way 1 本か（two_ways=false なら近い斜めの絵）、区画 H の自動選択の絵と、通常の T字の絵（get_image_id）、
-//   区画 I の固定の絵（SWITCH_IMAGES が真なら、選択 1・2 と通常の十字が全部違えば ok。偽なら全部同じで ok）、道路の上の区画で道路が残っているか（road=）、区画 P。
-//   区画 H は、通常の T字と同じ絵なら (plain) を付ける（分岐の絵があれば、どれにも付かない）
+//   区画 I の固定の絵（選択 1・2 と通常の十字が全部違えば ok）、道路の上の区画で道路が残っているか（road=）、区画 P。
+//   区画 H は、通常の T字と同じ絵なら (plain) を付ける（分岐の絵が効いていれば、どれにも付かない）
 local TRAM = "ami_tram";
 // ラウンドの版（#56）: sample_parallel.sh の SUFFIX でこの行を置き換え、路面軌道の名前にだけ付ける（下敷きの道路・橋脚は本番のまま）
 local SUFFIX = "";
-local SWITCH_IMAGES = true;  // dat に分岐の絵（switch 画像 1・2）があるか（ami_dat.py の TRAM_SWITCH_IMAGES と同じにする）
 local UNDER = [null, "ami_road_local", "ami_road_general", "ami_road_expressway", "Road_050"];
 local PIER = "ami_pier_rail";
 local ORIGINS = [[20, 20], [532, 20]];
@@ -107,8 +106,7 @@ function lay(under, ox, oy) {
   }
   s += r("I label", marker.work(pl, c(0, 17), pin != null ? "nsew pin 1 / 2" : "nsew (no pin tool)"));
   local cross = img(ox + 3, oy + 7);
-  local nsew_ok = SWITCH_IMAGES ? pinned[0] != cross && pinned[1] != cross && pinned[0] != pinned[1]
-                                : pinned[0] == cross && pinned[1] == cross;
+  local nsew_ok = pinned[0] != cross && pinned[1] != cross && pinned[0] != pinned[1];
   checks += "[check] " + tag + " nsew pin1=" + pinned[0] + " pin2=" + pinned[1] + " plain=" + cross
             + (pin == null ? "" : (nsew_ok ? " ok" : " NG")) + "\n";
   if (pin != null && !nsew_ok) s += tag + " (" + ox + "," + oy + ") nsew=[switch image NG]\n";
@@ -125,7 +123,7 @@ function lay(under, ox, oy) {
     s += r("H label", marker.work(pl, c(jx - cs[2], jy - cs[3]), cs[0]));
     local v = img(ox + jx, oy + jy);
     autos += " " + cs[0] + "=" + v + (v == plain[cs[0].slice(0, cs[0].len() - 1)] ? "(plain)" : "");
-    if (SWITCH_IMAGES && v == plain[cs[0].slice(0, cs[0].len() - 1)]) s += tag + " (" + ox + "," + oy + ") " + cs[0] + "=[auto stays plain]\n";
+    if (v == plain[cs[0].slice(0, cs[0].len() - 1)]) s += tag + " (" + ox + "," + oy + ") " + cs[0] + "=[auto stays plain]\n";
   }
   checks += "[check] " + tag + " auto" + autos + "\n";
   if (u != null) {
