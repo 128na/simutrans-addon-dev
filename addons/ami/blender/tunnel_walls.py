@@ -134,12 +134,14 @@ def _bent(shape, ext):
 
 
 def _far(shape, s):
-    """カーブで壁の向きが奥から手前へ回る所（外側の壁の片方の脚が手前の辺に立つ）は、奥を向く分だけを作る。
-    壁の版の選び方（select_walls）は物ごとに奥か手前かを決めるので、そのままだと手前の脚まで奥の絵に入り、路面を隠した。
-    カメラは南東（+x, -y）にある。s の側の壁の向きは s*(t.y, -t.x) なので、s*(t.x+t.y) が正なら手前"""
+    """奥を向く壁だけを作る（内壁は奥の絵しか使わない）。カメラは南東（+x, -y）にある。s の側の壁の向きは s*(t.y, -t.x) なので、
+    s*(t.x+t.y) が正なら手前。壁の版の選び方（select_walls）は物ごとに奥か手前かを決めるので、手前の壁も作ると、分岐・十字では
+    通り道で削った手前の切れ端が、カーブでは手前の脚が、奥の絵に入った（角の細い縦の線・路面を隠す壁）"""
     def far(path, k):
         v = [s * ((b - a).normalized().x + (b - a).normalized().y) for a, b in zip(path, path[1:])]
-        if not (min(v) < -1e-3 and max(v) > 1e-3):
+        if min(v) > 1e-3:
+            return None
+        if max(v) <= 1e-3:
             return shape(path, k)
         if isinstance(path, core.MiterPath):  # L 字: 手前の脚の頂点を角の二等分線へ寄せ、丸ごと先の面を捨てる
             made = shape(path, k)
@@ -243,6 +245,16 @@ def _backing(s, u, zc):
     return _far(_bent(shape, u + 0.5), s)
 
 
+def _seen(shape):
+    """分岐・十字の版: 北東〜南西の斜めの経路は作らない。壁も縁石も真横を向き、角に細い縦の線だけが残る"""
+    def seen(path, k):
+        d = path[-1] - path[0]
+        if len(path) == 2 and abs(d.x + d.y) < 1e-3:
+            return None
+        return shape(path, k)
+    return seen
+
+
 def _shell(s, u, zc, g0, g1, gap):
     """分岐・十字の版: 隣のタイルの輪と同じ弧を、厚み（弧の外へ g0〜g1）のある閉じた形にする（開いた面は分岐の口の削りが壊れた）。
     真上に立てると、角に残る短い壁が、内へ丸まる隣の輪より上へ突き出た。弧は CHAMBER_ANGLE で止める（それより上は、隣の輪も
@@ -256,7 +268,7 @@ def _shell(s, u, zc, g0, g1, gap):
         marks, step = _marks(path, SEG_PITCH)
         return _merge([core.sweep(p, profile[::s]) for p in
                        (_piece(path, m + gap / 2, m + step - gap / 2) for m in marks) if p])
-    return shape
+    return _seen(_far(shape, s))
 
 
 def _part(name, width, mat, shape, corridor, **kw):
@@ -265,6 +277,12 @@ def _part(name, width, mat, shape, corridor, **kw):
     thick = max(THICK, core.TILE / 2 - corridor) if width == "lane" else THICK
     return core.Part(name, "bed", width, mat, R.to_edge_shape(shape), "tunwall", tall=True, corridor=corridor,
                      thick=thick, corridor_top=CORRIDOR_TOP, **kw)
+
+
+def seen_part(name, width, material, shape, corridor):
+    """分岐・十字では _seen の経路だけを作る部品"""
+    return _part(name, width, material, shape, corridor,
+                 junction=_part(name, width, material, _seen(shape), corridor))
 
 
 def parts(kind, road):
@@ -277,11 +295,11 @@ def parts(kind, road):
         if kind == "box":
             h = BOX_H_ROAD if road else BOX_H_RAIL
             out += [
-                _part(f"wall{side}", width, CONC, _strip(s, u, 0.0, 0.30, 0.0, h), u),
-                _part(f"tun_{side}_kerb", width, LIGHT, _strip(s, u, -0.25, 0.0, 0.0, 0.35), u - 0.25),
-                _part(f"tun_{side}_cap", width, DARK, _strip(s, u, -0.02, THICK, h, h + 0.22), u - 0.02),
-                _part(f"tun_{side}_beam", width, LIGHT, _strip(s, u, -0.45, 0.0, h - 0.5, h), u - 0.45),
-                _part(f"tun_{side}_posts", width, LIGHT, _posts(s, u, 0.35, h - 0.45), u - 0.35),
+                seen_part(f"wall{side}", width, CONC, _strip(s, u, 0.0, 0.30, 0.0, h), u),
+                seen_part(f"tun_{side}_kerb", width, LIGHT, _strip(s, u, -0.25, 0.0, 0.0, 0.35), u - 0.25),
+                seen_part(f"tun_{side}_cap", width, DARK, _strip(s, u, -0.02, THICK, h, h + 0.22), u - 0.02),
+                seen_part(f"tun_{side}_beam", width, LIGHT, _strip(s, u, -0.45, 0.0, h - 0.5, h), u - 0.45),
+                seen_part(f"tun_{side}_posts", width, LIGHT, _posts(s, u, 0.35, h - 0.45), u - 0.35),
             ]
         else:
             zc = SHIELD_ZC_ROAD if road else SHIELD_ZC_RAIL
@@ -291,7 +309,7 @@ def parts(kind, road):
                 _part(f"tun_{side}_joint", width, JOINT, _backing(s, u, zc), 0.0,
                       junction=_part(f"tun_{side}_joint", width, JOINT, _shell(s, u, zc, 0.09, 0.2, 0.0), u)),
             ]
-            out.append(_part(f"tun_{side}_kerb", width, LIGHT, _strip(s, u, -0.30, 0.0, 0.0, 0.3), u - 0.30))
+            out.append(seen_part(f"tun_{side}_kerb", width, LIGHT, _strip(s, u, -0.30, 0.0, 0.0, 0.3), u - 0.30))
     return tuple(out)
 
 
