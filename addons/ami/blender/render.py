@@ -752,11 +752,13 @@ for _w, (_parts, _top, _snow) in _MAG_BEAMS.items():
             lower=MONORAIL_ELEV_LOWER, band="elevated", badge=_v[0].upper(), **_way_flags(_n))
 
 # ---------------------------------------------------------------- モノレール・リニアの行き止まりの車止め（#685）
-# way の地上・高架の全版に足す（sheetlib の endstop_parts）。電化・ガイド・チューブの way-object とトンネルの床には付けないので、
-# それらが写した後のここで、名前を挙げて足す。載せる面の高さと半幅は方式ごと（超電導・チューブは床の上、懸垂式は桁の下に吊る）
+# way の地上・高架の全版に足す（sheetlib の endstop_parts）。電化・ガイド・チューブの way-object と超電導・チューブの坑口の床には
+# 付けないので、それらが写した後のここで、名前を挙げて足す（跨座式・常電導の坑口は way の描き分けを写して "endstop" を持つが、
+# tunnel_sheet は行き止まりを描かない）。z は置く高さ（超電導・チューブは床の上、懸垂式は桁の下に吊る。チューブの 0.24 は承認された
+# 見本の値で、中央の縁石の上面より 0.06 高い）、half は緩衝器の半幅（0.6 で頭打ち）
 _ENDSTOPS = (
     ((catalog.MONORAIL, *catalog.MONORAIL_ELEVS),
-     dict(z=R.MONO_BEAM_TOP + R.MONO_TOP_T, half=0.425, tall=True)),
+     dict(z=R.MONO_BEAM_TOP + R.MONO_TOP_T, half=R.MONO_BEAM_W / 2, tall=True)),
     (tuple(catalog.monorail_suspended(_v, _e) for _v in catalog.MONORAIL_SUSPENDED_VARIANTS for _e in (False, True)),
      dict(z=R.SUSP_BEAM_BOT, half=0.6, hang=True, tall=True)),
     ((catalog.MAGLEV_BEAM, *catalog.MAGLEV_BEAM_ELEVS[catalog.MAGLEV_BEAM]),
