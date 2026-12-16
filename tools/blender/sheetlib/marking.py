@@ -524,6 +524,14 @@ _ARM4_ROLES = {
     "junction2_tb": (True, _turns4("left")),                # 枝の腕（左・右）
     "junction2_ts": (True, _turns4(right=False)),           # 右折の無い腕の入る側
 }
+# T字の 6 車線の腕（#687）: 種類 → (列: 入る側の外の列か真ん中の列か, 車線 A・B・C の矢印, 右折車線があるか)。どれも 1 マス目（T字の形）だけ
+_ARM6_ROLES = {
+    "junction6_in_t": ("in", ("straight", "straight", "straight"), True),   # 左折先が無い（真ん中の列は junction6_m）
+    "junction6_in_tb": ("in", ("left", "left", "left"), True),              # 枝の腕（直進先が無い）の入る列
+    "junction6_m_tb": ("mid", ("left", "left", "left"), True),              # 枝の腕の真ん中の列
+    "lane6_m": ("mid", ("straight_left", "straight", "straight"), False),   # 右折の無い腕の真ん中の列
+}
+_NEW_ONLY = ("junction4_in_t", "junction4_out_ts", "junction4_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e")  # _extra_jobs だけで描く種類
 # 閉じた側のマスを片側からだけつなぐと、反対の腕の 1 マス目（出る側）は曲がりの形になる: 曲がりのセル → 欠ける向きの外の側（T字の mm と同じ意味）
 _OUTER_OF_CURVE = {"sw": "e", "nw": "s", "ne": "w", "se": "n"}
 _CW = {"n": "e", "e": "s", "s": "w", "w": "n"}
@@ -753,24 +761,26 @@ def _arm6_pave(plan):
     plan.pave(-MARKING_HALF, MARKING_HALF, -w, w)
 
 
-def _arm6_first(plan):
-    """6 車線の腕の 1 マス目（3 タイル共通の V）: 線は実線で停止線まで、矢印（A 直進・左、B 直進、C 直進、右折車線 右折）、停止線、
+def _arm6_first(plan, turns=("straight_left", "straight", "straight"), right=True):
+    """6 車線の腕の 1 マス目（3 タイル共通の V。turns: 車線 A・B・C の矢印、right: 右折車線があるか。#687。right が偽なら分離帯は直線の幅のまま
+    停止線の手前で丸く終わる）: 線は実線で停止線まで、矢印（A 直進・左、B 直進、C 直進、右折車線 右折）、停止線、
     横断歩道（全幅）。右折車線は分離帯のタイルの入る側の半分（V = 0〜MARKING_W6_MEDIAN）。分離帯は出る側の半分（V = -MARKING_W6_CURB〜0）を
     停止線の手前まで続け、先を丸める（#657）"""
     h, stop = MARKING_HALF, MARKING_STOP_U
     E, I, T, M = MARKING_W6_EDGE, MARKING_W6_INNER, MARKING_W6_TILE, MARKING_W6_MEDIAN
     for v in (-E, E):
         plan.line(v, -h, h)
-    for v in (T, I, M, 0.0):                               # 入る側: 停止線の手前まで
+    for v in (T, I, M, 0.0) if right else (T, I, M):       # 入る側: 停止線の手前まで
         plan.line(v, -h, stop[0])
     for v in (-T, -I, -M):                                 # 出る側: 停止線の向こうの縁まで
         plan.line(v, -h, stop[1])
-    plan.quad(stop[0], stop[1], -MARKING_E, E - MARKING_E)
-    plan.arrow((T + E) / 2, "straight_left")
-    plan.arrow((I + T) / 2, "straight")
-    plan.arrow((M + I) / 2, "straight")
-    plan.arrow(M / 2, "right")
-    plan.median([(-h, -MARKING_W6_CURB, 0.0), (stop[0] - MARKING_MEDIAN_END, -MARKING_W6_CURB, 0.0)], nose=True)
+    plan.quad(stop[0], stop[1], (-MARKING_E if right else M - MARKING_E), E - MARKING_E)
+    for v, turn in zip(((T + E) / 2, (I + T) / 2, (M + I) / 2), turns):
+        plan.arrow(v, turn)
+    if right:
+        plan.arrow(M / 2, "right")
+    top = 0.0 if right else MARKING_W6_CURB
+    plan.median([(-h, -MARKING_W6_CURB, top), (stop[0] - MARKING_MEDIAN_END, -MARKING_W6_CURB, top)], nose=True)
     plan.crosswalk([i + 0.5 for i in range(-13, 13)])      # -12.5〜12.5（分離帯の真ん中 0 は縞のあいだ）
     _arm6_pave(plan)
 
@@ -1426,7 +1436,7 @@ def _hint_x(plan):
 def marking_jobs(kind):
     """種類 → {セル: (描く関数, 向き a か None, 横位置のずらし, 坂)}。絵の無い形に使う図のセル（marking_kinds.HINT）は、全種類が同じ絵を描く"""
     jobs = _marking_jobs(kind)
-    if kind not in ("junction4_in_t", "junction4_out_ts", "junction4_e"):
+    if kind not in _NEW_ONLY:
         jobs.update(_extra_jobs(kind))
     jobs[marking_kinds.HINT] = (_hint_x, None, 0.0, None)
     return jobs
@@ -1451,11 +1461,20 @@ def _extra_jobs(kind):
         jobs.update(_closed_jobs(lambda c: _CW[c]))
     if kind == "junction4_e":   # 乙: 甲の反対
         jobs.update(_closed_jobs(lambda c: _OPP[_CW[c]]))
+    if kind in _ARM6_ROLES:
+        column, turns, right = _ARM6_ROLES[kind]
+        for rc, m in MARKING_TEES.items():
+            mx, my = _DIRS[m]
+            a, v6 = ((my, -mx), MARKING_W6_TILE) if column == "in" else ((mx, my), 0.0)
+            jobs[rc] = (functools.partial(_arm6_first, turns=turns, right=right), a, v6, None)
+    if kind == "junction6_e":  # 中心の閉じた側の真ん中は中央からつなぐ（閉じた側はつながる向きの反対）。中央は印の無い十字
+        jobs.update(_closed_jobs(lambda c: _OPP[c]))
+        jobs[MARKING_CROSS_CELL] = (_center6_pave, None, 0.0, None)
     return jobs
 
 
 def _marking_jobs(kind):
-    if kind in ("junction4_in_t", "junction4_out_ts", "junction4_e"):
+    if kind in _NEW_ONLY:
         return _extra_jobs(kind)
     if kind == "roundabout":
         return _roundabout_jobs()
@@ -1599,7 +1618,8 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
             plan.elev = deck_mats is not None
             (functools.partial(draw, snow=True) if season and "snow" in inspect.signature(draw).parameters else draw)(plan)
             plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats,
-                      bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS) else 0.0, deck=deck_mats, wall=wall_mat)
+                      # T字（腕の 1 マス目）は、隣の列の絵にかからないよう出さない
+                      bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS and rc not in MARKING_TEES) else 0.0, deck=deck_mats, wall=wall_mat)
             if slope:
                 for ob in list(bpy.context.scene.objects):
                     if ob.type == "MESH" and ob.name.startswith("marking"):
