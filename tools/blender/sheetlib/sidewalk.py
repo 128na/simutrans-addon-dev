@@ -279,7 +279,7 @@ def _fence_cell(cname, sides, slope, mat):
 def sidewalk_fence_sheet(sheet, variant, label="F", style="road"):
     """歩道の柵の way-object のシート。奥の絵（dat の backimage）は行 0〜3、手前の絵（frontimage）は行 FENCE_FRONT_ROW 下。
     セルの位置は歩道の way と同じ（カーブは行 2 の列 5〜8）。雪の絵は無い（way-object には雪のキーが無い）。
-    アイコン（0,0）・カーソル（0,1。南北の直線の柵）は仮の絵（AMI は icons.py が描き直す）"""
+    アイコン（0,0）・カーソル（0,1。南北の直線の柵）は仮の絵（AMI のアイコンは描かず、icons.py が書く）"""
     set_anchor(ROAD_CY)
     mat = make_material(_M_FENCE, "fence")
     cells = {}
@@ -424,7 +424,7 @@ def _pole_cell(cname, name, exits, slope, variant, fence):
 def sidewalk_pole_sheet(sheet, variant, fence=True, label="P", style="road"):
     """電柱の way-object のシート（#120）。variant（back・front）は柱を寄せる側。fence が真ならその版の柵つき
     （ami_wall_sidewalk_<版>_pole）、偽なら電柱だけ（ami_sidewalk_pole_<版>）。並びは柵のシート（sidewalk_fence_sheet）と同じ。
-    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI は icons.py が描き直す）"""
+    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）"""
     set_anchor(ROAD_CY)
     cells = {}
     for (r, c), (name, exits, slope) in _jobs().items():

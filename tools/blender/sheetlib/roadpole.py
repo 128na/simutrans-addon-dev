@@ -134,7 +134,7 @@ def _diag_cell(cname, exits, back, variant):
 def road_pole_sheet(sheet, variant, label="P", style="road"):
     """道路の電柱の way-object のシート（#662）。variant（back・front）は柱を寄せる側。セルの並びは way のシートと同じで、
     分岐の絵と近い斜め（close）は持たない。dat は back の版が奥の絵（backimage。車両より先に描く）、front の版が手前の絵。
-    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI は icons.py が描き直す）"""
+    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）"""
     set_anchor(ROAD_CY)
     cells = {pos: _level_cell(f"{sheet}_{name}", exits, slope, variant) for pos, (name, exits, slope) in _sw._jobs().items()}
     cells.update({pos: _diag_cell(f"{sheet}_{name}", exits, back, variant)

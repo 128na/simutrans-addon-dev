@@ -21,10 +21,9 @@
    置く前のカーソルはタイルの上に出る絵で、offset が絵と違うとタイルからずれる。ゲームでは撮れないので、ここで守る
    （#282 の前、車庫・操車場・停留所・道路標識の cursor= に offset が無く、ずれていた）。展開後の dat を全部読むので、way 系も同じに見る
 
-6. 仮の絵: icon・cursor のセルが、icons.py が書いた物のままか（#330）。描画（sheetlib の render_icon）はアイコンのセルに仮の絵を描き、
+6. 書き忘れ: icon・cursor のセルが、icons.py が書いた物のままか（#330）。描画（AMI の render.py）は仮のアイコンを描かず（#753）、
    icons.py が描き直す。icons.py が書いたセルの sha256 を <シート>.icon_cells.txt に控え、ここで今のシートと比べる。
-   控えが無いか違えば、icons.py を流さずに描いたシート（#318 で ami_mark_junction4_c が仮の「M」のアイコンのままマージされた）。
-   仮の絵は背景色も字の置き方も icons.py の絵に近く（線路・道路・高速道路の背景色は同じ）、画素からは見分けられないので、控えで見る
+   控えが無いか違えば、icons.py を流していないシート（#318 で ami_mark_junction4_c が、当時の描画の仮の「M」のアイコンのままマージされた）。
 
 7. 同じ絵のアイコン: icon の 32px の画素が同じ物が 2 つ以上ないか（#746。カーブの形ごとの壁は直線の絵が同じで、名前でしか選び分けられなかった）。
    共有するのは <物> と <物><SHARE_SUFFIX> だけ
@@ -238,7 +237,7 @@ CELLS_SUFFIX = ".icon_cells.txt"  # blender/icons.py と同じ
 def check_written(src, targets, skipped_names=(), mine=lambda name: True, whole=True):
     """icons.py が <シート>.icon_cells.txt に控えた、書いたアイコン・カーソルのセルの sha256 を、今のシートと比べる（#330）。
     targets は (物, キー, セル) の並び。どの物にも控えの行があり、行のセルが dat の指すセルで、sha256 が今のセルと同じでなければならない。
-    控えの無い物・違う物は、icons.py を流さずに描いたシート（render_icon の仮のアイコン・仮のカーソルのまま）か、描き直した後に流し忘れた物。
+    控えの無い物・違う物は、icons.py を流さずに描いたシート（アイコンが空、カーソルが空か直線の写しのまま）か、描き直した後に流し忘れた物。
     提供用の物（<物><SHARE_SUFFIX>。icons.py は書かない）は <物> の行で見る"""
     errors, rows_of, cache = [], {}, {}
     for path in sorted(glob.glob(os.path.join(src, "*" + CELLS_SUFFIX))):
@@ -269,7 +268,7 @@ def check_written(src, targets, skipped_names=(), mine=lambda name: True, whole=
             continue
         got = rows_of.get((name, key))
         if got is None:
-            errors.append(f"{name}: {key} を icons.py が書いた控え（<シート>{CELLS_SUFFIX}）が無い。描画の仮の絵のままか、"
+            errors.append(f"{name}: {key} を icons.py が書いた控え（<シート>{CELLS_SUFFIX}）が無い。"
                           f"icons.py を流していない（順番は、描く → icons.py → check.sh。render.py は描いた対象のシートの控えしか書かない）。"
                           f"blender -b --factory-startup --python-exit-code 1 --python blender/icons.py -- {cell[0]}")
             continue
@@ -287,7 +286,7 @@ def check_written(src, targets, skipped_names=(), mine=lambda name: True, whole=
         if h < need or w < (c + 1) * CELL:
             continue  # シートの外は 2 で数える
         if cell_digest(rows, r, c) != digest:
-            errors.append(f"{name}: {key} のセル {fmt(cell)} が、icons.py が書いた物と違う（描き直して描画の仮の絵に戻ったか、"
+            errors.append(f"{name}: {key} のセル {fmt(cell)} が、icons.py が書いた物と違う（描き直して icons.py の前の状態に戻ったか、"
                           f"手で書き換えた）。blender -b --factory-startup --python-exit-code 1 --python blender/icons.py -- {sheet}")
     return errors
 
@@ -485,7 +484,7 @@ def main(src, shard=None, only=None, cross=False):
     # 5. cursor= の offset が絵と同じか（#287。シートの有無に関わらないので、飛ばした物も含めた全部を見る）
     errors += check_cursor_offsets(all_objs, mine)
 
-    # 6. アイコン・カーソルのセルが、icons.py が書いた物のままか（#330。描画の仮の絵のままの物を見つける）
+    # 6. アイコン・カーソルのセルが、icons.py が書いた物のままか（#330。icons.py を流していない物を見つける）
     errors += check_written(src, targets, skipped_names, mine, cross)
 
     n = sum(1 for o in objs if mine(o["name"]))

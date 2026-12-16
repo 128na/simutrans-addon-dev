@@ -565,6 +565,9 @@ for _w, _wold in _WALL_TRACKS:
         _cat = R.TRACK_PROFILES[f"{_p(_w.base(_v))}_catenary"]
         R.TRACK_PROFILES[f"{_p(_w.base(_v))}_twin_catenary"] = dict(
             _cat, sheet=f"{_w.base(_v)}_twcat", wall_sheet=f"ami_wall_rail_{'old_' if _wold else ''}twin_catenary_{_v}",
+            # front の版のシートのアイコンはどの dat も指さない（twin の dat の icon は back の版）。icons.py が書かないので、
+            # 仮の絵が配るシートに残っている。画素を変えないよう描き続ける（#753）
+            wall_icon_keep=_v == "front",
             replace=dict(_cat["replace"], cat_beam=R.beam_part(R.CAT_BEAM_REACH_TWIN)), ex_switches=False)  # dat は斜めのキーだけ
 
 # ---------------------------------------------------------------- 高架の 4 版と橋脚の way（ADR 0003。#18）
@@ -1300,9 +1303,12 @@ if __name__ == "__main__":
             raise SystemExit(f"[render] pak{R.sheet_settings.PAK_SIZE} で描けない対象（catalog.SCALED_TARGETS に無い。組まない物か、壁の単独の名前は基盤の版と一緒に描かれる）: {' '.join(_bad)}")
         if not _asked:
             sys.argv += ["--"] + list(catalog.SCALED_TARGETS)
-    R.run_targets(SHEETS, list(SHEETS))
     # アイコン・カーソル（#25）: 描いたシートの絵から作り、シートのセルに書く（blender/icons.py）。LAYOUT・ONLY の出力（work/）には書かない
-    if not (R.LAYOUT or R.ONLY):
+    _icons = not (R.LAYOUT or R.ONLY)
+    if _icons:
+        R.skip_placeholder_icons()  # 描く所は icons.py の 1 つ（#753）
+    R.run_targets(SHEETS, list(SHEETS))
+    if _icons:
         import icons
         _args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
         icons.run_in_new_blender([a for a in _args if a in SHEETS] or list(SHEETS))
