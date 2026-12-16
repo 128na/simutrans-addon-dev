@@ -31,6 +31,7 @@ NUT
 if (ami_missing.len() == 0) throw ami_error;
 local s = "missing\n途中の例外で止まった。引いた名前のうち pak に無い物:\n";
 foreach (n in ami_missing) s += n + " desc=[missing]\n";
+if (ami_error != null) s += "例外の文: " + ami_error + "\n";  // 名前と関係の無い例外のこともあるので、文があれば添える
 return s;
 }
 NUT

@@ -74,6 +74,7 @@ class SampleSummaryTest(unittest.TestCase):
                     code, lines, _ = self.run_sample(raw, out)
                     self.assertEqual(code, 1)
                     self.assertIn(word, "\n".join(lines))
+                    self.assertIn("1 台目: 見本を敷けない", lines[0])
                     self.assertTrue(all(x.startswith("[parallel] ") for x in lines))
 
     def test_other_workers_are_quiet_when_laid(self):

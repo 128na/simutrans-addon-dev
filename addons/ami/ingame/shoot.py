@@ -50,7 +50,6 @@ import argparse
 import contextlib
 import glob
 import io
-import json
 import math
 import os
 import re
@@ -693,7 +692,7 @@ def main():
         env["EXTRA_PAKS"] = extra.replace("\\", "/")
     glog = os.path.join(HERE, "work", f"shoot_{a.base_port}.log")
     rc = run([git_bash(), "-o", "igncr", "ingame/sample_parallel.sh"], env, 1500, glog)
-    tail(glog, 8)
+    tail(glog, 30)
     if rc != 0:
         die(f"撮影が失敗（終了コード {rc}）。{glog}")
     shots = sorted(glob.glob(os.path.join(HERE, out, "*.png")))
