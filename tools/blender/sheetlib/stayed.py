@@ -18,7 +18,7 @@ from mathutils import Vector
 from sheet_rows import STAYED_BASES  # タイルごとの土台の段。dat を書く側も同じ定義を読む（#438）
 
 from . import sheetlib as _s
-from .cells import THIN_ALPHA, load_rgba8, make_sheet, render_cell, save_rgba
+from .cells import THIN_ALPHA, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba
 from .core import CELL, H, SCALE, TILE, box, clear_models, material, mesh_object, noisy_material, set_anchor
 
 # 寸法。横の位置の単位はタイル、高さは pak128 の画面の px
@@ -118,7 +118,7 @@ def stayed_sheet(sheet, host, side):
                 img = load_rgba8(render_cell(name)).copy()
                 # 細い線は半透明になるので、THIN_ALPHA 以上覆われた画素を不透明にし、ほかは透明にする
                 own = _own_columns(tile, v, ns)[None, :]
-                img[..., 3] = np.where(own & (img[..., 3] >= THIN_ALPHA), 255, 0)
+                cut_alpha(img, THIN_ALPHA, own)
                 path = os.path.join(_s.WORK, name + "_cut.png")
                 save_rgba(path, img)
                 cells[(row, tile)] = path

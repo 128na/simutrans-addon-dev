@@ -143,6 +143,7 @@ from .cells import (  # noqa: F401
     ROAD_CY,
     _ground_mask,
     _junction,
+    cut_alpha,
     near_frame,
     exits_of,
     load_rgba8,
@@ -151,6 +152,7 @@ from .cells import (  # noqa: F401
     render_cell,
     render_layers,
     save_rgba,
+    spread_rows,
 )
 
 
@@ -1517,12 +1519,7 @@ def _pier_cell(cname, slope, cy=GROUND_CY, below=0):
     cy は菱形の中心の行（道路用の橋脚は道路と同じ ROAD_CY）。below は下へも広げる行数（下の段の橋脚につなぐ脚は地面より下まで描く）"""
     img = load_rgba8(render_cell(cname)).copy()
     m = _ground_mask(slope, None, cy)
-    base = m.copy()
-    for k in range(1, PIER_RISE + 1):
-        m[:-k] |= base[k:]
-    for k in range(1, below + 1):
-        m[k:] |= base[:-k]
-    img[..., 3] = np.where(m & (img[..., 3] >= 250), 255, 0)
+    cut_alpha(img, 250, spread_rows(m, up=PIER_RISE, down=below))
     path = os.path.join(WORK, cname + "_full.png")
     save_rgba(path, img)
     return path
@@ -2179,13 +2176,11 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
             # 手前の丘のタイルに隠れる所なので描かない（描くと、口が奥を向いた坑口で穴の中が丘の上にはみ出した）
             # 手前の 2 辺は線路と同じだけ広げる（spill。0 だと口の辺で隣の線路との間に 1 画素おきのすき間が出た）
             m = _ground_mask(slope, None, cy, spill)
-            base = m.copy()
-            for k in range(1, TUNNEL_RISE + 1):
-                m[:-k] |= base[k:]
+            m = spread_rows(m, up=TUNNEL_RISE)
 
             def shot(suffix):
                 img = load_rgba8(render_cell(f"{pre}{'_snow' if skin else ''}_{name}{suffix}")).copy()
-                img[..., 3] = np.where(m & (img[..., 3] >= 128), 255, 0)
+                cut_alpha(img, 128, m)
                 path_ = os.path.join(WORK, f"{pre}{'_snow' if skin else ''}_{name}{suffix}_full.png")
                 save_rgba(path_, img)
                 return path_

@@ -21,7 +21,7 @@ from sheet_dims import dim
 from sheet_rows import CANAL_SNOW_ROWS  # 雪の絵の行のずらし（dat を書く側も同じ定義を読む。#302）
 
 from . import sheetlib as _s
-from .cells import ROAD_CY, _ground_mask, exits_of, make_sheet, render_cell, save_rgba
+from .cells import ROAD_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, save_rgba, spread_rows
 from .core import H, LAYOUT, ONLY, SCALE, TILE, _SNOW, apply_slope, boolean, clear_models, make_material, mesh_object, noisy_material, set_anchor
 
 # ---------------------------------------------------------------- 寸法（部品の 1 単位 ≈ 9px。高さ 1 単位 ≈ 7.8px）
@@ -347,14 +347,9 @@ def _own(cname, slope, depth_px=0):
     菱形を depth_px だけ下へずらした分も足す: つながる辺の向こうの水面は、深いぶん手前のタイルの菱形の上の端へはみ出して見えるため
     （足さないと、タイルのつなぎ目に地面の帯が出る）"""
     m = _ground_mask(slope, None, ROAD_CY)
-    for _ in range(SCALE):  # 笠石の厚み 1 行は画素の値（pak の大きさに比例。#261 の D）
-        m[:-1] |= m[1:]
-    if depth_px:
-        base = m.copy()
-        for k in range(1, depth_px + 1):
-            m[k:] |= base[:-k]
-    own = m.astype(np.uint8) * 255
-    save_rgba(os.path.join(_s.WORK, cname + "_own.png"), np.dstack([own, own, own, np.full_like(own, 255)]))
+    m = spread_rows(m, up=SCALE)  # 笠石の厚み 1 行は画素の値（pak の大きさに比例。#261 の D）
+    m = spread_rows(m, down=depth_px)  # 上へ広げた分も一緒に下へ広げる
+    save_own_mask(os.path.join(_s.WORK, cname + "_own.png"), m)
 
 
 def canal_sheet(sheet, label="C", style="road", variant="road"):

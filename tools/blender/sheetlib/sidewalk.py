@@ -25,7 +25,8 @@ from mathutils import Vector
 from sheet_rows import FENCE_FRONT_ROW, SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらしと、柵の手前の絵の行（奥の絵 4 行 → 手前の絵 4 行）。dat を書く側も同じ定義を読む（#302）
 
 from . import sheetlib as _s
-from .cells import ROAD_CY, _ground_mask, exits_of, load_rgba8, make_sheet, render_cell, save_rgba
+from .cells import (ROAD_CY, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell, save_own_mask,
+                    save_rgba, spread_rows, widen_columns)
 from .core import (H, ONLY, SCALE, TILE, _SNOW, apply_slope, box, clear_models, make_material, mesh_object, named_materials,
                    set_anchor)
 from .road_parts import CURB_W, SIDEWALK_H, _M_CURB, _M_PAVING
@@ -171,11 +172,8 @@ def _own(cname, slope, rise, lower=0):
     一時フォルダは描くときの sheetlib の WORK を引く（名前で取り込むと、入口が描く前に WORK を切り替えたときに付いていかない。
     cells は切り替えた先から持ち分を読むので、絵がずれた。AMI の round.py の _run。docs/records/2026-11-20_ami-road-refine-round1.md）"""
     m = _ground_mask(slope, None, ROAD_CY, lower=lower)
-    base = m.copy()
-    for k in range(1, rise + 1):
-        m[:-k] |= base[k:]
-    own = m.astype(np.uint8) * 255
-    save_rgba(os.path.join(_s.WORK, cname + "_own.png"), np.dstack([own, own, own, np.full_like(own, 255)]))
+    m = spread_rows(m, up=rise)
+    save_own_mask(os.path.join(_s.WORK, cname + "_own.png"), m)
     return m
 
 
@@ -266,15 +264,11 @@ def _fence_cell(cname, sides, slope, mat):
             _fence_edge(d, sides, mat, slope)
         path = render_cell(f"{cname}_{part}")
         im = load_rgba8(path).copy()
-        im[..., 3] = np.where(im[..., 3] >= FENCE_ALPHA, 255, 0)
+        cut_alpha(im, FENCE_ALPHA)
         m = _own(f"{cname}_{part}", slope, FENCE_RISE)
         if slope:
             # 坂: 持ち分を左右へ 1 列広げる（壁と同じ。坂の上がった側の端で柵の最後の 1 列が切れ、隣のタイルとの間にすき間が出る）
-            wide = m.copy()
-            wide[:, 1:] |= m[:, :-1]
-            wide[:, :-1] |= m[:, 1:]
-            own = wide.astype(np.uint8) * 255
-            save_rgba(os.path.join(_s.WORK, f"{cname}_{part}_own.png"), np.dstack([own, own, own, np.full_like(own, 255)]))
+            save_own_mask(os.path.join(_s.WORK, f"{cname}_{part}_own.png"), widen_columns(m))
         if not im[..., 3].any():
             out.append(None)
             continue
@@ -416,14 +410,10 @@ def _pole_cell(cname, name, exits, slope, variant, fence):
             _pole_parts(exits, slope, variant)
         path = render_cell(f"{cname}_{part}")
         im = load_rgba8(path).copy()
-        im[..., 3] = np.where(im[..., 3] >= FENCE_ALPHA, 255, 0)
+        cut_alpha(im, FENCE_ALPHA)
         m = _own(f"{cname}_{part}", slope, POLE_RISE if part == "se" else FENCE_RISE)
-        if slope:
-            wide = m.copy()  # 坂: 持ち分を左右へ 1 列広げる（柵と同じ）
-            wide[:, 1:] |= m[:, :-1]
-            wide[:, :-1] |= m[:, 1:]
-            own = wide.astype(np.uint8) * 255
-            save_rgba(os.path.join(_s.WORK, f"{cname}_{part}_own.png"), np.dstack([own, own, own, np.full_like(own, 255)]))
+        if slope:  # 坂: 持ち分を左右へ 1 列広げる（柵と同じ）
+            save_own_mask(os.path.join(_s.WORK, f"{cname}_{part}_own.png"), widen_columns(m))
         if not im[..., 3].any():
             out.append(None)
             continue

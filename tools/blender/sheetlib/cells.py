@@ -136,6 +136,39 @@ _ROAD_CY_1 = 128
 ROAD_CY = _ROAD_CY_1 * SCALE
 
 
+def spread_rows(m, up=0, down=0):
+    """真偽のマスクを上へ up 行・下へ down 行広げた写し。どちらも元の m をずらして足す（上へ広げた分は下へ広げない）"""
+    out = m.copy()
+    for k in range(1, up + 1):
+        out[:-k] |= m[k:]
+    for k in range(1, down + 1):
+        out[k:] |= m[:-k]
+    return out
+
+
+def widen_columns(m):
+    """真偽のマスクを左右へ 1 列広げた写し"""
+    wide = m.copy()
+    wide[:, 1:] |= m[:, :-1]
+    wide[:, :-1] |= m[:, 1:]
+    return wide
+
+
+def save_own_mask(path, m):
+    """真偽のマスク m を、持ち分の PNG（name_own.png。make_sheet が読む）の形で path に書く"""
+    own = m.astype(np.uint8) * 255
+    save_rgba(path, np.dstack([own, own, own, np.full_like(own, 255)]))
+
+
+def cut_alpha(im, threshold, mask=None):
+    """縁の半透明を無くす（im を書き換える）: 不透明度が threshold 以上の画素（mask を渡すと、さらにその中だけ）を不透明に、
+    ほかを透明にする。しきい値は部品ごとに違うので、呼び元が渡す（理由は呼び元の定数や注）"""
+    keep = im[..., 3] >= threshold
+    if mask is not None:
+        keep &= mask
+    im[..., 3] = np.where(keep, 255, 0)
+
+
 def _ground_mask(slope, side=None, cy=GROUND_CY, spill=0, solid=False, lower=0, exits=None):
     """持ち分マスク（地面の範囲。下の _ground_mask_1x の説明）。cy・spill・lower は SCALE 倍の画素で受け取る。
     pak128 は _ground_mask_1x（画素の中心が四角形の中か）。pak128 より大きいときは _ground_mask_direct（列ごとの判定。pak256 の地面と同じ決まり）。
@@ -189,11 +222,7 @@ def _ground_mask_direct(slope, side=None, cy=GROUND_CY, spill=0, solid=False, lo
             if "n" in exits:
                 band[:, ~left] = False
         m |= band
-    if lower:
-        base = m.copy()
-        for k in range(1, lower + 1):
-            m[k:] |= base[:-k]
-    return m
+    return spread_rows(m, down=lower)
 
 
 def _column_mask(slope, side, cy):
@@ -244,12 +273,8 @@ def _ground_mask_1x(slope, side=None, cy=_GROUND_CY_1, spill=0, solid=False, low
         m |= _ground_mask_at(slope, side, cy + 0.5)
         if slope:
             m |= _ground_mask_at(slope, side, _GROUND_CY_1)
-    if lower:
-        # 下へ広げる（高架: 床の下の橋脚が、床より lower 行下の地面まで見える）
-        base = m.copy()
-        for k in range(1, lower + 1):
-            m[k:] |= base[:-k]
-    return m
+    # 下へ広げる（高架: 床の下の橋脚が、床より lower 行下の地面まで見える）
+    return spread_rows(m, down=lower)
 
 
 def _ground_mask_at(slope, side, cy):
@@ -274,8 +299,7 @@ def _ground_mask_at(slope, side, cy):
 
 def _render_ground(slope, path, side=None, cy=GROUND_CY, spill=0, solid=False, lower=0, exits=None):
     """持ち分マスク（地面の範囲）を PNG に書く。"""
-    m = _ground_mask(slope, side, cy, spill, solid, lower, exits).astype(np.uint8) * 255
-    save_rgba(path, np.dstack([m, m, m, np.full_like(m, 255)]))
+    save_own_mask(path, _ground_mask(slope, side, cy, spill, solid, lower, exits))
 
 
 def render_cell(name, exits=None, slope=None, side=None, cy=GROUND_CY, spill=0, solid=False, lower=0):
@@ -399,16 +423,11 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
     m = _ground_mask(slope, None, cy, spill, solid, lower)
     # 上へ広げる: 持ち分の全体（坂の下・高架の下へ広げた分も含む）を 1 行ずつ上へずらして足す。
     # 前は地面の四角形だけをずらしていたので、地面を下げた絵（橋の Start）で、平らな橋の上の手前の壁が切れた
-    base = m.copy()
-    for k in range(1, rise + 1):
-        m[:-k] |= base[k:]
+    m = spread_rows(m, up=rise)
     if separate and slope:
         # 壁を way-object に分ける版の坂: 持ち分を左右へ 1 列広げる。坂の上がった側の端で壁の最後の 1 列が切れ、
         # 隣の平らなタイル（十字など）の壁との間に 1px のすき間が出た（AMI #16 の指摘、2026-11-17）
-        wide = m.copy()
-        wide[:, 1:] |= m[:, :-1]
-        wide[:, :-1] |= m[:, 1:]
-        m = wide
+        m = widen_columns(m)
     front = near_camera(obs, frame) if split else []
     if split:
         # Part.front の部品（架線の梁・トロリ線）は、位置に関わらず手前の絵にする（車両の上に描く）
@@ -430,14 +449,12 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
         path = render_cell(name + suffix)
         im, sm = load_rgba8(path).copy(), _read_mask(path)
         # 輪郭の半透明の画素は捨てる（色が暗く出て、壁の上の縁とタイルの境に黒い点線が見えた）
-        im[..., 3] = np.where(m & (im[..., 3] >= 250), 255, 0)
+        cut_alpha(im, 250, m)
         # 細い部品（架線の線）: それだけを描き直し、捨てた画素のうち THIN_ALPHA 以上覆われた所を不透明にして足す
         # （1px ほどの線は、全部の画素が半透明になって消えるため。2026-11-18）
         # 広げる部品（架線の梁）: それだけを描き直し、持ち分を左右へ 1 列広げた範囲で足す。斜めのタイルの梁はタイルの角を通って
         # 隣の斜めのタイルの梁とつながるが、菱形の角の列はどちらのタイルの持ち分にも入らず、2px の隙間が見えた（2026-11-18）
-        wide = m.copy()
-        wide[:, 1:] |= m[:, :-1]
-        wide[:, :-1] |= m[:, 1:]
+        wide = widen_columns(m)
         for key, mask, alpha in (("thin", m, THIN_ALPHA), ("widen", wide, 250)):
             sel = [ob for ob in objs if ob.get(key)]
             if not sel:
