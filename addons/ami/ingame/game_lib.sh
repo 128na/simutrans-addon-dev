@@ -19,7 +19,7 @@
 #   DAYNIGHT_LEVEL … 画面の暗さ 0〜9（昼夜の切り替えは止めたまま固定する）。4 で夜（夜に光る色が点き切る）。
 #                無いときは SETTINGS の値のまま。効き方は docs/reference/way-addon.md の 8.2.2
 #   EXTRA_TEXTS … 写しの addons/pak128/text/ に入れる訳のファイル（*.tab。空白区切り）
-#   GAME_LOG… ゲームの標準出力・エラーの書き先（既定は捨てる）。相対パスは呼んだ場所から数える
+#   GAME_LOG… ゲームの標準出力・エラーの書き先（既定は捨てる）。相対パスは起動するときの場所から数える（game.sh などはアドオンのフォルダ）
 #   GAME_WAIT … 起動を待つ回数（2 秒おき。既定 60）
 #   GAME_TAG  … メッセージの先頭の名前（既定 game）
 #   COPY_DIRS … 写すフォルダ（既定 config font themes text script music pak128 addons）
@@ -104,6 +104,7 @@ game_launch() {
   local args=(-objects ${PAKSET:-pak128}/ -addons -load "$SAVE" -mcp-port "$2" ${GAME_ARGS:-})
   local log=${GAME_LOG:-/dev/null}
   case $log in [/\\]* | [A-Za-z]:*) ;; *) log=$PWD/$log ;; esac  # 写しへ cd する前の場所から数える（#754）
+  [ "$log" = /dev/null ] || mkdir -p "$(dirname "$log")"  # 書き先のフォルダが無いと、ゲームが起動しない
   if [ -n "$GAME_KEEP" ]; then
     (cd "$1" && "./$EXE" "${args[@]}" > "$log" 2>&1 &)
   else
