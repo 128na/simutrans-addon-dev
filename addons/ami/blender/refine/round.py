@@ -69,9 +69,8 @@ FAMILIES = {
     # 第 4 弾の物（#256）: 幹線道路・円弧と L 字の道路・Y 字と三方分岐。道路一式（road と同じ対象）に、今の本番を土台にした汚しを重ねる
     "road4": {"dats": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"),
               "targets": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"), "module": "round_road4"},
-    # 第 3 弾の物（#197）: 路面表示（ami_mark_*）と運河・景観の運河。運河の踏切のシートは運河のセルが下地なので、系統に入れない
-    "wave3": {"dats": ("ami_mark_*", "ami_canal", "ami_canal_scenic"), "targets": ("ami_mark_*", "ami_canal", "ami_canal_scenic"),
-              "module": "round_wave3"},
+    # 第 3 弾の物（#197）: 路面表示（ami_mark_*）。一緒に試した運河は配らなくなった（#680）
+    "wave3": {"dats": ("ami_mark_*",), "targets": ("ami_mark_*",), "module": "round_wave3"},
     # 第 5 弾の物（#331）: 路面の色・黄色の中央線・交差点の中心の印（ami_mark_* の見本が _round<n> で引くので、路面表示は全部 pak に入れる）と
     # 転車台・遷車台。描くのは試す物だけ（ほかの路面表示は src/ のまま）
     "wave5": {"dats": ("ami_mark_*", "ami_rail_turntable"),

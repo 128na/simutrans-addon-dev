@@ -865,8 +865,8 @@ def crosswalk_dat_text(name, one_way):
 
 
 def put(name, text):
-    """dat を書く。pak128 以外の大きさは、組まない物（catalog.SCALED_EXCLUDED。#301。今は無い）だけ書かない"""
-    if sheet_settings.SCALE != 1 and name in catalog.SCALED_EXCLUDED:
+    """dat を書く。配らない物（catalog.NOT_DISTRIBUTED。#680）は書かない。pak128 以外の大きさは、組まない物（catalog.SCALED_EXCLUDED。#301。今は無い）も書かない"""
+    if name in catalog.NOT_DISTRIBUTED or sheet_settings.SCALE != 1 and name in catalog.SCALED_EXCLUDED:
         return
     with open(os.path.join(SRC, name + ".dat"), "w", encoding="utf8", newline=NL) as f:
         f.write(text)
