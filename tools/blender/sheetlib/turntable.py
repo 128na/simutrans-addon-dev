@@ -20,13 +20,12 @@ iss はカーブ・T 字の絵を持たず、敷くと見えない way が残る
 import math
 import os
 
-import numpy as np
 from mathutils import Vector
 
 from sheet_rows import WAY_SNOW_ROWS  # 雪の絵の行のずらし。dat を書く側（ami_dat.py）も同じ定義を読む
 
 from . import sheetlib as _s
-from .cells import GROUND_CY, _ground_mask, exits_of, make_sheet, render_cell, save_rgba
+from .cells import GROUND_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, spread_rows
 from .core import SCALE, TILE, _SNOW, box, clear_models, datum_move, make_material, merge, mesh_object, set_anchor
 from .deck_track import DECK_LOOK, deck_top, deck_track
 
@@ -258,11 +257,7 @@ def _turntable(snow, rail):
 def _own(cname):
     """持ち分: 地面の菱形（GROUND_CY）を上へ TURNTABLE_RISE 行広げる"""
     m = _ground_mask(None, None, GROUND_CY)
-    base = m.copy()
-    for k in range(1, TURNTABLE_RISE + 1):
-        m[:-k] |= base[k:]
-    own = m.astype(np.uint8) * 255
-    save_rgba(os.path.join(_s.WORK, cname + "_own.png"), np.dstack([own, own, own, np.full_like(own, 255)]))
+    save_own_mask(os.path.join(_s.WORK, cname + "_own.png"), spread_rows(m, up=TURNTABLE_RISE))
 
 
 def _build(name, snow, datums, rail):

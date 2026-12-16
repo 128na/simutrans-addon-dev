@@ -10,12 +10,11 @@
 import math
 import os
 
-import numpy as np
 from mathutils import Vector
 
 from . import sheetlib as _s
 from . import sidewalk as _sw
-from .cells import ROAD_CY, load_rgba8, make_sheet, render_cell, save_rgba
+from .cells import ROAD_CY, cut_alpha, load_rgba8, make_sheet, render_cell, save_own_mask, save_rgba, widen_columns
 from .core import TILE, apply_slope, box, clear_models, make_material, mesh_object, set_anchor
 
 # 斜めのセル: (行, 列) → (名前, つながる 2 辺, 奥（back）の版の柱を寄せる向き)。位置は way のシートの diagonal の並び
@@ -108,7 +107,7 @@ def _level_parts(exits, slope, variant):
 def _solid_alpha(path):
     """半透明の縁の画素を捨てる（柵・歩道の電柱と同じ）"""
     im = load_rgba8(path).copy()
-    im[..., 3] = np.where(im[..., 3] >= _sw.FENCE_ALPHA, 255, 0)
+    cut_alpha(im, _sw.FENCE_ALPHA)
     return im
 
 
@@ -119,11 +118,7 @@ def _level_cell(cname, exits, slope, variant):
     im = _solid_alpha(path)
     m = _sw._own(cname, slope, _sw.POLE_RISE)
     if slope:  # 坂: 持ち分を左右へ 1 列広げる（歩道の電柱と同じ）
-        wide = m.copy()
-        wide[:, 1:] |= m[:, :-1]
-        wide[:, :-1] |= m[:, 1:]
-        own = wide.astype(np.uint8) * 255
-        save_rgba(os.path.join(_s.WORK, cname + "_own.png"), np.dstack([own, own, own, np.full_like(own, 255)]))
+        save_own_mask(os.path.join(_s.WORK, cname + "_own.png"), widen_columns(m))
     save_rgba(path, im)
     return path
 
