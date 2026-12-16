@@ -153,10 +153,18 @@ ami_mark_junction4_e
 Road marking: 4-lane T-junction, closed side of the center (AMI)
 ami_mark_junction6_c
 Road marking: 6-lane junction, crossing point (AMI)
+ami_mark_junction6_e
+Road marking: 6-lane T-junction, closed side of the center (AMI)
 ami_mark_junction6_in
 Road marking: 6-lane junction, entry (AMI)
+ami_mark_junction6_in_t
+Road marking: 6-lane T-junction, entry of an arm without a left turn (AMI)
+ami_mark_junction6_in_tb
+Road marking: 6-lane T-junction, outer entry row of the branch arm (AMI)
 ami_mark_junction6_m
 Road marking: 6-lane junction, middle (AMI)
+ami_mark_junction6_m_tb
+Road marking: 6-lane T-junction, middle entry row of the branch arm (AMI)
 ami_mark_junction6_out
 Road marking: 6-lane junction, exit (AMI)
 ami_mark_lane4

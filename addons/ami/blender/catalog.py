@@ -249,6 +249,7 @@ ROAD_CURVE_SHAPES = {ROAD_LOCAL.key: "ell", ROAD_GENERAL.key: "arc"}
 # junction4_c は 4 車線どうしのふつうの中心の 4 枚（junction4_in の曲がりに、4 枚が接する角の中心の印を足した物。#313）と、T 字路の閉じた側（#687）。
 # 6 車線（#189。外のタイルの直線は lane4、中心の角は junction4_in の曲がりを使う）: lane6_m は真ん中のタイルの直線、junction6_in・junction6_out は
 # 腕の入る側・出る側の外の列、junction6_m は腕の真ん中の列（右折車線）、junction6_c は中心 3×3 の角を除く 5 枚（路面で覆うだけ）
+# 6 車線の T 字路（#687）: junction6_in_t・junction6_in_tb・junction6_m_tb は役割の違う腕の 1 マス目、junction6_e は閉じた側の中央タイル
 MARKINGS = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.KINDS}
 # 高速道路の分岐・合流（#188）: 高速道路（ROAD_EXPRESSWAY）に重ねる。本線の列（_main）とランプの列（_ramp）。路面は高速道路のアスファルト
 MARKINGS_EXPWY = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.kinds_of("expwy")}

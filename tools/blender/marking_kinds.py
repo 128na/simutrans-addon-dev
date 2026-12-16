@@ -52,11 +52,16 @@ KINDS = {
     "junction4_e": Kind("street", DEADENDS, (0, 7), "[n]", "閉", False),
     "lane6_a": Kind("street", _LANE_BENT, (0, 2), "[ns]", "甲", False),
     "lane6_b": Kind("street", _LANE_BENT, (0, 2), "[ns]", "乙", False),
-    "lane6_m": Kind("street", _LANE_BENT, (0, 2), "[ns]", "央", True),
+    "lane6_m": Kind("street", _LANE_BENT | TEES, (0, 2), "[ns]", "央", True),  # T字は 6 車線の T 字の、右折の無い腕の中の列（#687）
     "junction6_in": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "入", True),
     "junction6_out": Kind("street", DEADENDS | TEES, (3, 7), "[nsw]", "出", True),
     "junction6_m": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "中", True),
     "junction6_c": Kind("street", DEADENDS | {CROSS}, (3, 9), "[nsew]", "心", False),
+    # 6 車線の T 字（#687）: 左折先の無い腕の入る列、枝の腕の入る列・中の列（どれも 1 マス目）、中心の閉じた側の真ん中（行き止まり）と印の無い中央（十字）
+    "junction6_in_t": Kind("street", TEES, (3, 5), "[nse]", "右", False),
+    "junction6_in_tb": Kind("street", TEES, (3, 5), "[nse]", "枝", False),
+    "junction6_m_tb": Kind("street", TEES, (3, 5), "[nse]", "岐", True),
+    "junction6_e": Kind("street", DEADENDS | {CROSS}, (0, 7), "[n]", "閉", False),
     # ラウンドアバウト 3×3（#372）: 行き止まり = 腕、T字 = 腕のある辺、曲がり = 輪の角、1 タイル = 中心の島
     "roundabout": Kind("street", DEADENDS | CURVES | TEES | {SINGLE}, (2, 5), "[sw]", "環", True),
     # 腕の無い辺（#672）: T字 = 辺のタイルの、輪の円のまま閉じた絵。辺のタイルから外へ引いた先（行き止まり）は dat で空（ami_dat.py の MARKING_BLANK。#716）
