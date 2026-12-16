@@ -178,6 +178,15 @@ for want in 'local OX = 20;' 'local a = [ami_way("a"), ami_wayobj("b"), ami_brid
 done
 grep -qF 'local s = "missing\n' <<< "$guarded" || { echo "guard_nut の失敗の返り値が missing で始まらない（ok・check だと sample_parallel.sh が成功にする）" >&2; exit 1; }
 
+step "撮影して判定するスクリプトが、Blender の代わりのフォルダを拒むか（ingame/seam_slope_check.sh・icon_capture.sh。ゲームは起動しない。#764）"
+emptydir=$(mktemp -d)
+for n in seam_slope_check icon_capture; do
+  # 文言まで見る（拒まなくても後の段で 0 以外になる）。手元の CRLF は tr で落とす
+  if out=$(tr -d '\r' < "$AMI/ingame/$n.sh" | (cd "$emptydir" && PORT=1 BLENDER="$AMI/blender" bash 2>&1)); then rc=0; else rc=$?; fi
+  [ "$rc" != 0 ] && grep -q 'Blender が見つからない' <<< "$out" || { echo "$n.sh が BLENDER=フォルダを拒まない（終了コード $rc）: $out" >&2; exit 1; }
+done
+rm -rf "$emptydir"
+
 step "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）"
 "$PY" -X utf8 "$AMI/checks/check_embankment.py"
 

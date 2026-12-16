@@ -10,7 +10,8 @@ PORT=${PORT:?PORT に MCP のポートを指定する}
 PAK=${PAK:-dist/ami.pak}
 OUT=${OUT:-work/icons}
 B=${BLENDER:-${SHEET_BLENDER:-blender}}  # Blender の場所（PATH に無ければ BLENDER か SHEET_BLENDER で渡す）
-command -v "$B" > /dev/null 2>&1 || [ -x "$B" ] || { echo "[icon] Blender が見つからない: $B（BLENDER か SHEET_BLENDER で渡す）"; exit 1; }
+# [ -x ] はフォルダ（アドオンの blender/）も通すので使わない（#764）
+command -v "$B" > /dev/null 2>&1 || { echo "[icon] Blender が見つからない: $B（BLENDER か SHEET_BLENDER で渡す）"; exit 1; }
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/icon_game/$PORT"
 [ -f "$PAK" ] || { echo "[icon] $PAK が無い"; exit 1; }
@@ -50,6 +51,7 @@ for e in $MENUS; do
   read wx wy ww wh <<< "$(open_menu "$tx")"
   $M --capture "$TMP" > /dev/null
   crop "$TMP" "$OUT_WIN/menu_$n.png" "$wx" "$wy" $((wx + ww)) $((wy + wh))
+  [ -f "$OUT/menu_$n.png" ] || { echo "[icon] menu_$n.png を書けない"; exit 1; }
   echo "[icon] menu_$n.png ($wx,$wy,$ww,$wh)"
 done
 
