@@ -333,7 +333,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 
 `ami_rail_ffu` は `system_type=64` の way で、トンネル `ami_rail_ffu_tunnel` の `way=` を通してだけ敷ける（本体の扱いは [way 系アドオンのリファレンス](../../../../docs/reference/way-addon.md) の「5. dat と本体の決まり」）。作りは iss の `iss_wtu_0360_ffu`・`iss_tt_0360_ffu` と同じ。
 
-- 定義: `blender/catalog.py` の `UNDERGROUND_WAYS`（地下の way の名前 → トンネルの名前）。`ami_dat.py`（`system_type`・`way=`）、`icons.py`（トンネルと同じ帯）、`lineup.py`（「（地下）」の札）、`ingame/beta_check.sh`、`ingame/catalog.py`（棚の misc）がこれを読む。地下の way を足すときは、ここに 1 行と、値（`ami_dat.py` の `VALUES`）・描き分け（`render.py`）・訳を足す。
+- 定義: `blender/catalog.py` の `UNDERGROUND_WAYS`（地下の way の名前 → トンネルの名前）。`ami_dat.py`（`system_type`・`way=`）、`icon_info.py`（トンネルと同じ帯）、`lineup.py`（「（地下）」の札）、`ingame/beta_check.sh`、`ingame/catalog.py`（棚の misc）がこれを読む。地下の way を足すときは、ここに 1 行と、値（`ami_dat.py` の `VALUES`）・描き分け（`render.py`）・訳を足す。
 - 描き分け: 直結軌道のコンクリートの道床・レール・汚れ・車止めを使い回し、まくらぎだけを合成まくらぎの茶（`render.py` の `FFU_SLEEPER_RGB`）にする。坑口は線路のトンネルと同じ形。
 - 版は通常の 1 つだけ。基盤・高架・橋・旧描画位置・踏切は作らない（`TRACKS` に入れない）。
 - iss との違い: iss は中の way にアイコンが無く、トンネルの中の壁（筒）の絵がある。AMI はアイコンを持つ（メニューには出ない）。AMI のトンネルはほかの種類と同じく坑口の絵だけで、地下表示では way の絵だけが出る。

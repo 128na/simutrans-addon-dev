@@ -483,7 +483,7 @@ FRONT_WAYS = frozenset(FRONT_WAYS)
 @dataclass(frozen=True)
 class NameKind:
     """物の名前から決まる、アイコン（blender/icons.py）と物の一覧（pack/lineup.py）の中身"""
-    way: str  # アイコンの地の色（icons.py の WAY_BG のキー）
+    way: str  # アイコンの地の色（icon_info.py の WAY_BG のキー）
     label: str = None  # 一覧の種類の名前（{wt} は waytype の呼び方）。None は obj と waytype から決める
     speed: bool = True  # False は一覧の速度の欄を空ける
     icon: str = None  # アイコンの描き方（icons.py の kind）。None は obj から決める

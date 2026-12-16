@@ -77,9 +77,10 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 | 追従先 | 止める検査 |
 |---|---|
 | 256 の dat（`SHEET_PAK_SIZE=256` の `ami_dat.py` で `src256/` に書いてコミット） | 256 の dat の書き忘れの比べ・`check_scaled.py` |
-| 新しい waytype: `blender/icons.py` の `WAY_BG`（背景色） | `check_icons.py` |
-| 新しい名前の頭: `blender/catalog.py` の `NAME_KINDS`（アイコンの地の色・字と、一覧の種類の呼び方） | `lineup.py --check`（`icons.py` も流したときに失敗する） |
+| 新しい waytype: `blender/icon_info.py` の `WAY_BG`（背景色） | `check_icon_cards.py`・`check_icons.py` |
+| 新しい名前の頭: `blender/catalog.py` の `NAME_KINDS`（アイコンの地の色・字と、一覧の種類の呼び方） | `lineup.py --check`・`check_icon_cards.py`（`icons.py` も流したときに失敗する） |
 | 新しい waytype の車庫: `ami_dat.py` の `DEPOT_VALUES` | `ami_dat.py`（`KeyError`） |
+| 札の控え `checks/check_icon_cards.txt`（`check_icon_cards.py --update` で書き直し、差分を読む） | `check_icon_cards.py` |
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
 | カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
 | `ingame/beta_check.nut` の敷き方と表 | `check_beta.py`（実際に敷けるかは `beta_check.sh` をゲームで流す） |

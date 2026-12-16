@@ -16,7 +16,7 @@
   - 地面より下の形は、水路の外のタイル全面に置いた holdout の材質の板で隠す（手前の岸の陰の水面と、手前の岸の壁が、本物の地面と同じく隠れる）
 - 分岐の絵（1・2）は持たない（運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は [way-addon.md](../../../../docs/reference/way-addon.md) の 9.2）
 - 雪の絵は笠石だけを雪にする。水面は夏と同じ
-- アイコン: 背景は青緑（運河。`blender/icons.py` の `WAY_BG`）
+- アイコン: 背景は青緑（運河。`blender/icon_info.py` の `WAY_BG`）
 - 値: 60 km/h、費用 25000・維持費 500、登場 1900（#110 の一覧。`blender/ami_dat.py` の `VALUES`）
 - pak は `ami_canal.pak`（`build.py` の `KINDS`。船の車庫も入る）
 - 見本は `ingame/canal.sh`（`ingame/canal.nut`）。ゲームの写し（`work/canal_game/<PORT>/`）を起動し、地上（車庫と輪・十字・斜め・行き止まり）、坂と急坂、近い斜めを敷き、pak128 の船を輪で走らせる。`SNOW=1` で降雪側、`CAPTURE=1` で撮る。運河と歩道のつながりは `NUT=ingame/canal_link.nut` で見る（使い方はスクリプトの冒頭）

@@ -1,0 +1,115 @@
+"""AMI のアイコン・カーソルの札の中身（色の種類と字）を、dat から決める（#767）。Blender・numpy を使わない。
+
+icons.py が絵にし、checks/check_icon_cards.py が控えと比べる。色や字の決め方はここ（名前で決まる分は catalog.NAME_KINDS）。
+決まりは docs/objects/icons.md の「アイコンの規格」。ICONS_CONFIG（ほかのアドオン向け。#532）の中身はここを通らない（icons_config.py）。
+"""
+import os
+import re
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
+sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
+import catalog  # noqa: E402
+
+# 背景色（左上 → 右下のグラデーション）。種類で決める
+WAY_BG = {"rail": ((0, 196, 96), (0, 112, 56)), "tram": ((214, 160, 0), (140, 92, 0)),
+          "road": ((96, 132, 196), (40, 64, 120)), "expwy": ((70, 90, 190), (24, 30, 96)),
+          "monorail": ((168, 72, 200), (96, 32, 120)),  # モノレール（#113）は紫（色相 285。ほかの waytype と 20 度以上離す。check_icons.py）
+          "canal": ((0, 170, 190), (0, 96, 112)),  # 運河（#114）は青緑（色相 186）
+          "maglev": ((214, 40, 72), (120, 16, 36)),  # リニア（#371）は紅（色相 349。モノレールの 285・路面軌道の 45 から 20 度以上離す）
+          "narrow": ((210, 70, 40), (130, 40, 20))}  # 狭軌（#370）は赤（色相 11。路面軌道 44・モノレール 285 から 20 度以上離す。黄緑は盛土 102 に近い）
+VERSION_MARK = {"single": "単", "back": "後", "center": "中", "front": "前", "twin": "双"}
+UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
+OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻があるときはその左）
+YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
+DEPOT_LABEL = "庫"  # 車庫のアイコンの左上の字と、カーソルの札（#112）
+
+FONT_BDF = os.path.join(_HERE, "icon_font.bdf")  # M+ 10px の使う字だけ。字を足すときはここに足す（docs/objects/icons.md）
+WORD_RUNS = r"\d{2,}|."  # 字の並びの分け方。2 桁以上の数字は icons.py の DIGITS、ほかは FONT_BDF の 1 字
+_glyphs = {}
+
+
+def glyphs():
+    """FONT_BDF の字 → (点の集まり, 送り幅)。icons.py の word() は字の外形だけを使い、下をそろえる"""
+    if _glyphs:
+        return _glyphs
+    code = None
+    with open(FONT_BDF, encoding="utf8") as f:
+        lines = iter(f.read().split("\n"))
+    for line in lines:
+        t = line.split()
+        if t[:1] == ["ENCODING"]:
+            code = int(t[1])
+        elif t[:1] == ["DWIDTH"]:
+            advance = int(t[1])
+        elif t[:1] == ["BBX"]:
+            w, h, ox, oy = map(int, t[1:5])
+        elif t[:1] == ["BITMAP"]:
+            points = []
+            for r, row in enumerate(iter(lambda: next(lines).strip(), "ENDCHAR")):
+                bits = bin(int(row, 16))[2:].zfill(len(row) * 4)
+                points += [(ox + c, r - oy - h) for c in range(w) if bits[c] == "1"]
+            _glyphs[chr(code)] = (points, advance)
+    return _glyphs
+
+
+def read_dat(path):
+    d = {}
+    for line in open(path, encoding="utf8"):
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        d[k.strip().lower()] = v.strip()
+    return d
+
+
+def describe(d):
+    """dat から、アイコンの決まりに使う中身を取る"""
+    name, obj = d["name"], d["obj"]
+    m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_pole)?$", name)
+    info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
+                old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
+    info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]
+    kind = catalog.name_kind(name)  # 地の色・字など、名前で決まる中身（知らない名前は失敗する。#751）
+    info["way"] = kind.way
+    if obj == "way-object" and not kind.icon:  # 電柱（ami_sidewalk_pole_<版>・柵つきの電柱 #120）などは右下に版
+        info["kind"] = "catenary" if d.get("own_waytype") == "electrified_track" else "wall"
+        info["label"] = kind.mark
+    elif kind.icon == "marking":  # 路面表示（#187）: 左上に catalog.MARK_LABELS の字。速度は出さない。高架版（#664）は下の帯
+        info.update(kind="marking", label=catalog.MARK_LABELS[name], struct="elev" if name in catalog.MARKINGS_ELEV else None)
+        lanes = re.match(r"(?:lane|junction)([46])", catalog.MARKINGS[name])
+        if lanes:  # 4・6 車線用の表示（#543）: 字が同じ物があるので、アイコンだけ右下の札に車線の数（カーソルの札には足さない）
+            info["icon_mark"] = lanes.group(1)
+    elif kind.icon:  # 斜張橋・橋脚・歩道・転車台・盛土・絵の無い床と壁。速度は出さない
+        info.update(kind=kind.icon, label=kind.mark, struct="elev" if kind.elev else None)
+    elif obj == "building" and d.get("type") == "stop":  # 操車場（#115）。速度は無く、左上に「操」
+        info.update(kind="yard", label=YARD_LABEL)
+    elif obj == "building":  # 車庫（#112）。速度は無く、左上に「庫」
+        info.update(kind="depot", label=DEPOT_LABEL)
+    elif obj == "roadsign":  # 道路標識（#122）: 字も札も無く、標識の板を 2 倍にした絵だけ（板の模様で見分ける）
+        info["kind"] = "sign"
+    else:
+        info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
+        info["speed"] = d["topspeed"]
+        # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号
+        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS else "elev" if "_elev_" in name else None
+        info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
+        # 地下の way のトンネル（地下道 #478、FFU #746）: 中の way と絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
+        if obj == "tunnel" and d.get("way") in catalog.UNDERGROUND_WAYS:
+            info["icon_mark"] = UNDER_MARK
+    return info
+
+
+def icon_parts(info):
+    """アイコン（32px）の四隅に置く中身。head = 左上の字、bolt = 右上の稲妻、old = 右上の「旧」、struct・curve = 左下の記号、
+    mark = 右下の字（無いものは None か False）"""
+    return dict(head=info["speed"] or info["label"], bolt=info["kind"] == "catenary", old=info["old"],
+                struct=info["struct"], curve=info["curve"],
+                mark=VERSION_MARK[info["version"]] if info["version"] else info.get("icon_mark"))
+
+
+def plate_label(info):
+    """カーソルの札の字（稲妻は icon_parts の bolt）"""
+    return (info["speed"] or info["label"] or "") + VERSION_MARK.get(info["version"], "")
