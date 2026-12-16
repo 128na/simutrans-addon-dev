@@ -28,7 +28,7 @@
 腕の 3 車線の幅の区間と中心を路側線まで覆う（MARKING_W2_PAVE。_wide_pave）。
 位置と幅は道路の白線（road_parts の EDGE_LINE・LINE_W・LINE_TOP・EDGE_CORNER_R・CENTER_DASHES）に合わせる。停止線（MARKING_STOP_U）は横断歩道の手前に置く。
 雪の絵は持たない（車道は除雪した想定で、路面・白線は夏と同じ。路肩の雪は下の道路の絵。dat は雪の絵に夏のセルを使う）。坂は lane4・lane6_m だけ。
-例外は marking_kinds.SNOW_KINDS（交差点の腕の 2 マス目の帯の雪と、6 車線の分離帯の雪）。
+例外は marking_kinds.SNOW_KINDS（交差点の腕の 2 マス目の帯の雪、6 車線の分離帯の雪、高速道路の分岐・合流の外の路肩と導流帯の雪。#705）。
 6 車線の分離帯（lane6_m・junction6_m。#657）は、コンクリの縁と芝の板（雪の絵は白い雪）。腕では右折車線を避けて出る側の半分へ細くなって寄り、
 停止線の手前で丸く終わる。交差点の中心の 3×3 には置かない。
 曲がりと斜め（#564）は、lane4・lane6_a/b/m・paving_*・center_yellow だけが持つ（直線の絵を円弧・斜めの直線に沿わせる。_bend_jobs。
@@ -223,12 +223,14 @@ class _Plan:
         self.polys = []
         self.paves = []
         self.snows = []
+        self.shoulders = []   # 外の路側線の外の雪の肩。(u, v) の 4 点で、先の 2 点が内の辺（ぼかしは内の辺だけを内へ広げる。#705）
         self.accents = []
         self.wears = []
         self.curbs = []
         self.grasses = []
         self.deck_paves = None   # 高架版で下に床の側面を描く路面（#664）。None なら paves の全部
         self.ra = None   # ラウンドアバウトのタイル (tx, ty, 雪の絵か, 腕の無い輪か)。_ra_tile が入れ、emit が _ra_extras に渡す
+        self.elev = False   # 高架版の絵を描いているか（marking_sheet が入れる。#705）
 
     def accent(self, u0, u1, v0, v1):
         """色の板（長方形。赤の縞など。marking_sheet の accent の材質）"""
@@ -370,6 +372,15 @@ class _Plan:
                 layers.append((f"marking_slush{i}", [_grow(pts, d) for pts in self.snows], sm,
                                (MARKING_SNOW_Z[0], zt)))
             layers.append(("marking_snow", self.snows, snow_mat, MARKING_SNOW_Z))
+        if snow_mat is not None and self.shoulders:
+            # 下の道路の路肩の雪（road_parts の SNOW_LAYERS）と同じ段: 積もった雪の内の辺から、ぼかしの各段を内へ広げる
+            sb = SNOW_LAYERS[-1][1]
+            for i, (_, h, _, _, _) in enumerate(SNOW_LAYERS[:-1] if slush else ()):
+                d, sm = sb - h, slush[(0, 2, 3)[i]][1]
+                zt = MARKING_SNOW_Z[1] - MARKING_SLUSH_DZ * (len(SNOW_LAYERS) - 1 - i)
+                layers.append((f"marking_shoulder{i}_", [[(u, v - d if k < 2 else v) for k, (u, v) in enumerate(q)] for q in self.shoulders],
+                               sm, (MARKING_SNOW_Z[0], zt)))
+            layers.append(("marking_shoulder_snow", self.shoulders, snow_mat, MARKING_SNOW_Z))
         for tag, polys, m, z in layers:
             margin = bleed if tag in ("marking_pave", "marking_curb", "marking_grass") else 0.0
             for i, pts in enumerate(polys):
@@ -1292,7 +1303,7 @@ def _roundabout_jobs():
 
 
 def _roundabout_closed_jobs():
-    """腕の無い辺（#672）: 辺のタイルから外へ引いて重ねるので、辺のタイルは腕のある辺と同じ T字になる。外の 1 タイル（行き止まり）は図のセル（HINT。#677）"""
+    """腕の無い辺（#672）: 辺のタイルから外へ引いて重ねるので、辺のタイルは腕のある辺と同じ T字になる。外の 1 タイル（行き止まり）は dat で空（ami_dat.py の MARKING_BLANK。#716）"""
     jobs = {}
     for rc, m in MARKING_TEES.items():
         x, y = _DIRS[m]
@@ -1462,6 +1473,7 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
         for rc, (draw, a, voff, slope) in jobs.items():
             clear_models()
             plan = _Plan()
+            plan.elev = deck_mats is not None
             (functools.partial(draw, snow=True) if season and "snow" in inspect.signature(draw).parameters else draw)(plan)
             plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats,
                       bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS) else 0.0, deck=deck_mats)
@@ -1582,30 +1594,64 @@ def _expwy_main_lines(plan):
     plan.dashed(0.0, count=MARKING_EXPWY_DASHES, frac=MARKING_EXPWY_DASH_FRAC)
 
 
-def _expwy_taper(plan):
+def _expwy_side(plan, snow):
+    """外の路側線の外の路面の幅。雪の絵は道路の路肩と同じ幅まで広げる。高架版（床の側面を持つ）は、床の縁を温暖と同じ位置に保つ（#705。ユーザーの決定）"""
+    return MARKING_HALF - EDGE_LINE if snow and not plan.elev else MARKING_EXPWY_SHOULDER
+
+
+def _expwy_shoulder_snow(plan, line):
+    """外の路側線 v = line(u) の外の雪の肩（#705）。幅は _expwy_side の路面の縁まで"""
+    n, h = MARKING_EXPWY_STEPS, MARKING_HALF
+    us = [-h + TILE * i / n for i in range(n + 1)]
+    lo, hi = SNOW_LAYERS[-1][1] - EDGE_LINE, _expwy_side(plan, True)
+    for a, b in zip(us, us[1:]):
+        plan.shoulders.append([(a, line(a) + lo), (b, line(b) + lo), (b, line(b) + hi), (a, line(a) + hi)])
+
+
+def _expwy_taper(plan, snow=False):
     """テーパー（分岐の 1 マス目）: 帯の車線が 0 から広がる。本線との境は太い破線、外の線は本線の路側線から OUT へ斜めに"""
-    h, I, O, S = MARKING_HALF, MARKING_EXPWY_IN, MARKING_EXPWY_OUT, MARKING_EXPWY_SHOULDER
+    h, I, O = MARKING_HALF, MARKING_EXPWY_IN, MARKING_EXPWY_OUT
+    S = _expwy_side(plan, snow)
     outer = lambda u: I + (O - I) * (u + h) / TILE
+    if snow:
+        _expwy_shoulder_snow(plan, outer)
     _expwy_pave(plan, lambda u: -MARKING_PAVE_IN, lambda u: outer(u) + S)
     _expwy_main_lines(plan)
     _expwy_dashes(plan, lambda u: I, MARKING_EXPWY_BOUNDARY_W)
     plan.seg((-h, I), (h, O))
 
 
-def _expwy_parallel(plan):
+def _expwy_parallel(plan, snow=False):
     """平行（減速・加速車線）: 帯の車線。本線との境は太い破線、外は実線"""
-    h, I, O, S = MARKING_HALF, MARKING_EXPWY_IN, MARKING_EXPWY_OUT, MARKING_EXPWY_SHOULDER
+    h, I, O = MARKING_HALF, MARKING_EXPWY_IN, MARKING_EXPWY_OUT
+    S = _expwy_side(plan, snow)
+    if snow:
+        _expwy_shoulder_snow(plan, lambda u: O)
     plan.pave(-h, h, -MARKING_PAVE_IN, O + S)
     _expwy_main_lines(plan)
     _expwy_dashes(plan, lambda u: I, MARKING_EXPWY_BOUNDARY_W)
     plan.line(O, -h, h)
 
 
-def _expwy_split(plan):
+def _expwy_split(plan, snow=False):
     """分かれ: 帯の車線がランプの列へ曲がり、ランプの道路の 2 車線（外の路側線 RAMP_TOP、内の路側線 OUT）へ広がる。
     本線との境は SPLIT_U まで太い破線、そこから本線の路側線（実線）。そのあいだが導流帯"""
-    h, I, S = MARKING_HALF, MARKING_EXPWY_IN, MARKING_EXPWY_SHOULDER
+    h, I = MARKING_HALF, MARKING_EXPWY_IN
+    S = _expwy_side(plan, snow)
     u0 = MARKING_EXPWY_SPLIT_U
+    if snow:
+        _expwy_shoulder_snow(plan, _expwy_upper)
+        # 導流帯の先へ、本線とランプの道路のあいだの雪が細くなって入る（縞の線は雪の上に残る。_arm4_second と同じ作り）
+        g = SNOW_LAYERS[-1][1] - EDGE_LINE
+        us = [2.0 + (h - 2.0) * i / MARKING_EXPWY_STEPS for i in range(MARKING_EXPWY_STEPS + 1)]  # 導流帯の先の方だけ（縞を残す。案イ）
+        mid = lambda u: I + (_expwy_lower(u) - I) / 2
+        t = lambda u: (u - 2.0) / (h - 2.0)
+        lo = lambda u: mid(u) + (I + g - mid(u)) * t(u)
+        hi = lambda u: mid(u) + (_expwy_lower(u) - g - mid(u)) * t(u)
+        for a, b in zip(us, us[1:]):
+            if _expwy_lower(a) - I > 2 * g:
+                q = [(a, lo(a)), (b, lo(b)), (b, hi(b)), (a, hi(a))]
+                plan.shoulders.append(q)         # 本線の側の縁を、道路の肩と同じ段でぼかす（ランプの側はぼかさない）
     _expwy_pave(plan, lambda u: -MARKING_PAVE_IN, lambda u: _expwy_upper(u) + S)
     _expwy_main_lines(plan)
     _expwy_dashes(plan, lambda u: I, MARKING_EXPWY_BOUNDARY_W, u1=u0)
@@ -1625,11 +1671,14 @@ def _expwy_split(plan):
 
 def _mirror(draw):
     """u について裏返した絵（合流）"""
-    def mirrored(plan):
+    def mirrored(plan, snow=False):
         p = _Plan()
-        draw(p)
+        p.elev = plan.elev
+        draw(p, snow=snow)
         plan.polys += [[(-u, v) for u, v in pts] for pts in p.polys]
         plan.paves += [[(-u, v) for u, v in pts] for pts in p.paves]
+        plan.snows += [[(-u, v) for u, v in pts] for pts in p.snows]
+        plan.shoulders += [[(-u, v) for u, v in pts] for pts in p.shoulders]
         if p.deck_paves is not None:
             plan.deck_paves = [[(-u, v) for u, v in pts] for pts in p.deck_paves]
     return mirrored
