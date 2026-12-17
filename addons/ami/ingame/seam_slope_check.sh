@@ -10,7 +10,7 @@
 # 撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない。
 # 出力: OUT（既定 work/seam_slope）に <種類>_<場所>.png（画面）・.txt（タイル一覧）・_judge.png・_measure.png（拡大）。
 # [seam] の行がつなぎ目ごとの判定、[slope] の行が坂のタイルごとの判定（読み方は各道具の冒頭）
-# 終了コード: Blender が見つからない・調べる場所のどれかで判定（OK・NG）の数が足りないときは 1（#764・#776。Blender の出力は OUT/blender.log）。
+# 終了コード: Blender が見つからない・調べる場所のどれかで判定（OK・NG）の数が足りない・画面の外で飛ばした継ぎ目があるときは 1（#764・#776・#783。Blender の出力は OUT/blender.log）。
 # NG があっても 0（合否は判定の行で読む）。道具が OK・NG を付けずに出す「道の帯が見つからない」「レールが見つからない」は、判定が無いと数える
 PORT=${PORT:?PORT に MCP のポートを指定する}
 PAK=${PAK:-dist/ami.pak}
@@ -62,6 +62,8 @@ judge() {  # judge <行の前置き> <判定の数> <判定の行の形> <Blende
   local pre=$1 want=$2 re=$3 lines n; shift 3
   lines=$("$B" -b --factory-startup "$@" 2>&1 | tr -d '\r' | tee -a "$OUT/blender.log" | grep "^\[" | sed "s/^/$pre /")
   [ -z "$lines" ] || echo "$lines" | tee -a "$OUT/judge.log"
+  # 画面の外で飛ばした継ぎ目があれば、数が足りていても失敗にする（#783）
+  ! grep -q '\[seam\] 画面の外で飛ばした' <<< "$lines" || rc=1
   n=$(grep -cE "$re" <<< "$lines")
   [ "$n" -ge "$want" ] || { echo "[seam] $pre: 判定が $n 件（$want 件のはず。Blender の出力は $OUT/blender.log）" | tee -a "$OUT/judge.log"; rc=1; }
 }
@@ -69,10 +71,11 @@ judge() {  # judge <行の前置き> <判定の数> <判定の行の形> <Blende
 i=0
 for t in ${TRACKS_LIST:-$(sed -n 's/^local TRACKS = \[\(.*\)\];/\1/p' "$NUT" | tr -d '",')}; do
   y0=$((100 + 30 * i)); k=${t#ami_}
-  # 最後の欄は判定の数（見本の継ぎ目のうち画面に入る数。斜めの 2 か所目は画面の下に外れる）
-  for spec in ew:136:0:2 ns:146:6:2 dg:133:7:1 sl:152:2:2; do
+  # 欄は 場所:x:dy（画面の中心）:判定の数（その場所の継ぎ目の数）。斜めは 2 か所が画面に入るように中心を 2 か所の間に置く（#783）。
+  # 半径は 5（6 にすると ns と sl の一覧に隣の列の継ぎ目が入り、画面の外で飛ばしたことになる）
+  for spec in ew:136:0:2 ns:146:6:2 dg:135:9:2 sl:152:2:2; do
     IFS=: read s x dy want <<< "$spec"
-    shot "${k}_$s" "$x" $((y0 + dy)) 6
+    shot "${k}_$s" "$x" $((y0 + dy)) 5
     judge "$k $s" "$want" "$SEAM_LINE" --python ../../tools/blender/seam_judge.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$OUT/${k}_${s}_judge.png" "$x,$((y0 + dy))"
   done
   for spec in steep:40 slope:60; do

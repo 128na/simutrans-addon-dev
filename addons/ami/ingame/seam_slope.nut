@@ -2,7 +2,7 @@
 // AMI の線路の種類ごとに、REF（pak128 標準の線路）→ AMI → REF の順に 1 本につなげて敷く（blender-poc の seam.nut と同じ並び）。
 //   y = 100 + 30 * i（i は TRACKS の順）: x=130〜 東西の直線・x=146 南北の直線・x=130〜 斜め・x=152 坂（坂だけ AMI）
 // 坂の十字（blender-poc の steep.nut と同じ形）: y=40 に、種類ごとに x を 20 ずつずらして急坂（2 段）、y=60 に 1 段の坂。
-// 並びを変えたら、seam_slope_check.sh の場所ごとの判定の数（画面に入る継ぎ目と坂の数）も合わせる
+// 並びを変えたら、seam_slope_check.sh の場所ごとの画面の中心（継ぎ目が全部画面に入る位置）と判定の数（継ぎ目と坂の数）も合わせる
 // 1 行の文字列だけを使う（seam_slope_check.sh は行頭の空白と // の行を消して渡す）
 local TRACKS = ["ami_rail_ballast", "ami_rail_concrete", "ami_rail_ladder", "ami_rail_slab"];
 local REF = "Rail_160_Tracks";
