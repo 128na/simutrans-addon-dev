@@ -62,10 +62,10 @@ KINDS = {
     "junction6_in_tb": Kind("street", TEES, (3, 5), "[nse]", "枝", False),
     "junction6_m_tb": Kind("street", TEES, (3, 5), "[nse]", "岐", True),
     "junction6_e": Kind("street", DEADENDS | {CROSS}, (0, 7), "[n]", "閉", False),
-    # ラウンドアバウト 3×3（#372）: 行き止まり = 腕、T字 = 腕のある辺、曲がり = 輪の角、1 タイル = 中心の島
-    "roundabout": Kind("street", DEADENDS | CURVES | TEES | {SINGLE}, (2, 5), "[sw]", "環", True),
-    # 腕の無い辺（#672）: T字 = 辺のタイルの、輪の円のまま閉じた絵。辺のタイルから外へ引いた先（行き止まり）は dat で空（ami_dat.py の MARKING_BLANK。#716）
-    "roundabout_closed": Kind("street", TEES, (3, 5), "[nse]", "無", True),
+    # ラウンドアバウト 3×3（#372）: 行き止まり = 腕、T字 = 腕のある辺、曲がり = 輪の角、1 タイル = 中心の島。
+    # 直線 = 腕の無い辺（#794。輪の円のまま閉じた絵）。直線の絵は南北・東西の 2 つしか無く、辺は 4 つあるので、2 物（西・北の辺と東・南の辺）に分ける
+    "roundabout": Kind("street", DEADENDS | CURVES | TEES | STRAIGHTS | {SINGLE}, (2, 5), "[sw]", "環", True),
+    "roundabout_b": Kind("street", DEADENDS | CURVES | TEES | STRAIGHTS | {SINGLE}, (2, 5), "[sw]", "環", True),
     # 高速道路の分岐・合流（#188）: 行き止まり = テーパー、T字 = 平行、曲がり = 分かれ
     "diverge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "分", True),
     "diverge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "岐", True),

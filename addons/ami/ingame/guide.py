@@ -424,18 +424,18 @@ def junction4x6t():
         ("腕を敷き直す", T_FIX, arms)], T6_HELP))
 
 
-# ---- ラウンドアバウト（中心 (8,8)。北の辺は腕なし。#716） ----
+# ---- ラウンドアバウト（中心 (8,8)。北の辺は腕なし。#716・#794） ----
 def roundabout():
     ring = [seg(7, 7, 9, 7), seg(9, 7, 9, 9), seg(9, 9, 7, 9), seg(7, 9, 7, 7)]
     road = Tool(WHITE, "ami_road_general", ring + [seg(9, 8, 12, 8), seg(7, 8, 4, 8), seg(8, 9, 8, 12)])
-    mark = Tool(YELLOW, "ami_mark_roundabout", ring + [seg(9, 8, 10, 8), seg(7, 8, 6, 8), seg(8, 9, 8, 10)], ("環", None))
+    mark = Tool(YELLOW, "ami_mark_roundabout", [seg(7, 9, 7, 7), seg(7, 7, 9, 7), seg(7, 8, 6, 8)], ("環", None))
+    mark_b = Tool(BLUE, "ami_mark_roundabout_b", [seg(9, 7, 9, 9), seg(9, 9, 7, 9), seg(9, 8, 10, 8), seg(8, 9, 8, 10)], ("環", None))
     center = Tool(PINK, "ami_mark_roundabout", [one(8, 8)], ("環", None))
-    closed = Tool(BLUE, "ami_mark_roundabout_closed", [seg(8, 7, 8, 6)], ("無", None))
     return Guide("roundabout", "ラウンドアバウト", (8, 8), (8, 8), (1088, 528), steps([
         ("道路を敷く", "中心を空けた 3×3 の輪と、腕（0〜4 本。図は 3 本）。中心には道路を敷かない", [road]),
-        ("輪と腕の根元", "「環」を輪に引き、腕へは辺の中央から 1 マスだけ引く（腕の無い辺の × は手順 3 で消える）", [mark]),
-        ("中心の島", "中心のマスに「環」を 1 マス敷く", [center]),
-        ("腕の無い辺", "辺の中央から外へ「無」を引く。外の 1 マスは残す（消すと閉じた絵も消える）", [closed])]))
+        ("輪と腕の根元（西・北）", "西と北の辺は 1 物目の「環」を引く。西の腕へは辺の中央から 1 マスだけ引く", [mark]),
+        ("輪と腕の根元（東・南）", "東と南の辺は 2 物目の「環」を引く。東・南の腕へは辺の中央から 1 マスだけ引く（腕の無い辺は直線になり、閉じた絵が出る）", [mark_b]),
+        ("中心の島", "中心のマスに「環」を 1 マス敷く", [center])]))
 
 
 # ---- 6 車線の曲がり（輪の外周 (4..12)。#716。ingame/marking_curve_sample.nut の L6 と同じ名前の並び） ----
