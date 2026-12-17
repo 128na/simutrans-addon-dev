@@ -3,6 +3,9 @@
 使い方（アドオンのディレクトリで）:
     python -X utf8 ../../tools/blender/render_parallel.py [--jobs 16] [--entry blender/render.py] [--blender <blender の実行ファイル>] 対象1 対象2 ...
 
+全対象の名前だけを出す（描かない。1 行に 1 つ。--shard i/n を付けるとその組だけ。#781）:
+    python -X utf8 ../../tools/blender/render_parallel.py --list [--entry blender/render.py]
+
 対象は --entry の入口（既定 blender/render.py）の対象と同じ名前（track・track_wall_back など）。アドオンのディレクトリで動かす（入口が今の場所に無ければ、何も書かずに終了コード 2 で止まる。#512）。対象ごとに 1 プロセスで、同時に動かすのは --jobs 個まで（既定は sheet_settings.JOBS）。
 シートを分けて同時に描くと速い（全 28 枚を 16 並列で約 5 分。2026-11-17）。
 同時に動く Blender の数は、マシン全体で共有する描画の枠（--slots。既定は sheet_settings.SLOTS = 論理コア数 − 4）でも抑える。
@@ -49,8 +52,14 @@ ap.add_argument("--slot-dir", default=sheet_settings.SLOT_DIR, help="描画の�
 ap.add_argument("--skip-existing", "--resume", action="store_true", dest="skip_existing",
                 help="描き終えた対象を飛ばす（止まった回の続き。描くコードや出力が変わった対象は描き直す。render_done.py。#571）")
 ap.add_argument("--shard", metavar="i/n", help="対象を n 組に分け、i 番目（1 から）だけ描く。先に描く対象（render_after.py）を持つ物を後ろに回し、連続で n 個に割る。組は 1 から順に流す（先に描く対象は同じ組か前の組。後の組にあれば失敗）")
-ap.add_argument("targets", nargs="+")
+ap.add_argument("--list", action="store_true", dest="list_targets",
+                help="入口の全対象の名前を 1 行に 1 つ出して終わる（描かない。Blender は使う。--shard を付けるとその組だけ）")
+ap.add_argument("targets", nargs="*")
 args = ap.parse_args()
+if args.list_targets and args.targets:
+    ap.error("--list は対象を渡さずに使う")
+if not args.list_targets and not args.targets:
+    ap.error("描く対象を 1 つ以上渡す（全対象の名前は --list）")
 if args.shard is not None:
     try:
         _i, _n = (int(x) for x in args.shard.split("/"))
@@ -83,6 +92,19 @@ def priority_opts(level):
 POPEN_PRIORITY = priority_opts(args.priority)
 
 
+def list_names():
+    """入口の全対象の名前（list_targets.py。何も書かない）。取れなければ Blender の出力を出して終わる"""
+    lister = os.path.join(os.path.dirname(os.path.abspath(__file__)), "list_targets.py")
+    p = subprocess.run([args.blender, "-b", "--factory-startup", "--python-exit-code", "1", "--python", lister, "--", args.entry],
+                       cwd=HERE, capture_output=True, **POPEN_PRIORITY)
+    text = p.stdout.decode("utf-8", errors="replace")
+    names = [line[len("[target] "):].strip() for line in text.splitlines() if line.startswith("[target] ")]
+    if p.returncode != 0 or not names:
+        sys.stderr.buffer.write(p.stdout + p.stderr)
+        raise SystemExit(f"[render] 対象の名前を取れない（Blender の終了コード {p.returncode}、{len(names)} 件）")
+    return names
+
+
 def cpu_seconds(p):
     """終わったプロセスが使った CPU の秒（ユーザー + カーネル）。取れなければ None（時間の表示のためだけなので、描画は止めない）。
 
@@ -111,6 +133,14 @@ def now_text():
 
 
 after = render_order.load_after(os.path.join(HERE, args.entry))
+if args.list_targets:
+    names = list_names()
+    if args.shard is not None:
+        names = render_order.shard_targets(names, after, _i, _n)[0]
+    sys.stdout.reconfigure(newline="\n")  # bash の $(...) に CR を混ぜない
+    for name in names:
+        print(name)
+    sys.exit(0)
 if args.shard is not None:
     args.targets, _late = render_order.shard_targets(args.targets, after, _i, _n)
     print(f"[render] --shard {_i}/{_n}: {len(args.targets)} 対象（{' '.join(args.targets) or 'なし'}）", flush=True)

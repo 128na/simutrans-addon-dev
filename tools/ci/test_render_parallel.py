@@ -42,6 +42,26 @@ class RenderParallelPlaceTest(unittest.TestCase):
             self.assertIn("SHEET_BLENDER", r.stderr.decode("utf-8", errors="replace"))
             self.assertEqual(os.listdir(d), ["blender"])
 
+    def test_list_takes_no_targets_and_rendering_needs_targets(self):
+        with tempfile.TemporaryDirectory() as d:
+            for extra, word in ((["--list", "target"], "--list"), ([], "--list")):
+                cmd = [sys.executable, "-X", "utf8", SCRIPT, "--blender", sys.executable, *extra]
+                r = subprocess.run(cmd, cwd=d, capture_output=True, timeout=60)
+                self.assertEqual(r.returncode, 2, r.stderr.decode(errors="replace"))
+                self.assertIn(word, r.stderr.decode("utf-8", errors="replace"))
+            self.assertEqual(os.listdir(d), [])
+
+    def test_list_fails_without_names_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "blender"))
+            open(os.path.join(d, "blender", "render.py"), "w").close()
+            # Blender の代わりの python は Blender の引数を知らないので失敗する
+            cmd = [sys.executable, "-X", "utf8", SCRIPT, "--blender", sys.executable, "--list"]
+            r = subprocess.run(cmd, cwd=d, capture_output=True, timeout=60)
+            self.assertEqual(r.returncode, 1, r.stderr.decode(errors="replace"))
+            self.assertEqual(r.stdout, b"")
+            self.assertEqual(os.listdir(d), ["blender"])
+
 
 if __name__ == "__main__":
     unittest.main()

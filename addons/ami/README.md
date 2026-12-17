@@ -212,7 +212,7 @@ python -X utf8 pack/build.py                                                    
 - シートを複数描くときは `python -X utf8 ..\..\tools\blender\render_parallel.py <対象>...`。レイアウト検証用モードは `SHEET_LAYOUT=1`（`work/layout/` に書く）
   - `addons/ami` の直下で呼ぶ（今の場所をアドオンのディレクトリとして使う）。入口（`--entry`。既定 `blender/render.py`）が今の場所に無ければ、何も書かずに 0 以外で止まる（#512）
   - `render.py` に対象を並べて 1 本で順に描かず、`render_parallel.py` で並列に描く。ほかの作業者と同時に描いても、マシン全体で共有する描画の枠（`SHEET_SLOTS`）を取って順番待ちにするので、`--jobs` と `SHEET_SLOTS` は既定のままにする（`SHEET_SLOTS` を変えるときは全員でそろえる）
-  - 全対象の名前は `catalog.SCALED_TARGETS` で取る。`src/*.png` から作らない（壁の `ami_wall_rail_*` の 8 枚は基盤の対象 `ami_rail_*_base_*` が一緒に書くので、対象に渡すと「unknown target」で止まる）。全対象の描画は約 14 分かかる（ほかの作業者の描画と重なると、枠の順番待ちでさらに延びる）
+  - 全対象の名前は `python -X utf8 ..\..\tools\blender\render_parallel.py --list` で取る（描かない。`--shard i/n` を付けるとその組だけ）。`src/*.png` から作らない（壁の `ami_wall_rail_*` の 8 枚は基盤の対象 `ami_rail_*_base_*` が一緒に書くので、対象に渡すと「unknown target」で止まる）。全対象の描画は約 14 分かかる（ほかの作業者の描画と重なると、枠の順番待ちでさらに延びる）
   - 全対象は 1 本 15 分以内になるように分けて流し、止まったら同じコマンドに `--skip-existing`（別名 `--resume`）を付けて続ける（描き終えた対象を飛ばす。決まりは [tools/README.md](../../tools/README.md)。#571）
   - 描画以外の道具の所要（2026-12-09、Windows の手元で 1 回ずつ。#571）: `check.sh` 全体 8 分 49 秒（256 の全シートがそろわない手元で、画面を出さない本体の検査と、`CHECK_256_FULL` の全部の検査は飛ばした。そろえると延びる見込みで未測定）、`build.py` 57 秒、`release.py`（zip 作り）2 秒、`round.py 0` 4 秒。測れた範囲では 15 分を超えないので、`check.sh` のステップ指定・途中からの指定は足さない（全部そろえた場合を測って超えたら足す）。`calib.py` は先に `render_parallel.py` の描画が要るので、描画の分を `--shard` で分ける。`check.sh` が 15 分を超えるようになったら、そのとき足す
   - 対象を `--shard i/n` で n 組に分けて流せる（描き比べの組ごとの控えと比べは `tools/blender/render_snapshot.py`。どちらも [tools/README.md](../../tools/README.md)。#571）。描き比べの「前」は、128 はコミット済みの絵（`snapshot-git`）、256 は基点のコミットを鍵にした控えの使い回し（`cache-save`・`cache-load`）で、描かずに済ませられる（#558）
