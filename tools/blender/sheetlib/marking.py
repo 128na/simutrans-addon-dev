@@ -409,7 +409,7 @@ class _Plan:
                 for n, c in box:
                     # 側壁は、本線の道路の壁の位置まで本線のタイルの側へはみ出して描く（#706）
                     over = MARKING_HALF - EXPWY_WALL_U if tag == "marking_wall" and n == (0, -1) else 0.0
-                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else 0.0
+                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag in ("marking", "marking_pave") and n[0] else 0.0
                     pts = _clip(pts, n, c + margin + over + ext + (overflow if n == (0, 1) else 0.0))
                     if len(pts) < 3:
                         break
@@ -1649,12 +1649,18 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
             plan.elev = deck_mats is not None
             (functools.partial(draw, snow=True) if season and "snow" in inspect.signature(draw).parameters else draw)(plan)
             over = MARKING_EXPWY_OVERFLOW if kind in MARKING_EXPWY_MAIN_PARTS else 0.0   # 本線の列だけの分岐・合流（#795）だけ、隣のタイルへはみ出す
+            patch = MARKING_EXPWY_TIP_OUT if (kind in marking_kinds.EXPWY_RAMP_PARTS and plan.elev) else 0.0
+            if patch:   # ランプ側のタイルの絵の、本線の側の角の外へ、路面の板を少しはみ出す（下の道路の壁の端が、三角に見えるのを覆う。#795）
+                h, s = MARKING_HALF, (1 if kind.endswith("merge") else -1)
+                u0, u1 = (-h - patch, -h + 0.5) if s < 0 else (h - 0.5, h + patch)
+                plan.paves.append([(u0, voff - h), (u1, voff - h), (u1, voff - h + 3.0), (u0, voff - h + 3.0)])
+                plan.polys.append([(u0, MARKING_EXPWY_OUT - LINE_W / 2), (u1, MARKING_EXPWY_OUT - LINE_W / 2), (u1, MARKING_EXPWY_OUT + LINE_W / 2), (u0, MARKING_EXPWY_OUT + LINE_W / 2)])
             if over and plan.elev:   # 床の側面は、隣のタイルへはみ出す路面の下だけ（本線の路面の下は下の道路の床）
                 plan.deck_paves = [q for q in (_clip(pts, (0, -1), -(MARKING_HALF - 0.3)) for pts in plan.paves) if len(q) >= 3]
             plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats,
                       # T字（腕の 1 マス目）は、隣の列の絵にかからないよう出さない
                       bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS and rc not in MARKING_TEES) else 0.0, deck=deck_mats, wall=wall_mat,
-                      overflow=over, open_ends=kind in marking_kinds.EXPWY_PARTS)
+                      overflow=over or patch, open_ends=kind in marking_kinds.EXPWY_PARTS)
             if slope:
                 for ob in list(bpy.context.scene.objects):
                     if ob.type == "MESH" and ob.name.startswith("marking"):
@@ -1779,6 +1785,7 @@ def _expwy_zebra(plan, lo, hi, u0, u1):
         k += step
 
 
+MARKING_EXPWY_TIP_OUT = 1.2    # ランプ側のタイルの絵が、本線の側の角の外へはみ出す路面の長さ（#795）
 MARKING_EXPWY_WALL_EXT = 4.0   # 分かれのタイルの絵に写す、平行のタイルの壁の長さ（#795）
 MARKING_EXPWY_WALL_GAP = EXPWY_WALL_U - EDGE_LINE  # 1.18 高架版の側壁の内側の面の、外の路側線からの距離（普通の道路の壁と同じ。#706）
 
