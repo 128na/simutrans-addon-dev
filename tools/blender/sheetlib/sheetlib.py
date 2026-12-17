@@ -1750,7 +1750,6 @@ def _emb_diag_solid(side, piece, top):
         hyp = 0   # 斜辺は点 0 → 点 1
     verts, faces = [], []
     for x, y in pts:
-        z = top * min(1.0, max(0.0, f((x + y) / t)))   # 高さは辺の元の点で決める
         # 斜辺の両端は、斜辺の線に沿って隣の斜めのタイルへ延ばす（北西の端は北西へ、南東の端は南東へ）。_emb_solid の延ばし方だと、
         # 斜辺の端が片方の脚の側へだけずれて斜辺が折れ、タイルの境で帯の縁に 1px の欠けが出た
         dx = EMB_OVERLAP * ((x >= half - 1e-6 and "e" in exits) - (x <= -half + 1e-6 and "w" in exits))
@@ -1759,6 +1758,9 @@ def _emb_diag_solid(side, piece, top):
             dx, dy = -EMB_OVERLAP, EMB_OVERLAP
         elif (x, y) == (half, -half):  # 南東の角
             dx, dy = EMB_OVERLAP, -EMB_OVERLAP
+        # 高さは延ばした後の位置で決める（平面がそのまま延びて、隣のタイルの平面と継ぎ目で一致する。元の点で決めて頂点だけ動かすと、
+        # 三角が傾いて継ぎ目に約 5% の段が出る。上は切らない（角が最大約 5% 高架の高さを超えるが持ち分で切られる）、下は地面で止める）
+        z = top * max(0.0, f((x + dx + y + dy) / t))
         verts.append(Vector((x + dx, y + dy, z)))
     faces.append((0, 1, 2))
     bottom = -0.05
@@ -1771,7 +1773,7 @@ def _emb_diag_solid(side, piece, top):
 
 
 def _emb_jobs():
-    """盛土のシートのセル: (行, 列) → (名前, 坂)。並びは橋脚のシートと同じ（曲がりは行 2 の列 0〜3 で、斜めの絵の代わりに曲がりの絵）"""
+    """盛土のシートのセル: (行, 列) → (名前, 坂)。並びは橋脚のシートと同じ（曲がりは行 2 の列 0〜3。斜めの絵 diag_sw・diag_ne は行 2 の列 5・6。nw・se の斜めのキーは曲がりのセルを指す）"""
     half = TILE / 2
     up = lambda n, g: (lambda x, y: n * H * g(x, y) / TILE)
     jobs = {(0, 2): ("ns", None), (0, 3): ("ew", None), (0, 5): ("s", None), (0, 6): ("w", None), (0, 7): ("n", None),

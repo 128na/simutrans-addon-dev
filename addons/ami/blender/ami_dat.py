@@ -503,11 +503,12 @@ EMBANKMENT_VALUES = dict(waytype="monorail_track", cost=1000, maintenance=100, i
 EMBANKMENT_SNOW_ROWS = sheet_rows.EMBANKMENT_SNOW_ROWS
 # 高架の way は地面の 2 段（高さの 1 刻み 16 * SCALE の 2 つ = 32 * SCALE）上のタイルに載り、絵がその分上にずれるので、絵を同じだけ下げて地面に合わせる（#565）
 EMBANKMENT_OFFSET = f"{-64 * sheet_settings.SCALE},{-32 * sheet_settings.SCALE + 32 * sheet_settings.SCALE}"
-# 曲がり（image[sw] など）は行 2 の列 0〜3 の曲がりのセル。斜めの絵（diagonal）は持たない（本体は曲がりの絵を使い、斜めに敷くと角が並ぶ）
+# 曲がり（image[sw] など）は行 2 の列 0〜3 の曲がりのセル
 EMBANKMENT_CURVES = {"[sw]": (2, 0), "[nw]": (2, 1), "[ne]": (2, 2), "[se]": (2, 3)}
-# 斜めの絵（diagonal[sw]・[ne]。#801）: 北西-南東の階段（曲がり sw と ne が交互）を 1 本の斜面の帯にする。通常の版だけが持つ（閉じた斜め用の版は持たない）。
-# 北東-南西の階段（nw・se）は曲がりの絵で連続するので、キーを書かず曲がりの絵のままにする（本体はキーが無い向きは曲がりの絵を使う）
-EMBANKMENT_DIAGONALS = {"[sw]": (2, 5), "[ne]": (2, 6)}
+# 斜めの絵（diagonal[...]。#801）: 北西-南東の階段（曲がり sw と ne が交互）は、半タイルの三角を 1 枚の平面で描いた専用のセル（行 2 の列 5・6）で 1 本の斜面の帯にする。
+# 北東-南西の階段（nw・se）は曲がりの絵で連続するので、キーは曲がりと同じセルを指す（キーを書かないと、雪線をまたぐ季節の切り替えで本体が絵を空にする。
+# weg.cc の check_season は斜めのタイルの絵の有無を確かめない）。通常の版だけが持つ（閉じた斜め用の版は持たない）
+EMBANKMENT_DIAGONALS = {"[sw]": (2, 5), "[nw]": EMBANKMENT_CURVES["[nw]"], "[ne]": (2, 6), "[se]": EMBANKMENT_CURVES["[se]"]}
 
 
 def embankment_dat_text(name, sheet, curve_sheet=None):
