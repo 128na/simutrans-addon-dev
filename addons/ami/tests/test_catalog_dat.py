@@ -284,10 +284,10 @@ class DatTest(unittest.TestCase):
             with self.subTest(name=name):
                 for key in ("cost", "maintenance", "topspeed", "waytype", "intro_year"):
                     self.assertEqual(self.dats[name][key], self.dats[base][key])
-                images = {k[:-3] for k in self.dats[name] if k.endswith("[0]")}
-                self.assertEqual(images, {"image[ns]", "image[ew]", "image[s]", "image[w]", "image[n]", "image[e]", "image[-]"}
-                                 | {f"{k}[{d}]" for k in ("imageup", "imageup2") for d in (12, 9, 3, 6)})
-                self.assertNotIn(name + ami_dat.DONOR_SUFFIX, self.dats)
+                want = {"image[ns]", "image[ew]", "image[s]", "image[w]", "image[n]", "image[e]", "image[-]"} | {f"{k}[{d}]" for k in ("imageup", "imageup2") for d in (12, 9, 3, 6)}
+                for season in ("[0]", "[1]"):  # 夏と雪
+                    self.assertEqual({k[:-3] for k in self.dats[name] if k.endswith(season)}, want, season)
+                self.assertNotIn(name, [d["name"][:-len(ami_dat.DONOR_SUFFIX)] for d in self.donors])
         self.assertNotIn(base + "_lane_front_base_single", self.dats)
 
     def test_old_values_equal_new(self):
