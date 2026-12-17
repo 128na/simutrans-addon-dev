@@ -2,7 +2,7 @@
 
 複数のアドオンが使う道具。今は Blender でシートを描く道具と、描いた絵・ゲームの画面を測る道具が `blender/` にある（[ADR 0004](../docs/adr/0004-shared-blender-tools.md)）。
 
-使うアドオン: AMI（[ADR 0005](../docs/adr/0005-ami-render-tool-conventions.md)）。[blender-poc](../addons/blender-poc/README.md) も使うが、凍結している（下の例で描いて `src/` が変わっても、コミットしない）。
+使うアドオン: AMI（[ADR 0005](../docs/adr/0005-ami-render-tool-conventions.md)）。[blender-poc](../addons/blender-poc/README.md) も使うが、凍結していて描き直さない。下の例は AMI で書く。
 
 リポジトリの外（pak256）からも使う。外に出す口と、変えるときの決まりは [sheetlib-api.md](sheetlib-api.md)。
 
@@ -11,11 +11,11 @@
 道具は、**アドオンのディレクトリで**動かす（出力と読み込みは、そのアドオンの `src/`・`work/` 以下）。`render_parallel.py` は、入口（`--entry`）が今の場所に無ければ 0 以外で止まる（#512）。
 
 ```powershell
-cd addons\blender-poc
-& $env:SHEET_BLENDER -b --factory-startup --python-exit-code 1 --python blender/render.py -- track      # アドオンの入口
-python -X utf8 ..\..\tools\blender\render_parallel.py --jobs 16 track track_old          # 入口の対象を別プロセスで並列に
+cd addons\ami
+& $env:SHEET_BLENDER -b --factory-startup --python-exit-code 1 --python blender/render.py -- ami_rail_ballast      # アドオンの入口
+python -X utf8 ..\..\tools\blender\render_parallel.py --jobs 16 ami_rail_ballast ami_road_local          # 入口の対象を別プロセスで並列に
 python -X utf8 ..\..\tools\blender\render_parallel.py --list                             # 入口の全対象の名前を出す（描かない）
-& $env:SHEET_BLENDER -b --factory-startup --python ..\..\tools\blender\compose.py -- road work\compose_road.png
+& $env:SHEET_BLENDER -b --factory-startup --python ..\..\tools\blender\compose.py -- ami_road_local work\compose_road.png
 ```
 
 ## Blender の版と描画エンジンの識別子
@@ -340,8 +340,8 @@ blender-poc の `src/` のシート 28 枚（描画対象 29 個からアイコ�
 塗り（材質・汚れ・雪）を見る前に、部品の配置・組み合わせ・タイルどうしの接合を確かめるためのモード（[ADR 0005](../docs/adr/0005-ami-render-tool-conventions.md)）。
 
 ```powershell
-cd addons\blender-poc
-$env:SHEET_LAYOUT = "1"; & $env:SHEET_BLENDER -b --factory-startup --python-exit-code 1 --python blender/render.py -- track_wall_single
+cd addons\ami
+$env:SHEET_LAYOUT = "1"; & $env:SHEET_BLENDER -b --factory-startup --python-exit-code 1 --python blender/render.py -- ami_rail_ballast_base_single
 ```
 
 - 部品ごとに単色で、光の当たり方に関わらず一様に塗る。色の割り当ては `sheetlib/layout_colors.py`。部品を足したらそこにも足す（無いと `[layout] 色が未登録の部品` と出て、名前から決めた色で描く）

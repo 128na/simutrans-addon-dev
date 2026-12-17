@@ -1,6 +1,6 @@
 # ADR: Blender の描画の道具を tools/ に移し、blender-poc と AMI で共通に使う
 
-> ステータス: Accepted (2026-11-15)
+> ステータス: Accepted (2026-11-15)。追記（2026-12-17）: blender-poc は凍結した（[#774](https://github.com/128na/simutrans-addon-dev/issues/774)）。下は決めた当時の内容で、道具は `tools/` に置いたまま（却下した「AMI に移す」案にはしていない）。blender-poc のシートは描き直さないので、前のシートとの全画素の比較は blender-poc には行わない
 > 由来: [ADR 0002](0002-ami-scope.md)
 
 ## 背景と問題
