@@ -1678,7 +1678,7 @@ def _emb_height(name, side):
     return lambda x, y: 1.0
 
 
-def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0):
+def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0, open_top=False):
     """高さ top * hfun(x, y) の面を上に持つ、タイル 1 枚の塊（頂点, 面）。面は 2×2 の升を中心の点で 4 つの三角に割るので、
     タイルの 2 本の対角線が辺になり、角の面の稜線で正しく折れる。底は地面より少し下（坂の当てで沈まないように）。
     つながる辺（exits）には側面を作らない（隣のタイルの盛土が続くので見えず、作るとつなぎ目に細い線が出た）。
@@ -1716,10 +1716,14 @@ def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0):
         t0, t1 = idx[ring[k]], idx[ring[(k + 1) % len(ring)]]
         b0, b1 = low[k], low[(k + 1) % len(ring)]
         if side_of[k] not in exits and (verts[t0].z > 1e-6 or verts[t1].z > 1e-6):   # 高さ 0 の辺には側面を作らない
+            if open_top and verts[t0].z > top - 1e-6 and verts[t1].z > top - 1e-6:   # 平らな面を作らないので、その縁の側面も作らない
+                continue
             faces.append((b0, b1, t1, t0))   # 外を向く側面
     faces.append(tuple(reversed(low)))   # 底（下を向く）
     if open_floor:
         faces = [f for f in faces if not all(verts[i].z < 1e-6 for i in f)]
+    if open_top:   # 高い辺の高さの平らな面（3 点とも top）も作らない（#800。閉じた斜めで曲がり 2 枚の平らな面がかぶる）
+        faces = [f for f in faces if not all(verts[i].z > top - 1e-6 for i in f)]
     if lip:
         for p in verts:
             if p.z > bottom + 0.01:
@@ -1750,8 +1754,10 @@ def _emb_jobs():
 EMBANKMENT_MAT = ("embankment", (0.16, 0.30, 0.07))   # 法面の材質（呼ぶ側の mat_skin が法枠に替える。素の色は芝）。描き分けは呼ぶ側の mat_skin で名前ごと差し替える
 
 
-def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None):
+def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, closed=False):
     """盛土の way のシート（AMI。#123）。side は front・back。行 0〜3 が夏の絵、行 4〜7 が雪の絵（_EMB_SNOW_ROW）。
+    closed は閉じた斜め用の版（#800）のシートで、曲がり（corner_*）のセルだけを、高い辺の高さの平らな面とその縁の側面を作らずに描く
+    （閉じた斜めの中心のタイルで曲がり 2 枚の平らな面がかぶらないように。ほかのセルとアイコンは通常のシートを dat が指す）。
     高い辺は高架と同じ高さ（ELEV_STEPS 段）で、地面のタイルに敷くので基準面は動かさない（絵の基準位置と持ち分は地面の菱形）。
     坂は地形の坂を当てる（高架は地形の坂を引き継ぐので、楔の上の辺も地形に沿って上がる）。持ち分は橋脚と同じ（_pier_cell）。
     mat_skin・snow_skin は夏・雪の絵の材質の名前による差し替え（"embankment" → 材質を返す関数）"""
@@ -1761,12 +1767,18 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None):
     for row0, skin, tag in ((0, mat_skin, ""), (_EMB_SNOW_ROW, snow_skin, "_snow")):
         with named_materials(skin):
             for (r, c), (name, slope) in _emb_jobs().items():
+                if closed and not name.startswith("corner_"):
+                    continue
                 clear_models()
-                ob = mesh_object("embankment", *_emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True),
+                ob = mesh_object("embankment", *_emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True,
+                                                           open_top=closed),
                                  material(*EMBANKMENT_MAT))
                 if slope:
                     apply_slope(ob, slope)
                 cells[(row0 + r, c)] = _pier_cell(f"{sheet}{tag}_{name}", slope)
+    if closed:
+        make_sheet(cells, 2 * _EMB_SNOW_ROW, 10, os.path.join(SRC, sheet + ".png"))
+        return
     # アイコン（仮の絵。AMI は描かず、icons.py が書く）: 直線の楔。カーソルは南北の直線
     with named_materials(mat_skin):
         clear_models()

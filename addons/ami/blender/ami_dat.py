@@ -507,22 +507,28 @@ EMBANKMENT_OFFSET = f"{-64 * sheet_settings.SCALE},{-32 * sheet_settings.SCALE +
 EMBANKMENT_CURVES = {"[sw]": (2, 0), "[nw]": (2, 1), "[ne]": (2, 2), "[se]": (2, 3)}
 
 
-def embankment_dat_text(name, sheet):
+def embankment_dat_text(name, sheet, curve_sheet=None):
     """盛土の way の dat。セルは橋脚のシートと同じ並び（曲がりは EMBANKMENT_CURVES、分岐の絵は T字・十字のセル）。
-    雪の絵（[1]）は EMBANKMENT_SNOW_ROWS 下の行"""
+    雪の絵（[1]）は EMBANKMENT_SNOW_ROWS 下の行。
+    curve_sheet を渡すと閉じた斜め用の版（#800）: 曲がりのセルだけ curve_sheet（平らな面の無い絵の小さなシート）を指し、
+    ほかのセルは sheet（通常の物のシート。別のシートのセルも dat から名前で引ける）を指す。アイコン・カーソルは版自身のシートの
+    行 0 の列 0・1（icons.py が書く。通常の物のシートのセルを共有すると、icons.py が通常の物のアイコンを描き替える）"""
     v = EMBANKMENT_VALUES
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
-    out = _head(f"# AMI: {name}（CC BY 4.0）。高架の脇の地面に敷く盛土（法面）の way。シートは blender/render.py が描く", "way", name, v["intro_year"],
-                after=[*_way_values(v), "system_type=1", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
+    what = "閉じた斜めの形に敷く用の（曲がりの平らな面を描かない）" if curve_sheet else ""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。高架の脇の地面に敷く{what}盛土（法面）の way。シートは blender/render.py が描く", "way", name, v["intro_year"],
+                after=[*_way_values(v), "system_type=1", f"icon=> {curve_sheet or sheet}.0.0", f"cursor={curve_sheet or sheet}.0.1,{OFFSET}"])
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
             if key == "diagonal":
                 continue
+            src = sheet
             if key == "image" and idx in EMBANKMENT_CURVES:
                 row, col = EMBANKMENT_CURVES[idx]
+                src = curve_sheet or sheet
             elif key == "image" and idx in PIER_SWITCH:
                 row, col = cell[("image", PIER_SWITCH[idx])]
-            out.append(f"{key}{idx}[{season}]={sheet}.{row + season * EMBANKMENT_SNOW_ROWS}.{col},{EMBANKMENT_OFFSET}")
+            out.append(f"{key}{idx}[{season}]={src}.{row + season * EMBANKMENT_SNOW_ROWS}.{col},{EMBANKMENT_OFFSET}")
     return NL.join(out) + NL
 
 # 盛土の建物の版（#372。ADR 0018）: type=cur の 1 タイルの建物。passengers=0 で乗客の行き先にならず（本体の weight_by_distance は 0 を 0 にする）、
@@ -957,6 +963,8 @@ def write_all():
         put(name, road_pole_dat_text(name, name, variant))
     for name in catalog.EMBANKMENTS:
         put(name, embankment_dat_text(name, name))
+    for name, base in catalog.EMBANKMENTS_CLOSED.items():
+        put(name, embankment_dat_text(name, base, curve_sheet=name))
     for name, kind in catalog.MARKINGS.items():
         put(name, marking_dat_text(name, kind))
     put(catalog.ROAD_FLOOR_ELEV, road_floor_dat_text(catalog.ROAD_FLOOR_ELEV))
