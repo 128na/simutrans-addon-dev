@@ -131,6 +131,16 @@ ami_mark_diverge_ramp
 Road marking: diverge, ramp (AMI)
 ami_mark_diverge_ramp_elev
 Road marking: diverge, ramp (for elevated roads; lay the elevated floor under it) (AMI)
+ami_mark_expwy_a
+Road marking: expressway diverge/merge, main-row part A: diverge east/south, merge south (AMI)
+ami_mark_expwy_b
+Road marking: expressway diverge/merge, main-row part B: diverge west, merge west/north (AMI)
+ami_mark_expwy_c
+Road marking: expressway diverge/merge, main-row part C: diverge north, merge east (AMI)
+ami_mark_expwy_ramp_diverge
+Road marking: expressway diverge, one tile next to the split (AMI)
+ami_mark_expwy_ramp_merge
+Road marking: expressway merge, one tile next to the merge (AMI)
 ami_mark_junction2
 Road marking: 2-lane junction (AMI)
 ami_mark_junction2_t

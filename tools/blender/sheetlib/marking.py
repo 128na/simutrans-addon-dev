@@ -352,14 +352,16 @@ class _Plan:
                     out.append(q)
 
     def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None, isle=None, bleed=0.0,
-             deck=None, wall=None):
+             deck=None, wall=None, overflow=0.0):
         """向き a（単位ベクトル。None なら (u, v) をそのまま (x, y) とする）のタイルへ、横位置を voff だけずらして
         （タイルの v = V - voff）、タイルの範囲で切り抜いて板にする。pave_mat が有れば路面の板も、accent_mat が有れば色の板も、
         wear_mat が有れば色の舗装の走行跡の板（色の板と同じ高さ）も作る。bleed > 0 なら、タイルの辺に届く路面の板の頂点を bleed だけ外へ
         出す（隣のタイルの路面との境目に、下の道路の雪の白がすき間から透けて、細い白線に見えるのを防ぐ。#593）。分離帯の板も同じ幅だけ
         タイルの外へ残す（斜めで、隣のタイルの路面が分離帯の上に黒い線を引かないように。#657）。isle は分離帯の (コンクリ, 芝) の材質
         （ラウンドアバウトでは中心の島の組）。雪の絵（snow_mat がある）の分離帯は、芝の代わりに snow_mat。
-        deck は高架版の床の側面の (z の下端と上端, 材質) の並び（#664）。deck_paves（None なら paves）の下に、その形の板を重ねる"""
+        deck は高架版の床の側面の (z の下端と上端, 材質) の並び（#664）。deck_paves（None なら paves）の下に、その形の板を重ねる。
+        overflow > 0 は、本線の列だけの高速道路の分岐・合流（#795）の補助車線が、ランプ側（v が正の側）の隣のタイルへ overflow だけはみ出して描く
+        許容（既定の 0 は、タイルの枠で切る今までの動き）"""
         if self.ra is not None:
             _ra_extras(self.ra, snow_mat, slush, isle)
         box = (((1, 0), MARKING_HALF), ((-1, 0), MARKING_HALF), ((0, 1), MARKING_HALF), ((0, -1), MARKING_HALF))
@@ -406,7 +408,7 @@ class _Plan:
                 for n, c in box:
                     # 側壁は、本線の道路の壁の位置まで本線のタイルの側へはみ出して描く（#706）
                     over = MARKING_HALF - EXPWY_WALL_U if tag == "marking_wall" and n == (0, -1) else 0.0
-                    pts = _clip(pts, n, c + margin + over)
+                    pts = _clip(pts, n, c + margin + over + (overflow if n == (0, 1) else 0.0))
                     if len(pts) < 3:
                         break
                 if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
@@ -1619,9 +1621,13 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
             plan = _Plan()
             plan.elev = deck_mats is not None
             (functools.partial(draw, snow=True) if season and "snow" in inspect.signature(draw).parameters else draw)(plan)
+            over = MARKING_EXPWY_OVERFLOW if kind in MARKING_EXPWY_MAIN_PARTS else 0.0   # 本線の列だけの分岐・合流（#795）だけ、隣のタイルへはみ出す
+            if over and plan.elev:   # 床の側面は、隣のタイルへはみ出す路面の下だけ（本線の路面の下は下の道路の床）
+                plan.deck_paves = [q for q in (_clip(pts, (0, -1), -(MARKING_HALF - 0.3)) for pts in plan.paves) if len(q) >= 3]
             plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats,
                       # T字（腕の 1 マス目）は、隣の列の絵にかからないよう出さない
-                      bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS and rc not in MARKING_TEES) else 0.0, deck=deck_mats, wall=wall_mat)
+                      bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS and rc not in MARKING_TEES) else 0.0, deck=deck_mats, wall=wall_mat,
+                      overflow=over)
             if slope:
                 for ob in list(bpy.context.scene.objects):
                     if ob.type == "MESH" and ob.name.startswith("marking"):
@@ -1860,7 +1866,30 @@ def _mirror(draw):
     return mirrored
 
 
+MARKING_EXPWY_OVERFLOW = 5.0   # 本線の列の補助車線が隣のタイルへはみ出す量（絵のセルの幅の上限。外の路側線・肩・壁まで入る。これ以上は絵のセルの縁で切れる）
+MARKING_EXPWY_MAIN_PARTS = frozenset(marking_kinds.EXPWY_MAIN_PARTS)
+
+
+def _part_jobs(kind):
+    """本線の列だけの分岐・合流の部品（marking_kinds.EXPWY_PARTS）の、セル → 描く物。元の種類（diverge_main・merge_main、
+    ランプ側の 1 マスは diverge_ramp・merge_ramp）の同じ向きの絵を、部品のキーのセルに置く（直線のセルは平行の T字の絵）"""
+    jobs = {}
+    ramp = kind in marking_kinds.EXPWY_RAMP_PARTS
+    for k, d in marking_kinds.EXPWY_PARTS[kind]:
+        src = _expwy_jobs(f"{k}_{'ramp' if ramp else 'main'}")
+        for cell, (role, from_cell) in marking_kinds.expwy_member_cells(k, d, ramp).items():
+            if role == "par":
+                # 平行の絵: 元の T字のセルのうち、進む向きが d のもの
+                from_cell = next(rc for rc in MARKING_TEES if src[rc][1] == _DIRS[d])
+            job = src[from_cell]
+            assert job[1] == _DIRS[d], (kind, k, d, cell, job[1])    # 元のセルが描く進む向きが、メンバーの向きと同じ
+            jobs[cell] = job
+    return jobs
+
+
 def _expwy_jobs(kind):
+    if kind in marking_kinds.EXPWY_PARTS:
+        return _part_jobs(kind)
     merge = kind.startswith("merge")
     ramp = kind.endswith("_ramp")
     voff = TILE if ramp else 0.0

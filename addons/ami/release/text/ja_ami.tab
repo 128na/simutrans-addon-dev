@@ -131,6 +131,16 @@ ami_mark_diverge_ramp
 路面表示・分岐（ランプ）（AMI）
 ami_mark_diverge_ramp_elev
 路面表示・分岐（ランプ・高架用。下に高架の床を敷く）（AMI）
+ami_mark_expwy_a
+路面表示・高速の分岐合流（本線の列）甲：分岐の東・南、合流の南（AMI）
+ami_mark_expwy_b
+路面表示・高速の分岐合流（本線の列）乙：分岐の西、合流の西・北（AMI）
+ami_mark_expwy_c
+路面表示・高速の分岐合流（本線の列）丁：分岐の北、合流の東（AMI）
+ami_mark_expwy_ramp_diverge
+路面表示・高速の分岐（分かれの隣の 1 マス）（AMI）
+ami_mark_expwy_ramp_merge
+路面表示・高速の合流（合流の隣の 1 マス）（AMI）
 ami_mark_junction2
 路面表示・2 車線の交差点（AMI）
 ami_mark_junction2_t
