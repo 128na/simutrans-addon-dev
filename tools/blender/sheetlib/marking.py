@@ -102,8 +102,18 @@ MARKING_W4_TRI_U = -1.0                          # 導流帯の三角の、帯�
 # 2 車線の腕（1 マス）: 路側線のあいだを 3 等分し、入る側 2 車線・出る側 1 車線にする。横断歩道は 4 車線の腕の半分ほどの幅で
 # 交差点の側の辺に寄せ、停止線もその手前へ寄せて、楔の後の 3 車線の区間（右折車線）を長くとる
 MARKING_W2_THIRD = EDGE_LINE / 3  # 1.123 入る側 2 車線の境 = +、寄せた中央線 = -
-MARKING_W2_SPLIT_U = (-MARKING_HALF, -3.4)       # 楔の導流帯: 中央線の一点（外の端）から、分かれ終わる所まで
-MARKING_W2_DASH = ((-3.0, -2.4), (-2.0, -1.4))   # 入る側 2 車線の境の破線（楔の先から）。この先は実線
+MARKING_W2_SPLIT_U = (-MARKING_HALF, -1.6)       # 路面を広げる区間（外の端から、右折レーンの境の線の位置まで）。楔の形は MARKING_W2_WEDGE
+# 楔の導流帯（#796。ユーザーが案 A の動線の図の上に四角形を描き、その後「角度を iss に合わせる」と言った。2026-12-17）: iss の intersection1 の楔
+# （release/pak128/util/road_misc/intersection_kt.png の 6 行目の 1 枚目）を画素から測ると、頂点 1（外の端の中央線の一点）から、先の点（寄せた中央線の上、
+# 長さ 4.1）への辺は軸に対して 15.1°（傾き 0.27）、右の膨らみ（u=+1.4、v=+0.49）への辺は 19.4°（傾き 0.35）、そこから先の点への辺は -30.6°（傾き -0.59）。
+# その 3 辺の角度のまま、ユーザーが承認した長さ（先は外の端から 3.2 = u=-1.8）で切り、短い辺で閉じた四角形にする。
+# 頂点 1 (-5.0, 0.0)、2 (-3.6, 0.49)、3 (-1.8, -0.58)、4 (-1.8, -0.86)。寄せた中央線は 4 から同じ傾きで続け、v=-1.12 に着く所（u=-0.84）から真っ直ぐにする
+MARKING_W2_WEDGE = ((-MARKING_HALF, 0.0), (-3.6, 0.49), (-1.8, -0.58), (-1.8, -0.86))
+MARKING_W2_SHIFT_END_U = -0.84                   # 寄せた中央線が v=-MARKING_W2_THIRD に着く u（頂点 4 から傾き 0.27 で続けた先）
+# 入る側 2 車線の境の線の手前の破線（#796。ユーザーが「破線の位置が正しくない」と言った。2026-12-17）: iss の同じ絵（intersection_kt.png の 6 行目の 1 枚目）を画素から測ると、
+# 破線は楔の右の膨らみ（頂点 2）から境の線 v=MARKING_W2_THIRD へ向かって傾き約 0.24 で上がる斜めの 2 本（長さ 0.6、切れ目 0.3）で、境の線の実線は、その斜めの線が v=1.12 に着く u=-1.0 から停止線まで続く。
+# 1 本目は u=-3.2〜-2.6（中心 v=0.64）、2 本目は u=-2.3〜-1.7（中心 v=0.87）。頂点 2 の外から u=-1.0 までは境の線を引かない（楔の上の辺が代わる）
+MARKING_W2_DASH = (((-3.2, 0.57), (-2.6, 0.71)), ((-2.3, 0.80), (-1.7, 0.94)))
 MARKING_W2_SOLID_U = -1.0
 MARKING_W2_CROSSWALK_U = (3.2, 4.7)
 MARKING_W2_STOP_U = (2.13, 2.47)
@@ -617,16 +627,19 @@ def _arm2(plan, kerb="straight_left", inner="right"):
     h, e, stop = MARKING_HALF, MARKING_E, MARKING_W2_STOP_U
     t = MARKING_W2_THIRD
     u0, u1 = MARKING_W2_SPLIT_U
+    p1, p2, p3, p4 = MARKING_W2_WEDGE
     for v in (-EDGE_LINE, EDGE_LINE):
         plan.line(v, -h, h)
-    plan.seg((u0, 0.0), (u1, -t))                          # 寄せた中央線（実線）
-    plan.line(-t, u1, stop[1])
-    plan.seg((u0, 0.0), (u1, t))                           # 入る側 2 車線の境: 楔の辺、破線、実線
-    for d0, d1 in MARKING_W2_DASH:
-        plan.line(t, d0, d1)
+    plan.seg(p4, p1)                                       # 寄せた中央線（実線）: 楔の下の辺から、同じ傾きで続け、停止線まで
+    plan.seg(p4, (MARKING_W2_SHIFT_END_U, -t))
+    plan.line(-t, MARKING_W2_SHIFT_END_U, stop[1])
+    plan.seg(p1, p2)                                       # 楔の右の辺（iss と同じ角度）
+    plan.seg(p2, p3)
+    plan.seg(p3, p4)                                       # 楔の閉じる辺
+    for d0, d1 in MARKING_W2_DASH:                         # 入る側 2 車線の境の手前: 斜めの破線 2 本、その先は実線
+        plan.seg(d0, d1)
     plan.line(t, MARKING_W2_SOLID_U, stop[0])
-    plan.seg((u1, -t), (u1, t))                            # 楔の閉じる辺
-    plan.zebra([(u0, 0.0), (u1, -t), (u1, t)])
+    plan.zebra(list(MARKING_W2_WEDGE))
     plan.quad(stop[0], stop[1], -t - e, EDGE_LINE - e)
     plan.arrow((t + EDGE_LINE) / 2, kerb, MARKING_ARROW_DU2)
     plan.arrow(0.0, inner, MARKING_ARROW_DU2)
