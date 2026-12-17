@@ -1,4 +1,4 @@
-"""シートの行の並び（雪の絵・手前の絵の行のずらし）と、建物・標識・踏切のセルの位置、セルの位置合わせ（offset）、斜張橋の飾りの土台の段の
+"""シートの行の並び（雪の絵・手前の絵の行のずらし）と、建物・標識・踏切・斜張橋の飾りのセルの位置、盛土の建物の layout の数、セルの位置合わせ（offset）、斜張橋の飾りの土台の段の
 唯一の定義（Blender を使わない）。
 
 シートを描く側（sheetlib）と、dat を書く側（アドオンの dat を書くスクリプト。AMI の ami_dat.py）が、同じ値を別々に持って
@@ -60,6 +60,12 @@ NARROW_RAIL_CROSSING_COLS = {"ns": 1, "ew": 0}
 # dat を書く側（ami_dat.py の STAYED_KEYS）は段に合うキー（段のあるタイルは平らな絵、段 0 のタイルは坂の絵）を並べる。
 # 配布の置き方の画像の手順（ingame/guide.py）もこの値を読む。ingame/stayed.nut の BASE は同じ並びの写し（Squirrel から読めない）
 STAYED_BASES = (1, 0, 0, 2, 0, 0, 1)
+# セルは (行, 列)。タイルの列の右に 1 列空けて、その次の列がアイコン（行 0）とカーソル（行 1）。シートの列数はアイコンの列まで
+STAYED_ICON_CELL = (0, len(STAYED_BASES) + 1)
+STAYED_CURSOR_CELL = (1, len(STAYED_BASES) + 1)
+
+# ---------------------------------------------------------------- 盛土の建物の版（AMI #372）
+EMBANKMENT_BUILDING_LAYOUT_COUNT = 4  # 建物の layout の数（シートの列。向きの並びは sheetlib の embankment_building.py）
 
 # ---------------------------------------------------------------- 路面表示
 MARKING_ROWS = 4           # 路面表示のシートの、夏の絵の行数（雪の絵は MARKING_ROWS 行下）

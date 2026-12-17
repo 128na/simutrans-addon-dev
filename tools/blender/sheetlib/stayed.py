@@ -7,15 +7,15 @@
 橋は 7 マス分を 1 つの形として作り、タイルごとに、形をそのタイルの中心と土台の段の分だけ動かして描き、そのタイルの持ち分（本線の側へ寄せた位置の
 画面の縦の帯。両端のタイルは外側まで）だけを残す。形をタイルの境で切らないので、境に段や切り口が出ない（画面の 1 マスの送りは整数の画素）。
 
-シートは 4 行 × 9 列: 行は 夏の東西・夏の南北・雪の東西・雪の南北、列 0〜6 がタイル（東西は西から東、南北は北から南）。列 7 は空き、
-列 8 は行 0 がアイコン、行 1 がカーソル（icons.py が書く）。
+シートは 4 行: 行は 夏の東西・夏の南北・雪の東西・雪の南北、列はタイル（東西は西から東、南北は北から南）。
+その右は 1 列空けて、行 0 がアイコン、行 1 がカーソル（icons.py が書く。位置は sheet_rows の STAYED_ICON_CELL・STAYED_CURSOR_CELL）。
 """
 import os
 
 import numpy as np
 from mathutils import Vector
 
-from sheet_rows import STAYED_BASES  # タイルごとの土台の段。dat を書く側も同じ定義を読む（#438）
+from sheet_rows import STAYED_BASES, STAYED_ICON_CELL  # タイルごとの土台の段とアイコンのセル。dat を書く側も同じ定義を読む（#438）
 
 from . import sheetlib as _s
 from .cells import THIN_ALPHA, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba
@@ -122,4 +122,4 @@ def stayed_sheet(sheet, host, side):
                 path = os.path.join(_s.WORK, name + "_cut.png")
                 save_rgba(path, img)
                 cells[(row, tile)] = path
-    make_sheet(cells, 4, 9, os.path.join(_s.SRC, sheet + ".png"))
+    make_sheet(cells, 4, STAYED_ICON_CELL[1] + 1, os.path.join(_s.SRC, sheet + ".png"))

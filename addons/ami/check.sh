@@ -137,7 +137,7 @@ step "名前の訳（ja・en）と dat の name= がそろっているか（chec
 "$PY" -X utf8 "$AMI/checks/check_texts.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_texts.py"
 
-step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方と表が dat の物の種類にそろっているか（check_beta.py。#408）"
+step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方と表が dat の物の種類にそろっているか、踏切を敷けるか（check_beta.py。#408・#777）"
 "$PY" -X utf8 "$AMI/checks/check_beta.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_beta.py"
 
