@@ -198,7 +198,7 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
                    skin=skin, tile=tile, half=half, half_over=half_over, paved=paved,
                    **({} if tall_pad is None else {"tall_pad": tall_pad}))
     if prof.get("strip"):
-        obs = _cut_to_strip(obs, paths[0], prof["strip"])
+        obs = _cut_to_strip(obs, paths[0], prof["strip"], slope)
     if wear_paths is not None and "weathering" in groups:
         # 斜めの直線の走行跡（WearPath.diag）は、斜めのセルと同じ幅の倍率で別に組む
         straight_w = [p for p in wear_paths if not getattr(p, "diag", False)]
@@ -242,20 +242,24 @@ def strip_jobs(jobs, strip, half):
     南北の向きは横が x（+u が東）、東西の向きは横が y（+u が南）。残さない側の路面は build_road が切る（_cut_to_strip）"""
     sgn = {"front": 1, "back": -1}[strip["side"]]
     shift = half - strip["half"]
+    full = {job[0]: job[1][0] for job in jobs.values() if job[0] in ("ns", "ew")}
     out = {}
     for pos, job in jobs.items():
         name, paths, _lines, slope = job[:4]
         if name not in STRIP_CELLS:
             continue
-        p = paths[0]
+        # 行き止まり（s・w・n・e）は、夏の絵が直線と同じ（タイルいっぱいの帯）なので、雪の板の削りも直線と同じ経路にする（半分の経路だと、
+        # 経路の先の雪の板が帯の外にずれた黒い塊になる）
+        p = full["ns" if name in ("s", "n") else "ew"] if name in ("s", "w", "n", "e") else paths[0]
         off = Vector((sgn * shift, 0.0)) if abs(p[0].x - p[-1].x) < 1e-6 else Vector((0.0, -sgn * shift))
         moved = [v + off for v in p]
         out[pos] = (name, [moved], [(moved, -strip["edge"]), (moved, strip["edge"])], slope)
     return out
 
 
-def _cut_to_strip(obs, path, strip):
-    """道路の部品（板・白線）から、帯（path の中心から横に half）の外を削る。残るのは帯の中だけ"""
+def _cut_to_strip(obs, path, strip, slope=None):
+    """道路の部品（板・白線）から、帯（path の中心から横に half）の外を削る。残るのは帯の中だけ。slope（坂のセル）があれば、型の頂点も同じ坂で傾ける
+    （雪の板の切り口の斜面が、傾いた板の上面に合うように）"""
     ns = abs(path[0].x - path[-1].x) < 1e-6
     c = path[0].x if ns else path[0].y
     h, big = strip["half"], 20.0
@@ -264,16 +268,22 @@ def _cut_to_strip(obs, path, strip):
         """帯の外（横に h より外）の型。slant があれば、板の切り口を幅 slant の斜面にする（薄い雪の板の切り口の縦の面が、
         手前の辺で影の色の点線に見えるため。斜面なら上を向いて明るく見える。板の高さは SNOW_EDGE_H 以下）"""
         w, H = slant, SNOW_EDGE_H
-        poly = [(h, 0.5), (h + big, 0.5), (h + big, -0.5), (h + w, -0.5), (h + w, 0.0), (h, H)] if slant else \
-            [(h, 0.5), (h + big, 0.5), (h + big, -0.5), (h, -0.5)]
+        poly = [(h, big), (h + big, big), (h + big, -big), (h + w, -big), (h + w, 0.0), (h, H)] if slant else \
+            [(h, big), (h + big, big), (h + big, -big), (h, -big)]  # 高さも大きく取る（坂のセルは板が傾いて高い所にある）
+        # 断面を、タイルの外（±big）と辺の上（±TILE/2）の 4 つに置く。坂の高さはタイルの外で辺の高さのまま平ら（apply_slope）なので、
+        # 辺の上に断面があれば、型の面が板と同じ折れ方になる
+        stations = (-big, -TILE / 2, TILE / 2, big)
         verts = []
-        for end in (-big, big):
+        for end in stations:
             for u, z in poly:
                 lat = c + sign * u
-                verts.append(Vector((lat, end, z)) if ns else Vector((end, lat, z)))
+                x, y = (lat, end) if ns else (end, lat)
+                cx, cy = max(-TILE / 2, min(TILE / 2, x)), max(-TILE / 2, min(TILE / 2, y))
+                verts.append(Vector((x, y, z + (slope(cx, cy) if slope else 0.0))))
         n = len(poly)
-        faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))]
-        faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        faces = [tuple(range(n)), tuple(range(len(stations) * n - 1, (len(stations) - 1) * n - 1, -1))]
+        for k in range(len(stations) - 1):
+            faces += [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for i in range(n)]
         cut = mesh_object("stripcut", verts, faces, material(*_M_BASE))
         recalc_normals(cut)
         return cut
@@ -872,7 +882,7 @@ def _road_sheet(style="street"):
             clear_models()
             # 壁を way-object に分ける版の坂: 壁をタイルの外へ長めに残す（track_sheet と同じ。坂の上がった側の端で壁の最後の列が欠ける）
             obs = build_road(paths, lines, slope, corners=rest[0] if rest else (), ends=name in ("s", "w", "n", "e"),
-                             wear_paths=wear.get(name, wear.get(_junction(name))),
+                             wear_paths=[] if prof.get("strip") else wear.get(name, wear.get(_junction(name))),  # 帯の道路は走行跡なし（#802）
                              tall_pad=SLOPE_WALL_PAD if wall_sheet and slope else None, **kw)
             shoot(pos, row0, cn(name), name, paths, slope, obs)
 

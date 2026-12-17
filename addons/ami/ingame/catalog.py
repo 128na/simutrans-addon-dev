@@ -149,11 +149,11 @@ def road_cells(road):
     cells.append((road.tunnel, TUNNEL_NUT % {"tunnel": road.tunnel, "way": road.base("single"), "wall": plain}))
     if road.key == "road_expressway":  # 絵の無い壁（#706）。後ろに置く
         cells.append((names.ROAD_WALL_CLEAR, line_nut(road.base("single"), names.ROAD_WALL_CLEAR)))
-        # 見た目だけ 1 車線（#802）: 手前側・奥側の単独と、並べた 2 通り（外寄せ = 手前側のタイルが y の小さい側、内寄せ = その逆）
+        # 見た目だけ 1 車線（#802）: 手前側・奥側の単独と、並べた 2 通り（外寄せ = 手前側のタイルが y の大きい側、内寄せ = その逆（東西の線。ゲームで確かめた））
         front, back = (f"{road.way}_lane_{s}" for s in names.LANE_SIDES)
         cells.append((front, line_nut(front)))
         cells.append((back, line_nut(back)))
-        for label, (yf, yb) in (("外寄せ", (3, 4)), ("内寄せ", (4, 3))):
+        for label, (yf, yb) in (("外寄せ", (4, 3)), ("内寄せ", (3, 4))):
             cells.append((f"{front}+{back} ({label})", 'line(wy("%s"), null, 10, 0, null, %d); line(wy("%s"), null, 10, 0, null, %d);' % (front, yf, back, yb)))
     return cells
 
