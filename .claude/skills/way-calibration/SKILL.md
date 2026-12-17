@@ -24,16 +24,16 @@ description: 線路・道路などの way アドオンの描画位置とタイ�
 
 ## ツール（判定は `tools/blender/`、見本はアドオンの `ingame/`）
 
-下の表の `ingame/` のスクリプトは `addons/blender-poc/ingame/` にある（blender-poc は凍結していて直さない）。AMI の見本は `addons/ami/ingame/sample.nut` で、継ぎ目や坂の判定を AMI で回すときは、同じ形のスクリプトを AMI の名前で作る（`addons/blender-poc/` を直接使わない）。手本の場所は [refs-index.md](../../../docs/reference/refs-index.md)。
+下の表の `ingame/` のスクリプトは `addons/ami/ingame/` にある。AMI に無いもの（予想図との差分に渡すタイル一覧の書き出し、道路の継ぎ目の判定）が要るときは、AMI の名前で作る（凍結した `addons/blender-poc/` のスクリプトは使わない）。手本の場所は [refs-index.md](../../../docs/reference/refs-index.md)。
 
 | 段階 | ツール | 何を自動で出すか |
 |---|---|---|
 | 手本を測る | `tools/blender/ref_measure.py` | 手本の画像（pak128 のソース・iss の元絵・自分のシート）で、直線・斜めの線が理想の位置から何 px ずれているか。直線のレールの行（明るさの断面） |
 | 手本との比較 | `tools/blender/check.py` | 自分のシートと iss の画像の、描画範囲と重心のずれ |
 | ゲームなしの合成 | `tools/blender/compose.py` | シートのセルをゲームと同じ位置・順番で並べた図（`diag`・`loop`・`slope`）。段・草の尖りを目で見る前段 |
-| ゲームとの差分 | `ingame/all_dirs.nut` → `ingame/capture_check.sh` → `tools/blender/ingame_diff.py` | 見本 6 か所の、ゲームの画面と予想図の違い（`[diff]` px）と、形の欠け・出っ張りの候補（`[shape]` の座標） |
-| 他のアドオンとのつなぎ目 | `ingame/seam.nut`（線路）・`ingame/road_seam.nut`（道路）→ `ingame/seam_check.sh` → `tools/blender/seam_judge.py` | 継ぎ目ごとの合否（`[seam] OK/NG`）と、継ぎ目の草・中心のずれ・幅の差・模様のずれの値、継ぎ目の拡大図 |
-| 坂・急坂 | `ingame/steep.nut` → `ingame/steep_check.sh` → `tools/blender/slope_measure.py` | 坂のタイルごとの合否（`[slope] OK/NG`）。レールの中心 − 道床の中心（寄り）が平地と同じか、まくらぎが見えるか（濃淡）。急坂の十字の `[diff]` |
+| ゲームとの差分 | `ingame/sample.nut` → `ingame/sample_check.sh`・`sample_capture.sh` → `tools/blender/ingame_diff.py`（タイル一覧は別に書き出す） | ゲームの画面と予想図の違い（`[diff]` px）と、形の欠け・出っ張りの候補（`[shape]` の座標） |
+| 他のアドオンとのつなぎ目（線路） | `ingame/seam_slope.nut` → `ingame/seam_slope_check.sh` → `tools/blender/seam_judge.py` | 継ぎ目ごとの合否（`[seam] OK/NG`）と、継ぎ目の草・中心のずれ・幅の差・模様のずれの値、継ぎ目の拡大図 |
+| 坂・急坂（線路） | 同じ `seam_slope.nut`・`seam_slope_check.sh` → `tools/blender/slope_measure.py` | 坂のタイルごとの合否（`[slope] OK/NG`）。レールの中心 − 道床の中心（寄り）が平地と同じか、まくらぎが見えるか（濃淡） |
 | 目で確かめる | `tools/blender/zoom.py` | 指定した座標の周りを拡大して並べる。その画素に紫の印を付ける |
 
 Blender は `blender -b --factory-startup --python <script> -- <引数>` で動かす。使い方は各スクリプトの冒頭の説明にある。
@@ -58,11 +58,13 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 
 ### 3. ゲームで差分を取る
 
-`ingame/*_check.sh`（手順 3・4・坂）は、環境変数 `MCP_CLIENT` に `mcp_client.py` の場所を渡して流す（[blender-poc の README](../../../addons/blender-poc/README.md)）。
+敷くのと撮るのは AMI の `ingame/` のスクリプトで行う（`addons/ami` で）。差分を取るところまでまとめたスクリプトは無い。MCP のクライアントの場所は `ingame/mcp_client.sh` が決める（`MCP_CLIENT` で替えられる）。
 
-1. pak を作ってゲームの `addons/pak128/` に置き、ゲームを MCP ポート付きで起動する（検証の地図。リファレンスの 8.1）。
-2. 見本は `ingame/all_dirs.nut` を `--run-squirrel` で流して敷く（検証の地図は開くたびに空。古い `flat.sve` には保存済み）。
-3. `sh ingame/capture_check.sh` を回す（`SPECS` で種類を絞れる）。
+1. `python -X utf8 pack/build.py` で `dist/ami.pak` を作る。
+2. `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/sample_check.sh` で、写しのゲームを起動して `sample.nut` を敷く（ほかの見本は `ingame/game.sh`。使い方は各スクリプトの冒頭）。
+3. 場所を `SPOTS` で選んで `PORT=<ポート> bash ingame/sample_capture.sh` で撮り、撮った場所の way のタイル一覧を MCP の `--run-squirrel` で書き出して、`tools/blender/ingame_diff.py` で予想図と比べる。
+   - 引数は `画面.png シート名 一覧.txt 出力.png x,y`（`x,y` は撮るときに `gui.jump` したタイル。`sample_capture.sh` の `SPOTS` の座標は、温暖側なら (20,20) を足した値）。差分は温暖側の画面で取る（降雪側は高さ 8 の台地で位置の見当が大きく外れるので、取るなら `INGAME_LOCATE` で位置を与える）。
+   - 一覧は 1 行に `x y z 坂 向き` の 5 列で、そのシートの way のタイルだけを書く（`seam_slope_check.sh` の一覧は名前の列がある 6 列で、そのままでは読まれない）。
 4. 全か所が `[diff] 0 px` になるまで直す。`[shape]` の候補は座標を `zoom.py` で拡大し、つなぎ目か、行き止まりの端のような自然な角かを見分ける。
 5. 線路の模様のくり返しで位置合わせがずれたときは、`INGAME_LOCATE=x,y` で位置を直接与える。
 
@@ -71,33 +73,32 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 
 ### 4. 他のアドオンとのつなぎ目を判定する
 
-1. `seam.nut`・`road_seam.nut` で「相手 → 自分 → 相手」の順に 1 本につないで敷く。ゲームを再起動したら流し直す。
-2. `bash ingame/seam_check.sh` を回す（`BASES="名前:y"`・`KINDS` で絞れる）。
-   直線（東西・南北）・斜め・坂を撮り、`tools/blender/seam_judge.py` が継ぎ目ごとに `[seam] OK/NG` を出す。
+1. 線路は `addons/ami` で `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/seam_slope_check.sh` を回す（`TRACKS_LIST` で種類を替えられる。相手を替える `REF` は `TRACKS_LIST` と一緒に渡す。`REF` だけでは効かない。前提はスクリプトの冒頭）。見本（`seam_slope.nut`）は「相手 → 自分 → 相手」の順に 1 本につないで敷き、ゲームの起動と後片付けはスクリプトがする。道路の継ぎ目を判定する見本は無い（`road_sample.nut` の区画 K の `Road_050` とのつなぎ目は目で見る。判定するなら同じ並びで AMI の名前で作る）。
+2. 直線（東西・南北）・斜め・坂を撮り、`tools/blender/seam_judge.py` が継ぎ目ごとに `[seam] OK/NG` を出す。
    見るのは次の三つ。
    - 継ぎ目の草: 継ぎ目の線の上で、両側の帯の内側にある草の画素
    - 中心のずれ: 両側の帯の縁から出す段
    - 模様のずれ: 帯を横切る断面（レール・白線）の比較
-3. NG の継ぎ目は `work/seam/<名前>_<種類>_judge.png` で見る。継ぎ目ごとの拡大で、紫が継ぎ目の点、黄が草と判定した画素。
+3. NG の継ぎ目は `work/seam_slope/<種類>_<場所>_judge.png` で見る。継ぎ目ごとの拡大で、紫が継ぎ目の点、黄が草と判定した画素。
    `[seam]` の行の座標を `zoom.py` で印なしに拡大し、本物か誤検出かを決める。
 4. 一つの継ぎ目には「相手が奥・こちらが手前」と「こちらが奥・相手が手前」の2種類がある。両方を見る。
    はみ出しの決まり（下の「決まり」）が違う相手だと、片方だけに草の線が出る。
 5. NG が本物の段か測り方の誤りか迷ったら、**手本どうしの継ぎ目を同じ判定にかける**。
-   相手だけで同じ並びを敷き（例: `ingame/slope_ref.nut`）、タイル一覧でこちらに当たるタイルの名前だけ `bpoc_…` に置き換えて `seam_judge.py` に渡す。
+   - `TRACKS_LIST=<相手の way> REF=<相手の way> OUT=work/seam_ref` を付けて `seam_slope_check.sh` を流し、相手だけで同じ並びを撮る（こちらの way が無いので判定は出ず、終了コードは 1。画面と一覧は残る）。
+   - 一覧の `.txt` で、ふつうに流したときの一覧で `ami_` になっている座標だけ（区間の終点は後から敷く相手の way になるので含まない）の名前を、実在する AMI の way の名前 1 種類に置き換え、`seam_judge.py` を手で呼ぶ（引数は `seam_slope_check.sh` の呼び方と同じ）。
    手本どうしでも同じ値が出るなら、判定ツールの方を直す。
 
 判定がどこまで当てになるか（2px のずれの出方、中心のずれが参考値になる相手、草の色の決め方）は、リファレンスの 7 章を見る。
 
 ### 5. 坂・急坂を判定する
 
-1. `steep.nut` を流す（ゲームを再起動したら流し直す）。急坂（2段の坂）の十字と、手本の1段の坂の十字を敷く。
-2. `bash ingame/steep_check.sh` を回す。`[slope]` の行が坂のタイルごとの結果で、見るのは次の二つ。
+1. 手順 4 の `seam_slope_check.sh` が、急坂（2段の坂）の十字と 1 段の坂の十字（`seam_slope.nut`）も敷いて撮る。
+2. `[slope]` の行が坂のタイルごとの結果で、見るのは次の二つ。
    - 寄り: レールの中心 − 道床の中心（画面の縦 px）。同じ画面の平地のタイルと 0.5px 以内なら合格
    - まくらぎの濃淡: レールの間の明るさの幅。平地の 0.3 倍より小さいと、まくらぎが道床に埋もれている
-3. このアドオンの線路は、急坂の十字と1段の坂の十字の `[diff]` も出る。0 px になるまで直す。
-4. 手本に急坂の絵が無いことがある（Rail_100 は `ImageUp2` を持たず、急坂に1段の坂の絵が出る）。
+3. 手本に急坂の絵が無いことがある（Rail_100 は `ImageUp2` を持たず、急坂に1段の坂の絵が出る）。
    そのときは、平地・1段の坂と同じ値になるかで判定する。
-5. 合否が出たら `work/steep/<名前>_measure.png`（測ったタイルの拡大）と `zoom.py` で、平地との継ぎ目の段・草を目で見る。
+4. 合否が出たら `work/seam_slope/<種類>_<場所>_measure.png`（測ったタイルの拡大）と `zoom.py` で、平地との継ぎ目の段・草を目で見る。
 
 ### 6. 直したら記録する
 
@@ -108,13 +109,13 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 ## 分かった決まりの書き先
 
 手本や本体の決まりが新しく分かったら、このスキルではなく [docs/reference/way-addon.md](../../../docs/reference/way-addon.md) に、確かめた場所と日付を付けて足す。
-相手の作りに合わせてはみ出しを足したときは、他の相手（SIS・道路）との継ぎ目と `capture_check.sh` の差分が変わらないことも確かめる。
+相手の作りに合わせてはみ出しを足したときは、他の相手（SIS・道路）との継ぎ目とゲームとの差分（`ingame_diff.py`）が変わらないことも確かめる。
 
 ## ツールが見ていない所（目で確かめる。確かめ方が決まったらツールに足す）
 
 - 他のアドオンとのつなぎ目の、1〜2px の段。`seam_judge.py` は草の線は拾うが、1〜2px のずれは模様のずれだけでは拾いきれない（手順 4 の「判定の限界」）
 - 幅の違う相手との段、曲がりとの継ぎ目の段（`seam_judge.py` では参考値）
-- 道路・高速道路の急坂（`steep_check.sh` は線路だけ。レールの色で位置を出しているので、白線で測る形に直せば使える）
+- 道路・高速道路の急坂（`seam_slope_check.sh` は線路だけ。レールの色で位置を出しているので、白線で測る形に直せば使える）
 - 坂の十字の、坂の斜め隣の角のタイル。坂は地面を後から描くが、予想図はそれを再現していないので、`[diff]` が出てもゲームの画面が正しいことがある
 - レールや白線の色・太さ・間隔の見た目（手本と並べて見る）
 - 夜の見え方・特殊色（`tools/blender/special.py`・`special_preview.py`）
@@ -122,7 +123,7 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 
 ## つまずきやすい所
 
-- ゲームを再起動すると、`flat.sve` に残っているのは `all_dirs.nut` の見本だけになる。`seam.nut`・`road_seam.nut`・`slope_ref.nut`・`steep.nut` は流し直す。
+- 自分で起動したゲームを再起動したら、敷いた見本は消えるので流し直す。
 - 急坂のある所へ `gui.jump` すると、画面の縦の位置が見当から大きくずれる（急坂の十字で 64px）。位置を計算だけで決めず、
   平らなタイルのセルで合わせる（`slope_measure.py` の `[locate]`、`ingame_diff.py` の `INGAME_OFFSET`）。
 - 坂の見本の斜め隣を崖のままにすると、崖の岩が草の色の判定に掛からず、道床の縁が測れない。角だけ上げた坂にする。
