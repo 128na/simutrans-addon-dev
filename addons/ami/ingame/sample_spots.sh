@@ -87,7 +87,7 @@ for v in LO:0 GE:14 EX:28 ST:42; do
 done
 # 盛土の見本（ingame/embankment_sample.nut。区画の原点は温暖側・降雪側の原点の 4 南）: A 線路の高架（東西）、B 線路の高架（南北）、R 道路の高架、
 #   M 台の輪、P 窪みの輪、S 坂、T 急坂、D 斜め、X 橋脚と同じタイル
-EMBANKMENT_SPOTS="A:8:8 B:20:9 R:8:14 M:28:7 P:36:7 S:45:8 T:51:8 D:58:7 X:37:13 C00:72:9 C01:72:17 C10:82:9 C11:82:17 C20:92:9 C21:92:17 C30:102:9 C31:102:17"
+EMBANKMENT_SPOTS="A:8:8 B:20:9 R:8:14 M:28:7 P:36:7 S:45:8 T:51:8 D:58:7 X:37:13 C00:72:13 C01:72:21 C10:82:13 C11:82:21 C20:92:13 C21:92:21 C30:102:13 C31:102:21 N00:72:29 N01:72:37 N10:82:29 N11:82:37 N20:92:29 N21:92:37 N30:102:29 N31:102:37"
 # 上の C は閉じた斜め用の版 ami_embankment_*_closed（#800）。C<k><o>: k は 0 front/front・1 back/back・2 A=front B=back・3 A=back B=front、o は 0 が西南と北東・1 が西北と東南
 # 盛土を路面軌道の道路・跨座式モノレールに重ねる見本（ingame/embankment_tram_sample.nut。#565。区画の原点は原点の 4 南）: Q 直線（上が盛土つき、下が無し）、W 斜め、M 跨座式モノレール
 EMBANKMENT_TRAM_SPOTS="Q:7:8 W:22:8 M:9:16"

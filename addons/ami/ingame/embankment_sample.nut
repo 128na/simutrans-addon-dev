@@ -98,11 +98,13 @@ function lay(ox, oy) {
   //   k: 0 front/front、1 back/back、2 A=front B=back、3 A=back B=front。o: 0 は西南と北東（sw+ne）、1 は西北と東南（nw+se）
   local cf = way_desc_x("ami_embankment_front_closed"), cb = way_desc_x("ami_embankment_back_closed");
   if (!cf.is_valid() || !cb.is_valid()) return "closed desc=[missing]\n";
+  //   N: 同じ形を通常の物（front・back）で敷いた比べ（中心 (72 + 10 * k, 25 + 8 * o)）
   local cc = [[cf, cf], [cb, cb], [cf, cb], [cb, cf]];
+  local nn = [[fd, fd], [bd, bd], [fd, bd], [bd, fd]];
   local ls = [[[-2, 0, 0, 0], [0, 0, 0, 2], [2, 0, 0, 0], [0, 0, 0, -2]], [[-2, 0, 0, 0], [0, 0, 0, -2], [2, 0, 0, 0], [0, 0, 0, 2]]];
-  foreach (k, cd in cc) foreach (o, legs in ls) foreach (i, l in legs) {
-    local d = i < 2 ? cd[0] : cd[1], px = 72 + 10 * k, py = 9 + 8 * o;
-    s += r("C" + k + o, way(d, px + l[0], py + l[1], px + l[2], py + l[3]));
+  foreach (v, set in [cc, nn]) foreach (k, cd in set) foreach (o, legs in ls) foreach (i, l in legs) {
+    local d = i < 2 ? cd[0] : cd[1], px = 72 + 10 * k, py = 9 + 8 * o + 16 * v;
+    s += r((v == 0 ? "C" : "N") + k + o, way(d, px + l[0], py + l[1], px + l[2], py + l[3]));
   }
   // X
   s += r("X pier", way(pd, 34, 9, 40, 9));

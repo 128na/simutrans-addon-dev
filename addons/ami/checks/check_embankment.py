@@ -241,13 +241,13 @@ CLOSED_SUFFIX = "_closed"   # 閉じた斜め用の版の名前の接尾辞（bl
 
 def check_closed(closed, normal, side):
     """閉じた斜め用の版（#800）の dat を、通常の物と比べる。曲がり（image[sw] などの 4 キー）は版の小さなシートの同じ行・列を指し、
-    ほかのキー（アイコン・カーソルを含む）は通常の物と一字一句同じ。曲がりの絵そのもの（平らな面を作らない）の形は、ここでは見ない"""
+    ほかのキー（アイコン・カーソルは版自身のシートなので除く）は通常の物と一字一句同じ。曲がりの絵そのもの（平らな面を作らない）の形は、ここでは見ない"""
     errors = []
     ck, nk = closed["keys"], normal["keys"]
     own = f"ami_embankment_{side}{CLOSED_SUFFIX}"
     curves = {f"image{idx}[{season}]" for idx in ("[sw]", "[nw]", "[ne]", "[se]") for season in (0, 1)}
     for key in sorted(set(nk) | set(ck)):
-        if key in ("name",):
+        if key in ("name", "icon", "cursor"):   # 版は自分のシートのアイコン・カーソルを持つ
             continue
         if key in curves:
             want = nk.get(key, "").replace(f"ami_embankment_{side}.", f"{own}.", 1)

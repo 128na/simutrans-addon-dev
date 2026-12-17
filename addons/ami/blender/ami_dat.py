@@ -511,12 +511,13 @@ def embankment_dat_text(name, sheet, curve_sheet=None):
     """盛土の way の dat。セルは橋脚のシートと同じ並び（曲がりは EMBANKMENT_CURVES、分岐の絵は T字・十字のセル）。
     雪の絵（[1]）は EMBANKMENT_SNOW_ROWS 下の行。
     curve_sheet を渡すと閉じた斜め用の版（#800）: 曲がりのセルだけ curve_sheet（平らな面の無い絵の小さなシート）を指し、
-    ほかのセルとアイコン・カーソルは sheet（通常の物のシート。別のシートのセルも dat から名前で引ける）を指す"""
+    ほかのセルは sheet（通常の物のシート。別のシートのセルも dat から名前で引ける）を指す。アイコン・カーソルは版自身のシートの
+    行 0 の列 0・1（icons.py が書く。通常の物のシートのセルを共有すると、icons.py が通常の物のアイコンを描き替える）"""
     v = EMBANKMENT_VALUES
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
     what = "閉じた斜めの形に敷く用の（曲がりの平らな面を描かない）" if curve_sheet else ""
     out = _head(f"# AMI: {name}（CC BY 4.0）。高架の脇の地面に敷く{what}盛土（法面）の way。シートは blender/render.py が描く", "way", name, v["intro_year"],
-                after=[*_way_values(v), "system_type=1", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
+                after=[*_way_values(v), "system_type=1", f"icon=> {curve_sheet or sheet}.0.0", f"cursor={curve_sheet or sheet}.0.1,{OFFSET}"])
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
             if key == "diagonal":
