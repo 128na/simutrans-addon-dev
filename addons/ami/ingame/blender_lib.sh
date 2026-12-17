@@ -7,7 +7,7 @@ blender_image() {
   shift 2
   rm -f "$out"  # 作れなかったときに、前回の画像が残らないように
   for a in "$@"; do
-    if [[ $a == *.png && $a != "$out" && ! -f $a ]]; then echo "[compose] 撮っていない: $a"; ng=1; fi
+    if [[ $a == *.png && $a != "$out" && ! -f $a ]]; then echo "[compose] 入力が無い（撮っていないか、前の段で作れなかった）: $a"; ng=1; fi
   done
   if [ $ng = 0 ]; then
     # --python-exit-code が無いと、道具の中で例外が出ても終了コードは 0（#412）

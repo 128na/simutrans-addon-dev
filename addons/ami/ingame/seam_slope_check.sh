@@ -11,7 +11,7 @@
 # 出力: OUT（既定 work/seam_slope）に <種類>_<場所>.png（画面）・.txt（タイル一覧）・_judge.png・_measure.png（拡大）。
 # [seam] の行がつなぎ目ごとの判定、[slope] の行が坂のタイルごとの判定（読み方は各道具の冒頭）
 # 終了コード: Blender が見つからない・調べる場所のどれかで判定（OK・NG）の数が足りないときは 1（#764・#776。Blender の出力は OUT/blender.log）。
-# NG があっても 0（合否は判定の行で読む）
+# NG があっても 0（合否は判定の行で読む）。道具が OK・NG を付けずに出す「道の帯が見つからない」「レールが見つからない」は、判定が無いと数える
 PORT=${PORT:?PORT に MCP のポートを指定する}
 PAK=${PAK:-dist/ami.pak}
 NUT=${NUT:-ingame/seam_slope.nut}

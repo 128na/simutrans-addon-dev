@@ -191,6 +191,23 @@ for n in seam_slope_check icon_capture crossing_sample curve_base_study; do
 done
 rm -rf "$emptydir"
 
+step "見本の COMPOSE=1 が、画像を作れないときに失敗にするか（ingame/blender_lib.sh の blender_image。Blender の代わりの関数で確かめる。#776）"
+imgdir=$(mktemp -d)
+(
+  . <(tr -d '\r' < "$AMI/ingame/blender_lib.sh")
+  out="$imgdir/out.png"
+  makes() { : > "$out"; }
+  silent() { :; }
+  broken() { makes; return 1; }
+  compose() { B=$1; shift; blender_image "$out" "$imgdir/log" "$@" > /dev/null; }
+  fail() { echo "blender_image: $1" >&2; exit 1; }
+  compose makes || fail "作れたのに失敗になる"
+  if compose silent; then fail "出力が無いのに成功になる（前回の画像が残っている）"; fi
+  if compose broken; then fail "道具が失敗したのに成功になる"; fi
+  if compose makes "$imgdir/none.png"; then fail "入力が無いのに成功になる"; fi
+)
+rm -rf "$imgdir"
+
 step "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）"
 "$PY" -X utf8 "$AMI/checks/check_embankment.py"
 
