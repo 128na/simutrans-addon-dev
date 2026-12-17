@@ -256,6 +256,8 @@ MARKINGS_EXPWY = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.kinds_of("exp
 # 高架の高速道路の分岐・合流（#664）: ランプの列の表示の高架版（テーパー・平行の路面に床の側面を描く。種類は地上と同じ）と、その下に敷く絵の無い
 # 高架の床（路面表示は tram_track の way で高架にできないので、道路の高架の way を床にする。2026-12-15、ユーザーの判断 419・420）
 MARKINGS_ELEV = {f"{PREFIX}mark_{_k}_elev": _k for _k in ("diverge_ramp", "merge_ramp")}
+# 本線の列だけの分岐・合流（#795）の部品は、地上にも高架にも同じ絵（高架用: 床の側面と側壁つき）を使う。名前に _elev は付けない
+MARKINGS_ELEV.update({f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.EXPWY_PARTS})
 MARKINGS.update(MARKINGS_ELEV)
 MARKINGS_EXPWY.update(MARKINGS_ELEV)
 ROAD_FLOOR_ELEV = f"{PREFIX}road_floor_elev"

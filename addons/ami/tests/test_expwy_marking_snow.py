@@ -98,6 +98,28 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
                 with self.subTest(draw=name):
                     self.assertEqual(len(self.plan(draw, True, False).shoulders), 2 * M.MARKING_EXPWY_STEPS)
 
+    def test_split_wall_extension_is_mirrored_for_merge(self):
+        """高架の分かれは、平行側の壁の端を分かれの絵にも写す（walls_ext）。合流は u を反転した位置（#795）"""
+        M = self.M
+        diverge = self.plan(M._expwy_split, False, True)
+        merge = self.plan(M._mirror(M._expwy_split), False, True)
+        self.assertTrue(diverge.walls_ext)
+        self.assertEqual(len(diverge.walls_ext), len(merge.walls_ext))
+        flip = lambda quads: sorted(tuple(sorted((round(u, 6), round(v, 6)) for u, v in q)) for q in quads)
+        self.assertEqual(flip(merge.walls_ext), flip([[(-u, v) for u, v in q] for q in diverge.walls_ext]))
+        for name in ("_expwy_taper", "_expwy_parallel"):
+            with self.subTest(draw=name):
+                self.assertEqual(self.plan(getattr(M, name), False, True).walls_ext, [])   # 既存の絵は変わらない
+        self.assertEqual(self.plan(M._expwy_split, False, False).walls_ext, [])
+
+    def test_every_direction_is_in_exactly_one_part(self):
+        K = self.M.marking_kinds
+        for kind in ("diverge", "merge"):
+            for d in "nesw":
+                with self.subTest(kind=kind, d=d):
+                    self.assertEqual(sum((kind, d) in p for p in K.EXPWY_MAIN_PARTS.values()), 1)
+                    self.assertEqual(sum((kind, d) in p for p in K.EXPWY_RAMP_PARTS.values()), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

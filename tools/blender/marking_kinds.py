@@ -71,6 +71,7 @@ KINDS = {
     "diverge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "岐", True),
     "merge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "合", True),
     "merge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "流", True),
+    # 本線の列だけの分岐・合流（#795。SIS と同じ作り）: 部品は組（EXPWY_PARTS）ごとに 1 本。セルは組から導く（_part_cells）
     # 路面の色と黄色の中央線（#313）: 直線・坂・行き止まり（直線と同じ絵）。色の舗装は十字・1 タイル・T字も
     "paving_red": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "赤", False),
     "paving_blue": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "青", False),
@@ -78,6 +79,79 @@ KINDS = {
     "paving_red_striped": Kind("color", _LANE_BENT, (0, 2), "[ns]", "縞", False),
     "center_yellow": Kind("color", _LANE_BENT, (0, 2), "[ns]", "黄", False),
 }
+
+
+# ---------------------------------------------------------------- 本線の列だけの高速道路の分岐・合流（#795）
+# 直線の絵は進む向きで取り違える（東行きと西行きが同じ [ew]）ので、向きを部品に組み分ける。分岐と合流の平行の絵（補助車線）は画素が同じなので、
+# 同じ向きなら共有する。組の中でつながる向き（キー）が重ならない（_check_parts が確かめる）。
+# 本線の列の部品: 向きごとに、テーパー（行き止まり）・平行（直線）・分かれ（曲がり）の 3 枚。分かれの隣のランプ側の 1 マスの部品: 向きごとに行き止まり 1 枚
+EXPWY_MAIN_PARTS = {
+    "expwy_a": (("diverge", "e"), ("diverge", "s"), ("merge", "s")),
+    "expwy_b": (("diverge", "w"), ("merge", "w"), ("merge", "n")),
+    "expwy_c": (("diverge", "n"), ("merge", "e")),
+}
+EXPWY_RAMP_PARTS = {
+    "expwy_ramp_diverge": tuple(("diverge", d) for d in "nesw"),
+    "expwy_ramp_merge": tuple(("merge", d) for d in "nesw"),
+}
+EXPWY_PARTS = {**EXPWY_MAIN_PARTS, **EXPWY_RAMP_PARTS}
+_V = {"n": (0, 1), "e": (1, 0), "s": (0, -1), "w": (-1, 0)}     # sheetlib の marking.py の _DIRS と同じ（n = (0, 1)）
+_LETTER = {v: k for k, v in _V.items()}
+_DEAD_CELL = {"s": (0, 5), "w": (0, 6), "n": (0, 7), "e": (0, 8)}
+_CURVE_CELL = {frozenset("sw"): (2, 5), frozenset("nw"): (2, 6), frozenset("ne"): (2, 7), frozenset("se"): (2, 8)}
+
+
+def _opp(c):
+    return _LETTER[(-_V[c][0], -_V[c][1])]
+
+
+def _left(c):
+    v = _V[c]
+    return _LETTER[(-v[1], v[0])]
+
+
+def _right(c):
+    v = _V[c]
+    return _LETTER[(v[1], -v[0])]
+
+
+def expwy_member_cells(kind, d, ramp=False):
+    """部品の 1 メンバー（kind = "diverge" か "merge"、d = 進む向き）が使うセル → (役, 元の種類のセル)。
+    本線の列: テーパー（分岐は進む向き・合流は戻る向きへつながる行き止まり）・平行（直線。東西は [ew] の (0, 3)、南北は [ns] の (0, 2)）・
+    分かれ（曲がり。分岐は戻る向きと左、合流は進む向きと左）。元のセル（diverge_main・merge_main のセル）は、直線以外は同じセル。
+    ランプ側の 1 マス: 行き止まり 1 枚（つながる向きは右 = 本線の側）。元は diverge_ramp・merge_ramp の分かれの曲がり"""
+    if ramp:
+        src = frozenset({_opp(d) if kind == "diverge" else d, _right(d)})
+        return {_DEAD_CELL[_right(d)]: ("ramp", _CURVE_CELL[src])}
+    taper = _DEAD_CELL[d if kind == "diverge" else _opp(d)]
+    split = _CURVE_CELL[frozenset({_opp(d) if kind == "diverge" else d, _left(d)})]
+    return {taper: ("taper", taper), ((0, 3) if d in "ew" else (0, 2)): ("par", None), split: ("split", split)}
+
+
+def _part_cells(part):
+    cells = {}
+    ramp = part in EXPWY_RAMP_PARTS
+    for kind, d in EXPWY_PARTS[part]:
+        for cell, (role, src) in expwy_member_cells(kind, d, ramp).items():
+            pic = (role, d) if role == "par" else (role, kind, d)   # 平行の絵は分岐と合流で同じ
+            assert cells.setdefault(cell, pic) == pic, (part, cell, cells[cell], pic)
+    return frozenset(cells)
+
+
+def _check_parts():
+    assert set(EXPWY_PARTS) == {*EXPWY_MAIN_PARTS, *EXPWY_RAMP_PARTS}
+    for kind in ("diverge", "merge"):
+        for d in "nesw":
+            assert sum(1 for p in EXPWY_MAIN_PARTS.values() if (kind, d) in p) == 1, (kind, d)   # どの向きもちょうど 1 つの部品に入る
+            assert sum(1 for p in EXPWY_RAMP_PARTS.values() if (kind, d) in p) == 1, (kind, d)
+
+
+_check_parts()
+_PART_LABEL = {"expwy_a": "甲", "expwy_b": "乙", "expwy_c": "丁", "expwy_ramp_diverge": "出", "expwy_ramp_merge": "入"}   # アイコンの字（icon_font.bdf にある字。丙は無い）
+for _p in EXPWY_PARTS:
+    _cs = _part_cells(_p)
+    _cur = (0, 7) if (0, 7) in _cs else (0, 8)
+    KINDS[_p] = Kind("expwy", _cs, _cur, "[%s]" % next(k for k, v in _DEAD_CELL.items() if v == _cur), _PART_LABEL[_p], True)
 
 
 # 絵の無い形（つながる向き 16 通りの平地の形・坂）に置く「ここには置かない」の図（#677）のセル。全種類が、このセルに同じ 1 枚の図を持ち、
