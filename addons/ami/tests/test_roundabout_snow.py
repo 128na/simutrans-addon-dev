@@ -84,5 +84,28 @@ class RoundaboutSnowTest(unittest.TestCase):
                 self.assertEqual(len(self.mismatches(base, self.tile(x, y), pairs)), 0)
 
 
+class RoundaboutClosedSidesTest(unittest.TestCase):
+    """腕の無い辺（直線のセル。#794）の割り当て: 輪の物は 2 つで、辺 4 つを 1 つずつ受け持つ。ns は西か東、ew は北か南"""
+
+    @classmethod
+    def setUpClass(cls):
+        RoundaboutSnowTest.setUpClass.__func__(cls)
+
+    def test_sides_cover_each_edge_once(self):
+        sides = self.M.MARKING_RA_CLOSED_SIDES
+        self.assertEqual(set(sides), {"roundabout", "roundabout_b"})
+        edges = [e for kind in sides.values() for e in kind.values()]
+        self.assertEqual(sorted(edges), sorted([(-1, 0), (1, 0), (0, -1), (0, 1)]))
+        for kind, axes in sides.items():
+            self.assertEqual(set(axes), set(self.M.MARKING_STRAIGHTS.values()), kind)
+            self.assertEqual(abs(axes["ns"][0]), 1, kind)   # 南北の直線の辺は西か東（x がずれる）
+            self.assertEqual(abs(axes["ew"][1]), 1, kind)   # 東西の直線の辺は北か南（y がずれる）
+
+    def test_straight_cells_are_closed_edges(self):
+        for kind in self.M.MARKING_RA_CLOSED_SIDES:
+            jobs = self.M._roundabout_jobs(kind)
+            self.assertTrue(set(self.M.MARKING_STRAIGHTS) <= set(jobs), kind)
+
+
 if __name__ == "__main__":
     unittest.main()
