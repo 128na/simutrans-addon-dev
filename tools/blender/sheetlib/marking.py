@@ -102,9 +102,13 @@ MARKING_W4_TRI_U = -1.0                          # 導流帯の三角の、帯�
 # 2 車線の腕（1 マス）: 路側線のあいだを 3 等分し、入る側 2 車線・出る側 1 車線にする。横断歩道は 4 車線の腕の半分ほどの幅で
 # 交差点の側の辺に寄せ、停止線もその手前へ寄せて、楔の後の 3 車線の区間（右折車線）を長くとる
 MARKING_W2_THIRD = EDGE_LINE / 3  # 1.123 入る側 2 車線の境 = +、寄せた中央線 = -
-MARKING_W2_SPLIT_U = (-MARKING_HALF, -1.6)       # 楔の導流帯: 中央線の一点（外の端）から、分かれ終わる所まで（長さ 3.4。#796 で 1.6 から伸ばし、動線の折れを約 35° から約 18° にした）
-MARKING_W2_DASH = ()                             # 入る側 2 車線の境の破線。楔が矢印の手前まで伸びたので無い（楔の先から実線）
-MARKING_W2_SOLID_U = MARKING_W2_SPLIT_U[1]
+MARKING_W2_SPLIT_U = (-MARKING_HALF, -1.6)       # 路面を広げる区間（外の端から、右折レーンの境の線の位置まで）。楔の形は MARKING_W2_WEDGE
+# 楔の導流帯（#796。ユーザーが案 A の動線の図の上に描いた四角形。2026-12-17）: 頂点 1 は中央線の一点（外の端）、2 は入る側 2 車線の境の線の上、
+# 3・4 は寄せた中央線の上。長い辺 2→3 は右折の車の動線の縁に沿い、4→1 は寄せた中央線が分かれる辺。動線（手前の車線の中心 v=1.69 から楔の先 u=-1.6 で
+# 右折レーンの中心 v=0 へ、u=1.5 で乗る。寄る距離 3.1）との最短距離は 0.07（車の幅 1.0 と仮定）
+MARKING_W2_WEDGE = ((-MARKING_HALF, 0.0), (-4.7, MARKING_W2_THIRD), (-1.8, -MARKING_W2_THIRD), (-3.75, -MARKING_W2_THIRD))
+MARKING_W2_DASH = ((-1.6, -1.0), (-0.6, 0.0))    # 入る側 2 車線の境の破線: 右折の動線が境の線を越える所（u=-0.57）。この先は実線、手前の頂点 2 からは実線
+MARKING_W2_SOLID_U = 0.0
 MARKING_W2_CROSSWALK_U = (3.2, 4.7)
 MARKING_W2_STOP_U = (2.13, 2.47)
 # 3 車線の幅の区間の路面は、路側線まで覆う（下の道路の路側のまだらの雪を隠し、路肩の寄りまで除雪された見え方にする）。
@@ -617,16 +621,18 @@ def _arm2(plan, kerb="straight_left", inner="right"):
     h, e, stop = MARKING_HALF, MARKING_E, MARKING_W2_STOP_U
     t = MARKING_W2_THIRD
     u0, u1 = MARKING_W2_SPLIT_U
+    p1, p2, p3, p4 = MARKING_W2_WEDGE
     for v in (-EDGE_LINE, EDGE_LINE):
         plan.line(v, -h, h)
-    plan.seg((u0, 0.0), (u1, -t))                          # 寄せた中央線（実線）
-    plan.line(-t, u1, stop[1])
-    plan.seg((u0, 0.0), (u1, t))                           # 入る側 2 車線の境: 楔の辺、破線、実線
+    plan.seg(p1, p4)                                       # 寄せた中央線（実線）: 分かれる辺から、停止線まで
+    plan.line(-t, p4[0], stop[1])
+    plan.seg(p1, p2)                                       # 楔の外の端の辺
+    plan.seg(p2, p3)                                       # 楔の長い辺（動線の縁に沿う）
+    plan.line(t, p2[0], MARKING_W2_DASH[0][0])             # 入る側 2 車線の境: 頂点 2 から実線、破線、実線
     for d0, d1 in MARKING_W2_DASH:
         plan.line(t, d0, d1)
     plan.line(t, MARKING_W2_SOLID_U, stop[0])
-    plan.seg((u1, -t), (u1, t))                            # 楔の閉じる辺
-    plan.zebra([(u0, 0.0), (u1, -t), (u1, t)])
+    plan.zebra(list(MARKING_W2_WEDGE))
     plan.quad(stop[0], stop[1], -t - e, EDGE_LINE - e)
     plan.arrow((t + EDGE_LINE) / 2, kerb, MARKING_ARROW_DU2)
     plan.arrow(0.0, inner, MARKING_ARROW_DU2)
