@@ -237,6 +237,11 @@ ROADS = (ROAD_LOCAL, ROAD_GENERAL, ROAD_TRUNK, ROAD_EXPRESSWAY)
 # 地下の道路（#478。案 A）: way の名前 → 元の道路。路面・白線・値は元の道路と同じで、両端に点検用の縁石を足し、雪は積もらない。ROADS には入れない（基盤・高架・橋・壁を作らない）
 UNDERGROUND_ROADS = {f"{_r.way}_under": _r for _r in (ROAD_GENERAL, ROAD_EXPRESSWAY)}
 UNDERGROUND_WAYS.update({_w: f"{_w}_tunnel" for _w in UNDERGROUND_ROADS})
+# 見た目だけ 1 車線の高速道路（#802）: ふつうの高速道路と規則（速さ・費用・つながり方）は同じで、絵だけが片側 1 車線の帯。手前側（front）と奥側（back）の 2 物。
+# 並べて 2 車線（外寄せはすき間にジャンクション、内寄せは白線 2 本）にする。地上の直線・坂・行き止まりだけを描く（斜め・カーブ・T 字・十字・分岐の絵は持たない。JCT は別の issue）。
+# ROADS には入れない（基盤・高架・橋・壁・踏切を作らない）。docs/objects/road.md の「見た目だけ 1 車線の高速道路」
+LANE_SIDES = ("front", "back")
+LANE_ROADS = {f"{ROAD_EXPRESSWAY.way}_lane_{_s}": ROAD_EXPRESSWAY for _s in LANE_SIDES}  # way の名前 → 元の道路
 # 道路のカーブの形（#259。#209 の 2 本目）: 種類 → "arc"（円弧。路面軌道と同じ）か "ell"（L 字。直角）。ここに無い種類（高速道路・幹線道路）は斜めの絵。
 # 速さで描き分ける（一般は円弧、生活道路は L 字）。カーブの絵は way のシートの行 2 の列 5〜8 に描き、dat の image[sw] などがそれを指す。
 # 基盤・高架の single と壁（ROAD_WALL_CURVED）も同じ形にそろえた（3 本目の #260）
@@ -440,6 +445,8 @@ for _t in ALL_TRACKS:
 BUILT_WAYS += TRAMS  # 路面軌道（通常の版だけ）
 for _r in ROADS:
     BUILT_WAYS.append(_r.way)
+BUILT_WAYS += list(LANE_ROADS)  # 見た目だけ 1 車線の高速道路（#802）。斜めの絵は持たない
+NO_CLOSE_WAYS.update(LANE_ROADS)
 for _r in ROADS:
     BUILT_WAYS += [_r.base(_v) for _v in _r.variants]  # 道路の地上の基盤の版（線路と同じ並び）
     NO_CLOSE_WAYS.update(_r.base(_v) for _v in _r.variants)

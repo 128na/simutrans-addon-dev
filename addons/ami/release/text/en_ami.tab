@@ -467,6 +467,10 @@ ami_road_depot
 Road depot (AMI)
 ami_road_expressway
 Expressway (AMI)
+ami_road_expressway_lane_back
+Expressway, one-lane strip, back side (looks only) (AMI)
+ami_road_expressway_lane_front
+Expressway, one-lane strip, front side (looks only) (AMI)
 ami_road_expressway_under
 Expressway (underground, tunnel only) (AMI)
 ami_road_expressway_base_back
