@@ -352,7 +352,7 @@ class _Plan:
                     out.append(q)
 
     def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None, isle=None, bleed=0.0,
-             deck=None, wall=None, overflow=0.0):
+             deck=None, wall=None, overflow=0.0, open_ends=False):
         """向き a（単位ベクトル。None なら (u, v) をそのまま (x, y) とする）のタイルへ、横位置を voff だけずらして
         （タイルの v = V - voff）、タイルの範囲で切り抜いて板にする。pave_mat が有れば路面の板も、accent_mat が有れば色の板も、
         wear_mat が有れば色の舗装の走行跡の板（色の板と同じ高さ）も作る。bleed > 0 なら、タイルの辺に届く路面の板の頂点を bleed だけ外へ
@@ -412,7 +412,7 @@ class _Plan:
                     if len(pts) < 3:
                         break
                 if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
-                    _prism(f"{tag}{i}", a, pts, m, z, ends=tag != "marking_wall")
+                    _prism(f"{tag}{i}", a, pts, m, z, ends=not (tag == "marking_wall" or open_ends))
 
 
 def _corner_patches(paves, voff, bleed):
@@ -1607,7 +1607,16 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
     snow_mat = snow() if (snow and kind in marking_kinds.SNOW_KINDS) else None
     slush_mats = [(d, f()) for d, f in (slush or ())] if snow_mat is not None else None
     deck_mats = [(z, f()) for z, f in deck] if deck else None
+    if deck_mats and kind in marking_kinds.EXPWY_PARTS:
+        # 床の側面の端は閉じず（open_ends）、切り口から見える内側の面（裏面）は描かない。隣のタイルの絵と続く所に、
+        # 切り口の板が重なって見えるのを避ける（#795）
+        for _z, _m in deck_mats:
+            _m.use_backface_culling = True
     wall_mat = wall() if wall else None
+    if wall_mat is not None and kind in marking_kinds.EXPWY_PARTS:
+        # 壁の端は閉じない（道を横切る面を作らない）。端の切り口から見える壁の内側の面（裏面）は描かない。隣のタイルの壁の絵と続く所に、
+        # 切り口の箱や板が重なって見えるのを避ける（#795）
+        wall_mat.use_backface_culling = True
     snow_step = WAY_FRONT_SNOW_ROWS if wall_mat else MARKING_ROWS  # 雪の絵の行のずらし
     seasons = (0, 1) if snow_mat is not None else (0,)
     cells = {}
@@ -1627,7 +1636,7 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
             plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats,
                       # T字（腕の 1 マス目）は、隣の列の絵にかからないよう出さない
                       bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS and rc not in MARKING_TEES) else 0.0, deck=deck_mats, wall=wall_mat,
-                      overflow=over)
+                      overflow=over, open_ends=kind in marking_kinds.EXPWY_PARTS)
             if slope:
                 for ob in list(bpy.context.scene.objects):
                     if ob.type == "MESH" and ob.name.startswith("marking"):
