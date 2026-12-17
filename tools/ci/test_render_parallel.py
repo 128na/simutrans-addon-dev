@@ -44,12 +44,31 @@ class RenderParallelPlaceTest(unittest.TestCase):
 
     def test_list_takes_no_targets_and_rendering_needs_targets(self):
         with tempfile.TemporaryDirectory() as d:
-            for extra, word in ((["--list", "target"], "--list"), ([], "--list")):
+            os.makedirs(os.path.join(d, "blender"))
+            open(os.path.join(d, "blender", "render.py"), "w").close()  # 入口が無いと、別の判定が先に 2 を返す
+            for extra, word in ((["--list", "target"], "対象を渡さずに使う"), ([], "1 つ以上渡す")):
                 cmd = [sys.executable, "-X", "utf8", SCRIPT, "--blender", sys.executable, *extra]
                 r = subprocess.run(cmd, cwd=d, capture_output=True, timeout=60)
                 self.assertEqual(r.returncode, 2, r.stderr.decode(errors="replace"))
                 self.assertIn(word, r.stderr.decode("utf-8", errors="replace"))
-            self.assertEqual(os.listdir(d), [])
+            self.assertEqual(os.listdir(d), ["blender"])
+
+    def test_list_targets_prints_the_names_the_entry_would_render(self):
+        """list_targets.py は、入口の run_targets を差し替えて名前を出す。sheetlib（bpy が要る）は代わりの物にする"""
+        lister = os.path.join(os.path.dirname(SCRIPT), "list_targets.py")
+        driver = ("import runpy, sys, types; sys.modules['sheetlib'] = types.ModuleType('sheetlib');"
+                  "sys.argv = ['blender', '--', sys.argv[2]]; runpy.run_path(%r, run_name='__main__')" % lister)
+        call = "import sys, sheetlib as R\n%sR.run_targets({'a': None, 'b': None}, ['a'])\nraise SystemExit('drawn')\n"
+        # 入口が `--` を足さなければ登録した全部、足せば（AMI の 256）その対象だけ
+        for added, want in (("", ["a", "b"]), ("sys.argv += ['--', 'b']\n", ["b"])):
+            with tempfile.TemporaryDirectory() as d:
+                entry = os.path.join(d, "render.py")
+                with open(entry, "w", encoding="utf8") as f:
+                    f.write(call % added)
+                r = subprocess.run([sys.executable, "-X", "utf8", "-c", driver, "-", entry], capture_output=True, timeout=60)
+                self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
+                self.assertEqual(r.stdout.decode().splitlines(),
+                                 ["[target] " + n for n in want])
 
     def test_list_fails_without_names_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as d:
