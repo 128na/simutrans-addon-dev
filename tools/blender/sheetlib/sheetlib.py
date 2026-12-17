@@ -1808,13 +1808,54 @@ def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0, open_top=False):
     return verts, faces
 
 
+def _emb_diag_solid(side, piece, top):
+    """斜めのセル（diag_sw・diag_ne。#801）: 半タイルの三角（斜辺はタイルの北西-南東の対角線）を 1 枚の平面で上に持つ塊（頂点, 面）。
+    本体は、曲がりが反対向きの曲がりに続くとき（北西-南東の階段）だけ斜めの絵を使う。sw と ne のタイルが交互に並び、
+    斜辺の側の辺が互いに 1 本の線で、反対側の頂点が 1 点でつながる斜面の帯になる。
+    高さの割合は、帯を横切る向きに 0〜1 で直線に変わる（s = (x + y) / TILE。斜辺で 0、sw の頂点で -1、ne の頂点で +1）:
+    front は北東の線が高い（sw は 1 + s、ne は s）、back は南西の線が高い（sw は -s、ne は 1 - s）。
+    つながる辺（sw は西・南、ne は北・東）には側面を作らず EMB_OVERLAP だけ延ばす（_emb_solid と同じ）。斜辺の側面は画面で縦の線になる"""
+    half, t = TILE / 2, TILE
+    if piece == "sw":
+        pts, exits = [(-half, half), (-half, -half), (half, -half)], "sw"   # 北西・南西・南東（上から見て反時計回り）
+        f = (lambda s: 1.0 + s) if side == "front" else (lambda s: -s)
+        hyp = 2   # 斜辺は点 2 → 点 0
+    else:
+        pts, exits = [(-half, half), (half, -half), (half, half)], "ne"    # 北西・南東・北東
+        f = (lambda s: s) if side == "front" else (lambda s: 1.0 - s)
+        hyp = 0   # 斜辺は点 0 → 点 1
+    verts, faces = [], []
+    for x, y in pts:
+        # 斜辺の両端は、斜辺の線に沿って隣の斜めのタイルへ延ばす（北西の端は北西へ、南東の端は南東へ）。_emb_solid の延ばし方だと、
+        # 斜辺の端が片方の脚の側へだけずれて斜辺が折れ、タイルの境で帯の縁に 1px の欠けが出た
+        dx = EMB_OVERLAP * ((x >= half - 1e-6 and "e" in exits) - (x <= -half + 1e-6 and "w" in exits))
+        dy = EMB_OVERLAP * ((y >= half - 1e-6 and "n" in exits) - (y <= -half + 1e-6 and "s" in exits))
+        if (x, y) == (-half, half):    # 北西の角
+            dx, dy = -EMB_OVERLAP, EMB_OVERLAP
+        elif (x, y) == (half, -half):  # 南東の角
+            dx, dy = EMB_OVERLAP, -EMB_OVERLAP
+        # 高さは延ばした後の位置で決める（平面がそのまま延びて、隣のタイルの平面と継ぎ目で一致する。元の点で決めて頂点だけ動かすと、
+        # 三角が傾いて継ぎ目に約 5% の段が出る。上は切らない（角が最大約 5% 高架の高さを超えるが持ち分で切られる）、下は地面で止める）
+        z = top * max(0.0, f((x + dx + y + dy) / t))
+        verts.append(Vector((x + dx, y + dy, z)))
+    faces.append((0, 1, 2))
+    bottom = -0.05
+    low = [Vector((p.x, p.y, bottom)) for p in verts]
+    a, b = hyp, (hyp + 1) % 3
+    if verts[a].z > 1e-6 or verts[b].z > 1e-6:
+        verts += low
+        faces.append((a + 3, b + 3, b, a))   # 斜辺の外向きの側面
+    return verts, faces
+
+
 def _emb_jobs():
-    """盛土のシートのセル: (行, 列) → (名前, 坂)。並びは橋脚のシートと同じ（曲がりは行 2 の列 0〜3 で、斜めの絵の代わりに曲がりの絵）"""
+    """盛土のシートのセル: (行, 列) → (名前, 坂)。並びは橋脚のシートと同じ（曲がりは行 2 の列 0〜3。斜めの絵 diag_sw・diag_ne は行 2 の列 5・6。nw・se の斜めのキーは曲がりのセルを指す）"""
     half = TILE / 2
     up = lambda n, g: (lambda x, y: n * H * g(x, y) / TILE)
     jobs = {(0, 2): ("ns", None), (0, 3): ("ew", None), (0, 5): ("s", None), (0, 6): ("w", None), (0, 7): ("n", None),
             (0, 8): ("e", None), (0, 9): ("single", None),
             (2, 0): ("corner_sw", None), (2, 1): ("corner_nw", None), (2, 2): ("corner_ne", None), (2, 3): ("corner_se", None),
+            (2, 5): ("diag_sw", None), (2, 6): ("diag_ne", None),   # 北西-南東の階段の斜めの絵（#801。北東-南西は曲がりのセルで連続する）
             (3, 5): ("nse", None), (3, 6): ("new", None), (3, 7): ("nsw", None), (3, 8): ("sew", None), (3, 9): ("nsew", None)}
     for n, base in ((1, 0), (2, 5)):
         pre = "up" if n == 1 else "up2_"
@@ -1846,9 +1887,9 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
                 if closed and not name.startswith("corner_"):
                     continue
                 clear_models()
-                ob = mesh_object("embankment", *_emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True,
-                                                           open_top=closed),
-                                 material(*EMBANKMENT_MAT))
+                geom = (_emb_diag_solid(side, name[len("diag_"):], top) if name.startswith("diag_") else
+                        _emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True, open_top=closed))
+                ob = mesh_object("embankment", *geom, material(*EMBANKMENT_MAT))
                 if slope:
                     apply_slope(ob, slope)
                 cells[(row0 + r, c)] = _pier_cell(f"{sheet}{tag}_{name}", slope)

@@ -80,6 +80,10 @@ def shape_of(key):
 def height(name, exits, side):
     """形の高さの割合（0 = 地面、1 = 2 段）の関数。x は東、y は北で、タイルは -0.5〜0.5"""
     hi_ns, hi_ew = ("w", "n") if side == "front" else ("e", "s")
+    if name.startswith("diag_"):   # 斜めの三角（#801）。s = x + y（斜辺で 0、sw の頂点で -1、ne の頂点で +1）。front は北東の線が高い、back は南西の線が高い
+        if name == "diag_sw":
+            return (lambda x, y: 1.0 + x + y) if side == "front" else (lambda x, y: -(x + y))
+        return (lambda x, y: x + y) if side == "front" else (lambda x, y: 1.0 - (x + y))
     if name.startswith("corner_"):
         c = name[-2:]
         inner = c == "se" if side == "front" else c != "se"   # 内の角: front は南東、back は北西・北東・南西
@@ -122,6 +126,8 @@ def expected(name, side, exits, slope_hi, slope_n):
     for i in range(n + 1):
         for j in range(n + 1):
             ex, ey = -0.5 + i / n, -0.5 + j / n   # 辺の元の点（高さはここで決める）
+            if (name == "diag_sw" and ex + ey > 1e-9) or (name == "diag_ne" and ex + ey < -1e-9):
+                continue   # 斜めの三角の外（斜辺の向こう側）
             x = lo["w"] if i == 0 else hi["e"] if i == n else ex
             y = lo["s"] if j == 0 else hi["n"] if j == n else ey
             sx = SCALE * (64 + 64 * (x + y))
@@ -233,8 +239,62 @@ def check_obj(o, side, src, sheets, cache, errors):
             if outside > MAX_BAD or missing > MAX_BAD:
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} が形 {spec[0]}（{side}）と合わない"
                               f"（期待の外に塗った画素 {outside}、期待の内側で塗られていない画素 {missing}）")
-    return checked
+    return checked + check_diagonals(o, side, src, sheets, cache, errors)
 
+
+# 斜めの絵（#801）: diagonal[sw]・[ne] は北西-南東の階段の曲がり sw・ne を 1 本の斜面の帯にする半タイルの三角のセル（行 2 の列 5・6。雪は 4 行下）。
+# diagonal[nw]・[se] は曲がりのセルと同じ（本体は斜めのタイルの絵の有無を季節の切り替えで確かめないので、キーが無いと絵が空になる）
+DIAG_CELLS = {"sw": 5, "nw": 1, "ne": 6, "se": 3}
+
+
+def check_diagonals(o, side, src, sheets, cache, errors):
+    """diagonal の 4 キー（夏・雪）を見る。割り当て（シート・行・列・オフセット・雪の行）、nw・se は曲がりと同じセルであること、
+    sw・ne は描いてあり、形（半タイルの三角を 1 枚の平面で。高さは front が北東の線、back が南西の線で高い）が期待と合うこと。
+    見た枚数を返す"""
+    checked = 0
+    for idx, col in DIAG_CELLS.items():
+        for season in (0, 1):
+            key = f"diagonal[{idx}][{season}]"
+            value = o["keys"].get(key)
+            cell = cell_of(value) if value else None
+            want = (o["name"], 2 + season * SNOW_ROWS, col)
+            if cell != want:
+                errors.append(f"{o['name']}: {key} が {value}（{fmt(want)} のはず。#801）")
+                continue
+            parts = value.split(",")
+            if len(parts) < 3 or (int(parts[1]), int(parts[2])) != OFFSET:
+                errors.append(f"{o['name']}: {key} のオフセットが {parts[1:]}（{OFFSET} のはず）")
+                continue
+            checked += 1
+            if idx in ("nw", "se"):
+                curve = o["keys"].get(f"image[{idx}][{season}]")
+                if curve != value:
+                    errors.append(f"{o['name']}: {key} が曲がりの image[{idx}][{season}]（{curve}）と違う（斜めの階段の nw・se は曲がりの絵のまま）")
+                continue
+            sheet = o["name"]
+            if sheet not in sheets:
+                path = os.path.join(src, sheet + ".png")
+                if not os.path.exists(path):
+                    errors.append(f"{o['name']}: {key} のシート {sheet}.png が無い")
+                    continue
+                sheets[sheet] = read_rows(path, read_rows(path, 1)[1])[2]
+            got, mean = painted(sheets[sheet], want[1], col, *CELL_OFFSET)
+            if not got:
+                errors.append(f"{o['name']}: {key} のセルが空（{fmt(want)}）")
+                continue
+            if not color_ok(mean, season):
+                what = "コンクリート（灰色）" if season == 0 else "雪"
+                errors.append(f"{o['name']}: {key} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
+            ck = (("diag_" + idx, idx, None, 0), side)
+            if ck not in cache:
+                exp = expected(f"diag_{idx}", side, idx, None, 0)
+                cache[ck] = (near(exp, TOL), inner(exp, TOL))
+            loose, core = cache[ck]
+            outside, missing = len(got - loose), len(core - got)
+            if outside > MAX_BAD or missing > MAX_BAD:
+                errors.append(f"{o['name']}: {key} のセル {fmt(cell)} が斜めの形（{side}）と合わない"
+                              f"（期待の外に塗った画素 {outside}、期待の内側で塗られていない画素 {missing}）")
+    return checked
 
 CLOSED_SUFFIX = "_closed"   # 閉じた斜め用の版の名前の接尾辞（blender/catalog.py の CLOSED_SUFFIX。ADR 0024）
 
@@ -248,6 +308,10 @@ def check_closed(closed, normal, side):
     curves = {f"image{idx}[{season}]" for idx in ("[sw]", "[nw]", "[ne]", "[se]") for season in (0, 1)}
     for key in sorted(set(nk) | set(ck)):
         if key in ("name", "icon", "cursor"):   # 版は自分のシートのアイコン・カーソルを持つ
+            continue
+        if key.startswith("diagonal["):   # 斜めの絵（#801）は通常の物だけが持つ。版が持つと、閉じた斜めの中心が曲がりの絵でなくなる
+            if key in ck:
+                errors.append(f"{own}: {key} がある（閉じた斜め用の版は斜めの絵を持たない。#801）")
             continue
         if key in curves:
             want = nk.get(key, "").replace(f"ami_embankment_{side}.", f"{own}.", 1)
