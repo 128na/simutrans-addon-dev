@@ -505,6 +505,9 @@ EMBANKMENT_SNOW_ROWS = sheet_rows.EMBANKMENT_SNOW_ROWS
 EMBANKMENT_OFFSET = f"{-64 * sheet_settings.SCALE},{-32 * sheet_settings.SCALE + 32 * sheet_settings.SCALE}"
 # 曲がり（image[sw] など）は行 2 の列 0〜3 の曲がりのセル。斜めの絵（diagonal）は持たない（本体は曲がりの絵を使い、斜めに敷くと角が並ぶ）
 EMBANKMENT_CURVES = {"[sw]": (2, 0), "[nw]": (2, 1), "[ne]": (2, 2), "[se]": (2, 3)}
+# 斜めの絵（diagonal[sw]・[ne]。#801）: 北西-南東の階段（曲がり sw と ne が交互）を 1 本の斜面の帯にする。通常の版だけが持つ（閉じた斜め用の版は持たない）。
+# 北東-南西の階段（nw・se）は曲がりの絵で連続するので、キーを書かず曲がりの絵のままにする（本体はキーが無い向きは曲がりの絵を使う）
+EMBANKMENT_DIAGONALS = {"[sw]": (2, 5), "[ne]": (2, 6)}
 
 
 def embankment_dat_text(name, sheet, curve_sheet=None):
@@ -521,7 +524,9 @@ def embankment_dat_text(name, sheet, curve_sheet=None):
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
             if key == "diagonal":
-                continue
+                if curve_sheet or idx not in EMBANKMENT_DIAGONALS:
+                    continue
+                row, col = EMBANKMENT_DIAGONALS[idx]
             src = sheet
             if key == "image" and idx in EMBANKMENT_CURVES:
                 row, col = EMBANKMENT_CURVES[idx]

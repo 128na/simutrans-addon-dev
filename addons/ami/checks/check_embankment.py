@@ -233,7 +233,50 @@ def check_obj(o, side, src, sheets, cache, errors):
             if outside > MAX_BAD or missing > MAX_BAD:
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} が形 {spec[0]}（{side}）と合わない"
                               f"（期待の外に塗った画素 {outside}、期待の内側で塗られていない画素 {missing}）")
-    return checked
+    return checked + check_diagonals(o, side, src, sheets, errors)
+
+
+# 斜めの絵（#801）: キーと、セル（行 2 の列 5・6。雪は 4 行下）。北西-南東の階段の曲がり sw・ne を 1 本の斜面の帯にする半タイルの三角
+DIAGONALS = {"sw": 5, "ne": 6}
+
+
+def check_diagonals(o, side, src, sheets, errors):
+    """diagonal[sw]・[ne] を見る: 通常の物と同じ割り当て（シート・行・列・オフセット・雪の行）で、描いてあり、
+    sw は菱形の左半分・ne は右半分に収まる（幅は半分 ± 許し）。形の細かい比べはしない（平面の高さは見た目で確かめた）"""
+    spans = {}
+    for idx, col in DIAGONALS.items():
+        for season in (0, 1):
+            key = f"diagonal[{idx}][{season}]"
+            value = o["keys"].get(key)
+            cell = cell_of(value) if value else None
+            want = (o["name"], 2 + season * SNOW_ROWS, col)
+            if cell != want:
+                errors.append(f"{o['name']}: {key} が {value}（{fmt(want)} のはず。#801）")
+                continue
+            parts = value.split(",")
+            if (int(parts[1]), int(parts[2])) != OFFSET:
+                errors.append(f"{o['name']}: {key} のオフセットが {parts[1:]}（{OFFSET} のはず）")
+                continue
+            sheet = o["name"]
+            if sheet not in sheets:
+                path = os.path.join(src, sheet + ".png")
+                sheets[sheet] = read_rows(path, read_rows(path, 1)[1])[2]
+            got, mean = painted(sheets[sheet], want[1], col, *CELL_OFFSET)
+            if not got:
+                errors.append(f"{o['name']}: {key} のセルが空（{fmt(want)}）")
+                continue
+            if not color_ok(mean, season):
+                errors.append(f"{o['name']}: {key} の平均の色 {tuple(round(v) for v in mean)} がコンクリート・雪の色でない")
+            xs = [x for x, _ in got]
+            spans[(idx, season)] = (min(xs), max(xs))
+            half = 64 * SCALE
+            if not (half - 8 * SCALE <= max(xs) - min(xs) + 1 <= half + 12 * SCALE):
+                errors.append(f"{o['name']}: {key} の絵の幅 {max(xs) - min(xs) + 1}px が菱形の半分（{half}px）でない")
+    for season in (0, 1):
+        a, b = spans.get(("sw", season)), spans.get(("ne", season))
+        if a and b and a[1] > b[0] + 2 * TOL:
+            errors.append(f"{o['name']}: diagonal[sw] が diagonal[ne] より右にある（sw は菱形の左半分、ne は右半分のはず）")
+    return 4
 
 
 CLOSED_SUFFIX = "_closed"   # 閉じた斜め用の版の名前の接尾辞（blender/catalog.py の CLOSED_SUFFIX。ADR 0024）
@@ -248,6 +291,10 @@ def check_closed(closed, normal, side):
     curves = {f"image{idx}[{season}]" for idx in ("[sw]", "[nw]", "[ne]", "[se]") for season in (0, 1)}
     for key in sorted(set(nk) | set(ck)):
         if key in ("name", "icon", "cursor"):   # 版は自分のシートのアイコン・カーソルを持つ
+            continue
+        if key.startswith("diagonal["):   # 斜めの絵（#801）は通常の物だけが持つ。版が持つと、閉じた斜めの中心が曲がりの絵でなくなる
+            if key in ck:
+                errors.append(f"{own}: {key} がある（閉じた斜め用の版は斜めの絵を持たない。#801）")
             continue
         if key in curves:
             want = nk.get(key, "").replace(f"ami_embankment_{side}.", f"{own}.", 1)
