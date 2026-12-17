@@ -208,6 +208,23 @@ imgdir=$(mktemp -d)
 )
 rm -rf "$imgdir"
 
+step "配る pak の読み込みの確認（ingame/beta_check.sh）が、敷く物の一覧を作れないとき・0 件のときに失敗にするか（python の代わりの関数で確かめる。ゲームは起動しない。#788）"
+igncr=()
+if bash -o igncr -c : 2> /dev/null; then igncr=(-o igncr); fi  # 手元の CRLF
+# PAKS は在るファイルなら何でもよい（python の代わりが読まない）。GAME_DIR を外すので、止め損ねてもゲームは起動しない
+beta_stops() {  # <python の代わりの中身> <出るはずの文言>
+  local out rc=0
+  out=$(cd "$AMI" && env -u GAME_DIR PORT=1 PAKS=ingame/beta_check.nut MCP_CLIENT="$AMI/check.sh" STUB="$1" \
+    bash -c 'python() { eval "$STUB"; }; export -f python; exec "$BASH" "$@"' _ "${igncr[@]}" ingame/beta_check.sh 2>&1) || rc=$?
+  # 文言を出しても先へ進むと、game_start が GAME_DIR の無さで落ちて 0 以外になるので、そこまで進んでいないことも見る
+  [ "$rc" != 0 ] && grep -qF "$2" <<< "$out" && ! grep -q 'GAME_DIR' <<< "$out" ||
+    { echo "beta_check.sh が止まらない（終了コード $rc、出るはずの文言: $2）: $out" >&2; exit 1; }
+}
+# 一覧の呼び出しだけが、一部を出して落ちる
+beta_stops 'case "$*" in *UNDERGROUND_WAYS*) ;; *) printf "ami_rail_ballast "; return 1 ;; esac' '敷く物の一覧を作る python が失敗した'
+beta_stops ':' '敷く物が 0 件'
+beta_stops 'case "$*" in *UNDERGROUND_WAYS*) return 1 ;; *) printf "ami_rail_ballast " ;; esac' '地下の way の一覧を作る python が失敗した'
+
 step "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）"
 "$PY" -X utf8 "$AMI/checks/check_embankment.py"
 

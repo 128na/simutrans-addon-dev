@@ -8,7 +8,7 @@
 # 旧描画位置の物（#26）は新と同じ橋・高架に載る way が混ざる（ADR 0011）ので、既定には入れず PAKS=dist/ami_rail_old.pak で別に確かめる。終わったらゲームを閉じて写しを消す。
 # 出力: 敷いた結果（先頭が ok なら全部敷けた）と、ゲームのログ（-log 1 -debug 3 の simu.log。work/beta_game/simu_<PORT>.log に残す）のうち、
 # 読んだ AMI の pak と、AMI の物の名前を含む警告・エラーの行（同じ物を二重に読むと「object way::<名前> is overlaid!」が出る）。
-# 全部敷けて警告が無ければ 0、どちらかが外れたら 1 で終わる
+# 全部敷けて警告が無ければ 0、どちらかが外れたら 1 で終わる。敷く物の一覧を作れないか 0 件なら、ゲームを起動せずに 1 で終わる（#788）
 PORT=${PORT:?PORT に MCP のポートを指定する}
 # 既定の PAKS は build.py の KINDS の全部（旧描画位置の ami_rail_old.pak を除く）。ラインナップが増えても build.py に追従する（#177）
 PAKS=${PAKS:-$(python -X utf8 -c "
@@ -24,13 +24,8 @@ source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M
 WORK="work/beta_game/$PORT"
 [ -n "$PAKS" ] || { echo "[beta] PAKS が空（既定の組み立てに失敗した）"; exit 1; }
 for p in $PAKS; do [ -f "$p" ] || { echo "[beta] $p が無い"; exit 1; }; done
-trap game_cleanup EXIT
-trap 'exit 130' INT TERM
-GAME_TAG=beta
-GAME_ARGS="${GAME_ARGS:-} -log 1 -debug 3"  # 警告と読み込みの行まで simu.log に出す
-game_start $PAKS || exit 1
-sleep 3
 
+# 一覧はゲームを起動する前に作る（python が落ちたときや敷く物が無いときに、空のまま ok にしない。#788）
 # 敷く物の一覧: [名前, obj, waytype, system_type, type, own_waytype]。PAKS の pak に入る物だけ（build.py の belongs。旧描画位置の物は ami_rail_old.pak だけに入る。#26）
 KEEP=" $(python -X utf8 -c "
 import os, sys
@@ -42,19 +37,28 @@ for path in check_lib.dat_files('src'):  # 提供用の dat は dat_files が除
     name = os.path.basename(path)[:-4]
     if any(build.belongs(p, name) for p in paks):
         print(name, end=' ')
-" $PAKS)"
+" $PAKS)" || { echo "[beta] 敷く物の一覧を作る python が失敗した"; exit 1; }
 ITEMS=$(for f in src/*.dat; do
   case $KEEP in *" $(basename "$f" .dat) "*) ;; *) continue ;; esac
   awk -F= 'tolower($1)=="obj"{o=$2} tolower($1)=="name"{n=$2} tolower($1)=="waytype"{w=$2} tolower($1)=="system_type"{s=$2} tolower($1)=="type"{t=$2} tolower($1)=="own_waytype"{ow=$2}
     END{gsub(/\r/,"",o); gsub(/\r/,"",n); gsub(/\r/,"",w); gsub(/\r/,"",s); gsub(/\r/,"",t); gsub(/\r/,"",ow); if (s=="") s=0; printf "[\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\"],", n, o, w, s, t, ow}' "$f"
 done | sed 's/,$//')
+[ -n "$ITEMS" ] || { echo "[beta] 敷く物が 0 件（PAKS と src/*.dat を確かめる: $PAKS）"; exit 1; }
 # 地下の way（#477）: 名前 → トンネルの名前（唯一の定義は blender/catalog.py の UNDERGROUND_WAYS）
 UNDERGROUND=$(python -X utf8 -c "
 import sys
 sys.path.insert(0, 'blender')
 import catalog
 print(', '.join('%s = \\\"%s\\\"' % kv for kv in catalog.UNDERGROUND_WAYS.items()), end='')
-")
+") || { echo "[beta] 地下の way の一覧を作る python が失敗した"; exit 1; }
+
+trap game_cleanup EXIT
+trap 'exit 130' INT TERM
+GAME_TAG=beta
+GAME_ARGS="${GAME_ARGS:-} -log 1 -debug 3"  # 警告と読み込みの行まで simu.log に出す
+game_start $PAKS || exit 1
+sleep 3
+
 SQ=$(nut_script "$NUT" "s/^local ITEMS = .*/local ITEMS = [$ITEMS];/" "s/^local UNDERGROUND = .*/local UNDERGROUND = {$UNDERGROUND};/" | guard_nut)
 RESULT=$(python -X utf8 -c "import json,sys; print(json.load(sys.stdin).get('result'))" <<< "$($M --timeout 300 --run-squirrel "$SQ")")
 echo "$RESULT"
