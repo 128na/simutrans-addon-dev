@@ -179,7 +179,7 @@ NO_DIAG = {catalog.CANAL_SCENIC}  # 斜めの絵（diagonal[...]）を書かな�
 NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC}  # 分岐の絵（image[nse1] など）を書かない way
 # 直線・坂・行き止まりだけの way（見た目だけ 1 車線の高速道路。#802）: ほかのキー（斜め・カーブ・T 字・十字・分岐）は書かない
 STRAIGHT_ONLY = set(catalog.LANE_ROADS)
-STRAIGHT_KEYS = {("image", i) for i in ("[ns]", "[ew]", "[s]", "[w]", "[n]", "[e]")} | {
+STRAIGHT_KEYS = {("image", i) for i in ("[ns]", "[ew]", "[s]", "[w]", "[n]", "[e]", "[-]")} | {  # [-] は dat_linter が必須とする。絵は描かない（空のセル）
     (k, f"[{d}]") for k in ("imageup", "imageup2") for d in (12, 9, 3, 6)}
 
 # ---------------------------------------------------------------- 橋脚の way（#18）
