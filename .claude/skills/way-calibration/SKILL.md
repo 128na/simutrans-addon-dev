@@ -24,7 +24,7 @@ description: 線路・道路などの way アドオンの描画位置とタイ�
 
 ## ツール（判定は `tools/blender/`、見本はアドオンの `ingame/`）
 
-下の表の `ingame/` のスクリプトは `addons/blender-poc/ingame/` にある。AMI の見本は `addons/ami/ingame/sample.nut` で、継ぎ目や坂の判定を AMI で回すときは、同じ形のスクリプトを AMI の名前で作る（`addons/blender-poc/` を直接使わない）。手本の場所は [refs-index.md](../../../docs/reference/refs-index.md)。
+下の表の `ingame/` のスクリプトは `addons/blender-poc/ingame/` にある（blender-poc は凍結していて直さない）。AMI の見本は `addons/ami/ingame/sample.nut` で、継ぎ目や坂の判定を AMI で回すときは、同じ形のスクリプトを AMI の名前で作る（`addons/blender-poc/` を直接使わない）。手本の場所は [refs-index.md](../../../docs/reference/refs-index.md)。
 
 | 段階 | ツール | 何を自動で出すか |
 |---|---|---|

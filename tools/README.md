@@ -2,7 +2,7 @@
 
 複数のアドオンが使う道具。今は Blender でシートを描く道具と、描いた絵・ゲームの画面を測る道具が `blender/` にある（[ADR 0004](../docs/adr/0004-shared-blender-tools.md)）。
 
-使うアドオン: [blender-poc](../addons/blender-poc/README.md)。AMI も使う（[ADR 0005](../docs/adr/0005-ami-render-tool-conventions.md)）。
+使うアドオン: AMI（[ADR 0005](../docs/adr/0005-ami-render-tool-conventions.md)）。[blender-poc](../addons/blender-poc/README.md) も使うが、凍結している（下の例で描いて `src/` が変わっても、コミットしない）。
 
 リポジトリの外（pak256）からも使う。外に出す口と、変えるときの決まりは [sheetlib-api.md](sheetlib-api.md)。
 
