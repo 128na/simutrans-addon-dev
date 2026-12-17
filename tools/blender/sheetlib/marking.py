@@ -1603,6 +1603,13 @@ def _tee(m, closed_edge):
     return draw
 
 
+def _culled(mat):
+    """裏面を描かない材質のコピー（共有の材質は道路・橋・壁のシートも使うので、直接は書き換えない。#795）"""
+    c = mat.copy()
+    c.use_backface_culling = True
+    return c
+
+
 def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None, deck=None,
                   wall=None):
     """多車線と交差点の路面表示の way のシート（4 行 × 10 列）。種類ごとの形 → 絵は marking_jobs。絵の無い形のセル
@@ -1628,13 +1635,12 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
     if deck_mats and kind in marking_kinds.EXPWY_PARTS:
         # 床の側面の端は閉じず（open_ends）、切り口から見える内側の面（裏面）は描かない。隣のタイルの絵と続く所に、
         # 切り口の板が重なって見えるのを避ける（#795）
-        for _z, _m in deck_mats:
-            _m.use_backface_culling = True
+        deck_mats = [(_z, _culled(_m)) for _z, _m in deck_mats]
     wall_mat = wall() if wall else None
     if wall_mat is not None and kind in marking_kinds.EXPWY_PARTS:
         # 壁の端は閉じない（道を横切る面を作らない）。端の切り口から見える壁の内側の面（裏面）は描かない。隣のタイルの壁の絵と続く所に、
         # 切り口の箱や板が重なって見えるのを避ける（#795）
-        wall_mat.use_backface_culling = True
+        wall_mat = _culled(wall_mat)
     snow_step = WAY_FRONT_SNOW_ROWS if wall_mat else MARKING_ROWS  # 雪の絵の行のずらし
     seasons = (0, 1) if snow_mat is not None else (0,)
     cells = {}
