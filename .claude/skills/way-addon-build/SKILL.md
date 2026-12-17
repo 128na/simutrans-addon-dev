@@ -1,6 +1,6 @@
 ---
 name: way-addon-build
-description: Simutrans の way 系アドオン（AMI・blender-poc の線路・道路・側壁・架線・高架・橋脚・橋・トンネル）を Blender のスクリプトで作る・直すときの作業手順。手本を refs の索引から引く、本体のソースで確かめる、確認用の色で見てからゲームで見る、どのファイルを直すか、確かめ方、サブエージェントへの任せ方。「AMI の次のステップを進めて」「高速線/道路/路面軌道を作りたい」「側壁を付けたい」「高架/橋/トンネルを作りたい」「back/center/front を作りたい」「基盤がはみ出す/すき間が出る」「壁に縦線が出る」「手前の絵（frontimage）を分けたい」「雪の絵を足したい」「分岐の絵 / switch 画像を作りたい」「新しい way アドオンを足したい」と言われたとき、addons/ami・addons/blender-poc の render・dat・ingame を直すときに使う。本体の描き方・dat のキー・持ち分などの決まりは docs/reference/way-addon.md、手本の場所は docs/reference/refs-index.md を読む。位置合わせ（つなぎ目のずれ）は way-calibration スキル。
+description: Simutrans の way 系アドオン（AMI の線路・道路・側壁・架線・高架・橋脚・橋・トンネル）を Blender のスクリプトで作る・直すときの作業手順。手本を refs の索引から引く、本体のソースで確かめる、確認用の色で見てからゲームで見る、どのファイルを直すか、確かめ方、サブエージェントへの任せ方。「AMI の次のステップを進めて」「高速線/道路/路面軌道を作りたい」「側壁を付けたい」「高架/橋/トンネルを作りたい」「back/center/front を作りたい」「基盤がはみ出す/すき間が出る」「壁に縦線が出る」「手前の絵（frontimage）を分けたい」「雪の絵を足したい」「分岐の絵 / switch 画像を作りたい」「新しい way アドオンを足したい」と言われたとき、addons/ami の render・dat・ingame を直すときに使う。本体の描き方・dat のキー・持ち分などの決まりは docs/reference/way-addon.md、手本の場所は docs/reference/refs-index.md を読む。位置合わせ（つなぎ目のずれ）は way-calibration スキル。
 ---
 
 # way アドオンを作る・直す手順（Blender のスクリプト）
@@ -64,7 +64,7 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 - AMI の軌道の種類を足すときは、`catalog.py` の `TRACKS`、`render.py` の `TRACK_SETTINGS`（部品と材質は上のキーで渡す）、`ami_dat.py` の `VALUES` に足す。共有の壁・架線・橋脚は足さない。旧描画位置の版（`OLD_TRACKS`。`TRACK_SETTINGS` が新の設定から導き、壁・架線・橋脚も旧用が別にある）も要るので、`TRACKS` に足したら `OLD_TRACKS` の分も増える（ADR 0011）。waytype が `track` でない軌道（狭軌）は `TRACKS` に入れず別に持つ（[AMI の「狭軌の作り」](../../../addons/ami/docs/objects/narrow.md)）
 - 部品を足すときは、乗る基準面を選ぶ。部品ごとに位置を足し引きしない
 - 寸法・色は名前の付いた定数にする（ADR 0005）
-- 共通部分を直したら、既存のアドオンのシートが変わらないことを確かめる
+- 共通部分を直したら、既存のアドオン（凍結した blender-poc は除く）のシートが変わらないことを確かめる
 - 描き直しは `python -X utf8 ../../tools/blender/render_parallel.py [--jobs 16] <対象>...`。ログは `work/render_<対象>.log`。ほかの作業者と同時に描いても、Blender の数は共有の描画の枠（`SHEET_SLOTS`）を超えない（`tools/README.md` の「描画が遅いとき」）
 - Boolean は `sheetlib` の `boolean()` を使う（`tools/README.md` の「描画が遅いとき」）
 
@@ -104,12 +104,11 @@ description: Simutrans の way 系アドオン（AMI・blender-poc の線路・�
 | 一部のセルだけ試す | `SHEET_ONLY=ew,nse,diag_nw` を付けて描く。シートは `work/only/` に書かれ、`src/` は変わらない |
 | 既存の絵が変わらない | `git status` の `src/` の差分と `tools/blender/sheet_diff.py` |
 | 描画の道具を直して絵が変わらない（AMI） | 基準はコミット済みの PNG にせず、変更前のコードで描いた絵にする（コミット済みの絵が今の描画とずれていることがある）。`origin/main` の別の worktree で、直す作業と並べて描いておくと待ちが減る（同じ worktree で作るなら、新しい版を一時のコミットで退避し、変更前に戻して描き、新しい版に戻して描く）。描いた後は `icons.py`（全部）まで流してから比べる（[AMI の「ビルド」](../../../addons/ami/README.md#ビルド)）。全シートの比較は `sheet_diff.py` を `xargs -P8` で 1 組ずつ回す（約 1.5 分）。「出力が変わらない」ことを確かめるときは、`src/`・`src256/` のシートはバイトで比べてよい。`work/`・`work256/` の中間の PNG は日時などのメタ情報が入ってバイトでは一致しないので、画素（`sheet_diff.py`）で比べる。変更前後 × 128・256 の 4 本は並べずに順に流す（並べると描画の枠を取り合う）。一部の対象だけを描き直して比べるときも、引数なしの `icons.py` まで流す（流さないと、アイコンとカーソルの札だけが食い違う）。比べた後は `src/` を戻す |
-| `tools/blender/sheetlib` を直した（blender-poc） | AMI だけでなく blender-poc のシートも描き直し（[blender-poc の「ビルド」](../../../addons/blender-poc/README.md#ビルド)）、`git status` と `sheet_diff.py` で差分を見る。描き直し忘れた絵は、後の別の直しの差に混ざる（#260 の後の 4 枚が #399 で出た） |
+| `tools/blender/sheetlib` を直した（blender-poc） | 何もしない。[blender-poc](../../../addons/blender-poc/README.md) は凍結しているので、シートを描き直さない（#774） |
 | 描く対象の集まりの前後（AMI） | 名前の一覧は `render_parallel.py --list`（描かない。[tools の「使い方」](../../../tools/README.md#使い方)） |
 | `tools/blender/sheetlib` の共通の部分か `canal.py`・`canal_crossing.py`・`depot.py` を直した（運河） | AMI は運河の物を配らないので、AMI の全対象が同じでも運河の絵は変わりうる。[運河の絵の描き比べ](../../../tools/sheetlib-api.md#運河の絵の描き比べ)も流す |
 | ゲームでの前後（AMI） | 撮影の手順を自分で作らず、`ingame/before_after.sh` を使う（見本の全区画をまとめて撮るのは `ingame/sample_parallel.sh`。モノレールと 256 も同じ道具。[AMI の「導入と検証」](../../../addons/ami/README.md#導入と検証)）。前の pak は `git worktree add <一時の場所> <前のコミット>` で別の worktree を作ってビルドし（使い終えたら `git worktree remove`）、`before_after.sh` の `PAKDIR_BEFORE` か `sample_parallel.sh` の `PAK=` で渡す。拡大の切り抜きは座標で決める（差分から位置を探すと片方が外れる）。隠れて見えにくい差は、並べるときに出る違う画素の数（`OUT/pairs/diff.tsv`）で確かめる。車両を待つ場面は `WAIT_NUT`。`game.sh` の既定の地図（`flat_1024_left_3`）と `before_after.sh` のカタログ（`ami_catalog`）は敷いてある場所が違うので、流用するときは地図を確かめる |
 | AMI の全体 | README の「導入と検証」の順に `blender/ami_dat.py`・`build.py`・`ingame/sample_check.sh`・`ingame/sample_capture.sh`。全区画をまとめて撮るだけなら `ingame/sample_parallel.sh`（8 台） |
-| blender-poc の全体 | README の手順と `addons/blender-poc/ingame/` の各スクリプト |
 | シート全体の欠陥の候補 | `tools/blender/sheet_audit.py`（参照先の空セル、端の切れ、小さな穴と点、つないだときのすき間）。同じ作りの軌道は `--compare` で塗りの範囲を比べる |
 | 画面の細い暗い縦の筋（前後の比べ） | `tools/blender/screen_lines.py`（[使い方](../../../tools/README.md#ゲームの画面を測る道具筋を拾う描いたコマを数える)） |
 | 画面の筋やはみ出しを、どのコマが描いたか | `tools/blender/screen_cells.py`（[使い方](../../../tools/README.md#ゲームの画面を測る道具筋を拾う描いたコマを数える)） |
