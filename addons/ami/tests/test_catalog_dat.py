@@ -275,6 +275,21 @@ class DatTest(unittest.TestCase):
                     self.assertIn(side + part, keys)
                 self.assertEqual([k for k in keys if k.startswith(other)], [])
 
+    def test_expressway_lane_strips(self):
+        # 見た目だけ 1 車線の高速道路（#802）: 値は元の高速道路と同じ。直線・坂・行き止まりのキーだけを持ち、斜め・カーブ・T 字・十字・分岐は書かない。
+        # 分岐の追加画像の提供用の物（__ex_donor）も作らない
+        base = catalog.ROAD_EXPRESSWAY.way
+        self.assertEqual(sorted(catalog.LANE_ROADS), [base + "_lane_back", base + "_lane_front"])
+        for name in catalog.LANE_ROADS:
+            with self.subTest(name=name):
+                for key in ("cost", "maintenance", "topspeed", "waytype", "intro_year"):
+                    self.assertEqual(self.dats[name][key], self.dats[base][key])
+                images = {k[:-3] for k in self.dats[name] if k.endswith("[0]")}
+                self.assertEqual(images, {"image[ns]", "image[ew]", "image[s]", "image[w]", "image[n]", "image[e]", "image[-]"}
+                                 | {f"{k}[{d}]" for k in ("imageup", "imageup2") for d in (12, 9, 3, 6)})
+                self.assertNotIn(name + ami_dat.DONOR_SUFFIX, self.dats)
+        self.assertNotIn(base + "_lane_front_base_single", self.dats)
+
     def test_old_values_equal_new(self):
         for t in catalog.OLD_TRACKS:
             self.assert_costs(t.way, t.way[:-len("_old")], 1)
