@@ -65,12 +65,16 @@ ami_crossing_rail_slab_road_trunk
 高速線（スラブ軌道）と幹線道路の踏切（AMI）
 ami_embankment_back
 盛土（奥）（AMI）
+ami_embankment_back_closed
+盛土（奥・閉じた斜め用）（AMI）
 ami_embankment_building
 盛土の建物（法面）（AMI）
 ami_embankment_building_corner
 盛土の建物（角）（AMI）
 ami_embankment_front
 盛土（手前）（AMI）
+ami_embankment_front_closed
+盛土（手前・閉じた斜め用）（AMI）
 ami_maglev_beam
 常電導リニア（AMI）
 ami_maglev_beam_elev_back

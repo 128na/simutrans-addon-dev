@@ -288,6 +288,10 @@ SIDEWALK = "ami_sidewalk"  # 歩道の way（道路の隣のタイルに敷く�
 # 盛土の way（#123。ADR 0008 の景観 6）: 高架の脇の地面に敷く法面の楔。front は法面が手前（南・東）、back は奥（北・西）を向く
 EMBANKMENT_SIDES = ("front", "back")
 EMBANKMENTS = {f"{PREFIX}embankment_{_s}": _s for _s in EMBANKMENT_SIDES}
+# 閉じた斜め用の版（#800。ADR 0024）: 名前は通常の物に CLOSED_SUFFIX を付ける。絵は通常の物のシートを指し、曲がり（内の角）のセルだけを
+# 平らな面の無い絵に替える（小さなシート <名前>.png）。名前 → 通常の物の名前
+CLOSED_SUFFIX = "_closed"
+EMBANKMENTS_CLOSED = {f"{_n}{CLOSED_SUFFIX}": _n for _n in EMBANKMENTS}
 # 盛土の建物の版（#372。ADR 0018）: type=cur の 1 タイルの建物。名前 → 種類（straight = 4 辺のどれかを向く法面、corner = 台の外の角）。
 # 4 向きずつ（layout 0〜3）に分けるのは、建物の layout が 8 だと地図の回転で向きが崩れるため
 EMBANKMENT_BUILDINGS = {f"{PREFIX}embankment_building": "straight", f"{PREFIX}embankment_building_corner": "corner"}

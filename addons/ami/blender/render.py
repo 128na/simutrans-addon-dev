@@ -1223,6 +1223,10 @@ _emb_skin = lambda season: {R.EMBANKMENT_MAT[0]: lambda: R.lattice_concrete_mate
 for _name, _side in catalog.EMBANKMENTS.items():
     SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
                                                              snow_skin=_emb_skin("snow")))(_name, _side)
+# 閉じた斜め用の版（#800）: 曲がりのセルだけを、高い辺の高さの平らな面を作らずに描く小さなシート。ほかのセルは通常のシートを dat が指す
+for _name, _base in catalog.EMBANKMENTS_CLOSED.items():
+    SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
+                                                             snow_skin=_emb_skin("snow"), closed=True))(_name, catalog.EMBANKMENTS[_base])
 
 # 盛土の建物の版（#372）: 盛土の way と同じ楔と法枠の材質（sheetlib の embankment_building_sheet）
 # 高さ 0 の面は描かず（地面が見える）、隣との境で面を少し外へ延ばす（境の線を消す。持ち分の外は切られる。#373）

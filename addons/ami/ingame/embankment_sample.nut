@@ -94,6 +94,16 @@ function lay(ox, oy) {
   // D
   s += r("D front", stair(fd, 56, 1, 4));
   s += r("D back", stair(bd, 57, 0, 4));
+  // C: 閉じた斜め用の版（#800）。曲がり 2 本が 1 タイルを分け合う形（中心 (72 + 10 * k, 9 + 8 * o)。脚は 2 タイル）。
+  //   k: 0 front/front、1 back/back、2 A=front B=back、3 A=back B=front。o: 0 は西南と北東（sw+ne）、1 は西北と東南（nw+se）
+  local cf = way_desc_x("ami_embankment_front_closed"), cb = way_desc_x("ami_embankment_back_closed");
+  if (!cf.is_valid() || !cb.is_valid()) return "closed desc=[missing]\n";
+  local cc = [[cf, cf], [cb, cb], [cf, cb], [cb, cf]];
+  local ls = [[[-2, 0, 0, 0], [0, 0, 0, 2], [2, 0, 0, 0], [0, 0, 0, -2]], [[-2, 0, 0, 0], [0, 0, 0, -2], [2, 0, 0, 0], [0, 0, 0, 2]]];
+  foreach (k, cd in cc) foreach (o, legs in ls) foreach (i, l in legs) {
+    local d = i < 2 ? cd[0] : cd[1], px = 72 + 10 * k, py = 9 + 8 * o;
+    s += r("C" + k + o, way(d, px + l[0], py + l[1], px + l[2], py + l[3]));
+  }
   // X
   s += r("X pier", way(pd, 34, 9, 40, 9));
   s += r("X front", way(fd, 37, 7, 37, 11));
