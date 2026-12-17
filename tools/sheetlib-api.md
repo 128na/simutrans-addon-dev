@@ -92,6 +92,30 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 
 分けて流すときは `--shard 1/n` … `--shard n/n` と `--cross` を 1 本ずつ流す。全部の終了コードが 0 なら 1 本の流しが 0 のときで、出るエラーの行の合計も 1 本のときと同じ（行は重ならない）。`--cross` は全部のアイコンの上の行を読むので、`--shard` 1 本より重い。
 
+## 運河の絵の描き比べ
+
+AMI は運河の物を配らないので、AMI の全対象の描き比べは運河の絵を見ない（#680・#781）。`tools/blender/sheetlib/` の共通の部分、`depot.py`、`canal.py`、`canal_crossing.py` を直したら、pak256 の道具で運河・船の車庫・水路の踏切を前後で描き、比べる。pak256 の checkout には何も書かず、写しの中で描く。
+
+下は Git Bash で、直した AMI の作業ツリーの直下で流す。`$P256` は pak256 の場所、`$T` は空の作業用フォルダ（リポジトリの外）。「前」は直す前のコミット、「後」は直しをコミットした版（未コミットの直しは `git stash create` の出力でもよい。stash の一覧は変えないが、未追跡のファイルは入らないので、ファイルを足した直しはコミットする）。全体を `( set -e; … )` で囲み、途中の描画が失敗したら比べない（失敗した物は「前」の絵が残り、差が無いように見える）。
+
+```bash
+( set -e
+cp -r "$P256"/tools "$P256"/infra "$P256"/objects "$P256"/config "$T"/
+NAMES=$(cd "$T"/infra && ls -d */*canal* | sed 's|.*/||')
+[ -n "$NAMES" ]   # 空だと ami_way.py は全部を描く
+echo "AMI_COMMIT=$(git rev-parse <前のコミット>)" > "$T"/infra/ami.env
+python -X utf8 "$T"/tools/ami_way.py render --force --ami-repo "$PWD" $NAMES
+cp -r "$T"/infra "$T"/infra-before
+echo "AMI_COMMIT=$(git rev-parse <後のコミット>)" > "$T"/infra/ami.env
+python -X utf8 "$T"/tools/ami_way.py render --force --ami-repo "$PWD" $NAMES
+diff -rq -x ami.env "$T"/infra-before "$T"/infra && echo "運河の絵と dat は同じ"   # 違いが出たら変わった
+)
+```
+
+- 同じ版を 2 回描くと差は出ない（2026-12-17、`pak256_canal` など 5 個）。踏切の `*.road_cells.txt`（写した下の絵の控え）は、下の絵が変わると一緒に変わる。
+- 違ったシートは Blender で `tools/blender/sheet_diff.py` を流して画素を見る（`"$SHEET_BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/sheet_diff.py -- "$T"/infra-before/<種類>/<名前>/<名前>.png "$T"/infra/<種類>/<名前>/<名前>.png`。透過の範囲が同じで色だけの違いは `ALL=1` で出る。256px ごとに数えるので、pak256 の 512px のセルは行・列を 2 で割る）。変えてよい違いかを判断し、変わるなら PR の「pak256 への影響」に書く。
+- 「前」が pak256 の道具と合わずに失敗するときは、直しより前から合っていない（pak256 は AMI の版を固定している）。失敗の文を PR に書き、pak256 の `infra/ami.env` の版を「前」にして原因を切り分ける。
+
 ## 口でない所の差し替え
 
 pak256 が中の物を差し替えている所。ここに挙げた中の名前は口にしない。
