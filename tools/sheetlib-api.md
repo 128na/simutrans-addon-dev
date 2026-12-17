@@ -102,6 +102,7 @@ AMI は運河の物を配らないので、AMI の全対象の描き比べは運
 ( set -e
 cp -r "$P256"/tools "$P256"/infra "$P256"/objects "$P256"/config "$T"/
 NAMES=$(cd "$T"/infra && ls -d */*canal* | sed 's|.*/||')
+[ -n "$NAMES" ]   # 空だと ami_way.py は全部を描く
 echo "AMI_COMMIT=$(git rev-parse <前のコミット>)" > "$T"/infra/ami.env
 python -X utf8 "$T"/tools/ami_way.py render --force --ami-repo "$PWD" $NAMES
 cp -r "$T"/infra "$T"/infra-before
