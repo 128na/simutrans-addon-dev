@@ -176,6 +176,8 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
         # 路側線を引かない（#552）。残すのは中央線（"center"・"cdash"・"cdash_wide"）・車線の境（"lane"）・停止線（"stop"）で、
         # ほか（印の無い実線と "dash" の口の点線）は路側線
         lines = [line for line in lines if line[2:] and line[2] != "dash"]
+    if prof.get("strip"):
+        hw = ROAD_HW * prof["strip"]["edge"] / EDGE_LINE  # 路肩の雪の抜き幅は、路側線の位置に比例させる（帯は通常の道路の半分の幅）
     tile = RoadTile(paths, lines, corners or (), size if isinstance(size, tuple) else (size, size), hw, curb_w, wear_paths or ())
     # 車線の倍率: 斜め（scale が 1 でない）は直線の 1/√2（タイルの辺で直線の車線と同じ点を通る）
     widths = {"road": scale, "lane": 1.0 if scale == 1.0 else DIAG_EDGE}
@@ -195,6 +197,8 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
     obs = assemble(ROAD_PARTS + tuple(prof.get("parts", ())), paths, datums, slope, clip, widths, div, main, ends,
                    skin=skin, tile=tile, half=half, half_over=half_over, paved=paved,
                    **({} if tall_pad is None else {"tall_pad": tall_pad}))
+    if prof.get("strip"):
+        obs = _cut_to_strip(obs, paths[0], prof["strip"], slope)
     if wear_paths is not None and "weathering" in groups:
         # 斜めの直線の走行跡（WearPath.diag）は、斜めのセルと同じ幅の倍率で別に組む
         straight_w = [p for p in wear_paths if not getattr(p, "diag", False)]
@@ -227,6 +231,75 @@ ROAD_BASE_DROP = 0.05
 ELL_RUT_RADIUS = 3.5  # 生活道路の L 字のカーブの轍の、角の丸めの半径（#682）
 
 
+SNOW_EDGE_H = 0.0125  # 雪の板（路肩の雪 snowbank・まだらの雪 slush）の上面の高さ（road_parts の SNOW_LAYERS の下面 + 厚みの最大）
+SNOW_EDGE_W = 0.15    # 帯の外の縁で、雪の板の切り口を斜めにする幅（_cut_to_strip）
+STRIP_CELLS = ("ns", "ew", "s", "w", "n", "e", "up12", "up9", "up3", "up6", "up2_12", "up2_9", "up2_3", "up2_6")
+
+
+def strip_jobs(jobs, strip, half):
+    """road_sheet のセルの一覧から、片側 1 車線の帯（prof["strip"]。side・half・edge）で描くセルだけを残し、経路を帯の中心へ寄せる。
+    帯の端と路側線の位置は、寄せた経路からの距離（half・edge）。front は手前（カメラ NEAR_AXIS の +x・-y の側）、back は奥の側へ寄せる。
+    南北の向きは横が x（+u が東）、東西の向きは横が y（+u が南）。残さない側の路面は build_road が切る（_cut_to_strip）"""
+    sgn = {"front": 1, "back": -1}[strip["side"]]
+    shift = half - strip["half"]
+    full = {job[0]: job[1][0] for job in jobs.values() if job[0] in ("ns", "ew")}
+    out = {}
+    for pos, job in jobs.items():
+        name, paths, _lines, slope = job[:4]
+        if name not in STRIP_CELLS:
+            continue
+        # 行き止まり（s・w・n・e）は、夏の絵が直線と同じ（タイルいっぱいの帯）なので、雪の板の削りも直線と同じ経路にする（半分の経路だと、
+        # 経路の先の雪の板が帯の外にずれた黒い塊になる）
+        p = full["ns" if name in ("s", "n") else "ew"] if name in ("s", "w", "n", "e") else paths[0]
+        off = Vector((sgn * shift, 0.0)) if abs(p[0].x - p[-1].x) < 1e-6 else Vector((0.0, -sgn * shift))
+        moved = [v + off for v in p]
+        out[pos] = (name, [moved], [(moved, -strip["edge"]), (moved, strip["edge"])], slope)
+    return out
+
+
+def _cut_to_strip(obs, path, strip, slope=None):
+    """道路の部品（板・白線）から、帯（path の中心から横に half）の外を削る。残るのは帯の中だけ。slope（坂のセル）があれば、型の頂点も同じ坂で傾ける
+    （雪の板の切り口の斜面が、傾いた板の上面に合うように）"""
+    ns = abs(path[0].x - path[-1].x) < 1e-6
+    c = path[0].x if ns else path[0].y
+    h, big = strip["half"], 20.0
+
+    def prism(sign, slant):
+        """帯の外（横に h より外）の型。slant があれば、板の切り口を幅 slant の斜面にする（薄い雪の板の切り口の縦の面が、
+        手前の辺で影の色の点線に見えるため。斜面なら上を向いて明るく見える。板の高さは SNOW_EDGE_H 以下）"""
+        w, H = slant, SNOW_EDGE_H
+        poly = [(h, big), (h + big, big), (h + big, -big), (h + w, -big), (h + w, 0.0), (h, H)] if slant else \
+            [(h, big), (h + big, big), (h + big, -big), (h, -big)]  # 高さも大きく取る（坂のセルは板が傾いて高い所にある）
+        # 断面を、タイルの外（±big）と辺の上（±TILE/2）の 4 つに置く。坂の高さはタイルの外で辺の高さのまま平ら（apply_slope）なので、
+        # 辺の上に断面があれば、型の面が板と同じ折れ方になる
+        stations = (-big, -TILE / 2, TILE / 2, big)
+        verts = []
+        for end in stations:
+            for u, z in poly:
+                lat = c + sign * u
+                x, y = (lat, end) if ns else (end, lat)
+                cx, cy = max(-TILE / 2, min(TILE / 2, x)), max(-TILE / 2, min(TILE / 2, y))
+                verts.append(Vector((x, y, z + (slope(cx, cy) if slope else 0.0))))
+        n = len(poly)
+        faces = [tuple(range(n)), tuple(range(len(stations) * n - 1, (len(stations) - 1) * n - 1, -1))]
+        for k in range(len(stations) - 1):
+            faces += [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for i in range(n)]
+        cut = mesh_object("stripcut", verts, faces, material(*_M_BASE))
+        recalc_normals(cut)
+        return cut
+    cutters = {(sign, slant): prism(sign, slant) for sign in (1, -1) for slant in (0.0, SNOW_EDGE_W)}
+    for ob in list(obs):
+        slant = SNOW_EDGE_W if ob.get("pname", "") in ("slush0", "slush1", "slush2", "snowbank") else 0.0
+        for sign in (1, -1):
+            boolean(ob, cutters[(sign, slant)], use_self=False)
+        if not ob.data.polygons:
+            obs.remove(ob)
+            bpy.data.objects.remove(ob, do_unlink=True)
+    for cut in cutters.values():
+        bpy.data.objects.remove(cut, do_unlink=True)
+    return obs
+
+
 def road_sheet(style="street"):
     """道路のシート（中身は _road_sheet）。描くあいだだけ、描き分けの "mat_skin"（無くてよい）で材質を名前で差し替える（core の named_materials）"""
     check_profile_keys()
@@ -248,6 +321,8 @@ def _road_sheet(style="street"):
         （nsew1 は南北が優先、nsew2 は東西が優先。下の priority_lines）。無ければ、nsew1 は南北の中央線と点線、nsew2 は線なし
     open_cross: 真なら通常の十字（nsew）を、交差点の中に白線を通さない開いた十字にする
         （どちらも優先道路に見せない）。無ければ、東西の中央線と両側の点線（高速道路の十字の作り）
+    strip: 片側 1 車線の帯の道路（AMI #802）。{side: "front"|"back", half: 帯の半幅, edge: 路側線の位置（帯の中心から）}。直線・坂・行き止まりのセルだけを
+        描き（strip_jobs）、経路を帯の中心へ寄せ、帯の外の路面と雪の板を削る（_cut_to_strip）。走行跡は描かない。斜め・カーブ・分岐・十字は描かない
     open_tee: 真なら通常の T字を、開いた十字と同じ見た目にする（交差点の中の線は枝の無い側の実線だけ。open_cross が要る。#525）
     corner_arcs: 真なら分岐の絵（T字・十字・1・2・優先道路の十字）で、隣り合う腕の路側線を角で円弧（EDGE_CORNER_R）でつなぐ
     switch_diag: 真なら switch_ruts の轍の枝を、カーブでなく斜めの直線にする（線路の diag_curves と同じ。高速道路だけ。#205）
@@ -641,6 +716,9 @@ def _road_sheet(style="street"):
         jobs = {k_: v for k_, v in jobs.items() if v[0] in prof["only"]}
         diag = {}
         curve_cells = {}
+    if prof.get("strip"):
+        # 片側 1 車線の帯の版（AMI #802）: 直線・坂・行き止まりのセルだけ、帯を中心から片側へ寄せて描く（斜め・カーブ・分岐・十字は描かない）
+        jobs, diag, curve_cells = strip_jobs(jobs, prof["strip"], half), {}, {}
     if wall_only:
         # 壁の way-object は分岐の絵を持たない（壁は通常の T字・十字と同じ）
         jobs = {k_: v for k_, v in jobs.items() if k_[1] < 10}
@@ -806,7 +884,7 @@ def _road_sheet(style="street"):
             clear_models()
             # 壁を way-object に分ける版の坂: 壁をタイルの外へ長めに残す（track_sheet と同じ。坂の上がった側の端で壁の最後の列が欠ける）
             obs = build_road(paths, lines, slope, corners=rest[0] if rest else (), ends=name in ("s", "w", "n", "e"),
-                             wear_paths=wear.get(name, wear.get(_junction(name))),
+                             wear_paths=[] if prof.get("strip") else wear.get(name, wear.get(_junction(name))),  # 帯の道路は走行跡なし（#802）
                              tall_pad=SLOPE_WALL_PAD if wall_sheet and slope else None, **kw)
             shoot(pos, row0, cn(name), name, paths, slope, obs)
 
@@ -836,7 +914,7 @@ def _road_sheet(style="street"):
             path = next(p for n, p in diag.values() if n == d_name)
             obs = build_diag(d_name, path, cut_half=False)
             shoot(pos, row0, cn(name), d_name, [path], None, obs)
-        if walls or ONLY:  # SHEET_ONLY のときは斜めのセルを描かない（diag が空）ので、斜めを使う近い斜めも描かない
+        if walls or ONLY or prof.get("strip"):  # SHEET_ONLY のときは斜めのセルを描かない（diag が空）ので、斜めを使う近い斜めも描かない（帯の道路も斜めを描かない）
             # 側壁の版は近い斜めの絵を持たない（線路と同じ。本体が分け合うタイルに 2 本の way を置き、back と front を組み合わせられる）
             continue
         # 近い斜め（diagonal[close1]・[close2]）: 1 タイル空けて並べた斜め 2 本が分け合う十字のタイル。

@@ -220,6 +220,8 @@ ami_road_expressway_elev_back expwy way 360 - elev 後 360後
 ami_road_expressway_elev_center expwy way 360 - elev 中 360中
 ami_road_expressway_elev_front expwy way 360 - elev 前 360前
 ami_road_expressway_elev_single expwy way 360 - elev 単 360単
+ami_road_expressway_lane_back expwy way 360 - - 後 360後
+ami_road_expressway_lane_front expwy way 360 - - 前 360前
 ami_road_expressway_tunnel expwy tunnel 360 - tunnel - 360
 ami_road_expressway_under expwy way 360 - tunnel - 360
 ami_road_expressway_under_tunnel expwy tunnel 360 - tunnel 地 360

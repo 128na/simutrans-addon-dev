@@ -1048,6 +1048,15 @@ SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(
 _road_target = lambda key: lambda: R.road_sheet(key)
 for _r in catalog.ROADS:
     SHEETS[_r.way] = _road_target(_r.key)
+# 見た目だけ片側 1 車線の道路（#802）: 高速道路の路面・白線の作りのまま、帯を手前（front）か奥（back）の端へ寄せる。直線・坂・行き止まりだけ
+# 1 車線の幅は通常の道路と同じ（路側線から中央の車線境界まで EDGE_LINE = 3.37。2 本の路側線の間は 3.37）。路側線の外の路肩も通常の道路と同じ（タイルの端まで 5 - 3.37 = 1.63）
+LANE_STRIP = dict(half=R.EDGE_LINE / 2 + (R.TILE / 2 - R.EDGE_LINE), edge=R.EDGE_LINE / 2)
+for _side in ("front", "back"):
+    _lane = f"ami_road_expressway_lane_{_side}"
+    R.ROAD_PROFILES[_lane] = dict(R.ROAD_PROFILES[catalog.ROAD_EXPRESSWAY.key], sheet=_lane, prefix=_lane + "_", groups=("body", "marking"),
+                                  strip=dict(LANE_STRIP, side=_side), curve=None, switches=False, ex_switches=False, switch_ruts=False,
+                                  priority_cross=False, open_cross=False, corner_arcs=False, switch_diag=False, center=None)
+    SHEETS[_lane] = _road_target(_lane)
 # 多車線と交差点の路面表示の way（#187。ADR 0012）: 一般道路に重ねて敷く白線と路面の way（sheetlib の marking_sheet）。
 # 路面は一般道路のアスファルトと同じ材質（MARKING_PAVING。幹線道路の路面にそろえた一般道路と同じ。走行跡は描かない。#665・判断 427）
 MARKING_LABEL = "M"  # 描画のアイコンの文字（ゲームのアイコンは icons.py が書き直す）

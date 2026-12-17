@@ -471,6 +471,10 @@ ami_road_depot
 道路の車庫（AMI）
 ami_road_expressway
 高速道路（AMI）
+ami_road_expressway_lane_back
+高速道路・1 車線の奥側（見た目だけ）（AMI）
+ami_road_expressway_lane_front
+高速道路・1 車線の手前側（見た目だけ）（AMI）
 ami_road_expressway_under
 高速道路（地下用・トンネル専用）（AMI）
 ami_road_expressway_base_back

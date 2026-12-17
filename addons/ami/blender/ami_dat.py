@@ -96,6 +96,7 @@ VALUES = {
 }
 # 地下の道路（#478）: 値は元の道路と同じ
 VALUES.update({_w: dict(VALUES[_r.way]) for _w, _r in catalog.UNDERGROUND_ROADS.items()})
+VALUES.update({_w: dict(VALUES[_r.way]) for _w, _r in catalog.LANE_ROADS.items()})  # 見た目だけ 1 車線（#802）: 元の高速道路と同じ値
 # リニア（#371）。値はユーザーの判断 75（案 a）: 速さは iss と同じ 1200 km/h、費用・維持費は高速線（40000・800）の 1.5 倍（iss の 500000・10000 は
 # AMI の値から離れすぎるので寄せた）。超電導・常電導・チューブ式で同じ。版・高架は下で写す
 MAGLEV_VALUES = dict(waytype="maglev_track", speed=1200, cost=60000, maintenance=1200, intro_year=1900)
@@ -176,6 +177,10 @@ for _n in (*catalog.MAGLEV_GUIDEWAY_ELEVS, *catalog.MAGLEV_TUBE_ELEVS,
 # （運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は docs/reference/way-addon.md の 9.2）
 NO_DIAG = {catalog.CANAL_SCENIC}  # 斜めの絵（diagonal[...]）を書かない way。景観の運河（#217）は、斜めを L 字のカーブのジグザグにする（iss と同じ）
 NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC}  # 分岐の絵（image[nse1] など）を書かない way
+# 直線・坂・行き止まりだけの way（見た目だけ 1 車線の高速道路。#802）: ほかのキー（斜め・カーブ・T 字・十字・分岐）は書かない
+STRAIGHT_ONLY = set(catalog.LANE_ROADS)
+STRAIGHT_KEYS = {("image", i) for i in ("[ns]", "[ew]", "[s]", "[w]", "[n]", "[e]", "[-]")} | {  # [-] は dat_linter が必須とする。絵は描かない（空のセル）
+    (k, f"[{d}]") for k in ("imageup", "imageup2") for d in (12, 9, 3, 6)}
 
 # ---------------------------------------------------------------- 橋脚の way（#18）
 # 高架の真下の地面のタイルに敷く。waytype は tram_track（iss と同じ。ユーザーの決定、2026-11-18。docs/objects/rail.md の「高架と橋脚の作り」）。
@@ -242,7 +247,7 @@ TRAM_CATENARY_VALUES = dict(CATENARY_VALUES, topspeed=500)
 # ---------------------------------------------------------------- 分岐の追加画像を継ぎ足す物（#57）
 # 線路（線路・基盤・高架の版）・路面軌道・道路（通常・基盤・高架の版）の way: 本体（OTRP v64）が Y字分岐・三方分岐で ex 画像を自動で選ぶのは
 # track_wt（tram を含む）と road_wt（9.4。v64 は way の種類を問わず同じ決めで選ぶ。道路は #210 でゲームで確かめた）。モノレール・運河は入れない
-EX_WAYS = [_n for _n in BUILT if VALUES[_n]["waytype"] in ("track", "tram_track", "road")]
+EX_WAYS = [_n for _n in BUILT if VALUES[_n]["waytype"] in ("track", "tram_track", "road") and _n not in catalog.LANE_ROADS]  # 見た目だけ 1 車線（#802）は分岐の絵を持たない
 # 架線つきの壁の way-object（twin を除く）: トロリ線を Y字・三方分岐の走行面に合わせた絵を持つ（壁だけの版は絵が T字・十字と同じなので持たない）。
 # 本体（obj/wayobj.cc）は、way-object の 26 番の絵があると、隣のタイルの way-object の向きから way と同じ条件で ex 画像を選ぶ。
 # 分岐の絵（16 番）が無いとその処理に入らないので、1・2 の 10 枚は T字・十字と同じセルを指す
@@ -387,6 +392,8 @@ def dat_text(name, sheet, donor=False, front=None):
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
             if name in NO_CLOSE and idx.startswith("[close"):
+                continue
+            if name in STRAIGHT_ONLY and (key, idx) not in STRAIGHT_KEYS:
                 continue
             if name in NO_DIAG and key == "diagonal":
                 continue
