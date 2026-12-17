@@ -10,7 +10,9 @@
 色 road 96,132,196 40,64,120
 色 tram 214,160,0 140,92,0
 ami_embankment_back tram embankment 盛 - - 後 盛後
+ami_embankment_back_closed tram embankment 盛 - - - 盛
 ami_embankment_front tram embankment 盛 - - 前 盛前
+ami_embankment_front_closed tram embankment 盛 - - - 盛
 ami_maglev_beam maglev way 1200 - - - 1200
 ami_maglev_beam_elev_back maglev way 1200 - elev 後 1200後
 ami_maglev_beam_elev_center maglev way 1200 - elev 中 1200中
