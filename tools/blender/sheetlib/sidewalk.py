@@ -37,7 +37,10 @@ PAVING_TH = 0.02         # 敷石の厚み（道路の歩道の paving と同じ
 # 2 段の坂（急坂）は階段にする（#679）。段の数は STAIR_STEPS。1 段の坂は斜面のまま（iss の歩道と同じ）。
 # 試しの案（両脇の壁・1 段の坂も階段）は、ユーザーが「階段のみ」を選んだので入れていない。
 STAIR_STEPS = {"up2": 8}
-STAIR_SINK = 0.05        # 踏面の箱を斜面の板の中へ食い込ませる量
+# 高架の歩道の行き止まり（片側だけつながる）のセルは、端を閉じず直線と同じに描く（#799）。地上の坂（階段）の上端へ高架をつなぐと、
+# 坂と高架の向きがつながらず（build_way で敷くと坂は片側・高架は反対側だけ）、高架の端のタイルが行き止まりの絵になって、縁石の帯が床を横切って見えた
+ELEV_END_OPEN = {"s": "ns", "n": "ns", "w": "ew", "e": "ew"}
+STAIR_SINK = 0.05       # 踏面の箱を斜面の板の中へ食い込ませる量
 STAIR_AXIS = {"12": (0, 1), "9": (-1, 0), "3": (0, -1), "6": (1, 0)}  # 坂の名前 → 上がる向き。t = ax*x + ay*y + TILE/2 が 0（低い辺）〜TILE（高い辺）
 # 持ち分を上へ広げる行数。板の上面は地面より SIDEWALK_H 高く、奥の辺（北・西）の縁石の上面の帯が地面の菱形より上に出る
 SIDEWALK_RISE = 3 * SCALE
@@ -135,7 +138,8 @@ def _stair_treads(exits, curb, paving, stair):
         w, e = -_side_extent(exits, "w", inset), _side_extent(exits, "e", inset)
         s, nn = -_side_extent(exits, "s", inset), _side_extent(exits, "n", inset)
         for k in range(n):
-            ta, tb = k * TILE / n + shrink, (k + 1) * TILE / n - shrink
+            # 最上段の高い側の端は、次のタイル（高架の床など）へ続くので縮めない（縮めると縁石の色の細い線が床との境に横切って見えた。#799）
+            ta, tb = k * TILE / n + shrink, (k + 1) * TILE / n - (shrink if k < n - 1 else 0.0)
             lo, hi = (ta - half, tb - half) if (ax + ay) > 0 else (half - tb, half - ta)
             x0, x1, y0, y1 = w, e, s, nn
             if ax:
@@ -155,7 +159,10 @@ def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None):
     paving = make_material(snow_mat if snow else paving_mat, "paving")
     drop = _s.ROAD_BASE_DROP
     if stair:
-        _slab(exits, 0.0, -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
+        # 斜面の板は、高い側の端をタイルの縁で止める。延ばすと板が坂のまま上へ続き、最上段の先の持ち分の余り（SIDEWALK_RISE）に
+        # 縁石の色の線として覗く（高架の床との境を横切る線。#799）。低い側は隣のタイルへ続くので延ばす
+        high = {(0, 1): "n", (0, -1): "s", (1, 0): "e", (-1, 0): "w"}[stair[0]]
+        _slab(exits.replace(high, ""), 0.0, -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
         _stair_treads(exits, curb, paving, stair)
         return
     _slab(exits, 0.0, -drop if elevated else -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
@@ -196,6 +203,8 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
         for is_snow, dr in ((False, 0), (True, SIDEWALK_SNOW_ROWS)):
             for (r, c), (name, exits, slope) in _jobs().items():
                 cname = f"{sheet}_{'snow_' if is_snow else ''}{name}"
+                if elevated and name in ELEV_END_OPEN:
+                    exits = ELEV_END_OPEN[name]
                 cells[(r + dr, c)] = _cell(cname, exits, slope, is_snow, paving, snow, elevated, name)
         clear_models()
         _build("ns", None, False, paving, snow, elevated)
