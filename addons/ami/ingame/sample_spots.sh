@@ -1,4 +1,5 @@
 # sample_capture.sh と sample_parallel.sh が読む、撮る区画の一覧。SPOTS を渡すとそれだけ撮る
+# 撮影の中心の y は、敷く区画の中心の y に +4 する（例: 盛土の斜め D は y 0〜5 の区画で中心 3 なので D:58:7）
 # 名前:区画の原点からの x:y（sample.nut の区画）
 #   H0〜H7 は分岐の自動選択の 8 通り（nse2・nse1・nsw2・nsw1・new2・new1・sew2・sew1 の順。sample.nut の AUTO）
 #   S・B・C・F は基盤の版の single・back・center・front の区画（AFC・B・DE と、分岐 H0）。W1〜W3 は区画 W（y=150〜）
@@ -86,8 +87,8 @@ for v in LO:0 GE:14 EX:28 ST:42; do
   SIDEWALK_SPOTS="$SIDEWALK_SPOTS ${n}_R:6:$((6 + dy)) ${n}_Q:16:$((5 + dy)) ${n}_S:22:$((7 + dy)) ${n}_T:27:$((7 + dy)) ${n}_D:34:$((7 + dy)) ${n}_X:44:$((6 + dy))"
 done
 # 盛土の見本（ingame/embankment_sample.nut。区画の原点は温暖側・降雪側の原点の 4 南）: A 線路の高架（東西）、B 線路の高架（南北）、R 道路の高架、
-#   M 台の輪、P 窪みの輪、S 坂、T 急坂、D 斜め、X 橋脚と同じタイル
-EMBANKMENT_SPOTS="A:8:8 B:20:9 R:8:14 M:28:7 P:36:7 S:45:8 T:51:8 D:58:7 X:37:13 C00:72:13 C01:72:21 C10:82:13 C11:82:21 C20:92:13 C21:92:21 C30:102:13 C31:102:21 N00:72:29 N01:72:37 N10:82:29 N11:82:37 N20:92:29 N21:92:37 N30:102:29 N31:102:37"
+#   M 台の輪、P 窪みの輪、S 坂、T 急坂、D 斜め（北西-南東）、E 斜め（北東-南西）、X 橋脚と同じタイル
+EMBANKMENT_SPOTS="A:8:8 B:20:9 R:8:14 M:28:7 P:36:7 S:45:8 T:51:8 D:58:7 E:66:7 X:37:13 C00:72:13 C01:72:21 C10:82:13 C11:82:21 C20:92:13 C21:92:21 C30:102:13 C31:102:21 N00:72:29 N01:72:37 N10:82:29 N11:82:37 N20:92:29 N21:92:37 N30:102:29 N31:102:37"
 # 上の C は閉じた斜め用の版 ami_embankment_*_closed（#800）。C<k><o>: k は 0 front/front・1 back/back・2 A=front B=back・3 A=back B=front、o は 0 が西南と北東・1 が西北と東南
 # 盛土を路面軌道の道路・跨座式モノレールに重ねる見本（ingame/embankment_tram_sample.nut。#565。区画の原点は原点の 4 南）: Q 直線（上が盛土つき、下が無し）、W 斜め、M 跨座式モノレール
 EMBANKMENT_TRAM_SPOTS="Q:7:8 W:22:8 M:9:16"

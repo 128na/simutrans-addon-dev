@@ -10,7 +10,8 @@
 //   M 台の輪: (26,1)-(30,5) の外周。北・西の辺に back、南・東の辺に front（後に敷く。北東・南西の角は front の外の角になる）
 //   P 窪みの輪: (34,1)-(38,5) の外周。北・西の辺に front、南・東の辺に back（後に敷く。北東・南西の角は back の内の角になる）
 //   S 坂: (45,·) の南北の高架と、両脇 (44,·) に back、(46,·) に front。(·,4) を 1 段上げた坂。T は急坂（2 段。(50〜52,·)）
-//   D 斜め: (56,1) から南東への階段の front と、その北東 (57,0) からの階段の back
+//   D 斜め: (56,1) から南東への階段の front と、その北東 (57,0) からの階段の back（北西-南東。diagonal の絵で連続した斜面。#801）
+//   E 斜め: (68,1) から南西への階段の front と、その北西 (67,0) からの階段の back（北東-南西。曲がりの絵のままで連続。#801）
 //   X 橋脚と同じタイル: 東西の橋脚 ami_pier_rail (34,9)-(40,9) を、南北の front (37,7)-(37,11) が横切る
 local FRONT = "ami_embankment_front";
 local BACK = "ami_embankment_back";
@@ -43,6 +44,16 @@ function lay(ox, oy) {
   local wt = fd.get_waytype();
   local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local way = function(d, x0, y0, x1, y1) { return command_x.build_way(pl, c(x0, y0), c(x1, y1), d, true); };
+  local stair2 = function(d, x, y, n) {
+    local e = null;
+    for (local k = 0; k < n; k++) {
+      local a = way(d, x - k, y + k, x - k, y + k + 1);
+      local b = way(d, x - k, y + k + 1, x - k - 1, y + k + 1);
+      if (a != null) e = a;
+      if (b != null) e = b;
+    }
+    return e;
+  };
   local elev = function(d, w, x0, y0, x1, y1) {
     local e = command_x.build_way(pl, c(x0, y0), c(x1, y1), d, true);
     if (e != null) return e;
@@ -94,6 +105,9 @@ function lay(ox, oy) {
   // D
   s += r("D front", stair(fd, 56, 1, 4));
   s += r("D back", stair(bd, 57, 0, 4));
+  // E: 北東-南西の斜め（#801）。(68,1) から南西への階段の front と、その北西 (67,0) からの階段の back（D の左右反転）
+  s += r("E front", stair2(fd, 68, 1, 4));
+  s += r("E back", stair2(bd, 67, 0, 4));
   // C: 閉じた斜め用の版（#800）。曲がり 2 本が 1 タイルを分け合う形（中心 (72 + 10 * k, 9 + 8 * o)。脚は 2 タイル）。
   //   k: 0 front/front、1 back/back、2 A=front B=back、3 A=back B=front。o: 0 は西南と北東（sw+ne）、1 は西北と東南（nw+se）
   local cf = way_desc_x("ami_embankment_front_closed"), cb = way_desc_x("ami_embankment_back_closed");
