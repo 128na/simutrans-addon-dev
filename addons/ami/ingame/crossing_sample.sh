@@ -12,6 +12,7 @@
 #   PORT=47500 CAPTURE=closed OUT=work/crossing/shots bash ingame/crossing_sample.sh  … 列車が踏切の 1〜3 タイル手前に近づいてきたら撮る（閉じた絵。
 #                                                         撮った物は飛ばすので流し直せる。WAIT 秒で打ち切る）
 #   COMPOSE=1 OUT=work/crossing/shots bash ingame/crossing_sample.sh                  … 撮った画面を切り出し、気候・線・開閉ごとの格子に並べる
+#                                                         （Blender が無い・作れない格子があれば終了コード 1。Blender の出力は <OUT>/../compose.log）
 #   JUDGE=1 OUT=work/crossing/shots bash ingame/crossing_sample.sh                    … 撮った画面に AMI の踏切の絵が出ているかを判定する
 #                                                         （ingame/crossing_judge.py。AMI どうしの組は全部 AMI、区画 M は MIXED_EXPECT のとおりか。
 #                                                         違う物か撮っていない物があれば終了コード 1）
@@ -59,19 +60,26 @@ fi
 
 if [ "$COMPOSE" = 1 ]; then
   OUT=${OUT:-work/crossing/shots}
-  BLENDER=${BLENDER:-${SHEET_BLENDER:-blender}}
+  B=${BLENDER:-${SHEET_BLENDER:-blender}}
+  # [ -x ] はフォルダ（アドオンの blender/）も通すので使わない（#764）
+  command -v "$B" > /dev/null 2>&1 || { echo "[compose] Blender が見つからない: $B（BLENDER か SHEET_BLENDER で渡す）"; exit 1; }
+  [ -d "$OUT" ] || { echo "[compose] 撮った画面のフォルダが無い: $OUT"; exit 1; }
+  source "$(dirname "$0")/blender_lib.sh"
+  LOG="$OUT/../compose.log"
+  : > "$LOG"
+  rc=0
   for o in $ORIGINS; do
     clim=${o%%:*}
     for line in H V; do
       for st in open closed; do
         files=()
         for k in $(seq 0 $((N - 1))); do files+=("$OUT/${clim}_${line}_${k}_${st}.png"); done
-        "$BLENDER" -b --factory-startup --python ../../tools/blender/grid.py -- "$OUT/../grid_${clim}_${line}_${st}.png" "$CROP" "$(count TRACKS)" "${files[@]}" \
-          > /dev/null 2>&1 && echo "[compose] $OUT/../grid_${clim}_${line}_${st}.png"
+        g="$OUT/../grid_${clim}_${line}_${st}.png"
+        blender_image "$g" "$LOG" --python ../../tools/blender/grid.py -- "$g" "$CROP" "$(count TRACKS)" "${files[@]}" || rc=1
       done
     done
   done
-  exit 0
+  exit $rc
 fi
 
 PORT=${PORT:?PORT を指定する}

@@ -7,6 +7,7 @@
 #                                                         ゲームを起動した子のシェルが管を持ったままになり、ゲームを閉じるまで終わらない）
 #   PORT=47200 CAPTURE=1 OUT=work/curve94/shots bash ingame/curve_base_study.sh  … 輪の角ごとに撮る（<組>_<敷き方>_<角>.png）
 #   COMPOSE=1 OUT=work/curve94/shots bash ingame/curve_base_study.sh             … 撮った画面を角ごとの格子（<OUT>/../grid_<角>.png）に並べる
+#                                                         （Blender が無い・作れない画像があれば終了コード 1。Blender の出力は <OUT>/../compose.log）
 #   PORT=47200 STOP=1 bash ingame/curve_base_study.sh                           … 閉じて写しを消す
 # SETS・LAYOUTS の名前と順は curve_base_study.nut の SETS・LAYOUTS と合わせる
 SETS="iss ami ami+wall ami+cat"
@@ -17,20 +18,25 @@ OX=150; OY=20; LDX=12; SDY=12
 if [ "$COMPOSE" = 1 ]; then
   # 格子は行が SETS の順、列が LAYOUTS の順。画面（704x536）の上のツールバーと下の状態行を切る
   OUT=${OUT:-work/curve94/shots}
-  BLENDER=${BLENDER:-${SHEET_BLENDER:-blender}}
+  B=${BLENDER:-${SHEET_BLENDER:-blender}}
+  # [ -x ] はフォルダ（アドオンの blender/）も通すので使わない（#764）
+  command -v "$B" > /dev/null 2>&1 || { echo "[compose] Blender が見つからない: $B（BLENDER か SHEET_BLENDER で渡す）"; exit 1; }
+  [ -d "$OUT" ] || { echo "[compose] 撮った画面のフォルダが無い: $OUT"; exit 1; }
+  source "$(dirname "$0")/blender_lib.sh"
+  LOG="$OUT/../compose.log"
+  : > "$LOG"
+  rc=0
   for spot in $CORNERS; do
     name=${spot%%:*}
     files=()
     for s in $SETS; do for l in $LAYOUTS; do files+=("$OUT/${s/+/_}_${l}_${name}.png"); done; done
-    "$BLENDER" -b --factory-startup --python ../../tools/blender/grid.py -- "$OUT/../grid_$name.png" 0,40,704,536 3 "${files[@]}" > /dev/null 2>&1 \
-      && echo "[compose] $OUT/../grid_$name.png"
+    blender_image "$OUT/../grid_$name.png" "$LOG" --python ../../tools/blender/grid.py -- "$OUT/../grid_$name.png" 0,40,704,536 3 "${files[@]}" || rc=1
   done
   # R の壁の角を 4 倍に。左から 右の角の外・内、左の角の外・内（点は CAPTURE の画面での角のタイルの位置。紫の点が中心）
-  "$BLENDER" -b --factory-startup --python ../../tools/blender/zoom.py -- "$OUT/ami_wall_R_right.png" "$OUT/../zoom_right.png" 60 4 281,352 156,342 > /dev/null 2>&1
-  "$BLENDER" -b --factory-startup --python ../../tools/blender/zoom.py -- "$OUT/ami_wall_R_left.png" "$OUT/../zoom_left.png" 60 4 326,360 456,360 > /dev/null 2>&1
-  "$BLENDER" -b --factory-startup --python ../../tools/blender/hcat.py -- "$OUT/../wall_zoom.png" "$OUT/../zoom_right.png" "$OUT/../zoom_left.png" > /dev/null 2>&1 \
-    && echo "[compose] $OUT/../wall_zoom.png"
-  exit 0
+  blender_image "$OUT/../zoom_right.png" "$LOG" --python ../../tools/blender/zoom.py -- "$OUT/ami_wall_R_right.png" "$OUT/../zoom_right.png" 60 4 281,352 156,342 || rc=1
+  blender_image "$OUT/../zoom_left.png" "$LOG" --python ../../tools/blender/zoom.py -- "$OUT/ami_wall_R_left.png" "$OUT/../zoom_left.png" 60 4 326,360 456,360 || rc=1
+  blender_image "$OUT/../wall_zoom.png" "$LOG" --python ../../tools/blender/hcat.py -- "$OUT/../wall_zoom.png" "$OUT/../zoom_right.png" "$OUT/../zoom_left.png" || rc=1
+  exit $rc
 fi
 
 PORT=${PORT:?PORT を指定する}
