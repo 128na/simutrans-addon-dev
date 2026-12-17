@@ -11,7 +11,7 @@
 - 模様: 帯を横切る明るさの断面（レール・白線・縁石）を両側で比べ、いちばん合うずらし量
 合否: 草 0、|中心のずれ| <= TOL_CENTER（両側の縁が測れて、幅の差が TOL_WIDTH 以下のときだけ。縁がタイルの角まで届く道・曲がりは片側しか測れないので参考。坂と平地の継ぎ目も、坂の帯が広く測れるので参考）、|模様のずれ| <= TOL_PATTERN（相関が弱いときと、曲がりのタイルの継ぎ目は模様を判定しない）。
 曲がりの絵は帯を横切る線が曲がった先の帯にもかかるので、相手より 8px 以上外まで続く縁は比べず、もう片方の縁だけで中心のずれを出す。
-曲がりの継ぎ目で、片側の縁が突き当たり（40px）まで続いたときは、草を数える窓を反対側の縁と同じ幅にする（RUNAWAY。#790）。
+曲がりの継ぎ目で、窓の一方が RUNAWAY（30px。縁の値に GRASS_MARGIN を引いた後の値）を超えた（両側の縁が突き当たりの 40px まで続いた）ときは、草を数える窓を反対側と同じ幅にする（模様の比べには使わない。#790）。
 SEAM_CONTROLS=画面1.png,画面2.png（任意）: 同じ形を、このアドオンの道だけ・相手の道だけで敷いて撮った対照の画面。継ぎ目の草のうち、対照でも草の画素は
 その絵の縁の形（幅の差・相手の土台の角）で、混ぜたせいの隙間ではないので数えない。どの対照でも草でない画素（混ぜたときだけ草になる）が残れば NG。
 出力.png は継ぎ目ごとに拡大して並べた画像（目で確かめる用。中心の紫の点が継ぎ目の点。草は黄、対照でも草なら橙）。
@@ -161,6 +161,9 @@ def main():
     game = load(shot).astype(int)
     # 対照の画面: 同じ形を、このアドオンの道だけ・相手の道だけで敷いて撮った画面（ingame/seam_slope_check.sh の PURE）。カンマ区切り
     controls = [load(c).astype(int) for c in os.environ.get("SEAM_CONTROLS", "").split(",") if c]
+    for c in controls:  # 大きさが違う対照は、画素が対応せず黙って誤るので止める
+        if c.shape != game.shape:
+            raise SystemExit(f"[seam] 対照の画面の大きさが違う: {c.shape} と {game.shape}")
     tiles = {}
     for line in open(tiles_path, encoding="utf8"):
         p = line.split()
@@ -289,6 +292,7 @@ def main():
         slope_mix = bool(a.slope) != bool(b.slope)
         judge_center = width is not None and abs(width) <= TOL_WIDTH and not slope_mix
         lo, hi = max(ba[0], bb[0]) + GRASS_MARGIN, min(ba[1], bb[1]) - GRASS_MARGIN
+        lo0, hi0 = lo, hi  # 模様は縮める前の窓で比べる（影響を草の判定だけにする）
         # 両側とも同じ向きの縁が突き当たりまで続いたとき（斜めの継ぎ目で、相手の広い土台の角まで測れた）は、反対側の縁と同じ幅の中だけを数える。
         # 窓が土台の外の草（帯の中心から 20px 以上先）まで広がるのを防ぐ（#790）
         if is_bend(a) or is_bend(b):
@@ -310,7 +314,7 @@ def main():
                 if 0 <= x < W and 0 <= y < H and is_grass(game[y, x]):
                     grass.add((x, y))
         # 模様は帯の縁から 4px 内側だけで比べる（縁はタイルの角で切られて、絵がずれても動かない）
-        ps = pattern_shift(ba[2], bb[2], int(lo) + 2, int(hi) - 2)
+        ps = pattern_shift(ba[2], bb[2], int(lo0) + 2, int(hi0) - 2)
         # 対照の画面（SEAM_CONTROLS）で同じ画素が草なら、その絵の縁の形で、混ぜたせいの隙間ではない。数えない（#790）
         explained = {q for q in grass if any(is_grass(c[q[1], q[0]]) for c in controls)}
         grass_left = grass - explained

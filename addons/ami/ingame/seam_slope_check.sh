@@ -38,12 +38,21 @@ if [ -n "$TRACKS_LIST" ]; then  # 見本の TRACKS（線路の種類）と REF�
 fi
 # 対照の撮影（#790）: PURE=mine でこのアドオンの道だけ、PURE=ref で相手の道だけを同じ形に敷いて撮る（判定はしない）。
 # その OUT を、本番の判定に CONTROL_DIRS="<mine の OUT> <ref の OUT>" で渡すと、対照でも草の画素（絵の縁の形）を継ぎ目の草に数えない
+# （CONTROL_DIRS・OUT に空白・カンマを含むパスは使えない）
 case ${PURE:-} in
   mine) exprs+=('s/out += seam(name, ref, w,/out += seam(name, w, w,/') ;;
   ref) exprs+=('s/out += seam(name, ref, w,/out += seam(name, ref, ref,/') ;;
   '') ;;
   *) echo "[seam] PURE は mine か ref"; exit 1 ;;
 esac
+if [ -n "${PURE:-}" ]; then
+  # 本番の OUT（既定）と別にする。置き換える行が見本に無いと、混ぜた敷き方のまま「対照」になるので止める
+  [ "$OUT" != work/seam_slope ] || { echo "[seam] PURE のときは OUT を本番と別にする"; exit 1; }
+  grep -q 'out += seam(name, ref, w,' "$NUT" || { echo "[seam] $NUT に置き換える行（out += seam(name, ref, w,）が無い"; exit 1; }
+fi
+for d in ${CONTROL_DIRS:-}; do
+  [ "$d" != "$OUT" ] || { echo "[seam] CONTROL_DIRS に OUT と同じ場所は使えない（撮り直しで対照が消える）: $d"; exit 1; }
+done
 SCRIPT=$(nut_script "$NUT" "${exprs[@]}" | guard_nut)
 r=$($M --run-squirrel "$SCRIPT" --timeout 300 2>&1)
 case $r in *'"result":"'*) ;; *) echo "[seam] 見本を敷けない: ${r:0:400}"; exit 1 ;; esac
