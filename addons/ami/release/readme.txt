@@ -91,7 +91,7 @@ OTRP v64 以降は、先に設定「prohibit one tile way」のチェックを�
   guide/junction6x6t.png   6 車線どうしの T 字路（甲・乙・央・入・中・出・心・印・閉・右・枝・岐）
   guide/junction6x4t.png   6 車線の通りと 4 車線の枝の T 字路（甲・乙・央・線・入・中・出・心・印・閉・右・枝）
   guide/junction4x6t.png   4 車線の通りと 6 車線の枝の T 字路（線・甲・乙・央・入・中・出・心・印・閉・右・直・枝・岐）
-  guide/roundabout.png     ラウンドアバウト（環・無）
+  guide/roundabout.png     ラウンドアバウト（環・乙）
   guide/expwy_diverge.png  高速道路の分岐（分・岐）
   guide/expwy_merge.png    高速道路の合流（合・流）
   guide/expwy_elevated.png 高架の高速道路の分岐と合流（分・岐・合・流・床）

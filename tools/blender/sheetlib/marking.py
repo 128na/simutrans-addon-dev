@@ -1393,13 +1393,14 @@ def _ra_extras(ra, snow_mat, slush, isle):
 
 # 腕の無い辺（#794）: 辺のタイルは直線（腕のある辺は T字）。直線の絵は南北・東西の 2 つだけなので、辺 4 つを 2 物に分ける。
 # 物ごとの (南北の直線の辺, 東西の直線の辺) の、輪の中心からのずれ（輪の中心はつながる向きの反対の側）。1 物目は西・北、2 物目は東・南
-MARKING_RA_CLOSED_SIDES = {"roundabout": ((-1, 0), (0, 1)), "roundabout_b": ((1, 0), (0, -1))}
+MARKING_RA_CLOSED_SIDES = {"roundabout": {"ns": (-1, 0), "ew": (0, 1)}, "roundabout_b": {"ns": (1, 0), "ew": (0, -1)}}
 
 
 def _roundabout_jobs(kind="roundabout"):
     d = lambda c: _DIRS[c]
     jobs = {MARKING_SINGLE_CELL: (_ra_tile(0, 0), None, 0.0, None)}
-    for rc, (x, y) in zip(sorted(MARKING_STRAIGHTS), MARKING_RA_CLOSED_SIDES[kind]):  # 直線: 腕の無い辺（輪の円のまま閉じる）
+    for rc, axis in MARKING_STRAIGHTS.items():  # 直線: 腕の無い辺（輪の円のまま閉じる）
+        x, y = MARKING_RA_CLOSED_SIDES[kind][axis]
         jobs[rc] = (_ra_tile(x, y, closed=True), None, 0.0, None)
     for rc, c in MARKING_CURVES.items():  # 輪の角: つながる 2 向きの反対の側
         x, y = (-(d(c[0])[i] + d(c[1])[i]) for i in (0, 1))
