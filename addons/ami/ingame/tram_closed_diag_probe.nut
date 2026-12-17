@@ -4,7 +4,7 @@
 //   O1 道路 A・B → 路面軌道を A に   O2 道路 A → 路面軌道を A → 道路 B   O3 道路 A・B → 路面軌道を B に
 //   O4 道路 A → 路面軌道を A → 路面軌道を B の斜め（B に道路は無い）
 // 返り値は、手ごとの build_way の返り値（null は成功、空文字は失敗。道路の成功は省かず出る）と、最後の中心のタイルの道路・路面軌道の向き。
-// 撮るときは、起動のあとに PORT=<ポート> OUT=work/x SPOTS="名前:x:y ..." bash -o igncr ingame/game.sh CAPTURE（中心は原点 + (4 + 順番 * 8, 4)。高架は y + 8）。
+// 撮るときは、起動のあとに PORT=<ポート> OUT=work/x SPOTS="名前:x:y ..." bash -o igncr ingame/game.sh CAPTURE（中心は原点 + (4 + 順番 * 8, 4 + 路面軌道の段 * 20)。高架は y + 8）。高架の床の高さ 2 は直書き（本体の設定 get_way_height_clearance の値）。get_way(wt_rail) には路面軌道も出る。
 // 2026-12-17 の結果は docs/records/2026-12-17_ami-tram-closed-diagonal.md
 local ORIGINS = [[120, 40], [632, 40]];
 local pl = player_x(0);
