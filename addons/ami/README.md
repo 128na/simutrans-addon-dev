@@ -414,6 +414,7 @@ PORT=47300 bash ingame/game.sh STOP
 - 相対パスの `ingame/…`（`NUT` など）は、アドオンのディレクトリで使う
 - 前後の撮り方、前の pak の作り方、作業の注意（片付け・ブランチへの道具の取り込み）は、スキル [way-addon-build](../../.claude/skills/way-addon-build/SKILL.md) の [4 章](../../.claude/skills/way-addon-build/SKILL.md#4-確かめ方) と [6 章](../../.claude/skills/way-addon-build/SKILL.md#6-作業の注意)
 - `ingame/sidewalk_struct.nut` は、温暖側 (20,20) と降雪側 (532,20) に、舗装の種類（P）、地上の柵（F1 道路の両脇・F2 L字・F3 広場・F4 坂・F5 T字）、高架（E1 高架の道路の両脇・E2 地上の道路を横切る・E3 L字）を敷く。表は `sidewalk_struct.nut` の冒頭
+- `ingame/sidewalk_slope_elev.nut`（#799）は、地上の歩道の 2 段の坂（階段）から高架の歩道へつなぐ所を、温暖側 (20,20) に敷く（A 柵なし・B 柵つき）。降雪側は `SNOW=1`。撮る場所は A が (OX+2, OY+9)、B が (OX+8, OY+9)（`GAME_ARGS="-screensize 1600x1000"` で起動して zoom 3）。`build_way` では坂と高架の向きがつながらない（[roadside.md](docs/objects/roadside.md) の高架の歩道の行き止まり）
 - `[check]` の行: 高架の歩道のタイル（高さ 2）の way と柵、地上の歩道の way と柵
 - 確認画像は `sidewalk119_*.png`（2026-11-21）。`P_*` は舗装の種類、`F_*` は地上の柵、`E_*` は高架、末尾が気候（`temperate`・`snow`）
 
