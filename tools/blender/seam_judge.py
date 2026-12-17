@@ -11,7 +11,10 @@
 - 模様: 帯を横切る明るさの断面（レール・白線・縁石）を両側で比べ、いちばん合うずらし量
 合否: 草 0、|中心のずれ| <= TOL_CENTER（両側の縁が測れて、幅の差が TOL_WIDTH 以下のときだけ。縁がタイルの角まで届く道・曲がりは片側しか測れないので参考。坂と平地の継ぎ目も、坂の帯が広く測れるので参考）、|模様のずれ| <= TOL_PATTERN（相関が弱いときと、曲がりのタイルの継ぎ目は模様を判定しない）。
 曲がりの絵は帯を横切る線が曲がった先の帯にもかかるので、相手より 8px 以上外まで続く縁は比べず、もう片方の縁だけで中心のずれを出す。
-出力.png は継ぎ目ごとに拡大して並べた画像（目で確かめる用。中心の紫の点が継ぎ目の点）。
+曲がりの継ぎ目で、窓の一方が RUNAWAY（30px。縁の値に GRASS_MARGIN を引いた後の値）を超えた（両側の縁が突き当たりの 40px まで続いた）ときは、草を数える窓を反対側と同じ幅にする（模様の比べには使わない。#790）。
+SEAM_CONTROLS=画面1.png,画面2.png（任意）: 同じ形を、このアドオンの道だけ・相手の道だけで敷いて撮った対照の画面。継ぎ目の草のうち、対照でも草の画素は
+その絵の縁の形（幅の差・相手の土台の角）で、混ぜたせいの隙間ではないので数えない。どの対照でも草でない画素（混ぜたときだけ草になる）が残れば NG。
+出力.png は継ぎ目ごとに拡大して並べた画像（目で確かめる用。中心の紫の点が継ぎ目の点。草は黄、対照でも草なら橙）。
 画面の端から 40px より内側にない継ぎ目は測れないので、「画面の外で飛ばした」と出す（OK・NG は付けない）。
 位置はタイルの並びから計算する（jump したタイルのセルの左上が画面の (192, 256)）。SEAM_RANGE=n で、このアドオンのセルが画面といちばん合う位置を ±n px 探す。
 """
@@ -30,6 +33,8 @@ TOL_PATTERN = float(os.environ.get("SEAM_TOL_PATTERN", "1.0"))
 TOL_WIDTH = float(os.environ.get("SEAM_TOL_WIDTH", "3"))
 # 継ぎ目の草を数えるのは、両側の帯の縁から何 px 内側まで（縁の角の 1px の尖りは数えない）
 GRASS_MARGIN = 2
+# 帯の縁が vmax（band の既定 40）まで続いた側は、縁でなく隣の物（広い土台など）に突き当たっただけ。この値より外は縁として使わない（#790）
+RUNAWAY = 30
 MIN_CORR = 0.5
 SHEETS = addon_config.SHEETS  # 道の名前 → シート名（アドオンの設定）
 PREFIX = addon_config.PREFIX
@@ -154,6 +159,11 @@ def main():
     shot, tiles_path, out_path = args[:3]
     jx, jy = (int(v) for v in args[3].split(","))
     game = load(shot).astype(int)
+    # 対照の画面: 同じ形を、このアドオンの道だけ・相手の道だけで敷いて撮った画面（ingame/seam_slope_check.sh の PURE）。カンマ区切り
+    controls = [load(c).astype(int) for c in os.environ.get("SEAM_CONTROLS", "").split(",") if c]
+    for c in controls:  # 大きさが違う対照は、画素が対応せず黙って誤るので止める
+        if c.shape != game.shape:
+            raise SystemExit(f"[seam] 対照の画面の大きさが違う: {c.shape} と {game.shape}")
     tiles = {}
     for line in open(tiles_path, encoding="utf8"):
         p = line.split()
@@ -282,6 +292,14 @@ def main():
         slope_mix = bool(a.slope) != bool(b.slope)
         judge_center = width is not None and abs(width) <= TOL_WIDTH and not slope_mix
         lo, hi = max(ba[0], bb[0]) + GRASS_MARGIN, min(ba[1], bb[1]) - GRASS_MARGIN
+        lo0, hi0 = lo, hi  # 模様は縮める前の窓で比べる（影響を草の判定だけにする）
+        # 両側とも同じ向きの縁が突き当たりまで続いたとき（斜めの継ぎ目で、相手の広い土台の角まで測れた）は、反対側の縁と同じ幅の中だけを数える。
+        # 窓が土台の外の草（帯の中心から 20px 以上先）まで広がるのを防ぐ（#790）
+        if is_bend(a) or is_bend(b):
+            if hi > RUNAWAY and -RUNAWAY <= lo < 0:
+                hi = -lo
+            elif lo < -RUNAWAY and 0 < hi <= RUNAWAY:
+                lo = -hi
         # 継ぎ目の辺の線（±1px）の上で、両側の帯の内側にある草
         e = (c1 - c0) / np.linalg.norm(c1 - c0)
         grass = set()
@@ -296,8 +314,11 @@ def main():
                 if 0 <= x < W and 0 <= y < H and is_grass(game[y, x]):
                     grass.add((x, y))
         # 模様は帯の縁から 4px 内側だけで比べる（縁はタイルの角で切られて、絵がずれても動かない）
-        ps = pattern_shift(ba[2], bb[2], int(lo) + 2, int(hi) - 2)
-        ok = not grass and (not judge_center or abs(center) <= TOL_CENTER)
+        ps = pattern_shift(ba[2], bb[2], int(lo0) + 2, int(hi0) - 2)
+        # 対照の画面（SEAM_CONTROLS）で同じ画素が草なら、その絵の縁の形で、混ぜたせいの隙間ではない。数えない（#790）
+        explained = {q for q in grass if any(is_grass(c[q[1], q[0]]) for c in controls)}
+        grass_left = grass - explained
+        ok = not grass_left and (not judge_center or abs(center) <= TOL_CENTER)
         pat = "模様 判定なし"
         if ps:
             pat = f"模様のずれ {ps[0]:+.1f}px（相関 {ps[1]:.2f}）"
@@ -306,10 +327,11 @@ def main():
             elif ps[1] >= MIN_CORR and abs(ps[0]) > TOL_PATTERN:
                 ok = False
         results.append(ok)
+        grass_note = f"（窓 {lo:+.0f}〜{hi:+.0f}" + (f"、対照でも草 {len(explained)}px を除く" if controls else "") + "）"
         print(f"[seam] {'OK' if ok else 'NG'} {tag} @({p[0]:.0f},{p[1]:.0f}): 中心のずれ {'比べない' if center is None else f'{center:+.1f}px'}{'（片側の縁だけ）' if len(known) == 1 else ''}"
               f"{'' if judge_center or center is None else '（坂と平地なので参考）' if slope_mix else '（幅が違うので参考）'} "
               f"幅の差 {'-' if width is None else f'{width:+.1f}px'} "
-              f"継ぎ目の草 {len(grass)}px {sorted(grass)[:4]} {pat}"
+              f"継ぎ目の草 {len(grass_left)}px {sorted(grass_left)[:4]}{grass_note} {pat}"
               f"（縁 相手 {ba[0]:+.0f}〜{ba[1]:+.0f} / こちら {bb[0]:+.0f}〜{bb[1]:+.0f}）")
         # 目で確かめる用の拡大（継ぎ目の点に紫の印）
         r, s = 24, 5
@@ -319,7 +341,7 @@ def main():
         t[y0 - (y - r):y1 - (y - r), x0 - (x - r):x1 - (x - r)] = game[y0:y1, x0:x1]
         for gx, gy in grass:
             if abs(gx - x) <= r and abs(gy - y) <= r:
-                t[gy - y + r, gx - x + r] = (255, 255, 0)
+                t[gy - y + r, gx - x + r] = (255, 255, 0) if (gx, gy) in grass_left else (255, 150, 0)  # 橙は対照でも草（数えない）
         t[r, r] = (255, 0, 255)
         crops.append(np.pad(t.repeat(s, 0).repeat(s, 1), ((0, 0), (0, 4), (0, 0)), constant_values=255))
     print(f"[seam] {name}: 継ぎ目 {len(results)} か所、NG {results.count(False)}、画面の外 {outside}")
