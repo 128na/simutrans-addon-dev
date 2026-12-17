@@ -71,7 +71,7 @@ ami_mark_paving_green tram marking 緑 - - - 緑
 ami_mark_paving_red tram marking 赤 - - - 赤
 ami_mark_paving_red_striped tram marking 縞 - - - 縞
 ami_mark_roundabout tram marking 環 - - - 環
-ami_mark_roundabout_closed tram marking 無 - - - 無
+ami_mark_roundabout_b tram marking 乙 - - - 乙
 ami_monorail_depot monorail depot 庫 - - - 庫
 ami_monorail_power monorail catenary - 稲妻 - - 稲妻
 ami_monorail_straddle monorail way 150 - - - 150

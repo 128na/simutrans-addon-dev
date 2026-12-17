@@ -1077,7 +1077,7 @@ def _tile_v(inbound):
 
 # ---------------------------------------------------------------- ラウンドアバウト 3×3（AMI #372。手本は iss の util/road_misc の round_about1）
 # 道路を 3×3 の輪（角は曲がり、辺は T字）に敷き、4 本の腕を足して、この表示を同じ形に重ねる。座標は輪の中心（中心のタイルの中心）が原点の (x, y)。
-# 左側通行なので、輪は時計回り。腕の無い辺は、辺のタイルに別の物（種類 roundabout_closed。#672）を重ねて、輪の円のまま閉じる
+# 左側通行なので、輪は時計回り。腕の無い辺は直線になり、直線のセルの絵（輪の円のまま閉じた絵。#794）で閉じる。直線の絵は 2 つなので、辺を 2 物（roundabout・roundabout_b）に分ける
 MARKING_RA_OUT = TILE + EDGE_LINE        # 13.37 輪の外の白線の半径（口の所は点線＝譲る線）
 MARKING_RA_IN = 8.7                      # 内の白線の半径（#444。iss の全体図の実測。以前は TILE - EDGE_LINE = 6.63）
 MARKING_RA_ISLAND = 5.0                  # 中心の島の半径（中心のタイルに収まる）
@@ -1100,7 +1100,7 @@ MARKING_RA_MOUTH_V = ((1.6, 2.2), (2.8, 3.4), (3.9, 4.5))  # 口の点線（譲�
 # 腕の縁の線（#444。iss の util_round_about.ai の「塗り」の版。腕のタイルの外の端 u=25 で路側線から、輪の外の円へ接するまでの 3 次ベジエ 2 つ）。
 # 点は iss の値の (u, v)（片側 +。線の中心の v は 3.28）。AMI の路側線 EDGE_LINE との差（EDGE_LINE - 3.28）を v に足して使う。
 # 2 つ目のベジエは AMI の形（#672）: 腕の縁の線と口の点線を辺のタイルの中（|v| < 5）で終わらせて、角のタイルに口の形を残さない。角に口の形が残ると、
-# 腕の無い辺（roundabout_closed）の隣で切れた形になる。雪のぼかしも同じで、角のタイルは輪の円のぼかしだけにし、腕の口のぼかしは辺までに収める
+# 腕の無い辺（直線の辺）の隣で切れた形になる。雪のぼかしも同じで、角のタイルは輪の円のぼかしだけにし、腕の口のぼかしは辺までに収める
 # （_ra_extras・_ra_snow_ends。角のタイルの絵は 1 枚で、隣が腕ありか腕なしかを区別できない）
 MARKING_RA_FLARE_A = ((25.0, 3.28), (24.94, 3.29), (19.95, 3.84), (16.24, 4.45))
 MARKING_RA_FLARE_B = ((16.24, 4.45), (14.0, 4.50))              # 2 つ目の始点と第 1 制御点（残りは輪の円の上の点から決める）
@@ -1397,9 +1397,17 @@ def _ra_extras(ra, snow_mat, slush, isle):
                     _ra_band_emit(f"marking_rm{li}_{i}_{j}", pts, tx, ty, li, len(mats), sm)
 
 
-def _roundabout_jobs():
+# 腕の無い辺（#794）: 辺のタイルは直線（腕のある辺は T字）。直線の絵は南北・東西の 2 つだけなので、辺 4 つを 2 物に分ける。
+# 物ごとの (南北の直線の辺, 東西の直線の辺) の、輪の中心からのずれ（輪の中心はつながる向きの反対の側）。1 物目は西・北、2 物目は東・南
+MARKING_RA_CLOSED_SIDES = {"roundabout": {"ns": (-1, 0), "ew": (0, 1)}, "roundabout_b": {"ns": (1, 0), "ew": (0, -1)}}
+
+
+def _roundabout_jobs(kind="roundabout"):
     d = lambda c: _DIRS[c]
     jobs = {MARKING_SINGLE_CELL: (_ra_tile(0, 0), None, 0.0, None)}
+    for rc, axis in MARKING_STRAIGHTS.items():  # 直線: 腕の無い辺（輪の円のまま閉じる）
+        x, y = MARKING_RA_CLOSED_SIDES[kind][axis]
+        jobs[rc] = (_ra_tile(x, y, closed=True), None, 0.0, None)
     for rc, c in MARKING_CURVES.items():  # 輪の角: つながる 2 向きの反対の側
         x, y = (-(d(c[0])[i] + d(c[1])[i]) for i in (0, 1))
         jobs[rc] = (_ra_tile(x, y), None, 0.0, None)
@@ -1409,15 +1417,6 @@ def _roundabout_jobs():
     for rc, c in MARKING_DEADENDS.items():  # 腕: つながる向き（輪の側）の反対の 2 タイル先
         x, y = d(c)
         jobs[rc] = (_ra_tile(-2 * x, -2 * y), None, 0.0, None)
-    return jobs
-
-
-def _roundabout_closed_jobs():
-    """腕の無い辺（#672）: 辺のタイルから外へ引いて重ねるので、辺のタイルは腕のある辺と同じ T字になる。外の 1 タイル（行き止まり）は dat で空（ami_dat.py の MARKING_BLANK。#716）"""
-    jobs = {}
-    for rc, m in MARKING_TEES.items():
-        x, y = _DIRS[m]
-        jobs[rc] = (_ra_tile(-x, -y, closed=True), None, 0.0, None)
     return jobs
 
 
@@ -1484,10 +1483,8 @@ def _extra_jobs(kind):
 def _marking_jobs(kind):
     if kind in _NEW_ONLY:
         return _extra_jobs(kind)
-    if kind == "roundabout":
-        return _roundabout_jobs()
-    if kind == "roundabout_closed":
-        return _roundabout_closed_jobs()
+    if kind in MARKING_RA_CLOSED_SIDES:
+        return _roundabout_jobs(kind)
     if kind in MARKING_EXPWY_KINDS:
         return _expwy_jobs(kind)
     if kind in MARKING_COLOR_KINDS:

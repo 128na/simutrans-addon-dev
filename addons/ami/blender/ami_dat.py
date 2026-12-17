@@ -590,9 +590,6 @@ MARKING_VALUES = dict(waytype="tram_track", cost=1000, maintenance=100, intro_ye
 # 種類 → 絵のあるセル・雪の絵を持つか: tools/blender/marking_kinds.py の KINDS（描く側の sheetlib の marking.py も同じ表を読む。#352）。
 # ほかの形（平地の形・坂）は図のセル（marking_kinds.HINT）。雪の絵は MARKING_ROWS 行下
 MARKING_ROWS = sheet_rows.MARKING_ROWS
-# 図も出さず空（-）にする形（種類 → 鍵の添字）。「腕なし」は辺の中央から外へ 1 マス引いて使うので、行き止まりの形（外の 1 マス）は
-# 正しく置いた後も残る。そこに「ここには置かない」の図が出ないようにする（#677 の例外。#716）
-MARKING_BLANK = {"roundabout_closed": ("[n]", "[s]", "[e]", "[w]")}
 
 
 def road_wall_clear_dat_text(name):
@@ -621,9 +618,6 @@ def marking_dat_text(name, kind):
         for key, idx, row, col in IMAGES:
             if key == "diagonal" and (row, col) not in marking_kinds.KINDS[kind].cells:
                 continue  # 斜めの絵を持つ種類（marking_kinds の DIAGONALS。#564）だけが diagonal を書く。ほかは本体が曲がりの絵を使う
-            if key == "image" and idx in MARKING_BLANK.get(kind, ()):
-                out.append(f"{key}{idx}[{season}]=-")
-                continue
             if key == "image" and idx in PIER_SWITCH:
                 row, col = cell[("image", PIER_SWITCH[idx])]
             if (row, col) not in marking_kinds.KINDS[kind].cells:

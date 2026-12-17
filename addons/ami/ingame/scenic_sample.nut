@@ -4,8 +4,8 @@
 // 返り値の先頭が ok なら全部敷けた。違えば先頭が check で、「名前 場所=[…]」が続く。最後に [check] の行が続く。
 // 区画（原点から）:
 //   RA: ラウンドアバウト。中心 (6,6)。一般道路を 3x3 の輪と 4 本の腕（中心から 5 マスまで）に敷き、表示を輪・中心・腕の 1 マス目に重ねる
-//   RC: 腕の無い辺のあるラウンドアバウト（#672）。中心 (6,30) は北と西の辺が腕なし、中心 (20,30) は 4 辺とも腕なし。
-//       腕なしの辺は、道路を敷かずに、辺の中央から外へ 1 マスを ami_mark_roundabout_closed で引く（外の 1 マスは絵が無い。#716）
+//   RC: 腕の無い辺のあるラウンドアバウト（#672・#794）。中心 (6,30) は北と西の辺が腕なし、中心 (20,30) は 4 辺とも腕なし、中心 (34,30) は東と南の辺が腕なし。
+//       腕なしの辺は、道路も表示も外へ引かない（辺が直線になり、輪の円のまま閉じる）。直線の絵は 1 物目（ami_mark_roundabout）が西・北の辺、2 物目（ami_mark_roundabout_b）が東・南の辺
 //   MB: 盛土の建物。中心 (40,8) の周りに 3x3 の輪（直線 4 向きと角 4 向き）。中心は空き
 //   EW: 盛土の way（back・front）と並べて比べる (48,5)〜(48,12)
 local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
@@ -13,7 +13,7 @@ function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : wa
 local ORIGINS = [[20, 20], [532, 20]];
 // 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
-local G = "ami_road_general", RA = "ami_mark_roundabout", NO = "ami_mark_roundabout_closed";  // 名前は組み立てずに書く（ingame/catalog.py --coverage が数える）
+local G = "ami_road_general", RA = "ami_mark_roundabout", RB = "ami_mark_roundabout_b";  // 名前は組み立てずに書く（ingame/catalog.py --coverage が数える）
 local pl = player_x(0);
 local pub = player_x(1);
 local report = "";
@@ -36,31 +36,34 @@ function info(tag, x, y) {
     " tram=" + (m == null ? "-" : m.get_desc().get_name() + "/d" + m.get_dirs()) + "\n";
 }
 
+// 輪の表示。腕の無い辺は直線になり、直線の絵は 1 物目（RA）が西・北の辺、2 物目（RB）が東・南の辺（#794）なので、辺ごとに物を替えて敷く
+function ring(tag, cx, cy) {
+  way(tag, G, cx - 1, cy - 1, cx + 1, cy - 1); way(tag, G, cx + 1, cy - 1, cx + 1, cy + 1);
+  way(tag, G, cx + 1, cy + 1, cx - 1, cy + 1); way(tag, G, cx - 1, cy + 1, cx - 1, cy - 1);
+  way(tag, RA, cx - 1, cy + 1, cx - 1, cy - 1); way(tag, RA, cx - 1, cy - 1, cx + 1, cy - 1);   // 西の辺・北の辺
+  way(tag, RB, cx + 1, cy - 1, cx + 1, cy + 1); way(tag, RB, cx + 1, cy + 1, cx - 1, cy + 1);   // 東の辺・南の辺
+}
+
 foreach (o in ORIGINS) {
   OX = o[0]; OY = o[1];
   // ラウンドアバウト。輪は辺ごとに敷く（角が曲がりになる）。腕は辺の中央から外へ（辺の中央が T字になる）
-  foreach (w in [G, RA]) {
-    way("RA", w, 5, 5, 7, 5); way("RA", w, 7, 5, 7, 7); way("RA", w, 7, 7, 5, 7); way("RA", w, 5, 7, 5, 5);
-  }
+  ring("RA", 6, 6);
   way("RA", G, 7, 6, 11, 6); way("RA", G, 5, 6, 1, 6); way("RA", G, 6, 5, 6, 1); way("RA", G, 6, 7, 6, 11);
   way("RA", RA, 7, 6, 8, 6); way("RA", RA, 5, 6, 4, 6); way("RA", RA, 6, 5, 6, 4); way("RA", RA, 6, 7, 6, 8);
   way("RA", RA, 6, 6, 6, 6);
   foreach (p in [[6, 6], [5, 5], [7, 5], [6, 5], [7, 6], [8, 6], [6, 8]]) info("RA", p[0], p[1]);
-  // 腕の無い辺（#672）。arms は [辺の中央の向き x, y, 腕があるか]
+  // 腕の無い辺（#672・#794）。arms は [辺の中央の向き x, y, 腕があるか]。腕の無い辺は道路も表示も外へ引かない（辺が直線になる）
   foreach (ra in [[[6, 30], [[1, 0, true], [-1, 0, false], [0, -1, false], [0, 1, true]]],
-                  [[20, 30], [[1, 0, false], [-1, 0, false], [0, -1, false], [0, 1, false]]]]) {
+                  [[20, 30], [[1, 0, false], [-1, 0, false], [0, -1, false], [0, 1, false]]],
+                  [[34, 30], [[1, 0, false], [-1, 0, true], [0, -1, true], [0, 1, false]]]]) {
     local cx = ra[0][0], cy = ra[0][1];
-    foreach (w in [G, RA]) {
-      way("RC", w, cx - 1, cy - 1, cx + 1, cy - 1); way("RC", w, cx + 1, cy - 1, cx + 1, cy + 1);
-      way("RC", w, cx + 1, cy + 1, cx - 1, cy + 1); way("RC", w, cx - 1, cy + 1, cx - 1, cy - 1);
-    }
+    ring("RC", cx, cy);
     foreach (a in ra[1]) {
       local dx = a[0], dy = a[1];
       if (a[2]) {
         way("RC", G, cx + dx, cy + dy, cx + 5 * dx, cy + 5 * dy);
         way("RC", RA, cx + dx, cy + dy, cx + 2 * dx, cy + 2 * dy);
       }
-      else way("RC", NO, cx + dx, cy + dy, cx + 2 * dx, cy + 2 * dy);
     }
     way("RC", RA, cx, cy, cx, cy);
     foreach (p in [[-1, 0], [-2, 0], [1, 0], [0, -1], [-1, -1]]) info("RC", cx + p[0], cy + p[1]);
