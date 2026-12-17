@@ -429,12 +429,12 @@ def roundabout():
     ring = [seg(7, 7, 9, 7), seg(9, 7, 9, 9), seg(9, 9, 7, 9), seg(7, 9, 7, 7)]
     road = Tool(WHITE, "ami_road_general", ring + [seg(9, 8, 12, 8), seg(7, 8, 4, 8), seg(8, 9, 8, 12)])
     mark = Tool(YELLOW, "ami_mark_roundabout", [seg(7, 9, 7, 7), seg(7, 7, 9, 7), seg(7, 8, 6, 8)], ("環", None))
-    mark_b = Tool(BLUE, "ami_mark_roundabout_b", [seg(9, 7, 9, 9), seg(9, 9, 7, 9), seg(9, 8, 10, 8), seg(8, 9, 8, 10)], ("環", None))
+    mark_b = Tool(BLUE, "ami_mark_roundabout_b", [seg(9, 7, 9, 9), seg(9, 9, 7, 9), seg(9, 8, 10, 8), seg(8, 9, 8, 10)], ("乙", None))
     center = Tool(PINK, "ami_mark_roundabout", [one(8, 8)], ("環", None))
     return Guide("roundabout", "ラウンドアバウト", (8, 8), (8, 8), (1088, 528), steps([
         ("道路を敷く", "中心を空けた 3×3 の輪と、腕（0〜4 本。図は 3 本）。中心には道路を敷かない", [road]),
         ("輪と腕の根元（西・北）", "西と北の辺は 1 物目の「環」を引く。西の腕へは辺の中央から 1 マスだけ引く", [mark]),
-        ("輪と腕の根元（東・南）", "東と南の辺は 2 物目の「環」を引く。東・南の腕へは辺の中央から 1 マスだけ引く（腕の無い辺は直線になり、閉じた絵が出る）", [mark_b]),
+        ("輪と腕の根元（東・南）", "東と南の辺は 2 物目の「乙」を引く。東・南の腕へは辺の中央から 1 マスだけ引く（腕の無い辺は直線になり、閉じた絵が出る）", [mark_b]),
         ("中心の島", "中心のマスに「環」を 1 マス敷く", [center])]))
 
 

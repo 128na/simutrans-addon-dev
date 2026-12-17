@@ -65,7 +65,7 @@ KINDS = {
     # ラウンドアバウト 3×3（#372）: 行き止まり = 腕、T字 = 腕のある辺、曲がり = 輪の角、1 タイル = 中心の島。
     # 直線 = 腕の無い辺（#794。輪の円のまま閉じた絵）。直線の絵は南北・東西の 2 つしか無く、辺は 4 つあるので、2 物（西・北の辺と東・南の辺）に分ける
     "roundabout": Kind("street", DEADENDS | CURVES | TEES | STRAIGHTS | {SINGLE}, (2, 5), "[sw]", "環", True),
-    "roundabout_b": Kind("street", DEADENDS | CURVES | TEES | STRAIGHTS | {SINGLE}, (2, 5), "[sw]", "環", True),
+    "roundabout_b": Kind("street", DEADENDS | CURVES | TEES | STRAIGHTS | {SINGLE}, (2, 5), "[sw]", "乙", True),
     # 高速道路の分岐・合流（#188）: 行き止まり = テーパー、T字 = 平行、曲がり = 分かれ
     "diverge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "分", True),
     "diverge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "岐", True),
