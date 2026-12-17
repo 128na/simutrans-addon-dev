@@ -104,7 +104,7 @@ MARKING_W4_TRI_U = -1.0                          # 導流帯の三角の、帯�
 MARKING_W2_THIRD = EDGE_LINE / 3  # 1.123 入る側 2 車線の境 = +、寄せた中央線 = -
 MARKING_W2_SPLIT_U = (-MARKING_HALF, -1.6)       # 楔の導流帯: 中央線の一点（外の端）から、分かれ終わる所まで（長さ 3.4。#796 で 1.6 から伸ばし、動線の折れを約 35° から約 18° にした）
 MARKING_W2_DASH = ()                             # 入る側 2 車線の境の破線。楔が矢印の手前まで伸びたので無い（楔の先から実線）
-MARKING_W2_SOLID_U = -1.6
+MARKING_W2_SOLID_U = MARKING_W2_SPLIT_U[1]
 MARKING_W2_CROSSWALK_U = (3.2, 4.7)
 MARKING_W2_STOP_U = (2.13, 2.47)
 # 3 車線の幅の区間の路面は、路側線まで覆う（下の道路の路側のまだらの雪を隠し、路肩の寄りまで除雪された見え方にする）。
