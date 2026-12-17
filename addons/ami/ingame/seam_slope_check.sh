@@ -6,6 +6,8 @@
 # 旧描画位置の線路を SIS の新幹線の線路とつなぐとき（#26）: PAK=dist/ami_rail_old.pak に、
 #   TRACKS_LIST="ami_rail_ballast_old ami_rail_concrete_old ami_rail_ladder_old ami_rail_slab_old" REF=SIS_ST_TGbl_E01-999B を足す
 #   （見本の NUT の TRACKS・REF を、この 2 つで置き換える。SIS の pak は GAME_DIR の addons/pak128 に入れておく）
+# 対照つきの判定（#790）: 同じ形を AMI の道だけ・相手の道だけで敷いて撮り（PURE=mine と PURE=ref。OUT を別にする）、その OUT を CONTROL_DIRS="<mine の OUT> <ref の OUT>" で渡して
+#   本番の判定を流す。どちらの単独でも草の画素（絵の縁の形）は継ぎ目の草に数えず、混ぜたときだけ草になる画素が残れば NG（tools/blender/seam_judge.py の冒頭）
 # ゲームは work/seam_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定・pak128・addons と保存データ）に PAK を足して起動し、
 # 撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない。
 # 出力: OUT（既定 work/seam_slope）に <種類>_<場所>.png（画面）・.txt（タイル一覧）・_judge.png・_measure.png（拡大）。
@@ -34,6 +36,14 @@ if [ -n "$TRACKS_LIST" ]; then  # 見本の TRACKS（線路の種類）と REF�
   q=$(for t in $TRACKS_LIST; do printf '"%s", ' "$t"; done); q=${q%, }
   exprs=("s/^local TRACKS = .*/local TRACKS = [$q];/" "s/^local REF = .*/local REF = \"${REF:-Rail_160_Tracks}\";/")
 fi
+# 対照の撮影（#790）: PURE=mine でこのアドオンの道だけ、PURE=ref で相手の道だけを同じ形に敷いて撮る（判定はしない）。
+# その OUT を、本番の判定に CONTROL_DIRS="<mine の OUT> <ref の OUT>" で渡すと、対照でも草の画素（絵の縁の形）を継ぎ目の草に数えない
+case ${PURE:-} in
+  mine) exprs+=('s/out += seam(name, ref, w,/out += seam(name, w, w,/') ;;
+  ref) exprs+=('s/out += seam(name, ref, w,/out += seam(name, ref, ref,/') ;;
+  '') ;;
+  *) echo "[seam] PURE は mine か ref"; exit 1 ;;
+esac
 SCRIPT=$(nut_script "$NUT" "${exprs[@]}" | guard_nut)
 r=$($M --run-squirrel "$SCRIPT" --timeout 300 2>&1)
 case $r in *'"result":"'*) ;; *) echo "[seam] 見本を敷けない: ${r:0:400}"; exit 1 ;; esac
@@ -60,6 +70,7 @@ SEAM_LINE='\[seam\] (OK|NG) '           # seam_judge.py の判定の行
 SLOPE_LINE='\[slope\] .* (OK|NG)$'      # slope_measure.py の判定の行（行末の OK・NG）
 judge() {  # judge <行の前置き> <判定の数> <判定の行の形> <Blender の引数 …>: 道具の [ ] の行を出し、judge.log にも控える。判定が足りなければ rc=1
   local pre=$1 want=$2 re=$3 lines n; shift 3
+  [ -z "${PURE:-}" ] || return 0  # 対照の撮影は撮るだけ
   lines=$("$B" -b --factory-startup "$@" 2>&1 | tr -d '\r' | tee -a "$OUT/blender.log" | grep "^\[" | sed "s/^/$pre /")
   [ -z "$lines" ] || echo "$lines" | tee -a "$OUT/judge.log"
   # 画面の外で飛ばした継ぎ目があれば、数が足りていても失敗にする（#783）
@@ -76,7 +87,8 @@ for t in ${TRACKS_LIST:-$(sed -n 's/^local TRACKS = \[\(.*\)\];/\1/p' "$NUT" | t
   for spec in ew:136:0:2 ns:146:6:2 dg:135:9:2 sl:152:2:2; do
     IFS=: read s x dy want <<< "$spec"
     shot "${k}_$s" "$x" $((y0 + dy)) 5
-    judge "$k $s" "$want" "$SEAM_LINE" --python ../../tools/blender/seam_judge.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$OUT/${k}_${s}_judge.png" "$x,$((y0 + dy))"
+    ctl=""; for d in ${CONTROL_DIRS:-}; do ctl="$ctl,$d/${k}_$s.png"; done
+    SEAM_CONTROLS=${ctl#,} judge "$k $s" "$want" "$SEAM_LINE" --python ../../tools/blender/seam_judge.py -- "$OUT/${k}_$s.png" "$OUT/${k}_$s.txt" "$OUT/${k}_${s}_judge.png" "$x,$((y0 + dy))"
   done
   for spec in steep:40 slope:60; do
     IFS=: read s y <<< "$spec"
