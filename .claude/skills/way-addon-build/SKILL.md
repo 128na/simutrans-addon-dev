@@ -64,7 +64,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 - AMI の軌道の種類を足すときは、`catalog.py` の `TRACKS`、`render.py` の `TRACK_SETTINGS`（部品と材質は上のキーで渡す）、`ami_dat.py` の `VALUES` に足す。共有の壁・架線・橋脚は足さない。旧描画位置の版（`OLD_TRACKS`。`TRACK_SETTINGS` が新の設定から導き、壁・架線・橋脚も旧用が別にある）も要るので、`TRACKS` に足したら `OLD_TRACKS` の分も増える（ADR 0011）。waytype が `track` でない軌道（狭軌）は `TRACKS` に入れず別に持つ（[AMI の「狭軌の作り」](../../../addons/ami/docs/objects/narrow.md)）
 - 部品を足すときは、乗る基準面を選ぶ。部品ごとに位置を足し引きしない
 - 寸法・色は名前の付いた定数にする（ADR 0005）
-- 共通部分を直したら、既存のアドオンのシートが変わらないことを確かめる
+- 共通部分を直したら、既存のアドオン（凍結した blender-poc は除く）のシートが変わらないことを確かめる
 - 描き直しは `python -X utf8 ../../tools/blender/render_parallel.py [--jobs 16] <対象>...`。ログは `work/render_<対象>.log`。ほかの作業者と同時に描いても、Blender の数は共有の描画の枠（`SHEET_SLOTS`）を超えない（`tools/README.md` の「描画が遅いとき」）
 - Boolean は `sheetlib` の `boolean()` を使う（`tools/README.md` の「描画が遅いとき」）
 
