@@ -12,6 +12,7 @@
 合否: 草 0、|中心のずれ| <= TOL_CENTER（両側の縁が測れて、幅の差が TOL_WIDTH 以下のときだけ。縁がタイルの角まで届く道・曲がりは片側しか測れないので参考。坂と平地の継ぎ目も、坂の帯が広く測れるので参考）、|模様のずれ| <= TOL_PATTERN（相関が弱いときと、曲がりのタイルの継ぎ目は模様を判定しない）。
 曲がりの絵は帯を横切る線が曲がった先の帯にもかかるので、相手より 8px 以上外まで続く縁は比べず、もう片方の縁だけで中心のずれを出す。
 出力.png は継ぎ目ごとに拡大して並べた画像（目で確かめる用。中心の紫の点が継ぎ目の点）。
+画面の端から 40px より内側にない継ぎ目は測れないので、「画面の外で飛ばした」と出す（OK・NG は付けない）。
 位置はタイルの並びから計算する（jump したタイルのセルの左上が画面の (192, 256)）。SEAM_RANGE=n で、このアドオンのセルが画面といちばん合う位置を ±n px 探す。
 """
 import os
@@ -198,10 +199,13 @@ def main():
     def near(t):
         bend = len(t.dirs) == 2 and OPP[t.dirs[0]] != t.dirs[1]
         return range(3, 11) if bend else range(4, 21)
-    results, crops = [], []
+    results, crops, outside = [], [], 0
     for a, d, b in sorted(joints, key=lambda j: (j[0].x, j[0].y)):
         p = a.edge_mid(origin(a), d)
         if not (40 < p[0] < W - 40 and 40 < p[1] < H - 40):
+            # OK・NG を付けないので、判定の数には数えない
+            print(f"[seam] 画面の外で飛ばした: {a.name}({a.x},{a.y}) -{d}- {b.name}({b.x},{b.y}) @({p[0]:.0f},{p[1]:.0f})")
+            outside += 1
             continue
 
         def is_bend(t):
@@ -318,7 +322,7 @@ def main():
                 t[gy - y + r, gx - x + r] = (255, 255, 0)
         t[r, r] = (255, 0, 255)
         crops.append(np.pad(t.repeat(s, 0).repeat(s, 1), ((0, 0), (0, 4), (0, 0)), constant_values=255))
-    print(f"[seam] {name}: 継ぎ目 {len(results)} か所、NG {results.count(False)}")
+    print(f"[seam] {name}: 継ぎ目 {len(results)} か所、NG {results.count(False)}、画面の外 {outside}")
     if crops:
         v = np.concatenate(crops, 1).astype(np.uint8)
         h, w, _ = v.shape
