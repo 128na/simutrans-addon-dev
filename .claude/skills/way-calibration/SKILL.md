@@ -63,7 +63,7 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 1. `python -X utf8 pack/build.py` で `dist/ami.pak` を作る。
 2. `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/sample_check.sh` で、写しのゲームを起動して `sample.nut` を敷く（ほかの見本は `ingame/game.sh`。使い方は各スクリプトの冒頭）。
 3. 場所を `SPOTS` で選んで `PORT=<ポート> bash ingame/sample_capture.sh` で撮り、撮った場所の way のタイル一覧を MCP の `--run-squirrel` で書き出して、`tools/blender/ingame_diff.py` で予想図と比べる。
-   - 引数は `画面.png シート名 一覧.txt 出力.png x,y`（`x,y` は撮るときに `gui.jump` したタイル。`sample_capture.sh` の `SPOTS` の座標は、温暖側なら (20,20) を足した値）。
+   - 引数は `画面.png シート名 一覧.txt 出力.png x,y`（`x,y` は撮るときに `gui.jump` したタイル。`sample_capture.sh` の `SPOTS` の座標は、温暖側なら (20,20) を足した値）。差分は温暖側の画面で取る（降雪側は高さ 8 の台地で位置の見当が大きく外れるので、取るなら `INGAME_LOCATE` で位置を与える）。
    - 一覧は 1 行に `x y z 坂 向き` の 5 列で、そのシートの way のタイルだけを書く（`seam_slope_check.sh` の一覧は名前の列がある 6 列で、そのままでは読まれない）。
 4. 全か所が `[diff] 0 px` になるまで直す。`[shape]` の候補は座標を `zoom.py` で拡大し、つなぎ目か、行き止まりの端のような自然な角かを見分ける。
 5. 線路の模様のくり返しで位置合わせがずれたときは、`INGAME_LOCATE=x,y` で位置を直接与える。
@@ -85,7 +85,7 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
    はみ出しの決まり（下の「決まり」）が違う相手だと、片方だけに草の線が出る。
 5. NG が本物の段か測り方の誤りか迷ったら、**手本どうしの継ぎ目を同じ判定にかける**。
    - `TRACKS_LIST=<相手の way> REF=<相手の way> OUT=work/seam_ref` を付けて `seam_slope_check.sh` を流し、相手だけで同じ並びを撮る（こちらの way が無いので判定は出ず、終了コードは 1。画面と一覧は残る）。
-   - 一覧の `.txt` で、こちらを敷く区間（`seam_slope.nut` の `mine` の座標）の名前を、実在する AMI の way の名前 1 種類に置き換え、`seam_judge.py` を手で呼ぶ（引数は `seam_slope_check.sh` の呼び方と同じ）。
+   - 一覧の `.txt` で、ふつうに流したときの一覧で `ami_` になっている座標だけ（区間の終点は後から敷く相手の way になるので含まない）の名前を、実在する AMI の way の名前 1 種類に置き換え、`seam_judge.py` を手で呼ぶ（引数は `seam_slope_check.sh` の呼び方と同じ）。
    手本どうしでも同じ値が出るなら、判定ツールの方を直す。
 
 判定がどこまで当てになるか（2px のずれの出方、中心のずれが参考値になる相手、草の色の決め方）は、リファレンスの 7 章を見る。
