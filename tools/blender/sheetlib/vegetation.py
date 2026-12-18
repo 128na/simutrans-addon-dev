@@ -12,7 +12,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-from .core import AVOID, along, box, make_material, merge, mesh_object, noisy_material
+from .core import AVOID, DEAD_END, SHADOW_MASK, along, box, make_material, merge, mesh_object, noisy_material
 
 # 葉の基本色（線形）。手本の pak128 の木は黄緑が強く、明るい所と暗い所の差が大きい
 _LEAF = {
@@ -192,12 +192,12 @@ def shadow_parts(cx, cy, z0, rx, ry, dx=1.0, dy=0.0):
     return [mesh_object("veg_shadow", verts, faces, _shadow_mat())]
 
 
-# 影の色: 市松にせず、地面（草・雪・歩道の灰色・路面）のどれに乗っても無理の無い暗い灰緑の 1 色（半透明の絵は pak に入らないので、地面の色を知らずに乗せる）
+# 影の色: 暗い 1 色で描き、材質の special="shadow" のマスクで make_sheet が黒の半透明（既定）などに置き換える（cells.py の SHADOW_STYLE。#693）。置き換えない見本（solid）は、この色のまま
 SHADOW_RGB = (0.016, 0.019, 0.017)
 
 
 def _shadow_mat():
-    return make_material(("veg_shadow", SHADOW_RGB, 1.0, 0.0), "veg_shadow")
+    return make_material(("veg_shadow", SHADOW_RGB, 1.0, 0.0, 0.0, SHADOW_MASK), "veg_shadow")
 
 
 def shadow_strip(cx, cy, z0, sx, sy):
@@ -262,7 +262,7 @@ def planter_material(tag):
     if tag == "soil":
         return lambda: make_material(_M_SOIL, "veg_soil")
     if tag == "shadow":
-        return lambda: make_material(("veg_shadow", SHADOW_RGB, 1.0, 0.0), "veg_shadow")
+        return lambda: make_material(("veg_shadow", SHADOW_RGB, 1.0, 0.0, 0.0, SHADOW_MASK), "veg_shadow")
     if tag == "bark":
         return lambda: make_material(lambda: noisy_material("veg_bark", (0.030, 0.022, 0.016), (0.20, 0.17, 0.14), scale=60.0, rough=0.95,
                                                              ramp=(0.35, 0.65)), "veg_bark")
@@ -300,7 +300,7 @@ def planter_geo(path, s, k):
     boolean で切らない部品（Part.solid）なので、タイルの外・ほかの経路の通り道に入る房・箱は作らない"""
     from .road_parts import MEDIAN_U, MEDIAN_W
     key = (tuple((round(p.x, 4), round(p.y, 4)) for p in path), s, round(k, 4),
-           tuple((tuple((round(q.x, 3), round(q.y, 3)) for q in pp), round(h, 3)) for pp, h in AVOID))
+           tuple((tuple((round(q.x, 3), round(q.y, 3)) for q in pp), round(h, 3)) for pp, h in AVOID), DEAD_END[0])
     if key in _PLANTER_CACHE:
         return _PLANTER_CACHE[key]
     uc = s * (MEDIAN_U + MEDIAN_W / 2) * k
@@ -336,9 +336,10 @@ def planter_geo(path, s, k):
                                                   rnd.randrange(1 << 30)))
 
     # 街路樹（丸い広葉樹。幹は帯の上、樹冠は道の側へ寄せる）。タイルの中心から ±2.5 に立てる（経路の始点は中心から -(TILE/2 + PATH_EXT)）
+    # 壁の端のタイル（隣に同じ壁が無い）には木を立てない（生け垣だけ）。端は交差点の手前・分岐の手前で、木の樹冠が横断歩道・停止線・矢印に被る（#693）
     sc = PLANTER_TREE_SCALE
     first = (HALF_TILE + 1.5) - PLANTER_TREE_PITCH / 2  # 経路の始点から最初の木まで（始点が -6.5 のとき -2.5 になる）
-    for j, (p, ang) in enumerate(along(path, PLANTER_TREE_PITCH, first)):
+    for j, (p, ang) in enumerate([] if DEAD_END[0] else along(path, PLANTER_TREE_PITCH, first)):
         n = normal(ang)
         base = Vector((p.x, p.y, 0)) + n * uc
         top = base - n * (s * PLANTER_TREE_LEAN * k)  # 樹冠の中心（道の側へ。s=1 の帯は経路の +n 側にあるので -n へ）

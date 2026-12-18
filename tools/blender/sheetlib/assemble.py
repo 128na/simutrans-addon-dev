@@ -12,6 +12,7 @@ from mathutils import Vector
 
 from .core import (  # noqa: F401
     AVOID,
+    DEAD_END,
     CLIP_PAD,
     DIAG_OVERFILL,
     FLAT,
@@ -203,6 +204,7 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
             if part.where in ("tile", "line") or part.group not in groups or (part.where == "end" and not ends)                     or (part.ground and not slope):
                 continue
             if part.solid:  # 形の側で、ほかの経路の通り道を避ける（boolean で削らない）
+                DEAD_END[0] = bool(ends)
                 kj = lambda j: widths_of[j].get(part.width, 1.0)
                 AVOID[:] = [(paths[j], part.corridor * kj(j) + 0.1) for j in range(len(paths)) if j != i] if part.corridor else []
             elif AVOID:
