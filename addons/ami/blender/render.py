@@ -1208,6 +1208,9 @@ for _n, _sd in catalog.AIRPORT_SHOULDERS.items():
     SHEETS[_n] = (lambda n, sd: lambda: R.airport_sheet(n, "shoulder", sd, label=AIRPORT_LABEL))(_n, _sd)
 for _n, _sd in catalog.AIRPORT_OUTERS.items():
     SHEETS[_n] = (lambda n, sd: lambda: R.airport_sheet(n, "outer", sd, label=AIRPORT_LABEL))(_n, _sd)
+SHEETS[catalog.AIRPORT_RUNWAY] = lambda: R.airport_sheet(catalog.AIRPORT_RUNWAY, "runway", label=AIRPORT_LABEL)  # #830
+for _n, _sd in catalog.AIRPORT_RW_SHOULDERS.items():
+    SHEETS[_n] = (lambda n, sd: lambda: R.airport_sheet(n, "rw_shoulder", sd, label=AIRPORT_LABEL))(_n, _sd)
 SHEETS[catalog.AIRPORT_APRON] = lambda: R.airport_sheet(catalog.AIRPORT_APRON, "apron", label=AIRPORT_LABEL)  # #829
 SHEETS[catalog.AIRPORT_APRON_LINE] = lambda: R.airport_sheet(catalog.AIRPORT_APRON_LINE, "apron_line", label=AIRPORT_LABEL)
 SHEETS[catalog.SIDEWALK] = lambda: R.sidewalk_sheet(catalog.SIDEWALK, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING, snow=ROAD_SNOW)

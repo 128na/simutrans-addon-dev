@@ -90,6 +90,8 @@ done
 AIRPORT_SPOTS="NE:6:6 ES:18:6 SW:30:6 WN:42:6"
 # 空港のエプロンの見本（ingame/airport_apron_sample.nut。#829。原点が 1 つなので SEASONS の原点ごとに敷く）: AP エプロン・AL 誘導線付きのエプロン。区画は 12x12、駐機場の真ん中は区画の (6,6)
 APRON_SPOTS="AP:6:6 AL:18:6"
+# 空港の滑走路の見本（ingame/airport_runway_sample.nut。#830。原点が 1 つなので SEASONS の原点ごとに敷く）: EW 東西の滑走路・NS 南北の滑走路。区画は 12x12、滑走路の真ん中は区画の (6,5)
+RUNWAY_SPOTS="EW:6:5 NS:18:5"
 # 料金所の見本（ingame/tollgate_sample.nut。#690。原点が 1 つなので SEASONS の原点ごとに敷く）: G 一般道路・E 高速道路の南北（NS）・東西（EW）の版 0〜3、W 横に 3 つ並べた組
 TOLLGATE_SPOTS="GNS0:0:6 GNS1:6:6 GNS2:12:6 GNS3:18:6 GEW0:6:16 GEW1:6:22 GEW2:6:28 GEW3:6:34 ENS0:32:6 ENS1:38:6 ENS2:44:6 ENS3:50:6 EEW0:38:16 EEW1:38:22 EEW2:38:28 EEW3:38:34 WGNS:61:6 WENS:69:6 WGEW:66:21 WEEW:66:29"
 # 盛土の見本（ingame/embankment_sample.nut。区画の原点は温暖側・降雪側の原点の 4 南）: A 線路の高架（東西）、B 線路の高架（南北）、R 道路の高架、
@@ -199,6 +201,7 @@ case "${NUT:-}" in
   *road_struct_sample.nut) SPOTS=${SPOTS:-$STRUCT_SPOTS} ;;
   *airport_sample.nut) SPOTS=${SPOTS:-$AIRPORT_SPOTS} ;;
   *airport_apron_sample.nut) SPOTS=${SPOTS:-$APRON_SPOTS} ;;
+  *airport_runway_sample.nut) SPOTS=${SPOTS:-$RUNWAY_SPOTS} ;;
   *tollgate_sample.nut) SPOTS=${SPOTS:-$TOLLGATE_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:920 snow:532:920} ;;
   *sidewalk_sample.nut) SPOTS=${SPOTS:-$SIDEWALK_SPOTS} ;;
   *embankment_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_SPOTS} ;;

@@ -708,7 +708,14 @@ AIRPORT_NAME_VALUES = {
     # 誘導路を重ねて引くと誘導路、誘導線付きをエプロンに重ねると誘導線付きになり、誘導路の路肩を重ねてもエプロンが残る
     "apron": dict(AIRPORT_VALUES, cost=8000, maintenance=100, topspeed=15),
     "apron_line": dict(AIRPORT_VALUES, cost=8000, maintenance=100, topspeed=17),
+    # 滑走路（#830。値は pak256 の pak256_runway_large・pak256_runway_shoulder_*）。滑走路 100 > 誘導路 25 > 滑走路の路肩 20 > 誘導線付き 17 > エプロン 15 > 路肩 10 > 路肩の端 9
+    "runway": dict(AIRPORT_VALUES, cost=175000, maintenance=3000, topspeed=100),
+    "rw_shoulder": dict(AIRPORT_VALUES, cost=20000, maintenance=300, topspeed=20),
 }
+assert AIRPORT_NAME_VALUES["runway"]["topspeed"] > AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["rw_shoulder"]["topspeed"] \
+    > AIRPORT_NAME_VALUES["apron_line"]["topspeed"] > AIRPORT_NAME_VALUES["apron"]["topspeed"] \
+    > AIRPORT_NAME_VALUES["shoulder"]["topspeed"] > AIRPORT_NAME_VALUES["outer"]["topspeed"], \
+    "空港の way の速さの順が崩れた（#830）"
 assert AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["apron_line"]["topspeed"] > AIRPORT_NAME_VALUES["apron"]["topspeed"] \
     > AIRPORT_NAME_VALUES["shoulder"]["topspeed"] > AIRPORT_NAME_VALUES["outer"]["topspeed"], \
     "空港の way の速さの順が崩れた（#689）"
@@ -720,6 +727,10 @@ def airport_kind(name):
     """空港の way の名前 → 種類（taxiway・shoulder・outer・apron・apron_line）"""
     if name == catalog.AIRPORT_TAXIWAY:
         return "taxiway"
+    if name == catalog.AIRPORT_RUNWAY:
+        return "runway"
+    if name in catalog.AIRPORT_RW_SHOULDERS:
+        return "rw_shoulder"
     if name == catalog.AIRPORT_APRON:
         return "apron"
     if name == catalog.AIRPORT_APRON_LINE:
@@ -733,11 +744,12 @@ def airport_dat_text(name, sheet):
     v = AIRPORT_NAME_VALUES[kind]
     what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "shoulder": "誘導路の路肩（絵のための別の道）",
             "outer": "誘導路の曲がりの外側の路肩の端（曲がりの外側の弧に路肩をつなぐ）",
+            "runway": "大型の滑走路（中央の升。system_type=1。両脇に滑走路の路肩を敷く）", "rw_shoulder": "滑走路の路肩（絵のための別の道）",
             "apron": "エプロン（コンクリートの舗装。どのつながり方でも同じ）", "apron_line": "誘導線付きのエプロン（エプロンの舗装に黄色の誘導線）"}[kind]
     out = _head(
         f"# AMI: {name}（CC BY 4.0）。{what}。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く",
         "way", name, v["intro_year"],
-        after=[*_way_values(v), "system_type=0", f"max_weight={v['max_weight']}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
+        after=[*_way_values(v), f"system_type={1 if kind == 'runway' else 0}", f"max_weight={v['max_weight']}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
             if key in AIRPORT_KEYS and idx not in SWITCH_IDX:
