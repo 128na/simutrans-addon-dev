@@ -1,0 +1,72 @@
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g0_A.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g0_C.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g0_NE.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g0_A.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g0_C.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g0_NE.png
+target=1 tag=g0 try=1 before=1 after=0 spots=[t_g0_A:22:27 t_g0_C:26:37 t_g0_NE:46:26 s_g0_A:534:27 s_g0_C:538:37 s_g0_NE:558:26 ]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g0_A.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g0_C.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g0_NE.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g0_A.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g0_C.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g0_NE.png
+target=1 tag=g0 try=2 before=1 after=3 spots=[t_g0_A:22:27 t_g0_C:26:37 t_g0_NE:46:26 s_g0_A:534:27 s_g0_C:538:37 s_g0_NE:558:26 ]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g0_A.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g0_C.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g0_NE.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g0_A.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g0_C.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g0_NE.png
+target=1 tag=g0 try=3 before=1 after=1 spots=[t_g0_A:22:27 t_g0_C:26:37 t_g0_NE:46:26 s_g0_A:534:27 s_g0_C:538:37 s_g0_NE:558:26 ]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g1_A.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g1_C.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g1_NE.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g1_A.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g1_C.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g1_NE.png
+target=0 tag=g1 try=1 before=0 after=2 spots=[t_g1_A:22:27 t_g1_C:26:37 t_g1_NE:46:26 s_g1_A:534:27 s_g1_C:538:37 s_g1_NE:558:26 ]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g1_A.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g1_C.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g1_NE.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g1_A.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g1_C.png
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g1_NE.png
+target=0 tag=g1 try=2 before=0 after=0 spots=[t_g1_A:22:27 t_g1_C:26:37 t_g1_NE:46:26 s_g1_A:534:27 s_g1_C:538:37 s_g1_NE:558:26 ]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g3_C.png
+target=2 tag=g3 try=1 before=2 after=1 spots=[t_g3_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g3_C.png
+target=2 tag=g3 try=2 before=2 after=1 spots=[t_g3_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g3_C.png
+target=2 tag=g3 try=3 before=2 after=1 spots=[t_g3_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g3_C.png
+target=2 tag=g3 try=4 before=2 after=1 spots=[t_g3_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g3_C.png
+target=2 tag=g3 try=5 before=2 after=1 spots=[t_g3_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g3_C.png
+target=2 tag=g3 try=6 before=2 after=1 spots=[t_g3_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g3_C.png
+target=2 tag=g3 try=7 before=2 after=1 spots=[t_g3_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g3_C.png
+target=2 tag=g3 try=8 before=2 after=1 spots=[t_g3_C:26:37]
+target=2 tag=g3 撮り終えるまで状態が変わらない回が無かった
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g2_C.png
+target=3 tag=g2 try=1 before=3 after=0 spots=[t_g2_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g2_C.png
+target=3 tag=g2 try=2 before=3 after=0 spots=[t_g2_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g2_C.png
+target=3 tag=g2 try=3 before=3 after=0 spots=[t_g2_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g2_C.png
+target=3 tag=g2 try=4 before=3 after=3 spots=[t_g2_C:26:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g3_C.png
+target=2 tag=g3 try=1 before=2 after=1 spots=[s_g3_C:538:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g3_C.png
+target=2 tag=g3 try=2 before=2 after=1 spots=[s_g3_C:538:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g3_C.png
+target=2 tag=g3 try=3 before=2 after=2 spots=[s_g3_C:538:37]
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/s_g2_C.png
+target=3 tag=g2 try=1 before=3 after=3 spots=[s_g2_C:538:37]
+done
+[capture] /c/Users/ichik/AppData/Local/Temp/claude/s/616424942353/scratchpad/shots-824-v1/t_g3_C.png
+target=2 tag=g3 try=1 before=2 after=2 spots=[t_g3_C:26:37]
+done

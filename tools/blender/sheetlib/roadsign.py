@@ -56,6 +56,13 @@ def trafficlight_sheet(sheet, work):
     trafficlight3d.trafficlight_sheet(sheet, work)
 
 
+def trafficlight_sheet_jp(sheet, work, style):
+    """日本風の横配置の信号機のシート（style は "jp_side"（柱の脇）・"jp_arm"（腕で吊る）。歩行者用の灯器付き。並びは trafficlight_sheet と同じ。#824）"""
+    from . import trafficlight3d
+
+    trafficlight3d.trafficlight_sheet_jp(sheet, work, style)
+
+
 # ---------------------------------------------------------------- 路面の横断歩道の標識（#162）
 # 柱も板も無く、路面の白い縞と停止線だけを描く（iss の iss_sr_crosswalk・iss_sr_oneway_crosswalk と同じ使い方）。
 # 縞・白の材質は #187・#189 の路面表示（marking.py）と同じ。絵の座標は、向き a（その向きの車の進む向き）の u（進む向き。タイルの中心が 0）と

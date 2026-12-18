@@ -19,6 +19,9 @@ import sheetlib as R  # noqa: E402
 
 SHEETS = {
     "ami_sign_traffic_light": lambda: R.trafficlight_sheet(R.sheet_path("ami_sign_traffic_light.png"), R.WORK),
+    # 日本風の横配置の 2 案（歩行者用の灯器付き）。jp_side は柱の脇、jp_arm は腕で吊る
+    "ami_sign_traffic_light_jp_side": lambda: R.trafficlight_sheet_jp(R.sheet_path("ami_sign_traffic_light_jp_side.png"), R.WORK, "jp_side"),
+    "ami_sign_traffic_light_jp_arm": lambda: R.trafficlight_sheet_jp(R.sheet_path("ami_sign_traffic_light_jp_arm.png"), R.WORK, "jp_arm"),
 }
 
 if __name__ == "__main__":
