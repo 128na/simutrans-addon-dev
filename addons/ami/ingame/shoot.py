@@ -35,6 +35,8 @@
      main を取り込んで絵が衝突したときは、どちらかを残すのでなく描き直す（残すと、この確かめでは古いと分からない）。
      手元で描いた絵（未追跡・変更あり）と、git で確かめられないときは、全部のコードの更新時刻と比べる。
      無い・古いときは止める（絵を描き直すか、コードの直しを入れ直す）。
+     描かないコードだけを直した（round.py の FAMILIES の登録だけ、など）のに止まるときは、直した物を --ignore-code <パス> で名指しして確かめから外す（何度でも渡せる。外した物は出力に出る。
+     外していないコードが新しければ今までどおり止まる。描く物に効く直しを外さない。#882）。
      比べる前に ami_dat.py を流して、dat を今のコードで出し直す（128 も。古い dat のまま撮らない。#588）。
   3. 組む: 128 は build.py、256 は SHEET_PAK_SIZE=256 で build.py（シートの無い dat は組まない BUILD_SKIP_MISSING=1。
      2 で絵が揃っていると確かめたので、欠けのまま撮ることはない）。ラウンドの鍵は round.py <鍵>（work/rounds/ にラウンドの pak）。
@@ -252,8 +254,8 @@ def self_test():
             git("add", ".")
             git("commit", "-qm", "c")
 
-        def expect(label, stale, rel=sheet, family=None):
-            got = stale_reason(os.path.join(d, rel), (3000.0, tool), git_state(d), family, repo=d)
+        def expect(label, stale, rel=sheet, family=None, ignore=frozenset(), ref=(3000.0, tool)):
+            got = stale_reason(os.path.join(d, rel), ref, git_state(d), family, repo=d, ignore=ignore)
             if (got is not None) != stale:
                 sys.exit(f"shoot.py --self-test: stale_reason（{label}）: {got!r}")
 
@@ -300,6 +302,37 @@ def self_test():
             sys.exit("shoot.py --self-test: git で確かめられないのに通した")
         os.remove(os.path.join(d, tool))
         expect("コードを消した（未コミット）", True)
+        # --ignore-code（#882）: 外した物の直しでは止まらず、外していない物が新しければ止まる。外しても絵が本当に古い（別のコードが新しい）なら止まる
+        git("checkout", "--", tool)
+        os.utime(os.path.join(d, tool), (2000, 2000))
+        write(own, "6666666\n", 2500)
+        expect("未コミットの直し（外さない）", True)
+        expect("未コミットの直し（--ignore-code で外した）", False, ignore={own}, ref=(2000.0, tool))
+        write(tool, "7777777\n", 2600)
+        expect("外していない別のコードも新しい", True, ignore={own}, ref=(2600.0, tool))
+        git("checkout", "--", own, tool)
+        os.utime(os.path.join(d, own), (1000, 1000))
+        os.utime(os.path.join(d, tool), (2000, 2000))
+        write(own, "88888888\n", 1000)
+        commit()
+        expect("コミットしたコードが絵より後（外さない）", True)
+        expect("コミットしたコードが絵より後（外した）", False, ignore={own})
+        write(tool, "99999999\n", 2000)
+        commit()
+        expect("外した物と外していない物を一緒にコミットし、絵は直前", True, ignore={own})
+        write(sheet, "aaaaaaaaa\n", 2000)
+        commit()
+        expect("描き直した", False, ignore={own})
+    # --ignore-code の値の検査（#882）: 描くコードの既存の .py だけ受ける
+    for path, fam, ok in (("blender/refine/round.py", None, True), ("blender/refine/round_road.py", None, False), ("blender/refine/round_road.py", "road", True),
+                          ("ingame/shoot.py", None, False), ("blender/nothing.py", None, False), ("blender/icon_font.bdf", None, False)):
+        try:
+            ignore_code_set([os.path.join(HERE, path)], fam)
+            got = True
+        except ValueError:
+            got = False
+        if got != ok:
+            sys.exit(f"shoot.py --self-test: ignore_code_set({path!r}, {fam!r}) の受け入れが {got} （期待 {ok}）")
     # ラウンドの鍵に置き換えられる行（#612）: 字下げした行・コメントの中・別の名前の local・SUFFIX_X は数えない
     with tempfile.TemporaryDirectory() as d:
         nut = os.path.join(d, "a.nut")
@@ -375,23 +408,42 @@ def self_test():
     print(f"shoot.py --self-test: ok（{len(cases)} 件と、SUFFIX の行・ポートの待ち・絵の古さ）")
 
 
-def counts_as_code(path, family=None):
-    """描くコードか。.py だけで、ラウンドの系統の描き分け（round_<系統>.py）は渡した系統のものだけ"""
+def counts_as_code(path, family=None, ignore=frozenset()):
+    """描くコードか。.py だけで、ラウンドの系統の描き分け（round_<系統>.py）は渡した系統のものだけ。
+    ignore は --ignore-code で外した物（リポジトリからの / 区切りのパス。#882）"""
     fn = os.path.basename(path)
+    if path.replace("\\", "/") in ignore:
+        return False
     return fn.endswith(".py") and (not fn.startswith("round_") or fn == f"round_{family}.py")
 
 
-def code_mtime(family=None):
+def ignore_code_set(paths, family=None):
+    """--ignore-code の値（cwd からの相対か絶対）を、リポジトリからの / 区切りのパスの集合にする（#882）。
+    確かめの対象（tools/blender/・addons/ami/blender/ の描くコード）にある既存の .py だけ受ける。誤りなら ValueError"""
+    out = set()
+    for p in paths:
+        rel = os.path.relpath(os.path.abspath(p), REPO).replace("\\", "/")
+        if not any(rel.startswith(c + "/") for c in GIT_CODE):
+            raise ValueError(f"{p}: 確かめの対象（{' ・ '.join(GIT_CODE)} の下）の外にある")
+        if not os.path.isfile(os.path.join(REPO, rel)):
+            raise ValueError(f"{p}: ファイルが無い")
+        if not counts_as_code(rel, family):
+            raise ValueError(f"{p}: 描くコードとして数えていない物（.py でないか、ほかの系統の round_*.py）で、外す意味が無い")
+        out.add(rel)
+    return out
+
+
+def code_mtime(family=None, ignore=frozenset()):
     """描くコードの更新時刻の最新と、その file。見るのは tools/blender/ と addons/ami/blender/ の *.py だけ
     （設定の JSON など .py でない物は見ない。使われないコードの更新でも新しい側に倒れる＝誤って止まることはあっても、素通りはしない）。
-    ラウンドの系統の描き分け（round_<系統>.py）は、渡した系統のものだけ見る"""
+    ラウンドの系統の描き分け（round_<系統>.py）は、渡した系統のものだけ見る。ignore の物は見ない（#882）"""
     best, who = 0.0, ""
     for d in CODE_DIRS:
         for root, dirs, files in os.walk(d):
             dirs[:] = [x for x in dirs if x != "__pycache__"]
             for fn in files:
-                if counts_as_code(fn, family):
-                    p = os.path.join(root, fn)
+                p = os.path.join(root, fn)
+                if counts_as_code(os.path.relpath(p, REPO), family, ignore):
                     m = os.path.getmtime(p)
                     if m > best:
                         best, who = m, os.path.relpath(p, REPO)
@@ -426,8 +478,9 @@ def git_state(repo=REPO):
     return base, set(loose), set(tracked) - set(dirty)
 
 
-def stale_reason(path, all_ref, state, family=None, repo=REPO):
-    """絵 path が古ければ理由（「…より前」など）を、新しければ None を返す（#588）。all_ref は code_mtime の返り値"""
+def stale_reason(path, all_ref, state, family=None, repo=REPO, ignore=frozenset()):
+    """絵 path が古ければ理由（「…より前」など）を、新しければ None を返す（#588）。all_ref は code_mtime の返り値。
+    ignore は --ignore-code で外したコード（#882）"""
     mtime = os.path.getmtime(path)
     if mtime >= all_ref[0]:
         return None
@@ -439,7 +492,7 @@ def stale_reason(path, all_ref, state, family=None, repo=REPO):
     if state is None or sheet not in state[2]:
         return older(all_ref[1], all_ref[0])
     base, loose, _ = state
-    for p in sorted(x for x in loose if counts_as_code(x, family)):
+    for p in sorted(x for x in loose if counts_as_code(x, family, ignore)):
         full = os.path.join(repo, p)
         if not os.path.exists(full):
             return f"消した {p}（未コミット）より前"
@@ -453,7 +506,7 @@ def stale_reason(path, all_ref, state, family=None, repo=REPO):
     except (OSError, IndexError, subprocess.TimeoutExpired) as e:
         say(f"警告: git で確かめられない（{e}）")
         return older(all_ref[1], all_ref[0])
-    newer = sorted(x for x in names if counts_as_code(x, family))
+    newer = sorted(x for x in names if counts_as_code(x, family, ignore))
     if newer:
         return f"{newer[0]} を直したコミットより前（絵が描き直されていない）"
     return None
@@ -536,6 +589,8 @@ def main():
     ap.add_argument("--family", help="ラウンドの系統（AMI_FAMILY）。--round と一緒に渡す")
     ap.add_argument("--round", dest="round_key", help="ラウンドの試しの鍵（128 だけ）")
     ap.add_argument("--no-draw", action="store_true", help="描かない（絵が新しいかの確かめは行う）")
+    ap.add_argument("--ignore-code", action="append", default=[], metavar="パス",
+                    help="絵の新しさの確かめから外すコード（tools/blender/・addons/ami/blender/ の .py。何度でも渡せる）。描かないコードだけを直した（round.py の FAMILIES の登録だけ、など）のに古いと止まるときに、直した物を名指しで外す。外した物と理由は PR に書く。ほかのコードが絵より新しければ今までどおり止まる（#882）")
     ap.add_argument("--game-dir", required=True, help="検証用のフォルダ（addon_check。写して使う）")
     ap.add_argument("--base-port", type=int, required=True, help="割り当てられたポートの範囲の先頭（既定を持たない）")
     ap.add_argument("--jobs", type=int, default=2, help="同時に撮るゲームの台数（既定 2）")
@@ -567,6 +622,10 @@ def main():
     err = stop_vehicles_error(a.stop_vehicles)
     if err:
         ap.error(err)
+    try:
+        ignore = ignore_code_set(a.ignore_code, a.family)
+    except ValueError as e:
+        ap.error(f"--ignore-code {e}")
     src = "src" if a.size == 128 else "src256"
     dist = "dist" if a.size == 128 else "dist256"
     out = a.out or f"work/shoot{a.size}"
@@ -618,7 +677,9 @@ def main():
         say(f"描いた（{int(time.time() - t0)}s）")
 
     # 2. 絵が揃い、直したコードより新しいかを確かめる
-    all_ref = code_mtime(a.family)
+    all_ref = code_mtime(a.family, ignore)
+    if ignore:
+        say("絵の新しさの確かめから外したコード（--ignore-code。描く物に効かない前提）: " + " ".join(sorted(ignore)))
     state = git_state()
     problems = []
     check = []   # (名前, シートの場所)
@@ -643,7 +704,7 @@ def main():
                 p = os.path.join(HERE, src, sheet + ".png")   # ラウンドで描かなかったシートは src/ のものが入る（round.py の _pack）
             if not os.path.exists(p):
                 problems.append(f"絵が無い: {rel_here(p)}（{name} の dat が指す）")
-            elif reason := stale_reason(p, all_ref, state, a.family):
+            elif reason := stale_reason(p, all_ref, state, a.family, ignore=ignore):
                 problems.append(f"絵が古い: {rel_here(p)} は {reason}。"
                                 + ("ラウンド 0 は描けない。本番の絵を、--family・--round を外して流して描き直す" if a.round_key == "0" else "--no-draw を外して描き直す"))
     if problems:
