@@ -1759,13 +1759,15 @@ def _emb_height(name, side):
     return lambda x, y: 1.0
 
 
-def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0, open_top=False, lip_plane=False):
+def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0, open_top=False, lip_plane=False, plane_overlap=False):
     """高さ top * hfun(x, y) の面を上に持つ、タイル 1 枚の塊（頂点, 面）。面は 2×2 の升を中心の点で 4 つの三角に割るので、
     タイルの 2 本の対角線が辺になり、角の面の稜線で正しく折れる。底は地面より少し下（坂の当てで沈まないように）。
     つながる辺（exits）には側面を作らない（隣のタイルの盛土が続くので見えず、作るとつなぎ目に細い線が出た）。
     open_floor は高さ 0 の面と底を作らない（地面を見せる）、lip は上の面の辺をタイルの外へ延ばす長さ（隣との境に側面の暗い色が出ないように。
     盛土の建物 #373 と way #675 が使う。アイコンは既定のまま）。lip は exits の辺には掛けない（そこは EMB_OVERLAP）。
-    lip_plane は延ばした点の高さを hfun で決め直す（面の傾きを変えない。way #818。建物は従来どおり高さを保つ）"""
+    lip_plane は延ばした点の高さを hfun で決め直す（面の傾きを変えない。way #818。建物は従来どおり高さを保つ）。
+    plane_overlap は EMB_OVERLAP で延ばした点の高さも hfun で決め直す（#852。既定は辺の元の点の高さのままで、斜めの面では延ばした縁が面から
+    最大 2.5%（約 0.8px）ずれ、法枠の線がつなぎ目で 1px 上下にずれた。直線の楔は延ばす向きに高さが変わらないので、どちらでも同じ）"""
     half, n = TILE / 2, 2
     step = TILE / n
     verts, faces, idx = [], [], {}
@@ -1775,10 +1777,12 @@ def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0, open_top=False, l
         return len(verts) - 1
 
     def at(x, y):   # つながる辺の点は外へ EMB_OVERLAP ずらす（隣のタイルの絵と重ねて、つなぎ目に 1px の透けが出ないように）。
-        z = top * min(1.0, max(0.0, hfun(x, y)))   # 高さは辺の元の点で決め、辺の断面のまま延ばす（隣の楔と高さが合う）
+        hx, hy = x, y   # 高さは辺の元の点で決め、辺の断面のまま延ばす（隣の楔と高さが合う）
         x += EMB_OVERLAP * ((x >= half - 1e-6 and "e" in exits) - (x <= -half + 1e-6 and "w" in exits))
         y += EMB_OVERLAP * ((y >= half - 1e-6 and "n" in exits) - (y <= -half + 1e-6 and "s" in exits))
-        return v(x, y, z)
+        if plane_overlap and hfun(hx, hy) > 1e-9:   # 延ばした点の高さで決める（斜めの面の延長上に置く）。高さ 0 の点は 0 のまま（描かない面が膨らむ）
+            hx, hy = x, y
+        return v(x, y, top * min(1.0, max(0.0, hfun(hx, hy))))
 
     for i in range(n + 1):
         for j in range(n + 1):
@@ -1859,13 +1863,14 @@ def _emb_diag_solid(side, piece, top):
 
 
 def _emb_jobs():
-    """盛土のシートのセル: (行, 列) → (名前, 坂)。並びは橋脚のシートと同じ（曲がりは行 2 の列 0〜3。斜めの絵 diag_sw・diag_ne は行 2 の列 5・6。nw・se の斜めのキーは曲がりのセルを指す）"""
+    """盛土のシートのセル: (行, 列) → (名前, 坂)。並びは橋脚のシートと同じ（曲がりは行 2 の列 0〜3。斜めの絵 diag_sw・diag_ne は行 2 の列 5・6。nw・se の斜めのキーは、曲がりと同じ形で法枠だけ違う diagc_nw・diagc_se（行 2 の列 7・8。#852））"""
     half = TILE / 2
     up = lambda n, g: (lambda x, y: n * H * g(x, y) / TILE)
     jobs = {(0, 2): ("ns", None), (0, 3): ("ew", None), (0, 5): ("s", None), (0, 6): ("w", None), (0, 7): ("n", None),
             (0, 8): ("e", None), (0, 9): ("single", None),
             (2, 0): ("corner_sw", None), (2, 1): ("corner_nw", None), (2, 2): ("corner_ne", None), (2, 3): ("corner_se", None),
-            (2, 5): ("diag_sw", None), (2, 6): ("diag_ne", None),   # 北西-南東の階段の斜めの絵（#801。北東-南西は曲がりのセルで連続する）
+            (2, 5): ("diag_sw", None), (2, 6): ("diag_ne", None),   # 北西-南東の階段の斜めの絵（#801）
+            (2, 7): ("diagc_nw", None), (2, 8): ("diagc_se", None),   # 北東-南西の階段の斜めの絵（#852）: 形は曲がり（corner_nw・corner_se）と同じで、法枠だけ帯に平行・垂直
             (3, 5): ("nse", None), (3, 6): ("new", None), (3, 7): ("nsw", None), (3, 8): ("sew", None), (3, 9): ("nsew", None)}
     for n, base in ((1, 0), (2, 5)):
         pre = "up" if n == 1 else "up2_"
@@ -1879,6 +1884,8 @@ def _emb_jobs():
 
 
 EMBANKMENT_MAT = ("embankment", (0.16, 0.30, 0.07))   # 法面の材質（呼ぶ側の mat_skin が法枠に替える。素の色は芝）。描き分けは呼ぶ側の mat_skin で名前ごと差し替える
+EMBANKMENT_DIAG_MIRROR_MAT = ("embankment_diag_mirror", EMBANKMENT_MAT[1])   # 北東-南西の斜め（diag_nw・diag_se。#852）の法面の材質（枠の軸が東西に鏡）
+EMBANKMENT_DIAG_MAT = ("embankment_diag", EMBANKMENT_MAT[1])   # 斜めのセル（diag_*。#852）の法面の材質（呼ぶ側の mat_skin が、枠を斜辺に沿う向きにした法枠に替える）
 
 
 def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, closed=False):
@@ -1897,9 +1904,11 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
                 if closed and not name.startswith("corner_"):
                     continue
                 clear_models()
+                gname = "corner_" + name[len("diagc_"):] if name.startswith("diagc_") else name   # diagc_*（#852）は曲がりと同じ形
                 geom = (_emb_diag_solid(side, name[len("diag_"):], top) if name.startswith("diag_") else
-                        _emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True, open_top=closed, lip=EMB_SEAM_LIP, lip_plane=True))
-                ob = mesh_object("embankment", *geom, material(*EMBANKMENT_MAT))
+                        _emb_solid(_emb_height(gname, side), top, exits_of(gname), open_floor=True, open_top=closed, lip=EMB_SEAM_LIP, lip_plane=True,
+                                    plane_overlap=name.startswith("diagc_")))
+                ob = mesh_object("embankment", *geom, material(*(EMBANKMENT_DIAG_MIRROR_MAT if name.startswith("diagc_") else EMBANKMENT_DIAG_MAT if name.startswith("diag_") else EMBANKMENT_MAT)))
                 if slope:
                     apply_slope(ob, slope)
                 cells[(row0 + r, c)] = _pier_cell(f"{sheet}{tag}_{name}", slope)

@@ -99,8 +99,8 @@ def height(name, exits, side):
     return lambda x, y: 1.0   # T字・十字・1 タイルの箱
 
 
-def expected(name, side, exits, slope_hi, slope_n):
-    """期待する塗る画素の集まり（128px の座標）"""
+def expected(name, side, exits, slope_hi, slope_n, plane=False):
+    """期待する塗る画素の集まり（128px の座標）。plane は延ばした辺の点の高さも面の式で決める（斜めの法枠のセル。#852）"""
     h = height(name, exits, side)
     g = F[slope_hi] if slope_hi else (lambda x, y: 0.0)
     pts = set()
@@ -132,7 +132,8 @@ def expected(name, side, exits, slope_hi, slope_n):
             y = lo["s"] if j == 0 else hi["n"] if j == n else ey
             sx = SCALE * (64 + 64 * (x + y))
             base = SCALE * (96 - 32 * (y - x)) - LEVEL * slope_n * g(ex, ey)
-            top = base - LEVEL * HIGH * min(1.0, max(0.0, h(ex, ey)))
+            hx, hy = (x, y) if plane and h(ex, ey) > 1e-9 else (ex, ey)   # 高さ 0 の点は 0 のまま（sheetlib の plane_overlap と同じ）
+            top = base - LEVEL * HIGH * min(1.0, max(0.0, h(hx, hy)))
             if not bare(ex, ey) and h(ex, ey) > 0.03:   # 高さ 0 の辺の細い線は、輪郭の半透明の画素として捨てられる（#675）
                 put(sx, top, top)    # 上の面（底は描かない）
             edge = [s for s, on in (("w", i == 0), ("e", i == n), ("s", j == 0), ("n", j == n)) if on]
@@ -217,6 +218,9 @@ def check_obj(o, side, src, sheets, cache, errors):
             if (r + 1) * CELL > len(rows) or (c + 1) * CELL * 3 > len(rows[0]):
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} がシートの外")
                 continue
+            corner_col = {"image[sw]": 0, "image[nw]": 1, "image[ne]": 2, "image[se]": 3}.get(base)   # 曲がりのセルは行 2 の列 0〜3（斜めのセル 5〜8 と取り違えない。#852）
+            if corner_col is not None and (r - season * SNOW_ROWS, c) != (2, corner_col):
+                errors.append(f"{o['name']}: {key} のセル {fmt(cell)} が曲がりの位置（行 {2 + season * SNOW_ROWS}・列 {corner_col}）でない")
             if season == 1:
                 summer = cell_of(keys.get(f"{base}[0]", ""))
                 if summer is not None and (sheet, r - SNOW_ROWS, c) != summer:
@@ -242,14 +246,15 @@ def check_obj(o, side, src, sheets, cache, errors):
     return checked + check_diagonals(o, side, src, sheets, cache, errors)
 
 
-# 斜めの絵（#801）: diagonal[sw]・[ne] は北西-南東の階段の曲がり sw・ne を 1 本の斜面の帯にする半タイルの三角のセル（行 2 の列 5・6。雪は 4 行下）。
-# diagonal[nw]・[se] は曲がりのセルと同じ（本体は斜めのタイルの絵の有無を季節の切り替えで確かめないので、キーが無いと絵が空になる）
-DIAG_CELLS = {"sw": 5, "nw": 1, "ne": 6, "se": 3}
+# 斜めの絵（#801・#852）: diagonal[sw]・[ne] は北西-南東の階段を 1 本の斜面の帯にする半タイルの三角のセル（行 2 の列 5・6。雪は 4 行下）。
+# diagonal[nw]・[se] は北東-南西の階段用に、曲がり nw・se と同じ形で法枠だけ帯に平行・垂直にしたセル（列 7・8）。通常の版だけが持つ
+# （キーが無いと、季節の切り替えで本体が斜めのタイルの絵を空にする）
+DIAG_CELLS = {"sw": 5, "nw": 7, "ne": 6, "se": 8}
 
 
 def check_diagonals(o, side, src, sheets, cache, errors):
-    """diagonal の 4 キー（夏・雪）を見る。割り当て（シート・行・列・オフセット・雪の行）、nw・se は曲がりと同じセルであること、
-    sw・ne は描いてあり、形（半タイルの三角を 1 枚の平面で。高さは front が北東の線、back が南西の線で高い）が期待と合うこと。
+    """diagonal の 4 キー（夏・雪）を見る。割り当て（シート・行・列・オフセット・雪の行）と、
+    4 つとも描いてあり、形が期待と合うこと（sw・ne は半タイルの三角を 1 枚の平面で。高さは front が北東の線、back が南西の線で高い。nw・se は曲がりと同じ形）。
     見た枚数を返す"""
     checked = 0
     for idx, col in DIAG_CELLS.items():
@@ -266,11 +271,6 @@ def check_diagonals(o, side, src, sheets, cache, errors):
                 errors.append(f"{o['name']}: {key} のオフセットが {parts[1:]}（{OFFSET} のはず）")
                 continue
             checked += 1
-            if idx in ("nw", "se"):
-                curve = o["keys"].get(f"image[{idx}][{season}]")
-                if curve != value:
-                    errors.append(f"{o['name']}: {key} が曲がりの image[{idx}][{season}]（{curve}）と違う（斜めの階段の nw・se は曲がりの絵のまま）")
-                continue
             sheet = o["name"]
             if sheet not in sheets:
                 path = os.path.join(src, sheet + ".png")
@@ -279,15 +279,19 @@ def check_diagonals(o, side, src, sheets, cache, errors):
                     continue
                 sheets[sheet] = read_rows(path, read_rows(path, 1)[1])[2]
             got, mean = painted(sheets[sheet], want[1], col, *CELL_OFFSET)
+            if not got and (side, f"corner_{idx}") in HIDDEN:   # back の se は曲がりと同じ形なので、同じく空（上の HIDDEN。#852）
+                continue
             if not got:
                 errors.append(f"{o['name']}: {key} のセルが空（{fmt(want)}）")
                 continue
             if not color_ok(mean, season):
                 what = "コンクリート（灰色）" if season == 0 else "雪"
                 errors.append(f"{o['name']}: {key} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
-            ck = (("diag_" + idx, idx, None, 0), side)
+            shape = f"diag_{idx}" if idx in ("sw", "ne") else f"corner_{idx}"   # nw・se は曲がりと同じ形（#852。法枠だけ違う）
+            plane = idx in ("nw", "se")   # 曲がりのセルとは延ばした縁の高さが違うので、曲がりの期待（cache の同じ形）と分ける
+            ck = ((shape, idx, None, 0, plane), side)
             if ck not in cache:
-                exp = expected(f"diag_{idx}", side, idx, None, 0)
+                exp = expected(shape, side, idx, None, 0, plane=plane)
                 cache[ck] = (near(exp, TOL), inner(exp, TOL))
             loose, core = cache[ck]
             outside, missing = len(got - loose), len(core - got)

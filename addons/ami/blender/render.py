@@ -1262,9 +1262,19 @@ EMBANKMENT_LATTICE = {"summer": ((0.30, 0.30, 0.295), (0.48, 0.48, 0.47)), "snow
 # 値は線形の割合（夏・雪とも同じ作りで、雪は弱める）。作りは sheetlib の lattice_concrete_material
 EMBANKMENT_WEATHER = {"summer": {"streak": 0.16, "streak_scale": 2.0, "block": 0.12, "stain": 0.14},
                       "snow": {"streak": 0.11, "streak_scale": 2.0, "block": 0.05, "stain": 0.08}}
+# 斜めのセル（diag_sw・diag_ne。#852）の枠: 帯（北西-南東）の斜辺に平行・垂直。帯の幅（斜辺から頂点までの距離 TILE/sqrt2）を 4 升に割り、
+# 直線の 1 タイル幅 4 升と同じ 4 サイクルにする（2026-12-19、ユーザー「直線が4サイクルなのでそれと合わせる」「4サイクルでなく2になっているように見える」。
+# 斜辺の長さ TILE*sqrt2 には 8 升。斜辺と帯の両端の線がタイルの境に合う）
+EMBANKMENT_DIAG_PERIOD = R.TILE / math.sqrt(2) / 4
 _emb_skin = lambda season: {R.EMBANKMENT_MAT[0]: lambda: R.lattice_concrete_material(
     f"ami_embankment_lattice_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_LATTICE["period"], bump=EMBANKMENT_LATTICE["bump"],
-    weather=EMBANKMENT_WEATHER[season])}
+    weather=EMBANKMENT_WEATHER[season]),
+    R.EMBANKMENT_DIAG_MAT[0]: lambda: R.lattice_concrete_material(
+    f"ami_embankment_lattice_diag_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_DIAG_PERIOD, bump=EMBANKMENT_LATTICE["bump"],
+    weather=EMBANKMENT_WEATHER[season], rot45=True),
+    R.EMBANKMENT_DIAG_MIRROR_MAT[0]: lambda: R.lattice_concrete_material(
+    f"ami_embankment_lattice_diag_mirror_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_DIAG_PERIOD, bump=EMBANKMENT_LATTICE["bump"],
+    weather=EMBANKMENT_WEATHER[season], rot45="mirror")}
 for _name, _side in catalog.EMBANKMENTS.items():
     SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
                                                              snow_skin=_emb_skin("snow")))(_name, _side)
