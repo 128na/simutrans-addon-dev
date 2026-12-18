@@ -1,0 +1,199 @@
+"""空港の way（air。誘導路と誘導路の路肩）のシート（AMI。ADR 0025）。
+
+元は pak256（128-bit-net/pak256）の `objects/airport/draw_airport_large.py`（MIT。同じ著作者）の形の関数。
+地面に塗る印だけで、絵は平らな板（舗装・路肩・黄色の線）。縮尺は pak256 と同じ（1 升 = 26.4m。sheet_dims.UNIT_M = 2.64 の 10 単位）。
+形は「升の中の点 (u, v) → 色（舗装・路肩・黄色・無し）」の関数で決め、升を細かい格子で見て、同じ色が続く所を 1 枚の四角にまとめる。
+u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way の絵のキーと同じ（cells.exits_of）。
+
+- 大型の誘導路（taxiway）: 3 升の幅の中央の升。幅 44m のうち、中央の升の 26.4m が舗装、両脇の 8.8m ずつは路肩の升が受け持つ。
+  直線は黄色の中心線、曲がりは弧（つながる 2 辺の角を中心に半径 0.5 升の黄色の線）、T 字・十字は中心から辺へ線。
+  行き止まりと単独は丸める。
+- 誘導路の路肩（shoulder。side は back = 北・西の脇、front = 南・東の脇）: 舗装を中央の升の側の辺に寄せる路肩の帯（幅 8.8m）。
+  内の隅（曲がり）は、つながる向きの反対の 2 辺に帯を敷き、半径 0.30 升の丸みでつなぐ。
+
+斜めの絵・坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。雪の絵は、舗装・路肩・線の色を雪の色にしたもの
+（路肩は雪、舗装は雪をかぶった暗い色、黄色の線は薄れた色）。
+"""
+import math
+import os
+
+from sheet_rows import SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
+
+from . import sheetlib as _s
+from .cells import ROAD_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, spread_rows
+from .core import ONLY, TILE, clear_models, make_material, mesh_object, named_materials, set_anchor
+
+N, E, S, W = 1, 2, 4, 8
+_BIT = {"n": N, "e": E, "s": S, "w": W}
+ARMS = (N, E, S, W)
+OPP = {N: S, S: N, E: W, W: E}
+
+TX_W = 8.8 / 26.4  # 誘導路の路肩の升に入る舗装の幅（誘導路の舗装 44m − 26.4m の半分。升）
+FILLET = 0.30       # 内の隅の丸みの半径（升）
+LINE = 0.014        # 黄色の線の幅の半分（升）
+
+GRID = 200          # 升を縦横に分ける数（1 区画 = 0.05 単位。128 では 1px 未満）
+PLANE_Z = 0.02      # 板の高さ（地面の上）
+
+ASPHALT, SHOULDER, YELLOW = "asphalt", "shoulder", "yellow"
+# 材質（線形の RGB）。夏は pak256 の色（舗装 78,78,82・路肩 152,150,144・線 232,196,48）に合わせる。
+# 雪: 路肩は雪の色（歩道・道路と同じ _SNOW に近い値）、舗装は雪をかぶって明るい青灰、線は薄れた黄
+_RGB = {
+    False: {ASPHALT: (0.077, 0.077, 0.084), SHOULDER: (0.314, 0.305, 0.287), YELLOW: (0.807, 0.552, 0.030)},
+    True: {ASPHALT: (0.50, 0.54, 0.60), SHOULDER: (0.90, 0.93, 0.97), YELLOW: (0.62, 0.50, 0.16)},
+}
+
+
+def arms(r):
+    return [b for b in ARMS if r & b]
+
+
+def dist_from(side, u, v):
+    """side の辺からの距離（升）"""
+    return {N: v, S: 1 - v, W: u, E: 1 - u}[side]
+
+
+def is_corner(r):
+    a = arms(r)
+    return len(a) == 2 and r not in (N | S, E | W)
+
+
+def taxiway_colour(r, u, v):
+    """大型の誘導路の中央の升の色。r はつながる辺の和"""
+    a_ = arms(r)
+    if not a_:
+        return ASPHALT if math.hypot(u - 0.5, v - 0.5) <= 0.5 else None
+    if len(a_) == 1:
+        b = a_[0]
+        t = dist_from(b, u, v)
+        c = u if b in (N, S) else v
+        if t <= 0.5:
+            return YELLOW if abs(c - 0.5) < LINE else ASPHALT
+        return ASPHALT if math.hypot(u - 0.5, v - 0.5) <= 0.5 else None  # 行き止まりは丸める
+    if is_corner(r):
+        cu = 1.0 if r & E else 0.0
+        cv = 0.0 if r & N else 1.0
+        rho = math.hypot(u - cu, v - cv)
+        if rho > 1.0:
+            return None  # 外の角を丸める
+        return YELLOW if abs(rho - 0.5) < LINE else ASPHALT
+    if r == N | S:
+        return YELLOW if abs(u - 0.5) < LINE else ASPHALT
+    if r == E | W:
+        return YELLOW if abs(v - 0.5) < LINE else ASPHALT
+    for b in a_:  # T 字・十字: 中心から、つながる辺へ線
+        t = dist_from(b, u, v)
+        c = u if b in (N, S) else v
+        if t <= 0.5 and abs(c - 0.5) < LINE:
+            return YELLOW
+    return ASPHALT
+
+
+def _inner_side(side, axis_ns):
+    """真っすぐの路肩で、舗装を寄せる辺（中央の升の側）。back = 北・西の脇の升、front = 南・東の脇の升"""
+    if side == "back":
+        return E if axis_ns else S
+    return W if axis_ns else N
+
+
+def shoulder_colour(side, r, u, v):
+    """誘導路の路肩の升の色。端は升の辺で直角に切る"""
+    a_ = arms(r)
+    if is_corner(r):
+        s1, s2 = OPP[a_[0]], OPP[a_[1]]
+        a, b = dist_from(s1, u, v), dist_from(s2, u, v)
+        paved = a < TX_W or b < TX_W or (a < TX_W + FILLET and b < TX_W + FILLET and
+                                         (a - (TX_W + FILLET)) ** 2 + (b - (TX_W + FILLET)) ** 2 >= FILLET ** 2)
+        return SHOULDER if paved else None
+    if not a_:
+        return None
+    if len(a_) >= 3:
+        axis_ns = (r & (N | S)) == (N | S)
+    else:
+        axis_ns = bool(r & (N | S))
+    return SHOULDER if dist_from(_inner_side(side, axis_ns), u, v) < TX_W else None
+
+
+KINDS = {
+    "taxiway": lambda side: (lambda r, u, v: taxiway_colour(r, u, v)),
+    "shoulder": lambda side: (lambda r, u, v: shoulder_colour(side, r, u, v)),
+}
+
+
+def mesh_of(colour_fn, r):
+    """色の関数 → {色: (頂点, 面)}。格子の行ごとに同じ色が続く所を 1 枚の四角にまとめる（板の上面だけ）"""
+    out = {}
+    g = GRID
+    for j in range(g):
+        v = (j + 0.5) / g
+        y1 = (0.5 - j / g) * TILE
+        y0 = (0.5 - (j + 1) / g) * TILE
+        i = 0
+        while i < g:
+            c = colour_fn(r, (i + 0.5) / g, v)
+            k = i + 1
+            while k < g and colour_fn(r, (k + 0.5) / g, v) == c:
+                k += 1
+            if c is not None:
+                x0, x1 = (i / g - 0.5) * TILE, (k / g - 0.5) * TILE
+                verts, faces = out.setdefault(c, ([], []))
+                n = len(verts)
+                verts += [(x0, y0, PLANE_Z), (x1, y0, PLANE_Z), (x1, y1, PLANE_Z), (x0, y1, PLANE_Z)]
+                faces.append((n, n + 1, n + 2, n + 3))
+            i = k
+    return out
+
+
+def _build(colour_fn, r, snow):
+    for c, (verts, faces) in mesh_of(colour_fn, r).items():
+        mat = make_material(("airport_" + ("snow_" if snow else "") + c, _RGB[snow][c], 0.9), c)
+        mesh_object("airport_" + c, verts, faces, mat)
+
+
+# セル（行, 列）→ 名前。位置は歩道・線路の way と同じ（ami_dat.py の IMAGES）。斜め・坂は無い
+_CELLS = {
+    (0, 2): "ns", (0, 3): "ew", (0, 5): "s", (0, 6): "w", (0, 7): "n", (0, 8): "e", (0, 9): "single",
+    (2, 5): "curve_sw", (2, 6): "curve_nw", (2, 7): "curve_ne", (2, 8): "curve_se",
+    (3, 5): "nse", (3, 6): "new", (3, 7): "nsw", (3, 8): "sew", (3, 9): "nsew",
+}
+AIRPORT_RISE = 2  # 持ち分を上へ広げる行数（板は薄い。縁の画素の余り）
+
+
+def _jobs():
+    jobs = dict(_CELLS)
+    if ONLY:
+        jobs = {k: v for k, v in jobs.items() if v in ONLY + ("ns",)}
+    return jobs
+
+
+def _mask_of(name):
+    r = 0
+    for ch in exits_of(name):
+        r |= _BIT[ch]
+    return r
+
+
+def _own(cname):
+    m = spread_rows(_ground_mask(None, None, ROAD_CY), up=AIRPORT_RISE)
+    save_own_mask(os.path.join(_s.WORK, cname + "_own.png"), m)
+
+
+def airport_sheet(sheet, kind, side=None, label="A", style="road"):
+    """空港の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
+    kind は "taxiway"（大型の誘導路）か "shoulder"（誘導路の路肩。side は "back"・"front"）"""
+    fn = KINDS[kind](side)
+    with named_materials(None):
+        set_anchor(ROAD_CY)  # 道路・歩道と同じ（dat のオフセット -64,-32）
+        cells = {}
+        for is_snow, dr in ((False, 0), (True, SIDEWALK_SNOW_ROWS)):
+            for (row, col), name in _jobs().items():
+                cname = f"{sheet}_{'snow_' if is_snow else ''}{name}"
+                clear_models()
+                _build(fn, _mask_of(name), is_snow)
+                cells[(row + dr, col)] = render_cell(cname)
+                _own(cname)
+        clear_models()
+        _build(fn, N | S, False)
+        cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
+        cells[(0, 1)] = cells[(0, 2)]
+        make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, 10, os.path.join(_s.SRC, sheet + ".png"))

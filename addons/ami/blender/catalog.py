@@ -286,6 +286,12 @@ PIER_ROAD_ELEV = "ami_pier_road_elev"  # 高架属性の版（2 層の高架の�
 # 高架属性の橋脚の way（線路・旧・道路の単柱）: 名前 → 真下に敷く地上の橋脚の way
 ELEV_PIERS = {pier_rail(elev=True): pier_rail(), pier_rail(old=True, elev=True): pier_rail(old=True), PIER_ROAD_ELEV: PIER_ROAD}
 SIDEWALK = "ami_sidewalk"  # 歩道の way（道路の隣のタイルに敷く、別の waytype の way。ADR 0003）
+# 空港の way（air。ADR 0025・#689）: 大型の誘導路（中央の升）と、誘導路の路肩（絵のための別の道。back = 北・西の脇、front = 南・東の脇）。
+# 形と寸法の元は pak256 の大型空港（docs/objects/airport.md）
+AIRPORT_TAXIWAY = "ami_taxiway_large"
+AIRPORT_SHOULDER_SIDES = ("back", "front")
+AIRPORT_SHOULDERS = {f"{PREFIX}taxiway_shoulder_{_s}": _s for _s in AIRPORT_SHOULDER_SIDES}
+AIRPORTS = (AIRPORT_TAXIWAY,) + tuple(AIRPORT_SHOULDERS)
 # 盛土の way（#123。ADR 0008 の景観 6）: 高架の脇の地面に敷く法面の楔。front は法面が手前（南・東）、back は奥（北・西）を向く
 EMBANKMENT_SIDES = ("front", "back")
 EMBANKMENTS = {f"{PREFIX}embankment_{_s}": _s for _s in EMBANKMENT_SIDES}
