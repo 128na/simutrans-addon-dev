@@ -83,6 +83,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 | 札の控え `checks/check_icon_cards.txt`（`check_icon_cards.py --update` で書き直し、差分を読む） | `check_icon_cards.py` |
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
 | カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
+| `ingame/catalog.py` の `REUSE` の区画（見本の nut を流す枠。1 区画は 100×90 マス）の重なり。枠より大きい区画は `EXTENT` に実寸を書く（検査が見るのは申告した矩形で、nut を直して範囲が変わったら `EXTENT` も直す） | `ingame/catalog.py --self-test`（`reuse_overlaps`・`overlaps`。`check.sh`。#837） |
 | 新しい waytype: `ingame/beta_check.nut` の `WT`（`air = wt_air` のような waytype の表）。way-object・車庫を足すなら `CARRIER`・`DEPOT_OBJ` にも | `check_beta.py`（`check.sh`。足し忘れは CI で落ちる） |
 | `ingame/beta_check.nut` の敷き方と表 | `check_beta.py`（実際に敷けるかは `beta_check.sh` をゲームで流す） |
 | `build.py` の `KINDS`（新しい名前の頭）、`lineup.py` の `kind_label`（新しい obj） | `lineup.py --check` |
@@ -95,7 +96,6 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 
 手で見るもの（忘れても止まらない）:
 
-- `ingame/catalog.py` の `REUSE` の区画（見本の nut を流す枠。1 区画は 100×90 マス）が、ほかの区画・帯と重ならないか。足した区画の x・y を、同じ y の並びの前後の区画と見比べる（#837 で `check.sh` が見るようになるまでは目視。マージ後はこの行を消し、上の表に移す）
 - `release/readme.txt` の行の中の説明の文（pak の行そのものは上の表の `release.py --check` が止める）
 - 物ごとの文書 `docs/objects/<種類>.md`。新しい文書なら README の「物ごとの作り」の表に 1 行
 - README の名前の表（新しい名前の形のとき）
