@@ -375,7 +375,7 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
     weather（#804。既定は掛けない）: 汚しの辞書。block（升ごとの明暗 ±）・stain（しみの暗さ）・streak（雨だれの暗さ。streak_scale・streak_stretch）。
     高さ（地際）に頼る汚し（地際の暗さ・苔）は作らない: 盛土は段に重ねられ、同じ絵がどの段にも使われて絵は接地の段を知らないので、各段の下端ごとに繰り返してしまう（#804）
     rot45（#852。斜めのセル用）: 枠の軸を 45 度回し、北西-南東の帯（斜辺に沿う向き = v、横切る向き = u）に平行・垂直にする。
-    period は TILE * sqrt(2) / 4（斜辺の 1/4）にする。升の番号は隣の斜めのタイルへの平行移動で変わらない形で巻く"""
+    period は TILE / sqrt2 を偶数で割った値（隣の斜めのタイルへのずれが升の偶数個）にする。升の番号は隣の斜めのタイルへの平行移動で変わらない形で巻く"""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)
@@ -411,7 +411,8 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
     if rot45:   # 枠の軸: u = (x + y) / sqrt2（帯を横切る向き）、v = (x - y) / sqrt2（斜辺に沿う向き）
         ax = op("MULTIPLY", op("ADD", sep.outputs["X"], sep.outputs["Y"]), math.sqrt(0.5))
         ay = op("MULTIPLY", op("SUBTRACT", sep.outputs["X"], sep.outputs["Y"]), math.sqrt(0.5))
-        assert abs(TILE * math.sqrt(2) / period - 4) < 1e-6, "rot45 の period は斜辺の 1/4（升の番号の巻きが 4 升前提）"
+        _n = TILE / math.sqrt(2) / period   # 隣の斜めのタイルへのずれ（TILE / sqrt2）の升の数。偶数なら下の (iu+iv, iu-iv) の 4 巻きで境がそろう
+        assert abs(_n - round(_n)) < 1e-6 and round(_n) % 2 == 0, "rot45 の period は TILE / sqrt2 を偶数で割った値"
     else:
         ax, ay = sep.outputs["X"], sep.outputs["Y"]
         wrap_x = max(1, round(TILE / period))
