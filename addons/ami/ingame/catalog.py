@@ -251,6 +251,45 @@ REUSE = [
 ]
 
 
+# 区画の枠（幅, 高さ）が既定の FRAME と違う物。値は各行のコメントにある見本の大きさ（約 W×H マス）。枠より小さい区画は、
+# 隣の区画との間に収めるために書く。枠より大きい区画は、重なりを見落とさないために書く。
+# 新しい区画を足すときは、既定の枠（100×90）に収まるなら書かなくてよい。収まらない・隣へ寄せるなら、ここに実寸を書く（#837）
+FRAME = (100, 90)
+EXTENT = {
+    "airport": (48, 12),
+    "airport_apron": (24, 12),
+    "airport_runway": (24, 12),
+    "airport_runway_end": (52, 13),
+    "tollgate": (62, 40),
+    "expwy_main": (85, 85),
+    "road_pole": (77, 25),
+    "marking6t": (67, 19),
+    "maglev": (152, 88),
+    "narrow_crossing": (115, 122),
+    "crossing": (184, 40),  # 踏切の見本は y=480 の列を x=191 まで使い、maglev は y=520 から（REUSE のコメント）
+}
+
+
+def reuse_overlaps(reuse=None, extent=None):
+    """流用する見本（REUSE）の区画どうしが重ならないか。区画は (x, y) から EXTENT の大きさ（無ければ FRAME）。
+    降雪側（x + SNOW_DX）も並べて見る（温暖側の区画が 512 を越えて降雪側にかかる場合も拾う）"""
+    reuse = REUSE if reuse is None else reuse
+    extent = EXTENT if extent is None else extent
+    names = [r[0] for r in reuse]
+    out = [f"EXTENT に REUSE に無い名前がある: {n}" for n in extent if n not in names]
+    out += [f"REUSE の名前が重複している: {n}" for n in sorted({n for n in names if names.count(n) > 1})]
+    boxes = []
+    for side, label in ((0, "温暖"), (SNOW_DX, "降雪")):
+        for name, _nut, x, y, _repl in reuse:
+            w, h = extent.get(name, FRAME)
+            boxes.append((f"{name}（{label}側 x={x + side}, y={y}）", x + side, y, x + side + w, y + h))
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            if a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4]:
+                out.append(f"見本の区画が重なる: {a[0]} と {b[0]}")
+    return out
+
+
 def reuse_code(nut, ox, oy, snow, repl):
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), nut), encoding="utf-8").read()
     sx = SNOW_DX if snow else 0
@@ -421,6 +460,13 @@ def self_test():
         if got != want:
             errors.append(f"名前→種類が合わない: {got}")
     errors += overlaps()
+    errors += reuse_overlaps()
+    # 検出の確かめ: 区画を 1 つ足して原点を既存と同じにすると、重なりとして失敗になる（#837。#829 は料金所と同じ原点だった）
+    x, y = REUSE[0][2], REUSE[0][3]
+    if not reuse_overlaps(REUSE + [("dup", "dup.nut", x, y, {})]):
+        errors.append("REUSE の区画が同じ原点で重なっても見つからない")
+    if reuse_overlaps(REUSE + [("far", "far.nut", 900, 10, {})]):
+        errors.append("重ならない区画を重なりと見ている")
     if errors:
         sys.exit("[catalog] self-test 失敗: " + " / ".join(errors))
     print("[catalog] self-test ok")
