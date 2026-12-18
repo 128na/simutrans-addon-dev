@@ -229,7 +229,7 @@ STAYED_OK = True
 
 
 def run_group(nut, names):
-    env = dict(GAME_DIR=os.environ.get("GAME_DIR", "F:/Simutrans/addon_check"), PORT=PORT, NUT="ingame/" + nut,
+    env = dict(GAME_DIR=os.environ["GAME_DIR"], PORT=PORT, NUT="ingame/" + nut,
                PAK=os.environ.get("PAK", "dist/ami.pak"))
     p = sh(["ingame/game.sh"], env)
     ok = True
