@@ -409,7 +409,7 @@ def sign_picture(c):
     ys, xs = np.nonzero(c[..., 3] > 0.05)
     out = np.zeros((ICON // 2, ICON // 2, 4), np.float32)
     if len(ys):
-        over(out, c, ICON // 4 - (xs.min() + xs.max()) // 2, 2 - ys.min())
+        over(out, c, ICON // 4 - (xs.min() + xs.max()) // 2, -ys.min())  # 板の上端を絵の上端に付ける（板が 15px あり、下へ 2px 空けると円の下が切れる。#692）
     return out.repeat(2, 0).repeat(2, 1)
 
 
