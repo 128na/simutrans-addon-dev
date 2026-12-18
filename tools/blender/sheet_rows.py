@@ -48,6 +48,11 @@ DEPOT_CURSOR_CELL = (1, DEPOT_LAYOUTS)
 YARD_LAYOUTS = 8
 YARD_ICON_CELL = (0, YARD_LAYOUTS)
 YARD_CURSOR_CELL = (1, YARD_LAYOUTS)
+# 料金所（停留所の作り。AMI の ami_tollgate_*。#690）: 列 0・1 が layout 0・1（南北・東西の道路）、行は 夏の奥・手前、雪の奥・手前。列 2 の行 0・1 がアイコン・カーソル
+TOLLGATE_LAYOUTS = 2
+TOLLGATE_SNOW_ROWS = 2     # 料金所の雪の行（夏の奥・手前が行 0・1）
+TOLLGATE_ICON_CELL = (0, TOLLGATE_LAYOUTS)
+TOLLGATE_CURSOR_CELL = (1, TOLLGATE_LAYOUTS)
 ROADSIGN_ICON_CELL = (0, 4)  # 標識は行 0 の列 0〜3 が 4 向きの絵
 ROADSIGN_CURSOR_CELL = (1, 4)
 # 踏切（線路 × 道路・水路）の列: (道路または線路の向き, 閉じた絵か) → 列
