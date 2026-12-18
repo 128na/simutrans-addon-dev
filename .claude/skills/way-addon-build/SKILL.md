@@ -83,6 +83,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 | 札の控え `checks/check_icon_cards.txt`（`check_icon_cards.py --update` で書き直し、差分を読む） | `check_icon_cards.py` |
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
 | カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
+| 新しい waytype: `ingame/beta_check.nut` の `WT`（`air = wt_air` のような waytype の表）。way-object・車庫を足すなら `CARRIER`・`DEPOT_OBJ` にも | `check_beta.py`（`check.sh`。足し忘れは CI で落ちる） |
 | `ingame/beta_check.nut` の敷き方と表 | `check_beta.py`（実際に敷けるかは `beta_check.sh` をゲームで流す） |
 | `build.py` の `KINDS`（新しい名前の頭）、`lineup.py` の `kind_label`（新しい obj） | `lineup.py --check` |
 | `release.py` は `build.KINDS` を引く。配る時の `--paks` の並べ忘れ | `release.py`（`check.sh`） |
