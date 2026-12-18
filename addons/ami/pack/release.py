@@ -13,6 +13,8 @@ zip（work/release/ami-<版>.zip）の中身:
     thumbnail.png      docs/thumbnail/thumbnail.png があれば入れる（#96）
     guide/*.png        置き方の画像（release/guide/。撮り直しは ingame/guide.sh。#544）。旧描画位置だけの zip には入れない。
                        readme.txt に書いた guide/ の名前とファイルが合わないと止まる（--check・check.sh も）
+    pak128/tool/ami_place_*/tool.nut・description.tab  景観を 1 クリックで置くスクリプトツール（script_tools/。#803）。旧描画位置だけの zip には入れない。
+                       ゲームの addons/pak128/tool/ に入り、ゲームの「特殊ツール → スクリプトツールを読み込む」で選ぶ。build.py（script_tools/）が作る
     pak128/text/ja_ami.tab・en_ami.tab  release/text/ の日本語・英語の名前（#122・#396。check_texts.py が dat の名前と突き合わせる）。
                        ゲームの addons/pak128/text/ に入り、本体はファイル名の先頭 2 文字で言語を決める（dataobj/translator.cc）。
                        読んでいない pak の物の訳は使われないだけ
@@ -31,6 +33,7 @@ import glob
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -249,6 +252,18 @@ def main(argv=None):
         print(f"[release] 展開した: {dst}")
 
 
+def script_tools():
+    """script_tools/build_tools.py でスクリプトツール（tool.nut・description.tab）を作り、zip の中の名前と中身（バイト列）の一覧を返す（#803）"""
+    out = os.path.join(OUT, "script_tools")
+    subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "script_tools", "build_tools.py"), "--out", out], check=True)
+    files = []
+    for name in sorted(os.listdir(out)):
+        for f in sorted(os.listdir(os.path.join(out, name))):
+            with open(os.path.join(out, name, f), "rb") as fh:
+                files.append((f"pak128/tool/{name}/{f}", fh.read()))
+    return files
+
+
 def write_full_zip(zpath, a, paks):
     """pak128 の配る zip（pak・readme・許諾・一覧・訳・サムネイル）を書く"""
     with open(a.readme, encoding="utf8") as f:
@@ -269,9 +284,11 @@ def write_full_zip(zpath, a, paks):
             z.write(os.path.join(TEXTS, t), "pak128/text/" + t)
         if os.path.isfile(THUMBNAIL) and not a.no_thumbnail:
             z.write(THUMBNAIL, "thumbnail.png")
-        if any(p != OLD for p in a.paks):  # 旧描画位置だけの zip には、置き方の画像の物が無い
+        if any(p != OLD for p in a.paks):  # 旧描画位置だけの zip には、置き方の画像・スクリプトツールの物が無い
             for path in guide_files():
                 z.write(path, "guide/" + os.path.basename(path))
+            for arc, data in script_tools():
+                z.writestr(arc, data)
 
 
 if __name__ == "__main__":

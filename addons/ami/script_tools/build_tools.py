@@ -1,0 +1,122 @@
+"""AMI のスクリプトツール（景観を 1 クリックで置く。#803）の tool.nut と description.tab を作る。
+
+使い方（アドオンのディレクトリで）:
+    python -X utf8 script_tools/build_tools.py [--out <フォルダ>] [--trim <腕の外の端を削るマス数>]
+
+lib.nut（共通部）と scenes/<景観>.nut（景観ごと）を合わせて、<out>/<名前>/tool.nut と description.tab を書く（既定の out は work/script_tools/）。
+配る zip には release.py が <out> を pak128/tool/ として入れる。--trim は 4 車線・6 車線の腕の外の直線を削るマス数（既定 3。
+0 だと、手本の見本（ingame/*_sample.nut）と同じ長さになるので、verify.py の突き合わせはこれで行う）。
+元の絵・dat は変えない。個人の絶対パスは入れない。
+"""
+import argparse
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ADDON = os.path.dirname(HERE)
+
+# name: フォルダ名（読み込みダイアログの一覧の順）、title/tip: 表示、scene: scenes/<scene>.nut、opts: 景観への定数（Squirrel の値）、
+# click: クリックするタイル（景観の座標）、bbox(T): 景観が通る範囲（xmin, xmax, ymin, ymax。景観の座標。T は腕の外を削るマス数）、
+# rot: キーで回して置くか（回すと範囲が変わるので、カーソルの枠は回しても収まる正方形にする）
+TOOLS = [
+    dict(name="ami_place_roundabout", scene="ra", opts={}, click=(6, 6), bbox=lambda T: (1, 11, 1, 11),
+         title="AMI ラウンドアバウトの路面表示",
+         tip="クリックしたタイルを中心に、3x3 の輪と、4 方向の腕の付け根の路面表示を置く。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_x2", scene="x2", opts={}, click=(5, 5), bbox=lambda T: (0, 10, 0, 10),
+         title="AMI 2車線の十字",
+         tip="クリックしたタイルを中心に、2 車線どうしの十字を置く。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_x4", scene="x4", opts=dict(scramble="false"), click=(8, 8), bbox=lambda T: (T, 17 - T, T, 17 - T), trim=True,
+         title="AMI 4車線の十字",
+         tip="クリックしたタイルが中心 2x2 の北西のタイル。4 車線どうしの十字を置く。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_x4s", scene="x4", opts=dict(scramble="true"), click=(8, 8), bbox=lambda T: (T, 17 - T, T, 17 - T), trim=True,
+         title="AMI 4車線の十字（スクランブル）",
+         tip="クリックしたタイルが中心 2x2 の北西のタイル。中心がスクランブルの 4 車線の十字を置く。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_x42", scene="x42", opts={}, click=(8, 8), bbox=lambda T: (T, 17 - T, T, 17 - T), trim=True, rot=True,
+         title="AMI 4車線x2車線の十字（Shift で向きを変える）",
+         tip="クリックしたタイルが中心 2x2 の北西のタイル。4 車線が南北、2 車線が東西（Shift を押しながらで逆）。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_x6", scene="x6", opts={}, click=(9, 9), bbox=lambda T: (T, 18 - T, T, 18 - T), trim=True,
+         title="AMI 6車線の十字",
+         tip="クリックしたタイルが中心 3x3 の中央。6 車線どうしの十字を置く。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_t2", scene="t2", opts={}, click=(5, 5), bbox=lambda T: (0, 10, 0, 10), rot=True,
+         title="AMI 2車線のT字路（枝の向き: なし=南 Shift=西 Ctrl=北 両方=東）",
+         tip="クリックしたタイルが中心。枝の向きは、キーなしで南、Shift で西、Ctrl で北、Shift+Ctrl で東。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_t42", scene="t42", opts={}, click=(8, 8), bbox=lambda T: (5, 9, 4, 12), rot=True,
+         title="AMI 4車線の通りと2車線の枝のT字路（枝の向き: なし=南 Shift=西 Ctrl=北 両方=東）",
+         tip="クリックしたタイルが枝の付け根（中心の北西）。枝の向きは、キーなしで南、Shift で西、Ctrl で北、Shift+Ctrl で東。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_t24", scene="t24", opts={}, click=(8, 8), bbox=lambda T: (3, 14, 8, 13), rot=True,
+         title="AMI 2車線の通りと4車線の枝のT字路（枝の向き: なし=南 Shift=西 Ctrl=北 両方=東）",
+         tip="クリックしたタイルが枝の付け根（中心の北西）。枝の向きは、キーなしで南、Shift で西、Ctrl で北、Shift+Ctrl で東。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_t44", scene="t44", opts={}, click=(8, 8), bbox=lambda T: (2, 9, 1 + T, 16 - T), trim=True, rot=True,
+         title="AMI 4車線どうしのT字路（枝の向き: なし=南 Shift=西 Ctrl=北 両方=東）",
+         tip="クリックしたタイルが枝の付け根（中心の北西）。枝の向きは、キーなしで南、Shift で西、Ctrl で北、Shift+Ctrl で東。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_t66", scene="t6", opts=dict(kind='"66"'), click=(9, 9), bbox=lambda T: (T, 18 - T, 8, 18 - T), trim=True, rot=True,
+         title="AMI 6車線どうしのT字路（枝の向き: なし=南 Shift=西 Ctrl=北 両方=東）",
+         tip="クリックしたタイルが中心 3x3 の中央。枝の向きは、キーなしで南、Shift で西、Ctrl で北、Shift+Ctrl で東。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_t64", scene="t6", opts=dict(kind='"64"'), click=(9, 9), bbox=lambda T: (T, 18 - T, 8, 18 - T), trim=True, rot=True,
+         title="AMI 6車線の通りと4車線の枝のT字路（枝の向き: なし=南 Shift=西 Ctrl=北 両方=東）",
+         tip="クリックしたタイルは、枝が南のとき、通り（6 車線）の真ん中の列と枝（4 車線）の東の列が重なるタイル（枝の向きを変えると、そのタイルのまわりに回る）。枝の向きは、キーなしで南、Shift で西、Ctrl で北、Shift+Ctrl で東。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_t46", scene="t6", opts=dict(kind='"46"'), click=(9, 9), bbox=lambda T: (T, 18 - T, 8, 18 - T), trim=True, rot=True,
+         title="AMI 4車線の通りと6車線の枝のT字路（枝の向き: なし=南 Shift=西 Ctrl=北 両方=東）",
+         tip="クリックしたタイルは、枝が南のとき、通り（4 車線）の南の列と枝（6 車線）の真ん中の列が重なるタイル（枝の向きを変えると、そのタイルのまわりに回る）。枝の向きは、キーなしで南、Shift で西、Ctrl で北、Shift+Ctrl で東。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+]
+
+
+TOOLS += [
+    dict(name="ami_place_diverge", scene="dm", opts=dict(merge="false"), click=(0, 0), bbox=lambda T: (-1, 6, -1, 6), rot=True,
+         title="AMI 高速道路の分岐の路面表示（向き: なし=東 Shift=西 Ctrl=南 両方=北）",
+         tip="クリックしたタイルが、本線の列の、分かれの手前の端（分岐の始まり）。本線とランプの路面表示を置く。進む向きは、キーなしで東、Shift で西、Ctrl で南、Shift+Ctrl で北。ランプは進む向きの左。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_merge", scene="dm", opts=dict(merge="true"), click=(0, 0), bbox=lambda T: (-1, 6, -1, 6), rot=True,
+         title="AMI 高速道路の合流の路面表示（向き: なし=東 Shift=西 Ctrl=南 両方=北）",
+         tip="クリックしたタイルが、本線の列の、ランプが分かれる所（合流の始まり）。本線とランプの路面表示を置く。進む向きは、キーなしで東、Shift で西、Ctrl で南、Shift+Ctrl で北。ランプは進む向きの左。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+    dict(name="ami_place_stayed", scene="stayed", opts=dict(direct="true"), click=(3, 0), bbox=lambda T: (-4, 10, -4, 10), rot=True,
+         title="AMI 斜張橋（何も無い地面でも置ける。Shift で道路、Ctrl で南北）",
+         tip="何も無い平らな地面をクリックすると、高架の本線と橋脚を 15 タイル敷き、真ん中（クリックしたタイル）の 7 タイルの両脇に斜張橋の way を置く（置く間だけ地形を上げて平らに戻す）。キーなしで線路の東西、Shift で道路、Ctrl で南北。地面より上に way がある所をクリックしたときは、その本線（7 タイルが直線で続く）に飾りだけを置く"),
+]
+
+
+def area_of(t, trim):
+    """カーソルの枠（面積 area と、クリックしたタイルの枠の中の位置 offset）"""
+    x0, x1, y0, y1 = t["bbox"](trim)
+    cx, cy = t["click"]
+    if t.get("rot"):
+        r = max(abs(x0 - cx), abs(x1 - cx), abs(y0 - cy), abs(y1 - cy))
+        return (2 * r + 1, 2 * r + 1), (r, r)
+    return (x1 - x0 + 1, y1 - y0 + 1), (cx - x0, cy - y0)
+
+
+def tool_text(t, trim):
+    lib = open(os.path.join(HERE, "lib.nut"), encoding="utf-8").read().replace("ami_T <- 3;", f"ami_T <- {trim};")
+    scene = open(os.path.join(HERE, "scenes", t["scene"] + ".nut"), encoding="utf-8").read()
+    opts = ", ".join(f"{k} = {v}" for k, v in t["opts"].items())
+    head = f"// {t['title']}（AMI。#803）。{t['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/ の lib.nut と scenes/{t['scene']}.nut を直す\n"
+    return head + lib + f"ami_opt <- {{{opts}}};\n" + scene
+
+
+def desc_text(t, trim):
+    (ax, ay), (ox, oy) = area_of(t, trim)
+    return (f"title={t['title']}\ntooltip={t['tip']}\ntype=one_click\ncursor_area={ax},{ay}\ncursor_offset={ox},{oy}\n")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=os.path.join(ADDON, "work", "script_tools"))
+    ap.add_argument("--trim", type=int, default=3)
+    args = ap.parse_args()
+    if os.path.isdir(args.out):
+        if any(not n.startswith("ami_place_") for n in os.listdir(args.out)):
+            sys.exit(f"[script_tools] {args.out} に、このツールが作ったもの以外が入っているので消さない")
+        shutil.rmtree(args.out)
+    for t in TOOLS:
+        d = os.path.join(args.out, t["name"])
+        os.makedirs(d)
+        trim = args.trim if t.get("trim") else 0
+        with open(os.path.join(d, "tool.nut"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(tool_text(t, trim))
+        with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(desc_text(t, trim))
+    print(f"[script_tools] {len(TOOLS)} 個を {args.out} に書いた（trim={args.trim}）")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
