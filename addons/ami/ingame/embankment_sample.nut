@@ -12,7 +12,7 @@
 //   S 坂: (45,·) の南北の高架と、両脇 (44,·) に back、(46,·) に front。(·,4) を 1 段上げた坂。T は急坂（2 段。(50〜52,·)）
 //   D 斜め: (56,1) から南東への階段の front と、その北東 (57,0) からの階段の back（北西-南東。diagonal の絵で連続した斜面。#801）
 //   E 斜め: (68,1) から南西への階段の front と、その北西 (67,0) からの階段の back（北東-南西。曲がりと同じ形で、法枠だけ帯に平行・垂直の専用のセル。#801・#852）
-//   Y 角を四角錐にした版 ami_embankment_*_pyramid（#853）: M と同じ台の輪 (112,1)-(116,5)・P と同じ窪みの輪 (120,1)-(124,5) を、pyramid の版で敷く（Y1・Y2。通常の物の M・P と並べて比べる）
+//   Y 角を四角錐にした版 ami_embankment_*_pyramid（#853）: M と同じ台の輪 (26,41)-(30,45)・P と同じ窪みの輪 (34,41)-(38,45) を、pyramid の版で敷く（Y1・Y2。通常の物の M・P と並べて比べる）
 //   X 橋脚と同じタイル: 東西の橋脚 ami_pier_rail (34,9)-(40,9) を、南北の front (37,7)-(37,11) が横切る
 local FRONT = "ami_embankment_front";
 local BACK = "ami_embankment_back";
@@ -92,10 +92,10 @@ function lay(ox, oy) {
   s += r("P s", way(bd, 34, 5, 38, 5)); s += r("P e", way(bd, 38, 1, 38, 5));
   // Y: 角を四角錐にした版（#853）。M・P と同じ並びで、版だけ pyramid
   if (pyr_ok) {
-    s += r("Y1 n", way(pb, 112, 1, 116, 1)); s += r("Y1 w", way(pb, 112, 1, 112, 5));
-    s += r("Y1 s", way(pf, 112, 5, 116, 5)); s += r("Y1 e", way(pf, 116, 1, 116, 5));
-    s += r("Y2 n", way(pf, 120, 1, 124, 1)); s += r("Y2 w", way(pf, 120, 1, 120, 5));
-    s += r("Y2 s", way(pb, 120, 5, 124, 5)); s += r("Y2 e", way(pb, 124, 1, 124, 5));
+    s += r("Y1 n", way(pb, 26, 41, 30, 41)); s += r("Y1 w", way(pb, 26, 41, 26, 45));
+    s += r("Y1 s", way(pf, 26, 45, 30, 45)); s += r("Y1 e", way(pf, 30, 41, 30, 45));
+    s += r("Y2 n", way(pf, 34, 41, 38, 41)); s += r("Y2 w", way(pf, 34, 41, 34, 45));
+    s += r("Y2 s", way(pb, 34, 45, 38, 45)); s += r("Y2 e", way(pb, 38, 41, 38, 45));
   }
   }
   // S・T（坂・急坂）
@@ -145,8 +145,8 @@ function lay(ox, oy) {
   s += expect("P nw", 34, 1, FRONT) + expect("P ne", 38, 1, BACK) + expect("P sw", 34, 5, BACK) + expect("P se", 38, 5, BACK);
   if (pyr_ok) {
     local PF = "ami_embankment_front_pyramid", PB = "ami_embankment_back_pyramid";
-    s += expect("Y1 nw", 112, 1, PB) + expect("Y1 ne", 116, 1, PF) + expect("Y1 sw", 112, 5, PF) + expect("Y1 se", 116, 5, PF);
-    s += expect("Y2 nw", 120, 1, PF) + expect("Y2 ne", 124, 1, PB) + expect("Y2 sw", 120, 5, PB) + expect("Y2 se", 124, 5, PB);
+    s += expect("Y1 nw", 26, 41, PB) + expect("Y1 ne", 30, 41, PF) + expect("Y1 sw", 26, 45, PF) + expect("Y1 se", 30, 45, PF);
+    s += expect("Y2 nw", 34, 41, PF) + expect("Y2 ne", 38, 41, PB) + expect("Y2 sw", 34, 45, PB) + expect("Y2 se", 38, 45, PB);
   }
   // X: 盛土は高架のタイル、橋脚（tram_track は本体では wt_rail）は地面のタイルに残る（#565）
   local xp = way_at(ox + 37, oy + 9, wt_rail);
