@@ -29,7 +29,8 @@ VARIANTS = {
 
 ROOF_Y = 1.7      # 屋根の奥行きの半分
 ROOF_X = 4.4      # 屋根の横の半分（タイルの半分 5 の内側）
-ROOF_Z0, ROOF_Z1 = 3.7, 4.05   # 屋根の上面は高さ 4.05（= 32px。箱積みの箱 1 段の高さ。#690）
+ROOF_Z0, ROOF_Z1 = 3.6, 4.05   # 屋根の下面と棟の高さ。棟（上面の最高）は 4.05 = 32px（箱積みの箱 1 段）
+EAVE_Z = 3.84                   # 庇の先（軒）の上面の高さ   # 屋根の上面は高さ 4.05（= 32px。箱積みの箱 1 段の高さ。#690）
 ISLAND = (0.8, 2.4, 0.3)   # 島の半幅・半長・高さ
 PLATE = (2.3, 1.2)        # 札の幅・高さ
 PLATE_Z0 = 2.7
@@ -47,8 +48,8 @@ def mat(climate):
         "line": M("tg_line", (0.75, 0.75, 0.72), 0.7),
         "concrete": M("tg_concrete", (0.36, 0.36, 0.37), 0.9),
         "island_top": M("tg_island_top_" + climate, (0.70, 0.74, 0.80) if snow else (0.40, 0.40, 0.41), 0.9),
-        "roof": M("tg_roof_" + climate, (0.82, 0.86, 0.92) if snow else (0.55, 0.57, 0.60), 0.6),
-        "roof_edge": M("tg_roof_edge", (0.28, 0.30, 0.34), 0.6),
+        "roof": M("tg_roof_" + climate, (0.86, 0.90, 0.96) if snow else (0.62, 0.64, 0.68), 0.6),
+        "roof_edge": M("tg_roof_edge", (0.20, 0.22, 0.26), 0.6),
         "wall": M("tg_wall", (0.62, 0.63, 0.60), 0.8),
         "glass": M("tg_glass", (0.05, 0.16, 0.26), 0.15),
         "green": M("tg_green", (0.015, 0.22, 0.07), 0.5),
@@ -58,7 +59,9 @@ def mat(climate):
         "red": M("tg_red", (0.55, 0.03, 0.03), 0.5),
         "yellow": M("tg_yellow", (0.75, 0.58, 0.04), 0.6),
         "black": M("tg_black", (0.03, 0.03, 0.035), 0.7),
-        "paint": M("tg_paint", (0.72, 0.72, 0.70), 0.7),
+        "paint": M("tg_paint_" + climate, (1.0, 1.0, 1.0) if snow else (0.92, 0.92, 0.90), 0.7),
+        "roof_trim": M("tg_roof_trim", (0.42, 0.44, 0.48), 0.6),
+        "cap": M("tg_cap", (0.46, 0.47, 0.46), 0.8),
         "lamp_g": M("tg_lamp_g", (0.02, 0.55, 0.12), 0.3),
         "lamp_r": M("tg_lamp_r", (0.65, 0.03, 0.03), 0.3),
     }
@@ -91,6 +94,17 @@ class Rig:
         ob = C.mesh_object(name, verts, faces, m)
         self.objs.append(ob)
         return ob
+
+
+def prism_yz(r, name, pts, x0, x1, m):
+    """y-z 平面の凸多角形（pts は (y, z)）を x0〜x1 に押し出す（道路を横切る屋根の断面用）"""
+    n = len(pts)
+    verts = [r._p(x, y, z) for x in (x0, x1) for y, z in pts]
+    faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+    faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    ob = C.mesh_object(name, verts, faces, m)
+    r.objs.append(ob)
+    return ob
 
 
 def arrow(r, cx, z0, z1, y, thick, face, m):
@@ -128,7 +142,7 @@ def road_arrow(r, cx, cy, d, m):
     flat_poly(r, "road_arrow", [(cx - 0.8, cy + d * 0.2), (cx + 0.8, cy + d * 0.2), (cx, cy + d * 1.4)], 0.075, m["paint"])
 
 
-def bar(r, sx, y, openness, m):
+def bar(r, sx, y, openness, m, length=None):
     """遮断棒。根元の柱は島の縁（x = sx * 0.55）、棒は sx 側の車線の上へ伸びる。openness は 0（閉じる・水平）〜90 度（立てる）。赤白の縞"""
     ih = ISLAND[2]
     r.box("bar_post", sx * 0.55, y, ih + 0.55, 0.42, 0.42, 1.1, m["white"])
@@ -137,9 +151,10 @@ def bar(r, sx, y, openness, m):
     dx, dz = sx * math.cos(th), math.sin(th)
     nx, nz = -dz * sx, dx * sx   # 棒に垂直な向き（x-z 面内）
     hx, hz = sx * 0.75, BAR_Z
+    L = length or BAR_LEN
     segs = 8
     for i in range(segs):
-        t0, t1 = BAR_LEN * i / segs, BAR_LEN * (i + 1) / segs
+        t0, t1 = L * i / segs, L * (i + 1) / segs
         h = 0.13
         pts = []
         for t, k in ((t0, -1), (t1, -1), (t1, 1), (t0, 1)):
@@ -170,8 +185,14 @@ def build(variant, face, angle, climate, game=False):
         d = -sx if lanes == "opposite" else -face
         road_arrow(r, sx * 2.05, -d * 3.6, d, m)
     # 屋根
-    r.box("roof", 0, 0, (ROOF_Z0 + ROOF_Z1) / 2, ROOF_X * 2, ROOF_Y * 2, ROOF_Z1 - ROOF_Z0, m["roof"])
-    r.box("roof_rim", 0, 0, ROOF_Z0 - 0.12, ROOF_X * 2, ROOF_Y * 2 - 0.2, 0.24, m["roof_edge"])
+    # 屋根: 道路を横切る浅い切妻（棟が x 方向）。上面は明るく、縁（軒先の帯）と裏は暗く、両端に中間色の見切りを付ける
+    yy, zt = ROOF_Y, ROOF_Z0
+    prism_yz(r, "roof", [(-yy, EAVE_Z), (-yy, zt + 0.1), (yy, zt + 0.1), (yy, EAVE_Z), (0, ROOF_Z1)], -ROOF_X, ROOF_X, m["roof"])
+    r.box("roof_fascia", 0, -yy + 0.07, (zt + EAVE_Z) / 2 - 0.02, ROOF_X * 2 + 0.04, 0.16, EAVE_Z - zt + 0.08, m["roof_edge"])   # 軒先の帯（-y 側）
+    r.box("roof_fascia", 0, yy - 0.07, (zt + EAVE_Z) / 2 - 0.02, ROOF_X * 2 + 0.04, 0.16, EAVE_Z - zt + 0.08, m["roof_edge"])    # 軒先の帯（+y 側）
+    r.box("roof_soffit", 0, 0, zt + 0.04, ROOF_X * 2 - 0.1, yy * 2 - 0.3, 0.08, m["roof_edge"])                              # 裏（影になる面）
+    for sx in (-1, 1):
+        r.box("roof_end", sx * (ROOF_X - 0.1), 0, zt + 0.2, 0.22, yy * 2 + 0.04, 0.46, m["roof_trim"])                       # 両端の見切り
     if booth == "staffed":
         r.box("booth", 0, 0, ih + 1.0, 1.3, 3.0, 2.0, m["wall"])
         r.box("booth_roof", 0, 0, ih + 2.1, 1.8, 3.4, 0.16, m["roof_edge"])
@@ -184,17 +205,20 @@ def build(variant, face, angle, climate, game=False):
             r.box("lamp_face", sx * 2.05, -0.26, ROOF_Z0 - 0.38, 0.3, 0.03, 0.18, m["lamp_g"])
             r.box("lamp_face", sx * 2.05, 0.26, ROOF_Z0 - 0.38, 0.3, 0.03, 0.18, m["lamp_r"])
         r.box("neck", 0, 0, (ih + 2.1 + ROOF_Z0) / 2, 1.0, 1.4, ROOF_Z0 - ih - 2.1, m["wall"])
+        r.box("neck_cap", 0, 0, ROOF_Z0 - 0.12, 1.3, 1.7, 0.24, m["cap"])
     else:
         r.box("column", 0, 0, (ih + ROOF_Z0) / 2, 1.0, 1.0, ROOF_Z0 - ih, m["wall"])
-        r.box("column_base", 0, 0, ih + 0.4, 1.4, 1.4, 0.8, m["concrete"])
+        r.box("column_base", 0, 0, ih + 0.4, 1.4, 1.4, 0.8, m["concrete"])           # 台座
+        r.box("column_joint", 0, 0, ih + 1.15, 1.12, 1.12, 0.1, m["cap"])           # 継ぎ目
+        r.box("column_cap", 0, 0, ROOF_Z0 - 0.14, 1.35, 1.35, 0.28, m["cap"])        # 柱頭
         for sx in (-1, 1):  # ETC のアンテナ（屋根の下、車線の上）
             r.box("antenna", sx * 2.0, 0, ROOF_Z0 - 0.45, 0.9, 0.6, 0.32, m["antenna"])
     if lanes == "opposite":
         for sx in (-1, 1):
-            bar(r, sx, sx * BAR_Y, 40 if booth == "etc" else 0, m)
+            bar(r, sx, sx * BAR_Y, 68 if booth == "etc" else 0, m, 1.7 if booth == "etc" else None)
     else:
         for sx in (-1, 1):
-            bar(r, sx, face * BAR_Y, 40 if booth == "etc" else 0, m)
+            bar(r, sx, face * BAR_Y, 68 if booth == "etc" else 0, m, 1.7 if booth == "etc" else None)
     color = "green" if booth == "staffed" else "blue"
     if lanes == "opposite":  # 左の車線は -y の面、右の車線は +y の面（それぞれ、その車線へ来る車に向く）
         plate(r, -2.05, -1, color, m)

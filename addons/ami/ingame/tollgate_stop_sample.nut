@@ -57,6 +57,15 @@ local bus_stop = null;
 foreach (d in building_desc_x.get_available_stations(building_desc_x.station, wt_road, good_desc_x.passenger)) { bus_stop = d; break; }
 local depot_desc = null;
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_waytype() == wt_road) { depot_desc = d; break; }
+// 手本の関所の門（JP Historical の heian_sekisho_gate_stop）。同じ画面の倍率で並べて比べる用。pak が無ければ飛ばす
+local sek = null;
+try { sek = building_desc_x("Heian_Sekisho_Gate_Stop"); } catch (e) { report += "sekisho=[lookup " + e + "]\n"; }
+if (sek != null) {
+  report += r("sekisho road NS", command_x.build_way(pl, c3(96, 0), c3(96, 12), gen, true));
+  report += r("sekisho road EW", command_x.build_way(pl, c3(96, 16), c3(108, 16), gen, true));
+  report += r("sekisho NS", command_x.build_station(pl, c3(96, 6), sek));
+  report += r("sekisho EW", command_x.build_station(pl, c3(102, 16), sek));
+} else report += "sekisho=[missing]\n";
 local bus = null;
 foreach (v in vehicle_desc_x.get_available_vehicles(wt_road))
   if (v.can_be_first() && v.can_be_last() && v.get_power() > 0 && (bus == null || v.get_topspeed() < bus.get_topspeed())) bus = v;
