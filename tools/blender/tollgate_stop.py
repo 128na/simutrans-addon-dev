@@ -20,7 +20,7 @@ from sheetlib.depot import BUILDING_DROP  # noqa: E402
 from sheet_rows import BUILDING_OFFSET  # noqa: E402
 
 OUT = os.path.join(os.getcwd(), "work", "tollstop")
-PICKS = {"staffed_opposite": "有人・1 車線ずつ", "etc_same": "ETC 専用・同じ向き 2 車線"}
+PICKS = {"staffed_opposite": "有人・1 車線ずつ", "staffed_same": "有人・同じ向き 2 車線", "etc_opposite": "ETC 専用・1 車線ずつ", "etc_same": "ETC 専用・同じ向き 2 車線"}
 LAYOUTS = ((-1, 0), (-1, 90))  # layout 0（南北）・1（東西）の札の面と回転
 
 
