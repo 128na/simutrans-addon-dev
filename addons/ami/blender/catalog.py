@@ -303,6 +303,8 @@ AIRPORT_APRON_LINE = f"{PREFIX}apron_line"
 AIRPORT_RUNWAY = f"{PREFIX}runway_large"
 AIRPORT_RW_SHOULDERS = {f"{PREFIX}runway_shoulder_{_n}": _v for _n, _v in
                         (("ew_n", ("ew", "back")), ("ew_s", ("ew", "front")), ("ns_w", ("ns", "back")), ("ns_e", ("ns", "front")))}
+# 滑走路の端の建物 2 種（#831。type=extension・waytype=air）: 過走帯（3 × 4 升）と進入灯（1 × 4 升）。値は sheetlib の airport.py の AIRPORT_BUILDINGS のキー
+AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_approach_lights": "approach_lights"}
 AIRPORTS = (AIRPORT_TAXIWAY,) + tuple(AIRPORT_SHOULDERS) + tuple(AIRPORT_OUTERS) + (AIRPORT_APRON, AIRPORT_APRON_LINE) \
     + (AIRPORT_RUNWAY,) + tuple(AIRPORT_RW_SHOULDERS)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。4 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線）。
