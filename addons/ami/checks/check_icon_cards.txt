@@ -251,6 +251,11 @@ ami_road_trunk_elev_center road way 240 - elev 中 240中
 ami_road_trunk_elev_front road way 240 - elev 前 240前
 ami_road_trunk_elev_single road way 240 - elev 単 240単
 ami_road_trunk_tunnel road tunnel 240 - tunnel - 240
+ami_runway_large air way 100 - - - 100
+ami_runway_shoulder_ew_n air way 20 - - - 20
+ami_runway_shoulder_ew_s air way 20 - - - 20
+ami_runway_shoulder_ns_e air way 20 - - - 20
+ami_runway_shoulder_ns_w air way 20 - - - 20
 ami_sidewalk road sidewalk 歩 - - - 歩
 ami_sidewalk_asphalt road sidewalk 歩 - - - 歩
 ami_sidewalk_brick road sidewalk 歩 - - - 歩

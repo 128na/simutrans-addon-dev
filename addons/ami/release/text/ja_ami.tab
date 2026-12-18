@@ -727,3 +727,13 @@ ami_wall_sidewalk_front_pole
 歩道の柵（手前。電柱つき）（AMI）
 ami_wall_sidewalk_single
 歩道の柵（AMI）
+ami_runway_large
+大型の滑走路（AMI）
+ami_runway_shoulder_ew_n
+滑走路の路肩・東西の滑走路の北側（AMI）
+ami_runway_shoulder_ew_s
+滑走路の路肩・東西の滑走路の南側（AMI）
+ami_runway_shoulder_ns_w
+滑走路の路肩・南北の滑走路の西側（AMI）
+ami_runway_shoulder_ns_e
+滑走路の路肩・南北の滑走路の東側（AMI）
