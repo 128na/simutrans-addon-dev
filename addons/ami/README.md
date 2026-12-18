@@ -419,7 +419,8 @@ PORT=47300 bash ingame/game.sh STOP
 ```
 
 - `ingame/game.sh` は、`work/game/<PORT>/` に検証用のフォルダの写しを作って起動する（`GAME_DIR` には書き込まない）。`RUN` で動いているゲームに見本を流し、`CAPTURE` で場所ごとに撮り、`STOP` で閉じて写しを消す。`OX` を渡すと、見本の行頭の `local OX = <数>;` を置き換える（`SNOW=1` は、`OX` を渡さなければ見本の `OX` に 512 を足す）
-- 環境変数 `SNOW`（`game.sh`・`depot.sh`・`crossover_wall.sh`・`waytype_sample.sh` 経由の `narrow.sh` など）は「降雪側（x+512 の台地）に敷く」の印で、値は `1`（降雪側）か未指定・`0`（温暖側）だけ。それ以外（`true`・`2` など）は、以前は黙って温暖側に敷かれたが、`snow_env_check`（`nut_lib.sh`。#840）が敷く前に止める。別の意味の `SNOW` をシェルに export していて当たったら `unset SNOW`。NUT の中の `local SNOW`（`crossing_sample.nut` の区画 M を敷かない原点の番号）や `before_after.sh` の敷き方の `SNOW` の列は、NUT・一覧の中の値で、この環境変数とは別（環境変数は Squirrel に渡らない）。`SNOW=1` を export したままだと、`OX=20` を渡した `game.sh` は「OX は降雪側の台地にする」で止まる
+- 環境変数 `SNOW`（`game.sh`・`depot.sh`・`crossover_wall.sh`・`waytype_sample.sh` 経由の `narrow.sh` など）は「降雪側（x+512 の台地）に敷く」の印で、値は `1`（降雪側）か未指定・`0`（温暖側）だけ。それ以外（`true`・`2` など）は、以前は黙って温暖側に敷かれたが、`snow_env_check`（`nut_lib.sh`。#840）が敷く前に止める。別の意味の `SNOW` をシェルに export していて当たったら `unset SNOW`（`STOP=1` は `SNOW` を読まないので通る。`game.sh` は `NUT` も渡すと止まる）。
+- NUT の中の `local SNOW`（`crossing_sample.nut` の区画 M を敷かない原点の番号）や `before_after.sh` の敷き方の `SNOW` の列は、NUT・一覧の中の値で、この環境変数とは別（環境変数は Squirrel に渡らない）。なお `SNOW=1` を export したままだと、`OX=20` を渡した `game.sh` は「SNOW=1 の OX は降雪側の台地（512 以上）にする」で止まる
 - `game.sh` は、起動・`RUN`・`CAPTURE`・`STOP` のどれも `PORT` が要る（無いと何もせずに止まる。閉じるときも、起動したときと同じ `PORT` を渡す）。ほかの起動スクリプトと同じ形の環境変数 `STOP=1`・`RUN=1`・`CAPTURE=1` も、引数と同じに扱う（#326）。`before_after.sh` の `STOP=1` も `PORT` を要る（既定の 47200 で閉じに行かない）
 - ゲームを起動するスクリプト（`game.sh`・`sample_check.sh` など）の出力を、パイプ（`| tail`・`| cut` など）でつながない。子のゲームがパイプを握り続けて、コマンドが終わらない。出力はファイルに向けて（`> work/x.log 2>&1`）、終わってから読む
 - 相対パスの `ingame/…`（`NUT` など）は、アドオンのディレクトリで使う

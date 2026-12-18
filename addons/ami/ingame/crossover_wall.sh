@@ -15,12 +15,12 @@ source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M
 WORK="work/crossover_game/$PORT"
 # crossover_wall.nut の OX・OY・SET_DY・MODE_DX と、組の中の線の並びの y（0・4・8・12）に合わせる
 OX=20; OY=20; SET_DY=22; MODE_DX=20
-snow_env_check || exit 1
 [ "$SNOW" = 1 ] && OX=$((OX + 512))
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
 
 if [ "$STOP" = 1 ]; then game_stop; echo "[crossover] stopped"; exit 0; fi
+snow_env_check || exit 1  # 閉じる操作は SNOW を読まないので、STOP の後（#840）
 
 if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then
   nut=${NUT:-ingame/crossover_wall.nut}

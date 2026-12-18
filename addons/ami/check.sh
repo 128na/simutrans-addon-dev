@@ -173,6 +173,13 @@ for case in flat:512 no_ox:40 snow_dx:532; do
 done
 rm -rf "$nutdir"
 
+step "環境変数 SNOW の値の見張り（ingame/nut_lib.sh の snow_env_check。1・0・未指定だけ通す。#840）"
+for v in 1 0 ""; do SNOW=$v snow_env_check || { echo "snow_env_check が SNOW=[$v] を止めた" >&2; exit 1; }; done
+( unset SNOW; snow_env_check ) || { echo "snow_env_check が SNOW 未指定を止めた" >&2; exit 1; }
+for v in true yes 2 01 " "; do
+  if SNOW=$v snow_env_check 2> /dev/null; then echo "snow_env_check が SNOW=[$v] を通した" >&2; exit 1; fi
+done
+
 step "見本の nut の無い名前の見張り（ingame/nut_lib.sh の guard_nut の置き換え。#737）"
 guarded=$(printf '%s\n' 'local OX = 20;' 'local a = [way_desc_x("a"), wayobj_desc_x("b"), bridge_desc_x("c"), sign_desc_x("d")];' \
   'foreach (w in way_desc_x.get_available_ways(wt_rail, st_flat)) {}' | guard_nut)
