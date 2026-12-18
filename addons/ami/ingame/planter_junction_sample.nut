@@ -157,9 +157,11 @@ function t44(tag, dx, dy) {
 
 
 local WO = {};
-foreach (v in ["back", "front", "center"]) WO[v] <- wayobj_desc_x("ami_wall_road_" + v + "_planter");
+// 4 車線は、奥の列に壁 back（植栽の無い外側の壁）、手前の列に front_planter（分離帯の植栽。divider_sample.nut の back・front_divider と同じ組み）
+WO["back"] <- wayobj_desc_x("ami_wall_road_back");
+WO["front"] <- wayobj_desc_x("ami_wall_road_front_planter");
 function wall(v, x0, y0, x1, y1) {
-  if (!WO[v].is_valid()) { report += "ami_wall_road_" + v + "_planter wayobj=[missing]\n"; return; }
+  if (!WO[v].is_valid()) { report += "wall " + v + " wayobj=[missing]\n"; return; }
   report += r("wall " + v, command_x.build_wayobj(pl, c(x0, y0), c(x1, y1), WO[v]));
 }
 // 十字の植栽（x4 で道路と路面表示を敷いた後）。ew: 東西の腕を通すか、ns: 南北の腕の止める位置（腕の長さ 0〜5・12〜17 の手前 gap の内側）
