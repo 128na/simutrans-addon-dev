@@ -1,7 +1,7 @@
 #!/bin/bash
 # #824: 信号の状態 0〜3 ごとに、自作の十字と pak128 の十字を撮る（状態は撮る前後に読む）
-S=C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tl824
-cd E:/addon_dev/simutrans-addon-dev/.claude/worktrees/issue-862-shoot-relpath-aef6bc/addons/ami || exit 1
+S=${S:?S に出力と nut のあるフォルダを指定する}
+cd "${AMI_DIR:?AMI_DIR にアドオンのディレクトリ（addons/ami）を指定する}" || exit 1
 mkdir -p $S/states
 for target in 2 3 0 1; do
   for i in $(seq 1 90); do
