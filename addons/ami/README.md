@@ -112,7 +112,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
 | 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・線路 4 種の 16 個の crossing（#663） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
-景観（盛土・道路標識・斜張橋に見せる飾り）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
+景観（盛土・道路標識・斜張橋に見せる飾り・空港の道）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
 
 橋脚の waytype は #18 で `tram_track` に決めた（[「高架と橋脚の作り」](docs/objects/rail.md)。iss と同じ）。歩道の waytype は #24 で iss と同じ `water` に決めた（2026-11-20、ユーザーの決定。[「歩道の作り」](docs/objects/roadside.md)）。
 

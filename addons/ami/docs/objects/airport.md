@@ -16,7 +16,7 @@
 | `ami_taxiway_shoulder_outer_back` | `air`・0 | 曲がりの外側の路肩の端（北側・西側）。つながる向きが 1 つの升の絵が弧で、ほかの向きはふつうの路肩と同じ | 9 |
 | `ami_taxiway_shoulder_outer_front` | `air`・0 | 同（南側・東側） | 9 |
 
-- 値（`cost`・`maintenance`・`max_weight` 20・`intro_year` 1900）は pak256 と同じ（`blender/ami_dat.py` の `AIRPORT_NAME_VALUES`）。`topspeed` は 誘導路 > 路肩 > 路肩の端 の順。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（`bauer/wegbauer.cc` の `build_track`）。この順なら、路肩の端の升へ路肩を引いても路肩の升が残る（pak256 の記録。AMI の見本 `ingame/airport_sample.nut` でも同じ順で敷く）。
+- 値（`cost`・`maintenance`・`max_weight` 20・`intro_year` 1900）は pak256 と同じ（`blender/ami_dat.py` の `AIRPORT_NAME_VALUES`）。`topspeed` は 誘導路 > 路肩 > 路肩の端 の順。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（`bauer/wegbauer.cc` の `build_track`）。この順なら、路肩の端を路肩の 1 升目から引いても、その升は路肩のまま残る（Ctrl を押さずに引くとき。誘導路の升に路肩を通しても誘導路が残る）（pak256 の記録。AMI の見本 `ingame/airport_sample.nut` でも同じ順で敷く）。
 - 縮尺は AMI も 1 升 = 26.4m（`tools/blender/sheet_dims.py` の `UNIT_M` 2.64 × 10 単位）で pak256 と同じ。誘導路の舗装 44m = 中央の升 26.4m + 両脇の路肩の升 8.8m ずつ。
 - 曲がりの升（`ami_taxiway_large` の曲がりの 4 セル）の絵は、外側の弧を路肩の幅（8.8m）だけ広げてある。路肩の端を敷かない曲がり（AI の空港など）には、外側に路肩の色の縁が付く。
 

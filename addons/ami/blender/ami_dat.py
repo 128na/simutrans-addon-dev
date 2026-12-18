@@ -691,7 +691,7 @@ def sidewalk_dat_text(name, sheet):
 
 # 空港の way（air。ADR 0025・#689）: 値は pak256 の大型空港（objects/airport/draw_airport_large.py の WAYS）と同じ。
 # topspeed は 大型誘導路 25 > 路肩 10 > 曲がりの外側の路肩の端 9 の順。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、
-# つながる向きだけ足す（bauer/wegbauer.cc の build_track）。この順なら、路肩の端の升へ路肩を引いても、路肩の升が残る
+# つながる向きだけ足す（bauer/wegbauer.cc の build_track）。この順なら、路肩の端を路肩の 1 升目から引いても、その升は路肩のまま残る（Ctrl を押さずに引くとき）。誘導路の升に路肩を通しても誘導路が残る
 AIRPORT_VALUES = dict(waytype="air", intro_year=1900, max_weight=20)
 AIRPORT_NAME_VALUES = {
     "taxiway": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),
