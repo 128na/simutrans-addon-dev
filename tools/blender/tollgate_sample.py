@@ -32,8 +32,8 @@ ROOF_X = 5.0      # 屋根の横の半分。タイルの半分（5）まで伸�
 ROOF_Z0, ROOF_Z1 = 3.6, 4.05   # 屋根の下面と棟の高さ。棟（上面の最高）は 4.05 = 32px（箱積みの箱 1 段）
 EAVE_Z = 3.84                   # 庇の先（軒）の上面の高さ   # 屋根の上面は高さ 4.05（= 32px。箱積みの箱 1 段の高さ。#690）
 ISLAND = (0.8, 2.4, 0.3)   # 島の半幅・半長・高さ
-PLATE = (2.7, 1.4)        # 札の幅・高さ
-PLATE_Z0 = 2.4
+PLATE = (2.7, 1.7)        # 札の幅・高さ
+PLATE_Z0 = 2.1
 BAR_Y = 2.1       # 遮断棒の根元の、島の中心からの距離（島の端の手前）
 BAR_Z = 1.15      # 棒の高さ（閉じたとき）
 BAR_LEN = 2.4    # 棒の長さ（島の縁から道路の縁の手前まで）
@@ -110,7 +110,7 @@ def prism_yz(r, name, pts, x0, x1, m):
 _FONTS = {}
 
 
-def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m):
+def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m, xs=1.0):
     """札の面に貼る文字（立体）。face が -1 なら -y の面（-y 側から読める）、+1 なら +y の面。文字の中心は (cx, y, cz)"""
     cu = bpy.data.curves.new(name, "FONT")
     cu.body = body
@@ -119,7 +119,6 @@ def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m):
     cu.font = _FONTS[font_path]
     cu.size = size
     cu.extrude = thick / 2
-    cu.offset = 0.05 if font_path == FONT_JA else 0.0   # 画数の多い字は、線を太らせて 8px 前後でもつぶれにくくする
     cu.align_x = "CENTER"
     cu.align_y = "CENTER"
     ob = bpy.data.objects.new(name, cu)
@@ -134,7 +133,7 @@ def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m):
     verts = []
     for p in pts:
         # 文字は x-y 平面（上が +y、厚みが z）。立てて x-z 平面にし、面の向きに合わせる
-        lx, lz, ly = p.x, p.y, p.z   # 立てる: 元の y が上（z）、元の z が奥行き（y）
+        lx, lz, ly = p.x * xs, p.y, p.z   # 立てる: 元の y が上（z）、元の z が奥行き（y）
         if face > 0:
             lx = -lx
             ly = ly
@@ -144,8 +143,9 @@ def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m):
     return ob2
 
 
+STAFF_LABEL = os.environ.get("TG_STAFF_LABEL", "円")   # 有人の札の文字（候補を比べるための切り替え。#690）
 FONT_LATIN = "C:/Windows/Fonts/ariblk.ttf"
-FONT_JA = "C:/Windows/Fonts/YuGothB.ttc"
+FONT_JA = "C:/Windows/Fonts/YuGothM.ttc"
 
 
 def arrow(r, cx, z0, y, thick, face, m):
@@ -161,8 +161,8 @@ def plate(r, cx, face, color, label, m):
     y = face * (ROOF_Y + 0.07)
     r.box("plate", cx, y, PLATE_Z0 + h / 2, w, 0.14, h, m[color])
     r.box("plate_frame", cx, y, PLATE_Z0 + h - 0.05, w, 0.16, 0.1, m["white"])      # 上の縁の白い帯
-    fp, size = (FONT_LATIN, 1.05) if label == "ETC" else (FONT_JA, 1.22)
-    text_mesh(r, "plate_text", label, fp, size, cx, PLATE_Z0 + 0.68, y + face * 0.07, face, 0.06, m["white"])
+    fp, size, xs = {"ETC": (FONT_LATIN, 1.2, 1.0), "¥": (FONT_LATIN, 1.55, 1.25), "一般": (FONT_JA, 1.05, 1.25), "円": (FONT_JA, 1.5, 1.25)}[label]   # xs: 札は斜めに見えて横が縮むので、字を横に伸ばして補う
+    text_mesh(r, "plate_text", label, fp, size, cx, PLATE_Z0 + h / 2, y + face * 0.07, face, 0.06, m["white"], xs)
 
 
 BACK_NAMES = {"island", "island_top", "column_base", "island_hz", "road_arrow", "road_mark"}  # 停留所の作りで車両の下（奥の絵）に描く物。ほかは車両の上（手前の絵）
@@ -264,7 +264,7 @@ def build(variant, face, angle, climate, game=False):
         for sx in (-1, 1):
             bar(r, sx, -face * BAR_Y, 68 if booth == "etc" else 0, m, 1.7 if booth == "etc" else None)
     color = "green" if booth == "staffed" else "blue"
-    label = "一般" if booth == "staffed" else "ETC"
+    label = STAFF_LABEL if booth == "staffed" else "ETC"
     if lanes == "opposite":  # 左の車線は -y の面、右の車線は +y の面（それぞれ、その車線へ来る車に向く）
         plate(r, -2.05, -1, color, label, m)
         plate(r, 2.05, 1, color, label, m)
