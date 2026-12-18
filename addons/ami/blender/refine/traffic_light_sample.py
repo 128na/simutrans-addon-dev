@@ -2,10 +2,10 @@
 
 アドオンのディレクトリで:
 
-    SHEET_ONLY=1 python -X utf8 ../../tools/blender/render_parallel.py --entry blender/refine/traffic_light_sample.py ami_sign_traffic_light
+    SHEET_ONLY=1 python -X utf8 ../../tools/blender/render_parallel.py --entry blender/refine/traffic_light_sample.py ami_sign_traffic_light[_jp_side|_jp_arm]
 
 `SHEET_ONLY=1` のとき、シートは work/only/ami_sign_traffic_light.png に出て、src/ は変わらない（描画の並びは tools/blender/sheetlib/trafficlight3d.py）。
-pak に組む・ゲームで撮るのは `ingame/traffic_light_sample.py`。
+pak に組む・ゲームで撮るのは `blender/refine/traffic_light_pak.py <様式>` と `ingame/traffic_light_sample.sh`。
 """
 import os
 import sys

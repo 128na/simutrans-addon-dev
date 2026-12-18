@@ -24,7 +24,8 @@ EOF
 EXTRA_PAKS="$HERE/work/traffic_light/$STYLE/ami_traffic_light_sample.pak" PORT=$PORT GAME_DIR=$GAME_DIR NUT=ingame/traffic_light_sample.nut \
   timeout 300 bash -o igncr ingame/game.sh > "$OUT/lay.log" 2>&1
 tail -c 800 "$OUT/lay.log"
-[ -z "${ONLY:-}" ] && : > "$OUT/states.log"  # ONLY=<気候>_<組>（例 t_g3）を渡すと、その 1 枚だけを撮り直す（ログは足す）
+[ -z "${ONLY:-}" ] && : > "$OUT/states.log"  # ONLY（main・t_g3・t_g2・s_g3・s_g2）を渡すと、その分だけを撮り直す（ログは足す）
+case "${ONLY:-}" in ""|main|t_g3|t_g2|s_g3|s_g2) ;; *) echo "ONLY は main・t_g3・t_g2・s_g3・s_g2 のどれか（main = g0・g1 の 6 か所）" >&2; exit 2 ;; esac
 want() { [ -z "${ONLY:-}" ] || [ "$ONLY" = "$1" ]; }
 
 state_now() {
@@ -51,6 +52,7 @@ shoot_state() {
     [ "$after" = "$target" ] && return 0
   done
   echo "target=$target tag=$tag 撮り終えるまで状態が変わらない回が無かった" >> "$OUT/states.log"
+  return 1
 }
 
 # 区画（温暖側は原点 (20,24)、降雪側は (532,24) からの相対 + 原点）: 直線 A (22,27)、十字 C (26,37)、角 北東 (46,26)（敷くのは B・D・南西も。パネルに使う 3 つだけ撮る）。降雪側は x に 512 を足す
@@ -63,12 +65,14 @@ spots_for() {
   echo "$s"
 }
 # 状態 1（東西が青。絵の組 g0）と 0（南北が青。組 g1）
-want main && shoot_state 1 g0 "$(spots_for g0)"
-want main && shoot_state 0 g1 "$(spots_for g1)"
+want main && ! shoot_state 1 g0 "$(spots_for g0)" && FAIL=1
+want main && ! shoot_state 0 g1 "$(spots_for g1)" && FAIL=1
 # 黄（状態 2 = 南北が黄で絵の組 g3、状態 3 = 東西が黄で組 g2）は 2 秒しか無いので、十字だけを 1 区画ずつ
-want t_g3 && shoot_state 2 g3 "t_g3_C:26:37"
-want t_g2 && shoot_state 3 g2 "t_g2_C:26:37"
-want s_g3 && shoot_state 2 g3 "s_g3_C:538:37"
-want s_g2 && shoot_state 3 g2 "s_g2_C:538:37"
+want t_g3 && ! shoot_state 2 g3 "t_g3_C:26:37" && FAIL=1
+want t_g2 && ! shoot_state 3 g2 "t_g2_C:26:37" && FAIL=1
+want s_g3 && ! shoot_state 2 g3 "s_g3_C:538:37" && FAIL=1
+want s_g2 && ! shoot_state 3 g2 "s_g2_C:538:37" && FAIL=1
 PORT=$PORT timeout 60 bash -o igncr ingame/game.sh STOP > "$OUT/stop.log" 2>&1
 echo done >> "$OUT/states.log"
+[ "${FAIL:-0}" = 1 ] && { echo "撮り直しても状態がずれた回がある（$OUT/states.log）" >&2; exit 1; }
+exit 0
