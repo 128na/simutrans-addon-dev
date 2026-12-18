@@ -211,6 +211,8 @@ def misc_cells():
             cells.append((wall, line_nut(names.ROADS[0].base("single"), wall)))
     for hedge in names.SIDEWALK_HEDGES:  # 歩道の生け垣（#693）。棚の並びを変えないため後ろに置く
         cells.append((f"{names.SIDEWALK}+{hedge}", line_nut(names.SIDEWALK, hedge)))
+    for tree in names.SIDEWALK_TREES:  # 歩道の街路樹（#825）。生け垣の後ろに置く
+        cells.append((f"{names.SIDEWALK}+{tree}", line_nut(names.SIDEWALK, tree)))
     return cells
 
 

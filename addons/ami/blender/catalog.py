@@ -353,8 +353,17 @@ SIDEWALK_POLES = {
     **{f"{sidewalk_wall(_v)}_pole": (_v, True) for _v in SIDEWALK_POLE_VARIANTS},
 }
 # 歩道の生け垣（#693。ami_sidewalk_hedge_<版>）: 歩道の車道側の縁に沿う生け垣の帯の way-object（水路。柵の版 back・front と同じ辺の決め方）。
-# 1 タイルに water の way-object は 1 つだけなので、柵・電柱と同じタイルには重ならない。木のバリエーションは別 issue（#825）
+# 1 タイルに water の way-object は 1 つだけなので、柵・電柱と同じタイルには重ならない。木のバリエーションは下の SIDEWALK_TREES（#825）
 SIDEWALK_HEDGES = {f"{SIDEWALK}_hedge_{_v}": _v for _v in SIDEWALK_POLE_VARIANTS}
+# 歩道の街路樹（#825。ami_sidewalk_tree_<種類>_<版>）: 歩道の車道側の縁に立つ木の way-object（水路。生け垣と同じ辺の決め方）。
+# 実在の落葉樹 3 種の夏の姿（イチョウ・モミジバフウ・ハナミズキ。way-object に季節の絵は無い）。種類 → (木の形, 1 タイルの本数, 生け垣の上に立てるか)。
+# 名前の hedge 付きは、木と生け垣を 1 枚に描いた版（1 タイルに水路の way-object は 1 つだけなので、併用は別の物にする）
+SIDEWALK_TREE_KINDS = {
+    "ginkgo": ("ginkgo", 1, False), "ginkgo_hedge": ("ginkgo", 1, True),
+    "sweetgum": ("sweetgum", 1, False), "sweetgum_hedge": ("sweetgum", 1, True),
+    "dogwood": ("dogwood", 1, False), "dogwood_hedge": ("dogwood", 1, True),
+}
+SIDEWALK_TREES = {f"{SIDEWALK}_tree_{_k}_{_v}": (_v, _k) for _k in SIDEWALK_TREE_KINDS for _v in SIDEWALK_POLE_VARIANTS}
 # 道路の電柱（#662。ami_road_pole_<版>）: 道路の way-object（飾り。電化はしない）。柱は道路の片側（back は北西、front は南東。
 # 画面で縦の斜めは南北の道の側）。壁と一体の版は作らない（2026-12-13、ユーザーの決定）。名前 → 柱を寄せる版
 ROAD_POLES = {f"{PREFIX}road_pole_{_v}": _v for _v in SIDEWALK_POLE_VARIANTS}
@@ -570,6 +579,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tollgate_", NameKind("road", "料金所", speed=False, icon="tollgate", mark="料")),
     ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
     ("sidewalk_hedge_", NameKind("road", "歩道の生け垣", speed=False, mark="緑")),  # #693
+    ("sidewalk_tree_", NameKind("road", "歩道の街路樹", speed=False, mark="緑")),  # #825（「木」の字は icon_font.bdf に無いので生け垣と同じ「緑」）
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
     ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),
     ("wall_sidewalk_.*_pole", NameKind("road", "柵つきの電柱", speed=False, mark="柱")),  # #120
