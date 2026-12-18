@@ -4,6 +4,7 @@
 ami_R <- 20;
 ami_roadset <- {};
 ami_roadlist <- [];
+ami_edge <- null;   // 調べる範囲の端に届いた道路のタイル（あれば断る）
 function ami_roadat(x, y) {
   local t = ami_elev ? tile_x(x, y, ami_z) : square_x(x, y).get_ground_tile();
   if (!t.is_valid()) return null;
@@ -25,6 +26,7 @@ function ami_scan(px, py) {
   ami_roadset = {};
   ami_roadlist = [[px, py]];
   ami_roadset[ami_k(px, py)] <- 1;
+  ami_edge = null;
   local n = 0;
   local dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   while (n < ami_roadlist.len()) {
@@ -36,6 +38,7 @@ function ami_scan(px, py) {
       if (ami_has(x, y) || !ami_rt(x, y)) continue;
       ami_roadset[ami_k(x, y)] <- 1;
       ami_roadlist.append([x, y]);
+      if (ami_edge == null && (x == px - ami_R || x == px + ami_R || y == py - ami_R || y == py + ami_R)) ami_edge = [x, y];
     }
   }
 }
@@ -93,9 +96,9 @@ ami_bare <- {};
 // 交差点・T 字路（帯の行 H と列 V が交わる）
 function ami_cross(H, V, shift) {
   local why = null;
-  if (!ami_consecutive(H)) return "並んだ道路が連続していない（行 " + H[0] + "〜" + H[H.len() - 1] + "）。帯が離れているか、近くに別の道路が並んでいる";
+  if (!ami_consecutive(H)) return "並んだ道路が連続していない（行 " + H[0] + "〜" + H[H.len() - 1] + "）。帯が離れているか、近くに別の道路が並んでいる（道路が S 字に曲がっている場合もある）";
   if (!ami_consecutive(V)) return "並んだ道路が連続していない（列 " + V[0] + "〜" + V[V.len() - 1] + "）。帯が離れているか、近くに別の道路が並んでいる";
-  if (H.len() > 3 || V.len() > 3) return "幅が 4 タイルを超える帯（" + H.len() + "x" + V.len() + "）は、路面表示の絵が無い";
+  if (H.len() > 3 || V.len() > 3) return "幅が 4 タイル以上の帯（行 " + H.len() + " 本・列 " + V.len() + " 本）は、路面表示の絵が無い";
   local x0 = V[0], x1 = V[V.len() - 1], y0 = H[0], y1 = H[H.len() - 1];
   // 帯の外の道路があれば、不揃い
   foreach (p in ami_roadlist) {
@@ -161,12 +164,11 @@ function ami_dm(by, list) {
   }
   if (nsplit != 1) return "枝が本線とつながるタイルが分からない（枝の行 " + row + "、つながる所が " + nsplit + " か所）";
   local f0 = diverge ? split - fv * L : split;
-  local l0 = list[1], l1 = stubIdx == 0 ? list[0] : list[2];
+  local l0 = list[1];
   foreach (p in ami_roadlist) {
     local k = by == 0 ? p[1] : p[0];
     if (k < list[0] || k > list[2]) return "帯の外に道路がある（" + p[0] + "," + p[1] + "）";
   }
-  ami_bare = {};
   local keys = {e = 0, w = 1, s = 2, n = 3}[head];
   return ami_apply(diverge ? "diverge" : "merge", keys, by == 0 ? f0 : l0, by == 0 ? l0 : f0);
 }
@@ -188,6 +190,7 @@ function ami_scene(pos, keys) {
     if (!found) { ami_elev = false; ami_z = pos.z; return "クリックしたタイルに道路が無い（道路の上をクリックする）"; }
   }
   ami_scan(px, py);
+  if (ami_edge != null) return "調べる範囲（クリックから " + ami_R + " タイル）の端まで道路が続いている（" + ami_edge[0] + "," + ami_edge[1] + "）。形を決められない。ほかの道路から離れた所の道路をクリックする";
   local shift = (keys & 1) != 0;
   // ラウンドアバウト: 周りの 8 タイルが道路で、自分は道路でないタイル
   local hole = null, holes = 0;

@@ -98,7 +98,7 @@ def main():
         os.makedirs(os.path.dirname(FOOT), exist_ok=True)
         foot = measure(args)
         json.dump(foot, open(FOOT, "w", encoding="utf-8"), ensure_ascii=False)
-    # 高速道路の分岐・合流（g_*）は、枝が本線とつながる向き（道路のつながる向き）を読むので、道路の実物の敷き方が要る。#819 の後続（5 部品の分岐・合流）で確かめる
+    # 高速道路の分岐・合流（g_*）は、枝が本線とつながる向き（道路のつながる向き）を読むので、道路の実物の敷き方が要る。verify_auto_dm.py で確かめる
     names = [n for n in foot if (not args or n in args) and not n.startswith("g_")]
     subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build_tools.py"), "--out", os.path.join(ADDON, "work", "script_tools_v"), "--trim", "0"], check=True)
     env = dict(GAME_DIR=os.environ["GAME_DIR"], PORT=v.PORT, NUT="script_tools/empty.nut", PAK=os.environ.get("PAK", "dist/ami.pak"))
