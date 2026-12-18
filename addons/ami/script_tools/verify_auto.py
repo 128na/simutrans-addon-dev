@@ -36,6 +36,19 @@ return s;
 G = "ami_road_general"
 
 
+def strip_lane(dump, lanes=None):
+    """腕の途中の直線の車線の線（ami_mark_lane*）は、ツールが置かない（#819。交差点の形の部分だけを比べる）ので、手本で車線の線のあるタイルは両方から外す
+    （手本は交差点の表示の上に車線の線を重ねたタイルがあり、ツールにはその下の交差点の表示が残る）。lanes は、外すタイルの集合（無ければ dump から作る）"""
+    lines = dump.strip().split("\n")
+    if lanes is None:
+        lanes = {l.split(" ")[0] for l in lines if " ami_mark_lane" in l}
+    return "\n".join(l for l in lines if l.split(" ")[0] not in lanes)
+
+
+def lane_tiles(dump):
+    return {l.split(" ")[0] for l in dump.strip().split("\n") if " ami_mark_lane" in l}
+
+
 def rotate(tiles, click, k):
     out = []
     for x, y in tiles:
@@ -134,12 +147,12 @@ def main():
                 code = lay + v.strip(auto) + "\n" + DUMP_M + (f"local r = work(player_x(0), coord3d({tgt[0] + dx}, {tgt[1] + dy}, 0), {keys});\n"
                        f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_m({base[0] - R}, {base[1] - R}, {2 * R + 1}, {2 * R + 1});")
                 head, _, got = v.mcp(code).partition("\n")
-                same = head == "ok" and got.strip() == want.strip()
+                same = head == "ok" and strip_lane(got, lane_tiles(want)) == strip_lane(want)
                 print(f"[verify-auto] {n} ({label} {tgt[0] - click[0]:+d},{tgt[1] - click[1]:+d}): {'同じ' if same else '違う'}（work の返り値: {head}）")
                 if not same:
                     ok = False
                     if head == "ok":
-                        wl, gl = set(want.strip().split("\n")), set(got.strip().split("\n"))
+                        wl, gl = set(strip_lane(want).split("\n")), set(strip_lane(got, lane_tiles(want)).split("\n"))
                         print("  期待にだけ:", sorted(wl - gl)[:6], "\n  ツールにだけ:", sorted(gl - wl)[:6])
     finally:
         if not os.environ.get("KEEP"):

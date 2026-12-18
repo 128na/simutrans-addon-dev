@@ -5,6 +5,7 @@
 
 手本は ingame/expwy_main_sample.nut（原点 (120,40)。地上と、y+45 の高架。8 区画ずつ）。同じ道路（高架は橋脚つき）から路面表示だけ抜いたものを
 別の場所に敷き、本線の道路の 2 か所（表示の始め f=0 と、本線の遠い端）をクリックして、置いた表示（名前・つながる向き）を手本と比べる。
+2 か所目のクリックは、すでに表示があるので、上書きせずに断ることを見る（#819。表示は変わらない）。
 """
 import os
 import re
@@ -56,7 +57,11 @@ def main():
                                                   f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({NEW[0] + cx - 8}, {NEW[1] + e * 45 + cy - 8}, 17, 17, {2 * e});")
                     head, _, dump = v.mcp(code).partition("\n")
                     got, want = marks(dump), ref[(e, n)]
-                    same = head == "ok" and got == want
+                    if label == "始め":
+                        same = head == "ok" and got == want
+                    else:
+                        # 同じ区画に 2 回目のクリック: すでに表示があるので、上書きせずに断り、表示は変わらない
+                        same = head.startswith("置くタイルに、すでに") and got == want
                     print(f"[verify-auto-dm] {'高架' if e else '地上'} {n} {label}: {'同じ' if same else '違う'}（{head[:160]}）")
                     if not same:
                         ok = False

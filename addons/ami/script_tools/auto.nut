@@ -1,7 +1,7 @@
 // ---- 道路に合わせて景観を選ぶ部分（script_tools/auto.nut。#819。build_tools.py が lib.nut・景観・規則の表と合わせて tool.nut にする）----
 // クリックした道路から、同じ高さの道路のタイルを 4 近傍でたどり（半径 ami_R）、クリックの近く（ami_NEAR）の交差点・T 字路の中心（1〜3 タイル幅の四角。腕は辺の隣が全部道路か全部道路でない。斜めの角は道路でない）を探して、景観の種類・向き・基準のタイルを決める。
 // 高速道路の分岐・合流は、3 本並んだ帯の形から決める。
-// 判別できない・絵が無い・道路が足りないときは、何も置かずに理由（座標つき）を返す。道路は敷かない・足さない・敷き直さない。
+// 判別できない・絵が無い・道路が足りない・置くタイルにすでに線路・路面軌道・路面表示があるときは、何も置かずに理由（座標つき）を返す。腕の途中の直線の車線の線（ami_mark_lane*）は置かない。道路は敷かない・足さない・敷き直さない。
 ami_R <- 22;
 ami_NEAR <- 10;  // クリックから、交差点の中心を探す範囲（タイル）
 ami_roadset <- {};
@@ -79,37 +79,25 @@ function ami_extent(by, k) {
   runs.append([s, prev]);
   return runs.len() == 1 ? runs[0] : null;
 }
-// 腕の車線の線（ami_mark_lane*）は、腕が短くて道路が途切れる所までに切り詰める（2 タイル以上続く所だけ置く。1 タイルだと線のつながる向きが無く絵が変わる）
-function ami_clip_lanes() {
+// 腕の途中の直線の車線の線（ami_mark_lane*）は置かない（交差点・T 字路の形の部分だけを置く。直線はユーザーが道路の上に自分で置ける）
+function ami_drop_lanes() {
   local out = [];
-  foreach (op in ami_ops) {
-    if (op[0].find("ami_mark_lane") != 0 || op.len() > 3) { out.append(op); continue; }
-    if (op[1][0] == op[2][0] && op[1][1] == op[2][1]) { out.append(op); continue; }   // 1 タイルの物は、そのまま（道路が無ければ、後の検査が断る）
-    local a = op[1], b = op[2];
-    local sx = ami_sgn(b[0] - a[0]), sy = ami_sgn(b[1] - a[1]);
-    local all = true;
-    local cx = a[0], cy = a[1];
-    while (true) {
-      if (!ami_has(cx, cy)) all = false;
-      if (cx == b[0] && cy == b[1]) break;
-      cx += sx;
-      cy += sy;
-    }
-    if (all) { out.append(op); continue; }
-    local x = a[0], y = a[1], run = [];
-    while (true) {
-      if (ami_has(x, y)) run.append([x, y]);
-      else {
-        if (run.len() >= 2) out.append([op[0], run[0], run[run.len() - 1]]);
-        run = [];
-      }
-      if (x == b[0] && y == b[1]) break;
-      x += sx;
-      y += sy;
-    }
-    if (run.len() >= 2) out.append([op[0], run[0], run[run.len() - 1]]);
-  }
+  foreach (op in ami_ops) if (op[0].find("ami_mark_lane") != 0) out.append(op);
   ami_ops = out;
+}
+// 置くタイルに、すでに線路・路面軌道・路面表示（wt_rail。ami_mark_* も）がある所の一覧（上書きしない。なければ null）
+function ami_taken() {
+  local list = "", n = 0;
+  foreach (p in ami_tiles()) {
+    local t = ami_elev ? tile_x(p[0], p[1], ami_z) : square_x(p[0], p[1]).get_ground_tile();
+    if (!t.is_valid()) continue;
+    local m = t.get_way(wt_rail);
+    if (m == null) continue;
+    n++;
+    if (n <= 3) list += " (" + p[0] + "," + p[1] + " " + m.get_desc().get_name() + ")";
+  }
+  if (n == 0) return null;
+  return "置くタイルに、すでに線路・路面軌道・路面表示がある（" + n + " か所）:" + list + "。上書きしない（ここに置いた物を先に外すか、別の場所を選ぶ）";
 }
 // 掛ける景観: 規則の表（ami_rules。"つながる向き,幅,高さ" → [景観の名前, キー, 基準からのずれ x, y]）と、景観の名前 → [関数, 定数の表]（ami_scn）
 function ami_apply(id, keys, x, y) {
@@ -118,11 +106,11 @@ function ami_apply(id, keys, x, y) {
   local f = s[0];   // 配列の要素を直に呼ぶと this が配列になり、共通の関数が引けない
   local e = f(coord3d(x, y, ami_z), keys);
   if (e != null) return e;
-  ami_clip_lanes();
+  ami_drop_lanes();
   foreach (p in ami_tiles()) {
     if (!ami_has(p[0], p[1]) && !(ami_k(p[0], p[1]) in ami_bare)) return "道路が無い（" + p[0] + "," + p[1] + "）。ここに表示を置くには道路が要る（腕が短いか、道路が途切れている）";
   }
-  return null;
+  return ami_taken();
 }
 ami_bare <- {};
 // 中心の矩形（北西 x0,y0・幅 w・高さ h）が、交差点・T 字路の中心か。そうなら腕の向き（北 1・東 2・南 4・西 8 の和）、違えば -1。

@@ -49,6 +49,8 @@ CASES = [
     ((20, 10), (19, 9, 3, 3), "x6"),
     ((23, 10), (19, 9, 3, 3), "x6"),
 ]
+# 先に置いた交差点（3x3 の T 字路）と表示が重なる 3x3 の十字は、断る
+OVERLAP = {f"{OX + 19},{OY + 9},3,3 x6"}
 FIND = """
 ami_z = 0; ami_elev = false; ami_scan(%d, %d);
 local c = ami_find(%d, %d);
@@ -97,13 +99,30 @@ def main():
     ok = True
     try:
         print("[verify-auto-user] 道路を敷く:", v.mcp(lay())[:200])
+        seen = {}
+        snap = {}
         for (cx, cy), (x0, y0, w, h), scene in CASES:
             x, y = OX + cx, OY + cy
             want = f"{OX + x0},{OY + y0},{w},{h} {scene}"
             got = v.mcp(tool + FIND % (x, y, x, y))
             head = v.mcp(tool + f"\nreturn work(player_x(0), coord3d({x}, {y}, 0), 0);") or "ok"
-            same = got == want and head == "ok"
-            print(f"[verify-auto-user] ({cx},{cy}): {'同じ' if same else '違う'}（決まった中心 {got}、期待 {want}、置く: {head[:120]}）")
+            # 同じ交差点への 2 回目以降は、すでに表示があるので、上書きせずに断る
+            if want in seen:
+                same = got == want and head.startswith("置くタイルに、すでに")
+            elif want in OVERLAP:
+                # 近く並んだ交差点で、表示が先の交差点と重なるときは、上書きせずに断る
+                same = got == want and head.startswith("置くタイルに、すでに")
+            else:
+                same = got == want and head == "ok"
+            seen[want] = 1
+            # 先に置いた交差点の表示が、あとのクリックで変わっていない（交差点が近く並んでいても重ならない）
+            d = v.parse(v.mcp(v.DUMP + f"return ami_dump({OX - 2}, {OY - 2}, {len(ART[0]) + 4}, {len(ART) + 4}, 0);"))
+            now = {p: mk for p, (r, mk) in d.items() if mk != "-"}
+            moved = [p for p, mk in snap.items() if now.get(p) != mk]
+            if moved:
+                same = False
+            snap.update(now)
+            print(f"[verify-auto-user] ({cx},{cy}): {'同じ' if same else '違う'}（決まった中心 {got}、期待 {want}、置く: {head[:100]}{'、先に置いた表示が変わった ' + str(moved[:3]) if moved else ''}）")
             ok = ok and same
     finally:
         if not os.environ.get("KEEP"):
