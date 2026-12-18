@@ -9,6 +9,7 @@
 （向きを回しても表示が同じ並びになること。自分自身を回した形との比べなので、クリックのずれの正しさや絵の見た目は保証しない。lane6_a/b は外の列として一緒に扱う）。
 """
 import os
+import re
 import subprocess
 import sys
 
@@ -52,8 +53,15 @@ def canon(dump, click, k):
         for _ in range((4 - k) % 4):
             dx, dy = -dy, dx
         # lane6_a・lane6_b は外の側で入れ替わる（回すと名前が変わる）ので、同じ「外の列」として比べる（a/b の割り当ては景観の outer()。t6.nut と同じ決め方で、ゲームの見た目は確かめていない）
-        out[(dx, dy)] = v.rot_item(m, (4 - k) % 4).replace("lane6_a", "lane6_o").replace("lane6_b", "lane6_o")
+        out[(dx, dy)] = turn_cl(v.rot_item(m, (4 - k) % 4), (4 - k) % 4).replace("lane6_a", "lane6_o").replace("lane6_b", "lane6_o")
     return out
+
+
+def turn_cl(item, k):
+    """閉じた側の 1 タイルの部品（junction6_cl_<向き>。#832）は、名前の向きの字も k 回 90 度回す（つながる向きを持たない 1 タイルなので、名前で向きが決まる）"""
+    for _ in range(k):
+        item = re.sub(r"junction6_cl_([nesw])", lambda m: "junction6_cl_" + "esw"["nes".index(m.group(1))] if m.group(1) != "w" else "junction6_cl_n", item)
+    return item
 
 
 def main():

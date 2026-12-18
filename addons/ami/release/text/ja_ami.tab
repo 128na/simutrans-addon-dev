@@ -163,6 +163,14 @@ ami_mark_junction6_c
 路面表示・6 車線の交差点（交点）（AMI）
 ami_mark_junction6_e
 路面表示・6 車線の T 字路（中心の閉じた側）（AMI）
+ami_mark_junction6_cl_n
+路面表示・2 車線の通りの T 字路（中心の閉じた側の真ん中の 1 タイル。閉じた側は北）（AMI）
+ami_mark_junction6_cl_e
+路面表示・2 車線の通りの T 字路（中心の閉じた側の真ん中の 1 タイル。閉じた側は東）（AMI）
+ami_mark_junction6_cl_s
+路面表示・2 車線の通りの T 字路（中心の閉じた側の真ん中の 1 タイル。閉じた側は南）（AMI）
+ami_mark_junction6_cl_w
+路面表示・2 車線の通りの T 字路（中心の閉じた側の真ん中の 1 タイル。閉じた側は西）（AMI）
 ami_mark_junction6_in
 路面表示・6 車線の交差点（入口）（AMI）
 ami_mark_junction6_in_t

@@ -56,12 +56,17 @@ KINDS = {
     "junction6_in": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "入", True),
     "junction6_out": Kind("street", DEADENDS | TEES, (3, 7), "[nsw]", "出", True),
     "junction6_m": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "中", True),
-    "junction6_c": Kind("street", DEADENDS | {CROSS}, (3, 9), "[nsew]", "心", False),
+    "junction6_c": Kind("street", DEADENDS | {CROSS, SINGLE}, (3, 9), "[nsew]", "心", False),
     # 6 車線の T 字（#687）: 左折先の無い腕の入る列、枝の腕の入る列・中の列（どれも 1 マス目）、中心の閉じた側の真ん中（行き止まり）と印の無い中央（十字）
     "junction6_in_t": Kind("street", TEES, (3, 5), "[nse]", "右", False),
     "junction6_in_tb": Kind("street", TEES, (3, 5), "[nse]", "枝", False),
     "junction6_m_tb": Kind("street", TEES, (3, 5), "[nse]", "岐", True),
-    "junction6_e": Kind("street", DEADENDS | {CROSS}, (0, 7), "[n]", "閉", False),
+    "junction6_e": Kind("street", DEADENDS | {CROSS, SINGLE}, (0, 7), "[n]", "閉", False),
+    # 2 車線の通り × 6 車線の枝の T 字（t26。中心 3×1）の、閉じた側の縁の真ん中の 1 タイル（#832）。接続を持てず向きを絵に持てないので、閉じた側（北・東・南・西）ごとの 4 部品
+    "junction6_cl_n": Kind("street", {SINGLE}, SINGLE, "[-]", "北", False),
+    "junction6_cl_e": Kind("street", {SINGLE}, SINGLE, "[-]", "東", False),
+    "junction6_cl_s": Kind("street", {SINGLE}, SINGLE, "[-]", "南", False),
+    "junction6_cl_w": Kind("street", {SINGLE}, SINGLE, "[-]", "西", False),
     # ラウンドアバウト 3×3（#372）: 行き止まり = 腕、T字 = 腕のある辺、曲がり = 輪の角、1 タイル = 中心の島。
     # 直線 = 腕の無い辺（#794。輪の円のまま閉じた絵）。直線の絵は南北・東西の 2 つしか無く、辺は 4 つあるので、2 物（西・北の辺と東・南の辺）に分ける
     "roundabout": Kind("street", DEADENDS | CURVES | TEES | STRAIGHTS | {SINGLE}, (2, 5), "[sw]", "環", True),

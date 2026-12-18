@@ -163,6 +163,14 @@ ami_mark_junction6_c
 Road marking: 6-lane junction, crossing point (AMI)
 ami_mark_junction6_e
 Road marking: 6-lane T-junction, closed side of the center (AMI)
+ami_mark_junction6_cl_n
+Road marking: 2-lane through-street T-junction, single middle tile of the closed side (closed side: north) (AMI)
+ami_mark_junction6_cl_e
+Road marking: 2-lane through-street T-junction, single middle tile of the closed side (closed side: east) (AMI)
+ami_mark_junction6_cl_s
+Road marking: 2-lane through-street T-junction, single middle tile of the closed side (closed side: south) (AMI)
+ami_mark_junction6_cl_w
+Road marking: 2-lane through-street T-junction, single middle tile of the closed side (closed side: west) (AMI)
 ami_mark_junction6_in
 Road marking: 6-lane junction, entry (AMI)
 ami_mark_junction6_in_t

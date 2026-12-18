@@ -563,7 +563,8 @@ _ARM6_ROLES = {
     "junction6_m_tb": ("mid", ("left", "left", "right"), True),             # 枝の腕の真ん中の列
     "lane6_m": ("mid", ("straight_left", "straight", "straight"), False),   # 右折の無い腕の真ん中の列
 }
-_NEW_ONLY = ("junction4_in_t", "junction4_out_ts", "junction4_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e")  # _extra_jobs だけで描く種類
+_NEW_ONLY = ("junction4_in_t", "junction4_out_ts", "junction4_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e",
+              "junction6_cl_n", "junction6_cl_e", "junction6_cl_s", "junction6_cl_w")  # _extra_jobs だけで描く種類
 # 閉じた側のマスを片側からだけつなぐと、反対の腕の 1 マス目（出る側）は曲がりの形になる: 曲がりのセル → 欠ける向きの外の側（T字の mm と同じ意味）
 _OUTER_OF_CURVE = {"sw": "e", "nw": "s", "ne": "w", "se": "n"}
 _CW = {"n": "e", "e": "s", "s": "w", "w": "n"}
@@ -1501,9 +1502,11 @@ def _extra_jobs(kind):
             mx, my = _DIRS[m]
             a, v6 = ((my, -mx), MARKING_W6_TILE) if column == "in" else ((mx, my), 0.0)
             jobs[rc] = (functools.partial(_arm6_first, turns=turns, right=right), a, v6, None)
+    if kind.startswith("junction6_cl_"):  # 閉じた側の縁の 1 タイル（#832）: 路面と、閉じた側の路側線
+        jobs[MARKING_SINGLE_CELL] = (_closed_side(kind[-1]), None, 0.0, None)
     if kind == "junction6_e":  # 中心の閉じた側の真ん中は中央からつなぐ（閉じた側はつながる向きの反対）。中央は印の無い十字
         jobs.update(_closed_jobs(lambda c: _OPP[c]))
-        jobs[MARKING_CROSS_CELL] = (_center6_pave, None, 0.0, None)
+        jobs[MARKING_CROSS_CELL] = jobs[MARKING_SINGLE_CELL] = (_center6_pave, None, 0.0, None)  # 1 タイル（1x3・3x1 の中心の真ん中。#832）も路面だけ
     return jobs
 
 
@@ -1554,7 +1557,7 @@ def _marking_jobs(kind):
     if kind == "junction6_c":
         for rc in MARKING_DEADENDS:
             jobs[rc] = (_center6_pave, None, 0.0, None)
-        jobs[MARKING_CROSS_CELL] = (lambda p: (_center6_pave(p), _center_mark(p)), None, 0.0, None)
+        jobs[MARKING_CROSS_CELL] = jobs[MARKING_SINGLE_CELL] = (lambda p: (_center6_pave(p), _center_mark(p)), None, 0.0, None)  # 1 タイルは 1x3・3x1 の十字の中心の真ん中（#832）
         return jobs
     if kind == "junction4_c":
         # 曲がり（外の角が c）だけ。印は 4 枚が接する角（外の角の反対）に中心を置き、タイルの範囲で切り抜く（4 枚で 1 つの ◇）

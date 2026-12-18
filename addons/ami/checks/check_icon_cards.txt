@@ -57,6 +57,10 @@ ami_mark_junction4_in_t tram marking 右 - - 4 右
 ami_mark_junction4_out tram marking 出 - - 4 出
 ami_mark_junction4_out_ts tram marking 直 - - 4 直
 ami_mark_junction6_c tram marking 心 - - 6 心
+ami_mark_junction6_cl_e tram marking 東 - - 6 東
+ami_mark_junction6_cl_n tram marking 北 - - 6 北
+ami_mark_junction6_cl_s tram marking 南 - - 6 南
+ami_mark_junction6_cl_w tram marking 西 - - 6 西
 ami_mark_junction6_e tram marking 閉 - - 6 閉
 ami_mark_junction6_in tram marking 入 - - 6 入
 ami_mark_junction6_in_t tram marking 右 - - 6 右
