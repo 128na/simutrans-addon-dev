@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_taxiway_shoulder_outer_front cursor 0 1 1c836e0465e8d860f6906bdfd404697e54e7e4db64b0bdc3a745247c82442a8f
-ami_taxiway_shoulder_outer_front icon 0 0 fe3a36f14ff8eb9981cf66ce48fef6ba709baa635572d8c25f18a65420271384
+ami_taxiway_shoulder_outer_front cursor 0 1 34b40532959f7fcdabeff100faee293818c4c95d0f2a81b853d795ee4f49b8e6
+ami_taxiway_shoulder_outer_front icon 0 0 a3c646dbf35e2962764abb7588ffc6ead5a0de0625436fce170d46f09037c7df

@@ -7,7 +7,7 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
 
 - 大型の誘導路（taxiway）: 3 升の幅の中央の升。幅 44m のうち、中央の升の 26.4m が舗装、両脇の 8.8m ずつは路肩の升が受け持つ。
   直線は黄色の中心線、曲がりは弧（つながる 2 辺の角を中心に半径 0.5 升の黄色の線）、T 字・十字は中心から辺へ線。
-  行き止まりと単独は丸める。
+  行き止まりと単独は丸めず、升の辺で平らに切る（ユーザーの指示 2026-12-18。pak256 は丸める）。
 - 誘導路の路肩（shoulder。side は back = 北・西の脇、front = 南・東の脇）: 舗装を中央の升の側の辺に寄せる路肩の帯（幅 8.8m）。
   内の隅（曲がり）は、つながる向きの反対の 2 辺に帯を敷き、半径 0.30 升の丸みでつなぐ。
 
@@ -21,7 +21,7 @@ from sheet_rows import SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらし（歩�
 
 from . import sheetlib as _s
 from .cells import ROAD_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, spread_rows
-from .core import ONLY, TILE, clear_models, make_material, mesh_object, named_materials, set_anchor
+from .core import ONLY, TILE, clear_models, make_material, mesh_object, named_materials, noisy_material, set_anchor
 
 N, E, S, W = 1, 2, 4, 8
 _BIT = {"n": N, "e": E, "s": S, "w": W}
@@ -62,14 +62,14 @@ def taxiway_colour(r, u, v):
     """大型の誘導路の中央の升の色。r はつながる辺の和"""
     a_ = arms(r)
     if not a_:
-        return ASPHALT if math.hypot(u - 0.5, v - 0.5) <= 0.5 else None
+        return ASPHALT  # 単独は升いっぱいの舗装（丸めない。道路の端と同じに平らに切る）
     if len(a_) == 1:
         b = a_[0]
         t = dist_from(b, u, v)
         c = u if b in (N, S) else v
         if t <= 0.5:
             return YELLOW if abs(c - 0.5) < LINE else ASPHALT
-        return ASPHALT if math.hypot(u - 0.5, v - 0.5) <= 0.5 else None  # 行き止まりは丸める
+        return ASPHALT  # 行き止まりは升の辺で平らに切る（丸めない。pak256 は丸める）
     if is_corner(r):
         cu = 1.0 if r & E else 0.0
         cv = 0.0 if r & N else 1.0
@@ -166,10 +166,22 @@ def mesh_of(colour_fn, r):
     return out
 
 
+# 質感: 各色を、色の幅（暗い色・明るい色）をノイズで混ぜた材質にする（AMI の道路の路面と同じ noisy_material。粒とむら）。
+# 幅は基準の色の倍率（暗い色・明るい色。舗装は大きめ、路肩・黄線は小さめ。AMI の道路の路面は 2.2 倍の幅）。粒の細かさ 60 は AMI の道路と同じ
+_GRAIN = {ASPHALT: (0.55, 1.55), SHOULDER: (0.78, 1.25), YELLOW: (0.85, 1.10)}
+
+
+def _material(snow, c):
+    rgb = _RGB[snow][c]
+    k_lo, k_hi = _GRAIN[c]
+    lo, hi = tuple(x * k_lo for x in rgb), tuple(min(1.0, x * k_hi) for x in rgb)
+    name = "airport_" + ("snow_" if snow else "") + c
+    return lambda: noisy_material(name, lo, hi, scale=60, rough=0.9, ramp=(0.42, 0.58))
+
+
 def _build(colour_fn, r, snow):
     for c, (verts, faces) in mesh_of(colour_fn, r).items():
-        mat = make_material(("airport_" + ("snow_" if snow else "") + c, _RGB[snow][c], 0.9), c)
-        mesh_object("airport_" + c, verts, faces, mat)
+        mesh_object("airport_" + c, verts, faces, make_material(_material(snow, c), c))
 
 
 # セル（行, 列）→ 名前。位置は歩道・線路の way と同じ（ami_dat.py の IMAGES）。斜め・坂は無い
