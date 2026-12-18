@@ -316,7 +316,7 @@ HEDGE_IN = 1.2           # タイルの辺から帯の中心まで（縁石の�
 HEDGE_W = 1.0            # 帯の幅
 HEDGE_H = 1.0            # 生け垣の高さ
 HEDGE_RISE = 14 * SCALE  # 持ち分を上へ広げる行数（生け垣の高さ 約 8px と葉のはみ出し）
-HEDGE_SHADOW = (0.9, -0.7)  # 影のずれ（x, y）。画面の右下へ
+HEDGE_SHADOW = (0.9, -0.7)  # 影のずれ（x, y）。画面の真下へ
 
 
 def _hedge_edge(side, sides, _mat, slope):

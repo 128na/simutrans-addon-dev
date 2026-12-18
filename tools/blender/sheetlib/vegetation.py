@@ -3,7 +3,7 @@
 way-object には季節の絵が無いので、温暖・雪のどちらでも読める作りにする（常緑に見える葉。雪は絵に載せない）。
 寸法の単位は他の部品と同じ（1 ≈ 1.15m。docs/reference/way-addon.md の 12 章）。
 写実性の段階 detail: 0 = べた塗りの房（最初の見本）、1 = 房ごとの色の揺らぎ、2 = 小さな房を多数重ねて明暗・奥の暗い芯・幹の質感、
-3 = 2 + 縁の葉のはみ出し・地面の影（市松）。手本は pak128 の街路樹（../refs/pak128/landscape/trees/tree020.png。流用はしない）。
+3 = 2 + 縁の葉のはみ出し・地面の影（暗い 1 色）。手本は pak128 の街路樹（../refs/pak128/landscape/trees/tree020.png。流用はしない）。
 """
 import math
 import random
@@ -12,7 +12,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-from .core import AVOID, along, box, make_material, merge, mesh_object, noisy_material, sweep
+from .core import AVOID, along, box, make_material, merge, mesh_object, noisy_material
 
 # 葉の基本色（線形）。手本の pak128 の木は黄緑が強く、明るい所と暗い所の差が大きい
 _LEAF = {
@@ -180,7 +180,7 @@ def hedge_parts(cx, cy, z0, sx, sy, h, seed=5, scale=1.0, detail=3):
 
 
 def shadow_parts(cx, cy, z0, rx, ry, dx=1.0, dy=0.0):
-    """地面の影の楕円（市松に抜く前の面。作り方は pak128 の木の影と同じ向き＝画面の右下。dx・dy は木の根元からのずれ）"""
+    """地面の影の楕円（面。作り方は pak128 の木の影と同じ向き＝画面の右下。dx・dy は木の根元からのずれ）"""
     verts, faces = [], []
     n = 20
     verts.append(Vector((cx + dx, cy + dy, z0 + 0.02)))

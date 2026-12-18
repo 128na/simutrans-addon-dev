@@ -205,6 +205,8 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
             if part.solid:  # 形の側で、ほかの経路の通り道を避ける（boolean で削らない）
                 kj = lambda j: widths_of[j].get(part.width, 1.0)
                 AVOID[:] = [(paths[j], part.corridor * kj(j) + 0.1) for j in range(len(paths)) if j != i] if part.corridor else []
+            elif AVOID:
+                AVOID[:] = []  # solid の部品の後に、古い値を残さない
             geo = part.shape(path, widths_of[i].get(part.width, 1.0))
             if geo is None:
                 continue

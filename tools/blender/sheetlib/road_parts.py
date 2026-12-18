@@ -292,7 +292,8 @@ ROAD_PARTS += (Part("edge_curb", "bed", "road", _M_CURB,
 
 # 中央分離帯の植栽（#693。group "planter"）: 縁石・ガードレールの代わりに、同じ位置（縁石の帯の上）へ生け垣と街路樹を立てる。
 # 名前は median で始める（select_walls が分離帯として 1 本だけ残す）。材質ごとに別の部品（形は vegetation.planter_geo が材質のタグごとに作る）。
-# 分岐・十字では側壁と同じく通り道を削る。木は高いので、削る型の上端を樹冠の上まで広げる。部品の並びを変えないよう、末尾で足す
+# solid の部品（Part.solid）なので、corridor の boolean も持ち分での切り取りも使わない。分岐・十字で他の経路の通り道を避けるのは形の側（planter_geo と core.AVOID）。
+# 部品の並びを変えないよう、末尾で足す
 from . import vegetation as _veg  # noqa: E402
 
 
