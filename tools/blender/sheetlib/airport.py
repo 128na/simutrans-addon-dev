@@ -74,8 +74,10 @@ def taxiway_colour(r, u, v):
         cu = 1.0 if r & E else 0.0
         cv = 0.0 if r & N else 1.0
         rho = math.hypot(u - cu, v - cv)
-        if rho > 1.0:
+        if rho > 1.0 + TX_W:
             return None  # 外の角を丸める
+        if rho > 1.0:
+            return SHOULDER  # 外側の路肩の幅だけ弧を広げる（路肩の端の升とつながる。pak256 #613）
         return YELLOW if abs(rho - 0.5) < LINE else ASPHALT
     if r == N | S:
         return YELLOW if abs(u - 0.5) < LINE else ASPHALT
@@ -114,7 +116,27 @@ def shoulder_colour(side, r, u, v):
     return SHOULDER if dist_from(_inner_side(side, axis_ns), u, v) < TX_W else None
 
 
+def outer_colour(side, r, u, v):
+    """誘導路の曲がりの外側の路肩の端（pak256 #613）。つながる向きが 1 つの升で、その向きの先に曲がりの升がある。
+    曲がりの内側の角を中心に、半径 1 升 + 路肩の幅の弧で、路肩の帯（中央の升の側の辺から TX_W）をつなぐ。
+    つながる向きが 1 つでない升は、ふつうの誘導路の路肩と同じ"""
+    a_ = arms(r)
+    if len(a_) != 1:
+        return shoulder_colour(side, r, u, v)
+    a = a_[0]
+    axis_ns = a in (N, S)
+    inner = _inner_side(side, axis_ns)  # 中央の升の側の辺
+    if axis_ns:
+        cu, cv = (2.0 if inner == E else -1.0), (0.0 if a == N else 1.0)
+    else:
+        cu, cv = (1.0 if a == E else 0.0), (2.0 if inner == S else -1.0)
+    if dist_from(inner, u, v) < TX_W and math.hypot(u - cu, v - cv) <= 1.0 + TX_W:
+        return SHOULDER
+    return None
+
+
 KINDS = {
+    "outer": lambda side: (lambda r, u, v: outer_colour(side, r, u, v)),
     "taxiway": lambda side: (lambda r, u, v: taxiway_colour(r, u, v)),
     "shoulder": lambda side: (lambda r, u, v: shoulder_colour(side, r, u, v)),
 }

@@ -1195,6 +1195,8 @@ AIRPORT_LABEL = "空"  # 空港のアイコンの文字（仮の字。アイコ�
 SHEETS[catalog.AIRPORT_TAXIWAY] = lambda: R.airport_sheet(catalog.AIRPORT_TAXIWAY, "taxiway", label=AIRPORT_LABEL)
 for _n, _sd in catalog.AIRPORT_SHOULDERS.items():
     SHEETS[_n] = (lambda n, sd: lambda: R.airport_sheet(n, "shoulder", sd, label=AIRPORT_LABEL))(_n, _sd)
+for _n, _sd in catalog.AIRPORT_OUTERS.items():
+    SHEETS[_n] = (lambda n, sd: lambda: R.airport_sheet(n, "outer", sd, label=AIRPORT_LABEL))(_n, _sd)
 SHEETS[catalog.SIDEWALK] = lambda: R.sidewalk_sheet(catalog.SIDEWALK, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING, snow=ROAD_SNOW)
 # 歩道の種類（ami_sidewalk_<舗装>。#119）: 形は ami_sidewalk と同じで、敷石の材質だけが違う。目地の模様の違い（やはず張りなど）は
 # 敷石が約 6 x 3px の画面では見分けられないので、色と材質で分ける（2026-11-21、#119 で作業者が決めた。ユーザーが PR で確かめる）
