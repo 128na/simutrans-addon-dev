@@ -1,4 +1,4 @@
-// ---- AMI スクリプトツールの共通部（script_tools/lib.nut。build.py が景観ごとの部分と合わせて tool.nut にする）----
+// ---- AMI スクリプトツールの共通部（script_tools/lib.nut。build_tools.py が景観ごとの部分と合わせて tool.nut にする）----
 // 景観の部分は ami_scene(pos, keys) を定義する。部品を ami_w で並べ（地図に置くのは ami_exec）、置く前の検査は ami_free などで行う。
 // keys は Shift が 1、Ctrl が 2。pos はクリックしたタイル。
 ami_ops <- [];
@@ -57,8 +57,9 @@ function ami_tiles() {
   }
   return list;
 }
-// 地面の (x,y) が、高さ z の平らな空き地か（道路は roadname だけ、路面表示（ami_mark_）は重ねてよい）。置けなければ理由の文、置けるなら null
-function ami_why(x, y, z, roadname) {
+// 地面の (x,y) が、高さ z の平らな空き地か。道路の有無は見ない（道路があっても、無くてもよい。路面表示は上に重なる）。
+// 置けなければ理由の文、置けるなら null
+function ami_why(x, y, z) {
   local sz = world.get_size();
   if (x < 0 || y < 0 || x >= sz.x || y >= sz.y) return "地図の外";
   local t = square_x(x, y).get_ground_tile();
@@ -67,17 +68,15 @@ function ami_why(x, y, z, roadname) {
   if (t.is_water()) return "水の上";
   if (t.find_object(mo_building) != null) return "建物がある";
   if (t.get_halt() != null) return "駅がある";
-  local r = t.get_way(wt_road);
-  if (r != null && r.get_desc().get_name() != roadname) return "別の道路がある（" + r.get_desc().get_name() + "）";
   local m = t.get_way(wt_rail);
   if (m != null && m.get_desc().get_name().find("ami_mark_") != 0) return "線路か路面軌道がある（" + m.get_desc().get_name() + "）";
   if (t.get_way(wt_water) != null) return "水路がある";
   return null;
 }
 // 景観の全部のタイルが、高さ ami_z の平らな空き地か
-function ami_free(roadname) {
+function ami_free() {
   foreach (p in ami_tiles()) {
-    local why = ami_why(p[0], p[1], ami_z, roadname);
+    local why = ami_why(p[0], p[1], ami_z);
     if (why != null) return "置けない（" + p[0] + "," + p[1] + "）: " + why;
   }
   return null;
@@ -98,7 +97,11 @@ function ami_exec() {
   if (e != null) return e;
   local fail = "", n = 0;
   foreach (op in ami_ops) {
-    local r = command_x.build_way(ami_pl, coord3d(op[1][0], op[1][1], op.len() > 3 ? op[3] : ami_z), coord3d(op[2][0], op[2][1], op.len() > 3 ? op[3] : ami_z), way_desc_x(op[0]), true);
+    // 1 タイルだけの部品は、同じ種類の way が既にあると、通常は別の脚として置き直されて、つながる向きが消える（絵が変わる）。
+    // allow_closed_diagonal=false で置くと、先に置いた部品のつながる向きを残したまま、名前だけ替わる（下に道路があるときと同じ結果）
+    local one = op[1][0] == op[2][0] && op[1][1] == op[2][1];
+    local a = coord3d(op[1][0], op[1][1], op.len() > 3 ? op[3] : ami_z), b = coord3d(op[2][0], op[2][1], op.len() > 3 ? op[3] : ami_z);
+    local r = one ? command_x.build_road(ami_pl, a, b, way_desc_x(op[0]), true, { allow_closed_diagonal = false }) : command_x.build_way(ami_pl, a, b, way_desc_x(op[0]), true);
     if (r != null) { n++; if (n <= 3) fail += "\n" + op[0] + " (" + op[1][0] + "," + op[1][1] + ")-(" + op[2][0] + "," + op[2][1] + "): " + r; }
   }
   if (n == 0) return null;

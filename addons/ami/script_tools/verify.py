@@ -3,7 +3,8 @@
 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
     GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify.py [<ケース名> …]
 
-ケースごとにゲームを 1 台起動して見本を敷き、手本の区画と、ツールを別の場所へ置いた結果を、タイルごとの（道路と路面表示の）名前とつながる向きで比べる。
+ケースごとにゲームを 1 台起動して見本を敷き、手本の区画と、ツールを別の何も無い地面へ置いた結果を、タイルごとの名前とつながる向きで比べる。
+交差点・ラウンドアバウト・分岐・合流のツールは路面表示（ami_mark_）だけを置くので、手本の道路は比べず、ツールが道路を置いていないことを確かめる。
 ツールは --trim 0（手本と同じ長さの腕）で作ったものを使う。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
 import json
@@ -73,8 +74,7 @@ STAYED = {"s_rail_ew": ("ami_rail_ballast_elev_single", (0, 4), (14, 4), (7, 4))
 # rot = 手本を時計回りに何回 90 度回した置き方と比べるか（手本が 1 向きだけの T 字路の、ほかの向き）
 CASES = {
     "ra": dict(nut="scenic_sample.nut", tool="ami_place_roundabout", keys=0, box=(1, 1, 11, 11), click=(5, 5)),
-    "ra_closed": dict(nut="scenic_sample.nut", tool="ami_place_roundabout", keys=1, box=(15, 25, 11, 11), click=(5, 5)),
-    "x2": dict(nut="marking_sample.nut", tool="ami_place_x2", keys=0, box=(0, 22, 11, 11), click=(5, 5)),
+        "x2": dict(nut="marking_sample.nut", tool="ami_place_x2", keys=0, box=(0, 22, 11, 11), click=(5, 5)),
     "x4": dict(nut="marking_sample.nut", tool="ami_place_x4", keys=0, box=(0, 0, 18, 18), click=(8, 8)),
     "x4s": dict(nut="marking_sample.nut", tool="ami_place_x4s", keys=0, box=(22, 0, 18, 18), click=(8, 8)),
     "x42": dict(nut="marking_sample.nut", tool="ami_place_x42", keys=0, box=(44, 0, 18, 18), click=(8, 8)),
@@ -102,38 +102,19 @@ for _i, (_n, _t) in enumerate((("66", "ami_place_t66"), ("64", "ami_place_t64"),
         CASES[f"t{_n}_{_k}"] = dict(nut="marking6t_sample.nut", tool=_t, keys=_k, box=(24 * _i, 24 * _k, 19, 19), click=(9, 9))
 
 
+# 既にある高架の本線に飾るだけ（s_*。クリックの高さは本線の高さ）、橋脚の下の地面の高さでクリック（s_*_g）、何も無い地面から本線・橋脚ごと置く（fs_*。キーで線路・道路と向き）
 for _n, (_w, _a, _b, _c) in STAYED.items():
-    CASES[_n] = dict(nut="stayed.nut", tool="ami_place_stayed", keys=0, stayed=(_w, _a, _b, _c))
+    CASES[_n] = dict(nut="stayed.nut", tool="ami_place_stayed", keys=0, stayed=(_w, _a, _b, _c), bz=2)
+    CASES[_n + "_g"] = dict(CASES[_n], bz=0)
+    CASES["f" + _n] = dict(CASES[_n], fresh=True, bz=0, keys=(1 if "road" in _n else 0) | (2 if "ns" in _n else 0))
 
-# 高速道路の分岐・合流: 手本は expwy_marking_sample.nut（地上）と expwy_marking_elev_sample.nut（高架。原点 (120,40)）の区画（lay の中心 cx, cy・進む向き d）。
-# 下地（本線・反対の車道・高架は橋脚）は、ツールの前にハーネスが敷く
+# 高速道路の分岐・合流（地上）: 手本は expwy_marking_sample.nut の区画（lay の中心 cx, cy・進む向き d）。向きはキー（東=なし、西=Shift、南=Ctrl、北=Shift+Ctrl）
 DM_LAYS = {"DE": (6, 8, "e", False), "DS": (30, 4, "s", False), "DW": (58, 8, "w", False), "DN": (76, 14, "n", False),
            "ME": (6, 30, "e", True), "MS": (30, 26, "s", True), "MW": (58, 30, "w", True), "MN": (76, 36, "n", True)}
-for _elev in (False, True):
-    for _n, (_cx, _cy, _d, _m) in DM_LAYS.items():
-        CASES[("e" if _elev else "g") + "_" + _n] = dict(
-            nut="expwy_marking_elev_sample.nut" if _elev else "expwy_marking_sample.nut", tool="ami_place_merge" if _m else "ami_place_diverge",
-            keys=1 if _d in "wn" else 0, box=(_cx - 7, _cy - 7, 15, 15), click=(7, 7), dm=(_d, _elev), origin=(120, 40) if _elev else (20, 20))
-# 高架で、クリックした位置の z が地面（高架の一段下）でも置けること
-CASES["e_DE_g"] = dict(CASES["e_DE"], bz=0)
-CASES["e_DE"]["bz"] = 2
-for _n in DM_LAYS:
-    CASES["e_" + _n].setdefault("bz", 2)
-
-
-def dm_base(bx, by, d, elev):
-    """下地の本線と反対の車道（高架は橋脚つき）を、クリックするタイル（本線の列の f=0）が (bx, by) になるように敷く Squirrel"""
-    fv = {"e": (1, 0), "s": (0, 1), "w": (-1, 0), "n": (0, -1)}[d]
-    lv = (fv[1], -fv[0])
-    x = "ami_road_expressway_elev_single" if elev else "ami_road_expressway"
-    out = ""
-    for l in (0, -1):
-        a = (bx + fv[0] * -4 + lv[0] * l, by + fv[1] * -4 + lv[1] * l)
-        b = (bx + fv[0] * 6 + lv[0] * l, by + fv[1] * 6 + lv[1] * l)
-        out += f'command_x.build_way(player_x(0), coord3d({a[0]}, {a[1]}, 0), coord3d({b[0]}, {b[1]}, 0), way_desc_x("{x}"), true);\n'
-        if elev:
-            out += f'command_x.build_way(player_x(0), coord3d({a[0]}, {a[1]}, 0), coord3d({b[0]}, {b[1]}, 0), way_desc_x("ami_pier_road"), true);\n'
-    return out
+DM_KEYS = {"e": 0, "w": 1, "s": 2, "n": 3}
+for _n, (_cx, _cy, _d, _m) in DM_LAYS.items():
+    CASES["g_" + _n] = dict(nut="expwy_marking_sample.nut", tool="ami_place_merge" if _m else "ami_place_diverge", keys=DM_KEYS[_d],
+                            box=(_cx - 7, _cy - 7, 15, 15), click=(7, 7))
 
 
 def parse(dump):
@@ -167,7 +148,7 @@ def compare(ref, got, click, box_click, k):
         dx, dy = x - box_click[0], y - box_click[1]
         for _ in range(k):
             dx, dy = -dy, dx
-        want[(click[0] + dx, click[1] + dy)] = (rot_item(r, k), rot_item(m, k))
+        want[(click[0] + dx, click[1] + dy)] = ("-", rot_item(m, k))   # 手本の道路は比べない（ツールは道路を置かない）
     for pos in sorted(set(want) | set(got)):
         w, g = want.get(pos, ("-", "-")), got.get(pos, ("-", "-"))
         if w != g:
@@ -213,8 +194,9 @@ def run_stayed(name, c, k):
     dx, dy = bx - ck[0], by - ck[1]
     pier = "ami_pier_rail" if "rail" in wname else "ami_pier_road"
     base = "".join(f'command_x.build_way(player_x(0), coord3d({a[0] + dx}, {a[1] + dy}, 0), coord3d({b[0] + dx}, {b[1] + dy}, 0), way_desc_x("{n}"), true);\n' for n in (wname, pier))
-    mcp(base + 'return "ok";')
-    code = strip(tool) + "\n" + DUMP_S + f"local r = work(player_x(0), coord3d({bx}, {by}, 2), 0);\nreturn (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_s({bx - 5}, {by - 5}, 11, 11);"
+    if not c.get("fresh"):
+        mcp(base + 'return "ok";')
+    code = strip(tool) + "\n" + DUMP_S + f"local r = work(player_x(0), coord3d({bx}, {by}, {c['bz']}), {c['keys']});\nreturn (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_s({bx - 5}, {by - 5}, 11, 11);"
     got = mcp(code)
     head, _, dump = got.partition("\n")
     diff = [f"  手本 {r}  /  ツール {g}" for r, g in zip(ref.strip().split("\n"), dump.strip().split("\n")) if r != g]
@@ -241,16 +223,12 @@ def run_group(nut, names):
                 continue
             sx, sy, w, h = c["box"]
             org = c.get("origin", SAMPLE_ORIGIN)
-            hh = 2 if c.get("dm", (0, False))[1] else 0
+            hh = 0
             ref = mcp(DUMP + f"return ami_dump({org[0] + sx}, {org[1] + sy}, {w}, {h}, {hh});")
             tool = open(os.path.join(ADDON, "work", "script_tools_v", c["tool"], "tool.nut"), encoding="utf-8").read()
             bx, by = TOOL_BASE[0] + 40 * (k % 10), TOOL_BASE[1] + 40 * (k // 10)
             R = 14
-            base = ""
-            if "dm" in c:
-                if k == 0 or True:
-                    mcp(dm_base(bx, by, c["dm"][0], c["dm"][1]) + "return \"ok\";")
-            code = strip(tool) + "\n" + DUMP + f"local r = work(player_x(0), coord3d({bx}, {by}, {c.get('bz', 0)}), {c['keys']});\nreturn (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({bx - R}, {by - R}, {2 * R + 1}, {2 * R + 1}, {hh});"
+            code = strip(tool) + "\n" + DUMP + f"local r = work(player_x(0), coord3d({bx}, {by}, 0), {c['keys']});\nreturn (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({bx - R}, {by - R}, {2 * R + 1}, {2 * R + 1}, {hh});"
             got = mcp(code)
             head, _, got_dump = got.partition("\n")
             gmap = {pos: v for pos, v in parse(got_dump).items() if v != ("-", "-")} if head == "ok" else {}
