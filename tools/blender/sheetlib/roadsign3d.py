@@ -8,7 +8,7 @@
 板は、表がその向きの車に正対する（道路の向き。2026-11-22 のユーザーの指定。2026-12-18 に立体のまま同じ向きでよいと再確認）。
 向き i の車に向ける標識の表の向きは NORMALS（i=0 北行き: 表が南を向く、など）で、画面に表が見えるのは i=0・2、裏が見えるのは i=1・3。
 画面では道路の向きの板は細い楕円になるので、字は円の余白いっぱいに大きくしてある（西行き・南行きの面は歪んで読みにくい。#692 の決定）。
-裏は表の 70% の灰色の板（形が円でない標識は同じ形の 70%）。表の立体の縁（赤・青・白）は裏からも板のまわりに見える。柱は板の裏側に立て、表からは板に隠れ、裏からは板の手前に柱が見える。
+裏は表の 70% の灰色の板（形が円でない標識は同じ形の 70%）。表の立体の縁は裏からも板のまわりに見えるので、裏が見える向きでは縁・字を暗い灰色にする（赤・青・白の輪に見えないように）。柱は板の裏側に立て、表からは板に隠れ、裏からは板の手前に柱が見える。
 シートの並びは roadsign.py の docstring と同じ（アイコン・カーソルのセルは空け、AMI の blender/icons.py が書く）。
 """
 import math
@@ -42,7 +42,13 @@ def _lin(c):
     return tuple(f(v) for v in c)
 
 
+_REAR = [False]             # 裏が見える向きの板を描いている間は真（表の立体の縁・字を、裏から見えても赤・青・白に見せず鋼板の灰にする）
+_BACK_RIM = (96, 98, 102)   # 裏から見える表の縁の色（裏の板 rs._BACK より少し暗い灰）
+
+
 def _mat(name, rgb, rough=0.55):
+    if _REAR[0] and name != "sg_back":
+        name, rgb = name + "_rear", _BACK_RIM
     return material(name, _lin(rgb), rough, 0.0, EMIT)
 
 
@@ -201,8 +207,10 @@ def roadsign_sheet(sheet, plate, work, d=DIAMETER):
             n = (-n[0], -n[1])
         top = z + d / 2 * PX * POLE_TOP
         mesh_object(f"{base}_pole", *box(x, y, top / 2, rs.ROADSIGN_POLE_W, rs.ROADSIGN_POLE_W, top), material(*rs._M_ROADSIGN_POLE))
+        _REAR[0] = not rs.ROADSIGN_FACE_SHOWN[i] if plate != "one_way" else rs.ROADSIGN_FACE_SHOWN[i]
         PLATES[plate](Frame((x + n[0] * PLATE_OFFSET, y + n[1] * PLATE_OFFSET, z), n), d)
         cells[(0, i)] = _render_ss(f"{base}_{i}", work)
+    _REAR[0] = False
     _clear()
     empty = np.zeros((CELL, CELL, 4), np.uint8)
     empty[..., :3] = TRANSPARENT
