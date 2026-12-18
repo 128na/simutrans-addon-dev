@@ -540,6 +540,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("pier_road.*_gate$", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="門", elev=True)),
     ("pier_road.*_elev$", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="高", elev=True)),
     ("pier_road", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="脚", elev=True)),
+    # 空港の way（ADR 0025・#689）: 大型の誘導路・路肩・曲がりの外側の路肩の端。waytype は air。地の色は道路と同じ。一覧の速度の欄は空ける
+    ("taxiway_", NameKind("air", "空港の道", speed=False, mark="空")),
     ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
     ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),

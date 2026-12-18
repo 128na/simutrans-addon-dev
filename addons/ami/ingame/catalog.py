@@ -211,6 +211,7 @@ def misc_cells():
 # 既存の見本をそのまま流す区画: (名前, nut, x の原点, y の原点, 置き換え)。1 区画は 100×90 マスの枠（温暖側の x。降雪側は +512）
 REUSE = [
     ("sidewalk", "sidewalk_sample.nut", 8, 206, {}),
+    ("airport", "airport_sample.nut", 110, 920, {}),  # 空港の道（#689）。曲がり 4 向きの約 48×12 マス。y=920 の帯
     ("embankment", "embankment_sample.nut", 110, 206, {}),
     ("pole", "pole_sample.nut", 212, 206, {}),
     ("roadsign", "roadsign_sample.nut", 314, 206, {}),

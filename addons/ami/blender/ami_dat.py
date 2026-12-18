@@ -689,6 +689,45 @@ def sidewalk_dat_text(name, sheet):
     return NL.join(out) + NL
 
 
+# 空港の way（air。ADR 0025・#689）: 値は pak256 の大型空港（objects/airport/draw_airport_large.py の WAYS）と同じ。
+# topspeed は 大型誘導路 25 > 路肩 10 > 曲がりの外側の路肩の端 9 の順。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、
+# つながる向きだけ足す（bauer/wegbauer.cc の build_track）。この順なら、路肩の端の升へ路肩を引いても、路肩の升が残る
+AIRPORT_VALUES = dict(waytype="air", intro_year=1900, max_weight=20)
+AIRPORT_NAME_VALUES = {
+    "taxiway": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),
+    "shoulder": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=10),
+    "outer": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
+}
+assert AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["shoulder"]["topspeed"] > AIRPORT_NAME_VALUES["outer"]["topspeed"], \
+    "空港の way の速さの順が崩れた（#689）"
+# 空港のシートにあるセル（sheetlib の airport_sheet）。坂・斜め・分岐の絵は持たない（air の道は坂に敷けない。カーブはシートのカーブのセル）
+AIRPORT_KEYS = ("image",)
+
+
+def airport_kind(name):
+    """空港の way の名前 → 種類（taxiway・shoulder・outer）"""
+    if name == catalog.AIRPORT_TAXIWAY:
+        return "taxiway"
+    return "outer" if name in catalog.AIRPORT_OUTERS else "shoulder"
+
+
+def airport_dat_text(name, sheet):
+    """空港の way の dat（waytype=air・system_type=0）。カーブはシートのカーブのセル（行 2 の列 5〜8）。雪の絵（[1]）は SIDEWALK_SNOW_ROWS 下の行"""
+    kind = airport_kind(name)
+    v = AIRPORT_NAME_VALUES[kind]
+    what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "shoulder": "誘導路の路肩（絵のための別の道）",
+            "outer": "誘導路の曲がりの外側の路肩の端（曲がりの外側の弧に路肩をつなぐ）"}[kind]
+    out = _head(
+        f"# AMI: {name}（CC BY 4.0）。{what}。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く",
+        "way", name, v["intro_year"],
+        after=[*_way_values(v), "system_type=0", f"max_weight={v['max_weight']}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
+    for season in (0, 1):
+        for key, idx, row, col in IMAGES:
+            if key in AIRPORT_KEYS and idx not in SWITCH_IDX:
+                out.append(f"{key}{idx}[{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}")
+    return NL.join(out) + NL
+
+
 def sidewalk_wall_dat_text(name, sheet, values=None, kind="歩道の柵"):
     """歩道の柵の way-object の dat（waytype=water・own_waytype=water）。奥の絵は行 0〜3、手前の絵は WALL_FRONT_ROW 下の行。
     カーブは歩道の way と同じくカーブのセル（斜めのキーは持たない。本体は斜めの絵の無い way-object にカーブの絵を使う）"""
@@ -957,6 +996,8 @@ def write_all():
         put(name, pier_dat_text(name, sheet))
     for name in catalog.SIDEWALKS:
         put(name, sidewalk_dat_text(name, name))
+    for name in catalog.AIRPORTS:
+        put(name, airport_dat_text(name, name))
     for name in catalog.SIDEWALK_WALLS:
         put(name, sidewalk_wall_dat_text(name, name))
     for name, (variant, fence) in catalog.SIDEWALK_POLES.items():
