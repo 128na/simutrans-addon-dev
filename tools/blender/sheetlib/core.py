@@ -408,6 +408,7 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
     nsep = N.new("ShaderNodeSeparateXYZ")
     L.new(N.new("ShaderNodeNewGeometry").outputs["Normal"], nsep.inputs["Vector"])
     up = op("MULTIPLY", op("SUBTRACT", op("ABSOLUTE", nsep.outputs["Z"]), 0.4), 4.0, clamp=True)  # 上を向いた面だけ 1
+    assert rot45 in (False, True, "mirror"), "rot45 は False・True・'mirror'"
     if rot45:   # 枠の軸: u = (x + y) / sqrt2（帯を横切る向き）、v = (x - y) / sqrt2（斜辺に沿う向き）
         sx = op("MULTIPLY", sep.outputs["X"], -1.0) if rot45 == "mirror" else sep.outputs["X"]   # 北東-南西の帯は x を鏡にして同じ式を使う
         ax = op("MULTIPLY", op("ADD", sx, sep.outputs["Y"]), math.sqrt(0.5))
