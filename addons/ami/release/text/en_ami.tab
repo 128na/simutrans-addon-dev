@@ -71,6 +71,8 @@ ami_embankment_back
 Embankment (back) (AMI)
 ami_embankment_back_closed
 Embankment (back, for closed diagonals) (AMI)
+ami_embankment_back_pyramid
+Embankment (back, pyramid corners) (AMI)
 ami_embankment_building
 Embankment building (slope) (AMI)
 ami_embankment_building_corner
@@ -79,6 +81,8 @@ ami_embankment_front
 Embankment (front) (AMI)
 ami_embankment_front_closed
 Embankment (front, for closed diagonals) (AMI)
+ami_embankment_front_pyramid
+Embankment (front, pyramid corners) (AMI)
 ami_maglev_beam
 EMS maglev track (AMI)
 ami_maglev_beam_elev_back

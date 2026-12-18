@@ -14,8 +14,10 @@ ami_apron air way 15 - - - 15
 ami_apron_line air way 17 - - - 17
 ami_embankment_back tram embankment 盛 - - 後 盛後
 ami_embankment_back_closed tram embankment 盛 - - - 盛
+ami_embankment_back_pyramid tram embankment 盛 - - 錐 盛
 ami_embankment_front tram embankment 盛 - - 前 盛前
 ami_embankment_front_closed tram embankment 盛 - - - 盛
+ami_embankment_front_pyramid tram embankment 盛 - - 錐 盛
 ami_maglev_beam maglev way 1200 - - - 1200
 ami_maglev_beam_elev_back maglev way 1200 - elev 後 1200後
 ami_maglev_beam_elev_center maglev way 1200 - elev 中 1200中

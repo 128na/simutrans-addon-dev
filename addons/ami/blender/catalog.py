@@ -318,6 +318,9 @@ EMBANKMENTS = {f"{PREFIX}embankment_{_s}": _s for _s in EMBANKMENT_SIDES}
 # 平らな面の無い絵に替える（小さなシート <名前>.png）。名前 → 通常の物の名前
 CLOSED_SUFFIX = "_closed"
 EMBANKMENTS_CLOSED = {f"{_n}{CLOSED_SUFFIX}": _n for _n in EMBANKMENTS}
+# 角を四角錐にした版（#853）: 名前は通常の物に PYRAMID_SUFFIX を付ける。曲がり 4 セルだけを四角錐の絵に替えた小さなシートを持つ（閉じた斜めの版と同じ作り）。名前 → 通常の物の名前
+PYRAMID_SUFFIX = "_pyramid"
+EMBANKMENTS_PYRAMID = {f"{_n}{PYRAMID_SUFFIX}": _n for _n in EMBANKMENTS}
 # 盛土の建物の版（#372。ADR 0018）: type=cur の 1 タイルの建物。名前 → 種類（straight = 4 辺のどれかを向く法面、corner = 台の外の角）。
 # 4 向きずつ（layout 0〜3）に分けるのは、建物の layout が 8 だと地図の回転で向きが崩れるため
 EMBANKMENT_BUILDINGS = {f"{PREFIX}embankment_building": "straight", f"{PREFIX}embankment_building_corner": "corner"}

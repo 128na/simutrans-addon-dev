@@ -1734,7 +1734,7 @@ EMB_SEAM_LIP = 0.06
 # （雪の絵の行のずらし _EMB_SNOW_ROW は tools/blender/sheet_rows.py の EMBANKMENT_SNOW_ROWS。dat を書く側も同じ物を読む）
 
 
-def _emb_height(name, side):
+def _emb_height(name, side, pyramid=False):
     """盛土のセルの高さの割合の関数。直線・行き止まり・坂は直線の楔（front は北・西が高い）。
     曲がり（corner_<角>）は台の角: 外の角は、隣の 2 つの楔の高い辺が会う角だけが高い面（f_a + f_b − 1）、
     内の角は、その逆で低い角だけが地面の面（f_a + f_b）。どちらも 0〜1 で切り、斜めの稜線で折れる（iss の法面の八角形の角と同じ）。
@@ -1754,7 +1754,11 @@ def _emb_height(name, side):
         inner = c == "se" if side == "front" else c in ("nw", "ne", "sw")
         if inner:   # 低い角 c の向かいの 2 辺が高い
             a, b = (_OPPOSITE[c[0]], _OPPOSITE[c[1]])
+            if pyramid:   # 四角錐の版: 低い角 c が頂点の逆さの錐（2 つの楔の高い方。谷の稜線は対角線）
+                return lambda x, y: max(f[a](x, y), f[b](x, y))
             return lambda x, y: min(1.0, f[a](x, y) + f[b](x, y))
+        if pyramid:   # 四角錐の版: 高い角 c が頂点の錐（2 つの楔の低い方。稜線は対角線）。辺の高さは今の形と同じ
+            return lambda x, y: min(f[c[0]](x, y), f[c[1]](x, y))
         return lambda x, y: max(0.0, f[c[0]](x, y) + f[c[1]](x, y) - 1.0)
     return lambda x, y: 1.0
 
@@ -1888,7 +1892,7 @@ EMBANKMENT_DIAG_MIRROR_MAT = ("embankment_diag_mirror", EMBANKMENT_MAT[1])   # �
 EMBANKMENT_DIAG_MAT = ("embankment_diag", EMBANKMENT_MAT[1])   # 斜めのセル（diag_*。#852）の法面の材質（呼ぶ側の mat_skin が、枠を斜辺に沿う向きにした法枠に替える）
 
 
-def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, closed=False):
+def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, closed=False, pyramid=False):
     """盛土の way のシート（AMI。#123）。side は front・back。行 0〜3 が夏の絵、行 4〜7 が雪の絵（_EMB_SNOW_ROW）。
     closed は閉じた斜め用の版（#800）のシートで、曲がり（corner_*）のセルだけを、高い辺の高さの平らな面とその縁の側面を作らずに描く
     （閉じた斜めの中心のタイルで曲がり 2 枚の平らな面がかぶらないように。ほかのセルとアイコンは通常のシートを dat が指す）。
@@ -1901,18 +1905,18 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
     for row0, skin, tag in ((0, mat_skin, ""), (_EMB_SNOW_ROW, snow_skin, "_snow")):
         with named_materials(skin):
             for (r, c), (name, slope) in _emb_jobs().items():
-                if closed and not name.startswith("corner_"):
+                if (closed or pyramid) and not name.startswith("corner_"):
                     continue
                 clear_models()
                 gname = "corner_" + name[len("diagc_"):] if name.startswith("diagc_") else name   # diagc_*（#852）は曲がりと同じ形
                 geom = (_emb_diag_solid(side, name[len("diag_"):], top) if name.startswith("diag_") else
-                        _emb_solid(_emb_height(gname, side), top, exits_of(gname), open_floor=True, open_top=closed, lip=EMB_SEAM_LIP, lip_plane=True,
+                        _emb_solid(_emb_height(gname, side, pyramid), top, exits_of(gname), open_floor=True, open_top=closed, lip=EMB_SEAM_LIP, lip_plane=True,
                                     plane_overlap=name.startswith("diagc_")))
                 ob = mesh_object("embankment", *geom, material(*(EMBANKMENT_DIAG_MIRROR_MAT if name.startswith("diagc_") else EMBANKMENT_DIAG_MAT if name.startswith("diag_") else EMBANKMENT_MAT)))
                 if slope:
                     apply_slope(ob, slope)
                 cells[(row0 + r, c)] = _pier_cell(f"{sheet}{tag}_{name}", slope)
-    if closed:
+    if closed or pyramid:
         make_sheet(cells, 2 * _EMB_SNOW_ROW, 10, os.path.join(SRC, sheet + ".png"))
         return
     # アイコン（仮の絵。AMI は描かず、icons.py が書く）: 直線の楔。カーソルは南北の直線
