@@ -585,6 +585,14 @@ ami_taxiway_shoulder_outer_back
 Taxiway Shoulder End at Bend, outside (north or west side) (AMI)
 ami_taxiway_shoulder_outer_front
 Taxiway Shoulder End at Bend, outside (south or east side) (AMI)
+ami_tollgate_etc_opposite
+Toll Gate (ETC only, one lane each way) (AMI)
+ami_tollgate_etc_same
+Toll Gate (ETC only, two lanes same direction) (AMI)
+ami_tollgate_staffed_opposite
+Toll Gate (staffed, one lane each way) (AMI)
+ami_tollgate_staffed_same
+Toll Gate (staffed, two lanes same direction) (AMI)
 ami_tram
 Tram track (AMI)
 ami_tram_catenary

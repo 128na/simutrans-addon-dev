@@ -28,6 +28,7 @@
     yard         操車場（building の stop。線路の脇の構内通路）のシート（8 layout × 夏・雪。depot の描き方を使う）
     turntable    転車台・遷車台の way（道路の waytype。つながりの無い 1 タイルが転車台、直線が遷車台）のシート（名前が turntable で始まるものだけを出す）
     marking      多車線と交差点の路面表示の way のシート（道路に重ねる白線と路面。名前が marking・MARKING で始まるものだけを出す）
+    tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     roadsign     道路標識（roadsign）のシート（柱を描き、板の 2D の絵を押す）
     embankment_building 盛土の建物の版のシート（盛土の way の形を使う。名前が embankment_building・EMBANKMENT_BUILDING で始まるものだけを出す）
     stayed       斜張橋に見せる補助の way のシート（高架の本線の脇に敷く主塔・ケーブル・桁。名前が stayed・STAYED で始まるものだけを出す）
@@ -49,6 +50,7 @@ from . import embankment_building
 from . import stayed
 from . import roadpole
 from . import airport
+from . import tollgate
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
@@ -68,3 +70,5 @@ globals().update({_k: _v for _k, _v in vars(stayed).items() if _k.lower().starts
 globals().update({_k: _v for _k, _v in vars(roadpole).items() if _k.lower().startswith("road_pole")})
 # 空港の way（誘導路・路肩）は、cells などと同じ名前の部品（_jobs・_own・_build）を持つので、名前が airport・AIRPORT で始まるものだけを出す
 globals().update({_k: _v for _k, _v in vars(airport).items() if _k.lower().startswith("airport")})
+# 料金所（停留所の作り）は、cells などと同じ名前の部品（C・build・mat など）を持つので、名前が tollgate・TOLLGATE で始まるものだけを出す
+globals().update({_k: _v for _k, _v in vars(tollgate).items() if _k.lower().startswith("tollgate")})

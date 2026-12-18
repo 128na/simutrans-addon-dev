@@ -269,6 +269,10 @@ ami_taxiway_shoulder_back air way 10 - - 後 10後
 ami_taxiway_shoulder_front air way 10 - - 前 10前
 ami_taxiway_shoulder_outer_back air way 9 - - 後 9後
 ami_taxiway_shoulder_outer_front air way 9 - - 前 9前
+ami_tollgate_etc_opposite road tollgate 料 - - - 料
+ami_tollgate_etc_same road tollgate 料 - - - 料
+ami_tollgate_staffed_opposite road tollgate 料 - - - 料
+ami_tollgate_staffed_same road tollgate 料 - - - 料
 ami_tram tram way 80 - - - 80
 ami_tram_catenary tram catenary - 稲妻 - - 稲妻
 ami_tram_depot tram depot 庫 - - - 庫

@@ -878,6 +878,34 @@ def yard_dat_text(name):
     return NL.join(out) + NL
 
 
+# 料金所（building の stop・waytype=road。#690・ADR 0026）: 道路の停留所の作り（SIS の料金所 tg・pak128 の parking・JP Historical の関所と同じ）。荷を扱わない（enables_* を書かない）。
+# 道路の向き（layout 0 = 南北、1 = 東西）ごとに奥の絵（島・柱の根元・路面の矢印。車両の下）と手前の絵（屋根・ブース・札・遮断棒。車両の上）。
+# シートの並びは sheetlib の tollgate.py（行 = 夏の奥・手前、雪の奥・手前。列 = layout 0・1、その右の列の行 0・1 がアイコン・カーソル。セルは sheet_rows.py）。
+# 費用・維持費は操車場の半分（駅の建物の費用の目安。dat の値は 1/100 cr）。駅になる副作用（名前・名札・隣り合う料金所が 1 つの駅）は ADR 0026
+TOLLGATE_VALUES = dict(cost=30000, maintenance=900, level=1)
+TOLLGATE_INTRO_YEAR = 1900
+TOLLGATE_LAYOUTS = sheet_rows.TOLLGATE_LAYOUTS
+TOLLGATE_SNOW_ROWS = sheet_rows.TOLLGATE_SNOW_ROWS
+TOLLGATE_BOOTH_WORDS = {"staffed": "有人", "etc": "ETC 専用"}
+TOLLGATE_LANE_WORDS = {"opposite": "出入口 1 車線ずつ", "same": "同じ向きの 2 車線"}
+
+
+def tollgate_dat_text(name):
+    v = TOLLGATE_VALUES
+    booth, lanes = name[len(catalog.PREFIX + "tollgate_"):].split("_")
+    out = _head(f"# AMI: {name}（CC BY 4.0）。料金所（{TOLLGATE_BOOTH_WORDS[booth]}・{TOLLGATE_LANE_WORDS[lanes]}。道路の停留所の作り。荷を扱わない）。シートは blender/render.py が描く（sheetlib の tollgate.py）",
+                "building", name, TOLLGATE_INTRO_YEAR, before=["type=stop", "waytype=road"],
+                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"level={v['level']}", "noinfo=1", "noconstruction=1", "allow_underground=2",
+                       f"dims=1,1,{TOLLGATE_LAYOUTS}", "needs_ground=1", f"icon=> {name}.{_cell(sheet_rows.TOLLGATE_ICON_CELL)}",
+                       f"cursor={name}.{_cell(sheet_rows.TOLLGATE_CURSOR_CELL)},{DEPOT_OFFSET}"])
+    for season in (0, 1):
+        for layout in range(TOLLGATE_LAYOUTS):
+            row = season * TOLLGATE_SNOW_ROWS
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{row}.{layout},{DEPOT_OFFSET}")
+            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{row + 1}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 # 転車台・遷車台（#314）。iss の転車台とトラバーサー（../refs/iss/src/util/rail_misc/table.dat）と同じく道路（road）の way 1 つで、
 # つながりの無い 1 タイル（image[-]）が転車台、直線と行き止まりが遷車台。速さ 65535 は iss と同じで、本体が道路を自動で選ぶとき
 # （橋・トンネルの上の way・町の道路。bauer/wegbauer.cc の weg_search は求める速さ以下でいちばん速い物を選ぶ）に選ばれないようにする。
@@ -1036,6 +1064,8 @@ def write_all():
     for depot in catalog.DEPOTS:
         put(depot.name, depot_dat_text(depot))
     put(catalog.RAIL_YARD, yard_dat_text(catalog.RAIL_YARD))
+    for name in catalog.TOLLGATES:
+        put(name, tollgate_dat_text(name))
     put(catalog.RAIL_TURNTABLE, turntable_dat_text(catalog.RAIL_TURNTABLE))
     for name, key in catalog.ROADSIGNS.items():
         put(name, roadsign_dat_text(name, key))

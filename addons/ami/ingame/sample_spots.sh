@@ -88,6 +88,8 @@ for v in LO:0 GE:14 EX:28 ST:42; do
 done
 # 空港の見本（ingame/airport_sample.nut。#689。原点が 1 つなので SEASONS の原点ごとに敷く）: 曲がり 4 向き（NE・ES・SW・WN）。区画は 12x12、曲がりの升は区画の (6,6)
 AIRPORT_SPOTS="NE:6:6 ES:18:6 SW:30:6 WN:42:6"
+# 料金所の見本（ingame/tollgate_sample.nut。#690。原点が 1 つなので SEASONS の原点ごとに敷く）: G 一般道路・E 高速道路の南北（NS）・東西（EW）の版 0〜3、W 横に 3 つ並べた組
+TOLLGATE_SPOTS="GNS0:6:6 GNS1:12:6 GNS2:18:6 GNS3:24:6 GEW0:6:16 GEW1:6:22 GEW2:6:28 GEW3:6:34 ENS0:38:6 ENS1:44:6 ENS2:50:6 ENS3:56:6 EEW0:38:16 EEW1:38:22 EEW2:38:28 EEW3:38:34 WGNS:51:6 WENS:59:6 WGEW:56:21 WEEW:56:29"
 # 盛土の見本（ingame/embankment_sample.nut。区画の原点は温暖側・降雪側の原点の 4 南）: A 線路の高架（東西）、B 線路の高架（南北）、R 道路の高架、
 #   M 台の輪、P 窪みの輪、S 坂、T 急坂、D 斜め（北西-南東）、E 斜め（北東-南西）、X 橋脚と同じタイル
 EMBANKMENT_SPOTS="A:8:8 B:20:9 R:8:14 M:28:7 P:36:7 S:45:8 T:51:8 D:58:7 E:66:7 X:37:13 C00:72:13 C01:72:21 C10:82:13 C11:82:21 C20:92:13 C21:92:21 C30:102:13 C31:102:21 N00:72:29 N01:72:37 N10:82:29 N11:82:37 N20:92:29 N21:92:37 N30:102:29 N31:102:37"
@@ -194,6 +196,7 @@ case "${NUT:-}" in
   *road_junction_sample.nut) SPOTS=${SPOTS:-$JUNCTION_SPOTS} ;;
   *road_struct_sample.nut) SPOTS=${SPOTS:-$STRUCT_SPOTS} ;;
   *airport_sample.nut) SPOTS=${SPOTS:-$AIRPORT_SPOTS} ;;
+  *tollgate_sample.nut) SPOTS=${SPOTS:-$TOLLGATE_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:920 snow:532:920} ;;
   *sidewalk_sample.nut) SPOTS=${SPOTS:-$SIDEWALK_SPOTS} ;;
   *embankment_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_SPOTS} ;;
   *embankment_stack_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_STACK_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:60 snow:532:60} ;;
