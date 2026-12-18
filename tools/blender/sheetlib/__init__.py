@@ -29,7 +29,7 @@
     turntable    転車台・遷車台の way（道路の waytype。つながりの無い 1 タイルが転車台、直線が遷車台）のシート（名前が turntable で始まるものだけを出す）
     marking      多車線と交差点の路面表示の way のシート（道路に重ねる白線と路面。名前が marking・MARKING で始まるものだけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
-    roadsign     道路標識（roadsign）のシート（柱を描き、板の 2D の絵を押す）
+    roadsign     道路標識（roadsign）のシート（柱と板を立体で描く。板は roadsign3d.py）
     embankment_building 盛土の建物の版のシート（盛土の way の形を使う。名前が embankment_building・EMBANKMENT_BUILDING で始まるものだけを出す）
     stayed       斜張橋に見せる補助の way のシート（高架の本線の脇に敷く主塔・ケーブル・桁。名前が stayed・STAYED で始まるものだけを出す）
 

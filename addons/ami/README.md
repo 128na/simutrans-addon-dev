@@ -40,6 +40,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 橋脚・歩道 | `ami_pier_rail`（門型は `ami_pier_rail_gate`、高架属性は `ami_pier_rail_elev`）・`ami_pier_road`（高架属性は `ami_pier_road_elev`）・`ami_sidewalk`。歩道の種類は `ami_sidewalk_<舗装>`（`asphalt`・`brick`・`tile`）、高架の歩道は `ami_sidewalk_elev`（#119） |
 | 歩道の柵 | `ami_wall_sidewalk_<版>`（`single`・`back`・`front`。#119。名前は作業者が決めた。ユーザーが PR で確かめる） |
 | 電柱 | `ami_sidewalk_pole_<版>`（電柱だけ）・`ami_wall_sidewalk_<版>_pole`（柵つき。#120） |
+| 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
 | 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）。waytype は `air`。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
 | 料金所 | `ami_tollgate_<ブース>_<車線>`（ブースは `staffed`（有人）・`etc`（ETC 専用）、車線は `opposite`（出入口 1 車線ずつ）・`same`（同じ向きの 2 車線）の 4 物。道路の停留所の作りで、駅になる。ADR 0026・#690。[「料金所の作り」](docs/objects/tollgate.md)） |
@@ -108,6 +109,8 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 橋脚 | 高架の真下の地面に敷く、別の waytype の way。線路用（単柱と門型）と道路用。2 層の高架の下の段に立てる高架属性の版（単柱。`_elev`。下の段の高架が通るタイルには置けない。[rail.md](docs/objects/rail.md)） | `ami_pier_rail`・`ami_pier_rail_gate`・`ami_pier_road`・`ami_pier_rail_elev`・`ami_pier_road_elev` |
 | 歩道 | 道路の隣のタイルに敷く、別の waytype の way。舗装の種類と高架の版がある | `ami_sidewalk`・`ami_sidewalk_<舗装>`・`ami_sidewalk_elev` |
 | 歩道の柵 | 歩道に重ねる way-object。`single`・`back`・`front` | `ami_wall_sidewalk_*` |
+| 歩道の生け垣 | 歩道に重ねる way-object。車道側の縁に沿う低い生け垣。`back`・`front`（#693） | `ami_sidewalk_hedge_<版>` |
+| 中央分離帯の植栽 | 道路に重ねる way-object。分離帯の位置に低い生け垣と街路樹（#693） | `ami_wall_road_<版>_planter` |
 | 電柱 | 歩道に重ねる way-object。タイルのわきに立てる電柱だけと、柵の版ごとの柵つき（#120） | `ami_sidewalk_pole_<版>`・`ami_wall_sidewalk_<版>_pole` |
 | 道路の電柱 | 道路に重ねる way-object。道路の片側の電柱と電線（飾り。電化はしない。#662） | `ami_road_pole_<版>` |
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
@@ -266,7 +269,7 @@ pak の大きさは、環境変数 `SHEET_PAK_SIZE`（タイルの幅の画素�
   | `render.py` | 基準面の下げ幅 `_DATUMS`、`spill` |
   | `sheetlib/depot.py` | 建物の絵のタイルの中心を置く位置 `BUILDING_DROP` 64 → 128、dat のオフセット `BUILDING_OFFSET` −64,−96 → −128,−192（車庫・操車場。#261 の D）。入口の高さ `DOOR_PX` は世界の単位なので同じ |
   | `sheetlib/canal.py` | 景観の運河の水面の深さ `SCENIC_DEPTH_PX` 13 → 26、笠石の厚みの持ち分を上へ広げる行数 1 → 2（#261 の D） |
-  | `sheetlib/roadsign.py` | 標識の板（画素の絵）を最近傍で `SCALE` 倍に拡大して押す（#261 の B）。柱の高さ・太さは世界の単位なので同じ |
+  | `sheetlib/roadsign3d.py` | 標識の板は立体なので、拡大せず大きい絵で描く（画面の 1px に当たる世界の長さが `SCALE` の分だけ小さくなり、板の直径 15px も倍になる）。縁をなだらかにする描く倍率 `K` は `max(1, 4 // SCALE)`（pak128 は `CELL * 4`、pak256 は `CELL * 2`）。柱の高さ・太さは世界の単位なので同じ。以前は板の画素の絵を最近傍で拡大して押していた（#261 の B。#692 で立体に替えた）。pak256 で描き直した確認は #692 では未実施 |
   | dat（`ami_dat.py`） | 位置合わせ `-64,-32` → `-128,-64`。標識の左側通行のずらし `offset_left` は 14 のまま（単位がタイルの幅の 1/64 で、pak の大きさによらない。倍にすると標識が道路の外へずれる） |
   | `build.py` | makeobj の大きさ `pak256` → `pak512`（セルの一辺） |
   | `icons.py` | アイコンは 32px のまま。絵（直線のセル）を切る大きさ・カーソルの札の位置と大きさを `SCALE` 倍 |

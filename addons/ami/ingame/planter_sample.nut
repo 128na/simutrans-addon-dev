@@ -1,0 +1,172 @@
+// AMI の中央分離帯の植栽つきの壁（ami_wall_road_{front,center,back,twin}_planter。#693）の見本。divider_sample.nut と同じ区画・同じ敷き方で、
+// 分離帯つきの壁（_divider）を植栽つきの壁（_planter）に置き換えただけ。区画（P2・PN・P0・P3・PE・R・R0・PD）の表は divider_sample.nut の冒頭を見る。
+// 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/planter_sample.nut を付ける（撮る場所は sample_spots.sh の DIVIDER_SPOTS と同じ）。
+// 返り値の先頭が ok なら全部敷けて、[check] で比べた way-object も期待どおり。
+local ROADS = ["ami_road_trunk", "ami_road_expressway"];  // 一般道路は基盤・高架が single だけ（#260）なので、複線の見本を敷かない
+local ORIGINS = [[20, 20], [532, 20]];
+local SPACING = 16;
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
+local ELEV_UP = 2;
+local pl = player_x(0);
+local marker = command_x(tool_set_marker);
+local report = "";
+local checks = "";
+function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
+// タイルの道路と way-object の名前（d の後ろは道路の向き）。(2) は way が 2 本
+function names(x, y, z = 0) {
+  local t = square_x(x, y).get_tile_at_height(z + gz(x));
+  if (t == null) return "-";
+  local w = t.get_way(wt_road), o = t.find_object(mo_wayobj);
+  return (w == null ? "-" : w.get_desc().get_name() + " d" + w.get_dirs()) + "+" + (o == null ? "-" : o.get_desc().get_name())
+         + (t.has_two_ways() ? "(2)" : "");
+}
+// タイルの way-object の名前が want でなければ（two なら way 2 本でなければ）、返り値に足す（返り値の先頭が check になる）
+function expect(tag, x, y, want, two = false, z = 0) {
+  checks += "[check] " + tag + " " + names(x, y, z) + "\n";
+  local t = square_x(x, y).get_tile_at_height(z + gz(x));
+  local o = t == null ? null : t.find_object(mo_wayobj);
+  local got = o == null ? "-" : o.get_desc().get_name();
+  if (got == want && (!two || t.has_two_ways())) return "";
+  return tag + " want=[" + want + (two ? "(2)" : "") + "] got=[" + got + "]\n";
+}
+function set_slope_kept(p, s) {
+  return command_x.set_slope(pl, p, s);
+}
+// way を敷き、同じ経路に way-object を重ねる（wo が null なら way だけ）。z は way-object を敷く高さ（高架）
+function way2(w, wo, a, b, z = 0) {
+  local e = command_x.build_way(pl, a, b, w, true);
+  if (wo != null) {
+    local e2 = command_x.build_wayobj(pl, coord3d(a.x, a.y, z + gz(a.x)), coord3d(b.x, b.y, z + gz(b.x)), wo);
+    if (e2 != null) e = e2;
+  }
+  return e;
+}
+function stair(w, x, y, n) {
+  local e = null;
+  for (local k = 0; k < n; k++) {
+    local a = command_x.build_way(pl, coord3d(x + k, y + k, gz(x + k)), coord3d(x + k, y + k + 1, gz(x + k)), w, true);
+    local b = command_x.build_way(pl, coord3d(x + k, y + k + 1, gz(x + k)), coord3d(x + k + 1, y + k + 1, gz(x + k + 1)), w, true);
+    if (a != null) e = a;
+    if (b != null) e = b;
+  }
+  return e;
+}
+function stair_wo(wo, x, y, n) {
+  local e = null;
+  for (local k = 0; k < n; k++) {
+    local a = command_x.build_wayobj(pl, coord3d(x + k, y + k, gz(x + k)), coord3d(x + k, y + k + 1, gz(x + k)), wo);
+    local b = command_x.build_wayobj(pl, coord3d(x + k, y + k + 1, gz(x + k)), coord3d(x + k + 1, y + k + 1, gz(x + k + 1)), wo);
+    if (a != null) e = a;
+    if (b != null) e = b;
+  }
+  return e;
+}
+
+function lay(name, ox, oy) {
+  local w = way_desc_x(name);
+  if (!w.is_valid()) return name + " desc=[missing]\n";
+  local bd = {}, ed = {}, od = {};
+  foreach (v in ["back", "center", "front"]) {
+    bd[v] <- way_desc_x(name + "_base_" + v);
+    ed[v] <- way_desc_x(name + "_elev_" + v);
+    if (!bd[v].is_valid() || !ed[v].is_valid()) return name + "_base/elev_" + v + " desc=[missing]\n";
+  }
+  foreach (v in ["back", "front", "center", "back_planter", "front_planter", "center_planter", "twin_planter"]) {
+    od[v] <- wayobj_desc_x("ami_wall_road_" + v);
+    if (!od[v].is_valid()) return "ami_wall_road_" + v + " desc=[missing]\n";
+  }
+  local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
+  local s = r(name + " label", marker.work(pl, c(0, -3), name + ": P2 ew / PN ns slope / P0 no walls / P3 6 lanes / PE elevated / R ring / PD close diagonal"));
+  // P2
+  s += r("P2 back", way2(bd["back"], od["back"], c(0, 0), c(10, 0)));
+  s += r("P2 front", way2(bd["front"], od["front_planter"], c(0, 1), c(10, 1)));
+  s += r("P2 cross", way2(w, null, c(5, -2), c(5, 4)));
+  s += expect(name + " P2 (2,1)", ox + 2, oy + 1, "ami_wall_road_front_planter");
+  s += expect(name + " P2 (5,1)", ox + 5, oy + 1, "ami_wall_road_front_planter");
+  s += expect(name + " P2 (5,0)", ox + 5, oy, "ami_wall_road_back");
+  // PN（坂）
+  for (local x = 12; x <= 15; x++) {
+    s += r("PN raise", set_slope_kept(c(x, 4), slope.all_up_slope));
+    s += r("PN rampN", set_slope_kept(c(x, 3), 4));
+    s += r("PN rampS", set_slope_kept(c(x, 5), 36));
+  }
+  s += r("PN back", way2(bd["back"], od["back"], c(13, 0), c(13, 8)));
+  s += r("PN front", way2(bd["front"], od["front_planter"], c(14, 0), c(14, 8)));
+  s += expect(name + " PN (14,3)", ox + 14, oy + 3, "ami_wall_road_front_planter");
+  s += expect(name + " PN (13,4)", ox + 13, oy + 4, "ami_wall_road_back", false, 1);
+  // P0（壁なし）
+  s += r("P0 back", way2(bd["center"], null, c(0, 4), c(10, 4)));
+  s += r("P0 front", way2(bd["center"], od["center_planter"], c(0, 5), c(10, 5)));
+  s += expect(name + " P0 (3,5)", ox + 3, oy + 5, "ami_wall_road_center_planter");
+  // P3（6 車線）
+  s += r("P3 back", way2(bd["back"], od["back"], c(0, 8), c(10, 8)));
+  s += r("P3 center", way2(bd["center"], od["center_planter"], c(0, 9), c(10, 9)));
+  s += r("P3 front", way2(bd["front"], od["front_planter"], c(0, 10), c(10, 10)));
+  s += expect(name + " P3 (3,9)", ox + 3, oy + 9, "ami_wall_road_center_planter");
+  s += expect(name + " P3 (3,10)", ox + 3, oy + 10, "ami_wall_road_front_planter");
+  // PE（高架）
+  s += r("PE back", way2(ed["back"], od["back"], c(18, 0), c(28, 0), ELEV_UP));
+  s += r("PE front", way2(ed["front"], od["front_planter"], c(18, 1), c(28, 1), ELEV_UP));
+  s += expect(name + " PE (23,1)", ox + 23, oy + 1, "ami_wall_road_front_planter", false, ELEV_UP);
+  s += expect(name + " PE (23,0)", ox + 23, oy, "ami_wall_road_back", false, ELEV_UP);
+  // R（輪）: 辺ごとに [x0, y0, x1, y1, 版]。版が front の辺に front_planter、back の辺に壁 back を重ねる
+  local ew = [[18, 4, 26, 4, "back"], [18, 10, 26, 10, "front"], [19, 5, 25, 5, "front"], [19, 9, 25, 9, "back"]];
+  // 壁の東西の辺: front_planter（1010）は壁 back（1000）より速く、角の back を置き換えるので、角が back の辺（外の南西・内の北東）の手前で止める
+  // 外の北東の角と南隣、外の南西の角の東隣は、分離帯の無い壁 front（"plain"。#498）。外の北の辺の壁 back は角の 1 つ手前で止める
+  local ew_wo = [[18, 4, 25, 4, "back"], [19, 10, 19, 10, "plain"], [20, 10, 26, 10, "front"], [19, 5, 24, 5, "front"], [19, 9, 25, 9, "back"]];
+  local ns = [[18, 4, 18, 10, "back"], [26, 4, 26, 10, "front"], [19, 5, 19, 9, "front"], [25, 5, 25, 9, "back"]];
+  local ns_wo = [[18, 4, 18, 10, "back"], [26, 4, 26, 5, "plain"], [26, 6, 26, 10, "front"], [19, 5, 19, 9, "front"], [25, 5, 25, 9, "back"]];
+  local wo_of = function(v) { return v == "front" ? od["front_planter"] : v == "plain" ? od["front"] : od["back"]; };
+  foreach (e in ew) s += r("R way ew", command_x.build_way(pl, c(e[0], e[1]), c(e[2], e[3]), bd[e[4]], true));
+  foreach (e in ns) s += r("R way ns", command_x.build_way(pl, c(e[0], e[1]), c(e[2], e[3]), bd[e[4]], true));
+  foreach (e in ns_wo) s += r("R wall ns", command_x.build_wayobj(pl, c(e[0], e[1]), c(e[2], e[3]), wo_of(e[4])));
+  foreach (e in ew_wo) s += r("R wall ew", command_x.build_wayobj(pl, c(e[0], e[1]), c(e[2], e[3]), wo_of(e[4])));
+  // 内の北東の角は、壁 back の上に back_planter を重ねる
+  s += r("R corner", command_x.build_wayobj(pl, c(25, 5), c(25, 5), od["back_planter"]));
+  // 置き換えると両隣の壁の接続が切れて端の壁が立つので、角まで敷き直す（角は速い back_planter のまま残る）
+  s += r("R corner relay w", command_x.build_wayobj(pl, c(24, 5), c(25, 5), od["front_planter"]));
+  s += r("R corner relay s", command_x.build_wayobj(pl, c(25, 6), c(25, 5), od["back"]));
+  // 角は南北の辺の版（外の輪: 北西・南西が back、南東が front_planter、北東が front。内の輪は逆で、北東は back_planter）
+  s += expect(name + " R ne south", ox + 26, oy + 5, "ami_wall_road_front") + expect(name + " R sw east", ox + 19, oy + 10, "ami_wall_road_front");
+  s += expect(name + " R nw", ox + 18, oy + 4, "ami_wall_road_back") + expect(name + " R ne", ox + 26, oy + 4, "ami_wall_road_front");
+  s += expect(name + " R sw", ox + 18, oy + 10, "ami_wall_road_back") + expect(name + " R se", ox + 26, oy + 10, "ami_wall_road_front_planter");
+  s += expect(name + " R inner nw", ox + 19, oy + 5, "ami_wall_road_front_planter") + expect(name + " R inner se", ox + 25, oy + 9, "ami_wall_road_back");
+  s += expect(name + " R inner ne", ox + 25, oy + 5, "ami_wall_road_back_planter") + expect(name + " R inner sw", ox + 19, oy + 9, "ami_wall_road_front_planter");
+  // R0（壁の無い 4 車線の輪。#513）: 基盤の版 center だけ。分離帯 center_planter は、内の北の辺・内の西の辺・外の東の辺・外の南の辺に重ねる（手前の側の辺）。
+  // 外の北東の角 (50,4) には分離帯を敷かず、壁 center を 1 つ重ねる（分離帯を角まで敷くと角の先に出っ張りが残り、敷かないと南隣 (50,5) の端の壁が横に立つ）
+  local rx = 42;
+  foreach (e in [[0, 0, 8, 0], [0, 6, 8, 6], [1, 1, 7, 1], [1, 5, 7, 5], [0, 0, 0, 6], [8, 0, 8, 6], [1, 1, 1, 5], [7, 1, 7, 5]])
+    s += r("R0 way", command_x.build_way(pl, c(rx + e[0], 4 + e[1]), c(rx + e[2], 4 + e[3]), bd["center"], true));
+  foreach (e in [[8, 1, 8, 6], [1, 1, 1, 5], [1, 1, 7, 1], [0, 6, 8, 6]])
+    s += r("R0 divider", command_x.build_wayobj(pl, c(rx + e[0], 4 + e[1]), c(rx + e[2], 4 + e[3]), od["center_planter"]));
+  s += r("R0 corner", command_x.build_wayobj(pl, c(rx + 8, 4), c(rx + 8, 4), od["center"]));
+  s += expect(name + " R0 ne", ox + rx + 8, oy + 4, "ami_wall_road_center") + expect(name + " R0 ne south", ox + rx + 8, oy + 5, "ami_wall_road_center_planter");
+  s += expect(name + " R0 inner ne", ox + rx + 7, oy + 5, "ami_wall_road_center_planter") + expect(name + " R0 sw", ox + rx, oy + 10, "ami_wall_road_center_planter");
+  // PD（近い斜め）
+  local dx = 32;
+  s += r("PD back", stair(bd["back"], ox + dx, oy, 5));
+  s += r("PD front", stair(bd["front"], ox + dx + 1, oy, 5));
+  s += r("PD back wall", stair_wo(od["back"], ox + dx, oy, 5));
+  s += r("PD front wall", stair_wo(od["front_planter"], ox + dx + 1, oy, 5));
+  for (local x = dx; x <= dx + 7; x++) for (local y = -1; y <= 6; y++) {
+    local t = square_x(ox + x, oy + y).get_ground_tile();
+    if (t == null || !t.has_two_ways()) continue;
+    s += r("PD twin", command_x.build_wayobj(pl, c(x, y), c(x, y), od["twin_planter"]));
+  }
+  s += r("PD back wall again", stair_wo(od["back"], ox + dx, oy, 5));
+  s += r("PD front wall again", stair_wo(od["front_planter"], ox + dx + 1, oy, 5));
+  // 敷き直した後も、分け合うタイル（way 2 本）は twin_planter（1011）のまま残る
+  // 分け合わないタイルは、敷き直した後も back・front_planter
+  s += expect(name + " PD (" + dx + ",1)", ox + dx, oy + 1, "ami_wall_road_back");
+  s += expect(name + " PD (" + (dx + 1) + ",0)", ox + dx + 1, oy, "ami_wall_road_front_planter");
+  for (local k = 1; k <= 5; k++)
+    s += expect(name + " PD (" + (dx + k) + "," + k + ")", ox + dx + k, oy + k, "ami_wall_road_twin_planter", true);
+  return s;
+}
+
+foreach (n, o in ORIGINS) {
+  foreach (i, name in ROADS) report += lay(name, o[0], o[1] + i * SPACING);
+}
+gui.close_all_windows();
+return (report == "" ? "ok\n" : "check\n" + report) + checks;

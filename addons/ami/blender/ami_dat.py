@@ -228,6 +228,11 @@ DIVIDER_VALUES = dict(cost=3000, maintenance=60, intro_year=1900, topspeed=1010)
 DIVIDER_TWIN_TOPSPEED = DIVIDER_VALUES["topspeed"] + 1
 ROAD_DIVIDERS = {_n: _n for _n in catalog.ROAD_DIVIDERS.values()}
 ROAD_DIVIDER_TWIN_FROM = {k: (v if v.endswith("_back") else catalog.ROAD_DIVIDERS["front"]) for k, v in ROAD_TWIN_FROM.items()}
+# 中央分離帯の植栽つきの壁（#693）: 分離帯つきの壁の上に重ねると植栽つきに置き換わるよう、速さは分離帯（1010・twin 1011）より大きくする
+PLANTER_VALUES = dict(cost=3600, maintenance=70, intro_year=1900, topspeed=1020)
+PLANTER_TWIN_TOPSPEED = PLANTER_VALUES["topspeed"] + 1
+ROAD_PLANTERS = {_n: _n for _n in catalog.ROAD_PLANTERS.values()}
+ROAD_PLANTER_TWIN_FROM = {k: (v if v.endswith("_back") else catalog.ROAD_PLANTERS["front"]) for k, v in ROAD_TWIN_FROM.items()}
 
 # ---------------------------------------------------------------- 架線つきの壁の way-object（線路用、電化。#17）
 # 架線の way-object の topspeed は、電化した編成の速さを縛る（本体の max_wayobj_speed）ので、
@@ -409,7 +414,7 @@ def dat_text(name, sheet, donor=False, front=None):
     return NL.join(out) + NL
 
 
-def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=False, divider=False, old=False, tram=False, tunnel=False):
+def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=False, divider=False, planter=False, old=False, tram=False, tunnel=False):
     """壁の way-object の dat。セルは way と同じ位置（分岐の絵・近い斜めは持たない。壁は通常の T字・十字と同じ）。
     カーブは way と同じく斜めのセルを指す。twin は近い斜めの分け合うタイル用（斜めとカーブのキーだけ、TWIN_FROM のシートを指す）。
     catenary は架線つき（電化。own_waytype=electrified_track、値は CATENARY_VALUES。twin は TWIN_FROM_CATENARY のシート）。
@@ -418,20 +423,20 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
     架線つき（twin を除く）は、分岐の追加画像（EX_WAYOBJS）のために 1・2 の 10 枚のキーも書く: 通常は T字・十字と同じセル（本体が way-object の
     分岐の絵を選ぶ処理に入るが、絵は変わらない）、donor（提供用の物。名前 + DONOR_SUFFIX）は EX_CELLS。
     tram は路面軌道の架線（#376。waytype=tram_track。catenary と一緒に渡す。値は TRAM_CATENARY_VALUES、カーブは自分のセル（曲線））"""
-    v = TRAM_CATENARY_VALUES if tram else CATENARY_VALUES if catenary else DIVIDER_VALUES if divider else WALL_VALUES
+    v = TRAM_CATENARY_VALUES if tram else CATENARY_VALUES if catenary else DIVIDER_VALUES if divider else PLANTER_VALUES if planter else WALL_VALUES
     # 壁だけの twin は back の版のシートを借りるので、アイコン・カーソルは back の版のセル（0.0・0.1）でなく、使っていないセルに置く（#25）
     icon_cell, cursor_cell = TWIN_ICON_CELLS if twin and not catenary else ("0.0", "0.1")
-    twin_from = (TWIN_FROM_CATENARY if catenary else ROAD_DIVIDER_TWIN_FROM if divider else ROAD_TWIN_FROM if road
+    twin_from = (TWIN_FROM_CATENARY if catenary else ROAD_DIVIDER_TWIN_FROM if divider else ROAD_PLANTER_TWIN_FROM if planter else ROAD_TWIN_FROM if road
                  else TWIN_FROM)
     if old:  # 旧描画位置（#26）の壁: twin が借りるシートも旧の物
         twin_from = {k: s.replace("ami_wall_rail_", "ami_wall_rail_old_") for k, s in twin_from.items()}
-    kind = "道路の中央分離帯つきの壁" if divider else "道路の壁" if road else "線路の壁の way-object（架線つき（電化））" if catenary else "線路の壁の way-object（壁だけ、架線なし）"
+    kind = "道路の中央分離帯つきの壁" if divider else "道路の中央分離帯の植栽つきの壁" if planter else "道路の壁" if road else "線路の壁の way-object（架線つき（電化））" if catenary else "線路の壁の way-object（壁だけ、架線なし）"
     wt = "road" if road else "tram_track" if tram else "track"
     if tram:
         kind = "路面軌道の架線の way-object（電化）"
     if tunnel:
         kind = f"トンネルの内壁の way-object（{'道路' if road else '線路'}{'・架線つき（電化）' if catenary else ''}。地下表示で見える）"
-    twin_speed = CATENARY_TWIN_TOPSPEED if catenary else DIVIDER_TWIN_TOPSPEED if divider else WALL_TWIN_TOPSPEED
+    twin_speed = CATENARY_TWIN_TOPSPEED if catenary else DIVIDER_TWIN_TOPSPEED if divider else PLANTER_TWIN_TOPSPEED if planter else WALL_TWIN_TOPSPEED
     out = _wayobj_head(
         f"# AMI: {name}（CC BY 4.0）。{kind}。シートは blender/render.py が描く"
         + ("。分岐の追加画像の提供用（build.py が ex_graft.py で写す。ゲームには入れない）" if donor else ""),
@@ -665,6 +670,8 @@ assert SIDEWALK_WALL_POLE_VALUES["topspeed"] > SIDEWALK_WALL_VALUES["topspeed"] 
 # 道路の電柱（ami_road_pole_<版>。#662）: 値は歩道の電柱と同じ。速さを道路の壁と同じにするので、壁の上には Ctrl を押して重ねると置き換わり
 # （道路の way-object は 1 タイルに 1 つ）、中央分離帯つきの壁（速さ 1010）を重ねると電柱が置き換わる
 ROAD_POLE_VALUES = SIDEWALK_POLE_VALUES
+# 歩道の生け垣（#693）: 速さは柵・電柱だけの版と同じ 1000（柵の上に重ねても柵が残る）
+SIDEWALK_HEDGE_VALUES = dict(cost=1500, maintenance=30, intro_year=1900, topspeed=1000)
 assert ROAD_POLE_VALUES["topspeed"] == WALL_VALUES["topspeed"] < DIVIDER_VALUES["topspeed"], "道路の電柱と壁の速さの関係が崩れた（#662）"
 # 歩道の柵のセル（sheetlib の sidewalk_fence_sheet）: 歩道の way と同じ位置。カーブはシートのカーブのセル（行 2 の列 5〜8）で、斜めのキーは持たない
 SIDEWALK_WALL_KEYS = ("image", "imageup", "imageup2")
@@ -1020,6 +1027,9 @@ def write_all():
         put(name, wall_dat_text(name, sheet, road=True, divider=True))
     # twin_divider のアイコン・カーソルは front_divider のシートの、どの dat も指さないセル（TWIN_ICON_CELLS。壁の twin は back のシートの同じセル）
     put(catalog.ROAD_DIVIDER_TWIN, wall_dat_text(catalog.ROAD_DIVIDER_TWIN, catalog.ROAD_DIVIDERS["front"], twin=True, road=True, divider=True))
+    for name, sheet in ROAD_PLANTERS.items():  # 中央分離帯の植栽つきの壁（#693）。twin の絵は西の線が back の壁、東の線が front_planter
+        put(name, wall_dat_text(name, sheet, road=True, planter=True))
+    put(catalog.ROAD_PLANTER_TWIN, wall_dat_text(catalog.ROAD_PLANTER_TWIN, catalog.ROAD_PLANTERS["front"], twin=True, road=True, planter=True))
     for name, sheet in PIERS.items():
         put(name, pier_dat_text(name, sheet))
     for name in catalog.SIDEWALKS:
@@ -1031,6 +1041,8 @@ def write_all():
     for name, (variant, fence) in catalog.SIDEWALK_POLES.items():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_WALL_POLE_VALUES if fence else SIDEWALK_POLE_VALUES,
                                          f"歩道の柵（{variant}）と電柱" if fence else f"電柱（{variant}。タイルのわきに立てる）"))
+    for name, variant in catalog.SIDEWALK_HEDGES.items():
+        put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_HEDGE_VALUES, f"歩道の生け垣（{variant}）"))
     for name, variant in catalog.ROAD_POLES.items():
         put(name, road_pole_dat_text(name, name, variant))
     for name in catalog.EMBANKMENTS:

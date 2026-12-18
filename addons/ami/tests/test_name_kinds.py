@@ -31,6 +31,8 @@ EXPECTED = {
     "wall_sidewalk_back": ("road", "歩道の柵", None),
     "wall_road_clear": ("road", "{wt}の壁", "透"),
     "wall_road_back_divider": ("road", "中央分離帯", "分"),
+    "sidewalk_hedge_back": ("road", "歩道の生け垣", "緑"),  # #693
+    "wall_road_back_planter": ("road", "中央分離帯の植栽", "緑"),  # #693
     "rail_turntable": ("rail", "転車台・遷車台", "転"),
     "rail_slab": ("rail", None, None),
 }

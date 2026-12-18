@@ -290,6 +290,23 @@ ROAD_PARTS += (Part("edge_curb", "bed", "road", _M_CURB,
                     lambda t, k: box(0, 0, EDGE_CURB_H / 2, *t.size, EDGE_CURB_H), "edge_curb", "tile",
                     carve=lambda t, k: (PAVED_HALF - EDGE_CURB_W) * t.hw / ROAD_HW),)
 
+# 中央分離帯の植栽（#693。group "planter"）: 縁石・ガードレールの代わりに、同じ位置（縁石の帯の上）へ生け垣と街路樹を立てる。
+# 名前は median で始める（select_walls が分離帯として 1 本だけ残す）。材質ごとに別の部品（形は vegetation.planter_geo が材質のタグごとに作る）。
+# solid の部品（Part.solid）なので、corridor の boolean も持ち分での切り取りも使わない。分岐・十字で他の経路の通り道を避けるのは形の側（planter_geo と core.AVOID）。
+# 部品の並びを変えないよう、末尾で足す
+from . import vegetation as _veg  # noqa: E402
+
+
+def _planter_shape(s, tag):
+    def shape(path, k):
+        return _veg.planter_geo(path, s, k).get(tag)
+    return shape
+
+
+ROAD_PARTS += tuple(Part(f"median_pl_{tag}{'L' if s < 0 else 'R'}", "bed", "lane", _veg.planter_material(tag), _planter_shape(s, tag),
+                         "planter", tall=True, corridor=EXPWY_WALL_U, thick=EXPWY_WALL_W, solid=True)
+                    for s in (-1, 1) for tag in _veg.PLANTER_TAGS)
+
 
 def asphalt_skin(tag, lo, hi, spec=None, ramp=(0.35, 0.65), wear_t=1.0):
     """路面の色を替えるときの材質の差し替え（部品の名前 → 材質）。アスファルト・走行跡（wear*）・路肩のまだらの雪（slush*）を、

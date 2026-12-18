@@ -200,7 +200,7 @@ case "${NUT:-}" in
   *sidewalk_sample.nut) SPOTS=${SPOTS:-$SIDEWALK_SPOTS} ;;
   *embankment_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_SPOTS} ;;
   *embankment_stack_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_STACK_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:60 snow:532:60} ;;
-  *divider_sample.nut) SPOTS=${SPOTS:-$DIVIDER_SPOTS} ;;
+  *divider_sample.nut|*planter_sample.nut) SPOTS=${SPOTS:-$DIVIDER_SPOTS} ;;
   *color_marking_sample.nut) SPOTS=${SPOTS:-$COLOR_MARKING_SPOTS} ;;  # *marking_sample.nut より前に置く（後ろだとそちらに当たる）
   *marking_sample.nut) SPOTS=${SPOTS:-$MARKING_SPOTS} ;;
   *marking6_sample.nut) SPOTS=${SPOTS:-$MARKING6_SPOTS} ;;

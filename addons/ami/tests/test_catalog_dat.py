@@ -375,11 +375,13 @@ class DatTest(unittest.TestCase):
         for twin, base in (("ami_wall_rail_twin", "ami_wall_rail_back"), ("ami_wall_rail_old_twin", "ami_wall_rail_old_back"),
                            ("ami_wall_rail_twin_catenary", "ami_wall_rail_back_catenary"),
                            ("ami_wall_rail_old_twin_catenary", "ami_wall_rail_old_back_catenary"),
-                           ("ami_wall_road_twin", "ami_wall_road_back"), ("ami_wall_road_twin_divider", "ami_wall_road_front_divider")):
+                           ("ami_wall_road_twin", "ami_wall_road_back"), ("ami_wall_road_twin_divider", "ami_wall_road_front_divider"),
+                           ("ami_wall_road_twin_planter", "ami_wall_road_front_planter")):
             with self.subTest(twin=twin):
                 self.assertEqual(speed(twin), speed(base) + 1)
         # 壁の上に重ねると置き換わる順: 壁 < 分離帯つき、壁 < 架線つき。路面軌道の架線は壁より遅い（#376）
         self.assertLess(speed("ami_wall_road_twin"), speed("ami_wall_road_front_divider"))
+        self.assertLess(speed("ami_wall_road_front_divider"), speed("ami_wall_road_front_planter"))  # 分離帯の上に植栽を重ねると置き換わる（#693）
         self.assertLess(speed("ami_wall_rail_twin"), speed("ami_wall_rail_back_catenary"))
         self.assertLess(speed("ami_tram_catenary"), speed("ami_wall_rail_back"))
         # 電化の way-object の topspeed は電化した編成の速さを縛るので、同じ網のどの way より速い（本体は tram_track を track にする）

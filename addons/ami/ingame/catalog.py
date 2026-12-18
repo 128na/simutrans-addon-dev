@@ -155,6 +155,10 @@ def road_cells(road):
         cells.append((back, line_nut(back)))
         for label, (yf, yb) in (("外寄せ", (4, 3)), ("内寄せ", (3, 4))):
             cells.append((f"{front}+{back} ({label})", 'line(wy("%s"), null, 10, 0, null, %d); line(wy("%s"), null, 10, 0, null, %d);' % (front, yf, back, yb)))
+    if road.variants == names.VARIANTS:  # 中央分離帯の植栽つきの壁（#693）。棚の並びを変えないため、分離帯の後ろの末尾に置く
+        for v, base, planter in (("center", "center", names.ROAD_PLANTERS["center"]), ("front", "front", names.ROAD_PLANTERS["front"]),
+                                 ("twin", "single", names.ROAD_PLANTER_TWIN), ("back", "back", names.ROAD_PLANTERS["back"])):
+            cells.append((f"{road.base(base)}+{v}_planter", line_nut(road.base(base), planter)))
     return cells
 
 
@@ -205,6 +209,8 @@ def misc_cells():
         for shape in (None, "arc", "ell"):
             wall = names.tunnel_wall_road(kind, shape)
             cells.append((wall, line_nut(names.ROADS[0].base("single"), wall)))
+    for hedge in names.SIDEWALK_HEDGES:  # 歩道の生け垣（#693）。棚の並びを変えないため後ろに置く
+        cells.append((f"{names.SIDEWALK}+{hedge}", line_nut(names.SIDEWALK, hedge)))
     return cells
 
 
