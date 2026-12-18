@@ -251,6 +251,59 @@ REUSE = [
 ]
 
 
+# 区画の占有範囲が既定の FRAME と違う物。値は (幅, 高さ)、または L 字などのための矩形の並び [(dx, dy, 幅, 高さ), ...]
+# （区画の原点からのずれ）。nut が実際に敷く範囲の外接矩形を書く。枠より小さい区画は隣との間に収めるために、
+# 枠より大きい区画は重なりを見落とさないために書く。見るのはここに申告した矩形で、実際のタイルは見ない（#837）。
+# 新しい区画は、既定の枠（100×90）に収まるなら書かなくてよい。収まらない・隣へ寄せるなら、nut を読んで実寸を書く
+FRAME = (100, 90)
+EXTENT = {
+    "airport": (48, 12),
+    "airport_apron": (24, 12),
+    "airport_runway": (24, 12),
+    "airport_runway_end": (52, 13),
+    "tollgate": (73, 40),  # WGEW・WEEW は bx=60 から x=60〜72（tollgate_sample.nut の grp）
+    "expwy_main": (85, 85),
+    "road_pole": (77, 25),
+    "marking6t": (91, 19),  # TD〜TG の 4 列（x を 24 ずつ）
+    "maglev": (152, 88),
+    "narrow_crossing": (115, 122),
+    # 踏切の見本は L 字: 東西の列（y=2 から。x=191 まで）と南北の列（x=4 から。y=12〜146）。maglev は L 字の内側（y=520 から）に置く
+    "crossing": [(0, 1, 184, 3), (4, 12, 1, 135)],  # 東西の列（y=2 の行。x=191 まで）と南北の列（x=4。y=12〜146）の道
+    "suspended": (31, 112),  # W 区画の高架が y=111 まで
+    # 車庫: 組 8 行は 9×91（POS・STUB から）。車両の列（y=99〜）は、南向きが x=3・35・67 の縦 9 マス、東向きが y=99 の横の列（x=19〜91）。
+    # 踏切の南北の列（x=12）の 1 つ隣（x=11）まで来るが、同じタイルではない
+    "depot": [(0, 0, 9, 91), (3, 99, 1, 9), (35, 99, 1, 9), (67, 99, 1, 9), (19, 99, 73, 1)],
+}
+
+
+def _rects(extent, name):
+    v = extent.get(name, FRAME)
+    return [v] if isinstance(v, tuple) else v
+
+
+def reuse_overlaps(reuse=None, extent=None):
+    """流用する見本（REUSE）の区画どうしが重ならないか。区画は (x, y) から EXTENT の矩形（無ければ FRAME）。
+    降雪側（x + SNOW_DX）も並べて見る（温暖側の区画が 512 を越えて降雪側にかかる場合も拾う）。辺が接するだけなら重ならない"""
+    reuse = REUSE if reuse is None else reuse
+    extent = EXTENT if extent is None else extent
+    names = [r[0] for r in reuse]
+    out = [f"EXTENT に REUSE に無い名前がある: {n}" for n in extent if n not in names]
+    out += [f"REUSE の名前が重複している: {n}" for n in sorted({n for n in names if names.count(n) > 1})]
+    boxes = []  # (区画の通し番号, 表示名, x0, y0, x1, y1)
+    for side, label in ((0, "温暖"), (SNOW_DX, "降雪")):
+        for i, (name, _nut, x, y, _repl) in enumerate(reuse):
+            for r in _rects(extent, name):
+                dx, dy, w, h = r if len(r) == 4 else (0, 0, r[0], r[1])
+                boxes.append(((side, i), f"{name}（{label}側 x={x + side}, y={y}）", x + side + dx, y + dy, x + side + dx + w, y + dy + h))
+    seen = set()
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            if a[0] != b[0] and a[2] < b[4] and b[2] < a[4] and a[3] < b[5] and b[3] < a[5] and (a[1], b[1]) not in seen:
+                seen.add((a[1], b[1]))
+                out.append(f"見本の区画が重なる: {a[1]} と {b[1]}")
+    return out
+
+
 def reuse_code(nut, ox, oy, snow, repl):
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), nut), encoding="utf-8").read()
     sx = SNOW_DX if snow else 0
@@ -421,6 +474,29 @@ def self_test():
         if got != want:
             errors.append(f"名前→種類が合わない: {got}")
     errors += overlaps()
+    errors += reuse_overlaps()
+    # 検出の確かめ（#837。#829 は料金所と同じ原点だった）。合成の区画 a（0,0）に、もう 1 つ t を足して重なりを見る
+    base = [("a", "a.nut", 0, 0, {})]
+
+    def with_(x, y, t_extent=None):
+        return reuse_overlaps(base + [("t", "t.nut", x, y, {})], {"a": (10, 10), "t": t_extent} if t_extent else {"a": (10, 10), "t": (10, 10)})
+
+    cases = [
+        ("同じ原点", with_(0, 0), True),
+        ("一部だけ重なる", with_(5, 5), True),
+        ("辺が接するだけ", with_(10, 0), False),
+        ("遠い", with_(300, 300), False),
+        ("降雪側だけで重なる（温暖側が 512 を越える）", with_(505, 0, (10, 10)), True),
+        ("矩形の並びの穴は重ならない", with_(5, 5, [(0, 0, 5, 1), (0, 4, 5, 1)]), True),
+        ("矩形の並びの隙間は重ならない", with_(5, 5, [(0, 5, 5, 1), (0, 6, 5, 1)]), False),
+    ]
+    for label, got, want in cases:
+        if bool(got) != want:
+            errors.append(f"区画の重なりの確かめが合わない: {label}（{got}）")
+    if not reuse_overlaps(base + base, {"a": (10, 10)}):
+        errors.append("REUSE の名前の重複を見つけない")
+    if not reuse_overlaps(base, {"a": (10, 10), "nosuch": (1, 1)}):
+        errors.append("EXTENT の未知の名前を見つけない")
     if errors:
         sys.exit("[catalog] self-test 失敗: " + " / ".join(errors))
     print("[catalog] self-test ok")
