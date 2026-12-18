@@ -82,6 +82,14 @@ def say(msg):
     print(line, flush=True)
 
 
+def rel_here(p):
+    """表示用に HERE からの相対パスにする。別のドライブなど relpath が使えないときは絶対パスのまま（#862）"""
+    try:
+        return os.path.relpath(p, HERE)
+    except ValueError:
+        return p
+
+
 def die(msg):
     say("止める: " + msg)
     sys.exit(1)
@@ -211,6 +219,18 @@ def self_test():
             got = sample_failures(d)
             if got != want:
                 sys.exit(f"shoot.py --self-test: 失敗 {files!r}: {got!r} != {want!r}")
+    # 表示用の相対パス（#862）: HERE 配下は相対、relpath が ValueError になる別のドライブは絶対パスのまま
+    real_relpath = os.path.relpath
+    try:
+        def _other_drive(p, start=None):
+            raise ValueError("path is on mount 'X:', start on mount 'E:'")
+        os.path.relpath = _other_drive
+        if rel_here("X:/x/a.png") != "X:/x/a.png":
+            sys.exit("shoot.py --self-test: rel_here が別ドライブで絶対パスを返さない")
+    finally:
+        os.path.relpath = real_relpath
+    if rel_here(os.path.join(HERE, "work", "a.png")) != os.path.join("work", "a.png"):
+        sys.exit("shoot.py --self-test: rel_here が HERE 配下で相対パスを返さない")
     # 絵の古さ（#588）: 仮のリポジトリで、更新時刻を決めて確かめる。持ち出しと同じ「addons/ami/blender → 絵 → tools/blender」の順
     with tempfile.TemporaryDirectory() as d:
         own, sheet, tool = "addons/ami/blender/render.py", "addons/ami/src/s.png", "tools/blender/a.py"
@@ -622,9 +642,9 @@ def main():
             if a.round_key and not os.path.exists(p):
                 p = os.path.join(HERE, src, sheet + ".png")   # ラウンドで描かなかったシートは src/ のものが入る（round.py の _pack）
             if not os.path.exists(p):
-                problems.append(f"絵が無い: {os.path.relpath(p, HERE)}（{name} の dat が指す）")
+                problems.append(f"絵が無い: {rel_here(p)}（{name} の dat が指す）")
             elif reason := stale_reason(p, all_ref, state, a.family):
-                problems.append(f"絵が古い: {os.path.relpath(p, HERE)} は {reason}。"
+                problems.append(f"絵が古い: {rel_here(p)} は {reason}。"
                                 + ("ラウンド 0 は描けない。本番の絵を、--family・--round を外して流して描き直す" if a.round_key == "0" else "--no-draw を外して描き直す"))
     if problems:
         for p in problems:
@@ -656,16 +676,13 @@ def main():
     for p in (base_pak, os.path.join(HERE, extra) if extra else None):
         if p and os.path.getmtime(p) < newest_sheet:
             die(f"pak が絵より古い: {p}")
-    say(f"組んだ（{int(time.time() - t1)}s）: {os.path.relpath(base_pak, HERE)} {extra}".rstrip())
+    say(f"組んだ（{int(time.time() - t1)}s）: {rel_here(base_pak)} {extra}".rstrip())
 
     # 4. 撮る
     t2 = time.time()
     env.pop("BUILD_SKIP_MISSING", None)
     fwd = lambda s: s.replace("\\", "/")   # bash に渡すパスは / 区切り
-    try:
-        pak_arg = os.path.relpath(base_pak, HERE)
-    except ValueError:   # 別のドライブの絶対パス
-        pak_arg = base_pak
+    pak_arg = rel_here(base_pak)   # 別のドライブの絶対パスなら絶対パスのまま
     # 前の回のゲームが閉じきるのを待つ（#606）。止まったときに前の画像が残るよう、画像を消す前に
     held = wait_ports_free(a.base_port, a.jobs)
     if held:
@@ -701,7 +718,7 @@ def main():
         die(f"撮った画像が無いか古い: {out}")
     say(f"撮った（{int(time.time() - t2)}s）: {out} に {len(shots)} 枚")
     for s in shots:
-        say("  " + os.path.relpath(s, HERE).replace("\\", "/"))
+        say("  " + rel_here(s).replace("\\", "/"))
     say(f"全部で {int(time.time() - START)}s")
     failures = sample_failures(os.path.join(HERE, out))
     if failures is None:
