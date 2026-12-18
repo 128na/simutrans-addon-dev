@@ -1,6 +1,6 @@
 // 配る pak の読み込みの確認（#91）: pak に入っている全部の物（way・way-object・橋・トンネル）を、1 つずつ道具で敷けるかを確かめる。
 // ingame/beta_check.sh が src/*.dat から ITEMS の行を作って差し替え、flat_512_left_v64 の温暖側に敷く。見た目は見ない（敷けたかと、敷いた物の名前だけ）。
-// ITEMS: [名前, obj（way・way-object・bridge・tunnel・crossing・building・roadsign）, waytype（dat の値）, system_type（way だけ。1 は高架）, type（building だけ。depot・stop・cur）, own_waytype（way-object だけ。electrified_track は電化）]
+// ITEMS: [名前, obj（way・way-object・bridge・tunnel・crossing・building・roadsign）, waytype（dat の値）, system_type（way だけ。1 は高架。air の 1 は滑走路で高架ではない）, type（building だけ。depot・stop・cur）, own_waytype（way-object だけ。electrified_track は電化）]
 // 並べ方（原点 (OX, OY)。1 つの物に 1 行、ROW タイルずつ南へ）:
 //   way: (0)-(5) を東西に敷き、(2) のタイル（高架は 2 段上）の way の名前を読む
 //   way-object: 同じ waytype の運び手の way（CARRIER。名前で差し替える物は OVERRIDE と _old）を (0)-(5) に敷いてから重ね、(2) のタイルの way-object の名前を読む。
@@ -41,7 +41,8 @@ function check_way(n, wt, st, x, y) {
   if (!d.is_valid()) return "desc missing";
   local e = err(command_x.build_way(pl, c(x, y), c(x + 5, y), d, true));
   if (e != null) return "build_way: " + e;
-  local t = at(x + 2, y, st == 1 ? ELEV_UP : 0);
+  // system_type=1 は air では滑走路（本体 simtypes.h の type_runway = type_elevated = 1）。高架にならず地面に敷かれる（#844）
+  local t = at(x + 2, y, st == 1 && wt != "air" ? ELEV_UP : 0);
   if (t == null) return "no tile";
   local got = name_of(t.get_way(WT[wt]));
   return got == n ? null : "tile has " + got;
