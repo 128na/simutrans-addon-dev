@@ -1878,6 +1878,7 @@ def _emb_jobs():
     return jobs
 
 
+EMBANKMENT_DIAG_MAT = ("embankment_diag", (0.16, 0.30, 0.07))   # 斜めのセル（diag_*。#852）の法面の材質（呼ぶ側の mat_skin が、枠を斜辺に沿う向きにした法枠に替える）
 EMBANKMENT_MAT = ("embankment", (0.16, 0.30, 0.07))   # 法面の材質（呼ぶ側の mat_skin が法枠に替える。素の色は芝）。描き分けは呼ぶ側の mat_skin で名前ごと差し替える
 
 
@@ -1899,7 +1900,7 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
                 clear_models()
                 geom = (_emb_diag_solid(side, name[len("diag_"):], top) if name.startswith("diag_") else
                         _emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True, open_top=closed, lip=EMB_SEAM_LIP, lip_plane=True))
-                ob = mesh_object("embankment", *geom, material(*EMBANKMENT_MAT))
+                ob = mesh_object("embankment", *geom, material(*(EMBANKMENT_DIAG_MAT if name.startswith("diag_") else EMBANKMENT_MAT)))
                 if slope:
                     apply_slope(ob, slope)
                 cells[(row0 + r, c)] = _pier_cell(f"{sheet}{tag}_{name}", slope)

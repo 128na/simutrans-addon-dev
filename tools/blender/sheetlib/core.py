@@ -367,13 +367,15 @@ def tiled_concrete_material(name, rgb, amp, grain, stain=0.0, stain_scale=0.35, 
     return m
 
 
-def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18, amp=0.03, grain=6.0, bump=0.8, rough=0.85, weather=None):
+def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18, amp=0.03, grain=6.0, bump=0.8, rough=0.85, weather=None, rot45=False):
     """法枠（格子状のリブ）つきの法面の材質（AMI の盛土。#675）。上を向いた面（傾斜面。法線の z が大きい）だけに、タイルの辺（物の座標で period の
     整数倍）に中心を置く幅 width のリブ（出っ張った枠）を置き、リブの色は rib、枠の中のブロックは cell（±amp のまだら）。period を TILE の約数
     （TILE / 4 など）にすると、タイルの辺と枠の線がそろう。リブの高さの分布を Bump の高さに入れて凹凸の陰影を付ける（出っ張りは明るく、縁に影）。
     縦の面（法線の z が小さい）は枠を置かず cell の無地。soft はリブの縁の幅（物の座標の単位。ぼかさないと凹凸が 1 画素の線になる）
     weather（#804。既定は掛けない）: 汚しの辞書。block（升ごとの明暗 ±）・stain（しみの暗さ）・streak（雨だれの暗さ。streak_scale・streak_stretch）。
-    高さ（地際）に頼る汚し（地際の暗さ・苔）は作らない: 盛土は段に重ねられ、同じ絵がどの段にも使われて絵は接地の段を知らないので、各段の下端ごとに繰り返してしまう（#804）"""
+    高さ（地際）に頼る汚し（地際の暗さ・苔）は作らない: 盛土は段に重ねられ、同じ絵がどの段にも使われて絵は接地の段を知らないので、各段の下端ごとに繰り返してしまう（#804）
+    rot45（#852。斜めのセル用）: 枠の軸を 45 度回し、北西-南東の帯（斜辺に沿う向き = v、横切る向き = u）に平行・垂直にする。
+    period は TILE * sqrt(2) の約数（斜辺の長さの 1/整数）にする。斜辺の長さ方向の升の番号は斜辺の長さで巻く"""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)
@@ -406,7 +408,14 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
     nsep = N.new("ShaderNodeSeparateXYZ")
     L.new(N.new("ShaderNodeNewGeometry").outputs["Normal"], nsep.inputs["Vector"])
     up = op("MULTIPLY", op("SUBTRACT", op("ABSOLUTE", nsep.outputs["Z"]), 0.4), 4.0, clamp=True)  # 上を向いた面だけ 1
-    h = op("MULTIPLY", op("MAXIMUM", rib_h(sep.outputs["X"]), rib_h(sep.outputs["Y"])), up)
+    if rot45:   # 枠の軸: u = (x + y) / sqrt2（帯を横切る向き）、v = (x - y) / sqrt2（斜辺に沿う向き）
+        ax = op("MULTIPLY", op("ADD", sep.outputs["X"], sep.outputs["Y"]), math.sqrt(0.5))
+        ay = op("MULTIPLY", op("SUBTRACT", sep.outputs["X"], sep.outputs["Y"]), math.sqrt(0.5))
+        wrap_x, wrap_y = None, max(1, round(TILE * math.sqrt(2) / period))
+    else:
+        ax, ay = sep.outputs["X"], sep.outputs["Y"]
+        wrap_x = wrap_y = max(1, round(TILE / period))
+    h = op("MULTIPLY", op("MAXIMUM", rib_h(ax), rib_h(ay)), up)
     noise = N.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = grain * SCALE
     noise.inputs["Detail"].default_value = 2.0
@@ -449,11 +458,12 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
     if w.get("block"):
         # ブロックごとの明暗のむら（#804）: 枠の升（period 四方）ごとに白色雑音で決めた倍率 1 ± block を、ブロックの色だけに掛ける。
         # 升の番号はタイルの 1 辺で巻く（隣のタイルの絵と升の並びがそろう）
-        cells = max(1, round(TILE / period))
         idx = N.new("ShaderNodeCombineXYZ")
-        for axis, src in (("X", sep.outputs["X"]), ("Y", sep.outputs["Y"])):
+        for axis, src, cells in (("X", ax, wrap_x), ("Y", ay, wrap_y)):
             fl = op("FLOOR", op("ADD", op("DIVIDE", src, period), 1e-4))
-            L.new(op("SUBTRACT", fl, op("MULTIPLY", op("FLOOR", op("DIVIDE", fl, float(cells))), float(cells))), idx.inputs[axis])
+            if cells:
+                fl = op("SUBTRACT", fl, op("MULTIPLY", op("FLOOR", op("DIVIDE", fl, float(cells))), float(cells)))
+            L.new(fl, idx.inputs[axis])
         wn = N.new("ShaderNodeTexWhiteNoise")
         wn.noise_dimensions = "3D"
         L.new(idx.outputs["Vector"], wn.inputs["Vector"])
