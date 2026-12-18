@@ -60,6 +60,7 @@ class Rig:
 
     def __init__(self, angle):
         self.a = math.radians(angle)
+        self.objs = []
 
     def _p(self, x, y, z):
         c, s = math.cos(self.a), math.sin(self.a)
@@ -68,7 +69,9 @@ class Rig:
     def box(self, name, cx, cy, cz, sx, sy, sz, m):
         v, f = C.box(0, 0, 0, sx, sy, sz)
         verts = [self._p(p.x + cx, p.y + cy, p.z + cz) for p in v]
-        return C.mesh_object(name, verts, f, m)
+        ob = C.mesh_object(name, verts, f, m)
+        self.objs.append(ob)
+        return ob
 
     def prism_xz(self, name, pts, y0, y1, m):
         """x-z 平面の凸多角形（pts は (x, z)）を y0〜y1 に押し出す"""
@@ -76,7 +79,9 @@ class Rig:
         verts = [self._p(x, y, z) for y in (y0, y1) for x, z in pts]
         faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
         faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-        return C.mesh_object(name, verts, faces, m)
+        ob = C.mesh_object(name, verts, faces, m)
+        self.objs.append(ob)
+        return ob
 
 
 def arrow(r, cx, z0, z1, y, thick, face, m):
@@ -96,15 +101,19 @@ def plate(r, cx, face, color, m):
     arrow(r, cx, PLATE_Z0, PLATE_Z0 + h, y + face * 0.07, 0.04, face, m["white"])
 
 
-def build(variant, face, angle, climate):
+BACK_NAMES = {"island", "island_top", "column_base"}  # 停留所の作りで車両の下（奥の絵）に描く物。ほかは車両の上（手前の絵）
+
+
+def build(variant, face, angle, climate, game=False):
     booth, lanes = VARIANTS[variant]
     m = mat(climate)
     r = Rig(angle)
-    # 地面と道路
-    r.box("ground", 0, 0, -0.06, 10, 10, 0.1, m["ground"])
-    r.box("road", 0, 0, 0.0, 7.2, 10.4, 0.06, m["asphalt"])
-    for x in (-3.37, 3.37):
-        r.box("edge", x, 0, 0.032, 0.15, 10.4, 0.01, m["line"])
+    # 地面と道路（ゲームに入れる絵では描かない。道路は way の絵）
+    if not game:
+        r.box("ground", 0, 0, -0.06, 10, 10, 0.1, m["ground"])
+        r.box("road", 0, 0, 0.0, 7.2, 10.4, 0.06, m["asphalt"])
+        for x in (-3.37, 3.37):
+            r.box("edge", x, 0, 0.032, 0.15, 10.4, 0.01, m["line"])
     # 島（車線の間）
     ix, iy, ih = ISLAND
     r.box("island", 0, 0, ih / 2, ix * 2, iy * 2, ih, m["concrete"])
@@ -130,6 +139,7 @@ def build(variant, face, angle, climate):
     else:
         plate(r, -2.05, face, color, m)
         plate(r, 2.05, face, color, m)
+    return r.objs
 
 
 FACES = {"south": (-1, 0), "north": (1, 0), "east": (-1, 90), "west": (1, 90)}  # 札の面 → (ローカルの face, 回転)
@@ -152,4 +162,5 @@ def main():
                 print("[tollgate]", path)
 
 
-main()
+if __name__ == "__main__":
+    main()
