@@ -727,3 +727,13 @@ ami_wall_sidewalk_front_pole
 Sidewalk fence (front, with utility pole) (AMI)
 ami_wall_sidewalk_single
 Sidewalk fence (AMI)
+ami_runway_large
+Large Runway (AMI)
+ami_runway_shoulder_ew_n
+Runway Shoulder, north of E-W runway (AMI)
+ami_runway_shoulder_ew_s
+Runway Shoulder, south of E-W runway (AMI)
+ami_runway_shoulder_ns_w
+Runway Shoulder, west of N-S runway (AMI)
+ami_runway_shoulder_ns_e
+Runway Shoulder, east of N-S runway (AMI)

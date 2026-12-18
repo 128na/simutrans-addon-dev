@@ -298,7 +298,13 @@ AIRPORT_OUTERS = {f"{PREFIX}taxiway_shoulder_outer_{_s}": _s for _s in AIRPORT_S
 # エプロン 2 種（#829）: コンクリートの舗装（升いっぱい）と、誘導線付き（舗装に誘導路と同じ黄色の線）。つながり方にかかわらず同じ舗装
 AIRPORT_APRON = f"{PREFIX}apron"
 AIRPORT_APRON_LINE = f"{PREFIX}apron_line"
-AIRPORTS = (AIRPORT_TAXIWAY,) + tuple(AIRPORT_SHOULDERS) + tuple(AIRPORT_OUTERS) + (AIRPORT_APRON, AIRPORT_APRON_LINE)
+# 大型の滑走路と滑走路の路肩 4 種（#830）: 滑走路は system_type=1（中央の升）。路肩は向き違いの 4 物（東西の滑走路の北・南、南北の滑走路の西・東）で、
+# 値は (滑走路の向き, 寄せる側)。路肩は舗装を中央の升の側へ寄せるので、向きに合わない所に敷くと絵が合わない
+AIRPORT_RUNWAY = f"{PREFIX}runway_large"
+AIRPORT_RW_SHOULDERS = {f"{PREFIX}runway_shoulder_{_n}": _v for _n, _v in
+                        (("ew_n", ("ew", "back")), ("ew_s", ("ew", "front")), ("ns_w", ("ns", "back")), ("ns_e", ("ns", "front")))}
+AIRPORTS = (AIRPORT_TAXIWAY,) + tuple(AIRPORT_SHOULDERS) + tuple(AIRPORT_OUTERS) + (AIRPORT_APRON, AIRPORT_APRON_LINE) \
+    + (AIRPORT_RUNWAY,) + tuple(AIRPORT_RW_SHOULDERS)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。4 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線）。
 # 値は sheetlib の tollgate.py の VARIANTS と同じ（ブースと車線の使い方は ami_dat.py が名前から読む）
 TOLLGATE_VARIANTS = ("staffed_opposite", "staffed_same", "etc_opposite", "etc_same")
@@ -555,6 +561,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # 空港の way（ADR 0025・#689・#829）: 大型の誘導路・路肩・曲がりの外側の路肩の端・エプロン。waytype は air。アイコンの地はマゼンタ。一覧の速度の欄は空ける
     ("taxiway_", NameKind("air", "空港の道", speed=False, mark="空")),
     ("apron", NameKind("air", "空港の道", speed=False, mark="空")),  # エプロン 2 種（#829）
+    ("runway_", NameKind("air", "空港の道", speed=False, mark="空")),  # 大型の滑走路と滑走路の路肩 4 種（#830）
     # 料金所（ADR 0026・#690）: 道路の停留所の作りの建物。アイコンは道路の色で、左上は「料」。一覧の速度の欄は空ける
     ("tollgate_", NameKind("road", "料金所", speed=False, icon="tollgate", mark="料")),
     ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
