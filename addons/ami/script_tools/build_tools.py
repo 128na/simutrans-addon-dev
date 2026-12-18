@@ -79,7 +79,7 @@ TOOLS += [
 
 
 # 道路に合わせて景観を選ぶツール（#819）。景観の名前 → 景観の部分と定数は TOOLS の同じ名前（ami_place_<名前>）のもの
-AUTO = dict(name="ami_place_auto", ids=["ra", "x2", "x4", "x4s", "x42", "x6", "t2", "t42", "t24", "t44", "t66", "t64", "t46", "x46", "diverge", "merge"],
+AUTO = dict(name="ami_place_auto", ids=["ra", "x2", "x4", "x4s", "x42", "x6", "t2", "t42", "t24", "t44", "t66", "t64", "t46", "x46", "x26", "t26", "t62", "diverge", "merge"],
             title="AMI 景観を道路に合わせて置く（Shift で 4 車線の十字の中心をスクランブルに）",
             tip="既にある道路の上をクリックすると、つながる道路の幅と腕の向きを読み、交差点・T 字路・ラウンドアバウト・高速道路の分岐と合流のうち合う景観の路面表示を置く。"
                 "道路は敷かない・足さない・敷き直さない。判別できない形・絵が無い組・腕が短いときは、何も置かずに理由（座標つき）を返す。Shift で 4 車線の十字の中心がスクランブルになる")
@@ -90,6 +90,8 @@ def auto_text(trim):
     by_name = {t["name"][len("ami_place_"):]: t for t in TOOLS}
     by_name["ra"] = by_name["roundabout"]
     by_name["x46"] = dict(scene="x46", opts={})   # 4 車線 × 6 車線の十字（2x3・3x2）。単独のツールは無く、ami_place_auto だけが置く
+    for _n in ("x26", "t26", "t62"):   # 2 車線 × 6 車線の十字と T 字路（1x3・3x1。#823）。単独のツールは無く、ami_place_auto だけが置く
+        by_name[_n] = dict(scene=_n, opts={})
     out = [f"// {AUTO['title']}（AMI。#819）。{AUTO['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/ の lib.nut・auto.nut・auto_rules.py・scenes/*.nut を直す\n", lib, "ami_opt <- {};\n"]
     done = set()
     for i in AUTO["ids"]:
