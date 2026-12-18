@@ -32,6 +32,7 @@ EXPECTED = {
     "wall_road_clear": ("road", "{wt}の壁", "透"),
     "wall_road_back_divider": ("road", "中央分離帯", "分"),
     "sidewalk_hedge_back": ("road", "歩道の生け垣", "緑"),  # #693
+    "sidewalk_tree_ginkgo_hedge_back": ("road", "歩道の街路樹", "緑"),  # #825
     "wall_road_back_planter": ("road", "中央分離帯の植栽", "緑"),  # #693
     "rail_turntable": ("rail", "転車台・遷車台", "転"),
     "rail_slab": ("rail", None, None),
@@ -49,6 +50,19 @@ class NameKindTest(unittest.TestCase):
         for name in ("ami_nothing", "nothing_rail_slab"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 catalog.name_kind(name)
+
+    def test_sidewalk_tree_species_match_vegetation(self):
+        """街路樹の種（catalog.SIDEWALK_TREE_KINDS）が、描く側（vegetation.SPECIES・sidewalk.TREE_SHADOW_R）に在る（#825）。bpy は読まず、ソースの文字で比べる"""
+        import re
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender", "sheetlib")
+        veg = open(os.path.join(root, "vegetation.py"), encoding="utf8").read()
+        sid = open(os.path.join(root, "sidewalk.py"), encoding="utf8").read()
+        species = {k for k, _, _ in catalog.SIDEWALK_TREE_KINDS.values()}
+        self.assertEqual(len(catalog.SIDEWALK_TREES), len(catalog.SIDEWALK_TREE_KINDS) * 2)
+        for sp in species:
+            with self.subTest(species=sp):
+                self.assertRegex(veg, r'"%s": dict\(trunk_h' % sp)
+                self.assertRegex(sid, r'"%s": \(' % sp)
 
 
 if __name__ == "__main__":

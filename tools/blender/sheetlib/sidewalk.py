@@ -368,6 +368,61 @@ def sidewalk_hedge_sheet(sheet, variant, label="H", style="road"):
     make_sheet(cells, 2 * FENCE_FRONT_ROW, 10, os.path.join(_s.SRC, sheet + ".png"))
 
 
+# ---------------------------------------------------------------- 街路樹（way-object。#825）
+# 歩道の車道側の縁に立つ街路樹（生け垣と同じ辺の決め方・同じ水路の way-object。1 タイルに 1 つだけなので柵・電柱・生け垣と同じタイルには重ならない）。
+# 木は辺の中ほどに count 本（1 本なら辺の中央、2 本なら中心から ±TREE_PITCH / 2）。hedge なら、同じ辺に生け垣の帯（_hedge_edge）も敷いて木をその上に立てる
+TREE_IN = 1.3            # タイルの辺から幹の根元まで（生け垣の帯 HEDGE_IN に近い）
+TREE_SCALE = 1.0         # 木の大きさ（vegetation.tree_parts の scale。種ごとの寸法は vegetation.SPECIES）
+TREE_PITCH = 5.0         # 1 タイルに 2 本のときの間隔
+TREE_RISE = 80 * SCALE   # 持ち分を上へ広げる行数（樹高 最大 約 56px と余り）
+TREE_SHADOW = (0.9, -0.7)  # 影のずれ（根元から。画面の真下へ）
+TREE_SHADOW_R = {"ginkgo": (1.5, 1.0), "sweetgum": (2.2, 1.5), "dogwood": (1.7, 1.2)}  # 影の楕円の半径（x, y）
+
+
+def _tree_edge(style, count, hedge):
+    """辺 side に立てる街路樹を作る関数（_fence_cell の edge）を返す"""
+    def edge(side, sides, _mat, slope):
+        half = TILE / 2
+        z0 = SIDEWALK_H + PAVING_TH
+        along_x = side in "ns"
+        across = (half - TREE_IN) * (1 if side in "ne" else -1)
+        obs = _hedge_edge(side, sides, None, slope) if hedge else []
+        ts = [0.0] if count == 1 else [-TREE_PITCH / 2, TREE_PITCH / 2]
+        dx, dy = TREE_SHADOW
+        rx, ry = TREE_SHADOW_R[style]
+        trees = []
+        for t in ts:
+            cx, cy = (t, across) if along_x else (across, t)
+            trees += _veg.tree_parts(style, cx, cy, z0, scale=TREE_SCALE, detail=3)
+            trees += _veg.shadow_parts(cx, cy, z0, rx, ry, dx * 1.3, dy * 1.3)
+        if slope:
+            for ob in trees:
+                apply_slope(ob, slope)
+        return obs + trees
+    return edge
+
+
+def sidewalk_tree_sheet(sheet, variant, style, count=1, hedge=False, label="木", style_icon="road"):
+    """歩道の街路樹の way-object のシート（#825）。並びは生け垣のシート（sidewalk_hedge_sheet）と同じ。
+    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）"""
+    set_anchor(ROAD_CY)
+    edge = _tree_edge(style, count, hedge)
+    cells = {}
+    for (r, c), (name, _exits, slope) in _jobs().items():
+        back, front = _fence_cell(f"{sheet}_{name}", fence_sides(name, variant), slope, None, edge=edge, rise=TREE_RISE)
+        if back:
+            cells[(r, c)] = back
+        if front:
+            cells[(r + FENCE_FRONT_ROW, c)] = front
+    clear_models()
+    _build("ns", None, False, _M_PAVING, _SNOW, False)
+    for d in fence_sides("ns", "single"):
+        edge(d, "ew", None, None)
+    cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style_icon)
+    cells[(0, 1)] = cells.get((0, 2)) or cells.get((FENCE_FRONT_ROW, 2))
+    make_sheet(cells, 2 * FENCE_FRONT_ROW, 10, os.path.join(_s.SRC, sheet + ".png"))
+
+
 # ---------------------------------------------------------------- 電柱（way-object。#120）
 # 歩道に立てる電柱と電線。毎タイルに柱を 1 本立て、つながる向きに電線を渡す（iss の電柱 ../refs/iss/src/util/road_misc/pole.dat と同じ考え方）。
 # 柵との同居（ami_wall_sidewalk_<版>_pole）は柵の版と同じ辺に柵を立て、柱を柵の側へ寄せる。柱の位置は版ごとに決まった点

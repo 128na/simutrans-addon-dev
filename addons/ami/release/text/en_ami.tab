@@ -567,6 +567,30 @@ ami_sidewalk_pole_front
 Utility pole (front) (AMI)
 ami_sidewalk_tile
 Sidewalk (tile) (AMI)
+ami_sidewalk_tree_dogwood_back
+Street tree: Flowering dogwood (back) (AMI)
+ami_sidewalk_tree_dogwood_front
+Street tree: Flowering dogwood (front) (AMI)
+ami_sidewalk_tree_dogwood_hedge_back
+Street tree: Flowering dogwood with hedge (back) (AMI)
+ami_sidewalk_tree_dogwood_hedge_front
+Street tree: Flowering dogwood with hedge (front) (AMI)
+ami_sidewalk_tree_ginkgo_back
+Street tree: Ginkgo (back) (AMI)
+ami_sidewalk_tree_ginkgo_front
+Street tree: Ginkgo (front) (AMI)
+ami_sidewalk_tree_ginkgo_hedge_back
+Street tree: Ginkgo with hedge (back) (AMI)
+ami_sidewalk_tree_ginkgo_hedge_front
+Street tree: Ginkgo with hedge (front) (AMI)
+ami_sidewalk_tree_sweetgum_back
+Street tree: Sweetgum (back) (AMI)
+ami_sidewalk_tree_sweetgum_front
+Street tree: Sweetgum (front) (AMI)
+ami_sidewalk_tree_sweetgum_hedge_back
+Street tree: Sweetgum with hedge (back) (AMI)
+ami_sidewalk_tree_sweetgum_hedge_front
+Street tree: Sweetgum with hedge (front) (AMI)
 ami_sign_crosswalk
 Crosswalk sign (AMI, paints stripes and stop lines; decoration only)
 ami_sign_crosswalk_one_way

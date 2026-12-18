@@ -1241,6 +1241,9 @@ for _n, (_v, _f) in catalog.SIDEWALK_POLES.items():
 # 歩道の生け垣（ami_sidewalk_hedge_<版>。#693）: 車道側の縁に沿う生け垣の帯（sheetlib の sidewalk_hedge_sheet）
 for _n, _v in catalog.SIDEWALK_HEDGES.items():
     SHEETS[_n] = (lambda n, v: lambda: R.sidewalk_hedge_sheet(n, v))(_n, _v)
+# 歩道の街路樹（ami_sidewalk_tree_<種類>_<版>。#825）: 車道側の縁に立つ木（sheetlib の sidewalk_tree_sheet）
+for _n, (_v, _k) in catalog.SIDEWALK_TREES.items():
+    SHEETS[_n] = (lambda n, v, k: lambda: R.sidewalk_tree_sheet(n, v, *catalog.SIDEWALK_TREE_KINDS[k]))(_n, _v, _k)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
 for _n, _v in catalog.ROAD_POLES.items():
     SHEETS[_n] = (lambda n, v: lambda: R.road_pole_sheet(n, v))(_n, _v)

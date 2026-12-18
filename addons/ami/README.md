@@ -40,6 +40,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 橋脚・歩道 | `ami_pier_rail`（門型は `ami_pier_rail_gate`、高架属性は `ami_pier_rail_elev`）・`ami_pier_road`（高架属性は `ami_pier_road_elev`）・`ami_sidewalk`。歩道の種類は `ami_sidewalk_<舗装>`（`asphalt`・`brick`・`tile`）、高架の歩道は `ami_sidewalk_elev`（#119） |
 | 歩道の柵 | `ami_wall_sidewalk_<版>`（`single`・`back`・`front`。#119。名前は作業者が決めた。ユーザーが PR で確かめる） |
 | 電柱 | `ami_sidewalk_pole_<版>`（電柱だけ）・`ami_wall_sidewalk_<版>_pole`（柵つき。#120） |
+| 歩道の街路樹 | `ami_sidewalk_tree_<種>[_hedge]_<版>`（種は `ginkgo`・`sweetgum`・`dogwood`。`back`・`front`。歩道の車道側の縁に 1 タイル 1 本の木。`_hedge` は生け垣の上に立てる版。#825。[「作り」](docs/objects/roadside.md#歩道の街路樹の作り825)） |
 | 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
 | 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
@@ -110,6 +111,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 歩道 | 道路の隣のタイルに敷く、別の waytype の way。舗装の種類と高架の版がある | `ami_sidewalk`・`ami_sidewalk_<舗装>`・`ami_sidewalk_elev` |
 | 歩道の柵 | 歩道に重ねる way-object。`single`・`back`・`front` | `ami_wall_sidewalk_*` |
 | 歩道の生け垣 | 歩道に重ねる way-object。車道側の縁に沿う低い生け垣。`back`・`front`（#693） | `ami_sidewalk_hedge_<版>` |
+| 歩道の街路樹 | 歩道に重ねる way-object。車道側の縁に立つ木（イチョウ・モミジバフウ・ハナミズキ。夏の姿）。`back`・`front`、木だけと生け垣つき（#825） | `ami_sidewalk_tree_<種>[_hedge]_<版>` |
 | 中央分離帯の植栽 | 道路に重ねる way-object。分離帯の位置に低い生け垣と街路樹（#693） | `ami_wall_road_<版>_planter` |
 | 電柱 | 歩道に重ねる way-object。タイルのわきに立てる電柱だけと、柵の版ごとの柵つき（#120） | `ami_sidewalk_pole_<版>`・`ami_wall_sidewalk_<版>_pole` |
 | 道路の電柱 | 道路に重ねる way-object。道路の片側の電柱と電線（飾り。電化はしない。#662） | `ami_road_pole_<版>` |

@@ -42,7 +42,7 @@ sys.path.append(os.path.join(_ADDON, "pack"))  # ex_graft
 from check_lib import CELL, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
 from ex_graft import DONOR_SUFFIX as SHARE_SUFFIX  # noqa: E402
 
-from catalog import catenary_track  # noqa: E402  架線・電化のアイコンの下の軌道（#549）
+from catalog import SIDEWALK_TREES, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
 
 ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab も icon_width = 32）
 
@@ -78,6 +78,7 @@ BG_BORROW = {
                              "ami_wall_sidewalk_single", "ami_wall_sidewalk_back", "ami_wall_sidewalk_front")},  # 同上（歩道の種類・高架・柵。#119）
     **{_n: "road" for _n in ("ami_sidewalk_pole_back", "ami_sidewalk_pole_front", "ami_wall_sidewalk_back_pole",
                              "ami_wall_sidewalk_front_pole", "ami_sidewalk_hedge_back", "ami_sidewalk_hedge_front")},  # 同上（電柱と柵つきの電柱。#120）
+    **{_n: "road" for _n in SIDEWALK_TREES},  # 同上（歩道の街路樹。#825）
 }
 HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316。
 # 組は dat の waytype なので、道路と高速道路（どちらも road）は比べない

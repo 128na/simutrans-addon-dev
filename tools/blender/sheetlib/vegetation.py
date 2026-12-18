@@ -1,6 +1,6 @@
 """歩道・中央分離帯の植生（街路樹・低木・生け垣）の部品（#693）。
 
-way-object には季節の絵が無いので、温暖・雪のどちらでも読める作りにする（常緑に見える葉。雪は絵に載せない）。
+way-object には季節の絵が無いので、温暖・雪のどちらでも読める作りにする（生け垣・分離帯の木は常緑に見える葉。街路樹の 3 種は落葉樹の夏の姿。雪は絵に載せない）。
 寸法の単位は他の部品と同じ（1 ≈ 1.15m。docs/reference/way-addon.md の 12 章）。
 写実性の段階 detail: 0 = べた塗りの房（最初の見本）、1 = 房ごとの色の揺らぎ、2 = 小さな房を多数重ねて明暗・奥の暗い芯・幹の質感、
 3 = 2 + 縁の葉のはみ出し・地面の影（暗い 1 色）。手本は pak128 の街路樹（../refs/pak128/landscape/trees/tree020.png。流用はしない）。
@@ -93,7 +93,7 @@ def _crown(obs, cx, cy, zc, rx, ry, rz, pal, tag, detail, seed, count, rmin, rma
 
 
 def tree_parts(style, cx, cy, z0, scale=1.0, detail=3):
-    """街路樹 1 本の部品。style は "round"（丸い広葉樹）・"cone"（円錐形の常緑樹）。(cx, cy) は幹の根元、z0 は足元の高さ"""
+    """街路樹 1 本の部品。style は "round"（丸い広葉樹）・"cone"（円錐形の常緑樹）・SPECIES のキー（"ginkgo"・"sweetgum"・"dogwood"。#825）。(cx, cy) は幹の根元、z0 は足元の高さ"""
     obs = []
     if detail >= 2:
         trunk = make_material(lambda: noisy_material("veg_bark", (0.030, 0.022, 0.016), (0.20, 0.17, 0.14), scale=60.0, rough=0.95, ramp=(0.35, 0.65)), "veg_bark")
@@ -135,9 +135,84 @@ def tree_parts(style, cx, cy, z0, scale=1.0, detail=3):
         for r, h in ((1.15, 1.9), (0.9, 1.7), (0.62, 1.5)):
             obs.append(_cone("veg_cone", cx, cy, z, r * scale, h * scale, leaf))
             z += h * 0.55 * scale
+    elif style in SPECIES:
+        _species_parts(obs, style, cx, cy, z0, scale, detail, trunk)
     else:
         raise ValueError(style)
     return obs
+
+
+# 実在の落葉樹 3 種（歩道の街路樹。#825）。way-object には季節の絵が無いので、3 種とも夏の姿にそろえ、形の大きさと緑で描き分ける
+# （2026-12-19、ユーザー「その3つを試してみよう」。進捗管理経由）。枝を横に広げない（歩道の交通のじゃまにならない）形。
+# 寸法は scale = 1 で物の座標（1 ≈ 1.15m。画面で 1 ≈ 7.8px）。幹の根元から樹冠の頂までの高さ: イチョウ 6.4（約 50px）・モミジバフウ 7.3・ハナミズキ 4.1
+_LEAF_GINKGO = {"light": (0.55, 0.70, 0.07), "mid": (0.40, 0.58, 0.06), "dark": (0.22, 0.40, 0.05), "core": (0.10, 0.22, 0.04),
+                "yellow": (0.62, 0.72, 0.07)}
+_LEAF_SWEET = {"light": (0.13, 0.38, 0.05), "mid": (0.07, 0.27, 0.04), "dark": (0.03, 0.15, 0.03), "core": (0.012, 0.06, 0.02),
+               "yellow": (0.18, 0.40, 0.05)}
+_LEAF_DOG = {"light": (0.38, 0.62, 0.16), "mid": (0.24, 0.48, 0.11), "dark": (0.11, 0.30, 0.07), "core": (0.05, 0.14, 0.04),
+             "yellow": (0.46, 0.62, 0.14)}
+_FLOWER = (0.95, 0.95, 0.90)
+
+
+def _cone_profile(r_base, r_top):
+    return lambda u: r_base + (r_top - r_base) * u
+
+
+def _round_profile(r_max):
+    return lambda u: max(0.25 * r_max, r_max * math.sin(math.pi * (0.12 + 0.76 * u)) ** 0.6)
+
+
+# 種 → 幹の高さ・幹の太さ・樹冠の高さ・半径の形・葉の色・本数・房の大きさ・影の半径は sidewalk 側。flowers は白い花の房の数
+SPECIES = {
+    "ginkgo": dict(trunk_h=1.2, trunk_w=0.34, h=5.2, profile=_cone_profile(1.05, 0.5), pal=_LEAF_GINKGO, count=220, rmin=0.17, rmax=0.29, flowers=0),
+    "sweetgum": dict(trunk_h=1.3, trunk_w=0.50, h=6.0, profile=_cone_profile(1.95, 0.55), pal=_LEAF_SWEET, count=260, rmin=0.18, rmax=0.31, flowers=0),
+    "dogwood": dict(trunk_h=0.9, trunk_w=0.30, h=3.2, profile=_round_profile(1.6), pal=_LEAF_DOG, count=260, rmin=0.13, rmax=0.24, flowers=110, flower_r=(0.09, 0.15)),
+}
+
+
+def _species_parts(obs, style, cx, cy, z0, scale, detail, trunk):
+    """樹種 style の木 1 本。幹（根元が太い）と、包絡面（円すい・ずんぐり）の殻に小さな房をばらまいた樹冠。奥に暗い芯を重ねる"""
+    sp = SPECIES[style]
+    sc = scale
+    th, tw = sp["trunk_h"] * sc, sp["trunk_w"] * sc
+    obs.append(mesh_object("veg_trunk", *box(cx, cy, z0 + 0.3 * sc, tw * 1.5, tw * 1.5, 0.6 * sc), trunk))
+    obs.append(mesh_object("veg_trunk", *box(cx, cy, z0 + th / 2 + 0.3 * sc, tw, tw, th), trunk))
+    zb = z0 + th - 0.1 * sc  # 樹冠の下端
+    h, prof, pal = sp["h"] * sc, sp["profile"], sp["pal"]
+    seed = {"ginkgo": 31, "sweetgum": 47, "dogwood": 59}[style]
+    rnd = random.Random(seed)
+    for i in range(3):  # 芯（軸に沿って重ねた暗い塊）
+        u = (i + 0.5) / 3
+        r = prof(u) * sc * 0.72
+        obs.append(_blob("veg_core", cx, cy, zb + h * u, r, r, h / 3 * 0.9, _leaf_mat(f"{style}_core", pal["core"]), seed + i))
+    for i in range(sp["count"]):
+        u = rnd.random() ** 1.15
+        R = prof(u) * sc
+        th2 = rnd.uniform(0, 2 * math.pi)
+        rr = R * rnd.uniform(0.62, 1.0)
+        px, py = math.cos(th2) * rr, math.sin(th2) * rr
+        shade = (u * 0.9 - 0.3) - (px / max(R, 0.1)) * 0.35 + (py / max(R, 0.1)) * 0.2
+        shade = max(-1.0, min(1.0, shade)) * (0.6 + 0.4 * rr / max(R, 0.1))
+        col = _clump_color(rnd, shade)
+        rad = rnd.uniform(sp["rmin"], sp["rmax"]) * sc * (1.0 - 0.3 * u)
+        obs.append(_blob("veg_clump", cx + px, cy + py, zb + h * u, rad, rad, rad * 0.85, _leaf_mat(f"{style}_{col}", pal[col]), seed + 10 + i, jitter=0.2, sub=1))
+    for i in range(14):  # 縁からはみ出す小さな葉の房（輪郭をぎざぎざにする）
+        u = rnd.uniform(0.05, 0.95)
+        R = prof(u) * sc
+        th2 = rnd.uniform(0, 2 * math.pi)
+        col = _clump_color(rnd, u * 0.8 - 0.3)
+        rad = rnd.uniform(0.15, 0.24) * sc
+        obs.append(_blob("veg_leaf", cx + math.cos(th2) * R * 1.12, cy + math.sin(th2) * R * 1.12, zb + h * u, rad, rad, rad,
+                         _leaf_mat(f"{style}_{col}", pal[col]), seed + 300 + i, jitter=0.2, sub=1))
+    for i in range(sp["flowers"]):  # 白い花（葉の殻の外側から内側まで混ぜる。上と日の当たる側に多い）
+        u = rnd.uniform(0.15, 0.95)
+        R = prof(u) * sc
+        th2 = rnd.uniform(0, 2 * math.pi)
+        rf = rnd.uniform(0.8, 1.05)
+        rad = rnd.uniform(*sp.get("flower_r", (0.22, 0.32))) * sc
+        obs.append(_blob("veg_flower", cx + math.cos(th2) * R * rf, cy + math.sin(th2) * R * rf, zb + h * u, rad, rad, rad * 0.7,
+                         make_material(lambda: noisy_material("veg_flower", tuple(c * 0.8 for c in _FLOWER), _FLOWER, scale=40.0, rough=0.9, ramp=(0.4, 0.6)), "veg_flower"),
+                         seed + 500 + i, jitter=0.15, sub=1))
 
 
 def hedge_parts(cx, cy, z0, sx, sy, h, seed=5, scale=1.0, detail=3):

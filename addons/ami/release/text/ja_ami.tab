@@ -567,6 +567,30 @@ ami_sidewalk_pole_front
 電柱（手前）（AMI）
 ami_sidewalk_tile
 歩道（タイル）（AMI）
+ami_sidewalk_tree_dogwood_back
+街路樹 ハナミズキ（奥）（AMI）
+ami_sidewalk_tree_dogwood_front
+街路樹 ハナミズキ（手前）（AMI）
+ami_sidewalk_tree_dogwood_hedge_back
+街路樹 ハナミズキと生け垣（奥）（AMI）
+ami_sidewalk_tree_dogwood_hedge_front
+街路樹 ハナミズキと生け垣（手前）（AMI）
+ami_sidewalk_tree_ginkgo_back
+街路樹 イチョウ（奥）（AMI）
+ami_sidewalk_tree_ginkgo_front
+街路樹 イチョウ（手前）（AMI）
+ami_sidewalk_tree_ginkgo_hedge_back
+街路樹 イチョウと生け垣（奥）（AMI）
+ami_sidewalk_tree_ginkgo_hedge_front
+街路樹 イチョウと生け垣（手前）（AMI）
+ami_sidewalk_tree_sweetgum_back
+街路樹 モミジバフウ（奥）（AMI）
+ami_sidewalk_tree_sweetgum_front
+街路樹 モミジバフウ（手前）（AMI）
+ami_sidewalk_tree_sweetgum_hedge_back
+街路樹 モミジバフウと生け垣（奥）（AMI）
+ami_sidewalk_tree_sweetgum_hedge_front
+街路樹 モミジバフウと生け垣（手前）（AMI）
 ami_sign_crosswalk
 横断歩道の標識（AMI。路面に縞と停止線を描く。飾り）
 ami_sign_crosswalk_one_way

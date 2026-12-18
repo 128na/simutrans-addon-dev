@@ -1093,6 +1093,8 @@ def write_all():
                                          f"歩道の柵（{variant}）と電柱" if fence else f"電柱（{variant}。タイルのわきに立てる）"))
     for name, variant in catalog.SIDEWALK_HEDGES.items():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_HEDGE_VALUES, f"歩道の生け垣（{variant}）"))
+    for name, (variant, kind) in catalog.SIDEWALK_TREES.items():
+        put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_HEDGE_VALUES, f"歩道の街路樹（{kind}・{variant}）"))
     for name, variant in catalog.ROAD_POLES.items():
         put(name, road_pole_dat_text(name, name, variant))
     for name in catalog.EMBANKMENTS:
