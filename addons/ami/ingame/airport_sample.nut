@@ -45,7 +45,8 @@ function lay(arms, ox, oy) {
   // 1. 誘導路（中央の升）: 曲がりの升から腕へ 3 升ずつ
   s += build(TAXI, at(3, a), at(0, a));
   s += build(TAXI, at(0, b), at(3, b));
-  foreach (arm, other in [[a, b], [b, a]]) {
+  foreach (pair in [[a, b], [b, a]]) {
+    local arm = pair[0], other = pair[1];
     // 2. 内の隅の路肩（脇 = 他方の腕の側）: 腕に沿って 2〜3 升（隅は他方の腕の脇の路肩とつなぐ）
     local inner = side_of(other);
     s += build(SHOULDER[inner], at(3, arm, other, 1), at(1, arm, other, 1));
