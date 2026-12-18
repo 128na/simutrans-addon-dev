@@ -737,3 +737,7 @@ ami_runway_shoulder_ns_w
 滑走路の路肩・南北の滑走路の西側（AMI）
 ami_runway_shoulder_ns_e
 滑走路の路肩・南北の滑走路の東側（AMI）
+ami_runway_overrun
+滑走路の端の飾り（過走帯。駅の隣に置く）（AMI）
+ami_runway_approach_lights
+進入灯（駅の隣に置く）（AMI）
