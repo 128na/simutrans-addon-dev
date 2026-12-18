@@ -1728,6 +1728,9 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
 # 盛土の way（AMI。#123）: 1 タイルの全面を楔にした法面。高い側の辺は高架と同じ高さ（ELEV_STEPS 段）で、反対の辺は地面。
 # 名前 → 高さの割合 f(x, y)（0 = 地面、1 = 高架の高さ）。側（side）は front（法面が手前の南・東を向き、高い側が北・西）と back（逆）
 EMB_OVERLAP = 0.25  # つながる辺で隣のタイルへ延ばす長さ（約 2px。持ち分の外は切られる）
+# 盛土の way の、つながらない辺を外へ延ばす長さ（#818）。段を重ねた帯の境は互いに脚をつながず、境の辺の半透明の画素を捨てる分（_pier_cell）が
+# 両側で抜けて 1px の地面の線になる。盛土の建物（EMBANKMENT_BUILDING_LIP #373）と同じ考えで、面の延長上に少し延ばす
+EMB_SEAM_LIP = 0.06
 # （雪の絵の行のずらし _EMB_SNOW_ROW は tools/blender/sheet_rows.py の EMBANKMENT_SNOW_ROWS。dat を書く側も同じ物を読む）
 
 
@@ -1756,12 +1759,13 @@ def _emb_height(name, side):
     return lambda x, y: 1.0
 
 
-def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0, open_top=False):
+def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0, open_top=False, lip_plane=False):
     """高さ top * hfun(x, y) の面を上に持つ、タイル 1 枚の塊（頂点, 面）。面は 2×2 の升を中心の点で 4 つの三角に割るので、
     タイルの 2 本の対角線が辺になり、角の面の稜線で正しく折れる。底は地面より少し下（坂の当てで沈まないように）。
     つながる辺（exits）には側面を作らない（隣のタイルの盛土が続くので見えず、作るとつなぎ目に細い線が出た）。
     open_floor は高さ 0 の面と底を作らない（地面を見せる）、lip は上の面の辺をタイルの外へ延ばす長さ（隣との境に側面の暗い色が出ないように。
-    盛土の建物 #373 と way #675 が使う。アイコンは既定のまま）"""
+    盛土の建物 #373 と way #675 が使う。アイコンは既定のまま）。lip は exits の辺には掛けない（そこは EMB_OVERLAP）。
+    lip_plane は延ばした点の高さを hfun で決め直す（面の傾きを変えない。way #818。建物は従来どおり高さを保つ）"""
     half, n = TILE / 2, 2
     step = TILE / n
     verts, faces, idx = [], [], {}
@@ -1805,8 +1809,12 @@ def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0, open_top=False):
     if lip:
         for p in verts:
             if p.z > bottom + 0.01:
-                p.x += lip * ((p.x >= half - 1e-6) - (p.x <= -half + 1e-6))
-                p.y += lip * ((p.y >= half - 1e-6) - (p.y <= -half + 1e-6))
+                dx = lip * ((p.x >= half - 1e-6 and "e" not in exits) - (p.x <= -half + 1e-6 and "w" not in exits))
+                dy = lip * ((p.y >= half - 1e-6 and "n" not in exits) - (p.y <= -half + 1e-6 and "s" not in exits))
+                if (dx or dy) and lip_plane:   # 面の延長上に置く（傾きを変えない。高さは延ばした位置の hfun で決める。曲がりの hfun は 0〜1 で切れている）
+                    p.z = top * hfun(p.x + dx, p.y + dy)
+                p.x += dx
+                p.y += dy
     return verts, faces
 
 
@@ -1890,7 +1898,7 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
                     continue
                 clear_models()
                 geom = (_emb_diag_solid(side, name[len("diag_"):], top) if name.startswith("diag_") else
-                        _emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True, open_top=closed))
+                        _emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True, open_top=closed, lip=EMB_SEAM_LIP, lip_plane=True))
                 ob = mesh_object("embankment", *geom, material(*EMBANKMENT_MAT))
                 if slope:
                     apply_slope(ob, slope)
