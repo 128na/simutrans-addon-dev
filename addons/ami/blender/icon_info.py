@@ -69,7 +69,7 @@ def read_dat(path):
 def describe(d):
     """dat から、アイコンの決まりに使う中身を取る"""
     name, obj = d["name"], d["obj"]
-    m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_pole)?$", name)
+    m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_planter|_pole)?$", name)
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
                 old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
     info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]

@@ -280,6 +280,8 @@ ROAD_WALL_CLEAR = "ami_wall_road_clear"
 # front_divider は手前の側壁つき、center_divider は側壁なし（行き止まりの端の壁は持つ）。奥のタイルは今の ami_wall_road_back のまま
 # back_divider は逆に、奥の側壁と手前の側の分離帯（4 車線の直角の曲がりで、内側の角が back のタイルに重ねる。#498）
 ROAD_DIVIDERS = {_v: f"ami_wall_road_{_v}_divider" for _v in ("front", "center", "back")}
+ROAD_PLANTERS = {_v: f"ami_wall_road_{_v}_planter" for _v in ("front", "center", "back")}  # 中央分離帯の植栽つきの壁（#693）。分離帯と同じ作りで、縁石・ガードレールの代わりに生け垣と街路樹
+ROAD_PLANTER_TWIN = "ami_wall_road_twin_planter"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_planter の絵）
 ROAD_DIVIDER_TWIN = "ami_wall_road_twin_divider"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_divider の絵）
 PIER_ROAD = "ami_pier_road"  # 道路用の橋脚の way
 PIER_ROAD_ELEV = "ami_pier_road_elev"  # 高架属性の版（2 層の高架の下の段に敷く。#661）
@@ -335,6 +337,9 @@ SIDEWALK_POLES = {
     **{f"{SIDEWALK}_pole_{_v}": (_v, False) for _v in SIDEWALK_POLE_VARIANTS},
     **{f"{sidewalk_wall(_v)}_pole": (_v, True) for _v in SIDEWALK_POLE_VARIANTS},
 }
+# 歩道の生け垣（#693。ami_sidewalk_hedge_<版>）: 歩道の車道側の縁に沿う生け垣の帯の way-object（水路。柵の版 back・front と同じ辺の決め方）。
+# 1 タイルに water の way-object は 1 つだけなので、柵・電柱と同じタイルには重ならない。木のバリエーションは別 issue（#825）
+SIDEWALK_HEDGES = {f"{SIDEWALK}_hedge_{_v}": _v for _v in SIDEWALK_POLE_VARIANTS}
 # 道路の電柱（#662。ami_road_pole_<版>）: 道路の way-object（飾り。電化はしない）。柱は道路の片側（back は北西、front は南東。
 # 画面で縦の斜めは南北の道の側）。壁と一体の版は作らない（2026-12-13、ユーザーの決定）。名前 → 柱を寄せる版
 ROAD_POLES = {f"{PREFIX}road_pole_{_v}": _v for _v in SIDEWALK_POLE_VARIANTS}
@@ -543,12 +548,14 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # 空港の way（ADR 0025・#689）: 大型の誘導路・路肩・曲がりの外側の路肩の端。waytype は air。アイコンの地はマゼンタ。一覧の速度の欄は空ける
     ("taxiway_", NameKind("air", "空港の道", speed=False, mark="空")),
     ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
+    ("sidewalk_hedge_", NameKind("road", "歩道の生け垣", speed=False, mark="緑")),  # #693
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
     ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),
     ("wall_sidewalk_.*_pole", NameKind("road", "柵つきの電柱", speed=False, mark="柱")),  # #120
     ("wall_sidewalk_", NameKind("road", "歩道の柵", speed=False)),
     ("wall_road_clear$", NameKind("road", "{wt}の壁", icon="floor", mark="透")),  # 絵の無い道路の壁（#706）: 絵は置かない
     ("wall_road_.*_divider$", NameKind("road", "中央分離帯", mark="分")),  # #118
+    ("wall_road_.*_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #693
     ("wall_road_", NameKind("road", "{wt}の壁")),
     ("wall_rail_", NameKind("rail", "{wt}の壁")),
     # トンネルの内壁（#688）: 左上に「開」（開削）・「盾」（シールド）

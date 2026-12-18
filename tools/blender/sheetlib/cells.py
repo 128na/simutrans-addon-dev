@@ -18,6 +18,7 @@ from .core import (  # noqa: F401
     CELL,
     PX_PER_UNIT,
     SCALE,
+    SHADOW_MASK,
     SPECIAL,
     SPECIAL_COLORS,
     TILE,
@@ -33,6 +34,12 @@ from .core import (  # noqa: F401
 # ---------------------------------------------------------------- 描画と合成
 
 SPECIAL_NAMES = list(SPECIAL)
+MASK_NAMES = SPECIAL_NAMES + [SHADOW_MASK]  # マスクの番号。最後は影（特殊色ではない。apply_special が shadow に集める）
+# 影（地面に落ちる影の画素。vegetation.py の影の材質）の見せ方。環境変数 SHEET_SHADOW で試せる（#693）
+#   solid: 暗い 1 色のまま  checker: 1 画素おきに透明（シートの座標で (x+y) が奇数。タイルの幅・高さは偶数なので隣のタイルとそろう）
+#   alpha: 黒の半透明（A = SHADOW_ALPHA。pak では RGB343 と 31 段の透明度になり、下の白線や地面が透ける。黒は減色で色味が変わらない）
+SHADOW_STYLE = os.environ.get("SHEET_SHADOW", "alpha")
+SHADOW_ALPHA = int(os.environ.get("SHEET_SHADOW_ALPHA", "120"))
 
 
 def _code(k):
@@ -47,7 +54,7 @@ def _srgb_to_linear(v):
 def _mask_materials():
     """特殊色の材質ごとの発光マスク材質と、それ以外を隠す holdout 材質。"""
     out = {}
-    for k, name in enumerate(SPECIAL_NAMES):
+    for k, name in enumerate(MASK_NAMES):
         mname = "mask_" + name
         m = bpy.data.materials.get(mname)
         if m is None:
@@ -503,15 +510,20 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
     return path, fpath
 
 
-def apply_special(rgb, render, mask):
-    """マスクで覆われた画素（半分以上覆われたものだけ。縁は普通の色のまま）を特殊色にする。"""
+def apply_special(rgb, render, mask, shadow=None):
+    """マスクで覆われた画素（半分以上覆われたものだけ。縁は普通の色のまま）を特殊色にする。
+    影の印（SHADOW_MASK）の画素は、色を替えず shadow（真偽の配列）に集める（make_sheet が見せ方を決める）。影は縁（四分の一以上）も含める"""
     covered = mask[..., 3] >= 128
-    codes = np.array([_code(k) for k in range(len(SPECIAL_NAMES))])
+    codes = np.array([_code(k) for k in range(len(MASK_NAMES))])
     # PNG は乗算済みでないアルファで保存されるので、赤の値がそのまま番号になる
     k_of = np.abs(mask[..., 0].astype(np.int32)[..., None] - codes).argmin(axis=-1)
     lum = render[..., :3].astype(np.float32) @ np.array([0.299, 0.587, 0.114])
     n = 0
-    for k, name in enumerate(SPECIAL_NAMES):
+    for k, name in enumerate(MASK_NAMES):
+        if name == SHADOW_MASK:
+            if shadow is not None:
+                shadow |= (mask[..., 3] >= ALPHA_THRESHOLD) & (k_of == k)
+            continue
         sel = covered & (k_of == k)
         if not sel.any():
             continue
@@ -613,7 +625,21 @@ def make_sheet(cells, rows, cols, out):
             masked.append((sl, load_rgba8(mask_path)))
     # 1) 描画で偶然できた特殊色を1ずらして消す 2) 材質で指定した特殊色を入れる（この順で）
     rgb, n_shift = finalize(sheet)
-    n_set = sum(apply_special(rgb[sl], sheet[sl], mask) for sl, mask in masked)
+    shadow = np.zeros(sheet.shape[:2], bool)
+    n_set = sum(apply_special(rgb[sl], sheet[sl], mask, shadow[sl]) for sl, mask in masked)
+    shadow &= sheet[..., 3] >= ALPHA_THRESHOLD  # 持ち分の外（隣のタイルが描く所）に影を付けない
+    if shadow.any() and SHADOW_STYLE != "solid":
+        if SHADOW_STYLE == "checker":
+            yy, xx = np.indices(shadow.shape)
+            rgb[shadow & ((xx + yy) % 2 == 1)] = TRANSPARENT
+        elif SHADOW_STYLE == "alpha":
+            rgb[shadow] = 0
+            alpha = np.where(shadow, SHADOW_ALPHA, 255).astype(np.uint8)
+            save_rgba(out, np.concatenate([rgb, alpha[..., None]], axis=2))
+            print(f"[sheet] {out} special colors: shifted {n_shift}, set {n_set}, shadow {int(shadow.sum())}")
+            return
+        else:
+            raise SystemExit(f"[sheet] SHEET_SHADOW は solid・checker・alpha: {SHADOW_STYLE}")
     save_rgb(out, rgb)
     print(f"[sheet] {out} special colors: shifted {n_shift}, set {n_set}")
 

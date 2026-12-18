@@ -28,6 +28,7 @@ for _t in sorted(_targets):
 # 壁の front・back どうし: 奥の壁は手前の壁の絵、分離帯つきの手前の壁は今の奥の壁（ami_wall_road_back）をそのまま使う
 _after("ami_wall_road_back", "ami_wall_road_front")
 _after("ami_wall_road_front_divider", "ami_wall_road_back")
+_after("ami_wall_road_front_planter", "ami_wall_road_back")
 for _old in ("", "old_"):
     _after(f"ami_wall_rail_{_old}twin_catenary_back", f"ami_wall_rail_{_old}twin_catenary_front")
 # 踏切: 道路の直線のセルを写す
