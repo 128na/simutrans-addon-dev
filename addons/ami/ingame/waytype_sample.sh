@@ -13,6 +13,7 @@ source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/${KIND}_game/$PORT"
 OX=20; OY=20
+snow_env_check || exit 1
 [ "$SNOW" = 1 ] && OX=$((OX + 512))
 NUT_SED=$(nut_ox_expr "$(dirname "$0")/$KIND.nut" "$OX") || exit 1
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"

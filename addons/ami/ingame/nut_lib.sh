@@ -9,6 +9,17 @@ is_single_origin_nut() {
     && ! grep -qE '^[[:space:]]*local SNOW_DX' "$1"
 }
 
+# snow_env_check: 環境変数 SNOW は「降雪側（x+512 の台地）に敷く」の印で、値は 1（降雪側）か 0・空（温暖側）だけ（#840）。
+# true・yes・2 などは `[ "$SNOW" = 1 ]` に当たらず、黙って温暖側に敷かれる（降雪側のつもりで撮ると温暖側の絵になる）。別の意味の SNOW を
+# 渡していないかを、敷く前に止める。NUT の中の local SNOW（crossing_sample.nut など。区画 M を敷かない原点の番号）や before_after.sh の敷き方の
+# SNOW の列は NUT・一覧の中の値で、この環境変数とは別（環境変数は Squirrel に渡らない）
+snow_env_check() {
+  case "${SNOW:-}" in
+    "" | 0 | 1) ;;
+    *) echo "環境変数 SNOW は 1（降雪側に敷く）か未指定・0（温暖側）だけ: SNOW=$SNOW（別の意味で SNOW を export していないか。シェルに残っていれば unset SNOW）" >&2; return 1 ;;
+  esac
+}
+
 # nut_script <nut> [sed の式 …]: ゲームに流す形にして標準出力に出す（#750）。改行の CR・行頭の字下げ・// で始まる行・空行を除く
 # （コマンドラインで渡すので、Windows の長さの上限 32,767 文字に収める）。行単位で消すので、nut に複数行の文字列を書かない。
 # 式は字下げを除く前の行に当てる（「^local 名前 = 」は、元の nut で行頭にある行だけに当たる）。空の式は飛ばす

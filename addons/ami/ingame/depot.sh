@@ -16,6 +16,7 @@ WORK="work/depot_game/$PORT"
 # depot.nut の OX・OY・ROW_DY・DIR_DX と行の並びに合わせる
 OX=20; OY=20; ROW_DY=12; DIR_DX=8
 ROWS="ami_rail pak_rail ami_tram pak_tram ami_road pak_road ami_cat ami_wall ami_narrow ami_monorail pak_monorail ami_maglev"
+snow_env_check || exit 1
 [ "$SNOW" = 1 ] && OX=$((OX + 512))
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
