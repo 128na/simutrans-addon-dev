@@ -575,6 +575,16 @@ ami_stayed_road_back
 Cable-stayed bridge dressing, 7 tiles (road, back row) (AMI)
 ami_stayed_road_front
 Cable-stayed bridge dressing, 7 tiles (road, front row) (AMI)
+ami_taxiway_large
+Large Taxiway (AMI)
+ami_taxiway_shoulder_back
+Taxiway Shoulder (north or west side) (AMI)
+ami_taxiway_shoulder_front
+Taxiway Shoulder (south or east side) (AMI)
+ami_taxiway_shoulder_outer_back
+Taxiway Shoulder End at Bend, outside (north or west side) (AMI)
+ami_taxiway_shoulder_outer_front
+Taxiway Shoulder End at Bend, outside (south or east side) (AMI)
 ami_tram
 Tram track (AMI)
 ami_tram_catenary

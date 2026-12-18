@@ -48,6 +48,7 @@ from . import marking
 from . import embankment_building
 from . import stayed
 from . import roadpole
+from . import airport
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
@@ -65,3 +66,5 @@ globals().update({_k: _v for _k, _v in vars(embankment_building).items() if _k.l
 globals().update({_k: _v for _k, _v in vars(stayed).items() if _k.lower().startswith("stayed")})
 # 道路の電柱は、sidewalk と同じ名前の部品を持つので、名前が road_pole で始まるものだけを出す
 globals().update({_k: _v for _k, _v in vars(roadpole).items() if _k.lower().startswith("road_pole")})
+# 空港の way（誘導路・路肩）は、cells などと同じ名前の部品（_jobs・_own・_build）を持つので、名前が airport・AIRPORT で始まるものだけを出す
+globals().update({_k: _v for _k, _v in vars(airport).items() if _k.lower().startswith("airport")})

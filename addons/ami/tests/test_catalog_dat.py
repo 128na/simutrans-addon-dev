@@ -23,7 +23,7 @@ VARIANTS = ("single", "back", "center", "front")
 WALL_SINGLES = {"ami_wall_rail_single", "ami_wall_rail_back", "ami_wall_rail_center", "ami_wall_rail_front",
                 "ami_wall_rail_old_single", "ami_wall_rail_old_back", "ami_wall_rail_old_center", "ami_wall_rail_old_front"}
 OBJS = {"way", "way-object", "bridge", "tunnel", "crossing", "building", "roadsign"}
-WAYTYPES = {"road", "track", "tram_track", "monorail_track", "maglev_track", "narrowgauge_track", "water"}
+WAYTYPES = {"road", "track", "tram_track", "monorail_track", "maglev_track", "narrowgauge_track", "water", "air"}
 # obj ごとに、無いと値の検査が素通りするキー（building・roadsign は cost だけ。roadsign の cost は cr 単位）
 REQUIRED = {
     "way": ("waytype", "cost", "maintenance", "topspeed", "system_type", "intro_year"),

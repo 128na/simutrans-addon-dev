@@ -86,6 +86,8 @@ for v in LO:0 GE:14 EX:28 ST:42; do
   IFS=: read n dy <<< "$v"
   SIDEWALK_SPOTS="$SIDEWALK_SPOTS ${n}_R:6:$((6 + dy)) ${n}_Q:16:$((5 + dy)) ${n}_S:22:$((7 + dy)) ${n}_T:27:$((7 + dy)) ${n}_D:34:$((7 + dy)) ${n}_X:44:$((6 + dy))"
 done
+# 空港の見本（ingame/airport_sample.nut。#689。原点が 1 つなので SEASONS の原点ごとに敷く）: 曲がり 4 向き（NE・ES・SW・WN）。区画は 12x12、曲がりの升は区画の (6,6)
+AIRPORT_SPOTS="NE:6:6 ES:18:6 SW:30:6 WN:42:6"
 # 盛土の見本（ingame/embankment_sample.nut。区画の原点は温暖側・降雪側の原点の 4 南）: A 線路の高架（東西）、B 線路の高架（南北）、R 道路の高架、
 #   M 台の輪、P 窪みの輪、S 坂、T 急坂、D 斜め（北西-南東）、E 斜め（北東-南西）、X 橋脚と同じタイル
 EMBANKMENT_SPOTS="A:8:8 B:20:9 R:8:14 M:28:7 P:36:7 S:45:8 T:51:8 D:58:7 E:66:7 X:37:13 C00:72:13 C01:72:21 C10:82:13 C11:82:21 C20:92:13 C21:92:21 C30:102:13 C31:102:21 N00:72:29 N01:72:37 N10:82:29 N11:82:37 N20:92:29 N21:92:37 N30:102:29 N31:102:37"
@@ -191,6 +193,7 @@ case "${NUT:-}" in
   *curve_sample.nut) SPOTS=${SPOTS:-$CURVE_SPOTS} ;;
   *road_junction_sample.nut) SPOTS=${SPOTS:-$JUNCTION_SPOTS} ;;
   *road_struct_sample.nut) SPOTS=${SPOTS:-$STRUCT_SPOTS} ;;
+  *airport_sample.nut) SPOTS=${SPOTS:-$AIRPORT_SPOTS} ;;
   *sidewalk_sample.nut) SPOTS=${SPOTS:-$SIDEWALK_SPOTS} ;;
   *embankment_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_SPOTS} ;;
   *embankment_stack_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_STACK_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:60 snow:532:60} ;;

@@ -26,7 +26,7 @@ local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_
 // チューブの覆いはチューブ式の way に重ねる。check_beta.py もこの表を読むので 1 行で書く
 local OVERRIDE = [["water", "sidewalk", "ami_sidewalk"], ["monorail_track", "suspended", "ami_monorail_suspended_center"], ["maglev_track", "tube", "ami_maglev_tube_single"]];
 // 路面軌道（橋脚も）の way は、タイルの上では track の way として読む（本体の tram_track は track_wt の system_type 7）
-local WT = {track = wt_rail, road = wt_road, tram_track = wt_rail, water = wt_water, monorail_track = wt_monorail, maglev_track = wt_maglev, narrowgauge_track = wt_narrowgauge};
+local WT = {track = wt_rail, road = wt_road, tram_track = wt_rail, water = wt_water, monorail_track = wt_monorail, maglev_track = wt_maglev, narrowgauge_track = wt_narrowgauge, air = wt_air};
 local pl = player_x(0);
 local pub = player_x(1);  // 名所の建物は公共事業者で建てる
 

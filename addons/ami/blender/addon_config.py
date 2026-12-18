@@ -13,6 +13,7 @@ SHEETS[catalog.PIER_ROAD] = catalog.PIER_ROAD
 SHEETS.update({_n: _n for _n in catalog.ELEV_PIERS})
 SHEETS.update({_s: _s for _s in catalog.SIDEWALKS})
 SHEETS.update({_e: _e for _e in catalog.EMBANKMENTS})
+SHEETS.update({_a: _a for _a in catalog.AIRPORTS})  # 空港の way（ADR 0025）
 
 # カーブに斜めの絵を使うシート。唯一の定義は catalog.py の DIAG_CURVE_WAYS（dat を書く ami_dat.py の DIAG_CURVES と同じ集まり。#227）
 DIAG_CURVE_SHEETS = catalog.DIAG_CURVE_WAYS
