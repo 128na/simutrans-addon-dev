@@ -367,14 +367,14 @@ def tiled_concrete_material(name, rgb, amp, grain, stain=0.0, stain_scale=0.35, 
     return m
 
 
-def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18, amp=0.03, grain=6.0, bump=0.8, rough=0.85, weather=None, rot45=False):
+def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18, amp=0.03, grain=6.0, bump=0.8, rough=0.85, weather=None, rot45=False):  # rot45: False・True・"mirror"（下の説明）
     """法枠（格子状のリブ）つきの法面の材質（AMI の盛土。#675）。上を向いた面（傾斜面。法線の z が大きい）だけに、タイルの辺（物の座標で period の
     整数倍）に中心を置く幅 width のリブ（出っ張った枠）を置き、リブの色は rib、枠の中のブロックは cell（±amp のまだら）。period を TILE の約数
     （TILE / 4 など）にすると、タイルの辺と枠の線がそろう。リブの高さの分布を Bump の高さに入れて凹凸の陰影を付ける（出っ張りは明るく、縁に影）。
     縦の面（法線の z が小さい）は枠を置かず cell の無地。soft はリブの縁の幅（物の座標の単位。ぼかさないと凹凸が 1 画素の線になる）
     weather（#804。既定は掛けない）: 汚しの辞書。block（升ごとの明暗 ±）・stain（しみの暗さ）・streak（雨だれの暗さ。streak_scale・streak_stretch）。
     高さ（地際）に頼る汚し（地際の暗さ・苔）は作らない: 盛土は段に重ねられ、同じ絵がどの段にも使われて絵は接地の段を知らないので、各段の下端ごとに繰り返してしまう（#804）
-    rot45（#852。斜めのセル用）: 枠の軸を 45 度回し、北西-南東の帯（斜辺に沿う向き = v、横切る向き = u）に平行・垂直にする。
+    rot45（#852。斜めのセル用。"mirror" は北東-南西の帯用に枠の軸を東西に鏡にする）: 枠の軸を 45 度回し、北西-南東の帯（斜辺に沿う向き = v、横切る向き = u）に平行・垂直にする。
     period は TILE / sqrt2 を偶数で割った値（隣の斜めのタイルへのずれが升の偶数個）にする。升の番号は隣の斜めのタイルへの平行移動で変わらない形で巻く"""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -409,8 +409,9 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
     L.new(N.new("ShaderNodeNewGeometry").outputs["Normal"], nsep.inputs["Vector"])
     up = op("MULTIPLY", op("SUBTRACT", op("ABSOLUTE", nsep.outputs["Z"]), 0.4), 4.0, clamp=True)  # 上を向いた面だけ 1
     if rot45:   # 枠の軸: u = (x + y) / sqrt2（帯を横切る向き）、v = (x - y) / sqrt2（斜辺に沿う向き）
-        ax = op("MULTIPLY", op("ADD", sep.outputs["X"], sep.outputs["Y"]), math.sqrt(0.5))
-        ay = op("MULTIPLY", op("SUBTRACT", sep.outputs["X"], sep.outputs["Y"]), math.sqrt(0.5))
+        sx = op("MULTIPLY", sep.outputs["X"], -1.0) if rot45 == "mirror" else sep.outputs["X"]   # 北東-南西の帯は x を鏡にして同じ式を使う
+        ax = op("MULTIPLY", op("ADD", sx, sep.outputs["Y"]), math.sqrt(0.5))
+        ay = op("MULTIPLY", op("SUBTRACT", sx, sep.outputs["Y"]), math.sqrt(0.5))
         _n = TILE / math.sqrt(2) / period   # 隣の斜めのタイルへのずれ（TILE / sqrt2）の升の数。偶数なら下の (iu+iv, iu-iv) の 4 巻きで境がそろう
         assert abs(_n - round(_n)) < 1e-6 and round(_n) % 2 == 0, "rot45 の period は TILE / sqrt2 を偶数で割った値"
     else:

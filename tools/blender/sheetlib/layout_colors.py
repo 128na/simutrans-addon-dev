@@ -35,7 +35,7 @@ LAYOUT_COLORS = {
     # 点検用の縁石（road_parts。AMI の地下の道路 #478）
     "ledgeL": (0.55, 0.30, 0.80), "ledgeR": (0.35, 0.15, 0.55),
     "base": (0.05, 0.25, 0.90), "base_open": (0.05, 0.75, 0.25), "girder": (0.20, 0.45, 0.95),
-    "embankment": (0.40, 0.80, 0.20), "embankment_diag": (0.40, 0.80, 0.20), "pier": (0.35, 0.35, 1.00), "rampbody": (0.00, 0.50, 0.30), "elev_body": (0.00, 0.45, 0.45),
+    "embankment": (0.40, 0.80, 0.20), "embankment_diag": (0.40, 0.80, 0.20), "embankment_diag_mirror": (0.40, 0.80, 0.20), "pier": (0.35, 0.35, 1.00), "rampbody": (0.00, 0.50, 0.30), "elev_body": (0.00, 0.45, 0.45),
     # 門型の橋脚（pier_gate_sheet）: 柱は角、梁は辺（斜めは外側の角）ごとに色を分ける
     "pier_post_c": (0.35, 0.35, 1.00), "pier_post_ne": (0.10, 0.10, 0.80), "pier_post_nw": (0.60, 0.60, 1.00),
     "pier_post_se": (0.80, 0.00, 0.80), "pier_post_sw": (0.00, 0.80, 0.80),

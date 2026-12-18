@@ -1865,7 +1865,8 @@ def _emb_jobs():
     jobs = {(0, 2): ("ns", None), (0, 3): ("ew", None), (0, 5): ("s", None), (0, 6): ("w", None), (0, 7): ("n", None),
             (0, 8): ("e", None), (0, 9): ("single", None),
             (2, 0): ("corner_sw", None), (2, 1): ("corner_nw", None), (2, 2): ("corner_ne", None), (2, 3): ("corner_se", None),
-            (2, 5): ("diag_sw", None), (2, 6): ("diag_ne", None),   # 北西-南東の階段の斜めの絵（#801。北東-南西は曲がりのセルで連続する）
+            (2, 5): ("diag_sw", None), (2, 6): ("diag_ne", None),   # 北西-南東の階段の斜めの絵（#801）
+            (2, 7): ("diagc_nw", None), (2, 8): ("diagc_se", None),   # 北東-南西の階段の斜めの絵（#852）: 形は曲がり（corner_nw・corner_se）と同じで、法枠だけ帯に平行・垂直
             (3, 5): ("nse", None), (3, 6): ("new", None), (3, 7): ("nsw", None), (3, 8): ("sew", None), (3, 9): ("nsew", None)}
     for n, base in ((1, 0), (2, 5)):
         pre = "up" if n == 1 else "up2_"
@@ -1879,6 +1880,7 @@ def _emb_jobs():
 
 
 EMBANKMENT_MAT = ("embankment", (0.16, 0.30, 0.07))   # 法面の材質（呼ぶ側の mat_skin が法枠に替える。素の色は芝）。描き分けは呼ぶ側の mat_skin で名前ごと差し替える
+EMBANKMENT_DIAG_MIRROR_MAT = ("embankment_diag_mirror", EMBANKMENT_MAT[1])   # 北東-南西の斜め（diag_nw・diag_se。#852）の法面の材質（枠の軸が東西に鏡）
 EMBANKMENT_DIAG_MAT = ("embankment_diag", EMBANKMENT_MAT[1])   # 斜めのセル（diag_*。#852）の法面の材質（呼ぶ側の mat_skin が、枠を斜辺に沿う向きにした法枠に替える）
 
 
@@ -1898,9 +1900,10 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
                 if closed and not name.startswith("corner_"):
                     continue
                 clear_models()
+                gname = "corner_" + name[len("diagc_"):] if name.startswith("diagc_") else name   # diagc_*（#852）は曲がりと同じ形
                 geom = (_emb_diag_solid(side, name[len("diag_"):], top) if name.startswith("diag_") else
-                        _emb_solid(_emb_height(name, side), top, exits_of(name), open_floor=True, open_top=closed, lip=EMB_SEAM_LIP, lip_plane=True))
-                ob = mesh_object("embankment", *geom, material(*(EMBANKMENT_DIAG_MAT if name.startswith("diag_") else EMBANKMENT_MAT)))
+                        _emb_solid(_emb_height(gname, side), top, exits_of(gname), open_floor=True, open_top=closed, lip=EMB_SEAM_LIP, lip_plane=True))
+                ob = mesh_object("embankment", *geom, material(*(EMBANKMENT_DIAG_MIRROR_MAT if name.startswith("diagc_") else EMBANKMENT_DIAG_MAT if name.startswith("diag_") else EMBANKMENT_MAT)))
                 if slope:
                     apply_slope(ob, slope)
                 cells[(row0 + r, c)] = _pier_cell(f"{sheet}{tag}_{name}", slope)

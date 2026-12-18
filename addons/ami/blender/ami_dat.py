@@ -518,9 +518,9 @@ EMBANKMENT_OFFSET = f"{-64 * sheet_settings.SCALE},{-32 * sheet_settings.SCALE +
 # 曲がり（image[sw] など）は行 2 の列 0〜3 の曲がりのセル
 EMBANKMENT_CURVES = {"[sw]": (2, 0), "[nw]": (2, 1), "[ne]": (2, 2), "[se]": (2, 3)}
 # 斜めの絵（diagonal[...]。#801）: 北西-南東の階段（曲がり sw と ne が交互）は、半タイルの三角を 1 枚の平面で描いた専用のセル（行 2 の列 5・6）で 1 本の斜面の帯にする。
-# 北東-南西の階段（nw・se）は曲がりの絵で連続するので、キーは曲がりと同じセルを指す（キーを書かないと、雪線をまたぐ季節の切り替えで本体が絵を空にする。
-# weg.cc の check_season は斜めのタイルの絵の有無を確かめない）。通常の版だけが持つ（閉じた斜め用の版は持たない）
-EMBANKMENT_DIAGONALS = {"[sw]": (2, 5), "[nw]": EMBANKMENT_CURVES["[nw]"], "[ne]": (2, 6), "[se]": EMBANKMENT_CURVES["[se]"]}
+# 北東-南西の階段（nw・se）も、その鏡の専用のセル（行 2 の列 7・8。#852。以前は曲がりのセルを指していた）。
+# 通常の版だけが持つ（閉じた斜め用の版は持たない。キーを書かないと、雪線をまたぐ季節の切り替えで本体が絵を空にする。weg.cc の check_season は斜めのタイルの絵の有無を確かめない）
+EMBANKMENT_DIAGONALS = {"[sw]": (2, 5), "[nw]": (2, 7), "[ne]": (2, 6), "[se]": (2, 8)}
 
 
 def embankment_dat_text(name, sheet, curve_sheet=None):

@@ -1268,7 +1268,10 @@ _emb_skin = lambda season: {R.EMBANKMENT_MAT[0]: lambda: R.lattice_concrete_mate
     weather=EMBANKMENT_WEATHER[season]),
     R.EMBANKMENT_DIAG_MAT[0]: lambda: R.lattice_concrete_material(
     f"ami_embankment_lattice_diag_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_DIAG_PERIOD, bump=EMBANKMENT_LATTICE["bump"],
-    weather=EMBANKMENT_WEATHER[season], rot45=True)}
+    weather=EMBANKMENT_WEATHER[season], rot45=True),
+    R.EMBANKMENT_DIAG_MIRROR_MAT[0]: lambda: R.lattice_concrete_material(
+    f"ami_embankment_lattice_diag_mirror_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_DIAG_PERIOD, bump=EMBANKMENT_LATTICE["bump"],
+    weather=EMBANKMENT_WEATHER[season], rot45="mirror")}
 for _name, _side in catalog.EMBANKMENTS.items():
     SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
                                                              snow_skin=_emb_skin("snow")))(_name, _side)
