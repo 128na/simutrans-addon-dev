@@ -47,7 +47,7 @@ Simutrans アドオンのモノレポ。新しいアドオンは `addons/<addon-
 | アドオンの今の状態（目的・対象・ビルド・検証手順） | `addons/<addon-name>/README.md`（決まりは `addons/README.md`） |
 
 - スキルと知見を混ぜない。スキルに決まりを書き写さず、リファレンスへのリンクで引く。決まりを新しく確かめたら、確かめた場所を付けてリファレンスに足す。
-- 作業の前に、対応するリファレンスを読む（way 系アドオンは `docs/reference/way-addon.md` と `docs/reference/refs-index.md`）。サブエージェントに任せるときは、依頼文でスキル `way-addon-build` も指定する。
+- 作業の前に、対応するリファレンスを読む（way 系アドオンは `docs/reference/way-addon.md` と `docs/reference/refs-index.md`。Simutrans の用語は `docs/reference/simutrans-terms.md`）。サブエージェントに任せるときは、依頼文でスキル `way-addon-build` も指定する。
 - 規約の全体は `docs/README.md`。
 
 ## アドオンの文書とライセンス
