@@ -71,13 +71,13 @@ def _kind_label(o):
     kind = catalog.name_kind(name)  # 表に無い名前は失敗する（#751）
     if kind.label:  # 名前で呼び方が決まる物
         label = kind.label.format(wt=wt)
-        if t == "way" and o.get("system_type") == "1":
+        if t == "way" and o.get("system_type") == "1" and o.get("waytype") != "air":  # air の 1 は滑走路（#844）
             label += "（高架）"
         if t == "way-object" and "{wt}" in kind.label and o.get("own_waytype") == "electrified_track":
             label += "（架線つき）"  # 壁・トンネルの内壁
         return label
     if t == "way":
-        if o.get("system_type") == "1":
+        if o.get("system_type") == "1" and o.get("waytype") != "air":
             return wt + "（高架）"
         if o.get("system_type") == str(catalog.UNDERGROUND_SYSTEM_TYPE):
             return wt + "（地下）"
@@ -181,6 +181,9 @@ def self_test():
     under = {"obj": "way", "name": "ami_rail_u", "waytype": "track", "system_type": str(catalog.UNDERGROUND_SYSTEM_TYPE)}
     if not kind_label(under).endswith("（地下）"):
         errors.append(f"地下の way の種類に「（地下）」が付かない: {kind_label(under)}")
+    runway = {"obj": "way", "name": "ami_runway_large", "waytype": "air", "system_type": "1"}
+    if "高架" in kind_label(runway):
+        errors.append(f"滑走路（air の system_type=1）が高架と表示される: {kind_label(runway)}")
     try:
         kind_label({"obj": "way", "name": "ami_nothing", "waytype": "track"})
         errors.append("表に無い名前で止まらない")
