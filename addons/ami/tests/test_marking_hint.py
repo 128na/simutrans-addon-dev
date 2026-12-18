@@ -11,6 +11,7 @@ import unittest
 AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(AMI, "blender"))
 import ami_dat  # noqa: E402
+import catalog  # noqa: E402
 import marking_kinds  # noqa: E402
 
 LINE = re.compile(r"^(image|imageup|imageup2|diagonal)(\[[^\]]+\])\[(\d)\]=\S+\.(\d+)\.(\d+),")
@@ -57,15 +58,17 @@ class MarkingHintTest(unittest.TestCase):
 
     def test_elevated_ramp_front_pictures(self):
         """高架版のランプの表示は、手前の絵（#706。ランプ側の側壁）を奥の絵の 4 行下に持つ。雪の行は 8 行下"""
-        for name in ("ami_mark_diverge_ramp_elev", "ami_mark_merge_ramp_elev"):
-            text = ami_dat.marking_dat_text(name, name[len("ami_mark_"):-len("_elev")])
+        for name in catalog.MARKINGS_ELEV:
+            text = ami_dat.marking_dat_text(name, name[len("ami_mark_"):])
             back = dict(re.findall(r"^(image\S*?)=\S+?\.(\d+\.\d+),", text, re.M))
             front = dict(re.findall(r"^front(image\S*?)=\S+?\.(\d+\.\d+),", text, re.M))
-            self.assertIn("image[s][1]", front)
+            self.assertTrue(front, name)
             for key, cell in front.items():
                 row, col = map(int, cell.split("."))
                 self.assertEqual(back[key], f"{row - 4}.{col}", key)
-            self.assertEqual(front["image[s][1]"].split(".")[0], str(int(front["image[s][0]"].split(".")[0]) + 8))
+            for key, cell in front.items():  # 雪の絵（[1]）は夏の絵（[0]）の 8 行下
+                if key.endswith("[1]") and key[:-3] + "[0]" in front:
+                    self.assertEqual(int(cell.split(".")[0]), int(front[key[:-3] + "[0]"].split(".")[0]) + 8, key)
 
     def test_no_kind_leaves_a_picture_blank(self):
         # 絵の無い形は全種類が図（HINT）を指す。空（-）にする種類は無い（#716 の「腕なし」の行き止まりの空は、#794 で腕なしの物ごと無くした）

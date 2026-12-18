@@ -13,8 +13,8 @@ local WAYS = [
   "ami_mark_junction2", "ami_mark_junction2_t", "ami_mark_junction2_ts", "ami_mark_junction2_tb",
   "ami_mark_junction4_in", "ami_mark_junction4_out", "ami_mark_junction4_c",
   "ami_mark_junction6_in", "ami_mark_junction6_out", "ami_mark_junction6_m", "ami_mark_junction6_c",
-  "ami_mark_diverge_main", "ami_mark_diverge_ramp", "ami_mark_merge_main", "ami_mark_merge_ramp",
-  "ami_mark_roundabout", "ami_mark_roundabout_b", "ami_mark_diverge_ramp_elev", "ami_mark_merge_ramp_elev"
+  "ami_mark_expwy_a", "ami_mark_expwy_b", "ami_mark_expwy_c", "ami_mark_expwy_ramp_diverge", "ami_mark_expwy_ramp_merge",
+  "ami_mark_roundabout", "ami_mark_roundabout_b"
 ];
 local pl = player_x(0);
 local report = "";

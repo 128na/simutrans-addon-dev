@@ -217,7 +217,6 @@ REUSE = [
     ("crosswalk_sign", "crosswalk_sign_sample.nut", 416, 206, {}),
     ("marking6", "marking6_sample.nut", 8, 300, {}),
     ("marking", "marking_sample.nut", 110, 300, {}),
-    ("expwy_marking", "expwy_marking_sample.nut", 212, 300, {}),
     ("yard", "yard_sample.nut", 314, 300, {}),
     ("depot", "depot.nut", 8, 390, {}),
     ("monorail", "monorail.nut", 110, 390, {}),
@@ -235,7 +234,6 @@ REUSE = [
     ("stayed", "stayed.nut", 8, 820, {}),
     ("road_pole", "road_pole_sample.nut", 212, 820, {}),  # 道路の電柱（#662）。約 77×25 マス
     ("narrow_crossing", "narrow_crossing_sample.nut", 270, 480, {}),  # 狭軌の踏切（#663）。約 115×122 マス
-    ("expwy_marking_elev", "expwy_marking_elev_sample.nut", 314, 820, {}),  # 高架の分岐・合流（#664）。約 95×73 マス。y=820 の帯
     ("expwy_main", "expwy_main_sample.nut", 8, 920, {}),  # 本線の列だけの高速道路の分岐・合流（#795）。約 85×85 マス。y=920 の帯
     # 6 車線の T 字路（#687）。名前の網羅には 1 向きで足りるので、4 向きの行は 1 行だけ敷く（約 67×19 マス）
     ("marking6t", "marking6t_sample.nut", 416, 820, {"ROT < 4": "ROT < 1"}),
