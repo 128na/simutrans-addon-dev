@@ -112,7 +112,7 @@ MARKING_SPOTS="X4:9:9 X4S:31:9 X42:53:8 X2:5:27 T2:19:27 T2N:33:27 T2E:47:27 T2W
 # 6 車線の路面表示の見本（ingame/marking6_sample.nut。#189）: X6 6 車線どうしの十字（中心 (9,9)）、W6 西の腕、S6 南の腕、N6 北の腕、E6 東の腕
 MARKING6_SPOTS="X6:9:9 W6:5:9 S6:9:14 N6:9:4 E6:14:9 L6:2:9 L6N:9:2"
 # 6 車線の T 字路の見本（ingame/marking6t_sample.nut。#687）: TD 6 車線どうし、TE 通りが 6 車線・枝が 4 車線、TF 通りが 4 車線・枝が 6 車線。末尾の数字は向き（90 度ずつ）
-MARKING6T_SPOTS="TD0:9:9 TE0:33:9 TF0:57:9 TD1:9:33 TE1:33:33 TF1:57:33 TD2:9:57 TE2:33:57 TF2:57:57 TD3:9:81 TE3:33:81 TF3:57:81"
+MARKING6T_SPOTS="TD0:9:9 TE0:33:9 TF0:57:9 TG0:81:9 TD1:9:33 TE1:33:33 TF1:57:33 TG1:81:33 TD2:9:57 TE2:33:57 TF2:57:57 TG2:81:57 TD3:9:81 TE3:33:81 TF3:57:81 TG3:81:81"
 # 路面表示の曲がりと斜めの見本（ingame/marking_curve_sample.nut。#564）: L4 4 車線の輪、L6_NE・L6_SE・L6_SW・L6_NW 6 車線の輪の四隅、
 #   P0〜P4 色の舗装・縞・黄線の輪（赤・青・緑・赤の縞・黄線）、D4 4 車線の斜め、D6 6 車線の斜め、DP 赤・縞・黄線の斜め
 MARKING_CURVE_SPOTS="L4:2:2 L6_NE:19:2 L6_SE:19:11 L6_SW:9:11 L6_NW:9:2 P0:1:17 P1:8:17 P2:15:17 P3:22:17 P4:29:17 D4:3:25 D6:13:25 DP:27:26 C4SE:5:46 C6SE:15:46 CSSE:25:46 C4NE:5:56 C6NE:15:56 CSNE:25:56"

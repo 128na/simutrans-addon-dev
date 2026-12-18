@@ -4,6 +4,7 @@
 // 返り値の先頭が ok なら全部敷けて、[check] で比べた名前と向きも期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。
 // 敷き方は docs/objects/marking.md の「6 車線の T 字路」。区画は 19×19。列（x を 24 ずつ東）は形、行（y を 24 ずつ南）は向き（90 度ずつ）:
 //   TD: 6 車線どうし（中心 3×3） / TE: 通りが 6 車線、枝が 4 車線（中心 2×3） / TF: 通りが 4 車線、枝が 6 車線（中心 3×2）
+//   TG: 通りが 2 車線、枝が 6 車線（中心 3×1）。閉じた側の縁の真ん中の 1 タイル（junction6_cl_*。#832）だけを置く
 //   いちばん北の行が「通りが東西、枝が南」
 local ORIGINS = [[20, 20], [532, 20]];
 // 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
@@ -16,6 +17,8 @@ local J2TS = "ami_mark_junction2_ts", J2TB = "ami_mark_junction2_tb";
 local J4I = "ami_mark_junction4_in", J4O = "ami_mark_junction4_out", J4C = "ami_mark_junction4_c", J4E = "ami_mark_junction4_e";
 local J4IT = "ami_mark_junction4_in_t", J4OTS = "ami_mark_junction4_out_ts";
 local J6I = "ami_mark_junction6_in", J6O = "ami_mark_junction6_out", J6M = "ami_mark_junction6_m", J6C = "ami_mark_junction6_c";
+// 閉じた側（回す前は北）の 1 タイルの部品。閉じた側が回した後に向く側（北 1・東 2・南 4・西 8）で選ぶ（景観 t26 と同じ）
+local J6CL = {[1] = "ami_mark_junction6_cl_n", [2] = "ami_mark_junction6_cl_e", [4] = "ami_mark_junction6_cl_s", [8] = "ami_mark_junction6_cl_w"};
 local J6IT = "ami_mark_junction6_in_t", J6ITB = "ami_mark_junction6_in_tb", J6MTB = "ami_mark_junction6_m_tb", J6E = "ami_mark_junction6_e";
 local pl = player_x(0);
 local report = "";
@@ -123,12 +126,21 @@ function t46(tag) {
     [J6O, 10, 10, 13]]);
 }
 
+// TG: 通りが 2 車線（y 8）、枝が 6 車線（x 8..10）。中心 3×1 の閉じた側（北）の縁の真ん中のタイル (9, 8) に 1 タイルの部品を置く
+function t26(tag) {
+  way(tag, G, 0, 8, 18, 8);
+  foreach (x in [8, 9, 10]) way(tag, G, x, 9, x, 18);
+  one(tag, J6CL[rd(1)], 9, 8);
+  expect(tag, 9, 8, J6CL[rd(1)], 0);
+}
+
 foreach (o in ORIGINS) {
   for (ROT = 0; ROT < 4; ROT++) {
     OY = o[1] + 24 * ROT;
     OX = o[0];      t66("TD");
     OX = o[0] + 24; t64("TE");
     OX = o[0] + 48; t46("TF");
+    OX = o[0] + 72; t26("TG");
   }
 }
 gui.close_all_windows();

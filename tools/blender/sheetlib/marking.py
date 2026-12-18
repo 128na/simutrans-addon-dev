@@ -19,7 +19,7 @@
   junction6_m:   6 車線の腕の真ん中の列（右折車線と分離帯）。行き止まり = 2 マス目、T字 = 1 マス目（欠ける向きが交差点の側）
   junction4_c:   4 車線どうしの中心の 4 枚（曲がり = 中心の角の縁石と、4 枚が接する角の中心の印の 1/4。#313）。ふつうの十字の中心は
                  junction4_in の代わりにこれで敷き直す（junction4_in の曲がりは 6 車線の中心の角にも使うので、印を持たない）
-  junction6_c:   6 車線の中心 3×3 の角を除く 5 枚（辺の 4 枚 = 行き止まり、中央 = 十字）。タイル全面の路面と、中央の中心の印
+  junction6_c:   6 車線の中心 3×3 の角を除く 5 枚（辺の 4 枚 = 行き止まり、中央 = 十字）と、1 タイル（1x3・3x1 の十字の真ん中。#832）。タイル全面の路面と、中央・1 タイルの中心の印
   paving_<色>・paving_red_striped・center_yellow: 路面の色と黄色の中央線（#313。MARKING_COLOR_KINDS の注記）
 4 車線の腕は 2 マス（iss の 2-1・2-2 と同じ）。右折車線は、2 タイルの境をはさむ 2 本の路側線のあいだの帯をそのまま使い、
 通る車線の線は動かさない。腕の 2 列（入る側・出る側）は、2 タイル共通の横位置 V（境が 0、入る側のタイルの中心が +5）で描き、
@@ -31,7 +31,7 @@
 4 車線の T字路（#687）: junction4_in_t（左折先の無い腕の入る側）・junction4_out_ts（右折の無い腕の出る側。曲がりの形も同じ絵）・
 junction4_e（中心の閉じた側の乙。甲は junction4_c の行き止まり）。ほかの役割は junction2_ts・tb の T字、junction2・junction2_t の曲がりに足した。
 6 車線の T字路（#687）: junction6_in_t（左折先の無い腕の入る側の外の列）・junction6_in_tb・junction6_m_tb（枝の腕の外の列と真ん中の列）・
-junction6_e（中心の閉じた側の中央タイル。行き止まりと、印の無い十字）。右折の無い腕の真ん中の列は lane6_m の T字。
+junction6_e（中心の閉じた側の中央タイル。行き止まりと、印の無い十字と、1 タイル = 1x3・3x1 の 6 車線の通りの T 字の真ん中。#832）。junction6_cl_n/e/s/w（2 車線の通りの T 字 3x1 の閉じた側の縁の真ん中の 1 タイル。路面と閉じた側の路側線。向きごとに別部品。#832）。右折の無い腕の真ん中の列は lane6_m の T字。
 例外は marking_kinds.SNOW_KINDS（交差点の腕の 2 マス目の帯の雪、右折の無い腕の 1 マス目の帯の雪、6 車線の分離帯の雪、高速道路の分岐・合流の外の路肩と導流帯の雪。#705）。
 6 車線の分離帯（lane6_m・junction6_m。#657）は、コンクリの縁と芝の板（雪の絵は白い雪）。腕では右折車線を避けて出る側の半分へ細くなって寄り、
 停止線の手前で丸く終わる。交差点の中心の 3×3 には置かない。
@@ -563,7 +563,8 @@ _ARM6_ROLES = {
     "junction6_m_tb": ("mid", ("left", "left", "right"), True),             # 枝の腕の真ん中の列
     "lane6_m": ("mid", ("straight_left", "straight", "straight"), False),   # 右折の無い腕の真ん中の列
 }
-_NEW_ONLY = ("junction4_in_t", "junction4_out_ts", "junction4_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e")  # _extra_jobs だけで描く種類
+_NEW_ONLY = ("junction4_in_t", "junction4_out_ts", "junction4_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e",
+              "junction6_cl_n", "junction6_cl_e", "junction6_cl_s", "junction6_cl_w")  # _extra_jobs だけで描く種類
 # 閉じた側のマスを片側からだけつなぐと、反対の腕の 1 マス目（出る側）は曲がりの形になる: 曲がりのセル → 欠ける向きの外の側（T字の mm と同じ意味）
 _OUTER_OF_CURVE = {"sw": "e", "nw": "s", "ne": "w", "se": "n"}
 _CW = {"n": "e", "e": "s", "s": "w", "w": "n"}
@@ -1501,9 +1502,11 @@ def _extra_jobs(kind):
             mx, my = _DIRS[m]
             a, v6 = ((my, -mx), MARKING_W6_TILE) if column == "in" else ((mx, my), 0.0)
             jobs[rc] = (functools.partial(_arm6_first, turns=turns, right=right), a, v6, None)
+    if kind.startswith("junction6_cl_"):  # 閉じた側の縁の 1 タイル（#832）: 路面と、閉じた側の路側線
+        jobs[MARKING_SINGLE_CELL] = (_closed_side(kind[-1]), None, 0.0, None)
     if kind == "junction6_e":  # 中心の閉じた側の真ん中は中央からつなぐ（閉じた側はつながる向きの反対）。中央は印の無い十字
         jobs.update(_closed_jobs(lambda c: _OPP[c]))
-        jobs[MARKING_CROSS_CELL] = (_center6_pave, None, 0.0, None)
+        jobs[MARKING_CROSS_CELL] = jobs[MARKING_SINGLE_CELL] = (_center6_pave, None, 0.0, None)  # 1 タイル（1x3・3x1 の中心の真ん中。#832）も路面だけ
     return jobs
 
 
@@ -1554,7 +1557,7 @@ def _marking_jobs(kind):
     if kind == "junction6_c":
         for rc in MARKING_DEADENDS:
             jobs[rc] = (_center6_pave, None, 0.0, None)
-        jobs[MARKING_CROSS_CELL] = (lambda p: (_center6_pave(p), _center_mark(p)), None, 0.0, None)
+        jobs[MARKING_CROSS_CELL] = jobs[MARKING_SINGLE_CELL] = (lambda p: (_center6_pave(p), _center_mark(p)), None, 0.0, None)  # 1 タイルは 1x3・3x1 の十字の中心の真ん中（#832）
         return jobs
     if kind == "junction4_c":
         # 曲がり（外の角が c）だけ。印は 4 枚が接する角（外の角の反対）に中心を置き、タイルの範囲で切り抜く（4 枚で 1 つの ◇）
