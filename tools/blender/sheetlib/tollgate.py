@@ -50,7 +50,6 @@ def mat(climate):
     return {
         "ground": M("tg_ground_" + climate, (0.62, 0.68, 0.74) if snow else (0.07, 0.26, 0.035), 0.95),
         "asphalt": M("tg_asphalt_" + climate, (0.14, 0.15, 0.17) if snow else (0.085, 0.09, 0.10), 0.9),
-        "line": M("tg_line", (0.75, 0.75, 0.72), 0.7),
         "concrete": M("tg_concrete", (0.36, 0.36, 0.37), 0.9),
         "island_top": M("tg_island_top_" + climate, (0.70, 0.74, 0.80) if snow else (0.40, 0.40, 0.41), 0.9),
         "roof": M("tg_roof_" + climate, (0.86, 0.90, 0.96) if snow else (0.62, 0.64, 0.68), 0.6),
@@ -120,6 +119,8 @@ def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m, xs=1.0)
     cu = bpy.data.curves.new(name, "FONT")
     cu.body = body
     if font_path not in _FONTS:
+        if not os.path.exists(font_path):
+            raise SystemExit(f"[tollgate] 札の文字のフォントが無い: {font_path}（BIZ UD ゴシック Bold。Windows 10 以降に入っている。OFL）")
         _FONTS[font_path] = bpy.data.fonts.load(font_path)
     cu.font = _FONTS[font_path]
     cu.size = size
@@ -141,7 +142,6 @@ def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m, xs=1.0)
         lx, lz, ly = p.x * xs, p.y, p.z   # 立てる: 元の y が上（z）、元の z が奥行き（y）
         if face > 0:
             lx = -lx
-            ly = ly
         verts.append(r._p(cx + lx, y + face * (ly + 0.0), cz + lz))
     ob2 = C.mesh_object(name, verts, faces, m)
     r.objs.append(ob2)
@@ -149,15 +149,7 @@ def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m, xs=1.0)
 
 
 STAFF_LABEL = "一般"   # 有人の札の文字（ユーザーの決定 2026-12-18。#690。円・¥ も試したが「一般でok」）
-FONT_LATIN = "C:/Windows/Fonts/ariblk.ttf"
 FONT_JA = "C:/Windows/Fonts/BIZ-UDGothicB.ttc"   # 8〜10px の 2 文字でも画数が潰れにくい太さ（YuGothM・YuGothB・Meiryo と比べて選んだ。#690）
-
-
-def arrow(r, cx, z0, y, thick, face, m):
-    """札の下の方に付ける下向きの小さな白い矢印（高さ 0.5）。face は札の向き（+1: +y の面、-1: -y の面）。厚みは札の外側へ"""
-    ya, yb = (y, y + thick * face) if face > 0 else (y + thick * face, y)
-    r.box("arrow_shaft", cx, (ya + yb) / 2, z0 + 0.38, 0.22, abs(yb - ya), 0.26, m)
-    r.prism_xz("arrow_head", [(cx - 0.4, z0 + 0.25), (cx + 0.4, z0 + 0.25), (cx, z0 + 0.02)], ya, yb, m)
 
 
 def plate(r, cx, face, color, label, m):
@@ -166,11 +158,11 @@ def plate(r, cx, face, color, label, m):
     y = face * (ROOF_Y + 0.07)
     r.box("plate", cx, y, PLATE_Z0 + h / 2, w, 0.14, h, m[color])
     r.box("plate_frame", cx, y, PLATE_Z0 + h - 0.05, w, 0.16, 0.1, m["white"])      # 上の縁の白い帯
-    fp, size, xs = {"ETC": (FONT_LATIN, 1.2, 1.0), "一般": (FONT_JA, 1.1, 1.2)}[label]   # xs: 札は斜めに見えて横が縮むので、字を横に伸ばして補う
+    fp, size, xs = {"ETC": (FONT_JA, 1.2, 1.0), "一般": (FONT_JA, 1.1, 1.2)}[label]   # xs: 札は斜めに見えて横が縮むので、字を横に伸ばして補う
     text_mesh(r, "plate_text", label, fp, size, cx, PLATE_Z0 + h / 2, y + face * 0.07, face, 0.06, m["white"], xs)
 
 
-BACK_NAMES = {"island", "island_top", "column_base", "island_hz", "road_arrow", "road_mark"}  # 停留所の作りで車両の下（奥の絵）に描く物。ほかは車両の上（手前の絵）
+BACK_NAMES = {"island", "island_top", "column_base", "island_hz", "road_arrow"}  # 停留所の作りで車両の下（奥の絵）に描く物。ほかは車両の上（手前の絵）
 
 
 def flat_poly(r, name, pts, z, m):
@@ -208,16 +200,11 @@ def bar(r, sx, y, openness, m, length=None):
         r.prism_xz("bar_arm", pts, y - 0.13, y + 0.13, m["red" if i % 2 == 0 else "white"])
 
 
-def build(variant, face, angle, climate, game=False):
+def build(variant, face, angle, climate):
     booth, lanes = VARIANTS[variant]
     m = mat(climate)
     r = Rig(angle)
-    # 地面と道路（ゲームに入れる絵では描かない。道路は way の絵）
-    if not game:
-        r.box("ground", 0, 0, -0.06, 10, 10, 0.1, m["ground"])
-        r.box("road", 0, 0, 0.0, 7.2, 10.4, 0.06, m["asphalt"])
-        for x in (-3.37, 3.37):
-            r.box("edge", x, 0, 0.032, 0.15, 10.4, 0.01, m["line"])
+    # 地面と道路は描かない（道路は way の絵）
     # 島（車線の間）
     ix, iy, ih = ISLAND
     r.box("island", 0, 0, ih / 2, ix * 2, iy * 2, ih, m["concrete"])
@@ -248,9 +235,7 @@ def build(variant, face, angle, climate, game=False):
             r.box("glass_frame", sx * 0.68, 0, ih + 1.7, 0.05, 2.4, 0.06, m["white"])
         for sx in (-1, 1):  # 車線の上の信号灯（緑の矢印・赤の×）
             r.box("lamp", sx * 2.05, 0, ROOF_Z0 - 0.38, 0.5, 0.5, 0.28, m["black"])
-            en = sx if lanes == "opposite" else -face   # 入口側（札の面の側）の y の向き。opposite では車線 sx の入口は y = sx 側
-            if lanes != "opposite":
-                en = face
+            en = sx if lanes == "opposite" else face   # 入口側（札の面の側）の y の向き。opposite では車線 sx の入口は y = sx 側
             r.box("lamp_face", sx * 2.05, en * 0.26, ROOF_Z0 - 0.38, 0.3, 0.03, 0.18, m["lamp_g"])
             r.box("lamp_face", sx * 2.05, -en * 0.26, ROOF_Z0 - 0.38, 0.3, 0.03, 0.18, m["lamp_r"])
         r.box("neck", 0, 0, (ih + 2.1 + ROOF_Z0) / 2, 1.0, 1.4, ROOF_Z0 - ih - 2.1, m["wall"])
@@ -279,8 +264,6 @@ def build(variant, face, angle, climate, game=False):
     return r.objs
 
 
-TOLLGATE_VARIANTS = tuple(VARIANTS)
-
 # layout 0（南北）・1（東西）の札の面と回転。同じ向きの版は、出口（遮断棒の側）が画面の手前になる向きにする（奥だと屋根に隠れる）
 TOLLGATE_LAYOUT_FACES = ((1, 0), (-1, 90))
 
@@ -293,7 +276,7 @@ def tollgate_sheet(sheet, variant, work):
     for si, climate in enumerate(("temperate", "snow")):
         for layout, (face, angle) in enumerate(TOLLGATE_LAYOUT_FACES):
             C.clear_models()
-            obs = build(variant, face, angle, climate, game=True)
+            obs = build(variant, face, angle, climate)
             back = [o for o in obs if o.name.split(".")[0] in BACK_NAMES]
             front = [o for o in obs if o not in back]
             for row, show, tag in ((0, back, "b"), (1, front, "f")):

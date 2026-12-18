@@ -7,7 +7,7 @@
 
 [ADR 0015](0015-ami-scope-back-to-iss.md)（2026-11-26）は、AMI の範囲を iss にある物に戻した。iss に比較対象も土台も無い物は範囲に入れない。
 
-料金所は iss にも、pak128・SIS・日本の pak（pak128.japan）・pak256 にも無い（2026-12-18 に、`toll`・`tollgate`・`tollbooth`・`gate`・`料金`・`ETC` で探した）。唯一 blender-poc の `bpoc_tollbooth`（building 1×1、ブースだけ）がある。ADR 0002・0008 は「移さない」と決めた。
+料金所の物は iss にも、pak128・SIS（標準にコード `tg` はあるが物は無い）・日本の pak（pak128.japan）・pak256 にも無い（2026-12-18 に、`toll`・`tollgate`・`tollbooth`・`gate`・`料金`・`ETC` で探した）。唯一 blender-poc の `bpoc_tollbooth`（building 1×1、ブースだけ）がある。ADR 0002・0008 は「移さない」と決めた。
 
 ## 決定
 
