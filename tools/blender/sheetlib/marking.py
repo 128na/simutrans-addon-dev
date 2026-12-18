@@ -48,6 +48,7 @@ import bpy
 import marking_kinds  # 種類ごとの表（種類の一覧・絵のあるセル・カーソルのセル・雪の絵を持つか）。dat を書く側も同じ表を読む（#352）
 from sheet_rows import MARKING_COLS, MARKING_ROWS, WAY_FRONT_ROW, WAY_FRONT_SNOW_ROWS  # 行数（シートは行を 2 倍にし、雪は MARKING_ROWS 行下）。dat を書く側も同じ定義を読む（#302）
 
+from . import marking_turn as _turn
 from . import sheetlib as _s
 from .cells import ROAD_CY, make_sheet, render_cell
 from .core import H, TILE, apply_slope, clear_models, material, mesh_object, set_anchor
@@ -1098,6 +1099,13 @@ def _center_mark(plan, cx=0.0, cy=0.0):
         plan.seg(p, q)
 
 
+def _center_turn_mark(plan, cx=0.0, cy=0.0):
+    """4 車線どうしの中心の印「右左折の方向」（#850）: (cx, cy) を中心にした、縞入りの菱形と、反時計回りの矢印 4 本。形は marking_turn.py"""
+    f = _turn.figure()
+    for poly in f["frame"] + f["stripes"] + f["arrows"]:
+        plan.poly([(cx + x, cy + y) for x, y in poly])
+
+
 def _tile_v(inbound):
     """4 車線の腕の、入る側（inbound）か出る側のタイルへの横位置のずらし（タイルの中心の V）"""
     return MARKING_W4_LANE if inbound else -MARKING_W4_LANE
@@ -1562,7 +1570,7 @@ def _marking_jobs(kind):
     if kind == "junction4_c":
         # 曲がり（外の角が c）だけ。印は 4 枚が接する角（外の角の反対）に中心を置き、タイルの範囲で切り抜く（4 枚で 1 つの ◇）
         for rc, c in MARKING_CURVES.items():
-            jobs[rc] = ((lambda cc: lambda p: (_center(p, ((cc[0], cc[1]),)), _center_mark(
+            jobs[rc] = ((lambda cc: lambda p: (_center(p, ((cc[0], cc[1]),)), _center_turn_mark(
                 p, *(-(_DIRS[cc[0]][i] + _DIRS[cc[1]][i]) * MARKING_HALF for i in (0, 1)))))(c), None, 0.0, None)
         return jobs
     if kind in ("junction6_in", "junction6_out", "junction6_m"):
