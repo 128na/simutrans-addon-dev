@@ -1,0 +1,25 @@
+"""道路の信号機の見本のシートの入口（#824。見本のための試し描き。本番の render.py には入れていない）。
+
+アドオンのディレクトリで:
+
+    SHEET_ONLY=1 python -X utf8 ../../tools/blender/render_parallel.py --entry blender/refine/traffic_light_sample.py ami_sign_traffic_light
+
+`SHEET_ONLY=1` のとき、シートは work/only/ami_sign_traffic_light.png に出て、src/ は変わらない（描画の並びは tools/blender/sheetlib/trafficlight3d.py）。
+pak に組む・ゲームで撮るのは `ingame/traffic_light_sample.py`。
+"""
+import os
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_BLENDER = os.path.dirname(_HERE)
+sys.path.insert(0, os.path.join(_BLENDER, "..", "..", "..", "tools", "blender"))
+sys.path.insert(0, _BLENDER)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
+
+import sheetlib as R  # noqa: E402
+
+SHEETS = {
+    "ami_sign_traffic_light": lambda: R.trafficlight_sheet(R.sheet_path("ami_sign_traffic_light.png"), R.WORK),
+}
+
+if __name__ == "__main__":
+    R.run_targets(SHEETS, list(SHEETS))

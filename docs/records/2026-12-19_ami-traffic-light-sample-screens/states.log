@@ -1,0 +1,35 @@
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g0_A.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g0_B.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g0_C.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g0_D.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g0_NE.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g0_SW.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g0_A.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g0_B.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g0_C.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g0_D.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g0_NE.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g0_SW.png
+target=1 tag=g0 before=1 after=1 spots=[t_g0_A:22:27 t_g0_B:33:27 t_g0_C:26:37 t_g0_D:35:37 t_g0_NE:46:26 t_g0_SW:58:26 s_g0_A:534:27 s_g0_B:545:27 s_g0_C:538:37 s_g0_D:547:37 s_g0_NE:558:26 s_g0_SW:570:26 ]
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g1_A.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g1_B.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g1_C.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g1_D.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g1_NE.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g1_SW.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g1_A.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g1_B.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g1_C.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g1_D.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g1_NE.png
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g1_SW.png
+target=0 tag=g1 before=0 after=0 spots=[t_g1_A:22:27 t_g1_B:33:27 t_g1_C:26:37 t_g1_D:35:37 t_g1_NE:46:26 t_g1_SW:58:26 s_g1_A:534:27 s_g1_B:545:27 s_g1_C:538:37 s_g1_D:547:37 s_g1_NE:558:26 s_g1_SW:570:26 ]
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g3_C.png
+target=2 tag=g3 before=2 after=2 spots=[t_g3_C:26:37]
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/t_g2_C.png
+target=3 tag=g2 before=3 after=3 spots=[t_g2_C:26:37]
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g3_C.png
+target=2 tag=g3 before=2 after=2 spots=[s_g3_C:538:37]
+[capture] C:/Users/ichik/AppData/Local/Temp/claude/69d9c8f9ee54a34a/f8380e89-cc05-4f0b-a935-267438ef0380/scratchpad/tlshots2/s_g2_C.png
+target=3 tag=g2 before=3 after=0 spots=[s_g2_C:538:37]
+done
