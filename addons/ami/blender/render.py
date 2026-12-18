@@ -1301,7 +1301,7 @@ TURNTABLE_SKIN = {
 SHEETS[catalog.RAIL_TURNTABLE] = lambda: R.turntable_sheet(catalog.RAIL_TURNTABLE, datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
                                                            skin=TURNTABLE_SKIN)
 
-# 道路標識（#122）: 標識ごとに 1 枚。柱を描き、板の 2D の絵を押す（sheetlib の roadsign.py）
+# 道路標識（#122）: 標識ごとに 1 枚。柱と板を立体で描く（sheetlib の roadsign.py・roadsign3d.py。#692）
 for _n, _k in catalog.ROADSIGNS.items():
     SHEETS[_n] = (lambda n, k: lambda: R.roadsign_sheet(R.sheet_path(n + ".png"), k, R.WORK))(_n, _k)
 
