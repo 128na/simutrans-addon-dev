@@ -253,7 +253,7 @@ def run_group(nut, names):
             code = strip(tool) + "\n" + DUMP + f"local r = work(player_x(0), coord3d({bx}, {by}, {c.get('bz', 0)}), {c['keys']});\nreturn (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({bx - R}, {by - R}, {2 * R + 1}, {2 * R + 1}, {hh});"
             got = mcp(code)
             head, _, got_dump = got.partition("\n")
-            gmap = {pos: v for pos, v in parse(got_dump).items() if v != ("-", "-")}
+            gmap = {pos: v for pos, v in parse(got_dump).items() if v != ("-", "-")} if head == "ok" else {}
             click = (R, R)
             bad = compare({p: v for p, v in parse(ref).items()}, gmap, click, c["click"], c.get("rot", 0)) if head == "ok" else []
             same = head == "ok" and not bad
