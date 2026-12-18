@@ -8,6 +8,7 @@
 //   橋: 平地の (1)-(7) に架け、(1) の端のタイルの橋の名前を読む
 //   車庫（building の depot）: 同じ waytype の運び手の way を (0)-(5) に敷き、(0) に建てる。(0) の車庫の名前を読む
 //   操車場・料金所（building の stop）: waytype の運び手（CARRIER。操車場は在来線、料金所は一般道路）を (0)-(5) に敷き、(2) に建てる。(2) の建物の名前を読む
+//   付属の建物（building の extension。滑走路の端の建物）: 運び手の way（air は大型の誘導路）を (0,0)-(0,2) に敷き、行き止まりの (0,2) に空港の停留所、東隣の (1,0) に向き 0 で建てる（3×4 升が ROW 4 に収まる）。(1,0) の建物の名前を読む
 //   名所の建物（building の cur。盛土の建物）: 平地の (0) に公共事業者で建てる。(0) の建物の名前を読む
 //   道路標識: 一般道路を (0)-(5) に敷き、(2) に置く。(2) の標識の名前を読む
 //   トンネル: 別の列（原点 (OX + TUNNEL_DX, OY)。TUNNEL_ROW タイルずつ南へ）で、(3)-(5) を 2 段上げて両端を 2 段の坂にし、(2) から掘る。(2) の坑口のトンネルの名前を読む
@@ -20,7 +21,7 @@ local TUNNEL_DX = 40, TUNNEL_ROW = 8;
 local UNDERGROUND = {};  // 地下の way の名前 → 中に敷くトンネルの名前（beta_check.sh が catalog.UNDERGROUND_WAYS に書き換える。#477）
 local ELEV_UP = 2;  // 高架の床の高さ（段。pak128 の既定）
 // dat の waytype を足したら、下の CARRIER・DEPOT_OBJ・WT にも足す（足し忘れは check_beta.py が CI で落とす）
-local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_track = "ami_tram", monorail_track = "ami_monorail_straddle", water = "ami_sidewalk", maglev_track = "ami_maglev_guideway_single", narrowgauge_track = "ami_narrow_ballast"};
+local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_track = "ami_tram", monorail_track = "ami_monorail_straddle", water = "ami_sidewalk", maglev_track = "ami_maglev_guideway_single", narrowgauge_track = "ami_narrow_ballast", air = "ami_taxiway_large"};
 local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail, water = mo_depot_water, maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge};
 // CARRIER の代わりの運び手 [waytype, way-object の名前に含む語, 運び手の way]。歩道の壁・柵は歩道（water の way）、懸垂式の電化は懸垂式の way、
 // チューブの覆いはチューブ式の way に重ねる。check_beta.py もこの表を読むので 1 行で書く
@@ -121,6 +122,23 @@ function check_stop(n, wt, x, y) {
   return got == n ? null : "tile has " + got;
 }
 
+// 駅の付属の建物（building の extension。滑走路の端の建物 #831）: 運び手の way（air は大型の誘導路）を (0,0)-(0,2) に敷き、行き止まりの (0,2) に空港の停留所
+// （pak128 の AirStop_AirportBlg。付属の建物は自分の駅の隣にしか建たない）を建て、その東隣 (1,0) に向き 0（南。ribi 4）で建てる。(1,0) の建物の名前を読む
+function check_extension(n, wt, x, y) {
+  local d = building_desc_x(n);
+  if (!d.is_valid()) return "desc missing";
+  local stop = building_desc_x("AirStop_AirportBlg");
+  if (!stop.is_valid()) return "AirStop_AirportBlg missing";
+  local e = err(command_x.build_way(pl, c(x, y), c(x, y + 2), way_desc_x(CARRIER[wt]), true));
+  if (e != null) return "build_way: " + e;
+  e = err(command_x.build_station(pl, c(x, y + 2), stop));
+  if (e != null) return "build_station: " + e;
+  e = err(command_x.build_station(pl, c(x + 1, y), d, 4));
+  if (e != null) return "build_station(extension): " + e;
+  local got = name_of(at(x + 1, y).find_object(mo_building));
+  return got == n ? null : "tile has " + got;
+}
+
 // 名所の建物（盛土の建物。#372）: 道具の引数は "1"（気候を見ない）+ 向き（0）+ 名前。平地の (0) に建て、(0) の建物の名前を読む
 function check_cur(n, x, y) {
   local e = err(command_x(tool_build_house).work(pub, c(x, y), "10" + n));
@@ -184,6 +202,7 @@ foreach (it in ITEMS) {
       else if (obj == "crossing") r = check_crossing(n, ox, y);
       else if (obj == "building" && it[4] == "depot") r = check_depot(n, wt, ox, y);
       else if (obj == "building" && it[4] == "stop") r = check_stop(n, wt, ox, y);
+      else if (obj == "building" && it[4] == "extension") r = check_extension(n, wt, ox, y);
       else if (obj == "building" && it[4] == "cur") r = check_cur(n, ox, y);
       else if (obj == "roadsign") r = check_sign(n, ox, y);
       else r = "unknown obj " + obj + " " + it[4];

@@ -22,7 +22,6 @@
 | `ami_runway_shoulder_ew_s` | `air`・0 | 同（東西の滑走路の南側） | 20 |
 | `ami_runway_shoulder_ns_w` | `air`・0 | 同（南北の滑走路の西側） | 20 |
 | `ami_runway_shoulder_ns_e` | `air`・0 | 同（南北の滑走路の東側） | 20 |
-
 | `ami_runway_overrun` | `building`・`type=extension`・`waytype=air` | 滑走路の端の飾り（3×4 升）。過走帯の舗装・路肩・黄色の山形・赤い末端の灯・進入灯の列の始め。置く向き 4 通り（#831） | — |
 | `ami_runway_approach_lights` | 同 | 進入灯（1×4 升）。過走帯の先へ続けて置く。柱・横木・灯の立体（#831） | — |
 
