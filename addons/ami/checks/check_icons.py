@@ -54,6 +54,8 @@ CURSOR_OFFSET_ALLOW = {
     "ami_embankment_back": "同上",
     "ami_embankment_front_closed": "通常の物と同じ（#800）",
     "ami_embankment_back_closed": "同上",
+    "ami_embankment_front_pyramid": "通常の物と同じ（#853）",
+    "ami_embankment_back_pyramid": "同上",
 }
 
 # 意図して共有するもの: 名前が <物><SHARE_SUFFIX> の物は、<物> と同じキーで同じセルを指してよい
@@ -70,6 +72,8 @@ BG_BORROW = {
     "ami_embankment_back": "tram_track",  # 同上
     "ami_embankment_front_closed": "tram_track",  # 閉じた斜め用の版（#800）も通常の物と同じ
     "ami_embankment_back_closed": "tram_track",  # 同上
+    "ami_embankment_front_pyramid": "tram_track",  # 角を四角錐にした版（#853）も通常の物と同じ
+    "ami_embankment_back_pyramid": "tram_track",  # 同上
     "ami_pier_road": "road",  # 道路の下に立てる橋脚なので道路の色（#25）
     "ami_pier_road_elev": "road",  # 高架属性の橋脚（#661）は waytype が track だが、道路の高架を支える物なので道路の色（線路用の版は track のまま）
     "ami_rail_turntable": "track",  # 転車台は iss と同じく road の way だが、線路につなぐ物なので線路の色（#314）

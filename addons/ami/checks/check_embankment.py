@@ -301,19 +301,22 @@ def check_diagonals(o, side, src, sheets, cache, errors):
     return checked
 
 CLOSED_SUFFIX = "_closed"   # 閉じた斜め用の版の名前の接尾辞（blender/catalog.py の CLOSED_SUFFIX。ADR 0024）
+PYRAMID_SUFFIX = "_pyramid"   # 角を四角錐にした版の名前の接尾辞（blender/catalog.py の PYRAMID_SUFFIX。#853）
+VARIANT_SUFFIXES = (CLOSED_SUFFIX, PYRAMID_SUFFIX)
 
 
-def check_closed(closed, normal, side):
-    """閉じた斜め用の版（#800）の dat を、通常の物と比べる。曲がり（image[sw] などの 4 キー）は版の小さなシートの同じ行・列を指し、
-    ほかのキー（アイコン・カーソルは版自身のシートなので除く）は通常の物と一字一句同じ。曲がりの絵そのもの（平らな面を作らない）の形は、ここでは見ない"""
+def check_closed(closed, normal, side, suffix=CLOSED_SUFFIX):
+    """閉じた斜め用の版（#800）と角を四角錐にした版（#853）の dat を、通常の物と比べる。曲がり（image[sw] などの 4 キー）は版の小さなシートの
+    同じ行・列を指し、ほかのキー（アイコン・カーソルは版自身のシートなので除く）は通常の物と一字一句同じ。曲がりの絵そのもの
+    （平らな面を作らない・四角錐）の形は、ここでは見ない。斜めの絵（diagonal[…]）は、閉じた斜め用の版は持たず、四角錐の版は通常の物と同じものを持つ"""
     errors = []
     ck, nk = closed["keys"], normal["keys"]
-    own = f"ami_embankment_{side}{CLOSED_SUFFIX}"
+    own = f"ami_embankment_{side}{suffix}"
     curves = {f"image{idx}[{season}]" for idx in ("[sw]", "[nw]", "[ne]", "[se]") for season in (0, 1)}
     for key in sorted(set(nk) | set(ck)):
         if key in ("name", "icon", "cursor"):   # 版は自分のシートのアイコン・カーソルを持つ
             continue
-        if key.startswith("diagonal["):   # 斜めの絵（#801）は通常の物だけが持つ。版が持つと、閉じた斜めの中心が曲がりの絵でなくなる
+        if key.startswith("diagonal[") and suffix == CLOSED_SUFFIX:   # 斜めの絵（#801）は通常の物だけが持つ。版が持つと、閉じた斜めの中心が曲がりの絵でなくなる
             if key in ck:
                 errors.append(f"{own}: {key} がある（閉じた斜め用の版は斜めの絵を持たない。#801）")
             continue
@@ -332,14 +335,15 @@ def main(src):
     # way だけを見る（盛土の建物の版 ami_embankment_building* は type=cur の building で、別の作り。#372）
     objs = {o["name"]: o for o in read_dats(src) if o["name"].startswith("ami_embankment_") and o["obj"] == "way"}
     for name in objs:
-        if name.endswith(CLOSED_SUFFIX):   # 閉じた斜め用の版（#800）は、下で通常の物と比べる
+        if name.endswith(VARIANT_SUFFIXES):   # 閉じた斜め用の版（#800）・四角錐の版（#853）は、下で通常の物と比べる
             continue
         if name.rsplit("_", 1)[1] not in SIDES:
             errors.append(f"{name}: 版の名前が {'・'.join(SIDES)} のどれでもない")
     for side in SIDES:
-        closed = objs.get(f"ami_embankment_{side}{CLOSED_SUFFIX}")
-        if closed is not None and f"ami_embankment_{side}" in objs:
-            errors += check_closed(closed, objs[f"ami_embankment_{side}"], side)
+        for suffix in VARIANT_SUFFIXES:
+            variant = objs.get(f"ami_embankment_{side}{suffix}")
+            if variant is not None and f"ami_embankment_{side}" in objs:
+                errors += check_closed(variant, objs[f"ami_embankment_{side}"], side, suffix)
         o = objs.get(f"ami_embankment_{side}")
         if o is None:
             errors.append(f"ami_embankment_{side} の dat が無い")

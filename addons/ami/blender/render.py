@@ -1282,6 +1282,10 @@ for _name, _side in catalog.EMBANKMENTS.items():
 for _name, _base in catalog.EMBANKMENTS_CLOSED.items():
     SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
                                                              snow_skin=_emb_skin("snow"), closed=True))(_name, catalog.EMBANKMENTS[_base])
+# 角を四角錐にした版（#853）: 曲がりのセルだけを四角錐の形で描く小さなシート
+for _name, _base in catalog.EMBANKMENTS_PYRAMID.items():
+    SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
+                                                             snow_skin=_emb_skin("snow"), pyramid=True))(_name, catalog.EMBANKMENTS[_base])
 
 # 盛土の建物の版（#372）: 盛土の way と同じ楔と法枠の材質（sheetlib の embankment_building_sheet）
 # 高さ 0 の面は描かず（地面が見える）、隣との境で面を少し外へ延ばす（境の線を消す。持ち分の外は切られる。#373）

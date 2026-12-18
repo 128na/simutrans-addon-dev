@@ -523,21 +523,24 @@ EMBANKMENT_CURVES = {"[sw]": (2, 0), "[nw]": (2, 1), "[ne]": (2, 2), "[se]": (2,
 EMBANKMENT_DIAGONALS = {"[sw]": (2, 5), "[nw]": (2, 7), "[ne]": (2, 6), "[se]": (2, 8)}
 
 
-def embankment_dat_text(name, sheet, curve_sheet=None):
+def embankment_dat_text(name, sheet, curve_sheet=None, diagonal=None):
     """盛土の way の dat。セルは橋脚のシートと同じ並び（曲がりは EMBANKMENT_CURVES、分岐の絵は T字・十字のセル）。
     雪の絵（[1]）は EMBANKMENT_SNOW_ROWS 下の行。
     curve_sheet を渡すと閉じた斜め用の版（#800）: 曲がりのセルだけ curve_sheet（平らな面の無い絵の小さなシート）を指し、
     ほかのセルは sheet（通常の物のシート。別のシートのセルも dat から名前で引ける）を指す。アイコン・カーソルは版自身のシートの
-    行 0 の列 0・1（icons.py が書く。通常の物のシートのセルを共有すると、icons.py が通常の物のアイコンを描き替える）"""
+    行 0 の列 0・1（icons.py が書く。通常の物のシートのセルを共有すると、icons.py が通常の物のアイコンを描き替える）。
+    diagonal は斜めの絵（#801・#852）のキーを書くか（既定は curve_sheet が無いときだけ）。角を四角錐にした版（#853）は True で、
+    斜めの絵は通常の物のシートの名前で指す（斜めの階段は通常の物と同じ形）"""
     v = EMBANKMENT_VALUES
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
-    what = "閉じた斜めの形に敷く用の（曲がりの平らな面を描かない）" if curve_sheet else ""
+    what = "閉じた斜めの形に敷く用の（曲がりの平らな面を描かない）" if curve_sheet and not diagonal else "角を四角錐にした（曲がりだけ別の形の）" if curve_sheet else ""
+    diagonal = (not curve_sheet) if diagonal is None else diagonal
     out = _head(f"# AMI: {name}（CC BY 4.0）。高架の脇の地面に敷く{what}盛土（法面）の way。シートは blender/render.py が描く", "way", name, v["intro_year"],
                 after=[*_way_values(v), "system_type=1", f"icon=> {curve_sheet or sheet}.0.0", f"cursor={curve_sheet or sheet}.0.1,{OFFSET}"])
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
             if key == "diagonal":
-                if curve_sheet or idx not in EMBANKMENT_DIAGONALS:
+                if not diagonal or idx not in EMBANKMENT_DIAGONALS:
                     continue
                 row, col = EMBANKMENT_DIAGONALS[idx]
             src = sheet
@@ -1101,6 +1104,8 @@ def write_all():
         put(name, embankment_dat_text(name, name))
     for name, base in catalog.EMBANKMENTS_CLOSED.items():
         put(name, embankment_dat_text(name, base, curve_sheet=name))
+    for name, base in catalog.EMBANKMENTS_PYRAMID.items():   # 角を四角錐にした版（#853）。斜めの絵は通常の物と同じ
+        put(name, embankment_dat_text(name, base, curve_sheet=name, diagonal=True))
     for name, kind in catalog.MARKINGS.items():
         put(name, marking_dat_text(name, kind))
     for name in catalog.EMBANKMENT_BUILDINGS:
