@@ -334,7 +334,14 @@ def _hedge_edge(side, sides, _mat, slope):
     cx, cy = (mid, across) if along_x else (across, mid)
     sx, sy = (length, HEDGE_W) if along_x else (HEDGE_W, length)
     obs = _veg.hedge_parts(cx, cy, z0, sx, sy, HEDGE_H, detail=3)
-    obs += _veg.shadow_strip(cx + HEDGE_SHADOW[0], cy + HEDGE_SHADOW[1], z0, sx, sy)
+    # 影: 帯を HEDGE_SHADOW だけずらすと、帯に沿う向きのずれの分だけ、タイルの端に影の無い所ができる（隣のタイルの帯の影が落ちる所）。
+    # ずらす前の帯の範囲まで届くように、帯に沿う向きに伸ばす
+    dx, dy = HEDGE_SHADOW
+    da, dp = (dx, dy) if along_x else (dy, dx)  # 帯に沿う向きのずれ・帯に直角のずれ
+    lo, hi = min(t0, t0 + da), max(t1, t1 + da)
+    smid, slen = (lo + hi) / 2, hi - lo
+    scx, scy = (smid, across + dp) if along_x else (across + dp, smid)
+    obs += _veg.shadow_strip(scx, scy, z0, *((slen, HEDGE_W) if along_x else (HEDGE_W, slen)))
     if slope:
         for ob in obs:
             apply_slope(ob, slope)

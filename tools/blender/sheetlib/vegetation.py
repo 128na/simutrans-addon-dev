@@ -193,7 +193,7 @@ def shadow_parts(cx, cy, z0, rx, ry, dx=1.0, dy=0.0):
 
 
 # 影の色: 市松にせず、地面（草・雪・歩道の灰色・路面）のどれに乗っても無理の無い暗い灰緑の 1 色（半透明の絵は pak に入らないので、地面の色を知らずに乗せる）
-SHADOW_RGB = (0.05, 0.058, 0.05)
+SHADOW_RGB = (0.016, 0.019, 0.017)
 
 
 def _shadow_mat():
@@ -316,11 +316,12 @@ def planter_geo(path, s, k):
     for i, (p, ang) in enumerate(along(path, PLANTER_STEP, PLANTER_STEP / 2)):
         n = normal(ang)
         c = Vector((p.x, p.y, 0)) + n * uc
+        # 影は、ずらした先がタイルの中なら置く（隣のタイルの帯の影が、辺を越えてこのタイルへ落ちる分も、このタイルで作る）
+        if _usable(c.x + dx, c.y + dy):
+            out["shadow"].append(box(c.x + dx, c.y + dy, 0.03, PLANTER_STEP + 0.02, PLANTER_HEDGE_W * 1.1, 0.04, rot=ang))
         if not _usable(c.x, c.y):
             continue
         out["soil"].append(box(c.x, c.y, 0.04, PLANTER_STEP + 0.02, PLANTER_HEDGE_W, 0.08, rot=ang))
-        if _usable(c.x + dx, c.y + dy):
-            out["shadow"].append(box(c.x + dx, c.y + dy, 0.03, PLANTER_STEP + 0.02, PLANTER_HEDGE_W * 1.1, 0.04, rot=ang))
         for row in range(2):  # 2 列 × 下の暗い房と上の明るい房
             rnd = random.Random(1000 + (i % PLANTER_PERIOD_HEDGE) * 7 + row)
             lat = uc + (row - 0.5) * hw * 0.8 + rnd.uniform(-0.05, 0.05)
