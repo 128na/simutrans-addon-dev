@@ -28,11 +28,14 @@ VARIANTS = {
 }
 
 ROOF_Y = 1.7      # 屋根の奥行きの半分
-ROOF_X = 4.7      # 屋根の横の半分（タイルの半分 5 の内側）
-ROOF_Z0, ROOF_Z1 = 5.0, 5.45
+ROOF_X = 4.4      # 屋根の横の半分（タイルの半分 5 の内側）
+ROOF_Z0, ROOF_Z1 = 3.7, 4.05   # 屋根の上面は高さ 4.05（= 32px。箱積みの箱 1 段の高さ。#690）
 ISLAND = (0.8, 2.4, 0.3)   # 島の半幅・半長・高さ
-PLATE = (2.3, 1.35)        # 札の幅・高さ
-PLATE_Z0 = 3.75
+PLATE = (2.3, 1.2)        # 札の幅・高さ
+PLATE_Z0 = 2.7
+BAR_Y = 2.1       # 遮断棒の根元の、島の中心からの距離（島の端の手前）
+BAR_Z = 1.15      # 棒の高さ（閉じたとき）
+BAR_LEN = 2.4    # 棒の長さ（島の縁から道路の縁の手前まで）
 
 
 def mat(climate):
@@ -52,6 +55,12 @@ def mat(climate):
         "blue": M("tg_blue", (0.015, 0.07, 0.42), 0.5),
         "white": M("tg_white", (0.85, 0.85, 0.85), 0.5),
         "antenna": M("tg_antenna", (0.20, 0.21, 0.23), 0.5),
+        "red": M("tg_red", (0.55, 0.03, 0.03), 0.5),
+        "yellow": M("tg_yellow", (0.75, 0.58, 0.04), 0.6),
+        "black": M("tg_black", (0.03, 0.03, 0.035), 0.7),
+        "paint": M("tg_paint", (0.72, 0.72, 0.70), 0.7),
+        "lamp_g": M("tg_lamp_g", (0.02, 0.55, 0.12), 0.3),
+        "lamp_r": M("tg_lamp_r", (0.65, 0.03, 0.03), 0.3),
     }
 
 
@@ -101,7 +110,41 @@ def plate(r, cx, face, color, m):
     arrow(r, cx, PLATE_Z0, PLATE_Z0 + h, y + face * 0.07, 0.04, face, m["white"])
 
 
-BACK_NAMES = {"island", "island_top", "column_base"}  # 停留所の作りで車両の下（奥の絵）に描く物。ほかは車両の上（手前の絵）
+BACK_NAMES = {"island", "island_top", "column_base", "island_hz", "road_arrow", "road_mark"}  # 停留所の作りで車両の下（奥の絵）に描く物。ほかは車両の上（手前の絵）
+
+
+def flat_poly(r, name, pts, z, m):
+    """路面に貼る平らな凸多角形（pts は (x, y)）"""
+    n = len(pts)
+    verts = [r._p(x, y, z) for x, y in pts]
+    ob = C.mesh_object(name, verts, [tuple(range(n))], m)
+    r.objs.append(ob)
+    return ob
+
+
+def road_arrow(r, cx, cy, d, m):
+    """路面の矢印。d が +1 なら +y へ、-1 なら -y へ向く"""
+    flat_poly(r, "road_arrow", [(cx - 0.26, cy - d * 1.2), (cx + 0.26, cy - d * 1.2), (cx + 0.26, cy + d * 0.2), (cx - 0.26, cy + d * 0.2)], 0.075, m["paint"])
+    flat_poly(r, "road_arrow", [(cx - 0.8, cy + d * 0.2), (cx + 0.8, cy + d * 0.2), (cx, cy + d * 1.4)], 0.075, m["paint"])
+
+
+def bar(r, sx, y, openness, m):
+    """遮断棒。根元の柱は島の縁（x = sx * 0.55）、棒は sx 側の車線の上へ伸びる。openness は 0（閉じる・水平）〜90 度（立てる）。赤白の縞"""
+    ih = ISLAND[2]
+    r.box("bar_post", sx * 0.55, y, ih + 0.55, 0.42, 0.42, 1.1, m["white"])
+    r.box("bar_box", sx * 0.55, y, ih + 1.2, 0.5, 0.5, 0.2, m["red"])
+    th = math.radians(openness)
+    dx, dz = sx * math.cos(th), math.sin(th)
+    nx, nz = -dz * sx, dx * sx   # 棒に垂直な向き（x-z 面内）
+    hx, hz = sx * 0.75, BAR_Z
+    segs = 8
+    for i in range(segs):
+        t0, t1 = BAR_LEN * i / segs, BAR_LEN * (i + 1) / segs
+        h = 0.13
+        pts = []
+        for t, k in ((t0, -1), (t1, -1), (t1, 1), (t0, 1)):
+            pts.append((hx + dx * t + nx * h * k, hz + dz * t + nz * h * k))
+        r.prism_xz("bar_arm", pts, y - 0.13, y + 0.13, m["red" if i % 2 == 0 else "white"])
 
 
 def build(variant, face, angle, climate, game=False):
@@ -118,20 +161,40 @@ def build(variant, face, angle, climate, game=False):
     ix, iy, ih = ISLAND
     r.box("island", 0, 0, ih / 2, ix * 2, iy * 2, ih, m["concrete"])
     r.box("island_top", 0, 0, ih + 0.005, ix * 2 - 0.3, iy * 2 - 0.3, 0.02, m["island_top"])
+    for i, yy in enumerate((2.1, 1.8)):   # 島の端の縞（黄・黒）
+        for sy in (-1, 1):
+            r.box("island_hz", 0, sy * yy, ih + 0.012, ix * 2 - 0.3, 0.3, 0.024, m["yellow" if i == 0 else "black"])
+    # 路面の矢印（車線の入口側）
+    for sx in (-1, 1):
+        # 左の車線（x<0）は +y へ向かう（-y 側から来る）。右の車線は -y へ
+        d = -sx if lanes == "opposite" else -face
+        road_arrow(r, sx * 2.05, -d * 3.6, d, m)
     # 屋根
     r.box("roof", 0, 0, (ROOF_Z0 + ROOF_Z1) / 2, ROOF_X * 2, ROOF_Y * 2, ROOF_Z1 - ROOF_Z0, m["roof"])
     r.box("roof_rim", 0, 0, ROOF_Z0 - 0.12, ROOF_X * 2, ROOF_Y * 2 - 0.2, 0.24, m["roof_edge"])
     if booth == "staffed":
-        r.box("booth", 0, 0, ih + 1.15, 1.3, 3.0, 2.3, m["wall"])
-        r.box("booth_roof", 0, 0, ih + 2.35, 1.7, 3.4, 0.14, m["roof_edge"])
+        r.box("booth", 0, 0, ih + 1.0, 1.3, 3.0, 2.0, m["wall"])
+        r.box("booth_roof", 0, 0, ih + 2.1, 1.8, 3.4, 0.16, m["roof_edge"])
+        r.box("booth_sill", 0, 0, ih + 0.75, 1.42, 2.6, 0.08, m["white"])
         for sx in (-1, 1):
-            r.box("glass", sx * 0.66, 0, ih + 1.35, 0.06, 2.3, 0.85, m["glass"])
-        r.box("neck", 0, 0, (ih + 2.4 + ROOF_Z0) / 2, 1.0, 1.4, ROOF_Z0 - ih - 2.4, m["wall"])
+            r.box("glass", sx * 0.66, 0, ih + 1.3, 0.06, 2.3, 0.8, m["glass"])
+            r.box("glass_frame", sx * 0.68, 0, ih + 1.7, 0.05, 2.4, 0.06, m["white"])
+        for sx in (-1, 1):  # 車線の上の信号灯（緑の矢印・赤の×）
+            r.box("lamp", sx * 2.05, 0, ROOF_Z0 - 0.38, 0.5, 0.5, 0.28, m["black"])
+            r.box("lamp_face", sx * 2.05, -0.26, ROOF_Z0 - 0.38, 0.3, 0.03, 0.18, m["lamp_g"])
+            r.box("lamp_face", sx * 2.05, 0.26, ROOF_Z0 - 0.38, 0.3, 0.03, 0.18, m["lamp_r"])
+        r.box("neck", 0, 0, (ih + 2.1 + ROOF_Z0) / 2, 1.0, 1.4, ROOF_Z0 - ih - 2.1, m["wall"])
     else:
-        r.box("column", 0, 0, (ih + ROOF_Z0) / 2, 0.8, 0.8, ROOF_Z0 - ih, m["wall"])
-        r.box("column_base", 0, 0, ih + 0.5, 1.1, 1.1, 1.0, m["concrete"])
+        r.box("column", 0, 0, (ih + ROOF_Z0) / 2, 1.0, 1.0, ROOF_Z0 - ih, m["wall"])
+        r.box("column_base", 0, 0, ih + 0.4, 1.4, 1.4, 0.8, m["concrete"])
         for sx in (-1, 1):  # ETC のアンテナ（屋根の下、車線の上）
             r.box("antenna", sx * 2.0, 0, ROOF_Z0 - 0.45, 0.9, 0.6, 0.32, m["antenna"])
+    if lanes == "opposite":
+        for sx in (-1, 1):
+            bar(r, sx, sx * BAR_Y, 40 if booth == "etc" else 0, m)
+    else:
+        for sx in (-1, 1):
+            bar(r, sx, face * BAR_Y, 40 if booth == "etc" else 0, m)
     color = "green" if booth == "staffed" else "blue"
     if lanes == "opposite":  # 左の車線は -y の面、右の車線は +y の面（それぞれ、その車線へ来る車に向く）
         plate(r, -2.05, -1, color, m)
