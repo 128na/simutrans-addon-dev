@@ -13,6 +13,9 @@ import os
 import shutil
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from auto_rules import RULES  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADDON = os.path.dirname(HERE)
 
@@ -75,6 +78,36 @@ TOOLS += [
 ]
 
 
+# 道路に合わせて景観を選ぶツール（#819）。景観の名前 → 景観の部分と定数は TOOLS の同じ名前（ami_place_<名前>）のもの
+AUTO = dict(name="ami_place_auto", ids=["ra", "x2", "x4", "x4s", "x42", "x6", "t2", "t42", "t24", "t44", "t66", "t64", "t46"],
+            title="AMI 景観を道路に合わせて置く（Shift で 4 車線の十字の中心をスクランブルに）",
+            tip="既にある道路の上をクリックすると、つながる道路の幅と腕の向きを読み、交差点・T 字路・ラウンドアバウトのうち合う景観の路面表示を置く。"
+                "道路は敷かない・足さない・敷き直さない。判別できない形・絵が無い組・腕が短いときは、何も置かずに理由（座標つき）を返す。Shift で 4 車線の十字の中心がスクランブルになる")
+
+
+def auto_text(trim):
+    lib = open(os.path.join(HERE, "lib.nut"), encoding="utf-8").read().replace("ami_T <- 3;", f"ami_T <- {trim};")
+    by_name = {t["name"][len("ami_place_"):]: t for t in TOOLS}
+    by_name["ra"] = by_name["roundabout"]
+    out = [f"// {AUTO['title']}（AMI。#819）。{AUTO['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/ の lib.nut・auto.nut・auto_rules.py・scenes/*.nut を直す\n", lib, "ami_opt <- {};\n"]
+    done = set()
+    for i in AUTO["ids"]:
+        sc = by_name[i]["scene"]
+        if sc in done:
+            continue
+        done.add(sc)
+        src = open(os.path.join(HERE, "scenes", sc + ".nut"), encoding="utf-8").read()
+        assert "function ami_scene(" in src
+        out.append(src.replace("function ami_scene(", f"function ami_scene_{sc}(", 1))
+    auto = open(os.path.join(HERE, "auto.nut"), encoding="utf-8").read()
+    out.append(auto)
+    scn = ", ".join(f"{i} = [ami_scene_{by_name[i]['scene']}, {{{', '.join(f'{k} = {v}' for k, v in by_name[i]['opts'].items())}}}]" for i in AUTO["ids"])
+    out.append(f"ami_scn <- {{{scn}}};\n")
+    rules = ", ".join(f'"{k}" : ["{v[0]}", {v[1]}, {v[2]}, {v[3]}]' for k, v in RULES.items())
+    out.append(f"ami_rules <- {{{rules}}};\n")
+    return "".join(out)
+
+
 def area_of(t, trim):
     """カーソルの枠（面積 area と、クリックしたタイルの枠の中の位置 offset）"""
     x0, x1, y0, y1 = t["bbox"](trim)
@@ -115,7 +148,13 @@ def main():
             f.write(tool_text(t, trim))
         with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
             f.write(desc_text(t, trim))
-    print(f"[script_tools] {len(TOOLS)} 個を {args.out} に書いた（trim={args.trim}）")
+    d = os.path.join(args.out, AUTO["name"])
+    os.makedirs(d)
+    with open(os.path.join(d, "tool.nut"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(auto_text(args.trim))
+    with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"title={AUTO['title']}\ntooltip={AUTO['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
+    print(f"[script_tools] {len(TOOLS) + 1} 個を {args.out} に書いた（trim={args.trim}）")
 
 
 if __name__ == "__main__":
