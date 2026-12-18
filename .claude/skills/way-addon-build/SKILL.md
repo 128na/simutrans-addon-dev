@@ -88,10 +88,14 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 | `build.py` の `KINDS`（新しい名前の頭）、`lineup.py` の `kind_label`（新しい obj） | `lineup.py --check` |
 | `release.py` は `build.KINDS` を引く。配る時の `--paks` の並べ忘れ | `release.py`（`check.sh`） |
 | `release/readme.txt` の pak の行 | `release.py --check`（`check.sh`） |
+| 意図して空にしたセルの控え `checks/check_cells.allow.txt`（`check_cells.py` が「空のセルを指す」で落ちたら、描き忘れ・dat のセルのずれでないと確かめてから `python -X utf8 checks/check_cells.py --update` で書き直し、差分を読む） | `check_cells.py`（`check.sh`） |
+| アイコンの字: `blender/icon_font.bdf` に無い字（例: 「空」）は、`m+10r.bdf` から写して足す（手順は `docs/objects/icons.md` の「字を足す」） | `check_icon_cards.py`（`icons.py` も「字が無い」で止まる） |
+| 付属の建物（`type=extension`）の `ingame/beta_check.nut` の敷き方: extension は自分の駅（halt）の隣にしか建たない。空港の停留所を行き止まりに置く（無いと「No terminal station here!」）。見本の nut と `beta_check.nut` の両方に要る | `check_beta.py`（`check.sh` の後半で初めて落ちる。#831） |
 | 新しい種類の物（scenario が列挙していない obj・建物の type）: `tools/ci/pak_names_scenario/scenario.nut` | `tools/ci/check_pak_load.py`（手元の Windows では飛ばすことがある） |
 
 手で見るもの（忘れても止まらない）:
 
+- `ingame/catalog.py` の `REUSE` の区画（見本の nut を流す枠。1 区画は 100×90 マス）が、ほかの区画・帯と重ならないか。足した区画の x・y を、同じ y の並びの前後の区画と見比べる（#837 で `check.sh` が見るようになるまでは目視。マージ後はこの行を消し、上の表に移す）
 - `release/readme.txt` の行の中の説明の文（pak の行そのものは上の表の `release.py --check` が止める）
 - 物ごとの文書 `docs/objects/<種類>.md`。新しい文書なら README の「物ごとの作り」の表に 1 行
 - README の名前の表（新しい名前の形のとき）
