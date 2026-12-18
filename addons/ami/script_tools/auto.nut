@@ -1,10 +1,11 @@
 // ---- 道路に合わせて景観を選ぶ部分（script_tools/auto.nut。#819。build_tools.py が lib.nut・景観・規則の表と合わせて tool.nut にする）----
-// クリックした道路から、同じ高さの道路のタイルを 4 近傍でたどり（半径 ami_R）、帯の幅・腕の有無から景観の種類・向き・基準のタイルを決める。
+// クリックした道路から、同じ高さの道路のタイルを 4 近傍でたどり（半径 ami_R）、クリックの近く（ami_NEAR）の交差点・T 字路の中心（1〜3 タイル幅の四角。腕は辺の隣が全部道路か全部道路でない。斜めの角は道路でない）を探して、景観の種類・向き・基準のタイルを決める。
+// 高速道路の分岐・合流は、3 本並んだ帯の形から決める。
 // 判別できない・絵が無い・道路が足りないときは、何も置かずに理由（座標つき）を返す。道路は敷かない・足さない・敷き直さない。
-ami_R <- 20;
+ami_R <- 22;
+ami_NEAR <- 10;  // クリックから、交差点の中心を探す範囲（タイル）
 ami_roadset <- {};
 ami_roadlist <- [];
-ami_edge <- null;   // 調べる範囲の端に届いた道路のタイル（あれば断る）
 function ami_roadat(x, y) {
   local t = ami_elev ? tile_x(x, y, ami_z) : square_x(x, y).get_ground_tile();
   if (!t.is_valid()) return null;
@@ -26,7 +27,6 @@ function ami_scan(px, py) {
   ami_roadset = {};
   ami_roadlist = [[px, py]];
   ami_roadset[ami_k(px, py)] <- 1;
-  ami_edge = null;
   local n = 0;
   local dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   while (n < ami_roadlist.len()) {
@@ -38,7 +38,6 @@ function ami_scan(px, py) {
       if (ami_has(x, y) || !ami_rt(x, y)) continue;
       ami_roadset[ami_k(x, y)] <- 1;
       ami_roadlist.append([x, y]);
-      if (ami_edge == null && (x == px - ami_R || x == px + ami_R || y == py - ami_R || y == py + ami_R)) ami_edge = [x, y];
     }
   }
 }
@@ -80,6 +79,38 @@ function ami_extent(by, k) {
   runs.append([s, prev]);
   return runs.len() == 1 ? runs[0] : null;
 }
+// 腕の車線の線（ami_mark_lane*）は、腕が短くて道路が途切れる所までに切り詰める（2 タイル以上続く所だけ置く。1 タイルだと線のつながる向きが無く絵が変わる）
+function ami_clip_lanes() {
+  local out = [];
+  foreach (op in ami_ops) {
+    if (op[0].find("ami_mark_lane") != 0 || op.len() > 3) { out.append(op); continue; }
+    if (op[1][0] == op[2][0] && op[1][1] == op[2][1]) { out.append(op); continue; }   // 1 タイルの物は、そのまま（道路が無ければ、後の検査が断る）
+    local a = op[1], b = op[2];
+    local sx = ami_sgn(b[0] - a[0]), sy = ami_sgn(b[1] - a[1]);
+    local all = true;
+    local cx = a[0], cy = a[1];
+    while (true) {
+      if (!ami_has(cx, cy)) all = false;
+      if (cx == b[0] && cy == b[1]) break;
+      cx += sx;
+      cy += sy;
+    }
+    if (all) { out.append(op); continue; }
+    local x = a[0], y = a[1], run = [];
+    while (true) {
+      if (ami_has(x, y)) run.append([x, y]);
+      else {
+        if (run.len() >= 2) out.append([op[0], run[0], run[run.len() - 1]]);
+        run = [];
+      }
+      if (x == b[0] && y == b[1]) break;
+      x += sx;
+      y += sy;
+    }
+    if (run.len() >= 2) out.append([op[0], run[0], run[run.len() - 1]]);
+  }
+  ami_ops = out;
+}
 // 掛ける景観: 規則の表（ami_rules。"つながる向き,幅,高さ" → [景観の名前, キー, 基準からのずれ x, y]）と、景観の名前 → [関数, 定数の表]（ami_scn）
 function ami_apply(id, keys, x, y) {
   local s = ami_scn[id];
@@ -87,43 +118,57 @@ function ami_apply(id, keys, x, y) {
   local f = s[0];   // 配列の要素を直に呼ぶと this が配列になり、共通の関数が引けない
   local e = f(coord3d(x, y, ami_z), keys);
   if (e != null) return e;
+  ami_clip_lanes();
   foreach (p in ami_tiles()) {
     if (!ami_has(p[0], p[1]) && !(ami_k(p[0], p[1]) in ami_bare)) return "道路が無い（" + p[0] + "," + p[1] + "）。ここに表示を置くには道路が要る（腕が短いか、道路が途切れている）";
   }
   return null;
 }
 ami_bare <- {};
-// 交差点・T 字路（帯の行 H と列 V が交わる）
-function ami_cross(H, V, shift) {
-  local why = null;
-  if (!ami_consecutive(H)) return "並んだ道路が連続していない（行 " + H[0] + "〜" + H[H.len() - 1] + "）。帯が離れているか、近くに別の道路が並んでいる（道路が S 字に曲がっている場合もある）";
-  if (!ami_consecutive(V)) return "並んだ道路が連続していない（列 " + V[0] + "〜" + V[V.len() - 1] + "）。帯が離れているか、近くに別の道路が並んでいる";
-  if (H.len() > 3 || V.len() > 3) return "幅が 4 タイル以上の帯（行 " + H.len() + " 本・列 " + V.len() + " 本）は、路面表示の絵が無い";
-  local x0 = V[0], x1 = V[V.len() - 1], y0 = H[0], y1 = H[H.len() - 1];
-  // 帯の外の道路があれば、不揃い
-  foreach (p in ami_roadlist) {
-    if (p[0] >= x0 && p[0] <= x1) continue;
-    if (p[1] >= y0 && p[1] <= y1) continue;
-    return "帯の外に道路がある（" + p[0] + "," + p[1] + "）。腕の幅が揃っていないか、近くに別の道路がある";
-  }
-  // 腕: 中心の辺の隣に、全部ある（あり）・全部無い（なし）。一部だけなら、腕の幅が揃っていない
+// 中心の矩形（北西 x0,y0・幅 w・高さ h）が、交差点・T 字路の中心か。そうなら腕の向き（北 1・東 2・南 4・西 8 の和）、違えば -1。
+// 中心は全部が道路。辺の隣は、全部が道路（腕あり）か全部が道路でない（腕なし）。斜めの角の 4 タイルは道路でない（腕の幅が中心と同じ）
+function ami_rect_mask(x0, y0, w, h) {
+  for (local i = 0; i < w; i++) for (local j = 0; j < h; j++) if (!ami_has(x0 + i, y0 + j)) return -1;
+  if (ami_has(x0 - 1, y0 - 1) || ami_has(x0 + w, y0 - 1) || ami_has(x0 - 1, y0 + h) || ami_has(x0 + w, y0 + h)) return -1;
   local mask = 0;
-  local sides = [[1, x0, y0 - 1, 1, 0, V.len()], [2, x1 + 1, y0, 0, 1, H.len()], [4, x0, y1 + 1, 1, 0, V.len()], [8, x0 - 1, y0, 0, 1, H.len()]];
+  local sides = [[1, x0, y0 - 1, 1, 0, w], [2, x0 + w, y0, 0, 1, h], [4, x0, y0 + h, 1, 0, w], [8, x0 - 1, y0, 0, 1, h]];
   foreach (s in sides) {
     local n = 0;
     for (local i = 0; i < s[5]; i++) if (ami_has(s[1] + s[3] * i, s[2] + s[4] * i)) n++;
     if (n == s[5]) mask = mask | s[0];
-    else if (n != 0) return "腕の幅が中心と合わない（" + s[1] + "," + s[2] + " の側）";
+    else if (n != 0) return -1;
   }
-  local key = mask + "," + V.len() + "," + H.len();
-  if (!(key in ami_rules)) {
-    local arms = 0;
-    for (local b = 1; b <= 8; b = b << 1) if ((mask & b) != 0) arms++;
-    if (arms < 3) return "交差点ではない（腕が " + arms + " 本。3 本以上要る）";
-    return "この組の路面表示の絵が無い（中心 " + V.len() + "x" + H.len() + "、腕の向き " + mask + "）";
+  return mask;
+}
+function ami_arms(mask) {
+  local n = 0;
+  for (local b = 1; b <= 8; b = b << 1) if ((mask & b) != 0) n++;
+  return n;
+}
+// クリックから ami_NEAR タイル以内の、交差点・T 字路の中心を探す。[x0, y0, w, h, mask] か、理由の文（見つからなければ null）
+function ami_find(px, py) {
+  local best = null, bd = 99999, tie = null;
+  for (local x0 = px - ami_NEAR; x0 <= px + ami_NEAR; x0++) for (local y0 = py - ami_NEAR; y0 <= py + ami_NEAR; y0++) {
+    if (!ami_has(x0, y0)) continue;
+    for (local w = 1; w <= 3; w++) for (local h = 1; h <= 3; h++) {
+      local mask = ami_rect_mask(x0, y0, w, h);
+      if (mask < 0 || ami_arms(mask) < 3) continue;
+      local dx = x0 > px ? x0 - px : (px > x0 + w - 1 ? px - (x0 + w - 1) : 0);
+      local dy = y0 > py ? y0 - py : (py > y0 + h - 1 ? py - (y0 + h - 1) : 0);
+      local d = dx > dy ? dx : dy;
+      if (d < bd) { bd = d; best = [x0, y0, w, h, mask]; tie = null; }
+      else if (d == bd) tie = [x0, y0];
+    }
   }
+  if (best != null && tie != null) return "どの交差点か決められない（" + best[0] + "," + best[1] + " と " + tie[0] + "," + tie[1] + " が同じ近さ）。交差点の中心に近い所をクリックする";
+  return best;
+}
+// 交差点・T 字路
+function ami_cross(c, shift) {
+  local key = c[4] + "," + c[2] + "," + c[3];
+  if (!(key in ami_rules)) return "この組の路面表示の絵が無い（中心 " + c[2] + "x" + c[3] + "、腕の向き " + c[4] + "。北 1・東 2・南 4・西 8 の和）。中心の北西は " + c[0] + "," + c[1];
   local r = ami_rules[key];
-  return ami_apply(r[0] == "x4" && shift ? "x4s" : r[0], r[1], x0 + r[2], y0 + r[3]);
+  return ami_apply(r[0] == "x4" && shift ? "x4s" : r[0], r[1], c[0] + r[2], c[1] + r[3]);
 }
 // 高速道路の分岐・合流（本線 2 行 + 同じ向きの 1 行の短い枝。#795 の 5 部品）。by: 0 が東西の帯、1 が南北の帯。list: 帯の行（列）の 3 本
 function ami_dm(by, list) {
@@ -190,30 +235,29 @@ function ami_scene(pos, keys) {
     if (!found) { ami_elev = false; ami_z = pos.z; return "クリックしたタイルに道路が無い（道路の上をクリックする）"; }
   }
   ami_scan(px, py);
-  if (ami_edge != null) return "調べる範囲（クリックから " + ami_R + " タイル）の端まで道路が続いている（" + ami_edge[0] + "," + ami_edge[1] + "）。形を決められない。ほかの道路から離れた所の道路をクリックする";
   local shift = (keys & 1) != 0;
-  // ラウンドアバウト: 周りの 8 タイルが道路で、自分は道路でないタイル
+  // ラウンドアバウト: 周りの 8 タイルが道路で、自分は道路でないタイル（クリックの近くだけ）
   local hole = null, holes = 0;
-  local xs = [], ys = [];
-  foreach (p in ami_roadlist) { xs.append(p[0]); ys.append(p[1]); }
-  xs.sort(); ys.sort();
-  for (local x = xs[0]; x <= xs[xs.len() - 1]; x++) for (local y = ys[0]; y <= ys[ys.len() - 1]; y++) {
+  for (local x = px - ami_NEAR; x <= px + ami_NEAR; x++) for (local y = py - ami_NEAR; y <= py + ami_NEAR; y++) {
     if (ami_has(x, y)) continue;
     local all = true;
     for (local dx = -1; dx <= 1 && all; dx++) for (local dy = -1; dy <= 1 && all; dy++) if ((dx != 0 || dy != 0) && !ami_has(x + dx, y + dy)) all = false;
     if (all) { hole = [x, y]; holes++; }
   }
-  local H = ami_bands(0), V = ami_bands(1);
-  if (ami_elev && (holes > 0 || (H.len() > 0 && V.len() > 0))) return "高架の交差点・ラウンドアバウトの路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
   if (holes > 1) return "ラウンドアバウトらしい輪が " + holes + " 個ある（" + hole[0] + "," + hole[1] + " ほか）。1 つだけにする";
   if (holes == 1) {
-    ami_bare = {};
+    if (ami_elev) return "高架のラウンドアバウトの路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
     ami_bare[ami_k(hole[0], hole[1])] <- 1;   // 輪の中心には道路が無い
     return ami_apply("ra", 0, hole[0], hole[1]);
   }
-  if (H.len() > 0 && V.len() > 0) return ami_cross(H, V, shift);
-  if (H.len() == 3) return ami_dm(0, H);
-  if (V.len() == 3) return ami_dm(1, V);
-  if (H.len() == 0 && V.len() == 0) return "交差する道路が見つからない（道路が短いか、曲がっている・斜めになっている）";
-  return "交差点でも分岐・合流でもない（まっすぐな道路か、行き止まり。帯の幅 " + (H.len() > 0 ? H.len() : V.len()) + "）";
+  local c = ami_find(px, py);
+  if (typeof c == "string") return c;
+  if (c != null) {
+    if (ami_elev) return "高架の交差点・T 字路の路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
+    return ami_cross(c, shift);
+  }
+  local H = ami_bands(0), V = ami_bands(1);
+  if (H.len() == 3 && V.len() == 0) return ami_dm(0, H);
+  if (V.len() == 3 && H.len() == 0) return ami_dm(1, V);
+  return "クリックの近く（" + ami_NEAR + " タイル以内）に、交差点・T 字路・ラウンドアバウト・高速道路の分岐・合流の形が見つからない。交差点・T 字路は、中心が 1〜3 タイル幅の四角で、腕が 3 本以上あり、腕の幅が中心と同じで、斜めの角に道路が無いこと。道路が曲がっている・斜めになっている・腕が短すぎる場合も、この文になる";
 }
