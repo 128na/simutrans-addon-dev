@@ -57,7 +57,7 @@ KINDS = {
     "junction6_out": Kind("street", DEADENDS | TEES, (3, 7), "[nsw]", "出", True),
     "junction6_m": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "中", True),
     "junction6_c": Kind("street", DEADENDS | {CROSS, SINGLE}, (3, 9), "[nsew]", "心", False),
-    # 6 車線の T 字（#687）: 左折先の無い腕の入る列、枝の腕の入る列・中の列（どれも 1 マス目）、中心の閉じた側の真ん中（行き止まり）と印の無い中央（十字）
+    # 6 車線の T 字（#687）: 左折先の無い腕の入る列、枝の腕の入る列・中の列（どれも 1 マス目）、中心の閉じた側の真ん中（行き止まり）と印の無い中央（十字）と 1 タイル（#832）
     "junction6_in_t": Kind("street", TEES, (3, 5), "[nse]", "右", False),
     "junction6_in_tb": Kind("street", TEES, (3, 5), "[nse]", "枝", False),
     "junction6_m_tb": Kind("street", TEES, (3, 5), "[nse]", "岐", True),

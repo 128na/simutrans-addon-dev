@@ -93,7 +93,7 @@
   - 腕の役割（左側通行）: 矢印は路側寄りから、左折先の無い腕が 直進・直進・直進・右折、枝の腕（直進先が無い）が 左・左・右・右（2026-12-16、ユーザーの指定。左折先が 2 車線になる場合もあるため。4 車線の枝の腕は 左・左・右 のまま）。右折の無い腕は、右折車線の矢印と中央の線を描かず、停止線は入る側の車線だけで、分離帯は全幅のまま停止線の手前で半円に閉じる
   - 敷き直す way（どれも 1 マス目を 1 マスずつ）: 左折先の無い腕の外の列 = `junction6_in_t`（真ん中の列は `junction6_m` のまま）、枝の腕の外の列 = `junction6_in_tb`、真ん中の列 = `junction6_m_tb`、右折の無い腕の真ん中の列 = `lane6_m`（1 マス目と 2 マス目。2 マス目は敷き直さないと、無い右折車線への導流帯が残る）
   - 中心の閉じた側: 角の 2 枚は 4 車線の T 字路と同じ `junction4_c`・`junction4_e`。中央の列のタイル（閉じた側が 3 車線の辺のときだけある）は `junction6_e` を、中心の側からだけつなぐ（直線で通して敷かない。理由は 4 車線の T 字路と同じ）。6 車線どうしは、中心の真ん中のタイル（`junction6_c` の十字を敷いた所）も `junction6_e` で 1 マス敷き直す（敷き直さないと ◇ が残る）。中心の印（◇）は描かない（2026-12-16、ユーザーの決定。1x3・3x1 の十字の真ん中は ◇ を付ける。2026-12-18、ユーザーの決定。#832）
-  - 敷く順と画像: `release/guide/junction6x6t.png`・`junction6x4t.png`・`junction4x6t.png`。見本は `ingame/marking6t_sample.nut`（撮る場所は `ingame/sample_spots.sh` の `MARKING6T_SPOTS`。TD・TE・TF の 4 向き、温暖と雪）、前後と 4 向きの画像は [docs/687_samples/](../687_samples/) の `687_t6*.png`
+  - 敷く順と画像: `release/guide/junction6x6t.png`・`junction6x4t.png`・`junction4x6t.png`。見本は `ingame/marking6t_sample.nut`（TG は 2 車線の通りの T 字の閉じた側の 1 タイルだけを敷く。#832。撮る場所は `ingame/sample_spots.sh` の `MARKING6T_SPOTS`。TD・TE・TF の 4 向き、温暖と雪）、前後と 4 向きの画像は [docs/687_samples/](../687_samples/) の `687_t6*.png`
 - 敷く手順（`ingame/marking_sample.nut` と同じ。手で敷くときは Ctrl を押しながら引く。1 マスだけの敷設は Ctrl を押さないと敷けない。OTRP v64 以降は設定「prohibit one tile way」が既定で入っているので外す。本家 125.0.1 は 1 マスだけの敷設ができない（本体の `simtool.cc`。OTRP は `single_tile_way`、本家は敷くマスが 2 つ以上かの判定。v64 と 125.0.1 のタグのソースで確認、手の操作は未確認。2026-12-08）。画像つきの手順は `release/guide/`）:
   1. 道路を一般道路（`ami_road_general`）で敷く。4 車線は 2 本並べる（交差点も）
   2. 4 車線の直線の区間の 2 列に、`lane4` を腕の 2 マスの手前まで敷く。腕のタイルとつなげない（つながると腕の行き止まりの形が変わり、絵が替わる）
