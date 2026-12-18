@@ -31,7 +31,7 @@ def crop_box(im):
 
 def main():
     cw, ch = 440, 360
-    for tag, clim, folder in (("T", "温暖", "shots4"), ("S", "雪", "shots_snow4")):
+    for tag, clim, folder in (("T", "温暖", "shots5"), ("S", "雪", "shots_snow5")):
         for blk, name in (("G", "一般道路"), ("E", "高速道路（0 壁・1 電柱・2 壁を後から・3 なし）")):
             img = Image.new("RGB", (230 + cw * 2, 50 + ch * 4), (30, 30, 30))
             d = ImageDraw.Draw(img)
@@ -50,13 +50,13 @@ def main():
 
 def compare():
     """前の版（shots2・shots_snow）と今の版（shots3・shots_snow3）を、同じ切り出し位置で並べる（4 倍と等倍）"""
-    for tag, clim, old, new in (("T", "温暖", "shots3", "shots4"), ("S", "雪", "shots_snow3", "shots_snow4")):
+    for tag, clim, old, new in (("T", "温暖", "shots4", "shots5"), ("S", "雪", "shots_snow4", "shots_snow5")):
         for blk, name in (("G", "一般道路"), ("E", "高速道路")):
             for scale in (4, 1):
                 cw, ch = 160 * scale, 130 * scale
                 img = Image.new("RGB", (230 + cw * 4, 80 + ch * 4), (30, 30, 30))
                 d = ImageDraw.Draw(img)
-                d.text((8, 6), f"{clim}・{name}。{scale} 倍（画面の等倍の {scale} 倍）。前 = 2 版目（2fe2f9c。平板の屋根）、後 = 3 版目（切妻の屋根・軒先の帯・柱頭と継ぎ目・ETC の棒・矢印の明るさ）", font=FONT, fill=(255, 255, 255))
+                d.text((8, 6), f"{clim}・{name}。{scale} 倍（画面の等倍の {scale} 倍）。前 = 3 版目（f805261）、後 = 4 版目（遮断棒を出口側に・札に文字「ETC」「一般」・屋根をタイルの幅いっぱいに）", font=FONT, fill=(255, 255, 255))
                 for c, (axis, which) in enumerate((("ns", "前"), ("ns", "後"), ("ew", "前"), ("ew", "後"))):
                     d.text((230 + c * cw + 6, 46), f"{'南北' if axis == 'ns' else '東西'}の道・{which}", font=FONT, fill=(255, 220, 120))
                 for r in range(4):
@@ -75,7 +75,7 @@ def compare():
 
 def sekisho():
     """手本の関所の門（JP Historical）と、今の料金所（有人・1 車線ずつ／ETC 専用・同じ向き 2 車線）を、同じ拡大率で並べる"""
-    for tag, clim, folder in (("T", "温暖", "shots4"), ("S", "雪", "shots_snow4")):
+    for tag, clim, folder in (("T", "温暖", "shots5"), ("S", "雪", "shots_snow5")):
         for scale in (4, 1):
             cw, ch = 190 * scale, 150 * scale
             img = Image.new("RGB", (cw * 3, 50 + ch * 2), (30, 30, 30))
@@ -97,6 +97,27 @@ def sekisho():
             print(out)
 
 
+def wide():
+    """同じ料金所を隣のタイルに 3 台並べた画像（屋根・柱・島・札・遮断棒のつながり。駅名の札は 1 つ）"""
+    for tag, clim, folder in (("T", "温暖", "shots5"), ("S", "雪", "shots_snow5")):
+        pre = "S" if tag == "S" else ""
+        cells = (("W" + "GNS", "一般道・有人・1 車線ずつ ×3（南北）"), ("WENS", "高速道・ETC 専用・1 車線ずつ ×3（南北）"),
+                 ("WGEW", "一般道・有人・同じ向き 2 車線 ×3（東西）"), ("WEEW", "高速道・ETC 専用・同じ向き 2 車線 ×3（東西）"))
+        cw, ch = 1000, 600
+        img = Image.new("RGB", (cw * 2, 40 + (ch + 30) * 2), (30, 30, 30))
+        d = ImageDraw.Draw(img)
+        d.text((8, 8), f"{clim}・隣のタイルに 3 台並べた（2 倍）。3 台は 1 つの停留所にまとまり、駅名の札は 1 つ", font=FONT, fill=(255, 255, 255))
+        for i, (code, label) in enumerate(cells):
+            im = Image.open(os.path.join(BASE, folder, f"{pre}{code}.png")).convert("RGB")
+            x, y = (i % 2) * cw, 40 + (i // 2) * (ch + 30)
+            d.text((x + 6, y), label, font=FONT, fill=(255, 220, 120))
+            img.paste(im.crop((150, 230, 650, 530)).resize((cw, ch), Image.NEAREST), (x, y + 28))
+        out = os.path.join(BASE, f"wide_{tag}.png")
+        img.save(out)
+        print(out)
+
+
 main()
 compare()
 sekisho()
+wide()

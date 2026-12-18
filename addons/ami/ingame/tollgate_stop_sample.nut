@@ -57,6 +57,17 @@ local bus_stop = null;
 foreach (d in building_desc_x.get_available_stations(building_desc_x.station, wt_road, good_desc_x.passenger)) { bus_stop = d; break; }
 local depot_desc = null;
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_waytype() == wt_road) { depot_desc = d; break; }
+// 横に 3 台並べる（隣のタイルの道に 1 台ずつ。3 車線・6 車線の道に見立てる）。GNS・ENS は南北、GEW・EEW は東西。middle の halt のタイル数を調べる
+function grp(tag, vi, ns, wd, bx, by) {
+  for (local j = 0; j < 3; j++) {
+    if (ns) { report += r(tag + " road" + j, command_x.build_way(pl, c3(bx + j, by), c3(bx + j, by + 12), wd, true)); report += gate(tag + j, bx + j, by + 6, st[vi]); }
+    else { report += r(tag + " road" + j, command_x.build_way(pl, c3(bx, by + j), c3(bx + 12, by + j), wd, true)); report += gate(tag + j, bx + 6, by + j, st[vi]); }
+  }
+}
+grp("WGNS", 0, true, gen, 128, 0);
+grp("WENS", 2, true, exp, 136, 0);
+grp("WGEW", 1, false, gen, 128, 20);
+grp("WEEW", 3, false, exp, 128, 28);
 // 手本の関所の門（JP Historical の heian_sekisho_gate_stop）。同じ画面の倍率で並べて比べる用。pak が無ければ飛ばす
 local sek = null;
 try { sek = building_desc_x("Heian_Sekisho_Gate_Stop"); } catch (e) { report += "sekisho=[lookup " + e + "]\n"; }
