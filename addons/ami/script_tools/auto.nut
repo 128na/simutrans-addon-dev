@@ -79,10 +79,46 @@ function ami_extent(by, k) {
   runs.append([s, prev]);
   return runs.len() == 1 ? runs[0] : null;
 }
-// 腕の途中の直線の車線の線（ami_mark_lane*）は置かない（交差点・T 字路の形の部分だけを置く。直線はユーザーが道路の上に自分で置ける）
+// 腕の途中の直線の車線の線（ami_mark_lane*）は置かない（交差点・T 字路の形の部分だけを置く。直線はユーザーが道路の上に自分で置ける）。
+// ただし、手本では交差点の表示の上に重ねて置く車線の線のタイル（交差点の表示と同じタイルにある物）は、交差点の形の一部なので残す。
+// その 1 タイルだけだと線のつながる向きが無く絵が変わるので、腕の外側へもう 1 タイルだけ足す（手本と同じ向きになる）
 function ami_drop_lanes() {
+  local inside = {};
+  foreach (op in ami_ops) {
+    if (op[0].find("ami_mark_lane") == 0) continue;
+    local a = op[1], b = op[2];
+    local sx = ami_sgn(b[0] - a[0]), sy = ami_sgn(b[1] - a[1]);
+    local x = a[0], y = a[1];
+    while (true) {
+      inside[ami_k(x, y)] <- 1;
+      if (x == b[0] && y == b[1]) break;
+      x += sx;
+      y += sy;
+    }
+  }
   local out = [];
-  foreach (op in ami_ops) if (op[0].find("ami_mark_lane") != 0) out.append(op);
+  foreach (op in ami_ops) {
+    if (op[0].find("ami_mark_lane") != 0) { out.append(op); continue; }
+    local a = op[1], b = op[2];
+    local sx = ami_sgn(b[0] - a[0]), sy = ami_sgn(b[1] - a[1]);
+    local tiles = [];
+    local x = a[0], y = a[1];
+    while (true) {
+      tiles.append([x, y]);
+      if (x == b[0] && y == b[1]) break;
+      x += sx;
+      y += sy;
+    }
+    local i0 = -1, i1 = -1;
+    for (local i = 0; i < tiles.len(); i++) if (ami_k(tiles[i][0], tiles[i][1]) in inside) { if (i0 < 0) i0 = i; i1 = i; }
+    if (i0 < 0) continue;
+    if (tiles.len() == 1) { out.append(op); continue; }
+    if (i0 > 0) i0--;
+    if (i1 < tiles.len() - 1) i1++;
+    local n = [op[0], tiles[i0], tiles[i1]];
+    if (op.len() > 3) n.append(op[3]);
+    out.append(n);
+  }
   ami_ops = out;
 }
 // 置くタイルに、すでに線路・路面軌道・路面表示（wt_rail。ami_mark_* も）がある所の一覧（上書きしない。なければ null）
