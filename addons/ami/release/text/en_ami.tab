@@ -129,12 +129,6 @@ ami_maglev_tube_tunnel
 Tube maglev tunnel (AMI)
 ami_mark_center_yellow
 Road marking: yellow center line (AMI)
-ami_mark_diverge_main
-Road marking: diverge, main line (AMI)
-ami_mark_diverge_ramp
-Road marking: diverge, ramp (AMI)
-ami_mark_diverge_ramp_elev
-Road marking: diverge, ramp (for elevated roads; lay the elevated floor under it) (AMI)
 ami_mark_expwy_a
 Road marking: expressway diverge/merge, main-row part A: diverge east/south, merge south (AMI)
 ami_mark_expwy_b
@@ -189,12 +183,6 @@ ami_mark_lane6_b
 Road marking: 6 lanes, outer row (north/west side) (AMI)
 ami_mark_lane6_m
 Road marking: 6 lanes, middle (AMI)
-ami_mark_merge_main
-Road marking: merge, main line (AMI)
-ami_mark_merge_ramp
-Road marking: merge, ramp (AMI)
-ami_mark_merge_ramp_elev
-Road marking: merge, ramp (for elevated roads; lay the elevated floor under it) (AMI)
 ami_mark_paving_blue
 Road marking: blue paving (AMI)
 ami_mark_paving_green
@@ -499,8 +487,6 @@ ami_road_expressway_tunnel
 Expressway tunnel (AMI)
 ami_road_expressway_under_tunnel
 Expressway underpass tunnel (AMI)
-ami_road_floor_elev
-Elevated diverge/merge floor (no picture; lay it under the ramp-side marking) (AMI)
 ami_road_general
 General road (AMI)
 ami_road_general_under

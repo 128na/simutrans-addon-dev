@@ -255,17 +255,13 @@ ROAD_CURVE_SHAPES = {ROAD_LOCAL.key: "ell", ROAD_GENERAL.key: "arc"}
 # 6 車線（#189。外のタイルの直線は lane4、中心の角は junction4_in の曲がりを使う）: lane6_m は真ん中のタイルの直線、junction6_in・junction6_out は
 # 腕の入る側・出る側の外の列、junction6_m は腕の真ん中の列（右折車線）、junction6_c は中心 3×3 の角を除く 5 枚（路面で覆うだけ）
 # 6 車線の T 字路（#687）: junction6_in_t・junction6_in_tb・junction6_m_tb は役割の違う腕の 1 マス目、junction6_e は閉じた側の中央タイル
-MARKINGS = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.KINDS}
-# 高速道路の分岐・合流（#188）: 高速道路（ROAD_EXPRESSWAY）に重ねる。本線の列（_main）とランプの列（_ramp）。路面は高速道路のアスファルト
-MARKINGS_EXPWY = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.kinds_of("expwy")}
-# 高架の高速道路の分岐・合流（#664）: ランプの列の表示の高架版（テーパー・平行の路面に床の側面を描く。種類は地上と同じ）と、その下に敷く絵の無い
-# 高架の床（路面表示は tram_track の way で高架にできないので、道路の高架の way を床にする。2026-12-15、ユーザーの判断 419・420）
-MARKINGS_ELEV = {f"{PREFIX}mark_{_k}_elev": _k for _k in ("diverge_ramp", "merge_ramp")}
-# 本線の列だけの分岐・合流（#795）の部品は、地上にも高架にも同じ絵（高架用: 床の側面と側壁つき）を使う。名前に _elev は付けない
-MARKINGS_ELEV.update({f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.EXPWY_PARTS})
-MARKINGS.update(MARKINGS_ELEV)
-MARKINGS_EXPWY.update(MARKINGS_ELEV)
-ROAD_FLOOR_ELEV = f"{PREFIX}road_floor_elev"
+# 旧 4 種類（diverge_main・diverge_ramp・merge_main・merge_ramp）は、本線の列だけの 5 部品（#795）の絵の元のセルとして marking_kinds に残すだけで、
+# 物としては出さない（#795 段 (3)。旧 7 部品の削除）
+RETIRED_MARKING_KINDS = ("diverge_main", "diverge_ramp", "merge_main", "merge_ramp")
+MARKINGS = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.KINDS if _k not in RETIRED_MARKING_KINDS}
+# 高速道路の分岐・合流（#795）: 高速道路（ROAD_EXPRESSWAY）に重ねる、本線の列だけの 5 部品。地上にも高架にも同じ絵（高架用: 床の側面と側壁つき）を使う
+MARKINGS_EXPWY = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.EXPWY_PARTS}
+MARKINGS_ELEV = dict(MARKINGS_EXPWY)  # 床の側面と側壁を描く（手前の絵を持つ）部品
 # 路面表示のアイコンの左上の字（icons.py が書く。#187）: marking_kinds.KINDS の label
 MARK_LABELS = {_n: marking_kinds.KINDS[_k].label for _n, _k in MARKINGS.items()}
 WALL_ROAD = ROAD_GENERAL  # 道路の壁のシートを描く元の道路（壁の形はどの道路も同じ。断面が同じため。カーブの形の違う壁は下の arc・ell）
@@ -516,7 +512,6 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tram_catenary$", NameKind("tram", "路面軌道の架線")),  # #376。道具は線路の way-object の一覧に出る（本体が tram_track を track として読む）
     ("tram", NameKind("tram")),
     ("road_expressway", NameKind("expwy")),
-    ("road_floor_elev(_|$)", NameKind("road", "分岐・合流の床", speed=False, icon="floor", mark="床", elev=True)),
     ("road_pole_", NameKind("road", "道路の電柱", mark="柱")),  # #662（電化はしない）
     ("road_", NameKind("road")),
     # モノレールの電化（#116）。見た目が合うのは、それぞれの方式の way の上

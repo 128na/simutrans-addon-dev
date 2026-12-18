@@ -68,10 +68,10 @@ TOOLS = [
 TOOLS += [
     dict(name="ami_place_diverge", scene="dm", opts=dict(merge="false"), click=(0, 0), bbox=lambda T: (-1, 6, -1, 6), rot=True,
          title="AMI 高速道路の分岐の路面表示（向き: なし=東 Shift=西 Ctrl=南 両方=北）",
-         tip="クリックしたタイルが、本線の列の、分かれの手前の端（分岐の始まり）。本線とランプの路面表示を置く。進む向きは、キーなしで東、Shift で西、Ctrl で南、Shift+Ctrl で北。ランプは進む向きの左。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+         tip="クリックしたタイルが、本線の列の、分かれの手前の端（分岐の始まり）。本線の列と、ランプ側の隣の 1 マスの路面表示を置く。進む向きは、キーなしで東、Shift で西、Ctrl で南、Shift+Ctrl で北。ランプは進む向きの左。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
     dict(name="ami_place_merge", scene="dm", opts=dict(merge="true"), click=(0, 0), bbox=lambda T: (-1, 6, -1, 6), rot=True,
          title="AMI 高速道路の合流の路面表示（向き: なし=東 Shift=西 Ctrl=南 両方=北）",
-         tip="クリックしたタイルが、本線の列の、ランプが分かれる所（合流の始まり）。本線とランプの路面表示を置く。進む向きは、キーなしで東、Shift で西、Ctrl で南、Shift+Ctrl で北。ランプは進む向きの左。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
+         tip="クリックしたタイルが、本線の列の、ランプが分かれる所（合流の始まり）。本線の列と、ランプ側の隣の 1 マスの路面表示を置く。進む向きは、キーなしで東、Shift で西、Ctrl で南、Shift+Ctrl で北。ランプは進む向きの左。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
     dict(name="ami_place_stayed", scene="stayed", opts=dict(direct="true"), click=(3, 0), bbox=lambda T: (-4, 10, -4, 10), rot=True,
          title="AMI 斜張橋（何も無い地面でも置ける。Shift で道路、Ctrl で南北）",
          tip="何も無い平らな地面をクリックすると、高架の本線と橋脚を 15 タイル敷き、真ん中（クリックしたタイル）の 7 タイルの両脇に斜張橋の way を置く（置く間だけ地形を上げて平らに戻す）。キーなしで線路の東西、Shift で道路、Ctrl で南北。地面より上に way がある所をクリックしたときは、その本線（7 タイルが直線で続く）に飾りだけを置く"),
