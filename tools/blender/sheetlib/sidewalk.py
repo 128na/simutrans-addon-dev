@@ -24,6 +24,7 @@ from mathutils import Vector
 from sheet_rows import FENCE_FRONT_ROW, SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらしと、柵の手前の絵の行（奥の絵 4 行 → 手前の絵 4 行）。dat を書く側も同じ定義を読む（#302）
 
 from . import sheetlib as _s
+from . import vegetation as _veg
 from .cells import (ROAD_CY, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell, save_own_mask,
                     save_rgba, spread_rows, widen_columns)
 from .core import (H, ONLY, SCALE, TILE, _SNOW, apply_slope, box, clear_models, make_material, mesh_object, named_materials,
@@ -259,8 +260,9 @@ def _fence_edge(side, sides, mat, slope):
     return obs
 
 
-def _fence_cell(cname, sides, slope, mat):
-    """柵 1 タイルの奥の絵と手前の絵（どちらも無ければ None）"""
+def _fence_cell(cname, sides, slope, mat, edge=None, rise=FENCE_RISE):
+    """柵 1 タイルの奥の絵と手前の絵（どちらも無ければ None）。edge は辺 1 本を作る関数（既定は柵。生け垣は _hedge_edge。#693）"""
+    edge = edge or _fence_edge
     out = []
     for part in ("nw", "se"):
         use = "".join(d for d in sides if d in part)
@@ -269,11 +271,11 @@ def _fence_cell(cname, sides, slope, mat):
             continue
         clear_models()
         for d in use:
-            _fence_edge(d, sides, mat, slope)
+            edge(d, sides, mat, slope)
         path = render_cell(f"{cname}_{part}")
         im = load_rgba8(path).copy()
         cut_alpha(im, FENCE_ALPHA)
-        m = _own(f"{cname}_{part}", slope, FENCE_RISE)
+        m = _own(f"{cname}_{part}", slope, rise)
         if slope:
             # 坂: 持ち分を左右へ 1 列広げる（壁と同じ。坂の上がった側の端で柵の最後の 1 列が切れ、隣のタイルとの間にすき間が出る）
             save_own_mask(os.path.join(_s.WORK, f"{cname}_{part}_own.png"), widen_columns(m))
@@ -302,6 +304,58 @@ def sidewalk_fence_sheet(sheet, variant, label="F", style="road"):
     _build("ns", None, False, _M_PAVING, _SNOW, False)
     for d in fence_sides("ns", "single"):
         _fence_edge(d, "ew", mat, None)
+    cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
+    cells[(0, 1)] = cells.get((0, 2)) or cells.get((FENCE_FRONT_ROW, 2))
+    make_sheet(cells, 2 * FENCE_FRONT_ROW, 10, os.path.join(_s.SRC, sheet + ".png"))
+
+
+# ---------------------------------------------------------------- 生け垣（way-object。#693）
+# 歩道の車道側の縁に沿う生け垣の帯（柵と同じく版 back・front が辺を決める。柵・電柱と同じタイルには重ならない＝水路の way-object は 1 つだけ）。
+# 葉の作りと写実性の段階（detail 3）は vegetation.py。ユーザーが見本で段階 3 を選んだ（2026-12-18）。影は地面に暗い色の帯（市松にしない。同じ日の指示）
+HEDGE_IN = 1.2           # タイルの辺から帯の中心まで（縁石の上面の帯の内側）
+HEDGE_W = 1.0            # 帯の幅
+HEDGE_H = 1.0            # 生け垣の高さ
+HEDGE_RISE = 14 * SCALE  # 持ち分を上へ広げる行数（生け垣の高さ 約 8px と葉のはみ出し）
+HEDGE_SHADOW = (0.9, -0.7)  # 影のずれ（x, y）。画面の右下へ
+
+
+def _hedge_edge(side, sides, _mat, slope):
+    """辺 side に沿う生け垣の帯。辺の両端は、隣の辺にも生け垣があれば角で止め、無ければタイルの外へ延ばす（持ち分で切る）"""
+    half = TILE / 2
+    c = half - HEDGE_IN
+    z0 = SIDEWALK_H + PAVING_TH
+    along_x = side in "ns"
+    across = c if side in "ne" else -c
+    lo_side, hi_side = ("w", "e") if along_x else ("s", "n")
+    corner = c + HEDGE_W / 2
+    t0 = -corner if lo_side in sides else -half - FENCE_PAD
+    t1 = corner if hi_side in sides else half + FENCE_PAD
+    mid, length = (t0 + t1) / 2, t1 - t0
+    cx, cy = (mid, across) if along_x else (across, mid)
+    sx, sy = (length, HEDGE_W) if along_x else (HEDGE_W, length)
+    obs = _veg.hedge_parts(cx, cy, z0, sx, sy, HEDGE_H, detail=3)
+    obs += _veg.shadow_strip(cx + HEDGE_SHADOW[0], cy + HEDGE_SHADOW[1], z0, sx, sy)
+    if slope:
+        for ob in obs:
+            apply_slope(ob, slope)
+    return obs
+
+
+def sidewalk_hedge_sheet(sheet, variant, label="H", style="road"):
+    """歩道の生け垣の way-object のシート（#693）。並びは歩道の柵のシート（sidewalk_fence_sheet）と同じ（奥の絵は行 0〜3、手前の絵は FENCE_FRONT_ROW 下）。
+    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）"""
+    set_anchor(ROAD_CY)
+    cells = {}
+    for (r, c), (name, _exits, slope) in _jobs().items():
+        back, front = _fence_cell(f"{sheet}_{name}", fence_sides(name, variant), slope, None, edge=_hedge_edge, rise=HEDGE_RISE)
+        if back:
+            cells[(r, c)] = back
+        if front:
+            cells[(r + FENCE_FRONT_ROW, c)] = front
+    clear_models()
+    _build("ns", None, False, _M_PAVING, _SNOW, False)
+    for d in fence_sides("ns", "single"):
+        _hedge_edge(d, "ew", None, None)
     cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
     cells[(0, 1)] = cells.get((0, 2)) or cells.get((FENCE_FRONT_ROW, 2))
     make_sheet(cells, 2 * FENCE_FRONT_ROW, 10, os.path.join(_s.SRC, sheet + ".png"))

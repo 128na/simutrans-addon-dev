@@ -736,6 +736,10 @@ class Datum:
     ground: int = 0
 
 
+# solid の部品の形が避ける、ほかの経路の通り道: [(経路, 通り道の半幅)]。assemble が、solid の部品の形を作る直前に入れる
+AVOID = []
+
+
 @dataclass(frozen=True)
 class Part:
     """部品。shape(path, k) は経路に沿った形（頂点, 面）を返す（無ければ None）。k は横幅の倍率。
@@ -761,6 +765,8 @@ class Part:
                             # （タイルの角をまたいで隣の斜めのタイルとつながる架線の梁。render_layers）
     junction: object = None  # 経路が 2 本以上のセル（分岐・十字）で、この部品の代わりに使う Part（無ければそのまま）
     corridor_top: float = 3.0  # corridor で削る型の上端の高さ。これより高い部品では、部品より上にする
+    solid: bool = False  # 切り抜き（clip_to_tile）と通り道の削り（corridor）の boolean をしない部品（葉の房など、重なった閉じた塊を多数含む形。
+                         # boolean が壊れる）。形の側で、タイルの外と、ほかの経路の通り道（core.AVOID）を避けて作る（植栽。#693）
 
 
 def layout_material(name):

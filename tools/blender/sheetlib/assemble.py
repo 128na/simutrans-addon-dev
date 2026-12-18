@@ -11,6 +11,7 @@ import numpy as np
 from mathutils import Vector
 
 from .core import (  # noqa: F401
+    AVOID,
     CLIP_PAD,
     DIAG_OVERFILL,
     FLAT,
@@ -201,6 +202,9 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
                 part = part.junction
             if part.where in ("tile", "line") or part.group not in groups or (part.where == "end" and not ends)                     or (part.ground and not slope):
                 continue
+            if part.solid:  # 形の側で、ほかの経路の通り道を避ける（boolean で削らない）
+                kj = lambda j: widths_of[j].get(part.width, 1.0)
+                AVOID[:] = [(paths[j], part.corridor * kj(j) + 0.1) for j in range(len(paths)) if j != i] if part.corridor else []
             geo = part.shape(path, widths_of[i].get(part.width, 1.0))
             if geo is None:
                 continue
@@ -219,7 +223,7 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
                 for v in ob.data.vertices:
                     # 底は地面に、上面は地面より少し上に（厚みが 0 になると切り抜きで形が消える）
                     v.co.z = 0.0 if v.co.z < -10 else max(v.co.z, 0.02)
-        if clip:
+        if clip and not ob.get("solid"):
             # 斜めの部分（path_opts）の壁は、タイルの辺の外へ残さない。経路をタイルの外へ長く延ばしてあり、辺の外に残った壁の切れ端が
             # 直線の壁の上へ 2px はみ出した（T字・十字の直線の側の壁。AMI #16 の指摘）。隣は直線のタイルで、その壁が辺まで来る
             pad = (0.0 if ob.get("diag") else tall_pad) if ob.get("tall") else CLIP_PAD
@@ -235,7 +239,8 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
                              material("road_curb", (0.62, 0.61, 0.59)))
         keeper.hide_render = True
         for ob in obs:
-            boolean(ob, keeper, op="INTERSECT")
+            if not ob.get("solid"):  # 房の多い植栽（Part.solid）は boolean で切らない
+                boolean(ob, keeper, op="INTERSECT")
         bpy.data.objects.remove(keeper, do_unlink=True)
     return obs
 
@@ -249,8 +254,9 @@ def _place(ob, part, i, paths, widths, moves, widths_of=None):
     # 経路ごとに倍率を変えた組み立て（斜めの部分のある T字・十字）では、削られたかをタイルの中の面積で見る。
     # 斜めの部分の経路はタイルの外へ長く延ばしてあり、タイルの外だけで削られた直線の壁まで「削られた」になって、基盤が壁の外へ出た
     measure = _tile_area if mixed else (lambda o: sum(f.area for f in o.data.polygons))
-    area = measure(ob) if part.corridor and len(paths) > 1 else 0.0
-    if part.corridor and len(paths) > 1:
+    ob["solid"] = part.solid
+    area = measure(ob) if part.corridor and len(paths) > 1 and not part.solid else 0.0
+    if part.corridor and len(paths) > 1 and not part.solid:
         # ほかの経路の通り道に入る部分を削る。残るのは、通り道の集まりの外側の縁に立つ壁だけ。
         # 経路どうしが接する所（タイルの辺の近く）では、二つの経路の壁が同じ位置に重なる。先の経路の壁を残し、
         # 後の経路の壁は、先の経路の壁の位置まで含めて削る（重なった切れ端が、奥/手前の版で余分な壁として残った）

@@ -886,6 +886,15 @@ for _v, _name in catalog.ROAD_DIVIDERS.items():
         groups=R.ROAD_PROFILES[f"wall_road_{_v}"]["groups"] + ("median",), wall_sheet=_name, wall_label=ROAD_DIVIDER_LABEL,
         median_near=_v == "back")  # 奥の側壁の版は、分離帯を手前の側に残す（#498）
 
+# 中央分離帯の植栽つきの壁（ami_wall_road_<front|center|back>_planter。#693）: 分離帯つきの壁と同じ作りで、縁石・ガードレールの代わりに、同じ位置へ
+# 低い生け垣と丸い広葉樹を立てる（sheetlib の road_parts の median_pl_*。group "planter"。影は暗い 1 色）。残し方は分離帯と同じ（select_walls）
+ROAD_PLANTER_LABEL = "緑"
+for _v, _name in catalog.ROAD_PLANTERS.items():
+    R.ROAD_PROFILES[f"wall_road_{_v}_planter"] = dict(
+        R.ROAD_PROFILES[f"wall_road_{_v}"], sheet=f"{_name}_way", prefix=f"{_name}_",
+        groups=R.ROAD_PROFILES[f"wall_road_{_v}"]["groups"] + ("planter",), wall_sheet=_name, wall_label=ROAD_PLANTER_LABEL,
+        median_near=_v == "back", rise=40 * R.SCALE)  # 木の高さ（約 30px）と余りまで持ち分を上へ広げる
+
 # 地上の基盤の版（<道路>_base_<版>。2026-11-19 にユーザーが確定）: 通常の版の路面から壁の外を削り、カーブのセルを斜めの形で描いて
 # 壁の無い側をタイルの端まで延ばす（curve_cells。並べた車線の直角の曲がりで、内側の線との間に草の三角が出ない）。
 # 近い斜めの絵を持たない（本体が分け合うタイルに way を 2 本置き、ami_wall_road_twin を重ねられる。線路の基盤の版と同じ）。
@@ -1153,6 +1162,8 @@ for _name in catalog.ROAD_WALL_CURVED:
     SHEETS[_name] = _road_target("wall_road_" + _name[len("ami_wall_road_"):])
 for _v, _name in catalog.ROAD_DIVIDERS.items():
     SHEETS[_name] = _road_target(f"wall_road_{_v}_divider")
+for _v, _name in catalog.ROAD_PLANTERS.items():
+    SHEETS[_name] = _road_target(f"wall_road_{_v}_planter")
 for _k in catalog.TUNNEL_WALL_KINDS:
     for _s in (None, "arc", "ell"):
         SHEETS[catalog.tunnel_wall_road(_k, _s)] = _road_target(catalog.tunnel_wall_road(_k, _s))
@@ -1213,6 +1224,9 @@ for _v in catalog.SIDEWALK_WALL_VARIANTS:
 # 電柱（ami_sidewalk_pole_<版> と、柵つきの ami_wall_sidewalk_<版>_pole。#120）: 毎タイルの柱と、つながる向きの電線（sheetlib の sidewalk_pole_sheet）
 for _n, (_v, _f) in catalog.SIDEWALK_POLES.items():
     SHEETS[_n] = (lambda n, v, f: lambda: R.sidewalk_pole_sheet(n, v, fence=f))(_n, _v, _f)
+# 歩道の生け垣（ami_sidewalk_hedge_<版>。#693）: 車道側の縁に沿う生け垣の帯（sheetlib の sidewalk_hedge_sheet）
+for _n, _v in catalog.SIDEWALK_HEDGES.items():
+    SHEETS[_n] = (lambda n, v: lambda: R.sidewalk_hedge_sheet(n, v))(_n, _v)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
 for _n, _v in catalog.ROAD_POLES.items():
     SHEETS[_n] = (lambda n, v: lambda: R.road_pole_sheet(n, v))(_n, _v)
