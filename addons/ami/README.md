@@ -128,7 +128,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 |---|---|
 | [rail.md](docs/objects/rail.md) | 線路 5 種と旧描画位置の線路、手本、壁・架線・高架と橋脚・橋とトンネル、分岐の追加画像 |
 | [road.md](docs/objects/road.md) | 道路、分岐・十字・T字の絵、道路の壁・高架・橋脚・橋・トンネル、道路の ex 画像 |
-| [airport.md](docs/objects/airport.md) | 空港の道（大型の誘導路・誘導路の路肩・曲がりの外側の路肩の端。pak256 の大型空港が元） |
+| [airport.md](docs/objects/airport.md) | 空港の道（大型の誘導路・誘導路の路肩・曲がりの外側の路肩の端・エプロン 2 種。pak256 の大型空港が元） |
 | [tollgate.md](docs/objects/tollgate.md) | 料金所（有人・ETC 専用 × 出入口 1 車線ずつ・同じ向きの 2 車線。道路の停留所の作り。ADR 0026） |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、電柱、中央分離帯、斜張橋に見せる飾り |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |

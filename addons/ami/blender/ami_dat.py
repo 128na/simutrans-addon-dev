@@ -717,7 +717,7 @@ AIRPORT_KEYS = ("image",)
 
 
 def airport_kind(name):
-    """空港の way の名前 → 種類（taxiway・shoulder・outer）"""
+    """空港の way の名前 → 種類（taxiway・shoulder・outer・apron・apron_line）"""
     if name == catalog.AIRPORT_TAXIWAY:
         return "taxiway"
     if name == catalog.AIRPORT_APRON:
