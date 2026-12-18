@@ -704,8 +704,13 @@ AIRPORT_NAME_VALUES = {
     "taxiway": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),
     "shoulder": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=10),
     "outer": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
+    # エプロン（#829。値は pak256 の pak256_apron・pak256_apron_line）。誘導路 25 > 誘導線付き 17 > エプロン 15 > 路肩 10:
+    # 誘導路を重ねて引くと誘導路、誘導線付きをエプロンに重ねると誘導線付きになり、誘導路の路肩を重ねてもエプロンが残る
+    "apron": dict(AIRPORT_VALUES, cost=8000, maintenance=100, topspeed=15),
+    "apron_line": dict(AIRPORT_VALUES, cost=8000, maintenance=100, topspeed=17),
 }
-assert AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["shoulder"]["topspeed"] > AIRPORT_NAME_VALUES["outer"]["topspeed"], \
+assert AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["apron_line"]["topspeed"] > AIRPORT_NAME_VALUES["apron"]["topspeed"] \
+    > AIRPORT_NAME_VALUES["shoulder"]["topspeed"] > AIRPORT_NAME_VALUES["outer"]["topspeed"], \
     "空港の way の速さの順が崩れた（#689）"
 # 空港のシートにあるセル（sheetlib の airport_sheet）。坂・斜め・分岐の絵は持たない（air の道は坂に敷けない。カーブはシートのカーブのセル）
 AIRPORT_KEYS = ("image",)
@@ -715,6 +720,10 @@ def airport_kind(name):
     """空港の way の名前 → 種類（taxiway・shoulder・outer）"""
     if name == catalog.AIRPORT_TAXIWAY:
         return "taxiway"
+    if name == catalog.AIRPORT_APRON:
+        return "apron"
+    if name == catalog.AIRPORT_APRON_LINE:
+        return "apron_line"
     return "outer" if name in catalog.AIRPORT_OUTERS else "shoulder"
 
 
@@ -723,7 +732,8 @@ def airport_dat_text(name, sheet):
     kind = airport_kind(name)
     v = AIRPORT_NAME_VALUES[kind]
     what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "shoulder": "誘導路の路肩（絵のための別の道）",
-            "outer": "誘導路の曲がりの外側の路肩の端（曲がりの外側の弧に路肩をつなぐ）"}[kind]
+            "outer": "誘導路の曲がりの外側の路肩の端（曲がりの外側の弧に路肩をつなぐ）",
+            "apron": "エプロン（コンクリートの舗装。どのつながり方でも同じ）", "apron_line": "誘導線付きのエプロン（エプロンの舗装に黄色の誘導線）"}[kind]
     out = _head(
         f"# AMI: {name}（CC BY 4.0）。{what}。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く",
         "way", name, v["intro_year"],

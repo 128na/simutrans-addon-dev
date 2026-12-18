@@ -10,6 +10,8 @@
 色 rail 0,196,96 0,112,56
 色 road 96,132,196 40,64,120
 色 tram 214,160,0 140,92,0
+ami_apron air way 15 - - - 15
+ami_apron_line air way 17 - - - 17
 ami_embankment_back tram embankment 盛 - - 後 盛後
 ami_embankment_back_closed tram embankment 盛 - - - 盛
 ami_embankment_front tram embankment 盛 - - 前 盛前

@@ -1,6 +1,6 @@
 # AMI の空港の道の作り
 
-大型の誘導路・路肩・曲がりの外側の路肩の端の作り（[ADR 0025](../../../../docs/adr/0025-ami-include-airport.md)、#689）。全体の案内は [AMI の README](../../README.md)。文中の `blender/…`・`ingame/…` は `addons/ami/` の下、`sheetlib/…` は `tools/blender/sheetlib/` の下。
+大型の誘導路・路肩・曲がりの外側の路肩の端・エプロン 2 種の作り（[ADR 0025](../../../../docs/adr/0025-ami-include-airport.md)、#689）。全体の案内は [AMI の README](../../README.md)。文中の `blender/…`・`ingame/…` は `addons/ami/` の下、`sheetlib/…` は `tools/blender/sheetlib/` の下。
 
 ## 元と帰属
 
@@ -15,13 +15,16 @@
 | `ami_taxiway_shoulder_front` | `air`・0 | 同（南側・東側の脇の升） | 10 |
 | `ami_taxiway_shoulder_outer_back` | `air`・0 | 曲がりの外側の路肩の端（北側・西側）。つながる向きが 1 つの升の絵が弧で、ほかの向きはふつうの路肩と同じ | 9 |
 | `ami_taxiway_shoulder_outer_front` | `air`・0 | 同（南側・東側） | 9 |
+| `ami_apron` | `air`・0 | エプロン（駐機場の周りの道）。どのつながり方でも同じ、コンクリート色の舗装に 1/3 升ごとの目地（#829） | 15 |
+| `ami_apron_line` | `air`・0 | 誘導線付きのエプロン。舗装はエプロンと同じで、つながる向きに大型の誘導路と同じ形の黄色の線（#829） | 17 |
 
-- 値（`cost`・`maintenance`・`max_weight` 20・`intro_year` 1900）は pak256 と同じ（`blender/ami_dat.py` の `AIRPORT_NAME_VALUES`）。`topspeed` は 誘導路 > 路肩 > 路肩の端 の順。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（`bauer/wegbauer.cc` の `build_track`）。この順なら、路肩の端を路肩の 1 升目から引いても、その升は路肩のまま残る（Ctrl を押さずに引くとき。誘導路の升に路肩を通しても誘導路が残る）（pak256 の記録。AMI の見本 `ingame/airport_sample.nut` でも同じ順で敷く）。
+- 値（`cost`・`maintenance`・`max_weight` 20・`intro_year` 1900）は pak256 と同じ（`blender/ami_dat.py` の `AIRPORT_NAME_VALUES`。エプロン 2 種は `cost` 8000・`maintenance` 100）。`topspeed` は 誘導路 25 > 誘導線付き 17 > エプロン 15 > 路肩 10 > 路肩の端 9 の順（エプロンに誘導線付きを重ねると誘導線付きに、誘導路を重ねると誘導路になり、誘導路の路肩を重ねてもエプロンが残る。pak256 の `docs/airport.md`）。路肩との順の理由は次のとおり。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（`bauer/wegbauer.cc` の `build_track`）。この順なら、路肩の端を路肩の 1 升目から引いても、その升は路肩のまま残る（Ctrl を押さずに引くとき。誘導路の升に路肩を通しても誘導路が残る）（pak256 の記録。AMI の見本 `ingame/airport_sample.nut` でも同じ順で敷く）。
 - 縮尺は AMI も 1 升 = 26.4m（`tools/blender/sheet_dims.py` の `UNIT_M` 2.64 × 10 単位）で pak256 と同じ。誘導路の舗装 44m = 中央の升 26.4m + 両脇の路肩の升 8.8m ずつ。
 - 曲がりの升（`ami_taxiway_large` の曲がりの 4 セル）の絵は、外側の弧を路肩の幅（8.8m）だけ広げてある。路肩の端を敷かない曲がり（AI の空港など）には、外側に路肩の色の縁が付く。
 
 ## 絵の作り
 
+- エプロン 2 種（#829）: `apron_colour`（舗装を升いっぱいに敷き、目地を 1/3 升（約 8.8m）ごとに幅 0.024 升で入れる。色は pak256 の 170,168,160・目地 146,144,138）と `apron_line_colour`（誘導路の `taxiway_colour` が黄色の所だけ黄色にする）。舗装・目地は誘導路と同じ `noisy_material`（舗装 0.80〜1.20 倍、目地 0.85〜1.10 倍）。つながり方で舗装は変わらず、セルは誘導路と同じ（直線・行き止まり・1 タイル・カーブ・T 字・十字。夏と雪）。雪は舗装が誘導路より明るい青灰、目地はその少し暗い色。ゲームの見本は `ingame/airport_apron_sample.nut`（3×3 の駐機場の輪・入口は十字・直線・T 字・単独）。向きによる絵の違いは無い（way の絵はつながり方ごと）。
 - `sheetlib/airport.py`（`airport_sheet`）。形は「升の中の点 (u, v) → 色（舗装・路肩・黄色・無し）」の関数で決め（pak256 の `taxiway_colour`・`shoulder_colour`・`outer_colour` を写した）、升を 200×200 の格子で見て、同じ色が続く所を 1 枚の板（地面の上 0.02）にまとめて描く。
 - セルの位置と持ち分は歩道と同じ（`ROAD_CY`。オフセット `-64,-32`）。セルは直線・行き止まり・1 タイル・カーブ・T 字・十字（夏と雪）。坂・斜め・近い斜め・分岐の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。路肩の「単独（つながる辺なし）」のセルは絵が無い（`checks/check_cells.allow.txt` に控え）。
 - 質感: 舗装・路肩・黄線は、AMI の道路の路面と同じ `noisy_material`（粒の細かさ 60）で、色の幅（暗い色・明るい色。舗装 0.55〜1.55 倍、路肩 0.78〜1.25 倍、黄線 0.85〜1.10 倍）をノイズで混ぜる（`sheetlib/airport.py` の `_GRAIN`。2026-12-18、べた塗りだったのをユーザーの指示で変えた）。行き止まりの末端は pak256 の丸めをやめ、道路の端と同じに平らに切る（同じ指示）。共通の描画（`core.py`・`road_parts.py` など）は変えていない。
@@ -38,6 +41,6 @@ pak256 の組み方と同じ順（pak256 の `docs/airport.md`）。見本は `i
 
 ## 確かめていないこと・今回の範囲の外
 
-- 滑走路・エプロン・端の飾り・灯・標識は、ADR 0025 のとおり別の issue（要るかはユーザーの判断）。
+- 滑走路・端の飾り・灯・標識は、ADR 0025 のとおり別の issue（要るかはユーザーの判断）。
 - 256 版は作らない（ADR 0015。pak256 が AMI の空港を取り込むかは pak256 側の別の判断）。
 - 夜の絵、飛行機を走らせる確かめは、この issue では確かめていない（絵のための道で、飛行機の道は pak256 と同じ値）。
