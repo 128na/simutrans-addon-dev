@@ -4,7 +4,7 @@
 // 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/tollgate_sample.nut を付ける（撮る場所は sample_spots.sh の TOLLGATE_SPOTS）。
 // 返り値の先頭が ok なら全部建てられた。[check] の行は、建てた所の駅のタイル数と道路の有無（隣り合う料金所は 1 つの駅になる）。
 //
-// 区画（原点 (OX,OY)）: G 一般道路（x 0〜12）、E 高速道路（x 32〜44。壁・電柱つき）、W 横に 3 つ並べた組（x 50〜62）
+// 区画（原点 (OX,OY)）: G 一般道路（x 0〜18）、E 高速道路（x 32〜50。壁・電柱つき）、W 横に 3 つ並べた組（x 60〜72）
 //   G・E: 南北の道 i=0..3（x=bx+6i、y=0..12）の y=6 に版 i の料金所。東西の道 i=0..3（y=16+6i、x=bx..bx+12）の x=bx+6 に版 i の料金所。
 //   版: 0 有人・1 車線ずつ、1 有人・同じ向き 2 車線、2 ETC 専用・1 車線ずつ、3 ETC 専用・同じ向き 2 車線
 //   E の壁・電柱: i=0 は壁（基盤の道の上）、1 は電柱、2 は壁（料金所を建てた後に敷く）、3 は何も無し
@@ -60,9 +60,9 @@ function grp(tag, vi, ns, wd, bx, by) {
     else { report += r(tag + " road" + j, command_x.build_way(pl, c3(bx, by + j), c3(bx + 12, by + j), wd, true)); report += gate(tag + j, bx + 6, by + j, st[vi]); }
   }
 }
-grp("WGNS", 0, true, gen, 50, 0);
-grp("WENS", 2, true, exp, 58, 0);
-grp("WGEW", 1, false, gen, 50, 20);
-grp("WEEW", 3, false, exp, 50, 28);
+grp("WGNS", 0, true, gen, 60, 0);
+grp("WENS", 2, true, exp, 68, 0);
+grp("WGEW", 1, false, gen, 60, 20);
+grp("WEEW", 3, false, exp, 60, 28);
 gui.close_all_windows();
 return (report == "" ? "ok\n" : report) + checks;
