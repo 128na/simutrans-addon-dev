@@ -935,6 +935,34 @@ def tollgate_dat_text(name):
     return NL.join(out) + NL
 
 
+# 滑走路の端の建物（building の type=extension・waytype=air。#831）: 過走帯と進入灯。置く向き 4 通り（layout 0 = 滑走路が南・1 = 東・2 = 北・3 = 西。1・3 は縦横が入れ替わる）。
+# 絵は地面の印と灯の立体で、車両（飛行機）の下の奥の絵（backimage）だけ。升ごとに絵を持つ（シートの並びは sheetlib の airport.py の airport_building_sheet。セルは sheet_rows.py）。
+# 荷を扱わない。隣の自分の駅（halt）に建てる付属の建物（本体の tool_station_building_aux）。費用・維持費は料金所と同じ（駅の建物の目安）
+AIRPORT_BUILDING_SIZES = {"overrun": (3, 4), "approach_lights": (1, 4)}  # 向き 0 の (横の升, 縦の升)。sheetlib の airport.py の AIRPORT_BUILDINGS と同じ
+AIRPORT_BUILDING_WORDS = {"overrun": "滑走路の端の飾り（過走帯・末端の灯・進入灯の始め。3 × 4 升）", "approach_lights": "進入灯（1 × 4 升。過走帯の先へ続けて置く）"}
+AIRPORT_BUILDING_VALUES = dict(cost=30000, maintenance=900, level=1)
+
+
+def airport_building_dat_text(name):
+    key = catalog.AIRPORT_BUILDINGS[name]
+    v = AIRPORT_BUILDING_VALUES
+    w0, h0 = AIRPORT_BUILDING_SIZES[key]
+    layouts = sheet_rows.AIRPORT_BUILDING_LAYOUTS
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{AIRPORT_BUILDING_WORDS[key]}。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）",
+                "building", name, DEPOT_INTRO_YEAR, before=["type=extension", "waytype=air"],
+                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"level={v['level']}", "noinfo=1", "noconstruction=1",
+                       f"dims={w0},{h0},{layouts}", "needs_ground=1", f"icon=> {name}.{_cell(sheet_rows.AIRPORT_BUILDING_ICON_CELL)}",
+                       f"cursor={name}.{_cell(sheet_rows.AIRPORT_BUILDING_CURSOR_CELL)},{DEPOT_OFFSET}"])
+    for season in (0, 1):
+        for layout in range(layouts):
+            w, h = (w0, h0) if layout % 2 == 0 else (h0, w0)
+            row = layout + season * sheet_rows.AIRPORT_BUILDING_SNOW_ROWS
+            for y in range(h):
+                for x in range(w):
+                    out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{row}.{y * w + x},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 # 転車台・遷車台（#314）。iss の転車台とトラバーサー（../refs/iss/src/util/rail_misc/table.dat）と同じく道路（road）の way 1 つで、
 # つながりの無い 1 タイル（image[-]）が転車台、直線と行き止まりが遷車台。速さ 65535 は iss と同じで、本体が道路を自動で選ぶとき
 # （橋・トンネルの上の way・町の道路。bauer/wegbauer.cc の weg_search は求める速さ以下でいちばん速い物を選ぶ）に選ばれないようにする。
@@ -1098,6 +1126,8 @@ def write_all():
     for depot in catalog.DEPOTS:
         put(depot.name, depot_dat_text(depot))
     put(catalog.RAIL_YARD, yard_dat_text(catalog.RAIL_YARD))
+    for name in catalog.AIRPORT_BUILDINGS:
+        put(name, airport_building_dat_text(name))
     for name in catalog.TOLLGATES:
         put(name, tollgate_dat_text(name))
     put(catalog.RAIL_TURNTABLE, turntable_dat_text(catalog.RAIL_TURNTABLE))

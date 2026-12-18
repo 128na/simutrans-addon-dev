@@ -220,6 +220,7 @@ REUSE = [
     ("airport", "airport_sample.nut", 110, 920, {}),  # 空港の道（#689）。曲がり 4 向きの約 48×12 マス。y=920 の帯
     ("airport_apron", "airport_apron_sample.nut", 162, 920, {}),  # 空港のエプロン 2 種（#829）。約 24×12 マス（airport の東の空き。料金所の 212 の手前）
     ("airport_runway", "airport_runway_sample.nut", 290, 920, {}),  # 空港の滑走路と路肩 4 種（#830）。約 24×12 マス（料金所 212〜274 の東。y=920 の帯）
+    ("airport_runway_end", "airport_runway_end_sample.nut", 330, 920, {}),  # 空港の滑走路の端の建物 2 種（#831）。約 52×13 マス（滑走路の 290〜314 の東。y=920 の帯）
     ("embankment", "embankment_sample.nut", 110, 206, {}),
     ("pole", "pole_sample.nut", 212, 206, {}),
     ("roadsign", "roadsign_sample.nut", 314, 206, {}),

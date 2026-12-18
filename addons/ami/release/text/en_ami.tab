@@ -737,3 +737,7 @@ ami_runway_shoulder_ns_w
 Runway Shoulder, west of N-S runway (AMI)
 ami_runway_shoulder_ns_e
 Runway Shoulder, east of N-S runway (AMI)
+ami_runway_overrun
+Runway End (overrun; build next to a station) (AMI)
+ami_runway_approach_lights
+Approach Lights (build next to a station) (AMI)

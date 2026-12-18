@@ -303,6 +303,8 @@ AIRPORT_APRON_LINE = f"{PREFIX}apron_line"
 AIRPORT_RUNWAY = f"{PREFIX}runway_large"
 AIRPORT_RW_SHOULDERS = {f"{PREFIX}runway_shoulder_{_n}": _v for _n, _v in
                         (("ew_n", ("ew", "back")), ("ew_s", ("ew", "front")), ("ns_w", ("ns", "back")), ("ns_e", ("ns", "front")))}
+# 滑走路の端の建物 2 種（#831。type=extension・waytype=air）: 過走帯（3 × 4 升）と進入灯（1 × 4 升）。値は sheetlib の airport.py の AIRPORT_BUILDINGS のキー
+AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_approach_lights": "approach_lights"}
 AIRPORTS = (AIRPORT_TAXIWAY,) + tuple(AIRPORT_SHOULDERS) + tuple(AIRPORT_OUTERS) + (AIRPORT_APRON, AIRPORT_APRON_LINE) \
     + (AIRPORT_RUNWAY,) + tuple(AIRPORT_RW_SHOULDERS)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。4 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線）。
@@ -561,6 +563,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # 空港の way（ADR 0025・#689・#829）: 大型の誘導路・路肩・曲がりの外側の路肩の端・エプロン。waytype は air。アイコンの地はマゼンタ。一覧の速度の欄は空ける
     ("taxiway_", NameKind("air", "空港の道", speed=False, mark="空")),
     ("apron", NameKind("air", "空港の道", speed=False, mark="空")),  # エプロン 2 種（#829）
+    ("runway_overrun", NameKind("air", "空港の建物", speed=False, icon="airport_overrun")),  # 滑走路の端の建物 2 種（#831）
+    ("runway_approach_lights", NameKind("air", "空港の建物", speed=False, icon="airport_lights")),
     ("runway_", NameKind("air", "空港の道", speed=False, mark="空")),  # 大型の滑走路と滑走路の路肩 4 種（#830）
     # 料金所（ADR 0026・#690）: 道路の停留所の作りの建物。アイコンは道路の色で、左上は「料」。一覧の速度の欄は空ける
     ("tollgate_", NameKind("road", "料金所", speed=False, icon="tollgate", mark="料")),

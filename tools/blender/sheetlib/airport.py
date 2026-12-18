@@ -18,17 +18,40 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
 
 - エプロン（apron。#829）: 升いっぱいのコンクリートの舗装に、1/3 升ごとの目地。誘導線付き（apron_line）は、誘導路と同じ形の黄色の線を重ねる。
 
+- 滑走路の端の建物（#831。type=extension の過走帯・進入灯。`airport_building_sheet`）は、ファイルの末尾。升ごとのセル（行 = 置く向き、列 = 升の番号）で、地面の印は板、進入灯は柱・横木・灯の立体。
+
 斜めの絵・坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。雪の絵は、舗装・路肩・線の色を雪の色にしたもの
 （路肩は雪、舗装は雪をかぶった暗い色、黄色の線は薄れた色）。
 """
 import math
 import os
 
-from sheet_rows import SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
+import numpy as np
+from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
+    AIRPORT_BUILDING_COLS,
+    AIRPORT_BUILDING_CURSOR_CELL,
+    AIRPORT_BUILDING_ICON_CELL,
+    AIRPORT_BUILDING_SNOW_ROWS,
+    SIDEWALK_SNOW_ROWS,
+)
 
 from . import sheetlib as _s
-from .cells import ROAD_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, spread_rows
-from .core import ONLY, TILE, clear_models, make_material, mesh_object, named_materials, noisy_material, set_anchor
+from .cells import GROUND_CY, ROAD_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, save_rgba, spread_rows
+from .core import (
+    CELL,
+    ONLY,
+    TILE,
+    TRANSPARENT,
+    box,
+    clear_models,
+    make_material,
+    merge,
+    mesh_object,
+    named_materials,
+    noisy_material,
+    set_anchor,
+)
+from .depot import BUILDING_DROP
 
 N, E, S, W = 1, 2, 4, 8
 _BIT = {"n": N, "e": E, "s": S, "w": W}
@@ -371,3 +394,190 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
         cells[(0, 1)] = cells[(0, 2)]
         make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, 10, os.path.join(_s.SRC, sheet + ".png"))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 滑走路の端の建物（type=extension。#831）: 過走帯（3 × 4 升）と進入灯（1 × 4 升）。元は pak256 の draw_airport_large.py の
+# overrun_colour・approach_colour・approach_rows・_frames・_inverse（MIT。同じ著作者）。地面の印は平らな板（way と同じ材質）、
+# 進入灯は柱・横木・灯を立体で描く（pak256 は 2D の線）。置く向きは 4 通り（0 = 滑走路が南・1 = 東・2 = 北・3 = 西）で、
+# 向きごとに升の絵を持つ。セルは升ごと（置く向きで縦横が入れ替わる）。dat の持ち分・オフセットは車庫・料金所と同じ建物の作り。
+# ---------------------------------------------------------------------------------------------------------------
+RED, LIGHT_BASE = "red", "light_base"
+_RGB[False].update({RED: (0.716, 0.032, 0.021), LIGHT_BASE: (0.19, 0.19, 0.19)})  # pak256 は 220,50,40・120,120,120
+_RGB[True].update({RED: (0.716, 0.032, 0.021), LIGHT_BASE: (0.60, 0.62, 0.66)})
+_GRAIN.update({RED: (0.9, 1.05), LIGHT_BASE: (0.85, 1.15)})
+
+M_PER_TILE = 26.4          # 1 升の m
+BLAST_LEN = 2.3            # 過走帯（約 60m）。滑走路の端からの升
+LIGHTS_FROM = 2.0          # 過走帯の物の中の、進入灯の列の始め（升。続けて置く進入灯の物の列と 1 升ごとにそろう）
+HALF_RW = 45 / 2 / M_PER_TILE   # 滑走路の舗装の幅の半分（升）
+HALF_SH = 60 / 2 / M_PER_TILE   # 路肩を含む幅の半分（升）
+LIGHT_PITCH = 0.09         # 横の灯の間（升）
+POLE_H = 0.85              # 灯の柱の高さ（単位。1 升 = 10 単位 = 26.4m なので約 2.2m）
+POLE_W = 0.10              # 柱の太さ
+BAR_T = 0.07               # 横木の太さ
+LAMP = (0.28, 0.28, 0.18)  # 灯の寸法（東西・南北・高さ）
+_POLE_MAT = ("airport_pole", (0.13, 0.13, 0.14), 0.6)
+_LAMP_MAT = ("airport_lamp", (0.95, 0.95, 0.85), 0.5, 0.0, 2.0)
+
+
+def _dots(c, pitch, r):
+    """横に並ぶ灯（pitch 升ごと、半径 r）"""
+    return abs(((c / pitch) + 0.5) % 1 - 0.5) * pitch < r
+
+
+def approach_rows(a0, length):
+    """灯の列の (a, 横の半分の幅)。a0 は灯の帯の始めの a。升ごとに 1 本、2 升ごとに幅の広い列"""
+    out = []
+    k = 0
+    while a0 + k + 0.5 < length:
+        out.append((a0 + k + 0.5, 0.62 if k % 2 == 1 else 0.20))
+        k += 1
+    return out
+
+
+def approach_colour(a, c):
+    """進入灯の地面の印（柱の根元の台）。a は灯の帯の始めからの距離"""
+    f = a - int(a)
+    if abs(c) < 0.03 and abs(f - 0.5) < 0.12:
+        return LIGHT_BASE
+    return None
+
+
+def overrun_colour(a, c):
+    """過走帯の色。a は滑走路の端からの距離（升）、c は中心線からの横の位置（升）"""
+    ac = abs(c)
+    if a < 0.07 and ac < HALF_RW and _dots(c, 0.12, 0.025):
+        return RED  # 滑走路の末端の灯
+    if a < BLAST_LEN:
+        if ac >= HALF_SH:
+            return None
+        if ac >= HALF_RW:
+            return SHOULDER
+        if 0.15 < a < BLAST_LEN - 0.1 and ac < HALF_RW - 0.05 and ((a - ac * 0.9) * 1.6) % 1 < 0.16:
+            return YELLOW  # 過走帯の山形の印（滑走路の方を指す）
+        return ASPHALT
+    return approach_colour(a - LIGHTS_FROM, c)
+
+
+def _frames(width, length):
+    """置く向きごとの (横の升, 縦の升, (gx, gy) -> (a, c))。向き 0 = 滑走路が南、1 = 東、2 = 北、3 = 西。
+    width は滑走路を横切る向きの升の数、length は滑走路から離れる向きの升の数"""
+    h = width / 2
+    return [
+        (width, length, lambda gx, gy: (length - gy, gx - h)),   # 滑走路が南: 北へ延びる
+        (length, width, lambda gx, gy: (length - gx, h - gy)),   # 滑走路が東: 西へ延びる
+        (width, length, lambda gx, gy: (gy, h - gx)),            # 滑走路が北: 南へ延びる
+        (length, width, lambda gx, gy: (gx, gy - h)),            # 滑走路が西: 東へ延びる
+    ]
+
+
+def _inverse(width, length):
+    """_frames の逆: 向きごとの (a, c) -> (gx, gy)"""
+    h = width / 2
+    return [
+        lambda a, c: (c + h, length - a),
+        lambda a, c: (length - a, h - c),
+        lambda a, c: (h - c, a),
+        lambda a, c: (a, c + h),
+    ]
+
+
+AIRPORT_BUILDINGS = {
+    "overrun": dict(width=3, length=4, colour=overrun_colour, lights_from=LIGHTS_FROM),
+    "approach_lights": dict(width=1, length=4, colour=lambda a, c: approach_colour(a, c), lights_from=0.0),
+}
+
+
+def _clip01(p, q):
+    """線分 p→q（升の中の (u, v)）を単位の正方形で切る。残る部分の (p, q)。無ければ None"""
+    t0, t1 = 0.0, 1.0
+    d = (q[0] - p[0], q[1] - p[1])
+    for lo, hi, a, dd in ((0.0, 1.0, p[0], d[0]), (0.0, 1.0, p[1], d[1])):
+        if abs(dd) < 1e-9:
+            if not lo <= a <= hi:
+                return None
+            continue
+        ta, tb = (lo - a) / dd, (hi - a) / dd
+        if ta > tb:
+            ta, tb = tb, ta
+        t0, t1 = max(t0, ta), min(t1, tb)
+        if t0 >= t1:
+            return None
+    return ((p[0] + d[0] * t0, p[1] + d[1] * t0), (p[0] + d[0] * t1, p[1] + d[1] * t1))
+
+
+def _mesh_xy(u, v):
+    return ((u - 0.5) * TILE, (0.5 - v) * TILE)
+
+
+def _lights_in_tile(o, rot, x, y):
+    """この升（x, y）に入る灯の部品: (柱の位置, 横木の線分, 灯の位置)。位置は升の中の (u, v)"""
+    inv = _inverse(o["width"], o["length"])[rot]
+    poles, bars, lamps = [], [], []
+    for a, half in approach_rows(o["lights_from"], o["length"]):
+        half = min(half, o["width"] / 2 - 0.02)
+        n = int(half / LIGHT_PITCH)
+        pts = [inv(a, k * LIGHT_PITCH) for k in range(-n, n + 1)]
+        loc = [(gx - x, gy - y) for gx, gy in pts]
+        inside = [0 <= u < 1 and 0 <= v < 1 for u, v in loc]
+        lamps += [p for p, ok in zip(loc, inside) if ok]
+        poles += [loc[i] for i in {0, len(loc) // 2, len(loc) - 1} if inside[i]]
+        seg = _clip01(loc[0], loc[-1])
+        if seg:
+            bars.append(seg)
+    return poles, bars, lamps
+
+
+def _build_light_objects(o, rot, x, y):
+    poles, bars, lamps = _lights_in_tile(o, rot, x, y)
+    parts = []
+    for u, v in poles:
+        cx, cy = _mesh_xy(u, v)
+        parts.append(box(cx, cy, POLE_H / 2, POLE_W, POLE_W, POLE_H))
+    if parts:
+        verts, faces = merge(parts)
+        mesh_object("airport_pole", verts, faces, make_material(_POLE_MAT, "pole"))
+    parts = []
+    for (u0, v0), (u1, v1) in bars:
+        (x0, y0), (x1, y1) = _mesh_xy(u0, v0), _mesh_xy(u1, v1)
+        parts.append(box((x0 + x1) / 2, (y0 + y1) / 2, POLE_H, math.hypot(x1 - x0, y1 - y0), BAR_T, BAR_T, math.atan2(y1 - y0, x1 - x0)))
+    if parts:
+        verts, faces = merge(parts)
+        mesh_object("airport_pole_bar", verts, faces, make_material(_POLE_MAT, "pole"))
+    parts = []
+    for u, v in lamps:
+        cx, cy = _mesh_xy(u, v)
+        parts.append(box(cx, cy, POLE_H + LAMP[2] / 2 + BAR_T / 2, LAMP[0], LAMP[1], LAMP[2]))
+    if parts:
+        verts, faces = merge(parts)
+        mesh_object("airport_lamp", verts, faces, make_material(_LAMP_MAT, "lamp"))
+
+
+def airport_building_sheet(sheet, key):
+    """滑走路の端の建物のシート。key は AIRPORT_BUILDINGS のキー。行 = 向き（雪は AIRPORT_BUILDING_SNOW_ROWS 下）、列 = 升の番号（y * 幅 + x）。
+    アイコン・カーソルのセルは空（AMI の blender/icons.py が書く）"""
+    o = AIRPORT_BUILDINGS[key]
+    frames = _frames(o["width"], o["length"])
+    base = os.path.basename(sheet)[:-4]
+    with named_materials(None):
+        set_anchor(GROUND_CY + BUILDING_DROP)
+        cells = {}
+        for is_snow, dr in ((False, 0), (True, AIRPORT_BUILDING_SNOW_ROWS)):
+            for rot, (w, h, f) in enumerate(frames):
+                if ONLY and f"r{rot}" not in ONLY:
+                    continue
+                for y in range(h):
+                    for x in range(w):
+                        clear_models()
+                        _build(lambda _r, u, v: o["colour"](*f(x + u, y + v)), 0, is_snow)
+                        _build_light_objects(o, rot, x, y)
+                        cells[(rot + dr, y * w + x)] = render_cell(f"{base}_{'snow_' if is_snow else ''}r{rot}_{x}_{y}")
+        clear_models()
+        empty = np.zeros((CELL, CELL, 4), np.uint8)
+        empty[..., :3] = TRANSPARENT
+        empty_path = os.path.join(_s.WORK, f"{base}_empty.png")
+        save_rgba(empty_path, empty)
+        for cell in (AIRPORT_BUILDING_ICON_CELL, AIRPORT_BUILDING_CURSOR_CELL):
+            cells[cell] = empty_path
+        make_sheet(cells, 2 * AIRPORT_BUILDING_SNOW_ROWS, AIRPORT_BUILDING_COLS + 1, sheet)

@@ -101,6 +101,10 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[ns][0]"]]
     if kind == "tollgate":  # 料金所（#690）: 南北の道路（layout 0）の奥と手前の絵
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
+    if kind == "airport_overrun":  # 滑走路の端の建物（#831）: 向き 0 の真ん中の升（3 × 4 の x 1・y 1）
+        return [["backimage[0][1][1][0][0][0]"]]
+    if kind == "airport_lights":  # 同（進入灯。1 × 4 の y 1）
+        return [["backimage[0][1][0][0][0][0]"]]
     if kind == "yard":  # 1 タイルの南北の線路（layout 6。両端に階段）の奥の絵
         return [["backimage[6][0][0][0][0][0]"]]
     if kind == "turntable":  # つながりの無い 1 タイル（転車台）の絵（#314）
@@ -390,7 +394,7 @@ def icon_picture(d, info, dats):
         return crosswalk_picture(layers(d, keys))
     if info["kind"] == "sign":  # 標識の上の側（板と柱の上）を ICON/2 四方で切り、画素のまま 2 倍にする（板の字がつぶれないように）
         return sign_picture(layers(d, keys))
-    if info["kind"] in ("sidewalk", "depot", "yard", "tollgate", "turntable", "stayed"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
+    if info["kind"] in ("sidewalk", "depot", "yard", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
     big = layers(d, keys, extend=True)
     for sd, sk in above:

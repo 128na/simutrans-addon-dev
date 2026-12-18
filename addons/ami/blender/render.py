@@ -1211,6 +1211,8 @@ for _n, _sd in catalog.AIRPORT_OUTERS.items():
 SHEETS[catalog.AIRPORT_RUNWAY] = lambda: R.airport_sheet(catalog.AIRPORT_RUNWAY, "runway", label=AIRPORT_LABEL)  # #830
 for _n, _sd in catalog.AIRPORT_RW_SHOULDERS.items():
     SHEETS[_n] = (lambda n, sd: lambda: R.airport_sheet(n, "rw_shoulder", sd, label=AIRPORT_LABEL))(_n, _sd)
+for _n, _k in catalog.AIRPORT_BUILDINGS.items():  # 滑走路の端の建物（#831。type=extension。sheetlib の airport.py の airport_building_sheet）
+    SHEETS[_n] = (lambda n, k: lambda: R.airport_building_sheet(R.sheet_path(n + ".png"), k))(_n, _k)
 SHEETS[catalog.AIRPORT_APRON] = lambda: R.airport_sheet(catalog.AIRPORT_APRON, "apron", label=AIRPORT_LABEL)  # #829
 SHEETS[catalog.AIRPORT_APRON_LINE] = lambda: R.airport_sheet(catalog.AIRPORT_APRON_LINE, "apron_line", label=AIRPORT_LABEL)
 SHEETS[catalog.SIDEWALK] = lambda: R.sidewalk_sheet(catalog.SIDEWALK, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING, snow=ROAD_SNOW)
