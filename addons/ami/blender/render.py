@@ -1146,7 +1146,6 @@ for _name, _kind in catalog.MARKINGS.items():
     SHEETS[_name] = (lambda n, k, pv, dk, wl: lambda: R.marking_sheet(
         n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl,
         **dict(dict(paving=pv, line=MARKING_LINE_WORN), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _deck, _wall)
-SHEETS[catalog.ROAD_FLOOR_ELEV] = lambda: R.marking_floor_sheet(catalog.ROAD_FLOOR_ELEV, MARKING_LABEL)  # 絵の無い高架の床（#664）
 SHEETS[catalog.ROAD_WALL_CLEAR] = lambda: R.marking_floor_sheet(catalog.ROAD_WALL_CLEAR, MARKING_LABEL)  # 絵の無い道路の壁（#706。アイコンとカーソルだけ）
 for _v in catalog.ROAD_WALL_VARIANTS:
     SHEETS[f"ami_wall_road_{_v}"] = _road_target(f"wall_road_{_v}")

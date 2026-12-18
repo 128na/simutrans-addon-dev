@@ -4,7 +4,7 @@
     python -X utf8 ingame/guide.py nut <出力.nut>              敷く Squirrel を書き、撮る場所（SPOTS）を標準出力に出す
     python -X utf8 ingame/guide.py draw <撮った画像のフォルダ>  release/guide/ に 1 物 1 枚の画像を書く
 手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・marking6t_sample.nut・marking_curve_sample.nut・
-scenic_sample.nut・expwy_marking_sample.nut・expwy_marking_elev_sample.nut・stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
+scenic_sample.nut・expwy_main_sample.nut・stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
 flags では Ctrl を押した操作に当たる）で敷く。ひし形は 1 マスだけ敷くタイル。
 題・説明・凡例の文が画像の幅（Guide の size）からはみ出すと、どちらの呼び方も止まる。凡例は道具ごとに 1 行。
 
@@ -141,33 +141,31 @@ def lane4():
     return Guide("lane4", "4 車線の直線と交差点", (9, 9), (8.5, 8.5), (960, 528), panels)
 
 
-# ---- 高速道路の分岐・合流（東行き。本線は y=8、ランプの列は y=7。平行 1 マス） ----
+# ---- 高速道路の分岐・合流（東行き。本線は y=8、反対の車道は y=9、ランプは y=7 へ出る。平行 1 マス。#795 の本線の列だけの 5 部品） ----
 def expwy(merge):
     key, title = ("expwy_merge", "高速道路の合流") if merge else ("expwy_diverge", "高速道路の分岐")
-    main, ramp = ("ami_mark_merge_main", "ami_mark_merge_ramp") if merge else ("ami_mark_diverge_main", "ami_mark_diverge_ramp")
-    mm, rm = (("合", None), ("流", None)) if merge else (("分", None), ("岐", None))
+    # 東行きの本線の列の部品: 分岐は甲（ami_mark_expwy_a）、合流は丁（_c）。ほかの向きの組み分けは docs/objects/marking.md の表
+    main, mm = ("ami_mark_expwy_c", ("丁", None)) if merge else ("ami_mark_expwy_a", ("甲", None))
+    ramp, rm = ("ami_mark_expwy_ramp_merge", ("入", None)) if merge else ("ami_mark_expwy_ramp_diverge", ("出", None))
     f0, length = 6, 2
     split = f0 if merge else f0 + length
-    linked = range(f0, f0 + length) if merge else range(f0 + 1, f0 + length + 1)
     ramp_run = seg(split, 7, split - 4, 7) if merge else seg(split, 7, split + 4, 7)
     road = Tool(WHITE, "ami_road_expressway", [seg(f0 - 3, 8, f0 + length + 4, 8), seg(f0 - 3, 9, f0 + length + 4, 9),
                                                seg(split, 8, split, 7), ramp_run])
     a = Tool(RED, main, [seg(f0, 8, f0 + length, 8)], mm)
-    b = Tool(BLUE, ramp, [seg(f0, 7, f0 + length, 7)], rm)
-    link = Tool(BLUE, ramp, [seg(f, 8, f, 7) for f in linked], rm)
-    relay = Tool(RED, main, [one(f, 8) for f in linked], mm)
+    link = Tool(BLUE, ramp, [seg(split, 8, split, 7)], rm)
+    relay = Tool(RED, main, [one(split, 8)], mm)
     where = "手前（西）" if merge else "先（東）"
     parts = ("分かれ目", "平行", "テーパー") if merge else ("テーパー", "平行", "分かれ目")
     notes = [(f0 + i, 5.5, 0, t) for i, t in enumerate(parts)] + [(f0 - 1, 11, 0, "進む向き ↘")]
     panels = steps([
         ("道路を敷く", "図は東行き（左側通行）。本線 2 本と、分かれ目から左へ出て%sへ続くランプ" % where, [road]),
-        ("本線の列", "%sまで、本線の列に引く（3 マス）" % ("分かれ目からテーパー" if merge else "テーパーから分かれ目") + LATER, [a]),
-        ("ランプの列", "同じ 3 マスを、ランプの列に引く（道路の無いマスにも引く）" + LATER, [b]),
-        ("横につなぐ", "%sの 2 マスを、本線の列とランプの列の間で 1 マスずつ横に引く" % ("分かれ目と平行部分" if merge else "平行部分と分かれ目"), [link]),
-        ("本線を敷き直す", "印のマスを 1 マスずつ敷く（Ctrl を押しながら、同じマスを 2 回クリック）", [relay])],
-        "図は東行き（左側通行）。ほかの向きは、進む向きの左にランプが来るように回して読む")
+        ("本線の列", "%sまで、本線の列に区間で引く（3 マス）" % ("分かれ目からテーパー" if merge else "テーパーから分かれ目") + LATER, [a]),
+        ("ランプ側の 1 マス", "分かれ目から、ランプ側の隣の 1 マスへ引く（1 マスだけ）" + LATER, [link]),
+        ("本線の列を敷き直す", "分かれ目の 1 マスを、本線の列の部品で敷き直す（Ctrl を押しながら、同じマスを 2 回クリック）", [relay])],
+        "図は東行き（左側通行）。ほかの向きは、ランプが進む向きの左に来るよう回して読む。高架も同じ部品")
     panels[0].notes = notes
-    return Guide(key, title, (7, 8), (7.5, 8), (1088, 528), panels)
+    return Guide(key, title, (7, 8), (7.5, 8), (1280, 528), panels)  # 部品の名前が長いので幅を広げる
 
 
 # ---- 斜張橋の飾り（東西の線路。本線 y=4、奥の列 y=3、手前の列 y=5。x=4..10 が 0〜6 番） ----
@@ -455,56 +453,8 @@ def curve6():
         ("角を敷き直す", "外の列の角は北東・南東が甲、南西・北西が乙。内の列の角は逆。1 マスずつ敷く", [fix_a, fix_b])]))
 
 
-# ---- 高架の分岐・合流（東行き。本線は y=8、ランプの列は y=7。平行 1 マス。高さは地面から 2 段。#716） ----
-def expwy_elev():
-    H = 2
-    f0, length = 6, 2
-
-    def up(color, name, drags, mark=None):
-        tiles = [(x, y) for d in drags for x, y in ((d[0], d[1]), (d[2], d[3]))]
-        return Tool(color, name, drags, mark, {t: H for t in tiles})
-
-    def lay_high(tools):
-        return ["foreach (s in [%s]) way_z(\"%s\", OX, OY, s, %d);" % (",".join("[%d,%d,%d,%d]" % d for d in t.drags), t.name, H)
-                for t in tools]
-
-    def parts(merge):
-        split = f0 if merge else f0 + length
-        linked = range(f0, f0 + length) if merge else range(f0 + 1, f0 + length + 1)
-        main, ramp = ("ami_mark_merge_main", "ami_mark_merge_ramp_elev") if merge else ("ami_mark_diverge_main", "ami_mark_diverge_ramp_elev")
-        mm, rm = (("合", None), ("流", None)) if merge else (("分", None), ("岐", None))
-        road = up(WHITE, "ami_road_expressway_elev_single",
-                  [seg(f0 - 3, 8, f0 + length + 4, 8), seg(f0 - 3, 9, f0 + length + 4, 9), seg(split, 8, split, 7),
-                   seg(split, 7, split - 4, 7) if merge else seg(split, 7, split + 4, 7)])
-        pier = up(ORANGE, "ami_pier_road", [seg(f0 - 3, 8, f0 + length + 4, 8), seg(f0 - 3, 9, f0 + length + 4, 9)])
-        floor = up(PINK, "ami_road_floor_elev", [seg(f0 + 1, 7, f0 + length, 7) if merge else seg(f0, 7, f0 + length - 1, 7)], ("床", None))
-        a = up(RED, main, [seg(f0, 8, f0 + length, 8)], mm)
-        b = up(BLUE, ramp, [seg(f0, 7, f0 + length, 7)], rm)
-        link = up(BLUE, ramp, [seg(f, 8, f, 7) for f in linked], rm)
-        relay = up(RED, main, [one(f, 8) for f in linked], mm)
-        return road, pier, floor, a, b, link, relay
-
-    road, pier, floor, a, b, link, relay = parts(False)
-    todo = [("高架を敷く", "図は東行き。本線 2 本とランプは高架の高速道路、本線の下に橋脚", [road, pier], lay([road, pier])),
-            ("床を敷く", "ランプの列の道路の無いマス（テーパーと平行）に、道路のメニューの「床」を引く（絵は無い）", [floor], lay([floor])),
-            ("本線の列", "テーパーから分かれ目まで、本線の列に引く（3 マス）" + LATER, [a], lay_high([a])),
-            ("ランプの列", "同じ 3 マスを、ランプの列に高架用（高架の印つき）の「岐」で引く（途中の × は後の手順で消える）", [b], lay_high([b])),
-            ("横につなぐ", "平行部分と分かれ目の 2 マスを、本線の列とランプの列の間で 1 マスずつ引く", [link], lay_high([link])),
-            ("本線を敷き直す", "印のマスを 1 マスずつ敷く（Ctrl を押しながら、同じマスを 2 回クリック）", [relay], lay_high([relay]))]
-    panels, state = [], []
-    for i, (title, text, tools, lines) in enumerate(todo):
-        state = state + lines
-        panels.append(Panel("手順 %d　%s" % (i, title), text, state, tools, arrows=i > 0))
-    panels.append(Panel("完成", "側壁は表示に描いてある。前後の道路の壁は、隣に「透」の壁を置くと端が出ない", state))
-    panels[0].notes = [(f0 + i, 5.5, H, t) for i, t in enumerate(("テーパー", "平行", "分かれ目"))] + [(f0 - 1, 11, H, "進む向き ↘")]
-    road, pier, floor, a, b, link, relay = parts(True)
-    merged = lay([road, pier, floor]) + lay_high([a, b, link, relay])
-    panels.append(Panel("合流の完成", "合流は分かれ目が先。床は分かれ目の次の 2 マス、横つなぎは分かれ目と平行。道具は「合」と高架用の「流」", merged))
-    return Guide("expwy_elevated", "高架の分岐と合流", (7, 7), (7, 7), (1280, 560), panels)  # 「床」の名前が長いので幅を広げる
-
-
 def guides():
-    return [junction6(), straight6(), curve6(), lane4(), junction2(), junction42(), junction42t(), junction2t4(), junction4t(), junction6t(), junction6x4t(), junction4x6t(), roundabout(), expwy(False), expwy(True), expwy_elev(),
+    return [junction6(), straight6(), curve6(), lane4(), junction2(), junction42(), junction42t(), junction2t4(), junction4t(), junction6t(), junction6x4t(), junction4x6t(), roundabout(), expwy(False), expwy(True),
             cable_stayed()]
 
 

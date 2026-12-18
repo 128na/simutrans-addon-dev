@@ -15,7 +15,6 @@ EXPECTED = {
     "embankment_front": ("tram", "盛土", "盛"),
     "tram_catenary": ("tram", "路面軌道の架線", None),
     "tram_stone": ("tram", None, None),
-    "road_floor_elev": ("road", "分岐・合流の床", "床"),
     "road_pole_back": ("road", "道路の電柱", "柱"),
     "road_general": ("road", None, None),
     "monorail_suspended_power": ("monorail", "モノレールの電化（懸垂式用）", None),

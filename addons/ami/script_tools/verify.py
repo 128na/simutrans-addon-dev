@@ -108,13 +108,13 @@ for _n, (_w, _a, _b, _c) in STAYED.items():
     CASES[_n + "_g"] = dict(CASES[_n], bz=0)
     CASES["f" + _n] = dict(CASES[_n], fresh=True, bz=0, keys=(1 if "road" in _n else 0) | (2 if "ns" in _n else 0))
 
-# 高速道路の分岐・合流（地上）: 手本は expwy_marking_sample.nut の区画（lay の中心 cx, cy・進む向き d）。向きはキー（東=なし、西=Shift、南=Ctrl、北=Shift+Ctrl）
+# 高速道路の分岐・合流（地上）: 手本は expwy_main_sample.nut の区画（lay の中心 cx, cy・進む向き d）。向きはキー（東=なし、西=Shift、南=Ctrl、北=Shift+Ctrl）
 DM_LAYS = {"DE": (6, 8, "e", False), "DS": (30, 4, "s", False), "DW": (58, 8, "w", False), "DN": (76, 14, "n", False),
            "ME": (6, 30, "e", True), "MS": (30, 26, "s", True), "MW": (58, 30, "w", True), "MN": (76, 36, "n", True)}
 DM_KEYS = {"e": 0, "w": 1, "s": 2, "n": 3}
 for _n, (_cx, _cy, _d, _m) in DM_LAYS.items():
-    CASES["g_" + _n] = dict(nut="expwy_marking_sample.nut", tool="ami_place_merge" if _m else "ami_place_diverge", keys=DM_KEYS[_d],
-                            box=(_cx - 7, _cy - 7, 15, 15), click=(7, 7))
+    CASES["g_" + _n] = dict(nut="expwy_main_sample.nut", tool="ami_place_merge" if _m else "ami_place_diverge", keys=DM_KEYS[_d],
+                            box=(_cx - 7, _cy - 7, 15, 15), click=(7, 7), origin=(120, 40))   # 見本の原点は ORIGINS（#795）
 
 
 def parse(dump):
