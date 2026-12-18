@@ -1878,8 +1878,8 @@ def _emb_jobs():
     return jobs
 
 
-EMBANKMENT_DIAG_MAT = ("embankment_diag", (0.16, 0.30, 0.07))   # 斜めのセル（diag_*。#852）の法面の材質（呼ぶ側の mat_skin が、枠を斜辺に沿う向きにした法枠に替える）
 EMBANKMENT_MAT = ("embankment", (0.16, 0.30, 0.07))   # 法面の材質（呼ぶ側の mat_skin が法枠に替える。素の色は芝）。描き分けは呼ぶ側の mat_skin で名前ごと差し替える
+EMBANKMENT_DIAG_MAT = ("embankment_diag", EMBANKMENT_MAT[1])   # 斜めのセル（diag_*。#852）の法面の材質（呼ぶ側の mat_skin が、枠を斜辺に沿う向きにした法枠に替える）
 
 
 def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, closed=False):

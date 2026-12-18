@@ -375,7 +375,7 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
     weather（#804。既定は掛けない）: 汚しの辞書。block（升ごとの明暗 ±）・stain（しみの暗さ）・streak（雨だれの暗さ。streak_scale・streak_stretch）。
     高さ（地際）に頼る汚し（地際の暗さ・苔）は作らない: 盛土は段に重ねられ、同じ絵がどの段にも使われて絵は接地の段を知らないので、各段の下端ごとに繰り返してしまう（#804）
     rot45（#852。斜めのセル用）: 枠の軸を 45 度回し、北西-南東の帯（斜辺に沿う向き = v、横切る向き = u）に平行・垂直にする。
-    period は TILE * sqrt(2) の約数（斜辺の長さの 1/整数）にする。斜辺の長さ方向の升の番号は斜辺の長さで巻く"""
+    period は TILE * sqrt(2) / 4（斜辺の 1/4）にする。升の番号は隣の斜めのタイルへの平行移動で変わらない形で巻く"""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)
@@ -411,10 +411,10 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
     if rot45:   # 枠の軸: u = (x + y) / sqrt2（帯を横切る向き）、v = (x - y) / sqrt2（斜辺に沿う向き）
         ax = op("MULTIPLY", op("ADD", sep.outputs["X"], sep.outputs["Y"]), math.sqrt(0.5))
         ay = op("MULTIPLY", op("SUBTRACT", sep.outputs["X"], sep.outputs["Y"]), math.sqrt(0.5))
-        wrap_x, wrap_y = None, max(1, round(TILE * math.sqrt(2) / period))
+        assert abs(TILE * math.sqrt(2) / period - 4) < 1e-6, "rot45 の period は斜辺の 1/4（升の番号の巻きが 4 升前提）"
     else:
         ax, ay = sep.outputs["X"], sep.outputs["Y"]
-        wrap_x = wrap_y = max(1, round(TILE / period))
+        wrap_x = max(1, round(TILE / period))
     h = op("MULTIPLY", op("MAXIMUM", rib_h(ax), rib_h(ay)), up)
     noise = N.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = grain * SCALE
@@ -459,11 +459,19 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
         # ブロックごとの明暗のむら（#804）: 枠の升（period 四方）ごとに白色雑音で決めた倍率 1 ± block を、ブロックの色だけに掛ける。
         # 升の番号はタイルの 1 辺で巻く（隣のタイルの絵と升の並びがそろう）
         idx = N.new("ShaderNodeCombineXYZ")
-        for axis, src, cells in (("X", ax, wrap_x), ("Y", ay, wrap_y)):
-            fl = op("FLOOR", op("ADD", op("DIVIDE", src, period), 1e-4))
-            if cells:
-                fl = op("SUBTRACT", fl, op("MULTIPLY", op("FLOOR", op("DIVIDE", fl, float(cells))), float(cells)))
-            L.new(fl, idx.inputs[axis])
+        fls = [op("FLOOR", op("ADD", op("DIVIDE", src, period), 1e-4)) for src in (ax, ay)]
+
+        def wrap(fl, cells):  # 升の番号を cells で巻く
+            return op("SUBTRACT", fl, op("MULTIPLY", op("FLOOR", op("DIVIDE", fl, float(cells))), float(cells)))
+        if rot45:
+            # 隣の斜めのタイルは (u, v) が (±2 升, ±2 升) ずれる。(iu + iv, iu - iv) を 4 で巻くと、この平行移動で番号が変わらず、
+            # 境をまたぐ 1 つの升が両側で同じ明暗になる（iu・iv を別々に巻くと食い違う。#852 のレビュー）
+            keys = (("X", op("ADD", fls[0], fls[1])), ("Y", op("SUBTRACT", fls[0], fls[1])))
+            for axis, k in keys:
+                L.new(wrap(k, 4), idx.inputs[axis])
+        else:
+            for axis, fl in (("X", fls[0]), ("Y", fls[1])):
+                L.new(wrap(fl, wrap_x), idx.inputs[axis])
         wn = N.new("ShaderNodeTexWhiteNoise")
         wn.noise_dimensions = "3D"
         L.new(idx.outputs["Vector"], wn.inputs["Vector"])
