@@ -26,6 +26,7 @@ source "$INGAME/game_lib.sh"  # 起動・停止・MCP のコマンド M（#243�
 GAME_TAG=game
 
 script_of() {
+  snow_env_check || exit 1
   local exprs=() ox=$OX
   if [ "$SNOW" = 1 ] && [ -z "$ox" ]; then
     ox=$(sed -n 's/^local OX = \([0-9]*\);.*/\1/p' "$1")

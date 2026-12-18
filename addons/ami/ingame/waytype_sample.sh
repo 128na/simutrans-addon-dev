@@ -25,6 +25,7 @@ case $KIND in
 esac
 
 if [ "$STOP" = 1 ]; then game_stop; echo "[$KIND] stopped"; exit 0; fi
+snow_env_check || exit 1  # 閉じる操作は SNOW を読まないので、STOP の後（#840）
 
 run_nut() { $M --run-squirrel "$(nut_script "ingame/$KIND.nut" "$NUT_SED" | guard_nut)" --timeout 300; }
 
