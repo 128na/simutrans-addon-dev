@@ -99,6 +99,8 @@ def picture_keys(d, kind, for_cursor):
         return None  # アイコンは中の way の絵（下の icon_layers）
     if kind == "bridge":
         return [["backimage[ns][0]"]]
+    if kind == "tollgate":  # 料金所（#690）: 南北の道路（layout 0）の奥と手前の絵
+        return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "yard":  # 1 タイルの南北の線路（layout 6。両端に階段）の奥の絵
         return [["backimage[6][0][0][0][0][0]"]]
     if kind == "turntable":  # つながりの無い 1 タイル（転車台）の絵（#314）
@@ -388,7 +390,7 @@ def icon_picture(d, info, dats):
         return crosswalk_picture(layers(d, keys))
     if info["kind"] == "sign":  # 標識の上の側（板と柱の上）を ICON/2 四方で切り、画素のまま 2 倍にする（板の字がつぶれないように）
         return sign_picture(layers(d, keys))
-    if info["kind"] in ("sidewalk", "depot", "yard", "turntable", "stayed"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
+    if info["kind"] in ("sidewalk", "depot", "yard", "tollgate", "turntable", "stayed"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
     big = layers(d, keys, extend=True)
     for sd, sk in above:

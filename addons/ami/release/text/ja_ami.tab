@@ -597,6 +597,14 @@ ami_taxiway_shoulder_outer_back
 誘導路の曲がりの外側の路肩の端（北側・西側）（AMI）
 ami_taxiway_shoulder_outer_front
 誘導路の曲がりの外側の路肩の端（南側・東側）（AMI）
+ami_tollgate_etc_opposite
+料金所（ETC専用・出入口1車線ずつ）（AMI）
+ami_tollgate_etc_same
+料金所（ETC専用・同じ向きの2車線）（AMI）
+ami_tollgate_staffed_opposite
+料金所（有人・出入口1車線ずつ）（AMI）
+ami_tollgate_staffed_same
+料金所（有人・同じ向きの2車線）（AMI）
 ami_tram
 路面軌道（AMI）
 ami_tram_catenary

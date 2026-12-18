@@ -241,6 +241,7 @@ REUSE = [
     ("stayed", "stayed.nut", 8, 820, {}),
     ("road_pole", "road_pole_sample.nut", 212, 820, {}),  # 道路の電柱（#662）。約 77×25 マス
     ("narrow_crossing", "narrow_crossing_sample.nut", 270, 480, {}),  # 狭軌の踏切（#663）。約 115×122 マス
+    ("tollgate", "tollgate_sample.nut", 212, 920, {}),  # 料金所（#690。ADR 0026）。約 62×40 マス。y=920 の帯
     ("expwy_main", "expwy_main_sample.nut", 8, 920, {}),  # 本線の列だけの高速道路の分岐・合流（#795）。約 85×85 マス。y=920 の帯
     # 6 車線の T 字路（#687）。名前の網羅には 1 向きで足りるので、4 向きの行は 1 行だけ敷く（約 67×19 マス）
     ("marking6t", "marking6t_sample.nut", 416, 820, {"ROT < 4": "ROT < 1"}),
