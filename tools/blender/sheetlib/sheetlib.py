@@ -1730,7 +1730,7 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
 EMB_OVERLAP = 0.25  # つながる辺で隣のタイルへ延ばす長さ（約 2px。持ち分の外は切られる）
 # 盛土の way の、つながらない辺を外へ延ばす長さ（#818）。段を重ねた帯の境は互いに脚をつながず、境の辺の半透明の画素を捨てる分（_pier_cell）が
 # 両側で抜けて 1px の地面の線になる。盛土の建物（EMBANKMENT_BUILDING_LIP #373）と同じ考えで、面の延長上に少し延ばす
-EMB_SEAM_LIP = 0.12
+EMB_SEAM_LIP = 0.06
 # （雪の絵の行のずらし _EMB_SNOW_ROW は tools/blender/sheet_rows.py の EMBANKMENT_SNOW_ROWS。dat を書く側も同じ物を読む）
 
 
