@@ -112,9 +112,6 @@ MARKING6T_SPOTS="TD0:9:9 TE0:33:9 TF0:57:9 TD1:9:33 TE1:33:33 TF1:57:33 TD2:9:57
 # 路面表示の曲がりと斜めの見本（ingame/marking_curve_sample.nut。#564）: L4 4 車線の輪、L6_NE・L6_SE・L6_SW・L6_NW 6 車線の輪の四隅、
 #   P0〜P4 色の舗装・縞・黄線の輪（赤・青・緑・赤の縞・黄線）、D4 4 車線の斜め、D6 6 車線の斜め、DP 赤・縞・黄線の斜め
 MARKING_CURVE_SPOTS="L4:2:2 L6_NE:19:2 L6_SE:19:11 L6_SW:9:11 L6_NW:9:2 P0:1:17 P1:8:17 P2:15:17 P3:22:17 P4:29:17 D4:3:25 D6:13:25 DP:27:26 C4SE:5:46 C6SE:15:46 CSSE:25:46 C4NE:5:56 C6NE:15:56 CSNE:25:56"
-# 高速道路の分岐・合流の見本（ingame/expwy_marking_sample.nut。#188）: DE・DS・DW・DN 分岐（東・南・西・北行き）、ME・MS・MW・MN 合流、
-#   D0 分岐の平行 0 マス、D2 平行 2 マスでランプが斜め、M0 合流の平行 0 マスでランプが斜め
-EXPWY_MARKING_SPOTS="DE:9:9 DS:32:7 DW:59:10 DN:77:15 ME:9:31 MS:32:29 MW:59:32 MN:77:37 D0:8:55 D2:33:55 M0:62:55"
 # 路面の色と黄色の中央線の見本（ingame/color_marking_sample.nut。#313）: PE 東西の 5 本、PN 南北の 5 本、PY・PNY 黄線の辺り（東西・南北）、PX 赤の十字、PT 青の T字
 #   PI・PI2 は iss の同じ物と並べた所（#331。左が AMI、右が iss。PI は赤・青・緑、PI2 は緑・赤の縞・黄線）
 COLOR_MARKING_SPOTS="PE:6:8 PN:22:7 PY:6:13 PNY:27:8 PX:40:5 PT:55:6 PI:70:5 PI2:70:12"
@@ -199,7 +196,6 @@ case "${NUT:-}" in
   *embankment_stack_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_STACK_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:60 snow:532:60} ;;
   *divider_sample.nut) SPOTS=${SPOTS:-$DIVIDER_SPOTS} ;;
   *color_marking_sample.nut) SPOTS=${SPOTS:-$COLOR_MARKING_SPOTS} ;;  # *marking_sample.nut より前に置く（後ろだとそちらに当たる）
-  *expwy_marking_sample.nut) SPOTS=${SPOTS:-$EXPWY_MARKING_SPOTS} ;;
   *marking_sample.nut) SPOTS=${SPOTS:-$MARKING_SPOTS} ;;
   *marking6_sample.nut) SPOTS=${SPOTS:-$MARKING6_SPOTS} ;;
   *marking6t_sample.nut) SPOTS=${SPOTS:-$MARKING6T_SPOTS} ;;
