@@ -13,10 +13,10 @@ function ami_scene(pos, keys) {
   local d = ["e", "w", "s", "n"][keys & 3];
   local main = PART[m ? "mrg" : "div"][d], ramp = m ? "ami_mark_expwy_ramp_merge" : "ami_mark_expwy_ramp_diverge";
   // 景観の座標は、東へ進む向き（f が進む向き、l が左。左は北＝y が減る）
-  local seg = function(n, f0, l0, f1, l1) { ami_w(n, f0, -l0, f1, -l1); };
+  local seg = function(n, f0, l0, f1, l1) { if (ami_elev) ami_wz(n, f0, -l0, f1, -l1, ami_z); else ami_w(n, f0, -l0, f1, -l1); };
   local split = m ? 0 : L;
   seg(main, 0, 0, L, 0);          // 本線の列を区間で
   seg(ramp, split, 0, split, 1);   // 分かれのマスから、ランプ側の隣の 1 マス
   seg(main, split, 0, split, 0);   // 分かれのマスを、本線の列の部品で敷き直す
-  return ami_free();
+  return ami_elev ? null : ami_free();
 }
