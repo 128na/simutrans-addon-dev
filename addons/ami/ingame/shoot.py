@@ -307,7 +307,14 @@ def self_test():
         os.utime(os.path.join(d, tool), (2000, 2000))
         write(own, "6666666\n", 2500)
         expect("未コミットの直し（外さない）", True)
-        expect("未コミットの直し（--ignore-code で外した）", False, ignore={own}, ref=(2000.0, tool))
+        cm = lambda ig: code_mtime(None, ig, dirs=[os.path.join(d, "tools/blender"), os.path.join(d, "addons/ami/blender")], repo=d)
+        if cm(frozenset())[0] != 2500.0 or cm(frozenset({own}))[0] != 2000.0 or cm(frozenset({own, tool}))[0] != 0.0:
+            sys.exit(f"shoot.py --self-test: code_mtime が ignore を守らない: {cm(frozenset())} {cm(frozenset({own}))}")
+        expect("未コミットの直し（--ignore-code で外した）", False, ignore={own}, ref=(2400.0, tool))
+        write("tools/blender/new.py", "1\n", 2500)
+        expect("未追跡のコード（外さない）", True, ref=(2500.0, tool))
+        expect("未追跡のコード（外した）", False, ignore={"tools/blender/new.py", own}, ref=(2400.0, tool))
+        os.remove(os.path.join(d, "tools/blender/new.py"))
         write(tool, "7777777\n", 2600)
         expect("外していない別のコードも新しい", True, ignore={own}, ref=(2600.0, tool))
         git("checkout", "--", own, tool)
@@ -408,45 +415,53 @@ def self_test():
     print(f"shoot.py --self-test: ok（{len(cases)} 件と、SUFFIX の行・ポートの待ち・絵の古さ）")
 
 
+def ignore_key(path):
+    """--ignore-code の比べ用の綴り（/ 区切り。Windows は大文字小文字も区別しない）"""
+    return os.path.normcase(path).replace("\\", "/")
+
+
 def counts_as_code(path, family=None, ignore=frozenset()):
     """描くコードか。.py だけで、ラウンドの系統の描き分け（round_<系統>.py）は渡した系統のものだけ。
     ignore は --ignore-code で外した物（リポジトリからの / 区切りのパス。#882）"""
     fn = os.path.basename(path)
-    if path.replace("\\", "/") in ignore:
+    if ignore_key(path) in ignore:
         return False
     return fn.endswith(".py") and (not fn.startswith("round_") or fn == f"round_{family}.py")
 
 
 def ignore_code_set(paths, family=None):
-    """--ignore-code の値（cwd からの相対か絶対）を、リポジトリからの / 区切りのパスの集合にする（#882）。
+    """--ignore-code の値（HERE = addons/ami からの相対か絶対。--nut・--out と同じ）を、リポジトリからの / 区切りのパスの集合にする（#882）。
     確かめの対象（tools/blender/・addons/ami/blender/ の描くコード）にある既存の .py だけ受ける。誤りなら ValueError"""
     out = set()
     for p in paths:
-        rel = os.path.relpath(os.path.abspath(p), REPO).replace("\\", "/")
+        try:
+            rel = os.path.relpath(os.path.join(HERE, p), REPO).replace("\\", "/")
+        except ValueError:
+            raise ValueError(f"{p}: 別のドライブにある")
         if not any(rel.startswith(c + "/") for c in GIT_CODE):
             raise ValueError(f"{p}: 確かめの対象（{' ・ '.join(GIT_CODE)} の下）の外にある")
         if not os.path.isfile(os.path.join(REPO, rel)):
             raise ValueError(f"{p}: ファイルが無い")
         if not counts_as_code(rel, family):
             raise ValueError(f"{p}: 描くコードとして数えていない物（.py でないか、ほかの系統の round_*.py）で、外す意味が無い")
-        out.add(rel)
+        out.add(ignore_key(rel))
     return out
 
 
-def code_mtime(family=None, ignore=frozenset()):
+def code_mtime(family=None, ignore=frozenset(), dirs=None, repo=REPO):
     """描くコードの更新時刻の最新と、その file。見るのは tools/blender/ と addons/ami/blender/ の *.py だけ
     （設定の JSON など .py でない物は見ない。使われないコードの更新でも新しい側に倒れる＝誤って止まることはあっても、素通りはしない）。
     ラウンドの系統の描き分け（round_<系統>.py）は、渡した系統のものだけ見る。ignore の物は見ない（#882）"""
     best, who = 0.0, ""
-    for d in CODE_DIRS:
-        for root, dirs, files in os.walk(d):
-            dirs[:] = [x for x in dirs if x != "__pycache__"]
+    for d in dirs or CODE_DIRS:
+        for root, subs, files in os.walk(d):
+            subs[:] = [x for x in subs if x != "__pycache__"]
             for fn in files:
                 p = os.path.join(root, fn)
-                if counts_as_code(os.path.relpath(p, REPO), family, ignore):
+                if counts_as_code(os.path.relpath(p, repo), family, ignore):
                     m = os.path.getmtime(p)
                     if m > best:
-                        best, who = m, os.path.relpath(p, REPO)
+                        best, who = m, os.path.relpath(p, repo)
     return best, who
 
 
