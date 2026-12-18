@@ -365,11 +365,13 @@ def tiled_concrete_material(name, rgb, amp, grain, stain=0.0, stain_scale=0.35, 
     return m
 
 
-def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18, amp=0.03, grain=6.0, bump=0.8, rough=0.85):
+def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18, amp=0.03, grain=6.0, bump=0.8, rough=0.85, weather=None):
     """法枠（格子状のリブ）つきの法面の材質（AMI の盛土。#675）。上を向いた面（傾斜面。法線の z が大きい）だけに、タイルの辺（物の座標で period の
     整数倍）に中心を置く幅 width のリブ（出っ張った枠）を置き、リブの色は rib、枠の中のブロックは cell（±amp のまだら）。period を TILE の約数
     （TILE / 4 など）にすると、タイルの辺と枠の線がそろう。リブの高さの分布を Bump の高さに入れて凹凸の陰影を付ける（出っ張りは明るく、縁に影）。
-    縦の面（法線の z が小さい）は枠を置かず cell の無地。soft はリブの縁の幅（物の座標の単位。ぼかさないと凹凸が 1 画素の線になる）"""
+    縦の面（法線の z が小さい）は枠を置かず cell の無地。soft はリブの縁の幅（物の座標の単位。ぼかさないと凹凸が 1 画素の線になる）
+    weather（#804。既定は掛けない）: 汚しの辞書。block（升ごとの明暗 ±）・stain（しみの暗さ）・streak（雨だれの暗さ。streak_scale・streak_stretch）。
+    高さ（地際）に頼る汚し（地際の暗さ・苔）は作らない: 盛土は段に重ねられ、同じ絵がどの段にも使われて絵は接地の段を知らないので、各段の下端ごとに繰り返してしまう（#804）"""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)
@@ -413,12 +415,82 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
     ramp.color_ramp.elements[1].position = 0.65
     ramp.color_ramp.elements[1].color = (*(x * (1 + amp) for x in cell), 1)
     L.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    w = weather or {}
+    cell_col = ramp.outputs["Color"]
+
+    def mul_color(a, k):  # 色 a にスカラー k を掛ける
+        mx = N.new("ShaderNodeMix")
+        mx.data_type = "RGBA"
+        mx.blend_type = "MULTIPLY"
+        mx.inputs["Factor"].default_value = 1.0
+        kc = N.new("ShaderNodeCombineColor")
+        for ch in ("Red", "Green", "Blue"):
+            L.new(k, kc.inputs[ch])
+        L.new(a, mx.inputs["A"])
+        L.new(kc.outputs["Color"], mx.inputs["B"])
+        return mx.outputs["Result"]
+
+    def blot(scale, detail, lo, span, vec=None, w_in=None):  # ノイズが lo より上の所を span の幅で 0〜1 に立ち上げる
+        n = N.new("ShaderNodeTexNoise")
+        n.noise_dimensions = "4D" if w_in is not None else "3D"
+        n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = detail
+        if vec is not None:
+            L.new(vec, n.inputs["Vector"])
+        else:
+            L.new(N.new("ShaderNodeTexCoord").outputs["Object"], n.inputs["Vector"])
+        if w_in is not None:
+            L.new(w_in, n.inputs["W"])
+        return op("MULTIPLY", op("SUBTRACT", n.outputs["Fac"], lo), 1.0 / span, clamp=True)
+
+    # 注: Geometry の法線は世界座標、sep は物の座標。盛土の絵は物を回さずに描くので同じ向き（wz・up と同じ混ぜ方）
+    if w.get("block"):
+        # ブロックごとの明暗のむら（#804）: 枠の升（period 四方）ごとに白色雑音で決めた倍率 1 ± block を、ブロックの色だけに掛ける。
+        # 升の番号はタイルの 1 辺で巻く（隣のタイルの絵と升の並びがそろう）
+        cells = max(1, round(TILE / period))
+        idx = N.new("ShaderNodeCombineXYZ")
+        for axis, src in (("X", sep.outputs["X"]), ("Y", sep.outputs["Y"])):
+            fl = op("FLOOR", op("ADD", op("DIVIDE", src, period), 1e-4))
+            L.new(op("SUBTRACT", fl, op("MULTIPLY", op("FLOOR", op("DIVIDE", fl, float(cells))), float(cells))), idx.inputs[axis])
+        wn = N.new("ShaderNodeTexWhiteNoise")
+        wn.noise_dimensions = "3D"
+        L.new(idx.outputs["Vector"], wn.inputs["Vector"])
+        bk = op("ADD", 1.0, op("MULTIPLY", op("SUBTRACT", wn.outputs["Value"], 0.5), 2.0 * w["block"]))
+        cell_col = mul_color(cell_col, bk)
     mix = N.new("ShaderNodeMix")
     mix.data_type = "RGBA"
     L.new(h, mix.inputs["Factor"])
-    L.new(ramp.outputs["Color"], mix.inputs["A"])
+    L.new(cell_col, mix.inputs["A"])
     mix.inputs["B"].default_value = (*rib, 1)
-    L.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+    col = mix.outputs["Result"]
+    # 汚し（ウェザリング。#804）: 暗くする倍率 k に、しみ・雨だれを掛ける
+    k = None
+
+    def dark(t, amount):  # t（0〜1）の所を amount だけ暗くする倍率
+        return op("SUBTRACT", 1.0, op("MULTIPLY", t, amount))
+    if w.get("stain"):
+        k = dark(blot(w.get("stain_scale", 0.35), 1.0, 0.5, 0.15), w["stain"])
+    if w.get("streak"):
+        # 雨だれ: 面の水平な法線の向き（下る向き）に垂直な座標 u の 1 次元のノイズ（下る向きには変わらないので筋になる）。
+        # 平らな面（水平成分が 0）には掛けない。u はタイルの 1 辺で巻くので、辺に平行な法面ではタイルの辺でつながる
+        nxs, nys = nsep.outputs["X"], nsep.outputs["Y"]
+        hxy = op("SQRT", op("ADD", op("MULTIPLY", nxs, nxs), op("MULTIPLY", nys, nys)))
+        inv = op("DIVIDE", 1.0, op("MAXIMUM", hxy, 1e-3))
+        ux, uy = op("MULTIPLY", nxs, inv), op("MULTIPLY", nys, inv)
+        u = op("SUBTRACT", op("MULTIPLY", sep.outputs["X"], uy), op("MULTIPLY", sep.outputs["Y"], ux))
+        along = op("ADD", op("MULTIPLY", sep.outputs["X"], ux), op("MULTIPLY", sep.outputs["Y"], uy))
+        au = op("MULTIPLY", u, 2 * math.pi / TILE)
+        rad = TILE / (2 * math.pi)
+        cv = N.new("ShaderNodeCombineXYZ")
+        L.new(op("MULTIPLY", op("COSINE", au), rad), cv.inputs["X"])
+        L.new(op("MULTIPLY", op("SINE", au), rad), cv.inputs["Y"])
+        t = blot(w.get("streak_scale", 3.0), 0.0, 0.5, 0.12, vec=cv.outputs["Vector"],
+                 w_in=op("MULTIPLY", along, w.get("streak_stretch", 0.12)))
+        sk = dark(op("MULTIPLY", t, op("MULTIPLY", hxy, 3.0, clamp=True)), w["streak"])
+        k = sk if k is None else op("MULTIPLY", k, sk)
+    if k is not None:
+        col = mul_color(col, k)
+    L.new(col, bsdf.inputs["Base Color"])
     bp = N.new("ShaderNodeBump")
     bp.inputs["Strength"].default_value = bump
     bp.inputs["Distance"].default_value = 0.35

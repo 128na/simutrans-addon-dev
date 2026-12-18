@@ -91,6 +91,8 @@ done
 EMBANKMENT_SPOTS="A:8:8 B:20:9 R:8:14 M:28:7 P:36:7 S:45:8 T:51:8 D:58:7 E:66:7 X:37:13 C00:72:13 C01:72:21 C10:82:13 C11:82:21 C20:92:13 C21:92:21 C30:102:13 C31:102:21 N00:72:29 N01:72:37 N10:82:29 N11:82:37 N20:92:29 N21:92:37 N30:102:29 N31:102:37"
 # 上の C は閉じた斜め用の版 ami_embankment_*_closed（#800）。C<k><o>: k は 0 front/front・1 back/back・2 A=front B=back・3 A=back B=front、o は 0 が西南と北東・1 が西北と東南
 # 盛土を路面軌道の道路・跨座式モノレールに重ねる見本（ingame/embankment_tram_sample.nut。#565。区画の原点は原点の 4 南）: Q 直線（上が盛土つき、下が無し）、W 斜め、M 跨座式モノレール
+# 盛土を段に重ねた見本（ingame/embankment_stack_sample.nut。#804。原点が 1 つなので SEASONS の原点ごとに敷く）: K3 輪の 3 段重ね（中から見る）、K3s 3 段重ねの前（南東）側の法面、K2 2 段重ね
+EMBANKMENT_STACK_SPOTS="K3:5:5 K3s:5:9 K2:18:4"
 EMBANKMENT_TRAM_SPOTS="Q:7:8 W:22:8 M:9:16"
 # 盛土と AMI のモノレールの高架の重なり（ingame/embankment_mono_sample.nut。#617。区画の原点は原点の 4 南）: A 同じタイル（跨座式→盛土）、B 同じタイル（盛土→跨座式）、C 一直線につなぐ、D 直交、E 懸垂式、F 撤去は A・B の中
 EMBANKMENT_MONO_SPOTS="A:5:6 B:5:10 C:7:14 D:5:18 E:5:22"
@@ -194,6 +196,7 @@ case "${NUT:-}" in
   *road_struct_sample.nut) SPOTS=${SPOTS:-$STRUCT_SPOTS} ;;
   *sidewalk_sample.nut) SPOTS=${SPOTS:-$SIDEWALK_SPOTS} ;;
   *embankment_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_SPOTS} ;;
+  *embankment_stack_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_STACK_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:60 snow:532:60} ;;
   *divider_sample.nut) SPOTS=${SPOTS:-$DIVIDER_SPOTS} ;;
   *color_marking_sample.nut) SPOTS=${SPOTS:-$COLOR_MARKING_SPOTS} ;;  # *marking_sample.nut より前に置く（後ろだとそちらに当たる）
   *expwy_marking_sample.nut) SPOTS=${SPOTS:-$EXPWY_MARKING_SPOTS} ;;

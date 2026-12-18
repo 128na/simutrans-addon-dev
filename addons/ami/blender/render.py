@@ -1227,8 +1227,14 @@ EMBANKMENT_SNOW = ((0.80, 0.84, 0.90), (0.92, 0.95, 0.99), 30.0)
 # 雪の絵はブロックが雪色で、リブは雪から出た灰色のコンクリ。材質は sheetlib の lattice_concrete_material
 EMBANKMENT_LATTICE = {"summer": ((0.30, 0.30, 0.295), (0.48, 0.48, 0.47)), "snow": ((0.78, 0.82, 0.90), (0.40, 0.40, 0.40)),
                       "period": 2.5, "bump": 1.0}
+# 汚し（ウェザリング。#804。2026-12-18、ユーザーが案 4 を選んだ）: 雨だれ（傾斜面は下る向きに、縦の面は縦に筋）・枠の升ごとの明暗・大きなしみ。
+# 地際の暗さと苔は付けない（盛土は段に重ねられ、同じ絵がどの段にも使われるので、各段の下端ごとに繰り返す）。しみは同じ絵がタイルごとに並ぶだけで、タイルの辺で値が合う保証は無い（雨だれの座標だけ辺で巻いてある）。
+# 値は線形の割合（夏・雪とも同じ作りで、雪は弱める）。作りは sheetlib の lattice_concrete_material
+EMBANKMENT_WEATHER = {"summer": {"streak": 0.16, "streak_scale": 2.0, "block": 0.12, "stain": 0.14},
+                      "snow": {"streak": 0.11, "streak_scale": 2.0, "block": 0.05, "stain": 0.08}}
 _emb_skin = lambda season: {R.EMBANKMENT_MAT[0]: lambda: R.lattice_concrete_material(
-    f"ami_embankment_lattice_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_LATTICE["period"], bump=EMBANKMENT_LATTICE["bump"])}
+    f"ami_embankment_lattice_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_LATTICE["period"], bump=EMBANKMENT_LATTICE["bump"],
+    weather=EMBANKMENT_WEATHER[season])}
 for _name, _side in catalog.EMBANKMENTS.items():
     SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
                                                              snow_skin=_emb_skin("snow")))(_name, _side)

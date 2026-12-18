@@ -172,9 +172,9 @@ def painted(rows, r, c, dx, dy):
 
 
 def color_ok(mean, season):
-    """夏はコンクリートの灰色（緑が青より 15 以上強くなく、3 色の差が 30 未満で、暗すぎない。#675）、雪は白に近い（赤も 120 以上で、青が緑の 9 割以上）"""
+    """夏はコンクリートの灰色（緑が青より 15 以上強くなく、3 色の差が 30 未満で、暗すぎない。#675）、雪は白に近い（赤も 110 以上で、青が緑の 9 割以上。#804 の汚しで影の側の坂の雪が少し暗くなり、最も暗いセルの赤が 120 になったので 120 から下げた）"""
     r, g, b = mean
-    return (g < b + 15 and max(mean) - min(mean) < 30 and max(mean) > 60) if season == 0 else (r > 120 and b > 0.9 * g)
+    return (g < b + 15 and max(mean) - min(mean) < 30 and max(mean) > 60) if season == 0 else (r > 110 and b > 0.9 * g)
 
 
 def check_obj(o, side, src, sheets, cache, errors):
