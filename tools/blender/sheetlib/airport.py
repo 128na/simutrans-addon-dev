@@ -1,4 +1,4 @@
-"""空港の way（air。誘導路と誘導路の路肩）のシート（AMI。ADR 0025）。
+"""空港の way（air。誘導路・誘導路の路肩・エプロン）のシート（AMI。ADR 0025）。
 
 元は pak256（128-bit-net/pak256）の `objects/airport/draw_airport_large.py`（MIT。同じ著作者）の形の関数。
 地面に塗る印だけで、絵は平らな板（舗装・路肩・黄色の線）。縮尺は pak256 と同じ（1 升 = 26.4m。sheet_dims.UNIT_M = 2.64 の 10 単位）。
@@ -10,6 +10,8 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
   行き止まりと単独は丸めず、升の辺で平らに切る（ユーザーの指示 2026-12-18。pak256 は丸める）。
 - 誘導路の路肩（shoulder。side は back = 北・西の脇、front = 南・東の脇）: 舗装を中央の升の側の辺に寄せる路肩の帯（幅 8.8m）。
   内の隅（曲がり）は、つながる向きの反対の 2 辺に帯を敷き、半径 0.30 升の丸みでつなぐ。
+
+- エプロン（apron。#829）: 升いっぱいのコンクリートの舗装に、1/3 升ごとの目地。誘導線付き（apron_line）は、誘導路と同じ形の黄色の線を重ねる。
 
 斜めの絵・坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。雪の絵は、舗装・路肩・線の色を雪の色にしたもの
 （路肩は雪、舗装は雪をかぶった暗い色、黄色の線は薄れた色）。
@@ -36,12 +38,18 @@ GRID = 200          # 升を縦横に分ける数（1 区画 = 0.05 単位。128
 PLANE_Z = 0.02      # 板の高さ（地面の上）
 
 ASPHALT, SHOULDER, YELLOW = "asphalt", "shoulder", "yellow"
+CONCRETE, JOINT = "concrete", "joint"  # エプロンの舗装と、コンクリートの目地（#829）
+JOINTS = 3  # 目地は 1/3 升ごと（約 8.8m。pak256 と同じ）
+JOINT_W = 0.012  # 目地の幅の半分（升）
 # 材質（線形の RGB）。夏は pak256 の色（舗装 78,78,82・路肩 152,150,144・線 232,196,48）に合わせる。
 # 雪: 路肩は雪の色（歩道・道路と同じ _SNOW に近い値）、舗装は雪をかぶって明るい青灰、線は薄れた黄
 _RGB = {
     False: {ASPHALT: (0.077, 0.077, 0.084), SHOULDER: (0.314, 0.305, 0.287), YELLOW: (0.807, 0.552, 0.030)},
     True: {ASPHALT: (0.50, 0.54, 0.60), SHOULDER: (0.90, 0.93, 0.97), YELLOW: (0.62, 0.50, 0.16)},
 }
+# エプロン（コンクリート。pak256 は 170,168,160・目地 146,144,138）。雪は舗装より明るい雪をかぶった灰色、目地はその少し暗い色
+_RGB[False].update({CONCRETE: (0.402, 0.392, 0.352), JOINT: (0.288, 0.279, 0.254)})
+_RGB[True].update({CONCRETE: (0.66, 0.70, 0.76), JOINT: (0.50, 0.54, 0.60)})
 
 
 def arms(r):
@@ -135,7 +143,25 @@ def outer_colour(side, r, u, v):
     return None
 
 
+def apron_colour(u, v):
+    """エプロンの舗装（升いっぱい）。目地を 1/3 升ごとに入れる（pak256 の apron_colour）"""
+    for t in (u, v):
+        f = (t * JOINTS) % 1
+        if f < JOINT_W or f > 1 - JOINT_W:
+            return JOINT
+    return CONCRETE
+
+
+def apron_line_colour(r, u, v):
+    """誘導線付きのエプロン: エプロンの舗装に、大型の誘導路と同じ形の黄色の線を重ねる。どこにもつながらない升は線なし"""
+    if r and taxiway_colour(r, u, v) == YELLOW:
+        return YELLOW
+    return apron_colour(u, v)
+
+
 KINDS = {
+    "apron": lambda side: (lambda r, u, v: apron_colour(u, v)),
+    "apron_line": lambda side: (lambda r, u, v: apron_line_colour(r, u, v)),
     "outer": lambda side: (lambda r, u, v: outer_colour(side, r, u, v)),
     "taxiway": lambda side: (lambda r, u, v: taxiway_colour(r, u, v)),
     "shoulder": lambda side: (lambda r, u, v: shoulder_colour(side, r, u, v)),
@@ -168,7 +194,7 @@ def mesh_of(colour_fn, r):
 
 # 質感: 各色を、色の幅（暗い色・明るい色）をノイズで混ぜた材質にする（AMI の道路の路面と同じ noisy_material。粒とむら）。
 # 幅は基準の色の倍率（暗い色・明るい色。舗装は大きめ、路肩・黄線は小さめ。AMI の道路の路面は 2.2 倍の幅）。粒の細かさ 60 は AMI の道路と同じ
-_GRAIN = {ASPHALT: (0.55, 1.55), SHOULDER: (0.78, 1.25), YELLOW: (0.85, 1.10)}
+_GRAIN = {ASPHALT: (0.55, 1.55), SHOULDER: (0.78, 1.25), YELLOW: (0.85, 1.10), CONCRETE: (0.80, 1.20), JOINT: (0.85, 1.10)}
 
 
 def _material(snow, c):
@@ -214,7 +240,7 @@ def _own(cname):
 
 def airport_sheet(sheet, kind, side=None, label="A", style="road"):
     """空港の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
-    kind は "taxiway"（大型の誘導路）か "shoulder"（誘導路の路肩。side は "back"・"front"）"""
+    kind は "taxiway"（大型の誘導路）・"shoulder"（誘導路の路肩。side は "back"・"front"）・"outer"・"apron"（エプロン）・"apron_line"（誘導線付きのエプロン）"""
     fn = KINDS[kind](side)
     with named_materials(None):
         set_anchor(ROAD_CY)  # 道路・歩道と同じ（dat のオフセット -64,-32）

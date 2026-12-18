@@ -1,4 +1,8 @@
 §# English names of AMI objects (#396). Keys are the same as ja_ami.tab (checked by check_texts.py). The leading section sign marks UTF-8; lines starting with # are ignored. Then key and name lines alternate (no blank lines).
+ami_apron
+Apron (AMI)
+ami_apron_line
+Apron with Guide Lines (AMI)
 ami_crossing_narrow_ballast_rail_ballast
 Diamond crossing: 60 km/h narrow gauge and ballasted track (AMI)
 ami_crossing_narrow_ballast_rail_concrete
