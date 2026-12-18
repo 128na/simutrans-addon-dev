@@ -1,6 +1,6 @@
 # 空港の道の見本の画面（2026-12-18、#689）
 
-`ingame/airport_sample.nut` を `ingame/sample_parallel.sh` で敷いて撮った、誘導路の曲がり 4 方向（NE・ES・SW・WN）。等倍（`gui.set_zoom(3)`）。
+`ingame/airport_sample.nut` を `ingame/sample_parallel.sh` で敷いて撮った、誘導路の曲がり 4 方向（NE・ES・SW・WN）。0.75 倍（`gui.set_zoom(4)`。腕が 4 升あり、等倍だと端が画面から切れるため）。腕の先の丸みは行き止まりの升（`ami_taxiway_large` の腕が 1 つのセル）の絵で、隣に直線の誘導路が続くとその升は平らにつながる（3 升目と 4 升目の間に継ぎ目は無い）。
 
 - 温暖: ![温暖](2026-12-18_airport-screens/temperate_bends.png)
 - 降雪: ![降雪](2026-12-18_airport-screens/snow_bends.png)

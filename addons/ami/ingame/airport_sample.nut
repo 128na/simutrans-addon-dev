@@ -5,7 +5,7 @@
 // 撮る場所は sample_spots.sh の AIRPORT_SPOTS）。返り値の先頭が ok なら全部敷けて期待どおり（違えば check）。
 //
 // 1 つの曲がりごとの区画（12x12）。原点 (OX + 12*i, OY): i = 0 北東・1 東南・2 南西・3 西北。曲がりの升が区画の中心 (6,6)。
-//   中央の升は曲がりの升から 3 升ずつ、2 つの腕の向きへ。路肩は腕の両脇。
+//   中央の升は曲がりの升から 4 升ずつ、2 つの腕の向きへ。路肩は腕の両脇。
 //   確かめる値: 曲がりの升と、外側の路肩の端の 2 升の way の名前（[check] の行）。
 local OX = 20;
 local OY = 60;
@@ -42,18 +42,18 @@ function lay(arms, ox, oy) {
     return r(n, command_x.build_way(pl, c(p0[0], p0[1]), c(p1[0], p1[1]), desc, true));
   };
   local s = r("label", marker.work(pl, c(0, 0), arms[0] + arms[1]));
-  // 1. 誘導路（中央の升）: 曲がりの升から腕へ 3 升ずつ
-  s += build(TAXI, at(3, a), at(0, a));
-  s += build(TAXI, at(0, b), at(3, b));
+  // 1. 誘導路（中央の升）: 曲がりの升から腕へ 4 升ずつ（3 升目は直線がつながって平らになり、行き止まりの丸みは 4 升目だけに出る）
+  s += build(TAXI, at(4, a), at(0, a));
+  s += build(TAXI, at(0, b), at(4, b));
   foreach (pair in [[a, b], [b, a]]) {
     local arm = pair[0], other = pair[1];
     // 2. 内の隅の路肩（脇 = 他方の腕の側）: 腕に沿って 2〜3 升（隅は他方の腕の脇の路肩とつなぐ）
     local inner = side_of(other);
-    s += build(SHOULDER[inner], at(3, arm, other, 1), at(1, arm, other, 1));
+    s += build(SHOULDER[inner], at(4, arm, other, 1), at(1, arm, other, 1));
     // 3. 外側の路肩（脇 = 他方の腕の反対側）: 腕に沿って 1〜3 升
     local outside = OPP[other];
     local outer = side_of(outside);
-    s += build(SHOULDER[outer], at(3, arm, outside, 1), at(1, arm, outside, 1));
+    s += build(SHOULDER[outer], at(4, arm, outside, 1), at(1, arm, outside, 1));
     // 4. 曲がりの外側の路肩の端: 曲がりの升の脇（腕の側へ 0 升）の 1 升から、路肩の 1 升目へ
     s += build(OUTER[outer], at(1, arm, outside, 1), at(0, arm, outside, 1));
   }
