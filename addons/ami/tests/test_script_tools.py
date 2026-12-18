@@ -9,7 +9,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADDON = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ADDON, "script_tools"))
-import build  # noqa: E402  script_tools/build.py（pack/build.py ではない）
+import build_tools as build  # noqa: E402  script_tools/build_tools.py
 
 
 def dat_names():
@@ -40,10 +40,20 @@ class ScriptToolsTest(unittest.TestCase):
     def test_names_unique(self):
         self.assertEqual(len({t["name"] for t in build.TOOLS}), len(build.TOOLS))
 
+    def test_readme_lists_tools(self):
+        with open(os.path.join(ADDON, "release", "readme.txt"), encoding="utf-8") as f:
+            text = f.read()
+        for t in build.TOOLS:
+            short = t["name"][len("ami_place_"):]
+            self.assertTrue(t["name"] in text or short in text, f"readme に {t['name']} が無い")
+
     def test_build_writes_tool_folders(self):
         with tempfile.TemporaryDirectory() as d:
-            sys.argv = ["build.py", "--out", d]
-            build.main()
+            old, sys.argv = sys.argv, ["build_tools.py", "--out", d]
+            try:
+                build.main()
+            finally:
+                sys.argv = old
             for t in build.TOOLS:
                 for f in ("tool.nut", "description.tab"):
                     self.assertTrue(os.path.isfile(os.path.join(d, t["name"], f)), f"{t['name']}/{f}")

@@ -253,9 +253,9 @@ def main(argv=None):
 
 
 def script_tools():
-    """script_tools/build.py でスクリプトツール（tool.nut・description.tab）を作り、zip の中の名前と中身（バイト列）の一覧を返す（#803）"""
+    """script_tools/build_tools.py でスクリプトツール（tool.nut・description.tab）を作り、zip の中の名前と中身（バイト列）の一覧を返す（#803）"""
     out = os.path.join(OUT, "script_tools")
-    subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "script_tools", "build.py"), "--out", out], check=True)
+    subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "script_tools", "build_tools.py"), "--out", out], check=True)
     files = []
     for name in sorted(os.listdir(out)):
         for f in sorted(os.listdir(os.path.join(out, name))):

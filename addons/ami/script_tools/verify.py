@@ -269,7 +269,7 @@ def run_group(nut, names):
 
 def main():
     names = sys.argv[1:] or list(CASES)
-    subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build.py"), "--out", os.path.join(ADDON, "work", "script_tools_v"), "--trim", "0"], check=True)
+    subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build_tools.py"), "--out", os.path.join(ADDON, "work", "script_tools_v"), "--trim", "0"], check=True)
     groups = {}
     for n in names:
         groups.setdefault(CASES[n]["nut"], []).append(n)

@@ -20,6 +20,7 @@ function ami_scene(pos, keys) {
   }
   if (w == null) return "高速道路（ami_road_expressway か、高架の ami_road_expressway_elev_*）の本線の上をクリックする";
   local elev = w.get_desc().get_name() != "ami_road_expressway";
+  if (elev && z - gz0 != 2) return "高架の高さが標準（地面の 2 段上）でない";
   local d = w.get_dirs();
   local axis = ((d & 5) != 0 && (d & 10) == 0) ? 0 : (((d & 10) != 0 && (d & 5) == 0) ? 1 : -1);
   if (axis < 0) return "本線が南北か東西の直線の所をクリックする";

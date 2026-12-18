@@ -1,7 +1,7 @@
 """AMI のスクリプトツール（景観を 1 クリックで置く。#803）の tool.nut と description.tab を作る。
 
 使い方（アドオンのディレクトリで）:
-    python -X utf8 script_tools/build.py [--out <フォルダ>] [--trim <腕の外の端を削るマス数>]
+    python -X utf8 script_tools/build_tools.py [--out <フォルダ>] [--trim <腕の外の端を削るマス数>]
 
 lib.nut（共通部）と scenes/<景観>.nut（景観ごと）を合わせて、<out>/<名前>/tool.nut と description.tab を書く（既定の out は work/script_tools/）。
 配る zip には release.py が <out> を pak128/tool/ として入れる。--trim は 4 車線・6 車線の腕の外の直線を削るマス数（既定 3。
@@ -28,10 +28,10 @@ TOOLS = [
          tip="クリックしたタイルを中心に、2 車線どうしの十字を置く。平らな空き地が要る"),
     dict(name="ami_place_x4", scene="x4", opts=dict(scramble="false"), click=(8, 8), bbox=lambda T: (T, 17 - T, T, 17 - T), trim=True,
          title="AMI 4車線の十字",
-         tip="クリックしたタイルが中心 2x2 の北のタイル。4 車線どうしの十字を置く。平らな空き地が要る"),
+         tip="クリックしたタイルが中心 2x2 の北西のタイル。4 車線どうしの十字を置く。平らな空き地が要る"),
     dict(name="ami_place_x4s", scene="x4", opts=dict(scramble="true"), click=(8, 8), bbox=lambda T: (T, 17 - T, T, 17 - T), trim=True,
          title="AMI 4車線の十字（スクランブル）",
-         tip="クリックしたタイルが中心 2x2 の北のタイル。中心がスクランブルの 4 車線の十字を置く。平らな空き地が要る"),
+         tip="クリックしたタイルが中心 2x2 の北西のタイル。中心がスクランブルの 4 車線の十字を置く。平らな空き地が要る"),
     dict(name="ami_place_x42", scene="x42", opts={}, click=(8, 8), bbox=lambda T: (T, 17 - T, T, 17 - T), trim=True, rot=True,
          title="AMI 4車線x2車線の十字（Shift で向きを変える）",
          tip="クリックしたタイルが中心 2x2 の北西のタイル。4 車線が南北、2 車線が東西（Shift を押しながらで逆）。平らな空き地が要る"),
@@ -69,7 +69,7 @@ TOOLS += [
     dict(name="ami_place_merge", scene="dm", opts=dict(merge="true"), click=(0, 0), bbox=lambda T: (-1, 6, -1, 6), rot=True, direct=False,
          title="AMI 高速道路の合流（地上・高架。Shift で進む向きを逆に）",
          tip="下地の本線と反対の車道（高速道路か高架の高速道路）を先に敷き、ランプが本線につながる本線のタイル（合流の始まり）をクリックする。左側にランプの道路と路面表示を置く。進む向きは南か東、Shift で北か西"),
-    dict(name="ami_place_stayed", scene="stayed", opts=dict(direct="true"), click=(3, 0), bbox=lambda T: (0, 6, -1, 1), rot=True,
+    dict(name="ami_place_stayed", scene="stayed", opts=dict(direct="true"), click=(3, 0), bbox=lambda T: (-1, 7, -2, 2), rot=True,
          title="AMI 斜張橋の飾り（高架の線路・道路の本線の脇）",
          tip="高架の線路か道路（橋脚つき）を 7 タイル以上敷いておき、7 タイルの真ん中の本線のタイルをクリックする。両脇に斜張橋の way を置く（置く間だけ地形を上げて平らに戻す）"),
 ]
@@ -89,7 +89,7 @@ def tool_text(t, trim):
     lib = open(os.path.join(HERE, "lib.nut"), encoding="utf-8").read().replace("ami_T <- 3;", f"ami_T <- {trim};")
     scene = open(os.path.join(HERE, "scenes", t["scene"] + ".nut"), encoding="utf-8").read()
     opts = ", ".join(f"{k} = {v}" for k, v in t["opts"].items())
-    head = f"// {t['title']}（AMI。#803）。{t['tip']}\n// 生成物（script_tools/build.py）。直すときは script_tools/ の lib.nut と scenes/{t['scene']}.nut を直す\n"
+    head = f"// {t['title']}（AMI。#803）。{t['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/ の lib.nut と scenes/{t['scene']}.nut を直す\n"
     return head + lib + f"ami_opt <- {{{opts}}};\n" + scene
 
 
@@ -104,6 +104,8 @@ def main():
     ap.add_argument("--trim", type=int, default=3)
     args = ap.parse_args()
     if os.path.isdir(args.out):
+        if any(not n.startswith("ami_place_") for n in os.listdir(args.out)):
+            sys.exit(f"[script_tools] {args.out} に、このツールが作ったもの以外が入っているので消さない")
         shutil.rmtree(args.out)
     for t in TOOLS:
         d = os.path.join(args.out, t["name"])
