@@ -9,7 +9,7 @@ ROUND_SETTINGS: ラウンドの鍵 → 設定。apply(cfg, n, R, render): 描く
 ラウンド 1（2026-12-19）でユーザーが選んだ組（「おすすめの組」: A2=wide・A3=oil・A4=dark・A5=bold・A6=dash・A10=blend。
 rub・both・rubend、num、A4 の soft・yellow、A5outline、A10 の mark・dark、A2 の big・tone は入れない）を本番に入れた
 （sheetlib/airport.py の JOINT_W・油の染み〔_stain_spots・_stain_at〕・縁線〔EDGE_W〕・LINE・DASH_HW・DASH・雪のぼかし〔SLUSH_W〕と、
-それらを色の関数に被せる _finish。render.py は変えていない）。組の版で、エプロンの十字の升には染みを付けないことにした（同じ染みが格子に並んで見えた）。
+それらを色の関数に被せる _finish。render.py は変えていない）。組の版で十字の升、本番の後のゲームの撮影で直線・T 字の升からも染みを外した（同じ染みが格子や列に並んで見えた。染みは行き止まり・単独・カーブの升だけ）。
 ラウンド 1 の鍵（0copy・A2wide〜A10dark と "1"）と apply の中身は、今の本番に重ねると二重にかかるので外した（#351 と同じ）。
 試した案と選んだ組の評価は docs/records/2026-12-19_ami-airport-refine-round1.md、外す前の案の設定と apply は
 件名 "ami: add airport and tollgate refine round 1 cases and panels (#934)" のコミットのこのファイルにある（git log --grep で探す。rebase でハッシュが変わるため）。

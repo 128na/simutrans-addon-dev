@@ -6,7 +6,8 @@ apply(cfg, n, R, render): 描く前に、このプロセスの中でだけ sheet
 
 ラウンド 1（2026-12-19）でユーザーが選んだ組（「おすすめの組」。T6 は「屋根の縁へ出す」）: 1dark・3wall・4big・5stripe・6edge・7stripe・8long を
 本番に入れた（sheetlib/tollgate.py の材質 fascia・roof_trim・wall、PLATE・PLATE_Z0・PLATE_TEXT、BAR_SEGS、LAMP_X・LAMP_W と信号灯の置き方、
-ISLAND_STRIPES、ARROW）。6edge は組で 4big の札の内の縁に食い込んだので、灯を島の側へ寄せた形（x 0.05〜0.43）で入れた。
+ISLAND_STRIPES、ARROW）。ゲームの撮影で、灯が札に接し、東西の札がブースの窓を覆ったので、札を 3.0×1.75・下の縁 2.1・字 1.1 倍に、
+灯を札の外の側（x 4.26〜4.64）に直した（記録の「本番に入れた」の節）。
 ラウンド 1 の鍵（1dark〜8white、確かめ用の 6off、選んだ組の "1"）と apply の中身は、今の本番に重ねると二重にかかるので外した（#351）。
 試した案と選んだ組の評価は docs/records/2026-12-19_ami-tollgate-refine-round1.md、外す前の設定と apply は
 件名 "ami: add airport and tollgate refine round 1 cases and panels (#934)" のコミットのこのファイルにある（そのコミットの後に、
