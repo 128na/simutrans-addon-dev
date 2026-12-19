@@ -1339,14 +1339,21 @@ for _name, (_host, _side) in catalog.STAYEDS.items():
 # 踏切（#111）: 道路の種類ごとに 1 枚（線路の 4 種で共有）。奥の絵の下地に、その道路の直線のセルを写すので、道路のシートの後に描く
 # （SHEETS の登録順に描く。render_parallel.py で並べて描くときは、render_after.py の順で道路のシートを待つ）。
 # レールと踏板は線路の way と同じ基準面（_DATUMS の rail。4 種で同じ）。レールの横の範囲と上面の高さ（踏板の上面）も線路と同じ値を渡す（#129）
+# 精細化のラウンド 1（#915。2026-12-19、ユーザーが選んだ 3groove・6big・10clear。docs/records/2026-12-19_ami-crossing-refine-round1.md）:
+# レールの内側の溝を太く（0.10 → 0.22）、赤い灯と背板を大きく（灯 0.2 → 0.3、間隔 0.32 → 0.40、背板 0.95×0.34 → 1.20×0.46 の真っ黒）、
+# 雪の絵の踏板は車道（線路に沿う位置 |s| <= 3.4）を除雪したゴムにし、路肩だけ雪にする。狭軌の踏切も同じ値
+CROSSING_FLANGE_W = 0.22
+CROSSING_LAMP = (0.30, 0.40, (1.20, 0.46, 0.05), ("crossing_plate_big", (0.0, 0.0, 0.0), 1.0))
+CROSSING_SNOW_CLEAR = 3.4
+_CROSSING_LOOK = dict(flange_w=CROSSING_FLANGE_W, lamp=CROSSING_LAMP, snow_clear=CROSSING_SNOW_CLEAR)
 for _r in catalog.ROADS:
     SHEETS[catalog.crossing_sheet(_r)] = (lambda r: lambda: R.crossing_sheet(catalog.crossing_sheet(r), r.way + ".png", _DATUMS,
-                                                                                    rail=(RAIL_IN, RAIL_OUT, RAIL_Z1)))(_r)
+                                                                                    rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), **_CROSSING_LOOK))(_r)
 
 # 狭軌の踏切（#663）。道路との踏切は線路の踏切と同じ作りで、レールの幅だけ狭軌（踏板・遮断機の位置は変えない）。道路の種類ごとに 1 枚
 for _r in catalog.ROADS:
     SHEETS[catalog.narrow_crossing_sheet(_r)] = (lambda r: lambda: R.crossing_sheet(
-        catalog.narrow_crossing_sheet(r), r.way + ".png", _DATUMS, rail=(NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1)))(_r)
+        catalog.narrow_crossing_sheet(r), r.way + ".png", _DATUMS, rail=(NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1), **_CROSSING_LOOK))(_r)
 # 線路との交差は、上に描かれる狭軌の道床に隠れる線路のレールだけを描き直す（共通の 1 枚）。描き直す長さは、道床の肩の半幅 1.45 × NARROW_BED_K より 0.2 長く
 SHEETS[catalog.NARROW_CROSSING_RAIL_SHEET] = lambda: R.rail_crossing_sheet(
     catalog.NARROW_CROSSING_RAIL_SHEET, _DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
