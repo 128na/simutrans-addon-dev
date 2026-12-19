@@ -42,11 +42,12 @@ _WHITE = (238, 238, 236)
 _BACK = (128, 130, 134)           # 板の裏（鋼板の灰）
 
 
-def roadsign_sheet(sheet, plate, work):
-    """標識のシート。plate は roadsign3d.PLATES のキー。work は描いたセルを置くディレクトリ。板は立体で描く（roadsign3d.py。#692）"""
+def roadsign_sheet(sheet, plate, work, glyph=False):
+    """標識のシート。plate は roadsign3d.PLATES のキー。work は描いたセルを置くディレクトリ。板は立体で描く（roadsign3d.py。#692）。
+    glyph なら図柄を大きくした版（roadsign3d.roadsign_sheet の glyph。AMI #875）"""
     from . import roadsign3d  # roadsign3d は、この module の色・柱の定義を使う
 
-    roadsign3d.roadsign_sheet(sheet, plate, work)
+    roadsign3d.roadsign_sheet(sheet, plate, work, glyph=glyph)
 
 
 def trafficlight_sheet(sheet, work):

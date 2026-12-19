@@ -114,55 +114,69 @@ def _circle(r, seg=48):
     return [(r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
 
 
-# 板の種類（d は円の直径・縦の高さ。画面の px）
-def plate_speed(fr, text, d):
+# 図柄を大きくした版（big。AMI #875 の精細化のラウンド 1 の 8glyph）の値。既定（big でない）は #692 の板のまま
+TEXT_BIG = 1.30             # 字の高さ（円の半径に対する比。#692 の 1.05 から大きく）
+
+
+# 板の種類（d は円の直径・縦の高さ。画面の px。big は図柄を大きくした版）
+def plate_speed(fr, text, d, big=False):
     """最高速度（日本の規制標識 323）: 白い円に赤い縁、青い数字"""
     r = d / 2 * PX
     _back(fr, _circle(r))
     _disc("ring", fr, r, 0.0, 0.10, _mat("sg_red", rs._RED))
     _disc("face", fr, r * FACE, 0.10, 0.13, _mat("sg_white", rs._WHITE))
-    _text("txt", fr, text, r * TEXT, 0.13, _mat("sg_blue", rs._BLUE))
+    _text("txt", fr, text, r * (TEXT_BIG if big else TEXT), 0.13, _mat("sg_blue", rs._BLUE))
 
 
-def plate_min(fr, text, d):
-    """最低速度（323 の 2）: 青い円に白い数字と下線"""
+def plate_min(fr, text, d, big=False):
+    """最低速度（323 の 2）: 青い円に白い数字と下線（big は数字を大きく、下線を太く長く）"""
     r = d / 2 * PX
     _back(fr, _circle(r))
     _disc("disc", fr, r, 0.0, 0.10, _mat("sg_blue", rs._BLUE))
+    if big:
+        _text("txt", fr, text, r * TEXT_BIG, 0.10, _mat("sg_white", rs._WHITE), cy=r * 0.14)
+        _prism("bar", fr, [(-r * 0.55, -r * 0.62), (r * 0.55, -r * 0.62), (r * 0.55, -r * 0.42), (-r * 0.55, -r * 0.42)], 0.10, 0.13,
+               _mat("sg_white", rs._WHITE))
+        return
     _text("txt", fr, text, r * TEXT, 0.10, _mat("sg_white", rs._WHITE), cy=r * 0.12)
     _prism("bar", fr, [(-r * 0.5, -r * 0.50), (r * 0.5, -r * 0.50), (r * 0.5, -r * 0.38), (-r * 0.5, -r * 0.38)], 0.10, 0.13, _mat("sg_white", rs._WHITE))
 
 
-def plate_one_way(fr, d):
-    """一方通行（326 の B。縦の板）: 青い四角に白い上向きの矢印"""
+def plate_one_way(fr, d, big=False):
+    """一方通行（326 の B。縦の板）: 青い四角に白い上向きの矢印（big は矢印の軸を太く、頭を大きく）"""
     h = d * PX
     w = h * 0.64
     rect = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
     _back(fr, rect)
     _prism("plate", fr, rect, 0.0, 0.10, _mat("sg_blue", rs._BLUE))
-    s = w * 0.14
-    arrow = [(-s, -h * 0.38), (s, -h * 0.38), (s, h * 0.10), (w * 0.34, h * 0.10), (0, h * 0.40), (-w * 0.34, h * 0.10), (-s, h * 0.10)]
+    if big:
+        s = w * 0.20
+        arrow = [(-s, -h * 0.40), (s, -h * 0.40), (s, h * 0.06), (w * 0.44, h * 0.06), (0, h * 0.43), (-w * 0.44, h * 0.06), (-s, h * 0.06)]
+    else:
+        s = w * 0.14
+        arrow = [(-s, -h * 0.38), (s, -h * 0.38), (s, h * 0.10), (w * 0.34, h * 0.10), (0, h * 0.40), (-w * 0.34, h * 0.10), (-s, h * 0.10)]
     _prism("arrow", fr, arrow, 0.10, 0.13, _mat("sg_white", rs._WHITE))
 
 
-def plate_stop(fr, d):
-    """一時停止（330）: 赤い逆三角に白い縁、中に白い帯（「止まれ」は画面で読めないので帯で表す）"""
+def plate_stop(fr, d, big=False):
+    """一時停止（330）: 赤い逆三角に白い縁、中に白い帯（「止まれ」は画面で読めないので帯で表す。big は帯を幅 0.50・高さ 0.18 に大きく）"""
     h = d * PX
     w = h * 1.1
     tri = lambda k, oy: [(-w / 2 * k, h / 2 * k + oy), (w / 2 * k, h / 2 * k + oy), (0, -h / 2 * k + oy)]
     _back(fr, tri(1, 0))
     _prism("edge", fr, tri(1, 0), 0.0, 0.10, _mat("sg_white", rs._WHITE))
     _prism("red", fr, tri(0.72, h * 0.07), 0.10, 0.13, _mat("sg_red", rs._RED))
-    _prism("bar", fr, [(-w * 0.18, h * 0.10), (w * 0.18, h * 0.10), (w * 0.18, h * 0.20), (-w * 0.18, h * 0.20)], 0.13, 0.16, _mat("sg_white", rs._WHITE))
+    bw, b0, b1 = (0.25, 0.04, 0.22) if big else (0.18, 0.10, 0.20)
+    _prism("bar", fr, [(-w * bw, h * b0), (w * bw, h * b0), (w * bw, h * b1), (-w * bw, h * b1)], 0.13, 0.16, _mat("sg_white", rs._WHITE))
 
 
 PLATES = {
-    "one_way": lambda fr, d: plate_one_way(fr, d),
-    "stop": lambda fr, d: plate_stop(fr, d),
-    "speed_40": lambda fr, d: plate_speed(fr, "40", d),
-    "speed_60": lambda fr, d: plate_speed(fr, "60", d),
-    "speed_80": lambda fr, d: plate_speed(fr, "80", d),
-    "min_50": lambda fr, d: plate_min(fr, "50", d),
+    "one_way": lambda fr, d, big=False: plate_one_way(fr, d, big),
+    "stop": lambda fr, d, big=False: plate_stop(fr, d, big),
+    "speed_40": lambda fr, d, big=False: plate_speed(fr, "40", d, big),
+    "speed_60": lambda fr, d, big=False: plate_speed(fr, "60", d, big),
+    "speed_80": lambda fr, d, big=False: plate_speed(fr, "80", d, big),
+    "min_50": lambda fr, d, big=False: plate_min(fr, "50", d, big),
 }
 
 
@@ -190,8 +204,9 @@ def _render_ss(name, work):
     return final
 
 
-def roadsign_sheet(sheet, plate, work, d=DIAMETER):
-    """標識のシート（アイコン・カーソルのセルは空）。plate は PLATES のキー。work は描いたセルを置くディレクトリ"""
+def roadsign_sheet(sheet, plate, work, d=DIAMETER, glyph=False):
+    """標識のシート（アイコン・カーソルのセルは空）。plate は PLATES のキー。work は描いたセルを置くディレクトリ。
+    glyph なら図柄（数字・矢印・白い帯・下線）を大きくした版（PLATES の big。AMI #875）"""
     set_anchor(ROAD_CY)
     base = os.path.basename(sheet)[:-4]
     z = rs.ROADSIGN_PLATE_PX * H / 16
@@ -208,7 +223,7 @@ def roadsign_sheet(sheet, plate, work, d=DIAMETER):
         top = z + d / 2 * PX * POLE_TOP
         mesh_object(f"{base}_pole", *box(x, y, top / 2, rs.ROADSIGN_POLE_W, rs.ROADSIGN_POLE_W, top), material(*rs._M_ROADSIGN_POLE))
         _REAR[0] = not rs.ROADSIGN_FACE_SHOWN[i] if plate != "one_way" else rs.ROADSIGN_FACE_SHOWN[i]
-        PLATES[plate](Frame((x + n[0] * PLATE_OFFSET, y + n[1] * PLATE_OFFSET, z), n), d)
+        PLATES[plate](Frame((x + n[0] * PLATE_OFFSET, y + n[1] * PLATE_OFFSET, z), n), d, glyph)
         cells[(0, i)] = _render_ss(f"{base}_{i}", work)
     _REAR[0] = False
     _clear()
