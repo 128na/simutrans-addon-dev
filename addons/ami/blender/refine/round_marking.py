@@ -165,9 +165,15 @@ def apply(cfg, n, R, render):
             def arrow(self, c, turn, du=0.0):
                 # 曲がるだけの矢印（左・右）: 横の軸と矢じりを、直進の矢印の先（head_tip）まで進める（矢じりの先の縁 = head_tip）。
                 # 軸の始まり u0 は同じなので、長さが直進の矢印とそろい、横より縦に長い形になる。直進左折の枝（turn_u）は変えない
-                if turn not in ("left", "right"):
+                # 直進左折の枝は、bold の太い矢じりどうしが付いて団子に見えた（2 車線の十字の腕などのゲームの画面）ので、枝の矢じりの先の縁を
+                # 直進の矢じりの付け根から 0.3（約 2px）下げる
+                if turn == "straight_left":
+                    tu = min(spec["turn_u"], spec["head_base"] - spec["turn_head_w"] / 2 - 0.3)
+                elif turn in ("left", "right"):
+                    tu = spec["head_tip"] - spec["turn_head_w"] / 2
+                else:
                     return arrow0(self, c, turn, du)
-                M.MARKING_ARROW = dict(spec, turn_u=spec["head_tip"] - spec["turn_head_w"] / 2)
+                M.MARKING_ARROW = dict(spec, turn_u=tu)
                 try:
                     return arrow0(self, c, turn, du)
                 finally:
