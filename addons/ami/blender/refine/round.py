@@ -85,6 +85,12 @@ FAMILIES = {
     # 道路の電柱（ami_road_pole_*）と中央分離帯の植栽（ami_wall_road_*_planter）は、部品の関数を共有するが #874 の外なので入れない
     "sidewalk": {"dats": ("ami_sidewalk_*", "ami_wall_sidewalk_*"),
                  "targets": ("ami_sidewalk_*", "ami_wall_sidewalk_*"), "module": "round_sidewalk"},
+    # 道路まわりの物（#875）: 中央分離帯・植栽の壁（ami_wall_road_<版>_divider・_planter。twin は絵を持たない）、道路の電柱（ami_road_pole_*）、
+    # 板のある道路標識（ami_sign_<種>）。信号機（ami_sign_traffic_light）・横断歩道の標識（板が無い）・clear の壁・under・lane は入れない
+    "roadside": {"dats": ("ami_wall_road_*_divider", "ami_wall_road_*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
+                          "ami_sign_speed_*", "ami_sign_stop"),
+                 "targets": ("ami_wall_road_*_divider", "ami_wall_road_*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
+                             "ami_sign_speed_*", "ami_sign_stop"), "module": "round_roadside"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:
