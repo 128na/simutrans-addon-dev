@@ -58,8 +58,20 @@ for _v, _cs in _CASES.items():
     for _c, _d in _cs.items():
         ROUND_SETTINGS[f"{_v}_{_c}"] = dict(_d)
 
+# ラウンド 1 の選んだ組（2026-12-19、ユーザーが質問欄で「おすすめの組」を選んだ。1 ケーブル=2、3 主塔=2、4 肌=1、5 桁=2、6 縁=1、7 雪=2）。
+# 6 つの差分はキーが重ならない（下の assert）。重ねるだけの版が "1"
+_PICKS = {"1cable": "2", "3pylon": "2", "4skin": "1", "5girder": "2", "6edge": "1", "7snow": "2"}
+_SET1 = {}
+for _v, _c in _PICKS.items():
+    assert not set(_SET1) & set(_CASES[_v][_c]), f"選んだ組のキーが重なる: {_v}"
+    _SET1.update(_CASES[_v][_c])
+ROUND_SETTINGS["1"] = dict(_SET1)
+# 重ねると干渉する所を直した版（fit）: A 字の主塔ではケーブルを中心の線でなく同じ側の脚に取り付ける（中心の線のままだと、脚の間の空中で
+# ケーブルが終わる）。張り出した床版では欄干を床版の縁に立てる（桁の幅 0.07 のままだと縁より約 1px 内側に立つ）
+ROUND_SETTINGS["1fit"] = {**_SET1, "fit": True}
+
 _KNOWN = {"same", "cables", "cable_r", "cable_layout", "pylon", "skin", "girder_h", "girder_w", "girder", "edge",
-          "snow_h", "snow_cap", "snow_wide", "cable_snow_rgb"}
+          "snow_h", "snow_cap", "snow_wide", "cable_snow_rgb", "fit"}
 
 
 def apply(cfg, n, R, render):
@@ -139,7 +151,8 @@ def _build_case(S, cfg, tile, v, ns, snow):
     edge = cfg.get("edge")
     if edge == "rail":
         steel = material("ami_stayed_r_railing", (0.46, 0.48, 0.50), rough=0.5)
-        ve = v + out * (gw / 2 - 0.008)
+        deck = 0.09 if cfg.get("fit") and cfg.get("girder") == "overhang" else gw
+        ve = v + out * (deck / 2 - 0.008)
         S._box(du, ve, hi + 3.2 + dz, hi + 4.4 + dz, L, 0.016, steel, ns)  # 笠木
         k = int(round(L * 8))
         for i in range(k + 1):
@@ -205,7 +218,10 @@ def _build_case(S, cfg, tile, v, ns, snow):
                 top = hi + 14 + (TOP - 3 - hi - 14) * i / n
             else:  # fan
                 top = TOP - 3
-            S._strut(S._pos(du, v, top + dz, ns), S._pos(du + end, v, hi + dz, ns), rad, cable)
+            at = du
+            if cfg.get("fit") and shape == "A":  # 同じ側の脚の、その高さの位置
+                at = du + sign * 0.20 * (TOP + 1 - top) / (TOP + 1 + S.STAYED_LEG)
+            S._strut(S._pos(at, v, top + dz, ns), S._pos(du + end, v, hi + dz, ns), rad, cable)
     if cfg.get("skin"):
         _reorigin(S._pos(du, v, dz, ns))
 
