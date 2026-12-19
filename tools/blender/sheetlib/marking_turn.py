@@ -1,4 +1,4 @@
-"""4 車線どうしの十字の中心の印「右左折の方向」（#850。日本の道路標示 111）の形。
+"""4 車線どうし（#850）・6 車線どうし（#858）の十字の中心の印「右左折の方向」（日本の道路標示 111）の形。
 
 右折する車の動線（円弧）から、菱形・縞・矢印 4 本を決める。座標は交差点の中心が原点（x 東・y 北）、1 = 1 m（AMI のタイル 1 辺 10）。
 左側通行。南の腕から北へ入る右折を基準に、90 度ずつ反時計回りに回して E・N・W の進入を作る（矢印は反時計回り）。
@@ -15,6 +15,13 @@ import math
 H = 10.0                  # 中心の半分の大きさ（タイル 1 辺の 10 = 中心の四角 20 の半分）
 X_IN = 0.0                # 入る側の右折車線（腕の軸の上）
 Y_OUT = 3.315             # 出る側の内の車線の中心（軸から。MARKING_W4_LANE 5 と MARKING_W4_BAND 1.63 の中ほど）
+# 4 車線の値は上の H・X_IN・Y_OUT。6 車線（#858。中心 3×3 = 30 四方）の値は車線の数をキーにした表（4 車線は上の値）:
+#   H = 15、X_IN = -1.685（右折車線は分離帯のタイルの入る側の半分 V 0〜3.37 の中心。marking.md の「6 車線の作りと理由」）、
+#   Y_OUT = 5.0（出る側の内の車線。路側線 3.37 と 6.63 の中ほど）。ユーザーが 2026-12-19 に決めた（#858）
+LANES = {
+    4: (H, X_IN, Y_OUT),
+    6: (15.0, -1.685, 5.0),
+}
 LINE_W = 0.15             # 菱形の枠の太さ（図は 0.15〜0.20）
 ARROW_SHAFT = 0.3         # 矢印の軸（図は 0.15。AMI の腕の矢印と同じく誇張する）
 ARROW_HEAD_W = 0.6        # 矢じりの幅（図は 0.45）
@@ -34,9 +41,10 @@ def _rot(p, k):
 
 
 class _Turn:
-    def __init__(self):
-        self.R = H - X_IN
-        self.C = (X_IN + self.R, Y_OUT - self.R)
+    def __init__(self, h, x_in, y_out):
+        self.H, self.X_IN, self.Y_OUT = h, x_in, y_out
+        self.R = h - x_in
+        self.C = (x_in + self.R, y_out - self.R)
 
     def P(self, phi):
         return (self.C[0] - self.R * math.cos(phi), self.C[1] + self.R * math.sin(phi))
@@ -95,7 +103,7 @@ def _arrow(turn):
     def at(s):
         if s >= 0:
             return turn.P(s / R), turn.heading(s / R)
-        return (X_IN, turn.C[1] + s), (0.0, 1.0)
+        return (turn.X_IN, turn.C[1] + s), (0.0, 1.0)
 
     n = 24
     left, right = [], []
@@ -136,8 +144,8 @@ def _clearance(outline, polys):
     return best - LINE_W / 2
 
 
-def _build():
-    turn = _Turn()
+def _build(lanes):
+    turn = _Turn(*LANES[lanes])
     base = _arrow(turn)
     arrows = [[[_rot(p, k) for p in poly] for poly in base] for k in range(4)]
     flat = [poly for a in arrows for poly in a]
@@ -320,14 +328,13 @@ def _frame(outline):
     return quads
 
 
-_FIG = None
+_FIGS = {}
 
 
-def figure():
-    """中心が原点の板（凸の多角形の並び）。(枠, 縞, 矢印)。計算は 1 回だけ"""
-    global _FIG
-    if _FIG is None:
-        turn, arrows, d, outline, verts, circles = _build()
-        _FIG = dict(frame=_frame(outline), stripes=_stripes(outline, verts, circles), arrows=[p for a in arrows for p in a],
-                    d=d, verts=verts, outline=outline, turn=turn)
-    return _FIG
+def figure(lanes=4):
+    """中心が原点の板（凸の多角形の並び）。(枠, 縞, 矢印)。車線の数（4 か 6）ごとに計算は 1 回だけ"""
+    if lanes not in _FIGS:
+        turn, arrows, d, outline, verts, circles = _build(lanes)
+        _FIGS[lanes] = dict(frame=_frame(outline), stripes=_stripes(outline, verts, circles), arrows=[p for a in arrows for p in a],
+                            d=d, verts=verts, outline=outline, turn=turn)
+    return _FIGS[lanes]

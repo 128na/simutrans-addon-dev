@@ -132,7 +132,7 @@ MARKING_SCRAMBLE_OUT = 4.6    # 縞を置く外の限り（タイルの中心か
 # 交差点の中心の印（#313。iss の intersection1 の十字と intersection2-1 の曲がりにある小さな印）: 白線の菱形 ◇（頂点を車線の向きに置く）。
 # 交差点の本当の中心に 1 つだけ置く（2026-11-26、ユーザーの指摘。1 枚に 1 つの案は取り消し）: 2 車線の十字（junction2・junction2_t の十字・
 # 1 タイル）はタイルの中心、4 車線どうし（junction4_c の曲がり）は 4 枚が接する角（各タイルが 1/4 ずつ描き、タイルの範囲で切り抜く）、
-# 6 車線どうし（junction6_c の十字 = 中央のタイル）はタイルの中心。スクランブル（junction4_out の曲がり）には描かない
+# 6 車線どうし（junction6_c の十字 = 中央のタイル）はタイルの中心（十字は「右左折の方向」#858、1 タイルは ◇）。スクランブル（junction4_out の曲がり）には描かない
 # （iss の intersection2-2 にも無く、X の縞と重なる）。6 車線の中心の角（junction4_in の曲がり）には描かない
 MARKING_CENTER_MARK_R = 0.8       # 菱形の中心から頂点までの距離（線の中心まで）
 
@@ -1099,9 +1099,9 @@ def _center_mark(plan, cx=0.0, cy=0.0):
         plan.seg(p, q)
 
 
-def _center_turn_mark(plan, cx=0.0, cy=0.0):
-    """4 車線どうしの中心の印「右左折の方向」（#850）: (cx, cy) を中心にした、縞入りの菱形と、反時計回りの矢印 4 本。形は marking_turn.py"""
-    f = _turn.figure()
+def _center_turn_mark(plan, cx=0.0, cy=0.0, lanes=4):
+    """4 車線（#850）・6 車線（#858）どうしの中心の印「右左折の方向」: (cx, cy) を中心にした、縞入りの菱形と、反時計回りの矢印 4 本。形は marking_turn.py"""
+    f = _turn.figure(lanes)
     for poly in f["frame"] + f["stripes"] + f["arrows"]:
         plan.poly([(cx + x, cy + y) for x, y in poly])
 
@@ -1565,7 +1565,9 @@ def _marking_jobs(kind):
     if kind == "junction6_c":
         for rc in MARKING_DEADENDS:
             jobs[rc] = (_center6_pave, None, 0.0, None)
-        jobs[MARKING_CROSS_CELL] = jobs[MARKING_SINGLE_CELL] = (lambda p: (_center6_pave(p), _center_mark(p)), None, 0.0, None)  # 1 タイルは 1x3・3x1 の十字の中心の真ん中（#832）
+        # 十字の中央のタイルは「右左折の方向」（#858）。1 タイルは 1x3・3x1 の十字の中心の真ん中（#832）で、動線が別なので小さな ◇ のまま
+        jobs[MARKING_CROSS_CELL] = (lambda p: (_center6_pave(p), _center_turn_mark(p, lanes=6)), None, 0.0, None)
+        jobs[MARKING_SINGLE_CELL] = (lambda p: (_center6_pave(p), _center_mark(p)), None, 0.0, None)
         return jobs
     if kind == "junction4_c":
         # 曲がり（外の角が c）だけ。印は 4 枚が接する角（外の角の反対）に中心を置き、タイルの範囲で切り抜く（4 枚で 1 つの ◇）

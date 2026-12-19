@@ -1,4 +1,4 @@
-"""4 車線どうしの中心の印「右左折の方向」（marking_turn.py。#850）の形を守る。Blender は使わない。
+"""4 車線・6 車線どうしの中心の印「右左折の方向」（marking_turn.py。#850・#858）の形を守る。Blender は使わない。
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
 期待は実装から導かず、marking.md の寸法（車線の境 5・右折帯 1.63・出る側の内の車線 3.315・中心の半分 10）と、規則の結果（頂点まで約 1.74）で直に書く。
@@ -132,30 +132,51 @@ def _check_frame(tc, f):
 
 
 class MarkingTurnSixLaneTest(unittest.TestCase):
-    """6 車線の寸法（中心の半分 15、入る側 -1.685、出る側 5.0）でも、縞が枠につながり、板が凸"""
+    """6 車線（#858）の寸法（中心の半分 15、入る側 -1.685、出る側 5.0）。縞が枠につながり、板が凸で、標示が中央のタイルの内に収まる"""
 
     def setUp(self):
-        self.saved = (marking_turn.H, marking_turn.X_IN, marking_turn.Y_OUT, marking_turn._FIG)
-        marking_turn.H, marking_turn.X_IN, marking_turn.Y_OUT = 15.0, -1.685, 5.0
-        marking_turn._FIG = None
-        try:
-            self.f = marking_turn.figure()
-        except Exception:
-            self.tearDown()
-            raise
+        self.f = marking_turn.figure(6)
+        self.polys = self.f["frame"] + self.f["stripes"] + self.f["arrows"]
 
-    def tearDown(self):
-        marking_turn.H, marking_turn.X_IN, marking_turn.Y_OUT, marking_turn._FIG = self.saved
+    def test_constants_match_arm_geometry(self):
+        # 入る側の右折車線 = 分離帯のタイルの入る側の半分（V 0〜3.37）の中心。出る側の内の車線 = 路側線 3.37 と 6.63 の中ほど
+        h, x_in, y_out = marking_turn.LANES[6]
+        self.assertEqual(h, 15.0)
+        self.assertAlmostEqual(x_in, -3.37 / 2, places=2)
+        self.assertAlmostEqual(y_out, (3.37 + 6.63) / 2, places=2)
 
     def test_pieces_convex(self):
-        for poly in self.f["frame"] + self.f["stripes"] + self.f["arrows"]:
+        for poly in self.polys:
             self.assertTrue(_convex(poly))
+
+    def test_inside_center_tile(self):
+        # 中央のタイル（1 辺 10）に収まる
+        for poly in self.polys:
+            for x, y in poly:
+                self.assertLessEqual(abs(x), 5.0)
+                self.assertLessEqual(abs(y), 5.0)
+
+    def test_diamond_vertices(self):
+        # 規則の結果: 頂点まで約 2.15（4 車線は 1.74）、90 度ずつ離れる
+        for p in self.f["verts"]:
+            self.assertAlmostEqual(math.hypot(*p), 2.15, delta=0.05)
 
     def test_stripe_ends_inside_frame_band(self):
         _check_stripes_meet_frame(self, self.f)
 
     def test_frame_corners_filled(self):
         _check_frame(self, self.f)
+
+
+class FigureKeyTest(unittest.TestCase):
+    def test_default_is_four_lane(self):
+        # 車線の数を渡さない呼び出しは 4 車線の形
+        self.assertIs(marking_turn.figure(), marking_turn.figure(4))
+
+    def test_six_is_larger_than_four(self):
+        # 6 車線の菱形は 4 車線より大きい（中心が 3×3 で、動線の半径が大きい）
+        self.assertGreater(marking_turn.figure(6)["d"] + marking_turn.figure(6)["turn"].R,
+                           marking_turn.figure(4)["d"] + marking_turn.figure(4)["turn"].R)
 
 
 if __name__ == "__main__":
