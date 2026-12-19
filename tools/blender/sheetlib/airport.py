@@ -22,6 +22,11 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
 
 斜めの絵・坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。雪の絵は、舗装・路肩・線の色を雪の色にしたもの
 （路肩は雪、舗装は雪をかぶった暗い色、黄色の線は薄れた色）。
+
+精細化のラウンド 1（#934、2026-12-19。ユーザーが選んだ組「おすすめの組」）で足した物: エプロンの目地を左右に対称な幅に（JOINT_W）、
+エプロンの油の染み（_stain_at。雪の絵には描かない）、路肩の舗装に接する所の暗い縁線（EDGE_W）、誘導線を太く（LINE）、
+滑走路の中心の破線を太く長く（DASH_HW・DASH）、雪の絵で路肩の舗装に接する所を 3 段でぼかす（SLUSH_W）。
+縁線と雪のぼかしは airport_sheet が色の関数に被せる（_finish）。記録は docs/records/2026-12-19_ami-airport-refine-round1.md
 """
 import math
 import os
@@ -62,7 +67,7 @@ RW_IN = 9.3 / 26.4  # 路肩の升に入る滑走路の舗装の幅（45m − 26
 RW_W = 16.8 / 26.4  # 滑走路の路肩の升の舗装の幅（60m − 26.4m の半分。升）
 TX_W = 8.8 / 26.4  # 誘導路の路肩の升に入る舗装の幅（誘導路の舗装 44m − 26.4m の半分。升）
 FILLET = 0.30       # 内の隅の丸みの半径（升）
-LINE = 0.014        # 黄色の線の幅の半分（升）
+LINE = 0.026        # 黄色の線の幅の半分（升。#934 で 0.014 から。画面の縦で約 3.2px）
 
 GRID = 200          # 升を縦横に分ける数（1 区画 = 0.05 単位。128 では 1px 未満）
 PLANE_Z = 0.02      # 板の高さ（地面の上）
@@ -70,7 +75,7 @@ PLANE_Z = 0.02      # 板の高さ（地面の上）
 ASPHALT, SHOULDER, YELLOW, WHITE = "asphalt", "shoulder", "yellow", "white"
 CONCRETE, JOINT = "concrete", "joint"  # エプロンの舗装と、コンクリートの目地（#829）
 JOINTS = 3  # 目地は 1/3 升ごと（約 8.8m。pak256 と同じ）
-JOINT_W = 0.012  # 目地の幅の半分（升）
+JOINT_W = 0.0105  # 目地の幅の半分（升。目地の線からの左右に対称な距離。#934 で、(t*3)%1 で測る 0.012 から。縦で約 1.3px）
 # 材質（線形の RGB）。夏は pak256 の色（舗装 78,78,82・路肩 152,150,144・線 232,196,48）に合わせる。
 # 雪: 路肩は雪の色（歩道・道路と同じ _SNOW に近い値）、舗装は雪をかぶって明るい青灰、線は薄れた黄
 _RGB = {
@@ -212,6 +217,14 @@ def number_colour(open_side, u, v):
     return None
 
 
+DASH_HW = 0.032          # 中心の破線の幅の半分（升。#934 で 0.02 から。縦で約 3.8px）
+DASH = (0.2, 0.8)        # 中心の破線の、升の中の範囲（1 升に 1 本。#934 で、1/3 升ごとの短い破線から）
+
+
+def _dashed(s):
+    return DASH[0] <= s < DASH[1]
+
+
 def runway_colour(r, u, v):
     """大型の滑走路の中央の升の色"""
     a_ = arms(r)
@@ -228,9 +241,9 @@ def runway_colour(r, u, v):
         if 0.60 <= t < 0.66:
             return WHITE  # 末端の線
         return number_colour(side, u, v) or ASPHALT
-    if (through_ns or (not through_ew and r & (N | S))) and abs(u - 0.5) < 0.02 and (v * 3) % 1 < 0.5:
+    if (through_ns or (not through_ew and r & (N | S))) and abs(u - 0.5) < DASH_HW and _dashed(v):
         return WHITE  # 中心の破線
-    if (through_ew or (not through_ns and r & (E | W))) and abs(v - 0.5) < 0.02 and (u * 3) % 1 < 0.5:
+    if (through_ew or (not through_ns and r & (E | W))) and abs(v - 0.5) < DASH_HW and _dashed(u):
         return WHITE
     for b in a_:  # 脇の誘導路へ出る黄色の線（T 字）
         if (b in (N, S) and through_ew) or (b in (E, W) and through_ns):
@@ -281,10 +294,133 @@ def rw_shoulder_colour(axis, side, r, u, v):
 def apron_colour(u, v):
     """エプロンの舗装（升いっぱい）。目地を 1/3 升ごとに入れる（pak256 の apron_colour）"""
     for t in (u, v):
-        f = (t * JOINTS) % 1
-        if f < JOINT_W or f > 1 - JOINT_W:
+        if abs(t * JOINTS - round(t * JOINTS)) / JOINTS < JOINT_W:
             return JOINT
     return CONCRETE
+
+
+OIL, OIL_HALO = "oil", "oil_halo"  # エプロンの油の染み（芯とにじみ。#934）
+# 染みは、エプロンの角・端の升（行き止まり・単独・カーブ）にだけ付ける。way の絵はつながり方ごとの 1 枚で、置いた場所を知らないので、
+# 同じつながり方の升が並ぶ所（十字の升の広がり・直線の腕・広いエプロンの縁の T 字の升）では、染みが 1 タイルおきの列や格子に並んで見える
+# （#934。十字は 5×5 の見本で、直線はゲームの撮影で並びが出た。T 字は 5×5 の縁で 3 つ並ぶ）
+
+
+def _hash(*k):
+    """整数の組 → 0〜1 の決まった値（形の乱れ。乱数の種に依らない）"""
+    h = 2166136261
+    for x in k:
+        h = ((h ^ (int(x) & 0xFFFFFFFF)) * 16777619) & 0xFFFFFFFF
+    h ^= h >> 13
+    h = (h * 0x5BD1E995) & 0xFFFFFFFF
+    h ^= h >> 15
+    return h / 0xFFFFFFFF
+
+
+def _stain_spots(r):
+    """エプロンのつながり方 r ごとの油の染み: [(u, v, 半径, 縦横比, 傾き)]。升に 1 か所、つながり方で場所を変える。
+    行き止まり・単独・カーブの升だけ（直線・T 字・十字の升には付けない。上の説明）"""
+    if not (len(arms(r)) <= 1 or is_corner(r)):
+        return []
+    n = 1
+    out = []
+    for i in range(n):
+        u = 0.18 + 0.64 * _hash(r, i, 2)
+        v = 0.18 + 0.64 * _hash(r, i, 3)
+        rad = 0.035 + 0.03 * _hash(r, i, 4)
+        out.append((u, v, rad, 0.55 + 0.4 * _hash(r, i, 5), math.pi * _hash(r, i, 6)))
+    return out
+
+
+def _stain_at(r, u, v):
+    """油の染み: OIL（芯）・OIL_HALO（にじみ）・None。縁は角度でゆらす（同じ円を繰り返さない）"""
+    best = None
+    for su, sv, rad, asp, th in _stain_spots(r):
+        du, dv = u - su, v - sv
+        x = du * math.cos(th) + dv * math.sin(th)
+        y = (-du * math.sin(th) + dv * math.cos(th)) / asp
+        ang = math.atan2(y, x)
+        rr = rad * (1 + 0.25 * math.sin(3 * ang + 7 * _hash(su * 1000)) + 0.15 * math.sin(5 * ang + 3 * _hash(sv * 1000)))
+        d = math.hypot(x, y)
+        if d < rr * 0.55:
+            return OIL
+        if d < rr:
+            best = OIL_HALO
+    return best
+
+
+EDGE = "edge_dark"   # 路肩の、舗装に接する所の暗い縁線（#934）
+EDGE_W = 0.022       # 縁線の幅（升。縦で約 1.4px）
+SLUSH = ("slush1", "slush2", "slush3")  # 雪の絵で、路肩の雪の舗装に接する所を 3 段でぼかす（#934。舗装に近い順）
+SLUSH_W = 0.05       # ぼかしの幅（升。3 段。縦で約 3.2px）
+_PAVED = (ASPHALT, WHITE, YELLOW)
+_EDGED = ("taxiway", "shoulder", "outer", "rw_shoulder")  # 縁線と雪のぼかしを付ける種類（路肩の色を持つ物）
+
+
+def _near(fn, r, u, v, want, e, steps=3):
+    """(u, v) から e までの格子の上（8 方向・steps 段）で、色が want に入る所があるか。あれば一番近い段（1〜steps）。升の外は見ない"""
+    for k in range(1, steps + 1):
+        d = e * k / steps
+        for du, dv in ((d, 0), (-d, 0), (0, d), (0, -d), (d * 0.707, d * 0.707), (-d * 0.707, d * 0.707),
+                       (d * 0.707, -d * 0.707), (-d * 0.707, -d * 0.707)):
+            uu, vv = u + du, v + dv
+            if 0 <= uu < 1 and 0 <= vv < 1 and fn(r, uu, vv) in want:
+                return k
+    return 0
+
+
+def _tile_edge_dist(kind, side, r, u, v):
+    """路肩の升で、隣の升の舗装（誘導路・滑走路）に接する升の辺までの距離（升）。接しなければ 1"""
+    a_ = arms(r)
+    if kind in ("shoulder", "outer"):
+        if is_corner(r):
+            return min(dist_from(OPP[a_[0]], u, v), dist_from(OPP[a_[1]], u, v))
+        if not a_:
+            return 1.0
+        if kind == "outer" and len(a_) == 1:
+            return 1.0  # 路肩の端の升の内の辺は、曲がりの升の外側の弧（路肩）に接する。舗装には接しない
+        axis_ns = (r & (N | S)) == (N | S) if len(a_) >= 3 else bool(r & (N | S))
+        return dist_from(_inner_side(side, axis_ns), u, v)
+    if kind == "rw_shoulder" and is_corner(r):
+        s1, s2 = OPP[a_[0]], OPP[a_[1]]
+        if s2 in ((E, W) if side[0] == "ns" else (N, S)):
+            s1, s2 = s2, s1
+        return dist_from(s2, u, v)  # 誘導路の側の辺
+    return 1.0
+
+
+def _finish(fn, kind, side, snow):
+    """色の関数に、種類ごとの仕上げを被せる: エプロンの油の染み（夏だけ）、路肩の暗い縁線、雪の絵の路肩のぼかし"""
+    if kind in ("apron", "apron_line"):
+        if snow:
+            return fn  # 雪の絵は染みが雪に埋もれて見えない
+
+        def stained(r, u, v):
+            c = fn(r, u, v)
+            return (_stain_at(r, u, v) or c) if c == CONCRETE else c
+        return stained
+    if kind not in _EDGED:
+        return fn
+
+    def edged(r, u, v):
+        c = fn(r, u, v)
+        if c != SHOULDER:
+            return c
+        if _tile_edge_dist(kind, side, r, u, v) < EDGE_W or _near(fn, r, u, v, _PAVED, EDGE_W):
+            return EDGE
+        return c
+    if not snow:
+        return edged
+
+    def slushed(r, u, v):
+        c = edged(r, u, v)
+        if c != SHOULDER:
+            return c
+        dt = _tile_edge_dist(kind, side, r, u, v)
+        k = min(3, int(dt / (SLUSH_W / 3)) + 1) if dt < SLUSH_W else 0
+        k2 = _near(fn, r, u, v, _PAVED, SLUSH_W)  # 舗装は縁線を被せる前の関数で探す（縁線は路肩の色だけを変えるので同じ。速い）
+        ks = [x for x in (k, k2) if x]
+        return SLUSH[min(ks) - 1] if ks else c
+    return slushed
 
 
 def apron_line_colour(r, u, v):
@@ -332,6 +468,21 @@ def mesh_of(colour_fn, r):
 # 質感: 各色を、色の幅（暗い色・明るい色）をノイズで混ぜた材質にする（AMI の道路の路面と同じ noisy_material。粒とむら）。
 # 幅は基準の色の倍率（暗い色・明るい色。舗装は大きめ、路肩・黄線は小さめ。AMI の道路の路面は 2.2 倍の幅）。粒の細かさ 60 は AMI の道路と同じ
 _GRAIN = {WHITE: (0.88, 1.08), ASPHALT: (0.55, 1.55), SHOULDER: (0.78, 1.25), YELLOW: (0.85, 1.10), CONCRETE: (0.80, 1.20), JOINT: (0.85, 1.10)}
+
+
+def _mix(a, b, t):
+    return tuple(x * (1 - t) + y * t for x, y in zip(a, b))
+
+
+# #934 の色。油の染みは舗装の 0.78 倍（にじみ）・0.52 倍（芯）。雪の絵には描かない（雪の値は舗装と同じにしておく）。
+# 縁線は路肩の 0.5 倍、雪は青灰。雪のぼかしは、路肩の雪と舗装の雪を 0.72・0.48・0.24 で混ぜた色（夏の絵には出ない。夏の値は路肩と同じ）
+_RGB[False].update({OIL_HALO: tuple(x * 0.78 for x in _RGB[False][CONCRETE]), OIL: tuple(x * 0.52 for x in _RGB[False][CONCRETE]),
+                    EDGE: tuple(x * 0.50 for x in _RGB[False][SHOULDER])})
+_RGB[True].update({OIL_HALO: _RGB[True][CONCRETE], OIL: _RGB[True][CONCRETE], EDGE: (0.58, 0.62, 0.68)})
+for _i, _t in enumerate((0.72, 0.48, 0.24)):
+    _RGB[False][SLUSH[_i]] = _RGB[False][SHOULDER]
+    _RGB[True][SLUSH[_i]] = _mix(_RGB[True][SHOULDER], _RGB[True][ASPHALT], _t)
+_GRAIN.update({OIL_HALO: (0.85, 1.10), OIL: (0.80, 1.15), EDGE: (0.85, 1.10), **{c: (0.88, 1.10) for c in SLUSH}})
 
 
 def _material(snow, c):
@@ -383,14 +534,15 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
         set_anchor(ROAD_CY)  # 道路・歩道と同じ（dat のオフセット -64,-32）
         cells = {}
         for is_snow, dr in ((False, 0), (True, SIDEWALK_SNOW_ROWS)):
+            fs = _finish(fn, kind, side, is_snow)
             for (row, col), name in _jobs().items():
                 cname = f"{sheet}_{'snow_' if is_snow else ''}{name}"
                 clear_models()
-                _build(fn, _mask_of(name), is_snow)
+                _build(fs, _mask_of(name), is_snow)
                 cells[(row + dr, col)] = render_cell(cname)
                 _own(cname)
         clear_models()
-        _build(fn, N | S, False)
+        _build(_finish(fn, kind, side, False), N | S, False)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
         cells[(0, 1)] = cells[(0, 2)]
         make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, 10, os.path.join(_s.SRC, sheet + ".png"))
