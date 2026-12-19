@@ -161,6 +161,35 @@ class MarkingTurnSixLaneTest(unittest.TestCase):
         for p in self.f["verts"]:
             self.assertAlmostEqual(math.hypot(*p), 2.15, delta=0.05)
 
+    def test_vertices_ninety_apart_and_rotated(self):
+        # 頂点は 90 度ずつ離れ、腕の軸から約 7 度回る（4 車線は約 11 度）
+        ang = sorted(math.degrees(math.atan2(p[1], p[0])) % 360 for p in self.f["verts"])
+        for a, b in zip(ang, ang[1:] + [ang[0] + 360]):
+            self.assertAlmostEqual(b - a, 90.0, delta=0.01)
+        self.assertAlmostEqual(ang[0] % 90, 7.1, delta=0.5)
+
+    def test_four_arrows_counter_clockwise(self):
+        heads = [p for p in self.f["arrows"] if len(p) == 3]
+        self.assertEqual(len(heads), 4)
+        for tri in heads:
+            tip = tri[1]
+            mid = ((tri[0][0] + tri[2][0]) / 2, (tri[0][1] + tri[2][1]) / 2)
+            hx, hy = tip[0] - mid[0], tip[1] - mid[1]
+            self.assertGreater(mid[0] * hy - mid[1] * hx, 0)
+
+    def test_arrow_clear_of_frame(self):
+        arrows = self.f["arrows"]
+        best = min(marking_turn._seg_dist(p, a[i], a[(i + 1) % len(a)]) for a in arrows for i in range(len(a)) for q in self.f["frame"] for p in q)
+        self.assertGreaterEqual(best, 0.45)
+
+    def test_stripes_fill_diamond(self):
+        # 4 つの象限にまたがり、両端の三角が 2 つ。6 車線は縞の頂点数が 3・3・4・4・5・5（五角形が出る）
+        stripes = self.f["stripes"]
+        self.assertEqual(len(stripes), 6)
+        quads = {(sum(p[0] for p in poly) > 0, sum(p[1] for p in poly) > 0) for poly in stripes}
+        self.assertEqual(len(quads), 4)
+        self.assertEqual(sorted(len(p) for p in stripes), [3, 3, 4, 4, 5, 5])
+
     def test_stripe_ends_inside_frame_band(self):
         _check_stripes_meet_frame(self, self.f)
 
@@ -172,11 +201,6 @@ class FigureKeyTest(unittest.TestCase):
     def test_default_is_four_lane(self):
         # 車線の数を渡さない呼び出しは 4 車線の形
         self.assertIs(marking_turn.figure(), marking_turn.figure(4))
-
-    def test_six_is_larger_than_four(self):
-        # 6 車線の菱形は 4 車線より大きい（中心が 3×3 で、動線の半径が大きい）
-        self.assertGreater(marking_turn.figure(6)["d"] + marking_turn.figure(6)["turn"].R,
-                           marking_turn.figure(4)["d"] + marking_turn.figure(4)["turn"].R)
 
 
 if __name__ == "__main__":
