@@ -241,9 +241,17 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
 
     # 躯体の底。坂は地面より SLOPE_DROP 下まで延ばす（坂の地面の絵とのすき間を見せない。手本の guide の 4.2）。
     # 回した後の南・東の辺の上（と外）の点は下げない（下げると画面でタイルの菱形の下の辺より 1px 下へ出て、箱の六角形の外になる。#691）
+    # 二段の坂で、南の辺の面（坂を東へ上る）か東の辺の面（坂を南へ上る）の下の辺が画面で水平になる配置は、その辺から SEAM_EXT の内の点
+    # （つながる端と外の縁の角を切った点）も下げない。両端がつながる配置（88〜90）では、反対の端の点は辺の上で下げないので、底の面が
+    # ねじれて辺の下に細い楔が出て、辺の行の画素が楔の厚い側だけ ALPHA_KEEP を超えて残り、つながる端の手前 13px だけ 1 行上がる段になった
+    # （91 は点が変わるが、スロープとの境の点も下げるので楔が出ず、絵は同じ。測った値は docs/objects/platform.md の「坂の rise」。#909）
+    gx, gy = frame.world(0.0, -1.0 if high_south else 1.0)   # 坂の上る向き（回した後の世界）
+    band_s = SEAM_EXT if rise > H and gx > 0.5 else 0.0
+    band_e = SEAM_EXT if rise > H and gy < -0.5 else 0.0
+
     def ground(x, y):
         wx, wy = frame.world(x, y)
-        on_low_edge = wy <= -HALF + 1e-6 or wx >= HALF - 1e-6   # 回した後の南・東の辺（画面の菱形の下の 2 辺）の上と外
+        on_low_edge = wy <= -HALF + band_s + 1e-6 or wx >= HALF - band_e - 1e-6   # 回した後の南・東の辺（画面の菱形の下の 2 辺）の上と外
         return lift(x, y) - (SLOPE_DROP if rise and not on_low_edge else 0.0)
     slab, deck, line = [], [], []
     # 躯体（上面の舗装の板の下まで）と上面の板。本体の範囲とスロープを分けて作る（上面が平面になるように）
