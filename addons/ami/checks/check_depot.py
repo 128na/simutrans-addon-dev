@@ -14,6 +14,13 @@
    y32 なら 2 段で、箱の 2 段目（高架の運河、+2 段）を上に積める
 3. 車庫（type=depot）と操車場（type=stop）に noconstruction=1 があるか（#486）。無いと、建てた直後に本体が「工事中の穴」の絵を出す
    （docs/reference/way-addon.md）
+
+坂に建つ駅の建物（type=stop で dims の 3 つ目が 80・112。AMI の ami_rail_platform。#691）の坂の配置（layout 48〜79 が一段、80〜111 が二段）は、
+地面そのものが坂の高い端で 1 段・2 段上がる（絵は低い角の高さから描かれる）ので、1・2 では次のように見る:
+   - 六角形の上の 3 つの頂点を、段の数 × 16px（256 は 32px）だけ上へずらす（下の 3 つの頂点 = 地面の菱形の下の辺は変えない）
+   - 奥の絵の上端が y17（256 は y33）かそれより下か。本体の段の数（上の get_drawn_height の式）が 2 段のまま（3 段にならない）の範囲。
+     建物の高さは全部の配置の最大で 1 つ（building_desc.cc の calc_height_clearance）なので、坂の配置で 3 段になると、平地の配置の上にも
+     高架を引けなくなる
 """
 import os
 import sys
@@ -26,9 +33,29 @@ HEX = [(x * SCALE, y * SCALE) for x, y in [(64, 32), (128, 64), (128, 96), (64, 
 BOX_TOP = 32 * SCALE  # 奥の絵の上端の下限（同じ座標）
 
 
-def inside(x, y):
-    """セルの座標 (x, y)（pak の大きさに合わせた画素。128 は 128px の座標）の点が六角形の中か（辺の上を含む）"""
-    for (x0, y0), (x1, y1) in zip(HEX, HEX[1:] + HEX[:1]):
+SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
+SLOPE_TOP = 16 * SCALE + 1  # 坂の配置の奥の絵の上端の下限（ここかそれより下なら、本体の段の数 (64 - 上端) / 16 の切り捨てが 2 のまま）
+
+
+def slope_levels(o, key):
+    """坂に建つ駅の建物の、坂の配置の段の数（それ以外は 0）。key は backimage[<layout>]…"""
+    if o["keys"].get("type", "").lower() != "stop":
+        return 0
+    dims = o["keys"].get("dims", "").split(",")
+    layouts = int(dims[2]) if len(dims) == 3 and dims[2].strip().isdigit() else 0
+    layout = int(key.split("[", 2)[1].rstrip("]"))
+    for lo, hi, n in SLOPE_LEVELS.get(layouts, ()):
+        if lo <= layout < hi:
+            return n
+    return 0
+
+
+def inside(x, y, levels=0):
+    """セルの座標 (x, y)（pak の大きさに合わせた画素。128 は 128px の座標）の点が六角形の中か（辺の上を含む）。
+    levels は坂の配置の段の数（上の 3 つの頂点を段の数だけ上へ）"""
+    up = 16 * SCALE * levels
+    hexagon = [(hx, hy - up if hy <= 64 * SCALE else hy) for hx, hy in HEX]
+    for (x0, y0), (x1, y1) in zip(hexagon, hexagon[1:] + hexagon[:1]):
         if (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0) < -1e-6:
             return False
     return True
@@ -61,6 +88,7 @@ def main(src):
                 sheets[sheet] = read_rows(path, h)[2]
             rows = sheets[sheet]
             dx, dy = offset_of(value) or (0, 0)  # offset が無ければ (0, 0)
+            levels = slope_levels(o, key)
             out, top = 0, None
             for y in range(r * CELL, (r + 1) * CELL):
                 line = rows[y]
@@ -71,13 +99,14 @@ def main(src):
                     px, py = x - c * CELL + dx + 0.5, y - r * CELL + dy + 0.5
                     if top is None:
                         top = y - r * CELL + dy
-                    if not inside(px, py):
+                    if not inside(px, py, levels):
                         out += 1
             checked += 1
             if out:
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} に、箱の六角形の外の画素が {out} ある")
-            if key.startswith("backimage[") and top is not None and top < BOX_TOP:
-                errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上端が y{top}（y{BOX_TOP} より上。建物の高さが 2 段を超える）")
+            box_top = SLOPE_TOP if levels else BOX_TOP
+            if key.startswith("backimage[") and top is not None and top < box_top:
+                errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上端が y{top}（y{box_top} より上。建物の高さが 2 段を超える）")
     for e in errors:
         print(e)
     if errors:

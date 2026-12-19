@@ -74,5 +74,5 @@ globals().update({_k: _v for _k, _v in vars(roadpole).items() if _k.lower().star
 globals().update({_k: _v for _k, _v in vars(airport).items() if _k.lower().startswith("airport")})
 # 料金所（停留所の作り）は、cells などと同じ名前の部品（C・build・mat など）を持つので、名前が tollgate・TOLLGATE で始まるものだけを出す
 globals().update({_k: _v for _k, _v in vars(tollgate).items() if _k.lower().startswith("tollgate")})
-# プラットホーム（#691 の見本）も、名前が platform・PLATFORM で始まるものだけを出す（モジュール名を platform にしないのは、sheetlib のフォルダを sys.path に入れるテスト（addons/ami/tests/test_marking_turn.py）で標準ライブラリの platform を隠すため）
+# プラットホーム（#691）も、名前が platform・PLATFORM で始まるものだけを出す（モジュール名を platform にしないのは、sheetlib のフォルダを sys.path に入れるテスト（addons/ami/tests/test_marking_turn.py）で標準ライブラリの platform を隠すため）
 globals().update({_k: _v for _k, _v in vars(rail_platform).items() if _k.lower().startswith("platform")})

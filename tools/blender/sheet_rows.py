@@ -48,7 +48,7 @@ DEPOT_CURSOR_CELL = (1, DEPOT_LAYOUTS)
 YARD_LAYOUTS = 8
 YARD_ICON_CELL = (0, YARD_LAYOUTS)
 YARD_CURSOR_CELL = (1, YARD_LAYOUTS)
-# プラットホーム（AMI の ami_rail_platform。#691 の見本。OTRP の斜め・坂の駅。dims=1,1,112）: 列 = layout % 16、行 = 季節 * PLATFORM_SNOW_ROWS + layout // 16
+# プラットホーム（AMI の ami_rail_platform。#691。OTRP の斜め・坂の駅。dims=1,1,112）: 列 = layout % 16、行 = 季節 * PLATFORM_SNOW_ROWS + layout // 16
 # （夏が行 0〜6、雪が行 7〜13）。1 つの配置の絵は奥か手前の 1 枚（どちらかは sheetlib の rail_platform.py（判定は platform_layout.py） が決め、dat のキーで振り分ける）。列 16 の行 0・1 がアイコン・カーソル
 PLATFORM_LAYOUTS = 112
 PLATFORM_SNOW_ROWS = 7

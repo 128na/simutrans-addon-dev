@@ -1,4 +1,4 @@
-"""プラットホーム（building の stop。AMI の ami_rail_platform。#691 の見本）のシート。線路の脇の低い屋根なしのホーム。
+"""プラットホーム（building の stop。AMI の ami_rail_platform。#691）のシート。線路の脇の低い屋根なしのホーム。
 
 OTRP は駅の建物（type=stop）を、dims の 3 つ目が 112 なら平地・斜め・坂の線路の上に建てる（bauer/hausbauer.cc の
 build_station_extension_depot・calc_diagonal_station_layout・build_station_on_slope_way）。配置（layout）の番号:
@@ -18,13 +18,17 @@ build_station_extension_depot・calc_diagonal_station_layout・build_station_on_
     斜め: ne（ビット 0 = 0。way の中心線 x + y = +5）と sw（x + y = -5）の右岸（北東の側。ビット 3 = 0）。s = x + y として
           s = way の s + u（u は直線と同じ PLAT_U0〜PLAT_U1）にする。斜めに直角な幅は直線の 1/√2 で、線路の道床（track_parts の DIAG_BALLAST）と同じ倍率。
           ne の小三角と sw の中心の側が、隣のタイルで同じ直線になる（s_ne = s_sw + 10）
-          ビット 3 = 0 を右岸にすると、回した後の 32〜39 が北西（奥）、40〜47 が南東（手前）になる（wa のホームの FrontImage[40..47] と同じ）
+          ビット 3 = 0 を右岸にすると、回した後の 32〜39 が北西の側、40〜47 が南東の側になる
     坂: 平地の形の頂点の z に、低い端 0 から高い端 rise（一段 = H、二段 = 2H）までの傾きを足す（回す前の南北の形で）
 つながる端（隣に駅の建物がある側）はタイルの辺まで延ばし、辺の上の端の面は作らない（隣の絵とのつなぎ目に暗い筋が出ないように）。
 切れた端は線路に直角に切り、スロープで地面へ下ろす。斜めの ne の小三角は、切る位置より内側でタイルの辺に切られる（形がタイルに収まらない）。
+外の縁（PLAT_U1）は、平地・坂はタイルの辺、斜めはタイルの対角線（sw の側）か角（ne の小三角）で、島式で向かい合うホームの外の縁と接する。
+回した後の外の縁がカメラに向かない配置（奥・横向き）は、OUTER_EXT だけ相手の側へ延ばす（輪郭の画素が捨てられて境に筋が出ないように）。
+外の縁の面は作る（相手の無い手前のホームで、面が無いと中が見える）。島式では、外の縁の面は相手のホームの後ろに入り、相手の絵が後に描かれて隠す
+（平地・坂は隣のタイルが後に描かれる。閉じた斜めは下の「絵の層」）。
 
-絵の層: 回した後に、ホームが way よりカメラの側（Blender の x - y が大きい側）にある配置は手前の絵（frontimage。車両の後に描かれる）、
-それ以外は奥の絵（backimage）。平地・坂はビット 3 と同じになる。画面の縦の斜め（16〜31）はホームが way の左右で、どちらも奥の絵にする。
+絵の層: 平地・坂は、回した後に、ホームが way よりカメラの側（Blender の x - y が大きい側）にある配置を手前の絵（frontimage。車両の後に
+描かれる）、それ以外を奥の絵（backimage）にする（ビット 3 と同じ）。斜めは全部を奥の絵にする（理由は platform_layout.py の platform_is_front）。
 1 つの配置の絵は奥か手前のどちらか 1 つなので、シートは 1 枚で、dat のキーで振り分ける。
 
 シートの並び（セルの位置は tools/blender/sheet_rows.py の定義で、dat を書く側も同じ物を読む）:
@@ -39,7 +43,7 @@ import os
 import numpy as np
 from mathutils import Vector
 
-from platform_layout import PLATFORM_LAYOUTS, platform_is_front, platform_orbits
+from platform_layout import PLATFORM_LAYOUTS, base_across, platform_is_front, platform_orbits, rot
 from sheet_rows import PLATFORM_COLS, PLATFORM_CURSOR_CELL, PLATFORM_ICON_CELL, PLATFORM_SNOW_ROWS, platform_cell
 
 from .cells import GROUND_CY, make_sheet, save_rgba
@@ -49,7 +53,7 @@ from .depot import BUILDING_DROP, _depot_render_layer
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px）
 HALF = TILE / 2
 PLAT_U0 = 1.0                # 線路の側の縁（線路の中心から。操車場の YARD_U0 と同じ = pak128 の乗客の駅の縁）
-PLAT_U1 = HALF - 0.05        # 外の縁（タイルの端の少し内。向かい合う隣のタイルのホームと島式に見える）
+PLAT_U1 = HALF               # 外の縁（平地・坂はタイルの辺、斜めはタイルの対角線か角。島式で向かい合うホームの外の縁と接して 1 枚の床に見える。#691）
 PLAT_Z = 5 * H / 16          # 上面の高さ（5px。歩み板の操車場 4px より少し高い）
 PLAT_SKIN_T = 0.02           # 上面の舗装の板の厚み（雪の絵はこの板だけを白くする）
 LINE_U0, LINE_U1 = PLAT_U0 + 0.30, PLAT_U0 + 0.58   # 黄色の線（点字ブロック）の範囲（線路の中心から）
@@ -57,6 +61,7 @@ LINE_T = 0.03                # 黄色の線を上面から出す量
 END_IN = 0.25                # 切れた端を、タイルの way の端から内へ下げる量（世界の長さ）
 RAMP_L = 1.6                 # スロープの長さ（線路に沿う世界の長さ）
 SEAM_EXT = 0.15             # つながる端をタイルの辺から外へ延ばす量（辺の画素が輪郭の薄い画素として捨てられ、つなぎ目に点線が出たため。重なりは隣と同じ色）
+OUTER_EXT = 0.15             # カメラに向かない外の縁を、島式の相手の側へ延ばす量（SEAM_EXT と同じ理由。島式の境に 1〜2px のすき間・筋が残ったため。#691）
 SLOPE_DROP = 0.13            # 坂の躯体の底を地面より下げる量（約 1px。車庫の PLINTH_DROP と同じ）
 RISE = {48: H, 64: H, 80: 2 * H, 96: 2 * H}   # 坂の群 → 高い端の高さ
 
@@ -99,7 +104,8 @@ class _Frame:
     """基本形の座標の取り方。u = way の中心からホームの側への距離（斜めは s - way の s）、t = way に沿う位置（負が -y・上の端）。
     t の 1 は世界の長さ t_len。端の判定のために、タイルの辺ごとにどちらの端か（"minus"・"plus"）を持つ"""
 
-    def __init__(self, base):
+    def __init__(self, base, turn=0):
+        self.turn = turn                                    # 回す回数（画面の向きで切る角と、底を下げない辺を選ぶ）
         if 16 <= base < 48:
             self.way_s = HALF if base % 2 == 0 else -HALF   # ne: x + y = +5、sw: x + y = -5
             self.u = (1.0, 1.0, -self.way_s)                # u = x + y - way_s（a x + b y + c）
@@ -133,7 +139,21 @@ class _Frame:
             p = _clip(p, -ta, -tb, tc - t0)
         if t1 is not None:
             p = _clip(p, ta, tb, t1 - tc)
+        # 回した後に画面の左・右・下に来るタイルの角より外へ出さない（世界の x + y <= TILE・-(x + y) <= TILE・x - y <= TILE）。
+        # つながる端と外の縁を両方延ばした角が、箱の六角形（checks/check_depot.py）の外に 1px 出たため。画面の上の角（北西）は
+        # 六角形に余裕があり、切ると島式のタイルの合わせ目に点が残ったので切らない（#691）
+        for wa, wb in ((1, 1), (-1, -1), (1, -1)):
+            a, b_ = wa, wb
+            for _ in range(self.turn % 4):       # 世界の向き → 回す前の向き（rot の逆）
+                a, b_ = -b_, a
+            p = _clip(p, a, b_, TILE)
         return p if len(p) >= 3 else None
+
+    def world(self, x, y):
+        """回す前の (x, y) → 回した後の世界の (x, y)（platform_layout.rot と同じ）"""
+        for _ in range(self.turn % 4):
+            x, y = y, -x
+        return x, y
 
     def t_of(self, x, y):
         ta, tb, tc = self.t
@@ -176,13 +196,17 @@ def _merge(parts):
     return verts, faces
 
 
-def build_platform(base, snow):
-    """基本形 base（PLATFORM_BASES）のホームの [物]（回す前）"""
-    frame = _Frame(base)
+def build_platform(base, snow, outer_ext=0.0, turn=0):
+    """基本形 base（PLATFORM_BASES）のホームの [物]（回す前）。outer_ext は外の縁を外へ延ばす量（platform_sheet が、回した後の
+    外の縁がカメラに向かない配置だけに OUTER_EXT を渡す）。turn は後で回す回数（切る角と底を下げない辺を、回した後の向きで選ぶ）"""
+    frame = _Frame(base, turn)
     # 平地・坂: ビット 1 = 南（-y。t が負）の端が切れる、ビット 2 = 北（+y）。斜め: ビット 1 = 上（t が負）、ビット 2 = 下（t が正）
     open_minus, open_plus = bool(base & 2), bool(base & 4)
     connected = {"minus": not open_minus, "plus": not open_plus}
     frame.set_connected(connected)
+    u1 = PLAT_U1 + outer_ext
+    if not 16 <= base < 48:
+        frame.bound["w"] = HALF + outer_ext   # 平地・坂の外の縁はタイルの西の辺。斜めの外の縁はタイルの中（対角線）か角なので四角は変えない
     end = frame.t_end - END_IN / frame.t_len           # 切れた端の t（の絶対値）
     ramp = RAMP_L / frame.t_len
     t_lo = -end if open_minus else None
@@ -210,8 +234,12 @@ def build_platform(base, snow):
             return lift(x, y) + PLAT_Z * k
         return f
 
-    # 躯体の底。坂は地面より SLOPE_DROP 下まで延ばす（坂の地面の絵とのすき間を見せない。手本の guide の 4.2）
-    ground = flat_top(-SLOPE_DROP if rise else 0.0)
+    # 躯体の底。坂は地面より SLOPE_DROP 下まで延ばす（坂の地面の絵とのすき間を見せない。手本の guide の 4.2）。
+    # 回した後の南・東の辺の上（と外）の点は下げない（下げると画面でタイルの菱形の下の辺より 1px 下へ出て、箱の六角形の外になる。#691）
+    def ground(x, y):
+        wx, wy = frame.world(x, y)
+        on_low_edge = wy <= -HALF + 1e-6 or wx >= HALF - 1e-6   # 回した後の南・東の辺（画面の菱形の下の 2 辺）の上と外
+        return lift(x, y) - (SLOPE_DROP if rise and not on_low_edge else 0.0)
     slab, deck, line = [], [], []
     # 躯体（上面の舗装の板の下まで）と上面の板。本体の範囲とスロープを分けて作る（上面が平面になるように）
     pieces = [((body_lo, body_hi), flat_top)]
@@ -220,7 +248,7 @@ def build_platform(base, snow):
     if open_plus:
         pieces.append(((body_hi, t_hi), ("ramp", end, end - ramp)))
     for (a, b), kind in pieces:
-        poly = frame.poly(PLAT_U0, PLAT_U1, a, b)
+        poly = frame.poly(PLAT_U0, u1, a, b)
         if poly is None:
             continue
         # スロープの端のほうは、つながらない端なので面を作る。本体とスロープの境の面は、同じ高さで隠れるので作ってもよい
@@ -268,7 +296,11 @@ def platform_sheet(sheet, work):
                 continue
             base, turn = orbits[layout]
             clear_models()
-            obs = build_platform(base, is_snow)
+            # 外の縁の向き（回した後）がカメラに向かない（奥・横向き）ときだけ、外の縁を島式の相手の側へ延ばす。カメラに向く外の縁は、
+            # 延ばすと相手の上面の上に外の縁の面が描かれる（本体は奥の絵の後に手前の絵を描く）ので延ばさない
+            ax, ay = rot(base_across(base), turn)
+            outer_ext = OUTER_EXT if ax - ay < 0.5 else 0.0
+            obs = build_platform(base, is_snow, outer_ext, turn)
             for ob in obs:
                 ob.rotation_euler.z = math.radians(-90 * turn)
             layer = "f" if platform_is_front(layout, orbits) else "b"

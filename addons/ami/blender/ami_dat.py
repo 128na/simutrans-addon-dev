@@ -911,17 +911,19 @@ def yard_dat_text(name):
     return NL.join(out) + NL
 
 
-# プラットホーム（building の stop。#691 の見本）: 乗客・郵便を扱う線路の低いホーム。OTRP の斜め・坂に建つ dims=1,1,112（本体の
+# プラットホーム（building の stop。#691）: 乗客・郵便を扱う線路の低いホーム。OTRP の斜め・坂に建つ dims=1,1,112（本体の
 # hausbauer.cc の calc_diagonal_station_layout・build_station_on_slope_way）。シートの並びは sheet_rows.py の platform_cell、
 # どの配置を手前の絵（frontimage）にするかは platform_layout.py（描く側の sheetlib の rail_platform.py と同じ定義）。
-# 値は見本の試し値（費用・維持費・level は操車場と同じ）
+# 値は pak128 の乗客のホーム（train_platform_early。cost・maintenance を書かず level=1）が本体で取る値と同じ: 費用は
+# cost_multiply_station 600 cr × level 1、維持費は maintenance_building 1800 × level 1（操車場の YARD_VALUES とも同じ）。
+# level 1 で、扱える人数は makeobj の既定の level × 32。登場年は AMI の在来線（ami_rail_ballast）・操車場と同じ 1900。docs/objects/platform.md
 PLATFORM_VALUES = dict(cost=60000, maintenance=1800, level=1)
 PLATFORM_INTRO_YEAR = 1900
 
 
 def platform_dat_text(name):
     v = PLATFORM_VALUES
-    out = _head(f"# AMI: {name}（CC BY 4.0）。プラットホーム（#691 の見本。OTRP の斜め・坂に建つ 112 配置）。シートは blender/render.py が描く（sheetlib の rail_platform.py）",
+    out = _head(f"# AMI: {name}（CC BY 4.0）。プラットホーム（#691。OTRP の斜め・坂に建つ 112 配置）。シートは blender/render.py が描く（sheetlib の rail_platform.py）",
                 "building", name, PLATFORM_INTRO_YEAR, before=["type=stop", "waytype=track"],
                 after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"level={v['level']}", "enables_pax=1", "enables_post=1",
                        "noinfo=1", "noconstruction=1", f"dims=1,1,{platform_layout.PLATFORM_LAYOUTS}", "needs_ground=1",

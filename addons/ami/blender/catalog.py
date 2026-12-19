@@ -446,8 +446,8 @@ DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami
 # 名前の頭 ami_rail_ で、build.py が線路の pak（ami_rail.pak）に入れる
 RAIL_YARD = f"{PREFIX}rail_yard"
 
-# プラットホーム（building の stop。#691 の見本）: 乗客・郵便を扱う線路の駅の建物。OTRP の斜め・坂に建つ 112 配置（dims=1,1,112）。
-# 名前の頭 ami_rail_ で、build.py が線路の pak（ami_rail.pak）に入れる。見本なので 256 の版は作らない（SCALED_EXCLUDED）
+# プラットホーム（building の stop。#691）: 乗客・郵便を扱う線路の低いホーム。OTRP の斜め・坂に建つ 112 配置（dims=1,1,112）。
+# 名前の頭 ami_rail_ で、build.py が線路の pak（ami_rail.pak）に入れる。作りは docs/objects/platform.md
 RAIL_PLATFORM = f"{PREFIX}rail_platform"
 
 # 転車台・遷車台（#314）: iss の転車台とトラバーサー（../refs/iss/src/util/rail_misc/table.dat）と同じく、道路（waytype=road）の way 1 つ。
@@ -603,6 +603,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tunnel_shield_road", NameKind("road", "{wt}のトンネルの内壁", mark="盾")),
     # 転車台・遷車台（#314）: 道路の way だが線路の色。速さ 65535 は自動で選ばれないための値なので、速度は出さない
     ("rail_turntable(_|$)", NameKind("rail", "転車台・遷車台", speed=False, icon="turntable", mark="転")),
+    # プラットホーム（#691）: 乗客の駅の建物。アイコンは線路の色で、左上に「駅」（操車場の「操」と見分ける）。速度は出さない
+    ("rail_platform$", NameKind("rail", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
     ("rail_", NameKind("rail")),
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない
@@ -620,9 +622,9 @@ def name_kind(name):
 
 # pak128 以外の大きさ（sheet_settings.PAK_SIZE が 128 でない。#261・#266）の、描き・組む物（#301 で、組む物の表から組まない物の表に裏返した）。
 # 既定は、pak128 の絵（src/<名前>.png）か dat（src/<名前>.dat）がある物は全部 256 でも描き・組む。物を足したときに、ここへ書き足さなくてよい。
-# 256 の絵が合わない物（画素で書いた値を大きさに合わせていない物など）だけを SCALED_EXCLUDED に「名前: 理由」で書く（今は #691 の見本のプラットホームだけ）。
+# 256 の絵が合わない物（画素で書いた値を大きさに合わせていない物など）だけを SCALED_EXCLUDED に「名前: 理由」で書く（今は無い）。
 # 分岐の追加画像の提供用の dat（ex_donors）は物ではなく、ami_dat.py が別に書く。物を入れるときは、その物を指す dat（ex_donors・twin の壁・踏切）が 256 に残らないかも確かめる
-SCALED_EXCLUDED = {RAIL_PLATFORM: "#691 の見本（pak128 だけで試す）"}
+SCALED_EXCLUDED = {}
 
 
 def _src_names(ext):

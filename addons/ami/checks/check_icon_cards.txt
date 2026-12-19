@@ -177,6 +177,7 @@ ami_rail_ladder_old_elev_front rail way 360 旧 elev 前 360前
 ami_rail_ladder_old_elev_single rail way 360 旧 elev 単 360単
 ami_rail_ladder_old_tunnel rail tunnel 360 旧 tunnel - 360
 ami_rail_ladder_tunnel rail tunnel 360 - tunnel - 360
+ami_rail_platform rail platform 駅 - - - 駅
 ami_rail_slab rail way 480 - - - 480
 ami_rail_slab_base_back rail way 480 - - 後 480後
 ami_rail_slab_base_center rail way 480 - - 中 480中

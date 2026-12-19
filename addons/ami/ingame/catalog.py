@@ -230,6 +230,7 @@ REUSE = [
     ("marking6", "marking6_sample.nut", 8, 300, {}),
     ("marking", "marking_sample.nut", 110, 300, {}),
     ("yard", "yard_sample.nut", 314, 300, {}),
+    ("platform", "platform_sample.nut", 212, 300, {}),  # プラットホーム（#691）。約 76×22 マス（平地・斜め・坂・列車）
     ("depot", "depot.nut", 8, 390, {}),
     ("monorail", "monorail.nut", 110, 390, {}),
     ("suspended", "suspended_sample.nut", 212, 390, {}),

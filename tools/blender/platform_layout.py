@@ -64,14 +64,22 @@ def base_across(base):
 
 
 def platform_is_front(layout, orbits=None):
-    """手前の絵（frontimage）にする配置か。回した後のホームの向きがカメラの側（x - y が正 = 画面の下）なら手前。
-    平地・坂・画面の横の斜めはビット 3 と一致することを確かめる。画面の縦の斜め（16〜31）はホームが way の左右なので奥の絵"""
+    """手前の絵（frontimage）にする配置か。平地・坂は、回した後のホームの向きがカメラの側（x - y が正 = 画面の下）なら手前で、
+    ビット 3 と一致することを確かめる。斜めは全部を奥の絵にする:
+      - 画面の縦の斜め（16〜31）はホームが way の左右なので、向きで分けられない
+      - 画面の横の斜めの手前の側（40〜47）も奥の絵にする。閉じた斜め（1 タイルに way が 2 本）で島式にすると、本体は北西の脚の台を先に、
+        南東の脚の台を後に描き（obj/gebaeude.cc の display・display_after の is_back_leg_tile）、手前の絵は奥の絵の後に描くので、
+        手前の絵にすると北西の脚の台（南東へ向く。40〜47）の外の縁の面が、南東の脚の台（北西へ向く。32〜39）の上面の上に 5px の帯で出る。
+        奥の絵どうしなら、後に描く南東の脚の台が外の縁の面を隠す（#691）"""
     base, turn = (orbits or platform_orbits())[layout]
     x, y = rot(base_across(base), turn)
     depth = x - y
+    if 16 <= layout < 48:
+        if layout < 32:
+            assert abs(depth) < 1e-6, (layout, depth)
+        else:
+            assert (depth > 0.5) == bool(layout & 8), (layout, base, turn, depth)
+        return False
     front = depth > 0.5
-    if 16 <= layout < 32:
-        assert abs(depth) < 1e-6, (layout, depth)
-    else:
-        assert front == bool(layout & 8), (layout, base, turn, depth)
+    assert front == bool(layout & 8), (layout, base, turn, depth)
     return front
