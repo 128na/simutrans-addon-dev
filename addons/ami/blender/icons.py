@@ -418,12 +418,14 @@ def crosswalk_picture(c):
 
 
 def traffic_light_picture(c):
-    """絵の上端（腕と灯器）を ICON 四方の上端に付け、横は絵の中央に合わせて、等倍で切る（柱の下の端は切れる）"""
+    """絵の上端（腕と灯器）を ICON 四方の上端に付け、横は絵の中央に合わせて、pak128 と同じ範囲を切る（柱の下の端は切れる）。
+    pak の大きさが 128 の倍数のときは、ICON × SCALE 四方で切って SCALE 分の 1 に縮める（#889。ICON 四方のまま切ると、256 では絵の左上の 1/4 しか入らない）"""
     ys, xs = np.nonzero(c[..., 3] > 0.05)
-    out = np.zeros((ICON, ICON, 4), np.float32)
+    size = ICON * SCALE
+    out = np.zeros((size, size, 4), np.float32)
     if len(ys):
-        over(out, c, ICON // 2 - (xs.min() + xs.max()) // 2, -ys.min())
-    return out
+        over(out, c, size // 2 - (xs.min() + xs.max()) // 2, -ys.min())
+    return down(out, SCALE) if SCALE > 1 else out
 
 
 def sign_picture(c):
