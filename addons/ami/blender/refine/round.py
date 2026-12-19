@@ -105,6 +105,10 @@ FAMILIES = {
     "crossing": {"dats": ("ami_crossing_*",),
                  "targets": ("ami_crossing_road_*", "ami_crossing_narrow_road_*", "ami_crossing_narrow_rail"),
                  "module": "round_crossing"},
+    # トンネルの内壁（#933）: 開削・シールドの内壁 14 物（#688）。奥の壁だけ backimage。降雪の絵は無い
+    "tunnelwall": {"dats": ("ami_tunnel_*",), "targets": ("ami_tunnel_*",), "module": "round_tunnelwall"},
+    # 斜張橋の飾り（#933）: 4 物（#382）。夏・雪 × 東西・南北 × 7 タイル
+    "stayed": {"dats": ("ami_stayed_*",), "targets": ("ami_stayed_*",), "module": "round_stayed"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:
