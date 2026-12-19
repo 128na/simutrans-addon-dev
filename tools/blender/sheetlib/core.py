@@ -197,10 +197,12 @@ def set_anchor(tile_center_y):
     bpy.context.scene.camera.data.shift_y = (tile_center_y - CELL / 2) / CELL
 
 
-def noisy_material(name, rgb_a, rgb_b, scale=40.0, rough=0.8, emit=0.0, spec=None, ramp=(0.35, 0.65)):
+def noisy_material(name, rgb_a, rgb_b, scale=40.0, rough=0.8, emit=0.0, spec=None, ramp=(0.35, 0.65), world=False):
     """2色をノイズで混ぜた材質（石畳・アスファルトのまだら模様）。emit は明るさの底上げ。
     ramp は色の段の位置（ノイズの値がここより下で rgb_a、上で rgb_b）。ノイズの値はほとんど 0.4〜0.6 に入るので、
-    狭めるほど 2 色に分かれて粒がはっきりする（AMI の道路の路面は 0.47〜0.53。docs/records/2026-11-20_ami-road-refine-round1.md）"""
+    狭めるほど 2 色に分かれて粒がはっきりする（AMI の道路の路面は 0.47〜0.53。docs/records/2026-11-20_ami-road-refine-round1.md）。
+    world が真なら、ノイズの座標を世界座標（Geometry の Position）にする。偽（既定）は板ごとの座標で、粒の大きさが板の大きさで変わる
+    （小さな板では粒が平均されて板全体がくすむ）。world の Scale は 1 単位あたりの値（#873。docs/reference/way-addon.md の 8.2.4）"""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)
@@ -210,6 +212,8 @@ def noisy_material(name, rgb_a, rgb_b, scale=40.0, rough=0.8, emit=0.0, spec=Non
     noise = nt.nodes.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = scale * SCALE  # 模様の細かさは物の座標で決まるので、pak の大きさに比例させる（呼ぶ所は掛けない。#298。SCALE 1 は同じ値）
     noise.inputs["Detail"].default_value = 2.0
+    if world:
+        nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"], noise.inputs["Vector"])
     ramp_lo, ramp_hi = ramp
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = ramp_lo
