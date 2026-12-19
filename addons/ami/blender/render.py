@@ -1365,6 +1365,8 @@ for _n in catalog.TOLLGATES:
     SHEETS[_n] = (lambda n: lambda: R.tollgate_sheet(R.sheet_path(n + ".png"), n[len(catalog.PREFIX + "tollgate_"):], R.WORK))(_n)
 # 操車場（#115）: 線路の脇の構内通路。形と寸法は sheetlib の yard.py
 SHEETS[catalog.RAIL_YARD] = lambda: R.yard_sheet(R.sheet_path(catalog.RAIL_YARD + ".png"), R.WORK)
+# プラットホーム（#691）: OTRP の斜め・坂に建つ 112 配置の低いホーム。形と寸法は sheetlib の rail_platform.py
+SHEETS[catalog.RAIL_PLATFORM] = lambda: R.platform_sheet(R.sheet_path(catalog.RAIL_PLATFORM + ".png"), R.WORK)
 # 転車台・遷車台（#314）: 形と寸法は sheetlib の turntable.py。桁・台車の上の線路は在来線と同じ基準面とレール（水路の踏切の線路の床と同じ渡し方）
 # 汚し（#331。精細化のラウンド 1〜3。記録は docs/records/2026-11-26_ami-wave5-refine-round1.md）: まわりのコンクリートの輪は、線路の基盤と同じ
 # 打ち放しの肌（TRACK_SURFACE。段 2）で、色を 0.60 から 0.50 へ下げた（明るい輪が草の中で浮く。2ringd）。ピットの床は砂利と泥の細かいまだら
