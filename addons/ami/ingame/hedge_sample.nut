@@ -10,15 +10,19 @@
 local OX = 20;
 local OY = 20;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
+// ラウンドの版（#874）: ami_sidewalk_<種類>・ami_wall_sidewalk_<種類> の名前の末尾に付ける。例: "_round1"。空なら今の名前（sample_parallel.sh の SUFFIX が置き換える）。
+// ami_sidewalk（本体）・ami_road_*・ami_pier_road などは付けない（ラウンドの pak に入っていない）。ラウンドの pak に名前が無ければ「desc=[missing]」「wayobj=[missing]」で報告する（元の名前に黙って戻さない）
+local SUFFIX = "";
+function sx(n) { return (n.find("ami_sidewalk_") == 0 || n.find("ami_wall_sidewalk_") == 0) ? n + SUFFIX : n; }
 local pl = player_x(0);
 local report = "";
 local checks = "";
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
 function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
-function wd(n) { local d = way_desc_x(n); if (!d.is_valid()) { report += n + " desc=[missing]\n"; return null; } return d; }
+function wd(n) { n = sx(n); local d = way_desc_x(n); if (!d.is_valid()) { report += n + " desc=[missing]\n"; return null; } return d; }
 local OBJS = {};
 foreach (d in wayobj_desc_x.get_available_wayobjs(wt_water)) OBJS[d.get_name()] <- d;
-function od(n) { if (!(n in OBJS)) { report += n + " wayobj=[missing]\n"; return null; } return OBJS[n]; }
+function od(n) { n = sx(n); if (!(n in OBJS)) { report += n + " wayobj=[missing]\n"; return null; } return OBJS[n]; }
 function way(d, x0, y0, x1, y1) { return d == null ? null : command_x.build_way(pl, c(x0, y0), c(x1, y1), d, true); }
 function hedge(d, x0, y0, x1, y1, z = 0) { return d == null ? null : command_x.build_wayobj(pl, c(x0, y0, z), c(x1, y1, z), d); }
 local road = wd("ami_road_general");

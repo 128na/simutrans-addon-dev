@@ -1219,11 +1219,28 @@ SHEETS[catalog.SIDEWALK] = lambda: R.sidewalk_sheet(catalog.SIDEWALK, label=SIDE
 # 歩道の種類（ami_sidewalk_<舗装>。#119）: 形は ami_sidewalk と同じで、敷石の材質だけが違う。目地の模様の違い（やはず張りなど）は
 # 敷石が約 6 x 3px の画面では見分けられないので、色と材質で分ける（2026-11-21、#119 で作業者が決めた。ユーザーが PR で確かめる）
 #   asphalt: アスファルト舗装（道路の路面より明るい灰色のまだら） / brick: 赤れんが色のインターロッキングブロック / tile: ベージュの平板（敷石が大きい）
+# brick・tile は、敷石の 1 割（SIDEWALK_PAVING_MIX の割合）を別の濃さの色にする（#874 の精細化のラウンド 1。手本は iss の歩道）。
+# 混ぜる色は、元の敷石の色から SIDEWALK_PAVING_MIX_COLORS の色へ、色差の倍率（0.7）だけ寄せた色。1.0 倍だと、タイルごとに同じ並びで
+# 繰り返す濃い敷石が広場で斜めの列に見えた。0.5 倍では混ぜがほぼ見えなくなった（docs/records/2026-12-19_ami-sidewalk-refine-round1.md）
+SIDEWALK_PAVING_MIX = (0.1, 0.7)  # (混ぜる割合, 色差の倍率)
+SIDEWALK_PAVING_MIX_COLORS = {
+    "brick": ((0.30, 0.10, 0.06), (0.11, 0.08, 0.07), 0.6, (0.15, 0.065, 0.045)),   # 赤れんがに濃い焦げ茶の敷石
+    "tile": ((0.44, 0.38, 0.28), (0.17, 0.15, 0.12), 0.35, (0.27, 0.26, 0.24)),     # ベージュの平板に灰色の平板
+}  # 舗装 → (敷石の色, 目地, Brick の Scale, 混ぜる色〔色差の倍率を掛ける前〕)
+
+
+def _mixed_paving(pv):
+    rgb, mortar, scale, third = SIDEWALK_PAVING_MIX_COLORS[pv]
+    frac, c = SIDEWALK_PAVING_MIX
+    third = tuple(a + c * (b - a) for a, b in zip(rgb, third))
+    return lambda: R.sidewalk_mix_brick_material(f"ami_sidewalk_{pv}_mix", rgb, mortar, scale, third, frac)
+
+
 SIDEWALK_PAVINGS = {
     "asphalt": lambda: R.noisy_material("ami_sidewalk_asphalt", (0.045, 0.046, 0.048), (0.085, 0.086, 0.088), scale=60, rough=0.9,
                                         ramp=(0.47, 0.53)),
-    "brick": lambda: R.brick_material("ami_sidewalk_brick", (0.30, 0.10, 0.06), (0.11, 0.08, 0.07), 0.6),
-    "tile": lambda: R.brick_material("ami_sidewalk_tile", (0.44, 0.38, 0.28), (0.17, 0.15, 0.12), 0.35),
+    "brick": _mixed_paving("brick"),
+    "tile": _mixed_paving("tile"),
 }
 for _pv in catalog.SIDEWALK_PAVINGS:
     SHEETS[catalog.sidewalk(_pv)] = (lambda pv: lambda: R.sidewalk_sheet(catalog.sidewalk(pv), label=SIDEWALK_LABEL,
@@ -1236,14 +1253,23 @@ SHEETS[catalog.SIDEWALK_ELEV] = lambda: R.sidewalk_sheet(catalog.SIDEWALK_ELEV, 
 for _v in catalog.SIDEWALK_WALL_VARIANTS:
     SHEETS[catalog.sidewalk_wall(_v)] = (lambda v: lambda: R.sidewalk_fence_sheet(catalog.sidewalk_wall(v), v))(_v)
 # 電柱（ami_sidewalk_pole_<版> と、柵つきの ami_wall_sidewalk_<版>_pole。#120）: 毎タイルの柱と、つながる向きの電線（sheetlib の sidewalk_pole_sheet）
+# 電線は画面で 1px（#874 の精細化のラウンド 1。sheetlib の sidewalk_thin_wires）。後処理は画素の数で 1 画素に削るので、
+# 256（SCALE 2）では 128 の半分の太さになる。256 の電線の太さはまだ決めていないので（#895）、128 だけに掛ける（docs/records/2026-12-19_ami-sidewalk-round1-production.md）
+SIDEWALK_POLE_THIN_WIRE = R.SCALE == 1
 for _n, (_v, _f) in catalog.SIDEWALK_POLES.items():
-    SHEETS[_n] = (lambda n, v, f: lambda: R.sidewalk_pole_sheet(n, v, fence=f))(_n, _v, _f)
+    SHEETS[_n] = (lambda n, v, f: lambda: R.sidewalk_pole_sheet(n, v, fence=f, thin_wire=SIDEWALK_POLE_THIN_WIRE))(_n, _v, _f)
 # 歩道の生け垣（ami_sidewalk_hedge_<版>。#693）: 車道側の縁に沿う生け垣の帯（sheetlib の sidewalk_hedge_sheet）
 for _n, _v in catalog.SIDEWALK_HEDGES.items():
     SHEETS[_n] = (lambda n, v: lambda: R.sidewalk_hedge_sheet(n, v))(_n, _v)
 # 歩道の街路樹（ami_sidewalk_tree_<種類>_<版>。#825）: 車道側の縁に立つ木（sheetlib の sidewalk_tree_sheet）
+# 樹冠は 3 つの塊に分け（vegetation の _species_masses）、影は樹冠を細くした分だけ種ごとに縮める（#874 の精細化のラウンド 1。
+# 縮める倍率は、前の影と樹冠の幅の比を保つ値。docs/records/2026-12-19_ami-sidewalk-refine-round1.md）
+SIDEWALK_TREE_CROWN = dict(k=3, kz=0.85, koff=0.15, kr=0.85, taper=True, hang=True)
+SIDEWALK_TREE_SHADOW_K = {"ginkgo": 0.55, "sweetgum": 0.65, "dogwood": 0.66}
 for _n, (_v, _k) in catalog.SIDEWALK_TREES.items():
-    SHEETS[_n] = (lambda n, v, k: lambda: R.sidewalk_tree_sheet(n, v, *catalog.SIDEWALK_TREE_KINDS[k]))(_n, _v, _k)
+    SHEETS[_n] = (lambda n, v, k: lambda: R.sidewalk_tree_sheet(
+        n, v, *catalog.SIDEWALK_TREE_KINDS[k], crown=SIDEWALK_TREE_CROWN,
+        shadow_k=SIDEWALK_TREE_SHADOW_K[catalog.SIDEWALK_TREE_KINDS[k][0]]))(_n, _v, _k)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
 for _n, _v in catalog.ROAD_POLES.items():
     SHEETS[_n] = (lambda n, v: lambda: R.road_pole_sheet(n, v))(_n, _v)

@@ -92,8 +92,9 @@ def _crown(obs, cx, cy, zc, rx, ry, rz, pal, tag, detail, seed, count, rmin, rma
         obs.append(_blob("veg_clump", cx + px, cy + py, zc + pz, rad, rad, rad * 0.85, _leaf_mat(f"{tag}_{col}", pal[col]), seed + i + 1, jitter=0.18, sub=1))
 
 
-def tree_parts(style, cx, cy, z0, scale=1.0, detail=3):
-    """街路樹 1 本の部品。style は "round"（丸い広葉樹）・"cone"（円錐形の常緑樹）・SPECIES のキー（"ginkgo"・"sweetgum"・"dogwood"。#825）。(cx, cy) は幹の根元、z0 は足元の高さ"""
+def tree_parts(style, cx, cy, z0, scale=1.0, detail=3, crown=None):
+    """街路樹 1 本の部品。style は "round"（丸い広葉樹）・"cone"（円錐形の常緑樹）・SPECIES のキー（"ginkgo"・"sweetgum"・"dogwood"。#825）。(cx, cy) は幹の根元、z0 は足元の高さ。
+    crown は SPECIES の種だけに効く、樹冠を塊に分ける作り（_species_masses の引数。無ければ今までの 1 つの殻の樹冠 _species_parts）"""
     obs = []
     if detail >= 2:
         trunk = make_material(lambda: noisy_material("veg_bark", (0.030, 0.022, 0.016), (0.20, 0.17, 0.14), scale=60.0, rough=0.95, ramp=(0.35, 0.65)), "veg_bark")
@@ -135,6 +136,8 @@ def tree_parts(style, cx, cy, z0, scale=1.0, detail=3):
         for r, h in ((1.15, 1.9), (0.9, 1.7), (0.62, 1.5)):
             obs.append(_cone("veg_cone", cx, cy, z, r * scale, h * scale, leaf))
             z += h * 0.55 * scale
+    elif style in SPECIES and crown:
+        _species_masses(obs, style, cx, cy, z0, scale, **crown)
     elif style in SPECIES:
         _species_parts(obs, style, cx, cy, z0, scale, detail, trunk)
     else:
@@ -213,6 +216,92 @@ def _species_parts(obs, style, cx, cy, z0, scale, detail, trunk):
         obs.append(_blob("veg_flower", cx + math.cos(th2) * R * rf, cy + math.sin(th2) * R * rf, zb + h * u, rad, rad, rad * 0.7,
                          make_material(lambda: noisy_material("veg_flower", tuple(c * 0.8 for c in _FLOWER), _FLOWER, scale=40.0, rough=0.9, ramp=(0.4, 0.6)), "veg_flower"),
                          seed + 500 + i, jitter=0.15, sub=1))
+
+
+# ---------------------------------------------------------------- 塊に分けた樹冠（歩道の街路樹。#874 の精細化のラウンド 1 で採った作り）
+# 1 つの殻の樹冠（_species_parts）を、高さと向きをずらした k 個の楕円体の塊に分ける。塊ごとに暗い芯と小さな房。明暗の色の幅を広げ、
+# 幹は明るい灰で細く、樹冠の中ほどまで通す（塊の隙間から見える）。手本は pak128 の tree020（見ただけ）。決めた経緯は
+# docs/records/2026-12-19_ami-sidewalk-refine-round1.md。中央分離帯の植栽（planter_geo）は別の作りで、ここは使わない
+
+# 塊の置き方: 塊 j の高さ（樹冠の下端からの割合 u）と、軸からずらす向き（度。0 = +x）
+_MASSES = {
+    3: [(0.22, 200.0), (0.50, 20.0), (0.80, 120.0)],
+    5: [(0.14, 250.0), (0.32, 40.0), (0.50, 160.0), (0.68, 300.0), (0.86, 90.0)],
+}
+_PALE_BARK = ((0.10, 0.095, 0.085), (0.50, 0.48, 0.44))  # 明るい灰の幹（手本の pak128 の木の白い幹）
+_HANG_UU = -0.6    # hang: いちばん下の塊で、これより下（塊の縦の半径に対する割合）の房は、この高さまで上げる
+_HANG_PULL = 0.6   # hang: 上げる房の、塊の中心からの横のずれに掛ける倍率（中へ寄せる）
+_HANG_CORE = 0.55  # hang: いちばん下の芯の縦の半径（塊の縦の半径に対する割合。上げた下端より芯が下に出ないように）
+_CONTRAST = {"yellow": 1.45, "light": 1.4, "mid": 1.05, "dark": 0.75, "core": 0.5}  # 明暗の幅を広げる倍率（明るい側を明るく、暗い側を暗く）
+
+
+def _species_masses(obs, style, cx, cy, z0, scale, k, kz, koff, kr, taper=False, hang=False):
+    """樹種 style の木 1 本を、塊に分けた樹冠で作る。k は塊の数（_MASSES のキー）、kz は塊の縦の半径の倍率（h / k に掛ける）、
+    koff は塊を軸からずらす量（その高さの樹冠の半径に掛ける）、kr は塊の横の半径の倍率。
+    taper なら、房をその高さの樹冠の半径に合わせて細らせる（円すい形の種の先を残す）。
+    hang なら、いちばん下の塊の下端（uu < _HANG_UU）の房を中へ寄せて上げ、房の色の core を dark に読み替え、いちばん下の芯を縮める
+    （ゲームの画面で、樹冠の左下に core の色の房が 1 つ垂れて、幹の脇に浮いた黒い塊に見えた。2026-12-19）。
+    乱数の引く回数は hang でも変えない（変えると樹冠の房が全部並び替わる）。材質は _species_parts と別の名前（明暗を広げた色・明るい幹）"""
+    sp = SPECIES[style]
+    sc = scale
+    bark = make_material(lambda: noisy_material("veg_bark_pale", *_PALE_BARK, scale=60.0, rough=0.95, ramp=(0.35, 0.65)), "veg_bark_pale")
+    th, tw = sp["trunk_h"] * sc, sp["trunk_w"] * sc * 0.75
+    h, prof = sp["h"] * sc, sp["profile"]
+    pal = {c: tuple(min(1.0, v * _CONTRAST[c]) for v in rgb) for c, rgb in sp["pal"].items()}
+    zb = z0 + th - 0.1 * sc
+    obs.append(mesh_object("veg_trunk", *box(cx, cy, z0 + 0.3 * sc, tw * 1.25, tw * 1.25, 0.5 * sc), bark))
+    tt = th + h * 0.45  # 幹は樹冠の中ほどまで（塊の隙間から見える）
+    obs.append(mesh_object("veg_trunk", *box(cx, cy, z0 + tt / 2 + 0.3 * sc, tw, tw, tt), bark))
+    seed = {"ginkgo": 31, "sweetgum": 47, "dogwood": 59}[style] + 1000
+    rnd = random.Random(seed)
+    per = max(20, sp["count"] // k)
+    for j, (u0, ang) in enumerate(_MASSES[k]):
+        Rm = prof(u0) * sc
+        a = math.radians(ang)
+        mx, my = cx + math.cos(a) * Rm * koff, cy + math.sin(a) * Rm * koff
+        mz = zb + h * u0
+        rr = Rm * kr  # 塊の横の半径
+        rz = h / k * kz  # 塊の縦の半径
+        # 芯は「dark」の色（「core」だと塊の隙間から黒い穴に見えた。2026-12-19、ラウンド 1 の通しの絵のモミジバフウの上の塊）
+        core_z = rz * (_HANG_CORE if hang and j == 0 else 0.75)
+        obs.append(_blob("veg_core", mx, my, mz, rr * 0.75, rr * 0.75, core_z, _leaf_mat(f"{style}_m_dark", pal["dark"]), seed + j))
+        for i in range(per):
+            uu = rnd.uniform(-0.75, 1.0)
+            t2 = rnd.uniform(0, 2 * math.pi)
+            s = math.sqrt(max(0.0, 1 - uu * uu))
+            r = rnd.uniform(0.6, 1.0)
+            px, py, pz = s * math.cos(t2) * rr * r, s * math.sin(t2) * rr * r, uu * rz * r
+            px0, py0 = px, py  # 細らせる前の位置（hang で寄せ直すとき用）
+            if taper:
+                f = max(0.3, min(1.5, prof(min(1.0, u0 + pz / h)) / max(prof(u0), 0.05)))
+                px, py = px * f, py * f
+            gx = (mx + px - cx) / max(prof(0.5) * sc, 0.1)  # 樹冠全体の中での位置（-1〜1 ほど）
+            gy = (my + py - cy) / max(prof(0.5) * sc, 0.1)
+            shade = uu * 0.7 + (u0 - 0.5) * 0.6 - gx * 0.6 + gy * 0.35  # 塊の上・樹冠の上・左（西）・奥（北）が明るい
+            shade = max(-1.0, min(1.0, shade)) * (0.6 + 0.4 * r)
+            col = _clump_color(rnd, shade)
+            rad = rnd.uniform(sp["rmin"], sp["rmax"]) * sc * 1.1
+            if hang:
+                # 色と大きさは元の位置で決めてから（_clump_color は色の枝で乱数を引く回数が変わるので、位置を先に変えると以降の房が並び替わる）、
+                # いちばん下の塊の下端の房は、塊の中心の方へ寄せて下端の高さまで上げる（樹冠の下に垂れて浮かないように。消すと樹冠の下の方に透けた穴があいた）
+                if j == 0 and uu < _HANG_UU:
+                    px, py, pz = px0 * _HANG_PULL, py0 * _HANG_PULL, _HANG_UU * rz * r
+                    if taper:
+                        f = max(0.3, min(1.5, prof(min(1.0, u0 + pz / h)) / max(prof(u0), 0.05)))
+                        px, py = px * f, py * f
+                if col == "core":
+                    col = "dark"
+            obs.append(_blob("veg_clump", mx + px, my + py, mz + pz, rad, rad, rad * 0.85,
+                             _leaf_mat(f"{style}_m_{col}", pal[col]), seed + 10 + j * 400 + i, jitter=0.25, sub=1))
+        for i in range(sp["flowers"] // k):  # ハナミズキの白い花（塊の外面に置く）
+            uu = rnd.uniform(-0.2, 1.0)
+            t2 = rnd.uniform(0, 2 * math.pi)
+            s = math.sqrt(max(0.0, 1 - uu * uu))
+            rad = rnd.uniform(*sp.get("flower_r", (0.22, 0.32))) * sc
+            obs.append(_blob("veg_flower", mx + s * math.cos(t2) * rr, my + s * math.sin(t2) * rr, mz + uu * rz, rad, rad, rad * 0.7,
+                             make_material(lambda: noisy_material("veg_flower", tuple(c * 0.8 for c in _FLOWER), _FLOWER, scale=40.0,
+                                                                  rough=0.9, ramp=(0.4, 0.6)), "veg_flower"),
+                             seed + 3000 + j * 400 + i, jitter=0.15, sub=1))
 
 
 def hedge_parts(cx, cy, z0, sx, sy, h, seed=5, scale=1.0, detail=3):
