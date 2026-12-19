@@ -470,7 +470,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 車庫・モノレール | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212） |
 | 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、狭軌の踏切（x=270。`narrow_crossing_sample.nut`。約 115×122 マス）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
 | 狭軌・架線・色と景観の補助 | 720 | 狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・盛土の建物（416） |
-| 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、高架の分岐・合流（x=314。`ingame/expwy_marking_elev_sample.nut`）、プラットホーム（x=310。`ingame/platform_sample.nut`。#691）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
+| 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、高架の分岐・合流（x=314。`ingame/expwy_marking_elev_sample.nut`）、プラットホーム（x=310、y=850。`ingame/platform_sample.nut`。#691）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
 
 y=618〜704 の x=30 以降には区画を置いていない。
 
@@ -480,7 +480,7 @@ y=618〜704 の x=30 以降には区画を置いていない。
   - 敷いた後は、建物・駅が工事中の敷地の絵でなくなる（[5000 ticks](../../docs/reference/way-addon.md#822-ゲーム起動画面保存データ敷き方)）まで待ってから撮る。車両が駅に着くなど、場面ごとに待つ物は `WAIT_NUT`（1 を返すまで約 1 秒おきに流し直す squirrel のファイル。上限 `WAIT_TIMEOUT` 秒、既定 120。工事中の絵を待つ上限は別で、120 秒の固定）で指定する。
   - 並べるときは、違う画素の数と違う所の範囲も出て、`OUT/pairs/diff.tsv` にも書く。画面全体の数は下の端の情報の帯（21 行）を除く。同じ pak を前と後に渡すと、カタログの既定の 6 か所は 0、列車と煙が写る場面は 655 画素だった（2026-12-16、#729）。動く物が写る場面の小さい差は、撮った時点の違いを疑う。
 - **地図の大きさに注意**: `ingame/game.sh` の既定の地図（`flat_1024_left_3`）と、`before_after.sh` の地図（`ami_catalog.sve`）は、どちらも 1024 四方で降雪側は x=512〜。敷く場所が違うので、見本の座標（`SPOTS` など）を一方から他方へ流用すると別の所を撮る。座標は、撮る地図で決め直す。`iss_*.sh`・`calib_capture.sh` など一回きりの比べは、前の地図 `flat_512_left_v64`（降雪側は x=256〜、塗って雪にする）のまま。配る案内の画像を撮る `guide.sh` も、例外としてこの地図を使う（既定の地図は地面を上げると気候が変わり、斜張橋の手順の上げた地面が周りと違う草になる。#740）
-- 流用した見本は `sidewalk_sample.nut`・`embankment_sample.nut`・`pole_sample.nut`・`roadsign_sample.nut`・`crosswalk_sign_sample.nut`・`marking6_sample.nut`・`marking_sample.nut`・`platform_sample.nut`・`yard_sample.nut`・`depot.nut`・`monorail.nut`・`suspended_sample.nut`・`crossing_sample.nut`・`maglev.nut`・`turntable_sample.nut`・`narrow.nut`・`tram_catenary.nut`・`color_marking_sample.nut`・`scenic_sample.nut`・`stayed.nut`・`road_pole_sample.nut`・`marking6t_sample.nut`。原点（`ORIGINS`・`OX`・`OY`）を `catalog.py` が書き換えて流す（`crossing_sample.nut` の `SNOW` は、区画 M を降雪側に敷かないために書き換える）。
+- 流用した見本は `sidewalk_sample.nut`・`embankment_sample.nut`・`pole_sample.nut`・`roadsign_sample.nut`・`crosswalk_sign_sample.nut`・`marking6_sample.nut`・`marking_sample.nut`・`expwy_marking_sample.nut`・`platform_sample.nut`・`yard_sample.nut`・`depot.nut`・`monorail.nut`・`suspended_sample.nut`・`crossing_sample.nut`・`maglev.nut`・`turntable_sample.nut`・`narrow.nut`・`tram_catenary.nut`・`color_marking_sample.nut`・`scenic_sample.nut`・`stayed.nut`・`road_pole_sample.nut`・`marking6t_sample.nut`。原点（`ORIGINS`・`OX`・`OY`）を `catalog.py` が書き換えて流す（`crossing_sample.nut` の `SNOW` は、区画 M を降雪側に敷かないために書き換える）。
 - 分岐の絵の網羅（全方位・近い斜め・坂）は入れていない（撮影用の見本の役目）。ゲーム内の見た目はユーザーが確かめる。
 
 ## 今の決まりごと

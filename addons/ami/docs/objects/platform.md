@@ -98,10 +98,11 @@
 
 ## 検査
 
-- `checks/check_depot.py`: 絵が箱 1 段の六角形に収まるか、奥の絵の上端、`noconstruction=1`。坂の配置（48〜79 が一段、80〜111 が二段）は、地面そのものが段の数だけ上がるので、六角形の上の 3 つの頂点を段の数 × 16px（256 は 32px）上へずらして見て、奥の絵の上端は y17（256 は y33）かそれより下かを見る（本体の段の数 `(64 − 上端) / 16` の切り捨てが 2 のまま。`descriptor/building_desc.cc` の `get_drawn_height` 30 行。建物の高さは全部の配置の最大の 1 つ（`calc_height_clearance` 161 行）なので、坂の配置で 3 段になると平地の配置の上にも高架を引けなくなる）。直した後の二段の坂の奥の絵の上端は y26（128）
+- `checks/check_depot.py`: 絵が箱 1 段の六角形に収まるか、奥の絵の上端、`noconstruction=1`。坂の配置（48〜79 が一段、80〜111 が二段）は、地面そのものが段の数だけ上がるので、六角形の上の 3 つの頂点を段の数 × 16px（256 は 32px）上へずらして見て、奥の絵の上端は y17（256 は y33）かそれより下かを見る（本体の段の数 `(64 − 上端) / 16` の切り捨てが 2 のまま。`descriptor/building_desc.cc` の `get_drawn_height` 30 行。建物の高さは全部の配置の最大の 1 つ（`calc_height_clearance` 161 行）なので、坂の配置で 3 段になると平地の配置の上にも高架を引けなくなる）。二段の坂（layout 96〜99・夏）の奥の絵の上端は y25（128。2026-12-19、コミットの版のシートを `check_depot` と同じ読み方で測った）
 - `checks/check_icon_cards.py`（札の控え）・`checks/check_texts.py`（訳）・`ingame/catalog.py --coverage`（棚）・`checks/check_scaled.py`（256 の dat）・`checks/check_cells.py`・`checks/check_icons.py`
 
 ## 見本
 
 - `ingame/platform_sample.nut`（撮る場所は `ingame/sample_spots.sh` の `PLATFORM_SPOTS`）。`sample_parallel.sh` に `NUT=ingame/platform_sample.nut` を付けて流す。区画は平地の南北（1 本・相対式・島式）・東西、斜めの縦・横、斜めの向かい合わせ、閉じた斜め、一段・二段の坂（南北・東西）、列車を止めたホーム。全部建つこと、駅が乗客・郵便を扱うことを `[check]` で返す
-- カタログ（`ingame/catalog.py` の `REUSE`）では、y=300 の帯の x=212 に流す
+- 手本との描画位置の比べ（2026-12-19）: `ingame/platform_wa_compare.nut` が、AMI のホーム・手本アドオン（wa様式ホームの斜め・勾配対応セット。ユーザーが `refs/` に置いた物。読むだけで流用しない）・線路だけの 3 区画を同じ並びで敷き、線路だけとの差でホームの画素を取る。手本の pak は `EXTRA_PAKS` で渡す（リポジトリに入れない）。結果は、横向きの斜めの南東側（40〜47）だけが新旧で違い、新描画位置が AMI と 1px 以内で合う（旧は縁石がレールに 2px かかる）。南北の奥だけ手本が 2px 離れるが、手本側の絵の置き場の差で、AMI は両側とも縁が道床の端に接している
+- カタログ（`ingame/catalog.py` の `REUSE`）では、x=310・y=850 に流す（約 109×23 マス。road_pole の南、y=920 の帯の北）
