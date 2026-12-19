@@ -1345,10 +1345,21 @@ for _n, _v in catalog.ROAD_POLES.items():
 EMBANKMENT_GRASS = ((0.086, 0.315, 0.03), (0.185, 0.59, 0.07), 30.0)  # ゲームの草地（画面で約 80,147,53）に合わせた
 EMBANKMENT_SNOW = ((0.80, 0.84, 0.90), (0.92, 0.95, 0.99), 30.0)
 # 法面はコンクリートの法枠（2026-12-15、ユーザーの決定 判断 433・436・437・439・440。#675）。iss のコンクリート法面（iss_wte_embankment1・2）に倣い、
-# 傾斜面に 1 タイル 4 x 4 の枠（リブ。タイルの辺に線が来る）、縦の面は無地。リブの出っ張りは Bump の陰影で見せる（強さ 1.0 = 「弱」）。
+# 傾斜面に 1 タイル 4 x 4 の枠（リブ。タイルの辺に線が来る）、縦の面は無地（#939 で縦目地を足した）。リブの出っ張りは Bump の陰影で見せる（#675 は強さ 1.0 = 「弱」。#939 で 1.8）。
 # 雪の絵はブロックが雪色で、リブは雪から出た灰色のコンクリ。材質は sheetlib の lattice_concrete_material
-EMBANKMENT_LATTICE = {"summer": ((0.30, 0.30, 0.295), (0.48, 0.48, 0.47)), "snow": ((0.78, 0.82, 0.90), (0.40, 0.40, 0.40)),
-                      "period": 2.5, "bump": 1.0}
+# 精細化のラウンド 1（#939。2026-12-20、ユーザー「2 grain / それ以外はお勧めでOK」。docs/records/2026-12-20_ami-embankment-refine-round1.md）:
+# リブを細く・面取りを強く（幅 0.5 → 0.30、縁 0.18 → 0.14、陰影 1.0 → 1.8。EMBANKMENT_RIB と bump）、雪はリブの頭だけが細く濃く出る
+# （幅 0.26・縁 0.10・色 0.40 → 0.30/0.30/0.31）、升の面に細かい粒（EMBANKMENT_GRAIN）、縦の面に縦目地（EMBANKMENT_JOINT）、天端の明るい帯（EMBANKMENT_CAP）
+EMBANKMENT_LATTICE = {"summer": ((0.30, 0.30, 0.295), (0.48, 0.48, 0.47)), "snow": ((0.78, 0.82, 0.90), (0.30, 0.30, 0.31)),
+                      "period": 2.5, "bump": 1.8}
+EMBANKMENT_RIB = {"summer": dict(width=0.30, soft=0.14), "snow": dict(width=0.26, soft=0.10)}
+# 粒: 明暗 ±6%・Scale 4（約 2px）。Bump に足す量は、ラウンドの案（0.10、陰影 1.0）と同じ凹凸に見えるよう 0.10 / 1.8 ≒ 0.055 にした
+# （0.10 のまま陰影 1.8 と組むと、front の直線の雪で細かさ 0.060 → 0.084・孤立点 7.8 → 21.8 に上がった。tools/blender/half_measure.py）
+EMBANKMENT_GRAIN = dict(amp=0.06, scale=4.0, bump=0.055)
+# 縦目地: 法枠のリブと同じ 2.5 おき（タイルの辺にも来る）、幅 0.22（約 1.5px）、35% 暗く凹ませる
+EMBANKMENT_JOINT = dict(period=2.5, width=0.22, dark=0.35)
+# 天端の帯: 天端（高架と同じ 2 段の高さ）から 0.16 下まで（約 1px）を明るく。平らな面（箱の上）は除く。盛土を段に重ねると段の境ごとに帯が出る
+EMBANKMENT_CAP = {"summer": dict(depth=0.16, color=(0.66, 0.66, 0.64)), "snow": dict(depth=0.16, color=(0.90, 0.89, 0.96))}
 # 汚し（ウェザリング。#804。2026-12-18、ユーザーが案 4 を選んだ）: 雨だれ（傾斜面は下る向きに、縦の面は縦に筋）・枠の升ごとの明暗・大きなしみ。
 # 地際の暗さと苔は付けない（盛土は段に重ねられ、同じ絵がどの段にも使われるので、各段の下端ごとに繰り返す）。しみは同じ絵がタイルごとに並ぶだけで、タイルの辺で値が合う保証は無い（雨だれの座標だけ辺で巻いてある）。
 # 値は線形の割合（夏・雪とも同じ作りで、雪は弱める）。作りは sheetlib の lattice_concrete_material
@@ -1358,15 +1369,17 @@ EMBANKMENT_WEATHER = {"summer": {"streak": 0.16, "streak_scale": 2.0, "block": 0
 # 直線の 1 タイル幅 4 升と同じ 4 サイクルにする（2026-12-19、ユーザー「直線が4サイクルなのでそれと合わせる」「4サイクルでなく2になっているように見える」。
 # 斜辺の長さ TILE*sqrt2 には 8 升。斜辺と帯の両端の線がタイルの境に合う）
 EMBANKMENT_DIAG_PERIOD = R.TILE / math.sqrt(2) / 4
-_emb_skin = lambda season: {R.EMBANKMENT_MAT[0]: lambda: R.lattice_concrete_material(
-    f"ami_embankment_lattice_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_LATTICE["period"], bump=EMBANKMENT_LATTICE["bump"],
-    weather=EMBANKMENT_WEATHER[season]),
-    R.EMBANKMENT_DIAG_MAT[0]: lambda: R.lattice_concrete_material(
-    f"ami_embankment_lattice_diag_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_DIAG_PERIOD, bump=EMBANKMENT_LATTICE["bump"],
-    weather=EMBANKMENT_WEATHER[season], rot45=True),
-    R.EMBANKMENT_DIAG_MIRROR_MAT[0]: lambda: R.lattice_concrete_material(
-    f"ami_embankment_lattice_diag_mirror_{season}", *EMBANKMENT_LATTICE[season], period=EMBANKMENT_DIAG_PERIOD, bump=EMBANKMENT_LATTICE["bump"],
-    weather=EMBANKMENT_WEATHER[season], rot45="mirror")}
+def _emb_mat(name, season, period, rot45):
+    return lambda: R.lattice_concrete_material(
+        name, *EMBANKMENT_LATTICE[season], period=period, bump=EMBANKMENT_LATTICE["bump"], weather=EMBANKMENT_WEATHER[season], rot45=rot45,
+        face_grain=EMBANKMENT_GRAIN, side_joint=EMBANKMENT_JOINT, cap=dict(EMBANKMENT_CAP[season], top=R.ELEV_STEPS * R.H),
+        **EMBANKMENT_RIB[season])
+
+
+_emb_skin = lambda season: {
+    R.EMBANKMENT_MAT[0]: _emb_mat(f"ami_embankment_lattice_{season}", season, EMBANKMENT_LATTICE["period"], False),
+    R.EMBANKMENT_DIAG_MAT[0]: _emb_mat(f"ami_embankment_lattice_diag_{season}", season, EMBANKMENT_DIAG_PERIOD, True),
+    R.EMBANKMENT_DIAG_MIRROR_MAT[0]: _emb_mat(f"ami_embankment_lattice_diag_mirror_{season}", season, EMBANKMENT_DIAG_PERIOD, "mirror")}
 for _name, _side in catalog.EMBANKMENTS.items():
     SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
                                                              snow_skin=_emb_skin("snow")))(_name, _side)

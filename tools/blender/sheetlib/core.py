@@ -371,16 +371,22 @@ def tiled_concrete_material(name, rgb, amp, grain, stain=0.0, stain_scale=0.35, 
     return m
 
 
-def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18, amp=0.03, grain=6.0, bump=0.8, rough=0.85, weather=None, rot45=False, offset=0.0):  # rot45: False・True・"mirror"（下の説明）
+def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18, amp=0.03, grain=6.0, bump=0.8, rough=0.85, weather=None, rot45=False, offset=0.0,
+                              face_grain=None, side_joint=None, cap=None):  # rot45: False・True・"mirror"（下の説明）
     """法枠（格子状のリブ）つきの法面の材質（AMI の盛土。#675）。上を向いた面（傾斜面。法線の z が大きい）だけに、タイルの辺（物の座標で period の
     整数倍）に中心を置く幅 width のリブ（出っ張った枠）を置き、リブの色は rib、枠の中のブロックは cell（±amp のまだら）。period を TILE の約数
     （TILE / 4 など）にすると、タイルの辺と枠の線がそろう。リブの高さの分布を Bump の高さに入れて凹凸の陰影を付ける（出っ張りは明るく、縁に影）。
-    縦の面（法線の z が小さい）は枠を置かず cell の無地。soft はリブの縁の幅（物の座標の単位。ぼかさないと凹凸が 1 画素の線になる）
+    縦の面（法線の z が小さい）は枠を置かず cell の無地（side_joint を渡すと縦目地が入る）。soft はリブの縁の幅（物の座標の単位。ぼかさないと凹凸が 1 画素の線になる）
     weather（#804。既定は掛けない）: 汚しの辞書。block（升ごとの明暗 ±）・stain（しみの暗さ）・streak（雨だれの暗さ。streak_scale・streak_stretch）。
     高さ（地際）に頼る汚し（地際の暗さ・苔）は作らない: 盛土は段に重ねられ、同じ絵がどの段にも使われて絵は接地の段を知らないので、各段の下端ごとに繰り返してしまう（#804）
     rot45（#852。斜めのセル用。"mirror" は北東-南西の帯用に枠の軸を東西に鏡にする）: 枠の軸を 45 度回し、北西-南東の帯（斜辺に沿う向き = v、横切る向き = u）に平行・垂直にする。
     period は TILE / sqrt2 を偶数で割った値（隣の斜めのタイルへのずれが升の偶数個）にする。升の番号は隣の斜めのタイルへの平行移動で変わらない形で巻く
-    offset（#939。既定 0。rot45 でないときだけ）: 枠の座標に足すずれ。1 タイルの升が奇数のとき period / 2 を渡すと、タイルの辺にリブが来る"""
+    offset（#939。既定 0。rot45 でないときだけ）: 枠の座標に足すずれ。1 タイルの升が奇数のとき period / 2 を渡すと、タイルの辺にリブが来る
+    次の 3 つ（#939 の精細化のラウンド 1。既定はどれも掛けない）は、汚しの後の色と Bump の高さに足す:
+    face_grain: 升の面（上を向いた面のリブの無い所）だけの細かい粒。辞書 amp（明暗 ±）・scale（ノイズの Scale。SCALE 倍する）・bump（高さに足す量）
+    side_joint: 縦の面（上を向いていない面）の縦目地。辞書 period（面に沿う水平の座標の間隔）・width（幅）・dark（暗さ）。目地は凹ませる（高さ −0.6）
+    cap: 天端の帯。辞書 top（天端の高さ）・depth（天端からの帯の高さ）・color。坂を当てる前の高さ（SLOPE_DZ を引く）で、平らな面（箱の上）を除いて
+    帯の色に替え、高さに 1 を足す"""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)
@@ -520,11 +526,58 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
         k = sk if k is None else op("MULTIPLY", k, sk)
     if k is not None:
         col = mul_color(col, k)
+    # #939 の粒・縦目地・天端の帯（既定は掛けない）。汚しの後の色に、粒と目地の倍率 kd を掛け、天端の帯を混ぜる。高さ hgt は Bump に入れる
+    hgt, kd = h, None
+
+    def kmul(x):
+        nonlocal kd
+        kd = x if kd is None else op("MULTIPLY", kd, x)
+    if face_grain:
+        g = face_grain
+        n = N.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = g["scale"] * SCALE
+        n.inputs["Detail"].default_value = 0.0
+        L.new(N.new("ShaderNodeTexCoord").outputs["Object"], n.inputs["Vector"])
+        t = op("MULTIPLY", op("SUBTRACT", n.outputs["Fac"], 0.5), 4.0)  # 0.5 の上下を 4 倍に立てて −1〜1
+        t = op("MINIMUM", op("MAXIMUM", t, -1.0), 1.0)
+        face = op("MULTIPLY", up, op("SUBTRACT", 1.0, hgt, clamp=True))  # 升の面だけ（リブ・縦の面には掛けない）
+        kmul(op("ADD", 1.0, op("MULTIPLY", op("MULTIPLY", t, face), g["amp"])))
+        hgt = op("ADD", hgt, op("MULTIPLY", op("MULTIPLY", t, g["bump"]), face))
+    if side_joint:
+        j = side_joint
+        side = op("SUBTRACT", 1.0, up)
+        # 縦の面の、面に沿う水平の座標（雨だれの u と同じ: 水平の法線に垂直な向き）
+        nxs, nys = nsep.outputs["X"], nsep.outputs["Y"]
+        inv = op("DIVIDE", 1.0, op("MAXIMUM", op("SQRT", op("ADD", op("MULTIPLY", nxs, nxs), op("MULTIPLY", nys, nys))), 1e-3))
+        s = op("SUBTRACT", op("MULTIPLY", sep.outputs["X"], op("MULTIPLY", nys, inv)), op("MULTIPLY", sep.outputs["Y"], op("MULTIPLY", nxs, inv)))
+        f = op("FRACT", op("DIVIDE", s, j["period"]))
+        dd = op("MULTIPLY", op("MINIMUM", f, op("SUBTRACT", 1.0, f)), j["period"])
+        jsoft = 0.06
+        jt = op("MULTIPLY", op("SUBTRACT", j["width"] / 2 + jsoft / 2, dd), 1.0 / jsoft, clamp=True)
+        jt = op("MULTIPLY", jt, side)
+        kmul(dark(jt, j["dark"]))
+        hgt = op("SUBTRACT", hgt, op("MULTIPLY", jt, 0.6))
+    if kd is not None:
+        col = mul_color(col, kd)
+    if cap:
+        m[SLOPE_DZ] = True  # apply_slope が坂で持ち上げた高さを書く（坂のセルでも天端からの高さで帯を引く）
+        dz = N.new("ShaderNodeAttribute")
+        dz.attribute_name = SLOPE_DZ
+        z = op("SUBTRACT", sep.outputs["Z"], dz.outputs["Fac"])
+        notflat = op("MULTIPLY", op("SUBTRACT", 0.985, op("ABSOLUTE", nsep.outputs["Z"])), 60.0, clamp=True)  # 平らな面（箱の上）は除く
+        band = op("MULTIPLY", op("SUBTRACT", z, cap["top"] - cap["depth"]), 1.0 / 0.03, clamp=True)
+        mx = N.new("ShaderNodeMix")
+        mx.data_type = "RGBA"
+        L.new(op("MULTIPLY", band, notflat), mx.inputs["Factor"])
+        L.new(col, mx.inputs["A"])
+        mx.inputs["B"].default_value = (*cap["color"], 1)
+        col = mx.outputs["Result"]
+        hgt = op("ADD", hgt, op("MULTIPLY", band, notflat))
     L.new(col, bsdf.inputs["Base Color"])
     bp = N.new("ShaderNodeBump")
     bp.inputs["Strength"].default_value = bump
     bp.inputs["Distance"].default_value = 0.35
-    L.new(h, bp.inputs["Height"])
+    L.new(hgt, bp.inputs["Height"])
     L.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
     return m
 
