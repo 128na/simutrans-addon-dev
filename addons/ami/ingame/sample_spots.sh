@@ -128,6 +128,9 @@ COLOR_MARKING_SPOTS="PE:6:8 PN:22:7 PY:6:13 PNY:27:8 PX:40:5 PT:55:6 PI:70:5 PI2
 # 操車場の見本（ingame/yard_sample.nut）: Y1 南北の 1・3 タイル、YP 乗客の駅の隣、YE 東西の 1・3 タイル、YG 並べた留置線、
 #   YW 壁つきの基盤の版、YT 列車を止めた操車場、YX 斜め・坂・高架に建てる試し
 YARD_SPOTS="Y1:2:3 YP:6:4 YE:3:13 YG:11:4 YW:15:3 YT:19:5 YX:30:4"
+# プラットホームの見本（ingame/platform_sample.nut。#691。1600x1000 の画面で撮る）: F 平地の南北（1 本・相対式・島式）、FE 平地の東西、
+#   D 斜めの縦（DV）と横（DH）、DP 斜めの向かい合わせ（DVp・DHp）、DC 閉じた斜め、S1 一段の坂（南北・東西）、S2 二段の坂、T 列車を止めたホーム
+PLATFORM_SPOTS="F:4:5 FE:5:18 D:16:8 DP:27:8 DC:37:3 S1:46:9 S2:60:9 T:75:5"
 # 転車台・遷車台の見本（ingame/turntable_sample.nut。#314）: TT 転車台（東西・南北の線路の行き止まりの間と単独）、VN 南北の遷車台、
 #   VE 東西の遷車台、VX 十字・T 字（VX2 はカーブ）、VC 線路を横切らせた試し（踏切になる）
 #   TIT・TIV は iss と並べた所（#331。転車台は北が AMI・南が iss、遷車台は西が AMI・東が iss）
@@ -215,6 +218,7 @@ case "${NUT:-}" in
   *marking6_sample.nut) SPOTS=${SPOTS:-$MARKING6_SPOTS} ;;
   *marking6t_sample.nut) SPOTS=${SPOTS:-$MARKING6T_SPOTS} ;;
   *yard_sample.nut) SPOTS=${SPOTS:-$YARD_SPOTS} ;;
+  *platform_sample.nut) SPOTS=${SPOTS:-$PLATFORM_SPOTS} ;;
   *turntable_sample.nut) SPOTS=${SPOTS:-$TURNTABLE_SPOTS} ;;
 esac
 SPOTS=${SPOTS:-"AFC:8:2 B:3:7 DE:14:7 G1:25:3 G2:25:15 I:5:14 H0:3:22 H1:11:22 H2:19:22 H3:27:22 H4:35:22 H5:43:22 H6:51:22 H7:59:22$WALLED_SPOTS W1:6:155 W2a:19:153 W2b:19:163 W3:2:163 WE1:6:305 WE2a:19:303 WE2b:19:313 WE3:2:313 $BT_SPOTS"}
