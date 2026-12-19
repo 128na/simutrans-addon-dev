@@ -458,15 +458,21 @@ def _usable(x, y, margin=0.0):
     return not any(_in_band(x, y, path, half - margin) for path, half in AVOID)
 
 
-def planter_geo(path, s, k):
+def planter_geo(path, s, k, rows=2, period=None):
     """経路 path に沿う植栽の形を、材質のタグ → (頂点, 面) で返す。s は帯の側（-1 左・1 右）、k は斜めの横幅の倍率。
     帯の中心は縁石の帯と同じ（経路から MEDIAN_U + MEDIAN_W / 2）。同じ経路・向きなら前の結果を使い回す。
-    boolean で切らない部品（Part.solid）なので、タイルの外・ほかの経路の通り道に入る房・箱は作らない"""
+    boolean で切らない部品（Part.solid）なので、タイルの外・ほかの経路の通り道に入る房・箱は作らない。
+    rows は生け垣の列の数、period はタイル 1 辺（10）あたりの房の数（房の間隔は 10 / period。無ければ PLANTER_STEP・PLANTER_PERIOD_HEDGE）。
+    既定（2 列・25）が今までの絵。3 列は歩道の生け垣の段階 3 と同じ並べ方で、列を生け垣の帯の幅の ±0.35 に置く（AMI #875 の 4rows3。周期 28）"""
     from .road_parts import MEDIAN_U, MEDIAN_W
     key = (tuple((round(p.x, 4), round(p.y, 4)) for p in path), s, round(k, 4),
-           tuple((tuple((round(q.x, 3), round(q.y, 3)) for q in pp), round(h, 3)) for pp, h in AVOID), DEAD_END[0])
+           tuple((tuple((round(q.x, 3), round(q.y, 3)) for q in pp), round(h, 3)) for pp, h in AVOID), DEAD_END[0], rows, period)
     if key in _PLANTER_CACHE:
         return _PLANTER_CACHE[key]
+    if period is None:
+        step, period = PLANTER_STEP, PLANTER_PERIOD_HEDGE
+    else:
+        step = HALF_TILE * 2 / period  # タイル 1 辺に period 個（隣のタイルと並びがそろう）
     uc = s * (MEDIAN_U + MEDIAN_W / 2) * k
     out = {t: [] for t in PLANTER_TAGS}
     hw = PLANTER_HEDGE_W / 2
@@ -477,23 +483,27 @@ def planter_geo(path, s, k):
         return Vector((math.sin(ang), -math.cos(ang), 0))
 
     # 土の帯と、その影（短い箱を並べる。影は根元から画面の真下へずらす）と、生け垣
-    for i, (p, ang) in enumerate(along(path, PLANTER_STEP, PLANTER_STEP / 2)):
+    for i, (p, ang) in enumerate(along(path, step, step / 2)):
         n = normal(ang)
         c = Vector((p.x, p.y, 0)) + n * uc
         # 影は、ずらした先がタイルの中なら置く（隣のタイルの帯の影が、辺を越えてこのタイルへ落ちる分も、このタイルで作る）
         if _usable(c.x + dx, c.y + dy):
-            out["shadow"].append(box(c.x + dx, c.y + dy, 0.03, PLANTER_STEP + 0.02, PLANTER_HEDGE_W * 1.1, 0.04, rot=ang))
+            out["shadow"].append(box(c.x + dx, c.y + dy, 0.03, step + 0.02, PLANTER_HEDGE_W * 1.1, 0.04, rot=ang))
         if not _usable(c.x, c.y):
             continue
-        out["soil"].append(box(c.x, c.y, 0.04, PLANTER_STEP + 0.02, PLANTER_HEDGE_W, 0.08, rot=ang))
-        for row in range(2):  # 2 列 × 下の暗い房と上の明るい房
-            rnd = random.Random(1000 + (i % PLANTER_PERIOD_HEDGE) * 7 + row)
-            lat = uc + (row - 0.5) * hw * 0.8 + rnd.uniform(-0.05, 0.05)
+        out["soil"].append(box(c.x, c.y, 0.04, step + 0.02, PLANTER_HEDGE_W, 0.08, rot=ang))
+        for row in range(rows):  # rows 列 × 下の暗い房と上の明るい房
+            rnd = random.Random(1000 + (i % period) * 7 + row)
+            if rows == 2:
+                off = (row - 0.5) * hw * 0.8
+            else:
+                off = (row / (rows - 1) - 0.5) * (PLANTER_HEDGE_W * 0.7)
+            lat = uc + off + rnd.uniform(-0.05, 0.05)
             hh = h * rnd.uniform(0.75, 1.1)
-            rad = PLANTER_STEP * rnd.uniform(0.62, 0.85)
+            rad = step * rnd.uniform(0.62, 0.85)
             cc = Vector((p.x, p.y, 0)) + n * lat
             for lvl in range(2):
-                shade = (-0.55 if lvl == 0 else 0.45) + rnd.uniform(-0.3, 0.3) + (0.15 if row == 1 else 0.0)
+                shade = (-0.55 if lvl == 0 else 0.45) + rnd.uniform(-0.3, 0.3) + (0.15 if row == rows - 1 else 0.0)
                 col = _clump_color(rnd, shade)
                 col = "dark" if col == "core" else col
                 out[f"hg_{col}"].append(_blob_geo(cc.x, cc.y, hh * (0.32 if lvl == 0 else 0.68), rad, rad, hh * (0.40 if lvl == 0 else 0.34),
