@@ -167,6 +167,14 @@ ami_mark_junction4_out_ts
 Road marking: 4-lane T-junction, exit of a through arm without a right turn (AMI)
 ami_mark_junction4_e
 Road marking: 4-lane T-junction, closed side of the center (AMI)
+ami_mark_junction4_in_bp
+Road marking: 4-lane junction, entry with the left-turn bypass mouth (AMI)
+ami_mark_junction4_out_bp
+Road marking: 4-lane junction, exit with the left-turn bypass mouth (AMI)
+ami_mark_bypass_a
+Road marking: left-turn bypass, south-west and north-west corners (AMI)
+ami_mark_bypass_b
+Road marking: left-turn bypass, north-east and south-east corners (AMI)
 ami_mark_junction6_c
 Road marking: 6-lane junction, crossing point (AMI)
 ami_mark_junction6_e

@@ -50,6 +50,16 @@ KINDS = {
     "junction4_in_t": Kind("street", TEES, (3, 5), "[nse]", "右", False),
     "junction4_out_ts": Kind("street", TEES | CURVES, (3, 7), "[nsw]", "直", True),
     "junction4_e": Kind("street", DEADENDS, (0, 7), "[n]", "閉", False),
+    # 左折バイパス（#851）の口: junction4_in・junction4_out の腕の、外の路側線を開けて曲線でバイパスへつなぐ版。
+    # T字 = 1 マス目から分ける口（k=1。欠ける向きが外の側。入る側の路側寄りの矢印は直進だけ）、曲がり = 2 マス目から分ける口（k=2。交差点の側と外の側＝バイパスへつなぐ）。
+    # アイコンの字は、バイパスが分かれる入る側が 分、合わさる出る側が 合（junction4_in・junction4_out の 入・出 と札を分ける）
+    "junction4_in_bp": Kind("street", TEES | CURVES, (3, 5), "[nse]", "分", True),
+    "junction4_out_bp": Kind("street", TEES | CURVES, (3, 7), "[nsw]", "合", True),
+    # 左折バイパス（#851）の斜めの 1 車線と島: 曲がり = バイパスの階段のマス（k=2）、行き止まり = 1 マス目から分ける 1 マスのバイパス（k=1）と、
+    # その向きを決めるために外の草地へ 1 マス引く印（絵なし）。島の側が角ごとに逆なので、西の 2 角（南西・北西）が a（アイコンの字は 西）、東の 2 角（北東・南東）が b（東）。
+    # 雪の絵は別のセル（島と外の歩道を、AMI の歩道と同じ雪にする）
+    "bypass_a": Kind("street", CURVES | DEADENDS, (2, 7), "[ne]", "西", True),
+    "bypass_b": Kind("street", CURVES | DEADENDS, (2, 7), "[ne]", "東", True),
     "lane6_a": Kind("street", _LANE_BENT, (0, 2), "[ns]", "甲", False),
     "lane6_b": Kind("street", _LANE_BENT, (0, 2), "[ns]", "乙", False),
     "lane6_m": Kind("street", _LANE_BENT | TEES, (0, 2), "[ns]", "央", True),  # T字は 6 車線の T 字の、右折の無い腕の中の列（#687）

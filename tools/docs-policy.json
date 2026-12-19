@@ -46,6 +46,7 @@
     "docs/reference/cityscape.md",
     "docs/reference/pak-image-color.md",
     "docs/reference/script-api.md",
-    "docs/reference/simutrans-terms.md"
+    "docs/reference/simutrans-terms.md",
+    "docs/reference/refine-picks.md"
   ]
 }

@@ -44,6 +44,8 @@ ami_maglev_tube_elev_single maglev way 1200 - elev 単 1200単
 ami_maglev_tube_front maglev way 1200 - - 前 1200前
 ami_maglev_tube_single maglev way 1200 - - 単 1200単
 ami_maglev_tube_tunnel maglev tunnel 1200 - tunnel - 1200
+ami_mark_bypass_a tram marking 西 - - - 西
+ami_mark_bypass_b tram marking 東 - - - 東
 ami_mark_center_yellow tram marking 黄 - - - 黄
 ami_mark_expwy_a tram marking 甲 - elev - 甲
 ami_mark_expwy_b tram marking 乙 - elev - 乙
@@ -57,8 +59,10 @@ ami_mark_junction2_ts tram marking 直 - - - 直
 ami_mark_junction4_c tram marking 印 - - 4 印
 ami_mark_junction4_e tram marking 閉 - - 4 閉
 ami_mark_junction4_in tram marking 入 - - 4 入
+ami_mark_junction4_in_bp tram marking 分 - - 4 分
 ami_mark_junction4_in_t tram marking 右 - - 4 右
 ami_mark_junction4_out tram marking 出 - - 4 出
+ami_mark_junction4_out_bp tram marking 合 - - 4 合
 ami_mark_junction4_out_ts tram marking 直 - - 4 直
 ami_mark_junction6_c tram marking 心 - - 6 心
 ami_mark_junction6_cl_e tram marking 東 - - 6 東
