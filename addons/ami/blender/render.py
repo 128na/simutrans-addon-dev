@@ -1404,6 +1404,11 @@ if __name__ == "__main__":
     # アイコン・カーソル（#25）: 描いたシートの絵から作り、シートのセルに書く（blender/icons.py）。LAYOUT・ONLY の出力（work/）には書かない
     _icons = not (R.LAYOUT or R.ONLY)
     if _icons:
+        import glob
+        import icon_info
+        from donor_dat import DONOR_DAT
+        icon_info.stop_on_missing_glyphs(icon_info.read_dat(p) for p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "*.dat")))
+                                         if os.path.basename(p) != DONOR_DAT)  # 描いた後の icons.py で止まる前に、字が無い物を挙げて止める（#896）
         R.skip_placeholder_icons()  # 描く所は icons.py の 1 つ（#753）
     R.run_targets(SHEETS, list(SHEETS))
     if _icons:
