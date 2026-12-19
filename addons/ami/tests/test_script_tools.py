@@ -88,6 +88,8 @@ class ScriptToolsTest(unittest.TestCase):
         nut = build.auto_text(0)
         prefixes = set(re.findall(r'find\("(ami_[a-z0-9_]+)"\)', nut))
         for n in set(re.findall(r'"(ami_(?:road|mark|rail|pier|stayed|wall)_[a-z0-9_]+)"', nut)) - prefixes:
+            if n.endswith("_"):   # 名前の先頭（後ろに向きを足して組む。junction6_cl_ など）
+                continue
             self.assertTrue(n in names, f"自動設置: dat に無い名前 {n}")
 
     def test_auto_includes_bypass(self):
