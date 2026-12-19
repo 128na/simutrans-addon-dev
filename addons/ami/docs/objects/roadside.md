@@ -119,6 +119,18 @@
 - 見本: `ingame/crosswalk_sign_sample.nut`。両方向（南北・東西）と一方通行（1 回・2 回置いた南北・東西）を一般道路に置く。`flat_1024_left_3.sve` の温暖側 (20,24)・降雪側 (532,24)。`[check]` の行で、名前・一方通行か・`masked` を期待と比べる。撮った画面は `docs/crosswalk162_temperate.png`・`crosswalk162_snow.png`（拡大率 3）と、等倍の `crosswalk162_temperate_x1.png`・`crosswalk162_snow_x1.png`。
 - ゲーム内の見た目（縞と停止線の位置、車の止まる側とのずれ）はユーザーが PR で確かめる。車を走らせての重なりは見ていない。
 
+## 道路の信号機の作り（#824）
+
+道路の信号機 `ami_sign_traffic_light`（`obj=roadsign`・`waytype=road`・絵 32 枚）。本体は、絵が 5 枚以上の道路の roadsign を自動で切り替わる信号にする（青 約 16 秒・黄 約 2 秒。本体の決まりと測った値は [way-addon.md の 13 章](../../../../docs/reference/way-addon.md#13-道路の信号機roadsign-の自動で切り替わる信号824)）。範囲に入れた理由は [ADR 0028](../../../../docs/adr/0028-ami-include-traffic-light.md)。
+
+- 形（ユーザーが見本の案 2 を選んだ。2026-12-19。見本の記録は `docs/records/2026-12-19_ami-traffic-light-sample.md`）: 柱の上端から道路の中心の側へ水平の腕を出し、腕の先に横長の灯器（運転手から見て左から青・黄・赤）を吊る。柱の中ほどに歩行者用の灯器（上が赤・下が青）が付く。歩行者用は、その腕の道路を渡る向きに向き、直交する軸の車が青のときだけ青になる（黄の間は赤）。作りと寸法は `tools/blender/sheetlib/trafficlight3d.py` の docstring と定数。
+- シート `src/ami_sign_traffic_light.png`: 行 = 状態の組 0〜3（東西が青・南北が青・東西が黄・南北が黄）、列 = 向きの番号 0〜7（0〜3 が柱 1 本、4・5 が右側通行だけの柱 2 本、6・7 が左側通行だけの柱 2 本）。行 4 の列 0 がアイコン、列 1 がカーソル（`icons.py`）。dat の `image[g*8+k]`。
+- 左側通行専用の作り: 柱の足元は、本体が左側通行でずらす前の角に描き、腕と歩行者用の向きは、ずらした後の角で決めた（番号 0〜3）。右側通行の地図では本体が 0〜3 をずらさないので、腕が道路の外へ向いて出る（番号 4・5 の 2 本柱の絵は、右側通行の角に描くので腕は内向き）。`offset_left=14`（本体の既定を明示）。
+- 費用 500 cr、登場 1900。`ami_scenery.pak` に入る。名前の訳は `release/text/ja_ami.tab`・`en_ami.tab`。雪の絵は無い（roadsign は季節の絵を持たない）。256 の絵は、まだ描いていない（dat だけ `src256/` にある。ADR 0015 のとおり 256 は今は進めない）。
+- アイコンは、番号 6 の絵（柱 2 本）の全体を 1/3 に縮めた絵（`blender/icons.py` の `crosswalk_picture` を横断歩道の標識と共用）。カーソルも番号 6 の絵。
+- 見本: `ingame/traffic_light_sample.nut`。一般道路に、直線・十字・T 字・角を置く（`flat_1024_left_3.sve` の温暖側 (20,24)・降雪側 (532,24)）。状態ごとに撮るのは `ingame/traffic_light_sample.sh`。
+- ゲーム内の見た目はユーザーが PR で確かめる。車両との描く順（前と奥に分かれる）と右側通行の見た目は、撮った画像で見た範囲（PR の本文）。
+
 ## 歩道の種類・高架の歩道・歩道の柵の作り（#119）
 
 - 歩道の種類（`ami_sidewalk_<舗装>`）: 形・セル・持ち分・雪の絵は `ami_sidewalk`（上の「歩道の作り」）と同じで、敷石の材質だけが違う。舗装は 3 つ（2026-11-21、作業者が決めた。ユーザーが PR で確かめる）。敷石が画面で約 6 x 3px なので、目地の模様（やはず張りなど）ではなく、色と材質で見分ける（`docs/sidewalk119_P_temperate.png`）。材質は `blender/render.py` の `SIDEWALK_PAVINGS`

@@ -117,6 +117,8 @@ def picture_keys(d, kind, for_cursor):
         return [[]]
     if kind == "stayed":  # 斜張橋に見せる way（#382）: 主塔のある真ん中のタイル（南北）の絵
         return [["image[ns][0]"]]
+    if kind == "sign" and d["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT:  # 信号機（#824）: 柱 2 本の絵（番号 6。左側通行の十字の前の絵）。灯器と腕が両方見える
+        return [["image[6]"]]
     if kind == "sign":  # 北行きの絵（画面の右の角。表が見える）。一方通行は板を反対の向きに向けた絵なので、表が見える image[1]（#200）
         return [["image[1]" if d["name"].endswith("_one_way") else "image[0]"]]
     if kind in ("wall", "catenary"):
@@ -390,7 +392,7 @@ def cell_digest(sheet, r, c):
 def icon_picture(d, info, dats):
     sources = icon_source(d, info, dats)
     (d, keys), above = sources[0], sources[1:]
-    if info["kind"] == "sign" and "crosswalk" in info["name"]:  # 路面の横断歩道（#162）: 柱も板も無いので、縞の全体を 1/3 に縮める
+    if info["kind"] == "sign" and ("crosswalk" in info["name"] or info["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT):  # 路面の横断歩道（#162）: 柱も板も無いので、縞の全体を 1/3 に縮める。信号機（#824）も、柱・腕・灯器の全体を 1/3 に縮める
         return crosswalk_picture(layers(d, keys))
     if info["kind"] == "sign":  # 標識の上の側（板と柱の上）を ICON/2 四方で切り、画素のまま 2 倍にする（板の字がつぶれないように）
         return sign_picture(layers(d, keys))
@@ -403,7 +405,7 @@ def icon_picture(d, info, dats):
 
 
 def crosswalk_picture(c):
-    """縞と停止線の全体（外接の四角）を、ICON の中央に 1/3 に縮めて置く"""
+    """絵の全体（外接の四角。横断歩道は縞と停止線、信号機は柱・腕・灯器）を、ICON の中央に 1/3 に縮めて置く"""
     ys, xs = np.nonzero(c[..., 3] > 0.05)
     out = np.zeros((3 * ICON * SCALE, 3 * ICON * SCALE, 4), np.float32)
     if len(ys):

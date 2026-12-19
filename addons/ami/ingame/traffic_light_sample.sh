@@ -1,16 +1,14 @@
 #!/bin/bash
-# AMI の道路の信号機の見本（#824）を、ゲームで状態ごとに撮る。
-# 前提: blender/refine/traffic_light_sample.py でシートを描き、blender/refine/traffic_light_pak.py <様式> で work/traffic_light/<様式>/ に pak を作り、
-#       python -X utf8 pack/build.py で dist/ami.pak を作ってある（一般道路 ami_road_general を使う）。
+# AMI の道路の信号機（ami_sign_traffic_light。#824）を、ゲームで状態ごとに撮る。
+# 前提: 信号機のシートを描いて（render.py）、python -X utf8 pack/build.py で dist/ の pak を作ってある（一般道路 ami_road_general と同じ pak に入っている物を使う）。
 # 使い方（アドオンのディレクトリで。出力をパイプにつながない）:
-#   STYLE=jp_side GAME_DIR=<検証用のフォルダ> PORT=47400 OUT=<出力のフォルダ> bash -o igncr ingame/traffic_light_sample.sh > <ログ> 2>&1
+#   GAME_DIR=<検証用のフォルダ> PORT=47200 OUT=<出力のフォルダ> bash -o igncr ingame/traffic_light_sample.sh > <ログ> 2>&1
 # 手順: ゲームを起動して traffic_light_sample.nut を敷き、信号の状態を world.get_time().ticks と一緒に読みながら、
 #       状態 1（東西が青）・0（南北が青）の間に温暖側・降雪側の直線・十字・T字を、状態 2・3（黄）の間に十字を撮る（撮る前後の状態も記録する）。
 #       ゲームは最後に閉じる。出力: <OUT>/<名前>.png と <OUT>/states.log。
 PORT=${PORT:?PORT を指定する}
 OUT=${OUT:?OUT を指定する}
 GAME_DIR=${GAME_DIR:?GAME_DIR を指定する}
-STYLE=${STYLE:-v1}  # v1（縦配置の前の見本）・jp_side・jp_arm（blender/refine/traffic_light_pak.py と同じ。work/traffic_light/<STYLE>/ の pak を入れる）
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$HERE" || exit 1
 mkdir -p "$OUT"
@@ -21,7 +19,7 @@ local t = world.get_time();
 local a = square_x(26, 37).get_ground_tile().find_object(mo_roadsign);
 return "ticks=" + t.ticks + " state=" + (a == null ? -1 : a.get_state());
 EOF
-EXTRA_PAKS="$HERE/work/traffic_light/$STYLE/ami_traffic_light_sample.pak" PORT=$PORT GAME_DIR=$GAME_DIR NUT=ingame/traffic_light_sample.nut \
+PORT=$PORT GAME_DIR=$GAME_DIR NUT=ingame/traffic_light_sample.nut \
   timeout 300 bash -o igncr ingame/game.sh > "$OUT/lay.log" 2>&1
 tail -c 800 "$OUT/lay.log"
 [ -z "${ONLY:-}" ] && : > "$OUT/states.log"  # ONLY（main・t_g3・t_g2・s_g3・s_g2）を渡すと、その分だけを撮り直す（ログは足す）

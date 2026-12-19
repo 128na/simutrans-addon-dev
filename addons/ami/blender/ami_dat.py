@@ -998,6 +998,8 @@ ROADSIGN_OFFSET_LEFT = 14  # 左側通行のときのずらし（本体の既定
 ROADSIGN_ICON_CELL = _cell(sheet_rows.ROADSIGN_ICON_CELL)
 ROADSIGN_CURSOR_CELL = _cell(sheet_rows.ROADSIGN_CURSOR_CELL)
 ROADSIGN_OFFSET = OFFSET  # 道路の way と同じ（sheetlib の ROAD_CY）
+TRAFFIC_LIGHT_ICON_CELL = _cell(sheet_rows.TRAFFIC_LIGHT_ICON_CELL)
+TRAFFIC_LIGHT_CURSOR_CELL = _cell(sheet_rows.TRAFFIC_LIGHT_CURSOR_CELL)
 
 
 def roadsign_dat_text(name, key):
@@ -1008,6 +1010,17 @@ def roadsign_dat_text(name, key):
         out.append(ROADSIGN_EFFECT[key])
     out += [f"icon=> {name}.{ROADSIGN_ICON_CELL}", f"cursor={name}.{ROADSIGN_CURSOR_CELL},{ROADSIGN_OFFSET}"]
     out += [f"image[{i}]={name}.0.{i},{ROADSIGN_OFFSET}" for i in range(4)]
+    return NL.join(out) + NL
+
+
+def traffic_light_dat_text(name):
+    """道路の信号機（#824。ADR 0028）。絵は 32 枚（image[g*8+k]。g は状態の組 0〜3、k は向きの番号 0〜7）で、5 枚以上あると本体が自動で切り替わる信号にする
+    （並びと意味は sheetlib の trafficlight3d.py と docs/reference/way-addon.md の 13 章）。offset_left は左側通行のときのずらしで、本体の既定と同じ値を明示する"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。道路の信号機。シートは blender/render.py が描く（sheetlib の roadsign.py・trafficlight3d.py。#824）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=road"],
+                after=[f"cost={ROADSIGN_COST}", f"offset_left={ROADSIGN_OFFSET_LEFT}",
+                       f"icon=> {name}.{TRAFFIC_LIGHT_ICON_CELL}", f"cursor={name}.{TRAFFIC_LIGHT_CURSOR_CELL},{ROADSIGN_OFFSET}"])
+    out += [f"image[{g * 8 + k}]={name}.{g}.{k},{ROADSIGN_OFFSET}" for g in range(4) for k in range(8)]
     return NL.join(out) + NL
 
 
@@ -1142,6 +1155,7 @@ def write_all():
         put(name, roadsign_dat_text(name, key))
     for name, one_way in catalog.ROADSIGN_CROSSWALKS.items():
         put(name, crosswalk_dat_text(name, one_way))
+    put(catalog.ROADSIGN_TRAFFIC_LIGHT, traffic_light_dat_text(catalog.ROADSIGN_TRAFFIC_LIGHT))
 
 
 if __name__ == "__main__":

@@ -50,17 +50,10 @@ def roadsign_sheet(sheet, plate, work):
 
 
 def trafficlight_sheet(sheet, work):
-    """道路の信号機のシート（5 行 × 8 列。組 0〜3 × 向きの番号 0〜7。#824）。柱・頭・灯は立体で描く（trafficlight3d.py。並びは同じ module の docstring）"""
+    """道路の信号機のシート（5 行 × 8 列。組 0〜3 × 向きの番号 0〜7。#824）。柱・腕・灯器・歩行者用は立体で描く（trafficlight3d.py。並びと作りは同じ module の docstring）"""
     from . import trafficlight3d
 
     trafficlight3d.trafficlight_sheet(sheet, work)
-
-
-def trafficlight_sheet_jp(sheet, work, style):
-    """日本風の横配置の信号機のシート（style は "jp_side"（柱の脇）・"jp_arm"（腕で吊る）。歩行者用の灯器付き。並びは trafficlight_sheet と同じ。#824）"""
-    from . import trafficlight3d
-
-    trafficlight3d.trafficlight_sheet_jp(sheet, work, style)
 
 
 # ---------------------------------------------------------------- 路面の横断歩道の標識（#162）
