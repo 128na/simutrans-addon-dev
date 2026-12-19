@@ -121,6 +121,9 @@ FAMILIES = {
     "tunnelwall": {"dats": ("ami_tunnel_*",), "targets": ("ami_tunnel_*",), "module": "round_tunnelwall"},
     # 斜張橋の飾り（#933）: 4 物（#382）。夏・雪 × 東西・南北 × 7 タイル
     "stayed": {"dats": ("ami_stayed_*",), "targets": ("ami_stayed_*",), "module": "round_stayed"},
+    # 盛土（法面。#939）: 盛土の way（front・back と _closed・_pyramid）と盛土の建物（building・building_corner）。
+    # どれも render.py の _emb_skin の法枠の材質を使うので、材質の案は建物にも同じにかかる
+    "embankment": {"dats": ("ami_embankment_*",), "targets": ("ami_embankment_*",), "module": "round_embankment"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:
