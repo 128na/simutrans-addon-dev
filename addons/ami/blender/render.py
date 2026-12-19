@@ -1345,7 +1345,10 @@ for _name, (_host, _side) in catalog.STAYEDS.items():
 CROSSING_FLANGE_W = 0.22
 CROSSING_LAMP = (0.30, 0.40, (1.20, 0.46, 0.05), ("crossing_plate_big", (0.0, 0.0, 0.0), 1.0))
 CROSSING_SNOW_CLEAR = 3.4
-_CROSSING_LOOK = dict(flange_w=CROSSING_FLANGE_W, lamp=CROSSING_LAMP, snow_clear=CROSSING_SNOW_CLEAR)
+# 除雪の端（#915 の直し）: 雪の絵の踏板を 1 枚にし、|s| 2.5〜3.9 でゴムから雪の色へぼかす（写した道路の雪の絵の、車道の黒から路肩の白への
+# ぼかしの帯 2.4〜4.0 に合わせる）。溝は |s| 2.8 まで太く、3.4 から外はラウンド 1 より前の細さ（路肩の雪の上に太い黒い線を通さない）
+CROSSING_SNOW_EDGE = (2.5, 3.9, 2.8, 3.4)
+_CROSSING_LOOK = dict(flange_w=CROSSING_FLANGE_W, lamp=CROSSING_LAMP, snow_clear=CROSSING_SNOW_CLEAR, snow_edge=CROSSING_SNOW_EDGE)
 for _r in catalog.ROADS:
     SHEETS[catalog.crossing_sheet(_r)] = (lambda r: lambda: R.crossing_sheet(catalog.crossing_sheet(r), r.way + ".png", _DATUMS,
                                                                                     rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), **_CROSSING_LOOK))(_r)
