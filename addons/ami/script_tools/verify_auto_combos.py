@@ -23,11 +23,12 @@ import verify_auto_bp as bp  # noqa: E402
 ADDON = v.ADDON
 G = "ami_road_general"
 RA_REF, RA_NEW = (60, 60), (60, 400)     # ラウンドアバウトの期待・道路だけの置き場（4x4 の格子。間隔 20）
-BP_REF = (20, 20)                          # 手本の原点（left_turn_diag_sample.nut）
+BP_REF = (20, 200)                         # 期待を敷く原点（手本の区画の並び。ラウンドアバウトの期待と重ならない所）
 BP_NEW = (60, 560)
 # 角: 0 南西・1 北西・2 北東・3 南東。値: 0 なし・1 k=1・2 k=2
 COMBOS = [(1, 0, 0, 0), (0, 2, 0, 0), (0, 0, 1, 0), (0, 0, 0, 2), (1, 2, 0, 0), (2, 1, 0, 0), (1, 0, 2, 0), (0, 1, 0, 2),
-          (1, 2, 1, 0), (2, 1, 2, 0), (2, 0, 2, 1), (1, 1, 2, 2), (2, 1, 1, 2), (0, 2, 2, 0), (1, 2, 2, 1), (2, 2, 2, 0), (0, 0, 0, 0)]
+          (1, 2, 1, 0), (2, 1, 2, 0), (2, 0, 2, 1), (1, 1, 2, 2), (2, 1, 1, 2), (0, 2, 2, 0), (1, 2, 2, 1), (2, 2, 2, 0), (0, 0, 0, 0),
+          (0, 0, 1, 1), (0, 1, 1, 0), (0, 1, 2, 1), (1, 0, 0, 1), (1, 0, 1, 2), (1, 1, 0, 0), (2, 1, 0, 1)]   # 後ろの 7 通りは、同じ近さの別の四角が候補に残る組（レビューで机上に挙がった）
 DIRS = [(1, 0), (-1, 0), (0, -1), (0, 1)]    # 東・西・北・南
 DUMP_M = '''function ami_dump_m(x0, y0, w, h) {
 local s = "";
@@ -108,14 +109,22 @@ def roads_only(text):
 
 def part_bp(tool):
     ok = True
+    for k in range(0, len(COMBOS), 12):   # 地図の幅（降雪の台地の手前まで）に収めるため、12 通りずつ
+        n = k // 12   # 2 回目からは置き場を南へずらす
+        ok = part_bp_chunk(tool, COMBOS[k:k + 12], (BP_REF[0], BP_REF[1] + 30 * n), (BP_NEW[0], BP_NEW[1] + 30 * n)) and ok
+    return ok
+
+
+def part_bp_chunk(tool, combos, ref, new):
+    ok = True
     # 期待（手本の敷き方を組み合わせごとに）と道路だけ。コマンドラインの長さに収めるため、2 回に分ける
-    v.mcp(v.strip(sample_text(BP_REF, COMBOS)))
-    v.mcp(roads_only(sample_text(BP_NEW, COMBOS)))
-    for i, cb in enumerate(COMBOS):
+    v.mcp(v.strip(sample_text(ref, combos)))
+    v.mcp(roads_only(sample_text(new, combos)))
+    for i, cb in enumerate(combos):
         dx = 22 * i
-        want = marks(v.mcp(v.DUMP + f"return ami_dump({BP_REF[0] + dx}, {BP_REF[1]}, 18, 18, 0);"))
-        c = v.strip(tool) + "\n" + v.DUMP + (f"local r = work(player_x(0), coord3d({BP_NEW[0] + dx + 8}, {BP_NEW[1] + 8}, 0), 0);\n"
-                                             f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({BP_NEW[0] + dx}, {BP_NEW[1]}, 18, 18, 0);")
+        want = marks(v.mcp(v.DUMP + f"return ami_dump({ref[0] + dx}, {ref[1]}, 18, 18, 0);"))
+        c = v.strip(tool) + "\n" + v.DUMP + (f"local r = work(player_x(0), coord3d({new[0] + dx + 8}, {new[1] + 8}, 0), 0);\n"
+                                             f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({new[0] + dx}, {new[1]}, 18, 18, 0);")
         head, _, dump = v.mcp(c).partition("\n")
         got = marks(dump)
         same = head == "ok" and got == want

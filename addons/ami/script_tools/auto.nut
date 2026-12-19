@@ -237,10 +237,12 @@ function ami_find(px, py) {
       local d = dx > dy ? dx : dy;
       if (d < bd) { bd = d; best = [x0, y0, w, h, mask]; tie = null; }
       else if (d == bd) {
-        // 同じ近さなら、左折バイパスの階段まで確かめて十字と決まった四角（ami_bpfound。形と向きの検査が厳しい）を、そうでない四角（階段のタイルを腕に含めた 3x3 など）より選ぶ（#918）
+        // 同じ近さで、2 つの四角が重なるか隣り合う（同じ交差点の別の見方）ときは、左折バイパスの階段まで確かめて十字と決まった 2x2（ami_bpfound。形と向きの検査が厳しい）を選ぶ（#918）。
+        // 離れた別々の交差点は、従来どおり決められないと断る
         local bk = ami_k(best[0], best[1]) in ami_bpfound && best[2] == 2 && best[3] == 2, ck = ami_k(x0, y0) in ami_bpfound && w == 2 && h == 2;
-        if (ck && !bk) { best = [x0, y0, w, h, mask]; tie = null; }
-        else if (!(bk && !ck)) tie = [x0, y0];
+        local touch = x0 <= best[0] + best[2] && best[0] <= x0 + w && y0 <= best[1] + best[3] && best[1] <= y0 + h;
+        if (touch && ck && !bk) { best = [x0, y0, w, h, mask]; tie = null; }
+        else if (!(touch && bk && !ck)) tie = [x0, y0];
       }
     }
   }
