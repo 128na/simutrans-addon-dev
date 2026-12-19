@@ -84,11 +84,17 @@ def shoot(s, probe, target, tag, spots, out, zoom, wait, tries, give_up):
         end = time.monotonic() + give_up
         st = None
         while time.monotonic() < end:
-            st, _ = read_state(s, probe)
+            st, text = read_state(s, probe)
             if st == target:
                 break
+            if st is None:
+                raise SystemExit(f"[state_shot] probe が state=<整数> を返さない: {text}")
+            time.sleep(0.01)
+        if st == target:
+            time.sleep(0.05)  # 切り替わった直後の再描画を待つ（撮った後の読み直しで、状態が保たれたかを確かめる）
         if st != target:
             lines.append(f"target={target} tag={tag} 状態が来なかった")
+            print(lines[-1], flush=True)
             return False, lines
         t0 = time.monotonic()
         for name, x, y in spots:
@@ -98,10 +104,13 @@ def shoot(s, probe, target, tag, spots, out, zoom, wait, tries, give_up):
             s.capture(os.path.join(out, name + ".png"))
         after, text = read_state(s, probe)
         ms = int((time.monotonic() - t0) * 1000)
-        lines.append(f"target={target} tag={tag} try={n} before={st} after={after} ms={ms} probe=[{text}] spots=[{' '.join(f'{a}:{b}:{c}' for a, b, c in spots)}]")
+        line = f"target={target} tag={tag} try={n} before={st} after={after} ms={ms} probe=[{text}] spots=[{' '.join(f'{a}:{b}:{c}' for a, b, c in spots)}]"
+        lines.append(line)
+        print(line, flush=True)  # 途中で止まっても、そこまでの回が残るように 1 回ごとに出す
         if after == target:
             return True, lines
     lines.append(f"target={target} tag={tag} 撮り終えるまで状態が変わらない回が無かった")
+    print(lines[-1], flush=True)
     return False, lines
 
 
@@ -116,7 +125,7 @@ def main():
     ap.add_argument("--zoom", type=int, default=3)
     ap.add_argument("--wait", type=float, default=0.3, help="飛んでから撮るまでの待ち（秒）")
     ap.add_argument("--tries", type=int, default=20)
-    ap.add_argument("--give-up", type=float, default=30.0, help="状態が来るのを待つ上限（秒）")
+    ap.add_argument("--give-up", type=float, default=45.0, help="状態が来るのを待つ上限（秒）。信号の周期（約 37 秒）より長くする")
     a = ap.parse_args()
     spots = []
     for sp in a.spot:
@@ -129,7 +138,6 @@ def main():
         ok, lines = shoot(s, probe, a.target, a.tag, spots, a.out, a.zoom, a.wait, a.tries, a.give_up)
     finally:
         s.close()
-    print("\n".join(lines))
     return 0 if ok else 1
 
 

@@ -5,7 +5,7 @@
 #   GAME_DIR=<検証用のフォルダ> PORT=47200 OUT=<出力のフォルダ> bash -o igncr ingame/traffic_light_sample.sh > <ログ> 2>&1
 # 手順: ゲームを起動して traffic_light_sample.nut を敷き、信号の状態を world.get_time().ticks と一緒に読みながら、
 #       状態 1（東西が青）・0（南北が青）の間に温暖側・降雪側の直線・十字・T字を、状態 2・3（黄）の間に十字を撮る（撮る前後の状態も記録する）。
-#       撮り方は ingame/state_shot.py（MCP の接続を 1 本つないだまま、読む→撮る→読み直す。黄の 1 枚が撮り直し 1 回・約 0.1 秒で撮れる。#892・#878）。SHOOT_OLD=1 で、1 回ごとに game.sh を起動し直す前の撮り方（黄は撮り終える前に切り替わり、20 回でも撮れない）。
+#       撮り方は ingame/state_shot.py（MCP の接続を 1 本つないだまま、読む→撮る→読み直す。黄の 1 枚が撮り直し 1 回目で撮れた。#892・#878）。SHOOT_OLD=1 で、1 回ごとに game.sh を起動し直す前の撮り方（黄は撮り終える前に切り替わり、13 回 600 秒で撮れなかった回があった）。
 #       ゲームは最後に閉じる。出力: <OUT>/<名前>.png と <OUT>/states.log。
 PORT=${PORT:?PORT を指定する}
 OUT=${OUT:?OUT を指定する}
@@ -33,7 +33,7 @@ shoot_state() {
   local target=$1 tag=$2 spots=$3 sp args=()
   if [ -z "${SHOOT_OLD:-}" ]; then
     for sp in $spots; do args+=(--spot "$sp"); done
-    PYTHONUTF8=1 timeout 300 python -X utf8 ingame/state_shot.py --port "$PORT" --probe "$PROBE" --target "$target" --tag "$tag" --out "$OUT" \
+    PYTHONUTF8=1 timeout 1500 python -X utf8 ingame/state_shot.py --port "$PORT" --probe "$PROBE" --target "$target" --tag "$tag" --out "$OUT" \
       --zoom 3 --wait "${WAIT:-0.3}" "${args[@]}" >> "$OUT/states.log" 2>&1
     return $?
   fi
