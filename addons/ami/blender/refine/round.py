@@ -117,6 +117,11 @@ FAMILIES = {
     "crossing": {"dats": ("ami_crossing_*",),
                  "targets": ("ami_crossing_road_*", "ami_crossing_narrow_road_*", "ami_crossing_narrow_rail"),
                  "module": "round_crossing"},
+    # 空港（#934）: 大型の誘導路・路肩・エプロン 2 種・滑走路と路肩・滑走路の端の建物 2 種の 14 個（src/ の ami_taxiway_*・ami_apron*・ami_runway_*）
+    "airport": {"dats": ("ami_taxiway_*", "ami_apron*", "ami_runway_*"),
+                "targets": ("ami_taxiway_*", "ami_apron*", "ami_runway_*"), "module": "round_airport"},
+    # 料金所（#934）: 有人・ETC 専用 × 向かい合う 1 車線ずつ・同じ向き 2 車線の 4 個
+    "tollgate": {"dats": ("ami_tollgate_*",), "targets": ("ami_tollgate_*",), "module": "round_tollgate"},
     # トンネルの内壁（#933）: 開削・シールドの内壁 14 物（#688）。奥の壁だけ backimage。降雪の絵は無い
     "tunnelwall": {"dats": ("ami_tunnel_*",), "targets": ("ami_tunnel_*",), "module": "round_tunnelwall"},
     # 斜張橋の飾り（#933）: 4 物（#382）。夏・雪 × 東西・南北 × 7 タイル
