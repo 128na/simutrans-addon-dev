@@ -13,10 +13,13 @@
 //      東西: y=13 に 3 タイル（x=2〜4）と 1 タイル（x=7）、y=16・17 に相対式、y=20・21 に島式
 //   D  斜め。DV 南東へ下る階段（画面の縦）、DH 北東へ上る階段（画面の横）に 5 タイル。DVp・DHp は階段 2 本の向かい合わせ（2 本目は反対の側）、
 //      DC は閉じた斜め（階段 2 本が 1 タイルを分け合う。A の 5 タイルと、B の分け合わない 2 タイル）
+//   DCH 閉じた斜めの横向き（北東の階段 A (33,18)・B (33,17)。島式で、北西の脚 B の側のホームは layout 40〜47）。B の西の端 (29,17) の車庫から
+//      列車を出し、B のホームで「満載まで待つ」で止める（40〜47 は奥の絵なので、車両の足元がホームに隠れない所を見る）
 //   S1 一段の坂。南北: 帯 x=43〜47 の y=5・6 を 1 段上げ（y=4 が上り・y=7 が下り）、x=44（奥の面）・x=45（手前の面）の線路の y=3〜8 に
 //      続けて 6 タイル（相対式）、x=47 に坂だけの 1 タイル（y=4・7）。
 //      東西: 帯 y=11〜15 の x=48・49 を 1 段上げ（x=47 が上り・x=50 が下り）、y=13（奥）・y=14（手前）の線路の x=46〜51 に 6 タイル
 //   S2 二段の坂。S1 と同じ並びを x+14（南北 x=58・59・61、東西 y=13・14 の x=62・63 を 2 段上げ）
+//   S1I・S2I 坂の島式。S1 を x+40、S2 の段で x+54 に、建てる順だけ逆にして（手前の線路を先に）2 本の線路の間に向かい合わせに建てる
 //   T  列車: x=74（奥の面）・x=75（手前の面）の線路の北の端に車庫、y=4〜6 にホーム。機関車と客車の列車を出し、ホームの南の端で「満載まで待つ」で止めておく
 local ORIGINS = [[20, 20], [532, 20]];
 // 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
@@ -128,9 +131,19 @@ function lay(ox, oy) {
   // （本体は、つながった側の隣で 1 タイルだけのホームを描かない: obj/gebaeude.cc の is_platform_shown）
   s += build_list("DC b", [cb[2], cb[4]]);
   s += expect("DC", [ca[1], ca[2], ca[3], ca[4], ca[5], cb[2], cb[4]]);
+  // 閉じた斜めの横向き（DCH）: A (33,18)・B (33,17) の北東の階段。B が北西の脚で、島式の B の側のホームは南東の側（layout 40〜47）。
+  // A の (k+34, 17-k) が B と分け合うタイル。B の西の端 (29,17) に車庫を置き、B のホームで「満載まで待つ」で列車を止める（40〜47 の側の足元を見る）
+  local ha2 = tiles_ne(33, 18, 5);
+  local hb2 = tiles_ne(33, 17, 5);
+  s += stair("DCH a", ha2) + stair("DCH b", hb2);
+  s += build_list("DCH", [ha2[1], ha2[2], ha2[3], ha2[4], ha2[5]]);
+  s += build_list("DCH b", [hb2[2], hb2[4]]);
+  s += expect("DCH", [ha2[1], ha2[2], ha2[3], ha2[4], ha2[5], hb2[2], hb2[4]]);
+  s += way("DCH b", c(29, 17), c(33, 17));
 
   // ---- S1・S2 坂（n 段。dx は区画の x のずらし）
-  local slope_scene = function(tag, n, dx) {
+  // island が true なら、建てる順を逆にして（手前の線路 x=45・y=14 を先に）、2 本の線路の間に島式のホームを建てる
+  local slope_scene = function(tag, n, dx, island = false) {
     local t = "";
     // 南北: 帯 x=dx+43〜dx+47 の y=5・6 を n 段上げ、y=4 を北向きの坂（南の角が高い）、y=7 を南向きの坂にする
     for (local x = dx + 43; x <= dx + 47; x++) {
@@ -150,18 +163,23 @@ function lay(ox, oy) {
     local ns = [];
     local nsn = [];
     for (local y = 3; y <= 8; y++) { ns.append([dx + 44, y]); nsn.append([dx + 45, y]); }
-    t += build_list(tag + " ns", ns) + expect(tag + " ns", ns);
-    t += build_list(tag + " nsn", nsn) + expect(tag + " nsn", nsn);
+    if (island) t += build_list(tag + " nsn", nsn) + build_list(tag + " ns", ns);
+    else t += build_list(tag + " ns", ns) + build_list(tag + " nsn", nsn);
+    t += expect(tag + " ns", ns) + expect(tag + " nsn", nsn);
     t += build_list(tag + " ns1", [[dx + 47, 4], [dx + 47, 7]]) + expect(tag + " ns1", [[dx + 47, 4], [dx + 47, 7]]);
     local ew = [];
     local ewn = [];
     for (local x = dx + 46; x <= dx + 51; x++) { ew.append([x, 13]); ewn.append([x, 14]); }
-    t += build_list(tag + " ew", ew) + expect(tag + " ew", ew);
-    t += build_list(tag + " ewn", ewn) + expect(tag + " ewn", ewn);
+    if (island) t += build_list(tag + " ewn", ewn) + build_list(tag + " ew", ew);
+    else t += build_list(tag + " ew", ew) + build_list(tag + " ewn", ewn);
+    t += expect(tag + " ew", ew) + expect(tag + " ewn", ewn);
     return t;
   };
   s += slope_scene("S1", 1, 0);
   s += slope_scene("S2", 2, 14);
+  // 坂の島式（S1I は S1 を x+40、S2I は S2 の段で x+54）
+  s += slope_scene("S1I", 1, 40, true);
+  s += slope_scene("S2I", 2, 54, true);
 
   // ---- T 列車（x=74 は奥の面、x=75 は手前の面。どちらにも機関車を 1 両）
   s += way("T", c(74, 0), c(74, 10)) + way("T", c(75, 0), c(75, 10));
@@ -184,6 +202,18 @@ function lay(ox, oy) {
     if (car != null) depot.append_vehicle(pl, cnv, car);
     if (!cnv.change_schedule(pl, schedule_x(wt_rail, [schedule_entry_x(c(x, 6), 100, 0), schedule_entry_x(c(x, 9), 0, 0)]))) s += "T schedule=[failed]\n";
     if (!depot.start_convoy(pl, cnv)) s += "T start=[failed]\n";
+  }
+  // DCH の列車（B の線路。ホームの (35,15) で満載まで待つ）
+  {
+    s += r("DCH depot", command_x.build_depot(pl, c(29, 17), depot_desc));
+    local dp = c(29, 17);
+    local depot = depot_x(dp.x, dp.y, dp.z);
+    depot.append_vehicle(pl, convoy_x(0), loco);
+    local list = depot.get_convoy_list();
+    local cnv = list[list.len() - 1];
+    if (car != null) depot.append_vehicle(pl, cnv, car);
+    if (!cnv.change_schedule(pl, schedule_x(wt_rail, [schedule_entry_x(c(hb2[4][0], hb2[4][1]), 100, 0), schedule_entry_x(c(hb2[10][0], hb2[10][1]), 0, 0)]))) s += "DCH schedule=[failed]\n";
+    if (!depot.start_convoy(pl, cnv)) s += "DCH start=[failed]\n";
   }
   return s;
 }

@@ -104,8 +104,9 @@ class _Frame:
     """基本形の座標の取り方。u = way の中心からホームの側への距離（斜めは s - way の s）、t = way に沿う位置（負が -y・上の端）。
     t の 1 は世界の長さ t_len。端の判定のために、タイルの辺ごとにどちらの端か（"minus"・"plus"）を持つ"""
 
-    def __init__(self, base, turn=0):
+    def __init__(self, base, turn=0, outer_ext=0.0):
         self.turn = turn                                    # 回す回数（画面の向きで切る角と、底を下げない辺を選ぶ）
+        self.outer_ext = outer_ext                          # 外の縁を延ばす量（下の角を切るかを決める）
         if 16 <= base < 48:
             self.way_s = HALF if base % 2 == 0 else -HALF   # ne: x + y = +5、sw: x + y = -5
             self.u = (1.0, 1.0, -self.way_s)                # u = x + y - way_s（a x + b y + c）
@@ -141,8 +142,12 @@ class _Frame:
             p = _clip(p, ta, tb, t1 - tc)
         # 回した後に画面の左・右・下に来るタイルの角より外へ出さない（世界の x + y <= TILE・-(x + y) <= TILE・x - y <= TILE）。
         # つながる端と外の縁を両方延ばした角が、箱の六角形（checks/check_depot.py）の外に 1px 出たため。画面の上の角（北西）は
-        # 六角形に余裕があり、切ると島式のタイルの合わせ目に点が残ったので切らない（#691）
-        for wa, wb in ((1, 1), (-1, -1), (1, -1)):
+        # 六角形に余裕があり、切ると島式のタイルの合わせ目に点が残ったので切らない（#691）。
+        # 下の角（南東）は、外の縁を延ばす配置（outer_ext > 0）だけ切る。延ばさない配置で切ると、南東へ向く小さい切り口の面
+        # （外の縁の面より暗い）がタイルの継ぎ目ごとに縦の線で見えた（東西の手前の面。ゲームで 1×4px の (104,104,104)）。
+        # 延ばさない配置は、つながる端だけが角の外へ出て、六角形の外には出ない
+        corners = ((1, 1), (-1, -1), (1, -1)) if self.outer_ext > 0 else ((1, 1), (-1, -1))
+        for wa, wb in corners:
             a, b_ = wa, wb
             for _ in range(self.turn % 4):       # 世界の向き → 回す前の向き（rot の逆）
                 a, b_ = -b_, a
@@ -199,7 +204,7 @@ def _merge(parts):
 def build_platform(base, snow, outer_ext=0.0, turn=0):
     """基本形 base（PLATFORM_BASES）のホームの [物]（回す前）。outer_ext は外の縁を外へ延ばす量（platform_sheet が、回した後の
     外の縁がカメラに向かない配置だけに OUTER_EXT を渡す）。turn は後で回す回数（切る角と底を下げない辺を、回した後の向きで選ぶ）"""
-    frame = _Frame(base, turn)
+    frame = _Frame(base, turn, outer_ext)
     # 平地・坂: ビット 1 = 南（-y。t が負）の端が切れる、ビット 2 = 北（+y）。斜め: ビット 1 = 上（t が負）、ビット 2 = 下（t が正）
     open_minus, open_plus = bool(base & 2), bool(base & 4)
     connected = {"minus": not open_minus, "plus": not open_plus}
