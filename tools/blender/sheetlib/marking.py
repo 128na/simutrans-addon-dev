@@ -94,6 +94,10 @@ MARKING_ZEBRA_MIN = 0.2
 MARKING_ARROW = dict(shaft_w=0.3, u0=-4.4, head_base=-2.6, head_tip=-1.4, head_w=1.0,
                      turn_u=-3.2, turn_len=0.5, turn_head=0.5, turn_head_w=0.9, shift=0.3)
 MARKING_ARROW_DU2 = 3.0
+MARKING_ARROW_GAP = 0.3  # turn_full のとき、直進左折の枝の矢じりと直進の矢じりのすき間（約 2px。#873）
+# marking_sheet の描き分け（arrow・thick_line・boundary_w。#873）。marking_sheet が描く間だけ入れる。空なら今までの絵
+_style = {}
+MARKING_THICK_W = LINE_W * 1.25  # 太い線（狭い方の幅がこれを超える多角形。矢印・停止線・縞・太い破線・図の枠と ×）。thick_line の材質で描く
 
 # 4 車線の腕（2 タイル共通の V。境 0、入る側のタイルの中心 +5、出る側 -5）
 MARKING_W4_EDGE = MARKING_HALF + EDGE_LINE       # 8.37 外の路側線
@@ -225,6 +229,19 @@ def _area(poly):
                for i in range(len(poly))) / 2
 
 
+def _min_width(pts):
+    """凸の多角形の狭い方の幅（辺ごとに、ほかの頂点までの最大の距離を取り、その最小）"""
+    best = math.inf
+    n = len(pts)
+    for i in range(n):
+        (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
+        ln = math.hypot(x1 - x0, y1 - y0)
+        if ln < 1e-9:
+            continue
+        best = min(best, max(abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / ln for x, y in pts))
+    return best
+
+
 def _inset_planes(poly, e):
     """凸の多角形の各辺を内へ e だけ寄せた半平面（n, c）の並び。縞を線の内の縁で切るのに使う"""
     if _area(poly) < 0:
@@ -332,8 +349,16 @@ class _Plan:
 
     def arrow(self, c, turn, du=0.0):
         """車線の中心 c の矢印。turn は "straight"・"right"・"straight_left"。曲がる矢印は、矢じりが車線に収まるよう、
-        軸を曲がる向きと反対へ shift だけずらす"""
-        A = {k: (v + du if k in ("u0", "head_base", "head_tip", "turn_u") else v) for k, v in MARKING_ARROW.items()}
+        軸を曲がる向きと反対へ shift だけずらす。marking_sheet の arrow（_style）で値を重ねる。その turn_full が真なら、曲がるだけの矢印
+        （左・右）は横の軸と矢じりを直進の矢印の先まで進め（矢じりの先の縁 = head_tip）、直進の矢印と同じ長さの縦長にする（#873）。直進左折の枝は、
+        矢じりが直進の矢じりと付かないよう、付け根から MARKING_ARROW_GAP だけ下げる"""
+        spec = dict(MARKING_ARROW, **_style.get("arrow", {}))
+        turn_full = spec.pop("turn_full", False)
+        A = {k: (v + du if k in ("u0", "head_base", "head_tip", "turn_u") else v) for k, v in spec.items()}
+        if turn_full and turn in ("left", "right"):
+            A["turn_u"] = A["head_tip"] - A["turn_head_w"] / 2
+        elif turn_full and turn == "straight_left":   # 枝の矢じりの先の縁を、直進の矢じりの付け根から MARKING_ARROW_GAP 下げる（太い矢じりどうしが付いて団子に見えた）
+            A["turn_u"] = min(A["turn_u"], A["head_base"] - A["turn_head_w"] / 2 - MARKING_ARROW_GAP)
         side = {"right": -1, "straight_left": 1, "left": 1}.get(turn, 0)
         s = c - side * A["shift"]
         w = A["shaft_w"] / 2
@@ -398,7 +423,12 @@ class _Plan:
         if self.ra is not None:
             _ra_extras(self.ra, snow_mat, slush, isle)
         box = (((1, 0), MARKING_HALF), ((-1, 0), MARKING_HALF), ((0, 1), MARKING_HALF), ((0, -1), MARKING_HALF))
-        layers = [("marking", self.polys, mat, MARKING_Z)]
+        thick_mat = _style.get("thick")
+        if thick_mat is not None:   # 太い線は塗料の欠けの材質（marking_sheet の thick_line。#873）。細い線（路側線・破線）は mat のまま
+            layers = [("marking", [p for p in self.polys if _min_width(p) <= MARKING_THICK_W], mat, MARKING_Z),
+                      ("marking_thick", [p for p in self.polys if _min_width(p) > MARKING_THICK_W], thick_mat, MARKING_Z)]
+        else:
+            layers = [("marking", self.polys, mat, MARKING_Z)]
         if pave_mat is not None:
             paves = self.paves
             if bleed > 0 and a is not None:  # 直線の向き a のセルだけ（曲がり・斜めの全面の四角は、写した所で bleed 分広げてある。_bend_jobs）
@@ -448,7 +478,7 @@ class _Plan:
                 for n, c in box:
                     # 側壁は、本線の道路の壁の位置まで本線のタイルの側へはみ出して描く（#706）
                     over = MARKING_HALF - EXPWY_WALL_U if tag == "marking_wall" and n == (0, -1) else 0.0
-                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag in ("marking", "marking_pave") and n[0] else 0.0
+                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag in ("marking", "marking_thick", "marking_pave") and n[0] else 0.0
                     pts = _clip(pts, n, c + margin + over + ext + (overflow if n == (0, 1) else 0.0))
                     if len(pts) < 3:
                         break
@@ -1835,7 +1865,21 @@ def _culled(mat):
 
 
 def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None, deck=None,
-                  wall=None, sidewalk=None):
+                  wall=None, sidewalk=None, arrow=None, thick_line=None, boundary_w=None):
+    """路面表示の way のシート（_marking_sheet）。描き分けの 3 つ（#873。どれも無ければ今までの絵）は、描く間だけ _style に入れる:
+    arrow は矢印の値（MARKING_ARROW に重ねる dict。turn_full は _Plan.arrow）、thick_line は太い線（MARKING_THICK_W を超える多角形）の材質を返す関数
+    （塗料の欠け。無ければ line と同じ材質）、boundary_w は高速道路の本線との境の太い破線の幅（無ければ MARKING_EXPWY_BOUNDARY_W）"""
+    global _style
+    prev = _style
+    _style = {k: v for k, v in (("arrow", arrow), ("thick", thick_line() if thick_line else None), ("boundary_w", boundary_w)) if v is not None}
+    try:
+        return _marking_sheet(sheet, kind, label, paving, snow, line, slush, accent, wear, isle, deck, wall, sidewalk)
+    finally:
+        _style = prev
+
+
+def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None, deck=None,
+                   wall=None, sidewalk=None):
     """多車線と交差点の路面表示の way のシート（4 行 × 10 列）。種類ごとの形 → 絵は marking_jobs。絵の無い形のセル
     は、全種類で同じ図のセル（marking_kinds.HINT。#677）を指す。図は marking_jobs が描く。アイコン（0,0）は仮の絵（AMI は描かず、icons.py が書く）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
     line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (幅, 材質を返す関数)。今は材質だけを使う）。
@@ -1952,7 +1996,11 @@ MARKING_EXPWY_IN = EDGE_LINE                     # 3.37 本線の左の路側線
 MARKING_EXPWY_OUT = TILE - EDGE_LINE             # 6.63 帯の車線の外の路側線（ランプのタイルの、本線の側の路側線の位置）
 MARKING_EXPWY_RAMP_TOP = TILE + EDGE_LINE        # 13.37 分かれの先の端の、ランプの道路の外の路側線
 MARKING_EXPWY_SHOULDER = 0.4                     # 地上の夏の絵の、帯の車線の外の路側線の外に敷く路面（下が草地の所で、線が草に接しないように）
-MARKING_EXPWY_BOUNDARY_W = 2 * LINE_W            # 太い破線の幅（車線境界線。路側線の 2 倍）
+MARKING_EXPWY_BOUNDARY_W = 2 * LINE_W            # 太い破線の幅（車線境界線。路側線の 2 倍）。marking_sheet の boundary_w で替える（#873）
+
+
+def _boundary_w():
+    return _style.get("boundary_w", MARKING_EXPWY_BOUNDARY_W)
 MARKING_EXPWY_SPLIT_U = -3.0                     # 分かれで、帯の車線の内の線が本線の路側線から離れ始める所（u）
 MARKING_EXPWY_RAMP_DASH_W = 5.5                  # ランプの中央の破線を描き始める、車線の幅（分かれた車線が 2 車線へ広がる所）
 MARKING_EXPWY_STEPS = 24                         # 曲がる線・路面を割る数
@@ -2063,7 +2111,7 @@ def _expwy_taper(plan, snow=False):
         _expwy_shoulder_snow(plan, outer)
     _expwy_pave(plan, lambda u: -MARKING_PAVE_IN, lambda u: outer(u) + S)
     _expwy_main_lines(plan)
-    _expwy_dashes(plan, lambda u: I, MARKING_EXPWY_BOUNDARY_W)
+    _expwy_dashes(plan, lambda u: I, _boundary_w())
     plan.seg((-h, I), (h, O))
     # 外の路側線に沿って広がる。始まりは本線の道路の壁の位置（v = EXPWY_WALL_U。ランプのタイルの辺 v = 5 の少し外）
     _expwy_wall(plan, lambda u: outer(u) + MARKING_EXPWY_WALL_GAP)
@@ -2077,7 +2125,7 @@ def _expwy_parallel(plan, snow=False):
         _expwy_shoulder_snow(plan, lambda u: O)
     plan.pave(-h, h, -MARKING_PAVE_IN, O + S)
     _expwy_main_lines(plan)
-    _expwy_dashes(plan, lambda u: I, MARKING_EXPWY_BOUNDARY_W)
+    _expwy_dashes(plan, lambda u: I, _boundary_w())
     plan.line(O, -h, h)
     _expwy_wall(plan, lambda u: O + MARKING_EXPWY_WALL_GAP)
 
@@ -2103,7 +2151,7 @@ def _expwy_split(plan, snow=False):
                 plan.shoulders.append(q)         # 本線の側の縁を、道路の肩と同じ段でぼかす（ランプの側はぼかさない）
     _expwy_pave(plan, lambda u: -MARKING_PAVE_IN, lambda u: _expwy_upper(u) + S)
     _expwy_main_lines(plan)
-    _expwy_dashes(plan, lambda u: I, MARKING_EXPWY_BOUNDARY_W, u1=u0)
+    _expwy_dashes(plan, lambda u: I, _boundary_w(), u1=u0)
     plan.line(I, u0, h)
     _expwy_curve(plan, _expwy_upper, -h, h)
     _expwy_curve(plan, _expwy_lower, u0, h)
