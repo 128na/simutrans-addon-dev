@@ -99,6 +99,18 @@ FAMILIES = {
                           "ami_sign_speed_*", "ami_sign_stop"),
                  "targets": ("ami_wall_road_*_divider", "ami_wall_road_*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
                              "ami_sign_speed_*", "ami_sign_stop"), "module": "round_roadside"},
+    # 在来線の種類違い（#922）: 弾性まくらぎ直結軌道・ラダー・木まくらぎ・FFU。描くのは 17 物（直結・ラダーは地上とトンネル、木は全部の版、FFU は地上とトンネル）。
+    # 旧描画位置（_old）は描かない（pak には src/ のまま入れる。見本が引く壁・橋脚も同じ）。targets は glob にしない（_old などを拾う）
+    "rail_variants": {"dats": ("ami_rail_concrete", "ami_rail_concrete_*", "ami_rail_ladder", "ami_rail_ladder_*", "ami_rail_wood",
+                               "ami_rail_wood_*", "ami_rail_ffu", "ami_rail_ffu_tunnel", "ami_wall_rail_*", "ami_pier_rail", "ami_pier_rail_gate"),
+                      "targets": ("ami_rail_concrete", "ami_rail_concrete_tunnel", "ami_rail_ladder", "ami_rail_ladder_tunnel", "ami_rail_wood",
+                                  *(f"ami_rail_wood_{x}_{v}" for x in ("base", "elev") for v in ("single", "back", "center", "front")),
+                                  "ami_rail_wood_bridge", "ami_rail_wood_tunnel", "ami_rail_ffu", "ami_rail_ffu_tunnel",
+                                  # 選んだ組の段（2026-12-19）で足した: 直結・ラダーの基盤・高架・橋（ユーザーの決め「そろえる」。2a をここにも当てる）
+                                  *(f"ami_rail_{t}_{x}_{v}" for t in ("concrete", "ladder") for x in ("base", "elev")
+                                    for v in ("single", "back", "center", "front")),
+                                  "ami_rail_concrete_bridge", "ami_rail_ladder_bridge"),
+                      "module": "round_rail_variants"},
     # 踏切（#915）: 線路 × 道路の踏切（ami_crossing_road_<道路>）、狭軌 × 道路（ami_crossing_narrow_road_<道路>）、狭軌 × 線路（ami_crossing_narrow_rail）
     # の 9 枚と、それを引く dat 32 個（src/ の ami_crossing_* の全部。運河の踏切は配らなくなり src/ に無い。#680）。
     # 踏切は道路のシートを src/ から写す（sheetlib の crossing_sheet）ので、道路のシートは描かない
@@ -110,6 +122,10 @@ FAMILIES = {
                 "targets": ("ami_taxiway_*", "ami_apron*", "ami_runway_*"), "module": "round_airport"},
     # 料金所（#934）: 有人・ETC 専用 × 向かい合う 1 車線ずつ・同じ向き 2 車線の 4 個
     "tollgate": {"dats": ("ami_tollgate_*",), "targets": ("ami_tollgate_*",), "module": "round_tollgate"},
+    # トンネルの内壁（#933）: 開削・シールドの内壁 14 物（#688）。奥の壁だけ backimage。降雪の絵は無い
+    "tunnelwall": {"dats": ("ami_tunnel_*",), "targets": ("ami_tunnel_*",), "module": "round_tunnelwall"},
+    # 斜張橋の飾り（#933）: 4 物（#382）。夏・雪 × 東西・南北 × 7 タイル
+    "stayed": {"dats": ("ami_stayed_*",), "targets": ("ami_stayed_*",), "module": "round_stayed"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:

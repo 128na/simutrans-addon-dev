@@ -228,10 +228,45 @@ _BALLAST_SNOW_SKIN = dict({_n: _snow_bed for _n in ("ballast", "ballast_fill", "
 CONC_BED_HALF = BALLAST_SHOULDER
 CONC_BED_RGB = ((0.47, 0.47, 0.46), (0.56, 0.56, 0.55))  # 道床のコンクリート（まくらぎより暗い。赤みを足さない: slope_measure.py がレールを「赤 − 青」で探す）
 CONC_BED_GRAIN = 25.0  # まだらの細かさ（打ち放しの肌。壁・基盤のコンクリートと同じ Scale）
-_CONC_SECTION = [(-_BALLAST_BOTTOM, 0.0), (_BALLAST_BOTTOM, 0.0), (CONC_BED_HALF, EMBED_TOP - 0.001), (-CONC_BED_HALF, EMBED_TOP - 0.001)]
 _CONC_BED = R.track_noise("ami_conc_bed", *CONC_BED_RGB, CONC_BED_GRAIN)
-_CONC_REPLACE = dict(_BALLAST_REPLACE, ballast=dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_CONC_SECTION)))
-_CONC_SKIN = dict(_BALLAST_SKIN, ballast=_CONC_BED, ballast_fill=_CONC_BED)
+# 精細化のラウンド 1（#922。2026-12-19、ユーザー「おすすめの組」。値の決め方は docs/records/2026-12-19_ami-rail-variants-refine-round1.md）:
+#   2a: 道床を上面の長方形（_CONC_TOP_SECTION）と左右ののり面の三角（部品 conc_slope）に分け、のり面の色を CONC_SLOPE_DARK 倍にする
+#       （在来線の 5shdark と同じく、道床の側の暗い縁で地面・床と分ける）。外形は前と同じ。直結・ラダー・FFU の全部の版（基盤・高架・橋も。「そろえる」）。
+#       のり面の部品は bed_fills にも入れる（分岐の絵では bed_fills の名前の部品だけが走行面の経路で作られ、入れないと T字の経路の斜めの延長に沿って
+#       のり面が輪郭の外へ伸びた。すき間埋めの板は中心の幅 0.1・地面すれすれにして道床の下に隠す）。法線の向きで材質を暗くする作りは、
+#       2 段の坂で上面も暗くなったので採らなかった
+#   3b: 直結の道床だけを CONC_DIRECT_DARK 倍に暗くして、まくらぎを浮かせる（ラダー・FFU の道床は今のまま）。のり面はその色にさらに 2a の暗さを掛ける
+CONC_SLOPE_DARK = 0.55
+CONC_DIRECT_DARK = 0.70
+_CONC_TOP = EMBED_TOP - 0.001
+_CONC_TOP_SECTION = [(-CONC_BED_HALF, 0.0), (CONC_BED_HALF, 0.0), (CONC_BED_HALF, _CONC_TOP), (-CONC_BED_HALF, _CONC_TOP)]
+
+
+def _scaled(rgbs, f):
+    return tuple(tuple(min(1.0, x * f) for x in c) for c in rgbs)
+
+
+def _conc_slope_shape(beyond=0.5):
+    """道床ののり面（肩 CONC_BED_HALF から底 _BALLAST_BOTTOM）の左右の三角。行き止まりは道床と同じく beyond まで延ばす（R.bed_to_edge）"""
+    sides = [R.bed_to_edge([(s * CONC_BED_HALF, 0.0), (s * _BALLAST_BOTTOM, 0.0), (s * CONC_BED_HALF, _CONC_TOP)][::s], beyond) for s in (1, -1)]
+
+    def shape(path, k):
+        geos = [g for g in (f(path, k) for f in sides) if g is not None]
+        return R.merge(geos) if geos else None
+    return shape
+
+
+CONC_DIRECT_BED_RGB = _scaled(CONC_BED_RGB, CONC_DIRECT_DARK)
+_CONC_SLOPE_PART = R.Part("conc_slope", "bed", "bed", ("conc_slope", _scaled(CONC_BED_RGB, CONC_SLOPE_DARK)[0]), _conc_slope_shape())
+_CONC_PARTS = _BALLAST_PARTS + (_CONC_SLOPE_PART,)
+_CONC_BED_FILLS = dict(R.BED_FILLS, conc_slope=(0.1, 0.0002, 0.0006))
+_CONC_SLOPE = R.track_noise("ami_conc_slope", *_scaled(CONC_BED_RGB, CONC_SLOPE_DARK), CONC_BED_GRAIN)
+_DIRECT_BED = R.track_noise("ami_conc_direct_bed", *CONC_DIRECT_BED_RGB, CONC_BED_GRAIN)
+_DIRECT_SLOPE = R.track_noise("ami_conc_direct_slope", *_scaled(CONC_DIRECT_BED_RGB, CONC_SLOPE_DARK), CONC_BED_GRAIN)
+_CONC_REPLACE = dict(_BALLAST_REPLACE, ballast=dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_CONC_TOP_SECTION)))
+_CONC_SKIN = dict(_BALLAST_SKIN, ballast=_CONC_BED, ballast_fill=_CONC_BED, conc_slope=_CONC_SLOPE)
+_CONC_SNOW_SKIN = dict(_BALLAST_SNOW_SKIN, conc_slope=_snow_bed)
+_DIRECT_SKIN = dict(_BALLAST_SKIN, ballast=_DIRECT_BED, ballast_fill=_DIRECT_BED, conc_slope=_DIRECT_SLOPE)
 
 # ---- フローティング・ラダー軌道（ami_rail_ladder。#67）。路盤は弾性まくらぎ直結軌道のコンクリートの道床（形・塗りの範囲は在来線と同じ）。
 # 横に並ぶまくらぎの代わりに、レールの下に PC の縦梁を 2 本通し、梁の間を暗い帯（路盤が低く見える所）にし、鋼管の継材を
@@ -242,11 +277,12 @@ _CONC_SKIN = dict(_BALLAST_SKIN, ballast=_CONC_BED, ballast_fill=_CONC_BED)
 # 雪の絵は在来線・直結軌道と同じく、積もったばかりの雪（梁・継材も雪）で、雪では見分けない（#70 の決定に合わせる）
 # 縦梁の、経路の中心からの横の範囲（幅約 3.1px、梁の間は約 4.3px）。梁の間は 1/2 の画面でほぼ 2px になり、2×2 の平均で縁が
 # 粒にならない（#89 で内側の縁を 0.23 → 0.30。梁の間が約 1.65px だと、縁が 1 画素ごとに明暗に割れた）
-LADDER_BEAM = (dim("rail.ladder_beam_in", 0.30), dim("rail.ladder_beam_out", 0.73))
+# 外の縁は精細化のラウンド 1（#922。4a）で 0.73 → 0.84 に太らせた（内の縁 0.30 は #89 の値のまま）。画面での効きは小さく、効いているのは梁の間の暗さ
+LADDER_BEAM = (dim("rail.ladder_beam_in", 0.30), dim("rail.ladder_beam_out", 0.84))
 LADDER_TIE_PITCH = 2.5        # 継材の間隔（タイル 1 辺 10 に 4 本）
 LADDER_TIE_W = 0.2            # 継材の線路に沿う幅（約 1.4px。本物の鋼管は 1px 未満）
 LADDER_TIE_RGB = ((0.50, 0.50, 0.50), (0.58, 0.58, 0.58))  # 継材（鋼管の灰）。暗い帯の上で明るく見える
-LADDER_GAP_RGB = ((0.10, 0.10, 0.10), (0.16, 0.16, 0.16))  # 梁の間の暗い帯（赤みを足さない）
+LADDER_GAP_RGB = ((0.04, 0.04, 0.04), (0.07, 0.07, 0.07))  # 梁の間の暗い帯（赤みを足さない）。#922 の 4a で 0.10〜0.16 から暗くした
 _BEAM_Z0, _BEAM_Z1 = R.SLEEPER_Z - R.SLEEPER_H / 2, R.SLEEPER_Z + R.SLEEPER_H / 2  # まくらぎと同じ高さ（上面にレールが載る）
 _GAP_Z = OIL_Z + EMBED_TOP - R.BALLAST_H  # 梁の間の帯は、在来線の油の帯と同じ高さ（汚れの帯より上）
 
@@ -299,7 +335,9 @@ _OLD_DATUMS = R.FLAT
 
 # ---- 木まくらぎ軌道（ami_rail_wood。#476）。在来線の部品と砕石の道床のまま、まくらぎだけを焦げ茶の木にする。
 # 雪の絵は、雪をかぶったまくらぎを淡く出す（在来線の雪の絵はまくらぎが見えない）
-WOOD_SLEEPER_RGB = ((0.11, 0.075, 0.05), (0.19, 0.135, 0.09))
+# 色は精細化のラウンド 1（#922。6b）で赤みを足した防腐木（前は 0.11・0.075・0.05 〜 0.19・0.135・0.09）。赤み（R − B）は明るい側で 0.185 と
+# レールの側面（0.15）を超えるが、slope_measure.py の測りが狂わないことを確かめた（記録 docs/records/2026-12-19_ami-rail-variants-refine-round1.md）
+WOOD_SLEEPER_RGB = ((0.17, 0.075, 0.045), (0.26, 0.12, 0.075))
 _WOOD_SKIN = dict(_BALLAST_SKIN, sleeper=R.track_noise("ami_wood_sleeper", *WOOD_SLEEPER_RGB, 5.0))
 _WOOD_SNOW = dict(_BALLAST_SNOW_SKIN, sleeper=R.track_noise("ami_wood_sleeper_snow", (0.60, 0.585, 0.575), (0.74, 0.73, 0.725), 5.0))
 
@@ -309,10 +347,10 @@ TRACK_SETTINGS = {
                             "parts": _BALLAST_PARTS},
     catalog.RAIL_BALLAST.key: {"label": "160", "skin": _BALLAST_SKIN, "snow_skin": _BALLAST_SNOW_SKIN, "replace": _BALLAST_REPLACE,
                                "parts": _BALLAST_PARTS},
-    catalog.RAIL_CONCRETE.key: {"label": "240", "skin": _CONC_SKIN, "snow_skin": _BALLAST_SNOW_SKIN, "replace": _CONC_REPLACE,
-                                "parts": _BALLAST_PARTS},
-    catalog.RAIL_LADDER.key: {"label": "360", "skin": _LADDER_SKIN, "snow_skin": _BALLAST_SNOW_SKIN, "replace": _LADDER_REPLACE,
-                              "parts": _BALLAST_PARTS, "diag_replace": LADDER_DIAG},
+    catalog.RAIL_CONCRETE.key: {"label": "240", "skin": _DIRECT_SKIN, "snow_skin": _CONC_SNOW_SKIN, "replace": _CONC_REPLACE,
+                                "parts": _CONC_PARTS, "bed_fills": _CONC_BED_FILLS},
+    catalog.RAIL_LADDER.key: {"label": "360", "skin": _LADDER_SKIN, "snow_skin": _CONC_SNOW_SKIN, "replace": _LADDER_REPLACE,
+                              "parts": _CONC_PARTS, "diag_replace": LADDER_DIAG, "bed_fills": _CONC_BED_FILLS},
     # 高速線（スラブ軌道）: 部品は sheetlib の slab_parts。レール・基準面・カーブや行き止まりの作りは在来線と同じ
     catalog.RAIL_SLAB.key: {"label": "480", "datums": _SLAB_DATUMS, "track_parts": R.SLAB_TRACK_PARTS, "bed_fills": R.SLAB_BED_FILLS,
                             "replace": R.SLAB_WEAR_REPLACE, "snow_skin": R.SLAB_SNOW_SKIN},
@@ -388,12 +426,13 @@ for _n, _s in NARROW_SETTINGS.items():
 
 # ---------------------------------------------------------------- FFU（ami_rail_ffu。#477。トンネルの中だけで使う線路）
 # 弾性まくらぎ直結軌道の部品（コンクリートの道床・まくらぎ・レール・汚れ・車止め）をそのまま使い、まくらぎだけを合成まくらぎの茶にする
-FFU_SLEEPER_RGB = ((0.22, 0.155, 0.105), (0.31, 0.225, 0.155))
+# 色は精細化のラウンド 1（#922。9b）で濃くした（前は 0.22・0.155・0.105 〜 0.31・0.225・0.155）。明るいコンクリの道床の上で並びが読める
+FFU_SLEEPER_RGB = ((0.12, 0.085, 0.058), (0.18, 0.13, 0.09))
 _FFU_SKIN = dict(_CONC_SKIN, sleeper=R.track_noise("ami_ffu_sleeper", *FFU_SLEEPER_RGB, 5.0))
 R.TRACK_PROFILES[_p(catalog.FFU)] = dict({"sheet": catalog.FFU, "label": "360", "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True,
                                           "groups": ("body", "weathering", "buffer"), **_way_flags(catalog.FFU),
                                           "end_from_edge": END_FROM_EDGE, "ex_switches": True}, skin=_FFU_SKIN,
-                                         snow_skin=_BALLAST_SNOW_SKIN, replace=_CONC_REPLACE, parts=_BALLAST_PARTS)
+                                         snow_skin=_CONC_SNOW_SKIN, replace=_CONC_REPLACE, parts=_CONC_PARTS, bed_fills=_CONC_BED_FILLS)
 
 # ---------------------------------------------------------------- 路面軌道（ami_tram。#23）
 # tram（waytype=tram_track）で道路の上に重ねて敷く（ADR 0002）。コンクリートで固めた床・縁の明るい帯・レールの頭・溝・さび（sheetlib の
@@ -498,11 +537,14 @@ def _stop_at_end_wall(datum, ref=None):
 
 # 壁のある版（基盤・高架・橋）の行き止まりの道床
 def _edge_beds(stop, slab_stop):
-    """壁のある版の行き止まりの道床（軌道の種類ごと）。stop・slab_stop は _stop_at_end_wall の値（道床・コンクリート道床の基準面ごと）"""
+    """壁のある版の行き止まりの道床（軌道の種類ごと）。stop・slab_stop は _stop_at_end_wall の値（道床・コンクリート道床の基準面ごと）。
+    コンクリの道床（直結・ラダー）は上面とのり面の 2 部品で、どちらも同じ所で止める（#922）"""
+    conc = {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_CONC_TOP_SECTION, stop)),
+            "conc_slope": dataclasses.replace(_CONC_SLOPE_PART, shape=_conc_slope_shape(stop))}
     return {
         catalog.RAIL_BALLAST.key: {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_BALLAST_SECTION, stop))},
-        catalog.RAIL_CONCRETE.key: {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_CONC_SECTION, stop))},
-        catalog.RAIL_LADDER.key: {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_CONC_SECTION, stop))},
+        catalog.RAIL_CONCRETE.key: dict(conc),
+        catalog.RAIL_LADDER.key: dict(conc),
         catalog.RAIL_SLAB.key: {"slab_bed": dataclasses.replace(next(p for p in R.SLAB_TRACK_PARTS if p.name == "slab_bed"),
                                                             shape=R.slab_bed_shape(slab_stop))},
     }
