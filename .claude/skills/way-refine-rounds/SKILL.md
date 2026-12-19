@@ -19,6 +19,39 @@ description: できあがった way アドオン（線路・道路と、その�
 - **ラウンドの版は本番の絵を変えない。** 試しは `src/`・`dist/`・共有の `tools/blender/sheetlib` を変えずに作る。本番に入れるのはユーザーの指示があったときだけ
 - **止める合図。** ほとんどの区画が前と「同じ」になった、または くどさで「悪くなった」が出始めたら、続ける価値があるかをユーザーに報告する
 
+## 新しい系統を足したとき: 足場を確かめる（`0null`）
+
+系統（`round.py` の `FAMILIES` と `round_<系統>.py`）を足したら、葉の試しに入る前に、何も変えない版（`ROUND_SETTINGS["0null"] = {}`）が今の `src/` と同じ絵になるかを確かめる。違えば、足場（系統の対象の glob・`apply`・土台にした `render.py`）が本番とずれている。ずれたまま葉を試すと、葉の差と足場の差が混ざる。
+
+**手順**（コマンドは AMI のフォルダ `addons/ami/` で流す。書いた形のまま流して確かめた）:
+
+1. 対象を数枚（全部でなくてよい。系統の絵の種類を 1 つずつ含める。対象の名前は `AMI_FAMILY=<系統> python -X utf8 blender/refine/round.py --targets`）選び、`0null` で描く。シートは `work/rounds/<系統>/round0null/src/` に書かれる（上の「3. 葉ごとに試す」の 2 と同じ入口）:
+
+```
+AMI_FAMILY=<系統> AMI_ROUND=0null python -X utf8 ../../tools/blender/render_parallel.py --entry blender/refine/round.py <対象 ...>
+```
+
+2. 描いたシートと `src/` のシートを、セル（256px）ごとに RGBA の画素で比べる。`sheet_diff.py` は透過の範囲と色しか見ず Blender が要るので、RGBA を直に比べる。大きさが違えばそこで止まる（不一致）:
+
+```
+python -X utf8 - <<'EOF'
+import numpy as np
+from PIL import Image
+fam, names = "<系統>", ["<対象 1>", "<対象 2>"]
+for n in names:
+    a = np.asarray(Image.open(f"work/rounds/{fam}/round0null/src/{n}.png").convert("RGBA"))
+    b = np.asarray(Image.open(f"src/{n}.png").convert("RGBA"))
+    assert a.shape == b.shape, n
+    ys, xs = np.where((a != b).any(-1))
+    print(n, "差のあるセル(行,列):", sorted({(int(y) // 256, int(x) // 256) for y, x in zip(ys, xs)}))
+EOF
+```
+
+3. **差のあるセルが、アイコンとカーソルのセル（左上の 2 つ、(0,0)・(0,1)）だけなら一致**とする。描いた直後のこの 2 つは仮の字で、`src/` の物は `blender/icons.py` が描いたシートに後から書き直した絵なので、違って当たり前（`wave6` の `ami_narrow_wood`・`ami_narrow_ballast_tunnel` で確かめた。差は (0,0) の左上 32×32 と (0,1) の幅 13×高さ 14 の範囲だけ。2026-12-19）。ほかのセルに差が出たら足場の不一致なので、系統の `apply` と対象の glob、土台にした `render.py` を見直す。
+4. 比べた対象と結果（アイコンとカーソルのセルを除いて画素まで一致した対象の数）を、ラウンドの記録の「目的 / 発端」に書く（例: `docs/records/2026-12-02_ami-wave6-refine-round1.md`）。比べない所（アイコン・カーソル）の理由も添える。
+
+`rail_ballast` は鍵を持たず（`module` が `None`）、ラウンド 0 は描かずに今の `src/` から pak を作るだけなので、この確かめは要らない。
+
 ## 1 ラウンドの手順
 
 ### 1. 直す所を探す
