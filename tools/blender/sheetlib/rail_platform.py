@@ -248,10 +248,17 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
     gx, gy = frame.world(0.0, -1.0 if high_south else 1.0)   # 坂の上る向き（回した後の世界）
     band_s = SEAM_EXT if rise > H and gx > 0.5 else 0.0
     band_e = SEAM_EXT if rise > H and gy < -0.5 else 0.0
+    # 同じ向きの二段の坂の奥のホーム（外の縁を延ばす配置。80・81・84・85）は逆に、坂の高い端の辺（東へ上るなら東、南へ上るなら南）の上の
+    # 点も下げる。下げないと、線路の側の面の下の辺が、高い端（つながる端）の点だけ下がらずに傾き、画面で水平な辺の途中に 1 行の段が出た
+    # （80 で x87〜108 が y170、x109〜153 が y171）。高い端は地面が 2 段上がっているので、下げても箱の六角形の下の辺から遠い（#909）
+    back = outer_ext > 0 and rise > H
+    drop_s = back and gy < -0.5     # 南が高い: 南の辺の上の点も下げる
+    drop_e = back and gx > 0.5      # 東が高い: 東の辺の上の点も下げる
 
     def ground(x, y):
         wx, wy = frame.world(x, y)
-        on_low_edge = wy <= -HALF + band_s + 1e-6 or wx >= HALF - band_e - 1e-6   # 回した後の南・東の辺（画面の菱形の下の 2 辺）の上と外
+        on_low_edge = ((wy <= -HALF + band_s + 1e-6 and not drop_s)
+                       or (wx >= HALF - band_e - 1e-6 and not drop_e))   # 回した後の南・東の辺（画面の菱形の下の 2 辺）の上と外
         return lift(x, y) - (SLOPE_DROP if rise and not on_low_edge else 0.0)
     slab, deck, line = [], [], []
     # 躯体（上面の舗装の板の下まで）と上面の板。本体の範囲とスロープを分けて作る（上面が平面になるように）
