@@ -83,6 +83,13 @@ for _v, _cs in _CASES.items():
     for _c, _d in _cs.items():
         ROUND_SETTINGS[f"{_NUM[_v]}_{_v}_{_c}"] = dict(_d)
 
+# 選んだ組（2026-12-19、ユーザー「曲がる矢印は直進と長さを揃えて縦長に、他はおすすめで」。#873 のコメント）:
+# 1 = bold、3 = light、7 = bold（2・5・6・8・10 は変えない）。加えて、曲がる矢印（左・右）は直進の矢印と長さをそろえて縦長にする（turn_full）。
+# 3 つの差分は別のキー（arrow・chip・bound）を書くので重ならない（drop のような一覧のキーは無い）
+ROUND_SETTINGS["1"] = {"arrow": dict(_CASES["arrow"]["bold"]["arrow"], turn_full=True),
+                       **_CASES["chip"]["light"], **_CASES["bound"]["bold"]}
+assert len(ROUND_SETTINGS["1"]) == 3
+
 
 def _mod():
     # sheetlib/__init__.py は部品の関数をモジュールと同じ名前で出すので、モジュールは sys.modules から引く（リファレンス 8.2.4）
@@ -149,7 +156,23 @@ def apply(cfg, n, R, render):
     R.marking_sheet = marking_sheet
 
     if "arrow" in cfg:   # arrow() は MARKING_ARROW を呼ぶときに引く
-        M.MARKING_ARROW = dict(M.MARKING_ARROW, **cfg["arrow"])
+        spec = dict(M.MARKING_ARROW, **cfg["arrow"])
+        turn_full = spec.pop("turn_full", False)
+        M.MARKING_ARROW = spec
+        if turn_full:
+            arrow0 = P.arrow
+
+            def arrow(self, c, turn, du=0.0):
+                # 曲がるだけの矢印（左・右）: 横の軸と矢じりを、直進の矢印の先（head_tip）まで進める（矢じりの先の縁 = head_tip）。
+                # 軸の始まり u0 は同じなので、長さが直進の矢印とそろい、横より縦に長い形になる。直進左折の枝（turn_u）は変えない
+                if turn not in ("left", "right"):
+                    return arrow0(self, c, turn, du)
+                M.MARKING_ARROW = dict(spec, turn_u=spec["head_tip"] - spec["turn_head_w"] / 2)
+                try:
+                    return arrow0(self, c, turn, du)
+                finally:
+                    M.MARKING_ARROW = spec
+            P.arrow = arrow
 
     if "cross" in cfg:
         sw, period, stop4, stop2 = cfg["cross"]
