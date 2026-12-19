@@ -1088,6 +1088,18 @@ MARKING_EXPWY_PAVING = ROAD_SETTINGS[catalog.ROAD_EXPRESSWAY.key]["skin"]["aspha
 MARKING_WORN = ((0.72, 0.72, 0.74), (0.88, 0.88, 0.90), 12.0)
 MARKING_LINE_WORN = lambda: R.noisy_material("ami_marking_line_worn", MARKING_WORN[0], MARKING_WORN[1], scale=MARKING_WORN[2], rough=0.6,
                                              emit=0.35, ramp=ROAD_ASPHALT_RAMP)
+# 路面表示の精細化のラウンド 1（#873。ユーザーの選んだ組「曲がる矢印は直進と長さを揃えて縦長に、他はおすすめで」、2026-12-19。
+# 記録 docs/records/2026-12-19_ami-marking-refine-round1.md）。どれも sheetlib の marking_sheet の口（arrow・thick_line・boundary_w）で渡す:
+#   矢印（観点 1 の bold）: 軸 0.45・矢じり 1.4 × 1.2・曲がる矢じり 1.3 × 0.7。曲がるだけの矢印（左・右）は直進の矢印と同じ長さの縦長（turn_full）
+#   塗料の欠け（観点 3 の light）: 太い線（矢印・停止線・縞・太い破線・図の枠と ×。狭い方の幅が LINE_W の 1.25 倍を超える多角形）だけ、
+#     白線の擦れの明るい色と、欠けの灰（0.30）の 2 色。ノイズは世界座標で 1 単位あたり Scale 3（≈ 2px の粒）、段 0.40〜0.43（欠けは 4 割ほど）。
+#     1px の路側線・破線は擦れ（MARKING_LINE_WORN）のまま（前回の 1chip で、1px の線は点々に切れた）
+#   本線との境の太い破線（観点 7 の bold）: 幅 0.30 → 0.45（3px。中央線の 1px と一目で分かれる）
+MARKING_ARROW_STYLE = dict(shaft_w=0.45, head_base=-2.8, head_w=1.4, turn_len=0.6, turn_head=0.7, turn_head_w=1.3, turn_full=True)
+MARKING_CHIP = ((0.30, 0.30, 0.32), 3.0, (0.40, 0.43))
+MARKING_LINE_CHIP = lambda: R.noisy_material("ami_marking_line_chip", MARKING_CHIP[0], MARKING_WORN[1], scale=MARKING_CHIP[1], rough=0.6,
+                                             emit=0.35, ramp=MARKING_CHIP[2], world=True)
+MARKING_BOUNDARY_W = 0.45
 #   雪の板の縁のぼかし: 路面（幹線道路のアスファルト。#665 の前は街路）の色から雪（ROAD_SNOW）の色へ、6 段で寄せる。下の道路の路肩の雪のまだら（SNOW_LAYERS）と同じ作り。
 #     6 段の色（外 = 暗い → 内 = 明るい）。帯の雪の板と路肩の雪の段は、位置を SNOW_LAYERS に合わせ、色は 0・2・3 番目を使う（#732。sheetlib/marking.py の emit）。
 #     ラウンドアバウトの縁は、幅を別に決めて 6 段を使う（MARKING_RA_SNOW）
@@ -1151,7 +1163,8 @@ MARKING_COLOR_ARGS = {"lane6_m": dict(isle=MARKING_ISLE), "junction6_m": dict(is
                       "paving_blue": dict(paving=_marking_color("blue"), wear=_marking_faded("blue")),
                       "paving_green": dict(paving=_marking_color("green"), wear=_marking_faded("green")),
                       "paving_red_striped": dict(paving=None, accent=_marking_color("red")),
-                      "center_yellow": dict(paving=None, line=MARKING_LINE_YELLOW)}
+                      # 黄色の中央線は線が黄なので、太い線（図のセルの枠と ×）にも白の欠けの材質を使わない（#873）
+                      "center_yellow": dict(paving=None, line=MARKING_LINE_YELLOW, thick_line=None)}
 # 高架版のランプの表示（#664）の床の側面: 高架の道路の基盤の下の板（base）と躯体（elev_body）と同じ深さ・同じコンクリート
 _DECK_MID = -(R.ROAD_BASE_DROP + R.BASE_H)
 MARKING_DECK = (((_DECK_MID, R.MARKING_PAVE_Z[0]), ROAD_MAT_SKIN["base"]),
@@ -1162,8 +1175,8 @@ for _name, _kind in catalog.MARKINGS.items():
     _deck = MARKING_DECK if _name in catalog.MARKINGS_ELEV else None
     _wall = ROAD_MAT_SKIN[R._M_WALL[0]] if _name in catalog.MARKINGS_ELEV else None  # 高架版はランプ側に側壁を描く（#706）
     SHEETS[_name] = (lambda n, k, pv, dk, wl: lambda: R.marking_sheet(
-        n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl,
-        **dict(dict(paving=pv, line=MARKING_LINE_WORN), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _deck, _wall)
+        n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl, arrow=MARKING_ARROW_STYLE, boundary_w=MARKING_BOUNDARY_W,
+        **dict(dict(paving=pv, line=MARKING_LINE_WORN, thick_line=MARKING_LINE_CHIP), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _deck, _wall)
 SHEETS[catalog.ROAD_WALL_CLEAR] = lambda: R.marking_floor_sheet(catalog.ROAD_WALL_CLEAR, MARKING_LABEL)  # 絵の無い道路の壁（#706。アイコンとカーソルだけ）
 for _v in catalog.ROAD_WALL_VARIANTS:
     SHEETS[f"ami_wall_road_{_v}"] = _road_target(f"wall_road_{_v}")
@@ -1407,9 +1420,10 @@ for _n, _k in catalog.ROADSIGNS.items():
 # 道路の信号機（#824。ADR 0028）: 柱・腕・灯器・歩行者用を立体で描く（sheetlib の roadsign.py・trafficlight3d.py）
 SHEETS[catalog.ROADSIGN_TRAFFIC_LIGHT] = lambda: R.trafficlight_sheet(R.sheet_path(catalog.ROADSIGN_TRAFFIC_LIGHT + ".png"), R.WORK)
 
-# 路面の横断歩道の標識（#162）: 柱も板も無く、縞と停止線だけ（sheetlib の roadsign.py）
+# 路面の横断歩道の標識（#162）: 柱も板も無く、縞と停止線だけ（sheetlib の roadsign.py）。縞と停止線は、路面表示の太い線と同じ塗料の欠け（#900）
 for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
-    SHEETS[_n] = (lambda n, o: lambda: R.crosswalk_sign_sheet(R.sheet_path(n + ".png"), o, R.WORK, line=MARKING_LINE_WORN))(_n, _o)
+    SHEETS[_n] = (lambda n, o: lambda: R.crosswalk_sign_sheet(R.sheet_path(n + ".png"), o, R.WORK, line=MARKING_LINE_WORN,
+                                                              thick_line=MARKING_LINE_CHIP))(_n, _o)
 
 if __name__ == "__main__":
     if R.SCALE != 1:

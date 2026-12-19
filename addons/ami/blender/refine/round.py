@@ -85,6 +85,14 @@ FAMILIES = {
     # 道路の電柱（ami_road_pole_*）と中央分離帯の植栽（ami_wall_road_*_planter）は、部品の関数を共有するが #874 の外なので入れない
     "sidewalk": {"dats": ("ami_sidewalk_*", "ami_wall_sidewalk_*"),
                  "targets": ("ami_sidewalk_*", "ami_wall_sidewalk_*"), "module": "round_sidewalk"},
+    # 路面表示の「その後に足した」19 物（#873）: T 字の腕の役割・6 車線の T 字・中心の閉じた側・高速の本線の列だけの分岐合流・輪の 2 物目。
+    # 見本が ami_mark_* を _round<n> の名前で引くので、路面表示は全部 pak に入れる（描くのは 19 物だけ。ほかは src/ のまま）
+    "marking": {"dats": ("ami_mark_*",),
+                "targets": tuple(f"ami_mark_{k}" for k in (
+                    "expwy_a", "expwy_b", "expwy_c", "expwy_ramp_diverge", "expwy_ramp_merge", "junction2_tb", "junction2_ts",
+                    "junction4_e", "junction4_in_t", "junction4_out_ts", "junction6_cl_e", "junction6_cl_n", "junction6_cl_s",
+                    "junction6_cl_w", "junction6_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "roundabout_b")),
+                "module": "round_marking"},
     # 道路まわりの物（#875）: 中央分離帯・植栽の壁（ami_wall_road_<版>_divider・_planter。twin は絵を持たない）、道路の電柱（ami_road_pole_*）、
     # 板のある道路標識（ami_sign_<種>）。信号機（ami_sign_traffic_light）・横断歩道の標識（板が無い）・clear の壁・under・lane は入れない
     "roadside": {"dats": ("ami_wall_road_*_divider", "ami_wall_road_*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
@@ -240,7 +248,8 @@ if __name__ == "__main__":
         else:
             if not args.rounds:
                 ap.error("鍵を 1 つ以上渡す")
-            bad = [k for k in args.rounds if not re.fullmatch(r"[0-9A-Za-z]+", k)]
+            # 案の鍵は "<n>_<観点>_<案>"（スキル refine-rounds の「案と選んだ組の書き方」）なので _ も通す（#873）
+            bad = [k for k in args.rounds if not re.fullmatch(r"[0-9A-Za-z_]+", k)]
             if bad:
                 ap.error("鍵の形でない引数: " + " ".join(bad))
             # 綴り違い（abc など）で空の名前の pak を作らない: 系統の ROUND_SETTINGS の鍵、ラウンド 0、描いた絵のあるラウンドだけ受ける

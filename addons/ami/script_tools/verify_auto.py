@@ -88,13 +88,14 @@ def run_lines(tiles, dx, dy):
     rows = {}
     for x, y in tiles:
         rows.setdefault(y, []).append(x)
-    code = ""
+    # コマンドラインの長さ（Windows は 32767 字まで）に収めるため、敷く呼び出しは短い関数にまとめる
+    code = f'function ami_bw(x0, y0, x1, y1) {{ command_x.build_way(player_x(0), coord3d(x0, y0, 0), coord3d(x1, y1, 0), way_desc_x("{G}"), true); }}\n'
     for y, xs in sorted(rows.items()):
         xs.sort()
         s = p = xs[0]
         for x in xs[1:] + [None]:
             if x is None or x != p + 1:
-                code += f'command_x.build_way(player_x(0), coord3d({s + dx}, {y + dy}, 0), coord3d({p + dx}, {y + dy}, 0), way_desc_x("{G}"), true);\n'
+                code += f'ami_bw({s + dx}, {y + dy}, {p + dx}, {y + dy});\n'
                 s = x
             p = x
     return code
@@ -113,7 +114,7 @@ def main():
         json.dump(foot, open(FOOT, "w", encoding="utf-8"), ensure_ascii=False)
     # 高速道路の分岐・合流（g_*）は、枝が本線とつながる向き（道路のつながる向き）を読むので、道路の実物の敷き方が要る。verify_auto_dm.py で確かめる
     names = [n for n in foot if (not args or n in args) and not n.startswith("g_")]
-    subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build_tools.py"), "--out", os.path.join(ADDON, "work", "script_tools_v"), "--trim", "0"], check=True)
+    subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build_tools.py"), "--out", os.path.join(ADDON, "work", "script_tools_v"), "--trim", "0", "--all"], check=True)
     env = dict(GAME_DIR=os.environ["GAME_DIR"], PORT=v.PORT, NUT="script_tools/empty.nut", PAK=os.environ.get("PAK", "dist/ami.pak"))
     v.sh(["ingame/game.sh"], env)
     ok = True
@@ -144,7 +145,8 @@ def main():
                 dx, dy = base[0] - click[0], base[1] - click[1]
                 lay = run_lines(tiles, dx, dy)
                 keys = 1 if n == "x4s" else 0
-                code = lay + v.strip(auto) + "\n" + DUMP_M + (f"local r = work(player_x(0), coord3d({tgt[0] + dx}, {tgt[1] + dy}, 0), {keys});\n"
+                v.mcp(lay + "return 0;")   # 敷くのと置くのを分ける（1 回のコマンドラインは 32767 字まで）
+                code = v.strip(auto) + "\n" + DUMP_M + (f"local r = work(player_x(0), coord3d({tgt[0] + dx}, {tgt[1] + dy}, 0), {keys});\n"
                        f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_m({base[0] - R}, {base[1] - R}, {2 * R + 1}, {2 * R + 1});")
                 head, _, got = v.mcp(code).partition("\n")
                 same = head == "ok" and strip_lane(got, lane_tiles(want) - lane_tiles(got)) == strip_lane(want, lane_tiles(want) - lane_tiles(got))
