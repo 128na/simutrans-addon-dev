@@ -20,6 +20,7 @@ import verify_auto as va  # noqa: E402
 ADDON = v.ADDON
 SRC = (20, 20)
 NEW = (200, 300)
+NEW2 = (200, 420)   # Shift の確かめ用の 2 つ目の置き場
 PLOTS = (0, 40, 80)
 GAZE = ("A", "B", "C")
 
@@ -28,9 +29,9 @@ def marks(dump):
     return {pos: m for pos, (r, m) in v.parse(dump).items() if m != "-" and not m.startswith("ami_mark_lane")}
 
 
-def roads_only(nut):
+def roads_only(nut, new=NEW):
     s = open(os.path.join(ADDON, "ingame", nut), encoding="utf-8").read()
-    s = s.replace("local OX = 20;", f"local OX = {NEW[0]};").replace("local OY = 20;", f"local OY = {NEW[1]};")
+    s = s.replace("local OX = 20;", f"local OX = {new[0]};").replace("local OY = 20;", f"local OY = {new[1]};")
     skip = 'if (n.find("ami_mark_") == 0) return;'
     s = re.sub(r"(function way\(tag, n, x0, y0, x1, y1\) \{)", lambda m: m.group(1) + "\n  " + skip, s, count=1)
     assert skip in s
@@ -68,6 +69,30 @@ def main():
                 print(f"[verify-auto-bp] 区画 {GAZE[PLOTS.index(dx)]} 2 回目: {'断った' if same2 else '違う'}（{head2[:120]}）")
                 if not same2:
                     ok = False
+        # Shift（keys=1）: 中心の 4 タイルだけがスクランブル（junction4_out）に替わり、ほかは Shift なしと同じ
+        v.mcp(roads_only("left_turn_diag_sample.nut", NEW2))
+        for dx in PLOTS:
+            x, y = NEW2[0] + dx + 8, NEW2[1] + 8
+            code = tool + "\n" + v.DUMP + (f"local r = work(player_x(0), coord3d({x}, {y}, 0), 1);\n"
+                                          f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({NEW2[0] + dx}, {NEW2[1]}, 18, 18, 0);")
+            head, _, dump = v.mcp(code).partition("\n")
+            got, want = marks(dump), dict(ref[dx])
+            for p in ((8, 8), (9, 8), (8, 9), (9, 9)):
+                want[p] = "ami_mark_junction4_out/" + want[p].split("/")[1]
+            same = head == "ok" and got == want
+            print(f"[verify-auto-bp] 区画 {GAZE[PLOTS.index(dx)]} Shift（スクランブル）: {'同じ' if same else '違う'}（{head[:200]}）")
+            if not same:
+                ok = False
+                if head == "ok":
+                    print("  手本にだけ:", sorted(set(want.items()) - set(got.items()))[:8], "\n  ツールにだけ:", sorted(set(got.items()) - set(want.items()))[:8])
+        # 腕が 3 本のラウンドアバウトの扱い（置けるかを知らせるだけ。判定には使わない）
+        cx, cy = 300, 600
+        ra = ('function bw(x0, y0, x1, y1) { command_x.build_way(player_x(0), coord3d(x0, y0, 0), coord3d(x1, y1, 0), way_desc_x("ami_road_general"), true); }\n'
+              f'bw({cx-1},{cy-1},{cx+1},{cy-1}); bw({cx+1},{cy-1},{cx+1},{cy+1}); bw({cx+1},{cy+1},{cx-1},{cy+1}); bw({cx-1},{cy+1},{cx-1},{cy-1});\n'
+              f'bw({cx+1},{cy},{cx+8},{cy}); bw({cx-8},{cy},{cx-1},{cy}); bw({cx},{cy+1},{cx},{cy+8});\nreturn 0;')
+        v.mcp(ra)
+        head, _, _ = v.mcp(tool + f"\nlocal r = work(player_x(0), coord3d({cx + 4}, {cy}, 0), 0);\nreturn (r == null ? \"ok\" : r) + \"\\n\";").partition("\n")
+        print(f"[verify-auto-bp] 参考: 腕が 3 本のラウンドアバウト: {head[:200]}")
     finally:
         if not os.environ.get("KEEP"):
             v.sh(["ingame/game.sh", "STOP"], env)
