@@ -582,7 +582,7 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
     return m
 
 
-SLOPE_DZ = "slope_dz"  # 坂で持ち上げた高さを書く頂点の属性（height_bands の材質の形にだけ付く）
+SLOPE_DZ = "slope_dz"  # 坂で持ち上げた高さを書く頂点の属性（height_bands・tiled_concrete_material・lattice_concrete_material の cap を使う材質にだけ付く）
 
 
 def height_bands(make, name, stops):
