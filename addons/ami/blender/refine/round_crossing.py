@@ -22,6 +22,8 @@ _deck（踏板・レールの頭と溝）・_assembly（遮断機・警報機 1 
     wheel: 車輪の通る所の帯 (幅, 色, 粗さ, 雪の絵だけか)。線路に沿う位置は車線の中心 ±1.8 から ±0.8
     oil: 車線の中心の油の染み (線路に沿う幅, 暗い色, 明るい色, Scale)
     snow_shoulder: 雪の絵の踏板のうち、車道の外（線路に沿う位置 |s| > この値）にだけ雪の帯を残す (値, 色)
+    snow_clear: 雪の絵の踏板を、線路に沿う位置 |s| <= この値だけ夏のゴムにし、外は土台の雪の踏板のまま（踏板を 3 本に分ける。
+        snow_shoulder の薄い雪の板の下に暗い側面が見えた欠点を直した形。選んだ組の鍵 "1" で使う）
     const: sheetlib.crossing の定数を差し替える（{名前: 値}）
     arm_tip: 遮断かんの先端の反射板 (線路に沿う長さ, 太さ, 色, 発光)
     plate2: 警報灯の下の 2 段目の板 (横, 縦, 中心の高さ)
@@ -106,6 +108,13 @@ for _v, _cs in _CASES.items():
     for _c, _d in _cs.items():
         ROUND_SETTINGS[_v + _c] = dict(_d)
 
+# 選んだ組（2026-12-19、ユーザーの言葉「１変えない ２変えない ３groove ４変えない ５変えない ６big ９変えない 10clear」）:
+# 3groove・6big・10clear を重ねる。キーは flange_w・const・snow_clear で重ならない。
+# 10clear は、路肩の雪の帯（薄い板）の下に夏のゴムの踏板の暗い側面が見えたので、形を直した: 踏板そのものを線路に沿って
+# 路肩（雪の材質）・車道（ゴム）・路肩（雪）の 3 つに分ける（snow_clear）。路肩の側面も雪の色になり、路肩は土台の雪の踏板と同じ形になる
+ROUND_SETTINGS["1"] = {**_CASES["3"]["groove"], **_CASES["6"]["big"], "snow_clear": _CASES["10"]["clear"]["snow_shoulder"][0]}
+assert len(ROUND_SETTINGS["1"]) == 3
+
 LANE_WHEELS = (-2.6, -1.0, 1.0, 2.6)  # 車輪の通る所（線路に沿う位置。車線の中心 ±1.8 から ±0.8）
 LANE_CENTERS = (-1.8, 1.8)
 
@@ -189,6 +198,18 @@ def apply(cfg, n, R, render):
             ln = K.TILE / 2 + 1.0 - lim
             for sgn in (-1, 1):
                 extra += across_boxes(d, rot, sgn * (lim + ln / 2), ln, top, m, "crossing_snow", rail)
+        if "snow_clear" in cfg and snow:
+            # 土台の雪の踏板（obs[0]。タイルの端から端までの 1 本）を消して、路肩（雪）・車道（夏のゴム）・路肩（雪）の 3 本に分けて作り直す
+            import bpy
+            lim = cfg["snow_clear"]
+            panel = obs.pop(0)
+            assert panel.name.startswith("crossing_panel"), panel.name
+            bpy.data.objects.remove(panel, do_unlink=True)
+            s0, s1 = track_path[0].dot(d.xy), track_path[1].dot(d.xy)
+            rubber = K.make_material(C._M_PANEL, "crossing_panel")
+            snow_m = K.make_material(C._M_PANEL_SNOW, "crossing_panel")
+            for (a, b), m in (((s0, -lim), snow_m), ((-lim, lim), rubber), ((lim, s1), snow_m)):
+                extra.append(C._strip([d.xy * a, d.xy * b], -half, half, rail[2], rail[2] + 0.3, m, "crossing_panel"))
         move = K.datum_move(datums["rail"])
         for ob in extra:
             if move is not None:
