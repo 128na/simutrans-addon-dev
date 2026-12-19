@@ -63,8 +63,8 @@ KINDS = {
     "lane6_a": Kind("street", _LANE_BENT, (0, 2), "[ns]", "甲", False),
     "lane6_b": Kind("street", _LANE_BENT, (0, 2), "[ns]", "乙", False),
     "lane6_m": Kind("street", _LANE_BENT | TEES, (0, 2), "[ns]", "央", True),  # T字は 6 車線の T 字の、右折の無い腕の中の列（#687）
-    "junction6_in": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "入", True),
-    "junction6_out": Kind("street", DEADENDS | TEES, (3, 7), "[nsw]", "出", True),
+    "junction6_in": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "入", False),
+    "junction6_out": Kind("street", DEADENDS | TEES, (3, 7), "[nsw]", "出", False),
     "junction6_m": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "中", True),
     "junction6_c": Kind("street", DEADENDS | {CROSS, SINGLE}, (3, 9), "[nsew]", "心", False),
     # 6 車線の T 字（#687）: 左折先の無い腕の入る列、枝の腕の入る列・中の列（どれも 1 マス目）、中心の閉じた側の真ん中（行き止まり）と印の無い中央（十字）と 1 タイル（#832）
