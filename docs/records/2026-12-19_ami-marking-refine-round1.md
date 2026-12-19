@@ -135,6 +135,7 @@
 | junction4_in（広げた分） | 0.1077 → 0.1281 | 85.2 → 71.3 | | | | |
 
 （19 物の残りと、広げた `junction6_in` も同じ向きに動いた。図のセルだけが変わる `junction4_e`・`junction6_e`・`junction6_cl_*` は、図の × と枠の欠けで細かさが 0.013〜0.025 上がる）
+雪の絵で孤立点が上がった物（`junction4_out_ts`・`junction6_m_tb`・`expwy_a`・`roundabout_b`）について、雪の板の上に載る縞（白地の上の白）の欠けが暗い点に見えないかを確かめた: 雪の板の上（まわり 5×5 が明るい画素）で前後の差がある画素は 1 セルに 0〜17 で、60 以上暗くなった画素は 0〜1。6 倍に拡大しても暗い点には見えない。上がった分は、雪の絵の黒い路面の上の縞・矢印の欠けによると読んでいる（推測）。
 細かさが上がるのは、欠けの 2 色のまだら（明るい 0.88 と灰 0.30）と、白の面積が増えた矢印の縁のため。孤立点が下がるのは、太い矢印・縞で 1px の孤立した明暗が減ったためと読んでいる（推測）。目で見ても、欠けは近くで見て分かる程度で、くどくは見えない（並べ見本）。
 
 ## 分かったこと
@@ -183,7 +184,7 @@
 - 口（`tools/blender/sheetlib/marking.py`）: `marking_sheet` に `arrow`（矢印の値。`turn_full` で曲がる矢印の縦長と直進左折の枝の離し）・`thick_line`（太い線の材質）・`boundary_w`（本線との境の太い破線の幅）を足した。描く間だけモジュールの `_style` に入れ、`_Plan.arrow`・`_Plan.emit`・`_expwy_taper`/`_expwy_parallel`/`_expwy_split` が読む。どれも無ければ前の絵（既定の絵は変えない）。`emit` は太い線（`_min_width` が `MARKING_THICK_W` = `LINE_W` × 1.25 を超える多角形）を `marking_thick` の層に分ける。行き止まりのはみ出し（`open_ends`）と坂は `marking` の層と同じに扱う
 - 口（`tools/blender/sheetlib/core.py`）: `noisy_material` に `world`（既定は偽）を足した。真ならノイズの座標を世界座標にする（ラウンドの版の `_world` と同じ）
 - 本番の値（`addons/ami/blender/render.py`）: `MARKING_ARROW_STYLE`・`MARKING_CHIP`・`MARKING_LINE_CHIP`・`MARKING_BOUNDARY_W`。路面表示の全種類に渡す。黄色の中央線（`center_yellow`）だけ `thick_line=None`（図のセルの枠と × を黄のまま残す。白の欠けにすると黄の線が白に変わる）
-- ラウンドの版: 観点 1・3・7 の鍵（選んだ組の `1` と、入れなかった `1_arrow_real`・`3_chip_heavy`・`7_bound_dense`）と、`apply` の矢印・欠け・太い破線の中身を外した（入れなかった案も外したのは、土台が変わって、本番の口の値に負けるか二重にかかるため）。外す前の版はコミット「ami: keep the straight-left branch head apart from the straight head in the picked marking combo (#873)」の `round_marking.py`。残した観点（2・5・6・8・10）の鍵は残した。外した後の `0null` を 3 物（`junction2_tb`・`expwy_a`・`roundabout_b`）で描き、今の `src/` とアイコン・カーソルのセルの外まで画素で一致した
+- ラウンドの版: 観点 1・3・7 の鍵（選んだ組の `1` と、入れなかった `1_arrow_real`・`3_chip_heavy`・`7_bound_dense`）と、`apply` の矢印・欠け・太い破線の中身を外した（入れなかった案も外したのは、土台が変わって、本番の口の値に負けるか二重にかかるため）。外す前の版はコミット「ami: keep the straight-left branch head apart from the straight head in the picked marking combo (#873)」の `round_marking.py`。残した観点（2・5・6・8・10）の鍵は残した。外した後の `0null` を 3 物（`junction2_tb`・`expwy_a`・`roundabout_b`）で描き、今の `src/` とアイコン・カーソルのセルの外まで画素で一致した。`0null` は `apply` の先頭で戻るので、`emit` の差し替えを通る `5_skin_patch` も `expwy_a` で 1 回描き、補修跡のあるセルだけが変わる（落ちない）ことを確かめた。ほかの残した鍵は流していない
 - 描き直し: `render_parallel.py` で 128 の全対象（352。2 組に分けて約 25 分）を描き、`icons.py` を流してから比べた。直進左折の枝の直しの後に、路面表示の 38 対象と下の道路 2 対象を描き直した
 - dat は変えていない（絵だけ）。`dist/` は `build.py` で作り直した（コミットしない）
 
