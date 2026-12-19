@@ -52,7 +52,8 @@ AMI の全部のアイコンは、次の部品の組み合わせで作る（2026
 
 - 2 桁以上の数字（速度）: 幅 3px・高さ 9px の自作（`icons.py` の `DIGITS`）。M+ の数字では 4 桁（1200）がほかの部品にぶつかる。
 - ほかの字（漢字と 1 桁の数字）: M+ BITMAP FONTS の gothic 10px。使う字だけを抜き出した `blender/icon_font.bdf` を読む。
-- **字を足す**: `icons.py` が「字が無い」で止まる。M+ の `m+10r.bdf`（Simutrans の `font/` にある）から、その字の `STARTCHAR`〜`ENDCHAR` を `icon_font.bdf` に写し、`CHARS` の数を直す。
+- **札に使える字は `icon_font.bdf` にある字だけ**（2 桁以上の数字を除く）。無い字を札に使うと、描画が止まる（#851 では描いた後の撮影の段で初めて気づいた）。止まる所は 3 つで、`check_icon_cards.py`（`check.sh`・CI。dat の全部の物）、`render.py` が描く前、`shoot.py` が描く前（`--no-draw` のときは飛ばす）。後ろの 2 つは `icon_info.stop_on_missing_glyphs` で、どの物のどの字が無いかを挙げて止まる（#896）。`icons.py` の `word()` は最後の砦で、ここで止まるのは描いた後になる。
+- **字を足す**: 上の検査が「字が無い」で止まる。M+ の `m+10r.bdf`（Simutrans の `font/` にある）から、その字の `STARTCHAR`〜`ENDCHAR` を `icon_font.bdf` に写し、`CHARS` の数を直す。
 
 M+ の条件（`icon_font.bdf` の頭にも書いてある）:
 

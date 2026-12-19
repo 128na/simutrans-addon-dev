@@ -38,11 +38,9 @@ def card(d):
     errors = []
     if info["way"] not in icon_info.WAY_BG:
         errors.append(f"色の種類 {info['way']} が icon_info.WAY_BG に無い")
-    words = (p["head"], p["mark"], plate, icon_info.OLD_MARK if p["old"] else None)
-    missing = sorted({run for w in words if w for run in re.findall(icon_info.WORD_RUNS, w)
-                      if len(run) == 1 and run not in icon_info.glyphs()})
+    missing = icon_info.missing_glyphs(p, plate)
     if missing:
-        errors.append(f"icon_font.bdf に字が無い: {' '.join(missing)}（docs/objects/icons.md の「字を足す」）")
+        errors.append(f"icon_font.bdf に字が無い: {' '.join(sorted(missing))}（docs/objects/icons.md の「字を足す」）")
     cursor = "+".join(x for x in ("稲妻" if p["bolt"] else None, plate) if x)
     fields = (d["name"], info["way"], info["kind"], p["head"], top_right, bottom_left, p["mark"], cursor)
     return " ".join(x or "-" for x in fields), errors

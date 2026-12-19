@@ -66,6 +66,8 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 CODE_DIRS = (os.path.join(REPO, "tools", "blender"), os.path.join(HERE, "blender"))
 sys.path[:0] = [os.path.join(HERE, "blender"), os.path.join(REPO, "tools", "blender")]
 import catalog  # noqa: E402  踏切の組（Blender なしで読める）
+import icon_info  # noqa: E402  アイコンの札の字の確かめ（描く前。#896）
+from donor_dat import DONOR_DAT  # noqa: E402
 import mcp_result  # noqa: E402  見本の報告の読み方（このスクリプトと同じ ingame/）
 # 重なる下の way（対象の名前 glob → 名前）。ラウンドアバウトは一般道路の上に重ねる（ingame/scenic_sample.nut）
 # 盛土の見本（ingame/embankment_sample.nut）は、盛土のほかに高架・壁・橋脚の desc が全部そろわないと何も敷かない（#621）。
@@ -672,6 +674,9 @@ def main():
 
     # 1. 描く
     t0 = time.time()
+    if not a.no_draw:
+        icon_info.stop_on_missing_glyphs(icon_info.read_dat(p) for p in sorted(glob.glob(os.path.join(HERE, "src", "*.dat")))
+                                         if os.path.basename(p) != DONOR_DAT)   # アイコンの札の字が無いと描いた後に止まる。先に止める（#896）
     if a.no_draw:
         say("描く手順を飛ばす（--no-draw）")
     else:
