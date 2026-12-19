@@ -297,15 +297,43 @@ ROAD_PARTS += (Part("edge_curb", "bed", "road", _M_CURB,
 from . import vegetation as _veg  # noqa: E402
 
 
-def _planter_shape(s, tag):
+def _planter_shape(s, tag, rows=2, period=None):
     def shape(path, k):
-        return _veg.planter_geo(path, s, k).get(tag)
+        return _veg.planter_geo(path, s, k, rows=rows, period=period).get(tag)
     return shape
 
 
-ROAD_PARTS += tuple(Part(f"median_pl_{tag}{'L' if s < 0 else 'R'}", "bed", "lane", _veg.planter_material(tag), _planter_shape(s, tag),
-                         "planter", tall=True, corridor=EXPWY_WALL_U, thick=EXPWY_WALL_W, solid=True)
-                    for s in (-1, 1) for tag in _veg.PLANTER_TAGS)
+def planter_parts(group="planter", rows=2, period=None):
+    """植栽の部品（左右 × 材質のタグ）。rows・period は生け垣の列の数とタイル 1 辺あたりの房の数（vegetation.planter_geo。既定は今の 2 列・25）。
+    既定の組（group "planter"）は ROAD_PARTS に入っている。ほかの並べ方を使う描き分けは、別の group 名で作った物を描き分けの "parts" に足し、
+    "groups" にその group を入れる（AMI の植栽つきの壁は 3 列。#875）"""
+    return tuple(Part(f"median_pl_{tag}{'L' if s < 0 else 'R'}", "bed", "lane", _veg.planter_material(tag), _planter_shape(s, tag, rows, period),
+                      group, tall=True, corridor=EXPWY_WALL_U, thick=EXPWY_WALL_W, solid=True)
+                 for s in (-1, 1) for tag in _veg.PLANTER_TAGS)
+
+
+ROAD_PARTS += planter_parts()
+
+# 中央分離帯の笠木（AMI #875。精細化のラウンド 1 の 2coping）: 縁石の帯の上に、両側へ MEDIAN_CAP[0] 張り出す厚み MEDIAN_CAP[1] の明るい板。
+# ROAD_PARTS には入れない（既定の分離帯の絵は変えない）。使う描き分けは median_cap_parts() を "parts" に足し、"groups" に group を入れる。
+# 名前は median で始める（select_walls が縁石の帯・ガードレールと同じく 1 本だけ残す）
+MEDIAN_CAP = (0.10, 0.08)  # 縁石の帯からの張り出し・厚み
+_M_MEDIAN_CAP = ("median_cap", (0.80, 0.80, 0.78))
+
+
+def _median_cap_shape(s):
+    o, t = MEDIAN_CAP
+
+    def shape(path, k):
+        u0, u1 = s * (MEDIAN_U - o) * k, s * (MEDIAN_U + MEDIAN_W + o) * k
+        return sweep(path, [(u0, MEDIAN_CURB_H), (u1, MEDIAN_CURB_H), (u1, MEDIAN_CURB_H + t), (u0, MEDIAN_CURB_H + t)][::s])
+    return shape
+
+
+def median_cap_parts(group="median_cap"):
+    """中央分離帯の笠木の部品（左右 1 本ずつ）。属性は縁石の帯（median_curb*）と同じ"""
+    return tuple(Part(f"median_cap{'L' if s < 0 else 'R'}", "bed", "lane", _M_MEDIAN_CAP, _median_cap_shape(s), group, tall=True,
+                      corridor=EXPWY_WALL_U, thick=EXPWY_WALL_W) for s in (-1, 1))
 
 
 def asphalt_skin(tag, lo, hi, spec=None, ramp=(0.35, 0.65), wear_t=1.0):

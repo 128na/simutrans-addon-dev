@@ -26,6 +26,8 @@ LAYOUT_COLORS = {
     "wallL": (0.90, 0.05, 0.05), "wallR": (0.60, 0.00, 0.00), "wall": (0.90, 0.05, 0.05), "endw": (1.00, 0.35, 0.35), "endw_edge": (1.00, 0.35, 0.35),
     # 道路の中央分離帯（road_parts。AMI #118）: 縁石の帯とガードレール
     "median_curbL": (1.00, 0.60, 0.00), "median_curbR": (0.70, 0.40, 0.00), "median_railL": (0.00, 0.90, 0.90), "median_railR": (0.00, 0.55, 0.55),
+    # 中央分離帯の笠木（road_parts の median_cap_parts。AMI #875）
+    "median_capL": (1.00, 0.90, 0.50), "median_capR": (0.80, 0.70, 0.30),
     # 道路の中央分離帯の植栽（road_parts の median_pl_*。AMI #693）: 材質（タグ）ごとに色を分ける
     **{f"median_pl_{_t}{_s}": _c for _t, _c in (("soil", (0.50, 0.30, 0.10)), ("shadow", (0.20, 0.20, 0.20)), ("bark", (0.45, 0.25, 0.05)),
                                                   ("hg_light", (0.50, 1.00, 0.30)), ("hg_mid", (0.20, 0.80, 0.20)), ("hg_dark", (0.00, 0.50, 0.10)),

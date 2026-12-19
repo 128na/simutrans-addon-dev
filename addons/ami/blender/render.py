@@ -879,20 +879,28 @@ for _name, _shape in catalog.ROAD_WALL_CURVED.items():
 # 中央分離帯つきの壁（ami_wall_road_<front|center|back>_divider。#118・#498）: 壁の way-object と同じ作りに、側壁の位置に立つ縁石の帯とガードレール
 # （sheetlib の road_parts の median_*）を足す。分離帯は 1 本だけが残る（select_walls。front・center は奥の側で 4 車線の手前のタイルに重ね、
 # back は手前の側で、輪の内の北東の角に重ねる）
+# 縁石の帯の上に笠木（明るい板。両側へ 0.10 張り出す厚み 0.08。sheetlib の median_cap_parts）を載せる（#875 の精細化のラウンド 1 の 2coping）
 ROAD_DIVIDER_LABEL = "D"  # 描画のアイコンの文字（ゲームのアイコンは icons.py が書き直す）
+ROAD_DIVIDER_CAP = R.median_cap_parts("median_cap")
 for _v, _name in catalog.ROAD_DIVIDERS.items():
     R.ROAD_PROFILES[f"wall_road_{_v}_divider"] = dict(
         R.ROAD_PROFILES[f"wall_road_{_v}"], sheet=f"{_name}_way", prefix=f"{_name}_",
-        groups=R.ROAD_PROFILES[f"wall_road_{_v}"]["groups"] + ("median",), wall_sheet=_name, wall_label=ROAD_DIVIDER_LABEL,
+        groups=R.ROAD_PROFILES[f"wall_road_{_v}"]["groups"] + ("median", "median_cap"), wall_sheet=_name, wall_label=ROAD_DIVIDER_LABEL,
+        parts=R.ROAD_PROFILES[f"wall_road_{_v}"].get("parts", ()) + ROAD_DIVIDER_CAP,
         median_near=_v == "back")  # 奥の側壁の版は、分離帯を手前の側に残す（#498）
 
 # 中央分離帯の植栽つきの壁（ami_wall_road_<front|center|back>_planter。#693）: 分離帯つきの壁と同じ作りで、縁石・ガードレールの代わりに、同じ位置へ
 # 低い生け垣と丸い広葉樹を立てる（sheetlib の road_parts の median_pl_*。group "planter"。影は暗い 1 色）。残し方は分離帯と同じ（select_walls）
+# 生け垣は 3 列（歩道の生け垣の写実の段階 3 と同じ並べ方。房はタイル 1 辺に 28。#875 の精細化のラウンド 1 の 4rows3）。
+# sheetlib の既定の植栽（group "planter"。2 列・25）は使わず、3 列の部品を別の group で足す
 ROAD_PLANTER_LABEL = "緑"
+ROAD_PLANTER_HEDGE = dict(rows=3, period=28)
+ROAD_PLANTER_PARTS = R.planter_parts("planter_rows3", **ROAD_PLANTER_HEDGE)
 for _v, _name in catalog.ROAD_PLANTERS.items():
     R.ROAD_PROFILES[f"wall_road_{_v}_planter"] = dict(
         R.ROAD_PROFILES[f"wall_road_{_v}"], sheet=f"{_name}_way", prefix=f"{_name}_",
-        groups=R.ROAD_PROFILES[f"wall_road_{_v}"]["groups"] + ("planter",), wall_sheet=_name, wall_label=ROAD_PLANTER_LABEL,
+        groups=R.ROAD_PROFILES[f"wall_road_{_v}"]["groups"] + ("planter_rows3",), wall_sheet=_name, wall_label=ROAD_PLANTER_LABEL,
+        parts=R.ROAD_PROFILES[f"wall_road_{_v}"].get("parts", ()) + ROAD_PLANTER_PARTS,
         median_near=_v == "back", rise=40 * R.SCALE)  # 木の高さ（約 30px）と余りまで持ち分を上へ広げる
 
 # 地上の基盤の版（<道路>_base_<版>。2026-11-19 にユーザーが確定）: 通常の版の路面から壁の外を削り、カーブのセルを斜めの形で描いて
@@ -1272,8 +1280,10 @@ for _n, (_v, _k) in catalog.SIDEWALK_TREES.items():
         n, v, *catalog.SIDEWALK_TREE_KINDS[k], crown=SIDEWALK_TREE_CROWN,
         shadow_k=SIDEWALK_TREE_SHADOW_K[catalog.SIDEWALK_TREE_KINDS[k][0]]))(_n, _v, _k)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
+# 電線は歩道の電柱と同じく画面で 1px（#875 の精細化のラウンド 1 の 6thin。後処理は同じ sidewalk_thin_wires）。256 に掛けない理由も歩道の電柱と同じ
+ROAD_POLE_THIN_WIRE = R.SCALE == 1
 for _n, _v in catalog.ROAD_POLES.items():
-    SHEETS[_n] = (lambda n, v: lambda: R.road_pole_sheet(n, v))(_n, _v)
+    SHEETS[_n] = (lambda n, v: lambda: R.road_pole_sheet(n, v, thin_wire=ROAD_POLE_THIN_WIRE))(_n, _v)
 
 # 盛土の way（#123）: 高架の脇の地面に敷く法面の楔（sheetlib の embankment_sheet）。法面はコンクリートの法枠（2026-12-15 に芝から替えた。#675）。
 # 法枠の色・間隔は EMBANKMENT_LATTICE（夏は灰色のブロックと薄い灰色のリブ、雪は雪色のブロックと灰色のリブ）
@@ -1379,8 +1389,10 @@ SHEETS[catalog.RAIL_TURNTABLE] = lambda: R.turntable_sheet(catalog.RAIL_TURNTABL
                                                            skin=TURNTABLE_SKIN)
 
 # 道路標識（#122）: 標識ごとに 1 枚。柱と板を立体で描く（sheetlib の roadsign.py・roadsign3d.py。#692）
+# 図柄（数字・矢印・白い帯・下線）は大きくした版（#875 の精細化のラウンド 1 の 8glyph。字の高さは円の半径の 1.30 倍。ユーザーが #692 の字の大きさを変えてよいとした）
+ROADSIGN_BIG_GLYPH = True
 for _n, _k in catalog.ROADSIGNS.items():
-    SHEETS[_n] = (lambda n, k: lambda: R.roadsign_sheet(R.sheet_path(n + ".png"), k, R.WORK))(_n, _k)
+    SHEETS[_n] = (lambda n, k: lambda: R.roadsign_sheet(R.sheet_path(n + ".png"), k, R.WORK, glyph=ROADSIGN_BIG_GLYPH))(_n, _k)
 
 # 道路の信号機（#824。ADR 0028）: 柱・腕・灯器・歩行者用を立体で描く（sheetlib の roadsign.py・trafficlight3d.py）
 SHEETS[catalog.ROADSIGN_TRAFFIC_LIGHT] = lambda: R.trafficlight_sheet(R.sheet_path(catalog.ROADSIGN_TRAFFIC_LIGHT + ".png"), R.WORK)

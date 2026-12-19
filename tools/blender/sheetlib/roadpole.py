@@ -131,10 +131,11 @@ def _diag_cell(cname, exits, back, variant):
     return path
 
 
-def road_pole_sheet(sheet, variant, label="P", style="road"):
+def road_pole_sheet(sheet, variant, label="P", style="road", thin_wire=False):
     """道路の電柱の way-object のシート（#662）。variant（back・front）は柱を寄せる側。セルの並びは way のシートと同じで、
     分岐の絵と近い斜め（close）は持たない。dat は back の版が奥の絵（backimage。車両より先に描く）、front の版が手前の絵。
-    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）"""
+    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）。
+    thin_wire なら、書いたシートの電線を 1 画素の太さにする（歩道の電柱と同じ後処理 sidewalk.sidewalk_thin_wires。AMI #875）"""
     set_anchor(ROAD_CY)
     cells = {pos: _level_cell(f"{sheet}_{name}", exits, slope, variant) for pos, (name, exits, slope) in _sw._jobs().items()}
     cells.update({pos: _diag_cell(f"{sheet}_{name}", exits, back, variant)
@@ -144,3 +145,5 @@ def road_pole_sheet(sheet, variant, label="P", style="road"):
     cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
     cells[(0, 1)] = cells[(0, 2)]
     make_sheet(cells, 4, 10, os.path.join(_s.SRC, sheet + ".png"))
+    if thin_wire:
+        _sw.sidewalk_thin_wires(os.path.join(_s.SRC, sheet + ".png"))
