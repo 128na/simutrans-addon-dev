@@ -82,6 +82,14 @@ class ScriptToolsTest(unittest.TestCase):
             for t in build.TOOLS:
                 self.assertTrue(os.path.isfile(os.path.join(d, t["name"], "tool.nut")), t["name"])
 
+    def test_auto_way_names_exist_in_dat(self):
+        """自動設置の生成物（バイパス付きの景観を含む）が使う way の名前が、pak の dat にある"""
+        names = dat_names()
+        nut = build.auto_text(0)
+        prefixes = set(re.findall(r'find\("(ami_[a-z0-9_]+)"\)', nut))
+        for n in set(re.findall(r'"(ami_(?:road|mark|rail|pier|stayed|wall)_[a-z0-9_]+)"', nut)) - prefixes:
+            self.assertTrue(n in names, f"自動設置: dat に無い名前 {n}")
+
     def test_auto_includes_bypass(self):
         """自動設置に左折バイパス付きの十字（#918）が入っている"""
         nut = build.auto_text(0)

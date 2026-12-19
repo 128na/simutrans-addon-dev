@@ -4,7 +4,7 @@
     GAME_DIR=<検証用のフォルダ> PORT=<ポート> OUT=<出力のフォルダ> python -X utf8 script_tools/demo_auto_918.py
 
 道路（ラウンドアバウトの輪と腕、左折バイパスの手本 left_turn_diag_sample.nut の道路）だけを敷いて撮り（前）、ami_place_auto で置いてから撮る（後）。
-撮った PNG は OUT/<名前>_before.png・<名前>_after.png。ラベル入りの JPEG（docs/918_auto_place_bypass/auto_place.jpg）は、この PNG を PIL で並べて作った。
+撮った PNG は OUT/<名前>_before.png・<名前>_after.png。ラベル入りの JPEG（docs/918_auto_place_bypass/auto_place.jpg）は、この PNG の中央（ツールバーを除く 704x500）を、前後に並べてラベルを焼き込んで作った（作業の一回きりの合成で、スクリプトには無い）。
 """
 import os
 import sys
