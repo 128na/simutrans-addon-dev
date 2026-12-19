@@ -20,7 +20,8 @@ junction4_c など）と共有する。案を本番に入れるときは、隣�
     zebra:  高速の導流帯の縞（(幅, 間隔, 傾き, 枠の線とのすき間)。傾きは縞の v = 傾き × u の向き。今は 1 = 45°。観点 6）
     bound:  高速の本線との境の太い破線（(1 タイルの本数, 線の割合, 幅)。観点 7）
     closed: 閉じた側の路側線（"bold" 太く / "cover" 線の外の縁まで路面で覆う。観点 8）
-    snow:   雪の絵（雪のセルを持つ種類だけ）の路面（"packed" 圧雪で白っぽい / "wet" 濡れて暗い。観点 10）
+    snow:   雪の絵（雪のセルを持つ種類だけ）の路面（"packed" 圧雪で白っぽい / "wet" 濡れて暗い / "patchy"・"buried" 路面に雪がまだらに残り、
+            白線が所々埋もれる。観点 10）
 """
 import math
 import sys
@@ -44,8 +45,9 @@ _CASES = {
     # 3 塗料の欠け（太い線だけ。1px の路側線・破線は除く。前回 1chip は 1px の線が点々に切れた）
     "chip": {
         # 前回の 1chip（段 0.43・Scale 12）の量は、太い線だけに載せると 4 倍でもほぼ見えなかった（記録）ので、量を上げた 2 段
-        "light": {"chip": (0.47, 30.0)},
-        "heavy": {"chip": (0.51, 40.0)},
+        # 欠けの材質は世界座標のノイズ（_world）。Scale は 1 単位あたり（3 ≈ 2px の粒）
+        "light": {"chip": (0.43, 3.0)},
+        "heavy": {"chip": (0.47, 4.0)},
     },
     # 5 アスファルトの肌（一般道路と高速は材質が別。同じ構造の試しを両方に）
     "skin": {
@@ -72,6 +74,8 @@ _CASES = {
     "snow": {
         "packed": {"snow": "packed"},
         "wet": {"snow": "wet"},
+        "patchy": {"snow": "patchy"},   # 残雪のまだら（3 割）: 線は路面が出た所で見え、雪の所で埋もれる
+        "buried": {"snow": "buried"},   # 雪が多く残る（6 割）: 線の多くが埋もれる
     },
 }
 _NUM = {"arrow": 1, "cross": 2, "chip": 3, "skin": 5, "zebra": 6, "bound": 7, "closed": 8, "snow": 10}
@@ -97,6 +101,20 @@ def _min_width(pts):
         d = max(abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / ln for x, y in pts)
         best = min(best, d)
     return best
+
+
+GRAIN_SCALE = 2.5
+
+
+def _world(mat):
+    """noisy_material のノイズの Vector に世界座標（Geometry の Position）をつなぐ。つながないと、板ごとの外接箱を 0〜1 とする座標になり、
+    粒の大きさが板の大きさで変わる（小さな矢印・縞では 1px 未満の粒が平均されて、板全体がくすむ）。名前の新しい材質にだけ使う"""
+    nt = mat.node_tree
+    noise = next(nd for nd in nt.nodes if nd.bl_idname == "ShaderNodeTexNoise")
+    if not noise.inputs["Vector"].is_linked:
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        nt.links.new(geo.outputs["Position"], noise.inputs["Vector"])
+    return mat
 
 
 def _ramp_colors(mat):
@@ -220,8 +238,8 @@ def apply(cfg, n, R, render):
                     if not chip_mat:
                         top, scale = cfg["chip"]
                         lo, hi = render.MARKING_WORN[0], render.MARKING_WORN[1]
-                        chip_mat.append(R.noisy_material(f"r{n}_marking_chip_thick", (0.30, 0.30, 0.32), hi, scale=scale, rough=0.6,
-                                                         emit=0.35, ramp=(top - 0.03, top)))
+                        chip_mat.append(_world(R.noisy_material(f"r{n}_marking_chip_thick", (0.30, 0.30, 0.32), hi, scale=scale, rough=0.6,
+                                                                emit=0.35, ramp=(top - 0.03, top))))
                     self.polys = thin
                     extra.append(("polys", thick, chip_mat[0]))
             emit0(self, a, mat, voff, pave_mat, snow_mat, *args, **kw)
@@ -240,12 +258,12 @@ def apply(cfg, n, R, render):
 
 
 def _skin_material(kind, base, n, R):
-    """観点 5 の grain: 路面のまだらを粗く（Scale 60 → 22）、2 色の差を 1.6 倍に広げる"""
+    """観点 5 の grain: 路面のまだらを粗く（世界座標で 1 単位あたり GRAIN_SCALE。土台は 10 単位の板で Scale 60 ≈ 1 単位あたり 6）、2 色の差を 1.6 倍に広げる"""
     def make():
         lo, hi = _ramp_colors(base())
         mid = [(a + b) / 2 for a, b in zip(lo, hi)]
         away = lambda c: tuple(max(0.0, m + 1.6 * (x - m)) for x, m in zip(c, mid))
-        return R.noisy_material(f"r{n}_marking_grain_{base().name}", away(lo), away(hi), scale=22.0, rough=0.9, ramp=(0.44, 0.56))
+        return _world(R.noisy_material(f"r{n}_marking_grain_{base().name}", away(lo), away(hi), scale=GRAIN_SCALE, rough=0.9, ramp=(0.44, 0.56)))
     return make
 
 
@@ -278,9 +296,16 @@ def _patches(M, plan, voff, expwy):
     return out
 
 
+SNOW_PATCHY = {"patchy": (0.56, 0.58), "buried": (0.47, 0.49)}   # ノイズの段（上が雪）。patchy は 3 割ほど、buried は 6 割ほどが雪
+
+
 def _snow_material(kind, base, n, R, render):
     """観点 10: 雪の絵の路面。packed は圧雪（路面から雪へ 6 割寄せたまだら）、wet は濡れて暗い路面（0.7 倍・照りを強く）"""
     lo, hi = _ramp_colors(base)
+    if kind in SNOW_PATCHY:   # 残雪のまだら: 黒い路面に、世界座標のまだらで雪が残る（白線は路面の上なので、雪の所では埋もれて見える）
+        snow = render.ROAD_SNOW_RGB
+        a = tuple((x + y) / 2 for x, y in zip(lo, hi))
+        return _world(R.noisy_material(f"r{n}_marking_{kind}_{base.name}", a, snow, scale=0.8, rough=0.9, emit=0.1, ramp=SNOW_PATCHY[kind]))
     if kind == "packed":
         snow = render.ROAD_SNOW_RGB
         mix = lambda c, t: tuple(x + (s - x) * t for x, s in zip(c, snow))
