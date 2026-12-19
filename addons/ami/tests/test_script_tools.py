@@ -54,9 +54,11 @@ class ScriptToolsTest(unittest.TestCase):
     def test_readme_lists_tools(self):
         with open(os.path.join(ADDON, "release", "readme.txt"), encoding="utf-8") as f:
             text = f.read()
+        for name in [t["name"] for t in build.shipped_tools()] + [build.AUTO["name"]]:
+            self.assertIn(name, text, f"readme に {name} が無い")
         for t in build.TOOLS:
-            short = t["name"][len("ami_place_"):]
-            self.assertTrue(t["name"] in text or short in text, f"readme に {t['name']} が無い")
+            if t["name"] not in build.SHIPPED:
+                self.assertNotIn(t["name"] + " ", text, f"配らない {t['name']} が readme にある")
 
     def test_build_writes_tool_folders(self):
         with tempfile.TemporaryDirectory() as d:
@@ -65,9 +67,36 @@ class ScriptToolsTest(unittest.TestCase):
                 build.main()
             finally:
                 sys.argv = old
-            for t in build.TOOLS:
+            self.assertEqual(sorted(os.listdir(d)), sorted([t["name"] for t in build.shipped_tools()] + [build.AUTO["name"]]))
+            for n in os.listdir(d):
                 for f in ("tool.nut", "description.tab"):
-                    self.assertTrue(os.path.isfile(os.path.join(d, t["name"], f)), f"{t['name']}/{f}")
+                    self.assertTrue(os.path.isfile(os.path.join(d, n, f)), f"{n}/{f}")
+
+    def test_build_all_writes_every_single_tool(self):
+        with tempfile.TemporaryDirectory() as d:
+            old, sys.argv = sys.argv, ["build_tools.py", "--out", d, "--all"]
+            try:
+                build.main()
+            finally:
+                sys.argv = old
+            for t in build.TOOLS:
+                self.assertTrue(os.path.isfile(os.path.join(d, t["name"], "tool.nut")), t["name"])
+
+    def test_auto_way_names_exist_in_dat(self):
+        """自動設置の生成物（バイパス付きの景観を含む）が使う way の名前が、pak の dat にある"""
+        names = dat_names()
+        nut = build.auto_text(0)
+        prefixes = set(re.findall(r'find\("(ami_[a-z0-9_]+)"\)', nut))
+        for n in set(re.findall(r'"(ami_(?:road|mark|rail|pier|stayed|wall)_[a-z0-9_]+)"', nut)) - prefixes:
+            if n.endswith("_"):   # 名前の先頭（後ろに向きを足して組む。junction6_cl_ など）
+                continue
+            self.assertTrue(n in names, f"自動設置: dat に無い名前 {n}")
+
+    def test_auto_includes_bypass(self):
+        """自動設置に左折バイパス付きの十字（#918）が入っている"""
+        nut = build.auto_text(0)
+        for n in ("ami_scene_x4bp", "ami_mark_bypass_a", "ami_mark_junction4_in_bp", "x4bps"):
+            self.assertIn(n, nut)
 
 
 if __name__ == "__main__":

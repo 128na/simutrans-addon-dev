@@ -50,6 +50,7 @@ SCALE = R.SCALE  # pak の大きさ（pak128 を 1 とする倍率。sheet_setti
 SRC = os.path.join(_HERE, "..", "src" + R.sheet_settings.SUFFIX)
 CELL = R.CELL
 ICON = 32
+TALL_SIGN_PX = 40 * SCALE  # これより絵が高い標識は「背の高い標識」（is_tall_sign。#893）
 SKIP_DATS = (donor_dat.DONOR_DAT,)
 CFG = icons_config.load(os.environ.get("ICONS_CONFIG", ""))  # None は AMI（#532）
 
@@ -396,9 +397,7 @@ def icon_picture(d, info, dats):
     (d, keys), above = sources[0], sources[1:]
     if info["kind"] == "sign" and "crosswalk" in info["name"]:  # 路面の横断歩道（#162）: 柱も板も無いので、縞の全体を 1/3 に縮める
         return crosswalk_picture(layers(d, keys))
-    if info["kind"] == "sign" and info["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT:  # 信号機（#824）: 縮めると灯が 1 画素になるので、等倍のまま上の側（腕・灯器）を ICON 四方で切る
-        return traffic_light_picture(layers(d, keys))
-    if info["kind"] == "sign":  # 標識の上の側（板と柱の上）を ICON/2 四方で切り、画素のまま 2 倍にする（板の字がつぶれないように）
+    if info["kind"] == "sign":  # 標識の上の側を切る。背の高い標識（信号機など）は等倍、板の標識は画素のまま 2 倍（#893。sign_picture）
         return sign_picture(layers(d, keys))
     if info["kind"] in ("sidewalk", "depot", "yard", "platform", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
@@ -417,21 +416,31 @@ def crosswalk_picture(c):
     return down(out, 3 * SCALE)
 
 
-def traffic_light_picture(c):
-    """絵の上端（腕と灯器）を ICON 四方の上端に付け、横は絵の中央に合わせて、等倍で切る（柱の下の端は切れる）"""
+def top_crop(c, side, zoom):
+    """絵の上端を side 四方の切り取りの上端に付け、横は絵の中央に合わせて切り、画素のまま zoom 倍にする（下の端は切れる）。
+    side は 128 の画素。pak の大きさが 128 の倍数のときは、side × SCALE 四方で切って SCALE 分の 1 に縮めてから zoom 倍にする
+    （#889。縮めないと、256 では絵の左上の 1/4 しか入らない。128 は変わらない）"""
     ys, xs = np.nonzero(c[..., 3] > 0.05)
-    out = np.zeros((ICON, ICON, 4), np.float32)
+    big = side * SCALE
+    out = np.zeros((big, big, 4), np.float32)
     if len(ys):
-        over(out, c, ICON // 2 - (xs.min() + xs.max()) // 2, -ys.min())
-    return out
+        over(out, c, big // 2 - (xs.min() + xs.max()) // 2, -ys.min())
+    if SCALE > 1:
+        out = down(out, SCALE)
+    return out.repeat(zoom, 0).repeat(zoom, 1)
+
+
+def is_tall_sign(c):
+    """背の高い標識か（#893）。絵の高さが TALL_SIGN_PX（板の標識は 33〜35px、信号機は 43px。128 で測った）を超えるもの。
+    板の標識は上端 ICON/2 を 2 倍にすれば板が読めるが、背の高い標識は上端の物（腕・灯器）が小さく、その縮め方だと灯が 1 画素になる（#824）"""
+    ys, _ = np.nonzero(c[..., 3] > 0.05)
+    return len(ys) > 0 and ys.max() - ys.min() + 1 > TALL_SIGN_PX
 
 
 def sign_picture(c):
-    ys, xs = np.nonzero(c[..., 3] > 0.05)
-    out = np.zeros((ICON // 2, ICON // 2, 4), np.float32)
-    if len(ys):
-        over(out, c, ICON // 4 - (xs.min() + xs.max()) // 2, -ys.min())  # 板の上端を絵の上端に付ける（板が 15px あり、下へ 2px 空けると円の下が切れる。#692）
-    return out.repeat(2, 0).repeat(2, 1)
+    if is_tall_sign(c):  # 背の高い標識（信号機。#824）: 等倍のまま上端を ICON 四方で切る（柱の下の端は切れる）
+        return top_crop(c, ICON, 1)
+    return top_crop(c, ICON // 2, 2)  # 板の上端を絵の上端に付ける（板が 15px あり、下へ 2px 空けると円の下が切れる。#692）
 
 
 def put(sheet, r, c, rgba):

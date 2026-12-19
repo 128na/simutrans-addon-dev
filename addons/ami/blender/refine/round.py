@@ -111,6 +111,12 @@ FAMILIES = {
                                     for v in ("single", "back", "center", "front")),
                                   "ami_rail_concrete_bridge", "ami_rail_ladder_bridge"),
                       "module": "round_rail_variants"},
+    # 踏切（#915）: 線路 × 道路の踏切（ami_crossing_road_<道路>）、狭軌 × 道路（ami_crossing_narrow_road_<道路>）、狭軌 × 線路（ami_crossing_narrow_rail）
+    # の 9 枚と、それを引く dat 32 個（src/ の ami_crossing_* の全部。運河の踏切は配らなくなり src/ に無い。#680）。
+    # 踏切は道路のシートを src/ から写す（sheetlib の crossing_sheet）ので、道路のシートは描かない
+    "crossing": {"dats": ("ami_crossing_*",),
+                 "targets": ("ami_crossing_road_*", "ami_crossing_narrow_road_*", "ami_crossing_narrow_rail"),
+                 "module": "round_crossing"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:

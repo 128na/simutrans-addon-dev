@@ -170,6 +170,12 @@ def strip(text):
     for line in text.replace("\r", "").split("\n"):
         line = line.strip()
         if line and not line.startswith("//"):
+            # 行の終わりのコメント（" // …"）も削る（Windows のコマンドラインは 32767 字まで。#918 で自動設置が長くなった）。文字列の中の // は削らない
+            i = line.find(" //")
+            while i >= 0 and line[:i].count('"') % 2 == 1:
+                i = line.find(" //", i + 1)
+            if i >= 0:
+                line = line[:i].rstrip()
             out.append(line)
     return "\n".join(out)
 
@@ -247,7 +253,7 @@ def run_group(nut, names):
 
 def main():
     names = sys.argv[1:] or list(CASES)
-    subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build_tools.py"), "--out", os.path.join(ADDON, "work", "script_tools_v"), "--trim", "0"], check=True)
+    subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build_tools.py"), "--out", os.path.join(ADDON, "work", "script_tools_v"), "--trim", "0", "--all"], check=True)
     groups = {}
     for n in names:
         groups.setdefault(CASES[n]["nut"], []).append(n)

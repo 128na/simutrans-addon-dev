@@ -20,6 +20,7 @@ import hashlib
 import math
 import os
 
+import bpy
 import numpy as np
 from mathutils import Vector
 from sheet_dims import dim
@@ -150,18 +151,111 @@ def _strip(path, u0, u1, z, th, mat, name):
     return mesh_object(name, *sweep(path, [(u0, z - th), (u1, z - th), (u1, z), (u0, z)]), mat)
 
 
-def _deck(track_path, snow, datums, rail):
+def _srgb(x):
+    return x ** (1 / 2.2)
+
+
+def _snow_edge_material(d, s0, s1, off=0.0, steps=6):
+    """除雪した車道の踏板（ゴム）から路肩の雪の踏板へ、線路に沿う位置 |s| が s0 から s1 にかけて色を移す材質（#915）。
+    s は物の座標（頂点の位置）を線路の向き d に射した値から、基準面で動かした分 off を引いた値で、上面も側面も同じ s で同じ色になる。
+    色は画面の明るさ（sRGB に近い 1/2.2 乗）でゴムと雪のあいだを等分した段で置き、段のあいだは線形につなぐ"""
+    name = f"crossing_panel_snow_edge_{d.x:+.0f}{d.y:+.0f}_{s0:.2f}_{s1:.2f}_{off:.4f}"
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    dot = nt.nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    dot.inputs[1].default_value = (d.x, d.y, 0.0)
+    nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Object"], dot.inputs[0])
+    sub = nt.nodes.new("ShaderNodeMath")
+    sub.operation = "SUBTRACT"
+    sub.inputs[1].default_value = off
+    nt.links.new(dot.outputs["Value"], sub.inputs[0])
+    ab = nt.nodes.new("ShaderNodeMath")
+    ab.operation = "ABSOLUTE"
+    nt.links.new(sub.outputs["Value"], ab.inputs[0])
+    rng = nt.nodes.new("ShaderNodeMapRange")
+    rng.clamp = True
+    rng.inputs["From Min"].default_value = s0
+    rng.inputs["From Max"].default_value = s1
+    nt.links.new(ab.outputs["Value"], rng.inputs["Value"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    el = ramp.color_ramp.elements
+    a, b = _M_PANEL[1], _M_PANEL_SNOW[1]
+    for i in range(steps + 1):
+        t = i / steps
+        rgb = [(_srgb(x) * (1 - t) + _srgb(y) * t) ** 2.2 for x, y in zip(a, b)]
+        e = el[i] if i < len(el) else el.new(t)
+        e.position = t
+        e.color = (*rgb, 1)
+    nt.links.new(rng.outputs["Result"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = _M_PANEL[2]
+    return m
+
+
+def _taper_strip(d, pts, z, th, mat, name):
+    """線路の向き d に沿う、厚み th・上面 z の帯。pts は (s, u0, u1) の並び（s の順）で、横の範囲を s ごとに変えられる（間は直線でつなぐ）"""
+    n = Vector((d.y, -d.x, 0.0))  # sweep と同じ横の向き
+    d3 = Vector((d.x, d.y, 0.0))
+    verts, faces = [], []
+    for s, u0, u1 in pts:
+        p = d3 * s
+        verts += [p + n * u0 + Vector((0, 0, z - th)), p + n * u1 + Vector((0, 0, z - th)),
+                  p + n * u1 + Vector((0, 0, z)), p + n * u0 + Vector((0, 0, z))]
+    for i in range(len(pts) - 1):
+        a, b = 4 * i, 4 * (i + 1)
+        faces += [(a + k, a + (k + 1) % 4, b + (k + 1) % 4, b + k) for k in range(4)]
+    last = 4 * (len(pts) - 1)
+    faces += [(3, 2, 1, 0), (last, last + 1, last + 2, last + 3)]
+    return mesh_object(name, verts, faces, mat)
+
+
+def _deck(track_path, snow, datums, rail, flange_w=None, snow_clear=None, snow_edge=None):
     """踏板とレールの頭・溝。rail はレールの頭の横の範囲（経路の中心からの内側・外側）と上面の高さ。
-    踏板の上面はレールの頭と同じ高さ。線路の way のレールと同じ基準面（datums["rail"]）で動かし、タイルの外を切る"""
+    踏板の上面はレールの頭と同じ高さ。線路の way のレールと同じ基準面（datums["rail"]）で動かし、タイルの外を切る。
+    flange_w は溝の幅（None なら FLANGE_W）。snow_clear（None なら無し）を渡すと、雪の絵の踏板を、線路に沿う位置 |s| がこの値までの所
+    （車道）だけ夏のゴムにし、外（路肩）は雪の踏板のままにする（除雪した車道。踏板を線路に沿って 3 本に分けるので、路肩の側面も雪の色）。
+    snow_edge（None なら無し。snow_clear と一緒に渡す）は (s0, s1, g0, g1) で、雪の絵の踏板を 3 本に分けず 1 枚にし、|s| が s0 から s1 にかけて
+    ゴムから雪の踏板の色へ移す（_snow_edge_material。写した道路の雪の絵の、車道の黒から路肩の白へのぼかしに合わせる）。溝は |s| が g0 まで flange_w、
+    g1 から外は FLANGE_W（雪の路肩では溝が雪で埋まり、ラウンド 1 より前の細い線のまま）で、あいだは幅を直線で細める（#915 の欠点 1・2）"""
+    flange_w = FLANGE_W if flange_w is None else flange_w
     top = rail[2]
-    panel = make_material(_M_PANEL_SNOW if snow else _M_PANEL, "crossing_panel")
-    obs = [_strip(track_path, -PANEL_HALF, PANEL_HALF, top, top + 0.3, panel, "crossing_panel")]
+    groove = None  # 溝の幅を s で変えるとき (g0, g1)
+    if snow and snow_clear is not None and snow_edge is not None:
+        d = (track_path[1] - track_path[0]).normalized()
+        move = datum_move(datums["rail"])
+        off = move.to_2d().dot(d) if move is not None else 0.0  # 基準面で動かした分（物の座標の s がずれる）
+        s0, s1, g0, g1 = snow_edge
+        mat = make_material(_M_PANEL_SNOW, "crossing_panel") if _core.LAYOUT else _snow_edge_material(d, s0, s1, off)
+        obs = [_strip(track_path, -PANEL_HALF, PANEL_HALF, top, top + 0.3, mat, "crossing_panel")]
+        groove = (g0, g1)
+    elif snow and snow_clear is not None:
+        d = (track_path[1] - track_path[0]).normalized()
+        s0, s1 = track_path[0].dot(d), track_path[1].dot(d)
+        rubber, snow_m = make_material(_M_PANEL, "crossing_panel"), make_material(_M_PANEL_SNOW, "crossing_panel")
+        obs = [_strip([d * a, d * b], -PANEL_HALF, PANEL_HALF, top, top + 0.3, m, "crossing_panel")
+               for (a, b), m in (((s0, -snow_clear), snow_m), ((-snow_clear, snow_clear), rubber), ((snow_clear, s1), snow_m))]
+    else:
+        panel = make_material(_M_PANEL_SNOW if snow else _M_PANEL, "crossing_panel")
+        obs = [_strip(track_path, -PANEL_HALF, PANEL_HALF, top, top + 0.3, panel, "crossing_panel")]
     for side in (-1, 1):
         head = sorted((side * rail[0], side * rail[1]))
-        flange = sorted((side * (rail[0] - FLANGE_W), side * rail[0]))
+        flange = sorted((side * (rail[0] - flange_w), side * rail[0]))
         obs.append(_strip(track_path, *head, top + 0.002, 0.01, make_material(_M_RAIL_HEAD, "rail_head"), "rail_head"))
-        obs.append(_strip(track_path, *flange, top + 0.002, 0.01, make_material(_M_FLANGE, "crossing_flange"),
-                          "crossing_flange"))
+        if groove is None:
+            obs.append(_strip(track_path, *flange, top + 0.002, 0.01, make_material(_M_FLANGE, "crossing_flange"),
+                              "crossing_flange"))
+            continue
+        d = (track_path[1] - track_path[0]).normalized()
+        sa, sb = track_path[0].dot(d), track_path[1].dot(d)
+        g0, g1 = groove
+        pts = [(s, *sorted((side * (rail[0] - w), side * rail[0])))
+               for s, w in ((sa, FLANGE_W), (-g1, FLANGE_W), (-g0, flange_w), (g0, flange_w), (g1, FLANGE_W), (sb, FLANGE_W))]
+        obs.append(_taper_strip(d, pts, top + 0.002, 0.01, make_material(_M_FLANGE, "crossing_flange"), "crossing_flange"))
     move = datum_move(datums["rail"])
     for ob in obs:
         if move is not None:
@@ -185,8 +279,10 @@ def _boxes_along(p0, d, length, w, n_from, mats, name, seg):
     return obs
 
 
-def _assembly(pos, a, f, closed):
-    """遮断機と警報機 1 基。pos は柱の位置、a は道路の側（遮断かんの向き）、f は向かってくる車の側（標識・灯の面の向き）"""
+def _assembly(pos, a, f, closed, lamp=None):
+    """遮断機と警報機 1 基。pos は柱の位置、a は道路の側（遮断かんの向き）、f は向かってくる車の側（標識・灯の面の向き）。
+    lamp は赤い灯の (大きさ, 柱の中心からの横の距離, 背板の (横, 縦, 厚み), 背板の材質)。None なら LAMP_SIZE・LAMP_GAP・LAMP_PLATE・_M_PLATE"""
+    lamp_size, lamp_gap, lamp_plate, m_plate = lamp if lamp is not None else (LAMP_SIZE, LAMP_GAP, LAMP_PLATE, _M_PLATE)
     yellow, black = make_material(_M_YELLOW, "crossing_yellow"), make_material(_M_BLACK, "crossing_black")
     stripes = (yellow, black)
     p, a, f = Vector((*pos, 0.0)), Vector((*a, 0.0)), Vector((*f, 0.0))
@@ -201,14 +297,14 @@ def _assembly(pos, a, f, closed):
                  + p + Vector((0, 0, SIGN_Z)) for q in rx]
         obs.append(mesh_object("crossing_sign", verts, fc, yellow))
     # 赤い灯: 黒い背板と、その両面（向かってくる側と反対の側）に 2 灯
-    plate = make_material(_M_PLATE, "crossing_plate")
+    plate = make_material(m_plate, "crossing_plate")
     c = p + Vector((0, 0, LAMP_Z))
-    obs.append(mesh_object("crossing_plate", *box(c.x, c.y, c.z, LAMP_PLATE[0], LAMP_PLATE[2], LAMP_PLATE[1], rot=face), plate))
-    lamp = make_material(_M_LAMP_ON if closed else _M_LAMP_OFF, "crossing_lamp")
+    obs.append(mesh_object("crossing_plate", *box(c.x, c.y, c.z, lamp_plate[0], lamp_plate[2], lamp_plate[1], rot=face), plate))
+    lamp_m = make_material(_M_LAMP_ON if closed else _M_LAMP_OFF, "crossing_lamp")
     for side in (-1, 1):
         for face_sgn in (-1, 1):
-            q = c + a * side * LAMP_GAP + f * face_sgn * (LAMP_PLATE[2] / 2 + 0.03)
-            obs.append(mesh_object("crossing_lamp", *box(q.x, q.y, q.z, LAMP_SIZE, LAMP_SIZE, LAMP_SIZE, rot=face), lamp))
+            q = c + a * side * lamp_gap + f * face_sgn * (lamp_plate[2] / 2 + 0.03)
+            obs.append(mesh_object("crossing_lamp", *box(q.x, q.y, q.z, lamp_size, lamp_size, lamp_size, rot=face), lamp_m))
     # 遮断機の箱と遮断かん（閉じると道路の側へ水平、開くと真上）
     g = p + a * GATE_IN
     bx = make_material(_M_BOX, "crossing_box")
@@ -299,12 +395,16 @@ def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb):
     make_sheet(cells, 1, 2, os.path.join(_s.SRC, sheet + ".png"))
 
 
-def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), road_cells=None, road_snow_rows=WAY_SNOW_ROWS):
+def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), road_cells=None, road_snow_rows=WAY_SNOW_ROWS,
+                   flange_w=None, lamp=None, snow_clear=None, snow_edge=None):
     """踏切のシート。road_sheet は道路の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセル（road_cells。
     既定は道路の向き → (行, 列) が ns: (0, 2)・ew: (0, 3)。雪は road_snow_rows 行下）を奥の絵の下地に写す。
     datums は線路の way の基準面（レールと踏板を datums["rail"] で動かし、隣の線路のタイルのレールとつなぐ）。
     rail はレールの頭の横の範囲と上面の高さ (内側, 外側, 上面)。踏板の上面もこの高さにする。線路の way のレールの値を渡す
-    （既定は sheetlib の track_parts の値。アドオンがレールの寸法を変えたら、その値を渡さないと踏板とレールがずれる）"""
+    （既定は sheetlib の track_parts の値。アドオンがレールの寸法を変えたら、その値を渡さないと踏板とレールがずれる）。
+    flange_w（溝の幅）・lamp（赤い灯の大きさと背板。_assembly）・snow_clear（雪の絵の車道を除雪した形。_deck）は、
+    None なら今までの絵（モジュールの定数。寸法の設定 crossing.flange_w も効く）。AMI は精細化のラウンド 1（#915）の値を渡す。
+    snow_edge（snow_clear と一緒に渡す。除雪の端をぼかす形と、溝を路肩で細くする範囲。_deck）も、None なら今までの絵"""
     if len(rail) != 3:
         raise SystemExit(f"[crossing] rail は (内側, 外側, 上面) の 3 つ（#129）: {rail}")
     road_cells = road_cells or {"ns": (0, 2), "ew": (0, 3)}
@@ -325,8 +425,9 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
             base = _erase_center(base, road_dir, STOP_D)
             for closed in (False, True):
                 clear_models()
-                deck = _deck(track_path, snow, datums, rail)
-                parts = [(_assembly(pos, a, f, closed), front) for pos, a, f, front in assemblies]
+                # 足した引数は位置で渡す（_deck を差し替えて (track_path, *args) で受ける使い手がある。pak256 の ami_way_blender.py の trim_deck）
+                deck = _deck(track_path, snow, datums, rail, flange_w, snow_clear, snow_edge)
+                parts = [(_assembly(pos, a, f, closed, lamp), front) for pos, a, f, front in assemblies]
                 all_obs = deck + [ob for obs, _ in parts for ob in obs]
                 tag = f"{sheet}_{'snow_' if snow else ''}{road_dir}_{'closed' if closed else 'open'}"
                 # 停止線は写した道路のセルと同じ位置（ROAD_CY。道路は地面より 1px 下）で描く。後の層に写らないように隠す
