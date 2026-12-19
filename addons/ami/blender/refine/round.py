@@ -100,12 +100,16 @@ FAMILIES = {
                  "targets": ("ami_wall_road_*_divider", "ami_wall_road_*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
                              "ami_sign_speed_*", "ami_sign_stop"), "module": "round_roadside"},
     # 在来線の種類違い（#922）: 弾性まくらぎ直結軌道・ラダー・木まくらぎ・FFU。描くのは 17 物（直結・ラダーは地上とトンネル、木は全部の版、FFU は地上とトンネル）。
-    # 直結・ラダーの基盤・高架・橋と旧描画位置（_old）は描かない（pak には src/ のまま入れる。見本が引く壁・橋脚も同じ）。targets は glob にしない（base などを拾う）
+    # 旧描画位置（_old）は描かない（pak には src/ のまま入れる。見本が引く壁・橋脚も同じ）。targets は glob にしない（_old などを拾う）
     "rail_variants": {"dats": ("ami_rail_concrete", "ami_rail_concrete_*", "ami_rail_ladder", "ami_rail_ladder_*", "ami_rail_wood",
                                "ami_rail_wood_*", "ami_rail_ffu", "ami_rail_ffu_tunnel", "ami_wall_rail_*", "ami_pier_rail", "ami_pier_rail_gate"),
                       "targets": ("ami_rail_concrete", "ami_rail_concrete_tunnel", "ami_rail_ladder", "ami_rail_ladder_tunnel", "ami_rail_wood",
                                   *(f"ami_rail_wood_{x}_{v}" for x in ("base", "elev") for v in ("single", "back", "center", "front")),
-                                  "ami_rail_wood_bridge", "ami_rail_wood_tunnel", "ami_rail_ffu", "ami_rail_ffu_tunnel"),
+                                  "ami_rail_wood_bridge", "ami_rail_wood_tunnel", "ami_rail_ffu", "ami_rail_ffu_tunnel",
+                                  # 選んだ組の段（2026-12-19）で足した: 直結・ラダーの基盤・高架・橋（ユーザーの決め「そろえる」。2a をここにも当てる）
+                                  *(f"ami_rail_{t}_{x}_{v}" for t in ("concrete", "ladder") for x in ("base", "elev")
+                                    for v in ("single", "back", "center", "front")),
+                                  "ami_rail_concrete_bridge", "ami_rail_ladder_bridge"),
                       "module": "round_rail_variants"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")

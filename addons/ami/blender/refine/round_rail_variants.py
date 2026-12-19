@@ -93,15 +93,31 @@ ROUND_SETTINGS = {
     "ffurgb_b": {"sleeper": {"kinds": _FFU, "rgb": ((0.12, 0.085, 0.058), (0.18, 0.13, 0.09))}},
 }
 
+# 選んだ組（2026-12-19、ユーザー「おすすめの組」）: 2=2a、3=3b、4=4a、6=6b、9=9b。1・7・8 は変えない。2a は直結・ラダーの基盤・高架・橋にもそろえる（「そろえる」）。
+# 同じ鍵 sleeper（6b の木と 9b の FFU）は一覧で重ねる。bed（3b。直結だけ）は 2a ののり面の色の元にもなる（apply の bed_edge）
+ROUND_SETTINGS["1"] = {**ROUND_SETTINGS["bededge_a"], **ROUND_SETTINGS["concslp_b"], **ROUND_SETTINGS["ladder_a"],
+                       "sleeper": [ROUND_SETTINGS["woodrgb_b"]["sleeper"], ROUND_SETTINGS["ffurgb_b"]["sleeper"]]}
+_PICKS = ("bededge_a", "concslp_b", "ladder_a", "woodrgb_b", "ffurgb_b")
+assert sum(len(ROUND_SETTINGS[k]) for k in _PICKS) == len(ROUND_SETTINGS["1"]) + 1, "選んだ組の鍵が sleeper のほかにも重なっている"
+
 _SHEETS = {"concrete": "ami_rail_concrete", "ladder": "ami_rail_ladder", "ffu": "ami_rail_ffu", "wood": "ami_rail_wood"}
 
 
 def _kind_of(sheet):
-    """描き分けのシートの名前 → 種類（対象外は None）。木は基盤・高架・橋の版も含める。直結・ラダーは way の版だけ（トンネルは way の描き分けで描く）"""
+    """描き分けのシートの名前 → 種類（対象外は None）。基盤・高架・橋の版も含める（トンネルは way の描き分けで描く）。旧描画位置（_old）は含めない。
+    ラウンド 1 の案の段（2026-12-19）は直結・ラダーの基盤・高架・橋を描かなかった（描いたシートだけが変わる）。選んだ組の段で、ユーザーの決め
+    「そろえる」に合わせて描く対象に足した"""
+    if "_old" in sheet:
+        return None
     for kind, name in _SHEETS.items():
-        if sheet == name or (kind == "wood" and sheet.startswith(name + "_")):
+        if sheet == name or sheet.startswith(name + "_"):
             return kind
     return None
+
+
+def _walled(sheet):
+    """壁のある版（基盤・高架・橋）か。行き止まりの道床は端の壁の内側の面で止める（render.py の _EDGE_BED）"""
+    return any(f"_{x}" in sheet for x in ("base_", "elev_", "bridge"))
 
 
 def _noise(name, lo, hi, scale, ramp=None):
@@ -150,8 +166,11 @@ def apply(cfg, n, R, render):
         snow_bed = snow.get("ballast", render._snow_bed)
 
         def on(key):
-            c = cfg.get(key)
-            return c if c is not None and kind in c.get("kinds", (kind,)) else None
+            """設定の鍵 key のうち、この種類に効くもの。選んだ組で同じ鍵を種類ごとに重ねるときは、値を一覧にする（観点 6b と 9b の sleeper）"""
+            for c in (lambda v: v if isinstance(v, list) else [v])(cfg.get(key)):
+                if c is not None and kind in c.get("kinds", (kind,)):
+                    return c
+            return None
 
         c = on("bed")
         if c:
@@ -161,12 +180,17 @@ def apply(cfg, n, R, render):
         if c:
             # 道床（断面は底 ±1.9・肩 ±1.45 の台形）を、上面の長方形と左右ののり面の三角に分け、のり面だけを暗い材質にする。外形は同じ。
             # 雪の絵は、のり面も道床の雪（snow_skin の ballast と同じ）
+            # 壁のある版（基盤・高架・橋）は、行き止まりの道床を端の壁の内側の面で止める（render.py の _EDGE_BED と同じ beyond）。
+            # のり面の色・粒は、同じ組の道床の材質（観点 1・2b・3b の bed）があればそれに暗さを掛ける（組んだ版で、のり面と上面の色をそろえる）
             top, us, ub = render.EMBED_TOP - 0.001, render.CONC_BED_HALF, render._BALLAST_BOTTOM
-            rep["ballast"] = dataclasses.replace(rep["ballast"], shape=R.bed_to_edge([(-us, 0.0), (us, 0.0), (us, top), (-us, top)]))
-            slopes = [R.bed_to_edge([(s * us, 0.0), (s * ub, 0.0), (s * us, top)][::s]) for s in (1, -1)]
-            parts.append(R.Part("rv_bed_slope", "bed", "bed", ("rv_bed_slope", _scale(render.CONC_BED_RGB[0], c["dark"])),
+            beyond = render._stop_at_end_wall(render._DATUMS["bed"]) if _walled(str(prof.get("sheet", ""))) else 0.5
+            rep["ballast"] = dataclasses.replace(rep["ballast"], shape=R.bed_to_edge([(-us, 0.0), (us, 0.0), (us, top), (-us, top)], beyond))
+            slopes = [R.bed_to_edge([(s * us, 0.0), (s * ub, 0.0), (s * us, top)][::s], beyond) for s in (1, -1)]
+            bed = on("bed")
+            lo_hi, grain = (bed["rgb"], bed["grain"]) if bed else (render.CONC_BED_RGB, render.CONC_BED_GRAIN)
+            parts.append(R.Part("rv_bed_slope", "bed", "bed", ("rv_bed_slope", _scale(lo_hi[0], c["dark"])),
                                 lambda path, k, f=slopes: _merge(R, [sh(path, k) for sh in f])))
-            skin["rv_bed_slope"] = _noise(f"rv_bed_slope_{n}", *(_scale(x, c["dark"]) for x in render.CONC_BED_RGB), render.CONC_BED_GRAIN)
+            skin["rv_bed_slope"] = _noise(f"rv_bed_slope_{kind}_{n}", *(_scale(x, c["dark"]) for x in lo_hi), grain)
             snow["rv_bed_slope"] = snow_bed
             # 分岐の絵では、bed_fills の名前の部品（道床）だけが走行面の経路で作られる（sheetlib の track_sheet の on_bed）。のり面も同じ経路で作るよう
             # bed_fills に入れる（入れないと、T字の経路の斜めの延長に沿って、のり面が輪郭の外へ三角に伸びた）。すき間埋めの板は、中心の幅 0.1 の
