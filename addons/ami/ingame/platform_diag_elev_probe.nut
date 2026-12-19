@@ -1,9 +1,8 @@
 // 線路用ホーム（ami_rail_platform）を、高架（壁・架線・橋脚つき・二段の坂）と、斜めの階段の途中の坂のタイルに建てる試し（#907）。見本ではなく、調べるだけの nut（catalog に入れない）。
-// 区画: P1 高架の壁・架線つきの壁 + 橋脚、P2 高架の壁つきの斜め、P3 地上の斜めの階段の途中の坂のタイル（x=22 坂が先・x=34 北から・x=46 南から）、P4 高架の二段の坂。
+// 区画: P1 高架の壁・架線つきの壁 + 橋脚、P2 高架の壁つきの斜め、P3 地上の斜めの階段の途中の坂のタイル（x=22 坂が先・x=34 北から・x=46 南から）、P4 高架の二段の坂、P5 壁なしの高架の南北・東西、P6 高架の一段の坂、P7 曲がりが坂のタイルに載るか、P8 高架の斜めの階段が坂のタイルを通る。
 // 使い方: PAK=dist/ami.pak で game.sh に流す。降雪側は OX=532。[info] に建った結果が出る。撮る場所は記録 docs/records/2026-12-19_ami-platform-diag-elev.md の表。
 local OX = 20;
-// 降雪側（x>=512）の台地の高さ（game.sh の OX の差し替えが要る。gp() は地面の高さを直に読むので使わない）
-function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }  // game.sh の OX の差し替えが要求する。使わない
 local ox = OX, oy = 100;
 local pl = player_x(0);
 local infos = "";
@@ -63,4 +62,21 @@ way("P4", gp(60, 25), gp(60, 38), elev);
 way("P4 b", gp(61, 25), gp(61, 38), elev);
 foreach (y in [29, 30, 31, 32, 33, 34]) { build("P4 x60", 60, y, 2); }
 foreach (y in [30, 31, 32, 33]) { build("P4 x61", 61, y, 2); }
+// ---- P5 壁なしの高架の南北 (x=8)・東西 (y=14)
+way("P5", gp(8, 0), gp(8, 10), elev); build("P5 ns", 8, 5, 2);
+way("P5", gp(0, 14), gp(10, 14), elev); build("P5 ew", 3, 14, 2); build("P5 ew", 4, 14, 2);
+// ---- P6 高架の一段の坂: 台（y=31,32 を 1 段上げ）、y=30 を 4、y=33 を 36。南北の高架 x=70
+for (local x = 70; x <= 72; x++) { foreach (y in [31, 32]) raise(x, y); set_s(x, 30, 4); set_s(x, 33, 36); }
+way("P6", gp(70, 25), gp(70, 38), elev);
+foreach (y in [29, 30, 31, 32, 33, 34]) build("P6 x70", 70, y, 2);
+// ---- P7 曲がりが坂のタイルの上に載るか: slope 4 の行 (y=1) の上を階段が通る。get_way_dirs（北=1・東=2・南=4・西=8）で、敷かれた向きを見る
+for (local x = 80; x <= 84; x++) { raise(x, 2); set_s(x, 1, 4); }
+local p7 = [[80, 0], [80, 1], [81, 1], [81, 2], [82, 2]];
+for (local i = 0; i + 1 < p7.len(); i++) way("P7", gp(p7[i][0], p7[i][1]), gp(p7[i + 1][0], p7[i + 1][1]), rail);
+foreach (t in p7) infos += "[info] P7 (" + t[0] + "," + t[1] + ") slope=" + square_x(ox + t[0], oy + t[1]).get_ground_tile().get_slope() + " dirs=" + (square_x(ox + t[0], oy + t[1]).get_ground_tile().has_way(wt_rail) ? square_x(ox + t[0], oy + t[1]).get_ground_tile().get_way_dirs(wt_rail) : -1) + "\n";
+// ---- P8 高架の斜めの階段が台の縁の坂のタイルを通る（P3 の高架版）
+for (local x = 90; x <= 98; x++) { for (local y = 4; y <= 9; y++) raise(x, y); set_s(x, 3, 4); }
+local p8 = [[90, 0], [90, 1], [91, 1], [91, 2], [92, 2], [92, 3], [92, 4], [93, 4], [93, 5], [94, 5]];
+for (local i = 0; i + 1 < p8.len(); i++) way("P8", gp(p8[i][0], p8[i][1]), gp(p8[i + 1][0], p8[i + 1][1]), elev);
+foreach (i, t in p8) if (i >= 1) build("P8 #" + i, t[0], t[1], 2);
 return "ok\n" + infos;

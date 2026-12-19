@@ -6,7 +6,7 @@
 
 ## 分かったこと（事実）
 
-測った場所: OTRP `OTRP-KUTAv6`（`origin/OTRP-KUTAv6` の `simtool.cc`・`bauer/hausbauer.cc`・`bauer/wegbauer.cc` を読んだ）、実行ファイル `sim-WinGDI64-OTRPv64.exe`、地図 `flat_1024_left_3.sve`（温暖は x=20〜、降雪は x=532〜の台地）、pak は `dist/ami.pak`（`origin/main` から切ったこの作業ツリーで `pack/build.py` を流して組んだ）。試しの nut は `addons/ami/ingame/platform_diag_elev_probe.nut`（区画 P1〜P4。`[info]` に建った結果が出る）。
+測った場所: OTRP `OTRP-KUTAv6`（fork の `f20199816` の `simtool.cc`・`bauer/hausbauer.cc`・`bauer/wegbauer.cc` を読んだ。行番号はこの版）、実行ファイル `sim-WinGDI64-OTRPv64.exe`、地図 `flat_1024_left_3.sve`（温暖は x=20〜、降雪は x=532〜の台地）、pak は `dist/ami.pak`（`origin/main` から切ったこの作業ツリーで `pack/build.py` を流して組んだ）。試しの nut は `addons/ami/ingame/platform_diag_elev_probe.nut`（区画 P1〜P8。`[info]` に建った結果が出る。再び撮るために残した）。
 
 ### 1. 建つ所（温暖・雪とも `[info]` が全部 built）
 
@@ -21,9 +21,8 @@
 
 ### 2. 本体が敷かせない所（斜めの坂）
 
-- 坂のタイルに曲がり（斜めの階段の角）の way は載らない。`bauer/wegbauer.cc` の `check_slope`（440〜458 行）は、坂のタイルへ出入りする向きを坂の軸と同じ向きに限る（`ribi_t::doubles(ribi_type(weg_hang)) != ribi_t::doubles(ribi_type(zv))` なら false）。933〜970 行も、坂の way の向きが直線か 0 でなければ断る。
-- 試し（slope 4 の行の上を階段が通る形）では、坂のタイルの way の向きが北だけ・南だけに切られ（`get_way_dirs` が 1 と 4）、階段はつながらなかった。
-- ホームを建てる側の `tool_station_aux`（`simtool.cc`）は、坂のタイルで向きが直線でないとき坂の向きを使う（5668 行付近）。曲がりの載る坂は敷けないので、この枝は行き止まりの坂のタイルだけに効く。
+- 坂のタイルに曲がり（斜めの階段の角）の way は載らない。`bauer/wegbauer.cc` の `check_slope`（440〜458 行）は、坂のタイルへ出入りする向きを坂の軸と同じ向きに限る（`ribi_t::doubles(ribi_type(weg_hang)) != ribi_t::doubles(ribi_type(zv))` なら false）。- 試し（nut の P7。slope 4 の行の上を階段が通る形）では、坂のタイルの way の向きが北だけ・南だけに切られ（`get_way_dirs` が 1 と 4）、階段はつながらなかった。
+- ホームを建てる側の `tool_station_aux`（`simtool.cc`）は、坂のタイルで向きが直線でないとき坂の向きを使う（5668 行付近）。この枝に入るのは、どこともつながらない（ribi が 0 の）坂のタイルと曲がりだけで、曲がりは坂に敷けない。
 - なので「斜めの坂」という配置の群は無い。新しい番号（112 を超える配置）は要らない。
 
 ### 3. 絵（Opus のサブエージェントの判断。画像は `addons/ami/docs/907_platform/`）
@@ -37,7 +36,7 @@
   1. 坂のタイルのホームが、斜めのタイルのホームと線路の反対の岸に出る（斜めは東、坂のタイルは西）。1 本のホームにつながらない。
   2. 斜めのタイルの坂の側の端と、坂のタイルの端が、スロープなしの切り口で終わる。
   3. 建てる順で坂のタイルの端が違う（坂が先: 両端スロープなし。北から: 南の端だけスロープ。南から: 北の端だけスロープ）。斜めのタイルは順に依らず同じ。
-  - 本体は、坂のタイルを建てるとき隣のホームの端のビットを斜めの決まりで書き換え（`hausbauer.cc` の `calc_diagonal_station_layout` は layout 16 以上の隣をすべて斜めとして扱う）、側（ビット 3）も隣の値を引き継ぐだけ。AMI の斜めのビット 3 = 0 は右岸（platform.md の「手前・奥の割り振り」）、平地・坂のビット 3 = 0 は奥の側（南北は西）なので、両方の決まりが同じビットで食い違うと**読んだ**（推測。AMI の dat の側のビットの意味は platform.md から、本体の側は上のソースの読みで、両者のビットの値の突き合わせは撮った絵の見え方からだけ）。
+  - 本体の読み（推測の材料）: 坂のタイルを先に斜めの隣へ建てるときは `build_station_on_slope_way`（`hausbauer.cc`）が、隣の斜めの端のビットを `layoutbase>=16` の枝で書き換える。坂のタイルが先で斜めが後のときは、`calc_diagonal_station_layout` が layout 16 以上の隣（48 以上の坂も）を斜めとして扱い、ビット 3 を引き継ぐ。建てる順で通る関数が違うことが、端の形の違いの理由かもしれない。AMI の斜めのビット 3 = 0 は右岸（platform.md の「手前・奥の割り振り」）、平地・坂のビット 3 = 0 は奥の側（南北は西）なので、両方の決まりが同じビットで食い違うと**読んだ**（推測。AMI の dat の側のビットの意味は platform.md から、本体の側は上のソースの読みで、両者のビットの値の突き合わせは撮った絵の見え方からだけ）。
 
 ## 推測・未確認事項
 
@@ -47,5 +46,6 @@
 
 ## 結果どうしたか
 
+- 起票案は進捗管理へ渡した（起票はまだ）。
 - コードと絵は変えない（配置は 112 で足りる）。試しの nut `ingame/platform_diag_elev_probe.nut`、画像、この記録、`docs/objects/platform.md` と `docs/reference/way-addon.md` の追記を PR にした。
-- 起票案（進捗管理へ）: ①斜めと坂のタイルの隣り合わせの側・端の不具合（本体と AMI のどちらで合わせるか）、②高架の壁がホームを隠す件。
+- 起票案の中身は PR の本文と進捗管理への報告に書いた（この記録には番号を後から足さない）。
