@@ -178,9 +178,11 @@ MARKING_BP_CROSS_L = 2.0     # 島への横断歩道の、車線に沿う長さ�
 MARKING_BP_CROSS_STEP = 0.7  # 縞の周期（車線を横切る向き。腕の横断歩道の 1.0 の DIAG_EDGE 倍）
 MARKING_BP_SEAM = 0.12      # 斜めのマスの絵を、タイルの辺の外へ出す長さ（隣のマスとの継ぎ目に 1px の隙間が出たので塞ぐ）
 MARKING_BP_SNOW_OFF = SNOW_LAYERS[-1][1] - EDGE_LINE   # 口のマスの雪の絵: 腕の路側線の外の雪の始まり（下の道路の路肩の積もった雪と同じ 0.35 外）
-MARKING_BP_SNOW_KEEP = 1.5   # 口のマスの雪の絵: 交差点の側の路側線のぼかしを、V 字の先からこれだけ離して始める（ぼかしの広がり 1.25 がバイパスの車線にかからない）
 MARKING_BP_ISLE_Z = (0.0, SIDEWALK_H)                        # 島の縁石の板（歩道と同じ高さ）
 MARKING_BP_PAVING_Z = (SIDEWALK_H, SIDEWALK_H + 0.02)        # 島の敷石
+# 雪の絵の島と外の歩道（#902）: 口のマスの平らな雪（snow_flats）と同じ高さの雪の板 1 枚にする。歩道の高さのままだと、雪の材質の縁石の
+# 切り口・側面が、口のマスや下の道路の平らな雪との境で細い灰色の線に見えた
+MARKING_BP_ISLE_SNOW_Z = MARKING_SNOW_Z
 # 色の舗装の走行跡（#331。精細化のラウンド 1 の 1wp）: 色の帯の上の、車輪の通る所だけ色が褪せた帯。下の一般道路の走行跡（road_parts の
 # WEAR_LAYERS の 2 段目）と同じ所を通し、色の帯の範囲（MARKING_COLOR_IN〜MARKING_PAVE_IN）で切る。材質は marking_sheet の wear（無ければ描かない）
 MARKING_COLOR_WEAR = WEAR_LAYERS[1][0]
@@ -294,6 +296,7 @@ class _Plan:
         self.isles = []      # 左折バイパスの島（#851）の縁石の板（歩道の高さ）。emit の walk の 1 つ目の材質
         self.isle_tops = []  # その上の敷石（縁石の幅だけ内）。walk の 2 つ目の材質
         self.snow_flats = []  # 縁のぼかしを付けない雪の板（左折バイパスの口の路肩。#851。雪の絵だけ）
+        self.snow_fades = []  # 片側だけのぼかし（左折バイパスの口の路肩。#902）: ぼかしの幅 d → (u, v) の凸の多角形 を返す関数。emit が段ごとに呼ぶ
 
     def accent(self, u0, u1, v0, v1):
         """色の板（長方形。赤の縞など。marking_sheet の accent の材質）"""
@@ -441,8 +444,11 @@ class _Plan:
             layers.append(("marking_wall", self.walls + self.walls_ext, wall, (0.0, EXPWY_WALL_H)))
         if self.isles:   # 左折バイパスの島（#851）: 歩道と同じ縁石と敷石
             curb_m, paving_m = walk or (make_material(_M_CURB), make_material(_M_PAVING))
-            layers.append(("marking_bp_curb", self.isles, curb_m, MARKING_BP_ISLE_Z))
-            layers.append(("marking_bp_paving", self.isle_tops, paving_m, MARKING_BP_PAVING_Z))
+            if snow_mat is not None:   # 雪の絵は、口のマスの平らな雪と同じ高さの雪の板だけ（#902）
+                layers.append(("marking_bp_curb", self.isles, curb_m, MARKING_BP_ISLE_SNOW_Z))
+            else:
+                layers.append(("marking_bp_curb", self.isles, curb_m, MARKING_BP_ISLE_Z))
+                layers.append(("marking_bp_paving", self.isle_tops, paving_m, MARKING_BP_PAVING_Z))
         if accent_mat is not None and self.accents:
             layers.append(("marking_accent", self.accents, accent_mat, MARKING_ACCENT_Z))
         if wear_mat is not None and self.wears:
@@ -461,6 +467,12 @@ class _Plan:
             layers.append(("marking_snow", self.snows, snow_mat, MARKING_SNOW_Z))
         if snow_mat is not None and self.snow_flats:
             layers.append(("marking_snow_flat", self.snow_flats, snow_mat, MARKING_SNOW_Z))
+        if snow_mat is not None and slush and self.snow_fades:
+            # 片側だけのぼかし（#902）: 段の位置と色は下の道路の路肩の雪（SNOW_LAYERS）と同じ。端は丸めない（_grow_round の丸い端が残った）
+            sb = SNOW_LAYERS[-1][1]
+            for i, (_, h, _, _, _) in enumerate(SNOW_LAYERS[:-1]):
+                zt = MARKING_SNOW_Z[1] - MARKING_SLUSH_DZ * (len(SNOW_LAYERS) - 1 - i)
+                layers.append((f"marking_fade{i}_", [f(sb - h) for f in self.snow_fades], slush[(0, 2, 3)[i]][1], (MARKING_SNOW_Z[0], zt)))
         if snow_mat is not None and self.shoulders:
             # 下の道路の路肩の雪（road_parts の SNOW_LAYERS）と同じ段: 積もった雪の内の辺から、ぼかしの各段を内へ広げる
             sb = SNOW_LAYERS[-1][1]
@@ -601,14 +613,14 @@ def _arm4_mouth(plan, mouth, snow=False):
     v0, v1 = sorted((mouth * (ok - MARKING_PAVE_GAP), mouth * oe))
     plan.pave(-h, h, v0, v1)
     if snow:
-        _arm4_mouth_snow(plan, mouth, us, ug)
+        _arm4_mouth_snow(plan, mouth, us)
 
 
-def _arm4_mouth_snow(plan, mouth, us, ug):
+def _arm4_mouth_snow(plan, mouth, us):
     """口のマスの雪の絵の路肩（#851）。路面の板が下の道路の路肩の雪を覆うので、ここで描く。腕の路側線の外は、下の道路の路肩の雪
     （SNOW_LAYERS）と同じ位置（線の外 MARKING_BP_SNOW_OFF）から積もらせ、線の内へ同じ段のぼかしを付ける（隣のマスの道路の路肩とつながる）。
     バイパスの車線の白線の外は、斜めのマスの島・歩道の縁石の位置（MARKING_BP_CURB_GAP）から、ぼかし無しで積もらせる（斜めのマスの雪の島・歩道とつながる）。
-    us・ug は _arm4_mouth の弧の始まりと V 字の先の u"""
+    us は _arm4_mouth の弧の始まりの u"""
     h, ok, oe = MARKING_HALF, MARKING_W4_EDGE, 2 * MARKING_HALF
     V = lambda u, o: (u, mouth * o)
     lo, far = MARKING_BP_SNOW_OFF, oe + 1.0
@@ -621,12 +633,13 @@ def _arm4_mouth_snow(plan, mouth, us, ug):
     # 交差点の側: 腕の路側線の外と、車線の内の白線の外（縁石の位置）のあいだの三角
     wc = MARKING_BP_W_IN - MARKING_BP_CURB_GAP
     plan.snow_flats.append([V(_bp_lane_u(ok + lo, wc), ok + lo), V(h + 1.0, ok + lo), V(h + 1.0, far), V(_bp_lane_u(far, wc), far)])
-    # 腕の路側線に沿うぼかし: 細い雪の板を snows に置き、emit が下の道路の路肩と同じ段で内へ広げる（外へ広がる分は上の雪の板の下に隠れる）。
-    # 交差点の側は、ぼかしがバイパスの車線へかからないよう、V 字の先から MARKING_BP_SNOW_KEEP だけ離して始める
-    t = 0.05
-    plan.snow_poly([V(-h - 1.0, ok + lo), V(us, ok + lo), V(us, ok + lo + t), V(-h - 1.0, ok + lo + t)])
-    u0 = ug + MARKING_BP_SNOW_KEEP
-    plan.snow_poly([V(u0, ok + lo), V(h + 1.0, ok + lo), V(h + 1.0, ok + lo + t), V(u0, ok + lo + t)])
+    # 腕の路側線に沿うぼかし（#902）: 雪の縁（ok + lo）から内へ幅 d の帯を、emit が下の道路の路肩と同じ段で重ねる。端は丸めない
+    # （丸い端が、弧の始まりの先と V 字の先に小さな灰色の丸として残った）。
+    # 遠い側は、弧の始まり us で 45° に削いで終える（外の段ほど手前で終わり、弧の内へはみ出さない）
+    o = ok + lo
+    plan.snow_fades.append(lambda d: [V(-h - 1.0, o - d), V(us - d, o - d), V(us, o), V(-h - 1.0, o)])
+    # 交差点の側は、島の縁石の位置（wc）の線（バイパスの車線と平行）で切って始める。ぼかしがバイパスの車線へかからない
+    plan.snow_fades.append(lambda d: [V(_bp_lane_u(o - d, wc), o - d), V(h + 1.0, o - d), V(h + 1.0, o), V(_bp_lane_u(o, wc), o)])
 
 
 def _bp_half(w, below):
