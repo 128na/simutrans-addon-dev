@@ -56,6 +56,13 @@ class MarkingHintTest(unittest.TestCase):
         self.assertIn("image[ns][0]=ami_mark_x.3.0,", text)
         self.assertIn("image[ns][1]=ami_mark_x.7.0,", text)
 
+    def test_junction6_in_out_snow_rows_use_summer_cells(self):
+        # junction6_in・out は雪の絵を別に持たない（#916）。雪の [1] は夏と同じセルを指す
+        for kind in ("junction6_in", "junction6_out"):
+            text = ami_dat.marking_dat_text("ami_mark_x", kind)
+            self.assertIn("image[ns][1]=ami_mark_x.3.0,", text)
+            self.assertIn("image[s][1]=ami_mark_x.0.5,", text)
+
     def test_elevated_ramp_front_pictures(self):
         """高架版のランプの表示は、手前の絵（#706。ランプ側の側壁）を奥の絵の 4 行下に持つ。雪の行は 8 行下"""
         for name in catalog.MARKINGS_ELEV:
