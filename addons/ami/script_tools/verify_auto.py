@@ -145,7 +145,8 @@ def main():
                 dx, dy = base[0] - click[0], base[1] - click[1]
                 lay = run_lines(tiles, dx, dy)
                 keys = 1 if n == "x4s" else 0
-                code = lay + v.strip(auto) + "\n" + DUMP_M + (f"local r = work(player_x(0), coord3d({tgt[0] + dx}, {tgt[1] + dy}, 0), {keys});\n"
+                v.mcp(lay + "return 0;")   # 敷くのと置くのを分ける（1 回のコマンドラインは 32767 字まで）
+                code = v.strip(auto) + "\n" + DUMP_M + (f"local r = work(player_x(0), coord3d({tgt[0] + dx}, {tgt[1] + dy}, 0), {keys});\n"
                        f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_m({base[0] - R}, {base[1] - R}, {2 * R + 1}, {2 * R + 1});")
                 head, _, got = v.mcp(code).partition("\n")
                 same = head == "ok" and strip_lane(got, lane_tiles(want) - lane_tiles(got)) == strip_lane(want, lane_tiles(want) - lane_tiles(got))

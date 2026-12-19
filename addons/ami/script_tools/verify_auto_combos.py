@@ -1,0 +1,147 @@
+"""ami_place_auto の組み合わせ（#918）を、ゲームで確かめる。
+
+使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
+    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_auto_combos.py
+
+1. ラウンドアバウトの腕 0〜4 本（東・西・北・南の有無 16 通り）。期待は、手本 ingame/scenic_sample.nut の区画 RA・RC の敷き方（輪を辺ごとに、腕のある辺だけ外へ
+   道路と表示を引く）をそのまま写して敷いた表示。同じ形の道路だけを別の場所に敷き、輪の角をクリックして、置いた表示（名前・つながる向き）を比べる。
+2. 左折バイパス（#851）の 4 つの角それぞれの「なし・k=1・k=2」の組み合わせ（下の COMBOS）。期待は、手本 ingame/left_turn_diag_sample.nut の区画の並び
+   （PLOTS）を組み合わせごとに置き換えて敷いた表示。道路（階段を含む）だけを別の場所に敷き、十字の中心の北西をクリックして比べる。
+終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
+"""
+import itertools
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import verify as v  # noqa: E402
+import verify_auto_bp as bp  # noqa: E402
+
+ADDON = v.ADDON
+G = "ami_road_general"
+RA_REF, RA_NEW = (60, 60), (60, 400)     # ラウンドアバウトの期待・道路だけの置き場（4x4 の格子。間隔 20）
+BP_REF = (20, 20)                          # 手本の原点（left_turn_diag_sample.nut）
+BP_NEW = (60, 560)
+# 角: 0 南西・1 北西・2 北東・3 南東。値: 0 なし・1 k=1・2 k=2
+COMBOS = [(1, 0, 0, 0), (0, 2, 0, 0), (0, 0, 1, 0), (0, 0, 0, 2), (1, 2, 0, 0), (2, 1, 0, 0), (1, 0, 2, 0), (0, 1, 0, 2),
+          (1, 2, 1, 0), (2, 1, 2, 0), (2, 0, 2, 1), (1, 1, 2, 2), (2, 1, 1, 2), (0, 2, 2, 0), (1, 2, 2, 1), (2, 2, 2, 0), (0, 0, 0, 0)]
+DIRS = [(1, 0), (-1, 0), (0, -1), (0, 1)]    # 東・西・北・南
+DUMP_M = '''function ami_dump_m(x0, y0, w, h) {
+local s = "";
+for (local y = 0; y < h; y++) for (local x = 0; x < w; x++) {
+local t = square_x(x0 + x, y0 + y).get_ground_tile();
+local m = t.get_way(wt_rail);
+if (m != null) s += x + "," + y + " " + m.get_desc().get_name() + "/" + m.get_dirs() + "\\n";
+}
+return s;
+}
+'''
+HEAD = ('function bw(n, x0, y0, x1, y1) { command_x.build_way(player_x(0), coord3d(x0, y0, 0), coord3d(x1, y1, 0), way_desc_x(n), true); }\n'
+        'local G = "ami_road_general", RA = "ami_mark_roundabout", RB = "ami_mark_roundabout_b";\n'
+        'function ring(cx, cy, marks) {\n'
+        '  bw(G, cx - 1, cy - 1, cx + 1, cy - 1); bw(G, cx + 1, cy - 1, cx + 1, cy + 1); bw(G, cx + 1, cy + 1, cx - 1, cy + 1); bw(G, cx - 1, cy + 1, cx - 1, cy - 1);\n'
+        '  if (!marks) return;\n'
+        '  bw(RA, cx - 1, cy + 1, cx - 1, cy - 1); bw(RA, cx - 1, cy - 1, cx + 1, cy - 1); bw(RB, cx + 1, cy - 1, cx + 1, cy + 1); bw(RB, cx + 1, cy + 1, cx - 1, cy + 1);\n'
+        '}\n'
+        'function arms(cx, cy, a, marks) {\n'
+        '  local d = [[1, 0], [-1, 0], [0, -1], [0, 1]];\n'
+        '  for (local i = 0; i < 4; i++) if (a[i]) {\n'
+        '    bw(G, cx + d[i][0], cy + d[i][1], cx + 5 * d[i][0], cy + 5 * d[i][1]);\n'
+        '    if (marks) bw(RA, cx + d[i][0], cy + d[i][1], cx + 2 * d[i][0], cy + 2 * d[i][1]);\n'
+        '  }\n'
+        '  if (marks) bw(RA, cx, cy, cx, cy);\n'
+        '}\n')
+
+
+def marks(dump):
+    return {pos: m for pos, (r, m) in v.parse(dump).items() if m != "-" and not m.startswith("ami_mark_lane")}
+
+
+def ra_pos(base, i):
+    return base[0] + 20 * (i % 4) + 7, base[1] + 20 * (i // 4) + 7   # 輪の中心
+
+
+def part_ra(tool):
+    ok = True
+    arms = list(itertools.product((False, True), repeat=4))
+    code = HEAD
+    for i, a in enumerate(arms):
+        cx, cy = ra_pos(RA_REF, i)
+        code += f"ring({cx}, {cy}, true); arms({cx}, {cy}, [{', '.join('true' if x else 'false' for x in a)}], true);\n"
+        cx, cy = ra_pos(RA_NEW, i)
+        code += f"ring({cx}, {cy}, false); arms({cx}, {cy}, [{', '.join('true' if x else 'false' for x in a)}], false);\n"
+    v.mcp(code + "return 0;")
+    for i, a in enumerate(arms):
+        rx, ry = ra_pos(RA_REF, i)
+        want = marks(v.mcp(v.DUMP + f"return ami_dump({rx - 7}, {ry - 7}, 15, 15, 0);"))
+        nx, ny = ra_pos(RA_NEW, i)
+        c = v.strip(tool) + "\n" + v.DUMP + (f"local r = work(player_x(0), coord3d({nx - 1}, {ny - 1}, 0), 0);\n"
+                                             f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({nx - 7}, {ny - 7}, 15, 15, 0);")
+        head, _, dump = v.mcp(c).partition("\n")
+        got = marks(dump)
+        same = head == "ok" and got == want
+        print(f"[verify-auto-combos] ラウンドアバウト 東{int(a[0])}西{int(a[1])}北{int(a[2])}南{int(a[3])}（腕 {sum(a)} 本）: {'同じ' if same else '違う'}（{head[:140]}）")
+        if not same:
+            ok = False
+            if head == "ok":
+                print("  手本にだけ:", sorted(set(want.items()) - set(got.items()))[:6], "\n  ツールにだけ:", sorted(set(got.items()) - set(want.items()))[:6])
+    return ok
+
+
+def sample_text(origin, combos):
+    s = open(os.path.join(ADDON, "ingame", "left_turn_diag_sample.nut"), encoding="utf-8").read()
+    plots = "[" + ", ".join(f"[{22 * i}, [" + ", ".join(f"[{c}, {k}]" for c, k in enumerate(cb) if k) + "]]" for i, cb in enumerate(combos)) + "]"
+    s, n = re.subn(r"local PLOTS = .*?;\n", lambda m: f"local PLOTS = {plots};\n", s, count=1)
+    assert n == 1
+    return s.replace("local OX = 20;", f"local OX = {origin[0]};").replace("local OY = 20;", f"local OY = {origin[1]};")
+
+
+def roads_only(text):
+    skip = 'if (n.find("ami_mark_") == 0) return;'
+    text = re.sub(r"(function way\(tag, n, x0, y0, x1, y1\) \{)", lambda m: m.group(1) + "\n  " + skip, text, count=1)
+    assert skip in text
+    return v.strip(text)
+
+
+def part_bp(tool):
+    ok = True
+    # 期待（手本の敷き方を組み合わせごとに）と道路だけ。コマンドラインの長さに収めるため、2 回に分ける
+    v.mcp(v.strip(sample_text(BP_REF, COMBOS)))
+    v.mcp(roads_only(sample_text(BP_NEW, COMBOS)))
+    for i, cb in enumerate(COMBOS):
+        dx = 22 * i
+        want = marks(v.mcp(v.DUMP + f"return ami_dump({BP_REF[0] + dx}, {BP_REF[1]}, 18, 18, 0);"))
+        c = v.strip(tool) + "\n" + v.DUMP + (f"local r = work(player_x(0), coord3d({BP_NEW[0] + dx + 8}, {BP_NEW[1] + 8}, 0), 0);\n"
+                                             f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({BP_NEW[0] + dx}, {BP_NEW[1]}, 18, 18, 0);")
+        head, _, dump = v.mcp(c).partition("\n")
+        got = marks(dump)
+        same = head == "ok" and got == want
+        print(f"[verify-auto-combos] バイパス 南西{cb[0]}・北西{cb[1]}・北東{cb[2]}・南東{cb[3]}: {'同じ' if same else '違う'}（{head[:140]}）")
+        if not same:
+            ok = False
+            if head == "ok":
+                print("  手本にだけ:", sorted(set(want.items()) - set(got.items()))[:6], "\n  ツールにだけ:", sorted(set(got.items()) - set(want.items()))[:6])
+    return ok
+
+
+def main():
+    out = os.path.join(ADDON, "work", "script_tools_combos")
+    subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build_tools.py"), "--out", out, "--trim", "0"], check=True)
+    tool = open(os.path.join(out, "ami_place_auto", "tool.nut"), encoding="utf-8").read()
+    env = dict(GAME_DIR=os.environ["GAME_DIR"], PORT=v.PORT, NUT="script_tools/empty.nut", PAK=os.environ.get("PAK", "dist/ami.pak"))
+    v.sh(["ingame/game.sh"], env)
+    ok = True
+    try:
+        ok = part_ra(tool) and ok
+        ok = part_bp(tool) and ok
+    finally:
+        if not os.environ.get("KEEP"):
+            v.sh(["ingame/game.sh", "STOP"], env)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

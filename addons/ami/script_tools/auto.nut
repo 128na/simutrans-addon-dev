@@ -236,7 +236,12 @@ function ami_find(px, py) {
       local dy = y0 > py ? y0 - py : (py > y0 + h - 1 ? py - (y0 + h - 1) : 0);
       local d = dx > dy ? dx : dy;
       if (d < bd) { bd = d; best = [x0, y0, w, h, mask]; tie = null; }
-      else if (d == bd) tie = [x0, y0];
+      else if (d == bd) {
+        // 同じ近さなら、左折バイパスの階段まで確かめて十字と決まった四角（ami_bpfound。形と向きの検査が厳しい）を、そうでない四角（階段のタイルを腕に含めた 3x3 など）より選ぶ（#918）
+        local bk = ami_k(best[0], best[1]) in ami_bpfound && best[2] == 2 && best[3] == 2, ck = ami_k(x0, y0) in ami_bpfound && w == 2 && h == 2;
+        if (ck && !bk) { best = [x0, y0, w, h, mask]; tie = null; }
+        else if (!(bk && !ck)) tie = [x0, y0];
+      }
     }
   }
   if (best != null && tie != null) return "どの交差点か決められない（" + best[0] + "," + best[1] + " と " + tie[0] + "," + tie[1] + " が同じ近さ）。交差点の中心に近い所をクリックする";
@@ -335,6 +340,8 @@ function ami_scene(pos, keys) {
   if (holes == 1) {
     if (ami_elev) return "高架のラウンドアバウトの路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
     ami_bare[ami_k(hole[0], hole[1])] <- 1;   // 輪の中心には道路が無い
+    // 腕（東・西・北・南。辺の中央の外の 1 タイルが道路か）。無い辺は表示も外へ引かない（#918。腕 0〜4 本）
+    ami_ra_arms = [ami_has(hole[0] + 2, hole[1]), ami_has(hole[0] - 2, hole[1]), ami_has(hole[0], hole[1] - 2), ami_has(hole[0], hole[1] + 2)];
     return ami_apply("ra", 0, hole[0], hole[1]);
   }
   local c = ami_find(px, py);
