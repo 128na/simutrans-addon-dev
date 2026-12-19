@@ -86,6 +86,22 @@ for v in LO:0 GE:14 EX:28 ST:42; do
   IFS=: read n dy <<< "$v"
   SIDEWALK_SPOTS="$SIDEWALK_SPOTS ${n}_R:6:$((6 + dy)) ${n}_Q:16:$((5 + dy)) ${n}_S:22:$((7 + dy)) ${n}_T:27:$((7 + dy)) ${n}_D:34:$((7 + dy)) ${n}_X:44:$((6 + dy))"
 done
+# 歩道まわりの物のラウンドの見本（#874。どれも原点が 1 つなので SEASONS の原点ごとに敷く。名前の末尾は SUFFIX で引く。区画は nut の冒頭の表のとおり）
+# 街路樹（ingame/tree_sample.nut）: T<k>_NS は k 番目の種類の南北の道（道路 x = 2 + 16k・y 12〜22 の中ほど）、T<k>_EW は東西の道（道路 y = 32 + 16k・x 12〜22 の中ほど）。
+#   k = 0 現状の生け垣・1 ginkgo・2 sweetgum・3 dogwood・4〜6 は同じ 3 種を生け垣の上に立てた版（_hedge）。直線だけで、L 字・T 字・坂・高架の区画は無い
+TREE_SPOTS=""
+for k in 0 1 2 3 4 5 6; do TREE_SPOTS="$TREE_SPOTS T${k}_NS:$((2 + 16 * k)):17 T${k}_EW:17:$((32 + 16 * k))"; done
+# 生け垣（ingame/hedge_sample.nut）: H1 直線・H2 L 字・H4a H4b 坂（1 段・2 段）・H5 T 字・HE 高架
+HEDGE_SPOTS="H1:2:17 H2:13:13 H4a:26:15 H4b:32:15 H5:41:13 HE:5:28"
+# 電柱（ingame/pole_sample.nut）: A 東西・B 南北・CL L 字・CT T 字・CX 十字・D1 D2 坂（1 段・2 段）・E 高架・F 架線の柱と比べる線路の脇
+POLE_SPOTS="A:9:2 B:22:6 CL:33:2 CT:41:2 CX:51:3 D1:60:4 D2:66:4 E:7:10 F:9:15"
+# 歩道の種類・高架の歩道・柵（ingame/sidewalk_struct.nut）: P0〜P3 舗装の種類（ami_sidewalk・_asphalt・_brick・_tile）、F1 直線・F2 L 字・F3 広場・F4a F4b 坂・F5 T 字、
+#   E1 高架・E2 地上の道路を横切る高架の歩道・E3 高架の L 字（橋脚つき）
+SWSTRUCT_SPOTS=""
+for k in 0 1 2 3; do SWSTRUCT_SPOTS="$SWSTRUCT_SPOTS P${k}:$((4 + 12 * k)):4"; done
+SWSTRUCT_SPOTS="$SWSTRUCT_SPOTS F1:2:17 F2:13:13 F3:19:13 F4a:26:15 F4b:32:15 F5:41:13 E1:5:28 E2:16:29 E3:29:29"
+# 歩道の 2 段の坂から高架の歩道へつなぐ所（ingame/sidewalk_slope_elev.nut。#799）: A 柵なし・B 柵つき
+SWSLOPE_SPOTS="A:2:9 B:8:9"
 # 空港の見本（ingame/airport_sample.nut。#689。原点が 1 つなので SEASONS の原点ごとに敷く）: 曲がり 4 向き（NE・ES・SW・WN）。区画は 12x12、曲がりの升は区画の (6,6)
 AIRPORT_SPOTS="NE:6:6 ES:18:6 SW:30:6 WN:42:6"
 # 空港のエプロンの見本（ingame/airport_apron_sample.nut。#829。原点が 1 つなので SEASONS の原点ごとに敷く）: AP エプロン・AL 誘導線付きのエプロン。区画は 12x12、駐機場の真ん中は区画の (6,6)
@@ -196,6 +212,12 @@ case "${NUT:-}" in
   *crossing_sample.nut) SPOTS=${SPOTS:-$CROSSING_SPOTS}; SEASONS=${SEASONS:-temperate:20:24 snow:532:24} ;;
   *suspended_sample.nut) SPOTS=${SPOTS:-$SUSPENDED_SPOTS}; PER_SEASON=1; SEASONS=${SEASONS:-temperate:20:24 snow:532:24} ;;
   *scenic_sample.nut) SPOTS=${SPOTS:-$SCENIC_SPOTS} ;;
+  # 歩道まわりの物のラウンドの見本（#874）。pole_sample.nut は road_pole_sample.nut にも当たるので、パスの区切りか先頭で止める（road_pole_sample.nut の一覧は無い）
+  tree_sample.nut | */tree_sample.nut) SPOTS=${SPOTS:-$TREE_SPOTS} ;;
+  hedge_sample.nut | */hedge_sample.nut) SPOTS=${SPOTS:-$HEDGE_SPOTS} ;;
+  pole_sample.nut | */pole_sample.nut) SPOTS=${SPOTS:-$POLE_SPOTS} ;;
+  sidewalk_struct.nut | */sidewalk_struct.nut) SPOTS=${SPOTS:-$SWSTRUCT_SPOTS} ;;
+  sidewalk_slope_elev.nut | */sidewalk_slope_elev.nut) SPOTS=${SPOTS:-$SWSLOPE_SPOTS} ;;
   *embankment_mono_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_MONO_SPOTS} ;;
   *embankment_tram_sample.nut) SPOTS=${SPOTS:-$EMBANKMENT_TRAM_SPOTS} ;;  # *tram_sample.nut より前に置く（後ろだとそちらに当たる）
   *tram_sample.nut) SPOTS=${SPOTS:-$TRAM_SPOTS} ;;

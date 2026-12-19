@@ -45,7 +45,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
 | 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
 | 料金所 | `ami_tollgate_<ブース>_<車線>`（ブースは `staffed`（有人）・`etc`（ETC 専用）、車線は `opposite`（出入口 1 車線ずつ）・`same`（同じ向きの 2 車線）の 4 物。道路の停留所の作りで、駅になる。ADR 0026・#690。[「料金所の作り」](docs/objects/tollgate.md)） |
-| 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、閉じた斜め用の盛土 `ami_embankment_front_closed`・`ami_embankment_back_closed`（曲がりの水平部分を塗らない版。#800。ADR 0024）、角を四角錐にした盛土 `ami_embankment_front_pyramid`・`ami_embankment_back_pyramid`（曲がりの外の角・内の角を四角錐の形にした版。#853）、道路標識 `ami_sign_<名前>`（6 種。#122）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`・`ami_embankment_building_corner`（#372。[「盛土の建物の版の作り」](docs/objects/roadside.md)）。斜張橋に見せる飾り `ami_stayed_<rail\|road>_<front\|back>`（7 マス。#382。[「斜張橋の作り」](docs/objects/roadside.md)） |
+| 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、閉じた斜め用の盛土 `ami_embankment_front_closed`・`ami_embankment_back_closed`（曲がりの水平部分を塗らない版。#800。ADR 0024）、角を四角錐にした盛土 `ami_embankment_front_pyramid`・`ami_embankment_back_pyramid`（曲がりの外の角・内の角を四角錐の形にした版。#853）、道路標識 `ami_sign_<名前>`（6 種。#122）、信号機 `ami_sign_traffic_light`（#824。ADR 0028）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`・`ami_embankment_building_corner`（#372。[「盛土の建物の版の作り」](docs/objects/roadside.md)）。斜張橋に見せる飾り `ami_stayed_<rail\|road>_<front\|back>`（7 マス。#382。[「斜張橋の作り」](docs/objects/roadside.md)） |
 | モノレール | 跨座式 `ami_monorail_straddle`、高架 `ami_monorail_straddle_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_monorail_straddle_tunnel`（ADR 0008。#113）。懸垂式 `ami_monorail_suspended_<版>`、高架 `ami_monorail_suspended_elev_<版>`（どちらも `front`・`center`・`back`。#116）。電化 `ami_monorail_power`（跨座式用）・`ami_monorail_suspended_power`（懸垂式用。#116） |
 | リニア | 超電導 `ami_maglev_guideway_<版>`（`single`・`back`・`center`・`front`。防音壁は way の絵）、高架 `ami_maglev_guideway_elev_<版>`、ガイド `ami_maglev_guide`（電化を兼ねる way-object）、トンネル `ami_maglev_guideway_tunnel`。常電導 `ami_maglev_beam`、高架 `ami_maglev_beam_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_maglev_beam_tunnel`。チューブ式 `ami_maglev_tube_<版>`（超電導と同じ 4 版）、高架 `ami_maglev_tube_elev_<版>`、チューブ `ami_maglev_tube_cover`（way-object）、トンネル `ami_maglev_tube_tunnel`（[ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md)。#371） |
 | 狭軌 | 30 km/h の `ami_narrow_wood`・60 km/h の `ami_narrow_ballast`、トンネル `ami_narrow_ballast_tunnel`（#370） |
@@ -119,7 +119,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
 | 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・線路 4 種の 16 個の crossing（#663） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
-景観（盛土・道路標識・斜張橋に見せる飾り・空港の道・料金所）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
+景観（盛土・道路標識・信号機・斜張橋に見せる飾り・空港の道・料金所）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
 
 橋脚の waytype は #18 で `tram_track` に決めた（[「高架と橋脚の作り」](docs/objects/rail.md)。iss と同じ）。歩道の waytype は #24 で iss と同じ `water` に決めた（2026-11-20、ユーザーの決定。[「歩道の作り」](docs/objects/roadside.md)）。
 
@@ -133,7 +133,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [road.md](docs/objects/road.md) | 道路、分岐・十字・T字の絵、道路の壁・高架・橋脚・橋・トンネル、道路の ex 画像 |
 | [airport.md](docs/objects/airport.md) | 空港の道（大型の誘導路・誘導路の路肩・曲がりの外側の路肩の端・エプロン 2 種・滑走路と路肩 4 種・滑走路の端の建物 2 種。pak256 の大型空港が元） |
 | [tollgate.md](docs/objects/tollgate.md) | 料金所（有人・ETC 専用 × 出入口 1 車線ずつ・同じ向きの 2 車線。道路の停留所の作り。ADR 0026） |
-| [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、電柱、中央分離帯、斜張橋に見せる飾り |
+| [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
 | [monorail.md](docs/objects/monorail.md) | 跨座式・懸垂式のモノレールと、その電化 |
@@ -171,7 +171,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 - 高速道路の分岐・合流の白線は、同じメニューの路面表示（左上の字は 甲・乙・丁・出・入）を、高速道路の本線の列に重ねて敷く。ランプの列には敷かず、分かれのマスの隣の 1 マスだけ「出」「入」を敷く。高架の高速道路の上でも同じ部品で、足場（床）は要らない。前後の道路の壁とつなげるには「透」（`ami_wall_road_clear`。道路のメニューの壁）を使う（#706）。向きごとの部品の組み分けと手順は[「本線の列だけの高速道路の分岐・合流の作り」](docs/objects/marking.md#本線の列だけの高速道路の分岐合流の作り795)
 - 置く部品が多い景観は、1 クリックで置くスクリプトツール（OTRP v64 以降。#803）を同梱している（zip の `pak128/tool/ami_place_*/`。ゲームの「特殊ツール → スクリプトツールを読み込む」で選ぶ）。ラウンドアバウト・十字・T 字路（2・4・6 車線）・高速道路の分岐と合流（地上）は、路面表示（`ami_mark_*`）だけを置く（道路は敷かず、道路の有無も見ない。何も無い地面に、向きを固定した形のテンプレとして置く。道路に合わせて形を選ぶのは `ami_place_auto`（#819））。斜張橋は、何も無い地面から、高架の本線・橋脚・地形の上げ下げまで含めて置く。置く前に、範囲の地面が平らな空き地かを調べ、合わなければ何も置かずに理由を返す。路面表示は手本の見本（`ingame/*_sample.nut`）と同じで、`script_tools/verify.py` がゲームで突き合わせる。元は `script_tools/`（`python -X utf8 script_tools/build_tools.py` で `work/script_tools/` に作る。`release.py` が zip に入れる）。`ami_place_auto` は、引いてある地面の道路（十字・T 字路・ラウンドアバウト・高速道路の分岐・合流）の形を検知して、合う路面表示だけを置く（道路は敷かない。置ける組は、十字が 1x1・2x2・2x1/1x2・2x3/3x2・1x3/3x1・3x3、T 字路が 1x1・1x2・2x1・2x2・1x3・3x1・2x3・3x2・3x3、ラウンドアバウト。2x3/3x2 の十字は、ユーザーが手で組んだ表示を手本に、既存の部品だけで置く。1x3/3x1 の十字と T 字路（2 車線と 6 車線。#823）は手本が無く、2x3 と同じ向きの決め方で、既存の部品（junction2・junction6_*・lane6_* の T 字路の役割）だけを組み合わせて置く（中心の真ん中のタイルにも表示を置く。#832: 十字は路面と ◇、6 車線の通りの T 字は路面だけ、2 車線の通りの T 字は閉じた側ごとの部品 `junction6_cl_*`。置いた並びが向きを回しても同じになることは `script_tools/verify_auto_1x3.py` が見る。見た目はユーザーが確かめる）。高速道路の分岐・合流は地上と高架の両方。検知できないときは、置かずに理由と座標を返す）。元は `script_tools/auto.nut`・`auto_rules.py`、`verify_auto.py`・`verify_auto_dm.py`・`verify_auto_user.py`（ユーザーが引いた短い腕の道路）が手本の見本と突き合わせる。使い方は配る zip の readme の「1 クリックで置くスクリプトツール」
 - 操車場は線路のメニュー（駅の道具）にある。地上の直線の線路の上に建てると、乗客も郵便も扱わない駅になり、列車を止めておける。乗客の駅の隣に建てると、その駅の一部になる（[「操車場の作り」](docs/objects/depot.md)）
-- 道路標識は道路のメニューの標識の道具にある。最高速度・一時停止の標識は飾りで、車の速さは変わらない。最低速度の標識は、それより遅い車を通さない。一方通行の標識は、同じタイルにもう一度置くと向きが逆になる（[「道路標識の作り」](docs/objects/roadside.md)）
+- 道路標識は道路のメニューの標識の道具にある。最高速度・一時停止の標識は飾りで、車の速さは変わらない。最低速度の標識は、それより遅い車を通さない。一方通行の標識は、同じタイルにもう一度置くと向きが逆になる（[「道路標識の作り」](docs/objects/roadside.md)）。信号機（`ami_sign_traffic_light`）も標識の道具にあり、置くと時間で青・黄・赤に切り替わる。左側通行向けの作りで、右側通行の地図では直線と角の柱の腕が道路の外へ向く（[「道路の信号機の作り」](docs/objects/roadside.md)）
 - ラウンドアバウトは、一般道路を中心の空いた 3×3 の輪と腕（0〜4 本）に敷き、路面軌道のメニューの路面表示（左上の字は 環）を重ねる。中心のタイルには表示を 1 タイルで置く。輪は西・北の辺を 1 物目、東・南の辺を 2 物目（`ami_mark_roundabout_b`。左上の字は 1 物目が 環、2 物目が 乙）で引き、腕の無い辺は直線のまま閉じる（代償と敷き直しは[「ラウンドアバウトの路面表示の作り」](docs/objects/marking.md)）
 - 盛土の建物は、建物の道具の名所の一覧から選び、向きを回して建てる（アイコンは無い。一覧の窓から建てることは未確認。[「盛土の建物の版の作り」](docs/objects/roadside.md)）
 - 斜張橋に見せる飾り（札は 線前・線後・道前・道後）はリニアのメニューの高架にある。高架の線路・道路の両脇の列に、手前の列（東西の線は南、南北の線は東）は `front`、奥の列は `back` を、地形を凹凸にして 7 マスで敷き、平らに戻す。手順は配る zip の `ami_readme.txt` と[「斜張橋の作り」](docs/objects/roadside.md)
@@ -466,11 +466,11 @@ PORT=47300 bash ingame/game.sh STOP
 | 道路（local・general・trunk・expressway） | 134, 148, 162, 176 | way、基盤 4 版＋壁、基盤＋複線の壁、中央分離帯つきの壁 4 種、高架 4 版、橋、トンネル |
 | 路面軌道・橋脚・歩道 | 190 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は行の東の端）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front）、トンネル専用の way を尾根に掘って敷くトンネル 3 つ（`ami_rail_ffu_tunnel`、`ami_road_general_under_tunnel`、`ami_road_expressway_under_tunnel`） |
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（212）、道路標識（314）、横断歩道の標識（416） |
-| 路面表示・プラットホーム・操車場 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、プラットホーム（212。`platform_sample.nut`。#691）、操車場（314） |
+| 路面表示・信号機・操車場 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、道路の信号機（212。`traffic_light_sample.nut`）、操車場（314） |
 | 車庫・モノレール | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212） |
 | 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、狭軌の踏切（x=270。`narrow_crossing_sample.nut`。約 115×122 マス）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
 | 狭軌・架線・色と景観の補助 | 720 | 狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・盛土の建物（416） |
-| 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、高架の分岐・合流（x=314。`ingame/expwy_marking_elev_sample.nut`）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
+| 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、高架の分岐・合流（x=314。`ingame/expwy_marking_elev_sample.nut`）、プラットホーム（x=310。`ingame/platform_sample.nut`。#691）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
 
 y=618〜704 の x=30 以降には区画を置いていない。
 

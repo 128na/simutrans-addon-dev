@@ -119,6 +119,8 @@ def picture_keys(d, kind, for_cursor):
         return [[]]
     if kind == "stayed":  # 斜張橋に見せる way（#382）: 主塔のある真ん中のタイル（南北）の絵
         return [["image[ns][0]"]]
+    if kind == "sign" and d["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT:  # 信号機（#824）: 柱 1 本の絵（番号 0。灯器の面が手前に見える）
+        return [["image[0]"]]
     if kind == "sign":  # 北行きの絵（画面の右の角。表が見える）。一方通行は板を反対の向きに向けた絵なので、表が見える image[1]（#200）
         return [["image[1]" if d["name"].endswith("_one_way") else "image[0]"]]
     if kind in ("wall", "catenary"):
@@ -394,6 +396,8 @@ def icon_picture(d, info, dats):
     (d, keys), above = sources[0], sources[1:]
     if info["kind"] == "sign" and "crosswalk" in info["name"]:  # 路面の横断歩道（#162）: 柱も板も無いので、縞の全体を 1/3 に縮める
         return crosswalk_picture(layers(d, keys))
+    if info["kind"] == "sign" and info["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT:  # 信号機（#824）: 縮めると灯が 1 画素になるので、等倍のまま上の側（腕・灯器）を ICON 四方で切る
+        return traffic_light_picture(layers(d, keys))
     if info["kind"] == "sign":  # 標識の上の側（板と柱の上）を ICON/2 四方で切り、画素のまま 2 倍にする（板の字がつぶれないように）
         return sign_picture(layers(d, keys))
     if info["kind"] in ("sidewalk", "depot", "yard", "platform", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
@@ -411,6 +415,15 @@ def crosswalk_picture(c):
     if len(ys):
         over(out, c, 3 * ICON * SCALE // 2 - (xs.min() + xs.max()) // 2, 3 * ICON * SCALE // 2 - (ys.min() + ys.max()) // 2)
     return down(out, 3 * SCALE)
+
+
+def traffic_light_picture(c):
+    """絵の上端（腕と灯器）を ICON 四方の上端に付け、横は絵の中央に合わせて、等倍で切る（柱の下の端は切れる）"""
+    ys, xs = np.nonzero(c[..., 3] > 0.05)
+    out = np.zeros((ICON, ICON, 4), np.float32)
+    if len(ys):
+        over(out, c, ICON // 2 - (xs.min() + xs.max()) // 2, -ys.min())
+    return out
 
 
 def sign_picture(c):
