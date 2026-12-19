@@ -68,6 +68,11 @@ ROUND_SETTINGS = {
     "8rim": {"sign": "rim"},
     "8glyph": {"sign": "glyph"},
 }
+# 選んだ組（2026-12-19、ユーザー「おすすめの組」。1・7 は変えない、12 は見送り）: 2coping・4rows3・6thin・8glyph の差分を重ねる。
+# 4 つの差分は別のキー（cap・planter・wire・sign）を書くので、重ねても上書きし合わない（下の assert）
+_PICKS = ("2coping", "4rows3", "6thin", "8glyph")
+assert len({k for p in _PICKS for k in ROUND_SETTINGS[p]}) == len(_PICKS), "選んだ組の差分が同じキーを書いている"
+ROUND_SETTINGS["1"] = {k: v for p in _PICKS for k, v in ROUND_SETTINGS[p].items()}
 
 _CURB_RGB = (0.62, 0.61, 0.59)  # road_parts の _M_MEDIAN_CURB と同じ
 
@@ -176,7 +181,7 @@ def _planter_geo_factory(V, kind):
         raise ValueError(kind)
     step = V.HALF_TILE * 2 / period  # タイル 1 辺に period 個（隣のタイルと並びがそろう）
 
-    def geo(path, s, k):
+    def geo(path, s, k, **_ignored):  # 本番の口 rows・period は無視する（この版は kind で決める）
         from mathutils import Vector
         from sheetlib.road_parts import MEDIAN_U, MEDIAN_W
         AVOID, DEAD_END = V.AVOID, V.DEAD_END
