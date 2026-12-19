@@ -1,11 +1,13 @@
 """AMI のスクリプトツール（景観を 1 クリックで置く。#803）の tool.nut と description.tab を作る。
 
 使い方（アドオンのディレクトリで）:
-    python -X utf8 script_tools/build_tools.py [--out <フォルダ>] [--trim <腕の外の端を削るマス数>]
+    python -X utf8 script_tools/build_tools.py [--out <フォルダ>] [--trim <腕の外の端を削るマス数>] [--all]
 
 lib.nut（共通部）と scenes/<景観>.nut（景観ごと）を合わせて、<out>/<名前>/tool.nut と description.tab を書く（既定の out は work/script_tools/）。
 配る zip には release.py が <out> を pak128/tool/ として入れる。--trim は 4 車線・6 車線の腕の外の直線を削るマス数（既定 3。
 0 だと、手本の見本（ingame/*_sample.nut）と同じ長さになるので、verify.py の突き合わせはこれで行う）。
+配るのは ami_place_auto（道路に合わせて置く）と SHIPPED の物だけ。景観ごとの単体のツール（TOOLS の残り。#918 で配布から外した）は、ami_place_auto が同じ物を置けるので配らない。
+--all を付けると、単体のツールも作る（verify.py・verify_auto.py が、自動設置の結果と突き合わせる基準に使う）。
 元の絵・dat は変えない。個人の絶対パスは入れない。
 """
 import argparse
@@ -78,10 +80,19 @@ TOOLS += [
 ]
 
 
+# 配る単体のツール（#918）。交差点・T 字路・ラウンドアバウト・高速道路の分岐と合流は、自動設置（ami_place_auto）が同じ物を置けるので配らない。
+# 斜張橋は交差点でも道路の上に置く物でもなく、何も無い地面に高架ごと置くので、単体のまま配る
+SHIPPED = ("ami_place_stayed",)
+
+
+def shipped_tools(all_tools=False):
+    return TOOLS if all_tools else [t for t in TOOLS if t["name"] in SHIPPED]
+
+
 # 道路に合わせて景観を選ぶツール（#819）。景観の名前 → 景観の部分と定数は TOOLS の同じ名前（ami_place_<名前>）のもの
-AUTO = dict(name="ami_place_auto", ids=["ra", "x2", "x4", "x4s", "x42", "x6", "t2", "t42", "t24", "t44", "t66", "t64", "t46", "x46", "x26", "t26", "t62", "diverge", "merge"],
+AUTO = dict(name="ami_place_auto", ids=["ra", "x2", "x4", "x4s", "x42", "x6", "t2", "t42", "t24", "t44", "t66", "t64", "t46", "x46", "x26", "t26", "t62", "x4bp", "x4bps", "diverge", "merge"],
             title="AMI 景観を道路に合わせて置く（Shift で 4 車線の十字の中心をスクランブルに）",
-            tip="既にある道路の上をクリックすると、つながる道路の幅と腕の向きを読み、交差点・T 字路・ラウンドアバウト・高速道路の分岐と合流のうち合う景観の路面表示を置く。"
+            tip="既にある道路の上をクリックすると、つながる道路の幅と腕の向きを読み、交差点・T 字路・ラウンドアバウト・高速道路の分岐と合流のうち合う景観の路面表示を置く。4 車線どうしの十字の角に左折バイパスの階段の道路があれば、バイパスの路面表示も置く。"
                 "道路は敷かない・足さない・敷き直さない。判別できない形・絵が無い組・腕が短いときは、何も置かずに理由（座標つき）を返す。Shift で 4 車線の十字の中心がスクランブルになる")
 
 
@@ -90,6 +101,8 @@ def auto_text(trim):
     by_name = {t["name"][len("ami_place_"):]: t for t in TOOLS}
     by_name["ra"] = by_name["roundabout"]
     by_name["x46"] = dict(scene="x46", opts={})   # 4 車線 × 6 車線の十字（2x3・3x2）。単独のツールは無く、ami_place_auto だけが置く
+    by_name["x4bp"] = dict(scene="x4bp", opts=dict(scramble="false"))   # 4 車線の十字＋左折バイパス（#851。#918）。単独のツールは無く、ami_place_auto だけが置く
+    by_name["x4bps"] = dict(scene="x4bp", opts=dict(scramble="true"))
     for _n in ("x26", "t26", "t62"):   # 2 車線 × 6 車線の十字と T 字路（1x3・3x1。#823）。単独のツールは無く、ami_place_auto だけが置く
         by_name[_n] = dict(scene=_n, opts={})
     out = [f"// {AUTO['title']}（AMI。#819）。{AUTO['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/ の lib.nut・auto.nut・auto_rules.py・scenes/*.nut を直す\n", lib, "ami_opt <- {};\n"]
@@ -138,12 +151,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(ADDON, "work", "script_tools"))
     ap.add_argument("--trim", type=int, default=3)
+    ap.add_argument("--all", action="store_true", help="配らない単体のツールも作る（verify.py の基準用）")
     args = ap.parse_args()
     if os.path.isdir(args.out):
         if any(not n.startswith("ami_place_") for n in os.listdir(args.out)):
             sys.exit(f"[script_tools] {args.out} に、このツールが作ったもの以外が入っているので消さない")
         shutil.rmtree(args.out)
-    for t in TOOLS:
+    tools = shipped_tools(args.all)
+    for t in tools:
         d = os.path.join(args.out, t["name"])
         os.makedirs(d)
         trim = args.trim if t.get("trim") else 0
@@ -157,7 +172,7 @@ def main():
         f.write(auto_text(args.trim))
     with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"title={AUTO['title']}\ntooltip={AUTO['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
-    print(f"[script_tools] {len(TOOLS) + 1} 個を {args.out} に書いた（trim={args.trim}）")
+    print(f"[script_tools] {len(tools) + 1} 個を {args.out} に書いた（trim={args.trim}）")
 
 
 if __name__ == "__main__":
