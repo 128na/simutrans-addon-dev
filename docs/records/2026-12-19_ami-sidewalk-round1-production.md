@@ -49,7 +49,7 @@
 
 ### ラウンドの版から外した物（手順 6）
 
-`round_sidewalk.py` から、本番に入れた鍵（`1crowna`〜`1mixd` と `"1"`）と `apply` の中身（樹冠・植樹ます・刈り込み・腕金・電線・舗装の関数）を外した。`0null` と系統の足場（`round.py` の `FAMILIES` の `sidewalk`）は残し、冒頭の説明に本番に入れたことと、外す前の設定と `apply` が ba964303 のこのファイルにあることを書いた。
+`round_sidewalk.py` から、本番に入れた鍵（`1crowna`〜`1mixd` と `"1"`）と `apply` の中身（樹冠・植樹ます・刈り込み・腕金・電線・舗装の関数）を外した。`0null` と系統の足場（`round.py` の `FAMILIES` の `sidewalk`）は残し、冒頭の説明に本番に入れたことと、外す前の設定と `apply` が 件名 "ami: add sidewalk refine round 1 (street trees, wire, paving mix) as a round family (#874)" のコミット（rebase でハッシュが変わるため件名で引く） のこのファイルにあることを書いた。
 外した後に、`AMI_FAMILY=sidewalk python -X utf8 blender/refine/round.py 0` が通り（25 dat・25 シートの `work/rounds/ami_sidewalk_round0.pak`）、`0null` で 3 対象（brick・`ami_sidewalk_pole_front`・`ami_sidewalk_tree_dogwood_hedge_front`）を描くと、アイコンとカーソルのセルを除いて今の `src/` と全画素が同じだった。
 
 ### 256 への影響

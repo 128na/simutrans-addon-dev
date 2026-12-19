@@ -1254,7 +1254,7 @@ for _v in catalog.SIDEWALK_WALL_VARIANTS:
     SHEETS[catalog.sidewalk_wall(_v)] = (lambda v: lambda: R.sidewalk_fence_sheet(catalog.sidewalk_wall(v), v))(_v)
 # 電柱（ami_sidewalk_pole_<版> と、柵つきの ami_wall_sidewalk_<版>_pole。#120）: 毎タイルの柱と、つながる向きの電線（sheetlib の sidewalk_pole_sheet）
 # 電線は画面で 1px（#874 の精細化のラウンド 1。sheetlib の sidewalk_thin_wires）。後処理は画素の数で 1 画素に削るので、
-# 256（SCALE 2）では 128 の半分の太さになる。256 の電線の太さはまだ決めていないので、128 だけに掛ける（docs/records/2026-12-19_ami-sidewalk-round1-production.md）
+# 256（SCALE 2）では 128 の半分の太さになる。256 の電線の太さはまだ決めていないので（#895）、128 だけに掛ける（docs/records/2026-12-19_ami-sidewalk-round1-production.md）
 SIDEWALK_POLE_THIN_WIRE = R.SCALE == 1
 for _n, (_v, _f) in catalog.SIDEWALK_POLES.items():
     SHEETS[_n] = (lambda n, v, f: lambda: R.sidewalk_pole_sheet(n, v, fence=f, thin_wire=SIDEWALK_POLE_THIN_WIRE))(_n, _v, _f)

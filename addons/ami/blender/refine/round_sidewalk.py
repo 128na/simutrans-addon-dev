@@ -14,7 +14,7 @@ sidewalk_mix_brick_material、render.py の SIDEWALK_TREE_CROWN・SIDEWALK_TREE_
 採らなかった葉（植樹ます pit・生け垣の刈り込み trim・2 段目の腕金 arm2・電線の半透明）は本番に入れていない。
 ラウンド 1 の鍵（1crowna〜1mixd と "1"）と apply の中身は、今の本番に重ねると二重にかかるので外した（#351 と同じ）。
 試した葉と決めた値は docs/records/2026-12-19_ami-sidewalk-refine-round1.md、本番に入れたときの確かめは
-docs/records/2026-12-19_ami-sidewalk-round1-production.md、外す前の設定と apply は ba964303 のこのファイルにある。
+docs/records/2026-12-19_ami-sidewalk-round1-production.md、外す前の設定と apply は 件名 "ami: add sidewalk refine round 1 (street trees, wire, paving mix) as a round family (#874)" のコミットのこのファイルにある（git log --grep で探す。rebase でハッシュが変わるため）。
 
 葉を足すときの注意（2026-12-19、第 1 段の下調べ）:
 - モジュールは sys.modules["sheetlib.sidewalk"]・sys.modules["sheetlib.vegetation"] から引く。`import sheetlib.sidewalk` などは、

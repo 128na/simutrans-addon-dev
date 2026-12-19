@@ -516,7 +516,7 @@ def _tree_edge(style, count, hedge, crown=None, shadow_k=1.0):
 
 def sidewalk_tree_sheet(sheet, variant, style, count=1, hedge=False, label="木", style_icon="road", crown=None, shadow_k=1.0):
     """歩道の街路樹の way-object のシート（#825）。並びは生け垣のシート（sidewalk_hedge_sheet）と同じ。
-    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）。crown・shadow_k は _tree_edge へ渡す（既定は今までの絵）"""
+    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）。crown・shadow_k は _tree_edge へ渡す。crown=None・shadow_k=1.0 でも、辺に沿うずらし（TREE_SHIFT）と影の持ち分の広げ（shadow_lower）は常に掛かる（#868）"""
     set_anchor(ROAD_CY)
     edge = _tree_edge(style, count, hedge, crown=crown, shadow_k=shadow_k)
     cells = {}
@@ -665,7 +665,6 @@ def sidewalk_thin_wires(path):
     列ごと・行ごとの切り替わりで線が切れた所は、間の画素を戻してつなぐ。柱・腕木の上を横切る画素（左右が電線でない不透明の画素）は消さない（柱に穴があく）。
     画素の数で決めるので、SCALE が 2 の絵でも 1 画素になる（画面での太さは 128 の半分。docs/records/2026-12-19_ami-sidewalk-round1-production.md）。
     色で電線を見分ける後処理なので、同じ色の範囲の部品を電柱のシートに足すときは巻き込まないかを確かめる"""
-    import numpy as np
     im = load_rgba8(path)
     rgb = im[..., :3].astype(np.int32)
     wire = (rgb.max(-1) < 60) & ((rgb[..., 0] - rgb[..., 2]) >= 3)
