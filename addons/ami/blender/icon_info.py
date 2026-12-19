@@ -117,3 +117,30 @@ def icon_parts(info):
 def plate_label(info):
     """カーソルの札の字（稲妻は icon_parts の bolt）"""
     return (info["speed"] or info["label"] or "") + VERSION_MARK.get(info["version"], "")
+
+
+def missing_glyphs(parts, plate):
+    """札に使う字のうち FONT_BDF に無い 1 字の並び（並びの順・重複なし）。2 桁以上の数字は icons.py の DIGITS を使うので数えない。
+    parts は icon_parts の結果、plate は plate_label の結果"""
+    words = (parts["head"], parts["mark"], plate, OLD_MARK if parts["old"] else None)
+    seen = []
+    for w in words:
+        for run in re.findall(WORD_RUNS, w or ""):
+            if len(run) == 1 and run not in glyphs() and run not in seen:
+                seen.append(run)
+    return seen
+
+
+def stop_on_missing_glyphs(dats):
+    """dat（read_dat の結果の並び）の札に FONT_BDF に無い字があれば、物ごとに挙げて止まる（描く前に呼ぶ。#896）。
+    icons.py の word() は描いた後の最後に止まるので、長い描画をやり直さないよう先に確かめる"""
+    bad = []
+    for d in dats:
+        if "icon" not in d:
+            continue
+        info = describe(d)
+        miss = missing_glyphs(icon_parts(info), plate_label(info))
+        if miss:
+            bad.append(f"  {d.get('name')}: {' '.join(miss)}")
+    if bad:
+        raise SystemExit(f"[icon] {FONT_BDF} に無い字が札にある。描く前に止める（docs/objects/icons.md の「字を足す」）:\n" + "\n".join(bad))

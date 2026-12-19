@@ -31,6 +31,7 @@ import src_lock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
 import donor_dat  # noqa: E402  分岐の追加画像の提供用の dat と物の名前
+import platform_layout  # noqa: E402  プラットホーム（#691）の配置と、手前の絵にする配置。描く側（sheetlib の rail_platform.py）も同じ定義を読む
 import marking_kinds  # noqa: E402  路面表示の種類ごとの表（絵のあるセル・雪の絵）。描く側（sheetlib の marking.py）も同じ表を読む（#352）
 import sheet_rows  # noqa: E402  行の並び（雪の絵・手前の絵の行のずらし）・セルの位置と offset。シートを描く側（sheetlib）も同じ定義を読む（#302）
 import sheet_settings  # noqa: E402  pak の大きさ（SHEET_PAK_SIZE。既定は pak128）
@@ -910,6 +911,32 @@ def yard_dat_text(name):
     return NL.join(out) + NL
 
 
+# プラットホーム（building の stop。#691）: 乗客・郵便を扱う線路の低いホーム。OTRP の斜め・坂に建つ dims=1,1,112（本体の
+# hausbauer.cc の calc_diagonal_station_layout・build_station_on_slope_way）。シートの並びは sheet_rows.py の platform_cell、
+# どの配置を手前の絵（frontimage）にするかは platform_layout.py（描く側の sheetlib の rail_platform.py と同じ定義）。
+# 値は pak128 の乗客のホーム（train_platform_early。cost・maintenance を書かず level=1）が本体で取る値と同じ: 費用は
+# cost_multiply_station 600 cr × level 1、維持費は maintenance_building 1800 × level 1（操車場の YARD_VALUES とも同じ）。
+# level 1 で、扱える人数は makeobj の既定の level × 32。登場年は AMI の在来線（ami_rail_ballast）・操車場と同じ 1900。docs/objects/platform.md
+PLATFORM_VALUES = dict(cost=60000, maintenance=1800, level=1)
+PLATFORM_INTRO_YEAR = 1900
+
+
+def platform_dat_text(name):
+    v = PLATFORM_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。プラットホーム（#691。OTRP の斜め・坂に建つ 112 配置）。シートは blender/render.py が描く（sheetlib の rail_platform.py）",
+                "building", name, PLATFORM_INTRO_YEAR, before=["type=stop", "waytype=track"],
+                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"level={v['level']}", "enables_pax=1", "enables_post=1",
+                       "noinfo=1", "noconstruction=1", f"dims=1,1,{platform_layout.PLATFORM_LAYOUTS}", "needs_ground=1",
+                       f"icon=> {name}.{_cell(sheet_rows.PLATFORM_ICON_CELL)}",
+                       f"cursor={name}.{_cell(sheet_rows.PLATFORM_CURSOR_CELL)},{DEPOT_OFFSET}"])
+    orbits = platform_layout.platform_orbits()
+    for season in (0, 1):
+        for layout in range(platform_layout.PLATFORM_LAYOUTS):
+            key = "frontimage" if platform_layout.platform_is_front(layout, orbits) else "backimage"
+            out.append(f"{key}[{layout}][0][0][0][0][{season}]={name}.{_cell(sheet_rows.platform_cell(layout, season))},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 # 料金所（building の stop・waytype=road。#690・ADR 0026）: 道路の停留所の作り（SIS の料金所 tg・pak128 の parking・JP Historical の関所と同じ）。荷を扱わない（enables_* を書かない）。
 # 道路の向き（layout 0 = 南北、1 = 東西）ごとに奥の絵（島・柱の根元・路面の矢印。車両の下）と手前の絵（屋根・ブース・札・遮断棒。車両の上）。
 # シートの並びは sheetlib の tollgate.py（行 = 夏の奥・手前、雪の奥・手前。列 = layout 0・1、その右の列の行 0・1 がアイコン・カーソル。セルは sheet_rows.py）。
@@ -1040,7 +1067,7 @@ def crosswalk_dat_text(name, one_way):
 
 
 def put(name, text):
-    """dat を書く。配らない物（catalog.NOT_DISTRIBUTED。#680）は書かない。pak128 以外の大きさは、組まない物（catalog.SCALED_EXCLUDED。#301。今は無い）も書かない"""
+    """dat を書く。配らない物（catalog.NOT_DISTRIBUTED。#680）は書かない。pak128 以外の大きさは、組まない物（catalog.SCALED_EXCLUDED。#301）も書かない"""
     if name in catalog.NOT_DISTRIBUTED or sheet_settings.SCALE != 1 and name in catalog.SCALED_EXCLUDED:
         return
     with open(os.path.join(SRC, name + ".dat"), "w", encoding="utf8", newline=NL) as f:
@@ -1146,6 +1173,7 @@ def write_all():
     for depot in catalog.DEPOTS:
         put(depot.name, depot_dat_text(depot))
     put(catalog.RAIL_YARD, yard_dat_text(catalog.RAIL_YARD))
+    put(catalog.RAIL_PLATFORM, platform_dat_text(catalog.RAIL_PLATFORM))
     for name in catalog.AIRPORT_BUILDINGS:
         put(name, airport_building_dat_text(name))
     for name in catalog.TOLLGATES:

@@ -446,6 +446,10 @@ DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami
 # 名前の頭 ami_rail_ で、build.py が線路の pak（ami_rail.pak）に入れる
 RAIL_YARD = f"{PREFIX}rail_yard"
 
+# プラットホーム（building の stop。#691）: 乗客・郵便を扱う線路の低いホーム。OTRP の斜め・坂に建つ 112 配置（dims=1,1,112）。
+# 名前の頭 ami_rail_ で、build.py が線路の pak（ami_rail.pak）に入れる。作りは docs/objects/platform.md
+RAIL_PLATFORM = f"{PREFIX}rail_platform"
+
 # 転車台・遷車台（#314）: iss の転車台とトラバーサー（../refs/iss/src/util/rail_misc/table.dat）と同じく、道路（waytype=road）の way 1 つ。
 # 1 タイルで転車台、直線に敷くと遷車台。線路の 4 種で共通（桁・台車の上の線路は線路の基準面にそろえる）。名前の頭 ami_rail_ で線路の pak に入る
 RAIL_TURNTABLE = f"{PREFIX}rail_turntable"
@@ -602,6 +606,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tunnel_shield_road", NameKind("road", "{wt}のトンネルの内壁", mark="盾")),
     # 転車台・遷車台（#314）: 道路の way だが線路の色。速さ 65535 は自動で選ばれないための値なので、速度は出さない
     ("rail_turntable(_|$)", NameKind("rail", "転車台・遷車台", speed=False, icon="turntable", mark="転")),
+    # プラットホーム（#691）: 乗客の駅の建物。アイコンは線路の色で、左上に「駅」（操車場の「操」と見分ける）。速度は出さない
+    ("rail_platform$", NameKind("rail", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
     ("rail_", NameKind("rail")),
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない
