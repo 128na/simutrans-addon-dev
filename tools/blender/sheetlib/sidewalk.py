@@ -19,15 +19,16 @@ import math
 import os
 import re
 
+import numpy as np
 from mathutils import Vector
 
 from sheet_rows import FENCE_FRONT_ROW, SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらしと、柵の手前の絵の行（奥の絵 4 行 → 手前の絵 4 行）。dat を書く側も同じ定義を読む（#302）
 
 from . import sheetlib as _s
 from . import vegetation as _veg
-from .cells import (ROAD_CY, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell, save_own_mask,
-                    save_rgb, save_rgba, spread_rows, widen_columns)
-from .core import (H, ONLY, SCALE, TILE, TRANSPARENT, _SNOW, apply_slope, box, clear_models, make_material, mesh_object,
+from .cells import (MASK_NAMES, ROAD_CY, _code, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell,
+                    save_own_mask, save_rgb, save_rgba, spread_rows, widen_columns)
+from .core import (ALPHA_THRESHOLD, H, ONLY, SCALE, SHADOW_MASK, TILE, TRANSPARENT, _SNOW, apply_slope, box, clear_models, make_material, mesh_object,
                    named_materials, set_anchor)
 from .road_parts import CURB_W, SIDEWALK_H, _M_CURB, _M_PAVING
 from .wall_parts import BASE_H, ELEV_BODY_D, ELEV_BODY_INSET, _M_BASE, _M_ELEV_BODY
@@ -305,8 +306,57 @@ def _fence_edge(side, sides, mat, slope):
     return obs
 
 
-def _fence_cell(cname, sides, slope, mat, edge=None, rise=FENCE_RISE):
-    """柵 1 タイルの奥の絵と手前の絵（どちらも無ければ None）。edge は辺 1 本を作る関数（既定は柵。生け垣は _hedge_edge。#693）"""
+def _shadow_pixels(path):
+    """render_cell が書いた絵（path）の、影の材質（SHADOW_MASK）の画素（真偽の配列）。マスクが無ければ全部 False。
+    見分け方は cells の apply_special と同じ（マスクの赤の値がいちばん近い番号が影で、不透明度が ALPHA_THRESHOLD 以上）"""
+    p = path[:-4] + "_mask.png"
+    if not os.path.exists(p):
+        return None
+    mask = load_rgba8(p)
+    codes = np.array([_code(k) for k in range(len(MASK_NAMES))])
+    k_of = np.abs(mask[..., 0].astype(np.int32)[..., None] - codes).argmin(axis=-1)
+    return (mask[..., 3] >= ALPHA_THRESHOLD) & (k_of == MASK_NAMES.index(SHADOW_MASK))
+
+
+def _beyond_edges(m, use):
+    """持ち分 m の手前の 2 辺（画面で左下の s 辺・右下の e 辺）のうち、use にある辺の外（線より下）の画素（真偽の配列）。
+    辺の線は m の下の縁から取る（左の角・下の角・右の角の 3 点を結ぶ。坂でも辺は画面で直線）。下の角の列はセルの中央。
+    use に無い辺の外は入れない（生け垣の帯の端の延長の影が、隣のタイルの影と重なって濃くならないように。#868）"""
+    h, w = m.shape
+    cols = np.nonzero(m.any(axis=0))[0]
+    if len(cols) < 3:
+        return np.zeros_like(m)
+    low = np.array([np.nonzero(m[:, x])[0].max() if m[:, x].any() else -1 for x in range(w)])
+    xl, xr, xc = cols.min(), cols.max(), w // 2
+    yy, xx = np.indices(m.shape)
+    out = np.zeros_like(m)
+    if "s" in use:
+        out |= yy > low[xl] + (low[xc] - low[xl]) * (xx - xl) / max(1, xc - xl)
+    if "e" in use:
+        out |= yy > low[xc] + (low[xr] - low[xc]) * (xx - xc) / max(1, xr - xc)
+    return out
+
+
+def _grow_from(seed, cand):
+    """cand のうち、seed から上下左右に cand の画素だけを通ってつながる画素（seed は含めない）。
+    持ち分の中の影から続く所だけを残し、離れた欠片（坂のセルで生け垣の帯の端の影が持ち分の外に点で残った。#868）を残さない"""
+    keep = seed.copy()
+    for _ in range(seed.shape[0]):
+        grown = keep.copy()
+        grown[1:] |= keep[:-1]
+        grown[:-1] |= keep[1:]
+        grown[:, 1:] |= keep[:, :-1]
+        grown[:, :-1] |= keep[:, 1:]
+        grown &= cand | seed
+        if (grown == keep).all():
+            break
+        keep = grown
+    return keep & ~seed
+
+
+def _fence_cell(cname, sides, slope, mat, edge=None, rise=FENCE_RISE, shadow_lower=0):
+    """柵 1 タイルの奥の絵と手前の絵（どちらも無ければ None）。edge は辺 1 本を作る関数（既定は柵。生け垣は _hedge_edge。#693）。
+    shadow_lower は、影の材質の画素だけ、持ち分を菱形の手前の 2 辺の下へ広げる行数（街路樹。#868。0 なら今までの持ち分）"""
     edge = edge or _fence_edge
     out = []
     for part in ("nw", "se"):
@@ -321,6 +371,11 @@ def _fence_cell(cname, sides, slope, mat, edge=None, rise=FENCE_RISE):
         im = load_rgba8(path).copy()
         cut_alpha(im, FENCE_ALPHA)
         m = _own(f"{cname}_{part}", slope, rise)
+        shadow = _shadow_pixels(path) if shadow_lower and any(d in use for d in "se") else None
+        if shadow is not None and shadow.any():
+            # 影の画素だけ、持ち分の外（木を立てた手前の辺の下）でも残す。生け垣の帯・葉は今までの持ち分で切る（#868）
+            m = m | _grow_from(m & shadow, shadow & spread_rows(m, down=shadow_lower) & _beyond_edges(m, use))
+            save_own_mask(os.path.join(_s.WORK, f"{cname}_{part}_own.png"), m)
         if slope:
             # 坂: 持ち分を左右へ 1 列広げる（壁と同じ。坂の上がった側の端で柵の最後の 1 列が切れ、隣のタイルとの間にすき間が出る）
             save_own_mask(os.path.join(_s.WORK, f"{cname}_{part}_own.png"), widen_columns(m))
@@ -422,6 +477,15 @@ TREE_PITCH = 5.0         # 1 タイルに 2 本のときの間隔
 TREE_RISE = 80 * SCALE   # 持ち分を上へ広げる行数（樹高 最大 約 56px と余り）
 TREE_SHADOW = (0.9, -0.7)  # 影のずれ（根元から。画面の真下へ）
 TREE_SHADOW_R = {"ginkgo": (1.5, 1.0), "sweetgum": (2.2, 1.5), "dogwood": (1.7, 1.2)}  # 影の楕円の半径（x, y）
+# 木を辺に沿ってずらす量（#868）。n・s の辺の木は東（+x）、e・w の辺の木は南（-y）へ。カーブの北東・南西の外側の角の両隣の木は、
+# 角の対角の線に対して鏡の位置にあり、ずらさないと画面の同じ列に縦に重なって 1 本の高い木に見えた。ずらすと画面の横に 2 × TREE_SHIFT / TILE タイル
+# （128 で 26px）離れる。直線・行き止まり・T 字・坂は同じ向きに同じ量ずれるので、木の間隔（1 タイル）は変わらない。
+# 辺が 2 本のセル（内側の角の曲がり）はずらさない（2 本とも角へ寄って重なる）
+TREE_SHIFT = 2.0
+# 影の材質の画素だけ、持ち分を菱形の手前の 2 辺の下へ広げる行数（#868）。s・e の辺の木（front）の影は車道の側へはみ出し、持ち分の辺で直線に切れていた。
+# way-object の手前の絵は、地上では隣のタイルの地面と way より後に描かれる（本体の display/simview.cc の display_region は地面と way を先に全部描く）ので、
+# 車道に落ちた影が残る。今の影（render.py の SIDEWALK_TREE_SHADOW_K）でいちばん出るのはモミジバフウの e 辺で約 4 行
+TREE_SHADOW_SPILL = 8 * SCALE
 
 
 def _tree_edge(style, count, hedge, crown=None, shadow_k=1.0):
@@ -434,6 +498,8 @@ def _tree_edge(style, count, hedge, crown=None, shadow_k=1.0):
         across = (half - TREE_IN) * (1 if side in "ne" else -1)
         obs = _hedge_edge(side, sides, None, slope) if hedge else []
         ts = [0.0] if count == 1 else [-TREE_PITCH / 2, TREE_PITCH / 2]
+        if len(sides) == 1:  # n・s の辺は +x、e・w の辺は -y へずらす（TREE_SHIFT。#868）
+            ts = [t + (TREE_SHIFT if along_x else -TREE_SHIFT) for t in ts]
         dx, dy = (v * shadow_k for v in TREE_SHADOW)
         rx, ry = (v * shadow_k for v in TREE_SHADOW_R[style])
         trees = []
@@ -455,7 +521,8 @@ def sidewalk_tree_sheet(sheet, variant, style, count=1, hedge=False, label="木"
     edge = _tree_edge(style, count, hedge, crown=crown, shadow_k=shadow_k)
     cells = {}
     for (r, c), (name, _exits, slope) in _jobs().items():
-        back, front = _fence_cell(f"{sheet}_{name}", fence_sides(name, variant), slope, None, edge=edge, rise=TREE_RISE)
+        back, front = _fence_cell(f"{sheet}_{name}", fence_sides(name, variant), slope, None, edge=edge, rise=TREE_RISE,
+                                  shadow_lower=TREE_SHADOW_SPILL)
         if back:
             cells[(r, c)] = back
         if front:
