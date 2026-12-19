@@ -50,6 +50,9 @@ KINDS = {
     "junction4_in_t": Kind("street", TEES, (3, 5), "[nse]", "右", False),
     "junction4_out_ts": Kind("street", TEES | CURVES, (3, 7), "[nsw]", "直", True),
     "junction4_e": Kind("street", DEADENDS, (0, 7), "[n]", "閉", False),
+    # 左折バイパス（#851。試作）の口: junction4_in・junction4_out の腕（T字 = 1 マス目、行き止まり = 2 マス目）の、外の路側線を開けた版
+    "junction4_in_bp": Kind("street", DEADENDS | TEES, (3, 5), "[nse]", "入", True),
+    "junction4_out_bp": Kind("street", DEADENDS | TEES, (3, 7), "[nsw]", "出", True),
     "lane6_a": Kind("street", _LANE_BENT, (0, 2), "[ns]", "甲", False),
     "lane6_b": Kind("street", _LANE_BENT, (0, 2), "[ns]", "乙", False),
     "lane6_m": Kind("street", _LANE_BENT | TEES, (0, 2), "[ns]", "央", True),  # T字は 6 車線の T 字の、右折の無い腕の中の列（#687）

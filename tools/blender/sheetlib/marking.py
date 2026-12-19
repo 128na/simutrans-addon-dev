@@ -159,6 +159,10 @@ MARKING_COLOR_STRIPE_W = 1.0       # 縞の幅（道に沿う向き）
 MARKING_COLOR_STRIPE_PERIOD = 2.0  # 縞の周期（タイル 1 辺 10 に 5 本。タイルの辺をまたいでも周期がそろう）
 MARKING_COLOR_IN = EDGE_LINE - MARKING_PAVE_IN  # 色の帯の内の端の、中央線の中心からの距離（0.9。外の端は MARKING_PAVE_IN = 路側線の中心から 0.9 内）
 MARKING_TEE_MOUTH_DASH = 0.3   # 下の一般道路の T字の、枝の口の点線の太さ（sheetlib の mouth_dash）
+# 左折バイパス（#851）の口（junction4_in_bp・junction4_out_bp）: 下の道路の口の点線を覆う路面の、u の半幅と、外の路側線から外への長さ。
+# 角 (3.42, 外の路側線 + 0.25) から下の道路の角の弧の中心 (EDGE_LINE + EDGE_CORNER_R, 外の路側線 + EDGE_CORNER_R) まで 0.93 で、弧の線の外の縁（0.875）に掛からない
+MARKING_BP_COVER_U = EDGE_LINE + 0.05
+MARKING_BP_COVER_V = MARKING_TEE_MOUTH_DASH / 2 + 0.1
 # 色の舗装の走行跡（#331。精細化のラウンド 1 の 1wp）: 色の帯の上の、車輪の通る所だけ色が褪せた帯。下の一般道路の走行跡（road_parts の
 # WEAR_LAYERS の 2 段目）と同じ所を通し、色の帯の範囲（MARKING_COLOR_IN〜MARKING_PAVE_IN）で切る。材質は marking_sheet の wear（無ければ描かない）
 MARKING_COLOR_WEAR = WEAR_LAYERS[1][0]
@@ -513,10 +517,21 @@ def _arm4_pave(plan):
     plan.pave(-MARKING_HALF, MARKING_HALF, -w, w)
 
 
-def _arm4_first(plan, kerb="straight_left", right=True, snow=False):
-    """4 車線の腕の 1 マス目（kerb: 路側寄りの車線の矢印、right: 右折車線の矢印があるか。#687）（2 タイル共通の V）: 線は実線で停止線まで、矢印、停止線、横断歩道。外の路側線は交差点の辺まで"""
+def _arm4_mouth(plan, mouth):
+    """左折バイパス（#851）の口: 外の路側線（V = mouth × MARKING_W4_EDGE）を引かず、下の一般道路の T字が口に引く点線（太さ MARKING_TEE_MOUTH_DASH、
+    |u| ≦ EDGE_LINE）を路面で覆う。下の道路の角の弧（半径 EDGE_CORNER_R。中心 (±(EDGE_LINE + r), 外の路側線 + r)）には掛けない幅にする"""
+    v0, v1 = MARKING_W4_EDGE - MARKING_PAVE_GAP, MARKING_W4_EDGE + MARKING_BP_COVER_V
+    v0, v1 = sorted((mouth * v0, mouth * v1))
+    plan.pave(-MARKING_BP_COVER_U, MARKING_BP_COVER_U, v0, v1)
+
+
+def _arm4_first(plan, kerb="straight_left", right=True, snow=False, mouth=0):
+    """4 車線の腕の 1 マス目（kerb: 路側寄りの車線の矢印、right: 右折車線の矢印があるか。#687）（2 タイル共通の V）: 線は実線で停止線まで、矢印、停止線、横断歩道。外の路側線は交差点の辺まで。
+    mouth（+1 = 入る側、-1 = 出る側）なら、その側の外の路側線を口として開ける（左折バイパス。#851）"""
     h, stop = MARKING_HALF, MARKING_STOP_U
     for v in (-MARKING_W4_EDGE, MARKING_W4_EDGE):
+        if mouth and v * mouth > 0:
+            continue
         plan.line(v, -h, h)
     plan.line(MARKING_W4_LANE, -h, stop[0])                # 入る側: 停止線の手前まで
     plan.line(-MARKING_W4_LANE, -h, stop[1])               # 出る側: 停止線の向こうの縁まで
@@ -542,6 +557,8 @@ def _arm4_first(plan, kerb="straight_left", right=True, snow=False):
         s = MARKING_SNOW_BAND
         plan.snow_poly([(-h, s)] + [(nose + s * math.cos(t), s * math.sin(t)) for t in (math.pi * (0.5 - i / 16) for i in range(17))] + [(-h, -s)])
     _arm4_pave(plan)
+    if mouth:
+        _arm4_mouth(plan, mouth)
 
 
 def _turns4(kerb="straight_left", right=True):
@@ -564,8 +581,11 @@ _ARM6_ROLES = {
     "junction6_m_tb": ("mid", ("left", "left", "right"), True),             # 枝の腕の真ん中の列
     "lane6_m": ("mid", ("straight_left", "straight", "straight"), False),   # 右折の無い腕の真ん中の列
 }
+# 左折バイパス（#851）の口の腕: 種類 → 入る側か。junction4_in・junction4_out の腕（T字 = 1 マス目、行き止まり = 2 マス目）と同じ絵で、外の路側線だけを開ける。
+# 口はいつも腕の外の側（T字の欠ける向き・行き止まりの a の外）なので、同じセルが 4 つの角で口を外へ向ける
+_ARM4_MOUTH = {"junction4_in_bp": True, "junction4_out_bp": False}
 _NEW_ONLY = ("junction4_in_t", "junction4_out_ts", "junction4_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e",
-              "junction6_cl_n", "junction6_cl_e", "junction6_cl_s", "junction6_cl_w")  # _extra_jobs だけで描く種類
+              "junction6_cl_n", "junction6_cl_e", "junction6_cl_s", "junction6_cl_w", *_ARM4_MOUTH)  # _extra_jobs だけで描く種類
 # 閉じた側のマスを片側からだけつなぐと、反対の腕の 1 マス目（出る側）は曲がりの形になる: 曲がりのセル → 欠ける向きの外の側（T字の mm と同じ意味）
 _OUTER_OF_CURVE = {"sw": "e", "nw": "s", "ne": "w", "se": "n"}
 _CW = {"n": "e", "e": "s", "s": "w", "w": "n"}
@@ -606,11 +626,13 @@ def _curve_t(four, two):
     return draw
 
 
-def _arm4_second(plan, snow=False):
+def _arm4_second(plan, snow=False, mouth=0):
     """4 車線の腕の 2 マス目（2 タイル共通の V）: 通る車線の境は破線、帯の入る側の線は破線、出る側の線は実線。
-    帯の外の端に導流帯の三角（縦の辺が外の端、下の辺が出る側の線、斜めの辺が左上から右下へ）"""
+    帯の外の端に導流帯の三角（縦の辺が外の端、下の辺が出る側の線、斜めの辺が左上から右下へ）。mouth は _arm4_first と同じ（#851）"""
     h, e = MARKING_HALF, MARKING_E
     for v in (-MARKING_W4_EDGE, MARKING_W4_EDGE, -MARKING_W4_BAND):
+        if mouth and abs(v) == MARKING_W4_EDGE and v * mouth > 0:
+            continue
         plan.line(v, -h, h)
     for v in (-MARKING_W4_LANE, MARKING_W4_LANE, MARKING_W4_BAND):
         plan.dashed(v)
@@ -622,6 +644,8 @@ def _arm4_second(plan, snow=False):
         s = MARKING_SNOW_BAND
         plan.snow_poly([(-h, s), (-h, -s), (MARKING_W4_TRI_U - SNOW_LAYERS[-1][1] + SNOW_LAYERS[0][1], -s)])
     _arm4_pave(plan)
+    if mouth:
+        _arm4_mouth(plan, mouth)
 
 
 def _arm2_plain(plan):
@@ -1493,6 +1517,14 @@ def _extra_jobs(kind):
         for rc, mm in MARKING_TEES.items():
             mx, my = _DIRS[mm]
             jobs[rc] = (draw, (my, -mx) if inbound else (-my, mx), _tile_v(inbound), None)
+    if kind in _ARM4_MOUTH:
+        inbound = _ARM4_MOUTH[kind]
+        mouth = 1 if inbound else -1
+        for rc, c in MARKING_DEADENDS.items():
+            jobs[rc] = (functools.partial(_arm4_second, mouth=mouth), _DIRS[c], _tile_v(inbound), None)
+        for rc, mm in MARKING_TEES.items():
+            mx, my = _DIRS[mm]
+            jobs[rc] = (functools.partial(_arm4_first, mouth=mouth), (my, -mx) if inbound else (-my, mx), _tile_v(inbound), None)
     if kind == "junction4_out_ts":
         for rc, c in MARKING_CURVES.items():
             mx, my = _DIRS[_OUTER_OF_CURVE[c]]
