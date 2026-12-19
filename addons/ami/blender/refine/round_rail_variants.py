@@ -15,7 +15,7 @@ ROUND_SETTINGS: ラウンドの鍵 → 設定。apply(cfg, n, R, render): 描く
 
 設定の鍵（どれも無くてよい。kinds は効かせる種類: concrete・ladder・wood・ffu）:
     bed           {"kinds", "rgb": (暗い側, 明るい側), "grain", "ramp"}: コンクリートの道床（部品 ballast・ballast_fill）の材質
-    bed_edge      {"kinds", "dark", "nz"}: 道床の材質で、上を向かない面（法線の z が nz 未満。のり面と行き止まりの端の面）の色を dark 倍にする（形・外形は変えない）
+    bed_edge      {"kinds", "dark"}: 道床（部品 ballast）を上面の長方形とのり面の三角（部品 rv_bed_slope）に分け、のり面の色を dark 倍にする（外形は変えない）
     sleeper       {"kinds", "rgb"}: まくらぎの色（夏の絵）
     ladder_beam   {"beam": (内, 外), "gap_rgb"}: ラダーの縦梁の横の範囲と、梁の間の帯の色
     ladder_head   {"head_u", "head_rgb", "side_u", "side_rgb"}: ラダーの梁の上面の外寄りに明るい帯、梁のすぐ外に暗い帯（在来線のレールの 3f と同じ明暗の 2 本）
@@ -43,15 +43,16 @@ _BED_LO, _BED_HI = (0.47, 0.47, 0.46), (0.56, 0.56, 0.55)  # render.CONC_BED_RGB
 ROUND_SETTINGS = {
     "0null": {},  # 作りの確かめ: 何も変えない（今の src/ と同じ絵になるか）
     # 1 コンクリ道床の色・肌（直結・FFU）
-    #   a: 粒を大きく（Scale 25 → 5。画素より細かい粒が平均されて一色に見えるのをやめ、数 px のむらにする。2 色は土台のまま、色の段を
-    #      0.35〜0.65 から 0.42〜0.58 に狭めて、粒を 2 色に分ける。最初の 6・段そのままは 4 倍でもほとんど見えなかった）
-    "bedskin_a": {"bed": {"kinds": _CONC, "rgb": (_BED_LO, _BED_HI), "grain": 5.0, "ramp": (0.42, 0.58)}},
+    #   a: 粒を大きく（Scale 25 → 2.5。画素より細かい粒が平均されて一色に見えるのをやめ、数 px のむらにする。2 色は土台のまま、色の段を
+    #      0.35〜0.65 から 0.42〜0.58 に狭めて、粒を 2 色に分ける。1 回目の 6・段そのまま、2 回目の 5 は、4 倍でもほとんど見えなかった）
+    "bedskin_a": {"bed": {"kinds": _CONC, "rgb": (_BED_LO, _BED_HI), "grain": 2.5, "ramp": (0.42, 0.58)}},
     #   b: 明るさの幅を広げる（2 色を 0.47〜0.56 から 0.36〜0.68 へ、色の段を 0.42〜0.58 に狭めて 2 色に分ける。粒の大きさは土台のまま）
     "bedskin_b": {"bed": {"kinds": _CONC, "rgb": ((0.36, 0.36, 0.355), (0.68, 0.68, 0.67)), "grain": 25.0, "ramp": (0.42, 0.58)}},
     # 2 コンクリ道床の肩・縁（直結・FFU・ラダー）。外形（底 ±1.9・肩 ±1.45）は在来線と同じに決めてある（2026-11-21）ので動かさない
-    #   a: のり面に暗い帯（在来線の 5shdark と同じ方向: 線路と床・地面の境を、道床の側の暗い縁で分ける）。のり面（法線の z が 0.97 未満）の色を 0.55 倍。
-    #      最初はのり面の上に薄い板を足したが、カーブ・分岐のセルで板が経路の角から三角に伸びて輪郭が変わったので、材質で暗くする形に替えた（記録）
-    "bededge_a": {"bed_edge": {"kinds": _CONC_ALL, "dark": 0.55, "nz": 0.97}},
+    #   a: のり面に暗い帯（在来線の 5shdark と同じ方向: 線路と床・地面の境を、道床の側の暗い縁で分ける）。道床を上面とのり面に分け、のり面の色を 0.55 倍。
+    #      1 回目はのり面の上に薄い板を足したが、カーブ・分岐のセルで板が経路の角から三角に伸びて輪郭が変わった。2 回目は材質で法線の z が 0.97 未満の
+    #      面を暗くしたが、2 段の坂（上面の法線の z も約 0.93）で上面まで暗くなった。どちらも落とした（記録）
+    "bededge_a": {"bed_edge": {"kinds": _CONC_ALL, "dark": 0.55}},
     #   b: コンクリ全体を 0.85 倍に暗くして、明るい地面・床との縁を立てる
     "bededge_b": {"bed": {"kinds": _CONC_ALL, "rgb": (_scale(_BED_LO, 0.85), _scale(_BED_HI, 0.85)), "grain": 25.0}},
     # 3 直結のまくらぎ色と道床の差（直結だけ）
@@ -128,6 +129,11 @@ def _none_shape(path, k):
     return None
 
 
+def _merge(R, geos):
+    geos = [g for g in geos if g is not None]
+    return R.merge(geos) if geos else None
+
+
 def apply(cfg, n, R, render):
     if not cfg:
         return
@@ -153,9 +159,19 @@ def apply(cfg, n, R, render):
             skin["ballast"] = skin["ballast_fill"] = mat
         c = on("bed_edge")
         if c:
-            # 形は足さず、道床の材質で、上を向かない面（のり面・行き止まりの端の面）だけを暗くする。雪の絵は今のまま（snow_skin の ballast）
-            mat = _slope_dark(f"rv_bed_edge_{n}", *render.CONC_BED_RGB, render.CONC_BED_GRAIN, c["dark"], c["nz"])
-            skin["ballast"] = skin["ballast_fill"] = mat
+            # 道床（断面は底 ±1.9・肩 ±1.45 の台形）を、上面の長方形と左右ののり面の三角に分け、のり面だけを暗い材質にする。外形は同じ。
+            # 雪の絵は、のり面も道床の雪（snow_skin の ballast と同じ）
+            top, us, ub = render.EMBED_TOP - 0.001, render.CONC_BED_HALF, render._BALLAST_BOTTOM
+            rep["ballast"] = dataclasses.replace(rep["ballast"], shape=R.bed_to_edge([(-us, 0.0), (us, 0.0), (us, top), (-us, top)]))
+            slopes = [R.bed_to_edge([(s * us, 0.0), (s * ub, 0.0), (s * us, top)][::s]) for s in (1, -1)]
+            parts.append(R.Part("rv_bed_slope", "bed", "bed", ("rv_bed_slope", _scale(render.CONC_BED_RGB[0], c["dark"])),
+                                lambda path, k, f=slopes: _merge(R, [sh(path, k) for sh in f])))
+            skin["rv_bed_slope"] = _noise(f"rv_bed_slope_{n}", *(_scale(x, c["dark"]) for x in render.CONC_BED_RGB), render.CONC_BED_GRAIN)
+            snow["rv_bed_slope"] = snow_bed
+            # 分岐の絵では、bed_fills の名前の部品（道床）だけが走行面の経路で作られる（sheetlib の track_sheet の on_bed）。のり面も同じ経路で作るよう
+            # bed_fills に入れる（入れないと、T字の経路の斜めの延長に沿って、のり面が輪郭の外へ三角に伸びた）。すき間埋めの板は、中心の幅 0.1 の
+            # 地面すれすれの薄い板にして、道床の下に隠す
+            prof["bed_fills"] = dict(prof.get("bed_fills", R.BED_FILLS), rv_bed_slope=(0.1, 0.0002, 0.0006))
         c = on("sleeper")
         if c:
             skin["sleeper"] = _noise(f"rv_sleeper_{kind}_{n}", *c["rgb"], 5.0)
@@ -198,35 +214,6 @@ def apply(cfg, n, R, render):
         prof["skin"], prof["snow_skin"], prof["replace"], prof["parts"] = skin, snow, rep, tuple(parts)
         if diag:
             prof["diag_replace"] = diag
-
-
-def _slope_dark(name, lo, hi, scale, dark, nz):
-    """_noise の 2 色のまだらに、面の向きで暗さを掛けた材質: 法線の z が nz より小さい面（のり面は約 0.93、上面は 1）だけ色を dark 倍にする。
-    sheetlib の monorail_parts の門型の雪（法線の z で色を分ける）と同じ作り"""
-    base = _noise(name, lo, hi, scale)
-
-    def make():
-        m = base()
-        nt = m.node_tree
-        if any(nd.name == "rv_slope_mix" for nd in nt.nodes):
-            return m
-        color = nt.nodes["Principled BSDF"].inputs["Base Color"]
-        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-        nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], sep.inputs["Vector"])
-        lt = nt.nodes.new("ShaderNodeMath")
-        lt.operation = "LESS_THAN"
-        lt.inputs[1].default_value = nz
-        nt.links.new(sep.outputs["Z"], lt.inputs[0])
-        mix = nt.nodes.new("ShaderNodeMix")
-        mix.name = "rv_slope_mix"
-        mix.data_type = "RGBA"
-        mix.blend_type = "MULTIPLY"
-        nt.links.new(lt.outputs[0], mix.inputs["Factor"])
-        nt.links.new(color.links[0].from_socket, mix.inputs[6])  # A（今の色）
-        mix.inputs[7].default_value = (dark, dark, dark, 1)  # B（掛ける暗さ）
-        nt.links.new(mix.outputs[2], color)
-        return m
-    return make
 
 
 def _beam_shape(R, render, a0, b0):
