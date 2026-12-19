@@ -229,6 +229,7 @@ REUSE = [
     ("crosswalk_sign", "crosswalk_sign_sample.nut", 416, 206, {}),
     ("marking6", "marking6_sample.nut", 8, 300, {}),
     ("marking", "marking_sample.nut", 110, 300, {}),
+    ("traffic_light", "traffic_light_sample.nut", 212, 300, {}),  # 道路の信号機（#824。ADR 0028）。約 47×30 マス（marking の東、yard の西）
     ("yard", "yard_sample.nut", 314, 300, {}),
     ("depot", "depot.nut", 8, 390, {}),
     ("monorail", "monorail.nut", 110, 390, {}),
@@ -263,6 +264,7 @@ EXTENT = {
     "airport_apron": (24, 12),
     "airport_runway": (24, 12),
     "airport_runway_end": (52, 13),
+    "traffic_light": (47, 30),  # 道路の形ごとの 8 区画（A〜H）。x は 0〜44、y は 0〜25（ラベルは y=-3）
     "tollgate": (73, 40),  # WGEW・WEEW は bx=60 から x=60〜72（tollgate_sample.nut の grp）
     "expwy_main": (85, 85),
     "road_pole": (77, 25),

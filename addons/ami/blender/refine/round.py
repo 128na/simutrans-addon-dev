@@ -80,6 +80,11 @@ FAMILIES = {
                        "ami_embankment_building*", "ami_monorail_straddle*", "ami_monorail_suspended*"),
               "targets": ("ami_narrow_*", "ami_maglev_*", "ami_mark_roundabout", "ami_embankment_building*", "ami_monorail_straddle*",
                           "ami_monorail_suspended*"), "module": "round_wave6"},
+    # 歩道まわりの物（#874）: 歩道の種類・高架の歩道（ami_sidewalk_<舗装>・_elev）、生け垣・街路樹・電柱（ami_sidewalk_hedge_*・_tree_*・_pole_*）、
+    # 歩道の柵と柵つきの電柱（ami_wall_sidewalk_*）。ami_sidewalk 本体（道路のラウンドで通した物）は入れない（描かず、pak にも入れない）。
+    # 道路の電柱（ami_road_pole_*）と中央分離帯の植栽（ami_wall_road_*_planter）は、部品の関数を共有するが #874 の外なので入れない
+    "sidewalk": {"dats": ("ami_sidewalk_*", "ami_wall_sidewalk_*"),
+                 "targets": ("ami_sidewalk_*", "ami_wall_sidewalk_*"), "module": "round_sidewalk"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:

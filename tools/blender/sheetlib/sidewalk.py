@@ -19,16 +19,17 @@ import math
 import os
 import re
 
+import numpy as np
 from mathutils import Vector
 
 from sheet_rows import FENCE_FRONT_ROW, SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらしと、柵の手前の絵の行（奥の絵 4 行 → 手前の絵 4 行）。dat を書く側も同じ定義を読む（#302）
 
 from . import sheetlib as _s
 from . import vegetation as _veg
-from .cells import (ROAD_CY, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell, save_own_mask,
-                    save_rgba, spread_rows, widen_columns)
-from .core import (H, ONLY, SCALE, TILE, _SNOW, apply_slope, box, clear_models, make_material, mesh_object, named_materials,
-                   set_anchor)
+from .cells import (MASK_NAMES, ROAD_CY, _code, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell,
+                    save_own_mask, save_rgb, save_rgba, spread_rows, widen_columns)
+from .core import (ALPHA_THRESHOLD, H, ONLY, SCALE, SHADOW_MASK, TILE, TRANSPARENT, _SNOW, apply_slope, box, clear_models, make_material, mesh_object,
+                   named_materials, set_anchor)
 from .road_parts import CURB_W, SIDEWALK_H, _M_CURB, _M_PAVING
 from .wall_parts import BASE_H, ELEV_BODY_D, ELEV_BODY_INSET, _M_BASE, _M_ELEV_BODY
 
@@ -214,6 +215,51 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
         make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, 10, os.path.join(_s.SRC, sheet + ".png"))
 
 
+def sidewalk_mix_brick_material(name, rgb, mortar, scale, third, frac):
+    """敷石の材質（core.brick_material と同じ Brick。rgb・mortar・scale の意味も同じ）の、敷石の frac の割合を third の色にした版（#874 の精細化のラウンド 1 で採った）。
+    同じ目地・同じ Scale の 2 つ目の Brick を重ね、敷石ごとの乱数 + Bias が 0 を超える物（frac の割合）だけを third にする。
+    手本は iss の歩道（赤れんがに 1〜2 割の濃い敷石がばらばらに混ざる）。歩道の絵はつながりごとに 1 枚で、広場の中のタイルは同じ絵なので、
+    混ぜた敷石はタイルごとに同じ並びで繰り返す（色の差を大きくすると斜めの列に見える。docs/records/2026-12-19_ami-sidewalk-refine-round1.md）"""
+    import bpy
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    bsdf = N["Principled BSDF"]
+    tc = N.new("ShaderNodeTexCoord")
+    b1 = N.new("ShaderNodeTexBrick")
+    b1.inputs["Scale"].default_value = scale
+    b1.inputs["Color1"].default_value = (*rgb, 1)
+    b1.inputs["Color2"].default_value = (*(x * 0.85 for x in rgb), 1)
+    b1.inputs["Mortar"].default_value = (*mortar, 1)
+    b1.inputs["Mortar Size"].default_value = 0.03
+    b2 = N.new("ShaderNodeTexBrick")
+    b2.inputs["Scale"].default_value = scale
+    b2.inputs["Color1"].default_value = (0, 0, 0, 1)
+    b2.inputs["Color2"].default_value = (1, 1, 1, 1)
+    b2.inputs["Mortar"].default_value = (0, 0, 0, 1)
+    b2.inputs["Mortar Size"].default_value = 0.03
+    b2.inputs["Bias"].default_value = -(1.0 - frac)
+    L.new(tc.outputs["Object"], b1.inputs["Vector"])
+    L.new(tc.outputs["Object"], b2.inputs["Vector"])
+    sep = N.new("ShaderNodeSeparateColor")
+    L.new(b2.outputs["Color"], sep.inputs["Color"])
+    gt = N.new("ShaderNodeMath")
+    gt.operation = "GREATER_THAN"
+    gt.inputs[1].default_value = 0.0
+    L.new(sep.outputs[0], gt.inputs[0])
+    mix = N.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    L.new(gt.outputs[0], mix.inputs["Factor"])
+    L.new(b1.outputs["Color"], mix.inputs["A"])
+    mix.inputs["B"].default_value = (*third, 1)
+    L.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.9
+    return m
+
+
 # ---------------------------------------------------------------- 歩道の柵（way-object。#119）
 
 def fence_sides(name, variant):
@@ -260,8 +306,57 @@ def _fence_edge(side, sides, mat, slope):
     return obs
 
 
-def _fence_cell(cname, sides, slope, mat, edge=None, rise=FENCE_RISE):
-    """柵 1 タイルの奥の絵と手前の絵（どちらも無ければ None）。edge は辺 1 本を作る関数（既定は柵。生け垣は _hedge_edge。#693）"""
+def _shadow_pixels(path):
+    """render_cell が書いた絵（path）の、影の材質（SHADOW_MASK）の画素（真偽の配列）。マスクが無ければ全部 False。
+    見分け方は cells の apply_special と同じ（マスクの赤の値がいちばん近い番号が影で、不透明度が ALPHA_THRESHOLD 以上）"""
+    p = path[:-4] + "_mask.png"
+    if not os.path.exists(p):
+        return None
+    mask = load_rgba8(p)
+    codes = np.array([_code(k) for k in range(len(MASK_NAMES))])
+    k_of = np.abs(mask[..., 0].astype(np.int32)[..., None] - codes).argmin(axis=-1)
+    return (mask[..., 3] >= ALPHA_THRESHOLD) & (k_of == MASK_NAMES.index(SHADOW_MASK))
+
+
+def _beyond_edges(m, use):
+    """持ち分 m の手前の 2 辺（画面で左下の s 辺・右下の e 辺）のうち、use にある辺の外（線より下）の画素（真偽の配列）。
+    辺の線は m の下の縁から取る（左の角・下の角・右の角の 3 点を結ぶ。坂でも辺は画面で直線）。下の角の列はセルの中央。
+    use に無い辺の外は入れない（生け垣の帯の端の延長の影が、隣のタイルの影と重なって濃くならないように。#868）"""
+    h, w = m.shape
+    cols = np.nonzero(m.any(axis=0))[0]
+    if len(cols) < 3:
+        return np.zeros_like(m)
+    low = np.array([np.nonzero(m[:, x])[0].max() if m[:, x].any() else -1 for x in range(w)])
+    xl, xr, xc = cols.min(), cols.max(), w // 2
+    yy, xx = np.indices(m.shape)
+    out = np.zeros_like(m)
+    if "s" in use:
+        out |= yy > low[xl] + (low[xc] - low[xl]) * (xx - xl) / max(1, xc - xl)
+    if "e" in use:
+        out |= yy > low[xc] + (low[xr] - low[xc]) * (xx - xc) / max(1, xr - xc)
+    return out
+
+
+def _grow_from(seed, cand):
+    """cand のうち、seed から上下左右に cand の画素だけを通ってつながる画素（seed は含めない）。
+    持ち分の中の影から続く所だけを残し、離れた欠片（坂のセルで生け垣の帯の端の影が持ち分の外に点で残った。#868）を残さない"""
+    keep = seed.copy()
+    for _ in range(seed.shape[0]):
+        grown = keep.copy()
+        grown[1:] |= keep[:-1]
+        grown[:-1] |= keep[1:]
+        grown[:, 1:] |= keep[:, :-1]
+        grown[:, :-1] |= keep[:, 1:]
+        grown &= cand | seed
+        if (grown == keep).all():
+            break
+        keep = grown
+    return keep & ~seed
+
+
+def _fence_cell(cname, sides, slope, mat, edge=None, rise=FENCE_RISE, shadow_lower=0):
+    """柵 1 タイルの奥の絵と手前の絵（どちらも無ければ None）。edge は辺 1 本を作る関数（既定は柵。生け垣は _hedge_edge。#693）。
+    shadow_lower は、影の材質の画素だけ、持ち分を菱形の手前の 2 辺の下へ広げる行数（街路樹。#868。0 なら今までの持ち分）"""
     edge = edge or _fence_edge
     out = []
     for part in ("nw", "se"):
@@ -276,6 +371,11 @@ def _fence_cell(cname, sides, slope, mat, edge=None, rise=FENCE_RISE):
         im = load_rgba8(path).copy()
         cut_alpha(im, FENCE_ALPHA)
         m = _own(f"{cname}_{part}", slope, rise)
+        shadow = _shadow_pixels(path) if shadow_lower and any(d in use for d in "se") else None
+        if shadow is not None and shadow.any():
+            # 影の画素だけ、持ち分の外（木を立てた手前の辺の下）でも残す。生け垣の帯・葉は今までの持ち分で切る（#868）
+            m = m | _grow_from(m & shadow, shadow & spread_rows(m, down=shadow_lower) & _beyond_edges(m, use))
+            save_own_mask(os.path.join(_s.WORK, f"{cname}_{part}_own.png"), m)
         if slope:
             # 坂: 持ち分を左右へ 1 列広げる（壁と同じ。坂の上がった側の端で柵の最後の 1 列が切れ、隣のタイルとの間にすき間が出る）
             save_own_mask(os.path.join(_s.WORK, f"{cname}_{part}_own.png"), widen_columns(m))
@@ -377,10 +477,20 @@ TREE_PITCH = 5.0         # 1 タイルに 2 本のときの間隔
 TREE_RISE = 80 * SCALE   # 持ち分を上へ広げる行数（樹高 最大 約 56px と余り）
 TREE_SHADOW = (0.9, -0.7)  # 影のずれ（根元から。画面の真下へ）
 TREE_SHADOW_R = {"ginkgo": (1.5, 1.0), "sweetgum": (2.2, 1.5), "dogwood": (1.7, 1.2)}  # 影の楕円の半径（x, y）
+# 木を辺に沿ってずらす量（#868）。n・s の辺の木は東（+x）、e・w の辺の木は南（-y）へ。カーブの北東・南西の外側の角の両隣の木は、
+# 角の対角の線に対して鏡の位置にあり、ずらさないと画面の同じ列に縦に重なって 1 本の高い木に見えた。ずらすと画面の横に 2 × TREE_SHIFT / TILE タイル
+# （128 で 26px）離れる。直線・行き止まり・T 字・坂は同じ向きに同じ量ずれるので、木の間隔（1 タイル）は変わらない。
+# 辺が 2 本のセル（内側の角の曲がり）はずらさない（2 本とも角へ寄って重なる）
+TREE_SHIFT = 2.0
+# 影の材質の画素だけ、持ち分を菱形の手前の 2 辺の下へ広げる行数（#868）。s・e の辺の木（front）の影は車道の側へはみ出し、持ち分の辺で直線に切れていた。
+# way-object の手前の絵は、地上では隣のタイルの地面と way より後に描かれる（本体の display/simview.cc の display_region は地面と way を先に全部描く）ので、
+# 車道に落ちた影が残る。今の影（render.py の SIDEWALK_TREE_SHADOW_K）でいちばん出るのはモミジバフウの e 辺で約 4 行
+TREE_SHADOW_SPILL = 8 * SCALE
 
 
-def _tree_edge(style, count, hedge):
-    """辺 side に立てる街路樹を作る関数（_fence_cell の edge）を返す"""
+def _tree_edge(style, count, hedge, crown=None, shadow_k=1.0):
+    """辺 side に立てる街路樹を作る関数（_fence_cell の edge）を返す。crown は樹冠を塊に分ける作り（vegetation.tree_parts の crown。無ければ 1 つの殻）、
+    shadow_k は影の楕円の半径（TREE_SHADOW_R）と根元からのずれ（TREE_SHADOW）に掛ける倍率（樹冠を細くした分だけ影を縮める。1.0 で今までの影）"""
     def edge(side, sides, _mat, slope):
         half = TILE / 2
         z0 = SIDEWALK_H + PAVING_TH
@@ -388,12 +498,14 @@ def _tree_edge(style, count, hedge):
         across = (half - TREE_IN) * (1 if side in "ne" else -1)
         obs = _hedge_edge(side, sides, None, slope) if hedge else []
         ts = [0.0] if count == 1 else [-TREE_PITCH / 2, TREE_PITCH / 2]
-        dx, dy = TREE_SHADOW
-        rx, ry = TREE_SHADOW_R[style]
+        if len(sides) == 1:  # n・s の辺は +x、e・w の辺は -y へずらす（TREE_SHIFT。#868）
+            ts = [t + (TREE_SHIFT if along_x else -TREE_SHIFT) for t in ts]
+        dx, dy = (v * shadow_k for v in TREE_SHADOW)
+        rx, ry = (v * shadow_k for v in TREE_SHADOW_R[style])
         trees = []
         for t in ts:
             cx, cy = (t, across) if along_x else (across, t)
-            trees += _veg.tree_parts(style, cx, cy, z0, scale=TREE_SCALE, detail=3)
+            trees += _veg.tree_parts(style, cx, cy, z0, scale=TREE_SCALE, detail=3, crown=crown)
             trees += _veg.shadow_parts(cx, cy, z0, rx, ry, dx * 1.3, dy * 1.3)
         if slope:
             for ob in trees:
@@ -402,14 +514,15 @@ def _tree_edge(style, count, hedge):
     return edge
 
 
-def sidewalk_tree_sheet(sheet, variant, style, count=1, hedge=False, label="木", style_icon="road"):
+def sidewalk_tree_sheet(sheet, variant, style, count=1, hedge=False, label="木", style_icon="road", crown=None, shadow_k=1.0):
     """歩道の街路樹の way-object のシート（#825）。並びは生け垣のシート（sidewalk_hedge_sheet）と同じ。
-    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）"""
+    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）。crown・shadow_k は _tree_edge へ渡す。crown=None・shadow_k=1.0 でも、辺に沿うずらし（TREE_SHIFT）と影の持ち分の広げ（shadow_lower）は常に掛かる（#868）"""
     set_anchor(ROAD_CY)
-    edge = _tree_edge(style, count, hedge)
+    edge = _tree_edge(style, count, hedge, crown=crown, shadow_k=shadow_k)
     cells = {}
     for (r, c), (name, _exits, slope) in _jobs().items():
-        back, front = _fence_cell(f"{sheet}_{name}", fence_sides(name, variant), slope, None, edge=edge, rise=TREE_RISE)
+        back, front = _fence_cell(f"{sheet}_{name}", fence_sides(name, variant), slope, None, edge=edge, rise=TREE_RISE,
+                                  shadow_lower=TREE_SHADOW_SPILL)
         if back:
             cells[(r, c)] = back
         if front:
@@ -546,10 +659,68 @@ def _pole_cell(cname, name, exits, slope, variant, fence):
     return out
 
 
-def sidewalk_pole_sheet(sheet, variant, fence=True, label="P", style="road"):
+def sidewalk_thin_wires(path):
+    """書いたシート path を読み直し、電線の画素（暗い茶: 最大の値 < 60 で R − B ≥ 3）を線の太さ 1 画素にして書き戻す（#874 の精細化のラウンド 1 で採った）。
+    ゆるい線（縦の組が横の組より短い）は列ごと、急な線（坂の電線）は行ごとに、続く画素の組の中ほどの 1 画素を残す（列ごとだけだと急な線が点線になる）。
+    列ごと・行ごとの切り替わりで線が切れた所は、間の画素を戻してつなぐ。柱・腕木の上を横切る画素（左右が電線でない不透明の画素）は消さない（柱に穴があく）。
+    画素の数で決めるので、SCALE が 2 の絵でも 1 画素になる（画面での太さは 128 の半分。docs/records/2026-12-19_ami-sidewalk-round1-production.md）。
+    色で電線を見分ける後処理なので、同じ色の範囲の部品を電柱のシートに足すときは巻き込まないかを確かめる"""
+    im = load_rgba8(path)
+    rgb = im[..., :3].astype(np.int32)
+    wire = (rgb.max(-1) < 60) & ((rgb[..., 0] - rgb[..., 2]) >= 3)
+    opaque = ~np.all(rgb == np.array(TRANSPARENT), -1)
+
+    def mids(m):
+        """列ごとに、続く画素の組（run）の中ほどの 1 画素（mid）と、各画素の組の長さ（length）"""
+        mid = np.zeros_like(m)
+        length = np.zeros(m.shape, np.int32)
+        for x in range(m.shape[1]):
+            col = m[:, x]
+            if not col.any():
+                continue
+            ys = np.nonzero(col)[0]
+            breaks = np.nonzero(np.diff(ys) > 1)[0]
+            for s, e in zip(np.concatenate([[0], breaks + 1]), np.concatenate([breaks, [len(ys) - 1]])):
+                mid[ys[(s + e) // 2], x] = True
+                length[ys[s]:ys[e] + 1, x] = e - s + 1
+        return mid, length
+    col_mid, vlen = mids(wire)
+    row_mid, hlen = (a.T for a in mids(wire.T))
+    keep = np.where(vlen <= hlen, col_mid, row_mid)
+    # 切れた所をつなぐ: 消す画素のうち、残す画素が 2 つ隣にあり、その 2 つが互いに隣り合わない（間が切れている）物は残す
+    nb = [(dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dy, dx) != (0, 0)]
+    pad = np.pad(keep, 1)
+    hh, ww = keep.shape
+    sh = {o: pad[1 + o[0]:1 + o[0] + hh, 1 + o[1]:1 + o[1] + ww] for o in nb}
+    bridge = np.zeros_like(keep)
+    for i, a in enumerate(nb):
+        for b in nb[i + 1:]:
+            if max(abs(a[0] - b[0]), abs(a[1] - b[1])) >= 2:
+                # a と b の両方に隣り合う残す画素 c があれば、もうつながっている
+                via = [c for c in nb if c not in (a, b) and max(abs(c[0] - a[0]), abs(c[1] - a[1])) <= 1
+                       and max(abs(c[0] - b[0]), abs(c[1] - b[1])) <= 1]
+                linked = np.zeros_like(keep)
+                for c in via:
+                    linked |= sh[c]
+                bridge |= sh[a] & sh[b] & ~linked
+    keep |= wire & bridge
+    drop = wire & ~keep
+    left = np.zeros_like(drop)
+    right = np.zeros_like(drop)
+    left[:, 1:] = opaque[:, :-1] & ~wire[:, :-1]
+    right[:, :-1] = opaque[:, 1:] & ~wire[:, 1:]
+    drop &= ~(left & right)
+    rgb8 = im[..., :3].copy()
+    rgb8[drop] = TRANSPARENT
+    save_rgb(path, rgb8)
+    print(f"[sidewalk] {path}: 電線 {int(wire.sum())} 画素のうち {int(drop.sum())} を消した（1 画素の太さ）")
+
+
+def sidewalk_pole_sheet(sheet, variant, fence=True, label="P", style="road", thin_wire=False):
     """電柱の way-object のシート（#120）。variant（back・front）は柱を寄せる側。fence が真ならその版の柵つき
     （ami_wall_sidewalk_<版>_pole）、偽なら電柱だけ（ami_sidewalk_pole_<版>）。並びは柵のシート（sidewalk_fence_sheet）と同じ。
-    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）"""
+    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）。
+    thin_wire なら、書いたシートの電線を 1 画素の太さにする（sidewalk_thin_wires。既定は今までの絵。道路の電柱 roadpole.py はこのシートを通らない）"""
     set_anchor(ROAD_CY)
     cells = {}
     for (r, c), (name, exits, slope) in _jobs().items():
@@ -563,4 +734,7 @@ def sidewalk_pole_sheet(sheet, variant, fence=True, label="P", style="road"):
     _pole_parts("ns", None, variant)
     cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
     cells[(0, 1)] = cells.get((FENCE_FRONT_ROW, 2))
-    make_sheet(cells, 2 * FENCE_FRONT_ROW, 10, os.path.join(_s.SRC, sheet + ".png"))
+    out = os.path.join(_s.SRC, sheet + ".png")
+    make_sheet(cells, 2 * FENCE_FRONT_ROW, 10, out)
+    if thin_wire:
+        sidewalk_thin_wires(out)

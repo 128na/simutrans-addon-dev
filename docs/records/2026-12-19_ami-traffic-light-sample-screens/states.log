@@ -1,0 +1,7 @@
+target=1 tag=g0 before=1 after=1 spots=[t_g0_A:22:27 t_g0_B:33:27 t_g0_C:26:37 t_g0_D:35:37 t_g0_NE:46:26 t_g0_SW:58:26 s_g0_A:534:27 s_g0_B:545:27 s_g0_C:538:37 s_g0_D:547:37 s_g0_NE:558:26 s_g0_SW:570:26 ]
+target=0 tag=g1 before=0 after=0 spots=[t_g1_A:22:27 t_g1_B:33:27 t_g1_C:26:37 t_g1_D:35:37 t_g1_NE:46:26 t_g1_SW:58:26 s_g1_A:534:27 s_g1_B:545:27 s_g1_C:538:37 s_g1_D:547:37 s_g1_NE:558:26 s_g1_SW:570:26 ]
+target=2 tag=g3 before=2 after=2 spots=[t_g3_C:26:37]
+target=3 tag=g2 before=3 after=3 spots=[t_g2_C:26:37]
+target=2 tag=g3 before=2 after=2 spots=[s_g3_C:538:37]
+target=3 tag=g2 before=3 after=0 spots=[s_g2_C:538:37]
+done

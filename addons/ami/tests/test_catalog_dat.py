@@ -369,6 +369,16 @@ class DatTest(unittest.TestCase):
                         with self.subTest(name=name, key=key, d=d, season=season):
                             self.assertEqual(self.dats[name][f"{key}[{d}][{season}]"], f"{sheet}.0.{col},-64,-32")
 
+    def test_traffic_light_images(self):
+        # 信号機（#824）は絵 32 枚（image[g*8+k] = シートの行 g・列 k）。本体は 5 枚以上で信号にし、32 枚だと 4 組（青・黄 × 東西・南北）を使う。アイコン・カーソルは行 4 の列 0・1
+        d = self.dats[catalog.ROADSIGN_TRAFFIC_LIGHT]
+        name = catalog.ROADSIGN_TRAFFIC_LIGHT
+        for i in range(32):
+            with self.subTest(i=i):
+                self.assertEqual(d[f"image[{i}]"], f"{name}.{i // 8}.{i % 8},-64,-32")
+        self.assertNotIn("image[32]", d)
+        self.assertEqual((d["offset_left"], d["icon"], d["cursor"]), ("14", f"> {name}.4.0", f"{name}.4.1,-64,-32"))
+
     def test_wayobj_speed_order(self):
         speed = lambda name: self.num(name, "topspeed")  # noqa: E731
         # 近い斜めの分け合うタイル用の twin は 1 速く、敷き直しても残る
