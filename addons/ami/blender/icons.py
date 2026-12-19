@@ -417,11 +417,16 @@ def crosswalk_picture(c):
 
 
 def top_crop(c, side, zoom):
-    """絵の上端を side 四方の切り取りの上端に付け、横は絵の中央に合わせて切り、画素のまま zoom 倍にする（下の端は切れる）"""
+    """絵の上端を side 四方の切り取りの上端に付け、横は絵の中央に合わせて切り、画素のまま zoom 倍にする（下の端は切れる）。
+    side は 128 の画素。pak の大きさが 128 の倍数のときは、side × SCALE 四方で切って SCALE 分の 1 に縮めてから zoom 倍にする
+    （#889。縮めないと、256 では絵の左上の 1/4 しか入らない。128 は変わらない）"""
     ys, xs = np.nonzero(c[..., 3] > 0.05)
-    out = np.zeros((side, side, 4), np.float32)
+    big = side * SCALE
+    out = np.zeros((big, big, 4), np.float32)
     if len(ys):
-        over(out, c, side // 2 - (xs.min() + xs.max()) // 2, -ys.min())
+        over(out, c, big // 2 - (xs.min() + xs.max()) // 2, -ys.min())
+    if SCALE > 1:
+        out = down(out, SCALE)
     return out.repeat(zoom, 0).repeat(zoom, 1)
 
 
