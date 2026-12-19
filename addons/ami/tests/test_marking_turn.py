@@ -1,7 +1,7 @@
 """4 車線・6 車線どうしの中心の印「右左折の方向」（marking_turn.py。#850・#858）の形を守る。Blender は使わない。
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
-期待は実装から導かず、marking.md の寸法（車線の境 5・右折帯 1.63・出る側の内の車線 3.315・中心の半分 10）と、規則の結果（頂点まで約 1.74）で直に書く。
+期待は実装から導かず、marking.md の寸法（車線の境 5・右折帯 1.63・出る側の内の車線 3.315・中心の半分 10）と、規則の結果（頂点まで約 1.59。#900 で矢印を太くする前は 1.74）で直に書く。
 """
 import math
 import os
@@ -52,10 +52,10 @@ class MarkingTurnTest(unittest.TestCase):
                 self.assertLessEqual(abs(y), h)
 
     def test_diamond_vertices(self):
-        # 4 頂点は中心から同じ距離（約 1.74）で、90 度ずつ離れる（動線が左右対称でないので、軸から約 11 度回る）
+        # 4 頂点は中心から同じ距離（約 1.59。#900 で矢印を太くして菱形が矢印から離れた。前は 1.74）で、90 度ずつ離れる（動線が左右対称でないので、軸から約 11 度回る）
         v = self.f["verts"]
         for p in v:
-            self.assertAlmostEqual(math.hypot(*p), 1.74, delta=0.03)
+            self.assertAlmostEqual(math.hypot(*p), 1.59, delta=0.03)
         ang = sorted(math.degrees(math.atan2(p[1], p[0])) % 360 for p in v)
         for a, b in zip(ang, ang[1:] + [ang[0] + 360]):
             self.assertAlmostEqual(b - a, 90.0, delta=0.01)
@@ -157,9 +157,9 @@ class MarkingTurnSixLaneTest(unittest.TestCase):
                 self.assertLessEqual(abs(y), 5.0)
 
     def test_diamond_vertices(self):
-        # 規則の結果: 頂点まで約 2.15（4 車線は 1.74）、90 度ずつ離れる
+        # 規則の結果: 頂点まで約 1.96（4 車線は 1.59。#900 の前は 2.15・1.74）、90 度ずつ離れる
         for p in self.f["verts"]:
-            self.assertAlmostEqual(math.hypot(*p), 2.15, delta=0.05)
+            self.assertAlmostEqual(math.hypot(*p), 1.96, delta=0.05)
 
     def test_vertices_ninety_apart_and_rotated(self):
         # 頂点は 90 度ずつ離れ、腕の軸から約 7 度回る（4 車線は約 11 度）

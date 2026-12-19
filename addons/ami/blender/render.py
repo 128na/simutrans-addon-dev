@@ -1410,9 +1410,10 @@ for _n, _k in catalog.ROADSIGNS.items():
 # 道路の信号機（#824。ADR 0028）: 柱・腕・灯器・歩行者用を立体で描く（sheetlib の roadsign.py・trafficlight3d.py）
 SHEETS[catalog.ROADSIGN_TRAFFIC_LIGHT] = lambda: R.trafficlight_sheet(R.sheet_path(catalog.ROADSIGN_TRAFFIC_LIGHT + ".png"), R.WORK)
 
-# 路面の横断歩道の標識（#162）: 柱も板も無く、縞と停止線だけ（sheetlib の roadsign.py）
+# 路面の横断歩道の標識（#162）: 柱も板も無く、縞と停止線だけ（sheetlib の roadsign.py）。縞と停止線は、路面表示の太い線と同じ塗料の欠け（#900）
 for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
-    SHEETS[_n] = (lambda n, o: lambda: R.crosswalk_sign_sheet(R.sheet_path(n + ".png"), o, R.WORK, line=MARKING_LINE_WORN))(_n, _o)
+    SHEETS[_n] = (lambda n, o: lambda: R.crosswalk_sign_sheet(R.sheet_path(n + ".png"), o, R.WORK, line=MARKING_LINE_WORN,
+                                                              thick_line=MARKING_LINE_CHIP))(_n, _o)
 
 if __name__ == "__main__":
     if R.SCALE != 1:

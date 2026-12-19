@@ -97,7 +97,8 @@ MARKING_ARROW_DU2 = 3.0
 MARKING_ARROW_GAP = 0.3  # turn_full のとき、直進左折の枝の矢じりと直進の矢じりのすき間（約 2px。#873）
 # marking_sheet の描き分け（arrow・thick_line・boundary_w。#873）。marking_sheet が描く間だけ入れる。空なら今までの絵
 _style = {}
-MARKING_THICK_W = LINE_W * 1.25  # 太い線（狭い方の幅がこれを超える多角形。矢印・停止線・縞・太い破線・図の枠と ×）。thick_line の材質で描く
+MARKING_THICK_W = LINE_W * 1.25  # 太い線（狭い方の幅がこれを超える多角形。矢印・停止線・縞・太い破線・図の枠と ×）。thick_line の材質で描く。
+# 太い線を細かく割った板（右左折の方向の曲がる軸を割った四角・縞の端の三角、高速の分かれで途中で切った破線の切れ端）は、1 枚の幅が細く見えるので、割る前の線の幅で決めて _Plan.thick_polys に入れる（#900）
 
 # 4 車線の腕（2 タイル共通の V。境 0、入る側のタイルの中心 +5、出る側 -5）
 MARKING_W4_EDGE = MARKING_HALF + EDGE_LINE       # 8.37 外の路側線
@@ -273,7 +274,7 @@ def _grow_round(poly, d, n=24):
     return half(pts) + half(pts[::-1])
 
 
-_PLAN_LAYERS = ("polys", "paves", "snows", "accents", "wears", "curbs", "grasses")  # _Plan の多角形の並び（曲げるときに全部を写す）
+_PLAN_LAYERS = ("polys", "thick_polys", "paves", "snows", "accents", "wears", "curbs", "grasses")  # _Plan の多角形の並び（曲げるときに全部を写す）
 
 
 class _Plan:
@@ -281,6 +282,7 @@ class _Plan:
 
     def __init__(self):
         self.polys = []
+        self.thick_polys = []  # 太い線の板（割る前の線の幅で太いと決めた物。#900）。emit は幅を測らず、太い線の材質で描く
         self.paves = []
         self.snows = []
         self.shoulders = []   # 外の路側線の外の雪の肩。(u, v) の 4 点で、先の 2 点が内の辺（ぼかしは内の辺だけを内へ広げる。#705）
@@ -313,14 +315,19 @@ class _Plan:
     def poly(self, pts):
         self.polys.append(list(pts))
 
+    def thick_poly(self, pts):
+        """太い線の板（凸の多角形）。割った後の 1 枚の幅によらず、太い線の材質で描く（#900）"""
+        self.thick_polys.append(list(pts))
+
     def quad(self, u0, u1, v0, v1):
         self.poly([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
 
     def seg(self, p0, p1, w=LINE_W):
+        """幅 w の線分の板。w が太い線（MARKING_THICK_W を超える）なら、線分が短くても太い線の板にする（割った破線の切れ端など。#900）"""
         du, dv = p1[0] - p0[0], p1[1] - p0[1]
         ln = math.hypot(du, dv)
         nu, nv = -dv / ln * w / 2, du / ln * w / 2
-        self.poly([(p0[0] - nu, p0[1] - nv), (p1[0] - nu, p1[1] - nv), (p1[0] + nu, p1[1] + nv), (p0[0] + nu, p0[1] + nv)])
+        (self.thick_poly if w > MARKING_THICK_W else self.poly)([(p0[0] - nu, p0[1] - nv), (p1[0] - nu, p1[1] - nv), (p1[0] + nu, p1[1] + nv), (p0[0] + nu, p0[1] + nv)])
 
     def line(self, v, u0, u1):
         self.seg((u0, v), (u1, v))
@@ -428,10 +435,11 @@ class _Plan:
         box = (((1, 0), MARKING_HALF), ((-1, 0), MARKING_HALF), ((0, 1), MARKING_HALF), ((0, -1), MARKING_HALF))
         thick_mat = _style.get("thick")
         if thick_mat is not None:   # 太い線は塗料の欠けの材質（marking_sheet の thick_line。#873）。細い線（路側線・破線）は mat のまま
+            # 太い線は、狭い方の幅で測る polys と、割る前の線の幅で決めた thick_polys（#900）
             layers = [("marking", [p for p in self.polys if _min_width(p) <= MARKING_THICK_W], mat, MARKING_Z),
-                      ("marking_thick", [p for p in self.polys if _min_width(p) > MARKING_THICK_W], thick_mat, MARKING_Z)]
+                      ("marking_thick", [p for p in self.polys if _min_width(p) > MARKING_THICK_W] + self.thick_polys, thick_mat, MARKING_Z)]
         else:
-            layers = [("marking", self.polys, mat, MARKING_Z)]
+            layers = [("marking", self.polys + self.thick_polys, mat, MARKING_Z)]
         if pave_mat is not None:
             paves = self.paves
             if bleed > 0 and a is not None:  # 直線の向き a のセルだけ（曲がり・斜めの全面の四角は、写した所で bleed 分広げてある。_bend_jobs）
@@ -1330,8 +1338,10 @@ def _center_mark(plan, cx=0.0, cy=0.0):
 def _center_turn_mark(plan, cx=0.0, cy=0.0, lanes=4):
     """4 車線（#850）・6 車線（#858）どうしの中心の印「右左折の方向」: (cx, cy) を中心にした、縞入りの菱形と、反時計回りの矢印 4 本。形は marking_turn.py"""
     f = _turn.figure(lanes)
-    for poly in f["frame"] + f["stripes"] + f["arrows"]:
+    for poly in f["frame"]:
         plan.poly([(cx + x, cy + y) for x, y in poly])
+    for poly in f["stripes"] + f["arrows"]:   # 縞と矢印は太い線（矢印の軸は 24 枚に割り、縞の端は三角なので、1 枚の幅でなく線の幅で決める。#900）
+        plan.thick_poly([(cx + x, cy + y) for x, y in poly])
 
 
 def _tile_v(inbound):
@@ -1373,6 +1383,8 @@ MARKING_RA_FLARE_TANGENT = 0.35                                 # 接する点�
 MARKING_RA_FLARE_LINE_V = 3.28                                    # iss の路側線の中心の v
 MARKING_RA_FLARE_STEPS = 12
 MARKING_RA_ARROW_R = (MARKING_RA_IN + MARKING_RA_OUT) / 2   # 11.0 輪の車線の中ほど（進行方向の矢印の半径）
+MARKING_RA_ARROW_SHAFT = 0.45            # 輪の矢印の軸の幅（腕の矢印の軸と同じ。#900。前は LINE_W）
+MARKING_RA_ARROW_HEAD = (1.4, 0.14)      # 輪の矢印の矢じりの (幅, 長さの角 rad。半径 11 で約 1.5)（腕の矢じり 1.4 にそろえる。#900。前は 1.0・0.12）
 MARKING_RA_PAVE_SNOW = 14.9              # 雪の絵の路面の円の半径（縁のぼかしの外の端が曲線の根元で狭くなるので、円がぼかしの外へ出ないようにする。#453）
 MARKING_RA_PAVE_PAD = 0.3                # 縁の曲線の外へ路面を張り出す量
 
@@ -1474,16 +1486,18 @@ def _ra_shape(plan, snow=False, closed=False):
             arm.zebra(region)
         turn = lambda pts: [(dx * u - dy * v, dy * u + dx * v) for u, v in pts]
         plan.polys += [turn(p) for p in arm.polys]
+        plan.thick_polys += [turn(p) for p in arm.thick_polys]
         plan.paves += [turn(p) for p in arm.paves]
         plan.accents += [turn(p) for p in arm.accents]
-    # 輪の中の進行方向の矢印（時計回り。角のタイルの対角線の上。輪の車線の中ほど）
+    # 輪の中の進行方向の矢印（時計回り。角のタイルの対角線の上。輪の車線の中ほど）。軸と矢じりは腕の矢印にそろえる（#900。前は軸 LINE_W・矢じり 1.0 × 0.12 rad）
     for k in range(4):
         t = math.pi / 4 + math.pi / 2 * k
         pt = lambda a, r=MARKING_RA_ARROW_R: (r * math.cos(a), r * math.sin(a))
         head = t - 0.10  # 時計回り = 角が減る向き
-        plan.seg(pt(t + 0.14), pt(t))
-        plan.seg(pt(t), pt(head))
-        plan.poly([pt(head, MARKING_RA_ARROW_R - 0.5), pt(head - 0.12), pt(head, MARKING_RA_ARROW_R + 0.5)])
+        w, hw = MARKING_RA_ARROW_SHAFT, MARKING_RA_ARROW_HEAD[0] / 2
+        plan.seg(pt(t + 0.14), pt(t), w)
+        plan.seg(pt(t), pt(head), w)
+        plan.thick_poly([pt(head, MARKING_RA_ARROW_R - hw), pt(head - MARKING_RA_ARROW_HEAD[1]), pt(head, MARKING_RA_ARROW_R + hw)])
 
 
 def _ra_tile(tx, ty, closed=False):
@@ -1496,6 +1510,7 @@ def _ra_tile(tx, ty, closed=False):
             p.pave_poly(_ra_circle(MARKING_RA_PAVE_SNOW if snow else MARKING_RA_PAVE))
         shift = lambda pts: [(x - tx * TILE, y - ty * TILE) for x, y in pts]
         plan.polys += [shift(q) for q in p.polys]
+        plan.thick_polys += [shift(q) for q in p.thick_polys]
         plan.paves += [shift(q) for q in p.paves]
         plan.accents += [shift(q) for q in p.accents]
     return draw
@@ -2197,6 +2212,7 @@ def _mirror(draw):
         p.elev = plan.elev
         draw(p, snow=snow)
         plan.polys += [[(-u, v) for u, v in pts] for pts in p.polys]
+        plan.thick_polys += [[(-u, v) for u, v in pts] for pts in p.thick_polys]
         plan.paves += [[(-u, v) for u, v in pts] for pts in p.paves]
         plan.snows += [[(-u, v) for u, v in pts] for pts in p.snows]
         plan.shoulders += [[(-u, v) for u, v in pts] for pts in p.shoulders]
