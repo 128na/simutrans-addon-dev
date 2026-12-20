@@ -51,6 +51,8 @@ ROUND_TARGETS = (["ami_rail_ballast"] + [f"ami_rail_ballast_base_{v}" for v in (
                  + ["ami_pier_rail", "ami_pier_rail_gate", "ami_rail_ballast_bridge", "ami_rail_ballast_tunnel"])
 
 # 旧描画位置（SIS に合う。#26）の物は、ラウンドの対象にしない（glob の ami_wall_rail_*・ami_rail_slab_* などに合ってしまうため）。catalog.is_old と同じ
+# 対象にしなくてよい理由（#1002）: 旧の描く設定は render.py が新の設定から導く（基準面と持ち分だけを替える）ので、新に入れた結果がそのまま届く。
+# 記録 docs/records/2026-12-20_ami-old-position-inherit.md
 _OLD_NAME = re.compile(r"ami_(rail_[a-z]+_old(_|$)|wall_rail_old_|pier_rail_old)")
 
 
