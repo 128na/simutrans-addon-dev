@@ -41,9 +41,9 @@ script_of() {
     echo "SNOW=1 の OX は降雪側の台地（512 以上）にする（OX=$ox は温暖側。SNOW=1 だけなら NUT の OX に 512 を足す）" >&2; exit 1
   fi
   if [ -n "$ox" ]; then
-    # 温暖側のずらしでも gz を求める（台地に敷けるかは nut_ox_expr も見る。#928）
-    grep -qE '^function gz\(x\)' "$1" || { echo "OX を使う（OX・SNOW=1）には、NUT の行頭に function gz(x)（置き場の高さを返す関数。手本は ingame/sidewalk_struct.nut）が要る: $1" >&2; exit 1; }
     local e; e=$(nut_ox_expr "$1" "$ox") || exit 1
+    # 温暖側のずらしでも gz を求める（nut_ox_expr が gz を見るのは台地の側だけ。#928）
+    grep -qE '^function gz\(x\)' "$1" || { echo "OX を使う（OX・SNOW=1）には、NUT の行頭に function gz(x)（置き場の高さを返す関数。手本は ingame/sidewalk_struct.nut）が要る: $1" >&2; exit 1; }
     exprs+=("$e")
   fi
   # 道路の見本の絞り込み（#208）: ROAD_NAMES="ami_road_general ..."・CLIMATES="temperate snow"

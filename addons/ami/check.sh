@@ -171,13 +171,22 @@ nut_ox_expr "$nutdir/flat.nut" 511 > /dev/null || { echo "nut_ox_expr が温暖�
 for case in flat:512 no_ox:40 snow_dx:532; do
   if nut_ox_expr "$nutdir/${case%:*}.nut" "${case#*:}" > /dev/null 2>&1; then echo "nut_ox_expr が止めるべきずらしを通した: $case" >&2; exit 1; fi
 done
-# game.sh は、OX を渡した gz の無い nut を、温暖側のずらしでも起動の前に止める（#928）。GAME_DIR を外すので、止め損ねてもゲームは起動しない
+# game.sh は、OX を渡した gz の無い nut を、温暖側のずらしでも起動の前に止める。OX を使わない nut と、gz のある nut は通す（#928）。
+# MCP_CLIENT は在るファイルなら何でもよい（CI には本体の mcp_client.py が無い）。GAME_DIR を外すので、止め損ねてもゲームは起動しない。
+# 通る側は、無い引数（CHECK）を渡して、nut の確かめの直後の「引数は」で止める
 igncr=()
 if bash -o igncr -c : 2> /dev/null; then igncr=(-o igncr); fi  # 手元の CRLF
-rc=0
-out=$(env -u GAME_DIR -u SNOW PORT=1 OX=40 NUT="$nutdir/flat.nut" bash "${igncr[@]}" "$AMI/ingame/game.sh" 2>&1) || rc=$?
-[ "$rc" != 0 ] && grep -qF 'function gz(x)' <<< "$out" && ! grep -q 'GAME_DIR' <<< "$out" ||
-  { echo "game.sh が gz の無い nut の OX を止めない（終了コード $rc）: $out" >&2; exit 1; }
+printf 'local OX = 20;\nfunction gz(x) { return 0; }\n' > "$nutdir/gz.nut"
+game_stops() {  # <出るはずの文言> <env に渡す値>…
+  local want=$1 out rc=0
+  shift
+  out=$(env -u GAME_DIR -u OX -u SNOW -u ROAD_NAMES -u CLIMATES MCP_CLIENT="$AMI/check.sh" PORT=1 "$@" bash "${igncr[@]}" "$AMI/ingame/game.sh" CHECK 2>&1) || rc=$?
+  [ "$rc" != 0 ] && grep -qF "$want" <<< "$out" && ! grep -q 'GAME_DIR' <<< "$out" ||
+    { echo "game.sh の nut の確かめ（$*）が違う（終了コード $rc、出るはずの文言: $want）: $out" >&2; exit 1; }
+}
+game_stops 'function gz(x)' OX=40 NUT="$nutdir/flat.nut"
+game_stops 'game.sh の引数は' NUT="$nutdir/flat.nut"
+game_stops 'game.sh の引数は' OX=40 NUT="$nutdir/gz.nut"
 rm -rf "$nutdir"
 
 step "環境変数 SNOW の値の見張り（ingame/nut_lib.sh の snow_env_check。1・0・未指定だけ通す。#840）"
