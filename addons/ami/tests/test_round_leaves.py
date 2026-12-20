@@ -220,7 +220,7 @@ class CodePrintTest(unittest.TestCase):
                 self.assertNotEqual(combine.code_print(module_path, ""), first)
 
     def test_only_records_in_git_history_are_committed(self):
-        self.assertTrue(combine.is_committed(os.path.join(AMI, "README.md")))
+        self.assertTrue(combine.is_committed(os.path.join(AMI, "check.sh")))  # md は消しても addon-ami が走らないので、相手にしない（#994）
         self.assertFalse(combine.is_committed(os.path.join(AMI, "no_such_record.md")))
 
 
