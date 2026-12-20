@@ -23,6 +23,10 @@ PORT = os.environ["PORT"]
 BASH = os.environ.get("BASH_EXE") or next((c for c in (os.path.join(os.environ.get("ProgramFiles", "C:/Program Files"), "Git", "bin", "bash.exe"),) if os.path.isfile(c)), "bash")
 
 
+try:
+    MCP = load_client()
+except FileNotFoundError as e:
+    sys.exit(f"mcp_client.py が見つからない（MCP_CLIENT で渡す）: {e.filename}")
 SAMPLE_ORIGIN = (20, 20)
 TOOL_BASE = (100, 300)
 
@@ -149,7 +153,7 @@ def mcp(code, timeout=300):
     # mcp_client.py を別のプロセスで起動してコードを引数で渡すと、Windows のコマンドラインの上限（32767 字）に当たる（#929）。
     # 同じプロセスに読み込んで、ソケットで送る（ingame/catalog.py と同じ）
     try:
-        raw = run_squirrel(load_client(), int(PORT), code, timeout)
+        raw = run_squirrel(MCP, int(PORT), code, timeout)
     except KeyError:  # 応答が届かなかった（run_squirrel が返り値の id を引けない）
         raw = ""
     res, err = mcp_result.read_result(raw)
