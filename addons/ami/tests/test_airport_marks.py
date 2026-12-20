@@ -188,6 +188,13 @@ class ShoulderFinishTest(unittest.TestCase):
             used |= colours(self.fn(kind, side, True), N | S)
         self.assertEqual(used & SLUSH, SLUSH)
 
+    def test_snow_step_colours(self):
+        # 路肩の雪と舗装の雪を、舗装に近い段から 0.48・0.24 で混ぜる
+        snow = A._RGB[True]
+        for name, t in (("slush2", 0.48), ("slush3", 0.24)):
+            for got, a, b in zip(snow[name], snow[A.SHOULDER], snow[A.ASPHALT]):
+                self.assertAlmostEqual(got, a * (1 - t) + b * t)
+
     def test_snow_blends_toward_pavement_in_the_same_tile(self):
         winter = self.fn("rw_shoulder", ("ns", "back"), True)
         edge = 1 - 9.3 / 26.4
