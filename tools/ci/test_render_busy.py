@@ -190,6 +190,13 @@ class BusyTest(Base):
         for tree, p in [(t, first), *((t, p) for p in others), (other_tree, elsewhere)]:
             code, out = tree.finish(p)
             self.assertEqual(code, 0, out)
+        # ラウンドの回のログと印は出力先ごと、render.py の回は work/ の直下（#886）
+        work = os.path.join(t.dir, "work")
+        self.assertTrue(os.path.isfile(os.path.join(work, "render_a.log")))
+        for key in ("1", "2"):
+            sub = f"blender-refine-round.py+road+{key}"
+            self.assertTrue(os.path.isfile(os.path.join(work, "render_logs", sub, "render_a.log")), sub)
+            self.assertTrue(os.path.isdir(os.path.join(work, "render_done", "128", sub)), sub)
 
     def test_only_render_parallel_takes_marks(self):
         # render.py が最後に呼ぶ icons.py --own など、回の中の子が印を取ると自分の回で止まる
@@ -213,6 +220,13 @@ class OutputNameTest(unittest.TestCase):
                      self.name(round_py, AMI_FAMILY="road", AMI_ROUND="2"),
                      self.name(calib, AMI_SURFACE="1"), self.name(calib, AMI_SURFACE="2")]
         self.assertEqual(len(set(different)), len(different), different)
+
+    def test_folder_of_markers_and_logs(self):
+        # render.py の回の印とログの場所は変えない（#886）
+        addon = os.path.abspath("addon")
+        self.assertEqual(render_busy.output_folder(addon, "blender/render.py", {"AMI_ROUND": "1"}), "")
+        self.assertEqual(render_busy.output_folder(addon, "blender/refine/round.py", {"AMI_FAMILY": "road", "AMI_ROUND": "1"}),
+                         self.name("blender/refine/round.py", AMI_FAMILY="road", AMI_ROUND="1"))
 
     def test_same_output(self):
         self.assertEqual(self.name("blender/render.py", SHEET_ONLY="ns", SHEET_LAYOUT="1", AMI_ROUND="1"),
