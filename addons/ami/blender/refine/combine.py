@@ -145,11 +145,32 @@ def prepare_round(folder, suffix, cfg, targets):
     _write(os.path.join(folder, f"spec{suffix}.txt"), spec)
 
 
+def _values_of_leaves(body):
+    """LEAVES と、LEAVES だけが使う定数（cells の組など）の代入文。"""
+    assigns = {n.targets[0].id: n for n in body
+               if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)}
+
+    def used(nodes):
+        seen, todo = set(), list(nodes)
+        while todo:
+            for x in ast.walk(todo.pop()):
+                if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Load) and x.id in assigns and x.id not in seen:
+                    seen.add(x.id)
+                    todo.append(assigns[x.id])
+        return seen
+
+    leaves = assigns.get("LEAVES")
+    if leaves is None:
+        return []
+    others = used(n for n in body if n not in assigns.values())
+    return [assigns[name] for name in {"LEAVES"} | (used([leaves]) - others)]
+
+
 def code_print(module_path, suffix):
     """描くコードの指紋。直した後の絵と直す前の絵を取り違えないようにする。
 
     render_done が済みの印に入れるファイル（render.py・sheetlib・src の dat など）と、系統のモジュール（apply・定数・import）。
-    モジュールの LEAVES と先頭の説明は入れない。LEAVES の差分は _spec で比べるので、
+    モジュールの LEAVES（と LEAVES だけが使う定数）と説明の文字列は入れない。LEAVES の差分は _spec で比べるので、
     おすすめ・cells を書き換えても --no-draw で作り直せる。
     """
     skip = os.path.normcase(os.path.abspath(_HERE))
@@ -162,11 +183,10 @@ def code_print(module_path, suffix):
         h.update(f"{os.path.relpath(path, ROOT)}\0{render_done.file_sha(path)}\0".encode())
     with open(module_path, encoding="utf8") as f:
         tree = ast.parse(f.read())
+    values = _values_of_leaves(tree.body)
     for node in tree.body:
-        targets = node.targets if isinstance(node, ast.Assign) else [getattr(node, "target", None)]
-        leaves_only = any(isinstance(t, ast.Name) and t.id == "LEAVES" for t in targets)
         docstring = isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
-        if not leaves_only and not docstring:
+        if node not in values and not docstring:
             h.update(ast.dump(node).encode())
     return h.hexdigest()
 

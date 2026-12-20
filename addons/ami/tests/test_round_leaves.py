@@ -194,6 +194,18 @@ class CodePrintTest(unittest.TestCase):
             self.assertNotEqual(printed("LEAVES = 1\nW = 2\ndef apply():\n    return W\n"), first)
             self.assertNotEqual(printed("LEAVES = 1\nW = 1\ndef apply():\n    return -W\n"), first)
 
+    def test_constants_only_leaves_use_do_not_count(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "round_x.py")
+
+            def printed(row, width):
+                with open(path, "w", encoding="utf8") as f:
+                    f.write(f"_ROW = {row}\n_CELLS = [_ROW]\nW = {width}\nLEAVES = [_CELLS, W]\ndef apply():\n    return W\n")
+                return combine.code_print(path, "")
+
+            self.assertEqual(printed(1, 1), printed(2, 1))
+            self.assertNotEqual(printed(1, 1), printed(1, 2))
+
     def test_files_of_the_drawing_code_count(self):
         with tempfile.TemporaryDirectory() as d:
             module_path, drawing = os.path.join(d, "round_x.py"), os.path.join(d, "render.py")
