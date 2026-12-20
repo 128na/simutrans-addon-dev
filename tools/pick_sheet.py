@@ -114,6 +114,30 @@ class Loader:
         return out
 
 
+def load_tree(tree):
+    """意味の木を {label, note, children} の一覧にする。節は文字列（葉）か {label, note?, children?}。"""
+    if not tree:
+        return []
+    if isinstance(tree, str):
+        raise InputError('tree は文字列でなく入れ子のデータで書く: {"label": "線路", "children": [{"label": "道床", "children": ["砕石"]}]}')
+
+    def node(n):
+        if isinstance(n, str):
+            n = {"label": n}
+        if not isinstance(n, dict) or not isinstance(n.get("label"), str) or not n["label"]:
+            raise InputError(f"tree の節は文字列か、label を持つオブジェクトにする: {n!r}")
+        unknown = sorted(set(n) - {"label", "note", "children"})
+        if unknown:
+            raise InputError(f"tree の節に知らないキー {unknown}（使えるのは label・note・children）: {n['label']}")
+        children = n.get("children", [])
+        note = n.get("note", "")
+        if not isinstance(children, list) or not isinstance(note, str):
+            raise InputError(f"tree の children は一覧、note は文字列にする: {n['label']}")
+        return {"label": n["label"], "note": note, "children": [node(c) for c in children]}
+
+    return [node(n) for n in (tree if isinstance(tree, list) else [tree])]
+
+
 def load_items(data, loader):
     """入力を、画面の行（観点。select なら候補）の一覧にする。"""
     if data.get("mode", "pick") == "select":
@@ -171,7 +195,7 @@ def render(data, items, part, parts):
         packed.append(item)
     payload = {
         "title": data.get("title", "部品ごとに選ぶ"), "mode": data.get("mode", "pick"),
-        "notes": data.get("notes", ""), "tree": data.get("tree", ""),
+        "notes": data.get("notes", ""), "tree": load_tree(data.get("tree")),
         "scale": data.get("scale", DEFAULT_SCALE), "background": data.get("background", "#808080"),
         "axes": data.get("axes", []), "items": packed, "images": images, "part": part, "parts": parts,
     }
@@ -240,8 +264,15 @@ TEMPLATE = r"""<!DOCTYPE html>
 <style>
 body { margin: 0; padding: 12px; font-family: sans-serif; background: #1e1e1e; color: #eee; }
 h1 { font-size: 18px; margin: 0 0 8px; }
-p.notes, pre { white-space: pre-wrap; color: #ccc; }
-pre { background: #2a2a2a; padding: 8px; overflow: auto; }
+p.notes { white-space: pre-wrap; color: #ccc; }
+ul.tree { background: #2a2a2a; color: #ccc; padding: 8px; margin: 0 0 12px; font-size: 14px; line-height: 1.6em; }
+ul.tree, ul.tree ul { list-style: none; }
+ul.tree ul { margin: 0; padding: 0 0 0 0.6em; }
+ul.tree li li { position: relative; padding-left: 1.4em; }
+ul.tree li li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid #888; }
+ul.tree li li:last-child::before { bottom: auto; height: 0.8em; }
+ul.tree li li::after { content: ""; position: absolute; left: 0; top: 0.8em; width: 1.1em; border-top: 1px solid #888; }
+ul.tree small { color: #999; margin-left: 0.8em; }
 .bar { position: sticky; top: 0; z-index: 2; background: #1e1e1e; padding: 6px 0; border-bottom: 1px solid #555; }
 .bar label, .bar .axis { margin-right: 12px; font-size: 13px; }
 button, select { font: inherit; background: #333; color: #eee; border: 1px solid #777; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
@@ -269,7 +300,7 @@ td { vertical-align: top; }
 <body>
 <h1 id="title"></h1>
 <p class="notes" id="notes"></p>
-<pre id="tree" hidden></pre>
+<ul class="tree" id="tree" hidden></ul>
 <div class="bar">
   <div id="controls"></div>
   <div class="out"><textarea id="result" readonly aria-label="選んだ組"></textarea><button id="copy">写す</button></div>
@@ -401,6 +432,13 @@ function buildSelect(table) {
   }
 }
 
+function treeNode(node) {
+  const li = el("li", {}, node.label);
+  if (node.note) li.append(el("small", {textContent: node.note}));
+  if (node.children.length) li.append(el("ul", {}, ...node.children.map(treeNode)));
+  return li;
+}
+
 function buildControls() {
   const controls = document.getElementById("controls");
   DATA.axes.forEach((axis, i) => {
@@ -436,7 +474,7 @@ function buildControls() {
 document.getElementById("title").textContent = DATA.title + (DATA.parts > 1 ? "（" + DATA.part + "/" + DATA.parts + "）" : "");
 document.getElementById("notes").textContent = DATA.notes +
   (DATA.parts > 1 ? "\n大きいので " + DATA.parts + " ファイルに分けた。各ファイルの 1 行を「,」でつないで答える。" : "");
-if (DATA.tree) { const t = document.getElementById("tree"); t.hidden = false; t.textContent = DATA.tree; }
+if (DATA.tree.length) { const t = document.getElementById("tree"); t.hidden = false; t.append(...DATA.tree.map(treeNode)); }
 buildControls();
 (select ? buildSelect : buildPick)(document.getElementById("table"));
 document.getElementById("copy").onclick = () => {
