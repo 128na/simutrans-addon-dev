@@ -342,6 +342,8 @@ _SLAB_DATUMS = dict(_DATUMS, slab_bed=_DATUMS["rail"])
 # 旧描画位置（SIS に合う。#26。ADR 0011）: 基準面を動かさず（絵の位置 = 地面の位置）、持ち分を手前へはみ出させない。blender-poc の旧描画位置
 # （TRACK_PROFILES["old"]）と同じ。blender-poc は SIS の新幹線の線路と段なくつながることを確かめてある
 _OLD_DATUMS = R.FLAT
+# 旧の壁は、分岐・十字で通り道を抜いた残りの短い壁（辺まで 0.4 ほど）を描かない。隣の壁の端に暗い欠片が出た（#1006）
+_OLD_WALL_STUBS_MIN = 0.5
 
 # ---- 木まくらぎ軌道（ami_rail_wood。#476）。在来線の部品と砕石の道床のまま、まくらぎだけを焦げ茶の木にする。
 # 雪の絵は、雪をかぶったまくらぎを淡く出す（在来線の雪の絵はまくらぎが見えない）
@@ -368,7 +370,7 @@ TRACK_SETTINGS = {
 
 # 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする）
 for _t in catalog.OLD_TRACKS:
-    TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0)
+    TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0, wall_stubs_min=_OLD_WALL_STUBS_MIN)
 
 # ex_switches: 分岐の追加画像（Y字分岐・三方分岐。sheetlib の track_sheet の ex_switches。#57）のセルを描く。基盤・高架の版と架線つきの壁も
 # この設定を引き継ぐ（dat は blender/ami_dat.py の EX_WAYS・EX_WAYOBJS、pak への継ぎ足しは ex_graft.py）
