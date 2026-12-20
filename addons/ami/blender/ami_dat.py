@@ -727,24 +727,9 @@ assert AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["apron_l
 AIRPORT_KEYS = ("image",)
 
 
-def airport_kind(name):
-    """空港の way の名前 → 種類（taxiway・shoulder・outer・apron・apron_line・runway・rw_shoulder）"""
-    if name == catalog.AIRPORT_TAXIWAY:
-        return "taxiway"
-    if name == catalog.AIRPORT_RUNWAY:
-        return "runway"
-    if name in catalog.AIRPORT_RW_SHOULDERS:
-        return "rw_shoulder"
-    if name == catalog.AIRPORT_APRON:
-        return "apron"
-    if name == catalog.AIRPORT_APRON_LINE:
-        return "apron_line"
-    return "outer" if name in catalog.AIRPORT_OUTERS else "shoulder"
-
-
 def airport_dat_text(name, sheet):
     """空港の way の dat（waytype=air・system_type=0）。カーブはシートのカーブのセル（行 2 の列 5〜8）。雪の絵（[1]）は SIDEWALK_SNOW_ROWS 下の行"""
-    kind = airport_kind(name)
+    kind = catalog.AIRPORT_WAYS[name][0]
     v = AIRPORT_NAME_VALUES[kind]
     what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "shoulder": "誘導路の路肩（絵のための別の道）",
             "outer": "誘導路の曲がりの外側の路肩の端（曲がりの外側の弧に路肩をつなぐ）",

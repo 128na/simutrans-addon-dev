@@ -305,8 +305,18 @@ AIRPORT_RW_SHOULDERS = {f"{PREFIX}runway_shoulder_{_n}": _v for _n, _v in
                         (("ew_n", ("ew", "back")), ("ew_s", ("ew", "front")), ("ns_w", ("ns", "back")), ("ns_e", ("ns", "front")))}
 # 滑走路の端の建物 2 種（#831。type=extension・waytype=air）: 過走帯（3 × 4 升）と進入灯（1 × 4 升）。値は sheetlib の airport.py の AIRPORT_BUILDINGS のキー
 AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_approach_lights": "approach_lights"}
-AIRPORTS = (AIRPORT_TAXIWAY,) + tuple(AIRPORT_SHOULDERS) + tuple(AIRPORT_OUTERS) + (AIRPORT_APRON, AIRPORT_APRON_LINE) \
-    + (AIRPORT_RUNWAY,) + tuple(AIRPORT_RW_SHOULDERS)
+# 空港の way の名前 → (種類, 寄せる側。寄せない種類は None)。種類と側は sheetlib の airport_sheet に渡す値で、dat の値（ami_dat.py の
+# AIRPORT_NAME_VALUES）も種類で引く。描く側（render.py）と dat を書く側（ami_dat.py）の両方がこの表だけを読み、表に無い名前は KeyError で止まる
+AIRPORT_WAYS = {
+    AIRPORT_TAXIWAY: ("taxiway", None),
+    **{_n: ("shoulder", _s) for _n, _s in AIRPORT_SHOULDERS.items()},
+    **{_n: ("outer", _s) for _n, _s in AIRPORT_OUTERS.items()},
+    AIRPORT_APRON: ("apron", None),
+    AIRPORT_APRON_LINE: ("apron_line", None),
+    AIRPORT_RUNWAY: ("runway", None),
+    **{_n: ("rw_shoulder", _s) for _n, _s in AIRPORT_RW_SHOULDERS.items()},
+}
+AIRPORTS = tuple(AIRPORT_WAYS)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。4 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線）。
 # 値は sheetlib の tollgate.py の VARIANTS と同じ（ブースと車線の使い方は ami_dat.py が名前から読む）
 TOLLGATE_VARIANTS = ("staffed_opposite", "staffed_same", "etc_opposite", "etc_same")
