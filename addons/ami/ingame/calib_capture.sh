@@ -8,7 +8,7 @@
 # NUT（既定 ingame/calib.nut）で敷く見本を替えられる（WAYS の行を WAYS_NUT で置き換える）。
 # PRE=1 を渡すと、地面を撮る前に NUT の STAGE を "pre" にして流す（地形を作る見本: ingame/calib_bt.nut）。
 # 画像は OUT（既定 work/calib/shots）に <気候>_<段の名前>_z<拡大率>_<bare|way>.png で置く
-PORT=${PORT:-47125}
+PORT=${PORT:?PORT を指定する}
 OUT=${OUT:-work/calib/shots}
 ZOOMS=${ZOOMS:-"3 4 6"}   # 3 が等倍、4 が 3/4、6 が 1/2（本体 display/simgraph16.cc の zoom_num・zoom_den）
 SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）

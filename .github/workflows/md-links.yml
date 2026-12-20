@@ -19,6 +19,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # pick_sheet.py のテストが Pillow を使う（無いと飛ぶ）。版は AMI の検査と同じ
+      - name: Pillow
+        run: |
+          . addons/ami/ci.env
+          pip install "Pillow==$PILLOW"
+
       - name: 検査の道具のテスト
         run: python3 -m unittest discover -v -s tools/ci -p "test_*.py"
 
