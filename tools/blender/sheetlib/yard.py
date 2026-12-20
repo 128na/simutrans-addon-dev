@@ -63,8 +63,10 @@ def _yard_span(open_minus, open_plus):
     return y0, y1
 
 
-def build_yard(snow, open_minus, open_plus):
-    """線路を y に沿わせ、奥の側を -x に置いた通路の [物]。open_minus・open_plus は -y・+y の端が切れているか（階段を付ける）"""
+def build_yard(snow, open_minus, open_plus, look=None):
+    """線路を y に沿わせ、奥の側を -x に置いた通路の [物]。open_minus・open_plus は -y・+y の端が切れているか（階段を付ける）。
+    look は描き方の差し替え（yard_sheet の説明。無ければ今の絵）"""
+    look = look or {}
     x0, x1 = -YARD_U1, -YARD_U0
     y0, y1 = _yard_span(open_minus, open_plus)
     z1 = YARD_DECK_Z
@@ -92,11 +94,41 @@ def build_yard(snow, open_minus, open_plus):
             frame.append(_depot_box(x, x + YARD_LEG_W, y - YARD_LEG_W / 2, y + YARD_LEG_W / 2, 0, z1 - YARD_DECK_T))
         rail.append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + YARD_RAIL_T, y - YARD_RAIL_T / 2, y + YARD_RAIL_T / 2, z1, z1 + YARD_RAIL_H))
     # 柵の横の棒（上と中ほど）
-    for z in (z1 + YARD_RAIL_H, z1 + YARD_RAIL_H / 2):
-        rail.append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + YARD_RAIL_T, y0, y1, z - YARD_RAIL_T, z))
-    out = [mesh_object("yard_deck", *merge(deck), _yard_mat(_M_YARD_DECK_SNOW if snow else _M_YARD_DECK)),
+    bar_t = look.get("bar_t", YARD_RAIL_T)
+    stripes, rail_b = look.get("bar_stripes"), []
+    for f in look.get("bars", (1.0, 0.5)):
+        z = z1 + YARD_RAIL_H * f
+        if not stripes:
+            rail.append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + bar_t, y0, y1, z - bar_t, z))
+            continue
+        seg = stripes[0]  # 縞: タイルの端から seg ごとに、柵の色と縞の色を交互に（隣のタイルと続く）
+        k0, k1 = math.floor((y0 + TILE / 2) / seg), math.ceil((y1 + TILE / 2) / seg)
+        for k in range(k0, k1):
+            a, b = max(y0, -TILE / 2 + k * seg), min(y1, -TILE / 2 + (k + 1) * seg)
+            if b > a:
+                (rail_b if k % 2 else rail).append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + bar_t, a, b, z - bar_t, z))
+    extra = []
+    if "deck_edge" in look:  # 歩み板の両の縁の暗い桁（側面を覆い、上面の縁に細い線を出す）
+        h, w, spec = look["deck_edge"]
+        for xa, xb in ((x0 - 0.01, x0 + w), (x1 - w, x1 + 0.01)):
+            extra.append(("yard_edge", spec, _depot_box(xa, xb, y0, y1, z1 - YARD_DECK_T - h, z1 + 0.002)))
+    if "deck_strips" in look and not snow:  # 歩み板の上の、線路に沿う暗い筋（グレーチングの目の誇張）
+        n, w, spec = look["deck_strips"]
+        for k in range(n):
+            x = x0 + (x1 - x0) * (k + 1) / (n + 1)
+            extra.append(("yard_strip", spec, _depot_box(x - w / 2, x + w / 2, y0, y1, z1, z1 + 0.004)))
+    if "snow_trodden" in look and snow:  # 雪の歩み板の、踏まれた帯（中ほど）
+        w, spec = look["snow_trodden"]
+        x = (x0 + x1) / 2
+        extra.append(("yard_trodden", spec, _depot_box(x - w / 2, x + w / 2, y0, y1, z1, z1 + 0.004)))
+    mats = look.get("mat", {})
+    out = [mesh_object("yard_deck", *merge(deck), _yard_mat(mats.get("deck_snow", _M_YARD_DECK_SNOW) if snow else mats.get("deck", _M_YARD_DECK))),
            mesh_object("yard_frame", *merge(frame), _yard_mat(_M_YARD_FRAME)),
            mesh_object("yard_rail", *merge(rail), _yard_mat(_M_YARD_RAIL))]
+    if rail_b:
+        out.append(mesh_object("yard_rail_b", *merge(rail_b), _yard_mat(stripes[1])))
+    for name, spec, geo in extra:
+        out.append(mesh_object(name, *geo, _yard_mat(spec)))
     return out
 
 
@@ -111,8 +143,16 @@ def yard_layout(layout):
     return -90, open_nw, open_se        # -y = 西、+y = 東
 
 
-def yard_sheet(sheet, work):
-    """操車場のシート（8 layout × 夏・雪の奥の絵。列 8 はアイコン・カーソル）"""
+def yard_sheet(sheet, work, look=None):
+    """操車場のシート（8 layout × 夏・雪の奥の絵。列 8 はアイコン・カーソル）。
+    look は描き方の差し替え（精細化のラウンドの口。無ければ今の絵。#998）。キー（どれも無くてよい）:
+        bars          柵の横の棒の高さ（柵の高さに対する割合の並び。既定は上と中ほどの (1.0, 0.5)）
+        bar_t         横の棒の太さ（既定 YARD_RAIL_T。支柱は変えない）
+        bar_stripes   (1 つの長さ, 材質): 横の棒を、柵の色とこの材質の縞に割る
+        deck_edge     (高さ, 幅, 材質): 歩み板の両の縁の暗い桁
+        deck_strips   (本数, 幅, 材質): 夏の歩み板の上の、線路に沿う暗い筋
+        snow_trodden  (幅, 材質): 雪の歩み板の中ほどの、踏まれた帯
+        mat           deck・deck_snow → 歩み板の材質の組"""
     set_anchor(GROUND_CY + BUILDING_DROP)
     cells = {}
     base = os.path.basename(sheet)[:-4]
@@ -120,7 +160,7 @@ def yard_sheet(sheet, work):
         for layout in range(YARD_LAYOUTS):
             clear_models()
             rot, open_minus, open_plus = yard_layout(layout)
-            obs = build_yard(is_snow, open_minus, open_plus)
+            obs = build_yard(is_snow, open_minus, open_plus, look)
             for ob in obs:
                 ob.rotation_euler.z = math.radians(rot)
             name = f"{base}_l{layout}_{'snow' if is_snow else 'summer'}_b"

@@ -95,8 +95,16 @@ class DepotShape:
 
 
 def _depot_mat(spec, special=None):
+    """材質の組 (名前, 色, 粗さ) か、(名前, 材質を返す関数)（まだらなど。精細化のラウンドの look の差し替え）"""
+    if len(spec) == 2 and callable(spec[1]):
+        return spec[1]()
     name, rgb, rough = spec
     return material(name, rgb, rough=rough, special=special)
+
+
+def _look_mat(look, role, default):
+    """look の "mat"（役 → 材質の組）で差し替えた材質の組。look が無ければ default"""
+    return (look or {}).get("mat", {}).get(role, default)
 
 
 def _depot_box(x0, x1, y0, y1, z0, z1):
@@ -105,13 +113,23 @@ def _depot_box(x0, x1, y0, y1, z0, z1):
     return [Vector(p) for p in v], [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
 
 
-def _depot_wall_parts(s, side, entry):
+def _depot_wall_parts(s, side, entry, look=None):
     """1 面の壁の部品（{(材質, 特殊色): [形]}）。side は入口を南に置いたときの面。entry なら入口を開ける。
-    壁は南北の面が東西の端まで通り、東西の面はその間に入る（角で重ならない）"""
+    壁は南北の面が東西の端まで通り、東西の面はその間に入る（角で重ならない）。
+    look は描き方の差し替え（精細化のラウンドの口。無ければ今の絵。キーは depot_sheet の説明）"""
     hx, hy, t = s.half_x, s.half_y, WALL_T
     top = s.wall_h
     band0 = top - COPING_T - BAND_H
     parts = {}
+    look = look or {}
+    m_wall = _look_mat(look, "wall", _M_DEPOT_WALL)
+    m_frame = _look_mat(look, "frame", _M_DEPOT_FRAME)
+    m_shutter = _look_mat(look, "shutter", _M_DEPOT_SHUTTER)
+    m_pilaster = _look_mat(look, "pilaster", _M_DEPOT_PILASTER)
+    m_coping = _look_mat(look, "coping", _M_DEPOT_COPING)
+    m_window = _look_mat(look, "window", _M_DEPOT_WINDOW)
+    door = look.get("door", {})
+    win = look.get("window", {})
 
     def add(spec, geo, special=None):
         parts.setdefault((spec, special), []).append(geo)
@@ -127,21 +145,24 @@ def _depot_wall_parts(s, side, entry):
 
         if entry:
             dw = s.door_w / 2
-            add(_M_DEPOT_WALL, _depot_box(-hx, -dw, y0, y1, 0, top - COPING_T))
-            add(_M_DEPOT_WALL, _depot_box(dw, hx, y0, y1, 0, top - COPING_T))
-            add(_M_DEPOT_WALL, _depot_box(-dw, dw, y0, y1, s.door_h, top - COPING_T))
-            for x in (-dw - FRAME_W, dw):
-                add(_M_DEPOT_FRAME, face_box(x, x + FRAME_W, 0, s.door_h + FRAME_W, FRAME_OUT))
-            add(_M_DEPOT_FRAME, face_box(-dw - FRAME_W, dw + FRAME_W, s.door_h, s.door_h + FRAME_W, FRAME_OUT))
-            sh0 = s.door_h + FRAME_W
-            if sh0 + SHUTTER_H <= band0:
-                add(_M_DEPOT_SHUTTER, face_box(-dw, dw, sh0, sh0 + SHUTTER_H, SHUTTER_OUT))
+            add(m_wall, _depot_box(-hx, -dw, y0, y1, 0, top - COPING_T))
+            add(m_wall, _depot_box(dw, hx, y0, y1, 0, top - COPING_T))
+            add(m_wall, _depot_box(-dw, dw, y0, y1, s.door_h, top - COPING_T))
+            if door:
+                _depot_door_look(door, s, band0, m_frame, add, face_box)
+            else:
+                for x in (-dw - FRAME_W, dw):
+                    add(m_frame, face_box(x, x + FRAME_W, 0, s.door_h + FRAME_W, FRAME_OUT))
+                add(m_frame, face_box(-dw - FRAME_W, dw + FRAME_W, s.door_h, s.door_h + FRAME_W, FRAME_OUT))
+                sh0 = s.door_h + FRAME_W
+                if sh0 + SHUTTER_H <= band0:
+                    add(m_shutter, face_box(-dw, dw, sh0, sh0 + SHUTTER_H, SHUTTER_OUT))
         else:
-            add(_M_DEPOT_WALL, _depot_box(-hx, hx, y0, y1, 0, top - COPING_T))
+            add(m_wall, _depot_box(-hx, hx, y0, y1, 0, top - COPING_T))
         add(_M_DEPOT_BAND, face_box(-hx, hx, band0, top - COPING_T, BAND_OUT), "player1")
         for x in (-hx, hx - PILASTER_W):  # 四隅の柱形
-            add(_M_DEPOT_PILASTER, face_box(x, x + PILASTER_W, 0, band0, PILASTER_OUT))
-        add(_M_DEPOT_COPING, _depot_box(-hx, hx, y0, y1, top - COPING_T, top))
+            add(m_pilaster, face_box(x, x + PILASTER_W, 0, band0, PILASTER_OUT))
+        add(m_coping, _depot_box(-hx, hx, y0, y1, top - COPING_T, top))
     else:
         x0, x1 = (hx - t, hx) if side == "e" else (-hx, -hx + t)
         out = 1 if side == "e" else -1
@@ -152,21 +173,71 @@ def _depot_wall_parts(s, side, entry):
             a, b = sorted((xo, xo + out * d))
             return _depot_box(a, b, ya, yb, z0, z1)
 
-        add(_M_DEPOT_WALL, _depot_box(x0, x1, yi0, yi1, 0, top - COPING_T))
+        add(m_wall, _depot_box(x0, x1, yi0, yi1, 0, top - COPING_T))
         add(_M_DEPOT_BAND, face_box(yi0, yi1, band0, top - COPING_T, BAND_OUT), "player1")
         n = max(1, round(2 * hy / 3.2))
         for k in range(1, n):  # 柱形を等間隔に（四隅は南北の面が持つ）
             y = -hy + (2 * hy - PILASTER_W) * k / n
-            add(_M_DEPOT_PILASTER, face_box(y, y + PILASTER_W, 0, band0, PILASTER_OUT))
+            add(m_pilaster, face_box(y, y + PILASTER_W, 0, band0, PILASTER_OUT))
         if s.windows:
-            wtop = band0 - WINDOW_GAP
-            count = int((2 * hy - 1.0) // WINDOW_STEP)
-            start = -WINDOW_STEP * (count - 1) / 2
-            for k in range(count):
-                y = start + k * WINDOW_STEP
-                add(_M_DEPOT_WINDOW, face_box(y - WINDOW_W / 2, y + WINDOW_W / 2, wtop - WINDOW_H, wtop, WINDOW_OUT), "window_dark")
-        add(_M_DEPOT_COPING, _depot_box(x0, x1, yi0, yi1, top - COPING_T, top))
+            ww, wh = win.get("w", WINDOW_W), win.get("h", WINDOW_H)
+            wtop = band0 - win.get("gap", WINDOW_GAP)
+            wout = win.get("out", WINDOW_OUT)
+            if "ys" in win:
+                ys = win["ys"]
+            else:
+                count = int((2 * hy - 1.0) // WINDOW_STEP)
+                start = -WINDOW_STEP * (count - 1) / 2
+                ys = [start + k * WINDOW_STEP for k in range(count)]
+            for y in ys:
+                add(m_window, face_box(y - ww / 2, y + ww / 2, wtop - wh, wtop, wout), "window_dark")
+                if "frame" in win:  # 窓のまわりの枠（窓より少し大きく、窓の面より奥）
+                    fm, fout, fspec = win["frame"]
+                    add(fspec, face_box(y - ww / 2 - fm, y + ww / 2 + fm, wtop - wh - fm, wtop + fm, fout))
+                if "bars" in win:  # 窓を縦に割る桟（窓の面より手前）
+                    pitch, bw, bspec = win["bars"]
+                    k = int(round(ww / pitch))
+                    for j in range(1, k):
+                        yb = y - ww / 2 + ww * j / k
+                        add(bspec, face_box(yb - bw / 2, yb + bw / 2, wtop - wh, wtop, wout + 0.02))
+        add(m_coping, _depot_box(x0, x1, yi0, yi1, top - COPING_T, top))
     return parts
+
+
+def _depot_door_look(door, s, band0, m_frame, add, face_box):
+    """入口の枠と巻き上げたシャッターの、look の "door" での描き方（精細化のラウンドの口）。キー（どれも無くてよい）:
+    frame_w・frame_out（枠の幅・壁の面から出す量。腰壁の開き・敷居は FRAME_W のまま）、
+    housing（(出す量, 材質): 入口の上の枠とシャッターの代わりに、帯の下の端までのシャッターの箱を置く）、
+    stripes（(1 つの長さ, 材質): 枠を、枠の材質とこの材質の縞に割る）"""
+    dw = s.door_w / 2
+    fw, fo = door.get("frame_w", FRAME_W), door.get("frame_out", FRAME_OUT)
+    housing = door.get("housing")
+    jamb_top = s.door_h if housing else s.door_h + fw
+
+    def bar(xa, xb, za, zb, out):
+        stripes = door.get("stripes")
+        if not stripes:
+            add(m_frame, face_box(xa, xb, za, zb, out))
+            return
+        seg, spec = stripes
+        vertical = (zb - za) > (xb - xa)
+        a, b = (za, zb) if vertical else (xa, xb)
+        n = max(1, int(round((b - a) / seg)))
+        for i in range(n):
+            c0, c1 = a + (b - a) * i / n, a + (b - a) * (i + 1) / n
+            box = face_box(xa, xb, c0, c1, out) if vertical else face_box(c0, c1, za, zb, out)
+            add(spec if i % 2 else m_frame, box)
+
+    for x in (-dw - fw, dw):
+        bar(x, x + fw, 0, jamb_top, fo)
+    if housing:
+        out, spec = housing
+        add(spec, face_box(-dw - fw, dw + fw, s.door_h, band0, out))
+    else:
+        bar(-dw - fw, dw + fw, s.door_h, s.door_h + fw, fo)
+        sh0 = s.door_h + fw
+        if sh0 + SHUTTER_H <= band0:
+            add(_M_DEPOT_SHUTTER, face_box(-dw, dw, sh0, sh0 + SHUTTER_H, SHUTTER_OUT))
 
 
 def _depot_inner(s):
@@ -204,20 +275,22 @@ def _depot_floor(s):
     return verts, faces
 
 
-def build_depot(s, snow):
-    """入口を南に置いた車庫を作り、[(物, 面)] を返す。面は壁の面（s・e・n・w）か、屋根は "roof"、中の面は "inner_<面>"、床は "floor" """
+def build_depot(s, snow, look=None):
+    """入口を南に置いた車庫を作り、[(物, 面)] を返す。面は壁の面（s・e・n・w）か、屋根は "roof"、中の面は "inner_<面>"、床は "floor"。
+    look は描き方の差し替え（depot_sheet の説明。無ければ今の絵）"""
+    look = look or {}
     out = []
     floor = mesh_object("depot_floor", *_depot_floor(s), _depot_mat(_M_DEPOT_FLOOR))
     # カメラにだけ映す。ほかの面の明るさや影を変えない
     floor.visible_diffuse = floor.visible_glossy = floor.visible_transmission = floor.visible_shadow = False
     out.append((floor, "floor"))
-    plinth = _depot_mat(_M_DEPOT_PLINTH)
+    plinth = _depot_mat(_look_mat(look, "plinth", _M_DEPOT_PLINTH))
     for side in _DEPOT_SIDES:
         out.append((mesh_object(f"depot_{side}_plinth", *merge(_depot_plinth(s, side, side == "s")), plinth), side))
     for side in _DEPOT_SIDES:
-        for (spec, special), geos in _depot_wall_parts(s, side, entry=side == "s").items():
+        for (spec, special), geos in _depot_wall_parts(s, side, entry=side == "s", look=look).items():
             out.append((mesh_object(f"depot_{side}_{spec[0]}", *merge(geos), _depot_mat(spec, special)), side))
-    inner = _depot_mat(_M_DEPOT_INNER)
+    inner = _depot_mat(_look_mat(look, "inner", _M_DEPOT_INNER))
     for side, geo in _depot_inner(s).items():
         if side == "s":
             # 入口の面の内側は、開口を残して張る
@@ -232,10 +305,19 @@ def build_depot(s, snow):
             out.append((mesh_object("depot_jamb", *jambs, inner), "s"))
         out.append((mesh_object(f"depot_inner_{side}", *geo, inner), "inner_" + side))
     # 平らな屋根: 壁の内側に床版を張り、上面は笠木の上面より PARAPET_H 下（屋上の立ち上がりが縁に見える）
-    roof = _depot_mat(_M_DEPOT_ROOF_SNOW if snow else _M_DEPOT_ROOF)
+    roof = _depot_mat(_look_mat(look, "roof_snow", _M_DEPOT_ROOF_SNOW) if snow else _look_mat(look, "roof", _M_DEPOT_ROOF))
     hx, hy, t = s.half_x, s.half_y, WALL_T
     z1 = s.wall_h - PARAPET_H
-    out.append((mesh_object("depot_roof", *_depot_box(-hx + t, hx - t, -hy + t, hy - t, z1 - ROOF_T, z1), roof), "roof"))
+    z0 = z1 - ROOF_T
+    if look.get("roof_drop"):  # 屋根を下げる（立ち上がりの中に屋上の設備を収める）。床版の下の面は入口より上に残す
+        z1 -= look["roof_drop"]
+        z0 = max(z1 - ROOF_T, min(z1 - 0.01, s.door_h + 0.02))
+    out.append((mesh_object("depot_roof", *_depot_box(-hx + t, hx - t, -hy + t, hy - t, z0, z1), roof), "roof"))
+    # 屋上の物: (夏の材質, 雪の材質, (x0, x1, y0, y1, z0, z1))。z は屋根の上面から。材質が None の季節は描かない
+    for i, (spec, snow_spec, (x0, x1, y0, y1, za, zb)) in enumerate(look.get("roof_boxes", ())):
+        spec = snow_spec if snow else spec
+        if spec is not None:
+            out.append((mesh_object(f"depot_roof_item{i}", *_depot_box(x0, x1, y0, y1, z1 + za, z1 + zb), _depot_mat(spec)), "roof"))
     return out
 
 
@@ -383,9 +465,15 @@ DEPOT_SHAPES = {
 }
 
 
-def depot_sheet(sheet, kind, work, way):
+def depot_sheet(sheet, kind, work, way, look=None):
     """車庫のシート（kind は DEPOT_SHAPES のキー）。way(layout, snow) は床から抜く下の way の絵（_depot_way_pixels の ref。
-    描く大きさの way のシートがあるアドオンは、ref の 6 つ目にそのセルの画素数を入れる）"""
+    描く大きさの way のシートがあるアドオンは、ref の 6 つ目にそのセルの画素数を入れる）。
+    look は描き方の差し替え（精細化のラウンドの口。無ければ今の絵。#998）。キー（どれも無くてよい）:
+        mat         役 → 材質の組（_depot_mat の形）。役は wall・pilaster・coping・inner・roof・roof_snow・frame・shutter・window・plinth
+        roof_drop   屋根の上面を下げる量（立ち上がりが深くなる。笠木の上面は BOX_H のまま）
+        roof_boxes  屋上の物 [(夏の材質, 雪の材質, (x0, x1, y0, y1, z0, z1))]。入口を南に置いた座標で、z は屋根の上面から
+        window      側壁の窓: w・h・gap（帯の下端から窓の上端）・out・ys（窓の中心の並び）・frame（(はみ出し, 出す量, 材質)）・bars（(間隔, 幅, 材質)）
+        door        入口の枠: _depot_door_look の説明"""
     s = DEPOT_SHAPES[kind]
     # 下の縁の隙間を塞ぐのは道路だけ（pak128。256 の絵は v1 では変えない）
     post = _depot_cover_lower_edge if kind == "road" and SCALE == 1 else None
@@ -393,4 +481,4 @@ def depot_sheet(sheet, kind, work, way):
     def floor_post(im, bare, layout, snow):
         _depot_paint_floor(im, bare, _depot_way_pixels(way(layout, snow)), s.water)
 
-    building_sheet(sheet, lambda snow: build_depot(s, snow), work, floor_post=floor_post, post_front=post)
+    building_sheet(sheet, lambda snow: build_depot(s, snow, look), work, floor_post=floor_post, post_front=post)

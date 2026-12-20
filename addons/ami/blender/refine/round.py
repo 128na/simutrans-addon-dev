@@ -132,6 +132,12 @@ FAMILIES = {
     # 盛土（法面。#939）: 盛土の way（front・back と _closed・_pyramid）と盛土の建物（building・building_corner）。
     # どれも render.py の _emb_skin の法枠の材質を使うので、材質の案は建物にも同じにかかる
     "embankment": {"dats": ("ami_embankment_*",), "targets": ("ami_embankment_*",), "module": "round_embankment"},
+    # 車庫・操車場・路面軌道の架線と石畳（#998）: 車庫 6 物（配らない船の車庫は src/ に無く、描かない）・操車場・路面軌道の架線・石畳の路面軌道。
+    # 路面軌道（ami_tram）は描かず、架線の見本が引くので pak にだけ入れる
+    "depot": {"dats": tuple(f"ami_{k}_depot" for k in ("rail", "tram", "road", "monorail", "maglev", "narrow"))
+              + ("ami_rail_yard", "ami_tram", "ami_tram_stone", "ami_tram_catenary"),
+              "targets": tuple(f"ami_{k}_depot" for k in ("rail", "tram", "road", "monorail", "maglev", "narrow"))
+              + ("ami_rail_yard", "ami_tram_stone", "ami_tram_catenary"), "module": "round_depot"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:
