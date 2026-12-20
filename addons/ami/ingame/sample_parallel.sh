@@ -1,8 +1,8 @@
 #!/bin/bash
 # AMI の見本を複数のゲームで敷いて撮る。208 画面が 8 台で準備込み約 40 秒（1 台で順に撮ると 2 分以上）。
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
-#   GAME_DIR=<検証用のフォルダ> TRACK=ami_rail_slab bash ingame/sample_parallel.sh
-# 台数は JOBS（既定 8）、出力先は OUT（既定 work/sample）。PAK・NUT・TRACK・SAVE・SPOTS・ZOOM は sample_check.sh・sample_capture.sh と同じ。
+#   GAME_DIR=<検証用のフォルダ> TRACK=ami_rail_slab BASE_PORT=<ポート> bash ingame/sample_parallel.sh
+# BASE_PORT は必須（台ごとに BASE_PORT から続きのポートを使う）。台数は JOBS（既定 8）、出力先は OUT（既定 work/sample）。PAK・NUT・TRACK・SAVE・SPOTS・ZOOM は sample_check.sh・sample_capture.sh と同じ。
 # ラウンドの版（#56）を撮るときは、EXTRA_PAKS（空白区切り）でその pak を足し、SUFFIX（例: _round1）で sample.nut の SUFFIX を替える。
 # SEASONS（既定は温暖側と降雪側の「名前:原点 x:原点 y」2 つ）を渡すと、その原点だけ撮る（温暖側だけの見本は SEASONS=temperate:20:20）。
 # 狭軌・リニア・モノレール・斜張橋の見本（NUT=ingame/narrow.nut・maglev.nut・monorail.nut・suspended_sample.nut・stayed.nut）は原点が 1 つ（行頭の local OX・OY）
@@ -12,7 +12,7 @@
 # ゲームは work/parallel/<BASE_PORT>/ の写しで起動し、撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない。
 # 同じフォルダで同時に起動すると settings.xml が消えることがある（docs/reference/way-addon.md の 8.2）ので、GAME_DIR では起動しない。
 JOBS=${JOBS:-8}
-BASE_PORT=${BASE_PORT:-47140}
+BASE_PORT=${BASE_PORT:?BASE_PORT を指定する（JOBS 台が BASE_PORT から続きのポートを使う）}
 PAK=${PAK:-dist/ami.pak}
 NUT=${NUT:-ingame/sample.nut}
 OUT=${OUT:-work/sample}
