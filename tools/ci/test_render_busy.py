@@ -12,6 +12,8 @@ import time
 import unittest
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+import render_busy  # noqa: E402
 NAMES = ["a", "b", "c", "d"]
 
 STUB = """import os, sys, time
@@ -21,7 +23,7 @@ if sys.argv[sys.argv.index("--python") + 1].endswith("list_targets.py"):
     sys.exit(0)
 open("started_" + sys.argv[-1], "w").close()
 end = time.time() + 60
-while not os.path.exists("go") and time.time() < end:
+while not (os.path.exists("go") or os.path.exists("go_" + sys.argv[-1])) and time.time() < end:
     time.sleep(0.05)
 """ % (NAMES,)
 
@@ -118,6 +120,25 @@ class BusyTest(Base):
         code, out = t.finish(first)
         self.assertEqual(code, 0, out)
 
+    def test_mark_is_kept_until_the_run_ends(self):
+        t = self.tree
+        first = t.start("a", "b")
+        t.wait_started(first, "a", "b")
+        open(os.path.join(t.dir, "go_a"), "w").close()
+        self.assertIn(b"a: ok", self.lines_until(first, b"] a: ")[-1])
+        code, out = t.result(t.start("a"))
+        self.assertEqual(code, 1, out)
+        code, out = t.finish(first)
+        self.assertEqual(code, 0, out)
+
+    def lines_until(self, p, word):
+        seen = []
+        for line in iter(p.stdout.readline, b""):
+            seen.append(line)
+            if word in line:
+                break
+        return seen
+
     def test_runs_without_shared_targets_run_together(self):
         t = self.tree
         first = t.start("a")
@@ -154,16 +175,18 @@ class BusyTest(Base):
         round_1 = t.start("--entry", "blender/refine/round.py", "a", AMI_FAMILY="road", AMI_ROUND="1")
         others = [round_1,
                   t.start("a", SHEET_PAK_SIZE="256"),
-                  t.start("a", SHEET_ONLY="ns"),
-                  t.start("a", SHEET_LAYOUT="1"),
                   t.start("--entry", "blender/refine/round.py", "a", AMI_FAMILY="road", AMI_ROUND="2")]
         other_tree = self.new_tree("two")
         elsewhere = other_tree.start("a")
         other_tree.wait_started(elsewhere, "a")
-        # 同じ鍵のラウンドは止める
-        time.sleep(1)
-        code, out = t.result(t.start("--entry", "blender/refine/round.py", "a", AMI_FAMILY="road", AMI_ROUND="1"))
-        self.assertEqual(code, 1, out)
+        # 同じ鍵のラウンドと、試し描きは止める
+        end = time.time() + 30
+        while not glob.glob(os.path.join(t.dir, "work", "render_busy", "128", "*road+1", "a", "pid")) and time.time() < end:
+            time.sleep(0.05)
+        for args, env in ((("--entry", "blender/refine/round.py", "a"), {"AMI_FAMILY": "road", "AMI_ROUND": "1"}),
+                          (("a",), {"SHEET_ONLY": "ns"}), (("a",), {"SHEET_LAYOUT": "1"})):
+            code, out = t.result(t.start(*args, **env))
+            self.assertEqual(code, 1, out)
         for tree, p in [(t, first), *((t, p) for p in others), (other_tree, elsewhere)]:
             code, out = tree.finish(p)
             self.assertEqual(code, 0, out)
@@ -179,7 +202,34 @@ class BusyTest(Base):
         self.assertEqual(users, ["render_parallel.py"])
 
 
+class OutputNameTest(unittest.TestCase):
+    def name(self, entry, **env):
+        return render_busy.output_name(os.path.abspath("addon"), entry, env)
+
+    def test_entry_and_its_variables_decide_the_output(self):
+        round_py, calib = "blender/refine/round.py", "blender/refine/surface_calib.py"
+        different = [self.name("blender/render.py"), self.name("blender/other.py"),
+                     self.name(round_py, AMI_FAMILY="road", AMI_ROUND="1"), self.name(round_py, AMI_FAMILY="rail", AMI_ROUND="1"),
+                     self.name(round_py, AMI_FAMILY="road", AMI_ROUND="2"),
+                     self.name(calib, AMI_SURFACE="1"), self.name(calib, AMI_SURFACE="2")]
+        self.assertEqual(len(set(different)), len(different), different)
+
+    def test_same_output(self):
+        self.assertEqual(self.name("blender/render.py", SHEET_ONLY="ns", SHEET_LAYOUT="1", AMI_ROUND="1"),
+                         self.name("./blender/render.py"))
+        self.assertEqual(self.name("blender/refine/round.py", AMI_ROUND="1"),
+                         self.name("blender/refine/round.py", AMI_FAMILY="rail_ballast", AMI_ROUND="1"))
+
+
 class DoubleShardTest(Base):
+    def test_order_of_dependents_is_taken_into_account(self):
+        t = self.tree  # a を b の後に描くと、組は b c / d a になる
+        with open(os.path.join(t.dir, "blender", "render_after.py"), "w", encoding="utf8") as f:
+            f.write("AFTER = {'a': ('b',)}\n")
+        code, out = t.result(t.start("--shard", "2/2", "d", "a"))
+        self.assertEqual(code, 2, out)
+        self.assertEqual(t.started(), [])
+
     def test_shard_of_listed_shard_stops_before_drawing(self):
         t = self.tree
         code, out = t.result(t.start("--shard", "2/2", "c", "d"))

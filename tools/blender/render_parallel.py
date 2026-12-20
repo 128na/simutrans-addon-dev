@@ -146,7 +146,8 @@ if args.list_targets:
         print(name)
     sys.exit(0)
 if args.shard is not None:
-    # --list --shard i/n の組の名前に --shard i/n を重ねた呼び方を止める（#953）。全対象の名前を取るので Blender を 1 回起こす
+    # --list --shard i/n の組の名前に --shard i/n を重ねた呼び方を止める（#953）。全対象の名前を取るので Blender を 1 回起こす。
+    # 入口は run_targets を呼ぶ物に限る（呼ばない入口は、一覧のつもりで描いてしまう。list_targets.py）
     begun = time.time()
     everything = list_names()
     mine = render_order.shard_targets(everything, after, _i, _n)[0]
@@ -161,7 +162,7 @@ if args.shard is not None:
 os.makedirs(os.path.join(HERE, "work"), exist_ok=True)
 # 印は回が終わるまで持つ（描き終えた対象も。後の対象がそのシートを読むことがある）。busy_marks は持ち続けるための名前
 busy_marks, busy = render_busy.acquire(HERE, sheet_settings.PAK_SIZE, render_busy.output_name(
-    HERE, args.entry, sheet_settings.LAYOUT, sheet_settings.ONLY, os.environ), args.targets)
+    HERE, args.entry, os.environ), args.targets)
 if busy:
     raise SystemExit("[render] ほかの回が描画中の対象があるので、何も描かずに止める（相手が終わるのを待つ）: "
                      + ", ".join(f"{t}（PID {pid}）" for t, pid in busy))
@@ -204,7 +205,8 @@ try:
             begun = time.time()
             waited = begun - blocked.pop(t) if t in blocked else 0.0
             log = open(os.path.join(HERE, "work", f"render_{t}.log"), "w", encoding="utf8")
-            cmd = [args.blender, "-b", "--factory-startup", "--python", args.entry, "--", t]
+            # --python-exit-code: ログは並んで動く別の大きさ・鍵の回と同じ名前なので、Traceback の字だけに頼らない
+            cmd = [args.blender, "-b", "--factory-startup", "--python-exit-code", "1", "--python", args.entry, "--", t]
             try:
                 env = dict(os.environ, **{render_done.LOG_ENV: render_done.clear(done_dir, t)})
                 p = subprocess.Popen(cmd, cwd=HERE, env=env, stdout=log, stderr=subprocess.STDOUT, **POPEN_PRIORITY)
