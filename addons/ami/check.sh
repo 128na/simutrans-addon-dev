@@ -172,8 +172,8 @@ for case in flat:512 no_ox:40 snow_dx:532; do
   if nut_ox_expr "$nutdir/${case%:*}.nut" "${case#*:}" > /dev/null 2>&1; then echo "nut_ox_expr が止めるべきずらしを通した: $case" >&2; exit 1; fi
 done
 # game.sh は、OX を渡した gz の無い nut を、温暖側のずらしでも起動の前に止める。OX を使わない nut と、gz のある nut は通す（#928）。
-# MCP_CLIENT は在るファイルなら何でもよい（CI には本体の mcp_client.py が無い）。GAME_DIR を外すので、止め損ねてもゲームは起動しない。
-# 通る側は、無い引数（CHECK）を渡して、nut の確かめの直後の「引数は」で止める
+# MCP_CLIENT は在るファイルなら何でもよい（CI には本体の mcp_client.py が無い）。GAME_DIR も外す。
+# どの場合も無い引数（CHECK）を渡すので、nut の確かめを通ると直後の「引数は」で止まり、ゲームは起動しない
 igncr=()
 if bash -o igncr -c : 2> /dev/null; then igncr=(-o igncr); fi  # 手元の CRLF
 printf 'local OX = 20;\nfunction gz(x) { return 0; }\n' > "$nutdir/gz.nut"
@@ -181,7 +181,8 @@ game_stops() {  # <出るはずの文言> <env に渡す値>…
   local want=$1 out rc=0
   shift
   out=$(env -u GAME_DIR -u OX -u SNOW -u ROAD_NAMES -u CLIMATES MCP_CLIENT="$AMI/check.sh" PORT=1 "$@" bash "${igncr[@]}" "$AMI/ingame/game.sh" CHECK 2>&1) || rc=$?
-  [ "$rc" != 0 ] && grep -qF "$want" <<< "$out" && ! grep -q 'GAME_DIR' <<< "$out" ||
+  # 止める側は、文言を出すだけで先（引数の確かめ）へ進んでいないことも見る
+  [ "$rc" != 0 ] && grep -qF "$want" <<< "$out" && { [[ $want == *引数は* ]] || ! grep -qF '引数は' <<< "$out"; } ||
     { echo "game.sh の nut の確かめ（$*）が違う（終了コード $rc、出るはずの文言: $want）: $out" >&2; exit 1; }
 }
 game_stops 'function gz(x)' OX=40 NUT="$nutdir/flat.nut"
