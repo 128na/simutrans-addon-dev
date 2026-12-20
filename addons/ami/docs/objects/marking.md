@@ -7,7 +7,7 @@
 多車線の車線と交差点の白線を、一般道路（`ami_road_general`）に重ねて敷く路面軌道（`tram_track`）の景観の way で描く（[ADR 0012](../../../../docs/adr/0012-ami-lane-and-junction-marking-as-tram-way.md)）。表示は白線と、その下の路面（一般道路と同じアスファルト）を描き、下の道路の中央線・内の路側線と、帯・交差点の中の雪を覆う（SIS 式）。手本は iss の交差点パーツ（`../refs/iss/src/util/road_misc/intersection.dat`。2-1・2-2・intersection1）。作るもの・線の位置は、2026-11-22 にユーザーが推奨案で決めた（[#187](https://github.com/128na/simutrans-addon-dev/issues/187)。見た目はユーザーが PR で確かめる）。
 
 - 物:
-  - `ami_mark_lane4`: 4 車線の直線の 1 タイル分の線（路側線 2 本と、真ん中の車線の境の破線）と路面。道路を 2 本並べた 2 タイルの両方の列に敷く（左右対称で、列で絵は変わらない）。直線・坂・行き止まり（直線と同じ絵）だけ
+  - `ami_mark_lane4`: 4 車線の直線の 1 タイル分の線（路側線 2 本と、真ん中の車線の境の破線）と路面。道路を 2 本並べた 2 タイルの両方の列に敷く（左右対称で、列で絵は変わらない）。直線・坂・行き止まり（直線と同じ絵）と、直線の絵を道路の曲がり・斜め・近い斜めに沿わせた絵（#564。`tools/blender/marking_kinds.py` の `_LANE_BENT`）
   - `ami_mark_junction2`: 2 車線の腕（行き止まりの形）と中心（十字・1 タイル）。4 車線 × 2 車線の十字の中心（T字の形。欠ける向きが相方のタイル）にも使う
   - `ami_mark_junction2_t`: 2 車線の T字路の中心（T字の形。閉じた側に路側線）。腕は右折先のある通りの腕（矢印は直進・右折。#681 の前は `junction2` の腕と同じ「直進・左」と「右折」だった）
   - `ami_mark_junction2_ts`・`ami_mark_junction2_tb`（#681）: T字路の腕の役割（右折先の無い通りの腕・枝の腕）。行き止まりの形は 2 車線の腕、T字の形は 4 車線の腕の入る側（#687）。下の「T字路の腕の役割」
@@ -79,7 +79,7 @@
   - スクランブル（`junction4_out` の曲がり）は、中心の 4 タイルの対角線（交差点の中心の角から外の角）に沿う横断歩道（4 タイルで X）。iss の 2-2 の曲がりの絵（dat が指す release の `intersection_kt.png` の 8 行目）と同じ向きと並び（大きさは 4 車線の腕の横断歩道の幅 3.0 にそろえ、iss の約 3.4 より細い）で、2 本の帯は中心で重ならない。外の端の縞は路面で覆わない角の四角にかかる（`marking.py` の `MARKING_SCRAMBLE_GAP`・`MARKING_SCRAMBLE_OUT`）
   - 路面: 外の路側線から 0.9 内（下の道路の路側の雪のまだら `slush0` が始まる所。`marking.py` の `MARKING_PAVE_IN`）より内を、全部覆う。4 車線の腕の帯（2 タイルのあいだ。右折車線）と、交差点の中心のタイルの内の角は全部覆う。腕の外の 4 車線の直線（`lane4`）は、タイルごとに 0.9 内より内だけを覆い（下の中央線を隠す）、2 タイルのあいだの帯は覆わない。降雪では、ふつうの一般道路を 2 本並べたのと同じく帯に雪が見え、腕の 2 マス目で帯の雪が切れる（2026-11-22、ユーザーの指摘 40）。2 車線の腕の 3 車線の幅の区間は、路側線まで覆う（路肩の寄りまで除雪された見え方。`MARKING_W2_PAVE`）。楔の区間で、外の端の 0.9 内から路側線まで斜めに広げる。中心のタイルでは、2 車線の腕どうしの角は路側線と角の円弧まで覆い、2 車線の腕と 4 車線の腕の角（4 車線 × 2 車線）は、2 車線の腕の辺の路側線から、4 車線の腕の路面の端（0.9 内）へ斜めに狭める。2 車線の T字路の閉じた側も路側線まで覆う。外の路肩と、4 車線の交差点（4 車線 × 2 車線も）の外の角の四角の残りは覆わず、下の道路の絵（夏の路面・雪）が見える。2 車線の T字路は、下の T字の枝の口の点線の端が見えないよう、枝の側の角の内の小さな四角（`MARKING_TEE_MOUTH_COVER`）も覆う。走行跡は描かない
 - 描き方は `tools/blender/sheetlib/marking.py`（`marking_sheet`。#188 の高速道路でも使う）。白の材質は、ゲームの画面で道路の白線と同じ明るさに見える値（`MARKING_LINE`。#156 の作業で画素を比べて決めた）。路面の材質は一般道路のアスファルトと同じ物（`blender/render.py` の `MARKING_PAVING`）。絵はタイルの内に収まるので `draw_as_ding` は付けない（0。付けたときと違いが出るのは、タイルからはみ出す絵だけ。[cityscape.md](../../../../docs/reference/cityscape.md) の 2.1。ゲームで 0 と 1 を比べてはいない）
-- 雪の絵は夏と同じセル（車道は除雪した想定で、路面・白線は夏と同じ）。路肩の雪は、路面で覆わない所に見える下の一般道路の雪で、ふつうの一般道路と同じ所に積もる
+- 雪の絵は、`tools/blender/marking_kinds.py` の `KINDS` の `snow` が偽の種類は夏と同じセル（車道は除雪した想定で、路面・白線は夏と同じ）。真の種類は、夏の絵の下の別の行に雪の絵を持つ。路肩の雪は、路面で覆わない所に見える下の一般道路の雪で、ふつうの一般道路と同じ所に積もる
 - 値: 速さ 1・費用 1000・維持費 100・登場 1900（橋脚・盛土と同じ。速さ 1 は路面軌道・線路とつながっても速く走れないため。ADR 0012）。右側通行の版は作らない
 - pak は道路の `ami_road.pak`（と全部入りの `ami.pak`）。道具は路面軌道のメニュー（`tram_track`）にある。アイコンは路面軌道の色に左上の字（`lane4` は 線、`junction2` は 交、`junction2_t` は 丁、`junction2_ts` は 直、`junction2_tb` は 枝、`junction4_in` は 入、`junction4_out` は 出、`junction4_c` は 印、`junction4_in_t` は 右、`junction4_out_ts` は 直、`junction4_e` は 閉、`junction4_in_bp` は 分、`junction4_out_bp` は 合、`bypass_a` は 西、`bypass_b` は 東、`lane6_a` は 甲、`lane6_b` は 乙、`lane6_m` は 央、`junction6_in` は 入、`junction6_out` は 出、`junction6_m` は 中、`junction6_c` は 心、`junction6_in_t` は 右、`junction6_in_tb` は 枝、`junction6_m_tb` は 岐、`junction6_e` は 閉）。4・6 車線用は右下に車線の数「4」「6」を付ける（6 車線の入・出は 4 車線と同じ字なので、右下の数字で見分ける。数字の意味と部品の配置は [アイコンの規格](icons.md)。#543）
 - T字路の腕の役割（#681。2026-12-15、ユーザーの決定: 判断 447。案 A「腕を役割で 3 種」。見た目はユーザーが PR で確かめる）:
@@ -253,11 +253,11 @@
 路面表示は、下の道路とつながる向き（北東南西の 16 通りの平地の形と、坂）ごとに絵を選ぶ。使い道のない形（直線の物の 1 タイル・T字の物の直線など）は絵が無く、ゲームで敷くと何も表示されず、置いたことが見た目で分からなかった（25 本の way の平地の形 400 通りのうち 166 通りと、19 本の way の坂が空。実測と一覧は issue #677）。
 
 - 図: タイル全面の路面（アスファルト。色の舗装の `paving_red`・`paving_blue`・`paving_green` はその色、`paving_red_striped`・`center_yellow` は路面を敷かないので細い線と × だけ）に、白い細い枠と、タイルの軸に沿う大きな ×（画面では斜めの ×）。「ここには置かない（つながる向きが合わない）」と読める。ISS は絵の無い形にカーソルの小さな赤青の × を出す（`refs/iss/src/util/road_misc/intersection.dat:30-37`）ので、その作り（絵の無い形すべてに 1 つの図）だけ参考にし、絵は写さない。タイルの端まで路面を敷くのは、置き間違いが遠目にも分かるため。バッジ・遊びの絵・点線の枠・矢印の案は採らなかった（ユーザーの判断 458・459。点線の枠は雪で見えない）
-- 作り: 1 つの図のセルを各シートの (3, 0)（雪のあるシートは (7, 0)）に描き、dat の絵の無いキー（`image`・`imageup`・`imageup2`）をすべてそこへ向ける（`marking_kinds.HINT`・`sheetlib/marking.py` の `_hint_x`・`ami_dat.py` の `marking_dat_text`）。way を増やさず、種類・形ごとの描き分けもしない（判断 460）。以前の空のセル（0, 4）は使わない
+- 作り: 1 つの図のセルを各シートの (3, 0)（雪のあるシートは雪の行にも。行のずらしは `tools/blender/sheet_rows.py` の `MARKING_ROWS`・`WAY_FRONT_SNOW_ROWS` で、手前の絵を持たないシートは (7, 0)、持つシートは (11, 0)）に描き、dat の絵の無いキー（`image`・`imageup`・`imageup2`）をすべてそこへ向ける（`marking_kinds.HINT`・`sheetlib/marking.py` の `_hint_x`・`ami_dat.py` の `marking_dat_text`）。way を増やさず、種類・形ごとの描き分けもしない（判断 460）。以前の空のセル（0, 4）は使わない
 - 以前の例外（#716）: 「腕なし」（`ami_mark_roundabout_closed`）の行き止まりだけは図を出さず空にしていたが、#794 で腕なしの物ごと無くしたので、空（`-`）にする種類は無い（`ami_dat.py` の `MARKING_BLANK` も削除。`tests/test_marking_hint.py` が見る）。左折バイパスの k=1 の草地のマス（`bypass_a`・`bypass_b` の行き止まりの 2 形。#851）は、図でなく何も描かないセルを指す（使い道のある形で、草地に置くマスなので、図を出さない。`checks/check_cells.allow.txt` に控える）
 - 坂: 平らな図が斜面に載る形になる。坂の図の見え方は前後の画面を参照
 - 256: 同じコードから描かれる（`src256/` の dat は `SHEET_PAK_SIZE=256` で出し直し）。256 の PNG は生活道路だけをコミットするので、pak256 は `AMI_COMMIT` を上げるまで変わらない
-- 前後の画面: [docs/677_hint/](../677_hint/)（左が前、右が後。同じ位置・拡大率で、温暖と降雪。生活道路の車線 `W0`・4×4 の交差点 `W13`・役の少ない T字 `W11`・6 車線の交差点の `junction6_c` `W19`・腕なしの輪（当時） `W25`。各 4 形ずつ、1 タイル・直線の途中・十字の行。坂は `*_slope.png`、pak256poc は `pak256poc_junction4_in_ns.png`）。見本は `ingame/cityscape_shapes_sample.nut`（全 28 本 × 16 形の行列）と `ingame/cityscape_slope_sample.nut`（坂）。`W25` は当時の `ami_mark_roundabout_closed`（#794 で無くした）の画像で、残してある。今の見本の並びは `ami_mark_roundabout_b`（`cityscape_shapes_sample.nut`）と `ami_mark_roundabout`（`cityscape_slope_sample.nut`）
+- 前後の画面: [docs/677_hint/](../677_hint/)（左が前、右が後。同じ位置・拡大率で、温暖と降雪。生活道路の車線 `W0`・4×4 の交差点 `W13`・役の少ない T字 `W11`・6 車線の交差点の `junction6_c` `W19`・腕なしの輪（当時） `W25`。各 4 形ずつ、1 タイル・直線の途中・十字の行。坂は `*_slope.png`、pak256poc は `pak256poc_junction4_in_ns.png`）。見本は `ingame/cityscape_shapes_sample.nut`（見本の `WAYS` の way ごとに 16 形の行列）と `ingame/cityscape_slope_sample.nut`（坂）。`W25` は当時の `ami_mark_roundabout_closed`（#794 で無くした）の画像で、残してある。今の見本の並びは `ami_mark_roundabout_b`（`cityscape_shapes_sample.nut`）と `ami_mark_roundabout`（`cityscape_slope_sample.nut`）
 
 ## 本線の列だけの高速道路の分岐・合流の作り（#795）
 
