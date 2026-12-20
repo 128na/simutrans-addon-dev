@@ -88,7 +88,7 @@ def run_lines(tiles, dx, dy):
     rows = {}
     for x, y in tiles:
         rows.setdefault(y, []).append(x)
-    # コマンドラインの長さ（Windows は 32767 字まで）に収めるため、敷く呼び出しは短い関数にまとめる
+    # 同じ呼び出しの並びは、短い関数にまとめる
     code = f'function ami_bw(x0, y0, x1, y1) {{ command_x.build_way(player_x(0), coord3d(x0, y0, 0), coord3d(x1, y1, 0), way_desc_x("{G}"), true); }}\n'
     for y, xs in sorted(rows.items()):
         xs.sort()
@@ -145,8 +145,7 @@ def main():
                 dx, dy = base[0] - click[0], base[1] - click[1]
                 lay = run_lines(tiles, dx, dy)
                 keys = 1 if n == "x4s" else 0
-                v.mcp(lay + "return 0;")   # 敷くのと置くのを分ける（1 回のコマンドラインは 32767 字まで）
-                code = v.strip(auto) + "\n" + DUMP_M + (f"local r = work(player_x(0), coord3d({tgt[0] + dx}, {tgt[1] + dy}, 0), {keys});\n"
+                code = lay + v.strip(auto) + "\n" + DUMP_M + (f"local r = work(player_x(0), coord3d({tgt[0] + dx}, {tgt[1] + dy}, 0), {keys});\n"
                        f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_m({base[0] - R}, {base[1] - R}, {2 * R + 1}, {2 * R + 1});")
                 head, _, got = v.mcp(code).partition("\n")
                 same = head == "ok" and strip_lane(got, lane_tiles(want) - lane_tiles(got)) == strip_lane(want, lane_tiles(want) - lane_tiles(got))

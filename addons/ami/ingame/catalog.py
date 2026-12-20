@@ -443,7 +443,7 @@ def draw_map(path, scale=1.5):
 def load_client():
     p = os.environ.get("MCP_CLIENT")
     if not p:
-        common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True).stdout.strip()
+        common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
         repo = os.path.dirname(common)
         p = os.path.join(os.path.dirname(repo), "simutrans", ".agents", "skills", "simutrans-mcp-gui-debug", "scripts", "mcp_client.py")
     spec = importlib.util.spec_from_file_location("mcp_client", p)

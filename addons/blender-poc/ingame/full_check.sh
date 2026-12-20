@@ -1,17 +1,17 @@
 #!/bin/bash
 # 全方位の表示確認: ingame/full.nut のレイアウトを敷き、way ごとに 5 か所を撮って work/full/<way>.png に横に並べる。
-# 使い方（アドオンのディレクトリで、ゲームを -mcp-port 47123 で起動しておく。雪は -load flat_snow で起動して OUT=work/full_snow）:
-#   bash ingame/full_check.sh
+# 使い方（アドオンのディレクトリで、ゲームを -mcp-port <ポート> で起動しておく。雪は -load flat_snow で起動して OUT=work/full_snow）:
+#   PORT=<ポート> bash ingame/full_check.sh
 # 並べた画像を目で見る（絵の欠け・縦線・段・すき間・基盤の突き抜け）。見る観点は ACCEPTANCE.md の「全方位の表示確認」。
 : "${MCP_CLIENT:?MCP_CLIENT に mcp_client.py の場所を渡す（OTRP の fork の .agents/skills/simutrans-mcp-gui-debug/scripts/）}"
-M="python $MCP_CLIENT --port ${PORT:-47123}"
+M="python $MCP_CLIENT --port ${PORT:?PORT に MCP のポートを指定する}"
 B=${BLENDER:-${SHEET_BLENDER:-blender}}
 command -v "$B" > /dev/null 2>&1 || { echo "Blender が見つからない: $B（環境変数 SHEET_BLENDER に blender.exe の場所を渡す）" >&2; exit 1; }
 OUT=${OUT:-work/full}
 # OY で並べ始める行を変えられる（既定 130。保存データの空いている所に合わせる）
 OY=${OY:-130}
 mkdir -p "$OUT/shots"
-# WAYS で敷く way を選べる（空白区切り。既定は線路の 11 アドオン）。例: WAYS="bpoc_road bpoc_expressway" bash ingame/full_check.sh
+# WAYS で敷く way を選べる（空白区切り。既定は線路の 11 アドオン）。例: WAYS="bpoc_road bpoc_expressway" PORT=<ポート> bash ingame/full_check.sh
 WAYS=${WAYS:-"bpoc_track bpoc_track_old bpoc_track_trial bpoc_track_wall_single bpoc_track_wall_back bpoc_track_wall_center bpoc_track_wall_front bpoc_track_elev_single bpoc_track_elev_back bpoc_track_elev_center bpoc_track_elev_front"}
 # full.nut の WAYS の行（3 行）を、選んだ way の並びに差し替えて流す
 LIST=$(printf '"%s", ' $WAYS)

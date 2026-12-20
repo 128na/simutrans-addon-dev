@@ -117,7 +117,7 @@ def part_bp(tool):
 
 def part_bp_chunk(tool, combos, ref, new):
     ok = True
-    # 期待（手本の敷き方を組み合わせごとに）と道路だけ。コマンドラインの長さに収めるため、2 回に分ける
+    # 期待（手本の敷き方を組み合わせごとに）と道路だけ。どちらも見本の全文で、local と return が重なるので、2 回に分ける
     v.mcp(v.strip(sample_text(ref, combos)))
     v.mcp(roads_only(sample_text(new, combos)))
     for i, cb in enumerate(combos):
