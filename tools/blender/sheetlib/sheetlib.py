@@ -1043,6 +1043,35 @@ def trim_end_walls(kept, paths, k, move, wu=None, ww=None, zr=(-2, 2)):
     bpy.data.objects.remove(cutter, do_unlink=True)
 
 
+def drop_wall_stubs(kept, shortest):
+    """側壁（wallL・wallR）の、x・y 方向の幅がどちらも shortest より小さい切れを消す。分岐・十字で相手の経路の通り道を抜いた残りは、タイルの辺まで
+    0.4 ほどしか無く、隣の直線の壁の端に重なって暗い欠片に見える（角をつなぐ壁は長く、残る）。AMI の旧描画位置の壁（#1006）。
+    新描画位置は基準面を手前へ動かすぶん、この欠片が辺で切り落とされて目立たないので指定しない"""
+    for ob in kept:
+        if ob.get("pname") not in ("wallL", "wallR"):
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        seen, gone = set(), []
+        for first in bm.verts:
+            if first in seen:
+                continue
+            island, stack = [], [first]
+            seen.add(first)
+            while stack:
+                v = stack.pop()
+                island.append(v)
+                for other in (e.other_vert(v) for e in v.link_edges):
+                    if other not in seen:
+                        seen.add(other)
+                        stack.append(other)
+            if max(max(v.co[i] for v in island) - min(v.co[i] for v in island) for i in (0, 1)) < shortest:
+                gone += island
+        bmesh.ops.delete(bm, geom=gone, context="VERTS")
+        bm.to_mesh(ob.data)
+        bm.free()
+
+
 def trim_catenary(obs, kept, paths, k, move):
     """架線の梁から、残した側壁の外側を削る（壁のある側は壁の外の面で止まり、壁の無い側はタイルの端まで延びて隣の線の梁とつながる）。
     削る型は trim_end_walls と同じ（_beyond_prisms）で、高さを坂（急坂で 2 段）の上の梁まで広げる。
@@ -1449,6 +1478,8 @@ def _track_sheet(profile="new"):
                 for ob in obs:
                     if ob.get("pname") in prof.get("junction_no_shadow", ()):
                         ob.visible_shadow = False
+            if wall_sheet and len(paths) > 1 and "wall_stubs_min" in prof:
+                drop_wall_stubs(kept, prof["wall_stubs_min"])  # 基盤の切り抜きの後（基盤の絵は変えない）
             cname = f"{prof['sheet']}{suffix}_{name}"
             # 持ち分を下へ広げる行数（prof["lower"]。高架の躯体）。地面に接する橋の端（solid の坂・坂から始まる端）では広げない。
             # 坂の低い側では、基盤・躯体が地面より下にあり、広げると地面の下の部分が描かれて、隣の地上の線路の上に帯（基盤の端の面）と、

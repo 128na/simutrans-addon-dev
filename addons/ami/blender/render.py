@@ -342,6 +342,8 @@ _SLAB_DATUMS = dict(_DATUMS, slab_bed=_DATUMS["rail"])
 # 旧描画位置（SIS に合う。#26。ADR 0011）: 基準面を動かさず（絵の位置 = 地面の位置）、持ち分を手前へはみ出させない。blender-poc の旧描画位置
 # （TRACK_PROFILES["old"]）と同じ。blender-poc は SIS の新幹線の線路と段なくつながることを確かめてある
 _OLD_DATUMS = R.FLAT
+# 旧の壁は、分岐・十字で通り道を抜いた残りの短い壁（辺まで 0.4 ほど）を描かない。隣の壁の端に暗い欠片が出た（#1006）
+_OLD_WALL_STUBS_MIN = 0.5
 
 # ---- 木まくらぎ軌道（ami_rail_wood。#476）。在来線の部品と砕石の道床のまま、まくらぎだけを焦げ茶の木にする。
 # 雪の絵は、雪をかぶったまくらぎを淡く出す（在来線の雪の絵はまくらぎが見えない）
@@ -594,6 +596,8 @@ _WALL_TRACKS = ((catalog.WALL_TRACK, False), (catalog.WALL_TRACK_OLD, True))  # 
 for _w, _wold in _WALL_TRACKS:
     for _v in BASE_VARIANTS:
         _base = R.TRACK_PROFILES[_p(_w.base(_v))]
+        if _wold:
+            _base["wall_stubs_min"] = _OLD_WALL_STUBS_MIN  # 線路の壁だけ（トンネルの内壁は変えない）。下の架線つきの壁にも写る（高架・橋にも写るが壁を描かない）
         R.TRACK_PROFILES[f"{_p(_w.base(_v))}_catenary"] = dict(
             _base, sheet=f"{_w.base(_v)}_cat", wall_sheet=catalog.wall_rail(_v, _wold) + "_catenary",
             groups=_base["groups"] + ("catenary", "catenary_support"), snow=False, wall_only=True, rise=R.CAT_RISE,
