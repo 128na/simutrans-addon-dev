@@ -683,6 +683,13 @@ SIDEWALK_WALL_KEYS = ("image", "imageup", "imageup2")
 SIDEWALK_KEYS = ("image", "imageup", "imageup2")
 
 
+def _season_way_images(sheet, keys, snow_rows, prefixes=("",)):
+    """way の季節ごとの絵の行（歩道・空港・転車台）: IMAGES のうちキーが keys の物（分岐の絵は持たない）。雪の絵（[1]）は snow_rows 下の行。
+    prefixes はキーの前に付ける語で、1 つのセルをそれぞれのキーに書く（転車台は手前の絵も同じセル）"""
+    return [f"{prefix}{key}{idx}[{season}]={sheet}.{row + season * snow_rows}.{col},{OFFSET}"
+            for season in (0, 1) for key, idx, row, col in IMAGES if key in keys and idx not in SWITCH_IDX for prefix in prefixes]
+
+
 def sidewalk_dat_text(name, sheet):
     """歩道の way の dat。カーブはシートのカーブのセル（行 2 の列 5〜8）。雪の絵（[1]）は SIDEWALK_SNOW_ROWS 下の行。
     高架の歩道（catalog.SIDEWALK_ELEV）は system_type=1 と高架の値"""
@@ -693,10 +700,7 @@ def sidewalk_dat_text(name, sheet):
         "シートは blender/render.py が描く",
         "way", name, v["intro_year"],
         after=[*_way_values(v), f"system_type={1 if elevated else 0}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
-    for season in (0, 1):
-        for key, idx, row, col in IMAGES:
-            if key in SIDEWALK_KEYS and idx not in SWITCH_IDX:
-                out.append(f"{key}{idx}[{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}")
+    out += _season_way_images(sheet, SIDEWALK_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
     return NL.join(out) + NL
 
 
@@ -727,24 +731,9 @@ assert AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["apron_l
 AIRPORT_KEYS = ("image",)
 
 
-def airport_kind(name):
-    """空港の way の名前 → 種類（taxiway・shoulder・outer・apron・apron_line・runway・rw_shoulder）"""
-    if name == catalog.AIRPORT_TAXIWAY:
-        return "taxiway"
-    if name == catalog.AIRPORT_RUNWAY:
-        return "runway"
-    if name in catalog.AIRPORT_RW_SHOULDERS:
-        return "rw_shoulder"
-    if name == catalog.AIRPORT_APRON:
-        return "apron"
-    if name == catalog.AIRPORT_APRON_LINE:
-        return "apron_line"
-    return "outer" if name in catalog.AIRPORT_OUTERS else "shoulder"
-
-
 def airport_dat_text(name, sheet):
     """空港の way の dat（waytype=air・system_type=0）。カーブはシートのカーブのセル（行 2 の列 5〜8）。雪の絵（[1]）は SIDEWALK_SNOW_ROWS 下の行"""
-    kind = airport_kind(name)
+    kind = catalog.AIRPORT_WAYS[name][0]
     v = AIRPORT_NAME_VALUES[kind]
     what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "shoulder": "誘導路の路肩（絵のための別の道）",
             "outer": "誘導路の曲がりの外側の路肩の端（曲がりの外側の弧に路肩をつなぐ）",
@@ -754,10 +743,7 @@ def airport_dat_text(name, sheet):
         f"# AMI: {name}（CC BY 4.0）。{what}。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く",
         "way", name, v["intro_year"],
         after=[*_way_values(v), f"system_type={1 if kind == 'runway' else 0}", f"max_weight={v['max_weight']}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
-    for season in (0, 1):
-        for key, idx, row, col in IMAGES:
-            if key in AIRPORT_KEYS and idx not in SWITCH_IDX:
-                out.append(f"{key}{idx}[{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}")
+    out += _season_way_images(sheet, AIRPORT_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
     return NL.join(out) + NL
 
 
@@ -855,6 +841,24 @@ def narrow_rail_crossing_dat_text(name, narrow, track):
     return NL.join(out) + NL
 
 
+# ---------------------------------------------------------------- 建物の dat の共通
+# 建物の絵の offset（車庫だけでなく、操車場・ホーム・料金所・空港の建物も使う）
+DEPOT_OFFSET = f"{sheet_rows.BUILDING_OFFSET[0]},{sheet_rows.BUILDING_OFFSET[1]}"  # sheetlib の depot.BUILDING_OFFSET（同じ定義）
+
+
+def _building_dat(comment, name, intro_year, type_, waytype, v, dims, icon_cell, cursor_cell, cells, enables=(), options=()):
+    """建物の dat（車庫・操車場・ホーム・料金所・空港の建物。シートの名前は name）。v は cost・maintenance（と level）を持つ値の表。
+    enables は noinfo の前、options は noconstruction の後に置くキー。icon_cell・cursor_cell は (行, 列)。
+    cells は絵の行の (キー, layout, y, x, season, (行, 列)) を書く順に並べた物"""
+    level = [f"level={v['level']}"] if "level" in v else []
+    out = _head(comment, "building", name, intro_year, before=[f"type={type_}", f"waytype={waytype}"],
+                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", *level, *enables, "noinfo=1", "noconstruction=1", *options,
+                       f"dims={dims}", "needs_ground=1", f"icon=> {name}.{_cell(icon_cell)}",
+                       f"cursor={name}.{_cell(cursor_cell)},{DEPOT_OFFSET}"])
+    out += [f"{key}[{layout}][{y}][{x}][0][0][{season}]={name}.{_cell(cell)},{DEPOT_OFFSET}" for key, layout, y, x, season, cell in cells]
+    return NL.join(out) + NL
+
+
 # 車庫（building の depot。#112）。シートの並びは sheetlib の depot.py（列 = layout 0〜3、行 0・1 が夏の奥・手前、行 2・3 が雪の奥・手前、
 # その右の列の行 0・1 がアイコン・カーソル。セルは sheet_rows.py）。layout は道の出る向き（0 = 南・1 = 東・2 = 北・3 = 西。simtool.cc の tool_depot_aux）。
 # 費用・維持費は省かず pak128 の既定値を書く（docs/objects/depot.md の「車庫の作り」。省いたり 0 にしたりしない）。dat の値は 1/100 cr
@@ -866,24 +870,14 @@ DEPOT_VALUES = {"track": dict(cost=850000, maintenance=1800), "tram_track": dict
 DEPOT_INTRO_YEAR = 1900
 DEPOT_LAYOUTS = sheet_rows.DEPOT_LAYOUTS
 DEPOT_SNOW_ROW = sheet_rows.DEPOT_SNOW_ROW
-DEPOT_ICON_CELL = _cell(sheet_rows.DEPOT_ICON_CELL)
-DEPOT_CURSOR_CELL = _cell(sheet_rows.DEPOT_CURSOR_CELL)
-DEPOT_OFFSET = f"{sheet_rows.BUILDING_OFFSET[0]},{sheet_rows.BUILDING_OFFSET[1]}"  # sheetlib の depot.BUILDING_OFFSET（同じ定義）
 
 
 def depot_dat_text(depot):
-    v = DEPOT_VALUES[depot.waytype]
-    sheet = depot.name
-    out = _head(f"# AMI: {depot.name}（CC BY 4.0）。車庫。シートは blender/render.py が描く（sheetlib の depot.py）",
-                "building", depot.name, DEPOT_INTRO_YEAR, before=["type=depot", f"waytype={depot.waytype}"],
-                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", "noinfo=1", "noconstruction=1", f"dims=1,1,{DEPOT_LAYOUTS}", "needs_ground=1",
-                       f"icon=> {sheet}.{DEPOT_ICON_CELL}", f"cursor={sheet}.{DEPOT_CURSOR_CELL},{DEPOT_OFFSET}"])
-    for season in (0, 1):
-        for layout in range(DEPOT_LAYOUTS):
-            row = season * DEPOT_SNOW_ROW
-            out.append(f"backimage[{layout}][0][0][0][0][{season}]={sheet}.{row}.{layout},{DEPOT_OFFSET}")
-            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={sheet}.{row + 1}.{layout},{DEPOT_OFFSET}")
-    return NL.join(out) + NL
+    cells = [(key, layout, 0, 0, season, (season * DEPOT_SNOW_ROW + front, layout))
+             for season in (0, 1) for layout in range(DEPOT_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
+    return _building_dat(f"# AMI: {depot.name}（CC BY 4.0）。車庫。シートは blender/render.py が描く（sheetlib の depot.py）",
+                         depot.name, DEPOT_INTRO_YEAR, "depot", depot.waytype, DEPOT_VALUES[depot.waytype], f"1,1,{DEPOT_LAYOUTS}",
+                         sheet_rows.DEPOT_ICON_CELL, sheet_rows.DEPOT_CURSOR_CELL, cells)
 
 
 # 操車場（building の stop。#115）。シートの並びは sheetlib の yard.py（列 = layout 0〜7、行 0・1 が夏・雪の奥の絵、その右の列の行 0・1 が
@@ -894,21 +888,13 @@ YARD_VALUES = dict(cost=60000, maintenance=1800, level=1)
 YARD_INTRO_YEAR = 1900
 YARD_LAYOUTS = sheet_rows.YARD_LAYOUTS
 YARD_SNOW_ROW = sheet_rows.YARD_SNOW_ROW
-YARD_ICON_CELL = _cell(sheet_rows.YARD_ICON_CELL)
-YARD_CURSOR_CELL = _cell(sheet_rows.YARD_CURSOR_CELL)
 
 
 def yard_dat_text(name):
-    v = YARD_VALUES
-    out = _head(f"# AMI: {name}（CC BY 4.0）。操車場（荷を扱わない線路の駅の建物）。シートは blender/render.py が描く（sheetlib の yard.py）",
-                "building", name, YARD_INTRO_YEAR, before=["type=stop", "waytype=track"],
-                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"level={v['level']}", "noinfo=1", "noconstruction=1",
-                       f"dims=1,1,{YARD_LAYOUTS}", "needs_ground=1", f"icon=> {name}.{YARD_ICON_CELL}",
-                       f"cursor={name}.{YARD_CURSOR_CELL},{DEPOT_OFFSET}"])
-    for season in (0, 1):
-        for layout in range(YARD_LAYOUTS):
-            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season * YARD_SNOW_ROW}.{layout},{DEPOT_OFFSET}")
-    return NL.join(out) + NL
+    cells = [("backimage", layout, 0, 0, season, (season * YARD_SNOW_ROW, layout)) for season in (0, 1) for layout in range(YARD_LAYOUTS)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。操車場（荷を扱わない線路の駅の建物）。シートは blender/render.py が描く（sheetlib の yard.py）",
+                         name, YARD_INTRO_YEAR, "stop", "track", YARD_VALUES, f"1,1,{YARD_LAYOUTS}",
+                         sheet_rows.YARD_ICON_CELL, sheet_rows.YARD_CURSOR_CELL, cells)
 
 
 # プラットホーム（building の stop。#691）: 乗客・郵便を扱う線路の低いホーム。OTRP の斜め・坂に建つ dims=1,1,112（本体の
@@ -922,19 +908,13 @@ PLATFORM_INTRO_YEAR = 1900
 
 
 def platform_dat_text(name):
-    v = PLATFORM_VALUES
-    out = _head(f"# AMI: {name}（CC BY 4.0）。プラットホーム（#691。OTRP の斜め・坂に建つ 112 配置）。シートは blender/render.py が描く（sheetlib の rail_platform.py）",
-                "building", name, PLATFORM_INTRO_YEAR, before=["type=stop", "waytype=track"],
-                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"level={v['level']}", "enables_pax=1", "enables_post=1",
-                       "noinfo=1", "noconstruction=1", f"dims=1,1,{platform_layout.PLATFORM_LAYOUTS}", "needs_ground=1",
-                       f"icon=> {name}.{_cell(sheet_rows.PLATFORM_ICON_CELL)}",
-                       f"cursor={name}.{_cell(sheet_rows.PLATFORM_CURSOR_CELL)},{DEPOT_OFFSET}"])
     orbits = platform_layout.platform_orbits()
-    for season in (0, 1):
-        for layout in range(platform_layout.PLATFORM_LAYOUTS):
-            key = "frontimage" if platform_layout.platform_is_front(layout, orbits) else "backimage"
-            out.append(f"{key}[{layout}][0][0][0][0][{season}]={name}.{_cell(sheet_rows.platform_cell(layout, season))},{DEPOT_OFFSET}")
-    return NL.join(out) + NL
+    cells = [("frontimage" if platform_layout.platform_is_front(layout, orbits) else "backimage", layout, 0, 0, season,
+              sheet_rows.platform_cell(layout, season))
+             for season in (0, 1) for layout in range(platform_layout.PLATFORM_LAYOUTS)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。プラットホーム（#691。OTRP の斜め・坂に建つ 112 配置）。シートは blender/render.py が描く（sheetlib の rail_platform.py）",
+                         name, PLATFORM_INTRO_YEAR, "stop", "track", PLATFORM_VALUES, f"1,1,{platform_layout.PLATFORM_LAYOUTS}",
+                         sheet_rows.PLATFORM_ICON_CELL, sheet_rows.PLATFORM_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
 
 # 料金所（building の stop・waytype=road。#690・ADR 0026）: 道路の停留所の作り（SIS の料金所 tg・pak128 の parking・JP Historical の関所と同じ）。荷を扱わない（enables_* を書かない）。
@@ -950,19 +930,12 @@ TOLLGATE_LANE_WORDS = {"opposite": "出入口 1 車線ずつ", "same": "同じ�
 
 
 def tollgate_dat_text(name):
-    v = TOLLGATE_VALUES
     booth, lanes = name[len(catalog.PREFIX + "tollgate_"):].split("_")
-    out = _head(f"# AMI: {name}（CC BY 4.0）。料金所（{TOLLGATE_BOOTH_WORDS[booth]}・{TOLLGATE_LANE_WORDS[lanes]}。道路の停留所の作り。荷を扱わない）。シートは blender/render.py が描く（sheetlib の tollgate.py）",
-                "building", name, TOLLGATE_INTRO_YEAR, before=["type=stop", "waytype=road"],
-                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"level={v['level']}", "noinfo=1", "noconstruction=1", "allow_underground=2",
-                       f"dims=1,1,{TOLLGATE_LAYOUTS}", "needs_ground=1", f"icon=> {name}.{_cell(sheet_rows.TOLLGATE_ICON_CELL)}",
-                       f"cursor={name}.{_cell(sheet_rows.TOLLGATE_CURSOR_CELL)},{DEPOT_OFFSET}"])
-    for season in (0, 1):
-        for layout in range(TOLLGATE_LAYOUTS):
-            row = season * TOLLGATE_SNOW_ROWS
-            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{row}.{layout},{DEPOT_OFFSET}")
-            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{row + 1}.{layout},{DEPOT_OFFSET}")
-    return NL.join(out) + NL
+    cells = [(key, layout, 0, 0, season, (season * TOLLGATE_SNOW_ROWS + front, layout))
+             for season in (0, 1) for layout in range(TOLLGATE_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。料金所（{TOLLGATE_BOOTH_WORDS[booth]}・{TOLLGATE_LANE_WORDS[lanes]}。道路の停留所の作り。荷を扱わない）。シートは blender/render.py が描く（sheetlib の tollgate.py）",
+                         name, TOLLGATE_INTRO_YEAR, "stop", "road", TOLLGATE_VALUES, f"1,1,{TOLLGATE_LAYOUTS}",
+                         sheet_rows.TOLLGATE_ICON_CELL, sheet_rows.TOLLGATE_CURSOR_CELL, cells, options=("allow_underground=2",))
 
 
 # 滑走路の端の建物（building の type=extension・waytype=air。#831）: 過走帯と進入灯。置く向き 4 通り（layout 0 = 滑走路が南・1 = 東・2 = 北・3 = 西。1・3 は縦横が入れ替わる）。
@@ -975,22 +948,17 @@ AIRPORT_BUILDING_VALUES = dict(cost=30000, maintenance=900, level=1)
 
 def airport_building_dat_text(name):
     key = catalog.AIRPORT_BUILDINGS[name]
-    v = AIRPORT_BUILDING_VALUES
     w0, h0 = AIRPORT_BUILDING_SIZES[key]
     layouts = sheet_rows.AIRPORT_BUILDING_LAYOUTS
-    out = _head(f"# AMI: {name}（CC BY 4.0）。{AIRPORT_BUILDING_WORDS[key]}。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）",
-                "building", name, DEPOT_INTRO_YEAR, before=["type=extension", "waytype=air"],
-                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", f"level={v['level']}", "noinfo=1", "noconstruction=1",
-                       f"dims={w0},{h0},{layouts}", "needs_ground=1", f"icon=> {name}.{_cell(sheet_rows.AIRPORT_BUILDING_ICON_CELL)}",
-                       f"cursor={name}.{_cell(sheet_rows.AIRPORT_BUILDING_CURSOR_CELL)},{DEPOT_OFFSET}"])
+    cells = []
     for season in (0, 1):
         for layout in range(layouts):
             w, h = (w0, h0) if layout % 2 == 0 else (h0, w0)
             row = layout + season * sheet_rows.AIRPORT_BUILDING_SNOW_ROWS
-            for y in range(h):
-                for x in range(w):
-                    out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{row}.{y * w + x},{DEPOT_OFFSET}")
-    return NL.join(out) + NL
+            cells += [("backimage", layout, y, x, season, (row, y * w + x)) for y in range(h) for x in range(w)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{AIRPORT_BUILDING_WORDS[key]}。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）",
+                         name, DEPOT_INTRO_YEAR, "extension", "air", AIRPORT_BUILDING_VALUES, f"{w0},{h0},{layouts}",
+                         sheet_rows.AIRPORT_BUILDING_ICON_CELL, sheet_rows.AIRPORT_BUILDING_CURSOR_CELL, cells)
 
 
 # 転車台・遷車台（#314）。iss の転車台とトラバーサー（../refs/iss/src/util/rail_misc/table.dat）と同じく道路（road）の way 1 つで、
@@ -998,7 +966,6 @@ def airport_building_dat_text(name):
 # （橋・トンネルの上の way・町の道路。bauer/wegbauer.cc の weg_search は求める速さ以下でいちばん速い物を選ぶ）に選ばれないようにする。
 # 絵はシートの way の位置（IMAGES）で、カーブ・T 字・十字も持つ（iss は持たず、敷くと見えない way が残る）。坂・斜め・分岐の絵は持たない（docs/objects/depot.md の「転車台・遷車台の作り」）
 TURNTABLE_VALUES = dict(waytype="road", cost=1000, maintenance=100, topspeed=65535, intro_year=1900)
-TURNTABLE_KEYS = ("[ns]", "[ew]", "[s]", "[w]", "[n]", "[e]", "[-]", "[sw]", "[nw]", "[ne]", "[se]", "[nse]", "[new]", "[nsw]", "[sew]", "[nsew]")
 
 
 def turntable_dat_text(name):
@@ -1007,12 +974,7 @@ def turntable_dat_text(name):
     out = _head(f"# AMI: {name}（CC BY 4.0）。転車台・遷車台（道路の way。1 タイルで転車台、直線に敷くと遷車台）。シートは blender/render.py が描く（sheetlib の turntable.py）",
                 "way", name, v["intro_year"],
                 after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
-    for season in (0, 1):
-        for key, idx, row, col in IMAGES:
-            if key == "image" and idx in TURNTABLE_KEYS:
-                cell = f"{name}.{row + season * sheet_rows.WAY_SNOW_ROWS}.{col},{OFFSET}"
-                out.append(f"image{idx}[{season}]={cell}")
-                out.append(f"frontimage{idx}[{season}]={cell}")
+    out += _season_way_images(name, ("image",), sheet_rows.WAY_SNOW_ROWS, prefixes=("", "front"))
     return NL.join(out) + NL
 
 
