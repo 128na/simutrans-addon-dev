@@ -12,6 +12,7 @@ AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(AMI, "blender", "refine"))
 import combine  # noqa: E402
 import leaves as L  # noqa: E402
+import report  # noqa: E402
 import round_rail_slab  # noqa: E402
 
 try:
@@ -105,17 +106,122 @@ class DrawnTest(unittest.TestCase):
 
             draw({"x": 1}, ["s"])
             with self.assertRaises(L.LeavesError):   # 途中で落ちた（描けた印が無い）
-                combine.require_drawn(d, "", {"x": 1}, ["s"])
+                combine.require_drawn(d, "", {"x": 1}, ["s"], "c1")
             combine.prepare_round(d, "", {"x": 1}, ["s"])
             self.assertTrue(os.path.exists(sheet))   # 同じ設定の続きは残す
-            combine.mark_drawn(d, "", {"x": 1}, ["s"])
-            combine.require_drawn(d, "", {"x": 1}, ["s"])
+            combine.mark_drawn(d, "", {"x": 1}, ["s"], "c1")
+            combine.require_drawn(d, "", {"x": 1}, ["s"], "c1")
+            self.assertFalse(combine.is_drawn(d, "", {"x": 1}, ["s"], "c2"))   # 描いた後にコードが変わった
             for cfg, targets in (({"x": 2}, ["s"]), ({"x": 1}, ["t"])):
                 with self.assertRaises(L.LeavesError):
-                    combine.require_drawn(d, "", cfg, targets)
+                    combine.require_drawn(d, "", cfg, targets, "c1")
                 draw({"x": 1}, ["s"])
                 combine.prepare_round(d, "", cfg, targets)
                 self.assertFalse(os.path.exists(sheet))
+
+
+class RecordTest(unittest.TestCase):
+    def test_redraw_keeps_what_was_written_by_hand(self):
+        targets = {"a": ["s"], "b": ["t_1"]}
+        with tempfile.TemporaryDirectory() as d:
+            path = report.record_path(d, "rail_slab", "1", "2026-01-01")
+            self.assertEqual(os.path.basename(path), "2026-01-01_ami-rail-slab-refine-round1.md")
+
+            def write(picks, base):
+                block = report.auto_block("rail_slab", "1", LEAVES, targets, picks, base, [])
+                return report.write_record(path, "rail_slab", "1", LEAVES, block, "2026-01-01")
+
+            self.assertEqual(write(None, "old"), ("作った", []))
+            with open(path, encoding="utf8") as f:
+                text = f.read().replace("| a | 1 | 一 | | |", "| a | 1 | 一 | 読める | |")
+            with open(path, "w", encoding="utf8", newline="\n") as f:
+                f.write(text + "手で書いた行\n")
+            self.assertEqual(report.record_path(d, "rail_slab", "1", "2026-02-02"), path)
+            self.assertEqual(write("a=1", "new"), ("書き直した", []))
+            with open(path, encoding="utf8") as f:
+                text = f.read()
+            for part in ("| a | 1 | 一 | 読める | |", "手で書いた行", "土台のコミット: new", '"a=1"'):
+                self.assertIn(part, text)
+            self.assertNotIn("old", text)
+            self.assertIn("| a（A） | `1_a_1` | 一 | `{'x': 1, 'drop': ('p',)}` | s |", text)
+            self.assertIn("## 確かめに使ったコマンド\n\n" + report.BEGIN, text)
+
+    def test_record_without_the_marks_is_not_touched(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "r.md")
+            with open(path, "w", encoding="utf8") as f:
+                f.write("前の記録")
+            done, notes = report.write_record(path, "x", "1", LEAVES, "block", "2026-01-01")
+            self.assertEqual((done, len(notes)), ("触らなかった", 1))
+            with open(path, encoding="utf8") as f:
+                self.assertEqual(f.read(), "前の記録")
+
+
+@unittest.skipUnless(Image, "Pillow が無い")
+class CompareTest(unittest.TestCase):
+    def test_base_single_and_combined_are_side_by_side_and_missing_single_is_told(self):
+        leaves = {"a": {"label": "A", "cells": CELLS, "cases": {"1": ("一", {"x": 1})}}}
+        with tempfile.TemporaryDirectory() as d:
+            for name, v in (("base", 10), ("single", 20), ("combined", 30)):
+                os.makedirs(os.path.join(d, name))
+                sheet = Image.new("RGB", (64, 64), (0xE7, 0xFF, 0xFF))
+                sheet.paste((v, v, v), (16, 16, 48, 48))
+                sheet.save(os.path.join(d, name, "s.png"))
+            for single, colors in ((os.path.join(d, "single"), (10, 20, 30)), (None, (10, None, 30))):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    path, = combine.build_compare(leaves, {"a": "1"}, os.path.join(d, "out"), os.path.join(d, "base"),
+                                                  lambda v, c: single, os.path.join(d, "combined"), 64, 3)
+                self.assertEqual("描かれていない" in out.getvalue(), single is None)
+                im = Image.open(path)
+                width = (im.width - 16) // 3
+                for i, v in enumerate(colors):
+                    self.assertEqual(im.getpixel((i * (width + 8) + 1, im.height - 1)), (v,) * 3 if v else (30, 30, 30), i)
+                self.assertEqual(im.height - 28, 32 * 3)   # 描いた所（32px）の 3 倍
+
+
+class CodePrintTest(unittest.TestCase):
+    def test_functions_and_constants_of_the_family_module_count_but_leaves_do_not(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "round_x.py")
+
+            def printed(text):
+                with open(path, "w", encoding="utf8") as f:
+                    f.write(text)
+                return combine.code_print(path, "")
+
+            first = printed("LEAVES = 1\nW = 1\ndef apply():\n    return W\n")
+            self.assertEqual(printed("'''説明'''\nLEAVES = 2  # おすすめを書き換えた\nW = 1\ndef apply():\n    return W\n"), first)
+            self.assertNotEqual(printed("LEAVES = 1\nW = 2\ndef apply():\n    return W\n"), first)
+            self.assertNotEqual(printed("LEAVES = 1\nW = 1\ndef apply():\n    return -W\n"), first)
+
+    def test_constants_only_leaves_use_do_not_count(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "round_x.py")
+
+            def printed(row, width):
+                with open(path, "w", encoding="utf8") as f:
+                    f.write(f"_ROW = {row}\n_CELLS = [_ROW]\nW = {width}\nLEAVES = [_CELLS, W]\ndef apply():\n    return W\n")
+                return combine.code_print(path, "")
+
+            self.assertEqual(printed(1, 1), printed(2, 1))
+            self.assertNotEqual(printed(1, 1), printed(1, 2))
+
+    def test_files_of_the_drawing_code_count(self):
+        with tempfile.TemporaryDirectory() as d:
+            module_path, drawing = os.path.join(d, "round_x.py"), os.path.join(d, "render.py")
+            for path in (module_path, drawing):
+                with open(path, "w", encoding="utf8") as f:
+                    f.write("X = 1\n")
+            with mock.patch.object(combine.render_done, "input_files", lambda *a: [drawing]), \
+                    mock.patch.object(combine, "ROOT", d):
+                first = combine.code_print(module_path, "")
+                with open(drawing, "w", encoding="utf8") as f:
+                    f.write("X = 2\n")
+                self.assertNotEqual(combine.code_print(module_path, ""), first)
+
+    def test_only_records_in_git_history_are_committed(self):
+        self.assertTrue(combine.is_committed(os.path.join(AMI, "README.md")))
+        self.assertFalse(combine.is_committed(os.path.join(AMI, "no_such_record.md")))
 
 
 class RoundTest(unittest.TestCase):
