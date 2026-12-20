@@ -9,11 +9,11 @@
 PORT=${PORT:?PORT を指定する}
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p work/guide
-rm -f work/guide/*.png
 # パイプでつなぐと終了コードが後ろのコマンドのものになる（#775）ので、CR はシェルで落とす
 spots=$(python -X utf8 ingame/guide.py nut work/guide/guide.nut "$@") || exit 1
 spots=${spots//$'\r'/}
 [ -n "$spots" ] || { echo "[guide] 撮る場所が無い"; exit 1; }
+rm -f work/guide/*.png  # 名前の確かめ（guide.py nut）で止まるときは、前に撮った生の画面を残す
 trap 'PORT=$PORT bash -o igncr ingame/game.sh STOP' EXIT
 # 地図は ingame/ の既定（flat_1024_left_3）でなく、前の平らな地図を使う。既定の地図は地面を上げると気候が変わり、斜張橋の手順の
 # 上げた地面が周りと違う模様の草になる（#740）。
