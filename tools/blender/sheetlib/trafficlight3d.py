@@ -43,7 +43,9 @@ LENS_DZ = 3.7 * PX                # 灯の間隔
 POLE_W = 0.22                     # 柱の太さ（標識の柱 rs.ROADSIGN_POLE_W 0.2 より少し太い）
 _HEAD_RGB = (46, 50, 54)
 _PLATE_RGB = (176, 178, 172)      # 灯器の裏の背板（明るい灰。奥側の柱は灯器の裏が見え、暗い路面の上でも箱の形が見えるようにする）
-_LENS = {"R": ((236, 36, 40), (104, 30, 30)), "Y": ((252, 204, 36), (108, 88, 22)), "G": ((40, 218, 104), (24, 86, 50))}  # (点灯, 消灯)
+# (点灯, 消灯)。点灯は本体の夜に光る色（core.SPECIAL の light_*。#891）で、夜も暗くならない
+_LENS = {"R": ((255, 33, 29), (104, 30, 30)), "Y": ((255, 255, 83), (108, 88, 22)), "G": ((1, 221, 1), (24, 86, 50))}
+_GLOW = {"R": "light_red", "Y": "light_yellow", "G": "light_green"}
 
 # 受け持つ腕: 進入してくる車の側を向く面の向き（x が東、y が北）と、その腕の軸
 ARMS = {"S": ((0, -1), "NS"), "N": ((0, 1), "NS"), "E": ((1, 0), "EW"), "W": ((-1, 0), "EW")}
@@ -92,7 +94,7 @@ JP_FINAL_CORNER = {0: "SW", 1: "NE", 2: "SE", 3: "NW"}
 
 def _lens_mat(color, lit):
     rgb = _LENS[color][0 if lit else 1]
-    return material(f"tl_lens_{color}_{'on' if lit else 'off'}", r3._lin(rgb), 0.4, 0.0, 1.6 if lit else 0.0)
+    return material(f"tl_lens_{color}_{'on' if lit else 'off'}", r3._lin(rgb), 0.4, 0.0, 1.6 if lit else 0.0, _GLOW[color] if lit else None)
 
 
 def _jp_poles(k):
@@ -126,7 +128,7 @@ def _jp_head(c, n, light):
 
 def _ped_mat(color, lit):
     rgb = _LENS[color][0 if lit else 1]
-    return material(f"tl_ped_{color}_{'on' if lit else 'off'}", r3._lin(rgb), 0.4, 0.0, 1.6 if lit else 0.0)
+    return material(f"tl_ped_{color}_{'on' if lit else 'off'}", r3._lin(rgb), 0.4, 0.0, 1.6 if lit else 0.0, _GLOW[color] if lit else None)
 
 
 def _jp_ped(px, py, p, green):

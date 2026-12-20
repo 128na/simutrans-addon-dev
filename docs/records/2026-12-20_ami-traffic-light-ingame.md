@@ -43,4 +43,5 @@ DAYNIGHT_LEVEL=4 GAME_DIR=<検証用のフォルダ> PORT=47300 NUT=ingame/traff
 ## 結果どうしたか
 
 - 本体の決まりを `docs/reference/way-addon.md` の 13 章に、信号機の今の状態を `addons/ami/docs/objects/roadside.md` に書いた。
-- 夜の灯の扱いは [#891](https://github.com/128na/simutrans-addon-dev/issues/891) のコメントで判断を聞いた。
+- 夜の灯は、ユーザーの判断（2026-12-20「光る色にする」）で、点いている灯を本体の特殊色（赤・黄・緑）にした（`trafficlight3d.py` の `_GLOW`、`roadsign3d.py` の `_render_special_mask`）。上の「夜」の節は直す前の測定。
+- 坂は「文書に書くだけ」（同日のユーザーの判断）。`addons/ami/docs/v1-known-limitations.md` と配布の readme に書いた。

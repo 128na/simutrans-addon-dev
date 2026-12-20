@@ -13,6 +13,7 @@ https://github.com/128na/simutrans-addon-dev/releases
 https://github.com/128na/simutrans-addon-dev/blob/main/addons/ami/docs/v1-known-limitations.md
 Y字、三方分岐などOTRPでのみ表示可能なものも含まれています。
 道路標識の最高速度・一時停止は飾りで、車の速さは変わりません（効くのは一方通行と最低速度）。
+信号機は坂の途中には置かないでください（柱が浮いたり沈んだりして見えます）。
 版ごとの変更（増えた物・無くなった物）は、上の Release の各版の説明に書いています。
 
 ■ 動作確認
