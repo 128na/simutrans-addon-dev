@@ -381,6 +381,7 @@ blender-poc の `src/` のシート 28 枚（描画対象 29 個からアイコ�
 - 時間は、削る側の形の面数で決まる。新しい分岐の形（通り道）を足して遅くなったら、`profile_sheet.py` で測る（アドオンのディレクトリで `SHEET_ONLY=ns,diag_nw,up12 blender -b --factory-startup --python ../../tools/blender/profile_sheet.py -- 対象名`。内訳は `work/profile_<対象>.txt`）
 - 並列数は 16 が最速だった（12・24・28 は遅い。2026-11-27 の 32 対象では 20 が約 6% 速かったが、1 回の測りなので既定は 16 のまま）。PC を替えたときだけ `SHEET_JOBS` を測り直す
 - 複数の作業者（別の worktree・セッション）が同時に描いても、マシン全体で動く Blender の数は描画の枠の合計（`SHEET_SLOTS`。既定は論理コア数 − 4、このマシンで 20）を超えない（#74）。`render_parallel.py` は Blender を 1 本起こす前に共有の場所（既定は `%LOCALAPPDATA%\simutrans-addon-dev\render-slots`、`SHEET_SLOT_DIR`）の枠を 1 つ取り、終わったら返す。空きが無ければ待ち、待っている本数を `[render] 枠待ち` で出す。`--jobs` はその回だけの上限として今までどおり効く
+- 同じ対象は、2 つの回が同時に描けない（`tools/blender/render_busy.py`。#949）。渡した対象のどれかをほかの回が描画中なら、何も描かずに対象の名前と相手の PID を出して 1 で終わる。印は `work/render_busy/` のロックで、止めるのは同じ作業ツリー・pak の大きさ・出力先（入口、`SHEET_LAYOUT`・`SHEET_ONLY` の有無、`round.py` の系統と鍵、`surface_calib.py` の段）の回だけ。回が終わるまで持ち（描き終えた対象も）、回が落ちても OS が外すので、手で消す物は無い
   - 止めたり落ちたりした回の枠は OS が返す（ロックファイルのロックで数えるので、プロセスが消えれば外れる）。Windows では、強制終了した回の Blender も道連れに止まる（Job Object）
   - `SHEET_SLOTS` を変えるときは、同時に描く全員で同じ値にする（値が違うと、大きいほうが実効の上限になる）。今どれだけ使われているかは `python -X utf8 tools/blender/render_slots.py`
   - 論理コアが 20 より少ない PC では、既定の枠が `SHEET_JOBS` の 16 を下回り、1 本だけでも枠で抑えられる。PC を替えたら `SHEET_JOBS` と合わせて決め直す

@@ -14,6 +14,8 @@
 Blender のプロセスは優先度「低」で起動する（--priority。既定は sheet_settings.PRIORITY）。ほかの作業が重くならないようにするため。
 ほかの対象が書いたシートを読む対象（踏切など）は、入口の隣の render_after.py が挙げる先の対象が終わってから始める（render_order.py。#539）。
 先の対象が失敗したら、始めずに失敗にする。
+同じ対象を、別の回が同時に描かない（render_busy.py。#949）。渡した対象のどれかをほかの回が描画中なら、何も描かずに
+対象の名前と相手の PID を出して 1 で終わる。止めるのは同じ作業ツリー・大きさ・出力先の回だけで、回が終われば（落ちても）印は外れる。
 ログは work/render_<対象>.log。終わったら、失敗した対象（終了コードが 0 でないか、ログに Traceback がある）を出して 1 で終わる。
 --skip-existing（別名 --resume）を付けると、前の回に描き終えた対象を飛ばす。描くコード・設定・出力の PNG が変わった対象と、
 先に描く対象を描き直す対象は飛ばさない（印の決まりは render_done.py。#571）。
@@ -33,6 +35,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import render_busy  # noqa: E402
 import render_done  # noqa: E402
 import render_order  # noqa: E402
 import render_slots  # noqa: E402
@@ -147,6 +150,12 @@ if args.shard is not None:
     if _late:  # 並べ方で必ず前の組になるはずだが、念のため（先に描く対象が後の組にあると、古いシートを読む）
         raise SystemExit(f"[render] 先に描く対象が後の組にある: {' '.join(_late)}")
 os.makedirs(os.path.join(HERE, "work"), exist_ok=True)
+# 印は回が終わるまで持つ（描き終えた対象も。後の対象がそのシートを読むことがある）。busy_marks は持ち続けるための名前
+busy_marks, busy = render_busy.acquire(HERE, sheet_settings.PAK_SIZE, render_busy.output_name(
+    HERE, args.entry, sheet_settings.LAYOUT, sheet_settings.ONLY, os.environ), args.targets)
+if busy:
+    raise SystemExit("[render] ほかの回が描画中の対象があるので、何も描かずに止める（相手が終わるのを待つ）: "
+                     + ", ".join(f"{t}（PID {pid}）" for t, pid in busy))
 pool = render_slots.SlotPool(args.slot_dir, args.slots)
 jobbed = render_slots.kill_children_with_parent()
 print(f"[render] 枠: 合計 {pool.total}（{pool.directory}）、この回の上限 {args.jobs}"
