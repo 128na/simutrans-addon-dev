@@ -39,6 +39,8 @@ def _diag_wire(base, u, span, z, at, mat):
     （このセルに柱が無いときは、隣のセルの柱）"""
     lo, hi = span
     wide, high = _sw.POLE_WIRE
+    if u.x * u.y < 0:  # 画面で縦の斜め（sw・ne）
+        wide = _sw.POLE_WIRE_UPRIGHT
     side = Vector((-u.y, u.x)) * (wide / 2)
     n = max(1, math.ceil((hi - lo) / TILE * _sw.POLE_SAG_SEGMENTS))
     verts, faces = [], []
