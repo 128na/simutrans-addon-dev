@@ -496,8 +496,8 @@ class _Plan:
             for i, pts in enumerate(polys):
                 pts = [(u, v - voff) for u, v in pts]
                 for n, c in box:
-                    # ランプの列のテーパー・平行の側壁は、本線の道路の壁の位置まで本線のタイルの側へはみ出して描く（#706）。配る 5 部品（#795）の
-                    # 壁はこの辺に届かないので効かない（ランプの列のテーパー・平行は、物として出さない旧 diverge_ramp・merge_ramp だけの形）
+                    # ランプの列のテーパーの側壁は、本線の道路の壁の位置まで本線のタイルの側へはみ出して描く（#706）。配る 5 部品（#795）の
+                    # 壁はこの辺に届かないので効かない（ランプの列のテーパーは、物として出さない旧 diverge_ramp・merge_ramp だけの形）
                     over = MARKING_HALF - EXPWY_WALL_U if tag == "marking_wall" and n == (0, -1) else 0.0
                     ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag in ("marking", "marking_thick", "marking_pave") and n[0] else 0.0
                     pts = _clip(pts, n, c + margin + over + ext + (overflow if n == (0, 1) else 0.0))
