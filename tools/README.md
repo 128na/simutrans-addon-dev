@@ -436,6 +436,7 @@ bash addons/blender-poc/check.sh         # ruff だけ
 - AMI の pak は、CI（本家 125.0 の Linux 版 60.10）と手元（Windows 版 60.12）でバイト単位で同じだった（2026-11-20）
 - OTRP の fork の makeobj（`OTRP-KUTAv6` の `20ed249`。60.5、「Simutrans 122.0.1 Nightly」用）は、`otrp:` でビルドできるが、近い斜めの画像のキー（`diagonal[close1]`・`[close2]`）を知らず、AMI の pak は作れなかった（2026-11-20）。今の AMI には本家の makeobj が要る
 - `ci/check_md_links.py`: すべての md（`.claude/worktrees/` を除く）の相対リンクとアンカーを検査する（`.github/workflows/md-links.yml`。#315・#319）。docs-lint がリンクを見るのは直下と `docs/` の md だけで、アンカーは見ない（そこのリンク切れは両方が挙げる）。手元では `python -X utf8 tools/ci/check_md_links.py`、道具のテストは `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"`
+- `ci/test_doc_lists.py`: 手で写した一覧 2 つ（`sheetlib/__init__.py` の先頭の説明のモジュール、AMI の `docs/objects/icons.md` の表の左上の字）が、元の物と同じかを見る。上の道具のテストと一緒に `md-links.yml` で走る（#1030）
 - `ci/setup-makeobj.sh <指定> <置き場所>`: makeobj を用意する。`upstream:<tag>` は本家のリリースの配布物（Linux 版か Windows 版。gh で取れないときは、Linux に限り環境変数 `MAKEOBJ_FALLBACK_URL` の zip を curl で取る）、`otrp:<ref>` は OTRP の fork を `<ref>` で取り出して makeobj だけをビルドする（Linux だけ）。キャッシュのキーに指定を使うので、`<ref>` はタグかコミットにする
 - CI（`.github/workflows/addon-ami.yml`）は、上の 3 本が置く道具を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）
 - `ci/setup-headless-sim.sh otrp:<ref> <置き場所>`: 画面を出さない OTRP 本体（Makefile の `BACKEND=posix`）を Linux でビルドして `sim` と pakset（本体の `tests/simutrans-test-base.zip`）を置く（CI 用。#236）。Windows の手元は MinGW で作った本体を `HEADLESS_SIM_BIN` に、本体の `tests/simutrans-test-base.zip` を `HEADLESS_PAKSET` に渡す（`addons/ami/README.md`）

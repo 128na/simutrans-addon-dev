@@ -4,16 +4,19 @@
 アドオンごとの設定（`TRACK_PROFILES`・`ROAD_PROFILES` への登録、シート名と描く関数の対応）を渡して `run_targets` を呼ぶ。
 設定の分け方は tools/README.md を参照。
 
-モジュール（import の向きは下から上へ。逆はしない。track_parts は wall_parts・catenary_parts も import する）:
+モジュール（import の向きは下から上へ。逆はしない。関数の中の import は別）:
+    layout_colors レイアウト検証用モード（SHEET_LAYOUT=1）の部品ごとの色
     core         設定値・シーン・材質・形の部品・基準面と部品の型
+    wall_parts   壁・基盤・橋・高架の橋脚（線路と道路で共通）
+    catenary_parts 架線（柱・梁・吊り金具・トロリ線。線路の壁の way-object の電化の版）
     track_parts  線路の部品（道床・まくらぎ・レール・車止め・汚れ）
     slab_parts   スラブ軌道の部品（コンクリート道床・てん充層・スラブ・突起・締結装置。track_parts を import する）
     tram_parts   路面軌道の部品（コンクリートの床・縁の帯・レールの頭・溝・さび。track_parts を import する）
     monorail_parts 跨座式・懸垂式モノレールの部品（軌道桁と、柱・腕。track_parts を import する）
     maglev_parts リニアの部品（超電導の床・ガイド、常電導の T 字の桁、チューブ式の床とチューブの骨組み。monorail_parts を import する）
     endstop_parts モノレール・リニアの行き止まりの車止め（track_parts・maglev_parts を import する）
-    wall_parts   壁・基盤・橋・高架の橋脚（線路と道路で共通）
-    catenary_parts 架線（柱・梁・吊り金具・トロリ線。線路の壁の way-object の電化の版）
+    vegetation   歩道・中央分離帯の植生（街路樹・低木・生け垣）の部品（road_parts・sidewalk が使う）
+    deck_track   桁・床の板の上に載せる線路（まくらぎとレール）の部品（turntable・canal_crossing が使う）
     road_parts   道路の部品（路面・縁石・歩道・白線・車線・汚れ・雪）
     road_ex      道路の分岐の追加画像（ex 画像）の白線と轍の経路（sheetlib の road_sheet が使う）
     assemble     部品を経路ごとに組み立てる
@@ -22,20 +25,26 @@
     sidewalk     歩道の way（地上・高架）と歩道の柵・電柱の way-object のシート（sheetlib の render_icon を使う）
     roadpole     道路の片側の電柱の way-object のシート（sidewalk の電柱の部品を路面に下ろす。名前が road_pole・ROAD_POLE で始まるものだけを出す）
     crossing     踏切（線路 × 道路）のシート（道路の way のシートのセルを下地に写す）
-    canal_crossing 水路の踏切（線路・道路 × 運河。跳ね橋）のシート（運河・道路の way のシートのセルを下地に写す。名前が canal_crossing で始まるものだけを出す）
     canal        運河の way のシート（水面・護岸・笠石。sheetlib の render_icon を使う。名前が canal・CANAL で始まるものだけを出す）
+    canal_crossing 水路の踏切（線路・道路 × 運河。跳ね橋）のシート（運河・道路の way のシートのセルを下地に写す。名前が canal_crossing で始まるものだけを出す）
     depot        車庫（building の depot）など 1 タイルの建物のシート（4 方向 × 奥・手前 × 夏・雪）
     yard         操車場（building の stop。線路の脇の構内通路）のシート（8 layout × 夏・雪。depot の描き方を使う）
     turntable    転車台・遷車台の way（道路の waytype。つながりの無い 1 タイルが転車台、直線が遷車台）のシート（名前が turntable で始まるものだけを出す）
+    marking_turn 十字の中心の印「右左折の方向」の形（bpy を使わない。marking が板にする）
     marking      多車線と交差点の路面表示の way のシート（道路に重ねる白線と路面。名前が marking・MARKING で始まるものだけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     roadsign     道路標識（roadsign）のシート（柱と板を立体で描く。板は roadsign3d.py）
                  信号機（trafficlight_sheet。柱・腕・灯器・歩行者用を立体で描く。trafficlight3d.py。#824）
+    roadsign3d   道路標識の板の立体（roadsign の roadsign_sheet が使う）
+    trafficlight3d 道路の信号機の立体（roadsign の trafficlight_sheet が使う）
     embankment_building 盛土の建物の版のシート（盛土の way の形を使う。名前が embankment_building・EMBANKMENT_BUILDING で始まるものだけを出す）
     stayed       斜張橋に見せる補助の way のシート（高架の本線の脇に敷く主塔・ケーブル・桁。名前が stayed・STAYED で始まるものだけを出す）
+    airport      空港の way（誘導路・路肩・滑走路・エプロン）と滑走路の端の建物のシート（名前が airport・AIRPORT で始まるものだけを出す）
 
-アドオンの入口と判定の道具からは `import sheetlib as R` で、どのモジュールの名前も `R.名前` で引ける（下で全部をここに出す）。
+アドオンの入口と判定の道具からは `import sheetlib as R` で、下の `globals().update` で出している名前を `R.名前` で引ける
+（出していないモジュールの名前は、使うモジュールが直に import する）。
+モジュールを足したら上の一覧にも足す（tools/ci/test_doc_lists.py が突き合わせる）。
 """
 from . import core, wall_parts, catenary_parts, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, road_parts, assemble, cells
 from . import sheetlib as _sheets
