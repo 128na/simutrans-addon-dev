@@ -12,6 +12,7 @@ AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(AMI, "blender", "refine"))
 import combine  # noqa: E402
 import leaves as L  # noqa: E402
+import report  # noqa: E402
 import round_rail_slab  # noqa: E402
 
 try:
@@ -116,6 +117,63 @@ class DrawnTest(unittest.TestCase):
                 draw({"x": 1}, ["s"])
                 combine.prepare_round(d, "", cfg, targets)
                 self.assertFalse(os.path.exists(sheet))
+
+
+class RecordTest(unittest.TestCase):
+    def test_redraw_keeps_what_was_written_by_hand(self):
+        targets = {"a": ["s"], "b": ["t_1"]}
+        with tempfile.TemporaryDirectory() as d:
+            path = report.record_path(d, "rail_slab", "1", "2026-01-01")
+            self.assertEqual(os.path.basename(path), "2026-01-01_ami-rail-slab-refine-round1.md")
+
+            def write(picks, base):
+                block = report.auto_block("rail_slab", "1", LEAVES, targets, picks, base, [])
+                return report.write_record(path, "rail_slab", "1", LEAVES, block, "2026-01-01")
+
+            self.assertEqual(write(None, "old"), ("作った", []))
+            with open(path, encoding="utf8") as f:
+                text = f.read().replace("| a | 1 | 一 | | |", "| a | 1 | 一 | 読める | |")
+            with open(path, "w", encoding="utf8", newline="\n") as f:
+                f.write(text + "手で書いた行\n")
+            self.assertEqual(report.record_path(d, "rail_slab", "1", "2026-02-02"), path)
+            self.assertEqual(write("a=1", "new"), ("書き直した", []))
+            with open(path, encoding="utf8") as f:
+                text = f.read()
+            for part in ("| a | 1 | 一 | 読める | |", "手で書いた行", "土台のコミット: new", '"a=1"'):
+                self.assertIn(part, text)
+            self.assertNotIn("old", text)
+
+    def test_record_without_the_marks_is_not_touched(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "r.md")
+            with open(path, "w", encoding="utf8") as f:
+                f.write("前の記録")
+            done, notes = report.write_record(path, "x", "1", LEAVES, "block", "2026-01-01")
+            self.assertEqual((done, len(notes)), ("触らなかった", 1))
+            with open(path, encoding="utf8") as f:
+                self.assertEqual(f.read(), "前の記録")
+
+
+@unittest.skipUnless(Image, "Pillow が無い")
+class CompareTest(unittest.TestCase):
+    def test_base_single_and_combined_are_side_by_side_and_missing_single_is_told(self):
+        leaves = {"a": {"label": "A", "cells": CELLS, "cases": {"1": ("一", {"x": 1})}}}
+        with tempfile.TemporaryDirectory() as d:
+            for name, v in (("base", 10), ("single", 20), ("combined", 30)):
+                os.makedirs(os.path.join(d, name))
+                sheet = Image.new("RGB", (64, 64), (0xE7, 0xFF, 0xFF))
+                sheet.paste((v, v, v), (16, 16, 48, 48))
+                sheet.save(os.path.join(d, name, "s.png"))
+            for single, colors in ((os.path.join(d, "single"), (10, 20, 30)), (None, (10, None, 30))):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    path, = combine.build_compare(leaves, {"a": "1"}, os.path.join(d, "out"), os.path.join(d, "base"),
+                                                  lambda v, c: single, os.path.join(d, "combined"), 64, 3)
+                self.assertEqual("描かれていない" in out.getvalue(), single is None)
+                im = Image.open(path)
+                width = (im.width - 16) // 3
+                for i, v in enumerate(colors):
+                    self.assertEqual(im.getpixel((i * (width + 8) + 1, im.height - 1)), (v,) * 3 if v else (30, 30, 30), i)
+                self.assertEqual(im.height - 28, 32 * 3)   # 描いた所（32px）の 3 倍
 
 
 class RoundTest(unittest.TestCase):

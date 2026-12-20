@@ -6,7 +6,8 @@
     python -X utf8 blender/refine/combine.py <系統> "joint=2,snow=1"    # 選んだ組（pick_sheet.py の答え）を描き、pak を作る
 
 LEAVES の形は leaves.py の冒頭。描いた案は work/rounds/<系統>/round<鍵>/src/、選ぶ画面は work/rounds/<系統>/pick<n>/
-（<観点>_<案>.png〔土台は <観点>_0.png〕・pick.json・pick.html・logs/）。途中で落ちたら同じコマンドを流し直す（描き終えた
+（<観点>_<案>.png〔土台は <観点>_0.png〕・pick.json・pick.html・logs/）。描くと記録の下書き（docs/records/。report.py）を作り、
+組を描くと観点ごとの比べ画像 compare_<観点>.png（土台・単独の版・組んだ版。雪は _snow）を同じ場所に作る（#950）。途中で落ちたら同じコマンドを流し直す（描き終えた
 対象は飛ばす。描くコード〔blender/ の .py〕を直してから流すと、全部の案を描き直す）。--no-draw は描かずに、今の設定で描き終えた
 絵から選ぶ画面（選んだ組なら pak）を作り直す（おすすめ・cells の書き換えなど）。
 選んだ組は SHEET_PAK_SIZE=256 でも描ける（round<n>/src256/。pak は 128 だけ）。
@@ -29,6 +30,7 @@ sys.path.insert(0, _HERE)
 sys.path.insert(0, os.path.join(TOOLS, "blender"))
 
 import leaves as L  # noqa: E402
+import report  # noqa: E402
 import render_slots  # noqa: E402
 import sheet_settings  # noqa: E402
 
@@ -150,6 +152,59 @@ def require_drawn(folder, suffix, cfg, targets):
         raise L.LeavesError(f"--no-draw だが、今の設定で描き終えた絵が無い（--no-draw を外して描く）: {folder}")
 
 
+def base_commit():
+    """土台のコミット（描くコードに未コミットの変更があれば、そう書く）。"""
+    def git(*args):
+        r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, timeout=60)
+        return r.stdout.decode("utf8", errors="replace").strip() if r.returncode == 0 else ""
+    head = git("rev-parse", "--short=9", "HEAD")
+    if not head:
+        return "（git で読めない）"
+    dirty = git("status", "--porcelain", "--", "blender", "../../tools/blender")
+    return f"`{head}`" + ("（描くコードに未コミットの変更あり）" if dirty else "")
+
+
+def add_time(pick_dir, line):
+    """描いた所要を控える（記録の下書きに並べる）。"""
+    with open(os.path.join(pick_dir, "times.txt"), "a", encoding="utf8") as f:
+        f.write(line + "\n")
+
+
+def update_record(family, n, leaves, targets, picks, pick_dir):
+    today = time.strftime("%Y-%m-%d")
+    path = report.record_path(os.path.join(ROOT, "..", "..", "docs", "records"), family, n, today)
+    times = (_read(os.path.join(pick_dir, "times.txt")) or "").splitlines()
+    block = report.auto_block(family, n, leaves, targets, picks, base_commit(), times)
+    done, notes = report.write_record(path, family, n, leaves, block, today)
+    print(f"[combine] 記録の下書きを{done}: {os.path.normpath(path)}")
+    for note in notes:
+        print(f"[combine] 注意: {note}")
+
+
+def build_compare(leaves, picked, out, base_dir, case_dir, combined_dir, cell, scale):
+    """選んだ観点ごとに、土台・選んだ案の単独の版・組んだ版を並べた絵を out に作る。
+
+    case_dir(観点, 案) は、単独の版が今の設定で描けていなければ None。そのときは欄を空けて知らせる。
+    """
+    paths = []
+    for vid, cid in picked.items():
+        single = case_dir(vid, cid)
+        if single is None:
+            print(f"[combine] 注意: 案 {vid}={cid} の単独の版が描かれていないので、比べ画像の欄が空く（組を渡さずに流して描く）")
+        for season, group in L.cells(leaves[vid]).items():
+            panels = [("BASE", cell_strip(lambda s: base_dir, group, cell)),
+                      (f"{vid}={cid} ONLY" if single else f"{vid}={cid} NOT DRAWN",
+                       cell_strip(lambda s: single, group, cell) if single else None),
+                      ("COMBINED", cell_strip(lambda s: combined_dir if os.path.isfile(os.path.join(combined_dir, s + ".png")) else base_dir,
+                                              group, cell))]
+            os.makedirs(out, exist_ok=True)
+            path = os.path.join(out, f"compare_{vid}" + ("" if season == "temperate" else f"_{season}") + ".png")
+            report.compare_image(panels, BACKGROUND[season], scale).save(path)
+            print(f"[combine] 比べ画像: {path}")
+            paths.append(path)
+    return paths
+
+
 def render_cases(jobs, log_dir):
     """jobs = [(鍵, 対象, 環境)] を、render_parallel.py を並べて描く。Blender の数は共有の描画の枠が抑える。失敗した鍵を返す。"""
     render_slots.kill_children_with_parent()   # この道具を止めたら、下の回も止まる
@@ -183,8 +238,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="combine.py", allow_abbrev=False, description="観点 × 案と、選んだ組を描く（#886）")
     ap.add_argument("family", help="系統（round.py の FAMILIES）")
     ap.add_argument("picks", nargs="?", help='選んだ組（pick_sheet.py の答え。例 "joint=2,snow=1"）。省くと観点 × 案を全部描く')
+    ap.add_argument("--scale", type=int, default=4, help="比べ画像の拡大（整数倍。既定 4）")
     ap.add_argument("--no-draw", action="store_true", help="描かない（描いてある絵から、選ぶ画面か pak を作り直す）")
     args = ap.parse_args(argv)
+    if args.scale < 1:
+        ap.error("--scale は 1 以上の整数")
     if sheet_settings.LAYOUT or sheet_settings.ONLY:
         ap.error("SHEET_LAYOUT・SHEET_ONLY は外して流す")
     if args.picks is None and sheet_settings.SUFFIX:
@@ -229,12 +287,16 @@ def main(argv=None):
                 else:
                     prepare_round(ami_round.round_dir(key), "", table[key], names)
             if not args.no_draw:
+                begun = time.time()
                 failed = render_cases(jobs, os.path.join(pick_dir, "logs"))
+                add_time(pick_dir, f"案 {len(jobs)} 版を描いた回: {time.time() - begun:.0f} 秒"
+                         + (f"（失敗 {len(failed)} 版）" if failed else "（描き終えた対象は飛ばす）"))
                 for key, names, _env in jobs:
                     if key not in failed:
                         mark_drawn(ami_round.round_dir(key), "", table[key], names)
                 if failed:
                     return 1
+                update_record(args.family, n, leaves, targets, None, pick_dir)
             path = build_pick(leaves, pick_dir, src, lambda v, c: os.path.join(ami_round.round_dir(L.case_key(n, v, c)), "src"),
                               f"{args.family} のラウンド {n}", cell)
             return subprocess.call([sys.executable, "-X", "utf8", os.path.join(TOOLS, "pick_sheet.py"), path,
@@ -251,13 +313,26 @@ def main(argv=None):
         else:
             prepare_round(round_dir, suffix, table[n], union)
             _write(os.path.join(round_dir, f"picks{suffix}.txt"), picks + "\n")
+            begun = time.time()
             if union and render_cases([(n, union, dict(env, AMI_ROUND=n))], os.path.join(pick_dir, "logs")):
                 return 1
             mark_drawn(round_dir, suffix, table[n], union)
+            os.makedirs(pick_dir, exist_ok=True)
+            add_time(pick_dir, f"組 {picks or '（全部土台）'}（{sheet_settings.PAK_SIZE}）を描いた回: {time.time() - begun:.0f} 秒")
+            update_record(args.family, n, leaves, targets, picks, pick_dir)
         print(f"[combine] 選んだ組 {picks or '（全部土台のまま）'} → {os.path.join(round_dir, 'src' + suffix)}")
         if suffix:
-            print("[combine] pak は 128 だけ作る")
+            print("[combine] pak と比べ画像は 128 だけ作る")
             return 0
+
+        def drawn_case(v, c):
+            key = L.case_key(n, v, c)
+            folder = ami_round.round_dir(key)
+            if _read(os.path.join(folder, "drawn.txt")) != _spec(table[key], targets[v]):
+                return None
+            return os.path.join(folder, "src")
+
+        build_compare(leaves, picked, pick_dir, src, drawn_case, os.path.join(round_dir, "src"), cell, args.scale)
         return subprocess.call([sys.executable, "-X", "utf8", os.path.join("blender", "refine", "round.py"), n], cwd=ROOT, env=env)
     except L.LeavesError as e:
         print(f"[combine] {e}", file=sys.stderr)
