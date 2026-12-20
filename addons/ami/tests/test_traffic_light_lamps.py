@@ -26,6 +26,20 @@ class TrafficLightLampsTest(unittest.TestCase):
             with self.subTest(sheet=name):
                 self._check(os.path.join(SRC, name), hidden)
 
+    def test_lamp_order_is_mirrored(self):
+        # 赤は道の中心の側。番号 0（南の腕）の灯器で、左側通行用は赤が青より右、右側通行用は左
+        for name, red_is_right in (("ami_sign_traffic_light.png", True), ("ami_sign_traffic_light_rhd.png", False)):
+            with self.subTest(sheet=name):
+                with Image.open(os.path.join(SRC, name)) as f:
+                    sheet = f.convert("RGB")
+                cell = sheet.width // 8
+                self.assertEqual(self._head_x(sheet, cell, 0, RED) > self._head_x(sheet, cell, 1, GREEN), red_is_right)
+
+    def _head_x(self, sheet, cell, row, colour):
+        """行 row・番号 0 のセルで、colour のいちばん上の画素の x（灯器は歩行者用より上にある）"""
+        box = sheet.crop((0, row * cell, cell, (row + 1) * cell))
+        return min((y, x) for y in range(cell) for x in range(cell) if box.getpixel((x, y)) == colour)[1]
+
     def _check(self, path, hidden):
         with Image.open(path) as f:
             sheet = f.convert("RGB")
