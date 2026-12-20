@@ -1,6 +1,7 @@
 """アイコン・カーソルの参照先の検査（#97）。check.sh が呼ぶ。Python の標準ライブラリだけで動く（CI に numpy・Blender は無い）。
 
     python -X utf8 checks/check_icons.py [src のディレクトリ] [--shard i/n] [--only 名前…] [--cross]
+    python -X utf8 checks/check_icons.py [src のディレクトリ] --fresh シート…   # icons.py を流した後かだけを見る（#951）
 
 引数なしは全部を 1 本で流す。長いとき（Pillow が無いと 256 で約 850 秒）は、--shard 1/n … n/n と --cross を 1 本ずつ流す。それらを合わせた結果は 1 本で流した結果と同じ（#591）。
 
@@ -306,6 +307,37 @@ def check_written(src, targets, skipped_names=(), mine=lambda name: True, whole=
     return errors
 
 
+def check_fresh(src, sheets):
+    """描き比べの控えを取る前の確かめ（#951。render_snapshot.py の snapshot --icons）: sheets（シートの名前）のうち、
+    icons.py を流した後でないシートと、その理由の文を返す。上の 4 と 6 の比べを、そのシートに書く物だけに絞って流す。
+    読むシートが無い物は、icons.py も飛ばすので見ない"""
+    objs = read_dats(src)
+    expected = expected_sources(objs)
+
+    def exists(cell):
+        return os.path.exists(os.path.join(src, cell[0] + ".png"))
+
+    chosen, targets = {}, []  # 物の名前 → その物が書くシート
+    for o in objs:
+        cells = [(key, cell_of(o["keys"].get(key, ""))) for key in ("icon", "cursor")]
+        cells = [(key, cell) for key, cell in cells if cell]
+        if (o["obj"] in NO_TOOL_OBJS or o["name"].endswith(SHARE_SUFFIX) or (o["obj"] == "building" and o["keys"].get("type") == "cur")
+                or not {cell[0] for _, cell in cells} & set(sheets)):
+            continue
+        needed = [cell for cell in (cell_of(v) for v in o["keys"].values()) if cell]  # 絵のキーのシートも（drop_missing と同じ）
+        needed += [c for key, _ in cells for c in expected.get((o["name"], key), ())]
+        if all(exists(cell) for cell in needed):
+            chosen[o["name"]] = {cell[0] for _, cell in cells} & set(sheets)
+            targets += [(o, key, cell) for key, cell in cells]
+    mine = chosen.__contains__
+    errors = check_written(src, targets, mine=mine, whole=False) + check_sources(src, objs, mine=mine, whole=False)
+    stale = set()
+    for name, own in chosen.items():
+        if any(e.startswith((f"{name}: ", f"{name} の ")) for e in errors):
+            stale |= own
+    return stale, errors
+
+
 def check_cursor_offsets(objs, mine=lambda name: True):
     """cursor= の offset が、同じ dat のほかの絵のキー（icon 以外のセルの参照）の offset と同じか（#287）"""
     errors = []
@@ -539,5 +571,14 @@ if __name__ == "__main__":
     ap.add_argument("--cross", action="store_true",
                     help="全体にまたがる検査（アイコンの背景色の組・同じ絵のアイコン・dat に無い物の控えの行・飛ばした物の数）も見る。"
                          "--shard・--only が無ければ、これだけを見る。分けた流しは全体の検査を見ないので、全部をそろえるなら --cross を 1 本足す")
+    ap.add_argument("--fresh", nargs="+", metavar="シート",
+                    help="ほかの検査はせず、このシートが icons.py を流した後の物かだけを見る。違えば STALE の行とその理由を出して終了コード 1（#951）")
     args = ap.parse_args()
+    if args.fresh:
+        stale, errors = check_fresh(args.src, args.fresh)
+        for sheet in sorted(stale):
+            print(f"STALE\t{sheet}")
+        for e in errors:
+            print(e)
+        sys.exit(1 if errors else 0)
     sys.exit(main(args.src, shard=args.shard, only=args.only, cross=args.cross))

@@ -89,6 +89,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | `check_icons.py --shard i/n` | dat の名前（対象。`render_parallel.py` の対象の名前と同じ）を名前順に並べて連続で n 個に割り、i 番目（1 から）の物だけ検査する。割る式は `render_parallel.py --shard` と同じ（先に描く対象の並べ替えは無い）。全体にまたがる検査は見ない（`--shard` だけでは全部をそろえたことにならない） |
 | `check_icons.py --only 名前…` | dat の名前か物の名前で絞る。`--shard` と一緒なら共通部分。知らない名前は終了コード 1 で止まる |
 | `check_icons.py --cross` | 全体にまたがる検査（アイコンの背景色の組・同じ絵のアイコン・dat に無い物の控えの行・飛ばした物の数）。`--shard`・`--only` が無ければ、これだけを見る |
+| `check_icons.py --fresh シート…` | ほかの検査はせず、そのシートが `icons.py` を流した後の物かだけを見る。`render_snapshot.py snapshot --icons` が呼ぶ（#951） |
 
 分けて流すときは `--shard 1/n` … `--shard n/n` と `--cross` を 1 本ずつ流す。全部の終了コードが 0 なら 1 本の流しが 0 のときで、出るエラーの行の合計も 1 本のときと同じ（行は重ならない）。`--cross` は全部のアイコンの上の行を読むので、`--shard` 1 本より重い。
 
