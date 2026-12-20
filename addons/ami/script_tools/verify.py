@@ -16,24 +16,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ADDON = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ADDON, "ingame"))
 import mcp_result  # noqa: E402
+from catalog import load_client, run_squirrel  # noqa: E402
 
 PORT = os.environ["PORT"]
 # Windows の PATH の先頭に WSL の bash.exe があるので、Git for Windows の bash を探す（WSL の bash は環境変数を渡さない）
 BASH = os.environ.get("BASH_EXE") or next((c for c in (os.path.join(os.environ.get("ProgramFiles", "C:/Program Files"), "Git", "bin", "bash.exe"),) if os.path.isfile(c)), "bash")
 
 
-def find_mcp_client():
-    """このリポジトリの隣の simutrans/（OTRP 本体の fork）の mcp_client.py。worktree の中からは親を辿って探す"""
-    d = ADDON
-    while os.path.dirname(d) != d:
-        d = os.path.dirname(d)
-        c = os.path.join(os.path.dirname(d), "simutrans", ".agents", "skills", "simutrans-mcp-gui-debug", "scripts", "mcp_client.py")
-        if os.path.isfile(c):
-            return c
-    sys.exit("mcp_client.py が見つからない（MCP_CLIENT で渡す）")
-
-
-MCP_CLIENT = os.environ.get("MCP_CLIENT") or find_mcp_client()
 SAMPLE_ORIGIN = (20, 20)
 TOOL_BASE = (100, 300)
 
@@ -157,9 +146,13 @@ def compare(ref, got, click, box_click, k):
 
 
 def mcp(code, timeout=300):
-    p = subprocess.run([sys.executable, "-X", "utf8", MCP_CLIENT, "--port", PORT, "--run-squirrel", code, "--timeout", str(timeout)],
-                       capture_output=True, timeout=timeout + 60)
-    res, err = mcp_result.read_result(p.stdout.decode("utf-8", errors="replace") + p.stderr.decode("utf-8", errors="replace"))
+    # mcp_client.py を別のプロセスで起動してコードを引数で渡すと、Windows のコマンドラインの上限（32767 字）に当たる（#929）。
+    # 同じプロセスに読み込んで、ソケットで送る（ingame/catalog.py と同じ）
+    try:
+        raw = run_squirrel(load_client(), int(PORT), code, timeout)
+    except KeyError:  # 応答が届かなかった（run_squirrel が返り値の id を引けない）
+        raw = ""
+    res, err = mcp_result.read_result(raw)
     if err:
         raise RuntimeError(err)
     return res
@@ -170,7 +163,7 @@ def strip(text):
     for line in text.replace("\r", "").split("\n"):
         line = line.strip()
         if line and not line.startswith("//"):
-            # 行の終わりのコメント（" // …"）も削る（Windows のコマンドラインは 32767 字まで。#918 で自動設置が長くなった）。文字列の中の // は削らない
+            # 行の終わりのコメント（" // …"）も削る。文字列の中の // は削らない
             i = line.find(" //")
             while i >= 0 and line[:i].count('"') % 2 == 1:
                 i = line.find(" //", i + 1)
