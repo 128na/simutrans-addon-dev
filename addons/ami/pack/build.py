@@ -10,7 +10,8 @@ src/ の dat から、全部入りのまとめ（dist/ami.pak）と、種類別�
     dist/ami_extra.pak  付属（壁・橋脚・歩道・歩道の柵・踏切: ami_wall_*（歩道の柵 ami_wall_sidewalk_* と柵つきの電柱を含む）・ami_tunnel_*（トンネルの内壁）・ami_pier_*・ami_sidewalk*（電柱 ami_sidewalk_pole_* を含む）・ami_crossing_*・道路の電柱 ami_road_pole_*）
     dist/ami_scenery.pak 景観（盛土の way・建物・道路標識・斜張橋に見せる way・空港の道・料金所: ami_embankment_*・ami_sign_*・ami_stayed_*・ami_taxiway_*・ami_apron*・ami_runway_*・ami_tollgate_*）
     dist/ami_rail_old.pak 旧描画位置（SIS に合う）の線路と、その壁・架線・橋脚（catalog.is_old。#26・ADR 0011）。全部入りの ami.pak と、上の種類別の pak には入らない
-dat が 1 つも無い種類の pak は作らない。makeobj の出力に WARNING か ERROR があれば、出力を見せて 1 で終わる（ACCEPTANCE 1-5）。
+dat が 1 つも無い種類の pak は作らない。makeobj は CPU の数まで並べて流し（#961）、全部を待ってから pak の順に結果を出す。
+makeobj の出力に WARNING か ERROR があれば、その pak の出力を見せて 1 で終わる（ACCEPTANCE 1-5）。
 作った後、分岐の追加画像（Y字分岐・三方分岐。絵の番号 26〜35）を継ぎ足す: src/ex_donors.dat（blender/ami_dat.py が書く提供用の物）を
 work/ex/donors.pak に作り、ex_graft.py で dist/ の各 pak の対象の物（線路・路面軌道・道路の way と架線つきの壁）へ写す。提供用の物は dist/ に入らない。
 dat は先に blender/ami_dat.py で書き出す。画像（シート）は blender/render.py で描く。
@@ -21,6 +22,7 @@ BUILD_SKIP_MISSING=1 を付けると、絵のシート（PNG）が無い dat を
 --stage-sheeted <フォルダ> は、絵のシートが全部ある dat とそのシートをフォルダにコピーして終わる（check.sh の 256 の dat_linter 用）。
 SHEET_LAYOUT=1 を付けると、work/layout/ のシートと dat から work/layout/dist/ に作る（レイアウト検証用モード。ADR 0005）。
 """
+import concurrent.futures
 import glob
 import os
 import re
@@ -75,14 +77,26 @@ EX_WORK = os.path.join(SRC, "dist", "ex") if LAYOUT else os.path.join(HERE, "wor
 
 
 def makeobj(out, dats, dist=DIST):
+    """makeobj を 1 回流し、(成否, 出す文) を返す。並べて流すので、ここでは出力せず、止まりもしない"""
     cmd = ["makeobj", PAKSET, os.path.join(dist, out)] + [os.path.basename(d) for d in dats]
     r = subprocess.run(cmd, cwd=SRC, capture_output=True, text=True, encoding="utf8", errors="replace")
     text = r.stdout + r.stderr
     bad = [l for l in text.splitlines() if "warning" in l.lower() or "error" in l.lower()]
     if r.returncode != 0 or bad:
+        return False, f"{text}\n[build] {out}: makeobj が失敗か警告あり"
+    return True, f"[build] {out}: {len(dats)} dat"
+
+
+def makeobj_all(jobs):
+    """jobs（makeobj の引数の並び）を CPU の数まで並べて流す。makeobj は作業の場所（SRC）に何も書かないので、共有してよい（#961）。
+    出力は混ざらないように全部を待ってから jobs の順に出し、1 つでも失敗か警告があれば、その pak の名前を出して止まる"""
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 1) as pool:
+        results = list(pool.map(lambda job: makeobj(*job), jobs))
+    for _, text in results:
         print(text)
-        sys.exit(f"[build] {out}: makeobj が失敗か警告あり")
-    print(f"[build] {out}: {len(dats)} dat")
+    failed = [job[0] for job, (ok, _) in zip(jobs, results) if not ok]
+    if failed:
+        sys.exit(f"[build] makeobj が失敗か警告あり: {' '.join(failed)}")
 
 
 def sheet_names(dat):
@@ -141,27 +155,28 @@ def main():
     if not dats:
         sys.exit("[build] src/ に ami_*.dat が無い（先に blender/ami_dat.py）")
     stem = lambda d: os.path.splitext(os.path.basename(d))[0]
-    makeobj("ami.pak", [d for d in dats if belongs("ami.pak", stem(d))])
-    outs = ["ami.pak"]
+    jobs = [("ami.pak", [d for d in dats if belongs("ami.pak", stem(d))])]
     for out in KINDS:
         part = [d for d in dats if belongs(out, stem(d))]
         if part:
-            makeobj(out, part)
-            outs.append(out)
+            jobs.append((out, part))
+    outs = [job[0] for job in jobs]
     # 分岐の追加画像は線路・路面軌道・道路の物の継ぎ足し。256 の PNG をコミットしない CI（BUILD_SKIP_MISSING）は、
     # 提供用の dat が指すシートが欠けているので継ぎ足さない（全部のシートを描いた手元では継ぎ足す。#261）
     ex_ok = not os.environ.get("BUILD_SKIP_MISSING") or has_sheets(os.path.join(SRC, EX_DONORS))
+    if ex_ok:
+        donors_dat = os.path.join(SRC, EX_DONORS)
+        if not os.path.exists(donors_dat):
+            sys.exit(f"[build] {donors_dat} が無い（先に blender/ami_dat.py）")
+        os.makedirs(EX_WORK, exist_ok=True)
+        jobs.insert(1, ("donors.pak", [donors_dat], EX_WORK))  # 時間のかかる物から始める（ami.pak の次）
+    makeobj_all(jobs)
     if ex_ok:
         graft_ex(outs)
 
 
 def graft_ex(outs):
     """分岐の追加画像を継ぎ足す。pak ごとに、名前で当たる提供用の物が全部写ったことと、継ぎ足した絵の中身（ex_graft.check_ex）を確かめる"""
-    donors_dat = os.path.join(SRC, EX_DONORS)
-    if not os.path.exists(donors_dat):
-        sys.exit(f"[build] {donors_dat} が無い（先に blender/ami_dat.py）")
-    os.makedirs(EX_WORK, exist_ok=True)
-    makeobj("donors.pak", [donors_dat], dist=EX_WORK)
     _, root = ex_graft.read_pak(os.path.join(EX_WORK, "donors.pak"))
     donors = {n: node for n, node in ex_graft.objects(root).items() if n.endswith(ex_graft.DONOR_SUFFIX)}
     for out in outs:
