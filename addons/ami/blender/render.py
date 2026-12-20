@@ -604,7 +604,7 @@ for _w, _wold in _WALL_TRACKS:
 # 路面軌道の T字のすき間埋め（TRAM_CELL_FILLS）と、道路の端を覆う帯（fill_back_band）は way の絵のためのものなので外す。
 # 線の色は、線路の架線の暗い茶より明るい灰色（線は路面の道路の上に重なり、暗い色は暗いアスファルトに溶けて見えなかった。#376）
 TRAM_CAT_WIRE = ("ami_tram_cat_wire", (0.55, 0.52, 0.48), 0.5, 0.5)
-# 腕の下に斜めの吊り材を足す（pak128 の路面の架線の形。#998 の精細化）。値は (柱の上端からの下がり, 腕の長さに対する割合, 棒の太さ)
+# 腕の下に斜めの吊り材を足す（pak128 の路面の架線の形。#998 の精細化）。値は (柱の上端からの下がり, 柱から軌道の中心までの距離に対する割合, 棒の太さ)
 TRAM_CAT_BRACE = (1.1, 0.45, 0.14)
 _TRAM_CAT_FILLS = R.tram_cat_fills(extra=(("cat_brace_tram", R.catenary_parts._M_BEAM, R.tram_arm_brace(*TRAM_CAT_BRACE), None,
                                            dict(front=True)),))
