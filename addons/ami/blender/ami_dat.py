@@ -1145,7 +1145,8 @@ def write_all():
         put(name, roadsign_dat_text(name, key))
     for name, one_way in catalog.ROADSIGN_CROSSWALKS.items():
         put(name, crosswalk_dat_text(name, one_way))
-    put(catalog.ROADSIGN_TRAFFIC_LIGHT, traffic_light_dat_text(catalog.ROADSIGN_TRAFFIC_LIGHT))
+    for name in catalog.ROADSIGN_TRAFFIC_LIGHTS:
+        put(name, traffic_light_dat_text(name))
 
 
 if __name__ == "__main__":

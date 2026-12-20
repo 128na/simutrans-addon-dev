@@ -20,7 +20,7 @@ from mathutils import Matrix, Vector
 import bpy
 
 from . import roadsign as rs
-from .cells import ROAD_CY, cut_alpha, load_rgba8, make_sheet, save_rgba
+from .cells import MASK_NAMES, ROAD_CY, _code, _mask_materials, cut_alpha, load_rgba8, make_sheet, save_rgba
 from .core import CELL, H, SCALE, TRANSPARENT, box, clear_models, material, mesh_object, recalc_normals, set_anchor
 
 EMIT = 0.6                  # 板の色の自己発光（光の向きで白が灰色・赤が暗赤にならないようにする）
@@ -201,7 +201,39 @@ def _render_ss(name, work):
     cut_alpha(out, rs.ROADSIGN_ALPHA_KEEP)
     final = os.path.join(work, name + ".png")
     save_rgba(final, out)
+    _render_special_mask(final, out)
     return final
+
+
+def _render_special_mask(final, img):
+    """特殊色の材質（夜に光る色など）があるシーンは、縮める前の大きさでマスクも描き、画素の半分以上を特殊色が占める所だけを
+    final の _mask.png に書く（make_sheet がそこを特殊色にする。縁の混ざった画素は普通の色のままで、光る色は外へ広がらない）"""
+    path = final[:-4] + "_mask.png"
+    if os.path.exists(path):
+        os.remove(path)
+    scene = bpy.context.scene
+    meshes = [ob for ob in scene.objects if ob.type == "MESH"]
+    slots = [s for ob in meshes for s in ob.material_slots]
+    if not any(s.material and s.material.get("special") for s in slots):
+        return
+    masks = _mask_materials()
+    saved = [(s, s.material) for s in slots]
+    for s, m in saved:
+        s.material = masks[m.get("special") if m else None]
+    scene.render.resolution_x = scene.render.resolution_y = CELL * K
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    scene.render.resolution_x = scene.render.resolution_y = CELL
+    for s, m in saved:
+        s.material = m
+    big = load_rgba8(path).astype(np.int32)
+    out = np.zeros((CELL, CELL, 4), np.uint8)
+    for k in range(len(MASK_NAMES)):
+        hit = (big[..., 3] >= 128) & (np.abs(big[..., 0] - _code(k)) <= 5)
+        cover = hit.reshape(CELL, K, CELL, K).sum((1, 3))
+        sel = (cover * 2 >= K * K) & (img[..., 3] > 0)
+        out[sel] = (_code(k), 0, 0, 255)
+    save_rgba(path, out)
 
 
 def roadsign_sheet(sheet, plate, work, d=DIAMETER, glyph=False):
