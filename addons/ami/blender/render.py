@@ -370,7 +370,7 @@ TRACK_SETTINGS = {
 
 # 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする）
 for _t in catalog.OLD_TRACKS:
-    TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0, wall_stubs_min=_OLD_WALL_STUBS_MIN)
+    TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0)
 
 # ex_switches: 分岐の追加画像（Y字分岐・三方分岐。sheetlib の track_sheet の ex_switches。#57）のセルを描く。基盤・高架の版と架線つきの壁も
 # この設定を引き継ぐ（dat は blender/ami_dat.py の EX_WAYS・EX_WAYOBJS、pak への継ぎ足しは ex_graft.py）
@@ -595,6 +595,8 @@ _WALL_TRACKS = ((catalog.WALL_TRACK, False), (catalog.WALL_TRACK_OLD, True))  # 
 for _w, _wold in _WALL_TRACKS:
     for _v in BASE_VARIANTS:
         _base = R.TRACK_PROFILES[_p(_w.base(_v))]
+        if _wold:
+            _base["wall_stubs_min"] = _OLD_WALL_STUBS_MIN  # 線路の壁だけ（トンネルの内壁は変えない）。下の架線つきの壁にも写る
         R.TRACK_PROFILES[f"{_p(_w.base(_v))}_catenary"] = dict(
             _base, sheet=f"{_w.base(_v)}_cat", wall_sheet=catalog.wall_rail(_v, _wold) + "_catenary",
             groups=_base["groups"] + ("catenary", "catenary_support"), snow=False, wall_only=True, rise=R.CAT_RISE,
