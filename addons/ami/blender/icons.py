@@ -17,6 +17,9 @@
 - シート名を渡すと、そのシートに書くアイコン・カーソルと、そのシートの絵から作るアイコン・カーソル（トンネルは中の way の絵、
   twin の壁は front の版の斜め）を書き直す（#141）。render.py は --own を付けて呼び、描いたシートにだけ書く（並べて描くとき、
   ほかのプロセスが描いている途中のシートを上書きしないように）。ほかのシートにある分は、描き終えてから流す命令を出す
+- シート名を渡さずに流した全部の描画は、シートの組に分けて、描画の枠の数まで子の Blender を並べる（#960。run_parallel）。
+  書くシートと、そのシートの絵を読んで作る物のシートは同じ組にするので、1 つのシートを書くのも読むのも 1 つのプロセスだけ。
+  同時に動かす数は SHEET_JOBS・SHEET_SLOTS まで（SHEET_JOBS=1 は、今までどおり 1 本で順に描く）
 - 読むシート（書くシートと、絵にするシート）が無い物は飛ばし、その物の控えも変えない。何が無くて何を飛ばしたかを最後に知らせる（#409。
   一部の対象だけ描いた 256 など）
 - AMI の外の物（pak256 など）には、環境変数 ICONS_CONFIG の JSON で、場所・名前の頭と種類・地の色・四隅と札の中身・下に敷く道・字と記号を渡す
@@ -27,10 +30,14 @@
 """
 import glob
 import hashlib
+import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+import time
 
 import bpy
 import numpy as np
@@ -40,6 +47,7 @@ sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
 import catalog  # noqa: E402
 import donor_dat  # noqa: E402  分岐の追加画像の提供用の dat の名前
+import icon_groups  # noqa: E402  全部の描画を並べるときのシートの組分け（#960）
 import icon_info  # noqa: E402  札の中身（色の種類と字。Blender を使わない。#767）
 import icons_config  # noqa: E402
 import marking_kinds  # noqa: E402  路面表示の種類ごとの表（アイコンの絵にする形。#352）
@@ -462,7 +470,7 @@ def key_sheets(d, keys):
     return {ref(d[k])[0] for group in keys or () for k in group if k in d}
 
 
-def main(targets=None, own_only=False):
+def read_dats():
     dats = {}
     for p in CFG.dats() if CFG else sorted(glob.glob(os.path.join(SRC, "*.dat"))):
         if os.path.basename(p) in SKIP_DATS:
@@ -474,11 +482,52 @@ def main(targets=None, own_only=False):
         dats[d["name"]] = d
     if CFG and not dats:
         raise SystemExit(f"[icon] dat が 1 つも無い。設定の root・path を確かめる: {CFG.root} / {CFG.path}")
+    return dats
+
+
+def needed_sheets(d, info, dats):
+    """物が使うシート: (書くシートの組 (icon, cursor), アイコンの絵のシート, 読む・書くシートの全部)"""
+    isheet, csheet = ref(d["icon"])[0], ref(d["cursor"])[0]
+    pkey_sheets = set().union(*(key_sheets(sd, sk) for sd, sk in icon_source(d, info, dats)))
+    ckeys = picture_keys(d, info["kind"], True)
+    return (isheet, csheet), pkey_sheets, {isheet, csheet} | pkey_sheets | key_sheets(d, ckeys)
+
+
+def missing_sheets(need):
+    """need のうち、無いシート。無いものは、シートができたら描き直すように控える（render_done.py。#571）"""
+    missing = sorted(s for s in need if not os.path.exists(sheet_path(s)))
+    for s in missing:
+        R.note_read(sheet_path(s))
+    return missing
+
+
+def report_gone(gone, gone_names):
+    if gone_names:  # run_in_new_blender は [icon] の行だけを出す
+        print(f"[icon] 読むシートが無いので {len(gone_names)} 物を飛ばした（アイコン・カーソルを書いていない）。要るなら描いてから流し直す")
+        print(f"[icon] 無いシート（{len(gone)} 枚）: " + " ".join(sorted(gone)))
+        print("[icon] 飛ばした物: " + " ".join(sorted(gone_names)))
+
+
+def remove_stale_controls(keep):
+    """全部を書いたときは、アイコンを書かなくなったシートの控えを消す（keep は控えを残すシート）"""
+    for suffix in (STAMP_SUFFIX, CELLS_SUFFIX):
+        for path in glob.glob(os.path.join(SRC, "*" + suffix)):
+            if os.path.basename(path)[:-len(suffix)] not in keep:
+                os.remove(path)
+                print(f"[icon] removed {os.path.basename(path)}")
+
+
+def main(targets=None, own_only=False, group=None):
+    """group は run_parallel の子が描く分 {"items": 描く物の名前, "written": この回の全部の子が書く (物, icon|cursor)}。
+    子は控えの整理と、飛ばした物の知らせをしない（親がする）"""
+    dats = read_dats()
     touched, skipped = set(), set()
     gone, gone_names, gone_sheets = set(), [], set()  # 読むシートが無くて飛ばした物（#409）: 無いシート、物の名前、物が書くシート
     written = {}  # シート → {(物, icon|cursor): (行, 列)}。書いたセルの控え（write_cells）に使う
     targets = set(targets or ())
     for name, d in dats.items():
+        if group is not None and name not in group["items"]:
+            continue
         if "icon" not in d:
             continue  # 踏切（obj=crossing。#111）は道具が無く、アイコン・カーソルを持たない
         isheet, ir, ic_ = ref(d["icon"])
@@ -487,7 +536,7 @@ def main(targets=None, own_only=False):
         if CFG:
             info.update(CFG.resolve(d, dats))
         sources = icon_source(d, info, dats)
-        pkey_sheets = set().union(*(key_sheets(sd, sk) for sd, sk in sources))
+        _, pkey_sheets, need = needed_sheets(d, info, dats)
         ckeys = picture_keys(d, info["kind"], True)
         if targets and not {isheet, csheet} & targets:
             # ほかのシートの絵から作るアイコン（トンネルは中の way の絵。#141）は、絵のシートを渡したときにも作り直す。
@@ -498,11 +547,8 @@ def main(targets=None, own_only=False):
                 skipped.add(name)
                 continue
         # 一部の対象だけ描いた手元（256 の描き残しなど）では、読むシートが無い物がある。物ごと飛ばし、控えも変えない（#409）
-        need = {isheet, csheet} | pkey_sheets | key_sheets(d, ckeys)
-        missing = sorted(s for s in need if not os.path.exists(sheet_path(s)))
+        missing = missing_sheets(need)
         if missing:
-            for s in missing:  # シートができたら描き直すように控える（render_done.py。#571）
-                R.note_read(sheet_path(s))
             gone.update(missing)
             gone_names.append(name)
             gone_sheets |= {isheet, csheet}
@@ -535,20 +581,115 @@ def main(targets=None, own_only=False):
         if CFG:
             continue
         write_stamps(sheet, dats)
-        write_cells(sheet, dats, written.get(sheet, {}), {k for w in written.values() for k in w})
-    if not targets and not CFG:  # 全部を書いたときは、アイコンを書かなくなったシートの控えを消す
-        for suffix in (STAMP_SUFFIX, CELLS_SUFFIX):
-            for path in glob.glob(os.path.join(SRC, "*" + suffix)):
-                if os.path.basename(path)[:-len(suffix)] not in touched | gone_sheets:  # 飛ばした物のシートの控えは残す
-                    os.remove(path)
-                    print(f"[icon] removed {os.path.basename(path)}")
+        written_any = {k for w in written.values() for k in w}
+        if group is not None:  # ほかの子が書く物も足す（別のシートへ移った物の古い行を落とすため）
+            written_any |= {tuple(k) for k in group["written"]}
+        write_cells(sheet, dats, written.get(sheet, {}), written_any)
+    if group is not None:
+        return
+    if not targets and not CFG:
+        remove_stale_controls(touched | gone_sheets)  # 飛ばした物のシートの控えは残す
     if skipped:
         print("[icon] 描いたシートの絵から作るアイコン・カーソルが、ほかのシートにある（書いていない）。描き終えたら作り直す: "
               "blender -b --factory-startup --python-exit-code 1 --python blender/icons.py -- " + " ".join(sorted(targets)))
-    if gone_names:  # run_in_new_blender は [icon] の行だけを出す
-        print(f"[icon] 読むシートが無いので {len(gone_names)} 物を飛ばした（アイコン・カーソルを書いていない）。要るなら描いてから流し直す")
-        print(f"[icon] 無いシート（{len(gone)} 枚）: " + " ".join(sorted(gone)))
-        print("[icon] 飛ばした物: " +" ".join(sorted(gone_names)))
+    report_gone(gone, gone_names)
+
+
+# ---------------------------------------------------------------- 全部の描画を並べる（#960）
+GROUPS_PER_JOB = 3  # 同時に動かす数 1 つあたりの、組のまとまりの数。組の重さの違いをならす
+
+
+def run_parallel():
+    """全部の描画を、子の Blender に分けて並べる。親は wait_for_slot の枠を 1 つ持ち、2 本目からは空いている枠を取る。
+    失敗した子があれば、そのシートと流し直す命令を出して、終了コード 1。そのときは控えの整理をしない"""
+    import render_slots
+
+    dats = read_dats()
+    items, gone, gone_names, gone_sheets = {}, set(), [], set()
+    for name, d in dats.items():
+        if "icon" not in d:
+            continue
+        w, _, need = needed_sheets(d, describe(d), dats)
+        missing = missing_sheets(need)
+        if missing:
+            gone.update(missing)
+            gone_names.append(name)
+            gone_sheets |= set(w)
+            continue
+        items[name] = (w, need)
+    bins = icon_groups.pack_groups(icon_groups.split_sheets(items), R.sheet_settings.JOBS * GROUPS_PER_JOB)
+    written = [[n, k] for n in sorted(items) for k in ("icon", "cursor")]
+    pool = render_slots.SlotPool(R.sheet_settings.SLOT_DIR, R.sheet_settings.SLOTS)
+    render_slots.kill_children_with_parent()
+    work = tempfile.mkdtemp(prefix="ami_icons_")
+    queue, running, failed, extra = list(range(len(bins))), {}, [], []
+    free = [None]  # 使っていない枠。None は親が wait_for_slot で取った分
+    jobs = max(1, min(R.sheet_settings.JOBS, pool.total))
+    start = time.time()
+    print(f"[icon] {len(items)} 物・{sum(len(s) for s, _ in bins)} シートを {len(bins)} 組に分けて並べる（同時に {jobs} 本まで）", flush=True)
+    priority = R.sheet_settings.PRIORITY  # 子の優先度は render_parallel.py と同じ（既定は低）
+    if priority not in ("low", "below_normal", "normal"):
+        raise SystemExit(f"[icon] SHEET_PRIORITY は low・below_normal・normal のどれか: {priority}")
+    flags = 0
+    if os.name == "nt" and priority != "normal":
+        flags = subprocess.IDLE_PRIORITY_CLASS if priority == "low" else subprocess.BELOW_NORMAL_PRIORITY_CLASS
+    env = dict(os.environ, SHEET_SLOT_HELD="1")
+    try:
+        while queue or running:
+            while queue and len(running) < jobs:
+                if free:
+                    slot = free.pop()
+                else:
+                    slot = pool.try_acquire()
+                    if slot is None:
+                        break
+                    extra.append(slot)
+                k = queue.pop(0)
+                path = os.path.join(work, f"group_{k}.json")
+                with open(path, "w", encoding="utf8") as f:
+                    json.dump({"items": sorted(bins[k][1]), "written": written}, f)
+                log = open(os.path.join(work, f"group_{k}.log"), "w", encoding="utf8")
+                cmd = [bpy.app.binary_path, "-b", "--factory-startup", "--python-exit-code", "1", "--python",
+                       os.path.abspath(__file__), "--", "--group", path]
+                running[k] = (subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, creationflags=flags), log, slot)
+            for k, (p, log, slot) in list(running.items()):
+                if p.poll() is None:
+                    continue
+                del running[k]
+                free.append(slot)
+                log.close()
+                text = open(log.name, encoding="utf8", errors="replace").read()
+                ok = p.returncode == 0 and "Traceback" not in text
+                for line in text.splitlines():
+                    if line.startswith("[icon]"):
+                        print(line)
+                if not ok:
+                    failed.append(k)
+                    print(text[-3000:])
+                print(f"[icon] 組 {k + 1}/{len(bins)}: {'ok' if ok else 'FAILED'}（{len(bins[k][0])} シート。{time.time() - start:.0f}s）", flush=True)
+            if not queue:  # もう使わない枠は、ほかの描画に返す
+                for slot in [s for s in free if s is not None]:
+                    free.remove(slot)
+                    slot.release()
+            if running:
+                time.sleep(0.2)
+    finally:
+        for p, log, _ in running.values():
+            p.kill()
+            p.wait()
+            log.close()
+        for slot in extra:
+            slot.release()
+    report_gone(gone, gone_names)
+    if failed:
+        for k in sorted(failed):
+            print(f"[icon] 失敗した組 {k + 1}: " + " ".join(sorted(bins[k][0])))
+        # 失敗した組のシートだけを名指しすると、別のシートへ移った物の古い控えの行と、要らなくなった控えが残るので、全部を流し直す
+        raise SystemExit(f"[icon] アイコン・カーソルの書き込みに失敗（{len(failed)} 組。ログは {work}）。直してから流し直す: "
+                         "blender -b --factory-startup --python-exit-code 1 --python blender/icons.py")
+    remove_stale_controls(set().union(gone_sheets, *(s for s, _ in bins)))
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"[icon] 全部の組が終わった（{time.time() - start:.0f}s）", flush=True)
 
 
 # ---------------------------------------------------------------- ほかのシートの絵の控え（#141）
@@ -659,6 +800,10 @@ def wait_for_slot():
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if args[:1] == ["--group"]:  # run_parallel の子。枠は親が持っている
+        with open(args[1], encoding="utf8") as f:
+            main(group=json.load(f))
+        sys.exit(0)
     own = "--own" in args  # render.py の子（run_in_new_blender）。描いた対象の名前が来る
     names = [a for a in args if a != "--own"]
     if "--" in sys.argv and not own:
@@ -667,4 +812,8 @@ if __name__ == "__main__":
         if unknown:
             raise SystemExit(f"[icon] シートが無い（名前を確かめるか、先に描く）: {' '.join(unknown)}")
     wait_for_slot()  # 引数の誤りで止まるときは、枠を待たずにすぐ止める
-    main(set(names) or None, own_only=own)
+    # 全部を描くときだけ並べる。名指し・render.py の子・ICONS_CONFIG・呼んだ側が枠を持つとき（1 つしか持たない）は 1 本
+    if names or own or CFG or os.environ.get("SHEET_SLOT_HELD") == "1" or R.sheet_settings.JOBS <= 1:
+        main(set(names) or None, own_only=own)
+    else:
+        run_parallel()
