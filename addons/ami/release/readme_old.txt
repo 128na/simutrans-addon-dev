@@ -11,7 +11,7 @@ AMI（AI Marunage Infrastructure）{version}
 
 - 確かめた: Simutrans OTRP v64（pak128）
 - この版では確かめていない: Simutrans OTRP v63.3
-- 本家 125.0.1（pak128）: この版では確かめていません
+- 本家 125.0.1（pak128）: 確かめていません
 
 ■ 導入方法
 
