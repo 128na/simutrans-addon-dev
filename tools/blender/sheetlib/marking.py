@@ -295,6 +295,8 @@ class _Plan:
         self.elev = False   # 高架版の絵を描いているか（marking_sheet が入れる。#705）
         self.walls = []     # 高架版のランプ側の側壁の足元の多角形（#706）
         self.walls_ext = []  # 隣のタイルの壁の端を写した分（#795）
+        self.over_front = False   # タイルの外へはみ出す路面を手前の絵にも写すか（テーパー・平行。#999）
+        self.under_wall = False   # 外の路面の縁を側壁の下で止めるか（手前の絵に写す分。壁の外へはみ出すと 1px の暗い点線が出る。#999）
         self.isles = []      # 左折バイパスの島（#851）の縁石の板（歩道の高さ）。emit の walk の 1 つ目の材質
         self.isle_tops = []  # その上の敷石（縁石の幅だけ内）。walk の 2 つ目の材質
         self.snow_flats = []  # 縁のぼかしを付けない雪の板（左折バイパスの口の路肩。#851。雪の絵だけ）
@@ -420,7 +422,7 @@ class _Plan:
                     out.append(q)
 
     def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None, isle=None, bleed=0.0,
-             deck=None, wall=None, overflow=0.0, open_ends=False, walk=None, seam=0.0):
+             deck=None, wall=None, overflow=0.0, open_ends=False, walk=None, seam=0.0, only_over=None):
         """向き a（単位ベクトル。None なら (u, v) をそのまま (x, y) とする）のタイルへ、横位置を voff だけずらして
         （タイルの v = V - voff）、タイルの範囲で切り抜いて板にする。pave_mat が有れば路面の板も、accent_mat が有れば色の板も、
         wear_mat が有れば色の舗装の走行跡の板（色の板と同じ高さ）も作る。bleed > 0 なら、タイルの辺に届く路面の板の頂点を bleed だけ外へ
@@ -429,7 +431,8 @@ class _Plan:
         （ラウンドアバウトでは中心の島の組）。雪の絵（snow_mat がある）の分離帯は、芝の代わりに snow_mat。
         deck は高架版の床の側面の (z の下端と上端, 材質) の並び（#664）。deck_paves（None なら paves）の下に、その形の板を重ねる。
         overflow > 0 は、本線の列だけの高速道路の分岐・合流（#795）の補助車線が、ランプ側（v が正の側）の隣のタイルへ overflow だけはみ出して描く
-        許容（既定の 0 は、タイルの枠で切る今までの動き）"""
+        許容（既定の 0 は、タイルの枠で切る今までの動き）。only_over を渡すと、タイルの v > only_over の所の表面の板（路面・白線・雪。床の側面と壁は
+        除く）だけを、名前の頭を front_ にして作る（手前の絵に写す分。#999）"""
         if self.ra is not None:
             _ra_extras(self.ra, snow_mat, slush, isle)
         box = (((1, 0), MARKING_HALF), ((-1, 0), MARKING_HALF), ((0, 1), MARKING_HALF), ((0, -1), MARKING_HALF))
@@ -490,6 +493,8 @@ class _Plan:
                 layers.append((f"marking_shoulder{i}_", [[(u, v - d if k < 2 else v) for k, (u, v) in enumerate(q)] for q in self.shoulders],
                                sm, (MARKING_SNOW_Z[0], zt)))
             layers.append(("marking_shoulder_snow", self.shoulders, snow_mat, MARKING_SNOW_Z))
+        if only_over is not None:
+            layers = [("front_" + tag, polys, m, z) for tag, polys, m, z in layers if tag != "marking_wall" and not tag.startswith("marking_deck")]
         for tag, polys, m, z in layers:
             margin = bleed if tag in ("marking_pave", "marking_curb", "marking_grass") else 0.0
             margin = max(margin, seam)   # 左折バイパスの斜めのマス（#851）: 全部の板をタイルの辺の外へ少し出し、隣のマスとの継ぎ目の 1px の隙間を塞ぐ
@@ -499,7 +504,9 @@ class _Plan:
                     # ランプの列のテーパーの側壁は、本線の道路の壁の位置まで本線のタイルの側へはみ出して描く（#706）。配る 5 部品（#795）の
                     # 壁はこの辺に届かないので効かない（ランプの列のテーパーは、物として出さない旧 diverge_ramp・merge_ramp だけの形）
                     over = MARKING_HALF - EXPWY_WALL_U if tag == "marking_wall" and n == (0, -1) else 0.0
-                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag in ("marking", "marking_thick", "marking_pave") and n[0] else 0.0
+                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag.removeprefix("front_") in ("marking", "marking_thick", "marking_pave") and n[0] else 0.0
+                    if only_over is not None and n == (0, -1):
+                        c = -only_over
                     pts = _clip(pts, n, c + margin + over + ext + (overflow if n == (0, 1) else 0.0))
                     if len(pts) < 3:
                         break
@@ -1918,7 +1925,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
     （lane6_m・junction6_m。#657）の縁と芝にも使う（無ければ分離帯を描かない）。
     deck は高架版（#664）の床の側面の ((z の下端, 上端), 材質を返す関数) の並び。路面の下に重ねる（無ければ描かない）。
     wall は高架版のランプ側の側壁の材質を返す関数（#706。無ければ描かない）。wall があるシートは手前の絵を持つ way の並び
-    （奥の絵 4 行 → 手前の絵 4 行 → 雪の奥 → 雪の手前）で、側壁がカメラの側（進む向きが南・西）のセルの壁は手前の絵に描く"""
+    （奥の絵 4 行 → 手前の絵 4 行 → 雪の奥 → 雪の手前）で、側壁がカメラの側（進む向きが南・西）のセルの壁は手前の絵に描く。テーパー・平行のはみ出した路面も同じ手前の絵に写す（#999）"""
     assert kind in MARKING_KINDS, kind
     set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
     mat = line() if line else material(*MARKING_LINE)
@@ -1964,11 +1971,20 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
                 plan.polys.append([(u0, MARKING_EXPWY_OUT - LINE_W / 2), (u1, MARKING_EXPWY_OUT - LINE_W / 2), (u1, MARKING_EXPWY_OUT + LINE_W / 2), (u0, MARKING_EXPWY_OUT + LINE_W / 2)])
             if over and plan.elev:   # 床の側面は、隣のタイルへはみ出す路面の下だけ（本線の路面の下は下の道路の床）
                 plan.deck_paves = [q for q in (_clip(pts, (0, -1), -(MARKING_HALF - 0.3)) for pts in plan.paves) if len(q) >= 3]
+            front_wall = wall_mat is not None and a in (_DIRS["s"], _DIRS["w"])  # ランプ側（進む向きの左）がカメラの側
             plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats,
                       # T字（腕の 1 マス目）は、隣の列の絵にかからないよう出さない
                       bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS and rc not in MARKING_TEES) else 0.0, deck=deck_mats, wall=wall_mat,
                       overflow=over or patch, open_ends=kind in marking_kinds.EXPWY_PARTS, walk=walk_snow if season else walk,
                       seam=MARKING_BP_SEAM if kind in _BYPASS_CORNERS else 0.0)
+            if front_wall and over and plan.over_front:
+                # テーパー・平行の、タイルの外へはみ出す路面は、手前の隣のタイルの地面に覆われる（奥の絵は地面と同じ順に描かれる）。
+                # 手前の絵にも写す。分かれのマスは、隣のランプ側の部品が覆うので写さない（ランプへ曲がる車に被らないように。#999）
+                front = _Plan()
+                front.elev, front.under_wall = plan.elev, True
+                (functools.partial(draw, snow=True) if season and "snow" in inspect.signature(draw).parameters else draw)(front)
+                front.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat,
+                           overflow=over, open_ends=True, only_over=MARKING_HALF - MARKING_EXPWY_FRONT_LAP)
             if slope:
                 for ob in list(bpy.context.scene.objects):
                     if ob.type == "MESH" and ob.name.startswith("marking"):
@@ -1977,7 +1993,8 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
             walls = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob.name.startswith("marking_wall")]
             for ob in walls:  # 路面と雪に影を落とさない（隣の道路の壁は別の絵で道路に影が無いので、境に段が出る。#706）
                 ob.visible_shadow = False
-            if walls and a in (_DIRS["s"], _DIRS["w"]):  # ランプ側（進む向きの左）がカメラの側: 壁は車両の上に描く
+            if walls and front_wall:  # 壁は車両の上に描く
+                walls += [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob.name.startswith("front_")]
                 others = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob not in walls]
                 for ob in walls:
                     ob.hide_render = True
@@ -2121,7 +2138,10 @@ def _expwy_main_lines(plan):
 
 
 def _expwy_side(plan, snow):
-    """外の路側線の外の路面の幅。雪の絵と高架版（床の側面と側壁を持つ。温暖も。#706 で #705 の「床は広げない」を改めた）は道路の路肩と同じ幅"""
+    """外の路側線の外の路面の幅。雪の絵と高架版（床の側面と側壁を持つ。温暖も。#706 で #705 の「床は広げない」を改めた）は道路の路肩と同じ幅。
+    手前の絵に写す分（under_wall。#999）は側壁の幅の中ほどで止める"""
+    if plan.under_wall:
+        return MARKING_EXPWY_WALL_GAP + EXPWY_WALL_W / 2
     return MARKING_HALF - EDGE_LINE if snow or plan.elev else MARKING_EXPWY_SHOULDER
 
 
@@ -2136,6 +2156,7 @@ def _expwy_shoulder_snow(plan, line):
 
 def _expwy_taper(plan, snow=False):
     """テーパー（分岐の 1 マス目）: 帯の車線が 0 から広がる。本線との境は太い破線、外の線は本線の路側線から OUT へ斜めに"""
+    plan.over_front = True
     h, I, O = MARKING_HALF, MARKING_EXPWY_IN, MARKING_EXPWY_OUT
     S = _expwy_side(plan, snow)
     outer = lambda u: I + (O - I) * (u + h) / TILE
@@ -2151,6 +2172,7 @@ def _expwy_taper(plan, snow=False):
 
 def _expwy_parallel(plan, snow=False):
     """平行（減速・加速車線）: 帯の車線。本線との境は太い破線、外は実線"""
+    plan.over_front = True
     h, I, O = MARKING_HALF, MARKING_EXPWY_IN, MARKING_EXPWY_OUT
     S = _expwy_side(plan, snow)
     if snow:
@@ -2213,8 +2235,9 @@ def _mirror(draw):
     """u について裏返した絵（合流）"""
     def mirrored(plan, snow=False):
         p = _Plan()
-        p.elev = plan.elev
+        p.elev, p.under_wall = plan.elev, plan.under_wall
         draw(p, snow=snow)
+        plan.over_front = p.over_front
         plan.polys += [[(-u, v) for u, v in pts] for pts in p.polys]
         plan.thick_polys += [[(-u, v) for u, v in pts] for pts in p.thick_polys]
         plan.paves += [[(-u, v) for u, v in pts] for pts in p.paves]
@@ -2229,6 +2252,7 @@ def _mirror(draw):
 
 MARKING_EXPWY_OVERFLOW = 5.0   # 本線の列の補助車線が隣のタイルへはみ出す量（絵のセルの幅の上限。外の路側線・肩・壁まで入る。これ以上は絵のセルの縁で切れる）
 MARKING_EXPWY_MAIN_PARTS = frozenset(marking_kinds.EXPWY_MAIN_PARTS)
+MARKING_EXPWY_FRONT_LAP = 0.3   # 手前の絵に写す路面を、タイルの辺の内へ重ねる幅（境に草の 1px の線が出ないように。#999）
 
 
 def _part_jobs(kind):
