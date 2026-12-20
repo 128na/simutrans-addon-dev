@@ -7,6 +7,10 @@
 #   PORT=47300 NUT=<見本> bash ingame/game.sh RUN                                         … 動いているゲームに NUT を流す
 #   PORT=47300 OUT=work/x SPOTS="名前:x:y 名前:x:y" bash ingame/game.sh CAPTURE             … 等倍（ZOOM）で場所ごとに撮る
 #   PORT=47300 bash ingame/game.sh STOP                                                    … 閉じて写しを消す
+# SPOTS の x:y は地図の絶対のタイル座標（NUT の原点 OX・OY からの相対ではない。原点から (dx, dy) の所は OX+dx:OY+dy）。
+# OX を渡して敷いた場所（SNOW=1 も）を撮るときは、SPOTS の x もずらした後の値にする
+# OX を渡す（SNOW=1 も）NUT には、行頭の local OX = <数>; と function gz(x)（置き場の高さを返す関数）が要る。
+# 無ければ敷く前に止める（OX を使わない NUT には要らない）
 # 道路の見本（road_sample.nut）は ROAD_NAMES="ami_road_expressway"・CLIMATES="snow" で種類・気候を絞れる（空白区切り。既定は全部）
 # NUT の中の行頭の「local OX = <数>;」は、OX を渡すとその値に置き換える（降雪側に同じ見本を敷くとき）
 # 降雪側は x=512 から東の台地（高さ 8。#696）。塗らなくても雪になる。SNOW=1 は OX（渡さなければ、NUT の行頭の local OX に 512 を足した値）で
@@ -37,6 +41,8 @@ script_of() {
     echo "SNOW=1 の OX は降雪側の台地（512 以上）にする（OX=$ox は温暖側。SNOW=1 だけなら NUT の OX に 512 を足す）" >&2; exit 1
   fi
   if [ -n "$ox" ]; then
+    # 温暖側のずらしでも gz を求める（台地に敷けるかは nut_ox_expr も見る。#928）
+    grep -qE '^function gz\(x\)' "$1" || { echo "OX を使う（OX・SNOW=1）には、NUT の行頭に function gz(x)（置き場の高さを返す関数。手本は ingame/sidewalk_struct.nut）が要る: $1" >&2; exit 1; }
     local e; e=$(nut_ox_expr "$1" "$ox") || exit 1
     exprs+=("$e")
   fi

@@ -171,6 +171,13 @@ nut_ox_expr "$nutdir/flat.nut" 511 > /dev/null || { echo "nut_ox_expr が温暖�
 for case in flat:512 no_ox:40 snow_dx:532; do
   if nut_ox_expr "$nutdir/${case%:*}.nut" "${case#*:}" > /dev/null 2>&1; then echo "nut_ox_expr が止めるべきずらしを通した: $case" >&2; exit 1; fi
 done
+# game.sh は、OX を渡した gz の無い nut を、温暖側のずらしでも起動の前に止める（#928）。GAME_DIR を外すので、止め損ねてもゲームは起動しない
+igncr=()
+if bash -o igncr -c : 2> /dev/null; then igncr=(-o igncr); fi  # 手元の CRLF
+rc=0
+out=$(env -u GAME_DIR -u SNOW PORT=1 OX=40 NUT="$nutdir/flat.nut" bash "${igncr[@]}" "$AMI/ingame/game.sh" 2>&1) || rc=$?
+[ "$rc" != 0 ] && grep -qF 'function gz(x)' <<< "$out" && ! grep -q 'GAME_DIR' <<< "$out" ||
+  { echo "game.sh が gz の無い nut の OX を止めない（終了コード $rc）: $out" >&2; exit 1; }
 rm -rf "$nutdir"
 
 step "環境変数 SNOW の値の見張り（ingame/nut_lib.sh の snow_env_check。1・0・未指定だけ通す。#840）"
