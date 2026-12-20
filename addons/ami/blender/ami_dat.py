@@ -841,6 +841,11 @@ def narrow_rail_crossing_dat_text(name, narrow, track):
     return NL.join(out) + NL
 
 
+# ---------------------------------------------------------------- 建物の dat の共通
+# 建物の絵の offset（車庫だけでなく、操車場・ホーム・料金所・空港の建物も使う）
+DEPOT_OFFSET = f"{sheet_rows.BUILDING_OFFSET[0]},{sheet_rows.BUILDING_OFFSET[1]}"  # sheetlib の depot.BUILDING_OFFSET（同じ定義）
+
+
 def _building_dat(comment, name, intro_year, type_, waytype, v, dims, icon_cell, cursor_cell, cells, enables=(), options=()):
     """建物の dat（車庫・操車場・ホーム・料金所・空港の建物。シートの名前は name）。v は cost・maintenance（と level）を持つ値の表。
     enables は noinfo の前、options は noconstruction の後に置くキー。icon_cell・cursor_cell は (行, 列)。
@@ -865,7 +870,6 @@ DEPOT_VALUES = {"track": dict(cost=850000, maintenance=1800), "tram_track": dict
 DEPOT_INTRO_YEAR = 1900
 DEPOT_LAYOUTS = sheet_rows.DEPOT_LAYOUTS
 DEPOT_SNOW_ROW = sheet_rows.DEPOT_SNOW_ROW
-DEPOT_OFFSET = f"{sheet_rows.BUILDING_OFFSET[0]},{sheet_rows.BUILDING_OFFSET[1]}"  # sheetlib の depot.BUILDING_OFFSET（同じ定義）
 
 
 def depot_dat_text(depot):

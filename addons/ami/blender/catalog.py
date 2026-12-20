@@ -306,7 +306,7 @@ AIRPORT_RW_SHOULDERS = {f"{PREFIX}runway_shoulder_{_n}": _v for _n, _v in
 # 滑走路の端の建物 2 種（#831。type=extension・waytype=air）: 過走帯（3 × 4 升）と進入灯（1 × 4 升）。値は sheetlib の airport.py の AIRPORT_BUILDINGS のキー
 AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_approach_lights": "approach_lights"}
 # 空港の way の名前 → (種類, 寄せる側。寄せない種類は None)。種類と側は sheetlib の airport_sheet に渡す値で、dat の値（ami_dat.py の
-# AIRPORT_NAME_VALUES）も種類で引く。描く側（render.py）と dat を書く側（ami_dat.py）の両方がこの表だけを読み、表に無い名前は KeyError で止まる
+# AIRPORT_NAME_VALUES）も種類で引く。描く側（render.py）と dat を書く側（ami_dat.py）の両方がこの表だけを読む。ami_dat.py は表に無い名前を引くと KeyError で止まる
 AIRPORT_WAYS = {
     AIRPORT_TAXIWAY: ("taxiway", None),
     **{_n: ("shoulder", _s) for _n, _s in AIRPORT_SHOULDERS.items()},

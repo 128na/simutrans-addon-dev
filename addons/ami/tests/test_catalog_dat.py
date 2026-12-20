@@ -177,6 +177,26 @@ def generate():
     return puts, donors
 
 
+class AirportWayTest(unittest.TestCase):
+    """空港の way の種類と寄せる側（#959）。側は dat に出ないので、dat の比べでは取り違えに気付けない"""
+
+    def test_kind_and_side(self):
+        self.assertEqual(catalog.AIRPORT_WAYS, {
+            "ami_taxiway_large": ("taxiway", None),
+            "ami_taxiway_shoulder_back": ("shoulder", "back"),
+            "ami_taxiway_shoulder_front": ("shoulder", "front"),
+            "ami_taxiway_shoulder_outer_back": ("outer", "back"),
+            "ami_taxiway_shoulder_outer_front": ("outer", "front"),
+            "ami_apron": ("apron", None),
+            "ami_apron_line": ("apron_line", None),
+            "ami_runway_large": ("runway", None),
+            "ami_runway_shoulder_ew_n": ("rw_shoulder", ("ew", "back")),
+            "ami_runway_shoulder_ew_s": ("rw_shoulder", ("ew", "front")),
+            "ami_runway_shoulder_ns_w": ("rw_shoulder", ("ns", "back")),
+            "ami_runway_shoulder_ns_e": ("rw_shoulder", ("ns", "front")),
+        })
+
+
 class TunnelWallPackTest(unittest.TestCase):
     """トンネルの内壁（#688）が、付属の pak に入り、カーブの形ごとの版が自分のカーブのセルを指すこと"""
 

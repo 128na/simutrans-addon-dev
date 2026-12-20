@@ -1265,7 +1265,7 @@ SIDEWALK_LABEL = "S"  # 歩道のアイコンの文字（仮の字。アイコ�
 # 運河の way（#114）のアイコンの文字。AMI は運河を配らないので SHEETS に登録しない（catalog.NOT_DISTRIBUTED。#680）。
 # pak256 の tools/ami_way_blender.py が R.canal_sheet に渡すので残す
 CANAL_LABEL = "60"
-# 空港の way（ADR 0025・#689）: 大型の誘導路と誘導路の路肩（sheetlib の airport_sheet）。絵の位置・持ち分は歩道と同じ（ROAD_CY）
+# 空港の way（ADR 0025・#689）: 誘導路・滑走路・エプロンとその路肩（sheetlib の airport_sheet）。絵の位置・持ち分は歩道と同じ（ROAD_CY）
 AIRPORT_LABEL = "空"  # 空港のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す）
 for _n, (_kind, _sd) in catalog.AIRPORT_WAYS.items():  # 大型の誘導路・滑走路・エプロンと路肩（名前と種類・側の表は catalog.py）
     SHEETS[_n] = (lambda n, k, sd: lambda: R.airport_sheet(n, k, sd, label=AIRPORT_LABEL))(_n, _kind, _sd)
