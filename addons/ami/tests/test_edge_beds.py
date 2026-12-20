@@ -1,0 +1,65 @@
+"""壁のある版（基盤・高架）の行き止まりの道床を、端の壁で止める表（blender/render.py の _edge_beds）の書き忘れ（#991）。
+bpy を差し替えて render.py を読み、描くときに使う表（R.TRACK_PROFILES）を調べる（Blender は使わない）。
+
+check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
+軌道の種類を足して _edge_beds に書き忘れても描画は止まらず、行き止まりで道床が端の壁の外へはみ出す（#927 の木まくらぎ）。
+基盤・高架の版を描く軌道は catalog.ALL_TRACKS（render.py の版を作るループと同じ）。
+"""
+import os
+import sys
+import unittest
+from unittest import mock
+
+import numpy  # noqa: F401  (sheetlib が読む。下の patch.dict が外すと読み直せないので、先に読む)
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+PATHS = [os.path.join(ROOT, "addons", "ami", "blender"), os.path.join(ROOT, "tools", "blender")]
+STUBS = ("bpy", "bmesh", "mathutils", "mathutils.geometry", "mathutils.bvhtree", "bpy_extras", "bpy_extras.object_utils")
+
+# _edge_beds に載せなくてよい軌道の種類 → その理由。今は無い
+NO_EDGE_BED = {}
+
+
+def load():
+    """bpy を差し替えて render.py と catalog.py を読む。読んだ後は sys.modules と sys.path を戻す。
+    catalog は ingame/catalog.py と名前が同じなので、ほかのテストが読んだ物は先に外す"""
+    names = ("render", "catalog", "sheetlib")
+    saved = {n: sys.modules.pop(n) for n in list(sys.modules) if n.split(".")[0] in names}
+    try:
+        with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in STUBS}), mock.patch.object(sys, "path", PATHS + sys.path):
+            import catalog
+            import render
+        return render, catalog
+    finally:
+        sys.modules.update(saved)
+
+
+class EdgeBedTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.render, cls.catalog = load()
+
+    def test_every_track_has_an_edge_bed(self):
+        keys = [t.key for t in self.catalog.ALL_TRACKS]
+        missing = [k for k in keys if k not in NO_EDGE_BED and not self.render._EDGE_BED.get(k)]
+        self.assertEqual(missing, [], "render.py の _edge_beds に書き忘れた軌道の種類（行き止まりで道床がはみ出す）")
+
+    def test_base_and_elevated_use_the_edge_bed(self):
+        R = self.render.R
+        for t in self.catalog.ALL_TRACKS:
+            if t.key in NO_EDGE_BED:
+                continue
+            beds = self.render._EDGE_BED.get(t.key, {})
+            for variant in self.catalog.VARIANTS:
+                for name in (t.base(variant), t.elev(variant)):
+                    with self.subTest(way=name):
+                        replace = R.TRACK_PROFILES[self.render._p(name)]["replace"]
+                        # 道床の部品（幅が bed で本体の群）が全部表にある（conc_slope だけの書き忘れや、部品名の誤りも落ちる）
+                        parts = R.track_sheet_parts(R.TRACK_PROFILES[self.render._p(name)])
+                        self.assertEqual({p.name for p in parts if p.width == "bed" and p.group == "body"}, set(beds))
+                        for part, edge in beds.items():
+                            self.assertIs(replace.get(part), edge, f"{name} の {part} が行き止まりで止める部品でない")
+
+
+if __name__ == "__main__":
+    unittest.main()
