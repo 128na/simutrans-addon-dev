@@ -474,6 +474,8 @@ ROADSIGN_CROSSWALKS = {f"{PREFIX}sign_crosswalk": False, f"{PREFIX}sign_crosswal
 # 道路の信号機（#824。ADR 0028）: 絵が 32 枚（4 組 × 8 の向きの番号）の自動で切り替わる信号。1 種類。柱から腕を出して灯を横に並べ、歩行者用が付く（日本風。左側通行専用の作り）。
 # 128 向け。作りは sheetlib の trafficlight3d.py、本体の決まりは docs/reference/way-addon.md の 13 章
 ROADSIGN_TRAFFIC_LIGHT = f"{PREFIX}sign_traffic_light"
+ROADSIGN_TRAFFIC_LIGHT_RHD = f"{ROADSIGN_TRAFFIC_LIGHT}_rhd"  # 右側通行用（#890）
+ROADSIGN_TRAFFIC_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT: "左", ROADSIGN_TRAFFIC_LIGHT_RHD: "右"}  # 名前 → アイコンの右下の字（通行の向き）
 # カーブを斜めの絵で表すシート（pak128 標準の線路と同じ。dat の image[sw]・[nw]・[ne]・[se] が diagonal と同じセルを指す）。
 # 唯一の定義。dat を書く ami_dat.py（DIAG_CURVES）と、判定・比較の道具が読む addon_config.py（DIAG_CURVE_SHEETS）がここから引く（#227。別々に書いて片方を直し忘れた）
 # 基盤の版・高架の版（線路・道路）はカーブを斜めの形の別のセル（基盤の壁の無い側を削らない）に描くので、ここには入れない。render.py の diag_curves と同じにする

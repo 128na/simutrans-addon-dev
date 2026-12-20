@@ -97,6 +97,7 @@ def describe(d):
         info.update(kind="depot", label=DEPOT_LABEL)
     elif obj == "roadsign":  # 道路標識（#122）: 字も札も無く、標識の板を 2 倍にした絵だけ（板の模様で見分ける。背の高い標識〔信号機〕は等倍で上端を切る絵。#893）
         info["kind"] = "sign"
+        info["icon_mark"] = catalog.ROADSIGN_TRAFFIC_LIGHTS.get(name)  # 信号機は通行の向きの字（左・右。#890）
     else:
         info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
         info["speed"] = d["topspeed"]

@@ -21,7 +21,8 @@
     歩行者は腕の道路を渡るので、直交する軸の車の灯が青のとき（その腕の車が止まっているとき）だけ青、ほかは赤（黄の間も赤）。
     向きと腕の張り出す向きは、左側通行で本体がずらした後の角（JP_FINAL_CORNER）の符号 sx・sy で決め、柱の足元はずらす前の角（INDEX_POLES）に描く
     （ずらしは絵の平行移動なので、柱を中心にした形はそのまま動く）。番号 4〜7 はずらされない（4・5 は右側通行だけの絵）ので、最終の角 = 描く角。
-    左側通行専用の作り（日本は左側通行）。右側通行の地図では、番号 0〜3 は本体がずらさないので、腕が道路の外へ向いて出る（docs/reference/way-addon.md の 13 章）。
+    上は左側通行用。右側通行の地図では、番号 0〜3 は本体がずらさないので、腕が道路の外へ向いて出る（docs/reference/way-addon.md の 13 章）。
+    右側通行用（rhd=True。#890）は別の物として描く: 腕と歩行者用の向きはずらす前の角で決め（腕は道路の中心の側へ出る）、灯の並びは左右反対（赤が道の中心の側）。
 
 シートの並び（trafficlight_sheet）: 行 = 組 0〜3、列 = 向きの番号 0〜7。行 4 の列 0 がアイコン、列 1 がカーソル（AMI の blender/icons.py が書く。ここでは空けておく）。
 """
@@ -95,9 +96,9 @@ def _lens_mat(color, lit):
     return material(f"tl_lens_{color}_{'on' if lit else 'off'}", r3._lin(rgb), 0.4, 0.0, 1.6 if lit else 0.0)
 
 
-def _jp_poles(k):
-    """番号 k の柱の一覧 (腕, 描く角, 最終の角)"""
-    if k in JP_FINAL_CORNER:
+def _jp_poles(k, rhd=False):
+    """番号 k の柱の一覧 (腕, 描く角, 最終の角)。rhd（右側通行用）は本体がずらさないので、最終の角 = 描く角"""
+    if k in JP_FINAL_CORNER and not rhd:
         (arm, corner), = INDEX_POLES[k]
         return [(arm, corner, JP_FINAL_CORNER[k])]
     return [(arm, corner, corner) for arm, corner in INDEX_POLES[k]]
@@ -109,15 +110,16 @@ def _aabb(c, n, a, t, h):
     return box(c[0], c[1], c[2], *dims)
 
 
-def _jp_head(c, n, light):
-    """横長の灯器。c は箱の中心、n は面の向き、light は点ける灯（G・Y・R）"""
+def _jp_head(c, n, light, rhd=False):
+    """横長の灯器。c は箱の中心、n は面の向き、light は点ける灯（G・Y・R）。rhd は灯の並びを左右反対にする（赤が道の中心の側）"""
     head_mat = material("tl_head", r3._lin(_HEAD_RGB), 0.5)
     mesh_object("tl_jp_head", *_aabb(c, n, JP_HEAD_W, HEAD_T, JP_HEAD_H), head_mat)
     pc = (c[0] - n[0] * (HEAD_T / 2 + 0.035), c[1] - n[1] * (HEAD_T / 2 + 0.035), c[2])
     mesh_object("tl_jp_plate", *_aabb(pc, n, JP_HEAD_W + 0.22, 0.07, JP_HEAD_H + 0.22), material("tl_plate", r3._lin(_PLATE_RGB), 0.6))
     face = r3.Frame((c[0] + n[0] * HEAD_T / 2, c[1] + n[1] * HEAD_T / 2, c[2]), n)
-    # Frame の u は、面を正面に見る人の右。運転手から見て左から 青・黄・赤
-    for a, color in ((-JP_LENS_DX, "G"), (0.0, "Y"), (JP_LENS_DX, "R")):
+    # Frame の u は、面を正面に見る人の右。運転手から見て左から 青・黄・赤（右側通行用は赤・黄・青）
+    dx = -JP_LENS_DX if rhd else JP_LENS_DX
+    for a, color in ((-dx, "G"), (0.0, "Y"), (dx, "R")):
         lc = face.p(a, 0.0, 0.0)
         r3._disc(f"tl_lens_{color}", r3.Frame(tuple(lc), n), LENS_R, 0.0, 0.07, _lens_mat(color, color == light), seg=24)
         hc = face.p(a, LENS_R + 0.06, JP_HOOD_D / 2)
@@ -143,7 +145,7 @@ def _jp_ped(px, py, p, green):
         r3._prism(f"tl_ped_{color}", face, rect, 0.0, 0.05, _ped_mat(color, lit))
 
 
-def _jp_pole(corner, final, arm, light, ped_green):
+def _jp_pole(corner, final, arm, light, ped_green, rhd=False):
     """日本風の柱 1 本。corner は足元を描く角、final は向きを決める最終の角、arm は受け持つ腕、light はその腕の灯、ped_green は歩行者用を青にするか（歩行者は腕の道路を渡るので、その道路の車が止まる＝直交する軸が青のとき）"""
     px, py = CORNERS[corner][0] * rs.ROADSIGN_INSET, CORNERS[corner][1] * rs.ROADSIGN_INSET
     sx, sy = CORNERS[final]
@@ -160,22 +162,22 @@ def _jp_pole(corner, final, arm, light, ped_green):
     hx, hy = px + d[0] * JP_ARM_LEN, py + d[1] * JP_ARM_LEN
     # 灯器は腕の真下に背板が来るように、面の向きへ少し出す
     r = 0.07 + HEAD_T / 2 - 0.035
-    _jp_head((hx + n[0] * r, hy + n[1] * r, JP_ARM_CENTER_Z), n, light)
+    _jp_head((hx + n[0] * r, hy + n[1] * r, JP_ARM_CENTER_Z), n, light, rhd)
     _jp_ped(px, py, d, ped_green)
 
 
-def trafficlight_sheet(sheet, work):
-    """信号機のシート（5 行 × 8 列。アイコン・カーソルのセルは空け、AMI の blender/icons.py が書く）。work は描いたセルを置くディレクトリ"""
+def trafficlight_sheet(sheet, work, rhd=False):
+    """信号機のシート（5 行 × 8 列。アイコン・カーソルのセルは空け、AMI の blender/icons.py が書く）。work は描いたセルを置くディレクトリ。rhd は右側通行用（#890）"""
     set_anchor(ROAD_CY)
     base = os.path.basename(sheet)[:-4]
     cells = {}
     for g in range(4):
         for k in range(8):
             r3._clear()
-            for arm, corner, final in _jp_poles(k):
+            for arm, corner, final in _jp_poles(k, rhd):
                 axis = ARMS[arm][1]
                 cross = GROUP_LIGHT[g]["EW" if axis == "NS" else "NS"]
-                _jp_pole(corner, final, arm, GROUP_LIGHT[g][axis], cross == "G")
+                _jp_pole(corner, final, arm, GROUP_LIGHT[g][axis], cross == "G", rhd)
             cells[(g, k)] = r3._render_ss(f"{base}_g{g}_{k}", work)
     r3._clear()
     empty = np.zeros((CELL, CELL, 4), np.uint8)
