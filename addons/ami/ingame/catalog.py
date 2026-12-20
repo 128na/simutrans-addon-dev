@@ -496,10 +496,13 @@ def self_test():
     band_cases = [
         ("1 段の上限まで", {"m": (0, [cell] * BAND_MAX)}, far, False),
         ("上限を 1 つ越える", {"m": (0, [cell] * (BAND_MAX + 1))}, far, True),
+        ("36 区画の 1 段は坂にかかる（端の定数が緩んでいない）", {"m": (0, [cell] * 36)}, far, True),
         ("分ける前の misc の並び（56 区画の 1 段）", {"misc": (190, [cell] * 56)}, far, True),
         ("帯どうしが重なる", {"a": (0, [cell]), "b": (CELL_H - 1, [cell])}, far, True),
         ("帯が見本にかかる", {"m": (400, [cell])}, [("a", "a.nut", X0, 405, {})], True),
         ("見本の横は重ならない", {"m": (400, [cell])}, [("a", "a.nut", X0 + PITCH, 400, {})], False),
+        ("見本の上に接するだけ", {"m": (400, [cell])}, [("a", "a.nut", X0, 310, {})], False),
+        ("帯の降雪側の写しが見本にかかる", {"m": (400, [cell])}, [("a", "a.nut", 450, 400, {})], True),
     ]
     for label, bs, reuse, want in band_cases:
         got = overlaps(bs, reuse, {})
