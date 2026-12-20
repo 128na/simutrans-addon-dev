@@ -410,6 +410,9 @@ def icon_picture(d, info, dats):
     if info["kind"] in ("sidewalk", "depot", "yard", "platform", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
     big = layers(d, keys, extend=True)
+    if info["kind"] == "embankment" and info["name"].startswith(f"{catalog.PREFIX}embankment_front"):
+        # 盛土の手前の版は、1/2 だと法面がアイコンをほぼ覆って地の色が見えないので、1/3 に縮める（#974）
+        return down(center_crop(big, 3 * ICON * SCALE), 3 * SCALE)
     for sd, sk in above:
         over(big, layers(sd, sk, extend=True))
     return down(center_crop(big, 2 * ICON * SCALE), 2 * SCALE)
