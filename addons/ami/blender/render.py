@@ -21,7 +21,7 @@
     src/ami_pier_rail_gate.png  門型の橋脚の way（柱をタイルの角の近くに立て、直下に道路を通せる）
     src/ami_rail_ballast_bridge.png  橋（欄干なし。床はタイルの幅いっぱいで、壁は way-object を重ねる）。並びは blender-poc の橋と同じ
     src/ami_rail_ballast_tunnel.png  トンネルの坑口（覆いは blender-poc のトンネル、道床・レールは在来線の通常の版）
-    src/ami_road_<種類>.png    道路の通常の版（local・general・expressway）。断面は blender-poc の高速道路で、中央線と路面の色が種類ごとに違う
+    src/ami_road_<種類>.png    道路の通常の版（local・general・trunk・expressway）。断面は blender-poc の高速道路で、中央線と路面の色が種類ごとに違う
     src/ami_mark_<種類>.png  多車線と交差点の路面表示の way（一般道路に重ねる白線と路面。#187）
     src/ami_wall_road_<版>.png  道路の壁の way-object（single・back・center・front。道路の種類で共有。center は行き止まりの端の壁だけ）。上 4 行が奥、下 4 行が手前の絵
     src/ami_wall_road_<front|center|back>_divider.png  中央分離帯つきの壁の way-object（壁の版に、側壁の位置の縁石の帯とガードレールを足した。front・center は奥の側、back は手前の側）
@@ -38,6 +38,16 @@
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
+上は主な種類の例。ほかに次の物もシートを持つ（全部の名前は `python -X utf8 tools/blender/render_parallel.py --list` か、下の SHEETS）:
+    src/ami_narrow_*.png・ami_monorail_*.png・ami_maglev_*.png・ami_rail_ffu*.png  狭軌・モノレール・リニア・FFU の way・橋・トンネル・架線の類
+    src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
+    src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物
+    src/ami_tollgate_*.png    料金所
+    src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）
+    src/ami_crossing_*.png    踏切
+    src/ami_*_depot.png・ami_rail_yard.png・ami_rail_platform.png・ami_rail_turntable.png  車庫・ヤード・ホーム・転車台
+    src/ami_stayed_*.png      斜張橋に見せる way（主塔とケーブル。#382）
+    src/ami_sidewalk_<pole|hedge|tree>_*・ami_road_pole_*.png  歩道と道路の電柱・生け垣・街路樹
     work/                    セルごとの生の描画結果（確認用）
 """
 import dataclasses
