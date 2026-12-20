@@ -128,7 +128,7 @@ def picture_keys(d, kind, for_cursor):
         return [[]]
     if kind == "stayed":  # 斜張橋に見せる way（#382）: 主塔のある真ん中のタイル（南北）の絵
         return [["image[ns][0]"]]
-    if kind == "sign" and d["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT:  # 信号機（#824）: 柱 1 本の絵（番号 0。灯器の面が手前に見える）
+    if kind == "sign" and d["name"] in catalog.ROADSIGN_TRAFFIC_LIGHTS:  # 信号機（#824）: 柱 1 本の絵（番号 0。灯器の面が手前に見える）
         return [["image[0]"]]
     if kind == "sign":  # 北行きの絵（画面の右の角。表が見える）。一方通行は板を反対の向きに向けた絵なので、表が見える image[1]（#200）
         return [["image[1]" if d["name"].endswith("_one_way") else "image[0]"]]

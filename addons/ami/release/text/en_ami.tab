@@ -623,6 +623,8 @@ ami_sign_stop
 Stop sign (AMI, decoration only)
 ami_sign_traffic_light
 Traffic light (AMI, cycles green, yellow and red over time; horizontal lamps on a pole arm, with pedestrian signals; for left-hand traffic)
+ami_sign_traffic_light_rhd
+Traffic light for right-hand traffic (AMI; cycles green, yellow and red; lamps side by side on an arm, with pedestrian lamps)
 ami_stayed_rail_back
 Cable-stayed bridge dressing, 7 tiles (rail, back row) (AMI)
 ami_stayed_rail_front
