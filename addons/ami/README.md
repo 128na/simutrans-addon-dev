@@ -218,6 +218,7 @@ CC BY 4.0。
 | 場所 | 中身 |
 |---|---|
 | `check.sh` | 検査の入口（CI と手元） |
+| `setup-cloud.sh` | クラウドの Claude Code で、`check.sh` が使う道具を前もって入れる（「クラウドの Claude Code での検査」） |
 | `checks/` | `check.sh` が回す検査の `check_*.py` と、控え `check_cells.allow.txt` |
 | `pack/` | pak を組んで配る道具（`build.py`・`release.py`・`lineup.py`・`ex_graft.py`） |
 | `blender/` | 本番の描画と dat（`render.py`・`ami_dat.py`・`catalog.py`・`icons.py` と、dat の読み `check_lib.py`） |
@@ -476,6 +477,21 @@ PORT=47300 bash ingame/game.sh STOP
 - 起動の前に毎回 `settings.xml` を消し、作業フォルダは毎回新しく作る（本体は `settings.xml` の記録で使用状況を外へ送るため）
 - **CI（Linux）**: 本体を `ci.env` の `HEADLESS_SIM`（`otrp:<128na/simutrans のコミット>`）から `tools/ci/setup-headless-sim.sh` でビルドし、`actions/cache` に載せる
 - **手元（Windows）**: 本体を MinGW でビルドして渡したときだけ動かす（渡さないと飛ばす）。本体の一時の worktree で `config.default` に `BACKEND = posix`・`OSTYPE = mingw` などを書いて PowerShell から `make`（作り方は親フォルダの `otrp-dev/dev/build.md`）、`HEADLESS_SIM_BIN=<sim.exe> HEADLESS_PAKSET=<本体の tests/simutrans-test-base.zip> bash addons/ami/check.sh`。`sim.exe` の DLL は MSYS2 を入れた場所の `mingw64/bin` から探すので、`PATH` に足しておく。ゲームの検証環境とポートは使わない
+
+## クラウドの Claude Code での検査
+
+クラウドの Claude Code（Claude Code on the web）でも、`check.sh` を最後まで（pak の組み・画面を出さない本体での読み込みまで）回せる。Blender での描画とゲームでの確認はできない。
+
+- 道具は `setup-cloud.sh` で前もって入れる。環境のセットアップスクリプト（リポジトリが並ぶフォルダで始まり、root で流れる）に次を書く。apt の開発用ライブラリ、Pillow・numpy、ruff、dat_linter・makeobj・画面を出さない本体（`ci.env` の版）を入れ、makeobj は `/usr/local/bin` にもリンクする
+
+  ```bash
+  if [ -f simutrans-addon-dev/addons/ami/setup-cloud.sh ]; then
+    bash simutrans-addon-dev/addons/ami/setup-cloud.sh
+  fi
+  ```
+
+- クラウドでは `gh release download` が GraphQL の拒否で通らないので、dat_linter は配布物の URL から、makeobj は `ci.env` の `MAKEOBJ_FALLBACK_URL`（本家 125.0 と同じ 60.12 の Linux 版。SourceForge）から取る（`tools/README.md` の「CI の道具」）
+- 入れた後は、手元と同じく `bash addons/ami/check.sh` を流す
 
 ## カタログ（見て回る保存データ。#203）
 

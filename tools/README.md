@@ -430,15 +430,17 @@ SKIP_BUILD=1 bash addons/ami/check.sh    # pak のビルドを飛ばす
 bash addons/blender-poc/check.sh         # ruff だけ
 ```
 
-- 手元で要るもの: Python、gh（サインイン済み。道具を取るとき）、uvx か pipx（ruff）。makeobj と dat_linter は `~/.cache/simutrans-addon-dev/ci-tools` に取ってくる（`TOOLS_DIR` で変えられる）。`MAKEOBJ_FROM_PATH=1` で `PATH` の makeobj を使う
+- 手元で要るもの: Python、gh（サインイン済み。makeobj を取るとき）、curl（dat_linter を取るとき）、uvx か pipx（ruff）。makeobj と dat_linter は `~/.cache/simutrans-addon-dev/ci-tools` に取ってくる（`TOOLS_DIR` で変えられる）。`MAKEOBJ_FROM_PATH=1` で `PATH` の makeobj を使う
+- クラウドの Claude Code（Claude Code on the web）では、`gh release download` が GraphQL の拒否で通らない。dat_linter はリリースの配布物の URL から curl で取り、makeobj は gh で取れないとき `ci.env` の `MAKEOBJ_FALLBACK_URL`（同じ版の Linux 版。SourceForge）から取る。道具を前もって入れるのは `addons/ami/setup-cloud.sh`（環境のセットアップスクリプトから呼ぶ。`addons/ami/README.md` の「クラウドの Claude Code での検査」）
+- 本家 125.0 の Linux 版の makeobj は、2026-12-20 の CI（run 50615545586）のログで 60.12 だった（下の 60.10 は 2026-11-20 の時点）
 - AMI の pak は、CI（本家 125.0 の Linux 版 60.10）と手元（Windows 版 60.12）でバイト単位で同じだった（2026-11-20）
 - OTRP の fork の makeobj（`OTRP-KUTAv6` の `20ed249`。60.5、「Simutrans 122.0.1 Nightly」用）は、`otrp:` でビルドできるが、近い斜めの画像のキー（`diagonal[close1]`・`[close2]`）を知らず、AMI の pak は作れなかった（2026-11-20）。今の AMI には本家の makeobj が要る
 - `ci/check_md_links.py`: すべての md（`.claude/worktrees/` を除く）の相対リンクとアンカーを検査する（`.github/workflows/md-links.yml`。#315・#319）。docs-lint がリンクを見るのは直下と `docs/` の md だけで、アンカーは見ない（そこのリンク切れは両方が挙げる）。手元では `python -X utf8 tools/ci/check_md_links.py`、道具のテストは `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"`
-- `ci/setup-makeobj.sh <指定> <置き場所>`: makeobj を用意する。`upstream:<tag>` は本家のリリースの配布物（Linux 版か Windows 版）、`otrp:<ref>` は OTRP の fork を `<ref>` で取り出して makeobj だけをビルドする（Linux だけ）。キャッシュのキーに指定を使うので、`<ref>` はタグかコミットにする
+- `ci/setup-makeobj.sh <指定> <置き場所>`: makeobj を用意する。`upstream:<tag>` は本家のリリースの配布物（Linux 版か Windows 版。gh で取れないときは、Linux に限り環境変数 `MAKEOBJ_FALLBACK_URL` の zip を curl で取る）、`otrp:<ref>` は OTRP の fork を `<ref>` で取り出して makeobj だけをビルドする（Linux だけ）。キャッシュのキーに指定を使うので、`<ref>` はタグかコミットにする
 - CI（`.github/workflows/addon-ami.yml`）は、上の 3 本が置く道具を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）
 - `ci/setup-headless-sim.sh otrp:<ref> <置き場所>`: 画面を出さない OTRP 本体（Makefile の `BACKEND=posix`）を Linux でビルドして `sim` と pakset（本体の `tests/simutrans-test-base.zip`）を置く（CI 用。#236）。Windows の手元は MinGW で作った本体を `HEADLESS_SIM_BIN` に渡す（`addons/ami/README.md`）
 - `ci/check_pak_load.py --sim <sim> --pakset <zip> <pak>...`: その本体に pak を読ませ、出力の文字列（FATAL・ERROR・重複・使用状況の送信など）と、渡した pak ごとの「読んだ」行で判定する。`--self-test <pak>` で判定の自己確認（疑似の本体と壊した pak）。`--makeobj <makeobj>` を渡すと、scenario（`ci/pak_names_scenario/`）で本体に登録された way・way-object・tunnel・bridge・roadsign・building の名前を出し、`makeobj list` と比べる（足りない物・余る物で失敗。crossing と駅系以外の building は比べない。#245）。`pak_names_scenario/empty-16x16.sve` は、`128na/simutrans` の `0ef69091f` の `tests/automated-tests/empty-16x16.sve` の写し（Simutrans 本体と同じ Artistic License）。毎回 `settings.xml` を消す
-- `ci/setup-dat-linter.sh <版> <置き場所>`: dat_linter（Linux 版か Windows 版）を用意する。`fmt`（整形）は使わない（dat は生成するので、整形しても次の生成で戻る）
+- `ci/setup-dat-linter.sh <版> <置き場所>`: dat_linter（Linux 版か Windows 版）を、リリースの配布物の URL から curl で用意する（gh は使わない）。`fmt`（整形）は使わない（dat は生成するので、整形しても次の生成で戻る）
 - `dat_lint_extra/dat_lint_extra.py <dat かフォルダ>`: `dat_linter` と makeobj が見ない dat の静かな誤り（行末の `# 注記`・数値でない値・行頭の空白・知らない obj・way の絵の綴りと坂の欠け）を見る。`check.sh` から呼ぶ（`--self-test` で検査自身も確かめる）。キー表 `dat_schema.json` は kit の `core/dat_schema.json`（コミット `0bc64b7`）の写しで、直すときは kit の写し直しにする。キー表は simutrans-blender-kit（MIT）から借りたもの（`LICENSE.simutrans-blender-kit`）。差の表は `docs/records/2026-11-24_dat-linter-vs-kit-lint.md`
 - `blender/check_ground_mask.py`: 256 の持ち分マスク（`sheetlib/cells.py` の `_ground_mask`）が、pak256 の地面の形（`objects/ground` の `draw_ground.py` の `column_span` と同じ決まりを書き写した物）と、平らと坂の 65 形で画素で一致するか、格子に並べて隙間・重なりが無いか、`side` の分け方、広げたマスクの列に途中の穴が無いか、1 段の台の上の十字と四方の坂の道路を並べて台の地面に穴が無いか、平らな道路がつながる奥の辺の上を空け、つながらない辺の上を塗るか、線路の版の `fill_back_band` が持ち分に届くか（`track_own_exits`）を見る（Blender なし。bpy を差し替えて読む。#321・#333・#354・#365）。AMI の `check.sh` から呼ぶ。numpy の版は AMI の `ci.env`
 - ruff は、動かすと止まる誤りだけを見る（各アドオンと `tools/` の `ruff.toml`）
