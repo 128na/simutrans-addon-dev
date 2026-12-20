@@ -1,6 +1,7 @@
 name: addon-ami
 
 # AMI に関わる変更のときだけ動く。tools/ は AMI も使うので含める。
+# md だけの変更では動かさない（検査は md を読まない。addons/ と tools/ の md のリンクは md-links が見る。#994）。! の行は後ろに置く。
 # 検査の中身は addons/ami/check.sh（手元でも同じものを回せる）。道具の版は addons/ami/ci.env。
 # シートの描画（Blender）は CI ではしない（#50）。
 on:
@@ -10,11 +11,13 @@ on:
       - "addons/ami/**"
       - "tools/**"
       - ".github/workflows/addon-ami.yml"
+      - "!**/*.md"
   pull_request:
     paths:
       - "addons/ami/**"
       - "tools/**"
       - ".github/workflows/addon-ami.yml"
+      - "!**/*.md"
 
 permissions:
   contents: read
