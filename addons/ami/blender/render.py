@@ -553,6 +553,8 @@ def _edge_beds(stop, slab_stop):
             "conc_slope": dataclasses.replace(_CONC_SLOPE_PART, shape=_conc_slope_shape(stop))}
     return {
         catalog.RAIL_BALLAST.key: {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_BALLAST_SECTION, stop))},
+        # 木まくらぎは在来線の砕石の道床のまま（#476）なので、同じ所で止める（#927）
+        catalog.RAIL_WOOD.key: {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_BALLAST_SECTION, stop))},
         catalog.RAIL_CONCRETE.key: dict(conc),
         catalog.RAIL_LADDER.key: dict(conc),
         catalog.RAIL_SLAB.key: {"slab_bed": dataclasses.replace(next(p for p in R.SLAB_TRACK_PARTS if p.name == "slab_bed"),
