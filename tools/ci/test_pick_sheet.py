@@ -135,10 +135,14 @@ class PickSheetTest(unittest.TestCase):
     def test_tree(self):
         tree = {"label": "線路", "children": [{"label": "道床", "note": "外した", "children": ["砕石"]}]}
         d = payload(self.build(self.data(tree=tree))[0])
-        self.assertEqual(d["tree"][0]["children"][0]["note"], "外した")
-        self.assertEqual(d["tree"][0]["children"][0]["children"], [{"label": "砕石", "note": "", "children": []}])
+        leaf = {"label": "砕石", "note": "", "children": []}
+        self.assertEqual(d["tree"], [{"label": "線路", "note": "", "children": [
+            {"label": "道床", "note": "外した", "children": [leaf]}]}])
+        two = payload(self.build(self.data(tree=["砕石", "砕石"]))[0])["tree"]
+        self.assertEqual(two, [leaf, leaf])
         self.assertEqual(payload(self.build(self.data())[0])["tree"], [])
-        for bad in ("線路\n└─ 道床", [{"note": "x"}], {"label": "a", "children": "b"}, {"label": ""}):
+        for bad in ("線路\n└─ 道床", [{"note": "x"}], {"label": "a", "children": "b"}, {"label": ""}, {"label": 5},
+                    {"label": "a", "note": 1}, {"label": "a", "childs": ["b"]}):
             with self.subTest(bad=bad), self.assertRaises(pick_sheet.InputError):
                 self.build(self.data(tree=bad))
 

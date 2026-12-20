@@ -126,6 +126,9 @@ def load_tree(tree):
             n = {"label": n}
         if not isinstance(n, dict) or not isinstance(n.get("label"), str) or not n["label"]:
             raise InputError(f"tree の節は文字列か、label を持つオブジェクトにする: {n!r}")
+        unknown = sorted(set(n) - {"label", "note", "children"})
+        if unknown:
+            raise InputError(f"tree の節に知らないキー {unknown}（使えるのは label・note・children）: {n['label']}")
         children = n.get("children", [])
         note = n.get("note", "")
         if not isinstance(children, list) or not isinstance(note, str):

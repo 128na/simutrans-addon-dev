@@ -110,7 +110,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 - 画像（`base`・`images`）: パスか `{"path": …, "crop": [x, y, 幅, 高さ]}` を 1 つ書くと、全部の種類で同じ絵になる。種類ごとに変えるときは、軸の値の id を軸の順に `/` でつないだキー（`temperate/ns`）で並べる。欠けた組は「この種類の絵なし」と出て、件数を端末に出す
 - `transparent`: この色の画素を透過にする（シートの透過色）
 - `recommend`: おすすめの案の id（土台なら `0`）。画面に印が付き、「残りをおすすめで埋める」で、まだ選んでいない観点だけを選べる（対象選びでは、おすすめの候補に印が足される）
-- 対象選びは `"mode": "select"` にし、`aspects` の代わりに `candidates` を書く。`tree`（意味の木）と `notes`（前置き）も付けられる。`tree` は入れ子のデータで書き、画面では線で結んで描く（罫線文字の文字列は、フォントでずれるので受け付けない）。節は文字列（葉）か `{"label": …, "note": …, "children": [ … ]}` で、一番上は節 1 つか節の一覧
+- 対象選びは `"mode": "select"` にし、`aspects` の代わりに `candidates` を書く。`tree`（意味の木）と `notes`（前置き）も付けられる。`tree` は入れ子のデータで書き、画面では線で結んで描く（罫線文字の文字列は、フォントでずれるので受け付けない）。節は文字列（葉）か `{"label": …, "note": …, "children": [ … ]}` で、一番上は節 1 つか節の一覧（ほかのキーはエラー）
 
 ```json
 {"mode": "select", "title": "回す前の対象選び", "tree": {"label": "線路", "children": [{"label": "道床", "children": ["肩・のり面", "砕石"]}]},
