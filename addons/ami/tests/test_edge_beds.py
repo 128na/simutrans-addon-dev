@@ -54,6 +54,9 @@ class EdgeBedTest(unittest.TestCase):
                 for name in (t.base(variant), t.elev(variant)):
                     with self.subTest(way=name):
                         replace = R.TRACK_PROFILES[self.render._p(name)]["replace"]
+                        # 道床の部品（幅が bed で本体の群）が全部表にある（conc_slope だけの書き忘れや、部品名の誤りも落ちる）
+                        parts = R.track_sheet_parts(R.TRACK_PROFILES[self.render._p(name)])
+                        self.assertEqual({p.name for p in parts if p.width == "bed" and p.group == "body"}, set(beds))
                         for part, edge in beds.items():
                             self.assertIs(replace.get(part), edge, f"{name} の {part} が行き止まりで止める部品でない")
 
