@@ -1,7 +1,7 @@
 """AMI のカタログ（見て回るための保存データ。#203）の配置。動いているゲーム（catalog.sh で起動）に、棚の 1 マスずつ流して敷く。
 
 使い方（アドオンのディレクトリで。MCP_CLIENT は ingame/mcp_client.sh が決める）:
-    python -X utf8 ingame/catalog.py --port 47500 [--only rail_new,road] [--side temperate|snow] [--list]
+    python -X utf8 ingame/catalog.py --port 47500 [--only rail_ballast,road] [--side temperate|snow] [--list]
 区画の割り付けは README.md の「カタログ」。温暖側は x=8〜、降雪側は同じ配置を x+512（土台 flat_1024_left_3 の降雪側は、x≥512 の高さ 8 の台地。塗らなくても雪になる。#696）。
 Squirrel のコードは長くなるので、MCP のクライアントの関数を直接呼び、棚の 1 マスずつ別の呼び出しで流す。
 """

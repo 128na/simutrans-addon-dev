@@ -3,7 +3,7 @@
 使い方（アドオンのディレクトリで）:
     blender -b --factory-startup --python-exit-code 1 --python ../../tools/blender/ingame_diff.py -- 画面.png シート名 タイル一覧.txt 出力.png x,y（jump したタイル）
 
-タイル一覧は ingame/tiles.nut で書き出す（1行に x y z 坂 向き）。画面は等倍（gui.set_zoom(3)）で撮る。
+タイル一覧は呼ぶ側が書き出す（1行に x y z 坂 向き。例は addons/blender-poc/ingame/capture_check.sh の --run-squirrel）。画面は等倍（gui.set_zoom(3)）で撮る。
 予想図は画面の地面の上にセルを貼ったもの。セルの透明な画素は画面のまま残す。
 - 位置合わせ: 中心に近いカーブ・行き止まり・分岐のタイルを画面の中から探し、ほかのタイルは Simutrans と同じ式で並べる
 - 曲がり（向きが隣り合う2方向）は、カーブの絵と斜めの絵のうち合うほうを使う（どちらになるかは本体が決める）
