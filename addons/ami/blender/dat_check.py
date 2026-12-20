@@ -16,9 +16,10 @@ AMI_DAT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_dat.py")
 DIFF_LINES = 20  # 中身が違う dat 1 つにつき出す行の数
 
 
-def lines(path):
+def read(path):
+    """path の中身。CRLF は LF にそろえる"""
     with open(path, "rb") as f:
-        return f.read().replace(b"\r\n", b"\n").decode("utf8", errors="replace").splitlines()
+        return f.read().replace(b"\r\n", b"\n")
 
 
 def compare(src, gen):
@@ -32,9 +33,10 @@ def compare(src, gen):
         elif n not in want:
             report.append(f"{name}/ にあるが生成されない: {n}")
         else:
-            a, b = lines(os.path.join(src, n)), lines(os.path.join(gen, n))
-            if a != b:
+            a, b = read(os.path.join(src, n)), read(os.path.join(gen, n))
+            if a != b:  # 末尾の改行の有無も違いに数えるので、行に分ける前に比べる
                 report.append(f"中身が違う: {n}")
+                a, b = (x.decode("utf8", errors="replace").splitlines() for x in (a, b))
                 report += list(difflib.unified_diff(a, b, f"{name}/{n}", "ami_dat.py の出力", n=0, lineterm=""))[:DIFF_LINES]
     return report
 

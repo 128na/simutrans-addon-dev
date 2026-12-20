@@ -116,10 +116,12 @@ def stop_on_stale_dat():
     except RuntimeError as e:
         sys.exit(f"[build] {e}")
     if report:
-        print("\n".join(report[:40]))
+        print("\n".join(report[:40] + ([f"（ほか {len(report) - 40} 行）"] if len(report) > 40 else [])))
+        # ami_dat.py は dat を消さないので、名前を変えた・消した物の dat は手で消す
+        extra = "（「あるが生成されない」の dat は、ami_dat.py では消えないので消す）" if any("生成されない" in l for l in report) else ""
         env = f"SHEET_PAK_SIZE={sheet_settings.PAK_SIZE} " if sheet_settings.SCALE != 1 else ""
         sys.exit(f"[build] {os.path.basename(SRC)}/ の dat が今の blender/ami_dat.py の出力と違う。アドオンのディレクトリで "
-                 f"{env}python -X utf8 blender/ami_dat.py を流してから組む"
+                 f"{env}python -X utf8 blender/ami_dat.py を流してから組む{extra}"
                  + (f"（PowerShell は $env:SHEET_PAK_SIZE=\"{sheet_settings.PAK_SIZE}\" を付ける）" if env else ""))
 
 
