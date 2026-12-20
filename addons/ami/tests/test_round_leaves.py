@@ -106,14 +106,15 @@ class DrawnTest(unittest.TestCase):
 
             draw({"x": 1}, ["s"])
             with self.assertRaises(L.LeavesError):   # 途中で落ちた（描けた印が無い）
-                combine.require_drawn(d, "", {"x": 1}, ["s"])
+                combine.require_drawn(d, "", {"x": 1}, ["s"], "c1")
             combine.prepare_round(d, "", {"x": 1}, ["s"])
             self.assertTrue(os.path.exists(sheet))   # 同じ設定の続きは残す
-            combine.mark_drawn(d, "", {"x": 1}, ["s"])
-            combine.require_drawn(d, "", {"x": 1}, ["s"])
+            combine.mark_drawn(d, "", {"x": 1}, ["s"], "c1")
+            combine.require_drawn(d, "", {"x": 1}, ["s"], "c1")
+            self.assertFalse(combine.is_drawn(d, "", {"x": 1}, ["s"], "c2"))   # 描いた後にコードが変わった
             for cfg, targets in (({"x": 2}, ["s"]), ({"x": 1}, ["t"])):
                 with self.assertRaises(L.LeavesError):
-                    combine.require_drawn(d, "", cfg, targets)
+                    combine.require_drawn(d, "", cfg, targets, "c1")
                 draw({"x": 1}, ["s"])
                 combine.prepare_round(d, "", cfg, targets)
                 self.assertFalse(os.path.exists(sheet))
@@ -142,6 +143,8 @@ class RecordTest(unittest.TestCase):
             for part in ("| a | 1 | 一 | 読める | |", "手で書いた行", "土台のコミット: new", '"a=1"'):
                 self.assertIn(part, text)
             self.assertNotIn("old", text)
+            self.assertIn("| a（A） | `1_a_1` | 一 | `{'x': 1, 'drop': ('p',)}` | s |", text)
+            self.assertIn("## 確かめに使ったコマンド\n\n" + report.BEGIN, text)
 
     def test_record_without_the_marks_is_not_touched(self):
         with tempfile.TemporaryDirectory() as d:
@@ -174,6 +177,21 @@ class CompareTest(unittest.TestCase):
                 for i, v in enumerate(colors):
                     self.assertEqual(im.getpixel((i * (width + 8) + 1, im.height - 1)), (v,) * 3 if v else (30, 30, 30), i)
                 self.assertEqual(im.height - 28, 32 * 3)   # 描いた所（32px）の 3 倍
+
+
+class CodePrintTest(unittest.TestCase):
+    def test_functions_of_the_family_module_count_but_values_do_not(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "round_x.py")
+
+            def printed(text):
+                with open(path, "w", encoding="utf8") as f:
+                    f.write(text)
+                return combine.code_print(path, "")
+
+            first = printed("LEAVES = 1\ndef apply():\n    return 1\n")
+            self.assertEqual(printed("LEAVES = 2  # おすすめを書き換えた\ndef apply():\n    return 1\n"), first)
+            self.assertNotEqual(printed("LEAVES = 1\ndef apply():\n    return 2\n"), first)
 
 
 class RoundTest(unittest.TestCase):
