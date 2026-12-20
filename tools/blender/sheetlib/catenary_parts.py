@@ -300,15 +300,61 @@ def _tram_hanger(p, d, n, u, k):
     return _thin_post(p, d, _line_z(path, k, CAT_MESSENGER_Z), CAT_POLE_TOP - CAT_BEAM_H)
 
 
-TRAM_CAT_FILLS = tuple(
-    (Part(name, "tram_bed", "bed", mat, None, "catenary", tall=True, **flags), _tram_support_make(build, front))
-    for name, mat, build, front, flags in (
-        ("cat_pole_tram", _M_POLE, _tram_pole, False, {}),
+def tram_pole_round(r0, r1, sides=12):
+    """路面の架線の柱の形（_tram_pole の代わり）: 根元の半径 r0・上端の半径 r1 の、先細りの丸柱（sides 角柱）。精細化のラウンドの口（#998）"""
+    def build(p, d, n, u, k):
+        c = p + n * u
+        verts, faces = [], []
+        for z, r in ((0.0, r0), (CAT_POLE_TOP, r1)):
+            verts += [Vector((c.x + r * math.cos(2 * math.pi * i / sides), c.y + r * math.sin(2 * math.pi * i / sides), z))
+                      for i in range(sides)]
+        faces.append(tuple(reversed(range(sides))))
+        faces.append(tuple(range(sides, 2 * sides)))
+        faces += [(i, (i + 1) % sides, sides + (i + 1) % sides, sides + i) for i in range(sides)]
+        return verts, faces
+    return build
+
+
+def tram_arm_brace(drop, reach, t):
+    """路面の架線の腕の下の吊り材（斜めの棒）: 柱の上端から drop 下の点から、腕の下の面の、柱から reach（軌道の中心までの距離に対する割合）の点まで。
+    t は棒の太さ。精細化のラウンドの口（#998）"""
+    def build(p, d, n, u, k):
+        c = p + n * u
+        a = Vector((c.x, c.y, CAT_POLE_TOP - drop))
+        b2 = c - n * (u * reach)
+        b = Vector((b2.x, b2.y, CAT_POLE_TOP - CAT_BEAM_H))
+        axis = (b - a).normalized()
+        side = Vector((d.x, d.y, 0.0)).normalized() * (t / 2)
+        up = axis.cross(side).normalized() * (t / 2)
+        verts = [q + sx * side + sy * up for q in (a, b) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        faces = [(3, 2, 1, 0), (4, 5, 6, 7), (1, 5, 4, 0), (2, 6, 5, 1), (3, 7, 6, 2), (0, 4, 7, 3)]  # 外向き
+        return verts, faces
+    return build
+
+
+def tram_pole_base(w, h):
+    """路面の架線の柱の根元の台（w 角・高さ h の箱）。精細化のラウンドの口（#998）"""
+    def build(p, d, n, u, k):
+        c = p + n * u
+        return box(c.x, c.y, h / 2, w, w, h, rot=math.atan2(d.y, d.x))
+    return build
+
+
+def tram_cat_fills(pole=None, arm=None, extra=()):
+    """路面の架線の柱・腕・吊り金具の cell_fills（TRAM_CAT_FILLS）。pole・arm は柱・腕の形（build(p, d, n, u, k)。無ければ今の形）、
+    extra は足す部品の (名前, 材質, 形, 手前の柱だけか〔None は全部〕, Part の旗) の並び。引数なしで今の TRAM_CAT_FILLS と同じ物（#998）"""
+    rows = (
+        ("cat_pole_tram", _M_POLE, pole or _tram_pole, False, {}),
         # 手前の角の柱（手前へ張り出すカーブ）は車両より手前の絵にする
-        ("cat_pole_tram", _M_POLE, _tram_pole, True, dict(front=True)),
-        ("cat_arm_tram", _M_BEAM, _tram_arm, None, dict(front=True, widen=True)),
+        ("cat_pole_tram", _M_POLE, pole or _tram_pole, True, dict(front=True)),
+        ("cat_arm_tram", _M_BEAM, arm or _tram_arm, None, dict(front=True, widen=True)),
         ("cat_hanger", _M_WIRE, _tram_hanger, None, dict(front=True, thin=True)),
-    ))
+    ) + tuple(extra)
+    return tuple((Part(name, "tram_bed", "bed", mat, None, "catenary", tall=True, **flags), _tram_support_make(build, front))
+                 for name, mat, build, front, flags in rows)
+
+
+TRAM_CAT_FILLS = tram_cat_fills()
 
 
 def _tram_dropper_shape(path, k):
