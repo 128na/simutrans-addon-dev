@@ -80,6 +80,46 @@ elif [ "$rc" != 0 ]; then
   exit 1
 fi
 
+step "道具を用意する（makeobj: $MAKEOBJ、dat_linter: $DAT_LINTER）"
+bash "$ROOT/tools/ci/setup-dat-linter.sh" "$DAT_LINTER" "$TOOLS_DIR/dat_linter"
+export PATH="$TOOLS_DIR/dat_linter:$PATH"
+if [ -z "${MAKEOBJ_FROM_PATH:-}" ] && [ -z "${SKIP_BUILD:-}" ]; then
+  spec_dir="$TOOLS_DIR/makeobj/${MAKEOBJ//[:\/]/_}"
+  bash "$ROOT/tools/ci/setup-makeobj.sh" "$MAKEOBJ" "$spec_dir"
+  export PATH="$spec_dir:$PATH"
+fi
+
+# dat_linter は CI で約 50 秒かかるので、128 と 256 を裏で流し、出力はファイルに溜めて組みの後にまとめて出す（#961）。
+# 前の方で始めるのは、後の Python の検査（1 本ずつで約 100 秒）と組みの両方に重ねるため
+lint128() { cd "$AMI/src" && dat_linter lint --tile-size 256 .; }
+lint256() {
+  if [ "${CHECK_256_FULL:-}" = "1" ]; then
+    cd "$AMI/src256" && dat_linter lint --tile-size 512 .  # 256 の pak（#266）
+  else
+    # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（絵の無い dat は missing-image-file で落ちる）
+    rm -rf "$AMI/work256/lint"
+    cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py --stage-sheeted work256/lint &&
+      cd "$AMI/work256/lint" && dat_linter lint --tile-size 512 .
+  fi
+}
+lint_dir="$(mktemp -d)"
+lint128 > "$lint_dir/128" 2>&1 & pid128=$!
+lint256 > "$lint_dir/256" 2>&1 & pid256=$!
+lint_report() {  # 2 つの lint を待って出力を出す。どちらかが失敗していれば 1
+  [ -n "$lint_dir" ] || return 0
+  local size pid rc=0 one
+  for size in 128 256; do
+    pid="pid$size"; one=0
+    wait "${!pid}" || one=$?
+    step "dat_linter（$size）"
+    cat "$lint_dir/$size"
+    [ "$one" = 0 ] || { echo "${GITHUB_ACTIONS:+::error::}dat_linter（$size の dat）が失敗した（終了コード $one）"; rc=1; }
+  done
+  rm -rf "$lint_dir"; lint_dir=
+  return $rc
+}
+trap 'lint_report || true' EXIT  # 後の組みなどで落ちて抜けるときも、lint の結果は出す
+
 step "256 の dat の名前が pak128 と同じか、組まない物の表が実在するか（check_scaled.py。256 の PNG が無い CI でも見る。#261・#301）"
 "$PY" -X utf8 "$AMI/checks/check_scaled.py"
 
@@ -279,26 +319,6 @@ else
 fi
 unset SHEET_PAK_SIZE
 
-step "道具を用意する（makeobj: $MAKEOBJ、dat_linter: $DAT_LINTER）"
-bash "$ROOT/tools/ci/setup-dat-linter.sh" "$DAT_LINTER" "$TOOLS_DIR/dat_linter"
-export PATH="$TOOLS_DIR/dat_linter:$PATH"
-if [ -z "${MAKEOBJ_FROM_PATH:-}" ] && [ -z "${SKIP_BUILD:-}" ]; then
-  spec_dir="$TOOLS_DIR/makeobj/${MAKEOBJ//[:\/]/_}"
-  bash "$ROOT/tools/ci/setup-makeobj.sh" "$MAKEOBJ" "$spec_dir"
-  export PATH="$spec_dir:$PATH"
-fi
-
-step "dat_linter"
-(cd "$AMI/src" && dat_linter lint --tile-size 256 .)
-if [ "${CHECK_256_FULL:-}" = "1" ]; then
-  (cd "$AMI/src256" && dat_linter lint --tile-size 512 .)  # 256 の pak（#266）
-else
-  # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（絵の無い dat は missing-image-file で落ちる）
-  rm -rf "$AMI/work256/lint"
-  (cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py --stage-sheeted work256/lint)
-  (cd "$AMI/work256/lint" && dat_linter lint --tile-size 512 .)
-fi
-
 step "dat の静かな誤り（行末の # 注記・数値でない値・行頭の空白・知らない obj・way の絵の綴りと坂。dat_lint_extra.py）"
 "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" --self-test
 "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" "$AMI/src"
@@ -317,6 +337,8 @@ else
     (cd "$AMI" && SHEET_PAK_SIZE=256 BUILD_SKIP_MISSING=1 "$PY" -X utf8 pack/build.py)
   fi
 fi
+
+lint_report
 
 if [ -n "${SKIP_BUILD:-}" ]; then
   :

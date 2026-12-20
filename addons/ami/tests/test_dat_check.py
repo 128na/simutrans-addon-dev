@@ -60,5 +60,20 @@ class DatCheckTest(unittest.TestCase):
         makeobj.assert_not_called()
 
 
+class MakeobjAllTest(unittest.TestCase):
+    def test_runs_every_pak_and_names_all_failed_ones(self):
+        """並べて流した makeobj の、警告と終了コードの失敗を両方拾って pak の名前を出す（#961）"""
+        results = {"a.pak": (0, "WARNING: x"), "b.pak": (0, "ok"), "c.pak": (1, "boom")}
+
+        def run(cmd, **kwargs):
+            code, out = results[os.path.basename(cmd[2])]
+            return mock.Mock(returncode=code, stdout=out, stderr="")
+
+        with mock.patch.object(build.subprocess, "run", side_effect=run) as runs, mock.patch("builtins.print"):
+            with self.assertRaisesRegex(SystemExit, r"a\.pak c\.pak"):
+                build.makeobj_all([(pak, ["x.dat"]) for pak in results])
+        self.assertEqual(runs.call_count, 3)
+
+
 if __name__ == "__main__":
     unittest.main()
