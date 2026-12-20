@@ -496,7 +496,8 @@ class _Plan:
             for i, pts in enumerate(polys):
                 pts = [(u, v - voff) for u, v in pts]
                 for n, c in box:
-                    # 側壁は、本線の道路の壁の位置まで本線のタイルの側へはみ出して描く（#706）
+                    # ランプの列のテーパー・平行の側壁は、本線の道路の壁の位置まで本線のタイルの側へはみ出して描く（#706）。配る 5 部品（#795）の
+                    # 壁はこの辺に届かないので効かない（ランプの列のテーパー・平行は、物として出さない旧 diverge_ramp・merge_ramp だけの形）
                     over = MARKING_HALF - EXPWY_WALL_U if tag == "marking_wall" and n == (0, -1) else 0.0
                     ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag in ("marking", "marking_thick", "marking_pave") and n[0] else 0.0
                     pts = _clip(pts, n, c + margin + over + ext + (overflow if n == (0, 1) else 0.0))
@@ -1998,7 +1999,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
 
 
 def marking_floor_sheet(sheet, label="M"):
-    """路面表示の下に敷く、絵の無い高架の床の way のシート（#664）。way の絵は持たないので、アイコン（0,0）とカーソル（0,1）のセルだけ。
+    """絵の無い way-object（道路の壁の向きをつなげる ami_wall_road_clear。#706）のシート。絵は持たないので、アイコン（0,0）とカーソル（0,1）のセルだけ。
     アイコンは仮の絵（AMI は描かず、icons.py が書く）、カーソルは空（icons.py が札を載せる）"""
     set_anchor(ROAD_CY)
     clear_models()
@@ -2012,18 +2013,21 @@ def marking_floor_sheet(sheet, label="M"):
 # 本線の車道（高速道路 1 タイル = 1 方向の 2 車線）の左（外）に、ランプへ出入りする 1 車線を足す。車線は、本線の列とランプの列の境をはさむ
 # 2 本の路側線のあいだの帯（#187 の右折車線と同じ帯）。区間は、テーパー 1 マス・平行 0〜n マス・分かれ 1 マス。分かれでは、帯の車線が
 # ランプの列へ曲がり、ランプの道路（ふつうの高速道路）の 2 車線へ広がる。本線との境は太い破線、分かれた後のあいだは導流帯。
-# 種類と形（左側通行。地図を回しても崩れないよう、1 つの種類は行き止まり・T字・曲がりを 1 役ずつに使う。直線は 180° 回すと側が逆になるので使わない）:
+# 物として出すのは、本線の列だけの 5 部品（#795。marking_kinds の EXPWY_MAIN_PARTS の 3 本と EXPWY_RAMP_PARTS の 2 本。左側通行）。高速道路に
+# 重ね、地上も高架も高架用の絵（床の側面と側壁つき）を使う。直線のセルは進む向きを持てないので、向きを部品に組み分ける。
+# 旧 4 種類（diverge_main・diverge_ramp・merge_main・merge_ramp。配らない。catalog.RETIRED_MARKING_KINDS）は、5 部品の絵の元のセルとして残る
+# （_part_jobs。平行は T字の絵、分かれの隣の部品は *_ramp の分かれの曲がりの絵）。元のセルの形:
 #   diverge_main / merge_main: 本線の列。行き止まり = テーパー（分岐は進む向き、合流は戻る向きへつながる）、T字 = 平行（欠ける向きが右）、
 #                              曲がり = 分かれ（分岐は戻る向きと左、合流は進む向きと左）
-#   diverge_ramp / merge_ramp: ランプの列（テーパー・平行の下は道路なし、分かれの下はランプの道路の曲がり）。行き止まりと曲がりは本線の列と同じ
-#                              向きの決まりで、T字は欠ける向きが左、曲がりの横の向きは右（本線の側）
+#   diverge_ramp / merge_ramp: ランプの列。行き止まりと曲がりは本線の列と同じ向きの決まりで、T字は欠ける向きが左、曲がりの横の向きは右
+#                              （本線の側）
 # 絵は、進む向き u（タイルの中心が 0）と左の横位置 v（本線のタイルの中心が 0、ランプのタイルの中心が TILE）で 1 行分を描き、
 # タイルごとに切り抜く。合流は分岐の絵を u について裏返す（ランプから入る導線に沿う向きになる）
 MARKING_EXPWY_KINDS = marking_kinds.kinds_of("expwy")
 MARKING_EXPWY_IN = EDGE_LINE                     # 3.37 本線の左の路側線 = 帯の車線との境（太い破線）
 MARKING_EXPWY_OUT = TILE - EDGE_LINE             # 6.63 帯の車線の外の路側線（ランプのタイルの、本線の側の路側線の位置）
 MARKING_EXPWY_RAMP_TOP = TILE + EDGE_LINE        # 13.37 分かれの先の端の、ランプの道路の外の路側線
-MARKING_EXPWY_SHOULDER = 0.4                     # 地上の夏の絵の、帯の車線の外の路側線の外に敷く路面（下が草地の所で、線が草に接しないように）
+MARKING_EXPWY_SHOULDER = 0.4                     # 地上の夏の絵の、帯の車線の外の路側線の外に敷く路面（下が草地の所で、線が草に接しないように）。配る 5 部品は高架用の絵なので使わない
 MARKING_EXPWY_BOUNDARY_W = 2 * LINE_W            # 太い破線の幅（車線境界線。路側線の 2 倍）。marking_sheet の boundary_w で替える（#873）
 
 
