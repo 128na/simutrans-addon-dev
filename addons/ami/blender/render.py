@@ -38,6 +38,16 @@
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
+上は主な種類の例。ほかに次の物もシートを持つ（全部の名前は `python -X utf8 tools/blender/render_parallel.py --list` か、下の SHEETS）:
+    src/ami_narrow_*.png・ami_monorail_*.png・ami_maglev_*.png・ami_rail_ffu*.png  狭軌・モノレール・リニア・FFU の way・橋・トンネル・架線の類
+    src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
+    src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物
+    src/ami_tollgate_*.png    料金所
+    src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）
+    src/ami_crossing_*.png    踏切
+    src/ami_*_depot.png・ami_rail_yard.png・ami_rail_platform.png・ami_rail_turntable.png  車庫・ヤード・ホーム・転車台
+    src/ami_stayed_*.png      斜張橋に見せる way（主塔とケーブル。#382）
+    src/ami_sidewalk_<pole|hedge|tree>_*・ami_road_pole_*.png  歩道と道路の電柱・生け垣・街路樹
     work/                    セルごとの生の描画結果（確認用）
 """
 import dataclasses

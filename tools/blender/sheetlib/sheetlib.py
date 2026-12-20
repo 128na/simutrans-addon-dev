@@ -1714,7 +1714,7 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
             _pier_place(ob, datums, name, slope)
             _pier_cap(c, d, ac / across, ac, top, datums, name, slope)
         cells[pos] = _pier_cell(f"{sheet}_{name}", slope, cy, below)
-    # アイコン（仮の絵。ステップ 13 でまとめて作る）: 直線の柱に、文字と高架の帯。カーソルは南北の直線の柱
+    # アイコンとカーソルの仮の絵（配る絵は AMI の blender/icons.py が書き直す）: 直線の柱に、文字と高架の帯。カーソルは南北の直線の柱
     clear_models()
     mesh_object("pier", *box(0, 0, (top + bottom) / 2, PIER_SIZE, across, top - bottom), material(*_M_PIER))
     if PIER_CAP_ACROSS is not None:
