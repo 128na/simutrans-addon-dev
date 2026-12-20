@@ -288,16 +288,35 @@ if [ -z "${MAKEOBJ_FROM_PATH:-}" ] && [ -z "${SKIP_BUILD:-}" ]; then
   export PATH="$spec_dir:$PATH"
 fi
 
-step "dat_linter"
-(cd "$AMI/src" && dat_linter lint --tile-size 256 .)
-if [ "${CHECK_256_FULL:-}" = "1" ]; then
-  (cd "$AMI/src256" && dat_linter lint --tile-size 512 .)  # 256 の pak（#266）
-else
-  # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（絵の無い dat は missing-image-file で落ちる）
-  rm -rf "$AMI/work256/lint"
-  (cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py --stage-sheeted work256/lint)
-  (cd "$AMI/work256/lint" && dat_linter lint --tile-size 512 .)
-fi
+# dat_linter は pak の組みと同じくらい（CI で約 50 秒）かかるので、128 と 256 を裏で流し、出力はファイルに溜めて組みの後にまとめて出す（#961）
+lint128() { cd "$AMI/src" && dat_linter lint --tile-size 256 .; }
+lint256() {
+  if [ "${CHECK_256_FULL:-}" = "1" ]; then
+    cd "$AMI/src256" && dat_linter lint --tile-size 512 .  # 256 の pak（#266）
+  else
+    # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（絵の無い dat は missing-image-file で落ちる）
+    rm -rf "$AMI/work256/lint"
+    cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py --stage-sheeted work256/lint &&
+      cd "$AMI/work256/lint" && dat_linter lint --tile-size 512 .
+  fi
+}
+lint_dir="$(mktemp -d)"
+lint128 > "$lint_dir/128" 2>&1 & pid128=$!
+lint256 > "$lint_dir/256" 2>&1 & pid256=$!
+lint_report() {  # 2 つの lint を待って出力を出す。どちらかが失敗していれば 1
+  [ -n "$lint_dir" ] || return 0
+  local size pid rc=0 one
+  for size in 128 256; do
+    pid="pid$size"; one=0
+    wait "${!pid}" || one=$?
+    step "dat_linter（$size）"
+    cat "$lint_dir/$size"
+    [ "$one" = 0 ] || { echo "${GITHUB_ACTIONS:+::error::}dat_linter（$size の dat）が失敗した（終了コード $one）"; rc=1; }
+  done
+  rm -rf "$lint_dir"; lint_dir=
+  return $rc
+}
+trap 'lint_report || true' EXIT  # 後の組みなどで落ちて抜けるときも、lint の結果は出す
 
 step "dat の静かな誤り（行末の # 注記・数値でない値・行頭の空白・知らない obj・way の絵の綴りと坂。dat_lint_extra.py）"
 "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" --self-test
@@ -317,6 +336,8 @@ else
     (cd "$AMI" && SHEET_PAK_SIZE=256 BUILD_SKIP_MISSING=1 "$PY" -X utf8 pack/build.py)
   fi
 fi
+
+lint_report
 
 if [ -n "${SKIP_BUILD:-}" ]; then
   :
