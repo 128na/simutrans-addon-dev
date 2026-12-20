@@ -13,6 +13,7 @@ PNG は Pillow があればそれで読み（CI は pip install Pillow。約 1.4
 ほとんどの物は、描かない向き・坂・層を空のセルに向ける（壁・架線は奥の層か手前の層だけ、路面表示の way は使わない向きなど。意図して空）ので、
 「空のセルを指してはならない」とは言えない。そこで、空のセルを指す絵のキー（層・季節は別々に）を物ごとに check_cells.allow.txt に控え、控えに無い物が新しく
 空のセルを指したら失敗にする（向きの追加・セルのずれ・描き忘れ）。控えにあるのに空でなくなったものも失敗にする（控えを古いまま残さない）。
+後ろの失敗は pak128 だけで出す（控えは src/ から作る。256 では、128 で透明度の閾値に届かず消える細い面が残るセルがある。盛土の奥の版の角。#941）。
 意図して空にしたものを足す・絵を描いて空でなくなったものを外すときは、`python -X utf8 checks/check_cells.py --update` で控えを書き直し、差分を読んでコミットする。
 """
 import multiprocessing
@@ -161,14 +162,15 @@ def write_allow(path, empties):
             f.write(f"{name}: {' '.join(sorted(empties[name]))}\n")
 
 
-def compare(empties, allow):
+def compare(empties, allow, stale=True):
+    """stale: 控えにあるのに空でなくなったものも失敗にする（pak128 だけ）"""
     errors = []
     for name in sorted(empties):
         new = empties[name] - allow.get(name, set())
         if new:
             errors.append(f"{name}: 空のセル（全部透明）を指す絵が控え（check_cells.allow.txt）に無い（{len(new)} 件）: {head(sorted(new))}。"
                           f"絵を描き忘れたか、dat の指すセルがずれている。意図して空なら --update で控えに足す")
-    for name in sorted(allow):
+    for name in sorted(allow) if stale else ():
         gone = allow[name] - empties.get(name, set())
         if gone:
             errors.append(f"{name}: 控えにあるが、もう空のセルを指していない（{len(gone)} 件）: {head(sorted(gone))}。--update で控えから外す")
@@ -232,6 +234,8 @@ def self_test():
         assert len(none) == 1 and "1 つも無い" in none[0], none
         assert compare({"t": {"image[ns]"}}, {"t": {"image[ns]"}}) == []  # 控えにあれば通る
         assert len(compare({}, {"t": {"image[ns]"}})) == 1  # 空でなくなった控えは古い
+        assert compare({}, {"t": {"image[ns]"}}, stale=False) == []  # 256 では古い控えを見ない
+        assert len(compare({"t": {"image[ew]"}}, {"t": {"image[ns]"}}, stale=False)) == 1  # 控えに無い空のセルは 256 でも落ちる
         out = run("obj=way\nname=t\nimage[ns]=t.0.2\n")
         assert len(out) == 1 and "外" in out[0], out
         gone = run("obj=way\nname=t\nimage[ns]=u.0.0\n")
@@ -267,7 +271,7 @@ def main(src, update=False):
         # pak128 以外は、組まない物（catalog.SCALED_EXCLUDED）の dat が無いので、dat に無い物の控えは見ない（意図して空の絵の種類は大きさによらず同じ）
         names = {o["name"] for o in drop_missing(src, read_dats(src))[0]}
         allow = {n: g for n, g in allow.items() if n in names}
-    errors += compare(empties, allow)
+    errors += compare(empties, allow, stale=SCALE == 1)
     if errors:
         for e in errors[:40]:
             print(e)
