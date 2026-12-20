@@ -96,8 +96,13 @@ def build_yard(snow, open_minus, open_plus, look=None):
     # 柵の横の棒（上と中ほど）
     bar_t = look.get("bar_t", YARD_RAIL_T)
     stripes, rail_b = look.get("bar_stripes"), []
-    for f in look.get("bars", (1.0, 0.5)):
+    low = look.get("snow_low_bar") if snow else None  # 雪の版の、上の棒より下の棒の (太さ, 材質〔None は柵と同じ〕)
+    rail_low = []
+    for i, f in enumerate(look.get("bars", (1.0, 0.5))):
         z = z1 + YARD_RAIL_H * f
+        if low and i > 0 and not stripes:
+            (rail_low if low[1] else rail).append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + low[0], y0, y1, z - low[0], z))
+            continue
         if not stripes:
             rail.append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + bar_t, y0, y1, z - bar_t, z))
             continue
@@ -109,7 +114,9 @@ def build_yard(snow, open_minus, open_plus, look=None):
                 (rail_b if k % 2 else rail).append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + bar_t, a, b, z - bar_t, z))
     extra = []
     if "deck_edge" in look:  # 歩み板の両の縁の暗い桁（側面を覆い、上面の縁に細い線を出す）
-        h, w, spec = look["deck_edge"]
+        h, w, spec = look["deck_edge"][:3]
+        if snow and len(look["deck_edge"]) > 3:  # 雪の版の材質（無ければ夏と同じ）
+            spec = look["deck_edge"][3]
         for xa, xb in ((x0 - 0.01, x0 + w), (x1 - w, x1 + 0.01)):
             extra.append(("yard_edge", spec, _depot_box(xa, xb, y0, y1, z1 - YARD_DECK_T - h, z1 + 0.002)))
     if "deck_strips" in look and not snow:  # 歩み板の上の、線路に沿う暗い筋（グレーチングの目の誇張）
@@ -125,6 +132,8 @@ def build_yard(snow, open_minus, open_plus, look=None):
     out = [mesh_object("yard_deck", *merge(deck), _yard_mat(mats.get("deck_snow", _M_YARD_DECK_SNOW) if snow else mats.get("deck", _M_YARD_DECK))),
            mesh_object("yard_frame", *merge(frame), _yard_mat(_M_YARD_FRAME)),
            mesh_object("yard_rail", *merge(rail), _yard_mat(_M_YARD_RAIL))]
+    if rail_low:
+        out.append(mesh_object("yard_rail_low", *merge(rail_low), _yard_mat(low[1])))
     if rail_b:
         out.append(mesh_object("yard_rail_b", *merge(rail_b), _yard_mat(stripes[1])))
     for name, spec, geo in extra:
@@ -149,7 +158,8 @@ def yard_sheet(sheet, work, look=None):
         bars          柵の横の棒の高さ（柵の高さに対する割合の並び。既定は上と中ほどの (1.0, 0.5)）
         bar_t         横の棒の太さ（既定 YARD_RAIL_T。支柱は変えない）
         bar_stripes   (1 つの長さ, 材質): 横の棒を、柵の色とこの材質の縞に割る
-        deck_edge     (高さ, 幅, 材質): 歩み板の両の縁の暗い桁
+        snow_low_bar  (太さ, 材質): 雪の版だけ、上の棒より下の横の棒の太さと材質（材質が None なら柵と同じ。bar_stripes とは併せない）
+        deck_edge     (高さ, 幅, 材質[, 雪の材質]): 歩み板の両の縁の暗い桁（雪の材質が無ければ夏と同じ）
         deck_strips   (本数, 幅, 材質): 夏の歩み板の上の、線路に沿う暗い筋
         snow_trodden  (幅, 材質): 雪の歩み板の中ほどの、踏まれた帯
         mat           deck・deck_snow → 歩み板の材質の組"""

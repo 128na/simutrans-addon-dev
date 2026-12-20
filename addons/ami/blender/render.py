@@ -463,7 +463,8 @@ R.TRACK_PROFILES[TRAM_KEY] = {
 # 40 km/h の版（ami_tram_stone。#475）: レールの位置と形は 80 と同じ（架線・車庫をそのまま使える）。床を石畳にし、さびの帯は敷石の目地を隠すので描かない。
 # 雪の絵も同じ石畳（路面軌道は除雪されている想定）
 TRAM_STONE_KEY = catalog.profile(catalog.TRAM_STONE)
-_TRAM_STONE_BED = lambda: R.brick_material("ami_tram_stone_bed", (0.33, 0.27, 0.21), (0.11, 0.095, 0.08), 0.9)
+# 敷石は大きめ（Scale 0.6。#998 の精細化で 0.9 から）
+_TRAM_STONE_BED = lambda: R.brick_material("ami_tram_stone_bed", (0.33, 0.27, 0.21), (0.11, 0.095, 0.08), 0.6)
 _TRAM_STONE_SKIN = {"tram_bed": _TRAM_STONE_BED, "tram_gore": _TRAM_STONE_BED}
 R.TRACK_PROFILES[TRAM_STONE_KEY] = dict(
     R.TRACK_PROFILES[TRAM_KEY], sheet=catalog.TRAM_STONE, label="40", skin=_TRAM_STONE_SKIN,
@@ -603,10 +604,14 @@ for _w, _wold in _WALL_TRACKS:
 # 路面軌道の T字のすき間埋め（TRAM_CELL_FILLS）と、道路の端を覆う帯（fill_back_band）は way の絵のためのものなので外す。
 # 線の色は、線路の架線の暗い茶より明るい灰色（線は路面の道路の上に重なり、暗い色は暗いアスファルトに溶けて見えなかった。#376）
 TRAM_CAT_WIRE = ("ami_tram_cat_wire", (0.55, 0.52, 0.48), 0.5, 0.5)
+# 腕の下に斜めの吊り材を足す（pak128 の路面の架線の形。#998 の精細化）。値は (柱の上端からの下がり, 腕の長さに対する割合, 棒の太さ)
+TRAM_CAT_BRACE = (1.1, 0.45, 0.14)
+_TRAM_CAT_FILLS = R.tram_cat_fills(extra=(("cat_brace_tram", R.catenary_parts._M_BEAM, R.tram_arm_brace(*TRAM_CAT_BRACE), None,
+                                           dict(front=True)),))
 R.TRACK_PROFILES[f"{TRAM_KEY}_catenary"] = dict(
     R.TRACK_PROFILES[TRAM_KEY], sheet="ami_tram_cat", wall_sheet=catalog.TRAM_CATENARY, wall_only=True, snow=False,
     groups=R.TRACK_PROFILES[TRAM_KEY]["groups"] + ("catenary",), replace=dict(R.TRAM_WEAR_REPLACE, cat_dropper=R.TRAM_CAT_DROPPER),
-    cell_fills=R.TRAM_CAT_FILLS, fill_back_band=False, rise=R.CAT_RISE, wall_label=CATENARY_LABEL,
+    cell_fills=_TRAM_CAT_FILLS, fill_back_band=False, rise=R.CAT_RISE, wall_label=CATENARY_LABEL,
     close=False,  # way-object には近い斜めの絵のキーが無い（makeobj の way_obj_writer）
     skin={n: TRAM_CAT_WIRE for n in ("cat_wire", "cat_messenger", "cat_dropper", "cat_hanger")})
 
@@ -1449,13 +1454,60 @@ def _depot_floor_way(kind):
     return way
 
 
+# 車庫の精細化（#998。記録は docs/records/2026-12-20_ami-depot-refine-round1.md）: 屋根を下げて越屋根を載せ、屋上に防水シートの継ぎ目の筋、
+# 側壁は縦長の高窓、入口は太く暗い枠。配らない船の車庫には当てない。座標は入口を南に置いた向き（タイル 1 辺 = 10）、z は屋根の上面から
+_DEPOT_ROOF_IN = 4.6                  # 屋根の内側の端
+_DEPOT_ROOF_DROP = 0.45               # 屋根を下げる量（越屋根を立ち上がりの中に収める。上端は笠木の上面〔2 段〕より 0.03 下）
+
+
+def _depot_roof_boxes():
+    seam = ("depot_roof_seam", (0.28, 0.29, 0.31), 0.8)
+    body = ("depot_monitor", (0.70, 0.70, 0.68), 0.8)
+    glass = ("depot_monitor_glass", (0.22, 0.28, 0.34), 0.2)
+    cap = ("depot_monitor_cap", (0.60, 0.62, 0.64), 0.7)
+    snow = ("depot_roof_snow", (0.90, 0.93, 0.97), 0.9)
+    # 継ぎ目: 南北に通る細い暗い帯を 1.5 おき（雪では描かない）
+    pitch, w = 1.5, 0.14
+    n = int(2 * _DEPOT_ROOF_IN // pitch)
+    boxes = [(seam, None, (x - w / 2, x + w / 2, -_DEPOT_ROOF_IN, _DEPOT_ROOF_IN, 0.0, 0.015))
+             for x in (-pitch * (n - 1) / 2 + pitch * i for i in range(n))]
+    # 越屋根: 胴・明かり取りの窓の帯・張り出した屋根（雪では屋根が白）
+    top = 0.18 + _DEPOT_ROOF_DROP - 0.03
+    y = 3.0
+    boxes += [(body, body, (-0.9, 0.9, -y, y, 0.0, top - 0.06)),
+              (glass, glass, (-0.92, 0.92, -y + 0.2, y - 0.2, top - 0.42, top - 0.12)),
+              (cap, snow, (-1.0, 1.0, -y - 0.08, y + 0.08, top - 0.06, top))]
+    return tuple(boxes)
+
+
+DEPOT_LOOK = {
+    "roof_boxes": _depot_roof_boxes(),
+    "roof_drop": _DEPOT_ROOF_DROP,
+    # 窓: 柱形の間の区画に 2 つずつの縦長の高窓（0.7 × 1.5）
+    "window": {"w": 0.7, "h": 1.5, "ys": tuple(c + s * 0.65 for c in (-3.167, 0.0, 3.167) for s in (-1, 1))},
+    "door": {"frame_w": 0.3, "frame_out": 0.1},
+    "mat": {"frame": ("depot_frame_dark", (0.20, 0.20, 0.20), 0.6)},
+    # 雪の版だけ、立ち上がりの内側の 4 面に雪の吹きだまり（壁の際で 0.45、壁から 0.9 で屋根に下りる）。屋根を下げた分の内側の面が
+    # 暗い帯に見えたため（#998 の欠点直し。白い板を張るだけでは日の当たらない面なので灰の帯が残った）
+    "roof_drifts": (0.9, 0.45, ("depot_roof_snow", (0.90, 0.93, 0.97), 0.9)),
+}
+# リニアの車庫は側壁に窓を描かない（#998 の欠点直し）: 側壁はゲームで手前のガイドウェイの壁が横切り、縦長の窓の下の端が壁の下から
+# 黒い切れ端で出た。前の横長の窓に戻すと、左上に窓の欠片が 1 つ残った（ゲームで比べた）
+DEPOT_LOOK_MAGLEV = dict(DEPOT_LOOK, window=dict(DEPOT_LOOK["window"], ys=()))
 for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
-    SHEETS[_d.name] = (lambda d: lambda: R.depot_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind)))(_d)
+    SHEETS[_d.name] = (lambda d: lambda: R.depot_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind),
+                                                       look=DEPOT_LOOK_MAGLEV if d.kind == "maglev" else DEPOT_LOOK))(_d)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り。形と寸法は sheetlib の tollgate.py（道路の絵は way の絵なので、ここでは描かない）
 for _n in catalog.TOLLGATES:
     SHEETS[_n] = (lambda n: lambda: R.tollgate_sheet(R.sheet_path(n + ".png"), n[len(catalog.PREFIX + "tollgate_"):], R.WORK))(_n)
 # 操車場（#115）: 線路の脇の構内通路。形と寸法は sheetlib の yard.py
-SHEETS[catalog.RAIL_YARD] = lambda: R.yard_sheet(R.sheet_path(catalog.RAIL_YARD + ".png"), R.WORK)
+# 精細化（#998）: 柵の棒を太く（1px の点線にならないように）、歩み板の縁に暗い桁（雪でも歩み板の形が読める）
+# 雪の版（#998 の欠点直し）: 桁はほぼ黒で柵と合わせて太い線に見えたので明るめ（0.50。0.36・0.64 と比べた）、中ほどの棒は太いまま明るい黄色
+# （細くすると 1px の点線に戻った）
+YARD_LOOK = {"bar_t": 0.22,
+             "deck_edge": (0.15, 0.12, ("yard_edge", (0.17, 0.18, 0.19), 0.7), ("yard_edge_snow", (0.50, 0.51, 0.53), 0.7)),
+             "snow_low_bar": (0.22, ("yard_rail_snow_low", (0.96, 0.88, 0.48), 0.5))}
+SHEETS[catalog.RAIL_YARD] = lambda: R.yard_sheet(R.sheet_path(catalog.RAIL_YARD + ".png"), R.WORK, look=YARD_LOOK)
 # プラットホーム（#691）: OTRP の斜め・坂に建つ 112 配置の低いホーム。形と寸法は sheetlib の rail_platform.py
 SHEETS[catalog.RAIL_PLATFORM] = lambda: R.platform_sheet(R.sheet_path(catalog.RAIL_PLATFORM + ".png"), R.WORK)
 # 転車台・遷車台（#314）: 形と寸法は sheetlib の turntable.py。桁・台車の上の線路は在来線と同じ基準面とレール（水路の踏切の線路の床と同じ渡し方）

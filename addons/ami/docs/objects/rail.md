@@ -83,6 +83,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 
 - `ami_tram`（80 km/h）と `ami_tram_stone`（40 km/h）。名前の並びは `catalog.TRAMS`、描き分けは `render.TRAM_KEYS`。名前の頭 `ami_tram` で `build.py` が `ami_tram.pak` に入れ、`icons.py` が路面軌道の札にする。`ami_tram` の名前は pak256 が使うので変えない
 - 40 は床だけを石畳（`brick_material`）にし、さびの帯（`rust0`・`rust1`）は目地を隠すので描かない。レールの経路・溝・縁の帯・車庫・架線（`ami_tram_catenary`）は 80 と同じ
+- 石畳の敷石は、#998 で大きくした（`brick_material` の Scale 0.9 → 0.6。`render.py` の `_TRAM_STONE_BED`。2026-12-20、ユーザー「全部おすすめで」。[記録](../../../../docs/records/2026-12-20_ami-depot-refine-round1.md)）
 - 手本の iss は 40 と 80 の直線・カーブ・坂が同じ絵で、違うのは T字・十字・分岐だけ（40 は曲線、80 は直線の渡り）。これを写すと直線で見分けられないので、床の材質で分けた。AMI の分岐は両方とも曲線のまま
 - 前後と iss との比べの画像: [80 と 40](../tram_speeds.png)・[iss との比べ](../tram_speeds_iss.png)・[建設のメニュー](../tram_speeds_menu.png)・[アイコンの前後](../tram_speeds_icon_before_after.png)
 
@@ -95,6 +96,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 - 柱の側（直線・分岐）: 奥（東西の線は北、南北の線は西。画面で縦向きの斜めは画面の左）。T字でその側へ枝が出るときは反対側。十字は両側に枝があるので柱を立てず、線だけ。並べた 2 本の線では、手前の線の柱が 2 本の線のあいだに立つ
 - 曲線のカーブの柱（[#393](https://github.com/128na/simutrans-addon-dev/issues/393)）: 弧の**外側のタイルの角**（タイルの中心から東西・南北それぞれ 4.2）に立て、長い腕（約 8）を弧の中点へ出す。way-object は下の道路の形を知らないので、どの形でも車道の外になる所にした。直線と同じ「経路から横へ 4.2」では、弧の外側に立つ向きで、生活道路の L 字の角の車道の中になった。手前の角（手前へ張り出すカーブ）の柱は手前の絵に描く。専用の軌道（土の上）のカーブも同じ絵なので、同じく外側の角に立つ。前後は `docs/tram_catenary_pole_local_128.png`・`_general_128.png`・`_ground_128.png`・`_junction_128.png`（道路の丁字・十字で路面軌道だけが曲がる）と、同じ 4 組の 256（`_256.png`）（左が前）
 - 線: 線路の架線の部品（ちょう架線・トロリ線・ハンガー・吊り金具）をそのまま使い、高さの定数も同じ（路面軌道は基準面を下げないので、画面では線路の架線より 1px 高い）。曲線のカーブは、ハンガーを経路の上に下ろす。色だけは線路の架線の暗い茶より明るい灰色（`render.py` の `TRAM_CAT_WIRE`）: 暗い線は暗いアスファルトに溶けて見えなかった（`docs/tram_catenary_wire_color.png` の左が暗い線、右が今）
+- 腕の吊り材（#998。2026-12-20、ユーザー「全部おすすめで」）: 柱の上から腕の先へ斜めの支えを 1 本足した（`render.py` の `TRAM_CAT_BRACE`。柱の上端から 1.1 下の点から、腕の下の面の、腕の長さの 0.45 の点まで。太さ 0.14）。線路の架線は変えない。pak256 の路面の架線は、AMI の版を上げると同じ支えが付く（`tools/ami_way_blender.py` が AMI の型の `cell_fills` を引き継ぐ）。[記録](../../../../docs/records/2026-12-20_ami-depot-refine-round1.md)
 - 部品: `tools/blender/sheetlib/catenary_parts.py` の `TRAM_CAT_FILLS`（柱・腕・吊り金具）と `TRAM_CAT_DROPPER`。柱と腕は経路の全部から側を決めるので、`TRACK_PROFILES` の `cell_fills` に渡す（`sheetlib.py` は変えていない）。描く対象は `ami_tram_catenary`（way のシートは書かない）
 - 値: 費用 4000・維持費 100・登場 1900（架線つきの壁と同じ）、速さ 500。AMI の線路でいちばん速い 480 より上で電化した編成の速さを縛らず、壁（1000）・架線つきの壁（1100）より下（`blender/ami_dat.py` の `TRAM_CATENARY_VALUES`）。1 タイルの way-object は 1 つなので、壁・架線つきの壁を重ねると置き換わる
 - 分岐の追加画像（Y字・三方分岐）: 架線つきの壁と同じく、路面軌道の走行面に合わせた線の絵を継ぎ足す（`EX_WAYOBJS`）

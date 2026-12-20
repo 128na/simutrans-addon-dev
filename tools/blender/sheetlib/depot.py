@@ -318,7 +318,25 @@ def build_depot(s, snow, look=None):
         spec = snow_spec if snow else spec
         if spec is not None:
             out.append((mesh_object(f"depot_roof_item{i}", *_depot_box(x0, x1, y0, y1, z1 + za, z1 + zb), _depot_mat(spec)), "roof"))
+    if snow and look.get("roof_drifts"):  # 雪の吹きだまり: 立ち上がりの内側の 4 面に、屋根の上面から斜めに上がる雪の三角柱（暗い内側の面を覆う）
+        run, h, spec = look["roof_drifts"]
+        out.append((mesh_object("depot_roof_drift", *merge(_depot_drifts(hx - t, hy - t, z1, run, h)), _depot_mat(spec)), "roof"))
     return out
+
+
+def _depot_drifts(ix, iy, z, run, h):
+    """立ち上がりの内側の面（x = ±ix・y = ±iy）の 4 面に沿う三角柱。壁の際で高さ h、壁から run の所で屋根の上面 z に下りる"""
+    geos = []
+    for ang in (0.0, math.pi / 2, math.pi, -math.pi / 2):  # 北（+y）の面の形を z 軸のまわりに回す（回しても面の向きは外向きのまま）
+        c, sn = math.cos(ang), math.sin(ang)
+        half, wall = (ix, iy) if ang in (0.0, math.pi) else (iy, ix)
+
+        def p(u, v, w):
+            x, y = u, wall - v
+            return Vector((x * c - y * sn, x * sn + y * c, z + w))
+        verts = [p(-half, 0, 0), p(half, 0, 0), p(half, 0, h), p(-half, 0, h), p(-half, run, 0), p(half, run, 0)]
+        geos.append((verts, [(0, 1, 5, 4), (0, 3, 2, 1), (4, 5, 2, 3), (0, 4, 3), (1, 2, 5)]))
+    return geos
 
 
 def _depot_world_side(side, layout):
@@ -472,6 +490,7 @@ def depot_sheet(sheet, kind, work, way, look=None):
         mat         役 → 材質の組（_depot_mat の形）。役は wall・pilaster・coping・inner・roof・roof_snow・frame・shutter・window・plinth
         roof_drop   屋根の上面を下げる量（立ち上がりが深くなる。笠木の上面は BOX_H のまま）
         roof_boxes  屋上の物 [(夏の材質, 雪の材質, (x0, x1, y0, y1, z0, z1))]。入口を南に置いた座標で、z は屋根の上面から
+        roof_drifts (奥行き, 高さ, 材質): 雪の版だけ、屋上の立ち上がりの内側の 4 面に雪の吹きだまり（_depot_drifts）
         window      側壁の窓: w・h・gap（帯の下端から窓の上端）・out・ys（窓の中心の並び）・frame（(はみ出し, 出す量, 材質)）・bars（(間隔, 幅, 材質)）
         door        入口の枠: _depot_door_look の説明"""
     s = DEPOT_SHAPES[kind]
