@@ -547,7 +547,11 @@ POLE_TOP_W = 0.24        # 柱の上の太さ（上ほど細い柱を、上下 2
 POLE_ARM = (1.9, 0.16, 0.18)  # 腕木の長さ（電線に直角）・厚み・高さ
 POLE_ARM_DOWN = 0.45     # 柱の上端から腕木の中心まで
 POLE_WIRE_X = (-0.75, 0.0, 0.75)  # 腕木の上の電線の位置（腕木に沿って）
-POLE_WIRE = (0.1, 0.14)  # 電線の幅・高さ（画面で約 1px。細いと縁の画素が捨てられて点線になる）
+# 電線の幅・高さ。128 は画面で約 2px に描いてから 1px に削る（sidewalk_thin_wires。細いと縁の画素が捨てられて点線になる）。
+# 大きい絵（256）は形を 0.55 倍にして約 2px にする（画素を削る後処理は柱の上と線の束に白い点が並ぶ。#895）。歩道と道路の電柱（roadpole.py）で共通（#1020）
+# 画面で縦に走る線（道路の電柱の sw・ne の斜め）は太さが形の幅だけで決まり、細くすると 256 で約 1px になるので、幅は POLE_WIRE_UPRIGHT のまま
+POLE_WIRE_UPRIGHT = 0.1
+POLE_WIRE = tuple(v * (1.0 if SCALE == 1 else 0.55) for v in (POLE_WIRE_UPRIGHT, 0.14))
 POLE_SAG = 0.64          # 電線のたるみ（柱と柱の間の中央で下がる高さ。画面で約 5px。iss の電柱の電線のたるみ約 3.5〜5px の上の側。#464、2026-12-10 のユーザーの指定）
 POLE_SAG_SEGMENTS = 16   # たるむ電線を 1 タイルの長さあたりに分ける数
 POLE_CABLE_Z = 3.2       # 通信線の高さ（1 本。柱の脇を通る）
@@ -569,10 +573,10 @@ def pole_shift(variant):
     return {"back": (-d, d), "front": (d, -d)}[variant]
 
 
-def _pole_wire(axis, a0, a1, across, z, pole_at, mat, k=1.0):
+def _pole_wire(axis, a0, a1, across, z, pole_at, mat):
     """電線 1 本の、柱（pole_at）からタイルの端の先までの区間。axis は電線の向き（"x"・"y"）、a0・a1 はその向きの両端。
-    たるみは柱から柱まで（長さ TILE）を 1 周期にするので、隣のタイルの電線と辺で同じ高さ・同じ傾きになる。k は太さの倍率"""
-    wide, high = (v * k for v in POLE_WIRE)
+    たるみは柱から柱まで（長さ TILE）を 1 周期にするので、隣のタイルの電線と辺で同じ高さ・同じ傾きになる"""
+    wide, high = POLE_WIRE
     lo, hi = min(a0, a1), max(a0, a1)
     place = (lambda a, c, h: (a, c, h)) if axis == "x" else (lambda a, c, h: (c, a, h))
     n = max(1, math.ceil((hi - lo) / TILE * POLE_SAG_SEGMENTS))
@@ -592,8 +596,8 @@ def _pole_wire(axis, a0, a1, across, z, pole_at, mat, k=1.0):
     return mesh_object("pole_wire", verts, faces, mat)
 
 
-def _pole_parts(exits, slope, variant, wire_k=1.0):
-    """柱・腕木・電線。exits はつながる辺（無ければ柱だけ）。wire_k は電線の太さの倍率（歩道の電柱の 256 だけ細くする。#895）"""
+def _pole_parts(exits, slope, variant):
+    """柱・腕木・電線。exits はつながる辺（無ければ柱だけ）"""
     half = TILE / 2
     ox, oy = pole_shift(variant)
     z0 = SIDEWALK_H + PAVING_TH
@@ -611,26 +615,26 @@ def _pole_parts(exits, slope, variant, wire_k=1.0):
     for axis, _ in arms:
         sx, sy = (L, T) if axis == "x" else (T, L)
         obs.append(mesh_object("pole_arm", *box(ox, oy, za, sx, sy, AH), arm))
-    zw = za + AH / 2 + POLE_WIRE[1] * wire_k / 2
+    zw = za + AH / 2 + POLE_WIRE[1] / 2
     for d in exits:
         sign = 1 if d in "ne" else -1
         if d in "ns":
             y0, y1 = oy, sign * (half + POLE_PAD)
             lines = [(ox + w, zw) for w in POLE_WIRE_X] + [(ox + POLE_CABLE_OFF, z0 + POLE_CABLE_Z)]
             for x, z in lines:
-                obs.append(_pole_wire("y", y0, y1, x, z, oy, wire, wire_k))
+                obs.append(_pole_wire("y", y0, y1, x, z, oy, wire))
         else:
             x0, x1 = ox, sign * (half + POLE_PAD)
             lines = [(oy + w, zw) for w in POLE_WIRE_X] + [(oy + POLE_CABLE_OFF, z0 + POLE_CABLE_Z)]
             for y, z in lines:
-                obs.append(_pole_wire("x", x0, x1, y, z, ox, wire, wire_k))
+                obs.append(_pole_wire("x", x0, x1, y, z, ox, wire))
     if slope:
         for ob in obs:
             apply_slope(ob, slope)
     return obs
 
 
-def _pole_cell(cname, name, exits, slope, variant, fence, wire_k=1.0):
+def _pole_cell(cname, name, exits, slope, variant, fence):
     """電柱 1 タイルの奥の絵と手前の絵。奥は柵の奥の辺（柵つきの版だけ）、手前は柵の手前の辺と柱・電線"""
     sides = fence_sides(name, variant) if fence else ""
     fmat = make_material(_M_FENCE, "fence")
@@ -644,7 +648,7 @@ def _pole_cell(cname, name, exits, slope, variant, fence, wire_k=1.0):
         for d in use:
             _fence_edge(d, sides, fmat, slope)
         if part == "se":
-            _pole_parts(exits, slope, variant, wire_k)
+            _pole_parts(exits, slope, variant)
         path = render_cell(f"{cname}_{part}")
         im = load_rgba8(path).copy()
         cut_alpha(im, FENCE_ALPHA)
@@ -716,23 +720,22 @@ def sidewalk_thin_wires(path):
     print(f"[sidewalk] {path}: 電線 {int(wire.sum())} 画素のうち {int(drop.sum())} を消した（1 画素の太さ）")
 
 
-def sidewalk_pole_sheet(sheet, variant, fence=True, label="P", style="road", thin_wire=False, wire_k=1.0):
+def sidewalk_pole_sheet(sheet, variant, fence=True, label="P", style="road", thin_wire=False):
     """電柱の way-object のシート（#120）。variant（back・front）は柱を寄せる側。fence が真ならその版の柵つき
     （ami_wall_sidewalk_<版>_pole）、偽なら電柱だけ（ami_sidewalk_pole_<版>）。並びは柵のシート（sidewalk_fence_sheet）と同じ。
     アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）。
-    thin_wire なら、書いたシートの電線を 1 画素の太さにする（sidewalk_thin_wires。既定は今までの絵。道路の電柱 roadpole.py はこのシートを通らない）。
-    wire_k は電線の太さの倍率（形を細くする。画素を削る後処理は大きい絵だと柱の上と線の束に白い点が並ぶので、256 はこちら。#895）"""
+    thin_wire なら、書いたシートの電線を 1 画素の太さにする（sidewalk_thin_wires。既定は今までの絵。道路の電柱 roadpole.py はこのシートを通らない）"""
     set_anchor(ROAD_CY)
     cells = {}
     for (r, c), (name, exits, slope) in _jobs().items():
-        back, front = _pole_cell(f"{sheet}_{name}", name, exits, slope, variant, fence, wire_k)
+        back, front = _pole_cell(f"{sheet}_{name}", name, exits, slope, variant, fence)
         if back:
             cells[(r, c)] = back
         if front:
             cells[(r + FENCE_FRONT_ROW, c)] = front
     clear_models()
     _build("ns", None, False, _M_PAVING, _SNOW, False)
-    _pole_parts("ns", None, variant, wire_k)
+    _pole_parts("ns", None, variant)
     cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
     cells[(0, 1)] = cells.get((FENCE_FRONT_ROW, 2))
     out = os.path.join(_s.SRC, sheet + ".png")
