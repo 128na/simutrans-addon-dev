@@ -81,8 +81,11 @@ class OilStainTest(unittest.TestCase):
             winter = A._finish(A.KINDS[kind](None), kind, None, True)
             for r in range(16):
                 with self.subTest(kind=kind, r=r):
-                    self.assertEqual(bool(colours(summer, r) & OIL), r in ENDS_AND_CORNERS)
+                    self.assertEqual(colours(summer, r) & OIL, OIL if r in ENDS_AND_CORNERS else set())  # 芯とにじみの両方
                     self.assertFalse(colours(winter, r) & OIL)  # 雪の絵には描かない
+
+    def test_sheet_cells_cover_every_connection(self):
+        self.assertEqual({A._mask_of(name) for name in A._CELLS.values()}, set(range(16)))
 
     def test_stain_does_not_paint_over_joints_or_lines(self):
         for kind in ("apron", "apron_line"):
@@ -108,6 +111,10 @@ class TileEdgeDistTest(unittest.TestCase):
         self.assertAlmostEqual(self.dist("shoulder", "back", E | W), 0.3)
         self.assertAlmostEqual(self.dist("shoulder", "front", E | W), 0.7)
 
+    def test_dead_end_and_t_junction_shoulder(self):
+        self.assertAlmostEqual(self.dist("shoulder", "back", N), 0.8)  # 南北の行き止まり: 東の辺
+        self.assertAlmostEqual(self.dist("shoulder", "back", N | E | W), 0.3)  # 東西が通る T 字: 南の辺
+
     def test_inner_corner_takes_the_nearer_of_two_edges(self):
         for kind in ("shoulder", "outer"):
             self.assertAlmostEqual(self.dist(kind, "back", N | E), 0.2)  # 南 0.3 と西 0.2 の近い方
@@ -122,6 +129,7 @@ class TileEdgeDistTest(unittest.TestCase):
         # 南北の滑走路の隅（北と東につながる）の誘導路の側は南の辺、東西の滑走路では西の辺
         self.assertAlmostEqual(self.dist("rw_shoulder", ("ns", "back"), N | E), 0.3)
         self.assertAlmostEqual(self.dist("rw_shoulder", ("ew", "back"), N | E), 0.2)
+        self.assertAlmostEqual(self.dist("rw_shoulder", ("ew", "back"), E | S), 0.2)
 
 
 class NearTest(unittest.TestCase):
@@ -132,6 +140,15 @@ class NearTest(unittest.TestCase):
         self.assertEqual(A._near(fn, 0, 0.515, 0.5, ("asphalt",), 0.03), 2)
         self.assertEqual(A._near(fn, 0, 0.525, 0.5, ("asphalt",), 0.03), 3)
         self.assertEqual(A._near(fn, 0, 0.54, 0.5, ("asphalt",), 0.03), 0)
+
+    def test_looks_in_all_four_directions(self):
+        sides = {"west": lambda u, v: u < 0.5, "east": lambda u, v: u >= 0.5, "north": lambda u, v: v < 0.5, "south": lambda u, v: v >= 0.5}
+        # 境から 0.008: 真っすぐの 1 段目（0.01）は届き、斜めの 1 段目（0.007）は届かない
+        at = {"west": (0.508, 0.3), "east": (0.492, 0.3), "north": (0.3, 0.508), "south": (0.3, 0.492)}
+        for name, paved in sides.items():
+            with self.subTest(side=name):
+                fn = lambda r, u, v: "asphalt" if paved(u, v) else "shoulder"
+                self.assertEqual(A._near(fn, 0, *at[name], ("asphalt",), 0.03), 1)
 
     def test_looks_diagonally(self):
         def fn(r, u, v):
@@ -152,14 +169,22 @@ class ShoulderFinishTest(unittest.TestCase):
     def test_dark_edge_beside_the_next_tile(self):
         # 南北の誘導路の back の路肩: 舗装に接する辺は東（u = 1）
         summer = self.fn("shoulder", "back", False)
-        self.assertEqual(summer(N | S, 0.99, 0.5), "edge_dark")
-        self.assertEqual(summer(N | S, 0.97, 0.5), "shoulder")
+        self.assertEqual(summer(N | S, 0.979, 0.5), "edge_dark")
+        self.assertEqual(summer(N | S, 0.977, 0.5), "shoulder")
+        self.assertEqual(self.fn("outer", "back", False)(N | S, 0.99, 0.5), "edge_dark")
 
-    def test_snow_blends_in_three_steps(self):
+    def test_snow_blends_toward_the_next_tile(self):
         winter = self.fn("shoulder", "back", True)
         got = [winter(N | S, u, 0.5) for u in (0.99, 0.97, 0.96, 0.90)]
         self.assertEqual(got, ["edge_dark", "slush2", "slush3", "shoulder"])
         self.assertFalse(colours(self.fn("shoulder", "back", False), N | S) & SLUSH)
+        self.assertEqual(self.fn("outer", "back", True)(N | S, 0.97, 0.5), "slush2")
+
+    def test_snow_blends_toward_pavement_in_the_same_tile(self):
+        winter = self.fn("rw_shoulder", ("ns", "back"), True)
+        edge = 1 - 9.3 / 26.4
+        got = [winter(N | S, edge - d, 0.5) for d in (0.01, 0.03, 0.04, 0.10)]
+        self.assertEqual(got, ["edge_dark", "slush2", "slush3", "shoulder"])
 
     def test_dark_edge_beside_pavement_in_the_same_tile(self):
         # 滑走路の路肩の升には滑走路の舗装（東の辺から 9.3/26.4 升）が入り、その外の縁に線が付く
