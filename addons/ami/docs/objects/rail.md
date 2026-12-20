@@ -178,7 +178,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 - 壁・架線・橋脚: 在来線と同じ way-object・way を重ねる
 - 設定: `blender/render.py` の「木まくらぎ軌道」（`WOOD_SLEEPER_RGB`・`_WOOD_SKIN`・`_WOOD_SNOW`）。雪の絵は、まくらぎを淡く出す。まくらぎの色は、在来線の砕石と見分けられるように狭軌の 30 の色より明るくした
 - まくらぎの色（精細化のラウンド 1、#922。2026-12-19、ユーザー「おすすめの組」）: 赤みを足した防腐木の色（0.17・0.075・0.045 〜 0.26・0.12・0.075）。明るい側の赤み（R − B）はレールの側面より大きいが、`slope_measure.py` の測りが狂わないことを確かめた（記録 [2026-12-19_ami-rail-variants-refine-round1](../../../../docs/records/2026-12-19_ami-rail-variants-refine-round1.md)）。1 本ずつのばらつき・雪の見え方は変えない
-- 確認画像: `docs/rail_wood_iss_cmp.png`（左から iss の木まくらぎ・AMI の木まくらぎ・AMI の在来線）、`docs/rail_wood_zoom.png`（同じ並びの拡大）、`docs/rail_wood_sample.png`、`docs/rail_wood_crossing.png`、`docs/rail_wood_menu.png`（鉄道のメニュー。緑の 120 が木まくらぎの 11 個: 1 段目に通常と基盤 4 版、3 段目に高架 4 版、5 段目に橋、6 段目にトンネル）
+- 確認画像: `docs/rail_wood_iss_cmp.png`（左から iss の木まくらぎ・AMI の木まくらぎ・AMI の在来線）、`docs/rail_wood_zoom.png`（同じ並びの拡大）、`docs/rail_wood_sample.png`、`docs/rail_wood_crossing.png`、`docs/rail_wood_menu.png`（鉄道のメニュー。緑の 120 が木まくらぎの 11 個: 1 段目に通常と基盤 4 版、3 段目に高架 4 版、5 段目に橋、6 段目にトンネル）。行き止まりの道床を在来線と同じ所で止めた前後は `docs/927_ingame/wood_bed_end.png`（基盤）・`wood_bed_end_elevated.png`（高架）（#927）
 
 ## 壁の敷き方（在来線、#16）
 
