@@ -16,7 +16,9 @@
 |---|---|---|---|
 | 旧の線路（在来線・直結・ラダー・スラブの通常・基盤・高架・橋・トンネル） | 44 | 引き継ぐ | 上の設定の写し、シートの画素の比べ、描き直し |
 | 旧の壁・架線つきの壁 | 10 | 引き継ぐ | `TRACK_WALL_SKIN` を新と旧の両方に渡す、同上 |
-| 旧の橋脚（1 本柱・高架用・門型） | 3 | 引き継ぐ | `TRACK_PIER_SKIN`・`TRACK_GATE_SKIN` を同じ関数で使う、同上 |
+| 旧の橋脚（1 本柱・高架用・門型） | 3 | 引き継ぐ | 1 本柱は `TRACK_PIER_SKIN`、高架用は `_BRIDGE_PIER_SKIN`、門型は `TRACK_GATE_SKIN` を新と同じ関数で使う、同上 |
+
+57 個の dat の名前は [#860 の記録の付録](2026-12-19_ami-refine-inventory.md)の「旧描画位置」の 4 行。
 
 [精細化の表](../reference/refine-picks.md)の線路・壁・橋脚の行との対応:
 
@@ -29,11 +31,12 @@
 | スラブ軌道のラウンド | 当てはまらない（本番に入れていない。新も旧も同じ） | — |
 | 線路の種類違い（直結・ラダー。#922） | 届く（木まくらぎ・FFU には旧が無い） | 同じ設定の写し |
 | 道路・路面軌道・路面表示・踏切・盛土・空港など | 当てはまらない（旧に無い物） | — |
+| トンネルの内壁（#933） | 線路の旧の版がある（57 個の外）。旧も同じ繰り返しで描く | `TUNNEL_WALL_KINDS` の繰り返し |
 
 ### 今のシートは今のコードで描いた物
 
 - 旧のシート 61 枚（トンネルの内壁 4 枚を含む）のうち 58 枚は、対応する新のシートと同じコミットで最後に更新されている。残る 3 枚（`ami_rail_ballast_old_tunnel`・`ami_rail_slab_old_tunnel`・`ami_wall_rail_old_twin_catenary_front`）は、旧だけの直し（#650）か、作った後に新と別のコミット（#26）のままの物。
-- 旧の 11 枚（線路・基盤・高架・橋・トンネル・壁・架線つきの壁・橋脚 3 種）を描き直した。違いは `ami_wall_rail_old_single.png` のアイコンとカーソルの 2 セルだけだった（`icons.py` を流していないための差）。
+- 旧の 11 対象（線路・基盤・高架・橋・トンネル・壁・架線つきの壁・橋脚 3 種）を描き直した（基盤の `single` の対象は壁のシートも書く）。違いは `ami_wall_rail_old_single.png` のアイコンとカーソルの 2 セルだけだった（`icons.py` を流していないための差）。
 
 ### 新旧のシートの比べ
 
@@ -43,11 +46,11 @@
 
 | 差 | 画像 |
 |---|---|
-| 線路の壁の左右の隅の縦の線が、新より最大 10px ほど下まで出る（`center` 以外の版と twin の架線つき） | [`sheet_wall_single_4.10_x8.png`](2026-12-20_ami-old-position-inherit-screens/sheet_wall_single_4.10_x8.png)（左が新・右が旧） |
+| 線路の壁の左右の隅の縦の線が、新より最大 10px ほど下まで出る（`center` 以外の版と twin の架線つき） | [`sheet_wall_single_3.6_x8.png`](2026-12-20_ami-old-position-inherit-screens/sheet_wall_single_3.6_x8.png)（T 字のセル 3.6 の右の隅。左が新・右が旧） |
 | 門型の橋脚の坂の版で、上の梁が新より 1〜2px 細い | [`sheet_pier_gate_1.7_x8.png`](2026-12-20_ami-old-position-inherit-screens/sheet_pier_gate_1.7_x8.png) |
 | 急な坂（セル 1.7・1.8・5.5・5.7）で、旧のレールが新より薄い | [`sheet_ballast_5.7_x8.png`](2026-12-20_ami-old-position-inherit-screens/sheet_ballast_5.7_x8.png) |
 
-壁の隅の差があるセルの数（旧の列 x=80・81・174・175 の下端が新より 5px 以上下のセル）: `back`・`back_catenary` 15、`front`・`front_catenary` 4、`single`・`single_catenary` 19、`twin_catenary_back` 9、`twin_catenary_front` 3、`center`・`center_catenary` 0。通常の壁の dat がこのうちゲームで使うのは、T 字・十字の 4 セル（3.6・3.7・3.9・7.5）。
+壁の隅の差があるセルの数（旧の列 x=80・81・174・175 の下端が新より 5px 以上下のセル）: `back`・`back_catenary` 15、`front`・`front_catenary` 4、`single`・`single_catenary` 19、`twin_catenary_back` 9、`twin_catenary_front` 3、`center`・`center_catenary` 0。このうち通常の壁の dat が使うのは T 字・十字の 4 セル（3.6・3.7・3.9・7.5）。0.11・0.12・1.10〜1.13・4.10 は、架線つきの壁の分岐の追加画像の提供用（`ex_donors.dat`）だけが指す。2.11・2.12・2.14・3.11・3.12・3.14・6.10・7.10 は、どの dat も指さない。
 
 ### 壁の隅の差はゲームの等倍では気付かない
 
