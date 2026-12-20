@@ -52,7 +52,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。#663） |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370） |
 | 操車場 | `ami_rail_yard`（#115） |
-| プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP の斜め・坂にも建つ 112 配置。[「プラットホームの作り」](docs/objects/platform.md)） |
+| プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |
 
 運河（`ami_canal`・`ami_canal_scenic`・`ami_canal_depot`）と水路の踏切（`ami_crossing_<線路|道路>_canal`）は配らない（#680。[ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md)）。名前と定義・描く道具は、pak256 が使うので残す（`catalog.NOT_DISTRIBUTED`）。
@@ -150,7 +150,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 ## 対象
 
-- Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）
+- Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）。例外として、線路のプラットホーム `ami_rail_platform` は OTRP 専用で、本家では駅のメニューに出ない（2026-12-20、ユーザーの決定。#908）
 - 画像は 256px セル（`pak256` で切り出し、ゲームは pak128）
 
 ## 遊ぶ人向けの敷き方

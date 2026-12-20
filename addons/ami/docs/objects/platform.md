@@ -6,7 +6,7 @@
 
 - 名前は `ami_rail_platform` 1 つ（`blender/catalog.py` の `RAIL_PLATFORM`）。building の `type=stop`、`waytype=track`、`dims=1,1,112`。乗客と郵便を扱う駅の建物で、線路の上に建てると駅になる。名前の頭 `ami_rail_` で `ami_rail.pak` に入る
 - 見た目は屋根なしの低いホーム（2026-12-19、ユーザーの決定。記録の案 A）。上面に舗装、線路の側の縁から少し内に黄色の線（点字ブロックの代わり）。隣に駅の建物が無い端は、線路に直角に切ってスロープで地面へ下ろす
-- OTRP の斜め・坂に建つ駅の建物の機能（本体の決まりは [way-addon.md](../../../../docs/reference/way-addon.md) の 5 章の「斜め・坂に建つ停留所」）を全部使う 112 配置。平地・斜め（閉じた斜めを含む）・一段の坂・二段の坂に建つ。本家（125.0.1）での読み込みは見ていない
+- OTRP の斜め・坂に建つ駅の建物の機能（本体の決まりは [way-addon.md](../../../../docs/reference/way-addon.md) の 5 章の「斜め・坂に建つ停留所」）を全部使う 112 配置。平地・斜め（閉じた斜めを含む）・一段の坂・二段の坂に建つ。OTRP 専用（2026-12-20、ユーザーの決定。#908）。本家 125.0.1 は起動はできるが、駅のメニューに出ない（2026-12-20、ユーザーが起動して確かめた）。原因は、本家の `src/simutrans/descriptor/reader/building_reader.cc` の `building_reader_t::register_obj` が駅の配置の数を 1・2・4・8・16 だけ認め、112 を 16 に切り詰めるため（詳しくは [way-addon.md](../../../../docs/reference/way-addon.md) の 5 章の「斜め・坂に建つ停留所」）
 - 手本は pak128 の乗客のホーム `train_platform_early`（`../refs/pak128/infrastructure/rail_stations/SNFOSstations.dat`。16 配置で斜め・坂には建たない）と、JP の 112 配置の駅（`../refs/pak128-jp-historical-addons`。CC0。上屋つきの建物で、作りの参考に配置の表と斜めの幾何だけを読んだ）。どちらの絵も dat も使っていない。形は AMI の描き下ろし（CC BY 4.0）
 
 ## 寸法
