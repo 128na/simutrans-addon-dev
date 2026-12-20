@@ -1044,7 +1044,7 @@ def trim_end_walls(kept, paths, k, move, wu=None, ww=None, zr=(-2, 2)):
 
 
 def drop_wall_stubs(kept, shortest):
-    """側壁（wallL・wallR）の、水平の長さが shortest より短い切れを消す。分岐・十字で相手の経路の通り道を抜いた残りは、タイルの辺まで
+    """側壁（wallL・wallR）の、x・y 方向の幅がどちらも shortest より小さい切れを消す。分岐・十字で相手の経路の通り道を抜いた残りは、タイルの辺まで
     0.4 ほどしか無く、隣の直線の壁の端に重なって暗い欠片に見える（角をつなぐ壁は長く、残る）。AMI の旧描画位置の壁（#1006）。
     新描画位置は基準面を手前へ動かすぶん、この欠片が辺で切り落とされて目立たないので指定しない"""
     for ob in kept:

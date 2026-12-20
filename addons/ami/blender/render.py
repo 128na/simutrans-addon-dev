@@ -596,7 +596,7 @@ for _w, _wold in _WALL_TRACKS:
     for _v in BASE_VARIANTS:
         _base = R.TRACK_PROFILES[_p(_w.base(_v))]
         if _wold:
-            _base["wall_stubs_min"] = _OLD_WALL_STUBS_MIN  # 線路の壁だけ（トンネルの内壁は変えない）。下の架線つきの壁にも写る
+            _base["wall_stubs_min"] = _OLD_WALL_STUBS_MIN  # 線路の壁だけ（トンネルの内壁は変えない）。下の架線つきの壁にも写る（高架・橋にも写るが壁を描かない）
         R.TRACK_PROFILES[f"{_p(_w.base(_v))}_catenary"] = dict(
             _base, sheet=f"{_w.base(_v)}_cat", wall_sheet=catalog.wall_rail(_v, _wold) + "_catenary",
             groups=_base["groups"] + ("catenary", "catenary_support"), snow=False, wall_only=True, rise=R.CAT_RISE,
