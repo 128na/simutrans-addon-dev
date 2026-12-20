@@ -66,14 +66,14 @@ python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_
 
 精細化のラウンド（スキル [refine-rounds](../.claude/skills/refine-rounds/SKILL.md)）で、観点ごとの案をユーザーに選んでもらう画面を作る（[#887](https://github.com/128na/simutrans-addon-dev/issues/887)）。AMI に限らず使える。Pillow が要る。Blender は使わない。画像は HTML に埋め込み、外の URL は読まないので、出力の 1 ファイルをブラウザで開くか `SendUserFile` で送る。
 
-リポジトリの直下で流す（入力と出力は `work/` などの git 管理外に置く）:
+リポジトリの直下で流す（入力と出力は `addons/ami/work/` のような git 管理外に置く。直下の `work/` は無視されない）:
 
 ```powershell
-python -X utf8 tools/pick_sheet.py work\pick.json work\pick.html
+python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pick.html
 ```
 
 - 行 = 観点、列 = 土台と案。セルを押すと選び、もう一度押すと外れる。上の 1 行が選んだ組で、「写す」か、欄を選んで写す
-- 画像は、画面の 1 画素の整数倍に最近傍で拡大する（Windows の表示の拡大率が 125% などでも歪まない）。倍率は入力の `scale`（画面の画素で何倍か。既定 4）と、画面の「拡大」で変える
+- 画像は、画面の 1 画素の整数倍に最近傍で拡大する（Windows の表示の拡大率が 125% などでも歪まない）。倍率は入力の `scale`（画面の画素で何倍か。1 以上の整数。既定 4）と、画面の「拡大」で変える
 
 ### 答えの形
 
@@ -109,7 +109,7 @@ python -X utf8 tools/pick_sheet.py work\pick.json work\pick.html
 - `axes`: 画面で切り替える見本の種類（気候・向き・ゲームの画面とシートのセルなど）。何本でもよく、無くてもよい。値に `background`（透過の所の色）と `scale` を付けると、その値を選んでいる間だけ効く（複数の軸が指定したら、後の軸が勝つ）
 - 画像（`base`・`images`）: パスか `{"path": …, "crop": [x, y, 幅, 高さ]}` を 1 つ書くと、全部の種類で同じ絵になる。種類ごとに変えるときは、軸の値の id を軸の順に `/` でつないだキー（`temperate/ns`）で並べる。欠けた組は「この種類の絵なし」と出て、件数を端末に出す
 - `transparent`: この色の画素を透過にする（シートの透過色）
-- `recommend`: おすすめの案の id（土台なら `0`）。画面に印が付き、「おすすめで埋める」で選べる
+- `recommend`: おすすめの案の id（土台なら `0`）。画面に印が付き、「残りをおすすめで埋める」で、まだ選んでいない観点だけを選べる（対象選びでは、おすすめの候補に印が足される）
 - 対象選びは `"mode": "select"` にし、`aspects` の代わりに `candidates` を書く。`tree`（意味の木。そのまま出す）と `notes`（前置き）も付けられる
 
 ```json
@@ -123,7 +123,7 @@ python -X utf8 tools/pick_sheet.py work\pick.json work\pick.html
 
 ### 大きいとき（分割）
 
-画像は縮めない（画素が変わると見比べられない）。出力が `--max-mb`（既定 8 MiB。開けなくなる大きさを測った値ではない）を超えるときは、観点（対象選びは候補）の単位で `出力-1.html`・`出力-2.html`…に分ける。各ファイルで得た行を `,` でつないで答える。1 つの観点だけで超えるときは止まるので、`crop` で小さく切り出すか `--max-mb` を上げる。分けたときは、前の回の同じ名前のファイルが残っていないかに気を付ける（書いたファイルは端末に出る）。
+画像は縮めない（画素が変わると見比べられない）。出力が `--max-mb`（既定 8 MiB。開けなくなる大きさを測った値ではない）を超えるときは、観点（対象選びは候補）の単位で `出力-1.html`・`出力-2.html`…に分ける。各ファイルで得た行を `,` でつないで答える（空の行は飛ばす。読む側は空の要素を無視する）。1 つの観点だけで超えるときは止まるので、`crop` で小さく切り出すか `--max-mb` を上げる。分けたときは、前の回の同じ名前のファイルが残っていないかに気を付ける（書いたファイルは端末に出る）。
 
 テストは `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"`（Pillow が無いと、この道具のテストは飛ぶ）。
 

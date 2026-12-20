@@ -1,5 +1,6 @@
-"""tools/pick_sheet.py のテスト。Pillow が無い環境（md-links の CI）では飛ばす。"""
+"""tools/pick_sheet.py のテスト。Pillow が無い環境では飛ばす（CI の md-links は入れる）。"""
 import base64
+import contextlib
 import io
 import json
 import re
@@ -87,6 +88,49 @@ class PickSheetTest(unittest.TestCase):
         page = self.build(self.data(notes="</script><b>"))[0]
         self.assertEqual(page.count("</script>"), 1)
         self.assertEqual(payload(page)["notes"], "</script><b>")
+
+    def test_two_axes_and_scale(self):
+        im = Image.new("RGB", (4, 2), (1, 1, 1))
+        im.save(self.root / "b.png")
+        axes = [{"id": "season", "label": "気候", "values": [{"id": "t", "label": "温暖"}, {"id": "s", "label": "雪", "scale": 2}]},
+                {"id": "dir", "label": "向き", "values": [{"id": "ns", "label": "南北"}]}]
+        data = self.data(axes=axes, scale=3)
+        data["aspects"][0]["base"] = {"t/ns": {"path": "a.png", "crop": [0, 0, 3, 1]}, "s/ns": "b.png"}
+        d = payload(self.build(data)[0])
+        base = d["items"][0]["options"][0]["images"]
+        self.assertNotEqual(base["t/ns"], base["s/ns"])
+        self.assertEqual((d["images"][base["t/ns"]]["w"], d["images"][base["t/ns"]]["h"]), (3, 1))
+        self.assertEqual((d["scale"], d["axes"][0]["values"][1]["scale"], d["items"][0]["recommend"]), (3, 2, "1"))
+
+    def test_more_bad_input(self):
+        axis = {"id": "a", "label": "A", "values": [{"id": "x", "label": "X"}]}
+        aspect = self.data()["aspects"][0]
+        for extra in (
+            {"scale": 0},
+            {"scale": 2.5},
+            {"axes": [dict(axis, values=[])]},
+            {"axes": [dict(axis, values=[{"id": "a/b", "label": "X"}])]},
+            {"aspects": []},
+            {"aspects": [aspect, aspect]},
+            {"aspects": [dict(aspect, id="a b")]},
+            {"aspects": [dict(aspect, id="a=b")]},
+            {"aspects": [dict(aspect, options=[{"id": "0", "images": "a.png"}], recommend=None)]},
+            {"aspects": [dict(aspect, base={"path": "a.png", "crop": [0, 1, 1, 2]})]},
+        ):
+            with self.subTest(extra=extra), self.assertRaises(pick_sheet.InputError):
+                self.build(self.data(**extra))
+
+    def test_main_split_and_exit_code(self):
+        data = self.data()
+        data["aspects"].append(dict(data["aspects"][0], id="屋根"))
+        src = self.root / "in.json"
+        src.write_text(json.dumps(data), encoding="utf-8-sig")
+        one = len(self.build(data)[0].encode("utf-8"))
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(pick_sheet.main([str(src), str(self.root / "o.html"), "--max-mb", str((one - 1) / 2 ** 20)]), 0)
+            src.write_text("[]", encoding="utf-8")
+            self.assertEqual(pick_sheet.main([str(src), str(self.root / "p.html")]), 2)
+        self.assertEqual(sorted(p.name for p in self.root.glob("*.html")), ["o-1.html", "o-2.html"])
 
     def test_select(self):
         data = {"mode": "select", "candidates": [{"id": "1", "label": "a", "excluded": "理由"}]}

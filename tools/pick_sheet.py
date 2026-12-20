@@ -34,6 +34,11 @@ def unique(ids, what):
         raise InputError(f"{what} の id が重なっている: {ids}")
 
 
+def check_scale(value, what):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise InputError(f"{what} の scale は 1 以上の整数にする: {value!r}")
+
+
 def parse_color(text):
     m = re.fullmatch(r"#([0-9a-fA-F]{6})", text or "")
     if not m:
@@ -71,11 +76,19 @@ class Loader:
         self.key_color = parse_color(data["transparent"]) if data.get("transparent") else None
         self.axes = data.get("axes", [])
         unique([check_id(a["id"], "axes") for a in self.axes], "axes")
+        check_scale(data.get("scale", DEFAULT_SCALE), "全体")
         keys = [""]
         for axis in self.axes:
+            if not axis.get("label") or not axis.get("values"):
+                raise InputError(f"axes {axis['id']} には label と 1 つ以上の values が要る")
+            for v in axis["values"]:
+                if not v.get("label"):
+                    raise InputError(f"axes {axis['id']} の値には label が要る: {v!r}")
+                if "scale" in v:
+                    check_scale(v["scale"], f"axes {axis['id']} の値 {v['id']}")
             values = [check_id(v["id"], f"axes {axis['id']}") for v in axis["values"]]
-            if any("/" in v for v in values):
-                raise InputError(f"axes の値の id に「/」は使えない: {values}")
+            if any("/" in v or v == "path" for v in values):
+                raise InputError(f"axes の値の id に「/」と「path」は使えない: {values}")
             unique(values, f"axes {axis['id']}")
             keys = [f"{k}/{v}" if k else v for k in keys for v in values]
         self.keys = keys
@@ -159,7 +172,7 @@ def render(data, items, part, parts):
     payload = {
         "title": data.get("title", "部品ごとに選ぶ"), "mode": data.get("mode", "pick"),
         "notes": data.get("notes", ""), "tree": data.get("tree", ""),
-        "scale": int(data.get("scale", DEFAULT_SCALE)), "background": data.get("background", "#808080"),
+        "scale": data.get("scale", DEFAULT_SCALE), "background": data.get("background", "#808080"),
         "axes": data.get("axes", []), "items": packed, "images": images, "part": part, "parts": parts,
     }
     # </script> で閉じないように「<」を逃がす
@@ -170,10 +183,16 @@ def render(data, items, part, parts):
 
 def build(data, root, max_bytes):
     """HTML の一覧を返す。max_bytes を超えるときは、行の単位で分ける。"""
+    if not isinstance(data, dict):
+        raise InputError("入力の一番外はオブジェクト（{…}）にする")
+    if not isinstance(data.get("title", ""), str):
+        raise InputError("title は文字列にする")
     if data.get("mode", "pick") not in ("pick", "select"):
         raise InputError(f"mode は pick か select: {data.get('mode')!r}")
     loader = Loader(data, root)
     items = load_items(data, loader)
+    if not items:
+        raise InputError("aspects（select は candidates）が 1 つも無い")
     if loader.missing:
         print(f"[pick_sheet] 種類ごとの画像の欠け: {loader.missing}（画面では「この種類の絵なし」）")
 
@@ -197,9 +216,9 @@ def main(argv=None):
     ap.add_argument("--max-mb", type=float, default=DEFAULT_MAX_MB, help="1 ファイルの上限（MiB）。超えたら分ける")
     args = ap.parse_args(argv)
     try:
-        data = json.loads(args.input.read_text(encoding="utf-8"))
+        data = json.loads(args.input.read_text(encoding="utf-8-sig"))
         pages = build(data, args.input.resolve().parent, int(args.max_mb * 1024 * 1024))
-    except (InputError, KeyError, ValueError, OSError) as e:
+    except (InputError, KeyError, TypeError, AttributeError, ValueError, OSError) as e:
         what = f"入力にキー {e} が無い" if isinstance(e, KeyError) else str(e)
         print(f"[pick_sheet] {what}", file=sys.stderr)
         return 2
@@ -224,7 +243,7 @@ h1 { font-size: 18px; margin: 0 0 8px; }
 p.notes, pre { white-space: pre-wrap; color: #ccc; }
 pre { background: #2a2a2a; padding: 8px; overflow: auto; }
 .bar { position: sticky; top: 0; z-index: 2; background: #1e1e1e; padding: 6px 0; border-bottom: 1px solid #555; }
-.bar label { margin-right: 12px; font-size: 13px; }
+.bar label, .bar .axis { margin-right: 12px; font-size: 13px; }
 button, select { font: inherit; background: #333; color: #eee; border: 1px solid #777; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
 button.on { background: #2b6cb0; border-color: #90cdf4; }
 .out { display: flex; gap: 8px; margin-top: 6px; }
@@ -385,7 +404,7 @@ function buildSelect(table) {
 function buildControls() {
   const controls = document.getElementById("controls");
   DATA.axes.forEach((axis, i) => {
-    const group = el("label", {}, axis.label + ": ");
+    const group = el("span", {className: "axis"}, axis.label + ": ");
     for (const v of axis.values) {
       const b = el("button", {type: "button", textContent: v.label, className: v.id === view[i] ? "on" : ""});
       b.onclick = () => {
@@ -401,11 +420,11 @@ function buildControls() {
   for (const n of [1, 2, 3, 4, 6, 8, 10]) zoom.append(el("option", {value: n, textContent: "×" + n}));
   zoom.onchange = () => { scale = Number(zoom.value); redraw(); };
   controls.append(el("label", {}, "拡大: ", zoom));
-  const all = el("button", {type: "button", textContent: "おすすめで埋める"});
+  const all = el("button", {type: "button", textContent: "残りをおすすめで埋める"});
   all.onclick = () => {
     for (const i of DATA.items) {
       if (select) { if (i.recommend) checked.add(i.id); }
-      else if (i.recommend !== null) picked[i.id] = i.recommend;
+      else if (i.recommend !== null && picked[i.id] === undefined) picked[i.id] = i.recommend;
     }
     output();
   };
