@@ -295,7 +295,7 @@ AIRPORT_SHOULDER_SIDES = ("back", "front")
 AIRPORT_SHOULDERS = {f"{PREFIX}taxiway_shoulder_{_s}": _s for _s in AIRPORT_SHOULDER_SIDES}
 # 曲がりの外側の路肩の端（pak256 #613）: 曲がりの升の外側の脇の 2 升に 1 升ずつ引き、外側の弧に路肩をつなぐ
 AIRPORT_OUTERS = {f"{PREFIX}taxiway_shoulder_outer_{_s}": _s for _s in AIRPORT_SHOULDER_SIDES}
-# エプロン 2 種（#829）: コンクリートの舗装（升いっぱい）と、誘導線付き（舗装に誘導路と同じ黄色の線）。つながり方にかかわらず同じ舗装
+# エプロン 2 種（#829）: コンクリートの舗装（升いっぱい）と、誘導線付き（舗装に誘導路と同じ黄色の線）。舗装はつながり方にかかわらず同じ。夏の絵は角と端の升に油の染み
 AIRPORT_APRON = f"{PREFIX}apron"
 AIRPORT_APRON_LINE = f"{PREFIX}apron_line"
 # 大型の滑走路と滑走路の路肩 4 種（#830）: 滑走路は system_type=1（中央の升）。路肩は向き違いの 4 物（東西の滑走路の北・南、南北の滑走路の西・東）で、
