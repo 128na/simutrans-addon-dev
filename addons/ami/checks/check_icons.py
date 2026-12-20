@@ -88,9 +88,6 @@ BG_BORROW = {
 HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316。
 # 組は dat の waytype なので、道路と高速道路（どちらも road）は比べない
 SATURATION_MIN = 60  # 色相を見る画素の、RGB の最大と最小の差の下限（文字の白・影・絵の灰色を除く）
-# 上の下限に届く画素が縁に 1 つも無いときだけ使う下限。絵が地をほぼ覆い、隅に残る地の画素が絵の灰色と混ざって薄くなる物がある
-# （256 の盛土の手前の版。左上の隅の差が 52。128 は 106。色相はどちらも 45 度前後。#941）
-SATURATION_MIN_COVERED = SATURATION_MIN // 2
 
 
 def pixel(rows, x, y):
@@ -98,10 +95,10 @@ def pixel(rows, x, y):
     return tuple(rows[y][i:i + 3])
 
 
-def hue(rgb, saturation_min=SATURATION_MIN):
+def hue(rgb):
     r, g, b = rgb
     mx, mn = max(rgb), min(rgb)
-    if mx - mn < saturation_min:
+    if mx - mn < SATURATION_MIN:
         return None
     d = mx - mn
     if mx == r:
@@ -116,14 +113,12 @@ def hue(rgb, saturation_min=SATURATION_MIN):
 def background_hue(rows, r, c):
     """アイコン（セルの左上 32px）の背景の色相。背景は左上から右下へのグラデーションなので、上の行と左の列（下の端より上）の、
     彩りのある画素の色相を 10 度ごとに数え、一番多い所の平均を取る（角に絵や字がかぶる物がある）。
-    上と左に色が無ければ、下の行と右の列を見る（絵が地をほぼ覆う、スラブの高架の center。#549）。
-    どちらにも色が無ければ、下限を下げて同じ順に見直す（SATURATION_MIN_COVERED。#941）"""
+    上と左に色が無ければ、下の行と右の列を見る（絵が地をほぼ覆う、スラブの高架の center。#549）。"""
     x0, y0 = c * CELL, r * CELL
     top_left = [(x0 + x, y0) for x in range(ICON)] + [(x0, y0 + y) for y in range(1, ICON - 7)]
     bottom_right = [(x0 + x, y0 + ICON - 1) for x in range(ICON)] + [(x0 + ICON - 1, y0 + y) for y in range(ICON - 1)]
-    for pts, low in ((top_left, SATURATION_MIN), (bottom_right, SATURATION_MIN),
-                     (top_left, SATURATION_MIN_COVERED), (bottom_right, SATURATION_MIN_COVERED)):
-        hs = [h for h in (hue(pixel(rows, x, y), low) for x, y in pts) if h is not None]
+    for pts in (top_left, bottom_right):
+        hs = [h for h in (hue(pixel(rows, x, y)) for x, y in pts) if h is not None]
         if hs:
             break
     if not hs:
