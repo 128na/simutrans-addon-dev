@@ -268,6 +268,73 @@ class CellTest(unittest.TestCase):
                 combine.build_pick(leaves, os.path.join(d, "pick"), os.path.join(d, "base"), lambda v, c: os.path.join(d, "base"), "t", 4)
             self.assertIn("土台と同じ絵: a の案 1", out.getvalue())
 
+    def _sheets(self, d, **folders):
+        """folders = {置き場: {シート: {(x0, y0, x1, y1): 値}}}。4x4 のセル 1 つのシートを作る。"""
+        for folder, sheets in folders.items():
+            os.makedirs(os.path.join(d, folder))
+            for name, boxes in sheets.items():
+                sheet = Image.new("RGB", (4, 4), (0xE7, 0xFF, 0xFF))
+                for box, v in boxes.items():
+                    sheet.paste((v, v, v), box)
+                sheet.save(os.path.join(d, folder, name + ".png"))
+
+    def test_stack_puts_all_of_a_layer_before_the_next(self):
+        with tempfile.TemporaryDirectory() as d:
+            self._sheets(d, base={"back": {(0, 0, 4, 4): 10}, "front": {(0, 0, 2, 4): 20}})
+            tiles = ((0, 0), (2, 0))   # 隣のタイルは右に 2px
+            group = ({"stack": (tuple(("back", 0, 0, *t) for t in tiles), tuple(("front", 0, 0, *t) for t in tiles))},)
+            strip = combine.cell_strip(lambda s: os.path.join(d, "base"), group, 4)
+            self.assertEqual(strip.size, (6, 4))
+            # 手前は 2 枚とも奥の上: 左のタイルの手前（x 0-1）も、右のタイルの手前（x 2-3）も、右のタイルの奥（x 2-5）に隠れない
+            self.assertEqual([strip.getpixel((x, 0))[0] for x in range(6)], [20, 20, 20, 20, 10, 10])
+            # 並べる: セルと組を混ぜる。透過色は透ける
+            strip = combine.cell_strip(lambda s: os.path.join(d, "base"), (("back", 0, 0), {"stack": ((("front", 0, 0, 0, -1),),)}), 4)
+            self.assertEqual(strip.size, (8, 4))
+            self.assertEqual((strip.getpixel((0, 0))[3], strip.getpixel((4, 0))[0], strip.getpixel((7, 0))[3]), (255, 20, 0))
+
+    def test_stack_uses_the_base_for_sheets_the_case_does_not_draw(self):
+        with tempfile.TemporaryDirectory() as d:
+            self._sheets(d, base={"under": {(0, 0, 4, 4): 10}, "top": {(0, 0, 1, 1): 20}}, case={"top": {(1, 0, 2, 1): 30}})
+            group = ({"stack": ((("under", 0, 0),), (("top", 0, 0),))},)
+            leaves = {"a": {"label": "A", "cells": group, "cases": {"1": ("一", {"x": 1})}}}
+            out = os.path.join(d, "pick")
+            combine.build_pick(leaves, out, os.path.join(d, "base"), lambda v, c: os.path.join(d, "case"), "t", 4, {"a": ["top"]})
+            im = Image.open(os.path.join(out, "a_1.png"))
+            self.assertEqual((im.getpixel((0, 0))[0], im.getpixel((1, 0))[0]), (10, 30))
+            with self.assertRaisesRegex(L.LeavesError, "cells のシートが無い"):   # 描いた対象に無いのは黙って土台にしない
+                combine.build_pick(leaves, out, os.path.join(d, "base"), lambda v, c: os.path.join(d, "case"), "t", 4, {"a": ["top", "under"]})
+
+    def test_compare_of_a_stack_takes_missing_sheets_from_the_base(self):
+        with tempfile.TemporaryDirectory() as d:
+            self._sheets(d, base={"under": {(0, 0, 4, 4): 10}, "top": {(0, 0, 1, 1): 20}},
+                         single={"top": {(1, 0, 2, 1): 30}}, combined={"top": {(2, 0, 3, 1): 40}})
+            leaves = {"a": {"label": "A", "cells": ({"stack": ((("under", 0, 0),), (("top", 0, 0),))},), "cases": {"1": ("一", {"x": 1})}}}
+            with contextlib.redirect_stdout(io.StringIO()):
+                path, = combine.build_compare(leaves, {"a": "1"}, os.path.join(d, "out"), os.path.join(d, "base"),
+                                              lambda v, c: os.path.join(d, "single"), os.path.join(d, "combined"), 4, 1, {"a": ["top"]})
+            im = Image.open(path)
+            width = (im.width - 16) // 3
+            for i, x in enumerate((0, 1, 2)):   # 土台・単独・組の欄で、上の層の点の位置が違い、下の層は土台から来る
+                self.assertEqual(im.getpixel((i * (width + 8) + x, 28))[0], (20, 30, 40)[i], i)
+                self.assertEqual(im.getpixel((i * (width + 8) + 3, 31))[0], 10, i)
+
+    def test_stack_empty_cell_stops_only_when_strict_or_all_empty(self):
+        with tempfile.TemporaryDirectory() as d:
+            self._sheets(d, base={"full": {(0, 0, 4, 4): 10}, "none": {}})
+            find = lambda s: os.path.join(d, "base")  # noqa: E731
+            group = ({"stack": ((("full", 0, 0),), (("none", 0, 0),))},)
+            with self.assertRaisesRegex(L.LeavesError, "空のセル"):
+                combine.cell_strip(find, group, 4)
+            self.assertEqual(combine.cell_strip(find, group, 4, strict=False).getpixel((0, 0))[0], 10)
+            with self.assertRaisesRegex(L.LeavesError, "全部空"):
+                combine.cell_strip(find, ({"stack": ((("none", 0, 0),),)},), 4, strict=False)
+
+    def test_broken_stack_is_refused(self):
+        for item in ({"stack": ()}, {"stack": ((),)}, {"stack": (("s", 0, 0),)}, {"stack": ((("s", 0, 0, 1),),)},
+                     {"stack": ((("s", 0, 0),),), "x": 1}):
+            with self.assertRaisesRegex(L.LeavesError, "一覧にする", msg=item):
+                L.cells({"cells": (item,)})
+
     def test_empty_cell_stops(self):
         with tempfile.TemporaryDirectory() as d:
             Image.new("RGB", (4, 4), (0xE7, 0xFF, 0xFF)).save(os.path.join(d, "s.png"))

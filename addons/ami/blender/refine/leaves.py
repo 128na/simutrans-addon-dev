@@ -9,10 +9,24 @@ round_<系統>.py に書くのは、ROUND（ラウンドの番号。文字列）
             "targets": ("ami_rail_slab",),           # 描く対象の glob。省くと系統の全部。効く対象は全部入れる
             "cells": (("ami_rail_slab", 0, 0),),     # 選ぶ画面に出すセル（シート, 行, 列）。横に並べる。
                                                      # 雪も出すなら {"temperate": (…), "snow": (…)}
+                                                     # 重ねて 1 枚にするなら、セルの代わりに {"stack": (層, …)}（下の説明）
             "recommend": "1", "why": "…",            # 省ける
             "cases": {"1": ("暗い帯", {…土台との差分…})},   # 案の id は 0 以外
         },
     }
+
+奥の絵と手前の絵のように重ねて見る物は、cells の要素を {"stack": (層, …)} にする。層は (シート, 行, 列) か
+(シート, 行, 列, dx, dy) の一覧で、(dx, dy) はシートの画素でのずれ（省くと 0, 0）。下の層から順に、層の中の全部の
+セルを置いてから次の層を重ねる。層の中も書いた順に重ねるので、後ろ（画面の上）のタイルから書く。way でつながる
+タイルを並べるときは、層を「下に敷く物 → 奥の絵の全部 → 手前の絵の全部」にする（タイルごとに奥・手前を重ねると、
+隣のタイルに乗る物が隠れる）。別々の建物を並べるなど、タイルごとの順にしたいときは、層をタイルごとに分けて書く。
+描く前に土台の絵で確かめ、空のセルを指していれば止まるので、土台で空のセル（手前の絵の無い向きなど）は書かない。隣のタイルの (dx, dy) を足せば、並べて置いた姿も作れる。観点の targets に
+無いシート（下に敷く way など）は、どの案でも土台の絵を使う。
+雪と手前の物も並べる: 雪の絵がある物は "snow" の組も書き、手前に来る物（車庫に重なる軌道の側壁など）があれば
+最後の層に足す。無いと、雪の版の帯や手前の物との重なりに、案を選ぶ段で気づけない（#998）。
+
+    "cells": ({"stack": ((("ami_rail_ballast", 0, 2, 0, 64),),                # 下に敷く線路（way のセルは 64px 下）
+                         (("ami_rail_depot", 0, 0),), (("ami_rail_depot", 1, 0),))},),
 
 案の鍵 "<ROUND>_<観点>_<案>" と、何も変えない "0null" は自動で作る。選んだ組（pick_sheet.py の答え "観点=案,…"）は、
 環境変数 AMI_PICKS で渡すと鍵 "<ROUND>" になる。apply は、差分の鍵を呼ばれた時点で読む（後で呼ぶ関数の中でだけ読むと、
@@ -62,9 +76,19 @@ def cells(leaf):
     if unknown:
         raise LeavesError(f"cells のキーは {'・'.join(SEASONS)} だけ: {unknown}")
     for season, group in spec.items():
-        if not group or not all(len(c) == 3 and isinstance(c[0], str) and isinstance(c[1], int) and isinstance(c[2], int) for c in group):
-            raise LeavesError(f"cells は (シート, 行, 列) の一覧にする: {season} {group!r}")
+        if not group or not all(_is_stack(c) if isinstance(c, dict) else _is_cell(c, (3,)) for c in group):
+            raise LeavesError(f"cells は (シート, 行, 列) か {{'stack': (層, …)}} の一覧にする: {season} {group!r}")
     return spec
+
+
+def _is_cell(c, lengths):
+    return len(c) in lengths and isinstance(c[0], str) and all(isinstance(v, int) for v in c[1:])
+
+
+def _is_stack(item):
+    layers = item.get("stack")
+    return (set(item) == {"stack"} and bool(layers)
+            and all(layer and all(isinstance(c, (tuple, list)) and _is_cell(c, (3, 5)) for c in layer) for layer in layers))
 
 
 def case_key(n, vid, cid):
