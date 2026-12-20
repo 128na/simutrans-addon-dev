@@ -24,11 +24,20 @@ class BackgroundHueTest(unittest.TestCase):
 
     def test_strong_pixels_win_over_pale_ones(self):
         r = rows((153, 141, 101))
-        r[0][3:6] = bytes((0, 196, 96))
+        r[0][3:9] = bytes((0, 196, 96)) * 2  # 薄い 1 画素より多い 2 画素
         self.assertAlmostEqual(check_icons.background_hue(r, 0, 0), 149, delta=1)
 
+    def test_strong_bottom_right_wins_over_pale_top_left(self):
+        r = rows((153, 141, 101))
+        r[-1][-3:] = bytes((0, 196, 96))
+        self.assertAlmostEqual(check_icons.background_hue(r, 0, 0), 149, delta=1)
+
+    def test_lower_threshold_is_half(self):
+        self.assertIsNone(check_icons.background_hue(rows((119, 110, 90)), 0, 0))  # 差 29
+        self.assertIsNotNone(check_icons.background_hue(rows((120, 110, 90)), 0, 0))  # 差 30
+
     def test_grey_icon_has_no_hue(self):
-        self.assertIsNone(check_icons.background_hue(rows((110, 100, 90)), 0, 0))
+        self.assertIsNone(check_icons.background_hue(rows(GREY), 0, 0))
 
 
 if __name__ == "__main__":
