@@ -112,6 +112,30 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
                 self.assertEqual(self.plan(getattr(M, name), False, True).walls_ext, [])   # 既存の絵は変わらない
         self.assertEqual(self.plan(M._expwy_split, False, False).walls_ext, [])
 
+    def test_front_copy_flag_is_only_on_taper_and_parallel(self):
+        """はみ出した路面を手前の絵にも写すのはテーパーと平行だけ（合流の裏返しにも引き継ぐ。#999）。分かれは写さない"""
+        for name, draw in self.draws():
+            with self.subTest(draw=name):
+                self.assertEqual(self.plan(draw, False, False).over_front, "split" not in name)
+
+    def test_front_copy_stops_under_the_wall(self):
+        """手前の絵に写す分（under_wall）の外の縁は側壁の幅の中ほど。裏返し・雪の肩も同じ（壁の外へ出ると暗い点線になる。#999）"""
+        M = self.M
+        h, I, O = M.MARKING_HALF, M.MARKING_EXPWY_IN, M.MARKING_EXPWY_OUT
+        lines = {"_expwy_taper": lambda u: I + (O - I) * (u + h) / M.TILE, "_expwy_parallel": lambda u: O}
+        inset = M.MARKING_EXPWY_WALL_GAP + M.EXPWY_WALL_W / 2
+        for name, line in lines.items():
+            for draw, sign in ((getattr(M, name), 1), (M._mirror(getattr(M, name)), -1)):
+                for snow in (False, True):
+                    with self.subTest(draw=name, sign=sign, snow=snow):
+                        p = M._Plan()
+                        p.under_wall = True
+                        draw(p, snow=snow)
+                        for quad in p.paves + p.shoulders:
+                            for u, v in quad:
+                                self.assertLessEqual(v - line(sign * u), inset + 1e-6)
+                        self.assertAlmostEqual(max(v - line(sign * u) for q in p.paves for u, v in q), inset)
+
     def test_every_direction_is_in_exactly_one_part(self):
         K = self.M.marking_kinds
         for kind in ("diverge", "merge"):
