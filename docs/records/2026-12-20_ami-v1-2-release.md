@@ -39,7 +39,8 @@ v64（`sim-WinGDI64-OTRPv64.exe`）で、v1.0 のリリースの pak を全部�
 ## 推測・未確認事項
 
 - 本家 125.0.1 と OTRP v63.3 では、この版を読み込んでいない
-- 船の車庫が置き換わった建物を開いたときの操作は見ていない
+- 船の車庫が置き換わった建物の窓を開いたときの動きは見ていない
+- この記録の時点で、main の pak での `ingame/beta_check.sh` は流していない
 - 既知の限界の文書のうち、上で直した行のほかは、今の絵と見比べていない
 
 ## 確かめに使ったコマンド
@@ -53,9 +54,15 @@ python -X utf8 pack/release.py --self-test
 python -X utf8 checks/check_texts.py
 ```
 
+dat の差は、次の形の使い捨てのスクリプトで出した（`ex_donors.dat` を除く全部の dat を版ごとに読み、`name=` を `_old` の有無で分けて、`obj`・`waytype`・`system_type`・`cost`・`maintenance`・`topspeed`・`intro_year` などを比べる）。
+
+```bash
+git ls-tree -r --name-only ami-v1.0 addons/ami/src   # 版ごとの dat の一覧
+git show ami-v1.0:addons/ami/src/<名前>.dat          # 中身。47f711fc でも同じ
+```
+
 保存データは、`ingame/game_lib.sh` の `game_copy` で作った写しに `gh release download ami-v1.0` の pak を入れて作り、`world.save_game` で保存した。開く側は同じ写しの作り方で、`-log 1 -debug 3` のログを読んだ。
 
 ## 結果どうしたか
 
-- 無くなった物の扱いは、リリースの説明の初めに書く
-- zip の組み立てと公開は、この記録をマージした後の main で行う（#1015）
+上の「配る物の直し」を反映した。配布の残りは [#1015](https://github.com/128na/simutrans-addon-dev/issues/1015)。
