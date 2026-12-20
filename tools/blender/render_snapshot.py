@@ -24,7 +24,8 @@ render_parallel.py を対象の組（--shard など）に分けて流し、そ�
   snapshot --base は、描くコードと設定（render_done.input_files）が基点のコミットのままのときだけ控える（直した後の版で描いた物を前にしない）。
 
 アイコン・カーソルは render_parallel.py が描く PNG に入らない。前と後のどちらも、全部を描いた後に icons.py を流してから snapshot する
-（流さないと、アイコンの欄だけに偽の差が出る）。流した後の控えには --icons を付ける。--icons が無い控えを含む比べで違いが出たら、
+（流さないと、アイコンの欄だけに偽の差が出る）。流した後の控えには --icons を付ける。--icons を付けると、書いたシートが icons.py を流した後の物かを中身で確かめ、
+違えば控えを書かずに止める（stale_icons。#951）。--icons が無い控えを含む比べで違いが出たら、
 compare は「アイコン前の控えが混ざる（偽の差かも）」と印を付ける。コミット済みの版（snapshot-git）は --icons 付きと同じに扱う。
 
 描くたびに絵が変わる既知の対象（tools/blender/compare_flaky.txt。#590）は、違っても失敗にせず「揺れ（既知）」と数える。
@@ -96,6 +97,37 @@ def snapshot_target(addon, pak_size, name, target, meta=None):
         return None
     _write_snapshot(addon, pak_size, name, target, files, meta or {})
     return files
+
+
+def stale_icons(addon, pak_size, targets):
+    """--icons を付けた控えの前の確かめ（#951）。対象が書いたシートが icons.py を流した後の物でなければ、その文の並び（流した後なら空）。
+    見分けるのはアドオンの checks/check_icons.py の --fresh（icons.py が書いたセルの控えと中身を比べる。更新時刻は見ない）。
+    その道具が無いアドオンは見ない"""
+    script = os.path.join(addon, "checks", "check_icons.py")
+    src = "src" + ("" if str(pak_size) == "128" else str(pak_size))
+    owners = {}  # シートの名前 → それを書いた対象
+    for t in targets:
+        for p in written_files(addon, pak_size, t) or ():
+            folder, name = os.path.split(p)
+            if folder == src and name.endswith(".png"):
+                owners.setdefault(name[:-4], []).append(t)
+    if not owners or not os.path.isfile(script):
+        return []
+    p = subprocess.run([sys.executable, "-X", "utf8", script, os.path.join(addon, src), "--fresh", *sorted(owners)],
+                       cwd=addon, env=dict(os.environ, SHEET_PAK_SIZE=str(pak_size)), capture_output=True)
+    out = p.stdout.decode("utf8", "replace")
+    if p.returncode == 0:
+        return []
+    lines = out.splitlines()
+    stale = [line.split("\t", 1)[1] for line in lines if line.startswith("STALE\t")]
+    reasons = [line for line in lines if not line.startswith("STALE\t")]
+    if not stale and not reasons:
+        return ["アイコンの確かめ（check_icons.py --fresh）が失敗した: " + p.stderr.decode("utf8", "replace")[-2000:]]
+    names = sorted({t for s in stale for t in owners.get(s, ())})
+    more = [f"ほか {len(reasons) - 5} 件"] if len(reasons) > 5 else []
+    size = "" if str(pak_size) == "128" else f"（環境変数 SHEET_PAK_SIZE={pak_size} を付ける）"
+    return [f"icons.py を流していない対象: {' '.join(names) or '（下の理由を見る）'}", *reasons[:5], *more,
+            f"流すコマンド{size}: blender -b --factory-startup --python-exit-code 1 --python blender/icons.py"]
 
 
 def git_blob_sha(addon, rev, rel):
@@ -335,6 +367,13 @@ def main(argv, addon=None, pak_size=None, env=None, blender=None, entry=None, to
                       + (f" ほか {len(bad) - 8} 件" if len(bad) > 8 else ""), file=sys.stderr)
                 return 1
             meta.update(base=sha, env=env_key(env, blender, pak_size))
+        if args.icons:
+            stale = stale_icons(addon, pak_size, args.targets)
+            if stale:
+                for line in stale:
+                    print(f"[snapshot] {line}", file=sys.stderr)
+                print("[snapshot] 控えは書いていない", file=sys.stderr)
+                return 1
         bad = [t for t in args.targets if snapshot_target(addon, pak_size, args.name, t, meta) is None]
         for t in args.targets:
             print(f"[snapshot] {args.name}/{t}: " + ("書いた PNG が無い・読めない（描き終えていない）" if t in bad else "ok"), flush=True)
