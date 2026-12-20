@@ -171,8 +171,11 @@ def clear(folder, target):
 
 
 def _middle(addon, path):
-    """work/・work256/ の下の途中の物か。SHEET_LAYOUT・SHEET_ONLY の出力（work/layout・work/only）は途中の物にしない"""
+    """work/・work256/ の下の途中の物か。SHEET_LAYOUT・SHEET_ONLY の出力（work/layout・work/only）と、ラウンドの版の
+    シート（work/rounds/…/src・src256。AMI の round.py。#886）は途中の物にしない"""
     parts = os.path.normcase(os.path.relpath(path, addon)).split(os.sep)
+    if parts[:2] == ["work", "rounds"] and len(parts) > 3 and parts[-2] in ("src", "src256"):
+        return False
     return parts[0].startswith("work") and not (len(parts) > 2 and parts[1] in ("layout", "only"))
 
 

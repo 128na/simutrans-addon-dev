@@ -16,7 +16,8 @@ dat は src/ のものを写し、ami_ で始まる名前を全部 _round<n> 付
 FAMILIES の rail_ballast の module に名前を書く（鍵の検査と描く入口は module で分かれるので、ほかは変えなくてよい。今の render.py はまくらぎの間隔 render.SLEEPER_PITCH を描くときに読むので、間隔を変えるときはその値を書き換える。行き止まりと斜めは _sleeper_fit が辺から数え直す）。
 
 系統（family）: 在来線一式のほかの系統は、環境変数 AMI_FAMILY で選ぶ（FAMILIES。既定は rail_ballast）。
-系統ごとの描き分けは blender/refine/round_<系統>.py の ROUND_SETTINGS と apply(cfg, n, R, render)（render.py の設定の上に重ねる）。
+系統ごとの描き分けは blender/refine/round_<系統>.py の ROUND_SETTINGS か LEAVES（観点 × 案。leaves.py の冒頭）と
+apply(cfg, n, R, render)（render.py の設定の上に重ねる）。観点 × 案と選んだ組は combine.py でまとめて描く（#886）。
 module が None の系統（今は rail_ballast）は描き分けの鍵を持たず、描かずに pak を作る（ラウンド 0 など）ことだけができる。
 描いた絵は work/rounds/<系統>/round<n>/src/、pak は work/rounds/ami_<系統>_round<n>.pak（rail_ballast だけは前からの名前のまま）。
 --write-record を付けたときだけ rounds/ の同じ名前に作る（記録としてコミットする pak。確かめで流しても書き換わらない。#645）。
@@ -37,6 +38,8 @@ import sys
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _BLENDER = os.path.dirname(_HERE)  # 本番の描画（render.py・catalog.py など）
 ROOT = os.path.dirname(_BLENDER)
+sys.path.insert(0, _HERE)
+import leaves as L  # noqa: E402
 
 # 在来線一式の dat（src/ の名前）と、描く対象（render.py の SHEETS の名前）
 ROUND_DATS = ("ami_rail_ballast", "ami_rail_ballast_base_*", "ami_rail_ballast_elev_*", "ami_rail_ballast_bridge",
@@ -157,12 +160,23 @@ def family_targets(names):
     return [t for t in names if not _is_old(t) and any(fnmatch.fnmatchcase(t, p) for p in pats)]
 
 
+def _settings(mod):
+    """鍵 → 設定と、LEAVES から作った鍵。選んだ組は環境変数 AMI_PICKS（leaves.py。#886）。"""
+    return L.settings(mod, os.environ.get("AMI_PICKS"))
+
+
 def _render_family(n):
     """rail_ballast 以外の系統: blender/refine/round_<系統>.py の apply で render.py の設定に重ねてから描く。"""
     import render  # noqa: E402
     import sheetlib as R  # noqa: E402
     mod = importlib.import_module(FAMILIES[FAMILY]["module"])
-    mod.apply(mod.ROUND_SETTINGS[n], n, R, render)
+    table, made = _settings(mod)
+    if n not in table:
+        raise KeyError(f"系統 {FAMILY} に無いラウンドの鍵: {n}（選んだ組の鍵は AMI_PICKS が要る）")
+    cfg = L.Tracked(table[n]) if n in made else table[n]
+    mod.apply(cfg, n, R, render)
+    if n in made and cfg.unread():   # 書き間違えた案が、土台と同じ絵になる前に止める
+        raise ValueError(f"鍵 {n} の {cfg.unread()} を {FAMILIES[FAMILY]['module']}.apply が読まない")
     _run(n, R, render, family_targets(list(render.SHEETS)))
 
 
@@ -170,10 +184,12 @@ def _run(n, R, render, targets):
     import sheetlib.sheetlib as S  # noqa: E402
     import sheetlib.cells as C  # noqa: E402
     import sheetlib.core as K  # noqa: E402
-    S.SRC = os.path.join(round_dir(n), "src")
+    import sheet_settings  # noqa: E402
+    S.SRC = os.path.join(round_dir(n), "src" + sheet_settings.SUFFIX)
     # 一時ファイルもラウンドごとに分ける（同じ対象を別のラウンドで同時に描くと、work/ の同じ名前の一時ファイルを取り合う）
-    for m in (K, C, S):
-        m.WORK = os.path.join(round_dir(n), "tmp")
+    # R.WORK は、車庫などの建物のシートを入口（render.py）が描くときに引く
+    for m in (K, C, S, R):
+        m.WORK = os.path.join(round_dir(n), "tmp" + sheet_settings.SUFFIX)
     os.makedirs(K.WORK, exist_ok=True)
     R.run_targets({k: v for k, v in render.SHEETS.items() if k in targets}, list(targets))
 
@@ -279,7 +295,7 @@ if __name__ == "__main__":
             # 綴り違い（abc など）で空の名前の pak を作らない: 系統の ROUND_SETTINGS の鍵、ラウンド 0、描いた絵のあるラウンドだけ受ける
             sys.path.insert(0, _HERE)
             mod = FAMILIES[FAMILY]["module"]
-            known = set(ROUND_SETTINGS if mod is None else importlib.import_module(mod).ROUND_SETTINGS)
+            known = set(ROUND_SETTINGS if mod is None else _settings(importlib.import_module(mod))[0])
             unknown = [k for k in args.rounds if k != "0" and k not in known and not os.path.isdir(os.path.join(round_dir(k), "src"))]
             if unknown:
                 ap.error(f"系統 {FAMILY} に無いラウンドの鍵: " + " ".join(unknown))

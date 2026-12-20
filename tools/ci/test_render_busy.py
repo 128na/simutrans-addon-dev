@@ -214,6 +214,13 @@ class OutputNameTest(unittest.TestCase):
                      self.name(calib, AMI_SURFACE="1"), self.name(calib, AMI_SURFACE="2")]
         self.assertEqual(len(set(different)), len(different), different)
 
+    def test_folder_of_markers_and_logs(self):
+        # render.py の回の印とログの場所は変えない（#886）
+        addon = os.path.abspath("addon")
+        self.assertEqual(render_busy.output_folder(addon, "blender/render.py", {"AMI_ROUND": "1"}), "")
+        self.assertEqual(render_busy.output_folder(addon, "blender/refine/round.py", {"AMI_FAMILY": "road", "AMI_ROUND": "1"}),
+                         self.name("blender/refine/round.py", AMI_FAMILY="road", AMI_ROUND="1"))
+
     def test_same_output(self):
         self.assertEqual(self.name("blender/render.py", SHEET_ONLY="ns", SHEET_LAYOUT="1", AMI_ROUND="1"),
                          self.name("./blender/render.py"))

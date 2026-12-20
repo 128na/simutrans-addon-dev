@@ -17,7 +17,7 @@ Blender のプロセスは優先度「低」で起動する（--priority。既�
 同じ対象を、別の回が同時に描かない（render_busy.py。#949）。渡した対象のどれかをほかの回が描画中なら、何も描かずに
 対象の名前と相手の PID を出して 1 で終わる。止めるのは同じ作業ツリー・大きさ・出力先の回だけで、回が終われば（落ちても）印は外れる。
 --shard は、--list --shard i/n で出した組の名前に重ねると 1/n² しか描かないので、描く前に止める（終了コード 2。#953）。
-ログは work/render_<対象>.log。終わったら、失敗した対象（終了コードが 0 でないか、ログに Traceback がある）を出して 1 で終わる。
+ログは work/render_<対象>.log（round.py などの環境変数で出力先が変わる入口は work/render_logs/<出力先>/。済みの印も出力先ごと。#886）。終わったら、失敗した対象（終了コードが 0 でないか、ログに Traceback がある）を出して 1 で終わる。
 --skip-existing（別名 --resume）を付けると、前の回に描き終えた対象を飛ばす。描くコード・設定・出力の PNG が変わった対象と、
 先に描く対象を描き直す対象は飛ばさない（印の決まりは render_done.py。#571）。
 
@@ -173,7 +173,13 @@ print(f"[render] 枠: 合計 {pool.total}（{pool.directory}）、この回の�
 print(f"[render] 開始 {now_text()}（{len(args.targets)} 対象）", flush=True)
 queue, running, failed = list(args.targets), {}, []
 start = time.time()
-done_dir = render_done.marker_dir(HERE, sheet_settings.PAK_SIZE)
+# 環境変数で出力先が変わる入口（round.py など）は、別の鍵の回が同じ対象を同時に描くので、印とログを出力先ごとに分ける（#886）
+sub = render_busy.output_folder(HERE, args.entry, os.environ)
+log_dir = os.path.join(HERE, "work", "render_logs", sub) if sub else os.path.join(HERE, "work")
+os.makedirs(log_dir, exist_ok=True)
+if sub:
+    print(f"[render] ログ: {log_dir}", flush=True)
+done_dir = os.path.join(render_done.marker_dir(HERE, sheet_settings.PAK_SIZE), sub)
 done_key = render_done.input_key(HERE, args.entry, os.path.dirname(os.path.abspath(__file__)), sheet_settings.SUFFIX,
                                  args.blender, os.environ)
 if args.skip_existing:
@@ -191,7 +197,7 @@ try:
             queue.remove(t)
             failed.append(t)
             why = f"先に描く対象が失敗: {' '.join(b for b in after[t] if b in failed)}"
-            with open(os.path.join(HERE, "work", f"render_{t}.log"), "w", encoding="utf8") as f:
+            with open(os.path.join(log_dir, f"render_{t}.log"), "w", encoding="utf8") as f:
                 f.write(why + "\n")
             print(f"[render] {t}: FAILED ({time.time() - start:.0f}s) {why}", flush=True)
         if queue and not (ready or doomed or running):
@@ -204,7 +210,7 @@ try:
             queue.remove(t)
             begun = time.time()
             waited = begun - blocked.pop(t) if t in blocked else 0.0
-            log = open(os.path.join(HERE, "work", f"render_{t}.log"), "w", encoding="utf8")
+            log = open(os.path.join(log_dir, f"render_{t}.log"), "w", encoding="utf8")
             # --python-exit-code: ログは並んで動く別の大きさ・鍵の回と同じ名前なので、Traceback の字だけに頼らない
             cmd = [args.blender, "-b", "--factory-startup", "--python-exit-code", "1", "--python", args.entry, "--", t]
             try:
