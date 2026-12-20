@@ -1,7 +1,7 @@
 // 路面軌道の 80（ami_tram）と 40（ami_tram_stone、石畳。#475）を並べる見本。flat_512_left_v64.sve の温暖側 (20,20)。
 // 西が 80、東（x + 14）が 40。北の組は土の上、南の組（y + 16）は一般道路の上。組ごとに: 直線・斜めの階段・カーブの輪と十字・T字・坂の十字。
 // 南端（y = 32）は 80 と 40 を直接つないだ直線と、40 に架線を載せた直線。
-// 使い方（アドオンのディレクトリで）: SEASONS=temperate:20:20 NUT=ingame/tram_speeds.nut SPOTS="..." bash ingame/sample_parallel.sh
+// 使い方（アドオンのディレクトリで）: SEASONS=temperate:20:20 NUT=ingame/tram_speeds.nut SPOTS="..." BASE_PORT=<ポート> bash ingame/sample_parallel.sh
 local OX = 20;
 local OY = 20;
 local pl = player_x(0);

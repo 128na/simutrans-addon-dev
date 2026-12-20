@@ -112,7 +112,7 @@ way のアドオンは、絵が 28 種類ある（`image` 16・`imageup` 4・`im
 ## 9. 道路・高速道路
 
 一般道（`bpoc_road`）と高速道路（`bpoc_expressway`）。側壁・高架・橋・トンネルは高速道路だけに作った（歩道付きの一般道には作らない。2026-11-14 に決めた）。
-見本は `ingame/expwy_wall.nut`・`expwy_elev.nut`・`expwy_bridge.nut`・`expwy_tunnel.nut`。全パターンは `WAYS="..." bash ingame/full_check.sh`（`OY` で並べ始める行を変える）。
+見本は `ingame/expwy_wall.nut`・`expwy_elev.nut`・`expwy_bridge.nut`・`expwy_tunnel.nut`。全パターンは `WAYS="..." PORT=<ポート> bash ingame/full_check.sh`（`OY` で並べ始める行を変える）。
 
 | # | 条件 | 状態 | 確かめ方 |
 |---|---|---|---|
@@ -145,8 +145,8 @@ blender-poc は凍結しているので、この手順は今は流さない（�
 1. `python -X utf8 blender/track_dat.py`（dat を書き出す）
 2. `SHEET_LAYOUT=1` を付けて `blender/render.py -- <シート名>` を動かし、`work/layout/` のシートのセルを見る（壁・基盤の出方）
 3. 通常の色で描き直し、`makeobj` で pak を作ってゲームに入れる
-4. `flat.sve` で `bash ingame/full_check.sh` を回し、`work/full/<way>.png` を 1 枚ずつ見る（全方位の表示確認）。
+4. `flat.sve` で `PORT=<ポート> bash ingame/full_check.sh` を回し、`work/full/<way>.png` を 1 枚ずつ見る（全方位の表示確認）。
    複線・行き止まりの並び・橋・高架・トンネルは `ingame/wall.nut`・`elev.nut`・`bridge.nut`・`tunnel.nut` を流して撮る
 5. `flat_snow.sve` で同じ見本を流し、雪の絵を見る
-   道路は `expwy_*.nut` を流し、全パターンは `WAYS="bpoc_road bpoc_expressway ..." OY=170 bash ingame/full_check.sh`（保存データの空いている行に合わせる）
+   道路は `expwy_*.nut` を流し、全パターンは `WAYS="bpoc_road bpoc_expressway ..." OY=170 PORT=<ポート> bash ingame/full_check.sh`（保存データの空いている行に合わせる）
 6. 本体のシートを描き直したときは、前のシートと全画素を比べる

@@ -24,14 +24,14 @@ iss（Illustrator で作ったインフラアドオン）の作り方を Blender
 | `tools/blender/ingame_diff.py` | ゲームの画面と、シートのセルを同じ順に貼った予想図を画素単位で比べる |
 | `tools/blender/ref_measure.py` | 手本の画像（pak128 のソース・iss の元絵・このアドオンのシート）で、直線・斜めが理想の位置から何 px ずれているかと、直線のレールの行を測る |
 | `tools/blender/zoom.py` | 画像の指定した座標の周りを拡大して並べる（ツールが出した候補を目で確かめる） |
-| `ingame/sis_check.sh` | SIS・pak128 標準の道路とのつなぎ目を MCP で撮る（`ingame/road_seam.nut` を敷いた後）。MCP で撮る `ingame/*_check.sh` は、環境変数 `MCP_CLIENT` に `mcp_client.py`（OTRP の fork の `.agents/skills/simutrans-mcp-gui-debug/scripts/`）の場所を渡す |
+| `ingame/sis_check.sh` | SIS・pak128 標準の道路とのつなぎ目を MCP で撮る（`ingame/road_seam.nut` を敷いた後）。MCP で撮る `ingame/*_check.sh` は、環境変数 `MCP_CLIENT` に `mcp_client.py`（OTRP の fork の `.agents/skills/simutrans-mcp-gui-debug/scripts/`）の場所を、`PORT` にゲームの MCP のポートを渡す（どちらも既定値は無い） |
 | `ingame/slope_ref.nut` | 手本どうしの継ぎ目: `seam.nut` の坂と同じ並びを x=156 に Rail_100 だけで敷く。こちらの継ぎ目と同じ判定にかけて比べる |
 | `ingame/seam_check.sh` | 他のアドオン・pak128 標準とのつなぎ目を撮り、`tools/blender/seam_judge.py` で継ぎ目ごとに合否を出す（`seam.nut`・`road_seam.nut` を敷いた後） |
 | `tools/blender/seam_judge.py` | 他のアドオンとの継ぎ目の判定。継ぎ目の草・帯の中心のずれ・模様（レール・白線）のずれを測る |
 | `ingame/steep.nut` | 坂の十字の見本: 線路（新・旧）と Rail_100 の急坂（2段の坂）、Rail_100 の1段の坂を y=60 に敷く |
 | `ingame/steep_check.sh` | 坂・急坂の十字を撮り、`tools/blender/slope_measure.py` で坂のタイルごとに合否を出す。このアドオンの線路は `ingame_diff.py` の差分も出す（`steep.nut` を敷いた後） |
 | `tools/blender/slope_measure.py` | 坂の線路の判定。直線のタイル（平地・坂・急坂）ごとに道床の縁・レールの位置・まくらぎの濃淡を測り、レールが道床の中ほどにあるかを平地と比べる |
-| `ingame/capture_check.sh` | 4種類 × 6か所を MCP で撮り、`ingame_diff.py` で比べる（ゲームを MCP ポート付きで起動しておく） |
+| `ingame/capture_check.sh` | 4種類 × 6か所を MCP で撮り、`ingame_diff.py` で比べる（ゲームを MCP ポート付きで起動し、そのポートを `PORT` で渡す） |
 | `tools/blender/special.py` | 特殊色の検査。シートに特殊色が何 px、どのセルにあるかを数える |
 | `tools/blender/special_preview.py` | 特殊色の見え方の再現（昼・会社の色を変えたとき・夜）|
 | `blender/track_dat.py` | 線路の dat をまとめて書き出す（手前の絵 `front...` と雪 `[1]` の行を、シートの行の並びどおりに付ける） |
@@ -194,7 +194,7 @@ SIS の道路8種（一般道 50/70/80km/h、高速 80/100/120/999km/h）の直�
 - 分岐・十字は枝の口で壁を開ける。カメラに近い側の壁は手前の絵（`front...`）。近い斜めの絵は持たない（線路の側壁と同じ）
 - 雪は路面と同じく踏み固めた雪にし、壁はそのまま見せる
 - ゲーム内（`ingame/expwy_wall.nut`、`flat2.sve`）: 2 車線・3 車線の東西・南北、T字、斜め（階段の形で敷く）で、壁が外側にだけ出てつながった
-  （`docs/expwy_wall_lanes.png`・`docs/expwy_wall_diag.png`）。全パターン（`WAYS=... bash ingame/full_check.sh`）は `docs/full_expwy_wall_single.png`
+  （`docs/expwy_wall_lanes.png`・`docs/expwy_wall_diag.png`）。全パターン（`WAYS=... PORT=<ポート> bash ingame/full_check.sh`）は `docs/full_expwy_wall_single.png`
 - 雪（`flat_snow.sve`、`OY=170`）: `docs/road_snow.png`・`docs/full_expwy_wall_single_snow.png`。坂のタイルは土地を上げると雪でなくなるので、坂の道は雪なしの絵になる（地面と合っている）
 
 ### 高架の高速道路（2026-11-14）
