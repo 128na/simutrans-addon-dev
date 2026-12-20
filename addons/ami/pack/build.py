@@ -14,6 +14,7 @@ dat が 1 つも無い種類の pak は作らない。makeobj の出力に WARNI
 作った後、分岐の追加画像（Y字分岐・三方分岐。絵の番号 26〜35）を継ぎ足す: src/ex_donors.dat（blender/ami_dat.py が書く提供用の物）を
 work/ex/donors.pak に作り、ex_graft.py で dist/ の各 pak の対象の物（線路・路面軌道・道路の way と架線つきの壁）へ写す。提供用の物は dist/ に入らない。
 dat は先に blender/ami_dat.py で書き出す。画像（シート）は blender/render.py で描く。
+dat が今の ami_dat.py の出力と違えば、組まずに止める（blender/dat_check.py。#952。SHEET_LAYOUT=1 は render.py が書く dat なので見ない）。
 環境変数 SHEET_PAK_SIZE=256 を付けると、256 の pak を src256/ の dat・シートから dist256/ に作る（#266。makeobj の大きさは pak512。
 catalog.SCALED_EXCLUDED の物を除く。分岐の追加画像は、提供用の dat が指すシートが全部ある（BUILD_SKIP_MISSING で欠けていない）ときだけ継ぎ足す）。pak128 の src/・dist/ には触れない。
 BUILD_SKIP_MISSING=1 を付けると、絵のシート（PNG）が無い dat を組まない（256 の PNG は生活道路だけをコミットするので、CI はこれで絵のある物だけを組む。#261）。
@@ -33,6 +34,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオ�
 sys.path.insert(0, os.path.join(HERE, "blender"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
 import catalog  # noqa: E402
+import dat_check  # noqa: E402
 from donor_dat import DONOR_DAT as EX_DONORS  # noqa: E402  分岐の追加画像の提供用の dat の名前
 import sheet_settings  # noqa: E402  pak の大きさ（SHEET_PAK_SIZE。既定は pak128）
 import src_lock  # noqa: E402  check.sh・ami_dat.py と同時に走らないためのロック（#326）
@@ -107,10 +109,28 @@ def stage_sheeted(dest):
     print(f"[build] シートのある dat {n} 個を {dest} にコピーした")
 
 
+def stop_on_stale_dat():
+    """SRC の dat が今の ami_dat.py の出力と違えば、流すコマンドを出して止まる（古い dat の pak を組まない。#952）"""
+    try:
+        report = dat_check.stale(SRC, sheet_settings.PAK_SIZE)
+    except RuntimeError as e:
+        sys.exit(f"[build] {e}")
+    if report:
+        print("\n".join(report[:40] + ([f"（ほか {len(report) - 40} 行）"] if len(report) > 40 else [])))
+        # ami_dat.py は dat を消さないので、名前を変えた・消した物の dat は手で消す
+        extra = "（「あるが生成されない」の dat は、ami_dat.py では消えないので消す）" if any("生成されない" in l for l in report) else ""
+        env = f"SHEET_PAK_SIZE={sheet_settings.PAK_SIZE} " if sheet_settings.SCALE != 1 else ""
+        sys.exit(f"[build] {os.path.basename(SRC)}/ の dat が今の blender/ami_dat.py の出力と違う。アドオンのディレクトリで "
+                 f"{env}python -X utf8 blender/ami_dat.py を流してから組む{extra}"
+                 + (f"（PowerShell は $env:SHEET_PAK_SIZE=\"{sheet_settings.PAK_SIZE}\" を付ける）" if env else ""))
+
+
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--stage-sheeted":
         stage_sheeted(sys.argv[2])
         return
+    if not LAYOUT:
+        stop_on_stale_dat()
     os.makedirs(DIST, exist_ok=True)
     dats = sorted(glob.glob(os.path.join(SRC, "ami_*.dat")))
     if os.environ.get("BUILD_SKIP_MISSING"):
