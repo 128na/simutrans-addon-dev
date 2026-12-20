@@ -23,6 +23,11 @@ def output_name(addon, entry, env):
     return re.sub(r"[^0-9A-Za-z_.+-]+", "-", "+".join(parts))
 
 
+def output_folder(addon, entry, env):
+    """環境変数で出力先が変わる入口（ENTRY_ENV）なら output_name、ほかは空。済みの印とログを出力先ごとに分ける（#886）"""
+    return output_name(addon, entry, env) if os.path.basename(entry) in ENTRY_ENV else ""
+
+
 def acquire(addon, pak_size, output, targets):
     """対象ごとの印を全部取る。(取った印, ほかの回が描画中の対象 [(対象, 相手の PID)])。
     1 つでも描画中なら、取った印を返して、取った印は空にする。取った印は、このプロセスが終わるまで持つ（release() でも返せる）"""

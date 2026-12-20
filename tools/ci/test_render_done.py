@@ -85,6 +85,12 @@ class RenderDoneTest(unittest.TestCase):
             put(self.addon, output, "other")
             self.assertFalse(self.done(), output)
 
+    def test_round_sheets_under_work_are_outputs(self):
+        # AMI の round.py は work/rounds/ の下にシートを描く。途中の物と数えると印が付かず、続きから流せない（#886）
+        for output in ("work/rounds/rail_slab/round1/src/t.png", "work/rounds/rail_slab/round1/src256/t.png"):
+            self.assertTrue(self.draw(read=(), output=output), output)
+            self.assertTrue(self.done(), output)
+
     def test_dims_blender_and_scaled_dat_are_in_the_key(self):
         render_done.input_key(self.addon, "blender/render.py", self.tools, "", None, {})  # Blender の場所が無くても落ちない
 

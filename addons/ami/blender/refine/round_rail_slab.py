@@ -87,6 +87,19 @@ ROUND_SETTINGS.update({
     "4joint": dict(_R4, joint=(0.30, (0.20, 0.20, 0.20))),
 })
 
+# 観点 × 案の形の確かめ用の見本（#886。形は leaves.py の冒頭）。値は本番に入っていない（2joint・2jointl・2slab・1snow と同じ）。
+# 次の精細化のラウンドでは、書き直すか消してよい
+ROUND = "5"
+_CELLS = {"temperate": (("ami_rail_slab", 0, 3), ("ami_rail_slab", 2, 0)), "snow": (("ami_rail_slab", 4, 3), ("ami_rail_slab", 6, 0))}
+LEAVES = {
+    "joint": {"label": "継ぎ目", "cells": _CELLS, "targets": ("ami_rail_slab", "ami_rail_slab_base_single"),
+              "cases": {"1": ("暗い帯", {"joint": ROUND_SETTINGS["2joint"]["joint"]}),
+                        "2": ("細い帯", {"joint": ROUND_SETTINGS["2jointl"]["joint"]})}},
+    "skin": {"label": "スラブと雪の地の色", "cells": _CELLS, "targets": ("ami_rail_slab",),
+             "cases": {"1": ("明るいスラブ", {"slab_rgb": ROUND_SETTINGS["2slab"]["slab_rgb"]}),
+                       "2": ("積もったばかりの雪", {"snow_clean": True, "snow_rgb": _SNOW_RGB})}},
+}
+
 SLAB = "ami_rail_slab"
 
 
