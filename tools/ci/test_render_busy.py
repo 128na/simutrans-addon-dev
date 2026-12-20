@@ -1,4 +1,4 @@
-"""render_parallel.py が、ほかの回が描画中の対象（#949）を、描く前に止めること。
+"""render_parallel.py が、ほかの回が描画中の対象（#949）と --shard の二重がけ（#953）を、描く前に止めること。
 
 Blender の代わりに、下の DRIVER が起こす python の代役（STUB）を使う。代役は started_<対象> を置き、go ができるまで待つ。
 """
@@ -12,13 +12,18 @@ import time
 import unittest
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+NAMES = ["a", "b", "c", "d"]
 
 STUB = """import os, sys, time
+if sys.argv[sys.argv.index("--python") + 1].endswith("list_targets.py"):
+    for n in %r:
+        print("[target] " + n)
+    sys.exit(0)
 open("started_" + sys.argv[-1], "w").close()
 end = time.time() + 60
 while not os.path.exists("go") and time.time() < end:
     time.sleep(0.05)
-"""
+""" % (NAMES,)
 
 DRIVER = """import os, runpy, subprocess, sys
 script, stub = sys.argv[1], sys.argv[2]
@@ -172,6 +177,27 @@ class BusyTest(Base):
                     if "import render_busy" in f.read():
                         users.append(os.path.basename(path))
         self.assertEqual(users, ["render_parallel.py"])
+
+
+class DoubleShardTest(Base):
+    def test_shard_of_listed_shard_stops_before_drawing(self):
+        t = self.tree
+        code, out = t.result(t.start("--shard", "2/2", "c", "d"))
+        self.assertEqual(code, 2, out)
+        self.assertIn("--shard", out)
+        self.assertEqual(t.started(), [])
+        self.assertFalse(os.path.exists(os.path.join(t.dir, "work")))
+
+    def test_correct_forms_still_draw(self):
+        for name, args, drawn in (("all", ("--shard", "2/2", *NAMES), ["c", "d"]),
+                                  ("listed", ("c", "d"), ["c", "d"]),
+                                  ("some", ("--shard", "1/2", "b", "d"), ["b"]),
+                                  ("one_group", ("--shard", "1/1", *NAMES), NAMES)):
+            t = self.new_tree(name)
+            open(os.path.join(t.dir, "go"), "w").close()
+            code, out = t.result(t.start(*args))
+            self.assertEqual(code, 0, out)
+            self.assertEqual(t.started(), drawn, out)
 
 
 if __name__ == "__main__":

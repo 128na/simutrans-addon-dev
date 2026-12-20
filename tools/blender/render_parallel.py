@@ -16,6 +16,7 @@ Blender のプロセスは優先度「低」で起動する（--priority。既�
 先の対象が失敗したら、始めずに失敗にする。
 同じ対象を、別の回が同時に描かない（render_busy.py。#949）。渡した対象のどれかをほかの回が描画中なら、何も描かずに
 対象の名前と相手の PID を出して 1 で終わる。止めるのは同じ作業ツリー・大きさ・出力先の回だけで、回が終われば（落ちても）印は外れる。
+--shard は、--list --shard i/n で出した組の名前に重ねると 1/n² しか描かないので、描く前に止める（終了コード 2。#953）。
 ログは work/render_<対象>.log。終わったら、失敗した対象（終了コードが 0 でないか、ログに Traceback がある）を出して 1 で終わる。
 --skip-existing（別名 --resume）を付けると、前の回に描き終えた対象を飛ばす。描くコード・設定・出力の PNG が変わった対象と、
 先に描く対象を描き直す対象は飛ばさない（印の決まりは render_done.py。#571）。
@@ -145,6 +146,14 @@ if args.list_targets:
         print(name)
     sys.exit(0)
 if args.shard is not None:
+    # --list --shard i/n の組の名前に --shard i/n を重ねた呼び方を止める（#953）。全対象の名前を取るので Blender を 1 回起こす
+    begun = time.time()
+    everything = list_names()
+    mine = render_order.shard_targets(everything, after, _i, _n)[0]
+    print(f"[render] --shard の二重がけを確かめた（{time.time() - begun:.0f}s）", flush=True)
+    if set(args.targets) == set(mine) and set(mine) != set(everything):
+        ap.error(f"渡した対象は --list --shard {_i}/{_n} の組そのもの。--shard {_i}/{_n} を重ねると 1/{_n * _n} しか描かない。"
+                 f"全対象の名前（--list）に --shard {_i}/{_n} を付けるか、--list --shard {_i}/{_n} の名前だけを --shard なしで渡す")
     args.targets, _late = render_order.shard_targets(args.targets, after, _i, _n)
     print(f"[render] --shard {_i}/{_n}: {len(args.targets)} 対象（{' '.join(args.targets) or 'なし'}）", flush=True)
     if _late:  # 並べ方で必ず前の組になるはずだが、念のため（先に描く対象が後の組にあると、古いシートを読む）
