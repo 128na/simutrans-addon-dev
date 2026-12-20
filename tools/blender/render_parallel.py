@@ -14,6 +14,9 @@
 Blender のプロセスは優先度「低」で起動する（--priority。既定は sheet_settings.PRIORITY）。ほかの作業が重くならないようにするため。
 ほかの対象が書いたシートを読む対象（踏切など）は、入口の隣の render_after.py が挙げる先の対象が終わってから始める（render_order.py。#539）。
 先の対象が失敗したら、始めずに失敗にする。
+同じ対象を、別の回が同時に描かない（render_busy.py。#949）。渡した対象のどれかをほかの回が描画中なら、何も描かずに
+対象の名前と相手の PID を出して 1 で終わる。止めるのは同じ作業ツリー・大きさ・出力先の回だけで、回が終われば（落ちても）印は外れる。
+--shard は、--list --shard i/n で出した組の名前に重ねると 1/n² しか描かないので、描く前に止める（終了コード 2。#953）。
 ログは work/render_<対象>.log。終わったら、失敗した対象（終了コードが 0 でないか、ログに Traceback がある）を出して 1 で終わる。
 --skip-existing（別名 --resume）を付けると、前の回に描き終えた対象を飛ばす。描くコード・設定・出力の PNG が変わった対象と、
 先に描く対象を描き直す対象は飛ばさない（印の決まりは render_done.py。#571）。
@@ -33,6 +36,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import render_busy  # noqa: E402
 import render_done  # noqa: E402
 import render_order  # noqa: E402
 import render_slots  # noqa: E402
@@ -142,11 +146,26 @@ if args.list_targets:
         print(name)
     sys.exit(0)
 if args.shard is not None:
+    # --list --shard i/n の組の名前に --shard i/n を重ねた呼び方を止める（#953）。全対象の名前を取るので Blender を 1 回起こす。
+    # 入口は run_targets を呼ぶ物に限る（呼ばない入口は、一覧のつもりで描いてしまう。list_targets.py）
+    begun = time.time()
+    everything = list_names()
+    mine = render_order.shard_targets(everything, after, _i, _n)[0]
+    print(f"[render] --shard の二重がけを確かめた（{time.time() - begun:.0f}s）", flush=True)
+    if set(args.targets) == set(mine) and set(mine) != set(everything):
+        ap.error(f"渡した対象は --list --shard {_i}/{_n} の組そのもの。--shard {_i}/{_n} を重ねると 1/{_n * _n} しか描かない。"
+                 f"全対象の名前（--list）に --shard {_i}/{_n} を付けるか、--list --shard {_i}/{_n} の名前だけを --shard なしで渡す")
     args.targets, _late = render_order.shard_targets(args.targets, after, _i, _n)
     print(f"[render] --shard {_i}/{_n}: {len(args.targets)} 対象（{' '.join(args.targets) or 'なし'}）", flush=True)
     if _late:  # 並べ方で必ず前の組になるはずだが、念のため（先に描く対象が後の組にあると、古いシートを読む）
         raise SystemExit(f"[render] 先に描く対象が後の組にある: {' '.join(_late)}")
 os.makedirs(os.path.join(HERE, "work"), exist_ok=True)
+# 印は回が終わるまで持つ（描き終えた対象も。後の対象がそのシートを読むことがある）。busy_marks は持ち続けるための名前
+busy_marks, busy = render_busy.acquire(HERE, sheet_settings.PAK_SIZE, render_busy.output_name(
+    HERE, args.entry, os.environ), args.targets)
+if busy:
+    raise SystemExit("[render] ほかの回が描画中の対象があるので、何も描かずに止める（相手が終わるのを待つ）: "
+                     + ", ".join(f"{t}（PID {pid}）" for t, pid in busy))
 pool = render_slots.SlotPool(args.slot_dir, args.slots)
 jobbed = render_slots.kill_children_with_parent()
 print(f"[render] 枠: 合計 {pool.total}（{pool.directory}）、この回の上限 {args.jobs}"
@@ -186,7 +205,8 @@ try:
             begun = time.time()
             waited = begun - blocked.pop(t) if t in blocked else 0.0
             log = open(os.path.join(HERE, "work", f"render_{t}.log"), "w", encoding="utf8")
-            cmd = [args.blender, "-b", "--factory-startup", "--python", args.entry, "--", t]
+            # --python-exit-code: ログは並んで動く別の大きさ・鍵の回と同じ名前なので、Traceback の字だけに頼らない
+            cmd = [args.blender, "-b", "--factory-startup", "--python-exit-code", "1", "--python", args.entry, "--", t]
             try:
                 env = dict(os.environ, **{render_done.LOG_ENV: render_done.clear(done_dir, t)})
                 p = subprocess.Popen(cmd, cwd=HERE, env=env, stdout=log, stderr=subprocess.STDOUT, **POPEN_PRIORITY)
