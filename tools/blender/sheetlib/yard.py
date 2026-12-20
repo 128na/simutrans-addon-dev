@@ -21,6 +21,7 @@ import math
 import os
 
 import numpy as np
+from mathutils import Matrix
 
 # 雪の絵の行（夏の奥の絵が行 0）・layout の数とアイコン・カーソルのセル。dat を書く側も同じ定義を読む（#302）
 from sheet_rows import YARD_CURSOR_CELL, YARD_ICON_CELL, YARD_LAYOUTS, YARD_SNOW_ROW
@@ -141,6 +142,20 @@ def build_yard(snow, open_minus, open_plus, look=None):
     return out
 
 
+def _yard_neighbours(snow, open_minus, open_plus, look=None):
+    """つながる側の隣のタイルの通路（回す前の向き）。カメラに映さず、影だけを落とす。シートは 1 タイルずつ描くので、
+    これが無いと隣の柵の影が来ず、継ぎ目の手前の端の床だけが明るい三角になる（#1033）。隣が乗客の駅など通路の無い建物でも、
+    配置（layout）からは区別できないので同じに扱う"""
+    out = []
+    for sign, is_open in ((-1, open_minus), (1, open_plus)):
+        if is_open:
+            continue
+        for ob in build_yard(snow, False, False, look):
+            ob.data.transform(Matrix.Translation((0, sign * TILE, 0)))  # 頂点を動かす（この後の Z の回転は原点まわり）
+            out.append(ob)
+    return out
+
+
 def yard_layout(layout):
     """layout → (Z の回転（度）, -y の端が切れているか, +y の端が切れているか)。
     南北（ビット 0 = 0）は回さない（+y = 北、奥の側 -x = 西）。東西は -90 度回す（+y → 東、-x → 北）"""
@@ -171,10 +186,11 @@ def yard_sheet(sheet, work, look=None):
             clear_models()
             rot, open_minus, open_plus = yard_layout(layout)
             obs = build_yard(is_snow, open_minus, open_plus, look)
-            for ob in obs:
+            ghosts = _yard_neighbours(is_snow, open_minus, open_plus, look)
+            for ob in obs + ghosts:
                 ob.rotation_euler.z = math.radians(rot)
             name = f"{base}_l{layout}_{'snow' if is_snow else 'summer'}_b"
-            cells[(si * YARD_SNOW_ROW, layout)] = _depot_render_layer(name, obs, obs)
+            cells[(si * YARD_SNOW_ROW, layout)] = _depot_render_layer(name, obs + ghosts, obs)
     empty = np.zeros((CELL, CELL, 4), np.uint8)
     empty[..., :3] = TRANSPARENT
     empty_path = os.path.join(work, f"{base}_empty.png")
