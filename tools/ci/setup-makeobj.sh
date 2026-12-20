@@ -7,6 +7,8 @@
 #                   キャッシュのキーに指定をそのまま使うので、<ref> はブランチではなくタグかコミットにする
 # <置き場所>/makeobj（Windows は makeobj.exe）があれば何もしない（キャッシュから戻したとき）。
 # upstream は gh を使う。CI では GH_TOKEN が要る。
+# gh で取れないとき（クラウドの Claude Code では gh release download が GraphQL の拒否で通らない）は、
+# Linux に限り、環境変数 MAKEOBJ_FALLBACK_URL（同じ版の Linux 版の zip の URL。AMI は ci.env）があれば、そこから curl で取る。
 set -euo pipefail
 
 spec="${1:?指定（upstream:<tag> か otrp:<ref>）が要る}"
@@ -29,7 +31,15 @@ trap 'rm -rf "$work"' EXIT
 
 case "$kind" in
   upstream)
-    gh release download "$ref" -R simutrans/simutrans -p "$asset" -D "$work"
+    if ! gh release download "$ref" -R simutrans/simutrans -p "$asset" -D "$work"; then
+      if [ "$win" = 1 ] || [ -z "${MAKEOBJ_FALLBACK_URL:-}" ]; then
+        echo "[setup-makeobj] $spec: gh で本家の配布物を取れなかった" >&2
+        exit 1
+      fi
+      echo "[setup-makeobj] $spec: gh で取れなかったので MAKEOBJ_FALLBACK_URL から取る（$MAKEOBJ_FALLBACK_URL）" >&2
+      rm -f "$work"/$asset  # gh が途中で落ちて残した物（unzip が 2 つを受け取らないように）
+      curl -fsSL --retry 3 -o "$work/makeobj_linux-x64-fallback.zip" "$MAKEOBJ_FALLBACK_URL"
+    fi
     unzip -q "$work"/$asset -d "$work/unzip"
     bin="$(find "$work/unzip" -type f -name "$exe" | head -1)"
     [ -n "$bin" ] || { echo "[setup-makeobj] zip に $exe が無い" >&2; exit 1; }
