@@ -1,6 +1,6 @@
 # tools
 
-複数のアドオンが使う道具。今は Blender でシートを描く道具と、描いた絵・ゲームの画面を測る道具が `blender/` にある（[ADR 0004](../docs/adr/0004-shared-blender-tools.md)）。
+複数のアドオンが使う道具。今は Blender でシートを描く道具と、描いた絵・ゲームの画面を測る道具が `blender/` にある（[ADR 0004](../docs/adr/0004-shared-blender-tools.md)）。精細化のラウンドで案を選ぶ画面を作る道具は、直下の [`pick_sheet.py`](#部品ごとに選ぶ画面pick_sheetpy)。
 
 使うアドオン: AMI（[ADR 0005](../docs/adr/0005-ami-render-tool-conventions.md)）。[blender-poc](../addons/blender-poc/README.md) も使うが、凍結していて描き直さない。下の例は AMI で書く。
 
@@ -61,6 +61,71 @@ python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_
 ```
 
 2 つ目は、筋の 14 画素を `e` の手前の絵が描いたと出る。図は #418 の時点の画面で、シートはその後に描き直したので、一致の割合は低め（約 0.57。当時のシートなら 0.86）。
+
+## 部品ごとに選ぶ画面（`pick_sheet.py`）
+
+精細化のラウンド（スキル [refine-rounds](../.claude/skills/refine-rounds/SKILL.md)）で、観点ごとの案をユーザーに選んでもらう画面を作る（[#887](https://github.com/128na/simutrans-addon-dev/issues/887)）。AMI に限らず使える。Pillow が要る。Blender は使わない。画像は HTML に埋め込み、外の URL は読まないので、出力の 1 ファイルをブラウザで開くか `SendUserFile` で送る。
+
+リポジトリの直下で流す（入力と出力は `work/` などの git 管理外に置く）:
+
+```powershell
+python -X utf8 tools/pick_sheet.py work\pick.json work\pick.html
+```
+
+- 行 = 観点、列 = 土台と案。セルを押すと選び、もう一度押すと外れる。上の 1 行が選んだ組で、「写す」か、欄を選んで写す
+- 画像は、画面の 1 画素の整数倍に最近傍で拡大する（Windows の表示の拡大率が 125% などでも歪まない）。倍率は入力の `scale`（画面の画素で何倍か。既定 4）と、画面の「拡大」で変える
+
+### 答えの形
+
+- 選ぶ（`mode` が `pick`、既定）: `観点の id=案の id` を `,` でつなぐ（例 `joint=2,snow=1`）。`0` は土台のまま。**選ばなかった観点は書かない。読む側は、書かれていない観点を土台（`0`）のままとする**（画面にも未選択の観点が出る）
+- 対象選び（`mode` が `select`）: 印を付けた候補の id を `,` でつなぐ（例 `1,3,4`）。何も付けなければ空
+- id には、空白・`,`・`=` を使えない
+
+### 入力の JSON
+
+画像のパスは、JSON のある場所から（絶対パスも可）。
+
+```json
+{
+  "title": "住宅のラウンド 1",
+  "scale": 4,
+  "transparent": "#e7ffff",
+  "background": "#5b7f3a",
+  "axes": [
+    {"id": "season", "label": "気候", "values": [
+      {"id": "temperate", "label": "温暖", "background": "#5b7f3a"},
+      {"id": "snow", "label": "雪", "background": "#e4e8ee"}]}
+  ],
+  "aspects": [
+    {
+      "id": "window", "label": "窓", "note": "枠とカーテン", "recommend": "1", "why": "昼でも読める",
+      "base": {"temperate": {"path": "base.png", "crop": [0, 0, 128, 128]}, "snow": "base_snow.png"},
+      "options": [{"id": "1", "label": "枠を明るく", "images": {"temperate": "w1.png", "snow": "w1_snow.png"}}]
+    }
+  ]
+}
+```
+
+- `axes`: 画面で切り替える見本の種類（気候・向き・ゲームの画面とシートのセルなど）。何本でもよく、無くてもよい。値に `background`（透過の所の色）と `scale` を付けると、その値を選んでいる間だけ効く（複数の軸が指定したら、後の軸が勝つ）
+- 画像（`base`・`images`）: パスか `{"path": …, "crop": [x, y, 幅, 高さ]}` を 1 つ書くと、全部の種類で同じ絵になる。種類ごとに変えるときは、軸の値の id を軸の順に `/` でつないだキー（`temperate/ns`）で並べる。欠けた組は「この種類の絵なし」と出て、件数を端末に出す
+- `transparent`: この色の画素を透過にする（シートの透過色）
+- `recommend`: おすすめの案の id（土台なら `0`）。画面に印が付き、「おすすめで埋める」で選べる
+- 対象選びは `"mode": "select"` にし、`aspects` の代わりに `candidates` を書く。`tree`（意味の木。そのまま出す）と `notes`（前置き）も付けられる
+
+```json
+{"mode": "select", "title": "回す前の対象選び", "tree": "線路\n└─ 道床",
+ "candidates": [
+   {"id": "1", "label": "道床の肩", "note": "肩を削って影を付ける", "recommend": true},
+   {"id": "2", "label": "汚れの帯", "excluded": "前のラウンドで決着"}]}
+```
+
+`excluded` を書いた候補は「外した物」に理由つきで並び、付け直せる。`candidates` にも `images` を付けられる。
+
+### 大きいとき（分割）
+
+画像は縮めない（画素が変わると見比べられない）。出力が `--max-mb`（既定 8 MiB。開けなくなる大きさを測った値ではない）を超えるときは、観点（対象選びは候補）の単位で `出力-1.html`・`出力-2.html`…に分ける。各ファイルで得た行を `,` でつないで答える。1 つの観点だけで超えるときは止まるので、`crop` で小さく切り出すか `--max-mb` を上げる。分けたときは、前の回の同じ名前のファイルが残っていないかに気を付ける（書いたファイルは端末に出る）。
+
+テストは `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"`（Pillow が無いと、この道具のテストは飛ぶ）。
 
 ## 共通とアドオンの設定の分け方
 
