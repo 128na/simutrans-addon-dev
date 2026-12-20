@@ -301,5 +301,5 @@
   - 雪の絵: 桁と主塔の頭に、厚み `STAYED_SNOW_H` 3.0 の雪。桁の雪は床版の幅の `STAYED_SNOW_WIDE` 1.5 倍で、両脇へ張り出す。欄干（3.2）はほぼ埋もれ、笠木が雪の上に灰色の線で残る。ケーブルは灰色（`_CABLE_SNOW_RGB`）
   - 1/2 の画面（ゲームと同じ 2×2 の平均をシートで作って見た。2026-12-19）では、欄干は桁の帯の細かい明暗になり、南北の奥の物では市松に近い並びになる。等倍では支柱が 8px おきの規則正しい点に見える。前後の見本は `docs/933_stayed_samples/final_before_after.png`・`final_scale_check.png`
 - 値: 費用 3000、維持費 60、登場 1900、速さ 1（`blender/ami_dat.py` の `STAYED_VALUES`）
-- 見本: `ingame/stayed.nut`（`ingame/stayed.sh` で流す。降雪側は気候を先に塗ってから敷く。後から塗っても高架の way の絵は季節の変わり目まで描き直されなかった）。撮った画面は `docs/382_overview.png`・`382_snow.png`・`382_zoom_tower.png`・`382_zoom_end.png`・`382_vehicles.png`・`382_neighbors.png`・`382_catalog.png`（どれも #382 の当時の絵で、形は #933 で変わった。#933 の形の画面は `docs/933_game/`）
+- 見本: `ingame/stayed.nut`（`ingame/stayed.sh` で流す。降雪側は気候を先に塗ってから敷く。後から塗っても高架の way の絵は季節の変わり目まで描き直されなかった）。撮った画面は `docs/382_overview.png`・`382_snow.png`・`382_zoom_tower.png`・`382_zoom_end.png`・`382_vehicles.png`・`382_neighbors.png`・`382_catalog.png`（どれも #382 の当時の絵で、形は #933 で変わった。#933 の形の画面は `docs/933_game/`〔前後の比較。右が #933 の形〕）
 - 手前と奥の入れ替え・線路用と道路用の入れ替え・地図の回転の見え方は `docs/382_neighbors.png`（#933 より前の形。置き方による見え方の参考）と [ADR 0019](../../../../docs/adr/0019-ami-cable-stayed-dressing.md) の「影響・トレードオフ」
