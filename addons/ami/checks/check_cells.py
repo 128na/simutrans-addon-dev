@@ -13,6 +13,7 @@ PNG は Pillow があればそれで読み（CI は pip install Pillow。約 1.4
 ほとんどの物は、描かない向き・坂・層を空のセルに向ける（壁・架線は奥の層か手前の層だけ、路面表示の way は使わない向きなど。意図して空）ので、
 「空のセルを指してはならない」とは言えない。そこで、空のセルを指す絵のキー（層・季節は別々に）を物ごとに check_cells.allow.txt に控え、控えに無い物が新しく
 空のセルを指したら失敗にする（向きの追加・セルのずれ・描き忘れ）。控えにあるのに空でなくなったものも失敗にする（控えを古いまま残さない）。
+後ろの失敗は、pak128 より大きいときだけ THIN_AT_LARGE の物を除く（控えは src/ から作る。256 では、盛土の奥の版の角に、128 では消える細い面が残る。#941）。
 意図して空にしたものを足す・絵を描いて空でなくなったものを外すときは、`python -X utf8 checks/check_cells.py --update` で控えを書き直し、差分を読んでコミットする。
 """
 import multiprocessing
@@ -30,6 +31,9 @@ ALLOW_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "check_cel
 SKIP_KEYS = ("icon", "cursor")
 
 EMPTY_ROW = bytes(TRANSPARENT) * CELL
+
+# 控えの「空」が pak128 だけで成り立つ物（盛土の奥の版の角。128 は check_embankment.py の HIDDEN のとおり空で、256 は 50〜104 画素の細い面が残る。#941）
+THIN_AT_LARGE = ("ami_embankment_back", "ami_embankment_back_closed", "ami_embankment_back_pyramid")
 
 
 PICTURE_KEY = re.compile(r"^[a-z_]*(image|pillar|ramp|start|diagonal)[a-z_0-9]*(\[|$)")  # 絵を指すキー（値は参照か `-`）
@@ -161,7 +165,8 @@ def write_allow(path, empties):
             f.write(f"{name}: {' '.join(sorted(empties[name]))}\n")
 
 
-def compare(empties, allow):
+def compare(empties, allow, scale=1):
+    """scale が 1 でない（pak128 より大きい）ときは、THIN_AT_LARGE の物の「控えにあるのに空でない」だけを失敗にしない"""
     errors = []
     for name in sorted(empties):
         new = empties[name] - allow.get(name, set())
@@ -169,6 +174,8 @@ def compare(empties, allow):
             errors.append(f"{name}: 空のセル（全部透明）を指す絵が控え（check_cells.allow.txt）に無い（{len(new)} 件）: {head(sorted(new))}。"
                           f"絵を描き忘れたか、dat の指すセルがずれている。意図して空なら --update で控えに足す")
     for name in sorted(allow):
+        if scale != 1 and name in THIN_AT_LARGE:
+            continue
         gone = allow[name] - empties.get(name, set())
         if gone:
             errors.append(f"{name}: 控えにあるが、もう空のセルを指していない（{len(gone)} 件）: {head(sorted(gone))}。--update で控えから外す")
@@ -232,6 +239,11 @@ def self_test():
         assert len(none) == 1 and "1 つも無い" in none[0], none
         assert compare({"t": {"image[ns]"}}, {"t": {"image[ns]"}}) == []  # 控えにあれば通る
         assert len(compare({}, {"t": {"image[ns]"}})) == 1  # 空でなくなった控えは古い
+        thin = THIN_AT_LARGE[0]
+        assert len(compare({}, {thin: {"image[se]"}})) == 1  # 128 では盛土の奥の版も古い控えで落ちる
+        assert compare({}, {thin: {"image[se]"}}, scale=2) == []  # 256 では盛土の奥の版の古い控えを見ない
+        assert len(compare({}, {"t": {"image[ns]"}}, scale=2)) == 1  # ほかの物は 256 でも落ちる
+        assert len(compare({thin: {"image[ew]"}}, {}, scale=2)) == 1  # 控えに無い空のセルは 256 でも落ちる
         out = run("obj=way\nname=t\nimage[ns]=t.0.2\n")
         assert len(out) == 1 and "外" in out[0], out
         gone = run("obj=way\nname=t\nimage[ns]=u.0.0\n")
@@ -267,7 +279,7 @@ def main(src, update=False):
         # pak128 以外は、組まない物（catalog.SCALED_EXCLUDED）の dat が無いので、dat に無い物の控えは見ない（意図して空の絵の種類は大きさによらず同じ）
         names = {o["name"] for o in drop_missing(src, read_dats(src))[0]}
         allow = {n: g for n, g in allow.items() if n in names}
-    errors += compare(empties, allow)
+    errors += compare(empties, allow, scale=SCALE)
     if errors:
         for e in errors[:40]:
             print(e)
