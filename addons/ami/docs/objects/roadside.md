@@ -26,7 +26,7 @@
 
 高架の脇の地面に敷く、法面（のりめん）の way。形と範囲は、2026-11-21 に進捗管理が推奨案で決めた（[#123 のコメント](https://github.com/128na/simutrans-addon-dev/issues/123)。見た目はユーザーが PR で確かめる）。手本は iss の法面（`../refs/iss/src/util/embankment`、`../refs/iss/docs/technique/index.md` の「法面」）。
 
-- 作り: 1 タイルの全面を楔（くさび）にしたコンクリートの法枠の法面（#675。2026-12-15 に芝から替えた。ユーザーの決定: 判断 433・436・437・439・440）。高い辺は高架と同じ 2 段（pak128 で 32px。箱積みの箱 1 段と同じ）、反対の辺は地面。平地と 1 段の坂の絵の上端は 128px 座標の y32 で、[hakozumi.md](../../../../docs/reference/hakozumi.md) の 4 章の上限（y32 より上に出さない）に収まる。2 段の坂の front（北・西が上がる坂）だけは、坂の高さの分だけ上端が 1px 上に出る（256px のセルで行 31）描くのは `tools/blender/sheetlib/sheetlib.py` の `embankment_sheet`、設定は `blender/render.py` の `EMBANKMENT_LATTICE`（と #939 の `EMBANKMENT_RIB`・`EMBANKMENT_GRAIN`・`EMBANKMENT_JOINT`・`EMBANKMENT_CAP`）、材質は `tools/blender/sheetlib/core.py` の `lattice_concrete_material`
+- 作り: 1 タイルの全面を楔（くさび）にしたコンクリートの法枠の法面（#675。2026-12-15 に芝から替えた。ユーザーの決定: 判断 433・436・437・439・440）。高い辺は高架と同じ 2 段（pak128 で 32px。箱積みの箱 1 段と同じ）、反対の辺は地面。平地と 1 段の坂の絵の上端は 128px 座標の y32 で、[hakozumi.md](../../../../docs/reference/hakozumi.md) の 4 章の上限（y32 より上に出さない）に収まる。2 段の坂の front（北・西が上がる坂）だけは、坂の高さの分だけ上端が 1px 上に出る（256px のセルで行 31）描くのは `tools/blender/sheetlib/sheetlib.py` の `embankment_sheet`、設定は `blender/render.py` の `EMBANKMENT_LATTICE`（と #939 の `EMBANKMENT_RIB`・`EMBANKMENT_GRAIN`・`EMBANKMENT_JOINT`）、材質は `tools/blender/sheetlib/core.py` の `lattice_concrete_material`
 - 版: 高い側の向きで 2 つ
   - `ami_embankment_front`: 法面が手前（南・東）を向く。高い側は北・西。盛り上げたい所（高架の列など）の南・東の辺に敷く
   - `ami_embankment_back`: 法面が奥（北・西）を向く。高い側は南・東。盛り上げたい所の北・西の辺に敷く
