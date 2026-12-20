@@ -148,8 +148,9 @@ def prepare_round(folder, suffix, cfg, targets):
 def code_print(module_path, suffix):
     """描くコードの指紋。直した後の絵と直す前の絵を取り違えないようにする。
 
-    render_done が済みの印に入れるファイル（render.py・sheetlib・src の dat など）と、系統のモジュールの関数（apply など）。
-    LEAVES などの値は差分（_spec）で比べるので入れない（おすすめ・cells を書き換えても --no-draw で作り直せる）。
+    render_done が済みの印に入れるファイル（render.py・sheetlib・src の dat など）と、系統のモジュール（apply・定数・import）。
+    モジュールの LEAVES と先頭の説明は入れない。LEAVES の差分は _spec で比べるので、
+    おすすめ・cells を書き換えても --no-draw で作り直せる。
     """
     skip = os.path.normcase(os.path.abspath(_HERE))
     h = hashlib.sha256()
@@ -162,7 +163,10 @@ def code_print(module_path, suffix):
     with open(module_path, encoding="utf8") as f:
         tree = ast.parse(f.read())
     for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+        targets = node.targets if isinstance(node, ast.Assign) else [getattr(node, "target", None)]
+        leaves_only = any(isinstance(t, ast.Name) and t.id == "LEAVES" for t in targets)
+        docstring = isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        if not leaves_only and not docstring:
             h.update(ast.dump(node).encode())
     return h.hexdigest()
 
@@ -207,11 +211,14 @@ def is_committed(path):
 def update_record(family, n, leaves, targets, picks, pick_dir):
     today = time.strftime("%Y-%m-%d")
     path = report.record_path(os.path.join(ROOT, "..", "..", "docs", "records"), family, n, today)
-    if is_committed(path):   # 記録は作った後は変えない（docs/README.md）
+    if os.path.isfile(path) and is_committed(path):   # 記録は作った後は変えない（docs/README.md）
         print(f"[combine] 記録はコミット済みなので書き直さない: {os.path.normpath(path)}（次のラウンドなら ROUND を上げる）")
         return
     times = (_read(os.path.join(pick_dir, "times.txt")) or "").splitlines()
-    base = _read(os.path.join(pick_dir, "base.txt")) or base_commit()   # 案を描いた時の土台
+    now = base_commit()
+    base = _read(os.path.join(pick_dir, "base.txt")) or now   # 案を描いた時の土台
+    if base != now:
+        base += f"（記録を書いた時は {now}）"
     block = report.auto_block(family, n, leaves, targets, picks, base, times)
     done, notes = report.write_record(path, family, n, leaves, block, today)
     print(f"[combine] 記録の下書きを{done}: {os.path.normpath(path)}")
@@ -309,7 +316,8 @@ def main(argv=None):
         src = os.path.join(ROOT, "src" + sheet_settings.SUFFIX)
         for leaf in leaves.values():   # cells の書き間違いは、描く前に土台の絵で止める
             for group in L.cells(leaf).values():
-                cell_strip(lambda s: src, group, cell)
+                if not sheet_settings.SUFFIX:   # 256 の土台（src256/）は、描いてない手元がある
+                    cell_strip(lambda s: src, group, cell)
         # 同じ系統・同じ ROUND の回は 1 つずつ（置き場の絵を消して描き直すので）。印は回が終わるまで持つ
         lock = render_slots.SlotPool(os.path.join(pick_dir, "lock"), 1).try_acquire()
         if lock is None:
@@ -325,6 +333,7 @@ def main(argv=None):
                 else:
                     prepare_round(ami_round.round_dir(key), "", table[key], names)
             if not args.no_draw:
+                _write(os.path.join(pick_dir, "base.txt"), base_commit())   # 描く前に控える（描く間のコミットとずれない）
                 begun = time.time()
                 failed = render_cases(jobs, os.path.join(pick_dir, "logs"))
                 add_time(pick_dir, f"案 {len(jobs)} 版を描いた回: {time.time() - begun:.0f} 秒"
@@ -334,7 +343,6 @@ def main(argv=None):
                         mark_drawn(ami_round.round_dir(key), "", table[key], names, code)
                 if failed:
                     return 1
-                _write(os.path.join(pick_dir, "base.txt"), base_commit())
                 drawn = _read(os.path.join(ami_round.round_dir(n), "picks.txt"))   # 前に描いた組のコマンドも記録に残す
                 update_record(args.family, n, leaves, targets, drawn.strip() if drawn else None, pick_dir)
             path = build_pick(leaves, pick_dir, src, lambda v, c: os.path.join(ami_round.round_dir(L.case_key(n, v, c)), "src"),
@@ -348,8 +356,9 @@ def main(argv=None):
         round_dir = ami_round.round_dir(n)
         suffix = sheet_settings.SUFFIX
         env = dict(env, AMI_PICKS=picks)
-        for old in glob.glob(os.path.join(pick_dir, "compare_*.png")):   # 前の組の比べ画像を残さない
-            os.remove(old)
+        if not suffix:   # 前の組の比べ画像を残さない（256 は作り直さないので消さない）
+            for old in glob.glob(os.path.join(pick_dir, "compare_*.png")):
+                os.remove(old)
         if args.no_draw:
             require_drawn(round_dir, suffix, table[n], union, code)
         else:

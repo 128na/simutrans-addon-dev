@@ -180,7 +180,7 @@ class CompareTest(unittest.TestCase):
 
 
 class CodePrintTest(unittest.TestCase):
-    def test_functions_of_the_family_module_count_but_values_do_not(self):
+    def test_functions_and_constants_of_the_family_module_count_but_leaves_do_not(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "round_x.py")
 
@@ -189,9 +189,27 @@ class CodePrintTest(unittest.TestCase):
                     f.write(text)
                 return combine.code_print(path, "")
 
-            first = printed("LEAVES = 1\ndef apply():\n    return 1\n")
-            self.assertEqual(printed("LEAVES = 2  # おすすめを書き換えた\ndef apply():\n    return 1\n"), first)
-            self.assertNotEqual(printed("LEAVES = 1\ndef apply():\n    return 2\n"), first)
+            first = printed("LEAVES = 1\nW = 1\ndef apply():\n    return W\n")
+            self.assertEqual(printed("'''説明'''\nLEAVES = 2  # おすすめを書き換えた\nW = 1\ndef apply():\n    return W\n"), first)
+            self.assertNotEqual(printed("LEAVES = 1\nW = 2\ndef apply():\n    return W\n"), first)
+            self.assertNotEqual(printed("LEAVES = 1\nW = 1\ndef apply():\n    return -W\n"), first)
+
+    def test_files_of_the_drawing_code_count(self):
+        with tempfile.TemporaryDirectory() as d:
+            module_path, drawing = os.path.join(d, "round_x.py"), os.path.join(d, "render.py")
+            for path in (module_path, drawing):
+                with open(path, "w", encoding="utf8") as f:
+                    f.write("X = 1\n")
+            with mock.patch.object(combine.render_done, "input_files", lambda *a: [drawing]), \
+                    mock.patch.object(combine, "ROOT", d):
+                first = combine.code_print(module_path, "")
+                with open(drawing, "w", encoding="utf8") as f:
+                    f.write("X = 2\n")
+                self.assertNotEqual(combine.code_print(module_path, ""), first)
+
+    def test_only_records_in_git_history_are_committed(self):
+        self.assertTrue(combine.is_committed(os.path.join(AMI, "README.md")))
+        self.assertFalse(combine.is_committed(os.path.join(AMI, "no_such_record.md")))
 
 
 class RoundTest(unittest.TestCase):
