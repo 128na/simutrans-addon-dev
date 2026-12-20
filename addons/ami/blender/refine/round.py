@@ -162,7 +162,22 @@ def family_targets(names):
 
 def _settings(mod):
     """鍵 → 設定と、LEAVES から作った鍵。選んだ組は環境変数 AMI_PICKS（leaves.py。#886）。"""
-    return L.settings(mod, os.environ.get("AMI_PICKS"))
+    picks = os.environ.get("AMI_PICKS") if getattr(mod, "LEAVES", None) else None
+    return L.settings(mod, picks)
+
+
+def _check_picks(mod, n):
+    """選んだ組の鍵は、置き場の絵を描いた組（picks.txt）と違う AMI_PICKS で描く・組むと、前の組の絵が混ざるので止める"""
+    text = os.environ.get("AMI_PICKS")
+    if text is None or n != getattr(mod, "ROUND", None) or not getattr(mod, "LEAVES", None):
+        return
+    suffix = "256" if os.environ.get("SHEET_PAK_SIZE") == "256" else ""
+    path = os.path.join(round_dir(n), f"picks{suffix}.txt")
+    if os.path.isfile(path):
+        with open(path, encoding="utf8") as f:
+            drawn = f.read().strip()
+        if drawn != L.picks_text(L.parse_picks(text, mod.LEAVES), mod.LEAVES):
+            raise ValueError(f"AMI_PICKS（{text}）が描いてある組（{drawn}）と違う。違う組は combine.py {FAMILY} で描く")
 
 
 def _render_family(n):
@@ -171,6 +186,7 @@ def _render_family(n):
     import sheetlib as R  # noqa: E402
     mod = importlib.import_module(FAMILIES[FAMILY]["module"])
     table, made = _settings(mod)
+    _check_picks(mod, n)
     if n not in table:
         raise KeyError(f"系統 {FAMILY} に無いラウンドの鍵: {n}（選んだ組の鍵は AMI_PICKS が要る）")
     cfg = L.Tracked(table[n]) if n in made else table[n]
@@ -300,6 +316,8 @@ if __name__ == "__main__":
             if unknown:
                 ap.error(f"系統 {FAMILY} に無いラウンドの鍵: " + " ".join(unknown))
             for key in args.rounds:
+                if mod is not None:
+                    _check_picks(importlib.import_module(mod), key)
                 _pack(key, args.write_record)
     else:
         sys.path.insert(0, _HERE)

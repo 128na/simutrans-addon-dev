@@ -1,9 +1,12 @@
 """精細化のラウンドの観点 × 案の表と合成（blender/refine/leaves.py・combine.py。#886）。Blender は使わない。"""
+import contextlib
+import io
 import os
 import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 
 AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(AMI, "blender", "refine"))
@@ -90,6 +93,49 @@ class TargetsTest(unittest.TestCase):
             combine.viewpoint_targets(LEAVES, ["s"])
 
 
+class DrawnTest(unittest.TestCase):
+    def test_sheets_of_another_setting_are_removed_and_no_draw_needs_a_finished_run(self):
+        with tempfile.TemporaryDirectory() as d:
+            sheet = os.path.join(d, "src", "s.png")
+
+            def draw(cfg, targets):
+                combine.prepare_round(d, "", cfg, targets)
+                os.makedirs(os.path.dirname(sheet), exist_ok=True)
+                open(sheet, "w").close()
+
+            draw({"x": 1}, ["s"])
+            with self.assertRaises(L.LeavesError):   # 途中で落ちた（描けた印が無い）
+                combine.require_drawn(d, "", {"x": 1}, ["s"])
+            combine.prepare_round(d, "", {"x": 1}, ["s"])
+            self.assertTrue(os.path.exists(sheet))   # 同じ設定の続きは残す
+            combine.mark_drawn(d, "", {"x": 1}, ["s"])
+            combine.require_drawn(d, "", {"x": 1}, ["s"])
+            for cfg, targets in (({"x": 2}, ["s"]), ({"x": 1}, ["t"])):
+                with self.assertRaises(L.LeavesError):
+                    combine.require_drawn(d, "", cfg, targets)
+                draw({"x": 1}, ["s"])
+                combine.prepare_round(d, "", cfg, targets)
+                self.assertFalse(os.path.exists(sheet))
+
+
+class RoundTest(unittest.TestCase):
+    def test_key_that_apply_does_not_read_stops_before_drawing(self):
+        mod = module(ROUND="1", LEAVES=LEAVES, apply=lambda cfg, n, R, render: cfg.get("x"))
+        with mock.patch.dict(os.environ, {"AMI_FAMILY": "rail_ballast"}):
+            import round as ami_round
+        drawn = []
+        fake = {"round_x": mod, "render": types.ModuleType("render"), "sheetlib": types.ModuleType("sheetlib")}
+        fake["render"].SHEETS = {}
+        with mock.patch.dict(sys.modules, fake), mock.patch.dict(os.environ), \
+                mock.patch.object(ami_round, "FAMILY", "x"), mock.patch.dict(ami_round.FAMILIES, {"x": {"module": "round_x", "targets": ()}}), \
+                mock.patch.object(ami_round, "_run", lambda *a: drawn.append(a[0])):
+            os.environ.pop("AMI_PICKS", None)
+            ami_round._render_family("1_a_2")
+            with self.assertRaisesRegex(ValueError, "drop"):
+                ami_round._render_family("1_a_1")
+        self.assertEqual(drawn, ["1_a_2"])
+
+
 @unittest.skipUnless(Image, "Pillow が無い")
 class CellTest(unittest.TestCase):
     def test_building_sheets_of_src_can_be_cut(self):
@@ -101,12 +147,20 @@ class CellTest(unittest.TestCase):
 
     def test_temperate_and_snow_are_shown_side_by_side(self):
         with tempfile.TemporaryDirectory() as d:
-            for name, color in (("base", (10, 10, 10, 255)), ("case", (20, 20, 20, 255))):
+            for name, rows in (("base", (10, 30)), ("case", (20, 40))):   # 行 0 が温暖、行 1 が雪
                 os.makedirs(os.path.join(d, name))
-                Image.new("RGBA", (4, 8), color).save(os.path.join(d, name, "s.png"))
+                sheet = Image.new("RGBA", (4, 8))
+                for row, v in enumerate(rows):
+                    sheet.paste((v, v, v, 255), (0, 4 * row, 4, 4 * row + 4))
+                sheet.save(os.path.join(d, name, "s.png"))
             leaves = {"a": {"label": "A", "cells": {"temperate": CELLS, "snow": (("s", 1, 0),)}, "cases": {"1": ("一", {"x": 1})}}}
             combine.build_pick(leaves, os.path.join(d, "pick"), os.path.join(d, "base"), lambda v, c: os.path.join(d, "case"), "t", 4)
             self.assertEqual(sorted(os.listdir(os.path.join(d, "pick"))), ["a_0.png", "a_0_snow.png", "a_1.png", "a_1_snow.png", "pick.json"])
+            for name, v in (("a_0", 10), ("a_0_snow", 30), ("a_1", 20), ("a_1_snow", 40)):
+                self.assertEqual(Image.open(os.path.join(d, "pick", name + ".png")).getpixel((0, 0)), (v, v, v, 255), name)
+            with contextlib.redirect_stdout(io.StringIO()) as out:   # 案の置き場を土台にすると、同じ絵の注意が出る
+                combine.build_pick(leaves, os.path.join(d, "pick"), os.path.join(d, "base"), lambda v, c: os.path.join(d, "base"), "t", 4)
+            self.assertIn("土台と同じ絵: a の案 1", out.getvalue())
 
     def test_empty_cell_stops(self):
         with tempfile.TemporaryDirectory() as d:

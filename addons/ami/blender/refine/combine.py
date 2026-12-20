@@ -7,7 +7,8 @@
 
 LEAVES の形は leaves.py の冒頭。描いた案は work/rounds/<系統>/round<鍵>/src/、選ぶ画面は work/rounds/<系統>/pick<n>/
 （<観点>_<案>.png〔土台は <観点>_0.png〕・pick.json・pick.html・logs/）。途中で落ちたら同じコマンドを流し直す（描き終えた
-対象は飛ばす）。--no-draw は描かずに、描いてある絵から選ぶ画面を作り直す（おすすめの書き換えなど）。
+対象は飛ばす。描くコード〔blender/ の .py〕を直してから流すと、全部の案を描き直す）。--no-draw は描かずに、今の設定で描き終えた
+絵から選ぶ画面（選んだ組なら pak）を作り直す（おすすめ・cells の書き換えなど）。
 選んだ組は SHEET_PAK_SIZE=256 でも描ける（round<n>/src256/。pak は 128 だけ）。
 """
 import argparse
@@ -110,6 +111,45 @@ def build_pick(leaves, out, base_dir, case_dir, title, cell):
     return path
 
 
+def _spec(cfg, targets):
+    return repr((sorted(cfg.items()), list(targets)))
+
+
+def _read(path):
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf8") as f:
+        return f.read()
+
+
+def _write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf8", newline="\n") as f:
+        f.write(text)
+
+
+def prepare_round(folder, suffix, cfg, targets):
+    """描く前の支度。版の置き場の絵が今と違う設定・対象で描いた物なら消す（前の絵が混ざらないようにする）。
+    「描けた」印は消し、描き終えたら mark_drawn で付け直す"""
+    spec = _spec(cfg, targets)
+    if _read(os.path.join(folder, f"spec{suffix}.txt")) != spec:
+        shutil.rmtree(os.path.join(folder, "src" + suffix), ignore_errors=True)
+    done = os.path.join(folder, f"drawn{suffix}.txt")
+    if os.path.exists(done):
+        os.remove(done)
+    _write(os.path.join(folder, f"spec{suffix}.txt"), spec)
+
+
+def mark_drawn(folder, suffix, cfg, targets):
+    _write(os.path.join(folder, f"drawn{suffix}.txt"), _spec(cfg, targets))
+
+
+def require_drawn(folder, suffix, cfg, targets):
+    """--no-draw の前に、今の設定・対象で最後まで描けた絵があるかを確かめる"""
+    if _read(os.path.join(folder, f"drawn{suffix}.txt")) != _spec(cfg, targets):
+        raise L.LeavesError(f"--no-draw だが、今の設定で描き終えた絵が無い（--no-draw を外して描く）: {folder}")
+
+
 def render_cases(jobs, log_dir):
     """jobs = [(鍵, 対象, 環境)] を、render_parallel.py を並べて描く。Blender の数は共有の描画の枠が抑える。失敗した鍵を返す。"""
     render_slots.kill_children_with_parent()   # この道具を止めたら、下の回も止まる
@@ -169,42 +209,53 @@ def main(argv=None):
         env.pop("AMI_ROUND", None)
         n = mod.ROUND
         pick_dir = os.path.join(ROOT, "work", "rounds", args.family, f"pick{n}")
+        cell = 2 * sheet_settings.PAK_SIZE
+        src = os.path.join(ROOT, "src" + sheet_settings.SUFFIX)
+        if picks is None:   # cells の書き間違いは、描く前に土台の絵で止める
+            for leaf in leaves.values():
+                for group in L.cells(leaf).values():
+                    cell_strip(lambda s: src, group, cell)
+        # 同じ系統・同じ ROUND の回は 1 つずつ（置き場の絵を消して描き直すので）。印は回が終わるまで持つ
+        lock = render_slots.SlotPool(os.path.join(pick_dir, "lock"), 1).try_acquire()
+        if lock is None:
+            raise L.LeavesError(f"{args.family} のラウンド {n} を、ほかの combine.py が描いている（終わるのを待つ）")
+        table, _ = L.settings(mod, picks)
         if picks is None:
             jobs = [(L.case_key(n, v, c), targets[v], dict(env, AMI_ROUND=L.case_key(n, v, c)))
                     for v in leaves for c in leaves[v]["cases"]]
-            if not args.no_draw and render_cases(jobs, os.path.join(pick_dir, "logs")):
-                return 1
-            path = build_pick(leaves, pick_dir, os.path.join(ROOT, "src"),
-                              lambda v, c: os.path.join(ami_round.round_dir(L.case_key(n, v, c)), "src"),
-                              f"{args.family} のラウンド {n}", 2 * sheet_settings.PAK_SIZE)
+            for key, names, _env in jobs:
+                if args.no_draw:
+                    require_drawn(ami_round.round_dir(key), "", table[key], names)
+                else:
+                    prepare_round(ami_round.round_dir(key), "", table[key], names)
+            if not args.no_draw:
+                failed = render_cases(jobs, os.path.join(pick_dir, "logs"))
+                for key, names, _env in jobs:
+                    if key not in failed:
+                        mark_drawn(ami_round.round_dir(key), "", table[key], names)
+                if failed:
+                    return 1
+            path = build_pick(leaves, pick_dir, src, lambda v, c: os.path.join(ami_round.round_dir(L.case_key(n, v, c)), "src"),
+                              f"{args.family} のラウンド {n}", cell)
             return subprocess.call([sys.executable, "-X", "utf8", os.path.join(TOOLS, "pick_sheet.py"), path,
                                     os.path.join(pick_dir, "pick.html")])
 
-        # 選んだ組
+        # 選んだ組（全部が土台のままでも、前の組の pak が残らないように pak は作り直す）
         picked = L.parse_picks(picks, leaves)
         union = sorted({t for v in picked for t in targets[v]})
         round_dir = ami_round.round_dir(n)
-        note = os.path.join(round_dir, "picks.txt")
-        old = None
-        if os.path.isfile(note):
-            with open(note, encoding="utf8") as f:
-                old = f.read().strip()
-        if old != picks:   # 前の組で描いたシートが残ると、pak に混ざる
-            if args.no_draw:
-                raise L.LeavesError(f"--no-draw だが、描いてある組（{old!r}）が違う")
-            for folder in glob.glob(os.path.join(round_dir, "src*")):
-                shutil.rmtree(folder)
-        os.makedirs(round_dir, exist_ok=True)
-        with open(note, "w", encoding="utf8", newline="\n") as f:
-            f.write(picks + "\n")
-        if not union:
-            print("[combine] 全部の観点が土台のまま。描く物は無い")
-            return 0
+        suffix = sheet_settings.SUFFIX
         env = dict(env, AMI_PICKS=picks)
-        if not args.no_draw and render_cases([(n, union, dict(env, AMI_ROUND=n))], os.path.join(pick_dir, "logs")):
-            return 1
-        print(f"[combine] 選んだ組 {picks} → {os.path.join(round_dir, 'src' + sheet_settings.SUFFIX)}")
-        if sheet_settings.SUFFIX:
+        if args.no_draw:
+            require_drawn(round_dir, suffix, table[n], union)
+        else:
+            prepare_round(round_dir, suffix, table[n], union)
+            _write(os.path.join(round_dir, f"picks{suffix}.txt"), picks + "\n")
+            if union and render_cases([(n, union, dict(env, AMI_ROUND=n))], os.path.join(pick_dir, "logs")):
+                return 1
+            mark_drawn(round_dir, suffix, table[n], union)
+        print(f"[combine] 選んだ組 {picks or '（全部土台のまま）'} → {os.path.join(round_dir, 'src' + suffix)}")
+        if suffix:
             print("[combine] pak は 128 だけ作る")
             return 0
         return subprocess.call([sys.executable, "-X", "utf8", os.path.join("blender", "refine", "round.py"), n], cwd=ROOT, env=env)

@@ -190,6 +190,13 @@ class BusyTest(Base):
         for tree, p in [(t, first), *((t, p) for p in others), (other_tree, elsewhere)]:
             code, out = tree.finish(p)
             self.assertEqual(code, 0, out)
+        # ラウンドの回のログと印は出力先ごと、render.py の回は work/ の直下（#886）
+        work = os.path.join(t.dir, "work")
+        self.assertTrue(os.path.isfile(os.path.join(work, "render_a.log")))
+        for key in ("1", "2"):
+            sub = f"blender-refine-round.py+road+{key}"
+            self.assertTrue(os.path.isfile(os.path.join(work, "render_logs", sub, "render_a.log")), sub)
+            self.assertTrue(os.path.isdir(os.path.join(work, "render_done", "128", sub)), sub)
 
     def test_only_render_parallel_takes_marks(self):
         # render.py が最後に呼ぶ icons.py --own など、回の中の子が印を取ると自分の回で止まる

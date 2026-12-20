@@ -145,7 +145,8 @@ def settings(mod, picks=None):
 
 
 class Tracked(dict):
-    """apply がどの鍵を読んだかを覚える辞書。読まれない鍵（書き間違えた案）は、土台と同じ絵になる前に止める。"""
+    """apply がどの鍵を読んだかを覚える辞書。読まれない鍵（書き間違えた案）は、土台と同じ絵になる前に止める。
+    apply が dict(cfg)・{**cfg} で写したり全部を回したりすると、全部を読んだ扱いになる（検査が効かない）。"""
 
     def __init__(self, data):
         super().__init__(data)
