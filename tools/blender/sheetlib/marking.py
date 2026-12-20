@@ -1925,7 +1925,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
     （lane6_m・junction6_m。#657）の縁と芝にも使う（無ければ分離帯を描かない）。
     deck は高架版（#664）の床の側面の ((z の下端, 上端), 材質を返す関数) の並び。路面の下に重ねる（無ければ描かない）。
     wall は高架版のランプ側の側壁の材質を返す関数（#706。無ければ描かない）。wall があるシートは手前の絵を持つ way の並び
-    （奥の絵 4 行 → 手前の絵 4 行 → 雪の奥 → 雪の手前）で、側壁がカメラの側（進む向きが南・西）のセルの壁は手前の絵に描く"""
+    （奥の絵 4 行 → 手前の絵 4 行 → 雪の奥 → 雪の手前）で、側壁がカメラの側（進む向きが南・西）のセルの壁は手前の絵に描く。テーパー・平行のはみ出した路面も同じ手前の絵に写す（#999）"""
     assert kind in MARKING_KINDS, kind
     set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
     mat = line() if line else material(*MARKING_LINE)
@@ -2138,7 +2138,8 @@ def _expwy_main_lines(plan):
 
 
 def _expwy_side(plan, snow):
-    """外の路側線の外の路面の幅。雪の絵と高架版（床の側面と側壁を持つ。温暖も。#706 で #705 の「床は広げない」を改めた）は道路の路肩と同じ幅"""
+    """外の路側線の外の路面の幅。雪の絵と高架版（床の側面と側壁を持つ。温暖も。#706 で #705 の「床は広げない」を改めた）は道路の路肩と同じ幅。
+    手前の絵に写す分（under_wall。#999）は側壁の幅の中ほどで止める"""
     if plan.under_wall:
         return MARKING_EXPWY_WALL_GAP + EXPWY_WALL_W / 2
     return MARKING_HALF - EDGE_LINE if snow or plan.elev else MARKING_EXPWY_SHOULDER
