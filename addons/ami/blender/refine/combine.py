@@ -54,30 +54,77 @@ def viewpoint_targets(leaves, family_targets):
     return out
 
 
-def cell_strip(sheet_dir, group, cell):
-    """(シート, 行, 列) の一覧のセルを切り出して、横に並べる。"""
+def _cell(sheet_dir, sheet, row, col, cell):
+    """1 セルを切り出す。"""
+    from PIL import Image
+    path = os.path.join(sheet_dir(sheet), sheet + ".png")
+    if not os.path.isfile(path):
+        raise L.LeavesError(f"cells のシートが無い（その案の targets が描いていない）: {path}")
+    with Image.open(path) as im:
+        box = (col * cell, row * cell, (col + 1) * cell, (row + 1) * cell)
+        if row < 0 or col < 0 or box[2] > im.width or box[3] > im.height:
+            raise L.LeavesError(f"cells の ({row}, {col}) がシート {sheet}（{im.width}x{im.height}）の外")
+        return im.convert("RGBA").crop(box)
+
+
+def _is_empty(im):
+    return all(a == 0 or (r, g, b) == (0xE7, 0xFF, 0xFF) for _, (r, g, b, a) in im.getcolors(im.width * im.height))
+
+
+def _stack(sheet_dir, layers, cell, strict):
+    """層を下から順に重ねた絵。大きさは、置く位置（dx, dy）の全部が入る大きさ（案が違っても同じ）。"""
+    from PIL import Image, ImageChops
+    placed = [[(*c[:3], *(c[3:] or (0, 0))) for c in layer] for layer in layers]
+    xs = [c[3] for layer in placed for c in layer]
+    ys = [c[4] for layer in placed for c in layer]
+    out = Image.new("RGBA", (max(xs) - min(xs) + cell, max(ys) - min(ys) + cell))
+    for layer in placed:
+        for sheet, row, col, dx, dy in layer:
+            tile = _cell(sheet_dir, sheet, row, col, cell)
+            if strict and _is_empty(tile):
+                raise L.LeavesError(f"cells の ({sheet}, {row}, {col}) は空のセル")
+            r, g, b = ImageChops.difference(tile.convert("RGB"), Image.new("RGB", tile.size, (0xE7, 0xFF, 0xFF))).split()
+            opaque = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 0 if v == 0 else 255)
+            tile.putalpha(ImageChops.darker(tile.getchannel("A"), opaque))   # 透過色は下の層を透かす
+            out.alpha_composite(tile, (dx - min(xs), dy - min(ys)))
+    if _is_empty(out):
+        raise L.LeavesError(f"cells の stack が全部空: {layers}")
+    return out
+
+
+def cell_strip(sheet_dir, group, cell, stack_dir=None, strict=True):
+    """cells の 1 つの季節（セルか重ねる組の一覧）を切り出して、横に並べる。
+
+    stack_dir は重ねる組のシートの置き場（省くと sheet_dir）。strict=False は、重ねる組の中の空のセルを通す
+    （案が手前の絵を無くすなど）。組の全部が空なら、どちらでも止める。
+    """
     from PIL import Image
     tiles = []
-    for sheet, row, col in group:
-        path = os.path.join(sheet_dir(sheet), sheet + ".png")
-        if not os.path.isfile(path):
-            raise L.LeavesError(f"cells のシートが無い（その案の targets が描いていない）: {path}")
-        with Image.open(path) as im:
-            box = (col * cell, row * cell, (col + 1) * cell, (row + 1) * cell)
-            if row < 0 or col < 0 or box[2] > im.width or box[3] > im.height:
-                raise L.LeavesError(f"cells の ({row}, {col}) がシート {sheet}（{im.width}x{im.height}）の外")
-            tile = im.convert("RGBA").crop(box)
-        if all(a == 0 or (r, g, b) == (0xE7, 0xFF, 0xFF) for _, (r, g, b, a) in tile.getcolors(cell * cell)):
+    for item in group:
+        if isinstance(item, dict):
+            tiles.append(_stack(stack_dir or sheet_dir, item["stack"], cell, strict))
+            continue
+        sheet, row, col = item
+        tile = _cell(sheet_dir, sheet, row, col, cell)
+        if _is_empty(tile):
             raise L.LeavesError(f"cells の ({sheet}, {row}, {col}) は空のセル")
         tiles.append(tile)
-    strip = Image.new("RGBA", (cell * len(tiles), cell))
-    for i, tile in enumerate(tiles):
-        strip.paste(tile, (i * cell, 0))
+    strip = Image.new("RGBA", (sum(t.width for t in tiles), max(t.height for t in tiles)))
+    x = 0
+    for tile in tiles:
+        strip.paste(tile, (x, 0))
+        x += tile.width
     return strip
 
 
-def build_pick(leaves, out, base_dir, case_dir, title, cell):
-    """選ぶ画面の画像と pick.json を out に作る。base_dir は土台のシート、case_dir(観点, 案) は案のシートの置き場。"""
+def _stack_dir(drawn_dir, base_dir, targets):
+    """重ねる組のシートの置き場: 案が描く対象（targets）は案の置き場、ほか（下に敷く way など）は土台。"""
+    return lambda s: drawn_dir if targets is None or s in targets else base_dir
+
+
+def build_pick(leaves, out, base_dir, case_dir, title, cell, targets=None):
+    """選ぶ画面の画像と pick.json を out に作る。base_dir は土台のシート、case_dir(観点, 案) は案のシートの置き場、
+    targets は {観点: 描いた対象}。"""
     os.makedirs(out, exist_ok=True)
     seasons = [s for s in L.SEASONS if any(s in L.cells(leaf) for leaf in leaves.values())]
     aspects, same = [], []
@@ -88,7 +135,8 @@ def build_pick(leaves, out, base_dir, case_dir, title, cell):
             images[cid] = {}
             for season, group in groups.items():
                 find = (lambda s: base_dir) if cid == "0" else (lambda s, c=cid: case_dir(vid, c))
-                strip = cell_strip(find, group, cell)
+                under = None if cid == "0" else _stack_dir(case_dir(vid, cid), base_dir, targets and targets[vid])
+                strip = cell_strip(find, group, cell, under, strict=False)
                 name = f"{vid}_{cid}.png" if season == "temperate" else f"{vid}_{cid}_{season}.png"
                 strip.save(os.path.join(out, name))
                 images[cid][season] = name
@@ -246,7 +294,7 @@ def update_record(family, n, leaves, targets, picks, pick_dir):
         print(f"[combine] 注意: {note}")
 
 
-def build_compare(leaves, picked, out, base_dir, case_dir, combined_dir, cell, scale):
+def build_compare(leaves, picked, out, base_dir, case_dir, combined_dir, cell, scale, targets=None):
     """選んだ観点ごとに、土台・選んだ案の単独の版・組んだ版を並べた絵を out に作る。
 
     case_dir(観点, 案) は、単独の版が今の設定で描けていなければ None。そのときは欄を空けて知らせる。
@@ -256,12 +304,13 @@ def build_compare(leaves, picked, out, base_dir, case_dir, combined_dir, cell, s
         single = case_dir(vid, cid)
         if single is None:
             print(f"[combine] 注意: 案 {vid}={cid} の単独の版が描かれていない（か、描いた後に設定・コードが変わった）ので、比べ画像の欄が空く（組を渡さずに流して描く）")
+        under = _stack_dir(single, base_dir, targets and targets[vid])
+        combined = lambda s: combined_dir if os.path.isfile(os.path.join(combined_dir, s + ".png")) else base_dir  # noqa: E731
         for season, group in L.cells(leaves[vid]).items():
-            panels = [("BASE", cell_strip(lambda s: base_dir, group, cell)),
+            panels = [("BASE", cell_strip(lambda s: base_dir, group, cell, strict=False)),
                       (f"{vid}={cid} ONLY" if single else f"{vid}={cid} NOT DRAWN",
-                       cell_strip(lambda s: single, group, cell) if single else None),
-                      ("COMBINED", cell_strip(lambda s: combined_dir if os.path.isfile(os.path.join(combined_dir, s + ".png")) else base_dir,
-                                              group, cell))]
+                       cell_strip(lambda s: single, group, cell, under, strict=False) if single else None),
+                      ("COMBINED", cell_strip(combined, group, cell, strict=False))]
             os.makedirs(out, exist_ok=True)
             path = os.path.join(out, f"compare_{vid}" + ("" if season == "temperate" else f"_{season}") + ".png")
             report.compare_image(panels, BACKGROUND[season], scale).save(path)
@@ -366,7 +415,7 @@ def main(argv=None):
                 drawn = _read(os.path.join(ami_round.round_dir(n), "picks.txt"))   # 前に描いた組のコマンドも記録に残す
                 update_record(args.family, n, leaves, targets, drawn.strip() if drawn else None, pick_dir)
             path = build_pick(leaves, pick_dir, src, lambda v, c: os.path.join(ami_round.round_dir(L.case_key(n, v, c)), "src"),
-                              f"{args.family} のラウンド {n}", cell)
+                              f"{args.family} のラウンド {n}", cell, targets)
             return subprocess.call([sys.executable, "-X", "utf8", os.path.join(TOOLS, "pick_sheet.py"), path,
                                     os.path.join(pick_dir, "pick.html")])
 
@@ -403,7 +452,7 @@ def main(argv=None):
                 return None
             return os.path.join(folder, "src")
 
-        build_compare(leaves, picked, pick_dir, src, drawn_case, os.path.join(round_dir, "src"), cell, args.scale)
+        build_compare(leaves, picked, pick_dir, src, drawn_case, os.path.join(round_dir, "src"), cell, args.scale, targets)
         return subprocess.call([sys.executable, "-X", "utf8", os.path.join("blender", "refine", "round.py"), n], cwd=ROOT, env=env)
     except L.LeavesError as e:
         print(f"[combine] {e}", file=sys.stderr)
