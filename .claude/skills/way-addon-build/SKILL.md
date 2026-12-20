@@ -84,7 +84,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
 | カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
 | `ingame/catalog.py` の `REUSE` の区画（見本の nut を流す枠。1 区画は 100×90 マス）の重なり。枠より大きい区画は `EXTENT` に実寸を書く（検査が見るのは申告した矩形で、nut を直して範囲が変わったら `EXTENT` も直す） | `ingame/catalog.py --self-test`（`reuse_overlaps`・`overlaps`。`check.sh`。#837） |
-| 新しい waytype: `ingame/beta_check.nut` の `WT`（`air = wt_air` のような waytype の表）。way-object・車庫を足すなら `CARRIER`・`DEPOT_OBJ` にも | `check_beta.py`（`check.sh`。足し忘れは CI で落ちる） |
+| 新しい waytype: `ingame/beta_check.nut` の `WT`（`air = wt_air` のような waytype の表）。way-object・車庫・building の stop と extension（操車場・プラットホーム・料金所・滑走路の端の建物）を足すなら `CARRIER` にも、車庫なら `DEPOT_OBJ` にも（要る表は `checks/check_beta.py` の `NEEDS`） | `check_beta.py`（`check.sh`。足し忘れは CI で落ちる） |
 | `ingame/beta_check.nut` の敷き方と表 | `check_beta.py`（実際に敷けるかは `beta_check.sh` をゲームで流す） |
 | `build.py` の `KINDS`（新しい名前の頭）、`lineup.py` の `kind_label`（新しい obj） | `lineup.py --check` |
 | `release.py` は `build.KINDS` を引く。配る時の `--paks` の並べ忘れ | `release.py`（`check.sh`） |
