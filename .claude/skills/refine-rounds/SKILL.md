@@ -140,21 +140,24 @@ description: できあがったアドオンの絵（way〔線路・道路と、�
 
 ## AMI の道具
 
-AMI（`addons/ami/`）は、系統（`AMI_FAMILY`。`blender/refine/round.py` の `FAMILIES`）ごとに `blender/refine/round_<系統>.py` の `ROUND_SETTINGS` と `apply` で描き分ける。土台は今の本番の `render.py`。在来線（`rail_ballast`）は今は鍵を持たないので、回すときは `round_<系統>.py` を足す（`round.py` の冒頭）。共有の `sheetlib` の値をモジュールごと書き換えない。
+AMI（`addons/ami/`）は、系統（`AMI_FAMILY`。`blender/refine/round.py` の `FAMILIES`）ごとに `blender/refine/round_<系統>.py` の `LEAVES`（観点 × 案）か `ROUND_SETTINGS` と、`apply` で描き分ける。土台は今の本番の `render.py`。在来線（`rail_ballast`）は今は鍵を持たないので、回すときは `round_<系統>.py` を足す（`round.py` の冒頭）。共有の `sheetlib` の値をモジュールごと書き換えない。
 
 ### 案と選んだ組の書き方
 
-`round.py` は 1 回に鍵 1 つだけを `apply` する。観点 × 案と選んだ組を一度に扱う入口は #886 で作る。それまでは次の形で書く。
+観点 × 案と選んだ組は `blender/refine/combine.py` でまとめて描く。コマンド・出力の場所・止まる条件は [AMI の README](../../../addons/ami/README.md) の「観点 × 案と選んだ組（#886）」とその次の項、`round_<系統>.py` に書く `ROUND`・`LEAVES`・`apply` の形は `addons/ami/blender/refine/leaves.py` の冒頭（見本は `round_rail_slab.py`）。コマンドは `addons/ami/` で流す。
 
-- 案は、土台との差分の辞書で書き、観点ごとにまとめる（例: `_CASES = {"joint": {"1": {"joint": (0.30, ...)}, "2": {...}}, ...}`）。案の版の鍵は `ROUND_SETTINGS["<n>_<観点>_<案>"] = dict(_CASES["<観点>"]["<案>"])` のように、土台（空の辞書）に 1 つの差分だけを載せる。前のラウンドの版の辞書を土台にしない
-- 案の見比べはシートのセル（と必要なら 1 つの見本の画面）で行い、ゲームで一式を撮るのは選んだ組の版（`<n>`）だけにする。案ごとに pak を作って撮ると、撮影が案の数だけ増える
-- 選んだ組の版は、選んだ差分を重ねて作る（`ROUND_SETTINGS["<n>"] = {**a, **b, ...}`）。2 つの差分が同じキーを書いていないかを確かめる。`drop` のような一覧のキーは足し合わせる
-- 本番に入れたら、その鍵と `apply` の中身を外し、ラウンドの版の冒頭に、入れたことと記録・外す前のコミットを書く（重ねると二重にかかる鍵を残さない。#351）。ユーザーが選び終えるまでは、案の鍵を残す
-- この書き方（空の土台に差分 1 つを載せる鍵と、差分を重ねた組）は、まだ流して確かめていない。今ある系統の葉は前の版の上で書いた物が多く、差分だけで `apply` が意図どおりに動くとは限らない。初めて使うときに 1 系統・1 対象で案 2 つと組んだ版を描いて確かめ、結果を #886 に書く
+- 案は土台（今の本番）との差分で `LEAVES` に書く。前のラウンドの版を土台にしない。新しい系統は `round.py` の `FAMILIES` にも 1 行足す
+- **描く（手順 4）**: `python -X utf8 blender/refine/combine.py <系統>`。全部の案を描いて、選ぶ画面 `work/rounds/<系統>/pick<ROUND>/pick.html` を作る（手順 5 の画面はこれを送る）。おすすめと理由は `LEAVES` の `recommend`・`why` に書く。描いた後に直すときや、欠陥のある案を `LEAVES` から外すときは、`--no-draw` を付けて画面を作り直す
+- **組を描く（手順 6）**: 画面の答えをそのまま `python -X utf8 blender/refine/combine.py <系統> "<答え>"` に渡す。組の版と pak ができる。撮るときは、環境変数 `AMI_PICKS` に同じ文字列を入れて `ingame/shoot.py --family <系統> --round <ROUND>`
+- **比べ画像**: 組を描くと `pick<ROUND>/compare_<観点>.png`（雪は `_snow`。土台・案の単独の版・組んだ版）ができる。ユーザーに見せて確かめ、記録に使う物はアドオンの `docs/` に写す（手順 7）
+- **記録（手順 7）**: 描くと `docs/records/` に下書きができる。空いた欄（意味の木、案ごとの評価、ユーザーの言葉、落とした案と理由など）を埋める。コミットした記録は書き直されないので、下書きのコミットは組を描いた後にする
+- 案の見比べはシートのセル（と必要なら 1 つの見本の画面）で行い、ゲームで一式を撮るのは選んだ組の版だけにする。案ごとに pak を作って撮ると、撮影が案の数だけ増える
+- 本番に入れた観点は `LEAVES` と `apply` から外し、ラウンドの版の冒頭に、入れたことと記録・外す前のコミットを書く（#351）。ユーザーが選び終えるまでは案を残す。次のラウンドは `ROUND` を上げる
+- `ROUND_SETTINGS` に鍵を手で書く形も使える（1 つの値の試しなど）
 
 ### 新しい系統を足したとき: 足場を確かめる（`0null`）
 
-系統を足したら、案を描く前に、何も変えない版（`ROUND_SETTINGS["0null"] = {}`）が今の `src/` と同じ絵になるかを確かめる。違えば、足場（系統の対象の glob・`apply`・土台にした `render.py`）が本番とずれている。ずれたまま案を描くと、案の差と足場の差が混ざる。
+系統を足したら、案を描く前に、何も変えない版（鍵 `0null`。自動で作られるので書かない）が今の `src/` と同じ絵になるかを確かめる。違えば、足場（系統の対象の glob・`apply`・土台にした `render.py`）が本番とずれている。ずれたまま案を描くと、案の差と足場の差が混ざる。
 
 **手順**（コマンドは `addons/ami/` で流す。書いた形のまま流して確かめた）:
 
@@ -187,7 +190,7 @@ EOF
 
 ### 描く・撮る・測る
 
-- 鍵を指定して、その観点に関係するシートだけ描く: `AMI_FAMILY=<系統> AMI_ROUND=<鍵> python -X utf8 ../../tools/blender/render_parallel.py --entry blender/refine/round.py <対象>`
+- 1 つの鍵だけを描く（観点 × 案と組は上の `combine.py`）ときは、鍵を指定して、その観点に関係するシートだけ描く: `AMI_FAMILY=<系統> AMI_ROUND=<鍵> python -X utf8 ../../tools/blender/render_parallel.py --entry blender/refine/round.py <対象>`
 - 前と並べて見る: `zoom.py`、`hcat.py`、`grid.py`（`tools/blender/`）
 - 選んだ組の版の pak: `AMI_FAMILY=<系統> python -X utf8 blender/refine/round.py <n>` で `work/rounds/ami_<系統>_round<n>.pak`（在来線だけ `work/rounds/ami_round<n>.pak`）。記録として残す版は `--write-record` を付けて `rounds/` の同じ名前に作る。ラウンド 0 は描かずに pak だけ作る（今の `src/` の絵）。鍵を外した後は `round.py <n>` が断るので、本番の絵と並べるときはラウンド 0 を使う。pak を作る前に `work/rounds/<系統>/` を消さない（描いていないシートが `src/` のまま入り、ラウンドの絵に見えてしまう。#197）
 - 描く → 組む → 撮るは `addons/ami/ingame/shoot.py` で 1 本にして流せる（使い方は [AMI の README](../../../addons/ami/README.md) の「ビルド」。絵が古いままなら撮る前に止まる。ラウンドの鍵は `--family`・`--round`、128 だけ）。**256 の見本を撮るときは、重ねる下の way（ラウンドアバウトなら `ami_road_general`）も 256 で描いて組む。`BUILD_SKIP_MISSING=1` で欠けた絵のまま撮らない**（腕の先の道路が無いまま撮れる。#453）。`shoot.py` は下の way（`--under`。`ami_mark_*` は既定で `ami_road_general`）を自分で描き、絵が無ければ止まる。個別に流すなら `SUFFIX=_round<n> EXTRA_PAKS=<ラウンドの pak> BASE_PORT=<ポート> bash ingame/sample_parallel.sh`（見本は `NUT=` で系統のものを選ぶ。見本が `SUFFIX` を引けないときは、`sample.nut` の `wdx` と同じ作りを足す）。種類違い（AMI はスラブ軌道の `TRACK=`）にも効く変更なら、その見本も撮る
