@@ -1,4 +1,4 @@
-# AMI: ami_apron（CC BY 4.0）。エプロン（コンクリートの舗装。どのつながり方でも同じ）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く
+# AMI: ami_apron（CC BY 4.0）。エプロン（コンクリートの舗装。夏の絵は角と端の升に油の染み）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く
 obj=way
 name=ami_apron
 copyright=AMI (CC BY 4.0)

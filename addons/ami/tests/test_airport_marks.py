@@ -34,7 +34,7 @@ N, E, S, W = 1, 2, 4, 8
 ENDS_AND_CORNERS = {0, N, E, S, W, N | E, E | S, S | W, W | N}  # 単独・行き止まり・カーブ
 STRAIGHTS_AND_JUNCTIONS = {N | S, E | W, N | E | S, N | E | W, N | S | W, E | S | W, N | E | S | W}  # 直線・T 字・十字
 OIL = {"oil", "oil_halo"}
-SLUSH = {"slush1", "slush2", "slush3"}
+SLUSH = {"slush2", "slush3"}
 SAMPLES = [(i + 0.5) / 80 for i in range(80)]  # 染みの芯の直径（半径 0.035 以上）より細かい格子
 
 
@@ -179,6 +179,21 @@ class ShoulderFinishTest(unittest.TestCase):
         self.assertEqual(got, ["edge_dark", "slush2", "slush3", "shoulder"])
         self.assertFalse(colours(self.fn("shoulder", "back", False), N | S) & SLUSH)
         self.assertEqual(self.fn("outer", "back", True)(N | S, 0.97, 0.5), "slush2")
+
+    def test_every_snow_step_appears(self):
+        # 決めた段がどれも絵に出る（#963。縁線に全部隠れる段を持たない）
+        self.assertEqual(set(A.SLUSH), SLUSH)
+        used = set()
+        for kind, side in (("shoulder", "back"), ("rw_shoulder", ("ns", "back"))):
+            used |= colours(self.fn(kind, side, True), N | S)
+        self.assertEqual(used & SLUSH, SLUSH)
+
+    def test_snow_step_colours(self):
+        # 路肩の雪と舗装の雪を、舗装に近い段から 0.48・0.24 で混ぜる
+        snow = A._RGB[True]
+        for name, t in (("slush2", 0.48), ("slush3", 0.24)):
+            for got, a, b in zip(snow[name], snow[A.SHOULDER], snow[A.ASPHALT]):
+                self.assertAlmostEqual(got, a * (1 - t) + b * t)
 
     def test_snow_blends_toward_pavement_in_the_same_tile(self):
         winter = self.fn("rw_shoulder", ("ns", "back"), True)
