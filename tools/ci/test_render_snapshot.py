@@ -1,18 +1,23 @@
 """描き比べの控えと比べ（render_snapshot.py。#571）。Blender は使わない。"""
 import contextlib
+import hashlib
 import io
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))
 import render_done  # noqa: E402
 import render_snapshot as S  # noqa: E402
+
+CELL = 256  # pak128 のシートの 1 セル
 
 
 class RenderSnapshotTest(unittest.TestCase):
@@ -114,6 +119,134 @@ class RenderSnapshotTest(unittest.TestCase):
 def git(cwd, *args):
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *args],
                    cwd=cwd, check=True, capture_output=True)
+
+
+REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+AMI = os.path.join(REPO, "addons", "ami")
+
+
+class IconsGuardTest(unittest.TestCase):
+    """snapshot --icons は、icons.py を流していないシートがあれば控えを書かない（#951）。AMI の check_icons.py をそのまま使う"""
+    setUp = RenderSnapshotTest.setUp
+    draw = RenderSnapshotTest.draw
+    run_main = RenderSnapshotTest.run_main
+
+    def add_dat(self, name, text, src="src"):
+        with open(os.path.join(self.addon, src, name + ".dat"), "w", encoding="utf8") as f:
+            f.write(f"name={name}\n{text}\n")
+
+    def make_addon(self):
+        os.makedirs(os.path.join(self.addon, "checks"))
+        real = os.path.abspath(os.path.join(AMI, "checks", "check_icons.py"))
+        with open(os.path.join(self.addon, "checks", "check_icons.py"), "w", encoding="utf8") as f:
+            f.write(f"import runpy\nrunpy.run_path({real!r}, run_name='__main__')\n")
+        for name, keys in (("ami_a", "icon=ami_a.0.0\ncursor=ami_a.0.1"), ("ami_t", "icon=ami_t.0.0\ncursor=ami_t.0.1")):
+            obj = "tunnel\nway=ami_a" if name == "ami_t" else "way\nimage[ns][0]=ami_a.0.1"
+            self.add_dat(name, f"obj={obj}\n{keys}")
+
+    def sheet(self, value, cell=CELL):
+        """2 セルのシート。セルの画素は、左が value、右が value + 1 の灰色"""
+        width, height = 2 * cell, cell
+        rows = (b"\0" + bytes([value]) * (cell * 3) + bytes([value + 1]) * (cell * 3)) * height
+
+        def chunk(kind, body):
+            return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+        return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+    def digest(self, value, cell=CELL):
+        return hashlib.sha256(bytes([value]) * (cell * cell * 3)).hexdigest()
+
+    def controls(self, sheet, name, value, source=None, src="src", cell=CELL):
+        """icons.py が書いたことにする控え"""
+        with open(os.path.join(self.addon, src, sheet + ".icon_cells.txt"), "w", encoding="utf8") as f:
+            f.write(f"{name} icon 0 0 {self.digest(value, cell)}\n{name} cursor 0 1 {self.digest(value + 1, cell)}\n")
+        if source:
+            with open(os.path.join(self.addon, src, sheet + ".icon_sources.txt"), "w", encoding="utf8") as f:
+                f.write(f"{name} icon ami_a 0 1 {self.digest(source + 1, cell)}\n")
+
+    def snapshot_exists(self, target):
+        return os.path.exists(os.path.join(S.compare_dir(self.addon, 128), "after", target + ".json"))
+
+    def test_stops_until_icons_run(self):
+        self.make_addon()
+        self.draw("a", {"ami_a.png": self.sheet(10)})
+        rc, _, err = self.run_main("snapshot", "after", "a", "--icons")  # 控えが無い（一度も流していない）
+        self.assertEqual(rc, 1)
+        self.assertIn("icons.py を流していない対象: a", err)
+        self.assertIn("blender/icons.py", err)
+        self.assertFalse(self.snapshot_exists("a"))
+        self.controls("ami_a", "ami_a", 10)
+        self.assertEqual(self.run_main("snapshot", "after", "a", "--icons")[0], 0)
+        self.draw("a", {"ami_a.png": self.sheet(20)})  # 描き直して icons.py を流していない
+        self.assertEqual(self.run_main("snapshot", "after", "a", "--icons")[0], 1)
+        self.assertEqual(self.run_main("snapshot", "after", "a")[0], 0)  # --icons なしは今までどおり
+
+    def test_stale_source_picture(self):
+        self.make_addon()
+        self.draw("a", {"ami_a.png": self.sheet(10)})
+        self.draw("t", {"ami_t.png": self.sheet(30)})
+        self.controls("ami_a", "ami_a", 10)
+        self.controls("ami_t", "ami_t", 30, source=10)
+        self.assertEqual(self.run_main("snapshot", "after", "a", "t", "--icons")[0], 0)
+        self.draw("a", {"ami_a.png": self.sheet(20)})  # 絵のシートだけ描き直した
+        self.controls("ami_a", "ami_a", 20)
+        rc, _, err = self.run_main("snapshot", "after", "t", "--icons")
+        self.assertEqual(rc, 1)
+        self.assertIn("対象: t", err)
+
+    def test_names_only_stale_target(self):
+        self.make_addon()
+        self.draw("a", {"ami_a.png": self.sheet(10)})
+        self.draw("t", {"ami_t.png": self.sheet(30)})
+        self.controls("ami_a", "ami_a", 10)  # t は流していない
+        rc, _, err = self.run_main("snapshot", "after", "a", "t", "--icons")
+        self.assertEqual(rc, 1)
+        self.assertIn("流していない対象: t\n", err)
+        self.assertFalse(self.snapshot_exists("a"))  # 1 つでも古ければ、どの控えも書かない
+        self.assertEqual(self.run_main("snapshot", "after", "a", "--icons")[0], 0)  # 渡さない対象は見ない
+
+    def test_missing_picture_sheet_is_skipped(self):
+        """icons.py は、絵のシートが無い物を飛ばす（一部だけ描いた 256 など）。流しても直らないので止めない"""
+        self.make_addon()
+        self.add_dat("ami_e", "obj=way\nicon=ami_e.0.0\ncursor=ami_e.0.1\nimage[ns][0]=ami_base.0.0")
+        self.draw("e", {"ami_e.png": self.sheet(10)})
+        self.assertEqual(self.run_main("snapshot", "after", "e", "--icons")[0], 0)
+
+    def test_objects_without_icons_py_are_skipped(self):
+        self.make_addon()
+        for name, obj in (("ami_c", "crossing"), ("ami_b", "building\ntype=cur"), ("ami_d__ex_donor", "way")):
+            self.add_dat(name, f"obj={obj}\nicon={name}.0.0\ncursor={name}.0.1")
+            self.draw(name, {name + ".png": self.sheet(10)})
+            self.assertEqual(self.run_main("snapshot", "after", name, "--icons")[0], 0, name)
+
+    def test_256(self):
+        self.make_addon()
+        os.makedirs(os.path.join(self.addon, "src256"))
+        self.add_dat("ami_a", "obj=way\nicon=ami_a.0.0\ncursor=ami_a.0.1", src="src256")
+        path = os.path.join(self.addon, "src256", "ami_a.png")
+        with open(path, "wb") as f:
+            f.write(self.sheet(10, cell=512))
+        folder = render_done.marker_dir(self.addon, 256)
+        os.makedirs(folder)
+        with open(os.path.join(folder, "a.files"), "w", encoding="utf8") as f:
+            f.write(f"w\t{path}\t\n")
+        with open(os.path.join(folder, "a.json"), "w", encoding="utf8") as f:
+            f.write("{}")
+
+        def run():
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                return S.main(["snapshot", "after", "a", "--icons"], addon=self.addon, pak_size=256)
+
+        self.assertEqual(run(), 1)
+        self.controls("ami_a", "ami_a", 10, src="src256", cell=512)
+        self.assertEqual(run(), 0)
+
+    def test_sheet_without_icons_passes(self):
+        self.make_addon()
+        self.draw("x", {"ami_x.png": self.sheet(10)})
+        self.assertEqual(self.run_main("snapshot", "after", "x", "--icons")[0], 0)
 
 
 class RepoCase(unittest.TestCase):
