@@ -22,6 +22,7 @@ WAY_BG = {"rail": ((0, 196, 96), (0, 112, 56)), "tram": ((214, 160, 0), (140, 92
           "air": ((200, 60, 160), (120, 30, 96))}  # 空港（#689。ADR 0025）はマゼンタ（色相 316。リニア 349・モノレール 285 から 20 度以上離す）
 VERSION_MARK = {"single": "単", "back": "後", "center": "中", "front": "前", "twin": "双"}
 PYRAMID_MARK = "錐"  # 角を四角錐にした盛土（ami_embankment_*_pyramid。#853）のアイコンの右下の札。閉じた斜め用の版と絵が同じなので字で見分ける（カーソルの札には足さない）
+CLOSED_MARK = "閉"  # 閉じた斜め用の盛土（ami_embankment_*_closed。#800）のアイコンの右下の札（#974。カーソルの札には足さない）
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
 OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻があるときはその左）
 YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
@@ -88,6 +89,8 @@ def describe(d):
         info.update(kind=kind.icon, label=kind.mark, struct="elev" if kind.elev else None)
         if kind.icon == "embankment" and name.endswith(catalog.PYRAMID_SUFFIX):
             info["icon_mark"] = PYRAMID_MARK
+        elif kind.icon == "embankment" and name.endswith(catalog.CLOSED_SUFFIX):
+            info["icon_mark"] = CLOSED_MARK
     elif obj == "building" and d.get("type") == "stop":  # 操車場（#115）。速度は無く、左上に「操」
         info.update(kind="yard", label=YARD_LABEL)
     elif obj == "building":  # 車庫（#112）。速度は無く、左上に「庫」

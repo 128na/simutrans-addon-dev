@@ -7,9 +7,9 @@
 （シートの場面と分けるため）。決まり（2026-11-21、ユーザーの決定。#25 の案 A・版の字は漢字）:
 
 - アイコン（32px）は四隅の意味を固定する（#549。案 A）: 左上 = 最高速度か種類の字、右上 = 稲妻と「旧」、左下 = 構造の記号
-  （高架・橋・トンネル。橋脚は高架）かカーブの形の記号（_arc・_ell の壁）、右下 = 版の漢字（単・後・中・前・双）か「地」・車線の数。背景色 = 種類（WAY_BG）。
+  （高架・橋・トンネル。橋脚は高架）かカーブの形の記号（_arc・_ell の壁）、右下 = 版の漢字（単・後・中・前・双）か「地」・「錐」・「閉」・車線の数。背景色 = 種類（WAY_BG）。
   字はドットで、速度は幅 3px の自作の数字、ほかは M+ 10px（icon_font.bdf）。どれも 1px の暗い縁取り。
-  絵は、その物の直線のセルを北と南の隣のタイルの位置にもつないで半分にしたもの（歩道などはタイル 1 枚を 1/4 に）。
+  絵は、その物の直線のセルを北と南の隣のタイルの位置にもつないで半分にしたもの（盛土の手前の版は 1/3、歩道などはタイル 1 枚を 1/4 に）。
   架線・電化は、敷く先の軌道（catalog.catenary_track）の上に重ねる。
   部品の位置・大きさ・色と、物ごとに付ける物の規格は docs/objects/icons.md の「アイコンの規格」
 - カーソル（256px のセル）: その物の直線の絵（トンネルは坑口）に、アイコンと同じ背景色の札で「速度 + 版」（例 160後。字はアイコンと同じドット）
@@ -410,6 +410,9 @@ def icon_picture(d, info, dats):
     if info["kind"] in ("sidewalk", "depot", "yard", "platform", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
     big = layers(d, keys, extend=True)
+    if info["kind"] == "embankment" and info["name"].startswith(f"{catalog.PREFIX}embankment_front"):
+        # 盛土の手前の版は、1/2 だと法面がアイコンをほぼ覆って地の色が見えないので、1/3 に縮める（#974）
+        return down(center_crop(big, 3 * ICON * SCALE), 3 * SCALE)
     for sd, sk in above:
         over(big, layers(sd, sk, extend=True))
     return down(center_crop(big, 2 * ICON * SCALE), 2 * SCALE)
