@@ -32,6 +32,10 @@ SNOW_DX = 512
 X0 = 8  # 棚の左端
 PITCH = 14  # 棚の 1 マスの幅（マス）
 CELL_H = 10
+TEMPERATE_END = 508  # 温暖側の平らな範囲の端（x=508〜511 は降雪側の台地へ上がる坂）。帯はここを越えない（越えると降雪側・地図の外にはみ出す。#1029）
+BAND_MAX = (TEMPERATE_END - X0) // PITCH  # 1 段に並べられる区画の数
+MISC_Y = 190  # misc の帯の 1 段目
+MISC_MORE_Y = 640  # 2 段目から（y=618〜704 の空き。1 段 CELL_H + 4 ずつ下へ）
 
 PRELUDE = r"""
 local pl = player_x(0);
@@ -173,7 +177,10 @@ def bands():
     for road in names.ROADS:
         out[road.key] = (y, road_cells(road))  # 帯の名前は road_<種類>
         y += CELL_H + 4
-    out["misc"] = (190, misc_cells())
+    cells = misc_cells()
+    for k, i in enumerate(range(0, len(cells), BAND_MAX)):  # 1 段に入らない分は misc2, misc3… に分ける（--only misc は全部の段に当たる）
+        y = MISC_Y if k == 0 else MISC_MORE_Y + (CELL_H + 4) * (k - 1)
+        out["misc" if k == 0 else f"misc{k + 1}"] = (y, cells[i:i + BAND_MAX])
     return out
 
 
@@ -426,7 +433,7 @@ def draw_map(path, scale=1.5):
     colors = {"rail": (150, 190, 150), "road": (200, 190, 150), "misc": (190, 170, 210)}
     for side in (0, SNOW_DX):
         for name, (y, cells) in bands().items():
-            col = colors.get(name.split("_")[0], (180, 180, 180))
+            col = colors.get(name.split("_")[0].rstrip("0123456789"), (180, 180, 180))
             for i in range(len(cells)):
                 x = X0 + i * PITCH + side
                 d.rectangle([x * scale, y * scale, (x + PITCH - 2) * scale, (y + CELL_H - 2) * scale], fill=col, outline=(90, 90, 90))
@@ -483,6 +490,24 @@ def self_test():
             errors.append(f"名前→種類が合わない: {got}")
     errors += overlaps()
     errors += reuse_overlaps()
+    # 帯がはみ出す・見本にかかるのを見つけるか（#1029）
+    cell = ("c", "")
+    far = [("a", "a.nut", 400, 400, {})]
+    band_cases = [
+        ("1 段の上限まで", {"m": (0, [cell] * BAND_MAX)}, far, False),
+        ("上限を 1 つ越える", {"m": (0, [cell] * (BAND_MAX + 1))}, far, True),
+        ("36 区画の 1 段は坂にかかる（端の定数が緩んでいない）", {"m": (0, [cell] * 36)}, far, True),
+        ("分ける前の misc の並び（56 区画の 1 段）", {"misc": (190, [cell] * 56)}, far, True),
+        ("帯どうしが重なる", {"a": (0, [cell]), "b": (CELL_H - 1, [cell])}, far, True),
+        ("帯が見本にかかる", {"m": (400, [cell])}, [("a", "a.nut", X0, 405, {})], True),
+        ("見本の横は重ならない", {"m": (400, [cell])}, [("a", "a.nut", X0 + PITCH, 400, {})], False),
+        ("見本の上に接するだけ", {"m": (400, [cell])}, [("a", "a.nut", X0, 310, {})], False),
+        ("帯の降雪側の写しが見本にかかる", {"m": (400, [cell])}, [("a", "a.nut", 450, 400, {})], True),
+    ]
+    for label, bs, reuse, want in band_cases:
+        got = overlaps(bs, reuse, {})
+        if bool(got) != want:
+            errors.append(f"帯の重なりの確かめが合わない: {label}（{got}）")
     # 検出の確かめ（#837。#829 は料金所と同じ原点だった）。合成の区画 a（0,0）に、もう 1 つ t を足して重なりを見る
     base = [("a", "a.nut", 0, 0, {})]
 
@@ -510,12 +535,22 @@ def self_test():
     print("[catalog] self-test ok")
 
 
-def overlaps():
-    """帯どうしが重ならず、流用する見本（REUSE）の区画にもかからないか（帯は y の昇順に CELL_H 行ずつ）"""
-    spans = sorted((y, y + CELL_H, name) for name, (y, _) in bands().items())
+def overlaps(bs=None, reuse=None, extent=None):
+    """帯どうしが重ならず、温暖側の範囲（x < TEMPERATE_END）に収まり、流用する見本（REUSE）の区画にもかからないか。
+    帯は x=X0 から区画の数 × PITCH、y は CELL_H 行。降雪側（x + SNOW_DX）も並べて見る"""
+    bs = bands() if bs is None else bs
+    reuse = REUSE if reuse is None else reuse
+    extent = EXTENT if extent is None else extent
+    spans = sorted((y, y + CELL_H, name, X0 + len(cells) * PITCH) for name, (y, cells) in bs.items())
     out = [f"帯が重なる: {a[2]}（y={a[0]}）と {b[2]}（y={b[0]}）" for a, b in zip(spans, spans[1:]) if b[0] < a[1]]
-    top = min(y for _, _, _, y, _ in REUSE)
-    out += [f"帯が見本の区画にかかる: {name}（y={y}、見本は y={top} から）" for y, end, name in spans if end > top]
+    out += [f"帯が温暖側の範囲を越える: {name}（x={end} まで。上限 {TEMPERATE_END}）" for _, _, name, end in spans if end > TEMPERATE_END]
+    for y0, y1, name, end in spans:
+        for rname, _nut, x, y, _repl in reuse:
+            for r in _rects(extent, rname):
+                dx, dy, w, h = r if len(r) == 4 else (0, 0, r[0], r[1])
+                if y0 < y + dy + h and y + dy < y1 and any(
+                        X0 + p < x + q + dx + w and x + q + dx < end + p for p in (0, SNOW_DX) for q in (0, SNOW_DX)):
+                    out.append(f"帯が見本の区画にかかる: {name}（y={y0}）と {rname}（x={x + dx}, y={y + dy}）")
     return out
 
 
