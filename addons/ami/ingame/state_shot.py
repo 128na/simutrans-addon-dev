@@ -12,25 +12,13 @@
 終了コード: 0 = 撮れた、1 = 状態が来なかった・撮り終えるまで状態が変わらない回が無かった。
 """
 import argparse
-import importlib.util
 import os
 import pathlib
 import re
-import subprocess
 import sys
 import time
 
-
-def load_client():
-    p = os.environ.get("MCP_CLIENT")
-    if not p:
-        common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True).stdout.strip()
-        repo = os.path.dirname(common)
-        p = os.path.join(os.path.dirname(repo), "simutrans", ".agents", "skills", "simutrans-mcp-gui-debug", "scripts", "mcp_client.py")
-    spec = importlib.util.spec_from_file_location("mcp_client", p)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
+from catalog import load_client  # noqa: E402  MCP のクライアント（mcp_client.py）を読む。ingame/catalog.py
 
 
 class Session:

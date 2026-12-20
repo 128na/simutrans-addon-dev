@@ -1265,20 +1265,12 @@ SIDEWALK_LABEL = "S"  # 歩道のアイコンの文字（仮の字。アイコ�
 # 運河の way（#114）のアイコンの文字。AMI は運河を配らないので SHEETS に登録しない（catalog.NOT_DISTRIBUTED。#680）。
 # pak256 の tools/ami_way_blender.py が R.canal_sheet に渡すので残す
 CANAL_LABEL = "60"
-# 空港の way（ADR 0025・#689）: 大型の誘導路と誘導路の路肩（sheetlib の airport_sheet）。絵の位置・持ち分は歩道と同じ（ROAD_CY）
+# 空港の way（ADR 0025・#689）: 誘導路・滑走路・エプロンとその路肩（sheetlib の airport_sheet）。絵の位置・持ち分は歩道と同じ（ROAD_CY）
 AIRPORT_LABEL = "空"  # 空港のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す）
-SHEETS[catalog.AIRPORT_TAXIWAY] = lambda: R.airport_sheet(catalog.AIRPORT_TAXIWAY, "taxiway", label=AIRPORT_LABEL)
-for _n, _sd in catalog.AIRPORT_SHOULDERS.items():
-    SHEETS[_n] = (lambda n, sd: lambda: R.airport_sheet(n, "shoulder", sd, label=AIRPORT_LABEL))(_n, _sd)
-for _n, _sd in catalog.AIRPORT_OUTERS.items():
-    SHEETS[_n] = (lambda n, sd: lambda: R.airport_sheet(n, "outer", sd, label=AIRPORT_LABEL))(_n, _sd)
-SHEETS[catalog.AIRPORT_RUNWAY] = lambda: R.airport_sheet(catalog.AIRPORT_RUNWAY, "runway", label=AIRPORT_LABEL)  # #830
-for _n, _sd in catalog.AIRPORT_RW_SHOULDERS.items():
-    SHEETS[_n] = (lambda n, sd: lambda: R.airport_sheet(n, "rw_shoulder", sd, label=AIRPORT_LABEL))(_n, _sd)
+for _n, (_kind, _sd) in catalog.AIRPORT_WAYS.items():  # 大型の誘導路・滑走路・エプロンと路肩（名前と種類・側の表は catalog.py）
+    SHEETS[_n] = (lambda n, k, sd: lambda: R.airport_sheet(n, k, sd, label=AIRPORT_LABEL))(_n, _kind, _sd)
 for _n, _k in catalog.AIRPORT_BUILDINGS.items():  # 滑走路の端の建物（#831。type=extension。sheetlib の airport.py の airport_building_sheet）
     SHEETS[_n] = (lambda n, k: lambda: R.airport_building_sheet(R.sheet_path(n + ".png"), k))(_n, _k)
-SHEETS[catalog.AIRPORT_APRON] = lambda: R.airport_sheet(catalog.AIRPORT_APRON, "apron", label=AIRPORT_LABEL)  # #829
-SHEETS[catalog.AIRPORT_APRON_LINE] = lambda: R.airport_sheet(catalog.AIRPORT_APRON_LINE, "apron_line", label=AIRPORT_LABEL)
 SHEETS[catalog.SIDEWALK] = lambda: R.sidewalk_sheet(catalog.SIDEWALK, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING, snow=ROAD_SNOW)
 # 歩道の種類（ami_sidewalk_<舗装>。#119）: 形は ami_sidewalk と同じで、敷石の材質だけが違う。目地の模様の違い（やはず張りなど）は
 # 敷石が約 6 x 3px の画面では見分けられないので、色と材質で分ける（2026-11-21、#119 で作業者が決めた。ユーザーが PR で確かめる）
