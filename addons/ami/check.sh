@@ -34,6 +34,15 @@ step() {
   echo "${GITHUB_ACTIONS:+::group::}== $1"
 }
 
+# 手元で描いて残った、追跡していない src256/ の絵は、後の 256 の検査・dat_linter・組みが読む。古い絵で落ちたと分かるように、始めに知らせる
+# （消さない・止めない。#385・#952）。CHECK_256_FULL=1 は全部描いた手元なので出さない
+if [ "${CHECK_256_FULL:-}" != "1" ]; then
+  left="$(cd "$AMI" && git ls-files --others -- 'src256/*.png' 2> /dev/null || true)"
+  if [ -n "$left" ]; then
+    echo "注意: src256/ に追跡していない絵が $(printf '%s\n' "$left" | wc -l) 枚ある。後の 256 の検査と組みはそれも読む。描き残しなら、リポジトリの根元で git clean -Xfq addons/ami/src256 で消す（README の「256 の描き残しの消し方」）"
+  fi
+fi
+
 step "ruff $RUFF"
 if command -v uvx > /dev/null; then
   ruff=(uvx "ruff@$RUFF")
@@ -45,26 +54,10 @@ fi
 step "catalog の名前の導き方と、ami_dat の dat の名前の一意性・値（tests/。unittest。Blender なし。#628）"
 "$PY" -X utf8 -m unittest discover -s "$AMI/tests" -p "test_*.py"
 
-# dat の書き忘れ: ami_dat.py に一時のフォルダへ書かせて、src/（src256/）の dat と比べる。src/ の dat は消さない
-# （以前は消して書き直してから戻していたので、ほかの ami_dat.py・build.py と重なったり途中で止めたりすると dat が消えた。#326）
+# dat の書き忘れ: ami_dat.py に一時のフォルダへ書かせて、src/（src256/）の dat と比べる（blender/dat_check.py。pack/build.py も使う。#952）。
+# src/ の dat は消さない（以前は消して書き直してから戻していたので、ほかの ami_dat.py・build.py と重なったり途中で止めたりすると dat が消えた。#326）
 dat_compare() {  # <src のフォルダ名> <SHEET_PAK_SIZE>
-  local src="$AMI/$1" gen report n
-  # if の条件の中で呼ぶので set -e が効かない。失敗は 2 で返す（1 は差分あり）
-  gen="$(mktemp -d)" || return 2
-  SHEET_PAK_SIZE="$2" "$PY" -X utf8 "$AMI/blender/ami_dat.py" --out "$gen" > /dev/null || { echo "blender/ami_dat.py が落ちた（SHEET_PAK_SIZE=$2）"; rm -rf "$gen"; return 2; }
-  report="$gen.report.txt"
-  : > "$report"
-  for n in $( (cd "$gen" && ls *.dat; cd "$src" && ls *.dat) | sort -u ); do
-    if [ ! -f "$src/$n" ]; then echo "生成されたが $1/ に無い: $n" >> "$report"
-    elif [ ! -f "$gen/$n" ]; then echo "$1/ にあるが生成されない: $n" >> "$report"
-    elif ! diff -q --strip-trailing-cr "$src/$n" "$gen/$n" > /dev/null; then
-      echo "中身が違う: $n" >> "$report"
-      diff --strip-trailing-cr "$src/$n" "$gen/$n" | head -20 >> "$report" || true
-    fi
-  done
-  rm -rf "$gen"
-  if [ -s "$report" ]; then cat "$report"; rm -f "$report"; return 1; fi
-  rm -f "$report"
+  "$PY" -X utf8 "$AMI/blender/dat_check.py" "$AMI/$1" "$2"
 }
 
 step "dat の書き忘れ（blender/ami_dat.py の出力と src/ の dat を比べる）"
@@ -267,13 +260,6 @@ step "道路のカーブと隣の直線をつないだとき、タイルの辺�
 # （CHECK_SKIP_MISSING=1: シートの無い物は飛ばす）。全部のシートを描いた手元では CHECK_256_FULL=1 を付けて、全部を厳しく見る
 # （絵の無い物があると落ちる。踏切・車庫・盛土のシートの検査も含む）
 export SHEET_PAK_SIZE=256
-if [ "${CHECK_256_FULL:-}" != "1" ]; then
-  # 手元で描いて残った、追跡していない src256/ の絵も、この後の 256 の検査・dat_linter・組みが読む。古い絵で落ちたと分かるように知らせる（#385）
-  left="$(cd "$AMI" && git ls-files --others -- 'src256/*.png' 2> /dev/null || true)"
-  if [ -n "$left" ]; then
-    echo "注意: src256/ に追跡していない絵が $(printf '%s\n' "$left" | wc -l) 枚ある。この後の 256 の検査と組みはそれも読む。描き残しなら、リポジトリの根元で git clean -Xfq addons/ami/src256 で消す（README の「256 の描き残しの消し方」）"
-  fi
-fi
 if [ "${CHECK_256_FULL:-}" = "1" ]; then
   step "256 のシートの検査（全部。アイコン・カーソル・空のセル・踏切・車庫・盛土・雪の基盤の版の下の端。SHEET_PAK_SIZE=256。#261）"
   "$PY" -X utf8 "$AMI/checks/check_icons.py"
