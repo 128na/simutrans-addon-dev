@@ -1,8 +1,9 @@
 """配布の zip に入れる、置き方の画像（release/guide/*.png。#544）の手順の表と、注記の描き込み。
 
 撮り直しは ingame/guide.sh（アドオンのディレクトリで。敷く・撮る・描き込むを 1 本で流す）。このファイルは guide.sh が呼ぶ:
-    python -X utf8 ingame/guide.py nut <出力.nut>              敷く Squirrel を書き、撮る場所（SPOTS）を標準出力に出す
-    python -X utf8 ingame/guide.py draw <撮った画像のフォルダ>  release/guide/ に 1 物 1 枚の画像を書く
+    python -X utf8 ingame/guide.py nut <出力.nut> [名前...]              敷く Squirrel を書き、撮る場所（SPOTS）を標準出力に出す
+    python -X utf8 ingame/guide.py draw <撮った画像のフォルダ> [名前...]  release/guide/ に 1 物 1 枚の画像を書く
+名前（画像のファイル名から .png を除いた物）を渡すと、その物だけを敷く・描く。敷く場所は全部を撮るときと同じ。知らない名前は止まる。
 手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・marking6t_sample.nut・marking_curve_sample.nut・
 scenic_sample.nut・expwy_main_sample.nut・stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
 flags では Ctrl を押した操作に当たる）で敷く。ひし形は 1 マスだけ敷くタイル。
@@ -467,7 +468,16 @@ def origins(all_guides):
             n += 1
 
 
-def nut():
+def select(only):
+    """撮る物の名前の集まり。指定が無ければ全部"""
+    keys = [g.key for g in guides()]
+    unknown = [n for n in only if n not in keys]
+    if unknown:
+        sys.exit("[guide] 知らない名前: %s\n使える名前: %s" % (" ".join(unknown), " ".join(keys)))
+    return set(only or keys)
+
+
+def nut(only):
     lines = [
         "local pl = player_x(0);", "local report = \"\";",
         "function way_z(n, OX, OY, s, z) { local e = command_x.build_way(pl, coord3d(OX + s[0], OY + s[1], z), "
@@ -477,6 +487,8 @@ def nut():
     # 同じ行の並びは関数にまとめる（コマンドラインの長さの上限を超えないように）
     funcs, calls, spots = {}, [], []
     for g, i, p, ox, oy in origins(guides()):
+        if g.key not in only:  # 原点は全部の並びで決めるので、1 物だけでも同じ場所に敷く
+            continue
         for line in p.state:
             if line not in funcs:
                 funcs[line] = "f%d" % len(funcs)
@@ -616,11 +628,13 @@ def draw_panel(g, p, shot, head, ja):
     return panel
 
 
-def draw(shots):
+def draw(shots, only):
     from PIL import Image
     os.makedirs(OUT, exist_ok=True)
     ja = names()
     for g in guides():
+        if g.key not in only:
+            continue
         head = head_height(g)
         panels = [draw_panel(g, p, os.path.join(shots, "%s_%d.png" % (g.key, i)), head, ja) for i, p in enumerate(g.panels)]
         # 2 列に並べて半分に縮める
@@ -637,13 +651,14 @@ def draw(shots):
 
 def main():
     check_texts(guides())  # nut でも調べる（guide.sh がゲームを起動する前に止まる）
+    only = select(sys.argv[3:])
     if sys.argv[1] == "nut":
-        script, spots = nut()
+        script, spots = nut(only)
         with open(sys.argv[2], "w", encoding="utf-8", newline="\n") as f:
             f.write(script)
         print(spots)
     else:
-        draw(sys.argv[2])
+        draw(sys.argv[2], only)
 
 
 if __name__ == "__main__":
