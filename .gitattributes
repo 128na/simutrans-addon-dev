@@ -1,0 +1,11 @@
+# 文字のファイルは、index も持ち出しも LF にそろえる（#948）。CRLF と LF の差で差分が全行に広がる事故を防ぐ。
+# AMI の道具が LF で書く dat と控え（#385）も、持ち出しが LF になるので、描き直しで改行だけの「変更あり」が出ない。
+# `* eol=lf` だけにすると文字の扱いになり、絵が壊れる。text=auto を必ず付け、バイナリは下で明示する。
+* text=auto eol=lf
+
+# バイナリ（改行を変換せず、差分も取らない）
+*.png binary
+*.jpg binary
+*.pak binary
+*.sve binary
+*.bdf binary
