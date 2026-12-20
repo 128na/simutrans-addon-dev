@@ -25,7 +25,7 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
 
 精細化のラウンド 1（#934、2026-12-19。ユーザーが選んだ組「おすすめの組」）で足した物: エプロンの目地を左右に対称な幅に（JOINT_W）、
 エプロンの油の染み（_stain_at。雪の絵には描かない）、路肩の舗装に接する所の暗い縁線（EDGE_W）、誘導線を太く（LINE）、
-滑走路の中心の破線を太く長く（DASH_HW・DASH）、雪の絵で路肩の舗装に接する所を 3 段でぼかす（SLUSH_W）。
+滑走路の中心の破線を太く長く（DASH_HW・DASH）、雪の絵で路肩の舗装に接する所を 2 段でぼかす（SLUSH_W）。
 縁線と雪のぼかしは airport_sheet が色の関数に被せる（_finish）。記録は docs/records/2026-12-19_ami-airport-refine-round1.md
 """
 import math
@@ -350,8 +350,8 @@ def _stain_at(r, u, v):
 
 EDGE = "edge_dark"   # 路肩の、舗装に接する所の暗い縁線（#934）
 EDGE_W = 0.022       # 縁線の幅（升。縦で約 1.4px）
-SLUSH = ("slush1", "slush2", "slush3")  # 雪の絵で、路肩の雪の舗装に接する所を 3 段でぼかす（#934。舗装に近い順）
-SLUSH_W = 0.05       # ぼかしの幅（升。3 段。縦で約 3.2px）
+SLUSH = ("slush2", "slush3")  # 雪の絵で、路肩の雪の舗装に接する所をぼかす段（#934。舗装に近い順）
+SLUSH_W = 0.05       # ぼかしの幅（升。縦で約 3.2px）。3 つに分け、舗装に近い 1 つは縁線（EDGE_W）に隠れるので段を持たない（#963）
 _PAVED = (ASPHALT, WHITE, YELLOW)
 _EDGED = ("taxiway", "shoulder", "outer", "rw_shoulder")  # 縁線と雪のぼかしを付ける種類（路肩の色を持つ物）
 
@@ -419,7 +419,7 @@ def _finish(fn, kind, side, snow):
         k = min(3, int(dt / (SLUSH_W / 3)) + 1) if dt < SLUSH_W else 0
         k2 = _near(fn, r, u, v, _PAVED, SLUSH_W)  # 舗装は縁線を被せる前の関数で探す（縁線は路肩の色だけを変えるので同じ。速い）
         ks = [x for x in (k, k2) if x]
-        return SLUSH[min(ks) - 1] if ks else c
+        return SLUSH[max(min(ks), 2) - 2] if ks else c  # k は幅を 3 つに分けた何番目か（1 は縁線の内なのでここまで来ない）
     return slushed
 
 
@@ -475,11 +475,11 @@ def _mix(a, b, t):
 
 
 # #934 の色。油の染みは舗装の 0.78 倍（にじみ）・0.52 倍（芯）。雪の絵には描かない（雪の値は舗装と同じにしておく）。
-# 縁線は路肩の 0.5 倍、雪は青灰。雪のぼかしは、路肩の雪と舗装の雪を 0.72・0.48・0.24 で混ぜた色（夏の絵には出ない。夏の値は路肩と同じ）
+# 縁線は路肩の 0.5 倍、雪は青灰。雪のぼかしは、路肩の雪と舗装の雪を 0.48・0.24 で混ぜた色（夏の絵には出ない。夏の値は路肩と同じ）
 _RGB[False].update({OIL_HALO: tuple(x * 0.78 for x in _RGB[False][CONCRETE]), OIL: tuple(x * 0.52 for x in _RGB[False][CONCRETE]),
                     EDGE: tuple(x * 0.50 for x in _RGB[False][SHOULDER])})
 _RGB[True].update({OIL_HALO: _RGB[True][CONCRETE], OIL: _RGB[True][CONCRETE], EDGE: (0.58, 0.62, 0.68)})
-for _i, _t in enumerate((0.72, 0.48, 0.24)):
+for _i, _t in enumerate((0.48, 0.24)):
     _RGB[False][SLUSH[_i]] = _RGB[False][SHOULDER]
     _RGB[True][SLUSH[_i]] = _mix(_RGB[True][SHOULDER], _RGB[True][ASPHALT], _t)
 _GRAIN.update({OIL_HALO: (0.85, 1.10), OIL: (0.80, 1.15), EDGE: (0.85, 1.10), **{c: (0.88, 1.10) for c in SLUSH}})
