@@ -216,12 +216,14 @@ def self_test():
     ok_text = "盛土: 高架の脇に「後」「前」を敷きます。\n  右下が「閉」の版は閉じた斜め用です。「錐」の版は四角錐です。\n次の項\n"
     if icon_letter_errors(ok_text, marks):
         errors.append("盛土の項の字が合っているのに止まる")
-    for label, text in (("字が無いと書く", ok_text.replace("右下が「閉」の版は", "右下の字が無い版は")),
-                        ("字の説明が抜ける", ok_text.replace("「錐」", "角")),
-                        ("控えに無い字", ok_text.replace("右下が「閉」", "右下が「柱」")),
-                        ("項が無い", "高架:\n")):
-        if not icon_letter_errors(text, marks):
-            errors.append(f"盛土の項の誤りを見逃す: {label}")
+    # 字の説明が足りている文に 1 つだけ誤りを足し、その規則の文言で止まるか（1 つの誤りが別の規則にも当たらないように作る）
+    for label, text, want in (("字が無いと書く", ok_text.replace("次の項", "  右下の字が無い版もあります。\n次の項"), "「右下の字が無い」"),
+                              ("字の説明が抜ける", ok_text.replace("「錐」", "角"), "「錐」の説明が無い"),
+                              ("控えに無い字", ok_text.replace("次の項", "  右下の字は「閉」「柱」です。\n次の項"), "「柱」は"),
+                              ("項が無い", "高架:\n", "の項が無い")):
+        errs = icon_letter_errors(text, marks)
+        if len(errs) != 1 or want not in errs[0]:
+            errors.append(f"盛土の項の誤りを見逃す・別の規則で止まる: {label}（{errs}）")
     # 置き方の画像の行の漏れとファイルの欠け（#544）
     if guide_mismatch("guide/a.png\n", ["a.png"]) != ([], []) or guide_mismatch("guide/a.png\n", ["b.png"]) != (["b.png"], ["a.png"]):
         errors.append("置き方の画像の行とファイルの食い違いを見分けられない")

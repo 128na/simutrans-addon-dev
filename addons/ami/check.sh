@@ -162,7 +162,7 @@ step "配る物の全部がカタログの棚にあるか（ingame/catalog.py --
 "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
 "$PY" -X utf8 "$AMI/ingame/catalog.py" --coverage
 
-step "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか（release.py --check。#345・#422）"
+step "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか・盛土のアイコンの字が控えと合うか（release.py --check。#345・#422・#1047）"
 "$PY" -X utf8 "$AMI/pack/release.py" --self-test
 "$PY" -X utf8 "$AMI/pack/release.py" --check
 
