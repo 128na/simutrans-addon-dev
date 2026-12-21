@@ -9,6 +9,7 @@
 # 出力: 敷いた結果（先頭が ok なら全部敷けた）と、ゲームのログ（-log 1 -debug 3 の simu.log。work/beta_game/simu_<PORT>.log に残す）のうち、
 # 読んだ AMI の pak と、AMI の物の名前を含む警告・エラーの行（同じ物を二重に読むと「object way::<名前> is overlaid!」が出る）。
 # 全部敷けて警告が無ければ 0、どちらかが外れたら 1 で終わる。敷く物の一覧を作れないか 0 件なら、ゲームを起動せずに 1 で終わる（#788）
+# squirrel をゲームに渡せなかったとき（mcp_run.py が失敗、返事が読めない）も 1 で終わる（#1063）
 PORT=${PORT:?PORT に MCP のポートを指定する}
 # 既定の PAKS は build.py の KINDS の全部（旧描画位置の ami_rail_old.pak を除く）。ラインナップが増えても build.py に追従する（#177）
 PAKS=${PAKS:-$(python -X utf8 -c "
@@ -60,7 +61,11 @@ game_start $PAKS || exit 1
 sleep 3
 
 SQ=$(nut_script "$NUT" "s/^local ITEMS = .*/local ITEMS = [$ITEMS];/" "s/^local UNDERGROUND = .*/local UNDERGROUND = {$UNDERGROUND};/" | guard_nut)
-RESULT=$(python -X utf8 -c "import json,sys; print(json.load(sys.stdin).get('result'))" <<< "$($M --timeout 300 --run-squirrel "$SQ")")
+# squirrel は敷く物の一覧で 29,000 文字を超えるので、コマンドラインの引数ではなく標準入力で渡す（mcp_run.py。#1063。引数だと Windows の上限で止まる）
+OUT=$(printf '%s\n' "$SQ" | MCP_CLIENT="$MCP_CLIENT" python -X utf8 "$(dirname "$0")/mcp_run.py" --port "$PORT" --timeout 300) \
+  || { echo "[beta] squirrel をゲームに渡せなかった（mcp_run.py が失敗した。理由は上の [mcp_run] の行）"; exit 1; }
+RESULT=$(python -X utf8 -c "import json,sys; print(json.load(sys.stdin).get('result'))" <<< "$OUT") \
+  || { echo "[beta] ゲームの返事を読めなかった: $OUT"; exit 1; }
 echo "$RESULT"
 fail=0
 [ "${RESULT#ok }" != "$RESULT" ] || fail=1
