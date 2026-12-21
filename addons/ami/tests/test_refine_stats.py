@@ -94,6 +94,43 @@ class CaseStatsTest(unittest.TestCase):
         self.assertEqual(st["outline"], (2, 16))
         self.assertEqual(st["snow"], [(8, 8)])
 
+    def test_stack_reads_the_lower_sheet_from_the_base(self):
+        # 重ねる組: 下の under は案が描かない（targets に無い）ので土台から、上の s は案の置き場から読む。案の s の点が 1px 動く
+        stack = {"temperate": ({"stack": ((("under", 0, 0),), (("s", 0, 0),))},), "snow": ({"stack": ((("under", 1, 0),), (("s", 1, 0),))},)}
+        leaves = {"a": {"label": "A", "cells": stack, "cases": {"1": ("一", {"x": 1})}}}
+        under = {0: [(0, 0, 8, 2, (10, 10, 10))], 1: [(0, 0, 8, 2, (20, 20, 20))]}
+        with tempfile.TemporaryDirectory() as d:
+            base, case = os.path.join(d, "base"), os.path.join(d, "case")
+            os.makedirs(base)
+            os.makedirs(case)
+            sheet(under).save(os.path.join(base, "under.png"))   # 案の置き場には無い
+            sheet({0: [(1, 4, 2, 5, (200, 0, 0))], 1: [(1, 4, 2, 5, (250, 250, 250))]}).save(os.path.join(base, "s.png"))
+            sheet({0: [(2, 4, 3, 5, (200, 0, 0))], 1: [(2, 4, 3, 5, (250, 250, 250))]}).save(os.path.join(case, "s.png"))
+            st = combine.case_stats(leaves, {"a": ["s"]}, base, lambda v, c: case, CELL)[("a", "1")]
+        self.assertEqual(st["outline"], (2, 4))
+        self.assertEqual(st["snow"], [(2, 2)])
+
+    def test_empty_cell_does_not_stop_the_stats(self):
+        # 案が平らなセルを空にしても、数字は「—」にして続ける（止めると pak が作られない）
+        leaves = {"a": {"label": "A", "cells": (("s", 0, 0),), "cases": {"1": ("一", {"x": 1})}}}
+        with tempfile.TemporaryDirectory() as d:
+            base, case = os.path.join(d, "base"), os.path.join(d, "case")
+            os.makedirs(base)
+            os.makedirs(case)
+            sheet({0: [(1, 1, 5, 5, (200, 0, 0))]}).save(os.path.join(base, "s.png"))
+            sheet({}).save(os.path.join(case, "s.png"))
+            out = combine.case_stats(leaves, {"a": ["s"]}, base, lambda v, c: case, CELL)
+        self.assertEqual(out[("a", "1")]["outline"], (1, 16))
+
+    def test_stats_survive_a_round_trip_through_stats_json(self):
+        stats = {("a", "1"): {"outline": (2, 16), "snow": [(8, 8)]}}
+        with tempfile.TemporaryDirectory() as d:
+            combine.save_stats(d, stats)
+            back = combine.load_stats(d)
+            self.assertEqual(report.outline_text(back[("a", "1")]), "2 セル・16 画素")
+            self.assertEqual(report.snow_text(back[("a", "1")]), "8/8")
+            self.assertEqual(combine.load_stats(os.path.join(d, "none")), {})
+
     def test_undrawn_case_is_skipped(self):
         leaves = {"a": {"label": "A", "cells": (("s", 0, 0),), "cases": {"1": ("一", {"x": 1})}}}
         self.assertEqual(combine.case_stats(leaves, {"a": ["s"]}, "x", lambda v, c: None, CELL), {})

@@ -135,7 +135,6 @@ def case_stats(leaves, targets, base_dir, case_dir, cell):
     snow: cells に夏と雪の両方がある観点で、向きごと（cells の並び順）に、土台との変化画素数。雪で消える細部は、
     夏の数に対して雪の数が少ない所に出る。案が描かれていなければ（case_dir が None）その案は入れない。
     """
-    from PIL import Image
     out = {}
     for vid, leaf in leaves.items():
         groups = L.cells(leaf)
@@ -143,26 +142,49 @@ def case_stats(leaves, targets, base_dir, case_dir, cell):
             folder = case_dir(vid, cid)
             if folder is None:
                 continue
-            cells = pixels = 0
-            seen = False
-            for name in targets[vid]:
-                base_png, case_png = os.path.join(base_dir, name + ".png"), os.path.join(folder, name + ".png")
-                if not (os.path.isfile(base_png) and os.path.isfile(case_png)):
-                    continue
-                with Image.open(base_png) as b, Image.open(case_png) as c:
-                    n_cells, n_pixels = report.outline_diff(b, c, cell)
-                cells, pixels, seen = cells + n_cells, pixels + n_pixels, True
-            snow = None
-            if "temperate" in groups and "snow" in groups and len(groups["temperate"]) == len(groups["snow"]):
-                under = _stack_dir(folder, base_dir, targets[vid])
-                pair = {}
-                for season in ("temperate", "snow"):
-                    base_tiles = cell_tiles(lambda s: base_dir, groups[season], cell, None, strict=False)
-                    case_tiles = cell_tiles(lambda s: folder, groups[season], cell, under, strict=False)
-                    pair[season] = [report.changed_pixels(b, c) for b, c in zip(base_tiles, case_tiles)]
-                snow = list(zip(pair["temperate"], pair["snow"]))
-            out[(vid, cid)] = {"outline": (cells, pixels) if seen else None, "snow": snow}
+            try:
+                out[(vid, cid)] = _case_stat(leaf, groups, vid, cid, folder, targets, base_dir, cell)
+            except L.LeavesError as e:   # 数字は補助。空のセルなどで止めない（描く道具は build_pick が止める）
+                print(f"[combine] 注意: {vid} の案 {cid} の外形の差・雪の数字を出せない: {e}")
     return out
+
+
+def _case_stat(leaf, groups, vid, cid, folder, targets, base_dir, cell):
+    """case_stats の 1 案分"""
+    from PIL import Image
+    cells = pixels = 0
+    seen = False
+    for name in targets[vid]:
+        base_png, case_png = os.path.join(base_dir, name + ".png"), os.path.join(folder, name + ".png")
+        if not (os.path.isfile(base_png) and os.path.isfile(case_png)):
+            continue
+        with Image.open(base_png) as b, Image.open(case_png) as c:
+            n_cells, n_pixels = report.outline_diff(b, c, cell)
+        cells, pixels, seen = cells + n_cells, pixels + n_pixels, True
+    snow = None
+    if "temperate" in groups and "snow" in groups and len(groups["temperate"]) == len(groups["snow"]):
+        under = _stack_dir(folder, base_dir, targets[vid])
+        pair = {}
+        for season in ("temperate", "snow"):
+            base_tiles = cell_tiles(lambda s: base_dir, groups[season], cell, None, strict=False)
+            case_tiles = cell_tiles(lambda s: folder, groups[season], cell, under, strict=False)
+            pair[season] = [report.changed_pixels(b, c) for b, c in zip(base_tiles, case_tiles)]
+        snow = list(zip(pair["temperate"], pair["snow"]))
+    return {"outline": (cells, pixels) if seen else None, "snow": snow}
+
+
+def save_stats(pick_dir, stats):
+    """案ごとの数字を pick<ROUND>/stats.json に残す（組を描く回・256 の回が記録を書き直しても、案を描いた回の数字を消さない）"""
+    os.makedirs(pick_dir, exist_ok=True)
+    data = {f"{v}|{c}": st for (v, c), st in stats.items()}
+    _write(os.path.join(pick_dir, "stats.json"), json.dumps(data, ensure_ascii=False, indent=1))
+
+
+def load_stats(pick_dir):
+    text = _read(os.path.join(pick_dir, "stats.json"))
+    if not text:
+        return {}
+    return {tuple(k.split("|", 1)): v for k, v in json.loads(text).items()}
 
 
 def _stats_label(st):
@@ -469,6 +491,7 @@ def main(argv=None):
                 if failed:
                     return 1
             stats = case_stats(leaves, targets, src, case_src, cell)   # 外形の差と雪で消える細部（#1077）
+            save_stats(pick_dir, stats)
             for (v, c), st in stats.items():
                 print(f"[combine] {L.case_key(n, v, c)}: 外形の差 {report.outline_text(st)}｜雪/夏の変化画素 {report.snow_text(st)}")
             if not args.no_draw:
@@ -500,7 +523,7 @@ def main(argv=None):
             os.makedirs(pick_dir, exist_ok=True)
             add_time(pick_dir, f"組 {picks or '（全部土台）'}（{sheet_settings.PAK_SIZE}）を描いた回: {time.time() - begun:.0f} 秒")
             update_record(args.family, n, leaves, targets, picks, pick_dir,
-                          None if suffix else case_stats(leaves, targets, src, case_src, cell))
+                          {**load_stats(pick_dir), **({} if suffix else case_stats(leaves, targets, src, case_src, cell))})
         print(f"[combine] 選んだ組 {picks or '（全部土台のまま）'} → {os.path.join(round_dir, 'src' + suffix)}")
         if suffix:
             print("[combine] pak と比べ画像は 128 だけ作る")
