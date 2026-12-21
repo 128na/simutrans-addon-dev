@@ -1,7 +1,7 @@
 """AMI のカタログ（見て回るための保存データ。#203）の配置。動いているゲーム（catalog.sh で起動）に、棚の 1 マスずつ流して敷く。
 
 使い方（アドオンのディレクトリで。MCP_CLIENT は ingame/mcp_client.sh が決める）:
-    python -X utf8 ingame/catalog.py --port 47500 [--only rail_new,road] [--side temperate|snow] [--list]
+    python -X utf8 ingame/catalog.py --port 47500 [--only rail_ballast,road] [--side temperate|snow] [--list]
 区画の割り付けは README.md の「カタログ」。温暖側は x=8〜、降雪側は同じ配置を x+512（土台 flat_1024_left_3 の降雪側は、x≥512 の高さ 8 の台地。塗らなくても雪になる。#696）。
 Squirrel のコードは長くなるので、MCP のクライアントの関数を直接呼び、棚の 1 マスずつ別の呼び出しで流す。
 """
@@ -231,7 +231,7 @@ REUSE = [
     ("airport_runway", "airport_runway_sample.nut", 290, 920, {}),  # 空港の滑走路と路肩 4 種（#830）。約 24×12 マス（料金所 212〜274 の東。y=920 の帯）
     ("airport_runway_end", "airport_runway_end_sample.nut", 330, 920, {}),  # 空港の滑走路の端の建物 2 種（#831）。約 52×13 マス（滑走路の 290〜314 の東。y=920 の帯）
     ("embankment", "embankment_sample.nut", 110, 206, {}),
-    ("pole", "pole_sample.nut", 212, 206, {}),
+    ("pole", "pole_sample.nut", 220, 206, {}),  # 盛土の曲がりの区画（x=214 まで）を避ける（#1034）
     ("roadsign", "roadsign_sample.nut", 314, 206, {}),
     ("crosswalk_sign", "crosswalk_sign_sample.nut", 416, 206, {}),
     ("marking6", "marking6_sample.nut", 8, 300, {}),
@@ -255,9 +255,9 @@ REUSE = [
     # 斜張橋に見せる way（#382）。地形を上げ下げして敷く。y=820 の帯
     ("stayed", "stayed.nut", 8, 820, {}),
     ("road_pole", "road_pole_sample.nut", 212, 820, {}),  # 道路の電柱（#662）。約 77×25 マス
-    ("narrow_crossing", "narrow_crossing_sample.nut", 270, 480, {}),  # 狭軌の踏切（#663）。約 115×122 マス
+    ("narrow_crossing", "narrow_crossing_sample.nut", 270, 480, {}),  # 狭軌の踏切（#663）。約 115×123 マス
     ("tollgate", "tollgate_sample.nut", 212, 920, {}),  # 料金所（#690。ADR 0026）。約 62×40 マス。y=920 の帯
-    ("expwy_main", "expwy_main_sample.nut", 8, 920, {}),  # 本線の列だけの高速道路の分岐・合流（#795）。約 85×85 マス。y=920 の帯
+    ("expwy_main", "expwy_main_sample.nut", 8, 920, {}),  # 本線の列だけの高速道路の分岐・合流（#795）。約 85×86 マス。y=920 の帯
     # 6 車線の T 字路（#687）。名前の網羅には 1 向きで足りるので、4 向きの行は 1 行だけ敷く（約 67×19 マス）
     ("marking6t", "marking6t_sample.nut", 416, 820, {"ROT < 4": "ROT < 1"}),
 ]
@@ -269,6 +269,8 @@ REUSE = [
 # 新しい区画は、既定の枠（100×90）に収まるなら書かなくてよい。収まらない・隣へ寄せるなら、nut を読んで実寸を書く
 FRAME = (100, 90)
 EXTENT = {
+    "embankment": (105, 46),  # 曲がりの区画 C・N が x=104 まで（embankment_sample.nut。#1034）
+    "pole": (68, 16),
     "airport": (48, 12),
     "airport_apron": (24, 12),
     "airport_runway": (24, 12),
@@ -276,14 +278,14 @@ EXTENT = {
     "traffic_light": (47, 30),  # 道路の形ごとの 8 区画（A〜H）。x は 0〜44、y は 0〜25（ラベルは y=-3）
     "left_turn_diag": (98, 18),  # A・B・C の 3 つの十字（x を 40 ずつ。1 つは 18×18）
     "tollgate": (73, 40),  # WGEW・WEEW は bx=60 から x=60〜72（tollgate_sample.nut の grp）
-    "expwy_main": (85, 85),
+    "expwy_main": (85, 86),
     "road_pole": (77, 25),
     "platform": (109, 23),  # S2I の東西の線路が x=108 まで（platform_sample.nut の S1I・S2I）。y は 0〜22
     "marking6t": (91, 19),  # TD〜TG の 4 列（x を 24 ずつ）
     "maglev": (152, 88),
-    "narrow_crossing": (115, 122),
+    "narrow_crossing": (115, 123),
     # 踏切の見本は L 字: 東西の列（y=2 から。x=191 まで）と南北の列（x=4 から。y=12〜146）。maglev は L 字の内側（y=520 から）に置く
-    "crossing": [(0, 1, 184, 3), (4, 12, 1, 135)],  # 東西の列（y=2 の行。x=191 まで）と南北の列（x=4。y=12〜146）の道
+    "crossing": [(10, 0, 174, 5), (0, 2, 10, 1), (4, 12, 1, 135), (2, 22, 7, 125)],  # 東西の列、南北の列、その枝と名札（x=2〜8）。値は区画の原点からのずれ
     "suspended": (31, 112),  # W 区画の高架が y=111 まで
     # 車庫: 組 8 行は 9×91（POS・STUB から）。車両の列（y=99〜）は、南向きが x=3・35・67 の縦 9 マス、東向きが y=99 の横の列（x=19〜91）。
     # 踏切の南北の列（x=12）の 1 つ隣（x=11）まで来るが、同じタイルではない
@@ -526,6 +528,10 @@ def self_test():
     for label, got, want in cases:
         if bool(got) != want:
             errors.append(f"区画の重なりの確かめが合わない: {label}（{got}）")
+    # #1034: 盛土の見本は既定の枠より広い。電柱を盛土のすぐ右（x=212）に戻すと見つける
+    old = [r if r[0] != "pole" else (r[0], r[1], 212, r[3], r[4]) for r in REUSE]
+    if not reuse_overlaps(old):
+        errors.append("盛土と電柱の区画の重なりを見つけない")
     if not reuse_overlaps(base + base, {"a": (10, 10)}):
         errors.append("REUSE の名前の重複を見つけない")
     if not reuse_overlaps(base, {"a": (10, 10), "nosuch": (1, 1)}):

@@ -29,7 +29,7 @@ description: 線路・道路などの way アドオンの描画位置とタイ�
 | 段階 | ツール | 何を自動で出すか |
 |---|---|---|
 | 手本を測る | `tools/blender/ref_measure.py` | 手本の画像（pak128 のソース・iss の元絵・自分のシート）で、直線・斜めの線が理想の位置から何 px ずれているか。直線のレールの行（明るさの断面） |
-| 手本との比較 | `tools/blender/check.py` | 自分のシートと iss の画像の、描画範囲と重心のずれ |
+| 手本との比較 | `tools/blender/check.py` | 自分のシートと iss の画像の、描画範囲と重心のずれ。読むのは `addons/blender-poc/` のシート（`work/track_<名前>.png`）だけで、AMI のシートは読めない。AMI で手本と比べるときは、上の行の `ref_measure.py` で両方を測る |
 | ゲームなしの合成 | `tools/blender/compose.py` | シートのセルをゲームと同じ位置・順番で並べた図（`diag`・`loop`・`slope`）。段・草の尖りを目で見る前段 |
 | ゲームとの差分 | `ingame/sample.nut` → `ingame/sample_check.sh`・`sample_capture.sh` → `tools/blender/ingame_diff.py`（タイル一覧は別に書き出す） | ゲームの画面と予想図の違い（`[diff]` px）と、形の欠け・出っ張りの候補（`[shape]` の座標） |
 | 他のアドオンとのつなぎ目（線路） | `ingame/seam_slope.nut` → `ingame/seam_slope_check.sh` → `tools/blender/seam_judge.py` | 継ぎ目ごとの合否（`[seam] OK/NG`）と、継ぎ目の草・中心のずれ・幅の差・模様のずれの値、継ぎ目の拡大図 |
@@ -113,7 +113,7 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 
 ## ツールが見ていない所（目で確かめる。確かめ方が決まったらツールに足す）
 
-- 他のアドオンとのつなぎ目の、1〜2px の段。`seam_judge.py` は草の線は拾うが、1〜2px のずれは模様のずれだけでは拾いきれない（手順 4 の「判定の限界」）
+- 他のアドオンとのつなぎ目の、1〜2px の段。`seam_judge.py` は草の線は拾うが、1〜2px のずれは模様のずれだけでは拾いきれない（[way-addon.md](../../../docs/reference/way-addon.md) の 7 章「継ぎ目の自動判定の限界」）
 - 幅の違う相手との段、曲がりとの継ぎ目の段（`seam_judge.py` では参考値）
 - 道路・高速道路の急坂（`seam_slope_check.sh` は線路だけ。レールの色で位置を出しているので、白線で測る形に直せば使える）
 - 坂の十字の、坂の斜め隣の角のタイル。坂は地面を後から描くが、予想図はそれを再現していないので、`[diff]` が出てもゲームの画面が正しいことがある
@@ -130,5 +130,5 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 - ゲームの画面はコンピューター操作ではなく MCP（`--run-squirrel`・`--capture`）で操作して撮る。
 - README や `render.py` は CRLF のことがある。Python で置き換えるときは改行をそろえるか、Edit ツールを使う。
 - 標準入力で Python に日本語を流すと cp932 で壊れる。スクリプトはファイルに書いて `python -X utf8` で動かす。
-- `render.py` の `track_sheet` では、坂の高さの式が外側の変数 `half` を使っている。同じ名前の変数を足すと坂のセルだけが崩れる。
+- `tools/blender/sheetlib/sheetlib.py` の `_track_sheet`（`render.py` は `track_sheet` を呼ぶだけ）では、坂の高さの式が外側の変数 `half` を使っている。同じ名前の変数を足すと坂のセルだけが崩れる。
   坂のセルが急に何 px もずれたら、まず変数名の衝突を疑う

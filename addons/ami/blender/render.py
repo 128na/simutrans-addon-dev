@@ -25,8 +25,8 @@
     src/ami_mark_<種類>.png  多車線と交差点の路面表示の way（一般道路に重ねる白線と路面。#187）
     src/ami_wall_road_<版>.png  道路の壁の way-object（single・back・center・front。道路の種類で共有。center は行き止まりの端の壁だけ）。上 4 行が奥、下 4 行が手前の絵
     src/ami_wall_road_<front|center|back>_divider.png  中央分離帯つきの壁の way-object（壁の版に、側壁の位置の縁石の帯とガードレールを足した。front・center は奥の側、back は手前の側）
-    src/ami_road_<種類>_base_<版>.png  道路の地上の基盤の版（4 版。2026-11-19 にユーザーが確定）。壁の外を削り、カーブを斜めの形のセルに描く
-    src/ami_road_<種類>_elev_<版>.png  道路の高架の版（4 版）。床（路面と基盤）と躯体だけ（橋脚・壁は描かない）
+    src/ami_road_<種類>_base_<版>.png  道路の地上の基盤の版（幹線道路・高速道路は 4 版、生活道路・一般道路は single だけ。catalog.py の Road.variants。4 版は 2026-11-19 にユーザーが確定）。壁の外を削り、カーブを斜めの形のセルに描く
+    src/ami_road_<種類>_elev_<版>.png  道路の高架の版（基盤と同じ版）。床（路面と基盤）と躯体だけ（橋脚・壁は描かない）
     src/ami_road_<種類>_bridge.png  道路の橋（欄干なし。床の縁の下に青い桁を見せる）
     src/ami_road_<種類>_tunnel.png  道路のトンネルの坑口（覆いは blender-poc の高速道路のトンネル、路面・白線は道路の種類ごと）
     src/ami_pier_road.png     道路の高架の真下の地面に敷く橋脚の way
@@ -431,7 +431,7 @@ _NARROW_WOOD_SNOW = dict(_BALLAST_SNOW_SKIN, sleeper=R.track_noise("ami_narrow_s
 NARROW_SETTINGS = {catalog.NARROW_WOOD: {"label": "30", "skin": _NARROW_WOOD_SKIN, "snow_skin": _NARROW_WOOD_SNOW},
                    catalog.NARROW_BALLAST: {"label": "60", "skin": _BALLAST_SKIN}}  # 60 は在来線の砕石・PC まくらぎ
 for _n, _s in NARROW_SETTINGS.items():
-    # 分岐の追加画像（ex_switches）は描かない: 本体が ex 画像を選ぶのは track・tram・road の way だけ（ami_dat.py の EX_WAYS）
+    # 分岐の追加画像（ex_switches）は描かない: 本体は waytype を問わず ex 画像を選ぶが、AMI が ex 画像を作るのは track・tram・road の way だけ（ami_dat.py の EX_WAYS）
     R.TRACK_PROFILES[_p(_n)] = dict({"sheet": _n, "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True,
                                      "groups": ("body", "weathering", "buffer"), **_way_flags(_n), "end_from_edge": END_FROM_EDGE,
                                      "snow_skin": _BALLAST_SNOW_SKIN, "replace": _NARROW_REPLACE, "parts": _BALLAST_PARTS}, **_s)

@@ -131,12 +131,12 @@ pak256 が中の物を差し替えている所。ここに挙げた中の名前�
 | `cut_tunnel_hood`（`render_cell` を包んで坑口を奥と手前に分け、坂で切る） | `tunnel_sheet` の `clearance`・`slope_cut=True`（AMI 自身は `slope_cut` を使っていない） | [#572](https://github.com/128na/simutrans-addon-dev/pull/572) 以後 |
 | `depot_icons`（車庫のアイコンとカーソルを自前で作る） | `icons.py` と `ICONS_CONFIG`。地の色・四隅の字・カーソルの札が付き、dat とシートをその場で書き換えるので、絵の作りは今と違う | [#563](https://github.com/128na/simutrans-addon-dev/pull/563) 以後 |
 | `UNIT_M = 2.64` の写し | `sheet_dims.UNIT_M` | 今の固定の版にある |
+| `snow_gate_top`（門の梁の上面を雪にする） | 雪の絵の差し替え `MONO_SNOW_SKIN`（`monorail_parts.py`。門の部品の名前は `mono_gate_pier` で、片側の柱 `mono_pier` と分けてある） | [#560](https://github.com/128na/simutrans-addon-dev/issues/560) 以後 |
 
 ### 口がまだ無い
 
 | pak256 の差し替え | 触っている中の物 | 状態 |
 |---|---|---|
-| `snow_gate_top`（門の梁の上面を雪にする） | `monorail_gate_fills` の部品の名前 `mono_pier` と材質の中身、`MONO_SNOW_RGB` | [#560](https://github.com/128na/simutrans-addon-dev/issues/560) で口にする（部品の名前が変わる予定） |
 | `narrow_tunnel_floor`（坑口の中の床を狭める） | `_tunnel_sheet` のグローバル `box`（寸法が `(TILE, 0.01)` の呼び出し）・`TILE`・`TUNNEL_BORE`・`TUNNEL_HOOD` | 起票していない |
 | `shift_tram_poles`（路面軌道の架線の直線の柱をずらす） | `TRAM_CAT_DROPPER.shape` から入る `catenary_parts` の `_tram_supports`（戻り値の 5 つ組）・`_VIEWER` | 起票していない |
 | `canal_bank`（運河の岸の道を足す） | `canal` の `canal_build`・`_shell`・`ROAD_STYLE`・`_SNOW`・`apply_slope`・材質の関数 | 起票していない |

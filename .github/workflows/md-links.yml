@@ -4,6 +4,7 @@ name: md-links
 # docs/ だけで、アンカーは見ない。
 # リンク先は md 以外（画像・スクリプト）もあり、その移動や削除でも切れるので、paths で絞らない。
 # 手元では: python -X utf8 tools/ci/check_md_links.py
+# 「検査の道具のテスト」には、手で写した一覧の検査（tools/ci/test_doc_lists.py。#1030）も含まれる。
 
 on:
   push:

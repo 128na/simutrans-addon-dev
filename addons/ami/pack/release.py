@@ -14,7 +14,7 @@ zip（work/release/ami-<版>.zip）の中身:
     guide/*.png        置き方の画像（release/guide/。撮り直しは ingame/guide.sh。#544）。旧描画位置だけの zip には入れない。
                        readme.txt に書いた guide/ の名前とファイルが合わないと止まる（--check・check.sh も）
     pak128/tool/ami_place_*/tool.nut・description.tab  景観を 1 クリックで置くスクリプトツール（script_tools/。#803）。旧描画位置だけの zip には入れない。
-                       ゲームの addons/pak128/tool/ に入り、ゲームの「特殊ツール → スクリプトツールを読み込む」で選ぶ。build.py（script_tools/）が作る
+                       ゲームの addons/pak128/tool/ に入り、ゲームの「特殊ツール → スクリプトツールを読み込む」で選ぶ。release.py が script_tools/build_tools.py を呼んで作る
     pak128/text/ja_ami.tab・en_ami.tab  release/text/ の日本語・英語の名前（#122・#396。check_texts.py が dat の名前と突き合わせる）。
                        ゲームの addons/pak128/text/ に入り、本体はファイル名の先頭 2 文字で言語を決める（dataobj/translator.cc）。
                        読んでいない pak の物の訳は使われないだけ
