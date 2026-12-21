@@ -156,13 +156,13 @@ def main():
                 same = head == "ok" and n_dm == 0 and len(got) > 0
             print(f"[verify-auto-dm-route] 近くの交差点 {label}: {'同じ' if same else '違う'}（{head[:100]}、表示 {len(got)} タイル、うち分岐・合流 {n_dm}）")
             ok = ok and same
-        # 同じ近さで分岐・合流が 2 つ読める形（本線の両側に枝。東向きの分岐と西向きの合流）: 断って、何も置かない
+        # 同じ近さで分岐・合流が 2 つ読める形（本線の両側に枝。東向きの分岐と西向きの分岐）: 「決められない」と断って、何も置かない（文は、近い交差点の読みの同点か、分岐・合流の同点のどちらか）
         bx, by = 300, 800
         tiles = [(f, l) for f in range(-4, 13) for l in (0, 1)] + [(2, -1), (3, -1), (5, 2), (6, 2)]
         v.mcp(lay_shape(bx, by, tiles))
         head = v.mcp(tool + f"\nreturn work(player_x(0), coord3d({bx + 4}, {by}, 0), 0);") or "ok"
         d = v.parse(v.mcp(v.DUMP + f"return ami_dump({bx - 8}, {by - 8}, 25, 17, 0);"))
-        same = head.startswith("高速道路の分岐・合流のどちらか") is False and "決められない" in head and not [m for p, (r, m) in d.items() if "expwy" in m]
+        same = "決められない" in head and not head.startswith("ok") and not [m for p, (r, m) in d.items() if "expwy" in m]
         print(f"[verify-auto-dm-route] 同じ近さで 2 つ読める形: {'同じ' if same else '違う'}（{head[:120]}）")
         ok = ok and same
         # 断る形

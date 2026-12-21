@@ -363,6 +363,12 @@ function ami_dm_find(px, py) {
           if (dd < d) d = dd;
         }
         if (d > ami_DMNEAR) continue;
+        // 左折バイパス付きの十字（ami_bpfound。ami_find が、クリックの近くのものを控える）の角の階段は、分岐・合流の枝に似た形になるので、その十字の近く（北西から 6 タイル以内）の候補は採らない（#1044）
+        if (ami_bpfound.len() > 0) {
+          local nb = false;
+          for (local ex = -6; ex <= 6 && !nb; ex++) for (local ey = -6; ey <= 6 && !nb; ey++) if (ami_k(x0 + ex, y0 + ey) in ami_bpfound) nb = true;
+          if (nb) continue;
+        }
         local cand = [d, merge ? "merge" : "diverge", h[1], x0, y0];
         if (best == null || d < bd) { best = cand; bd = d; tie = null; }
         else if (d == bd) tie = cand;
@@ -412,13 +418,6 @@ function ami_scene(pos, keys) {
   // 輪・交差点・高速道路の分岐と合流が近くに複数あるときは、クリックから近い物に決める（#1043・#1044）。同じ近さなら決められないと断る
   local c = ami_find(px, py);
   local dm = ami_dm_find(px, py);
-  local dm_dropped = false;
-  // 左折バイパス付きの十字（ami_bpfound）の角の階段は、分岐・合流の枝に似た形になるので、その十字の近くの分岐・合流は採らない（#1044）
-  if (typeof dm == "array" && ami_bpfound.len() > 0) {
-    local near_bp = false;
-    for (local dx = -6; dx <= 6 && !near_bp; dx++) for (local dy = -6; dy <= 6 && !near_bp; dy++) if (ami_k(dm[3] + dx, dm[4] + dy) in ami_bpfound) near_bp = true;
-    if (near_bp) { dm = null; dm_dropped = true; }
-  }
   local cands = [];   // [距離, 種類, 座標の文]
   if (holes == 1) cands.append([ami_cheb(px, py, hole[0] - 1, hole[1] - 1, 3, 3), "輪", "輪の穴 " + hole[0] + "," + hole[1]]);
   if (typeof c == "string") cands.append([ami_fd, "交差点", "交差点"]);
@@ -450,6 +449,5 @@ function ami_scene(pos, keys) {
   local H = ami_bands(0), V = ami_bands(1);
   if (H.len() == 3 && V.len() == 0) return ami_dm(0, H);
   if (V.len() == 3 && H.len() == 0) return ami_dm(1, V);
-  if (dm_dropped) return "左折バイパス付きの十字が近い（6 タイル以内）ため、高速道路の分岐・合流は置かない（角の階段が枝の形に似るため。十字の中心に近い所をクリックするか、バイパスの階段の道路から離れた所で）";
   return "クリックの近く（" + ami_NEAR + " タイル以内）に、置ける形（交差点・T 字路・ラウンドアバウト・高速道路の分岐・合流）が見つからない。腕や枝が短い・道路が曲がっている・斜めになっている・形が合わない場合も、この文になる（形の条件は README の「ami_place_auto の置ける形と制限」）";
 }
