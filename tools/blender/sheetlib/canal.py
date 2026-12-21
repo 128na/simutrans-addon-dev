@@ -276,8 +276,13 @@ def _waterline_wall(wall, water_z, stain, height, k):
 
 
 def _materials(st, snow):
-    """水面・壁・笠石の材質。景観の運河（wall_col・coping_col がある）は iss のように明るいコンクリート"""
-    water = make_material(_M_WATER, "canal_water")
+    """水面・壁・笠石の材質。景観の運河（wall_col・coping_col がある）は iss のように明るいコンクリート。
+    water_col（(暗い色, 明るい色, ノイズの段の位置)）があれば、水面はその色（AMI の水路の踏切の下地。canal_sheet の water）"""
+    if "water_col" in st:
+        lo, hi, ramp = st["water_col"]
+        water = make_material(lambda: noisy_material("canal_water_c", lo, hi, scale=30, rough=0.35, ramp=ramp), "canal_water_c")
+    else:
+        water = make_material(_M_WATER, "canal_water")
     if "wall_col" in st:
         wall = make_material(lambda: noisy_material("canal_wall_s", *st["wall_col"], scale=55, rough=0.9, emit=0.6), "canal_wall_s")
         if "waterline" in st:
@@ -350,11 +355,13 @@ def _own(cname, slope, depth_px=0):
     save_own_mask(os.path.join(_s.WORK, cname + "_own.png"), m)
 
 
-def canal_sheet(sheet, label="C", style="road", variant="road"):
+def canal_sheet(sheet, label="C", style="road", variant="road", water=None):
     """運河の way のシート。夏の絵は行 0〜3、雪の絵（笠石に雪）は行 CANAL_SNOW_ROWS 下。アイコン（0,0）・カーソル（0,1。南北の直線）は
-    仮の絵（AMI のアイコンは描かず、icons.py が書く）"""
+    仮の絵（AMI のアイコンは描かず、icons.py が書く）。water は水面の色（(暗い色, 明るい色, ノイズの段の位置)。None は WATER_LO・WATER_HI）"""
     set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
     st = CANAL_STYLES[variant]  # "scenic" は景観の運河（#161）
+    if water is not None:
+        st = dict(st, water_col=water)
     cells = {}
     for is_snow, dr in ((False, 0), (True, CANAL_SNOW_ROWS)):
         for (r, c), (name, slope) in _jobs(variant == "scenic").items():

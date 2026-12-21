@@ -347,7 +347,8 @@ class DatTest(unittest.TestCase):
         canal = {"ami_canal", "ami_canal_scenic", "ami_canal_depot", *catalog.CANAL_CROSSINGS}
         self.assertEqual(set(catalog.NOT_DISTRIBUTED), canal)
         self.assertEqual(canal - set(self.dats), set())
-        self.assertEqual(canal & set(catalog.SCALED_TARGETS), set())
+        # 運河の絵は、水路の踏切（#1056）の下地に写す配らない中間物として src/ に描くので、描く対象にだけは入る
+        self.assertEqual(canal & set(catalog.SCALED_TARGETS), {catalog.CANAL})
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ami_dat, "SRC", tmp), \
                 contextlib.redirect_stdout(io.StringIO()):
             ami_dat.write_all()

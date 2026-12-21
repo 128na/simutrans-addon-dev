@@ -5,7 +5,8 @@
 踏切の奥の絵は、道路の way のシートの直線のセルを下地に写して描く（tools/blender/sheetlib/crossing.py の crossing_sheet）。
 道路のシートを描き直して踏切を描き直し忘れると、踏切のタイルだけ古い路面になる（check.sh は Blender で描かないので、
 絵を比べても気づけない）。crossing_sheet は、写したセルの sha256 を踏切のシートの横の控え（<踏切のシート>.road_cells.txt）に書く。
-ここでは、控えのセルを今の道路のシートから読み直して sha256 を比べ、違えば「道路のシートの後に踏切を描き直す」と言って 1 で終わる。
+水路の踏切（#117・#1056。tools/blender/sheetlib/canal_crossing.py）も同じ控えに、写した運河（と道路）のセルを書く。
+ここでは、控えのセルを今の道路・運河のシートから読み直して sha256 を比べ、違えば「道路のシートの後に踏切を描き直す」と言って 1 で終わる。
 """
 import glob
 import os
@@ -15,7 +16,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 from check_lib import CELL, SRC, cell_digest, read_rows  # noqa: E402
 
 STAMP_SUFFIX = ".road_cells.txt"  # tools/blender/sheetlib/crossing.py の ROAD_STAMP_SUFFIX と同じ
-# 控えに無ければならないセル（道路の直線の ns・ew と、その雪の行。blender/render.py の crossing_sheet の既定）。
+# 控えに無ければならないセル（道路・運河の直線の ns・ew と、その雪の行。blender/render.py の crossing_sheet の既定）。
 # 一部の向きだけ描いた控え（SHEET_ONLY）を src に持ち込んだときにも気づけるように、全部そろっているかを見る
 EXPECTED_CELLS = {(0, 2), (0, 3), (4, 2), (4, 3)}
 NARROW_RAIL_SHEET = "ami_crossing_narrow_rail.png"  # catalog.NARROW_CROSSING_RAIL_SHEET
@@ -23,7 +24,11 @@ NARROW_RAIL_SHEET = "ami_crossing_narrow_rail.png"  # catalog.NARROW_CROSSING_RA
 
 def expected_sources(name):
     """踏切のシートの名前 → 写したシートの名前の集まり。
-    線路×道路: ami_crossing_road_<道路>.png → {ami_road_<道路>.png}"""
+    線路×道路: ami_crossing_road_<道路>.png → {ami_road_<道路>.png}
+    水路の踏切（#1056）: ami_crossing_canal_road_<道路>.png → {ami_canal.png, ami_road_<道路>.png}、ami_crossing_canal_rail.png → {ami_canal.png}"""
+    if name.startswith("ami_crossing_canal_"):
+        rest = name[len("ami_crossing_canal_"):]
+        return {"ami_canal.png"} | ({"ami_" + rest} if rest.startswith("road_") else set())
     return {name.replace("ami_crossing_narrow_", "ami_").replace("ami_crossing_", "ami_")}  # 狭軌 × 道路（#663）も道路のシートを写す
 
 
@@ -74,7 +79,8 @@ def main(src):
     for e in errors:
         print(f"[crossing] {e}")
     if errors:
-        print("[crossing] 道路のシートを描き直したら、踏切のシートも描き直す（blender/render.py の ami_crossing_road_<道路>）")
+        print("[crossing] 道路・運河のシートを描き直したら、踏切のシートも描き直す（blender/render.py の ami_crossing_road_<道路>・"
+              "ami_crossing_canal_<road_<道路>|rail>）")
         return 1
     print(f"[crossing] 踏切のシート {len([s for s in sheets if os.path.basename(s) != NARROW_RAIL_SHEET])} 枚、写した道路のセル {checked} 個が、今の道路のシートと同じ")
     return 0

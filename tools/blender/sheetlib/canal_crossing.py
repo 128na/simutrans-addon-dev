@@ -1,5 +1,5 @@
 """水路の踏切（crossing。線路・道路 × 運河）のシート（AMI。#117）。跳ね橋（2 枚の桁が両岸から跳ね上がる）。
-AMI はこの絵を配らない（#680）。pak256 の tools/ami_way.py が自分の運河の物を描くのに読むので残す。
+AMI は #680 で配布から外し、#1056 で描き直して戻す（pak128 の運河の上に敷く）。pak256 の tools/ami_way.py も自分の運河の物を描くのに読む。
 
 本体は踏切のタイルで、2 本の way（運河と、線路か道路）の絵の上に、踏切の奥の絵（乗り物より前）と手前の絵（乗り物の後）を重ねる
 （obj/crossing.cc の calc_image）。奥の絵は線路×道路の踏切（crossing.py）と同じくタイル全面を描き、下の way の絵を隠す:
@@ -29,9 +29,9 @@ from sheet_rows import CROSSING_COLS, CROSSING_SNOW_ROW  # 踏切の列と雪の
 from . import core as _core
 from . import sheetlib as _s
 from .canal import CANAL_BANK, CANAL_SNOW_ROWS
-from .cells import GROUND_CY, ROAD_CY, make_sheet, save_rgba
+from .cells import GROUND_CY, ROAD_CY, cut_alpha, make_sheet, save_rgba
 from .core import TILE, _SNOW, box, clear_models, clip_to_tile, datum_move, make_material, mesh_object, set_anchor
-from .crossing import ROAD_STAMP_SUFFIX, _layer, _over, _road_cell
+from .crossing import GATE_ALPHA, ROAD_STAMP_SUFFIX, _layer, _over, _road_cell
 from .deck_track import DECK_LOOK, deck_top, deck_track
 
 # ---------------------------------------------------------------- 寸法（タイル 1 辺 = 10）
@@ -258,6 +258,10 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
                     front = np.zeros_like(base)
                 col = CROSSING_COLS[(way_dir, closed)]
                 row = CROSSING_SNOW_ROW if snow else 0
+                # 縁の半透明を残すと、シートの透過色（#E7FFFF）と混ざって、ゲームで水色の点の列になる（タイルの辺で切った床の板・欄干の端。
+                # #1056 の見本で見つけた）。踏切の遮断機と同じしきい値で、残す画素を不透明に、ほかを透明にする
+                cut_alpha(back, GATE_ALPHA)
+                cut_alpha(front, GATE_ALPHA)
                 for dr, img, part in ((0, back, "back"), (1, front, "front")):
                     path = os.path.join(_s.WORK, f"{tag}_{part}_full.png")
                     save_rgba(path, img)
