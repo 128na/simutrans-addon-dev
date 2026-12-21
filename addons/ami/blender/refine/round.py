@@ -141,6 +141,8 @@ FAMILIES = {
               + ("ami_rail_yard", "ami_tram", "ami_tram_stone", "ami_tram_catenary"),
               "targets": tuple(f"ami_{k}_depot" for k in ("rail", "tram", "road", "monorail", "maglev", "narrow"))
               + ("ami_rail_yard", "ami_tram_stone", "ami_tram_catenary"), "module": "round_depot"},
+    # 旅客ホーム（#1066）: 低いホーム ami_rail_platform（112 配置 × 夏・雪の 1 枚のシート）
+    "platform": {"dats": ("ami_rail_platform",), "targets": ("ami_rail_platform",), "module": "round_platform"},
     # 道路の信号機（#1065）: 左側通行用と右側通行用の 2 物（#824・#890）。roadside の系統には入れていない（板の標識と描く関数が別）
     "traffic_light": {"dats": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"),
                       "targets": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"), "module": "round_traffic_light"},
