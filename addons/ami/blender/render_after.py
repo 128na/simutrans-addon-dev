@@ -31,10 +31,13 @@ _after("ami_wall_road_front_divider", "ami_wall_road_back")
 _after("ami_wall_road_front_planter", "ami_wall_road_back")
 for _old in ("", "old_"):
     _after(f"ami_wall_rail_{_old}twin_catenary_back", f"ami_wall_rail_{_old}twin_catenary_front")
-# 踏切: 道路の直線のセルを写す
+# 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
 for _r in catalog.ROADS:
     AFTER[catalog.crossing_sheet(_r)] = (_r.way,)
     AFTER[catalog.narrow_crossing_sheet(_r)] = (_r.way,)
+for _r in catalog.CANAL_ROADS:
+    AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
+AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)
 AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = ()  # 何も写さない（#663）。踏切のシートはすべてここに載せる（tools/ci/test_render_order.py）
 # 3×3 の格納庫（#1046）: 車庫のアイコンは、建物のシートの 8 升と組んだ 3×3 の全体（icons.py の hangar_tiles。建物のアイコンは車庫のシートを読まない）
 # pak128 だけに描く物（catalog.SCALED_EXCLUDED）なので、ほかの大きさの回には足さない

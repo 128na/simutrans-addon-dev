@@ -61,7 +61,7 @@ def main():
                         same = head == "ok" and got == want
                     else:
                         # 同じ区画に 2 回目のクリック: すでに表示があるので、上書きせずに断り、表示は変わらない
-                        same = head.startswith("置くタイルに、すでに") and got == want
+                        same = head.startswith("置くマスに、すでに") and got == want
                     print(f"[verify-auto-dm] {'高架' if e else '地上'} {n} {label}: {'同じ' if same else '違う'}（{head[:160]}）")
                     if not same:
                         ok = False

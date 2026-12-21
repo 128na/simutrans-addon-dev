@@ -80,10 +80,13 @@ class AmiRenderAfterTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
 
     def test_load_after_reads_the_ami_entry(self):
-        """入口の隣の render_after.py の中身を読めること。踏切の道路と、128 の車庫の分を確かめ、配らない運河の物（#680）が無いことも見る"""
+        """入口の隣の render_after.py の中身を読めること。踏切の道路と、128 の車庫の分を確かめる。
+        水路の踏切（#1056）は運河のシートの後に描き、配らない船の車庫（#680）は描かない"""
         code = ("import os, render_order as o; a = o.load_after(os.path.join(r'%s', 'render.py'));"
                 "assert a['ami_crossing_road_general'] == ('ami_road_general',), a;"
-                "assert not [t for t in a if 'canal' in t], a;"
+                "assert a['ami_crossing_canal_road_general'] == ('ami_canal', 'ami_road_general'), a;"
+                "assert a['ami_crossing_canal_rail'] == ('ami_canal',), a;"
+                "assert 'ami_canal_depot' not in a, a;"
                 "assert a['ami_road_depot'] == ('ami_road_general',), a") % AMI
         env = dict(os.environ, SHEET_PAK_SIZE="128", PYTHONPATH=TOOLS)
         r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)

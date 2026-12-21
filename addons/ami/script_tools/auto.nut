@@ -139,7 +139,7 @@ function ami_taken() {
     if (n <= 3) list += " (" + p[0] + "," + p[1] + " " + m.get_desc().get_name() + ")";
   }
   if (n == 0) return null;
-  return "置くタイルに、すでに線路・路面軌道・路面表示がある（" + n + " か所）:" + list + "。上書きしない（ここに置いた物を先に外すか、別の場所を選ぶ）";
+  return "置くマスに、すでに線路・路面軌道・路面表示がある（" + n + " か所）:" + list + "。上書きしない（ここに置いた物を先に外すか、別の場所を選ぶ）";
 }
 // 掛ける景観: 規則の表（ami_rules。"つながる向き,幅,高さ" → [景観の名前, キー, 基準からのずれ x, y]）と、景観の名前 → [関数, 定数の表]（ami_scn）
 function ami_apply(id, keys, x, y) {
@@ -307,7 +307,7 @@ function ami_dm(by, list) {
     local w = ami_roadat(by == 0 ? f : row, by == 0 ? row : f);
     if (w != null && (w.get_dirs() & towardMain) != 0) { split = f; nsplit++; }
   }
-  if (nsplit != 1) return "枝が本線とつながるタイルが分からない（枝の行 " + row + "、つながる所が " + nsplit + " か所）";
+  if (nsplit != 1) return "枝が本線とつながるマスが分からない（枝の行 " + row + "、つながる所が " + nsplit + " か所）";
   local f0 = diverge ? split - fv * L : split;
   local l0 = list[1];
   foreach (p in ami_roadlist) {
@@ -316,6 +316,68 @@ function ami_dm(by, list) {
   }
   local keys = {e = 0, w = 1, s = 2, n = 3}[head];
   return ami_apply(diverge ? "diverge" : "merge", keys, by == 0 ? f0 : l0, by == 0 ? l0 : f0);
+}
+// 高速道路の分岐・合流の形を、クリックの近く（ami_DMNEAR タイル以内）だけで探す（#1044）。本線の両端・枝の先に何がつながっていてもよい。
+// 見本（expwy_main_sample.nut）と同じ形: 本線の 2 行（進む向きの左が枝の側）が f=-1〜L+1 まであり、分岐は f=L、合流は f=0 の本線のタイルから左へ 1 タイルのランプのタイルが、進む向き（分岐）か逆（合流）へ続く。
+// 交差点・T 字路と分けるのは、枝のタイルが本線へつながって、さらに本線と平行に続くこと（枝のタイルの左は道路でなく、枝が本線の手前側へは続かない）。
+// 返り値は [クリックまでの距離, 景観の名前, キー, 表示を置く基準の x, y]。無ければ null
+ami_DMNEAR <- 8;
+ami_dmd <- 99999;   // ami_dm_find が選んだ（または同点で断った）分岐・合流の、クリックからの距離
+function ami_bit(dx, dy) { return dy < 0 ? 1 : (dx > 0 ? 2 : (dy > 0 ? 4 : 8)); }
+function ami_dm_shape(x0, y0, fv, lv, split, sg) {
+  local L = 2;
+  // 道路は稀なので、安い検査（ランプのタイル・その外側・次のタイル）を先に行う（1 回 10000 命令の上限があるため）
+  if (!ami_has(x0 + fv[0] * split + lv[0], y0 + fv[1] * split + lv[1])) return false;
+  if (!ami_has(x0 + fv[0] * (split + sg) + lv[0], y0 + fv[1] * (split + sg) + lv[1])) return false;
+  if (ami_has(x0 + fv[0] * split + 2 * lv[0], y0 + fv[1] * split + 2 * lv[1])) return false;
+  local P = function(f, l) { return [x0 + fv[0] * f + lv[0] * l, y0 + fv[1] * f + lv[1] * l]; };
+  for (local f = -1; f <= L + 1; f++) foreach (l in [0, -1]) { local q = P(f, l); if (!ami_has(q[0], q[1])) return false; }
+  local q = P(split, 1), r = ami_roadat(q[0], q[1]);
+  if (r == null || (r.get_dirs() & ami_bit(-lv[0], -lv[1])) == 0 || (r.get_dirs() & ami_bit(fv[0] * sg, fv[1] * sg)) == 0) return false;
+  local j = P(split, 0), jr = ami_roadat(j[0], j[1]);
+  if (jr == null || (jr.get_dirs() & ami_bit(lv[0], lv[1])) == 0) return false;
+  q = P(split + sg, 1); if (!ami_has(q[0], q[1])) return false;
+  q = P(split, 2); if (ami_has(q[0], q[1])) return false;
+  for (local f = 0; f <= L; f++) {
+    q = P(f, -2); if (ami_has(q[0], q[1])) return false;
+    if (f != split) { q = P(f, 1); if (ami_has(q[0], q[1])) return false; }
+  }
+  return true;
+}
+function ami_dm_find(px, py) {
+  local best = null, bd = 99999, tie = null;
+  local heads = [["e", 0, [1, 0]], ["w", 1, [-1, 0]], ["s", 2, [0, 1]], ["n", 3, [0, -1]]];
+  local L = 2;
+  for (local x0 = px - ami_DMNEAR - L; x0 <= px + ami_DMNEAR + L; x0++) for (local y0 = py - ami_DMNEAR - L; y0 <= py + ami_DMNEAR + L; y0++) {
+    if (!ami_has(x0, y0)) continue;
+    foreach (h in heads) {
+      local fv = h[2], lv = [h[2][1], -h[2][0]];
+      foreach (merge in [false, true]) {
+        local split = merge ? 0 : L, sg = merge ? -1 : 1;
+        if (!ami_dm_shape(x0, y0, fv, lv, split, sg)) continue;
+        // クリックまでの距離: 本線の表示のタイル（f=0〜L）とランプのタイルのうち、いちばん近い物
+        local d = 99999;
+        for (local f = 0; f <= L + 1; f++) {
+          local tx = x0 + fv[0] * (f <= L ? f : split) + lv[0] * (f <= L ? 0 : 1), ty = y0 + fv[1] * (f <= L ? f : split) + lv[1] * (f <= L ? 0 : 1);
+          local dd = ami_cheb(px, py, tx, ty, 1, 1);
+          if (dd < d) d = dd;
+        }
+        if (d > ami_DMNEAR) continue;
+        // 左折バイパス付きの十字（ami_bpfound。ami_find が、クリックの近くのものを控える）の角の階段は、分岐・合流の枝に似た形になるので、その十字の近く（北西から 6 タイル以内）の候補は採らない（#1044）
+        if (ami_bpfound.len() > 0) {
+          local nb = false;
+          for (local ex = -6; ex <= 6 && !nb; ex++) for (local ey = -6; ey <= 6 && !nb; ey++) if (ami_k(x0 + ex, y0 + ey) in ami_bpfound) nb = true;
+          if (nb) continue;
+        }
+        local cand = [d, merge ? "merge" : "diverge", h[1], x0, y0];
+        if (best == null || d < bd) { best = cand; bd = d; tie = null; }
+        else if (d == bd) tie = cand;
+      }
+    }
+  }
+  ami_dmd = bd;
+  if (best != null && tie != null) return "tie";   // 同じ近さの別の分岐・合流。決められない
+  return best;
 }
 // クリック (px,py) から、四角（北西 x0,y0・幅 w・高さ h）までの距離（タイル。四角の中なら 0）
 function ami_cheb(px, py, x0, y0, w, h) {
@@ -340,7 +402,7 @@ function ami_scene(pos, keys) {
       ami_z = z;
       if (ami_rt(px, py)) { found = true; break; }
     }
-    if (!found) { ami_elev = false; ami_z = pos.z; return "クリックしたタイルに道路が無い（道路の上をクリックする）"; }
+    if (!found) { ami_elev = false; ami_z = pos.z; return "クリックしたマスに道路が無い（道路の上をクリックする）"; }
   }
   ami_scan(px, py);
   local shift = (keys & 1) != 0;
@@ -353,30 +415,39 @@ function ami_scene(pos, keys) {
     if (all) { hole = [x, y]; holes++; }
   }
   if (holes > 1) return "ラウンドアバウトらしい輪が " + holes + " 個ある（" + hole[0] + "," + hole[1] + " ほか）。1 つだけにする";
-  // 輪の穴と交差点が両方クリックの近くにあるときは、クリックから近い方に決める（#1043）。同じ近さなら決められないと断る
+  // 輪・交差点・高速道路の分岐と合流が近くに複数あるときは、クリックから近い物に決める（#1043・#1044）。同じ近さなら決められないと断る
   local c = ami_find(px, py);
-  if (holes == 1 && c != null) {
-    // 交差点が同じ近さで決められないとき（文が返る）も、輪の方が近ければ輪に置く
-    local hd = ami_cheb(px, py, hole[0] - 1, hole[1] - 1, 3, 3), cd = typeof c == "string" ? ami_fd : ami_cheb(px, py, c[0], c[1], c[2], c[3]);
-    if (hd < cd) c = null;
-    else if (typeof c == "string") return c;
-    if (c != null && hd == cd) return "輪と交差点のどちらか決められない（輪の穴 " + hole[0] + "," + hole[1] + " と交差点 " + c[0] + "," + c[1] + " が同じ近さ）。置きたい方の中心に近い所をクリックする";
-    if (c != null && cd < hd) holes = 0;
-  }
-  if (typeof c == "string") return c;
-  if (holes == 1) {
-    if (ami_elev) return "高架のラウンドアバウトの路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
-    ami_bare[ami_k(hole[0], hole[1])] <- 1;   // 輪の中心には道路が無い
-    // 腕（東・西・北・南。辺の中央の外の 1 タイルが道路か）。無い辺は表示も外へ引かない（#918。腕 0〜4 本）
-    ami_ra_arms = [ami_has(hole[0] + 2, hole[1]), ami_has(hole[0] - 2, hole[1]), ami_has(hole[0], hole[1] - 2), ami_has(hole[0], hole[1] + 2)];
-    return ami_apply("ra", 0, hole[0], hole[1]);
-  }
-  if (c != null) {
-    if (ami_elev) return "高架の交差点・T 字路の路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
-    return ami_cross(c, shift);
+  local dm = ami_dm_find(px, py);
+  local cands = [];   // [距離, 種類, 座標の文]
+  if (holes == 1) cands.append([ami_cheb(px, py, hole[0] - 1, hole[1] - 1, 3, 3), "輪", "輪の穴 " + hole[0] + "," + hole[1]]);
+  if (typeof c == "string") cands.append([ami_fd, "交差点", "交差点"]);
+  else if (c != null) cands.append([ami_cheb(px, py, c[0], c[1], c[2], c[3]), "交差点", "交差点 " + c[0] + "," + c[1]]);
+  if (typeof dm == "string") cands.append([ami_dmd, "高速道路の分岐・合流", "分岐・合流"]);
+  else if (dm != null) cands.append([dm[0], "高速道路の分岐・合流", "分岐・合流 " + dm[3] + "," + dm[4]]);
+  if (cands.len() > 0) {
+    local md = 99999;
+    foreach (k in cands) if (k[0] < md) md = k[0];
+    local near = [];
+    foreach (k in cands) if (k[0] == md) near.append(k);
+    if (near.len() > 1) return near[0][1] + "と" + near[1][1] + "のどちらか決められない（" + near[0][2] + " と " + near[1][2] + " が同じ近さ）。置きたい方の中心に近い所をクリックする";
+    local w = near[0][1];
+    if (w == "交差点") {
+      if (typeof c == "string") return c;
+      if (ami_elev) return "高架の交差点・T 字路の路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
+      return ami_cross(c, shift);
+    }
+    if (w == "輪") {
+      if (ami_elev) return "高架のラウンドアバウトの路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
+      ami_bare[ami_k(hole[0], hole[1])] <- 1;   // 輪の中心には道路が無い
+      // 腕（東・西・北・南。辺の中央の外の 1 タイルが道路か）。無い辺は表示も外へ引かない（#918。腕 0〜4 本）
+      ami_ra_arms = [ami_has(hole[0] + 2, hole[1]), ami_has(hole[0] - 2, hole[1]), ami_has(hole[0], hole[1] - 2), ami_has(hole[0], hole[1] + 2)];
+      return ami_apply("ra", 0, hole[0], hole[1]);
+    }
+    if (typeof dm == "string") return "高速道路の分岐・合流の形が、同じ近さで 2 つ見つかり、決められない。置きたい方の本線の表示を置く所に近い所をクリックする";
+    return ami_apply(dm[1], dm[2], dm[3], dm[4]);
   }
   local H = ami_bands(0), V = ami_bands(1);
   if (H.len() == 3 && V.len() == 0) return ami_dm(0, H);
   if (V.len() == 3 && H.len() == 0) return ami_dm(1, V);
-  return "クリックの近く（" + ami_NEAR + " タイル以内）に、交差点・T 字路・ラウンドアバウト・高速道路の分岐・合流の形が見つからない。交差点・T 字路は、中心が 1〜3 タイル幅の四角で、腕が 3 本以上あり、腕の幅が中心と同じで、斜めの角に道路が無いこと。道路が曲がっている・斜めになっている・腕が短すぎる場合も、この文になる";
+  return "クリックの近く（" + ami_NEAR + " マス以内）に、置ける形（交差点・T 字路・ラウンドアバウト・高速道路の分岐・合流）が見つからない。腕や枝が短い・道路が曲がっている・斜めになっている・形が合わない場合も、この文になる（形の条件は ami_readme.txt の「1 クリックで置くスクリプトツール」）";
 }

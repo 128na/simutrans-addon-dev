@@ -67,6 +67,20 @@ ami_crossing_rail_slab_road_local
 Level crossing: high-speed slab track and local street (AMI)
 ami_crossing_rail_slab_road_trunk
 Level crossing: high-speed slab track and trunk road (AMI)
+ami_crossing_rail_ballast_canal
+Drawbridge crossing: ballasted track and canal (AMI)
+ami_crossing_rail_concrete_canal
+Drawbridge crossing: resilient sleeper track and canal (AMI)
+ami_crossing_rail_ladder_canal
+Drawbridge crossing: floating ladder track and canal (AMI)
+ami_crossing_rail_slab_canal
+Drawbridge crossing: high-speed slab track and canal (AMI)
+ami_crossing_road_expressway_canal
+Drawbridge crossing: expressway and canal (AMI)
+ami_crossing_road_general_canal
+Drawbridge crossing: general road and canal (AMI)
+ami_crossing_road_local_canal
+Drawbridge crossing: local street and canal (AMI)
 ami_embankment_back
 Embankment (back) (AMI)
 ami_embankment_back_closed
