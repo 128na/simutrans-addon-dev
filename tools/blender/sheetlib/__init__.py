@@ -12,7 +12,7 @@
     track_parts  線路の部品（道床・まくらぎ・レール・車止め・汚れ）
     slab_parts   スラブ軌道の部品（コンクリート道床・てん充層・スラブ・突起・締結装置。track_parts を import する）
     tram_parts   路面軌道の部品（コンクリートの床・縁の帯・レールの頭・溝・さび。track_parts を import する）
-    monorail_parts 跨座式・懸垂式モノレールの部品（軌道桁と、柱・腕。track_parts を import する）
+    monorail_parts 跨座式・懸垂式モノレールの部品（軌道桁と、柱・腕。wall_parts を import する）
     maglev_parts リニアの部品（超電導の床・ガイド、常電導の T 字の桁、チューブ式の床とチューブの骨組み。monorail_parts を import する）
     endstop_parts モノレール・リニアの行き止まりの車止め（track_parts・maglev_parts を import する）
     vegetation   歩道・中央分離帯の植生（街路樹・低木・生け垣）の部品（road_parts・sidewalk が使う）

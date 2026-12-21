@@ -16,7 +16,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 from check_lib import CELL, SRC, cell_digest, read_rows  # noqa: E402
 
 STAMP_SUFFIX = ".road_cells.txt"  # tools/blender/sheetlib/crossing.py の ROAD_STAMP_SUFFIX と同じ
-# 控えに無ければならないセル（道路・運河の直線の ns・ew と、その雪の行。blender/render.py の crossing_sheet の既定）。
+# 控えに無ければならないセル（道路・運河の直線の ns・ew と、その雪の行。tools/blender/sheetlib/crossing.py の crossing_sheet の既定）。
 # 一部の向きだけ描いた控え（SHEET_ONLY）を src に持ち込んだときにも気づけるように、全部そろっているかを見る
 EXPECTED_CELLS = {(0, 2), (0, 3), (4, 2), (4, 3)}
 NARROW_RAIL_SHEET = "ami_crossing_narrow_rail.png"  # catalog.NARROW_CROSSING_RAIL_SHEET

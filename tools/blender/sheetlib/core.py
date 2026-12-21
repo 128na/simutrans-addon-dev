@@ -829,7 +829,7 @@ DEAD_END = [False]
 class Part:
     """部品。shape(path, k) は経路に沿った形（頂点, 面）を返す（無ければ None）。k は横幅の倍率。
     datum: 乗る基準面。width: 横幅の倍率をどれに合わせるか（widths のキー）。
-    group: 部品のまとまり（body: 本体。今後 structure: 立体パーツ、weathering: 汚れ、snow: 雪 など。assemble の groups で選ぶ）"""
+    group: 部品のまとまり（body: 本体、structure: 立体パーツ、weathering: 汚れ、snow: 雪 など。assemble の groups で選ぶ）"""
     name: str
     datum: str
     width: str

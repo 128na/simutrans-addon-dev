@@ -1,7 +1,7 @@
 // AMI の分岐の絵 1・2（OTRP の switch 画像）の道床の見本（#676）。T字 4 向き（根元の枝が東・西・北・南）と十字を、固定の道具の値 1・2 で固定して敷く（値と image[..1]・image[..2] の対応は way-addon.md の 9.2・9.3 のとおり。T字で逆になる場合があり、ここでは確かめていない）。
 // 比べるのは、線路の無い向きの道床が残るか。ex 画像（Y字分岐・三方分岐）は ex_sample.nut。
 // 検証用の flat_1024_left_3.sve に、温暖側 (OX, OY) と降雪側 (OX + 512, OY) の 2 か所へ同じ並びで敷く。降雪側は高さ 8 の台地（x>=512）で、高さで雪になる。
-// 使い方（ゲームを -mcp-port で起動し、flat_1024_left_3 を開いて）: NUT=ingame/switch_bed_sample.nut PORT=<ポート> bash ingame/ex_check.sh
+// 使い方（アドオンのディレクトリで）（ゲームは ex_check.sh が検証用のフォルダの写しから自分で起動するので、先に同じポートで起動しない）: GAME_DIR=<検証用のフォルダ> NUT=ingame/switch_bed_sample.nut PORT=<ポート> bash ingame/ex_check.sh
 //
 // WAYS の 1 組（[way, 重ねる way-object か null]）ごとに 20 行の区画を、SPACING ずつ南へ敷く。区画の原点 (ox,oy) から、x = 4 + 8 * 番号、y = 4 の位置に 10 か所:
 //   番号 0〜7: T字。向きは nse・nsw・new・sew の順に、固定の値 1・値 2 が 2 つずつ（0=nse の値 1、1=nse の値 2、2=nsw の値 1、3=nsw の値 2、…）

@@ -1,7 +1,7 @@
 """ami_place_auto の左折バイパス付きの十字（#851・#918）を、ゲームで確かめる。
 
 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
-    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_auto_bp.py [--shoot]
+    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_auto_bp.py
 
 手本は ingame/left_turn_diag_sample.nut（原点 (20,20)。区画 A・B・C を x に 40 ずつ。A は南西が k=2・北東が k=1・北西と南東はバイパスなし、B は 4 隅とも k=1、C は 4 隅とも k=2）。
 同じ道路（バイパスの階段の道路を含む）から路面表示だけ抜いたものを別の場所に敷き、十字の中心の北西のタイルをクリックして、置いた表示（名前・つながる向き）を手本と比べる。
