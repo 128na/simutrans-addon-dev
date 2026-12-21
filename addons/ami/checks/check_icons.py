@@ -3,7 +3,7 @@
     python -X utf8 checks/check_icons.py [src のディレクトリ] [--shard i/n] [--only 名前…] [--cross]
     python -X utf8 checks/check_icons.py [src のディレクトリ] --fresh シート…   # icons.py を流した後かだけを見る（#951）
 
-引数なしは全部を 1 本で流す。長いとき（Pillow が無いと 256 で約 850 秒）は、--shard 1/n … n/n と --cross を 1 本ずつ流す。それらを合わせた結果は 1 本で流した結果と同じ（#591）。
+引数なしは全部を 1 本で流す。--jobs N（auto）は、分けた流しと --cross を N 本のプロセスで並べて、1 本で流したのと同じ出力にする（#1078）。長いとき（Pillow が無いと 256 で約 850 秒）は、--shard 1/n … n/n と --cross を 1 本ずつ流す。それらを合わせた結果は 1 本で流した結果と同じ（#591）。
 
 #25 で、次の 1〜3 の誤りを目で見て見つけた。同じ種類の誤りを機械的に見つける（4 は #141、5 は #287、6 は #330 で足した）。
 
@@ -88,6 +88,17 @@ BG_BORROW = {
 HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316、リニア 349。
 # 組は dat の waytype なので、道路と高速道路（どちらも road）は比べない
 SATURATION_MIN = 60  # 色相を見る画素の、RGB の最大と最小の差の下限（文字の白・影・絵の灰色を除く）
+
+
+_SHEETS = {}  # シートの PNG のパス → (幅, 高さ, 行)。check_sources・check_written・main が同じシートを読み直さないための入れ物（#1078）
+
+
+def sheet_rows(path, nrows):
+    """read_rows と同じ結果を返す。同じシートを、先に読んだ行数で足りるなら、読み直さない（#1078）。足りなければ読み直して入れ替える"""
+    got = _SHEETS.get(path)
+    if got is None or len(got[2]) < min(nrows, got[1]):
+        got = _SHEETS[path] = read_rows(path, nrows)
+    return got
 
 
 def pixel(rows, x, y):
@@ -175,7 +186,7 @@ def check_sources(src, objs, skipped_names=(), mine=lambda name: True, whole=Tru
                 if not os.path.exists(png):
                     errors.append(f"{stamp}: {name} の絵のシート {sheet}.png が無い")
                     continue
-                cache[sheet] = read_rows(png, need)
+                cache[sheet] = sheet_rows(png, need)
             w, h, rows = cache[sheet]
             if h < need or w < (col + 1) * CELL:
                 errors.append(f"{stamp}: {name} の絵のセル {sheet}.{row}.{col} がシート（{w}x{h}）の外")
@@ -292,7 +303,7 @@ def check_written(src, targets, skipped_names=(), mine=lambda name: True, whole=
             png = os.path.join(src, sheet + ".png")
             if not os.path.exists(png):
                 continue  # シートが無いことは 2 で数える
-            cache[sheet] = read_rows(png, need)
+            cache[sheet] = sheet_rows(png, need)
         w, h, rows = cache[sheet]
         if h < need or w < (c + 1) * CELL:
             continue  # シートの外は 2 で数える
@@ -387,10 +398,36 @@ def pick_units(all_objs, shard, only):
     return picked
 
 
-def main(src, shard=None, only=None, cross=False):
-    """shard・only で分けると、その単位（dat）の物だけを検査する。全体にまたがる検査（背景色の組・同じ絵のアイコン・dat に無い物の控えの行・
+def cross_errors(hues, pictures):
+    """全部のアイコンを比べる検査。hues は 名前 → (色相, 色を比べる waytype)、pictures は icon の画素 → 物の名前の集合（提供用の物は元の物にまとめる）"""
+    errors = []
+    # 3. 背景色（waytype の違う物どうしで、色相が近すぎないか。組ごとに 1 件にまとめる）
+    names = sorted(hues)
+    clash = {}
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            (ha, wa), (hb, wb) = hues[a], hues[b]
+            if wa != wb and hue_diff(ha, hb) < HUE_MIN_DIFF:
+                clash.setdefault(tuple(sorted((wa, wb))), []).append((a, ha, b, hb))
+    for (wa, wb), pairs in sorted(clash.items()):
+        # 例は、借りた色（BG_BORROW）でない物どうしの組を先に出す
+        a, ha, b, hb = min(pairs, key=lambda p: (p[0] in BG_BORROW) + (p[2] in BG_BORROW))
+        errors.append(f"waytype {wa} と {wb} のアイコンの背景の色相が近い（{len(pairs)} 組。例: {a} {ha:.0f} 度・{b} {hb:.0f} 度。"
+                      f"差の下限 {HUE_MIN_DIFF} 度）。意図して借りる色なら check_icons.py の BG_BORROW に書く")
+
+    # 7. 同じ絵のアイコンが無いか（#746）
+    for same in sorted(sorted(g) for g in pictures.values() if len(g) > 1):
+        errors.append(f"アイコンの絵が同じ: {'・'.join(same)}。blender/icons.py で見分ける印を付ける（docs/objects/icons.md の「アイコンの規格」）")
+    return errors
+
+
+def collect(src, shard=None, only=None, cross=False, defer=False):
+    """検査して、指摘の行と、最後の 1 行に要る数を返す（main が出力する。--jobs の流しは、分けた流しの結果をここで受けて合わせる）。
+    shard・only で分けると、その単位（dat）の物だけを検査する。全体にまたがる検査（背景色の組・同じ絵のアイコン・dat に無い物の控えの行・
     飛ばした物の数）は、分けた流しでは見ず、cross=True（--cross）の流しだけが見る。分けた流しと --cross の流しの結果を合わせると、
-    引数なしで 1 本で流した結果と同じになる（引数なしは全部）"""
+    引数なしで 1 本で流した結果と同じになる（引数なしは全部）。
+    defer=True は --jobs の流し用: 全部のアイコンを比べる 2 つの検査（背景色の組・同じ絵のアイコン）をここでは見ず、受け持つ物のアイコンの色相と画素を
+    返して、合わせる側（main_parallel）が見る。--cross の流しも、シートを全部は読まない（#1078）"""
     all_objs = read_dats(src)
     objs, skipped = drop_missing(src, all_objs)
     skipped_names = {o["name"] for o in all_objs} - {o["name"] for o in objs}
@@ -399,6 +436,7 @@ def main(src, shard=None, only=None, cross=False):
         picked = set()
     filtered = picked is not None
     cross = cross or not filtered
+    read_all = cross and not defer  # 全部のアイコンを読んで比べるのは、この流し自身が全体の検査を見るとき
     unit_by_name = {o["name"]: unit_of(o) for o in all_objs}
     errors = []
 
@@ -452,7 +490,7 @@ def main(src, shard=None, only=None, cross=False):
         sheet_owner.setdefault(sheet, o["name"])
     need = {}
     for (_, _, (sheet, r, _)), own in wanted:
-        if own or cross:
+        if own or read_all:
             need[sheet] = max(need.get(sheet, 0), (r + 1) * CELL)
     sheets = {}
     for sheet, nrows in need.items():
@@ -462,7 +500,7 @@ def main(src, shard=None, only=None, cross=False):
             if report:
                 errors.append(f"シートが無い: {sheet}.png")
             continue
-        sheets[sheet] = read_rows(path, nrows)
+        sheets[sheet] = sheet_rows(path, nrows)
         bad = size_error(path, *sheets[sheet][:2])
         if bad:
             if report:
@@ -481,15 +519,15 @@ def main(src, shard=None, only=None, cross=False):
             continue
         x0, y0 = c * CELL, r * CELL
         if key == "icon":
-            if not (own or cross):
+            if not (own or read_all):
                 continue  # 受け持たない物の行は、読んでいないことがある（同じシートの下の行を別の dat の物が指すとき）
             empty = sum(1 for y in range(ICON) for x in range(ICON) if pixel(rows, x0 + x, y0 + y) == TRANSPARENT)
             if empty:
                 if own:
                     errors.append(f"{o['name']}: icon のセル {fmt(cell)} の左上 {ICON}px に、透明な画素が {empty} ある（アイコンが描かれていない）")
                 continue
-            if cross:
-                picture = tuple(bytes(rows[y][x0 * 3:(x0 + ICON) * 3]) for y in range(y0, y0 + ICON))
+            if read_all or defer:
+                picture = b"".join(bytes(rows[y][x0 * 3:(x0 + ICON) * 3]) for y in range(y0, y0 + ICON))
                 pictures.setdefault(picture, set()).add(base_of(o["name"]))
             hh = background_hue(rows, r, c)
             if hh is None:
@@ -501,23 +539,8 @@ def main(src, shard=None, only=None, cross=False):
             if all(pixel(rows, x0 + x, y0 + y) == TRANSPARENT for y in range(CELL) for x in range(CELL)):
                 errors.append(f"{o['name']}: cursor のセル {fmt(cell)} が空")
 
-    # 3. 背景色（waytype の違う物どうしで、色相が近すぎないか。組ごとに 1 件にまとめる）。全部のアイコンを比べるので、全体の検査（--cross）が受け持つ
-    names = sorted(hues) if cross else []
-    clash = {}
-    for i, a in enumerate(names):
-        for b in names[i + 1:]:
-            (ha, wa), (hb, wb) = hues[a], hues[b]
-            if wa != wb and hue_diff(ha, hb) < HUE_MIN_DIFF:
-                clash.setdefault(tuple(sorted((wa, wb))), []).append((a, ha, b, hb))
-    for (wa, wb), pairs in sorted(clash.items()):
-        # 例は、借りた色（BG_BORROW）でない物どうしの組を先に出す
-        a, ha, b, hb = min(pairs, key=lambda p: (p[0] in BG_BORROW) + (p[2] in BG_BORROW))
-        errors.append(f"waytype {wa} と {wb} のアイコンの背景の色相が近い（{len(pairs)} 組。例: {a} {ha:.0f} 度・{b} {hb:.0f} 度。"
-                      f"差の下限 {HUE_MIN_DIFF} 度）。意図して借りる色なら check_icons.py の BG_BORROW に書く")
-
-    # 7. 同じ絵のアイコンが無いか（#746）。全部のアイコンを比べるので、全体の検査（--cross）が受け持つ
-    for same in sorted(sorted(g) for g in pictures.values() if len(g) > 1):
-        errors.append(f"アイコンの絵が同じ: {'・'.join(same)}。blender/icons.py で見分ける印を付ける（docs/objects/icons.md の「アイコンの規格」）")
+    if read_all:  # 3. 背景色・7. 同じ絵のアイコン（全部のアイコンを比べるので、全体の検査が受け持つ）
+        errors += cross_errors(hues, pictures)
 
     # 4. ほかのシートの絵から作ったアイコン・カーソルが、今の絵のシートから作られているか（#141）
     errors += check_sources(src, objs, skipped_names, mine, cross)
@@ -530,20 +553,65 @@ def main(src, shard=None, only=None, cross=False):
     errors += check_written(src, targets, skipped_names, mine, cross)
 
     n = sum(1 for o in objs if mine(o["name"]))
-    scope = ""  # 分けた流しだけ、受け持ちを書く（引数なしの出力は変えない）
-    if filtered:
-        scope = f"。分けた流し: {len(picked)} 単位{'・全体の検査' if cross else ''}"
     if cross and skipped and not objs:  # 絵のある物が 1 つも無い（dat の綴りやシートの名前が崩れて、全部飛ばされた）なら、通さない
         errors.append(f"CHECK_SKIP_MISSING で、シートのある物が 1 つも残らなかった（{skipped} 物を飛ばした）")
+    return {"errors": errors, "n": n, "sheets": len(need), "skipped": skipped, "gone": sorted(skipped_names),
+            "units": len(picked) if filtered else None, "cross": cross,
+            "need": set(need), "hues": hues, "pictures": pictures}
+
+
+def report(st, scope=""):
+    """collect の結果を出力して、終了コードを返す。scope は分けた流しだけが付ける受け持ち（引数なしの出力は変えない）"""
+    errors = st["errors"]
     if errors:
         for e in errors:
             print(e)
-        print(f"{'::error::' if os.environ.get('GITHUB_ACTIONS') else ''}アイコン・カーソルの検査で {len(errors)} 件（{n} 物{scope}）")
+        print(f"{'::error::' if os.environ.get('GITHUB_ACTIONS') else ''}アイコン・カーソルの検査で {len(errors)} 件（{st['n']} 物{scope}）")
         return 1
-    gone = sorted(skipped_names)
+    skipped, gone = st["skipped"], st["gone"]
     note = f"。シートの無い {skipped} 物は飛ばした（{' '.join(gone[:4])}{'…' if len(gone) > 4 else ''}）" if skipped else ""
-    print(f"アイコン・カーソルの検査は通った（{n} 物・{len(need)} シート{scope}{note}）")
+    print(f"アイコン・カーソルの検査は通った（{st['n']} 物・{st['sheets']} シート{scope}{note}）")
     return 0
+
+
+def main(src, shard=None, only=None, cross=False):
+    st = collect(src, shard, only, cross)
+    scope = f"。分けた流し: {st['units']} 単位{'・全体の検査' if st['cross'] else ''}" if st["units"] is not None else ""
+    return report(st, scope)
+
+
+def _collect_job(args):  # 子のプロセスで動かす（ProcessPoolExecutor の呼び先は、モジュールの最上位の関数）
+    return collect(*args)
+
+
+def auto_jobs():
+    """--jobs auto の本数。CI（GITHUB_ACTIONS）は CPU の数、手元は CPU の半分（上限 6）。手元のほかの作業を止めない。環境変数 CHECK_JOBS があればそれ"""
+    env = os.environ.get("CHECK_JOBS", "")
+    if env.isdigit():
+        return max(1, int(env))
+    cpus = os.cpu_count() or 1
+    return max(1, cpus if os.environ.get("GITHUB_ACTIONS") else min(6, cpus // 2))
+
+
+def main_parallel(src, jobs):
+    """--shard i/jobs（i = 1…jobs）と --cross を、jobs 本のプロセスで並べて流し、結果を合わせて 1 本で流したのと同じ出力にする（#1078）。
+    1 本で流した結果と、指摘の中身・件数・終了コードが同じ（指摘の行は並べ替える）。1 本のときは、そのまま 1 本で流す"""
+    if jobs <= 1:
+        return main(src)
+    from concurrent.futures import ProcessPoolExecutor
+    tasks = [(src, None, None, True, True)] + [(src, (i, jobs), None, False, True) for i in range(1, jobs + 1)]
+    with ProcessPoolExecutor(max_workers=jobs) as pool:
+        results = list(pool.map(_collect_job, tasks))
+    whole = results[0]  # 全体の検査の流し（dat に無い物の控えの行・飛ばした物の数）。シートは読まない
+    hues, pictures = {}, {}
+    for r in results:
+        hues.update(r["hues"])
+        for pic, names in r["pictures"].items():
+            pictures.setdefault(pic, set()).update(names)
+    errors = [e for r in results for e in r["errors"]] + cross_errors(hues, pictures)
+    st = {"errors": sorted(errors), "n": sum(r["n"] for r in results), "sheets": len(set().union(*(r["need"] for r in results))),
+          "skipped": whole["skipped"], "gone": whole["gone"]}
+    return report(st)
 
 
 def parse_shard(text):
@@ -566,6 +634,9 @@ if __name__ == "__main__":
     ap.add_argument("--cross", action="store_true",
                     help="全体にまたがる検査（アイコンの背景色の組・同じ絵のアイコン・dat に無い物の控えの行・飛ばした物の数）も見る。"
                          "--shard・--only が無ければ、これだけを見る。分けた流しは全体の検査を見ないので、全部をそろえるなら --cross を 1 本足す")
+    ap.add_argument("--jobs", metavar="N|auto", default="1",
+                    help="分けた流し（--shard 1/N … N/N）と --cross を N 本のプロセスで並べ、結果を合わせて 1 本で流したのと同じ出力にする（#1078）。"
+                         "既定の 1 は 1 本で流す。auto は CI なら CPU の数、手元なら CPU の半分（上限 6。環境変数 CHECK_JOBS で決める）")
     ap.add_argument("--fresh", nargs="+", metavar="シート",
                     help="ほかの検査はせず、このシートが icons.py を流した後の物かだけを見る。違えば STALE の行とその理由を出して終了コード 1（#951）")
     args = ap.parse_args()
@@ -576,4 +647,7 @@ if __name__ == "__main__":
         for e in errors:
             print(e)
         sys.exit(1 if errors else 0)
-    sys.exit(main(args.src, shard=args.shard, only=args.only, cross=args.cross))
+    jobs = auto_jobs() if args.jobs == "auto" else int(args.jobs)
+    if jobs > 1 and (args.shard or args.only or args.cross):
+        ap.error("--jobs は、--shard・--only・--cross と一緒に使えない（--jobs が自分で分ける）")
+    sys.exit(main_parallel(args.src, jobs) if jobs > 1 else main(args.src, shard=args.shard, only=args.only, cross=args.cross))
