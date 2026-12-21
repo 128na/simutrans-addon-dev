@@ -65,7 +65,7 @@ def main():
                         print("  手本にだけ:", sorted(set(want.items()) - set(got.items()))[:8], "\n  ツールにだけ:", sorted(set(got.items()) - set(want.items()))[:8])
                 # 同じ場所をもう一度: すでに表示があるので断る
                 head2, _, dump2 = v.mcp(tool + "\n" + v.DUMP + (f"local r = work(player_x(0), coord3d({x}, {y}, 0), {keys});\nreturn (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({NEW[0] + dx}, {NEW[1]}, 18, 18, 0);")).partition("\n")
-                same2 = head2.startswith("置くタイルに、すでに") and marks(dump2) == want
+                same2 = head2.startswith("置くマスに、すでに") and marks(dump2) == want
                 print(f"[verify-auto-bp] 区画 {GAZE[PLOTS.index(dx)]} 2 回目: {'断った' if same2 else '違う'}（{head2[:120]}）")
                 if not same2:
                     ok = False

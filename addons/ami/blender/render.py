@@ -1283,9 +1283,14 @@ SHEETS[catalog.PIER_ROAD_ELEV] = lambda: R.pier_sheet(catalog.PIER_ROAD_ELEV, R.
 # 歩道の way（ami_sidewalk）: 道路の隣のタイルに敷く。絵は自分のつながりだけで決まる（sheetlib の sidewalk_sheet）。
 # 絵の位置・持ち分は道路と同じ（ROAD_CY）
 SIDEWALK_LABEL = "S"  # 歩道のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す。docs/objects/icons.md）
-# 運河の way（#114）のアイコンの文字。AMI は運河を配らないので SHEETS に登録しない（catalog.NOT_DISTRIBUTED。#680）。
-# pak256 の tools/ami_way_blender.py が R.canal_sheet に渡すので残す
+# 運河の way（#114）: 水面・護岸・笠石（sheetlib の canal_sheet）。AMI は運河を配らない（catalog.NOT_DISTRIBUTED。#680）が、
+# 水路の踏切（#1056）の奥の絵の下地に直線のセルを写すので、配らない中間物として src/ に描く（dat は ami_dat.put が書かない）。
+# CANAL_LABEL は pak256 の tools/ami_way_blender.py も R.canal_sheet に渡す
 CANAL_LABEL = "60"
+# 水面の色（線形の RGB。暗い色, 明るい色, ノイズの段）。踏切は pak128 の運河（canal_020・canal_030）の上に敷くので、その水面の青灰に寄せる
+# （ゲームの画面で測った pak128 の水面の平均は sRGB で約 (76〜83, 88〜92, 115)、ばらつき約 12。2026-12-21、#1056）
+CANAL_WATER_PAK128 = ((0.045, 0.086, 0.165), (0.125, 0.185, 0.320), (0.42, 0.58))
+SHEETS[catalog.CANAL] = lambda: R.canal_sheet(catalog.CANAL, label=CANAL_LABEL, water=CANAL_WATER_PAK128)
 # 空港の way（ADR 0025・#689）: 誘導路・滑走路・エプロンとその路肩（sheetlib の airport_sheet）。絵の位置・持ち分は歩道と同じ（ROAD_CY）
 AIRPORT_LABEL = "空"  # 空港のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す）
 for _n, (_kind, _sd) in catalog.AIRPORT_WAYS.items():  # 大型の誘導路・滑走路・エプロンと路肩（名前と種類・側の表は catalog.py）
@@ -1442,7 +1447,15 @@ SHEETS[catalog.NARROW_CROSSING_RAIL_SHEET] = lambda: R.rail_crossing_sheet(
     catalog.NARROW_CROSSING_RAIL_SHEET, _DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
     reach=1.45 * NARROW_BED_K + 0.2, side_rgb=RAIL_SIDE_RGB)
 
-# 別の対象のシートを読む物（上の踏切と、下の車庫）は、blender/render_after.py に先に描く対象を書く（#539）
+# 水路の踏切（#117・#1056）: 跳ね橋。道路の種類ごとに 1 枚と、線路の 4 種で共通の 1 枚（sheetlib の canal_crossing.py）。奥の絵の下地に運河の直線のセル
+# （道路は道路の直線のセルも）を写すので、運河・道路のシートの後に描く。線路のレールは線路の way と同じ基準面・横の範囲・高さ（線路×道路の踏切と同じ）
+for _r in catalog.CANAL_ROADS:
+    SHEETS[catalog.canal_crossing_sheet(_r)] = (lambda r: lambda: R.canal_crossing_sheet(
+        catalog.canal_crossing_sheet(r), catalog.CANAL + ".png", "road", road_sheet=r.way + ".png", cut_edges=True))(_r)
+SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
+    catalog.CANAL_CROSSING_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), cut_edges=True)
+
+# 別の対象のシートを読む物（上の踏切・水路の踏切と、下の車庫）は、blender/render_after.py に先に描く対象を書く（#539）
 # 車庫（#112）: 種類ごとに 1 枚。形と寸法は sheetlib の depot.py（DEPOT_SHAPES）
 # 戸口の奥の床は、下の way の行き止まりの絵の形を抜く（#500）。抜くのに使う way は種類ごとに 1 つで、pak128 の src/ のコミット済みの dat と PNG を読む
 

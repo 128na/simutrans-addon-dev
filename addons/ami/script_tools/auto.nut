@@ -139,7 +139,7 @@ function ami_taken() {
     if (n <= 3) list += " (" + p[0] + "," + p[1] + " " + m.get_desc().get_name() + ")";
   }
   if (n == 0) return null;
-  return "置くタイルに、すでに線路・路面軌道・路面表示がある（" + n + " か所）:" + list + "。上書きしない（ここに置いた物を先に外すか、別の場所を選ぶ）";
+  return "置くマスに、すでに線路・路面軌道・路面表示がある（" + n + " か所）:" + list + "。上書きしない（ここに置いた物を先に外すか、別の場所を選ぶ）";
 }
 // 掛ける景観: 規則の表（ami_rules。"つながる向き,幅,高さ" → [景観の名前, キー, 基準からのずれ x, y]）と、景観の名前 → [関数, 定数の表]（ami_scn）
 function ami_apply(id, keys, x, y) {
@@ -307,7 +307,7 @@ function ami_dm(by, list) {
     local w = ami_roadat(by == 0 ? f : row, by == 0 ? row : f);
     if (w != null && (w.get_dirs() & towardMain) != 0) { split = f; nsplit++; }
   }
-  if (nsplit != 1) return "枝が本線とつながるタイルが分からない（枝の行 " + row + "、つながる所が " + nsplit + " か所）";
+  if (nsplit != 1) return "枝が本線とつながるマスが分からない（枝の行 " + row + "、つながる所が " + nsplit + " か所）";
   local f0 = diverge ? split - fv * L : split;
   local l0 = list[1];
   foreach (p in ami_roadlist) {
@@ -402,7 +402,7 @@ function ami_scene(pos, keys) {
       ami_z = z;
       if (ami_rt(px, py)) { found = true; break; }
     }
-    if (!found) { ami_elev = false; ami_z = pos.z; return "クリックしたタイルに道路が無い（道路の上をクリックする）"; }
+    if (!found) { ami_elev = false; ami_z = pos.z; return "クリックしたマスに道路が無い（道路の上をクリックする）"; }
   }
   ami_scan(px, py);
   local shift = (keys & 1) != 0;
@@ -449,5 +449,5 @@ function ami_scene(pos, keys) {
   local H = ami_bands(0), V = ami_bands(1);
   if (H.len() == 3 && V.len() == 0) return ami_dm(0, H);
   if (V.len() == 3 && H.len() == 0) return ami_dm(1, V);
-  return "クリックの近く（" + ami_NEAR + " タイル以内）に、置ける形（交差点・T 字路・ラウンドアバウト・高速道路の分岐・合流）が見つからない。腕や枝が短い・道路が曲がっている・斜めになっている・形が合わない場合も、この文になる（形の条件は ami_readme.txt の「1 クリックで置くスクリプトツール」）";
+  return "クリックの近く（" + ami_NEAR + " マス以内）に、置ける形（交差点・T 字路・ラウンドアバウト・高速道路の分岐・合流）が見つからない。腕や枝が短い・道路が曲がっている・斜めになっている・形が合わない場合も、この文になる（形の条件は ami_readme.txt の「1 クリックで置くスクリプトツール」）";
 }
