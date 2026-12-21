@@ -9,7 +9,7 @@ PRODUCTION_DETAIL（本番の描き方）に cfg を重ねた物にする（DETA
 本番に入れた（rail_platform.py の PRODUCTION_DETAIL）。黄色の線 line と継ぎ目・割れ joint は「変えない」に決めたので入れていない。
 採らなかった案（舗装のまだら・大きい平板、線の太線・点列・2 本線、面の影帯・暗い色、スロープの明るい色・黄色の帯、継ぎ目・ひび・補修跡、
 雪の盛り上がり・点列）のコードは DETAIL の鍵として rail_platform.py に残してある（次のラウンドで使える）。
-ラウンド 1 の鍵と LEAVES は、今の本番に重ねると二重にかかるので外した（#351 と同じ）。外す前の LEAVES は、件名
+ラウンド 1 の鍵と LEAVES は、今の本番に重ねると二重にかかるので外した（#351 と同じ）。外す前の LEAVES は、PR のブランチ（squash マージ後は main に無い）の件名
 "ami: keep the platform silhouette identical when face joints or ramp ribs are on (#1066)" のコミットにある。
 試した案と決めた値は docs/records/2026-12-21_ami-platform-refine-round1.md、選んだ値は docs/reference/refine-picks.md。
 次のラウンドは ROUND を上げ、LEAVES に観点 × 案を足す（書き方は blender/refine/leaves.py の冒頭）。
