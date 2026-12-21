@@ -309,6 +309,9 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
 
     def t_strips(lo, hi, pitch, width, on=None):
         """t の範囲 [lo, hi] の中の、pitch（世界の長さ）おきの帯の (t0, t1)。タイルの中心を通る。on があれば長さ on の点（width は無視）"""
+        # 間隔は、タイルの中の線の長さの整数分の 1 にする（斜めは長さが √2 倍なので、辺で位相がずれないように）
+        span = 2 * frame.t_end * frame.t_len
+        pitch = span / max(1, round(span / pitch))
         step, w = pitch / frame.t_len, (on if on is not None else width) / frame.t_len
         lo = -1e3 if lo is None else lo
         hi = 1e3 if hi is None else hi
@@ -408,12 +411,8 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
     # 黄色の線（本体の範囲だけ）
     lu0, lu1 = D.get("line_u", (LINE_U0, LINE_U1))
     dash = D.get("snow_line_dash") if snow and "snow_line_dash" in D else D.get("line_dash")
-    if dash is not None and body_lo is None and body_hi is None:
-        spans = [(None, None)]
-    elif dash is not None:
-        lo = body_lo if body_lo is not None else -frame.t_end - SEAM_EXT
-        hi = body_hi if body_hi is not None else frame.t_end + SEAM_EXT
-        spans = t_strips(lo, hi, dash[0] + dash[1], 0, on=dash[0])
+    if dash is not None:
+        spans = t_strips(body_lo, body_hi, dash[0] + dash[1], 0, on=dash[0])
     else:
         spans = [(body_lo, body_hi)]
     for a, b in spans:
