@@ -54,6 +54,13 @@ _M_GIRDER = ("canal_crossing_girder", (0.20, 0.33, 0.45), 0.6)   # 桁（青灰�
 _M_RAILING = ("canal_crossing_railing", (0.85, 0.86, 0.86), 0.5)  # 欄干（白）
 _M_JOINT = ("canal_crossing_joint", (0.04, 0.04, 0.04), 0.8)     # 継ぎ目
 _M_ASPHALT = ("canal_crossing_asphalt", (0.035, 0.036, 0.04), 0.9)  # 起こした桁の路面（道路）
+# canal_crossing_sheet の口（既定は使わない。AMI は #1067 の精細化のラウンド 1 の組を render.py から渡す）:
+# under_grid: 起こした奥の桁の裏の横桁と縦桁（間隔・幅・深さ〔縁の桁の深さに対する割合〕・色）。縦桁は桁の両端から UNDER_GRID_INSET 内へ止める
+# （起こした桁の先で、裏の物が桁の外形の外へのぞかないように）。手前の側の桁は裏が見えないので足さない
+UNDER_GRID = dict(step=1.1, width=0.10, depth=0.6, rgb=(0.13, 0.135, 0.14))
+UNDER_GRID_INSET = 0.2
+# face_lines: 起こした道路の桁の表の白線（写した道路の白線 248,249,251 に近くなる色。2026-12-21 に src/ で測った）
+FACE_LINE_RGB = (0.86, 0.87, 0.885)
 # 線路の床の材質（色は deck_track の DECK_LOOK。転車台と共通）
 _M_SLEEPER = ("canal_crossing_sleeper", *DECK_LOOK["sleeper"])
 _M_SLEEPER_SNOW = ("canal_crossing_sleeper_snow", *DECK_LOOK["sleeper_snow"])
@@ -125,26 +132,101 @@ def _railings(part, half, s0, s1, z, mat, sides=(-1, 1)):
                      "canal_crossing_railing_post")
 
 
-def _leaf(kind, hinge, snow, rail, top):
+def _leaf(kind, hinge, snow, rail, top, under_grid=False, marks=None, m_railing=_M_RAILING, m_girder=_M_GIRDER):
     """1 枚の桁（軸 s = hinge からタイルの中心 s = 0 まで）を、下ろした形で。経路の座標の _Part を返す。
-    下ろした形の床の上面は top（道路は地面の高さ 0、線路はまくらぎの下面）"""
+    下ろした形の床の上面は top（道路は地面の高さ 0、線路はまくらぎの下面）。
+    under_grid が真なら裏に横桁と縦桁（UNDER_GRID）を足す。marks（_road_marks の帯の一覧）を渡すと、道路の路面の板の上に白線を足す。
+    裏の格子と白線は、下ろした絵では床の板と縁の桁・写した道路のセルに隠れ、起こした絵でだけ見える"""
     s0, s1 = sorted((hinge, 0.0))
     p = _Part()
     half = ROAD_DECK_HALF if kind == "road" else RAIL_DECK_HALF
     deck = make_material(_M_DECK_SNOW if snow and kind == "rail" else _M_DECK, "canal_crossing_deck")
-    girder = make_material(_M_GIRDER, "canal_crossing_girder")
+    girder = make_material(m_girder, "canal_crossing_girder")
     p.box(-half, half, s0, s1, top - DECK_T, top, deck, "canal_crossing_deck")
     for side in (-1, 1):
         u = side * (half - GIRDER_W / 2)
         p.box(u - GIRDER_W / 2, u + GIRDER_W / 2, s0, s1, top - DECK_T - GIRDER_D[kind], top - DECK_T, girder, "canal_crossing_girder")
-    _railings(p, half, s0, s1, top, make_material(_M_RAILING, "canal_crossing_railing"))
+    _railings(p, half, s0, s1, top, make_material(m_railing, "canal_crossing_railing"))
     if kind == "road":
         # 起こした桁で見える路面（下ろした絵では、写した道路のセルが上に乗る）
         p.box(-half + RAILING_W * 2, half - RAILING_W * 2, s0, s1, top - 0.005, top + 0.002,
               make_material(_M_ASPHALT, "canal_crossing_asphalt"), "canal_crossing_road")
     else:
         _rails(p, s0, s1, snow, rail, top)
+    if under_grid:
+        # 裏の横桁と縦桁（床の板の下面から、縁の桁より浅く）
+        zb, ug = top - DECK_T, half - GIRDER_W
+        g = UNDER_GRID
+        m = make_material(("canal_crossing_under_beam", g["rgb"], 0.7), "canal_crossing_girder")
+        d, w = GIRDER_D[kind] * g["depth"], g["width"]
+        k = max(1, round(abs(s1 - s0) / g["step"]))
+        for i in range(k):
+            s = s0 + (s1 - s0) * (i + 0.5) / k
+            p.box(-ug, ug, s - w / 2, s + w / 2, zb - d, zb, m, "canal_crossing_under_beam")
+        for u in ((-half / 3, half / 3) if kind == "road" else (0.0,)):
+            p.box(u - w / 2, u + w / 2, s0 + UNDER_GRID_INSET, s1 - UNDER_GRID_INSET, zb - d * 0.8, zb, m, "canal_crossing_under_stringer")
+    if kind == "road" and marks:
+        # 白線（起こした桁の路面の板の横の範囲の中だけ。幅 0.6 を超える帯〔雪の路肩〕は線でないので外す）
+        u_in = half - RAILING_W * 2
+        m = make_material(("canal_crossing_face_line", FACE_LINE_RGB, 0.6), "canal_crossing_road")
+        for u0, u1, spans in marks:
+            if u1 - u0 > 0.6:
+                continue
+            u0, u1 = max(u0, -u_in), min(u1, u_in)
+            for a, b in spans:
+                a, b = max(a, s0), min(b, s1)
+                if b - a > 0.02 and u1 > u0:
+                    p.box(u0, u1, a, b, top + 0.002, top + 0.006, m, "canal_crossing_face_line")
     return p
+
+
+def _road_marks(road_png, snow, snow_rows):
+    """写した道路のシートの南北の直線のセル (0, 2)（雪は snow_rows 下）の白い所を、経路の座標（u, s）の帯の一覧
+    [(u0, u1, [(s0, s1), …]), …] にする。セルの画素は、今のカメラ（道路と同じ基準位置 ROAD_CY）で地面（z = 0）の点を写した位置から読む。
+    道路の白線を変えたら、水路の踏切も描き直す（白線の位置をここで読むため）"""
+    import bpy
+    from bpy_extras.object_utils import world_to_camera_view
+
+    from .cells import load_rgba8
+    from .core import CELL
+    r = snow_rows if snow else 0
+    cell = load_rgba8(road_png)[r * CELL:(r + 1) * CELL, 2 * CELL:3 * CELL].astype(np.float32)
+    scene = bpy.context.scene
+    cam = scene.camera
+    bpy.context.view_layer.update()   # 作った直後のカメラは位置の行列がまだ古い（夏の 1 回目で全幅が白と読めた）
+
+    def white(u, s):
+        v = world_to_camera_view(scene, cam, _to_xyz("ns", u, s, 0.0))
+        x, y = int(v.x * CELL), int((1 - v.y) * CELL)
+        if not (0 <= x < CELL and 0 <= y < CELL):
+            return False
+        p = cell[y, x]
+        return p[3] > 0 and p[:3].mean() > (170 if snow else 150) and (p[:3].max() - p[:3].min()) < 40
+
+    us = [round(-ROAD_DECK_HALF + 0.01 + 0.02 * i, 4) for i in range(int(2 * ROAD_DECK_HALF / 0.02))]
+    ss = [round(-4.9 + 0.1 * j, 4) for j in range(99)]
+    frac = [sum(white(u, s) for s in ss) / len(ss) for u in us]
+    runs, start, prev = [], None, None
+    for u, f in zip(us + [None], frac + [0.0]):
+        if f > 0.2 and start is None:
+            start = u
+        elif f <= 0.2 and start is not None:
+            runs.append((start - 0.01, prev + 0.01))
+            start = None
+        prev = u
+    out = []
+    for u0, u1 in runs:
+        on = [white((u0 + u1) / 2, s) for s in ss]
+        spans, st, ps = [], None, None
+        for s, w in zip(ss + [None], on + [False]):
+            if w and st is None:
+                st = s
+            elif not w and st is not None:
+                spans.append((st - 0.05, ps + 0.05))
+                st = None
+            ps = s
+        out.append((u0, u1, spans))
+    return out
 
 
 def _rails(p, s0, s1, snow, rail, top):
@@ -189,15 +271,27 @@ def _mask(obs, all_obs, tag):
     return _layer(tag, obs, all_obs)[..., 3] > 0
 
 
-def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_sheet=None, snow_rows=CANAL_SNOW_ROWS, cut_edges=False):
+def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_sheet=None, snow_rows=CANAL_SNOW_ROWS, cut_edges=False,
+                         under_grid=False, face_lines=False, railing_rgb=None, girder_rgb=None):
     """水路の踏切のシート。kind は "road"（road_sheet の道路の直線のセルを床の路面に写す）か "rail"（共通の線路の床）。
     canal_sheet は運河の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセルを奥の絵の下地に写す。
     datums・rail は線路の way の基準面とレール (内側, 外側, 上面)（kind が rail のとき。crossing.py と同じ渡し方）。
-    cut_edges が真なら、縁の半透明を切る（AMI の絵。#1056）。既定は切らない（pak256 の tools/ami_way_blender.py は既定で呼ぶので、絵は変わらない）"""
+    cut_edges が真なら、縁の半透明を切る（AMI の絵。#1056）。既定は切らない（pak256 の tools/ami_way_blender.py は既定で呼ぶので、絵は変わらない）。
+    次の 4 つも既定は今までの絵のまま（AMI は #1067 の精細化のラウンド 1 の組を渡す）:
+    under_grid が真なら、起こした奥の桁の裏に横桁と縦桁（UNDER_GRID）。face_lines が真なら（道路だけ。road_sheet が要る）、起こした
+    道路の桁の表に、写した道路の白線を形で描く（白線の位置は写した道路の南北の直線のセルから読む）。railing_rgb・girder_rgb は欄干・
+    床の縁の桁の色（None は _M_RAILING の白・_M_GIRDER の青灰）。どれも形（不透明な画素の外形）を変えない"""
     if kind not in ("road", "rail"):
         raise SystemExit(f"[canal_crossing] kind は road か rail: {kind}")
     if kind == "rail" and (datums is None or rail is None or len(rail) != 3):
         raise SystemExit("[canal_crossing] 線路の床には datums と rail（内側, 外側, 上面）が要る")
+    if face_lines and (kind != "road" or not road_sheet):
+        raise SystemExit("[canal_crossing] face_lines は道路（road_sheet を渡したとき）だけ")
+    m_railing = _M_RAILING if railing_rgb is None else ("canal_crossing_railing_" + "_".join(f"{c:.3f}" for c in railing_rgb),
+                                                        tuple(railing_rgb), _M_RAILING[2])
+    m_girder = _M_GIRDER if girder_rgb is None else ("canal_crossing_girder_" + "_".join(f"{c:.3f}" for c in girder_rgb),
+                                                     tuple(girder_rgb), _M_GIRDER[2])
+    marks = {}  # 雪か → 写した道路の白線の帯（_road_marks。最初に使うときに読む）
     canal_png = os.path.join(_core.SRC, canal_sheet)
     road_png = os.path.join(_core.SRC, road_sheet) if road_sheet else None
     for p in (canal_png, road_png):
@@ -221,7 +315,11 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
             for closed in (False, True):
                 clear_models()
                 tag = f"{sheet}_{'snow_' if snow else ''}{way_dir}_{'closed' if closed else 'open'}"
-                leaves = {sgn: _leaf(kind, sgn * CANAL_CROSSING_HINGE, snow, rail, top) for sgn in (-1, 1)}
+                if face_lines and snow not in marks:
+                    marks[snow] = _road_marks(road_png, snow, snow_rows)
+                # 裏の格子は奥の側の桁（-near）だけ（閉じた絵で裏が見えるのは奥の桁だけ。手前の桁に足すと、起こした根元で外形の外へ出た）
+                leaves = {sgn: _leaf(kind, sgn * CANAL_CROSSING_HINGE, snow, rail, top, under_grid=under_grid and sgn == -near,
+                                     marks=marks.get(snow), m_railing=m_railing, m_girder=m_girder) for sgn in (-1, 1)}
                 if closed:
                     leaves = {sgn: lf.raised(sgn * CANAL_CROSSING_HINGE, top - DECK_T - GIRDER_D[kind], RAISE_DEG)
                               for sgn, lf in leaves.items()}

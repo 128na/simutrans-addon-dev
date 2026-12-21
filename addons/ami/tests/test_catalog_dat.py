@@ -385,6 +385,35 @@ class DatTest(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn(name, lines)
 
+    def test_canal_crossing_production_args(self):
+        # 水路の踏切の精細化ラウンド 1 の組（#1067）を守る（Blender なし。ast で読む）。
+        # 引数の既定は今までの絵のまま（pak256 の呼び出しが変わらない）、AMI は道路に 4 つ全部、線路に under_grid と girder_rgb だけを渡す
+        # （線路の欄干とまくらぎは今のまま。ユーザーの決定）
+        import ast
+        root = os.path.join(AMI, "..", "..")
+        with open(os.path.join(root, "tools/blender/sheetlib/canal_crossing.py"), encoding="utf8") as f:
+            tree = ast.parse(f.read())
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "canal_crossing_sheet")
+        names = [a.arg for a in fn.args.args]
+        defaults = dict(zip(names[len(names) - len(fn.args.defaults):], fn.args.defaults))
+        for name, want in (("under_grid", False), ("face_lines", False), ("railing_rgb", None), ("girder_rgb", None)):
+            with self.subTest(default=name):
+                self.assertIn(name, defaults)
+                self.assertIsInstance(defaults[name], ast.Constant)
+                self.assertIs(defaults[name].value, want)
+        with open(os.path.join(AMI, "blender/render.py"), encoding="utf8") as f:
+            tree = ast.parse(f.read())
+        calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                 and n.func.attr == "canal_crossing_sheet" and isinstance(n.func.value, ast.Name) and n.func.value.id == "R"]
+        by_kind = {}
+        for c in calls:
+            kind = c.args[2].value if len(c.args) > 2 and isinstance(c.args[2], ast.Constant) else None
+            by_kind[kind] = {k.arg for k in c.keywords}
+        self.assertEqual(set(by_kind), {"road", "rail"})
+        extra = {"under_grid", "face_lines", "railing_rgb", "girder_rgb"}
+        self.assertEqual(by_kind["road"] & extra, extra)
+        self.assertEqual(by_kind["rail"] & extra, {"under_grid", "girder_rgb"})
+
     def test_narrow_crossing_images(self):
         # 道路との踏切は狭軌用の道路のシート、線路との交差は waytype[0]（線路）の向きと逆の列（#663）
         for name, (_narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items():

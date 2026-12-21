@@ -1453,11 +1453,20 @@ SHEETS[catalog.NARROW_CROSSING_RAIL_SHEET] = lambda: R.rail_crossing_sheet(
 
 # 水路の踏切（#117・#1056）: 跳ね橋。道路の種類ごとに 1 枚と、線路の 4 種で共通の 1 枚（sheetlib の canal_crossing.py）。奥の絵の下地に運河の直線のセル
 # （道路は道路の直線のセルも）を写すので、運河・道路のシートの後に描く。線路のレールは線路の way と同じ基準面・横の範囲・高さ（線路×道路の踏切と同じ）
+# 足し物は #1067 の精細化のラウンド 1 の組（記録は docs/records/2026-12-21_ami-canal-crossing-monorail-refine-round1.md）:
+# 道路は、起こした奥の桁の裏の格子（A1 a）・起こした桁の表の白線（A2 a。写した道路の白線の位置を読むので、道路の白線を変えたら描き直す）・
+# 欄干を鋼の灰に（A3 a。#933 の斜張橋の鋼の欄干の色）・床の縁の桁の青灰を暗く（A4 c）。線路は裏の格子と桁の青灰だけで、欄干（白）と
+# まくらぎ（DECK_LOOK）は今のまま（ユーザー「線路の欄干とまくらぎは今のまま」。下りた線路の橋で、灰の欄干は水面になじんで見えにくく、
+# #922 の赤みのまくらぎは隣の線路より目立った）
+CANAL_CROSSING_RAILING_RGB = (0.46, 0.48, 0.50)
+CANAL_CROSSING_GIRDER_RGB = (0.10, 0.165, 0.225)
 for _r in catalog.CANAL_ROADS:
     SHEETS[catalog.canal_crossing_sheet(_r)] = (lambda r: lambda: R.canal_crossing_sheet(
-        catalog.canal_crossing_sheet(r), catalog.CANAL + ".png", "road", road_sheet=r.way + ".png", cut_edges=True))(_r)
+        catalog.canal_crossing_sheet(r), catalog.CANAL + ".png", "road", road_sheet=r.way + ".png", cut_edges=True,
+        under_grid=True, face_lines=True, railing_rgb=CANAL_CROSSING_RAILING_RGB, girder_rgb=CANAL_CROSSING_GIRDER_RGB))(_r)
 SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
-    catalog.CANAL_CROSSING_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), cut_edges=True)
+    catalog.CANAL_CROSSING_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), cut_edges=True,
+    under_grid=True, girder_rgb=CANAL_CROSSING_GIRDER_RGB)
 
 # 別の対象のシートを読む物（上の踏切・水路の踏切と、下の車庫）は、blender/render_after.py に先に描く対象を書く（#539）
 # 車庫（#112）: 種類ごとに 1 枚。形と寸法は sheetlib の depot.py（DEPOT_SHAPES）

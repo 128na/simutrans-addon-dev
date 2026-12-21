@@ -146,6 +146,12 @@ FAMILIES = {
     # 道路の信号機（#1065）: 左側通行用と右側通行用の 2 物（#824・#890）。roadside の系統には入れていない（板の標識と描く関数が別）
     "traffic_light": {"dats": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"),
                       "targets": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"), "module": "round_traffic_light"},
+    # 水路の踏切（#1067）: 跳ね橋の 7 個（ami_crossing_<線路 4・道路 3>_canal）と、そのシート 4 枚（ami_crossing_canal_<rail|道路 3>）。
+    # 奥の絵の下地の運河（ami_canal）と床の道路のシートは src/ から写す（canal_crossing.py）ので描かない。踏切（crossing）の系統とは別
+    "canal_crossing": {"dats": ("ami_crossing_*_canal",), "targets": ("ami_crossing_canal_*",), "module": "round_canal_crossing"},
+    # 跨座式モノレールの地上とトンネル（#1067）: 桁の上面と雪だけを試す。高架の 3 版（ami_monorail_straddle_elev_*）は描かず、pak にも入れない
+    "monorail_straddle": {"dats": ("ami_monorail_straddle", "ami_monorail_straddle_tunnel"),
+                          "targets": ("ami_monorail_straddle", "ami_monorail_straddle_tunnel"), "module": "round_monorail_straddle"},
     # 大型の駐機場と 3×3 の格納庫（#1057）: 駐機場・格納庫の建物・口の升の車庫の 3 物（#1046）
     "airport_large": {"dats": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"),
                       "targets": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_airport_large"},
