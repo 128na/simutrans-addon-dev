@@ -114,6 +114,70 @@ def check_readme_guides(path):
         sys.exit(f"[release] {path} の guide/ の行と release/guide/ が合わない: 行が無い {missing}・ファイルが無い {extra}")
 
 
+CARDS = os.path.join(HERE, "checks", "check_icon_cards.txt")  # アイコンの札の中身の控え（#767）。物の行: 物 色 絵の種類 左上 右上 左下 右下 カーソル
+# readme の項の見出し → その項が説明する物の名前（正規表現）。項に書くアイコンの右下の字を、控えと比べる（#1047）
+ICON_SECTIONS = (("盛土:", r"ami_embankment_(?:back|front)(?:_closed|_pyramid)?"),)
+
+
+def icon_marks(path=CARDS):
+    """控えの物の行から {物の名前: 右下の字（無ければ -）}"""
+    marks = {}
+    with open(path, encoding="utf8") as f:
+        for line in f:
+            f_ = line.split()
+            if len(f_) == 8 and not line.startswith(("#", "色 ")):
+                marks[f_[0]] = f_[6]
+    return marks
+
+
+def readme_section(text, head):
+    """readme の「<見出し>」で始まる行と、続く字下げした行（なければ None）"""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith(head):
+            block = [line]
+            for nxt in lines[i + 1:]:
+                if not nxt.startswith((" ", "\t")):
+                    break
+                block.append(nxt)
+            return "\n".join(block)
+    return None
+
+
+def icon_letter_errors(text, marks, sections=ICON_SECTIONS):
+    """readme の項の「右下の字」の説明が、控えの札と食い違うところ。
+    - 項が説明する物の右下の字（- を除く）が、項に「X」の形で 1 つも書かれていない
+    - 「右下」を含む文の「X」が、その物のどの右下の字にもない
+    - 右下に字の無い物が無いのに「右下の字が無い」と書いてある"""
+    errors = []
+    for head, pattern in sections:
+        block = readme_section(text, head)
+        if block is None:
+            errors.append(f"readme に「{head}」の項が無い（ICON_SECTIONS）")
+            continue
+        own = {m for n, m in marks.items() if re.fullmatch(pattern, n)}
+        if not own:
+            errors.append(f"「{head}」の物（{pattern}）が控えに無い")
+            continue
+        letters = set(re.findall(r"「(.)」", block))
+        errors += [f"「{head}」の項に、右下の字「{m}」の説明が無い" for m in sorted(own - {"-"} - letters)]
+        for sentence in re.split(r"[。\n]", block):
+            if "右下" in sentence:
+                errors += [f"「{head}」の項の「右下」の文の「{c}」は、その物のアイコンの右下の字にない: {sentence.strip()}"
+                           for c in re.findall(r"「(.)」", sentence) if c not in own]
+        if "-" not in own and "右下の字が無い" in block:
+            errors.append(f"「{head}」の物は全部右下に字があるのに、「右下の字が無い」と書いてある")
+    return errors
+
+
+def check_readme_icon_letters(path):
+    """release/readme.txt の盛土の項の右下の字が、アイコンの札の控えと合っているか（#1047）"""
+    with open(path, encoding="utf8") as f:
+        errors = icon_letter_errors(f.read(), icon_marks())
+    if errors:
+        sys.exit(f"[release] {path} のアイコンの字の説明が checks/check_icon_cards.txt と合わない:\n  " + "\n  ".join(errors))
+
+
 def missing_paks(paks, omit):
     """主の zip の並べ忘れ。paks に無く、--omit にも無い MAIN_KINDS を返す。旧描画位置だけの zip と、全部入りの ami を入れたときは空"""
     if "ami" in paks or all(p == OLD for p in paks):
@@ -147,6 +211,17 @@ def self_test():
         errors.append("行を 1 つ消した readme を見逃す")
     if missing_readme_paks(full + "  ami_nothing.pak  x\n") != ([], ["ami_nothing"]):
         errors.append("KINDS に無い行を見逃す")
+    # アイコンの右下の字の説明（#1047）
+    marks = {"ami_embankment_back": "後", "ami_embankment_back_closed": "閉", "ami_embankment_front": "前", "ami_embankment_front_pyramid": "錐"}
+    ok_text = "盛土: 高架の脇に「後」「前」を敷きます。\n  右下が「閉」の版は閉じた斜め用です。「錐」の版は四角錐です。\n次の項\n"
+    if icon_letter_errors(ok_text, marks):
+        errors.append("盛土の項の字が合っているのに止まる")
+    for label, text in (("字が無いと書く", ok_text.replace("右下が「閉」の版は", "右下の字が無い版は")),
+                        ("字の説明が抜ける", ok_text.replace("「錐」", "角")),
+                        ("控えに無い字", ok_text.replace("右下が「閉」", "右下が「柱」")),
+                        ("項が無い", "高架:\n")):
+        if not icon_letter_errors(text, marks):
+            errors.append(f"盛土の項の誤りを見逃す: {label}")
     # 置き方の画像の行の漏れとファイルの欠け（#544）
     if guide_mismatch("guide/a.png\n", ["a.png"]) != ([], []) or guide_mismatch("guide/a.png\n", ["b.png"]) != (["b.png"], ["a.png"]):
         errors.append("置き方の画像の行とファイルの食い違いを見分けられない")
@@ -203,7 +278,8 @@ def main(argv=None):
             check_readme(path)
         check_readme_paks(os.path.join(TEMPLATE, "readme.txt"))
         check_readme_guides(os.path.join(TEMPLATE, "readme.txt"))
-        print(f"[release] readme に固定の版名なし（{len(readmes)} 個）、readme.txt の pak の行は KINDS と一致・guide/ の行はファイルと一致")
+        check_readme_icon_letters(os.path.join(TEMPLATE, "readme.txt"))
+        print(f"[release] readme に固定の版名なし（{len(readmes)} 個）、readme.txt の pak の行は KINDS と一致・guide/ の行はファイルと一致・盛土のアイコンの字は控えと一致")
         return
     if not a.version or not a.paks:
         ap.error("--version と --paks が要る")

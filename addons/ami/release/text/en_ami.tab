@@ -138,11 +138,11 @@ Tube maglev tunnel (AMI)
 ami_mark_center_yellow
 Road marking: yellow center line (AMI)
 ami_mark_expwy_a
-Road marking: expressway diverge/merge, main-row part A: diverge east/south, merge south (AMI)
+Road marking: expressway diverge/merge, main-row part A: eastbound/southbound diverge, southbound merge (AMI)
 ami_mark_expwy_b
-Road marking: expressway diverge/merge, main-row part B: diverge west, merge west/north (AMI)
+Road marking: expressway diverge/merge, main-row part B: westbound diverge, westbound/northbound merge (AMI)
 ami_mark_expwy_c
-Road marking: expressway diverge/merge, main-row part C: diverge north, merge east (AMI)
+Road marking: expressway diverge/merge, main-row part C: northbound diverge, eastbound merge (AMI)
 ami_mark_expwy_ramp_diverge
 Road marking: expressway diverge, one tile next to the split (AMI)
 ami_mark_expwy_ramp_merge
@@ -180,13 +180,13 @@ Road marking: 6-lane junction, crossing point (AMI)
 ami_mark_junction6_e
 Road marking: 6-lane T-junction, closed side of the center (AMI)
 ami_mark_junction6_cl_n
-Road marking: 2-lane through-street T-junction, single middle tile of the closed side (closed side: north) (AMI)
+Road marking: T-junction of a 2-lane street and a 6-lane branch, one middle tile of the closed side (closed side: north) (AMI)
 ami_mark_junction6_cl_e
-Road marking: 2-lane through-street T-junction, single middle tile of the closed side (closed side: east) (AMI)
+Road marking: T-junction of a 2-lane street and a 6-lane branch, one middle tile of the closed side (closed side: east) (AMI)
 ami_mark_junction6_cl_s
-Road marking: 2-lane through-street T-junction, single middle tile of the closed side (closed side: south) (AMI)
+Road marking: T-junction of a 2-lane street and a 6-lane branch, one middle tile of the closed side (closed side: south) (AMI)
 ami_mark_junction6_cl_w
-Road marking: 2-lane through-street T-junction, single middle tile of the closed side (closed side: west) (AMI)
+Road marking: T-junction of a 2-lane street and a 6-lane branch, one middle tile of the closed side (closed side: west) (AMI)
 ami_mark_junction6_in
 Road marking: 6-lane junction, entry (AMI)
 ami_mark_junction6_in_t
@@ -202,9 +202,9 @@ Road marking: 6-lane junction, exit (AMI)
 ami_mark_lane4
 Road marking: 4 lanes (AMI)
 ami_mark_lane6_a
-Road marking: 6 lanes, outer row (south/east side) (AMI)
+Road marking: 6 lanes, outer row (south or east side, by road direction) (AMI)
 ami_mark_lane6_b
-Road marking: 6 lanes, outer row (north/west side) (AMI)
+Road marking: 6 lanes, outer row (north or west side, by road direction) (AMI)
 ami_mark_lane6_m
 Road marking: 6 lanes, middle (AMI)
 ami_mark_paving_blue
@@ -218,7 +218,7 @@ Road marking: red striped paving (AMI)
 ami_mark_roundabout
 Road marking: roundabout (AMI)
 ami_mark_roundabout_b
-Road marking: roundabout, east and south sides (AMI)
+Road marking: roundabout 2 (east and south sides) (AMI)
 ami_monorail_depot
 Monorail depot (AMI)
 ami_monorail_power
@@ -266,11 +266,11 @@ Rail pier (portal, old position) (AMI)
 ami_pier_road
 Road pier (AMI)
 ami_pier_rail_elev
-Rail pier (elevated type) (AMI)
+Rail pier (supports the upper level of a two-level viaduct) (AMI)
 ami_pier_rail_old_elev
-Rail pier (elevated type, old position) (AMI)
+Rail pier (supports the upper level of a two-level viaduct, old position) (AMI)
 ami_pier_road_elev
-Road pier (elevated type) (AMI)
+Road pier (supports the upper level of a two-level viaduct) (AMI)
 ami_rail_ballast
 Ballasted track (AMI)
 ami_rail_ballast_base_back
@@ -564,7 +564,7 @@ Elevated trunk road (AMI)
 ami_road_trunk_tunnel
 Trunk road tunnel (AMI)
 ami_sidewalk
-Sidewalk (AMI)
+Sidewalk (gray paving stones) (AMI)
 ami_sidewalk_asphalt
 Sidewalk (asphalt) (AMI)
 ami_sidewalk_brick
@@ -622,9 +622,9 @@ Speed limit 80 km/h sign (AMI, decoration only; no effect on speed)
 ami_sign_stop
 Stop sign (AMI, decoration only)
 ami_sign_traffic_light
-Traffic light (AMI, cycles green, yellow and red over time; horizontal lamps on a pole arm, with pedestrian signals; for left-hand traffic)
+Traffic light (AMI; cycles green, yellow and red over time; lamps side by side on a pole arm, with pedestrian signals; for left-hand traffic)
 ami_sign_traffic_light_rhd
-Traffic light for right-hand traffic (AMI; cycles green, yellow and red; lamps side by side on an arm, with pedestrian lamps)
+Traffic light for right-hand traffic (AMI; cycles green, yellow and red over time; lamps side by side on a pole arm, with pedestrian signals)
 ami_stayed_rail_back
 Cable-stayed bridge dressing, 7 tiles (rail, back row) (AMI)
 ami_stayed_rail_front
@@ -634,23 +634,23 @@ Cable-stayed bridge dressing, 7 tiles (road, back row) (AMI)
 ami_stayed_road_front
 Cable-stayed bridge dressing, 7 tiles (road, front row) (AMI)
 ami_taxiway_large
-Large Taxiway (AMI)
+Large taxiway (AMI)
 ami_taxiway_shoulder_back
-Taxiway Shoulder (north or west side) (AMI)
+Taxiway shoulder (north or west side) (AMI)
 ami_taxiway_shoulder_front
-Taxiway Shoulder (south or east side) (AMI)
+Taxiway shoulder (south or east side) (AMI)
 ami_taxiway_shoulder_outer_back
-Taxiway Shoulder End at Bend, outside (north or west side) (AMI)
+Taxiway shoulder end at bend, outside (north or west side) (AMI)
 ami_taxiway_shoulder_outer_front
-Taxiway Shoulder End at Bend, outside (south or east side) (AMI)
+Taxiway shoulder end at bend, outside (south or east side) (AMI)
 ami_tollgate_etc_opposite
-Toll Gate (ETC only, one lane each way) (AMI)
+Toll gate (ETC only, one lane each way) (AMI)
 ami_tollgate_etc_same
-Toll Gate (ETC only, two lanes same direction) (AMI)
+Toll gate (ETC only, two lanes same direction) (AMI)
 ami_tollgate_staffed_opposite
-Toll Gate (staffed, one lane each way) (AMI)
+Toll gate (staffed, one lane each way) (AMI)
 ami_tollgate_staffed_same
-Toll Gate (staffed, two lanes same direction) (AMI)
+Toll gate (staffed, two lanes same direction) (AMI)
 ami_tram
 Tram track (AMI)
 ami_tram_catenary
@@ -736,9 +736,9 @@ Road wall (back, planted median) (AMI)
 ami_wall_road_center
 Road wall (dead end) (AMI)
 ami_wall_road_center_divider
-Road wall (dead end, with median) (AMI)
+Road wall (no side walls, with median) (AMI)
 ami_wall_road_center_planter
-Road wall (dead end, planted median) (AMI)
+Road wall (no side walls, planted median) (AMI)
 ami_wall_road_clear
 Road wall (blank; place next to a wall to hide its end) (AMI)
 ami_wall_road_front
@@ -770,16 +770,16 @@ Sidewalk fence (front, with utility pole) (AMI)
 ami_wall_sidewalk_single
 Sidewalk fence (AMI)
 ami_runway_large
-Large Runway (AMI)
+Large runway (AMI)
 ami_runway_shoulder_ew_n
-Runway Shoulder, north of E-W runway (AMI)
+Runway shoulder, north of E-W runway (AMI)
 ami_runway_shoulder_ew_s
-Runway Shoulder, south of E-W runway (AMI)
+Runway shoulder, south of E-W runway (AMI)
 ami_runway_shoulder_ns_w
-Runway Shoulder, west of N-S runway (AMI)
+Runway shoulder, west of N-S runway (AMI)
 ami_runway_shoulder_ns_e
-Runway Shoulder, east of N-S runway (AMI)
+Runway shoulder, east of N-S runway (AMI)
 ami_runway_overrun
-Runway End (overrun; build next to a station) (AMI)
+Runway end (overrun; build next to a station) (AMI)
 ami_runway_approach_lights
-Approach Lights (build next to a station) (AMI)
+Approach lights (build next to a station) (AMI)
