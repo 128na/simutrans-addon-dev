@@ -231,6 +231,7 @@ function ami_arms(mask) {
   return n;
 }
 // クリックから ami_NEAR タイル以内の、交差点・T 字路の中心を探す。[x0, y0, w, h, mask] か、理由の文（見つからなければ null）
+ami_fd <- 99999;   // ami_find が選んだ（または同点で断った）交差点の、クリックからの距離
 function ami_find(px, py) {
   local best = null, bd = 99999, tie = null;
   for (local x0 = px - ami_NEAR; x0 <= px + ami_NEAR; x0++) for (local y0 = py - ami_NEAR; y0 <= py + ami_NEAR; y0++) {
@@ -252,6 +253,7 @@ function ami_find(px, py) {
       }
     }
   }
+  ami_fd = bd;
   if (best != null && tie != null) return "どの交差点か決められない（" + best[0] + "," + best[1] + " と " + tie[0] + "," + tie[1] + " が同じ近さ）。交差点の中心に近い所をクリックする";
   return best;
 }
@@ -353,12 +355,15 @@ function ami_scene(pos, keys) {
   if (holes > 1) return "ラウンドアバウトらしい輪が " + holes + " 個ある（" + hole[0] + "," + hole[1] + " ほか）。1 つだけにする";
   // 輪の穴と交差点が両方クリックの近くにあるときは、クリックから近い方に決める（#1043）。同じ近さなら決められないと断る
   local c = ami_find(px, py);
-  if (typeof c == "string") return c;
   if (holes == 1 && c != null) {
-    local hd = ami_cheb(px, py, hole[0] - 1, hole[1] - 1, 3, 3), cd = ami_cheb(px, py, c[0], c[1], c[2], c[3]);
-    if (hd == cd) return "輪と交差点のどちらか決められない（輪の穴 " + hole[0] + "," + hole[1] + " と交差点 " + c[0] + "," + c[1] + " が同じ近さ）。置きたい方の中心に近い所をクリックする";
-    if (cd < hd) holes = 0;
+    // 交差点が同じ近さで決められないとき（文が返る）も、輪の方が近ければ輪に置く
+    local hd = ami_cheb(px, py, hole[0] - 1, hole[1] - 1, 3, 3), cd = typeof c == "string" ? ami_fd : ami_cheb(px, py, c[0], c[1], c[2], c[3]);
+    if (hd < cd) c = null;
+    else if (typeof c == "string") return c;
+    if (c != null && hd == cd) return "輪と交差点のどちらか決められない（輪の穴 " + hole[0] + "," + hole[1] + " と交差点 " + c[0] + "," + c[1] + " が同じ近さ）。置きたい方の中心に近い所をクリックする";
+    if (c != null && cd < hd) holes = 0;
   }
+  if (typeof c == "string") return c;
   if (holes == 1) {
     if (ami_elev) return "高架のラウンドアバウトの路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
     ami_bare[ami_k(hole[0], hole[1])] <- 1;   // 輪の中心には道路が無い

@@ -76,6 +76,23 @@ def part_ring(tool):
     return ok
 
 
+def part_ring2(tool):
+    """輪の東西に、同じ近さの十字が 2 つ（交差点どうしは決められない）。輪の上のクリックは、輪の方が近いので輪に置ける"""
+    hx, hy = OX + 10, OY + 50
+    code = 'local pl = player_x(0); local r = "";\n'
+    code += build(hx - 1, hy - 1, hx + 1, hy - 1) + build(hx - 1, hy + 1, hx + 1, hy + 1) + build(hx - 1, hy - 1, hx - 1, hy + 1) + build(hx + 1, hy - 1, hx + 1, hy + 1)
+    code += build(hx - 12, hy, hx - 2, hy) + build(hx + 2, hy, hx + 12, hy)
+    code += build(hx - 8, hy - 4, hx - 8, hy + 4) + build(hx + 8, hy - 4, hx + 8, hy + 4)
+    print("[verify-auto-ring] 輪と同じ近さの十字 2 つを敷く:", v.mcp(code + 'return r == "" ? "ok" : "check " + r;')[:100])
+    box = (hx - 14, hy - 8, hx + 14, hy + 8)
+    # 輪の上（輪までは 0、十字までは 7 で同点）。交差点側の「決められない」より、近い輪を採る
+    h1 = click(tool, hx + 1, hy - 1)
+    m = marks(*box)
+    good1 = h1 == "ok" and len(m) > 0 and all(abs(int(k.split(",")[0]) - hx) <= 4 for k in m)   # 東西の腕の輪の表示は 11 タイル。十字の上には置かない
+    print(f"[verify-auto-ring] e 輪の上（十字が同点で 2 つ） ({hx + 1},{hy - 1}): {'同じ' if good1 else '違う'}（{h1[:80]}、表示 {len(m)} タイル）")
+    return good1
+
+
 # 高架: ME（本線は東向き、起点 (120+6, 40+45+30) = (126, 115)、z=2）の下を、南北の地面の道路が横切る
 EX, EY = 126, 115
 
@@ -116,6 +133,7 @@ def main():
     ok = True
     try:
         ok = part_ring(tool) and ok
+        ok = part_ring2(tool) and ok
         ok = part_elev(tool) and ok
     finally:
         if not os.environ.get("KEEP") and not os.environ.get("REUSE"):
