@@ -325,6 +325,19 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
             k += 1
         return out
 
+    def segs(a, b, strips):
+        """t の範囲 [a, b]（None は端が開いている）を、strips（印の帯）の所とそれ以外に分ける [(下, 上, 印か)]。
+        印の所も同じ外形で作るので、外形は変わらず、材質だけが分かれる（外形を変えない表面の見た目のため）"""
+        out, cur = [], a
+        for t0, t1 in sorted(strips):
+            if cur is None or t0 - cur > 1e-6:
+                out.append((cur, t0, False))
+            out.append((t0, t1, True))
+            cur = t1
+        if b is None or cur is None or b - cur > 1e-6:
+            out.append((cur, b, False))
+        return out
+
     # 躯体（上面の舗装の板の下まで）と上面の板。本体の範囲とスロープを分けて作る（上面が平面になるように）
     pieces = [((body_lo, body_hi), flat_top)]
     if open_minus:
@@ -349,20 +362,32 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
             foot_top = lambda x, y, ts=top_s, fh=fh: min(lift(x, y) + fh, ts(x, y))
             foot.append(_prism(poly, foot_top, ground, frame, connected))
             slab.append(_prism(poly, top_s, foot_top, frame, connected))
+        elif kind is flat_top and "face_joints" in D:
+            pitch, width, _ = D["face_joints"]
+            slab.append(_prism(poly, top_s, ground, frame, connected))   # 躯体は割らない（外形をそのまま保つ）
+            for t0, t1 in t_strips(a, b, pitch, width):                    # 継ぎ目は、面にごく薄く（0.0008。外形の画素を変えない大きさ）かぶせる
+                for ua, ub in ((PLAT_U0 - 0.0008, PLAT_U0 + 0.3), (u1 - 0.3, u1 + 0.0008)):
+                    sp = frame.poly(ua, ub, t0, t1)
+                    if sp is not None:
+                        face_parts.append(_prism(sp, lambda x, y, ts=top_s: ts(x, y) - 0.02, lambda x, y: ground(x, y) + 0.15, frame, connected))
         else:
             slab.append(_prism(poly, top_s, ground, frame, connected))
-        if kind is not flat_top and not snow and "ramp_rgb" in D:
-            ramp_deck.append(_prism(poly, top_d, top_s, frame, connected))
+        target = ramp_deck if (kind is not flat_top and not snow and "ramp_rgb" in D) else deck
+        if kind is not flat_top and not snow and "ramp_ribs" in D:
+            pitch, width, _ = D["ramp_ribs"]
+            n_ribs = max(1, int(RAMP_L / pitch))
+            strips = []
+            for i in range(n_ribs):
+                c = (i + 0.5) * RAMP_L / n_ribs / frame.t_len
+                tc = (a + c) if kind[1] < 0 else (b - c)     # スロープの端（z = 0 の側）から内へ c の位置
+                strips.append((max(a, tc - width / frame.t_len / 2), min(b, tc + width / frame.t_len / 2)))
+            for lo, hi, dark in segs(a, b, strips):
+                dp = frame.poly(PLAT_U0, u1, lo, hi)
+                if dp is not None:
+                    (ribs if dark else target).append(_prism(dp, top_d, top_s, frame, connected))
         else:
-            deck.append(_prism(poly, top_d, top_s, frame, connected))
+            target.append(_prism(poly, top_d, top_s, frame, connected))
         if kind is flat_top:
-            if "face_joints" in D:
-                pitch, width, _ = D["face_joints"]
-                for t0, t1 in t_strips(a, b, pitch, width):
-                    for u0, u1_ in ((PLAT_U0 - 0.03, PLAT_U0 + 0.03), (u1 - 0.03, u1 + 0.03)):
-                        fp = frame.poly(u0, u1_, t0, t1)
-                        if fp is not None:
-                            face_parts.append(_prism(fp, top_s, ground, frame, connected))
             if not snow:
                 z_on = lambda x, y: lift(x, y) + PLAT_Z + 0.01
                 z_in = lambda x, y: lift(x, y) + PLAT_Z - 0.02
@@ -390,18 +415,6 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
                     if pp is not None:
                         band_parts.append(_prism(pp, z_on, z_in, frame, connected))
         else:
-            if not snow and "ramp_ribs" in D:
-                pitch, width, _ = D["ramp_ribs"]
-                n_ribs = max(1, int(RAMP_L / pitch))
-                for i in range(n_ribs):
-                    c = (i + 0.5) * RAMP_L / n_ribs / frame.t_len
-                    lo, hi = (a, b)
-                    # スロープの端（z = 0 の側）から内へ c の位置
-                    tc = (a + c) if kind[1] < 0 else (b - c)
-                    ta, tb = tc - width / frame.t_len / 2, tc + width / frame.t_len / 2
-                    rp = frame.poly(PLAT_U0, u1, max(lo, ta), min(hi, tb))
-                    if rp is not None:
-                        ribs.append(_prism(rp, lambda x, y, f=top_d: f(x, y) + 0.01, lambda x, y, f=top_d: f(x, y) - 0.02, frame, connected))
             if "ramp_band" in D:
                 width = D["ramp_band"][0]
                 tc = (a + b) / 2
