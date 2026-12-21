@@ -41,6 +41,7 @@
     embankment_building 盛土の建物の版のシート（盛土の way の形を使う。名前が embankment_building・EMBANKMENT_BUILDING で始まるものだけを出す）
     stayed       斜張橋に見せる補助の way のシート（高架の本線の脇に敷く主塔・ケーブル・桁。名前が stayed・STAYED で始まるものだけを出す）
     airport      空港の way（誘導路・路肩・滑走路・エプロン）と滑走路の端の建物のシート（名前が airport・AIRPORT で始まるものだけを出す）
+    airport_large 大型の駐機場と 3×3 の格納庫（建物と口の升の車庫）のシート（airport の色の関数を読む。名前が airport で始まるものだけを出す）
 
 アドオンの入口と判定の道具からは `import sheetlib as R` で、下の `globals().update` で出している名前を `R.名前` で引ける
 （出していないモジュールの名前は、使うモジュールが直に import する）。
@@ -61,6 +62,7 @@ from . import embankment_building
 from . import stayed
 from . import roadpole
 from . import airport
+from . import airport_large
 from . import tollgate
 from . import rail_platform
 
@@ -82,6 +84,8 @@ globals().update({_k: _v for _k, _v in vars(stayed).items() if _k.lower().starts
 globals().update({_k: _v for _k, _v in vars(roadpole).items() if _k.lower().startswith("road_pole")})
 # 空港の way（誘導路・路肩）は、cells などと同じ名前の部品（_jobs・_own・_build）を持つので、名前が airport・AIRPORT で始まるものだけを出す
 globals().update({_k: _v for _k, _v in vars(airport).items() if _k.lower().startswith("airport")})
+# 大型の駐機場と 3×3 の格納庫（airport_large。#1079）も、名前が airport で始まるものだけを出す（airport_stand_sheet・airport_hangar_sheet・airport_hangar_bay_sheet）
+globals().update({_k: _v for _k, _v in vars(airport_large).items() if _k.lower().startswith("airport")})
 # 料金所（停留所の作り）は、cells などと同じ名前の部品（C・build・mat など）を持つので、名前が tollgate・TOLLGATE で始まるものだけを出す
 globals().update({_k: _v for _k, _v in vars(tollgate).items() if _k.lower().startswith("tollgate")})
 # プラットホーム（#691）も、名前が platform・PLATFORM で始まるものだけを出す（モジュール名を platform にしないのは、sheetlib のフォルダを sys.path に入れるテスト（addons/ami/tests/test_marking_turn.py）で標準ライブラリの platform を隠すため）

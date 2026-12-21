@@ -1,4 +1,4 @@
-# AMI: ami_hangar_3x3（CC BY 4.0）。3×3 の格納庫の建物（停留所の隣に建て、口の側の真ん中の升に誘導路を引いて車庫 ami_hangar_3x3_bay を置く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）
+# AMI: ami_hangar_3x3（CC BY 4.0）。3×3 の格納庫の建物（停留所の隣に建て、口の側の真ん中の升に誘導路を引いて車庫 ami_hangar_3x3_bay を置く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport_large.py）
 obj=building
 name=ami_hangar_3x3
 copyright=AMI (CC BY 4.0)
