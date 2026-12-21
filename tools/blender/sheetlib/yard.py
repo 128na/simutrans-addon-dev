@@ -41,6 +41,7 @@ YARD_END = TILE / 2 - 0.25         # 切れた端で、階段の下の端を置�
 YARD_STAIR_L = 1.3                 # 階段の長さ（線路に沿う）
 YARD_STEPS = 4
 YARD_LEG_W = 0.16                  # 脚の太さ（細いと 1px に満たず、輪郭の薄い画素として捨てられる）
+YARD_SEAM_EXT = 0.15               # つながる端をタイルの辺から外へ延ばす量（辺の画素が輪郭の薄い画素として捨てられ、継ぎ目に下の地面が透ける斜めの切れ目が出たため。重なりは隣と同じ色。#1033。rail_platform.py の SEAM_EXT と同じ）
 YARD_PITCH = 1.25                  # 脚と柵の支柱の間隔
 YARD_RAIL_H = 0.85                 # 柵の高さ（歩み板の上面から）
 YARD_RAIL_T = 0.15                 # 柵の横の棒・支柱の太さ（約 1px）
@@ -58,9 +59,9 @@ def _yard_mat(spec):
 
 
 def _yard_span(open_minus, open_plus):
-    """歩み板の範囲（線路に沿う y）。つながる側はタイルの端まで、切れた側は階段の上の端まで"""
-    y0 = -(YARD_END - YARD_STAIR_L) if open_minus else -TILE / 2
-    y1 = (YARD_END - YARD_STAIR_L) if open_plus else TILE / 2
+    """歩み板の範囲（線路に沿う y）。つながる側はタイルの端から YARD_SEAM_EXT だけ外まで、切れた側は階段の上の端まで"""
+    y0 = -(YARD_END - YARD_STAIR_L) if open_minus else -TILE / 2 - YARD_SEAM_EXT
+    y1 = (YARD_END - YARD_STAIR_L) if open_plus else TILE / 2 + YARD_SEAM_EXT
     return y0, y1
 
 
