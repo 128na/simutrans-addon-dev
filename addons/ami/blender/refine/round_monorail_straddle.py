@@ -54,6 +54,8 @@ RIM = 0.13                                # 縁に残す灰の幅（約 1px）
 # に寄せる。今の上面の雪は 210,213,218 で暗く青みが少ない。色だけでは白の上限を超えるので、道路の雪（ROAD_SNOW の emit 0.15）と同じく底上げする
 SNOW_TONE = dict(rgb=(0.93, 0.93, 1.0), emit=0.12)
 
+IN = 0.03   # 縁の帯を桁の縁から内へ寄せる幅（縁ちょうどだと坂のセルで縁の画素の不透明度が変わり、形が土台とずれた）
+
 _KEYS = ("top", "snow")
 _SNOW_NOW = {"on": False}
 
@@ -99,7 +101,7 @@ def apply(cfg, n, R, render):
         rgb = tuple(min(1.0, x * EDGE["k"]) for x in beam)
         w = EDGE["w"]
         add("mono_top_edge", (f"{tag}_mono_edge", rgb, 0.9),
-            lambda path, k: _strips(path, k, [(-W2, -W2 + w), (W2 - w, W2)], top, top + 0.004), snow_mat)
+            lambda path, k: _strips(path, k, [(-W2 + IN, -W2 + IN + w), (W2 - IN - w, W2 - IN)], top, top + 0.004), snow_mat)
     elif t == "stain":
         i = next(j for j, p in enumerate(parts) if p.name == "mono_top")
         mat = lambda: tiled_concrete_material(f"{tag}_mono_top_stain", MP.MONO_BEAM_RGB, MP.MONO_AMP, MP.MONO_GRAIN,  # noqa: E731
@@ -125,7 +127,7 @@ def apply(cfg, n, R, render):
                 lambda path, k: _strips(path, k, [(-W2 - o, W2 + o)], top - 0.005, top + th) if _SNOW_NOW["on"] else None, snow_mat)
         else:
             add("mono_snow_rim", MP._M_MONO_TOP,
-                lambda path, k: _strips(path, k, [(-W2, -W2 + RIM), (W2 - RIM, W2)], top, top + 0.004) if _SNOW_NOW["on"] else None)
+                lambda path, k: _strips(path, k, [(-W2 + IN, -W2 + IN + RIM), (W2 - IN - RIM, W2 - IN)], top, top + 0.004) if _SNOW_NOW["on"] else None)
     elif s == "tone":
         snow_skin["mono_top"] = lambda: material(f"{tag}_mono_snow_tone", SNOW_TONE["rgb"], 0.9, emit=SNOW_TONE["emit"])
 

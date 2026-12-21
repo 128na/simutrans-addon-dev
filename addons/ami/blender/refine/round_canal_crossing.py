@@ -93,6 +93,8 @@ EDGE_DEEP = {"road": 0.30, "rail": 0.15}   # 下端: 道路 −0.38（水面 −
 EDGE_LIP = dict(over=0.12, band=0.07, band_rgb=(0.02, 0.022, 0.026))
 EDGE_DARK = (0.10, 0.165, 0.225)          # 桁の青灰 (0.20, 0.33, 0.45) の半分
 
+INSET_PLATE, INSET_BEAM = 0.15, 0.2   # 裏の板・帯、縦桁を桁の両端から内へ止める長さ
+
 _KEYS = ("under", "face", "railing", "edge", "sleeper")
 
 
@@ -113,6 +115,7 @@ def _marks(ctx, snow):
     cell = sheet[r * CELL:(r + 1) * CELL, 2 * CELL:3 * CELL].astype(np.float32)   # 南北の直線 (0, 2)
     scene = bpy.context.scene
     cam = scene.camera
+    bpy.context.view_layer.update()   # 作った直後のカメラは位置の行列がまだ古い（夏の 1 回目で全幅が白と読めた）
 
     def white(u, s):
         v = world_to_camera_view(scene, cam, CC._to_xyz("ns", u, s, 0.0))
@@ -174,6 +177,14 @@ def apply(cfg, n, R, render):
     R.canal_crossing_sheet = sheet_wrap
     CC.canal_crossing_sheet = sheet_wrap
 
+    class _Dirs(dict):
+        """canal_crossing_sheet が回す向きの辞書。回している向きを ctx に控える（_leaf は向きを受けないので、奥の側の桁を知るため）"""
+        def items(self):
+            for k, v in dict.items(self):
+                ctx["way_dir"] = k
+                yield k, v
+    CC.CANAL_CROSSING_DIRS = _Dirs(CC.CANAL_CROSSING_DIRS)
+
     # ---- A3 欄干
     style = opt.get("railing")
     if style == "steel":
@@ -226,8 +237,15 @@ def apply(cfg, n, R, render):
         zb = top - CC.DECK_T                       # 床の板の下面
         ug = half - CC.GIRDER_W                    # 縁の桁の内の面
         gd = CC.GIRDER_D[kind]
-        # ---- A1 起こした桁の裏（下ろした絵では床の板と縁の桁に隠れる。下端は縁の桁より上）
-        if under == "grid":
+        # 裏に足す物は桁の両端から少し内に止める（起こした桁の先で、手前へ出た分が桁の外形の外へのぞかないように。形を土台と同じに保つ）
+        e0, e1 = s0 + INSET_PLATE, s1 - INSET_PLATE
+        b0, b1 = s0 + INSET_BEAM, s1 - INSET_BEAM
+        # ---- A1 起こした桁の裏（下ろした絵では床の板と縁の桁に隠れる。下端は縁の桁より上）。裏が見えるのは奥の側の桁だけなので、
+        # 手前の側の桁には足さない（足すと、起こした手前の桁の根元で 1px が外形の外へ出た）
+        far = (hinge > 0) == (CC.CANAL_CROSSING_DIRS[ctx["way_dir"]][1] < 0)
+        if not far:
+            pass
+        elif under == "grid":
             m = make_material((f"{tag}_under_beam", UNDER_BEAM["rgb"], 0.7), "canal_crossing_girder")
             d, w = gd * UNDER_BEAM["depth"], UNDER_BEAM["width"]
             k = max(1, round(abs(s1 - s0) / UNDER_BEAM["step"]))
@@ -235,20 +253,20 @@ def apply(cfg, n, R, render):
                 s = s0 + (s1 - s0) * (i + 0.5) / k
                 p.box(-ug, ug, s - w / 2, s + w / 2, zb - d, zb, m, "canal_crossing_under_beam")
             for u in ((-half / 3, half / 3) if kind == "road" else (0.0,)):
-                p.box(u - w / 2, u + w / 2, s0, s1, zb - d * 0.8, zb, m, "canal_crossing_under_stringer")
+                p.box(u - w / 2, u + w / 2, b0, b1, zb - d * 0.8, zb, m, "canal_crossing_under_stringer")
         elif under == "dark":
-            p.box(-ug, ug, s0, s1, zb - 0.006, zb - 0.001, make_material((f"{tag}_under_dark", UNDER_DARK["plate"], 0.8), "canal_crossing_deck"),
+            p.box(-ug, ug, e0, e1, zb - 0.006, zb - 0.001, make_material((f"{tag}_under_dark", UNDER_DARK["plate"], 0.8), "canal_crossing_deck"),
                   "canal_crossing_under_plate")
             band = make_material((f"{tag}_under_band", UNDER_DARK["band"], 0.9), "canal_crossing_girder")
             bw = min(UNDER_DARK["band_w"], ug * 0.4)
             for sgn in (-1, 1):
-                p.box(*sorted((sgn * ug, sgn * (ug - bw))), s0, s1, zb - 0.009, zb - 0.006, band, "canal_crossing_under_band")
+                p.box(*sorted((sgn * ug, sgn * (ug - bw))), e0, e1, zb - 0.009, zb - 0.006, band, "canal_crossing_under_band")
         elif under == "rust":
             mat = lambda: tiled_concrete_material(f"{tag}_under_rust", UNDER_RUST["rgb"], UNDER_RUST["amp"], UNDER_RUST["grain"],  # noqa: E731
                                                   stain=UNDER_RUST["stain"], stain_scale=UNDER_RUST["stain_scale"],
                                                   streak=UNDER_RUST["streak"], streak_scale=UNDER_RUST["streak_scale"], rough=0.8,
                                                   tint=UNDER_RUST["tint"])
-            p.box(-ug, ug, s0, s1, zb - 0.006, zb - 0.001, make_material(mat, "canal_crossing_deck"), "canal_crossing_under_plate")
+            p.box(-ug, ug, e0, e1, zb - 0.006, zb - 0.001, make_material(mat, "canal_crossing_deck"), "canal_crossing_under_plate")
         # ---- A4 b 床版の張り出しと陰の帯
         if edge == "lip":
             deck = make_material(CC._M_DECK_SNOW if snow and kind == "rail" else CC._M_DECK, "canal_crossing_deck")
