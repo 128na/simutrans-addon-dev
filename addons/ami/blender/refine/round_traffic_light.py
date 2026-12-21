@@ -14,7 +14,7 @@ trafficlight_sheet の同じ引数、render.py の TRAFFIC_LIGHT_SEAM_PX・TRAFF
 今の本番に重ねると二重にかかるので外した（#351 と同じ）。案を並べる道具 traffic_light_compare.py も LEAVES を読むので一緒に外した。
 試した案と選んだ組の評価は docs/records/2026-12-21_ami-traffic-light-refine-round1.md、外す前の LEAVES・apply・traffic_light_compare.py は
 コミット ac762e10（件名 "ami: record the traffic light refine round 1 picked combination and its in-game shots (#1065)"。
-このリポジトリは squash マージなので、マージ後は main にこのコミットが無い。PR 1065 のブランチ（git fetch origin refs/pull/<PR 番号>/head、PR の本文に番号を書く）から探す）にある。
+このリポジトリは squash マージなので、マージ後は main にこのコミットが無い。この作業の PR のブランチ（git fetch origin refs/pull/<PR 番号>/head。PR の本文にコミットを書いてある）から探す）にある。
 
 葉を足すときの注意（ラウンド 1 で分かったこと）:
 - モジュールは sys.modules["sheetlib.trafficlight3d"] から引く（docs/reference/way-addon.md の 8.2.4）。trafficlight_sheet は _jp_pole を、
