@@ -6,9 +6,15 @@ ami_R <- 22;
 ami_NEAR <- 10;  // クリックから、交差点の中心を探す範囲（タイル）
 ami_roadset <- {};
 ami_roadlist <- [];
+// いま見ている高さのタイル（高架は、その高さのタイルだけ。無ければ null。tile_x だと、その高さに無いとき地面のタイルが返る）
+function ami_tileat(x, y) {
+  local t = ami_elev ? square_x(x, y).get_tile_at_height(ami_z) : square_x(x, y).get_ground_tile();
+  if (t == null || !t.is_valid()) return null;
+  return t;
+}
 function ami_roadat(x, y) {
-  local t = ami_elev ? tile_x(x, y, ami_z) : square_x(x, y).get_ground_tile();
-  if (!t.is_valid()) return null;
+  local t = ami_tileat(x, y);
+  if (t == null) return null;
   if (!ami_elev && t.z != ami_z) return null;
   local w = t.get_way(wt_road);
   // 高架の本線の下の橋脚（ami_pier_*）は、地面の道路としては数えない
@@ -125,8 +131,8 @@ function ami_drop_lanes() {
 function ami_taken() {
   local list = "", n = 0;
   foreach (p in ami_tiles()) {
-    local t = ami_elev ? tile_x(p[0], p[1], ami_z) : square_x(p[0], p[1]).get_ground_tile();
-    if (!t.is_valid()) continue;
+    local t = ami_tileat(p[0], p[1]);
+    if (t == null) continue;
     local m = t.get_way(wt_rail);
     if (m == null) continue;
     n++;
@@ -309,6 +315,12 @@ function ami_dm(by, list) {
   local keys = {e = 0, w = 1, s = 2, n = 3}[head];
   return ami_apply(diverge ? "diverge" : "merge", keys, by == 0 ? f0 : l0, by == 0 ? l0 : f0);
 }
+// クリック (px,py) から、四角（北西 x0,y0・幅 w・高さ h）までの距離（タイル。四角の中なら 0）
+function ami_cheb(px, py, x0, y0, w, h) {
+  local dx = x0 > px ? x0 - px : (px > x0 + w - 1 ? px - (x0 + w - 1) : 0);
+  local dy = y0 > py ? y0 - py : (py > y0 + h - 1 ? py - (y0 + h - 1) : 0);
+  return dx > dy ? dx : dy;
+}
 function ami_scene(pos, keys) {
   ami_z = pos.z;
   ami_bare = {};   // 前のクリックの物を持ち越さない
@@ -339,6 +351,14 @@ function ami_scene(pos, keys) {
     if (all) { hole = [x, y]; holes++; }
   }
   if (holes > 1) return "ラウンドアバウトらしい輪が " + holes + " 個ある（" + hole[0] + "," + hole[1] + " ほか）。1 つだけにする";
+  // 輪の穴と交差点が両方クリックの近くにあるときは、クリックから近い方に決める（#1043）。同じ近さなら決められないと断る
+  local c = ami_find(px, py);
+  if (typeof c == "string") return c;
+  if (holes == 1 && c != null) {
+    local hd = ami_cheb(px, py, hole[0] - 1, hole[1] - 1, 3, 3), cd = ami_cheb(px, py, c[0], c[1], c[2], c[3]);
+    if (hd == cd) return "輪と交差点のどちらか決められない（輪の穴 " + hole[0] + "," + hole[1] + " と交差点 " + c[0] + "," + c[1] + " が同じ近さ）。置きたい方の中心に近い所をクリックする";
+    if (cd < hd) holes = 0;
+  }
   if (holes == 1) {
     if (ami_elev) return "高架のラウンドアバウトの路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
     ami_bare[ami_k(hole[0], hole[1])] <- 1;   // 輪の中心には道路が無い
@@ -346,8 +366,6 @@ function ami_scene(pos, keys) {
     ami_ra_arms = [ami_has(hole[0] + 2, hole[1]), ami_has(hole[0] - 2, hole[1]), ami_has(hole[0], hole[1] - 2), ami_has(hole[0], hole[1] + 2)];
     return ami_apply("ra", 0, hole[0], hole[1]);
   }
-  local c = ami_find(px, py);
-  if (typeof c == "string") return c;
   if (c != null) {
     if (ami_elev) return "高架の交差点・T 字路の路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
     return ami_cross(c, shift);
