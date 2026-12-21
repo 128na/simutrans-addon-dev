@@ -56,6 +56,7 @@ selftest() {  # <自己テストのコマンド>…
 on_exit() {
   local rc=$? failed="$CUR_STEP"
   trap - EXIT
+  if declare -F par_report > /dev/null; then par_report || true; fi
   if declare -F lint_report > /dev/null; then lint_report || true; fi
   if [ "$rc" != 0 ] && [ -n "$failed" ]; then
     echo "${GITHUB_ACTIONS:+::error::}== 落ちた検査: $failed（終了コード $rc）"
@@ -73,6 +74,87 @@ if [ "${CHECK_256_FULL:-}" != "1" ]; then
   fi
 fi
 
+# 読むだけの独立な検査（書くのは一時の置き場だけ）は、数本ずつ裏で並べて流す（#1078）。出力は溜めて、par_report が見出しごとに順に出す。
+# 並べる本数は CHECK_JOBS（既定: CI は CPU の数、手元は CPU の半分で上限 6。手元のほかの作業を止めない）。1 本ずつにするなら CHECK_JOBS=1
+par_dir="$(mktemp -d)"; par_titles=(); par_pids=()
+par_cap() {
+  if [[ "${CHECK_JOBS:-}" =~ ^[0-9]+$ ]] && [ "$CHECK_JOBS" -ge 1 ]; then echo "$CHECK_JOBS"; return; fi
+  local n
+  n="$(nproc 2> /dev/null || "$PY" -c 'import os; print(os.cpu_count() or 1)')"
+  if [ -z "${GITHUB_ACTIONS:-}" ]; then n=$(( n / 2 > 6 ? 6 : n / 2 )); fi
+  echo $(( n < 1 ? 1 : n ))
+}
+PAR_CAP="$(par_cap)"
+par() {  # <見出し> <関数> を裏で流す。関数は、前から順に && でつなぐ（途中で落ちたらそこで止める）。終了コードは <番号>.rc に書く
+  local title="$1" i="${#par_titles[@]}"
+  shift
+  while [ "$(jobs -rp | wc -l)" -ge "$PAR_CAP" ]; do sleep 0.2; done
+  par_titles+=("$title")
+  (
+    rc=0
+    "$@" || rc=$?
+    echo "$rc" > "$par_dir/$i.rc"
+  ) > "$par_dir/$i.out" 2>&1 &
+  par_pids+=($!)
+}
+par_report() {  # 裏の検査を待って、見出しごとに出力を出す。落ちた物があれば 1（CUR_STEP に、最初に落ちた検査の名前を残す）
+  [ -n "$par_dir" ] || return 0
+  local i rc=0 failed_step="" one
+  if [ "${#par_pids[@]}" -gt 0 ]; then wait "${par_pids[@]}" || true; fi
+  for i in "${!par_titles[@]}"; do
+    step "${par_titles[$i]}"
+    cat "$par_dir/$i.out"
+    one="$(cat "$par_dir/$i.rc" 2> /dev/null || echo 1)"
+    if [ "$one" != 0 ]; then
+      echo "${GITHUB_ACTIONS:+::error::}検査が失敗した（終了コード $one）: ${par_titles[$i]}"
+      rc=1; [ -n "$failed_step" ] || failed_step="${par_titles[$i]}"
+    fi
+  done
+  rm -rf "$par_dir"; par_dir=
+  [ -z "$failed_step" ] || CUR_STEP="$failed_step"
+  return $rc
+}
+chk_tests() {  # 閉じ忘れの警告（ResourceWarning。検査の失敗ではない）は 100 行ほど出て本物の失敗と紛れるので出さない（#1062）
+  "$PY" -X utf8 -W default -W ignore::ResourceWarning -m unittest discover -s "$AMI/tests" -p "test_*.py"
+}
+chk_cells() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_cells.py" --self-test &&
+  "$PY" -X utf8 "$AMI/checks/check_cells.py"
+}
+chk_depot() {
+  "$PY" -X utf8 "$AMI/checks/check_depot.py"
+}
+chk_embankment() {
+  "$PY" -X utf8 "$AMI/checks/check_embankment.py"
+}
+chk_tunnel() {
+  "$PY" -X utf8 "$AMI/checks/check_tunnel.py"
+}
+chk_snow_edge() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_snow_edge.py" --self-test &&
+  "$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
+}
+chk_curve_join() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_curve_join.py" --self-test &&
+  "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
+}
+chk_screen() {
+  selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test &&
+  selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_cells.py" --self-test
+}
+chk_vehicle_shot() {
+  selftest "$PY" -X utf8 "$AMI/ingame/vehicle_shot.py" --self-test
+}
+par "catalog の名前の導き方と、ami_dat の dat の名前の一意性・値（tests/。unittest。Blender なし。#628）" chk_tests
+par "dat が指すセルが空（全部透明）でないか（check_cells.py。意図して空のものは check_cells.allow.txt。#241）" chk_cells
+par "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収まるか。check_depot.py）" chk_depot
+par "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）" chk_embankment
+par "坑口の奥の絵が全体で、手前の絵がその一部か（check_tunnel.py。#546）" chk_tunnel
+par "雪の基盤の版の下の端に路面の板の切り口が出ていないか（暗い列が通常の版より多くないか。check_snow_edge.py。#360・#366）" chk_snow_edge
+par "道路のカーブと隣の直線をつないだとき、タイルの辺に地面が透けないか（check_curve_join.py。#378）" chk_curve_join
+par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
+par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
+
 step "ruff $RUFF"
 if command -v uvx > /dev/null; then
   ruff=(uvx "ruff@$RUFF")
@@ -80,9 +162,6 @@ else
   ruff=(pipx run "ruff==$RUFF")
 fi
 (cd "$ROOT" && "${ruff[@]}" check addons/ami tools)
-
-step "catalog の名前の導き方と、ami_dat の dat の名前の一意性・値（tests/。unittest。Blender なし。#628）"
-"$PY" -X utf8 -W default -W ignore::ResourceWarning -m unittest discover -s "$AMI/tests" -p "test_*.py"  # 閉じ忘れの警告（ResourceWarning。検査の失敗ではない）は 100 行ほど出て本物の失敗と紛れるので出さない（#1062）
 
 # dat の書き忘れ: ami_dat.py に一時のフォルダへ書かせて、src/（src256/）の dat と比べる（blender/dat_check.py。pack/build.py も使う。#952）。
 # src/ の dat は消さない（以前は消して書き直してから戻していたので、ほかの ami_dat.py・build.py と重なったり途中で止めたりすると dat が消えた。#326）
@@ -171,12 +250,8 @@ selftest "$PY" -X utf8 "$AMI/checks/check_icon_cards.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_icon_cards.py"
 
 step "アイコン・カーソルの参照先（セルの重なり・絵の有無・背景色・同じ絵のアイコン・別のシートの絵・カーソルの offset・icons.py が書いた物か（*.icon_cells.txt と比べる。#330）。check_icons.py）"
-"$PY" -X utf8 "$AMI/checks/check_icons.py"
+"$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto  # 分けて並べる。出力は 1 本で流したのと同じ（行の順は除く。#1078）
 "$PY" -X utf8 "$AMI/blender/icons_config.py"  # icons.py をほかのアドオンから使うときの設定の読み（自己テスト。#532）
-
-step "dat が指すセルが空（全部透明）でないか（check_cells.py。意図して空のものは check_cells.allow.txt。#241）"
-selftest "$PY" -X utf8 "$AMI/checks/check_cells.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_cells.py"
 
 step "踏切のシートが今の道路のシートから描かれているか（check_crossing.py）"
 "$PY" -X utf8 "$AMI/checks/check_crossing.py"
@@ -184,9 +259,6 @@ step "踏切のシートが今の道路のシートから描かれているか�
 step "踏切の見本の並び（組の数 N・START・SP・VX・VY・ORIGINS）が nut・列車の nut・撮影の sh・撮影場所でそろっているか（check_crossing_sample.py。#492）"
 selftest "$PY" -X utf8 "$AMI/checks/check_crossing_sample.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_crossing_sample.py"
-
-step "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収まるか。check_depot.py）"
-"$PY" -X utf8 "$AMI/checks/check_depot.py"
 
 step "物の一覧が全部の dat から作れるか、種類別の pak で全部を覆うか（lineup.py --check）"
 selftest "$PY" -X utf8 "$AMI/pack/lineup.py" --self-test
@@ -210,13 +282,6 @@ selftest "$PY" -X utf8 "$AMI/checks/check_beta.py" --self-test
 
 step "shoot.py が見本の check の失敗・ポートの空き・絵の古さを読めるか（shoot.py --self-test。#487・#606・#588）"
 selftest "$PY" -X utf8 "$AMI/ingame/shoot.py" --self-test
-
-step "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）"
-selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test
-selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_cells.py" --self-test
-
-step "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）"
-selftest "$PY" -X utf8 "$AMI/ingame/vehicle_shot.py" --self-test
 
 step "原点が 1 つの見本の nut の見分け（ingame/nut_lib.sh の is_single_origin_nut。sample_parallel.sh が降雪側にも敷くか。#615）"
 . "$AMI/ingame/nut_lib.sh"
@@ -316,27 +381,13 @@ beta_stops 'case "$*" in *UNDERGROUND_WAYS*) ;; *) printf "ami_rail_ballast "; r
 beta_stops ':' '敷く物が 0 件'
 beta_stops 'case "$*" in *UNDERGROUND_WAYS*) return 1 ;; *) printf "ami_rail_ballast " ;; esac' '地下の way の一覧を作る python が失敗した'
 
-step "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）"
-"$PY" -X utf8 "$AMI/checks/check_embankment.py"
-
-step "坑口の奥の絵が全体で、手前の絵がその一部か（check_tunnel.py。#546）"
-"$PY" -X utf8 "$AMI/checks/check_tunnel.py"
-
-step "雪の基盤の版の下の端に路面の板の切り口が出ていないか（暗い列が通常の版より多くないか。check_snow_edge.py。#360・#366）"
-selftest "$PY" -X utf8 "$AMI/checks/check_snow_edge.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
-
-step "道路のカーブと隣の直線をつないだとき、タイルの辺に地面が透けないか（check_curve_join.py。#378）"
-selftest "$PY" -X utf8 "$AMI/checks/check_curve_join.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_curve_join.py"
-
 # 256 のシート（src256/。SHEET_PAK_SIZE=256。#261）。256 の PNG は dat と生活道路だけをコミットする（全部は大きすぎる）ので、CI は絵のある物だけを見る
 # （CHECK_SKIP_MISSING=1: シートの無い物は飛ばす）。全部のシートを描いた手元では CHECK_256_FULL=1 を付けて、全部を厳しく見る
 # （絵の無い物があると落ちる。踏切・車庫・盛土のシートの検査も含む）
 export SHEET_PAK_SIZE=256
 if [ "${CHECK_256_FULL:-}" = "1" ]; then
   step "256 のシートの検査（全部。アイコン・カーソル・空のセル・踏切・車庫・盛土・雪の基盤の版の下の端。SHEET_PAK_SIZE=256。#261）"
-  "$PY" -X utf8 "$AMI/checks/check_icons.py"
+  "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto
   "$PY" -X utf8 "$AMI/checks/check_cells.py"
   "$PY" -X utf8 "$AMI/checks/check_crossing.py"
   "$PY" -X utf8 "$AMI/checks/check_depot.py"
@@ -346,7 +397,7 @@ if [ "${CHECK_256_FULL:-}" = "1" ]; then
   "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
 else
   step "256 のシートの検査（絵のある物だけ。アイコン・カーソル・空のセル・雪の基盤の版の下の端。SHEET_PAK_SIZE=256。#261）"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_icons.py"
+  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto
   CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_cells.py"
   CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
   CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
@@ -372,6 +423,7 @@ else
   fi
 fi
 
+par_report
 lint_report
 
 if [ -n "${SKIP_BUILD:-}" ]; then
