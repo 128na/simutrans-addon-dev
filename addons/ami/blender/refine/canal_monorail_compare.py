@@ -216,6 +216,19 @@ def mo_cell(vid, cid, sheet, r, c, snow):
 
 
 # ---------------------------------------------------------------- 観点ごとの見本
+FAINT_MEDIAN = 8   # 変わった画素の差の中央値がこれ未満で形が同じなら、等倍では「変えない」と見分けにくい（目で見た目安）
+
+
+def opt_note(leaf, c, v):
+    """選ぶ画面の案の注記: 案ごとの評価（LEAVES の evals）と、変わった画素の数・差の中央値・形の差"""
+    out = [leaf.get("evals", {}).get(c, "")]
+    if v:
+        faint = v["median"] < FAINT_MEDIAN and v["shape_px"] == 0
+        out.append(("等倍では「変えない」と見分けにくい。" if faint else "")
+                   + f"変わった画素 {v['changed']}・差の中央値 {v['median']:.0f}・外形の差 {v['shape_px']} 画素（{v['cells']} セル）")
+    return "\n".join(x for x in out if x)
+
+
 def views(fam, vid):
     """{季節: ([(名前, セルの関数(cid) → RGB)], [(名前, 場面の関数(cid) → RGB)])}"""
     return {"snow" if snow else "temperate": _views(fam, vid, snow) for snow in (False, True)}
@@ -394,7 +407,8 @@ def main(out, docs=None, zoom_cells=6):
                 grid(rows).save(os.path.join(docs, f"{vid}-x4.png"), optimize=True)
             aspect = {"id": vid, "label": f"{vid} {leaf['label']}", "note": leaf.get("note", ""), "why": leaf.get("why", ""),
                       "base": images["0"],
-                      "options": [{"id": c, "label": leaf["cases"][c][0], "images": images[c]} for c in leaf["cases"]]}
+                      "options": [{"id": c, "label": leaf["cases"][c][0], "images": images[c], "note": opt_note(leaf, c, st.get(f"{vid}_{c}"))}
+                                  for c in leaf["cases"]]}
             if "recommend" in leaf:
                 aspect["recommend"] = leaf["recommend"]
             aspects.append(aspect)

@@ -31,12 +31,20 @@ _CELLS = {"temperate": ((G, 0, 2), (G, 1, 0), {"stack": (((T, 0, 2),), ((T, 1, 2
 
 LEAVES = {
     "B1": {
-        "label": "桁の上面（走行面）", "targets": _TARGETS, "cells": _CELLS, "recommend": "b",
+        "label": "桁の上面（走行面）", "targets": _TARGETS, "cells": _CELLS, "recommend": "0",
+        "why": "3 案とも等倍では「変えない」と見分けにくい（差の中央値 4〜6）。4 倍で効くのは b（両縁が明るく上面の輪郭がしまる）なので、変えるなら b",
+        "evals": {"a": "走行輪の 2 本の暗い帯。4 倍では見えるが、等倍ではほとんど分からない",
+                  "b": "両縁が明るく、上面の輪郭がしまる。分岐・十字でも縁の帯は経路の縁だけに出る",
+                  "c": "しみが散る。等倍では差が出ない"},
         "cases": {"a": ("走行輪の 2 本の暗い帯", {"top": "wheel"}),
                   "b": ("上面の両縁を明るく", {"top": "edge"}),
                   "c": ("上面のしみ", {"top": "stain"})}},
     "B3": {
         "label": "桁の雪", "targets": _TARGETS, "cells": _CELLS, "recommend": "b",
+        "why": "雪の上面の縁に灰が残り、雪の地面の上でも桁の形が消えない。c は桁が雪の地面に溶け、a は外形が変わる",
+        "evals": {"a": "雪が縁で少し張り出す。外形が 1px 広がるが、等倍ではほとんど見えない",
+                  "b": "雪の上面の両縁に灰の線が残り、桁の輪郭が読める",
+                  "c": "雪が地面の雪の色に寄り、桁の上面が背景に溶ける"},
         "cases": {"a": ("雪を縁で少し張り出す", {"snow": "lip"}),
                   "b": ("縁に灰を 1px 残す", {"snow": "rim"}),
                   "c": ("雪の色を地面の雪に寄せる", {"snow": "tone"})}},
@@ -54,7 +62,7 @@ RIM = 0.13                                # 縁に残す灰の幅（約 1px）
 # に寄せる。今の上面の雪は 210,213,218 で暗く青みが少ない。色だけでは白の上限を超えるので、道路の雪（ROAD_SNOW の emit 0.15）と同じく底上げする
 SNOW_TONE = dict(rgb=(0.93, 0.93, 1.0), emit=0.12)
 
-IN = 0.03   # 縁の帯を桁の縁から内へ寄せる幅（縁ちょうどだと坂のセルで縁の画素の不透明度が変わり、形が土台とずれた）
+IN = 0.05   # 縁の帯を桁の縁から内へ寄せる幅（縁ちょうどだと坂のセルで縁の画素の不透明度が変わり、形が土台とずれた。0.03 でも斜めの角で 1px 出た）
 
 _KEYS = ("top", "snow")
 _SNOW_NOW = {"on": False}
@@ -84,9 +92,9 @@ def apply(cfg, n, R, render):
     beam = tuple(x * t for x, t in zip(MP.MONO_BEAM_RGB, MP.MONO_TINT))
     snow_mat = snow_skin["mono_top"]
 
-    def add(name, mat, shape, snow_as=None):
+    def add(name, mat, shape, snow_as=None, corridor=0.0):
         nonlocal no_shadow
-        parts.append(Part(name, "rail", "bed", mat, shape, tall=True, thin=True))
+        parts.append(Part(name, "rail", "bed", mat, shape, tall=True, thin=True, corridor=corridor))
         no_shadow += (name,)
         if snow_as is not None:
             snow_skin[name] = snow_as
@@ -101,7 +109,8 @@ def apply(cfg, n, R, render):
         rgb = tuple(min(1.0, x * EDGE["k"]) for x in beam)
         w = EDGE["w"]
         add("mono_top_edge", (f"{tag}_mono_edge", rgb, 0.9),
-            lambda path, k: _strips(path, k, [(-W2 + IN, -W2 + IN + w), (W2 - IN - w, W2 - IN)], top, top + 0.004), snow_mat)
+            lambda path, k: _strips(path, k, [(-W2 + IN, -W2 + IN + w), (W2 - IN - w, W2 - IN)], top, top + 0.004), snow_mat,
+            corridor=W2)   # 分岐・十字では、ほかの経路の桁の上を横切る分を削る（縁でない所に縁の帯が出た）
     elif t == "stain":
         i = next(j for j, p in enumerate(parts) if p.name == "mono_top")
         mat = lambda: tiled_concrete_material(f"{tag}_mono_top_stain", MP.MONO_BEAM_RGB, MP.MONO_AMP, MP.MONO_GRAIN,  # noqa: E731
@@ -127,7 +136,8 @@ def apply(cfg, n, R, render):
                 lambda path, k: _strips(path, k, [(-W2 - o, W2 + o)], top - 0.005, top + th) if _SNOW_NOW["on"] else None, snow_mat)
         else:
             add("mono_snow_rim", MP._M_MONO_TOP,
-                lambda path, k: _strips(path, k, [(-W2 + IN, -W2 + IN + RIM), (W2 - IN - RIM, W2 - IN)], top, top + 0.004) if _SNOW_NOW["on"] else None)
+                lambda path, k: _strips(path, k, [(-W2 + IN, -W2 + IN + RIM), (W2 - IN - RIM, W2 - IN)], top, top + 0.004) if _SNOW_NOW["on"] else None,
+                corridor=W2)
     elif s == "tone":
         snow_skin["mono_top"] = lambda: material(f"{tag}_mono_snow_tone", SNOW_TONE["rgb"], 0.9, emit=SNOW_TONE["emit"])
 
