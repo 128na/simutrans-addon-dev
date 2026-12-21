@@ -653,7 +653,7 @@ def name_kind(name):
 # 256 の絵が合わない物（画素で書いた値を大きさに合わせていない物など）と、256 では別の物がある物だけを SCALED_EXCLUDED に「名前: 理由」で書く。
 # 分岐の追加画像の提供用の dat（ex_donors）は物ではなく、ami_dat.py が別に書く。物を入れるときは、その物を指す dat（ex_donors・twin の壁・踏切）が 256 に残らないかも確かめる
 _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay。pak256 の docs/airport.md）があり、"
-                      "AMI は pak128 だけに足す（ADR 0025・#1046。2026-12-21、ユーザーの決定）")
+                      "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256}
 
 

@@ -802,4 +802,4 @@ ami_air_stop_large
 ami_hangar_3x3
 3×3 の格納庫（建物。駅の隣に置く）（AMI）
 ami_hangar_3x3_bay
-3×3 の格納庫（車庫。建物の口の升に置く）（AMI）
+3×3 の格納庫（車庫。建物の口のマスに置く）（AMI）

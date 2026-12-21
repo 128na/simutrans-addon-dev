@@ -53,6 +53,16 @@ class AmiRenderAfterTest(unittest.TestCase):
             r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
             self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
 
+    def test_hangar_bay_waits_for_its_building(self):
+        """3×3 の格納庫の車庫のアイコンは建物のシートを読むので、128 では建物の後に描く（#1046。256 では組まない）"""
+        code = ("import catalog, sheet_settings, render_after as a;"
+                "w = a.AFTER.get(catalog.AIRPORT_HANGAR_BAY, ());"
+                "assert (catalog.AIRPORT_HANGAR in w) == (sheet_settings.SCALE == 1), w")
+        for size in ("128", "256"):
+            env = dict(os.environ, SHEET_PAK_SIZE=size, PYTHONPATH=os.pathsep.join((AMI, TOOLS)))
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
+
     def test_names_are_targets(self):
         """順に書いた名前が、描く対象にある（打ち間違いは、待たずに始まるので気づけない）。128 は車庫も含む。
         128 の対象は、256 で組まない物（catalog.SCALED_EXCLUDED。3×3 の格納庫 #1046）も含む"""
