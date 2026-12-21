@@ -60,6 +60,7 @@ ap.add_argument("--list", action="store_true", dest="list_targets",
                 help="入口の全対象の名前を 1 行に 1 つ出して終わる（描かない。Blender は使う。--shard を付けるとその組だけ）")
 ap.add_argument("targets", nargs="*")
 args = ap.parse_args()
+args.targets = [t.strip() for t in args.targets]  # Windows の出力を貼ると行末の \r が付く（#1077）
 if args.list_targets and args.targets:
     ap.error("--list は対象を渡さずに使う")
 if not args.list_targets and not args.targets:
