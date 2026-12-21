@@ -48,40 +48,53 @@ _BLACK = (22, 22, 24)
 
 LEAVES = {
     "pole": {
-        "label": "柱の肌と継ぎ目", "targets": _TARGETS, "cells": _CELLS,
+        "label": "柱の肌と継ぎ目", "targets": _TARGETS, "cells": _CELLS, "recommend": "a",
+        "why": "継ぎ目の帯が等倍でも柱の節として読める。足元の台（b）は根元が白い塊に見えやすい。まだら（c）は差の中央値 2 で等倍では見えない",
         "cases": {"a": ("継ぎ目の帯 2 か所", {"seam": (13, 27)}),
                   "b": ("継ぎ目 + 足元の台を太く", {"seam": (13, 27), "foot": (2.3, 2.2)}),
                   "c": ("艶のまだら ±8%", {"pole_mottle": 0.08})}},
     "hood": {
-        "label": "灯器の庇", "targets": _TARGETS, "cells": _CELLS,
+        "label": "灯器の庇", "targets": _TARGETS, "cells": _CELLS, "recommend": "0",
+        "why": "庇を大きくすると点いた灯の上が隠れ、光る画素が 693 → 634 に減る。庇・影の帯は等倍で見分けられない",
         "cases": {"a": ("庇を 1.5 倍", {"hood": 1.5}),
                   "b": ("庇 1.5 倍 + 面の下の影の帯", {"hood": 1.5, "head_shade": True})}},
     "lens": {
-        "label": "レンズ", "targets": _TARGETS, "cells": _CELLS,
+        "label": "レンズ", "targets": _TARGETS, "cells": _CELLS, "recommend": "0",
+        "why": "黒い枠は暗い灯器の上で等倍では見えず、光る画素が 693 → 639（凹みは 564）に減る。凹み（b）は消えた灯が沈んで灯が 3 つに見えにくい",
         "cases": {"a": ("黒い枠", {"lens_rim": 0.4}),
                   "b": ("黒い枠 + 消えた灯の凹み", {"lens_rim": 0.4, "lens_recess": True})}},
     "plate": {
-        "label": "背板の縁", "targets": _TARGETS, "cells": _CELLS,
+        "label": "背板の縁", "targets": _TARGETS, "cells": _CELLS, "recommend": "a",
+        "why": "白い縁は暗い路面の上でも灯器の外形を等倍で読ませ、裏の見える奥の灯器も縁で板に見える。黒い縁は路面の上で消え、草の上だけで効く",
         "cases": {"a": ("白の縁", {"plate_rim": _WHITE}),
                   "b": ("黒の縁", {"plate_rim": _BLACK})}},
     "ped": {
-        "label": "歩行者用", "targets": _TARGETS, "cells": _CELLS,
+        "label": "歩行者用", "targets": _TARGETS, "cells": _CELLS, "recommend": "0",
+        "why": "庇（a・c）は等倍で見分けられず、灯を少し隠す（光る画素 693 → 600・649）。灯の誇張だけの案（b）は横から見た灯が 1px 浮くので落とした",
         "cases": {"a": ("庇", {"ped_hood": True}),
-                  "b": ("灯の誇張 3.6×2.6px", {"ped_lens": (3.6, 2.6)}),
                   "c": ("庇 + 灯の誇張", {"ped_hood": True, "ped_lens": (3.6, 2.6)})}},
     "dirt": {
-        "label": "汚れ・錆", "targets": _TARGETS, "cells": _CELLS,
+        "label": "汚れ・錆", "targets": _TARGETS, "cells": _CELLS, "recommend": "a",
+        "why": "根元の帯は等倍で柱の足元が締まって見える。灯器の上面（b）は等倍で見分けられず、腕の錆（c）は腕が桃色の点線に見えてくどい",
         "cases": {"a": ("柱の根元の汚れの帯", {"grime": ("foot",)}),
                   "b": ("根元 + 灯器の上面", {"grime": ("foot", "head")}),
                   "c": ("根元 + 灯器の上面 + 腕の錆の筋", {"grime": ("foot", "head", "arm")})}},
     "glow": {
-        "label": "点灯の輝き（夜）", "targets": _TARGETS, "cells": _CELLS,
-        "cases": {"a": ("点いた灯を半径 1.8px", {"lit_r": 1.8}),
-                  "b": ("半径 1.8px + 同じ色の 1px の輪", {"lit_r": 1.8, "glow_ring": 1.0})}},
+        "label": "点灯の輝き（夜）", "targets": _TARGETS, "cells": _CELLS, "recommend": "a",
+        "why": "点いた灯の光る画素が 693 → 762 に増え、夜の等倍で灯が 1 回り大きく読める。輪の案（b）は奥の灯器の裏に光る点が漏れるので落とした",
+        "cases": {"a": ("点いた灯を半径 1.8px", {"lit_r": 1.8})}},
     "box": {
-        "label": "制御箱", "targets": _TARGETS, "cells": _CELLS,
+        "label": "制御箱", "targets": _TARGETS, "cells": _CELLS, "recommend": "a",
+        "why": "箱は等倍で柱の根元の灰の塊として読め、信号機らしさが増す。管（b）は等倍で見分けられない",
         "cases": {"a": ("箱 1 つ", {"ctrl_box": True}),
                   "b": ("箱 + 配線の管", {"ctrl_box": True, "conduit": True})}},
+}
+
+# 描いた後に落とした案（欠陥が増えた。記録 docs/records/2026-12-21_ami-traffic-light-refine-round1.md）。描いた絵と比べの画像を
+# 作り直せるよう、鍵は残す（traffic_light_compare.py --dropped で並べる。描くときは LEAVES に戻す）
+DROPPED = {
+    "ped": {"b": ("灯の誇張 3.6×2.6px", {"ped_lens": (3.6, 2.6)})},          # 横から見た歩行者用の灯が箱の脇に 1px 浮く
+    "glow": {"b": ("半径 1.8px + 同じ色の 1px の輪", {"lit_r": 1.8, "glow_ring": 1.0})},   # 輪が背板の上の縁を越え、奥の灯器の裏に光る点が出る
 }
 
 ROUND_SETTINGS = {

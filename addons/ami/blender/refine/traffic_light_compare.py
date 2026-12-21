@@ -166,8 +166,10 @@ def grid(rows, gap=6, bg=(255, 255, 255)):
     return out
 
 
-def main(out):
+def main(out, docs=None):
     os.makedirs(os.path.join(out, "pick_img"), exist_ok=True)
+    if docs:
+        os.makedirs(docs, exist_ok=True)
     all_cases = [(v, c) for v, leaf in M.LEAVES.items() for c in ("0", *leaf["cases"])]
     boxes = bbox_union(all_cases)
     f_head, f_small = font(22), font(15)
@@ -205,6 +207,16 @@ def main(out):
                 Image.fromarray(arr).save(os.path.join(out, p))
                 imgs[key] = p
             images[cid] = imgs
+        if docs:   # 記録に付ける小さめの画像: 十字の 2 セル（左 6・右 4）を 4 倍。点灯の観点は夜も
+            rows = []
+            for cid in cids:
+                name = "変えない（土台）" if cid == "0" else f"{cid}: {leaf['cases'][cid][0]}"
+                vs = [(lab, cell_view(vid, cid, sh, g, k, road, boxes[(sh, g, k)])) for lab, sh, g, k, road in CELLS[1:3]]
+                ps = [label_panel(Image.fromarray(zoom(v, 4)), lab, f_small) for lab, v in vs]
+                if vid == "glow":
+                    ps += [label_panel(Image.fromarray(zoom(night(v), 4)), lab + " 夜", f_small, bg=(200, 200, 210)) for lab, v in vs]
+                rows.append([label_panel(grid([ps]), name, f_head)])
+            grid(rows).save(os.path.join(docs, f"{vid}-x4.png"), optimize=True)
         x = grid(rows_day + rows_night)
         x.save(os.path.join(out, f"{vid}_x{ZOOM}.png"))
         grid(rows_scene).save(os.path.join(out, f"{vid}_scene.png"))
@@ -213,10 +225,10 @@ def main(out):
         if "recommend" in leaf:
             aspect["recommend"] = leaf["recommend"]
         aspects.append(aspect)
-    data = {"title": "信号機のラウンド 1（#1065）", "scale": 6, "transparent": "#e7ffff", "background": "#5b7f3a",
+    data = {"title": "信号機のラウンド 1（#1065）", "scale": 3, "transparent": "#e7ffff", "background": "#5b7f3a",
             "axes": [{"id": "view", "label": "見本", "values": [
-                {"id": "cell", "label": "セル（昼）", "scale": 6},
-                {"id": "cellnight", "label": "セル（夜）", "scale": 6},
+                {"id": "cell", "label": "セル（昼）", "scale": 3},
+                {"id": "cellnight", "label": "セル（夜）", "scale": 3},
                 {"id": "scene", "label": "十字路（左昼・左夜・右昼・右夜）", "scale": 2}]}],
             "aspects": aspects}
     with open(os.path.join(out, "pick.json"), "w", encoding="utf8", newline="\n") as f:
@@ -228,4 +240,13 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "work", "rounds", FAM, "pick"))
+    import argparse
+    ap = argparse.ArgumentParser(prog="traffic_light_compare.py")
+    ap.add_argument("out", nargs="?", default=os.path.join(ROOT, "work", "rounds", FAM, "pick"))
+    ap.add_argument("--docs", help="記録に付ける 4 倍の画像（観点ごとに 1 枚）の置き場")
+    ap.add_argument("--dropped", action="store_true", help="LEAVES から外した案（DROPPED）も並べる（落とした理由を見せる画像）")
+    a = ap.parse_args()
+    if a.dropped:
+        for v, cases in M.DROPPED.items():
+            M.LEAVES[v]["cases"].update(cases)
+    main(a.out, a.docs)
