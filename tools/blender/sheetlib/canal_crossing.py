@@ -189,10 +189,11 @@ def _mask(obs, all_obs, tag):
     return _layer(tag, obs, all_obs)[..., 3] > 0
 
 
-def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_sheet=None, snow_rows=CANAL_SNOW_ROWS):
+def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_sheet=None, snow_rows=CANAL_SNOW_ROWS, cut_edges=False):
     """水路の踏切のシート。kind は "road"（road_sheet の道路の直線のセルを床の路面に写す）か "rail"（共通の線路の床）。
     canal_sheet は運河の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセルを奥の絵の下地に写す。
-    datums・rail は線路の way の基準面とレール (内側, 外側, 上面)（kind が rail のとき。crossing.py と同じ渡し方）"""
+    datums・rail は線路の way の基準面とレール (内側, 外側, 上面)（kind が rail のとき。crossing.py と同じ渡し方）。
+    cut_edges が真なら、縁の半透明を切る（AMI の絵。#1056）。既定は切らない（pak256 の tools/ami_way_blender.py は既定で呼ぶので、絵は変わらない）"""
     if kind not in ("road", "rail"):
         raise SystemExit(f"[canal_crossing] kind は road か rail: {kind}")
     if kind == "rail" and (datums is None or rail is None or len(rail) != 3):
@@ -260,8 +261,9 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
                 row = CROSSING_SNOW_ROW if snow else 0
                 # 縁の半透明を残すと、シートの透過色（#E7FFFF）と混ざって、ゲームで水色の点の列になる（タイルの辺で切った床の板・欄干の端。
                 # #1056 の見本で見つけた）。踏切の遮断機と同じしきい値で、残す画素を不透明に、ほかを透明にする
-                cut_alpha(back, GATE_ALPHA)
-                cut_alpha(front, GATE_ALPHA)
+                if cut_edges:
+                    cut_alpha(back, GATE_ALPHA)
+                    cut_alpha(front, GATE_ALPHA)
                 for dr, img, part in ((0, back, "back"), (1, front, "front")):
                     path = os.path.join(_s.WORK, f"{tag}_{part}_full.png")
                     save_rgba(path, img)

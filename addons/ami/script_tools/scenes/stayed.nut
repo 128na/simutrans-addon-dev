@@ -66,7 +66,7 @@ function ami_scene(pos, keys) {
     if (!ns && !((d & 10) != 0 && (d & 5) == 0)) return "本線が南北か東西の直線の所をクリックする";
   }
   local fr = way_desc_x(rail ? "ami_stayed_rail_front" : "ami_stayed_road_front"), bk = way_desc_x(rail ? "ami_stayed_rail_back" : "ami_stayed_road_back");
-  if (!fr.is_valid() || !bk.is_valid()) return "AMI の pak に斜張橋の way（ami_stayed_*）が入っていない";
+  if (!fr.is_valid() || !bk.is_valid()) return "AMI の pak に斜張橋の飾り（ami_stayed_*）が入っていない";
   local P = function(i, l) { return ns ? [pos.x + l, pos.y + i - 3] : [pos.x + i - 3, pos.y + l]; };
   // 地面の検査: 7 列 x 5 行（本線の列の両脇 2 列ずつ。地形を動かすので、前後の 1 タイルと外側の列も）が、同じ高さの平らな地面。
   // 本線を敷く場合は、本線の列の 15 タイル（i が -4〜10）も、道や線路の無い、平らな地面
@@ -103,7 +103,7 @@ function ami_scene(pos, keys) {
   // 本線の 7 タイルが、同じ高架の way で同じ向きに続く
   for (local i = 0; i < 7; i++) {
     local p = P(i, 0), t = tile_x(p[0], p[1], hz), h = t.is_valid() ? t.get_way(wtype) : null;
-    if (h == null) return "本線が 7 タイル続いていない（" + p[0] + "," + p[1] + "）。高架の way を 7 タイル続けて敷く";
+    if (h == null) return "本線が 7 マス続いていない（" + p[0] + "," + p[1] + "）。高架の線路か道路を 7 マス続けて敷く";
     if (h.get_dirs() & (ns ? 10 : 5)) return "本線が曲がっている（" + p[0] + "," + p[1] + "）";
   }
   // 手前（front）は、東西なら南の列、南北なら東の列。奥（back）はその反対

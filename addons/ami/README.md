@@ -55,7 +55,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |
 
-運河（`ami_canal`・`ami_canal_scenic`・`ami_canal_depot`）と水路の踏切（`ami_crossing_<線路|道路>_canal`）は配らない（#680。[ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md)）。名前と定義・描く道具は、pak256 が使うので残す（`catalog.NOT_DISTRIBUTED`）。
+運河（`ami_canal`・`ami_canal_scenic`・`ami_canal_depot`）は配らない（#680。[ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md)）。名前と定義・描く道具は、pak256 が使うので残す（`catalog.NOT_DISTRIBUTED`）。水路の踏切（`ami_crossing_<線路|道路>_canal`）は #1056 で配布に戻した（[ADR 0031](../../docs/adr/0031-ami-restore-canal-crossings.md)）。下地の運河の絵 `src/ami_canal.png` は dat を持たない中間物で、pak に入らない。
 
 トンネルの中だけで使う way（通常の版が無いもの。FFU・地下の道路）は、「橋・トンネル」の行の下に「トンネル専用の way」の行を作って書く。
 

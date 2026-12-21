@@ -344,8 +344,10 @@ class DatTest(unittest.TestCase):
     def test_not_distributed(self):
         # 運河の物（#680）は配らないので、put() が dat を書かない。定義は pak256 の tools/ami_way.py が呼ぶので残し、
         # 中身はこのクラスのほかのテストが見る（generate() は put を差し替えるので、配らない物も受け取る）
-        canal = {"ami_canal", "ami_canal_scenic", "ami_canal_depot", *catalog.CANAL_CROSSINGS}
+        canal = {"ami_canal", "ami_canal_scenic", "ami_canal_depot"}
         self.assertEqual(set(catalog.NOT_DISTRIBUTED), canal)
+        # 水路の踏切 7 個は #1056 で戻した（ADR 0031）ので、dat を書き、配る
+        self.assertEqual(set(catalog.CANAL_CROSSINGS) & set(catalog.NOT_DISTRIBUTED), set())
         self.assertEqual(canal - set(self.dats), set())
         # 運河の絵は、水路の踏切（#1056）の下地に写す配らない中間物として src/ に描くので、描く対象にだけは入る
         self.assertEqual(canal & set(catalog.SCALED_TARGETS), {catalog.CANAL})
@@ -354,6 +356,7 @@ class DatTest(unittest.TestCase):
             ami_dat.write_all()
             written = {os.path.splitext(f)[0] for f in os.listdir(tmp)}
         self.assertEqual(canal & written, set())
+        self.assertEqual(set(catalog.CANAL_CROSSINGS) - written, set())
         self.assertIn("ami_sidewalk", written)
 
     def test_names_pak256_calls(self):
