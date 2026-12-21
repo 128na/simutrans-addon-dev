@@ -92,13 +92,8 @@ def _stack(sheet_dir, layers, cell, strict):
     return out
 
 
-def cell_strip(sheet_dir, group, cell, stack_dir=None, strict=True):
-    """cells の 1 つの季節（セルか重ねる組の一覧）を切り出して、横に並べる。
-
-    stack_dir は重ねる組のシートの置き場（省くと sheet_dir）。strict=False は、重ねる組の中の空のセルを通す
-    （案が手前の絵を無くすなど）。組の全部が空なら、どちらでも止める。
-    """
-    from PIL import Image
+def cell_tiles(sheet_dir, group, cell, stack_dir=None, strict=True):
+    """cells の 1 つの季節（セルか重ねる組の一覧）を、1 つずつの絵の一覧にする（cell_strip の元）。"""
     tiles = []
     for item in group:
         if isinstance(item, dict):
@@ -109,6 +104,17 @@ def cell_strip(sheet_dir, group, cell, stack_dir=None, strict=True):
         if _is_empty(tile):
             raise L.LeavesError(f"cells の ({sheet}, {row}, {col}) は空のセル")
         tiles.append(tile)
+    return tiles
+
+
+def cell_strip(sheet_dir, group, cell, stack_dir=None, strict=True):
+    """cells の 1 つの季節（セルか重ねる組の一覧）を切り出して、横に並べる。
+
+    stack_dir は重ねる組のシートの置き場（省くと sheet_dir）。strict=False は、重ねる組の中の空のセルを通す
+    （案が手前の絵を無くすなど）。組の全部が空なら、どちらでも止める。
+    """
+    from PIL import Image
+    tiles = cell_tiles(sheet_dir, group, cell, stack_dir, strict)
     strip = Image.new("RGBA", (sum(t.width for t in tiles), max(t.height for t in tiles)))
     x = 0
     for tile in tiles:
@@ -122,7 +128,51 @@ def _stack_dir(drawn_dir, base_dir, targets):
     return lambda s: drawn_dir if targets is None or s in targets else base_dir
 
 
-def build_pick(leaves, out, base_dir, case_dir, title, cell, targets=None):
+def case_stats(leaves, targets, base_dir, case_dir, cell):
+    """{(観点, 案): {"outline": (セル, 画素) か None, "snow": [(夏の変化画素, 雪の変化画素), …] か None}}（#1077）。
+
+    outline: その観点が描いた対象（targets[観点]）のシート全体で、土台と不透明な画素の形が違うセル・画素。
+    snow: cells に夏と雪の両方がある観点で、向きごと（cells の並び順）に、土台との変化画素数。雪で消える細部は、
+    夏の数に対して雪の数が少ない所に出る。案が描かれていなければ（case_dir が None）その案は入れない。
+    """
+    from PIL import Image
+    out = {}
+    for vid, leaf in leaves.items():
+        groups = L.cells(leaf)
+        for cid in leaf["cases"]:
+            folder = case_dir(vid, cid)
+            if folder is None:
+                continue
+            cells = pixels = 0
+            seen = False
+            for name in targets[vid]:
+                base_png, case_png = os.path.join(base_dir, name + ".png"), os.path.join(folder, name + ".png")
+                if not (os.path.isfile(base_png) and os.path.isfile(case_png)):
+                    continue
+                with Image.open(base_png) as b, Image.open(case_png) as c:
+                    n_cells, n_pixels = report.outline_diff(b, c, cell)
+                cells, pixels, seen = cells + n_cells, pixels + n_pixels, True
+            snow = None
+            if "temperate" in groups and "snow" in groups and len(groups["temperate"]) == len(groups["snow"]):
+                under = _stack_dir(folder, base_dir, targets[vid])
+                pair = {}
+                for season in ("temperate", "snow"):
+                    base_tiles = cell_tiles(lambda s: base_dir, groups[season], cell, None, strict=False)
+                    case_tiles = cell_tiles(lambda s: folder, groups[season], cell, under, strict=False)
+                    pair[season] = [report.changed_pixels(b, c) for b, c in zip(base_tiles, case_tiles)]
+                snow = list(zip(pair["temperate"], pair["snow"]))
+            out[(vid, cid)] = {"outline": (cells, pixels) if seen else None, "snow": snow}
+    return out
+
+
+def _stats_label(st):
+    """選ぶ画面の案の名前に付ける、外形の差と雪の数字（無ければ空）"""
+    if not st:
+        return ""
+    return f"［外形差 {report.outline_text(st)}｜雪/夏 {report.snow_text(st)}］"
+
+
+def build_pick(leaves, out, base_dir, case_dir, title, cell, targets=None, stats=None):
     """選ぶ画面の画像と pick.json を out に作る。base_dir は土台のシート、case_dir(観点, 案) は案のシートの置き場、
     targets は {観点: 描いた対象}。"""
     os.makedirs(out, exist_ok=True)
@@ -144,7 +194,8 @@ def build_pick(leaves, out, base_dir, case_dir, title, cell, targets=None):
         same += [f"{vid} の案 {c}" for c in leaf["cases"] if pixels[c] == pixels["0"]]
         aspect = {"id": vid, "label": leaf["label"], "note": leaf.get("note", ""), "why": leaf.get("why", ""),
                   "base": images["0"],
-                  "options": [{"id": c, "label": case[0], "images": images[c]} for c, case in leaf["cases"].items()]}
+                  "options": [{"id": c, "label": case[0] + _stats_label((stats or {}).get((vid, c))), "images": images[c]}
+                              for c, case in leaf["cases"].items()]}
         if "recommend" in leaf:
             aspect["recommend"] = leaf["recommend"]
         if seasons == ["temperate"]:
@@ -276,7 +327,7 @@ def is_committed(path):
     return r.returncode == 0 and bool(r.stdout.strip())
 
 
-def update_record(family, n, leaves, targets, picks, pick_dir):
+def update_record(family, n, leaves, targets, picks, pick_dir, stats=None):
     today = time.strftime("%Y-%m-%d")
     path = report.record_path(os.path.join(ROOT, "..", "..", "docs", "records"), family, n, today)
     if os.path.isfile(path) and is_committed(path):   # 記録は作った後は変えない（docs/README.md）
@@ -287,7 +338,7 @@ def update_record(family, n, leaves, targets, picks, pick_dir):
     base = _read(os.path.join(pick_dir, "base.txt")) or now   # 案を描いた時の土台
     if base != now:
         base += f"（記録を書いた時は {now}）"
-    block = report.auto_block(family, n, leaves, targets, picks, base, times)
+    block = report.auto_block(family, n, leaves, targets, picks, base, times, stats)
     done, notes = report.write_record(path, family, n, leaves, block, today)
     print(f"[combine] 記録の下書きを{done}: {os.path.normpath(path)}")
     for note in notes:
@@ -393,6 +444,11 @@ def main(argv=None):
             raise L.LeavesError(f"{args.family} のラウンド {n} を、ほかの combine.py が描いている（終わるのを待つ）")
         table, _ = L.settings(mod, picks)
         code = code_print(mod.__file__, sheet_settings.SUFFIX)
+        def case_src(v, c):   # 描いてある案のシートの置き場（描いていなければ None）
+            key = L.case_key(n, v, c)
+            folder = ami_round.round_dir(key)
+            return os.path.join(folder, "src") if is_drawn(folder, "", table[key], targets[v], code) else None
+
         if picks is None:
             jobs = [(L.case_key(n, v, c), targets[v], dict(env, AMI_ROUND=L.case_key(n, v, c)))
                     for v in leaves for c in leaves[v]["cases"]]
@@ -412,10 +468,14 @@ def main(argv=None):
                         mark_drawn(ami_round.round_dir(key), "", table[key], names, code)
                 if failed:
                     return 1
+            stats = case_stats(leaves, targets, src, case_src, cell)   # 外形の差と雪で消える細部（#1077）
+            for (v, c), st in stats.items():
+                print(f"[combine] {L.case_key(n, v, c)}: 外形の差 {report.outline_text(st)}｜雪/夏の変化画素 {report.snow_text(st)}")
+            if not args.no_draw:
                 drawn = _read(os.path.join(ami_round.round_dir(n), "picks.txt"))   # 前に描いた組のコマンドも記録に残す
-                update_record(args.family, n, leaves, targets, drawn.strip() if drawn else None, pick_dir)
+                update_record(args.family, n, leaves, targets, drawn.strip() if drawn else None, pick_dir, stats)
             path = build_pick(leaves, pick_dir, src, lambda v, c: os.path.join(ami_round.round_dir(L.case_key(n, v, c)), "src"),
-                              f"{args.family} のラウンド {n}", cell, targets)
+                              f"{args.family} のラウンド {n}", cell, targets, stats)
             return subprocess.call([sys.executable, "-X", "utf8", os.path.join(TOOLS, "pick_sheet.py"), path,
                                     os.path.join(pick_dir, "pick.html")])
 
@@ -439,20 +499,14 @@ def main(argv=None):
             mark_drawn(round_dir, suffix, table[n], union, code)
             os.makedirs(pick_dir, exist_ok=True)
             add_time(pick_dir, f"組 {picks or '（全部土台）'}（{sheet_settings.PAK_SIZE}）を描いた回: {time.time() - begun:.0f} 秒")
-            update_record(args.family, n, leaves, targets, picks, pick_dir)
+            update_record(args.family, n, leaves, targets, picks, pick_dir,
+                          None if suffix else case_stats(leaves, targets, src, case_src, cell))
         print(f"[combine] 選んだ組 {picks or '（全部土台のまま）'} → {os.path.join(round_dir, 'src' + suffix)}")
         if suffix:
             print("[combine] pak と比べ画像は 128 だけ作る")
             return 0
 
-        def drawn_case(v, c):
-            key = L.case_key(n, v, c)
-            folder = ami_round.round_dir(key)
-            if not is_drawn(folder, "", table[key], targets[v], code):
-                return None
-            return os.path.join(folder, "src")
-
-        build_compare(leaves, picked, pick_dir, src, drawn_case, os.path.join(round_dir, "src"), cell, args.scale, targets)
+        build_compare(leaves, picked, pick_dir, src, case_src, os.path.join(round_dir, "src"), cell, args.scale, targets)
         return subprocess.call([sys.executable, "-X", "utf8", os.path.join("blender", "refine", "round.py"), n], cwd=ROOT, env=env)
     except L.LeavesError as e:
         print(f"[combine] {e}", file=sys.stderr)

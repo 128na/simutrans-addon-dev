@@ -18,13 +18,80 @@ def record_path(records_dir, family, n, today):
     return found[-1] if found else os.path.join(records_dir, f"{today}_{slug}.md")
 
 
-def auto_block(family, n, leaves, targets, picks, base, times):
+KEY = (0xE7, 0xFF, 0xFF)   # 透過色（231,255,255）
+
+
+def _opaque(im):
+    """不透明な画素の真偽の配列（透明・透過色でない所）"""
+    import numpy as np
+    a = np.asarray(im.convert("RGBA"))
+    return (a[..., 3] > 0) & ~((a[..., :3] == KEY).all(axis=-1))
+
+
+def _same_size(a, b):
+    """2 枚の絵を、大きい方に合わせて右と下を透明で広げる（シートの大きさが違う案も比べられる）"""
+    from PIL import Image
+    w, h = max(a.width, b.width), max(a.height, b.height)
+    out = []
+    for im in (a, b):
+        im = im.convert("RGBA")
+        if im.size != (w, h):
+            canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            canvas.paste(im, (0, 0))
+            im = canvas
+        out.append(im)
+    return out
+
+
+def outline_diff(base, case, cell):
+    """土台と案の、不透明な画素の形（外形）が違うセルの数と画素の数。(セル, 画素)。cell はセルの 1 辺（px）。
+    形を変える案は差があって正しい。数字を見せて、見本を出す前に意図した所だけが変わったかを確かめる（#1077）"""
+    import numpy as np
+    base, case = _same_size(base, case)
+    diff = _opaque(base) ^ _opaque(case)
+    cells = 0
+    for y in range(0, diff.shape[0], cell):
+        for x in range(0, diff.shape[1], cell):
+            if diff[y:y + cell, x:x + cell].any():
+                cells += 1
+    return cells, int(np.count_nonzero(diff))
+
+
+def changed_pixels(base, case):
+    """土台と案で変わった画素の数（形が違う画素と、両方不透明で色が違う画素）"""
+    import numpy as np
+    base, case = _same_size(base, case)
+    a, b = np.asarray(base), np.asarray(case)
+    ma, mb = _opaque(base), _opaque(case)
+    return int(np.count_nonzero((ma ^ mb) | (ma & mb & (a[..., :3] != b[..., :3]).any(axis=-1))))
+
+
+def outline_text(st):
+    """案の外形の差の表示。st は combine.case_stats の 1 件（None なら描いていない）"""
+    if not st or st.get("outline") is None:
+        return "—"
+    cells, pixels = st["outline"]
+    return f"{cells} セル・{pixels} 画素" if pixels else "差なし"
+
+
+def snow_text(st):
+    """案の雪で消える細部の表示: 向きごとの「雪で変わった画素 / 夏で変わった画素」。雪の絵が無い観点は —"""
+    if not st or not st.get("snow"):
+        return "—"
+    return " ".join(f"{s}/{t}" if t else ("夏差なし" if not s else f"雪だけ{s}") for t, s in st["snow"])
+
+
+def auto_block(family, n, leaves, targets, picks, base, times, stats=None):
+    stats = stats or {}
     lines = [BEGIN, "", f"- 系統: `{family}`（`addons/ami/blender/refine/`）。ラウンドの番号: {n}", f"- 土台のコミット: {base}", "",
-             "| 観点 | 鍵 | 案 | 土台との差分 | 描いた対象 |", "|---|---|---|---|---|"]
+             "| 観点 | 鍵 | 案 | 土台との差分 | 描いた対象 | 外形の差（土台と不透明な画素の形が違うセル・画素） | 雪/夏の変化画素（向きごと） |",
+             "|---|---|---|---|---|---|---|"]
     for vid, leaf in leaves.items():
         for cid, (label, diff) in leaf["cases"].items():
             text = repr(diff).replace("|", "\\|")
-            lines.append(f"| {vid}（{leaf['label']}） | `{n}_{vid}_{cid}` | {label} | `{text}` | {' '.join(targets[vid])} |")
+            st = stats.get((vid, cid))
+            lines.append(f"| {vid}（{leaf['label']}） | `{n}_{vid}_{cid}` | {label} | `{text}` | {' '.join(targets[vid])} "
+                         f"| {outline_text(st)} | {snow_text(st)} |")
     lines += ["", "実行したコマンド（`addons/ami/` で）:", "", "```", f"python -X utf8 blender/refine/combine.py {family}"]
     if picks is not None:
         lines.append(f'python -X utf8 blender/refine/combine.py {family} "{picks}"')
