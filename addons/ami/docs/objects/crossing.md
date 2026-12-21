@@ -1,6 +1,6 @@
 # AMI の踏切の作り
 
-> 水路の踏切（運河の跳ね橋）は、#680 で運河と一緒に配布から外し（[ADR 0022](../../../../docs/adr/0022-ami-stop-distributing-canal.md)）、#1056 で 7 個だけ配布に戻した（[ADR 0031](../../../../docs/adr/0031-ami-restore-canal-crossings.md)）。下地の運河の絵 `src/ami_canal.png` は dat を持たない中間物で、水面の色は pak128 の運河（`canal_030`）の青灰に合わせている（`render.py` の `CANAL_WATER_PAK128`）。縁の半透明は `cut_edges` で切る（床の板・欄干の端がゲームで水色の点の列にならないように）。見本のスクリプト（`ingame/canal*`）は外した（git の履歴にある）。pak256 が使う定義と描く道具は残している。
+> 水路の踏切（運河の跳ね橋）は、#680 で運河と一緒に配布から外し（[ADR 0022](../../../../docs/adr/0022-ami-stop-distributing-canal.md)）、#1056 で 7 個だけ配布に戻した（[ADR 0031](../../../../docs/adr/0031-ami-restore-canal-crossings.md)）。下地の運河の絵 `src/ami_canal.png` は dat を持たない中間物で、水面の色は pak128 の運河（`canal_030`）の青灰に合わせている（`render.py` の `CANAL_WATER_PAK128`）。縁の半透明は `cut_edges` で切る（床の板・欄干の端がゲームで水色の点の列にならないように）。見本は `ingame/canal_crossing.nut` だけを戻した（pak128 の運河 `canal_030` の上に敷く版。カタログの棚 `ingame/catalog.py` に載る）。起動の `canal_crossing.sh` など、ほかの運河の見本のスクリプトは外したまま（git の履歴にある）。pak256 が使う定義と描く道具は残している。
 
 線路と道路の踏切、水路の踏切、狭軌の踏切の作り。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`docs/…` などのパスは `addons/ami/` から数える。
 
@@ -39,7 +39,7 @@
 - 値（#110 の一覧）: 運河の側は 60 km/h、線路・道路の側は way の最高速度（踏切で速度を落とさない）。登場年は 2 つの way の遅い方、音なし（`sound=-1`）。`blender/ami_dat.py` の `canal_crossing_dat_text`
 - 道具が無いので、アイコン・カーソルは持たない。pak は付属（`ami_extra.pak`）
 - 歩道（`ami_sidewalk*`）も waytype が `water` なので、AMI の道路が歩道を横切るタイルにも、この跳ね橋が出る（前は pak128 の運河の踏切の跳ね橋が出ていた）。歩道は乗り物が通らないので、桁は下りたまま。これは承知のうえで受け入れた（2026-11-22、ユーザーの決定）。歩道専用の踏切（横断歩道の絵）は [#166](https://github.com/128na/simutrans-addon-dev/issues/166)
-- 見本は `ingame/canal_crossing.sh`（`ingame/canal_crossing.nut`）。ゲームの写し（`work/canal_crossing_game/<PORT>/`）を起動し、東西の運河を南北の 7 種が横切る区画 H（`[ns]` の絵）と、南北の運河を東西の 7 種が横切る区画 V（`[ew]` の絵）を敷き、船・列車・車を往復させる。区画 H には pak128 の `Rail_160_Tracks`・`Road_050` との組（M）、別に歩道を一般道路が横切るタイル（W）も敷く。`SNOW=1` で降雪側、`CAPTURE=open|closed` で撮る（閉じた絵は船が踏切のタイルに乗ったとき）、`WATCH=<秒>` で踏切のタイルを船と列車・車が通ったかを数える
+- 見本は `ingame/canal_crossing.nut`（起動の `canal_crossing.sh` は #680 で外した。以下は外す前の `.sh` の動き。今の `.nut` は運河に pak128 の `canal_030` を使う）。ゲームの写し（`work/canal_crossing_game/<PORT>/`）を起動し、東西の運河を南北の 7 種が横切る区画 H（`[ns]` の絵）と、南北の運河を東西の 7 種が横切る区画 V（`[ew]` の絵）を敷き、船・列車・車を往復させる。区画 H には pak128 の `Rail_160_Tracks`・`Road_050` との組（M）、別に歩道を一般道路が横切るタイル（W）も敷く。`SNOW=1` で降雪側、`CAPTURE=open|closed` で撮る（閉じた絵は船が踏切のタイルに乗ったとき）、`WATCH=<秒>` で踏切のタイルを船と列車・車が通ったかを数える
   - 確かめたこと（2026-11-22、`OTRPv64_3.exe`、`flat_512.sve`）: 14 か所と M・W がどれも踏切になり（`is_crossing`）、way の速さは踏切で下がらなかった（`[check]` の `full`）。船と、線路の機関車・道路の車が、どの踏切のタイルも通った（`WATCH`。車は桁が下りるまで岸で待ち、船は車が渡り終えるまで待った）。M の `Rail_160_Tracks`×運河は AMI の線路の跳ね橋（pak128 の運河の踏切と速さが同じ 160 で、後に読んだ AMI が選ばれる）、`Road_050`×運河は AMI の一般道路の跳ね橋（pak128 の道路の上に AMI の路面が出る）。W は AMI の一般道路の跳ね橋
   - 確認画像: `docs/canal_crossing_<気候>_<H|V>_<open|closed>.png`（左上から ballast・concrete・ladder・slab・local・general・expressway）、`docs/canal_crossing_mixed.png`（上の段が M の 2 つと W の開いた絵、下の段が M の閉じた絵と降雪側の W）、`docs/canal_crossing_zoom_*.png`（3 倍に拡大した切り抜き）
 

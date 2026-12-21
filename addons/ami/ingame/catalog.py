@@ -248,6 +248,7 @@ REUSE = [
     # 約 152×88 マスなので 2 区画ぶん（x 110〜310）を使う。踏切の見本は y=480 の列を x=191 まで使うので、y は 520（#392）
     ("maglev", "maglev.nut", 110, 520, {}),
     # y=720 の列（#398）
+    ("canal_crossing", "canal_crossing.nut", 8, 720, {}),
     ("narrow", "narrow.nut", 110, 720, {}),
     ("tram_catenary", "tram_catenary.nut", 212, 720, {}),
     ("color_marking", "color_marking_sample.nut", 314, 720, {}),
@@ -410,6 +411,8 @@ def coverage():
         if nut == "narrow_crossing_sample.nut":
             pairs.update("ami_crossing_%s_%s" % (a[4:], b[4:]) for a in nut_array(src, "NARROWS")
                          for b in nut_array(src, "ROADS") + nut_array(src, "TRACKS"))
+        if nut == "canal_crossing.nut":
+            pairs.update("ami_crossing_%s_canal" % a[4:] for a in nut_array(src, "WAYS"))
     text = "\n".join(codes)
     missing = []
     for n, kind in src_names().items():

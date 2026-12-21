@@ -72,6 +72,8 @@ def parse_nut(text):
     m = re.search(r"^function check_crossing\(.*?^\}", code, re.M | re.S)
     body = m[0] if m else ""
     seps = re.findall(r'rest\.find\("(\w+)"\)', body)
+    if '"_canal"' in body:  # 水路の踏切（#1056）を扱う（名前の終わりの _canal で、運河の代わりの water の way を使う）
+        seps.append("_canal")
     fixed = re.findall(r"\bget_way\((wt_\w+)\)", body)
     return tables, kinds, carriers, seps, fixed
 
@@ -126,6 +128,10 @@ def check_crossing(name, seps, fixed, way_types, wt_table):
     """踏切 1 つを beta_check.nut の check_crossing と同じ分け方で見る。way_types は {way の名前: waytype}"""
     prefix = "ami_crossing_"
     rest = name[len(prefix):]
+    if name.startswith(prefix) and rest.endswith("_canal"):  # 水路の踏切: 相手の way（名前の前半）が dat にあり、beta_check.nut が扱う
+        land = "ami_" + rest[:-len("_canal")]
+        errors = [] if "_canal" in seps else [f"{name}: beta_check.nut の check_crossing が水路の踏切（_canal）を扱わない"]
+        return errors + ([] if land in way_types else [f"{name}: 交わる way の dat が無い: {land}"])
     cut = next((c for c in (rest.find(s) for s in seps) if c >= 0), None)
     if not name.startswith(prefix) or cut is None:
         return [f"{name}: beta_check.nut が踏切の名前を分けられない（{prefix}<way>_<way>、分け目は {' '.join(seps)}）"]
@@ -179,6 +185,7 @@ def self_test():
     # 踏切（#777）。nut_before は #765 の直し前の形（_road_ だけで分け、wt_rail・wt_road で読む）
     wt_nut = nut.replace("WT = {track = wt_rail", "WT = {road = wt_road, narrow = wt_narrow, track = wt_rail")
     nut_before = wt_nut.replace('  cut = rest.find("_rail_");\n', "").replace("t.get_way(td.get_waytype())", "t.get_way(wt_rail)").replace("t.get_way(rd.get_waytype())", "t.get_way(wt_road)")
+    canal_nut = wt_nut.replace('  local cut = rest.find("_road_");\n', '  local canal = rest.slice(rest.len() - 6) == "_canal";\n  local cut = canal ? 1 : rest.find("_road_");\n')
     rail = {**way, "name": "ami_rail_b"}
     road_x = {**way, "name": "ami_road_x", "waytype": "road"}
     narrow = {**way, "name": "ami_narrow_x", "waytype": "narrow"}
@@ -198,10 +205,13 @@ def self_test():
         "踏切の相手が way でない": ("way の dat が無い: ami_rail_o", items(*ways, {**wayobj, "name": "ami_rail_o"}, crossing("narrow_x_rail_o")), wt_nut),
         "頭が ami_crossing_ でない": ("名前を分けられない", items(*ways, {**by_rail, "name": "ami_cross_narrow_x_rail_b"}), wt_nut),
         "踏切の分け目が読めない": ("分け目が読めない", items(*ways, by_rail), wt_nut.replace("rest.find", "rest.search")),
+        "水路の踏切（#1056）を扱わない nut": ("水路の踏切（_canal）を扱わない", items(*ways, crossing("rail_b_canal")), wt_nut),
+        "水路の踏切の相手の way が無い": ("way の dat が無い: ami_rail_z", items(*ways, crossing("rail_z_canal")), canal_nut),
     })
     good = items(way, old, wayobj, catenary, {**wayobj, "name": "o_sub"}, {**wayobj, "name": "o_old"}, depot, stop,
                  rail, road_x, narrow, by_road, by_rail)
     errors = [f"正しい物で誤り: {e}" for e in check(good, wt_nut)]
+    errors += [f"水路の踏切で誤り: {e}" for e in check(items(*ways, crossing("rail_b_canal")), canal_nut)]
     # 直し前の nut でも在来×道路は敷ける
     errors += [f"直し前の nut の在来×道路で誤り: {e}" for e in check(items(*ways, by_road), nut_before)]
     errors += [f"見逃した: {label}" for label, args in bad.items() if not check(*args)]

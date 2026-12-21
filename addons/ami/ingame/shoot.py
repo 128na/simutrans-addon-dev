@@ -22,7 +22,7 @@
 
 位置引数は描く対象（render.py の SHEETS の名前）。同じ名前の dat が無いシート（踏切など）は、そのシートを指す dat の全部を見る。手順:
   1. 描く: render_parallel.py（256 は SHEET_PAK_SIZE=256 で src256/ へ）。対象に加えて、重なる下の way（--under。
-     ami_mark_* は既定で ami_road_general、盛土は見本が使う高架・壁・橋脚の 5 つ（#621）。踏切のシートは、その踏切の dat が組にする道路・線路の全部）も描く。
+     ami_mark_* は既定で ami_road_general、盛土は見本が使う高架・壁・橋脚の 5 つ（#621）。踏切のシートは、その踏切の dat が組にする道路・線路・運河の全部）も描く。
      踏切のシートは下の way のセルを写すので、下の way などを描き終えてから別に描く（2 回に分ける。1 回に渡しても render_after.py の順で待つが（#539）、線路など順に書いていない下の way も先に描き終える）。256 は、下の way の絵が無いと pak に組まれず、腕の先の道路が無いまま撮れてしまう（#453）。
      --no-draw で描く手順を飛ばせるが、その場合も 2 へ進む前に更新時刻を確かめる。
   2. 確かめる: 対象と下の way の dat が指すシートが全部あり、更新時刻が「描くコード」（tools/blender/ と addons/ami/blender/ の *.py。
@@ -575,6 +575,9 @@ def crossing_under(sheet):
             names += [road.way, track.way]
     if names:   # crossing_sample.nut は専用の踏切を持たない線路（木まくらぎ。#476）も敷く
         names += [t.way for t in catalog.TRACKS if not t.crossing]
+    for way in catalog.CANAL_CROSSINGS.values():
+        if catalog.canal_crossing_sheet(way) == sheet:
+            names += [catalog.CANAL, way.way]
     return list(dict.fromkeys(names))
 
 
