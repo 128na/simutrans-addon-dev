@@ -50,11 +50,12 @@ def roadsign_sheet(sheet, plate, work, glyph=False):
     roadsign3d.roadsign_sheet(sheet, plate, work, glyph=glyph)
 
 
-def trafficlight_sheet(sheet, work, rhd=False):
-    """道路の信号機のシート（5 行 × 8 列。組 0〜3 × 向きの番号 0〜7。#824）。柱・腕・灯器・歩行者用は立体で描く（trafficlight3d.py。並びと作りは同じ module の docstring。rhd は右側通行用。#890）"""
+def trafficlight_sheet(sheet, work, rhd=False, seam=(), lit_r=None, ctrl_box=False):
+    """道路の信号機のシート（5 行 × 8 列。組 0〜3 × 向きの番号 0〜7。#824）。柱・腕・灯器・歩行者用は立体で描く（trafficlight3d.py。並びと作りは同じ module の docstring。rhd は右側通行用。#890）。
+    seam（柱の継ぎ目）・lit_r（点いた灯の半径）・ctrl_box（根元の制御箱）は足し物の口（trafficlight3d.py の docstring。既定は足さない。#1065）"""
     from . import trafficlight3d
 
-    trafficlight3d.trafficlight_sheet(sheet, work, rhd)
+    trafficlight3d.trafficlight_sheet(sheet, work, rhd, seam=seam, lit_r=lit_r, ctrl_box=ctrl_box)
 
 
 # ---------------------------------------------------------------- 路面の横断歩道の標識（#162）

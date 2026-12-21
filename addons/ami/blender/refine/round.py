@@ -141,6 +141,9 @@ FAMILIES = {
               + ("ami_rail_yard", "ami_tram", "ami_tram_stone", "ami_tram_catenary"),
               "targets": tuple(f"ami_{k}_depot" for k in ("rail", "tram", "road", "monorail", "maglev", "narrow"))
               + ("ami_rail_yard", "ami_tram_stone", "ami_tram_catenary"), "module": "round_depot"},
+    # 道路の信号機（#1065）: 左側通行用と右側通行用の 2 物（#824・#890）。roadside の系統には入れていない（板の標識と描く関数が別）
+    "traffic_light": {"dats": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"),
+                      "targets": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"), "module": "round_traffic_light"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:

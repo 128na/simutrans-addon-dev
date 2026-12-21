@@ -25,6 +25,12 @@
     右側通行用（rhd=True。#890）は別の物として描く: 腕と歩行者用の向きはずらす前の角で決め（腕は道路の中心の側へ出る）、灯の並びは左右反対（赤が道の中心の側）。
 
 シートの並び（trafficlight_sheet）: 行 = 組 0〜3、列 = 向きの番号 0〜7。行 4 の列 0 がアイコン、列 1 がカーソル（AMI の blender/icons.py が書く。ここでは空けておく）。
+
+足し物の口（trafficlight_sheet の引数。既定はどれも足さない今までの絵。AMI は精細化のラウンド 1 の組を入れる。#1065、
+docs/records/2026-12-21_ami-traffic-light-refine-round1.md）:
+    seam      柱の継ぎ目の帯の高さ（画面の px。柱の足元から）の並び。帯は柱より 0.04 太い、高さ 1px の暗い灰（SEAM_RGB）
+    lit_r     点いた灯の半径（画面の px）。None なら消えた灯と同じ LENS_R。消えた灯の大きさは変えない
+    ctrl_box  真なら柱の根元に制御箱（CTRL_BOX_*。柱の、腕の張り出す向きと反対の側の面に接する灰の箱）を付ける
 """
 import os
 
@@ -91,6 +97,14 @@ PED_LENS_H = 2.2 * PX             # 歩行者用の灯の高さ
 PED_LENS_DZ = 1.35 * PX           # 歩行者用の灯の中心の、箱の中心からの上下
 # 番号 0〜3 の、左側通行で本体がずらした後の角（形の向きはこの角で決め、足元は INDEX_POLES の角に描く）
 JP_FINAL_CORNER = {0: "SW", 1: "NE", 2: "SE", 3: "NW"}
+# 足し物（trafficlight_sheet の seam・ctrl_box。#1065）
+SEAM_RGB = (104, 106, 108)        # 柱の継ぎ目の帯
+SEAM_GROW = 0.04                  # 帯の太さ = 柱 + これ
+CTRL_BOX_W = 0.36                 # 制御箱の横の長さ（柱の面に沿う向き）
+CTRL_BOX_T = 0.22                 # 制御箱の奥行き（柱から離れる向き）
+CTRL_BOX_H = 4.0 * PX             # 制御箱の高さ
+CTRL_BOX_Z0 = 1.2 * PX            # 制御箱の下の縁の高さ
+CTRL_BOX_RGB = (168, 172, 166)
 
 
 def _lens_mat(color, lit):
@@ -112,8 +126,10 @@ def _aabb(c, n, a, t, h):
     return box(c[0], c[1], c[2], *dims)
 
 
-def _jp_head(c, n, light, rhd=False):
-    """横長の灯器。c は箱の中心、n は面の向き、light は点ける灯（G・Y・R）。rhd は灯の並びを左右反対にする（赤が道の中心の側）"""
+def _jp_head(c, n, light, rhd=False, lit_r=None):
+    """横長の灯器。c は箱の中心、n は面の向き、light は点ける灯（G・Y・R）。rhd は灯の並びを左右反対にする（赤が道の中心の側）。
+    lit_r は点いた灯の半径（画面の px。None なら LENS_R）"""
+    lit_radius = LENS_R if lit_r is None else lit_r * PX
     head_mat = material("tl_head", r3._lin(_HEAD_RGB), 0.5)
     mesh_object("tl_jp_head", *_aabb(c, n, JP_HEAD_W, HEAD_T, JP_HEAD_H), head_mat)
     pc = (c[0] - n[0] * (HEAD_T / 2 + 0.035), c[1] - n[1] * (HEAD_T / 2 + 0.035), c[2])
@@ -123,7 +139,8 @@ def _jp_head(c, n, light, rhd=False):
     dx = -JP_LENS_DX if rhd else JP_LENS_DX
     for a, color in ((-dx, "G"), (0.0, "Y"), (dx, "R")):
         lc = face.p(a, 0.0, 0.0)
-        r3._disc(f"tl_lens_{color}", r3.Frame(tuple(lc), n), LENS_R, 0.0, 0.07, _lens_mat(color, color == light), seg=24)
+        lit = color == light
+        r3._disc(f"tl_lens_{color}", r3.Frame(tuple(lc), n), lit_radius if lit else LENS_R, 0.0, 0.07, _lens_mat(color, lit), seg=24)
         hc = face.p(a, LENS_R + 0.06, JP_HOOD_D / 2)
         mesh_object("tl_hood", *_aabb(tuple(hc), n, LENS_R * 2.3, JP_HOOD_D, 0.05), head_mat)
 
@@ -147,8 +164,9 @@ def _jp_ped(px, py, p, green):
         r3._prism(f"tl_ped_{color}", face, rect, 0.0, 0.05, _ped_mat(color, lit))
 
 
-def _jp_pole(corner, final, arm, light, ped_green, rhd=False):
-    """日本風の柱 1 本。corner は足元を描く角、final は向きを決める最終の角、arm は受け持つ腕、light はその腕の灯、ped_green は歩行者用を青にするか（歩行者は腕の道路を渡るので、その道路の車が止まる＝直交する軸が青のとき）"""
+def _jp_pole(corner, final, arm, light, ped_green, rhd=False, seam=(), lit_r=None, ctrl_box=False):
+    """日本風の柱 1 本。corner は足元を描く角、final は向きを決める最終の角、arm は受け持つ腕、light はその腕の灯、ped_green は歩行者用を青にするか（歩行者は腕の道路を渡るので、その道路の車が止まる＝直交する軸が青のとき）。
+    seam・lit_r・ctrl_box は足し物（module の docstring）"""
     px, py = CORNERS[corner][0] * rs.ROADSIGN_INSET, CORNERS[corner][1] * rs.ROADSIGN_INSET
     sx, sy = CORNERS[final]
     n, axis = ARMS[arm]
@@ -164,12 +182,21 @@ def _jp_pole(corner, final, arm, light, ped_green, rhd=False):
     hx, hy = px + d[0] * JP_ARM_LEN, py + d[1] * JP_ARM_LEN
     # 灯器は腕の真下に背板が来るように、面の向きへ少し出す
     r = 0.07 + HEAD_T / 2 - 0.035
-    _jp_head((hx + n[0] * r, hy + n[1] * r, JP_ARM_CENTER_Z), n, light, rhd)
+    _jp_head((hx + n[0] * r, hy + n[1] * r, JP_ARM_CENTER_Z), n, light, rhd, lit_r)
     _jp_ped(px, py, d, ped_green)
+    if seam:   # 継ぎ目の帯（柱より少し太い、高さ 1px の暗い帯）
+        seam_mat = material("tl_seam", r3._lin(SEAM_RGB), 0.5)
+        for zpx in seam:
+            mesh_object("tl_seam", *box(px, py, zpx * PX, POLE_W + SEAM_GROW, POLE_W + SEAM_GROW, PX), seam_mat)
+    if ctrl_box:   # 制御箱（柱の、腕の張り出す向きと反対の側の面に接する）
+        o = POLE_W / 2 + CTRL_BOX_T / 2
+        bc = (px - d[0] * o, py - d[1] * o, CTRL_BOX_Z0 + CTRL_BOX_H / 2)
+        mesh_object("tl_ctrl_box", *_aabb(bc, (-d[0], -d[1]), CTRL_BOX_W, CTRL_BOX_T, CTRL_BOX_H), material("tl_ctrl_box", r3._lin(CTRL_BOX_RGB), 0.6))
 
 
-def trafficlight_sheet(sheet, work, rhd=False):
-    """信号機のシート（5 行 × 8 列。アイコン・カーソルのセルは空け、AMI の blender/icons.py が書く）。work は描いたセルを置くディレクトリ。rhd は右側通行用（#890）"""
+def trafficlight_sheet(sheet, work, rhd=False, seam=(), lit_r=None, ctrl_box=False):
+    """信号機のシート（5 行 × 8 列。アイコン・カーソルのセルは空け、AMI の blender/icons.py が書く）。work は描いたセルを置くディレクトリ。rhd は右側通行用（#890）。
+    seam・lit_r・ctrl_box は足し物（module の docstring。既定は足さない）"""
     set_anchor(ROAD_CY)
     base = os.path.basename(sheet)[:-4]
     cells = {}
@@ -179,7 +206,7 @@ def trafficlight_sheet(sheet, work, rhd=False):
             for arm, corner, final in _jp_poles(k, rhd):
                 axis = ARMS[arm][1]
                 cross = GROUP_LIGHT[g]["EW" if axis == "NS" else "NS"]
-                _jp_pole(corner, final, arm, GROUP_LIGHT[g][axis], cross == "G", rhd)
+                _jp_pole(corner, final, arm, GROUP_LIGHT[g][axis], cross == "G", rhd, seam, lit_r, ctrl_box)
             cells[(g, k)] = r3._render_ss(f"{base}_g{g}_{k}", work)
     r3._clear()
     empty = np.zeros((CELL, CELL, 4), np.uint8)
