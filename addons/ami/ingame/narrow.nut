@@ -3,7 +3,7 @@
 //   輪（角 4 つ。北の辺に車庫の口の T字と、輪を横切る十字）・斜め・行き止まり・坂（1 段の丘を東西に越える）
 //   60 だけ: トンネル（東西。丘の両側に地上の版をつなぐ）
 //   比べ（y +10〜12）: 30・60・在来線を平行に並べる（撮る所は sample_spots.sh の NARROW_SPOTS の compare。ZOOM=1 で寄せる）
-// 車両は、輪の車庫（60 の輪）から、狭軌の車両（1 両で走れる物）を回す。無ければ返り値に「no narrowgauge vehicle」と出す。
+// 車両は、両方の輪（30・60）の車庫から、1 両ずつ、狭軌の車両（1 両で走れる物）を回す。無ければ返り値に「no narrowgauge vehicle」と出す。
 // 降雪側（x=512〜。flat_1024_left_3 の高さ 8 の台地）に敷くときは narrow.sh・sample_parallel.sh が OX に 512 を足す。
 // 返り値: 先頭が ok（全部できた）か check（失敗した所の行が続く）。その後ろに車両の名前（[v] の行）か「no narrowgauge vehicle」
 local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）

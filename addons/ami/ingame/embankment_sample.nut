@@ -14,6 +14,8 @@
 //   E 斜め: (68,1) から南西への階段の front と、その北西 (67,0) からの階段の back（北東-南西。曲がりと同じ形で、法枠だけ帯に平行・垂直の専用のセル。#801・#852）
 //   Y 角を四角錐にした版 ami_embankment_*_pyramid（#853）: M と同じ台の輪 (26,41)-(30,45)・P と同じ窪みの輪 (34,41)-(38,45) を、pyramid の版で敷く（Y1・Y2。通常の物の M・P と並べて比べる）
 //   X 橋脚と同じタイル: 東西の橋脚 ami_pier_rail (34,9)-(40,9) を、南北の front (37,7)-(37,11) が横切る
+//   C 閉じた斜め用の版 ami_embankment_*_closed（#800）: 曲がり 2 本が 1 タイルを分け合う形を、中心 (72 + 10 * k, 9 + 8 * o)（k: 0 front/front・1 back/back・2・3 は front と back、o: 向き 2 通り）に敷く
+//   N C と同じ形を通常の front・back で敷いた比べ（中心 (72 + 10 * k, 25 + 8 * o)）
 local FRONT = "ami_embankment_front";
 local BACK = "ami_embankment_back";
 local RAIL_ELEV = "ami_rail_ballast_elev_single";
