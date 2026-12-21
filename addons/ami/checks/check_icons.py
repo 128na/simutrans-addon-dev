@@ -1,4 +1,4 @@
-"""アイコン・カーソルの参照先の検査（#97）。check.sh が呼ぶ。Python の標準ライブラリだけで動く（CI に numpy・Blender は無い）。
+"""アイコン・カーソルの参照先の検査（#97）。check.sh が呼ぶ。Python の標準ライブラリだけで動く（numpy・Blender は使わない）。
 
     python -X utf8 checks/check_icons.py [src のディレクトリ] [--shard i/n] [--only 名前…] [--cross]
     python -X utf8 checks/check_icons.py [src のディレクトリ] --fresh シート…   # icons.py を流した後かだけを見る（#951）
@@ -47,7 +47,7 @@ from catalog import SIDEWALK_TREES, catenary_track  # noqa: E402  catenary_track
 
 ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab も icon_width = 32）
 
-# cursor= の offset が絵の offset と違ってよい物（名前 → 理由）。今は無い（#287）。足すときは理由を書く
+# cursor= の offset が絵の offset と違ってよい物（名前 → 理由）。盛土（#565・#800・#853）だけ。足すときは理由を書く（#287）
 CURSOR_OFFSET_ALLOW = {
     # 盛土は高架の way（#565）で、絵は地面の 2 段上のタイルに載る分、offset の y を 32 * SCALE 下げて地面に合わせている（ami_dat.py の EMBANKMENT_OFFSET）。
     # カーソルは地面の位置に出ると見て通常の offset のまま。ゲームでの見え方はユーザーが確かめる（#565）
@@ -85,7 +85,7 @@ BG_BORROW = {
                              "ami_wall_sidewalk_front_pole", "ami_sidewalk_hedge_back", "ami_sidewalk_hedge_front")},  # 同上（電柱と柵つきの電柱。#120）
     **{_n: "road" for _n in SIDEWALK_TREES},  # 同上（歩道の街路樹。#825）
 }
-HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316。
+HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316、リニア 349。
 # 組は dat の waytype なので、道路と高速道路（どちらも road）は比べない
 SATURATION_MIN = 60  # 色相を見る画素の、RGB の最大と最小の差の下限（文字の白・影・絵の灰色を除く）
 

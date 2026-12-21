@@ -3,7 +3,7 @@
 使い方: <squirrel を出すコマンド> | python -X utf8 ingame/mcp_run.py --port N [--timeout 秒] [mcp_client.py のほかの引数]
 squirrel をコマンドラインの引数で渡すと、Windows の長さの上限（32,767 文字）で `Argument list too long` になる（beta_check.sh は
 敷く物の一覧が物の増加で 29,000 文字を超えた）。この道具は squirrel を引数に載せず、同じ行程の中で mcp_client.py を呼ぶので、長さの上限が無い。
-mcp_client.py の場所は環境変数 MCP_CLIENT（nut_lib.sh・mcp_client.sh と同じ）。出力は mcp_client.py と同じ。
+mcp_client.py の場所は環境変数 MCP_CLIENT（game_lib.sh・mcp_client.sh と同じ）。出力は mcp_client.py と同じ。
 squirrel が空、mcp_client.py の場所が分からない、mcp_client.py が例外で落ちた、時間内に返事が無く何も出なかった（mcp_client.py は返事が無いと
 何も出さずに 0 で終わる）ときは、理由を標準エラーに出して 0 でない終了コードで終わる。標準入力は UTF-8 で読む。
 """

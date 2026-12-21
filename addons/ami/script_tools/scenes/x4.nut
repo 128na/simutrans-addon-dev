@@ -1,4 +1,4 @@
-// 4 車線どうしの十字（ami_opt.scramble が true ならスクランブル）。手本は ingame/marking_sample.nut の x4()。クリックしたタイルが中心 2×2 の北のタイル
+// 4 車線どうしの十字（ami_opt.scramble が true ならスクランブル）。手本は ingame/marking_sample.nut の x4()。クリックしたタイルが中心 2×2 の北西のタイル
 function ami_scene(pos, keys) {
   ami_begin(pos, 0, 8, 8);
   local L4 = "ami_mark_lane4", JI = "ami_mark_junction4_in", JO = "ami_mark_junction4_out", JC = "ami_mark_junction4_c";
