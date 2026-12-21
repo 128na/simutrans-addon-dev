@@ -115,31 +115,9 @@ function ami_exec() {
   if (n == 0) return null;
   return "置けなかった部品が " + n + " 個ある（置けた分は残っている）:" + fail;
 }
-// 進み具合を、ゲーム画面の下のニュースの帯（ティッカー）に出す（#1084）。本体は 1 回のゲームの進みに 10000 命令までしか流さないので、調べる間は画面に何も変わらない。
-// ami_say: 1 行出す（クリックしたタイルが付き、押すとそこへ飛ぶ）。ami_busy: 最初のクリックの処理（1 回分）に収まらず、次のゲームの進みへ持ち越したときに、1 回だけ「調べています」を出す
-// （ゲームの時刻 ticks が、クリックの処理の始めから進んだかで分かる。すぐ終わる形には、何も出さない）
-ami_cp <- null;
-ami_t0 <- 0;
-ami_said <- false;
-ami_kind <- "路面表示";   // 置いた形の呼び名（完了の 1 行に使う）
-function ami_say(text) {
-  if (ami_cp == null) return;
-  try { gui.add_message_at(ami_pl, text, coord(ami_cp.x, ami_cp.y)); } catch (e) {}   // 表示の失敗で、置く処理を止めない
-}
-function ami_busy() {
-  if (ami_said || ami_cp == null || world.get_time().ticks == ami_t0) return;
-  ami_said = true;
-  ami_say("AMI: 道路の形を調べています…");
-}
 function work(pl, pos, keys) {
   ami_pl = pl;
-  ami_cp = pos;
-  ami_t0 = world.get_time().ticks;
-  ami_said = false;
-  ami_kind = "路面表示";
   local e = ami_scene(pos, keys);
   if (e != null || ("direct" in ami_opt)) return e;
-  e = ami_exec();
-  if (e == null) ami_say("AMI: " + ami_kind + "を置きました");
-  return e;
+  return ami_exec();
 }

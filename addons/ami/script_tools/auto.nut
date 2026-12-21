@@ -386,7 +386,6 @@ function ami_dm(by, list) {
     if (k < list[0] || k > list[2]) return "帯の外に道路がある（" + p[0] + "," + p[1] + "）";
   }
   local keys = {e = 0, w = 1, s = 2, n = 3}[head];
-  ami_kind = "高速道路の分岐・合流の路面表示";
   return ami_apply(diverge ? "diverge" : "merge", keys, by == 0 ? f0 : l0, by == 0 ? l0 : f0);
 }
 // 高速道路の分岐・合流の形を、クリックの近く（ami_DMNEAR タイル以内）だけで探す（#1044）。本線の両端・枝の先に何がつながっていてもよい。
@@ -545,7 +544,6 @@ function ami_scene(pos, keys) {
     if (!found) { ami_elev = false; ami_z = pos.z; return "クリックしたマスに道路が無い（道路の上をクリックする）"; }
   }
   ami_scan(px, py);
-  ami_busy();
   local shift = (keys & 1) != 0;
   // ラウンドアバウト: 周りの 8 タイルが道路で、自分は道路でないタイル（クリックの近くだけ）
   local hole = null, holes = 0;
@@ -578,7 +576,6 @@ function ami_scene(pos, keys) {
   // 輪・交差点・高速道路の分岐と合流は、クリックに近い位置から順に探す（ami_search。いちばん近い形が決まったら、それより遠い位置は調べない。#1084）
   local sr = ami_search(px, py, holes == 1 ? ami_cheb(px, py, hole[0] - 1, hole[1] - 1, 3, 3) : 99999, true);
   local c = sr[0], dm = sr[1];
-  ami_busy();
   local cands = [];   // [距離, 種類, 座標の文]
   if (holes == 1) cands.append([ami_cheb(px, py, hole[0] - 1, hole[1] - 1, 3, 3), "輪", "輪の穴 " + hole[0] + "," + hole[1]]);
   if (typeof c == "string") cands.append([ami_fd, "交差点", "交差点"]);
@@ -595,20 +592,17 @@ function ami_scene(pos, keys) {
     if (w == "交差点") {
       if (typeof c == "string") return c;
       if (ami_elev) return "高架の交差点・T 字路の路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
-      ami_kind = "交差点・T 字路の路面表示";
       return ami_cross(c, shift);
     }
     if (w == "輪") {
       if (ami_elev) return "高架のラウンドアバウトの路面表示の絵は無い（置けるのは高速道路の分岐・合流だけ）";
-      ami_kind = "ラウンドアバウトの路面表示";
       ami_bare[ami_k(hole[0], hole[1])] <- 1;   // 輪の中心には道路が無い
       // 腕（東・西・北・南。辺の中央の外の 1 タイルが道路か）。無い辺は表示も外へ引かない（#918。腕 0〜4 本）
       ami_ra_arms = [ami_has(hole[0] + 2, hole[1]), ami_has(hole[0] - 2, hole[1]), ami_has(hole[0], hole[1] - 2), ami_has(hole[0], hole[1] + 2)];
       return ami_apply("ra", 0, hole[0], hole[1]);
     }
     if (typeof dm == "string") return "高速道路の分岐・合流の形が、同じ近さで 2 つ見つかり、決められない。置きたい方の本線の表示を置く所に近い所をクリックする";
-    ami_kind = "高速道路の分岐・合流の路面表示";
-    return ami_apply(dm[1], dm[2], dm[3], dm[4]);
+      return ami_apply(dm[1], dm[2], dm[3], dm[4]);
   }
   local H = ami_bands(0), V = ami_bands(1);
   if (H.len() == 3 && V.len() == 0) return ami_dm(0, H);
