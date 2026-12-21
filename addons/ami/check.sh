@@ -29,10 +29,40 @@ if [ "${AMI_SRC_LOCK:-}" != "$lock" ]; then
   exec "$PY" -X utf8 "$AMI/blender/src_lock.py" run check.sh -- "$BASH" "${BASH_SOURCE[0]}" "$@"  # bash の名前で呼ぶと、Windows では PATH の WSL の bash を拾う
 fi
 
+CUR_STEP=""   # いま流している検査の見出し。落ちたときに on_exit が名前を出す（#1062）
 step() {
   [ -n "${GITHUB_ACTIONS:-}" ] && echo "::endgroup::"
+  CUR_STEP="$1"
   echo "${GITHUB_ACTIONS:+::group::}== $1"
 }
+
+# 検査の自己テスト（--self-test）は、わざと壊した入力で ERROR などの行を出す。通ったときは出力を捨てて 1 行にし、本物の失敗の行と紛れないようにする。
+# 落ちたときだけ、出力を全部出して止める（#1062）
+selftest() {  # <自己テストのコマンド>…
+  local out rc=0 a label=""
+  out=$("$@" 2>&1) || rc=$?
+  for a in "$@"; do case "$a" in *.py|*.sh) label="$(basename "$a")"; break ;; esac; done
+  if [ "$rc" = 0 ]; then
+    echo "  自己テスト ok（$label）"
+  else
+    printf '%s\n' "$out"
+    echo "${GITHUB_ACTIONS:+::error::}自己テストが失敗した（$label。終了コード $rc）"
+    return "$rc"
+  fi
+}
+
+# どこで抜けても（落ちたときも）、後ろで裏に流した lint の結果を出し、0 でなければ落ちた検査の名前を最後の行に出す（#1062）。
+# 先に出す lint の結果が CUR_STEP を書き換えるので、落ちた検査の名前は先に控える
+on_exit() {
+  local rc=$? failed="$CUR_STEP"
+  trap - EXIT
+  if declare -F lint_report > /dev/null; then lint_report || true; fi
+  if [ "$rc" != 0 ] && [ -n "$failed" ]; then
+    echo "${GITHUB_ACTIONS:+::error::}== 落ちた検査: $failed（終了コード $rc）"
+  fi
+  return "$rc"
+}
+trap on_exit EXIT
 
 # 手元で描いて残った、追跡していない src256/ の絵は、後の 256 の検査・dat_linter・組みが読む。古い絵で落ちたと分かるように、始めに知らせる
 # （消さない・止めない。#385・#952）。CHECK_256_FULL=1 は全部描いた手元なので出さない
@@ -52,7 +82,7 @@ fi
 (cd "$ROOT" && "${ruff[@]}" check addons/ami tools)
 
 step "catalog の名前の導き方と、ami_dat の dat の名前の一意性・値（tests/。unittest。Blender なし。#628）"
-"$PY" -X utf8 -m unittest discover -s "$AMI/tests" -p "test_*.py"
+"$PY" -X utf8 -W default -W ignore::ResourceWarning -m unittest discover -s "$AMI/tests" -p "test_*.py"  # 閉じ忘れの警告（ResourceWarning。検査の失敗ではない）は 100 行ほど出て本物の失敗と紛れるので出さない（#1062）
 
 # dat の書き忘れ: ami_dat.py に一時のフォルダへ書かせて、src/（src256/）の dat と比べる（blender/dat_check.py。pack/build.py も使う。#952）。
 # src/ の dat は消さない（以前は消して書き直してから戻していたので、ほかの ami_dat.py・build.py と重なったり途中で止めたりすると dat が消えた。#326）
@@ -107,18 +137,22 @@ lint128 > "$lint_dir/128" 2>&1 & pid128=$!
 lint256 > "$lint_dir/256" 2>&1 & pid256=$!
 lint_report() {  # 2 つの lint を待って出力を出す。どちらかが失敗していれば 1
   [ -n "$lint_dir" ] || return 0
-  local size pid rc=0 one
+  local size pid rc=0 one failed_step=""
   for size in 128 256; do
     pid="pid$size"; one=0
     wait "${!pid}" || one=$?
     step "dat_linter（$size）"
     cat "$lint_dir/$size"
-    [ "$one" = 0 ] || { echo "${GITHUB_ACTIONS:+::error::}dat_linter（$size の dat）が失敗した（終了コード $one）"; rc=1; }
+    if [ "$one" != 0 ]; then
+      echo "${GITHUB_ACTIONS:+::error::}dat_linter（$size の dat）が失敗した（終了コード $one）"
+      rc=1; failed_step="$CUR_STEP"
+    fi
   done
   rm -rf "$lint_dir"; lint_dir=
+  [ -z "$failed_step" ] || CUR_STEP="$failed_step"  # 後の最後の行に、失敗した側の名前を残す（#1062）
   return $rc
 }
-trap 'lint_report || true' EXIT  # 後の組みなどで落ちて抜けるときも、lint の結果は出す
+# 後の組みなどで落ちて抜けるときも、lint の結果は on_exit が出す
 
 step "256 の dat の名前が pak128 と同じか、組まない物の表が実在するか（check_scaled.py。256 の PNG が無い CI でも見る。#261・#301）"
 "$PY" -X utf8 "$AMI/checks/check_scaled.py"
@@ -130,10 +164,10 @@ step "路面軌道の版が、256 でつながる奥の辺の上の帯も塗る�
 "$PY" -X utf8 "$AMI/checks/check_tram_band.py"
 
 step "PNG の読み（Pillow と純 Python）の画素が一致するか（blender/check_lib.py --self-test。#744）"
-"$PY" -X utf8 "$AMI/blender/check_lib.py" --self-test
+selftest "$PY" -X utf8 "$AMI/blender/check_lib.py" --self-test
 
 step "アイコン・カーソルの札の中身（色の種類と字）が控え check_icon_cards.txt と同じか（check_icon_cards.py。Blender なし。#767）"
-"$PY" -X utf8 "$AMI/checks/check_icon_cards.py" --self-test
+selftest "$PY" -X utf8 "$AMI/checks/check_icon_cards.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_icon_cards.py"
 
 step "アイコン・カーソルの参照先（セルの重なり・絵の有無・背景色・同じ絵のアイコン・別のシートの絵・カーソルの offset・icons.py が書いた物か（*.icon_cells.txt と比べる。#330）。check_icons.py）"
@@ -141,48 +175,48 @@ step "アイコン・カーソルの参照先（セルの重なり・絵の有�
 "$PY" -X utf8 "$AMI/blender/icons_config.py"  # icons.py をほかのアドオンから使うときの設定の読み（自己テスト。#532）
 
 step "dat が指すセルが空（全部透明）でないか（check_cells.py。意図して空のものは check_cells.allow.txt。#241）"
-"$PY" -X utf8 "$AMI/checks/check_cells.py" --self-test
+selftest "$PY" -X utf8 "$AMI/checks/check_cells.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_cells.py"
 
 step "踏切のシートが今の道路のシートから描かれているか（check_crossing.py）"
 "$PY" -X utf8 "$AMI/checks/check_crossing.py"
 
 step "踏切の見本の並び（組の数 N・START・SP・VX・VY・ORIGINS）が nut・列車の nut・撮影の sh・撮影場所でそろっているか（check_crossing_sample.py。#492）"
-"$PY" -X utf8 "$AMI/checks/check_crossing_sample.py" --self-test
+selftest "$PY" -X utf8 "$AMI/checks/check_crossing_sample.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_crossing_sample.py"
 
 step "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収まるか。check_depot.py）"
 "$PY" -X utf8 "$AMI/checks/check_depot.py"
 
 step "物の一覧が全部の dat から作れるか、種類別の pak で全部を覆うか（lineup.py --check）"
-"$PY" -X utf8 "$AMI/pack/lineup.py" --self-test
+selftest "$PY" -X utf8 "$AMI/pack/lineup.py" --self-test
 "$PY" -X utf8 "$AMI/pack/lineup.py" --check
 
 step "配る物の全部がカタログの棚にあるか（ingame/catalog.py --coverage。#398）"
-"$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
+selftest "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
 "$PY" -X utf8 "$AMI/ingame/catalog.py" --coverage
 
 step "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか・盛土のアイコンの字が控えと合うか（release.py --check。#345・#422・#1047）"
-"$PY" -X utf8 "$AMI/pack/release.py" --self-test
+selftest "$PY" -X utf8 "$AMI/pack/release.py" --self-test
 "$PY" -X utf8 "$AMI/pack/release.py" --check
 
 step "名前の訳（ja・en）と dat の name= がそろっているか（check_texts.py。#396）"
-"$PY" -X utf8 "$AMI/checks/check_texts.py" --self-test
+selftest "$PY" -X utf8 "$AMI/checks/check_texts.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_texts.py"
 
 step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方と表が dat の物の種類にそろっているか、踏切を敷けるか（check_beta.py。#408・#777）"
-"$PY" -X utf8 "$AMI/checks/check_beta.py" --self-test
+selftest "$PY" -X utf8 "$AMI/checks/check_beta.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_beta.py"
 
 step "shoot.py が見本の check の失敗・ポートの空き・絵の古さを読めるか（shoot.py --self-test。#487・#606・#588）"
-"$PY" -X utf8 "$AMI/ingame/shoot.py" --self-test
+selftest "$PY" -X utf8 "$AMI/ingame/shoot.py" --self-test
 
 step "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）"
-"$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test
-"$PY" -X utf8 "$ROOT/tools/blender/screen_cells.py" --self-test
+selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test
+selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_cells.py" --self-test
 
 step "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）"
-"$PY" -X utf8 "$AMI/ingame/vehicle_shot.py" --self-test
+selftest "$PY" -X utf8 "$AMI/ingame/vehicle_shot.py" --self-test
 
 step "原点が 1 つの見本の nut の見分け（ingame/nut_lib.sh の is_single_origin_nut。sample_parallel.sh が降雪側にも敷くか。#615）"
 . "$AMI/ingame/nut_lib.sh"
@@ -289,11 +323,11 @@ step "坑口の奥の絵が全体で、手前の絵がその一部か（check_tu
 "$PY" -X utf8 "$AMI/checks/check_tunnel.py"
 
 step "雪の基盤の版の下の端に路面の板の切り口が出ていないか（暗い列が通常の版より多くないか。check_snow_edge.py。#360・#366）"
-"$PY" -X utf8 "$AMI/checks/check_snow_edge.py" --self-test
+selftest "$PY" -X utf8 "$AMI/checks/check_snow_edge.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
 
 step "道路のカーブと隣の直線をつないだとき、タイルの辺に地面が透けないか（check_curve_join.py。#378）"
-"$PY" -X utf8 "$AMI/checks/check_curve_join.py" --self-test
+selftest "$PY" -X utf8 "$AMI/checks/check_curve_join.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
 
 # 256 のシート（src256/。SHEET_PAK_SIZE=256。#261）。256 の PNG は dat と生活道路だけをコミットする（全部は大きすぎる）ので、CI は絵のある物だけを見る
@@ -320,7 +354,7 @@ fi
 unset SHEET_PAK_SIZE
 
 step "dat の静かな誤り（行末の # 注記・数値でない値・行頭の空白・知らない obj・way の絵の綴りと坂。dat_lint_extra.py）"
-"$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" --self-test
+selftest "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" --self-test
 "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" "$AMI/src"
 "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" "$AMI/src256"  # 256 の dat（#266）
 
@@ -369,7 +403,7 @@ else
     "${pl[@]}" "${kinds[@]}"
     "${pl[@]}" "$AMI/dist/ami.pak"
     # 壊した pak（空・ROOT の大きさ・参照切れ・名前の重複・登録されない物・半分で切れた pak・余る物）で失敗することの確かめ（XREF を持つ種類別の pak から作る）
-    "${pl[@]}" --self-test "$AMI/dist/ami_monorail.pak"
+    selftest "${pl[@]}" --self-test "$AMI/dist/ami_monorail.pak"
   fi
 fi
 
