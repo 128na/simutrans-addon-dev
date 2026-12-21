@@ -520,7 +520,9 @@ EMBANKMENT_OFFSET = f"{-64 * sheet_settings.SCALE},{-32 * sheet_settings.SCALE +
 EMBANKMENT_CURVES = {"[sw]": (2, 0), "[nw]": (2, 1), "[ne]": (2, 2), "[se]": (2, 3)}
 # 斜めの絵（diagonal[...]。#801）: 北西-南東の階段（曲がり sw と ne が交互）は、半タイルの三角を 1 枚の平面で描いた専用のセル（行 2 の列 5・6）で 1 本の斜面の帯にする。
 # 北東-南西の階段（nw・se）も、その鏡の専用のセル（行 2 の列 7・8。#852。以前は曲がりのセルを指していた）。
-# 通常の版だけが持つ（閉じた斜め用の版は持たない。キーを書かないと、雪線をまたぐ季節の切り替えで本体が絵を空にする。weg.cc の check_season は斜めのタイルの絵の有無を確かめない）
+# 閉じた斜め用の版（_closed）も持つ（#1045。キーが無いと北西-南東の斜めに続けたとき曲がりの絵が交互に並んで斜面にならない。雪線をまたぐ季節の切り替えでも、
+# キーを書かないと本体が絵を空にする。weg.cc の check_season は斜めのタイルの絵の有無を確かめない）。北西-南東（sw・ne）は通常の物の斜めのセルを指し、
+# 北東-南西（nw・se）は _closed 自身の曲がりのセルを指す（通常の斜めのセルにすると front が線路を隠す）
 EMBANKMENT_DIAGONALS = {"[sw]": (2, 5), "[nw]": (2, 7), "[ne]": (2, 6), "[se]": (2, 8)}
 
 
@@ -530,12 +532,12 @@ def embankment_dat_text(name, sheet, curve_sheet=None, diagonal=None):
     curve_sheet を渡すと閉じた斜め用の版（#800）: 曲がりのセルだけ curve_sheet（平らな面の無い絵の小さなシート）を指し、
     ほかのセルは sheet（通常の物のシート。別のシートのセルも dat から名前で引ける）を指す。アイコン・カーソルは版自身のシートの
     行 0 の列 0・1（icons.py が書く。通常の物のシートのセルを共有すると、icons.py が通常の物のアイコンを描き替える）。
-    diagonal は斜めの絵（#801・#852）のキーを書くか（既定は curve_sheet が無いときだけ）。角を四角錐にした版（#853）は True で、
-    斜めの絵は通常の物のシートの名前で指す（斜めの階段は通常の物と同じ形）"""
+    diagonal は斜めの絵（#801・#852）のキーを書くか。既定は True で、斜めの絵は通常の物のシートの名前で指す（角を四角錐にした版 #853 も同じ。
+    斜めの階段は通常の物と同じ形）。閉じた斜め用の版（#800）は "closed"（#1045）: sw・ne は通常の斜めのセル、nw・se は curve_sheet の曲がりのセル"""
     v = EMBANKMENT_VALUES
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
-    what = "閉じた斜めの形に敷く用の（曲がりの平らな面を描かない）" if curve_sheet and not diagonal else "角を四角錐にした（曲がりだけ別の形の）" if curve_sheet else ""
-    diagonal = (not curve_sheet) if diagonal is None else diagonal
+    what = "閉じた斜めの形に敷く用の（曲がりの平らな面を描かない）" if diagonal == "closed" else "角を四角錐にした（曲がりだけ別の形の）" if curve_sheet else ""
+    diagonal = True if diagonal is None else diagonal
     out = _head(f"# AMI: {name}（CC BY 4.0）。高架の脇の地面に敷く{what}盛土（法面）の way。シートは blender/render.py が描く", "way", name, v["intro_year"],
                 after=[*_way_values(v), "system_type=1", f"icon=> {curve_sheet or sheet}.0.0", f"cursor={curve_sheet or sheet}.0.1,{OFFSET}"])
     for season in (0, 1):
@@ -544,6 +546,10 @@ def embankment_dat_text(name, sheet, curve_sheet=None, diagonal=None):
                 if not diagonal or idx not in EMBANKMENT_DIAGONALS:
                     continue
                 row, col = EMBANKMENT_DIAGONALS[idx]
+                if diagonal == "closed" and idx in ("[nw]", "[se]"):   # 北東-南西は _closed 自身の曲がりのセル（#1045）
+                    row, col = EMBANKMENT_CURVES[idx]
+                    out.append(f"{key}{idx}[{season}]={curve_sheet}.{row + season * EMBANKMENT_SNOW_ROWS}.{col},{EMBANKMENT_OFFSET}")
+                    continue
             src = sheet
             if key == "image" and idx in EMBANKMENT_CURVES:
                 row, col = EMBANKMENT_CURVES[idx]
@@ -1105,7 +1111,7 @@ def write_all():
     for name in catalog.EMBANKMENTS:
         put(name, embankment_dat_text(name, name))
     for name, base in catalog.EMBANKMENTS_CLOSED.items():
-        put(name, embankment_dat_text(name, base, curve_sheet=name))
+        put(name, embankment_dat_text(name, base, curve_sheet=name, diagonal="closed"))   # 斜めの絵は北西-南東だけ通常の物（#1045）
     for name, base in catalog.EMBANKMENTS_PYRAMID.items():   # 角を四角錐にした版（#853）。斜めの絵は通常の物と同じ
         put(name, embankment_dat_text(name, base, curve_sheet=name, diagonal=True))
     for name, kind in catalog.MARKINGS.items():

@@ -247,7 +247,7 @@ def check_obj(o, side, src, sheets, cache, errors):
 
 
 # 斜めの絵（#801・#852）: diagonal[sw]・[ne] は北西-南東の階段を 1 本の斜面の帯にする半タイルの三角のセル（行 2 の列 5・6。雪は 4 行下）。
-# diagonal[nw]・[se] は北東-南西の階段用に、曲がり nw・se と同じ形で法枠だけ帯に平行・垂直にしたセル（列 7・8）。通常の版だけが持つ
+# diagonal[nw]・[se] は北東-南西の階段用に、曲がり nw・se と同じ形で法枠だけ帯に平行・垂直にしたセル（列 7・8）。通常の版と、閉じた斜め用の版（四角錐の版は通常の物と同じ。sw・ne は通常の斜めのセル、nw・se は版自身の曲がり。#1045）が持つ
 # （キーが無いと、季節の切り替えで本体が斜めのタイルの絵を空にする）
 DIAG_CELLS = {"sw": 5, "nw": 7, "ne": 6, "se": 8}
 
@@ -284,6 +284,11 @@ def check_diagonals(o, side, src, sheets, cache, errors):
             if not got:
                 errors.append(f"{o['name']}: {key} のセルが空（{fmt(want)}）")
                 continue
+            if idx in ("sw", "ne"):   # 斜辺の縁（画面で縦の線）が高架 center の縁（sw は x=63 まで、ne は x=64 から。128px の座標）に届く（#1045。1px 足りないと地面が線に見える）
+                edge = max(x for x, _ in got) if idx == "sw" else min(x for x, _ in got)
+                lo, hi = 64 * SCALE - 1, 64 * SCALE   # sw の最後の画素の添字（128 で 63）、ne の最初の画素の添字（128 で 64）
+                if (idx == "sw" and edge < lo) or (idx == "ne" and edge > hi):
+                    errors.append(f"{o['name']}: {key} の斜辺の縁が x={edge}（{f'{lo} 以上' if idx == 'sw' else f'{hi} 以下'}のはず。高架 center との境に地面が見える。#1045）")
             if not color_ok(mean, season):
                 what = "コンクリート（灰色）" if season == 0 else "雪"
                 errors.append(f"{o['name']}: {key} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
@@ -308,7 +313,7 @@ VARIANT_SUFFIXES = (CLOSED_SUFFIX, PYRAMID_SUFFIX)
 def check_closed(closed, normal, side, suffix=CLOSED_SUFFIX):
     """閉じた斜め用の版（#800）と角を四角錐にした版（#853）の dat を、通常の物と比べる。曲がり（image[sw] などの 4 キー）は版の小さなシートの
     同じ行・列を指し、ほかのキー（アイコン・カーソルは版自身のシートなので除く）は通常の物と一字一句同じ。曲がりの絵そのもの
-    （平らな面を作らない・四角錐）の形は、ここでは見ない。斜めの絵（diagonal[…]）は、閉じた斜め用の版は持たず、四角錐の版は通常の物と同じものを持つ"""
+    （平らな面を作らない・四角錐）の形は、ここでは見ない。斜めの絵（diagonal[…]）は、四角錐の版は通常の物と同じものを持ち、閉じた斜め用の版は sw・ne が通常の物と同じ、nw・se が版自身の曲がりと同じ（#1045）"""
     errors = []
     ck, nk = closed["keys"], normal["keys"]
     own = f"ami_embankment_{side}{suffix}"
@@ -316,9 +321,11 @@ def check_closed(closed, normal, side, suffix=CLOSED_SUFFIX):
     for key in sorted(set(nk) | set(ck)):
         if key in ("name", "icon", "cursor"):   # 版は自分のシートのアイコン・カーソルを持つ
             continue
-        if key.startswith("diagonal[") and suffix == CLOSED_SUFFIX:   # 斜めの絵（#801）は通常の物だけが持つ。版が持つと、閉じた斜めの中心が曲がりの絵でなくなる
-            if key in ck:
-                errors.append(f"{own}: {key} がある（閉じた斜め用の版は斜めの絵を持たない。#801）")
+        if key.startswith("diagonal[") and suffix == CLOSED_SUFFIX:   # 斜めの絵（#1045）: sw・ne は通常の物の斜めのセル、nw・se は版自身の曲がりのセル
+            idx = key[len("diagonal"):key.index("]") + 1]
+            want = ck.get("image" + idx + key[key.index("]") + 1:]) if idx in ("[nw]", "[se]") else nk.get(key)
+            if not nk.get(key) or ck.get(key) != want:
+                errors.append(f"{own}: {key} が {ck.get(key)}（{'版自身の曲がりのセルと同じ' if idx in ('[nw]', '[se]') else '通常の物と同じ'}はず: {want}。#1045）")
             continue
         if key in curves:
             want = nk.get(key, "").replace(f"ami_embankment_{side}.", f"{own}.", 1)
