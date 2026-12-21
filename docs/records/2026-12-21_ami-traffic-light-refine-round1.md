@@ -211,3 +211,80 @@ python -X utf8 blender/refine/combine.py traffic_light
 ## 選んだ組
 
 （ユーザーの選びを待つ。選ぶ画面は `addons/ami/work/rounds/traffic_light/pick/pick.html`。git 管理外）
+
+## 選んだ組（2026-12-21、追記）
+
+ユーザーが選んだ組: `pole=a,hood=0,lens=0,plate=0,ped=0,dirt=a,glow=a,box=a`（柱の継ぎ目 a・汚れ a・点灯の輝き a・制御箱 a。庇・レンズ・背板の縁・歩行者用は変えない）。
+ためた判断へのユーザーの決定: 点いた灯と消えた灯の大きさの違い（ためた判断 1）は a のまま。輪（2）と歩行者用（3）の直しは試さない。制御箱の向き（5）は今のまま（腕と反対の側）。背板の縁（plate）は入れない。次のラウンドは回さない。
+
+### 描いた物と時間
+
+- `python -X utf8 blender/refine/combine.py traffic_light "pole=a,hood=0,lens=0,plate=0,ped=0,dirt=a,glow=a,box=a"`（`addons/ami/` で）。2 物（`ami_sign_traffic_light`・`ami_sign_traffic_light_rhd`）を 1 版。描画 84 秒、pak まで 89 秒（16 時台。枠 16 が埋まっていた時間を含む）。出力は `work/rounds/traffic_light/round1/src/` と `work/rounds/ami_traffic_light_round1.pak`（物の名前は `ami_sign_traffic_light_round1`・`ami_sign_traffic_light_rhd_round1`）
+- `combine.py` は「単独の版が描かれていない」と言って `compare_<観点>.png` の単独の欄を空けた。案を描いた後に `round_traffic_light.py` の `recommend`・`why` と `DROPPED` を書き足した（851a47f9）ので、コードの控えが変わったため（`apply` は変わっていない）。単独の版は下のとおり `round1_<観点>_<案>/src/` の物と画素で直に比べた
+- 256 は描いていない
+- ゲームの撮影: 起動・敷く・16 組を撮る・閉じるの 1 回が約 4〜6 分。左右 × 昼夜の 4 回（2 台ずつ並べて流した）
+
+### 単独の案との画素の一致（観点どうしの干渉）
+
+土台（`src/`）・組んだ版・単独の 4 版（`round1_pole_a`・`dirt_a`・`glow_a`・`box_a`）を RGBA の画素で比べた（アイコン・カーソルのセル (4,0)・(4,1) を除く）。
+
+| | 左側通行用 | 右側通行用 |
+|---|---|---|
+| 組と土台の差の画素 | 2348 | 2337 |
+| どの案も変えない所で、組が土台と違う画素 | 0 | 0 |
+| 継ぎ目 a だけが変えた画素で、組が単独と違う画素 | 0 / 864 | 0 / 864 |
+| 輝き a だけが変えた画素で、組が単独と違う画素 | 0 / 204 | 0 / 201 |
+| 汚れ a だけが変えた画素で、組が単独と違う画素 | 16 / 384 | 4 / 404 |
+| 箱 a だけが変えた画素で、組が単独と違う画素 | 36 / 572 | 36 / 564 |
+| 汚れ a と箱 a の両方が変えた画素 | 324 | 304 |
+
+- 継ぎ目と輝きは、ほかの観点と干渉しない（単独の版と画素まで同じ）
+- 干渉は汚れ a × 箱 a の足元だけ（32 セルすべて、1 セル 2〜19 画素）。汚れの帯は柱より 0.02 太い箱なので、柱の面に接して置いた制御箱の中へ 0.01 食い込み、箱の柱の側の列の下 3〜4px が汚れの色（例 (82,84,81)）になる。箱の下が汚れて見える形で、すき間・はみ出しではない。最近傍 8 倍: [combined-foot-x8-lhd.png](../../addons/ami/docs/refine/traffic-light-round1/combined-foot-x8-lhd.png)・[combined-foot-x8-rhd.png](../../addons/ami/docs/refine/traffic-light-round1/combined-foot-x8-rhd.png)（番号 0〜3、組 0。列は土台・汚れ a 単独・箱 a 単独・組んだ版）
+- 組 0〜3 × 番号 0〜7 の全セルを 3 倍で土台と並べて見た（画像は記録に付けていない）。左側通行用と右側通行用で、継ぎ目の高さ・汚れの帯・箱の向き（腕と反対の側）・点いた灯の大きさはそろっている。奥の柱の箱は、ラウンドの時の見立てのとおり柱の陰で半分隠れる
+
+### 評価（前 = 今の本番の絵）
+
+| 観点 | 前と比べて | 理由 |
+|---|---|---|
+| ① 欠陥 | 同じ | 新しい欠け・はみ出し・すき間は無い（セルの 8 倍とゲームの 4 倍で見た）。干渉は汚れと箱の足元の 300 画素ほどで、箱の下が汚れて見えるだけ。坂で柱が浮く所（前から。`v1-known-limitations.md`）は、浮いた柱の下端に濃い帯と箱が付くので、浮きが前より目に付く（下の「ゲーム」） |
+| ② 写実 | 良くなった | 意味の木の部品のうち、柱の継ぎ目・根元の汚れ・制御箱を描き足し、点いた灯を少し大きくした。庇・レンズ・背板の縁・歩行者用は省いたまま |
+| ③ くどさ | 少し悪くなった | 路面の上の柱は等倍でほとんど変わらない。草と雪の上の柱は、足元に濃い帯と灰の箱が重なって 3×4px ほどの塊に見える（雪の上がいちばん目立つ。昼の雪の十字・丁字で、奥の柱の根元が黒い点になる）。継ぎ目の 2 つの点は等倍で柱の節に読め、くどくはない。物差し（`busy_measure.py`）は信号機に無いので流していない |
+| ④ そろい | 同じ | 左右・番号 0〜7・組 0〜3 で同じ描き方。点いた灯（1.8px）と消えた灯（1.5px）の大きさの違いは選んだとおり残る。奥の柱の箱が半分隠れるのも選んだとおり |
+
+足元のくどさ: 塊に見えるのは草と雪の上の柱だけで、路面の上では路面に溶ける。止めるほどの欠陥ではないと見る（推測。判断はユーザー）。
+
+### ゲームで撮った所
+
+環境: `addon_check` の v64 の exe を `ingame/game.sh` の写し（`work/game/<ポート>/`）で起動。左側通行は `flat_1024_left_3.sve`、右側通行は、その写しの `drive_on_left` の 1 バイト（展開後の 1038 バイト目。0 から数えて）を `'1'` → `'0'` にした保存データを、作業用の偽の GAME_DIR（scratchpad。中身は `addon_check` へのジャンクション、`save/` だけ実物）に置いて読んだ（ゲームで `settings.get_drive_on_left()` が `false`）。今の pak（`dist/ami.pak`）に、組んだ版の pak（`work/rounds/ami_traffic_light_round1.pak`）を `EXTRA_PAKS` で足し、同じ地図に今の物（原点の y）と組んだ版（y + 40）を同じ形で敷いた。見本は `ingame/traffic_light_sample.nut`・`traffic_light_drive.nut`・`traffic_light_slope_sample.nut` の物の名前と原点だけを変えた写し。撮るのは `ingame/state_shot.py`（今と組んだ版の 1 組を同じ信号の状態の中で撮る）。ポート 47306・47307、昼と夜（`DAYNIGHT_LEVEL=4`）で 4 回起動し、どれも閉じて写しを消した。`addon_check` には書いていない。等倍は `gui.set_zoom(3)`。
+
+| 画像 | 見せる物 |
+|---|---|
+| [ingame-day-lhd.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-day-lhd.png) | 左側通行・昼・等倍: 温暖の十字・丁字・直線・角、雪の十字・丁字（左 今 / 右 組んだ版） |
+| [ingame-day-lhd-x4.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-day-lhd-x4.png) | 同じ、十字の温暖と雪を 4 倍 |
+| [ingame-day-rhd.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-day-rhd.png)・[ingame-day-rhd-x4.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-day-rhd-x4.png) | 右側通行（右側通行用）の同じ場面 |
+| [ingame-night-lhd.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-night-lhd.png)・[ingame-night-lhd-x4.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-night-lhd-x4.png) | 左側通行・夜 |
+| [ingame-night-rhd.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-night-rhd.png)・[ingame-night-rhd-x4.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-night-rhd-x4.png) | 右側通行・夜 |
+| [ingame-drive.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-drive.png)・[ingame-drive-x4.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-drive-x4.png) | バスが往復する十字（左側通行・右側通行）。バスの位置は今と組んだ版で違う（別の十字の別の車） |
+| [ingame-slope.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-slope.png)・[ingame-slope-x4.png](../../addons/ami/docs/refine/traffic-light-round1/ingame-slope-x4.png) | 左側通行・昼: 1 段・2 段の丘の坂、東西・南北の橋（4 倍は 1 段の丘） |
+| [combined-cross-x4.png](../../addons/ami/docs/refine/traffic-light-round1/combined-cross-x4.png) | ゲームではなくシートのセルを重ねた十字路（4 倍。左右 × 昼夜） |
+
+ゲームで見て分かったこと:
+
+- 車との重なり: バスが柱の前と奥を通る所で、組んだ版も今と同じ描く順（柱と箱が前の絵の物はバスの上、奥の物はバスの下）。撮った 8 組（左右 × 2 つの信号の状態 × 2 回）で、箱がバスの上に浮く・切れる所は無かった
+- 夜: 点いた灯の画素は今と同じ値（赤 (248,32,24)・黄 (248,252,80)・緑 (0,220,0)）で、昼と夜で同じ。光る色は崩れていない。十字の 1 画面の光る画素は、今 30 → 組んだ版 32（赤か緑が +2。黄の 1 枚は 28 → 31・28 → 32）。夜は柱・箱・汚れが暗くなり、足元の変化はほとんど見えない（雪の上だけ黒い点）
+- 雪: 雪の地面の上の柱は、根元の汚れの帯と箱が白い地面の上で黒い点（3×4px ほど）に見える。温暖の草の上より目立つ
+- 坂: 前からの浮き沈み（2 本の柱の一方が坂の段ぶん浮き、もう一方が沈む。#891）はそのまま。浮いた柱の下端に濃い帯と箱が付き、宙に箱が浮いて見えるので、浮きが前より目に付く。沈んだ柱は箱が路面に切られて見えない。橋の中ほどは今と同じく路面の縁に立つ
+- 右側通行: 右側通行用の組んだ版も、腕は道路の内側、箱は腕と反対の側で、左側通行用と同じに見える
+
+### 直した欠点・直せなかった欠点
+
+- 撮った画像で直したのは、4 倍の切り抜きで手前の柱の根元が切れていた所（切り抜く範囲を下へ広げて作り直した）と、等倍の並べのラベルが画像の幅で切れていた所（折り返した）。絵そのものは直していない（組は変えない）
+- 直していない: 汚れと箱の干渉（箱の下が汚れの色）、雪の上の足元の黒い点、坂で浮いた柱の下の箱。どれも選んだ組の形から出る物で、直すには汚れの帯の太さ・箱の置き方を変える（組を変える）ことになるため。本番に入れる前にユーザーが決める
+
+### 確かめていないこと
+
+- 256 の絵（描いていない）
+- 組んだ版で車が信号で止まる動き（dat は変えていないので前と同じ見込み。`traffic_light_drive.py` は流していない）
+- くどさの物差し（`busy_measure.py`。信号機には物差しが無い）と `sheet_audit.py`
+- 雪の坂（坂と橋は温暖だけで撮った。右側通行用の坂・橋も撮って、左側通行用と同じく浮いた柱の下に箱が付くのを見たが、画像には入れていない）
+- 番号 1〜3・5・7 のセルは、ゲームでは十字・丁字・直線・角に出る物だけを見た（全セルはシートの 3 倍で見た）
