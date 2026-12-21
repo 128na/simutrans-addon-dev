@@ -156,7 +156,7 @@ def _trim_outside(obs, tile, w):
     return out
 
 
-def _part_objects(part, paths, widths, skin, tile):
+def _part_objects(part, widths, skin, tile):
     """部品の物を作る（作った順に (番号, 物) を返す）。tile は道路の板・白線の部品が受ける RoadTile。"""
     k = widths.get(part.width, 1.0)
     mat = make_material(skin.get(part.name, part.material), part.name)
@@ -193,7 +193,7 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
     obs = []
     for part in parts:
         if tile is not None and part.where in ("tile", "line") and part.group in groups:
-            for i, ob in _part_objects(part, paths, widths, skin, tile):
+            for i, ob in _part_objects(part, widths, skin, tile):
                 obs += _place(ob, part, i, paths, widths, moves)
     swaps_of = [path_opts[i][2] if i in path_opts and len(path_opts[i]) > 2 else {} for i in range(len(paths))]
     for i, path in enumerate(paths):

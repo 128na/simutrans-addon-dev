@@ -270,7 +270,7 @@ def _sagitta(poly, circles):
     return worst
 
 
-def _stripes(outline, verts, circles):
+def _stripes(verts, circles):
     """縞の板。向き STRIPE_ANG、幅 = すき間。中心はすき間。両端は枠の中心線まで伸ばし、枠の帯の下に隠す（縞と枠がつながる）"""
     a = sum(math.hypot(*v) for v in verts) / 4
     w = STRIPE_W_RATIO * a
@@ -335,6 +335,6 @@ def figure(lanes=4):
     """中心が原点の板（凸の多角形の並び）。(枠, 縞, 矢印)。車線の数（4 か 6）ごとに計算は 1 回だけ"""
     if lanes not in _FIGS:
         turn, arrows, d, outline, verts, circles = _build(lanes)
-        _FIGS[lanes] = dict(frame=_frame(outline), stripes=_stripes(outline, verts, circles), arrows=[p for a in arrows for p in a],
+        _FIGS[lanes] = dict(frame=_frame(outline), stripes=_stripes(verts, circles), arrows=[p for a in arrows for p in a],
                             d=d, verts=verts, outline=outline, turn=turn)
     return _FIGS[lanes]

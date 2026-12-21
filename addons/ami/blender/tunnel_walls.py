@@ -44,7 +44,7 @@ LIGHT = _plain("ami_tun_light", (0.70, 0.70, 0.68))
 DARK = _plain("ami_tun_dark", (0.22, 0.22, 0.21))
 JOINT = _plain("ami_tun_joint", (0.22, 0.22, 0.21), cull=True)
 
-# parts の opt（精細化のラウンド #933 の口。blender/refine/round_tunnelwall.py が渡す）。既定は今の本番の値で、opt を渡さなければ本番の絵。
+# parts の opt（精細化のラウンド #933 の口。ラウンド 1 で blender/refine/round_tunnelwall.py が渡した。そのファイルは #1076 で外した）。既定は今の本番の値で、opt を渡さなければ本番の絵。
 #   *_skin: 材質の作り方の辞書（_skin。None は上の CONC・SEG・LIGHT・DARK・JOINT）。wall は壁の本体（開削の壁、シールドの輪と分岐の殻）、
 #     light は縁石・梁・柱、cap は開削の笠木、joint はシールドの継ぎ目の下地
 #   post_pitch・post_half・post_depth: 開削の柱の間隔・長さの半分・奥行き。beam: 梁を作るか。beam_out・beam_h: 梁の出・高さ

@@ -26,7 +26,7 @@
      踏切のシートは下の way のセルを写すので、下の way などを描き終えてから別に描く（2 回に分ける。1 回に渡しても render_after.py の順で待つが（#539）、線路など順に書いていない下の way も先に描き終える）。256 は、下の way の絵が無いと pak に組まれず、腕の先の道路が無いまま撮れてしまう（#453）。
      --no-draw で描く手順を飛ばせるが、その場合も 2 へ進む前に更新時刻を確かめる。
   2. 確かめる: 対象と下の way の dat が指すシートが全部あり、更新時刻が「描くコード」（tools/blender/ と addons/ami/blender/ の *.py。
-     ラウンドの系統は --family の round_<系統>.py だけ）のいちばん新しい更新より新しいこと。.py 以外（設定の JSON など）は見ない。
+     ラウンドの系統は --family の round_<系統>.py だけ。その物が無い系統は共有の round_null.py）のいちばん新しい更新より新しいこと。.py 以外（設定の JSON など）は見ない。
      git の持ち出しはファイルをパスの順に書くので、時刻だけでは作りたての作業ツリーのコミット済みの絵が「古い」になる（絵は tools/blender/ より先。#588）。
      コミットしたままの絵が時刻で古いときは、次の 2 つで比べ直す。どちらも無ければ通す。
        - 未コミット・未追跡のコード: 更新時刻が絵より新しい（または消した）。
@@ -238,7 +238,7 @@ def self_test():
     # 絵の古さ（#588）: 仮のリポジトリで、更新時刻を決めて確かめる。持ち出しと同じ「addons/ami/blender → 絵 → tools/blender」の順
     with tempfile.TemporaryDirectory() as d:
         own, sheet, tool = "addons/ami/blender/render.py", "addons/ami/src/s.png", "tools/blender/a.py"
-        rnd = "addons/ami/blender/refine/round_road.py"
+        rnd = "addons/ami/blender/refine/round_platform.py"
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
         def git(*args):
@@ -288,7 +288,14 @@ def self_test():
         write(rnd, "1\n", 1000)
         commit()
         expect("ほかの系統の round の直し", False)
-        expect("その系統の round の直し", True, family="road")
+        expect("その系統の round の直し", True, family="platform")
+        null = "addons/ami/blender/refine/round_null.py"
+        write(null, "1\n", 1000)
+        commit()
+        expect("鍵を持たない系統（round_null）は round_null の直しを数える", True, family="wave6")
+        for fam, rel, want in (("platform", null, False), ("wave6", null, True), (None, null, False), ("wave6", rnd, False)):
+            if counts_as_code(rel, fam, repo=d) != want:
+                sys.exit(f"shoot.py --self-test: counts_as_code（系統 {fam}、{rel}）が {want} でない")
         write(own, "4444\n", 1000)
         commit()
         git("update-ref", "refs/remotes/origin/main", "HEAD")
@@ -333,7 +340,7 @@ def self_test():
         commit()
         expect("描き直した", False, ignore={own})
     # --ignore-code の値の検査（#882）: 描くコードの既存の .py だけ受ける
-    for path, fam, ok in (("blender/refine/round.py", None, True), ("blender/refine/round_road.py", None, False), ("blender/refine/round_road.py", "road", True),
+    for path, fam, ok in (("blender/refine/round.py", None, True), ("blender/refine/round_platform.py", None, False), ("blender/refine/round_platform.py", "platform", True),
                           ("ingame/shoot.py", None, False), ("blender/nothing.py", None, False), ("blender/icon_font.bdf", None, False)):
         try:
             ignore_code_set([os.path.join(HERE, path)], fam)
@@ -422,13 +429,22 @@ def ignore_key(path):
     return os.path.normcase(path).replace("\\", "/")
 
 
-def counts_as_code(path, family=None, ignore=frozenset()):
+def counts_as_code(path, family=None, ignore=frozenset(), repo=REPO):
     """描くコードか。.py だけで、ラウンドの系統の描き分け（round_<系統>.py）は渡した系統のものだけ。
+    鍵を持たない系統は共有の round_null.py を使う（#1076）ので、round_<系統>.py が無い系統には round_null.py も数える
+    （数えないと、round_null.py の直しを、絵が古いと見つけられない。#1077）。
     ignore は --ignore-code で外した物（リポジトリからの / 区切りのパス。#882）"""
     fn = os.path.basename(path)
     if ignore_key(path) in ignore:
         return False
-    return fn.endswith(".py") and (not fn.startswith("round_") or fn == f"round_{family}.py")
+    if not fn.endswith(".py"):
+        return False
+    if not fn.startswith("round_"):
+        return True
+    if fn == f"round_{family}.py":
+        return True
+    own = os.path.join(repo, os.path.dirname(path), f"round_{family}.py")
+    return fn == "round_null.py" and family is not None and not os.path.isfile(own)
 
 
 def ignore_code_set(paths, family=None):
@@ -460,7 +476,7 @@ def code_mtime(family=None, ignore=frozenset(), dirs=None, repo=REPO):
             subs[:] = [x for x in subs if x != "__pycache__"]
             for fn in files:
                 p = os.path.join(root, fn)
-                if counts_as_code(os.path.relpath(p, repo), family, ignore):
+                if counts_as_code(os.path.relpath(p, repo), family, ignore, repo):
                     m = os.path.getmtime(p)
                     if m > best:
                         best, who = m, os.path.relpath(p, repo)
@@ -509,7 +525,7 @@ def stale_reason(path, all_ref, state, family=None, repo=REPO, ignore=frozenset(
     if state is None or sheet not in state[2]:
         return older(all_ref[1], all_ref[0])
     base, loose, _ = state
-    for p in sorted(x for x in loose if counts_as_code(x, family, ignore)):
+    for p in sorted(x for x in loose if counts_as_code(x, family, ignore, repo)):
         full = os.path.join(repo, p)
         if not os.path.exists(full):
             return f"消した {p}（未コミット）より前"
@@ -523,7 +539,7 @@ def stale_reason(path, all_ref, state, family=None, repo=REPO, ignore=frozenset(
     except (OSError, IndexError, subprocess.TimeoutExpired) as e:
         say(f"警告: git で確かめられない（{e}）")
         return older(all_ref[1], all_ref[0])
-    newer = sorted(x for x in names if counts_as_code(x, family, ignore))
+    newer = sorted(x for x in names if counts_as_code(x, family, ignore, repo))
     if newer:
         return f"{newer[0]} を直したコミットより前（絵が描き直されていない）"
     return None

@@ -215,7 +215,7 @@ def beam_part(reach_diag):
 # 分岐でその側へ枝が出るときは反対側、両側に出る十字では柱を立てず線だけにする。曲線のカーブは、弧の外側のタイルの角
 # （中心から各軸 TRAM_CAT_POLE_U）に立て、長い腕を弧の中点へ出す（AMI #393）: 下に敷く道路の曲がりは円弧・L 字・斜めのどれもあり、
 # 経路から横へ TRAM_CAT_POLE_U の位置は、L 字の道路では車道の中になる。角は、各軸が車道の半幅より外なので、どの形でも交差点でも車道の外
-# 柱・腕・吊り金具は経路の全部から側を決めるので、TRACK_PROFILES の "cell_fills" に渡す（TRAM_CAT_FILLS）。
+# 柱・腕・吊り金具は経路の全部から側を決めるので、TRACK_PROFILES の "cell_fills" に渡す（tram_cat_fills）。
 # 基準面は "tram_bed"（路面軌道の床と同じ）: cell_fills は、部品の基準面の部品を持つ組にだけ作られるので、分岐の絵の走行面（rail）の組で
 # 二重に作らない
 TRAM_CAT_POLE_U = dim("tram_catenary.pole_u", 4.2)  # 柱の横位置（経路の中心から）。AMI の道路の車道の半幅 3.6・縁石の外 3.85 より外（歩道の上）
@@ -300,21 +300,6 @@ def _tram_hanger(p, d, n, u, k):
     return _thin_post(p, d, _line_z(path, k, CAT_MESSENGER_Z), CAT_POLE_TOP - CAT_BEAM_H)
 
 
-def tram_pole_round(r0, r1, sides=12):
-    """路面の架線の柱の形（_tram_pole の代わり）: 根元の半径 r0・上端の半径 r1 の、先細りの丸柱（sides 角柱）。精細化のラウンドの口（#998）"""
-    def build(p, d, n, u, k):
-        c = p + n * u
-        verts, faces = [], []
-        for z, r in ((0.0, r0), (CAT_POLE_TOP, r1)):
-            verts += [Vector((c.x + r * math.cos(2 * math.pi * i / sides), c.y + r * math.sin(2 * math.pi * i / sides), z))
-                      for i in range(sides)]
-        faces.append(tuple(reversed(range(sides))))
-        faces.append(tuple(range(sides, 2 * sides)))
-        faces += [(i, (i + 1) % sides, sides + (i + 1) % sides, sides + i) for i in range(sides)]
-        return verts, faces
-    return build
-
-
 def tram_arm_brace(drop, reach, t):
     """路面の架線の腕の下の吊り材（斜めの棒）: 柱の上端から drop 下の点から、腕の下の面の、柱から reach（軌道の中心までの距離に対する割合）の点まで。
     t は棒の太さ。精細化のラウンドの口（#998）"""
@@ -332,29 +317,17 @@ def tram_arm_brace(drop, reach, t):
     return build
 
 
-def tram_pole_base(w, h):
-    """路面の架線の柱の根元の台（w 角・高さ h の箱）。精細化のラウンドの口（#998）"""
-    def build(p, d, n, u, k):
-        c = p + n * u
-        return box(c.x, c.y, h / 2, w, w, h, rot=math.atan2(d.y, d.x))
-    return build
-
-
-def tram_cat_fills(pole=None, arm=None, extra=()):
-    """路面の架線の柱・腕・吊り金具の cell_fills（TRAM_CAT_FILLS）。pole・arm は柱・腕の形（build(p, d, n, u, k)。無ければ今の形）、
-    extra は足す部品の (名前, 材質, 形, 手前の柱だけか〔None は全部〕, Part の旗) の並び。引数なしで今の TRAM_CAT_FILLS と同じ物（#998）"""
+def tram_cat_fills(extra=()):
+    """路面の架線の柱・腕・吊り金具の cell_fills。extra は足す部品の (名前, 材質, 形, 手前の柱だけか〔None は全部〕, Part の旗) の並び（#998）"""
     rows = (
-        ("cat_pole_tram", _M_POLE, pole or _tram_pole, False, {}),
+        ("cat_pole_tram", _M_POLE, _tram_pole, False, {}),
         # 手前の角の柱（手前へ張り出すカーブ）は車両より手前の絵にする
-        ("cat_pole_tram", _M_POLE, pole or _tram_pole, True, dict(front=True)),
-        ("cat_arm_tram", _M_BEAM, arm or _tram_arm, None, dict(front=True, widen=True)),
+        ("cat_pole_tram", _M_POLE, _tram_pole, True, dict(front=True)),
+        ("cat_arm_tram", _M_BEAM, _tram_arm, None, dict(front=True, widen=True)),
         ("cat_hanger", _M_WIRE, _tram_hanger, None, dict(front=True, thin=True)),
     ) + tuple(extra)
     return tuple((Part(name, "tram_bed", "bed", mat, None, "catenary", tall=True, **flags), _tram_support_make(build, front))
                  for name, mat, build, front, flags in rows)
-
-
-TRAM_CAT_FILLS = tram_cat_fills()
 
 
 def _tram_dropper_shape(path, k):

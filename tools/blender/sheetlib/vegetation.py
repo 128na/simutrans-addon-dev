@@ -304,7 +304,7 @@ def _species_masses(obs, style, cx, cy, z0, scale, k, kz, koff, kr, taper=False,
                              seed + 3000 + j * 400 + i, jitter=0.15, sub=1))
 
 
-def hedge_parts(cx, cy, z0, sx, sy, h, seed=5, scale=1.0, detail=3):
+def hedge_parts(cx, cy, z0, sx, sy, h, seed=5, detail=3):
     """生け垣（低い帯）。丸い房を並べた形。(sx, sy) は帯の長さと幅（どちらかが長い辺）"""
     soil = make_material(_M_SOIL, "veg_soil")
     obs = [mesh_object("veg_soil", *box(cx, cy, z0 + 0.04, sx, sy, 0.08), soil)]

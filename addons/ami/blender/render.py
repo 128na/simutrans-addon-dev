@@ -604,7 +604,7 @@ for _w, _wold in _WALL_TRACKS:
             wall_label=CATENARY_LABEL)
 
 # 路面軌道の架線の way-object（ami_tram_catenary。#376。docs/objects/rail.md の「路面軌道の架線」）: 路面軌道の経路に、路面の架線の
-# 柱・腕（cell_fills。TRAM_CAT_FILLS）と、線路の架線の線を張る。路面軌道の本体は描くが、way のシートは書かない（wall_only。way-object のシートだけ）。
+# 柱・腕（cell_fills。R.tram_cat_fills）と、線路の架線の線を張る。路面軌道の本体は描くが、way のシートは書かない（wall_only。way-object のシートだけ）。
 # 路面軌道の T字のすき間埋め（TRAM_CELL_FILLS）と、道路の端を覆う帯（fill_back_band）は way の絵のためのものなので外す。
 # 線の色は、線路の架線の暗い茶より明るい灰色（線は路面の道路の上に重なり、暗い色は暗いアスファルトに溶けて見えなかった。#376）
 TRAM_CAT_WIRE = ("ami_tram_cat_wire", (0.55, 0.52, 0.48), 0.5, 0.5)
@@ -1234,7 +1234,7 @@ MARKING_DECK = (((_DECK_MID, R.MARKING_PAVE_Z[0]), ROAD_MAT_SKIN["base"]),
                 ((_DECK_MID - R.ELEV_BODY_D, _DECK_MID), ROAD_MAT_SKIN["elev_body"]))
 for _name, _kind in catalog.MARKINGS.items():
     _paving = MARKING_EXPWY_PAVING if _name in catalog.MARKINGS_EXPWY else MARKING_PAVING
-    # line の既定（MARKING_LINE_WORN）は描くときに引く（ラウンドの版 round_wave3.py が後から差し替えるため）
+    # line の既定（MARKING_LINE_WORN）は描くときに引く（ラウンドの版が後から差し替えられるように。#197 の round_wave3.py が使った。#1076 で外した）
     _deck = MARKING_DECK if _name in catalog.MARKINGS_ELEV else None
     _wall = ROAD_MAT_SKIN[R._M_WALL[0]] if _name in catalog.MARKINGS_ELEV else None  # 高架版はランプ側に側壁を描く（#706）
     SHEETS[_name] = (lambda n, k, pv, dk, wl: lambda: R.marking_sheet(
@@ -1297,7 +1297,7 @@ for _n, (_kind, _sd) in catalog.AIRPORT_WAYS.items():  # 大型の誘導路・�
     SHEETS[_n] = (lambda n, k, sd: lambda: R.airport_sheet(n, k, sd, label=AIRPORT_LABEL))(_n, _kind, _sd)
 for _n, _k in catalog.AIRPORT_BUILDINGS.items():  # 滑走路の端の建物（#831。type=extension。sheetlib の airport.py の airport_building_sheet）
     SHEETS[_n] = (lambda n, k: lambda: R.airport_building_sheet(R.sheet_path(n + ".png"), k))(_n, _k)
-# 大型の駐機場（停留所）と 3×3 の格納庫（建物と口の升の車庫。#1046。sheetlib の airport.py）
+# 大型の駐機場（停留所）と 3×3 の格納庫（建物と口の升の車庫。#1046。sheetlib の airport_large.py）
 SHEETS[catalog.AIRPORT_STAND] = lambda: R.airport_stand_sheet(R.sheet_path(catalog.AIRPORT_STAND + ".png"))
 SHEETS[catalog.AIRPORT_HANGAR] = lambda: R.airport_hangar_sheet(R.sheet_path(catalog.AIRPORT_HANGAR + ".png"))
 SHEETS[catalog.AIRPORT_HANGAR_BAY] = lambda: R.airport_hangar_bay_sheet(R.sheet_path(catalog.AIRPORT_HANGAR_BAY + ".png"))

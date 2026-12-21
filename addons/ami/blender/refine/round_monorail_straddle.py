@@ -14,7 +14,7 @@ apply(cfg, n, R, render): 描く前に、このプロセスの中でだけ地上
 本番に重ねても二重にかからない（本番に入れた物が無い）ので、LEAVES と apply はそのまま残した。記録
 docs/records/2026-12-21_ami-canal-crossing-monorail-refine-round1.md の観点・案の表と評価がここの LEAVES を指すためと、次にモノレールの
 上面・雪を回すときに、同じ足場から案を描き直せるようにするため。次のラウンドは ROUND を上げる。案の比べ画像を作った
-canal_monorail_compare.py は、水路の踏切の LEAVES を外したので一緒に外した（コミット 5126acfe にある。round_canal_crossing.py の冒頭）。
+canal_monorail_compare.py は、水路の踏切の LEAVES を外したので一緒に外した（コミット 5126acfe にある。round_canal_crossing.py の冒頭。そのファイルは #1076 で外し、冒頭の注記は docs/records/2026-12-21_ami-dead-round-leaves.md に写した）。
 combine.py monorail_straddle で案を描き、選ぶ画面を作ることはできる。
 
 寸法の目安（way-addon.md 12 章）: 桁の幅 0.85（画面で約 6px。上面は南北の直線で高さ約 5 行）、上面の高さ 0.7（約 5.5px）。
