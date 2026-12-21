@@ -40,7 +40,7 @@ AMI の描く道具を、このリポジトリの外（pak256.LongScale の `too
 | `track_sheet(profile)`・`road_sheet(style)` | 登録した名前のシートを描く |
 | `tunnel_sheet(kind, profile, sheet, label, road_profile, mat_skin, clearance, slope_cut)` | 坑口。`kind` は `"track"`・`"expressway"`、`road_profile` は名前か辞書、`clearance` は m でなく描く単位（m は `UNIT_M` で割る） |
 | `pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, mat_skin)` | 橋脚 |
-| `canal_sheet(sheet, label)` | 運河 |
+| `canal_sheet(sheet, label, water=None)` | 運河。`water` は水面の色（(lo, hi, ramp)。省けば `_M_WATER`。AMI は pak128 の運河の色を渡す。#1056） |
 | `depot_sheet(sheet, kind, work, way)` | 車庫。`way(layout, snow)`（`layout` は 0 = 南・1 = 東）の戻り値は [README.md の「寸法の設定」](README.md#寸法の設定) の `depot_sheet` の項 |
 | `run_targets(sheets, default_targets)`・`sheet_path(name)`・`WORK` | 描く入口、シートのパス、作業の場所。`run_targets` は `--` の後の対象の名前を描き（`--` が無ければ `default_targets`）、後が空・名前でない引数・知らない名前・0 件では終了コード 0 以外で止まる（[#573](https://github.com/128na/simutrans-addon-dev/issues/573)） |
 | `Datum(drop, 0)`・`FLAT` | 基準面。描き分けの `datums` は `{"bed": …, "rail": …}` |
@@ -95,7 +95,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 
 ## 運河の絵の描き比べ
 
-AMI は運河の物を配らないので、AMI の全対象の描き比べは運河の絵を見ない（#680・#781）。`tools/blender/sheetlib/` の共通の部分、`depot.py`、`canal.py`、`canal_crossing.py` を直したら、pak256 の道具で運河・船の車庫・水路の踏切を前後で描き、比べる。pak256 の checkout には何も書かず、写しの中で描く。
+AMI の描き比べは AMI の運河の絵（`ami_canal` と水路の踏切 7 枚。#1056 で戻した）しか見ず、pak256 の運河・船の車庫・水路の踏切の絵は見ない（#680・#781）。`tools/blender/sheetlib/` の共通の部分、`depot.py`、`canal.py`、`canal_crossing.py` を直したら、pak256 の道具で運河・船の車庫・水路の踏切を前後で描き、比べる。pak256 の checkout には何も書かず、写しの中で描く。
 
 下は Git Bash で、直した AMI の作業ツリーの直下で流す。`$P256` は pak256 の場所、`$T` は空の作業用フォルダ（リポジトリの外）。「前」は直す前のコミット、「後」は直しをコミットした版（未コミットの直しは `git stash create` の出力でもよい。stash の一覧は変えないが、未追跡のファイルは入らないので、ファイルを足した直しはコミットする）。全体を `( set -e; … )` で囲み、途中の描画が失敗したら比べない（失敗した物は「前」の絵が残り、差が無いように見える）。
 

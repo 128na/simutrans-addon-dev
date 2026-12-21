@@ -49,6 +49,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | モノレール | 跨座式 `ami_monorail_straddle`、高架 `ami_monorail_straddle_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_monorail_straddle_tunnel`（ADR 0008。#113）。懸垂式 `ami_monorail_suspended_<版>`、高架 `ami_monorail_suspended_elev_<版>`（どちらも `front`・`center`・`back`。#116）。電化 `ami_monorail_power`（跨座式用）・`ami_monorail_suspended_power`（懸垂式用。#116） |
 | リニア | 超電導 `ami_maglev_guideway_<版>`（`single`・`back`・`center`・`front`。防音壁は way の絵）、高架 `ami_maglev_guideway_elev_<版>`、ガイド `ami_maglev_guide`（電化を兼ねる way-object）、トンネル `ami_maglev_guideway_tunnel`。常電導 `ami_maglev_beam`、高架 `ami_maglev_beam_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_maglev_beam_tunnel`。チューブ式 `ami_maglev_tube_<版>`（超電導と同じ 4 版）、高架 `ami_maglev_tube_elev_<版>`、チューブ `ami_maglev_tube_cover`（way-object）、トンネル `ami_maglev_tube_tunnel`（[ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md)。#371） |
 | 狭軌 | 30 km/h の `ami_narrow_wood`・60 km/h の `ami_narrow_ballast`、トンネル `ami_narrow_ballast_tunnel`（#370） |
+| 水路の踏切 | `ami_crossing_<線路\|道路>_canal`（例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。#117・#1056）。運河は配らず、pak128 の運河を渡る |
 | 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。#663） |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370） |
 | 操車場 | `ami_rail_yard`（#115） |
@@ -117,6 +118,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 電柱 | 歩道に重ねる way-object。タイルのわきに立てる電柱だけと、柵の版ごとの柵つき（#120） | `ami_sidewalk_pole_<版>`・`ami_wall_sidewalk_<版>_pole` |
 | 道路の電柱 | 道路に重ねる way-object。道路の片側の電柱と電線（飾り。電化はしない。#662） | `ami_road_pole_<版>` |
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
+| 水路の踏切 | 線路 4 種・道路 3 種 × 運河の 7 個の crossing（#117・#1056） | `ami_crossing_<線路\|道路>_canal` |
 | 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・線路 4 種の 16 個の crossing（#663） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
 景観（盛土・道路標識・信号機・斜張橋に見せる飾り・空港の道・料金所）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
@@ -521,7 +523,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 路面表示・信号機・操車場 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、道路の信号機（212。`traffic_light_sample.nut`）、操車場（314） |
 | 車庫・モノレール・左折バイパス・転車台 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、左折バイパス（314。`ingame/left_turn_diag_sample.nut`）、転車台（416。`ingame/turntable_sample.nut`） |
 | 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、狭軌の踏切（x=270。`narrow_crossing_sample.nut`。約 115×122 マス）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
-| 狭軌・架線・色と景観の補助 | 720 | 狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・盛土の建物（416） |
+| 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・盛土の建物（416） |
 | 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、プラットホーム（x=310、y=850。`ingame/platform_sample.nut`。#691）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
 | 高速道路の分岐・合流・空港・料金所 | 920 | 分岐・合流の本線の列の 5 部品を地上と高架で（x=8。`ingame/expwy_main_sample.nut`）、空港の道（110。`ingame/airport_sample.nut`）、エプロン（162。`ingame/airport_apron_sample.nut`）、料金所（212。`ingame/tollgate_sample.nut`）、滑走路と路肩（290。`ingame/airport_runway_sample.nut`）、滑走路の端の建物（330。`ingame/airport_runway_end_sample.nut`） |
 

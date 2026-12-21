@@ -150,7 +150,7 @@ def check46(tool, k, label):
         if what == "中心の北西":
             same = head == "ok" and got == want
         else:
-            same = head.startswith("置くタイルに、すでに") and got == want
+            same = head.startswith("置くマスに、すでに") and got == want
         print(f"[verify-auto-user] {label} {what}: {'同じ' if same else '違う'}（置く: {head[:80]}、置かれた {len(got)} タイル、手本 {len(want)} タイル）")
         if not same and head == "ok":
             print("  手本にだけ:", sorted(set(want.items()) - set(got.items()))[:4], "\n  ツールにだけ:", sorted(set(got.items()) - set(want.items()))[:4])
@@ -176,10 +176,10 @@ def main():
             head = v.mcp(tool + f"\nreturn work(player_x(0), coord3d({x}, {y}, 0), 0);") or "ok"
             # 同じ交差点への 2 回目以降は、すでに表示があるので、上書きせずに断る
             if want in seen:
-                same = got == want and head.startswith("置くタイルに、すでに")
+                same = got == want and head.startswith("置くマスに、すでに")
             elif want in OVERLAP:
                 # 近く並んだ交差点で、表示が先の交差点と重なるときは、上書きせずに断る
-                same = got == want and head.startswith("置くタイルに、すでに")
+                same = got == want and head.startswith("置くマスに、すでに")
             else:
                 same = got == want and head == "ok"
             seen[want] = 1

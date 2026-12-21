@@ -8,7 +8,7 @@
    輪の穴と十字は、クリックの 10 タイル以内（ami_NEAR）に入る。次の順にクリックする。
    a. 輪と十字から同じ近さの所 … どちらか決められないと断る（何も置かない）
    b. 輪の上 … 輪が置ける（輪が近い）
-   c. 十字の中心 … 十字が置ける（輪の表示が先にあっても。#1043 の前は「置くタイルに、すでに…」で断られた）
+   c. 十字の中心 … 十字が置ける（輪の表示が先にあっても。#1043 の前は「置くマスに、すでに…」で断られた）
    d. 輪の上（2 回目）… 輪の表示があるので、上書きせずに断る（輪が選ばれたうえで断られる）
 2. 高架の下の地面の道路
    ingame/expwy_main_sample.nut の高架の本線（ME。z=2）の下に、地面の道路を 1 本交差させ、高架をクリックしたとき、道路のタイルの集まりに地面の道路が入らないこと。
@@ -65,7 +65,7 @@ def part_ring(tool):
         ("a 同じ近さ", (OX + 14, hy), lambda h, m: h.startswith("輪と交差点のどちらか決められない") and not m),
         ("b 輪の上", (hx + 1, hy - 1), lambda h, m: h == "ok" and any(n.startswith("ami_mark_ra") or "round" in n for n in m.values()) and not any(int(k.split(",")[0]) >= OX + 15 for k in m)),
         ("c 十字の中心", (OX + 17, hy), lambda h, m: h == "ok" and any(int(k.split(",")[0]) >= OX + 15 for k in m)),
-        ("d 輪の上（2 回目）", (hx + 1, hy - 1), lambda h, m: h.startswith("置くタイルに、すでに")),
+        ("d 輪の上（2 回目）", (hx + 1, hy - 1), lambda h, m: h.startswith("置くマスに、すでに")),
     ]
     for label, (x, y), pred in steps:
         head = click(tool, x, y)
@@ -110,7 +110,7 @@ return under + " " + up + " " + ami_roadlist.len();""")
     good = under == 0 and up > 3
     print(f"[verify-auto-ring] 高架の道路のタイル {n} 個（高架の本線 {up} 個、下の地面の道路 {under} 個）: {'同じ' if good else '違う'}")
     ok = ok and good
-    # 高架の置き場の下の地面に路面表示があっても、高架の「置くタイルにすでにある」にはならない（地面の側では引っかかる）
+    # 高架の置き場の下の地面に路面表示があっても、高架の「置くマスにすでにある」にはならない（地面の側では引っかかる）
     lay = 'local pl = player_x(0); local r = "";\n' + build(EX + 5, EY, EX + 6, EY, 0, "ami_mark_roundabout")
     print("[verify-auto-ring] 高架の下の地面に路面表示を置く:", v.mcp(lay + 'return r == "" ? "ok" : "check " + r;')[:100])
     got = v.mcp(tool + f"""

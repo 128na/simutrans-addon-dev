@@ -154,6 +154,8 @@ class CatalogNameTest(unittest.TestCase):
         self.assertEqual(set(catalog.SCALED_CROSSING_SHEETS),
                          {"ami_crossing_road_local", "ami_crossing_road_general", "ami_crossing_road_trunk",
                           "ami_crossing_road_expressway",
+                          "ami_crossing_canal_road_local", "ami_crossing_canal_road_general",
+                          "ami_crossing_canal_road_expressway", "ami_crossing_canal_rail",
                           "ami_crossing_narrow_road_local", "ami_crossing_narrow_road_general", "ami_crossing_narrow_road_trunk",
                           "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail"})
 
