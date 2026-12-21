@@ -449,5 +449,5 @@ function ami_scene(pos, keys) {
   local H = ami_bands(0), V = ami_bands(1);
   if (H.len() == 3 && V.len() == 0) return ami_dm(0, H);
   if (V.len() == 3 && H.len() == 0) return ami_dm(1, V);
-  return "クリックの近く（" + ami_NEAR + " タイル以内）に、置ける形（交差点・T 字路・ラウンドアバウト・高速道路の分岐・合流）が見つからない。腕や枝が短い・道路が曲がっている・斜めになっている・形が合わない場合も、この文になる（形の条件は README の「ami_place_auto の置ける形と制限」）";
+  return "クリックの近く（" + ami_NEAR + " タイル以内）に、置ける形（交差点・T 字路・ラウンドアバウト・高速道路の分岐・合流）が見つからない。腕や枝が短い・道路が曲がっている・斜めになっている・形が合わない場合も、この文になる（形の条件は ami_readme.txt の「1 クリックで置くスクリプトツール」）";
 }
