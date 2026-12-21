@@ -1765,6 +1765,8 @@ EMB_SEAM_LIP = 0.06
 # 斜めのセル（_emb_diag_solid）の斜辺を、帯の外へ（斜辺に垂直に）延ばす長さ（#1045）。斜辺は画面で縦の線で、高架 center と並べると斜辺の側の
 # 縁が 1px 足りず、地面の緑が縦の線に見えた。斜辺の垂直方向の 1 単位は画面で約 12.8px（x と y それぞれ 1 ずつ動く）
 EMB_DIAG_LIP = 0.08
+# 閉じた斜め用の版（open_top）の斜面の頂の稜線を持ち上げる高さ（画面の画素。#1049）。H は 16px 分の高さなので、1px は H / (16 * SCALE)
+EMB_TOP_LIFT_PX = 1.0
 # （雪の絵の行のずらし _EMB_SNOW_ROW は tools/blender/sheet_rows.py の EMBANKMENT_SNOW_ROWS。dat を書く側も同じ物を読む）
 
 
@@ -1846,8 +1848,12 @@ def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0, open_top=False, l
     faces.append(tuple(reversed(low)))   # 底（下を向く）
     if open_floor:
         faces = [f for f in faces if not all(verts[i].z < 1e-6 for i in f)]
+    lift_ids = set()
     if open_top:   # 高い辺の高さの平らな面（3 点とも top）も作らない（#800。閉じた斜めで曲がり 2 枚の平らな面がかぶる）
-        faces = [f for f in faces if not all(verts[i].z > top - 1e-6 for i in f)]
+        flat = [f for f in faces if all(verts[i].z > top - 1e-6 for i in f)]
+        faces = [f for f in faces if f not in flat]
+        # 残った面と、消した平らな面の両方に使われる点（斜面の頂の稜線）。下で EMB_TOP_LIFT_PX だけ持ち上げる（#1049）
+        lift_ids = {i for f in faces for i in f if verts[i].z > top - 1e-6} & {i for f in flat for i in f}
     if lip:
         for p in verts:
             if p.z > bottom + 0.01:
@@ -1857,6 +1863,8 @@ def _emb_solid(hfun, top, exits="", open_floor=False, lip=0.0, open_top=False, l
                     p.z = top * hfun(p.x + dx, p.y + dy)
                 p.x += dx
                 p.y += dy
+    for i in lift_ids:   # 斜面の頂の稜線を画面で 1px 持ち上げる（#1049。平らな面が無いので、頂の縁の端が 1 行ぶん欠け、高架 center の下端との間に地面が見えた）
+        verts[i].z += EMB_TOP_LIFT_PX * H / (16 * SCALE)
     return verts, faces
 
 
