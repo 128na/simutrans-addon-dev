@@ -21,6 +21,7 @@ build_station_extension_depot・calc_diagonal_station_layout・build_station_on_
           ビット 3 = 0 を右岸にすると、回した後の 32〜39 が北西の側、40〜47 が南東の側になる
     坂: 平地の形の頂点の z に、低い端 0 から高い端 rise（一段 = H、二段 = 2H）までの傾きを足す（回す前の南北の形で）
 つながる端（隣に駅の建物がある側）はタイルの辺まで延ばし、辺の上の端の面は作らない（隣の絵とのつなぎ目に暗い筋が出ないように）。
+箱の端が開くので、躯体・上面の材質は裏面を描かない（開いた所から向こう側の面の裏が暗く見えて、直線に斜めがつながる所で帯になった。#1085）。
 切れた端は線路に直角に切り、スロープで地面へ下ろす。斜めの ne の小三角は、切る位置より内側でタイルの辺に切られる（形がタイルに収まらない）。
 外の縁（PLAT_U1）は、平地・坂はタイルの辺、斜めはタイルの対角線（sw の側）か角（ne の小三角）で、島式で向かい合うホームの外の縁と接する。
 回した後の外の縁がカメラに向かない配置（奥・横向き）は、OUTER_EXT だけ相手の側へ延ばす（輪郭の画素が捨てられて境に筋が出ないように）。
@@ -383,7 +384,13 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
         deck_m = _detail_mat(spec, "r_platform_deck_" + spec[0] + "_" + "_".join(f"{x:.3f}" for x in spec[1] + (spec[2] if spec[0] == "noisy" else ()) + (spec[3],)))
     else:
         deck_m = _mat(_M_DECK)
-    out = [mesh_object("platform_slab", *_merge(slab), _mat(_M_SLAB)),
+    # 躯体・上面の板は裏面を描かない。つながる端はタイルの辺の面を作らないので、箱の端が開き、裏面を描くと開いた所から向こう側の面の裏が暗い
+    # 面（(104,104,104)。端の面の色）に見える。直線のつながる端は隣のタイルの絵が覆うので見えないが、隣が斜めのホームだと覆われない所が
+    # 筋になった（#1085。手前の絵の直線のホームは、奥の絵の斜めのホームの上に描かれる）
+    slab_m = _mat(_M_SLAB)
+    for m in (slab_m, deck_m):
+        m.use_backface_culling = True
+    out = [mesh_object("platform_slab", *_merge(slab), slab_m),
            mesh_object("platform_deck", *_merge(deck), deck_m)]
     if line:
         out.append(mesh_object("platform_line", *_merge(line), _mat(_M_LINE)))
