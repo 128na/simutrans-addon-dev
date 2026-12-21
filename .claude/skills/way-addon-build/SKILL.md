@@ -88,7 +88,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 | `ingame/beta_check.nut` の敷き方と表 | `check_beta.py`（実際に敷けるかは `beta_check.sh` をゲームで流す） |
 | `build.py` の `KINDS`（新しい名前の頭）、`lineup.py` の `kind_label`（新しい obj） | `lineup.py --check` |
 | `release.py` は `build.KINDS` を引く。配る時の `--paks` の並べ忘れ | `release.py`（`check.sh`） |
-| `release/readme.txt` の pak の行 | `release.py --check`（`check.sh`） |
+| `release/readme.txt` の pak の行・盛土の項のアイコンの右下の字（`check_icon_cards.txt` と比べる） | `release.py --check`（`check.sh`） |
 | 意図して空にしたセルの控え `checks/check_cells.allow.txt`（`check_cells.py` が「空のセルを指す」で落ちたら、描き忘れ・dat のセルのずれでないと確かめてから `python -X utf8 checks/check_cells.py --update` で書き直し、差分を読む） | `check_cells.py`（`check.sh`） |
 | アイコンの字: `blender/icon_font.bdf` に無い字（例: 「空」）は、`m+10r.bdf` から写して足す（手順は `docs/objects/icons.md` の「字を足す」） | `check_icon_cards.py`（`icons.py` も「字が無い」で止まる） |
 | 付属の建物（`type=extension`）の `ingame/beta_check.nut` の敷き方: extension は自分の駅（halt）の隣にしか建たない。空港の停留所を行き止まりに置く（無いと「No terminal station here!」）。見本の nut と `beta_check.nut` の両方に要る | `check_beta.py`（`check.sh` の後半で初めて落ちる。#831） |

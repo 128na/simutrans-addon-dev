@@ -8,12 +8,13 @@
 
 手で書かず dat から作るので、一覧は dat と必ず一致する。どの dat がどの pak に入るかは build.py の KINDS（名前の頭）と belongs（旧描画位置の物は ami_rail_old.pak だけ。#26）。
 release.py は zip を作るときに、選んだ pak の分の一覧（txt）を ami_lineup.txt として入れる。
-列: 名前・種類・最高速度（km/h）・購入費（cr）・維持費（cr/月）・登場年。dat の cost・maintenance は 1/100 cr なので 100 で割る（roadsign の cost は cr 単位なのでそのまま。#122）。
+列: 名前・日本語の名前（release/text/ja_ami.tab から。末尾の「（AMI）」と説明は省く。#1047）・種類・最高速度（km/h）・購入費（cr）・維持費（cr/月）・登場年。dat の cost・maintenance は 1/100 cr なので 100 で割る（roadsign の cost は cr 単位なのでそのまま。#122）。
 知らない名前（blender/catalog.py の NAME_KINDS に無い）と知らない obj があれば止まる（新しい種類を足したら NAME_KINDS か kind_label を直す）。
 """
 import argparse
 import html
 import os
+import re
 import sys
 import tempfile
 import unicodedata
@@ -24,6 +25,7 @@ from check_lib import DONOR_DAT, dat_blocks, dat_files
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 SRC = os.path.join(HERE, "src")
+JA_TAB = os.path.join(HERE, "release", "text", "ja_ami.tab")
 
 WAYTYPES = {
     "track": "線路",
@@ -35,7 +37,7 @@ WAYTYPES = {
     "narrowgauge_track": "狭軌",
 }
 OBJ_ORDER = ("way", "bridge", "tunnel", "way-object", "crossing", "building")
-COLUMNS = ("名前", "種類", "最高速度", "購入費", "維持費", "登場年")
+COLUMNS = ("名前", "日本語の名前", "種類", "最高速度", "購入費", "維持費", "登場年")
 NOTE = (
     "この一覧はアドオンの定義（dat）から自動で作っています。最高速度は km/h、購入費は cr、維持費は cr/月です。"
     "壁・柵・電柱・橋脚・歩道・盛土・路面表示・転車台・車庫・空港の道・料金所は速度の欄を空けています。踏切の最高速度は「道路/線路」の順です。"
@@ -116,9 +118,26 @@ def speed(o):
     return o.get("topspeed", "")
 
 
-def row(o):
+def ja_names(path=JA_TAB):
+    with open(path, encoding="utf8") as f:
+        return ja_names_from(f.read())
+
+
+def ja_names_from(text):
+    """{dat の名前: 遊ぶ人に見える日本語の名前}。訳の行は「キー」の次の行。名前の印「（AMI）」と、説明つきの印「（AMI。…）」は省く（説明は長く、一覧の列が広がる）"""
+    lines = text.replace("\r\n", "\n").split("\n")[1:]
+    out = {}
+    for key, value in zip(lines[::2], lines[1::2]):
+        out[key] = re.sub(r"（AMI[^）]*）", "", value)
+    return out
+
+
+def row(o, ja):
+    if o["name"] not in ja:
+        raise ValueError(f"{o['name']}: release/text/ja_ami.tab に日本語の名前が無い")
     return (
         o["name"],
+        ja[o["name"]],
         kind_label(o),
         speed(o),
         money(o.get("cost")) if o.get("obj") != "roadsign" else f"{int(o['cost']):,}",  # roadsign の cost は cr 単位（way-addon.md の 5 章）
@@ -127,10 +146,11 @@ def row(o):
     )
 
 
-def pak_rows(pak, src=SRC):
+def pak_rows(pak, src=SRC, ja=None):
     """pak の名前（拡張子なし）に入る物の行。並びは種類（OBJ_ORDER）、名前の順。分岐の追加画像の提供用の dat は dat_files が除く"""
     if pak != "ami" and pak + ".pak" not in KINDS:
         raise ValueError(f"知らない pak: {pak}（build.py の KINDS）")
+    ja = ja_names() if ja is None else ja
     objs = []
     for path in dat_files(src):
         if belongs(pak + ".pak", os.path.splitext(os.path.basename(path))[0]):
@@ -139,7 +159,7 @@ def pak_rows(pak, src=SRC):
                 raise ValueError(f"{path}: name が無い")
             objs.append(o)
     objs.sort(key=lambda o: (OBJ_ORDER.index(o["obj"]) if o.get("obj") in OBJ_ORDER else len(OBJ_ORDER), o["name"]))
-    return [row(o) for o in objs]
+    return [row(o, ja) for o in objs]
 
 
 def check_kinds():
@@ -159,25 +179,35 @@ def self_test():
 
         put("ami_rail_t.dat", "obj=way\nname=ami_rail_t\nwaytype=track\ntopspeed=100\ncost=12300\nmaintenance=100\nintro_year=1900\n")
         put(DONOR_DAT, "obj=way\nname=ami_rail_t__ex_donor\nwaytype=track\n---\nobj=way\nname=ami_rail_u__ex_donor\n")
-        rows = pak_rows("ami_rail", d)
-        want = [("ami_rail_t", "線路", "100", "123", "1", "1900")]
+        ja = {"ami_rail_t": "線路Ｔ", "ami_rail_u": "線路Ｕ"}
+        rows = pak_rows("ami_rail", d, ja)
+        want = [("ami_rail_t", "線路Ｔ", "線路", "100", "123", "1", "1900")]
         if rows != want:
             errors.append(f"物の行が合わない（提供用の dat が入る・費用の割り算が違う）: {rows}")
-        if pak_rows("ami", d) != want:
+        if pak_rows("ami", d, ja) != want:
             errors.append("全部入りに提供用の dat が入る")
         put("ami_rail_two.dat", "obj=way\nname=ami_rail_a\n---\nobj=way\nname=ami_rail_b\n")
         try:
-            pak_rows("ami_rail", d)
+            pak_rows("ami_rail", d, ja)
             errors.append("1 つの dat に物が 2 つあっても止まらない")
         except ValueError:
             pass
         os.remove(os.path.join(d, "ami_rail_two.dat"))
         put("ami_rail_noname.dat", "obj=way\nwaytype=track\n")
         try:
-            pak_rows("ami_rail", d)
+            pak_rows("ami_rail", d, ja)
             errors.append("name の無い dat で止まらない")
         except ValueError:
             pass
+        os.remove(os.path.join(d, "ami_rail_noname.dat"))
+        put("ami_rail_nojp.dat", "obj=way\nname=ami_rail_nojp\nwaytype=track\n")
+        try:
+            pak_rows("ami_rail", d, ja)
+            errors.append("日本語の名前の無い物で止まらない")
+        except ValueError:
+            pass
+        if ja_names_from("§#\nami_a\nあ（AMI）\nami_b\nい（AMI。説明）\n") != {"ami_a": "あ", "ami_b": "い"}:
+            errors.append("日本語の名前の印の取り方が違う")
     under = {"obj": "way", "name": "ami_rail_u", "waytype": "track", "system_type": str(catalog.UNDERGROUND_SYSTEM_TYPE)}
     if not kind_label(under).endswith("（地下）"):
         errors.append(f"地下の way の種類に「（地下）」が付かない: {kind_label(under)}")
@@ -205,7 +235,7 @@ def pad(s, w, right):
 
 def render_txt(title, sections):
     """sections: [(pak の名前, 行のリスト)]。全角を 2 桁として列をそろえる"""
-    right = (False, False, True, True, True, True)
+    right = (False, False, False, True, True, True, True)
     allrows = [COLUMNS] + [r for _, rows in sections for r in rows]
     ws = [max(width(r[i]) for r in allrows) for i in range(len(COLUMNS))]
     out = [title, "", NOTE, ""]
@@ -235,7 +265,7 @@ def render_html(title, sections):
         out.append(f"<h2>{e(pak)}.pak（{len(rows)} 個）</h2>")
         out.append("<table><thead><tr>" + "".join(f"<th>{e(c)}</th>" for c in COLUMNS) + "</tr></thead><tbody>")
         for r in rows:
-            cells = "".join(f'<td{" class=n" if i >= 2 else ""}>{e(c)}</td>' for i, c in enumerate(r))
+            cells = "".join(f'<td{" class=n" if i >= 3 else ""}>{e(c)}</td>' for i, c in enumerate(r))
             out.append(f"<tr>{cells}</tr>")
         out.append("</tbody></table>")
     out.append("</body></html>")
