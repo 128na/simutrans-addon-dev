@@ -141,6 +141,8 @@ FAMILIES = {
               + ("ami_rail_yard", "ami_tram", "ami_tram_stone", "ami_tram_catenary"),
               "targets": tuple(f"ami_{k}_depot" for k in ("rail", "tram", "road", "monorail", "maglev", "narrow"))
               + ("ami_rail_yard", "ami_tram_stone", "ami_tram_catenary"), "module": "round_depot"},
+    # 旅客ホーム（#1066）: 低いホーム ami_rail_platform（112 配置 × 夏・雪の 1 枚のシート）
+    "platform": {"dats": ("ami_rail_platform",), "targets": ("ami_rail_platform",), "module": "round_platform"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:
