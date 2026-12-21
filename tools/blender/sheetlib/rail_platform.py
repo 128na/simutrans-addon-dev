@@ -47,7 +47,7 @@ from platform_layout import PLATFORM_LAYOUTS, base_across, platform_is_front, pl
 from sheet_rows import PLATFORM_COLS, PLATFORM_CURSOR_CELL, PLATFORM_ICON_CELL, PLATFORM_SNOW_ROWS, platform_cell
 
 from .cells import GROUND_CY, make_sheet, save_rgba
-from .core import CELL, H, ONLY, TILE, TRANSPARENT, clear_models, material, mesh_object, set_anchor
+from .core import CELL, H, ONLY, TILE, TRANSPARENT, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
 from .depot import BUILDING_DROP, _depot_render_layer
 
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px）
@@ -74,6 +74,49 @@ _M_LINE = ("platform_line", (0.86, 0.72, 0.12), 0.6)         # 黄色の線
 def _mat(spec):
     name, rgb, rough = spec
     return material(name, rgb, rough=rough)
+
+
+# 表面の描き方。本番はラウンド 1（#1066。2026-12-21 にユーザーが選んだ組）の 4 つを PRODUCTION_DETAIL に持つ。
+# 精細化のラウンドは blender/refine/round_platform.py の apply が、描くプロセスの中でだけ DETAIL に PRODUCTION_DETAIL を重ねて書き込む。鍵:
+#   deck_mat      上面（夏）の材質。("noisy", 色 A, 色 B, 細かさ) か ("brick", 色, 目地の色, Scale)
+#   snow_mat      上面（雪）の材質。("noisy", …) の形は deck_mat と同じ。("snow", 色 A, 色 B, 細かさ) は歩道の雪と同じ作り（発光 0.15・粗さ 0.9）
+#   slab_rgb      縁の面の色
+#   slab_foot     (高さ, 色)  縁の面の下に暗い帯
+#   face_joints   (間隔, 幅, 色)  縁の面（線路の側と外の縁）の縦の継ぎ目
+#   line_u        (u0, u1)  黄色の線の範囲
+#   line_dash     (点の長さ, 間隔)  黄色の線を点の列にする（世界の長さ。雪の絵にも効く）
+#   line2         (u0, u1)  線路の縁に沿う 2 本目の黄色の線
+#   snow_line_dash  (点の長さ, 間隔)  雪の絵だけ、黄色の線を点の列にする
+#   ramp_rgb      スロープの上面（夏）の色
+#   ramp_ribs     (間隔, 幅, 色)  スロープの滑り止めの筋
+#   ramp_band     (幅,)  スロープの真ん中の帯（色は黄色の線と同じ）
+#   joints        (間隔, 幅, 色)  上面（夏）の横断の継ぎ目
+#   cracks        上面（夏）のひび（色）
+#   patch         上面（夏）の補修跡（色）
+#   snow_berm     (幅, 高さ)  雪の絵だけ、線路の側の縁に雪の盛り上がり
+PRODUCTION_DETAIL = {
+    "deck_mat": ("brick", (0.66, 0.66, 0.63), (0.44, 0.44, 0.42), 0.6),     # 上面（夏）をブロック目地に（歩道の舗装と同じ作り）
+    "face_joints": (2.5, 0.2, (0.30, 0.30, 0.29)),                          # 縁の面の縦の継ぎ目（外形は変えない。薄くかぶせる）
+    "ramp_ribs": (0.4, 0.18, (0.42, 0.42, 0.40)),                           # スロープの滑り止めの筋（夏だけ）
+    "snow_mat": ("snow", (0.81, 0.80, 0.87), (0.99, 0.98, 1.0), 60.0),      # 雪の上面を歩道の雪と同じ作り（±10% のまだら）に
+}
+DETAIL = dict(PRODUCTION_DETAIL)
+
+
+def _rgb_name(prefix, rgb):
+    return prefix + "_" + "_".join(f"{c:.3f}" for c in rgb)
+
+
+def _detail_mat(spec, name):
+    """DETAIL の材質の指定から材質を作る"""
+    kind = spec[0]
+    if kind == "noisy":
+        return noisy_material(name, spec[1], spec[2], scale=spec[3], world=True)
+    if kind == "brick":
+        return brick_material(name, spec[1], spec[2], spec[3])
+    if kind == "snow":   # 歩道の雪と同じ質感（±10% のまだら。発光 0.15）
+        return noisy_material(name, spec[1], spec[2], scale=spec[3], rough=0.9, emit=0.15, world=True, ramp=(0.35, 0.65))
+    raise ValueError(kind)
 
 
 # ---------------------------------------------------------------- 形
@@ -261,12 +304,54 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
                        or (wx >= HALF - band_e - 1e-6 and not drop_e))   # 回した後の南・東の辺（画面の菱形の下の 2 辺）の上と外
         return lift(x, y) - (SLOPE_DROP if rise and not on_low_edge else 0.0)
     slab, deck, line = [], [], []
+    D = DETAIL
+    extra = []                       # DETAIL が足す物 [(名前, 材質, [物])]
+    foot = []                        # slab_foot の下の帯
+    ramp_deck = []                   # ramp_rgb のスロープの上面
+
+    def add(name, spec_rgb, parts, rough=0.8):
+        if parts:
+            extra.append(mesh_object(name, *_merge(parts), material(_rgb_name(name, spec_rgb), spec_rgb, rough=rough)))
+
+    def t_strips(lo, hi, pitch, width, on=None):
+        """t の範囲 [lo, hi] の中の、pitch（世界の長さ）おきの帯の (t0, t1)。タイルの中心を通る。on があれば長さ on の点（width は無視）"""
+        # 間隔は、タイルの中の線の長さの整数分の 1 にする（斜めは長さが √2 倍なので、辺で位相がずれないように）
+        span = 2 * frame.t_end * frame.t_len
+        pitch = span / max(1, round(span / pitch))
+        step, w = pitch / frame.t_len, (on if on is not None else width) / frame.t_len
+        lo = -1e3 if lo is None else lo
+        hi = 1e3 if hi is None else hi
+        out = []
+        k = math.ceil((-frame.t_end - 1e-6) / step)
+        while k * step <= frame.t_end + 1e-6:
+            c = k * step
+            a, b = max(lo, c - w / 2), min(hi, c + w / 2)
+            if b - a > 1e-6:
+                out.append((a, b))
+            k += 1
+        return out
+
+    def segs(a, b, strips):
+        """t の範囲 [a, b]（None は端が開いている）を、strips（印の帯）の所とそれ以外に分ける [(下, 上, 印か)]。
+        印の所も同じ外形で作るので、外形は変わらず、材質だけが分かれる（外形を変えない表面の見た目のため）"""
+        out, cur = [], a
+        for t0, t1 in sorted(strips):
+            if cur is None or t0 - cur > 1e-6:
+                out.append((cur, t0, False))
+            out.append((t0, t1, True))
+            cur = t1
+        if b is None or cur is None or b - cur > 1e-6:
+            out.append((cur, b, False))
+        return out
+
     # 躯体（上面の舗装の板の下まで）と上面の板。本体の範囲とスロープを分けて作る（上面が平面になるように）
     pieces = [((body_lo, body_hi), flat_top)]
     if open_minus:
         pieces.append(((t_lo, body_lo), ("ramp", -end, -end + ramp)))
     if open_plus:
         pieces.append(((body_hi, t_hi), ("ramp", end, end - ramp)))
+    ramp_parts = []                  # スロープの [(poly, 上面, 種類)]
+    ribs, band_parts, face_parts = [], [], []
     for (a, b), kind in pieces:
         poly = frame.poly(PLAT_U0, u1, a, b)
         if poly is None:
@@ -278,16 +363,122 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
             _, tz, tf = kind
             top_d = ramp_top(tz, tf)
             top_s = lambda x, y, f=top_d: f(x, y) - PLAT_SKIN_T * min(1.0, (f(x, y) - lift(x, y)) / PLAT_Z)
-        slab.append(_prism(poly, top_s, ground, frame, connected))
-        deck.append(_prism(poly, top_d, top_s, frame, connected))
+        if "slab_foot" in D:
+            fh = D["slab_foot"][0]
+            foot_top = lambda x, y, ts=top_s, fh=fh: min(lift(x, y) + fh, ts(x, y))
+            foot.append(_prism(poly, foot_top, ground, frame, connected))
+            slab.append(_prism(poly, top_s, foot_top, frame, connected))
+        elif kind is flat_top and "face_joints" in D:
+            pitch, width, _ = D["face_joints"]
+            slab.append(_prism(poly, top_s, ground, frame, connected))   # 躯体は割らない（外形をそのまま保つ）
+            for t0, t1 in t_strips(a, b, pitch, width):                    # 継ぎ目は、面にごく薄く（0.0008。外形の画素を変えない大きさ）かぶせる
+                for ua, ub in ((PLAT_U0 - 0.0008, PLAT_U0 + 0.3), (u1 - 0.3, u1 + 0.0008)):
+                    sp = frame.poly(ua, ub, t0, t1)
+                    if sp is not None:
+                        face_parts.append(_prism(sp, lambda x, y, ts=top_s: ts(x, y) - 0.02, lambda x, y: ground(x, y) + 0.15, frame, connected))
+        else:
+            slab.append(_prism(poly, top_s, ground, frame, connected))
+        target = ramp_deck if (kind is not flat_top and not snow and "ramp_rgb" in D) else deck
+        if kind is not flat_top and not snow and "ramp_ribs" in D:
+            pitch, width, _ = D["ramp_ribs"]
+            n_ribs = max(1, int(RAMP_L / pitch))
+            strips = []
+            for i in range(n_ribs):
+                c = (i + 0.5) * RAMP_L / n_ribs / frame.t_len
+                tc = (a + c) if kind[1] < 0 else (b - c)     # スロープの端（z = 0 の側）から内へ c の位置
+                strips.append((max(a, tc - width / frame.t_len / 2), min(b, tc + width / frame.t_len / 2)))
+            for lo, hi, dark in segs(a, b, strips):
+                dp = frame.poly(PLAT_U0, u1, lo, hi)
+                if dp is not None:
+                    (ribs if dark else target).append(_prism(dp, top_d, top_s, frame, connected))
+        else:
+            target.append(_prism(poly, top_d, top_s, frame, connected))
+        if kind is flat_top:
+            if not snow:
+                z_on = lambda x, y: lift(x, y) + PLAT_Z + 0.01
+                z_in = lambda x, y: lift(x, y) + PLAT_Z - 0.02
+                if "joints" in D:
+                    pitch, width, _ = D["joints"]
+                    for t0, t1 in t_strips(a, b, pitch, width):
+                        jp = frame.poly(PLAT_U0, u1, t0, t1)
+                        if jp is not None:
+                            ribs.append(_prism(jp, z_on, z_in, frame, connected))
+                if D.get("cracks"):
+                    # 折れ線のひび 2 本（タイルごとに同じ位置）。u の範囲と t の範囲の小さい長方形を階段にして並べる
+                    for steps in (((1.6, 2.1, -3.6, -2.6), (2.0, 2.5, -2.6, -1.7), (1.9, 2.4, -1.7, -0.8), (2.4, 2.9, -0.8, 0.3)),
+                                  ((3.4, 3.9, 1.2, 2.0), (3.8, 4.3, 2.0, 2.9), (3.3, 3.8, 2.9, 3.8))):
+                        for ua, ub, ta, tb in steps:
+                            ta, tb = ta / frame.t_len * 1.0, tb / frame.t_len * 1.0
+                            ta, tb = max(ta, -1e3 if a is None else a), min(tb, 1e3 if b is None else b)
+                            if tb - ta < 1e-6:
+                                continue
+                            cp = frame.poly(PLAT_U0 + ua - 1.0, PLAT_U0 + ub - 1.0, ta, tb)
+                            if cp is not None:
+                                ribs.append(_prism(cp, z_on, z_in, frame, connected))
+                if "patch" in D:
+                    pa, pb = max(-1e3 if a is None else a, 0.8 / frame.t_len), min(1e3 if b is None else b, 2.6 / frame.t_len)
+                    pp = frame.poly(PLAT_U0 + 1.4, PLAT_U0 + 3.0, pa, pb)
+                    if pp is not None:
+                        band_parts.append(_prism(pp, z_on, z_in, frame, connected))
+        else:
+            if "ramp_band" in D:
+                width = D["ramp_band"][0]
+                tc = (a + b) / 2
+                rp = frame.poly(PLAT_U0, u1, tc - width / frame.t_len / 2, tc + width / frame.t_len / 2)
+                if rp is not None:
+                    ramp_parts.append(_prism(rp, lambda x, y, f=top_d: f(x, y) + 0.01, lambda x, y, f=top_d: f(x, y) - 0.02, frame, connected))
     # 黄色の線（本体の範囲だけ）
-    poly = frame.poly(LINE_U0, LINE_U1, body_lo, body_hi)
-    if poly is not None:
-        line.append(_prism(poly, flat_top(PLAT_Z + LINE_T), flat_top(PLAT_Z - 0.02), frame, connected))
-    out = [mesh_object("platform_slab", *_merge(slab), _mat(_M_SLAB)),
-           mesh_object("platform_deck", *_merge(deck), _mat(_M_DECK_SNOW if snow else _M_DECK))]
+    lu0, lu1 = D.get("line_u", (LINE_U0, LINE_U1))
+    dash = D.get("snow_line_dash") if snow and "snow_line_dash" in D else D.get("line_dash")
+    if dash is not None:
+        spans = t_strips(body_lo, body_hi, dash[0] + dash[1], 0, on=dash[0])
+    else:
+        spans = [(body_lo, body_hi)]
+    for a, b in spans:
+        poly = frame.poly(lu0, lu1, a, b)
+        if poly is not None:
+            line.append(_prism(poly, flat_top(PLAT_Z + LINE_T), flat_top(PLAT_Z - 0.02), frame, connected))
+    if "line2" in D:
+        poly = frame.poly(D["line2"][0], D["line2"][1], body_lo, body_hi)
+        if poly is not None:
+            line.append(_prism(poly, flat_top(PLAT_Z + LINE_T), flat_top(PLAT_Z - 0.02), frame, connected))
+    berm = []
+    if snow and "snow_berm" in D:
+        bw, bh = D["snow_berm"]
+        poly = frame.poly(PLAT_U0, PLAT_U0 + bw, body_lo, body_hi)
+        if poly is not None:
+            berm.append(_prism(poly, flat_top(PLAT_Z + bh), flat_top(PLAT_Z - 0.02), frame, connected))
+    slab_spec = _M_SLAB
+    if "slab_rgb" in D:
+        slab_spec = ("r_platform_slab_" + _rgb_name("", D["slab_rgb"]), D["slab_rgb"], _M_SLAB[2])
+    if snow and "snow_mat" in D:
+        deck_m = _detail_mat(D["snow_mat"], "r_platform_snow_" + "_".join(f"{x:.2f}" for x in D["snow_mat"][1] + D["snow_mat"][2] + (D["snow_mat"][3],)))
+    elif snow:
+        deck_m = _mat(_M_DECK_SNOW)
+    elif "deck_mat" in D:
+        spec = D["deck_mat"]
+        deck_m = _detail_mat(spec, "r_platform_deck_" + spec[0] + "_" + "_".join(f"{x:.3f}" for x in spec[1] + (spec[2] if spec[0] == "noisy" else ()) + (spec[3],)))
+    else:
+        deck_m = _mat(_M_DECK)
+    out = [mesh_object("platform_slab", *_merge(slab), _mat(slab_spec)),
+           mesh_object("platform_deck", *_merge(deck), deck_m)]
     if line:
         out.append(mesh_object("platform_line", *_merge(line), _mat(_M_LINE)))
+    if foot:
+        out.append(mesh_object("platform_foot", *_merge(foot), material(_rgb_name("platform_foot", D["slab_foot"][1]), D["slab_foot"][1], rough=0.9)))
+    if face_parts:
+        out.append(mesh_object("platform_facejoint", *_merge(face_parts), material(_rgb_name("platform_fj", D["face_joints"][2]), D["face_joints"][2], rough=0.9)))
+    if ramp_deck:
+        out.append(mesh_object("platform_ramp", *_merge(ramp_deck), material(_rgb_name("platform_ramp", D["ramp_rgb"]), D["ramp_rgb"], rough=0.8)))
+    if ribs:
+        rgb = (D.get("joints") or D.get("ramp_ribs") or (None, None, D.get("cracks")))[2]
+        out.append(mesh_object("platform_marks", *_merge(ribs), material(_rgb_name("platform_marks", rgb), rgb, rough=0.9)))
+    if ramp_parts:
+        out.append(mesh_object("platform_rampband", *_merge(ramp_parts), _mat(_M_LINE)))
+    if band_parts:
+        out.append(mesh_object("platform_patch", *_merge(band_parts), material(_rgb_name("platform_patch", D["patch"]), D["patch"], rough=0.9)))
+    if berm:
+        out.append(mesh_object("platform_berm", *_merge(berm), material("platform_berm", (0.93, 0.95, 0.99), rough=0.9)))
     return out
 
 

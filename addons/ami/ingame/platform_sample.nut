@@ -21,6 +21,7 @@
 //   S2 二段の坂。S1 と同じ並びを x+14（南北 x=58・59・61、東西 y=13・14 の x=62・63 を 2 段上げ）
 //   S1I・S2I 坂の島式。S1 を x+40、S2 の段で x+54 に、建てる順だけ逆にして（手前の線路を先に）2 本の線路の間に向かい合わせに建てる
 //   T  列車: x=74（奥の面）・x=75（手前の面）の線路の北の端に車庫、y=4〜6 にホーム。機関車と客車の列車を出し、ホームの南の端で「満載まで待つ」で止めておく
+local SUFFIX = "";   // ラウンドの版（_round<n>）を撮るときに shoot.py が置き換える（#1066）
 local ORIGINS = [[20, 20], [532, 20]];
 // 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
@@ -35,7 +36,7 @@ function set_slope_kept(p, s) {
 
 function lay(ox, oy) {
   local rail = way_desc_x("ami_rail_ballast");
-  local plat = building_desc_x("ami_rail_platform");
+  local plat = building_desc_x("ami_rail_platform" + SUFFIX);
   if (!rail.is_valid() || !plat.is_valid()) return "desc=[missing]\n";
   local depot_desc = null;
   foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_waytype() == wt_rail && d.get_name() == "ami_rail_depot") depot_desc = d;
@@ -101,6 +102,11 @@ function lay(ox, oy) {
   s += way("F ewi", c(0, 20), c(10, 20)) + way("F ewi", c(0, 21), c(10, 21));
   s += build_list("F ewi", [[3, 21], [3, 20], [2, 21], [4, 21], [2, 20], [4, 20]]);
   s += expect("F ewi", [[2, 20], [3, 20], [4, 20], [2, 21], [3, 21], [4, 21]]);
+
+  // F5 平地の南北、相対式の 5 タイル（x=11・12、y=2〜6。#1066。続けて並べた絵を見る）
+  s += way("F ns5", c(11, 0), c(11, 10)) + way("F ns5", c(12, 0), c(12, 10));
+  s += build_list("F ns5", [[11, 4], [12, 4], [11, 2], [11, 3], [11, 5], [11, 6], [12, 2], [12, 3], [12, 5], [12, 6]]);
+  s += expect("F ns5", [[11, 2], [11, 3], [11, 4], [11, 5], [11, 6], [12, 2], [12, 3], [12, 4], [12, 5], [12, 6]]);
 
   // ---- D 斜め
   local dv = tiles_se(14, 0, 6);
