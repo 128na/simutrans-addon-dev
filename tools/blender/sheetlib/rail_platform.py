@@ -76,8 +76,8 @@ def _mat(spec):
     return material(name, rgb, rough=rough)
 
 
-# 試しの描き方（精細化のラウンド。blender/refine/round_platform.py の apply が、描くプロセスの中でだけ書き込む）。
-# 空なら本番の絵（何も足さない）。鍵:
+# 表面の描き方。本番はラウンド 1（#1066。2026-12-21 にユーザーが選んだ組）の 4 つを PRODUCTION_DETAIL に持つ。
+# 精細化のラウンドは blender/refine/round_platform.py の apply が、描くプロセスの中でだけ DETAIL に PRODUCTION_DETAIL を重ねて書き込む。鍵:
 #   deck_mat      上面（夏）の材質。("noisy", 色 A, 色 B, 細かさ) か ("brick", 色, 目地の色, Scale)
 #   snow_mat      上面（雪）の材質。("noisy", …) の形は deck_mat と同じ
 #   slab_rgb      縁の面の色
@@ -94,7 +94,13 @@ def _mat(spec):
 #   cracks        上面（夏）のひび（色）
 #   patch         上面（夏）の補修跡（色）
 #   snow_berm     (幅, 高さ)  雪の絵だけ、線路の側の縁に雪の盛り上がり
-DETAIL = {}
+PRODUCTION_DETAIL = {
+    "deck_mat": ("brick", (0.66, 0.66, 0.63), (0.44, 0.44, 0.42), 0.6),     # 上面（夏）をブロック目地に（歩道の舗装と同じ作り）
+    "face_joints": (2.5, 0.2, (0.30, 0.30, 0.29)),                          # 縁の面の縦の継ぎ目（外形は変えない。薄くかぶせる）
+    "ramp_ribs": (0.4, 0.18, (0.42, 0.42, 0.40)),                           # スロープの滑り止めの筋（夏だけ）
+    "snow_mat": ("snow", (0.81, 0.80, 0.87), (0.99, 0.98, 1.0), 60.0),      # 雪の上面を歩道の雪と同じ質感に
+}
+DETAIL = dict(PRODUCTION_DETAIL)
 
 
 def _rgb_name(prefix, rgb):
