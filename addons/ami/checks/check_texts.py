@@ -9,11 +9,13 @@
     - 訳のファイルの形（本体の dataobj/translator.cc の読み方）: 先頭は § （C2 A7）で始まる # の行。後は名前と訳の行が交互。
       空行は 1 つあるとそれ以降の組が 1 行ずれるので置かない。名前と同じ訳は本体が捨てる。% は書式の指定とみなされて、
       名前に無ければその組が捨てられる
+    - 同じ物の ja と en の名前で、数字が同じ（英語の one〜seven・twin は数字に直す。#1047）
     - en の訳は ASCII だけ（日本語が混ざらない）で「(AMI」を含み、ja の訳は「（AMI」を含む
 配る zip には release.py が release/text/ の全部を入れる。
 """
 import argparse
 import os
+import re
 import sys
 import tempfile
 
@@ -66,14 +68,34 @@ def parse(lang, data):
     return pairs, errors
 
 
+EN_NUMBER_WORDS = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "twin": "2"}
+EN_NUMBER = re.compile(r"\d+(?:\.\d+)?|\b(?:%s)\b(?!-way)" % "|".join(EN_NUMBER_WORDS), re.IGNORECASE)
+
+
+def numbers(lang, value):
+    """訳の中の数字（並べ替えた文字列の組）。英語の one〜seven・twin は数字に直す（single・one-way は数にしない）。印の「（AMI」「(AMI」より後ろは見ない"""
+    value = value.split(MARKS[lang])[0]
+    return sorted(EN_NUMBER_WORDS.get(m.lower(), m) for m in EN_NUMBER.findall(value)) if lang == "en" else sorted(re.findall(r"\d+(?:\.\d+)?", value))
+
+
+def number_errors(ja_pairs, en_pairs):
+    """同じ物の日本語と英語の名前で、数字が違うもの（英語だけ「2」が抜けた、など。#1047）。並びが違うときは check が別に落とす"""
+    return [f"ja と en の数字が違う: {k}: ja {numbers('ja', j)} ・ en {numbers('en', e)}（{j} / {e}）"
+            for (k, j), (k2, e) in zip(ja_pairs, en_pairs) if k == k2 and numbers("ja", j) != numbers("en", e)]
+
+
 def check(names, files):
     """names: dat の名前の集合。files: {言語: 中身のバイト列}。誤りの一覧を返す"""
     errors = []
     keys = {}
+    pairs_by_lang = {}
     for lang, data in files.items():
         pairs, errs = parse(lang, data)
         errors += errs
         keys[lang] = [k for k, _ in pairs]
+        pairs_by_lang[lang] = pairs
+    if "ja" in pairs_by_lang and "en" in pairs_by_lang:
+        errors += number_errors(pairs_by_lang["ja"], pairs_by_lang["en"])
     for lang, ks in keys.items():
         errors += [f"{lang}: dat にある名前の訳が無い: {n}" for n in sorted(names - set(ks))]
         errors += [f"{lang}: dat に無い名前の訳がある: {n}" for n in sorted(set(ks) - names)]
@@ -109,8 +131,13 @@ def self_test():
         "印が無い": {**good, "en": good["en"].replace("§".encode(), b"")},
         "日本語が混ざる": {**good, "en": tab("en", ("a", "あ"), ("b", "B"))},
         "%": {**good, "en": tab("en", ("a", "50%"), ("b", "B"))},
+        "英語だけ数字が抜ける": {"ja": tab("ja", ("a", "ラウンドアバウト 2"), ("b", "い")), "en": tab("en", ("a", "Roundabout"), ("b", "B"))},
+        "数字が違う": {"ja": tab("ja", ("a", "7 マス"), ("b", "い")), "en": tab("en", ("a", "6 tiles"), ("b", "B"))},
     }
+    same = {"ja": tab("ja", ("a", "出入口 1 車線ずつ・2 車線"), ("b", "一方通行・単線")),
+            "en": tab("en", ("a", "one lane each way, 2 lanes"), ("b", "One-way, single track"))}
     errors = [f"正しい訳で誤り: {e}" for e in check(names, good)]
+    errors += [f"数字が合う訳で誤り（one→1・single・one-way を数えない）: {e}" for e in check(names, same)]
     errors += [f"見逃した: {label}" for label, files in bad.items() if not check(names, files)]
     with tempfile.TemporaryDirectory() as d:  # --- を忘れた dat でも、前の物の名前が消えない
         os.mkdir(os.path.join(d, "src"))
