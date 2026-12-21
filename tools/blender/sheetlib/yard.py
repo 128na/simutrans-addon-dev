@@ -21,6 +21,7 @@ import math
 import os
 
 import numpy as np
+from mathutils import Matrix
 
 # 雪の絵の行（夏の奥の絵が行 0）・layout の数とアイコン・カーソルのセル。dat を書く側も同じ定義を読む（#302）
 from sheet_rows import YARD_CURSOR_CELL, YARD_ICON_CELL, YARD_LAYOUTS, YARD_SNOW_ROW
@@ -40,6 +41,7 @@ YARD_END = TILE / 2 - 0.25         # 切れた端で、階段の下の端を置�
 YARD_STAIR_L = 1.3                 # 階段の長さ（線路に沿う）
 YARD_STEPS = 4
 YARD_LEG_W = 0.16                  # 脚の太さ（細いと 1px に満たず、輪郭の薄い画素として捨てられる）
+YARD_SEAM_EXT = 0.15               # つながる端の歩み板をタイルの辺から外へ延ばす量（柵は延ばさない。辺の画素が輪郭の薄い画素として捨てられ、継ぎ目に下の地面が透ける斜めの切れ目が出たため。重なりは隣と同じ色。#1033。rail_platform.py の SEAM_EXT と同じ）
 YARD_PITCH = 1.25                  # 脚と柵の支柱の間隔
 YARD_RAIL_H = 0.85                 # 柵の高さ（歩み板の上面から）
 YARD_RAIL_T = 0.15                 # 柵の横の棒・支柱の太さ（約 1px）
@@ -56,10 +58,10 @@ def _yard_mat(spec):
     return material(name, rgb, rough=rough)
 
 
-def _yard_span(open_minus, open_plus):
-    """歩み板の範囲（線路に沿う y）。つながる側はタイルの端まで、切れた側は階段の上の端まで"""
-    y0 = -(YARD_END - YARD_STAIR_L) if open_minus else -TILE / 2
-    y1 = (YARD_END - YARD_STAIR_L) if open_plus else TILE / 2
+def _yard_span(open_minus, open_plus, ext=YARD_SEAM_EXT):
+    """歩み板の範囲（線路に沿う y）。つながる側はタイルの端から ext だけ外まで、切れた側は階段の上の端まで"""
+    y0 = -(YARD_END - YARD_STAIR_L) if open_minus else -TILE / 2 - ext
+    y1 = (YARD_END - YARD_STAIR_L) if open_plus else TILE / 2 + ext
     return y0, y1
 
 
@@ -69,6 +71,7 @@ def build_yard(snow, open_minus, open_plus, look=None):
     look = look or {}
     x0, x1 = -YARD_U1, -YARD_U0
     y0, y1 = _yard_span(open_minus, open_plus)
+    r0, r1 = _yard_span(open_minus, open_plus, 0.0)  # 柵の横の棒の範囲（延ばさない。隣が乗客の駅などのとき、手すりが相手の絵の上へはみ出さないように）
     z1 = YARD_DECK_Z
     deck, frame, rail = [], [], []
     deck.append(_depot_box(x0, x1, y0, y1, z1 - YARD_DECK_T, z1))
@@ -101,15 +104,15 @@ def build_yard(snow, open_minus, open_plus, look=None):
     for i, f in enumerate(look.get("bars", (1.0, 0.5))):
         z = z1 + YARD_RAIL_H * f
         if low and i > 0 and not stripes:
-            (rail_low if low[1] else rail).append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + low[0], y0, y1, z - low[0], z))
+            (rail_low if low[1] else rail).append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + low[0], r0, r1, z - low[0], z))
             continue
         if not stripes:
-            rail.append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + bar_t, y0, y1, z - bar_t, z))
+            rail.append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + bar_t, r0, r1, z - bar_t, z))
             continue
         seg = stripes[0]  # 縞: タイルの端から seg ごとに、柵の色と縞の色を交互に（隣のタイルと続く）
-        k0, k1 = math.floor((y0 + TILE / 2) / seg), math.ceil((y1 + TILE / 2) / seg)
+        k0, k1 = math.floor((r0 + TILE / 2) / seg), math.ceil((r1 + TILE / 2) / seg)
         for k in range(k0, k1):
-            a, b = max(y0, -TILE / 2 + k * seg), min(y1, -TILE / 2 + (k + 1) * seg)
+            a, b = max(r0, -TILE / 2 + k * seg), min(r1, -TILE / 2 + (k + 1) * seg)
             if b > a:
                 (rail_b if k % 2 else rail).append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + bar_t, a, b, z - bar_t, z))
     extra = []
@@ -138,6 +141,20 @@ def build_yard(snow, open_minus, open_plus, look=None):
         out.append(mesh_object("yard_rail_b", *merge(rail_b), _yard_mat(stripes[1])))
     for name, spec, geo in extra:
         out.append(mesh_object(name, *geo, _yard_mat(spec)))
+    return out
+
+
+def _yard_neighbours(snow, open_minus, open_plus, look=None):
+    """つながる側の隣のタイルの通路（回す前の向き）。カメラに映さず、影だけを落とす。シートは 1 タイルずつ描くので、
+    これが無いと隣の柵の影が来ず、継ぎ目の手前の端の床だけが明るい三角になる（#1033）。隣が乗客の駅など通路の無い建物でも、
+    配置（layout）からは区別できないので同じに扱う。隣の床も YARD_SEAM_EXT だけこちらへ入り込むが、カメラに映さないので影を落とすだけ"""
+    out = []
+    for sign, is_open in ((-1, open_minus), (1, open_plus)):
+        if is_open:
+            continue
+        for ob in build_yard(snow, False, False, look):
+            ob.data.transform(Matrix.Translation((0, sign * TILE, 0)))  # 頂点を動かす（この後の Z の回転は原点まわり）
+            out.append(ob)
     return out
 
 
@@ -171,10 +188,11 @@ def yard_sheet(sheet, work, look=None):
             clear_models()
             rot, open_minus, open_plus = yard_layout(layout)
             obs = build_yard(is_snow, open_minus, open_plus, look)
-            for ob in obs:
+            ghosts = _yard_neighbours(is_snow, open_minus, open_plus, look)
+            for ob in obs + ghosts:
                 ob.rotation_euler.z = math.radians(rot)
             name = f"{base}_l{layout}_{'snow' if is_snow else 'summer'}_b"
-            cells[(si * YARD_SNOW_ROW, layout)] = _depot_render_layer(name, obs, obs)
+            cells[(si * YARD_SNOW_ROW, layout)] = _depot_render_layer(name, obs + ghosts, obs)
     empty = np.zeros((CELL, CELL, 4), np.uint8)
     empty[..., :3] = TRANSPARENT
     empty_path = os.path.join(work, f"{base}_empty.png")
