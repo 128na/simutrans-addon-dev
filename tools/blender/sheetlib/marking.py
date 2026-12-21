@@ -174,7 +174,6 @@ MARKING_BP_W_OUT = 1.35
 MARKING_BP_W_IN = -1.05
 MARKING_BP_FILLET_R = 3.4
 MARKING_BP_CURB_GAP = 0.3
-MARKING_BP_WALK_OUT = 3.75   # 外の歩道の外の端（w。下の道路の斜めのアスファルトの端 MARKING_HALF × DIAG_EDGE = 3.54 の少し外）
 MARKING_BP_CROSS_L = 2.0     # 島への横断歩道の、車線に沿う長さ（4 車線の腕の横断歩道 3.0 の DIAG_EDGE 倍ほど）
 MARKING_BP_CROSS_STEP = 0.7  # 縞の周期（車線を横切る向き。腕の横断歩道の 1.0 の DIAG_EDGE 倍）
 MARKING_BP_SEAM = 0.12      # 斜めのマスの絵を、タイルの辺の外へ出す長さ（隣のマスとの継ぎ目に 1px の隙間が出たので塞ぐ）
@@ -689,9 +688,10 @@ def _bypass_tile(s5, crossing):
             plan.poly(_bp_region(s5, w - e, w + e))
         plan.isles.append(_bp_region(s5, None, wc))
         plan.isle_tops.append(_bp_region(s5, None, wc - CURB_W))
-        # 外の側も、路肩の先を歩道で埋める（下の道路の斜めのアスファルトの外の端 MARKING_BP_WALK_OUT まで。車線の外が広い路肩に見え、2 車線に見えるのを避ける）
-        plan.isles.append(_bp_region(s5, wk, MARKING_BP_WALK_OUT))
-        plan.isle_tops.append(_bp_region(s5, wk + CURB_W, MARKING_BP_WALK_OUT - CURB_W))
+        # 外の側も、路肩の先をタイルの辺まで歩道で埋める（車線の外が広い路肩に見え、2 車線に見えるのを避ける）。斜めで切ると、隣の歩道
+        # （ami_sidewalk）とのあいだに草地の三角が出たので、島と同じくタイルの辺まで埋める（#1086）
+        plan.isles.append(_bp_region(s5, wk, None))
+        plan.isle_tops.append(_bp_region(s5, wk + CURB_W, None))
         if crossing:
             m = (s5 / 2, s5 / 2)
             d = (1 / math.sqrt(2), -1 / math.sqrt(2))       # 車線に沿う向き
