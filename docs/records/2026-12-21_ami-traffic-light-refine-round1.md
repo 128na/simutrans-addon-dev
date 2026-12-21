@@ -288,3 +288,54 @@ python -X utf8 blender/refine/combine.py traffic_light
 - くどさの物差し（`busy_measure.py`。信号機には物差しが無い）と `sheet_audit.py`
 - 雪の坂（坂と橋は温暖だけで撮った。右側通行用の坂・橋も撮って、左側通行用と同じく浮いた柱の下に箱が付くのを見たが、画像には入れていない）
 - 番号 1〜3・5・7 のセルは、ゲームでは十字・丁字・直線・角に出る物だけを見た（全セルはシートの 3 倍で見た）
+
+## 本番に入れた（2026-12-21、追記）
+
+ユーザーの決定「汚れを外して入れる」（2026-12-21）で、選んだ組から根元の汚れ（`dirt=a`）を外した `pole=a,hood=0,lens=0,plate=0,ped=0,dirt=0,glow=a,box=a` を本番に入れた。汚れを外した理由は、上の「ゲームで撮った所」のとおり、雪・草の上で汚れの帯と制御箱が重なって柱の根元が黒い点（3×4px ほど）に見え、坂で浮いた柱の下端も濃く見えたため。
+
+sheetlib の既定は今までの絵のままにし、新しい値は `addons/ami/blender/render.py` から渡す（口を足した）。
+
+| 観点 | sheetlib（既定は今までの絵） | render.py |
+|---|---|---|
+| 継ぎ目 a | `trafficlight3d.py` の `trafficlight_sheet(..., seam=())`・`_jp_pole(..., seam=())`、`SEAM_RGB`・`SEAM_GROW` | `TRAFFIC_LIGHT_SEAM_PX = (13, 27)` |
+| 輝き a | `trafficlight_sheet(..., lit_r=None)`・`_jp_pole(..., lit_r=None)`・`_jp_head(..., lit_r=None)`（None は `LENS_R`。消えた灯は `LENS_R` のまま） | `TRAFFIC_LIGHT_LIT_R_PX = 1.8` |
+| 箱 a | `trafficlight_sheet(..., ctrl_box=False)`・`_jp_pole(..., ctrl_box=False)`、`CTRL_BOX_W`・`_T`・`_H`・`_Z0`・`_RGB` | `TRAFFIC_LIGHT_CTRL_BOX = True` |
+
+`roadsign.py` の `trafficlight_sheet` も同じ 3 つの引数を `trafficlight3d` へ通す。形・寸法・色はラウンドの `apply` の写しと同じ（継ぎ目と箱は柱・歩行者用の後に足す、の順も同じ）。
+`round_traffic_light.py` から、ラウンド 1 の鍵（`LEAVES` の 8 観点の案・`DROPPED`・`0copy`）と `apply` の中身を外し、`ROUND_SETTINGS` を `0null` だけにした。冒頭に入れたことと、外す前のコミット `ac762e10`（件名 "ami: record the traffic light refine round 1 picked combination and its in-game shots (#1065)"）を書いた。案を並べる道具 `blender/refine/traffic_light_compare.py` は `LEAVES`・`DROPPED` を読むので一緒に外した（同じコミットにある）。
+
+### 確かめ
+
+1. **ラウンドの組の版（汚れなし）との比べ**: 外す前に `combine.py traffic_light "pole=a,hood=0,lens=0,plate=0,ped=0,dirt=0,glow=a,box=a"` で汚れなしの組の版を描き（2 対象、46 秒）、本番のコードで描いた 2 シートと RGBA の画素で比べた。差はアイコン・カーソルのセル (4,0)・(4,1) だけ（左側通行用 1285 画素・右側通行用 1277 画素。`icons.py` の前の仮の絵と後の絵の違い）で、ほかの 32 セルは全画素が同じ。写し漏れは無い
+2. **前（HEAD）との差**: アイコン・カーソルを除いて、左側通行用 1964 画素・右側通行用 1933 画素が変わった（32 セルすべて）。アイコンも `icons.py` が描き直した（継ぎ目の点と大きくなった灯が、アイコンの切り抜きに入る）。`checks/check_icons.py` の `--only`・`--fresh` は通った
+3. **変えていないシートのバイト同一**: 128 の全対象（366 対象。`render_parallel.py --list` を `--skip-existing --shard 1/4`〜`4/4` で）を描き直し、`icons.py`（全部）を流してから `git status addons/ami/src` を見た。変わったのは信号機の 2 シートの PNG と `icon_cells.txt` の 4 ファイルだけで、ほかの PNG（追跡している 374 枚のうち 372 枚。道路標識・横断歩道の標識・道路と歩道の電柱・道路の壁・橋脚・踏切を含む）と dat は HEAD とバイト単位で同じ。366 対象とも ok。描き直しは 16:52〜17:24 の約 32 分（組ごとに 955・251・366・340 秒。1 組目はほかの作業者の描画と枠 16 を分け合った）と `icons.py` 55 秒
+4. **`sheet_audit.py`**: 2 つの dat と参照するシートを、前（HEAD）と後で別のフォルダに写して流した。どちらも「OK セル 64 候補 0」で、印は増えていない
+5. **ゲームで撮った所**: 上の「ゲームで撮った所」と同じ環境・同じ撮り方（今の `dist/ami.pak` に、汚れなしの組の版の pak を `EXTRA_PAKS` で足す。本番のシートと画素で同じ〔上の 1〕）。撮ったのは昼の雪の十字・丁字、坂（1 段・2 段の丘）と、雪の坂（同じ丘を降雪側の x+512 に敷いた。前の撮影では撮っていない）を、左側通行（左側通行用）と右側通行（右側通行用）の両方。ポート 47310・47311、2 回起動して、どれも閉じて写しを消した。`addon_check` には書いていない。右側通行の保存データは、前と同じく `drive_on_left` の 1 バイトを直した写しを、作業用の偽の GAME_DIR（scratchpad。`addon_check` の各フォルダへのジャンクションと、`save/` だけ実物）に置いて読んだ（ゲームで `settings.get_drive_on_left()` が `false`）
+
+| 画像 | 見せる物 |
+|---|---|
+| [prod-feet-x8.png](../../addons/ami/docs/refine/traffic-light-round1/prod-feet-x8.png) | 柱の足元の 8 倍: 今・選んだ組（汚れあり。前の撮影）・本番（汚れなし）。左右 × 雪の十字の奥と手前・坂で浮いた柱 |
+| [prod-ingame-snow-lhd.png](../../addons/ami/docs/refine/traffic-light-round1/prod-ingame-snow-lhd.png)・[prod-ingame-snow-lhd-x5.png](../../addons/ami/docs/refine/traffic-light-round1/prod-ingame-snow-lhd-x5.png) | 左側通行・昼・雪の十字と丁字（等倍）、十字の 5 倍（左 今 / 右 本番） |
+| [prod-ingame-snow-rhd.png](../../addons/ami/docs/refine/traffic-light-round1/prod-ingame-snow-rhd.png)・[prod-ingame-snow-rhd-x5.png](../../addons/ami/docs/refine/traffic-light-round1/prod-ingame-snow-rhd-x5.png) | 右側通行の同じ場面 |
+| [prod-ingame-slope-lhd.png](../../addons/ami/docs/refine/traffic-light-round1/prod-ingame-slope-lhd.png)・[prod-ingame-slope-lhd-x5.png](../../addons/ami/docs/refine/traffic-light-round1/prod-ingame-slope-lhd-x5.png) | 左側通行・昼・坂と雪の坂（等倍。5 倍は 1 段の丘） |
+| [prod-ingame-slope-rhd.png](../../addons/ami/docs/refine/traffic-light-round1/prod-ingame-slope-rhd.png)・[prod-ingame-slope-rhd-x5.png](../../addons/ami/docs/refine/traffic-light-round1/prod-ingame-slope-rhd-x5.png) | 右側通行の同じ場面 |
+
+ゲームで見て分かったこと（左右とも同じ）:
+
+- 黒い点: 雪の十字・丁字の柱の根元の黒い点は消えた。足元の、今の絵と違う画素のうち、輝度 70 未満の画素は、切り抜き 1 つ（45×45px）につき汚れありの 4〜13 から 1〜4 に減り、いちばん暗い画素の輝度は 39〜56 から 62〜65 に上がった（残った暗い画素は継ぎ目の帯と箱の影の側）
+- 箱: 雪の上でも明るい灰の 2×4px ほどの小さな箱で、黒い塊には見えない。柱の色に近く、等倍では柱の根元が少し太く見える程度
+- 坂: 浮いた柱（前からの浮き。#891）の下端に箱が付いたまま浮く。箱は明るい灰で、汚れありの版のような濃い塊は無く、浮きの見え方は今の絵（柱だけが浮く）に近い。沈んだ柱は前と同じく箱が路面に切られて見えない
+- 継ぎ目の帯は、汚れありの版と同じく、柱の 2 つの節の点に見える。灯の大きさ・夜に光る色は前の撮影から変わらない（夜は撮り直していない）
+- 汚れを外した以外に、前の撮影と違う所は見えなかった
+
+### 256 への影響
+
+- 継ぎ目・点いた灯の半径・制御箱は世界の単位の形（PX = H/16）なので、`SHEET_PAK_SIZE=256` の dat も同じコードで描き、256 でも同じ形を 2 倍の細かさで描く見込み。描き直しが要るのは 256 の `ami_sign_traffic_light`・`ami_sign_traffic_light_rhd` の 2 シート（とアイコン）。256 は描いて確かめていない（シートの PNG はコミットしない）
+
+### 確かめていないこと（本番に入れた段）
+
+- 256 の絵（描いていない）
+- 夜の画面・車が通る十字・橋の上は撮り直していない（汚れなしの組の版の pak は、汚れの帯が無いことだけが前の撮影の版と違う。夜は柱・箱が暗くなる）
+- ゲームの画面は、汚れなしの組の版の pak（本番のシートと画素で同じ）で撮った。`pack/build.py` で本番の pak を作り直しての撮影はしていない
+- 車が信号で止まる動き（dat は変えていない）
+- `check.sh`（流していない。ruff と `addons/ami` の unittest 190 件、`check_icons.py` の信号機の 2 物は通った）
