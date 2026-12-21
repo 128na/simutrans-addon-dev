@@ -47,7 +47,7 @@
 
 ## 大型の駐機場と 3×3 の格納庫の作り（#1046）
 
-pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay`（`objects/airport/draw_airport_large.py` の `stand_*`・`hangar_*`。pak256 main の `docs/airport.md` の「大型の駐機場」「3×3 の格納庫」）を写した。形と寸法（m）は pak256 と同じで、AMI の描画の仕組み（Blender の立体）で描き直した（`sheetlib/airport.py` の `airport_stand_sheet`・`airport_hangar_sheet`・`airport_hangar_bay_sheet`。絵はユーザーが見本で承認した。2026-12-21）。pak128 だけに入れ、256 は組まない（`catalog.SCALED_EXCLUDED`。pak256 には pak256 版がある）。
+pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay`（`objects/airport/draw_airport_large.py` の `stand_*`・`hangar_*`。pak256 main の `docs/airport.md` の「大型の駐機場」「3×3 の格納庫」）を写した。形と寸法（m）は pak256 と同じで、AMI の描画の仕組み（Blender の立体）で描き直した（`sheetlib/airport_large.py` の `airport_stand_sheet`・`airport_hangar_sheet`・`airport_hangar_bay_sheet`。絵はユーザーが見本で承認した。2026-12-21）。pak128 だけに入れ、256 は組まない（`catalog.SCALED_EXCLUDED`。pak256 には pak256 版がある）。
 
 ### 値
 

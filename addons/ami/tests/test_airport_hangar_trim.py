@@ -1,4 +1,4 @@
-"""3×3 の格納庫の細部（tools/blender/sheetlib/airport.py の _hangar_rot・HANGAR_DOOR_FRAME・HANGAR_ROOF_BOXES。#1057）の向き回しを、
+"""3×3 の格納庫の細部（tools/blender/sheetlib/airport_large.py の _hangar_rot・HANGAR_DOOR_FRAME・HANGAR_ROOF_BOXES。#1057）の向き回しを、
 bpy を差し替えて確かめる（Blender は使わない）。
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
@@ -18,12 +18,12 @@ STUBS = ("bpy", "bmesh", "mathutils", "mathutils.geometry", "mathutils.bvhtree",
 
 
 def load():
-    """bpy を差し替えて airport.py を読む。読んだ後は sys.modules と sys.path を戻す"""
+    """bpy を差し替えて airport_large.py を読む。読んだ後は sys.modules と sys.path を戻す"""
     saved = {n: sys.modules.pop(n) for n in list(sys.modules) if n == "sheetlib" or n.startswith("sheetlib.")}
     try:
         with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in STUBS}), mock.patch.object(sys, "path", [TOOLS] + sys.path):
-            from sheetlib import airport
-        return airport
+            from sheetlib import airport_large
+        return airport_large
     finally:
         sys.modules.update(saved)
 
