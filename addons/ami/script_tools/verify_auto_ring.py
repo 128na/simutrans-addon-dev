@@ -2,6 +2,7 @@
 
 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
     GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_auto_ring.py
+  REUSE=1 を付けると、すでに動いているゲームを使い、起動も終了もしない（KEEP=1 は終了だけしない）。
 
 1. 輪と十字
    輪（3x3 の道路の中心だけ抜いたもの。穴は (OX+10, OY+10)。北と南に腕）と、東の 1x1 の十字（中心 (OX+17, OY+10)）を、道路どうしをつなげて敷く。

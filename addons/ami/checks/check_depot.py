@@ -1,4 +1,4 @@
-"""車庫（building）の絵の大きさの検査（#112）。check.sh が呼ぶ。Python の標準ライブラリだけで動く（CI に numpy・Blender は無い）。
+"""車庫（building）の絵の大きさの検査（#112）。check.sh が呼ぶ。Python の標準ライブラリだけで動く（numpy・Blender は使わない）。
 
     python -X utf8 checks/check_depot.py [src のディレクトリ]
 

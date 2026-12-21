@@ -1,4 +1,4 @@
-"""dat が空のセル（全部透明）を指していないかの検査（#241）。check.sh が呼ぶ。Python の標準ライブラリだけでも動く（Pillow があれば速い。CI に numpy・Blender は無い）。
+"""dat が空のセル（全部透明）を指していないかの検査（#241）。check.sh が呼ぶ。Python の標準ライブラリだけでも動く（Pillow があれば速い。numpy・Blender は使わない）。
 
     python -X utf8 checks/check_cells.py [src のディレクトリ]
     python -X utf8 checks/check_cells.py --self-test

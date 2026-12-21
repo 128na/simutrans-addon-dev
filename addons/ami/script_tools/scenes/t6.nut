@@ -1,5 +1,5 @@
 // 6 車線が通りか枝に入る T 字路（ami_opt.kind が "66"・"64"・"46"）。枝は、キーなしで南、Shift で西、Ctrl で北、Shift+Ctrl で東。
-// 手本は ingame/marking6t_sample.nut の t66()・t64()・t46()。クリックしたタイルが中心の中央（枝が 4 車線のときは中心の北西）
+// 手本は ingame/marking6t_sample.nut の t66()・t64()・t46()。クリックしたタイルは、66 が中心 3x3 の中央、64 と 46 は、枝が南のとき通りと枝の列が重なるタイル（64: 通りの真ん中の列と枝の東の列、46: 通りの南の列と枝の真ん中の列。build_tools.py の tip と同じ）
 function ami_scene(pos, keys) {
   ami_begin(pos, keys & 3, 9, 9);
   local L4 = "ami_mark_lane4", LA = "ami_mark_lane6_a", LB = "ami_mark_lane6_b", LM = "ami_mark_lane6_m";
