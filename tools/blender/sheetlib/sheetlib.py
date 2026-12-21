@@ -1762,6 +1762,9 @@ EMB_OVERLAP = 0.25  # つながる辺で隣のタイルへ延ばす長さ（約 
 # 盛土の way の、つながらない辺を外へ延ばす長さ（#818）。段を重ねた帯の境は互いに脚をつながず、境の辺の半透明の画素を捨てる分（_pier_cell）が
 # 両側で抜けて 1px の地面の線になる。盛土の建物（EMBANKMENT_BUILDING_LIP #373）と同じ考えで、面の延長上に少し延ばす
 EMB_SEAM_LIP = 0.06
+# 斜めのセル（_emb_diag_solid）の斜辺を、帯の外へ（斜辺に垂直に）延ばす長さ（#1045）。斜辺は画面で縦の線で、高架 center と並べると斜辺の側の
+# 縁が 1px 足りず、地面の緑が縦の線に見えた。斜辺の垂直方向の 1 単位は画面で約 12.8px（x と y それぞれ 1 ずつ動く）
+EMB_DIAG_LIP = 0.08
 # （雪の絵の行のずらし _EMB_SNOW_ROW は tools/blender/sheet_rows.py の EMBANKMENT_SNOW_ROWS。dat を書く側も同じ物を読む）
 
 
@@ -1863,7 +1866,8 @@ def _emb_diag_solid(side, piece, top):
     斜辺の側の辺が互いに 1 本の線で、反対側の頂点が 1 点でつながる斜面の帯になる。
     高さの割合は、帯を横切る向きに 0〜1 で直線に変わる（s = (x + y) / TILE。斜辺で 0、sw の頂点で -1、ne の頂点で +1）:
     front は北東の線が高い（sw は 1 + s、ne は s）、back は南西の線が高い（sw は -s、ne は 1 - s）。
-    つながる辺（sw は西・南、ne は北・東）には側面を作らず EMB_OVERLAP だけ延ばす（_emb_solid と同じ）。斜辺の側面は画面で縦の線になる"""
+    つながる辺（sw は西・南、ne は北・東）には側面を作らず EMB_OVERLAP だけ延ばす（_emb_solid と同じ）。斜辺の側面は画面で縦の線になる。
+    斜辺の 2 点は、斜辺に垂直に帯の外へ EMB_DIAG_LIP 延ばす（#1045。高架 center と並べたとき、斜辺の縁の 1px の隙間から地面が見えた）"""
     half, t = TILE / 2, TILE
     if piece == "sw":
         pts, exits = [(-half, half), (-half, -half), (half, -half)], "sw"   # 北西・南西・南東（上から見て反時計回り）
@@ -1874,7 +1878,7 @@ def _emb_diag_solid(side, piece, top):
         f = (lambda s: s) if side == "front" else (lambda s: 1.0 - s)
         hyp = 0   # 斜辺は点 0 → 点 1
     verts, faces = [], []
-    for x, y in pts:
+    for k, (x, y) in enumerate(pts):
         # 斜辺の両端は、斜辺の線に沿って隣の斜めのタイルへ延ばす（北西の端は北西へ、南東の端は南東へ）。_emb_solid の延ばし方だと、
         # 斜辺の端が片方の脚の側へだけずれて斜辺が折れ、タイルの境で帯の縁に 1px の欠けが出た
         dx = EMB_OVERLAP * ((x >= half - 1e-6 and "e" in exits) - (x <= -half + 1e-6 and "w" in exits))
@@ -1883,6 +1887,10 @@ def _emb_diag_solid(side, piece, top):
             dx, dy = -EMB_OVERLAP, EMB_OVERLAP
         elif (x, y) == (half, -half):  # 南東の角
             dx, dy = EMB_OVERLAP, -EMB_OVERLAP
+        if k in (hyp, (hyp + 1) % 3):   # 斜辺の 2 点は、斜辺に垂直に帯の外へ EMB_DIAG_LIP 延ばす（sw は北東へ、ne は南西へ。#1045）
+            sign = 1 if piece == "sw" else -1
+            dx += sign * EMB_DIAG_LIP
+            dy += sign * EMB_DIAG_LIP
         # 高さは延ばした後の位置で決める（平面がそのまま延びて、隣のタイルの平面と継ぎ目で一致する。元の点で決めて頂点だけ動かすと、
         # 三角が傾いて継ぎ目に約 5% の段が出る。上は切らない（角が最大約 5% 高架の高さを超えるが持ち分で切られる）、下は地面で止める）
         z = top * max(0.0, f((x + dx + y + dy) / t))
