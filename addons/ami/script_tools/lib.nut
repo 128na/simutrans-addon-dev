@@ -124,7 +124,7 @@ ami_said <- false;
 ami_kind <- "路面表示";   // 置いた形の呼び名（完了の 1 行に使う）
 function ami_say(text) {
   if (ami_cp == null) return;
-  gui.add_message_at(ami_pl, text, coord(ami_cp.x, ami_cp.y));
+  try { gui.add_message_at(ami_pl, text, coord(ami_cp.x, ami_cp.y)); } catch (e) {}   // 表示の失敗で、置く処理を止めない
 }
 function ami_busy() {
   if (ami_said || ami_cp == null || world.get_time().ticks == ami_t0) return;
