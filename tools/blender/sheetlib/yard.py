@@ -147,7 +147,7 @@ def build_yard(snow, open_minus, open_plus, look=None):
 def _yard_neighbours(snow, open_minus, open_plus, look=None):
     """つながる側の隣のタイルの通路（回す前の向き）。カメラに映さず、影だけを落とす。シートは 1 タイルずつ描くので、
     これが無いと隣の柵の影が来ず、継ぎ目の手前の端の床だけが明るい三角になる（#1033）。隣が乗客の駅など通路の無い建物でも、
-    配置（layout）からは区別できないので同じに扱う"""
+    配置（layout）からは区別できないので同じに扱う。隣の床も YARD_SEAM_EXT だけこちらへ入り込むが、カメラに映さないので影を落とすだけ"""
     out = []
     for sign, is_open in ((-1, open_minus), (1, open_plus)):
         if is_open:
