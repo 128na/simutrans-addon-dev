@@ -84,7 +84,7 @@ class SettingsTest(unittest.TestCase):
         sample = module(ROUND="5", LEAVES={
             "joint": {"label": "継ぎ目", "cells": CELLS, "cases": {"1": ("暗い帯", {"joint": 1}), "2": ("細い帯", {"joint": 2})}},
             "skin": {"label": "地の色", "cells": CELLS,
-                     "cases": {"1": ("明るい", {"slab_rgb": 1}), "2": ("雪", {"snow_clean": True, "snow_rgb": 1})}}})
+                     "cases": {"1": ("明るい", {"x_rgb": 1}), "2": ("雪", {"snow_clean": True, "snow_rgb": 1})}}})
         table, made = L.settings(sample, "joint=1,skin=2")
         self.assertEqual(sorted(made), ["5", "5_joint_1", "5_joint_2", "5_skin_1", "5_skin_2"])
         self.assertEqual(sorted(table["5"]), ["joint", "snow_clean", "snow_rgb"])

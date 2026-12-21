@@ -371,7 +371,7 @@ def main(argv=None):
     leaves = getattr(mod, "LEAVES", None)
     try:
         if not leaves:
-            raise L.LeavesError(f"{module}.py に LEAVES が無い")
+            raise L.LeavesError(f"{module}.py に LEAVES が無い（鍵を持たない系統。次のラウンドは round_<系統>.py を足し、round.py の FAMILIES の module を書き換える）")
         picks = None if args.picks is None else L.picks_text(L.parse_picks(args.picks, leaves), leaves)
         L.settings(mod, picks)   # 鍵の重なり・合成の衝突を、描く前に止める
         names = [os.path.basename(p)[:-4] for p in sorted(glob.glob(os.path.join(ROOT, "src", "*.png")))]

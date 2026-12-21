@@ -14,6 +14,20 @@
 - 系統の次のラウンドを回すときは、今の本番を土台にした `round_<系統>.py` を足し、`FAMILIES` の `module` を書き換える（`round_null.py` の冒頭とスキル `refine-rounds`）
 - 残した物: `round_platform.py`（旅客ホームの本番の描き方 `PRODUCTION_DETAIL` を重ねる `apply` を持つ）、`round_monorail_straddle.py`（記録が参照する）
 
+## ほかの片付け（同じ #1076 の 3 コミット）
+
+`round_<系統>.py` の整理のほかに、呼び元の無い物と選ばれなかった案の鍵を外した。外した物の案の中身と理由は、次の既存の記録にある。
+
+| コミット | 外した物 | 案の中身と理由の置き場 |
+|---|---|---|
+| 6642e57d | `tools/blender/sheetlib/rail_platform.py` の 12 の鍵（`slab_foot`・`ramp_rgb`・`ramp_band`・`joints`・`cracks`・`patch`・`snow_berm`・`line_dash`・`line2`・`snow_line_dash`・`line_u`・`slab_rgb`）。本番が使うのは `PRODUCTION_DETAIL` の 4 つ（`deck_mat`・`face_joints`・`ramp_ribs`・`snow_mat`）だけ | `docs/records/2026-12-21_ami-platform-refine-round1.md` の表（12 個とも載っている） |
+| 11ffff99 | `catenary_parts.py` の `tram_pole_round`・`tram_pole_base`、`tram_cat_fills` の引数 `pole`・`arm`、定数 `TRAM_CAT_FILLS` | `docs/records/2026-12-20_ami-depot-refine-round1.md`（`tram_pole_round`・`tram_pole_base` の値） |
+| 84781c49 | 読まれない引数 4 つ（`sheetlib.py` の `select_walls` の `wall_names`、`assemble.py` の `_part_objects` の `paths`、`marking_turn.py` の `_stripes` の `outline`、`vegetation.py` の `hedge_parts` の `scale`） | 案ではなく、使われていない口 |
+
+確かめ方: 名前ごとに、AMI の作業ツリーで `git grep -w <名前>`（`docs/records` を除く）をかけ、pak256 は `E:\addon_dev\pak256` で `git fetch` した後に `git grep <名前> origin/main` をかけた。どれも呼び元・読む所が無かった。位置引数で渡してずれる呼び元も無い。128 の 10 対象（`ami_rail_platform`・`ami_tram_catenary`・`ami_rail_ballast`・`ami_wall_rail_back_catenary`・`ami_road_local`・`ami_mark_junction4_c`・分離帯 2・生け垣 2）を描き直し、PNG と dat が HEAD とバイト単位で同じことを確かめた。全 23 系統で `0null` を 1 対象ずつ描き、`src/` との差がアイコンとカーソルのセルだけであることも確かめた。
+
+残した物: `refine/calib.py`（`ingame/calib_capture.sh`・`calib.nut`・`calib_tram.nut` が出力を使う）、`tram_cat_fills`・`tram_arm_brace`（`render.py` が使う）。
+
 ## 選ばれなかった案の口だけの 4 本: 案の中身と理由の置き場
 
 外す前に、案の中身と落とした理由が記録か `docs/reference/refine-picks.md` にあるかを確かめた。選んだ組が本番に入っていない物（ユーザーが選んだのに入れていない物）は無かった。
