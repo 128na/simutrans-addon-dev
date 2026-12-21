@@ -319,7 +319,7 @@ AIRPORT_WAYS = {
 AIRPORTS = tuple(AIRPORT_WAYS)
 # 大型の駐機場と 3×3 の格納庫（#1046。ADR 0032。形の元は pak256 の pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay）:
 # 停留所（type=stop・1 升。周りの 8 升にエプロンを敷いて 3×3 にする）、格納庫の建物（type=extension・3×3。口の升は空き）、
-# 口の升に置く車庫（type=depot・1 升）。描くのは sheetlib の airport.py の airport_stand_sheet・airport_hangar_sheet・airport_hangar_bay_sheet
+# 口の升に置く車庫（type=depot・1 升）。描くのは sheetlib の airport_large.py の airport_stand_sheet・airport_hangar_sheet・airport_hangar_bay_sheet
 AIRPORT_STAND = f"{PREFIX}air_stop_large"
 AIRPORT_HANGAR = f"{PREFIX}hangar_3x3"
 AIRPORT_HANGAR_BAY = f"{PREFIX}hangar_3x3_bay"
