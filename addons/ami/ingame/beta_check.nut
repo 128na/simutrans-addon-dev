@@ -7,7 +7,7 @@
 //     電化（own_waytype=electrified_track）の物は way が電化し、ほかは電化しないことも読む
 //   橋: 平地の (1)-(7) に架け、(1) の端のタイルの橋の名前を読む
 //   車庫（building の depot）: 同じ waytype の運び手の way を (0)-(5) に敷き、(0) に建てる。(0) の車庫の名前を読む
-//   操車場・料金所・大型の駐機場（building の stop）: waytype の運び手（CARRIER。操車場は在来線、料金所は一般道路、駐機場は大型の誘導路）を (0)-(5) に敷き、(2) に建てる。(2) の建物の名前を読む
+//   操車場・料金所・大型の駐機場（building の stop）: waytype の運び手（CARRIER。操車場は在来線、料金所は一般道路、駐機場は大型の誘導路）を (0)-(5) に敷き、(2) に建てる（空港の駐機場だけ、行き止まりの端の (5) に建てる。途中のマスには建たない）。建てたマスの建物の名前を読む
 //   付属の建物（building の extension。滑走路の端の建物・3×3 の格納庫）: 運び手の way（air は大型の誘導路）を (0,0)-(0,2) に敷き、行き止まりの (0,2) に空港の停留所、東隣の (1,0) に向き 0 で建てる（3×4 升・3×3 升が ROW 4 に収まる。格納庫の口の升 (2,2) は空く）。(1,0) の建物の名前を読む
 //   名所の建物（building の cur。盛土の建物）: 平地の (0) に公共事業者で建てる。(0) の建物の名前を読む
 //   道路標識: 一般道路を (0)-(5) に敷き、(2) に置く。(2) の標識の名前を読む
@@ -119,9 +119,11 @@ function check_stop(n, wt, x, y) {
   if (!d.is_valid()) return "desc missing";
   local e = err(command_x.build_way(pl, c(x, y), c(x + 5, y), way_desc_x(CARRIER[wt]), true));
   if (e != null) return "build_way: " + e;
-  e = err(command_x.build_station(pl, c(x + 2, y), d));
+  // 空港の停留所（大型の駐機場。#1046）は、誘導路の行き止まりの端にしか建たない（途中のマスは「No terminal station here!」）。ほかの停留所は途中のマス
+  local sx = wt == "air" ? x + 5 : x + 2;
+  e = err(command_x.build_station(pl, c(sx, y), d));
   if (e != null) return "build_station: " + e;
-  local got = name_of(at(x + 2, y).find_object(mo_building));
+  local got = name_of(at(sx, y).find_object(mo_building));
   return got == n ? null : "tile has " + got;
 }
 
