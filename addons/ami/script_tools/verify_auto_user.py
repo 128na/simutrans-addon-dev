@@ -143,7 +143,7 @@ def check46(tool, k, label):
     far = max(sorted(tiles), key=lambda p: abs(p[0] - nw[0]) + abs(p[1] - nw[1]))
     for (dx, dy), what in (((0, 0), "中心の北西"), ((1, 1) if k == 0 else (0, 1), "中心の中ほど"), ((far[0] - nw[0], far[1] - nw[1]), "腕の端")):
         click = (bx + nw[0] + dx, by + nw[1] + dy)
-        head = v.mcp(tool + f"\nreturn work(player_x(0), coord3d({click[0]}, {click[1]}, 0), 0);") or "ok"
+        head = v.work_head(v.mcp(tool + f"\nreturn work(player_x(0), coord3d({click[0]}, {click[1]}, 0), 0);"))
         d = v.parse(v.mcp(v.DUMP + f"return ami_dump({bx - 6}, {by - 6}, 14, 14, 0);"))
         got = {(x + bx - 6 - 0, y + by - 6 - 0): m for (x, y), (r, m) in d.items() if m != "-"}
         want = {(bx + x, by + y): f"ami_mark_{n}/{dd}" for (x, y), (n, dd) in ref.items()}
@@ -173,7 +173,7 @@ def main():
             x, y = OX + cx, OY + cy
             want = f"{OX + x0},{OY + y0},{w},{h} {scene}"
             got = v.mcp(tool + FIND % (x, y, x, y))
-            head = v.mcp(tool + f"\nreturn work(player_x(0), coord3d({x}, {y}, 0), 0);") or "ok"
+            head = v.work_head(v.mcp(tool + f"\nreturn work(player_x(0), coord3d({x}, {y}, 0), 0);"))
             # 同じ交差点への 2 回目以降は、すでに表示があるので、上書きせずに断る
             if want in seen:
                 same = got == want and head.startswith("置くマスに、すでに")

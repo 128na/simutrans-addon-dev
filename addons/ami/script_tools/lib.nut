@@ -49,7 +49,7 @@ function ami_tiles() {
     local sx = ami_sgn(b[0] - a[0]), sy = ami_sgn(b[1] - a[1]);
     local x = a[0], y = a[1];
     while (true) {
-      local k = x + "," + y;
+      local k = (x + 8192) * 16384 + (y + 8192);   // 文字の鍵より命令が少ない（#1084）
       if (!(k in seen)) { seen[k] <- 1; list.append([x, y]); }
       if (x == b[0] && y == b[1]) break;
       x += sx;
@@ -60,8 +60,8 @@ function ami_tiles() {
 }
 // 地面の (x,y) が、高さ z の平らな空き地か。道路の有無は見ない（道路があっても、無くてもよい。路面表示は上に重なる）。
 // 置けなければ理由の文、置けるなら null
-function ami_why(x, y, z) {
-  local sz = world.get_size();
+function ami_why(x, y, z, sz = null) {
+  if (sz == null) sz = world.get_size();
   if (x < 0 || y < 0 || x >= sz.x || y >= sz.y) return "地図の外";
   local t = square_x(x, y).get_ground_tile();
   if (t.z != z) return "高さが違う（この所の地面は " + t.z + "、基準は " + z + "）";
@@ -74,10 +74,17 @@ function ami_why(x, y, z) {
   if (t.get_way(wt_water) != null) return "水路がある";
   return null;
 }
-// 景観の全部のタイルが、高さ ami_z の平らな空き地か
-function ami_free() {
-  foreach (p in ami_tiles()) {
-    local why = ami_why(p[0], p[1], ami_z);
+// 景観の全部のタイルが、高さ ami_z の平らな空き地か。
+// ami_defer が true の間（auto.nut の ami_apply が景観を組み立てている間）は検査せず、ami_wantfree に控えて null を返す。
+// 景観が組んだ部品のうち、実際には置かない物（腕の途中の車線の線）のタイルまで検査して、置かない所の段差で止めないため（#1084）。
+// 検査は、置かない部品を外した後に ami_apply が行う
+ami_defer <- false;
+ami_wantfree <- false;
+function ami_free(tl = null) {
+  if (ami_defer) { ami_wantfree = true; return null; }
+  local sz = world.get_size();
+  foreach (p in (tl == null ? ami_tiles() : tl)) {
+    local why = ami_why(p[0], p[1], ami_z, sz);
     if (why != null) return "置けない（" + p[0] + "," + p[1] + "）: " + why;
   }
   return null;
@@ -108,9 +115,31 @@ function ami_exec() {
   if (n == 0) return null;
   return "置けなかった部品が " + n + " 個ある（置けた分は残っている）:" + fail;
 }
+// 進み具合を、ゲーム画面の下のニュースの帯（ティッカー）に出す（#1084）。本体は 1 回のゲームの進みに 10000 命令までしか流さないので、調べる間は画面に何も変わらない。
+// ami_say: 1 行出す（クリックしたタイルが付き、押すとそこへ飛ぶ）。ami_busy: 最初のクリックの処理（1 回分）に収まらず、次のゲームの進みへ持ち越したときに、1 回だけ「調べています」を出す
+// （ゲームの時刻 ticks が、クリックの処理の始めから進んだかで分かる。すぐ終わる形には、何も出さない）
+ami_cp <- null;
+ami_t0 <- 0;
+ami_said <- false;
+ami_kind <- "路面表示";   // 置いた形の呼び名（完了の 1 行に使う）
+function ami_say(text) {
+  if (ami_cp == null) return;
+  gui.add_message_at(ami_pl, text, coord(ami_cp.x, ami_cp.y));
+}
+function ami_busy() {
+  if (ami_said || ami_cp == null || world.get_time().ticks == ami_t0) return;
+  ami_said = true;
+  ami_say("AMI: 道路の形を調べています…");
+}
 function work(pl, pos, keys) {
   ami_pl = pl;
+  ami_cp = pos;
+  ami_t0 = world.get_time().ticks;
+  ami_said = false;
+  ami_kind = "路面表示";
   local e = ami_scene(pos, keys);
   if (e != null || ("direct" in ami_opt)) return e;
-  return ami_exec();
+  e = ami_exec();
+  if (e == null) ami_say("AMI: " + ami_kind + "を置きました");
+  return e;
 }
