@@ -44,3 +44,9 @@ python -X utf8 checks/check_cells.py
 ## 結果どうしたか
 
 - `tools/blender/sheetlib/marking.py`（外の歩道をタイルの辺まで）、`addons/ami/src/ami_mark_bypass_a.png`・`ami_mark_bypass_b.png` と控え、`addons/ami/docs/objects/marking.md` の「左折バイパスの作り」の寸法の島の項を直した。前後の絵は `addons/ami/docs/1086_bypass_sidewalk/`。
+
+## レビュー後の追記（2026-12-22）
+
+- 「セルの画素で比べた」の数え方は、シートのセルの区切り（`catalog` のセルの大きさ）に合わせた。128 画素刻みの単純なグリッドとは行の割りが違うので、別の数え方では数が合わない
+- 外の歩道がタイルの辺まで届くことを守る単体テストは足していない（`_bypass_tile` は Blender のシーンを作る側で、Blender なしで幾何を取り出す口が無い）。この形を戻すと落ちるのは、`check_icons.py` のアイコン・カーソルのセルの hash だけ。守りが要るなら別の issue で、`_bypass_tile` の領域を返す口を切り出す
+- 歩道の隣の奥の側の薄い点線は、ユーザーの確認（`check:user`）で見てもらう点（PR の本文に書いた）
