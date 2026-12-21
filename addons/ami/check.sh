@@ -250,7 +250,7 @@ selftest "$PY" -X utf8 "$AMI/checks/check_icon_cards.py" --self-test
 "$PY" -X utf8 "$AMI/checks/check_icon_cards.py"
 
 step "アイコン・カーソルの参照先（セルの重なり・絵の有無・背景色・同じ絵のアイコン・別のシートの絵・カーソルの offset・icons.py が書いた物か（*.icon_cells.txt と比べる。#330）。check_icons.py）"
-"$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto  # 分けて並べる。出力は 1 本で流したのと同じ（#1078）
+"$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto  # 分けて並べる。出力は 1 本で流したのと同じ（行の順は除く。#1078）
 "$PY" -X utf8 "$AMI/blender/icons_config.py"  # icons.py をほかのアドオンから使うときの設定の読み（自己テスト。#532）
 
 step "踏切のシートが今の道路のシートから描かれているか（check_crossing.py）"

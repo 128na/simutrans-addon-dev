@@ -1,6 +1,6 @@
 """アイコン・カーソルの参照先の検査（#97）。check.sh が呼ぶ。Python の標準ライブラリだけで動く（numpy・Blender は使わない）。
 
-    python -X utf8 checks/check_icons.py [src のディレクトリ] [--shard i/n] [--only 名前…] [--cross]
+    python -X utf8 checks/check_icons.py [src のディレクトリ] [--shard i/n] [--only 名前…] [--cross] [--jobs N|auto]
     python -X utf8 checks/check_icons.py [src のディレクトリ] --fresh シート…   # icons.py を流した後かだけを見る（#951）
 
 引数なしは全部を 1 本で流す。--jobs N（auto）は、分けた流しと --cross を N 本のプロセスで並べて、1 本で流したのと同じ出力にする（#1078）。長いとき（Pillow が無いと 256 で約 850 秒）は、--shard 1/n … n/n と --cross を 1 本ずつ流す。それらを合わせた結果は 1 本で流した結果と同じ（#591）。
@@ -90,7 +90,7 @@ HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の
 SATURATION_MIN = 60  # 色相を見る画素の、RGB の最大と最小の差の下限（文字の白・影・絵の灰色を除く）
 
 
-_SHEETS = {}  # シートの PNG のパス → (幅, 高さ, 行)。check_sources・check_written・main が同じシートを読み直さないための入れ物（#1078）
+_SHEETS = {}  # （1 回の流しの間は PNG を書き換えない前提）シートの PNG のパス → (幅, 高さ, 行)。check_sources・check_written・main が同じシートを読み直さないための入れ物（#1078）
 
 
 def sheet_rows(path, nrows):
@@ -647,7 +647,12 @@ if __name__ == "__main__":
         for e in errors:
             print(e)
         sys.exit(1 if errors else 0)
-    jobs = auto_jobs() if args.jobs == "auto" else int(args.jobs)
+    try:
+        jobs = auto_jobs() if args.jobs == "auto" else int(args.jobs)
+    except ValueError:
+        ap.error(f"--jobs は 1 以上の整数か auto: {args.jobs!r}")
+    if jobs < 1:
+        ap.error(f"--jobs は 1 以上の整数か auto: {args.jobs!r}")
     if jobs > 1 and (args.shard or args.only or args.cross):
         ap.error("--jobs は、--shard・--only・--cross と一緒に使えない（--jobs が自分で分ける）")
     sys.exit(main_parallel(args.src, jobs) if jobs > 1 else main(args.src, shard=args.shard, only=args.only, cross=args.cross))
