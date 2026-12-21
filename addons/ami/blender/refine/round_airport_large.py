@@ -14,7 +14,7 @@ HANGAR_DOOR_FRAME・BRIDGE_BELLOWS と _hangar_trim_parts。render.py は変え�
 ラウンド 1 の鍵（観点 × 案の LEAVES と apply の中身）と sheetlib の look の口は、今の本番に重ねると二重にかかるので外した（#351 と同じ）。
 試した案と選んだ組の評価は docs/records/2026-12-21_ami-airport-large-refine-round1.md、外す前の LEAVES と apply は、件名
 "ami: add the airport_large refine family and draw round 1 cases for the hangar and stand (#1057)" のコミット（d81645e3）のこのファイルと
-sheetlib/airport.py にある（git log --grep で探す。rebase でハッシュが変わるため）。
+そのコミット時点の sheetlib/airport.py にある（git log --grep で探す。rebase でハッシュが変わるため）。
 
 ROUND_SETTINGS: ラウンドの鍵 → 設定。apply(cfg, n, R, render): 描く前に、このプロセスの中でだけ本番の設定に cfg を重ねる。
 """

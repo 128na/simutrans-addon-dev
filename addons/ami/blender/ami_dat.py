@@ -984,7 +984,7 @@ LARGE_AIRPORT_INTRO_YEAR = 1900
 def airport_stand_dat_text(name):
     cells = [("backimage", layout, 0, 0, season, (season * sheet_rows.AIR_STAND_SNOW_ROW, layout))
              for season in (0, 1) for layout in range(sheet_rows.AIR_STAND_LAYOUTS)]
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。大型の駐機場（停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）",
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。大型の駐機場（停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport_large.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", LARGE_AIRPORT_VALUES["stand"], f"1,1,{sheet_rows.AIR_STAND_LAYOUTS}",
                          sheet_rows.AIR_STAND_ICON_CELL, sheet_rows.AIR_STAND_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
@@ -1001,7 +1001,7 @@ def airport_hangar_dat_text(name):
     # 口の升は空の絵（-）。本体は奥と手前の絵が空の升に建物を建てない（bauer/hausbauer.cc の is_empty_building_tile）ので、そこが空いて車庫を置ける。
     # キーを書かないのと同じだが、書かないと dat_linter が missing-tile-image で落とす（意図した空の升は - と書く。#1046）
     cells += [("backimage", layout, y, x, 0, None) for layout, (x, y) in enumerate(sheet_rows.HANGAR_MOUTH)]
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。3×3 の格納庫の建物（停留所の隣に建て、口の側の真ん中の升に誘導路を引いて車庫 {catalog.AIRPORT_HANGAR_BAY} を置く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）",
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。3×3 の格納庫の建物（停留所の隣に建て、口の側の真ん中の升に誘導路を引いて車庫 {catalog.AIRPORT_HANGAR_BAY} を置く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport_large.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "extension", "air", LARGE_AIRPORT_VALUES["hangar"], f"{n},{n},{sheet_rows.HANGAR_LAYOUTS}",
                          sheet_rows.HANGAR_ICON_CELL, sheet_rows.HANGAR_CURSOR_CELL, cells)
 
@@ -1009,7 +1009,7 @@ def airport_hangar_dat_text(name):
 def airport_hangar_bay_dat_text(name):
     cells = [(key, layout, 0, 0, season, (season * DEPOT_SNOW_ROW + front, layout))
              for season in (0, 1) for layout in range(DEPOT_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。3×3 の格納庫の車庫（建物 {catalog.AIRPORT_HANGAR} の口の升に置く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）",
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。3×3 の格納庫の車庫（建物 {catalog.AIRPORT_HANGAR} の口の升に置く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport_large.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "depot", "air", LARGE_AIRPORT_VALUES["bay"], f"1,1,{DEPOT_LAYOUTS}",
                          sheet_rows.DEPOT_ICON_CELL, sheet_rows.DEPOT_CURSOR_CELL, cells)
 
