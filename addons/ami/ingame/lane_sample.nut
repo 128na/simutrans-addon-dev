@@ -7,7 +7,7 @@
 //   南北（原点から y=0〜8。真ん中の 3 タイルが 1 段の丘）: 線は x=1 と x=2
 //   東西（原点から (0, 14) 〜 (9, 14) の東西。両端が行き止まり、平ら）: 線は y=15 と y=16
 // 撮る場所（SPOTS）: 南北は (14*k+2, 4)、東西は (14*k+5, 16)。降雪側（x>=512）は高さ 8 の台地で、高さで雪になる。
-// 行頭の local OX・OY と function gz は game.sh の OX が置き換える。返り値の先頭が ok なら全部敷けた。
+// game.sh の OX が行頭の local OX を置き換える（function gz は置き換えず、台地に敷けるかを見るだけ）。返り値の先頭が ok なら全部敷けた。
 local OX = 20;
 local OY = 20;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }

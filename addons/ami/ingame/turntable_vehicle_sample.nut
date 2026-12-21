@@ -1,5 +1,5 @@
 // AMI の転車台・遷車台のタイルを通る車両の見え方の見本（#567）。手前の絵（frontimage）が車両を隠さないかを確かめる。
-// 使い方（アドオンのディレクトリで）: game.sh に NUT=ingame/turntable_vehicle_sample.nut を付けて起動し、turntable_vehicle_shoot.sh で車両が台の上に来たところを止めて撮る。
+// 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/turntable_vehicle_sample.nut と STOP_VEHICLES=<秒> を渡して、車両が台の上に来たところを止めて撮る。
 // 区画（原点 (20,20) から。線路は ami_rail_ballast、路面軌道は ami_tram）:
 //   TR 転車台 (3,2) を南北の線路（x=3、y 0〜5）が通る（踏切）。(3,0) の車庫から機関車が (3,4)・(3,1) を往復する
 //   VR 南北の遷車台 x=10（y 0〜6）を東西の線路（y=3、x 8〜12）が通る（踏切）。(8,3) の車庫から機関車が (12,3)・(9,3) を往復する
