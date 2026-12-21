@@ -1,4 +1,4 @@
-"""盛土（#123）の絵の形と割り当ての検査（#148）。check.sh が呼ぶ。Python の標準ライブラリだけで動く（CI に numpy・Blender は無い）。
+"""盛土（#123）の絵の形と割り当ての検査（#148）。check.sh が呼ぶ。Python の標準ライブラリだけで動く（numpy・Blender は使わない）。
 
     python -X utf8 checks/check_embankment.py [src のディレクトリ]
 
