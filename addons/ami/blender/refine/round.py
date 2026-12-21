@@ -146,6 +146,9 @@ FAMILIES = {
     # 道路の信号機（#1065）: 左側通行用と右側通行用の 2 物（#824・#890）。roadside の系統には入れていない（板の標識と描く関数が別）
     "traffic_light": {"dats": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"),
                       "targets": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"), "module": "round_traffic_light"},
+    # 大型の駐機場と 3×3 の格納庫（#1057）: 駐機場・格納庫の建物・口の升の車庫の 3 物（#1046）
+    "airport_large": {"dats": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"),
+                      "targets": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_airport_large"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:
