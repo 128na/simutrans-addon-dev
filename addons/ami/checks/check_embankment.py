@@ -247,7 +247,7 @@ def check_obj(o, side, src, sheets, cache, errors):
 
 
 # 斜めの絵（#801・#852）: diagonal[sw]・[ne] は北西-南東の階段を 1 本の斜面の帯にする半タイルの三角のセル（行 2 の列 5・6。雪は 4 行下）。
-# diagonal[nw]・[se] は北東-南西の階段用に、曲がり nw・se と同じ形で法枠だけ帯に平行・垂直にしたセル（列 7・8）。通常の版と、閉じた斜め用の版（sw・ne は通常の斜めのセル、nw・se は版自身の曲がり。#1045）が持つ
+# diagonal[nw]・[se] は北東-南西の階段用に、曲がり nw・se と同じ形で法枠だけ帯に平行・垂直にしたセル（列 7・8）。通常の版と、閉じた斜め用の版（四角錐の版は通常の物と同じ。sw・ne は通常の斜めのセル、nw・se は版自身の曲がり。#1045）が持つ
 # （キーが無いと、季節の切り替えで本体が斜めのタイルの絵を空にする）
 DIAG_CELLS = {"sw": 5, "nw": 7, "ne": 6, "se": 8}
 
@@ -286,8 +286,9 @@ def check_diagonals(o, side, src, sheets, cache, errors):
                 continue
             if idx in ("sw", "ne"):   # 斜辺の縁（画面で縦の線）が高架 center の縁（sw は x=63 まで、ne は x=64 から。128px の座標）に届く（#1045。1px 足りないと地面が線に見える）
                 edge = max(x for x, _ in got) if idx == "sw" else min(x for x, _ in got)
-                if (idx == "sw" and edge < 63 * SCALE) or (idx == "ne" and edge > 64 * SCALE):
-                    errors.append(f"{o['name']}: {key} の斜辺の縁が x={edge}（{'63 以上' if idx == 'sw' else '64 以下'}のはず。高架 center との境に地面が見える。#1045）")
+                lo, hi = 64 * SCALE - 1, 64 * SCALE   # sw の最後の画素の添字（128 で 63）、ne の最初の画素の添字（128 で 64）
+                if (idx == "sw" and edge < lo) or (idx == "ne" and edge > hi):
+                    errors.append(f"{o['name']}: {key} の斜辺の縁が x={edge}（{f'{lo} 以上' if idx == 'sw' else f'{hi} 以下'}のはず。高架 center との境に地面が見える。#1045）")
             if not color_ok(mean, season):
                 what = "コンクリート（灰色）" if season == 0 else "雪"
                 errors.append(f"{o['name']}: {key} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
