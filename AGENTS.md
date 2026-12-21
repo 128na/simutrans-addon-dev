@@ -25,6 +25,7 @@ Simutrans アドオンのモノレポ。新しいアドオンは `addons/<addon-
 
 - コミットメッセージは英語の命令形で、先頭に対象を付ける（例: `blender-poc: close the seam between tunnel portals and the adjoining track`、文書だけなら `docs: …`）。
 - PR には、利用者から見た変更、対象のアドオン、関連する issue、実行したビルド・検証とその結果を書く。見た目が変わる変更にはスクリーンショットを付ける。
+- PR の本文の雛形は `.github/pull_request_template.md`（項目は上の内容に対応する）。
 - 直したらローカルでコミットして止まる。push・PR 作成・マージはユーザーの指示を待つ。
   - 例外: 複数セッションでの開発で、進捗管理から issue を割り当てられた作業者（issue に `status:in-progress`）は、push と PR の作成まで進めてよい。マージは、issue に `check:user` が無ければ CI とレビューの後に作業者が行い、`check:user` があれば進捗管理を通したユーザーの承認の後に行う（`merge:ok` のラベルは使わない）。手順はこのリポジトリの外（作業の置き場の親フォルダ）にある。
   - 例外: issue を渡されたクラウドの Claude Code のセッションは、push と PR の作成まで進めてよい。マージはしない（下の「クラウドの Claude Code で動くとき」）。
@@ -37,11 +38,13 @@ Simutrans アドオンのモノレポ。新しいアドオンは `addons/<addon-
 - 隣のフォルダ（`../refs`・`../simutrans` など）は無い。手本との比べが要る所は「未確認」と書く。
 - 着手の前に、同じ issue の開いた PR とブランチが無いかを見る。手元のセッションとは連携していない。
 - 検査のやり方は [`addons/ami/README.md` の「クラウドの Claude Code での検査」](addons/ami/README.md#クラウドの-claude-code-での検査)を読む。
+- クラウドに渡す issue は、雛形 `.github/ISSUE_TEMPLATE/cloud.md` で、本文だけで着手できるように書く。
 
 ## TODO・未解決の課題
 
 - やり残し・未解決の課題・次にやることは、文書やコードの中の TODO・「未完成」の注記にせず、このリポジトリの GitHub issue に起票する。記録（`docs/records/`）は経緯と材料を残す場所で、追うべき作業の置き場にしない。
 - 起票してよいのは、依頼の範囲内か、ユーザーが認めたもの。起票は外に出る操作なので、範囲外のものは先にユーザーに確認する。
+- issue の雛形は `.github/ISSUE_TEMPLATE/`。手元のセッションで進める物は `local.md`、クラウドの Claude Code に渡す物は `cloud.md`（ラベル `cloud` が付く）。雛形を使わない起票もできる。
 - issue には、何が分かっていて何が未確認か、再現手順、次に調べること、関連する記録・PR へのリンクを書く。記録に材料があるなら、記録へのリンクで足りる。
 - 記録やスクリプトの先頭の注記に TODO を書いたときは、対応する issue の番号かリンクを添える。issue が閉じたら注記を直す（記録は書いたら変えないので、記録には経過を足さず issue に書く）。
 - 本体（OTRP）の不具合は `128na/simutrans`、OTRP の知見サイトは `128na/otrp-knowledge` に起票する。このリポジトリの issue には、本体側の issue へのリンクを添える。
