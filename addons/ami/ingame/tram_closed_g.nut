@@ -1,6 +1,6 @@
 // 近い斜め（斜めの階段 2 本が 1 タイルおきに分け合う所）を way の種類・敷き方ごとに並べる（#798）。
 // 使い方（アドオンのディレクトリで）: GAME_DIR=<検証用のフォルダ> PORT=<ポート> NUT=ingame/tram_closed_g.nut bash -o igncr ingame/game.sh（降雪側は SNOW=1）
-// 列は x に 12 ずつ、行は y が 2 と 40（間は 38。0 行: 南東へ下る階段、1 行: 北東へ上る階段）。
+// 列は x に 12 ずつ、行は y=2 と y=40（差は 38。0 行: 南東へ下る階段、1 行: 北東へ上る階段）。
 // 列: 0 石畳 straight=true（閉じた斜めを許す。分け合うタイルは way 2 本）  1 石畳 false（許さない。十字 1 本）  2 路面軌道 true  3 路面軌道 false  4 道路 true  5 道路 false  6 線路 false
 local OX = 20;
 local OY = 20;
