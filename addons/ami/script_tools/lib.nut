@@ -49,7 +49,7 @@ function ami_tiles() {
     local sx = ami_sgn(b[0] - a[0]), sy = ami_sgn(b[1] - a[1]);
     local x = a[0], y = a[1];
     while (true) {
-      local k = x + "," + y;
+      local k = (x + 8192) * 16384 + (y + 8192);   // 文字の鍵より命令が少ない（#1084）
       if (!(k in seen)) { seen[k] <- 1; list.append([x, y]); }
       if (x == b[0] && y == b[1]) break;
       x += sx;
@@ -60,8 +60,8 @@ function ami_tiles() {
 }
 // 地面の (x,y) が、高さ z の平らな空き地か。道路の有無は見ない（道路があっても、無くてもよい。路面表示は上に重なる）。
 // 置けなければ理由の文、置けるなら null
-function ami_why(x, y, z) {
-  local sz = world.get_size();
+function ami_why(x, y, z, sz = null) {
+  if (sz == null) sz = world.get_size();
   if (x < 0 || y < 0 || x >= sz.x || y >= sz.y) return "地図の外";
   local t = square_x(x, y).get_ground_tile();
   if (t.z != z) return "高さが違う（この所の地面は " + t.z + "、基準は " + z + "）";
@@ -74,10 +74,17 @@ function ami_why(x, y, z) {
   if (t.get_way(wt_water) != null) return "水路がある";
   return null;
 }
-// 景観の全部のタイルが、高さ ami_z の平らな空き地か
-function ami_free() {
-  foreach (p in ami_tiles()) {
-    local why = ami_why(p[0], p[1], ami_z);
+// 景観の全部のタイルが、高さ ami_z の平らな空き地か。
+// ami_defer が true の間（auto.nut の ami_apply が景観を組み立てている間）は検査せず、ami_wantfree に控えて null を返す。
+// 景観が組んだ部品のうち、実際には置かない物（腕の途中の車線の線）のタイルまで検査して、置かない所の段差で止めないため（#1084）。
+// 検査は、置かない部品を外した後に ami_apply が行う
+ami_defer <- false;
+ami_wantfree <- false;
+function ami_free(tl = null) {
+  if (ami_defer) { ami_wantfree = true; return null; }
+  local sz = world.get_size();
+  foreach (p in (tl == null ? ami_tiles() : tl)) {
+    local why = ami_why(p[0], p[1], ami_z, sz);
     if (why != null) return "置けない（" + p[0] + "," + p[1] + "）: " + why;
   }
   return null;

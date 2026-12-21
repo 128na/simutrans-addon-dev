@@ -162,6 +162,11 @@ def mcp(code, timeout=300):
     return res
 
 
+def work_head(r):
+    """ツールの work の返り値を文にする。置けたら null が返る（1 回で終わる小さい形では "None" と読まれ、中断した呼び出しでは前の返り値の "" になる。#1084）"""
+    return "ok" if r in ("", None, "None") else r
+
+
 def strip(text):
     out = []
     for line in text.replace("\r", "").split("\n"):

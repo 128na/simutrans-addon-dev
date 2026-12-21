@@ -54,7 +54,7 @@ def marks(x0, y0, x1, y1):
 
 
 def click(tool, x, y, z=0):
-    return v.mcp(tool + f"\nreturn work(player_x(0), coord3d({x}, {y}, {z}), 0);") or "ok"
+    return v.work_head(v.mcp(tool + f"\nreturn work(player_x(0), coord3d({x}, {y}, {z}), 0);"))
 
 
 def part_ring(tool):
