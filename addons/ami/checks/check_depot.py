@@ -33,6 +33,10 @@ HEX = [(x * SCALE, y * SCALE) for x, y in [(64, 32), (128, 64), (128, 96), (64, 
 BOX_TOP = 32 * SCALE  # 奥の絵の上端の下限（同じ座標）
 
 
+# 箱 1 段に収めない建物（名前で外す。1・2 は見ず、3 の noconstruction だけを見る）: 3×3 の格納庫の建物と口の升の車庫（#1046）は、
+# 大型機が入る高さ 20m（約 10 段）の 1 つの建物で、箱を積む駅の建物ではない（2026-12-21、ユーザーが絵と大きさを承認。docs/objects/airport.md）。
+# 上に高架を引けないのは本体の get_drawn_height の段の数どおりで、ほかの車庫・駅の建物には広げない
+TALL = {"ami_hangar_3x3", "ami_hangar_3x3_bay"}
 SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
 SLOPE_TOP = 16 * SCALE + 1  # 坂の配置の奥の絵の上端の下限（ここかそれより下なら、本体の段の数 (64 - 上端) / 16 の切り捨てが 2 のまま）
 
@@ -72,6 +76,8 @@ def main(src):
         # 本体は 0 より大きい値で工事中の絵を出さないが、AMI の dat は 1 に決める。type は makeobj が大文字小文字を区別しない
         if o["keys"].get("type", "").lower() in ("depot", "stop") and o["keys"].get("noconstruction") != "1":
             errors.append(f"{o['name']}: noconstruction=1 が無い（建てた直後に工事中の穴の絵が出る）")
+        if o["name"] in TALL:
+            continue
         for key, value in o["keys"].items():
             if not (key.startswith("backimage[") or key.startswith("frontimage[")):
                 continue

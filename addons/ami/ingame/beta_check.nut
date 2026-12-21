@@ -7,8 +7,8 @@
 //     電化（own_waytype=electrified_track）の物は way が電化し、ほかは電化しないことも読む
 //   橋: 平地の (1)-(7) に架け、(1) の端のタイルの橋の名前を読む
 //   車庫（building の depot）: 同じ waytype の運び手の way を (0)-(5) に敷き、(0) に建てる。(0) の車庫の名前を読む
-//   操車場・料金所（building の stop）: waytype の運び手（CARRIER。操車場は在来線、料金所は一般道路）を (0)-(5) に敷き、(2) に建てる。(2) の建物の名前を読む
-//   付属の建物（building の extension。滑走路の端の建物）: 運び手の way（air は大型の誘導路）を (0,0)-(0,2) に敷き、行き止まりの (0,2) に空港の停留所、東隣の (1,0) に向き 0 で建てる（3×4 升が ROW 4 に収まる）。(1,0) の建物の名前を読む
+//   操車場・料金所・大型の駐機場（building の stop）: waytype の運び手（CARRIER。操車場は在来線、料金所は一般道路、駐機場は大型の誘導路）を (0)-(5) に敷き、(2) に建てる。(2) の建物の名前を読む
+//   付属の建物（building の extension。滑走路の端の建物・3×3 の格納庫）: 運び手の way（air は大型の誘導路）を (0,0)-(0,2) に敷き、行き止まりの (0,2) に空港の停留所、東隣の (1,0) に向き 0 で建てる（3×4 升・3×3 升が ROW 4 に収まる。格納庫の口の升 (2,2) は空く）。(1,0) の建物の名前を読む
 //   名所の建物（building の cur。盛土の建物）: 平地の (0) に公共事業者で建てる。(0) の建物の名前を読む
 //   道路標識: 一般道路を (0)-(5) に敷き、(2) に置く。(2) の標識の名前を読む
 //   トンネル: 別の列（原点 (OX + TUNNEL_DX, OY)。TUNNEL_ROW タイルずつ南へ）で、(3)-(5) を 2 段上げて両端を 2 段の坂にし、(2) から掘る。(2) の坑口のトンネルの名前を読む
@@ -22,7 +22,7 @@ local UNDERGROUND = {};  // 地下の way の名前 → 中に敷くトンネル
 local ELEV_UP = 2;  // 高架の床の高さ（段。pak128 の既定）
 // dat の waytype を足したら、下の CARRIER・DEPOT_OBJ・WT にも足す（足し忘れは check_beta.py が CI で落とす）
 local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_track = "ami_tram", monorail_track = "ami_monorail_straddle", water = "ami_sidewalk", maglev_track = "ami_maglev_guideway_single", narrowgauge_track = "ami_narrow_ballast", air = "ami_taxiway_large"};
-local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail, water = mo_depot_water, maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge};
+local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail, water = mo_depot_water, maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge, air = mo_depot_air};
 // CARRIER の代わりの運び手 [waytype, way-object の名前に含む語, 運び手の way]。歩道の壁・柵は歩道（water の way）、懸垂式の電化は懸垂式の way、
 // チューブの覆いはチューブ式の way に重ねる。check_beta.py もこの表を読むので 1 行で書く
 local OVERRIDE = [["water", "sidewalk", "ami_sidewalk"], ["monorail_track", "suspended", "ami_monorail_suspended_center"], ["maglev_track", "tube", "ami_maglev_tube_single"]];

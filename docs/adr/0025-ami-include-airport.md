@@ -1,6 +1,6 @@
 # ADR: AMI に空港（air の道）を入れる（ADR 0015 の「空港は作らない」の取り消し）
 
-> ステータス: Accepted (2026-12-18)
+> ステータス: Accepted (2026-12-18)。駅を入れない決定のうち、空港の駅（大型の駐機場と 3×3 の格納庫）は [ADR 0032](0032-ami-include-airport-stand-and-hangar.md) が取り消した
 > 由来: [#689](https://github.com/128na/simutrans-addon-dev/issues/689)（ユーザーの依頼 2026-12-15「pak256 に追加した大型空港設備を輸入する」）・[ADR 0015](0015-ami-scope-back-to-iss.md)
 
 ## 背景と問題

@@ -39,6 +39,10 @@ for _r in catalog.CANAL_ROADS:
     AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
 AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)
 AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = ()  # 何も写さない（#663）。踏切のシートはすべてここに載せる（tools/ci/test_render_order.py）
+# 3×3 の格納庫（#1046）: 車庫のアイコンは、建物のシートの 8 升と組んだ 3×3 の全体（icons.py の hangar_tiles。建物のアイコンは車庫のシートを読まない）
+# pak128 だけに描く物（catalog.SCALED_EXCLUDED）なので、ほかの大きさの回には足さない
+if sheet_settings.SCALE == 1:
+    _after(catalog.AIRPORT_HANGAR_BAY, catalog.AIRPORT_HANGAR)
 # 車庫: 戸口の奥の床に pak128 の src/ の way のシートを読む。ほかの大きさの回は src/ を書かないので待たない
 if sheet_settings.SCALE == 1:
     for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):

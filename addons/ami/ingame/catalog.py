@@ -230,6 +230,7 @@ REUSE = [
     ("airport_apron", "airport_apron_sample.nut", 162, 920, {}),  # 空港のエプロン 2 種（#829）。約 24×12 マス（airport の東の空き。料金所の 212 の手前）
     ("airport_runway", "airport_runway_sample.nut", 290, 920, {}),  # 空港の滑走路と路肩 4 種（#830）。約 24×12 マス（料金所 212〜274 の東。y=920 の帯）
     ("airport_runway_end", "airport_runway_end_sample.nut", 330, 920, {}),  # 空港の滑走路の端の建物 2 種（#831）。約 52×13 マス（滑走路の 290〜314 の東。y=920 の帯）
+    ("airport_large", "airport_large_sample.nut", 390, 920, {}),  # 大型の駐機場と 3×3 の格納庫（#1046）。16×16 の区画を 17 升おきに 4 つで 67×16 マス（滑走路の端の 330〜382 の東。y=920 の帯）
     ("embankment", "embankment_sample.nut", 110, 206, {}),
     ("pole", "pole_sample.nut", 220, 206, {}),  # 盛土の曲がりの区画（x=214 まで）を避ける（#1034）
     ("roadsign", "roadsign_sample.nut", 314, 206, {}),
@@ -276,6 +277,7 @@ EXTENT = {
     "airport_apron": (24, 12),
     "airport_runway": (24, 12),
     "airport_runway_end": (52, 13),
+    "airport_large": (67, 16),
     "traffic_light": (47, 30),  # 道路の形ごとの 8 区画（A〜H）。x は 0〜44、y は 0〜25（ラベルは y=-3）
     "left_turn_diag": (98, 18),  # A・B・C の 3 つの十字（x を 40 ずつ。1 つは 18×18）
     "tollgate": (73, 40),  # WGEW・WEEW は bx=60 から x=60〜72（tollgate_sample.nut の grp）

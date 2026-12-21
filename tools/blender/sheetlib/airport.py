@@ -19,6 +19,7 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
 - エプロン（apron。#829）: 升いっぱいのコンクリートの舗装に、1/3 升ごとの目地。誘導線付き（apron_line）は、誘導路と同じ形の黄色の線を重ねる。
 
 - 滑走路の端の建物（#831。type=extension の過走帯・進入灯。`airport_building_sheet`）は、ファイルの末尾。升ごとのセル（行 = 置く向き、列 = 升の番号）で、地面の印は板、進入灯は柱・横木・灯の立体。
+- 大型の駐機場（停留所）と 3×3 の格納庫（建物と口の升の車庫。#1046）は、その後（`airport_stand_sheet`・`airport_hangar_sheet`・`airport_hangar_bay_sheet`）。
 
 斜めの絵・坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。雪の絵は、舗装・路肩・線の色を雪の色にしたもの
 （路肩は雪、舗装は雪をかぶった暗い色、黄色の線は薄れた色）。
@@ -33,10 +34,25 @@ import os
 
 import numpy as np
 from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
+    AIR_STAND_CURSOR_CELL,
+    AIR_STAND_ICON_CELL,
+    AIR_STAND_LAYOUTS,
+    AIR_STAND_SNOW_ROW,
     AIRPORT_BUILDING_COLS,
     AIRPORT_BUILDING_CURSOR_CELL,
     AIRPORT_BUILDING_ICON_CELL,
     AIRPORT_BUILDING_SNOW_ROWS,
+    DEPOT_CURSOR_CELL,
+    DEPOT_ICON_CELL,
+    DEPOT_LAYOUTS,
+    DEPOT_SNOW_ROW,
+    HANGAR_COLS,
+    HANGAR_CURSOR_CELL,
+    HANGAR_FRONT_ROW,
+    HANGAR_ICON_CELL,
+    HANGAR_MOUTH,
+    HANGAR_SIZE,
+    HANGAR_SNOW_ROWS,
     SIDEWALK_SNOW_ROWS,
 )
 
@@ -56,7 +72,7 @@ from .core import (
     noisy_material,
     set_anchor,
 )
-from .depot import BUILDING_DROP
+from .depot import BUILDING_DROP, _depot_box, _depot_render_layer
 
 N, E, S, W = 1, 2, 4, 8
 _BIT = {"n": N, "e": E, "s": S, "w": W}
@@ -733,3 +749,267 @@ def airport_building_sheet(sheet, key):
         for cell in (AIRPORT_BUILDING_ICON_CELL, AIRPORT_BUILDING_CURSOR_CELL):
             cells[cell] = empty_path
         make_sheet(cells, 2 * AIRPORT_BUILDING_SNOW_ROWS, AIRPORT_BUILDING_COLS + 1, sheet)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 大型の駐機場（type=stop）と 3×3 の格納庫（type=extension の建物と、口の升の type=depot の車庫）。#1046。
+# 元は pak256 の draw_airport_large.py の「大型の駐機場（停留所とエプロン）と格納庫」（stand_ground・stand_gate・wide_tile。MIT。同じ著作者）。
+# 形と寸法（m）は pak256 と同じで、Blender の立体で描き直した（pak256 は 2D の面）。1 升 = 26.4m = TILE。
+# - 駐機場: 1 升の中だけ。舗装はエプロン（apron_colour。つながり方で変わらない）に、誘導の黄線と胴の真ん中が止まる所の印、
+#   脇の奥の辺（線が南北なら西、東西なら北）に低いゲートと搭乗橋。全部を奥の絵（飛行機の下。翼の下に入るので低い）にする。
+# - 格納庫: 3×3 を 1 つの立体で組み、升ごとに、その升の物だけをカメラに映して描く（ほかの升の物は影だけ落とす。depot の _depot_render_layer）。
+#   奥の絵は床と奥の壁（北・西）、手前の絵は屋根と手前の壁（南・東）。口の升（HANGAR_MOUTH）の口の側の壁は、高さ HANGAR_DOOR_M から上だけ。
+#   口の升の絵は建物のシートに描かず、車庫（bay）のシートに描く（本体は絵の無い升に建物を建てない。pak256 の docs/airport.md）。
+#   升の間でつながる壁・屋根・筋は、隣の升へ HANGAR_PAD だけ延ばす（升ごとに縁の画素を捨てるので、延ばさないと継ぎ目に 1px の隙間が出る）。
+# 雪の絵は、駐機場の舗装は空港の雪の舗装（_RGB[True]）、ゲート・搭乗橋の屋根と格納庫の屋根は雪の色。格納庫の床は屋根の下なので夏の舗装のまま。
+# ---------------------------------------------------------------------------------------------------------------
+M = TILE / M_PER_TILE      # 1m（単位）
+STAND_SIDES = ("s", "e", "n", "w")  # 向き 0〜3 のつながる辺（車庫の layout と同じ）
+STAND_MARK_HALF = 0.16     # 止まる所の印の横の半分の幅（升）
+GATE_PARTS = (             # (奥の辺からの距離 c0, c1, 辺に沿う位置 a0, a1, 下 m, 上 m, 役)。pak256 の stand_gate
+    (0.02, 0.16, 0.30, 0.62, 0.0, 5.0, "gate"),
+    (0.16, 0.36, 0.40, 0.48, 3.2, 4.6, "bridge"),     # 搭乗橋
+    (0.33, 0.37, 0.41, 0.47, 0.0, 3.2, "leg"),        # 搭乗橋の脚
+)
+ROOF_SLAB_M = 0.6          # ゲート・搭乗橋の屋根の板の厚み（m。上面の色を分ける）
+GLASS_M = (2.0, 3.8)       # ゲートの、駐機場の側の面の窓の帯の下と上（m）
+HANGAR_H_M = 20.0          # 格納庫の高さ（m）。777-300ER の尾の高さ約 18.5m より高い（pak256）
+HANGAR_DOOR_M = 17.0       # 口の開く高さ（m）
+HANGAR_WALL_T = 0.30       # 壁の厚み（単位）
+HANGAR_ROOF_T = 0.30       # 屋根の板の厚み（単位）
+HANGAR_RIBS = 6            # 屋根の筋（1 升を 6 つに分ける線。pak256）
+HANGAR_RIB_W = 0.18        # 筋の幅（単位。画面で約 1.5px）
+HANGAR_RIB_H = 0.06        # 筋の高さ（単位）
+HANGAR_PAD = 0.12          # 升の間でつながる物を隣の升へ延ばす量（単位。画面で約 1px）
+
+
+def _lin(rgb8):
+    """sRGB の 0〜255 → 線形の RGB"""
+    out = []
+    for c in rgb8:
+        s = c / 255
+        out.append(s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4)
+    return tuple(out)
+
+
+_SNOW_ROOF = ("airport_snow_roof", (0.90, 0.93, 0.97), 0.9)
+_LARGE_MATS = {  # 役 → (夏の材質, 雪の材質)。色は pak256 の GATE・GATE_ROOF・BRIDGE・BRIDGE_ROOF・DARK・HANGAR_WALL・HANGAR_ROOF・HANGAR_RIB
+    "gate": (("airport_gate", _lin((190, 184, 170)), 0.7),) * 2,
+    "gate_roof": (("airport_gate_roof", _lin((120, 128, 138)), 0.7), _SNOW_ROOF),
+    "bridge": (("airport_bridge", _lin((176, 182, 190)), 0.6),) * 2,
+    "bridge_roof": (("airport_bridge_roof", _lin((150, 156, 166)), 0.6), _SNOW_ROOF),
+    "leg": (("airport_bridge_leg", _lin((40, 42, 48)), 0.6),) * 2,
+    "glass": (("airport_gate_glass", (0.035, 0.05, 0.07), 0.2),) * 2,
+    "wall": (("airport_hangar_wall", _lin((176, 182, 190)), 0.7),) * 2,
+    "roof": (("airport_hangar_roof", _lin((120, 128, 138)), 0.7), _SNOW_ROOF),
+    "rib": (("airport_hangar_rib", _lin((150, 156, 166)), 0.6), ("airport_snow_rib", (0.74, 0.78, 0.84), 0.9)),
+}
+
+
+def _large_mat(role, snow):
+    spec = _LARGE_MATS[role][1 if snow else 0]
+    return make_material(spec, role)
+
+
+def _ubox(u0, u1, v0, v1, z0, z1):
+    """升の座標（u は東、v は南。升の数）と高さ（単位）の範囲の箱。升 (0, 0) の真ん中がメッシュの原点"""
+    return _depot_box((u0 - 0.5) * TILE, (u1 - 0.5) * TILE, (0.5 - v1) * TILE, (0.5 - v0) * TILE, z0, z1)
+
+
+def _plate_objects(colour_fn, snow, u0=0.0, u1=1.0, v0=0.0, v1=1.0):
+    """色の関数（r, u, v → 色）の板を、升の座標の範囲 [u0, u1] × [v0, v1] に引き伸ばして置いた物の並び（既定は升 (0, 0) ちょうど）"""
+    out = []
+    for c, (verts, faces) in mesh_of(colour_fn, 0).items():
+        vs = [((u0 + (x / TILE + 0.5) * (u1 - u0) - 0.5) * TILE, (0.5 - (v0 + (0.5 - y / TILE) * (v1 - v0))) * TILE, z) for x, y, z in verts]
+        out.append(mesh_object("airport_" + c, vs, faces, make_material(_material(snow, c), c)))
+    return out
+
+
+def _along_across(side, u, v):
+    """つながる辺からの距離 along と、辺に沿う位置 across（pak256 の along_across）"""
+    return {"s": (1 - v, u), "n": (v, u), "e": (1 - u, v), "w": (u, v)}[side]
+
+
+def _ref_along(side):
+    """胴の真ん中（車両の基準点）が止まる所（つながる辺からの距離）。本体は経路の最後の升で、北・西へ向かう（南・東から入る）と升の真ん中、
+    南・東へ向かう（北・西から入る）と出口の辺で止める（vehicle/simvehicle.cc の hop。pak256 の ref_along）"""
+    return 0.5 if side in ("s", "e") else 1.0
+
+
+def stand_colour(side):
+    """駐機場の地面の色の関数: エプロンの舗装に、誘導の黄線（升の真ん中を通り、つながる辺へ）と止まる所の印"""
+    ra = _ref_along(side)
+
+    def colour(_r, u, v):
+        a, c = _along_across(side, u, v)
+        if abs(c - 0.5) < LINE:
+            return YELLOW
+        if abs(c - 0.5) < STAND_MARK_HALF and (abs(a - ra) < LINE if ra < 1.0 else a > 1.0 - 2 * LINE):
+            return YELLOW
+        return apron_colour(u, v)
+    return colour
+
+
+def _stand_objects(side, snow):
+    """駐機場の 1 升の物（板とゲート・搭乗橋）"""
+    obs = _plate_objects(stand_colour(side), snow)
+    edge_u = side in ("s", "n")  # 線が南北なら、ゲートは西の辺（c は u）。東西なら北の辺（c は v）
+
+    def box(c0, c1, a0, a1, z0, z1):
+        return _ubox(c0, c1, a0, a1, z0, z1) if edge_u else _ubox(a0, a1, c0, c1, z0, z1)
+
+    parts = {}
+    for c0, c1, a0, a1, z0, z1, role in GATE_PARTS:
+        z0, z1 = z0 * M, z1 * M
+        if role == "leg":
+            parts.setdefault(role, []).append(box(c0, c1, a0, a1, z0, z1))
+            continue
+        top = z1 - ROOF_SLAB_M * M
+        parts.setdefault(role, []).append(box(c0, c1, a0, a1, z0, top))
+        parts.setdefault(role + "_roof", []).append(box(c0, c1, a0, a1, top, z1))
+    # ゲートの、駐機場の側の面（c = 0.16）の窓の帯（面から少し出す）
+    c0, c1, a0, a1 = GATE_PARTS[0][:4]
+    parts["glass"] = [box(c1 - 0.004, c1 + 0.004, a0 + 0.02, a1 - 0.02, GLASS_M[0] * M, GLASS_M[1] * M)]
+    for role, geos in parts.items():
+        obs.append(mesh_object("airport_" + role, *merge(geos), _large_mat(role, snow)))
+    return obs
+
+
+def _empty_cell(base):
+    empty = np.zeros((CELL, CELL, 4), np.uint8)
+    empty[..., :3] = TRANSPARENT
+    path = os.path.join(_s.WORK, f"{base}_empty.png")
+    save_rgba(path, empty)
+    return path
+
+
+def airport_stand_sheet(sheet):
+    """大型の駐機場（停留所）のシート。列 = 向き 0〜3、行 0 = 夏・行 AIR_STAND_SNOW_ROW = 雪。アイコン・カーソルのセルは空（AMI の blender/icons.py が書く）"""
+    base = os.path.basename(sheet)[:-4]
+    with named_materials(None):
+        set_anchor(GROUND_CY + BUILDING_DROP)
+        cells = {}
+        for si, snow in enumerate((False, True)):
+            for layout, side in enumerate(STAND_SIDES):
+                if ONLY and f"r{layout}" not in ONLY:
+                    continue
+                clear_models()
+                obs = _stand_objects(side, snow)
+                cells[(si * AIR_STAND_SNOW_ROW, layout)] = _depot_render_layer(f"{base}_{'snow_' if snow else ''}r{layout}", obs, obs)
+        clear_models()
+        empty = _empty_cell(base)
+        for cell in (AIR_STAND_ICON_CELL, AIR_STAND_CURSOR_CELL):
+            cells[cell] = empty
+        make_sheet(cells, 2 * AIR_STAND_SNOW_ROW, AIR_STAND_LAYOUTS + 1, sheet)
+
+
+def _hangar_parts(layout, snow):
+    """3×3 の格納庫の全部の物: [(物, (x, y), "back" | "front")]。座標は升 (0, 0) の真ん中が原点。口の升の物（車庫の絵）も含む"""
+    side = STAND_SIDES[layout]
+    mouth = HANGAR_MOUTH[layout]
+    n = HANGAR_SIZE
+    t = HANGAR_WALL_T / TILE   # 壁の厚み（升）
+    p = HANGAR_PAD / TILE      # 隣の升へ延ばす量（升）
+    h = HANGAR_H_M * M
+    out = []
+
+    def lo(k):  # 升 k の始め（中の境なら隣の升へ延ばす）
+        return k - p if k > 0 else k
+
+    def hi(k):
+        return k + 1 + p if k < n - 1 else k + 1
+
+    for y in range(n):
+        for x in range(n):
+            tile = (x, y)
+            # 床（屋根の下なので雪の絵も夏の舗装）。中の境は隣の升へ延ばす（口から見える床の継ぎ目に隙間を出さない）
+            for ob in _plate_objects(lambda _r, u, v: apron_colour(u, v), False, lo(x), hi(x), lo(y), hi(y)):
+                out.append((ob, tile, "back"))
+
+            def bottom(face):
+                return HANGAR_DOOR_M * M if tile == mouth and face == side else 0.0
+
+            # 壁は屋根の板の下まで（屋根の板の縁の面と壁の外の面が同じ面に重なると、ちらつく）
+            wt = h - HANGAR_ROOF_T
+            walls = {"back": [], "front": []}
+            if y == 0:  # 北の壁（東西の端まで通す）
+                walls["back"].append(_ubox(lo(x), hi(x), 0, t, bottom("n"), wt))
+            if x == 0:  # 西の壁（北・南の壁の間）
+                walls["back"].append(_ubox(0, t, t if y == 0 else lo(y), n - t if y == n - 1 else hi(y), bottom("w"), wt))
+            if y == n - 1:  # 南の壁（東西の端まで通す）
+                walls["front"].append(_ubox(lo(x), hi(x), n - t, n, bottom("s"), wt))
+            if x == n - 1:  # 東の壁
+                walls["front"].append(_ubox(n - t, n, t if y == 0 else lo(y), n - t if y == n - 1 else hi(y), bottom("e"), wt))
+            for layer, geos in walls.items():
+                if geos:
+                    out.append((mesh_object("hangar_wall", *merge(geos), _large_mat("wall", snow)), tile, layer))
+            roof = _ubox(lo(x), hi(x), lo(y), hi(y), h - HANGAR_ROOF_T, h)
+            out.append((mesh_object("hangar_roof", *roof, _large_mat("roof", snow)), tile, "front"))
+            ribs = []
+            for k in range(1, HANGAR_RIBS):  # 筋は口の向きに沿う（隣の升と続く）
+                f = k / HANGAR_RIBS
+                w = HANGAR_RIB_W / TILE / 2
+                if side in ("s", "n"):
+                    ribs.append(_ubox(x + f - w, x + f + w, lo(y), hi(y), h, h + HANGAR_RIB_H))
+                else:
+                    ribs.append(_ubox(lo(x), hi(x), y + f - w, y + f + w, h, h + HANGAR_RIB_H))
+            out.append((mesh_object("hangar_rib", *merge(ribs), _large_mat("rib", snow)), tile, "front"))
+    return out
+
+
+def _hangar_render(base, layout, snow, tiles, put):
+    """3×3 の格納庫を組み、tiles の升ごとに奥と手前の絵を描く。put(x, y, front, path) でセルに置く"""
+    clear_models()
+    parts = _hangar_parts(layout, snow)
+    obs = [ob for ob, _, _ in parts]
+    for x, y in tiles:
+        for ob in obs:  # 描く升の真ん中を原点（カメラの基準）へ
+            ob.location = (-x * TILE, y * TILE, 0.0)
+        for front, layer in enumerate(("back", "front")):
+            show = [ob for ob, tile, lay in parts if tile == (x, y) and lay == layer]
+            name = f"{base}_{'snow_' if snow else ''}r{layout}_{x}_{y}_{layer[0]}"
+            put(x, y, front, _depot_render_layer(name, obs, show))
+
+
+def airport_hangar_sheet(sheet):
+    """3×3 の格納庫の建物のシート。列 = 向き * 3 + x、行 = y（奥）・HANGAR_FRONT_ROW + y（手前）、雪は HANGAR_SNOW_ROWS 下。口の升は空"""
+    base = os.path.basename(sheet)[:-4]
+    with named_materials(None):
+        set_anchor(GROUND_CY + BUILDING_DROP)
+        cells = {}
+        for si, snow in enumerate((False, True)):
+            for layout in range(len(STAND_SIDES)):
+                if ONLY and f"r{layout}" not in ONLY:
+                    continue
+                tiles = [(x, y) for y in range(HANGAR_SIZE) for x in range(HANGAR_SIZE) if (x, y) != HANGAR_MOUTH[layout]]
+
+                def put(x, y, front, path, si=si, layout=layout):
+                    cells[(si * HANGAR_SNOW_ROWS + front * HANGAR_FRONT_ROW + y, layout * HANGAR_SIZE + x)] = path
+                _hangar_render(base, layout, snow, tiles, put)
+        clear_models()
+        empty = _empty_cell(base)
+        for cell in (HANGAR_ICON_CELL, HANGAR_CURSOR_CELL):
+            cells[cell] = empty
+        make_sheet(cells, 2 * HANGAR_SNOW_ROWS, HANGAR_COLS + 1, sheet)
+
+
+def airport_hangar_bay_sheet(sheet):
+    """3×3 の格納庫の口の升に置く車庫のシート。並びは車庫と同じ（列 = layout 0〜3、行 0・1 = 夏の奥・手前、行 2・3 = 雪）。
+    絵は格納庫の口の升の 1 升分（建物は 4 つの向きとも屋根と手前の壁が飛行機の上。pak256 #529）"""
+    base = os.path.basename(sheet)[:-4]
+    with named_materials(None):
+        set_anchor(GROUND_CY + BUILDING_DROP)
+        cells = {}
+        for si, snow in enumerate((False, True)):
+            for layout in range(DEPOT_LAYOUTS):
+                if ONLY and f"r{layout}" not in ONLY:
+                    continue
+
+                def put(x, y, front, path, si=si, layout=layout):
+                    cells[(si * DEPOT_SNOW_ROW + front, layout)] = path
+                _hangar_render(base, layout, snow, [HANGAR_MOUTH[layout]], put)
+        clear_models()
+        empty = _empty_cell(base)
+        for cell in (DEPOT_ICON_CELL, DEPOT_CURSOR_CELL):
+            cells[cell] = empty
+        make_sheet(cells, 2 * DEPOT_SNOW_ROW, DEPOT_LAYOUTS + 1, sheet)

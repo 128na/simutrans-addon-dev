@@ -15,6 +15,7 @@ SHEETS.update({_s: _s for _s in catalog.SIDEWALKS})
 SHEETS.update({_e: _e for _e in catalog.EMBANKMENTS})
 SHEETS.update({_a: _a for _a in catalog.AIRPORTS})  # 空港の way（ADR 0025）
 SHEETS.update({_b: _b for _b in catalog.AIRPORT_BUILDINGS})  # 滑走路の端の建物（#831）
+SHEETS.update({_b: _b for _b in catalog.AIRPORT_LARGE_BUILDINGS})  # 大型の駐機場と 3×3 の格納庫（#1046）
 SHEETS.update({_t: _t for _t in catalog.TOLLGATES})  # 料金所（ADR 0026）
 
 # カーブに斜めの絵を使うシート。唯一の定義は catalog.py の DIAG_CURVE_WAYS（dat を書く ami_dat.py の DIAG_CURVES と同じ集まり。#227）
