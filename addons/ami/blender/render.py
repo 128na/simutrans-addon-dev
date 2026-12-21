@@ -604,7 +604,7 @@ for _w, _wold in _WALL_TRACKS:
             wall_label=CATENARY_LABEL)
 
 # 路面軌道の架線の way-object（ami_tram_catenary。#376。docs/objects/rail.md の「路面軌道の架線」）: 路面軌道の経路に、路面の架線の
-# 柱・腕（cell_fills。TRAM_CAT_FILLS）と、線路の架線の線を張る。路面軌道の本体は描くが、way のシートは書かない（wall_only。way-object のシートだけ）。
+# 柱・腕（cell_fills。R.tram_cat_fills）と、線路の架線の線を張る。路面軌道の本体は描くが、way のシートは書かない（wall_only。way-object のシートだけ）。
 # 路面軌道の T字のすき間埋め（TRAM_CELL_FILLS）と、道路の端を覆う帯（fill_back_band）は way の絵のためのものなので外す。
 # 線の色は、線路の架線の暗い茶より明るい灰色（線は路面の道路の上に重なり、暗い色は暗いアスファルトに溶けて見えなかった。#376）
 TRAM_CAT_WIRE = ("ami_tram_cat_wire", (0.55, 0.52, 0.48), 0.5, 0.5)
@@ -1234,7 +1234,7 @@ MARKING_DECK = (((_DECK_MID, R.MARKING_PAVE_Z[0]), ROAD_MAT_SKIN["base"]),
                 ((_DECK_MID - R.ELEV_BODY_D, _DECK_MID), ROAD_MAT_SKIN["elev_body"]))
 for _name, _kind in catalog.MARKINGS.items():
     _paving = MARKING_EXPWY_PAVING if _name in catalog.MARKINGS_EXPWY else MARKING_PAVING
-    # line の既定（MARKING_LINE_WORN）は描くときに引く（ラウンドの版 round_wave3.py が後から差し替えるため）
+    # line の既定（MARKING_LINE_WORN）は描くときに引く（ラウンドの版が後から差し替えられるように。#197 の round_wave3.py が使った。#1076 で外した）
     _deck = MARKING_DECK if _name in catalog.MARKINGS_ELEV else None
     _wall = ROAD_MAT_SKIN[R._M_WALL[0]] if _name in catalog.MARKINGS_ELEV else None  # 高架版はランプ側に側壁を描く（#706）
     SHEETS[_name] = (lambda n, k, pv, dk, wl: lambda: R.marking_sheet(

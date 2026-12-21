@@ -16,15 +16,17 @@ dat は src/ のものを写し、ami_ で始まる名前を全部 _round<n> 付
 FAMILIES の rail_ballast の module に名前を書く（鍵の検査と描く入口は module で分かれるので、ほかは変えなくてよい。今の render.py はまくらぎの間隔 render.SLEEPER_PITCH を描くときに読むので、間隔を変えるときはその値を書き換える。行き止まりと斜めは _sleeper_fit が辺から数え直す）。
 
 系統（family）: 在来線一式のほかの系統は、環境変数 AMI_FAMILY で選ぶ（FAMILIES。既定は rail_ballast）。
-系統ごとの描き分けは blender/refine/round_<系統>.py の ROUND_SETTINGS か LEAVES（観点 × 案。leaves.py の冒頭）と
+系統ごとの描き分けは FAMILIES の module（blender/refine/round_<系統>.py）の ROUND_SETTINGS か LEAVES（観点 × 案。leaves.py の冒頭）と
 apply(cfg, n, R, render)（render.py の設定の上に重ねる）。観点 × 案と選んだ組は combine.py でまとめて描く（#886）。
+今は鍵を持たない系統は、共有の round_null.py を使う（#1076。足場の確かめの鍵 0null だけが描ける）。次のラウンドを回すときは
+round_<系統>.py を足して module を書き換える。
 module が None の系統（今は rail_ballast）は描き分けの鍵を持たず、描かずに pak を作る（ラウンド 0 など）ことだけができる。
 描いた絵は work/rounds/<系統>/round<n>/src/、pak は work/rounds/ami_<系統>_round<n>.pak（rail_ballast だけは前からの名前のまま）。
 --write-record を付けたときだけ rounds/ の同じ名前に作る（記録としてコミットする pak。確かめで流しても書き換わらない。#645）。
 
-    AMI_FAMILY=road4 AMI_ROUND=1sh python -X utf8 ../../tools/blender/render_parallel.py --entry blender/refine/round.py <対象 ...>
-    AMI_FAMILY=road4 python -X utf8 blender/refine/round.py 1sh
-    AMI_FAMILY=road4 python -X utf8 blender/refine/round.py --targets   # その系統の描く対象を出す
+    AMI_FAMILY=airport AMI_ROUND=0null python -X utf8 ../../tools/blender/render_parallel.py --entry blender/refine/round.py <対象 ...>
+    AMI_FAMILY=airport python -X utf8 blender/refine/round.py 0null
+    AMI_FAMILY=airport python -X utf8 blender/refine/round.py --targets   # その系統の描く対象を出す
 """
 import fnmatch
 import importlib
@@ -68,29 +70,29 @@ FAMILIES = {
     "rail_ballast": {"dats": ROUND_DATS, "targets": ROUND_TARGETS, "module": None},
     "rail_slab": {"dats": ("ami_rail_slab", "ami_rail_slab_base_*", "ami_rail_slab_elev_*", "ami_rail_slab_bridge",
                            "ami_rail_slab_tunnel", "ami_wall_rail_*", "ami_pier_rail", "ami_pier_rail_gate"),
-                  "targets": ("ami_rail_slab", "ami_rail_slab_*"), "module": "round_rail_slab"},
-    "tram": {"dats": ("ami_tram",), "targets": ("ami_tram",), "module": "round_tram"},
+                  "targets": ("ami_rail_slab", "ami_rail_slab_*"), "module": "round_null"},
+    "tram": {"dats": ("ami_tram",), "targets": ("ami_tram",), "module": "round_null"},
     "road": {"dats": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"),
-             "targets": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"), "module": "round_road"},
+             "targets": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"), "module": "round_null"},
     # 第 4 弾の物（#256）: 幹線道路・円弧と L 字の道路・Y 字と三方分岐。道路一式（road と同じ対象）に、今の本番を土台にした汚しを重ねる
     "road4": {"dats": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"),
-              "targets": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"), "module": "round_road4"},
+              "targets": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"), "module": "round_null"},
     # 第 3 弾の物（#197）: 路面表示（ami_mark_*）。一緒に試した運河は配らなくなった（#680）
-    "wave3": {"dats": ("ami_mark_*",), "targets": ("ami_mark_*",), "module": "round_wave3"},
+    "wave3": {"dats": ("ami_mark_*",), "targets": ("ami_mark_*",), "module": "round_null"},
     # 第 5 弾の物（#331）: 路面の色・黄色の中央線・交差点の中心の印（ami_mark_* の見本が _round<n> で引くので、路面表示は全部 pak に入れる）と
     # 転車台・遷車台。描くのは試す物だけ（ほかの路面表示は src/ のまま）
     "wave5": {"dats": ("ami_mark_*", "ami_rail_turntable"),
-              "targets": ("ami_mark_paving_*", "ami_mark_center_yellow", "ami_rail_turntable"), "module": "round_wave5"},
+              "targets": ("ami_mark_paving_*", "ami_mark_center_yellow", "ami_rail_turntable"), "module": "round_null"},
     # 第 6 弾の物（#373）: 狭軌・リニア・ラウンドアバウト・盛土の建物と、溜めてあったモノレールの細部（跨座式の高架・懸垂式）
     "wave6": {"dats": ("ami_narrow_wood", "ami_narrow_ballast", "ami_narrow_ballast_tunnel", "ami_maglev_[bgt]*", "ami_mark_roundabout",
                        "ami_embankment_building*", "ami_monorail_straddle*", "ami_monorail_suspended*"),
               "targets": ("ami_narrow_*", "ami_maglev_*", "ami_mark_roundabout", "ami_embankment_building*", "ami_monorail_straddle*",
-                          "ami_monorail_suspended*"), "module": "round_wave6"},
+                          "ami_monorail_suspended*"), "module": "round_null"},
     # 歩道まわりの物（#874）: 歩道の種類・高架の歩道（ami_sidewalk_<舗装>・_elev）、生け垣・街路樹・電柱（ami_sidewalk_hedge_*・_tree_*・_pole_*）、
     # 歩道の柵と柵つきの電柱（ami_wall_sidewalk_*）。ami_sidewalk 本体（道路のラウンドで通した物）は入れない（描かず、pak にも入れない）。
     # 道路の電柱（ami_road_pole_*）と中央分離帯の植栽（ami_wall_road_*_planter）は、部品の関数を共有するが #874 の外なので入れない
     "sidewalk": {"dats": ("ami_sidewalk_*", "ami_wall_sidewalk_*"),
-                 "targets": ("ami_sidewalk_*", "ami_wall_sidewalk_*"), "module": "round_sidewalk"},
+                 "targets": ("ami_sidewalk_*", "ami_wall_sidewalk_*"), "module": "round_null"},
     # 路面表示の「その後に足した」19 物（#873）: T 字の腕の役割・6 車線の T 字・中心の閉じた側・高速の本線の列だけの分岐合流・輪の 2 物目。
     # 見本が ami_mark_* を _round<n> の名前で引くので、路面表示は全部 pak に入れる（描くのは 19 物だけ。ほかは src/ のまま）
     "marking": {"dats": ("ami_mark_*",),
@@ -98,13 +100,13 @@ FAMILIES = {
                     "expwy_a", "expwy_b", "expwy_c", "expwy_ramp_diverge", "expwy_ramp_merge", "junction2_tb", "junction2_ts",
                     "junction4_e", "junction4_in_t", "junction4_out_ts", "junction6_cl_e", "junction6_cl_n", "junction6_cl_s",
                     "junction6_cl_w", "junction6_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "roundabout_b")),
-                "module": "round_marking"},
+                "module": "round_null"},
     # 道路まわりの物（#875）: 中央分離帯・植栽の壁（ami_wall_road_<版>_divider・_planter。twin は絵を持たない）、道路の電柱（ami_road_pole_*）、
     # 板のある道路標識（ami_sign_<種>）。信号機（ami_sign_traffic_light）・横断歩道の標識（板が無い）・clear の壁・under・lane は入れない
     "roadside": {"dats": ("ami_wall_road_*_divider", "ami_wall_road_*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
                           "ami_sign_speed_*", "ami_sign_stop"),
                  "targets": ("ami_wall_road_*_divider", "ami_wall_road_*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
-                             "ami_sign_speed_*", "ami_sign_stop"), "module": "round_roadside"},
+                             "ami_sign_speed_*", "ami_sign_stop"), "module": "round_null"},
     # 在来線の種類違い（#922）: 弾性まくらぎ直結軌道・ラダー・木まくらぎ・FFU。描くのは 17 物（直結・ラダーは地上とトンネル、木は全部の版、FFU は地上とトンネル）。
     # 旧描画位置（_old）は描かない（pak には src/ のまま入れる。見本が引く壁・橋脚も同じ）。targets は glob にしない（_old などを拾う）
     "rail_variants": {"dats": ("ami_rail_concrete", "ami_rail_concrete_*", "ami_rail_ladder", "ami_rail_ladder_*", "ami_rail_wood",
@@ -116,45 +118,45 @@ FAMILIES = {
                                   *(f"ami_rail_{t}_{x}_{v}" for t in ("concrete", "ladder") for x in ("base", "elev")
                                     for v in ("single", "back", "center", "front")),
                                   "ami_rail_concrete_bridge", "ami_rail_ladder_bridge"),
-                      "module": "round_rail_variants"},
+                      "module": "round_null"},
     # 踏切（#915）: 線路 × 道路の踏切（ami_crossing_road_<道路>）、狭軌 × 道路（ami_crossing_narrow_road_<道路>）、狭軌 × 線路（ami_crossing_narrow_rail）
     # の 9 枚と、それを引く dat 32 個（src/ の ami_crossing_* の全部。運河の踏切は配らなくなり src/ に無い。#680）。
     # 踏切は道路のシートを src/ から写す（sheetlib の crossing_sheet）ので、道路のシートは描かない
     "crossing": {"dats": ("ami_crossing_*",),
                  "targets": ("ami_crossing_road_*", "ami_crossing_narrow_road_*", "ami_crossing_narrow_rail"),
-                 "module": "round_crossing"},
+                 "module": "round_null"},
     # 空港（#934）: 大型の誘導路・路肩・エプロン 2 種・滑走路と路肩・滑走路の端の建物 2 種の 14 個（src/ の ami_taxiway_*・ami_apron*・ami_runway_*）
     "airport": {"dats": ("ami_taxiway_*", "ami_apron*", "ami_runway_*"),
-                "targets": ("ami_taxiway_*", "ami_apron*", "ami_runway_*"), "module": "round_airport"},
+                "targets": ("ami_taxiway_*", "ami_apron*", "ami_runway_*"), "module": "round_null"},
     # 料金所（#934）: 有人・ETC 専用 × 向かい合う 1 車線ずつ・同じ向き 2 車線の 4 個
-    "tollgate": {"dats": ("ami_tollgate_*",), "targets": ("ami_tollgate_*",), "module": "round_tollgate"},
+    "tollgate": {"dats": ("ami_tollgate_*",), "targets": ("ami_tollgate_*",), "module": "round_null"},
     # トンネルの内壁（#933）: 開削・シールドの内壁 14 物（#688）。奥の壁だけ backimage。降雪の絵は無い
-    "tunnelwall": {"dats": ("ami_tunnel_*",), "targets": ("ami_tunnel_*",), "module": "round_tunnelwall"},
+    "tunnelwall": {"dats": ("ami_tunnel_*",), "targets": ("ami_tunnel_*",), "module": "round_null"},
     # 斜張橋の飾り（#933）: 4 物（#382）。夏・雪 × 東西・南北 × 7 タイル
-    "stayed": {"dats": ("ami_stayed_*",), "targets": ("ami_stayed_*",), "module": "round_stayed"},
+    "stayed": {"dats": ("ami_stayed_*",), "targets": ("ami_stayed_*",), "module": "round_null"},
     # 盛土（法面。#939）: 盛土の way（front・back と _closed・_pyramid）と盛土の建物（building・building_corner）。
     # どれも render.py の _emb_skin の法枠の材質を使うので、材質の案は建物にも同じにかかる
-    "embankment": {"dats": ("ami_embankment_*",), "targets": ("ami_embankment_*",), "module": "round_embankment"},
+    "embankment": {"dats": ("ami_embankment_*",), "targets": ("ami_embankment_*",), "module": "round_null"},
     # 車庫・操車場・路面軌道の架線と石畳（#998）: 車庫 6 物（配らない船の車庫は src/ に無く、描かない）・操車場・路面軌道の架線・石畳の路面軌道。
     # 路面軌道（ami_tram）は描かず、架線の見本が引くので pak にだけ入れる
     "depot": {"dats": tuple(f"ami_{k}_depot" for k in ("rail", "tram", "road", "monorail", "maglev", "narrow"))
               + ("ami_rail_yard", "ami_tram", "ami_tram_stone", "ami_tram_catenary"),
               "targets": tuple(f"ami_{k}_depot" for k in ("rail", "tram", "road", "monorail", "maglev", "narrow"))
-              + ("ami_rail_yard", "ami_tram_stone", "ami_tram_catenary"), "module": "round_depot"},
+              + ("ami_rail_yard", "ami_tram_stone", "ami_tram_catenary"), "module": "round_null"},
     # 旅客ホーム（#1066）: 低いホーム ami_rail_platform（112 配置 × 夏・雪の 1 枚のシート）
     "platform": {"dats": ("ami_rail_platform",), "targets": ("ami_rail_platform",), "module": "round_platform"},
     # 道路の信号機（#1065）: 左側通行用と右側通行用の 2 物（#824・#890）。roadside の系統には入れていない（板の標識と描く関数が別）
     "traffic_light": {"dats": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"),
-                      "targets": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"), "module": "round_traffic_light"},
+                      "targets": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"), "module": "round_null"},
     # 水路の踏切（#1067）: 跳ね橋の 7 個（ami_crossing_<線路 4・道路 3>_canal）と、そのシート 4 枚（ami_crossing_canal_<rail|道路 3>）。
     # 奥の絵の下地の運河（ami_canal）と床の道路のシートは src/ から写す（canal_crossing.py）ので描かない。踏切（crossing）の系統とは別
-    "canal_crossing": {"dats": ("ami_crossing_*_canal",), "targets": ("ami_crossing_canal_*",), "module": "round_canal_crossing"},
+    "canal_crossing": {"dats": ("ami_crossing_*_canal",), "targets": ("ami_crossing_canal_*",), "module": "round_null"},
     # 跨座式モノレールの地上とトンネル（#1067）: 桁の上面と雪だけを試す。高架の 3 版（ami_monorail_straddle_elev_*）は描かず、pak にも入れない
     "monorail_straddle": {"dats": ("ami_monorail_straddle", "ami_monorail_straddle_tunnel"),
                           "targets": ("ami_monorail_straddle", "ami_monorail_straddle_tunnel"), "module": "round_monorail_straddle"},
     # 大型の駐機場と 3×3 の格納庫（#1057）: 駐機場・格納庫の建物・口の升の車庫の 3 物（#1046）
     "airport_large": {"dats": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"),
-                      "targets": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_airport_large"},
+                      "targets": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_null"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:

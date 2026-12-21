@@ -1,5 +1,6 @@
 """精細化のラウンドの観点 × 案の表と合成（blender/refine/leaves.py・combine.py。#886）。Blender は使わない。"""
 import contextlib
+import importlib
 import io
 import os
 import sys
@@ -13,7 +14,6 @@ sys.path.insert(0, os.path.join(AMI, "blender", "refine"))
 import combine  # noqa: E402
 import leaves as L  # noqa: E402
 import report  # noqa: E402
-import round_rail_slab  # noqa: E402
 
 try:
     from PIL import Image
@@ -79,10 +79,29 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("y", cfg)
         self.assertEqual(cfg.unread(), ["jiont"])
 
-    def test_rail_slab_sample(self):
-        table, made = L.settings(round_rail_slab, "joint=1,skin=2")
+    def test_picked_set_key(self):
+        # 前の見本 round_rail_slab.py の LEAVES（#1076 で外した）と同じ形
+        sample = module(ROUND="5", LEAVES={
+            "joint": {"label": "継ぎ目", "cells": CELLS, "cases": {"1": ("暗い帯", {"joint": 1}), "2": ("細い帯", {"joint": 2})}},
+            "skin": {"label": "地の色", "cells": CELLS,
+                     "cases": {"1": ("明るい", {"x_rgb": 1}), "2": ("雪", {"snow_clean": True, "snow_rgb": 1})}}})
+        table, made = L.settings(sample, "joint=1,skin=2")
         self.assertEqual(sorted(made), ["5", "5_joint_1", "5_joint_2", "5_skin_1", "5_skin_2"])
         self.assertEqual(sorted(table["5"]), ["joint", "snow_clean", "snow_rgb"])
+
+    def test_every_family_can_draw_0null(self):
+        # 鍵を持たない系統は共有の round_null.py（#1076）。どの系統も足場の確かめの鍵 0null を持ち、apply は空の設定を受ける
+        with mock.patch.dict(os.environ, {"AMI_FAMILY": "rail_ballast"}):
+            import round as ami_round  # noqa: E402  組み込みの round でなく、隣の round.py
+        for family, spec in ami_round.FAMILIES.items():
+            if spec["module"] is None:
+                continue
+            mod = importlib.import_module(spec["module"])
+            self.assertIn(L.NULL_KEY, L.settings(mod)[0], family)
+        import round_null
+        round_null.apply({}, L.NULL_KEY, None, None)
+        with self.assertRaises(AssertionError):
+            round_null.apply({"x": 1}, "1", None, None)
 
 
 class TargetsTest(unittest.TestCase):

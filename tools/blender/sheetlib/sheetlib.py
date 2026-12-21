@@ -996,7 +996,7 @@ def is_median(ob):
     return str(ob.get("pname", "")).startswith("median")
 
 
-def select_walls(obs, name, paths, side, wall_names=None, origin=None, median_near=False):
+def select_walls(obs, name, paths, side, origin=None, median_near=False):
     """側壁のバリエーション（複線以上を並べて作るとき用）: back はカメラから遠い側の壁だけ、front は近い側の壁だけ、center は無し。
     残さない壁は消して obs から外し、残した壁（高さのある部品）を返す。行き止まりの端の壁は、壁のある版ならいつも残す。
     手前/奥の測り方は near_frame。origin を渡すと、その点から測る。

@@ -140,11 +140,11 @@ description: できあがったアドオンの絵（way〔線路・道路と、�
 
 ## AMI の道具
 
-AMI（`addons/ami/`）は、系統（`AMI_FAMILY`。`blender/refine/round.py` の `FAMILIES`）ごとに `blender/refine/round_<系統>.py` の `LEAVES`（観点 × 案）か `ROUND_SETTINGS` と、`apply` で描き分ける。土台は今の本番の `render.py`。在来線（`rail_ballast`）は今は鍵を持たないので、回すときは `round_<系統>.py` を足す（`round.py` の冒頭）。共有の `sheetlib` の値をモジュールごと書き換えない。
+AMI（`addons/ami/`）は、系統（`AMI_FAMILY`。`blender/refine/round.py` の `FAMILIES`）ごとに `blender/refine/round_<系統>.py` の `LEAVES`（観点 × 案）か `ROUND_SETTINGS` と、`apply` で描き分ける。土台は今の本番の `render.py`。在来線（`rail_ballast`）は今は鍵を持たないので、回すときは `round_<系統>.py` を足す（`round.py` の冒頭）。ほかの系統も、鍵を持たない物は共有の `round_null.py` を使う（`FAMILIES` の `module`。#1076）ので、回すときは `round_<系統>.py` を足して `module` を書き換える。共有の `sheetlib` の値をモジュールごと書き換えない。
 
 ### 案と選んだ組の書き方
 
-観点 × 案と選んだ組は `blender/refine/combine.py` でまとめて描く。コマンド・出力の場所・止まる条件は [AMI の README](../../../addons/ami/README.md) の「観点 × 案と選んだ組（#886）」とその下の項、`round_<系統>.py` に書く `ROUND`・`LEAVES`・`apply` の形は `addons/ami/blender/refine/leaves.py` の冒頭（見本は `round_rail_slab.py`）。コマンドは `addons/ami/` で流す。
+観点 × 案と選んだ組は `blender/refine/combine.py` でまとめて描く。コマンド・出力の場所・止まる条件は [AMI の README](../../../addons/ami/README.md) の「観点 × 案と選んだ組（#886）」とその下の項、`round_<系統>.py` に書く `ROUND`・`LEAVES`・`apply` の形は `addons/ami/blender/refine/leaves.py` の冒頭（見本だった `round_rail_slab.py` の `LEAVES` は #1076 で外した。main の `ca112775` にある）。コマンドは `addons/ami/` で流す。
 
 - 案は土台（今の本番）との差分で `LEAVES` に書く（案の版の鍵 `<ROUND>_<観点>_<案>` は自動で作られる）。前のラウンドの版を土台にしない。新しい系統は `round.py` の `FAMILIES` にも 1 行足す
 - 奥の絵と手前の絵がある物（車庫・架線）、下に敷く way や手前の物と重ねて見る物は、`cells` に `{"stack": (層, …)}` を書いて 1 枚に重ねる（雪の版は `"snow"` の組。層の順と書き方は [`leaves.py`](../../../addons/ami/blender/refine/leaves.py) の冒頭）
