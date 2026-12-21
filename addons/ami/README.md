@@ -43,7 +43,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道の街路樹 | `ami_sidewalk_tree_<種>[_hedge]_<版>`（種は `ginkgo`・`sweetgum`・`dogwood`。`back`・`front`。歩道の車道側の縁に 1 タイル 1 本の木。`_hedge` は生け垣の上に立てる版。#825。[「作り」](docs/objects/roadside.md#歩道の街路樹の作り825)） |
 | 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
-| 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
+| 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。大型の駐機場 `ami_air_stop_large`（停留所）と 3×3 の格納庫 `ami_hangar_3x3`（建物）・`ami_hangar_3x3_bay`（口の升の車庫。#1046。ADR 0032）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
 | 料金所 | `ami_tollgate_<ブース>_<車線>`（ブースは `staffed`（有人）・`etc`（ETC 専用）、車線は `opposite`（出入口 1 車線ずつ）・`same`（同じ向きの 2 車線）の 4 物。道路の停留所の作りで、駅になる。ADR 0026・#690。[「料金所の作り」](docs/objects/tollgate.md)） |
 | 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、閉じた斜め用の盛土 `ami_embankment_front_closed`・`ami_embankment_back_closed`（曲がりの水平部分を塗らない版。#800。ADR 0024）、角を四角錐にした盛土 `ami_embankment_front_pyramid`・`ami_embankment_back_pyramid`（曲がりの外の角・内の角を四角錐の形にした版。#853）、道路標識 `ami_sign_<名前>`（6 種。#122）、信号機 `ami_sign_traffic_light`（#824。ADR 0028）・右側通行用の `ami_sign_traffic_light_rhd`（#890）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`・`ami_embankment_building_corner`（#372。[「盛土の建物の版の作り」](docs/objects/roadside.md)）。斜張橋に見せる飾り `ami_stayed_<rail\|road>_<front\|back>`（7 マス。#382。[「斜張橋の作り」](docs/objects/roadside.md)） |
 | モノレール | 跨座式 `ami_monorail_straddle`、高架 `ami_monorail_straddle_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_monorail_straddle_tunnel`（ADR 0008。#113）。懸垂式 `ami_monorail_suspended_<版>`、高架 `ami_monorail_suspended_elev_<版>`（どちらも `front`・`center`・`back`。#116）。電化 `ami_monorail_power`（跨座式用）・`ami_monorail_suspended_power`（懸垂式用。#116） |
@@ -119,7 +119,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
 | 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・線路 4 種の 16 個の crossing（#663） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
-景観（盛土・道路標識・信号機・斜張橋に見せる飾り・空港の道・料金所）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
+景観（盛土・道路標識・信号機・斜張橋に見せる飾り・空港の道と駐機場・格納庫・料金所）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
 
 橋脚の waytype は #18 で `tram_track` に決めた（[「高架と橋脚の作り」](docs/objects/rail.md)。iss と同じ）。歩道の waytype は #24 で iss と同じ `water` に決めた（2026-11-20、ユーザーの決定。[「歩道の作り」](docs/objects/roadside.md)）。
 
@@ -131,7 +131,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 |---|---|
 | [rail.md](docs/objects/rail.md) | 線路 5 種と旧描画位置の線路、手本、壁・架線・高架と橋脚・橋とトンネル、分岐の追加画像 |
 | [road.md](docs/objects/road.md) | 道路、分岐・十字・T字の絵、道路の壁・高架・橋脚・橋・トンネル、道路の ex 画像 |
-| [airport.md](docs/objects/airport.md) | 空港の道（大型の誘導路・誘導路の路肩・曲がりの外側の路肩の端・エプロン 2 種・滑走路と路肩 4 種・滑走路の端の建物 2 種。pak256 の大型空港が元） |
+| [airport.md](docs/objects/airport.md) | 空港の道（大型の誘導路・誘導路の路肩・曲がりの外側の路肩の端・エプロン 2 種・滑走路と路肩 4 種・滑走路の端の建物 2 種）と大型の駐機場・3×3 の格納庫。pak256 の大型空港が元 |
 | [tollgate.md](docs/objects/tollgate.md) | 料金所（有人・ETC 専用 × 出入口 1 車線ずつ・同じ向きの 2 車線。道路の停留所の作り。ADR 0026） |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
@@ -176,6 +176,12 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 - 盛土の建物は、地図の編集ツール（公共事業者のプレイヤーだけに出る）の「ランドマーク建設ツール」の名所の一覧から選び、向きを回して建てる（アイコンは無い。一覧の窓から建てることは未確認。[「盛土の建物の版の作り」](docs/objects/roadside.md)）
 - 斜張橋に見せる飾り（札は 線前・線後・道前・道後）はリニアのメニューの高架にある。高架の線路・道路の両脇の列に、手前の列（東西の線は南、南北の線は東）は `front`、奥の列は `back` を、地形を凹凸にして 7 マスで敷き、平らに戻す。手順は配る zip の `ami_readme.txt` と[「斜張橋の作り」](docs/objects/roadside.md)
 - 空港は航空機のメニューにある。路肩の敷き方（曲がり・滑走路の出口）は[「空港の作り」の組み方](docs/objects/airport.md#組み方)
+- 大型の駐機場と 3×3 の格納庫の建物は航空機のメニューの駅の道具、格納庫の車庫は車庫の道具にある。建て方（[「空港の作り」の建て方の注意](docs/objects/airport.md#建て方の注意)）:
+  - 駐機場: 3×3 の周りの 8 升のうち入口を除く 7 升にエプロン → 入口の升から真ん中までエプロン → 真ん中に停留所。エプロンの引き始めの升は誘導路の上でもエプロンに替わるので、その升に誘導路を引き直して戻す
+  - 格納庫の建物は、エプロンを敷いた大型の駐機場の隣には建たない。別の停留所（`ami_air_stop_large` を単独で 1 升置くか、pak128 の `AirStop_AirportBlg`）の隣に建てる。建物は隣の停留所の一部になる（旅客の容量が増える）
+  - 建てる順: 停留所 → 建物（Ctrl を押しながら道具を選んで向きを選び、北西の角の升を押す。9 升とも何も無い平らな地面）→ 口の升まで誘導路 → 口の升に車庫
+  - 北・西から入ると、大型機は 3×3 の外へ機首が出ることがある（pak256 の大きさの機。pak128 の 777 は出なかった）。翼が口の両脇の壁に重なって描かれるのは本体の描き方
+  - 見本は `ingame/airport_large_sample.nut`
 - ベータの既知の課題は [ACCEPTANCE.md の「ベータ版（第 1 弾）での扱い」](ACCEPTANCE.md#ベータ版第-1-弾での扱い)
 
 ### ami_place_auto の置ける形と制限
@@ -309,7 +315,7 @@ pak の大きさは、環境変数 `SHEET_PAK_SIZE`（タイルの幅の画素�
 
   半画素の位置を画素の行の境にそろえる値（`DIAG_CENTER_SHIFT`・斜めの路側線の丸め）は、倍率を掛けず、倍率の偶奇で決める（`DIAG_HALF_PX`）: 画面で横向きの斜めの白線は太さが約 1px × `SCALE` で、奇数の画素（128）は行の中心に置くので 0.5px ずらし、偶数の画素（256）は行の境に置くのでずらさない（ずらすと白線が 1 行の白と半端な 2 行に割れて細く灰色に見えた）。確かめたのは倍率 1・2 だけで、3 以上は決めていない（太さが 0.68px × `SCALE` なので、偶奇だけで足りるかは未確認）。
 - 出力は pak128 と分ける（混ざらず、同時に描いても途中のセルの名前がぶつからない）: シート・dat は `src256/`、途中のセルは `work256/`、pak は `dist256/`、zip は `work/release/ami-256-<版>.zip`。
-- 256 でも、pak128 の絵（`src/<名前>.png`）か dat がある物は全部描き・組む。物を足したときに表へ書き足さなくてよい（#301 で、組む物の表 `SCALED_SHEETS` から、組まない物の表 `catalog.SCALED_EXCLUDED`（名前 → 理由。今は空）に裏返した）。256 の絵が合わない物（画素で書いた値を大きさに合わせていない物など）だけをそこへ書く。`render.py` は、対象を渡さなければ `catalog.SCALED_TARGETS`（`src/` の絵のある物から、壁の単独の名前と組まない物を除いた物）を描き、`SCALED_EXCLUDED` の物を 256 で描こうとすると止まる。`ami_dat.py` は `SCALED_EXCLUDED` の dat だけを 256 では書かずに飛ばす（`put`）。`check_scaled.py` が、`src256/` の dat の名前が `src/` の dat と（組まない物を除いて）同じかを CI で確かめる（足した物の 256 の dat のコミット忘れを止める）。`build.py` は `BUILD_SKIP_MISSING=1` で、絵のシートが無い dat を組まない（256 の PNG は生活道路だけをコミットするので、CI はこれで絵のある物だけを組み、`check.sh` の 256 の dat_linter も絵のある dat だけに掛ける。`build.py --stage-sheeted <フォルダ>` が絵のある dat とシートをコピーする）。雪（シートの行 4〜7 と dat の `[1]`）は同じ作りで描く。ゲームで確かめたのは、線路の高架・架線つきの壁の坂の降雪側（#261 の C）だけで、路面表示・標識・歩道・路面軌道・道路の高架・運河・踏切・車庫・モノレールの雪は確かめていない。整数でない倍率は #261 の範囲外。分岐の追加画像（ex）は、全部のシートがある 256 でも `build.py` が継ぎ足す（`BUILD_SKIP_MISSING=1` で提供用の dat のシートが欠けているときは継ぎ足さない）。全部のシートを描いた手元で `CHECK_256_FULL=1 bash addons/ami/check.sh` が通る（#261 の D）。`SCALED_EXCLUDED` の名前の実在と理由、`src/` の名前が `ami_` で始まること、`src256/` と `src/` の dat の名前が（組まない物を除いて）同じことは、`check_scaled.py` が、256 の PNG が無い CI でも見る。`SCALED_TARGETS` が `render.py` の `SHEETS` のキーであることは、Blender（bpy）が要るので CI では見ず、256 で `render.py` を流すときに止める（`src/` に `SHEETS` に無い絵が紛れると、そこで初めて落ちる）。`SCALED_EXCLUDED` に物を入れるときは、その物を指す dat（分岐の追加画像の提供用 `ex_donors.dat`・twin の壁・踏切の dat）が 256 に残らないかも確かめる（今は空なので未確認）。256 で描く順序は、道路 → 踏切、運河（と道路） → 水路の踏切（後の物が前のシートの絵を写す。無いと落ちる）。`render_parallel.py` は `blender/render_after.py` に書いた順を守るので、1 回で全部を渡してよい（#539）。`render.py` を 1 本で流すときの順は `SHEETS` の登録順が決める（`SCALED_TARGETS` の並びは名前順）。シートを読む対象（架線・電力のアイコンの下の way、トンネルのアイコンの中の way、壁の `_front_divider` と `_back`、twin 架線の壁の `_back`）も同じで、`render_after.py` が `catalog` の名前から作る順と書き足した順で、読むシートの対象を描き終えてから始める（#611。これが無いと、読まれるシートを描き直したのに読む側の「済み」が残る）。順に足りない物は、`render_parallel.py` が描いた後に「描く順（render_after.py）に足りない」と警告する（印の控えの読み書きから拾う）。
+- 256 でも、pak128 の絵（`src/<名前>.png`）か dat がある物は全部描き・組む。物を足したときに表へ書き足さなくてよい（#301 で、組む物の表 `SCALED_SHEETS` から、組まない物の表 `catalog.SCALED_EXCLUDED`（名前 → 理由）に裏返した）。256 の絵が合わない物（画素で書いた値を大きさに合わせていない物など）と、256 では別の物がある物だけをそこへ書く（今は大型の駐機場と 3×3 の格納庫の 3 物。pak256 に pak256 版がある。#1046）。`render.py` は、対象を渡さなければ `catalog.SCALED_TARGETS`（`src/` の絵のある物から、壁の単独の名前と組まない物を除いた物）を描き、`SCALED_EXCLUDED` の物を 256 で描こうとすると止まる。`ami_dat.py` は `SCALED_EXCLUDED` の dat だけを 256 では書かずに飛ばす（`put`）。`check_scaled.py` が、`src256/` の dat の名前が `src/` の dat と（組まない物を除いて）同じかを CI で確かめる（足した物の 256 の dat のコミット忘れを止める）。`build.py` は `BUILD_SKIP_MISSING=1` で、絵のシートが無い dat を組まない（256 の PNG は生活道路だけをコミットするので、CI はこれで絵のある物だけを組み、`check.sh` の 256 の dat_linter も絵のある dat だけに掛ける。`build.py --stage-sheeted <フォルダ>` が絵のある dat とシートをコピーする）。雪（シートの行 4〜7 と dat の `[1]`）は同じ作りで描く。ゲームで確かめたのは、線路の高架・架線つきの壁の坂の降雪側（#261 の C）だけで、路面表示・標識・歩道・路面軌道・道路の高架・運河・踏切・車庫・モノレールの雪は確かめていない。整数でない倍率は #261 の範囲外。分岐の追加画像（ex）は、全部のシートがある 256 でも `build.py` が継ぎ足す（`BUILD_SKIP_MISSING=1` で提供用の dat のシートが欠けているときは継ぎ足さない）。全部のシートを描いた手元で `CHECK_256_FULL=1 bash addons/ami/check.sh` が通る（#261 の D）。`SCALED_EXCLUDED` の名前の実在と理由、`src/` の名前が `ami_` で始まること、`src256/` と `src/` の dat の名前が（組まない物を除いて）同じことは、`check_scaled.py` が、256 の PNG が無い CI でも見る。`SCALED_TARGETS` が `render.py` の `SHEETS` のキーであることは、Blender（bpy）が要るので CI では見ず、256 で `render.py` を流すときに止める（`src/` に `SHEETS` に無い絵が紛れると、そこで初めて落ちる）。`SCALED_EXCLUDED` に物を入れるときは、その物を指す dat（分岐の追加画像の提供用 `ex_donors.dat`・twin の壁・踏切の dat）が 256 に残らないかも確かめる（大型の駐機場と格納庫の 3 物を指す dat は無い。#1046）。256 で描く順序は、道路 → 踏切、運河（と道路） → 水路の踏切（後の物が前のシートの絵を写す。無いと落ちる）。`render_parallel.py` は `blender/render_after.py` に書いた順を守るので、1 回で全部を渡してよい（#539）。`render.py` を 1 本で流すときの順は `SHEETS` の登録順が決める（`SCALED_TARGETS` の並びは名前順）。シートを読む対象（架線・電力のアイコンの下の way、トンネルのアイコンの中の way、壁の `_front_divider` と `_back`、twin 架線の壁の `_back`、3×3 の格納庫の車庫のアイコンが読む建物のシート）も同じで、`render_after.py` が `catalog` の名前から作る順と書き足した順で、読むシートの対象を描き終えてから始める（#611。これが無いと、読まれるシートを描き直したのに読む側の「済み」が残る）。順に足りない物は、`render_parallel.py` が描いた後に「描く順（render_after.py）に足りない」と警告する（印の控えの読み書きから拾う）。
 - 256 で組む手順（アドオンのディレクトリで）:
 
 ```powershell
@@ -516,7 +522,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、狭軌の踏切（x=270。`narrow_crossing_sample.nut`。約 115×122 マス）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
 | 狭軌・架線・色と景観の補助 | 720 | 狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・盛土の建物（416） |
 | 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、プラットホーム（x=310、y=850。`ingame/platform_sample.nut`。#691）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
-| 高速道路の分岐・合流・空港・料金所 | 920 | 分岐・合流の本線の列の 5 部品を地上と高架で（x=8。`ingame/expwy_main_sample.nut`）、空港の道（110。`ingame/airport_sample.nut`）、エプロン（162。`ingame/airport_apron_sample.nut`）、料金所（212。`ingame/tollgate_sample.nut`）、滑走路と路肩（290。`ingame/airport_runway_sample.nut`）、滑走路の端の建物（330。`ingame/airport_runway_end_sample.nut`） |
+| 高速道路の分岐・合流・空港・料金所 | 920 | 分岐・合流の本線の列の 5 部品を地上と高架で（x=8。`ingame/expwy_main_sample.nut`）、空港の道（110。`ingame/airport_sample.nut`）、エプロン（162。`ingame/airport_apron_sample.nut`）、料金所（212。`ingame/tollgate_sample.nut`）、滑走路と路肩（290。`ingame/airport_runway_sample.nut`）、滑走路の端の建物（330。`ingame/airport_runway_end_sample.nut`）、大型の駐機場と 3×3 の格納庫（390。`ingame/airport_large_sample.nut`。#1046） |
 
 y=618〜704 の x=30 以降は、misc の 2 段目（y=640。3 段目が出れば y=654）のほかには区画を置いていない。帯は温暖側の平らな範囲（x=508 の手前まで）を越えられない（misc は自動で段に分ける）。`catalog.py --self-test`（`overlaps()`）が、帯の x の端と、帯どうし・帯と見本の区画の重なりを見る（#1029）。
 

@@ -73,6 +73,25 @@ AIRPORT_BUILDING_SNOW_ROWS = 4
 AIRPORT_BUILDING_COLS = 12   # 過走帯の 3 × 4 升が最大
 AIRPORT_BUILDING_ICON_CELL = (0, AIRPORT_BUILDING_COLS)
 AIRPORT_BUILDING_CURSOR_CELL = (1, AIRPORT_BUILDING_COLS)
+# 大型の駐機場（停留所。AMI の ami_air_stop_large。#1046）: 列 = 向き 0〜3（0 = 南につながる・1 = 東・2 = 北・3 = 西）、
+# 行 0 = 夏・行 AIR_STAND_SNOW_ROW = 雪（奥の絵だけ。ゲートと搭乗橋は低いので飛行機の下）。列 4 の行 0・1 がアイコン・カーソル
+AIR_STAND_LAYOUTS = 4
+AIR_STAND_SNOW_ROW = 1
+AIR_STAND_ICON_CELL = (0, AIR_STAND_LAYOUTS)
+AIR_STAND_CURSOR_CELL = (1, AIR_STAND_LAYOUTS)
+# 3×3 の格納庫の建物（type=extension。AMI の ami_hangar_3x3。#1046）: 列 = 向き * 3 + x、行 = y が奥の絵・HANGAR_FRONT_ROW + y が手前の絵。
+# 雪は HANGAR_SNOW_ROWS 下。口の升（HANGAR_MOUTH）は絵を持たない（本体はそこに建物を建てず、車庫 ami_hangar_3x3_bay を置く）。列 12 の行 0・1 がアイコン・カーソル
+# 車庫の ami_hangar_3x3_bay は、車庫と同じ並び（DEPOT_*）で、絵は口の升の 1 升分
+HANGAR_SIZE = 3
+HANGAR_LAYOUTS = 4
+HANGAR_FRONT_ROW = 3
+HANGAR_SNOW_ROWS = 6
+HANGAR_COLS = HANGAR_LAYOUTS * HANGAR_SIZE
+HANGAR_ICON_CELL = (0, HANGAR_COLS)
+HANGAR_CURSOR_CELL = (1, HANGAR_COLS)
+# 向きごとの口の升 (x, y)。向きは口の側（0 = 南・1 = 東・2 = 北・3 = 西。車庫の layout と同じ）。pak256 の draw_airport_large.py の WIDE_MOUTH:
+# 地図を回すと、本体は向き L を (L+3)%4 に、升 (x, y) を (2-y, x) に移すので、この並びが口の升どうしで対応する
+HANGAR_MOUTH = ((1, 2), (2, 1), (1, 0), (0, 1))
 ROADSIGN_ICON_CELL = (0, 4)  # 標識は行 0 の列 0〜3 が 4 向きの絵
 ROADSIGN_CURSOR_CELL = (1, 4)
 # 信号機（#824）: 行 = 状態の組 0〜3、列 = 向きの番号 0〜7 の 32 枚。その下の行 4 の列 0・1 がアイコン・カーソル

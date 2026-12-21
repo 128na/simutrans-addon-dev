@@ -853,15 +853,17 @@ DEPOT_OFFSET = f"{sheet_rows.BUILDING_OFFSET[0]},{sheet_rows.BUILDING_OFFSET[1]}
 
 
 def _building_dat(comment, name, intro_year, type_, waytype, v, dims, icon_cell, cursor_cell, cells, enables=(), options=()):
-    """建物の dat（車庫・操車場・ホーム・料金所・空港の建物。シートの名前は name）。v は cost・maintenance（と level）を持つ値の表。
+    """建物の dat（車庫・操車場・ホーム・料金所・空港の建物。シートの名前は name）。v は cost・maintenance・level を持ちうる値の表。
+    v に無いキーは書かない（cost・maintenance を書かないと makeobj が PRICE_MAGIC にし、本体が level と simuconf.tab から決める。大型の駐機場と格納庫。#1046）。
     enables は noinfo の前、options は noconstruction の後に置くキー。icon_cell・cursor_cell は (行, 列)。
-    cells は絵の行の (キー, layout, y, x, season, (行, 列)) を書く順に並べた物"""
-    level = [f"level={v['level']}"] if "level" in v else []
+    cells は絵の行の (キー, layout, y, x, season, (行, 列)) を書く順に並べた物。(行, 列) が None の行は空の絵（-）を書く"""
+    values = [f"{k}={v[k]}" for k in ("cost", "maintenance", "level") if k in v]
     out = _head(comment, "building", name, intro_year, before=[f"type={type_}", f"waytype={waytype}"],
-                after=[f"cost={v['cost']}", f"maintenance={v['maintenance']}", *level, *enables, "noinfo=1", "noconstruction=1", *options,
+                after=[*values, *enables, "noinfo=1", "noconstruction=1", *options,
                        f"dims={dims}", "needs_ground=1", f"icon=> {name}.{_cell(icon_cell)}",
                        f"cursor={name}.{_cell(cursor_cell)},{DEPOT_OFFSET}"])
-    out += [f"{key}[{layout}][{y}][{x}][0][0][{season}]={name}.{_cell(cell)},{DEPOT_OFFSET}" for key, layout, y, x, season, cell in cells]
+    out += [f"{key}[{layout}][{y}][{x}][0][0][{season}]=" + ("-" if cell is None else f"{name}.{_cell(cell)},{DEPOT_OFFSET}")
+            for key, layout, y, x, season, cell in cells]
     return NL.join(out) + NL
 
 
@@ -965,6 +967,51 @@ def airport_building_dat_text(name):
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。{AIRPORT_BUILDING_WORDS[key]}。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）",
                          name, DEPOT_INTRO_YEAR, "extension", "air", AIRPORT_BUILDING_VALUES, f"{w0},{h0},{layouts}",
                          sheet_rows.AIRPORT_BUILDING_ICON_CELL, sheet_rows.AIRPORT_BUILDING_CURSOR_CELL, cells)
+
+
+# 大型の駐機場と 3×3 の格納庫（#1046。ADR 0032）。形と dat の作りの元は pak256 の pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay
+# （objects/airport/air_stop_large・hangar_3x3 の yaml）。シートの並びは sheet_rows.py（AIR_STAND_*・HANGAR_*・車庫は DEPOT_*）。
+# - 駐機場: type=stop・旅客と郵便・1 升・向き 4（0 = 南につながる・1 = 東・2 = 北・3 = 西）。奥の絵だけ
+# - 格納庫の建物: type=extension・3×3・向き 4（口の側。0 = 南・1 = 東・2 = 北・3 = 西）。口の升（HANGAR_MOUTH）は絵を持たない（本体が建物を建てない）
+# - 車庫: type=depot・1 升・向き 4。絵は口の升の 1 升分（奥と手前。建物は 4 向きとも飛行機の上。pak256 #529）
+# 値（2026-12-21、ユーザーの決定。#1046）: level と登場年だけを書き、cost・maintenance は書かない（pak256 の yaml と同じ）。makeobj が PRICE_MAGIC にし、
+# 本体が level と simuconf.tab（pak128）から決める。駐機場は level 4（費用 400000・維持費 7200・旅客の容量 128）、格納庫の建物は level 1（50000・1800）、
+# 車庫は level を書かない（cost_depot_air 1250000・maintenance_building 1800）。額は本体の読みとゲームで確かめた値（進捗管理から）
+LARGE_AIRPORT_VALUES = {"stand": dict(level=4), "hangar": dict(level=1), "bay": dict()}
+LARGE_AIRPORT_INTRO_YEAR = 1900
+
+
+def airport_stand_dat_text(name):
+    cells = [("backimage", layout, 0, 0, season, (season * sheet_rows.AIR_STAND_SNOW_ROW, layout))
+             for season in (0, 1) for layout in range(sheet_rows.AIR_STAND_LAYOUTS)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。大型の駐機場（停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）",
+                         name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", LARGE_AIRPORT_VALUES["stand"], f"1,1,{sheet_rows.AIR_STAND_LAYOUTS}",
+                         sheet_rows.AIR_STAND_ICON_CELL, sheet_rows.AIR_STAND_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
+
+
+def airport_hangar_dat_text(name):
+    n = sheet_rows.HANGAR_SIZE
+    cells = []
+    for season in (0, 1):
+        for layout in range(sheet_rows.HANGAR_LAYOUTS):
+            for front, key in enumerate(("backimage", "frontimage")):
+                cells += [(key, layout, y, x, season,
+                           (season * sheet_rows.HANGAR_SNOW_ROWS + front * sheet_rows.HANGAR_FRONT_ROW + y, layout * n + x))
+                          for y in range(n) for x in range(n) if (x, y) != sheet_rows.HANGAR_MOUTH[layout]]
+    # 口の升は空の絵（-）。本体は奥と手前の絵が空の升に建物を建てない（bauer/hausbauer.cc の is_empty_building_tile）ので、そこが空いて車庫を置ける。
+    # キーを書かないのと同じだが、書かないと dat_linter が missing-tile-image で落とす（意図した空の升は - と書く。#1046）
+    cells += [("backimage", layout, y, x, 0, None) for layout, (x, y) in enumerate(sheet_rows.HANGAR_MOUTH)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。3×3 の格納庫の建物（停留所の隣に建て、口の側の真ん中の升に誘導路を引いて車庫 {catalog.AIRPORT_HANGAR_BAY} を置く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）",
+                         name, LARGE_AIRPORT_INTRO_YEAR, "extension", "air", LARGE_AIRPORT_VALUES["hangar"], f"{n},{n},{sheet_rows.HANGAR_LAYOUTS}",
+                         sheet_rows.HANGAR_ICON_CELL, sheet_rows.HANGAR_CURSOR_CELL, cells)
+
+
+def airport_hangar_bay_dat_text(name):
+    cells = [(key, layout, 0, 0, season, (season * DEPOT_SNOW_ROW + front, layout))
+             for season in (0, 1) for layout in range(DEPOT_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。3×3 の格納庫の車庫（建物 {catalog.AIRPORT_HANGAR} の口の升に置く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport.py）",
+                         name, LARGE_AIRPORT_INTRO_YEAR, "depot", "air", LARGE_AIRPORT_VALUES["bay"], f"1,1,{DEPOT_LAYOUTS}",
+                         sheet_rows.DEPOT_ICON_CELL, sheet_rows.DEPOT_CURSOR_CELL, cells)
 
 
 # 転車台・遷車台（#314）。iss の転車台とトラバーサー（../refs/iss/src/util/rail_misc/table.dat）と同じく道路（road）の way 1 つで、
@@ -1144,6 +1191,9 @@ def write_all():
     put(catalog.RAIL_PLATFORM, platform_dat_text(catalog.RAIL_PLATFORM))
     for name in catalog.AIRPORT_BUILDINGS:
         put(name, airport_building_dat_text(name))
+    put(catalog.AIRPORT_STAND, airport_stand_dat_text(catalog.AIRPORT_STAND))
+    put(catalog.AIRPORT_HANGAR, airport_hangar_dat_text(catalog.AIRPORT_HANGAR))
+    put(catalog.AIRPORT_HANGAR_BAY, airport_hangar_bay_dat_text(catalog.AIRPORT_HANGAR_BAY))
     for name in catalog.TOLLGATES:
         put(name, tollgate_dat_text(name))
     put(catalog.RAIL_TURNTABLE, turntable_dat_text(catalog.RAIL_TURNTABLE))

@@ -114,6 +114,11 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[0][1][1][0][0][0]"]]
     if kind == "airport_lights":  # 同（進入灯。1 × 4 の y 1）
         return [["backimage[0][1][0][0][0][0]"]]
+    if kind == "airport_stand":  # 大型の駐機場（#1046）: 南につながる向き（layout 0）の奥の絵
+        return [["backimage[0][0][0][0][0][0]"]]
+    if kind == "airport_hangar":  # 3×3 の格納庫の建物と車庫（#1046）。アイコンは 3×3 の全体（hangar_picture）。カーソルは向き 0 の
+        # 原点の升（建物は北の角の升。押す升。車庫は口の升）の奥と手前の絵。真ん中の升は床と屋根だけで、浮いた板に見える
+        return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "yard":  # 1 タイルの南北の線路（layout 6。両端に階段）の奥の絵
         return [["backimage[6][0][0][0][0][0]"]]
     if kind == "platform":  # プラットホーム（#691）: 1 タイルの南北の線路（layout 6。両端にスロープ。西の側）の奥の絵
@@ -374,7 +379,12 @@ def make_cursor(info, pic):
 
 
 def icon_source(d, info, dats):
-    """アイコンの絵にする (dat, キーの候補) の並び（下から重ねる）。トンネルは中の way の絵、架線・電化は敷く先の軌道の上"""
+    """アイコンの絵にする (dat, キーの候補) の並び（下から重ねる）。トンネルは中の way の絵、架線・電化は敷く先の軌道の上。
+    3×3 の格納庫は、組む升の絵（hangar_tiles。控えとシートの読み込みに使う。絵は hangar_picture）"""
+    if info["kind"] == "airport_hangar":
+        tiles = hangar_tiles(d, dats)
+        names = dict.fromkeys(t[0]["name"] for t in tiles)  # 建物の dat、車庫なら車庫の dat も（並びを保つ）
+        return [(dats[n], [[t[4] for t in tiles if t[0]["name"] == n]]) for n in names]
     if info["kind"] == "tunnel":
         way = dats[d["way"]]
         return [(way, picture_keys(way, "way", False))]
@@ -383,6 +393,40 @@ def icon_source(d, info, dats):
     if track:
         return [(dats[track], picture_keys(dats[track], "way", False)), own]
     return [own]
+
+
+HANGAR_N = 3  # 3×3 の格納庫の升の数（一辺）
+
+
+def hangar_tiles(d, dats):
+    """3×3 の格納庫の向き 0 の絵: [(dat, x, y, 奥か手前, キー)]。口の升は建物の dat に絵が無い。車庫（d が車庫）のアイコンだけ、
+    口の升に車庫（向き 0）の絵を入れて組み上がった 3×3 にする。建物のアイコンは口の升が空いた形（建物の道具が建てる形のまま）で、
+    車庫のシートを読まない（読むと建物と車庫のシートが互いを読み合い、描く順（render_after.py）を決められない）"""
+    h, b = dats[catalog.AIRPORT_HANGAR], dats[catalog.AIRPORT_HANGAR_BAY]
+    with_bay = d["name"] == catalog.AIRPORT_HANGAR_BAY
+    out = []
+    for y in range(HANGAR_N):
+        for x in range(HANGAR_N):
+            mouth = h.get(f"backimage[0][{y}][{x}][0][0][0]", "-").strip() == "-"  # 口の升は空の絵（-）
+            for side in ("back", "front"):
+                k = f"{side}image[0][{y}][{x}][0][0][0]"
+                if mouth and with_bay:
+                    out.append((b, x, y, side, f"{side}image[0][0][0][0][0][0]"))
+                elif h.get(k, "-").strip() != "-":
+                    out.append((h, x, y, side, k))
+    return out
+
+
+def hangar_picture(d, dats):
+    """3×3 の格納庫のアイコンの絵: 向き 0 の升（hangar_tiles）を組んだ全体を 1/12 にする（タイル 1 枚の 1/4 では、真ん中の升は
+    浮いた屋根の板にしか見えない。#1046）。奥の絵を奥の升から全部重ねてから、手前の絵を同じ順に重ねる"""
+    tiles = hangar_tiles(d, dats)
+    big = np.zeros((HANGAR_N * CELL, HANGAR_N * CELL, 4), np.float32)
+    for side in ("back", "front"):
+        for dat, x, y, s, k in sorted(tiles, key=lambda t: (t[1] + t[2], t[2])):
+            if s == side and k in dat:
+                over(big, cell_rgba(*ref(dat[k])), CELL + (x - y) * 64 * SCALE, CELL // 2 + (x + y) * 32 * SCALE)
+    return down(center_crop(big, 4 * HANGAR_N * ICON * SCALE), 4 * HANGAR_N * SCALE)
 
 
 def used_cells(d, keys):
@@ -401,13 +445,16 @@ def cell_digest(sheet, r, c):
 
 
 def icon_picture(d, info, dats):
+    if info["kind"] == "airport_hangar":
+        return hangar_picture(d, dats)
     sources = icon_source(d, info, dats)
     (d, keys), above = sources[0], sources[1:]
     if info["kind"] == "sign" and "crosswalk" in info["name"]:  # 路面の横断歩道（#162）: 柱も板も無いので、縞の全体を 1/3 に縮める
         return crosswalk_picture(layers(d, keys))
     if info["kind"] == "sign":  # 標識の上の側を切る。背の高い標識（信号機など）は等倍、板の標識は画素のまま 2 倍（#893。sign_picture）
         return sign_picture(layers(d, keys))
-    if info["kind"] in ("sidewalk", "depot", "yard", "platform", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
+    if info["kind"] in ("sidewalk", "depot", "yard", "platform", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights",
+                         "airport_stand"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
     big = layers(d, keys, extend=True)
     if info["kind"] == "embankment" and info["name"].startswith(f"{catalog.PREFIX}embankment_front"):

@@ -783,3 +783,9 @@ ami_runway_overrun
 Runway end (overrun; build next to a station) (AMI)
 ami_runway_approach_lights
 Approach lights (build next to a station) (AMI)
+ami_air_stop_large
+Large aircraft stand (centre of 3x3, aprons around) (AMI)
+ami_hangar_3x3
+3x3 hangar (building; build next to a station) (AMI)
+ami_hangar_3x3_bay
+3x3 hangar (depot; place in the open tile of the building) (AMI)

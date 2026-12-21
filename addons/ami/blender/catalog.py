@@ -317,6 +317,13 @@ AIRPORT_WAYS = {
     **{_n: ("rw_shoulder", _s) for _n, _s in AIRPORT_RW_SHOULDERS.items()},
 }
 AIRPORTS = tuple(AIRPORT_WAYS)
+# 大型の駐機場と 3×3 の格納庫（#1046。ADR 0032。形の元は pak256 の pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay）:
+# 停留所（type=stop・1 升。周りの 8 升にエプロンを敷いて 3×3 にする）、格納庫の建物（type=extension・3×3。口の升は空き）、
+# 口の升に置く車庫（type=depot・1 升）。描くのは sheetlib の airport.py の airport_stand_sheet・airport_hangar_sheet・airport_hangar_bay_sheet
+AIRPORT_STAND = f"{PREFIX}air_stop_large"
+AIRPORT_HANGAR = f"{PREFIX}hangar_3x3"
+AIRPORT_HANGAR_BAY = f"{PREFIX}hangar_3x3_bay"
+AIRPORT_LARGE_BUILDINGS = (AIRPORT_STAND, AIRPORT_HANGAR, AIRPORT_HANGAR_BAY)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。4 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線）。
 # 値は sheetlib の tollgate.py の VARIANTS と同じ（ブースと車線の使い方は ami_dat.py が名前から読む）
 TOLLGATE_VARIANTS = ("staffed_opposite", "staffed_same", "etc_opposite", "etc_same")
@@ -597,6 +604,10 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("runway_overrun", NameKind("air", "空港の建物", speed=False, icon="airport_overrun")),  # 滑走路の端の建物 2 種（#831）
     ("runway_approach_lights", NameKind("air", "空港の建物", speed=False, icon="airport_lights")),
     ("runway_", NameKind("air", "空港の道", speed=False, mark="空")),  # 大型の滑走路と滑走路の路肩 4 種（#830）
+    # 大型の駐機場と 3×3 の格納庫（#1046）。格納庫は建物も車庫も 3×3 を組んだ全体のアイコン（icons.py の hangar_picture）。車庫は左上に「庫」
+    ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
+    ("hangar_3x3_bay$", NameKind("air", "空港の車庫", speed=False, icon="airport_hangar", mark="庫")),  # アイコンは建物と同じ 3×3 の全体（icons.py）
+    ("hangar_3x3$", NameKind("air", "空港の建物", speed=False, icon="airport_hangar")),
     # 料金所（ADR 0026・#690）: 道路の停留所の作りの建物。アイコンは道路の色で、左上は「料」。一覧の速度の欄は空ける
     ("tollgate_", NameKind("road", "料金所", speed=False, icon="tollgate", mark="料")),
     ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
@@ -637,9 +648,11 @@ def name_kind(name):
 
 # pak128 以外の大きさ（sheet_settings.PAK_SIZE が 128 でない。#261・#266）の、描き・組む物（#301 で、組む物の表から組まない物の表に裏返した）。
 # 既定は、pak128 の絵（src/<名前>.png）か dat（src/<名前>.dat）がある物は全部 256 でも描き・組む。物を足したときに、ここへ書き足さなくてよい。
-# 256 の絵が合わない物（画素で書いた値を大きさに合わせていない物など）だけを SCALED_EXCLUDED に「名前: 理由」で書く（今は無い）。
+# 256 の絵が合わない物（画素で書いた値を大きさに合わせていない物など）と、256 では別の物がある物だけを SCALED_EXCLUDED に「名前: 理由」で書く。
 # 分岐の追加画像の提供用の dat（ex_donors）は物ではなく、ami_dat.py が別に書く。物を入れるときは、その物を指す dat（ex_donors・twin の壁・踏切）が 256 に残らないかも確かめる
-SCALED_EXCLUDED = {}
+_LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay。pak256 の docs/airport.md）があり、"
+                      "AMI は pak128 だけに足す（ADR 0025・#1046。2026-12-21、ユーザーの決定）")
+SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256}
 
 
 def _src_names(ext):

@@ -54,10 +54,12 @@ class AmiRenderAfterTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
 
     def test_names_are_targets(self):
-        """順に書いた名前が、描く対象にある（打ち間違いは、待たずに始まるので気づけない）。128 は車庫も含む"""
-        code = ("import catalog, render_after as a; n = {x for k, v in a.AFTER.items() for x in (k, *v)};"
+        """順に書いた名前が、描く対象にある（打ち間違いは、待たずに始まるので気づけない）。128 は車庫も含む。
+        128 の対象は、256 で組まない物（catalog.SCALED_EXCLUDED。3×3 の格納庫 #1046）も含む"""
+        code = ("import catalog, sheet_settings, render_after as a; n = {x for k, v in a.AFTER.items() for x in (k, *v)};"
+                "t = set(catalog.SCALED_TARGETS) | (set(catalog.SCALED_EXCLUDED) if sheet_settings.SCALE == 1 else set());"
                 "assert set(catalog.SCALED_CROSSING_SHEETS) <= set(a.AFTER), 'crossing';"
-                "assert n <= set(catalog.SCALED_TARGETS), sorted(n - set(catalog.SCALED_TARGETS))")
+                "assert n <= t, sorted(n - t)")
         for size in ("128", "256"):
             env = dict(os.environ, SHEET_PAK_SIZE=size, PYTHONPATH=os.pathsep.join((AMI, TOOLS)))
             r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
