@@ -85,6 +85,19 @@ def main():
                 ok = False
                 if head == "ok":
                     print("  手本にだけ:", sorted(set(want.items()) - set(got.items()))[:8], "\n  ツールにだけ:", sorted(set(got.items()) - set(want.items()))[:8])
+        # 十字の腕の上（中心から 3 タイル）のクリックでも、十字が置かれる（腕の近くの階段を分岐・合流と取り違えない。#1044）。クリックごとに別の場所へ敷く
+        for i, (label, (ax, ay)) in enumerate((("西の腕", (5, 8)), ("東の腕", (12, 8)), ("北の腕", (8, 5)), ("南の腕", (8, 12)))):
+            new3 = (200, 560 + 30 * i)
+            v.mcp(roads_only("left_turn_diag_sample.nut", new3))
+            for dx in PLOTS:
+                x, y = new3[0] + dx + ax, new3[1] + ay
+                code = tool + "\n" + v.DUMP + (f"local r = work(player_x(0), coord3d({x}, {y}, 0), 0);\n"
+                                              f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({new3[0] + dx}, {new3[1]}, 18, 18, 0);")
+                head, _, dump = v.mcp(code).partition("\n")
+                same = head == "ok" and marks(dump) == ref[dx]
+                print(f"[verify-auto-bp] 区画 {GAZE[PLOTS.index(dx)]} {label}をクリック: {'同じ' if same else '違う'}（{head[:100]}）")
+                if not same:
+                    ok = False
         # 腕が 3 本のラウンドアバウトの扱い（置けるかを知らせるだけ。判定には使わない）
         cx, cy = 300, 600
         ra = ('function bw(x0, y0, x1, y1) { command_x.build_way(player_x(0), coord3d(x0, y0, 0), coord3d(x1, y1, 0), way_desc_x("ami_road_general"), true); }\n'
