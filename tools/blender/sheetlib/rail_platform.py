@@ -41,6 +41,7 @@ SHEET_ONLY（sheet_settings.ONLY）を付けると、その layout の番号（�
 """
 import math
 import os
+from dataclasses import dataclass
 
 import numpy as np
 from mathutils import Vector
@@ -66,6 +67,24 @@ SEAM_EXT = 0.15             # つながる端をタイルの辺から外へ延�
 OUTER_EXT = 0.15             # カメラに向かない外の縁を、島式の相手の側へ延ばす量（SEAM_EXT と同じ理由。島式の境に 1〜2px のすき間・筋が残ったため。#691）
 SLOPE_DROP = 0.13            # 坂の躯体の底を地面より下げる量（約 1px。車庫の PLINTH_DROP と同じ）
 RISE = {48: H, 64: H, 80: 2 * H, 96: 2 * H}   # 坂の群 → 高い端の高さ
+
+
+@dataclass(frozen=True)
+class PlatformSpec:
+    """ホームの寸法の組。既定は在来線の ami_rail_platform。路面電車の低床ホームは tram_platform.py"""
+    u0: float = PLAT_U0              # 線路の側の縁
+    u1: float = PLAT_U1              # 外の縁（タイルの半分より内なら、島式の相手と接しないので OUTER_EXT で延ばさない）
+    z: float = PLAT_Z                # 上面の高さ
+    line_u0: float = LINE_U0         # 黄色の線
+    line_u1: float = LINE_U1
+    ramp_l: float = RAMP_L           # スロープの長さ
+    joint_d: float = 0.3             # 縁の面の継ぎ目の箱を、面から中へ入れる深さ（つながる端が開いているので、深いと端に暗い点が見える）
+    slope_drop: float = SLOPE_DROP   # 坂の躯体の底を下げる量
+    diag_cull: bool = False          # 斜めの躯体・上面も裏面を描かない
+    center_y: int = GROUND_CY        # タイルの中心の位置（線路は GROUND_CY、道路・路面軌道は ROAD_CY）
+
+
+RAIL_SPEC = PlatformSpec()
 
 _M_SLAB = ("platform_slab", (0.55, 0.55, 0.53), 0.85)        # ホームの躯体（縁の面）
 _M_SLAB_DIAG = ("platform_slab_diag", (0.55, 0.55, 0.53), 0.85)  # 斜めの躯体（裏面を描く。同じ色）
@@ -111,6 +130,19 @@ def _detail_mat(spec, name):
     if kind == "snow":   # 歩道の雪と同じ質感（±10% のまだら。発光 0.15）
         return noisy_material(name, spec[1], spec[2], scale=spec[3], rough=0.9, emit=0.15, world=True, ramp=(0.35, 0.65))
     raise ValueError(kind)
+
+
+def _deck_material(snow):
+    """上面の材質（DETAIL の deck_mat・snow_mat）"""
+    D = DETAIL
+    if snow and "snow_mat" in D:
+        return _detail_mat(D["snow_mat"], "r_platform_snow_" + "_".join(f"{x:.2f}" for x in D["snow_mat"][1] + D["snow_mat"][2] + (D["snow_mat"][3],)))
+    if snow:
+        return _mat(_M_DECK_SNOW)
+    if "deck_mat" in D:
+        spec = D["deck_mat"]
+        return _detail_mat(spec, "r_platform_deck_" + spec[0] + "_" + "_".join(f"{x:.3f}" for x in spec[1] + (spec[2] if spec[0] == "noisy" else ()) + (spec[3],)))
+    return _mat(_M_DECK)
 
 
 # ---------------------------------------------------------------- 形
@@ -238,19 +270,20 @@ def _merge(parts):
     return verts, faces
 
 
-def build_platform(base, snow, outer_ext=0.0, turn=0):
+def build_platform(base, snow, outer_ext=0.0, turn=0, spec=RAIL_SPEC):
     """基本形 base（PLATFORM_BASES）のホームの [物]（回す前）。outer_ext は外の縁を外へ延ばす量（platform_sheet が、回した後の
-    外の縁がカメラに向かない配置だけに OUTER_EXT を渡す）。turn は後で回す回数（切る角と底を下げない辺を、回した後の向きで選ぶ）"""
+    外の縁がカメラに向かない配置だけに OUTER_EXT を渡す）。turn は後で回す回数（切る角と底を下げない辺を、回した後の向きで選ぶ）。spec は寸法の組"""
     frame = _Frame(base, turn, outer_ext)
     # 平地・坂: ビット 1 = 南（-y。t が負）の端が切れる、ビット 2 = 北（+y）。斜め: ビット 1 = 上（t が負）、ビット 2 = 下（t が正）
     open_minus, open_plus = bool(base & 2), bool(base & 4)
     connected = {"minus": not open_minus, "plus": not open_plus}
     frame.set_connected(connected)
-    u1 = PLAT_U1 + outer_ext
+    plat_u0, plat_z, ramp_l = spec.u0, spec.z, spec.ramp_l
+    u1 = spec.u1 + (outer_ext if spec.u1 >= HALF else 0.0)
     if not 16 <= base < 48:
         frame.bound["w"] = HALF + outer_ext   # 平地・坂の外の縁はタイルの西の辺。斜めの外の縁はタイルの中（対角線）か角なので四角は変えない
     end = frame.t_end - END_IN / frame.t_len           # 切れた端の t（の絶対値）
-    ramp = RAMP_L / frame.t_len
+    ramp = ramp_l / frame.t_len
     t_lo = -end if open_minus else None
     t_hi = end if open_plus else None
     body_lo = -end + ramp if open_minus else None
@@ -273,7 +306,7 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
         def f(x, y):
             t = frame.t_of(x, y)
             k = min(1.0, max(0.0, (t - t_zero) / (t_full - t_zero)))
-            return lift(x, y) + PLAT_Z * k
+            return lift(x, y) + plat_z * k
         return f
 
     # 躯体の底。坂は地面より SLOPE_DROP 下まで延ばす（坂の地面の絵とのすき間を見せない。手本の guide の 4.2）。
@@ -296,7 +329,7 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
         wx, wy = frame.world(x, y)
         on_low_edge = ((wy <= -HALF + band_s + 1e-6 and not drop_s)
                        or (wx >= HALF - band_e - 1e-6 and not drop_e))   # 回した後の南・東の辺（画面の菱形の下の 2 辺）の上と外
-        return lift(x, y) - (SLOPE_DROP if rise and not on_low_edge else 0.0)
+        return lift(x, y) - (spec.slope_drop if rise and not on_low_edge else 0.0)
     slab, deck, line = [], [], []
     D = DETAIL
 
@@ -339,21 +372,21 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
         pieces.append(((body_hi, t_hi), ("ramp", end, end - ramp)))
     ribs, face_parts = [], []
     for (a, b), kind in pieces:
-        poly = frame.poly(PLAT_U0, u1, a, b)
+        poly = frame.poly(plat_u0, u1, a, b)
         if poly is None:
             continue
         # スロープの端のほうは、つながらない端なので面を作る。本体とスロープの境の面は、同じ高さで隠れるので作ってもよい
         if kind is flat_top:
-            top_s, top_d = flat_top(PLAT_Z - PLAT_SKIN_T), flat_top(PLAT_Z)
+            top_s, top_d = flat_top(plat_z - PLAT_SKIN_T), flat_top(plat_z)
         else:
             _, tz, tf = kind
             top_d = ramp_top(tz, tf)
-            top_s = lambda x, y, f=top_d: f(x, y) - PLAT_SKIN_T * min(1.0, (f(x, y) - lift(x, y)) / PLAT_Z)
+            top_s = lambda x, y, f=top_d: f(x, y) - PLAT_SKIN_T * min(1.0, (f(x, y) - lift(x, y)) / plat_z)
         if kind is flat_top and "face_joints" in D:
             pitch, width, _ = D["face_joints"]
             slab.append(_prism(poly, top_s, ground, frame, connected))   # 躯体は割らない（外形をそのまま保つ）
             for t0, t1 in t_strips(a, b, pitch, width):                    # 継ぎ目は、面にごく薄く（0.0008。外形の画素を変えない大きさ）かぶせる
-                for ua, ub in ((PLAT_U0 - 0.0008, PLAT_U0 + 0.3), (u1 - 0.3, u1 + 0.0008)):
+                for ua, ub in ((plat_u0 - 0.0008, plat_u0 + spec.joint_d), (u1 - spec.joint_d, u1 + 0.0008)):
                     sp = frame.poly(ua, ub, t0, t1)
                     if sp is not None:
                         face_parts.append(_prism(sp, lambda x, y, ts=top_s: ts(x, y) - 0.02, lambda x, y: ground(x, y) + 0.15, frame, connected))
@@ -361,37 +394,30 @@ def build_platform(base, snow, outer_ext=0.0, turn=0):
             slab.append(_prism(poly, top_s, ground, frame, connected))
         if kind is not flat_top and not snow and "ramp_ribs" in D:
             pitch, width, _ = D["ramp_ribs"]
-            n_ribs = max(1, int(RAMP_L / pitch))
+            n_ribs = max(1, int(ramp_l / pitch))
             strips = []
             for i in range(n_ribs):
-                c = (i + 0.5) * RAMP_L / n_ribs / frame.t_len
+                c = (i + 0.5) * ramp_l / n_ribs / frame.t_len
                 tc = (a + c) if kind[1] < 0 else (b - c)     # スロープの端（z = 0 の側）から内へ c の位置
                 strips.append((max(a, tc - width / frame.t_len / 2), min(b, tc + width / frame.t_len / 2)))
             for lo, hi, dark in segs(a, b, strips):
-                dp = frame.poly(PLAT_U0, u1, lo, hi)
+                dp = frame.poly(plat_u0, u1, lo, hi)
                 if dp is not None:
                     (ribs if dark else deck).append(_prism(dp, top_d, top_s, frame, connected))
         else:
             deck.append(_prism(poly, top_d, top_s, frame, connected))
     # 黄色の線（本体の範囲だけ）
-    poly = frame.poly(LINE_U0, LINE_U1, body_lo, body_hi)
+    poly = frame.poly(spec.line_u0, spec.line_u1, body_lo, body_hi)
     if poly is not None:
-        line.append(_prism(poly, flat_top(PLAT_Z + LINE_T), flat_top(PLAT_Z - 0.02), frame, connected))
-    if snow and "snow_mat" in D:
-        deck_m = _detail_mat(D["snow_mat"], "r_platform_snow_" + "_".join(f"{x:.2f}" for x in D["snow_mat"][1] + D["snow_mat"][2] + (D["snow_mat"][3],)))
-    elif snow:
-        deck_m = _mat(_M_DECK_SNOW)
-    elif "deck_mat" in D:
-        spec = D["deck_mat"]
-        deck_m = _detail_mat(spec, "r_platform_deck_" + spec[0] + "_" + "_".join(f"{x:.3f}" for x in spec[1] + (spec[2] if spec[0] == "noisy" else ()) + (spec[3],)))
-    else:
-        deck_m = _mat(_M_DECK)
+        line.append(_prism(poly, flat_top(plat_z + LINE_T), flat_top(plat_z - 0.02), frame, connected))
+    deck_m = _deck_material(snow)
     # 平地・坂の躯体・上面の板は裏面を描かない。つながる端はタイルの辺の面を作らないので、箱の端が開き、裏面を描くと開いた所から向こう側の面の裏が暗い
     # 面（(104,104,104)。端の面の色）に見える。直線のつながる端は隣のタイルの絵が覆うので見えないが、隣が斜めのホームだと覆われない所が
     # 筋になった（#1085。手前の絵の直線のホームは、奥の絵の斜めのホームの上に描かれる）
-    slab_m = _mat(_M_SLAB if not 16 <= base < 48 else _M_SLAB_DIAG)
+    cull = spec.diag_cull or not 16 <= base < 48
+    slab_m = _mat(_M_SLAB if cull else _M_SLAB_DIAG)
     for m in (slab_m, deck_m):
-        m.use_backface_culling = not 16 <= base < 48
+        m.use_backface_culling = cull
     out = [mesh_object("platform_slab", *_merge(slab), slab_m),
            mesh_object("platform_deck", *_merge(deck), deck_m)]
     if line:
@@ -414,9 +440,10 @@ def _only_layouts():
     return nums, "snow" in ONLY
 
 
-def platform_sheet(sheet, work):
-    """ホームのシート（112 layout × 夏・雪。1 つの配置は奥か手前の 1 枚。列 16 はアイコン・カーソル）"""
-    set_anchor(GROUND_CY + BUILDING_DROP)
+def platform_sheet(sheet, work, spec=RAIL_SPEC, build_diag=None):
+    """ホームのシート（112 layout × 夏・雪。1 つの配置は奥か手前の 1 枚。列 16 はアイコン・カーソル）。spec は寸法の組。
+    build_diag(base, snow, spec) を渡すと、配置 16〜47 をその形にする（路面電車の曲線のホーム。tram_platform.py）"""
+    set_anchor(spec.center_y + BUILDING_DROP)
     orbits = platform_orbits()
     only, with_snow = _only_layouts()
     cells = {}
@@ -433,7 +460,10 @@ def platform_sheet(sheet, work):
             # 延ばすと相手の上面の上に外の縁の面が描かれる（本体は奥の絵の後に手前の絵を描く）ので延ばさない
             ax, ay = rot(base_across(base), turn)
             outer_ext = OUTER_EXT if ax - ay < 0.5 else 0.0
-            obs = build_platform(base, is_snow, outer_ext, turn)
+            if build_diag and 16 <= base < 48:
+                obs = build_diag(base, is_snow, spec)
+            else:
+                obs = build_platform(base, is_snow, outer_ext, turn, spec)
             for ob in obs:
                 ob.rotation_euler.z = math.radians(-90 * turn)
             layer = "f" if platform_is_front(layout, orbits) else "b"

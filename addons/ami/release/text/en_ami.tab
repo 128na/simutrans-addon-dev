@@ -427,6 +427,10 @@ ami_rail_ladder_old_tunnel
 Floating ladder track tunnel (old position) (AMI)
 ami_rail_ladder_tunnel
 Floating ladder track tunnel (AMI)
+ami_tram_platform
+Low-floor tram platform (AMI)
+ami_tram_platform_curve
+Low-floor tram platform for curves (AMI)
 ami_rail_platform
 Low passenger platform for conventional rail (AMI)
 ami_rail_slab
