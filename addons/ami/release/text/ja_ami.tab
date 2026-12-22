@@ -1,4 +1,8 @@
 §# AMI の日本語の名前（#122・#162・#263・#396）。dat の物の name= の全部を入れる（check_texts.py が en_ami.tab と一緒に確かめる）。先頭の § は UTF-8 の印、# で始まる行は読まれない（OTRP の dataobj/translator.cc）。後は名前と訳の行が交互（空行は入れない）
+ami_canal_scenic
+景観の運河（AMI）
+ami_canal_depot
+運河の船庫（AMI）
 ami_apron
 エプロン（AMI）
 ami_apron_line

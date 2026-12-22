@@ -422,21 +422,23 @@ class DatTest(unittest.TestCase):
                 self.assertEqual(self.num(name, "intro_year"), max(self.num(way0, "intro_year"), self.num(way1, "intro_year")))
 
     def test_not_distributed(self):
-        # 運河の物（#680）は配らないので、put() が dat を書かない。定義は pak256 の tools/ami_way.py が呼ぶので残し、
+        # ami_canal（#680）は配らないので、put() が dat を書かない。定義は pak256 の tools/ami_way.py が呼ぶので残し、
         # 中身はこのクラスのほかのテストが見る（generate() は put を差し替えるので、配らない物も受け取る）
-        canal = {"ami_canal", "ami_canal_scenic", "ami_canal_depot"}
-        self.assertEqual(set(catalog.NOT_DISTRIBUTED), canal)
+        narrow = {"ami_canal"}
+        self.assertEqual(set(catalog.NOT_DISTRIBUTED), narrow)
+        # 景観の運河と船の車庫は #1138 で戻した（ADR 0033）ので、dat を書き、描く対象にも入る
+        canal = {"ami_canal_scenic", "ami_canal_depot"}
         # 水路の踏切 7 個は #1056 で戻した（ADR 0031）ので、dat を書き、配る
         self.assertEqual(set(catalog.CANAL_CROSSINGS) & set(catalog.NOT_DISTRIBUTED), set())
-        self.assertEqual(canal - set(self.dats), set())
-        # 運河の絵は、水路の踏切（#1056）の下地に写す配らない中間物として src/ に描くので、描く対象にだけは入る
-        self.assertEqual(canal & set(catalog.SCALED_TARGETS), {catalog.CANAL})
+        self.assertEqual((canal | narrow) - set(self.dats), set())
+        # ami_canal の絵は、水路の踏切（#1056）の下地に写す配らない中間物として src/ に描くので、描く対象にも入る
+        self.assertEqual((canal | narrow) - set(catalog.SCALED_TARGETS), set())
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ami_dat, "SRC", tmp), \
                 contextlib.redirect_stdout(io.StringIO()):
             ami_dat.write_all()
             written = {os.path.splitext(f)[0] for f in os.listdir(tmp)}
-        self.assertEqual(canal & written, set())
-        self.assertEqual(set(catalog.CANAL_CROSSINGS) - written, set())
+        self.assertEqual(narrow & written, set())
+        self.assertEqual((canal | set(catalog.CANAL_CROSSINGS)) - written, set())
         self.assertIn("ami_sidewalk", written)
 
     def test_names_pak256_calls(self):
