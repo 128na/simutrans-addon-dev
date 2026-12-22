@@ -85,14 +85,21 @@ par_cap() {
   echo $(( n < 1 ? 1 : n ))
 }
 PAR_CAP="$(par_cap)"
+# 経った時間（秒、小数 1 桁）。並べた検査は裏で重なるので、CI のログの時刻からは 1 本ごとの長さが分からない（#1126）
+now_us() { echo "${EPOCHREALTIME//[!0-9]/}"; }
+took() {  # <now_us の値> から今まで
+  local ds=$(( ($(now_us) - $1 + 50000) / 100000 ))
+  echo "$(( ds / 10 )).$(( ds % 10 ))"
+}
 par() {  # <見出し> <関数> を裏で流す。関数は、前から順に && でつなぐ（途中で落ちたらそこで止める）。終了コードは <番号>.rc に書く
   local title="$1" i="${#par_titles[@]}"
   shift
   while [ "$(jobs -rp | wc -l)" -ge "$PAR_CAP" ]; do sleep 0.2; done
   par_titles+=("$title")
   (
-    rc=0
+    rc=0; t0="$(now_us)"
     "$@" || rc=$?
+    echo "  所要 $(took "$t0") 秒"
     echo "$rc" > "$par_dir/$i.rc"
   ) > "$par_dir/$i.out" 2>&1 &
   par_pids+=($!)
@@ -206,6 +213,13 @@ fi
 # dat_linter は CI で約 50 秒かかるので、128 と 256 を裏で流し、出力はファイルに溜めて組みの後にまとめて出す（#961）。
 # 前の方で始めるのは、後の Python の検査（1 本ずつで約 100 秒）と組みの両方に重ねるため
 lint128() { cd "$AMI/src" && dat_linter lint --tile-size 256 .; }
+timed() {  # <関数> を流して、終わりに所要を出す。終了コードは関数の物
+  local t0 rc=0
+  t0="$(now_us)"
+  "$@" || rc=$?
+  echo "  所要 $(took "$t0") 秒"
+  return "$rc"
+}
 lint256() {
   if [ "${CHECK_256_FULL:-}" = "1" ]; then
     cd "$AMI/src256" && dat_linter lint --tile-size 512 .  # 256 の pak（#266）
@@ -217,8 +231,8 @@ lint256() {
   fi
 }
 lint_dir="$(mktemp -d)"
-lint128 > "$lint_dir/128" 2>&1 & pid128=$!
-lint256 > "$lint_dir/256" 2>&1 & pid256=$!
+timed lint128 > "$lint_dir/128" 2>&1 & pid128=$!
+timed lint256 > "$lint_dir/256" 2>&1 & pid256=$!
 lint_report() {  # 2 つの lint を待って出力を出す。どちらかが失敗していれば 1
   [ -n "$lint_dir" ] || return 0
   local size pid rc=0 one failed_step=""
