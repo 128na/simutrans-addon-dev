@@ -54,6 +54,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
+| 路面電車の低床ホーム | `ami_tram_platform`（直線・斜め・坂）・`ami_tram_platform_curve`（直角カーブに沿う曲線）（#1092。OTRP 専用。[「プラットホームの作り」](docs/objects/platform.md#路面電車の低床ホーム1092)） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |
 
 運河（`ami_canal`・`ami_canal_scenic`・`ami_canal_depot`）は配らない（#680。[ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md)）。名前と定義・描く道具は、pak256 が使うので残す（`catalog.NOT_DISTRIBUTED`）。水路の踏切（`ami_crossing_<線路|道路>_canal`）は #1056 で配布に戻した（[ADR 0031](../../docs/adr/0031-ami-restore-canal-crossings.md)）。下地の運河の絵 `src/ami_canal.png` は dat を持たない中間物で、pak に入らない。
@@ -84,7 +85,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 一般道路 | 120 km/h | 白線 | `ami_road_general` | 同上 |
 | 幹線道路 | 240 km/h | 破線 | `ami_road_trunk` | 同上 |
 | 高速道路 | 360 km/h | 広い破線 | `ami_road_expressway` | 同上 |
-| 見た目だけ 1 車線の高速道路（#802） | 360 km/h | 路側線 2 本 | `ami_road_expressway_lane_front`・`ami_road_expressway_lane_back` | 通常だけ（直線・坂・行き止まり・カーブ・T 字・十字・斜め。分岐の絵は無し。絵が片側 1 車線の帯。[「見た目だけ 1 車線の高速道路」](docs/objects/road.md)） |
+| 見た目だけ 1 車線の高速道路（#802） | 360 km/h | 路側線 2 本 | `ami_road_expressway_lane_front`・`ami_road_expressway_lane_back` | 通常だけ（直線・坂・行き止まり・カーブ・T 字・十字・斜め。分岐の絵は無し。絵が片側 1 車線の帯。帯の両側の壁は way-object の `ami_wall_road_lane_front`・`_back`（#1089）。[「見た目だけ 1 車線の高速道路」](docs/objects/road.md)） |
 | 地下の一般道路（トンネルの中だけ、#478） | 120 km/h | 白線 | `ami_road_general_under` | 通常だけ（`system_type=64`）と、そのトンネル |
 | 地下の高速道路（トンネルの中だけ、#478） | 360 km/h | 広い破線 | `ami_road_expressway_under` | 同上 |
 
@@ -153,7 +154,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 ## 対象
 
-- Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）。例外として、線路のプラットホーム `ami_rail_platform` は OTRP 専用で、本家では駅のメニューに出ない（2026-12-20、ユーザーの決定。#908）
+- Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）。例外として、プラットホーム `ami_rail_platform`・`ami_tram_platform`・`ami_tram_platform_curve` は OTRP 専用で、本家では駅のメニューに出ない（2026-12-20、ユーザーの決定。#908）
 - 画像は 256px セル（`pak256` で切り出し、ゲームは pak128）
 
 ## 遊ぶ人向けの敷き方
@@ -346,7 +347,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
   - 256 の描き残しの消し方: `src256/` は、git が追跡する物（dat と、生活道路の `ami_road_local.png`・`ami_road_local.icon_cells.txt`）と、手元で描いた一時の物（`.gitignore` のほかの `*.png`・`*.txt`）が同じフォルダに混ざる。`rm src256/*.png` は追跡している絵も消すので使わない。一時の物はリポジトリの根元で `git clean -Xfq addons/ami/src256`（無視している物だけを消す。何が消えるかは `-Xn` で先に見る）で消し、描き直した追跡している物は `git checkout -- addons/ami/src256` で戻す（未コミットの dat の変更も戻るので、残す物は先にコミットする）。残っていると、次の `check.sh` の 256 の検査と組みがその絵を読む（`check.sh` は追跡していない絵があると、始めに知らせる。全部が追跡外の絵になる `CHECK_256_FULL=1` では知らせない）。
 
   zip は 256 の pak（`ami_road.pak`）だけを直下に入れる（readme・許諾・一覧は入れない。pak256 の `tools/fetch_ami.py` は zip の中の `.pak` を全部取る）。許諾の文は `release/license.txt`（CC BY 4.0）で、pak256 が写しを持つ。pak128 の zip（`ami-<版>.zip`）とは名前が違い、混ざらない。
-- `check.sh` の並べ方（#1078）: 読むだけの独立な検査（`tests/`・`check_cells.py`・`check_depot.py`・`check_embankment.py`・`check_tunnel.py`・`check_snow_edge.py`・`check_curve_join.py`・画面の道具の自己テスト）は数本ずつ裏で並べて流し、出力は溜めて見出しごとに順に出す。`check_icons.py` は `--jobs auto` で、分けた流し（`--shard`）と全体の検査（`--cross`）を並べて、1 本で流したのと同じ出力にする（指摘の行は並べ替える）。本数は環境変数 `CHECK_JOBS`（CI は CPU の数、手元は CPU の半分で上限 6。1 なら今までどおり 1 本ずつ）。`check_icons.py --jobs 1` か引数なしは 1 本で流す
+- `check.sh` の並べ方（#1078）: 読むだけの独立な検査（`tests/`・`check_cells.py`・`check_depot.py`・`check_embankment.py`・`check_tunnel.py`・`check_snow_edge.py`・`check_curve_join.py`・`check_slope_seam.py`・画面の道具の自己テスト）は数本ずつ裏で並べて流し、出力は溜めて見出しごとに順に出す。`check_icons.py` は `--jobs auto` で、分けた流し（`--shard`）と全体の検査（`--cross`）を並べて、1 本で流したのと同じ出力にする（指摘の行は並べ替える）。本数は環境変数 `CHECK_JOBS`（CI は CPU の数、手元は CPU の半分で上限 6。1 なら今までどおり 1 本ずつ）。`check_icons.py --jobs 1` か引数なしは 1 本で流す
 - 256 のシートの検査（#261）: 256 の PNG は、dat と生活道路だけをコミットする（生活道路はシートと一緒に `icons.py` が書いたセルの控え `ami_road_local.icon_cells.txt` もコミットする。#330。全部を描くと約 3.5 倍の大きさで、描き直すたびにリポジトリが増える。ユーザーの決定、2026-11-25）。ほかの物の 256 のシートは、手元で描いて検査し、結果を PR に書く。`check_icons.py`・`check_cells.py`・`check_crossing.py`・`check_depot.py`・`check_embankment.py` は、環境変数 `SHEET_PAK_SIZE=256` を付けると、`src256/` を 256 のセル（512px）・座標で見る（引数にフォルダを渡せば、ほかの場所のシートも見る）。`check_cells.py` は、シートの大きさがセルの倍数でないとき（128 のシートを 256 で見たなど）も落ちる。`CHECK_SKIP_MISSING=1` を付けると、`check_icons.py`・`check_cells.py`・`check_snow_edge.py` は絵のシートが無い物を飛ばす（CI の 256 の検査はこれで生活道路だけを見る）。`check_icons.py` は Pillow が無いと 256 の全部で約 850 秒かかるので、分けて流せる（#591。`--shard i/n`・`--only 名前…`・全体にまたがる検査だけの `--cross`。口の説明は [`tools/sheetlib-api.md`](../../tools/sheetlib-api.md)）。全部のシートを描いた後は、`CHECK_256_FULL=1 bash check.sh` で、`check.sh` の「256 のシートの検査（全部…）」に並べた検査を全部の物に厳しく流す。検査の道具の確かめは、128 の `src/` を最近傍で 2 倍にして（dat の位置合わせも 2 倍に）256 で流し、128 と同じ結果になることで行った（車庫の六角形だけは、2 倍の縁の階段で外の画素が出るので半画素の許しを付けて確かめたが、本物の 256 のシートでは許し無しで 96 枚とも通った。#261 の D）。
 - 坑口の奥と手前の絵（#546）: `check_tunnel.py` が、坑口のシートの手前の絵の画素が奥の絵にもあることと、口が手前の向きで車両より奥の画素が手前の絵から抜けていることを見る（見る位置はファイルの `BEHIND`）。128 では、坑口の手前の辺の画素（`EDGE`）が塗ってあることも見る（#649）。`check.sh` は 128 と `CHECK_256_FULL=1` の 256 で流す。
 - 雪の基盤の版の下の端（#366）: `check_snow_edge.py` が、道路の地上の基盤の版（`ami_road_<種類>_base_<版>`）の雪の行で、タイルの下の端の暗い列（路面の板の切り口が雪の下に出た点線。#360）を数え、同じ種類の通常の版（`ami_road_<種類>`）の同じセルより多いセルがあれば落ちる。数え方はファイルの先頭。`check.sh` は 128 と 256 で流す（CI の 256 は基盤の版の PNG が無いので何も見ない。`CHECK_256_FULL=1` か `SHEET_PAK_SIZE=256 python -X utf8 checks/check_snow_edge.py` で見る）。
@@ -354,6 +355,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 - 名前の訳（#396）: `check_texts.py` が、`src/`・`src256/` の dat の `name=`（分岐の追加画像の提供用を除く）の全部が `release/text/ja_ami.tab`・`en_ami.tab` にあり、2 つの名前の並びが同じで、dat に無い名前が無いことを確かめる（訳のファイルの形も見る。書き直しで訳が消えるのを防ぐ）。同じ物の ja と en の名前の数字が同じかも見る（英語の one〜seven・twin は数字に直す。#1047）。物を足したら、ja と en の両方に名前と訳を足す。
 - 配る pak の読み込みの確認の追いつき（#408）: `check_beta.py` が、`src/` の dat（分岐の追加画像の提供用を除く）の obj（建物は type）に `ingame/beta_check.nut` の敷き方があり、waytype が nut の表（`WT`・`CARRIER`・`DEPOT_OBJ`）にあり、運び手の名前が dat にあり、1 つの dat が 1 つの物であることを、ゲームなしで確かめる。way-object は 1 つずつ、nut が選ぶ運び手（`CARRIER`・`_old`・`OVERRIDE` の差し替え）がその waytype の way であることと、電化の名前（`_catenary`・`_power`・`_guide`）の物が `own_waytype=electrified_track` であることも見る。ゲームの電化の確かめは `own_waytype` で判定する（#412）。踏切は、名前を nut の `check_crossing` の分け目で分けられ、交わる両方の way の dat があること、nut が way を決まった waytype で読むときは way の waytype がそれに合うことを見る（#777）。nut の `check_way` が、高架の way（`system_type=1` で air でない）だけを上の段で、ほか（air の滑走路を含む）を地面で読むことも見る（#844・#870）。実際に敷けるかは `beta_check.sh` をゲームで流して見る。
 - 道路のカーブのつなぎ（#378）: `check_curve_join.py` が、道路の dat（`ami_road_*.dat`）ごとに温帯と雪のカーブ 4 つを隣の直線と本体と同じ並びに重ね、タイルの辺に透ける画素（地面が見える点線）を数え、1 つのつなぎで 3 画素以上なら落ちる（タイルの菱形の頂点の近くは数えない。数え方はファイルの先頭）。`check.sh` は 128 と 256 で流す。CI の 256 は生活道路の通常の版だけを見る（基盤の版の 256 の PNG はコミットしない）ので、#378 が出た 256 の基盤の版は `CHECK_256_FULL=1` か `SHEET_PAK_SIZE=256 python -X utf8 checks/check_curve_join.py`（シートの無い dat が落ちるので、生活道路だけ描いた手元は `CHECK_SKIP_MISSING=1` を付ける）で見る。128 では直す前の絵がちょうど 3 画素で、しきい値の余裕が無い。
+- 路面表示の坂の縁（#1112）: `check_slope_seam.py` が、坂の絵のある路面表示（`ami_mark_*`）を一般道路の同じ坂の絵に重ね、奥の縁の欠けを数え、1 セルで 4 画素以上なら落ちる（数え方と限界はファイルの先頭）。見るのは 128 だけ。
 - 256 のゲームでの確認: 地面は pak128 を 2 倍にした `addon_check/pak256poc/`（`-objects pak256poc/`。作り方は親の `AGENTS.md`）。`ingame/game_lib.sh` に `PAKSET=pak256poc`・`PAKSET_SRC=<pak256poc の元>`（1.6GB なので写さずジャンクションにする）を渡すと、その pak と `addons/pak256poc/` で起動する。例: `GAME_DIR=<addon_check> PAKSET=pak256poc PAKSET_SRC=<pak256 の checkout>\work\pak256poc PORT=47200 PAK=dist256/ami_road.pak NUT=ingame/road_sample.nut ROAD_NAMES=ami_road_local CLIMATES=temperate bash ingame/game.sh`。撮る・閉じるも同じスクリプト（`PAKSET`・`PAKSET_SRC` を同じ値で渡す）。
 
 ## 導入と検証
@@ -535,11 +537,12 @@ PORT=47300 bash ingame/game.sh STOP
 | 路面表示・信号機・操車場 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、道路の信号機（212。`traffic_light_sample.nut`）、操車場（314） |
 | 車庫・モノレール・左折バイパス・転車台 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、左折バイパス（314。`ingame/left_turn_diag_sample.nut`）、転車台（416。`ingame/turntable_sample.nut`） |
 | 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、狭軌の踏切（x=270。`narrow_crossing_sample.nut`。約 115×122 マス）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
+| 路面電車の低床ホーム | 660 | x=8（`ingame/tram_platform_sample.nut`。#1092。約 92×19 マス） |
 | 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・盛土の建物（416） |
 | 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、プラットホーム（x=310、y=850。`ingame/platform_sample.nut`。#691）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
 | 高速道路の分岐・合流・空港・料金所 | 920 | 分岐・合流の本線の列の 5 部品を地上と高架で（x=8。`ingame/expwy_main_sample.nut`）、空港の道（110。`ingame/airport_sample.nut`）、エプロン（162。`ingame/airport_apron_sample.nut`）、料金所（212。`ingame/tollgate_sample.nut`）、滑走路と路肩（290。`ingame/airport_runway_sample.nut`）、滑走路の端の建物（330。`ingame/airport_runway_end_sample.nut`）、大型の駐機場と 3×3 の格納庫（390。`ingame/airport_large_sample.nut`。#1046） |
 
-y=618〜704 の x=30 以降は、misc の 2 段目（y=640。3 段目が出れば y=654）のほかには区画を置いていない。帯は温暖側の平らな範囲（x=508 の手前まで）を越えられない（misc は自動で段に分ける）。`catalog.py --self-test`（`overlaps()`）が、帯の x の端と、帯どうし・帯と見本の区画の重なりを見る（#1029）。
+y=618〜704 の x=30 以降は、misc の 2 段目（y=640。3 段目が出れば y=654）と路面電車の低床ホーム（x=8〜99、y=659〜677）のほかには区画を置いていない。帯は温暖側の平らな範囲（x=508 の手前まで）を越えられない（misc は自動で段に分ける）。`catalog.py --self-test`（`overlaps()`）が、帯の x の端と、帯どうし・帯と見本の区画の重なりを見る（#1029）。
 
 - 前後を撮る: [`ingame/before_after.sh`](ingame/before_after.sh)（#197）。カタログの保存データを、前と後の pak の組で別々に起動し、同じ座標を等倍で撮る（`SPOTS_FILE` で座標を渡す）。使い方はスクリプトの冒頭。前の画像は最初に消さず、画像は一時の名前（`.<名前>.new.png`）に撮って、撮れたときだけ置き換える。撮れなかった物は、前の画像も消して `OUT/.failed` に名前を書き、終了コード 1 で終わる。回の途中は `OUT/.incomplete` がある（最後まで撮れたら消える。残っていれば画像の一部は前の回の物）。`SKIP_DONE=1` を付けると、pak・`SPOTS_FILE`・`LAYOUTS_FILE`・敷く NUT・`WAIT_NUT` より新しい画像を撮り直さない（敷き方や待ちが失敗した回の画像は、古い日時にするので撮り直す。#729）（止まった回の続き。ゲーム本体・`SAVE`・`ZOOM` を替えたときは付けない。敷き方の指定があるときもゲームは起こす）。前後を一度に撮るときの `.incomplete`・`.failed` は `OUT/before/`・`OUT/after/` の下にでき、残っていると `ba_pairs.py` は並べずに止まる。`SPOTS_FILE` を分けて撮るときは `OUT` も分ける（今回の名前に無い画像は消すため）。pak が無い・`SPOTS_FILE` が無い・撮る場所が 0 か所は、何も消さずに 1 で止まる。ゲームを起こせないので、この書き換えは `bash -n` と、撮り終えた画像だけのときの動作（ゲームを起こさずに終わる）だけを確かめた（#571）。`shoot.py` の区画ごとの飛ばしは未対応（撮る道具の `before_after.sh` を通さず `sample_parallel.sh` を呼ぶ）。
   - 複数か所を前後一度に撮る（#227）: `PAKDIR_BEFORE`・`PAKDIR_AFTER` を渡すと、同じ `PORT` で順に 2 回起動して `OUT/before`・`OUT/after` に撮り、`OUT/pairs/` に横に並べる。敷き方は `LAYOUTS_FILE`（NUT と原点・降雪かを 1 行ずつ）、撮る場所は `SPOTS_FILE`（`名前 x y [cx0 cy0 cx1 cy1]`。後ろ 4 つは切り抜きの画素の座標で、最近傍で拡大する。差分から自動では探さない）。書式はスクリプトの冒頭。
