@@ -61,5 +61,48 @@ class EdgeBedTest(unittest.TestCase):
                             self.assertIs(replace.get(part), edge, f"{name} の {part} が行き止まりで止める部品でない")
 
 
+class NearBedTest(unittest.TestCase):
+    """手前の道床（#1141）。CI は描き直さないので、向きの決まりと、どの軌道に当てるかをここで確かめる"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.render, cls.catalog = load()
+
+    def sides(self, dx, dy):
+        start, end = mock.Mock(x=0.0, y=0.0), mock.Mock(x=float(dx), y=float(dy))
+        return {side: (widen, lit) for side, widen, lit in self.render._near_sides([start, end])}
+
+    def test_sides_by_direction(self):
+        w = self.render.NEAR_WIDEN
+        # (経路の向き, 左右の (広げる量, 明るくする強さ) を大きい順にした物): 南北 / 東西 / 画面で横向きの斜め / 縦向きの斜め
+        cases = (((0, 1), [(w, 1.0), (0.0, 0.0)]), ((1, 0), [(w, 0.0), (0.0, 0.0)]))
+        for (dx, dy), expected in cases:
+            with self.subTest(direction=(dx, dy)):
+                for got, want in zip(sorted(self.sides(dx, dy).values(), reverse=True), expected):
+                    self.assertAlmostEqual(got[0], want[0])
+                    self.assertAlmostEqual(got[1], want[1])
+        for dx, dy in ((0, 1), (1, 0), (1, 1), (1, -1)):
+            with self.subTest(reversed=(dx, dy)):
+                # 経路の向きを逆にすると side の符号が入れ替わり、同じ側の値は変わらない
+                a, b = self.sides(dx, dy), self.sides(-dx, -dy)
+                for side in (1, -1):
+                    for got, want in zip(a[side], b[-side]):
+                        self.assertAlmostEqual(got, want)
+
+    def test_only_narrow_near_side_tracks(self):
+        R, c = self.render.R, self.catalog
+        near = [t.key for t in (c.RAIL_BALLAST, c.RAIL_WOOD, c.RAIL_CONCRETE, c.RAIL_LADDER)]
+        near += [self.render._p(n) for n in (c.NARROW_WOOD, c.NARROW_BALLAST, c.RAIL_DOUBLE, c.FFU)]
+        far = [t.key for t in (c.RAIL_SLAB,) + c.OLD_TRACKS]
+        for key, expected in [(k, True) for k in near] + [(k, False) for k in far]:
+            with self.subTest(way=key):
+                prof = R.TRACK_PROFILES[key]
+                names = {p.name for p in R.track_sheet_parts(prof)}
+                self.assertEqual(set(self.render._NEAR_LITS) <= names, expected)
+                if expected:
+                    for n in self.render._NEAR_LITS:
+                        self.assertIs(prof["snow_skin"][n], self.render._snow_bed, "雪では明るくしない")
+
+
 if __name__ == "__main__":
     unittest.main()
