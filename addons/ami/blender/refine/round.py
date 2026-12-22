@@ -102,8 +102,8 @@ FAMILIES = {
                     "junction6_cl_w", "junction6_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "roundabout_b")),
                 "module": "round_null"},
     # 道路まわりの物（#875）: 中央分離帯・植栽の壁（ami_wall_road_<版>_divider・_planter。twin は絵を持たない）、道路の電柱（ami_road_pole_*）、
-    # （6 車線の分離帯の植栽 ami_wall_road_median_planter は別の作り〔median_plants.py。#1091〕なので [!m] で外す）
     # 板のある道路標識（ami_sign_<種>）。信号機（ami_sign_traffic_light）・横断歩道の標識（板が無い）・clear の壁・under・lane は入れない
+    # 6 車線の分離帯の植栽（ami_wall_road_median_planter）は別の作り（median_plants.py。#1091）なので [!m] で外す
     "roadside": {"dats": ("ami_wall_road_*_divider", "ami_wall_road_[!m]*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
                           "ami_sign_speed_*", "ami_sign_stop"),
                  "targets": ("ami_wall_road_*_divider", "ami_wall_road_[!m]*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",

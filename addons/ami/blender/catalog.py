@@ -624,7 +624,6 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_sidewalk_", NameKind("road", "歩道の柵", speed=False)),
     ("wall_road_clear$", NameKind("road", "{wt}の壁", icon="floor", mark="透")),  # 絵の無い道路の壁（#706）: 絵は置かない
     ("wall_road_median_hedge$", NameKind("road", "中央分離帯の生け垣", mark="垣")),  # #1091
-    ("wall_road_median_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #1091
     ("wall_road_.*_divider$", NameKind("road", "中央分離帯", mark="分")),  # #118
     ("wall_road_.*_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #693
     ("wall_road_", NameKind("road", "{wt}の壁")),
