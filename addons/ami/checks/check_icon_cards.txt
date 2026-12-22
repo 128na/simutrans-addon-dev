@@ -74,11 +74,13 @@ ami_mark_junction6_cl_s tram marking 南 - - 6 南
 ami_mark_junction6_cl_w tram marking 西 - - 6 西
 ami_mark_junction6_e tram marking 閉 - - 6 閉
 ami_mark_junction6_in tram marking 入 - - 6 入
+ami_mark_junction6_in_bp tram marking 分 - - 6 分
 ami_mark_junction6_in_t tram marking 右 - - 6 右
 ami_mark_junction6_in_tb tram marking 枝 - - 6 枝
 ami_mark_junction6_m tram marking 中 - - 6 中
 ami_mark_junction6_m_tb tram marking 岐 - - 6 岐
 ami_mark_junction6_out tram marking 出 - - 6 出
+ami_mark_junction6_out_bp tram marking 合 - - 6 合
 ami_mark_lane4 tram marking 線 - - 4 線
 ami_mark_lane6_a tram marking 甲 - - 6 甲
 ami_mark_lane6_b tram marking 乙 - - 6 乙

@@ -244,6 +244,7 @@ REUSE = [
     ("monorail", "monorail.nut", 110, 390, {}),
     ("suspended", "suspended_sample.nut", 212, 390, {}),
     ("left_turn_diag", "left_turn_diag_sample.nut", 314, 390, {}),  # 左折バイパス（#851）。約 98×18 マス（suspended の東、turntable の西）
+    ("left_turn_diag6", "left_turn_diag6_sample.nut", 314, 412, {}),  # 6 車線の十字の左折バイパス（#1090）。91×43 マス（left_turn_diag の南。同じ枠の中）
     ("turntable", "turntable_sample.nut", 416, 390, {}),
     ("crossing", "crossing_sample.nut", 8, 480, {}),
     # 約 152×88 マスなので 2 区画ぶん（x 110〜310）を使う。踏切の見本は y=480 の列を x=191 まで使うので、y は 520（#392）
@@ -280,6 +281,7 @@ EXTENT = {
     "airport_large": (67, 16),
     "traffic_light": (47, 30),  # 道路の形ごとの 8 区画（A〜H）。x は 0〜44、y は 0〜25（ラベルは y=-3）
     "left_turn_diag": (98, 18),  # A・B・C の 3 つの十字（x を 40 ずつ。1 つは 18×18）
+    "left_turn_diag6": (91, 43),  # 19×19 の区画を 24 おきに 4 列・2 行（2 行目は 3 区画）
     "tollgate": (73, 40),  # WGEW・WEEW は bx=60 から x=60〜72（tollgate_sample.nut の grp）
     "expwy_main": (85, 86),
     "road_pole": (77, 25),
