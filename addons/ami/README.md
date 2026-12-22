@@ -157,6 +157,19 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 - Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）。例外として、プラットホーム `ami_rail_platform`・`ami_tram_platform`・`ami_tram_platform_curve` は OTRP 専用で、本家では駅のメニューに出ない（2026-12-20、ユーザーの決定。#908）
 - 画像は 256px セル（`pak256` で切り出し、ゲームは pak128）
 
+## 遊ぶ人向けの文書の置き場
+
+遊ぶ人向けの文書には、遊ぶ人に要ることだけを今の版の仕様で書く。issue・ADR の番号、内部の名前、作りの理由、確かめ方は書かない（#1100）。
+
+| 書くこと | 置き場所 |
+|---|---|
+| 導入、前の版からの入れ替え、pak の中身、道具の場所、zip だけで要る建て方 | [release/readme.txt](release/readme.txt)（旧描画位置の zip は [release/readme_old.txt](release/readme_old.txt)） |
+| 敷き方と置ける形の詳しい説明、版ごとの変更の一覧 | [docs/player-guide.md](docs/player-guide.md) |
+| 直さない見た目と制限 | [docs/v1-known-limitations.md](docs/v1-known-limitations.md) |
+| リリースの説明（版ごとに書く） | [docs/release-notes-template.md](docs/release-notes-template.md) から |
+
+この README は開発する人向け。版を上げたら、player-guide.md の「変更履歴」に項目を足す。
+
 ## 遊ぶ人向けの敷き方
 
 遊ぶ人向けの敷き方と版ごとの変更は [docs/player-guide.md](docs/player-guide.md)。配った zip の readme がこの見出しを指しているので、見出しは残す。敷き方を直すときは、この節ではなく移した先を直す。
