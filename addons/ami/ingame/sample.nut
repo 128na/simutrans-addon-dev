@@ -149,7 +149,7 @@ function names(x, y, z = 0) {
 // 分岐の絵を固定する道具（OTRP の改修版だけにある）。無ければ null
 local pin = null;
 try { pin = command_x(tool_set_switch_image); } catch (e) { pin = null; }
-// [選ばれる絵, 本線の向き, 枝の出る向き dx, dy, 枝が曲がる向き dx, dy]（blender-poc の switch_all.nut と同じ。決まりは docs/reference/way-addon.md の 9.2）
+// [選ばれる絵, 本線の向き, 枝の出る向き dx, dy, 枝が曲がる向き dx, dy]（blender-poc の switch_all.nut と同じ。決まりは docs/reference/way-switch-images.md の 9.2）
 local AUTO = [["nse2", "ns", 1, 0, 0, -1], ["nse1", "ns", 1, 0, 0, 1], ["nsw2", "ns", -1, 0, 0, 1], ["nsw1", "ns", -1, 0, 0, -1],
               ["new2", "ew", 0, -1, 1, 0], ["new1", "ew", 0, -1, -1, 0], ["sew2", "ew", 0, 1, -1, 0], ["sew1", "ew", 0, 1, 1, 0]];
 

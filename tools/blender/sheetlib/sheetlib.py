@@ -797,7 +797,7 @@ def _road_sheet(style="street"):
             base_name = job[0].rstrip("12")
             if base_name in ledge_tees:
                 jobs[pos_] = (job[0], ledge_tees[base_name], *job[2:])
-    # prof["ex_switches"]（無くてよい）: 分岐の追加画像（ex 画像。OTRP の絵の番号 26〜35。docs/reference/way-addon.md の 9.4。#210）を、
+    # prof["ex_switches"]（無くてよい）: 分岐の追加画像（ex 画像。OTRP の絵の番号 26〜35。docs/reference/way-switch-images.md の 9.4。#210）を、
     # 線路の track_sheet の ex_switches と同じセルに描く。dat のキーが無いので、AMI は別に作った pak から絵を継ぎ足す（addons/ami/pack/ex_graft.py）。
     #   行 0 の列 10〜13: Y字分岐（26〜29。T字 nse・new・nsw・sew の順。根元が東・北・西・南）。T字のタイルに出る。轍は根元と両隣をつなぐ 2 本だけ（直進なし）
     #   行 1 の列 10〜13: 三方分岐（31〜34）。十字のタイルに出る。根元の軸を通る直線と、根元と両隣をつなぐ 2 本
@@ -1424,7 +1424,7 @@ def _track_sheet(profile="new"):
                     elif k == 0:
                         rails = list(arcs)
                 jobs[(2 + k, 10 + col)] = (f"{base_name}{k + 1}", full, None, rails)
-    # prof["ex_switches"]（無くてよい）: 分岐の追加画像（ex 画像。OTRP の絵の番号 26〜35。docs/reference/way-addon.md の 9.4）の走行面を描く。
+    # prof["ex_switches"]（無くてよい）: 分岐の追加画像（ex 画像。OTRP の絵の番号 26〜35。docs/reference/way-switch-images.md の 9.4）の走行面を描く。
     # dat のキーが無いので、AMI は別に作った pak から絵を継ぎ足す（addons/ami/pack/ex_graft.py）。並びは T字の nse・new・nsw・sew（根元が東・北・西・南）:
     #   行 0 の列 10〜13: Y字分岐（26〜29）。T字のタイルに出る。走行面は根元と両隣をつなぐ 2 本のカーブだけ（直線なし）。道床はその 2 本の肩の幅だけ（#676）、壁・基盤は T字のまま
     #   行 1 の列 10〜13: 三方分岐（31〜34）。十字のタイルに出る（番号は T字の枠）。走行面は根元を通る直線と、根元と両隣をつなぐ 2 本のカーブ。
