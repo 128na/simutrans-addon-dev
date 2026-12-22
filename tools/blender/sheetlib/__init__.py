@@ -65,6 +65,7 @@ from . import airport
 from . import airport_large
 from . import tollgate
 from . import rail_platform
+from . import tram_platform
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
@@ -90,3 +91,5 @@ globals().update({_k: _v for _k, _v in vars(airport_large).items() if _k.lower()
 globals().update({_k: _v for _k, _v in vars(tollgate).items() if _k.lower().startswith("tollgate")})
 # プラットホーム（#691）も、名前が platform・PLATFORM で始まるものだけを出す（モジュール名を platform にしないのは、sheetlib のフォルダを sys.path に入れるテスト（addons/ami/tests/test_marking_turn.py）で標準ライブラリの platform を隠すため）
 globals().update({_k: _v for _k, _v in vars(rail_platform).items() if _k.lower().startswith("platform")})
+# 路面電車の低床ホーム（#1092）は、名前が tram_platform で始まるものだけを出す
+globals().update({_k: _v for _k, _v in vars(tram_platform).items() if _k.lower().startswith("tram_platform")})
