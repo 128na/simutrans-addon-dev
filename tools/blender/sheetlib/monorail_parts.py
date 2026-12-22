@@ -6,6 +6,7 @@
       跨座式の車両（pak128.japan の車両）は、車体の下端が地面の高さに描かれ、裾が桁を隠す
     - 高架の版（front・center・back）: 桁がタイルを出入りする辺ごとに、その辺の角に柱を立て、柱の頭から辺の中点の桁の下へ腕を渡す。
       front は手前（南・東）の側の角、back は奥（北・西）の側の角、center は両側の角。行き止まりは桁の端にも同じ腕と柱
+      （AMI の桁の端は、タイルの中心でなくタイルの端の側。_to_end_wall・beam_pier_paths。#1137）
 AMI では、柱をタイルの角ちょうどでなく、タイルの内側に面を合わせて立てる（門型の橋脚 PIER_GATE_* と同じ。タイルの角に立てると、
 絵がタイルの持ち分で切られて柱が半分になる）。隣のタイルの柱と背中合わせになり、2 本で 1 本の太い柱に見える。
 高架の桁は、上面を地上と同じ高さにしたまま、下へ深くする（iss の高架の桁は地上と同じ断面。AMI は実物の桁の高さに寄せた）。
@@ -17,7 +18,8 @@ from mathutils import Vector
 from sheet_dims import UNIT_M, dim
 
 from .core import H, SCALE, TILE, Part, box, merge, sweep, tiled_concrete_material
-from .wall_parts import ELEV_STEPS, PIER_FOOT
+from .track_parts import _edge_reach, to_end_wall_shape
+from .wall_parts import ELEV_STEPS, PIER_FOOT, WALL_W
 
 # ---------------------------------------------------------------- 寸法（部品の 1 単位 ≈ 9px。高さ 1 単位 ≈ 7.8px）
 MONO_BEAM_W = dim("monorail.beam_w", 0.85)  # 桁の幅（iss の地上の桁の画面の帯から測った値）
@@ -89,10 +91,10 @@ def monorail_parts(z0=0.0):
     どれも走行面（rail）の基準面に乗せる（分岐の絵で、分岐の経路の桁が描かれる）。
     高さのある部品（tall）にして、タイルの辺で切り、各タイルが自分の桁を地面より上まで描く（#375）。地面より高い桁を、奥のタイルが
     手前の隣の分まで延ばして描くと、隣との向きが違う並び（直角の曲がりの角、曲がりが続く所、T字・十字の隣）で、桁の端が出たり段が
-    できたりする。横幅の扱いは "bed"（斜めは 1/√2）: 斜めと直線がタイルの辺で同じ幅の断面になる。thin は、半分だけ覆われた縁の画素を残す"""
+    できたりする。行き止まりは、常電導の桁と同じ所までタイルの端の側へ延ばす（#1137）。横幅の扱いは "bed"（斜めは 1/√2）: 斜めと直線がタイルの辺で同じ幅の断面になる。thin は、半分だけ覆われた縁の画素を残す"""
     return (
-        Part("mono_beam", "rail", "bed", _M_MONO_BEAM, _beam_shape(z0), tall=True, thin=True),
-        Part("mono_top", "rail", "bed", _M_MONO_TOP, _top_shape, tall=True, thin=True),
+        Part("mono_beam", "rail", "bed", _M_MONO_BEAM, to_end_wall_shape(_beam_shape(z0)), tall=True, thin=True),
+        Part("mono_top", "rail", "bed", _M_MONO_TOP, to_end_wall_shape(_top_shape), tall=True, thin=True),
     )
 
 
@@ -150,6 +152,17 @@ def _supports(paths):
             if inside(end):
                 out.append((Vector((end.x, end.y)), Vector((end.x - nxt.x, end.y - nxt.y)).normalized()))
     return out
+
+
+def beam_pier_paths(paths):
+    """行き止まりの、柱を立てる所を決める経路（モノレールと常電導。#724・#1137）。桁はタイルの中心より先へ延びるので（_to_end_wall）、
+    柱と腕も、タイルの中心から延ばした桁の端へ移す。柱の外の面を桁の端にそろえる。
+    経路が 1 本の行き止まりだけで、ほかのセルは paths をそのまま返す"""
+    e = _edge_reach(paths[0]) if len(paths) == 1 else None
+    if e is None:
+        return paths
+    reach, d = e
+    return [[paths[0][0] - d * (reach - WALL_W - MONO_POST / 2)] + list(paths[0])]
 
 
 def _pier_geometry(paths, side, z_beam):
@@ -249,7 +262,7 @@ def monorail_gate_fills(z_beam=None, ends=False):
 def monorail_pier_fills(side, z_beam=None, pier_paths=None):
     """高架の版の柱と腕（TRACK_PROFILES の "cell_fills"）。セルの全部の経路から、桁が出入りする辺と端を求めて作る。
     z_beam は腕を渡す桁の下面の高さ（無ければ跨座式の高架の桁 MONO_BEAM_TOP − MONO_ELEV_BEAM_D。リニアの桁は maglev_parts が渡す。#371）。
-    pier_paths は柱を立てる所を決める経路の一覧を作り替える関数（常電導の行き止まりの maglev_parts.beam_pier_paths。#724）"""
+    pier_paths は柱を立てる所を決める経路の一覧を作り替える関数（行き止まりの beam_pier_paths。#724・#1137）"""
     if z_beam is None:
         z_beam = MONO_BEAM_TOP - MONO_ELEV_BEAM_D
 
@@ -308,10 +321,10 @@ def _susp_top_shape(path, k):
 
 def suspended_parts():
     """懸垂式の桁の部品（高さのある部品。奥の絵に描く）。桁の斜めの幅を直線にそろえる（跨座式と同じ width="bed"。角で端面が外へ出ないよう
-    thin も付ける。#373）。走行面（rail）の基準面に乗せる（分岐の絵で、分岐の経路の桁が描かれる）"""
+    thin も付ける。#373）。行き止まりは跨座式と同じ所まで延ばす（#1137）。走行面（rail）の基準面に乗せる（分岐の絵で、分岐の経路の桁が描かれる）"""
     return (
-        Part("susp_beam", "rail", "bed", _M_SUSP_BEAM, _susp_beam_shape, tall=True, thin=True),
-        Part("susp_top", "rail", "bed", _M_SUSP_TOP, _susp_top_shape, tall=True, thin=True),
+        Part("susp_beam", "rail", "bed", _M_SUSP_BEAM, to_end_wall_shape(_susp_beam_shape), tall=True, thin=True),
+        Part("susp_top", "rail", "bed", _M_SUSP_TOP, to_end_wall_shape(_susp_top_shape), tall=True, thin=True),
     )
 
 
@@ -320,13 +333,14 @@ SUSP_SNOW_SKIN = {"susp_top": ("susp_snow", MONO_SNOW_RGB, 0.9)}
 
 
 def _susp_geometry(paths, side, post_bot, near):
-    """柱と梁の形のうち、手前の側（near が真）か奥の側（偽）の分。side は front・back・center（柱を立てる側）"""
+    """柱と梁の形のうち、手前の側（near が真）か奥の側（偽）の分。side は front・back・center（柱を立てる側）。
+    行き止まりの柱と梁は、延ばした桁の端に立てる（beam_pier_paths。#1137）"""
     half = TILE / 2
     arm_bot = SUSP_BEAM_TOP - MONO_ARM_EMBED
     arm_top = arm_bot + SUSP_ARM_D
     p = MONO_POST
     posts, arms = {}, []
-    for q, o in _supports(paths):
+    for q, o in _supports(beam_pier_paths(paths)):
         q, o = Vector((q.x, q.y)), Vector((o.x, o.y))
         t = Vector((-o.y, o.x))
         on_edge = abs(abs(q.dot(o)) - half) < 0.01
@@ -422,7 +436,8 @@ def _power_spec(suspended):
 
 
 def power_parts(suspended):
-    """電化の way-object の部品（TRACK_PROFILES の "track_parts"）: 桁の holdout と、手前・奥の給電レール"""
+    """電化の way-object の部品（TRACK_PROFILES の "track_parts"）: 桁の holdout と、手前・奥の給電レール。
+    行き止まりは桁と同じ所まで延ばす（#1137）"""
     _, zb, zt, (ui, uo), (z0, z1) = _power_spec(suspended)
 
     def beam(path, k):
@@ -440,15 +455,16 @@ def power_parts(suspended):
             return merge(geo) if geo else None
         return shape
     return (
-        Part("power_beam_hold", "rail", "gauge", _holdout, beam, tall=True),
-        Part("power_rail_back", "rail", "gauge", _M_POWER_RAIL, rail(False), tall=True, thin=True),
-        Part("power_rail_front", "rail", "gauge", _M_POWER_RAIL, rail(True), tall=True, thin=True, front=True),
+        Part("power_beam_hold", "rail", "gauge", _holdout, to_end_wall_shape(beam), tall=True),
+        Part("power_rail_back", "rail", "gauge", _M_POWER_RAIL, to_end_wall_shape(rail(False)), tall=True, thin=True),
+        Part("power_rail_front", "rail", "gauge", _M_POWER_RAIL, to_end_wall_shape(rail(True)), tall=True, thin=True, front=True),
     )
 
 
 def power_insulator_fills(suspended):
     """碍子（TRACK_PROFILES の "cell_fills"）。桁がタイルを出入りする辺の中点（と桁の端）から少し内の、桁の両脇に 1 つずつ。
-    手前の側は手前の絵、奥の側は奥の絵（手前と奥の決まらない向きは両方とも奥）"""
+    手前の側は手前の絵、奥の側は奥の絵（手前と奥の決まらない向きは両方とも奥）。
+    行き止まりの桁の端では、桁の端に立つ柱の真ん中の所（beam_pier_paths の始点）に付ける（#1137）"""
     u, zb, _, (ui, uo), (z0, z1) = _power_spec(suspended)
     L, W, Hh = POWER_INS
     if suspended:  # 桁の下面から下へぶら下げる
@@ -459,10 +475,12 @@ def power_insulator_fills(suspended):
     def maker(near):
         def make(paths):
             geo = []
-            for q, o in _supports(paths):
+            pier_paths = beam_pier_paths(paths)
+            for q, o in _supports(pier_paths):
                 q, o = Vector((q.x, q.y)), Vector((o.x, o.y))
                 t = Vector((-o.y, o.x))
-                c0 = q - o * POWER_INS_IN
+                at_post = pier_paths is not paths and max(abs(q.x), abs(q.y)) < TILE / 2 - 0.01  # 行き止まりの桁の端
+                c0 = q if at_post else q - o * POWER_INS_IN
                 for s in (1, -1):
                     dot = (t * s).dot(_FRONT)
                     if (dot > 1e-3) != near:
