@@ -1,7 +1,7 @@
 """大型の駐機場（type=stop）と 3×3 の格納庫（type=extension の建物と、口の升の type=depot の車庫）のシート（AMI。ADR 0032・#1046・#1057）。
 
 空港の way の色の関数（apron_colour・LINE・YELLOW など）は airport.py にあり、ここはそれを読む（import の向きは airport_large → airport。逆はしない）。
-airport.py の後半にあった物を、中身を変えずにここへ移した（#1079）。airport.py からも、移した名前を今までどおり読める（airport.py の `__getattr__`）。
+airport.py の後半にあった物を、中身を変えずにここへ移した（#1079）。移した名前は `sheetlib.airport` からは読めない。
 `sheetlib` の名前（airport で始まるもの）は `sheetlib/__init__.py` が両方から出す。
 """
 import os

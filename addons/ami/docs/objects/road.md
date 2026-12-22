@@ -211,6 +211,6 @@
 
 ### 確かめたことと残り
 
-- カーブ・T 字・十字・斜め（#1088）: バスを走らせて確かめた（`ingame/lane_shapes_trial.py`）。敷いたのはスクリプトで、縦の斜めを画面のドラッグで敷けるかは確かめていない。形の見本は `ingame/lane_shapes_sample.nut`。256 のシートは描いていない（dat だけ）。
+- カーブ・T 字・十字・斜め（#1088）: バスを走らせて確かめた（`ingame/lane_shapes_trial.py`）。敷いたのはスクリプトで、縦の斜めを画面のドラッグで敷けるかは確かめていない。北東・南西のカーブと縦の階段の、坂・元の高速道路との境・高い地面の隣・右側通行は `ingame/lane_shapes_final.py`。形と、元の高速道路から出る枝の見本は `ingame/lane_shapes_sample.nut`。256 のシートは描いていない（dat だけ）。
 - 実機: 温暖・降雪の平らな線・1 段の丘（南北）・行き止まり（東西）。SIS 1lane と同じ向き・幅で、断面が崩れない。
 - 本体の `overtaking_info=3`（SIS 1lane の OTRP 版が持つ）の way は、MCP の `build_way` で敷けなかった。AMI の帯は `overtaking_info` を書かないので影響しない（確認用に、SIS の dat の値だけを 0 にした pak を手元で作って並べた。リポジトリには入れない）。

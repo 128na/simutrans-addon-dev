@@ -32,11 +32,7 @@ def marks(dump):
 
 def roads_only(nut, new=NEW):
     s = open(os.path.join(ADDON, "ingame", nut), encoding="utf-8").read()
-    s = re.sub(r"local ORIGINS = \[\[.*?\]\];", f"local ORIGINS = [[{new[0]}, {new[1]}]];", s, count=1)
-    skip = 'if (n.find("ami_mark_") == 0) return;'
-    s = re.sub(r"(function way\(tag, n, p0, p1(?:, h = 0)?\) \{)", lambda m: m.group(1) + "\n  " + skip, s, count=1)
-    assert skip in s
-    return v.strip(s)
+    return v.no_marks(re.sub(r"local ORIGINS = \[\[.*?\]\];", f"local ORIGINS = [[{new[0]}, {new[1]}]];", s, count=1))
 
 
 def main():

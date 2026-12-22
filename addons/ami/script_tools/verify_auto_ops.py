@@ -11,7 +11,6 @@
 """
 import json
 import os
-import re
 import subprocess
 import sys
 
@@ -57,14 +56,6 @@ def lay_foot(foot, n, base):
     return va.run_lines(tiles, base[0] - click[0], base[1] - click[1]) + "\nreturn 0;"
 
 
-def dm_lay(org):
-    s = open(os.path.join(ADDON, "ingame", "expwy_main_sample.nut"), encoding="utf-8").read()
-    s = re.sub(r"local ORIGINS = \[\[.*?\]\];", f"local ORIGINS = [[{org[0]}, {org[1]}]];", s, count=1)
-    skip = 'if (n.find("ami_mark_") == 0) return;'
-    s = re.sub(r"(function way\(tag, n, p0, p1(?:, h = 0)?\) \{)", lambda m: m.group(1) + "\n  " + skip, s, count=1)
-    return v.strip(s)
-
-
 def main():
     foot = json.load(open(va.FOOT, encoding="utf-8")) if os.path.isfile(va.FOOT) else None
     if foot is None:
@@ -94,7 +85,7 @@ def main():
         v.mcp(bp.roads_only(bp.SAMPLE6, BP6_ORG))
         for n, (dx, dy) in bp.PLOTS6.items():
             shapes.append((f"bp6_{n}", (BP6_ORG[0] + dx + 8, BP6_ORG[1] + dy + 8, 0)))
-        v.mcp(dm_lay(DM_ORG))
+        v.mcp(dm.roads_only("expwy_main_sample.nut", DM_ORG))
         for n in ("DE", "ME"):
             cx, cy = dm.LAYS[n]
             shapes.append((f"dm_{n}", (DM_ORG[0] + cx, DM_ORG[1] + cy, 0)))

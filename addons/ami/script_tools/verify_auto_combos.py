@@ -116,7 +116,7 @@ def part_bp_chunk(tool, combos, ref, new):
     ok = True
     # 期待（手本の敷き方を組み合わせごとに）と道路だけ。どちらも見本の全文で、local と return が重なるので、2 回に分ける
     v.mcp(v.strip(sample_text(ref, combos)))
-    v.mcp(bp.no_marks(sample_text(new, combos)))
+    v.mcp(v.no_marks(sample_text(new, combos)))
     for i, cb in enumerate(combos):
         dx = 22 * i
         want = marks(v.mcp(v.DUMP + f"return ami_dump({ref[0] + dx}, {ref[1]}, 18, 18, 0);"))
@@ -153,7 +153,7 @@ def part_bp6(tool):
             if not head.startswith("ok"):
                 print(f"[verify-auto-combos] {name}: 期待を敷けない（{head[:200]}）")
                 ok = False
-            v.mcp(bp.no_marks(sample6_text(new, rot, kind, part)))
+            v.mcp(v.no_marks(sample6_text(new, rot, kind, part)))
             for i, cb in enumerate(part):
                 dx = 24 * i
                 want = marks(v.mcp(v.DUMP + f"return ami_dump({ref[0] + dx}, {ref[1]}, 19, 19, 0);"))
