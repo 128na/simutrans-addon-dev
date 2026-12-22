@@ -58,8 +58,8 @@ class OtherChecksTest(unittest.TestCase):
         self.assertTrue(save_compare.check_log("")[0])
 
     def test_main_exit_code(self):
-        def run(after):
-            texts = ["5:ami_tram=1;", after, "way ami_tram\n", self.LIST, self.LIST, self.LOG]
+        def run(after="5:ami_tram=1;", items="way ami_tram\n", new_list=self.LIST, log=self.LOG):
+            texts = ["5:ami_tram=1;", after, items, self.LIST, new_list, log]
             with tempfile.TemporaryDirectory() as d:
                 paths = []
                 for i, text in enumerate(texts):
@@ -69,8 +69,13 @@ class OtherChecksTest(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()):
                     return save_compare.main(paths)
 
-        self.assertEqual(0, run("5:ami_tram=1;"))
-        self.assertEqual(1, run("5:ami_tram=2;"))
+        self.assertEqual(0, run())
+        # 4 つの確かめのどれか 1 つが外れても 1
+        self.assertEqual(1, run(after="5:ami_tram=2;"))
+        self.assertEqual(1, run(new_list=self.LIST.replace("ami_crossing_x", "ami_crossing_y")))
+        self.assertEqual(1, run(items="way ami_rail\n"))
+        self.assertEqual(1, run(log=self.LOG + "Warning: Unknown rail 'ami_tram'\n"))
+        self.assertEqual(0, run(log=self.LOG + "Warning: other pak's object\n"))
 
 
 if __name__ == "__main__":

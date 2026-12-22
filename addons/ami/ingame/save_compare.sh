@@ -34,7 +34,7 @@ cleanup() {
   if [ -n "$own" ]; then
     game_kill "$LAY_WORK"
     [ -n "$child" ] && wait "$child" 2> /dev/null  # ゲームを閉じてから、子の終了を待って写しを消す
-    # 途中で失敗したときも、開き直したゲームのログを残す
+    # 起動した後に失敗したときも、開き直したゲームのログを残す（起動の失敗は game_start が先に写しを消すので残らない）
     [ -f "$WORK/simu.log" ] && cp "$WORK/simu.log" "$OUT/load.log"
     game_stop
     game_unlink "$LAY_WORK"
