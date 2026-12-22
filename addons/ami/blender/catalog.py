@@ -490,7 +490,7 @@ ROADSIGNS = {f"{PREFIX}sign_{_k}": _k for _k in ROADSIGN_KEYS}
 # 路面の横断歩道（#162）: 柱の無い路面の標示。両方向と一方通行（single_way は物ごとの設定で、1 マスに標識は 1 つしか置けないので分ける）
 ROADSIGN_CROSSWALKS = {f"{PREFIX}sign_crosswalk": False, f"{PREFIX}sign_crosswalk_one_way": True}  # 名前 → 一方通行か
 # 道路の信号機（#824。ADR 0028）: 絵が 32 枚（4 組 × 8 の向きの番号）の自動で切り替わる信号。柱から腕を出して灯を横に並べ、歩行者用が付く（日本風）。左側通行用と、灯の並びを左右反対にした右側通行用（#890。ADR 0030）の 2 つ。
-# 128 向け。作りは sheetlib の trafficlight3d.py、本体の決まりは docs/reference/way-addon.md の 13 章
+# 128 向け。作りは sheetlib の trafficlight3d.py、本体の決まりは docs/reference/traffic-light.md の 13 章
 ROADSIGN_TRAFFIC_LIGHT = f"{PREFIX}sign_traffic_light"
 ROADSIGN_TRAFFIC_LIGHT_RHD = f"{ROADSIGN_TRAFFIC_LIGHT}_rhd"  # 右側通行用（#890）
 ROADSIGN_TRAFFIC_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT: "左", ROADSIGN_TRAFFIC_LIGHT_RHD: "右"}  # 名前 → アイコンの右下の字（通行の向き）

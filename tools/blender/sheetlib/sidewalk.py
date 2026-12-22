@@ -52,7 +52,7 @@ SIDEWALK_RISE = 3 * SCALE
 # 躯体は、つながらない辺で ELEV_BODY_INSET 内へ下げる（道路の高架の、壁のある側と同じ）。道路用の橋脚（ami_pier_road）の上端もこの深さに合う
 SIDEWALK_ELEV_LOWER = math.ceil((BASE_H + ELEV_BODY_D + _s.ROAD_BASE_DROP) * 16 * SCALE / H) + 2  # 持ち分を下へ広げる行数（AMI の道路の高架と同じ）
 
-# 歩道の柵（横断防止柵・転落防止柵の形。白く塗った鋼）。寸法の単位は 1 ≈ 1.15m（docs/reference/way-addon.md の 12 章）。
+# 歩道の柵（横断防止柵・転落防止柵の形。白く塗った鋼）。寸法の単位は 1 ≈ 1.15m（docs/reference/way-detail-measures.md の 12 章）。
 # 画面で 1px を切る部品は消えるので、横木・柱は 1.3px 以上（高さ 1 ≈ 7.8px）にする
 FENCE_IN = 0.32          # タイルの辺から柵の中心まで（縁石の上面の帯 CURB_W の内側の縁のあたり）
 FENCE_H = 0.85           # 柵の高さ（敷石の上面から。約 1m・約 6.6px）

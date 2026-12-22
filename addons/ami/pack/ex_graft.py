@@ -1,6 +1,6 @@
 """pak の way・way-object に、分岐の追加画像（ex 画像。絵の番号 26〜35）を継ぎ足す（AMI 専用。配布・サポートはしない）。
 
-makeobj の dat のキーは image[nsew2]（25 番）までで、26〜35 番を書けない（docs/reference/way-addon.md の 9.1）。そこで、
+makeobj の dat のキーは image[nsew2]（25 番）までで、26〜35 番を書けない（docs/reference/way-switch-images.md の 9.1）。そこで、
 26〜35 番に入れたい絵を 16〜25 番（image[nse1]〜image[nsew2]）に割り当てた「提供用」の物を makeobj で別の pak に作り、
 その 10 枚の画像ノードを、対象の物の画像リストの末尾へ写す。写す順がそのまま 26〜35 番になる。
 

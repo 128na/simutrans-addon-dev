@@ -11,7 +11,7 @@ OUT=${OUT:-work/old_seam}
 G="bash $(dirname "$0")/game.sh"
 mkdir -p "$OUT"
 trap 'PORT=$PORT $G STOP > /dev/null 2>&1' EXIT
-# 出力をパイプに流すと、ゲームを閉じるまで返らない（way-addon.md の 8.2）ので、ファイルに書く
+# 出力をパイプに流すと、ゲームを閉じるまで返らない（render-tools-quirks.md の 8.2）ので、ファイルに書く
 PAK=dist/ami_rail_old.pak EXTRA_PAKS=dist/ami_rail.pak NUT=ingame/old_seam.nut $G > "$OUT/start.txt" 2>&1
 grep -o '[a-z_]* [a-z0-9]*=\[[^]]*\]' "$OUT/start.txt" | sed 's/^/[old_seam] 失敗: /'
 spots=""

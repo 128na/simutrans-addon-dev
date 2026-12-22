@@ -1,6 +1,6 @@
 """道路の分岐の追加画像（ex 画像。OTRP の絵の番号 26〜35。Y字分岐・三方分岐）の白線と轍の経路（共通の描画の道具 sheetlib の一部。tools/README.md）。
 
-sheetlib の road_sheet が、プロファイルの "ex_switches" が真のときに使う（docs/reference/way-addon.md の 9.4。#210）。
+sheetlib の road_sheet が、プロファイルの "ex_switches" が真のときに使う（docs/reference/way-switch-images.md の 9.4。#210）。
 線路の ex 画像（track_sheet の ex_switches）と同じ形を、道路の白線と轍で表す:
     Y字分岐: T字のタイルで、根元（1 本側）から 2 本の腕（T字の本線の両端）へ開く。直進の絵は無い（腕のカーブだけ）
     三方分岐: 十字のタイルで、根元の軸を通り抜ける直線に、根元と 2 本の腕をつなぐカーブを足す
