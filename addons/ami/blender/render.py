@@ -68,6 +68,7 @@ import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。da
 import sheetlib as R  # noqa: E402
 from sheet_dims import UNIT_M, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
+import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
@@ -1082,6 +1083,21 @@ def _tunnel_split(kind):
     return {"clearance": (half, shape.door_h)}
 
 
+# 隣どうしに並べた坑口を 1 つの広い坑口につなげる絵（#1102）。対象は catalog.BROAD_TUNNELS。
+# 線路は、線路と線路の間に口の中の床が広く見えるので暗くする（道路は路面が続くので暗くしない）。(夏, 雪) の (床の RGB, 奥の明るさの倍率, 奥行き)。
+# 雪は、白い地面との差で黒い穴に見えないよう、夏より明るくする
+BROAD_DARK_FLOOR = (((0.16, 0.16, 0.168), 0.35, 4.5), ((0.42, 0.42, 0.43), 0.55, 6.0))
+
+
+def _broad(sheet):
+    """tunnel_sheet の broad（広い坑口の絵の指定）。対象でないトンネルは None"""
+    if sheet in catalog.BROAD_RAIL_TUNNELS:
+        return {"dark_floor": BROAD_DARK_FLOOR}
+    if sheet in catalog.BROAD_ROAD_TUNNELS:
+        return {"middle": lambda d, snow: portal_median.build(d, snow, MARKING_ISLE, ROAD_SNOW)}
+    return None
+
+
 # 坑口だけの描き分け（#649）。way のシートは変えない。
 # 基準面を動かさない（FLAT）床は口の下辺の 1 行に届かず地面が見えたので、基盤の基準面まで下げた床を足す（floor_skirt）。
 # 旧描画位置の way は spill=0 だが、坑口も 0 だと覆いの手前の辺が欠けて丘の側面との境に線が見えたので、坑口は 1 行はみ出させる
@@ -1101,7 +1117,8 @@ def _tunnel_profile(key):
 
 def _tunnel_target(track):
     return lambda: R.tunnel_sheet("track", profile=_tunnel_profile(track.key), sheet=track.tunnel,
-                                  label=R.TRACK_PROFILES[track.key]["label"], mat_skin=TRACK_WALL_SKIN, **_tunnel_split("rail"))
+                                  label=R.TRACK_PROFILES[track.key]["label"], mat_skin=TRACK_WALL_SKIN, broad=_broad(track.tunnel),
+                                  **_tunnel_split("rail"))
 
 
 SHEETS = {_t.way: _track_target(_t.key) for _t in catalog.ALL_TRACKS}
@@ -1161,7 +1178,7 @@ SHEETS[catalog.RAIL_DOUBLE] = _track_target(_p(catalog.RAIL_DOUBLE))  # 1 マス
 SHEETS[catalog.FFU] = _track_target(_p(catalog.FFU))
 SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(
     "track", profile=_p(catalog.FFU), sheet=catalog.UNDERGROUND_WAYS[catalog.FFU], label="360", mat_skin=TRACK_WALL_SKIN,
-    **_tunnel_split("rail"))
+    broad=_broad(catalog.UNDERGROUND_WAYS[catalog.FFU]), **_tunnel_split("rail"))
 _road_target = lambda key: lambda: R.road_sheet(key)
 for _r in catalog.ROADS:
     SHEETS[_r.way] = _road_target(_r.key)
@@ -1308,7 +1325,7 @@ for _r in catalog.ROADS:
     SHEETS[_r.bridge] = _road_target(_p(_r.bridge))
     # トンネル: 坑口は blender-poc の高速道路のトンネル（iss の都市高速の坑口が手本）で、路面・白線は道路の種類ごと。
     SHEETS[_r.tunnel] = (lambda r: lambda: R.tunnel_sheet("expressway", sheet=r.tunnel, road_profile=R.ROAD_PROFILES[r.key],
-                                                    **_tunnel_split("road")))(_r)
+                                                    broad=_broad(r.tunnel), **_tunnel_split("road")))(_r)
 # 地下の道路（#478）: way のシートと、坑口が道路のトンネルと同じで中の路面が地下の道路のトンネル
 for _w in catalog.UNDERGROUND_ROADS:
     SHEETS[_w] = _road_target(_p(_w))

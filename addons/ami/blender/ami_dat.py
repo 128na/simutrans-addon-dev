@@ -293,6 +293,9 @@ BRIDGES.update({_r.bridge: (_r.way, _r.bridge) for _r in catalog.ROADS})  # 道�
 # トンネルのシートの並び（sheetlib の tunnel_sheet）: 行 0 が奥の絵、行 1 が手前の絵（車両に覆いかぶさる躯体）、行 2・3 が雪。列 2〜5 が n・s・e・w。
 # image[N] は北が高い坂のタイル。トンネルの中の way は地上の通常の版（way=）
 TUNNEL_DIRS = (("n", 2), ("s", 3), ("e", 4), ("w", 5))
+# 隣どうしに並べた坑口がつながる絵（#1102。catalog.BROAD_TUNNELS）: キーの添字 → シートの行のずらし。l・r は片側だけ、m は両側に坑口がある。
+# makeobj は 4 組がそろっていないと読まない（descriptor/writer/tunnel_writer.cc）
+TUNNEL_BROAD_ROWS = (("", 0), ("l", 4), ("r", 8), ("m", 12))
 TUNNELS = {_t.tunnel: (_t.way, _t.tunnel) for _t in catalog.ALL_TRACKS}  # 名前 → (中の way, シート)
 TUNNELS.update({_r.tunnel: (_r.way, _r.tunnel) for _r in catalog.ROADS})  # 道路のトンネル（#22）。シートの並びは線路のトンネルと同じ
 TUNNELS[catalog.MONORAIL_TUNNEL] = (catalog.MONORAIL, catalog.MONORAIL_TUNNEL)  # 跨座式モノレールのトンネル（#113）。中の way は地上の版
@@ -377,10 +380,11 @@ def bridge_dat_text(name, base, sheet):
 def tunnel_dat_text(name, base, sheet):
     out = _head_base(name, "トンネル", "tunnel", base, TUNNEL_COST_K)
     out += [f"way={base}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"]
-    for season in (0, 1):
-        for d, c in TUNNEL_DIRS:
-            out += [f"backimage[{d}][{season}]={sheet}.{2 * season}.{c},{OFFSET}",
-                    f"frontimage[{d}][{season}]={sheet}.{2 * season + 1}.{c},{OFFSET}"]
+    for b, dr in TUNNEL_BROAD_ROWS if name in catalog.BROAD_TUNNELS else TUNNEL_BROAD_ROWS[:1]:
+        for season in (0, 1):
+            for d, c in TUNNEL_DIRS:
+                out += [f"backimage[{d}{b}][{season}]={sheet}.{dr + 2 * season}.{c},{OFFSET}",
+                        f"frontimage[{d}{b}][{season}]={sheet}.{dr + 2 * season + 1}.{c},{OFFSET}"]
     return NL.join(out) + NL
 
 

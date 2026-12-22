@@ -3,17 +3,21 @@
     python -X utf8 checks/check_tunnel.py [src のディレクトリ]
 
 坑口のシート（dat が obj=tunnel の backimage・frontimage で指すセル）は、奥の絵が坑口の全体で、手前の絵はそのうち車両に覆いかぶさる所
-（tools/README.md の tunnel_sheet の clearance）。次の 3 つを見る。
+（tools/README.md の tunnel_sheet の clearance）。次の 5 つを見る。
 - 坑口の手前の辺の画素（EDGE）が、奥の絵か手前の絵で塗ってある（128 だけ。#649）
 - 手前の絵の塗った画素は、同じ向き・季節の奥の絵でも塗ってある（躯体が手前の絵にしか無い = 分けていない作りに戻ると落ちる）
 - 口の面が手前を向く向き（backimage[n]・[w]）では、車両の空間より奥に見える躯体の画素（BEHIND）が、手前の絵で透明・奥の絵で塗ってある
   （手前の絵が躯体の全部に戻ると落ちる）
+- 隣どうしに並べた坑口がつながる絵（向きの後に l・r・m の付くキー。#1102）は、catalog.BROAD_TUNNELS のトンネルに夏・雪とも 4 組そろっていて、
+  ほかのトンネルには無い（makeobj は 1 つでもあると 4 組を読む）
+- 坑口の外側の柱と側面（PILLAR）が、隣に坑口のある側では手前の絵に無く、無い側にはある（l・r・m の取り違えや、境に柱が残ると落ちる）
 CHECK_SKIP_MISSING=1 は、シートの無い物を飛ばす。
 """
 import os
 import sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
+import catalog  # noqa: E402
 from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, drop_missing, fmt, read_dats, read_rows  # noqa: E402
 
 # 128 のセルの中の画素の位置。分けると手前の絵から抜ける画素（21 枚の夏・雪で共通の所）から選んだ。256 は 2 倍の位置
@@ -21,7 +25,14 @@ BEHIND = {"n": ((68, 125), (75, 122), (81, 116), (86, 116)), "w": ((170, 115), (
 # 坑口の手前の辺の画素。奥か手前の絵で塗ってある（欠けると地面が見えて 1 画素の線になる。#649）。n・w は口の下辺、s・e は覆いの手前の辺。
 # 128 だけで見る（256 の位置は確かめていない）
 EDGE = {"n": ((82, 137), (101, 146)), "s": ((96, 112), (135, 127)), "e": ((157, 112), (110, 127)), "w": ((171, 138), (153, 146))}
+EDGE_SHARED = {"e": ((110, 127),)}  # 南の隣（l の側）との境の画素。隣に坑口があれば、隣の屋根の絵が塗る（#1102）
 KEY = bytes(TRANSPARENT)
+# 広い坑口（#1102）: キーの添字 → 隣に坑口のある側。+1 は口の高い側の向きを時計回りに 90 度回した側（本体の obj/tunnel.cc の calc_image の gr_l）
+BROAD = {"": (), "l": (1,), "r": (-1,), "m": (1, -1)}
+# 手前の絵の、外側の柱・側面の画素（(向き, 側) → 位置）。対象の 13 枚の夏・雪で共通の所から選んだ。s の +1 と e の -1 はカメラの裏で見えない
+PILLAR = {("n", 1): ((136, 140), (145, 135)), ("n", -1): ((69, 108), (67, 112)), ("s", -1): ((180, 117), (178, 122)),
+          ("e", 1): ((75, 117), (91, 122)), ("w", 1): ((186, 108), (190, 112)), ("w", -1): ((119, 140), (115, 133))}
+BEHIND_SIDE = {"n": -1, "w": 1}  # BEHIND の柱のある側
 
 
 def painted(rows, row, col):
@@ -38,6 +49,12 @@ def main():
     tunnels, skipped = drop_missing(src, [o for o in read_dats(src) if o["obj"] == "tunnel"])
     errors, sheets, pairs = [], {}, 0
     for o in tunnels:
+        want = {f"{kind}[{d}{b}][{season}]" for kind in ("frontimage", "backimage") for d in "nsew" for season in (0, 1)
+                for b in (BROAD if o["name"] in catalog.BROAD_TUNNELS else ("",))}
+        have = {k for k in o["keys"] if k.startswith(("frontimage[", "backimage["))}
+        if want != have:
+            errors.append(f"{o['name']}: 坑口の絵のキーが違う（足りない {sorted(want - have)}・余り {sorted(have - want)}）")
+            continue
         for key, value in o["keys"].items():
             if not key.startswith("frontimage["):
                 continue
@@ -49,16 +66,26 @@ def main():
             for name in (front[0], back[0]):
                 if name not in sheets:
                     sheets[name] = read_rows(os.path.join(src, name + ".png"), 1 << 20)[2]
+            short = [cell for cell in (front, back) if len(sheets[cell[0]]) < (cell[1] + 1) * CELL]
+            if short:
+                errors.append(f"{o['name']}: {key} のセル {fmt(short[0])} が、シートの行の外（シートを描き直していない）")
+                continue
             f = painted(sheets[front[0]], front[1], front[2])
             b = painted(sheets[back[0]], back[1], back[2])
             pairs += 1
             if f - b:
                 errors.append(f"{o['name']}: {key} {fmt(front)} の {len(f - b)} 画素が、奥の絵 {fmt(back)} に無い")
-            face = key[len("frontimage["):].split("]")[0]
-            missing = [pt for pt in EDGE.get(face, ()) if SCALE == 1 and pt not in f and pt not in b]
+            face, sides = key[len("frontimage[")], BROAD[key[len("frontimage[") + 1:].split("]")[0]]
+            missing = [pt for pt in EDGE.get(face, ()) if SCALE == 1 and pt not in f and pt not in b and not (pt in EDGE_SHARED.get(face, ()) and 1 in sides)]
             if missing:
                 errors.append(f"{o['name']}: {key} の向きで、手前の辺の画素 {missing} が、奥の絵 {fmt(back)} でも手前の絵 {fmt(front)} でも透明")
-            points = [(x * SCALE, y * SCALE) for x, y in BEHIND.get(face, ())]
+            for side in (1, -1):
+                points = [(x * SCALE, y * SCALE) for x, y in PILLAR.get((face, side), ())]
+                wrong = [pt for pt in points if (pt in f) == (side in sides)]
+                if wrong:
+                    errors.append(f"{o['name']}: {key} の手前の絵 {fmt(front)} の画素 {wrong} に、"
+                                  + ("隣に坑口のある側の柱が残っている" if side in sides else "外側の柱が無い"))
+            points = [(x * SCALE, y * SCALE) for x, y in BEHIND.get(face, ()) if BEHIND_SIDE[face] not in sides]
             wrong = [pt for pt in points if pt in f or pt not in b]
             if wrong:
                 errors.append(f"{o['name']}: {key} の向きで、車両より奥の画素 {wrong} が、手前の絵で透明・奥の絵で塗り、になっていない")
