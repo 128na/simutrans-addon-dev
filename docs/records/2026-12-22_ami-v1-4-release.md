@@ -1,6 +1,6 @@
 # AMI v1.4 を公開するまでと、v1.3 の保存データの開き直し
 
-> 由来: [#1069](https://github.com/128na/simutrans-addon-dev/issues/1069)・[前の版の記録](2026-12-20_ami-v1-2-release.md)
+> 由来: [#1069](https://github.com/128na/simutrans-addon-dev/issues/1069)・[v1.2 の版の記録](2026-12-20_ami-v1-2-release.md)・v1.3 の公開は [#1061](https://github.com/128na/simutrans-addon-dev/issues/1061)（記録なし）
 
 ## 目的 / 発端
 
@@ -31,7 +31,7 @@ v64（`sim-WinGDI64-OTRPv64.exe`）の写しで確かめた。
 
 - 本家 125.0.1 と OTRP v63.3 では、この版を読み込んでいない（ユーザーの判断）
 - v1.2 と v1.0 の保存データは、この版では開いていない
-- サムネイル（`docs/thumbnail/thumbnail.png`）は撮り直していない
+- サムネイル（`addons/ami/docs/thumbnail/thumbnail.png`）は撮り直していない
 
 ## 確かめに使ったコマンド
 
@@ -41,6 +41,7 @@ v64（`sim-WinGDI64-OTRPv64.exe`）の写しで確かめた。
 python -X utf8 pack/build.py
 python -X utf8 pack/release.py --check
 python -X utf8 pack/release.py --version v1.4 --paks ami_rail ami_tram ami_road ami_monorail ami_maglev ami_narrow ami_extra ami_scenery
+# 候補の zip を確かめるときは、版を v1.4-rc2 にして --extract を付けて展開した
 python -X utf8 pack/release.py --version v1.4-old --paks ami_rail_old --readme release/readme_old.txt --no-thumbnail
 GAME_DIR=<検証用のフォルダ> PORT=<ポート> PAKS="<展開した pak>..." bash ingame/beta_check.sh
 ```
