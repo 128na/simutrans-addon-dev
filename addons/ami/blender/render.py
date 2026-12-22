@@ -372,9 +372,81 @@ TRACK_SETTINGS = {
                             "replace": R.SLAB_WEAR_REPLACE, "snow_skin": R.SLAB_SNOW_SKIN},
 }
 
-# 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする）
+# 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする）。下の手前の道床（#1141）は写さない
 for _t in catalog.OLD_TRACKS:
     TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0)
+
+# ---- 手前の道床（#1141）。新描画位置では道床をレールより 2px 少なく下げるので、直線の道床が奥より手前で 1px 狭く、南北の線は手前ののり面が日陰で
+# 暗いので、奥のほうが広く見えた。手前の側だけを外へ広げ、夏は日陰の側ののり面を明るくする。雪は広げるだけで明るくしない（ユーザーの決定）。
+# 効くのは手前が狭い種類だけ（_NEAR_SLOPES と、下の狭軌・1 マス複線・FFU）。旧描画位置とスラブは手前が狭くないので、上の設定のまま変えない
+NEAR_WIDEN = 0.16      # 手前の肩と裾を外へ出す量（直線の画面の縦で約 1px）
+NEAR_LIT_GAIN = 1.32   # 日陰の側ののり面の、夏の色の倍率（砕石・狭軌の土）
+NEAR_LIT_GAIN_CONC = 1.65  # 同じくコンクリの道床。のり面の色がもともと暗い（CONC_SLOPE_DARK）ので、奥ののり面と同じ明るさになる所まで上げる
+_NEAR_LITS = {"near_lit": 1.0, "near_lit_half": 0.5}  # のり面に重ねる明るい部品 → 明るくする強さ
+# 分岐の絵でも走行面の経路で作られるように bed_fills に入れる（conc_slope と同じ理由。板は道床の下に隠す）
+_NEAR_FILLS = {_n: (0.1, 0.0002, 0.0006) for _n in _NEAR_LITS}
+
+
+def _near_sides(path):
+    """経路の左右の道床の (断面の u の符号, 広げる量, 明るくする強さ)。側の向き（外向きの法線）だけで決めるので、経路の向きを逆にしても同じ。
+    広げる量: 直線と画面で横向きの斜めは手前だけ、縦向きの斜めは左右の奥行きが同じなので半分ずつ。
+    明るくする強さ: 南北の手前（東）と縦向きの斜めの右は 1、横向きの斜めの手前は 0.5、東西は手前に日が当たるので 0"""
+    dx, dy = path[-1].x - path[0].x, path[-1].y - path[0].y
+    length = math.hypot(dx, dy)
+    out = []
+    for side in (1, -1):
+        nx, ny = side * dy / length, -side * dx / length
+        widen = NEAR_WIDEN * min(1.0, max(0.0, (1 + nx - ny) / 2))
+        lit = min(1.0, nx * nx + max(0.0, nx * ny)) if nx > 1e-3 else 0.0
+        out.append((side, widen, lit))
+    return out
+
+
+def _near_bed_shape(top, bottom, beyond):
+    """手前を広げた道床。top・bottom は上面・底の半幅（同じ値なら、のり面の無い長方形）"""
+    def shape(path, k):
+        (_, right, _), (_, left, _) = _near_sides(path)
+        return R.bed_to_edge([(-bottom - left, 0.0), (bottom + right, 0.0), (top + right, EMBED_TOP - 0.001), (-top - left, EMBED_TOP - 0.001)],
+                             beyond)(path, k)
+    return shape
+
+
+def _near_slope_shape(top, bottom, beyond, lit=None):
+    """手前を広げた道床の、左右ののり面の三角。lit を渡すと、明るくする強さがその値の側だけを、下の面をわずかに覆う大きさで作る"""
+    def shape(path, k):
+        over_u, over_z = (0.0, -0.001) if lit is None else (0.004, 0.001)
+        geos = [R.bed_to_edge([(s * (top + w), 0.0), (s * (bottom + w + over_u), 0.0), (s * (top + w), EMBED_TOP + over_z)][::s], beyond)(path, k)
+                for s, w, side_lit in _near_sides(path) if lit is None or abs(side_lit - lit) < 0.2]
+        return R.merge(geos) if geos else None
+    return shape
+
+
+def _near_beds(top=BALLAST_SHOULDER, bottom=_BALLAST_BOTTOM, conc=False, beyond=0.5):
+    """手前を広げた道床の部品（名前 → 部品）。conc はコンクリの道床（上面の長方形と、のり面の部品 conc_slope に分かれる）"""
+    beds = {"ballast": dataclasses.replace(_old["ballast"], shape=_near_bed_shape(top, top if conc else bottom, beyond))}
+    if conc:
+        beds["conc_slope"] = dataclasses.replace(_CONC_SLOPE_PART, shape=_near_slope_shape(top, bottom, beyond))
+    beds.update({n: R.Part(n, "bed", "bed", _old["ballast"].material, _near_slope_shape(top, bottom, beyond, lit)) for n, lit in _NEAR_LITS.items()})
+    return beds
+
+
+def _with_near_bed(setting, name, slope_rgb, grain, gain, beds):
+    """描き分け setting の道床を beds（_near_beds）にする。slope_rgb・grain・gain は、のり面の色・まだらの細かさ・明るくする倍率。name は材質の名前に使う"""
+    lit_skin = {n: R.track_noise(f"ami_{n}_{name}", *_scaled(slope_rgb, 1 + (gain - 1) * lit), grain) for n, lit in _NEAR_LITS.items()}
+    return dict(setting, replace=dict(setting["replace"], **{n: p for n, p in beds.items() if n not in _NEAR_LITS}),
+                parts=setting["parts"] + tuple(beds[n] for n in _NEAR_LITS), skin=dict(setting["skin"], **lit_skin),
+                snow_skin=dict(setting["snow_skin"], **{n: _snow_bed for n in _NEAR_LITS}),
+                bed_fills=dict(setting.get("bed_fills", R.BED_FILLS), **_NEAR_FILLS))
+
+
+_STONE_RGB = (_stone(BALLAST_STONE_LO), _stone(BALLAST_STONE_HI))
+# のり面の (材質の名前, 色, まだらの細かさ, 明るくする倍率)
+_NEAR_STONE = ("stone", _STONE_RGB, BALLAST_GRAIN, NEAR_LIT_GAIN)
+_NEAR_DIRECT = ("direct", _scaled(CONC_DIRECT_BED_RGB, CONC_SLOPE_DARK), CONC_BED_GRAIN, NEAR_LIT_GAIN_CONC)
+_NEAR_CONC = ("conc", _scaled(CONC_BED_RGB, CONC_SLOPE_DARK), CONC_BED_GRAIN, NEAR_LIT_GAIN_CONC)
+_NEAR_SLOPES = {catalog.RAIL_BALLAST: _NEAR_STONE, catalog.RAIL_WOOD: _NEAR_STONE, catalog.RAIL_CONCRETE: _NEAR_DIRECT, catalog.RAIL_LADDER: _NEAR_CONC}
+for _t, _slope in _NEAR_SLOPES.items():
+    TRACK_SETTINGS[_t.key] = _with_near_bed(TRACK_SETTINGS[_t.key], *_slope, _near_beds(conc=_slope is not _NEAR_STONE))
 
 # ex_switches: 分岐の追加画像（Y字分岐・三方分岐。sheetlib の track_sheet の ex_switches。#57）のセルを描く。基盤・高架の版と架線つきの壁も
 # この設定を引き継ぐ（dat は blender/ami_dat.py の EX_WAYS・EX_WAYOBJS、pak への継ぎ足しは ex_graft.py）
@@ -412,7 +484,7 @@ def _narrow_rail_shape(side):
     return shape
 
 
-_NARROW_SECTION = [(u * NARROW_BED_K, v) for u, v in _BALLAST_SECTION]
+_NARROW_BEDS = _near_beds(BALLAST_SHOULDER * NARROW_BED_K, _BALLAST_BOTTOM * NARROW_BED_K)  # 手前を広げる量は在来線と同じ 1px（#1141）
 # 在来線で描く部品（差し替えを当てた後）から、gauge の部品を縮めた差し替え表を作る
 _NARROW_REPLACE = {p.name: _narrow_k(p, NARROW_GAUGE_K)
                    for p in R.track_sheet_parts({"replace": _BALLAST_REPLACE, "parts": _BALLAST_PARTS}) if p.width == "gauge"}
@@ -420,8 +492,7 @@ _NARROW_REPLACE.update(
     railL=R.Part("railL", "rail", "gauge", _rail_mat, _narrow_rail_shape(-1)),
     railR=R.Part("railR", "rail", "gauge", _rail_mat, _narrow_rail_shape(1)),
     rail_head=R.Part("rail_head", "rail", "gauge", ("rail_head", RAIL_HEAD_RGB, 0.4, 0.0),
-                     R._strip_shape(NARROW_RAIL_IN + 0.01, NARROW_RAIL_OUT - 0.01, RAIL_Z1 + 0.001, 0.004)),
-    ballast=dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_NARROW_SECTION)))
+                     R._strip_shape(NARROW_RAIL_IN + 0.01, NARROW_RAIL_OUT - 0.01, RAIL_Z1 + 0.001, 0.004)))
 # 30（軽便）: 木のまくらぎと、土と細かい砂利の道床。赤みを抑える（slope_measure.py がレールを「赤 − 青」の大きい行で探す。汚れの帯と同じ理由）
 # 土の道床は在来線の砕石（_stone を掛けた後で 0.21〜0.40）と同じくらいの暗さの黄みの灰、まくらぎはそれより暗い焦げ茶（防腐剤を塗った木）
 NARROW_WOOD_SLEEPER_RGB = ((0.05, 0.042, 0.035), (0.10, 0.085, 0.07))
@@ -434,11 +505,13 @@ _NARROW_WOOD_SKIN = {"ballast": _NARROW_EARTH, "ballast_fill": _NARROW_EARTH,
 _NARROW_WOOD_SNOW = dict(_BALLAST_SNOW_SKIN, sleeper=R.track_noise("ami_narrow_sleeper_snow", (0.60, 0.585, 0.575), (0.74, 0.73, 0.725), 5.0))
 NARROW_SETTINGS = {catalog.NARROW_WOOD: {"label": "30", "skin": _NARROW_WOOD_SKIN, "snow_skin": _NARROW_WOOD_SNOW},
                    catalog.NARROW_BALLAST: {"label": "60", "skin": _BALLAST_SKIN}}  # 60 は在来線の砕石・PC まくらぎ
+_NARROW_SLOPES = {catalog.NARROW_WOOD: ("earth", NARROW_EARTH_RGB, NARROW_EARTH_GRAIN, NEAR_LIT_GAIN), catalog.NARROW_BALLAST: _NEAR_STONE}
 for _n, _s in NARROW_SETTINGS.items():
     # 分岐の追加画像（ex_switches）は描かない: 本体は waytype を問わず ex 画像を選ぶが、AMI が ex 画像を作るのは track・tram・road の way だけ（ami_dat.py の EX_WAYS）
     R.TRACK_PROFILES[_p(_n)] = dict({"sheet": _n, "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True,
-                                     "groups": ("body", "weathering", "buffer"), **_way_flags(_n), "end_from_edge": END_FROM_EDGE,
-                                     "snow_skin": _BALLAST_SNOW_SKIN, "replace": _NARROW_REPLACE, "parts": _BALLAST_PARTS}, **_s)
+                                     "groups": ("body", "weathering", "buffer"), **_way_flags(_n), "end_from_edge": END_FROM_EDGE},
+                                    **_with_near_bed(dict({"snow_skin": _BALLAST_SNOW_SKIN, "replace": _NARROW_REPLACE, "parts": _BALLAST_PARTS}, **_s),
+                                                     *_NARROW_SLOPES[_n], _NARROW_BEDS))
 
 # ---------------------------------------------------------------- 1 マス複線（ami_rail_ballast_double。#1103）
 # 在来線（RAIL_BALLAST）の部品・材質のまま、OTRP の車両の寄せで列車が走る位置に線路を 2 本描く。道床は 2 本の間も砂利が続く 1 つの広い面で、
@@ -465,13 +538,14 @@ def _double_part(part):
     return dataclasses.replace(part, shape=shape)
 
 
-_DOUBLE_BED = R.bed_to_edge([(u + math.copysign(_DOUBLE_D, u), v) for u, v in _BALLAST_SECTION])
 _DOUBLE_REPLACE = {p.name: _double_part(p) for p in R.track_sheet_parts({"replace": _BALLAST_REPLACE, "parts": _BALLAST_PARTS})}
-_DOUBLE_REPLACE["ballast"] = dataclasses.replace(_old["ballast"], shape=lambda path, k: _DOUBLE_BED(_double_path(path, 0), k))
+# 道床は 2 本の線路に 1 つ（線路の寄せの分だけ広い）。手前を広げるのも、明るくするのも外側の肩だけ（#1141）
+_DOUBLE_REPLACE.update({_n: dataclasses.replace(_part, shape=lambda path, k, shape=_part.shape: shape(_double_path(path, 0), k))
+                        for _n, _part in _near_beds(BALLAST_SHOULDER + _DOUBLE_D, _BALLAST_BOTTOM + _DOUBLE_D).items()})
 R.TRACK_PROFILES[_p(catalog.RAIL_DOUBLE)] = dict(
     R.TRACK_PROFILES[catalog.RAIL_BALLAST.key], sheet=catalog.RAIL_DOUBLE, replace=_DOUBLE_REPLACE, switches=False, ex_switches=False,
     # T字・十字の道床の埋めは、広げた道床の肩まで
-    bed_fills={"ballast": (_DOUBLE_D + R.BED_FILLS["ballast"][0], *R.BED_FILLS["ballast"][1:])})
+    bed_fills={"ballast": (_DOUBLE_D + R.BED_FILLS["ballast"][0], *R.BED_FILLS["ballast"][1:]), **_NEAR_FILLS})
 
 # ---------------------------------------------------------------- FFU（ami_rail_ffu。#477。トンネルの中だけで使う線路）
 # 弾性まくらぎ直結軌道の部品（コンクリートの道床・まくらぎ・レール・汚れ・車止め）をそのまま使い、まくらぎだけを合成まくらぎの茶にする
@@ -480,8 +554,9 @@ FFU_SLEEPER_RGB = ((0.12, 0.085, 0.058), (0.18, 0.13, 0.09))
 _FFU_SKIN = dict(_CONC_SKIN, sleeper=R.track_noise("ami_ffu_sleeper", *FFU_SLEEPER_RGB, 5.0))
 R.TRACK_PROFILES[_p(catalog.FFU)] = dict({"sheet": catalog.FFU, "label": "360", "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True,
                                           "groups": ("body", "weathering", "buffer"), **_way_flags(catalog.FFU),
-                                          "end_from_edge": END_FROM_EDGE, "ex_switches": True}, skin=_FFU_SKIN,
-                                         snow_skin=_CONC_SNOW_SKIN, replace=_CONC_REPLACE, parts=_CONC_PARTS, bed_fills=_CONC_BED_FILLS)
+                                          "end_from_edge": END_FROM_EDGE, "ex_switches": True}, **_with_near_bed(
+    {"skin": _FFU_SKIN, "snow_skin": _CONC_SNOW_SKIN, "replace": _CONC_REPLACE, "parts": _CONC_PARTS, "bed_fills": _CONC_BED_FILLS},
+    *_NEAR_CONC, _near_beds(conc=True)))
 
 # ---------------------------------------------------------------- 路面軌道（ami_tram。#23）
 # tram（waytype=tram_track）で道路の上に重ねて敷く（ADR 0002）。コンクリートで固めた床・縁の明るい帯・レールの頭・溝・さび（sheetlib の
@@ -586,15 +661,18 @@ def _stop_at_end_wall(datum, ref=None):
 
 
 # 壁のある版（基盤・高架・橋）の行き止まりの道床
-def _edge_beds(stop, slab_stop):
+def _edge_beds(stop, slab_stop, near=True):
     """壁のある版の行き止まりの道床（軌道の種類ごと）。stop・slab_stop は _stop_at_end_wall の値（道床・コンクリート道床の基準面ごと）。
-    コンクリの道床（直結・ラダー）は上面とのり面の 2 部品で、どちらも同じ所で止める（#922）"""
+    コンクリの道床（直結・ラダー）は上面とのり面の 2 部品で、どちらも同じ所で止める（#922）。near は手前を広げた道床（#1141。旧は偽）"""
     conc = {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_CONC_TOP_SECTION, stop)),
             "conc_slope": dataclasses.replace(_CONC_SLOPE_PART, shape=_conc_slope_shape(stop))}
+    stone = {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_BALLAST_SECTION, stop))}
+    if near:
+        stone, conc = _near_beds(beyond=stop), _near_beds(conc=True, beyond=stop)
     return {
-        catalog.RAIL_BALLAST.key: {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_BALLAST_SECTION, stop))},
+        catalog.RAIL_BALLAST.key: dict(stone),
         # 木まくらぎは在来線の砕石の道床のまま（#476）なので、同じ所で止める（#927）
-        catalog.RAIL_WOOD.key: {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_BALLAST_SECTION, stop))},
+        catalog.RAIL_WOOD.key: dict(stone),
         catalog.RAIL_CONCRETE.key: dict(conc),
         catalog.RAIL_LADDER.key: dict(conc),
         catalog.RAIL_SLAB.key: {"slab_bed": dataclasses.replace(next(p for p in R.SLAB_TRACK_PARTS if p.name == "slab_bed"),
@@ -605,7 +683,7 @@ def _edge_beds(stop, slab_stop):
 _EDGE_BED = _edge_beds(_stop_at_end_wall(_DATUMS["bed"]), _stop_at_end_wall(_SLAB_DATUMS["slab_bed"]))
 # 旧: 道床も壁と同じ基準面（動かさない）なので、基準面の差は 0
 _OLD_STOP = _stop_at_end_wall(_OLD_DATUMS["bed"], _OLD_DATUMS["bed"])
-_EDGE_BED.update({_k + catalog.OLD: _v for _k, _v in _edge_beds(_OLD_STOP, _OLD_STOP).items()})
+_EDGE_BED.update({_k + catalog.OLD: _v for _k, _v in _edge_beds(_OLD_STOP, _OLD_STOP, near=False).items()})
 
 for _t in catalog.ALL_TRACKS:
     # 壁の way-object は軌道の種類に属さない共有の物なので、シートは catalog.WALL_TRACK（旧は WALL_TRACK_OLD）の基盤の版だけが書く
