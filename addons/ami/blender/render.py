@@ -61,6 +61,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
 AMI_DIR = os.path.dirname(_HERE)
+import ami_dat  # noqa: E402  車庫の床の way の dat（配らない運河は dat を書かないので中身を作る）
 import catalog  # noqa: E402
 import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import run_checks  # noqa: E402  対象の引数の確かめ（#573）
@@ -530,20 +531,22 @@ MONORAIL_ELEV_LOWER = R.ELEV_LOWER + 4 * R.SCALE
 for _v in catalog.MONORAIL_ELEV_VARIANTS:
     R.TRACK_PROFILES[catalog.profile(catalog.monorail_elev(_v))] = dict(
         R.TRACK_PROFILES[MONORAIL_KEY], sheet=catalog.monorail_elev(_v),
-        track_parts=R.monorail_parts(R.MONO_BEAM_TOP - R.MONO_ELEV_BEAM_D), cell_fills=R.monorail_pier_fills(_v),
+        track_parts=R.monorail_parts(R.MONO_BEAM_TOP - R.MONO_ELEV_BEAM_D), cell_fills=R.monorail_pier_fills(_v, pier_paths=R.beam_pier_paths),
         lower=MONORAIL_ELEV_LOWER, band="elevated", badge=_v[0].upper(), **_way_flags(catalog.monorail_elev(_v)))
 
 # ---------------------------------------------------------------- 懸垂式モノレール（ami_monorail_suspended。#116）
 # 物の並びは iss の懸垂式（地上・高架とも front・center・back）に合わせ、支柱は way の絵に持たせる（2026-11-22、進捗管理の決定・案 A）。
 # 部品は sheetlib の monorail_parts の suspended_*（空中の桁と、柱・梁）。どれも高さのある部品で、手前の側の柱・梁は手前の絵（シートの行 4〜7、
 # 雪は行 12〜15）、桁と奥の側の柱・梁は奥の絵（行 0〜3、雪は行 8〜11）。並び・斜めのカーブ・近い斜め無しは跨座式と同じ。
-# 高架の版は柱を高架の下の地面まで延ばし、持ち分も下へ広げる
+# 高架の版は柱を高架の下の地面まで延ばし、持ち分も下へ広げる。
+# end_from_edge の 0.5 は経路を動かさない値（始点はタイルの中心のまま）。指定があると、行き止まりの手前/奥をタイルの中心から測る。桁は
+# タイルの端の側へ延ばすので（_to_end_wall。#1137）、無いと経路の中ほどから測って、n・w の行き止まりの桁が手前の絵に入る。電化も同じ
 for _v in catalog.MONORAIL_SUSPENDED_VARIANTS:
     for _elev in (False, True):
         _n = catalog.monorail_suspended(_v, _elev)
         R.TRACK_PROFILES[catalog.profile(_n)] = dict(
             R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.suspended_parts(), tall_pad=R.MONO_TALL_PAD,
-            snow_skin=R.SUSP_SNOW_SKIN,
+            snow_skin=R.SUSP_SNOW_SKIN, end_from_edge=0.5,
             cell_fills=R.suspended_pier_fills(_v, _elev), rise=R.SUSP_RISE, badge=_v[0].upper(), **_way_flags(_n),
             **(dict(lower=MONORAIL_ELEV_LOWER, band="elevated") if _elev else {}))
 # 電化の way-object（ami_monorail_power・ami_monorail_suspended_power。#116）: way-object のシート（奥の絵 4 行 → 手前の絵 4 行。雪の絵は無い）。
@@ -551,7 +554,7 @@ for _v in catalog.MONORAIL_SUSPENDED_VARIANTS:
 for _n, _susp in catalog.MONORAIL_POWERS.items():
     R.TRACK_PROFILES[catalog.profile(_n)] = dict(
         R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.power_parts(_susp), cell_fills=R.power_insulator_fills(_susp),
-        front_row=sheet_rows.WALL_FRONT_ROW, rise=R.POWER_RISE, snow=False, snow_skin={}, label="E", badge="S" if _susp else None)
+        front_row=sheet_rows.WALL_FRONT_ROW, rise=R.POWER_RISE, end_from_edge=0.5, snow=False, snow_skin={}, label="E", badge="S" if _susp else None)
 # 跨座式の桁は高さのある部品（monorail_parts の tall）で、持ち分を上へ MONO_RISE 行広げる（#375）。
 # 懸垂式は上の dict(R.TRACK_PROFILES[MONORAIL_KEY], ...) が写すので、写し終えた後に跨座式の地上・高架だけに足す（電化は自分の rise を持つ）
 for _n in (catalog.MONORAIL, *catalog.MONORAIL_ELEVS):
@@ -823,7 +826,7 @@ R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)] = {
     "track_parts": R.guide_parts(MAG_GUIDE_MAT, MAG_COIL_PLATES), "front_row": sheet_rows.WALL_FRONT_ROW, "rise": R.GUIDE_RISE,
     "diag_curves": True, "close": False, "ex_switches": False,
     # 0.5 は経路を動かさない値（始点はタイルの中心のまま）。指定があると行き止まりの手前/奥をタイルの中心から測る。側壁は端の壁まで
-    # 延ばすので（maglev_parts の _to_end_wall。#684）、無いと経路の中ほどから測って、w・n の行き止まりの奥の側壁が手前の絵に入る
+    # 延ばすので（track_parts の _to_end_wall。#684）、無いと経路の中ほどから測って、w・n の行き止まりの奥の側壁が手前の絵に入る
     "end_from_edge": 0.5}
 MAGLEV_TUBE_TUNNEL_KEY = _p(catalog.MAGLEV_TUBE) + "_tunnel_floor"
 R.TRACK_PROFILES[MAGLEV_TUBE_TUNNEL_KEY] = dict(_MAG_TUBE, sheet=f"{catalog.MAGLEV_TUBE}_tunnel", groups=("body",), replace={})
@@ -860,9 +863,9 @@ for _w, (_parts, _top, _snow) in _MAG_BEAMS.items():
 # 見本の値で、中央の縁石の上面より 0.06 高い）、half は緩衝器の半幅（0.6 で頭打ち）
 _ENDSTOPS = (
     ((catalog.MONORAIL, *catalog.MONORAIL_ELEVS),
-     dict(z=R.MONO_BEAM_TOP + R.MONO_TOP_T, half=R.MONO_BEAM_W / 2, tall=True)),
+     dict(z=R.MONO_BEAM_TOP + R.MONO_TOP_T, half=R.MONO_BEAM_W / 2, to_wall=True, tall=True)),
     (tuple(catalog.monorail_suspended(_v, _e) for _v in catalog.MONORAIL_SUSPENDED_VARIANTS for _e in (False, True)),
-     dict(z=R.SUSP_BEAM_BOT, half=0.6, hang=True, tall=True)),
+     dict(z=R.SUSP_BEAM_BOT, half=0.6, hang=True, to_wall=True, tall=True)),
     ((catalog.MAGLEV_BEAM, *catalog.MAGLEV_BEAM_ELEVS[catalog.MAGLEV_BEAM]),
      dict(z=R.BEAM_TOP + R.TOP_T, half=0.85, to_wall=True, tall=True)),
     (catalog.MAGLEV_GUIDEWAYS + catalog.MAGLEV_GUIDEWAY_ELEVS, dict(z=R.MAG_FLOOR_T, half=0.6, datum="bed")),
@@ -1329,14 +1332,16 @@ SHEETS[catalog.PIER_ROAD_ELEV] = lambda: R.pier_sheet(catalog.PIER_ROAD_ELEV, R.
 # 歩道の way（ami_sidewalk）: 道路の隣のタイルに敷く。絵は自分のつながりだけで決まる（sheetlib の sidewalk_sheet）。
 # 絵の位置・持ち分は道路と同じ（ROAD_CY）
 SIDEWALK_LABEL = "S"  # 歩道のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す。docs/objects/icons.md）
-# 運河の way（#114）: 水面・護岸・笠石（sheetlib の canal_sheet）。AMI は運河を配らない（catalog.NOT_DISTRIBUTED。#680）が、
-# 水路の踏切（#1056）の奥の絵の下地に直線のセルを写すので、配らない中間物として src/ に描く（dat は ami_dat.put が書かない）。
+# 運河の way（#114）: 水面・護岸・笠石（sheetlib の canal_sheet）。AMI は ami_canal を配らない（catalog.NOT_DISTRIBUTED。#680）が、
+# 水路の踏切（#1056）の奥の絵の下地に直線のセルを写し、船の車庫の床の水にも使うので、配らない中間物として src/ に描く（dat は ami_dat.put が書かない）。
 # CANAL_LABEL は pak256 の tools/ami_way_blender.py も R.canal_sheet に渡す
 CANAL_LABEL = "60"
 # 水面の色（線形の RGB。暗い色, 明るい色, ノイズの段）。踏切は pak128 の運河（canal_020・canal_030）の上に敷くので、その水面の青灰に寄せる
 # （ゲームの画面で測った pak128 の水面の平均は sRGB で約 (76〜83, 88〜92, 115)、ばらつき約 12。2026-12-21、#1056）
 CANAL_WATER_PAK128 = ((0.045, 0.086, 0.165), (0.125, 0.185, 0.320), (0.42, 0.58))
 SHEETS[catalog.CANAL] = lambda: R.canal_sheet(catalog.CANAL, label=CANAL_LABEL, water=CANAL_WATER_PAK128)
+# 景観の運河（#161・#1138）: 閘門つきの坂。水面の色は下地の ami_canal と同じ
+SHEETS[catalog.CANAL_SCENIC] = lambda: R.canal_sheet(catalog.CANAL_SCENIC, label=CANAL_LABEL, variant="scenic", water=CANAL_WATER_PAK128)
 # 空港の way（ADR 0025・#689）: 誘導路・滑走路・エプロンとその路肩（sheetlib の airport_sheet）。絵の位置・持ち分は歩道と同じ（ROAD_CY）
 AIRPORT_LABEL = "空"  # 空港のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す）
 for _n, (_kind, _sd) in catalog.AIRPORT_WAYS.items():  # 大型の誘導路・滑走路・エプロンと路肩（名前と種類・側の表は catalog.py）
@@ -1522,7 +1527,7 @@ SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
 def _depot_floor_way(kind):
     def way(layout, snow):
         src = os.path.join(AMI_DIR, "src")
-        keys = next(o for o in check_lib.read_dats(src) if o["name"] == catalog.DEPOT_FLOOR_WAYS[kind])["keys"]
+        keys = ami_dat.depot_floor_keys(kind, src)
         d = ("s", "e")[layout]  # layout は道の出る向き（0 = 南・1 = 東）
         value = keys.get(f"image[{d}][{int(snow)}]") or keys[f"image[{d}][0]"]
         sheet, row, col = check_lib.cell_of(value)
@@ -1531,7 +1536,7 @@ def _depot_floor_way(kind):
 
 
 # 車庫の精細化（#998。記録は docs/records/2026-12-20_ami-depot-refine-round1.md）: 屋根を下げて越屋根を載せ、屋上に防水シートの継ぎ目の筋、
-# 側壁は縦長の高窓、入口は太く暗い枠。配らない船の車庫には当てない。座標は入口を南に置いた向き（タイル 1 辺 = 10）、z は屋根の上面から
+# 側壁は縦長の高窓、入口は太く暗い枠。船の車庫には当てない（#1138 で戻すときに外す前の絵のままにした）。座標は入口を南に置いた向き（タイル 1 辺 = 10）、z は屋根の上面から
 _DEPOT_ROOF_IN = 4.6                  # 屋根の内側の端
 _DEPOT_ROOF_DROP = 0.45               # 屋根を下げる量（越屋根を立ち上がりの中に収める。上端は笠木の上面〔2 段〕より 0.03 下）
 
@@ -1572,7 +1577,7 @@ DEPOT_LOOK = {
 DEPOT_LOOK_MAGLEV = dict(DEPOT_LOOK, window=dict(DEPOT_LOOK["window"], ys=()))
 for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
     SHEETS[_d.name] = (lambda d: lambda: R.depot_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind),
-                                                       look=DEPOT_LOOK_MAGLEV if d.kind == "maglev" else DEPOT_LOOK))(_d)
+                                                       look={"canal": None, "maglev": DEPOT_LOOK_MAGLEV}.get(d.kind, DEPOT_LOOK)))(_d)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り。形と寸法は sheetlib の tollgate.py（道路の絵は way の絵なので、ここでは描かない）
 for _n in catalog.TOLLGATES:
     SHEETS[_n] = (lambda n: lambda: R.tollgate_sheet(R.sheet_path(n + ".png"), n[len(catalog.PREFIX + "tollgate_"):], R.WORK))(_n)

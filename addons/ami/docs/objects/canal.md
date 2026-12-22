@@ -1,6 +1,6 @@
 # AMI の運河の作り
 
-> この文書の物（運河・景観の運河）は AMI では配らない（#680。[ADR 0022](../../../../docs/adr/0022-ami-stop-distributing-canal.md)）。運河の way の絵 `src/ami_canal.png` だけは、水路の踏切（#1056。[ADR 0031](../../../../docs/adr/0031-ami-restore-canal-crossings.md)）の下地として描く中間物（dat が無く、pak に入らない。水面の色は pak128 の運河に合わせる）。pak256 が使う定義と描く道具は残している。見本のスクリプト（`ingame/canal*`）は外した（git の履歴にある）。
+> 水面がマスいっぱいの運河 `ami_canal` は AMI では配らない（#680。[ADR 0022](../../../../docs/adr/0022-ami-stop-distributing-canal.md)）。その絵 `src/ami_canal.png` は、水路の踏切（#1056。[ADR 0031](../../../../docs/adr/0031-ami-restore-canal-crossings.md)）の下地と船の車庫の床の水の色に使う中間物（dat が無く、pak に入らない）。定義と描く道具は pak256 が使うので残している。景観の運河 `ami_canal_scenic` と船の車庫は #1138 で配布に戻した（[ADR 0033](../../../../docs/adr/0033-ami-restore-canal.md)）。水面の色は、どちらの運河も pak128 の運河の青灰。
 
 運河と景観の運河の作り。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`docs/…` などのパスは `addons/ami/` から数える。
 

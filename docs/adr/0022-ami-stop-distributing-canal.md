@@ -1,6 +1,6 @@
 # ADR: AMI は運河の物を配らず、定義と描く道具は残す
 
-> ステータス: Accepted (2026-12-16)。水路の踏切 7 個は [ADR 0031](0031-ami-restore-canal-crossings.md)（2026-12-21）で配布に戻した
+> ステータス: Accepted (2026-12-16)。水路の踏切 7 個は [ADR 0031](0031-ami-restore-canal-crossings.md)（2026-12-21）で、景観の運河 `ami_canal_scenic` と船の車庫 `ami_canal_depot` は [ADR 0033](0033-ami-restore-canal.md)（2026-12-22）で配布に戻した。`ami_canal` は配らないまま
 > 由来: [issue #680](https://github.com/128na/simutrans-addon-dev/issues/680)
 
 ## 背景と問題
