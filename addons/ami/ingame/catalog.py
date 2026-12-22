@@ -166,6 +166,9 @@ def road_cells(road):
         for v, base, planter in (("center", "center", names.ROAD_PLANTERS["center"]), ("front", "front", names.ROAD_PLANTERS["front"]),
                                  ("twin", "single", names.ROAD_PLANTER_TWIN), ("back", "back", names.ROAD_PLANTERS["back"])):
             cells.append((f"{road.base(base)}+{v}_planter", line_nut(road.base(base), planter)))
+    if road.key == "road_expressway":  # 見た目だけ 1 車線の道路の壁（#1089）。棚の並びを変えないため末尾に置く
+        for name, (side, _) in names.LANE_WALLS.items():
+            cells.append((name, line_nut(f"{road.way}_lane_{side}", name)))
     return cells
 
 

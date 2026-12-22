@@ -364,6 +364,8 @@ ami_wall_road_clear road floor 透 - - - 透
 ami_wall_road_front road wall - - - 前 前
 ami_wall_road_front_divider road wall 分 - - 前 分前
 ami_wall_road_front_planter road wall 緑 - - 前 緑前
+ami_wall_road_lane_back road wall 1 - - 後 1後
+ami_wall_road_lane_front road wall 1 - - 前 1前
 ami_wall_road_median_hedge road wall 垣 - - 6 垣
 ami_wall_road_median_planter road wall 緑 - - 6 緑
 ami_wall_road_single road wall - - - 単 単
