@@ -66,8 +66,8 @@
 `util_round_about.ai` の最上位の `配置作成用`（隠し）には、タイルに分ける前の全体図と設計の補助線がある。PDF（1〜4 章）には出ない。サブレイヤーは `tree` で見る: `0-3` 塗り（白と灰の面。全体図）・`0-1` 線・`0-5` ワイヤー2・`0-6` ワイヤー・`0-8` 導線・`0-9` 道路幅・`0-10` 道路サンプル・`0-11` タイル（番号は 2026-12-02 の書き出しのとき。`tree` で確かめる）。
 
 ```powershell
-python -X utf8 tools/iss_ai_layers.py render <参照資料のフォルダ>/iss_ai_layers/util_round_about work/ra_fill.png --layers 0-3 --scale 2
-python -X utf8 tools/iss_ai_layers.py render <参照資料のフォルダ>/iss_ai_layers/util_round_about work/ra_wire.png --layers 0-3,0-1,0-8,0-9 --scale 2
+python -X utf8 tools/iss_ai_layers.py render ../refs/iss/src/ai_layers/util_round_about work/ra_fill.png --layers 0-3 --scale 2
+python -X utf8 tools/iss_ai_layers.py render ../refs/iss/src/ai_layers/util_round_about work/ra_wire.png --layers 0-3,0-1,0-8,0-9 --scale 2
 ```
 
 ## 6. 書き出しの手順（Illustrator があるとき）
