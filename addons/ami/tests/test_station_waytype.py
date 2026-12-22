@@ -33,7 +33,7 @@ def station_objects(path):
     fields = {}
     for line in lines + ["-"]:
         if line.startswith("-"):
-            if fields.get("obj") == "building" and fields.get("type") in STATION_TYPES:
+            if fields.get("obj", "").lower() == "building" and fields.get("type", "").lower() in STATION_TYPES:
                 yield fields.get("name", ""), fields.get("waytype", "")
             fields = {}
         elif "=" in line:
