@@ -14,13 +14,15 @@ v1.4 の後に足した物と直し（[#1087](https://github.com/128na/simutrans
 
 - 物は 402 → 412。増えた 10、無くなった物・名前の変更・値の変更は 0
 - 増えた物: `ami_tram_platform`・`ami_tram_platform_curve`、`ami_mark_expwy_lane_diverge`・`_merge`、`ami_mark_junction6_in_bp`・`_out_bp`、`ami_wall_road_lane_back`・`_front`、`ami_wall_road_median_hedge`・`_planter`
+- 画素が変わったシートは 10: 1 車線の高速道路の 2（`ami_road_expressway_lane_back`・`_front`。曲がり・斜めなどの絵とアイコン）と、路面表示の 8（`center_yellow`・`lane4`・`lane6_a`・`_b`・`_m`・`paving_red`・`_blue`・`_green` の坂のコマ）
+- スクリプトツール `ami_place_auto` は、6 車線の十字の左折バイパスと、Shift を押したときの 1 車線の枝の分岐・合流（地上だけ）を置けるようになった
 
 ### 配る pak と保存データ
 
 v64（`sim-WinGDI64-OTRPv64.exe`）の写しで、候補（`v1.5-rc1`）の pak を確かめた。
 
 - `ingame/beta_check.sh` は、種類別の pak が `ok 351 items`、旧描画位置が `ok 61 items`。AMI の物の警告・エラーは無い
-- v1.4（タグから組み直した pak）で敷いて保存し、候補の pak で開いた。タイルの物の種類と個数は、本体が 308 種・2878 個、旧描画位置が 64 種・546 個で、どちらも一致した。見た目は比べていない
+- v1.4（タグから組み直した pak）で敷いて保存し、候補の pak で開いた。タイルの物の種類と個数は、種類別の pak が 308 種・2878 個、旧描画位置が 64 種・546 個で、どちらも一致した。見た目は比べていない
 - 公開した zip は 43263dcc から組み直した。候補の zip との違いは、`ami_readme.txt` と `ami_lineup.txt` の 1 行目の版の名前だけ（旧描画位置も同じ）
 - ダウンロードし直した zip は、組んだ物と一致した
 
@@ -33,12 +35,12 @@ v64（`sim-WinGDI64-OTRPv64.exe`）の写しで、候補（`v1.5-rc1`）の pak 
 
 `flat_1024_left_3` の写しの `drive_on_left` を書き換えて（`settings.get_drive_on_left()` が `false`）確かめた。
 
-- `ami_place_auto`（分岐・合流、左折バイパス、十字・T 字、組み合わせ）は、左側通行の手本と同じ物を同じ向きに置いた（c908a9cf の pak）。絵が右側通行に合うかは見ていない
-- 同じ場所に左右の地図で置いて画面を比べると、絵は同じで、次の物は側が合わない
+- `ami_place_auto`（分岐・合流、左折バイパス、十字・T 字、組み合わせ）は、左側通行の手本と同じ物を同じ向きに置いた（c908a9cf の pak）。この道具の確かめでは、絵が右側通行に合うかは見ていない（枝が 1 車線の分岐・合流の走行は [marking.md](../../addons/ami/docs/objects/marking.md) に別の確かめがある）
+- 同じ場所に左右の地図で置いて画面を比べると（78bb82b7 の pak、温暖側）、絵は同じで、次の物は側が合わない
   - 踏切: 停止線が出る側の車線にあり、閉じた絵の遮断機は出る側をふさぐ（一般道路とコンクリートまくらぎ）
-  - 料金所（出入口 1 車線ずつ）: 路面の矢印が車の向きと逆になる
+  - 料金所（出入口 1 車線ずつ）: 路面の矢印が車の向きと逆になり、遮断棒は入口側になる
   - 両方向の横断歩道の標識: 停止線が出る側の車線にある
-- 料金所（同じ向きの 2 車線）の絵は、通行の側で変わらない。一方通行の横断歩道の標識は停止線が全幅で、通行の側に依らない作り（撮っていない）
+- 料金所（同じ向きの 2 車線）の絵は、通行の側で変わらない（画面は有人の南北だけ）。一方通行の横断歩道の標識は停止線が全幅で、通行の側に依らない作り（撮っていない）
 
 [既知の見た目と制限](../../addons/ami/docs/v1-known-limitations.md) には、交差点の路面表示の 1 行に続けて、上の 3 つの 1 行を足した。
 
@@ -47,7 +49,7 @@ v64（`sim-WinGDI64-OTRPv64.exe`）の写しで、候補（`v1.5-rc1`）の pak 
 - 本家 125.0.1 と OTRP v63.3 では、この版を読み込んでいない（ユーザーの判断）
 - v1.3 以前の版の保存データは、この版では開いていない
 - サムネイル（`addons/ami/docs/thumbnail/thumbnail.png`）は撮り直していない
-- 右側通行の地図で、車両は走らせていない
+- 踏切・料金所・横断歩道の画面の比べと `ami_place_auto` の確かめでは、車両（道路）を走らせていない
 
 ## 確かめに使ったコマンド
 
@@ -58,6 +60,7 @@ python -X utf8 pack/build.py
 python -X utf8 pack/release.py --check
 python -X utf8 pack/release.py --version v1.5 --paks ami_rail ami_tram ami_road ami_monorail ami_maglev ami_narrow ami_extra ami_scenery
 python -X utf8 pack/release.py --version v1.5-old --paks ami_rail_old --readme release/readme_old.txt --no-thumbnail
+# 候補は版を v1.5-rc1（旧描画位置は v1.5-rc1-old）にして --extract を付けて組み、展開した pak を確かめた
 GAME_DIR=<検証用のフォルダ> PORT=<ポート> PAKS="<展開した pak>..." bash ingame/beta_check.sh
 GAME_DIR=<検証用のフォルダ> PORT=<ポート> OLD_DAT_DIR=<v1.4 の src> OLD_PAKS="..." NEW_PAKS="..." bash ingame/save_compare.sh
 ```
