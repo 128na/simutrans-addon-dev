@@ -12,6 +12,9 @@
     - 電化の名前（_catenary・_power・_guide）の way-object は own_waytype=electrified_track（beta_check.nut は電化を own_waytype で判定する）
     - 踏切の名前が ami_crossing_<way>_<way> で、beta_check.nut の check_crossing の分け目（rest.find("_road_") など）で分けられ、
       分けた両方の way の dat がある。check_crossing が way を決まった waytype（t.get_way(wt_rail) など）で読むときは、way の waytype がそれに合う（#777）
+    - check_way が way を読む高さ（条件 ? ELEV_UP : 0）の条件を dat の way ごとに当て、system_type=1 で air でない way（高架）だけを
+      上の段で、ほか（air の system_type=1＝滑走路を含む）を地面で読む（#844・#870）。条件が読めない書き方なら失敗にする
+      （読めるのは st・wt・整数・文字列と == != && || と括弧）
 実際に敷けるかは beta_check.sh をゲームで流して見る。
 """
 import argparse
@@ -25,7 +28,7 @@ from check_lib import DONOR_DAT, dat_blocks, dat_files  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 NUT = os.path.join(HERE, "ingame", "beta_check.nut")
-KEYS = ("obj", "name", "waytype", "type", "own_waytype")
+KEYS = ("obj", "name", "waytype", "type", "own_waytype", "system_type")
 ELECTRIC_NAME = re.compile(r"_(catenary|power|guide)")  # way-object だけに当てる
 NEEDS = {  # 敷き方（obj、building は obj と type） → waytype が要る表
     "way": ("WT",),
@@ -78,6 +81,29 @@ def parse_nut(text):
     return tables, kinds, carriers, seps, fixed
 
 
+def parse_elevation(nut):
+    """check_way が way を上の段で読む条件を、(st, wt) → bool の関数にする。読めなければ None"""
+    code = "\n".join(line.split("//")[0] for line in nut.splitlines())
+    m = re.search(r"^function check_way\(.*?^\}", code, re.M | re.S)
+    found = re.findall(r"\bat\(x \+ 2, y, (.*?) \? ELEV_UP : 0\)", m[0]) if m else []
+    if len(found) != 1:
+        return None
+    # 知っている語だけを Python の式に直す（! や関数呼び出しは、意味を取り違えないように読めない扱い）
+    token = re.compile(r'\s*(?:(&&)|(\|\|)|(==|!=|\(|\)|"\w*"|\d+\b|st\b|wt\b))')
+    text, pos, words = found[0].strip(), 0, []
+    while pos < len(text):
+        t = token.match(text, pos)
+        if not t:
+            return None
+        words.append("and" if t[1] else "or" if t[2] else t[3])
+        pos = t.end()
+    try:
+        expr = compile(" ".join(words), "check_way", "eval")
+    except SyntaxError:
+        return None
+    return lambda st, wt: bool(eval(expr, {"__builtins__": {}}, {"st": st, "wt": wt}))
+
+
 def check(items, nut):
     tables, kinds, carriers, seps, fixed = parse_nut(nut)
     errors = [f"beta_check.nut の表 {n} が読めない" for n, keys in tables.items() if not keys]
@@ -98,6 +124,19 @@ def check(items, nut):
     ways = {(o.get("name"), o.get("waytype")) for _, objs in items for o in objs if o["obj"] == "way"}
     errors += [f"beta_check.nut の CARRIER の {wt} の運び手が、その waytype の way でない: {n}"
                for wt, n in tables["CARRIER"].items() if (n, wt) not in ways]
+    elevated = parse_elevation(nut)
+    if elevated is None:
+        errors.append("beta_check.nut の check_way の高さの分岐（条件 ? ELEV_UP : 0）が読めない")
+    else:
+        for fname, objs in items:
+            for o in objs:
+                if o["obj"] != "way":
+                    continue
+                st, wt = int(o.get("system_type") or "0"), o.get("waytype")  # 無い・空は 0（beta_check.sh と同じ）
+                want = st == 1 and wt != "air"
+                if elevated(st, wt) != want:
+                    errors.append(f"{o.get('name', fname)}: beta_check.nut の check_way が waytype={wt}・system_type={st} の way を"
+                                  f"{'地面' if want else '高架（ELEV_UP）'}で読む（正しくは{'高架（ELEV_UP）' if want else '地面'}）")
     crossings = [o.get("name", "") for _, objs in items for o in objs if o["obj"] == "crossing"]
     if crossings and not seps:
         errors.append("beta_check.nut の check_crossing の名前の分け目が読めない")
@@ -149,7 +188,8 @@ def self_test():
            'local OVERRIDE = [["track", "sub", "ami_a"]];\n'
            'function check_crossing(n, x, y) {\n  local cut = rest.find("_road_");\n  cut = rest.find("_rail_");\n'
            '  local a = t.get_way(td.get_waytype());\n  local b = t.get_way(rd.get_waytype());\n}\n'
-           'if (obj == "crossing") r = 5;\n')
+           'if (obj == "crossing") r = 5;\n'
+           'function check_way(n, wt, st, x, y) {\n  local t = at(x + 2, y, st == 1 && wt != "air" ? ELEV_UP : 0);\n}\n')
 
     def items(*objs):
         return [(f"{o['name']}.dat", [o]) for o in objs]
@@ -208,9 +248,27 @@ def self_test():
         "水路の踏切（#1056）を扱わない nut": ("水路の踏切（_canal）を扱わない", items(*ways, crossing("rail_b_canal")), wt_nut),
         "水路の踏切の相手の way が無い": ("way の dat が無い: ami_rail_z", items(*ways, crossing("rail_z_canal")), canal_nut),
     })
+    # check_way の高さの分岐（#844・#870）。runway は地面、elev は高架で読む
+    runway = {**way, "name": "ami_runway", "waytype": "air", "system_type": "1"}
+    elev = {**way, "name": "ami_a_elev", "system_type": "1"}
+    air_nut = nut.replace("WT = {track", "WT = {air = wt_air, track")
+    heights = items(way, runway, elev)
+    cond = 'st == 1 && wt != "air"'
+    expected.update({
+        "air を除かない分岐は滑走路を高架で読む": ("ami_runway: beta_check.nut の check_way", heights, air_nut.replace(cond, "st == 1")),
+        "高架を地面で読む分岐": ("ami_a_elev: beta_check.nut の check_way", heights, air_nut.replace(cond, "st == 2")),
+        "地面の way を高架で読む分岐": ("ami_a: beta_check.nut の check_way", heights, air_nut.replace(cond, 'wt != "air"')),
+        "高さの分岐の書き方が違う": ("高さの分岐", heights, air_nut.replace("? ELEV_UP : 0", "? 0 : ELEV_UP")),
+        "高さの条件に知らない語": ("高さの分岐", heights, air_nut.replace(cond, "is_elevated(st, wt)")),
+        "check_way が無い": ("高さの分岐", heights, air_nut.replace("function check_way(", "function check_way2(")),
+        "|| で air を除かない": ("ami_runway: beta_check.nut の check_way", heights,
+                          air_nut.replace(cond, 'st == 1 || wt != "air"')),
+    })
     good = items(way, old, wayobj, catenary, {**wayobj, "name": "o_sub"}, {**wayobj, "name": "o_old"}, depot, stop,
                  rail, road_x, narrow, by_road, by_rail)
     errors = [f"正しい物で誤り: {e}" for e in check(good, wt_nut)]
+    for c in (cond, 'wt != "air" && (st == 1 || st == 1)'):  # || と括弧の読み
+        errors += [f"高さの正しい分岐 {c} で誤り: {e}" for e in check(heights, air_nut.replace(cond, c))]
     errors += [f"水路の踏切で誤り: {e}" for e in check(items(*ways, crossing("rail_b_canal")), canal_nut)]
     # 直し前の nut でも在来×道路は敷ける
     errors += [f"直し前の nut の在来×道路で誤り: {e}" for e in check(items(*ways, by_road), nut_before)]
@@ -218,12 +276,15 @@ def self_test():
     errors += [f"見逃した: {label}" for label, (text, *args) in expected.items() if not any(text in e for e in check(*args))]
     with tempfile.TemporaryDirectory() as d:  # dat の読み: --- を忘れた 2 物は 2 個、物の無い dat は 0 個で出し、提供用の dat は除く
         os.mkdir(os.path.join(d, "src"))
-        for fname, text in (("a.dat", "obj=way\nname=a\nobj=way\nname=b\n"), ("empty.dat", "# x\n"), (DONOR_DAT, "obj=way\n")):
+        for fname, text in (("a.dat", "obj=way\nname=a\nsystem_type=1\nobj=way\nname=b\n"), ("empty.dat", "# x\n"), (DONOR_DAT, "obj=way\n")):
             with open(os.path.join(d, "src", fname), "w", encoding="utf8") as f:
                 f.write(text)
-        counts = [(fname, len(objs)) for fname, objs in dat_items(d)]
+        read = dat_items(d)
+        counts = [(fname, len(objs)) for fname, objs in read]
         if counts != [("a.dat", 2), ("empty.dat", 0)]:
             errors.append(f"dat の物の数え方が違う: {counts}")
+        elif read[0][1][0].get("system_type") != "1":  # 読み落とすと、高さの分岐の確認が全部の way を地面と見て素通りする
+            errors.append("dat の system_type を読んでいない")
     if errors:
         sys.exit("[check_beta] self-test 失敗: " + " / ".join(errors))
     print(f"[check_beta] self-test ok（見つける {len(bad) + len(expected)}）")
