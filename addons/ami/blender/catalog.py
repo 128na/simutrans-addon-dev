@@ -239,7 +239,7 @@ UNDERGROUND_ROADS = {f"{_r.way}_under": _r for _r in (ROAD_GENERAL, ROAD_EXPRESS
 UNDERGROUND_WAYS.update({_w: f"{_w}_tunnel" for _w in UNDERGROUND_ROADS})
 # 見た目だけ 1 車線の高速道路（#802）: ふつうの高速道路と規則（速さ・費用・つながり方）は同じで、絵だけが片側 1 車線の帯。手前側（front）と奥側（back）の 2 物。
 # 並べて 2 車線（外寄せはすき間にジャンクション、内寄せは白線 2 本）にする。地上の直線・坂・行き止まり・カーブ・T 字・十字・斜め・つながりなしを描く（分岐の絵は持たない。JCT は別の issue）。
-# ROADS には入れない（基盤・高架・橋・壁・踏切を作らない）。docs/objects/road.md の「見た目だけ 1 車線の高速道路」
+# ROADS には入れない（基盤・高架・橋・踏切を作らない。壁は LANE_WALLS の way-object）。docs/objects/road.md の「見た目だけ 1 車線の高速道路」
 LANE_SIDES = ("front", "back")
 LANE_ROADS = {f"{ROAD_EXPRESSWAY.way}_lane_{_s}": ROAD_EXPRESSWAY for _s in LANE_SIDES}  # way の名前 → 元の道路
 # 道路のカーブの形（#259。#209 の 2 本目）: 種類 → "arc"（円弧。路面軌道と同じ）か "ell"（L 字。直角）。ここに無い種類（高速道路・幹線道路）は斜めの絵。
@@ -286,6 +286,8 @@ ROAD_PLANTERS = {_v: f"ami_wall_road_{_v}_planter" for _v in ("front", "center",
 ROAD_MEDIAN_PLANTS = {"hedge": "ami_wall_road_median_hedge", "tree": "ami_wall_road_median_planter"}
 ROAD_PLANTER_TWIN = "ami_wall_road_twin_planter"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_planter の絵）
 ROAD_DIVIDER_TWIN = "ami_wall_road_twin_divider"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_divider の絵）
+# 見た目だけ 1 車線の道路の壁（#1089）: 帯の道路（LANE_ROADS）に重ね、帯の両側に壁を立てる。名前 → (帯の寄せ, 残す壁の版)
+LANE_WALLS = {f"ami_wall_road_lane_{_s}": (_s, "both") for _s in LANE_SIDES}
 PIER_ROAD = "ami_pier_road"  # 道路用の橋脚の way
 PIER_ROAD_ELEV = "ami_pier_road_elev"  # 高架属性の版（2 層の高架の下の段に敷く。#661）
 # 高架属性の橋脚の way（線路・旧・道路の単柱）: 名前 → 真下に敷く地上の橋脚の way
@@ -632,6 +634,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_median_hedge$", NameKind("road", "中央分離帯の生け垣", mark="垣")),  # #1091
     ("wall_road_.*_divider$", NameKind("road", "中央分離帯", mark="分")),  # #118
     ("wall_road_.*_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #693
+    ("wall_road_lane_", NameKind("road", "1 車線の{wt}の壁", mark="1")),  # 見た目だけ 1 車線の道路の壁（#1089）
     ("wall_road_", NameKind("road", "{wt}の壁")),
     ("wall_rail_", NameKind("rail", "{wt}の壁")),
     # トンネルの内壁（#688）: 左上に「開」（開削）・「盾」（シールド）
