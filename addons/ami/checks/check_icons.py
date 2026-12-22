@@ -65,6 +65,8 @@ CURSOR_OFFSET_ALLOW = {
 
 # 背景色を、dat の waytype でなく別の種類の色で描く物（名前 → 色を借りる waytype）。理由はそれぞれの行に書く
 BG_BORROW = {
+    "ami_tram_platform": "tram_track",  # 路面電車の物なので路面軌道の色。waytype は track（tram_track の停留所はメニューに出ない。#1092）
+    "ami_tram_platform_curve": "tram_track",  # 同上
     "ami_pier_rail": "track",  # 橋脚は tram_track の way だが、線路の下に立てる物なので線路の色（#25）
     "ami_pier_rail_gate": "track",  # 同上
     "ami_pier_rail_old": "track",  # 旧描画位置（#26）の橋脚も同じ
