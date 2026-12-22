@@ -6,7 +6,7 @@
 #   MAKEOBJ_FROM_PATH=1 bash addons/ami/check.sh   # ci.env の makeobj でなく、PATH の makeobj を使う
 #   HEADLESS_SIM_BIN=<sim> HEADLESS_PAKSET=<simutrans-test-base.zip> bash addons/ami/check.sh   # 画面を出さない本体で pak を読む検査（下記）。Windows の手元はこれを渡す。渡さないと飛ばす
 # 道具の版は ci.env。makeobj と dat_linter は TOOLS_DIR（既定は ~/.cache/simutrans-addon-dev/ci-tools）に取ってくる。
-# 要るもの: Python（と Pillow・numpy。Pillow は check_lib.py（これを読む検査）・check_cells.py が PNG を速く読む（無くても通るが数分かかる）のと、check_snow_edge.py・check_curve_join.py・tools/blender/screen_*.py が要る（tests/test_capture_tools.py は、無いと一部を飛ばす）。numpy は check_ground_mask.py・check_tram_band.py・check_snow_edge.py・check_curve_join.py・screen_*.py と、tests/ のうち sheetlib を読むものが要る。版は ci.env）、gh（道具を取るとき。サインイン済み）、uvx か pipx（ruff）。
+# 要るもの: Python（と Pillow・numpy。Pillow は check_lib.py（これを読む検査）・check_cells.py が PNG を速く読む（無くても通るが数分かかる）のと、check_snow_edge.py・check_curve_join.py・tools/blender/screen_*.py が要る（tests/test_capture_tools.py は、無いと一部を飛ばす）。numpy は check_ground_mask.py・check_tram_band.py・check_snow_edge.py・check_curve_join.py・check_slope_seam.py・screen_*.py と、tests/ のうち sheetlib を読むものが要る。版は ci.env）、gh（道具を取るとき。サインイン済み）、uvx か pipx（ruff）。
 # シートの描画（Blender）はしない（#50）。
 set -euo pipefail
 unset CHECK_SKIP_MISSING  # 環境に残っていると、128 の検査もシートの無い物を黙って飛ばす。256 の検査の行だけで付ける
@@ -138,6 +138,10 @@ chk_curve_join() {
   selftest "$PY" -X utf8 "$AMI/checks/check_curve_join.py" --self-test &&
   "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
 }
+chk_slope_seam() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_slope_seam.py" --self-test &&
+  "$PY" -X utf8 "$AMI/checks/check_slope_seam.py"
+}
 chk_screen() {
   selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test &&
   selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_cells.py" --self-test
@@ -152,6 +156,7 @@ par "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイ
 par "坑口の奥の絵が全体で、手前の絵がその一部か（check_tunnel.py。#546）" chk_tunnel
 par "雪の基盤の版の下の端に路面の板の切り口が出ていないか（暗い列が通常の版より多くないか。check_snow_edge.py。#360・#366）" chk_snow_edge
 par "道路のカーブと隣の直線をつないだとき、タイルの辺に地面が透けないか（check_curve_join.py。#378）" chk_curve_join
+par "路面表示の坂のセルの奥の縁が、1 画素おきに欠けていないか（check_slope_seam.py。#1112）" chk_slope_seam
 par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
 
