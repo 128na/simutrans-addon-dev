@@ -79,7 +79,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | dat の本文の形 | 1 行 1 キー。`obj=`・`name=`・`copyright=` の行と、絵の参照 `シート名.行.列`（`シート名` は渡した名前） |
 | dat のキー | pak256 が行を差し替える `intro_year`・`topspeed`・`cost`・`maintenance`・`way`・`pillar_distance`・`waytype`（行が無いと pak256 が止まる）。車庫の床に読む `image[s][0]`・`image[e][0]`（雪は `[1]`）と、値の形 `シート名.行.列,x,y` |
 | `icons.py` と `ICONS_CONFIG` | [icons.md の「ほかのアドオンから使う」](../addons/ami/docs/objects/icons.md#ほかのアドオンから使う532)（pak256 の `tools/ami_way.py`・`way_icons.py` が使う） |
-| 手本にする物の名前 | `ami_road_local`・`ami_road_trunk`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_rail_ballast`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_pier_rail`・`ami_pier_road`・`ami_canal`（配らないが定義は残す。#680）・`ami_monorail_straddle`（`_elev_center`・`_tunnel`）・`ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary`・`ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`（同じ）・`ami_monorail_depot`・`ami_tram_depot` |
+| 手本にする物の名前 | `ami_road_local`・`ami_road_trunk`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_rail_ballast`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_pier_rail`・`ami_pier_road`・`ami_canal`（配らないが定義は残す。#680）・`ami_monorail_straddle`（`_elev_center`・`_tunnel`）・`ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary`・`ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` |
 
 ### `addons/ami/` の検査
 
@@ -96,7 +96,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 
 ## 運河の絵の描き比べ
 
-AMI の描き比べは AMI の運河の絵（`ami_canal` と水路の踏切の 4 枚。7 個の物が使う。#1056 で戻した）しか見ず、pak256 の運河・船の車庫・水路の踏切の絵は見ない（#680・#781）。`tools/blender/sheetlib/` の共通の部分、`depot.py`、`canal.py`、`canal_crossing.py` を直したら、pak256 の道具で運河・船の車庫・水路の踏切を前後で描き、比べる。pak256 の checkout には何も書かず、写しの中で描く。
+AMI の描き比べは AMI の運河の絵（`ami_canal`・`ami_canal_scenic`・`ami_canal_depot` と水路の踏切の 4 枚。#1056・#1138 で戻した）しか見ず、pak256 の運河・船の車庫・水路の踏切の絵は見ない（#680・#781）。`tools/blender/sheetlib/` の共通の部分、`depot.py`、`canal.py`、`canal_crossing.py` を直したら、pak256 の道具で運河・船の車庫・水路の踏切を前後で描き、比べる。pak256 の checkout には何も書かず、写しの中で描く。
 
 下は Git Bash で、直した AMI の作業ツリーの直下で流す。`$P256` は pak256 の場所、`$T` は空の作業用フォルダ（リポジトリの外）。「前」は直す前のコミット、「後」は直しをコミットした版（未コミットの直しは `git stash create` の出力でもよい。stash の一覧は変えないが、未追跡のファイルは入らないので、ファイルを足した直しはコミットする）。全体を `( set -e; … )` で囲み、途中の描画が失敗したら比べない（失敗した物は「前」の絵が残り、差が無いように見える）。
 

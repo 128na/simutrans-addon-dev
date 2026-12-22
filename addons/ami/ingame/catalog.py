@@ -248,6 +248,7 @@ REUSE = [
     ("yard", "yard_sample.nut", 314, 300, {}),
     ("platform", "platform_sample.nut", 310, 850, {}),  # プラットホーム（#691）。約 109×23 マス（平地・斜め・坂・列車）。road_pole（y=820〜845）の南、y=920 の帯の北
     ("tram_platform", "tram_platform_sample.nut", 8, 660, {}),  # 路面電車の低床ホーム（#1092）。約 92×19 マス
+    ("canal_scenic", "canal.nut", 416, 300, {}),
     ("depot", "depot.nut", 8, 390, {}),
     ("monorail", "monorail.nut", 110, 390, {}),
     ("suspended", "suspended_sample.nut", 212, 390, {}),

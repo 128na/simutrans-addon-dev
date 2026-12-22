@@ -43,17 +43,17 @@ function host(tag, w, pier, x0, y0, x1, y1) {
   r(tag + " pier", command_x.build_way(pl, c(x0, y0), c(x1, y1), pier, true));
 }
 // 東西: 手前は南の列、奥は北の列
-host("rail ew", RAIL, PIER_RAIL, 0, 4, 14, 4);
+host("rail ew", RAIL, PIER_RAIL, 4, 4, 10, 4);
 bridge("rail ew back", RB, 4, 3, false);
 bridge("rail ew front", RF, 4, 5, false);
-host("road ew", ROAD, PIER_ROAD, 0, 14, 14, 14);
+host("road ew", ROAD, PIER_ROAD, 4, 14, 10, 14);
 bridge("road ew back", DB, 4, 13, false);
 bridge("road ew front", DF, 4, 15, false);
 // 南北: 手前は東の列、奥は西の列
-host("rail ns", RAIL, PIER_RAIL, 30, 0, 30, 14);
+host("rail ns", RAIL, PIER_RAIL, 30, 4, 30, 10);
 bridge("rail ns back", RB, 29, 4, true);
 bridge("rail ns front", RF, 31, 4, true);
-host("road ns", ROAD, PIER_ROAD, 40, 0, 40, 14);
+host("road ns", ROAD, PIER_ROAD, 40, 4, 40, 10);
 bridge("road ns back", DB, 39, 4, true);
 bridge("road ns front", DF, 41, 4, true);
 // ここまでに何か記録されていれば失敗（返り値の先頭の ok・check は sample_parallel.sh・catalog.py・shoot.py が読む）

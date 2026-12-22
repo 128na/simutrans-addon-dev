@@ -1,6 +1,6 @@
 // 斜張橋に見せる way（ami_stayed_*）を、高架の本線の両脇に 7 タイル分置く。手本は ingame/stayed.nut（地形を凹凸にして敷き、平らに戻す）。
 // クリックしたタイルの、地面より上に way（種類・名前は問わない。道路なら道路の飾り、それ以外は線路の飾り）が無ければ、何も無い地面とみなして、
-// 高架の本線（キーなしで線路の東西、Shift で道路、Ctrl で南北）と橋脚を 15 タイル敷いてから飾る。クリックしたタイルが、7 タイルの真ん中（本線の真ん中）。
+// 高架の本線（キーなしで線路の東西、Shift で道路、Ctrl で南北）と橋脚を 7 タイル（橋と同じ長さ）敷いてから飾る。クリックしたタイルが、7 タイルの真ん中（本線の真ん中）。
 // ある場合は、その本線（7 タイルが同じ向き・同じ種類で続くこと）の両脇に飾るだけで、本線は敷かない。
 // 置く前に、両脇 2 列ずつ（本線の列を除く）と、前後 1 タイルが平らな空き地であることを確かめる。
 // 地形は、置く間だけ上げて、置いたあとに平らに戻す。戻りきらなかった所があれば、その座標を返す。
@@ -69,9 +69,8 @@ function ami_scene(pos, keys) {
   if (!fr.is_valid() || !bk.is_valid()) return "AMI の pak に斜張橋の飾り（ami_stayed_*）が入っていない";
   local P = function(i, l) { return ns ? [pos.x + l, pos.y + i - 3] : [pos.x + i - 3, pos.y + l]; };
   // 地面の検査: 7 列 x 5 行（本線の列の両脇 2 列ずつ。地形を動かすので、前後の 1 タイルと外側の列も）が、同じ高さの平らな地面。
-  // 本線を敷く場合は、本線の列の 15 タイル（i が -4〜10）も、道や線路の無い、平らな地面
-  local i0 = fresh ? -4 : -1, i1 = fresh ? 10 : 7;
-  for (local i = i0; i <= i1; i++) for (local l = -2; l <= 2; l++) {
+  // 本線を敷く場合は、本線の列（前後の 1 タイルを含む）も、道や線路の無い、平らな地面
+  for (local i = -1; i <= 7; i++) for (local l = -2; l <= 2; l++) {
     local p = P(i, l);
     if (p[0] < 0 || p[1] < 0 || p[0] >= sz.x || p[1] >= sz.y) return "地図の外（" + p[0] + "," + p[1] + "）";
     local t = square_x(p[0], p[1]).get_ground_tile();
@@ -90,7 +89,7 @@ function ami_scene(pos, keys) {
     // 本線と橋脚を地面の高さで敷く（高架の way は、本体が高架の高さに載せる）
     local hd = way_desc_x(rail ? "ami_rail_ballast_elev_single" : "ami_road_general_elev_single"), pd = way_desc_x(rail ? "ami_pier_rail" : "ami_pier_road");
     if (!hd.is_valid() || !pd.is_valid()) return "AMI の pak に高架の本線か橋脚が入っていない";
-    local a = P(-4, 0), b = P(10, 0);
+    local a = P(0, 0), b = P(6, 0);
     local r1 = command_x.build_way(ami_pl, coord3d(a[0], a[1], gz0), coord3d(b[0], b[1], gz0), hd, true);
     if (r1 != null) return "高架の本線を敷けなかった: " + r1;
     local r2 = command_x.build_way(ami_pl, coord3d(a[0], a[1], gz0), coord3d(b[0], b[1], gz0), pd, true);

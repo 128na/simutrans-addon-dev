@@ -30,6 +30,7 @@ import catalog
 import src_lock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
+import check_lib  # noqa: E402  dat の読み方（車庫の床の way の dat を引く。#1138）
 import donor_dat  # noqa: E402  分岐の追加画像の提供用の dat と物の名前
 import platform_layout  # noqa: E402  プラットホーム（#691）の配置と、手前の絵にする配置。描く側（sheetlib の rail_platform.py）も同じ定義を読む
 import marking_kinds  # noqa: E402  路面表示の種類ごとの表（絵のあるセル・雪の絵）。描く側（sheetlib の marking.py）も同じ表を読む（#352）
@@ -1089,6 +1090,15 @@ def crosswalk_dat_text(name, one_way):
     cell = {0: 0, 1: 1, 2: 2, 3: 3} if one_way else {0: 0, 1: None, 2: 1, 3: None}
     out += [f"image[{i}]={name}.0.{c},{ROADSIGN_OFFSET}" if c is not None else f"image[{i}]=-" for i, c in cell.items()]
     return NL.join(out) + NL
+
+
+def depot_floor_keys(kind, src):
+    """車庫の床の抜き形に使う way の dat のキー（render.py の _depot_floor_way。#500）。配らない way（catalog.NOT_DISTRIBUTED の
+    ami_canal）は dat が src に無いので、同じ中身を作って読む（#1138）"""
+    name = catalog.DEPOT_FLOOR_WAYS[kind]
+    if name in catalog.NOT_DISTRIBUTED:
+        return dict(line.split("=", 1) for line in dat_text(name, name).splitlines() if "=" in line)
+    return next(o for o in check_lib.read_dats(src) if o["name"] == name)["keys"]
 
 
 def put(name, text):

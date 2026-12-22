@@ -13,6 +13,8 @@
 ami_air_stop_large air airport_stand - - - - -
 ami_apron air way 15 - - - 15
 ami_apron_line air way 17 - - - 17
+ami_canal_depot canal depot 庫 - - - 庫
+ami_canal_scenic canal way 60 - - - 60
 ami_embankment_back tram embankment 盛 - - 後 盛後
 ami_embankment_back_closed tram embankment 盛 - - 閉 盛
 ami_embankment_back_pyramid tram embankment 盛 - - 錐 盛
@@ -125,6 +127,7 @@ ami_rail_ballast_base_center rail way 160 - - 中 160中
 ami_rail_ballast_base_front rail way 160 - - 前 160前
 ami_rail_ballast_base_single rail way 160 - - 単 160単
 ami_rail_ballast_bridge rail bridge 160 - bridge - 160
+ami_rail_ballast_double rail way 160 - - 複 160複
 ami_rail_ballast_elev_back rail way 160 - elev 後 160後
 ami_rail_ballast_elev_center rail way 160 - elev 中 160中
 ami_rail_ballast_elev_front rail way 160 - elev 前 160前
@@ -164,7 +167,6 @@ ami_rail_concrete_old_elev_single rail way 240 旧 elev 単 240単
 ami_rail_concrete_old_tunnel rail tunnel 240 旧 tunnel - 240
 ami_rail_concrete_tunnel rail tunnel 240 - tunnel - 240
 ami_rail_depot rail depot 庫 - - - 庫
-ami_rail_ballast_double rail way 160 - - 複 160複
 ami_rail_ffu rail way 360 - tunnel - 360
 ami_rail_ffu_tunnel rail tunnel 360 - tunnel 地 360
 ami_rail_ladder rail way 360 - - - 360

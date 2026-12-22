@@ -436,12 +436,12 @@ def canal_crossing_sheet(way):
 CANAL_ROADS = tuple(_r for _r in ROADS if _r is not ROAD_TRUNK)  # 水路の踏切を作る道路（幹線道路の版は #257 の範囲外）
 CANAL_CROSSINGS = {canal_crossing(_w): _w for _w in tuple(_t for _t in TRACKS if _t.crossing) + CANAL_ROADS}  # 水路の踏切の名前 → 線路か道路。7 個
 
-# AMI では配らない物（#680。2026-12-16、ユーザーの決定: 運河は廃止し、配布だけ外す）。dat を作らず、pak にも入れない。
-# 水路の踏切 7 個は #1056 で配布に戻した（2026-12-21、ユーザーの決定。ADR 0031）ので、ここには入れない。
-# 運河の絵（src/ami_canal.png。dat が無く、pak に入らない）は、水路の踏切の下地として描く（render.py の SHEETS）。
-# 名前と定義・描く道具（ami_dat の dat を作る関数、sheetlib の canal.py・canal_crossing.py・depot.py の water の形）は、
-# pak256 の tools/ami_way.py が自分の運河・船の車庫・水路の踏切を作るのに読むので残す。消す・変えるときは pak256 への影響を確かめる
-NOT_DISTRIBUTED = frozenset((CANAL, CANAL_SCENIC, f"{PREFIX}canal_depot"))
+# AMI では配らない物（#680。2026-12-16、ユーザーの決定）。dat を作らず、pak にも入れない。
+# 残っているのは水面がマスいっぱいの運河 ami_canal だけ。景観の運河と船の車庫は #1138（2026-12-22、ADR 0033）、水路の踏切 7 個は #1056（ADR 0031）で配布に戻した。
+# ami_canal の絵（src/ami_canal.png。dat が無く、pak に入らない）は、水路の踏切の下地と車庫の床の水の色として描く（render.py の SHEETS）。
+# 名前と定義・描く道具（ami_dat の dat を作る関数、sheetlib の canal.py）は、
+# pak256 の tools/ami_way.py が自分の運河を作るのに読むので残す。消す・変えるときは pak256 への影響を確かめる
+NOT_DISTRIBUTED = frozenset((CANAL,))
 
 
 def narrow_crossing(narrow, other):

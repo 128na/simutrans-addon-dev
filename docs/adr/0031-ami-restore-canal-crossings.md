@@ -1,7 +1,7 @@
 # ADR: AMI は水路の踏切（跳ね橋）7 個だけ配布に戻す。運河・景観の運河・船の車庫は配らない
 
 > ステータス: Accepted (2026-12-21)
-> 由来: [issue #1056](https://github.com/128na/simutrans-addon-dev/issues/1056)・[ADR 0022](0022-ami-stop-distributing-canal.md)（一部を置き換える）
+> 由来: [issue #1056](https://github.com/128na/simutrans-addon-dev/issues/1056)・[ADR 0022](0022-ami-stop-distributing-canal.md)（一部を置き換える）。景観の運河と船の車庫を配らないままにする部分は [ADR 0033](0033-ami-restore-canal.md)（2026-12-22）で置き換えた
 
 ## 背景と問題
 

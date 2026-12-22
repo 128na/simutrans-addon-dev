@@ -77,7 +77,7 @@ FAMILIES = {
     # 第 4 弾の物（#256）: 幹線道路・円弧と L 字の道路・Y 字と三方分岐。道路一式（road と同じ対象）に、今の本番を土台にした汚しを重ねる
     "road4": {"dats": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"),
               "targets": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"), "module": "round_null"},
-    # 第 3 弾の物（#197）: 路面表示（ami_mark_*）。一緒に試した運河は配らなくなった（#680）
+    # 第 3 弾の物（#197）: 路面表示（ami_mark_*）。一緒に試した運河は系統から外した（#680）
     "wave3": {"dats": ("ami_mark_*",), "targets": ("ami_mark_*",), "module": "round_null"},
     # 第 5 弾の物（#331）: 路面の色・黄色の中央線・交差点の中心の印（ami_mark_* の見本が _round<n> で引くので、路面表示は全部 pak に入れる）と
     # 転車台・遷車台。描くのは試す物だけ（ほかの路面表示は src/ のまま）
@@ -138,7 +138,7 @@ FAMILIES = {
     # 盛土（法面。#939）: 盛土の way（front・back と _closed・_pyramid）と盛土の建物（building・building_corner）。
     # どれも render.py の _emb_skin の法枠の材質を使うので、材質の案は建物にも同じにかかる
     "embankment": {"dats": ("ami_embankment_*",), "targets": ("ami_embankment_*",), "module": "round_null"},
-    # 車庫・操車場・路面軌道の架線と石畳（#998）: 車庫 6 物（配らない船の車庫は src/ に無く、描かない）・操車場・路面軌道の架線・石畳の路面軌道。
+    # 車庫・操車場・路面軌道の架線と石畳（#998）: 車庫 6 物（船の車庫は精細化の対象に入れていない）・操車場・路面軌道の架線・石畳の路面軌道。
     # 路面軌道（ami_tram）は描かず、架線の見本が引くので pak にだけ入れる
     "depot": {"dats": tuple(f"ami_{k}_depot" for k in ("rail", "tram", "road", "monorail", "maglev", "narrow"))
               + ("ami_rail_yard", "ami_tram", "ami_tram_stone", "ami_tram_catenary"),
