@@ -238,7 +238,7 @@ ROADS = (ROAD_LOCAL, ROAD_GENERAL, ROAD_TRUNK, ROAD_EXPRESSWAY)
 UNDERGROUND_ROADS = {f"{_r.way}_under": _r for _r in (ROAD_GENERAL, ROAD_EXPRESSWAY)}
 UNDERGROUND_WAYS.update({_w: f"{_w}_tunnel" for _w in UNDERGROUND_ROADS})
 # 見た目だけ 1 車線の高速道路（#802）: ふつうの高速道路と規則（速さ・費用・つながり方）は同じで、絵だけが片側 1 車線の帯。手前側（front）と奥側（back）の 2 物。
-# 並べて 2 車線（外寄せはすき間にジャンクション、内寄せは白線 2 本）にする。地上の直線・坂・行き止まりだけを描く（斜め・カーブ・T 字・十字・分岐の絵は持たない。JCT は別の issue）。
+# 並べて 2 車線（外寄せはすき間にジャンクション、内寄せは白線 2 本）にする。地上の直線・坂・行き止まり・カーブ・T 字・十字・斜め・つながりなしを描く（分岐の絵は持たない。JCT は別の issue）。
 # ROADS には入れない（基盤・高架・橋・壁・踏切を作らない）。docs/objects/road.md の「見た目だけ 1 車線の高速道路」
 LANE_SIDES = ("front", "back")
 LANE_ROADS = {f"{ROAD_EXPRESSWAY.way}_lane_{_s}": ROAD_EXPRESSWAY for _s in LANE_SIDES}  # way の名前 → 元の道路

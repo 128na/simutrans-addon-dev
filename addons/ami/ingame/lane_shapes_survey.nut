@@ -5,7 +5,7 @@
 //     中心は (2 + 4 * (m % 8), 2 + 4 * (m / 8)) （m = 0〜15）。腕は中心の隣 1 タイルで、隣の形の腕とは 1 タイル空ける
 //   C 斜め（階段）: (2,12) から南東へ 4 段
 //   S 坂: 南北の 1 段の坂 (34,2)-(34,8)、東西の 1 段の坂 (36,5)-(42,5)、南北の 2 段の坂 (34,12)-(34,20)、東西の 2 段の坂 (36,15)-(44,15)
-// 撮る場所は SPOTS（lane_shapes_survey.py が決める）。返り値の先頭が ok なら全部敷けた。
+// 撮る場所は game.sh の SPOTS に渡す。返り値の先頭が ok なら全部敷けた。
 local WAYS = ["ami_road_expressway", "ami_road_expressway_lane_front", "ami_road_expressway_lane_back", "SIS_E_RG1_01F", "SIS_E_RG1_01B"];   // 後ろの 2 つは SIS の 1lane（overtaking_info を 0 にした pak を EXTRA_PAKS で入れたとき）
 local OX = 20;
 local OY = 20;

@@ -313,6 +313,10 @@ class DatTest(unittest.TestCase):
                     f"diagonal[{d}]" for d in ("sw", "nw", "ne", "se")} | {f"{k}[{d}]" for k in ("imageup", "imageup2") for d in (12, 9, 3, 6)}
                 for season in ("[0]", "[1]"):  # 夏と雪
                     self.assertEqual({k[:-3] for k in self.dats[name] if k.endswith(season)}, want, season)
+                # カーブは専用のセル（夏は 2 行目、雪は 6 行目の 5〜8 列目）。中点を通る斜めのセルに入れ替わると、曲がった所が切れる
+                for season, row in (("[0]", 2), ("[1]", 6)):
+                    cells = [self.dats[name][f"image[{d}]{season}"].split(",")[0].split(".", 1)[1] for d in ("sw", "nw", "ne", "se")]
+                    self.assertEqual(cells, [f"{row}.{c}" for c in range(5, 9)], season)
                 self.assertNotIn(name, [d["name"][:-len(ami_dat.DONOR_SUFFIX)] for d in self.donors])
         self.assertNotIn(base + "_lane_front_base_single", self.dats)
 
