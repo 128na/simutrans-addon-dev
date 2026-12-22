@@ -35,7 +35,7 @@ foreach (line in [["NS", 0, 1], ["EW", 1, 0]]) {
   local e1 = schedule_entry_x(p(-6), 0, 0);
   if (e1.x != p(-6).x) return s + "schedule_entry_x is broken: the game's script/ folder is not OTRP's\n";
   cnv.change_schedule(pl, schedule_x(wt_road, [e1, schedule_entry_x(p(7), 0, 0)]));
-  depot.start_convoy(pl, cnv);
+  if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) s += line[0] + " start=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   ids += " " + line[0] + "=" + cnv.id;
 }
 gui.close_all_windows();

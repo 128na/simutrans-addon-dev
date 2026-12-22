@@ -46,7 +46,7 @@ foreach (t in tests) {
   local list = depot.get_convoy_list();
   local cnv = list[list.len() - 1];
   cnv.change_schedule(pl, schedule_x(wt_road, [schedule_entry_x(t[6], 0, 0), schedule_entry_x(near, 0, 0)]));
-  depot.start_convoy(pl, cnv);
+  if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) s += t[0] + " start=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   local o = square_x(t[3].x, t[3].y).get_ground_tile().find_object(mo_roadsign);
   local w = square_x(t[3].x, t[3].y).get_ground_tile().get_way(wt_road);
   s += "[veh] " + t[0] + " depot=" + dp.x + "," + dp.y + " goal=" + t[6].x + "," + t[6].y + " masked=" + (w == null ? "-" : w.get_dirs_masked()) + " sign=" + (o == null ? "-" : o.get_desc().get_name()) + "\n";
