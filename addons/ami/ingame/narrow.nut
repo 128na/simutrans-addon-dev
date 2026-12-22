@@ -79,7 +79,7 @@ if (set == null) {
     local cnv = list[list.len() - 1];
     if (!cnv.change_schedule(pl, schedule_x(wt_narrowgauge, [schedule_entry_x(c(12, t[1] + 8), 0, 0), schedule_entry_x(c(3, t[1] + 8), 0, 0)]))) report += t[0] + " schedule=[failed]\n";
     local started = d.start_convoy(pl, cnv);
-    if (started != true) r(t[0] + " start", started);
+    if (started != true || cnv.is_in_depot()) r(t[0] + " start", started != true ? started : "in depot");  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   }
   info += "[v] " + set.get_name() + "\n";
 }

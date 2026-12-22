@@ -89,7 +89,7 @@ function lay(ox, oy) {
   local list = depot.get_convoy_list();
   local cnv = list[list.len() - 1];
   if (!cnv.change_schedule(pl, schedule_x(wt_rail, [schedule_entry_x(c(19, 6), 100, 0), schedule_entry_x(c(19, 9), 0, 0)]))) s += "YT schedule=[failed]\n";
-  if (!depot.start_convoy(pl, cnv)) s += "YT start=[failed]\n";
+  if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) s += "YT start=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   // YX（試し。建たなくても返り値の先頭は ok のまま）
   for (local k = 0; k < 4; k++) {
     command_x.build_way(pl, c(23 + k, k), c(23 + k, k + 1), rail, true);

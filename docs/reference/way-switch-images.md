@@ -7,6 +7,7 @@ way アドオンの知見の一部。入口は [way-addon.md](way-addon.md)。�
 
 T字・十字の way に、通常の絵のほかに「分岐の向きを示す絵」を持たせる仕組み。標準の Simutrans には無く、OTRP（KU-TA 由来のソース）の本体だけが読む。
 本体のソースで確かめたもの: `descriptor/writer/way_writer.cc`・`descriptor/reader/way_reader.cc`・`descriptor/way_desc.h`・`boden/wege/weg.cc`・`boden/wege/schiene.cc`。
+本体の動きの記述は、特に書いていなければ OTRP `v64_1_1`（`f20199816`）を読んだ、2026-12-22。
 詳しい経緯は OTRP 本体の PR（`128na/simutrans` の `feature/switch-image-override`、フォーク元 `teamhimeh/simutrans#810`）にある。
 
 ### 9.1 dat のキーと絵の番号
@@ -18,7 +19,7 @@ T字・十字の way に、通常の絵のほかに「分岐の向きを示す�
 | （makeobj にキーが無い。pak への継ぎ足しで入る） | 26–30 / 31–35 | ex 画像（`nw` = false / true） |
 
 - 方角の並びは `nse`・`new`・`nsw`・`sew`（T字 4 種）と `nsew`（十字）。手前の絵（`frontimage[...]`）と雪（`[1]`）も同じ並び。
-- `image[new2]` が dat にあると makeobj は 26 枚（通常 16 + 分岐 10）を書き、無いと 16 枚で分岐の絵なしになる。**1 と 2 の 10 枚をそろえる**（片方だけ書くと、もう片方は空の絵になる）。
+- makeobj は `image[new2][0]`（手前は `frontimage[new2][0]`）の有無で、26 枚（通常 16 + 分岐 10）か 16 枚（分岐の絵なし）かを決める。**1 と 2 の 10 枚をそろえる**（2 が無いと 1 を書いても入らず、2 だけだと 1 が空の絵になる）。季節の番号を付けないキー（`image[new2]`）だけの dat では 16 枚になると読める（手元の makeobj 60.12 では確かめていない）（`descriptor/writer/way_writer.cc`、OTRP `v64_1_1`（`f20199816`）を読んだ、2026-12-22）。
 - 本体の判定は枚数だけ。16 枚を超えると switch 画像あり、26 枚を超えると ex 画像あり（`way_reader.cc`）。waytype は問わない。
 - ex 画像（26–35）は本体が読むが、`way_writer.cc` のキーは `nsew2` までなので、makeobj の dat からは書けない。
   本体の動作確認には、キーを `nse3`〜`nsew4`（検証用の仮の名前）まで足した makeobj を別に作って使った。本物のキー名は決まっていない。
@@ -42,12 +43,12 @@ T字・十字の way に、通常の絵のほかに「分岐の向きを示す�
 | 場面 | 内容 |
 |---|---|
 | 自動選択 | switch 画像を持つ way の T字（ex 画像を持つ way は十字も）。waytype は問わない。隣のタイルの形から選ぶ（`select_switch_image`。下の「自動選択の版」） |
-| 列車の予約 | 線路は、曲がる経路を取る列車が予約すると、その向きの switch 画像に切り替わる（`schiene_t::reserve`）。固定した分岐は切り替わらない |
+| 列車の予約 | 線路（路面軌道 `tram_track` を除く）は、T字・十字で曲がる経路を取る列車が予約すると、その向きの switch 画像に切り替わる。固定した分岐と、ex 画像を出しているタイルは切り替わらない（`schiene_t::reserve`、OTRP `v64_1_1`（`f20199816`）を読んだ、2026-12-22） |
 | 固定（OTRP の機能） | タイルの詳細ダイアログで、switch 画像を持つ分岐の画像を選べる。選択は保存され、形が変わる・分岐が解消すると自動に戻る。画像が無い選択肢は出ない |
 
 自動選択の版:
 
-- `128na/simutrans` の `OTRP-KUTAv6`（`bbfbfad17`、2026-12-04 に読んだ）の `weg_t::calc_image` は、斜め・近い斜めでなく、switch 画像を持つ way なら、waytype を問わず `select_switch_image` を呼ぶ（`COLOUR_DEPTH` が 0 でないビルドだけ）。T字は、枝の隣がカーブのとき（と、向かい合う T字の渡り線の形のとき）に分岐の絵になる。
+- `128na/simutrans` の `OTRP-KUTAv6`（`bbfbfad17`、2026-12-04 に読んだ）の `weg_t::calc_image` は、斜め・近い斜めでなく、switch 画像を持つ way なら、waytype を問わず `select_switch_image` を呼ぶ（`COLOUR_DEPTH` が 0 でないビルドだけ）。T字は、枝の隣がカーブのときに分岐の絵になる。向かい合う T字の渡り線の形では、信号などが本線の隣の向きを塞いでいるときだけ分岐の絵になる（塞がれた向き `get_ribi_masked()` で決めるので、信号が無ければ通常の T字の絵）。
 - v63 以前は waytype で呼び分け、`track_wt` と `road_wt` のほかは選ばなかった（[記録](../records/2026-12-22_otrp-v63-road-switch-rules.md)）。
 - モノレール: `sim-WinGDI64-OTRPv64.exe`（`flat_512_left_v64.sve`）で `monorail_track` の T字を敷くと、読んだ T字のタイルはどれも分岐の絵 1・2 になった（`get_image_id()`。2026-12-04、AMI の跨座式、#535）。この exe がどのコミットから作られたかは確かめていない。
 
@@ -64,7 +65,7 @@ T字・十字の way に、通常の絵のほかに「分岐の向きを示す�
 | 北（右上）へ分岐／南（左下）へ分岐（NSW） | `image[nsw2]`（北–西）／`image[nsw1]`（南–西） |
 | 東（右下）へ分岐／西（左上）へ分岐（SEW） | `image[sew2]`（東–南）／`image[sew1]`（西–南） |
 | 十字（左右が直進）／十字（上下が直進）（十字） | `image[nsew2]`／`image[nsew1]`（2 系は画面の左の角から右の角への線が直進、1 系は上の角から下の角への線が直進。`way_writer.cc` のコメントの「北西–南東が直進」は 1 系） |
-| Y字分岐・三方分岐・複線渡り線 A／B（ex） | ex 画像（dat からは作れない。pak への継ぎ足しは 9.1。選ばれる形は 9.4） |
+| Y字分岐（T字の 3・4）・複線渡り線 A／B（十字の 3・4）（ex） | ex 画像（dat からは作れない。pak への継ぎ足しは 9.1。選ばれる形は 9.4） |
 
 T字のカーブの向きは、blender-poc の見本（`ingame/switch_auto.nut`）でゲームの自動選択を 8 通りとも確かめた（2026-11-14）。十字の 2 つは、blender-poc の絵をゲームのダイアログで見て確かめた（2026-11-14）。ずれていたらこの表と本体のラベル（`gui/ground_info.cc`）を直す。
 
@@ -83,10 +84,10 @@ T字のカーブの向きは、blender-poc の見本（`ingame/switch_auto.nut`�
 
 - 1 と 2 は左右反転ではなく、T字なら枝の曲がる側の違い。持ち分は通常の絵と同じ（[way-addon](way-addon.md) の 2 章）。
 - 線路の T字の 1・2 で、タイルの中に描くカーブの向きは 9.2 の表のとおり（枝が隣のタイルでどちらへ曲がるかで選ばれ、タイルの中はその手前側のカーブ）。
-- 線路の十字の 1・2 は自動では選ばれない（`select_switch_image` は T字 4 種だけを見る）。タイルの詳細で固定したときだけ出る
+- 線路の十字の 1・2 は、形からの自動選択（`select_switch_image`）では選ばれない。タイルの詳細で固定したときと、曲がる経路の予約（南東・北西なら `nsew2`、ほかは `nsew1`）で出る（`boden/wege/weg.cc`・`schiene.cc`、OTRP `v64_1_1`（`f20199816`）を読んだ、2026-12-22。予約で切り替わるのはゲームでは確かめていない）
 - 変えるのは走行面（まくらぎ・レール）と道床だけにし、側壁・基盤は通常の T字・十字と同じにする。道床は走行面と同じ経路（直線 + 斜め）の肩の幅だけに敷き、線路の無い向きの面と、経路どうしの間のすき間は埋めない（AMI #676、2026-12-15、ユーザーの決定「この方向で進める」。pak128 標準の分岐の絵は T字・十字の全面に道床が残る手本なので、AMI 独自の変更）。高架（`elev_body` のある物のうち、道床の層がある物）の分岐の絵 1・2 と ex 画像だけは、道床を消した所に出る基盤の上面が道床より明るく浮くので、その所に道床と同じ色の薄い平らな板（`sheetlib` の `FLAT_FILL_H`）を敷く（ユーザーの決定「床も合わせる」→ 案 B の見本を承認、2026-12-15。#676）。
   片側のカーブだけで全部を組むと、カーブの内側に丸い壁が立ち、隣のタイルとつながらない（blender-poc の側壁の版で確認、2026-11-14）
-- 道路の自動選択は、OTRP v64 以降は線路と同じ決まり（teamhimeh/simutrans#816）。十字は標準の十字の絵（多車線の十字もふさがらない）、T字は枝の隣がカーブのときに分岐 1・2。固定の道具では、T字に 1・2、十字に `nsew1`・`nsew2` を選べる。AMI の道路で確かめた（左側通行の `flat_512_left_v64.sve`、`sim-WinGDI64-OTRPv64.exe`、`ingame/road_sample.nut` の区画 H・I・L・M、2026-11-23、#46。右側通行は未確認）。v63 以前の道路の決まり（`select_switch_road_image`）は[記録](../records/2026-12-22_otrp-v63-road-switch-rules.md)。
+- 道路の自動選択は、OTRP v64 以降は線路と同じ決まり（teamhimeh/simutrans#816）。十字は標準の十字の絵（多車線の十字もふさがらない）、T字は枝の隣がカーブのときに分岐 1・2（ex 画像を持つ道路は、三方分岐の形の十字が ex になる。9.4）。固定の道具では、T字に 1・2、十字に `nsew1`・`nsew2` を選べる。AMI の道路で確かめた（左側通行の `flat_512_left_v64.sve`、`sim-WinGDI64-OTRPv64.exe`、`ingame/road_sample.nut` の区画 H・I・L・M、2026-11-23、#46。右側通行は未確認）。v63 以前の道路の決まり（`select_switch_road_image`）は[記録](../records/2026-12-22_otrp-v63-road-switch-rules.md)。
   - dat に switch の絵が無い道路: way の画像の並びは 16 枚になり（`makeobj dump`）、`has_switch_image` が偽になって、本体は分岐の絵を選ばず、固定の道具で 1・2 を選んでも通常の絵のまま（`way_x.get_image_id()` が同じ）。十字はどれも通常の十字、T字は通常の T字になる（AMI の道路で確かめた。`road_junction_sample.nut` の 4×2〜6×6 と、4 車線に 2 車線が T字でつながる `T4x2`・`T4x4`、`road_sample.nut` の区画 I・L。`OTRPv64_3.exe`、2026-11-20）。どの道路を分岐の絵なしにしたかは、各アドオンの README に書く
   - 道路の T字を固定するときの選択肢の名前（`feature/switch-image-override` の `gui/ground_info.cc` の `switch_choice_label`）は、選択 1（dat の「2」）が sew は東、nse は南、new は西、nsw は北で、選択 2（「1」）はその反対。線路の絵は名前の側の本線の端と枝をつなぐカーブ（9.2 の表）。名前の向きへ走ってきた車が枝へ曲がる跡として道路の絵を描くと、カーブは枝と名前の反対側の端をつなぎ、線路と向きが逆になる（AMI の道路の轍で描いて、ゲームで固定して確かめた。2026-11-19）。**この向きは 2026-11-23 に改めた**: OTRP v64 の自動選択（枝の隣がカーブの T字）で出る「1」の轍が、枝から入った車が来た向きへ折り返す 180 度ターンの向きになり、ユーザーが指摘した。道路の轍も線路と同じく、名前の側の本線の端と枝をつなぐ向きに描き直した（#46、[記録](../records/2026-11-23_ami-road-switch-ruts-direction.md)）
   - 道路の十字を固定するときの選択肢（`feature/switch-image-override` の `gui/ground_info.cc`）は、値 1「十字（左右が直進）」が `image[nsew2]`、値 2「十字（上下が直進）」が `image[nsew1]`。言葉は線路の絵（タイルの角を結ぶ直線。9.2 の表）に合わせたもので、道路の南北・東西の軸（画面ではどちらも斜め）とは対応しない
@@ -97,19 +98,16 @@ T字のカーブの向きは、blender-poc の見本（`ingame/switch_auto.nut`�
 
 ### 9.4 ex 画像が自動で選ばれる線路の形
 
-本体の条件は `boden/wege/weg.cc` の `select_switch_image` と `boden/grund.cc` の `is_use_track_wt_ex_image`（どちらも 9.1 の KUTA_v6 のコミットのまま、2026-11-14 に `git blame` で確かめた）。
-ex 画像を持つ way だけが対象。形は blender-poc の見本（`ingame/switch_ex_shapes.nut`）で敷いて確かめた（2026-11-14、絵は通常のまま）。
+本体の条件は `boden/wege/weg.cc` の `select_switch_image` と `boden/grund.cc` の `is_use_ex_image`（OTRP `v64_1_1`（`f20199816`）を読んだ、2026-12-22）。
+ex 画像を持つ way だけが対象で、waytype は問わない。形は blender-poc の見本（`ingame/switch_ex_shapes.nut`）で敷いて確かめた（2026-11-14、絵は通常のまま）。
 
 | 形 | 線路の引き方 | 使われる絵 |
 |---|---|---|
 | Y字分岐 | T字の両側の隣（例: `nse` なら北と南）が、そろって枝と反対の側へ曲がるカーブ。1 本が左右対称に 2 本へ開く。枝の隣は `nw`・`sw`・`nsw` 以外 | ex（その T字の向き、`nw` = false。`nse` なら 26 番） |
 | 三方分岐 | 十字の両側の隣（北と南、または東と西）が、そろって同じ側へ曲がるカーブ。1 本が 3 本へ開く | ex（1 本側の向きの T字の枠、`nw` = true。北と南が西へ曲がるなら `nse` の 31 番） |
-| 渡り線 | 十字の東隣が西–北のカーブで、向きの制限（信号など）で西だけになっている。北隣は北へ、西隣の南隣は南か西へつながる | 十字に ex（`sew`、`nw` = false）、西隣に switch 画像（`nw` = false） |
 
-- 十字の ex の枠（30・35 番）は、線路の自動選択では使われない。三方分岐も渡り線も T字の枠を使う。十字の枠を道路だけが使っていたのは v63 以前（[記録](../records/2026-12-22_otrp-v63-road-switch-rules.md)）。
-- 渡り線は東隣が西–北のときだけで、左右反対の形はコメントアウトされている。
-  西隣に switch 画像を付けるので、西隣は T字を想定していると読める（カーブだと絵の番号が範囲の外になる）。
-  `nse` の `nw` = false の絵は 9.2 の表では北–東のカーブで、渡る経路（南–東）と合わない。作者の意図は確かめられていない。
+- 十字の ex の枠（30・35 番）は、自動選択では使われない。三方分岐は T字の枠を使う。向かい合う T字の渡り線は ex でなく分岐の絵（16〜25 番）を使う（9.2 の「自動選択の版」）。
+- v63 以前には、十字に ex を出す渡り線の形があった（[記録](../records/2026-12-22_otrp-v63-rail-crossover-ex.md)）。
 - 列車の予約で switch 画像に切り替わる処理は、ex 画像のタイルでは働かない（`schiene_t::reserve` の `!get_is_ex_image()`）。
 - ダイアログの選択肢 3・4 の名前（`gui/ground_info.cc` の「Y-junction」「Double crossover」）は、`128na/simutrans` の改修（2026-11-14）で付けた仮のもの。線路の十字の 3・4 は自動では使われないので、名前は見直す余地がある。
 - 敷くときの癖: スクリプトの `build_way` で、カーブになったタイルから 3 本目を足すと、タイルの向きが崩れた（つながらない絵になる）。両側を先に 1 本で通してから枝を足すと正しく敷ける（`OTRPv64_3.exe`、2026-11-14）。
@@ -124,7 +122,7 @@ ex 画像を持つ way だけが対象。形は blender-poc の見本（`ingame/
   - 確かめ方: 高架の組と、同じ版の地上の組を、Y字分岐・三方分岐の根元の 4 向きで同じ場所へ飛んで撮り（温暖・降雪、等倍）、高架の画面を 32px（2 段）ずらして背景を引いた物の画素を比べた（`tools/blender/shift_diff.py`）。差は高架の床の側面の厚み、雪の模様の点、画面の端の別の物だけで、分岐のタイルの架線・壁・レールには無かった。way の ex の番号も地上と同じだった。
   - 地上の版の架線は way と同じ経路に張られている（#67、[記録](../records/2026-11-21_ami-rail-switch-ex.md)）ので、高架の架線も下の way と同じ経路に張られる。`OTRPv64_3.exe`、`flat_512.sve`、2026-11-21。[記録](../records/2026-11-21_ami-elev-catenary-ex.md)
   - 確かめていない: ラダー軌道・道路の高架、架線の無い壁を重ねた組（way-object の絵の選び方は way の種類によらないので、同じ結果になる見込み）
-- 公開版の OTRP は `v64_1_1`（2026-12-12 公開。2026-12-22 に `teamhimeh/simutrans` のリリースで確かめた）。2026-11-21 の公開版は `v63_4`（それまでは `v63_3`）で、次の比べはその時点のもの。`v63_3` は 9.1 の KUTA_v6 のコミットを含む。`v63_3` と、`128na/simutrans` の `feature/script-save`（`1cc2e78b9`）・`v63_4`（2026-11-21）の間で、選ぶ処理と読む処理のファイル（`boden/wege/weg.cc`・`boden/grund.cc`・`obj/wayobj.cc`・`obj/wayobj.h`・`descriptor/way_desc.h`・`descriptor/way_obj_desc.h`・`descriptor/reader/way_reader.cc`・`way_obj_reader.cc`）の差は、`v63_4` の `weg.cc` の情報表示の 1 行（車両のずれの表示）だけ（`git diff`、2026-11-21）。v63.3・v63.4 でも同じ絵が選ばれると読める（ゲームでは確かめていない）
+- 公開版の OTRP は `v64_1_1`（2026-12-12 公開。2026-12-22 に `teamhimeh/simutrans` のリリースで確かめた）。この章の本体の読みは、そのタグのコミット（`f20199816`）。
 
 - 道路の ex 画像（AMI の道路 4 種の通常・基盤・高架の版。#210。`sim-WinGDI64-OTRPv64.exe`・`flat_512_left_v64.sve`、2026-11-25、[記録](../records/2026-11-25_ami-road-switch-ex.md)）:
   - v64 の `select_switch_image`（`weg.cc`）は way の種類を問わず同じ決めなので、ex 画像を持つ道路も、線路と同じ形（9.4 の表。道路を T字・十字に敷く）で ex 画像が自動で選ばれる（v63 以前の道路の決まりは無い。[記録](../records/2026-12-22_otrp-v63-road-switch-rules.md)）。AMI の道路（4 種の通常の版と、基盤・高架の版の一部。確かめた組は [AMI の道路の作り](../../addons/ami/docs/objects/road.md) の「道路の ex 画像」）で、Y字分岐・三方分岐の根元 4 向きずつが、温暖・降雪とも固定の道具（`tool_set_switch_image` の `wt_road`、値 4 = 26〜30、値 3 = 31〜35）の T字の枠の絵と同じになった（`ingame/ex_sample.nut`）。

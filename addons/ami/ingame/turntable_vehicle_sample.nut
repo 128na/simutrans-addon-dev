@@ -42,7 +42,7 @@ function run(tag, depot_desc, wt, veh, dx, dy, qx, qy, bx, by) {
   if (list.len() == 0) { report += tag + " convoy=[none]\n"; return; }
   local cnv = list[list.len() - 1];
   if (!cnv.change_schedule(pl, schedule_x(wt, [schedule_entry_x(c(qx, qy), 0, 0), schedule_entry_x(c(bx, by), 0, 0)]))) report += tag + " schedule=[failed]\n";
-  if (!depot.start_convoy(pl, cnv)) report += tag + " start=[failed]\n";
+  if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) report += tag + " start=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
 }
 function info(tag, x, y) {
   local t = square_x(OX + x, OY + y).get_ground_tile();
