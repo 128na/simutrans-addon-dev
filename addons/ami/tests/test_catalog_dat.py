@@ -313,12 +313,27 @@ class DatTest(unittest.TestCase):
                     f"diagonal[{d}]" for d in ("sw", "nw", "ne", "se")} | {f"{k}[{d}]" for k in ("imageup", "imageup2") for d in (12, 9, 3, 6)}
                 for season in ("[0]", "[1]"):  # 夏と雪
                     self.assertEqual({k[:-3] for k in self.dats[name] if k.endswith(season)}, want, season)
-                # カーブは専用のセル（夏は 2 行目、雪は 6 行目の 5〜8 列目）。中点を通る斜めのセルに入れ替わると、曲がった所が切れる
+                # カーブは専用のセル（夏は 2 行目、雪は 6 行目の 5〜8 列目）。中身は斜めのセルの写し（test_expressway_lane_curve_cells）
                 for season, row in (("[0]", 2), ("[1]", 6)):
                     cells = [self.dats[name][f"image[{d}]{season}"].split(",")[0].split(".", 1)[1] for d in ("sw", "nw", "ne", "se")]
                     self.assertEqual(cells, [f"{row}.{c}" for c in range(5, 9)], season)
                 self.assertNotIn(name, [d["name"][:-len(ami_dat.DONOR_SUFFIX)] for d in self.donors])
         self.assertNotIn(base + "_lane_front_base_single", self.dats)
+
+    def test_expressway_lane_curve_cells(self):
+        # カーブのセル（2・6 行目の 5〜8 列目）は、斜めのセル（同じ行の 0〜3 列目）と同じ絵（#1088）。別の形に戻ると、縦の斜めと食い違う
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow が無い")
+        for name in catalog.LANE_ROADS:
+            sheet = Image.open(os.path.join(os.path.dirname(__file__), "..", "src", name + ".png")).convert("RGBA")
+            size = sheet.width // 10  # この版のシートは 10 列（分岐の絵が無い）
+            cell = lambda row, col: sheet.crop((col * size, row * size, (col + 1) * size, (row + 1) * size)).tobytes()
+            for row in (2, 6):
+                for col in range(4):
+                    with self.subTest(name=name, row=row, col=col):
+                        self.assertEqual(cell(row, col), cell(row, col + 5))
 
     def test_old_values_equal_new(self):
         for t in catalog.OLD_TRACKS:

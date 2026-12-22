@@ -108,12 +108,9 @@ def lay_code(c, mode, ox, oy):
             s.append(f'chk("line", command_x.build_way(pl, {p(a)}, {p(b)}, way_desc_x("{way(r)}"), true));')
     for t, _ in c["check"]:
         s.append(f'{{ local q = {p(t)}; local w = tile_x(q.x, q.y, q.z).find_object(mo_way); ways += (w == null ? "none" : w.get_desc().get_name()) + ","; }}')
-    s.append("""local dd = null, sd = null, car = null;
+    s.append("""local dd = null, sd = null;
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_waytype() == wt_road) { dd = d; break; }
-foreach (d in building_desc_x.get_available_stations(building_desc_x.station, wt_road, good_desc_x.passenger)) { sd = d; break; }
-foreach (v in vehicle_desc_x.get_available_vehicles(wt_road))
-if (v.get_power() > 0 && !v.needs_electrification() && v.can_be_first() && v.can_be_last() && v.get_freight().get_name() == "Passagiere" && v.get_topspeed() >= 50
-&& (car == null || v.get_topspeed() < car.get_topspeed())) car = v;""")
+foreach (d in building_desc_x.get_available_stations(building_desc_x.station, wt_road, good_desc_x.passenger)) { sd = d; break; }""")
     s.append(f'local dp = {p(c["depot"])}; chk("depot", command_x.build_depot(pl, dp, dd));')
     s += [f'chk("stop", command_x.build_station(pl, {p(t)}, sd));' for t in c["stops"]]
     s.append('return "err=" + err + ";way=" + ways + ";";')
