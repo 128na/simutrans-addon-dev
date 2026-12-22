@@ -382,57 +382,62 @@ for _t in catalog.OLD_TRACKS:
 NEAR_WIDEN = 0.16      # 手前の肩と裾を外へ出す量（直線の画面の縦で約 1px）
 NEAR_LIT_GAIN = 1.32   # 日陰の側ののり面の、夏の色の倍率（砕石・狭軌の土）
 NEAR_LIT_GAIN_CONC = 1.65  # 同じくコンクリの道床。のり面の色がもともと暗い（CONC_SLOPE_DARK）ので、奥ののり面と同じ明るさになる所まで上げる
-_NEAR_LITS = {"near_lit": 1.0, "near_lit_half": 0.5}  # のり面に重ねる明るい部品 → 明るくする強さ
+# 手前ののり面に重ねる部品 → 明るくする強さ。near_sun（日の当たる東西の手前と、縦向きの斜めの左）は明るくせず、まだらだけを替える
+_NEAR_LITS = {"near_lit": 1.0, "near_lit_half": 0.5, "near_sun": 0.0}
+NEAR_SUN_GRAIN = 14.0  # near_sun の砕石のまだらの細かさ。BALLAST_GRAIN のままだと、東西の手前に暗い縦の筋がタイルごとに同じ列へ出た
+_NEAR_DIAG_HALF = 0.5  # 狭軌・複線の、縦向きの斜めを広げる量の倍率（_near_sides の diag）
 # 分岐の絵でも走行面の経路で作られるように bed_fills に入れる（conc_slope と同じ理由。板は道床の下に隠す）
 _NEAR_FILLS = {_n: (0.1, 0.0002, 0.0006) for _n in _NEAR_LITS}
 
 
-def _near_sides(path):
+def _near_sides(path, diag=1.0):
     """経路の左右の道床の (断面の u の符号, 広げる量, 明るくする強さ)。側の向き（外向きの法線）だけで決めるので、経路の向きを逆にしても同じ。
-    広げる量: 直線と画面で横向きの斜めは手前だけ、縦向きの斜めは左右の奥行きが同じなので半分ずつ。
+    広げる量: 直線と画面で横向きの斜めは手前だけ、縦向きの斜めは左右とも NEAR_WIDEN の diag 倍。
+    1 で画面の 1px（斜めの横幅の倍率も掛かる）になり、直線の手前と揃って下の角の出っ張りが 1px で済む。0.5 では届かず 2px 出た。
+    1 にすると上の角は出るので、上の角が前の絵より出てしまう狭軌・複線は 0.5（_NEAR_DIAG_HALF）。
     明るくする強さ: 南北の手前（東）と縦向きの斜めの右は 1、横向きの斜めの手前は 0.5、東西は手前に日が当たるので 0"""
     dx, dy = path[-1].x - path[0].x, path[-1].y - path[0].y
     length = math.hypot(dx, dy)
     out = []
     for side in (1, -1):
         nx, ny = side * dy / length, -side * dx / length
-        widen = NEAR_WIDEN * min(1.0, max(0.0, (1 + nx - ny) / 2))
+        widen = NEAR_WIDEN * min(1.0, max(0.0, 1 + nx - ny) * diag)
         lit = min(1.0, nx * nx + max(0.0, nx * ny)) if nx > 1e-3 else 0.0
         out.append((side, widen, lit))
     return out
 
 
-def _near_bed_shape(top, bottom, beyond):
+def _near_bed_shape(top, bottom, beyond, diag):
     """手前を広げた道床。top・bottom は上面・底の半幅（同じ値なら、のり面の無い長方形）"""
     def shape(path, k):
-        (_, right, _), (_, left, _) = _near_sides(path)
+        (_, right, _), (_, left, _) = _near_sides(path, diag)
         return R.bed_to_edge([(-bottom - left, 0.0), (bottom + right, 0.0), (top + right, EMBED_TOP - 0.001), (-top - left, EMBED_TOP - 0.001)],
                              beyond)(path, k)
     return shape
 
 
-def _near_slope_shape(top, bottom, beyond, lit=None):
-    """手前を広げた道床の、左右ののり面の三角。lit を渡すと、明るくする強さがその値の側だけを、下の面をわずかに覆う大きさで作る"""
+def _near_slope_shape(top, bottom, beyond, diag, lit=None):
+    """手前を広げた道床の、左右ののり面の三角。lit を渡すと、広げた側のうち明るくする強さがその値の側だけを、下の面をわずかに覆う大きさで作る"""
     def shape(path, k):
-        over_u, over_z = (0.0, -0.001) if lit is None else (0.004, 0.001)
+        over_u, over_z = (0.0, -0.001) if lit is None else (0.004 if lit else 0.0, 0.001)  # near_sun は裾を出さない（坂で縁に点が並ぶ）
         geos = [R.bed_to_edge([(s * (top + w), 0.0), (s * (bottom + w + over_u), 0.0), (s * (top + w), EMBED_TOP + over_z)][::s], beyond)(path, k)
-                for s, w, side_lit in _near_sides(path) if lit is None or abs(side_lit - lit) < 0.2]
+                for s, w, side_lit in _near_sides(path, diag) if lit is None or (w > 0 and abs(side_lit - lit) < 0.2)]
         return R.merge(geos) if geos else None
     return shape
 
 
-def _near_beds(top=BALLAST_SHOULDER, bottom=_BALLAST_BOTTOM, conc=False, beyond=0.5):
-    """手前を広げた道床の部品（名前 → 部品）。conc はコンクリの道床（上面の長方形と、のり面の部品 conc_slope に分かれる）"""
-    beds = {"ballast": dataclasses.replace(_old["ballast"], shape=_near_bed_shape(top, top if conc else bottom, beyond))}
+def _near_beds(top=BALLAST_SHOULDER, bottom=_BALLAST_BOTTOM, conc=False, beyond=0.5, diag=1.0):
+    """手前を広げた道床の部品（名前 → 部品）。diag は _near_sides。conc はコンクリの道床（上面の長方形と、のり面の部品 conc_slope に分かれる）"""
+    beds = {"ballast": dataclasses.replace(_old["ballast"], shape=_near_bed_shape(top, top if conc else bottom, beyond, diag))}
     if conc:
-        beds["conc_slope"] = dataclasses.replace(_CONC_SLOPE_PART, shape=_near_slope_shape(top, bottom, beyond))
-    beds.update({n: R.Part(n, "bed", "bed", _old["ballast"].material, _near_slope_shape(top, bottom, beyond, lit)) for n, lit in _NEAR_LITS.items()})
+        beds["conc_slope"] = dataclasses.replace(_CONC_SLOPE_PART, shape=_near_slope_shape(top, bottom, beyond, diag))
+    beds.update({n: R.Part(n, "bed", "bed", _old["ballast"].material, _near_slope_shape(top, bottom, beyond, diag, lit)) for n, lit in _NEAR_LITS.items()})
     return beds
 
 
-def _with_near_bed(setting, name, slope_rgb, grain, gain, beds):
-    """描き分け setting の道床を beds（_near_beds）にする。slope_rgb・grain・gain は、のり面の色・まだらの細かさ・明るくする倍率。name は材質の名前に使う"""
-    lit_skin = {n: R.track_noise(f"ami_{n}_{name}", *_scaled(slope_rgb, 1 + (gain - 1) * lit), grain) for n, lit in _NEAR_LITS.items()}
+def _with_near_bed(setting, name, slope_rgb, grain, gain, sun_grain, beds):
+    """描き分け setting の道床を beds（_near_beds）にする。slope_rgb・grain・gain・sun_grain は、のり面の色・まだらの細かさ・明るくする倍率・near_sun のまだらの細かさ。name は材質の名前に使う"""
+    lit_skin = {n: R.track_noise(f"ami_{n}_{name}", *_scaled(slope_rgb, 1 + (gain - 1) * lit), grain if lit else sun_grain) for n, lit in _NEAR_LITS.items()}
     return dict(setting, replace=dict(setting["replace"], **{n: p for n, p in beds.items() if n not in _NEAR_LITS}),
                 parts=setting["parts"] + tuple(beds[n] for n in _NEAR_LITS), skin=dict(setting["skin"], **lit_skin),
                 snow_skin=dict(setting["snow_skin"], **{n: _snow_bed for n in _NEAR_LITS}),
@@ -440,10 +445,10 @@ def _with_near_bed(setting, name, slope_rgb, grain, gain, beds):
 
 
 _STONE_RGB = (_stone(BALLAST_STONE_LO), _stone(BALLAST_STONE_HI))
-# のり面の (材質の名前, 色, まだらの細かさ, 明るくする倍率)
-_NEAR_STONE = ("stone", _STONE_RGB, BALLAST_GRAIN, NEAR_LIT_GAIN)
-_NEAR_DIRECT = ("direct", _scaled(CONC_DIRECT_BED_RGB, CONC_SLOPE_DARK), CONC_BED_GRAIN, NEAR_LIT_GAIN_CONC)
-_NEAR_CONC = ("conc", _scaled(CONC_BED_RGB, CONC_SLOPE_DARK), CONC_BED_GRAIN, NEAR_LIT_GAIN_CONC)
+# のり面の (材質の名前, 色, まだらの細かさ, 明るくする倍率, near_sun のまだらの細かさ)
+_NEAR_STONE = ("stone", _STONE_RGB, BALLAST_GRAIN, NEAR_LIT_GAIN, NEAR_SUN_GRAIN)
+_NEAR_DIRECT = ("direct", _scaled(CONC_DIRECT_BED_RGB, CONC_SLOPE_DARK), CONC_BED_GRAIN, NEAR_LIT_GAIN_CONC, CONC_BED_GRAIN)
+_NEAR_CONC = ("conc", _scaled(CONC_BED_RGB, CONC_SLOPE_DARK), CONC_BED_GRAIN, NEAR_LIT_GAIN_CONC, CONC_BED_GRAIN)
 _NEAR_SLOPES = {catalog.RAIL_BALLAST: _NEAR_STONE, catalog.RAIL_WOOD: _NEAR_STONE, catalog.RAIL_CONCRETE: _NEAR_DIRECT, catalog.RAIL_LADDER: _NEAR_CONC}
 for _t, _slope in _NEAR_SLOPES.items():
     TRACK_SETTINGS[_t.key] = _with_near_bed(TRACK_SETTINGS[_t.key], *_slope, _near_beds(conc=_slope is not _NEAR_STONE))
@@ -484,7 +489,7 @@ def _narrow_rail_shape(side):
     return shape
 
 
-_NARROW_BEDS = _near_beds(BALLAST_SHOULDER * NARROW_BED_K, _BALLAST_BOTTOM * NARROW_BED_K)  # 手前を広げる量は在来線と同じ 1px（#1141）
+_NARROW_BEDS = _near_beds(BALLAST_SHOULDER * NARROW_BED_K, _BALLAST_BOTTOM * NARROW_BED_K, diag=_NEAR_DIAG_HALF)  # 手前を広げる量は在来線と同じ 1px（#1141）
 # 在来線で描く部品（差し替えを当てた後）から、gauge の部品を縮めた差し替え表を作る
 _NARROW_REPLACE = {p.name: _narrow_k(p, NARROW_GAUGE_K)
                    for p in R.track_sheet_parts({"replace": _BALLAST_REPLACE, "parts": _BALLAST_PARTS}) if p.width == "gauge"}
@@ -505,7 +510,7 @@ _NARROW_WOOD_SKIN = {"ballast": _NARROW_EARTH, "ballast_fill": _NARROW_EARTH,
 _NARROW_WOOD_SNOW = dict(_BALLAST_SNOW_SKIN, sleeper=R.track_noise("ami_narrow_sleeper_snow", (0.60, 0.585, 0.575), (0.74, 0.73, 0.725), 5.0))
 NARROW_SETTINGS = {catalog.NARROW_WOOD: {"label": "30", "skin": _NARROW_WOOD_SKIN, "snow_skin": _NARROW_WOOD_SNOW},
                    catalog.NARROW_BALLAST: {"label": "60", "skin": _BALLAST_SKIN}}  # 60 は在来線の砕石・PC まくらぎ
-_NARROW_SLOPES = {catalog.NARROW_WOOD: ("earth", NARROW_EARTH_RGB, NARROW_EARTH_GRAIN, NEAR_LIT_GAIN), catalog.NARROW_BALLAST: _NEAR_STONE}
+_NARROW_SLOPES = {catalog.NARROW_WOOD: ("earth", NARROW_EARTH_RGB, NARROW_EARTH_GRAIN, NEAR_LIT_GAIN, NARROW_EARTH_GRAIN), catalog.NARROW_BALLAST: _NEAR_STONE}
 for _n, _s in NARROW_SETTINGS.items():
     # 分岐の追加画像（ex_switches）は描かない: 本体は waytype を問わず ex 画像を選ぶが、AMI が ex 画像を作るのは track・tram・road の way だけ（ami_dat.py の EX_WAYS）
     R.TRACK_PROFILES[_p(_n)] = dict({"sheet": _n, "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True,
@@ -541,7 +546,7 @@ def _double_part(part):
 _DOUBLE_REPLACE = {p.name: _double_part(p) for p in R.track_sheet_parts({"replace": _BALLAST_REPLACE, "parts": _BALLAST_PARTS})}
 # 道床は 2 本の線路に 1 つ（線路の寄せの分だけ広い）。手前を広げるのも、明るくするのも外側の肩だけ（#1141）
 _DOUBLE_REPLACE.update({_n: dataclasses.replace(_part, shape=lambda path, k, shape=_part.shape: shape(_double_path(path, 0), k))
-                        for _n, _part in _near_beds(BALLAST_SHOULDER + _DOUBLE_D, _BALLAST_BOTTOM + _DOUBLE_D).items()})
+                        for _n, _part in _near_beds(BALLAST_SHOULDER + _DOUBLE_D, _BALLAST_BOTTOM + _DOUBLE_D, diag=_NEAR_DIAG_HALF).items()})
 R.TRACK_PROFILES[_p(catalog.RAIL_DOUBLE)] = dict(
     R.TRACK_PROFILES[catalog.RAIL_BALLAST.key], sheet=catalog.RAIL_DOUBLE, replace=_DOUBLE_REPLACE, switches=False, ex_switches=False,
     # T字・十字の道床の埋めは、広げた道床の肩まで

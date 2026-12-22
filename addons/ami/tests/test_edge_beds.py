@@ -75,12 +75,19 @@ class NearBedTest(unittest.TestCase):
     def test_sides_by_direction(self):
         w = self.render.NEAR_WIDEN
         # (経路の向き, 左右の (広げる量, 明るくする強さ) を大きい順にした物): 南北 / 東西 / 画面で横向きの斜め / 縦向きの斜め
-        cases = (((0, 1), [(w, 1.0), (0.0, 0.0)]), ((1, 0), [(w, 0.0), (0.0, 0.0)]))
+        cases = (((0, 1), [(w, 1.0), (0.0, 0.0)]), ((1, 0), [(w, 0.0), (0.0, 0.0)]),
+                 ((1, 1), [(w, 0.5), (0.0, 0.0)]), ((1, -1), [(w, 1.0), (w, 0.0)]))
         for (dx, dy), expected in cases:
             with self.subTest(direction=(dx, dy)):
                 for got, want in zip(sorted(self.sides(dx, dy).values(), reverse=True), expected):
                     self.assertAlmostEqual(got[0], want[0])
                     self.assertAlmostEqual(got[1], want[1])
+        # 狭軌・複線は、縦向きの斜めだけを半分にする（直線と横向きの斜めは変わらない）
+        half = self.render._NEAR_DIAG_HALF
+        for (dx, dy), factor in (((0, 1), 1.0), ((1, 0), 1.0), ((1, 1), 1.0), ((1, -1), half)):
+            with self.subTest(half=(dx, dy)):
+                start, end = mock.Mock(x=0.0, y=0.0), mock.Mock(x=float(dx), y=float(dy))
+                self.assertAlmostEqual(max(s[1] for s in self.render._near_sides([start, end], half)), w * factor)
         for dx, dy in ((0, 1), (1, 0), (1, 1), (1, -1)):
             with self.subTest(reversed=(dx, dy)):
                 # 経路の向きを逆にすると side の符号が入れ替わり、同じ側の値は変わらない
