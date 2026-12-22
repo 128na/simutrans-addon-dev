@@ -207,7 +207,7 @@ function lay(ox, oy) {
     local cnv = list[list.len() - 1];
     if (car != null) depot.append_vehicle(pl, cnv, car);
     if (!cnv.change_schedule(pl, schedule_x(wt_rail, [schedule_entry_x(c(x, 6), 100, 0), schedule_entry_x(c(x, 9), 0, 0)]))) s += "T schedule=[failed]\n";
-    if (!depot.start_convoy(pl, cnv)) s += "T start=[failed]\n";
+    if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) s += "T start=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   }
   // DCH の列車（B の線路。ホームの (35,15) で満載まで待つ）
   {
@@ -219,7 +219,7 @@ function lay(ox, oy) {
     local cnv = list[list.len() - 1];
     if (car != null) depot.append_vehicle(pl, cnv, car);
     if (!cnv.change_schedule(pl, schedule_x(wt_rail, [schedule_entry_x(c(hb2[4][0], hb2[4][1]), 100, 0), schedule_entry_x(c(hb2[10][0], hb2[10][1]), 0, 0)]))) s += "DCH schedule=[failed]\n";
-    if (!depot.start_convoy(pl, cnv)) s += "DCH start=[failed]\n";
+    if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) s += "DCH start=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   }
   return s;
 }

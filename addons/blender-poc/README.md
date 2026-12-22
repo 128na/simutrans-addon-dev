@@ -39,7 +39,7 @@ iss（Illustrator で作ったインフラアドオン）の作り方を Blender
 | `tools/blender/hcat.py` | ゲームの画面を横に並べて 1 枚にする |
 | `ingame/full.nut`・`ingame/full_check.sh` | 全方位の表示確認。way の絵 28 種類を周りとつながった形で出す最小のレイアウトを敷き、way ごとに 5 か所を撮って並べる |
 | `ingame/switch_all.nut` | 分岐の絵（OTRP の switch 画像）を線路の 11 アドオンで全部見る見本。空の平らなマップ（`flat2.sve`）に way ごとに 1 行、標準・選択 1・選択 2 に固定した T字と十字、自動選択の 8 通りを名札つきで敷く。流す起動スクリプトは消した（#243。`switch_check.sh` は `flat2` と GAME_DIR の直接起動が前提で使えなくなった）ので、今は流す手段が無い |
-| `ingame/switch_ex_shapes.nut` | ex 画像（Y字分岐・三方・渡り線）を本体が自動で選ぶ線路の形を、`flat2.sve` の y=130 から下に敷く。既定は `bpoc_track`（絵は通常のまま）。先頭の `WAY` を `bpoc_track_ex_proto`、`OX` を 100 にすると、試作の way で敷いて分岐の絵を固定する |
+| `ingame/switch_ex_shapes.nut` | ex 画像（Y字分岐・三方。v63 以前は渡り線も）を本体が自動で選ぶ線路の形を、`flat2.sve` の y=130 から下に敷く。既定は `bpoc_track`（絵は通常のまま）。先頭の `WAY` を `bpoc_track_ex_proto`、`OX` を 100 にすると、試作の way で敷いて分岐の絵を固定する |
 | `ingame/close_diag.nut` | 近い斜め（1 タイルずらして並べた斜め 2 本）の見本。`flat2.sve` の x=105 から右に、線路の全版（壁なし 3 種・側壁・高架の 2 本と 3 本）と道路・高速道路の南東・北東の組を名札つきで敷く |
 | `tools/blender/render_parallel.py` | シートを Blender の別々のプロセスで同時に描く（`--jobs` 既定は `sheet_settings.JOBS` = 16。マシン全体では、作業者どうしで共有する描画の枠 `SHEET_SLOTS` も上限になる）。ふつうの Python で動かす |
 | `ingame/switch_auto.nut` | 自動選択の 8 通りだけを `bpoc_track` で敷く（`flat.sve` の y=120） |
@@ -943,7 +943,7 @@ ex 画像は今の makeobj では書けない（[リファレンス](../../docs/
   - 渡り線の十字は通常の絵（直線 2 本 + 4 方向のカーブ）だと三方分岐と見分けがつかなかったので、試作 2 の別アドオン `bpoc_track_ex_proto2`（`src/track_ex_proto2.dat`・`.png`、`dist/bpoc_ex_proto2.pak`）で、十字の 1・2 を直線 2 本だけの交差にした。
     T字は通常のまま。`switch_ex_shapes.nut` を `WAY` = `bpoc_track_ex_proto2`・`OX` = 100・`OY` = 60 で敷くと、十字と西隣の T字を固定する。
     カーブの無い交差になり、外側の線から真ん中の線を横切って反対側の線へ移る経路が見分けられるようになった（`docs/trial_ex_proto2_crossover.png`）
-- 残り: 南北へ 1 本の三方分岐は枠が足りず作っていない。渡り線の西隣に付く絵の向き（リファレンス 9.4）。本当に入れるには makeobj のキーを足す
+- 残り: 南北へ 1 本の三方分岐は枠が足りず作っていない。渡り線の西隣に付く絵の向き（[v63 の記録](../../docs/records/2026-12-22_otrp-v63-rail-crossover-ex.md)。v64 は渡り線に ex を出さない）。本当に入れるには makeobj のキーを足す
 
 ### 近い斜め（2026-11-14）
 

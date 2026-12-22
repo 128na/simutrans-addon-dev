@@ -687,10 +687,10 @@ def _src_names(ext):
 
 # render.py の描く対象（SHEETS のキー）でない絵: 壁の単独の名前（基盤の版を描くと一緒に書かれる）
 SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v in VARIANTS)
-# 256 で描く対象 = pak128 の絵のある物 − 壁の単独の名前 − 組まない物。render.py が対象を渡されないときに描く物で、pak256 の build_ami256.py も読む。
+# 256 で描く対象 = pak128 の絵のある物 − 壁の単独の名前 − 組まない物。render.py が対象を渡されないときに描く物。
 # 並びは名前順。render.py は、これが自分の SHEETS のキーであることを描く前に確かめる
 SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
-# 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す。pak256 の build_ami256.py が 2 回目に描く物として読む
+# 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
                           + (CANAL_CROSSING_RAIL_SHEET,)
                           + tuple(narrow_crossing_sheet(_r) for _r in ROADS) + (NARROW_CROSSING_RAIL_SHEET,))

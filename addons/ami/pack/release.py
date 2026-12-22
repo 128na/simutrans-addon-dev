@@ -22,8 +22,8 @@ pak の名前が dist/ に無いとき、--paks に ami（全部入り）と種�
 展開した中身を ingame/beta_check.sh の PAKS に渡すと、配る形のままゲームで確かめられる（--extract で work/release/ami-<版>/ にも展開する）。
 
 環境変数 SHEET_PAK_SIZE=256 を付けると、dist256/（build.py が作る 256 の pak）から、pak だけを入れた zip（work/release/ami-256-<版>.zip）を作る（#266）。
-pak は zip の直下に置く（pak256 の fetch_ami.py は zip の中の .pak を全部取る）。readme・許諾・一覧・訳・サムネイルは入れない
-（許諾は pak256 が addons/ami/release/license.txt の写しを持つ）。--readme・--no-thumbnail は無視する。pak128 の zip とは名前が違うので混ざらない。
+pak は zip の直下に置く。readme・許諾・一覧・訳・サムネイルは入れない。
+--readme・--no-thumbnail は無視する。pak128 の zip とは名前が違うので混ざらない。
 
 readme の元に固定の版名（v1.0・ami-v1.0.zip・beta.3・alpha.1 など）が書いてあると止まる（#345）。版ごとの変更は Release の説明に書き、
 readme には {version} だけを書く（#341）。python -X utf8 pack/release.py --check で release/readme*.txt を全部確かめる（check.sh。--self-test は検出の確かめ）。

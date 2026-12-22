@@ -209,7 +209,7 @@ function run(tag, kind, y0) {
   for (local k = 1; k < set.len(); k++) { ok = d.append_vehicle(pl, cnv, set[k]); if (ok != true) r(tag + " append", ok); }
   if (!cnv.change_schedule(pl, schedule_x(wt_maglev, [schedule_entry_x(c(12, y0 + 8), 0, 0), schedule_entry_x(c(3, y0 + 8), 0, 0)]))) r(tag + " schedule", "failed");
   local started = d.start_convoy(pl, cnv);
-  if (started != true) r(tag + " start", started);
+  if (started != true || cnv.is_in_depot()) r(tag + " start", started != true ? started : "in depot");  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   foreach (e in set) info += "[v] " + tag + " " + e.get_name() + "\n";
 }
 run("G", "elec", 0);
