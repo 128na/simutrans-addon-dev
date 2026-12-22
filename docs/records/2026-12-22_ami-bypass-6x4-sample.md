@@ -112,3 +112,53 @@ PORT=47301 bash -o igncr ingame/game.sh STOP
 ## 結果どうしたか
 
 見本の段で止めた。本番の部品・シート・dat・`render.py`・`script_tools/` は変えていない。試作の描き方（`addons/ami/blender/refine/bypass6_proto.py`）と見本の敷き方（`addons/ami/ingame/left_turn_diag6_p1090.nut`）をブランチ `issue-1090-bypass-6x4` に置いた。本作りは #1090 の「やること」の 2・3 のとおり、ユーザーが選ぶ画面で決めた後に行う。
+
+## 本番に入れた（追記）
+
+2026-12-22。ユーザーが見本を見て「見本の形で作る」（`mouth6` = 口を 2 本足す、`arrow` = 直進だけ）、「6x6 にも広げる」と決めたので、絵・見本・文書を本番に入れた。スクリプト（`ami_place_auto`）は残っている（下）。
+
+### したこと
+
+- 部品: `ami_mark_junction6_in_bp`（分・6）・`ami_mark_junction6_out_bp`（合・6）。`_arm4_mouth` に外の列のタイルの中心を渡す形にし、4 車線と 6 車線で同じ描き方を使う（`tools/blender/sheetlib/marking.py`・`marking_kinds.py`）。`render.py` は `marking_kinds` の表から対象を作るので、直していない。128 は PNG・dat・`icon_cells.txt`、256 は dat だけ（PNG は描いていない）。
+- 試作のコード（`blender/refine/bypass6_proto.py`・`ingame/left_turn_diag6_p1090.nut`）は消した。再現はこのコミット 98194ff8 から。
+- 見本: `ingame/left_turn_diag6_sample.nut`（区画 H1・H2・V1・V2・M・W1・W2）。上の見積もりでは `left_turn_diag_sample.nut` に足すと書いたが、`script_tools/verify_auto_bp.py`・`verify_auto_combos.py` がその全文を読み、原点と区画を置き換えて何度も敷くので、別の nut にした。
+- 追従先: 訳（日・英）、`check_icon_cards.txt`、`catalog.py` の `REUSE`・`EXTENT`、`sample_spots.sh`、README、`marking.md`、配る readme（手で敷く手順、6x6 は 2 マス手前の形を勧める）。
+
+### 確かめた数
+
+- 試作のシート（98194ff8 のコードで描き直した物）と本番のシートは、2 枚とも、アイコンとカーソルの 2 セルのほかの 78 セルが画素まで同じ（夏・雪、RGBA）。2 セルの違いは、`icons.py` が書く札の有無。
+- 128 の全 368 対象を描き直し、`icons.py`（全部）まで流した。HEAD（98194ff8）が追跡する `src/` の PNG 374・dat 403 は全部バイト単位で同じ。所要は 1010 秒 + 601 秒 + アイコン 51 秒（枠 16。長い対象は `ami_maglev_tube_cover` 229 秒、`ami_monorail_suspended_front` 218 秒）。
+- `check_cells`・`check_icons`・`check_icon_cards`・`check_texts`・`check_snow_edge`・`check_curve_join`・`check_beta`・`catalog.py --coverage`・`--self-test`・unittest・ruff は通った。`sheet_audit.py` が新しい口に出した候補（直線のすき間 1px、`image[ns]`）は、4 車線の口と同じ物（置かない形に使う共通の図のセル）。
+- 見本の nut は温暖・降雪とも `ok`。
+
+### 車の走り
+
+`addon_check` の写し（OTRP v64、`flat_1024_left_3.sve`、左側通行）に、角を 1 つだけにした十字を敷き、腕の先に車庫と停留所を置いて、1 台（`Pegaso_6038_Urban`）ずつ往復させ、`get_pos()` を読み続けた（#903 と同じ確かめ）。標識は斜めのタイル（k=2 は 3 タイルの真ん中）。
+
+| 十字・角 | k | 6 車線の側 | 標識なし（左折・右折） | 正しい向きまでに置いた回数 | 正しい向きの標識（左折・右折） |
+|---|---|---|---|---|---|
+| 6x4（東西が 6 車線）南西 | 1 | 出る側 | バイパス・バイパス（逆走） | 2 | バイパス・交差点 |
+| 同じ | 2 | 出る側 | バイパス・バイパス（逆走） | 1 | バイパス・交差点 |
+| 6x4（東西が 6 車線）北西 | 1 | 入る側 | バイパス・バイパス（逆走） | 2 | バイパス・交差点 |
+| 同じ | 2 | 入る側 | バイパス・バイパス（逆走） | 2 | バイパス・交差点 |
+| 6x6 南西 | 1 | 両方 | バイパス・バイパス（逆走） | 2 | バイパス・交差点 |
+| 同じ | 2 | 両方 | バイパス・バイパス（逆走） | 1 | バイパス・交差点 |
+
+- 正しい向きは温暖側で 2 往復ずつ、降雪側でも 1 往復以上、同じ経路だった。標識なしは 1 往復。
+- 2 回置いた 4 通りは、1 回目の向きだと左折が交差点、右折がバイパスを逆走した。「逆ならもう一度置く」（配る readme の説明）で直る。
+- 左折のバスは、外の白線に少しかかって走る（下の `final_cars.png`）。斜めのマスは 4 車線どうしと同じ物。
+
+### 絵と意見
+
+- [`final_6x4.png`](2026-12-22_ami-bypass-6x4-sample/final_6x4.png)・[`final_6x6.png`](2026-12-22_ami-bypass-6x4-sample/final_6x6.png)（見本の夏・雪、等倍）、[`final_cars.png`](2026-12-22_ami-bypass-6x4-sample/final_cars.png)（左折のバスがバイパスを通る所と標識）
+- Opus のサブエージェント 1 つに見本の 14 枚を見せた（夏・雪の全部の角を 4〜5 倍に拡大）: 新しい口に直すべき所は無く、本番に入れてよい。気になる点は降雪の 2 つ（路肩の灰色のぼかしが口の始まりで段になって終わる、弧の白線と雪のあいだに 1〜2px の黒い線）で、どちらも 4 車線の口と同じ。
+- 採否: この 2 つは直さない（今回は 4 車線の口と同じ画素にするのが目的で、直すなら 4 車線の口と一緒に直す。黒い線は `marking.md` に書いてある既知の点）。
+
+### 確かめていないこと
+
+- 北東・南東の角、6 車線が南北の 6x4、右側通行、4 つの角の全部にバイパスがある十字、ほかの道がつながった地図での車の経路。
+- 256 の絵（描いていない）、4/3 倍などの拡大、地図を回したときの見え方、配る readme の手順をマウスで手で敷くこと、カタログの保存データの作り直し。
+
+### 残り
+
+- `ami_place_auto` が 6x4・6x6 の角の階段を見分けて表示を置くこと（`script_tools/`）。#1095 のマージの後に、#1090 で別に進める。
