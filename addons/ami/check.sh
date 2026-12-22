@@ -131,6 +131,10 @@ par_report() {  # 裏の検査を待って、見出しごとに出力を出す�
   [ -z "$failed_step" ] || CUR_STEP="$failed_step"
   return $rc
 }
+chk_docs() {  # 物を足した PR が md-links の workflow で初めて落ちないように、手元でも流す（#1126）
+  "$PY" -X utf8 -m unittest discover -s "$ROOT/tools/ci" -p "test_doc_lists.py" &&
+  "$PY" -X utf8 "$ROOT/tools/ci/check_md_links.py"
+}
 chk_tests() {  # 閉じ忘れの警告（ResourceWarning。検査の失敗ではない）は 100 行ほど出て本物の失敗と紛れるので出さない（#1062）
   "$PY" -X utf8 -W default -W ignore::ResourceWarning -m unittest discover -s "$AMI/tests" -p "test_*.py"
 }
@@ -176,6 +180,7 @@ par "道路のカーブと隣の直線をつないだとき、タイルの辺に
 par "路面表示の坂のセルの奥の縁が、1 画素おきに欠けていないか（check_slope_seam.py。#1112）" chk_slope_seam
 par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
+par "手で写した一覧と md のリンク（tools/ci/test_doc_lists.py・check_md_links.py。#1030・#1126）" chk_docs
 par_start
 
 step "ruff $RUFF"
