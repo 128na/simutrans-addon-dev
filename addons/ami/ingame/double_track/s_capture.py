@@ -1,4 +1,4 @@
-"""見本の 4 区画（a/b × 夏/雪）を撮る。列車が出る前に背景を撮り、そのあと列車が見せ場に来たコマを撮る。
+"""見本の 2 区画（夏と雪）を撮る。列車が出る前に背景を撮り、そのあと列車が見せ場に来たコマを撮る。
 使い方: python -X utf8 s_capture.py [秒]。出力: work/1103/s/{bg_*,*.png,log.jsonl}"""
 import os
 import json
@@ -12,7 +12,7 @@ import mcp_client as mc  # noqa: E402
 OUT = Path("work/1103/s")
 OUT.mkdir(parents=True, exist_ok=True)
 SECS = float(sys.argv[1]) if len(sys.argv) > 1 else 420
-BLOCKS = {"a": (0, 40), "b": (0, 110), "as": (512, 40), "bs": (512, 110)}
+BLOCKS = {"a": (0, 40), "as": (512, 40)}
 SPOTS = {"straight": (31, 0), "diagV": (38, 4), "corner": (50, 9), "slope1": (63, 16), "slope2": (69, 16),
          "tee": (56, 18), "cross": (86, 16), "hdiag": (38, 38)}
 sock = mc.connect(["::1", "127.0.0.1"], 47300, 10)

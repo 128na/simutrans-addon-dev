@@ -341,6 +341,16 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 - 確認画像は `docs/rail_switch_ex_<気候>_<区画>_<形><根元の向き>.png`（左が前、右が後。2 倍）。壁だけの way-object を重ねたところは `docs/rail_switch_ex_wallonly.png`（壁は通常の T字・十字の絵のまま）。区画は撮ったとき（2026-11-21）の `ingame/ex_sample.nut` の `WAYS` の順で、0 = 在来線、2 = 高速線、3 = 路面軌道、4 = 在来線の基盤 single と架線つきの壁 single（今の `WAYS` は種類が増えて番号が違う）。経緯は記録 [2026-11-21_ami-rail-switch-ex](../../../../docs/records/2026-11-21_ami-rail-switch-ex.md)
 - 高架の版（#82）: 在来線・ラダー軌道の高架の 4 版を `ex_sample.nut` で敷き、地上の版と同じく全部の形で ex の絵の番号が選ばれた（画面で見たのは温暖側の single だけ。架線つきの壁を高架に重ねた組は #85 で確かめ、地上と同じ絵だった（`docs/ex85_*.png`、記録 [2026-11-21_ami-elev-catenary-ex](../../../../docs/records/2026-11-21_ami-elev-catenary-ex.md)）。`docs/ex_elev_temperate_E.png`。左上から在来線の地上の Y字 東、在来線の高架 single の Y字 東、ラダーの高架 single の Y字 東・三方分岐 東。記録 [2026-11-21_ami-ex-elevated](../../../../docs/records/2026-11-21_ami-ex-elevated.md)）。これからの種類は、高架の版の確認を省く（reference の 9.4）
 
+## 1 マス複線の作り（#1103）
+
+`ami_rail_double` は、在来線の部品と材質のまま、1 マスに 2 本の線路を描いた地上の線路（`blender/render.py` の `_double_part`、名前と寄せの値は `blender/catalog.py`）。
+
+- 2 本の位置は、車両の寄せの値 13（相対の方式。右側通行は 13、左側通行は -13）で走る列車の位置。直線は中心から 13/64 タイル、斜めはその 1/√2。
+- 道床は 2 本の間も砂利が続く 1 つの面。T字・十字は直線と斜めを重ね、行き止まりは 2 本とも車止め。
+- 近い斜めの絵は持つ。分岐の絵と分岐の追加画像は持たない。基盤・高架・橋・トンネル・壁・踏切・旧描画位置の版は作らない。
+- 寄せは dat に書けないので、敷くときに線路の道具の窓で指定する。本体が 2 本の列車の同時予約を許すのは、両方向の way のマスだけ（`boden/wege/schiene.h` の `can_co_reserve_offset`。分岐・十字・行き止まりは 1 本）。
+- 調べた経緯と残る弱い所は、[調べの記録](../../../../docs/records/2026-12-22_ami-double-track-survey.md)と[見本の記録](../../../../docs/records/2026-12-22_ami-double-track-sample.md)。
+
 ## FFU の作り（トンネル専用の線路、#477）
 
 `ami_rail_ffu` は `system_type=64` の way で、トンネル `ami_rail_ffu_tunnel` の `way=` を通してだけ敷ける（本体の扱いは [way 系アドオンのリファレンス](../../../../docs/reference/way-addon.md) の「5. dat と本体の決まり」）。作りは iss の `iss_wtu_0360_ffu`・`iss_tt_0360_ffu` と同じ。

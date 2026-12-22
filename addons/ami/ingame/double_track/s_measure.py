@@ -11,7 +11,7 @@ BASE = -6.85  # o=0 の HST の重心の直角方向の片寄り（東西の直�
 yy, xx = np.mgrid[0:560, 0:704]
 T = (xx - ORIGIN[0]) * u[0] + (yy - ORIGIN[1]) * u[1]
 N = (xx - ORIGIN[0]) * n[0] + (yy - ORIGIN[1]) * n[1]
-for b in ("a", "b", "as", "bs"):
+for b in ("a", "as"):
     bg = np.asarray(Image.open(f"s/bg_{b}_straight.png").convert("RGB")).astype(float)
     lum = bg @ (0.3, 0.59, 0.11)
     sel = (abs(T) < 90) & (abs(N) < 32)

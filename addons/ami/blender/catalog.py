@@ -221,6 +221,12 @@ NARROW_BALLAST = "ami_narrow_ballast"  # 60 km/h
 NARROWS = (NARROW_WOOD, NARROW_BALLAST)
 NARROW_TUNNEL = f"{NARROW_BALLAST}_tunnel"
 
+# 1 マスに 2 本の線路を描いた複線のバラスト軌道（#1103）。OTRP の車両の寄せ（車両オフセット）で、上下の列車が 1 マスの中ですれ違う。寄せの無い
+# ゲーム（本家）では 2 本の間を走るので OTRP 専用。地上の線路だけ（基盤・高架・橋・トンネル・壁・踏切・旧描画位置の版は作らない）なので、TRACKS に入れない。
+# 分岐の絵も持たない（2 本を重ねた T字・十字だけ。寄せのある分岐では対向の列車が同時に通れず、切り替えを見せる場面が少ない）
+RAIL_DOUBLE = "ami_rail_double"
+RAIL_DOUBLE_OFFSET = 13  # 絵の 2 本の線路に合う車両の寄せの値（1/64 マス。相対の方式。右側通行は 13、左側通行は -13）
+
 # ---------------------------------------------------------------- 地下の way（トンネルの中だけで使う way。#477）
 # 本体に system_type 64 の扱いは無い（simtypes.h の systemtype_t は 0・1・7・255）。建設メニューは system_type が一致する way だけを並べるので、
 # 64 の way はメニューに出ず、プレイヤーはトンネルの dat の way= を通してだけ敷ける（bauer/wegbauer.cc の fill_menu、bauer/tunnelbauer.cc。
@@ -505,6 +511,7 @@ DIAG_CURVE_WAYS |= {*MONORAIL_SUSPENDEDS, *MONORAIL_SUSPENDED_ELEVS}  # 懸垂�
 DIAG_CURVE_WAYS |= {_n for _w in MAGLEV_BEAMS for _n in (_w, *MAGLEV_BEAM_ELEVS[_w])}
 # 地下の way（#477・#478）も斜めの絵。ただし地下の道路は元の道路のカーブの形（一般道路は円弧）
 DIAG_CURVE_WAYS |= {_w for _w in UNDERGROUND_WAYS if _w not in UNDERGROUND_ROADS or UNDERGROUND_ROADS[_w].key not in ROAD_CURVE_SHAPES}
+DIAG_CURVE_WAYS.add(RAIL_DOUBLE)  # 1 マス複線（#1103）も在来線と同じ
 DIAG_CURVE_WAYS |= set(NARROWS)  # 狭軌（#370）も線路と同じく斜めの絵（iss の narrow.dat も image[sw] などが斜めと別のセルだが、AMI の線路にそろえる）
 
 
@@ -559,6 +566,7 @@ for _w in MAGLEV_BEAMS:
     NO_CLOSE_WAYS.update((_w, *MAGLEV_BEAM_ELEVS[_w]))
     ELEVATED_WAYS.update(MAGLEV_BEAM_ELEVS[_w])
 BUILT_WAYS += list(NARROWS)  # 狭軌（#370。線路の通常の版と同じく近い斜めの絵を持つ）
+BUILT_WAYS.append(RAIL_DOUBLE)  # 1 マス複線（#1103。近い斜めの絵を持つ）
 BUILT_WAYS += list(UNDERGROUND_WAYS)  # 地下の way（#477）
 BUILT_WAYS = tuple(BUILT_WAYS)
 NO_CLOSE_WAYS = frozenset(NO_CLOSE_WAYS)  # 書き換えられないようにする（ami_dat.py などが別名で持つ）
@@ -646,6 +654,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_turntable(_|$)", NameKind("rail", "転車台・遷車台", speed=False, icon="turntable", mark="転")),
     # プラットホーム（#691）: 乗客の駅の建物。アイコンは線路の色で、左上に「駅」（操車場の「操」と見分ける）。速度は出さない
     ("rail_platform$", NameKind("rail", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
+    ("rail_double$", NameKind("rail", "{wt}（1 マス複線・OTRP 専用）")),  # #1103
     ("rail_", NameKind("rail")),
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない

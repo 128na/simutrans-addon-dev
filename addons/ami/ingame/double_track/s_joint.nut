@@ -1,5 +1,5 @@
 // 今の線路とのつなぎ目と、AMI の壁・架線・基盤を重ねる区画。行頭の 2 つは呼ぶ側が書き換える
-local WAY = "ami_rail_double_a";
+local WAY = "ami_rail_double";
 local Y = 180;
 local pl = player_x(0);
 local out = "";

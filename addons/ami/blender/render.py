@@ -40,6 +40,7 @@
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
 上は主な種類の例。ほかに次の物もシートを持つ（全部の名前は `python -X utf8 tools/blender/render_parallel.py --list` か、下の SHEETS）:
+    src/ami_rail_double.png  1 マス複線のバラスト軌道（OTRP 専用。#1103）
     src/ami_narrow_*.png・ami_monorail_*.png・ami_maglev_*.png・ami_rail_ffu*.png  狭軌・モノレール・リニア・FFU の way・橋・トンネル・架線の類
     src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
     src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物
@@ -437,6 +438,39 @@ for _n, _s in NARROW_SETTINGS.items():
     R.TRACK_PROFILES[_p(_n)] = dict({"sheet": _n, "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True,
                                      "groups": ("body", "weathering", "buffer"), **_way_flags(_n), "end_from_edge": END_FROM_EDGE,
                                      "snow_skin": _BALLAST_SNOW_SKIN, "replace": _NARROW_REPLACE, "parts": _BALLAST_PARTS}, **_s)
+
+# ---------------------------------------------------------------- 1 マス複線（ami_rail_double。#1103）
+# 在来線（RAIL_BALLAST）の部品・材質のまま、OTRP の車両の寄せで列車が走る位置に線路を 2 本描く。道床は 2 本の間も砂利が続く 1 つの広い面で、
+# 外側ののり面は在来線と同じ。T字・十字は 2 本ずつの直線と斜めを重ね、行き止まりは 2 本とも車止め
+_DOUBLE_D = catalog.RAIL_DOUBLE_OFFSET / 64 * R.TILE  # 直線の、経路の中心から線路の中心まで
+_DOUBLE_DIAG_EXT = 4.0  # 斜めの線を両端で延ばす長さ（外側の線はタイルの対角線より長く残る。はみ出しは持ち分で切れる）
+
+
+def _double_path(path, side):
+    """経路 path を横（sweep の断面の u の向き）へ side（±1）× 寄せの量だけ動かす。side が 0 なら動かさず、斜めを延ばすだけ。
+    斜めの寄せは _DOUBLE_D/√2（タイルの辺で直線と同じ点を通る。本体の vehicle_offset_defined_by_way と同じ量）"""
+    d = (path[-1] - path[0]).normalized()
+    diag = abs(d.x) > 1e-3 and abs(d.y) > 1e-3
+    n = type(d)((d.y, -d.x)) * (side * (_DOUBLE_D / math.sqrt(2) if diag else _DOUBLE_D))
+    ext = d * (_DOUBLE_DIAG_EXT if diag else 0.0)
+    return [path[0] + n - ext, path[-1] + n + ext]
+
+
+def _double_part(part):
+    """部品 part を 2 本の線路に 1 つずつ作る"""
+    def shape(path, k):
+        geos = [g for g in (part.shape(_double_path(path, s), k) for s in (1, -1)) if g is not None]
+        return R.merge(geos) if geos else None
+    return dataclasses.replace(part, shape=shape)
+
+
+_DOUBLE_BED = R.bed_to_edge([(u + math.copysign(_DOUBLE_D, u), v) for u, v in _BALLAST_SECTION])
+_DOUBLE_REPLACE = {p.name: _double_part(p) for p in R.track_sheet_parts({"replace": _BALLAST_REPLACE, "parts": _BALLAST_PARTS})}
+_DOUBLE_REPLACE["ballast"] = dataclasses.replace(_old["ballast"], shape=lambda path, k: _DOUBLE_BED(_double_path(path, 0), k))
+R.TRACK_PROFILES[_p(catalog.RAIL_DOUBLE)] = dict(
+    R.TRACK_PROFILES[catalog.RAIL_BALLAST.key], sheet=catalog.RAIL_DOUBLE, replace=_DOUBLE_REPLACE, switches=False, ex_switches=False,
+    # T字・十字の道床の埋めは、広げた道床の肩まで
+    bed_fills={"ballast": (_DOUBLE_D + R.BED_FILLS["ballast"][0], *R.BED_FILLS["ballast"][1:])})
 
 # ---------------------------------------------------------------- FFU（ami_rail_ffu。#477。トンネルの中だけで使う線路）
 # 弾性まくらぎ直結軌道の部品（コンクリートの道床・まくらぎ・レール・汚れ・車止め）をそのまま使い、まくらぎだけを合成まくらぎの茶にする
@@ -1122,6 +1156,7 @@ for _n in catalog.NARROWS:
 SHEETS[catalog.NARROW_TUNNEL] = lambda: R.tunnel_sheet("track", profile=_p(catalog.NARROW_BALLAST), sheet=catalog.NARROW_TUNNEL,
                                                         label=NARROW_SETTINGS[catalog.NARROW_BALLAST]["label"], mat_skin=TRACK_WALL_SKIN,
                                                         **_tunnel_split("narrow"))
+SHEETS[catalog.RAIL_DOUBLE] = _track_target(_p(catalog.RAIL_DOUBLE))  # 1 マス複線（#1103）
 # FFU（#477）: 地上の way のシートを先に、坑口が線路のトンネルと同じトンネルを後に描く
 SHEETS[catalog.FFU] = _track_target(_p(catalog.FFU))
 SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(

@@ -74,6 +74,8 @@ VALUES = {
     "ami_tram": dict(waytype="tram_track", speed=80, cost=10000, maintenance=200, intro_year=1900),
     "ami_tram_stone": dict(waytype="tram_track", speed=40, cost=8000, maintenance=160, intro_year=1900),
     "ami_rail_ballast": dict(waytype="track", speed=160, cost=15000, maintenance=300, intro_year=1900),
+    # 1 マス複線（#1103）。在来線の線路 2 本ぶんなので、費用・維持費は在来線の 2 倍。速さ・登場年は在来線と同じ
+    catalog.RAIL_DOUBLE: dict(waytype="track", speed=160, cost=30000, maintenance=600, intro_year=1900),
     "ami_rail_concrete": dict(waytype="track", speed=240, cost=30000, maintenance=600, intro_year=1960),
     "ami_rail_ladder": dict(waytype="track", speed=360, cost=35000, maintenance=700, intro_year=1990),
     "ami_rail_slab": dict(waytype="track", speed=480, cost=40000, maintenance=800, intro_year=2000),
@@ -177,7 +179,7 @@ for _n in (*catalog.MAGLEV_GUIDEWAY_ELEVS, *catalog.MAGLEV_TUBE_ELEVS,
 # 地上の版だけ（iss の運河と同じ。2026-11-22、ユーザーの決定）。近い斜めの絵は持つ（壁の無い way と同じ）。分岐の絵（1・2）は持たない
 # （運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は docs/reference/way-switch-images.md の 9.2）
 NO_DIAG = {catalog.CANAL_SCENIC}  # 斜めの絵（diagonal[...]）を書かない way。景観の運河（#217）は、斜めを L 字のカーブのジグザグにする（iss と同じ）
-NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.LANE_ROADS}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088）
+NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.LANE_ROADS, catalog.RAIL_DOUBLE}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088、1 マス複線は #1103）
 
 # ---------------------------------------------------------------- 橋脚の way（#18）
 # 高架の真下の地面のタイルに敷く。waytype は tram_track（iss と同じ。ユーザーの決定、2026-11-18。docs/objects/rail.md の「高架と橋脚の作り」）。
@@ -255,7 +257,7 @@ TRAM_CATENARY_VALUES = dict(CATENARY_VALUES, topspeed=500)
 # ---------------------------------------------------------------- 分岐の追加画像を継ぎ足す物（#57）
 # 線路（線路・基盤・高架の版）・路面軌道・道路（通常・基盤・高架の版）の way: 本体（OTRP v64）は waytype を問わず Y字分岐・三方分岐で ex 画像を
 # 自動で選ぶ（9.4。weg_t::calc_image）が、AMI が ex 画像を作るのは track_wt（tram を含む）と road_wt の way だけ（道路は #210 でゲームで確かめた）。モノレール・運河は入れない
-EX_WAYS = [_n for _n in BUILT if VALUES[_n]["waytype"] in ("track", "tram_track", "road") and _n not in catalog.LANE_ROADS]  # 見た目だけ 1 車線（#802）は分岐の絵を持たない
+EX_WAYS = [_n for _n in BUILT if VALUES[_n]["waytype"] in ("track", "tram_track", "road") and _n not in NO_SWITCH]  # 見た目だけ 1 車線（#802）と 1 マス複線（#1103）は分岐の絵を持たない
 # 架線つきの壁の way-object（twin を除く）: トロリ線を Y字・三方分岐の走行面に合わせた絵を持つ（壁だけの版は絵が T字・十字と同じなので持たない）。
 # 本体（obj/wayobj.cc）は、way-object の 26 番の絵があると、隣のタイルの way-object の向きから way と同じ条件で ex 画像を選ぶ。
 # 分岐の絵（16 番）が無いとその処理に入らないので、1・2 の 10 枚は T字・十字と同じセルを指す
@@ -388,6 +390,7 @@ def dat_text(name, sheet, donor=False, front=None):
     v = VALUES[name]
     out = _head(
         f"# AMI: {name}（CC BY 4.0）。{v['speed']} km/h。シートは blender/render.py が描く"
+        + (f"。OTRP 専用（車両オフセット {catalog.RAIL_DOUBLE_OFFSET}、左側通行は -{catalog.RAIL_DOUBLE_OFFSET}。#1103）" if name == catalog.RAIL_DOUBLE else "")
         + ("。分岐の追加画像の提供用（build.py が ex_graft.py で写す。ゲームには入れない）" if donor else ""),
         "way", f"{name}{DONOR_SUFFIX if donor else ''}", v["intro_year"],
         after=[*_way_values(v, topspeed=v["speed"]), f"system_type={catalog.system_type(name)}",

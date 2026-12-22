@@ -1,4 +1,5 @@
 """斜め（画面で縦）の直線を走る車両の、左右の端の中点の x を行ごとに測る。中心線の画面の x = 224。"""
+# ruff: noqa: F821  opening・label は下の exec で measure.py から取り込む
 import json, numpy as np
 from PIL import Image
 exec(open('work/1103/measure.py',encoding='utf-8').read().replace('\nmain()\n','\n'))

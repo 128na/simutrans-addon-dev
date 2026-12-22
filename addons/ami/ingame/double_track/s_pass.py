@@ -1,5 +1,6 @@
 """角で対向の列車がすれ違うところを追って撮る。使い方: python -X utf8 s_pass.py <W を先に出してから E を出すまでの歩数（10 で角に並ぶ）>"""
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -8,7 +9,7 @@ sys.path.insert(0, os.environ["SIMUTRANS_DIR"] + "/.agents/skills/simutrans-mcp-
 import mcp_client as mc  # noqa: E402
 
 OUT = Path("work/1103/s")
-BLOCKS = {"a": (0, 40), "b": (0, 110), "as": (512, 40), "bs": (512, 110)}
+BLOCKS = {"a": (0, 40), "as": (512, 40)}
 # 名前: (撮る中心, 先に出す側, 後の側を出すまでに先の側が進むマス数)
 SPOTS = {"straight": ((31, 0), "E", 48), "hdiag": ((38, 38), "both", 0), "corner": ((50, 12), "E", 7), "slope1": ((63, 16), "W", 41), "slope2": ((69, 16), "W", 41)}
 spot = "corner"

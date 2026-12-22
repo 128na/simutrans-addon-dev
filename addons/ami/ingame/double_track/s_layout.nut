@@ -1,5 +1,5 @@
 // 見本の複線の線路を 1 区画敷く。行頭の 5 つは呼ぶ側が書き換える。XB・ZB は降雪の台地（x+512・高さ 8）用
-local WAY = "ami_rail_double_a";
+local WAY = "ami_rail_double";
 local Y = 40;
 local XB = 0;
 local ZB = 0;

@@ -114,7 +114,7 @@ def add(img):
 
 for o in VALUES:
     d = o / 64
-    lines = [f"obj=way-object", f"name=survey_ovl_{o}", "copyright=survey", "waytype=track", "own_waytype=track",
+    lines = ["obj=way-object", f"name=survey_ovl_{o}", "copyright=survey", "waytype=track", "own_waytype=track",
              "cost=0", "maintenance=0", "topspeed=500", "intro_year=1800", "intro_month=1", "retire_year=2999", "retire_month=1"]
     lines.append(f"icon=> {add(cell(ribi_lines('ew', d)))}")
     lines.append(f"cursor={add(cell(ribi_lines('ns', d)))}")

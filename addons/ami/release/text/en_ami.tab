@@ -379,6 +379,8 @@ ami_rail_concrete_tunnel
 Resilient sleeper track tunnel (AMI)
 ami_rail_depot
 Train depot (AMI)
+ami_rail_double
+Ballasted double track on one tile (AMI; OTRP only; build with vehicle offset 13, or -13 for left-hand traffic)
 ami_rail_ffu
 FFU sleeper track (tunnel only) (AMI)
 ami_rail_ffu_tunnel

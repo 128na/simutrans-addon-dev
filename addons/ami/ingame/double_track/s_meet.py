@@ -1,5 +1,5 @@
 """主の線の角・1 段の坂・2 段の坂で対向の列車がすれ違うように、片方を先に出して撮る。
-使い方: python -X utf8 s_meet.py <corner|slope1|slope2>。出力: work/1103/s/m_*.png と meet.jsonl"""
+使い方: python -X utf8 s_meet.py <straight|hdiag|corner|slope1|slope2>。出力: work/1103/s/m_*.png と meet.jsonl"""
 import os
 import json
 import sys
@@ -10,7 +10,7 @@ sys.path.insert(0, os.environ["SIMUTRANS_DIR"] + "/.agents/skills/simutrans-mcp-
 import mcp_client as mc  # noqa: E402
 
 OUT = Path("work/1103/s")
-BLOCKS = {"a": (0, 40), "b": (0, 110), "as": (512, 40), "bs": (512, 110)}
+BLOCKS = {"a": (0, 40), "as": (512, 40)}
 # 名前: (撮る中心, 先に出す側, 後の側を出すまでに先の側が進むマス数)
 SPOTS = {"straight": ((31, 0), "E", 48), "hdiag": ((38, 38), "both", 0), "corner": ((50, 12), "E", 7), "slope1": ((63, 16), "W", 41), "slope2": ((69, 16), "W", 41)}
 spot = sys.argv[1]

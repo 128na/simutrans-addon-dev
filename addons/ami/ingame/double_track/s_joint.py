@@ -1,4 +1,4 @@
-"""s_joint.nut の区画（a は Y=180、b は Y=200）を撮る。車両が出る前と、走らせたときのコマ。"""
+"""s_joint.nut の区画（Y=180）を撮る。車両が出る前と、走らせたときのコマ。"""
 import os
 import json
 import sys
@@ -34,14 +34,14 @@ def shot(x, y, name):
 
 
 spots = {"joint": (32, 0), "wall1": (26, 6), "wall2": (37, 6), "base": (45, 6)}
-for b, y0 in (("a", 180), ("b", 200)):
+for b, y0 in (("a", 180),):
     for s, (x, y) in spots.items():
         shot(x, y0 + y, f"j_{b}_{s}_bg.png")
 for i in range(25):
     sq("debug.set_game_speed(1); return 1")
     time.sleep(0.6)
     sq("debug.set_game_speed(0); return 1")
-    for b, y0 in (("a", 180), ("b", 200)):
+    for b, y0 in (("a", 180),):
         for s, (x, y) in spots.items():
             if i % 3 == 0:
                 shot(x, y0 + y, f"j_{b}_{s}_{i:02d}.png")
