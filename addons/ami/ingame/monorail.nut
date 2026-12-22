@@ -91,7 +91,7 @@ if (set.len() == 0) {
     for (local k = 1; k < set.len(); k++) { ok = d.append_vehicle(pl, cnv, set[k]); if (ok != true) r("append", ok); }
     if (!cnv.change_schedule(pl, schedule_x(wt_monorail, [schedule_entry_x(c(12, 8), 0, 0), schedule_entry_x(c(3, 8), 0, 0)]))) report += "schedule=[failed]\n";
     local started = d.start_convoy(pl, cnv);
-    if (started != true) r("start", started);
+    if (started != true || cnv.is_in_depot()) r("start", started != true ? started : "in depot");  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   }
   foreach (e in set) info += "[v] " + e.get_name() + "\n";
 }

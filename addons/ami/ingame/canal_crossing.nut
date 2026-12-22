@@ -54,7 +54,7 @@ function run(tag, depot_name, at, wt, a, b) {
   if (e1.x != a.x) { report += "schedule_entry_x is broken\n"; return; }
   cnv.change_schedule(pl, schedule_x(wt, [e1, schedule_entry_x(b, 0, 0)]));
   local started = d.start_convoy(pl, cnv);
-  if (started != true) r(tag + " start", started);
+  if (started != true || cnv.is_in_depot()) r(tag + " start", started != true ? started : "in depot");  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   report += "[v] " + tag + " " + veh.get_name() + "\n";
 }
 

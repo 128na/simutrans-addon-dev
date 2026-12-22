@@ -1,9 +1,10 @@
 // ex 画像（分岐の絵の 26–35 番）を本体が自動で選ぶ線路の形を敷く見本。空の平らなマップ（flat2.sve など）の y = 130 から下で使う。
-// 本体の条件は boden/wege/weg.cc の select_switch_image と boden/grund.cc の is_use_track_wt_ex_image。
+// 本体の条件は boden/wege/weg.cc の select_switch_image と boden/grund.cc の is_use_ex_image。
 // blender-poc には ex 画像が無いので、絵は通常のまま。形を見るためのもの。
 //   1 行目（y=135）Y字: T字の両側の隣がそろって同じ側へ曲がる（1 本が 2 本に開く）。ex（T字の向き, nw=false）
 //   2 行目（y=155）三方: 十字の両側の隣がそろって同じ側へ曲がる（1 本が 3 本に開く）。ex（曲がる側と反対の T字の向き, nw=true）
 //   3 行目（y=175）十字の東隣が西–北のカーブで、信号で西向きだけに絞ったもの。十字は ex（sew, nw=false）、西隣は switch の絵（x=40 は西隣が T字）
+//     （3 行目は v63 以前の形。v64 以降は十字に ex を出さない）
 // 名札は ASCII（MCP 経由の日本語は崩れる）
 // 試作のアドオン bpoc_track_ex_proto（分岐の 1・2 の枠に ex の形を入れたもの）で敷くときは WAY と OX を書き換える。
 // そのときは Y字・三方分岐・渡り線の西隣の分岐の絵を固定する（選択肢 1 = dat の「2」の枠、2 = dat の「1」の枠）

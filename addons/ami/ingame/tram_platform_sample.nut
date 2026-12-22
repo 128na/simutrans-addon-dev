@@ -49,7 +49,7 @@ function start_convoy(tag, dp, depot_desc, veh, wt, stops) {
     depot.append_vehicle(pl, cnv, pick == null ? nx[0] : pick);
   }
   if (!cnv.change_schedule(pl, schedule_x(wt, stops))) t += tag + " schedule=[failed]\n";
-  if (!depot.start_convoy(pl, cnv)) t += tag + " start=[failed]\n";
+  if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) t += tag + " start=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   local names = "";
   foreach (v in cnv.get_vehicles()) names += v.get_name() + " ";
   infos += "[info] " + tag + " " + names + "\n";

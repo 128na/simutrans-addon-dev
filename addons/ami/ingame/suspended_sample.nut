@@ -112,7 +112,7 @@ else {
     local cnv = list[list.len() - 1];
     if (!cnv.change_schedule(pl, schedule_x(wt_monorail, [schedule_entry_x(c(12, 98), 0, 0), schedule_entry_x(c(3, 98), 0, 0)]))) report += "V schedule=[failed]\n";
     local st = d.start_convoy(pl, cnv);
-    if (st != true) report += r("V start", st);
+    if (st != true || cnv.is_in_depot()) report += r("V start", st != true ? st : "in depot");  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   }
   checks += "[v] " + vset.get_name() + "\n";
 }
