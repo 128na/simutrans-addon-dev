@@ -60,8 +60,8 @@ return s;
 }
 '''
 # 斜張橋のケース: host = 本線の way、(x0,y0)-(x1,y1) = 手本の本線（原点から）、click = 手本の真ん中のタイル
-STAYED = {"s_rail_ew": ("ami_rail_ballast_elev_single", (0, 4), (14, 4), (7, 4)), "s_road_ew": ("ami_road_general_elev_single", (0, 14), (14, 14), (7, 14)),
-          "s_rail_ns": ("ami_rail_ballast_elev_single", (30, 0), (30, 14), (30, 7)), "s_road_ns": ("ami_road_general_elev_single", (40, 0), (40, 14), (40, 7))}
+STAYED = {"s_rail_ew": ("ami_rail_ballast_elev_single", (4, 4), (10, 4), (7, 4)), "s_road_ew": ("ami_road_general_elev_single", (4, 14), (10, 14), (7, 14)),
+          "s_rail_ns": ("ami_rail_ballast_elev_single", (30, 4), (30, 10), (30, 7)), "s_road_ns": ("ami_road_general_elev_single", (40, 4), (40, 10), (40, 7))}
 
 
 # ケース: nut = 手本の nut、tool = ツールの名前、keys、box = 手本の区画（原点からの x, y, 幅, 高さ）、click = 区画の中のクリックするタイル（x, y）、
