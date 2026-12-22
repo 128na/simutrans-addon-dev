@@ -328,6 +328,32 @@ class DatTest(unittest.TestCase):
             for key in ("cost", "maintenance", "topspeed"):
                 self.assertEqual(d[key], self.dats["ami_wall_road_front"][key], key)
 
+    def test_expressway_lane_wall_cells(self):
+        # 直線は奥と手前の両方に壁があり、外の側の壁は通常の道路の壁と同じ絵。十字は空（#1089）
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow が無い")
+
+        def cell(name, key):
+            stem, row, col = self.dats[name][key].split(",")[0].rsplit("/", 1)[-1].split(".")[:3]
+            sheet = Image.open(os.path.join(os.path.dirname(__file__), "..", "src", stem + ".png")).convert("RGBA")
+            size = sheet.width // 10  # 壁のシートは 10 列
+            x, y = int(col) * size, int(row) * size
+            return sheet.crop((x, y, x + size, y + size))
+
+        def drawn(im):
+            return any(a and (r, g, b) != (231, 255, 255) for _, (r, g, b, a) in im.getcolors(1 << 16))
+
+        for side, outer, inner in (("front", "frontimage", "backimage"), ("back", "backimage", "frontimage")):
+            name = f"ami_wall_road_lane_{side}"
+            for d in ("ns", "ew"):
+                with self.subTest(name=name, d=d):
+                    self.assertEqual(cell(name, f"{outer}[{d}]").tobytes(), cell(f"ami_wall_road_{side}", f"{outer}[{d}]").tobytes())
+                    self.assertTrue(drawn(cell(name, f"{inner}[{d}]")))
+            for key in ("backimage[nsew]", "frontimage[nsew]"):
+                self.assertFalse(drawn(cell(name, key)), (name, key))
+
     def test_expressway_lane_curve_cells(self):
         # カーブのセル（2・6 行目の 5〜8 列目）は、斜めのセル（同じ行の 0〜3 列目）と同じ絵（#1088）。別の形に戻ると、縦の斜めと食い違う
         try:

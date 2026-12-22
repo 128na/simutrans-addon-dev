@@ -239,7 +239,7 @@ UNDERGROUND_ROADS = {f"{_r.way}_under": _r for _r in (ROAD_GENERAL, ROAD_EXPRESS
 UNDERGROUND_WAYS.update({_w: f"{_w}_tunnel" for _w in UNDERGROUND_ROADS})
 # 見た目だけ 1 車線の高速道路（#802）: ふつうの高速道路と規則（速さ・費用・つながり方）は同じで、絵だけが片側 1 車線の帯。手前側（front）と奥側（back）の 2 物。
 # 並べて 2 車線（外寄せはすき間にジャンクション、内寄せは白線 2 本）にする。地上の直線・坂・行き止まり・カーブ・T 字・十字・斜め・つながりなしを描く（分岐の絵は持たない。JCT は別の issue）。
-# ROADS には入れない（基盤・高架・橋・壁・踏切を作らない）。docs/objects/road.md の「見た目だけ 1 車線の高速道路」
+# ROADS には入れない（基盤・高架・橋・踏切を作らない。壁は LANE_WALLS の way-object）。docs/objects/road.md の「見た目だけ 1 車線の高速道路」
 LANE_SIDES = ("front", "back")
 LANE_ROADS = {f"{ROAD_EXPRESSWAY.way}_lane_{_s}": ROAD_EXPRESSWAY for _s in LANE_SIDES}  # way の名前 → 元の道路
 # 道路のカーブの形（#259。#209 の 2 本目）: 種類 → "arc"（円弧。路面軌道と同じ）か "ell"（L 字。直角）。ここに無い種類（高速道路・幹線道路）は斜めの絵。
