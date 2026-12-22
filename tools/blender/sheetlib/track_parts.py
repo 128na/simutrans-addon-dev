@@ -281,6 +281,22 @@ def to_edge_shape(shape):
     return f
 
 
+def _to_end_wall(path):
+    """行き止まりの経路（始点がタイルの中）の始点を、超電導の way の端の壁の内側の面の位置まで延ばす。(経路, 延ばした後の始点から元の始点まで) を返す。
+    リニアのガイドは超電導の床と防音壁に重ねるので、タイルの中心で止めると端の壁の手前で途切れて見える。常電導の桁も、ガイドを重ねるので同じ所まで
+    延ばす（#684）。モノレールの桁と電化も同じ所にそろえる（#1137）。ほかの経路はそのまま (経路, None)"""
+    e = _edge_reach(path)
+    if e is None:
+        return path, None
+    reach, d = e
+    return [path[0] - d * (reach - WALL_W)] + list(path), reach - WALL_W
+
+
+def to_end_wall_shape(shape):
+    """形 shape(path, k) を、行き止まりの経路では始点を _to_end_wall の位置まで延ばして作る"""
+    return lambda path, k: shape(_to_end_wall(path)[0], k)
+
+
 def end_wall_edge_shape(ww=None, wh=None):
     """行き止まりの端の壁を、閉じた側のタイルの端に立てる（外の面がタイルの端）。レールの終点（車止め）はタイルの中のまま。
     幅はタイルいっぱいに作り、側壁のある側は後で削る（trim_end_walls。_end_wall と同じ）。部品の名前は endw_edge にする（_beyond_prisms が奥を削らない）"""
