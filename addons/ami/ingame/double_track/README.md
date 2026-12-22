@@ -25,3 +25,11 @@ OTRP の車両の寄せ（way の `vehicle_offset`）で、1 マスに 2 本の�
 2. 寄せ +13 の線（y=40）と -13 の線（y=48）を x=20〜40 に敷き、`world.save_game(名前)` で保存する。
 3. 保存した XML の設定で、経済の係数（`<i16>`・`<i32>` の 10 組）の直後の `<bool>` が左側通行の値。`true` を `false` に書き換えた写しを作る。
 4. その写しを `-load` して `s_drive_side.nut` を流す。先頭に `left=false` と出る。寄せが残っていれば、列車は 2 本の線路に分かれて走る。線路の情報窓にも値が出る。
+
+## 線路の自動選択の比べ（`s_weg_search.*`）
+
+線路の無い所に橋・トンネルを架けると、本体が線路を自動で選ぶ。`ami_rail_double` を入れる前と後で選ばれる線路を比べる。`addons/ami/` で流す。
+
+1. 上の 1 と同じく `saveformat = xml` で起動し、保存した XML を `work/1103/weg/base.xml` に置く。
+2. `python -X utf8 ingame/double_track/s_weg_search.py drop dist/ami.pak work/1103/weg/before.pak` で「前」の pak を作る。`... s_weg_search.py year work/1103/weg/base.xml work/1103/weg/y1915.sve 1915` で年を入れた地図を作る（年 0 は時代の設定が無効）。
+3. `PAK` を `before.pak` と `dist/ami.pak` で替えて、`ingame/game.sh` を `SAVE_FILE=work/1103/weg/y1915.sve NUT=ingame/double_track/s_weg_search.nut` で 2 回流し、出力を比べる。`COPY_DIRS="config font themes text script music pak128"` で、検証用のフォルダのほかのアドオンを外す。

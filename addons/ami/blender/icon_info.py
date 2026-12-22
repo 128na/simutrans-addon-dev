@@ -24,6 +24,7 @@ VERSION_MARK = {"single": "単", "back": "後", "center": "中", "front": "前",
 PYRAMID_MARK = "錐"  # 角を四角錐にした盛土（ami_embankment_*_pyramid。#853）のアイコンの右下の札。閉じた斜め用の版と絵が同じなので字で見分ける（カーソルの札には足さない）
 CLOSED_MARK = "閉"  # 閉じた斜め用の盛土（ami_embankment_*_closed。#800）のアイコンの右下の札（#974。カーソルの札には足さない）
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
+DOUBLE_MARK = "複"  # 1 マス複線（catalog.RAIL_DOUBLE。#1103）のアイコンの右下の字。カーソルの札にも足す
 OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻があるときはその左）
 YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
 DEPOT_LABEL = "庫"  # 車庫のアイコンの左上の字と、カーソルの札（#112）
@@ -106,6 +107,8 @@ def describe(d):
         # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号
         way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS else "elev" if "_elev_" in name else None
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
+        if name == catalog.RAIL_DOUBLE:
+            info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK
         # 地下の way のトンネル（地下道 #478、FFU #746）: 中の way と絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
         if obj == "tunnel" and d.get("way") in catalog.UNDERGROUND_WAYS:
             info["icon_mark"] = UNDER_MARK
@@ -122,7 +125,7 @@ def icon_parts(info):
 
 def plate_label(info):
     """カーソルの札の字（稲妻は icon_parts の bolt）"""
-    return (info["speed"] or info["label"] or "") + VERSION_MARK.get(info["version"], "")
+    return (info["speed"] or info["label"] or "") + VERSION_MARK.get(info["version"], "") + info.get("plate_mark", "")
 
 
 def missing_glyphs(parts, plate):
