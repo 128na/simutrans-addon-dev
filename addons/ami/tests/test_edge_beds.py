@@ -131,7 +131,8 @@ class NearBedTest(unittest.TestCase):
         grains = {}
         setting = {"replace": {}, "parts": (), "skin": {}, "snow_skin": {}}
         with mock.patch.object(R, "track_noise", lambda name, lo, hi, grain: grains.setdefault(name, grain)):
-            self.render._with_near_bed(setting, *self.render._NEAR_STONE, self.render._near_beds())
+            # 部品は見ないので空で渡す（_near_beds は読み込みの後に呼べない: render._old を後の処理が使い回す）
+            self.render._with_near_bed(setting, *self.render._NEAR_STONE, {n: None for n in self.render._NEAR_LITS})
         self.assertEqual(grains["ami_near_sun_stone"], self.render.NEAR_SUN_GRAIN)
         self.assertEqual(grains["ami_near_lit_stone"], self.render.BALLAST_GRAIN)
         part = next(p for p in R.track_sheet_parts(prof) if p.name == "near_sun")
