@@ -471,6 +471,12 @@ class DatTest(unittest.TestCase):
         # 壁の上に重ねると置き換わる順: 壁 < 分離帯つき、壁 < 架線つき。路面軌道の架線は壁より遅い（#376）
         self.assertLess(speed("ami_wall_road_twin"), speed("ami_wall_road_front_divider"))
         self.assertLess(speed("ami_wall_road_front_divider"), speed("ami_wall_road_front_planter"))  # 分離帯の上に植栽を重ねると置き換わる（#693）
+        # 6 車線の分離帯の植栽（#1091）: 植栽つきの壁より速く、生け垣だけの上に木つきを重ねると置き換わる
+        self.assertLess(speed("ami_wall_road_twin_planter"), speed("ami_wall_road_median_hedge"))
+        self.assertLess(speed("ami_wall_road_median_hedge"), speed("ami_wall_road_median_planter"))
+        for name in ("ami_wall_road_median_hedge", "ami_wall_road_median_planter"):  # 曲がりは斜めのセルで代用せず、自分のセル（円弧）
+            with self.subTest(curve=name):
+                self.assertEqual(self.dats[name]["backimage[sw]"], f"{name}.2.5,-64,-32")
         self.assertLess(speed("ami_wall_rail_twin"), speed("ami_wall_rail_back_catenary"))
         self.assertLess(speed("ami_tram_catenary"), speed("ami_wall_rail_back"))
         # 電化の way-object の topspeed は電化した編成の速さを縛るので、同じ網のどの way より速い（本体は tram_track を track にする）

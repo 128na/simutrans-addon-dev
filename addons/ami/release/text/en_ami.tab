@@ -765,6 +765,10 @@ ami_wall_road_front_divider
 Road wall (front, with median) (AMI)
 ami_wall_road_front_planter
 Road wall (front, planted median) (AMI)
+ami_wall_road_median_hedge
+Road median hedge (center of 6 lanes) (AMI)
+ami_wall_road_median_planter
+Road median hedge and trees (center of 6 lanes) (AMI)
 ami_wall_road_single
 Road wall (AMI)
 ami_wall_road_single_arc

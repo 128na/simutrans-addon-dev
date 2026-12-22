@@ -281,6 +281,9 @@ ROAD_WALL_CLEAR = "ami_wall_road_clear"
 # back_divider は逆に、奥の側壁と手前の側の分離帯（4 車線の直角の曲がりで、内側の角が back のタイルに重ねる。#498）
 ROAD_DIVIDERS = {_v: f"ami_wall_road_{_v}_divider" for _v in ("front", "center", "back")}
 ROAD_PLANTERS = {_v: f"ami_wall_road_{_v}_planter" for _v in ("front", "center", "back")}  # 中央分離帯の植栽つきの壁（#693）。分離帯と同じ作りで、縁石・ガードレールの代わりに生け垣と街路樹
+# 6 車線の中央分離帯（路面表示の lane6_m の分離帯。#1091）の真ん中に植える道路の way-object。壁は持たない。
+# 真ん中の列の道路に重ね、右折車線の区画の手前で止める。hedge は低い生け垣だけ、planter は生け垣と丸い広葉樹
+ROAD_MEDIAN_PLANTS = {"hedge": "ami_wall_road_median_hedge", "tree": "ami_wall_road_median_planter"}
 ROAD_PLANTER_TWIN = "ami_wall_road_twin_planter"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_planter の絵）
 ROAD_DIVIDER_TWIN = "ami_wall_road_twin_divider"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_divider の絵）
 PIER_ROAD = "ami_pier_road"  # 道路用の橋脚の way
@@ -620,6 +623,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_sidewalk_.*_pole", NameKind("road", "柵つきの電柱", speed=False, mark="柱")),  # #120
     ("wall_sidewalk_", NameKind("road", "歩道の柵", speed=False)),
     ("wall_road_clear$", NameKind("road", "{wt}の壁", icon="floor", mark="透")),  # 絵の無い道路の壁（#706）: 絵は置かない
+    ("wall_road_median_hedge$", NameKind("road", "中央分離帯の生け垣", mark="垣")),  # #1091
     ("wall_road_.*_divider$", NameKind("road", "中央分離帯", mark="分")),  # #118
     ("wall_road_.*_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #693
     ("wall_road_", NameKind("road", "{wt}の壁")),
