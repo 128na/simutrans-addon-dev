@@ -301,7 +301,7 @@ class DatTest(unittest.TestCase):
                 self.assertEqual([k for k in keys if k.startswith(other)], [])
 
     def test_expressway_lane_strips(self):
-        # 見た目だけ 1 車線の高速道路（#802）: 値は元の高速道路と同じ。直線・坂・行き止まりのキーだけを持ち、斜め・カーブ・T 字・十字・分岐は書かない。
+        # 見た目だけ 1 車線の高速道路（#802）: 値は元の高速道路と同じ。絵のキーは、分岐の絵と近い斜めのほかは元の高速道路と同じ（#1088）。
         # 分岐の追加画像の提供用の物（__ex_donor）も作らない
         base = catalog.ROAD_EXPRESSWAY.way
         self.assertEqual(sorted(catalog.LANE_ROADS), [base + "_lane_back", base + "_lane_front"])
@@ -309,7 +309,8 @@ class DatTest(unittest.TestCase):
             with self.subTest(name=name):
                 for key in ("cost", "maintenance", "topspeed", "waytype", "intro_year"):
                     self.assertEqual(self.dats[name][key], self.dats[base][key])
-                want = {"image[ns]", "image[ew]", "image[s]", "image[w]", "image[n]", "image[e]", "image[-]"} | {f"{k}[{d}]" for k in ("imageup", "imageup2") for d in (12, 9, 3, 6)}
+                want = {"image[-]"} | {f"image[{d}]" for d in ("n", "s", "e", "w", "ns", "ew", "sw", "nw", "ne", "se", "nse", "new", "nsw", "sew", "nsew")} | {
+                    f"diagonal[{d}]" for d in ("sw", "nw", "ne", "se")} | {f"{k}[{d}]" for k in ("imageup", "imageup2") for d in (12, 9, 3, 6)}
                 for season in ("[0]", "[1]"):  # 夏と雪
                     self.assertEqual({k[:-3] for k in self.dats[name] if k.endswith(season)}, want, season)
                 self.assertNotIn(name, [d["name"][:-len(ami_dat.DONOR_SUFFIX)] for d in self.donors])

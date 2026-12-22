@@ -513,7 +513,7 @@ for _t in ALL_TRACKS:
 BUILT_WAYS += TRAMS  # 路面軌道（通常の版だけ）
 for _r in ROADS:
     BUILT_WAYS.append(_r.way)
-BUILT_WAYS += list(LANE_ROADS)  # 見た目だけ 1 車線の高速道路（#802）。斜めの絵は持たない
+BUILT_WAYS += list(LANE_ROADS)  # 見た目だけ 1 車線の高速道路（#802）
 NO_CLOSE_WAYS.update(LANE_ROADS)
 for _r in ROADS:
     BUILT_WAYS += [_r.base(_v) for _v in _r.variants]  # 道路の地上の基盤の版（線路と同じ並び）
