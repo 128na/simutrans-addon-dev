@@ -4,7 +4,7 @@
 //   P 電柱: 道路 (0,8)-(10,8)。iss は道路の上に way-object（iss_or_utility_pole）、AMI は北の歩道 (·,7) の上に ami_sidewalk_pole_front
 //   E 盛土: 高架の線路 (0,13)-(14,13)。北 (·,12) に back、南 (·,14) に front（iss は 1 コンクリート・2 草付き）
 //   G 標識: 南北の道路 (22+3i, 0)-(22+3i, 6) の (·,3) に標識 i
-//   W 水路: (0,26 + 3i)-(10,26 + 3i)（i は iss の水路の番号。iss_wwg_0050 と 0100、AMI は運河を配らない（#680）ので敷かない）
+//   W 水路: (0,26 + 3i)-(10,26 + 3i)（i は iss の水路の番号。iss_wwg_0050 と 0100、AMI の景観の運河）
 local SIDE = "iss";
 local OX = 20;
 local OY = 20;
@@ -31,7 +31,7 @@ local N = {
     elev = "ami_rail_concrete_elev_single", wall = "ami_wall_rail_single",
     emb = [["ami_embankment_back", "ami_embankment_front"]],
     signs = ["ami_sign_crosswalk", "ami_sign_crosswalk_one_way", "ami_sign_min_50", "ami_sign_stop"],
-    water = [],
+    water = ["ami_canal_scenic"],
   },
 }[SIDE];
 function wd(n) { local d = way_desc_x(n); if (!d.is_valid()) report += "missing way " + n + "\n"; return d; }
