@@ -110,6 +110,34 @@ class NearBedTest(unittest.TestCase):
                     for n in self.render._NEAR_LITS:
                         self.assertIs(prof["snow_skin"][n], self.render._snow_bed, "雪では明るくしない")
 
+    def test_diagonal_factor_per_track(self):
+        R, c = self.render.R, self.catalog
+        full = [t.key for t in (c.RAIL_BALLAST, c.RAIL_WOOD, c.RAIL_CONCRETE, c.RAIL_LADDER)] + [self.render._p(c.FFU)]
+        half = [self.render._p(n) for n in (c.NARROW_WOOD, c.NARROW_BALLAST, c.RAIL_DOUBLE)]
+        path = [mock.Mock(x=0.0, y=0.0), mock.Mock(x=1.0, y=-1.0)]
+        for key, factor in [(k, 1.0) for k in full] + [(k, 0.5) for k in half]:
+            with self.subTest(way=key):
+                seen = []
+                record = lambda p, diag=1.0: seen.append(diag) or [(1, 0.0, 0.0), (-1, 0.0, 0.0)]
+                with mock.patch.object(self.render, "_near_sides", record), mock.patch.object(R, "bed_to_edge", mock.MagicMock()), \
+                        mock.patch.object(self.render, "_double_path", lambda p, i: p):
+                    R.TRACK_PROFILES[key]["replace"]["ballast"].shape(path, 1.0)
+                self.assertEqual(seen, [factor])
+
+    def test_sunlit_side_has_its_own_grain_only_on_the_near_side(self):
+        R = self.render.R
+        prof = R.TRACK_PROFILES[self.catalog.RAIL_BALLAST.key]
+        self.assertNotEqual(self.render.NEAR_SUN_GRAIN, self.render.BALLAST_GRAIN)
+        grains = {}
+        setting = {"replace": {}, "parts": (), "skin": {}, "snow_skin": {}}
+        with mock.patch.object(R, "track_noise", lambda name, lo, hi, grain: grains.setdefault(name, grain)):
+            self.render._with_near_bed(setting, *self.render._NEAR_STONE, self.render._near_beds())
+        self.assertEqual(grains["ami_near_sun_stone"], self.render.NEAR_SUN_GRAIN)
+        self.assertEqual(grains["ami_near_lit_stone"], self.render.BALLAST_GRAIN)
+        part = next(p for p in R.track_sheet_parts(prof) if p.name == "near_sun")
+        # 南北の線の手前は near_lit が受け持ち、near_sun は形を作らない（広げない奥の側にも出さない）
+        self.assertIsNone(part.shape([mock.Mock(x=0.0, y=0.0), mock.Mock(x=0.0, y=1.0)], 1.0))
+
 
 if __name__ == "__main__":
     unittest.main()
