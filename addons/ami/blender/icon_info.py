@@ -80,6 +80,8 @@ def describe(d):
     if obj == "way-object" and not kind.icon:  # 電柱（ami_sidewalk_pole_<版>・柵つきの電柱 #120）などは右下に版
         info["kind"] = "catenary" if d.get("own_waytype") == "electrified_track" else "wall"
         info["label"] = kind.mark
+        if name in catalog.ROAD_MEDIAN_PLANTS.values():  # 6 車線の分離帯用（#1091）は、版の代わりに右下へ車線の数
+            info["icon_mark"] = "6"
     elif kind.icon == "marking":  # 路面表示（#187）: 左上に catalog.MARK_LABELS の字。速度は出さない。高架版（#664）は下の帯
         info.update(kind="marking", label=catalog.MARK_LABELS[name], struct="elev" if name in catalog.MARKINGS_ELEV else None)
         lanes = re.match(r"(?:lane|junction)([46])", catalog.MARKINGS[name])

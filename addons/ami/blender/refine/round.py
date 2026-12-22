@@ -103,9 +103,10 @@ FAMILIES = {
                 "module": "round_null"},
     # 道路まわりの物（#875）: 中央分離帯・植栽の壁（ami_wall_road_<版>_divider・_planter。twin は絵を持たない）、道路の電柱（ami_road_pole_*）、
     # 板のある道路標識（ami_sign_<種>）。信号機（ami_sign_traffic_light）・横断歩道の標識（板が無い）・clear の壁・under・lane は入れない
-    "roadside": {"dats": ("ami_wall_road_*_divider", "ami_wall_road_*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
+    # 6 車線の分離帯の植栽（ami_wall_road_median_planter）は別の作り（median_plants.py。#1091）なので [!m] で外す
+    "roadside": {"dats": ("ami_wall_road_*_divider", "ami_wall_road_[!m]*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
                           "ami_sign_speed_*", "ami_sign_stop"),
-                 "targets": ("ami_wall_road_*_divider", "ami_wall_road_*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
+                 "targets": ("ami_wall_road_*_divider", "ami_wall_road_[!m]*_planter", "ami_road_pole_*", "ami_sign_min_*", "ami_sign_one_way",
                              "ami_sign_speed_*", "ami_sign_stop"), "module": "round_null"},
     # 在来線の種類違い（#922）: 弾性まくらぎ直結軌道・ラダー・木まくらぎ・FFU。描くのは 17 物（直結・ラダーは地上とトンネル、木は全部の版、FFU は地上とトンネル）。
     # 旧描画位置（_old）は描かない（pak には src/ のまま入れる。見本が引く壁・橋脚も同じ）。targets は glob にしない（_old などを拾う）

@@ -14,6 +14,7 @@
 #   EXE       … 既定 sim-WinGDI64-OTRPv64.exe
 #   SAVE      … 既定 flat_1024_left_3（1024 四方・左側通行。x=0〜507 は温暖で高さ 0、x=512〜1022 は降雪の高さの台地で高さ 8、
 #                間の x=508〜511 と y=0 は坂。#696）。カタログの保存データは SAVE=ami_catalog
+#   SAVE_FILE … GAME_DIR の外の保存データを開くときの場所（写しには $SAVE.sve の名前で入る。save_compare.sh。#1107）
 #   SETTINGS  … 写しに入れる設定（GAME_DIR の中のファイル名。既定 settings.xml.v64。settings.xml は OTRPv64_3 の形で v64 は読めない）
 #   GAME_ARGS … ゲームに足す引数（例: -screensize 2560x1400）
 #   DAYNIGHT_LEVEL … 画面の暗さ 0〜9（昼夜の切り替えは止めたまま固定する）。4 で夜（夜に光る色が点き切る）。
@@ -87,7 +88,7 @@ game_copy() {
     { printf 'daynight_level = %s\n' "$DAYNIGHT_LEVEL"; cat "$dir/config/simuconf.tab"; } > "$dir/config/simuconf.tab.new" &&
       mv -f "$dir/config/simuconf.tab.new" "$dir/config/simuconf.tab" || return 1
   fi
-  cp "$GAME_DIR/save/$SAVE.sve" "$dir/save/" || return 1
+  cp "${SAVE_FILE:-$GAME_DIR/save/$SAVE.sve}" "$dir/save/$SAVE.sve" || return 1
   [ -n "$NO_SETTINGS" ] || game_settings "$dir" || return 1
   # 訳のファイル（EXTRA_TEXTS。addons/pak128/text/<言語>_<名前>.tab。本体は名前の先頭 2 文字で言語を決める: dataobj/translator.cc）
   for p in ${EXTRA_TEXTS:-}; do mkdir -p "$dir/addons/${PAKSET:-pak128}/text" && cp "$p" "$dir/addons/${PAKSET:-pak128}/text/$(basename "$p")" || return 1; done
