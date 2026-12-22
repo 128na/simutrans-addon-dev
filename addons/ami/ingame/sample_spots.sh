@@ -136,6 +136,9 @@ done
 MARKING_SPOTS="X4:9:9 X4S:31:9 X42:53:8 X2:5:27 T2:19:27 T2N:33:27 T2E:47:27 T2W:61:27 TA:8:42 TB:29:43 TC:48:42"
 # 左折バイパスの見本（ingame/left_turn_diag_sample.nut。#851）: A 南西が k=2・北東が k=1（北西・南東はバイパスなし）、B 4 隅とも k=1、C 4 隅とも k=2（中心）
 LEFT_TURN_DIAG_SPOTS="A:9:9 B:49:9 C:89:9"
+# 6 車線の十字の左折バイパスの見本（ingame/left_turn_diag6_sample.nut。#1090）: H1・H2 6 車線が東西の 6x4（4 隅 k=1・k=2）、V1・V2 6 車線が南北の 6x4、
+#   M 6 車線が東西で南西 k=2・北東 k=1（北西・南東はバイパスなし）、W1・W2 6 車線どうし（4 隅 k=1・k=2）。どれも区画の中心
+LEFT_TURN_DIAG6_SPOTS="H1:9:9 H2:33:9 V1:57:9 V2:81:9 M:9:33 W1:33:33 W2:57:33"
 # 6 車線の路面表示の見本（ingame/marking6_sample.nut。#189）: X6 6 車線どうしの十字（中心 (9,9)）、W6 西の腕、S6 南の腕、N6 北の腕、E6 東の腕
 MARKING6_SPOTS="X6:9:9 W6:5:9 S6:9:14 N6:9:4 E6:14:9 L6:2:9 L6N:9:2"
 # 6 車線の T 字路の見本（ingame/marking6t_sample.nut。#687）: TD 6 車線どうし、TE 通りが 6 車線・枝が 4 車線、TF 通りが 4 車線・枝が 6 車線。末尾の数字は向き（90 度ずつ）
@@ -247,6 +250,7 @@ case "${NUT:-}" in
   *marking6_sample.nut) SPOTS=${SPOTS:-$MARKING6_SPOTS} ;;
   *marking6t_sample.nut) SPOTS=${SPOTS:-$MARKING6T_SPOTS} ;;
   *left_turn_diag_sample.nut) SPOTS=${SPOTS:-$LEFT_TURN_DIAG_SPOTS} ;;  # 原点が 1 つ（local OX・OY と gz）なので、季節ごとに敷く（#615）
+  *left_turn_diag6_sample.nut) SPOTS=${SPOTS:-$LEFT_TURN_DIAG6_SPOTS} ;;  # 同じく原点が 1 つ（#1090）
   *yard_sample.nut) SPOTS=${SPOTS:-$YARD_SPOTS} ;;
   *platform_sample.nut) SPOTS=${SPOTS:-$PLATFORM_SPOTS} ;;
   *turntable_sample.nut) SPOTS=${SPOTS:-$TURNTABLE_SPOTS} ;;

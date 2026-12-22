@@ -1128,7 +1128,7 @@ SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(
 _road_target = lambda key: lambda: R.road_sheet(key)
 for _r in catalog.ROADS:
     SHEETS[_r.way] = _road_target(_r.key)
-# 見た目だけ片側 1 車線の道路（#802）: 高速道路の路面・白線の作りのまま、帯を手前（front）か奥（back）の端へ寄せる。直線・坂・行き止まりだけ
+# 見た目だけ片側 1 車線の道路（#802）: 高速道路の路面・白線の作りのまま、帯を手前（front）か奥（back）の端へ寄せる。分岐の絵は持たない
 # 1 車線の幅は通常の道路と同じ（路側線から中央の車線境界まで EDGE_LINE = 3.37。2 本の路側線の間は 3.37）。路側線の外の路肩も通常の道路と同じ（タイルの端まで 5 - 3.37 = 1.63）
 LANE_STRIP = dict(half=R.EDGE_LINE / 2 + (R.TILE / 2 - R.EDGE_LINE), edge=R.EDGE_LINE / 2)
 for _side in ("front", "back"):

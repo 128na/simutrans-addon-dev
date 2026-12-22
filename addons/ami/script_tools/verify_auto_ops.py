@@ -3,7 +3,7 @@
 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
     GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_auto_ops.py
 
-手本の形（十字・T 字路・ラウンドアバウト・左折バイパス・高速道路の分岐と合流の地上・高架）を何も無い所へ道路だけ敷き、クリックする `work` の前後で、
+手本の形（十字・T 字路・ラウンドアバウト・左折バイパス〔4 車線どうし、6 車線の 6x4・6x6（#1090）〕・高速道路の分岐と合流の地上・高架）を何も無い所へ道路だけ敷き、クリックする `work` の前後で、
 本体のスクリプトの `get_ops_total()`（その VM が実行した命令の総数）の差を取る。命令の数は、機械の速さによらず同じ値になる。
 本体は、ゲームの 1 回の進みに 10000 命令までしか流さない（`script/script.cc` の `intern_call_function`。OTRP v64 の本体で確認）ので、
 命令の数 ÷ 10000 が、使う人のゲームで 1 回のクリックの処理にかかる進みの回数になる。上限（LIMITS）を超える形があれば失敗にする。
@@ -31,12 +31,21 @@ LIMITS = {   # 形の名前 → 命令の数の上限（測った値の 1.5 倍�
     "ra": 28000,
     "t24": 31000,
     "bp": 83000,
+    # 6 車線の十字の左折バイパス（left_turn_diag6_sample.nut の区画。#1090 で測った値は 70225・87170・71174・88064・64518・79622・96190）
+    "bp6_H1": 106000,
+    "bp6_H2": 131000,
+    "bp6_V1": 107000,
+    "bp6_V2": 133000,
+    "bp6_M": 97000,
+    "bp6_W1": 120000,
+    "bp6_W2": 145000,
     "dm_DE": 54000,
     "dm_DE_高架": 52000,
     "dm_ME": 61000,
     "dm_ME_高架": 59000,
 }
 DM_ORG = (300, 300)
+BP6_ORG = (330, 150)   # left_turn_diag6_sample.nut の区画（H1〜W2）を敷く原点
 
 
 def lay_foot(foot, n, base):
@@ -82,6 +91,9 @@ def main():
             shapes.append((n, (b[0] + (1 if n == "ra" else 0), b[1], 0)))
         v.mcp(bp.roads_only("left_turn_diag_sample.nut", (300, 100)))
         shapes.append(("bp", (308, 108, 0)))
+        v.mcp(bp.roads_only(bp.SAMPLE6, BP6_ORG))
+        for n, (dx, dy) in bp.PLOTS6.items():
+            shapes.append((f"bp6_{n}", (BP6_ORG[0] + dx + 8, BP6_ORG[1] + dy + 8, 0)))
         v.mcp(dm_lay(DM_ORG))
         for n in ("DE", "ME"):
             cx, cy = dm.LAYS[n]
