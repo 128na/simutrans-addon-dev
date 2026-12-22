@@ -212,10 +212,16 @@ EXPWY_WALL_H = dim("expressway.wall_h", 1.1)
 
 ROAD_CUT_Z = (-10.0, 4 * H)  # 坂を当てた後の道路の部品から削る型の高さ（急坂 2H より十分高く）
 
-ROAD_PARTS += tuple(Part(n, "bed", "lane", _M_WALL, _wall_shape(sg, EXPWY_WALL_U, EXPWY_WALL_W, EXPWY_WALL_H), "wall", tall=True,
-                         corridor=EXPWY_WALL_U, thick=EXPWY_WALL_W) for n, sg in (("wallL", -1), ("wallR", 1)))
 
-ROAD_PARTS += (Part("endw", "bed", "lane", _M_WALL, _end_wall(EXPWY_WALL_W, EXPWY_WALL_H), "wall", "end", tall=True),)
+def side_wall_parts(group="wall", wu=EXPWY_WALL_U):
+    """側壁（左右）と行き止まりの端の壁の部品。wu は経路から壁の内側の面まで（厚みと高さは同じ）。既定の組（group "wall"）は ROAD_PARTS に
+    入っている。帯の道路の壁（wu が小さい。AMI #1089）は、別の group 名で作って描き分けの "parts" に足し、"groups" にその group を入れる"""
+    return tuple(Part(n, "bed", "lane", _M_WALL, _wall_shape(sg, wu, EXPWY_WALL_W, EXPWY_WALL_H), group, tall=True,
+                      corridor=wu, thick=EXPWY_WALL_W) for n, sg in (("wallL", -1), ("wallR", 1))) + (
+        Part("endw", "bed", "lane", _M_WALL, _end_wall(EXPWY_WALL_W, EXPWY_WALL_H), group, "end", tall=True),)
+
+
+ROAD_PARTS += side_wall_parts()
 
 # 中央分離帯（AMI #118。ADR 0008）: 4 車線（道路を 2 タイル並べる）の上下線の境に立つ、縁石の帯とガードレール。手前のタイルの、奥の側壁の
 # 位置に立てる（ユーザーの指定、2026-11-21。iss の center_divider と同じく、タイルの辺に沿う細い帯）。側壁と同じ位置（経路から
