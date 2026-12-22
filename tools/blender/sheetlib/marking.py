@@ -505,7 +505,7 @@ class _Plan:
                     # ランプの列のテーパーの側壁は、本線の道路の壁の位置まで本線のタイルの側へはみ出して描く（#706）。配る 5 部品（#795）の
                     # 壁はこの辺に届かないので効かない（ランプの列のテーパーは、物として出さない旧 diverge_ramp・merge_ramp だけの形）
                     over = MARKING_HALF - EXPWY_WALL_U if tag == "marking_wall" and n == (0, -1) else 0.0
-                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag.removeprefix("front_") in ("marking", "marking_thick", "marking_pave") and n[0] else 0.0
+                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag.removeprefix("front_") in ("marking", "marking_thick", "marking_pave", "marking_snow_flat") and n[0] else 0.0
                     if only_over is not None and n == (0, -1):
                         c = -only_over
                     pts = _clip(pts, n, c + margin + over + ext + (overflow if n == (0, 1) else 0.0))
@@ -2022,14 +2022,18 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
             plan = _Plan()
             plan.elev = deck_mats is not None
             (functools.partial(draw, snow=True) if season and "snow" in inspect.signature(draw).parameters else draw)(plan)
-            over = MARKING_EXPWY_OVERFLOW if kind in MARKING_EXPWY_MAIN_PARTS else 0.0   # 本線の列だけの分岐・合流（#795）だけ、隣のタイルへはみ出す
-            patch = MARKING_EXPWY_TIP_OUT if (kind in marking_kinds.EXPWY_RAMP_PARTS and plan.elev) else 0.0
+            lane = kind in marking_kinds.EXPWY_LANE_PARTS and rc != marking_kinds.HINT   # 枝が 1 レーン道路の部品（#1093）は、1 本の中でセルごとに本線の列とランプの列が混ざる
+            on_ramp = lane and voff != 0.0
+            over = MARKING_EXPWY_OVERFLOW if kind in MARKING_EXPWY_MAIN_PARTS or (lane and not on_ramp) else 0.0   # 本線の列だけの分岐・合流（#795）だけ、隣のタイルへはみ出す
+            patch = MARKING_EXPWY_TIP_OUT if ((kind in marking_kinds.EXPWY_RAMP_PARTS or on_ramp) and plan.elev) else 0.0
             if patch:   # ランプ側のタイルの絵の、本線の側の角の外へ、路面の板を少しはみ出す（下の道路の壁の端が、三角に見えるのを覆う。#795）
                 h, s = MARKING_HALF, (1 if kind.endswith("merge") else -1)
                 u0, u1 = (-h - patch, -h + 0.5) if s < 0 else (h - 0.5, h + patch)
-                plan.paves.append([(u0, voff - h), (u1, voff - h), (u1, voff - h + 3.0), (u0, voff - h + 3.0)])
+                vt = MARKING_EXPWY_OUT - 0.9 if lane and season else voff - h + 3.0   # 枝が 1 レーン道路の雪の絵は、隣のマスの路肩の雪を黒い路面で覆わないよう、ぼかしの手前で止める
+                plan.paves.append([(u0, voff - h), (u1, voff - h), (u1, vt), (u0, vt)])
                 plan.polys.append([(u0, MARKING_EXPWY_OUT - LINE_W / 2), (u1, MARKING_EXPWY_OUT - LINE_W / 2), (u1, MARKING_EXPWY_OUT + LINE_W / 2), (u0, MARKING_EXPWY_OUT + LINE_W / 2)])
-            if over and plan.elev:   # 床の側面は、隣のタイルへはみ出す路面の下だけ（本線の路面の下は下の道路の床）
+            if over and plan.elev and not lane:   # 枝が 1 レーン道路の分かれは自分の deck_paves のまま（枝と本線のすき間に床の側面が出ないように。#1093）。
+                # 床の側面は、隣のタイルへはみ出す路面の下だけ（本線の路面の下は下の道路の床）
                 plan.deck_paves = [q for q in (_clip(pts, (0, -1), -(MARKING_HALF - 0.3)) for pts in plan.paves) if len(q) >= 3]
             front_wall = wall_mat is not None and a in (_DIRS["s"], _DIRS["w"])  # ランプ側（進む向きの左）がカメラの側
             plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats,
@@ -2090,7 +2094,8 @@ def marking_floor_sheet(sheet, label="M"):
 # 本線の車道（高速道路 1 タイル = 1 方向の 2 車線）の左（外）に、ランプへ出入りする 1 車線を足す。車線は、本線の列とランプの列の境をはさむ
 # 2 本の路側線のあいだの帯（#187 の右折車線と同じ帯）。区間は、テーパー 1 マス・平行 0〜n マス・分かれ 1 マス。分かれでは、帯の車線が
 # ランプの列へ曲がり、ランプの道路（ふつうの高速道路）の 2 車線へ広がる。本線との境は太い破線、分かれた後のあいだは導流帯。
-# 物として出すのは、本線の列だけの 5 部品（#795。marking_kinds の EXPWY_MAIN_PARTS の 3 本と EXPWY_RAMP_PARTS の 2 本。左側通行）。高速道路に
+# 物として出すのは、本線の列だけの 5 部品（#795。marking_kinds の EXPWY_MAIN_PARTS の 3 本と EXPWY_RAMP_PARTS の 2 本。左側通行）と、
+# 枝が 1 レーン道路のときの枝の部品 2 本（#1093。EXPWY_LANE_PARTS）。高速道路に
 # 重ね、地上も高架も高架用の絵（床の側面と側壁つき）を使う。直線のセルは進む向きを持てないので、向きを部品に組み分ける。
 # 旧 4 種類（diverge_main・diverge_ramp・merge_main・merge_ramp。配らない。catalog.RETIRED_MARKING_KINDS）は、5 部品の絵の元のセルとして残る
 # （_part_jobs。平行は T字の絵、分かれの隣の部品は *_ramp の分かれの曲がりの絵）。元のセルの形:
@@ -2214,6 +2219,29 @@ def _expwy_shoulder_snow(plan, line):
         plan.shoulders.append([(a, line(a) + lo), (b, line(b) + lo), (b, line(b) + hi), (a, line(a) + hi)])
 
 
+def _snow_edge(plan, us, line, k, side=1, cap=None):
+    """白線 v = line(u) に沿う雪の縁のぼかし（#1093）。k(u) は道路の路肩の雪（SNOW_LAYERS）の幅に掛ける倍率で、1 レーン道路の帯は
+    MARKING_LANE_SNOW_K（sheetlib の build_road が帯の雪の抜き幅を同じ比で縮める）、ふつうの道路は 1、消える所は 0。
+    side は雪のある側（1 = v の大きい側）。cap(u) が真の所は、白線の道路の側だけ（雪の板が無い所）。雪の板の縁の v を返す関数を返す"""
+    g = SNOW_LAYERS[-1][1] - EDGE_LINE
+    edge = lambda u: line(u) + side * g * k(u)
+    top = lambda u, on: line(u) if on else edge(u)
+    for a, b in zip(us, us[1:]):
+        on = bool(cap and cap((a + b) / 2))
+        plan.snow_fades.append((lambda a, b, on: lambda d: [(a, edge(a) - side * d * k(a)), (b, edge(b) - side * d * k(b)), (b, top(b, on)), (a, top(a, on))])(a, b, on))
+    return edge
+
+
+def _lane_shoulder_snow(plan, line):
+    """枝の外の路側線の外の雪の肩。縁の幅を、平行のタイルの幅（ふつうの道路と同じ）から、続く 1 レーン道路の幅（MARKING_LANE_SNOW_K 倍）へ変える"""
+    n, h = MARKING_EXPWY_STEPS, MARKING_HALF
+    us = [-h + TILE * i / n for i in range(n + 1)]
+    edge = _snow_edge(plan, us, line, lambda u: 1 + (MARKING_LANE_SNOW_K - 1) * _smooth((u + h) / TILE))
+    S = _expwy_side(plan, True)
+    for a, b in zip(us, us[1:]):
+        plan.snow_flats.append([(a, edge(a)), (b, edge(b)), (b, line(b) + S), (a, line(a) + S)])
+
+
 def _expwy_taper(plan, snow=False):
     """テーパー（分岐の 1 マス目）: 帯の車線が 0 から広がる。本線との境は太い破線、外の線は本線の路側線から OUT へ斜めに"""
     plan.over_front = True
@@ -2282,6 +2310,11 @@ def _expwy_split(plan, snow=False):
     _expwy_wall(plan, lambda u: _expwy_upper(u) + MARKING_EXPWY_WALL_GAP)
     # 平行のタイルの壁の端を、分かれのタイルの絵にも写す。隣のタイルの絵は、描く順で、ランプ側のタイルの路面に壁の端を覆われることがある
     # （合流の南・西行き。#795）。同じ位置・同じ形なので、覆われない所では重なって見分けがつかない
+    _expwy_wall_ext(plan)
+
+
+def _expwy_wall_ext(plan):
+    """平行のタイルの壁の端を写した板（#795。理由は _expwy_split）"""
     if plan.elev:
         n = MARKING_EXPWY_STEPS
         v = MARKING_EXPWY_OUT + MARKING_EXPWY_WALL_GAP
@@ -2289,6 +2322,91 @@ def _expwy_split(plan, snow=False):
         us = [-MARKING_HALF - MARKING_EXPWY_WALL_EXT + MARKING_EXPWY_WALL_EXT * i / k for i in range(k + 1)]
         for a, b in zip(us, us[1:]):
             plan.walls_ext.append([(a, v), (b, v), (b, v + EXPWY_WALL_W), (a, v + EXPWY_WALL_W)])
+
+
+# 枝が 1 レーン道路（#1093）。帯の車線（IN〜OUT）が幅を保って S 字に曲がり、ランプの列の 1 レーン道路の帯（白線 2 本）へ入る
+MARKING_LANE_W = EDGE_LINE        # 帯の道路の白線から白線まで（render.py の LANE_STRIP と同じ）
+MARKING_LANE_NOSE_U = -3.5        # 本線の太い破線が実線に変わり、枝の内の白線が始まる所
+MARKING_LANE_SNOW_K = 0.5         # 1 レーン道路の雪の縁の幅の、ふつうの道路に対する比（LANE_STRIP の edge / EDGE_LINE）
+MARKING_LANE_ZEBRA_GAP = 0.85     # 導流帯の最初の縞の、枝の内の白線からの距離（v の向き。縞の間隔 MARKING_ZEBRA_STEP の √2 倍）
+MARKING_LANE_ZEBRA_U = 3.2        # 導流帯の先（両側の白線を結ぶ線）。枝の道路に側壁を付けると、壁はタイルの端（u = 5）から始まり、画面では高さの分
+                                  # （地面で約 1.35）だけ手前の u まで絵を隠すので、それより手前で収める
+MARKING_LANE_GAP_U = 3.7          # 導流帯の先の、路面を敷かないすき間（草地）の始まり
+MARKING_LANE_SNOW_U = 0.5         # 導流帯の横で、雪の縁が細くなって消える所
+
+
+def _lane_edges():
+    """枝の車線の (内, 外) の白線 v = f(u)。中心線の S 字から、法線の向きへ車線の半幅ずつ離す（v の向きに測ると、曲がる所で車線が細る）"""
+    h, n = MARKING_HALF, 200
+    w0, w1 = (MARKING_EXPWY_OUT - MARKING_EXPWY_IN) / 2, MARKING_LANE_W / 2
+    c0, c1 = TILE / 2, TILE + w1
+    lo, hi = [], []
+    for i in range(n + 1):
+        t = i / n
+        u, c, s = -h + TILE * t, c0 + (c1 - c0) * _smooth(t), (c1 - c0) * 6 * t * (1 - t) / TILE
+        w, ln = w0 + (w1 - w0) * t, math.hypot(1, s)
+        lo.append((u + s * w / ln, c - w / ln))
+        hi.append((u - s * w / ln, c + w / ln))
+
+    def fn(pts):
+        def f(u):
+            for (a, p), (b, q) in zip(pts, pts[1:]):
+                if u <= b:
+                    return p + (q - p) * (u - a) / (b - a) if b > a else q
+            return pts[-1][1]
+        return f
+    return fn(lo), fn(hi)
+
+
+def _expwy_lane_branch(plan, snow=False):
+    """分かれ（枝が 1 レーン道路。#1093）。側壁・床の側面・隣のタイルの壁の写しの決まりは _expwy_split と同じ"""
+    h, I, S = MARKING_HALF, MARKING_EXPWY_IN, _expwy_side(plan, snow)
+    n, nose, z, gap = MARKING_EXPWY_STEPS, MARKING_LANE_NOSE_U, MARKING_LANE_ZEBRA_U, MARKING_LANE_GAP_U
+    lower, upper = _lane_edges()
+    # 枝の内の路肩の縁。下の 1 レーン道路の曲がりの帯の縁（v = u + EDGE_LINE）が外に見えないよう、それより内まで敷く
+    edge = lambda u: max(h, min(lower(u) - (h - EDGE_LINE), u + EDGE_LINE))
+    us = sorted({-h + TILE * i / n for i in range(n + 1)} | {gap, z})
+    for a, b in zip(us, us[1:]):
+        if a < gap:
+            plan.pave_poly([(a, -MARKING_PAVE_IN), (b, -MARKING_PAVE_IN), (b, upper(b) + S), (a, upper(a) + S)])
+        else:   # 本線の路肩（v <= h。下の道路の路面の端）と枝の路肩のあいだは敷かない
+            plan.pave_poly([(a, -MARKING_PAVE_IN), (b, -MARKING_PAVE_IN), (b, h), (a, h)])
+            plan.pave_poly([(a, edge(a)), (b, edge(b)), (b, upper(b) + S), (a, upper(a) + S)])
+    if snow:
+        _lane_shoulder_snow(plan, upper)
+        # 導流帯（除雪した所）の先は、両側の白線のあいだを雪で埋める。縁のぼかしは、先のマスの道路の雪の縁から細くなって、導流帯の横で消える
+        us0 = MARKING_LANE_SNOW_U
+        grow = lambda u: max(0.0, min(1.0, (u - us0) / (h - us0)))
+        ts = sorted({u for u in us if u >= us0} | {us0})
+        no_bank = lambda u: u < z
+        lo = _snow_edge(plan, ts, lambda u: I, grow, cap=no_bank)
+        hi = _snow_edge(plan, ts, lower, lambda u: MARKING_LANE_SNOW_K * grow(u), side=-1, cap=no_bank)
+        ov = 0.15   # 路面の縁が細い線で残らないよう、雪の板をすき間へ少し重ねる
+        for a, b in zip(ts, ts[1:]):
+            if a < z:
+                continue
+            x = b + 0.08 if b == ts[-1] else b   # マスの辺に路面の縁が点線で残らないよう、わずかに越えて敷く（広げると、次のマスの側壁の足元を覆う）
+            if a < gap:
+                plan.snow_flats.append([(a, lo(a)), (x, lo(b)), (x, hi(b)), (a, hi(a))])
+            else:
+                plan.snow_flats.append([(a, lo(a)), (x, lo(b)), (x, h + ov), (a, h + ov)])
+                plan.snow_flats.append([(a, edge(a) - ov), (x, edge(b) - ov), (x, hi(b)), (a, hi(a))])
+    _expwy_main_lines(plan)
+    _expwy_dashes(plan, lambda u: I, _boundary_w(), u1=nose)
+    plan.line(I, nose, h)
+    _expwy_curve(plan, upper, -h, h)
+    _expwy_curve(plan, lower, nose, h)
+    # 縞 v = u - k は、枝の白線に途中でぶつかって切れない k だけを、枝の側から並べる（どの縞も本線の白線から導流帯の先まで通る）
+    e, d = MARKING_E, MARKING_ZEBRA_W / 2 * math.sqrt(2)
+    k = max(u - lower(u) for u in (nose + (z - nose) * i / 200 for i in range(201))) + MARKING_LANE_ZEBRA_GAP
+    while z - e - (I + e + k) >= 0.5:
+        u0, u1 = I + e + k, z - e
+        plan.poly([(u0 - d, I + e), (u0 + d, I + e), (u1, u1 - k - d), (u1, u1 - k + d)])
+        k += MARKING_ZEBRA_STEP * math.sqrt(2)
+    plan.seg((z, I), (z, lower(z)))
+    plan.deck_paves = [q for q in (_clip(pts, (1, -1), -TILE) for pts in plan.paves) if len(q) >= 3]
+    _expwy_wall(plan, lambda u: upper(u) + MARKING_EXPWY_WALL_GAP)
+    _expwy_wall_ext(plan)
 
 
 def _mirror(draw):
@@ -2303,6 +2421,8 @@ def _mirror(draw):
         plan.paves += [[(-u, v) for u, v in pts] for pts in p.paves]
         plan.snows += [[(-u, v) for u, v in pts] for pts in p.snows]
         plan.shoulders += [[(-u, v) for u, v in pts] for pts in p.shoulders]
+        plan.snow_flats += [[(-u, v) for u, v in pts] for pts in p.snow_flats]
+        plan.snow_fades += [(lambda f: lambda d: [(-u, v) for u, v in f(d)])(f) for f in p.snow_fades]
         plan.walls += [[(-u, v) for u, v in pts] for pts in p.walls]
         plan.walls_ext += [[(-u, v) for u, v in pts] for pts in p.walls_ext]
         if p.deck_paves is not None:
@@ -2332,7 +2452,15 @@ def _part_jobs(kind):
     return jobs
 
 
+def _lane_part_jobs(kind):
+    """枝が 1 レーン道路の分岐・合流の部品（#1093。marking_kinds.EXPWY_LANE_PARTS）の、セル → 描く物"""
+    return {cell: (_mirror(_expwy_lane_branch) if k == "merge" else _expwy_lane_branch, _DIRS[d], TILE if role == "ramp" else 0.0, None)
+            for cell, (role, k, d) in marking_kinds.expwy_lane_cells(kind).items()}
+
+
 def _expwy_jobs(kind):
+    if kind in marking_kinds.EXPWY_LANE_PARTS:
+        return _lane_part_jobs(kind)
     if kind in marking_kinds.EXPWY_PARTS:
         return _part_jobs(kind)
     merge = kind.startswith("merge")

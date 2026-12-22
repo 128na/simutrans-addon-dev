@@ -90,10 +90,10 @@ def shipped_tools(all_tools=False):
 
 
 # 道路に合わせて景観を選ぶツール（#819）。景観の名前 → 景観の部分と定数は TOOLS の同じ名前（ami_place_<名前>）のもの
-AUTO = dict(name="ami_place_auto", ids=["ra", "x2", "x4", "x4s", "x42", "x6", "t2", "t42", "t24", "t44", "t66", "t64", "t46", "x46", "x26", "t26", "t62", "x4bp", "x4bps", "x46bp", "x6bp", "diverge", "merge"],
-            title="AMI 景観を道路に合わせて置く（Shift で 4 車線の十字の中心をスクランブルに）",
+AUTO = dict(name="ami_place_auto", ids=["ra", "x2", "x4", "x4s", "x42", "x6", "t2", "t42", "t24", "t44", "t66", "t64", "t46", "x46", "x26", "t26", "t62", "x4bp", "x4bps", "x46bp", "x6bp", "diverge", "merge", "diverge_lane", "merge_lane"],
+            title="AMI 景観を道路に合わせて置く（Shift で十字の中心をスクランブルに・分岐と合流は 1 車線用に）",
             tip="既にある道路の上をクリックすると、つながる道路の幅と腕の向きを読み、交差点・T 字路・ラウンドアバウト・高速道路の分岐と合流のうち合う景観の路面表示を置く。4 車線・6 車線の十字の角に左折バイパスの階段の道路があれば、バイパスの路面表示も置く。"
-                "道路は敷かない・足さない・敷き直さない。判別できない形・絵が無い組・腕が短いときは、何も置かずに理由（座標つき）を返す。Shift で 4 車線の十字の中心がスクランブルになる")
+                "道路は敷かない・足さない・敷き直さない。判別できない形・絵が無い組・腕が短いときは、何も置かずに理由（座標つき）を返す。Shift で 4 車線の十字の中心がスクランブルになる。高速道路の分岐・合流を Shift を押してクリックすると、枝が 1 車線の道路のときの表示を置く（地上だけ）")
 
 
 def auto_text(trim):
@@ -107,6 +107,8 @@ def auto_text(trim):
         by_name[_n] = dict(scene=_n, opts={})
     for _n in ("x26", "t26", "t62"):   # 2 車線 × 6 車線の十字と T 字路（1x3・3x1。#823）。単独のツールは無く、ami_place_auto だけが置く
         by_name[_n] = dict(scene=_n, opts={})
+    for _n, _m in (("diverge_lane", "false"), ("merge_lane", "true")):   # 枝が 1 車線の道路の分岐・合流（#1093。Shift）。単独のツールは無い
+        by_name[_n] = dict(scene="dm", opts=dict(merge=_m, lane="true"))
     out = [f"// {AUTO['title']}（AMI。#819）。{AUTO['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/ の lib.nut・auto.nut・auto_rules.py・scenes/*.nut を直す\n", lib, "ami_opt <- {};\n"]
     done = set()
     for i in AUTO["ids"]:
