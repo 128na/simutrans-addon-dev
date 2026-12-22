@@ -1,12 +1,9 @@
 """1 レーン道路（ami_road_expressway_lane_front・_back）に側壁を重ねて、場面ごとに撮る（#1089）。
 
-道路の敷き分けと走行は ingame/lane_shapes_trial.py と同じ。右側通行の地図では --rhd を付ける（寄せの手前・奥を入れ替える）。壁の付け方（--walls）:
-  none   壁なし
-  now    今の道路の壁（手前側の道路に ami_wall_road_front、奥側の道路に ami_wall_road_back）
-  lane   1 レーン道路用（ami_wall_road_lane_<front|back>。帯の両側）
-元の高速道路の区間には、どの付け方でも ami_wall_road_single を重ねる（none は何も重ねない）。
+道路の敷き分けと走行は ingame/lane_shapes_trial.py と同じ。右側通行の地図では --rhd を付ける（寄せの手前・奥を入れ替える）。
+壁は、1 レーン道路には ami_wall_road_lane_<front|back>（帯の両側）を、元の高速道路の区間には ami_wall_road_single を重ねる。
 使い方（アドオンのディレクトリで。ゲームは NUT 無しの ingame/game.sh で起動しておく）:
-  python -X utf8 ingame/lane_walls_sample.py --port 47400 --walls lane --out <出力のフォルダ> [--only curve_,tee_] [--ox 532] [--no-drive]
+  python -X utf8 ingame/lane_walls_sample.py --port 47400 --out <出力のフォルダ> [--only curve_,tee_] [--ox 532] [--no-drive] [--rhd]
 車のいない絵（<場面>_bg.png）と、走行の重ね撮り（<場面>.png。走る場面だけ）を書く。降雪側は --ox 532。
 終了コード: 0 = 全部敷けた（走る場面は走った）、1 = そうでない。
 """
@@ -62,13 +59,13 @@ def scenes():
     return out
 
 
-def deck_code(c, mode, ox, oy):
+def deck_code(c, ox, oy):
     """東西に、帯の道路 → 橋 → 帯の道路（bridge）か、高架の高速道路と橋脚（elev）を敷き、壁を重ねる"""
     p = lambda x, z=0: f"g({ox + x},{oy},{z})"
     s = ['local pl = player_x(0); local err = "";',
          "local g = function(x, y, dz) { local t = square_x(x, y).get_ground_tile(); return coord3d(x, y, t.z + dz); };",
          'local chk = function(v) { if (v != null) err += "[" + v + "] "; };']
-    name = wall_name(mode, c["r"])
+    name = wall_name(c["r"])
     z = 0
     if c["deck"] == "bridge":
         lane = f'way_desc_x("ami_road_expressway_lane_{c["r"]}")'
@@ -78,9 +75,8 @@ def deck_code(c, mode, ox, oy):
         z = 2
         s += [f'chk(command_x.build_way(pl, {p(-5)}, {p(5)}, way_desc_x("{w}"), true));'
               for w in ("ami_road_expressway_elev_single", "ami_pier_road")]
-    if name is not None:
-        x = 6 if c["deck"] == "bridge" else 5
-        s.append(f'chk(command_x.build_wayobj(pl, {p(-x, z)}, {p(x, z)}, wayobj_desc_x("{name}")));')
+    x = 6 if c["deck"] == "bridge" else 5
+    s.append(f'chk(command_x.build_wayobj(pl, {p(-x, z)}, {p(x, z)}, wayobj_desc_x("{name}")));')
     s.append('return "err=" + err + ";";')
     return "\n".join(s)
 
@@ -95,26 +91,18 @@ def ground_code(tiles, ox, oy):
     return "\n".join(s)
 
 
-def wall_name(mode, r):
-    if mode == "none":
-        return None
-    if r == "MAIN":
-        return "ami_wall_road_single"
-    if mode == "now":
-        return "ami_wall_road_" + r
-    return "ami_wall_road_lane_" + r
+def wall_name(r):
+    return "ami_wall_road_single" if r == "MAIN" else "ami_wall_road_lane_" + r
 
 
-def wall_code(c, mode, ox, oy):
+def wall_code(c, ox, oy):
     """道路の後に壁を重ねる nut。分かれ目のタイルは道路が後の区間の物になるので、壁は後の区間から敷く（同じ速さは先の物が残る）"""
     p = lambda t: f"g({ox + t[0]},{oy + t[1]})"
     s = ['local pl = player_x(0); local err = "";',
          "local g = function(x, y) { local t = square_x(x, y).get_ground_tile(); return coord3d(x, y, t.z); };",
          'local chk = function(v) { if (v != null) err += "[" + v + "] "; };']
     for a, b, r, kind in reversed(c["legs"]):
-        name = wall_name(mode, r)
-        if name is None:
-            continue
+        name = wall_name(r)
         desc = f'wayobj_desc_x("{name}")'
         s.append(f'if (!{desc}.is_valid()) err += "[missing {name}]";')
         pairs = zip(a, a[1:]) if kind == "stair" else [(a, b)]
@@ -126,7 +114,6 @@ def wall_code(c, mode, ox, oy):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, required=True)
-    ap.add_argument("--walls", choices=("none", "now", "lane"), required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", default="", help="場面の名前の先頭（, 区切り）")
     ap.add_argument("--ox", type=int, default=20)
@@ -149,7 +136,7 @@ def main():
                 text = s.squirrel(ground_code(ground, ox, oy))
                 note += "" if "err=;" in text else f" 地形: {text}"
             if "deck" in c:
-                text = s.squirrel(deck_code(c, a.walls, ox, oy))
+                text = s.squirrel(deck_code(c, ox, oy))
                 note += "" if "err=;" in text else f" 橋・高架: {text}"
             elif c["depot"] is None:
                 code = ['local pl = player_x(0); local err = "";',
@@ -167,7 +154,7 @@ def main():
                 if not (m and not m[1] and m[2].split(",") == want):
                     note += f" 道路: {text}"
             if "deck" not in c:
-                text = s.squirrel(wall_code(c, a.walls, ox, oy))
+                text = s.squirrel(wall_code(c, ox, oy))
                 note += "" if "err=;" in text else f" 壁: {text}"
             s.squirrel(jump_code(ox, oy, 3))
             time.sleep(0.6)

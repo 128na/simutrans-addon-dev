@@ -9,7 +9,6 @@
 腕の途中の直線の車線の線（ami_mark_lane*）は、自動設置が置かないので、比べから外す。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
 import os
-import re
 import subprocess
 import sys
 
@@ -42,16 +41,8 @@ def move(nut, new):
     return s.replace("local OX = 20;", f"local OX = {new[0]};").replace("local OY = 20;", f"local OY = {new[1]};")
 
 
-def no_marks(text):
-    """見本の nut の、部品を敷く関数（left_turn_diag6_sample.nut は wa、ほかは way）が、路面表示を敷かずに戻るようにした全文"""
-    skip = 'if (n.find("ami_mark_") == 0) return;'
-    text = re.sub(r"(function (?:way\(tag, n, x0, y0, x1, y1\)|wa\(tag, n, p, q\)) \{)", lambda m: m.group(1) + "\n  " + skip, text, count=1)
-    assert skip in text
-    return v.strip(text)
-
-
 def roads_only(nut, new=NEW):
-    return no_marks(move(nut, new))
+    return v.no_marks(move(nut, new))
 
 
 def part6(tool):

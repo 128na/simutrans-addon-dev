@@ -9,6 +9,7 @@
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -165,6 +166,14 @@ def mcp(code, timeout=300):
 def work_head(r):
     """ツールの work の返り値を文にする。置けたら null が返る（1 回で終わる小さい形では "None" と読まれ、中断した呼び出しでは前の返り値の "" になる。#1084）"""
     return "ok" if r in ("", None, "None") else r
+
+
+def no_marks(text):
+    """見本の nut の、部品を敷く関数（way(tag, n, …)。left_turn_diag6_sample.nut は wa）が、路面表示を敷かずに戻るようにした全文（strip 済み）"""
+    skip = 'if (n.find("ami_mark_") == 0) return;'
+    text = re.sub(r"(function (?:way|wa)\(tag, n,[^)]*\) \{)", lambda m: m.group(1) + "\n  " + skip, text, count=1)
+    assert skip in text
+    return strip(text)
 
 
 def strip(text):

@@ -1,8 +1,7 @@
 """1 レーン道路（ami_road_expressway_lane_front・_back）を走る向きで敷き分けて、バスの走る所を重ね撮りする（#1088）。
 
 敷き分け（左側通行）: 直線は南・西へ走るなら front、北・東へ走るなら back。カーブの角は南北の脚と同じ道路。縦の階段は南へ進むなら front、
-北へ進むなら back で、両端の直線は直線の決まりのまま。--mode one は比べ用で、1 本の道路（南北の脚の道路）で全部を敷く。
---mode relay は、全部を 1 本の道路で敷いてから、東西の直線だけを角の 1 つ手前まで反対の道路で敷き直す（遊ぶ人向けの手順。カーブと階段だけ）。
+北へ進むなら back で、両端の直線は直線の決まりのまま。--mode relay は、全部を 1 本の道路で敷いてから、東西の直線だけを角の 1 つ手前まで反対の道路で敷き直す（遊ぶ人向けの手順。カーブと階段だけ）。
 使い方（アドオンのディレクトリで。ゲームは NUT 無しの ingame/game.sh で起動しておく）:
   python -X utf8 ingame/lane_shapes_trial.py --port 47401 --mode split --out <出力のフォルダ> [--only curve_,stair_] [--ox 532] [--no-drive]
 場面ごとに 16 x 16 タイルの区画へ敷き、車のいない絵（<場面>_bg.png）と、行きの車をタイルが変わるごとに撮って重ねた絵（<場面>.png）を書く。
@@ -90,7 +89,7 @@ def courses():
 def lay_code(c, mode, ox, oy):
     """1 区画を敷く nut。返り値は「err=…;way=<名前>,…;cnv=<番号>」"""
     p = lambda t: f"g({ox + t[0]},{oy + t[1]})"
-    way = lambda r: "ami_road_expressway_lane_" + (c["one"] if mode == "one" else r)
+    way = lambda r: "ami_road_expressway_lane_" + r
     s = ['local pl = player_x(0); local err = ""; local ways = "";',
          "local g = function(x, y) { local t = square_x(x, y).get_ground_tile(); return coord3d(x, y, t.z); };",
          'local chk = function(w, v) { if (v != null) err += w + "=[" + v + "] "; };']
@@ -167,7 +166,7 @@ def drive(s, c, ox, oy, bg, tmp, seconds=60):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, required=True)
-    ap.add_argument("--mode", choices=("split", "one", "relay"), required=True)
+    ap.add_argument("--mode", choices=("split", "relay"), required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", default="", help="場面の名前の先頭（, 区切り）")
     ap.add_argument("--ox", type=int, default=20)
