@@ -87,6 +87,7 @@ def main():
         # 1 車線の枝（地上）。手本を別の場所に敷いて読み、道路だけを敷いた区画を Shift でクリックする
         v.mcp(open(os.path.join(ADDON, "ingame", "expwy_lane_sample.nut"), encoding="utf-8").read().replace("[[120, 40]]", f"[[{SRC[0]}, {LANE_NEW[1]}]]"))
         lref = {n: marks(v.mcp(v.DUMP + f"return ami_dump({SRC[0] + cx - 8}, {LANE_NEW[1] + cy - 8}, 17, 17, 0);")) for n, (cx, cy) in LAYS.items()}
+        assert all(any(m.startswith("ami_mark_expwy_lane_") for m in map(str, r.values())) for r in lref.values()), "1 車線の手本が敷けていない"
         v.mcp(roads_only("expwy_lane_sample.nut", LANE_NEW))
         for n, (cx, cy) in LAYS.items():
             for label, (dx, dy) in (("始め", (0, 0)), ("遠い端", FAR[n])):
@@ -97,6 +98,16 @@ def main():
                 if not same:
                     ok = False
                     print("  手本にだけ:", sorted(set(want.items()) - set(got.items()))[:5], " ツールにだけ:", sorted(set(got.items()) - set(want.items()))[:5])
+        # 3 本の帯の形から決める経路（auto.nut の ami_dm）の Shift。本線の手前を長くした DE を、表示から 8 マスより遠くでクリックする
+        long_new = (LANE_NEW[0], LANE_NEW[1] + 80)
+        code = roads_only("expwy_lane_sample.nut", long_new).replace("P(-4, 0)", "P(-20, 0)").replace("P(-4, -1)", "P(-20, -1)")
+        code = re.sub(r'\s*lay\("(?!DE")[A-Z]{2}".*', "", code)
+        v.mcp(code)
+        cx, cy = LAYS["DE"]
+        head, got = click(long_new[0] + cx - 12, long_new[1] + cy, 0, 1, long_new[0] + cx - 8, long_new[1] + cy - 8)
+        same = head == "ok" and got == lref["DE"]
+        print(f"[verify-auto-dm] 1 車線 DE 帯の遠く: {'同じ' if same else '違う'}（{head[:160]}）")
+        ok = ok and same
     finally:
         if not os.environ.get("KEEP"):
             v.sh(["ingame/game.sh", "STOP"], env)
