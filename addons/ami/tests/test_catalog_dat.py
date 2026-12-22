@@ -320,6 +320,14 @@ class DatTest(unittest.TestCase):
                 self.assertNotIn(name, [d["name"][:-len(ami_dat.DONOR_SUFFIX)] for d in self.donors])
         self.assertNotIn(base + "_lane_front_base_single", self.dats)
 
+    def test_expressway_lane_walls(self):
+        self.assertEqual(sorted(catalog.LANE_WALLS), ["ami_wall_road_lane_back", "ami_wall_road_lane_front"])
+        for name in catalog.LANE_WALLS:
+            d = self.dats[name]
+            self.assertEqual(d["obj"], "way-object")
+            for key in ("cost", "maintenance", "topspeed"):
+                self.assertEqual(d[key], self.dats["ami_wall_road_front"][key], key)
+
     def test_expressway_lane_curve_cells(self):
         # カーブのセル（2・6 行目の 5〜8 列目）は、斜めのセル（同じ行の 0〜3 列目）と同じ絵（#1088）。別の形に戻ると、縦の斜めと食い違う
         try:

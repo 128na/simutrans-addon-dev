@@ -765,6 +765,10 @@ ami_wall_road_front_divider
 道路の壁（手前。中央分離帯つき）（AMI）
 ami_wall_road_front_planter
 道路の壁（手前。中央分離帯に植栽）（AMI）
+ami_wall_road_lane_back
+道路の壁（1 車線の奥側用。両側に壁）（AMI）
+ami_wall_road_lane_front
+道路の壁（1 車線の手前側用。両側に壁）（AMI）
 ami_wall_road_median_hedge
 道路の中央分離帯の生け垣（6 車線の真ん中）（AMI）
 ami_wall_road_median_planter
