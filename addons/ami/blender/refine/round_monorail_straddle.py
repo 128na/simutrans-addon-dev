@@ -17,7 +17,7 @@ docs/records/2026-12-21_ami-canal-crossing-monorail-refine-round1.md の観点�
 canal_monorail_compare.py は、水路の踏切の LEAVES を外したので一緒に外した（コミット 5126acfe にある。round_canal_crossing.py の冒頭。そのファイルは #1076 で外し、冒頭の注記は docs/records/2026-12-21_ami-dead-round-leaves.md に写した）。
 combine.py monorail_straddle で案を描き、選ぶ画面を作ることはできる。
 
-寸法の目安（way-addon.md 12 章）: 桁の幅 0.85（画面で約 6px。上面は南北の直線で高さ約 5 行）、上面の高さ 0.7（約 5.5px）。
+寸法の目安（way-detail-measures.md 12 章）: 桁の幅 0.85（画面で約 6px。上面は南北の直線で高さ約 5 行）、上面の高さ 0.7（約 5.5px）。
 上面の板は厚み 0.02。夏は暖かい明るい灰 0.72（まだら ±6.7%）、雪は MONO_SNOW_RGB（0.92・0.94・0.97）。
 
 鍵（どれも無くてよい。案の差分として LEAVES に書く）:

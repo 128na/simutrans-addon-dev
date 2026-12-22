@@ -9,7 +9,7 @@ OUT=${OUT:-work/old_base}
 G="bash $(dirname "$0")/game.sh"
 mkdir -p "$OUT"
 trap 'PORT=$PORT $G STOP > /dev/null 2>&1' EXIT
-# 出力をパイプに流すと、ゲームを閉じるまで返らない（way-addon.md の 8.2）ので、ファイルに書く
+# 出力をパイプに流すと、ゲームを閉じるまで返らない（render-tools-quirks.md の 8.2）ので、ファイルに書く
 PAK=dist/ami_rail_old.pak EXTRA_PAKS="dist/ami_rail.pak dist/ami_extra.pak" NUT=ingame/old_base.nut $G > "$OUT/start.txt" 2>&1
 grep -o '[a-z]* [a-z]* y=[0-9]*=\[[^]]*\]\|[a-z]* [0-9]* missing' "$OUT/start.txt" | sed 's/^/[old_base] 失敗: /'
 PORT=$PORT OUT=$OUT SPOTS="o2:26:30 o3:26:40 n2:26:50 n3:26:60" ZOOM=3 $G CAPTURE > "$OUT/capture.txt" 2>&1

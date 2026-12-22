@@ -202,7 +202,7 @@ def noisy_material(name, rgb_a, rgb_b, scale=40.0, rough=0.8, emit=0.0, spec=Non
     ramp は色の段の位置（ノイズの値がここより下で rgb_a、上で rgb_b）。ノイズの値はほとんど 0.4〜0.6 に入るので、
     狭めるほど 2 色に分かれて粒がはっきりする（AMI の道路の路面は 0.47〜0.53。docs/records/2026-11-20_ami-road-refine-round1.md）。
     world が真なら、ノイズの座標を世界座標（Geometry の Position）にする。偽（既定）は板ごとの座標で、粒の大きさが板の大きさで変わる
-    （小さな板では粒が平均されて板全体がくすむ）。world の Scale は 1 単位あたりの値（#873。docs/reference/way-addon.md の 8.2.4）"""
+    （小さな板では粒が平均されて板全体がくすむ）。world の Scale は 1 単位あたりの値（#873。docs/reference/render-tools-quirks.md の 8.2.4）"""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)

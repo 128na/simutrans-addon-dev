@@ -917,7 +917,7 @@ pak に入れるときの `makeobj` の引数は、上の「ビルド」の行�
   片側のカーブだけで全部を組むと、カーブの内側に丸い壁が立ち、隣のタイルとつながらなかった（`docs/switch_cells.png`。上の行が 1、下の行が 2）
 - シートの置き場所: 行 2 の列 10〜14 が「1」、行 3 の列 10〜14 が「2」（並びは nse・new・nsw・sew・nsew）。シートの幅が 10 列から 15 列になった。
   手前の絵・雪はいつもの行の決まりのとおり 4 行（手前の絵のあるシートは 8 行）下。dat は `src/track.dat` の分岐の行を元に `track_dat.py` が書き出す
-- どちらのカーブを「1」「2」にするかは、本体の `weg_t::select_switch_image` から決めた（[`docs/reference/way-addon.md`](../../docs/reference/way-addon.md) の 9 章）
+- どちらのカーブを「1」「2」にするかは、本体の `weg_t::select_switch_image` から決めた（[`docs/reference/way-switch-images.md`](../../docs/reference/way-switch-images.md) の 9 章）
 - 確かめたこと:
   - 描き直した 11 枚のシートで、元からあるセルが前と全画素同じ（試作だけはアイコンとカーソルのセルが今の作りに描き直された）
   - 自動選択（`ingame/switch_auto.nut`）: 本線の途中から枝を出して隣で曲げる 8 通りで、分岐のカーブが隣のカーブへなめらかにつながった（`docs/trial_switch_auto.png`。4 通りを並べた）
@@ -929,7 +929,7 @@ pak に入れるときの `makeobj` の引数は、上の「ビルド」の行�
 
 ### ex 画像の形の試作（2026-11-14）
 
-ex 画像は今の makeobj では書けない（[リファレンス](../../docs/reference/way-addon.md) の 9.1・9.4）。書けるようになったらどう見えるかを、分岐の絵の 1・2 の枠に ex の形を入れた別のアドオンで試した。
+ex 画像は今の makeobj では書けない（[リファレンス](../../docs/reference/way-switch-images.md) の 9.1・9.4）。書けるようになったらどう見えるかを、分岐の絵の 1・2 の枠に ex の形を入れた別のアドオンで試した。
 
 - アドオン: `bpoc_track_ex_proto`（`src/track_ex_proto.dat`・`.png`。雪なし）。本体の pak とは別に作る:
   `& $env:SHEET_BLENDER -b --factory-startup --python blender/render.py -- track_ex_proto` → `python -X utf8 blender/track_dat.py` → `cd src; makeobj pak256 ..\dist\bpoc_ex_proto.pak track_ex_proto.dat; cd ..`

@@ -52,7 +52,7 @@
 
 **2026-11-23 に dat へ戻した（[#46](https://github.com/128na/simutrans-addon-dev/issues/46)。OTRP v64 で KUTA 流の道路の決まりが無くなり、十字は標準の十字の絵になった: [teamhimeh/simutrans#816](https://github.com/teamhimeh/simutrans/pull/816)）。v64 でゲーム内の確認を済ませた（左側通行の `flat_512_left_v64.sve`。右側通行は未確認）。** 以下の「外していた間」の説明は、2026-11-20〜23 の経緯。
 
-**（2026-11-20〜23 に外していた間の経緯）道路の dat に分岐の絵を入れていなかった（ユーザーの決定）。** 本体（OTRP）は、道路の「1」を枝の先が分岐の T字に、「2」を十字のタイルにだけ出す（KUTA 版から引き継いだ、多車線の交差点のための使い方）。固定の道具の名前は線路の分岐の意味で付いていて、これと合わない。T字の 1・2 を固定の名前に合わせて描くと、自動の 4×2・6×6 の十字がふさがり、ex 画像を足しても 4×4 しか直らない（[reference](../../../../docs/reference/way-addon.md) の 9.3）。本体の分岐の絵の仕様を整理するまで、道路の way（waytype が `road` のもの全部。通常の版・基盤の版・高架の版）の dat から 1・2 の 10 枚を外す（戻すのは [#46](https://github.com/128na/simutrans-addon-dev/issues/46)）。
+**（2026-11-20〜23 に外していた間の経緯）道路の dat に分岐の絵を入れていなかった（ユーザーの決定）。** 本体（OTRP）は、道路の「1」を枝の先が分岐の T字に、「2」を十字のタイルにだけ出す（KUTA 版から引き継いだ、多車線の交差点のための使い方）。固定の道具の名前は線路の分岐の意味で付いていて、これと合わない。T字の 1・2 を固定の名前に合わせて描くと、自動の 4×2・6×6 の十字がふさがり、ex 画像を足しても 4×4 しか直らない（[reference](../../../../docs/reference/way-switch-images.md) の 9.3）。本体の分岐の絵の仕様を整理するまで、道路の way（waytype が `road` のもの全部。通常の版・基盤の版・高架の版）の dat から 1・2 の 10 枚を外す（戻すのは [#46](https://github.com/128na/simutrans-addon-dev/issues/46)）。
 
 - dat には `blender/ami_dat.py` が全部の道路の way に書く（下の絵の作りのセル）
 - 外していた間に使えなかったもの: 優先道路の十字（`nsew1`・`nsew2`）と、固定した T字の轍。固定の道具で 1・2 を選んでも通常の絵のまま。2 本並べた道路の渡り口（区画 HV・HH）も通常の T字（枝の口の点線）が向かい合う
@@ -61,7 +61,7 @@
 
 **T字の 1・2 の轍の向きは 2026-11-23 に改めた**（線路と同じ向き: 枝と名前の側の本線の端をつなぐ。2026-11-19 は逆だった。#46、記録 [2026-11-23_ami-road-switch-ruts-direction](../../../../docs/records/2026-11-23_ami-road-switch-ruts-direction.md)）。
 
-分岐の絵を入れていたときの作り（T字の 1・2 の白線と轍、優先道路の十字、開いた十字と角の円弧、停止線）と、ゲームで確かめた結果は記録 [2026-11-20_ami-road-switch-design](../../../../docs/records/2026-11-20_ami-road-switch-design.md) にある。本体の 1・2 の使われ方は [reference](../../../../docs/reference/way-addon.md) の 9.3。戻すときは [#46](https://github.com/128na/simutrans-addon-dev/issues/46) で、本体の分岐の絵の仕様の整理（[128na/simutrans#15](https://github.com/128na/simutrans/issues/15)）に合わせる。
+分岐の絵を入れていたときの作り（T字の 1・2 の白線と轍、優先道路の十字、開いた十字と角の円弧、停止線）と、ゲームで確かめた結果は記録 [2026-11-20_ami-road-switch-design](../../../../docs/records/2026-11-20_ami-road-switch-design.md) にある。本体の 1・2 の使われ方は [reference](../../../../docs/reference/way-switch-images.md) の 9.3。戻すときは [#46](https://github.com/128na/simutrans-addon-dev/issues/46) で、本体の分岐の絵の仕様の整理（[128na/simutrans#15](https://github.com/128na/simutrans/issues/15)）に合わせる。
 
 ### 十字と T字の絵（通常の絵）
 

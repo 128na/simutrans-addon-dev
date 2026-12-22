@@ -13,7 +13,7 @@
    （OTRP の building_desc.cc の get_drawn_height: 段 = (64 - 上端) / 16 の切り捨て。wegbauer.cc は車庫も見る）。
    y32 なら 2 段で、箱の 2 段目（高架の運河、+2 段）を上に積める
 3. 車庫（type=depot）と操車場（type=stop）に noconstruction=1 があるか（#486）。無いと、建てた直後に本体が「工事中の穴」の絵を出す
-   （docs/reference/way-addon.md）
+   （docs/reference/render-tools-quirks.md）
 
 坂に建つ駅の建物（type=stop で dims の 3 つ目が 80・112。AMI の ami_rail_platform。#691）の坂の配置（layout 48〜79 が一段、80〜111 が二段）は、
 地面そのものが坂の高い端で 1 段・2 段上がる（絵は低い角の高さから描かれる）ので、1・2 では次のように見る:

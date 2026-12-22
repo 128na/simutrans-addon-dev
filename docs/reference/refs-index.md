@@ -33,7 +33,7 @@ way 系アドオンを作るときに、既存のアドオンや本家のどこ�
 | 新描画位置の線路（pak128 標準） | `../refs/pak128/infrastructure/rail_tracks/rail_100_tracks.dat`、`../refs/pak128/infrastructure/tram_tracks/tram_track_050_a.dat` | 今の pak128 の線路・路面軌道は新描画位置で、レールの行は iss と同じ | 値は [way-addon.md](way-addon.md) の 3 章 |
 | バラスト | `../refs/iss/src/way/rail/brown.png`・`gray.png`・`noise.png`、`../refs/iss/docs/spec/way.md` | 道床の色とノイズの重ね方 | 手順は Illustrator 前提 |
 | スラブ軌道 | `../refs/iss/src/way/rail/track_slab.dat`・`standard_slab.png`、`../refs/sis/track/Shinkansen_Track/track/t2-slab/`、`../refs/image/スラブ軌道.png` | スラブの見え方と実物の層 | iss の速度は 360。AMI の高速線は 480 |
-| 分岐 | `../refs/pak128/infrastructure/rail_tracks/rail_100_tracks.dat`、`../refs/iss/docs/spec/way.md` | `NSE1`・`NSE2` などの切替画像。iss は版ごとに切替の有無が違う | 本体の決まりは [way-addon.md](way-addon.md) の 9 章 |
+| 分岐 | `../refs/pak128/infrastructure/rail_tracks/rail_100_tracks.dat`、`../refs/iss/docs/spec/way.md` | `NSE1`・`NSE2` などの切替画像。iss は版ごとに切替の有無が違う | 本体の決まりは [way-switch-images.md](way-switch-images.md) の 9 章 |
 | 架線 | `../refs/iss/src/way-object/rail/catenary_new.dat`、`../refs/pak128/infrastructure/catenary_all/classicalcatenary.dat`、`../refs/sis/track/Shinkansen_Track/catenary/` | iss は版ごとの柱と門、pak128 は上下 2 本の線とハンガー | 測り方と値は [way-addon.md](way-addon.md) の 10 章 |
 | 線路の壁 | `../refs/iss/src/way-object/rail/catenary_new.dat`、`../refs/iss/src/definitions.json` | 架線の way-object と高架の絵にある壁 | 壁だけの way-object は線路用には無い |
 | 道路の壁 | `../refs/iss/src/way-object/road/wall_1.dat`、`../refs/sis/road/Expressway/sidewall/` | 道路用の壁の way-object | 中央分離帯つきの版は `../refs/iss/src/way-object/road/wall_with_center_divider.dat` |

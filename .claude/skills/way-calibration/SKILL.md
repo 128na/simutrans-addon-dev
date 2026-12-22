@@ -6,7 +6,7 @@ description: 線路・道路などの way アドオンの描画位置とタイ�
 # way のキャリブレーション（描画位置とつなぎ目）
 
 側壁・高架・橋・トンネルなどの部品を足す作業、dat の決まり、持ち分マスクは [way-addon-build](../way-addon-build/SKILL.md) を見る。
-本体の描き方・手本の作り・判定の限界などの決まりは [docs/reference/way-addon.md](../../../docs/reference/way-addon.md)（知見）にある。**作業の前に読む。**ここには手順だけを書く。
+本体の描き方・手本の作り・判定の限界などの決まりは [docs/reference/way-addon.md](../../../docs/reference/way-addon.md)（知見の入口）にある。**作業の前に読み、そこの「どの文書を読むか」の表で要る文書を引く。**ここには手順だけを書く。
 
 道や線路の絵が、タイルの辺で隣のタイルの絵と段差なくつながるように、描画位置と持ち分を決める。
 基準になるのは、つなぐ相手の手本（pak128 標準・SIS・iss）と、本体の描き方（地面を先に描き、物を奥から描く）である。
@@ -102,13 +102,13 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 ### 6. 直したら記録する
 
 - 何を測り、何が原因で、どう直したかの経緯は、リポジトリ直下の `docs/records/YYYY-MM-DD_slug.md` に新しく書く（書いたら変更しない。規約は `docs/README.md`）。数値は測った値を書き、推測とは分ける。
-- ほかのアドオンでも使う決まりは [docs/reference/way-addon.md](../../../docs/reference/way-addon.md) に足す。
+- ほかのアドオンでも使う決まりは [docs/reference/way-addon.md](../../../docs/reference/way-addon.md)（分けた章に当たる物は、その文書）に足す。
 - アドオンの README は、今の作りが変わったときだけ、その節を直す（経緯は書かない。`addons/README.md`）。
 - 確認画像は `addons/<アドオン>/docs/` に置く。
 
 ## 分かった決まりの書き先
 
-手本や本体の決まりが新しく分かったら、このスキルではなく [docs/reference/way-addon.md](../../../docs/reference/way-addon.md) に、確かめた場所と日付を付けて足す。
+手本や本体の決まりが新しく分かったら、このスキルではなく [docs/reference/way-addon.md](../../../docs/reference/way-addon.md)（分けた章に当たる物は、その文書）に、確かめた場所と日付を付けて足す。
 相手の作りに合わせてはみ出しを足したときは、他の相手（SIS・道路）との継ぎ目とゲームとの差分（`ingame_diff.py`）が変わらないことも確かめる。
 
 ## ツールが見ていない所（目で確かめる。確かめ方が決まったらツールに足す）

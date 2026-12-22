@@ -33,7 +33,7 @@ function names(x, y) {
 }
 
 foreach (si, set in SETS) {
-  // local は 1 つずつ書く（docs/reference/way-addon.md の 8.2）
+  // local は 1 つずつ書く（docs/reference/render-tools-quirks.md の 8.2）
   local wb = way_desc_x(set[1]);
   local wf = way_desc_x(set[2]);
   local ob = set[3] == null ? null : wayobj_desc_x(set[3]);

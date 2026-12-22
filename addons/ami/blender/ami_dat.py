@@ -57,7 +57,7 @@ IMAGES = (  # (キー, 添字, 行, 列)。セル配置は iss・blender-poc の
     ("image", "[nsew2]", 3, 14),
 )
 
-# 分岐の追加画像（ex 画像。本体の絵の番号 26〜35。docs/reference/way-addon.md の 9.4）: makeobj の dat のキーが無いので、
+# 分岐の追加画像（ex 画像。本体の絵の番号 26〜35。docs/reference/way-switch-images.md の 9.4）: makeobj の dat のキーが無いので、
 # 26〜35 番に入れる絵を 1・2 の 10 枚のキー（16〜25 番）に割り当てた提供用の物（名前 + donor_dat.DONOR_SUFFIX）を EX_DONORS_DAT に書き、
 # build.py が別の pak に作って、ex_graft.py で対象の物の画像リストの末尾へ写す。添字 → (行, 列)。並びは 26〜30 が「1」、31〜35 が「2」の枠:
 #   [nse1]〜[sew1]: Y字分岐（26〜29。根元が東・北・西・南）。シートの行 0 の列 10〜13（sheetlib の ex_switches）
@@ -156,7 +156,7 @@ for _r in catalog.ROADS:
 # ---------------------------------------------------------------- 跨座式モノレール（#113）
 # 物の並びは iss の跨座式に合わせる（2026-11-21、ユーザーの決定）: 地上・高架の 3 版（front・center・back。system_type=1）・トンネル。
 # 近い斜めの絵は持たない（iss の dat にキーが無い）。分岐の絵（1・2）は iss と同じく書く（ゲームは monorail_track の T字にも 1・2 を
-# 自動で選んだ。#535。条件は docs/reference/way-addon.md の 9.2）。高架の値の倍率は線路と同じ ELEV_COST_K
+# 自動で選んだ。#535。条件は docs/reference/way-switch-images.md の 9.2）。高架の値の倍率は線路と同じ ELEV_COST_K
 for _n in catalog.MONORAIL_ELEVS:
     VALUES[_n] = dict(VALUES[catalog.MONORAIL], cost=VALUES[catalog.MONORAIL]["cost"] * ELEV_COST_K,
                       maintenance=VALUES[catalog.MONORAIL]["maintenance"] * ELEV_COST_K)
@@ -175,7 +175,7 @@ for _n in (*catalog.MAGLEV_GUIDEWAY_ELEVS, *catalog.MAGLEV_TUBE_ELEVS,
 
 # ---------------------------------------------------------------- 運河（#114）
 # 地上の版だけ（iss の運河と同じ。2026-11-22、ユーザーの決定）。近い斜めの絵は持つ（壁の無い way と同じ）。分岐の絵（1・2）は持たない
-# （運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は docs/reference/way-addon.md の 9.2）
+# （運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は docs/reference/way-switch-images.md の 9.2）
 NO_DIAG = {catalog.CANAL_SCENIC}  # 斜めの絵（diagonal[...]）を書かない way。景観の運河（#217）は、斜めを L 字のカーブのジグザグにする（iss と同じ）
 NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.LANE_ROADS}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088）
 
@@ -1060,7 +1060,7 @@ def roadsign_dat_text(name, key):
 
 def traffic_light_dat_text(name):
     """道路の信号機（#824。ADR 0028）。絵は 32 枚（image[g*8+k]。g は状態の組 0〜3、k は向きの番号 0〜7）で、5 枚以上あると本体が自動で切り替わる信号にする
-    （並びと意味は sheetlib の trafficlight3d.py と docs/reference/way-addon.md の 13 章）。offset_left は左側通行のときのずらしで、本体の既定と同じ値を明示する"""
+    （並びと意味は sheetlib の trafficlight3d.py と docs/reference/traffic-light.md の 13 章）。offset_left は左側通行のときのずらしで、本体の既定と同じ値を明示する"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。道路の信号機。シートは blender/render.py が描く（sheetlib の roadsign.py・trafficlight3d.py。#824）",
                 "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=road"],
                 after=[f"cost={ROADSIGN_COST}", f"offset_left={ROADSIGN_OFFSET_LEFT}",

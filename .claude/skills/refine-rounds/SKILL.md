@@ -5,7 +5,7 @@ description: できあがったアドオンの絵（way〔線路・道路と、�
 
 # 精細化のラウンド
 
-決まり（くどさの物差し、部品の画面での大きさ、本体の描き方、道具の癖）は [docs/reference/way-addon.md](../../../docs/reference/way-addon.md) にある。way を磨くときは、**作業の前に 11 章（くどさの物差し）・12 章（部品の画面での大きさ）・8 章（道具の癖）を読む。** 建物・車両でも、12 章の「画面で何 px になるか」の考え方は同じく使う。
+決まりは [docs/reference/way-addon.md](../../../docs/reference/way-addon.md)（入口。本体の描き方）と、そこから分けた [way-detail-measures.md](../../../docs/reference/way-detail-measures.md)（くどさの物差し、部品の画面での大きさ）・[render-tools-quirks.md](../../../docs/reference/render-tools-quirks.md)（道具の癖）にある。way を磨くときは、**作業の前に 11 章（くどさの物差し）・12 章（部品の画面での大きさ）・8 章（道具の癖）を読む。** 建物・車両でも、12 章の「画面で何 px になるか」の考え方は同じく使う。
 ここには進め方だけを書く。部品を足す作業そのものは [way-addon-build](../way-addon-build/SKILL.md)、つなぎ目の位置合わせは [way-calibration](../way-calibration/SKILL.md) を見る。
 
 流れの元の決めごとは issue #56。今の形（観点 × 案の表から部品ごとに選ぶ）に変えた理由は [ADR 0029](../../../docs/adr/0029-refine-rounds-per-part-picks.md)、調べた経緯は記録 `docs/records/2026-12-19_refine-rounds-process-review.md`。回した例は AMI の記録（`docs/records/*refine*`）。
@@ -98,7 +98,7 @@ description: できあがったアドオンの絵（way〔線路・道路と、�
 1. 選ばれた観点ごとに、2〜3 個の案を作る。案は土台との差分として書く
 2. 観点ごとに、その観点が効く対象だけを描く。全部の観点の案を一度に描き、途中でユーザーに見せない
 3. 案ごとに、土台と同じセルを並べ、最近傍の整数倍（4〜10 倍）で拡大して見る。地面の色の背景（雪なら地面の雪の色）に置く。その物に雪の絵があれば雪の版も、ゲームで手前に重なる物（車庫に重なる軌道の側壁など）があればそれを重ねた絵も並べる。無いと、雪の版や手前の物との重なりの欠点に選ぶ段で気づけず、本番に入れた後の直しになる（#998）
-   - AMI は、見本を出す前に、`combine.py` が案ごとに出す外形の差と雪/夏の変化画素（記録の下書きの表と、選ぶ画面の案の名前。#1077）を見る。読み方は [way-addon.md の 8.2.4](../../../docs/reference/way-addon.md#824-描画シートsheetlib測る道具)。pak256 には無い
+   - AMI は、見本を出す前に、`combine.py` が案ごとに出す外形の差と雪/夏の変化画素（記録の下書きの表と、選ぶ画面の案の名前。#1077）を見る。読み方は [render-tools-quirks.md の 8.2.4](../../../docs/reference/render-tools-quirks.md#824-描画シートsheetlib測る道具)。pak256 には無い
 4. 欠陥が増えた案（欠け・はみ出し・段・すき間）は落とし、理由を記録に残す。落とした案も、寸法で直らないと分かったことは知見になる
 5. 観点ごとに、AI のおすすめの案を 1 つ決め、理由を一言付ける
 
