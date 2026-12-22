@@ -157,6 +157,10 @@ ami_mark_expwy_b
 Road marking: expressway diverge/merge, main-row part B: westbound diverge, westbound/northbound merge (AMI)
 ami_mark_expwy_c
 Road marking: expressway diverge/merge, main-row part C: northbound diverge, eastbound merge (AMI)
+ami_mark_expwy_lane_diverge
+Road marking: expressway diverge with a one-lane branch (split tile and the next) (AMI)
+ami_mark_expwy_lane_merge
+Road marking: expressway merge with a one-lane branch (merge tile and the next) (AMI)
 ami_mark_expwy_ramp_diverge
 Road marking: expressway diverge, one tile next to the split (AMI)
 ami_mark_expwy_ramp_merge

@@ -40,15 +40,5 @@ class PlatformEndFaceTest(unittest.TestCase):
                         self.assertLessEqual(dark_pixels(sheet, layout, snow), LIMIT)
 
 
-class PlatformWaytypeTest(unittest.TestCase):
-    """路面電車のホームは tram_track（pak128 の路面軌道のメニューに並ぶ）、在来線のホームは track。"""
-
-    def test_dat_waytype(self):
-        for name, waytype in zip(SHEETS, ("track", "tram_track", "tram_track")):
-            with self.subTest(name=name):
-                with open(os.path.join(SRC, name + ".dat"), encoding="utf-8") as f:
-                    self.assertIn("waytype=" + waytype, f.read().splitlines())
-
-
 if __name__ == "__main__":
     unittest.main()

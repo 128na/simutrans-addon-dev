@@ -113,7 +113,13 @@ EXPWY_RAMP_PARTS = {
     "expwy_ramp_diverge": tuple(("diverge", d) for d in "nesw"),
     "expwy_ramp_merge": tuple(("merge", d) for d in "nesw"),
 }
-EXPWY_PARTS = {**EXPWY_MAIN_PARTS, **EXPWY_RAMP_PARTS}
+# 枝（ランプ）が 1 レーン道路の分岐・合流（#1093）の、枝の部品: 分かれ（曲がり 4 向き）と、その隣のランプ側の 1 マス（行き止まり 4 向き）を 1 本に持つ。
+# 本線の列のテーパー・平行は expwy_a・b・c のまま（分かれのマスだけ、この部品を上に敷き直す）
+EXPWY_LANE_PARTS = {
+    "expwy_lane_diverge": tuple(("diverge", d) for d in "nesw"),
+    "expwy_lane_merge": tuple(("merge", d) for d in "nesw"),
+}
+EXPWY_PARTS = {**EXPWY_MAIN_PARTS, **EXPWY_RAMP_PARTS, **EXPWY_LANE_PARTS}
 _V = {"n": (0, 1), "e": (1, 0), "s": (0, -1), "w": (-1, 0)}     # sheetlib の marking.py の _DIRS と同じ（n = (0, 1)）
 _LETTER = {v: k for k, v in _V.items()}
 _DEAD_CELL = {"s": (0, 5), "w": (0, 6), "n": (0, 7), "e": (0, 8)}
@@ -147,7 +153,20 @@ def expwy_member_cells(kind, d, ramp=False):
     return {taper: ("taper", taper), ((0, 3) if d in "ew" else (0, 2)): ("par", None), split: ("split", split)}
 
 
+def expwy_lane_cells(part):
+    """枝が 1 レーン道路の部品（EXPWY_LANE_PARTS）のセル → (役 = "split" か "ramp", "diverge" か "merge", 進む向き)"""
+    cells = {}
+    for kind, d in EXPWY_LANE_PARTS[part]:
+        for cell, (role, _) in (*expwy_member_cells(kind, d).items(), *expwy_member_cells(kind, d, True).items()):
+            if role in ("split", "ramp"):
+                assert cell not in cells, (part, cell)
+                cells[cell] = (role, kind, d)
+    return cells
+
+
 def _part_cells(part):
+    if part in EXPWY_LANE_PARTS:
+        return frozenset(expwy_lane_cells(part))
     cells = {}
     ramp = part in EXPWY_RAMP_PARTS
     for kind, d in EXPWY_PARTS[part]:
@@ -158,15 +177,17 @@ def _part_cells(part):
 
 
 def _check_parts():
-    assert set(EXPWY_PARTS) == {*EXPWY_MAIN_PARTS, *EXPWY_RAMP_PARTS}
+    assert set(EXPWY_PARTS) == {*EXPWY_MAIN_PARTS, *EXPWY_RAMP_PARTS, *EXPWY_LANE_PARTS}
     for kind in ("diverge", "merge"):
         for d in "nesw":
             assert sum(1 for p in EXPWY_MAIN_PARTS.values() if (kind, d) in p) == 1, (kind, d)   # どの向きもちょうど 1 つの部品に入る
             assert sum(1 for p in EXPWY_RAMP_PARTS.values() if (kind, d) in p) == 1, (kind, d)
+            assert sum(1 for p in EXPWY_LANE_PARTS.values() if (kind, d) in p) == 1, (kind, d)
 
 
 _check_parts()
-_PART_LABEL = {"expwy_a": "甲", "expwy_b": "乙", "expwy_c": "丁", "expwy_ramp_diverge": "出", "expwy_ramp_merge": "入"}   # アイコンの字（icon_font.bdf にある字。丙は無い）
+_PART_LABEL = {"expwy_a": "甲", "expwy_b": "乙", "expwy_c": "丁", "expwy_ramp_diverge": "出", "expwy_ramp_merge": "入",
+               "expwy_lane_diverge": "出1", "expwy_lane_merge": "入1"}   # アイコンの字（icon_font.bdf にある字。丙は無い）
 for _p in EXPWY_PARTS:
     _cs = _part_cells(_p)
     _cur = (0, 7) if (0, 7) in _cs else (0, 8)

@@ -21,6 +21,7 @@ WAY_BG = {"rail": ((0, 196, 96), (0, 112, 56)), "tram": ((214, 160, 0), (140, 92
           "narrow": ((210, 70, 40), (130, 40, 20)),  # 狭軌（#370）は赤（色相 11。路面軌道 44・モノレール 285 から 20 度以上離す。黄緑は盛土 102 に近い）
           "air": ((200, 60, 160), (120, 30, 96))}  # 空港（#689。ADR 0025）はマゼンタ（色相 316。リニア 349・モノレール 285 から 20 度以上離す）
 VERSION_MARK = {"single": "単", "back": "後", "center": "中", "front": "前", "twin": "双"}
+LANE_MARK = "1"  # 見た目だけ 1 車線の高速道路（#802）の版の字の後ろに付ける車線の数（アイコンの右下とカーソルの札。#1127）
 PYRAMID_MARK = "錐"  # 角を四角錐にした盛土（ami_embankment_*_pyramid。#853）のアイコンの右下の札。閉じた斜め用の版と絵が同じなので字で見分ける（カーソルの札には足さない）
 CLOSED_MARK = "閉"  # 閉じた斜め用の盛土（ami_embankment_*_closed。#800）のアイコンの右下の札（#974。カーソルの札には足さない）
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
@@ -109,6 +110,9 @@ def describe(d):
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
         if name == catalog.RAIL_DOUBLE:
             info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK
+        # 1 車線の高速道路（#1127）: 版の字だけだと基盤つきの高速道路と同じになるので、車線の数を続ける（カーソルの札にも足す）
+        if name in catalog.LANE_ROADS:
+            info["lane_mark"] = LANE_MARK
         # 地下の way のトンネル（地下道 #478、FFU #746）: 中の way と絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
         if obj == "tunnel" and d.get("way") in catalog.UNDERGROUND_WAYS:
             info["icon_mark"] = UNDER_MARK
@@ -120,12 +124,12 @@ def icon_parts(info):
     mark = 右下の字（無いものは None か False）"""
     return dict(head=info["speed"] or info["label"], bolt=info["kind"] == "catenary", old=info["old"],
                 struct=info["struct"], curve=info["curve"],
-                mark=VERSION_MARK[info["version"]] if info["version"] else info.get("icon_mark"))
+                mark=VERSION_MARK[info["version"]] + info.get("lane_mark", "") if info["version"] else info.get("icon_mark"))
 
 
 def plate_label(info):
     """カーソルの札の字（稲妻は icon_parts の bolt）"""
-    return (info["speed"] or info["label"] or "") + VERSION_MARK.get(info["version"], "") + info.get("plate_mark", "")
+    return (info["speed"] or info["label"] or "") + VERSION_MARK.get(info["version"], "") + info.get("lane_mark", "") + info.get("plate_mark", "")
 
 
 def missing_glyphs(parts, plate):

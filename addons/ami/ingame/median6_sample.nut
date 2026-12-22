@@ -53,7 +53,7 @@ function drive(a, b, s0, s1) {
     local list = depot.get_convoy_list();
     local cnv = list[list.len() - 1];
     cnv.change_schedule(pl, schedule_x(wt_road, [schedule_entry_x(c(s0[0], s0[1]), 0, 0), schedule_entry_x(c(s1[0], s1[1]), 0, 0)]));
-    depot.start_convoy(pl, cnv);
+    if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) report += "start " + a + "," + b + "=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   }
 }
 function cross(x0, y0) {

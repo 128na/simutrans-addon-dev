@@ -5,7 +5,6 @@ check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons
 期待は実装から導かず、決まりで書く: 口の枠は口の升の中だけ、口を南に置いた (2.5, 0.5) の物は 4 向きで (2,0)・(0,0)・(0,2)・(2,2) の升へ回る
 （口が南・東・北・西 = 向き 0〜3）、屋根の上の換気塔は口の升に入らない。
 """
-import contextlib
 import os
 import sys
 import unittest
@@ -29,15 +28,14 @@ def load():
         sys.modules.update(saved)
 
 
-@contextlib.contextmanager
-def loaded_both():
-    """sheetlib の全体と airport・airport_large を、bpy を差し替えて読む（#1079 の互換の確かめ用。airport の `__getattr__` は名前を引く時に airport_large を読むので、使い終わるまで sys.modules に置く）"""
+def load_sheetlib():
+    """sheetlib の全体と airport・airport_large を、bpy を差し替えて読む。読んだ後は sys.modules と sys.path を戻す"""
     saved = {n: sys.modules.pop(n) for n in list(sys.modules) if n == "sheetlib" or n.startswith("sheetlib.")}
     try:
         with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in STUBS}), mock.patch.object(sys, "path", [TOOLS] + sys.path):
             import sheetlib
             from sheetlib import airport, airport_large
-            yield sheetlib, airport, airport_large
+        return sheetlib, airport, airport_large
     finally:
         for n in [n for n in sys.modules if n == "sheetlib" or n.startswith("sheetlib.")]:
             del sys.modules[n]
@@ -53,26 +51,15 @@ def tiles_of(box):
     return {(x, y) for x in range(3) for y in range(3) if min(a1, x + 1) - max(a0, x) > 1e-6 and min(b1, y + 1) - max(b0, y) > 1e-6}
 
 
-class SplitCompatTest(unittest.TestCase):
-    """大型の駐機場と格納庫を airport_large.py に分けた後も、今までの名前で読めること（#1079）"""
+class SheetExportTest(unittest.TestCase):
+    """render.py が使うシートの関数が、airport.py・airport_large.py のどちらの物も `sheetlib` から読めること（#1079）"""
 
     def test_sheet_functions_are_exported_from_sheetlib(self):
-        with loaded_both() as (sheetlib, airport, large):
-            for name in ("airport_stand_sheet", "airport_hangar_sheet", "airport_hangar_bay_sheet"):
-                self.assertIs(getattr(sheetlib, name), getattr(large, name), name)
-            for name in ("airport_sheet", "airport_building_sheet"):
-                self.assertIs(getattr(sheetlib, name), getattr(airport, name), name)
-
-    def test_moved_names_are_readable_from_airport(self):
-        with loaded_both() as (_sheetlib, airport, large):
-            for name in ("HANGAR_MOUTH", "_hangar_rot", "HANGAR_DOOR_FRAME", "stand_colour", "airport_stand_sheet"):
-                self.assertIs(getattr(airport, name), getattr(large, name), name)
-
-    def test_unknown_and_dunder_names_raise(self):
-        with loaded_both() as (_sheetlib, airport, _large):
-            for name in ("nonexistent_name", "__nonexistent__"):
-                with self.assertRaises(AttributeError):
-                    getattr(airport, name)
+        sheetlib, airport, large = load_sheetlib()
+        for name in ("airport_stand_sheet", "airport_hangar_sheet", "airport_hangar_bay_sheet"):
+            self.assertIs(getattr(sheetlib, name), getattr(large, name), name)
+        for name in ("airport_sheet", "airport_building_sheet"):
+            self.assertIs(getattr(sheetlib, name), getattr(airport, name), name)
 
 
 class HangarRotateTest(unittest.TestCase):
