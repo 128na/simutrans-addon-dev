@@ -10,6 +10,7 @@
 # 読んだ AMI の pak と、AMI の物の名前を含む警告・エラーの行（同じ物を二重に読むと「object way::<名前> is overlaid!」が出る）。
 # 全部敷けて警告が無ければ 0、どちらかが外れたら 1 で終わる。敷く物の一覧を作れないか 0 件なら、ゲームを起動せずに 1 で終わる（#788）
 # squirrel をゲームに渡せなかったとき（mcp_run.py が失敗、返事が読めない）も 1 で終わる（#1063）
+# DAT_DIR（既定 src）は敷く物の一覧を作る dat の場所。SAVE_AS=<保存先> と COUNT_OUT=<出力> を渡すと、全部通った後に物を数えて地図を保存する（save_compare.sh。#1107）
 PORT=${PORT:?PORT に MCP のポートを指定する}
 # 既定の PAKS は build.py の KINDS の全部（旧描画位置の ami_rail_old.pak を除く）。ラインナップが増えても build.py に追従する（#177）
 PAKS=${PAKS:-$(python -X utf8 -c "
@@ -19,9 +20,11 @@ import build
 print(' '.join('dist/' + k for k in build.KINDS if k != build.OLD_PAK))
 ")}
 NUT=ingame/beta_check.nut
+DAT_DIR=${DAT_DIR:-src}
 SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
 source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
+source "$(dirname "$0")/count_lib.sh"
 WORK="work/beta_game/$PORT"
 [ -n "$PAKS" ] || { echo "[beta] PAKS が空（既定の組み立てに失敗した）"; exit 1; }
 for p in $PAKS; do [ -f "$p" ] || { echo "[beta] $p が無い"; exit 1; }; done
@@ -33,18 +36,18 @@ import os, sys
 sys.path.insert(0, 'pack')
 import build
 import check_lib
-paks = [os.path.basename(p) for p in sys.argv[1:]]
-for path in check_lib.dat_files('src'):  # 提供用の dat は dat_files が除く
+paks = [os.path.basename(p) for p in sys.argv[2:]]
+for path in check_lib.dat_files(sys.argv[1]):  # 提供用の dat は dat_files が除く
     name = os.path.basename(path)[:-4]
     if any(build.belongs(p, name) for p in paks):
         print(name, end=' ')
-" $PAKS)" || { echo "[beta] 敷く物の一覧を作る python が失敗した"; exit 1; }
-ITEMS=$(for f in src/*.dat; do
+" "$DAT_DIR" $PAKS)" || { echo "[beta] 敷く物の一覧を作る python が失敗した"; exit 1; }
+ITEMS=$(for f in "$DAT_DIR"/*.dat; do
   case $KEEP in *" $(basename "$f" .dat) "*) ;; *) continue ;; esac
   awk -F= 'tolower($1)=="obj"{o=$2} tolower($1)=="name"{n=$2} tolower($1)=="waytype"{w=$2} tolower($1)=="system_type"{s=$2} tolower($1)=="type"{t=$2} tolower($1)=="own_waytype"{ow=$2}
     END{gsub(/\r/,"",o); gsub(/\r/,"",n); gsub(/\r/,"",w); gsub(/\r/,"",s); gsub(/\r/,"",t); gsub(/\r/,"",ow); if (s=="") s=0; printf "[\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\"],", n, o, w, s, t, ow}' "$f"
 done | sed 's/,$//')
-[ -n "$ITEMS" ] || { echo "[beta] 敷く物が 0 件（PAKS と src/*.dat を確かめる: $PAKS）"; exit 1; }
+[ -n "$ITEMS" ] || { echo "[beta] 敷く物が 0 件（PAKS と $DAT_DIR/*.dat を確かめる: $PAKS）"; exit 1; }
 # 地下の way（#477）: 名前 → トンネルの名前（唯一の定義は blender/catalog.py の UNDERGROUND_WAYS）
 UNDERGROUND=$(python -X utf8 -c "
 import sys
@@ -85,5 +88,8 @@ if [ -f "$LOG" ] && grep -aq "obj_reader_t::read_file" "$LOG"; then
 else
   echo "[beta] ログに pak の読み込みの行が無い（ログを読めなかった。$LOG）"
   fail=1
+fi
+if [ -n "$SAVE_AS" ] && [ "$fail" = 0 ]; then
+  count_objects "$PORT" "${COUNT_OUT:?SAVE_AS には COUNT_OUT も指定する}" && save_map "$PORT" "$WORK" "$SAVE_AS" || fail=1
 fi
 exit $fail  # 敷けない物か、AMI の物の警告があれば 1（trap でゲームを閉じる）
