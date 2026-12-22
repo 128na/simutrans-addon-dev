@@ -75,9 +75,11 @@ if [ "${CHECK_256_FULL:-}" != "1" ]; then
   fi
 fi
 
-# 読むだけの独立な検査（書くのは一時の置き場だけ）は、数本ずつ裏で並べて流す（#1078）。出力は溜めて、par_report が見出しごとに順に出す。
+# 読むだけの独立な検査（書くのは一時の置き場だけ）は、数本ずつ裏で並べて流す（#1078）。par で登録して par_start でまとめて始める。
+# 枠が空くのを待つのは裏の 1 本なので、後ろの直列の処理（ruff・道具の用意・dat_linter・pak 作り）はすぐ始まる（#1126）。
+# 出力は溜めて、par_report が見出しごとに順に出す。
 # 並べる本数は CHECK_JOBS（既定: CI は CPU の数、手元は CPU の半分で上限 6。手元のほかの作業を止めない）。1 本ずつにするなら CHECK_JOBS=1
-par_dir="$(mktemp -d)"; par_titles=(); par_pids=()
+par_dir="$(mktemp -d)"; par_titles=(); par_funcs=(); par_sched=""
 par_cap() {
   if [[ "${CHECK_JOBS:-}" =~ ^[0-9]+$ ]] && [ "$CHECK_JOBS" -ge 1 ]; then echo "$CHECK_JOBS"; return; fi
   local n
@@ -92,26 +94,33 @@ took() {  # <now_us の値> から今まで
   local ds=$(( ($(now_us) - $1 + 50000) / 100000 ))
   echo "$(( ds / 10 )).$(( ds % 10 ))"
 }
-par() {  # <見出し> <関数> を裏で流す。関数は、前から順に && でつなぐ（途中で落ちたらそこで止める）。終了コードは <番号>.rc に書く
-  local title="$1" i="${#par_titles[@]}"
-  shift
-  while [ "$(jobs -rp | wc -l)" -ge "$PAR_CAP" ]; do sleep 0.2; done
-  par_titles+=("$title")
+par() {  # <見出し> <関数> を登録する。関数は、前から順に && でつなぐ（途中で落ちたらそこで止める）
+  par_titles+=("$1")
+  par_funcs+=("$2")
+}
+par_start() {  # 登録した順に、PAR_CAP 本ずつ裏で流し始めて、すぐ返る。終了コードは <番号>.rc に書く
   (
-    rc=0; t0="$(now_us)"
-    "$@" || rc=$?
-    echo "  所要 $(took "$t0") 秒"
-    echo "$rc" > "$par_dir/$i.rc"
-  ) > "$par_dir/$i.out" 2>&1 &
-  par_pids+=($!)
+    for i in "${!par_funcs[@]}"; do
+      while [ "$(jobs -rp | wc -l)" -ge "$PAR_CAP" ]; do sleep 0.2; done
+      (
+        rc=0; t0="$(now_us)"
+        "${par_funcs[$i]}" || rc=$?
+        echo "  所要 $(took "$t0") 秒"
+        echo "$rc" > "$par_dir/$i.rc"
+      ) > "$par_dir/$i.out" 2>&1 &
+    done
+    wait
+  ) &
+  par_sched=$!
 }
 par_report() {  # 裏の検査を待って、見出しごとに出力を出す。落ちた物があれば 1（CUR_STEP に、最初に落ちた検査の名前を残す）
   [ -n "$par_dir" ] || return 0
+  if [ -z "$par_sched" ]; then rm -rf "$par_dir"; par_dir=; return 0; fi  # par_start の前に抜けた
   local i rc=0 failed_step="" one
-  if [ "${#par_pids[@]}" -gt 0 ]; then wait "${par_pids[@]}" || true; fi
+  wait "$par_sched" || true
   for i in "${!par_titles[@]}"; do
     step "${par_titles[$i]}"
-    cat "$par_dir/$i.out"
+    cat "$par_dir/$i.out" || true  # 流れ始める前に止まった物は、出力も .rc も無い。下で失敗にする
     one="$(cat "$par_dir/$i.rc" 2> /dev/null || echo 1)"
     if [ "$one" != 0 ]; then
       echo "${GITHUB_ACTIONS:+::error::}検査が失敗した（終了コード $one）: ${par_titles[$i]}"
@@ -167,6 +176,7 @@ par "道路のカーブと隣の直線をつないだとき、タイルの辺に
 par "路面表示の坂のセルの奥の縁が、1 画素おきに欠けていないか（check_slope_seam.py。#1112）" chk_slope_seam
 par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
+par_start
 
 step "ruff $RUFF"
 if command -v uvx > /dev/null; then
