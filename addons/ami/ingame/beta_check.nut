@@ -85,7 +85,7 @@ function check_bridge(n, x, y) {
 // check_beta.py が rest.find の分け目と get_way の引数をこの関数から読んで、踏切の dat がこの敷き方に合うかを見る（#777）
 function check_crossing(n, x, y) {
   local rest = n.slice("ami_crossing_".len());
-  // 水路の踏切（#117・#1056）: ami_crossing_<線路・道路>_canal は、運河の代わりに CARRIER の water（歩道。waytype が water）を東西に、線路・道路を南北に横切らせる
+  // 水路の踏切（#117・#1056）: ami_crossing_<線路・道路>_canal は、運河の代わりに CARRIER の water（景観の運河。waytype が water）を東西に、線路・道路を南北に横切らせる
   local canal = rest.len() > 6 && rest.slice(rest.len() - 6) == "_canal";
   local cut = canal ? rest.len() - 6 : rest.find("_road_");
   if (cut == null) cut = rest.find("_rail_");  // 軽便の線路 × 在来の線路

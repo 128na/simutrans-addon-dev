@@ -61,6 +61,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
 AMI_DIR = os.path.dirname(_HERE)
+import ami_dat  # noqa: E402  車庫の床の way の dat（配らない運河は dat を書かないので中身を作る）
 import catalog  # noqa: E402
 import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import run_checks  # noqa: E402  対象の引数の確かめ（#573）
@@ -1524,7 +1525,7 @@ SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
 def _depot_floor_way(kind):
     def way(layout, snow):
         src = os.path.join(AMI_DIR, "src")
-        keys = next(o for o in check_lib.read_dats(src) if o["name"] == catalog.DEPOT_FLOOR_WAYS[kind])["keys"]
+        keys = ami_dat.depot_floor_keys(kind, src)
         d = ("s", "e")[layout]  # layout は道の出る向き（0 = 南・1 = 東）
         value = keys.get(f"image[{d}][{int(snow)}]") or keys[f"image[{d}][0]"]
         sheet, row, col = check_lib.cell_of(value)

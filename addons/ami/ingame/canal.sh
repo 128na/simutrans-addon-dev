@@ -13,12 +13,13 @@
 # ZOOM は gui.set_zoom の値（3 が等倍）
 PORT=${PORT:?PORT を指定する}
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
+source "$(dirname "$0")/nut_lib.sh"
 WORK="work/canal_game/$PORT"
 NUT=${NUT:-ingame/canal.nut}
 OX=20; OY=20
 [ "$SNOW" = 1 ] && OX=$((OX + 512))
 WAY=${WAY:-ami_canal_scenic}   # 敷く way（別の運河の way を入れた pak で差し替える）
-NUT_SED="s/^local OX = 20;/local OX = $OX;/; s/^local W = way_desc_x(\"ami_canal_scenic\");/local W = way_desc_x(\"$WAY\");/"
+W_SED="s/^local W = way_desc_x(\"ami_canal_scenic\");/local W = way_desc_x(\"$WAY\");/"
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 # 撮る所: 名前 x y（canal.nut の区画の原点からのずれ）
 SPOTS=${SPOTS:-"ground 7 5
@@ -29,8 +30,12 @@ depot 2 3"}
 
 
 if [ "$STOP" = 1 ]; then game_stop; echo "[canal] stopped"; exit 0; fi
+snow_env_check || exit 1  # 閉じる操作は SNOW を読まないので、STOP の後（#840）
 
-run_nut() { $M --run-squirrel "$(sed -e "$NUT_SED" -e 's/^[[:space:]]*//' -e '/^\/\//d' -e '/^$/d' "$NUT")" --timeout 300; }
+run_nut() {
+  local e; e=$(nut_ox_expr "$NUT" "$OX") || return 1
+  $M --run-squirrel "$(nut_script "$NUT" "$e" "$W_SED" | guard_nut)" --timeout 300
+}
 
 if [ "$RUN" = 1 ] || { [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; }; then run_nut; exit 0; fi
 
