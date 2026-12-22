@@ -3,7 +3,7 @@
     python -X utf8 checks/check_tunnel.py [src のディレクトリ]
 
 坑口のシート（dat が obj=tunnel の backimage・frontimage で指すセル）は、奥の絵が坑口の全体で、手前の絵はそのうち車両に覆いかぶさる所
-（tools/README.md の tunnel_sheet の clearance）。次の 5 つを見る。
+（tools/README.md の tunnel_sheet の clearance）。次の 8 つを見る。
 - 坑口の手前の辺の画素（EDGE）が、奥の絵か手前の絵で塗ってある（128 だけ。#649）
 - 手前の絵の塗った画素は、同じ向き・季節の奥の絵でも塗ってある（躯体が手前の絵にしか無い = 分けていない作りに戻ると落ちる）
 - 口の面が手前を向く向き（backimage[n]・[w]）では、車両の空間より奥に見える躯体の画素（BEHIND）が、手前の絵で透明・奥の絵で塗ってある
@@ -11,6 +11,9 @@
 - 隣どうしに並べた坑口がつながる絵（向きの後に l・r・m の付くキー。#1102）は、catalog.BROAD_TUNNELS のトンネルに夏・雪とも 4 組そろっていて、
   ほかのトンネルには無い（makeobj は 1 つでもあると 4 組を読む）
 - 坑口の外側の柱と側面（PILLAR）が、隣に坑口のある側では手前の絵に無く、無い側にはある（l・r・m の取り違えや、境に柱が残ると落ちる）
+- 広い坑口の、口の面が手前を向く向きの奥の絵で、先に描かれる隣の列の地面（NEIGHBOUR）が透明（塗ると、隣の列の車両がマスの境で縦に切れる）
+- 広い坑口の道路の m の手前の絵に、中の柱の奥の側（MIDDLE）がある（無いと、奥の側の車線の車両が柱の上に描かれる）
+- 広い坑口の道路の雪の l・r の奥の絵で、隣のある側の路肩（INNER）が路面の色（雪が残ると、列の間に雪の帯が出る）
 CHECK_SKIP_MISSING=1 は、シートの無い物を飛ばす。
 """
 import os
@@ -32,7 +35,13 @@ BROAD = {"": (), "l": (1,), "r": (-1,), "m": (1, -1)}
 # 手前の絵の、外側の柱・側面の画素（(向き, 側) → 位置）。対象の 13 枚の夏・雪で共通の所から選んだ。s の +1 と e の -1 はカメラの裏で見えない
 PILLAR = {("n", 1): ((136, 140), (145, 135)), ("n", -1): ((69, 108), (67, 112)), ("s", -1): ((180, 117), (178, 122)),
           ("e", 1): ((75, 117), (91, 122)), ("w", 1): ((186, 108), (190, 112)), ("w", -1): ((119, 140), (115, 133))}
-BEHIND_SIDE = {"n": -1, "w": 1}  # BEHIND の柱のある側
+BEHIND_SIDE = {"n": -1, "w": 1}  # BEHIND の柱のある側。本体が自分より先に描く隣（画面の奥）の側でもある
+# 次の 3 つは、直す前と後の絵で違う画素のうち、対象の夏・雪で共通の所から選んだ（#1102）。256 の絵では確かめていない
+NEIGHBOUR = {"n": ((72, 111), (68, 115)), "w": ((183, 111), (187, 115))}  # 先に描かれる隣の列の地面
+MIDDLE = {"n": ((101, 122), (101, 126)), "w": ((154, 122), (154, 126))}  # 道路の m の柱の、奥の側の車線の車両に重なる所
+INNER = {("n", 1): ((131, 152), (133, 153)), ("n", -1): ((84, 118), (77, 122)),  # 道路の、隣のある側の路肩（(向き, 側) → 位置）
+         ("w", 1): ((171, 118), (178, 122)), ("w", -1): ((124, 152), (122, 153))}
+ROAD_MAX = 100  # 路面の画素の RGB の上限（雪の路肩は 150 以上）
 
 
 def painted(rows, row, col):
@@ -89,6 +98,24 @@ def main():
             wrong = [pt for pt in points if pt in f or pt not in b]
             if wrong:
                 errors.append(f"{o['name']}: {key} の向きで、車両より奥の画素 {wrong} が、手前の絵で透明・奥の絵で塗り、になっていない")
+            if not sides:
+                continue
+            at = lambda pts: [(x * SCALE, y * SCALE) for x, y in pts]
+            if BEHIND_SIDE.get(face) in sides:
+                wrong = [pt for pt in at(NEIGHBOUR[face]) if pt in b]
+                if wrong:
+                    errors.append(f"{o['name']}: {key} の奥の絵 {fmt(back)} の画素 {wrong} に、先に描かれる隣の列の地面が残っている（隣の列の車両が切れる）")
+            if o["name"] not in catalog.BROAD_ROAD_TUNNELS or face not in BEHIND_SIDE:
+                continue
+            if len(sides) == 2:
+                wrong = [pt for pt in at(MIDDLE[face]) if pt not in f]
+                if wrong:
+                    errors.append(f"{o['name']}: {key} の手前の絵 {fmt(front)} の画素 {wrong} に、中の柱の奥の側が無い（奥の側の車線の車両が柱の上に出る）")
+            elif key.endswith("[1]"):
+                rows, top, left = sheets[back[0]], back[1] * CELL, back[2] * CELL * 3
+                wrong = [(x, y) for x, y in at(INNER[face, sides[0]]) if max(rows[top + y][left + x * 3:left + x * 3 + 3]) > ROAD_MAX]
+                if wrong:
+                    errors.append(f"{o['name']}: {key} の奥の絵 {fmt(back)} の画素 {wrong} が路面の色でない（隣のある側に路肩の雪が残っている）")
     if not tunnels or not pairs:
         errors.append(f"坑口の dat が見つからない: {src}")
     for e in errors:

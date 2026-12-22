@@ -2546,8 +2546,8 @@ def _neighbour_roofs(c, length, rot, n, sides):
 def _drop_neighbour_ground(cells):
     """広い坑口の奥の絵から、先に描かれる隣が自分の絵で塗る地面の画素を抜く（#1102）。
     坑口は坂のタイルなので、本体は奥の絵も物の段でマスごとに描く（docs/reference/way-addon.md の「坑口の絵の重なり順」）。隣の列の地面を
-    描いたままだと、先に描かれた隣の列の車両をマスの境で縦に切る。抜くのは、隣になりうる絵のどれもが塗り、色も近い画素だけ
-    （自分の柱や、隣が塗らない所は残す）"""
+    描いたままだと、先に描かれた隣の列の車両をマスの境で縦に切る。抜くのは、奥の絵だけが塗る（手前の絵には無い）画素のうち、
+    隣になりうる絵の全部も奥の絵だけで塗り、色がそのどれか 1 つに近い（RGB のどの差も 40 以下）画素（自分の柱や、隣が塗らない所は残す）"""
     rows = {bt: 4 * i for i, bt in enumerate(TUNNEL_BROAD)}
     yy, xx = np.mgrid[0:CELL, 0:CELL]
     for name, side in _TUNNEL_DRAWN_FIRST.items():
