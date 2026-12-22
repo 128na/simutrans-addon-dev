@@ -68,3 +68,9 @@
 |---|---|---|
 | `command_x.build_depot(pl, pos, depot_desc)`（路面軌道の車庫） | 併用軌道の車庫は道路のマスに建たない（way が 2 本あるマスは「Tile not empty.」）。見本では車庫の手前のマスから道路を敷く | `simtool.cc` の `tool_build_depot_t::tool_depot_aux`（`has_two_ways()`。OTRP-KUTAv6 の f201998、コードの読み。2026-12-22）。作り方の例は `addons/ami/ingame/tram_platform_sample.nut`（#1092） |
 | `depot.start_convoy(pl, cnv)` | 後ろに連結が要る車両（`can_be_last()` が偽）は、1 両のままだと車庫から出ない。**シングルプレイでは、出庫しなくても `start_convoy` は true を返す**。最後尾になれる車両（`get_successors()` から選ぶ）まで足してから出し、直後に `cnv.is_in_depot()` が偽かを見る（出た編成は同じ呼び出しの中で車庫を離れる。行き先が 1 つだけで別の車庫のときは、そちらの車庫へ移るので真のまま） | `simdepot.cc` の `start_convoi`・`can_start_convoi`（`pruefe_alle()` が偽なら出さない）・`simconvoi.cc` の `convoi_t::pruefe_alle`・`start`、`simconvoi.h` の `in_depot`・`script/api/api_command.cc` の `param<call_tool_init>::push`（ネットワークでなければ true。OTRP-KUTAv6 の f201998、コードの読み。2026-12-22）。作り方の例は `tram_platform_sample.nut` の `start_convoy`（#1092） |
+
+## 8. 台地へ上る坂を作る
+
+| 使い方 | 意味 | 確かめた場所（日付） |
+|---|---|---|
+| `command_x.set_slope(pl, pos, 値)`（持ち上げたタイルの隣を坂にする） | 値は台地の側で決まる。1 段は、台地の北のタイルが 4・南が 36・西が 12・東が 28。2 段は、西が 24・東が 56。段数が合わない値だと段差ができて way がつながらない | ゲームで確認（OTRPv64。南北の 1 段と東西の 1・2 段を敷いて撮った。2026-12-23、#1145） |
