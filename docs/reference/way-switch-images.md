@@ -19,7 +19,7 @@ T字・十字の way に、通常の絵のほかに「分岐の向きを示す�
 | （makeobj にキーが無い。pak への継ぎ足しで入る） | 26–30 / 31–35 | ex 画像（`nw` = false / true） |
 
 - 方角の並びは `nse`・`new`・`nsw`・`sew`（T字 4 種）と `nsew`（十字）。手前の絵（`frontimage[...]`）と雪（`[1]`）も同じ並び。
-- makeobj は `image[new2][0]`（手前は `frontimage[new2][0]`）の有無で、26 枚（通常 16 + 分岐 10）か 16 枚（分岐の絵なし）かを決める。**1 と 2 の 10 枚をそろえる**（2 が無いと 1 を書いても入らず、2 だけだと 1 が空の絵になる）。季節の番号を付けないキー（`image[new2]`）だけの dat では 16 枚になると読める（手元の makeobj 60.12 では確かめていない）（`descriptor/writer/way_writer.cc`、OTRP `v64_1_1`（`f20199816`）を読んだ、2026-12-22）。
+- makeobj は `image[new2][0]` の有無だけで、奥と手前の両方を 26 枚（通常 16 + 分岐 10）か 16 枚（分岐の絵なし）かを決める。**1 と 2 の 10 枚をそろえる**（2 が無いと 1 を書いても入らず、2 だけだと 1 が空の絵になる）。季節の番号を付けないキー（`image[new2]`）だけの dat では 16 枚になると読める（手元の makeobj 60.12 では確かめていない）（`descriptor/writer/way_writer.cc`、OTRP `v64_1_1`（`f20199816`）を読んだ、2026-12-22）。
 - 本体の判定は枚数だけ。16 枚を超えると switch 画像あり、26 枚を超えると ex 画像あり（`way_reader.cc`）。waytype は問わない。
 - ex 画像（26–35）は本体が読むが、`way_writer.cc` のキーは `nsew2` までなので、makeobj の dat からは書けない。
   本体の動作確認には、キーを `nse3`〜`nsew4`（検証用の仮の名前）まで足した makeobj を別に作って使った。本物のキー名は決まっていない。
@@ -48,7 +48,7 @@ T字・十字の way に、通常の絵のほかに「分岐の向きを示す�
 
 自動選択の版:
 
-- `128na/simutrans` の `OTRP-KUTAv6`（`bbfbfad17`、2026-12-04 に読んだ）の `weg_t::calc_image` は、斜め・近い斜めでなく、switch 画像を持つ way なら、waytype を問わず `select_switch_image` を呼ぶ（`COLOUR_DEPTH` が 0 でないビルドだけ）。T字は、枝の隣がカーブのときに分岐の絵になる。向かい合う T字の渡り線の形では、信号などが本線の隣の向きを塞いでいるときだけ分岐の絵になる（塞がれた向き `get_ribi_masked()` で決めるので、信号が無ければ通常の T字の絵）。
+- `128na/simutrans` の `OTRP-KUTAv6`（`bbfbfad17`、2026-12-04 に読んだ）の `weg_t::calc_image` は、斜め・近い斜めでなく、switch 画像を持つ way なら、waytype を問わず `select_switch_image` を呼ぶ（`COLOUR_DEPTH` が 0 でないビルドだけ）。T字は、枝の隣がカーブのときに分岐の絵になる。向かい合う T字の渡り線の形では、信号などが本線の隣の向きを塞いでいるときだけ分岐の絵になる（塞がれた向き `get_ribi_masked()` で決めるので、信号が無ければ通常の T字の絵。渡り線の形の条件は `v64_1_1`（`f20199816`）を読んだ、2026-12-22）。
 - v63 以前は waytype で呼び分け、`track_wt` と `road_wt` のほかは選ばなかった（[記録](../records/2026-12-22_otrp-v63-road-switch-rules.md)）。
 - モノレール: `sim-WinGDI64-OTRPv64.exe`（`flat_512_left_v64.sve`）で `monorail_track` の T字を敷くと、読んだ T字のタイルはどれも分岐の絵 1・2 になった（`get_image_id()`。2026-12-04、AMI の跨座式、#535）。この exe がどのコミットから作られたかは確かめていない。
 

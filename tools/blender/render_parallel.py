@@ -272,6 +272,6 @@ try:  # 警告だけ。拾えなくても、最後の行と終了コードは変
               f"{owner} を描き直すと {t} の「済み」が合わなくなる（前の回の控えを含む。#611）")
 except Exception as e:  # noqa: BLE001
     print(f"[render] 警告: 描く順の不足を拾えない: {e!r}")
-# tools/ci/test_render_busy.py が次の行の先頭（[render] done in）を見る
+# tools/ci/test_render_busy.py が次の行の先頭（[render] done in）を見る（assertNotIn なので、形を変えると素通りになる）
 print(f"[render] done in {time.time() - start:.0f}s" + (f", failed: {' '.join(failed)}" if failed else ""))
 sys.exit(1 if failed else 0)
