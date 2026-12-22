@@ -80,7 +80,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | フローティング・ラダー軌道（#67） | 360 km/h | `ami_rail_ladder` | 同上 |
 | 高速線（スラブ軌道） | 480 km/h | `ami_rail_slab` | 同上 |
 | FFU（合成まくらぎ。トンネルの中だけ、#477） | 360 km/h | `ami_rail_ffu` | 通常だけ（`system_type=64`）と、そのトンネル |
-| 1 マス複線（バラスト軌道。OTRP 専用、#1103） | 160 km/h | `ami_rail_double` | 通常だけ（[「1 マス複線の作り」](docs/objects/rail.md#1-マス複線の作り1103)） |
+| 1 マス複線（バラスト軌道。OTRP 専用、#1103） | 160 km/h | `ami_rail_ballast_double` | 通常だけ（[「1 マス複線の作り」](docs/objects/rail.md#1-マス複線の作り1103)） |
 | 狭軌（waytype `narrowgauge_track`、#370） | 30・60 km/h | `ami_narrow_wood`・`ami_narrow_ballast` | 通常だけ。60 だけトンネル（[「狭軌の作り」](docs/objects/narrow.md)） |
 
 ### 道路
@@ -160,7 +160,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 ## 対象
 
-- Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）。例外として、プラットホーム `ami_rail_platform`・`ami_tram_platform`・`ami_tram_platform_curve` は OTRP 専用で、本家では駅のメニューに出ない（2026-12-20、ユーザーの決定。#908）。1 マス複線の線路 `ami_rail_double` も、車両の寄せを使うので OTRP 専用（2026-12-22、ユーザーの決定。#1103）
+- Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）。例外として、プラットホーム `ami_rail_platform`・`ami_tram_platform`・`ami_tram_platform_curve` は OTRP 専用で、本家では駅のメニューに出ない（2026-12-20、ユーザーの決定。#908）。1 マス複線の線路 `ami_rail_ballast_double` も、車両の寄せを使うので OTRP 専用（2026-12-22、ユーザーの決定。#1103）
 - 画像は 256px セル（`pak256` で切り出し、ゲームは pak128）
 
 ## 遊ぶ人向けの文書の置き場

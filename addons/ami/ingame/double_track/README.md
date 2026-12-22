@@ -8,7 +8,7 @@ OTRP の車両の寄せ（way の `vehicle_offset`）で、1 マスに 2 本の�
 
 ## 見本の段と本番の確かめ（`s_*`）
 
-値 13 の 1 マス複線（`ami_rail_double`）を敷いて撮るスクリプト。流し方は上と同じで、`work/1103/` に写して流す。見本の段の結果（案 A・B の違い）は [見本の記録](../../../../docs/records/2026-12-22_ami-double-track-sample.md) にある（案 B の物はもう無い）。
+値 13 の 1 マス複線（`ami_rail_ballast_double`）を敷いて撮るスクリプト。流し方は上と同じで、`work/1103/` に写して流す。見本の段の結果（案 A・B の違い）は [見本の記録](../../../../docs/records/2026-12-22_ami-double-track-sample.md) にある（案 B の物はもう無い）。
 
 1. `python -X utf8 pack/build.py` で pak を作り、ゲームを起動する。
 2. `s_layout.nut`・`s_trains.nut` を区画ごとに流す（行頭の `WAY`・`Y`・`XB`・`ZB` を書き換える。夏は `0 40`、雪は `512 40 8`）。
@@ -28,8 +28,8 @@ OTRP の車両の寄せ（way の `vehicle_offset`）で、1 マスに 2 本の�
 
 ## 線路の自動選択の比べ（`s_weg_search.*`）
 
-線路の無い所に橋・トンネルを架けると、本体が線路を自動で選ぶ。`ami_rail_double` を入れる前と後で選ばれる線路を比べる。`addons/ami/` で流す。
+線路の無い所に橋や `way=` の無いトンネルを架けると、本体が線路を自動で選ぶ（AMI のトンネルは `way=` があるので選ばない）。`ami_rail_ballast_double` を入れる前と後で選ばれる線路を比べる。`addons/ami/` で流す。
 
 1. 上の 1 と同じく `saveformat = xml` で起動し、保存した XML を `work/1103/weg/base.xml` に置く。
 2. `python -X utf8 ingame/double_track/s_weg_search.py drop dist/ami.pak work/1103/weg/before.pak` で「前」の pak を作る。`... s_weg_search.py year work/1103/weg/base.xml work/1103/weg/y1915.sve 1915` で年を入れた地図を作る（年 0 は時代の設定が無効）。
-3. `PAK` を `before.pak` と `dist/ami.pak` で替えて、`ingame/game.sh` を `SAVE_FILE=work/1103/weg/y1915.sve NUT=ingame/double_track/s_weg_search.nut` で 2 回流し、出力を比べる。`COPY_DIRS="config font themes text script music pak128"` で、検証用のフォルダのほかのアドオンを外す。
+3. `PAK` を `before.pak` と `dist/ami.pak` で替えて、`ingame/game.sh` を `SAVE_FILE=work/1103/weg/y1915.sve NUT=ingame/double_track/s_weg_search.nut` で 2 回流し、出力を比べる。`COPY_DIRS="config font themes text script music pak128"` で、検証用のフォルダのほかのアドオンを外す。`game.sh` には `GAME_DIR`・`PORT` を渡し、1 回ごとに `STOP` で止める。

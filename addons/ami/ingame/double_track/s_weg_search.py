@@ -1,5 +1,5 @@
 """s_weg_search.nut（本体が橋・トンネルに選ぶ線路の確かめ。#1103）の前の用意。アドオンのディレクトリで流す。
-  python -X utf8 ingame/double_track/s_weg_search.py drop <元の pak> <出す pak> [名前]   … 物を 1 つ除いた pak を書く（既定 ami_rail_double）
+  python -X utf8 ingame/double_track/s_weg_search.py drop <元の pak> <出す pak> [名前]   … 物を 1 つ除いた pak を書く（既定 ami_rail_ballast_double）
   python -X utf8 ingame/double_track/s_weg_search.py year <元の XML> <出す .sve> <年>    … XML の保存データの時代の設定を有効にし、年を変える（年 0 は無効のまま）
 """
 import os
@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "pack"))
 
 
-def drop(src, dest, name="ami_rail_double"):
+def drop(src, dest, name="ami_rail_ballast_double"):
     import ex_graft
     head, root = ex_graft.read_pak(src)
     keep = [n for n in root.children if ex_graft.name_of(n) != name]

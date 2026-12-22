@@ -148,7 +148,7 @@
 | 雪の絵 | 同じキーの `[1]` | 同上 |
 | way の坂の番号 | `imageup[12]` 北が高い・`[3]` 南・`[6]` 東・`[9]` 西 | ゲームで確認 |
 | アイコンの無い道具 | `icon` の無い way・way-object は道具が作られない（way は、橋などに載せる way を選ぶ `weg_search` からも外れる）。橋・トンネルは道具は作られるが、ツールバーに出ない | `bauer/wegbauer.cc` の `register_desc`・`weg_search`、`obj/wayobj.cc` の `register_desc`、`bauer/brueckenbauer.cc`・`tunnelbauer.cc` の `register_desc`、`gui/tool_selector.cc` の `add_tool_selector`。pak256 の規格 `site/spec/gui.md`（本体 `5505075fd`、コードの読み。2026-12-03、#506） |
-| 線路の自動選択（`weg_search`） | 線路の無い所へ橋を架けるときなどは、求める速さ以下でいちばん速く、アイコンのある線路を選ぶ。同じ速さなら名前の表の並びで先の物が残るので、同じ速さの way を足すと、選ばれる物が変わることがある（橋は時代の設定に従うので、年によって違う。橋道具からのトンネルは時代を見ない） | `bauer/wegbauer.cc`・`bauer/brueckenbauer.cc`・`simtool.cc`（`f20199816`）、`addons/ami/ingame/double_track/s_weg_search.nut`（2026-12-22、#1103） |
+| 線路の自動選択（`weg_search`） | 線路の無い所へ橋を架けるときや、`way=` の無いトンネルを掘るときは、求める速さ以下でいちばん速く、アイコンのある線路を選ぶ。同じ速さなら名前の表の並びで先の物が残る。表の棚は名前の先頭 16 バイトの和で決まり、棚の中は名前順（`strcmp`。`tpl/stringhashtable_tpl.h` の `hash`・`tpl/hashtable_tpl.h` の `put`）。同じ速さの way を足すと選ばれる物が変わることがあるので、先に選ばれてほしい物と先頭 16 文字をそろえ、名前順で後ろにする（`ami_rail_ballast_double` は `ami_rail_ballast` の後ろ）（橋は時代の設定に従うので年によって違い、トンネルは時代を見ない） | `bauer/wegbauer.cc`・`bauer/brueckenbauer.cc`・`bauer/tunnelbauer.cc`・`simtool.cc`（`f20199816`）、`addons/ami/ingame/double_track/s_weg_search.nut`（2026-12-22、#1103） |
 | `imageup2` の一部だけを書く | way と way-object の writer は、2 段の坂のキーのうち書いてある物だけを順に詰める。先頭や途中を抜かすと後ろが詰まって向きがずれる。後ろを省くと、その向きは way では描かれず、way-object では 1 段の絵になる。4 つ全部書くか全部省く（全部省くと 1 段の絵を使う） | `descriptor/writer/way_writer.cc`・`way_obj_writer.cc`、`descriptor/way_desc.h` の `get_slope_image_id`、`way_obj_desc.h` の `get_front_slope_image_id`・`get_back_slope_image_id`（本体 `5505075fd`、コードの読み。2026-12-03、#506） |
 | 地形の坂の番号 | 角の桁は sw=1・se=3・ne=9・nw=27。1 段の北が高い坂は 36、南 4、東 12、西 28（2 段は 2 倍） | blender-poc の `ingame/*.nut` で確認 |
 
@@ -247,15 +247,15 @@
 
 ### 車両の寄せ（OTRP の `vehicle_offset`。2026-12-22 に確かめた、#1103）
 
-1 マスに 2 本の線路を描いた way（AMI の `ami_rail_double`）で、方向ごとに車両を左右に寄せる。コードは `f20199816`。
+1 マスに 2 本の線路を描いた way（AMI の `ami_rail_ballast_double`）で、方向ごとに車両を左右に寄せる。コードは `f20199816`。
 
 | こと | 決まり | 確かめた場所 |
 |---|---|---|
 | 値と向き | 画面の「車両オフセット量」は -63〜63。「モード:絶対値」を切ると、進行方向に対して負が左側通行、正が右側通行になる（1 マス複線は -13 / 13）。`.dat` のキーは無く、敷くときに道具で指定する | `gui/overtaking_mode.cc`・`gui/way_edit.cc` の `set_limits`、ゲームで左右の地図を見た |
 | スクリプトの引数 | `build_way`・`build_road` の `vehicle_offset` は内部の値で、画面の値の 2 倍に方式の 1 ビット（絶対値なら +1）を足した物。画面の 13 は 26。橋・トンネルの道具はこの引数を読まないので、スクリプトでは寄せを入れられない | `boden/wege/weg.h` の `get_vehicle_offset`、`script/api/api_command.cc` |
-| 同時の予約 | 1 マスを対向の 2 列車が同時に予約できるのは、寄せが 0 でなく、方式が絶対値でなく、way の向きが 2 方向のマスだけ。分岐・十字・行き止まりは 1 列車 | `boden/wege/schiene.h` の `can_co_reserve_offset` |
+| 同時の予約 | 1 マスを対向の 2 列車が同時に予約できるのは、寄せが 0 でなく、方式が絶対値でなく、way の向きが 2 方向のマスだけで、分岐・行き止まりは 1 列車。向き 4 方向（十字）のマスは寄せと別の決まりで、触れない 2 つの曲がり（北西と南東、北東と南西）を通る 2 列車は同時に予約できる（`ribi_t::are_disjoint_bends`。コードの読みで、ゲームでは未確認） | `boden/wege/schiene.h` の `can_co_reserve_offset` |
 | 保存 | way の `rdwr` で 1 バイト書く（OTRP の版 52 以上）。XML で保存して読み直すと残った。zstd など他の保存形式も同じ `rdwr` を通る | `boden/wege/weg.cc`、`addons/ami/ingame/double_track/s_drive_side.nut` |
-| 近い斜めと 2 列車 | 並べて敷いた斜めの分け合うマスが十字 1 本になると、対向の列車は同時に通れない。2 本の way になる敷き方は、下の「1 タイルに 2 本の way・斜め」の表 | `boden/wege/schiene.h`、`bauer/wegbauer.cc` |
+| 近い斜めと 2 列車 | 並べて敷いた斜めの分け合うマスが十字 1 本になると、同じ斜めの線の対向の列車は同時に通れない。2 本の way になる敷き方は、下の「1 タイルに 2 本の way・斜め」の表 | `boden/wege/schiene.h`、`bauer/wegbauer.cc` |
 | 通行の左右を変えた地図 | 通行の左右はスクリプトから変えられない。XML で保存して設定の値を書き換える（手順は [`double_track/README.md`](../../addons/ami/ingame/double_track/README.md)） | `script/api/api_settings.cc` の `get_drive_on_left` は読むだけ |
 
 ### 名前の訳とスクリプト

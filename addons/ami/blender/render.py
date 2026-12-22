@@ -40,7 +40,7 @@
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
 上は主な種類の例。ほかに次の物もシートを持つ（全部の名前は `python -X utf8 tools/blender/render_parallel.py --list` か、下の SHEETS）:
-    src/ami_rail_double.png  1 マス複線のバラスト軌道（OTRP 専用。#1103）
+    src/ami_rail_ballast_double.png  1 マス複線のバラスト軌道（OTRP 専用。#1103）
     src/ami_narrow_*.png・ami_monorail_*.png・ami_maglev_*.png・ami_rail_ffu*.png  狭軌・モノレール・リニア・FFU の way・橋・トンネル・架線の類
     src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
     src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物
@@ -439,7 +439,7 @@ for _n, _s in NARROW_SETTINGS.items():
                                      "groups": ("body", "weathering", "buffer"), **_way_flags(_n), "end_from_edge": END_FROM_EDGE,
                                      "snow_skin": _BALLAST_SNOW_SKIN, "replace": _NARROW_REPLACE, "parts": _BALLAST_PARTS}, **_s)
 
-# ---------------------------------------------------------------- 1 マス複線（ami_rail_double。#1103）
+# ---------------------------------------------------------------- 1 マス複線（ami_rail_ballast_double。#1103）
 # 在来線（RAIL_BALLAST）の部品・材質のまま、OTRP の車両の寄せで列車が走る位置に線路を 2 本描く。道床は 2 本の間も砂利が続く 1 つの広い面で、
 # 外側ののり面は在来線と同じ。T字・十字は 2 本ずつの直線と斜めを重ね、行き止まりは 2 本とも車止め
 _DOUBLE_D = catalog.RAIL_DOUBLE_OFFSET / 64 * R.TILE  # 直線の、経路の中心から線路の中心まで

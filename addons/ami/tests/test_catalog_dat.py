@@ -301,6 +301,13 @@ class DatTest(unittest.TestCase):
                     self.assertIn(side + part, keys)
                 self.assertEqual([k for k in keys if k.startswith(other)], [])
 
+    def test_rail_double_name_order(self):
+        # 本体の自動の選択は、同じ速さなら名前の表の並びで先の物を選ぶ（#1103）。表の棚は名前の先頭 16 文字で決まり、棚の中は名前順なので、
+        # 先頭 16 文字を在来線とそろえて名前順で後ろにし、在来線が先に選ばれるようにする
+        base, double = catalog.RAIL_BALLAST.way, catalog.RAIL_DOUBLE
+        self.assertEqual(double[:16], base[:16])
+        self.assertLess(base, double)
+
     def test_rail_double(self):
         # 1 マス複線（#1103）: 線路 2 本ぶんの費用と維持費。速さと登場年は在来線と同じ。分岐の画像と提供用の物（__ex_donor）は無く、近い斜めの絵はある
         name = catalog.RAIL_DOUBLE

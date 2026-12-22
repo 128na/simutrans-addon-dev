@@ -224,7 +224,7 @@ NARROW_TUNNEL = f"{NARROW_BALLAST}_tunnel"
 # 1 マスに 2 本の線路を描いた複線のバラスト軌道（#1103）。OTRP の車両の寄せ（車両オフセット）で、上下の列車が 1 マスの中ですれ違う。寄せの無い
 # ゲーム（本家）では 2 本の間を走るので OTRP 専用。地上の線路だけ（基盤・高架・橋・トンネル・壁・踏切・旧描画位置の版は作らない）なので、TRACKS に入れない。
 # 分岐の絵も持たない（2 本を重ねた T字・十字だけ。寄せのある分岐では対向の列車が同時に通れず、切り替えを見せる場面が少ない）
-RAIL_DOUBLE = "ami_rail_double"
+RAIL_DOUBLE = "ami_rail_ballast_double"
 RAIL_DOUBLE_OFFSET = 13  # 絵の 2 本の線路に合う車両の寄せの値（1/64 マス。相対の方式。右側通行は 13、左側通行は -13）
 
 # ---------------------------------------------------------------- 地下の way（トンネルの中だけで使う way。#477）
@@ -654,7 +654,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_turntable(_|$)", NameKind("rail", "転車台・遷車台", speed=False, icon="turntable", mark="転")),
     # プラットホーム（#691）: 乗客の駅の建物。アイコンは線路の色で、左上に「駅」（操車場の「操」と見分ける）。速度は出さない
     ("rail_platform$", NameKind("rail", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
-    ("rail_double$", NameKind("rail", "{wt}（1 マス複線・OTRP 専用）")),  # #1103
+    ("rail_ballast_double$", NameKind("rail", "{wt}（1 マス複線・OTRP 専用）")),  # #1103
     ("rail_", NameKind("rail")),
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない
