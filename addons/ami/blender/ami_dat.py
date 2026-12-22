@@ -917,13 +917,13 @@ PLATFORM_VALUES = dict(cost=60000, maintenance=1800, level=1)
 PLATFORM_INTRO_YEAR = 1900
 
 
-def platform_dat_text(name):
+def platform_dat_text(name, waytype="track"):
     orbits = platform_layout.platform_orbits()
     cells = [("frontimage" if platform_layout.platform_is_front(layout, orbits) else "backimage", layout, 0, 0, season,
               sheet_rows.platform_cell(layout, season))
              for season in (0, 1) for layout in range(platform_layout.PLATFORM_LAYOUTS)]
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。プラットホーム（#691。OTRP の斜め・坂に建つ 112 配置）。シートは blender/render.py が描く（sheetlib の rail_platform.py）",
-                         name, PLATFORM_INTRO_YEAR, "stop", "track", PLATFORM_VALUES, f"1,1,{platform_layout.PLATFORM_LAYOUTS}",
+                         name, PLATFORM_INTRO_YEAR, "stop", waytype, PLATFORM_VALUES, f"1,1,{platform_layout.PLATFORM_LAYOUTS}",
                          sheet_rows.PLATFORM_ICON_CELL, sheet_rows.PLATFORM_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
 
@@ -1193,6 +1193,10 @@ def write_all():
         put(depot.name, depot_dat_text(depot))
     put(catalog.RAIL_YARD, yard_dat_text(catalog.RAIL_YARD))
     put(catalog.RAIL_PLATFORM, platform_dat_text(catalog.RAIL_PLATFORM))
+    # 路面電車の低床ホーム（#1092）。waytype は tram_track: pak128 の路面軌道のメニューに並ぶ（menuconf.tab の buildings(34,7)）。
+    # pak128.Japan の menuconf.tab にはこの行が無い（docs/v1-known-limitations.md）
+    for name in catalog.TRAM_PLATFORMS:
+        put(name, platform_dat_text(name, "tram_track"))
     for name in catalog.AIRPORT_BUILDINGS:
         put(name, airport_building_dat_text(name))
     put(catalog.AIRPORT_STAND, airport_stand_dat_text(catalog.AIRPORT_STAND))

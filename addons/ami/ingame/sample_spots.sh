@@ -156,6 +156,8 @@ YARD_SPOTS="Y1:2:3 YP:6:4 YE:3:13 YG:11:4 YW:15:3 YT:19:5 YX:30:4"
 #   D 斜めの縦（DV）と横（DH）、DP 斜めの向かい合わせ（DVp・DHp）、DC 閉じた斜め、S1 一段の坂（南北・東西）、S2 二段の坂、T 列車を止めたホーム
 #   DCH 閉じた斜めの横向き（北西の脚の線路に列車を止める）、S1I・S2I 坂の島式
 PLATFORM_SPOTS="F:4:5 F5:12:4 FE:5:18 D:16:8 DP:27:8 DC:37:3 DCH:35:15 S1:46:9 S2:60:9 S1I:86:9 S2I:100:9 T:75:5"
+# 路面電車の低床ホームの見本（ingame/tram_platform_sample.nut。#1092）: 区画は nut の冒頭の表のとおり
+TRAM_PLATFORM_SPOTS="L1:5:3 L2:16:3 L3:27:3 R:36:6 D:44:4 V1:55:7 V2:61:7 E:68:5 S1:75:6 S2:85:6 S1E:77:16 S2E:87:16"
 # 転車台・遷車台の見本（ingame/turntable_sample.nut。#314）: TT 転車台（東西・南北の線路の行き止まりの間と単独）、VN 南北の遷車台、
 #   VE 東西の遷車台、VX 十字・T 字（VX2 はカーブ）、VC 線路を横切らせた試し（踏切になる）
 #   TIT・TIV は iss と並べた所（#331。転車台は北が AMI・南が iss、遷車台は西が AMI・東が iss）
@@ -252,6 +254,7 @@ case "${NUT:-}" in
   *left_turn_diag_sample.nut) SPOTS=${SPOTS:-$LEFT_TURN_DIAG_SPOTS} ;;  # 原点が 1 つ（local OX・OY と gz）なので、季節ごとに敷く（#615）
   *left_turn_diag6_sample.nut) SPOTS=${SPOTS:-$LEFT_TURN_DIAG6_SPOTS} ;;  # 同じく原点が 1 つ（#1090）
   *yard_sample.nut) SPOTS=${SPOTS:-$YARD_SPOTS} ;;
+  *tram_platform_sample.nut) SPOTS=${SPOTS:-$TRAM_PLATFORM_SPOTS} ;;
   *platform_sample.nut) SPOTS=${SPOTS:-$PLATFORM_SPOTS} ;;
   *turntable_sample.nut) SPOTS=${SPOTS:-$TURNTABLE_SPOTS} ;;
 esac

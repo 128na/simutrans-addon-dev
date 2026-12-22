@@ -1,6 +1,6 @@
 # AMI のプラットホームの作り
 
-線路の低いホーム `ami_rail_platform` の作り（#691）。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`checks/…` などのパスは `addons/ami/` から数え、`tools/blender/…` はリポジトリの直下から数える。調べた経緯は [記録 2026-12-19_ami-platform-survey](../../../../docs/records/2026-12-19_ami-platform-survey.md)。
+線路の低いホーム `ami_rail_platform` の作り（#691）と、路面電車の低床ホームの作り（#1092。末尾の節）。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`checks/…` などのパスは `addons/ami/` から数え、`tools/blender/…` はリポジトリの直下から数える。調べた経緯は [記録 2026-12-19_ami-platform-survey](../../../../docs/records/2026-12-19_ami-platform-survey.md)。
 
 ## 物と役目
 
@@ -133,3 +133,17 @@
 - **斜めの坂は無い**: 坂のタイルに曲がりの way は載らない（本体の `check_slope`）。なので「斜めの坂」という配置の群は無い
 - **斜めの階段の途中に挟まる坂のタイル**には建つが、見た目に不具合がある。坂のタイルのホームが斜めのホームと反対の岸に出て、隣との端が切り口で終わり、建てる順で端の形が変わる。直していない（進捗管理が起票する）
 - 試しの nut は `ingame/platform_diag_elev_probe.nut`（見本ではなく、catalog には入れない）
+
+## 路面電車の低床ホーム（#1092）
+
+`ami_tram_platform`（直線・斜め・坂）と `ami_tram_platform_curve`（直角カーブ）の 2 物（`blender/catalog.py` の `TRAM_PLATFORMS`）。112 配置の並び・手前と奥の割り振り・シートの並びは在来線のホームと同じで、値（費用・維持費・level・登場年・扱う荷）も同じ。名前の頭 `ami_tram_` で `ami_tram.pak` に入る。OTRP 専用。2026-12-22、ユーザーの決定: 縁は「A 近くて低い」、併用軌道には置けるまま、屋根と柵は無し、直角カーブは曲線。
+
+- **寸法**（`tools/blender/sheetlib/tram_platform.py` の `TRAM_PLATFORM_SPEC`）: 線路の側の縁 0.85、外の縁 3.25（道路の路側の白線の内）、高さ 3px、黄色の線 1.15〜1.43、スロープ 1.2。`slope_drop=0`（外の縁がタイルの辺に無いので、底を下げると二段の坂に段が出る）
+- **waytype は `tram_track`**: 停留所の道具は、建物の waytype がメニューと一致する物だけに並ぶ（`bauer/hausbauer.cc` の `hausbauer_t::fill_menu`）。pak128 の `menuconf.tab` は路面軌道のメニューに `buildings(34,7)` を持つ（`refs/pak128/pak128.prototype/config/menuconf.tab` と検証用のゲームの `pak128/config/menuconf.tab`。2026-12-22）。pak128.Japan 120.0 の `menuconf.tab` にはこの行が無く、画面のメニューに出ない。建つのは路面軌道（併用軌道を含む）の上だけで、線路の上には建たない（`simtool.cc` の `tool_intern_koord_to_weg_grund` は `tram_wt` に `type_tram` の way を求める）。検証用のゲーム（pak128）で、路面軌道のメニューに 2 物が並ぶことと、路面電車が停まって荷扱い（`is_loading`）することを確かめた（2026-12-22。見本を敷いたゲームで `world.get_convoy_list()` を読んだ）
+- **直角カーブは別の物**: 本体は直角カーブと斜めを同じ配置（16〜47）にするので、1 つの建物では描き分けられない。`…_curve` は配置 16〜47 を弧に沿わせる。建物の回転の道具で側（配置のビット 3）を入れ替える
+- **斜めの幅**: 斜めの u は `x + y` で測るので、線路の側の縁は線路の中心から直角に約 0.60（平地の 0.85 の 1/√2。上の「斜めの幾何」）
+- **車両との重なり**: 本体は直角カーブの車両を 2 辺の中点を結ぶ弦で描く（`vehicle/simvehicle.cc` の `get_screen_offset`）ので、角の内側のホームに車体が重なる。寸法では直せない
+- **斜めから斜めへ折れる角**（[128na/simutrans#39](https://github.com/128na/simutrans/issues/39) の 2 組）: 在来線のホームと同じ欠けに加え、ホームの側が入れ替わって見える
+- **直線と斜めの境**: 直線のホームを回して斜めと同じ側にそろえればつながる
+- **併用軌道**: ホームのある側の車線に重なる。道路の車はホームの中を走って見える
+- **見本**: `ingame/tram_platform_sample.nut`（撮る場所は `ingame/sample_spots.sh` の `TRAM_PLATFORM_SPOTS`。カタログでは x=8・y=660）

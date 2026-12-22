@@ -1,4 +1,4 @@
-"""ホームのシート（src/ami_rail_platform.png）の、つながる端の「内側の暗い面」（#1085）の確かめ。
+"""ホームのシート（src/ami_rail_platform.png・ami_tram_platform*.png）の、つながる端の「内側の暗い面」（#1085）の確かめ。
 
 つながる端は辺の上の端の面を作らないので、箱の端が開く。裏面を描くと、開いた所から向こう側の面の裏が暗い面（(104,104,104)）に見え、
 直線のホームに斜めのホームがつながる所（隣の絵が覆いきらない所）で、ホームの上に暗い帯になった。裏面を描かない材質にして消した。
@@ -14,7 +14,8 @@ import unittest
 import numpy as np
 from PIL import Image
 
-SHEET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "ami_rail_platform.png")
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+SHEETS = ("ami_rail_platform", "ami_tram_platform", "ami_tram_platform_curve")
 CELL = 256
 KEY = (0xE7, 0xFF, 0xFF)
 SNOW_ROWS = 7
@@ -30,15 +31,23 @@ def dark_pixels(sheet, layout, snow):
 
 
 class PlatformEndFaceTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.sheet = np.asarray(Image.open(SHEET).convert("RGB"))
-
     def test_connected_ends_show_no_inside_face(self):
-        for layout in (1, 5, 9, 13):
-            for snow in (False, True):
-                with self.subTest(layout=layout, snow=snow):
-                    self.assertLessEqual(dark_pixels(self.sheet, layout, snow), LIMIT)
+        for name in SHEETS:
+            sheet = np.asarray(Image.open(os.path.join(SRC, name + ".png")).convert("RGB"))
+            for layout in (1, 5, 9, 13):
+                for snow in (False, True):
+                    with self.subTest(name=name, layout=layout, snow=snow):
+                        self.assertLessEqual(dark_pixels(sheet, layout, snow), LIMIT)
+
+
+class PlatformWaytypeTest(unittest.TestCase):
+    """路面電車のホームは tram_track（pak128 の路面軌道のメニューに並ぶ）、在来線のホームは track。"""
+
+    def test_dat_waytype(self):
+        for name, waytype in zip(SHEETS, ("track", "tram_track", "tram_track")):
+            with self.subTest(name=name):
+                with open(os.path.join(SRC, name + ".dat"), encoding="utf-8") as f:
+                    self.assertIn("waytype=" + waytype, f.read().splitlines())
 
 
 if __name__ == "__main__":
