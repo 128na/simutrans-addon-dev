@@ -72,7 +72,7 @@ def deck_code(c, mode, ox, oy):
     z = 0
     if c["deck"] == "bridge":
         lane = f'way_desc_x("ami_road_expressway_lane_{c["r"]}")'
-        s.append(f'chk(command_x.build_bridge(pl, {p(-3)}, {p(3)}, bridge_desc_x("ami_bridge_road_expressway")));')
+        s.append(f'chk(command_x.build_bridge(pl, {p(-3)}, {p(3)}, bridge_desc_x("ami_road_expressway_bridge")));')
         s += [f"chk(command_x.build_way(pl, {p(a)}, {p(b)}, {lane}, true));" for a, b in ((-6, -3), (3, 6))]
     else:
         z = 2
