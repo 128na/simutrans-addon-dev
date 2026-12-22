@@ -84,7 +84,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 一般道路 | 120 km/h | 白線 | `ami_road_general` | 同上 |
 | 幹線道路 | 240 km/h | 破線 | `ami_road_trunk` | 同上 |
 | 高速道路 | 360 km/h | 広い破線 | `ami_road_expressway` | 同上 |
-| 見た目だけ 1 車線の高速道路（#802） | 360 km/h | 路側線 2 本 | `ami_road_expressway_lane_front`・`ami_road_expressway_lane_back` | 通常だけ（直線・坂・行き止まり。絵が片側 1 車線の帯。[「見た目だけ 1 車線の高速道路」](docs/objects/road.md)） |
+| 見た目だけ 1 車線の高速道路（#802） | 360 km/h | 路側線 2 本 | `ami_road_expressway_lane_front`・`ami_road_expressway_lane_back` | 通常だけ（直線・坂・行き止まり・カーブ・T 字・十字・斜め。分岐の絵は無し。絵が片側 1 車線の帯。[「見た目だけ 1 車線の高速道路」](docs/objects/road.md)） |
 | 地下の一般道路（トンネルの中だけ、#478） | 120 km/h | 白線 | `ami_road_general_under` | 通常だけ（`system_type=64`）と、そのトンネル |
 | 地下の高速道路（トンネルの中だけ、#478） | 360 km/h | 広い破線 | `ami_road_expressway_under` | 同上 |
 
