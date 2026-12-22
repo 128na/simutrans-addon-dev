@@ -115,6 +115,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 歩道の生け垣 | 歩道に重ねる way-object。車道側の縁に沿う低い生け垣。`back`・`front`（#693） | `ami_sidewalk_hedge_<版>` |
 | 歩道の街路樹 | 歩道に重ねる way-object。車道側の縁に立つ木（イチョウ・モミジバフウ・ハナミズキ。夏の姿）。`back`・`front`、木だけと生け垣つき（#825） | `ami_sidewalk_tree_<種>[_hedge]_<版>` |
 | 中央分離帯の植栽 | 道路に重ねる way-object。分離帯の位置に低い生け垣と街路樹（#693） | `ami_wall_road_<版>_planter` |
+| 6 車線の分離帯の植栽 | 道路に重ねる way-object。6 車線の真ん中の列の分離帯に、低い生け垣だけか、生け垣と丸い広葉樹（#1091） | `ami_wall_road_median_hedge`・`ami_wall_road_median_planter` |
 | 電柱 | 歩道に重ねる way-object。タイルのわきに立てる電柱だけと、柵の版ごとの柵つき（#120） | `ami_sidewalk_pole_<版>`・`ami_wall_sidewalk_<版>_pole` |
 | 道路の電柱 | 道路に重ねる way-object。道路の片側の電柱と電線（飾り。電化はしない。#662） | `ami_road_pole_<版>` |
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |

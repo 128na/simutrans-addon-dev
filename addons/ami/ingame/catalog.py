@@ -159,6 +159,9 @@ def road_cells(road):
         cells.append((back, line_nut(back)))
         for label, (yf, yb) in (("外寄せ", (4, 3)), ("内寄せ", (3, 4))):
             cells.append((f"{front}+{back} ({label})", 'line(wy("%s"), null, 10, 0, null, %d); line(wy("%s"), null, 10, 0, null, %d);' % (front, yf, back, yb)))
+    if road.key == "road_general":  # 6 車線の分離帯の真ん中の植栽（#1091）。棚の並びを変えないため末尾に置く
+        for name in names.ROAD_MEDIAN_PLANTS.values():
+            cells.append((name, line_nut(road.base("single"), name)))
     if road.variants == names.VARIANTS:  # 中央分離帯の植栽つきの壁（#693）。棚の並びを変えないため、分離帯の後ろの末尾に置く
         for v, base, planter in (("center", "center", names.ROAD_PLANTERS["center"]), ("front", "front", names.ROAD_PLANTERS["front"]),
                                  ("twin", "single", names.ROAD_PLANTER_TWIN), ("back", "back", names.ROAD_PLANTERS["back"])):
