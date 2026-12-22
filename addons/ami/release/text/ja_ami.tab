@@ -427,6 +427,10 @@ ami_rail_ladder_old_tunnel
 フローティング・ラダー軌道（旧位置）のトンネル（AMI）
 ami_rail_ladder_tunnel
 フローティング・ラダー軌道のトンネル（AMI）
+ami_tram_platform
+路面電車の低床ホーム（AMI）
+ami_tram_platform_curve
+路面電車の低床ホーム・曲がり角用（AMI）
 ami_rail_platform
 在来線の低い旅客ホーム（AMI）
 ami_rail_slab
