@@ -160,7 +160,7 @@ def main():
         bx, by = 300, 800
         tiles = [(f, l) for f in range(-4, 13) for l in (0, 1)] + [(2, -1), (3, -1), (5, 2), (6, 2)]
         v.mcp(lay_shape(bx, by, tiles))
-        head = v.mcp(tool + f"\nreturn work(player_x(0), coord3d({bx + 4}, {by}, 0), 0);") or "ok"
+        head = v.work_head(v.mcp(tool + f"\nreturn work(player_x(0), coord3d({bx + 4}, {by}, 0), 0);"))
         d = v.parse(v.mcp(v.DUMP + f"return ami_dump({bx - 8}, {by - 8}, 25, 17, 0);"))
         same = "決められない" in head and not head.startswith("ok") and not [m for p, (r, m) in d.items() if "expwy" in m]
         print(f"[verify-auto-dm-route] 同じ近さで 2 つ読める形: {'同じ' if same else '違う'}（{head[:120]}）")
@@ -169,7 +169,7 @@ def main():
         for i, (label, tiles) in enumerate(REFUSE.items()):
             bx, by = 300 + 30 * i, 700
             v.mcp(lay_shape(bx, by, tiles))
-            head = v.mcp(tool + f"\nreturn work(player_x(0), coord3d({bx}, {by}, 0), 0);") or "ok"
+            head = v.work_head(v.mcp(tool + f"\nreturn work(player_x(0), coord3d({bx}, {by}, 0), 0);"))
             d = v.parse(v.mcp(v.DUMP + f"return ami_dump({bx - 8}, {by - 8}, 25, 17, 0);"))
             expwy = [m for p, (r, m) in d.items() if "expwy" in m]
             same = not expwy
