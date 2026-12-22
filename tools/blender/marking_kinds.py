@@ -60,6 +60,10 @@ KINDS = {
     # 雪の絵は別のセル（島と外の歩道を、AMI の歩道と同じ雪にする）
     "bypass_a": Kind("street", CURVES | DEADENDS, (2, 7), "[ne]", "西", True),
     "bypass_b": Kind("street", CURVES | DEADENDS, (2, 7), "[ne]", "東", True),
+    # 左折バイパスの 6 車線の側の口（#1090。6x4・6x6 の十字）: junction6_in・junction6_out の腕の外の列に、junction4_in_bp・_out_bp と同じ口を開けた版。
+    # セル・カーソル・字・雪は 4 車線の口と同じ（アイコンの右下の数字で見分ける）。斜めのマスは bypass_a・_b をそのまま使う
+    "junction6_in_bp": Kind("street", TEES | CURVES, (3, 5), "[nse]", "分", True),
+    "junction6_out_bp": Kind("street", TEES | CURVES, (3, 7), "[nsw]", "合", True),
     "lane6_a": Kind("street", _LANE_BENT, (0, 2), "[ns]", "甲", False),
     "lane6_b": Kind("street", _LANE_BENT, (0, 2), "[ns]", "乙", False),
     "lane6_m": Kind("street", _LANE_BENT | TEES, (0, 2), "[ns]", "央", True),  # T字は 6 車線の T 字の、右折の無い腕の中の列（#687）

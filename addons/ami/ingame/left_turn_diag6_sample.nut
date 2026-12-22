@@ -1,25 +1,34 @@
-// #1090 の見本（試作。本番の見本ではない）: 6 車線 × 4 車線の十字（と 6 車線どうし）の 4 つの角に、左折バイパスを敷く。
-// 6 車線の側の口は、試作の部品 ami_mark_junction6_in_bp_p1090・_out_bp_p1090（blender/refine/bypass6_proto.py が作る work/1090/ami_bp6_p1090.pak）。
-// 区画 Z1・Z2 だけは、6 車線の側の口にも今の 4 車線の口（junction4_in_bp・_out_bp）を敷き、そのまま使い回すとどう崩れるかを見る。
-// 使い方（アドオンのディレクトリで）: EXTRA_PAKS=work/1090/ami_bp6_p1090.pak PORT=<ポート> GAME_DIR=<検証用のフォルダ> NUT=ingame/left_turn_diag6_p1090.nut
-//   bash -o igncr ingame/game.sh（降雪側は SNOW=1 を足す）。撮る場所は下の区画の表（中心の北西 + (1,1) 付近）。
-// 返り値の先頭が ok なら全部敷けて、[check] で比べた名前も期待どおり。違えば先頭が check。
+// 6 車線の十字の左折バイパス（#1090）の見本: 6 車線 × 4 車線の十字（中心 2×3・3×2）と 6 車線どうしの十字（中心 3×3）の角に、
+// 2 車線の一般道路を斜めの階段で渡し、路面表示で 1 車線と島に見せる。4 車線どうしの見本は left_turn_diag_sample.nut（#851。script_tools の
+// verify_auto_bp.py・verify_auto_combos.py がその全文を読んで写すので、6 車線の区画はこの別の nut に置く）。敷き方は docs/objects/marking.md の
+// 「左折バイパスの作り（#851）」。
+// 使い方（アドオンのディレクトリで）: sample_parallel.sh に NUT=ingame/left_turn_diag6_sample.nut を付ける（原点が 1 つなので、温暖側と降雪側の台地へ
+// 原点ごとに敷く。撮る場所は sample_spots.sh の LEFT_TURN_DIAG6_SPOTS）。手で敷いて見るときは PORT=<ポート> NUT=ingame/left_turn_diag6_sample.nut bash -o igncr ingame/game.sh RUN
+// 返り値の先頭が ok なら全部敷けて、[check] で比べた名前も期待どおり。違えば先頭が check で、「名前 場所=[…]」が続く。
 // 区画（原点から。x を 24 ずつ東、y を 24 ずつ南。どれも 19×19）:
-//   1 行目: Z1 今の部品・4 隅 k=1、Z2 今の部品・4 隅 k=2、H1 試作・6 車線が東西（中心 2×3）・4 隅 k=1、H2 同じく 4 隅 k=2
-//   2 行目: V1 試作・6 車線が南北（中心 3×2。H を 90 度回した物）・4 隅 k=1、V2 同じく k=2、S 試作・6 車線どうし（中心 3×3）・南西と北東 k=2、北西と南東 k=1
-// 敷き方は left_turn_diag_sample.nut の bypass() と同じ（階段の道路 → バイパスの表示 → 口を敷き直す → k=2 は入る側の 1 マス目を「直進」だけの物に）。
+//   1 行目: H1 6 車線が東西（中心 2×3）・4 隅 k=1、H2 同じく 4 隅 k=2、V1 6 車線が南北（中心 3×2。H を 90 度回した物）・4 隅 k=1、V2 同じく k=2
+//   2 行目: M 6 車線が東西・南西 k=2・北東 k=1・北西と南東はバイパスなし（左折の矢印が残る角と混ぜる）、
+//           W1 6 車線どうし・4 隅 k=1、W2 6 車線どうし・4 隅 k=2（6 車線どうしは k=2 を勧める。k=1 は中心が大きいぶん島が小さく見える）
+// 角ごとに、口の片方が 6 車線の腕、もう片方が 4 車線の腕になる（6x6 は両方とも 6 車線）。6 車線の側の口は ami_mark_junction6_in_bp・_out_bp、
+// 4 車線の側の口は ami_mark_junction4_in_bp・_out_bp。斜めのマス（ami_mark_bypass_a・_b）は 4 車線どうしと同じ。
+// 敷き方（left_turn_diag_sample.nut の bypass() と同じ）:
+//   1. 十字を敷き、バイパスの道路（一般道路）を階段で敷く。
+//   2. 路面表示のバイパス（西の 2 角 = 南西・北西は ami_mark_bypass_a、東の 2 角 = 北東・南東は ami_mark_bypass_b）を敷く（k=2 は出る側の口から入る側の口まで、
+//      k=1 はバイパスの 1 マスから外の草地へ 1 マス）。
+//   3. 口のマスを、出る側・入る側の腕が 6 車線なら junction6_out_bp・junction6_in_bp、4 車線なら junction4_out_bp・junction4_in_bp で 1 マスずつ敷き直す。
+//   4. k=2 は、入る側の腕の 1 マス目（外の列）を、6 車線なら junction6_in_t、4 車線なら junction4_in_t で 1 マス敷き直す（路側寄りの矢印を「直進」だけに）。
 // 十字は script_tools/scenes/x46.nut（6x4）と ingame/marking6_sample.nut の x6()（6x6）と同じ敷き方。
 local OX = 20;
 local OY = 20;
+// 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
-local P = "_p1090";
 local G = "ami_road_general";
 local L4 = "ami_mark_lane4", LA = "ami_mark_lane6_a", LB = "ami_mark_lane6_b", LM = "ami_mark_lane6_m";
 local J4I = "ami_mark_junction4_in", J4O = "ami_mark_junction4_out";
 local J6I = "ami_mark_junction6_in", J6O = "ami_mark_junction6_out", J6M = "ami_mark_junction6_m", J6C = "ami_mark_junction6_c";
 local J4IT = "ami_mark_junction4_in_t", J6IT = "ami_mark_junction6_in_t";
 local J4I_BP = "ami_mark_junction4_in_bp", J4O_BP = "ami_mark_junction4_out_bp";
-local J6I_BP = "ami_mark_junction6_in_bp" + P, J6O_BP = "ami_mark_junction6_out_bp" + P;
+local J6I_BP = "ami_mark_junction6_in_bp", J6O_BP = "ami_mark_junction6_out_bp";
 local BYPASS = ["ami_mark_bypass_a", "ami_mark_bypass_a", "ami_mark_bypass_b", "ami_mark_bypass_b"];   // 角（0 南西・1 北西・2 北東・3 南東）ごと
 local pl = player_x(0);
 local report = "", checks = "";
@@ -40,6 +49,7 @@ function wa(tag, n, p, q) {
 }
 function way(tag, n, x0, y0, x1, y1) { wa(tag, n, at(x0, y0), at(x1, y1)); }
 function one(tag, n, x, y) { way(tag, n, x, y, x, y); }
+// タイルの道路と表示の名前が want でなければ、返り値に足す
 function expect(tag, p, mark) {
   local t = square_x(p[0], p[1]).get_ground_tile();
   local w = t.get_way(wt_road), m = t.get_way(wt_rail);
@@ -81,24 +91,27 @@ function rect(cx0, cy0, cx1, cy1) {
   local a = at(cx0, cy0), b = at(cx1, cy1);
   return [a[0] < b[0] ? a[0] : b[0], a[1] < b[1] ? a[1] : b[1], a[0] < b[0] ? b[0] : a[0], a[1] < b[1] ? b[1] : a[1]];
 }
-// 角 r（0 南西・1 北西・2 北東・3 南東。地図の向き）のバイパス。南西の角の手本の点 (dx,dy)（中心の南西のタイルが原点）を r 回 90 度回して置く。
-// cur なら 6 車線の側の口も今の 4 車線の口にする
 // 南西の角の向きの (dx,dy) を、r 回 90 度（時計回り）回した向き
 function rv(dx, dy, r) { for (local n = 0; n < r; n++) { local t = dx; dx = -dy; dy = t; } return [dx, dy]; }
+// 角 r（0 南西・1 北西・2 北東・3 南東。地図の向き）の、中心の角のタイル a からの点。南西の角の手本の点 (dx,dy)（中心の南西のタイルが原点）を r 回 90 度回す
 function bpt(a, r, dx, dy) { local v = rv(dx, dy, r); return [a[0] + v[0], a[1] + v[1]]; }
-function bypass(tag, c, r, k, cur) {
-  local a = [[c[0], c[3]], [c[0], c[1]], [c[2], c[1]], [c[2], c[3]]][r];
-  local ew6 = c[3] - c[1] == 2, ns6 = c[2] - c[0] == 2;   // 東西の道・南北の道が 6 車線か（中心の高さ・幅が 3）
-  local six_out = rv(-1, 0, r)[0] != 0 ? ew6 : ns6, six_in = rv(0, 1, r)[0] != 0 ? ew6 : ns6;
-  local jo = six_out && !cur ? J6O_BP : J4O_BP, ji = six_in && !cur ? J6I_BP : J4I_BP, jt = six_in ? J6IT : J4IT;
+function corner(c, r) { return [[c[0], c[3]], [c[0], c[1]], [c[2], c[1]], [c[2], c[3]]][r]; }
+// 角 r の出る側の腕・入る側の腕が 6 車線か（中心の地図の四角 c の高さ・幅が 3 なら、その向きの道が 6 車線）
+function six(c, r, dx, dy) { local v = rv(dx, dy, r); return v[0] != 0 ? c[3] - c[1] == 2 : c[2] - c[0] == 2; }
+function bypass(tag, c, r, k) {
+  local a = corner(c, r);
+  local six_out = six(c, r, -1, 0), six_in = six(c, r, 0, 1);
+  local jo = six_out ? J6O_BP : J4O_BP, ji = six_in ? J6I_BP : J4I_BP, jt = six_in ? J6IT : J4IT;
   local pts = [bpt(a, r, -k, 0)];
   for (local n = 0; n < k; n++) { pts.append(bpt(a, r, -k + n, 1 + n)); pts.append(bpt(a, r, -k + 1 + n, 1 + n)); }
   for (local n = 0; n < pts.len() - 1; n++) wa(tag + " road", G, pts[n], pts[n + 1]);
-  if (k == 1) wa(tag + " mark", BYPASS[r], bpt(a, r, -1, 1), bpt(a, r, -2, 1));
+  if (k == 1) wa(tag + " mark", BYPASS[r], bpt(a, r, -1, 1), bpt(a, r, -2, 1));   // バイパスの 1 マスから外の草地へ 1 マス
   else for (local n = 0; n < pts.len() - 1; n++) wa(tag + " mark", BYPASS[r], pts[n], pts[n + 1]);
+  // 口のマスを、外の路側線を曲線でつないだ版で敷き直す（名前だけが置き換わる）
   local o = bpt(a, r, -k, 0), i = bpt(a, r, 0, k), f = bpt(a, r, 0, 1);
   wa(tag + " bp out", jo, o, o);
   wa(tag + " bp in", ji, i, i);
+  // k=2: 入る側の腕の 1 マス目（外の列）の路側寄りの矢印を「直進」だけに（左折先の無い腕の入る側と同じ絵）
   if (k == 2) wa(tag + " first", jt, f, f);
   expect(tag + " out", o, jo);
   expect(tag + " in", i, ji);
@@ -106,17 +119,19 @@ function bypass(tag, c, r, k, cur) {
   expect(tag + " stair", bpt(a, r, -1, 1), BYPASS[r]);
 }
 
-// [名前, x のずらし, y のずらし, 回す回数, 十字（64 か 66）, 角ごとの k（南西・北西・北東・南東）, 今の部品か]
-local PLOTS = [["Z1", 0, 0, 0, 64, [1, 1, 1, 1], true], ["Z2", 24, 0, 0, 64, [2, 2, 2, 2], true],
-               ["H1", 48, 0, 0, 64, [1, 1, 1, 1], false], ["H2", 72, 0, 0, 64, [2, 2, 2, 2], false],
-               ["V1", 0, 24, 1, 64, [1, 1, 1, 1], false], ["V2", 24, 24, 1, 64, [2, 2, 2, 2], false],
-               ["S", 48, 24, 0, 66, [2, 1, 2, 1], false]];
+// [名前, x のずらし, y のずらし, 回す回数, 十字（64 か 66）, 角ごとの k（南西・北西・北東・南東。0 はバイパスなし）]
+local PLOTS = [["H1", 0, 0, 0, 64, [1, 1, 1, 1]], ["H2", 24, 0, 0, 64, [2, 2, 2, 2]],
+               ["V1", 48, 0, 1, 64, [1, 1, 1, 1]], ["V2", 72, 0, 1, 64, [2, 2, 2, 2]],
+               ["M", 0, 24, 0, 64, [2, 0, 1, 0]], ["W1", 24, 24, 0, 66, [1, 1, 1, 1]], ["W2", 48, 24, 0, 66, [2, 2, 2, 2]]];
 foreach (pt in PLOTS) {
   PX = pt[1]; PY = pt[2]; ROT = pt[3];
   local c;
   if (pt[4] == 64) { x64(pt[0]); c = rect(8, 8, 9, 10); }
   else { x66(pt[0]); c = rect(8, 8, 10, 10); }
-  for (local r = 0; r < 4; r++) bypass(pt[0] + " r" + r + " k" + pt[5][r], c, r, pt[5][r], pt[6]);
+  for (local r = 0; r < 4; r++) {
+    if (pt[5][r] > 0) bypass(pt[0] + " r" + r + " k" + pt[5][r], c, r, pt[5][r]);
+    else expect(pt[0] + " r" + r + " plain", bpt(corner(c, r), r, 0, 1), six(c, r, 0, 1) ? J6I : J4I);   // バイパスの無い角の入る側の 1 マス目はそのまま
+  }
 }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;
