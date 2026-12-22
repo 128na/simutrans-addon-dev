@@ -100,6 +100,7 @@ for _i, (_n, _t) in enumerate((("66", "ami_place_t66"), ("64", "ami_place_t64"),
 for _n, (_w, _a, _b, _c) in STAYED.items():
     CASES[_n] = dict(nut="stayed.nut", tool="ami_place_stayed", keys=0, stayed=(_w, _a, _b, _c), bz=2)
     CASES[_n + "_g"] = dict(CASES[_n], bz=0)
+    CASES[_n + "_long"] = dict(CASES[_n], long=4)   # 橋より長い本線（前後 4 マスずつ）に飾るだけ
     CASES["f" + _n] = dict(CASES[_n], fresh=True, bz=0, keys=(1 if "road" in _n else 0) | (2 if "ns" in _n else 0))
 
 # 高速道路の分岐・合流（地上）: 手本は expwy_main_sample.nut の区画（lay の中心 cx, cy・進む向き d）。向きはキー（東=なし、西=Shift、南=Ctrl、北=Shift+Ctrl）
@@ -210,13 +211,17 @@ def run_stayed(name, c, k):
     bx, by = TOOL_BASE[0] + 40 * (k % 10), TOOL_BASE[1] + 40 * (k // 10)
     dx, dy = bx - ck[0], by - ck[1]
     pier = "ami_pier_rail" if "rail" in wname else "ami_pier_road"
-    base = "".join(f'command_x.build_way(player_x(0), coord3d({a[0] + dx}, {a[1] + dy}, 0), coord3d({b[0] + dx}, {b[1] + dy}, 0), way_desc_x("{n}"), true);\n' for n in (wname, pier))
+    m = c.get("long", 0)
+    ex, ey = (m if a[1] == b[1] else 0), (m if a[0] == b[0] else 0)
+    base = "".join(f'command_x.build_way(player_x(0), coord3d({a[0] + dx - ex}, {a[1] + dy - ey}, 0), coord3d({b[0] + dx + ex}, {b[1] + dy + ey}, 0), way_desc_x("{n}"), true);\n' for n in (wname, pier))
     if not c.get("fresh"):
         mcp(base + 'return "ok";')
     code = strip(tool) + "\n" + DUMP_S + f"local r = work(player_x(0), coord3d({bx}, {by}, {c['bz']}), {c['keys']});\nreturn (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_s({bx - 5}, {by - 5}, 11, 11);"
     got = mcp(code)
     head, _, dump = got.partition("\n")
     diff = [f"  手本 {r}  /  ツール {g}" for r, g in zip(ref.strip().split("\n"), dump.strip().split("\n")) if r != g]
+    if m:   # 本線が手本より長いので区画は比べず、置けたことと飾りの数だけを見る
+        diff = []
     same = head == "ok" and not diff and ref.count("ami_stayed") >= 14 and dump.count("ami_stayed") == ref.count("ami_stayed")
     print(f"[verify] {name}: {'同じ' if same else '違う'}（work の返り値: {head}。斜張橋の way {ref.count('ami_stayed')} 個）")
     if not same:
