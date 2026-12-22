@@ -598,45 +598,55 @@ def _arm4_pave(plan):
     plan.pave(-MARKING_HALF, MARKING_HALF, -w, w)
 
 
-def _bp_lane_u(o, w):
-    """口のタイルの座標（u: 腕の向き、交差点の側が +。o: 外の路側線の側へ測った V の大きさ。外の辺が 2 × MARKING_HALF）で、
-    バイパスの斜めの中心線から w の線が、o の所を通る u。斜めの中心線は外の辺の中点（u = 0）を通り、交差点の側へ 45° で外へ出る"""
-    return (o - 2 * MARKING_HALF) - w * math.sqrt(2)
+def _bp_lane_u(o, w, oe=2 * MARKING_HALF):
+    """口のタイルの座標（u: 腕の向き、交差点の側が +。o: 外の路側線の側へ測った V の大きさ。外の辺が oe。4 車線の腕は 2 × MARKING_HALF、
+    6 車線の腕は MARKING_W6_TILE + MARKING_HALF）で、バイパスの斜めの中心線から w の線が、o の所を通る u。斜めの中心線は外の辺の中点（u = 0）を通り、
+    交差点の側へ 45° で外へ出る"""
+    return (o - oe) - w * math.sqrt(2)
 
 
-def _arm4_mouth(plan, mouth, snow=False):
-    """左折バイパス（#851）の口（腕の外の列の、バイパスへ分かれるマス）: 外の路側線（V = mouth × MARKING_W4_EDGE）を、交差点から遠い側では
+def _mouth_edges(tc):
+    """口の外の列のタイルの中心（V の大きさ）tc → (外の路側線 ok, 外の辺 oe)。4 車線の腕は tc = MARKING_W4_LANE で (MARKING_W4_EDGE, 2 × MARKING_HALF)、
+    6 車線の腕は tc = MARKING_W6_TILE で (MARKING_W6_EDGE, 15)。外の路側線はどちらもタイルの中心から EDGE_LINE なので、タイルの中の口の形は同じ（#1090）"""
+    return tc + EDGE_LINE, tc + MARKING_HALF
+
+
+def _arm4_mouth(plan, mouth, snow=False, tc=MARKING_W4_LANE):
+    """左折バイパス（#851）の口（腕の外の列の、バイパスへ分かれるマス）: 外の路側線（V = mouth × (tc + EDGE_LINE)）を、交差点から遠い側では
     半径 MARKING_BP_FILLET_R の弧で 45° 曲げてバイパスの車線の外の白線へつなぎ、交差点の側では車線の内の白線と V 字に合わせる（その間は口として開ける）。
     下の一般道路の T字の口の線（点線・縦の線・角の弧）は路面で覆う（このタイルの下の道路は全面がアスファルト）。
-    雪の絵（snow）は、路面で覆った路肩（腕の路側線と、弧・バイパスの車線の白線の外）に雪を載せる（_arm4_mouth_snow）"""
-    h, ok, oe = MARKING_HALF, MARKING_W4_EDGE, 2 * MARKING_HALF
+    雪の絵（snow）は、路面で覆った路肩（腕の路側線と、弧・バイパスの車線の白線の外）に雪を載せる（_arm4_mouth_snow）。
+    tc は外の列のタイルの中心（4 車線の腕は MARKING_W4_LANE、6 車線の腕は MARKING_W6_TILE。#1090。_mouth_edges）"""
+    h = MARKING_HALF
+    ok, oe = _mouth_edges(tc)
     V = lambda u, o: (u, mouth * o)
     r = MARKING_BP_FILLET_R
     t = r * math.tan(math.pi / 8)
-    uv = _bp_lane_u(ok, MARKING_BP_W_OUT)       # 外の白線と腕の路側線の交点
+    uv = _bp_lane_u(ok, MARKING_BP_W_OUT, oe)   # 外の白線と腕の路側線の交点
     us = uv - t                                  # 弧の始まり（腕の路側線の上）
     assert us > -h, "口の弧が腕のタイルの外へ出る（MARKING_BP_FILLET_R か MARKING_BP_W_OUT を小さく）"
-    ug = _bp_lane_u(ok, MARKING_BP_W_IN)         # 内の白線と腕の路側線の交点（V 字の先）
+    ug = _bp_lane_u(ok, MARKING_BP_W_IN, oe)     # 内の白線と腕の路側線の交点（V 字の先）
     plan.seg(V(-h, ok), V(us, ok))
     plan.seg(V(ug, ok), V(h, ok))
     arc = [V(us + r * math.sin(a), ok + r - r * math.cos(a)) for a in (math.pi / 4 * i / 12 for i in range(13))]
     for p, q in zip(arc, arc[1:]):
         plan.seg(p, q)
     o_far = oe + 1.0                             # 辺の外まで延ばす（emit が切る）
-    plan.seg(arc[-1], V(_bp_lane_u(o_far, MARKING_BP_W_OUT), o_far))
-    plan.seg(V(ug, ok), V(_bp_lane_u(o_far, MARKING_BP_W_IN), o_far))
+    plan.seg(arc[-1], V(_bp_lane_u(o_far, MARKING_BP_W_OUT, oe), o_far))
+    plan.seg(V(ug, ok), V(_bp_lane_u(o_far, MARKING_BP_W_IN, oe), o_far))
     v0, v1 = sorted((mouth * (ok - MARKING_PAVE_GAP), mouth * oe))
     plan.pave(-h, h, v0, v1)
     if snow:
-        _arm4_mouth_snow(plan, mouth, us)
+        _arm4_mouth_snow(plan, mouth, us, tc)
 
 
-def _arm4_mouth_snow(plan, mouth, us):
+def _arm4_mouth_snow(plan, mouth, us, tc=MARKING_W4_LANE):
     """口のマスの雪の絵の路肩（#851）。路面の板が下の道路の路肩の雪を覆うので、ここで描く。腕の路側線の外は、下の道路の路肩の雪
     （SNOW_LAYERS）と同じ位置（線の外 MARKING_BP_SNOW_OFF）から積もらせ、線の内へ同じ段のぼかしを付ける（隣のマスの道路の路肩とつながる）。
     バイパスの車線の白線の外は、斜めのマスの島・歩道の縁石の位置（MARKING_BP_CURB_GAP）から、ぼかし無しで積もらせる（斜めのマスの雪の島・歩道とつながる）。
-    us は _arm4_mouth の弧の始まりの u"""
-    h, ok, oe = MARKING_HALF, MARKING_W4_EDGE, 2 * MARKING_HALF
+    us は _arm4_mouth の弧の始まりの u、tc は同じく外の列のタイルの中心"""
+    h = MARKING_HALF
+    ok, oe = _mouth_edges(tc)
     V = lambda u, o: (u, mouth * o)
     lo, far = MARKING_BP_SNOW_OFF, oe + 1.0
     r = MARKING_BP_FILLET_R
@@ -644,17 +654,17 @@ def _arm4_mouth_snow(plan, mouth, us):
     # 遠い側: 腕の路側線の外 → 弧（同じ中心で半径を lo だけ小さく）→ 車線の外の白線の外（縁石の位置）→ 辺の外
     arc = [V(us + rr * math.sin(a), ok + r - rr * math.cos(a)) for a in (math.pi / 4 * i / 12 for i in range(13))]
     wk = MARKING_BP_W_OUT + MARKING_BP_CURB_GAP
-    plan.snow_flats.append([V(-h - 1.0, ok + lo)] + arc + [V(_bp_lane_u(far, wk), far), V(-h - 1.0, far)])
+    plan.snow_flats.append([V(-h - 1.0, ok + lo)] + arc + [V(_bp_lane_u(far, wk, oe), far), V(-h - 1.0, far)])
     # 交差点の側: 腕の路側線の外と、車線の内の白線の外（縁石の位置）のあいだの三角
     wc = MARKING_BP_W_IN - MARKING_BP_CURB_GAP
-    plan.snow_flats.append([V(_bp_lane_u(ok + lo, wc), ok + lo), V(h + 1.0, ok + lo), V(h + 1.0, far), V(_bp_lane_u(far, wc), far)])
+    plan.snow_flats.append([V(_bp_lane_u(ok + lo, wc, oe), ok + lo), V(h + 1.0, ok + lo), V(h + 1.0, far), V(_bp_lane_u(far, wc, oe), far)])
     # 腕の路側線に沿うぼかし（#902）: 雪の縁（ok + lo）から内へ幅 d の帯を、emit が下の道路の路肩と同じ段で重ねる。端は丸めない
     # （丸い端が、弧の始まりの先と V 字の先に小さな灰色の丸として残った）。
     # 遠い側は、弧の始まり us で 45° に削いで終える（外の段ほど手前で終わり、弧の内へはみ出さない）
     o = ok + lo
     plan.snow_fades.append(lambda d: [V(-h - 1.0, o - d), V(us - d, o - d), V(us, o), V(-h - 1.0, o)])
     # 交差点の側は、島の縁石の位置（wc）の線（バイパスの車線と平行）で切って始める。ぼかしがバイパスの車線へかからない
-    plan.snow_fades.append(lambda d: [V(_bp_lane_u(o - d, wc), o - d), V(h + 1.0, o - d), V(h + 1.0, o), V(_bp_lane_u(o, wc), o)])
+    plan.snow_fades.append(lambda d: [V(_bp_lane_u(o - d, wc, oe), o - d), V(h + 1.0, o - d), V(h + 1.0, o), V(_bp_lane_u(o, wc, oe), o)])
 
 
 def _bp_half(w, below):
@@ -802,10 +812,13 @@ _ARM6_ROLES = {
 # 左折バイパス（#851）の口の腕: 種類 → 入る側か。junction4_in・junction4_out の腕（T字 = 1 マス目、行き止まり = 2 マス目）と同じ絵で、外の路側線だけを開ける。
 # 口はいつも腕の外の側（T字の欠ける向き・行き止まりの a の外）なので、同じセルが 4 つの角で口を外へ向ける
 _ARM4_MOUTH = {"junction4_in_bp": True, "junction4_out_bp": False}
+# 6 車線の側の口（#1090）: 種類 → 入る側か。junction6_in・junction6_out の腕（T字 = 1 マス目、行き止まり = 2 マス目）の外の列に、4 車線の口と同じ口を開ける。
+# セルは 4 車線の口と同じ（T字 = 1 マス目の口 k=1、曲がり = 2 マス目の口 k=2）。入る側の k=1 は、路側寄りの車線 A の矢印を「直進」だけにする
+_ARM6_MOUTH = {"junction6_in_bp": True, "junction6_out_bp": False}
 # 左折バイパス（#851）の斜めのマス: 種類 → 角（南西の角の絵を、時計回りに何回 90° 回すか。0 南西・1 北西・2 北東・3 南東）
 _BYPASS_CORNERS = {"bypass_a": (0, 1), "bypass_b": (2, 3)}
 _NEW_ONLY = ("junction4_in_t", "junction4_out_ts", "junction4_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e",
-              "junction6_cl_n", "junction6_cl_e", "junction6_cl_s", "junction6_cl_w", *_ARM4_MOUTH, *_BYPASS_CORNERS)  # _extra_jobs だけで描く種類
+              "junction6_cl_n", "junction6_cl_e", "junction6_cl_s", "junction6_cl_w", *_ARM4_MOUTH, *_ARM6_MOUTH, *_BYPASS_CORNERS)  # _extra_jobs だけで描く種類
 # 閉じた側のマスを片側からだけつなぐと、反対の腕の 1 マス目（出る側）は曲がりの形になる: 曲がりのセル → 欠ける向きの外の側（T字の mm と同じ意味）
 _OUTER_OF_CURVE = {"sw": "e", "nw": "s", "ne": "w", "se": "n"}
 _CW = {"n": "e", "e": "s", "s": "w", "w": "n"}
@@ -1042,14 +1055,16 @@ def _arm6_pave(plan):
     plan.pave(-MARKING_HALF, MARKING_HALF, -w, w)
 
 
-def _arm6_first(plan, turns=("straight_left", "straight", "straight"), right=True):
+def _arm6_first(plan, turns=("straight_left", "straight", "straight"), right=True, mouth=0):
     """6 車線の腕の 1 マス目（3 タイル共通の V。turns: 車線 A・B・C の矢印、right: 右折車線があるか。#687。right が偽なら分離帯は直線の幅のまま
     停止線の手前で丸く終わる）: 線は実線で停止線まで、矢印（A 直進・左、B 直進、C 直進、右折車線 右折）、停止線、
     横断歩道（全幅）。右折車線は分離帯のタイルの入る側の半分（V = 0〜MARKING_W6_MEDIAN）。分離帯は出る側の半分（V = -MARKING_W6_CURB〜0）を
-    停止線の手前まで続け、先を丸める（#657）"""
+    停止線の手前まで続け、先を丸める（#657）。mouth（+1 = 入る側、-1 = 出る側）なら、その側の外の路側線を描かない（左折バイパスの口。#1090。_arm6_mouth）"""
     h, stop = MARKING_HALF, MARKING_STOP_U
     E, I, T, M = MARKING_W6_EDGE, MARKING_W6_INNER, MARKING_W6_TILE, MARKING_W6_MEDIAN
     for v in (-E, E):
+        if mouth and v * mouth > 0:
+            continue
         plan.line(v, -h, h)
     for v in (T, I, M, 0.0) if right else (T, I, M):       # 入る側: 停止線の手前まで
         plan.line(v, -h, stop[0])
@@ -1066,14 +1081,16 @@ def _arm6_first(plan, turns=("straight_left", "straight", "straight"), right=Tru
     _arm6_pave(plan)
 
 
-def _arm6_second(plan):
+def _arm6_second(plan, mouth=0):
     """6 車線の腕の 2 マス目（3 タイル共通の V）: 通る車線の境（A|B・B|C）は破線、右折車線の入る側の縁（C との境）は破線、
     右折車線の出る側の縁（V=0）と、出る側の C の内の線（V=-MARKING_W6_MEDIAN）は実線。右折車線の外の端に導流帯の三角（4 車線の _arm4_second と同じ向き）。出る側の外の列の車線の境（-T・-I）は破線。A は一番外の車線、C は分離帯に近い車線。
     分離帯（#657）は、直線の幅（±MARKING_W6_CURB）から、導流帯の先（MARKING_W4_TRI_U）までに入る側の縁が V=0 へ寄って、出る側の半分だけになる。
-    導流帯の三角は、分離帯の斜めの縁と右折車線への線のあいだ"""
+    導流帯の三角は、分離帯の斜めの縁と右折車線への線のあいだ。mouth は _arm6_first と同じ（#1090）"""
     h, e, C, tu = MARKING_HALF, MARKING_E, MARKING_W6_CURB, MARKING_W4_TRI_U
     E, I, T, M = MARKING_W6_EDGE, MARKING_W6_INNER, MARKING_W6_TILE, MARKING_W6_MEDIAN
     for v in (-E, E, 0.0, -M):
+        if mouth and abs(v) == E and v * mouth > 0:
+            continue
         plan.line(v, -h, h)
     for v in (T, I, M, -T, -I):
         plan.dashed(v)
@@ -1083,6 +1100,16 @@ def _arm6_second(plan):
     plan.zebra([top, bot, tip])
     plan.median([(-h, -C, C), (tu, -C, 0.0), (h, -C, 0.0)])
     _arm6_pave(plan)
+
+
+def _arm6_mouth(draw, mouth):
+    """左折バイパスの 6 車線の側の口（#1090）: 6 車線の腕の絵（draw は _arm6_first・_arm6_second に mouth を渡した物。外の路側線を描かない）に、
+    4 車線の口（_arm4_mouth）と同じ弧・V 字・路面・雪の路肩を、外の列のタイル（中心 MARKING_W6_TILE）へ重ねる。外の路側線はタイルの中心から
+    EDGE_LINE で 4 車線の外の列と同じなので、タイルの中で見た口の形は 4 車線の口と同じになり、斜めのマス（bypass_a・_b）をそのまま使える"""
+    def drawn(plan, snow=False):
+        draw(plan)
+        _arm4_mouth(plan, mouth, snow, MARKING_W6_TILE)
+    return drawn
 
 
 def _center6_pave(plan):
@@ -1758,6 +1785,22 @@ def _extra_jobs(kind):
         for rc, mm in MARKING_TEES.items():
             mx, my = _DIRS[mm]
             jobs[rc] = (functools.partial(_arm4_first, mouth=mouth, kerb="straight"), (my, -mx) if inbound else (-my, mx), _tile_v(inbound), None)
+    if kind in _ARM6_MOUTH:
+        # 4 車線の口と同じセルと向きで、横位置を 6 車線の外の列（junction6_in・junction6_out の列）にする（#1090）
+        inbound = _ARM6_MOUTH[kind]
+        mouth = 1 if inbound else -1
+        v6 = mouth * MARKING_W6_TILE
+        side = (lambda d: (-d[1], d[0])) if inbound else (lambda d: (d[1], -d[0]))
+        for rc, c in MARKING_CURVES.items():
+            p, q = (_DIRS[x] for x in c)
+            a = p if side(p) == q else q
+            assert side(a) == (q if a == p else p), (kind, c)
+            jobs[rc] = (_arm6_mouth(functools.partial(_arm6_second, mouth=mouth), mouth), a, v6, None)
+        # T字 = 1 マス目の口（k=1）。入る側の路側寄りの車線 A は、左折がバイパスへ行くので「直進」だけ（4 車線の口と同じ考え。B・C は直進）
+        turns = ("straight", "straight", "straight") if inbound else ("straight_left", "straight", "straight")
+        for rc, mm in MARKING_TEES.items():
+            mx, my = _DIRS[mm]
+            jobs[rc] = (_arm6_mouth(functools.partial(_arm6_first, turns=turns, mouth=mouth), mouth), (my, -mx) if inbound else (-my, mx), v6, None)
     if kind in _BYPASS_CORNERS:
         jobs.update(_bypass_jobs(kind))
     if kind == "junction4_out_ts":
