@@ -254,7 +254,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 | `crossing.stop_d`・`crossing.stop_w` | 踏切の停止線の距離・幅 |
 | `crossing.sign_z`・`crossing.lamp_z` | X 字の標識（7.26）・赤い灯（5.68）の中心の高さ。無ければ `post_h` の増減に追従する。`post_h` を大きく下げると灯・標識が遮断機の箱や地面に重なるので、この 2 つも指定する |
 | `crossing.center_erase_half` | 停止線のあいだの中央線を消す帯の半幅（0.79）。無ければ `road.line_w` の半分の増減に追従する。白線のしきい値を取る帯も同じだけ外へ動く。線の半幅より小さくすると消せない。二重の中央線の `road.center_gap` には追従しない |
-| `wall.u`・`wall.w`・`wall.h` | 線路の側壁の内側の位置（5.68）・厚み（0.58）・高さ（3.17）。基盤・高架・橋の床・架線の柱（`catenary.pole_u` の指定が無いとき）も一緒に動く。分岐と行き止まりで壁を削る型の高さは固定なので、`wall.h`・`expressway.wall_h` は 5m までにする |
+| `wall.u`・`wall.w`・`wall.h` | 線路の側壁の内側の位置（5.68）・厚み（0.58）・高さ（3.17）。基盤・高架・橋の床・架線の柱（`catenary.pole_u` の指定が無いとき）も一緒に動く。`wall.w` は、行き止まりのモノレールと常電導の桁の端・柱・車止めの位置も動かす。分岐と行き止まりで壁を削る型の高さは固定なので、`wall.h`・`expressway.wall_h` は 5m までにする |
 | `expressway.wall_u`・`wall_w`・`wall_h` | 高速道路の側壁の内側の位置（12.01）・厚み（1.06）・高さ（2.90）。中央分離帯・橋脚の長さも一緒に動く（頭に `expressway.`） |
 | `ledge.u`・`ledge.w`・`ledge.h` | 地下の道路の点検用の縁石の位置（11.48）・幅（1.58）・高さ（0.58） |
 | `elevated.base_h`・`elevated.body_d` | 床（基盤）の厚み（0.92）・その下の躯体の深さ（0.66）。持ち分の下の行数は自動で合う。橋脚の上端も合う |

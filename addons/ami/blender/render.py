@@ -606,20 +606,22 @@ MONORAIL_ELEV_LOWER = R.ELEV_LOWER + 4 * R.SCALE
 for _v in catalog.MONORAIL_ELEV_VARIANTS:
     R.TRACK_PROFILES[catalog.profile(catalog.monorail_elev(_v))] = dict(
         R.TRACK_PROFILES[MONORAIL_KEY], sheet=catalog.monorail_elev(_v),
-        track_parts=R.monorail_parts(R.MONO_BEAM_TOP - R.MONO_ELEV_BEAM_D), cell_fills=R.monorail_pier_fills(_v),
+        track_parts=R.monorail_parts(R.MONO_BEAM_TOP - R.MONO_ELEV_BEAM_D), cell_fills=R.monorail_pier_fills(_v, pier_paths=R.beam_pier_paths),
         lower=MONORAIL_ELEV_LOWER, band="elevated", badge=_v[0].upper(), **_way_flags(catalog.monorail_elev(_v)))
 
 # ---------------------------------------------------------------- 懸垂式モノレール（ami_monorail_suspended。#116）
 # 物の並びは iss の懸垂式（地上・高架とも front・center・back）に合わせ、支柱は way の絵に持たせる（2026-11-22、進捗管理の決定・案 A）。
 # 部品は sheetlib の monorail_parts の suspended_*（空中の桁と、柱・梁）。どれも高さのある部品で、手前の側の柱・梁は手前の絵（シートの行 4〜7、
 # 雪は行 12〜15）、桁と奥の側の柱・梁は奥の絵（行 0〜3、雪は行 8〜11）。並び・斜めのカーブ・近い斜め無しは跨座式と同じ。
-# 高架の版は柱を高架の下の地面まで延ばし、持ち分も下へ広げる
+# 高架の版は柱を高架の下の地面まで延ばし、持ち分も下へ広げる。
+# end_from_edge の 0.5 は経路を動かさない値（始点はタイルの中心のまま）。指定があると、行き止まりの手前/奥をタイルの中心から測る。桁は
+# タイルの端の側へ延ばすので（_to_end_wall。#1137）、無いと経路の中ほどから測って、n・w の行き止まりの桁が手前の絵に入る。電化も同じ
 for _v in catalog.MONORAIL_SUSPENDED_VARIANTS:
     for _elev in (False, True):
         _n = catalog.monorail_suspended(_v, _elev)
         R.TRACK_PROFILES[catalog.profile(_n)] = dict(
             R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.suspended_parts(), tall_pad=R.MONO_TALL_PAD,
-            snow_skin=R.SUSP_SNOW_SKIN,
+            snow_skin=R.SUSP_SNOW_SKIN, end_from_edge=0.5,
             cell_fills=R.suspended_pier_fills(_v, _elev), rise=R.SUSP_RISE, badge=_v[0].upper(), **_way_flags(_n),
             **(dict(lower=MONORAIL_ELEV_LOWER, band="elevated") if _elev else {}))
 # 電化の way-object（ami_monorail_power・ami_monorail_suspended_power。#116）: way-object のシート（奥の絵 4 行 → 手前の絵 4 行。雪の絵は無い）。
@@ -627,7 +629,7 @@ for _v in catalog.MONORAIL_SUSPENDED_VARIANTS:
 for _n, _susp in catalog.MONORAIL_POWERS.items():
     R.TRACK_PROFILES[catalog.profile(_n)] = dict(
         R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.power_parts(_susp), cell_fills=R.power_insulator_fills(_susp),
-        front_row=sheet_rows.WALL_FRONT_ROW, rise=R.POWER_RISE, snow=False, snow_skin={}, label="E", badge="S" if _susp else None)
+        front_row=sheet_rows.WALL_FRONT_ROW, rise=R.POWER_RISE, end_from_edge=0.5, snow=False, snow_skin={}, label="E", badge="S" if _susp else None)
 # 跨座式の桁は高さのある部品（monorail_parts の tall）で、持ち分を上へ MONO_RISE 行広げる（#375）。
 # 懸垂式は上の dict(R.TRACK_PROFILES[MONORAIL_KEY], ...) が写すので、写し終えた後に跨座式の地上・高架だけに足す（電化は自分の rise を持つ）
 for _n in (catalog.MONORAIL, *catalog.MONORAIL_ELEVS):
@@ -902,7 +904,7 @@ R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)] = {
     "track_parts": R.guide_parts(MAG_GUIDE_MAT, MAG_COIL_PLATES), "front_row": sheet_rows.WALL_FRONT_ROW, "rise": R.GUIDE_RISE,
     "diag_curves": True, "close": False, "ex_switches": False,
     # 0.5 は経路を動かさない値（始点はタイルの中心のまま）。指定があると行き止まりの手前/奥をタイルの中心から測る。側壁は端の壁まで
-    # 延ばすので（maglev_parts の _to_end_wall。#684）、無いと経路の中ほどから測って、w・n の行き止まりの奥の側壁が手前の絵に入る
+    # 延ばすので（track_parts の _to_end_wall。#684）、無いと経路の中ほどから測って、w・n の行き止まりの奥の側壁が手前の絵に入る
     "end_from_edge": 0.5}
 MAGLEV_TUBE_TUNNEL_KEY = _p(catalog.MAGLEV_TUBE) + "_tunnel_floor"
 R.TRACK_PROFILES[MAGLEV_TUBE_TUNNEL_KEY] = dict(_MAG_TUBE, sheet=f"{catalog.MAGLEV_TUBE}_tunnel", groups=("body",), replace={})
@@ -939,9 +941,9 @@ for _w, (_parts, _top, _snow) in _MAG_BEAMS.items():
 # 見本の値で、中央の縁石の上面より 0.06 高い）、half は緩衝器の半幅（0.6 で頭打ち）
 _ENDSTOPS = (
     ((catalog.MONORAIL, *catalog.MONORAIL_ELEVS),
-     dict(z=R.MONO_BEAM_TOP + R.MONO_TOP_T, half=R.MONO_BEAM_W / 2, tall=True)),
+     dict(z=R.MONO_BEAM_TOP + R.MONO_TOP_T, half=R.MONO_BEAM_W / 2, to_wall=True, tall=True)),
     (tuple(catalog.monorail_suspended(_v, _e) for _v in catalog.MONORAIL_SUSPENDED_VARIANTS for _e in (False, True)),
-     dict(z=R.SUSP_BEAM_BOT, half=0.6, hang=True, tall=True)),
+     dict(z=R.SUSP_BEAM_BOT, half=0.6, hang=True, to_wall=True, tall=True)),
     ((catalog.MAGLEV_BEAM, *catalog.MAGLEV_BEAM_ELEVS[catalog.MAGLEV_BEAM]),
      dict(z=R.BEAM_TOP + R.TOP_T, half=0.85, to_wall=True, tall=True)),
     (catalog.MAGLEV_GUIDEWAYS + catalog.MAGLEV_GUIDEWAY_ELEVS, dict(z=R.MAG_FLOOR_T, half=0.6, datum="bed")),

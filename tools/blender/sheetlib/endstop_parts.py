@@ -3,8 +3,7 @@
 import math
 
 from .core import Part, box, merge
-from .maglev_parts import _to_end_wall
-from .track_parts import _end_frame
+from .track_parts import _end_frame, _to_end_wall
 
 _M_ENDSTOP = ("endstop_frame", (0.04, 0.04, 0.045), 0.6)
 _M_ENDSTOP_WHITE = ("endstop_white", (0.95, 0.93, 0.85), 0.5, 0.0, 0.0, "light_white")
@@ -13,7 +12,7 @@ _M_ENDSTOP_WHITE = ("endstop_white", (0.95, 0.93, 0.85), 0.5, 0.0, 0.0, "light_w
 def endstop_parts(z, half, datum="rail", tall=False, hang=False, to_wall=False):
     """z は載せる面の高さ（hang なら吊る面の高さで、下へ作る）。half は緩衝器の半幅（0.6 で頭打ち）。
     tall は持ち分の外へ上下にはみ出す形（桁の上・下）。高さのある部品は select_walls が側壁に数えるので、側壁の版の残し方（walls）が
-    "both" でない描き分けでは消える。to_wall は常電導の桁（始点を端の壁の位置まで延ばす。#684）。
+    "both" でない描き分けでは消える。to_wall は常電導とモノレールの桁（始点を端の壁の位置まで延ばす。#684・#1137）。
     灯の面は light_white の指定で、在来線の車止めと同じく夜に光る"""
     up = -1.0 if hang else 1.0
     w = min(half, 0.6)
