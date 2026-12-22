@@ -221,11 +221,12 @@ function ami_rect_mask0(x0, y0, w, h) {
   }
   return mask;
 }
-// 左折バイパス（#851）: 4 車線どうしの十字（中心 2x2）の角（0 南西・1 北西・2 北東・3 南東）に、一般道路の斜めの階段がある形。
+// 左折バイパス（#851・#1090）: 4 車線・6 車線の十字（中心 2x2・2x3・3x2・3x3）の角（0 南西・1 北西・2 北東・3 南東）に、一般道路の斜めの階段がある形。
 // 階段は、斜めの角の 1 タイル（k=1。腕の隣の 2 タイルをつなぐ）か、それに外の隣と腕の隣の 2 タイルを足した 3 タイル（k=2）。その角の道路を外せば十字になる。
+// 階段は中心の角のタイルだけで決まり、道の幅に寄らない。
 // 階段のタイルのつながる向きは、南西の角では k=1 の角が北・東、k=2 の角が西・南、その外の隣と腕の隣が北・東（ほかの角は回す）。違えば階段とみなさない
 // （中心を 1 タイルずらした四角を、階段つきの十字と見間違えないため）。
-// 戻り: [[角, k], …]（バイパスの角が無ければ []）。階段の形が k=1 でも k=2 でもない角があれば null
+// 戻り: [[角, k, 階段のタイルの一覧], …]（バイパスの角が無ければ []）。階段の形が k=1 でも k=2 でもない角があれば null
 function ami_bp_dirs(x, y, r, want) {
   local w = ami_roadat(x, y);
   if (w == null) return false;
@@ -233,12 +234,12 @@ function ami_bp_dirs(x, y, r, want) {
   for (local n = 0; n < r; n++) d = ((d << 1) | (d >> 3)) & 15;
   return w.get_dirs() == d;
 }
-function ami_bp_list(x0, y0) {
+function ami_bp_list(x0, y0, w, h) {
   local list = [];
   for (local r = 0; r < 4; r++) {
-    local d = ami_bp_tile(x0, y0, r, -2, 1);
+    local d = ami_bp_tile(x0, y0, w, h, r, -2, 1);
     if (!ami_has(d[0], d[1])) continue;
-    local a = ami_bp_tile(x0, y0, r, -3, 1), b = ami_bp_tile(x0, y0, r, -2, 2);
+    local a = ami_bp_tile(x0, y0, w, h, r, -3, 1), b = ami_bp_tile(x0, y0, w, h, r, -2, 2);
     local ha = ami_has(a[0], a[1]), hb = ami_has(b[0], b[1]);
     if (ha != hb) return null;
     if (!ha) {
@@ -246,39 +247,94 @@ function ami_bp_list(x0, y0) {
     } else {
       if (!ami_bp_dirs(d[0], d[1], r, 12) || !ami_bp_dirs(a[0], a[1], r, 3) || !ami_bp_dirs(b[0], b[1], r, 3)) return null;
     }
-    list.append([r, ha ? 2 : 1]);
+    list.append(ha ? [r, 2, [d, a, b]] : [r, 1, [d]]);
   }
   return list;
 }
-// 中心の北西が (x0,y0) の十字の、角 r の手本の座標 (i,j)（中心の角の点が原点）のタイル
-function ami_bp_tile(x0, y0, r, i, j) {
-  local q = ami_bp_rel(r, i, j);
-  return [x0 + 1 + q[0], y0 + 1 + q[1]];
+// 角 r（0 南西・1 北西・2 北東・3 南東）の、中心の角の点を原点にしたタイル (i,j)（i,j は -1 が中心の側の北西）を、r 回 90 度回した番号にする
+function ami_bp_rel(r, i, j) {
+  for (local n = 0; n < r; n++) { local t = i; i = -j - 1; j = t; }
+  return [i, j];
 }
-ami_bpfound <- {};   // "x0,y0" → バイパスの角の一覧（ami_bp_list）。ami_rect_mask が、バイパス付きの十字と認めた物を控える
-function ami_rect_mask(x0, y0, w, h) {
-  if (w == 2 && h == 2) {
-    local list = ami_bp_list(x0, y0);
-    if (list != null && list.len() > 0) {
-      // 階段のタイルを一時的に道路から外して、十字か調べる
-      local rem = [];
-      foreach (b in list) {
-        local tiles = [ami_bp_tile(x0, y0, b[0], -2, 1)];
-        if (b[1] == 2) { tiles.append(ami_bp_tile(x0, y0, b[0], -3, 1)); tiles.append(ami_bp_tile(x0, y0, b[0], -2, 2)); }
-        foreach (t in tiles) { local gi = ami_gi(t[0], t[1]); if (gi >= 0 && ami_g[gi] == 1) { ami_g[gi] = 2; rem.append(gi); } }
-      }
-      local m = ami_rect_mask0(x0, y0, w, h);
-      foreach (gi in rem) ami_g[gi] = 1;
-      if (m != 15) return -1;
-      ami_bpfound[ami_k(x0, y0)] <- list;
-      return m;
+// 中心の北西が (x0,y0)・幅 w・高さ h の十字の、角 r の手本の座標 (i,j) のタイル。手本は中心 2x2 の角の点が原点で、3 幅のときは東の 2 角・南の 2 角を 1 タイル外へずらす
+function ami_bp_tile(x0, y0, w, h, r, i, j) {
+  local q = ami_bp_rel(r, i, j);
+  return [x0 + (r >= 2 ? w - 1 : 1) + q[0], y0 + (r == 0 || r == 3 ? h - 1 : 1) + q[1]];
+}
+ami_bps <- [];   // 置く十字のバイパスの角の一覧（[[角, k, …], …]。ami_bp_list の戻り。ami_cross が決める）
+// 左折バイパスの路面表示を並べる（十字の表示の後に重ねる。景観 x4bp・x46bp・x6bp が呼ぶ）。x0・y0・w・h は、中心の四角の地図の座標と大きさ（景観の回し方に寄らず、地図の角で決める）。
+// 手本は ingame/left_turn_diag_sample.nut・left_turn_diag6_sample.nut の bypass()。南西（r=0）の階段は、西の腕の南の列の k マス目 (-k-1, 0) →
+// 南へ 1・東へ 1 の繰り返し → 南の腕の西の列の k マス目 (-1, k)。
+// 口と k=2 の 1 マス目は、その腕が 6 車線（中心の、腕と直角の辺が 3）なら junction6_*、4 車線なら junction4_*
+function ami_bp_marks(x0, y0, w, h) {
+  local BYPASS = ["ami_mark_bypass_a", "ami_mark_bypass_a", "ami_mark_bypass_b", "ami_mark_bypass_b"];   // 角ごと（地図の向き）
+  foreach (b in ami_bps) {
+    local r = b[0], k = b[1], n = BYPASS[r];
+    local at = function(i, j) { return ami_bp_tile(x0, y0, w, h, r, i, j); };
+    // 出る側の腕は、南西・北東の角では東西、北西・南東の角では南北。入る側はもう片方
+    local ew = r % 2 == 0;
+    local six_out = (ew ? h : w) == 3, six_in = (ew ? w : h) == 3;
+    if (k == 1) {
+      // バイパスの 1 マスから、外の草地へ 1 マス。草地のマスには道路が無い
+      local q = at(-3, 1);
+      ami_ops.append([n, at(-2, 1), q]);
+      ami_bare[ami_k(q[0], q[1])] <- 1;
+    } else {
+      local pts = [[-k - 1, 0]];
+      for (local m = 0; m < k; m++) { pts.append([-k - 1 + m, 1 + m]); pts.append([-k + m, 1 + m]); }
+      for (local m = 0; m < pts.len() - 1; m++) ami_ops.append([n, at(pts[m][0], pts[m][1]), at(pts[m + 1][0], pts[m + 1][1])]);
     }
+    local o = at(-k - 1, 0), i = at(-1, k);
+    ami_ops.append([six_out ? "ami_mark_junction6_out_bp" : "ami_mark_junction4_out_bp", o, o]);
+    ami_ops.append([six_in ? "ami_mark_junction6_in_bp" : "ami_mark_junction4_in_bp", i, i]);
+    if (k == 2) { local f = at(-1, 1); ami_ops.append([six_in ? "ami_mark_junction6_in_t" : "ami_mark_junction4_in_t", f, f]); }
   }
-  return ami_rect_mask0(x0, y0, w, h);
+}
+// 中心の 3 幅の向きの腕の、付け根の両端の列が、まっすぐ外へ続く道路か（階段のタイルは曲がりなので違う）。
+// 4 車線の十字の階段と口を、3 幅の中心の腕と読み違えないため（中心 2x2 は階段の向きの検査だけで足りるので呼ばない。#1090）。
+// 腕の 2 マス目が道路かを表で先に見て、地図を引く回数を減らす。gi は北西の表の添字
+function ami_bp_arms(gi, x0, y0, w, h) {
+  local G = ami_g, W = ami_gw;
+  if (h == 3) {
+    local e = gi + w * W;
+    if (G[gi - 2 * W] != 1 || G[gi - 2 * W + 2] != 1 || G[e + W] != 1 || G[e + W + 2] != 1) return false;
+    foreach (x in [x0 - 1, x0 + w]) foreach (y in [y0 + 2, y0]) if ((ami_roadat(x, y).get_dirs() & 10) != 10) return false;
+  }
+  if (w == 3) {
+    local e = gi + h;
+    if (G[gi - 2] != 1 || G[gi - 2 + 2 * W] != 1 || G[e + 1] != 1 || G[e + 1 + 2 * W] != 1) return false;
+    foreach (y in [y0 - 1, y0 + h]) foreach (x in [x0 + 2, x0]) if ((ami_roadat(x, y).get_dirs() & 5) != 5) return false;
+  }
+  return true;
+}
+ami_bpfound <- {};   // 中心の北西の鍵（ami_k） → [x0, y0, w, h, バイパスの角の一覧（ami_bp_list）]。ami_bp_mask が、バイパス付きの十字と認めた物を控える
+function ami_isbp(x0, y0, w, h) {
+  local k = ami_k(x0, y0);
+  return k in ami_bpfound && ami_bpfound[k][2] == w && ami_bpfound[k][3] == h;
+}
+// 斜めの角のどれかが道路の四角（幅・高さとも 2 か 3。北西 (x0,y0)、表の添字 gi）が、左折バイパス付きの十字の中心か。そうなら 15、違えば -1。
+// 斜めの角が道路なので、階段でなければ中心ではない（ami_rect_mask0 も -1 になる）。腕は 4 本とも要るので、辺の隣を先に見て、地図を引く前に外す
+function ami_bp_mask(gi, x0, y0, w, h) {
+  local G = ami_g, W = ami_gw;
+  local e = gi + w * W;   // 中心の東隣の列の、北の行。辺の隣の両端（北・南・西・東の順）が全部道路か
+  if (G[gi - 1] != 1 || G[e - W - 1] != 1 || G[gi + h] != 1 || G[e - W + h] != 1 || G[gi - W] != 1 || G[gi - W + h - 1] != 1 || G[e] != 1 || G[e + h - 1] != 1) return -1;
+  if (w + h > 4 && !ami_bp_arms(gi, x0, y0, w, h)) return -1;
+  local list = ami_bp_list(x0, y0, w, h);
+  if (list == null || list.len() == 0) return -1;
+  // 階段のタイルを一時的に道路から外して、十字か調べる
+  local rem = [];
+  foreach (b in list) {
+    foreach (t in b[2]) { local ti = ami_gi(t[0], t[1]); if (ti >= 0 && G[ti] == 1) { G[ti] = 2; rem.append(ti); } }
+  }
+  local m = ami_rect_mask0(x0, y0, w, h);
+  foreach (ti in rem) G[ti] = 1;
+  if (m != 15) return -1;
+  ami_bpfound[ami_k(x0, y0)] <- [x0, y0, w, h, list];
+  return m;
 }
 // 交差点・T 字路の中心の四角の探し方（#1084。1 回 10000 命令の上限があるので、命令を減らす）:
 //  - 中心の四角が全部道路か・斜めの角が道路でないか・辺の隣は、表（ami_g）を直に読んで先に絞る。関数を呼んで 1 タイルずつ確かめると、上限の何回分にもなる。
-//  - 2x2 は、斜めの角のどれかが道路なら、左折バイパスの階段かもしれないので ami_rect_mask で確かめる（階段の 1 タイル目は斜めの角のタイル）。
+//  - 幅・高さとも 2 以上の四角は、斜めの角のどれかが道路なら、左折バイパスの階段かもしれないので ami_bp_mask で確かめる（階段の 1 タイル目は斜めの角のタイル）。
 //    角がどれも道路でなければ階段は無く、ami_rect_mask0 と同じ結果になる。
 //  - 距離が最小の物だけが答えになるので、クリックに近い位置から外へ順に調べ、遠い位置は調べない。
 //    四角の北西の位置が r タイル離れていれば、四角までの距離は r - 2 以上（幅・高さは 3 まで）。
@@ -291,7 +347,11 @@ function ami_fmask(gi, x0, y0, w, h) {
     if (G[gi - W - 1] == 1 || G[gi + W - 1] == 1 || G[gi - W + 1] == 1 || G[gi + W + 1] == 1) return -1;
     return (G[gi - 1] == 1 ? 1 : 0) | (G[gi + W] == 1 ? 2 : 0) | (G[gi + 1] == 1 ? 4 : 0) | (G[gi - W] == 1 ? 8 : 0);
   }
-  if (G[gi - W - 1] == 1 || G[gi + w * W - 1] == 1 || G[gi - W + h] == 1 || G[gi + w * W + h] == 1) return (w == 2 && h == 2) ? ami_rect_mask(x0, y0, w, h) : -1;
+  if (G[gi - W - 1] == 1 || G[gi + w * W - 1] == 1 || G[gi - W + h] == 1 || G[gi + w * W + h] == 1) return (w > 1 && h > 1) ? ami_bp_mask(gi, x0, y0, w, h) : -1;
+  // 6 車線 × 4 車線の十字の同じ側の 2 つの角に k=1 の階段があると、階段の列まで入れた 3x3 が 6 車線どうしの十字に見える。中の 2x3・3x2 がバイパス付きの十字なら外す（#1090）。
+  // 階段は 1 タイルで外へ続かないので、腕の 2 マス目（北東・北西・南西・北西の端の列）が道路でないときだけ、中の四角を調べる
+  if (w + h == 6 && ((G[gi + 2 * W - 2] != 1 && ami_bp_mask(gi, x0, y0, 2, 3) == 15) || (G[gi - 2] != 1 && ami_bp_mask(gi + W, x0 + 1, y0, 2, 3) == 15)
+      || (G[gi - 2 * W + 2] != 1 && ami_bp_mask(gi, x0, y0, 3, 2) == 15) || (G[gi - 2 * W] != 1 && ami_bp_mask(gi + 1, x0, y0 + 1, 3, 2) == 15))) return -1;
   return ami_rect_mask0(x0, y0, w, h);
 }
 // 北西が (x0,y0) の、腕が 3 本以上の中心の一覧 [[w, h, mask], …]（w が外側・h が内側の順）。道路でない位置は空
@@ -317,14 +377,19 @@ function ami_fcands(x0, y0) {
   }
   return out;
 }
-// 左折バイパス付きの十字（2x2）を ami_bpfound に控える（分岐・合流の探索が、バイパスの階段を枝と取り違えないため）。ami_find の探す範囲の全部
+// 左折バイパス付きの十字（中心 2x2・2x3・3x2・3x3）を ami_bpfound に控える（分岐・合流の探索が、バイパスの階段を枝と取り違えないため）。ami_find の探す範囲の全部
+// 3 幅の中心は、クリックから見て東・南の端までの近さが 2 幅と同じになるよう、北西の位置を西・北へ 1 タイル広く見る
 function ami_bp_scan(px, py) {
-  local G = ami_g, W = ami_gw;
-  for (local x0 = px - ami_NEAR; x0 <= px + ami_NEAR; x0++) for (local y0 = py - ami_NEAR; y0 <= py + ami_NEAR; y0++) {
+  local G = ami_g, W = ami_gw, N = ami_NEAR;
+  for (local x0 = px - N - 1; x0 <= px + N; x0++) for (local y0 = py - N - 1; y0 <= py + N; y0++) {
     local gi = (x0 - ami_gx) * W + (y0 - ami_gy);
     if (G[gi] != 1 || G[gi + W] != 1 || G[gi + 1] != 1 || G[gi + W + 1] != 1) continue;
-    if (G[gi - W - 1] != 1 && G[gi + 2 * W - 1] != 1 && G[gi - W + 2] != 1 && G[gi + 2 * W + 2] != 1) continue;
-    ami_rect_mask(x0, y0, 2, 2);
+    local w3 = G[gi + 2 * W] == 1 && G[gi + 2 * W + 1] == 1, h3 = G[gi + 2] == 1 && G[gi + W + 2] == 1;
+    for (local w = (x0 < px - N ? 3 : 2); w <= (w3 ? 3 : 2); w++) for (local h = (y0 < py - N ? 3 : 2); h <= (h3 ? 3 : 2); h++) {
+      if (w + h == 6 && G[gi + 2 * W + 2] != 1) continue;
+      if (G[gi - W - 1] != 1 && G[gi + w * W - 1] != 1 && G[gi - W + h] != 1 && G[gi + w * W + h] != 1) continue;
+      ami_bp_mask(gi, x0, y0, w, h);
+    }
   }
 }
 ami_bpdone <- false;
@@ -335,9 +400,9 @@ function ami_cross(c, shift) {
   local r = ami_rules[key];
   local id = r[0] == "x4" && shift ? "x4s" : r[0];
   ami_bps = [];
-  if (r[0] == "x4" && ami_k(c[0], c[1]) in ami_bpfound) {
-    ami_bps = ami_bpfound[ami_k(c[0], c[1])];
-    id = shift ? "x4bps" : "x4bp";
+  if (ami_isbp(c[0], c[1], c[2], c[3])) {   // 中心は 2x2・2x3・3x2・3x3 だけ（規則の表の景観は x4・x46・x6）
+    ami_bps = ami_bpfound[ami_k(c[0], c[1])][4];
+    id = r[0] == "x4" ? (shift ? "x4bps" : "x4bp") : r[0] + "bp";
   }
   return ami_apply(id, r[1], c[0] + r[2], c[1] + r[3]);
 }
@@ -463,14 +528,12 @@ function ami_search(px, py, md, wantDm) {
               if (dd < d) d = dd;
             }
             if (d > ami_DMNEAR || d > md) continue;
-            // 左折バイパス付きの十字（ami_bpfound）の角の階段は、分岐・合流の枝に似た形になるので、その十字の近く（北西から 6 タイル以内）の形は取り違えない。
+            // 左折バイパス付きの十字（ami_bpfound）の角の階段は、分岐・合流の枝に似た形になるので、その十字の近く（北西から 6 タイル以内。中心が 3 幅の向きは、東・南へ 1 タイル広げる）の形は取り違えない。
             // 十字は、探した範囲の外も含めて、ここで控える（ami_bp_scan。形が見つかったときだけ）
             if (!ami_bpdone) { ami_bp_scan(px, py); ami_bpdone = true; }
-            if (ami_bpfound.len() > 0) {
-              local nb = false;
-              for (local ex = -6; ex <= 6 && !nb; ex++) for (local ey = -6; ey <= 6 && !nb; ey++) if (ami_k(x0 + ex, y0 + ey) in ami_bpfound) nb = true;
-              if (nb) continue;
-            }
+            local nb = false;
+            foreach (b in ami_bpfound) if (x0 >= b[0] - 6 && x0 <= b[0] + b[2] + 4 && y0 >= b[1] - 6 && y0 <= b[1] + b[3] + 4) { nb = true; break; }
+            if (nb) continue;
             md = d;
             dml.append([d, merge ? "merge" : "diverge", h[1], x0, y0]);
           }
@@ -496,9 +559,9 @@ function ami_search(px, py, md, wantDm) {
     foreach (e in sel) {
       local x0 = e[1], y0 = e[2], w = e[3], h = e[4], mask = e[5];
       if (best == null) { best = [x0, y0, w, h, mask]; continue; }
-      // 同じ近さで、2 つの四角が重なるか隣り合う（同じ交差点の別の見方）ときは、左折バイパスの階段まで確かめて十字と決まった 2x2（ami_bpfound。形と向きの検査が厳しい）を選ぶ。
+      // 同じ近さで、2 つの四角が重なるか隣り合う（同じ交差点の別の見方）ときは、左折バイパスの階段まで確かめて十字と決まった四角（ami_bpfound。形と向きの検査が厳しい）を選ぶ。
       // 離れた別々の交差点は、従来どおり決められないと断る
-      local bk = ami_k(best[0], best[1]) in ami_bpfound && best[2] == 2 && best[3] == 2, ck = ami_k(x0, y0) in ami_bpfound && w == 2 && h == 2;
+      local bk = ami_isbp(best[0], best[1], best[2], best[3]), ck = ami_isbp(x0, y0, w, h);
       local touch = x0 <= best[0] + best[2] && best[0] <= x0 + w && y0 <= best[1] + best[3] && best[1] <= y0 + h;
       if (touch && ck && !bk) { best = [x0, y0, w, h, mask]; tie = null; }
       else if (!(touch && bk && !ck)) tie = [x0, y0];
