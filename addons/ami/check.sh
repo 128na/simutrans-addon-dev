@@ -138,6 +138,10 @@ chk_curve_join() {
   selftest "$PY" -X utf8 "$AMI/checks/check_curve_join.py" --self-test &&
   "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
 }
+chk_slope_seam() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_slope_seam.py" --self-test &&
+  "$PY" -X utf8 "$AMI/checks/check_slope_seam.py"
+}
 chk_screen() {
   selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test &&
   selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_cells.py" --self-test
@@ -152,6 +156,7 @@ par "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイ
 par "坑口の奥の絵が全体で、手前の絵がその一部か（check_tunnel.py。#546）" chk_tunnel
 par "雪の基盤の版の下の端に路面の板の切り口が出ていないか（暗い列が通常の版より多くないか。check_snow_edge.py。#360・#366）" chk_snow_edge
 par "道路のカーブと隣の直線をつないだとき、タイルの辺に地面が透けないか（check_curve_join.py。#378）" chk_curve_join
+par "路面表示の坂のセルの奥の縁が、1 画素おきに欠けていないか（check_slope_seam.py。#1112）" chk_slope_seam
 par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
 
