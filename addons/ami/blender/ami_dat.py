@@ -499,7 +499,7 @@ def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=No
         if key == "image" and idx in CURVE_TO_DIAG:
             row, col = CURVE_TO_DIAG[idx]
         lines = _back_front(key, idx, name, row, col)
-        if not suspended and idx in MONO_POWER_EMPTY_BACK and waytype == "monorail_track":
+        if not suspended and idx in MONO_POWER_EMPTY_BACK:  # リニアは上で分岐のキーを飛ばしている
             lines[0] = lines[1].replace("front", "back", 1)
         out += lines
     return NL.join(out) + NL
