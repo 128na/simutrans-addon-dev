@@ -3,7 +3,7 @@
 道路に重ねて敷く路面軌道の way の絵で、白線と、その下の路面（アスファルト。marking_sheet の paving）を描く（SIS 式。路面ごと描いて下の道路の
 線と雪を覆う）。路面は、下の道路の路側の雪のまだら（road_parts の SNOW_LAYERS の slush0）が始まる所より内だけに敷き、外の路肩は下の道路の
 絵（夏の路面・雪）をそのまま見せる。下の道路は白線のある一般道路のままでよい（その中央線・内の路側線・交差点の中の線は路面が覆い、外の路側線・
-角の円弧は表示と同じ位置）。絵はタイルの内に収まるので、draw_as_ding は付けない（0。docs/reference/cityscape.md の 2.1）。
+角の円弧は表示と同じ位置）。絵はタイルの内に収まる（坂のセルは、折れ目を塞ぐ板の分だけ辺の外へ出る。MARKING_SLOPE_LIP）ので、draw_as_ding は付けない（0。docs/reference/cityscape.md の 2.1）。
 種類（marking_sheet の kind）と、つながる形ごとの絵（左側通行。右側通行の版は作らない）:
   lane4:         4 車線の直線の 1 タイル（2 列とも同じ絵。左右対称なので、地図を回しても崩れない）。直線・坂・行き止まり（直線と同じ絵）。
                  路面は MARKING_PAVE_IN の内だけで、2 つの列のあいだの帯と外の路肩は、下の道路の絵（雪も）を見せる
@@ -66,6 +66,7 @@ MARKING_BLEED_KINDS = frozenset({"lane6_a", "lane6_b", "lane6_m"})  # 路面の�
 MARKING_FILL_R = 2.8                      # 曲がりの全面の四角の、円弧の中心の頂点を削る円の半径（島の丸い角と、そのまわりの雪の縁のぼかしの帯。直線と帯をそろえる。#593）
 MARKING_FILL_TIP = 3.1                    # その先端が頂点から四角の中へ入る長さ
 MARKING_PAVE_BLEED = 0.25                # 6 車線の路面の板を、タイルの辺の外へ出す長さ（輪と輪の境目に透ける下の道路の雪の白線を隠す。#593）
+MARKING_SLOPE_LIP = 0.12                  # 坂のセルの板の先に、道の向きのタイルの辺の外へ継ぎ足す長さ（折れ目の縁が 1 画素おきに欠けるのを塞ぐ。#1112）
 MARKING_SNOW_Z = (0.0, 0.0115)          # 雪の板（下の道路の積もった雪 snowbank と同じ厚み。白線より薄い）
 MARKING_SNOW_BAND = MARKING_HALF - SNOW_LAYERS[-1][1]  # 1.28 2 つの道路のあいだの帯の、積もった雪の半幅（直線の区間と同じ。#732）
 MARKING_SLUSH_DZ = 0.0004                # 雪の縁のぼかしの段ごとの厚みの差（外の段ほど低く、板の縁を重ねて見せる）
@@ -421,7 +422,7 @@ class _Plan:
                     out.append(q)
 
     def emit(self, a, mat, voff=0.0, pave_mat=None, snow_mat=None, slush=None, accent_mat=None, wear_mat=None, isle=None, bleed=0.0,
-             deck=None, wall=None, overflow=0.0, open_ends=False, walk=None, seam=0.0, only_over=None):
+             deck=None, wall=None, overflow=0.0, open_ends=False, walk=None, seam=0.0, only_over=None, lip=0.0):
         """向き a（単位ベクトル。None なら (u, v) をそのまま (x, y) とする）のタイルへ、横位置を voff だけずらして
         （タイルの v = V - voff）、タイルの範囲で切り抜いて板にする。pave_mat が有れば路面の板も、accent_mat が有れば色の板も、
         wear_mat が有れば色の舗装の走行跡の板（色の板と同じ高さ）も作る。bleed > 0 なら、タイルの辺に届く路面の板の頂点を bleed だけ外へ
@@ -431,7 +432,8 @@ class _Plan:
         deck は高架版の床の側面の (z の下端と上端, 材質) の並び（#664）。deck_paves（None なら paves）の下に、その形の板を重ねる。
         overflow > 0 は、本線の列だけの高速道路の分岐・合流（#795）の補助車線が、ランプ側（v が正の側）の隣のタイルへ overflow だけはみ出して描く
         許容（既定の 0 は、タイルの枠で切る今までの動き）。only_over を渡すと、タイルの v > only_over の所の表面の板（路面・白線・雪。床の側面と壁は
-        除く）だけを、名前の頭を front_ にして作る（手前の絵に写す分。#999）"""
+        除く）だけを、名前の頭を front_ にして作る（手前の絵に写す分。#999）。
+        lip > 0 は坂のセル: 道の向きのタイルの辺に届く板の先に、その長さの板を継ぎ足す（_lips。#1112）"""
         if self.ra is not None:
             _ra_extras(self.ra, snow_mat, slush, isle)
         box = (((1, 0), MARKING_HALF), ((-1, 0), MARKING_HALF), ((0, 1), MARKING_HALF), ((0, -1), MARKING_HALF))
@@ -512,6 +514,8 @@ class _Plan:
                 if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
                     _prism(f"{tag}{i}", a, pts, m, z, ends=not (tag == "marking_wall" or open_ends),
                             cap=_holdout_cap() if open_ends and tag.startswith("marking_deck") else None)
+                    for k, q in enumerate(_lips(pts, lip)):
+                        _prism(f"{tag}{i}_lip{k}", a, q, m, z)
 
 
 def _corner_patches(paves, voff, bleed):
@@ -539,6 +543,19 @@ def _bleed(pts, voff, bleed):
         if at_side:
             v += bleed if v - voff > 0 else -bleed
         out.append((u, v))
+    return out
+
+
+def _lips(pts, ext):
+    """板 pts（タイルの座標）の、道の向きのタイルの辺（u = ±MARKING_HALF）に乗る辺の先に継ぎ足す、長さ ext の板。坂のセルの奥の縁の画素は、
+    板がかすかにしか掛からず（アルファ 7）、しきい値（ALPHA_THRESHOLD）で 1 画素おきに落ちて、下の道路の雪・白線が点で見えた（#1112）。
+    元の板の頂点を外へ出すと、縁のほかの画素の色も変わる（アスファルトの細かい模様）ので、別の板にする"""
+    out = []
+    for s in (1, -1) if ext > 0 else ():
+        vs = [v for u, v in pts if abs(u - s * MARKING_HALF) < 1e-6]
+        if len(vs) >= 2 and max(vs) - min(vs) > 1e-6:
+            u0, u1 = sorted((s * MARKING_HALF, s * (MARKING_HALF + ext)))
+            out.append([(u0, min(vs)), (u1, min(vs)), (u1, max(vs)), (u0, max(vs))])
     return out
 
 
@@ -2019,7 +2036,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
                       # T字（腕の 1 マス目）は、隣の列の絵にかからないよう出さない
                       bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS and rc not in MARKING_TEES) else 0.0, deck=deck_mats, wall=wall_mat,
                       overflow=over or patch, open_ends=kind in marking_kinds.EXPWY_PARTS, walk=walk_snow if season else walk,
-                      seam=MARKING_BP_SEAM if kind in _BYPASS_CORNERS else 0.0)
+                      seam=MARKING_BP_SEAM if kind in _BYPASS_CORNERS else 0.0, lip=MARKING_SLOPE_LIP if slope else 0.0)
             if front_wall and over and plan.over_front:
                 # テーパー・平行の、タイルの外へはみ出す路面は、手前の隣のタイルの地面に覆われる（奥の絵は地面と同じ順に描かれる）。
                 # 手前の絵にも写す。分かれのマスは、隣のランプ側の部品が覆うので写さない（ランプへ曲がる車に被らないように。#999）
