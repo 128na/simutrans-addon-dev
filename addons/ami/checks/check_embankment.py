@@ -13,7 +13,7 @@
   （[nse1]・[nse2]）は T字・十字、imageup[12] などは坂（imageup2 は 2 段の坂）。雪の絵（[1]）も同じ形
 - 版（ami_embankment_{front,back}_{closed,pyramid}。dat がある物だけ）: 曲がりの 4 セル（夏・雪）も同じように形と色を見る（#869）。
   閉じた斜め用の版（_closed）は、曲がりの形から高い辺の高さの平らな面とその縁の側面を除いた形。四角錐の版（_pyramid）は、
-  内の角が 2 つの楔の高い方、外の角が低い方。ほかのキーは通常の物と一字一句同じか（check_closed）
+  内の角が 2 つの楔の高い方、外の角が低い方。曲がりのほかのキーが通常の物と合うかは check_closed
 - そろっているか: front と back の両方の dat があり、どちらも KEYS のキーを夏・雪とも持つ。オフセットは -64,0（高架の way が地面の 2 段上に載る分、way の決まりの -64,-32 から 32 下げる。#565）
 - 比べ方: 形を細かい点に分けて 128px の座標に写し（地面の菱形は (64,64)(128,96)(64,128)(0,96)、1 段は 16px）、塗る画素の集まりを作る。
   絵の塗った画素のうち、期待の範囲から TOL px より離れた画素と、期待の範囲を TOL px 削った内側で塗られていない画素を数える
@@ -30,7 +30,7 @@
   （どれも同じ dat の中では見分けられる）
 - 持ち分の外へ延ばす分（EMB_OVERLAP）の有り無し（許しの中）
 - 版の曲がりのうち、通常の版の絵と取り替えても通るもの（四角錐の頂点や稜線は、面の内側にある分は輪郭に出ない。#869）:
-  _closed の front の sw・nw・ne、_pyramid の front の se と back の sw・nw・ne。版のシート 4 枚のどれにも通常の版と見分けられるセルがあるので、シートごとの取り違えは止まる
+  _closed の front の sw・nw・ne、_pyramid の front の se と back の sw・nw・ne（ほかに _closed の back の se は、通常の版も空どうし）。版のシート 4 枚のどれにも通常の版と見分けられるセルがあるので、シートごとの取り違えは止まる
 """
 import os
 import sys
@@ -252,7 +252,9 @@ def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
             errors.append(f"{o['name']}: {key} のセル {fmt(cell)} が夏の絵 {fmt(summer)} の {SNOW_ROWS} 行下でない")
     got, mean = painted(rows, r, c, *CELL_OFFSET)  # 絵の形は dat のオフセットによらず、セルを切る決まりのオフセットで見る
     if (side, spec[0]) in {"": HIDDEN, CLOSED_SUFFIX: CLOSED_HIDDEN}.get(variant, ()):   # 描く面が無い向き（#675。上の注）
-        if got and variant:   # 版は、何も塗っていないことまで見る
+        # 版は、何も塗っていないことまで見る。256 では奥の版の角に細い面が残るので（#941。check_cells.py の THIN_AT_LARGE）、
+        # pak128 だけ。256 で塗ってあれば、通常の版と同じく下の色と形の比較に進む
+        if got and variant and SCALE == 1:
             errors.append(f"{o['name']}: {key} のセル {fmt(cell)} は描く面が無い向きなのに {len(got)} 画素塗ってある")
         if not got:
             return 1
