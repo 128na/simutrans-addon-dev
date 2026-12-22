@@ -383,6 +383,8 @@ ami_rail_concrete_tunnel
 弾性まくらぎ直結軌道のトンネル（AMI）
 ami_rail_depot
 鉄道の車庫（AMI）
+ami_rail_ballast_double
+バラスト軌道（複線・1 マス）（AMI。OTRP 専用。車両オフセットを 13、左側通行は -13 にして敷く）
 ami_rail_ffu
 FFU まくらぎ軌道（トンネル専用）（AMI）
 ami_rail_ffu_tunnel

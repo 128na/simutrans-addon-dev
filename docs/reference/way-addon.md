@@ -148,6 +148,7 @@
 | 雪の絵 | 同じキーの `[1]` | 同上 |
 | way の坂の番号 | `imageup[12]` 北が高い・`[3]` 南・`[6]` 東・`[9]` 西 | ゲームで確認 |
 | アイコンの無い道具 | `icon` の無い way・way-object は道具が作られない（way は、橋などに載せる way を選ぶ `weg_search` からも外れる）。橋・トンネルは道具は作られるが、ツールバーに出ない | `bauer/wegbauer.cc` の `register_desc`・`weg_search`、`obj/wayobj.cc` の `register_desc`、`bauer/brueckenbauer.cc`・`tunnelbauer.cc` の `register_desc`、`gui/tool_selector.cc` の `add_tool_selector`。pak256 の規格 `site/spec/gui.md`（本体 `5505075fd`、コードの読み。2026-12-03、#506） |
+| 線路の自動選択（`weg_search`） | 線路の無い所へ橋を架けるときや、`way=` の無いトンネルを掘るときは、求める速さ以下でいちばん速く、アイコンのある線路を選ぶ。同じ速さなら名前の表の並びで先の物が残る。表の棚は名前の先頭 16 バイトの和で決まり、棚の中は名前順（`strcmp`。`tpl/stringhashtable_tpl.h` の `hash`・`tpl/hashtable_tpl.h` の `put`）。同じ速さの way を足すと選ばれる物が変わることがあるので、先に選ばれてほしい物と先頭 16 文字をそろえ、名前順で後ろにする（`ami_rail_ballast_double` は `ami_rail_ballast` の後ろ）（橋は時代の設定に従うので年によって違い、トンネルは時代を見ない） | `bauer/wegbauer.cc`・`bauer/brueckenbauer.cc`・`bauer/tunnelbauer.cc`・`simtool.cc`（`f20199816`）、`addons/ami/ingame/double_track/s_weg_search.nut`（2026-12-22、#1103） |
 | `imageup2` の一部だけを書く | way と way-object の writer は、2 段の坂のキーのうち書いてある物だけを順に詰める。先頭や途中を抜かすと後ろが詰まって向きがずれる。後ろを省くと、その向きは way では描かれず、way-object では 1 段の絵になる。4 つ全部書くか全部省く（全部省くと 1 段の絵を使う） | `descriptor/writer/way_writer.cc`・`way_obj_writer.cc`、`descriptor/way_desc.h` の `get_slope_image_id`、`way_obj_desc.h` の `get_front_slope_image_id`・`get_back_slope_image_id`（本体 `5505075fd`、コードの読み。2026-12-03、#506） |
 | 地形の坂の番号 | 角の桁は sw=1・se=3・ne=9・nw=27。1 段の北が高い坂は 36、南 4、東 12、西 28（2 段は 2 倍） | blender-poc の `ingame/*.nut` で確認 |
 
@@ -244,11 +245,25 @@
 | roadsign の効き目（script） | `command_x.build_sign_at` で置く。一方通行の標識を同じタイルにもう一度置くと向きが逆になる。効き目は way の `get_dirs_masked()` で見える（南北の道路 5 が 4・1 に、東西 10 が 8・2 に）。`sign_desc_x` の `is_one_way()` は読めるが、最低速度は読めない（`get_topspeed()` は 0）。最低速度は情報の窓に「最低速度」で出る | AMI の `ingame/roadsign_sample.nut`（OTRP、2026-11-21、#122） |
 | 線路の信号（roadsign の `is_signal=1`） | 画像は `image[n]`（番号）で `向き + 状態 * 4`（向きは道路標識と同じ 0〜3、状態 0 が停止・1 が進行。閉塞信号は 8 枚）。電化した線路の上では、画像が 16 枚以上（`get_count()/8 > 1`）のとき offset 8（前方注意・優先信号は 12）の組を使う。8 枚だけなら電化の組は使わず、同じ絵が出る（`obj/signal.cc` の `calc_image`）。左右は `signals_on_left`（既定は右）で、`offset_left` の単位は道路標識と同じ（タイルの幅の 1/64）。雪の絵は無い（roadsign は季節の絵を持たない）。1 マスに標識は 1 つで、線路 × 道路の踏切では信号と道路標識のどちらを先に置いても、後の 1 つは「Tool has no effects」で拒まれる。路面軌道（`tram_track`）の上には信号が置ける。状態は script の `sign_x(x, y, z).get_state()` で読める（列車が通る間 1、通り過ぎると 0） | `obj/signal.cc`・`descriptor/writer/roadsign_writer.cc`（OTRP）。#278 の PR で作った見本（2026-11-25。#292 で AMI から外した。PR 本文と ADR 0014 に経緯） |
 
+### 車両の寄せ（OTRP の `vehicle_offset`。2026-12-22 に確かめた、#1103）
+
+1 マスに 2 本の線路を描いた way（AMI の `ami_rail_ballast_double`）で、方向ごとに車両を左右に寄せる。コードは `f20199816`。
+
+| こと | 決まり | 確かめた場所 |
+|---|---|---|
+| 値と向き | 画面の「車両オフセット量」は -63〜63。「モード:絶対値」を切ると、進行方向に対して負が左側通行、正が右側通行になる（1 マス複線は -13 / 13）。`.dat` のキーは無く、敷くときに道具で指定する | `gui/overtaking_mode.cc`・`gui/way_edit.cc` の `set_limits`、ゲームで左右の地図を見た |
+| スクリプトの引数 | `build_way`・`build_road` の `vehicle_offset` は内部の値で、画面の値の 2 倍に方式の 1 ビット（絶対値なら +1）を足した物。画面の 13 は 26。橋・トンネルの道具はこの引数を読まないので、スクリプトでは寄せを入れられない | `boden/wege/weg.h` の `get_vehicle_offset`、`script/api/api_command.cc` |
+| 同時の予約 | 1 マスを対向の 2 列車が同時に予約できるのは、寄せが 0 でなく、方式が絶対値でなく、way の向きが 2 方向のマスだけで、分岐・行き止まりは 1 列車。向き 4 方向（十字）のマスは寄せと別の決まりで、触れない 2 つの曲がり（北西と南東、北東と南西）を通る 2 列車は同時に予約できる（`ribi_t::are_disjoint_bends`。コードの読みで、ゲームでは未確認） | `boden/wege/schiene.h` の `can_co_reserve_offset` |
+| 保存 | way の `rdwr` で 1 バイト書く（OTRP の版 52 以上）。XML で保存して読み直すと残った。zstd など他の保存形式も同じ `rdwr` を通る | `boden/wege/weg.cc`、`addons/ami/ingame/double_track/s_drive_side.nut` |
+| 近い斜めと 2 列車 | 並べて敷いた斜めの分け合うマスが十字 1 本になると、同じ斜めの線の対向の列車は同時に通れない。2 本の way になる敷き方は、下の「1 タイルに 2 本の way・斜め」の表 | `boden/wege/schiene.h`、`bauer/wegbauer.cc` |
+| 通行の左右を変えた地図 | 通行の左右はスクリプトから変えられない。XML で保存して設定の値を書き換える（手順は [`double_track/README.md`](../../addons/ami/ingame/double_track/README.md)） | `script/api/api_settings.cc` の `get_drive_on_left` は読むだけ |
+
 ### 名前の訳とスクリプト
 
 | こと | 決まり | 確かめた場所 |
 |---|---|---|
 | 名前の訳（アドオン） | アドオンの訳は `addons/<pak>/text/<言語>_<名前>.tab`（言語はファイル名の先頭 2 文字）。先頭の 2 バイトが `§`（UTF-8 の C2 A7）なら UTF-8 のファイル。後は「名前の行・訳の行」の繰り返しで、`#` で始まる行は読まない（読まないのは名前の行の位置だけ。空行を 1 つ置くと、そこから後の組が 1 行ずれる）。名前と訳が同じ組と、`%` の書式の指定が名前と合わない組は捨てる。script の `translate(名前)` で読める | `dataobj/translator.cc`（OTRP、2026-11-21、#122。AMI の道路と標識の名前で確かめた。組を捨てる条件は `load_language_file_body` の読み、2026-11-27、#396） |
+| way の名前の長さ | ツールバーのツールチップに出るのは最初の改行か 256 バイトまで。線路の情報窓は全文が出て、窓が名前の幅に広がる | `simtool.cc` の `tool_build_way_t::get_tooltip`、ゲームで情報窓を見た（2026-12-22、#1103） |
 | スクリプトからの `change_schedule` | OTRP の `script/` を持つゲームでは通る（車両は `addons/ami/ingame/*_train.nut` で走らせ、重なりは `vehicle_shot.py` で撮る）。2026-11-13 に通らなかった経緯は記録 | `addons/ami/ingame/crossing_train.nut` の列車が 2 駅の間を走る（ゲームで確認、2026-12-10、#428）。[records](../records/2026-11-13_otrp-script-change-schedule.md) |
 
 ### トンネル専用の way（`system_type=64`。2026-12-03 に確かめた、#477）

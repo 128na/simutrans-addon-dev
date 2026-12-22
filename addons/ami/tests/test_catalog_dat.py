@@ -8,6 +8,7 @@ import collections
 import contextlib
 import io
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -299,6 +300,26 @@ class DatTest(unittest.TestCase):
                 for part in ("image[ns]", "imageup[3]", "imageup2[3]", "diagonal[sw]", "diagonal[se]"):
                     self.assertIn(side + part, keys)
                 self.assertEqual([k for k in keys if k.startswith(other)], [])
+
+    def test_rail_double_name_order(self):
+        # 本体の自動の選択は、同じ速さなら名前の表の並びで先の物を選ぶ（#1103）。表の棚は名前の先頭 16 文字で決まり、棚の中は名前順なので、
+        # 先頭 16 文字を在来線とそろえて名前順で後ろにし、在来線が先に選ばれるようにする
+        base, double = catalog.RAIL_BALLAST.way, catalog.RAIL_DOUBLE
+        self.assertEqual(double[:16], base[:16])
+        self.assertLess(base, double)
+
+    def test_rail_double(self):
+        # 1 マス複線（#1103）: 線路 2 本ぶんの費用と維持費。速さと登場年は在来線と同じ。分岐の画像と提供用の物（__ex_donor）は無く、近い斜めの絵はある
+        name = catalog.RAIL_DOUBLE
+        d, base = self.dats[name], self.dats["ami_rail_ballast"]
+        for key in ("topspeed", "waytype", "system_type", "intro_year"):
+            self.assertEqual(d[key], base[key], key)
+        for key in ("cost", "maintenance"):
+            self.assertEqual(int(d[key]), 2 * int(base[key]), key)
+        self.assertEqual(set(base) - set(d), {k for k in base if re.match(r"image\[[nsew]+[12]\]", k)})
+        self.assertEqual(set(d) - set(base), set())
+        self.assertIn("diagonal[close1][0]", d)
+        self.assertNotIn(name, [x["name"][:-len(ami_dat.DONOR_SUFFIX)] for x in self.donors])
 
     def test_expressway_lane_strips(self):
         # 見た目だけ 1 車線の高速道路（#802）: 値は元の高速道路と同じ。絵のキーは、分岐の絵と近い斜めのほかは元の高速道路と同じ（#1088）。
