@@ -177,11 +177,7 @@ for _n in (*catalog.MAGLEV_GUIDEWAY_ELEVS, *catalog.MAGLEV_TUBE_ELEVS,
 # 地上の版だけ（iss の運河と同じ。2026-11-22、ユーザーの決定）。近い斜めの絵は持つ（壁の無い way と同じ）。分岐の絵（1・2）は持たない
 # （運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は docs/reference/way-addon.md の 9.2）
 NO_DIAG = {catalog.CANAL_SCENIC}  # 斜めの絵（diagonal[...]）を書かない way。景観の運河（#217）は、斜めを L 字のカーブのジグザグにする（iss と同じ）
-NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC}  # 分岐の絵（image[nse1] など）を書かない way
-# 直線・坂・行き止まりだけの way（見た目だけ 1 車線の高速道路。#802）: ほかのキー（斜め・カーブ・T 字・十字・分岐）は書かない
-STRAIGHT_ONLY = set(catalog.LANE_ROADS)
-STRAIGHT_KEYS = {("image", i) for i in ("[ns]", "[ew]", "[s]", "[w]", "[n]", "[e]", "[-]")} | {  # [-] は dat_linter が必須とする。絵は描かない（空のセル）
-    (k, f"[{d}]") for k in ("imageup", "imageup2") for d in (12, 9, 3, 6)}
+NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.LANE_ROADS}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088）
 
 # ---------------------------------------------------------------- 橋脚の way（#18）
 # 高架の真下の地面のタイルに敷く。waytype は tram_track（iss と同じ。ユーザーの決定、2026-11-18。docs/objects/rail.md の「高架と橋脚の作り」）。
@@ -403,8 +399,6 @@ def dat_text(name, sheet, donor=False, front=None):
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
             if name in NO_CLOSE and idx.startswith("[close"):
-                continue
-            if name in STRAIGHT_ONLY and (key, idx) not in STRAIGHT_KEYS:
                 continue
             if name in NO_DIAG and key == "diagonal":
                 continue
