@@ -154,4 +154,5 @@ def main():
     json.dump(rows, open("work/1103/measure_rows.json", "w", encoding="utf-8"), ensure_ascii=False)
 
 
-main()
+if __name__ == "__main__":
+    main()
