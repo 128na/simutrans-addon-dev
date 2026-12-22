@@ -7,6 +7,7 @@
 #   HEADLESS_SIM_BIN=<sim> HEADLESS_PAKSET=<simutrans-test-base.zip> bash addons/ami/check.sh   # 画面を出さない本体で pak を読む検査（下記）。Windows の手元はこれを渡す。渡さないと飛ばす
 # 道具の版は ci.env。makeobj と dat_linter は TOOLS_DIR（既定は ~/.cache/simutrans-addon-dev/ci-tools）に取ってくる。
 # 要るもの: Python（と Pillow・numpy。Pillow は check_lib.py（これを読む検査）・check_cells.py が PNG を速く読む（無くても通るが数分かかる）のと、check_snow_edge.py・check_curve_join.py・tools/blender/screen_*.py が要る（tests/test_capture_tools.py は、無いと一部を飛ばす）。numpy は check_ground_mask.py・check_tram_band.py・check_snow_edge.py・check_curve_join.py・check_slope_seam.py・screen_*.py と、tests/ のうち sheetlib を読むものが要る。版は ci.env）、gh（道具を取るとき。サインイン済み）、uvx か pipx（ruff）。
+# bash は 5.0 以上（所要の時間に EPOCHREALTIME を使う）。
 # シートの描画（Blender）はしない（#50）。
 set -euo pipefail
 unset CHECK_SKIP_MISSING  # 環境に残っていると、128 の検査もシートの無い物を黙って飛ばす。256 の検査の行だけで付ける
@@ -74,9 +75,11 @@ if [ "${CHECK_256_FULL:-}" != "1" ]; then
   fi
 fi
 
-# 読むだけの独立な検査（書くのは一時の置き場だけ）は、数本ずつ裏で並べて流す（#1078）。出力は溜めて、par_report が見出しごとに順に出す。
+# 読むだけの独立な検査（書くのは一時の置き場だけ）は、数本ずつ裏で並べて流す（#1078）。par で登録して par_start でまとめて始める。
+# 枠が空くのを待つのは裏の 1 本なので、後ろの直列の処理（ruff・道具の用意・dat_linter・pak 作り）はすぐ始まる（#1126）。
+# 出力は溜めて、par_report が見出しごとに順に出す。
 # 並べる本数は CHECK_JOBS（既定: CI は CPU の数、手元は CPU の半分で上限 6。手元のほかの作業を止めない）。1 本ずつにするなら CHECK_JOBS=1
-par_dir="$(mktemp -d)"; par_titles=(); par_pids=()
+par_dir="$(mktemp -d)"; par_titles=(); par_funcs=(); par_sched=""
 par_cap() {
   if [[ "${CHECK_JOBS:-}" =~ ^[0-9]+$ ]] && [ "$CHECK_JOBS" -ge 1 ]; then echo "$CHECK_JOBS"; return; fi
   local n
@@ -85,25 +88,39 @@ par_cap() {
   echo $(( n < 1 ? 1 : n ))
 }
 PAR_CAP="$(par_cap)"
-par() {  # <見出し> <関数> を裏で流す。関数は、前から順に && でつなぐ（途中で落ちたらそこで止める）。終了コードは <番号>.rc に書く
-  local title="$1" i="${#par_titles[@]}"
-  shift
-  while [ "$(jobs -rp | wc -l)" -ge "$PAR_CAP" ]; do sleep 0.2; done
-  par_titles+=("$title")
+# 経った時間（秒、小数 1 桁）。並べた検査は裏で重なるので、CI のログの時刻からは 1 本ごとの長さが分からない（#1126）
+now_us() { echo "${EPOCHREALTIME//[!0-9]/}"; }
+took() {  # <now_us の値> から今まで
+  local ds=$(( ($(now_us) - $1 + 50000) / 100000 ))
+  echo "$(( ds / 10 )).$(( ds % 10 ))"
+}
+par() {  # <見出し> <関数> を登録する。関数は、前から順に && でつなぐ（途中で落ちたらそこで止める）
+  par_titles+=("$1")
+  par_funcs+=("$2")
+}
+par_start() {  # 登録した順に、PAR_CAP 本ずつ裏で流し始めて、すぐ返る。終了コードは <番号>.rc に書く
   (
-    rc=0
-    "$@" || rc=$?
-    echo "$rc" > "$par_dir/$i.rc"
-  ) > "$par_dir/$i.out" 2>&1 &
-  par_pids+=($!)
+    for i in "${!par_funcs[@]}"; do
+      while [ "$(jobs -rp | wc -l)" -ge "$PAR_CAP" ]; do sleep 0.2; done
+      (
+        rc=0; t0="$(now_us)"
+        "${par_funcs[$i]}" || rc=$?
+        echo "  所要 $(took "$t0") 秒"
+        echo "$rc" > "$par_dir/$i.rc"
+      ) > "$par_dir/$i.out" 2>&1 &
+    done
+    wait
+  ) &
+  par_sched=$!
 }
 par_report() {  # 裏の検査を待って、見出しごとに出力を出す。落ちた物があれば 1（CUR_STEP に、最初に落ちた検査の名前を残す）
   [ -n "$par_dir" ] || return 0
+  if [ -z "$par_sched" ]; then rm -rf "$par_dir"; par_dir=; return 0; fi  # par_start の前に抜けた
   local i rc=0 failed_step="" one
-  if [ "${#par_pids[@]}" -gt 0 ]; then wait "${par_pids[@]}" || true; fi
+  wait "$par_sched" || true
   for i in "${!par_titles[@]}"; do
     step "${par_titles[$i]}"
-    cat "$par_dir/$i.out"
+    cat "$par_dir/$i.out" || true  # 流れ始める前に止まった物は、出力も .rc も無い。下で失敗にする
     one="$(cat "$par_dir/$i.rc" 2> /dev/null || echo 1)"
     if [ "$one" != 0 ]; then
       echo "${GITHUB_ACTIONS:+::error::}検査が失敗した（終了コード $one）: ${par_titles[$i]}"
@@ -113,6 +130,14 @@ par_report() {  # 裏の検査を待って、見出しごとに出力を出す�
   rm -rf "$par_dir"; par_dir=
   [ -z "$failed_step" ] || CUR_STEP="$failed_step"
   return $rc
+}
+chk_docs() {  # 物を足した PR が md-links の workflow で初めて落ちないように、手元でも流す（#1126）
+  "$PY" -X utf8 -m unittest discover -s "$ROOT/tools/ci" -p "test_doc_lists.py" &&
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then  # CI は比べ画像を取らないので、リンクは全部を取る md-links の workflow が見る
+    echo "  md のリンクは md-links の workflow が検査する"
+  else
+    "$PY" -X utf8 "$ROOT/tools/ci/check_md_links.py"
+  fi
 }
 chk_tests() {  # 閉じ忘れの警告（ResourceWarning。検査の失敗ではない）は 100 行ほど出て本物の失敗と紛れるので出さない（#1062）
   "$PY" -X utf8 -W default -W ignore::ResourceWarning -m unittest discover -s "$AMI/tests" -p "test_*.py"
@@ -159,6 +184,8 @@ par "道路のカーブと隣の直線をつないだとき、タイルの辺に
 par "路面表示の坂のセルの奥の縁が、1 画素おきに欠けていないか（check_slope_seam.py。#1112）" chk_slope_seam
 par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
+par "手で写した一覧と md のリンク（tools/ci/test_doc_lists.py・check_md_links.py。#1030・#1126）" chk_docs
+par_start
 
 step "ruff $RUFF"
 if command -v uvx > /dev/null; then
@@ -206,19 +233,26 @@ fi
 # dat_linter は CI で約 50 秒かかるので、128 と 256 を裏で流し、出力はファイルに溜めて組みの後にまとめて出す（#961）。
 # 前の方で始めるのは、後の Python の検査（1 本ずつで約 100 秒）と組みの両方に重ねるため
 lint128() { cd "$AMI/src" && dat_linter lint --tile-size 256 .; }
+timed() {  # <関数> を流して、終わりに所要を出す。終了コードは関数の物。|| の中で呼ぶので set -e が効かない。関数は par と同じく && でつなぐ
+  local t0 rc=0
+  t0="$(now_us)"
+  "$@" || rc=$?
+  echo "  所要 $(took "$t0") 秒"
+  return "$rc"
+}
 lint256() {
   if [ "${CHECK_256_FULL:-}" = "1" ]; then
     cd "$AMI/src256" && dat_linter lint --tile-size 512 .  # 256 の pak（#266）
   else
     # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（絵の無い dat は missing-image-file で落ちる）
-    rm -rf "$AMI/work256/lint"
+    rm -rf "$AMI/work256/lint" &&
     cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py --stage-sheeted work256/lint &&
       cd "$AMI/work256/lint" && dat_linter lint --tile-size 512 .
   fi
 }
 lint_dir="$(mktemp -d)"
-lint128 > "$lint_dir/128" 2>&1 & pid128=$!
-lint256 > "$lint_dir/256" 2>&1 & pid256=$!
+timed lint128 > "$lint_dir/128" 2>&1 & pid128=$!
+timed lint256 > "$lint_dir/256" 2>&1 & pid256=$!
 lint_report() {  # 2 つの lint を待って出力を出す。どちらかが失敗していれば 1
   [ -n "$lint_dir" ] || return 0
   local size pid rc=0 one failed_step=""

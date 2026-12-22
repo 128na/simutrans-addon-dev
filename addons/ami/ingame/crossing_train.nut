@@ -34,7 +34,7 @@ foreach (o in ORIGINS) {
     local e1 = schedule_entry_x(p(START - 4), 0, 0);
     if (e1.x != p(START - 4).x) return s + "schedule_entry_x is broken: the game's script/ folder is not OTRP's\n";
     cnv.change_schedule(pl, schedule_x(wt_rail, [e1, schedule_entry_x(p(LEN - 2), 0, 0)]));
-    depot.start_convoy(pl, cnv);
+    if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) s += line[0] + " start=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
     s += "[train] " + line[0] + " depot=" + dp.x + "," + dp.y + "\n";
   }
 }

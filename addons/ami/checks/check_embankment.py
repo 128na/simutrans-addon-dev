@@ -129,23 +129,24 @@ def expected(name, side, exits, slope_hi, slope_n, plane=False, variant=""):
         for y in range(int(min(sy0, sy1)), int(max(sy0, sy1)) + 1):
             pts.add((x, y))
 
+    kinds = {}   # 三角（升の 4 つ × 中の 4 つ）ごとの (描かない面か, 閉じた斜め用の版が描かない平らな面か)。点ごとに作り直さない（#1126）
+
     def triangle(ex, ey):
-        """2×2 の升を中心で 4 つに割った三角のうち、点 (ex, ey) を含む物の 3 点の高さ"""
+        """2×2 の升を中心で 4 つに割った三角のうち、点 (ex, ey) を含む物。
+        描かない面（#675: 3 点とも高さ 0）か、閉じた斜め用の版が描かない平らな面（#800: 3 点とも高い辺の高さ）かを返す"""
         cx, cy = (-0.25 if ex < 0 else 0.25), (-0.25 if ey < 0 else 0.25)
         dx, dy = ex - cx, ey - cy
-        if abs(dy) > abs(dx):
-            a, b = (cx - 0.25, cy + 0.25 * (1 if dy > 0 else -1)), (cx + 0.25, cy + 0.25 * (1 if dy > 0 else -1))
-        else:
-            a, b = (cx + 0.25 * (1 if dx > 0 else -1), cy - 0.25), (cx + 0.25 * (1 if dx > 0 else -1), cy + 0.25)
-        return [h(px, py) for px, py in ((cx, cy), a, b)]
-
-    def bare(ex, ey):
-        """描かない面（#675）: 3 点とも高さ 0 の三角"""
-        return all(v < 1e-6 for v in triangle(ex, ey))
-
-    def flat_top(ex, ey):
-        """閉じた斜め用の版が描かない平らな面: 3 点とも高い辺の高さの三角（#800）"""
-        return variant == CLOSED_SUFFIX and all(v > 1 - 1e-6 for v in triangle(ex, ey))
+        upright = abs(dy) > abs(dx)
+        key = (cx, cy, upright, (dy if upright else dx) > 0)
+        if key not in kinds:
+            side_of = 0.25 * (1 if key[3] else -1)
+            if upright:
+                a, b = (cx - 0.25, cy + side_of), (cx + 0.25, cy + side_of)
+            else:
+                a, b = (cx + side_of, cy - 0.25), (cx + side_of, cy + 0.25)
+            zs = [h(px, py) for px, py in ((cx, cy), a, b)]
+            kinds[key] = (all(v < 1e-6 for v in zs), variant == CLOSED_SUFFIX and all(v > 1 - 1e-6 for v in zs))
+        return kinds[key]
 
     def flat_edge(edge, ex, ey):
         """閉じた斜め用の版が描かない側面: 辺の半分の両端がどちらも高い辺の高さ"""
@@ -168,13 +169,20 @@ def expected(name, side, exits, slope_hi, slope_n, plane=False, variant=""):
             y = lo["s"] if j == 0 else hi["n"] if j == n else ey
             sx = SCALE * (64 + 64 * (x + y))
             base = SCALE * (96 - 32 * (y - x)) - LEVEL * slope_n * g(ex, ey)
-            hx, hy = (x, y) if plane and h(ex, ey) > 1e-9 else (ex, ey)   # 高さ 0 の点は 0 のまま（sheetlib の plane_overlap と同じ）
+            z = h(ex, ey)
+            hx, hy = (x, y) if plane and z > 1e-9 else (ex, ey)   # 高さ 0 の点は 0 のまま（sheetlib の plane_overlap と同じ）
             top = base - LEVEL * HIGH * min(1.0, max(0.0, h(hx, hy)))
-            if not bare(ex, ey) and not flat_top(ex, ey) and h(ex, ey) > 0.03:   # 高さ 0 の辺の細い線は、輪郭の半透明の画素として捨てられる（#675）
-                put(sx, top, top)    # 上の面（底は描かない）
-            edge = [s for s, on in (("w", i == 0), ("e", i == n), ("s", j == 0), ("n", j == n)) if on]
-            if top < base and not bare(ex, ey) and h(ex, ey) > 0.03 and any(s not in exits and not flat_edge(s, ex, ey) for s in edge):
-                put(sx, top, base)  # 側面（地面より上の、つながらない辺）
+            if not z > 0.03:   # 高さ 0 の辺の細い線は、輪郭の半透明の画素として捨てられる（#675）
+                continue
+            bare, flat_top = triangle(ex, ey)
+            if bare:
+                continue
+            if not flat_top:
+                pts.add((int(sx), int(top)))    # 上の面（底は描かない）
+            if top < base and (i == 0 or i == n or j == 0 or j == n):   # 側面（地面より上の、つながらない辺）
+                edge = [s for s, on in (("w", i == 0), ("e", i == n), ("s", j == 0), ("n", j == n)) if on]
+                if any(s not in exits and not flat_edge(s, ex, ey) for s in edge):
+                    put(sx, top, base)
     return pts
 
 

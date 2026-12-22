@@ -1,5 +1,6 @@
 """精細化のラウンドの観点 × 案の表と合成（blender/refine/leaves.py・combine.py。#886）。Blender は使わない。"""
 import contextlib
+import functools
 import importlib
 import io
 import os
@@ -199,8 +200,15 @@ class CompareTest(unittest.TestCase):
 
 
 class CodePrintTest(unittest.TestCase):
+    # 描くコードの一覧（input_files。百本ほどの .py の import をたどる）は呼ぶたびに作ると 1 回 1〜2 秒かかるので、本物の結果を 1 回だけ作って
+    # 系統のモジュールだけを書き換える 2 件で使い回す（中身の指紋は呼ぶたびに取り直す。#1126）
+    input_files = staticmethod(functools.lru_cache(maxsize=None)(combine.render_done.input_files))
+
+    def cached_input_files(self):
+        return mock.patch.object(combine.render_done, "input_files", self.input_files)
+
     def test_functions_and_constants_of_the_family_module_count_but_leaves_do_not(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, self.cached_input_files():
             path = os.path.join(d, "round_x.py")
 
             def printed(text):
@@ -214,7 +222,7 @@ class CodePrintTest(unittest.TestCase):
             self.assertNotEqual(printed("LEAVES = 1\nW = 1\ndef apply():\n    return -W\n"), first)
 
     def test_constants_only_leaves_use_do_not_count(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, self.cached_input_files():
             path = os.path.join(d, "round_x.py")
 
             def printed(row, width):

@@ -3,7 +3,7 @@
 // もう片方の端（旅客の停留所）へバスを出す。着いた道路が「通れる」向き。
 //   NS0〜NS3: 南北の道路 x=2+4i, y=0..10。標識は (x,5)。i=0 1 回・車庫が北端（南行き）、1: 1 回・南端（北行き）、2: 2 回・北端、3: 2 回・南端
 //   EW0〜EW3: 東西の道路 y=14+4i, x=0..10。標識は (5,y)。i=0 1 回・車庫が西端（東行き）、1: 1 回・東端（西行き）、2: 2 回・西端、3: 2 回・東端
-// 使い方: 標識の絵は、撮る前に PAK で差し替えて起動する。返り値の [veh] の行が、出した車の車庫と行き先。
+// 使い方: 標識の絵は、撮る前に PAK で差し替えて起動する。返り値の [veh] の行が、出した車の車庫と行き先と、車庫を出たか（left。通れない向きは false）。
 local OX = 20;
 local OY = 24;
 local pl = player_x(0);
@@ -46,10 +46,10 @@ foreach (t in tests) {
   local list = depot.get_convoy_list();
   local cnv = list[list.len() - 1];
   cnv.change_schedule(pl, schedule_x(wt_road, [schedule_entry_x(t[6], 0, 0), schedule_entry_x(near, 0, 0)]));
-  depot.start_convoy(pl, cnv);
+  local left = depot.start_convoy(pl, cnv) && !cnv.is_in_depot();  // 標識で通れない向きの車は車庫から出ない（失敗でなく結果。[veh] の left に出す。#1126）
   local o = square_x(t[3].x, t[3].y).get_ground_tile().find_object(mo_roadsign);
   local w = square_x(t[3].x, t[3].y).get_ground_tile().get_way(wt_road);
-  s += "[veh] " + t[0] + " depot=" + dp.x + "," + dp.y + " goal=" + t[6].x + "," + t[6].y + " masked=" + (w == null ? "-" : w.get_dirs_masked()) + " sign=" + (o == null ? "-" : o.get_desc().get_name()) + "\n";
+  s += "[veh] " + t[0] + " depot=" + dp.x + "," + dp.y + " goal=" + t[6].x + "," + t[6].y + " left=" + left + " masked=" + (w == null ? "-" : w.get_dirs_masked()) + " sign=" + (o == null ? "-" : o.get_desc().get_name()) + "\n";
 }
 gui.close_all_windows();
 return s + "veh=" + veh.get_name() + " " + veh.get_topspeed() + "km/h\n";
