@@ -6,20 +6,24 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 
 今ある物の一覧は、dat から作る [`lineup.py`](pack/lineup.py)（`python -X utf8 pack/lineup.py`。配る zip の `ami_lineup.txt`）で、物ごとの作りは下の[「物ごとの作り」](#物ごとの作り)の文書で見る。経緯は [docs/records](../../docs/records/)、開発ステップの一覧は [#27](https://github.com/128na/simutrans-addon-dev/issues/27)。範囲と作りを決めた理由は次の ADR にある。
 
-- [ADR 0002](../../docs/adr/0002-ami-scope.md): 範囲・対象・ライセンス・配布（第 1 弾まで。ADR 0008 に置き換えた）
 - [ADR 0003](../../docs/adr/0003-ami-walls-base-piers-as-separate-objects.md): 壁・基盤・橋脚・歩道の分け方
 - [ADR 0004](../../docs/adr/0004-shared-blender-tools.md): 描画の道具を `tools/` で共通にする
 - [ADR 0005](../../docs/adr/0005-ami-render-tool-conventions.md): 部品のまとめ方・レイアウト検証用モード・設定値・並列
 - [ADR 0006](../../docs/adr/0006-ami-track-variants-by-track-form.md): 線路のバリエーションを軌道の形式で足す
 - [ADR 0007](../../docs/adr/0007-ami-beta-distribution.md): 第 1 弾のベータの配り方（場所・版の名前・zip の中身）
 - [ADR 0021](../../docs/adr/0021-ami-no-compat-tab.md): ベータからの引き継ぎの `compat.tab` は作らず、ベータの間の保存データは追わない
-- [ADR 0008](../../docs/adr/0008-ami-scope-second-phase.md): 第 2 弾の範囲（入れる物・入れない物・順番・名前・pak）。ADR 0002 を置き換える。ADR 0014 に置き換えられ、0014 は ADR 0015 に置き換えられた
-- [ADR 0014](../../docs/adr/0014-ami-scope-stations-and-signals.md): 駅・停留所・線路の信号を範囲に入れていた。ADR 0015 に置き換えられた
 - [ADR 0015](../../docs/adr/0015-ami-scope-back-to-iss.md): 範囲を iss にある物に戻す。閉塞信号 `ami_rail_signal` を外し、ADR 0014 を置き換える
 - [ADR 0016](../../docs/adr/0016-ami-remove-road-stops.md): 道路の停留所を外す（pak256 が自前を用意した）。ADR 0015 の「停留所は残す」を置き換える
 - [ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md): 狭軌とリニアを範囲に入れる（車両は別のアドオンに任せる）。ADR 0015 の「狭軌とリニアを入れない」を置き換える
 - [ADR 0018](../../docs/adr/0018-ami-scenic-aids.md): 盛土の建物の版・説明用の色の way・ラウンドアバウトを範囲に入れる（説明用の色の way は #674 で外した）。ADR 0008 の「入れない物」の一部を置き換える
 - [ADR 0019](../../docs/adr/0019-ami-cable-stayed-dressing.md): 斜張橋に見せる飾りを、SIS と同じ作り（本線の両脇に敷く `maglev_track` の高架の way）で入れる。ADR 0008 の「橋に見せる補助の way」の除外を置き換える
+- [ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md): 運河の物は配らず、定義と描く道具は残す
+- [ADR 0025](../../docs/adr/0025-ami-include-airport.md): 空港（air の道）を入れる
+- [ADR 0026](../../docs/adr/0026-ami-include-tollgate.md): 料金所を入れる
+- [ADR 0028](../../docs/adr/0028-ami-include-traffic-light.md): 道路の信号機を入れる
+- [ADR 0030](../../docs/adr/0030-ami-right-hand-traffic-light-separate-object.md): 右側通行用の信号機は別の物にする
+- [ADR 0031](../../docs/adr/0031-ami-restore-canal-crossings.md): 水路の踏切 7 個だけ配布に戻す
+- [ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md): 空港の駅（大型の駐機場と 3×3 の格納庫）を入れる
 
 ## 目的と中身
 
@@ -150,7 +154,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 ### 範囲に入れないもの
 
-- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・盛土の建物以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
+- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・空港の駐機場と格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・盛土の建物以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
 
 ## 対象
 
@@ -318,7 +322,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
   - 順番は、描く → `icons.py` → `check.sh`。`render_parallel.py` は描いた対象のシートの控えしか書かないので、基盤の対象が一緒に書く壁のシートなどは、`icons.py` を流す前に `check.sh` を流すと「控え（`<シート>.icon_cells.txt`）が無い」で落ちる。全部を描いたときは `icons.py`（Blender で、引数なし）を流す。一部だけを描いたときも `icons.py` を流せる（引数なしか `-- <シート>`）。読むシートが無い物は飛ばし、無いシートと飛ばした物を `[icon]` の行で知らせる（#409。控えは変えない）。
   - 256 の描き残しの消し方: `src256/` は、git が追跡する物（dat と、生活道路の `ami_road_local.png`・`ami_road_local.icon_cells.txt`）と、手元で描いた一時の物（`.gitignore` のほかの `*.png`・`*.txt`）が同じフォルダに混ざる。`rm src256/*.png` は追跡している絵も消すので使わない。一時の物はリポジトリの根元で `git clean -Xfq addons/ami/src256`（無視している物だけを消す。何が消えるかは `-Xn` で先に見る）で消し、描き直した追跡している物は `git checkout -- addons/ami/src256` で戻す（未コミットの dat の変更も戻るので、残す物は先にコミットする）。残っていると、次の `check.sh` の 256 の検査と組みがその絵を読む（`check.sh` は追跡していない絵があると、始めに知らせる。全部が追跡外の絵になる `CHECK_256_FULL=1` では知らせない）。
 
-  zip は 256 の pak（`ami_road.pak`）だけを直下に入れる（readme・許諾・一覧は入れない。pak256 の `tools/fetch_ami.py` は zip の中の `.pak` を全部取る）。許諾の文は `release/license.txt`（CC BY 4.0）で、pak256 が写しを持つ。pak128 の zip（`ami-<版>.zip`）とは名前が違い、混ざらない。
+  zip は 256 の pak（`ami_road.pak`）だけを直下に入れる（readme・許諾・一覧は入れない）。この zip は今は配っておらず、pak256 も AMI を同梱していない（pak256 の [#335](https://github.com/128-bit-net/pak256/issues/335)）。手元で組んで確かめるための形。pak128 の zip（`ami-<版>.zip`）とは名前が違い、混ざらない。
 - `check.sh` の並べ方（#1078）: 読むだけの独立な検査（`tests/`・`check_cells.py`・`check_depot.py`・`check_embankment.py`・`check_tunnel.py`・`check_snow_edge.py`・`check_curve_join.py`・`check_slope_seam.py`・画面の道具の自己テスト）は数本ずつ裏で並べて流し、出力は溜めて見出しごとに順に出す。`check_icons.py` は `--jobs auto` で、分けた流し（`--shard`）と全体の検査（`--cross`）を並べて、1 本で流したのと同じ出力にする（指摘の行は並べ替える）。本数は環境変数 `CHECK_JOBS`（CI は CPU の数、手元は CPU の半分で上限 6。1 なら今までどおり 1 本ずつ）。`check_icons.py --jobs 1` か引数なしは 1 本で流す
 - 256 のシートの検査（#261）: 256 の PNG は、dat と生活道路だけをコミットする（生活道路はシートと一緒に `icons.py` が書いたセルの控え `ami_road_local.icon_cells.txt` もコミットする。#330。全部を描くと約 3.5 倍の大きさで、描き直すたびにリポジトリが増える。ユーザーの決定、2026-11-25）。ほかの物の 256 のシートは、手元で描いて検査し、結果を PR に書く。`check_icons.py`・`check_cells.py`・`check_crossing.py`・`check_depot.py`・`check_embankment.py` は、環境変数 `SHEET_PAK_SIZE=256` を付けると、`src256/` を 256 のセル（512px）・座標で見る（引数にフォルダを渡せば、ほかの場所のシートも見る）。`check_cells.py` は、シートの大きさがセルの倍数でないとき（128 のシートを 256 で見たなど）も落ちる。`CHECK_SKIP_MISSING=1` を付けると、`check_icons.py`・`check_cells.py`・`check_snow_edge.py` は絵のシートが無い物を飛ばす（CI の 256 の検査はこれで生活道路だけを見る）。`check_icons.py` は Pillow が無いと 256 の全部で約 850 秒かかるので、分けて流せる（#591。`--shard i/n`・`--only 名前…`・全体にまたがる検査だけの `--cross`。口の説明は [`tools/sheetlib-api.md`](../../tools/sheetlib-api.md)）。全部のシートを描いた後は、`CHECK_256_FULL=1 bash check.sh` で、`check.sh` の「256 のシートの検査（全部…）」に並べた検査を全部の物に厳しく流す。検査の道具の確かめは、128 の `src/` を最近傍で 2 倍にして（dat の位置合わせも 2 倍に）256 で流し、128 と同じ結果になることで行った（車庫の六角形だけは、2 倍の縁の階段で外の画素が出るので半画素の許しを付けて確かめたが、本物の 256 のシートでは許し無しで 96 枚とも通った。#261 の D）。
 - 坑口の奥と手前の絵（#546）: `check_tunnel.py` が、坑口のシートの手前の絵の画素が奥の絵にもあることと、口が手前の向きで車両より奥の画素が手前の絵から抜けていることを見る（見る位置はファイルの `BEHIND`）。128 では、坑口の手前の辺の画素（`EDGE`）が塗ってあることも見る（#649）。`check.sh` は 128 と `CHECK_256_FULL=1` の 256 で流す。

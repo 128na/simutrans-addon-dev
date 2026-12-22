@@ -82,6 +82,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 | 新しい waytype の車庫: `ami_dat.py` の `DEPOT_VALUES` | `ami_dat.py`（`KeyError`） |
 | 札の控え `checks/check_icon_cards.txt`（`check_icon_cards.py --update` で書き直し、差分を読む） | `check_icon_cards.py` |
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
+| アイコンの左上の新しい漢字の札: `docs/objects/icons.md` の「物 × 左上」の表の行に足す。表の説明の文に「」を使うと、中の 1 字が札の字として読まれる。PR の前に `python -X utf8 -m unittest discover -s tools/ci -p "test_doc_lists.py"` を流す（#1089・#1091 で CI が落ちた） | `tools/ci/test_doc_lists.py`（`md-links` の CI。`check.sh` では走らない） |
 | 盛土の dat の割り当て（`ami_dat.py` の `embankment_dat_text`。`image[…]`・`diagonal[…]` のキーと、閉じた斜め用・四角錐の版の指す先）や盛土のシートの形を変えるとき: 期待するセルと形を直す（`check_embankment.py` の `check_closed`・`check_diagonals` など。#1045 で `_closed` の斜めのキーを足したときは、検査が古い決まりのまま落ちた） | `check_embankment.py` |
 | カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
 | `ingame/catalog.py` の `REUSE` の区画（見本の nut を流す枠。1 区画は 100×90 マス）の重なり。枠より大きい区画は `EXTENT` に実寸を書く（検査が見るのは申告した矩形で、nut を直して範囲が変わったら `EXTENT` も直す） | `ingame/catalog.py --self-test`（`reuse_overlaps`・`overlaps`。`check.sh`。#837） |

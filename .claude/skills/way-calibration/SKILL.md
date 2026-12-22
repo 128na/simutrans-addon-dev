@@ -129,6 +129,6 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 - 坂の見本の斜め隣を崖のままにすると、崖の岩が草の色の判定に掛からず、道床の縁が測れない。角だけ上げた坂にする。
 - ゲームの画面はコンピューター操作ではなく MCP（`--run-squirrel`・`--capture`）で操作して撮る。
 - README や `render.py` は CRLF のことがある。Python で置き換えるときは改行をそろえるか、Edit ツールを使う。
-- 標準入力で Python に日本語を流すと cp932 で壊れる。スクリプトはファイルに書いて `python -X utf8` で動かす。
+- `-X utf8` を付けないと、標準入力で Python に流す日本語は cp932 で壊れる。スクリプトはファイルに書いて `python -X utf8` で動かす。
 - `tools/blender/sheetlib/sheetlib.py` の `_track_sheet`（`render.py` は `track_sheet` を呼ぶだけ）では、坂の高さの式が外側の変数 `half` を使っている。同じ名前の変数を足すと坂のセルだけが崩れる。
   坂のセルが急に何 px もずれたら、まず変数名の衝突を疑う

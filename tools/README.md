@@ -157,7 +157,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
   - `open_tee`: 通常の T字を、開いた十字と同じ見た目にする（全部の腕の中央線・車線の線を口で切り、角の路側線と枝の無い側の実線だけ。#525）。`expressway` で `open_cross` の描き分けだけで、ほかは止まる。壁のある版の T 字の白線にも効く（見た目は未確認）。分岐の絵（1・2）と追加画像は変わらないので、分岐の絵を dat に入れる道路では、本体が自動で選ぶ「1」の T 字は開いた見た目にならない
   - `corner_arcs`: 分岐の絵（T字・十字・1・2・優先道路の十字）で、隣り合う腕の路側線を角で円弧（`road_parts.EDGE_CORNER_R`）でつなぐ
   - 壁を way-object に分ける版（AMI の道路の壁・基盤の版・高架・橋。#22）のキー。意味は線路の同じ名前のキーと同じ（下の「壁を way-object に分けるためのキー」「高架と橋脚」）: `wall_sheet`・`write_walls`・`wall_only`・`curve_cells`・`elev_body`（躯体の深さ `body_d`、壁の外の面から内へ止める幅 `body_inset`、材質 `body_mat`。既定は高架の `ELEV_BODY_D`・`ELEV_BODY_INSET`・`_M_ELEV_BODY`。橋の桁は `body_inset=0` と桁の材質）・`pier_box`（橋の柱。無ければ POC の橋の柱）。`wall_sheet` の坂のセルは、`build_road` の `tall_pad` で壁をタイルの外へ `SLOPE_WALL_PAD` だけ残す（線路と同じ）
-  - `switches` 以外のこの 5 つは、AMI の道路の分岐の絵の作り（記録 [2026-11-20_ami-road-switch-design](../docs/records/2026-11-20_ami-road-switch-design.md)）。AMI は今、分岐の絵を dat に入れていないが、シートには描く
+  - `switches` 以外のこの 5 つは、AMI の道路の分岐の絵の作り（記録 [2026-11-20_ami-road-switch-design](../docs/records/2026-11-20_ami-road-switch-design.md)）。AMI はこの絵を dat にも入れる（#46）
   - 路面の色を替えるときは `skin` に `road_parts.asphalt_skin(tag, 暗い色, 明るい色, spec, ramp, wear_t)` を渡す。アスファルト・走行跡・路肩のまだらの雪を同じ 2 色から作る（blender-poc と AMI の高速道路は `EXPWY_ASPHALT`）。`ramp` は路面のまだらの色の段の位置、`wear_t` は走行跡の寄せ具合の倍率で、既定は前と同じ絵
   - `snow_skin`: 雪の絵の材質の差し替え（部品の名前 → 材質）。`ROAD_SNOW_SKIN` に重ねる。道路の坑口（`tunnel_sheet`）も使う
   - `mat_skin`: 材質の名前（`material()` に渡す名前）→ 材質を返す関数。壁・基盤・躯体など、部品の名前の `skin` で届かない材質を、描くあいだだけ替える（`core.named_materials`）。`road_sheet` と道路の坑口が使う。橋脚は `pier_sheet`・`pier_gate_sheet` の引数 `mat_skin` で渡す
@@ -372,9 +372,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 
 ## 描画が遅いとき
 
-blender-poc の `src/` のシート 28 枚（描画対象 29 個からアイコンの一覧を除いたもの）を 16 並列で描いて約 2 分（117 秒）。時間のほとんどは Boolean（Exact ソルバー）の演算で、描画と後処理は 1 割に満たない（[記録](../docs/records/2026-11-17_sheet-render-speed.md)）。
-
-上の内訳は 2026-11-17 の blender-poc の値で、今は違う。2026-11-27 に単独で測ると（AMI の 4 対象と blender-poc の 1 対象）、セルの描画が 33〜50%、タイルの切り抜き（`clip_to_tile`）が 28〜44%、壁などのほかの Boolean は 14% 以下だった。全描き直しで 2 分を超える対象も、単独なら 22〜41 秒（16 本を並べると 1 本が遅くなる。理由は未確認。[記録](../docs/records/2026-11-27_sheet-render-long-targets.md)）。
+時間のほとんどは Boolean（Exact ソルバー）とタイルの切り抜き（`clip_to_tile`）の演算。測った値と内訳は記録（[2026-11-17](../docs/records/2026-11-17_sheet-render-speed.md)・[2026-11-27](../docs/records/2026-11-27_sheet-render-long-targets.md)）。
 
 - Boolean は `sheetlib/core.py` の `boolean()`・`clip_to_tile()`（中で `_apply_modifier`）を通す。`bpy.ops.object.modifier_apply` を直接呼ぶと、呼ぶたびにシーン全体の更新が走って 2 倍近く遅くなる
 - `boolean()` の `use_self`（既定 True）は、削る形が自分自身と重なるときに要る。外すだけだと、分岐・十字で重なり合う帯が正しく抜けず絵が壊れる（2026-11-17 に確認）。重ならない形（帯 1 本）を 1 つずつ削るなら `use_self=False` でよく、同じ絵で速い（`assemble._place` の通り道の切り抜き）。道路の車道の型（`assemble._carve`）と壁の外側の切り抜き（`sheetlib.road_sheet` の `roadcut`）も 1 つずつ削る（絵は路面のざらつきが最大 5 ほど変わるだけ）。基盤の切り抜き（`build_base`）は `use_self` が要る（外すと絵が変わる）。新しく Boolean を足すときは、削る形が自己交差しないよう 1 つずつに分けられないかを先に考える
@@ -396,11 +394,11 @@ blender-poc の `src/` のシート 28 枚（描画対象 29 個からアイコ�
   - 「描き終えた」の印は `work/render_done/<pak の大きさ>/<対象>.json`（`render_done.py`）。付けない回でも書き、描き始める前にその対象の印を消す
   - 飛ばすのは、描くコードと設定（`tools/blender/`、アドオンの `blender/`・直下の `.py`、`src/`・`src256/` の dat、`SHEET_`・`AMI_` で始まる環境変数（並べ方の指定は除く）、Blender の実行ファイル）が同じで、その対象が書いた PNG が描き終えたときのままで、読んだ PNG が読んだときのまま（無くて飛ばした物は、無いまま）のときだけ。先に描く対象（`render_after.py`）を描き直すときも描き直す。時刻は見ない
   - 描き終えた後に `icons.py`（全部）を流すと、そこで初めてアイコン・カーソルを書き換えられたシート（基盤の対象が一緒に書く壁など）の対象は、次の `--skip-existing` で描き直す（描き直したら `icons.py` をもう一度流す）
-  - ほかのリポジトリの道具（pak256 の `build_ami256.py` など）から分けて流すときは、対象を何個かずつに分けて `render_parallel.py --skip-existing <対象>...` を順に呼び、全部が済んでから `icons.py` を流す。作業ツリー（`work/`・`src256/`）は消さずに残す
+  - ほかのリポジトリの道具から分けて流すときは、対象を何個かずつに分けて `render_parallel.py --skip-existing <対象>...` を順に呼び、全部が済んでから `icons.py` を流す。作業ツリー（`work/`・`src256/`）は消さずに残す
 - 分けて流すときは `--shard i/n`（#571）。渡した対象のうち、先に描く対象（`render_after.py`。踏切・車庫など）を持つ物を後ろに回し、連続で n 組に割った i 番目（i は 1 から n。`i/n` が範囲外なら 2 で止まる）だけを描く。同じ対象の並びなら同じ組になるので、組は 1 から順に流す（先に描く対象は同じ組か前の組。後の組にあると、古いシートを読むので失敗にする）。組が空（対象より n が大きい）でも、そう表示して 0 で終わる。256 の全部の後は `icons.py`（全部）を流す
   - `--list --shard i/n` の組の名前を渡して、同じ `--shard i/n` をもう一度付けると、描く前に終了コード 2 で止まる（1/n² しか描かない。#953）。`--shard` と対象を渡したときは、確かめに全対象の名前を取る Blender を 1 回起こす（AMI の 357 対象で約 1 秒。2026-12-20）。違う `i/n` で分けた組の名前を渡したときは止めない
 - 描き比べ（直す前と後で全対象の出力が同じか）の組ごとの控えと比べは `tools/blender/render_snapshot.py`（#571。Blender は使わない）。組を描き終えるたびに `render_snapshot.py snapshot before <対象>...`（直した後は `after`）で、その対象が書いた PNG の sha256 を `work/compare/<名前>/`（256 は `work256/compare/`）に控え、`render_snapshot.py compare before after [<対象>...]` で対象ごとに比べる。比べた結果は `work/compare/before_vs_after/` に残り、前後の控えが前の比べと同じ対象は比べ直さない（止まった回の続き）。違う対象・控えの無い対象（対象を省くと、前後どちらかにしか控えが無い対象。組の流し忘れ）があれば 1 で終わり、比べる対象が 0 でも 1 で終わる。控えるのは描き終えた印（`work/render_done/<大きさ>/<対象>.json`）がある対象だけ。控えの名前は実験ごとに変える。アイコン・カーソルは `render_parallel.py` が描く PNG に入らないので、前と後のどちらも全部を描いた後に `icons.py`（全部）を流してから `snapshot --icons` で控える（流さないと、アイコンの欄だけの偽の差が出る。`--icons` が無い控えを含む比べで違いが出ると、`compare` が「アイコン前の控えが混ざる」と印を付ける）。描くたびに絵が変わる既知の対象（`tools/blender/compare_flaky.txt`。#590）は、違っても失敗にせず「揺れ（既知）」と数える（直したら行を消す）。控えは PNG の写しでなく sha256 だけで、バイトが同じなら同じ絵。違った対象だけ、前後どちらかの絵を残して `sheet_diff.py` で画素を見る
-  - AMI の全対象には運河の物が入らない（配らないので。#680）。`sheetlib/` の共通の部分を直したら、[運河の絵の描き比べ](sheetlib-api.md#運河の絵の描き比べ)も流す
+  - AMI の全対象に入る運河の物は、下地の `ami_canal` と水路の踏切の 4 枚だけ（#1056）。景観の運河・船の車庫と pak256 の運河は見ないので、`sheetlib/` の共通の部分を直したら、[運河の絵の描き比べ](sheetlib-api.md#運河の絵の描き比べ)も流す
   - `snapshot --icons` は、対象が書いたシートが `icons.py` を流した後の物でなければ、控えを書かずに止め、対象の名前と流すコマンドを出す（#951。アドオンの `checks/check_icons.py --fresh` が、`icons.py` の控えと中身を比べる。無いアドオンは確かめない）
   - 前を描かずに済ませる（#558）。128 は `snapshot-git before <コミット> <対象>...`（直した後を描いた後に、コミット済みの同じ PNG を読んで前の控えにする。コミットに無い PNG は「後だけ」。直しで書かなくなった PNG は見えないので、書く物を変える直しは前を描く）。256 は、基点のコミットの版で前を描いた作業ツリーで `snapshot before <対象>... --icons --base <基点>` し（描くコード・設定が基点の版と違えば拒む）、`cache-save before --base <基点>` で共有の置き場（環境変数 `SHEET_COMPARE_CACHE`、既定は `~/.cache/simutrans-addon-dev-compare`）へ入れる。次の回は `cache-load before --base <基点>` で作業ツリーへ写す。鍵（基点の SHA・pak の大きさ・出力を変える環境変数・Blender の実行ファイル）が合わない物は使わず、最後の行「描き直す: …」に出す。鍵は既定の Blender（`sheet_settings.BLENDER`）と入口（`blender/render.py`）で作るので、`render_parallel.py` に `--blender`・`--entry` を渡して描いた控えには使わない。`cache-load` は、指定した対象（省くと置き場にある全部）の写しを先に消してから、使える物だけ写す（1 つでも使えれば 0 で終わるので、最後の行を読む）。
 - シートの PNG は、隣の一時ファイル（`<名前>.png.<PID>.tmp`）に書いてから置き換えるので、途中で止めても書きかけの PNG は残らない。強制終了すると `.tmp` が残ることがある（組み立て・検査は読まない。消してよい）
@@ -432,9 +430,7 @@ bash addons/blender-poc/check.sh         # ruff だけ
 
 - 手元で要るもの: Python、gh（サインイン済み。makeobj を取るとき）、curl（dat_linter を取るとき）、uvx か pipx（ruff）。makeobj と dat_linter は `~/.cache/simutrans-addon-dev/ci-tools` に取ってくる（`TOOLS_DIR` で変えられる）。`MAKEOBJ_FROM_PATH=1` で `PATH` の makeobj を使う
 - クラウドの Claude Code（Claude Code on the web）では、`gh release download` が GraphQL の拒否で通らない。dat_linter はリリースの配布物の URL から curl で取り、makeobj は gh で取れないとき `ci.env` の `MAKEOBJ_FALLBACK_URL`（同じ版の Linux 版。SourceForge）から取る。道具を前もって入れるのは `addons/ami/setup-cloud.sh`（環境のセットアップスクリプトから呼ぶ。`addons/ami/README.md` の「クラウドの Claude Code での検査」）
-- 本家 125.0 の Linux 版の makeobj は、2026-12-20 の CI（run 50615545586）のログで 60.12 だった（下の 60.10 は 2026-11-20 の時点）
-- AMI の pak は、CI（本家 125.0 の Linux 版 60.10）と手元（Windows 版 60.12）でバイト単位で同じだった（2026-11-20）
-- OTRP の fork の makeobj（`OTRP-KUTAv6` の `20ed249`。60.5、「Simutrans 122.0.1 Nightly」用）は、`otrp:` でビルドできるが、近い斜めの画像のキー（`diagonal[close1]`・`[close2]`）を知らず、AMI の pak は作れなかった（2026-11-20）。今の AMI には本家の makeobj が要る
+- AMI の pak には本家の makeobj が要る（CI は本家 125.0 の配布物の 60.12。2026-12-20 の CI のログ。OTRP の fork の makeobj は近い斜めの画像のキー `diagonal[close1]`・`[close2]` を知らない。2026-11-20）
 - `ci/check_md_links.py`: すべての md（`.claude/worktrees/` を除く）の相対リンクとアンカーを検査する（`.github/workflows/md-links.yml`。#315・#319）。docs-lint がリンクを見るのは直下と `docs/` の md だけで、アンカーは見ない（そこのリンク切れは両方が挙げる）。手元では `python -X utf8 tools/ci/check_md_links.py`、道具のテストは `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"`
 - `ci/test_doc_lists.py`: 手で写した一覧 2 つ（`sheetlib/__init__.py` の先頭の説明のモジュール、AMI の `docs/objects/icons.md` の表の左上の字）が、元の物と同じかを見る。上の道具のテストと一緒に `md-links.yml` で走る（#1030）
 - `ci/setup-makeobj.sh <指定> <置き場所>`: makeobj を用意する。`upstream:<tag>` は本家のリリースの配布物（Linux 版か Windows 版。gh で取れないときは、Linux に限り環境変数 `MAKEOBJ_FALLBACK_URL` の zip を curl で取る）、`otrp:<ref>` は OTRP の fork を `<ref>` で取り出して makeobj だけをビルドする（Linux だけ）。キャッシュのキーに指定を使うので、`<ref>` はタグかコミットにする

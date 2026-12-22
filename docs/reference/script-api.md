@@ -62,3 +62,10 @@
 | `square_x(x, y).get_tile_at_height(z)` | その高さのタイルだけ。無ければ null（`is_valid()` を呼ぶ前に null を見る） | `simplan.h` の `get_boden_in_hoehe`（`api_tiles.cc` の 387 行）。同じ数え方で下の地面の道路が 0。ゲームで確認（2026-12-21） |
 | スクリプトツールの `work` が 1 回 10000 命令を超える | 呼び出しは中断され、続きは次の更新で動く。**中断した呼び出しが同期で返す文は、前の呼び出しの残りになる**（`script/script.cc` の `intern_call_function` は中断のとき返り値を取り除いて "suspended" を返し、`simtool-scripted.cc` の `tool_exec_script_t::work` は `static plainstring res` を返す）。終わったときの返り値は、`exec_script_base_work_callback`（`intern_resume_call` → `intern_call_callbacks`）で後から出る経路がある | コードの読み（2026-12-21）。画面のクリックでは再現していない。スクリプトの側から直す手は見つかっていない（先頭でわざと中断させても、同期で返る文が古いことは変わらない） |
 
+
+## 7. 車庫を建てる・車庫から出す
+
+| 使い方 | 意味 | 確かめた場所（日付） |
+|---|---|---|
+| `command_x.build_depot(pl, pos, depot_desc)`（路面軌道の車庫） | 併用軌道の車庫は道路のマスに建たない（way が 2 本あるマスは「Tile not empty.」）。見本では車庫の手前のマスから道路を敷く | `simtool.cc` の `tool_build_depot_t::tool_depot_aux`（`has_two_ways()`。OTRP-KUTAv6 の f201998、コードの読み。2026-12-22）。作り方の例は `addons/ami/ingame/tram_platform_sample.nut`（#1092） |
+| `depot.start_convoy(pl, cnv)` | 後ろに連結が要る車両（`can_be_last()` が偽）は、1 両のままだと車庫から出ない。**シングルプレイでは、出庫しなくても `start_convoy` は true を返す**。最後尾になれる車両（`get_successors()` から選ぶ）まで足してから出し、出たかは編成の状態で確かめる | `simdepot.cc` の `can_start_convoi`（`pruefe_alle()` が偽なら出さない）・`simconvoi.cc` の `convoi_t::pruefe_alle`・`script/api/api_command.cc` の `param<call_tool_init>::push`（ネットワークでなければ true。OTRP-KUTAv6 の f201998、コードの読み。2026-12-22）。作り方の例は `tram_platform_sample.nut` の `start_convoy`（#1092） |
