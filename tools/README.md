@@ -39,7 +39,7 @@ python -X utf8 ..\..\tools\blender\render_parallel.py --list                    
 | 道具 | 中身 |
 |---|---|
 | `iss_ai_render.py` | `.ai` を PDF として PyMuPDF で開き、PNG に描く（表示のレイヤーだけ。隠しレイヤーは出ない） |
-| `illustrator/export_iss_ai.ps1`・`illustrator/iss_ai_layers.jsx` | Illustrator が要る。COM で `.jsx` を流し、`.ai` のレイヤーの木（サブレイヤーまで再帰）とレイヤーごとの PNG・PDF を参照資料のフォルダの `iss_ai_layers/` に書き出す（40 個は 2026-12-02 に書き出し済み。#450）。`.ai` は保存しない |
+| `illustrator/export_iss_ai.ps1`・`illustrator/iss_ai_layers.jsx` | Illustrator が要る。COM で `.jsx` を流し、`.ai` のレイヤーの木（サブレイヤーまで再帰）とレイヤーごとの PNG・PDF を参照資料のフォルダの `iss_ai_layers/` に書き出す（40 個は 2026-12-02 に書き出し済み。#450。同じ物が 128na/iss の master の `src/ai_layers/` にもある）。`.ai` は保存しない |
 | `iss_ai_layers.py` | 書き出した物を Illustrator なしで読む（`tree`・`find`・`render`）。隠しレイヤーも描ける |
 
 PyMuPDF と Pillow は、リポジトリには入れない（`pip install --target <一時フォルダ>/pylib pymupdf`、`PYLIB` で指す）。

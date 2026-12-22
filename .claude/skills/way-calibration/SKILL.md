@@ -29,7 +29,6 @@ description: 線路・道路などの way アドオンの描画位置とタイ�
 | 段階 | ツール | 何を自動で出すか |
 |---|---|---|
 | 手本を測る | `tools/blender/ref_measure.py` | 手本の画像（pak128 のソース・iss の元絵・自分のシート）で、直線・斜めの線が理想の位置から何 px ずれているか。直線のレールの行（明るさの断面） |
-| 手本との比較 | `tools/blender/check.py` | 自分のシートと iss の画像の、描画範囲と重心のずれ。読むのは `addons/blender-poc/` のシート（`work/track_<名前>.png`）だけで、AMI のシートは読めない。AMI で手本と比べるときは、上の行の `ref_measure.py` で両方を測る |
 | ゲームなしの合成 | `tools/blender/compose.py` | シートのセルをゲームと同じ位置・順番で並べた図（`diag`・`loop`・`slope`）。段・草の尖りを目で見る前段 |
 | ゲームとの差分 | `ingame/sample.nut` → `ingame/sample_check.sh`・`sample_capture.sh` → `tools/blender/ingame_diff.py`（タイル一覧は別に書き出す） | ゲームの画面と予想図の違い（`[diff]` px）と、形の欠け・出っ張りの候補（`[shape]` の座標） |
 | 他のアドオンとのつなぎ目（線路） | `ingame/seam_slope.nut` → `ingame/seam_slope_check.sh` → `tools/blender/seam_judge.py` | 継ぎ目ごとの合否（`[seam] OK/NG`）と、継ぎ目の草・中心のずれ・幅の差・模様のずれの値、継ぎ目の拡大図 |
@@ -82,7 +81,7 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 3. NG の継ぎ目は `work/seam_slope/<種類>_<場所>_judge.png` で見る。継ぎ目ごとの拡大で、紫が継ぎ目の点、黄が草と判定した画素。
    `[seam]` の行の座標を `zoom.py` で印なしに拡大し、本物か誤検出かを決める。
 4. 一つの継ぎ目には「相手が奥・こちらが手前」と「こちらが奥・相手が手前」の2種類がある。両方を見る。
-   はみ出しの決まり（下の「決まり」）が違う相手だと、片方だけに草の線が出る。
+   はみ出しの決まり（[way-addon.md](../../../docs/reference/way-addon.md) の 3 章）が違う相手だと、片方だけに草の線が出る。
 5. NG が本物の段か測り方の誤りか迷ったら、**手本どうしの継ぎ目を同じ判定にかける**。
    - `TRACKS_LIST=<相手の way> REF=<相手の way> OUT=work/seam_ref` を付けて `seam_slope_check.sh` を流し、相手だけで同じ並びを撮る（こちらの way が無いので判定は出ず、終了コードは 1。画面と一覧は残る）。
    - 一覧の `.txt` で、ふつうに流したときの一覧で `ami_` になっている座標だけ（区間の終点は後から敷く相手の way になるので含まない）の名前を、実在する AMI の way の名前 1 種類に置き換え、`seam_judge.py` を手で呼ぶ（引数は `seam_slope_check.sh` の呼び方と同じ）。
@@ -102,8 +101,9 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 
 ### 6. 直したら記録する
 
-- アドオンの README に、何を測り、何が原因で、どう直したかを書く。数値は測った値を書き、推測とは分ける。
-- 調査の経緯はリポジトリ直下の `docs/records/YYYY-MM-DD_slug.md` に新しく書く（書いたら変更しない。規約は `docs/README.md`）。
+- 何を測り、何が原因で、どう直したかの経緯は、リポジトリ直下の `docs/records/YYYY-MM-DD_slug.md` に新しく書く（書いたら変更しない。規約は `docs/README.md`）。数値は測った値を書き、推測とは分ける。
+- ほかのアドオンでも使う決まりは [docs/reference/way-addon.md](../../../docs/reference/way-addon.md) に足す。
+- アドオンの README は、今の作りが変わったときだけ、その節を直す（経緯は書かない。`addons/README.md`）。
 - 確認画像は `addons/<アドオン>/docs/` に置く。
 
 ## 分かった決まりの書き先
@@ -129,6 +129,6 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
 - 坂の見本の斜め隣を崖のままにすると、崖の岩が草の色の判定に掛からず、道床の縁が測れない。角だけ上げた坂にする。
 - ゲームの画面はコンピューター操作ではなく MCP（`--run-squirrel`・`--capture`）で操作して撮る。
 - README や `render.py` は CRLF のことがある。Python で置き換えるときは改行をそろえるか、Edit ツールを使う。
-- 標準入力で Python に日本語を流すと cp932 で壊れる。スクリプトはファイルに書いて `python -X utf8` で動かす。
+- `-X utf8` を付けずに標準入力で Python に日本語を流すと cp932 で壊れる。`python -X utf8` で動かす。
 - `tools/blender/sheetlib/sheetlib.py` の `_track_sheet`（`render.py` は `track_sheet` を呼ぶだけ）では、坂の高さの式が外側の変数 `half` を使っている。同じ名前の変数を足すと坂のセルだけが崩れる。
   坂のセルが急に何 px もずれたら、まず変数名の衝突を疑う

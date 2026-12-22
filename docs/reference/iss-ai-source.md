@@ -3,7 +3,7 @@
 手本の iss（`../refs/iss/src/ai/` の 40 個）は Illustrator の `.ai`。2026-12-02 に、互換データの無かった 39 個を PDF 互換で保存し直した（iss のコミット `8c9b223`）ので、Illustrator が無くても PDF として読める。このリファレンスは、読み方と癖をまとめる。何がどの AMI の物に当たるかと、比べた結果は [記録](../records/2026-12-02_iss-ai-compare.md)。iss は CC BY 4.0（形と数値は参考にしてよい。[refs-index.md](refs-index.md)）。
 
 - 確かめた日: 2026-12-02（PyMuPDF 2.2（`pymupdf.version`＝(2.2, MuPDF 1.28.6)）。`pdfCompatible` で保存し直した版の 40 個すべてを開いて描き出せた）
-- 絵は変えない。`refs/iss` はこのリポジトリの変更対象ではない（iss のリポジトリにコミットしない）
+- 絵は変えない。`refs/iss` はこのリポジトリの変更対象ではない（このリポジトリの作業で iss のリポジトリにコミットしない。5 章の `../refs/iss/src/ai_layers/` は iss の側に入っている物）
 
 ## 1. 道具
 
@@ -41,7 +41,7 @@
 
 ## 5. 書き出した物（隠しレイヤーの中身。Illustrator なしで読む）
 
-40 個すべての、レイヤーの木とレイヤーごとの絵を、Illustrator 2027 で書き出してある。置き場は参照資料のフォルダの `iss_ai_layers/<.ai の名前>/`（git 管理外。`../refs/` と同じ階層）。`refs/iss` は変えていない。40 個の要約は [記録](../records/2026-12-02_iss-ai-layers.md)。
+40 個すべての、レイヤーの木とレイヤーごとの絵を、Illustrator 2027 で書き出してある。128na/iss の master（`../refs/iss/src/ai_layers/<.ai の名前>/`）に入っていて（2026-12-08）、全レイヤーを PDF のレイヤーにした `<名前>_layers.pdf` もある（読み方は同じ場所の README）。書き出しの道具は、参照資料のフォルダの `iss_ai_layers/<.ai の名前>/`（git 管理外。`../refs/` と同じ階層）に書く。40 個の要約は [記録](../records/2026-12-02_iss-ai-layers.md)。
 
 | ファイル | 中身 |
 |---|---|
@@ -66,8 +66,8 @@
 `util_round_about.ai` の最上位の `配置作成用`（隠し）には、タイルに分ける前の全体図と設計の補助線がある。PDF（1〜4 章）には出ない。サブレイヤーは `tree` で見る: `0-3` 塗り（白と灰の面。全体図）・`0-1` 線・`0-5` ワイヤー2・`0-6` ワイヤー・`0-8` 導線・`0-9` 道路幅・`0-10` 道路サンプル・`0-11` タイル（番号は 2026-12-02 の書き出しのとき。`tree` で確かめる）。
 
 ```powershell
-python -X utf8 tools/iss_ai_layers.py render <参照資料のフォルダ>/iss_ai_layers/util_round_about work/ra_fill.png --layers 0-3 --scale 2
-python -X utf8 tools/iss_ai_layers.py render <参照資料のフォルダ>/iss_ai_layers/util_round_about work/ra_wire.png --layers 0-3,0-1,0-8,0-9 --scale 2
+python -X utf8 tools/iss_ai_layers.py render ../refs/iss/src/ai_layers/util_round_about work/ra_fill.png --layers 0-3 --scale 2
+python -X utf8 tools/iss_ai_layers.py render ../refs/iss/src/ai_layers/util_round_about work/ra_wire.png --layers 0-3,0-1,0-8,0-9 --scale 2
 ```
 
 ## 6. 書き出しの手順（Illustrator があるとき）

@@ -30,6 +30,7 @@ way 系アドオンを作るときに、既存のアドオンや本家のどこ�
 | 作るもの | 最初に開く | 分かること | 注意 |
 |---|---|---|---|
 | 線路の通常の way | `../refs/iss/src/way/rail/track_slab.dat`、`../refs/pak128/infrastructure/rail_tracks/rail_100_tracks.dat` | セルの並び、直線・坂・斜め・分岐のキー | iss は 256px（10 × 6 セル）、pak128 は 128px（8 × 9 セル） |
+| 新描画位置の線路（pak128 標準） | `../refs/pak128/infrastructure/rail_tracks/rail_100_tracks.dat`、`../refs/pak128/infrastructure/tram_tracks/tram_track_050_a.dat` | 今の pak128 の線路・路面軌道は新描画位置で、レールの行は iss と同じ | 値は [way-addon.md](way-addon.md) の 3 章 |
 | バラスト | `../refs/iss/src/way/rail/brown.png`・`gray.png`・`noise.png`、`../refs/iss/docs/spec/way.md` | 道床の色とノイズの重ね方 | 手順は Illustrator 前提 |
 | スラブ軌道 | `../refs/iss/src/way/rail/track_slab.dat`・`standard_slab.png`、`../refs/sis/track/Shinkansen_Track/track/t2-slab/`、`../refs/image/スラブ軌道.png` | スラブの見え方と実物の層 | iss の速度は 360。AMI の高速線は 480 |
 | 分岐 | `../refs/pak128/infrastructure/rail_tracks/rail_100_tracks.dat`、`../refs/iss/docs/spec/way.md` | `NSE1`・`NSE2` などの切替画像。iss は版ごとに切替の有無が違う | 本体の決まりは [way-addon.md](way-addon.md) の 9 章 |
@@ -52,7 +53,7 @@ way 系アドオンを作るときに、既存のアドオンや本家のどこ�
 
 | 知りたいこと | 引く先 |
 |---|---|
-| 新描画位置の高さ・位置 | iss の元絵を `tools/blender/ref_measure.py` で測る。標準とのつなぎは pak128 も測る |
+| 新描画位置の高さ・位置 | iss か pak128 標準の元絵を `tools/blender/ref_measure.py` で測る（どちらも新描画位置。値は [way-addon.md](way-addon.md) の 3 章） |
 | 雪の絵 | `../refs/pak128/infrastructure/rail_tracks/rail_100_tracks.dat` の `[1]`。iss・SIS・trackSet の線路には雪の絵が無い |
 | 速度・費用の表 | `../refs/iss/docs/spec/way.md`、`../refs/sis/standards/SIS_economy_way.xlsx`、`../refs/rtx/j2class.py` |
 | 命名 | `../refs/iss/docs/spec/index.md`、`../refs/sis/standards/SIStandards.xlsx`、`../refs/trackSet/readme.txt` |
@@ -74,7 +75,6 @@ way 系アドオンを作るときに、既存のアドオンや本家のどこ�
 | `diagonal[close1]`・`[close2]` などの OTRP の新しいキーの実例 | refs には無い。`../simutrans/descriptor/` と [way-addon.md](way-addon.md) |
 | 車止めの専用の dat | 見つからない（`buffer`・`bumper`・`車止` で検索）。形は `../refs/image/` の写真から起こす |
 | モノレール・リニアの行き止まりの形 | `../refs/iss/src/way/{monorail,maglev}/*.png`（セル 256px、行 0 の列 5〜8 が s・w・n・e）。跨座式・常電導（`transrapid`）・チューブ式（`marine`）は柱と黒白の標、超電導は U 字の壁で閉じて標は無い。懸垂式は標を確かめていない。`../refs/sis` にモノレール・リニアの軌道は無い（2026-12-16） |
-| 新描画位置の pak128 標準の線路 | pak128 は新描画位置ではない。新描画位置の手本は iss |
 | dat が読まれるかの確定 | 本体の `../simutrans/descriptor/writer/`。SIS の `overtaking_info` は writer に無い |
 
 ## 5. 読むときの注意
