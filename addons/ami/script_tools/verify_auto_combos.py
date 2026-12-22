@@ -7,6 +7,8 @@
    道路と表示を引く）をそのまま写して敷いた表示。同じ形の道路だけを別の場所に敷き、輪の角をクリックして、置いた表示（名前・つながる向き）を比べる。
 2. 左折バイパス（#851）の 4 つの角それぞれの「なし・k=1・k=2」の組み合わせ（下の COMBOS）。期待は、手本 ingame/left_turn_diag_sample.nut の区画の並び
    （PLOTS）を組み合わせごとに置き換えて敷いた表示。道路（階段を含む）だけを別の場所に敷き、十字の中心の北西をクリックして比べる。
+3. 6 車線の十字の左折バイパス（#1090）: 6x4（6 車線が東西・南北）と 6x6 で、2 と同じ組み合わせ。期待は手本 ingame/left_turn_diag6_sample.nut の区画の並びを置き換えて敷いた表示。
+   ALL=1 を付けると、COMBOS だけでなく 81 通りの全部を見る（3 つの十字で 243 通り）。ゲームは 2 の後に起動し直す。
 終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
 import itertools
@@ -29,6 +31,8 @@ BP_NEW = (60, 560)
 COMBOS = [(1, 0, 0, 0), (0, 2, 0, 0), (0, 0, 1, 0), (0, 0, 0, 2), (1, 2, 0, 0), (2, 1, 0, 0), (1, 0, 2, 0), (0, 1, 0, 2),
           (1, 2, 1, 0), (2, 1, 2, 0), (2, 0, 2, 1), (1, 1, 2, 2), (2, 1, 1, 2), (0, 2, 2, 0), (1, 2, 2, 1), (2, 2, 2, 0), (0, 0, 0, 0),
           (0, 0, 1, 1), (0, 1, 1, 0), (0, 1, 2, 1), (1, 0, 0, 1), (1, 0, 1, 2), (1, 1, 0, 0), (2, 1, 0, 1)]   # 後ろの 7 通りは、同じ近さの別の四角が候補に残る組（レビューで机上に挙がった）
+# 6 車線の十字: 名前 → left_turn_diag6_sample.nut の区画の（回す回数, 十字の種類）
+KINDS6 = {"6x4（6 車線が東西）": (0, 64), "6x4（6 車線が南北）": (1, 64), "6x6": (0, 66)}
 DIRS = [(1, 0), (-1, 0), (0, -1), (0, 1)]    # 東・西・北・南
 DUMP_M = '''function ami_dump_m(x0, y0, w, h) {
 local s = "";
@@ -100,13 +104,6 @@ def sample_text(origin, combos):
     return s.replace("local OX = 20;", f"local OX = {origin[0]};").replace("local OY = 20;", f"local OY = {origin[1]};")
 
 
-def roads_only(text):
-    skip = 'if (n.find("ami_mark_") == 0) return;'
-    text = re.sub(r"(function way\(tag, n, x0, y0, x1, y1\) \{)", lambda m: m.group(1) + "\n  " + skip, text, count=1)
-    assert skip in text
-    return v.strip(text)
-
-
 def part_bp(tool):
     ok = True
     for k in range(0, len(COMBOS), 12):   # 地図の幅（降雪の台地の手前まで）に収めるため、12 通りずつ
@@ -119,7 +116,7 @@ def part_bp_chunk(tool, combos, ref, new):
     ok = True
     # 期待（手本の敷き方を組み合わせごとに）と道路だけ。どちらも見本の全文で、local と return が重なるので、2 回に分ける
     v.mcp(v.strip(sample_text(ref, combos)))
-    v.mcp(roads_only(sample_text(new, combos)))
+    v.mcp(bp.no_marks(sample_text(new, combos)))
     for i, cb in enumerate(combos):
         dx = 22 * i
         want = marks(v.mcp(v.DUMP + f"return ami_dump({ref[0] + dx}, {ref[1]}, 18, 18, 0);"))
@@ -136,6 +133,45 @@ def part_bp_chunk(tool, combos, ref, new):
     return ok
 
 
+def sample6_text(origin, rot, kind, combos):
+    s = bp.move(bp.SAMPLE6, origin)
+    plots = "[" + ", ".join(f'["c{i}", {24 * i}, 0, {rot}, {kind}, [{", ".join(str(k) for k in cb)}]]' for i, cb in enumerate(combos)) + "]"
+    s, n = re.subn(r"local PLOTS = [\s\S]*?;\n", lambda m: f"local PLOTS = {plots};\n", s, count=1)
+    assert n == 1
+    return s
+
+
+def part_bp6(tool):
+    ok, row, count = True, 0, 0
+    combos = list(itertools.product((0, 1, 2), repeat=4)) if os.environ.get("ALL") else COMBOS
+    for name, (rot, kind) in KINDS6.items():
+        for k in range(0, len(combos), 10):   # 1 行に 10 通り（期待は x=8〜、道路だけは x=256〜。y に 24 ずつ）
+            part = combos[k:k + 10]
+            ref, new = (8, 8 + 24 * row), (256, 8 + 24 * row)
+            row += 1
+            head = v.mcp(v.strip(sample6_text(ref, rot, kind, part)))
+            if not head.startswith("ok"):
+                print(f"[verify-auto-combos] {name}: 期待を敷けない（{head[:200]}）")
+                ok = False
+            v.mcp(bp.no_marks(sample6_text(new, rot, kind, part)))
+            for i, cb in enumerate(part):
+                dx = 24 * i
+                want = marks(v.mcp(v.DUMP + f"return ami_dump({ref[0] + dx}, {ref[1]}, 19, 19, 0);"))
+                c = v.strip(tool) + "\n" + v.DUMP + (f"local r = work(player_x(0), coord3d({new[0] + dx + 8}, {new[1] + 8}, 0), 0);\n"
+                                                     f"return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump({new[0] + dx}, {new[1]}, 19, 19, 0);")
+                head, _, dump = v.mcp(c).partition("\n")
+                got = marks(dump)
+                same = head == "ok" and got == want
+                count += same
+                print(f"[verify-auto-combos] {name} 南西{cb[0]}・北西{cb[1]}・北東{cb[2]}・南東{cb[3]}: {'同じ' if same else '違う'}（{head[:140]}）")
+                if not same:
+                    ok = False
+                    if head == "ok":
+                        print("  手本にだけ:", sorted(set(want.items()) - set(got.items()))[:6], "\n  ツールにだけ:", sorted(set(got.items()) - set(want.items()))[:6])
+    print(f"[verify-auto-combos] 6 車線の十字のバイパス: {count} / {len(combos) * len(KINDS6)} 通りが同じ")
+    return ok
+
+
 def main():
     out = os.path.join(ADDON, "work", "script_tools_combos")
     subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build_tools.py"), "--out", out, "--trim", "0"], check=True)
@@ -146,6 +182,9 @@ def main():
     try:
         ok = part_ra(tool) and ok
         ok = part_bp(tool) and ok
+        v.sh(["ingame/game.sh", "STOP"], env)
+        v.sh(["ingame/game.sh"], env)
+        ok = part_bp6(tool) and ok
     finally:
         if not os.environ.get("KEEP"):
             v.sh(["ingame/game.sh", "STOP"], env)
