@@ -154,7 +154,6 @@ from .cells import (  # noqa: F401
     note_read,
     render_cell,
     render_layers,
-    save_own_mask,
     save_rgba,
     spread_rows,
 )
@@ -267,7 +266,6 @@ def strip_jobs(jobs, strip, half):
 
 
 # 帯の道路の、直線でない形（#1088）
-STRIP_CHAMFER = 2.5   # カーブ（北東・南西）の 45 度の角落としの、角からの長さ。これより長いと、内側の路側線がタイルの辺で直線の線と合わない（上限 2.6）
 STRIP_ARMS = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}
 
 
@@ -278,9 +276,8 @@ def strip_shift(strip, half):
 
 
 def strip_shape_jobs(strip, half):
-    """帯の道路の、カーブ（北東・南西）・T 字・十字のセル（位置 → (名前, 経路, 白線, 坂)）。辺を通る点は直線の帯と同じ（strip_shift）。
-    カーブ: 帯の中心線の角を 45 度に落とす。北西・南東は斜めのセル（strip_diag_paths）と同じ形なので、呼ぶ側が斜めのセルを写して使う
-        （元の高速道路の曲がりも斜めの絵で、並べると帯がその片側の車線に重なる）
+    """帯の道路の、T 字・十字のセル（位置 → (名前, 経路, 白線, 坂)）。辺を通る点は直線の帯と同じ（strip_shift）。
+    カーブは斜めのセル（strip_diag_paths）と同じ絵なので、ここでは作らず、呼ぶ側が斜めのセルを写して使う
     T 字・十字: 南北の帯と東西の帯を重ね、T 字は無い側を本線の帯で止める。交わる所には白線を通さない"""
     cx, cy = strip_shift(strip, half)
     e, reach = strip["edge"], half + PATH_EXT
@@ -292,9 +289,6 @@ def strip_shape_jobs(strip, half):
         return Vector((cx, d.y * reach)) if a in "ns" else Vector((d.x * reach, cy))
 
     out = {}
-    for pos, a, b in (((2, 5), "s", "w"), ((2, 7), "n", "e")):
-        path = MiterPath([edge(a), corner + Vector(STRIP_ARMS[a]) * STRIP_CHAMFER, corner + Vector(STRIP_ARMS[b]) * STRIP_CHAMFER, edge(b)])
-        out[pos] = (f"curve_{a}{b}", [path], [(path, -e), (path, e)], None)
 
     def lines(arms):
         """腕 arms の白線。交わる四角（帯の中心から ±e）の辺は、腕の無い側だけ引く"""
@@ -318,29 +312,17 @@ def strip_shape_jobs(strip, half):
 
 
 def strip_diag_paths(strip, half):
-    """帯の道路の斜めのセルの経路（位置 → (名前, 経路)）。#1088 のユーザーの決定で、向きごとに辺を通る点を変える:
-    北西・南東（画面で横）は直線の帯と同じ寄せた点（隣どうしが一直線になり、直線とも切れ目なくつながる）、
-    北東・南西（画面で縦）は辺の中点（寄せた点では階段ごとに蛇行する。直線との境に、帯の寄せの分の段差が出る）"""
+    """帯の道路の斜めのセルの経路（位置 → (名前, 経路)）。カーブのセルも同じ絵を使う。辺を通る点（#1088）:
+    南北の辺は、どの向きも直線の帯と同じ寄せた点。東西の辺は、北西・南東（画面で横）は直線と同じ寄せた点、北東・南西（画面で縦）は
+    反対の側へ寄せた点（front なら back の東西の直線の点）。車は北東・南西へ曲がると帯の寄せの反対の側へ移るので、東西の側を反対の
+    道路の直線で受けると、車線と帯がつながる。どちらも階段は 1 本の直線に並び、直線との境に段差が出ない"""
     out = {}
     cx, cy = strip_shift(strip, half)
-    for pos, a, b, k in (((2, 0), "s", "w", 0), ((2, 1), "n", "w", 1), ((2, 2), "n", "e", 0), ((2, 3), "s", "e", 1)):
-        pa = Vector((cx * k, STRIP_ARMS[a][1] * half))
+    for pos, a, b, k in (((2, 0), "s", "w", -1), ((2, 1), "n", "w", 1), ((2, 2), "n", "e", -1), ((2, 3), "s", "e", 1)):
+        pa = Vector((cx, STRIP_ARMS[a][1] * half))
         pb = Vector((STRIP_ARMS[b][0] * half, cy * k))
         out[pos] = (f"diag_{a}{b}", straight(pa, pb, ext=DIAG_EXT))
     return out
-
-
-def _strip_tip(name, strip, half):
-    """奥側の帯の斜め（北東・南西）のセルの、直線との段差の角を埋める三角の舗装（地面の多角形。無ければ空）。タイルの辺の外（北か西の隣の
-    タイルの上）に置く。斜めの帯をそのまま延ばした縁が、直線の帯の縁に届く所までで、隣も斜めのときは隣の帯に重なって見えない。
-    手前側には置かない: 帯の縁が直線の縁から離れていく向きなので、埋めると車線の中の絵まで直線の外に出る（雪の絵で黒い三角になった）。
-    東・南の隣の上へは置けない（本体は平らなタイルを奥から順に地面 → way と描くので、隣の地面が消す。grund_t::display_boden）。
-    draw_as_obj のタイル（手前に高い地面がある所など）では本体が辺で絵を切るので、三角は出ない（段差の角が残るだけ）"""
-    if name not in ("diag_ne", "diag_sw") or strip["side"] != "back":
-        return []
-    outer, inner = strip["half"], 2 * strip["half"] - half  # 斜めの帯の縁と、直線の帯の内側の縁（どちらも辺の中点からの距離）
-    pts = [(outer, half), (inner, half), (inner, half + outer - inner)]
-    return pts if name == "diag_ne" else [(-y, -x) for x, y in pts]
 
 
 def _keep_strips(obs, paths, strip, k=1.0):
@@ -366,17 +348,6 @@ def _keep_strips(obs, paths, strip, k=1.0):
     for cut in cutters.values():
         bpy.data.objects.remove(cut, do_unlink=True)
     return obs
-
-
-def _own_add_polygon(path, pts, cy):
-    """render_cell が書いた持ち分（path の _own.png）に、地面の多角形 pts の画素を足す（隣のタイルの上へ延ばす絵。_strip_tip）"""
-    own_path = path[:-4] + "_own.png"
-    m = load_rgba8(own_path)[..., 0] >= 128
-    yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
-    q = [(CELL / 2 + (x + y) * CELL / 4 / TILE, cy + (x - y) * CELL / 8 / TILE) for x, y in pts]
-    side = [(x1 - x0) * (yy - y0) - (y1 - y0) * (xx - x0) for (x0, y0), (x1, y1) in zip(q, q[1:] + q[:1])]
-    m |= np.logical_and.reduce([v >= 0 for v in side]) | np.logical_and.reduce([v <= 0 for v in side])
-    save_own_mask(own_path, m)
 
 
 def _cut_to_strip(obs, path, strip, slope=None):
@@ -1018,11 +989,15 @@ def _road_sheet(style="street"):
 
         def strip_diag_lines(name, path):
             """帯の道路の斜めの、2 本の路側線の横位置（経路から）。画面で横向き（nw・se）は、中心からの距離を画素の行の中心に寄せて 1 行に収める。
-            タイルの中心から角の頂点までは画面で整数の画素なので、隣り合う nw と se で行がそろうよう、nw の側から測る"""
+            タイルの中心から角の頂点までは画面で整数の画素なので、隣り合う nw と se で行がそろうよう、nw の側から測る。
+            画面で縦向き（ne・sw）は、線の中心を画素の列の境に寄せる（線は約 2 列。半端な位置では灰色の列が付いて 3 列に見えた。#1088）"""
             e = prof["strip"]["edge"] * DIAG_EDGE
-            if name not in ("diag_nw", "diag_se"):
-                return [-e, e]
             mid = (path[0] + path[-1]) / 2
+            if name not in ("diag_nw", "diag_se"):
+                px = 64 * SCALE / TILE  # 画面の横の位置は (x + y) × px
+                t = (path[-1] - path[0]).normalized()
+                along = t.y - t.x  # 経路の右（+u）へ 1 進むときの x + y の増え方
+                return sorted((round((mid.x + mid.y + s * prof["strip"]["edge"]) * px) / px - mid.x - mid.y) / along for s in (-1, 1))
             nw = Vector((-1, 1)).normalized()
             t = (path[-1] - path[0]).normalized()
             right = Vector((t.y, -t.x)).dot(nw)  # 経路の右（+u）が北西なら 1、南東なら -1
@@ -1042,11 +1017,6 @@ def _road_sheet(style="street"):
             lines = [(path, -e)] + center(path, c, k) + [(path, e)]
             if prof.get("strip"):
                 lines = [(path, u / ROAD_DIAG) for u in strip_diag_lines(name, path)]
-                tip = _strip_tip(name, prof["strip"], half)
-                if tip:
-                    # 段差の境の先細り（_strip_tip）のため、帯をタイルの外まで作る。どこまで見せるかは持ち分で決める
-                    return build_road([path], lines, scale=ROAD_DIAG, clip=False, size=2 * max(abs(v) for q in tip for v in q) + 0.6, hw=ROAD_HW * k,
-                                      curb_w=CURB_W * DIAG_EDGE, **kw)
             return build_road([path], lines, scale=ROAD_DIAG,
                               half=path if cut_half else None, hw=ROAD_HW * k, curb_w=CURB_W * DIAG_EDGE, half_over=over, **kw)
 
@@ -1054,12 +1024,9 @@ def _road_sheet(style="street"):
             clear_models()
             obs = build_diag(name, path)
             shoot(pos, row0, cn(name), name, [path], None, obs, side=DIAG_HALF[name])
-            tip = _strip_tip(name, prof["strip"], half) if prof.get("strip") else []
-            if tip:
-                _own_add_polygon(cells[(pos[0] + row0, pos[1])], tip, ROAD_CY)
-            if prof.get("strip") and name in ("diag_nw", "diag_se"):
-                # カーブ（北西・南東）は斜めと同じ絵（元の高速道路と同じ。strip_shape_jobs）
-                cells[(pos[0] + row0, 6 if name == "diag_nw" else 8)] = cells[(pos[0] + row0, pos[1])]
+            if prof.get("strip"):
+                # カーブは斜めと同じ絵（元の高速道路と同じ。strip_diag_paths）
+                cells[(pos[0] + row0, pos[1] + 5)] = cells[(pos[0] + row0, pos[1])]
         for pos, name in curve_cells.items():
             # カーブのセルを斜めの形で描く（prof["curve_cells"]）。斜めのセルとの違いは、タイルの半分で切らないことだけ。
             # 路面・基盤・躯体は、壁の無い側をタイルの端まで延ばす（壁のある側は _beyond_prisms と基盤の決め方で壁の外の面で止まる）
