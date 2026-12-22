@@ -132,7 +132,7 @@ def check(items, nut):
             for o in objs:
                 if o["obj"] != "way":
                     continue
-                st, wt = int(o.get("system_type", "0")), o.get("waytype")  # 無ければ 0（beta_check.sh と同じ）
+                st, wt = int(o.get("system_type") or "0"), o.get("waytype")  # 無い・空は 0（beta_check.sh と同じ）
                 want = st == 1 and wt != "air"
                 if elevated(st, wt) != want:
                     errors.append(f"{o.get('name', fname)}: beta_check.nut の check_way が waytype={wt}・system_type={st} の way を"
@@ -261,11 +261,14 @@ def self_test():
         "高さの分岐の書き方が違う": ("高さの分岐", heights, air_nut.replace("? ELEV_UP : 0", "? 0 : ELEV_UP")),
         "高さの条件に知らない語": ("高さの分岐", heights, air_nut.replace(cond, "is_elevated(st, wt)")),
         "check_way が無い": ("高さの分岐", heights, air_nut.replace("function check_way(", "function check_way2(")),
+        "|| で air を除かない": ("ami_runway: beta_check.nut の check_way", heights,
+                          air_nut.replace(cond, 'st == 1 || wt != "air"')),
     })
     good = items(way, old, wayobj, catenary, {**wayobj, "name": "o_sub"}, {**wayobj, "name": "o_old"}, depot, stop,
                  rail, road_x, narrow, by_road, by_rail)
     errors = [f"正しい物で誤り: {e}" for e in check(good, wt_nut)]
-    errors += [f"高さの正しい分岐で誤り: {e}" for e in check(heights, air_nut)]
+    for c in (cond, 'wt != "air" && (st == 1 || st == 1)'):  # || と括弧の読み
+        errors += [f"高さの正しい分岐 {c} で誤り: {e}" for e in check(heights, air_nut.replace(cond, c))]
     errors += [f"水路の踏切で誤り: {e}" for e in check(items(*ways, crossing("rail_b_canal")), canal_nut)]
     # 直し前の nut でも在来×道路は敷ける
     errors += [f"直し前の nut の在来×道路で誤り: {e}" for e in check(items(*ways, by_road), nut_before)]
@@ -273,12 +276,15 @@ def self_test():
     errors += [f"見逃した: {label}" for label, (text, *args) in expected.items() if not any(text in e for e in check(*args))]
     with tempfile.TemporaryDirectory() as d:  # dat の読み: --- を忘れた 2 物は 2 個、物の無い dat は 0 個で出し、提供用の dat は除く
         os.mkdir(os.path.join(d, "src"))
-        for fname, text in (("a.dat", "obj=way\nname=a\nobj=way\nname=b\n"), ("empty.dat", "# x\n"), (DONOR_DAT, "obj=way\n")):
+        for fname, text in (("a.dat", "obj=way\nname=a\nsystem_type=1\nobj=way\nname=b\n"), ("empty.dat", "# x\n"), (DONOR_DAT, "obj=way\n")):
             with open(os.path.join(d, "src", fname), "w", encoding="utf8") as f:
                 f.write(text)
-        counts = [(fname, len(objs)) for fname, objs in dat_items(d)]
+        read = dat_items(d)
+        counts = [(fname, len(objs)) for fname, objs in read]
         if counts != [("a.dat", 2), ("empty.dat", 0)]:
             errors.append(f"dat の物の数え方が違う: {counts}")
+        elif read[0][1][0].get("system_type") != "1":  # 読み落とすと、高さの分岐の確認が全部の way を地面と見て素通りする
+            errors.append("dat の system_type を読んでいない")
     if errors:
         sys.exit("[check_beta] self-test 失敗: " + " / ".join(errors))
     print(f"[check_beta] self-test ok（見つける {len(bad) + len(expected)}）")
