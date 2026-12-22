@@ -34,6 +34,7 @@
     marking      多車線と交差点の路面表示の way のシート（道路に重ねる白線と路面。名前が marking・MARKING で始まるものだけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
+    tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
     roadsign     道路標識（roadsign）のシート（柱と板を立体で描く。板は roadsign3d.py）
                  信号機（trafficlight_sheet。柱・腕・灯器・歩行者用を立体で描く。trafficlight3d.py。#824）
     roadsign3d   道路標識の板の立体（roadsign の roadsign_sheet が使う）
