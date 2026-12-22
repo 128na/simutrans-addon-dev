@@ -20,7 +20,7 @@ function lay(name, ox, oy) {
   local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };
   local line = function(x0, y0, x1, y1) { return command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true); };
   local s = "";
-  // 地形（坂）を先に作る。中央のタイルを上げ、両隣を傾ける。2 段は 2 回上げ、傾きを 2 倍（north=4・south=36・west=12・east=28）にする
+  // 地形（坂）を先に作る。中央のタイルを上げ、両隣を傾ける。2 段は 2 回上げ（2 回目は 1 段上がった高さを指す）、傾きを 2 倍（north=4・south=36・west=12・east=28）にする
   command_x.set_slope(pl, c(34, 5), slope.all_up_slope);
   command_x.set_slope(pl, c(34, 4), 4);
   command_x.set_slope(pl, c(34, 6), 36);
@@ -28,11 +28,11 @@ function lay(name, ox, oy) {
   command_x.set_slope(pl, c(38, 5), 12);
   command_x.set_slope(pl, c(40, 5), 28);
   command_x.set_slope(pl, c(34, 16), slope.all_up_slope);
-  command_x.set_slope(pl, c(34, 16), slope.all_up_slope);
+  command_x.set_slope(pl, c(34, 16, 1), slope.all_up_slope);
   command_x.set_slope(pl, c(34, 15), 8);
   command_x.set_slope(pl, c(34, 17), 72);
   command_x.set_slope(pl, c(40, 15), slope.all_up_slope);
-  command_x.set_slope(pl, c(40, 15), slope.all_up_slope);
+  command_x.set_slope(pl, c(40, 15, 1), slope.all_up_slope);
   command_x.set_slope(pl, c(39, 15), 24);
   command_x.set_slope(pl, c(41, 15), 56);
   local dx = [0, 1, 0, -1];   // 北・東・南・西（ribi 1・2・4・8）
