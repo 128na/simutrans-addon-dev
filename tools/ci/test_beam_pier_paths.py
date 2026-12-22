@@ -1,4 +1,4 @@
-"""常電導の高架の行き止まりの柱の位置（maglev_parts.beam_pier_paths。#724）を、bpy を差し替えて確かめる。
+"""モノレールと常電導の行き止まりの柱の位置（monorail_parts.beam_pier_paths。#724・#1137）を、bpy を差し替えて確かめる。
 座標を比べるので、mathutils.Vector は使う分だけの代わりを入れる。sheetlib は import で定数が決まるので、別の Python のプロセスで読む。"""
 import os
 import subprocess
@@ -27,7 +27,8 @@ class V:
 for m in ("bpy", "bmesh", "mathutils", "bpy_extras", "bpy_extras.object_utils", "numpy"):
     sys.modules[m] = mock.MagicMock()
 import sheetlib as R
-from sheetlib import maglev_parts as M, track_parts
+from sheetlib import track_parts
+M = sys.modules["sheetlib.monorail_parts"]  # 同じ名前の関数を sheetlib が出しているので、モジュールは sys.modules から引く
 track_parts.Vector = V  # _edge_reach が座標から作る。import のときの定数は MagicMock のままでよい
 
 half = R.TILE / 2
@@ -36,6 +37,10 @@ dead = [V((0, 0, 0)), V((-half, 0, 0))]
 (got,) = M.beam_pier_paths([dead])
 assert len(got) == 3 and got[1:] == dead, len(got)
 assert abs(got[0].x - end) < 1e-9 and abs(got[0].y) < 1e-9, got[0].c
+
+beam, ext = track_parts._to_end_wall(dead)  # 桁の端と、柱の外の面がそろう
+assert beam[1:] == dead and ext > 0, ext
+assert abs(got[0].x + M.MONO_POST / 2 - beam[0].x) < 1e-9, (got[0].c, beam[0].c)
 
 through = [[V((half, 0, 0)), V((-half, 0, 0))]]
 assert M.beam_pier_paths(through) is through
