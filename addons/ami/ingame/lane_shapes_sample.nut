@@ -57,7 +57,7 @@ function lay(name, ox, oy) {
       road(x - a[0] * 3, y - a[1] * 3, x + a[0] * 3, y + a[1] * 3, main_way);
       road(x, y, x + DIR[d][0] * 3, y + DIR[d][1] * 3, w);
       if (y == 66) road(x - a[0] * 3, y - a[1] * 3, x + a[0] * 3, y + a[1] * 3, main_way);
-      local p = c(x, y), got = tile_x(p.x, p.y, p.z).find_object(mo_way).get_desc().get_name(), want = y == 66 ? WAYS[0] : name;
+      local p = c(x, y), found = tile_x(p.x, p.y, p.z).find_object(mo_way), got = found == null ? "none" : found.get_desc().get_name(), want = y == 66 ? WAYS[0] : name;
       if (got != want) err += name + " split " + p.x + "," + p.y + "=[" + got + "]\n";
     }
   }

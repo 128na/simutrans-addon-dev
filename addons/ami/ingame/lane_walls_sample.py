@@ -52,7 +52,7 @@ def scenes():
         for r, other in (("front", "back"), ("back", "front")):
             name = f"teeopp_{main}_{'p' if sum(arm) > 0 else 'm'}_{r}"
             out[name] = plain([(a, b, other, "line"), ((0, 0), (arm[0] * 4, arm[1] * 4), r, "line")])
-    # 橋の上と高架の上（元の高速道路の橋・高架に壁を重ねる。帯の道路に橋と高架の版は無い）
+    # 橋の上と高架の上（元の高速道路の橋・高架に帯用の壁を重ねたときの見え方。帯の道路に橋と高架の版は無く、実際には通常の道路の壁を使う。docs/objects/road.md）
     for r in ("front", "back"):
         out[f"bridge_{r}"] = (dict(deck="bridge", r=r, depot=None), [])
         out[f"elev_{r}"] = (dict(deck="elev", r=r, depot=None), [])
