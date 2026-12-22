@@ -232,7 +232,7 @@ _BALLAST_SNOW_SKIN = dict({_n: _snow_bed for _n in ("ballast", "ballast_fill", "
 
 # ---- 弾性まくらぎ直結軌道（ami_rail_concrete。#62）。在来線の部品（まくらぎ・レール・汚れ・車止め）と寸法をそのまま使い、
 # 道床だけを砕石からコンクリートの平らな面にする（在来線とは道床で見分ける。2026-11-21、ユーザーの決定）。道床の高さ・底の幅は
-# 在来線の道床と同じ（壁・架線・基盤と噛み合う）。まくらぎのゴムの靴（防振材）の縁は、画面で 1px 未満（docs/reference/way-addon.md の 12 章）で、
+# 在来線の道床と同じ（壁・架線・基盤と噛み合う）。まくらぎのゴムの靴（防振材）の縁は、画面で 1px 未満（docs/reference/way-detail-measures.md の 12 章）で、
 # 0.12 まで広げてもまくらぎの間が暗くなるだけで靴に見えなかったので描かない。中央の排水溝も描かない（くどさ。11 章）
 # 道床の上面の半幅。在来線の肩（BALLAST_SHOULDER）と同じで、そこから底（±1.9）まで同じ斜面。外形は在来線と同じになる。
 # 1.75（ほぼ垂直の縁）では奥の縁が在来線より 1px 外まで塗られ、坂の寄り・継ぎ目のずれが在来線より 0.5px 大きかった。
@@ -284,7 +284,7 @@ _DIRECT_SKIN = dict(_BALLAST_SKIN, ballast=_DIRECT_BED, ballast_fill=_DIRECT_BED
 # 横に並ぶまくらぎの代わりに、レールの下に PC の縦梁を 2 本通し、梁の間を暗い帯（路盤が低く見える所）にし、鋼管の継材を
 # タイル 1 辺に 4 本（LADDER_TIE_PITCH。タイルの継ぎ目でそろう）渡す。在来線・直結軌道（まくらぎ 16 本）とは、途切れない 2 本の梁と梁の間の
 # 暗い帯で、スラブ（幅の広い板と黒い締結装置）とは梁の細さで見分ける（2026-11-21、ユーザーの決定）。本物の梁の幅・継材の間隔は
-# 確かめていない（鉄道総研のページの本文に無い）ので、画面の見え方から決めた（docs/reference/way-addon.md の 12 章: 1 単位 ≈ 7.2px）。
+# 確かめていない（鉄道総研のページの本文に無い）ので、画面の見え方から決めた（docs/reference/way-detail-measures.md の 12 章: 1 単位 ≈ 7.2px）。
 # 本物で 1px 未満の継材は太らせる。T字・十字・分岐の絵の斜めの部分（分岐の側）は、梁ではなく在来線のまくらぎにする（LADDER_DIAG）。
 # 雪の絵は在来線・直結軌道と同じく、積もったばかりの雪（梁・継材も雪）で、雪では見分けない（#70 の決定に合わせる）
 # 縦梁の、経路の中心からの横の範囲（幅約 3.1px、梁の間は約 4.3px）。梁の間は 1/2 の画面でほぼ 2px になり、2×2 の平均で縁が
@@ -896,7 +896,7 @@ ROAD_MAT_SKIN = {
         scale=ROAD_CONCRETE[1], rough=0.9))
     for spec in (R._M_WALL, R._M_BASE, R._M_ELEV_BODY, R._M_PIER, R._M_PIER_POST, R._M_PIER_BEAM)}
 #   雪の歩道・縁石と路肩の雪: 一色の雪（sheetlib の _SNOW）を、地面の雪に合わせて青みの色を中心に ±10% のまだら（Scale 60）と発光 0.15 にする。
-#     赤を緑より上にする（青みの明るい粒が透明色 231,255,255 に近づくと sheet_audit の候補になった。docs/reference/way-addon.md の特殊色）
+#     赤を緑より上にする（青みの明るい粒が透明色 231,255,255 に近づくと sheet_audit の候補になった。docs/reference/render-tools-quirks.md の特殊色）
 ROAD_SNOW_RGB, ROAD_SNOW_AMP = (0.88, 0.86, 0.97), 0.10
 ROAD_SNOW = lambda: R.noisy_material("ami_road_snow", tuple(x * (1 - ROAD_SNOW_AMP) for x in ROAD_SNOW_RGB),
                                      tuple(min(1.0, x * (1 + ROAD_SNOW_AMP)) for x in ROAD_SNOW_RGB), scale=60.0, rough=0.9, emit=0.15)

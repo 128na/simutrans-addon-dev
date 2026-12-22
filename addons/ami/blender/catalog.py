@@ -490,7 +490,7 @@ ROADSIGNS = {f"{PREFIX}sign_{_k}": _k for _k in ROADSIGN_KEYS}
 # 路面の横断歩道（#162）: 柱の無い路面の標示。両方向と一方通行（single_way は物ごとの設定で、1 マスに標識は 1 つしか置けないので分ける）
 ROADSIGN_CROSSWALKS = {f"{PREFIX}sign_crosswalk": False, f"{PREFIX}sign_crosswalk_one_way": True}  # 名前 → 一方通行か
 # 道路の信号機（#824。ADR 0028）: 絵が 32 枚（4 組 × 8 の向きの番号）の自動で切り替わる信号。柱から腕を出して灯を横に並べ、歩行者用が付く（日本風）。左側通行用と、灯の並びを左右反対にした右側通行用（#890。ADR 0030）の 2 つ。
-# 128 向け。作りは sheetlib の trafficlight3d.py、本体の決まりは docs/reference/way-addon.md の 13 章
+# 128 向け。作りは sheetlib の trafficlight3d.py、本体の決まりは docs/reference/traffic-light.md の 13 章
 ROADSIGN_TRAFFIC_LIGHT = f"{PREFIX}sign_traffic_light"
 ROADSIGN_TRAFFIC_LIGHT_RHD = f"{ROADSIGN_TRAFFIC_LIGHT}_rhd"  # 右側通行用（#890）
 ROADSIGN_TRAFFIC_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT: "左", ROADSIGN_TRAFFIC_LIGHT_RHD: "右"}  # 名前 → アイコンの右下の字（通行の向き）
@@ -678,10 +678,10 @@ def _src_names(ext):
 
 # render.py の描く対象（SHEETS のキー）でない絵: 壁の単独の名前（基盤の版を描くと一緒に書かれる）
 SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v in VARIANTS)
-# 256 で描く対象 = pak128 の絵のある物 − 壁の単独の名前 − 組まない物。render.py が対象を渡されないときに描く物で、pak256 の build_ami256.py も読む。
+# 256 で描く対象 = pak128 の絵のある物 − 壁の単独の名前 − 組まない物。render.py が対象を渡されないときに描く物。
 # 並びは名前順。render.py は、これが自分の SHEETS のキーであることを描く前に確かめる
 SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
-# 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す。pak256 の build_ami256.py が 2 回目に描く物として読む
+# 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
                           + (CANAL_CROSSING_RAIL_SHEET,)
                           + tuple(narrow_crossing_sheet(_r) for _r in ROADS) + (NARROW_CROSSING_RAIL_SHEET,))

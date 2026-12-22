@@ -2,7 +2,7 @@
 
 AMI の描く道具を、このリポジトリの外（pak256.LongScale の `tools/ami_way*.py`）から使うときの境を決める文書（[#553](https://github.com/128na/simutrans-addon-dev/issues/553)）。寸法のキーと描き分けのキーの意味は [README.md](README.md) にあり、ここには「どれが外に出す口か」と「変えるときの決まり」を書く。
 
-下の一覧は、pak256 の `5d66771c`（使っている AMI は `caf31a43`）の `tools/ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py` と `infra/` の JSON を読み、このリポジトリの `a60bfe3e` と照らしたもの（2026-12-09）。描いて確かめてはいない。`tools/build_ami256.py`（AMI の物を丸ごと 256 で組む道具）が使う口は、ここには入れていない。
+下の一覧は、pak256 の `5d66771c`（当時使っていた AMI は `caf31a43`）の `tools/ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py` と `infra/` の JSON を読み、このリポジトリの `a60bfe3e` と照らしたもの（2026-12-09）。描いて確かめてはいない。「[口でない所の差し替え](#口でない所の差し替え)」の節と `icons.py` の行は、pak256 の `d3c6df7`（使っている AMI は `6a7c91f1`）の `tools/` を読んで直した（2026-12-22）。
 
 ## 変えるときの決まり
 
@@ -78,7 +78,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | `ami_dat.dat_text(name, sheet, front=…)`・`bridge_dat_text(name, base, sheet)`・`tunnel_dat_text(name, base, sheet)`・`pier_dat_text(name, sheet)`・`wall_dat_text(name, sheet, catenary=…, tram=…)`・`depot_dat_text(depot)` | dat の本文。`SHEET_PAK_SIZE=256` で呼ぶ |
 | dat の本文の形 | 1 行 1 キー。`obj=`・`name=`・`copyright=` の行と、絵の参照 `シート名.行.列`（`シート名` は渡した名前） |
 | dat のキー | pak256 が行を差し替える `intro_year`・`topspeed`・`cost`・`maintenance`・`way`・`pillar_distance`・`waytype`（行が無いと pak256 が止まる）。車庫の床に読む `image[s][0]`・`image[e][0]`（雪は `[1]`）と、値の形 `シート名.行.列,x,y` |
-| `icons.py` と `ICONS_CONFIG` | [icons.md の「ほかのアドオンから使う」](../addons/ami/docs/objects/icons.md#ほかのアドオンから使う532)（pak256 はまだ使っていない） |
+| `icons.py` と `ICONS_CONFIG` | [icons.md の「ほかのアドオンから使う」](../addons/ami/docs/objects/icons.md#ほかのアドオンから使う532)（pak256 の `tools/ami_way.py`・`way_icons.py` が使う） |
 | 手本にする物の名前 | `ami_road_local`・`ami_road_trunk`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_rail_ballast`（`_bridge`・`_elev_single`・`_tunnel`）・`ami_pier_rail`・`ami_pier_road`・`ami_canal`（配らないが定義は残す。#680）・`ami_monorail_straddle`（`_elev_center`・`_tunnel`）・`ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary`・`ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`（同じ）・`ami_monorail_depot`・`ami_tram_depot` |
 
 ### `addons/ami/` の検査
@@ -96,7 +96,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 
 ## 運河の絵の描き比べ
 
-AMI の描き比べは AMI の運河の絵（`ami_canal` と水路の踏切 7 枚。#1056 で戻した）しか見ず、pak256 の運河・船の車庫・水路の踏切の絵は見ない（#680・#781）。`tools/blender/sheetlib/` の共通の部分、`depot.py`、`canal.py`、`canal_crossing.py` を直したら、pak256 の道具で運河・船の車庫・水路の踏切を前後で描き、比べる。pak256 の checkout には何も書かず、写しの中で描く。
+AMI の描き比べは AMI の運河の絵（`ami_canal` と水路の踏切の 4 枚。7 個の物が使う。#1056 で戻した）しか見ず、pak256 の運河・船の車庫・水路の踏切の絵は見ない（#680・#781）。`tools/blender/sheetlib/` の共通の部分、`depot.py`、`canal.py`、`canal_crossing.py` を直したら、pak256 の道具で運河・船の車庫・水路の踏切を前後で描き、比べる。pak256 の checkout には何も書かず、写しの中で描く。
 
 下は Git Bash で、直した AMI の作業ツリーの直下で流す。`$P256` は pak256 の場所、`$T` は空の作業用フォルダ（リポジトリの外）。「前」は直す前のコミット、「後」は直しをコミットした版（未コミットの直しは `git stash create` の出力でもよい。stash の一覧は変えないが、未追跡のファイルは入らないので、ファイルを足した直しはコミットする）。全体を `( set -e; … )` で囲み、途中の描画が失敗したら比べない（失敗した物は「前」の絵が残り、差が無いように見える）。
 
@@ -122,32 +122,11 @@ diff -rq -x ami.env "$T"/infra-before "$T"/infra && echo "運河の絵と dat �
 
 pak256 が中の物を差し替えている所。ここに挙げた中の名前は口にしない。
 
-### 口があり、pak256 の側で置き換えられる
-
-どれも描き比べていないので、同じ絵になるかは未確認。
-
-| pak256 の差し替え | 代わりの口 | 要る版 |
-|---|---|---|
-| `halve_sheet`（車庫の床の way を半分に縮めた写し） | `depot_sheet` の `way` の戻り値の 6 つ目（セルの画素数）。拡大した形を 1px 縮める処理はしない | 今の固定の版にある（[#545](https://github.com/128na/simutrans-addon-dev/pull/545)） |
-| `cut_tunnel_hood`（`render_cell` を包んで坑口を奥と手前に分け、坂で切る） | `tunnel_sheet` の `clearance`・`slope_cut=True`（AMI 自身は `slope_cut` を使っていない） | [#572](https://github.com/128na/simutrans-addon-dev/pull/572) 以後 |
-| `depot_icons`（車庫のアイコンとカーソルを自前で作る） | `icons.py` と `ICONS_CONFIG`。地の色・四隅の字・カーソルの札が付き、dat とシートをその場で書き換えるので、絵の作りは今と違う | [#563](https://github.com/128na/simutrans-addon-dev/pull/563) 以後 |
-| `UNIT_M = 2.64` の写し | `sheet_dims.UNIT_M` | 今の固定の版にある |
-| `snow_gate_top`（門の梁の上面を雪にする） | 雪の絵の差し替え `MONO_SNOW_SKIN`（`monorail_parts.py`。門の部品の名前は `mono_gate_pier` で、片側の柱 `mono_pier` と分けてある） | [#560](https://github.com/128na/simutrans-addon-dev/issues/560) 以後 |
+下の表は、差し替えの全部ではない。pak256 の `d3c6df7` には、ほかにも中の定数や関数の差し替え（`tools/ami_way_blender.py` の `override(…)` と `__globals__` を使う所）がある。中の名前を変えるときは、pak256 の `tools/` をその名前で grep する。
 
 ### 口がまだ無い
 
 | pak256 の差し替え | 触っている中の物 | 状態 |
 |---|---|---|
-| `narrow_tunnel_floor`（坑口の中の床を狭める） | `_tunnel_sheet` のグローバル `box`（寸法が `(TILE, 0.01)` の呼び出し）・`TILE`・`TUNNEL_BORE`・`TUNNEL_HOOD` | 起票していない |
 | `shift_tram_poles`（路面軌道の架線の直線の柱をずらす） | `TRAM_CAT_DROPPER.shape` から入る `catenary_parts` の `_tram_supports`（戻り値の 5 つ組）・`_VIEWER` | 起票していない |
 | `canal_bank`（運河の岸の道を足す） | `canal` の `canal_build`・`_shell`・`ROAD_STYLE`・`_SNOW`・`apply_slope`・材質の関数 | 起票していない |
-| `drop_forced_switches`（両側通行の道路の dat から分岐の追加画像を外す） | `ami_dat` の出力の行 | AMI の側の不具合は [#536](https://github.com/128na/simutrans-addon-dev/issues/536) |
-
-縁石の道路の路側線と角、跨座式の門を両端に置く差し替えは、[#552](https://github.com/128na/simutrans-addon-dev/issues/552)・[#550](https://github.com/128na/simutrans-addon-dev/issues/550) の口に置き換わり、pak256 の `5d66771c` には残っていない。
-
-### 版を `a60bfe3e` に上げるときの見込み
-
-コードの読みで、描いて確かめていない。
-
-- `cut_tunnel_hood`・`narrow_tunnel_floor` を残しても、差し替える `render_cell` と床の `box` の呼び出しは残っている。`cut_tunnel_hood` はほかにも多くの中の名前と作業ファイルの名前（`*_back_full.png`）に頼っているので、描いて確かめる。
-- 跨座式の坑口は、引数に関係なく中の way の高さが変わる（[#572](https://github.com/128na/simutrans-addon-dev/pull/572) の直し）。pak256 の絵が変わる。

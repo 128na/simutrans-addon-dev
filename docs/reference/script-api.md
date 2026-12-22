@@ -38,7 +38,7 @@
 
 | 使い方 | 意味 | 確かめた場所（日付） |
 |---|---|---|
-| `way_desc_x("名前")` | **pak に無い名前でも null にならない**（中身が空の desc が返る）。`command_x.build_way` に渡すと「No way provided」で失敗する。使えるかは `is_valid()` か、一覧から名前で探して確かめる（[way-addon.md](way-addon.md) の #404 の行） | ゲームで確認（2026-11-25、#278。AMI の線路が無い pak256poc だけの起動で、`way_desc_x("ami_rail_ballast") != null` が真になり、`build_way` が失敗した） |
+| `way_desc_x("名前")` | **pak に無い名前でも null にならない**（中身が空の desc が返る）。`command_x.build_way` に渡すと「No way provided」で失敗する。使えるかは `is_valid()` か、一覧から名前で探して確かめる（[render-tools-quirks.md](render-tools-quirks.md) の #404 の行） | ゲームで確認（2026-11-25、#278。AMI の線路が無い pak256poc だけの起動で、`way_desc_x("ami_rail_ballast") != null` が真になり、`build_way` が失敗した） |
 | 無い名前の desc を使った呼び出し（`get_name()`・`get_waytype()`・`command_x.build_way`・`build_wayobj`・`build_bridge`） | どれも例外になる。`run_squirrel` の返りは `{"error":"Call function failed"}` だけで、名前も理由も返らない（理由はゲームのログに、`-debug 2` で起動したときに出る）。`throw "文"` の文も返らない。`try`/`catch` で受けた値は、`command_x` の例外では文、desc のメソッドの例外では null（同じ呼び出しの中で先に `command_x` が例外を出していると、その文が残って返る）。`is_valid()` は使える。名前を知らせるには、`is_valid()` で控えて `catch` の中で**返り値として**返す（`addons/ami/ingame/nut_lib.sh` の `guard_nut`） | ゲームで確認（2026-12-16、#737。`addon_check` の v64 で AMI の pak に無い名前を `run_squirrel` で流し、返りと `-debug 2` のログを見た） |
 | `foreach (w in way_desc_x.get_available_ways(wt_rail, st_flat)) { … w.get_name() … }` | 使える way の一覧。線路（`wt_rail`）・道路（`wt_road`）はここで名前を探せる。**路面軌道（`ami_tram`。`waytype=tram_track`）は、`wt_rail`・`wt_tram`・`wt_road` のどの一覧にも出なかった**ので、名前で `way_desc_x` を引く（pak に無いときは `build_way` が失敗する） | ゲームで確認（2026-11-25、#278。AMI の dist/ami.pak で `ami_` で始まる名前を 3 つの一覧から集めた。線路と道路は出て、`ami_tram` は出なかった。本体のコードでは読んでいない） |
 | `sign_desc_x.get_available_signs(wt_rail)` | 使える信号・標識の一覧（`wt_road` は道路標識）。`d.is_signal()`・`d.get_cost()` が読める（`cost` は dat の値の 100 倍） | ゲームで確認（2026-11-25、#278）。`is_signal` は `api_obj_desc.cc` |
@@ -62,3 +62,9 @@
 | `square_x(x, y).get_tile_at_height(z)` | その高さのタイルだけ。無ければ null（`is_valid()` を呼ぶ前に null を見る） | `simplan.h` の `get_boden_in_hoehe`（`api_tiles.cc` の 387 行）。同じ数え方で下の地面の道路が 0。ゲームで確認（2026-12-21） |
 | スクリプトツールの `work` が 1 回 10000 命令を超える | 呼び出しは中断され、続きは次の更新で動く。**中断した呼び出しが同期で返す文は、前の呼び出しの残りになる**（`script/script.cc` の `intern_call_function` は中断のとき返り値を取り除いて "suspended" を返し、`simtool-scripted.cc` の `tool_exec_script_t::work` は `static plainstring res` を返す）。終わったときの返り値は、`exec_script_base_work_callback`（`intern_resume_call` → `intern_call_callbacks`）で後から出る経路がある | コードの読み（2026-12-21）。画面のクリックでは再現していない。スクリプトの側から直す手は見つかっていない（先頭でわざと中断させても、同期で返る文が古いことは変わらない） |
 
+## 7. 車庫を建てる・車庫から出す
+
+| 使い方 | 意味 | 確かめた場所（日付） |
+|---|---|---|
+| `command_x.build_depot(pl, pos, depot_desc)`（路面軌道の車庫） | 併用軌道の車庫は道路のマスに建たない（way が 2 本あるマスは「Tile not empty.」）。見本では車庫の手前のマスから道路を敷く | `simtool.cc` の `tool_build_depot_t::tool_depot_aux`（`has_two_ways()`。OTRP-KUTAv6 の f201998、コードの読み。2026-12-22）。作り方の例は `addons/ami/ingame/tram_platform_sample.nut`（#1092） |
+| `depot.start_convoy(pl, cnv)` | 後ろに連結が要る車両（`can_be_last()` が偽）は、1 両のままだと車庫から出ない。**シングルプレイでは、出庫しなくても `start_convoy` は true を返す**。最後尾になれる車両（`get_successors()` から選ぶ）まで足してから出し、直後に `cnv.is_in_depot()` が偽かを見る（出た編成は同じ呼び出しの中で車庫を離れる。行き先が 1 つだけで別の車庫のときは、そちらの車庫へ移るので真のまま） | `simdepot.cc` の `start_convoi`・`can_start_convoi`（`pruefe_alle()` が偽なら出さない）・`simconvoi.cc` の `convoi_t::pruefe_alle`・`start`、`simconvoi.h` の `in_depot`・`script/api/api_command.cc` の `param<call_tool_init>::push`（ネットワークでなければ true。OTRP-KUTAv6 の f201998、コードの読み。2026-12-22）。作り方の例は `tram_platform_sample.nut` の `start_convoy`（#1092） |

@@ -39,7 +39,7 @@ iss（Illustrator で作ったインフラアドオン）の作り方を Blender
 | `tools/blender/hcat.py` | ゲームの画面を横に並べて 1 枚にする |
 | `ingame/full.nut`・`ingame/full_check.sh` | 全方位の表示確認。way の絵 28 種類を周りとつながった形で出す最小のレイアウトを敷き、way ごとに 5 か所を撮って並べる |
 | `ingame/switch_all.nut` | 分岐の絵（OTRP の switch 画像）を線路の 11 アドオンで全部見る見本。空の平らなマップ（`flat2.sve`）に way ごとに 1 行、標準・選択 1・選択 2 に固定した T字と十字、自動選択の 8 通りを名札つきで敷く。流す起動スクリプトは消した（#243。`switch_check.sh` は `flat2` と GAME_DIR の直接起動が前提で使えなくなった）ので、今は流す手段が無い |
-| `ingame/switch_ex_shapes.nut` | ex 画像（Y字分岐・三方・渡り線）を本体が自動で選ぶ線路の形を、`flat2.sve` の y=130 から下に敷く。既定は `bpoc_track`（絵は通常のまま）。先頭の `WAY` を `bpoc_track_ex_proto`、`OX` を 100 にすると、試作の way で敷いて分岐の絵を固定する |
+| `ingame/switch_ex_shapes.nut` | ex 画像（Y字分岐・三方。v63 以前は渡り線も）を本体が自動で選ぶ線路の形を、`flat2.sve` の y=130 から下に敷く。既定は `bpoc_track`（絵は通常のまま）。先頭の `WAY` を `bpoc_track_ex_proto`、`OX` を 100 にすると、試作の way で敷いて分岐の絵を固定する |
 | `ingame/close_diag.nut` | 近い斜め（1 タイルずらして並べた斜め 2 本）の見本。`flat2.sve` の x=105 から右に、線路の全版（壁なし 3 種・側壁・高架の 2 本と 3 本）と道路・高速道路の南東・北東の組を名札つきで敷く |
 | `tools/blender/render_parallel.py` | シートを Blender の別々のプロセスで同時に描く（`--jobs` 既定は `sheet_settings.JOBS` = 16。マシン全体では、作業者どうしで共有する描画の枠 `SHEET_SLOTS` も上限になる）。ふつうの Python で動かす |
 | `ingame/switch_auto.nut` | 自動選択の 8 通りだけを `bpoc_track` で敷く（`flat.sve` の y=120） |
@@ -917,19 +917,19 @@ pak に入れるときの `makeobj` の引数は、上の「ビルド」の行�
   片側のカーブだけで全部を組むと、カーブの内側に丸い壁が立ち、隣のタイルとつながらなかった（`docs/switch_cells.png`。上の行が 1、下の行が 2）
 - シートの置き場所: 行 2 の列 10〜14 が「1」、行 3 の列 10〜14 が「2」（並びは nse・new・nsw・sew・nsew）。シートの幅が 10 列から 15 列になった。
   手前の絵・雪はいつもの行の決まりのとおり 4 行（手前の絵のあるシートは 8 行）下。dat は `src/track.dat` の分岐の行を元に `track_dat.py` が書き出す
-- どちらのカーブを「1」「2」にするかは、本体の `weg_t::select_switch_image` から決めた（[`docs/reference/way-addon.md`](../../docs/reference/way-addon.md) の 9 章）
+- どちらのカーブを「1」「2」にするかは、本体の `weg_t::select_switch_image` から決めた（[`docs/reference/way-switch-images.md`](../../docs/reference/way-switch-images.md) の 9 章）
 - 確かめたこと:
   - 描き直した 11 枚のシートで、元からあるセルが前と全画素同じ（試作だけはアイコンとカーソルのセルが今の作りに描き直された）
   - 自動選択（`ingame/switch_auto.nut`）: 本線の途中から枝を出して隣で曲げる 8 通りで、分岐のカーブが隣のカーブへなめらかにつながった（`docs/trial_switch_auto.png`。4 通りを並べた）
   - 固定: 輪に十字を入れた T字 4 つと十字を選択 1・2 に固定し、絵が変わることを見た（`docs/trial_switch_pinned.png`。左が 1、右が 2）。
     今は `ingame/switch_all.nut` が線路の 11 アドオンを全部敷く（高架も固定できる）
-  - 確かめたビルドは、固定の道具が入った OTRP の本体（`../simutrans/build/default/sim.exe`。起動の注意はリファレンスの 8 章）
+  - 確かめたビルドは、固定の道具が入った OTRP の本体（`../simutrans/build/default/sim.exe`。起動の注意は `docs/reference/render-tools-quirks.md` の 8 章）
 - 十字の 1・2 がどちらの直進に当たるかは、ゲームのダイアログで確かめてリファレンス 9.2 に書いた
 - 残り: 列車の予約で絵が切り替わる所は見ていない。ex 画像（Y字分岐・三方分岐・渡り線）は今の makeobj では書けない（下の試作）
 
 ### ex 画像の形の試作（2026-11-14）
 
-ex 画像は今の makeobj では書けない（[リファレンス](../../docs/reference/way-addon.md) の 9.1・9.4）。書けるようになったらどう見えるかを、分岐の絵の 1・2 の枠に ex の形を入れた別のアドオンで試した。
+ex 画像は今の makeobj では書けない（[リファレンス](../../docs/reference/way-switch-images.md) の 9.1・9.4）。書けるようになったらどう見えるかを、分岐の絵の 1・2 の枠に ex の形を入れた別のアドオンで試した。
 
 - アドオン: `bpoc_track_ex_proto`（`src/track_ex_proto.dat`・`.png`。雪なし）。本体の pak とは別に作る:
   `& $env:SHEET_BLENDER -b --factory-startup --python blender/render.py -- track_ex_proto` → `python -X utf8 blender/track_dat.py` → `cd src; makeobj pak256 ..\dist\bpoc_ex_proto.pak track_ex_proto.dat; cd ..`
@@ -943,7 +943,7 @@ ex 画像は今の makeobj では書けない（[リファレンス](../../docs/
   - 渡り線の十字は通常の絵（直線 2 本 + 4 方向のカーブ）だと三方分岐と見分けがつかなかったので、試作 2 の別アドオン `bpoc_track_ex_proto2`（`src/track_ex_proto2.dat`・`.png`、`dist/bpoc_ex_proto2.pak`）で、十字の 1・2 を直線 2 本だけの交差にした。
     T字は通常のまま。`switch_ex_shapes.nut` を `WAY` = `bpoc_track_ex_proto2`・`OX` = 100・`OY` = 60 で敷くと、十字と西隣の T字を固定する。
     カーブの無い交差になり、外側の線から真ん中の線を横切って反対側の線へ移る経路が見分けられるようになった（`docs/trial_ex_proto2_crossover.png`）
-- 残り: 南北へ 1 本の三方分岐は枠が足りず作っていない。渡り線の西隣に付く絵の向き（リファレンス 9.4）。本当に入れるには makeobj のキーを足す
+- 残り: 南北へ 1 本の三方分岐は枠が足りず作っていない。渡り線の西隣に付く絵の向き（[v63 の記録](../../docs/records/2026-12-22_otrp-v63-rail-crossover-ex.md)。v64 は渡り線に ex を出さない）。本当に入れるには makeobj のキーを足す
 
 ### 近い斜め（2026-11-14）
 

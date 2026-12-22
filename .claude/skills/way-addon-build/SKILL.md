@@ -1,13 +1,13 @@
 ---
 name: way-addon-build
-description: Simutrans の way 系アドオン（AMI の線路・道路・側壁・架線・高架・橋脚・橋・トンネル）を Blender のスクリプトで作る・直すときの作業手順。手本を refs の索引から引く、本体のソースで確かめる、確認用の色で見てからゲームで見る、どのファイルを直すか、確かめ方、サブエージェントへの任せ方。「AMI の次のステップを進めて」「高速線/道路/路面軌道を作りたい」「側壁を付けたい」「高架/橋/トンネルを作りたい」「back/center/front を作りたい」「基盤がはみ出す/すき間が出る」「壁に縦線が出る」「手前の絵（frontimage）を分けたい」「雪の絵を足したい」「分岐の絵 / switch 画像を作りたい」「新しい way アドオンを足したい」と言われたとき、addons/ami の render・dat・ingame を直すときに使う。本体の描き方・dat のキー・持ち分などの決まりは docs/reference/way-addon.md、手本の場所は docs/reference/refs-index.md を読む。位置合わせ（つなぎ目のずれ）は way-calibration スキル。
+description: Simutrans の way 系アドオン（AMI の線路・道路・側壁・架線・高架・橋脚・橋・トンネル）を Blender のスクリプトで作る・直すときの作業手順。手本を refs の索引から引く、本体のソースで確かめる、確認用の色で見てからゲームで見る、どのファイルを直すか、確かめ方、サブエージェントへの任せ方。「AMI の次のステップを進めて」「高速線/道路/路面軌道を作りたい」「側壁を付けたい」「高架/橋/トンネルを作りたい」「back/center/front を作りたい」「基盤がはみ出す/すき間が出る」「壁に縦線が出る」「手前の絵（frontimage）を分けたい」「雪の絵を足したい」「分岐の絵 / switch 画像を作りたい」「新しい way アドオンを足したい」と言われたとき、addons/ami の render・dat・ingame を直すときに使う。本体の描き方・dat のキー・持ち分などの決まりは docs/reference/way-addon.md（入口。そこの表から要る文書を引く）、手本の場所は docs/reference/refs-index.md を読む。位置合わせ（つなぎ目のずれ）は way-calibration スキル。
 ---
 
 # way アドオンを作る・直す手順（Blender のスクリプト）
 
 ここには作業の進め方だけを書く。作業の前に次を読む。
 
-- 決まり（本体の描き方、持ち分、dat のキー、側壁・基盤の作り）: [docs/reference/way-addon.md](../../../docs/reference/way-addon.md)
+- 決まり（本体の描き方、持ち分、dat のキー、側壁・基盤の作り）: [docs/reference/way-addon.md](../../../docs/reference/way-addon.md)。入口なので、先に読んでから、「どの文書を読むか」の表で要る文書（分岐の絵、部品の大きさ、信号機、描画の道具の癖）を引く
 - 手本の場所と使ってよい範囲: [docs/reference/refs-index.md](../../../docs/reference/refs-index.md)
 - アドオンの今の状態とできたと言う条件: `addons/<アドオン>/README.md`・`ACCEPTANCE.md`
 - 位置合わせ: [way-calibration](../way-calibration/SKILL.md)
@@ -82,6 +82,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 | 新しい waytype の車庫: `ami_dat.py` の `DEPOT_VALUES` | `ami_dat.py`（`KeyError`） |
 | 札の控え `checks/check_icon_cards.txt`（`check_icon_cards.py --update` で書き直し、差分を読む） | `check_icon_cards.py` |
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
+| アイコンの左上の新しい漢字の札: `docs/objects/icons.md` の「物 × 左上」の表の行に足す。表の左上の列は、説明の文でも 1 字を「」で囲むと札の字として読まれる。PR の前にリポジトリの直下で `python -X utf8 -m unittest discover -s tools/ci -p "test_doc_lists.py"` を流す（#1089・#1091 で CI が落ちた） | `tools/ci/test_doc_lists.py`（`md-links` の CI。`check.sh` では走らない） |
 | 盛土の dat の割り当て（`ami_dat.py` の `embankment_dat_text`。`image[…]`・`diagonal[…]` のキーと、閉じた斜め用・四角錐の版の指す先）や盛土のシートの形を変えるとき: 期待するセルと形を直す（`check_embankment.py` の `check_closed`・`check_diagonals` など。#1045 で `_closed` の斜めのキーを足したときは、検査が古い決まりのまま落ちた） | `check_embankment.py` |
 | カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
 | `ingame/catalog.py` の `REUSE` の区画（見本の nut を流す枠。1 区画は 100×90 マス）の重なり。枠より大きい区画は `EXTENT` に実寸を書く（検査が見るのは申告した矩形で、nut を直して範囲が変わったら `EXTENT` も直す） | `ingame/catalog.py --self-test`（`reuse_overlaps`・`overlaps`。`check.sh`。#837） |
@@ -118,10 +119,10 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 | シート全体の欠陥の候補 | `tools/blender/sheet_audit.py`（参照先の空セル、端の切れ、小さな穴と点、つないだときのすき間）。同じ作りの軌道は `--compare` で塗りの範囲を比べる |
 | 画面の細い暗い縦の筋（前後の比べ） | `tools/blender/screen_lines.py`（[使い方](../../../tools/README.md#ゲームの画面を測る道具筋を拾う描いたコマを数える)） |
 | 画面の筋やはみ出しを、どのコマが描いたか | `tools/blender/screen_cells.py`（[使い方](../../../tools/README.md#ゲームの画面を測る道具筋を拾う描いたコマを数える)） |
-| ドットの欠け・はみ出し・接続部のずれ | 見たい所を `tools/blender/zoom.py` で 3 倍以上に拡大して読む。等倍の画像だけで「問題なし」としない（限界はリファレンスの 8.3） |
+| ドットの欠け・はみ出し・接続部のずれ | 見たい所を `tools/blender/zoom.py` で 3 倍以上に拡大して読む。等倍の画像だけで「問題なし」としない（限界は [render-tools-quirks.md](../../../docs/reference/render-tools-quirks.md) の 8.3） |
 | 色加減 | 前後の比較は `ALL=1` を付けた `sheet_diff.py`、タイルどうしの比較は同じ部品の画素の値で見る。小さな色の差は画像を読んでも分からない。最後の見た目はユーザーが見る |
 | アイコン・カーソル（AMI） | 書き込みは `addons/ami/blender/icons.py`、ゲームのメニュー・カーソルの撮影は `addons/ami/ingame/icon_capture.sh`。流し方・札の字などの決まりは [AMI の「アイコン・カーソル」](../../../addons/ami/docs/objects/icons.md#アイコンカーソル25)。シートを描き直した後の流し直しの条件もそこにある |
-| 雪 | 検証の地図（リファレンスの 8.1）の降雪側（AMI の地図は x=512〜の台地）に同じ見本を敷く |
+| 雪 | 検証の地図（[render-tools-quirks.md](../../../docs/reference/render-tools-quirks.md) の 8.1）の降雪側（AMI の地図は x=512〜の台地）に同じ見本を敷く |
 | 車両との重なり | スクリプトで走らせられるものは走らせ（`ingame/*_train.nut`）、決まったタイルに来た瞬間を `addons/ami/ingame/vehicle_shot.py` で撮る（[使い方](../../../addons/ami/README.md#導入と検証)）。最後の見た目はユーザーが見る |
 | 斜めの継ぎ目・カーブの隣の行き止まりや T 字や坂（AMI のリニア） | `ingame/maglev.nut` の J・JU 区画（撮る所の名前は `j_*`・`tube_j_*`） |
 
@@ -146,7 +147,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 
 ### 分岐（switch・ex）の絵を直すとき
 
-一つの要素だけ直して終わらせない（#205 で、高速道路の分岐の轍だけを直し、路肩の白線がカーブのまま残った。経緯は `docs/records/2026-11-23_ami-expressway-switch-diagonal.md`）。描き方の決まりは [リファレンス 9 章](../../../docs/reference/way-addon.md#9-分岐switchの絵otrp-専用)。
+一つの要素だけ直して終わらせない（#205 で、高速道路の分岐の轍だけを直し、路肩の白線がカーブのまま残った。経緯は `docs/records/2026-11-23_ami-expressway-switch-diagonal.md`）。描き方の決まりは [リファレンス 9 章](../../../docs/reference/way-switch-images.md#9-分岐switchの絵otrp-専用)。
 
 - 直したセルを、線路の手本（同じ分岐のセル）と並べて、次の要素を 1 つずつ見る: 轍、白線（路側線・中央線）、雪、壁、基盤、高架
 - 並べた画像は 3 倍以上に拡大して読む（上の「ドットの欠け…」の行）
@@ -174,7 +175,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 `ticket-worker` への依頼文には次を必ず書く。
 
 - issue の番号と、始めるコミット
-- このスキルと、読むリファレンス（`way-addon.md`・`refs-index.md`）
+- このスキルと、読むリファレンス（`way-addon.md` とその表で引いた文書・`refs-index.md`）
 - 見る手本と、報告に「見た手本」を書くこと
 - 2 章の「できない」の条件
 - 完了条件（`ACCEPTANCE.md` の行、敷く見本、ユーザーに見てもらう座標）
@@ -187,7 +188,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 - モジュールの直下のループ変数や、関数の中の変数に、既にある関数・変数と同じ名前を使わない（`_side`・`half` を上書きして形が崩れた）
 - 「タイルの境にある面」を探すときは符号を見る（両端が境にある側面まで消した）
 - ゲームを名前でまとめて終了させない。自分が起動したゲームだけを閉じる
-- 動作検証のゲームは検証の地図で起動する（地図の名前と決まりはリファレンスの 8.1）。開くたびに空なので、見本は毎回流す
+- 動作検証のゲームは検証の地図で起動する（地図の名前と決まりは [render-tools-quirks.md](../../../docs/reference/render-tools-quirks.md) の 8.1）。開くたびに空なので、見本は毎回流す
 - 画像は必要なセルだけ切り出し、拡大して読む（`tools/blender/zoom.py`・`hcat.py`）。数値で判定できるものは先に数値で見る
 - スクリプトのファイルは heredoc ではなく Write・Edit で書く
 - 複数の物が共有する定数（例: 道路の中央線の破線の割り方 `CENTER_DASHES`）を変えるときは、先に `grep` で、その値を読んでいる・写している所（例: 路面表示の `marking.py`）を探し、描き直す対象に入れる

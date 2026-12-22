@@ -20,6 +20,9 @@
   （輪郭の 1〜2px の差は、つなぎ目で隣へ延ばす分（EMB_OVERLAP）・持ち分の切り方・輪郭の半透明の画素を捨てる分）
 - 雪: 雪の絵（[1]）が夏の絵の 4 行下（ami_dat.py の EMBANKMENT_SNOW_ROWS）を指すかと、塗った画素の平均の色が雪（白に近い）か、
   夏の絵がコンクリート（灰色。緑が青より強くない）かを見る（法面は芝からコンクリートの法枠に替えた。#675）
+  平均の色の範囲は夏と雪で重なる（夏の絵の多くは雪の範囲にも入る）ので、同じキーの夏の絵と雪の絵も比べ、塗った画素の赤の平均が
+  雪の方で SNOW_MIN_DIFF 以上大きいかを見る（雪の行が夏の絵に戻ったのを見つける。#1111）。夏も雪も何も塗っていないセルは比べず、
+  片方だけ塗ってあれば失敗にする。描く面が無い向きは、256 では細い面が残ることがあるので比べない（#941）
 
 256（SHEET_PAK_SIZE=256。src256/ を見る）は、座標・段・許しを全部 SCALE 倍にする（#261）。
 
@@ -50,6 +53,9 @@ HIGH = 2         # 楔の高い辺の段数（高架と同じ）
 OFFSET = (-64 * SCALE, -32 * SCALE + HIGH * LEVEL)
 CELL_OFFSET = (-64 * SCALE, -32 * SCALE)  # セルを切る AMI の決まりのオフセット（シートの絵の形は変えていない）
 SNOW_ROWS = 4    # 雪の絵の行のずらし（sheet_rows.py の EMBANKMENT_SNOW_ROWS。dat が決まりどおりかを見る検査なので、定義を読まず値を持つ。変えるときは両方）
+# 同じキーの雪の絵と夏の絵の、赤の平均の差の下限（#1111）。今の 128px の絵の差の最小は 31.7（diagonal[sw]）。夏の絵に戻ると 0。
+# 色の明るさの差なので、pak の大きさの倍率（SCALE）は掛けない
+SNOW_MIN_DIFF = 20
 SIDES = ("front", "back")
 # 法面の斜面が視点の反対側（北・西）を向く角は、見える面が地面の部分（描かない）だけで、セルが空になる（#675）。
 # back の外の角 se は、高い角が視点側（南東）にあり、斜面は真横から見る向き（傾き約 tan30° ＝ 視線の仰角）で、細い面は透明度が閾値に満たず捨てられる。
@@ -208,6 +214,23 @@ def color_ok(mean, season):
     return (g < b + 15 and max(mean) - min(mean) < 30 and max(mean) > 60) if season == 0 else (r > 110 and b > 0.9 * g)
 
 
+def check_snow(o, key, cell, rows, snow, mean, hidden, errors):
+    """雪の絵（塗った画素 snow と平均の色 mean）を、同じ列の SNOW_ROWS 行上の夏の絵と比べる（#1111）。hidden は描く面が無い向き"""
+    if hidden and SCALE > 1:   # 256 で残る細い面は画素が少なく、比べに使えるか本物の絵で確かめていない（#941）
+        return
+    _, r, c = cell
+    summer, summer_mean = painted(rows, r - SNOW_ROWS, c, *CELL_OFFSET)
+    if not snow and not summer:
+        return
+    if not snow or not summer:
+        errors.append(f"{o['name']}: {key} のセル {fmt(cell)} と夏の絵の片方だけが塗ってある（夏 {len(summer)} 画素、雪 {len(snow)} 画素）")
+        return
+    diff = mean[0] - summer_mean[0]
+    if diff < SNOW_MIN_DIFF:
+        errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の赤の平均が夏の絵より {diff:.1f} しか大きくない"
+                      f"（{SNOW_MIN_DIFF} 以上のはず。雪の絵が夏の絵に戻っていないか。#1111）")
+
+
 def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
     """1 つの絵のキーを見る。形まで比べた（描く面が無い向きで、何も塗っていないのを含む）なら 1、その前で止まったなら 0 を返す。
     variant は版の名前の接尾辞（"" は通常の版）"""
@@ -251,7 +274,10 @@ def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
         if summer is not None and (sheet, r - SNOW_ROWS, c) != summer:
             errors.append(f"{o['name']}: {key} のセル {fmt(cell)} が夏の絵 {fmt(summer)} の {SNOW_ROWS} 行下でない")
     got, mean = painted(rows, r, c, *CELL_OFFSET)  # 絵の形は dat のオフセットによらず、セルを切る決まりのオフセットで見る
-    if (side, spec[0]) in {"": HIDDEN, CLOSED_SUFFIX: CLOSED_HIDDEN}.get(variant, ()):   # 描く面が無い向き（#675。上の注）
+    hidden = (side, spec[0]) in {"": HIDDEN, CLOSED_SUFFIX: CLOSED_HIDDEN}.get(variant, ())
+    if season == 1 and summer == (sheet, r - SNOW_ROWS, c):   # 夏の絵の指し先が違うときは、上で失敗にしてある
+        check_snow(o, key, cell, rows, got, mean, hidden, errors)
+    if hidden:   # 描く面が無い向き（#675。上の注）
         # 版は、何も塗っていないことまで見る。256 では奥の版の角に細い面が残るので（#941。check_cells.py の THIN_AT_LARGE）、
         # pak128 だけ。256 で塗ってあれば、通常の版と同じく下の色と形の比較に進む
         if got and variant and SCALE == 1:
@@ -326,6 +352,8 @@ def check_diagonals(o, side, src, sheets, cache, errors):
                     continue
                 sheets[sheet] = read_rows(path, read_rows(path, 1)[1])[2]
             got, mean = painted(sheets[sheet], want[1], col, *CELL_OFFSET)
+            if season == 1:
+                check_snow(o, key, cell, sheets[sheet], got, mean, (side, f"corner_{idx}") in HIDDEN, errors)
             if not got and (side, f"corner_{idx}") in HIDDEN:   # back の se は曲がりと同じ形なので、同じく空（上の HIDDEN。#852）
                 continue
             if not got:
