@@ -12,9 +12,7 @@ import unittest
 
 INGAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ingame")
 # ファイル名 -> 確かめない理由
-EXEMPT = {
-    "lane_shapes_check.nut": "消すかどうかを #1128 で決めるので、直していない",
-}
+EXEMPT = {}
 
 
 def unchecked_calls(text):

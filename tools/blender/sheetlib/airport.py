@@ -20,7 +20,6 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
 
 - 滑走路の端の建物（#831。type=extension の過走帯・進入灯。`airport_building_sheet`）は、ファイルの末尾。升ごとのセル（行 = 置く向き、列 = 升の番号）で、地面の印は板、進入灯は柱・横木・灯の立体。
 - 大型の駐機場（停留所）と 3×3 の格納庫（建物と口の升の車庫。#1046・#1057）は、`airport_large.py` に分けた（#1079。中身は変えずに移した）。
-  そこに移した名前は、このモジュールからも今までどおり読める（ファイル末尾の `__getattr__`）。
 
 斜めの絵・坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。雪の絵は、舗装・路肩・線の色を雪の色にしたもの
 （路肩は雪、舗装は雪をかぶった暗い色、黄色の線は薄れた色）。
@@ -735,13 +734,3 @@ def airport_building_sheet(sheet, key):
         for cell in (AIRPORT_BUILDING_ICON_CELL, AIRPORT_BUILDING_CURSOR_CELL):
             cells[cell] = empty_path
         make_sheet(cells, 2 * AIRPORT_BUILDING_SNOW_ROWS, AIRPORT_BUILDING_COLS + 1, sheet)
-
-
-def __getattr__(name):
-    """大型の駐機場と格納庫（airport_large.py。#1079）に移した名前を、今までどおり `sheetlib.airport.<名前>` からも読めるようにする。
-    airport_large が airport を読むので、ここで読むのは名前が引かれた時（import の循環を避ける）"""
-    if not name.startswith("__"):
-        from . import airport_large
-        if hasattr(airport_large, name):
-            return getattr(airport_large, name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
