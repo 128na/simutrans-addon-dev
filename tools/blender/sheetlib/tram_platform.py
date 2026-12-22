@@ -1,6 +1,6 @@
-"""路面電車の低床ホーム（building の stop、waytype=tram_track。AMI の ami_tram_platform*。#1092。見本）のシート。
+"""路面電車の低床ホーム（building の stop、waytype=tram_track。AMI の ami_tram_platform・ami_tram_platform_curve。#1092）のシート。
 
-配置（layout）・シートの並び・表面の描き方は在来線のホーム（rail_platform.py）と同じで、寸法（TRAM_PLATFORM_SPECS）だけを変える。
+配置（layout）・シートの並び・表面の描き方は在来線のホーム（rail_platform.py）と同じで、寸法（TRAM_PLATFORM_SPEC）だけを変える。
 違いは 2 つ:
   - タイルの中心の位置は ROAD_CY（路面軌道は道路と同じ高さに描く。在来線のホームの GROUND_CY より 1px 下）
   - 曲線の物（…_curve）は、配置 16〜47 を直角カーブの弧に沿わせる。本体は直角カーブと斜めを同じ配置にするので、別の建物にして使い分ける
@@ -21,19 +21,12 @@ from .cells import ROAD_CY
 from .core import H, TILE, brick_material, material, mesh_object
 
 
-def _spec(u0, z_px):
-    # slope_drop 0: 外の縁がタイルの辺に無いので、底を下げる点と下げない点が 1 本の辺に混じり、二段の坂の下の辺に 1px の段が出た
-    # diag_cull: 斜めのつながる端で、躯体の内側の面が箱の六角形（checks/check_depot.py）の外へ 1px 出た
-    return _rp.PlatformSpec(u0=u0, u1=3.25, z=z_px * H / 16, line_u0=u0 + 0.30, line_u1=u0 + 0.58, ramp_l=1.2, joint_d=0.02,
-                            slope_drop=0.0, diag_cull=True, center_y=ROAD_CY)
-
-
-# 外の縁 3.25 は、AMI の道路の路側の白線（中心 3.37・幅 0.15）のすぐ内（2 案とも同じ）
-TRAM_PLATFORM_SPECS = {
-    "a": _spec(0.85, 3),   # 車体（半幅 約 0.61。広い物で 0.77）に寄せ、床の縁の帯（0.87〜1.05）を隠す。高さは低床車の扉の下端
-    "b": _spec(1.0, 4),    # 床の縁（TRAM_BED_U = 1.05）のすぐ内（在来線のホームと同じ）。縁の帯が見える。高さは低床車と旧型車の間。
-                           # 1.05 では、床の縁との境に地面が 1px おきに透けた
-}
+# 寸法は見本の案 A（2026-12-22、ユーザー「A 近くて低い」）。縁は車体（半幅 約 0.61。広い物で 0.77）に寄せ、床の縁の帯（0.87〜1.05）を隠す。
+# 高さ 3px は低床車の扉の下端。外の縁 3.25 は、AMI の道路の路側の白線（中心 3.37・幅 0.15）のすぐ内。
+# slope_drop 0: 外の縁がタイルの辺に無いので、底を下げる点と下げない点が 1 本の辺に混じり、二段の坂の下の辺に 1px の段が出た
+# diag_cull: 斜めのつながる端で、躯体の内側の面が箱の六角形（checks/check_depot.py）の外へ 1px 出た
+TRAM_PLATFORM_SPEC = _rp.PlatformSpec(u0=0.85, u1=3.25, z=3 * H / 16, line_u0=1.15, line_u1=1.43, ramp_l=1.2, joint_d=0.02,
+                                      slope_drop=0.0, diag_cull=True, center_y=ROAD_CY)
 
 _STEP = 1.5   # 弧を刻む角度（度）
 
@@ -196,6 +189,6 @@ def _build_arc(base, snow, spec):
     return out
 
 
-def tram_platform_sheet(sheet, work, plan, curve):
-    """路面電車のホームのシート。plan は TRAM_PLATFORM_SPECS の鍵、curve が真なら配置 16〜47 を弧に沿わせる"""
-    _rp.platform_sheet(sheet, work, TRAM_PLATFORM_SPECS[plan], _build_arc if curve else None)
+def tram_platform_sheet(sheet, work, curve):
+    """路面電車のホームのシート。curve が真なら配置 16〜47 を弧に沿わせる"""
+    _rp.platform_sheet(sheet, work, TRAM_PLATFORM_SPEC, _build_arc if curve else None)

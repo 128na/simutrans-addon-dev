@@ -54,6 +54,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
+| 路面電車の低床ホーム | `ami_tram_platform`（直線・斜め・坂）・`ami_tram_platform_curve`（直角カーブに沿う曲線）（#1092。OTRP 専用。[「プラットホームの作り」](docs/objects/platform.md#路面電車の低床ホーム1092)） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |
 
 運河（`ami_canal`・`ami_canal_scenic`・`ami_canal_depot`）は配らない（#680。[ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md)）。名前と定義・描く道具は、pak256 が使うので残す（`catalog.NOT_DISTRIBUTED`）。水路の踏切（`ami_crossing_<線路|道路>_canal`）は #1056 で配布に戻した（[ADR 0031](../../docs/adr/0031-ami-restore-canal-crossings.md)）。下地の運河の絵 `src/ami_canal.png` は dat を持たない中間物で、pak に入らない。
@@ -153,7 +154,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 ## 対象
 
-- Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）。例外として、線路のプラットホーム `ami_rail_platform` は OTRP 専用で、本家では駅のメニューに出ない（2026-12-20、ユーザーの決定。#908）
+- Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）。例外として、プラットホーム `ami_rail_platform`・`ami_tram_platform`・`ami_tram_platform_curve` は OTRP 専用で、本家では駅のメニューに出ない（2026-12-20、ユーザーの決定。#908）
 - 画像は 256px セル（`pak256` で切り出し、ゲームは pak128）
 
 ## 遊ぶ人向けの敷き方
@@ -536,7 +537,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 車庫・モノレール・左折バイパス・転車台 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、左折バイパス（314。`ingame/left_turn_diag_sample.nut`）、転車台（416。`ingame/turntable_sample.nut`） |
 | 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、狭軌の踏切（x=270。`narrow_crossing_sample.nut`。約 115×122 マス）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
 | 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・盛土の建物（416） |
-| 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、プラットホーム（x=310、y=850。`ingame/platform_sample.nut`。#691）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
+| 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、プラットホーム（x=310、y=850。`ingame/platform_sample.nut`。#691）、路面電車の低床ホーム（x=8、y=660。`ingame/tram_platform_sample.nut`。#1092）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
 | 高速道路の分岐・合流・空港・料金所 | 920 | 分岐・合流の本線の列の 5 部品を地上と高架で（x=8。`ingame/expwy_main_sample.nut`）、空港の道（110。`ingame/airport_sample.nut`）、エプロン（162。`ingame/airport_apron_sample.nut`）、料金所（212。`ingame/tollgate_sample.nut`）、滑走路と路肩（290。`ingame/airport_runway_sample.nut`）、滑走路の端の建物（330。`ingame/airport_runway_end_sample.nut`）、大型の駐機場と 3×3 の格納庫（390。`ingame/airport_large_sample.nut`。#1046） |
 
 y=618〜704 の x=30 以降は、misc の 2 段目（y=640。3 段目が出れば y=654）のほかには区画を置いていない。帯は温暖側の平らな範囲（x=508 の手前まで）を越えられない（misc は自動で段に分ける）。`catalog.py --self-test`（`overlaps()`）が、帯の x の端と、帯どうし・帯と見本の区画の重なりを見る（#1029）。

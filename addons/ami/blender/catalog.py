@@ -472,10 +472,9 @@ RAIL_YARD = f"{PREFIX}rail_yard"
 # 名前の頭 ami_rail_ で、build.py が線路の pak（ami_rail.pak）に入れる。作りは docs/objects/platform.md
 RAIL_PLATFORM = f"{PREFIX}rail_platform"
 
-# 路面電車の低床ホーム（#1092。見本）: 名前 → (寸法の案, 曲線か)。曲線の物は、配置 16〜47（直角カーブと斜めは本体が同じ配置にする）を弧に沿わせた別の建物。
-# 名前の頭 ami_tram で、build.py が路面軌道の pak（ami_tram.pak）に入れる。寸法は sheetlib の tram_platform.py
-TRAM_PLATFORMS = {f"{PREFIX}tram_platform": ("a", False), f"{PREFIX}tram_platform_curve": ("a", True),
-                  f"{PREFIX}tram_platform_b": ("b", False), f"{PREFIX}tram_platform_b_curve": ("b", True)}
+# 路面電車の低床ホーム（#1092）: 名前 → 曲線か。曲線の物は、配置 16〜47（直角カーブと斜めは本体が同じ配置にする）を弧に沿わせた別の建物。
+# 名前の頭 ami_tram で、build.py が路面軌道の pak（ami_tram.pak）に入れる。寸法は sheetlib の tram_platform.py。作りは docs/objects/platform.md
+TRAM_PLATFORMS = {f"{PREFIX}tram_platform": False, f"{PREFIX}tram_platform_curve": True}
 
 # 転車台・遷車台（#314）: iss の転車台とトラバーサー（../refs/iss/src/util/rail_misc/table.dat）と同じく、道路（waytype=road）の way 1 つ。
 # 1 タイルで転車台、直線に敷くと遷車台。線路の 4 種で共通（桁・台車の上の線路は線路の基準面にそろえる）。名前の頭 ami_rail_ で線路の pak に入る
@@ -585,7 +584,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372）
     ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
-    ("tram_platform", NameKind("tram", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),  # #1092（見本）
+    ("tram_platform_curve$", NameKind("tram", "{wt}の曲線のプラットホーム", speed=False, icon="platform", mark="曲")),  # #1092
+    ("tram_platform$", NameKind("tram", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
     ("tram_catenary$", NameKind("tram", "路面軌道の架線")),  # #376。道具は線路の way-object の一覧に出る（本体が tram_track を track として読む）
     ("tram", NameKind("tram")),
     ("road_expressway", NameKind("expwy")),
