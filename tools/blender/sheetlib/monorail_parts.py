@@ -12,6 +12,7 @@ AMI では、柱をタイルの角ちょうどでなく、タイルの内側に�
 高架の桁は、上面を地上と同じ高さにしたまま、下へ深くする（iss の高架の桁は地上と同じ断面。AMI は実物の桁の高さに寄せた）。
 """
 import math
+from dataclasses import replace
 
 from mathutils import Vector
 
@@ -415,6 +416,23 @@ def _holdout():
     return m
 
 
+def _holdout_no_shadow():
+    """カメラからだけ見える holdout。影も照り返しも変えないので、重ねて置いても、残る画素の色は変わらない"""
+    import bpy
+    m = bpy.data.materials.get("power_beam_holdout_no_shadow")
+    if m is None:
+        m = bpy.data.materials.new("power_beam_holdout_no_shadow")
+        m.use_nodes = True
+        nt = m.node_tree
+        nt.nodes.clear()
+        out, mix = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(nt.nodes.new("ShaderNodeLightPath").outputs["Is Camera Ray"], mix.inputs[0])
+        nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[1])
+        nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    return m
+
+
 def _near_sign(path):
     """経路の右（sweep の u の正）が手前なら 1、左が手前なら -1、決まらなければ 0"""
     d = Vector((path[-1].x - path[0].x, path[-1].y - path[0].y))
@@ -437,7 +455,11 @@ def _power_spec(suspended):
 
 def power_parts(suspended):
     """電化の way-object の部品（TRACK_PROFILES の "track_parts"）: 桁の holdout と、手前・奥の給電レール。
-    行き止まりは桁と同じ所まで延ばす（#1137）"""
+    行き止まりは桁と同じ所まで延ばす（#1137）。
+    thin の部品は、render_layers が thin の部品だけで描き直して足すので、thin でない holdout では隠れない（#1145）。そこで、
+    - 奥と決まる側のレールは thin にしない（桁に隠れて見えないので、描き直して足さない）
+    - T字・十字と分岐の絵（Part.junction）だけ、影の出ない thin の holdout を奥・手前の両方の絵に足し、ほかの経路の桁の上の面を
+      レールが横切らないようにする。経路が 1 本のセルに足すと、斜めの手前の碍子が 2px 欠ける"""
     _, zb, zt, (ui, uo), (z0, z1) = _power_spec(suspended)
 
     def beam(path, k):
@@ -446,18 +468,30 @@ def power_parts(suspended):
         u = _power_spec(suspended)[0] * k
         return sweep(path, [(-u, zb), (u, zb), (u, zt), (-u, zt)])
 
-    def rail(near):
+    def rail(*which):  # which: "near"（手前の側）・"far"（奥の側）・"both"（手前と奥の決まらない向きの両側）
         def shape(path, k):
             s = _near_sign(path)
-            sides = [s if near else -s] if s else ([] if near else [1, -1])
+            sides = [g for w, g in (("near", s), ("far", -s)) if w in which] if s else ([1, -1] if "both" in which else [])
             geo = [sweep(path, [(g * ui * k, z0), (g * uo * k, z0), (g * uo * k, z1), (g * ui * k, z1)][::g])
                    for g in sides]
             return merge(geo) if geo else None
         return shape
+
+    def rail_part(name, *which, **kw):
+        return Part(name, "rail", "gauge", _M_POWER_RAIL, to_end_wall_shape(rail(*which)), tall=True, **kw)
+
+    def junction_hold(name, **kw):
+        p = Part(name, "rail", "gauge", _holdout_no_shadow, to_end_wall_shape(beam), tall=True, thin=True, **kw)
+        return replace(p, shape=lambda path, k: None, junction=p)
+    hold = Part("power_beam_hold", "rail", "gauge", _holdout, to_end_wall_shape(beam), tall=True)
+    front = rail_part("power_rail_front", "near", thin=True, front=True)
     return (
-        Part("power_beam_hold", "rail", "gauge", _holdout, to_end_wall_shape(beam), tall=True),
-        Part("power_rail_back", "rail", "gauge", _M_POWER_RAIL, to_end_wall_shape(rail(False)), tall=True, thin=True),
-        Part("power_rail_front", "rail", "gauge", _M_POWER_RAIL, to_end_wall_shape(rail(True)), tall=True, thin=True, front=True),
+        hold,
+        junction_hold("power_beam_hold_back"),
+        junction_hold("power_beam_hold_front", front=True),
+        rail_part("power_rail_far", "far"),
+        rail_part("power_rail_back", "both", thin=True),
+        front,
     )
 
 
