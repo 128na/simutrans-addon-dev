@@ -38,6 +38,10 @@ dead = [V((0, 0, 0)), V((-half, 0, 0))]
 assert len(got) == 3 and got[1:] == dead, len(got)
 assert abs(got[0].x - end) < 1e-9 and abs(got[0].y) < 1e-9, got[0].c
 
+beam, ext = track_parts._to_end_wall(dead)  # 桁の端と、柱の外の面がそろう
+assert beam[1:] == dead and ext > 0, ext
+assert abs(got[0].x + M.MONO_POST / 2 - beam[0].x) < 1e-9, (got[0].c, beam[0].c)
+
 through = [[V((half, 0, 0)), V((-half, 0, 0))]]
 assert M.beam_pier_paths(through) is through
 two = [dead, dead]
