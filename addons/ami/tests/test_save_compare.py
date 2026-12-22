@@ -1,6 +1,9 @@
 """ingame/save_compare.py の比べ方（#1107）。ゲームは起動しない。"""
+import contextlib
+import io
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ingame"))
@@ -28,6 +31,46 @@ class CompareTest(unittest.TestCase):
     def test_empty_before_fails(self):
         self.assertTrue(save_compare.compare("", "")[0])
         self.assertTrue(save_compare.compare("37:tree=1;", "37:tree=1;")[0])
+
+
+class OtherChecksTest(unittest.TestCase):
+    LIST = ("type              name          nodes  size\n"
+            "way               ami_tram         15      100\n"
+            "crossing          ami_crossing_x    7       50\n")
+    LOG = "Message: obj_reader_t::read_file(): a.pak\n"
+
+    def test_object_missing_from_new_pak(self):
+        failed, lines = save_compare.check_paks(self.LIST, self.LIST.replace("ami_crossing_x", "ami_crossing_y"))
+        self.assertTrue(failed)
+        self.assertEqual(["新しい版の pak に無い: crossing ami_crossing_x"], lines)
+        self.assertFalse(save_compare.check_paks(self.LIST, self.LIST)[0])
+        self.assertTrue(save_compare.check_paks("", "")[0])
+
+    def test_laid_item_not_counted(self):
+        items = "way ami_tram\nway ami_rail\ncrossing ami_crossing_x\n"
+        failed, lines = save_compare.check_items(items, "5:ami_tram=1;")
+        self.assertTrue(failed)
+        self.assertEqual(["敷いたのに数に入っていない: way ami_rail"], lines)
+
+    def test_log_warning(self):
+        self.assertFalse(save_compare.check_log(self.LOG)[0])
+        self.assertTrue(save_compare.check_log(self.LOG + "Warning: Unknown rail 'ami_tram'\n")[0])
+        self.assertTrue(save_compare.check_log("")[0])
+
+    def test_main_exit_code(self):
+        def run(after):
+            texts = ["5:ami_tram=1;", after, "way ami_tram\n", self.LIST, self.LIST, self.LOG]
+            with tempfile.TemporaryDirectory() as d:
+                paths = []
+                for i, text in enumerate(texts):
+                    paths.append(os.path.join(d, str(i)))
+                    with open(paths[-1], "w", encoding="utf-8") as f:
+                        f.write(text)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    return save_compare.main(paths)
+
+        self.assertEqual(0, run("5:ami_tram=1;"))
+        self.assertEqual(1, run("5:ami_tram=2;"))
 
 
 if __name__ == "__main__":

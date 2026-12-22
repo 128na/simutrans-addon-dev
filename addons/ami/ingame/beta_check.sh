@@ -90,6 +90,8 @@ else
   fail=1
 fi
 if [ -n "$SAVE_AS" ] && [ "$fail" = 0 ]; then
-  count_objects "$PORT" "${COUNT_OUT:?SAVE_AS には COUNT_OUT も指定する}" && save_map "$PORT" "$WORK" "$SAVE_AS" || fail=1
+  # 敷いた物の「obj 名前」。save_compare.py が、全部が数に入ったかを見る
+  grep -o '\["[^"]*","[^"]*"' <<< "$ITEMS" | awk -F'"' '{print $4" "$2}' > "${COUNT_OUT:?SAVE_AS には COUNT_OUT も指定する}.items"
+  count_objects "$PORT" "$COUNT_OUT" && save_map "$PORT" "$WORK" "$SAVE_AS" || fail=1
 fi
 exit $fail  # 敷けない物か、AMI の物の警告があれば 1（trap でゲームを閉じる）
