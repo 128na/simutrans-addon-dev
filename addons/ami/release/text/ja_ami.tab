@@ -157,6 +157,10 @@ ami_mark_expwy_b
 路面表示・高速の分岐合流（本線の列）乙：分岐の西行き、合流の西行き・北行き（AMI）
 ami_mark_expwy_c
 路面表示・高速の分岐合流（本線の列）丁：分岐の北行き、合流の東行き（AMI）
+ami_mark_expwy_lane_diverge
+路面表示・高速の分岐、枝が 1 車線の道路（分かれと隣のマス）（AMI）
+ami_mark_expwy_lane_merge
+路面表示・高速の合流、枝が 1 車線の道路（合流と隣のマス）（AMI）
 ami_mark_expwy_ramp_diverge
 路面表示・高速の分岐（分かれの隣の 1 マス）（AMI）
 ami_mark_expwy_ramp_merge

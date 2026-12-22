@@ -407,7 +407,13 @@ function ami_cross(c, shift) {
   return ami_apply(id, r[1], c[0] + r[2], c[1] + r[3]);
 }
 // 高速道路の分岐・合流（本線 2 行 + 同じ向きの 1 行の短い枝。#795 の 5 部品）。by: 0 が東西の帯、1 が南北の帯。list: 帯の行（列）の 3 本
-function ami_dm(by, list) {
+// Shift の分岐・合流は、枝が 1 車線の道路の表示（#1093）。高架の絵は無いので置かずに理由を返す
+function ami_dm_apply(id, shift, keys, x, y) {
+  if (!shift) return ami_apply(id, keys, x, y);
+  if (ami_elev) return "高架には、1 車線の道路の分岐・合流の路面表示の絵が無い（Shift を押さずにクリックすると、2 車線の枝の表示を置く）";
+  return ami_apply(id + "_lane", keys, x, y);
+}
+function ami_dm(by, list, shift) {
   if (!ami_consecutive(list)) return "並んだ道路が連続していない";
   local ex = [];
   foreach (k in list) {
@@ -451,7 +457,7 @@ function ami_dm(by, list) {
     if (k < list[0] || k > list[2]) return "帯の外に道路がある（" + p[0] + "," + p[1] + "）";
   }
   local keys = {e = 0, w = 1, s = 2, n = 3}[head];
-  return ami_apply(diverge ? "diverge" : "merge", keys, by == 0 ? f0 : l0, by == 0 ? l0 : f0);
+  return ami_dm_apply(diverge ? "diverge" : "merge", shift, keys, by == 0 ? f0 : l0, by == 0 ? l0 : f0);
 }
 // 高速道路の分岐・合流の形を、クリックの近く（ami_DMNEAR タイル以内）だけで探す（#1044）。本線の両端・枝の先に何がつながっていてもよい。
 // 見本（expwy_main_sample.nut）と同じ形: 本線の 2 行（進む向きの左が枝の側）が f=-1〜L+1 まであり、分岐は f=L、合流は f=0 の本線のタイルから左へ 1 タイルのランプのタイルが、進む向き（分岐）か逆（合流）へ続く。
@@ -665,10 +671,10 @@ function ami_scene(pos, keys) {
       return ami_apply("ra", 0, hole[0], hole[1]);
     }
     if (typeof dm == "string") return "高速道路の分岐・合流の形が、同じ近さで 2 つ見つかり、決められない。置きたい方の本線の表示を置く所に近い所をクリックする";
-      return ami_apply(dm[1], dm[2], dm[3], dm[4]);
+    return ami_dm_apply(dm[1], shift, dm[2], dm[3], dm[4]);
   }
   local H = ami_bands(0), V = ami_bands(1);
-  if (H.len() == 3 && V.len() == 0) return ami_dm(0, H);
-  if (V.len() == 3 && H.len() == 0) return ami_dm(1, V);
+  if (H.len() == 3 && V.len() == 0) return ami_dm(0, H, shift);
+  if (V.len() == 3 && H.len() == 0) return ami_dm(1, V, shift);
   return "クリックの近く（" + ami_NEAR + " マス以内）に、置ける形（交差点・T 字路・ラウンドアバウト・高速道路の分岐・合流）が見つからない。腕や枝が短い・道路が曲がっている・斜めになっている・形が合わない場合も、この文になる（形の条件は ami_readme.txt の「1 クリックで置くスクリプトツール」）";
 }

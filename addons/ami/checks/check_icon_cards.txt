@@ -53,6 +53,8 @@ ami_mark_center_yellow tram marking 黄 - - - 黄
 ami_mark_expwy_a tram marking 甲 - elev - 甲
 ami_mark_expwy_b tram marking 乙 - elev - 乙
 ami_mark_expwy_c tram marking 丁 - elev - 丁
+ami_mark_expwy_lane_diverge tram marking 出1 - elev - 出1
+ami_mark_expwy_lane_merge tram marking 入1 - elev - 入1
 ami_mark_expwy_ramp_diverge tram marking 出 - elev - 出
 ami_mark_expwy_ramp_merge tram marking 入 - elev - 入
 ami_mark_junction2 tram marking 交 - - - 交
