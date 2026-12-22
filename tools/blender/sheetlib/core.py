@@ -980,9 +980,12 @@ def near_camera(obs, frame):
     """高さのある部品のうち、手前の側にあるもの。frame は (axis, origin)（cells.near_frame）。
     部品の範囲の中心が、origin から axis の向きに NEAR_MARGIN より離れていれば手前。
     行き止まりの端の壁（outward）は位置ではなく、線路の外へ向く向きで決める（タイル幅の壁は、残す側の削りで範囲が左右へ寄る）。
-    本体の部品の頂点から測ると、頂点の多い部品を足すだけで手前と奥が入れ替わった（スラブ軌道の締結装置。2026-11-19）"""
+    本体の部品の頂点から測ると、頂点の多い部品を足すだけで手前と奥が入れ替わった（スラブ軌道の締結装置。2026-11-19）
+    印 near_side のある部品（帯の道路の側壁。sheetlib の mark_strip_walls。#1089）は、位置ではなくその印で決める"""
     axis, origin = frame
     def near(ob):
+        if "near_side" in ob:
+            return bool(ob["near_side"])
         if "outward" in ob:
             return Vector(ob["outward"]).dot(axis) > 0
         return (_extent_centre(ob) - origin).to_2d().dot(axis.to_2d()) > NEAR_MARGIN

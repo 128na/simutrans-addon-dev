@@ -427,6 +427,10 @@ ami_rail_ladder_old_tunnel
 フローティング・ラダー軌道（旧位置）のトンネル（AMI）
 ami_rail_ladder_tunnel
 フローティング・ラダー軌道のトンネル（AMI）
+ami_tram_platform
+路面電車の低床ホーム（AMI）
+ami_tram_platform_curve
+路面電車の低床ホーム・曲がり角用（AMI）
 ami_rail_platform
 在来線の低い旅客ホーム（AMI）
 ami_rail_slab
@@ -765,6 +769,10 @@ ami_wall_road_front_divider
 道路の壁（手前。中央分離帯つき）（AMI）
 ami_wall_road_front_planter
 道路の壁（手前。中央分離帯に植栽）（AMI）
+ami_wall_road_lane_back
+道路の壁（1 車線の奥側用。両側に壁）（AMI）
+ami_wall_road_lane_front
+道路の壁（1 車線の手前側用。両側に壁）（AMI）
 ami_wall_road_median_hedge
 道路の中央分離帯の生け垣（6 車線の真ん中）（AMI）
 ami_wall_road_median_planter

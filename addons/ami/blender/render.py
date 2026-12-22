@@ -1139,6 +1139,13 @@ for _side in ("front", "back"):
                                   strip=dict(LANE_STRIP, side=_side), curve=None, switches=False, ex_switches=False, switch_ruts=False,
                                   priority_cross=False, open_cross=False, corner_arcs=False, switch_diag=False, center=None)
     SHEETS[_lane] = _road_target(_lane)
+# 見た目だけ 1 車線の道路の壁（#1089）: 帯の両側に、道路の壁（ami_wall_road_*）と同じ形・高さ・材質の壁を立てる way-object。帯の縁との間も通常の道路と同じ。
+# 壁だけを描く（路面・白線の部品は作らない）
+for _name, (_side, _walls) in catalog.LANE_WALLS.items():
+    R.ROAD_PROFILES[_name] = dict(R.ROAD_PROFILES[f"ami_road_expressway_lane_{_side}"], sheet=f"{_name}_way", prefix=f"{_name}_", walls=_walls,
+                                  groups=(R.STRIP_WALL,), parts=R.side_wall_parts(R.STRIP_WALL, R.strip_wall_u(LANE_STRIP)),
+                                  wall_sheet=_name, wall_only=True, wall_label=ROAD_WALL_LABEL)
+    SHEETS[_name] = _road_target(_name)
 # 多車線と交差点の路面表示の way（#187。ADR 0012）: 一般道路に重ねて敷く白線と路面の way（sheetlib の marking_sheet）。
 # 路面は一般道路のアスファルトと同じ材質（MARKING_PAVING。幹線道路の路面にそろえた一般道路と同じ。走行跡は描かない。#665・判断 427）
 MARKING_LABEL = "M"  # 描画のアイコンの文字（ゲームのアイコンは icons.py が書き直す）
@@ -1544,6 +1551,9 @@ YARD_LOOK = {"bar_t": 0.22,
 SHEETS[catalog.RAIL_YARD] = lambda: R.yard_sheet(R.sheet_path(catalog.RAIL_YARD + ".png"), R.WORK, look=YARD_LOOK)
 # プラットホーム（#691）: OTRP の斜め・坂に建つ 112 配置の低いホーム。形と寸法は sheetlib の rail_platform.py
 SHEETS[catalog.RAIL_PLATFORM] = lambda: R.platform_sheet(R.sheet_path(catalog.RAIL_PLATFORM + ".png"), R.WORK)
+# 路面電車の低床ホーム（#1092）: 寸法と曲線の形は sheetlib の tram_platform.py
+for _n, _curve in catalog.TRAM_PLATFORMS.items():
+    SHEETS[_n] = (lambda n, curve: lambda: R.tram_platform_sheet(R.sheet_path(n + ".png"), R.WORK, curve))(_n, _curve)
 # 転車台・遷車台（#314）: 形と寸法は sheetlib の turntable.py。桁・台車の上の線路は在来線と同じ基準面とレール（水路の踏切の線路の床と同じ渡し方）
 # 汚し（#331。精細化のラウンド 1〜3。記録は docs/records/2026-11-26_ami-wave5-refine-round1.md）: まわりのコンクリートの輪は、線路の基盤と同じ
 # 打ち放しの肌（TRACK_SURFACE。段 2）で、色を 0.60 から 0.50 へ下げた（明るい輪が草の中で浮く。2ringd）。ピットの床は砂利と泥の細かいまだら

@@ -427,6 +427,10 @@ ami_rail_ladder_old_tunnel
 Floating ladder track tunnel (old position) (AMI)
 ami_rail_ladder_tunnel
 Floating ladder track tunnel (AMI)
+ami_tram_platform
+Low-floor tram platform (AMI)
+ami_tram_platform_curve
+Low-floor tram platform for curves (AMI)
 ami_rail_platform
 Low passenger platform for conventional rail (AMI)
 ami_rail_slab
@@ -765,6 +769,10 @@ ami_wall_road_front_divider
 Road wall (front, with median) (AMI)
 ami_wall_road_front_planter
 Road wall (front, planted median) (AMI)
+ami_wall_road_lane_back
+Road walls for the one-lane strip, back side (both edges) (AMI)
+ami_wall_road_lane_front
+Road walls for the one-lane strip, front side (both edges) (AMI)
 ami_wall_road_median_hedge
 Road median hedge (center of 6 lanes) (AMI)
 ami_wall_road_median_planter

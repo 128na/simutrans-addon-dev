@@ -10,8 +10,7 @@ AMI（AI Marunage Infrastructure）{version}
 ■ 動作確認
 
 - 確かめた: Simutrans OTRP v64（pak128）
-- この版では確かめていない: Simutrans OTRP v63.3
-- 本家 125.0.1（pak128）: 確かめていません
+- 確かめていない: Simutrans OTRP v63.3、本家 125.0.1（pak128）
 
 ■ 導入方法
 
@@ -19,6 +18,8 @@ zip の中の pak128 フォルダを、Simutrans の addons フォルダ（無�
   例: <Simutrans のフォルダ>/addons/pak128/ami_rail_old.pak
 ami_rail_old.pak は旧の線路・壁・橋脚が入っていて、ami_extra.pak などは要りません。
 すべての物の一覧は ami_lineup.txt にあります。
+前の版から入れ替えるときは、保存データを別の名前で残し、addons/pak128/ の AMI の pak（ami*.pak）を全部消してから、
+この zip（本体の zip も使う人は、本体の zip も）を入れ直してください（手順は本体の zip の ami_readme.txt の「前の版からの入れ替え」）。
 
 ■ ライセンス
 

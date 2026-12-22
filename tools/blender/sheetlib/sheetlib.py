@@ -200,10 +200,13 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
                    skin=skin, tile=tile, half=half, half_over=half_over, paved=paved,
                    **({} if tall_pad is None else {"tall_pad": tall_pad}))
     if prof.get("strip"):
+        # 側壁（#1089）は、初めから帯の中に立つ形なので切らない
+        tall, obs = [ob for ob in obs if ob.get("tall")], [ob for ob in obs if not ob.get("tall")]
         if len(paths) == 1 and len(paths[0]) == 2 and scale == 1.0:
             obs = _cut_to_strip(obs, paths[0], prof["strip"], slope)
         else:
             obs = _keep_strips(obs, paths, prof["strip"], 1.0 if scale == 1.0 else DIAG_EDGE)
+        obs += mark_strip_walls(tall, paths)
     if wear_paths is not None and "weathering" in groups:
         # 斜めの直線の走行跡（WearPath.diag）は、斜めのセルと同じ幅の倍率で別に組む
         straight_w = [p for p in wear_paths if not getattr(p, "diag", False)]
@@ -238,14 +241,49 @@ ELL_RUT_RADIUS = 3.5  # 生活道路の L 字のカーブの轍の、角の丸�
 
 SNOW_EDGE_H = 0.0125  # 雪の板（路肩の雪 snowbank・まだらの雪 slush）の上面の高さ（road_parts の SNOW_LAYERS の下面 + 厚みの最大）
 SNOW_EDGE_W = 0.15    # 帯の外の縁で、雪の板の切り口を斜めにする幅（_cut_to_strip）
+STRIP_WALL = "strip_wall"  # 帯の道路の側壁の部品の group（road_parts の side_wall_parts）
+
+
+def strip_wall_u(strip):
+    """帯の道路の側壁の、帯の中心から壁の内側の面まで（#1089）。帯の縁との間は、通常の道路の側壁とタイルの端との間と同じにする
+    （帯の外の縁はタイルの端なので、外の側の壁は通常の道路の壁と同じ位置に立つ）"""
+    return strip["half"] - (TILE / 2 - EXPWY_WALL_U)
+
+
+def mark_strip_walls(tall, paths):
+    """帯の道路の側壁に、帯の手前の側か奥の側かの印 near_side を付ける（near_camera が読む）。自分の経路から見た側で決める:
+    帯はタイルの中心から寄っているので、T 字・十字をタイルの中心から測ると、内の側の壁の前後が逆になる"""
+    for ob in tall:
+        if ob.get("pname") in ("wallL", "wallR"):
+            path = paths[ob["pi"]]
+            d = path[-1] - path[0]
+            right = Vector((d.y, -d.x)).dot(NEAR_AXIS.to_2d()) > 0
+            ob["near_side"] = right == (ob["pname"] == "wallR")
+    return tall
+
+
+def drop_strip_arm_walls(obs, name, paths):
+    """帯の道路の T 字・十字の側壁のうち、腕のある辺の側の壁を消す（#1089）。残るのは T 字の枝の無い辺の壁だけ。
+    隣のタイルの帯は手前・奥のどちらの寄せでも入ってくる。両方の寄せを合わせた幅はタイルの幅いっぱいなので、腕の側には、
+    どの寄せの路面もふさがない壁の置き場が無い（自分の寄せの分だけ開けると、壁がずれた枝の路面を横切り、短い切れ端が柱のように立った）"""
+    for ob in [ob for ob in obs if ob.get("pname") in ("wallL", "wallR")]:
+        path = paths[ob["pi"]]
+        d = (path[-1] - path[0]).normalized()
+        n = Vector((d.y, -d.x)) * (1 if ob["pname"] == "wallR" else -1)  # 経路から壁へ向く向き
+        if any(n.dot(Vector(STRIP_ARMS[a])) > 0.5 for a in name):
+            obs.remove(ob)
+            bpy.data.objects.remove(ob, do_unlink=True)
+
+
 STRIP_CELLS = ("ns", "ew", "s", "w", "n", "e", "up12", "up9", "up3", "up6", "up2_12", "up2_9", "up2_3", "up2_6")
 
 
-def strip_jobs(jobs, strip, half):
+def strip_jobs(jobs, strip, half, walls=False):
     """road_sheet のセルの一覧から、片側 1 車線の帯（prof["strip"]。side・half・edge）の直線・坂・行き止まりのセルを残し、経路を帯の中心へ寄せる
     （つながりなしの single はそのまま残す）。
     帯の端と路側線の位置は、寄せた経路からの距離（half・edge）。front は手前（カメラ NEAR_AXIS の +x・-y の側）、back は奥の側へ寄せる。
-    南北の向きは横が x（+u が東）、東西の向きは横が y（+u が南）。残さない側の路面は build_road が切る（_cut_to_strip）"""
+    南北の向きは横が x（+u が東）、東西の向きは横が y（+u が南）。残さない側の路面は build_road が切る（_cut_to_strip）
+    walls は側壁の版（#1089）: 行き止まりの経路を、閉じた側の端の壁の内側から始まる元の経路のまま寄せる"""
     sgn = {"front": 1, "back": -1}[strip["side"]]
     shift = half - strip["half"]
     full = {job[0]: job[1][0] for job in jobs.values() if job[0] in ("ns", "ew")}
@@ -258,7 +296,7 @@ def strip_jobs(jobs, strip, half):
             continue
         # 行き止まり（s・w・n・e）は、夏の絵が直線と同じ（タイルいっぱいの帯）なので、雪の板の削りも直線と同じ経路にする（半分の経路だと、
         # 経路の先の雪の板が帯の外にずれた黒い塊になる）
-        p = full["ns" if name in ("s", "n") else "ew"] if name in ("s", "w", "n", "e") else paths[0]
+        p = full["ns" if name in ("s", "n") else "ew"] if name in ("s", "w", "n", "e") and not walls else paths[0]
         off = Vector((sgn * shift, 0.0)) if abs(p[0].x - p[-1].x) < 1e-6 else Vector((0.0, -sgn * shift))
         moved = [v + off for v in p]
         out[pos] = (name, [moved], [(moved, -strip["edge"]), (moved, strip["edge"])], slope)
@@ -416,7 +454,9 @@ def _road_sheet(style="street"):
         （どちらも優先道路に見せない）。無ければ、東西の中央線と両側の点線（高速道路の十字の作り）
     strip: 片側 1 車線の帯の道路（AMI #802）。{side: "front"|"back", half: 帯の半幅, edge: 路側線の位置（帯の中心から）}。経路を帯の中心へ寄せ
         （strip_jobs）、帯の外の路面と雪の板を削る（_cut_to_strip）。走行跡は描かない。カーブ・T 字・十字・斜めは strip_shape_jobs・strip_diag_paths
-        （#1088）。分岐の絵・近い斜めは描かない
+        （#1088）。分岐の絵・近い斜めは描かない。側壁の way-object（#1089）は、walls・wall_sheet・wall_only と一緒に、"parts" に
+        side_wall_parts(STRIP_WALL, strip_wall_u(strip)) を足し、"groups" に STRIP_WALL を入れる。側壁は帯の両側に立ち、手前・奥は
+        自分の経路から見た側で決める（mark_strip_walls）。T 字・十字は、枝の無い辺の壁だけを残す（drop_strip_arm_walls）
     open_tee: 真なら通常の T字を、開いた十字と同じ見た目にする（交差点の中の線は枝の無い側の実線だけ。open_cross が要る。#525）
     corner_arcs: 真なら分岐の絵（T字・十字・1・2・優先道路の十字）で、隣り合う腕の路側線を角で円弧（EDGE_CORNER_R）でつなぐ
     switch_diag: 真なら switch_ruts の轍の枝を、カーブでなく斜めの直線にする（線路の diag_curves と同じ。高速道路だけ。#205）
@@ -812,7 +852,7 @@ def _road_sheet(style="street"):
         curve_cells = {}
     if prof.get("strip"):
         # 片側 1 車線の帯の版（AMI #802・#1088）: 帯を中心から片側へ寄せて描く。分岐の絵は描かない。近い斜めも描かない
-        jobs = {**strip_jobs(jobs, prof["strip"], half), **strip_shape_jobs(prof["strip"], half)}
+        jobs = {**strip_jobs(jobs, prof["strip"], half, bool(walls)), **strip_shape_jobs(prof["strip"], half)}
         diag, curve_cells = strip_diag_paths(prof["strip"], half), {}
     if wall_only:
         # 壁の way-object は分岐の絵を持たない（壁は通常の T字・十字と同じ）
@@ -879,7 +919,8 @@ def _road_sheet(style="street"):
         if walls:
             kl = DIAG_EDGE if name.startswith("diag_") else 1.0
             kept = select_walls(obs, name, paths, walls, median_near=prof.get("median_near", False))
-            trim_end_walls(kept, paths, kl, None, EXPWY_WALL_U, EXPWY_WALL_W, ROAD_CUT_Z)
+            strip_u = strip_wall_u(prof["strip"]) if prof.get("strip") and name != "single" else EXPWY_WALL_U
+            trim_end_walls(kept, paths, kl, None, strip_u, EXPWY_WALL_W, ROAD_CUT_Z)
             # 路面・白線・走行跡・路肩の雪も、残した壁の外側を削る（基盤と同じ型）。斜めでは壁が経路から約 3.2 にあり、
             # タイルの角（3.54）までの路面が壁の外へはみ出して見えた（2026-11-15、ゲームで確認）
             # 型の柱は坂の高さまで伸ばす（ROAD_CUT_Z）。路面は坂を当てた後なので、-2〜2 では橋の端の坂（高さ H〜2H）の
@@ -979,12 +1020,16 @@ def _road_sheet(style="street"):
             clear_models()
             if prof.get("strip") and name == "single":
                 # つながりなしは、帯にせずタイル全面の黒い四角（白線なし。#1088）。雪の絵の路肩の雪は元の高速道路と同じ
-                shoot(pos, row0, cn(name), name, paths, slope, build_road(paths, [], wear_paths=[], **dict(kw, prof=dict(prof, strip=None))))
+                # 側壁の版（#1089）は、通常の道路の壁の 1 タイルと同じ角の柱（黒い四角はタイル全面なので、壁の位置も通常の道路と同じ）
+                single_kw = dict(kw, prof=dict(prof, strip=None), groups=tuple("wall" if g == STRIP_WALL else g for g in grp))
+                shoot(pos, row0, cn(name), name, paths, slope, build_road(paths, [], wear_paths=[], **single_kw))
                 continue
             # 壁を way-object に分ける版の坂: 壁をタイルの外へ長めに残す（track_sheet と同じ。坂の上がった側の端で壁の最後の列が欠ける）
             obs = build_road(paths, lines, slope, corners=rest[0] if rest else (), ends=name in ("s", "w", "n", "e"),
                              wear_paths=[] if prof.get("strip") else wear.get(name, wear.get(_junction(name))),  # 帯の道路は走行跡なし（#802）
                              tall_pad=SLOPE_WALL_PAD if wall_sheet and slope else None, **kw)
+            if prof.get("strip") and len(paths) > 1:
+                drop_strip_arm_walls(obs, name, paths)
             shoot(pos, row0, cn(name), name, paths, slope, obs)
 
         def strip_diag_lines(name, path):

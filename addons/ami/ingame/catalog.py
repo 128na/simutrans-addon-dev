@@ -166,6 +166,9 @@ def road_cells(road):
         for v, base, planter in (("center", "center", names.ROAD_PLANTERS["center"]), ("front", "front", names.ROAD_PLANTERS["front"]),
                                  ("twin", "single", names.ROAD_PLANTER_TWIN), ("back", "back", names.ROAD_PLANTERS["back"])):
             cells.append((f"{road.base(base)}+{v}_planter", line_nut(road.base(base), planter)))
+    if road.key == "road_expressway":  # 見た目だけ 1 車線の道路の壁（#1089）。棚の並びを変えないため末尾に置く
+        for name, (side, _) in names.LANE_WALLS.items():
+            cells.append((name, line_nut(f"{road.way}_lane_{side}", name)))
     return cells
 
 
@@ -243,6 +246,7 @@ REUSE = [
     ("traffic_light", "traffic_light_sample.nut", 212, 300, {}),  # 道路の信号機（#824。ADR 0028）。約 47×30 マス（marking の東、yard の西）
     ("yard", "yard_sample.nut", 314, 300, {}),
     ("platform", "platform_sample.nut", 310, 850, {}),  # プラットホーム（#691）。約 109×23 マス（平地・斜め・坂・列車）。road_pole（y=820〜845）の南、y=920 の帯の北
+    ("tram_platform", "tram_platform_sample.nut", 8, 660, {}),  # 路面電車の低床ホーム（#1092）。約 92×19 マス
     ("depot", "depot.nut", 8, 390, {}),
     ("monorail", "monorail.nut", 110, 390, {}),
     ("suspended", "suspended_sample.nut", 212, 390, {}),
@@ -288,6 +292,7 @@ EXTENT = {
     "tollgate": (73, 40),  # WGEW・WEEW は bx=60 から x=60〜72（tollgate_sample.nut の grp）
     "expwy_main": (85, 86),
     "road_pole": (77, 25),
+    "tram_platform": (92, 19),  # S2 の東西の線路が x=90 まで（tram_platform_sample.nut）。y は -1〜17
     "platform": (109, 23),  # S2I の東西の線路が x=108 まで（platform_sample.nut の S1I・S2I）。y は 0〜22
     "marking6t": (91, 19),  # TD〜TG の 4 列（x を 24 ずつ）
     "maglev": (152, 88),
