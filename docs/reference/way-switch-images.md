@@ -48,7 +48,7 @@ T字・十字の way に、通常の絵のほかに「分岐の向きを示す�
 自動選択の版:
 
 - `128na/simutrans` の `OTRP-KUTAv6`（`bbfbfad17`、2026-12-04 に読んだ）の `weg_t::calc_image` は、斜め・近い斜めでなく、switch 画像を持つ way なら、waytype を問わず `select_switch_image` を呼ぶ（`COLOUR_DEPTH` が 0 でないビルドだけ）。T字は、枝の隣がカーブのとき（と、向かい合う T字の渡り線の形のとき）に分岐の絵になる。
-- v63 以前は waytype で呼び分けていた（[記録](../records/2026-12-22_otrp-v63-road-switch-rules.md)）。
+- v63 以前は waytype で呼び分け、`track_wt` と `road_wt` のほかは選ばなかった（[記録](../records/2026-12-22_otrp-v63-road-switch-rules.md)）。
 - モノレール: `sim-WinGDI64-OTRPv64.exe`（`flat_512_left_v64.sve`）で `monorail_track` の T字を敷くと、読んだ T字のタイルはどれも分岐の絵 1・2 になった（`get_image_id()`。2026-12-04、AMI の跨座式、#535）。この exe がどのコミットから作られたかは確かめていない。
 
 ダイアログの名前と絵の対応。名前の向きは、タイルの中に描かれるカーブが主線のどちらの端につながるか（枝が主線のどちら寄りに出るか）。
@@ -86,7 +86,7 @@ T字のカーブの向きは、blender-poc の見本（`ingame/switch_auto.nut`�
 - 線路の十字の 1・2 は自動では選ばれない（`select_switch_image` は T字 4 種だけを見る）。タイルの詳細で固定したときだけ出る
 - 変えるのは走行面（まくらぎ・レール）と道床だけにし、側壁・基盤は通常の T字・十字と同じにする。道床は走行面と同じ経路（直線 + 斜め）の肩の幅だけに敷き、線路の無い向きの面と、経路どうしの間のすき間は埋めない（AMI #676、2026-12-15、ユーザーの決定「この方向で進める」。pak128 標準の分岐の絵は T字・十字の全面に道床が残る手本なので、AMI 独自の変更）。高架（`elev_body` のある物のうち、道床の層がある物）の分岐の絵 1・2 と ex 画像だけは、道床を消した所に出る基盤の上面が道床より明るく浮くので、その所に道床と同じ色の薄い平らな板（`sheetlib` の `FLAT_FILL_H`）を敷く（ユーザーの決定「床も合わせる」→ 案 B の見本を承認、2026-12-15。#676）。
   片側のカーブだけで全部を組むと、カーブの内側に丸い壁が立ち、隣のタイルとつながらない（blender-poc の側壁の版で確認、2026-11-14）
-- 道路の自動選択は、OTRP v64 以降は線路と同じ決まり（teamhimeh/simutrans#816）。v63 以前の道路の決まり（`select_switch_road_image`）は[記録](../records/2026-12-22_otrp-v63-road-switch-rules.md)。十字は標準の十字の絵（多車線の十字もふさがらない）、T字は枝の隣がカーブのときに分岐 1・2。固定の道具では、T字に 1・2、十字に `nsew1`・`nsew2` を選べる。AMI の道路で確かめた（左側通行の `flat_512_left_v64.sve`、`sim-WinGDI64-OTRPv64.exe`、`ingame/road_sample.nut` の区画 H・I・L・M、2026-11-23、#46。右側通行は未確認）
+- 道路の自動選択は、OTRP v64 以降は線路と同じ決まり（teamhimeh/simutrans#816）。十字は標準の十字の絵（多車線の十字もふさがらない）、T字は枝の隣がカーブのときに分岐 1・2。固定の道具では、T字に 1・2、十字に `nsew1`・`nsew2` を選べる。AMI の道路で確かめた（左側通行の `flat_512_left_v64.sve`、`sim-WinGDI64-OTRPv64.exe`、`ingame/road_sample.nut` の区画 H・I・L・M、2026-11-23、#46。右側通行は未確認）。v63 以前の道路の決まり（`select_switch_road_image`）は[記録](../records/2026-12-22_otrp-v63-road-switch-rules.md)。
   - dat に switch の絵が無い道路: way の画像の並びは 16 枚になり（`makeobj dump`）、`has_switch_image` が偽になって、本体は分岐の絵を選ばず、固定の道具で 1・2 を選んでも通常の絵のまま（`way_x.get_image_id()` が同じ）。十字はどれも通常の十字、T字は通常の T字になる（AMI の道路で確かめた。`road_junction_sample.nut` の 4×2〜6×6 と、4 車線に 2 車線が T字でつながる `T4x2`・`T4x4`、`road_sample.nut` の区画 I・L。`OTRPv64_3.exe`、2026-11-20）。どの道路を分岐の絵なしにしたかは、各アドオンの README に書く
   - 道路の T字を固定するときの選択肢の名前（`feature/switch-image-override` の `gui/ground_info.cc` の `switch_choice_label`）は、選択 1（dat の「2」）が sew は東、nse は南、new は西、nsw は北で、選択 2（「1」）はその反対。線路の絵は名前の側の本線の端と枝をつなぐカーブ（9.2 の表）。名前の向きへ走ってきた車が枝へ曲がる跡として道路の絵を描くと、カーブは枝と名前の反対側の端をつなぎ、線路と向きが逆になる（AMI の道路の轍で描いて、ゲームで固定して確かめた。2026-11-19）。**この向きは 2026-11-23 に改めた**: OTRP v64 の自動選択（枝の隣がカーブの T字）で出る「1」の轍が、枝から入った車が来た向きへ折り返す 180 度ターンの向きになり、ユーザーが指摘した。道路の轍も線路と同じく、名前の側の本線の端と枝をつなぐ向きに描き直した（#46、[記録](../records/2026-11-23_ami-road-switch-ruts-direction.md)）
   - 道路の十字を固定するときの選択肢（`feature/switch-image-override` の `gui/ground_info.cc`）は、値 1「十字（左右が直進）」が `image[nsew2]`、値 2「十字（上下が直進）」が `image[nsew1]`。言葉は線路の絵（タイルの角を結ぶ直線。9.2 の表）に合わせたもので、道路の南北・東西の軸（画面ではどちらも斜め）とは対応しない

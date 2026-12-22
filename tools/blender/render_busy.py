@@ -4,7 +4,7 @@
 プロセスが終わると OS が外すので、落ちた回・強制終了した回の印は残らない（ファイルは残るが、次の回はそのまま取れる）。
 work/ の下なので、別の作業ツリーどうしは止めない。大きさ（128・256）と出力先（output_name）が違えば止めない。
 試し描き（SHEET_LAYOUT・SHEET_ONLY）は通常の回と同じ出力先とみなす。シートの置き場は別でも、セルごとの途中の絵
-（work/<シート>_<セル>.png）が同じで、並べると互いの絵を取り込むため（docs/reference/way-addon.md）。
+（work/<シート>_<セル>.png）が同じで、並べると互いの絵を取り込むため（docs/reference/render-tools-quirks.md）。
 """
 import os
 import re

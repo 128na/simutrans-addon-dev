@@ -923,7 +923,7 @@ pak に入れるときの `makeobj` の引数は、上の「ビルド」の行�
   - 自動選択（`ingame/switch_auto.nut`）: 本線の途中から枝を出して隣で曲げる 8 通りで、分岐のカーブが隣のカーブへなめらかにつながった（`docs/trial_switch_auto.png`。4 通りを並べた）
   - 固定: 輪に十字を入れた T字 4 つと十字を選択 1・2 に固定し、絵が変わることを見た（`docs/trial_switch_pinned.png`。左が 1、右が 2）。
     今は `ingame/switch_all.nut` が線路の 11 アドオンを全部敷く（高架も固定できる）
-  - 確かめたビルドは、固定の道具が入った OTRP の本体（`../simutrans/build/default/sim.exe`。起動の注意はリファレンスの 8 章）
+  - 確かめたビルドは、固定の道具が入った OTRP の本体（`../simutrans/build/default/sim.exe`。起動の注意は `docs/reference/render-tools-quirks.md` の 8 章）
 - 十字の 1・2 がどちらの直進に当たるかは、ゲームのダイアログで確かめてリファレンス 9.2 に書いた
 - 残り: 列車の予約で絵が切り替わる所は見ていない。ex 画像（Y字分岐・三方分岐・渡り線）は今の makeobj では書けない（下の試作）
 
