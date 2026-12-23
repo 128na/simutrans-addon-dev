@@ -67,7 +67,7 @@ foreach (row, plan in ROWS) foreach (col, shape in plan[3]) {
       depot.append_vehicle(pl, convoy_x(0), cars[(used++ * 7 + 3) % cars.len()]);
       local l = depot.get_convoy_list(), cnv = l[l.len() - 1];
       cnv.change_schedule(pl, schedule_x(wt_road, [schedule_entry_x(c(b.p(b.out, d)), 0, 0), schedule_entry_x(c(a.p(a.out, d)), 0, 0)]));
-      if (!depot.start_convoy(pl, cnv)) report += "start=[failed]\n";
+      if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) report += "start=[failed]\n";
       ids += cnv.id + ",";
     }
   }
