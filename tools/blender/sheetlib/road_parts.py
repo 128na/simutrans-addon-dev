@@ -133,10 +133,11 @@ def _wear_material(tag, lo, hi, t, spec=None):
 class WearPath(list):
     """走行跡だけに使う経路。fade=True は行き止まりへ向かう経路で、始点（閉じた側）から濃い帯ほど手前で止める。"""
 
-    def __init__(self, points, fade=False, diag=False, sides=(1, -1)):
+    def __init__(self, points, fade=False, diag=False, sides=(1, -1), fill=0.0):
         super().__init__(points)
         self.fade = fade
         self.sides = sides  # 帯を描く側（1 は経路の右、-1 は左）
+        self.fill = fill  # 0 でなければ、帯の代わりに、タイルの中心の四角（半幅 fill）を塗る（十字の中。wear_band_parts）
         self.diag = diag  # 真なら斜めの直線の経路（斜めのセルと同じ幅の倍率で作る。build_road が分ける）
 
 
@@ -360,12 +361,19 @@ def shoulder_parts(group="shoulder"):
                  carve=lambda t, k: t.hw * (EDGE_LINE + LINE_W / 2) / ROAD_HW),)
 
 
-def wear_band_parts(spans, fade=0.7, turns_only=False):
+def wear_band_parts(spans, turns_only=False):
     """走行跡を、濃さの段の無い帯だけにする部品（既定の油の帯と WEAR_LAYERS の 3 段の代わり）。spans は中央線からの (内の縁, 外の縁) の並びで、
-    左右に描く。描き分けの "parts" に足すと、build_road が ROAD_PARTS の同じ名前の部品と置き換える。fade は行き止まりで手前に止める距離。
-    turns_only は、分岐の絵の枝の経路（WearPath.sides が片側だけ）にだけ描く"""
-    strips = _lane_strips(spans, fade=fade)
-    band = (lambda path, k: strips(path, k) if len(getattr(path, "sides", (1, -1))) == 1 else None) if turns_only else strips
+    左右に描く。描き分けの "parts" に足すと、build_road が ROAD_PARTS の同じ名前の部品と置き換える。経路が WearPath.fill なら、帯と同じ高さ・
+    同じ材質で十字の中を塗る（四角の角は路肩の帯の下に隠れる）。turns_only は、分岐の絵の枝の経路（WearPath.sides が片側だけ）にだけ描く
+    （直線に帯が無い道路は、十字の中も塗らない）"""
+    strips = _lane_strips(spans)
+
+    def band(path, k):
+        if turns_only and len(getattr(path, "sides", (1, -1))) == 2:
+            return None
+        fill = getattr(path, "fill", 0.0)
+        return box(0, 0, 0.002, 2 * fill, 2 * fill, 0.004) if fill else strips(path, k)
+
     return tuple(Part(n, "bed", "lane", _M_ROAD_ASPHALT, band if n == "wear0" else (lambda path, k: None), "weathering")
                  for n in ("oil", *(f"wear{i}" for i in range(len(WEAR_LAYERS)))))
 

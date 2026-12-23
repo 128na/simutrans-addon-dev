@@ -937,7 +937,8 @@ def _road_sheet(style="street"):
                 branch = arcs[corner_name]
             wear[sname] = [sn if sname[:2] == "ns" else we, branch]
     wear.update(ex_wear)
-    # 走行跡を帯だけで描く道路（road_parts の wear_band_parts）: 帯は十字の中に描かず、腕の口で止める。T字の通常の絵は通り抜ける道と枝の口、
+    # 走行跡を帯だけで描く道路（road_parts の wear_band_parts）: 帯は腕の口で止め、十字の中は
+    # 帯と同じ色で塗る（塗らないと、車線の暗い地だけが残り、暗い塊に見えた）。行き止まりは閉じた側の辺まで通す。T字の通常の絵は通り抜ける道と枝の口、
     # 分岐の絵（1・2・Y字）は枝の経路に、角の内の側の帯だけ（反対の側の帯は通り抜ける道の帯と交わって網目になる。1 と 2 の違いは曲がる向き）。路肩の雪の抜き方は wear のままなので、帯の経路を分けて持つ
     bands, open_paths = {}, {}
     if any(p.group == "weathering" for p in prof.get("parts", ())):
@@ -952,7 +953,9 @@ def _road_sheet(style="street"):
         for name, *_ in jobs.values():
             base = _junction(name.rpartition("_")[2])
             if base in ("nsew", "single"):
-                bands[name] = [stub(a) for a in "nsew"]
+                bands[name] = [stub(a) for a in "nsew"] + [WearPath(sn, fill=WEAR_BAND_STOP)]
+            elif name in ("s", "w", "n", "e"):
+                bands[name] = [sn if name in "ns" else we]
             elif base in branch_of:
                 if name == base:
                     bands[name] = [sn if "ns" in base else we, stub(branch_of[base])]

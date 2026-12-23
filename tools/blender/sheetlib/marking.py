@@ -286,6 +286,7 @@ class _Plan:
         self.paves = []
         self.snows = []
         self.shoulders = []   # 外の路側線の外の雪の肩。(u, v) の 4 点で、先の 2 点が内の辺（ぼかしは内の辺だけを内へ広げる。#705）
+        self.summer_paves = []  # 夏の絵だけの路面（交差点の角の、路側線の円弧の内。_center。#1217）
         self.bands = []       # 路面で覆った所に描き直す路肩の帯（路側線の外。#1217）。材質は marking_sheet の shoulder
         self.accents = []
         self.wears = []
@@ -449,7 +450,7 @@ class _Plan:
             paves = self.paves
             if bleed > 0 and a is not None:  # 直線の向き a のセルだけ（曲がり・斜めの全面の四角は、写した所で bleed 分広げてある。_bend_jobs）
                 paves = [_bleed(pts, voff, bleed) for pts in paves] + _corner_patches(paves, voff, bleed)
-            layers.append(("marking_pave", paves, pave_mat, MARKING_PAVE_Z))
+            layers.append(("marking_pave", paves + (self.summer_paves if snow_mat is None else []), pave_mat, MARKING_PAVE_Z))
             if self.bands and "shoulder" in _style:
                 layers.append(("marking_pave_shoulder", self.bands, _style["shoulder"], MARKING_ACCENT_Z))
         for i, (z, dm) in enumerate(deck or ()):
@@ -980,6 +981,18 @@ def _center(plan, arms_pairs, closed=(), wide=()):
         _corner(plan, _DIRS[a], _DIRS[b])
     _center_pave(plan, arms_pairs, closed)
     _wide_pave(plan, arms_pairs, closed, wide)
+    # _wide_pave が覆わない角（下の道路の雪のまだらを残す所）も、夏の絵だけは覆う。下の一般道路の十字の中は車線より明るいので、三角に見えた（#1217）
+    plan.summer_paves += [pts for a, b in arms_pairs if not (a in wide and b in wide) for pts in _corner_polys(a, b)]
+
+
+def _corner_polys(a, b):
+    """中心のタイルの角（腕 a・b の間）の、MARKING_PAVE_IN より外の四角のうち、路側線と角の円弧の内（車道の側）の多角形"""
+    A, B = _DIRS[a], _DIRS[b]
+    xy = lambda d, l: (A[0] * d + B[0] * l, A[1] * d + B[1] * l)   # d: 腕 a の向き、l: 腕 b の向き
+    P, W, h, r, n = MARKING_PAVE_IN, MARKING_W2_PAVE, MARKING_HALF, EDGE_CORNER_R, 12
+    arc = [(W + r - r * math.sin(t), W + r - r * math.cos(t)) for t in (math.pi / 2 * i / n for i in range(n + 1))]
+    return [[xy(P, P), xy(h, P), xy(h, W), xy(P, W)], [xy(P, P), xy(W, P), xy(W, h), xy(P, h)],
+            *([xy(W, W), xy(*p), xy(*q)] for p, q in zip(arc, arc[1:]))]
 
 
 def _wide_pave(plan, corners, closed, wide):
@@ -995,12 +1008,8 @@ def _wide_pave(plan, corners, closed, wide):
         xy = lambda d, l: (A[0] * d + B[0] * l, A[1] * d + B[1] * l)   # d: 腕 a の向き、l: 腕 b の向き
         wa, wb = a in wide, b in wide
         if wa and wb:
-            plan.pave_poly([xy(P, P), xy(h, P), xy(h, W), xy(P, W)])
-            plan.pave_poly([xy(P, P), xy(W, P), xy(W, h), xy(P, h)])
-            c, n = W + r, 12
-            arc = [(c - r * math.sin(t), c - r * math.cos(t)) for t in (math.pi / 2 * i / n for i in range(n + 1))]
-            for p, q in zip(arc, arc[1:]):
-                plan.pave_poly([xy(W, W), xy(*p), xy(*q)])
+            for pts in _corner_polys(a, b):
+                plan.pave_poly(pts)
         elif wa or wb:
             sw = (lambda d, l: xy(d, l)) if wa else (lambda d, l: xy(l, d))
             plan.pave_poly([sw(P, P), sw(h, P), sw(h, W), sw(W + r, W)])
