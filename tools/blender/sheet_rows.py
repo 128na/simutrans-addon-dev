@@ -25,6 +25,13 @@ def way_snow_rows(has_front):
     return WAY_FRONT_SNOW_ROWS if has_front else WAY_SNOW_ROWS
 
 
+# ---------------------------------------------------------------- トンネルの坑口
+# 広い坑口（#1102）: 添字 → 隣に坑口のある側（口から見て、高い側の向きを時計回りに 90 度回した側が +1）。並びは本体の
+# descriptor/writer/tunnel_writer.cc の "", l, r, m と同じ。どれが選ばれるかは obj/tunnel.cc の tunnel_t::calc_image（docs/reference/way-addon.md）
+TUNNEL_BROAD = {"": (), "l": (1,), "r": (-1,), "m": (1, -1)}
+# 添字 → 坑口のシートの先頭の行（TUNNEL_BROAD の順に 4 行ずつ: 夏の奥・手前、雪の奥・手前）
+TUNNEL_BROAD_ROWS = {bt: 4 * i for i, bt in enumerate(TUNNEL_BROAD)}
+
 # ---------------------------------------------------------------- way-object（壁・橋脚・柵）
 WALL_FRONT_ROW = 4         # 壁のシートの、奥の絵から手前の絵までの行のずらし（電化の way-object も同じ並び）
 FENCE_FRONT_ROW = 4        # 歩道の柵のシートの手前の絵の行（壁と同じ並び）

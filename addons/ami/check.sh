@@ -230,9 +230,11 @@ if [ -z "${MAKEOBJ_FROM_PATH:-}" ] && [ -z "${SKIP_BUILD:-}" ]; then
   export PATH="$spec_dir:$PATH"
 fi
 
-# dat_linter は CI で約 50 秒かかるので、128 と 256 を裏で流し、出力はファイルに溜めて組みの後にまとめて出す（#961）。
-# 前の方で始めるのは、後の Python の検査（1 本ずつで約 100 秒）と組みの両方に重ねるため
-lint128() { cd "$AMI/src" && dat_linter lint --tile-size 256 .; }
+# dat_linter は 1 本ずつ見るので遅い（並べる前は 128 が CI で約 140 秒、手元で約 90 秒。並べた後の手元は約 45〜65 秒。2026-12-23、#1158）。128 と 256 を裏で流し、出力はファイルに
+# 溜めて組みの後にまとめて出す（#961）。前の方で始めるのは、後の Python の検査と組みの両方に重ねるため。
+# 128 は dat を 1 本ずつ別のプロセスに渡して並べる。dat_linter は 1 本の dat（とその絵）だけを見るので、何を落とすかは変わらない
+# （v0.3.1 の commands/lint.rs で確かめた。版を上げるときは見直す）。違うのは、まとめの行「Total: …」が出ないことと、複数の dat の指摘の順
+lint128() { cd "$AMI/src" && { printf '%s\0' *.dat | xargs -0 -n 1 -P "$PAR_CAP" dat_linter lint --tile-size 256 || return 1; }; }
 timed() {  # <関数> を流して、終わりに所要を出す。終了コードは関数の物。|| の中で呼ぶので set -e が効かない。関数は par と同じく && でつなぐ
   local t0 rc=0
   t0="$(now_us)"

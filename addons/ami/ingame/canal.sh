@@ -25,7 +25,6 @@ PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 SPOTS=${SPOTS:-"ground 7 5
 diag 20 5
 slope 6 15
-close 21 16
 depot 2 3"}
 
 
