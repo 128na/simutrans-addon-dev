@@ -297,6 +297,8 @@ def main(argv=None):
         ap.error("--version と --paks が要る")
     if a.prev and a.verify is None:
         ap.error("--prev は --verify と一緒に使う")
+    if a.extract and a.verify is not None:
+        ap.error("--extract と --verify は一緒に使えない")
 
     scaled = sheet_settings.SCALE != 1  # pak128 以外の大きさ: pak だけの zip（#266）
     if not scaled:

@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import unittest
+import warnings
 import zipfile
 from unittest import mock
 
@@ -53,6 +54,39 @@ class VerifyZip(unittest.TestCase):
             self.run_main(OLD_ARGS + ["--verify", bad])
         for w in words:
             self.assertIn(w, str(cm.exception.code))
+
+    def test_main_zip_contents(self):
+        """本体の zip の中身（pak・文書・訳・サムネイル・guide/・スクリプトツール）を落とすと分かる"""
+        paks = ["ami_rail", "ami_road"]
+        for p in paks:
+            with open(os.path.join(self.tmp, p + ".pak"), "wb") as f:
+                f.write(p.encode())
+        args = ["--version", "t", "--paks", *paks, "--omit", *[k for k in release.MAIN_KINDS if k not in paks]]
+        with mock.patch.object(release, "script_tools", return_value=[("pak128/tool/x/tool.nut", b"nut")]):
+            self.run_main(args)
+            self.assertIn("照合 ok", self.run_main(args + ["--verify"]))
+        with zipfile.ZipFile(os.path.join(self.tmp, "ami-t.zip")) as z:
+            names = z.namelist()
+            expected = ["pak128/ami_rail.pak", "pak128/ami_road.pak", "ami_readme.txt", "ami_license.txt", "ami_lineup.txt"]
+            expected += ["pak128/text/" + t for t in sorted(os.listdir(release.TEXTS))]
+            expected += ["thumbnail.png"] + ["guide/" + os.path.basename(g) for g in release.guide_files()]
+            self.assertEqual(names, expected + ["pak128/tool/x/tool.nut"])
+            for p in paks:
+                self.assertEqual(z.read(f"pak128/{p}.pak"), p.encode())
+            for name in ("ami_readme.txt", "ami_license.txt", "ami_lineup.txt"):
+                data = z.read(name)
+                self.assertTrue(data.startswith(b"\xef\xbb\xbf"), name)
+                self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), name)
+
+    def test_duplicate_name(self):
+        bad = os.path.join(self.tmp, "dup.zip")
+        with zipfile.ZipFile(bad, "w") as z, warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            z.writestr("a", b"1")
+            z.writestr("a", b"2")
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main(OLD_ARGS + ["--verify", bad])
+        self.assertIn("同じ名前", str(cm.exception.code))
 
     def test_built_zip_passes(self):
         self.assertIn("照合 ok", self.run_main(OLD_ARGS + ["--verify"]))
