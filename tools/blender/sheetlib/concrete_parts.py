@@ -367,7 +367,8 @@ def dress_portal(look, d, seen, snow, bore_w, bore_h, height, opened=()):
 
 
 # ---------------------------------------------------------------- 橋脚
-PIER_CORE = 0.74  # 柱の幅（頭の幅に対する割合）
+PIER_CORE = 0.74  # 柱の幅（頭の幅に対する割合。頭の広い橋脚は PIER_OVERHANG で決まり、これより広い）
+PIER_OVERHANG = 0.5  # 頭が柱から片側へ張り出す長さの上限（画面で横 3px）
 
 
 def pier_mesh(c, d, along, across, z0, z1, edge=None, foot=True, core=PIER_CORE):
@@ -402,12 +403,14 @@ def pier_mesh(c, d, along, across, z0, z1, edge=None, foot=True, core=PIER_CORE)
 def pier_body(name, hidden, ground=True):
     """橋脚の形と材質を pier_sheet の引数 body に渡す形にする。name は材質の名前の頭、hidden は上端が桁に隠れる長さ（PIER_TOP_OVERLAP）。
     ground が偽なら、基礎と地際の汚れを付けない（下の段の橋脚の上に立つ、高架属性の橋脚）。
+    頭の張り出しは片側 PIER_OVERHANG まで。幅の広い道路の橋脚は、頭の幅を変えずに柱を広げる（割合のままだと 8px 張り出し、
+    下の段の床が無い 2 層で、下の橋脚の頭が宙に突き出す）。
     斜めの柱は、頭も基礎も柱と同じ幅にする（横へ張り出すと、2 層の曲がりで下の段の頭の端だけが手前の柱の脇に浮いて見える）。
     色の帯の高さは、柱ごとの上端 z1 から決める（端の脚と中央の柱で上端の高さが違うので、材質も高さごとに分ける）"""
     def body(c, d, along, across, z0, z1, edge=None):
         mat = surface(f"{name}_{round(z1 * 1000)}", pier_color(z1 - hidden, ground=ground))
         diagonal = min(abs(d.x), abs(d.y)) > 0.1 * max(abs(d.x), abs(d.y))
-        size = (across * PIER_CORE, 1.0) if diagonal else (across, PIER_CORE)
+        size = (across * PIER_CORE, 1.0) if diagonal else (across, max(PIER_CORE, 1 - 2 * PIER_OVERHANG / across))
         shape = pier_mesh(c, d, along, size[0], z0, z1, edge, ground, core=size[1])
         return (*shape, make_material(mat, "pier"))  # レイアウト検証用モードは単色
     return body
