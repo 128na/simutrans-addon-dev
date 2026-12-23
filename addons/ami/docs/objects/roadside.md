@@ -75,7 +75,7 @@
 
 盛土の way と同じ楔を、地面に建てる建物にした物。手本は iss の `../refs/iss/src/util/embankment/building*.dat`。決めた理由は [ADR 0018](../../../../docs/adr/0018-ami-scenic-aids.md)。
 
-- 物: 4 向きの 14 物（v1.6 と同じ名前・向き・絵。`climates=hidden` で一覧に出さず、保存データを読むために pak に残す）と、一覧に出す 8 向きの 7 物（`ami_embankment_building_slope`・`_angle`・`_ramp1_fill`・`_ramp1_cut`・`_ramp_fill`・`_ramp_edge`・`_ramp_cut`。14 物のシートを指し、向き 0〜3 に 1 種類、4〜7 にもう 1 種類。#1174。[ADR 0034](../../../../docs/adr/0034-ami-embankment-building-8-layouts.md)）。どれも `type=cur`・1x1 か 1x2・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`・費用 1000・登場 1900。`ami_scenery.pak`
+- 物: 4 向きの 14 物（v1.6 と同じ名前・向き。絵は上の平らな部分だけ #1172 で変えた。`climates=hidden` で一覧に出さず、保存データを読むために pak に残す）と、一覧に出す 8 向きの 7 物（`ami_embankment_building_slope`・`_angle`・`_ramp1_fill`・`_ramp1_cut`・`_ramp_fill`・`_ramp_edge`・`_ramp_cut`。14 物のシートを指し、向き 0〜3 に 1 種類、4〜7 にもう 1 種類。#1174。[ADR 0034](../../../../docs/adr/0034-ami-embankment-building-8-layouts.md)）。どれも `type=cur`・1x1 か 1x2・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`・費用 1000・登場 1900。`ami_scenery.pak`
 - 坂の脇と角の部品（#1139。2026-12-23、ユーザーが 12 物を選んだ）: 大きさと向きの数のほかの dat の値は上と同じ。費用は 1 マスあたりで、本体が広さを掛ける（`simtool.cc` の `tool_build_house_t`）ので、1x2 は 2 マスぶん。置くマスの地面は、どれも平らで坂の下の高さ
 
   | 名前（`ami_embankment_building_` の後） | 大きさ | 使う所 |
@@ -97,7 +97,7 @@
 - 建て方: 地図の編集ツール（公共事業者のプレイヤーだけに出る）の「ランドマーク建設ツール」の名所の一覧で選び、向きを回して建てる（本体の `gui/curiosity_edit.cc` は名所をアイコンの有無によらず並べる。2026-12-23 に OTRP v64 で、スクリプトから窓を開き、一覧の選択・「向き」・地図のクリックで 1x2 が選んだ向きに建つことを見た。公共事業者のツールバーからは開いていない。「向き」の初めの値は「ランダム」。普通の会社のツールバーには、pakset の `menuconf.tab` に `general_tool[16]` の行を足せば出せる作りだが、アドオンの pak だけでは足せない〔`simmenu.cc`・`simtool.cc` の読み〕）。直線（向き 0〜3）を 4 辺に、外の角（0〜3）を 4 隅に置くと、中心が空いた盛土の輪になる。見本は `ingame/scenic_sample.nut` の区画 MB
 - 坂の脇の絵の作り（#1139）: `embankment_building.py` の `_PLANES` の平面を高さ 0〜上端で切った形。外への傾きは 1 タイルで 2 段（直線・角と同じ）なので、隣に並べると面と法枠の線が続く。シートは 1x1 が 4 列、1x2 が 8 列（列 = layout × 2 + 上のマス 0・下のマス 1。`sheet_rows.py` の `embankment_building_cells`）
 - 上の平らな部分（#1172。2026-12-23、ユーザー「アスファルトの歩道の見た目で」「A: なし」〔草木は足さない〕「v1.6 で置いた盛土にも」）: 上端の高さに面積がある `inner` と `ramp_cut_left`・`_right` は、その平らな面を法枠でなく歩道の `ami_sidewalk_asphalt` と同じ敷石（雪は歩道と同じ雪の材質）にし、法面との境に幅 `CURB_W` の縁石を引く（`embankment_building.py` の `_top`。敷石の材質は `render.py` の `SIDEWALK_PAVINGS["asphalt"]` を渡す）
-  - 隣のマスとの境には縁を引かない。比べた案（[画像](../1172_embankment_top/edge.png)）のうち、マスの境にも引く案は本物の歩道の隣で線が二重になり、1x2 は途中を線が横切る。縁なしは法面との境がぼやける（作業者の判断。ユーザーの確認待ち）
+  - 隣のマスとの境には縁を引かない。比べた案（[画像](../1172_embankment_top/edge.png)）のうち、マスの境にも引く案は本物の歩道の隣で線が二重になり、1x2 は途中を線が横切る。縁なしは法面との境がぼやける（作業者の判断）
   - 面の高さと輪郭は変えていない。シートは 14 物と 7 物で同じなので、前の版で置いた物の絵も変わる
   - 上端の面がタイルの外への延ばし（lips）にしか無い種類（`low`・`ramp1_cut`・`ramp_edge` など）は、法枠のまま
   - 256 は描いていない。変わったセル（列・行。行 0 が夏、行 1 が雪）: `ami_embankment_building_inner` は列 0〜3 の 2 行、`ami_embankment_building_ramp_cut_left`・`_right` は列 0〜7 の 2 行。ほかのシートは画素が同じ

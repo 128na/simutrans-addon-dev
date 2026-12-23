@@ -127,7 +127,7 @@ def _plane(layout, side, tile, c, gu, gv):
 
 
 def _part(kind, layout, tile, lip):
-    """#1139 の種類の 1 タイルの形（頂点, 面）と、持ち分を手前へ広げる向き（_cell の foot）"""
+    """#1139 の種類の 1 タイルの形（_solid の値）と、上端の段と、持ち分を手前へ広げる向き（_cell の foot）"""
     base, _, side = kind.rpartition("_")
     if side not in ("left", "right"):
         base, side = kind, "right"
@@ -156,7 +156,7 @@ def _top(tops, top, paving, curb):
                 verts += [Vector((p[0], p[1], H * top)) for p in piece]
         if not faces:
             continue
-        # まだらの粒の大きさは物の外形で決まるので、使わない頂点を四隅に足して、歩道の敷石の板（1 タイル）にそろえる
+        # まだらの粒の大きさは物の外形で決まるので、使わない頂点を四隅に足して、歩道の敷石の板とおおよそ同じ 1 タイルの大きさにする
         verts += [Vector((x, y, H * top)) for x in (-half, half) for y in (-half, half)]
         mesh_object(name, verts, faces, make_material(spec, name))
 
