@@ -980,9 +980,7 @@ assert not any("endstop" in R.TRACK_PROFILES[_k]["groups"] for _k in (MAGLEV_TUN
 # 断面は blender-poc の高速道路（ROAD_PROFILES["expressway"]）と同じ: 片側 1 車線、タイル全面が路面、歩道なし、路側の白線は実線
 # （分岐の口は点線）。描くのは sheetlib の road_sheet（expressway=True が歩道なしの作り）。種類ごとに変えるのは中央線・路面の色・アイコン:
 #   center: 中央線。生活道路は無し、一般道路は白の実線、高速道路は白の破線（区切りはタイルの辺。sheetlib の tile_dashes）
-#   skin: 路面の色。生活道路・一般道路は幹線道路と同じ（#665。前は blender-poc の街路の灰色で、pak128 標準の道路とつなぐ色だった）、高速道路は blender-poc の
-#         高速道路の暗く青みのある色を元にする（走行跡と路肩の雪のぼかしも同じ色から作る。sheetlib の asphalt_skin）。
-#         明るさと粒は下の「道路一式の質感」で変えてある
+#   skin・parts: 路面・走行跡・路肩の色と形。下の「道路一式の質感」（#1217）
 # カーブの形は道路の種類で違う（catalog.ROAD_CURVE_SHAPES。#259）。道路の壁（#22）は道路の種類で共通の way-object
 # （docs/objects/road.md の「道路の作り」）。分岐の絵（switch 画像 1・2）の中身は sheetlib の road_sheet の switch_lines。
 # T字の 1・2 は、どちらも枝の無い側を実線でふさいだ T字の形で、違いは轍（走行跡）のカーブの向きだけ（switch_ruts。向きは
@@ -996,29 +994,33 @@ DRIVE_LEFT = True
 # 道路一式の質感（精細化のラウンド 1〜3 を本番に入れたもの。#56。値の決め方は docs/records/2026-11-20_ami-road-refine-round1.md〜round3.md、
 # 入れ方は 2026-11-20_ami-road-refine-production.md）。どれも AMI の道路一式（道路とその版・道路の壁・道路用の橋脚・歩道）にだけ渡し、
 # sheetlib の既定（blender-poc・在来線・スラブ軌道も使う）は変えない
-#   路面: 照り返しを切り（生活道路・一般道路。高速道路はもともと切ってある）、2 色を明るくして（生活道路・一般道路 2.4 倍、高速道路 1.6 倍）
-#     平均から 1.4 倍離し、色の段を 0.47〜0.53 に狭めて 1 画素の粒にする。走行跡の寄せ具合は半分（高速道路は 4 分の 1。暗い路面では明るく出る。生活道路・一般道路は #665 で幹線と同じ値に替えた。下）
-#   幹線道路（#257）の路面は、街路と高速道路の 2 色の間（元の色を幾何平均。明るさの倍率・寄せ具合も間）にして、並べたときに見分ける
-#   生活道路・一般道路・路面表示（ami_mark_*。高速の分岐・合流を除く）は、幹線道路の路面（TRUNK_ASPHALT・倍率 2.0・寄せ具合 0.35）にそろえた
-#   （#665。2026-12-15、ユーザーの判断 358・425〜427: 景観の路面表示とのつなぎで轍・色味のずれをなくすため。高速道路は見分けるためそのまま、
-#   白線の種類（中央線）はそろえない）。"street" の値（STREET_ASPHALT・倍率 2.4・寄せ具合 0.5）は、pak256 の way.json の asphalt 指定が引くので残す
-TRUNK_ASPHALT = tuple(tuple(math.sqrt(a * b) for a, b in zip(s, e)) for s, e in zip(R.STREET_ASPHALT, R.EXPWY_ASPHALT))
-ROAD_ASPHALT_LIFT = {"street": 2.4, "trunk": 2.0, "expwy": 1.6}
-ROAD_ASPHALT_AWAY = 1.4
-ROAD_ASPHALT_RAMP = (0.47, 0.53)
-ROAD_WEAR_T = {"street": 0.5, "trunk": 0.35, "expwy": 0.25}
+#   路面・走行跡・路肩（#1217）: 粒を出さない中立の灰の無地にし、白線の外の路肩を車線より明るい帯にする。
+#     生活道路・一般道路・幹線道路・路面表示（ami_mark_*。高速の分岐・合流を除く）は同じ色（"trunk"。つなぎ目で色をずらさない。#665）、高速道路は
+#     見分けるために 1 段暗い（"expwy"）
+#     SURF_GRAY: ゲームの画面での明るさ（8 段きざみに落とした値）→ 材質の色。平らな面・坂（1 段・2 段の上り下り）のどれでも、RGB が同じ段に
+#       落ちる値を描いて選んだ（空の光が青いので、材質は青を少し下げる）。路肩を 56 にすると、夜の変換で紫に寄る
+#     WEAR_BANDS: 走行跡。1 車線に、車線の幅の半分ほどの帯を 1 本（中央線からの内の縁・外の縁）。2 本の車輪の跡に分けると、等倍で細い縞の束に見えた。
+#       生活道路は、T字・Y字の分岐の絵の枝の曲がりにだけ描く（無くすと、分岐の絵の 1 と 2 が同じ絵になる）
+SURF_GRAY = {24: (0.0154, 0.0152, 0.0149), 32: (0.0245, 0.0242, 0.0236), 40: (0.0350, 0.0345, 0.0337), 48: (0.0498, 0.0492, 0.0480)}
+ROAD_SURF = {"trunk": dict(lane=32, wear=40, shoulder=48), "expwy": dict(lane=24, wear=32, shoulder=40)}
+WEAR_BANDS = ((0.90, 2.45),)
 
 
-def _road_asphalt_rgb(tag, rgb):
-    """路面の 2 色（元の色を明るくして、平均から離した後）"""
-    lifted = tuple(tuple(x * ROAD_ASPHALT_LIFT[tag] for x in c) for c in rgb)
-    mean = [(a + b) / 2 for a, b in zip(*lifted)]
-    return tuple(tuple(max(0.0, m + ROAD_ASPHALT_AWAY * (x - m)) for x, m in zip(c, mean)) for c in lifted)
+def _road_parts(road):
+    """道路の描き分けに足す部品: 路肩の帯と、走行跡の帯"""
+    return RP.shoulder_parts() + RP.wear_band_parts(WEAR_BANDS, turns_only=road is catalog.ROAD_LOCAL)
 
 
-def _road_asphalt_skin(tag, rgb, spec):
-    lo, hi = _road_asphalt_rgb(tag, rgb)
-    return R.asphalt_skin(f"ami_{tag}", lo, hi, spec=spec, ramp=ROAD_ASPHALT_RAMP, wear_t=ROAD_WEAR_T[tag])
+def _surf_mat(tag, key):
+    rgb = SURF_GRAY[ROAD_SURF[tag][key]]
+    return lambda: R.noisy_material(f"ami_surf_{tag}_{key}", rgb, rgb, rough=0.9, spec=0.0)
+
+
+def _road_surf_skin(tag):
+    """路面・走行跡・路肩の材質。路肩の雪のぼかし（slush）は asphalt_skin が車線の色から作る"""
+    rgb = SURF_GRAY[ROAD_SURF[tag]["lane"]]
+    return dict(R.asphalt_skin(f"ami_{tag}", rgb, rgb, spec=0.0),
+                asphalt=_surf_mat(tag, "lane"), wear0=_surf_mat(tag, "wear"), shoulder=_surf_mat(tag, "shoulder"))
 
 
 #   コンクリート（壁・基盤・高架の躯体・橋脚。坑口の躯体も壁と同じ材質）: 元の色を中心に ±12% のまだら（Scale 25）にして、打ち放しの肌を出す。
@@ -1041,19 +1043,20 @@ SIDEWALK_PAVING = lambda: R.brick_material("ami_sidewalk_paving", (0.30, 0.295, 
 _ROAD_LOOK = {"mat_skin": ROAD_MAT_SKIN, "snow_skin": AMI_ROAD_SNOW_SKIN}
 ROAD_SETTINGS = {
     catalog.ROAD_LOCAL.key: dict(_ROAD_LOOK, label="40", style="road", center=None,
-                                 skin=_road_asphalt_skin("trunk", TRUNK_ASPHALT, 0.0)),
+                                 skin=_road_surf_skin("trunk")),
     catalog.ROAD_GENERAL.key: dict(_ROAD_LOOK, label="120", style="road", center="solid",
-                                   skin=_road_asphalt_skin("trunk", TRUNK_ASPHALT, 0.0)),
+                                   skin=_road_surf_skin("trunk")),
     # 幹線道路（#257）: 高速道路と同じ断面・斜めの直線のカーブ（switch_diag）。中央線は破線（直線 4・斜め 3。pak128 標準の高速と同じ割り方。高速道路は dash_wide でもっと広い）、路面は街路と高速道路の中間の明るさ
     catalog.ROAD_TRUNK.key: dict(_ROAD_LOOK, label="240", style="expressway", center="dash", switch_diag=True,
-                                 skin=_road_asphalt_skin("trunk", TRUNK_ASPHALT, 0.0)),
+                                 skin=_road_surf_skin("trunk")),
     catalog.ROAD_EXPRESSWAY.key: dict(_ROAD_LOOK, label="360", style="expressway", center="dash_wide", switch_diag=True,
-                                      skin=_road_asphalt_skin("expwy", R.EXPWY_ASPHALT, 0.0)),
+                                      skin=_road_surf_skin("expwy")),
 }
 # curve: カーブの形（catalog.ROAD_CURVE_SHAPES。一般道路は円弧、生活道路は L 字、無いのは斜めの絵。#259）。通常の版だけが持つ。
 # 壁・基盤・高架・橋・トンネルはこの辞書を写して作るので、写した側は curve=None に戻す（カーブのセルを斜めの形で描く版は curve_cells）
 for _r in catalog.ROADS:
-    R.ROAD_PROFILES[_r.key] = dict({"sheet": _r.way, "prefix": _r.way + "_", "groups": ("body", "marking", "weathering"),
+    R.ROAD_PROFILES[_r.key] = dict({"sheet": _r.way, "prefix": _r.way + "_", "groups": ("body", "marking", "weathering", "shoulder"),
+                                    "parts": _road_parts(_r),
                                     "expressway": True, "switches": True, "switch_ruts": True, "ex_switches": True,
                                     "priority_cross": True, "open_cross": True, "corner_arcs": True,
                                     "drive_left": DRIVE_LEFT, "curve": catalog.ROAD_CURVE_SHAPES.get(_r.key)}, **ROAD_SETTINGS[_r.key])
@@ -1289,7 +1292,7 @@ for _r in catalog.ROADS:
 LANE_STRIP = dict(half=R.EDGE_LINE / 2 + (R.TILE / 2 - R.EDGE_LINE), edge=R.EDGE_LINE / 2)
 for _side in ("front", "back"):
     _lane = f"ami_road_expressway_lane_{_side}"
-    R.ROAD_PROFILES[_lane] = dict(R.ROAD_PROFILES[catalog.ROAD_EXPRESSWAY.key], sheet=_lane, prefix=_lane + "_", groups=("body", "marking"),
+    R.ROAD_PROFILES[_lane] = dict(R.ROAD_PROFILES[catalog.ROAD_EXPRESSWAY.key], sheet=_lane, prefix=_lane + "_", groups=("body", "marking", "shoulder"),
                                   strip=dict(LANE_STRIP, side=_side), curve=None, switches=False, ex_switches=False, switch_ruts=False,
                                   priority_cross=False, open_cross=False, corner_arcs=False, switch_diag=False, center=None)
     SHEETS[_lane] = _road_target(_lane)
@@ -1301,22 +1304,19 @@ for _name, (_side, _walls) in catalog.LANE_WALLS.items():
                                   wall_sheet=_name, wall_only=True, wall_label=ROAD_WALL_LABEL)
     SHEETS[_name] = _road_target(_name)
 # 多車線と交差点の路面表示の way（#187。ADR 0012）: 一般道路に重ねて敷く白線と路面の way（sheetlib の marking_sheet）。
-# 路面は一般道路のアスファルトと同じ色の材質（MARKING_PAVING。幹線道路の路面にそろえた一般道路と同じ。走行跡は描かない。#665・判断 427）。
+# 路面は一般道路のアスファルトと同じ材質（MARKING_PAVING。走行跡は描かない。#665・判断 427）。
 # 模様は世界座標で決める（#1168。2026-12-23 ユーザー「A: 粗め」）: 板ごとの座標だと、小さく割った板ほど粒が細かくなり、隣のマスとざらつきが違った。
-# MARKING_GRAIN は 1 単位あたりの Scale（noisy_material の world）。色の舗装（#313）も同じ値（同日「一緒にそろえる」）
+# 今の路面は無地（#1217）で、模様があるのは色の舗装だけ。MARKING_GRAIN は 1 単位あたりの Scale（noisy_material の world）。色の舗装（#313）も同じ値（同日「一緒にそろえる」）
 MARKING_GRAIN = 8.0
-
-
-def _marking_asphalt(tag, rgb):
-    lo, hi = _road_asphalt_rgb(tag, rgb)
-    return lambda: R.noisy_material(f"ami_marking_asphalt_{tag}", lo, hi, scale=MARKING_GRAIN, rough=0.9, spec=0.0,
-                                    ramp=ROAD_ASPHALT_RAMP, world=True)
+GRAIN_RAMP = (0.47, 0.53)  # 1〜2 画素の粒にする色の段（noisy_material の ramp）
 
 
 MARKING_LABEL = "M"  # 描画のアイコンの文字（ゲームのアイコンは icons.py が書き直す）
-MARKING_PAVING = _marking_asphalt("trunk", TRUNK_ASPHALT)
+MARKING_PAVING = _surf_mat("trunk", "lane")
 # 高速道路の分岐・合流（#188）は、高速道路のアスファルト（MARKING_EXPWY_PAVING）
-MARKING_EXPWY_PAVING = _marking_asphalt("expwy", R.EXPWY_ASPHALT)
+MARKING_EXPWY_PAVING = _surf_mat("expwy", "lane")
+# 路面表示が路側線の外まで覆う所（左折バイパスの口・高速道路の分岐と合流）に描き直す路肩の帯（#1217）。下の道路の路肩と同じ色
+MARKING_SHOULDER, MARKING_EXPWY_SHOULDER = _surf_mat("trunk", "shoulder"), _surf_mat("expwy", "shoulder")
 # 路面表示の汚し（#197。ユーザーが「お勧め順で」と決めた、2026-11-23）:
 #   白線の擦れ: 一色の白（0.80）でなく、0.72〜0.88 の 2 色の粗いまだら（Scale 12）。平均は元の 0.80（ノイズの値は 0.5 のあたりに集まるので、
 #     2 色の平均がほぼそのまま出る）。一色の白線の材質（MARKING_LINE）と同じ自己発光 0.35 を付ける（付けないと灰色に沈み、線が薄く見えた）。
@@ -1324,7 +1324,7 @@ MARKING_EXPWY_PAVING = _marking_asphalt("expwy", R.EXPWY_ASPHALT)
 #     下の道路の白線は一色のままなので、差を広げないよう明暗の幅は ±0.08 に抑える
 MARKING_WORN = ((0.72, 0.72, 0.74), (0.88, 0.88, 0.90), 12.0)
 MARKING_LINE_WORN = lambda: R.noisy_material("ami_marking_line_worn", MARKING_WORN[0], MARKING_WORN[1], scale=MARKING_WORN[2], rough=0.6,
-                                             emit=0.35, ramp=ROAD_ASPHALT_RAMP)
+                                             emit=0.35, ramp=GRAIN_RAMP)
 # 路面表示の精細化のラウンド 1（#873。ユーザーの選んだ組「曲がる矢印は直進と長さを揃えて縦長に、他はおすすめで」、2026-12-19。
 # 記録 docs/records/2026-12-19_ami-marking-refine-round1.md）。どれも sheetlib の marking_sheet の口（arrow・thick_line・boundary_w）で渡す:
 #   矢印（観点 1 の bold）: 軸 0.45・矢じり 1.4 × 1.2・曲がる矢じり 1.3 × 0.7。曲がるだけの矢印（左・右）は直進の矢印と同じ長さの縦長（turn_full）
@@ -1337,7 +1337,7 @@ MARKING_CHIP = ((0.30, 0.30, 0.32), 3.0, (0.40, 0.43))
 MARKING_LINE_CHIP = lambda: R.noisy_material("ami_marking_line_chip", MARKING_CHIP[0], MARKING_WORN[1], scale=MARKING_CHIP[1], rough=0.6,
                                              emit=0.35, ramp=MARKING_CHIP[2], world=True)
 MARKING_BOUNDARY_W = 0.45
-#   雪の板の縁のぼかし: 路面（幹線道路のアスファルト。#665 の前は街路）の色から雪（ROAD_SNOW）の色へ、6 段で寄せる。下の道路の路肩の雪のまだら（SNOW_LAYERS）と同じ作り。
+#   雪の板の縁のぼかし: 路面（車線）の色から雪（ROAD_SNOW）の色へ、6 段で寄せる。下の道路の路肩の雪のまだら（SNOW_LAYERS）と同じ作り。
 #     6 段の色（外 = 暗い → 内 = 明るい）。帯の雪の板と路肩の雪の段は、位置を SNOW_LAYERS に合わせ、色は 0・2・3 番目を使う（#732。sheetlib/marking.py の emit）。
 #     ラウンドアバウトの縁は、幅を別に決めて 6 段を使う（MARKING_RA_SNOW）
 MARKING_SLUSH_T = ((0.80, 0.20), (0.67, 0.32), (0.53, 0.44), (0.40, 0.58), (0.27, 0.72), (0.13, 0.86))  # (幅, 路面から雪へ寄せる具合。幅は今は読まない。#732)。4 段から 6 段へ（精細化のラウンド 2 の 2slush6）
@@ -1345,22 +1345,23 @@ MARKING_SLUSH_T = ((0.80, 0.20), (0.67, 0.32), (0.53, 0.44), (0.40, 0.58), (0.27
 
 def _marking_slush(t):
     mix = lambda a, b: tuple(x + (y - x) * t for x, y in zip(a, b))
-    asphalt = tuple(tuple(x * ROAD_ASPHALT_LIFT["trunk"] for x in c) for c in TRUNK_ASPHALT)
+    asphalt = (SURF_GRAY[ROAD_SURF["trunk"]["lane"]],) * 2
     snow = tuple(tuple(x * (1 + sg * ROAD_SNOW_AMP) for x in ROAD_SNOW_RGB) for sg in (-1, 1))
     return lambda: R.noisy_material(f"ami_marking_slush_{round(t * 100)}", mix(asphalt[0], snow[0]), mix(asphalt[1], snow[1]),
                                     scale=45.0, rough=0.9, emit=0.15 * t)
 
 
 MARKING_SLUSH = tuple((_d, _marking_slush(_t)) for _d, _t in MARKING_SLUSH_T)
-# 路面の色と黄色の中央線（#313）: 色の舗装は、色の 2 色のまだら（MARKING_GRAIN の世界座標。アスファルトと同じ粒の段 ROAD_ASPHALT_RAMP）を路面に渡す（MARKING_COLORS）。
+# 路面の色と黄色の中央線（#313）: 色の舗装は、色の 2 色のまだら（MARKING_GRAIN の世界座標。アスファルトと同じ粒の段 GRAIN_RAMP）を路面に渡す（MARKING_COLORS）。
 #   赤の縞は、路面は敷かず、縞を赤の舗装と同じ材質で描く（accent）。黄色の中央線は、白線の擦れ（MARKING_WORN）と同じ作りの黄の線（MARKING_YELLOW）。
 #   色は、アスファルトに近い暗さで色みだけを付けたカラー舗装の色（#313）に、MARKING_COLOR_LIFT を掛けたもの（#331。精細化のラウンド 1 の 1lift。
 #   iss の色の舗装と並べると沈んで見えたので明るくした）。
-#   色の舗装（赤・青・緑）の帯には、走行跡（#331。ラウンド 1 の 1wp）を重ねる: 帯の色を、下の道路の走行跡の灰色（走行跡の色 × 幹線道路の持ち上げ。
-#   #665 の前は街路の持ち上げ）へ MARKING_COLOR_FADE だけ寄せた粗いまだら（舗装の 25/60 の細かさの世界座標、段 0.40〜0.60。褪せた所がほつれて見える）。
+#   色の舗装（赤・青・緑）の帯には、走行跡（#331。ラウンド 1 の 1wp）を重ねる: 帯の色を、灰色（sheetlib の走行跡の色 × MARKING_FADED_LIFT）
+#   へ MARKING_COLOR_FADE だけ寄せた粗いまだら（舗装の 25/60 の細かさの世界座標、段 0.40〜0.60。褪せた所がほつれて見える）。
 #   形と位置は sheetlib の marking.py の MARKING_COLOR_WEAR。記録は docs/records/2026-11-26_ami-wave5-refine-round1.md
 MARKING_COLOR_LIFT = 1.6
 MARKING_COLOR_FADE = 0.5
+MARKING_FADED_LIFT = 2.0  # 褪せた帯の灰（sheetlib の走行跡の色）の明るさの倍率
 MARKING_COLORS = {c: tuple(tuple(min(1.0, x * MARKING_COLOR_LIFT) for x in rgb) for rgb in v) for c, v in {
     "red": ((0.20, 0.035, 0.025), (0.28, 0.05, 0.035)),
     "blue": ((0.03, 0.07, 0.20), (0.045, 0.10, 0.27)),
@@ -1370,13 +1371,12 @@ MARKING_YELLOW = ((0.74, 0.40, 0.02), (0.88, 0.50, 0.04), 12.0)
 
 def _marking_color(color):
     lo, hi = MARKING_COLORS[color]
-    return lambda: R.noisy_material(f"ami_marking_paving_{color}", lo, hi, scale=MARKING_GRAIN, rough=0.9, ramp=ROAD_ASPHALT_RAMP,
+    return lambda: R.noisy_material(f"ami_marking_paving_{color}", lo, hi, scale=MARKING_GRAIN, rough=0.9, ramp=GRAIN_RAMP,
                                     world=True)
 
 
 def _marking_faded(color):
-    lift = ROAD_ASPHALT_LIFT["trunk"]
-    gray = tuple(tuple(x * lift for x in c) for c in (RP._WEAR_LO, RP._WEAR_HI))
+    gray = tuple(tuple(x * MARKING_FADED_LIFT for x in c) for c in (RP._WEAR_LO, RP._WEAR_HI))
     mix = lambda a, b: tuple(x + (y - x) * MARKING_COLOR_FADE for x, y in zip(a, b))
     lo, hi = MARKING_COLORS[color]
     # 褪せた帯は粗いまだら（舗装の 25/60 の細かさ。#331 の比を保つ）
@@ -1385,10 +1385,10 @@ def _marking_faded(color):
 
 
 MARKING_LINE_YELLOW = lambda: R.noisy_material("ami_marking_line_yellow", MARKING_YELLOW[0], MARKING_YELLOW[1], scale=MARKING_YELLOW[2],
-                                               rough=0.6, emit=0.35, ramp=ROAD_ASPHALT_RAMP)
+                                               rough=0.6, emit=0.35, ramp=GRAIN_RAMP)
 # 種類 → marking_sheet に渡す材質（無い種類は白線・下の道路のアスファルト）
 MARKING_ISLAND = lambda: R.noisy_material("ami_marking_island", (0.19, 0.19, 0.185), (0.28, 0.28, 0.275), scale=60.0, rough=0.9,
-                                          ramp=ROAD_ASPHALT_RAMP)  # ラウンドアバウトの中心の島（#372。コンクリート）
+                                          ramp=GRAIN_RAMP)  # ラウンドアバウトの中心の島（#372。コンクリート）
 # 中心の島の (縁石, 夏の芝, 雪の芝)（#373 の判断 130。iss は灰の円だが、日本の環状交差点の中央島に多い縁石と植栽にした）。芝の色は路面表示専用（盛土は #675 で法枠に替えた）
 _marking_isle = lambda nm, spec: lambda: R.noisy_material(nm, spec()[0], spec()[1], scale=spec()[2], rough=0.95)
 MARKING_ISLE = (lambda: R.material("ami_marking_isle_curb", (0.55, 0.55, 0.53), 0.9),
@@ -1410,13 +1410,14 @@ _DECK_MID = -(R.ROAD_BASE_DROP + R.BASE_H)
 MARKING_DECK = (((_DECK_MID, R.MARKING_PAVE_Z[0]), ROAD_MAT_SKIN["base"]),
                 ((_DECK_MID - R.ELEV_BODY_D, _DECK_MID), ROAD_MAT_SKIN["elev_body"]))
 for _name, _kind in catalog.MARKINGS.items():
-    _paving = MARKING_EXPWY_PAVING if _name in catalog.MARKINGS_EXPWY else MARKING_PAVING
+    _paving, _shoulder = (MARKING_EXPWY_PAVING, MARKING_EXPWY_SHOULDER) if _name in catalog.MARKINGS_EXPWY else (MARKING_PAVING, MARKING_SHOULDER)
     # line の既定（MARKING_LINE_WORN）は描くときに引く（ラウンドの版が後から差し替えられるように。#197 の round_wave3.py が使った。#1076 で外した）
     _deck = MARKING_DECK if _name in catalog.MARKINGS_ELEV else None
     _wall = ROAD_MAT_SKIN[R._M_WALL[0]] if _name in catalog.MARKINGS_ELEV else None  # 高架版はランプ側に側壁を描く（#706）
-    SHEETS[_name] = (lambda n, k, pv, dk, wl: lambda: R.marking_sheet(
+    SHEETS[_name] = (lambda n, k, pv, sd, dk, wl: lambda: R.marking_sheet(
         n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl, arrow=MARKING_ARROW_STYLE, boundary_w=MARKING_BOUNDARY_W,
-        **dict(dict(paving=pv, line=MARKING_LINE_WORN, thick_line=MARKING_LINE_CHIP), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _deck, _wall)
+        shoulder=sd, color_wear=WEAR_BANDS,
+        **dict(dict(paving=pv, line=MARKING_LINE_WORN, thick_line=MARKING_LINE_CHIP), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _shoulder, _deck, _wall)
 SHEETS[catalog.ROAD_WALL_CLEAR] = lambda: R.marking_floor_sheet(catalog.ROAD_WALL_CLEAR, MARKING_LABEL)  # 絵の無い道路の壁（#706。アイコンとカーソルだけ）
 for _v in catalog.ROAD_WALL_VARIANTS:
     SHEETS[f"ami_wall_road_{_v}"] = _road_target(f"wall_road_{_v}")
@@ -1636,6 +1637,14 @@ CROSSING_SNOW_CLEAR = 3.4
 # ぼかしの帯 2.4〜4.0 に合わせる）。溝は |s| 2.8 まで太く、3.4 から外はラウンド 1 より前の細さ（路肩の雪の上に太い黒い線を通さない）
 CROSSING_SNOW_EDGE = (2.5, 3.9, 2.8, 3.4)
 _CROSSING_LOOK = dict(flange_w=CROSSING_FLANGE_W, lamp=CROSSING_LAMP, snow_clear=CROSSING_SNOW_CLEAR, snow_edge=CROSSING_SNOW_EDGE)
+# 踏板（#1217）: 路面より明るい灰の板に、線路を横切る暗い目地（(間隔, 幅)）と、両縁の細い暗い帯。色は材質の RGB。側面は、日陰の側が
+# 青く沈むので、青を少し下げた色を別に持つ
+CROSSING_PANEL_RGB = (0.1755, 0.1732, 0.1692)
+_CROSSING_LOOK["panel"] = dict(
+    mat=("crossing_panel", CROSSING_PANEL_RGB, 0.9),
+    side=("crossing_side", tuple(x * k for x, k in zip(CROSSING_PANEL_RGB, (1.02, 1.0, 0.955))), 0.9),
+    joint=(2.5, 0.28, ("crossing_joint", (0.0167, 0.0165, 0.0161), 0.9)),
+    edge=(0.16, ("crossing_edge", (0.0362, 0.0357, 0.0349), 0.9)))
 for _r in catalog.ROADS:
     SHEETS[catalog.crossing_sheet(_r)] = (lambda r: lambda: R.crossing_sheet(catalog.crossing_sheet(r), r.way + ".png", _DATUMS,
                                                                                     rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), **_CROSSING_LOOK))(_r)
