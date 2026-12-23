@@ -92,31 +92,31 @@ Embankment (back, for closed diagonals) (AMI)
 ami_embankment_back_pyramid
 Embankment (back, pyramid corners) (AMI)
 ami_embankment_building
-Embankment building (slope) (AMI)
+Embankment building (slope / 1-level slope) (AMI)
 ami_embankment_building_corner
-Embankment building (corner) (AMI)
+Embankment building (corner / inner corner) (AMI)
 ami_embankment_building_inner
 Embankment building (inner corner) (AMI)
 ami_embankment_building_low
 Embankment building (slope, 1 level) (AMI)
 ami_embankment_building_ramp1_cut_left
-Embankment building (beside a 1-level ramp, higher ground outside, left) (AMI)
+Embankment building (beside a 1-level ramp, higher ground outside, left / right) (AMI)
 ami_embankment_building_ramp1_cut_right
 Embankment building (beside a 1-level ramp, higher ground outside, right) (AMI)
 ami_embankment_building_ramp1_fill_left
-Embankment building (beside a 1-level ramp, lower ground outside, left) (AMI)
+Embankment building (beside a 1-level ramp, lower ground outside, left / right) (AMI)
 ami_embankment_building_ramp1_fill_right
 Embankment building (beside a 1-level ramp, lower ground outside, right) (AMI)
 ami_embankment_building_ramp_cut_left
-Embankment building (beside a 2-level ramp, higher ground outside, left) (AMI)
+Embankment building (beside a 2-level ramp, higher ground outside, left / right) (AMI)
 ami_embankment_building_ramp_cut_right
 Embankment building (beside a 2-level ramp, higher ground outside, right) (AMI)
 ami_embankment_building_ramp_edge_left
-Embankment building (beside a 2-level ramp, at a plateau edge, left) (AMI)
+Embankment building (beside a 2-level ramp, at a plateau edge, left / right) (AMI)
 ami_embankment_building_ramp_edge_right
 Embankment building (beside a 2-level ramp, at a plateau edge, right) (AMI)
 ami_embankment_building_ramp_fill_left
-Embankment building (beside a 2-level ramp, lower ground outside, left) (AMI)
+Embankment building (beside a 2-level ramp, lower ground outside, left / right) (AMI)
 ami_embankment_building_ramp_fill_right
 Embankment building (beside a 2-level ramp, lower ground outside, right) (AMI)
 ami_embankment_front

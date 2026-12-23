@@ -92,31 +92,31 @@ ami_embankment_back_closed
 ami_embankment_back_pyramid
 盛土（奥・角が四角錐）（AMI）
 ami_embankment_building
-盛土の建物（法面）（AMI）
+盛土の建物（法面・1 段の法面）（AMI）
 ami_embankment_building_corner
-盛土の建物（角）（AMI）
+盛土の建物（角・内の角）（AMI）
 ami_embankment_building_inner
 盛土の建物（内の角）（AMI）
 ami_embankment_building_low
 盛土の建物（1 段の法面）（AMI）
 ami_embankment_building_ramp1_cut_left
-盛土の建物（1 段の坂の脇・外が高い・左）（AMI）
+盛土の建物（1 段の坂の脇・外が高い・左右）（AMI）
 ami_embankment_building_ramp1_cut_right
 盛土の建物（1 段の坂の脇・外が高い・右）（AMI）
 ami_embankment_building_ramp1_fill_left
-盛土の建物（1 段の坂の脇・外が低い・左）（AMI）
+盛土の建物（1 段の坂の脇・外が低い・左右）（AMI）
 ami_embankment_building_ramp1_fill_right
 盛土の建物（1 段の坂の脇・外が低い・右）（AMI）
 ami_embankment_building_ramp_cut_left
-盛土の建物（2 段の坂の脇・外が高い・左）（AMI）
+盛土の建物（2 段の坂の脇・外が高い・左右）（AMI）
 ami_embankment_building_ramp_cut_right
 盛土の建物（2 段の坂の脇・外が高い・右）（AMI）
 ami_embankment_building_ramp_edge_left
-盛土の建物（2 段の坂の脇・台地の縁・左）（AMI）
+盛土の建物（2 段の坂の脇・台地の縁・左右）（AMI）
 ami_embankment_building_ramp_edge_right
 盛土の建物（2 段の坂の脇・台地の縁・右）（AMI）
 ami_embankment_building_ramp_fill_left
-盛土の建物（2 段の坂の脇・外が低い・左）（AMI）
+盛土の建物（2 段の坂の脇・外が低い・左右）（AMI）
 ami_embankment_building_ramp_fill_right
 盛土の建物（2 段の坂の脇・外が低い・右）（AMI）
 ami_embankment_front
