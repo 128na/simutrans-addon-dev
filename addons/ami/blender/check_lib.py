@@ -190,6 +190,17 @@ def offset_of(value):
     return None if not m or m.group(1) is None else (int(m.group(1)), int(m.group(2)))
 
 
+_OPAQUE = [bytes(0 if v == t else 1 for v in range(256)) for t in TRANSPARENT]  # R・G・B ごとの「透明の値でなければ 1」の表
+
+
+def opaque_mask(line):
+    """RGB の並びの 1 行を、画素ごとの bytes（透明でなければ 1・透明なら 0）にする。画素を 1 つずつ見るより速い（#1158）"""
+    v = 0
+    for i, table in enumerate(_OPAQUE):
+        v |= int.from_bytes(line[i::3].translate(table), "big")
+    return v.to_bytes(len(line) // 3, "big")
+
+
 def cell_digest(rows, row, col):
     """read_rows の行（RGB）から、セル (row, col) の画素を上の行から並べた sha256（blender/icons.py の cell_digest と同じ並び。控えを読む側（check_icons・check_crossing）の共通の 1 か所）"""
     h = hashlib.sha256()
