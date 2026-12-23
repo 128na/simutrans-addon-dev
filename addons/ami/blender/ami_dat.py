@@ -42,7 +42,7 @@ OFFSET = f"{-64 * sheet_settings.SCALE},{-32 * sheet_settings.SCALE}"
 # pak128 以外の大きさは src<大きさ>/ に書く（pak128 の src/ と混ぜない）。組まない物（catalog.SCALED_EXCLUDED）は書かない（put）
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src" + sheet_settings.SUFFIX)
 NL = chr(10)
-# 雪の絵の行のずらしは tools/blender/sheet_rows.py の定義を、物ごとに引く（way は way_snow_rows、運河・歩道は CANAL_SNOW_ROWS・SIDEWALK_SNOW_ROWS。今は同じ値）
+# 雪の絵の行のずらしは tools/blender/sheet_rows.py の定義を、物ごとに引く（way は way_snow_rows、ami_canal・歩道は CANAL_SNOW_ROWS・SIDEWALK_SNOW_ROWS。景観の運河は手前の絵を持つので way_snow_rows）
 
 IMAGES = (  # (キー, 添字, 行, 列)。セル配置は iss・blender-poc の線路と同じ。[0] の夏の絵。雪の絵（[1]）は行を sheet_rows.way_snow_rows だけ下げる
     ("image", "[ns]", 0, 2), ("image", "[ew]", 0, 3), ("image", "[s]", 0, 5), ("image", "[w]", 0, 6),
