@@ -25,11 +25,18 @@ pak の名前が dist/ に無いとき、--paks に ami（全部入り）と種�
 pak は zip の直下に置く。readme・許諾・一覧・訳・サムネイルは入れない。
 --readme・--no-thumbnail は無視する。pak128 の zip とは名前が違うので混ざらない。
 
+配る前の照合（#1193）: 作ったときと同じ引数に --verify を付けると、zip を作らず、できた zip の中の全部のファイルを、dist/ の pak・元のファイル・
+作り直した readme などと 1 バイトずつ照らす（足りない・余分・中身違い・壊れた zip は 1 で終わる）。--prev <前の版の zip> を足すと、足した・無くなった・
+変わったファイルの名前も出す。確かめた zip の SHA-256（出力の最後の行）は、最後に組み直した後の物を使う。
+
+    python -X utf8 pack/release.py --version <版> --paks <pak>... --verify [<zip>] [--prev <前の版の zip>]
+
 readme の元に固定の版名（v1.0・ami-v1.0.zip・beta.3・alpha.1 など）が書いてあると止まる（#345）。版ごとの変更は Release の説明に書き、
 readme には {version} だけを書く（#341）。python -X utf8 pack/release.py --check で release/readme*.txt を全部確かめる（check.sh。--self-test は検出の確かめ）。
 """
 import argparse
 import glob
+import hashlib
 import os
 import re
 import shutil
@@ -37,6 +44,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
 
 import lineup
 
@@ -264,6 +272,8 @@ def main(argv=None):
     ap.add_argument("--readme", default=os.path.join(TEMPLATE, "readme.txt"), help="readme の元（既定 release/readme.txt。旧描画位置の zip は release/readme_old.txt）")
     ap.add_argument("--omit", nargs="+", default=[], help="わざと入れない主の pak（名前は拡張子なし）。指定しない並べ忘れは止まる（#422）")
     ap.add_argument("--no-thumbnail", action="store_true", help="thumbnail.png を入れない")
+    ap.add_argument("--verify", nargs="?", const="", metavar="ZIP", help="zip を作らず、できた zip（省くと work/release の版の zip）を元のファイルと照らす（#1193）")
+    ap.add_argument("--prev", metavar="ZIP", help="--verify で、前の版の zip との差（足した・無くなった・変わったファイル）も出す")
     ap.add_argument("--extract", action="store_true", help="work/release/ami-<版>/ にも展開する")
     ap.add_argument("--check", action="store_true", help="release/readme*.txt に固定の版名が無いか、readme.txt の pak の行が KINDS と合うかだけを確かめる（check.sh）")
     ap.add_argument("--self-test", action="store_true", help="固定の版名の検出を確かめる")
@@ -285,6 +295,10 @@ def main(argv=None):
         return
     if not a.version or not a.paks:
         ap.error("--version と --paks が要る")
+    if a.prev and a.verify is None:
+        ap.error("--prev は --verify と一緒に使う")
+    if a.extract and a.verify is not None:
+        ap.error("--extract と --verify は一緒に使えない")
 
     scaled = sheet_settings.SCALE != 1  # pak128 以外の大きさ: pak だけの zip（#266）
     if not scaled:
@@ -311,12 +325,16 @@ def main(argv=None):
     name =f"ami-{sheet_settings.PAK_SIZE}-{a.version}" if scaled else f"ami-{a.version}"
     os.makedirs(OUT, exist_ok=True)
     zpath = os.path.join(OUT, name + ".zip")
-    if scaled:
-        with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
-            for path in paks:
-                z.write(path, os.path.basename(path))
-    else:
-        write_full_zip(zpath, a, paks)
+    entries = [(os.path.basename(path), path) for path in paks] if scaled else full_entries(a, paks)
+    if a.verify is not None:
+        verify(a.verify or zpath, entries, a.prev)
+        return
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for arc, src in entries:
+            if isinstance(src, str):
+                z.write(src, arc)
+            else:
+                z.writestr(arc, src)
     with zipfile.ZipFile(zpath) as z:
         for i in z.infolist():
             print(f"[release] {i.filename}  {i.file_size:,} B")
@@ -328,6 +346,47 @@ def main(argv=None):
         with zipfile.ZipFile(zpath) as z:
             z.extractall(dst)
         print(f"[release] 展開した: {dst}")
+
+
+def read_zip(path):
+    """zip の {名前: 中身}。開けない・壊れている・同じ名前が 2 つあるときは止まる"""
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = z.namelist()
+            if len(names) != len(set(names)):
+                sys.exit(f"[release] {path} に同じ名前のファイルが 2 つある")
+            return {n: z.read(n) for n in names}
+    except (OSError, zipfile.BadZipFile, zlib.error) as err:
+        sys.exit(f"[release] {path} を読めない: {err}")
+
+
+def zip_diff(old, new):
+    """{名前: 中身} 2 つの差を（足した, 無くなった, 中身が変わった）の名前の並びで返す"""
+    return sorted(set(new) - set(old)), sorted(set(old) - set(new)), sorted(n for n in set(old) & set(new) if old[n] != new[n])
+
+
+def verify(zpath, entries, prev=None):
+    """zpath の中身が、作るときの中身（entries。名前と、元のファイルのパスかバイト列）と同じかを照らす。違えば 1 で終わる"""
+    expected = {}
+    for arc, src in entries:
+        if isinstance(src, str):
+            with open(src, "rb") as f:
+                src = f.read()
+        expected[arc] = src.encode("utf8") if isinstance(src, str) else src
+    actual = read_zip(zpath)
+    extra, lost, changed = zip_diff(expected, actual)
+    if prev:
+        added, removed, modified = zip_diff(read_zip(prev), actual)
+        print(f"[release] 前の版の zip（{prev}）との差: 足した {len(added)}・無くなった {len(removed)}・変わった {len(modified)}")
+        for label, names in (("足した", added), ("無くなった", removed), ("変わった", modified)):
+            for n in names:
+                print(f"[release]   {label}: {n}")
+    if extra or lost or changed:
+        lines = [f"  {label}: {n}" for label, names in (("足りない", lost), ("余分", extra), ("中身が違う", changed)) for n in names]
+        sys.exit(f"[release] {zpath} が元のファイルと合わない:\n" + "\n".join(lines))
+    with open(zpath, "rb") as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
+    print(f"[release] 照合 ok: {len(actual)} ファイルが元と一致\n[release] {zpath}  {os.path.getsize(zpath):,} B  SHA-256 {digest}")
 
 
 def script_tools():
@@ -342,31 +401,32 @@ def script_tools():
     return files
 
 
-def write_full_zip(zpath, a, paks):
-    """pak128 の配る zip（pak・readme・許諾・一覧・訳・サムネイル）を書く"""
+def crlf_bom(text):
+    """Windows のメモ帳でも読めるよう、改行は CRLF・UTF-8（BOM つき）にする"""
+    return ("\ufeff" + text.replace("\r\n", "\n").replace("\n", "\r\n")).encode("utf8")
+
+
+def full_entries(a, paks):
+    """pak128 の配る zip の中身（pak・readme・許諾・一覧・訳・サムネイルなど）を、(zip の中の名前, 元のファイルのパスかバイト列) の並びで返す"""
     with open(a.readme, encoding="utf8") as f:
         readme = f.read().replace("{version}", a.version)
     try:
         listing = lineup.lineup(a.paks, a.version)
     except ValueError as err:
         sys.exit(f"[release] 一覧を作れない: {err}")
-    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
-        for path in paks:
-            z.write(path, "pak128/" + os.path.basename(path))
-        # Windows のメモ帳でも読めるよう、改行は CRLF・UTF-8（BOM つき）にする
-        z.writestr("ami_readme.txt", "﻿" + readme.replace("\r\n", "\n").replace("\n", "\r\n"))
-        with open(os.path.join(TEMPLATE, "license.txt"), encoding="utf8") as f:
-            z.writestr("ami_license.txt", "﻿" + f.read().replace("\r\n", "\n").replace("\n", "\r\n"))
-        z.writestr("ami_lineup.txt", "﻿" + listing.replace("\r\n", "\n").replace("\n", "\r\n"))
-        for t in sorted(os.listdir(TEXTS)) if os.path.isdir(TEXTS) else ():  # 訳は手を加えずそのまま（先頭の § を残す）
-            z.write(os.path.join(TEXTS, t), "pak128/text/" + t)
-        if os.path.isfile(THUMBNAIL) and not a.no_thumbnail:
-            z.write(THUMBNAIL, "thumbnail.png")
-        if any(p != OLD for p in a.paks):  # 旧描画位置だけの zip には、置き方の画像・スクリプトツールの物が無い
-            for path in guide_files():
-                z.write(path, "guide/" + os.path.basename(path))
-            for arc, data in script_tools():
-                z.writestr(arc, data)
+    entries = [("pak128/" + os.path.basename(path), path) for path in paks]
+    entries.append(("ami_readme.txt", crlf_bom(readme)))
+    with open(os.path.join(TEMPLATE, "license.txt"), encoding="utf8") as f:
+        entries.append(("ami_license.txt", crlf_bom(f.read())))
+    entries.append(("ami_lineup.txt", crlf_bom(listing)))
+    for t in sorted(os.listdir(TEXTS)) if os.path.isdir(TEXTS) else ():  # 訳は手を加えずそのまま（先頭の § を残す）
+        entries.append(("pak128/text/" + t, os.path.join(TEXTS, t)))
+    if os.path.isfile(THUMBNAIL) and not a.no_thumbnail:
+        entries.append(("thumbnail.png", THUMBNAIL))
+    if any(p != OLD for p in a.paks):  # 旧描画位置だけの zip には、置き方の画像・スクリプトツールの物が無い
+        entries += [("guide/" + os.path.basename(path), path) for path in guide_files()]
+        entries += script_tools()
+    return entries
 
 
 if __name__ == "__main__":

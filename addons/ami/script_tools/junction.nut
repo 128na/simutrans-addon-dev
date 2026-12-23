@@ -257,36 +257,47 @@ function ami_nearbp(x0, y0) {
 ami_DMNEAR <- 8;
 ami_dmd <- 99999;   // ami_search が選んだ（または同点で断った）分岐・合流の、クリックからの距離
 function ami_bit(dx, dy) { return dy < 0 ? 1 : (dx > 0 ? 2 : (dy > 0 ? 4 : 8)); }
-function ami_dm_shape(x0, y0, fv, lv, split, sg) {
+// 本線の基準 (x0,y0) の分岐・合流の形で、道路のあり無しの条件のうち外れた最初の物。[番号, x, y]（x, y は外れたタイル）を返し、全部満たせば null。
+// 番号の順は、置けない理由（ami_dm_why）で優先する順（3 と 4 は f の小さい順に交互）: 1 本線が足りない・2 反対の車道が足りない（高架は、この高さに 1 つも無いのはよい。#1165）・
+// 3 枝の側の本線の脇にほかの道路・4 反対の車道の外側に枝の形でない道路（反対の車道の枝は、両側に枝のある形。#1165）・5 枝の外側に道路
+// 表（ami_g）を直に読む。本線の f 番目・枝の側へ l 番目のタイル P(f,l) の添字は、gi + f * sF + l * sL
+function ami_dm_fail(x0, y0, fv, lv, split) {
   local L = 2;
-  // 道路は稀なので、安い検査（ランプのタイル・その外側・次のタイル）を先に行う（1 回 10000 命令の上限があるため）。
-  // 表（ami_g）を直に読む。本線の f 番目・枝の側へ l 番目のタイル P(f,l) の添字は、gi + f * sF + l * sL
+  local G = ami_g, W = ami_gw;
+  local gi = (x0 - ami_gx) * W + (y0 - ami_gy);
+  local sF = fv[0] * W + fv[1], sL = lv[0] * W + lv[1];
+  local P = function(f, l) { return [x0 + fv[0] * f + lv[0] * l, y0 + fv[1] * f + lv[1] * l]; };
+  local nopp = 0, miss = 0;
+  for (local f = -1; f <= L + 1; f++) {   // 本線は f=-1〜L+1 の全部。反対の車道も同じ
+    if (G[gi + f * sF] != 1) { local m = P(f, 0); return [1, m[0], m[1]]; }
+    if (G[gi + f * sF - sL] == 1) nopp++;
+    else if (miss == 0) miss = f + 2;
+  }
+  if (nopp != L + 3 && !(ami_elev && nopp == 0)) { local o = P(miss - 2, -1); return [2, o[0], o[1]]; }
+  for (local f = 0; f <= L; f++) {
+    if (f != split && G[gi + f * sF + sL] == 1) { local a = P(f, 1); return [3, a[0], a[1]]; }
+    if (G[gi + f * sF - 2 * sL] != 1) continue;
+    local o = P(f, -2);
+    if (!ami_oppramp(o[0], o[1], fv, lv)) return [4, o[0], o[1]];
+  }
+  if (G[gi + split * sF + 2 * sL] == 1) { local e = P(split, 2); return [5, e[0], e[1]]; }
+  return null;
+}
+function ami_dm_shape(x0, y0, fv, lv, split, sg) {
+  // 道路は稀なので、安い検査（ランプのタイル・次のタイル）を先に行う（1 回 10000 命令の上限があるため）
   local G = ami_g, W = ami_gw;
   local gi = (x0 - ami_gx) * W + (y0 - ami_gy);
   local sF = fv[0] * W + fv[1], sL = lv[0] * W + lv[1];
   if (G[gi + split * sF + sL] != 1) return false;
   if (G[gi + (split + sg) * sF + sL] != 1) return false;
+  // ami_dm_fail の条件 5・3 を先に見る（本線の繰り返しや ami_oppramp に入る前に外す。多車線の道路で命令が増えないように）
   if (G[gi + split * sF + 2 * sL] == 1) return false;
-  // 本線は f=-1〜L+1 の全部。反対の車道も同じ。高架は、反対の車道がこの高さに 1 つも無い（別の高さを通る・片側だけの高架）のもよい（#1165）
-  local nopp = 0;
-  for (local f = -1; f <= L + 1; f++) {
-    if (G[gi + f * sF] != 1) return false;
-    if (G[gi + f * sF - sL] == 1) nopp++;
-  }
-  if (nopp != L + 3 && !(ami_elev && nopp == 0)) return false;
-  local P = function(f, l) { return [x0 + fv[0] * f + lv[0] * l, y0 + fv[1] * f + lv[1] * l]; };
-  local q = P(split, 1), r = ami_roadat(q[0], q[1]);
+  for (local f = 0; f <= 2; f++) if (f != split && G[gi + f * sF + sL] == 1) return false;
+  if (ami_dm_fail(x0, y0, fv, lv, split) != null) return false;
+  local r = ami_roadat(x0 + fv[0] * split + lv[0], y0 + fv[1] * split + lv[1]);
   if (r == null || (r.get_dirs() & ami_bit(-lv[0], -lv[1])) == 0 || (r.get_dirs() & ami_bit(fv[0] * sg, fv[1] * sg)) == 0) return false;
-  local j = P(split, 0), jr = ami_roadat(j[0], j[1]);
-  if (jr == null || (jr.get_dirs() & ami_bit(lv[0], lv[1])) == 0) return false;
-  for (local f = 0; f <= L; f++) if (f != split && G[gi + f * sF + sL] == 1) return false;
-  // 反対の車道の外側の道路は、反対の車道の枝（両側に枝のある形。#1165）だけ
-  for (local f = 0; f <= L; f++) {
-    if (G[gi + f * sF - 2 * sL] != 1) continue;
-    local o = P(f, -2);
-    if (!ami_oppramp(o[0], o[1], fv, lv)) return false;
-  }
-  return true;
+  local jr = ami_roadat(x0 + fv[0] * split, y0 + fv[1] * split);
+  return jr != null && (jr.get_dirs() & ami_bit(lv[0], lv[1])) != 0;
 }
 // 反対の車道の外側のタイル (x,y)（本線の進む向き fv・枝の側 lv）が、反対の車道につながる枝の一部か。
 // (x,y) を通って fv に平行に続く道路の列をたどり、反対の車道（lv の側）へつながるタイルが列の端にだけあり（1 つ以上）、

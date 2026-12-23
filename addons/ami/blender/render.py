@@ -1588,11 +1588,13 @@ for _name, _base in catalog.EMBANKMENTS_PYRAMID.items():
 
 # 盛土の建物の版（#372）: 盛土の way と同じ楔と法枠の材質（sheetlib の embankment_building_sheet）
 # 高さ 0 の面は描かず（地面が見える）、隣との境で面を少し外へ延ばす（境の線を消す。持ち分の外は切られる。#373）
+# 上端の平らな面は、歩道（ami_sidewalk_asphalt）と同じ敷石と雪の材質にする（#1172）
 EMBANKMENT_BUILDING_LIP = 0.12
 for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.embankment_building_sheet(
         n, k, mat_skin=_emb_skin("summer"),
-        snow_skin=_emb_skin("snow"), open_floor=True, lip=EMBANKMENT_BUILDING_LIP))(_name, _kind)
+        snow_skin=_emb_skin("snow"), open_floor=True, lip=EMBANKMENT_BUILDING_LIP,
+        paving=SIDEWALK_PAVINGS["asphalt"], snow=ROAD_SNOW))(_name, _kind)
 
 # 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
 for _name, (_host, _side) in catalog.STAYEDS.items():

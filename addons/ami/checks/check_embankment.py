@@ -49,6 +49,7 @@ from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, fmt, offset_of, re
 
 # 画素で書いた値は、pak128 の値に SCALE（pak の大きさの倍率。256 は 2）を掛ける（#261）。形の座標は pak128 の 128px で書き、expected が SCALE 倍に写す
 TOL = 2 * SCALE          # 輪郭の許し（px）
+FLAT_ERODE = 4 * SCALE  # 上の平らな面の色を見るときに、縁石（約 2px）と面の外を除く幅
 MAX_BAD = 6 * SCALE      # 許しの外に出た画素の数の上限（輪郭の端の数画素。今の絵は最悪 2。輪郭の長さが SCALE 倍になる）
 STEPS = 160 * SCALE      # タイル 1 辺を割る数（1 つの点が約 0.4px）
 OVERLAP = 0.025  # つながる辺で隣のタイルへ延ばす長さ（タイル 1 辺 = 1。sheetlib の EMB_OVERLAP 0.25 / TILE 10）
@@ -486,6 +487,30 @@ def expected_building(h):
     return pts
 
 
+def expected_flat(h, top):
+    """上端の高さの平らな面の画素の集まり（128px の座標）"""
+    pts = set()
+    n = STEPS
+    for i in range(n + 1):
+        for j in range(n + 1):
+            x, y = -0.5 + i / n, -0.5 + j / n
+            if h(x, y) >= top - 1e-9:
+                pts.add((int(SCALE * (64 + 64 * (x + y))), int(SCALE * (96 - 32 * (y - x)) - LEVEL * top)))
+    return pts
+
+
+def flat_ok(rows, cell, pts):
+    """夏の絵の平らな面 pts が、歩道のアスファルトの暗い灰色（#1172。法枠は 100 より明るい）"""
+    _, r, c = cell
+    total = [0, 0, 0]
+    for px, py in pts:
+        x, y = px - CELL_OFFSET[0] + c * CELL, py - CELL_OFFSET[1] + r * CELL
+        for k in range(3):
+            total[k] += rows[y][x * 3 + k]
+    mean = [t / len(pts) for t in total]
+    return max(mean) < 90
+
+
 def building_cells(kind):
     """期待するキー: (layout, y, x) → 坂の上のマス 0・下のマス 1（y は南、x は東）"""
     out = {}
@@ -500,7 +525,7 @@ def building_cells(kind):
 
 def check_buildings(objs, src, sheets, cache, errors):
     """盛土の建物の dat（名前 → obj）の、向き・左右・上下のマスごとの絵を見る。見た枚数を返す"""
-    checked = 0
+    checked, flats = 0, 0
     # 一覧に出す 7 物と、その 0〜3・4〜7 の物（生成側の表と別に書く。欠け・入れ替わりがあると一覧が変わる）
     base = f"{catalog.PREFIX}embankment_building"
     want_sets = {f"{base}_{new}": (base + a, base + b) for new, a, b in
@@ -572,6 +597,15 @@ def check_buildings(objs, src, sheets, cache, errors):
                     exp = expected_building(building_height(skind, slayout, tile)[1])
                     cache[ck] = (near(exp, TOL), inner(exp, TOL))
                 loose, core = cache[ck]
+                if season == 0:
+                    fk = ck + ("flat",)
+                    if fk not in cache:
+                        top, h = building_height(skind, slayout, tile)
+                        cache[fk] = inner(expected_flat(h, top), FLAT_ERODE)
+                    if cache[fk]:
+                        flats += 1
+                        if not flat_ok(rows, cell, cache[fk]):
+                            errors.append(f"{name}: {key} のセル {fmt(cell)} の上の平らな面が、歩道のアスファルトの色でない")
                 outside, missing = len(pix - loose), len(core - pix)
                 if outside > MAX_BAD or missing > MAX_BAD:
                     errors.append(f"{name}: {key} のセル {fmt(cell)} が、layout {layout} の形と合わない"
@@ -583,6 +617,8 @@ def check_buildings(objs, src, sheets, cache, errors):
                     errors.append(f"{name}: layout {layout} の雪の絵の赤の平均が夏の絵より {diff:.1f} しか大きくない（{SNOW_MIN_DIFF} 以上のはず）")
         if len(used) != len(entries):
             errors.append(f"{name}: 向き・マスの違う絵が同じセルを指している（{len(used)} セル／{len(entries)} のはず）")
+    if not flats:
+        errors.append("盛土の建物の上の平らな面を 1 つも見ていない")
     return checked
 
 
