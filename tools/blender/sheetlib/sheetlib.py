@@ -2464,22 +2464,36 @@ TUNNEL_RISE = 36 * SCALE + max(0, math.ceil((TUNNEL_HOOD[1] - 2 * H) * 7.84 * SC
 
 
 def tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", mat_skin=None, clearance=None,
-                 slope_cut=False):
+                 slope_cut=False, broad=None):
     """坑口のシート（中身は _tunnel_sheet）。道路の坑口は、描くあいだだけ道路の描き分けの "mat_skin"（無くてよい）で材質を名前で差し替える。
     線路の坑口は引数 mat_skin（無くてよい）で差し替える（線路の描き分けの mat_skin は基盤の板の材質も替えるので使わない。#83）。
     clearance は車両の通る空間の (半幅, 高さ)（描く道具の単位。m は UNIT_M で割る）。渡すと、奥の絵に坑口の全体を描き、
     手前の絵からは車両の空間より奥に見える躯体（穴の奥の壁・口の奥の側の柱）を抜く（#546）。渡さなければ手前の絵は躯体の全部。
     slope_cut=True は、躯体を坂の面で切って、坂より下の躯体をどちらの絵にも描かない（穴を通して見える奥の側の壁は残す。clearance が要る）。
-    中の way の高さを描き分けの "anchor" に合わせる直し（モノレール・常電導リニア）は、引数に関係なく効く"""
+    中の way の高さを描き分けの "anchor" に合わせる直し（モノレール・常電導リニア）は、引数に関係なく効く。
+    broad は、隣どうしに並べた坑口を 1 つの広い坑口につなげる絵（dat の backimage・frontimage の l・r・m のキー。#1102）を足す辞書。
+    渡すとシートは 16 行（TUNNEL_BROAD の順に 4 行ずつ。最初の 4 行は渡さないときと同じ）になる。clearance が要る。キーはどれも無くてよい:
+      dark_floor: 口の中の床を暗くする。(床の RGB, 夏, 雪) の組で、夏と雪はそれぞれ (いちばん奥の明るさの倍率, そこまでの奥行き)。線路だけ
+      middle: 両側に隣のある坑口（m）の中に足す物を場面に置く関数 middle(高い側の向き, 雪か)。道路だけ。
+        (物, 横の位置) を返すと、その物の、横の位置より奥の側の画素を手前の絵にも描く（奥の側の車線の車両を隠す。_raise_middle）"""
     check_profile_keys()
+    if broad is not None and clearance is None:
+        raise ValueError("tunnel_sheet: broad には clearance が要ります")
     if slope_cut and clearance is None:
         raise ValueError("tunnel_sheet: slope_cut には clearance が要ります")
     rp = (ROAD_PROFILES[road_profile] if isinstance(road_profile, str) else road_profile) if kind == "expressway" else {}
     with named_materials(rp.get("mat_skin") if kind == "expressway" else mat_skin):
-        _tunnel_sheet(kind, profile, sheet, label, road_profile, clearance, slope_cut)
+        _tunnel_sheet(kind, profile, sheet, label, road_profile, clearance, slope_cut, broad)
 
+
+# 広い坑口（#1102）: 添字 → 隣に坑口のある側（口から見て、高い側の向きを時計回りに 90 度回した側が +1）。並びは本体の
+# descriptor/writer/tunnel_writer.cc の "", l, r, m と同じ。どれが選ばれるかは obj/tunnel.cc の tunnel_t::calc_image（docs/reference/way-addon.md）
+TUNNEL_BROAD = {"": (), "l": (1,), "r": (-1,), "m": (1, -1)}
+_ROAD_SNOW_PARTS = ("slush0", "slush1", "slush2", "snowbank")  # 道路の路肩の雪の部品（road_parts の SNOW_LAYERS）
+_TUNNEL_PLATES = ("", "m")  # 口の上の名板を描く添字（2 マスの口には付けない）
 
 _TUNNEL_MOUTH_SEEN = ("n", "w")  # 口の面が手前を向く坑口
+_TUNNEL_DRAWN_FIRST = {"n": -1, "w": 1}  # 口の面が手前を向く坑口で、本体が自分より先に描く隣（画面の奥）のある側（TUNNEL_BROAD の ±1）
 
 
 def _holdout_material():
@@ -2504,9 +2518,112 @@ def _slope_cutter(d, sink=0.02):
     return verts, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
 
 
-def _split_portal(cell, back_path, own, d, name, bore_w, clearance, slope_cut):
+def _shade_mouth(path, d, cy, dark, reach):
+    """奥の絵を、口の面から奥へ行くほど暗くする（奥行き reach で明るさ dark 倍）。奥行きは床の高さの面で測るので、隣のマスと続く"""
+    im = load_rgba8(path).copy()
+    yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
+    a, b = (xx - CELL / 2) / (64 * SCALE / TILE), (yy - cy) / (32 * SCALE / TILE)
+    depth = (a + b) / 2 * d.x + (a - b) / 2 * d.y + TILE / 2
+    k = 1 - (1 - dark) * np.clip(depth / reach, 0, 1)
+    im[..., :3] = (im[..., :3] * k[..., None] + 0.5).astype(np.uint8)
+    save_rgba(path, im)
+
+
+def _neighbour_copies(obs, n, sides, sink=0.002):
+    """隣のタイルの同じ物（メッシュは共有）。重なる縁では自分の物を上にするため、sink だけ下げる"""
+    out = []
+    for s in sides:
+        for o in obs:
+            c = o.copy()
+            c.location = o.location + Vector((n.x * s * TILE, n.y * s * TILE, -sink))
+            bpy.context.scene.collection.objects.link(c)
+            out.append(c)
+    return out
+
+
+def _open_sides(ob, n, sides):
+    """隣と接する側の切り口の面を取る。材質の座標（板ごとの座標）が変わらないよう、元の箱の角に点だけ残す"""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for s in sides:
+        faces = [f for f in bm.faces if all(abs((v.co.x * n.x + v.co.y * n.y) * s - TILE / 2) < 1e-3 for v in f.verts)]
+        bmesh.ops.delete(bm, geom=faces, context="FACES_ONLY")
+    for x in (-TILE / 2, TILE / 2):
+        for y in (-TILE / 2, TILE / 2):
+            for z in (0.0, TUNNEL_HOOD[1]):
+                bm.verts.new((x, y, z))
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def _clear_snow_side(obs, n, sides):
+    """道路の坑口の雪（路肩の雪とまだら）を、sides の側だけ取る"""
+    for ob in obs:
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        for s in sides:
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(n.x * s, n.y * s, 0), clear_outer=True)
+        bm.to_mesh(ob.data)
+        bm.free()
+
+
+def _neighbour_roofs(c, length, rot, n, sides):
+    """広い坑口の隣の躯体: 両側の柱を抜いた形（屋根と口の上の壁だけ）。自分の躯体の写しだと、隣の外側の柱が境に立つ"""
+    roof = mesh_object("roof", *box(c.x, c.y, TUNNEL_HOOD[1] / 2, length, 2 * TUNNEL_HOOD[0], TUNNEL_HOOD[1], rot=rot), material(*_M_WALL))
+    bore = mesh_object("bore", *box(0, 0, TUNNEL_BORE[1] / 2 - 0.5, 30, 2 * TILE, TUNNEL_BORE[1] + 1.0, rot=rot), material(*_M_WALL))
+    boolean(roof, bore)
+    bpy.data.objects.remove(bore, do_unlink=True)
+    clip_to_tile(roof, 0.0)
+    _open_sides(roof, n, (1, -1))
+    copies = _neighbour_copies([roof], n, sides, sink=0.0)
+    bpy.data.objects.remove(roof, do_unlink=True)
+    return copies
+
+
+def _drop_neighbour_ground(cells):
+    """広い坑口の奥の絵から、先に描かれる隣が自分の絵で塗る地面の画素を抜く（#1102）。
+    坑口は坂のタイルなので、本体は奥の絵も物の段でマスごとに描く（docs/reference/way-addon.md の「坑口の絵の重なり順」）。隣の列の地面を
+    描いたままだと、先に描かれた隣の列の車両をマスの境で縦に切る。抜くのは、奥の絵だけが塗る（手前の絵には無い）画素のうち、
+    隣になりうる絵の全部も奥の絵だけで塗り、色がそのどれか 1 つに近い（RGB のどの差も 40 以下）画素（自分の柱や、隣が塗らない所は残す）"""
+    rows = {bt: 4 * i for i, bt in enumerate(TUNNEL_BROAD)}
+    yy, xx = np.mgrid[0:CELL, 0:CELL]
+    for name, side in _TUNNEL_DRAWN_FIRST.items():
+        col = {"n": 2, "w": 5}[name]
+        # 自分のセルの (x, y) は、先に描かれる隣（n は左上、w は右上の隣）のセルの (x + dx, y + dy)
+        sx, sy = xx - side * 64 * SCALE, yy + 32 * SCALE
+        inside = (sx >= 0) & (sx < CELL) & (sy < CELL)
+        sx, sy = np.clip(sx, 0, CELL - 1), np.clip(sy, 0, CELL - 1)
+        for season in (0, 2):
+            pics = {bt: (load_rgba8(cells[(r + season, col)]).copy(), load_rgba8(cells[(r + season + 1, col)])) for bt, r in rows.items()}
+            ground = {bt: (b[..., 3] >= 128) & (f[..., 3] < 128) for bt, (b, f) in pics.items()}  # 奥の絵だけが塗る画素
+            for bt, sides in TUNNEL_BROAD.items():
+                if side not in sides:
+                    continue
+                back = pics[bt][0]
+                drop, near = ground[bt] & inside, np.zeros((CELL, CELL), bool)
+                for other in (o for o, sd in TUNNEL_BROAD.items() if -side in sd):
+                    drop &= ground[other][sy, sx]
+                    near |= np.abs(pics[other][0][sy, sx, :3].astype(int) - back[..., :3]).max(-1) <= 40
+                back[drop & near, 3] = 0
+                save_rgba(cells[(rows[bt] + season, col)], back)
+
+
+def _raise_middle(back_path, front_path, mask, d, cy, across):
+    """奥の絵にある m の中の物（柱。mask はその画素）のうち、奥の側の車線の車両に重なる所を、手前の絵にも描く（#1102）。
+    分ける線は道に沿った線で、床の高さで測った横の位置が across（手前の側が正）より奥の画素が手前の絵に入る"""
+    back, front = load_rgba8(back_path), load_rgba8(front_path).copy()
+    yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
+    a, b = (xx - CELL / 2) / (64 * SCALE / TILE), (yy - cy) / (32 * SCALE / TILE)
+    v = (a + b) / 2 * abs(d.y) - (a - b) / 2 * abs(d.x)  # 手前の側（画面の下）が正
+    move = mask & (v < across) & (back[..., 3] >= 128) & (front[..., 3] < 128)
+    front[move] = back[move]
+    save_rgba(front_path, front)
+
+
+def _split_portal(cell, back_path, own, d, name, bore_w, clearance, slope_cut, sides=(), copies=()):
     """坑口の躯体（場面にある物）を、奥の絵（back_path に重ねる）と手前の絵（返すパス）に分ける。
-    own は持ち分（真偽の配列）、d は高い側の向き、name は向きの名前（"n" など）。"""
+    own は持ち分（真偽の配列）、d は高い側の向き、name は向きの名前（"n" など）。
+    sides は隣に坑口のある側（TUNNEL_BROAD）、copies は場面に置いた隣の躯体（#1102）。"""
     hood = bpy.data.objects["hood"]
     mat = hood.data.materials[0]
     rot = math.atan2(d.y, d.x)
@@ -2515,7 +2632,9 @@ def _split_portal(cell, back_path, own, d, name, bore_w, clearance, slope_cut):
     whole = load_rgba8(render_cell(f"{cell}_whole"))
     solid = whole[..., 3] >= 128
     # 車両の通る空間: 口の外へタイルの半分だけ延ばす（口から出る車両が、口の奥の側の柱の手前を通る）
-    space = mesh_object("space", *box(-TILE / 4 * d.x, -TILE / 4 * d.y, height / 2, 1.5 * TILE, 2 * half, height, rot=rot), mat)
+    # 隣に坑口があれば、隣の車両の空間も置く
+    lanes = [(-TILE / 4 * d.x + d.y * s * TILE, -TILE / 4 * d.y - d.x * s * TILE) for s in (0, *sides)]
+    space = mesh_object("space", *merge([box(x, y, height / 2, 1.5 * TILE, 2 * half, height, rot=rot) for x, y in lanes]), mat)
     space.data.materials[0] = _holdout_material()
     behind = solid & (load_rgba8(render_cell(f"{cell}_behind"))[..., 3] < 128)  # 車両の空間が躯体より手前の画素
     bpy.data.objects.remove(space, do_unlink=True)
@@ -2535,8 +2654,15 @@ def _split_portal(cell, back_path, own, d, name, bore_w, clearance, slope_cut):
         boolean(hood, wedge)
         bpy.data.objects.remove(wedge, do_unlink=True)
     front = load_rgba8(render_cell(f"{cell}_front")).copy()
+    mine = np.ones_like(solid)
+    if sides:  # 自分のタイルの躯体が少しでも掛かる画素（隣の躯体は隣の絵が描く）
+        for o in copies:
+            o.hide_render = True
+        mine = load_rgba8(render_cell(f"{cell}_mine"))[..., 3] > 0
+        for o in copies:
+            o.hide_render = False
     shown = front[..., 3] >= 128
-    cut_alpha(front, 128, own & ~behind)
+    cut_alpha(front, 128, own & ~behind & mine)
     kept = front[..., 3] >= 128
     front_path = os.path.join(WORK, f"{cell}_front_full.png")
     save_rgba(front_path, front)
@@ -2556,14 +2682,17 @@ def _split_portal(cell, back_path, own, d, name, bore_w, clearance, slope_cut):
         moved = own & solid & ~kept
     back[moved | kept] = whole[moved | kept]  # 奥の絵は坑口の全体（手前の絵の画素も持つ）
     back[moved | kept, 3] = 255
+    # 隣の躯体の画素は奥の絵にも残さない（奥の絵は本体が坂の縁で切り抜かないので、屋根の奥の縁に 1 画素の出っ張りが出る）
+    back[solid & ~mine, 3] = 0
     save_rgba(back_path, back)
     return front_path
 
 
-def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", clearance=None, slope_cut=False):
+def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", clearance=None, slope_cut=False, broad=None):
     """坑口 4 方向（kind: track・expressway）。profile は kind="track" のときの線路の描き分け（TRACK_PROFILES の名前。部品の差し替え replace と夏の材質 skin も使う）、
     road_profile は kind="expressway" のときの道路の描き分け（ROAD_PROFILES の名前か、その値の辞書。groups・skin・label・style を使う）、
-    sheet はシート名（無ければ track_tunnel・expressway_tunnel）、label はアイコンの最高速度。pak128 では坑口は 2 段の坂にしか置けない（本体の tunnelbauer）。BackImage[N] は北が高い坂（南から入る）。シートは 行 0: 奥の絵、行 1: 手前の絵、行 2・3: 雪。"""
+    sheet はシート名（無ければ track_tunnel・expressway_tunnel）、label はアイコンの最高速度。pak128 では坑口は 2 段の坂にしか置けない（本体の tunnelbauer）。BackImage[N] は北が高い坂（南から入る）。シートは 行 0: 奥の絵、行 1: 手前の絵、行 2・3: 雪。
+    broad（tunnel_sheet の説明）を渡すと、行 4〜15 に広い坑口の l・r・m が同じ 4 行の並びで続く。"""
     half = TILE / 2
     N, S, E, W = (0, half), (0, -half), (half, 0), (-half, 0)
     dirs = {  # 名前: (列, 経路, 高い側の向き, 坂の高さ)
@@ -2599,8 +2728,13 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
     cells = {}
     a0, a1 = -half + TUNNEL_FACE, half  # 坑口の面と、躯体の奥の端（経路に沿った位置）
     snow = dict(ROAD_SNOW_SKIN, **road_prof.get("snow_skin", {})) if expwy else SNOW_SKIN  # 雪の絵の材質は road_sheet と同じ
-    for row0, skin in ((0, None), (2, snow)):
+    dark_floor = (broad or {}).get("dark_floor")
+    middle = (broad or {}).get("middle")
+    portals = [("", ())] if broad is None else list(TUNNEL_BROAD.items())
+    for row0, skin, bt, sides in [(4 * i + r, sk, b, sd) for i, (b, sd) in enumerate(portals) for r, sk in ((0, None), (2, snow))]:
         for name, (col, path, d, slope) in dirs.items():
+            cell = f"{pre}{'_snow' if skin else ''}_{name}{bt}"
+            floor_rgb, (mouth_k, mouth_reach) = (dark_floor[0], dark_floor[2 if skin else 1]) if dark_floor and sides else (None, (None, None))
             rot = math.atan2(d.y, d.x)
             c = d * ((a0 + a1) / 2)
             # 持ち分: 坂の面だけ。上へは躯体の高さだけ広げる。坂の面より下（高い側の辺の下の面や、そこから覗く穴の中）は
@@ -2610,9 +2744,9 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
             m = spread_rows(m, up=TUNNEL_RISE)
 
             def shot(suffix):
-                img = load_rgba8(render_cell(f"{pre}{'_snow' if skin else ''}_{name}{suffix}")).copy()
+                img = load_rgba8(render_cell(f"{cell}{suffix}")).copy()
                 cut_alpha(img, 128, m)
-                path_ = os.path.join(WORK, f"{pre}{'_snow' if skin else ''}_{name}{suffix}_full.png")
+                path_ = os.path.join(WORK, f"{cell}{suffix}_full.png")
                 save_rgba(path_, img)
                 return path_
 
@@ -2636,8 +2770,8 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
                             o.location.z -= way_drop
                 # 穴の内側: 床（基盤と同じ材質）と暗い左右の壁だけを置く（線路は床の上に見える。箱で埋めると線路まで隠れた）
                 # 床はタイルの幅いっぱい（躯体の下は隠れる。口の辺では、隣の側壁つきの線路の基盤と 1 行重なってすき間を埋める）
-                floor = mesh_object("floor", *box(c.x, c.y, 0.005, a1 - a0, TILE, 0.01, rot=rot),
-                                    material(*(tskin or {}).get("base", _M_BASE)))
+                floor_mat = ("tunnel_floor_dark", floor_rgb, 0.95) if floor_rgb else (tskin or {}).get("base", _M_BASE)
+                floor = mesh_object("floor", *box(c.x, c.y, 0.005, a1 - a0, TILE, 0.01, rot=rot), material(*floor_mat))
                 # 基盤と同じ基準面（bed）に乗せる。動かさないと、隣の線路の基盤より 2px 上で止まり、辺に 1 行のすき間が出た
                 mv = datum_move(prof["datums"]["bed"])
                 if mv is not None:
@@ -2646,28 +2780,51 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
                 # floor_skirt: この基準面まで下げた床をもう 1 枚足す（#649）。基準面を動かさない（datums が FLAT の）床は
                 # 手前の辺の下の 1 行に届かず、地面が見えた。上の床に隠れるので、変わるのは手前の辺の行だけ（画素が増え、辺の半透明だった画素は色も変わる）
                 if prof.get("floor_skirt") is not None:
-                    skirt = mesh_object("floor_skirt", *box(c.x, c.y, 0.005, a1 - a0, TILE, 0.01, rot=rot),
-                                        material(*(tskin or {}).get("base", _M_BASE)))
+                    skirt = mesh_object("floor_skirt", *box(c.x, c.y, 0.005, a1 - a0, TILE, 0.01, rot=rot), material(*floor_mat))
                     skirt.location += datum_move(prof["floor_skirt"])
                     clip_to_tile(skirt)
+            if sides:
+                obs = [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.name.startswith("clip") and not o.hide_render]
+                # 列の間の路肩の雪を取る（6 車線の路面表示 lane6 は列の間も除雪する）。l・r の絵は 2 本と 3 本で共通なので、2 本並べた口では
+                # 列の間の雪が口の手前で切れて黒い路面になる（#1102。ユーザーの決定、2026-12-23）
+                banks = [o for o in obs if expwy and o.get("pname", "") in _ROAD_SNOW_PARTS]
+                _clear_snow_side(banks, n, sides)
+                _neighbour_copies([o for o in obs if o not in banks], n, sides)
+            raised = middle(d, bool(skin)) if middle and bt == "m" else None
             inner = []
             for s in (1, -1):
+                if s in sides:
+                    continue
                 q = c + n * (s * (bore_w + 0.05))
                 # 長さはタイルの辺まで（辺の手前で止めると、隣の側壁の上の縁に 1 画素おきのすき間が出た）
                 inner.append(box(q.x, q.y, TUNNEL_BORE[1] / 2, a1 - a0, 0.1, TUNNEL_BORE[1], rot=rot))
-            dark = mesh_object("dark", *merge(inner), m_dark)
-            clip_to_tile(dark, 0.0)
+            if inner:
+                dark = mesh_object("dark", *merge(inner), m_dark)
+                clip_to_tile(dark, 0.0)
             cells[(row0, col)] = shot("_back")
+            if floor_rgb:
+                _shade_mouth(cells[(row0, col)], d, cy, mouth_k, mouth_reach)
+            if raised:  # 奥の側の車両を隠す物（手前の絵にも描く。口が奥を向く向きでは、躯体に隠れるので要らない）
+                raised_ob, across = raised
+                for o in bpy.context.scene.objects:
+                    o.hide_render = o.hide_render or (o.type == "MESH" and o is not raised_ob)
+                raised_mask = load_rgba8(shot("_raised"))[..., 3] >= 128
             # 手前の絵: 坑口の躯体（面から奥の辺まで）。穴を抜く
             clear_models()
             hood = mesh_object("hood", *box(c.x, c.y, TUNNEL_HOOD[1] / 2, a1 - a0, 2 * TUNNEL_HOOD[0], TUNNEL_HOOD[1], rot=rot),
                                material(*_M_WALL))
-            bore = mesh_object("bore", *box(0, 0, TUNNEL_BORE[1] / 2 - 0.5, 30, 2 * bore_w, TUNNEL_BORE[1] + 1.0, rot=rot),
+            lo, hi = -(TILE if -1 in sides else bore_w), (TILE if 1 in sides else bore_w)  # 隣のある側は、柱を残さず境の外まで抜く
+            q = n * ((lo + hi) / 2)
+            bore = mesh_object("bore", *box(q.x, q.y, TUNNEL_BORE[1] / 2 - 0.5, 30, hi - lo, TUNNEL_BORE[1] + 1.0, rot=rot),
                                material(*_M_WALL))
             boolean(hood, bore)
             bpy.data.objects.remove(bore, do_unlink=True)
             clip_to_tile(hood, 0.0)
-            if expwy:
+            copies = []
+            if sides:
+                _open_sides(hood, n, sides)
+                copies = _neighbour_roofs(c, a1 - a0, rot, n, sides)
+            if expwy and bt in _TUNNEL_PLATES:
                 # 口の上の名板（iss の坑口と同じ橙色の板）。面から少し手前に出す
                 q = d * (a0 - 0.06)
                 plate = mesh_object("plate", *box(q.x, q.y, TUNNEL_BORE[1] + 0.3, 0.12, 2.2, 0.4, rot=rot),
@@ -2676,8 +2833,12 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
             if clearance is None:
                 cells[(row0 + 1, col)] = shot("_front")
             else:
-                cells[(row0 + 1, col)] = _split_portal(f"{pre}{'_snow' if skin else ''}_{name}", cells[(row0, col)], m, d, name,
-                                                       bore_w, clearance, slope_cut)
+                extra = (sides, copies) if sides else ()
+                cells[(row0 + 1, col)] = _split_portal(cell, cells[(row0, col)], m, d, name, bore_w, clearance, slope_cut, *extra)
+                if raised and name in _TUNNEL_MOUTH_SEEN:
+                    _raise_middle(cells[(row0, col)], cells[(row0 + 1, col)], raised_mask, d, cy, across)
+    if broad is not None:
+        _drop_neighbour_ground(cells)
     clear_models()
     long = straight((0, -12), (0, 12), ext=0.6)
     if expwy:
@@ -2697,7 +2858,7 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
     else:
         cells[(0, 1)] = os.path.join(WORK, f"{pre}_cursor.png")
         save_rgba(cells[(0, 1)], cursor)
-    make_sheet(cells, 4, 6, os.path.join(SRC, (sheet or ("expressway" if expwy else "track") + "_tunnel") + ".png"))
+    make_sheet(cells, 4 * len(portals), 6, os.path.join(SRC, (sheet or ("expressway" if expwy else "track") + "_tunnel") + ".png"))
 
 
 def run_targets(sheets, default_targets):

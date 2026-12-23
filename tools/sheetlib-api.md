@@ -38,7 +38,7 @@ AMI の描く道具を、このリポジトリの外（pak256.LongScale の `too
 |---|---|
 | `TRACK_PROFILES`・`ROAD_PROFILES` | 手本の辞書を写し、新しい名前で登録する（手本の辞書は書き換えない） |
 | `track_sheet(profile)`・`road_sheet(style)` | 登録した名前のシートを描く |
-| `tunnel_sheet(kind, profile, sheet, label, road_profile, mat_skin, clearance, slope_cut)` | 坑口。`kind` は `"track"`・`"expressway"`、`road_profile` は名前か辞書、`clearance` は m でなく描く単位（m は `UNIT_M` で割る） |
+| `tunnel_sheet(kind, profile, sheet, label, road_profile, mat_skin, clearance, slope_cut, broad)` | 坑口。`kind` は `"track"`・`"expressway"`、`road_profile` は名前か辞書、`clearance` は m でなく描く単位（m は `UNIT_M` で割る）、`broad` は広い坑口（`l`・`r`・`m`）の指定 |
 | `pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, mat_skin)` | 橋脚 |
 | `canal_sheet(sheet, label, water=None)` | 運河。`water` は水面の色（(lo, hi, ramp)。省けば `_M_WATER`。AMI は pak128 の運河の色を渡す。#1056） |
 | `depot_sheet(sheet, kind, work, way)` | 車庫。`way(layout, snow)`（`layout` は 0 = 南・1 = 東）の戻り値は [README.md の「寸法の設定」](README.md#寸法の設定) の `depot_sheet` の項 |
