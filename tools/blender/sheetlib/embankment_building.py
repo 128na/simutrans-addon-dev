@@ -4,6 +4,7 @@
 way の形の式（_emb_height・_emb_solid）をそのまま使う。坂の脇・内の角・1 段の直線（#1139）は、傾いた平面を高さ 0〜上端で切った形（_solid）で、
 外へ向かう傾きを直線と同じ 1 タイルで 2 段にそろえるので、直線・外の角・way と並べても面と法枠の線が続く。
 建物は隣とつながらないので、側面はどの辺にも作る。
+上端の高さの平らな面（内の角と 2 段の坂の脇の切り）は法枠でなく、歩道の見た目（敷石と、法面との境の縁石。_top。#1172）。
 シートは 2 行（夏・雪）で、列は sheet_rows の embankment_building_cells（1x1 は layout の数、1x2 はその 2 倍）。
 """
 import os
@@ -14,7 +15,8 @@ from sheet_rows import EMBANKMENT_BUILDING_LAYOUT_COUNT, embankment_building_cel
 
 from . import sheetlib as _s
 from .cells import CELL, GROUND_CY, SCALE, _ground_mask, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba, spread_rows
-from .core import H, TILE, WORK, clear_models, material, mesh_object, named_materials, set_anchor
+from .core import H, TILE, WORK, clear_models, make_material, material, mesh_object, named_materials, set_anchor
+from .road_parts import CURB_W, _M_CURB
 
 # layout 順の (way の形の名前, 側)。地図を右へ 90 度回すと layout が (l + 3) % 4 になる（本体の gebaeude.cc の rotate_layout）ので、
 # 法面の向き（直線）は 南・東・北・西、台の高い角（外の角）は 北西・南西・南東・北東 の順にする
@@ -66,8 +68,23 @@ def _clip(poly, g):
     return out
 
 
+def _area(poly):
+    """多角形の面積"""
+    return abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1]))) / 2
+
+
+def _in_tile(poly):
+    """多角形のうち、タイルの内側の分"""
+    half = TILE / 2
+    for a in (0, 1):
+        for sign in (1, -1):
+            poly = _clip(poly, lambda p: half - sign * p[a])
+    return poly
+
+
 def _solid(fns, top, lips):
-    """高さ（段）min(top, max(fns)) の面と、タイルの縁の縦の面（頂点, 面）。fns は一次式。高さ 0 以下の所は作らない（地面が見える）。
+    """高さ（段）min(top, max(fns)) の面と、タイルの縁の縦の面（頂点, 面, 上端の平らな面）。fns は一次式。高さ 0 以下の所は作らない（地面が見える）。
+    上端の平らな面は面に入れず、(その面の一次式, 多角形) の一覧で返す（歩道の見た目で別に作る。_top）。
     lips は (西, 東, 南, 北) の辺を外へ延ばす長さ。面は延長上に置く（傾きを変えない）"""
     half = TILE / 2
     x0, x1, y0, y1 = -half - lips[0], half + lips[1], -half - lips[2], half + lips[3]
@@ -78,25 +95,28 @@ def _solid(fns, top, lips):
         for j, other in enumerate(fns):
             if j != i:
                 part = _clip(part, lambda p: f(p) - other(p))
-        polys += [_clip(_clip(part, f), lambda p: top - f(p)), _clip(part, lambda p: f(p) - top)]
-    verts, faces = [], []
+        polys += [(_clip(_clip(part, f), lambda p: top - f(p)), None), (_clip(part, lambda p: f(p) - top), f)]
+    verts, faces, tops = [], [], []
 
     def add(p, z):
         verts.append(Vector((p[0], p[1], z)))
         return len(verts) - 1
 
-    for poly in polys:
+    for poly, crease in polys:
         edges = list(zip(poly, poly[1:] + poly[:1]))
         if len(poly) < 3 or abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in edges)) < 1e-6:
             continue
         z = [H * min(top, max(0.0, *(f(p) for f in fns))) for p in poly]
-        faces.append(tuple(add(p, h) for p, h in zip(poly, z)))
+        if crease is None or _area(_in_tile(poly)) < 1e-3:   # 上端がタイルの外の延ばし（lips）だけの物は法枠のまま
+            faces.append(tuple(add(p, h) for p, h in zip(poly, z)))
+        else:
+            tops.append((crease, poly))
         for i, (p, q) in enumerate(edges):
             j = (i + 1) % len(poly)
             on_edge = any(abs(p[a] - c) < 1e-6 and abs(q[a] - c) < 1e-6 for a, c in ((0, x0), (0, x1), (1, y0), (1, y1)))
             if on_edge and max(z[i], z[j]) > 1e-6:
                 faces.append((add(p, -0.05), add(q, -0.05), add(q, z[j]), add(p, z[i])))
-    return verts, faces
+    return verts, faces, tops
 
 
 def _plane(layout, side, tile, c, gu, gv):
@@ -107,7 +127,7 @@ def _plane(layout, side, tile, c, gu, gv):
 
 
 def _part(kind, layout, tile, lip):
-    """#1139 の種類の 1 タイルの形（頂点, 面）と、持ち分を手前へ広げる向き（_cell の foot）"""
+    """#1139 の種類の 1 タイルの形（_solid の値）と、上端の段と、持ち分を手前へ広げる向き（_cell の foot）"""
     base, _, side = kind.rpartition("_")
     if side not in ("left", "right"):
         base, side = kind, "right"
@@ -118,7 +138,27 @@ def _part(kind, layout, tile, lip):
     if toe:
         lips[2 if layout == 0 else 1] = _FOOT_LIP
     fns = [_plane(layout, 1 if side == "right" else -1, tile, *p) for p in planes]
-    return _solid(fns, top, lips), "toe" if toe else None
+    return _solid(fns, top, lips), top, "toe" if toe else None
+
+
+def _top(tops, top, paving, curb):
+    """上端の平らな面を歩道の見た目にする: 法面との境（多角形の、面の一次式が上端に等しい辺）から幅 CURB_W を縁石、残りを敷石にする。
+    隣のマスとの境には縁を引かない（並べた上の面がつながる）。面の高さは変えない（輪郭が変わらない）"""
+    half = TILE / 2
+    for name, spec, part in (("top_curb", curb, -1), ("top_paving", paving, 1)):
+        verts, faces = [], []
+        for f, poly in tops:
+            # f は一次式なので、勾配の大きさで割ると境の直線からの距離になる
+            grad = np.hypot(f((1, 0)) - f((0, 0)), f((0, 1)) - f((0, 0)))
+            piece = _clip(poly, lambda p: part * ((f(p) - top) / grad - CURB_W))
+            if len(piece) >= 3:
+                faces.append(tuple(range(len(verts), len(verts) + len(piece))))
+                verts += [Vector((p[0], p[1], H * top)) for p in piece]
+        if not faces:
+            continue
+        # まだらの粒の大きさは物の外形で決まるので、使わない頂点を四隅に足して、歩道の敷石の板とおおよそ同じ 1 タイルの大きさにする
+        verts += [Vector((x, y, H * top)) for x in (-half, half) for y in (-half, half)]
+        mesh_object(name, verts, faces, make_material(spec, name))
 
 
 def _foot(verts, faces, layout, lip):
@@ -163,26 +203,31 @@ def _cell(cname, layout, foot):
     return path
 
 
-def embankment_building_sheet(sheet, kind, mat_skin, snow_skin, open_floor, lip):
+def embankment_building_sheet(sheet, kind, mat_skin, snow_skin, open_floor, lip, paving, snow):
     """盛土の建物のシート。open_floor・lip は _emb_solid のもの（値は呼ぶ側のアドオンが持つ。render.py）。kind は EMBANKMENT_BUILDING_LAYOUTS のキーか、
-    _PLANES のキー（坂の脇は後ろに _left・_right）。mat_skin・snow_skin は embankment_sheet と同じ"""
+    _PLANES のキー（坂の脇は後ろに _left・_right）。mat_skin・snow_skin は embankment_sheet と同じ。
+    paving・snow は上端の平らな面の敷石の材質と、雪の絵の敷石・縁石の材質（sidewalk_sheet の同じ引数と同じ物を渡す）"""
     top = _s.ELEV_STEPS * H
     set_anchor(GROUND_CY)
     cols = embankment_building_cells(kind).values()
     per = len(cols) // EMBANKMENT_BUILDING_LAYOUT_COUNT
     cells = {}
-    for row, skin, tag in ((0, mat_skin, ""), (1, snow_skin, "_snow")):
+    for row, skin, tag, on_top in ((0, mat_skin, "", (paving, _M_CURB)), (1, snow_skin, "_snow", (snow, snow))):
         with named_materials(skin):
             for col in cols:
                 layout, tile = divmod(col, per)
                 clear_models()
                 if kind in EMBANKMENT_BUILDING_LAYOUTS:
+                    tops = None
                     geom = _s._emb_solid(_s._emb_height(*EMBANKMENT_BUILDING_LAYOUTS[kind][layout]), top, open_floor=open_floor, lip=lip)
                     foot = "edge" if kind == "straight" and layout in (0, 1) else None
                     if foot:
                         _foot(*geom, layout, lip)
                 else:
-                    geom, foot = _part(kind, layout, tile, lip)
+                    (verts, faces, tops), level, foot = _part(kind, layout, tile, lip)
+                    geom = verts, faces
                 mesh_object("embankment", *geom, material(*_s.EMBANKMENT_MAT))
+                if tops:
+                    _top(tops, level, *on_top)
                 cells[(row, col)] = _cell(f"{sheet}{tag}_{col}", layout, foot)
     make_sheet(cells, 2, len(cols), os.path.join(_s.SRC, sheet + ".png"))
