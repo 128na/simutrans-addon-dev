@@ -1773,87 +1773,6 @@ def _hint_x(plan):
     plan.seg((0, -r), (0, r), 0.7)
 
 
-# 駅前ロータリー（#1181）。1 単位 ≈ 1 m。2 車線の一般道路（中央線 v=0、路側線 ±EDGE_LINE）に重ねる
-MARKING_ROTARY_IN = MARKING_HALF - EDGE_LINE      # 1.63 曲がりの内側の路側線の半径（角を中心に）
-MARKING_ROTARY_BUS = dict(u=4.55, v0=0.6, v1=2.95, w=0.3)    # バスの停車枠（1 タイル 1 台）
-MARKING_ROTARY_TAXI = dict(u=((-4.5, -0.45), (0.45, 4.5)), v0=0.8, v1=2.85, w=0.22)  # タクシーの停車枠（1 タイル 2 台）
-
-
-def _rotary_plain(plan):
-    """停車枠の下の路面と線: 下の道路と同じ中央の破線と路側線。雪の日も路面が出る（除雪した想定）"""
-    for s in (1, -1):
-        plan.pave(-MARKING_HALF, MARKING_HALF, min(0, s * EDGE_LINE), max(0, s * EDGE_LINE))
-        plan.line(s * EDGE_LINE, -MARKING_HALF, MARKING_HALF)
-    plan.dashed(0.0)
-
-
-def _rotary_box(plan, u0, u1, v0, v1, w):
-    for a, b in (((u0, v0), (u1, v0)), ((u1, v0), (u1, v1)), ((u1, v1), (u0, v1)), ((u0, v1), (u0, v0))):
-        plan.seg(a, b, w)
-
-
-def _rotary_bay(kind):
-    taxi = kind == "rotary_taxi"
-
-    def draw(plan):
-        if kind == "rotary_corner":
-            plan.dashed(0.0)
-            return
-        _rotary_plain(plan)
-        for s in (1, -1):
-            B = MARKING_ROTARY_TAXI if taxi else MARKING_ROTARY_BUS
-            for u0, u1 in (B["u"] if taxi else ((-B["u"], B["u"]),)):
-                _rotary_box(plan, u0, u1, s * B["v0"], s * B["v1"], B["w"])
-    return draw
-
-
-def _rotary_curve(c):
-    """内側の角の導流帯: 角を中心に、内の路側線の半径から中央線の半径までの扇に縞を入れ、縁に線を引く"""
-    cx = MARKING_HALF * (1 if "e" in c else -1)
-    cy = MARKING_HALF * (1 if "n" in c else -1)
-    r0, r1 = MARKING_ROTARY_IN, MARKING_HALF   # 内の路側線の半径から、道路の中央線の半径まで（内側の車線いっぱい）
-    t0 = {"sw": 0.0, "se": math.pi / 2, "ne": math.pi, "nw": 3 * math.pi / 2}[c]
-    n = 24
-
-    def at(r, i):
-        t = t0 + math.pi / 2 * i / n
-        return (cx + r * math.cos(t), cy + r * math.sin(t))
-
-    def draw(plan):
-        far = 3 * TILE
-        dk = MARKING_ZEBRA_W / 2 * math.sqrt(2)
-        step = MARKING_ZEBRA_STEP * math.sqrt(2)
-        for i in range(n):
-            q = [at(r0, i), at(r1, i), at(r1, i + 1), at(r0, i + 1)]
-            plan.pave_poly(q)
-            planes = _inset_planes(q, 0.0)
-            k = -far
-            while k < far:
-                st = [(-far, -far - k - dk), (far, far - k - dk), (far, far - k + dk), (-far, -far - k + dk)]
-                for nn, cc in planes:
-                    st = _clip(st, nn, cc)
-                    if len(st) < 3:
-                        break
-                if len(st) >= 3 and abs(_area(st)) > 1e-4:
-                    plan.thick_poly(st)
-                k += step
-            plan.seg(at(r0, i), at(r0, i + 1), 0.22)
-            plan.seg(at(r1, i), at(r1, i + 1), 0.22)
-    return draw
-
-
-def _rotary_jobs(kind):
-    jobs = {}
-    draw = _rotary_bay(kind)
-    for rc, axis in MARKING_STRAIGHTS.items():
-        jobs[rc] = (draw, _DIRS[axis[1]], 0.0, None)
-    for rc, c in MARKING_DEADENDS.items():
-        jobs[rc] = (draw, _DIRS["s" if c in "ns" else "w"], 0.0, None)
-    for rc, c in MARKING_CURVES.items():
-        jobs[rc] = (_rotary_curve(c), None, 0.0, None)
-    return jobs
-
-
 def marking_jobs(kind):
     """種類 → {セル: (描く関数, 向き a か None, 横位置のずらし, 坂)}。絵の無い形に使う図のセル（marking_kinds.HINT）は、全種類が同じ絵を描く"""
     jobs = _marking_jobs(kind)
@@ -1931,8 +1850,6 @@ def _extra_jobs(kind):
 
 
 def _marking_jobs(kind):
-    if kind.startswith("rotary_"):
-        return _rotary_jobs(kind)
     if kind in _NEW_ONLY:
         return _extra_jobs(kind)
     if kind in MARKING_RA_CLOSED_SIDES:

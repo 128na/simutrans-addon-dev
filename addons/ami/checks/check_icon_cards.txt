@@ -97,9 +97,6 @@ ami_mark_paving_blue tram marking 青 - - - 青
 ami_mark_paving_green tram marking 緑 - - - 緑
 ami_mark_paving_red tram marking 赤 - - - 赤
 ami_mark_paving_red_striped tram marking 縞 - - - 縞
-ami_mark_rotary_bus tram marking バ - - - バ
-ami_mark_rotary_corner tram marking 角 - - - 角
-ami_mark_rotary_taxi tram marking タ - - - タ
 ami_mark_roundabout tram marking 環 - - - 環
 ami_mark_roundabout_b tram marking 乙 - - - 乙
 ami_monorail_depot monorail depot 庫 - - - 庫
@@ -326,6 +323,8 @@ ami_stayed_rail_back maglev stayed 線 - - 後 線後
 ami_stayed_rail_front maglev stayed 線 - - 前 線前
 ami_stayed_road_back maglev stayed 道 - - 後 道後
 ami_stayed_road_front maglev stayed 道 - - 前 道前
+ami_stop_rotary_bus road rotary_stop バ - - - バ
+ami_stop_rotary_taxi road rotary_stop タ - - - タ
 ami_taxiway_large air way 25 - - - 25
 ami_taxiway_shoulder_back air way 10 - - 後 10後
 ami_taxiway_shoulder_front air way 10 - - 前 10前

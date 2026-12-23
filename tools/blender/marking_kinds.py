@@ -21,10 +21,6 @@ TEES = frozenset({(3, 5), (3, 6), (3, 7), (3, 8)})                              
 SINGLE = (0, 9)                                                                     # 1 タイル（[-]）
 CROSS = (3, 9)                                                                      # 十字（[nsew]）
 
-# 斜めの道にも「ここには置かない」の図を出す種類（#1181）。ほかの種類は、斜めの絵が無ければ dat に diagonal を書かず、本体が曲がりの絵を使う。
-# ロータリーの 3 種は曲がりの絵が扇の縞で、斜めの階段では道の外へ並んで壊れて見えるため、図を出す
-HINT_DIAGONAL_KINDS = frozenset({"rotary_corner", "rotary_bus", "rotary_taxi"})
-
 # 種類の値:
 #   group: "street"（一般道路に重ねる白線と路面。#187・#189）、"expwy"（高速道路に重ねる分岐・合流。#188）、"color"（一般道路に重ねる路面の色と黄色の中央線。#313）
 #   cells: 絵のあるセル。ほかの形（平地の形・坂）は、全種類で同じ図のセル（HINT）を指す（#677）
@@ -110,11 +106,6 @@ KINDS = {
     "paving_green": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "緑", False),
     "paving_red_striped": Kind("color", _LANE_BENT, (0, 2), "[ns]", "縞", False),
     "center_yellow": Kind("color", _LANE_BENT, (0, 2), "[ns]", "黄", False),
-    # 駅前ロータリー（#1181）: 2 車線の一般道路の一方通行の輪に重ねる。角の導流帯は曲がりだけに絵があり、直線・行き止まりは下の道路と同じ破線
-    # （辺に沿って引いても何も足さない）。停車枠（バス 1 台・タクシー 2 台）は直線と行き止まりに道の両側の枠、曲がりは角の導流帯と同じ形の縞
-    "rotary_corner": Kind("street", STRAIGHTS | DEADENDS | CURVES, (2, 5), "[sw]", "角", False),
-    "rotary_bus": Kind("street", STRAIGHTS | DEADENDS | CURVES, (0, 2), "[ns]", "バ", False),
-    "rotary_taxi": Kind("street", STRAIGHTS | DEADENDS | CURVES, (0, 2), "[ns]", "タ", False),
 }
 
 

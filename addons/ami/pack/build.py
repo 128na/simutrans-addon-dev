@@ -51,7 +51,7 @@ PAKSET = sheet_settings.PAKSET  # セルの一辺（pak128 のゲームは 256px
 KINDS = {
     "ami_rail.pak": ("ami_rail_",),
     "ami_tram.pak": ("ami_tram",),
-    "ami_road.pak": ("ami_road_", "ami_mark_"),  # 路面表示（#187）は道路と組で使うので道路に入れる
+    "ami_road.pak": ("ami_road_", "ami_mark_", "ami_stop_"),  # 路面表示（#187）は道路と組で使うので道路に入れる
     "ami_monorail.pak": ("ami_monorail",),  # 跨座式（#113。ADR 0008）・懸垂式（#116）のモノレールと電化。車庫 ami_monorail_depot も入る
     "ami_canal.pak": ("ami_canal",),  # 運河（#114。ADR 0008）。船の車庫 ami_canal_depot も入る
     "ami_maglev.pak": ("ami_maglev",),  # リニア（#371。ADR 0017）。ガイドと車庫 ami_maglev_depot も入る

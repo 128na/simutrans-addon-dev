@@ -343,6 +343,8 @@ AIRPORTS = tuple(AIRPORT_WAYS)
 # 停留所（type=stop・1 升。周りの 8 升にエプロンを敷いて 3×3 にする）、格納庫の建物（type=extension・3×3。口の升は空き）、
 # 口の升に置く車庫（type=depot・1 升）。描くのは sheetlib の airport_large.py の airport_stand_sheet・airport_hangar_sheet・airport_hangar_bay_sheet
 AIRPORT_STAND = f"{PREFIX}air_stop_large"
+# 駅前ロータリーの停留所（#1181。停車枠の絵だけのバス停。OTRP の 48 配置で曲がりにも建つ）: 名前 → (枠の種類, アイコンの字)
+ROTARY_STOPS = {f"{PREFIX}stop_rotary_bus": ("bus", "バ"), f"{PREFIX}stop_rotary_taxi": ("taxi", "タ")}
 AIRPORT_HANGAR = f"{PREFIX}hangar_3x3"
 AIRPORT_HANGAR_BAY = f"{PREFIX}hangar_3x3_bay"
 AIRPORT_LARGE_BUILDINGS = (AIRPORT_STAND, AIRPORT_HANGAR, AIRPORT_HANGAR_BAY)
@@ -661,6 +663,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("runway_approach_lights", NameKind("air", "空港の建物", speed=False, icon="airport_lights")),
     ("runway_", NameKind("air", "空港の道", speed=False, mark="空")),  # 大型の滑走路と滑走路の路肩 4 種（#830）
     # 大型の駐機場と 3×3 の格納庫（#1046）。格納庫は建物も車庫も 3×3 を組んだ全体のアイコン（icons.py の hangar_picture）。車庫は左上に「庫」
+    # 駅前ロータリーの停留所（#1181）
+    ("stop_rotary_bus$", NameKind("road", "停留所", speed=False, icon="rotary_stop", mark="バ")),
+    ("stop_rotary_taxi$", NameKind("road", "停留所", speed=False, icon="rotary_stop", mark="タ")),
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
     ("hangar_3x3_bay$", NameKind("air", "空港の車庫", speed=False, icon="airport_hangar", mark="庫")),  # アイコンは建物と同じ 3×3 の全体（icons.py）
     ("hangar_3x3$", NameKind("air", "空港の建物", speed=False, icon="airport_hangar")),

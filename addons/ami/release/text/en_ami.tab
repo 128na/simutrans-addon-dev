@@ -287,12 +287,6 @@ ami_mark_paving_red
 Road marking: red paving (AMI)
 ami_mark_paving_red_striped
 Road marking: red striped paving (AMI)
-ami_mark_rotary_bus
-Road marking: station rotary bus bay (AMI)
-ami_mark_rotary_corner
-Road marking: station rotary corner hatching (AMI)
-ami_mark_rotary_taxi
-Road marking: station rotary taxi bay (AMI)
 ami_mark_roundabout
 Road marking: roundabout (AMI)
 ami_mark_roundabout_b
@@ -917,3 +911,7 @@ ami_hangar_3x3
 3x3 hangar (building; build next to a station) (AMI)
 ami_hangar_3x3_bay
 3x3 hangar (depot; place in the open tile of the building) (AMI)
+ami_stop_rotary_bus
+Bus stop: station rotary bus bay (AMI)
+ami_stop_rotary_taxi
+Bus stop: station rotary taxi bay (AMI)
