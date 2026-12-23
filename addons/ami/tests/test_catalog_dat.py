@@ -525,6 +525,14 @@ class DatTest(unittest.TestCase):
             self.assertNotIn("image[32]", d)
             self.assertEqual((d["offset_left"], d["icon"], d["cursor"]), ("14", f"> {name}.4.0", f"{name}.4.1,-64,-32"))
 
+    def test_multilane_light_images(self):
+        # 4・6 車線向けの信号機（#1144）も 32 枚・同じ並び。空のセルの番号も行を省かない（枚数が減ると信号の組の数が変わる）
+        self.assertEqual(sorted(catalog.ROADSIGN_MAST_LIGHTS), sorted(n for n in self.dats if re.fullmatch(r"ami_sign_traffic_light_(mast_\w+|stop)", n)))
+        light = self.dats[catalog.ROADSIGN_TRAFFIC_LIGHT]
+        for name in catalog.ROADSIGN_MAST_LIGHTS:
+            with self.subTest(name=name):
+                self.assertEqual({k: v.replace(name, catalog.ROADSIGN_TRAFFIC_LIGHT) for k, v in self.dats[name].items()}, light)
+
     def test_wayobj_speed_order(self):
         speed = lambda name: self.num(name, "topspeed")  # noqa: E731
         # 近い斜めの分け合うタイル用の twin は 1 速く、敷き直しても残る

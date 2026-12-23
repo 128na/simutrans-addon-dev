@@ -9,9 +9,10 @@
 #    - 前の版の pak に入っている物（makeobj list）が新しい版の pak にもある（踏切は名前が script から読めず、数では分からない）
 #    - 敷いた物が全部数に入っている
 #    - 開き直したときのログに、AMI の物の警告・エラーが無い（置き換えなど）
-# 敷く物の一覧は OLD_DAT_DIR（既定 src）の dat のうち OLD_PAKS に入る物。前の版の後に物が増減していたら、
-#   git archive <前のタグ> src | tar -x -C work/old_dat   （アドオンのディレクトリで。出力先は先に作る）
-# で前の版の dat を出して OLD_DAT_DIR=work/old_dat/src を渡す。
+# 敷く物の一覧は OLD_DAT_DIR（既定 src）の dat のうち OLD_PAKS に入る物、敷く台本は OLD_NUT（既定 ingame/beta_check.nut）。
+# 今の台本は今の版の物を使って敷く（水路の踏切は景観の運河）ので、前の版に無い物があると敷けない。前の版の dat と台本は、
+#   git archive <前のタグ> src ingame/beta_check.nut | tar -x -C work/old_dat   （アドオンのディレクトリで。出力先は先に作る）
+# で出して OLD_DAT_DIR=work/old_dat/src OLD_NUT=work/old_dat/ingame/beta_check.nut を渡す。
 # 旧描画位置の pak（ami_rail_old）は新の pak と混ぜず、別の回にする（beta_check.sh と同じ）。
 # 出力は work/save_compare/<PORT>/（before.txt・after.txt・map.sve・lay.log・load.log）。GAME_DIR には書き込まない。
 # 途中で止めても、このスクリプトが起動したゲーム（作業フォルダの写しの中の exe）だけを閉じる。
@@ -54,7 +55,7 @@ for p in $NEW_PAKS; do makeobj list "$p" || exit 1; done > "$OUT/new_list.txt"
 
 echo "[save_compare] 前の版の pak で敷いて保存する"
 # 子は裏で流して待つ（前で流すと、終わるまで trap が動かない）
-PAKS="$OLD_PAKS" DAT_DIR="${OLD_DAT_DIR:-src}" SAVE_AS="$PWD/$OUT/map.sve" COUNT_OUT="$PWD/$OUT/before.txt" \
+PAKS="$OLD_PAKS" DAT_DIR="${OLD_DAT_DIR:-src}" BETA_NUT="${OLD_NUT:-ingame/beta_check.nut}" SAVE_AS="$PWD/$OUT/map.sve" COUNT_OUT="$PWD/$OUT/before.txt" \
   bash "$(dirname "$0")/beta_check.sh" > "$OUT/lay.log" 2>&1 &
 child=$!
 wait "$child"; rc=$?
