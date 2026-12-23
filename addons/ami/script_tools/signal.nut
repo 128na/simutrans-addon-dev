@@ -21,6 +21,40 @@ function ami_sig_rotation() {
 function ami_sig_screen(arm) { return ((arm | (arm << 4)) << ami_sig_rotation() >> 4) & 15; }
 // 出口の柱: 画面の北・東の出口は外の列が北西の側（_nw）、南・西は南東の側（_se）
 function ami_sig_mast(arm) { local b = ami_sig_screen(arm); return b == 4 || b == 8 ? ami_SIG_SE : ami_SIG_NW; }
+// 左折の合流の角の斜めの道路（曲がりのマスが 1 つか 3 つ続き、両端が「直線の道路に枝が 1 本」のマスへつながる）を、道路の表から外す。
+// junction.nut はこの形を十字でしか扱わないので（T 字は見つからない・別の形に読む）、交差点を探す前に外す。地図の道路は変えない。ami_place_auto には使わない
+function ami_sig_strip() {
+  local bend = {};
+  foreach (p in ami_roadlist) {
+    local d = ami_roadat(p[0], p[1]).get_dirs();
+    if (d == 3 || d == 6 || d == 12 || d == 9) bend[ami_k(p[0], p[1])] <- [p[0], p[1], d];
+  }
+  local seen = {};
+  foreach (k, t in bend) {
+    if (k in seen) continue;
+    seen[k] <- 1;
+    local chain = [t], n = 0, ends = 0, ok = true;
+    while (n < chain.len()) {
+      local c = chain[n];
+      n++;
+      foreach (b in [1, 2, 4, 8]) {
+        if ((c[2] & b) == 0) continue;
+        local x = c[0] + (b == 2 ? 1 : (b == 8 ? -1 : 0)), y = c[1] + (b == 4 ? 1 : (b == 1 ? -1 : 0));
+        local nk = ami_k(x, y);
+        if (nk in bend) {
+          if (!(nk in seen)) { seen[nk] <- 1; chain.append(bend[nk]); }
+          continue;
+        }
+        local w = ami_has(x, y) ? ami_roadat(x, y) : null;
+        local rest = w == null ? 0 : w.get_dirs() & ~(((b << 2) | (b >> 2)) & 15) & 15;
+        if (rest == 5 || rest == 10) ends++;
+        else ok = false;
+      }
+    }
+    if (ok && ends == 2 && (chain.len() == 1 || chain.len() == 3))
+      foreach (c in chain) ami_g[ami_gi(c[0], c[1])] = 2;
+  }
+}
 // 交差点 [x0, y0, w, h, mask] に置く信号機の一覧 [[名前, x, y, 腕の向きの bit（中のマスは 0）], …]（左側通行。w = h = 1 は 2 車線どうし）
 function ami_sig_plan(c, left) {
   local x0 = c[0], y0 = c[1], w = c[2], h = c[3], mask = c[4];
@@ -56,12 +90,26 @@ function ami_sig_why(p) {
   if (t.get_halt() != null) return "置けない" + at + ": 駅がある";
   if (t.find_object(mo_building) != null) return "置けない" + at + ": 建物がある";
   if (t.find_object(mo_depot_road) != null) return "置けない" + at + ": 車庫がある";
+  // 地面の上の橋のマス（橋の端）は、道だけが坂になる（地面の傾きの検査では分からない）。柱が浮くので置かない
+  if (name != ami_SIG_STOP && t.is_bridge() && t.is_ground()) return "置けない" + at + ": 橋の端（信号機は坂に置かない）";
   local s = t.find_object(mo_roadsign);
-  if (s != null && s.get_desc().get_name() != name) return "置けない" + at + ": 別の標識か信号機がある（" + s.get_desc().get_name() + "）。先に外す（Shift を押してクリックすると、交差点の信号機を外す）";
+  if (s != null && s.get_desc().get_name() != name) return "置けない" + at + ": 別の標識か信号機がある（" + s.get_desc().get_name() + "）。先に外す（AMI の信号機は、Shift を押してクリックすると外れる）";
   // 出口の柱は、直線か左折の合流（枝が 1 本の T 字）のマスに立てる。曲がり・十字では柱が欠ける
   if (arm != 0) {
     local d = w.get_dirs(), along = (arm == 1 || arm == 4) ? 5 : 10;
     if ((d & along) != along || d == 15) return "置けない" + at + ": 出口のすぐのマスが直線（または合流）でない。交差点の外に直線の道路が 1 マス以上要る";
+  }
+  return null;
+}
+// 4・6 車線を含む交差点で、腕でないと判定した辺の外へ道路がつながっていないか。坂を下る腕は高さが違うので判定の走査に入らず、腕が無いことになってしまう
+function ami_sig_hidden_arm(c) {
+  local x0 = c[0], y0 = c[1], w = c[2], h = c[3], mask = c[4];
+  for (local i = 0; i < w; i++) for (local j = 0; j < h; j++) {
+    local x = x0 + i, y = y0 + j;
+    local side = (j == 0 ? 1 : 0) | (i == w - 1 ? 2 : 0) | (j == h - 1 ? 4 : 0) | (i == 0 ? 8 : 0);
+    local road = ami_roadat(x, y);
+    if (road != null && (road.get_dirs() & side & ~mask & 15) != 0)
+      return "置けない（" + x + "," + y + "）: 交差点の外に、坂を下るなど高さの違う腕がある。信号機は、腕の道路が交差点と同じ高さのときだけ置ける";
   }
   return null;
 }
@@ -95,12 +143,17 @@ function ami_sig_remove(c) {
 function ami_scene(pos, keys) {
   local err = ami_locate(pos);
   if (err != null) return err;
+  ami_sig_strip();
   local c = ami_find(pos.x, pos.y);
   if (typeof c == "string") return c;
   if (c == null) return "クリックの近く（" + ami_NEAR + " マス以内）に、交差点・T 字路が見つからない。腕が短い・道路が曲がっている・形が合わない場合も、この文になる";
   if ((keys & 1) != 0) return ami_sig_remove(c);
   local left = settings.get_drive_on_left();
   if (!left && (c[2] > 1 || c[3] > 1)) return "右側通行の地図には、4・6 車線の信号機が無い（左側通行用だけ）。置かない";
+  if (c[2] > 1 || c[3] > 1) {
+    local why = ami_sig_hidden_arm(c);
+    if (why != null) return why;
+  }
   local plan = ami_sig_plan(c, left);
   local signs = {};
   foreach (d in sign_desc_x.get_available_signs(wt_road)) signs[d.get_name()] <- d;

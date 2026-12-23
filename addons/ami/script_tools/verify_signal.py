@@ -6,9 +6,9 @@
 1. 形: 中心の幅 × 高さ 9 通り（1〜3 タイル）× 十字と T 字路 4 向きの 45 通りを、道路だけで敷いてツールを流し、置いた標識（マスと名前）を、
    readme.txt の「4・6 車線の信号機」の置き方（下の expected。ツールと別に書いたもの）と比べる。クリックは中心か腕の先の道路。
 2. もう一度流すと置かずに理由が返る。Shift で全部外れる。
-3. 断る形（別の標識がある・出口が曲がり・坂・道路が無い所のクリック・交差点が無い）で、何も置かれないこと。
+3. 断る形（別の標識がある・出口が道路の端・上り坂・下り坂の腕・橋の端・バス停・道路が無い所のクリック・交差点が無い）で、何も置かれないこと。路面表示がある交差点には置けること。
 4. 途中で置けなくなったとき、置いた分が外れること（置く前の検査 ami_sig_why を無効にし、道路の無いマスを置く一覧に足して起こす）。
-5. 1 回の命令の数（本体は 1 回の進みで 10000 命令まで流し、超えた分は次の進みに回る）。
+5. 6 車線の十字の命令の数が OPS_LIMIT 以下であること。
 6. 地図を 90 度ずつ回した 3 つの状態（画面の回すボタンを押す）で、十字と T 字 4 向きを 4 車線と 4 車線 × 6 車線で置き、柱の名前が画面の向きに合うこと。
 右側通行の地図（2 車線は右側通行用、4・6 車線は断る）は、この道具では流さない（左側通行の保存データを使う。2026-12-23 に保存データの写しの 1038 バイト目を書き換えて手で確かめた）。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
@@ -34,6 +34,10 @@ return s;
 }
 '''
 MISS = ["", "N", "E", "S", "W"]
+# 6 車線の十字の命令の数の上限（2026-12-23 に測った値の約 1.5 倍）。本体は 1 回の進みで 10000 命令まで流し、超えた分は次の進みに回る
+# （画面のクリックで、分かれても置けて、断る理由の文も出ることを 2026-12-23 に確かめた。verify_auto_ops.py と同じ考え方）
+OPS_LIMIT = 45000          # 中心をクリック
+OPS_LIMIT_FAR = 200000     # 腕の端をクリックして外し、置き直す 2 回の合計
 ARM = 4   # 腕の長さ（中心の端から）
 
 
@@ -174,6 +178,20 @@ def main():
                 head, got = g.run(x0, y0, (x0, y0), pre=lay(segs))
                 want = expected(x0, y0, w, h, "")
                 g.check(f"{w}x{h} 左折バイパス k={bk}", head == "ok" and got == want, (head, sorted(got.items())))
+        # 左折の合流がある T 字（4 車線と 6 車線 × 4 車線。k=1 と k=2。枝のある側の 2 隅）
+        k = 0
+        for w, h in ((2, 2), (3, 2)):
+            for bk in (1, 2):
+                for miss, corners in (("N", (0, 3)), ("E", (0, 1)), ("S", (1, 2)), ("W", (2, 3))):
+                    x0, y0 = 40 + 30 * (k % 8), 480 + 30 * (k // 8)
+                    k += 1
+                    segs = lines(x0, y0, w, h, miss)
+                    for r in corners:
+                        pts = stair(x0, y0, w, h, r, bk)
+                        segs += [(a[0], a[1], b[0], b[1]) for a, b in zip(pts, pts[1:])]
+                    head, got = g.run(x0, y0, (x0, y0), pre=lay(segs))
+                    want = expected(x0, y0, w, h, miss)
+                    g.check(f"{w}x{h} T字({miss}の腕なし) 左折の合流 k={bk}", head == "ok" and got == want, (head, sorted(got.items())))
         # 3. 断る形（4 車線の十字）
         x0, y0 = 40, 240
         roads = lay(lines(x0, y0, 2, 2, ""))
@@ -191,6 +209,34 @@ def main():
                           f"command_x.build_way(player_x(0), coord3d({x0 - 4},{y0},0), coord3d(513,{y0},8), way_desc_x(\"{ROAD}\"), true);\n"
                           f"command_x.build_way(player_x(0), coord3d({x0 - 4},{y0 + 1},0), coord3d(513,{y0 + 1},8), way_desc_x(\"{ROAD}\"), true);\n")
         g.check("出口が坂", head.startswith("置けない") and got == {}, (head, got))
+        x0, y0 = 512, 270   # 西の腕が台地（高さ 8）から下る
+        head, got = g.run(x0, y0, (x0, y0), z=8, pre=f"command_x.build_way(player_x(0), coord3d({x0},{y0 - 4},8), coord3d({x0},{y0 + 5},8), way_desc_x(\"{ROAD}\"), true);\n"
+                          f"command_x.build_way(player_x(0), coord3d({x0 + 1},{y0 - 4},8), coord3d({x0 + 1},{y0 + 5},8), way_desc_x(\"{ROAD}\"), true);\n"
+                          f"command_x.build_way(player_x(0), coord3d(504,{y0},0), coord3d({x0 + 5},{y0},8), way_desc_x(\"{ROAD}\"), true);\n"
+                          f"command_x.build_way(player_x(0), coord3d(504,{y0 + 1},0), coord3d({x0 + 5},{y0 + 1},8), way_desc_x(\"{ROAD}\"), true);\n")
+        g.check("下り坂の腕", "高さの違う腕" in head and got == {}, (head, got))
+        # 出口が橋の端（地面の傾きは 0 で、道だけが坂）
+        x0, y0 = 240, 240
+        br = ("local br = bridge_desc_x.get_available_bridges(wt_road);\n"
+              "local bd = br[0]; foreach (b in br) if (b.get_name().find(\"ami_\") == 0) { bd = b; break; }\n")
+        ends = [(x0, y0 - 4, x0, y0 + 1), (x0 + 1, y0 - 4, x0 + 1, y0 + 1), (x0, y0 + 6, x0, y0 + 9), (x0 + 1, y0 + 6, x0 + 1, y0 + 9),
+                (x0 - 4, y0, x0 + 5, y0), (x0 - 4, y0 + 1, x0 + 5, y0 + 1)]
+        spans = "".join(f"command_x.build_bridge(player_x(0), coord3d({x0 + i},{y0 + 2},0), coord3d({x0 + i},{y0 + 5},0), bd);\n" for i in (0, 1))
+        head, got = g.run(x0, y0, (x0, y0), pre=lay(ends) + br + spans)
+        g.check("出口が橋の端", head.startswith("置けない") and "橋の端" in head and got == {}, (head, got))
+        # 出口にバス停・車庫
+        x0, y0 = 280, 240
+        stop = (f"local st = building_desc_x.get_available_stations(building_desc_x.station, wt_road, good_desc_x.passenger);\n"
+                f"command_x.build_station(player_x(0), coord3d({x0},{y0 - 1},0), st[0]);\n")
+        head, got = g.run(x0, y0, (x0, y0), pre=lay(lines(x0, y0, 2, 2, "")) + stop)
+        g.check("出口にバス停", head.startswith("置けない") and "駅" in head and got == {}, (head, got))
+        # 路面表示がある交差点には置ける
+        x0, y0 = 360, 240
+        v.mcp(lay(lines(x0, y0, 2, 2, "")) + "return 1;")
+        auto = v.strip(open(os.path.join(ADDON, "work", "script_tools_v", "ami_place_auto", "tool.nut"), encoding="utf-8").read())
+        mk = v.mcp(auto + f"\nlocal e = work(player_x(0), coord3d({x0},{y0},0), 0); return e == null ? \"ok\" : e;")
+        head, got = g.run(x0, y0, (x0, y0))
+        g.check("路面表示がある交差点", mk.strip() == "ok" and head == "ok" and got == expected(x0, y0, 2, 2, ""), (mk, head, got))
         head, got = g.run(200, 250, (200, 250))
         g.check("道路の無い所", "道路が無い" in head and got == {}, head)
         head, got = g.run(120, 240, (120, 240), pre=lay([(120, 236, 120, 250)]))
@@ -205,7 +251,10 @@ def main():
         x0, y0 = 200, 300
         v.mcp(lay(lines(x0, y0, 3, 3, "")) + "return 1;")
         ops = v.mcp(g.tool + f"\nlocal a = get_ops_total(); work(player_x(0), coord3d({x0 + 1},{y0 + 1},0), 0); return get_ops_total() - a;")
-        print(f"[verify-signal] 6 車線の十字の命令の数: {ops}")
+        print(f"[verify-signal] 6 車線の十字の命令の数（中心をクリック）: {ops}")
+        ops2 = v.mcp(g.tool + f"\nlocal a = get_ops_total(); work(player_x(0), coord3d({x0 + 1},{y0 + 6},0), 1); work(player_x(0), coord3d({x0 + 1},{y0 + 6},0), 0); return get_ops_total() - a;")
+        print(f"[verify-signal] 同じ十字の腕の端をクリックして外し、置き直した命令の数: {ops2}")
+        g.check("命令の数の上限", int(ops) <= OPS_LIMIT and int(ops2) <= OPS_LIMIT_FAR, (ops, ops2))
         # 6. 回した地図。スクリプトの座標は回しても変わらないので、同じ座標に敷いて流し、名前だけを比べる
         k = 0
         for r in (1, 2, 3):
