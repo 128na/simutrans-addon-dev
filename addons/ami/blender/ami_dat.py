@@ -735,6 +735,8 @@ SIDEWALK_HEDGE_VALUES = dict(cost=1500, maintenance=30, intro_year=1900, topspee
 # 3 灯で背の高い広場の灯は、生け垣・街路樹と同じ値。速さと登場年は、柵・電柱・生け垣・街路樹と同じ（重ねても、先に置いた方が残る）
 SIDEWALK_LIGHT_LOW_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=LIGHT_COST, maintenance=LIGHT_MAINTENANCE)
 SIDEWALK_LIGHT_VALUES = {"back": SIDEWALK_LIGHT_LOW_VALUES, "front": SIDEWALK_LIGHT_LOW_VALUES, "center": SIDEWALK_HEDGE_VALUES}
+assert all(v["topspeed"] <= SIDEWALK_HEDGE_VALUES["topspeed"] for v in SIDEWALK_LIGHT_VALUES.values()), \
+    "街灯が生け垣・街路樹より速いと、間をあける敷き方ができない（#1182）"
 assert ROAD_POLE_VALUES["topspeed"] == WALL_VALUES["topspeed"] < DIVIDER_VALUES["topspeed"], "道路の電柱と壁の速さの関係が崩れた（#662）"
 # 歩道の柵のセル（sheetlib の sidewalk_fence_sheet）: 歩道の way と同じ位置。カーブはシートのカーブのセル（行 2 の列 5〜8）で、斜めのキーは持たない
 SIDEWALK_WALL_KEYS = ("image", "imageup", "imageup2")
