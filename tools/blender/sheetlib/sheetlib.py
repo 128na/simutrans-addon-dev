@@ -2610,6 +2610,19 @@ def _drop_neighbour_ground(cells):
                 save_rgba(cells[(rows[bt] + season, col)], back)
 
 
+_PORTAL_CORNER = {"s": (64, 65, 96), "e": (191, 190, 96)}  # 口が奥を向く坑口の、丘の側の隅の画素: (列, 隣の列, 行)。pak128
+
+
+def _fill_corner(path, name):
+    """口が奥を向く坑口の、丘の側の辺の端の 1 画素を、隣の画素の色で塗る（#1215）。升の角は面が画素の半分に満たず透明になり、並べた坑口の
+    升の境ごとに坂の地面が見えて、雪では黒い点になった。隣の画素が透明な絵（部品の無い絵）は変えない"""
+    x, inner, y = _PORTAL_CORNER[name]
+    im = load_rgba8(path).copy()
+    if im[y, inner, 3] >= 128 and im[y, x, 3] < 128:
+        im[y, x] = im[y, inner]
+        save_rgba(path, im)
+
+
 def _raise_middle(back_path, front_path, mask, d, cy, across):
     """奥の絵にある m の中の物（柱。mask はその画素）のうち、奥の側の車線の車両に重なる所を、手前の絵にも描く（#1102）。
     分ける線は道に沿った線で、床の高さで測った横の位置が across（手前の側が正）より奥の画素が手前の絵に入る"""
@@ -2840,6 +2853,9 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
             else:
                 extra = (sides, copies) if sides else ()
                 cells[(row0 + 1, col)] = _split_portal(cell, cells[(row0, col)], m, d, name, bore_w, clearance, slope_cut, *extra)
+                if dress and SCALE == 1 and name in _PORTAL_CORNER:
+                    for r in (row0, row0 + 1):
+                        _fill_corner(cells[(r, col)], name)
                 if raised and name in _TUNNEL_MOUTH_SEEN:
                     _raise_middle(cells[(row0, col)], cells[(row0 + 1, col)], raised_mask, d, cy, across)
     if broad is not None:
