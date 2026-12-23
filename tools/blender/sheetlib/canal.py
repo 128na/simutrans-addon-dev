@@ -19,7 +19,7 @@ import os
 import numpy as np
 
 from sheet_dims import dim
-from sheet_rows import CANAL_SNOW_ROWS, WAY_FRONT_ROW, WAY_FRONT_SNOW_ROWS  # 雪・手前の絵の行のずらし（dat を書く側も同じ定義を読む。#302）
+from sheet_rows import CANAL_SNOW_ROWS, WAY_FRONT_ROW, canal_snow_rows  # 雪・手前の絵の行のずらし（dat を書く側も同じ定義を読む。#302）
 
 from . import sheetlib as _s
 from .cells import ROAD_CY, _ground_mask, exits_of, load_rgba8, make_sheet, render_cell, save_own_mask, save_rgba, spread_rows
@@ -516,6 +516,9 @@ class _LockParts:
         self.box((-0.27, 0.27), (-half_v, half_v), (z[1] - 0.05, z[1] + 0.08), make_material(_M_LOCK_CONC, "canal_lock_conc"), "canal_lock_door_top", cap=True)
 
 
+LOCK_BEAM_H = 3.7            # 閘門の梁の上の面の高さ（上の水面の段 top からの高さ）
+
+
 def _lock_hoist(p, zt):
     """巻き上げ機: 梁の上 zt に、上蓋のある箱と、手すりより高い大きな車輪を並べる"""
     p.box((-0.4, 0.4), (-1.6, 0.1), (zt, zt + 1.05), make_material(("canal_lock_door", _LOCK_DOOR[0], 0.7), "canal_lock_door"), "canal_lock_hoist", front=True)
@@ -533,7 +536,7 @@ def _lock_gate(p, top, wz, wb, n):
     conc = make_material(_M_LOCK_CONC, "canal_lock_conc")
     pillar, beam = p.stain(conc, "canal_lock_conc", "pillar"), p.stain(conc, "canal_lock_conc", "beam")
     out, inn, w = LOCK_OUT, 4.1, 0.45
-    zt = top + 3.7
+    zt = top + LOCK_BEAM_H
     for sgn in (-1, 1):
         v, front = tuple(sorted((sgn * inn, sgn * out[sgn]))), sgn > 0
         p.masonry((-1.4, 1.4), tuple(sorted((sgn * (inn - 0.15), sgn * out[sgn]))), (wb, top + 0.15), "canal_lock_base", front)
@@ -554,19 +557,24 @@ def _lock_gate(p, top, wz, wb, n):
     p.door(inn - 0.15, (wb if n == 1 else sill, door_top))
 
 
+def _lock_side(name):
+    """坂の名前（up12・up2_9 など）→ 上る向きの (a, b)（_LOCK_DIR）"""
+    return _LOCK_DIR[name.split("_")[-1] if name.startswith("up2_") else name[2:]]
+
+
 def _lock_build(name, slope, slope_name, st, water, wall, coping, snow=False):
     """景観の運河の坂（閘門）。下半分は地面に沿う運河、上半分は 1 段（急坂は 2 段）上の平らな水面と、上の縁の高さの平らな壁。
     境に扉を立て、両岸に柱などを置く（_lock_gate）。船が通る水面は扉で分かれる（絵だけ。経路は way がつなぐ）。
     st の pad が 0 なら、水路をタイルの辺で切る（_lock_cell の、地面より上に出る分の絵）。地面はいつも辺の外まで置く"""
     bank, cop, wz, wb = st["bank"], st["coping"], st["water_z"], st["wall_bottom"]
     n = 2 if slope_name.startswith("up2_") else 1
-    a, b = _LOCK_DIR[slope_name.split("_")[-1] if slope_name.startswith("up2_") else slope_name[2:]]
+    a, b = _lock_side(slope_name)
     top = n * H
     lo, hi = (a, b, -LOCK_GATE), (-a, -b, -LOCK_GATE)  # u <= −扉 / u >= 扉（u = a x + b y）
     outer = bank - cop
     pad = st["pad"]
     door_top = top + wz + 0.4
-    levels = {"water_lo": wz, "door_top": door_top, "sill": door_top - 2.4, "beam": top + 3.7 - 0.5}  # 汚れの帯の基準の高さ（_stained）
+    levels = {"water_lo": wz, "door_top": door_top, "sill": door_top - 2.4, "beam": top + LOCK_BEAM_H - 0.5}  # 汚れの帯の基準の高さ（_stained）
     p = _LockParts((a, b), snow, slope_name, top, levels)
     water_lo = p.stain(water, "canal_water", "water")
     obs = [_joined("canal_water_lo", _pieces(name, bank - 0.05, lo, pad), wb, wz, water_lo),
@@ -648,7 +656,7 @@ def _fade_gate_shadow(img, low, high, name, slope):
     """門・上の段の影を、タイルの辺に近い水面で薄めて消す（low・high は、下・上の辺に合わせて門の影を落とさずに描いた絵）。
     隣の平らなタイルの水面には門の影が無い。本体（grund.cc の display_obj_all）は、坂のタイルを描いた後に、手前の隣の絵を坂のタイルの範囲に切って重ねるので、
     影が辺をまたぐと、隣の絵の上端の 1 行が影の中の明るい線に見えた（#1169）。水面の画素だけを替える（色で見分ける。青が赤より強い）"""
-    a, b = _LOCK_DIR[name.split("_")[-1] if name.startswith("up2_") else name[2:]]
+    a, b = _lock_side(name)
     yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
     near, far = LOCK_FADE
     out = img.astype(np.float32)
@@ -684,7 +692,7 @@ def _lock_cell(cname, name, slope, snow, st):
 
     in_back = lambda ob: not ob.get("lock_front_only")
     # 東西の向きの平らなタイルは、岸と地面の影も水面に落ちない（南北は奥の岸の影が落ちるので、岸の影は残す）
-    ew = _LOCK_DIR[name.split("_")[-1] if name.startswith("up2_") else name[2:]][0] != 0
+    ew = _lock_side(name)[0] != 0
     gate = lambda ob: "lock_front" in ob or ob.name.startswith("canal_water_hi") or (ew and (bool(ob.get("lock_no_shadow")) or ob.name.startswith("canal_earth")))
     img, low, high = shoot("", st["pad"], in_back, (("_low", lambda ob: gate(ob) or ob.name.startswith(("canal_wall_hi", "canal_coping_hi"))), ("_high", gate)))
     img = _fade_gate_shadow(img, low, high, name, slope)
@@ -734,7 +742,7 @@ def canal_sheet(sheet, label="C", style="road", variant="road", water=None):
     st = CANAL_STYLES[variant]  # "scenic" は景観の運河（#161）
     if water is not None:
         st = dict(st, water_col=water)
-    snow_rows = WAY_FRONT_SNOW_ROWS if st["lock"] else CANAL_SNOW_ROWS
+    snow_rows = canal_snow_rows(st["lock"])
     cells = {}
     for is_snow, dr in ((False, 0), (True, snow_rows)):
         for (r, c), (name, slope) in _jobs(variant == "scenic").items():

@@ -15,6 +15,7 @@ import os
 
 import numpy as np
 import sheetlib as R
+from sheet_rows import WALL_FRONT_ROW
 from mathutils import Vector
 from sheetlib import cells as C
 from sheetlib import core
@@ -22,7 +23,7 @@ from sheetlib import marking as M
 from sheetlib.road_parts import MEDIAN_U, MEDIAN_W
 
 BASE_DIR = R.SRC  # 元のシートの場所（SHEET_ONLY・SHEET_LAYOUT で出力先が変わる前の src/）
-FRONT = 4         # 手前の絵の行のずらし（壁の way-object と同じ）
+FRONT = WALL_FRONT_ROW  # 手前の絵の行のずらし（壁の way-object と同じ）
 R2 = math.sqrt(0.5)
 KX = 6.4 * core.SCALE            # x + y が 1 増えるときの画面の横の画素数
 KY = KX / 2                      # x − y が 1 増えるときの画面の縦の画素数
