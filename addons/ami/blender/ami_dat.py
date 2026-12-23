@@ -480,19 +480,28 @@ MAGLEV_TUBE_COVER_VALUES = dict(cost=MAGLEV_VALUES["cost"] * 4, maintenance=MAGL
                                 intro_year=MAGLEV_VALUES["intro_year"])
 
 
+# 跨座式用の電化で、分岐の絵の奥のセルに何も描かれない物（通常の T字・十字の奥のレールはある）。空の絵を指すと本体の get_junction_image は
+# 通常の絵に戻し、桁の無い所にレールが浮くので、奥の絵も手前のセルを指す（同じ画素を 2 回描くだけ）。#1150
+MONO_POWER_EMPTY_BACK = {"[new2]", "[nsw2]", "[nsew2]"}
+
+
 def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=None, kind=None, own_waytype="electrified_track"):
     """モノレールの電化の way-object の dat。シートは way-object の並び（奥の絵 0〜3 行・手前の絵 WALL_FRONT_ROW 下）で、
-    セルは跨座式の way と同じ位置。カーブは斜めのセル（跨座式と同じ）。分岐の絵・近い斜めは持たない。
+    セルは跨座式の way と同じ位置。カーブは斜めのセル（跨座式と同じ）。モノレール用は分岐の絵（image[nse1] など）も持ち、下の way の桁の分岐の絵にレールを合わせる
+    （本体の get_junction_image。#1150）。近い斜めは持たない。
     リニアのガイドとチューブ（#371）も同じ並びで、waytype・values・kind（注記の物の説明）・own_waytype を渡す"""
     v = values or MONORAIL_POWER_VALUES
     kind = kind or ("懸垂式モノレールの電化（桁の下面の給電レールと碍子）" if suspended else "跨座式モノレールの電化（桁の側面の給電レールと碍子）")
     out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。{kind}の way-object。シートは blender/render.py が描く", name, v, waytype, own_waytype, name)
     for key, idx, row, col in _wayobj_images():
-        if key == "image" and idx in SWITCH_IDX:
+        if key == "image" and idx in SWITCH_IDX and waytype != "monorail_track":  # リニアのガイドとチューブは持たない
             continue
         if key == "image" and idx in CURVE_TO_DIAG:
             row, col = CURVE_TO_DIAG[idx]
-        out += _back_front(key, idx, name, row, col)
+        lines = _back_front(key, idx, name, row, col)
+        if not suspended and idx in MONO_POWER_EMPTY_BACK:  # リニアは上で分岐のキーを飛ばしている
+            lines[0] = lines[1].replace("front", "back", 1)
+        out += lines
     return NL.join(out) + NL
 
 
