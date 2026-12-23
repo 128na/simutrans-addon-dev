@@ -22,6 +22,8 @@ function ami_roadat(x, y) {
   local w = t.get_way(wt_road);
   // 高架の本線の下の橋脚（ami_pier_*）は、地面の道路としては数えない
   if (w != null && !ami_elev && w.get_desc().get_name().find("ami_pier") == 0) return null;
+  // 道路の属性の歩道（ami_sidewalk*_road。#1180）は舗装で、車道として数えない
+  if (w != null && w.get_desc().get_name().find("ami_sidewalk") == 0) return null;
   return w;
 }
 function ami_rt(x, y) {
@@ -67,13 +69,13 @@ function ami_scan(px, py) {
       local ni = gi + offs[d];
       if (G[ni] != 0) continue;
       local x = gx + ni / W, y = gy + ni % W;
-      // ami_roadat と同じ判定を、関数を呼ばずに行う（高架は、その高さのタイルだけ。地面は高さが違えば道路でない。橋脚は道路でない）
+      // ami_roadat と同じ判定を、関数を呼ばずに行う（高架は、その高さのタイルだけ。地面は高さが違えば道路でない。橋脚・道路用の歩道は道路でない）
       local isroad = false;
       if (x >= 0 && y >= 0 && x < sz.x && y < sz.y) {
         local t = elev ? square_x(x, y).get_tile_at_height(z) : square_x(x, y).get_ground_tile();
         if (t != null && t.is_valid() && (elev || t.z == z)) {
           local w = t.get_way(wt_road);
-          isroad = w != null && (elev || w.get_desc().get_name().find("ami_pier") != 0);
+          isroad = w != null && (elev || w.get_desc().get_name().find("ami_pier") != 0) && w.get_desc().get_name().find("ami_sidewalk") != 0;
         }
       }
       if (!isroad) { G[ni] = 2; continue; }

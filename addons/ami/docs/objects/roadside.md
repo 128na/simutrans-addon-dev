@@ -21,6 +21,7 @@
   - `water`（採用。iss と同じ。2026-11-20、ユーザーの決定）: 道路の隣に敷いても、道路の向き・絵は変わらない。平地・坂・急坂に敷ける。歩道の列を道路が横切ると、そのタイルは歩道と道路の 2 本の way になり、pak128 の運河の踏切（跳ね橋）が立つ（`docs/sidewalk_GE_X.png`）。pak128 の運河（`canal_020`）を横切らせると、そのタイルは運河に置き換わり、隣の歩道とつながる。歩道は交差点のタイルを空けて敷く（見本の区画 R）
   - `road`（iss の `iss_wrg_sidewalk*`）: 横切る道路が歩道のタイルを置き換え、歩道と道路が 1 本の道路としてつながった（`[check]` の向きが 15）ので、使わない
 - 値: 費用 1000・維持費 20・登場 1900、速さ 1（`blender/ami_dat.py` の `SIDEWALK_VALUES`）
+- 道路の属性の歩道（`ami_sidewalk_road`・`ami_sidewalk_<舗装>_road`。#1180）: 地上の歩道 4 種の絵を dat がそのまま指し、`waytype=road` にした物。橋脚（`tram_track`）と同じマスに敷けるので、高架の下の舗装に使う。自分のシートはアイコンとカーソルの 2 セルだけ（`sheetlib/sidewalk.py` の `icon_only_sheet`）で、アイコンの右下とカーソルの札に「道」の字（`blender/icon_info.py`）。値は歩道と同じ（`SIDEWALK_ROAD_VALUES`）。道路としての振る舞いは [cityscape.md](../../../../docs/reference/cityscape.md) の 1 章
 
 ## 盛土の作り（#123）
 

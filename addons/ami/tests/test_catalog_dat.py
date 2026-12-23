@@ -200,6 +200,23 @@ class AirportWayTest(unittest.TestCase):
         })
 
 
+class SidewalkRoadTest(unittest.TestCase):
+    """道路の属性の歩道（#1180）: waytype だけが道路で、値と絵は元の歩道と同じ。アイコンとカーソルは自分のシート"""
+
+    def test_values_and_images(self):
+        dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
+        self.assertEqual(len(catalog.SIDEWALK_ROADS), 4)
+        for name, base in catalog.SIDEWALK_ROADS.items():
+            road, walk = dats[name], dats[base]
+            self.assertEqual((road["waytype"], road["topspeed"], road["system_type"]), ("road", "1", "0"), name)
+            self.assertEqual((road["cost"], road["maintenance"]), (walk["cost"], walk["maintenance"]), name)
+            images = {k: v for k, v in walk.items() if k.startswith("image")}
+            self.assertTrue(images, base)
+            self.assertEqual({k: v for k, v in road.items() if k.startswith("image")}, images, name)
+            self.assertEqual(road["icon"], f"> {name}.0.0", name)
+            self.assertTrue(road["cursor"].startswith(f"{name}.0.1,"), name)
+
+
 class TunnelWallPackTest(unittest.TestCase):
     """トンネルの内壁（#688）が、付属の pak に入り、カーブの形ごとの版が自分のカーブのセルを指すこと"""
 
