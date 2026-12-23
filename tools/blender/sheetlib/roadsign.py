@@ -59,7 +59,7 @@ def trafficlight_sheet(sheet, work, rhd=False, seam=(), lit_r=None, ctrl_box=Fal
 
 
 def trafficlight_mast_sheet(sheet, work, side):
-    """4・6 車線向けの、腕の長い信号機のシート（#1144。trafficlight3d.py の trafficlight_mast_sheet）。side は nw・se・None（何も描かない）"""
+    """4・6 車線向けの、腕の長い信号機のシート（#1144。trafficlight3d.py の trafficlight_mast_sheet）。side は nw・se・t_se・t_nw（T 字の突き当たり。#1167）・None（何も描かない）"""
     from . import trafficlight3d
 
     trafficlight3d.trafficlight_mast_sheet(sheet, work, side)
