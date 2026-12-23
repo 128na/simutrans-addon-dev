@@ -409,7 +409,9 @@ def dat_text(name, sheet, donor=False, front=None):
                f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
     if front is None:
         front = name in FRONT_WAYS
-    snow_rows = sheet_rows.CANAL_SNOW_ROWS if name in (catalog.CANAL, catalog.CANAL_SCENIC) else sheet_rows.way_snow_rows(front)
+    # 景観の運河の堰（坂）は、手前の部材を手前の絵に分ける（#1169）: 行の並びは手前の絵を持つ way と同じで、手前の絵のキーは坂だけ
+    lock_front = name == catalog.CANAL_SCENIC
+    snow_rows = sheet_rows.CANAL_SNOW_ROWS if name == catalog.CANAL else sheet_rows.way_snow_rows(front or lock_front)
     if name in catalog.UNDERGROUND_ROADS:
         snow_rows = 0  # 地下の道路（#478）は雪が積もらない: 雪の絵のキーも夏のセルを指す
     for season in (0, 1):
@@ -425,7 +427,7 @@ def dat_text(name, sheet, donor=False, front=None):
             if donor and key == "image" and idx in EX_CELLS:
                 row, col = EX_CELLS[idx]
             out.append(f"{key}{idx}[{season}]={sheet}.{row + season * snow_rows}.{col},{OFFSET}")
-            if front:
+            if front or lock_front and key.startswith("imageup"):
                 out.append(f"front{key}{idx}[{season}]={sheet}.{row + FRONT_ROW + season * snow_rows}.{col},{OFFSET}")
     return NL.join(out) + NL
 
