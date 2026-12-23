@@ -10,6 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ADDON = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ADDON, "script_tools"))
 import build_tools as build  # noqa: E402  script_tools/build_tools.py
+sys.path.insert(0, os.path.join(ADDON, "..", "..", "tools", "blender"))
+import marking_kinds  # noqa: E402  tools/blender/marking_kinds.py
 
 
 def dat_names():
@@ -95,9 +97,18 @@ class ScriptToolsTest(unittest.TestCase):
     def test_auto_includes_bypass(self):
         """自動設置に左折バイパス付きの十字（4 車線は #918、6 車線は #1090）が入っている"""
         nut = build.auto_text(0)
-        for n in ("ami_scene_x4bp", "ami_mark_bypass_a", "ami_mark_junction4_in_bp", "x4bps",
+        for n in ("ami_scene_x4bp", "ami_mark_bypass_a", "ami_mark_bypass_sw", "ami_mark_bypass_se", "ami_mark_junction4_in_bp", "x4bps",
                   "ami_scene_x46bp", "ami_scene_x6bp", "ami_mark_junction6_in_bp", "ami_mark_junction6_out_bp", "ami_mark_junction6_in_t"):
             self.assertIn(n, nut)
+
+    def test_one_tile_bypass_matches_corner_table(self):
+        """1 マス手前の形は、角の番号の順の部品を斜めの 1 マスだけに置く（#1166）"""
+        nut = build.auto_text(0)
+        m = re.search(r'local SINGLE = \[([^\]]*)\]', nut)
+        self.assertIsNotNone(m)
+        corners = sorted(marking_kinds.BYPASS_SINGLE, key=marking_kinds.BYPASS_SINGLE.get)
+        self.assertEqual(re.findall(r'"ami_mark_([a-z_]+)"', m.group(1)), corners)
+        self.assertIn("ami_ops.append([SINGLE[r], q, q]);", nut)
 
 
 if __name__ == "__main__":

@@ -235,6 +235,14 @@ ami_mark_bypass_a
 Road marking: left-turn bypass, south-west and north-west corners (AMI)
 ami_mark_bypass_b
 Road marking: left-turn bypass, north-east and south-east corners (AMI)
+ami_mark_bypass_sw
+Road marking: left-turn bypass, south-west corner, one-tile form (AMI)
+ami_mark_bypass_nw
+Road marking: left-turn bypass, north-west corner, one-tile form (AMI)
+ami_mark_bypass_ne
+Road marking: left-turn bypass, north-east corner, one-tile form (AMI)
+ami_mark_bypass_se
+Road marking: left-turn bypass, south-east corner, one-tile form (AMI)
 ami_mark_junction6_in_bp
 Road marking: 6-lane junction, entry with the left-turn bypass mouth (AMI)
 ami_mark_junction6_out_bp

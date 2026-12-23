@@ -136,6 +136,15 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
                                 self.assertLessEqual(v - line(sign * u), inset + 1e-6)
                         self.assertAlmostEqual(max(v - line(sign * u) for q in p.paves for u, v in q), inset)
 
+    def test_ramp_patch_stops_before_the_shoulder_snow(self):
+        """ランプ側の部品の路面の板（#795）は、雪の絵では路側線の 0.9 内で止まる（黒い四角にしない。#1176）。夏の絵と、本線の列のマスは変えない"""
+        M = self.M
+        for voff in (M.TILE, 0.0):
+            with self.subTest(voff=voff):
+                summer = M._patch_top(voff, 0)
+                self.assertAlmostEqual(summer, voff - M.MARKING_HALF + 3.0)
+                self.assertAlmostEqual(M._patch_top(voff, 1), min(summer, M.MARKING_EXPWY_OUT - 0.9))
+
     def test_every_direction_is_in_exactly_one_part(self):
         K = self.M.marking_kinds
         for kind in ("diverge", "merge"):

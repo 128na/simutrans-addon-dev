@@ -235,6 +235,14 @@ ami_mark_bypass_a
 路面表示・左折バイパス（南西・北西の角）（AMI）
 ami_mark_bypass_b
 路面表示・左折バイパス（北東・南東の角）（AMI）
+ami_mark_bypass_sw
+路面表示・左折バイパス（南西の角・1 マス手前で分ける形）（AMI）
+ami_mark_bypass_nw
+路面表示・左折バイパス（北西の角・1 マス手前で分ける形）（AMI）
+ami_mark_bypass_ne
+路面表示・左折バイパス（北東の角・1 マス手前で分ける形）（AMI）
+ami_mark_bypass_se
+路面表示・左折バイパス（南東の角・1 マス手前で分ける形）（AMI）
 ami_mark_junction6_in_bp
 路面表示・6 車線の交差点（入口・左折バイパスの分かれ口）（AMI）
 ami_mark_junction6_out_bp
