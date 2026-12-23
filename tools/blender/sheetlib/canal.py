@@ -319,17 +319,139 @@ _M_LOCK_JOINT = ("canal_lock_joint", (0.36, 0.36, 0.35), 0.9)
 _M_LOCK_DAMP = ("canal_lock_damp", (0.27, 0.30, 0.27), 0.9)
 _M_LOCK_DARK = ("canal_lock_dark", (0.07, 0.08, 0.09), 0.8)
 _M_LOCK_RAIL = ("canal_lock_rail", (0.20, 0.22, 0.24), 0.7)
+_M_LOCK_SNOW = ("canal_lock_snow", (0.95, 0.94, 0.97), 0.9, 0.0, 0.22)
+# 岸の天端の雪。日の当たる上の面は笠石の雪（_SNOW）とほぼ同じ明るさで、陰の側面が黒い筋にならないよう発光を足す
+_M_LOCK_BANK_SNOW = ("canal_lock_bank_snow", (0.55, 0.555, 0.59), 0.9, 0.0, 0.5)
 _LOCK_DOOR = ((0.40, 0.13, 0.08), (0.22, 0.07, 0.045))  # 扉の色（面, 桁）。赤さび色
+
+
+# 描き分けの口（精細化のラウンド。#1169）。空なら今の絵と画素まで同じ。blender/refine/round_canal_lock.py が値を入れる:
+#   <部品>_stain_<観点> … その部品（door・masonry・pillar・beam・wall・water）の材質に重ねる汚れ・陰の帯の一覧（_stained の bands）。
+#                 観点ごとに鍵を分けてあり、同じ部品に複数あれば鍵の名前の順に重ねる
+#   no_damp_<観点> … 石積みの水際の濡れた帯の板を置かない（帯を masonry_stain で描くとき）
+#   masonry_col … 石積みの (暗い色, 明るい色, 発光)
+#   joint       … 目地の (太さ, 色)
+#   capital     … 真なら、柱頭に張り出した明るい縁と、その下の暗い線を足す
+#   hoist       … 巻き上げ機の形: "wheels"（車輪と上蓋）・"twin"（2 連の箱）
+#   snow        … 雪の絵の雪の厚み: "beam"（梁・手すり・巻き上げ機）・"all"（台座と岸の壁の天端も）
+LOCK_DETAIL = {}
+
+
+def _stained(mat, name, bands, p):
+    """材質 mat の複製に、帯 bands を順に重ねる。位置は世界座標から部品の座標（u・v・z。_LockParts）に直して決める。band は辞書:
+      col, k   … 重ねる色と強さ（一番濃い所の混ぜる割合）
+      z        … (基準, a, b): 基準 + a で濃さ 1、基準 + b で 0。基準は p.levels の名前、"water"（u の側の水面）、"rim"（岸の壁の上の縁）
+      u        … (a, b): u = a で濃さ 1、u = b で 0
+      noise    … (細かさ, 縦の細かさ, 下, 上, ずらし): ノイズが下で 0、上で 1。縦の細かさを小さくすると縦の筋になる
+      vmax     … |v| がこれより大きい所には重ねない（4.9 で岸の外の面、3.94 で両岸の台座を外す）
+      shade    … 真なら、日の当たらない面（東向き）だけに重ねる"""
+    import bpy
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    m = mat.copy()
+    m.name = name
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+
+    def math(op, x, y):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for sock, val in zip(n.inputs, (x, y)):
+            if hasattr(val, "links"):
+                nt.links.new(val, sock)
+            else:
+                sock.default_value = val
+        return n.outputs[0]
+
+    def ramp(value, a, b):
+        """value が a で 1、b で 0"""
+        n = nt.nodes.new("ShaderNodeMapRange")
+        n.clamp = True
+        nt.links.new(value, n.inputs["Value"])
+        for key, val in (("From Min", a), ("From Max", b), ("To Min", 1.0), ("To Max", 0.0)):
+            n.inputs[key].default_value = val
+        return n.outputs["Result"]
+
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
+    x, y, z = sep.outputs
+    u = math("ADD", math("MULTIPLY", x, p.a), math("MULTIPLY", y, p.b))
+    v = math("ADD", math("MULTIPLY", x, p.near[0]), math("MULTIPLY", y, p.near[1]))
+    upper = math("GREATER_THAN", u, 0.0)
+    link = bsdf.inputs["Base Color"].links
+    color = link[0].from_socket if link else None
+    for band in bands:
+        fac = band["k"]
+        if "z" in band:
+            ref, a, b = band["z"]
+            if ref == "water":
+                h = math("SUBTRACT", z, math("ADD", math("MULTIPLY", upper, p.top), p.levels["water_lo"]))
+            elif ref == "rim":
+                h = math("SUBTRACT", z, math("MULTIPLY", math("ADD", math("DIVIDE", u, TILE), 0.5), p.top))
+                h_hi = math("SUBTRACT", z, p.top)
+                h = math("ADD", math("MULTIPLY", h, math("SUBTRACT", 1.0, upper)), math("MULTIPLY", h_hi, upper))
+            else:
+                h = math("SUBTRACT", z, p.levels[ref])
+            fac = math("MULTIPLY", ramp(h, a, b), fac)
+        if "u" in band:
+            fac = math("MULTIPLY", ramp(u, *band["u"]), fac)
+        if "noise" in band:
+            scale, scale_z, lo, hi, shift = band["noise"]
+            comb = nt.nodes.new("ShaderNodeCombineXYZ")
+            for sock, val, k in zip(comb.inputs, (x, y, z), (scale, scale, scale_z)):
+                nt.links.new(math("ADD", math("MULTIPLY", val, k * SCALE if val is not z else k), shift), sock)
+            tex = nt.nodes.new("ShaderNodeTexNoise")
+            tex.inputs["Scale"].default_value = 1.0
+            tex.inputs["Detail"].default_value = 1.0
+            nt.links.new(comb.outputs[0], tex.inputs["Vector"])
+            fac = math("MULTIPLY", ramp(tex.outputs["Fac"], hi, lo), fac)
+        if "vmax" in band:
+            fac = math("MULTIPLY", math("LESS_THAN", math("ABSOLUTE", v, 0.0), band["vmax"]), fac)
+        if band.get("shade"):
+            nrm = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(geo.outputs["Normal"], nrm.inputs["Vector"])
+            fac = math("MULTIPLY", math("GREATER_THAN", nrm.outputs[0], 0.5), fac)
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        col = {i.identifier: i for i in mix.inputs}
+        if hasattr(fac, "links"):
+            nt.links.new(fac, col["Factor_Float"])
+        else:
+            col["Factor_Float"].default_value = fac
+        if color is None:
+            col["A_Color"].default_value = bsdf.inputs["Base Color"].default_value
+        else:
+            nt.links.new(color, col["A_Color"])
+        col["B_Color"].default_value = (*band["col"], 1)
+        color = next(o for o in mix.outputs if o.identifier == "Result_Color")
+    nt.links.new(color, bsdf.inputs["Base Color"])
+    if bsdf.inputs["Emission Strength"].default_value > 0:
+        nt.links.new(color, bsdf.inputs["Emission Color"])
+    return m
 
 
 class _LockParts:
     """閘門の部品を (u, v, z) で置く入れ物。front は手前の絵にも描く部品、front_only は手前の絵の範囲を決めるためだけの部品（奥の絵には描かない）"""
 
-    def __init__(self, direction, snow):
+    def __init__(self, direction, snow, name="", top=0.0, levels=None):
         self.a, self.b = direction
+        self.name, self.top, self.levels = name, top, levels or {}
         self.near = (1, 0) if self.b else (0, -1)  # カメラは南東
         self.snow = snow
         self.obs = []
+
+    def mat(self, spec, name, role):
+        """部品の材質。LOCK_DETAIL に role の汚れ（<role>_stain）があれば重ねる"""
+        return self.stain(make_material(spec, name), name, role)
+
+    def snow_mat(self):
+        """雪の材質。厚くした雪（LOCK_DETAIL の snow）は少し明るくして、梁の側面のコンクリートと見分ける"""
+        return make_material(_M_LOCK_SNOW, "snow") if "snow" in LOCK_DETAIL else make_material(_SNOW, "snow")
+
+    def stain(self, mat, name, role):
+        bands = [band for key in sorted(LOCK_DETAIL) if key.startswith(role + "_stain") for band in LOCK_DETAIL[key]]
+        return mat if not bands or LAYOUT else _stained(mat, f"{name}_{role}_{self.name}", bands, self)
 
     def _add(self, ob, front, front_only):
         ob["lock_front"] = int(front or front_only)
@@ -340,28 +462,34 @@ class _LockParts:
     def xy(self, u, v):
         return (u * self.a + v * self.near[0], u * self.b + v * self.near[1])
 
-    def box(self, u, v, z, mat, name, front=False, front_only=False, cap=False):
-        """u・v・z はそれぞれ (下, 上)。cap は上の面の色: True は明るいコンクリート、"snow" は夏は元の材質のまま。雪の絵ではどちらも雪を載せる"""
+    def box(self, u, v, z, mat, name, front=False, front_only=False, cap=False, snow_t=0.05):
+        """u・v・z はそれぞれ (下, 上)。cap は上の面の色: True は明るいコンクリート、"snow" は夏は元の材質のまま。雪の絵ではどちらも厚み snow_t の雪を載せる"""
         poly = [self.xy(u[0], v[0]), self.xy(u[1], v[0]), self.xy(u[1], v[1]), self.xy(u[0], v[1])]
         self._add(_prism(name, poly, z[0], z[1], mat), front, front_only)
         if cap and (self.snow or cap != "snow"):
             e = LOCK_LIP
-            top_mat = make_material(_SNOW, "snow") if self.snow else make_material(_M_LOCK_TOP, "canal_lock_top")
-            self.box((u[0] - e, u[1] + e), (v[0] - e, v[1] + e), (z[1] - 0.04, z[1] + (0.05 if self.snow else 0.02)), top_mat, name + "_top", front)
+            top_mat = self.snow_mat() if self.snow else make_material(_M_LOCK_TOP, "canal_lock_top")
+            self.box((u[0] - e, u[1] + e), (v[0] - e, v[1] + e), (z[1] - 0.04, z[1] + (snow_t if self.snow else 0.02)), top_mat, name + "_top", front)
 
-    def wedge(self, uz, v, mat, name, front=False):
-        """(u, z) の多角形 uz を v の間に延ばした形（斜めの擁壁）"""
+    def wedge(self, uz, v, mat, name, front=False, across=False):
+        """(u, z) の多角形 uz を v の間に延ばした形（斜めの擁壁）。across なら (v, z) の多角形を u の間に延ばす"""
         n = len(uz)
-        verts = [(*self.xy(u, w), z) for w in v for u, z in uz]
+        verts = [(*(self.xy(w, u) if across else self.xy(u, w)), z) for w in v for u, z in uz]
         faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(k, k + n, (k + 1) % n + n, (k + 1) % n) for k in range(n)]
         ob = mesh_object(name, verts, faces, mat)
         recalc_normals(ob)
         self._add(ob, front, False)
 
-    def masonry(self, u, v, z, name, front=False, cap=True, course=0.95, bay=1.75, damp=None):
+    def masonry(self, u, v, z, name, front=False, cap=True, course=0.95, bay=1.75, damp=None, snow_t=0.05):
         """目地のあるコンクリートの塊。目地は面より少し大きい薄い板で、上の面には出さない。damp は水面の高さ（濡れた帯を付ける）"""
-        self.box(u, v, z, make_material(_M_LOCK_CONC, "canal_lock_conc"), name, front, cap=cap)
-        joint, e, h = make_material(_M_LOCK_JOINT, "canal_lock_joint"), LOCK_LIP, LOCK_JOINT / 2
+        if "masonry_col" in LOCK_DETAIL:
+            lo, hi, emit = LOCK_DETAIL["masonry_col"]
+            conc = self.mat(lambda: noisy_material("canal_lock_masonry", lo, hi, scale=40, rough=0.9, emit=emit), "canal_lock_masonry", "masonry")
+        else:
+            conc = self.mat(_M_LOCK_CONC, "canal_lock_conc", "masonry")
+        self.box(u, v, z, conc, name, front, cap=cap, snow_t=snow_t)
+        width, col = LOCK_DETAIL.get("joint", (LOCK_JOINT, _M_LOCK_JOINT[1]))
+        joint, e, h = make_material((_M_LOCK_JOINT[0], col, _M_LOCK_JOINT[2]), "canal_lock_joint"), LOCK_LIP, width / 2
         ue, ve = (u[0] - e, u[1] + e), (v[0] - e, v[1] + e)
         zj = z[1] - course
         while zj > z[0]:
@@ -371,7 +499,7 @@ class _LockParts:
         for k in range(1, count):
             uj = u[0] + (u[1] - u[0]) * k / count
             self.box((uj - h, uj + h), ve, (z[0], z[1] - 0.12), joint, name + "_joint", front)
-        if damp is not None:
+        if damp is not None and not any(key.startswith("no_damp") for key in LOCK_DETAIL):
             self.box((u[0] - 2 * e, u[1] + 2 * e), (v[0] - 2 * e, v[1] + 2 * e), (z[0], damp + 0.3), make_material(_M_LOCK_DAMP, "canal_lock_damp"), name + "_damp", front)
 
     def railing(self, pts, z, height=0.8, front=False, step=1.3):
@@ -380,6 +508,8 @@ class _LockParts:
         for (u0, v0), (u1, v1) in zip(pts, pts[1:]):
             us, vs = sorted((u0, u1)), sorted((v0, v1))
             self.box((us[0] - h, us[1] + h), (vs[0] - h, vs[1] + h), (z + height - 2 * h, z + height), mat, "canal_lock_rail", front)
+            if self.snow and "snow" in LOCK_DETAIL:
+                self.box((us[0] - h, us[1] + h), (vs[0] - h, vs[1] + h), (z + height, z + height + 0.07), self.snow_mat(), "canal_lock_rail_snow", front)
             count = max(1, round((us[1] - us[0] + vs[1] - vs[0]) / step))
             for k in range(count + 1):
                 u, v = u0 + (u1 - u0) * k / count, v0 + (v1 - v0) * k / count
@@ -388,8 +518,8 @@ class _LockParts:
     def door(self, half_v, z, pitch=0.8):
         """鋼の扉（奥の絵）。両面に横の桁"""
         face, rib = _LOCK_DOOR
-        m_face = make_material(("canal_lock_door", face, 0.7), "canal_lock_door")
-        m_rib = make_material(("canal_lock_rib", rib, 0.7), "canal_lock_rib")
+        m_face = self.mat(("canal_lock_door", face, 0.7), "canal_lock_door", "door")
+        m_rib = self.mat(("canal_lock_rib", rib, 0.7), "canal_lock_rib", "door")
         self.box((-0.2, 0.2), (-half_v, half_v), z, m_face, "canal_lock_door")
         zr = z[1] - pitch
         while zr > z[0]:
@@ -398,24 +528,63 @@ class _LockParts:
         self.box((-0.27, 0.27), (-half_v, half_v), (z[1] - 0.05, z[1] + 0.08), make_material(_M_LOCK_CONC, "canal_lock_conc"), "canal_lock_door_top", cap=True)
 
 
+def _lock_hoist(p, zt, kind, snow_t):
+    """巻き上げ機の描き分け（LOCK_DETAIL の hoist）。梁の上 zt に置く"""
+    face = make_material(("canal_lock_door", _LOCK_DOOR[0], 0.7), "canal_lock_door")
+    dark = make_material(_M_LOCK_RAIL, "canal_lock_rail")
+    lid = make_material(("canal_lock_lid", (0.50, 0.51, 0.50), 0.8), "canal_lock_lid")
+    hub = make_material(_M_LOCK_TOP, "canal_lock_top")
+
+    def disc(v, z, r, u0, u1, mat, name):
+        for s in (-1, 1):  # 両側の面（どちらの面が見えるかは向きで変わる）
+            p.wedge([(v + r * np.cos(t), z + r * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 12, endpoint=False)], (s * u0, s * u1), mat, name, front=True, across=True)
+
+    if kind == "wheels":  # 上蓋のある箱の横に、手すりより高い大きな車輪
+        p.box((-0.4, 0.4), (-1.6, 0.1), (zt, zt + 1.05), face, "canal_lock_hoist", front=True)
+        p.box((-0.5, 0.5), (-1.72, 0.22), (zt + 1.05, zt + 1.25), lid, "canal_lock_hoist_lid", front=True, cap="snow", snow_t=snow_t)
+        for r, u, mat in ((0.8, 0.14, dark), (0.52, 0.17, hub), (0.2, 0.22, dark)):
+            disc(1.05, zt + 0.82, r, 0.0, u, mat, "canal_lock_wheel")
+    else:
+        p.box((-0.16, 0.16), (-0.5, 0.5), (zt + 0.3, zt + 0.62), dark, "canal_lock_shaft", front=True)
+        for s in (-1, 1):
+            v = tuple(sorted((s * 0.42, s * 1.62)))
+            p.box((-0.42, 0.42), v, (zt, zt + 1.15), face, "canal_lock_hoist", front=True)
+            p.box((-0.5, 0.5), (v[0] - 0.08, v[1] + 0.08), (zt + 1.15, zt + 1.35), lid, "canal_lock_hoist_lid", front=True, cap="snow", snow_t=snow_t)
+
+
 def _lock_gate(p, top, wz, wb, n):
     """閘門の部品（#1169 で選んだ形）: 細めの門枠と赤さび色の昇降扉、足元の石積みの台、梁の上の点検の通路（手すり）と巻き上げ機。二段は扉の下をコンクリートの敷居にする"""
     conc = make_material(_M_LOCK_CONC, "canal_lock_conc")
     m_face = make_material(("canal_lock_door", _LOCK_DOOR[0], 0.7), "canal_lock_door")
+    pillar, beam = p.stain(conc, "canal_lock_conc", "pillar"), p.stain(conc, "canal_lock_conc", "beam")
+    snow_beam = 0.2 if "snow" in LOCK_DETAIL else 0.05
+    snow_base = 0.24 if LOCK_DETAIL.get("snow") == "all" else 0.05
     out, inn, w = LOCK_OUT, 4.1, 0.45
     zt = top + 3.7
     for sgn in (-1, 1):
         v, front = tuple(sorted((sgn * inn, sgn * out[sgn]))), sgn > 0
-        p.masonry((-1.4, 1.4), tuple(sorted((sgn * (inn - 0.15), sgn * out[sgn]))), (wb, top + 0.15), "canal_lock_base", front, damp=wz)
-        p.box((-w, w), v, (top, zt), conc, "canal_lock_pillar", front)
-    p.box((-w - 0.15, w + 0.15), (-out[-1], out[1]), (zt - 0.5, zt), conc, "canal_lock_beam", front=True, cap=True)
+        p.masonry((-1.4, 1.4), tuple(sorted((sgn * (inn - 0.15), sgn * out[sgn]))), (wb, top + 0.15), "canal_lock_base", front, damp=wz, snow_t=snow_base)
+        p.box((-w, w), v, (top, zt), pillar, "canal_lock_pillar", front)
+        if LOCK_DETAIL.get("capital"):
+            inner = (v[0] - 0.2, v[1]) if sgn > 0 else (v[0], v[1] + 0.2)
+            p.box((-w - 0.2, w + 0.2), inner, (zt - 0.9, zt - 0.5), make_material(_M_LOCK_TOP, "canal_lock_top"), "canal_lock_capital", front)
+            p.box((-w - 0.03, w + 0.03), (v[0] - 0.03, v[1]) if sgn > 0 else (v[0], v[1] + 0.03), (zt - 1.12, zt - 0.9),
+                  make_material(("canal_lock_capital_line", (0.20, 0.20, 0.20), 0.9), "canal_lock_capital_line"), "canal_lock_capital_line", front)
+    p.box((-w - 0.15, w + 0.15), (-out[-1], out[1]), (zt - 0.5, zt), beam, "canal_lock_beam", front=True, cap=True, snow_t=snow_beam)
+    if snow_beam > 0.05 and p.snow:  # 梁の縁から垂れた雪（不ぞろいの塊）
+        for u in ((-w - 0.2, -w - 0.12), (w + 0.12, w + 0.2)):
+            for v, half_v, drop in ((-4.2, 0.35, 0.2), (-2.4, 0.25, 0.14), (-0.6, 0.4, 0.22), (1.7, 0.3, 0.16), (3.3, 0.4, 0.2)):
+                p.box(u, (v - half_v, v + half_v), (zt - drop, zt + 0.12), p.snow_mat(), "canal_lock_beam_snow", front=True)
     p.railing([(-w, -4.8), (-w, 4.8)], zt, 0.75, front=True, step=2.0)
     p.railing([(w, -4.8), (w, 4.8)], zt, 0.75, front=True, step=2.0)
-    p.box((-0.36, 0.36), (-1.1, 1.1), (zt, zt + 1.05), m_face, "canal_lock_hoist", front=True, cap="snow")
+    if "hoist" in LOCK_DETAIL:
+        _lock_hoist(p, zt, LOCK_DETAIL["hoist"], min(snow_beam, 0.1))
+    else:
+        p.box((-0.36, 0.36), (-1.1, 1.1), (zt, zt + 1.05), m_face, "canal_lock_hoist", front=True, cap="snow", snow_t=min(snow_beam, 0.1))
     p.box((-0.2, 0.2), (-inn - 0.01, -inn + 0.03), (top + wz, zt - 0.5), make_material(_M_LOCK_DARK, "canal_lock_dark"), "canal_lock_slot")
-    door_top = top + wz + 0.4
+    door_top = p.levels["door_top"]
     if n == 2:
-        sill = door_top - 2.4
+        sill = p.levels["sill"]
         p.masonry((-0.6, 0.6), (-inn + 0.15, inn - 0.15), (wb, sill), "canal_lock_sill", damp=wz)
     p.door(inn - 0.15, (wb if n == 1 else sill, door_top))
 
@@ -431,7 +600,13 @@ def _lock_build(name, slope, slope_name, st, water, wall, coping, snow=False):
     lo, hi = (a, b, -LOCK_GATE), (-a, -b, -LOCK_GATE)  # u <= −扉 / u >= 扉（u = a x + b y）
     outer = bank - cop
     pad = st["pad"]
-    obs = [_joined("canal_water_lo", _pieces(name, bank - 0.05, lo, pad), wb, wz, water),
+    door_top = top + wz + 0.4
+    levels = {"water_lo": wz, "door_top": door_top, "sill": door_top - 2.4, "door_low": wz if n == 1 else door_top - 2.4,
+              "deck": top + 0.15, "beam": top + 3.7 - 0.5}  # 汚れの帯の基準の高さ（_stained）
+    p = _LockParts((a, b), snow, slope_name, top, levels)
+    water_lo = p.stain(water, "canal_water", "water")
+    wall = p.stain(wall, "canal_wall", "wall")
+    obs = [_joined("canal_water_lo", _pieces(name, bank - 0.05, lo, pad), wb, wz, water_lo),
            _joined("canal_water_hi", _pieces(name, bank - 0.05, hi, pad), wb + top, wz + top, water)]
     # 下半分の壁・笠石は地面に沿って傾ける。水面は傾けず平らなので、壁の下端は傾けても水面より下に残るよう top だけ深く取る（レビューの指摘）
     lo_obs = [_shell("canal_wall_lo", name, outer, wb - top, 0.0, wall, bank, lo, pad),
@@ -447,7 +622,6 @@ def _lock_build(name, slope, slope_name, st, water, wall, coping, snow=False):
     obs.append(_shell("canal_coping_hi", name, outer, top, top + CANAL_COPING_T, coping, bank, hi, pad))
     for ob in obs[2:]:  # 岸の壁と笠石（_lock_sun）
         ob["lock_no_shadow"] = 1
-    p = _LockParts((a, b), snow)
     # 手前の岸の、地面より上に出た壁の外の面: 発光させた壁の材質は外の面でまだらに見えるので、目地のあるコンクリートの板を張る
     p.masonry((-LOCK_GATE, TILE / 2), (TILE / 2 - outer, TILE / 2 - outer + 0.01), (0.0, top - 0.02), "canal_lock_facing", front=True, cap=False,
               course=0.95 if n == 2 else 9.0)  # 一段は地面より上が 1 目分しか無く、横の目地が切れ端になるので引かない
@@ -462,6 +636,13 @@ def _lock_build(name, slope, slope_name, st, water, wall, coping, snow=False):
     skirts = [(-half, start, LOCK_EDGE), (start, end, LOCK_SKIRT if n == 2 and to_camera else LOCK_EDGE),
               (end, half + SCENIC_STYLE["pad"], LOCK_EDGE)]
     _lock_gate(p, top, wz, wb, n)
+    if snow and LOCK_DETAIL.get("snow") == "all":
+        # 岸の壁の天端の雪: 台座の脇だけ厚くし、辺の手前で終える（隣の平らなタイルの笠石と段を作らない）
+        t, bank_snow = 0.24, make_material(_M_LOCK_BANK_SNOW, "snow")
+        for sgn in (-1, 1):
+            side = tuple(sorted((sgn * (half - bank), sgn * (LOCK_OUT[sgn] - 0.02))))
+            p.wedge([(1.4, top), (4.9, top), (1.4, top + t)], side, bank_snow, "canal_lock_bank_snow", front=sgn > 0)
+            p.wedge([(-4.9, zs(-4.9)), (-1.4, zs(-1.4)), (-1.4, zs(-1.4) + t)], side, bank_snow, "canal_lock_bank_snow", front=sgn > 0)
     obs += p.obs
     if not LAYOUT:
         cuts = [] if pad else [([p.xy(u0, half - outer - 0.01), p.xy(u1, half - outer - 0.01), p.xy(u1, half + 4), p.xy(u0, half + 4)], d) for u0, u1, d in skirts]
