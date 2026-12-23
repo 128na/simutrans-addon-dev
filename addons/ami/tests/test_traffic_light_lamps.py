@@ -7,7 +7,7 @@ import os
 import unittest
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageChops
 except ImportError:
     Image = None
 
@@ -17,6 +17,13 @@ SHEETS = {"ami_sign_traffic_light.png": 1, "ami_sign_traffic_light_rhd.png": 3}
 RED, YELLOW, GREEN = (255, 33, 29), (255, 255, 83), (1, 221, 1)
 # 行（状態の組）ごとに点く色。黄の組では歩行者用は赤だけ
 ROWS = ({RED, GREEN}, {RED, GREEN}, {RED, YELLOW}, {RED, YELLOW})
+# 4・6 車線向け（#1144）: シート → 灯のある番号 → 組 0〜3（東西が青・南北が青・東西が黄・南北が黄）で点いて見える色。
+# 番号 1 は南北の道、2 は東西の道の灯。nw の 1 は灯器と歩行者用、nw の 2 は歩行者用だけ、se の 2 は灯器だけがこちらを向く（se の 1 はどれも裏）。6 は 1 と 2 の和
+MAST_LAMPS = {
+    "mast_nw": {1: ({RED, GREEN}, {GREEN, RED}, {RED}, {YELLOW, RED}), 2: ({RED}, {GREEN}, {RED}, {RED}), 6: ({RED, GREEN}, {GREEN, RED}, {RED}, {YELLOW, RED})},
+    "mast_se": {1: (set(),) * 4, 2: ({GREEN}, {RED}, {YELLOW}, {RED}), 6: ({GREEN}, {RED}, {YELLOW}, {RED})},
+    "stop": {},
+}
 
 
 @unittest.skipIf(Image is None, "Pillow が無い")
@@ -36,22 +43,23 @@ class TrafficLightLampsTest(unittest.TestCase):
                 self.assertEqual(self._head_x(sheet, cell, 0, RED) > self._head_x(sheet, cell, 1, GREEN), red_is_right)
 
     def test_multilane_lights(self):
-        # 4・6 車線向け（#1144）: 灯のある番号は、車より後に描く 1・2・6 だけ（灯器が車に隠れない）。nw は奥の 0・3・7 に柱の根元だけ、柱の無い物は 32 枚とも空
+        # 灯のある番号は、車より後に描く 1・2・6 だけ（灯器が車に隠れない）。nw は奥の 0・3・7 に柱の根元だけ、柱の無い物は 32 枚とも空
         clear = (231, 255, 255)
-        for name, front, back in (("mast_nw", {1, 2, 6}, {0, 3, 7}), ("mast_se", {1, 2, 6}, set()), ("stop", set(), set())):
+        for name, lamps in MAST_LAMPS.items():
+            back = {0, 3, 7} if name == "mast_nw" else set()
             with Image.open(os.path.join(SRC, f"ami_sign_traffic_light_{name}.png")) as f:
                 sheet = f.convert("RGB")
             cell = sheet.width // 8
-            seen = set()
-            for g, expected in enumerate(ROWS):
+            for g in range(len(ROWS)):
                 for k in range(8):
-                    colours = {c for _, c in sheet.crop((k * cell, g * cell, (k + 1) * cell, (g + 1) * cell)).getcolors(maxcolors=cell * cell)}
-                    lit = colours & {RED, YELLOW, GREEN}
+                    box = sheet.crop((k * cell, g * cell, (k + 1) * cell, (g + 1) * cell))
+                    colours = {c for _, c in box.getcolors(maxcolors=cell * cell)}
                     with self.subTest(sheet=name, g=g, k=k):
-                        self.assertEqual(colours != {clear}, k in front | back)
-                        self.assertLessEqual(lit, expected if k in front else set())
-                    seen |= lit
-            self.assertEqual(seen, {RED, YELLOW, GREEN} if front else set(), name)  # 裏を向く灯があるので、組ごとにはそろわない
+                        self.assertEqual(colours != {clear}, k in back | lamps.keys())
+                        self.assertEqual(colours & {RED, YELLOW, GREEN}, lamps[k][g] if k in lamps else set())
+                        if k in lamps and k != 6:  # 本体のずらしを打ち消すので、番号 1 はセルの左、2 は右に寄る
+                            left, _, right, _ = ImageChops.difference(box, Image.new("RGB", box.size, clear)).getbbox()
+                            self.assertEqual((left + right) / 2 < cell / 2, k == 1, (left, right))
 
     def _head_x(self, sheet, cell, row, colour):
         """行 row・番号 0 のセルで、colour のいちばん上の画素の x（灯器は歩行者用より上にある）"""
