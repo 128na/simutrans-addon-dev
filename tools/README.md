@@ -62,6 +62,22 @@ python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_
 
 2 つ目は、筋の 14 画素を `e` の手前の絵が描いたと出る。図は #418 の時点の画面で、シートはその後に描き直したので、一致の割合は低め（約 0.57。当時のシートなら 0.86）。
 
+## ゲームでの見え方の下見（`zoom_preview.py`）
+
+シートのセルが、ゲームの画面でどう見えるかを、ゲームを起動せずに並べる（[#1218](https://github.com/128na/simutrans-addon-dev/issues/1218)）。pak256 の同じ名前の道具（128-bit-net/pak256 の b835f316）を下敷きにした。Pillow と numpy。Blender は要らない。
+
+リポジトリの直下で流す。セルは dat と同じ「行,列」（`sheet.0.3` なら `0,3`）。
+
+```powershell
+python -X utf8 tools\zoom_preview.py addons\ami\src\ami_rail_ballast.png --back 0,3 --repeat 4x4 -o out.png
+```
+
+- 列は、元の色（PNG のまま）・昼（ゲームの色）・夜。行は等倍・1/2・1/4・1/8 で、同じ大きさに拡大して並べる。`--before 前のシート.png` で、前の昼を先頭の列に足す
+- `--front 行,列` で手前の絵を重ねる。`--repeat 幅x高さ` は同じセルを敷き詰める（面のまだらを見る）。`--site` は敷地のタイルをシートから取る（建物）
+- 既定は AMI の pak128（256px のセル、`--offset=-64,-32`、タイルの幅 128）。pak128 本家の形のシートは `--size 128 --offset=0,0`
+- 再現するのは、色の段（不透明は 5 ビット、半透明は RGB343 と 31 段の濃さ）、特別な色の昼と夜、縮小（区画に特別な色か半透明があれば最初の 1 つ）。水・雪の地面と、会社ごとの色は入らない
+- ゲームの画面との一致（2026-12-24、OTRP v64、pak128、16 ビットの画面、昼と夜〔段 4〕）: 線路の直線は 4 つの倍率で照合した画素が全部一致。中央分離帯の街灯（半透明の発光色）を道路に重ねた所は、等倍で全部一致、1/2・1/4・1/8 は 98.6%・94.7%・90.2%。縮小で光が隣のタイルと重なる所の違いの原因は確かめていない。並べた図（左は下見で出した道の画素をゲームの地面に重ねた合成、右がゲーム）: [zoom_preview_vs_game.png](../addons/ami/docs/zoom_preview_vs_game.png)
+
 ## 部品ごとに選ぶ画面（`pick_sheet.py`）
 
 精細化のラウンド（スキル [refine-rounds](../.claude/skills/refine-rounds/SKILL.md)）で、観点ごとの案をユーザーに選んでもらう画面を作る（[#887](https://github.com/128na/simutrans-addon-dev/issues/887)）。AMI に限らず使える。Pillow が要る。Blender は使わない。画像は HTML に埋め込み、外の URL は読まないので、出力の 1 ファイルをブラウザで開くか `SendUserFile` で送る。
