@@ -72,7 +72,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | 口 | 使い方 |
 |---|---|
 | `render.R`・`render.catalog` | 上の道具の入口 |
-| `render.TRACK_WALL_SKIN`・`TRACK_PIER_SKIN`・`ROAD_MAT_SKIN`・`CANAL_LABEL` | AMI と同じ材質と字 |
+| `render.TRACK_WALL_SKIN`・`TRACK_PIER_SKIN`・`ROAD_MAT_SKIN`・`CANAL_LABEL` | AMI と同じ材質と字（`TRACK_PIER_SKIN` は #1220 より前の橋脚の暗い灰。AMI の橋脚の way は `body` で描く） |
 | `catalog.profile(名前)` | AMI の物の名前から描き分けの名前を引く。架線の描き分けは、その後ろに `_catenary` を足した名前（路面軌道） |
 | `catalog.DEPOTS`（要素の `name`） | 車庫の一覧 |
 | `ami_dat.dat_text(name, sheet, front=…)`・`bridge_dat_text(name, base, sheet)`・`tunnel_dat_text(name, base, sheet)`・`pier_dat_text(name, sheet)`・`wall_dat_text(name, sheet, catenary=…, tram=…)`・`depot_dat_text(depot)` | dat の本文。`SHEET_PAK_SIZE=256` で呼ぶ |
