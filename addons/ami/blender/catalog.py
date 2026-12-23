@@ -354,9 +354,12 @@ EMBANKMENTS_CLOSED = {f"{_n}{CLOSED_SUFFIX}": _n for _n in EMBANKMENTS}
 # 角を四角錐にした版（#853）: 名前は通常の物に PYRAMID_SUFFIX を付ける。曲がり 4 セルだけを四角錐の絵に替えた小さなシートを持つ（閉じた斜めの版と同じ作り）。名前 → 通常の物の名前
 PYRAMID_SUFFIX = "_pyramid"
 EMBANKMENTS_PYRAMID = {f"{_n}{PYRAMID_SUFFIX}": _n for _n in EMBANKMENTS}
-# 盛土の建物の版（#372。ADR 0018）: type=cur の 1 タイルの建物。名前 → 種類（straight = 4 辺のどれかを向く法面、corner = 台の外の角）。
+# 盛土の建物の版（#372。ADR 0018）: type=cur の建物。名前 → 種類（straight = 4 辺のどれかを向く法面、corner = 台の外の角）。
+# #1139 で足した種類: inner = 内の角、low = 1 段の直線、ramp_* = 2 マスで 2 段下る坂の脇（1x2）、ramp1_* = 1 段の坂の脇（1x1）。
+# fill = 外が低い、edge = 上の側が崖、cut = 外が高い。left・right は坂を下る人から見て道路のどちら側に置くか（別の物。1 物にすると layout が 8 になる）
 # 4 向きずつ（layout 0〜3）に分けるのは、建物の layout が 8 だと地図の回転で向きが崩れるため
-EMBANKMENT_BUILDINGS = {f"{PREFIX}embankment_building": "straight", f"{PREFIX}embankment_building_corner": "corner"}
+EMBANKMENT_BUILDINGS = {f"{PREFIX}embankment_building": "straight", **{f"{PREFIX}embankment_building_{_k}": _k for _k in (
+    "corner", "inner", "low", *(f"{_r}_{_s}" for _r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut") for _s in ("left", "right")))}}
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -602,7 +605,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("stayed_rail_", NameKind("maglev", "斜張橋の飾り", speed=False, icon="stayed", mark="線")),
     ("stayed_road_", NameKind("maglev", "斜張橋の飾り", speed=False, icon="stayed", mark="道")),
     # 盛土と路面表示の地の色は路面軌道と同じ。一覧の速度の欄は空ける
-    ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372）
+    ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372・#1139）
     ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
     ("tram_platform_curve$", NameKind("tram", "{wt}の曲線のプラットホーム", speed=False, icon="platform", mark="曲")),  # #1092
