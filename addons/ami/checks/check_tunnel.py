@@ -21,7 +21,7 @@ import sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
 import catalog  # noqa: E402
-from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, drop_missing, fmt, read_dats, read_rows  # noqa: E402
+from check_lib import CELL, SCALE, SRC, cell_of, drop_missing, fmt, opaque_mask, read_dats, read_rows  # noqa: E402
 
 # 128 のセルの中の画素の位置。分けると手前の絵から抜ける画素（21 枚の夏・雪で共通の所）から選んだ。256 は 2 倍の位置
 BEHIND = {"n": ((68, 125), (75, 122), (81, 116), (86, 116)), "w": ((170, 115), (175, 120), (184, 124), (188, 124))}
@@ -29,7 +29,6 @@ BEHIND = {"n": ((68, 125), (75, 122), (81, 116), (86, 116)), "w": ((170, 115), (
 # 128 だけで見る（256 の位置は確かめていない）
 EDGE = {"n": ((82, 137), (101, 146)), "s": ((96, 112), (135, 127)), "e": ((157, 112), (110, 127)), "w": ((171, 138), (153, 146))}
 EDGE_SHARED = {"e": ((110, 127),)}  # 南の隣（l の側）との境の画素。隣に坑口があれば、隣の屋根の絵が塗る（#1102）
-KEY = bytes(TRANSPARENT)
 # 広い坑口（#1102）: キーの添字 → 隣に坑口のある側。+1 は口の高い側の向きを時計回りに 90 度回した側（本体の obj/tunnel.cc の calc_image の gr_l）
 BROAD = {"": (), "l": (1,), "r": (-1,), "m": (1, -1)}
 # 手前の絵の、外側の柱・側面の画素（(向き, 側) → 位置）。対象の 13 枚の夏・雪で共通の所から選んだ。s の +1 と e の -1 はカメラの裏で見えない
@@ -45,12 +44,12 @@ ROAD_MAX = 100  # 路面の画素の RGB の上限（雪の路肩は 150 以上�
 
 
 def painted(rows, row, col):
-    out = set()
-    for y in range(CELL):
-        line = bytes(rows[row * CELL + y][col * CELL * 3:(col + 1) * CELL * 3])
-        if line != KEY * CELL:
-            out.update((x, y) for x in range(CELL) if line[x * 3:x * 3 + 3] != KEY)
-    return out
+    """セルの塗った画素が 1 の bytes（左上から行の順で CELL * CELL）"""
+    return b"".join(opaque_mask(rows[row * CELL + y][col * CELL * 3:(col + 1) * CELL * 3]) for y in range(CELL))
+
+
+def has(mask, pt):
+    return mask[pt[1] * CELL + pt[0]] == 1
 
 
 def main():
@@ -82,33 +81,34 @@ def main():
             f = painted(sheets[front[0]], front[1], front[2])
             b = painted(sheets[back[0]], back[1], back[2])
             pairs += 1
-            if f - b:
-                errors.append(f"{o['name']}: {key} {fmt(front)} の {len(f - b)} 画素が、奥の絵 {fmt(back)} に無い")
+            front_only = (int.from_bytes(f, "big") & ~int.from_bytes(b, "big")).to_bytes(len(f), "big").count(1)
+            if front_only:
+                errors.append(f"{o['name']}: {key} {fmt(front)} の {front_only} 画素が、奥の絵 {fmt(back)} に無い")
             face, sides = key[len("frontimage[")], BROAD[key[len("frontimage[") + 1:].split("]")[0]]
-            missing = [pt for pt in EDGE.get(face, ()) if SCALE == 1 and pt not in f and pt not in b and not (pt in EDGE_SHARED.get(face, ()) and 1 in sides)]
+            missing = [pt for pt in EDGE.get(face, ()) if SCALE == 1 and not has(f, pt) and not has(b, pt) and not (pt in EDGE_SHARED.get(face, ()) and 1 in sides)]
             if missing:
                 errors.append(f"{o['name']}: {key} の向きで、手前の辺の画素 {missing} が、奥の絵 {fmt(back)} でも手前の絵 {fmt(front)} でも透明")
             for side in (1, -1):
                 points = [(x * SCALE, y * SCALE) for x, y in PILLAR.get((face, side), ())]
-                wrong = [pt for pt in points if (pt in f) == (side in sides)]
+                wrong = [pt for pt in points if has(f, pt) == (side in sides)]
                 if wrong:
                     errors.append(f"{o['name']}: {key} の手前の絵 {fmt(front)} の画素 {wrong} に、"
                                   + ("隣に坑口のある側の柱が残っている" if side in sides else "外側の柱が無い"))
             points = [(x * SCALE, y * SCALE) for x, y in BEHIND.get(face, ()) if BEHIND_SIDE[face] not in sides]
-            wrong = [pt for pt in points if pt in f or pt not in b]
+            wrong = [pt for pt in points if has(f, pt) or not has(b, pt)]
             if wrong:
                 errors.append(f"{o['name']}: {key} の向きで、車両より奥の画素 {wrong} が、手前の絵で透明・奥の絵で塗り、になっていない")
             if not sides:
                 continue
             at = lambda pts: [(x * SCALE, y * SCALE) for x, y in pts]
             if BEHIND_SIDE.get(face) in sides:
-                wrong = [pt for pt in at(NEIGHBOUR[face]) if pt in b]
+                wrong = [pt for pt in at(NEIGHBOUR[face]) if has(b, pt)]
                 if wrong:
                     errors.append(f"{o['name']}: {key} の奥の絵 {fmt(back)} の画素 {wrong} に、先に描かれる隣の列の地面が残っている（隣の列の車両が切れる）")
             if o["name"] not in catalog.BROAD_ROAD_TUNNELS or face not in BEHIND_SIDE:
                 continue
             if len(sides) == 2:
-                wrong = [pt for pt in at(MIDDLE[face]) if pt not in f]
+                wrong = [pt for pt in at(MIDDLE[face]) if not has(f, pt)]
                 if wrong:
                     errors.append(f"{o['name']}: {key} の手前の絵 {fmt(front)} の画素 {wrong} に、中の柱の奥の側が無い（奥の側の車線の車両が柱の上に出る）")
             elif key.endswith("[1]"):
