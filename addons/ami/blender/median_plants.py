@@ -12,6 +12,7 @@ import random
 
 import numpy as np
 import sheetlib as R
+from sheet_rows import WALL_FRONT_ROW
 from mathutils import Vector
 from sheetlib import cells as C
 from sheetlib import core
@@ -32,7 +33,7 @@ PAD = 5                  # 辺の外へ余分に置く房の数（持ち分で�
 SPLIT_Z = 1.3            # 幹をこの高さで奥の絵と手前の絵に分ける
 SHADOW = (0.27, -0.21)   # 影のずれ（x・y。画面の真下）
 RISE = 48 * core.SCALE   # 持ち分を上へ広げる行数（木の高さ 約 32px と余り）
-FRONT = 4                # 手前の絵の行のずらし（壁の way-object と同じ）
+FRONT = WALL_FRONT_ROW  # 手前の絵の行のずらし（壁の way-object と同じ）
 DIAG_BLOB = 0.85         # 斜めの房の大きさ（帯の幅が DIAG_EDGE 倍になる分）
 
 SOIL = lambda: core.noisy_material("ami_median_soil", (0.085, 0.055, 0.032), (0.17, 0.115, 0.07), scale=60.0, rough=1.0)

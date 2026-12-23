@@ -20,6 +20,11 @@ CANAL_SNOW_ROWS = 4        # 運河の雪の行（笠石に雪）
 SIDEWALK_SNOW_ROWS = 4     # 歩道の雪の行
 
 
+def canal_snow_rows(has_front):
+    """運河のシートの、夏の絵から雪の絵までの行のずらし（閘門に手前の絵がある景観の運河は、手前の絵を持つ way の並び）"""
+    return WAY_FRONT_SNOW_ROWS if has_front else CANAL_SNOW_ROWS
+
+
 def way_snow_rows(has_front):
     """way のシートの、夏の絵から雪の絵までの行のずらし（手前の絵を持つかで違う）"""
     return WAY_FRONT_SNOW_ROWS if has_front else WAY_SNOW_ROWS
