@@ -16,7 +16,7 @@ import numpy as np
 
 ICON = 32
 CELL = 256  # シートのセル（アイコンは左上の 32px）
-MAX_DIFF = 0.02   # 同じ絵なら差はほぼ 0
+MAX_DIFF = 0.002  # 同じ絵なら差は 0（screen_color）。これより違えば別の絵（目当てのボタンがメニューに無い）
 MARGIN = 0.005    # 次に似ているボタンとの差がこれより小さければ、決められない
 
 
@@ -31,11 +31,8 @@ def load(path):
 
 
 def screen_color(x):
-    """ゲームの画面の 16 ビット色（RGB565）にした値。比べる側をそろえると、同じ絵の差が 0 になる"""
-    v = np.round(x * 255).astype(np.int32)
-    out = [(c << 3) | (c >> 2) if bits == 5 else (c << 2) | (c >> 4)
-           for c, bits in ((v[..., 0] >> 3, 5), (v[..., 1] >> 2, 6), (v[..., 2] >> 3, 5))]
-    return np.stack(out, -1).astype(np.float32) / 255
+    """ゲームの撮影の色にした値（pak は各色 5 ビットで持ち、撮影は下位を 0 で 8 ビットに戻す。同じ絵の差が 0 になる）"""
+    return (np.round(x * 255).astype(np.int32) & 0xF8).astype(np.float32) / 255
 
 
 def icon_refs():
@@ -61,7 +58,7 @@ def icon_refs():
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     folder, wanted = args[0], [a.split(":") for a in args[1:]]
-    refs, sheets, menus, failed = icon_refs(), {}, {}, []
+    refs, sheets, menus, failed, used = icon_refs(), {}, {}, [], {}
     for name, menu in wanted:
         if "ami_" + name not in refs:
             failed.append(f"{name}: src/*.dat に icon=> のある ami_{name} が無い")
@@ -73,6 +70,9 @@ def main():
         # makeobj が透明にする色と、アルファの無いピクセルは比べない
         rgb = np.round(icon[..., :3] * 255).astype(int)
         opaque = (icon[..., 3] > 0.99) & ~np.all(rgb == (231, 255, 255), -1)
+        if not opaque.any():
+            failed.append(f"{name}: 比べる画素が無い（{sheet} の {row}.{col}）")
+            continue
         if menu not in menus:
             menus[menu] = load(os.path.join(folder, f"menu_{menu}.png"))[::2, ::2]
         m = menus[menu]
@@ -86,6 +86,11 @@ def main():
             failed.append(f"{name}: menu_{menu}.png で決められない（1 位 {best[1]}:{best[2]} 差 {best[0]:.3f}、"
                           f"2 位 {second[1]}:{second[2]} 差 {second[0]:.3f}）")
             continue
+        place = (menu, best[1], best[2])
+        if place in used:
+            failed.append(f"{name}: {used[place]} と同じ位置 {best[1]}:{best[2]}（menu_{menu}.png）")
+            continue
+        used[place] = name
         print(f"[find] {name} {menu} {best[1]} {best[2]} (差 {best[0]:.3f}、次 {second[0]:.3f})")
     for text in failed:
         print(f"[find] NG {text}")

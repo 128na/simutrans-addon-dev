@@ -66,8 +66,8 @@ FOUND=""
 if [ -n "$UNPLACED" ]; then
   FOUND=$("$B" -b --factory-startup --python-exit-code 1 --python ingame/icon_find.py -- "$OUT_WIN" $UNPLACED 2>&1)
   rc=$?
+  [ $rc -eq 0 ] || { echo "$FOUND"; echo "[icon] 道具の位置を決められない（上の NG かエラー。物を足した・名前が変わったなら CURSORS を直す）"; exit 1; }
   grep '^\[find\]' <<< "$FOUND"
-  [ $rc -eq 0 ] || { echo "[icon] 道具の位置を決められない（上の NG。物を足した・名前が変わったなら CURSORS を直す）"; exit 1; }
 fi
 for e in $CURSORS; do
   IFS=: read n menu col row <<< "$e"

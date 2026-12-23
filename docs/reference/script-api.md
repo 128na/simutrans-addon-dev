@@ -85,7 +85,7 @@
 
 ## 10. ゲームの設定値を変える（高度な設定の画面）
 
-スクリプトの `settings` には、多くの設定の値を変える口が無い。画面を `gui.click` で操作して変える。
+先にスクリプトの `settings.set_…` を探す（`script/api/api_settings.cc`。`foot_path_weight` などには口がある。コードの読み、2026-12-24）。口が無い設定（`allow_merge_distant_halt` など）は、画面を `gui.click` で操作して変える。下の表の `foot_path_weight` は、反映の時を `settings.get_…` で読めるので試しに使った。
 
 | 使い方 | 意味 | 確かめた場所（日付） |
 |---|---|---|
