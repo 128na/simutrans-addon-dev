@@ -58,6 +58,13 @@ def trafficlight_sheet(sheet, work, rhd=False, seam=(), lit_r=None, ctrl_box=Fal
     trafficlight3d.trafficlight_sheet(sheet, work, rhd, seam=seam, lit_r=lit_r, ctrl_box=ctrl_box)
 
 
+def trafficlight_mast_sheet(sheet, work, side):
+    """4・6 車線向けの、腕の長い信号機のシート（#1144。trafficlight3d.py の trafficlight_mast_sheet）。side は nw・se・None（何も描かない）"""
+    from . import trafficlight3d
+
+    trafficlight3d.trafficlight_mast_sheet(sheet, work, side)
+
+
 # ---------------------------------------------------------------- 路面の横断歩道の標識（#162）
 # 柱も板も無く、路面の白い縞と停止線だけを描く（iss の iss_sr_crosswalk・iss_sr_oneway_crosswalk と同じ使い方）。
 # 縞・白の材質は #187・#189 の路面表示（marking.py）と同じ。絵の座標は、向き a（その向きの車の進む向き）の u（進む向き。タイルの中心が 0）と
