@@ -42,20 +42,18 @@ _WHITE = (238, 238, 236)
 _BACK = (128, 130, 134)           # 板の裏（鋼板の灰）
 
 
-def roadsign_sheet(sheet, plate, work, glyph=False):
-    """標識のシート。plate は roadsign3d.PLATES のキー。work は描いたセルを置くディレクトリ。板は立体で描く（roadsign3d.py。#692）。
-    glyph なら図柄を大きくした版（roadsign3d.roadsign_sheet の glyph。AMI #875）"""
+def roadsign_sheet(sheet, plate, work):
+    """標識のシート。plate は roadsign3d.PLATES のキー。work は描いたセルを置くディレクトリ。板は立体で描く（roadsign3d.py。#692）"""
     from . import roadsign3d  # roadsign3d は、この module の色・柱の定義を使う
 
-    roadsign3d.roadsign_sheet(sheet, plate, work, glyph=glyph)
+    roadsign3d.roadsign_sheet(sheet, plate, work)
 
 
-def trafficlight_sheet(sheet, work, rhd=False, seam=(), lit_r=None, ctrl_box=False):
-    """道路の信号機のシート（5 行 × 8 列。組 0〜3 × 向きの番号 0〜7。#824）。柱・腕・灯器・歩行者用は立体で描く（trafficlight3d.py。並びと作りは同じ module の docstring。rhd は右側通行用。#890）。
-    seam（柱の継ぎ目）・lit_r（点いた灯の半径）・ctrl_box（根元の制御箱）は足し物の口（trafficlight3d.py の docstring。既定は足さない。#1065）"""
+def trafficlight_sheet(sheet, work, rhd=False):
+    """道路の信号機のシート（5 行 × 8 列。組 0〜3 × 向きの番号 0〜7。#824）。柱・腕・灯器・歩行者用は立体で描く（trafficlight3d.py。並びと作りは同じ module の docstring。rhd は右側通行用。#890）"""
     from . import trafficlight3d
 
-    trafficlight3d.trafficlight_sheet(sheet, work, rhd, seam=seam, lit_r=lit_r, ctrl_box=ctrl_box)
+    trafficlight3d.trafficlight_sheet(sheet, work, rhd)
 
 
 def trafficlight_mast_sheet(sheet, work, side):

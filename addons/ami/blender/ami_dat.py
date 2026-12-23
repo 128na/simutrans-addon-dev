@@ -42,7 +42,7 @@ OFFSET = f"{-64 * sheet_settings.SCALE},{-32 * sheet_settings.SCALE}"
 # pak128 以外の大きさは src<大きさ>/ に書く（pak128 の src/ と混ぜない）。組まない物（catalog.SCALED_EXCLUDED）は書かない（put）
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src" + sheet_settings.SUFFIX)
 NL = chr(10)
-# 雪の絵の行のずらしは tools/blender/sheet_rows.py の定義を、物ごとに引く（way は way_snow_rows、ami_canal・歩道は CANAL_SNOW_ROWS・SIDEWALK_SNOW_ROWS。景観の運河は手前の絵を持つので way_snow_rows）
+# 雪の絵の行のずらしは tools/blender/sheet_rows.py の定義を、物ごとに引く（way は way_snow_rows、運河は canal_snow_rows、歩道は SIDEWALK_SNOW_ROWS。景観の運河は手前の絵を持つので 8 行）
 
 IMAGES = (  # (キー, 添字, 行, 列)。セル配置は iss・blender-poc の線路と同じ。[0] の夏の絵。雪の絵（[1]）は行を sheet_rows.way_snow_rows だけ下げる
     ("image", "[ns]", 0, 2), ("image", "[ew]", 0, 3), ("image", "[s]", 0, 5), ("image", "[w]", 0, 6),
@@ -411,7 +411,8 @@ def dat_text(name, sheet, donor=False, front=None):
         front = name in FRONT_WAYS
     # 景観の運河の堰（坂）は、手前の部材を手前の絵に分ける（#1169）: 行の並びは手前の絵を持つ way と同じで、手前の絵のキーは坂だけ
     lock_front = name == catalog.CANAL_SCENIC
-    snow_rows = sheet_rows.CANAL_SNOW_ROWS if name == catalog.CANAL else sheet_rows.way_snow_rows(front or lock_front)
+    canal = name in (catalog.CANAL, catalog.CANAL_SCENIC)
+    snow_rows = sheet_rows.canal_snow_rows(lock_front) if canal else sheet_rows.way_snow_rows(front)
     if name in catalog.UNDERGROUND_ROADS:
         snow_rows = 0  # 地下の道路（#478）は雪が積もらない: 雪の絵のキーも夏のセルを指す
     for season in (0, 1):
