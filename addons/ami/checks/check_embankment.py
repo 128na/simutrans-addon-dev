@@ -500,6 +500,13 @@ def building_cells(kind):
 def check_buildings(objs, src, sheets, cache, errors):
     """盛土の建物の dat（名前 → obj）の、向き・左右・上下のマスごとの絵を見る。見た枚数を返す"""
     checked = 0
+    # 一覧に出す物と 4〜7 の相手（生成側の表と別に書く。組が欠ける・入れ替わると一覧が変わる）
+    want_pairs = {"": "_low", "_corner": "_inner",
+                  **{f"_{r}_left": f"_{r}_right" for r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut")}}
+    base = f"{catalog.PREFIX}embankment_building"
+    want_pairs = {base + k: base + v for k, v in want_pairs.items()}
+    if catalog.EMBANKMENT_BUILDING_PAIRS != want_pairs:
+        errors.append(f"EMBANKMENT_BUILDING_PAIRS が決まりと違う: {catalog.EMBANKMENT_BUILDING_PAIRS}")
     for name, kind in catalog.EMBANKMENT_BUILDINGS.items():
         o = objs.get(name)
         if o is None:
@@ -531,6 +538,9 @@ def check_buildings(objs, src, sheets, cache, errors):
             pkind = catalog.EMBANKMENT_BUILDINGS[partner]
             entries.update({(la + 4, y, x): (partner, pkind, la, tile) for (la, y, x), tile in building_cells(pkind).items()})
             ppath = os.path.join(src, partner + ".png")
+            if not os.path.exists(ppath):
+                errors.append(f"{name}: シート {partner}.png が無い")
+                continue
             pw, ph, _ = read_rows(ppath, 1)
             bad = size_error(ppath, pw, ph)
             if bad:
