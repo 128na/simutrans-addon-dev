@@ -1,6 +1,6 @@
 // AMI の 4・6 車線向けの信号機（#1144）の置き方で、車が詰まらず、交差点の中で止まらないかを測る見本。flat_1024_left_3.sve（左側通行）の温暖側。
 // 記録と判定は ingame/multilane_light_turn.py（使い方もそこ）。交差点の北西の角は x=40+44*列・y=40+44*行。
-//   行 0 fill_ow: 配る説明の置き方（交差点の出口に柱、交差点の中の全マスに _stop）。外の列は一方通行
+//   行 0 fill_ow: 配る説明の置き方（交差点の出口に柱、交差点の中の全マスに _stop。T 字は突き当たりの奥の縁のマスだけ突き当たり用の柱）。外の列は一方通行
 //   行 1 fill_tw: 同じ置き方で、どの列も両方向
 //   行 2 open_ow: 交差点の中の _stop を省いた形（一方通行）。車が中で止まり、詰まる
 //   列: 4X・6X（4・6 車線の十字）、T4・T6（南から突き当たる T 字）。行 0 だけ、46X（南北 4・東西 6 車線の十字）と、
@@ -8,7 +8,7 @@
 // 道の端は折り返しで、出る列に停留所、入る列の先に車庫。車は直進・右折・左折の組の両端から出て往復する（どの行も同じ車の並び）。
 // 返り値の先頭が ok なら全部敷けている。続く group= の行が、名前・角・南北と東西の道の数・信号のマス・編成の番号
 local L = 14;  // 交差点から折り返しまでのマス
-local NW = "ami_sign_traffic_light_mast_nw", SE = "ami_sign_traffic_light_mast_se", STOP = "ami_sign_traffic_light_stop", ONE = "ami_sign_one_way";
+local NW = "ami_sign_traffic_light_mast_nw", SE = "ami_sign_traffic_light_mast_se", STOP = "ami_sign_traffic_light_stop", T_SE = "ami_sign_traffic_light_mast_t_se", T_NW = "ami_sign_traffic_light_mast_t_nw", ONE = "ami_sign_one_way";
 local BASE = [["4X", 2, 2, ""], ["6X", 3, 3, ""], ["T4", 2, 2, "N"], ["T6", 3, 3, "N"]];
 local MORE = [["46X", 2, 3, ""], ["T4N", 2, 2, "S"], ["T4E", 2, 2, "W"], ["T4W", 2, 2, "E"]];  // 名前・南北の道の数・東西の道の数・無い腕
 local ROWS = [["fill_ow", true, true, BASE], ["fill_tw", true, false, BASE], ["open_ow", false, true, BASE]];
@@ -19,7 +19,7 @@ function r(n, v) { if (v != null) report += n + "=[" + v + "]\n"; }
 function c(p) { return coord3d(p[0], p[1], 0); }
 local road = way_desc_x("ami_road_trunk"), signs = {}, dep = null, st = null, cars = [];
 foreach (d in sign_desc_x.get_available_signs(wt_road)) signs[d.get_name()] <- d;
-foreach (n in [NW, SE, STOP, ONE]) if (!(n in signs)) return n + " desc=[missing]\n";
+foreach (n in [NW, SE, STOP, T_SE, T_NW, ONE]) if (!(n in signs)) return n + " desc=[missing]\n";
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_waytype() == wt_road) { dep = d; break; }
 foreach (d in building_desc_x.get_available_stations(building_desc_x.station, wt_road, good_desc_x.passenger)) { st = d; break; }
 foreach (v in vehicle_desc_x.get_available_vehicles(wt_road))
@@ -45,6 +45,7 @@ foreach (row, plan in ROWS) foreach (col, shape in plan[3]) {
   for (local k = 0; k < nx; k++) r("ns", command_x.build_way(pl, tip("N", k), tip("S", k), road, true));
   for (local k = 0; k < ny; k++) r("ew", command_x.build_way(pl, tip("W", k), tip("E", k), road, true));
   lit = "";
+  local far = null;  // T 字の突き当たりの柱を置くマス
   foreach (a in ["N", "E", "S", "W"]) if (a != miss) {
     local q = arms[a], back = q.w - 1 - q.out;
     r("link", command_x.build_way(pl, c(q.p(0, L)), c(q.p(q.w - 1, L)), road, true));
@@ -55,9 +56,12 @@ foreach (row, plan in ROWS) foreach (col, shape in plan[3]) {
       if ((k == q.out) == q.up) sign(ONE, q.p(k, 6));
     }
     sign(q.pole, q.p(q.out, 1));
-    if (OPPOSITE[a] == miss) sign(arms[miss].pole, q.p(back, 1));  // T 字の突き当たる道は、向かい側に出口が無いので手前に立てる
+    if (OPPOSITE[a] == miss) {  // T 字の突き当たる道は、向かい側に出口が無いので、奥の縁のマスに突き当たり用の柱を置く
+      far = arms[miss].p(back, 0);
+      sign(a == "N" || a == "W" ? T_SE : T_NW, far);
+    }
   }
-  if (plan[1]) for (local i = 0; i < nx; i++) for (local j = 0; j < ny; j++) sign(STOP, [x + i, y + j]);
+  if (plan[1]) for (local i = 0; i < nx; i++) for (local j = 0; j < ny; j++) if (far == null || x + i != far[0] || y + j != far[1]) sign(STOP, [x + i, y + j]);
   local ids = "", more = (nx > ny ? nx : ny) - 2;
   used = 0;
   foreach (pr in [["N", "S", 3], ["E", "W", 3], ["N", "E", 2], ["E", "S", 2], ["S", "W", 2], ["W", "N", 2]]) {
