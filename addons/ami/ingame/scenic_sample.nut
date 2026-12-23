@@ -86,10 +86,17 @@ foreach (o in ORIGINS) {
     foreach (p in [[-1, 0], [-2, 0], [1, 0], [0, -1], [-1, -1]]) info("RC", cx + p[0], cy + p[1]);
   }
   // 盛土の建物の輪（直線の layout 0 南・1 東・2 北・3 西、角の高い角は 0 北西・1 南西・2 南東・3 北東）
+  // 輪は一覧に出る 8 向きの物（_slope・_angle の向き 0〜3 は、前の版の直線・角と同じ絵）で建てる
   local B = "ami_embankment_building", K = "ami_embankment_building_corner";
-  house("MB", K, 39, 7, 2); house("MB", B, 40, 7, 2); house("MB", K, 41, 7, 1);
-  house("MB", B, 39, 8, 3);                          house("MB", B, 41, 8, 1);
-  house("MB", K, 39, 9, 3); house("MB", B, 40, 9, 0); house("MB", K, 41, 9, 0);
+  local SL = "ami_embankment_building_slope", AN = "ami_embankment_building_angle";
+  house("MB", AN, 39, 7, 2); house("MB", SL, 40, 7, 2); house("MB", AN, 41, 7, 1);
+  house("MB", SL, 39, 8, 3);                           house("MB", SL, 41, 8, 1);
+  house("MB", AN, 39, 9, 3); house("MB", SL, 40, 9, 0); house("MB", AN, 41, 9, 0);
+  // 坂の脇の 5 物の、一覧に出る名前（向き 0 と 4 = 左と右。#1174）
+  foreach (i, n in ["ami_embankment_building_ramp_fill", "ami_embankment_building_ramp_edge", "ami_embankment_building_ramp_cut",
+                   "ami_embankment_building_ramp1_fill", "ami_embankment_building_ramp1_cut"]) {
+    house("NW", n, 39 + i * 3, 16, 0); house("NW", n, 39 + i * 3, 19, 4);
+  }
   // 坂の脇の部品（#1139）。left・right は坂を下る人から見た側。南へ下る（layout 0）ので、left が東、right が西
   ramp("SF", 60, 8, 2, 1, [-3, 0], false);
   house("SF", "ami_embankment_building_ramp_fill_left", 61, 8, 0); house("SF", "ami_embankment_building_ramp_fill_right", 59, 8, 0);

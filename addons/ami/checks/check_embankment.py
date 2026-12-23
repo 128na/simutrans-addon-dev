@@ -429,6 +429,7 @@ def check_closed(closed, normal, side, suffix=CLOSED_SUFFIX):
 # 形は docs/objects/roadside.md の「盛土の建物の版の作り」から、way と同じく作り直したもの（sheetlib の embankment_building.py を読まない）
 BUILDING_PREFIX = "ami_embankment_building"
 HIDDEN_CLIMATE = "hidden"   # 名所の一覧に出さない物の気候の名前（#1174。ADR 0034）
+LISTED_CLIMATES = "desert,tropic,mediterran,temperate,tundra,rocky,arctic"   # 一覧に出す 7 物の気候
 # layout 0〜3 の法面が向く（坂が下る）向き。地図の向き（x は東、y は南）。南・東・北・西
 BUILDING_DOWN = ((0, 1), (1, 0), (0, -1), (-1, 0))
 BUILDING_HIGH_CORNER = ("nw", "sw", "se", "ne")   # 外の角（corner）の layout ごとの高い角
@@ -537,8 +538,9 @@ def check_buildings(objs, src, sheets, cache, errors):
         if o["keys"].get("type") != "cur" or o["keys"].get("dims") != f"{size},{4 * len(parts)}":
             errors.append(f"{name}: type={o['keys'].get('type')}・dims={o['keys'].get('dims')}（cur・{size},{4 * len(parts)} のはず）")
         climates = o["keys"].get("climates")
-        if (climates == HIDDEN_CLIMATE) != hidden:
-            errors.append(f"{name}: climates={climates}（一覧に出さない物だけが {HIDDEN_CLIMATE}）")
+        want_climates = HIDDEN_CLIMATE if hidden else LISTED_CLIMATES
+        if climates != want_climates:
+            errors.append(f"{name}: climates={climates}（{want_climates} のはず）")
         want = {f"backimage[{la}][{y}][{x}][0][0][{s}]" for la, y, x in entries for s in (0, 1)}
         have = {k for k in o["keys"] if k.startswith(("backimage[", "frontimage["))}
         if want != have:
