@@ -70,6 +70,7 @@ import run_checks  # noqa: E402  対象の引数の確かめ（#573）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
 from sheet_dims import UNIT_M, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
+import level_greys  # noqa: E402  灰色の段をそろえる後処理（#1218）
 import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
@@ -1756,6 +1757,31 @@ for _n, _s in catalog.ROADSIGN_MAST_LIGHTS.items():  # 4・6 車線向けの腕�
 for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
     SHEETS[_n] = (lambda n, o: lambda: R.crosswalk_sign_sheet(R.sheet_path(n + ".png"), o, R.WORK, line=MARKING_LINE_WORN,
                                                               thick_line=MARKING_LINE_CHIP))(_n, _o)
+
+# 描いた後に灰色の段をそろえるシート（tools/blender/level_greys.py。掛けて良くなる絵の見分けは docs/reference/pak-image-color.md）。
+# 自分の絵に掛けるときは、シートの名前をここに足す
+LEVEL_GREYS = (
+    *(catalog.tunnel_wall_rail("box", old, cat) for old in (False, True) for cat in (False, True)),  # 箱形トンネルの内壁（#1218）
+    *(catalog.tunnel_wall_road("box", shape) for shape in (None, "arc", "ell")),
+)
+
+
+def _level_greys(name, draw):
+    def run():
+        draw()
+        path = R.sheet_path(name + ".png")
+        rgba = R.load_rgba8(path).copy()
+        rgba[..., :3] = level_greys.level_steps(rgba[..., :3])
+        if (rgba[..., 3] == 255).all():
+            R.save_rgb(path, rgba[..., :3])
+        else:
+            R.save_rgba(path, rgba)
+        print(f"[sheet] {path} level_greys")
+    return run
+
+
+for _n in LEVEL_GREYS:
+    SHEETS[_n] = _level_greys(_n, SHEETS[_n])
 
 if __name__ == "__main__":
     if R.SCALE != 1:

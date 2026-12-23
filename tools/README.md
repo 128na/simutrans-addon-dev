@@ -78,6 +78,23 @@ python -X utf8 tools\zoom_preview.py addons\ami\src\ami_rail_ballast.png --back 
 - 再現するのは、色の段（不透明は 5 ビット、半透明は RGB343 と 31 段の濃さ）、特別な色の昼と夜、縮小（区画に特別な色か半透明があれば最初の 1 つ）。水・雪の地面と、会社ごとの色は入らない
 - ゲームの画面との一致（2026-12-24、OTRP v64、pak128、16 ビットの画面、昼と夜〔段 4〕）: 線路の直線は 4 つの倍率で照合した画素が全部一致。中央分離帯の街灯（半透明の発光色）を道路に重ねた所は、等倍で全部一致、1/2・1/4・1/8 は 98.6%・94.7%・90.2%。縮小で光が隣のタイルと重なる所の違いの原因は確かめていない。並べた図（左は下見で出した道の画素をゲームの地面に重ねた合成、右がゲーム）: [zoom_preview_vs_game.png](../addons/ami/docs/zoom_preview_vs_game.png)
 
+## 灰色の段をそろえる後処理（`blender/level_greys.py`）
+
+灰色の面が、ゲームの 16 ビットの色で緑・赤紫に寄るのを、描いた後に直す（[#1218](https://github.com/128na/simutrans-addon-dev/issues/1218)）。pak256 の `tools/greys.py` の `level_steps` を写した物。掛けて良くなる絵と悪くなる絵の見分けは [pak-image-color.md](../docs/reference/pak-image-color.md#灰色の面の色ずれと後処理)。
+
+自分の絵に掛けるときは、`addons/ami/blender/render.py` の `LEVEL_GREYS` にシートの名前を 1 行足して、そのシートを描き直す（アイコンは `icons.py`）。描く前に効き目を見るときは、リポジトリの直下で掛けた写しを作り、下見で前後を並べる。
+
+```powershell
+python -X utf8 tools\blender\level_greys.py addons\ami\src\ami_tunnel_box_rail.png -o work\leveled.png
+```
+
+```powershell
+python -X utf8 tools\zoom_preview.py work\leveled.png --before addons\ami\src\ami_tunnel_box_rail.png --back 0,3 --repeat 3x1 -o work\compare.png
+```
+
+- 対象は、R・G・B の差が 24 以下の画素。透過の色と、灰色に見える特殊色（灯り）は変えない
+- 掛けてある絵（`LEVEL_GREYS`）に、もう一度この道具を掛けて比べない
+
 ## 部品ごとに選ぶ画面（`pick_sheet.py`）
 
 精細化のラウンド（スキル [refine-rounds](../.claude/skills/refine-rounds/SKILL.md)）で、観点ごとの案をユーザーに選んでもらう画面を作る（[#887](https://github.com/128na/simutrans-addon-dev/issues/887)）。AMI に限らず使える。Pillow が要る。Blender は使わない。画像は HTML に埋め込み、外の URL は読まないので、出力の 1 ファイルをブラウザで開くか `SendUserFile` で送る。
