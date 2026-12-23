@@ -58,6 +58,7 @@ SCALE = R.SCALE  # pak の大きさ（pak128 を 1 とする倍率。sheet_setti
 SRC = os.path.join(_HERE, "..", "src" + R.sheet_settings.SUFFIX)
 CELL = R.CELL
 ICON = 32
+GHOST_ALPHA = 0.35  # 柱の無い信号機のアイコンに出す信号機の絵の濃さ（#1144）
 TALL_SIGN_PX = 40 * SCALE  # これより絵が高い標識は「背の高い標識」（is_tall_sign。#893）
 SKIP_DATS = (donor_dat.DONOR_DAT,)
 CFG = icons_config.load(os.environ.get("ICONS_CONFIG", ""))  # None は AMI（#532）
@@ -136,6 +137,11 @@ def picture_keys(d, kind, for_cursor):
         return [["image[ns][0]"]]
     if kind == "sign" and d["name"] in catalog.ROADSIGN_TRAFFIC_LIGHTS:  # 信号機（#824）: 柱 1 本の絵（番号 0。灯器の面が手前に見える）
         return [["image[0]"]]
+    if kind == "sign" and d["name"] in catalog.ROADSIGN_MAST_LIGHTS:  # 4・6 車線向けの信号機（#1144）: アイコンは灯器の面が見える柱 1 本
+        # （西・北の側は番号 1 の南西の角、東・南の側は番号 2 の南東の角）。カーソルは、ずらされない十字の絵（柱 2 本が立つ角がそのまま見える）
+        if for_cursor:
+            return [["image[7]", "image[6]"]]
+        return [["image[1]" if catalog.ROADSIGN_MAST_LIGHTS[d["name"]] == "nw" else "image[2]"]]
     if kind == "sign":  # 北行きの絵（画面の右の角。表が見える）。一方通行は板を反対の向きに向けた絵なので、表が見える image[1]（#200）
         return [["image[1]" if d["name"].endswith("_one_way") else "image[0]"]]
     if kind in ("wall", "catenary"):
@@ -389,6 +395,9 @@ def icon_source(d, info, dats):
     if info["kind"] == "tunnel":
         way = dats[d["way"]]
         return [(way, picture_keys(way, "way", False))]
+    if d["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT_STOP:  # 柱の無い信号機（#1144）: 自分の絵が無いので、信号機の絵を薄く出す（icon_picture）
+        light = dats[catalog.ROADSIGN_TRAFFIC_LIGHT]
+        return [(light, picture_keys(light, "sign", False))]
     own = (d, picture_keys(d, info["kind"], False))
     track = info.get("under") if CFG else catalog.catenary_track(d["name"]) if info["kind"] == "catenary" else None
     if track:
@@ -453,7 +462,12 @@ def icon_picture(d, info, dats):
     if info["kind"] == "sign" and "crosswalk" in info["name"]:  # 路面の横断歩道（#162）: 柱も板も無いので、縞の全体を 1/3 に縮める
         return crosswalk_picture(layers(d, keys))
     if info["kind"] == "sign":  # 標識の上の側を切る。背の高い標識（信号機など）は等倍、板の標識は画素のまま 2 倍（#893。sign_picture）
-        return sign_picture(layers(d, keys))
+        if catalog.ROADSIGN_MAST_LIGHTS.get(info["name"]):
+            return mast_picture(layers(d, keys), catalog.ROADSIGN_MAST_LIGHTS[info["name"]])
+        pic = sign_picture(layers(d, keys))
+        if info["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT_STOP:
+            pic[..., 3] *= GHOST_ALPHA
+        return pic
     if info["kind"] in ("sidewalk", "depot", "yard", "platform", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights",
                          "airport_stand"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
@@ -500,6 +514,20 @@ def sign_picture(c):
     if is_tall_sign(c):  # 背の高い標識（信号機。#824）: 等倍のまま上端を ICON 四方で切る（柱の下の端は切れる）
         return top_crop(c, ICON, 1)
     return top_crop(c, ICON // 2, 2)  # 板の上端を絵の上端に付ける（板が 15px あり、下へ 2px 空けると円の下が切れる。#692）
+
+
+MAST_PICTURE_PX = 48  # 腕の長い信号機のアイコンで切る範囲（柱から灯器の端まで約 46px）
+MAST_PICTURE_TOP = {"nw": 7, "se": 0}  # 絵の上端から切り始めるまで（nw は灯器が腕の先の低い所にあり、右下の字に隠れるので、柱の上端を切って上げる）
+
+
+def mast_picture(c, side):
+    """腕の長い信号機（#1144）のアイコン: 柱から灯器の端までが入る MAST_PICTURE_PX 四方を切り、ICON に縮める"""
+    ys, xs = np.nonzero(c[..., 3] > 0.05)
+    n = 3 * SCALE  # 48 → 32 は 2/3。2 倍にしてから 3 分の 1 に縮める
+    size = MAST_PICTURE_PX * SCALE
+    out = np.zeros((size, size, 4), np.float32)
+    over(out, c, size // 2 - (xs.min() + xs.max()) // 2, -ys.min() - MAST_PICTURE_TOP[side] * SCALE)
+    return down(out.repeat(2, 0).repeat(2, 1), n)
 
 
 def put(sheet, r, c, rgba):

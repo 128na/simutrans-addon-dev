@@ -36,9 +36,10 @@
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
     roadsign     道路標識（roadsign）のシート（柱と板を立体で描く。板は roadsign3d.py）
-                 信号機（trafficlight_sheet。柱・腕・灯器・歩行者用を立体で描く。trafficlight3d.py。#824）
+                 信号機（trafficlight_sheet。柱・腕・灯器・歩行者用を立体で描く。trafficlight3d.py。#824）、
+                 腕の長い信号機（trafficlight_mast_sheet。4・6 車線向け。#1144）
     roadsign3d   道路標識の板の立体（roadsign の roadsign_sheet が使う）
-    trafficlight3d 道路の信号機の立体（roadsign の trafficlight_sheet が使う）
+    trafficlight3d 道路の信号機の立体（roadsign の trafficlight_sheet・trafficlight_mast_sheet が使う）
     embankment_building 盛土の建物の版のシート（盛土の way の形を使う。名前が embankment_building・EMBANKMENT_BUILDING で始まるものだけを出す）
     stayed       斜張橋に見せる補助の way のシート（高架の本線の脇に敷く主塔・ケーブル・桁。名前が stayed・STAYED で始まるものだけを出す）
     airport      空港の way（誘導路・路肩・滑走路・エプロン）と滑走路の端の建物のシート（名前が airport・AIRPORT で始まるものだけを出す）

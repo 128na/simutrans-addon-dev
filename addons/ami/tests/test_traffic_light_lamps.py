@@ -35,6 +35,24 @@ class TrafficLightLampsTest(unittest.TestCase):
                 cell = sheet.width // 8
                 self.assertEqual(self._head_x(sheet, cell, 0, RED) > self._head_x(sheet, cell, 1, GREEN), red_is_right)
 
+    def test_multilane_lights(self):
+        # 4・6 車線向け（#1144）: 灯のある番号は、車より後に描く 1・2・6 だけ（灯器が車に隠れない）。nw は奥の 0・3・7 に柱の根元だけ、柱の無い物は 32 枚とも空
+        clear = (231, 255, 255)
+        for name, front, back in (("mast_nw", {1, 2, 6}, {0, 3, 7}), ("mast_se", {1, 2, 6}, set()), ("stop", set(), set())):
+            with Image.open(os.path.join(SRC, f"ami_sign_traffic_light_{name}.png")) as f:
+                sheet = f.convert("RGB")
+            cell = sheet.width // 8
+            seen = set()
+            for g, expected in enumerate(ROWS):
+                for k in range(8):
+                    colours = {c for _, c in sheet.crop((k * cell, g * cell, (k + 1) * cell, (g + 1) * cell)).getcolors(maxcolors=cell * cell)}
+                    lit = colours & {RED, YELLOW, GREEN}
+                    with self.subTest(sheet=name, g=g, k=k):
+                        self.assertEqual(colours != {clear}, k in front | back)
+                        self.assertLessEqual(lit, expected if k in front else set())
+                    seen |= lit
+            self.assertEqual(seen, {RED, YELLOW, GREEN} if front else set(), name)  # 裏を向く灯があるので、組ごとにはそろわない
+
     def _head_x(self, sheet, cell, row, colour):
         """行 row・番号 0 のセルで、colour のいちばん上の画素の x（灯器は歩行者用より上にある）"""
         box = sheet.crop((0, row * cell, cell, (row + 1) * cell))

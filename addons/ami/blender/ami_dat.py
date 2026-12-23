@@ -1073,7 +1073,8 @@ def roadsign_dat_text(name, key):
 
 def traffic_light_dat_text(name):
     """道路の信号機（#824。ADR 0028）。絵は 32 枚（image[g*8+k]。g は状態の組 0〜3、k は向きの番号 0〜7）で、5 枚以上あると本体が自動で切り替わる信号にする
-    （並びと意味は sheetlib の trafficlight3d.py と docs/reference/traffic-light.md の 13 章）。offset_left は左側通行のときのずらしで、本体の既定と同じ値を明示する"""
+    （並びと意味は sheetlib の trafficlight3d.py と docs/reference/traffic-light.md の 13 章）。offset_left は左側通行のときのずらしで、本体の既定と同じ値を明示する。
+    4・6 車線向けの物（catalog.ROADSIGN_MAST_LIGHTS。#1144）も同じ形で、描かない番号は空のセルを指す（枚数が 32 枚に足りないと信号の組が変わるので、行は省かない）"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。道路の信号機。シートは blender/render.py が描く（sheetlib の roadsign.py・trafficlight3d.py。#824）",
                 "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=road"],
                 after=[f"cost={ROADSIGN_COST}", f"offset_left={ROADSIGN_OFFSET_LEFT}",
@@ -1232,7 +1233,7 @@ def write_all():
         put(name, roadsign_dat_text(name, key))
     for name, one_way in catalog.ROADSIGN_CROSSWALKS.items():
         put(name, crosswalk_dat_text(name, one_way))
-    for name in catalog.ROADSIGN_TRAFFIC_LIGHTS:
+    for name in (*catalog.ROADSIGN_TRAFFIC_LIGHTS, *catalog.ROADSIGN_MAST_LIGHTS):
         put(name, traffic_light_dat_text(name))
 
 

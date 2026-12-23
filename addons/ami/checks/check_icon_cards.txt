@@ -305,7 +305,10 @@ ami_sign_speed_60 road sign - - - - -
 ami_sign_speed_80 road sign - - - - -
 ami_sign_stop road sign - - - - -
 ami_sign_traffic_light road sign - - - 左 -
+ami_sign_traffic_light_mast_nw road sign - - - 西北 西北
+ami_sign_traffic_light_mast_se road sign - - - 東南 東南
 ami_sign_traffic_light_rhd road sign - - - 右 -
+ami_sign_traffic_light_stop road sign 柱 - - 無 柱無
 ami_stayed_rail_back maglev stayed 線 - - 後 線後
 ami_stayed_rail_front maglev stayed 線 - - 前 線前
 ami_stayed_road_back maglev stayed 道 - - 後 道後

@@ -500,6 +500,12 @@ ROADSIGN_CROSSWALKS = {f"{PREFIX}sign_crosswalk": False, f"{PREFIX}sign_crosswal
 ROADSIGN_TRAFFIC_LIGHT = f"{PREFIX}sign_traffic_light"
 ROADSIGN_TRAFFIC_LIGHT_RHD = f"{ROADSIGN_TRAFFIC_LIGHT}_rhd"  # 右側通行用（#890）
 ROADSIGN_TRAFFIC_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT: "左", ROADSIGN_TRAFFIC_LIGHT_RHD: "右"}  # 名前 → アイコンの右下の字（通行の向き）
+# 4・6 車線（道を 2・3 本並べた道路）向けの信号機（#1144。左側通行だけ）: 交差点の手前の直線のマスに、列ごとに 1 つ置く。腕の長い柱は道の外の側の列に、
+# 西・北の側と東・南の側で別の物。間の列（と交差点のマス）には、何も描かない信号を置く。名前 → 柱の側（sheetlib の trafficlight_mast_sheet の side。None は柱が無い）
+ROADSIGN_TRAFFIC_LIGHT_MAST_NW = f"{ROADSIGN_TRAFFIC_LIGHT}_mast_nw"
+ROADSIGN_TRAFFIC_LIGHT_MAST_SE = f"{ROADSIGN_TRAFFIC_LIGHT}_mast_se"
+ROADSIGN_TRAFFIC_LIGHT_STOP = f"{ROADSIGN_TRAFFIC_LIGHT}_stop"
+ROADSIGN_MAST_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT_MAST_NW: "nw", ROADSIGN_TRAFFIC_LIGHT_MAST_SE: "se", ROADSIGN_TRAFFIC_LIGHT_STOP: None}
 # カーブを斜めの絵で表すシート（pak128 標準の線路と同じ。dat の image[sw]・[nw]・[ne]・[se] が diagonal と同じセルを指す）。
 # 唯一の定義。dat を書く ami_dat.py（DIAG_CURVES）と、判定・比較の道具が読む addon_config.py（DIAG_CURVE_SHEETS）がここから引く（#227。別々に書いて片方を直し忘れた）
 # 基盤の版・高架の版（線路・道路）はカーブを斜めの形の別のセル（基盤の壁の無い側を削らない）に描くので、ここには入れない。render.py の diag_curves と同じにする

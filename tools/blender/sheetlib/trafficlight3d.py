@@ -31,17 +31,26 @@ docs/records/2026-12-21_ami-traffic-light-refine-round1.md）:
     seam      柱の継ぎ目の帯の高さ（画面の px。柱の足元から）の並び。帯は柱より 0.04 太い、高さ 1px の暗い灰（SEAM_RGB）
     lit_r     点いた灯の半径（画面の px）。None なら消えた灯と同じ LENS_R。消えた灯の大きさは変えない
     ctrl_box  真なら柱の根元に制御箱（CTRL_BOX_*。柱の、腕の張り出す向きと反対の側の面に接する灰の箱）を付ける
+
+4・6 車線向けの、腕の長い信号機（trafficlight_mast_sheet。#1144。左側通行だけ）:
+    道の片側の柱だけを持つ物（side）。nw は道の西・北の側、se は東・南の側。灯器と歩行者用と制御箱は上と同じ部品で、腕を中央線の上（タイルの中央の先）まで
+    伸ばし、柱を太くして 3 段に細らせ、腕を柱の上端からの控えで支える（寸法は MAST_*）。
+    se は、本体が車より後に描く番号 1・2・6 の柱そのもの。
+    nw の柱（南西・北西の角）は、本体が車より先に描く番号 0・3・7 の柱で、そのままだと腕と灯器を同じタイルの車が隠す。空いている番号 1・2・6（車より後）に、
+    本体のずらしの差（MAST_FRONT_SHIFT）を打ち消す位置で描く。柱の根元（MAST_SPLIT_PX より下）だけは、手前の車線の車が前を通るので、
+    奥の番号に残す。坂では本体が段の高さを奥と手前の片方だけに足すので、奥に残した根元は切れ目より上まで（MAST_BASE_TOP_PX）描いて、1 段ずれても離れないようにする
 """
 import os
 
 import numpy as np
 
 import bpy  # noqa: F401  Blender の中でだけ読み込まれる（sheetlib の他の部品と同じ）
+from mathutils import Vector
 
 from . import roadsign as rs
 from . import roadsign3d as r3
 from .cells import ROAD_CY, make_sheet, save_rgba
-from .core import CELL, H, TRANSPARENT, box, material, mesh_object, set_anchor
+from .core import CELL, H, TILE, TRANSPARENT, box, material, mesh_object, set_anchor
 
 PX = H / 16                       # 画面の 1px（高さ方向）に当たる世界の長さ
 HEAD_T = 2.4 * PX                 # 灯器の奥行き（進入する車の向き）
@@ -105,6 +114,22 @@ CTRL_BOX_T = 0.22                 # 制御箱の奥行き（柱から離れる�
 CTRL_BOX_H = 4.0 * PX             # 制御箱の高さ
 CTRL_BOX_Z0 = 1.2 * PX            # 制御箱の下の縁の高さ
 CTRL_BOX_RGB = (168, 172, 166)
+
+# 腕の長い信号機（#1144）
+MAST_POLE_W = ((13, 0.36), (27, 0.30), (47, 0.25))   # 柱の 3 段: (段の上端の高さ〔画面の px〕, 太さ)。段の境に継ぎ目の帯
+MAST_ARM_LEN = 0.565 * TILE       # 柱の中心から灯器の中心まで（柱はタイルの中心から 0.435 なので、中央線を 0.13 越える）
+MAST_ARM_T = 0.15                 # 腕の太さ
+MAST_TIE = 0.72                   # 控えの付く所（腕の長さに対する比）
+MAST_STRUT = 0.36                 # 腕と控えのあいだの束の所（控えの長さに対する比）
+MAST_LIT_R = 1.8                  # 点いた灯の半径（画面の px。AMI の信号機と同じ）
+# 西・北の側の柱を奥と手前に分ける高さ（画面の px）。高いほど平らな所で車の後ろに正しく隠れ（重なるのは足元から約 10px まで。2 階建てバスで測った）、
+# 低いほど、奥の絵だけが 1 段上がる坂で柱が短く見えない
+MAST_SPLIT_PX = 6
+MAST_BASE_TOP_PX = 30             # 奥の根元の上端。坂で 1 段（16px）下がっても切れ目に届き、1 段上がっても柱の上端（47px）を越えない
+MAST_BASE_CORE_W = 0.25           # 切れ目より上の、手前の柱に隠れる芯の太さ
+# 描く番号 → (手前の番号, ずらしの差〔タイル〕)。左側通行の offset_left=14 のずらしは横 56px・縦 28px で、番号 0 と 1、3 と 2 の差は (112, 56)px = 1.75 タイル
+MAST_FRONT_SHIFT = {0: (1, (-1.75, 0.0)), 3: (2, (0.0, 1.75)), 7: (6, (0.0, 0.0))}
+MAST_SE = (1, 2, 6)
 
 
 def _lens_mat(color, lit):
@@ -215,4 +240,111 @@ def trafficlight_sheet(sheet, work, rhd=False, seam=(), lit_r=None, ctrl_box=Fal
     save_rgba(empty_path, empty)
     for cell in ((4, 0), (4, 1)):
         cells[cell] = empty_path
+    make_sheet(cells, 5, 8, sheet)
+
+
+def _beam(name, p, q, t, mat):
+    """点 p から q への角棒（太さ t。p と q は同じ鉛直の面の中）"""
+    p, q = Vector(p), Vector(q)
+    ax = (q - p).normalized()
+    s = ax.cross(Vector((0, 0, 1))).normalized() * t / 2
+    u = s.cross(ax).normalized() * t / 2
+    verts = [c + a * s + b * u for c in (p, q) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    r3.recalc_normals(mesh_object(name, verts, faces, mat))
+
+
+def _mast_dir(final, arm):
+    """腕の張り出す向き（道路の中心の側。_jp_pole の d と同じ）"""
+    sx, sy = CORNERS[final]
+    return (-sx, 0) if ARMS[arm][1] == "NS" else (0, -sy)
+
+
+def _mast(corner, final, arm, light, ped_green, shift=(0.0, 0.0), z0=0.0):
+    """腕の長い信号機の柱 1 本（#1144）。引数は _jp_pole と同じ。shift は描く位置のずらし（タイル）、z0 は描き始める高さ（画面の px。0 なら足元から全部）"""
+    px, py = (c * rs.ROADSIGN_INSET + s * TILE for c, s in zip(CORNERS[corner], shift))
+    n, d = ARMS[arm][0], _mast_dir(final, arm)
+    mat = material(*rs._M_ROADSIGN_POLE)
+
+    def at(length, z):
+        return px + d[0] * length, py + d[1] * length, z
+
+    _mast_pole(px, py, z0)
+    top, top_w = MAST_POLE_W[-1]
+    mesh_object("tl_cap", *box(px, py, top * PX + 0.04, top_w * 1.3, top_w * 1.3, 0.08), mat)
+    za, zt = JP_ARM_Z_PX * PX, (top - 1.5) * PX
+    reach = MAST_ARM_LEN + JP_HEAD_W * 0.35
+    _beam("tl_arm", at(0, za), at(reach, za), MAST_ARM_T, mat)
+    _beam("tl_tie", at(0, zt), at(reach * MAST_TIE, za), MAST_ARM_T * 0.8, mat)
+    zs = zt + (za - zt) * MAST_STRUT
+    mesh_object("tl_strut", *box(*at(reach * MAST_TIE * MAST_STRUT, (za + zs) / 2), 0.09, 0.09, zs - za), mat)
+    r = 0.07 + HEAD_T / 2 - 0.035
+    c = at(MAST_ARM_LEN, JP_ARM_CENTER_Z)
+    _jp_head((c[0] + n[0] * r, c[1] + n[1] * r, c[2]), n, light, False, MAST_LIT_R)
+    _jp_ped(px, py, d, ped_green)
+    if z0 == 0:
+        _mast_foot(px, py, d)
+
+
+def _mast_pole(px, py, z0=0.0, z1=None):
+    """3 段の柱の、高さ z0〜z1（画面の px）。段の境に継ぎ目の帯"""
+    low, seam_mat = 0, material("tl_seam", r3._lin(SEAM_RGB), 0.5)
+    for top, w in MAST_POLE_W:
+        a, b = max(low, z0), top if z1 is None else min(top, z1)
+        if b > a:
+            mesh_object("tl_pole", *box(px, py, (a + b) / 2 * PX, w, w, (b - a) * PX), material(*rs._M_ROADSIGN_POLE))
+        if a < top <= b and top != MAST_POLE_W[-1][0]:
+            mesh_object("tl_seam", *box(px, py, top * PX, w + SEAM_GROW, w + SEAM_GROW, PX), seam_mat)
+        low = top
+
+
+def _mast_foot(px, py, d):
+    """柱の根元の板と制御箱。d は腕の張り出す向き"""
+    w = MAST_POLE_W[0][1]
+    mesh_object("tl_foot", *box(px, py, 0.08, w * 1.7, w * 1.7, 0.16), material(*rs._M_ROADSIGN_POLE))
+    o = w / 2 + CTRL_BOX_T / 2
+    mesh_object("tl_ctrl_box", *_aabb((px - d[0] * o, py - d[1] * o, CTRL_BOX_Z0 + CTRL_BOX_H / 2), (-d[0], -d[1]), CTRL_BOX_W, CTRL_BOX_T, CTRL_BOX_H),
+                material("tl_ctrl_box", r3._lin(CTRL_BOX_RGB), 0.6))
+
+
+def _mast_base(corner, final, arm):
+    """西・北の側の柱の、奥に残す根元（切れ目まで）と、坂で離れないための芯"""
+    px, py = (c * rs.ROADSIGN_INSET for c in CORNERS[corner])
+    _mast_pole(px, py, 0, MAST_SPLIT_PX)
+    mesh_object("tl_core", *box(px, py, (MAST_SPLIT_PX + MAST_BASE_TOP_PX) / 2 * PX, MAST_BASE_CORE_W, MAST_BASE_CORE_W,
+                                (MAST_BASE_TOP_PX - MAST_SPLIT_PX) * PX), material(*rs._M_ROADSIGN_POLE))
+    _mast_foot(px, py, _mast_dir(final, arm))
+
+
+def trafficlight_mast_sheet(sheet, work, side):
+    """腕の長い信号機のシート（#1144。並びは trafficlight_sheet と同じ 5 行 × 8 列。描かない番号とアイコン・カーソルのセルは空）。
+    side は nw（道の西・北の側の柱）・se（東・南の側）・None（柱の無い物。全部のセルが空で、何も見えない信号になる）"""
+    set_anchor(ROAD_CY)
+    base = os.path.basename(sheet)[:-4]
+    empty = np.zeros((CELL, CELL, 4), np.uint8)
+    empty[..., :3] = TRANSPARENT
+    empty_path = os.path.join(work, f"{base}_empty.png")
+    save_rgba(empty_path, empty)
+    cells = {(r, c): empty_path for r in range(5) for c in range(8)}
+    for g in range(4):
+        def mast(pole, **kw):
+            arm, corner, final = pole
+            axis = ARMS[arm][1]
+            _mast(corner, final, arm, GROUP_LIGHT[g][axis], GROUP_LIGHT[g]["EW" if axis == "NS" else "NS"] == "G", **kw)
+
+        for k in MAST_SE if side == "se" else ():
+            r3._clear()
+            for pole in _jp_poles(k):
+                mast(pole)
+            cells[(g, k)] = r3._render_ss(f"{base}_g{g}_{k}", work)
+        for k, (front, shift) in MAST_FRONT_SHIFT.items() if side == "nw" else ():
+            r3._clear()
+            for pole in _jp_poles(k):
+                mast(pole, shift=shift, z0=MAST_SPLIT_PX)
+            cells[(g, front)] = r3._render_ss(f"{base}_g{g}_{front}", work)
+            r3._clear()
+            for arm, corner, final in _jp_poles(k):
+                _mast_base(corner, final, arm)
+            cells[(g, k)] = r3._render_ss(f"{base}_g{g}_{k}", work)
+    r3._clear()
     make_sheet(cells, 5, 8, sheet)

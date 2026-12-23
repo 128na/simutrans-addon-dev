@@ -45,7 +45,7 @@
     src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
     src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物
     src/ami_tollgate_*.png    料金所
-    src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）
+    src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）
     src/ami_crossing_*.png    踏切
     src/ami_*_depot.png・ami_rail_yard.png・ami_rail_platform.png・ami_rail_turntable.png  車庫・ヤード・ホーム・転車台
     src/ami_stayed_*.png      斜張橋に見せる way（主塔とケーブル。#382）
@@ -1706,6 +1706,8 @@ for _n in catalog.ROADSIGN_TRAFFIC_LIGHTS:  # 左側通行用と右側通行用�
     SHEETS[_n] = (lambda n: lambda: R.trafficlight_sheet(R.sheet_path(n + ".png"), R.WORK, rhd=n == catalog.ROADSIGN_TRAFFIC_LIGHT_RHD,
                                                          seam=TRAFFIC_LIGHT_SEAM_PX, lit_r=TRAFFIC_LIGHT_LIT_R_PX,
                                                          ctrl_box=TRAFFIC_LIGHT_CTRL_BOX))(_n)
+for _n, _s in catalog.ROADSIGN_MAST_LIGHTS.items():  # 4・6 車線向けの腕の長い信号機（#1144）と、柱の無い物（全部のセルが空）
+    SHEETS[_n] = (lambda n, s: lambda: R.trafficlight_mast_sheet(R.sheet_path(n + ".png"), R.WORK, s))(_n, _s)
 
 # 路面の横断歩道の標識（#162）: 柱も板も無く、縞と停止線だけ（sheetlib の roadsign.py）。縞と停止線は、路面表示の太い線と同じ塗料の欠け（#900）
 for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():

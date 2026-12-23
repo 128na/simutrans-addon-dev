@@ -655,8 +655,14 @@ ami_sign_stop
 Stop sign (AMI, decoration only)
 ami_sign_traffic_light
 Traffic light (AMI; cycles green, yellow and red over time; lamps side by side on a pole arm, with pedestrian signals; for left-hand traffic)
+ami_sign_traffic_light_mast_nw
+Traffic light for 4/6 lanes, pole on the west/north side (AMI; long arm; place on the outer west or north road of 2 or 3 parallel roads, one tile before the junction; for left-hand traffic)
+ami_sign_traffic_light_mast_se
+Traffic light for 4/6 lanes, pole on the east/south side (AMI; long arm; place on the outer east or south road of 2 or 3 parallel roads, one tile before the junction; for left-hand traffic)
 ami_sign_traffic_light_rhd
 Traffic light for right-hand traffic (AMI; cycles green, yellow and red over time; lamps side by side on a pole arm, with pedestrian signals)
+ami_sign_traffic_light_stop
+Traffic light for 4/6 lanes, no pole (AMI; invisible on the map but vehicles obey it; place on the middle road of 6 lanes before the junction, and on the tiles inside the junction)
 ami_stayed_rail_back
 Cable-stayed bridge dressing, 7 tiles (rail, back row) (AMI)
 ami_stayed_rail_front
