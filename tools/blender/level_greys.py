@@ -9,6 +9,7 @@ level_steps は pak256.LongScale の tools/greys.py（https://github.com/128-bit
 掛けて良くなる絵の見分けは docs/reference/pak-image-color.md。
 """
 import argparse
+import os
 
 import numpy as np
 
@@ -65,6 +66,7 @@ def main(argv=None):
         img = img.convert("RGBA")
     a = np.array(img)
     a[..., :3] = level_steps(a[..., :3])
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     Image.fromarray(a).save(args.out)
 
 

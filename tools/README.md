@@ -82,17 +82,18 @@ python -X utf8 tools\zoom_preview.py addons\ami\src\ami_rail_ballast.png --back 
 
 灰色の面が、ゲームの 16 ビットの色で緑・赤紫に寄るのを、描いた後に直す（[#1218](https://github.com/128na/simutrans-addon-dev/issues/1218)）。pak256 の `tools/greys.py` の `level_steps` を写した物。掛けて良くなる絵と悪くなる絵の見分けは [pak-image-color.md](../docs/reference/pak-image-color.md#灰色の面の色ずれと後処理)。
 
-自分の絵に掛けるときは、`addons/ami/blender/render.py` の `LEVEL_GREYS` にシートの名前を 1 行足して、そのシートを描き直す（アイコンは `icons.py`）。描く前に効き目を見るときは、リポジトリの直下で掛けた写しを作り、下見で前後を並べる。
+自分の絵に掛けるときは、`addons/ami/blender/render.py` の `LEVEL_GREYS` にシートの名前を 1 行足して、そのシートを描き直す（アイコンは `icons.py`。ほかのシートが読む絵なら、読む側も描き直す）。描く前に効き目を見るときは、リポジトリの直下で掛けた写しを作り、下見で前後を並べる。
 
 ```powershell
-python -X utf8 tools\blender\level_greys.py addons\ami\src\ami_tunnel_box_rail.png -o work\leveled.png
+python -X utf8 tools\blender\level_greys.py addons\ami\src\ami_hangar_3x3.png -o work\leveled.png
 ```
 
 ```powershell
-python -X utf8 tools\zoom_preview.py work\leveled.png --before addons\ami\src\ami_tunnel_box_rail.png --back 0,3 --repeat 3x1 -o work\compare.png
+python -X utf8 tools\zoom_preview.py work\leveled.png --before addons\ami\src\ami_hangar_3x3.png --back 0,0 --offset=-64,-96 -o work\compare.png
 ```
 
-- 対象は、R・G・B の差が 24 以下の画素。透過の色と、灰色に見える特殊色（灯り）は変えない
+- 対象は、R・G・B の差が 24 以下の画素。透過の色と、灰色に見える特殊色（灯り）は変えない。周りと 1 段だけ違う 1 画素の点は、周りの段にそろう（線は残る）
+- アルファは見ない。8 段きざみを前提にしているので、半透明の画素（画面では RGB343）がある絵は、下見で確かめる
 - 掛けてある絵（`LEVEL_GREYS`）に、もう一度この道具を掛けて比べない
 
 ## 部品ごとに選ぶ画面（`pick_sheet.py`）

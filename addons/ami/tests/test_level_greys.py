@@ -2,11 +2,16 @@
 import os
 import sys
 import unittest
+from unittest import mock
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
 import level_greys as g  # noqa: E402
+import zoom_preview  # noqa: E402
+from test_edge_beds import load  # noqa: E402  bpy を差し替えて render.py を読む
 
 
 def flat(rgb, size=6):
@@ -28,10 +33,19 @@ class LevelStepsTest(unittest.TestCase):
         r, gr, b = screen(out[0, 0])
         self.assertEqual((r - gr, b - gr), (0, 2))
 
-    def test_coloured_pixels_and_clear_are_untouched(self):
-        for rgb in ((200, 40, 40), (231, 255, 255)):
-            src = flat(rgb)
-            np.testing.assert_array_equal(g.level_steps(src), src)
+    def test_coloured_pixels_are_untouched(self):
+        src = flat((200, 40, 40))
+        np.testing.assert_array_equal(g.level_steps(src), src)
+
+    def test_clear_pixel_among_bright_greys_is_untouched(self):
+        src = flat((240, 240, 240), 7)
+        src[3, 3] = g.CLEAR
+        self.assertEqual(tuple(g.level_steps(src)[3, 3]), g.CLEAR)
+
+    def test_kept_specials_cover_the_grey_looking_colours_of_the_preview(self):
+        colors = [(c >> 16, (c >> 8) & 255, c & 255) for c in zoom_preview.SPECIAL]
+        grey = {c for c in colors if max(c) - min(c) <= 24}
+        self.assertEqual(set(g.KEPT_SPECIALS), grey)
 
     def test_grey_looking_special_colours_are_untouched(self):
         for rgb in g.KEPT_SPECIALS:
@@ -39,10 +53,10 @@ class LevelStepsTest(unittest.TestCase):
             np.testing.assert_array_equal(g.level_steps(src), src)
 
     def test_result_never_becomes_a_glowing_grey(self):
-        for value in range(256):
-            out = g.level_steps(flat((value, value, value)))
-            if value not in g.GLOWING_GREYS:
-                self.assertNotIn(tuple(int(v) for v in out[0, 0]), [(c, c, c) for c in g.GLOWING_GREYS])
+        for c in g.GLOWING_GREYS:
+            out = g.level_steps(flat((c + 1, c, c)))
+            self.assertNotEqual(tuple(int(v) for v in out[0, 0]), (c, c, c))
+            self.assertEqual(screen(out[0, 0]), screen((c, c, c)))
 
     def test_single_dot_is_levelled_but_a_line_stays(self):
         dot = flat((128, 128, 128), 7)
@@ -57,6 +71,35 @@ class LevelStepsTest(unittest.TestCase):
         before = src.copy()
         g.level_steps(src)
         np.testing.assert_array_equal(src, before)
+
+
+class RenderHookTest(unittest.TestCase):
+    """render.py の LEVEL_GREYS に入れたシートは、描いた後に後処理が掛かる。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.render, cls.catalog = load()
+
+    def test_box_tunnel_walls_are_listed(self):
+        c = self.catalog
+        want = {c.tunnel_wall_rail("box", old, cat) for old in (False, True) for cat in (False, True)}
+        want |= {c.tunnel_wall_road("box", shape) for shape in (None, "arc", "ell")}
+        self.assertLessEqual(want, set(self.render.LEVEL_GREYS))
+
+    def test_listed_sheets_are_drawn_through_the_hook(self):
+        for name in self.render.LEVEL_GREYS:
+            self.assertTrue(self.render.SHEETS[name].__qualname__.startswith("_level_greys."), name)
+
+    def test_hook_levels_the_written_picture_after_drawing(self):
+        R = self.render.R
+        sheet = np.concatenate([flat((119, 120, 121)), np.full((6, 6, 1), 255, np.uint8)], axis=2)
+        calls = []
+        with mock.patch.object(R, "sheet_path", lambda n: n), mock.patch.object(R, "load_rgba8", lambda p: calls.append(("load", p)) or sheet.copy()), \
+                mock.patch.object(R, "save_rgb", lambda p, a: calls.append(("save", p, a))):
+            self.render._level_greys("x", lambda: calls.append(("draw",)))()
+        self.assertEqual([c[0] for c in calls], ["draw", "load", "save"])
+        self.assertEqual(calls[-1][1], "x.png")
+        np.testing.assert_array_equal(calls[-1][2], g.level_steps(sheet[..., :3]))
 
 
 if __name__ == "__main__":
