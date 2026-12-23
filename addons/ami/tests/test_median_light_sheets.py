@@ -24,7 +24,7 @@ POOL = (0x4D, 0x4D, 0x4D)  # 夜に光る色 window_lit2（光だまり）
 CLEAR = (231, 255, 255)
 ICON_CELLS = {(0, 0), (0, 1), (0, 4), (1, 4)}  # アイコンとカーソルは icons.py が書く
 FRONT = 4
-LAMP_PIXELS = 600  # 1 マスで灯柱が覆う・足す画素の上限（2026-12-23 の実測は最大 328。元の絵の路面・生け垣の描き直しは数千画素が変わる）
+LAMP_PIXELS = 600  # 1 マスで灯柱が覆う・足す画素の上限（2026-12-23 の実測は最大 328。元の絵の路面・生け垣の全体の描き直しは数千画素が変わる）
 
 
 def load():
@@ -72,6 +72,10 @@ class MedianLightSheets(unittest.TestCase):
                            if (r, c) not in ICON_CELLS and (r, c) not in lamps and (r - FRONT, c) not in lamps
                            and not np.array_equal(cell(a, r, c), cell(b, r, c))]
                 self.assertEqual(changed, [], f"灯の無いマスが元の {base} と違う（元の絵を描き直したら街灯のシートも描き直す）")
+                if version in ("front", "center"):  # 直線・行き止まり・坂の灯は全部奥の絵に入るので、手前の絵は元のまま
+                    flat = set(self.M.MARKING_STRAIGHTS) | set(self.M.MARKING_DEADENDS) | set(self.M.MARKING_SLOPES)
+                    fronts = [(r, c) for r, c in sorted(flat) if not np.array_equal(cell(a, r + FRONT, c), cell(b, r + FRONT, c))]
+                    self.assertEqual(fronts, [], f"手前の絵が元の {base} と違う")
                 paint = lambda x: (x[..., 3] == 255) & ~(x[..., :3] == CLEAR).all(-1)  # 塗り（影・光だまりの半透明は除く）
                 for r in range(a.shape[0] // n):
                     for c in range(10):
