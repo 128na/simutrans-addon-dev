@@ -8,6 +8,7 @@
     layout_colors レイアウト検証用モード（SHEET_LAYOUT=1）の部品ごとの色
     core         設定値・シーン・材質・形の部品・基準面と部品の型
     wall_parts   壁・基盤・橋・高架の橋脚（線路と道路で共通）
+    concrete_parts コンクリートの構造物の材質と部品（型枠・笠石・土・雪・桁の色、坑口の笠石と縁、橋脚の形。`from sheetlib import concrete_parts` で引く。#1215）
     catenary_parts 架線（柱・梁・吊り金具・トロリ線。線路の壁の way-object の電化の版）
     track_parts  線路の部品（道床・まくらぎ・レール・車止め・汚れ）
     slab_parts   スラブ軌道の部品（コンクリート道床・てん充層・スラブ・突起・締結装置。track_parts を import する）
