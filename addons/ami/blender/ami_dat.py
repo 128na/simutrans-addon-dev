@@ -406,6 +406,7 @@ def dat_text(name, sheet, donor=False, front=None):
         + ("。分岐の追加画像の提供用（build.py が ex_graft.py で写す。ゲームには入れない）" if donor else ""),
         "way", f"{name}{DONOR_SUFFIX if donor else ''}", v["intro_year"],
         after=[*_way_values(v, topspeed=v["speed"]), f"system_type={catalog.system_type(name)}",
+               *(["clip_below=0"] if name in catalog.NO_CLIP_BELOW_WAYS else []),
                f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
     if front is None:
         front = name in FRONT_WAYS
