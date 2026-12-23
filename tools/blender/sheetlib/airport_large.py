@@ -27,7 +27,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
 
 from . import sheetlib as _s
 from .airport import LINE, M_PER_TILE, YELLOW, _build, _floor_material, _render_on_pavement, apron_colour, colour_face, mesh_of
-from .cells import GROUND_CY, cut_alpha, load_rgba8, make_sheet, save_rgba
+from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, save_rgba
 from .core import (
     CELL,
     ONLY,
@@ -278,7 +278,7 @@ def airport_stand_sheet(sheet):
                 plates = _build(colour, 0)
                 _stand_objects(side, snow)
                 path = _render_on_pavement(f"{base}_{'snow_' if snow else ''}r{layout}", plates, colour_face(colour), snow,
-                                           GROUND_CY + BUILDING_DROP, shadow=True)
+                                           GROUND_CY + BUILDING_DROP, shadow=True, paint_drop=ROAD_CY - GROUND_CY)
                 im = load_rgba8(path).copy()
                 cut_alpha(im, ALPHA_KEEP)   # 輪郭の薄い画素は捨てる（_depot_render_layer と同じ）
                 save_rgba(path, im)
