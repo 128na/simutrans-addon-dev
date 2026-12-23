@@ -296,6 +296,12 @@ ROAD_PLANTERS = {_v: f"ami_wall_road_{_v}_planter" for _v in ("front", "center",
 # 真ん中の列の道路に重ね、右折車線の区画の手前で止める。hedge は低い生け垣だけ、planter は生け垣と丸い広葉樹
 ROAD_MEDIAN_PLANTS = {"hedge": "ami_wall_road_median_hedge", "tree": "ami_wall_road_median_planter"}
 ROAD_PLANTER_TWIN = "ami_wall_road_twin_planter"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_planter の絵）
+# 中央分離帯の街灯（#1143）: 街灯の無い物のシートに、灯柱と夜の光だまりを重ねた版。名前 → (元の物, 版)。2 マスに 1 本になるよう、元の物と交互に置く。
+# 描くのは blender/median_lights.py。版 median は 6 車線の生け垣
+ROAD_MEDIAN_LIGHTS = {f"{_n}_light": (_n, _v) for _d in (ROAD_DIVIDERS, ROAD_PLANTERS) for _v, _n in _d.items()}
+ROAD_MEDIAN_LIGHTS[f"{ROAD_MEDIAN_PLANTS['hedge']}_light"] = (ROAD_MEDIAN_PLANTS["hedge"], "median")
+# 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front の街灯つきの絵）。名前 → front の街灯つきの物
+ROAD_LIGHT_TWINS = {f"ami_wall_road_twin_{_k}_light": f"ami_wall_road_front_{_k}_light" for _k in ("divider", "planter")}
 ROAD_DIVIDER_TWIN = "ami_wall_road_twin_divider"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_divider の絵）
 # 見た目だけ 1 車線の道路の壁（#1089）: 帯の道路（LANE_ROADS）に重ね、帯の両側に壁を立てる。名前 → (帯の寄せ, 残す壁の版)
 LANE_WALLS = {f"ami_wall_road_lane_{_s}": (_s, "both") for _s in LANE_SIDES}
@@ -653,6 +659,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_sidewalk_.*_pole", NameKind("road", "柵つきの電柱", speed=False, mark="柱")),  # #120
     ("wall_sidewalk_", NameKind("road", "歩道の柵", speed=False)),
     ("wall_road_clear$", NameKind("road", "{wt}の壁", icon="floor", mark="透")),  # 絵の無い道路の壁（#706）: 絵は置かない
+    ("wall_road_median_hedge_light$", NameKind("road", "中央分離帯の生け垣と街灯", mark="垣")),  # #1143
+    ("wall_road_.*_divider_light$", NameKind("road", "中央分離帯と街灯", mark="分")),  # #1143
+    ("wall_road_.*_planter_light$", NameKind("road", "中央分離帯の植栽と街灯", mark="緑")),  # #1143
     ("wall_road_median_hedge$", NameKind("road", "中央分離帯の生け垣", mark="垣")),  # #1091
     ("wall_road_.*_divider$", NameKind("road", "中央分離帯", mark="分")),  # #118
     ("wall_road_.*_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #693

@@ -793,28 +793,42 @@ ami_wall_road_back
 道路の壁（奥）（AMI）
 ami_wall_road_back_divider
 道路の壁（奥。中央分離帯つき）（AMI）
+ami_wall_road_back_divider_light
+道路の壁（奥。中央分離帯に街灯）（AMI）
 ami_wall_road_back_planter
 道路の壁（奥。中央分離帯に植栽）（AMI）
+ami_wall_road_back_planter_light
+道路の壁（奥。中央分離帯に植栽と街灯）（AMI）
 ami_wall_road_center
 道路の壁（行き止まりの端）（AMI）
 ami_wall_road_center_divider
 道路の壁（側壁なし。中央分離帯つき）（AMI）
+ami_wall_road_center_divider_light
+道路の壁（側壁なし。中央分離帯に街灯）（AMI）
 ami_wall_road_center_planter
 道路の壁（側壁なし。中央分離帯に植栽）（AMI）
+ami_wall_road_center_planter_light
+道路の壁（側壁なし。中央分離帯に植栽と街灯）（AMI）
 ami_wall_road_clear
 道路の壁（透明。壁の隣に置いて端の壁を隠す）（AMI）
 ami_wall_road_front
 道路の壁（手前）（AMI）
 ami_wall_road_front_divider
 道路の壁（手前。中央分離帯つき）（AMI）
+ami_wall_road_front_divider_light
+道路の壁（手前。中央分離帯に街灯）（AMI）
 ami_wall_road_front_planter
 道路の壁（手前。中央分離帯に植栽）（AMI）
+ami_wall_road_front_planter_light
+道路の壁（手前。中央分離帯に植栽と街灯）（AMI）
 ami_wall_road_lane_back
 道路の壁（1 車線の奥側用。両側に壁）（AMI）
 ami_wall_road_lane_front
 道路の壁（1 車線の手前側用。両側に壁）（AMI）
 ami_wall_road_median_hedge
 道路の中央分離帯の生け垣（6 車線の真ん中）（AMI）
+ami_wall_road_median_hedge_light
+道路の中央分離帯の生け垣と街灯（6 車線の真ん中）（AMI）
 ami_wall_road_median_planter
 道路の中央分離帯の植栽（6 車線の真ん中）（AMI）
 ami_wall_road_single
@@ -827,8 +841,12 @@ ami_wall_road_twin
 道路の壁（斜め 2 本用）（AMI）
 ami_wall_road_twin_divider
 道路の壁（斜め 2 本用。中央分離帯つき）（AMI）
+ami_wall_road_twin_divider_light
+道路の壁（斜め 2 本用。中央分離帯に街灯）（AMI）
 ami_wall_road_twin_planter
 道路の壁（斜め 2 本用。中央分離帯に植栽）（AMI）
+ami_wall_road_twin_planter_light
+道路の壁（斜め 2 本用。中央分離帯に植栽と街灯）（AMI）
 ami_wall_sidewalk_back
 歩道の柵（奥）（AMI）
 ami_wall_sidewalk_back_pole

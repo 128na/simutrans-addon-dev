@@ -22,6 +22,7 @@ WAY_BG = {"rail": ((0, 196, 96), (0, 112, 56)), "tram": ((214, 160, 0), (140, 92
           "air": ((200, 60, 160), (120, 30, 96))}  # 空港（#689。ADR 0025）はマゼンタ（色相 316。リニア 349・モノレール 285 から 20 度以上離す）
 VERSION_MARK = {"single": "単", "back": "後", "center": "中", "front": "前", "twin": "双"}
 LANE_MARK = "1"  # 見た目だけ 1 車線の高速道路（#802）の版の字の後ろに付ける車線の数（アイコンの右下とカーソルの札。#1127）
+LIGHT_MARK = "灯"  # 中央分離帯の街灯つきの版（#1143）の、版の字（6 車線用は車線の数）の後ろに付ける字（版の無い物もカーソルの札に足す）
 PYRAMID_MARK = "錐"  # 角を四角錐にした盛土（ami_embankment_*_pyramid。#853）のアイコンの右下の札。閉じた斜め用の版と絵が同じなので字で見分ける（カーソルの札には足さない）
 CLOSED_MARK = "閉"  # 閉じた斜め用の盛土（ami_embankment_*_closed。#800）のアイコンの右下の札（#974。カーソルの札には足さない）
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
@@ -76,7 +77,7 @@ def read_dat(path):
 def describe(d):
     """dat から、アイコンの決まりに使う中身を取る"""
     name, obj = d["name"], d["obj"]
-    m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_planter|_pole)?$", name)
+    m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_planter|_pole)?(_light)?$", name)
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
                 old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
     info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]
@@ -87,6 +88,10 @@ def describe(d):
         info["label"] = kind.mark
         if name in catalog.ROAD_MEDIAN_PLANTS.values():  # 6 車線の分離帯用（#1091）は、版の代わりに右下へ車線の数
             info["icon_mark"] = "6"
+        if name in catalog.ROAD_MEDIAN_LIGHTS or name in catalog.ROAD_LIGHT_TWINS:  # 街灯つき（#1143）は、版（6 車線用は車線の数）の後に「灯」
+            info["lane_mark"] = LIGHT_MARK
+            if not info["version"]:
+                info["icon_mark"] = "6" + LIGHT_MARK
     elif kind.icon == "marking":  # 路面表示（#187）: 左上に catalog.MARK_LABELS の字。速度は出さない。高架版（#664）は下の帯
         info.update(kind="marking", label=catalog.MARK_LABELS[name], struct="elev" if name in catalog.MARKINGS_ELEV else None)
         lanes = re.match(r"(?:lane|junction)([46])", catalog.MARKINGS[name])

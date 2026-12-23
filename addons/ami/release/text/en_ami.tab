@@ -793,28 +793,42 @@ ami_wall_road_back
 Road wall (back) (AMI)
 ami_wall_road_back_divider
 Road wall (back, with median) (AMI)
+ami_wall_road_back_divider_light
+Road wall (back, median with street light) (AMI)
 ami_wall_road_back_planter
 Road wall (back, planted median) (AMI)
+ami_wall_road_back_planter_light
+Road wall (back, planted median with street light) (AMI)
 ami_wall_road_center
 Road wall (dead end) (AMI)
 ami_wall_road_center_divider
 Road wall (no side walls, with median) (AMI)
+ami_wall_road_center_divider_light
+Road wall (no side walls, median with street light) (AMI)
 ami_wall_road_center_planter
 Road wall (no side walls, planted median) (AMI)
+ami_wall_road_center_planter_light
+Road wall (no side walls, planted median with street light) (AMI)
 ami_wall_road_clear
 Road wall (blank; place next to a wall to hide its end) (AMI)
 ami_wall_road_front
 Road wall (front) (AMI)
 ami_wall_road_front_divider
 Road wall (front, with median) (AMI)
+ami_wall_road_front_divider_light
+Road wall (front, median with street light) (AMI)
 ami_wall_road_front_planter
 Road wall (front, planted median) (AMI)
+ami_wall_road_front_planter_light
+Road wall (front, planted median with street light) (AMI)
 ami_wall_road_lane_back
 Road walls for the one-lane strip, back side (both edges) (AMI)
 ami_wall_road_lane_front
 Road walls for the one-lane strip, front side (both edges) (AMI)
 ami_wall_road_median_hedge
 Road median hedge (center of 6 lanes) (AMI)
+ami_wall_road_median_hedge_light
+Road median hedge with street light (center of 6 lanes) (AMI)
 ami_wall_road_median_planter
 Road median hedge and trees (center of 6 lanes) (AMI)
 ami_wall_road_single
@@ -827,8 +841,12 @@ ami_wall_road_twin
 Road wall (twin diagonal) (AMI)
 ami_wall_road_twin_divider
 Road wall (twin diagonal, with median) (AMI)
+ami_wall_road_twin_divider_light
+Road wall (twin diagonal, median with street light) (AMI)
 ami_wall_road_twin_planter
 Road wall (twin diagonal, planted median) (AMI)
+ami_wall_road_twin_planter_light
+Road wall (twin diagonal, planted median with street light) (AMI)
 ami_wall_sidewalk_back
 Sidewalk fence (back) (AMI)
 ami_wall_sidewalk_back_pole

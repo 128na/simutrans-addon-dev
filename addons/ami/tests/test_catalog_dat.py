@@ -540,7 +540,9 @@ class DatTest(unittest.TestCase):
                            ("ami_wall_rail_twin_catenary", "ami_wall_rail_back_catenary"),
                            ("ami_wall_rail_old_twin_catenary", "ami_wall_rail_old_back_catenary"),
                            ("ami_wall_road_twin", "ami_wall_road_back"), ("ami_wall_road_twin_divider", "ami_wall_road_front_divider"),
-                           ("ami_wall_road_twin_planter", "ami_wall_road_front_planter")):
+                           ("ami_wall_road_twin_planter", "ami_wall_road_front_planter"),
+                           ("ami_wall_road_twin_divider_light", "ami_wall_road_front_divider_light"),
+                           ("ami_wall_road_twin_planter_light", "ami_wall_road_front_planter_light")):
             with self.subTest(twin=twin):
                 self.assertEqual(speed(twin), speed(base) + 1)
         # 壁の上に重ねると置き換わる順: 壁 < 分離帯つき、壁 < 架線つき。路面軌道の架線は壁より遅い（#376）
@@ -549,7 +551,27 @@ class DatTest(unittest.TestCase):
         # 6 車線の分離帯の植栽（#1091）: 植栽つきの壁より速く、生け垣だけの上に木つきを重ねると置き換わる
         self.assertLess(speed("ami_wall_road_twin_planter"), speed("ami_wall_road_median_hedge"))
         self.assertLess(speed("ami_wall_road_median_hedge"), speed("ami_wall_road_median_planter"))
-        for name in ("ami_wall_road_median_hedge", "ami_wall_road_median_planter"):  # 曲がりは斜めのセルで代用せず、自分のセル（円弧）
+        # 街灯つき（#1143）: 街灯の無い元の物とその twin より速い（1 マスおきに置いた後で元の物を敷き直しても残る）。植栽は街灯つきの分離帯より速い
+        order = ("ami_wall_road_twin_divider", "ami_wall_road_front_divider_light", "ami_wall_road_twin_divider_light", "ami_wall_road_front_planter",
+                 "ami_wall_road_twin_planter", "ami_wall_road_median_hedge", "ami_wall_road_median_planter",
+                 "ami_wall_road_median_hedge_light", "ami_wall_road_front_planter_light")
+        for slow, fast in zip(order, order[1:]):
+            with self.subTest(slow=slow, fast=fast):
+                self.assertLess(speed(slow), speed(fast))
+        # 街灯の twin は、斜めの ne・se に front の街灯つき、sw・nw に街灯の無い奥の壁の絵を引く（外れると斜めの灯が消える。#1143）
+        for kind in ("divider", "planter"):
+            d = self.dats[f"ami_wall_road_twin_{kind}_light"]
+            for side, src in (("ne", f"ami_wall_road_front_{kind}_light"), ("se", f"ami_wall_road_front_{kind}_light"),
+                              ("sw", "ami_wall_road_back"), ("nw", "ami_wall_road_back")):
+                refs = [v for k, v in d.items() if k.startswith(("backdiagonal", "frontdiagonal")) and k.endswith(f"[{side}]") and v != "-"]
+                with self.subTest(kind=kind, side=side):
+                    self.assertTrue(refs)
+                    self.assertTrue(all(v.split(".")[0].lstrip("> ") == src for v in refs), refs)
+        for kind in ("divider", "planter"):
+            for v in ("center", "back"):
+                with self.subTest(kind=kind, v=v):
+                    self.assertEqual(speed(f"ami_wall_road_{v}_{kind}_light"), speed(f"ami_wall_road_front_{kind}_light"))
+        for name in ("ami_wall_road_median_hedge", "ami_wall_road_median_planter", "ami_wall_road_median_hedge_light"):  # 曲がりは斜めのセルで代用せず、自分のセル（円弧）
             with self.subTest(curve=name):
                 self.assertEqual(self.dats[name]["backimage[sw]"], f"{name}.2.5,-64,-32")
         self.assertLess(speed("ami_wall_rail_twin"), speed("ami_wall_rail_back_catenary"))

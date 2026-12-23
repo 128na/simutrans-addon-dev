@@ -26,6 +26,7 @@
     src/ami_wall_road_<版>.png  道路の壁の way-object（single・back・center・front。道路の種類で共有。center は行き止まりの端の壁だけ）。上 4 行が奥、下 4 行が手前の絵
     src/ami_wall_road_<front|center|back>_divider.png  中央分離帯つきの壁の way-object（壁の版に、側壁の位置の縁石の帯とガードレールを足した。front・center は奥の側、back は手前の側）
     src/ami_wall_road_median_<hedge|planter>.png  6 車線の中央分離帯（路面表示 lane6_m）の真ん中の植栽の way-object（生け垣だけ・生け垣と木。壁は無い。median_plants.py。#1091）
+    src/ami_wall_road_<版>_<divider|planter>_light.png・ami_wall_road_median_hedge_light.png  中央分離帯の街灯（元の物のシートに灯柱と光だまりを重ねる。median_lights.py。#1143）
     src/ami_road_<種類>_base_<版>.png  道路の地上の基盤の版（幹線道路・高速道路は 4 版、生活道路・一般道路は single だけ。catalog.py の Road.variants。4 版は 2026-11-19 にユーザーが確定）。壁の外を削り、カーブを斜めの形のセルに描く
     src/ami_road_<種類>_elev_<版>.png  道路の高架の版（基盤と同じ版）。床（路面と基盤）と躯体だけ（橋脚・壁は描かない）
     src/ami_road_<種類>_bridge.png  道路の橋（欄干なし。床の縁の下に青い桁を見せる）
@@ -68,6 +69,7 @@ import run_checks  # noqa: E402  対象の引数の確かめ（#573）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
 from sheet_dims import UNIT_M, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
+import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
@@ -1395,6 +1397,8 @@ for _v, _name in catalog.ROAD_PLANTERS.items():
     SHEETS[_name] = _road_target(f"wall_road_{_v}_planter")
 for _k, _name in catalog.ROAD_MEDIAN_PLANTS.items():  # 6 車線の分離帯の真ん中の植栽（#1091。median_plants.py）
     SHEETS[_name] = (lambda n, t: lambda: median_plants.sheet(n, t))(_name, _k == "tree")
+for _name, (_base, _v) in catalog.ROAD_MEDIAN_LIGHTS.items():  # 中央分離帯の街灯（#1143。元のシートを読むので、元の物の後に描く）
+    SHEETS[_name] = (lambda n, b, v: lambda: median_lights.sheet(n, b, v))(_name, _base, _v)
 for _k in catalog.TUNNEL_WALL_KINDS:
     for _s in (None, "arc", "ell"):
         SHEETS[catalog.tunnel_wall_road(_k, _s)] = _road_target(catalog.tunnel_wall_road(_k, _s))

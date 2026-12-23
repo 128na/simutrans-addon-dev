@@ -38,6 +38,9 @@ EXPECTED = {
     "wall_road_lane_front": ("road", "1 車線の{wt}の壁", "1"),  # #1089
     "wall_road_median_hedge": ("road", "中央分離帯の生け垣", "垣"),  # #1091
     "wall_road_median_planter": ("road", "中央分離帯の植栽", "緑"),  # #1091
+    "wall_road_median_hedge_light": ("road", "中央分離帯の生け垣と街灯", "垣"),  # #1143
+    "wall_road_twin_divider_light": ("road", "中央分離帯と街灯", "分"),  # #1143
+    "wall_road_back_planter_light": ("road", "中央分離帯の植栽と街灯", "緑"),  # #1143
     "rail_turntable": ("rail", "転車台・遷車台", "転"),
     "rail_slab": ("rail", None, None),
 }

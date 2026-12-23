@@ -29,6 +29,9 @@ for _t in sorted(_targets):
 _after("ami_wall_road_back", "ami_wall_road_front")
 _after("ami_wall_road_front_divider", "ami_wall_road_back")
 _after("ami_wall_road_front_planter", "ami_wall_road_back")
+# 中央分離帯の街灯（#1143）: 街灯の無い物のシートに重ねる。front は twin のアイコンが今の奥の壁も読む
+for _t, (_base, _v) in catalog.ROAD_MEDIAN_LIGHTS.items():
+    _after(_t, _base, *(("ami_wall_road_back",) if _v == "front" else ()))
 for _old in ("", "old_"):
     _after(f"ami_wall_rail_{_old}twin_catenary_back", f"ami_wall_rail_{_old}twin_catenary_front")
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
