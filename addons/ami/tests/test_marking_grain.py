@@ -19,6 +19,7 @@ class MarkingGrain(unittest.TestCase):
     def test_every_marking_paving_uses_world_coordinates(self):
         render, R = self.render, self.render.R
         grain = render.MARKING_GRAIN
+        self.assertEqual(grain, 8.0)  # 2026-12-23 ユーザー「A: 粗め」で選んだ粗さ（#1168）
         seen = 0
         for name in self.catalog.MARKINGS:
             with self.subTest(marking=name), mock.patch.object(R, "marking_sheet") as sheet:
@@ -29,8 +30,7 @@ class MarkingGrain(unittest.TestCase):
                         continue
                     with mock.patch.object(R, "noisy_material") as noisy:
                         kw[key]()
-                    if not noisy.called:  # 単色の材質（中心の島など）は模様が無い
-                        continue
+                    self.assertTrue(noisy.called, f"{key} が模様の材質でない")
                     self.assertTrue(noisy.call_args.kwargs.get("world"), f"{key} が世界座標でない")
                     if key == "paving":
                         self.assertEqual(noisy.call_args.kwargs["scale"], grain)
@@ -39,11 +39,16 @@ class MarkingGrain(unittest.TestCase):
 
     def test_world_material_takes_the_world_position(self):
         core = self.render.R.core
+        nodes = {}
         with mock.patch.object(core, "bpy") as bpy:
             bpy.data.materials.__contains__.return_value = False
-            nodes = bpy.data.materials.new.return_value.node_tree.nodes
+            tree = bpy.data.materials.new.return_value.node_tree
+            tree.nodes.new.side_effect = lambda kind: nodes.setdefault(kind, mock.MagicMock())
             core.noisy_material("t", (0, 0, 0), (1, 1, 1), world=True)
-        self.assertIn(mock.call("ShaderNodeNewGeometry"), nodes.new.call_args_list)
+        geometry, noise = nodes["ShaderNodeNewGeometry"], nodes["ShaderNodeTexNoise"]
+        geometry.outputs.__getitem__.assert_called_with("Position")
+        noise.inputs.__getitem__.assert_any_call("Vector")
+        self.assertIn(mock.call(geometry.outputs["Position"], noise.inputs["Vector"]), tree.links.new.call_args_list)
 
 
 if __name__ == "__main__":

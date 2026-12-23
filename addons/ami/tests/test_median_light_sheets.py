@@ -2,7 +2,7 @@
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
 街灯のシートは、分離帯の描き終えたシートを読んで灯柱と光だまりを重ねた物（blender/median_lights.py）。元のシートだけを描き直すと食い違うので、
-灯の無いマスが元と画素で同じことを見る。灯の有るマスは、夜に光る特殊色（灯具の下の面と光だまり）があることを見る。
+灯の無いマスが元と画素で同じことを見る。灯の有るマス（6 車線は塗りのあるマスの全部）と手前の絵のマスは、灯柱が覆うぶんを超えて塗りが違わないことを見る。灯の有るマスは、夜に光る特殊色（灯具の下の面と光だまり）があることを見る。
 期待は実装から導かず、決まりで書く: 灯を立てるのは直線・行き止まり・坂と斜め（4 車線の分離帯は、back の版が西の線、ほかは東の線。6 車線は 4 つと曲がり）。
 T字・十字・つながりの無い 1 タイルには立てない。手前の絵は 4 行下。
 """
@@ -24,6 +24,7 @@ POOL = (0x4D, 0x4D, 0x4D)  # 夜に光る色 window_lit2（光だまり）
 CLEAR = (231, 255, 255)
 ICON_CELLS = {(0, 0), (0, 1), (0, 4), (1, 4)}  # アイコンとカーソルは icons.py が書く
 FRONT = 4
+LAMP_PIXELS = 600  # 1 マスで灯柱が覆う・足す画素の上限（2026-12-23 の実測は最大 328。元の絵の路面・生け垣の描き直しは数千画素が変わる）
 
 
 def load():
@@ -71,6 +72,14 @@ class MedianLightSheets(unittest.TestCase):
                            if (r, c) not in ICON_CELLS and (r, c) not in lamps and (r - FRONT, c) not in lamps
                            and not np.array_equal(cell(a, r, c), cell(b, r, c))]
                 self.assertEqual(changed, [], f"灯の無いマスが元の {base} と違う（元の絵を描き直したら街灯のシートも描き直す）")
+                paint = lambda x: (x[..., 3] == 255) & ~(x[..., :3] == CLEAR).all(-1)  # 塗り（影・光だまりの半透明は除く）
+                for r in range(a.shape[0] // n):
+                    for c in range(10):
+                        if (r, c) in ICON_CELLS:
+                            continue
+                        x, y = cell(a, r, c), cell(b, r, c)
+                        differ = int(((paint(x) | paint(y)) & (x != y).any(-1)).sum())
+                        self.assertLessEqual(differ, LAMP_PIXELS, f"マス {(r, c)} の塗りが元の {base} と違いすぎる（描き直したら街灯のシートも描き直す）")
                 has = lambda r, c, color: bool(((cell(a, r, c)[..., :3] == color).all(-1) & (cell(a, r, c)[..., 3] > 0)).any())
                 for r, c in sorted(lamps):
                     self.assertTrue(has(r, c, LENS) or has(r + FRONT, c, LENS), f"灯具の光る面が無い: {(r, c)}")
