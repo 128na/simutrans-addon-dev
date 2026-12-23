@@ -12,6 +12,7 @@ import dat_diff  # noqa: E402
 OLD = """obj=way
 name=ami_a
 cost=100
+axle_load=10
 image[-][0]=a.0.0
 ---
 obj=way
@@ -20,6 +21,7 @@ name=ami_gone
 NEW = """obj=way
 name=ami_a
 cost=200
+intro_year=1990
 image[-][0]=b.1.2,0,-8
 backramp[0]=-
 ---
@@ -44,9 +46,10 @@ class DatDiffTest(unittest.TestCase):
     def test_added_removed_and_changed_values(self):
         rc, lines = run(OLD, NEW)
         self.assertEqual(rc, 0)
-        self.assertIn("  building ami_new", lines)
-        self.assertIn("  way ami_gone", lines)
-        self.assertIn("  way ami_a: cost 100 → 200", lines)  # 画像の参照の違いは出ない
+        self.assertEqual(lines[lines.index("増えた 1") + 1], "  building ami_new")
+        self.assertEqual(lines[lines.index("無くなった 1") + 1], "  way ami_gone")
+        # 画像の参照の違いは出ない。画像でないキーは、片側にだけあっても出る
+        self.assertIn("  way ami_a: axle_load 10 → None、cost 100 → 200、intro_year None → 1990", lines)
 
     def test_empty_side_fails(self):
         rc, _ = run("", NEW)
