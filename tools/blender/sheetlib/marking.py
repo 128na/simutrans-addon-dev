@@ -2259,7 +2259,7 @@ def _expwy_taper(plan, snow=False):
     _expwy_main_lines(plan)
     _expwy_dashes(plan, lambda u: I, _boundary_w())
     plan.seg((-h, I), (h, O))
-    # 外の路側線に沿って広がる。始まりは本線の道路の壁の位置（v = EXPWY_WALL_U。ランプのタイルの辺 v = 5 の少し外）
+    # 外の路側線に沿って広がる。始まりは本線の道路の壁の位置（v = EXPWY_WALL_U）
     _expwy_wall(plan, lambda u: outer(u) + MARKING_EXPWY_WALL_GAP)
 
 

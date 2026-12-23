@@ -46,9 +46,9 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
         side = M.MARKING_HALF - M.EDGE_LINE  # 路側線の 1.63 外（道路の路肩と同じ。#706）
         lines = {"_expwy_taper": M.MARKING_EXPWY_OUT, "_expwy_parallel": M.MARKING_EXPWY_OUT, "_expwy_split": M.MARKING_EXPWY_RAMP_TOP}
         for name, draw in self.draws():
-            for snow in (False, True):
-                with self.subTest(draw=name, snow=snow):
-                    self.assertAlmostEqual(self.outer(self.plan(draw, snow, True)), lines[name.split()[-1]] + side)
+            for snow, elev in ((s, e) for s in (False, True) for e in (False, True)):
+                with self.subTest(draw=name, snow=snow, elev=elev):
+                    self.assertAlmostEqual(self.outer(self.plan(draw, snow, elev)), lines[name.split()[-1]] + side)
 
     def test_shoulders_only_in_snow(self):
         for name, draw in self.draws():
