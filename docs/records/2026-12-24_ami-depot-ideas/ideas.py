@@ -106,14 +106,14 @@ def rail_b(m):
         for a, b in (((-w, -m.dw), (m.dw, w)) if side == "s" else ((-w, w),)):
             m.add(side, base, fbox(side, y, a, b, 0, 0.75, 0, 0.05))
     # 口の枠（会社の色）と、開いた引き戸
-    frame = company("frame", 0.36)
+    frame = company("frame", 0.42)
     for sx in (-1, 1):
         a, b = sorted((sx * m.dw, sx * (m.dw + 0.5)))
-        m.add("s", frame, fbox("s", FRONT, a, b, 0, m.dh + 0.30, 0, 0.1))
+        m.add("s", frame, fbox("s", FRONT, a, b, 0, m.dh, 0, 0.1))
         a, b = sorted((sx * (m.dw + 0.55), sx * (m.dw + 1.75)))
         m.add("s", trim, fbox("s", FRONT, a, b, 0.1, 2.75, 0, 0.07))
         m.add("s", GLASS, fbox("s", FRONT, a + 0.25, b - 0.25, 1.55, 2.4, 0.03, 0.09))
-    m.add("s", frame, fbox("s", FRONT, -m.dw, m.dw, m.dh, m.dh + 0.30, 0, 0.1))
+    m.add("s", frame, fbox("s", FRONT, -m.dw, m.dw, m.dh + 0.04, m.dh + 0.26, 0, 0.1))
     # 側と裏: 連なる高窓、腰の帯、軒の下の会社の色の帯
     for side, plane, u0, u1 in (("e", w, S, y1), ("w", w, S, y1), ("n", y1, -w, w)):
         if side != "n":
@@ -184,7 +184,7 @@ def rail_c(m):
             x = -w - 0.2 + (2 * w + 0.12) * j / 7
             m.add("roof", SNOW_LOW if m.snow else rib, shell(slope, x, x + 0.28, 0, 0.27 if m.snow else 0.19, along="x"))
         tag = "s" if k == 0 else "roof"
-        zb = m.dh + 0.02 if k == 0 else lo - 0.05
+        zb = m.dh + 0.06 if k == 0 else lo - 0.05
         m.add(tag, green, box(-w, w, y - 0.03, y + 0.1, zb, hi))
         for j in range(5):
             a = -w + 0.2 + (2 * w - 0.2) * j / 5
@@ -236,7 +236,7 @@ def road_a(m):
     curve = arc(xh + 0.22, 3.92, 2.75)
     inner = [(x, z) for x, z in curve if abs(x) < xh]
     inner = [(-xh, height(curve, -xh))] + inner + [(xh, height(curve, xh))]
-    m.paving(ASPHALT)
+    m.paving(ASPHALT, xh - 0.3, y1 - 0.3)
     m.inside(-xh + 0.3, xh - 0.3, y1 - 0.3, z=2.2)
     for side, y in (("s", FRONT), ("n", y1)):
         m.end_wall(side, wall, inner, plane=y, door=side == "s")
@@ -299,12 +299,12 @@ def road_b(m):
     wrib = flat("roof_wing_rib", (0.16, 0.175, 0.19), 0.7)
     xn, y1 = 2.75, 4.8
     ys = -3.5                                    # 翼の前の端
-    m.paving(ASPHALT)
+    m.paving(ASPHALT, xn - 0.2, y1 - 0.3)
     m.inside(-xn + 0.2, xn - 0.2, y1 - 0.3)
     top = [(-xn, 3.80), (0, 3.90), (xn, 3.80)]
     for side, y in (("s", FRONT), ("n", y1)):
         m.end_wall(side, metal, top, plane=y, door=side == "s")
-    m.add("s", company("sign", 0.42), fbox("s", FRONT, -xn, xn, m.dh + 0.02, 3.86, 0, 0.09))
+    m.add("s", company("sign", 0.42), fbox("s", FRONT, -xn, xn, m.dh + 0.06, 3.86, 0, 0.09))
     for sx in (-1, 1):
         m.add("s", YELLOW, fbox("s", FRONT, *sorted((sx * m.dw, sx * (m.dw + 0.3))), 0, 1.0, 0, 0.09))
     m.mouth_lamps(z=2.7, xs=(-m.dw - 0.25, m.dw + 0.25))
@@ -355,7 +355,7 @@ def road_c(m):
     line = flat("deck_line", (0.80, 0.80, 0.76), 0.7)
     dark = flat("frame_dark", (0.09, 0.095, 0.10), 0.6)
     w, y1, z = 4.7, 4.8, 3.42
-    m.paving(ASPHALT)
+    m.paving(ASPHALT, w - 0.3, y1 - 0.3)
     m.inside(-w + 0.3, w - 0.3, y1 - 0.3)
     for side, y in (("s", FRONT), ("n", y1)):
         m.end_wall(side, conc, [(-w, 3.74), (w, 3.74)], plane=y, door=side == "s", thick=0.34)
@@ -367,8 +367,8 @@ def road_c(m):
                        ("e", box(w - 0.34, w, S + 0.34, y1 - 0.34, 3.74, 3.84)), ("w", box(-w, -w + 0.34, S + 0.34, y1 - 0.34, 3.74, 3.84))):
             m.add(s, SNOW, geo)
     # 口の枠と、1 階の窓・会社の色の帯
-    frame = company("frame_c", 0.36)
-    m.add("s", frame, fbox("s", FRONT, -w, w, m.dh + 0.02, 3.62, 0, 0.09))
+    frame = company("frame_c", 0.42)
+    m.add("s", frame, fbox("s", FRONT, -w, w, m.dh + 0.08, 3.64, 0, 0.09))
     for sx in (-1, 1):
         m.add("s", dark, fbox("s", FRONT, *sorted((sx * m.dw, sx * (m.dw + 0.3))), 0, m.dh, 0, 0.09))
         m.window("s", FRONT, sx * 3.6, 1.2, 0.9, 2.5, lit=sx < 0, frame=dark, fr=0.16, bars=0)
@@ -517,11 +517,11 @@ def monorail_a(m):
         m.end_wall(side, skin, curve, plane=y, door=side == "s")
         a, b = (-y - 0.08, -y + 0.3) if side == "s" else (y - 0.3, y + 0.08)
         m.add(side, bone, shell(curve, a, b, -0.16, 0.12))
-    ring = company("ring", 0.38)
+    ring = company("ring", 0.42)
     for sx in (-1, 1):
         m.add("s", ring, fbox("s", FRONT, *sorted((sx * m.dw, sx * (m.dw + 0.5))), 0, m.dh, 0, 0.09))
         m.window("s", FRONT, sx * 3.35, 1.0, 1.1, 2.3, lit=sx < 0, frame=bone, fr=0.16, bars=0)
-    m.add("s", ring, fbox("s", FRONT, -m.dw - 0.5, m.dw + 0.5, m.dh, m.dh + 0.29, 0, 0.09))
+    m.add("s", ring, fbox("s", FRONT, -m.dw - 0.5, m.dw + 0.5, m.dh + 0.05, m.dh + 0.30, 0, 0.09))
     for side, plane, u0, u1 in (("e", w, S, y1), ("w", w, S, y1), ("n", y1, -w, w)):
         if side != "n":
             m.add(side, skin, fbox(side, plane, S + 0.3, y1 - 0.3, -0.1, 2.5, -0.3, 0))
@@ -570,7 +570,7 @@ def maglev_a(m):
         for k in range(2):
             u = sx * (2.95 + 0.85 * k)
             m.add("s", fin, fbox("s", FRONT, u - 0.16, u + 0.16, 0, height(wallc, u) - 0.2, 0, 0.09))
-    m.add("s", rim, fbox("s", FRONT, -m.dw - 0.55, m.dw + 0.55, m.dh, m.dh + 0.28, 0, 0.09))
+    m.add("s", rim, fbox("s", FRONT, -m.dw - 0.55, m.dw + 0.55, m.dh + 0.06, m.dh + 0.30, 0, 0.09))
     m.add("n", rim, fbox("n", y1, -w, w, 0.5, 0.95, 0, 0.07))
     for k in range(8):
         u = -w + 0.5 + (2 * w - 1.0) * k / 7

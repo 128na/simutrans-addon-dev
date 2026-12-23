@@ -8,7 +8,7 @@
 列 0〜3 と同じ並び・同じ offset -64,-96）。カメラ・光・縮尺・輪郭の切り方・特別な色の入れ方は sheetlib のまま。
 今の描き方（sheetlib の depot.py）と違うのは次の所:
 - 特別な色と床の画素は、ぼかしの無い番号の絵（1 サンプル）から決める（描く回数が減る）
-- 口の中の床は奥ほど暗くし、口の近くに夜の灯り（#4D4D4D。床は不透明の市松、下の道の上は半透明）を置く
+- 口の中の床は奥ほど暗くし、口の中の道の上に夜の灯り（半透明の #4D4D4D）を置く。床は不透明で濃さを変えられないので光らせない
 """
 import math
 import os
@@ -117,32 +117,26 @@ def model_xy(layout):
 
 
 def paint_floor(out, num, way, layout, m):
-    """床と庭から下の道の絵の形を抜き、床を平らな色で塗る。口の近くには夜の灯りを置く"""
+    """床と庭から下の道の絵の形を抜き、床を平らな色で塗る。口の中の道の上には夜の灯りを置く"""
     rgb, mask, _ = way
     floor, ground = num == 24, num == 25
     x, y = model_xy(layout)
     depth = np.clip((y + P.EDGE) / 5.0, 0, 1)                       # 0 = 口、1 = 奥
     noise = np.random.RandomState(500).randint(-1, 2, (CELL // 2, CELL // 2)).repeat(2, 0).repeat(2, 1) * 3
     base = np.median(rgb[mask], axis=0) if m.water else np.array(m.floor_rgb)
-    lit = np.clip(1.15 - np.hypot(x / (m.dw + 1.6), (y + 3.4) / 2.6), 0, 1) if m.glow and layout < 2 else np.zeros(x.shape)
+    lit = np.clip(1.15 - np.hypot(x / (m.dw + 0.2), (y + 3.4) / 2.6), 0, 1) if m.glow and layout < 2 else np.zeros(x.shape)
     bay = np.tile(BAYER, (CELL // 4, CELL // 4))
     sel = floor & ~mask
     col = (base * (1.0 - 0.25 * depth)[..., None] + noise[..., None])
     out[..., :3][sel] = np.clip(col, 0, 255).astype(np.uint8)[sel]
-    if not m.water:
-        # 床は不透明なので濃さを変えられない。明るい範囲を 1 つに決め、その中を市松に灯して、道の上の半透明の灯りと明るさをそろえる
-        # （昼は床の色と 11 段しか違わず見えない。ひと続きで灯すと、床だけ明るい黄色の板に見えた）
-        spot = sel & (lit > 0.40) & (np.indices(sel.shape).sum(axis=0) % 2 == 0)
-        out[..., :3][spot] = GLOW
     out[floor & mask] = (*R.TRANSPARENT, 255)
     if layout < 2:      # 入口が奥の向きでは、道は建物に隠れて見えない。抜くと、裏の壁の足元に道の端がのぞく
         out[ground & mask] = (*R.TRANSPARENT, 255)
     # 下の道の上（口の中）: 半透明の発光色。濃さは 31 段で、8・16・24 段は本体の粗い近似に落ちるので避ける
     if layout < 2:
-        over = floor & (mask | m.water) if not m.water else floor
         level = np.floor(lit * 13 + bay).astype(int)
         level[level == 8] = 9
-        on = over & (level > 0) & mask
+        on = floor & mask & (level > 0)
         out[on] = np.dstack([np.full(level.shape, v) for v in GLOW] + [np.clip(255 - (31 - level) * 8, 8, 254)]).astype(np.uint8)[on]
 
 

@@ -153,7 +153,7 @@ class Model:
         self.dw = door_w / 2
         self.dh = door_h
         self.parts = {}
-        self.floor_rgb = (88, 87, 83)       # 夜に灯る点（#4D4D4D）と昼に見分けが付かない暗さ
+        self.floor_rgb = (96, 95, 90)       # 屋根の下なので、庭より暗い
         self.glow = True
 
     def add(self, tag, mat, *geos):
@@ -208,10 +208,13 @@ class Model:
         """庭の地面。道路の車庫では、口の幅を残して下の道路を覆う"""
         self.add("ground", SNOW_GROUND if self.snow else mat, box(-EDGE, EDGE, -EDGE, EDGE, -0.13, -0.01))
 
-    def paving(self, mat):
+    def paving(self, mat, xi, y1):
+        """道路の車庫の庭の舗装。建物の中（x が ±xi・奥が y1 まで）は、口の幅の外を暗い床にする（道路の白線と、雪の版の白い庭がのぞかないように）"""
         d = self.dw + 0.1
         mat = SNOW_GROUND if self.snow else mat
-        self.add("pave", mat, box(-EDGE, -d, -EDGE, EDGE, -0.13, -0.01), box(d, EDGE, -EDGE, EDGE, -0.13, -0.01), box(-d, d, 0, EDGE, -0.13, -0.01))
+        self.add("pave", mat, box(-EDGE, -d, -EDGE, EDGE, -0.13, -0.01), box(d, EDGE, -EDGE, EDGE, -0.13, -0.01), box(-d, d, 1.0, EDGE, -0.13, -0.01))
+        c = self.dw - 0.05
+        self.add("pave", flat("floor_road", (0.095, 0.095, 0.092), 0.9), box(-xi, -c, -FRONT + 0.3, y1, -0.02, 0.03), box(c, xi, -FRONT + 0.3, y1, -0.02, 0.03))
 
     def ribs(self, mat, curve, y0, y1, step, w, lift, tag="roof"):
         """屋根の流れに沿う縦の筋（折板の山・瓦棒）"""
