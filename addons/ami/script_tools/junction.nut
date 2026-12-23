@@ -256,7 +256,7 @@ ami_DMNEAR <- 8;
 ami_dmd <- 99999;   // ami_search が選んだ（または同点で断った）分岐・合流の、クリックからの距離
 function ami_bit(dx, dy) { return dy < 0 ? 1 : (dx > 0 ? 2 : (dy > 0 ? 4 : 8)); }
 // 本線の基準 (x0,y0) の分岐・合流の形で、道路のあり無しの条件のうち外れた最初の物。[番号, x, y]（x, y は外れたタイル）を返し、全部満たせば null。
-// 番号の順は、置けない理由（ami_dm_why）で優先する順: 1 本線が足りない・2 反対の車道が足りない（高架は、この高さに 1 つも無いのはよい。#1165）・
+// 番号の順は、置けない理由（ami_dm_why）で優先する順（3 と 4 は f の小さい順に交互）: 1 本線が足りない・2 反対の車道が足りない（高架は、この高さに 1 つも無いのはよい。#1165）・
 // 3 枝の側の本線の脇にほかの道路・4 反対の車道の外側に枝の形でない道路（反対の車道の枝は、両側に枝のある形。#1165）・5 枝の外側に道路
 // 表（ami_g）を直に読む。本線の f 番目・枝の側へ l 番目のタイル P(f,l) の添字は、gi + f * sF + l * sL
 function ami_dm_fail(x0, y0, fv, lv, split) {
@@ -288,7 +288,9 @@ function ami_dm_shape(x0, y0, fv, lv, split, sg) {
   local sF = fv[0] * W + fv[1], sL = lv[0] * W + lv[1];
   if (G[gi + split * sF + sL] != 1) return false;
   if (G[gi + (split + sg) * sF + sL] != 1) return false;
-  if (G[gi + split * sF + 2 * sL] == 1) return false;   // ami_dm_fail の条件 5 を先に見る（本線の繰り返しに入る前に外す）
+  // ami_dm_fail の条件 5・3 を先に見る（本線の繰り返しや ami_oppramp に入る前に外す。多車線の道路で命令が増えないように）
+  if (G[gi + split * sF + 2 * sL] == 1) return false;
+  for (local f = 0; f <= 2; f++) if (f != split && G[gi + f * sF + sL] == 1) return false;
   if (ami_dm_fail(x0, y0, fv, lv, split) != null) return false;
   local r = ami_roadat(x0 + fv[0] * split + lv[0], y0 + fv[1] * split + lv[1]);
   if (r == null || (r.get_dirs() & ami_bit(-lv[0], -lv[1])) == 0 || (r.get_dirs() & ami_bit(fv[0] * sg, fv[1] * sg)) == 0) return false;

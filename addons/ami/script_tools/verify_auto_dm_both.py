@@ -22,6 +22,7 @@ import verify_auto_dm as dm  # noqa: E402
 ADDON = v.ADDON
 BOTH, ONE, SHORT, MIXED, OPP = (400, 200), (400, 260), (400, 320), (400, 360), (400, 400)
 LONG = (400, 440)   # 本線の f=0 のタイル
+REASON = (300, 480)   # 置けない理由の条件 2〜5 の区画（東へ 40 ずつ）
 
 
 def roads(base, e, main_from=-4, opposite=True, both=False, south=0, south_len=4):
@@ -116,6 +117,23 @@ def main():
               f'command_x.build_way(pl, coord3d({SHORT[0] + 6}, {SHORT[1] + 1}, 0), coord3d({SHORT[0] + 6}, {SHORT[1] + 5}, 0), way_desc_x("ami_road_expressway"), true);\nreturn 0;')
         head = click(SHORT[0] + 2, SHORT[1] - 1, 0)
         check("地上 本線が短い", "本線の道路が足りない（%d,%d）" % (SHORT[0] - 1, SHORT[1]) in head and not marks_at(SHORT[0], SHORT[1], 0), head)
+        # 残りの条件（#1189）: 理由の文と座標。(名前, 反対の車道を敷き始める x, 足す道路, 理由, 外れたタイル)。道路は本線の f=0 のタイルからの位置
+        for i, (label, opp_from, extra, why, at) in enumerate((
+                ("反対の車道が短い", 0, None, "反対の車道が足りない", (-1, 1)),
+                ("枝の側の脇の道路", -4, (-6, -1, 0, -1), "枝の側の本線の脇に、ほかの道路がある", (0, -1)),
+                ("反対の車道の外側の道路", -4, (-4, 2, 6, 2), "反対の車道の外側に、枝の形でない道路がある", (0, 2)),
+                ("枝の外側の道路", -4, (2, -2, 6, -2), "枝の外側に道路がある", (2, -2)))):
+            base = (REASON[0] + 40 * i, REASON[1])
+
+            def line(x0, y0, x1, y1):
+                return (f'command_x.build_way(pl, coord3d({base[0] + x0}, {base[1] + y0}, 0), coord3d({base[0] + x1}, {base[1] + y1}, 0), '
+                        'way_desc_x("ami_road_expressway"), true);\n')
+
+            code = roads(base, 0, opposite=False)[: -len("return 0;")] + line(opp_from, 1, 6, 1) + line(6, 1, 6, 5)
+            v.mcp(code + (line(*extra) if extra else "") + "return 0;")
+            head = click(base[0] + 2, base[1] - 1, 0)
+            want = "%s（%d,%d）" % (why, base[0] + at[0], base[1] + at[1])
+            check(f"地上 {label}", want in head and not marks_at(base[0], base[1], 0), head)
     finally:
         if not os.environ.get("KEEP"):
             v.sh(["ingame/game.sh", "STOP"], env)
