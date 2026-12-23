@@ -32,6 +32,7 @@
     turntable    転車台・遷車台の way（道路の waytype。つながりの無い 1 タイルが転車台、直線が遷車台）のシート（名前が turntable で始まるものだけを出す）
     marking_turn 十字の中心の印「右左折の方向」の形（bpy を使わない。marking が板にする）
     marking      多車線と交差点の路面表示の way のシート（道路に重ねる白線と路面。名前が marking・MARKING で始まるものだけを出す）
+    rotary_stop  駅前ロータリーの停留所（building の type=stop・waytype=road）の停車枠のシート（名前が rotary_stop・ROTARY_STOP で始まるものだけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
@@ -68,6 +69,7 @@ from . import airport_large
 from . import tollgate
 from . import rail_platform
 from . import tram_platform
+from . import rotary_stop
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
@@ -95,3 +97,5 @@ globals().update({_k: _v for _k, _v in vars(tollgate).items() if _k.lower().star
 globals().update({_k: _v for _k, _v in vars(rail_platform).items() if _k.lower().startswith("platform")})
 # 路面電車の低床ホーム（#1092）は、名前が tram_platform で始まるものだけを出す
 globals().update({_k: _v for _k, _v in vars(tram_platform).items() if _k.lower().startswith("tram_platform")})
+# 駅前ロータリーの停留所（#1181）も、名前が rotary_stop で始まるものだけを出す
+globals().update({_k: _v for _k, _v in vars(rotary_stop).items() if _k.lower().startswith("rotary_stop")})

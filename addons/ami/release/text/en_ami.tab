@@ -923,3 +923,7 @@ ami_hangar_3x3
 3x3 hangar (building; build next to a station) (AMI)
 ami_hangar_3x3_bay
 3x3 hangar (depot; place in the open tile of the building) (AMI)
+ami_stop_rotary_bus
+Bus stop: station rotary bus bay (AMI)
+ami_stop_rotary_taxi
+Bus stop: station rotary taxi bay (AMI)
