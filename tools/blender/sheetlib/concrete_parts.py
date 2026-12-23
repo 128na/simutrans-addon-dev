@@ -300,7 +300,7 @@ def portal_look(name="portal"):
     under = 2 * H - 0.26  # 笠石の下端
     stone = plain(CONCRETE_COPING, 0.03)
     return PortalLook(
-        body=surface(f"{name}_body", formwork(CONCRETE, panel=2.5, lift=H / 2, streak=(under, 2.2, 0.20, 0.25), foot=(0.0, 0.8, 0.22),
+        body=surface(f"{name}_body", formwork(CONCRETE, panel=2.5, lift=H / 2, line=0.32, streak=(under, 2.2, 0.20, 0.25), foot=(0.0, 0.8, 0.22),
                                               shade=(under, 0.14, 0.42))),
         stone=surface(f"{name}_stone", stone), top=surface(f"{name}_soil", soil()), snow_top=surface(f"{name}_snow", snow()),
         snow_stone=surface(f"{name}_stone_snow", stone, snow()), snow_line=surface(f"{name}_snow_line", plain(SNOW_SHADE)),

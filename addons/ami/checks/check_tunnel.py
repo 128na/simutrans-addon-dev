@@ -4,7 +4,7 @@
 
 坑口のシート（dat が obj=tunnel の backimage・frontimage で指すセル）は、奥の絵が坑口の全体で、手前の絵はそのうち車両に覆いかぶさる所
 （tools/README.md の tunnel_sheet の clearance）。次の 8 つを見る。
-- 坑口の手前の辺の画素（EDGE）が、奥の絵か手前の絵で塗ってある（128 だけ。#649）
+- 坑口の手前の辺の画素（EDGE）と、口が奥を向く坑口の丘の側の隅の画素（CORNER。#1215）が、奥の絵か手前の絵で塗ってある（128 だけ。#649）
 - 手前の絵の塗った画素は、同じ向き・季節の奥の絵でも塗ってある（躯体が手前の絵にしか無い = 分けていない作りに戻ると落ちる）
 - 口の面が手前を向く向き（backimage[n]・[w]）では、車両の空間より奥に見える躯体の画素（BEHIND）が、手前の絵で透明・奥の絵で塗ってある
   （手前の絵が躯体の全部に戻ると落ちる）
@@ -28,6 +28,8 @@ BEHIND = {"n": ((68, 125), (75, 122), (81, 116), (86, 116)), "w": ((170, 115), (
 # 坑口の手前の辺の画素。奥か手前の絵で塗ってある（欠けると地面が見えて 1 画素の線になる。#649）。n・w は口の下辺、s・e は覆いの手前の辺。
 # 128 だけで見る（256 の位置は確かめていない）
 EDGE = {"n": ((82, 137), (101, 146)), "s": ((96, 112), (135, 127)), "e": ((157, 112), (110, 127)), "w": ((171, 138), (153, 146))}
+# 口が奥を向く坑口の、丘の側の辺の端の画素。透明だと、升の境ごとに坂の地面が 1 画素見える（雪で黒い点。#1215）
+CORNER = {"s": ((64, 96),), "e": ((191, 96),)}
 EDGE_SHARED = {"e": ((110, 127),)}  # 南の隣（l の側）との境の画素。隣に坑口があれば、隣の屋根の絵が塗る（#1102）
 # 広い坑口（#1102）: キーの添字 → 隣に坑口のある側。+1 は口の高い側の向きを時計回りに 90 度回した側（本体の obj/tunnel.cc の calc_image の gr_l）
 BROAD = {"": (), "l": (1,), "r": (-1,), "m": (1, -1)}
@@ -85,9 +87,9 @@ def main():
             if front_only:
                 errors.append(f"{o['name']}: {key} {fmt(front)} の {front_only} 画素が、奥の絵 {fmt(back)} に無い")
             face, sides = key[len("frontimage[")], BROAD[key[len("frontimage[") + 1:].split("]")[0]]
-            missing = [pt for pt in EDGE.get(face, ()) if SCALE == 1 and not has(f, pt) and not has(b, pt) and not (pt in EDGE_SHARED.get(face, ()) and 1 in sides)]
+            missing = [pt for pt in EDGE.get(face, ()) + CORNER.get(face, ()) if SCALE == 1 and not has(f, pt) and not has(b, pt) and not (pt in EDGE_SHARED.get(face, ()) and 1 in sides)]
             if missing:
-                errors.append(f"{o['name']}: {key} の向きで、手前の辺の画素 {missing} が、奥の絵 {fmt(back)} でも手前の絵 {fmt(front)} でも透明")
+                errors.append(f"{o['name']}: {key} の向きで、手前の辺か丘の側の隅の画素 {missing} が、奥の絵 {fmt(back)} でも手前の絵 {fmt(front)} でも透明")
             for side in (1, -1):
                 points = [(x * SCALE, y * SCALE) for x, y in PILLAR.get((face, side), ())]
                 wrong = [pt for pt in points if has(f, pt) == (side in sides)]
