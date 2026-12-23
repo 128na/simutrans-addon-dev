@@ -29,7 +29,7 @@
 
 | 使う場所 | 使う物 |
 |---|---|
-| 坑口 | `tunnel_sheet(..., mat_skin={"wall": look.body}, dress=portal_dress(look))`。`look = portal_look()` |
+| 坑口 | `tunnel_sheet(..., dress=portal_dress(look))`。`look = portal_look()`。躯体と屋根の材質は `dress` が差し替える（寸法の px は pak128 の値） |
 | 高架の橋脚 | 色は `pier_color(top)`、形は `pier_mesh(c, d, along, across, z0, z1, edge)`。本番の `pier_sheet` には形を差し替える口がまだ無い |
 | 橋の柱 | `pillar_color()`。形は箱のまま（1 段の絵を積むので、段差を付けると境に点が出る） |
 | 壁 | `wall_color(top, bottom)` |

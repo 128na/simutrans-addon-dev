@@ -3,14 +3,15 @@
 「打ち放しと縁の笠石」の 1 組: 型枠の跡の出たコンクリートの面に、明るい笠石（上の縁の帯）とその下の影を付ける。
 この読み込みだけでは何も変わらない（材質も部品も、呼んだ側が named_materials や tunnel_sheet の dress に渡したときだけ使われる）。
 
-寸法は描く単位（タイルの 1 辺が 10。1 単位 = 画面の横 6.4px・高さ 7.84px = 2.64m）で、色はリニアの RGB。
+寸法は描く単位（タイルの 1 辺が 10。1 単位 = 画面の横 6.4px・高さ 7.84px = 2.64m）で、色はリニアの RGB。px の値は pak128 のもの（pak256 では 2 倍）。
 画面の 1px は横 PX_U・高さ PX_Z。128px で読める大きさの物だけで作る（部品は 2px 以上、線は 1px でも明暗の差を付ける）。
 面に 1px の粒は入れない（本体が色を 8 段きざみに落とすと虫食いになる）。
 座標は部品の座標（タイルの中心が原点）。横の模様はどれも 10 の約数の周期で、隣の升と必ずつながる。
 高さは坂を当てる前の値（core.SLOPE_DZ）で見る。
 
 使い方: 面の色（plain・formwork・ribbed・soil・snow・above と、部位ごとの値を入れた *_color）を surface で材質にして渡す。
-  坑口        tunnel_sheet(..., mat_skin={"wall": look.body}, dress=portal_dress(look))。look は portal_look()
+  坑口        tunnel_sheet(..., dress=portal_dress(look))。look は portal_look()。躯体と屋根の材質は dress が差し替える
+              （道路の坑口は mat_skin を見ず、road_profile の mat_skin を使う）
   橋脚        pier_color で塗り、形は pier_mesh
   橋の柱      pillar_color（1 段の絵を積むので、形は箱のまま）
   壁          wall_color
@@ -385,5 +386,6 @@ def pier_mesh(c, d, along, across, z0, z1, edge=None):
     prof = [(-w, z1), (-w, z1 - 0.85), (-core, z1 - 1.25), (core, z1 - 1.25), (w, z1 - 0.85), (w, z1)]
     pts = [Vector((*(c + d * s + n * t), z)) for s in (-along / 2, along / 2) for t, z in prof]
     k = len(prof)
-    head = (pts, [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, k + i, k + (i + 1) % k, (i + 1) % k) for i in range(k)])
+    faces = [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, k + i, k + (i + 1) % k, (i + 1) % k) for i in range(k)]
+    head = (pts, [f[::-1] for f in faces])  # 箱（core.box）と同じ、外向きの面の順にする
     return merge([head, b(0.16, core, z0, z1 - 0.1), b(0.0, min(core + 0.3, w), z0, 0.32 + max(0, z0))])
