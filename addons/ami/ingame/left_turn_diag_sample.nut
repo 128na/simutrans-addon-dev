@@ -11,7 +11,7 @@
 //   1. 十字（x4）を敷き、バイパスの道路（一般道路）を階段で敷く。
 //   2. 路面表示のバイパス（西の 2 角 = 南西・北西は ami_mark_bypass_a、東の 2 角 = 北東・南東は ami_mark_bypass_b）を敷く。
 //      k=2: 出る側の口のマス（腕の外の列の 2 マス目）から階段を通って入る側の口のマスまで、1 マスずつつなぐ（口のマスは曲がりの形になる）。
-//      k=1: バイパスの 1 マスから、外の草地のマス（南西の角なら西隣）へ 1 マス引く（向きを持たせるため。草地のマスは絵なし）。
+//      k=1: バイパスの 1 マスだけに、角ごとの 1 タイルの部品（ami_mark_bypass_sw・nw・ne・se）を置く（外のマスは空ける。#1166）。
 //           口のマス（1 マス目）とはつながない（つなぐと十字の形になり、絵が無い）。
 //   3. 口のマスを、出る側は ami_mark_junction4_out_bp、入る側は ami_mark_junction4_in_bp で 1 マスずつ敷き直す（向きはそのままで名前だけ替わる）。
 //   4. k=2 は、入る側の腕の 1 マス目（外の列）を ami_mark_junction4_in_t で 1 マス敷き直す（路側寄りの矢印を「直進」だけにする。左折はバイパスへ行く）。
@@ -27,6 +27,7 @@ local L4 = "ami_mark_lane4", JI = "ami_mark_junction4_in", JO = "ami_mark_juncti
 local JC4 = "ami_mark_junction4_c", JI_T = "ami_mark_junction4_in_t";
 local JI_BP = "ami_mark_junction4_in_bp", JO_BP = "ami_mark_junction4_out_bp";
 local BYPASS = ["ami_mark_bypass_a", "ami_mark_bypass_a", "ami_mark_bypass_b", "ami_mark_bypass_b"];   // 角（0 南西・1 北西・2 北東・3 南東）ごと
+local SINGLE = ["ami_mark_bypass_sw", "ami_mark_bypass_nw", "ami_mark_bypass_ne", "ami_mark_bypass_se"];   // k=1 の 1 タイルの部品（#1166）
 local pl = player_x(0);
 local report = "";
 local checks = "";
@@ -80,7 +81,7 @@ function bypass(tag, r, k) {
   local pts = stair(k);
   for (local n = 0; n < pts.len() - 1; n++) link(tag + " road", G, r, pts[n], pts[n + 1]);
   if (k == 1) {
-    link(tag + " mark", BYPASS[r], r, [-2, 1], [-3, 1]);   // バイパスの 1 マスから外（西）の草地へ 1 マス
+    link(tag + " mark", SINGLE[r], r, [-2, 1], [-2, 1]);   // バイパスの 1 マスだけ
   } else {
     for (local n = 0; n < pts.len() - 1; n++) link(tag + " mark", BYPASS[r], r, pts[n], pts[n + 1]);
   }
@@ -94,7 +95,7 @@ function bypass(tag, r, k) {
   expect(tag + " out", p, G, JO_BP);
   expect(tag + " in", q, G, JI_BP);
   if (k == 2) expect(tag + " first", f, G, JI_T);
-  expect(tag + " stair", rt(r, -k - 1, 1), G, BYPASS[r]);
+  expect(tag + " stair", rt(r, -k - 1, 1), G, k == 1 ? SINGLE[r] : BYPASS[r]);
 }
 
 foreach (pt in PLOTS) {
