@@ -367,7 +367,7 @@ EMBANKMENTS_PYRAMID = {f"{_n}{PYRAMID_SUFFIX}": _n for _n in EMBANKMENTS}
 EMBANKMENT_BUILDINGS = {f"{PREFIX}embankment_building": "straight", **{f"{PREFIX}embankment_building_{_k}": _k for _k in (
     "corner", "inner", "low", *(f"{_r}_{_s}" for _r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut") for _s in ("left", "right")))}}
 # 盛土の建物の 8 向きの版（#1174。ADR 0034）: 名前 → (layout 0〜3 に入れる物, layout 4〜7 に入れる物)。名所の一覧にはこの 7 物だけが出る。
-# EMBANKMENT_BUILDINGS の 4 向きの 14 物は v1.6 と同じ名前・向き・絵のまま pak に残し、実在しない気候の名前で一覧から隠す（保存データからは読める）。
+# EMBANKMENT_BUILDINGS の 4 向きの 14 物は v1.6 と同じ名前・向きで pak に残し（絵は上の平らな部分だけ #1172 で変えた）、実在しない気候の名前で一覧から隠す（保存データからは読める）。
 # 7 物は自分のシートを持たず、14 物のシートを指す
 EMBANKMENT_BUILDING_SETS = {f"{PREFIX}embankment_building_{_new}": (f"{PREFIX}embankment_building{_a}", f"{PREFIX}embankment_building{_b}")
                             for _new, _a, _b in (("slope", "", "_low"), ("angle", "_corner", "_inner"),
