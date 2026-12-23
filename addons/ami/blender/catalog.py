@@ -508,8 +508,8 @@ ROADSIGN_CROSSWALKS = {f"{PREFIX}sign_crosswalk": False, f"{PREFIX}sign_crosswal
 ROADSIGN_TRAFFIC_LIGHT = f"{PREFIX}sign_traffic_light"
 ROADSIGN_TRAFFIC_LIGHT_RHD = f"{ROADSIGN_TRAFFIC_LIGHT}_rhd"  # 右側通行用（#890）
 ROADSIGN_TRAFFIC_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT: "左", ROADSIGN_TRAFFIC_LIGHT_RHD: "右"}  # 名前 → アイコンの右下の字（通行の向き）
-# 4・6 車線（道を 2・3 本並べた道路）向けの信号機（#1144。左側通行だけ）: 交差点の手前の直線のマスに、列ごとに 1 つ置く。腕の長い柱は道の外の側の列に、
-# 西・北の側と東・南の側で別の物。間の列（と交差点のマス）には、何も描かない信号を置く。名前 → 柱の側（sheetlib の trafficlight_mast_sheet の side。None は柱が無い）
+# 4・6 車線（道を 2・3 本並べた道路）向けの信号機（#1144。左側通行だけ）: 腕の長い柱を、交差点を出てすぐの直線のマスの外の列に 1 本ずつ立て、
+# 西・北の側の列と東・南の側の列で別の物。交差点の中の全部のマスには、何も描かない信号を置く。名前 → 柱の側（sheetlib の trafficlight_mast_sheet の side。None は柱が無い）
 ROADSIGN_TRAFFIC_LIGHT_MAST_NW = f"{ROADSIGN_TRAFFIC_LIGHT}_mast_nw"
 ROADSIGN_TRAFFIC_LIGHT_MAST_SE = f"{ROADSIGN_TRAFFIC_LIGHT}_mast_se"
 ROADSIGN_TRAFFIC_LIGHT_STOP = f"{ROADSIGN_TRAFFIC_LIGHT}_stop"

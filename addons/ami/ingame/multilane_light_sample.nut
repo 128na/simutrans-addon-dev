@@ -3,7 +3,10 @@
 // 使い方（アドオンのディレクトリで）: game.sh に NUT=ingame/multilane_light_sample.nut を渡して起動し、撮る。区画（原点 (ox,oy) から）:
 //   4 車線の十字: 南北 x=6・7（y=0〜13）、東西 y=6・7（x=0〜13）
 //   6 車線の十字: 南北 x=25〜27（y=0〜14）、東西 y=6〜8（x=19〜33）
-// 置き方: 交差点の 1 つ手前の直線のマスに列ごとに 1 つ。西・北の外の列は mast_nw、東・南の外の列は mast_se、6 車線の真ん中の列と交差点の全部のマスは stop
+//   4 車線の T 字（南から突き当たる）: 南北 x=6・7（y=20〜27）、東西 y=20・21（x=0〜13）
+//   6 車線の T 字（同上）: 南北 x=25〜27（y=20〜28）、東西 y=20〜22（x=19〜33）
+// 置き方: 交差点を出てすぐの直線のマスの、出ていく車の左側の外の列に柱（北・東の出口は mast_nw、南・西の出口は mast_se）、交差点の全部のマスに stop。
+//   T 字の突き当たる道は向かい側に出口が無いので、その道の交差点の 1 つ手前（入ってくる車の左側の外の列）にも立てる（南から突き当たるなら西の列に mast_nw）
 // 返り値の先頭が ok なら全部置けている。違えば check で、「名前=[…]」が続く
 local ROAD = "ami_road_trunk";
 local NW = "ami_sign_traffic_light_mast_nw";
@@ -30,23 +33,23 @@ function lay(ox, oy) {
     local o = square_x(ox + x, oy + y).get_ground_tile().find_object(mo_roadsign);
     return o == null || o.get_desc().get_name() != name ? "sign(" + x + "," + y + ")=[" + e + "]\n" : "";
   };
-  // 交差点の北西の角 (jx,jy)、並べる道の数 n
-  local cross = function(jx, jy, n) {
+  // 交差点の北西の角 (jx,jy)、並べる道の数 n、tee = 北の腕が無い
+  local cross = function(jx, jy, n, tee) {
     local t = "";
     for (local i = 0; i < n; i++) {
-      t += r("ns" + i, command_x.build_way(pl, c(jx + i, jy - 6), c(jx + i, jy + n + 5), road, true));
+      t += r("ns" + i, command_x.build_way(pl, c(jx + i, tee ? jy : jy - 6), c(jx + i, jy + n + 5), road, true));
       t += r("ew" + i, command_x.build_way(pl, c(jx - 6, jy + i), c(jx + n + 5, jy + i), road, true));
     }
-    for (local i = 0; i < n; i++) {
-      local name = i == 0 ? NW : i == n - 1 ? SE : STOP;
-      t += put(jx + i, jy - 1, name) + put(jx + i, jy + n, name) + put(jx - 1, jy + i, name) + put(jx + n, jy + i, name);
-      for (local j = 0; j < n; j++) t += put(jx + i, jy + j, STOP);
-    }
+    t += tee ? put(jx, jy + n, NW) : put(jx, jy - 1, NW);
+    t += put(jx + n, jy, NW) + put(jx + n - 1, jy + n, SE) + put(jx - 1, jy + n - 1, SE);
+    for (local i = 0; i < n; i++) for (local j = 0; j < n; j++) t += put(jx + i, jy + j, STOP);
     return t;
   };
   s += r("label", marker.work(pl, c(0, -1), "multilane traffic light: 4 lanes / 6 lanes"));
-  s += cross(6, 6, 2);
-  s += cross(25, 6, 3);
+  s += cross(6, 6, 2, false);
+  s += cross(25, 6, 3, false);
+  s += cross(6, 20, 2, true);
+  s += cross(25, 20, 3, true);
   return s;
 }
 

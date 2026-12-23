@@ -245,7 +245,7 @@ REUSE = [
     ("marking6", "marking6_sample.nut", 8, 300, {}),
     ("marking", "marking_sample.nut", 110, 300, {}),
     ("traffic_light", "traffic_light_sample.nut", 212, 300, {}),  # 道路の信号機（#824。ADR 0028）。約 47×30 マス（marking の東、yard の西）
-    ("multilane_light", "multilane_light_sample.nut", 264, 300, {}),  # 4・6 車線向けの信号機（#1144）。34×15 マス（traffic_light の東、yard の西）
+    ("multilane_light", "multilane_light_sample.nut", 264, 300, {}),  # 4・6 車線向けの信号機（#1144）。34×29 マス（traffic_light の東、yard の西）
     ("yard", "yard_sample.nut", 314, 300, {}),
     ("platform", "platform_sample.nut", 310, 850, {}),  # プラットホーム（#691）。約 109×23 マス（平地・斜め・坂・列車）。road_pole（y=820〜845）の南、y=920 の帯の北
     ("tram_platform", "tram_platform_sample.nut", 8, 660, {}),  # 路面電車の低床ホーム（#1092）。約 92×19 マス
@@ -291,7 +291,7 @@ EXTENT = {
     "airport_runway_end": (52, 13),
     "airport_large": (67, 16),
     "traffic_light": (47, 30),  # 道路の形ごとの 8 区画（A〜H）。x は 0〜44、y は 0〜25（ラベルは y=-3）
-    "multilane_light": (34, 15),  # 4 車線の十字（x=0〜13）と 6 車線の十字（x=19〜33）
+    "multilane_light": (34, 29),  # 4 車線（x=0〜13）と 6 車線（x=19〜33）の、十字（y=0〜14）と T 字（y=20〜28）
     "left_turn_diag": (98, 18),  # A・B・C の 3 つの十字（x を 40 ずつ。1 つは 18×18）
     "left_turn_diag6": (91, 43),  # 19×19 の区画を 24 おきに 4 列・2 行（2 行目は 3 区画）
     "tollgate": (73, 40),  # WGEW・WEEW は bx=60 から x=60〜72（tollgate_sample.nut の grp）
