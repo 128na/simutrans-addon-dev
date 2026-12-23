@@ -22,7 +22,7 @@ import math
 
 import bpy
 
-from .core import H, SLOPE_DZ, TILE, Vector, box, merge, mesh_object
+from .core import H, SLOPE_DZ, TILE, Vector, box, make_material, merge, mesh_object
 
 PX_U, PX_Z = 0.157, 0.128  # 画面の 1px に当たる長さ（横・高さ）
 
@@ -401,5 +401,5 @@ def pier_body(name, hidden, ground=True):
     色の帯の高さは、柱ごとの上端 z1 から決める（端の脚と中央の柱で上端の高さが違うので、材質も高さごとに分ける）"""
     def body(c, d, along, across, z0, z1, edge=None):
         mat = surface(f"{name}_{round(z1 * 1000)}", pier_color(z1 - hidden, ground=ground))
-        return (*pier_mesh(c, d, along, across, z0, z1, edge, ground), mat())
+        return (*pier_mesh(c, d, along, across, z0, z1, edge, ground), make_material(mat, "pier"))  # レイアウト検証用モードは単色
     return body
