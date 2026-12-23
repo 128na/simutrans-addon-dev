@@ -255,6 +255,11 @@ def runway_colour(r, u, v):
         if 0.60 <= t < 0.66:
             return WHITE  # 末端の線
         return number_colour(side, u, v) or ASPHALT
+    if is_corner(r):   # 曲がりは中心の破線を弧に沿わせる（直線の 2 本を重ねると、閉鎖の印の白い「×」になった。#1222）
+        cu, cv = _corner_at(r)
+        du, dv = u - cu, v - cv
+        along = math.atan2(abs(dv), abs(du)) / (math.pi / 2)
+        return WHITE if abs(math.hypot(du, dv) - 0.5) < DASH_HW and _dashed(along) else ASPHALT
     if (through_ns or (not through_ew and r & (N | S))) and abs(u - 0.5) < DASH_HW and _dashed(v):
         return WHITE  # 中心の破線
     if (through_ew or (not through_ns and r & (E | W))) and abs(v - 0.5) < DASH_HW and _dashed(u):
@@ -807,9 +812,10 @@ def _shade(rgb):
     return np.rint(out)
 
 
-def _render_on_pavement(name, plates, face, snow, cy, lamps=(), shadow=False, way_edge=False):
+def _render_on_pavement(name, plates, face, snow, cy, lamps=(), shadow=False, way_edge=False, paint_drop=0):
     """今のモデル（板 plates と立体）を描く: 板だけの絵を塗り直し、立体だけの絵を重ねる。shadow なら、立体が板に落とす影も塗る
-    （細い柱の影は 1px の粒になるので、way の端の建物では塗らない）。描いた絵のパスを返す"""
+    （細い柱の影は 1px の粒になるので、way の端の建物では塗らない）。paint_drop は、板の色だけを下へずらす px（輪郭と立体の位置は
+    変えない。way は建物より 1px 下に描くので、隣の way と線をそろえる。立体のある呼び方だけで効く）。描いた絵のパスを返す"""
     if LAYOUT or not plates:
         return render_cell(name)
     solids = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob not in plates]
@@ -827,7 +833,7 @@ def _render_on_pavement(name, plates, face, snow, cy, lamps=(), shadow=False, wa
     path = render_cell(name)
     for ob in plates:
         ob.visible_camera = True
-    rgb = _face_rgb(face, snow, cy)
+    rgb = _face_rgb(face, snow, cy + paint_drop)
     if shadow:
         lum = ground[..., :3].mean(-1)
         on = ground[..., 3] > 128

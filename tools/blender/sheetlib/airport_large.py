@@ -27,7 +27,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
 
 from . import sheetlib as _s
 from .airport import LINE, M_PER_TILE, YELLOW, _build, _floor_material, _render_on_pavement, apron_colour, colour_face, mesh_of
-from .cells import GROUND_CY, cut_alpha, load_rgba8, make_sheet, save_rgba
+from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, save_rgba
 from .core import (
     CELL,
     ONLY,
@@ -206,12 +206,13 @@ def _ref_along(side):
 def stand_colour(side):
     """駐機場の地面の色の関数: エプロンの舗装に、誘導の黄線（升の真ん中を通り、つながる辺へ）と止まる所の印"""
     ra = _ref_along(side)
+    cut = (ROAD_CY - GROUND_CY) * 8 / CELL   # 板の色は下へ写す（paint_drop）ので、出口の辺の印は、切れる分だけ奥へ太くする
 
     def colour(_r, u, v):
         a, c = _along_across(side, u, v)
         if abs(c - 0.5) < LINE:
             return YELLOW
-        if abs(c - 0.5) < STAND_MARK_HALF and (abs(a - ra) < LINE if ra < 1.0 else a > 1.0 - 2 * LINE):
+        if abs(c - 0.5) < STAND_MARK_HALF and (abs(a - ra) < LINE if ra < 1.0 else a > 1.0 - 2 * LINE - cut):
             return YELLOW
         return apron_colour(u, v)
     return colour
@@ -278,7 +279,7 @@ def airport_stand_sheet(sheet):
                 plates = _build(colour, 0)
                 _stand_objects(side, snow)
                 path = _render_on_pavement(f"{base}_{'snow_' if snow else ''}r{layout}", plates, colour_face(colour), snow,
-                                           GROUND_CY + BUILDING_DROP, shadow=True)
+                                           GROUND_CY + BUILDING_DROP, shadow=True, paint_drop=ROAD_CY - GROUND_CY)
                 im = load_rgba8(path).copy()
                 cut_alpha(im, ALPHA_KEEP)   # 輪郭の薄い画素は捨てる（_depot_render_layer と同じ）
                 save_rgba(path, im)
