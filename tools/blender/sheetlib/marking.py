@@ -1837,7 +1837,7 @@ def _rotary_curve(c):
                 if len(st) >= 3 and abs(_area(st)) > 1e-4:
                     plan.thick_poly(st)
                 k += step
-            plan.seg(at(r0, i), at(r0, i + 1))
+            plan.seg(at(r0, i), at(r0, i + 1), 0.22)
             plan.seg(at(r1, i), at(r1, i + 1), 0.22)
     return draw
 
