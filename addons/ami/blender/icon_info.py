@@ -28,7 +28,9 @@ CLOSED_MARK = "閉"  # 閉じた斜め用の盛土（ami_embankment_*_closed。#
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
 DOUBLE_MARK = "複"  # 1 マス複線（catalog.RAIL_DOUBLE。#1103）のアイコンの右下の字。カーソルの札にも足す
 # 4・6 車線向けの信号機（catalog.ROADSIGN_MAST_LIGHTS。#1144）の右下の札（柱の側 → 字）と、柱の無い物の左上の字。カーソルの札にも足す（見分けないと置く列を間違える）
-MAST_MARK = {"nw": "西北", "se": "東南", None: "無"}
+# T 字の突き当たりの物（#1167）は、左上「突」と、右下に突き当たる道が来る側（t_se は北か西、t_nw は南か東）
+MAST_MARK = {"nw": "西北", "se": "東南", "t_se": "北西", "t_nw": "南東", None: "無"}
+MAST_T_LABEL = "突"
 MAST_NONE_LABEL = "柱"
 OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻があるときはその左）
 YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
@@ -115,6 +117,8 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = MAST_MARK[side]
             if side is None:
                 info["label"] = MAST_NONE_LABEL
+            elif side.startswith("t_"):
+                info["label"] = MAST_T_LABEL
     else:
         info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
         info["speed"] = d["topspeed"]

@@ -300,7 +300,7 @@ EXTENT = {
     "airport_runway_end": (52, 13),
     "airport_large": (67, 16),
     "traffic_light": (47, 30),  # 道路の形ごとの 8 区画（A〜H）。x は 0〜44、y は 0〜25（ラベルは y=-3）
-    "multilane_light": (34, 29),  # 4 車線（x=0〜13）と 6 車線（x=19〜33）の、十字（y=0〜14）と T 字（y=20〜28）
+    "multilane_light": (34, 29),  # 4 車線（x=0〜13）と 6 車線（x=19〜33）の、十字（y=0〜14）と T 字（y=16〜28）
     "left_turn_diag": (98, 18),  # A・B・C の 3 つの十字（x を 40 ずつ。1 つは 18×18）
     "left_turn_diag6": (91, 43),  # 19×19 の区画を 24 おきに 4 列・2 行（2 行目は 3 区画）
     "tollgate": (73, 40),  # WGEW・WEEW は bx=60 から x=60〜72（tollgate_sample.nut の grp）

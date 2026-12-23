@@ -101,6 +101,9 @@ def describe(d):
     return icon_info.describe(d)
 
 
+MAST_T_KEY = {"t_se": "image[6]", "t_nw": "image[7]"}
+
+
 def picture_keys(d, kind, for_cursor):
     """絵にするセルのキーの候補（順に試し、絵のある最初の組を使う）。way-object は奥と手前を重ねる"""
     if kind == "tunnel":
@@ -139,9 +142,12 @@ def picture_keys(d, kind, for_cursor):
         return [["image[0]"]]
     if kind == "sign" and d["name"] in catalog.ROADSIGN_MAST_LIGHTS:  # 4・6 車線向けの信号機（#1144）: アイコンは灯器の面が見える柱 1 本
         # （西・北の側は番号 1 の南西の角、東・南の側は番号 2 の南東の角）。カーソルは、ずらされない十字の絵（柱 2 本が立つ角がそのまま見える）
+        side = catalog.ROADSIGN_MAST_LIGHTS[d["name"]]
+        if side in MAST_T_KEY:  # T 字の突き当たりの柱（#1167）: 自分の柱があるセル（t_se は北から突き当たる向き、t_nw は南から）
+            return [[MAST_T_KEY[side]]]
         if for_cursor:
             return [["image[7]", "image[6]"]]
-        return [["image[1]" if catalog.ROADSIGN_MAST_LIGHTS[d["name"]] == "nw" else "image[2]"]]
+        return [["image[1]" if side == "nw" else "image[2]"]]
     if kind == "sign":  # 北行きの絵（画面の右の角。表が見える）。一方通行は板を反対の向きに向けた絵なので、表が見える image[1]（#200）
         return [["image[1]" if d["name"].endswith("_one_way") else "image[0]"]]
     if kind in ("wall", "catenary"):
@@ -519,7 +525,8 @@ def sign_picture(c):
 
 
 MAST_PICTURE_PX = 48  # 腕の長い信号機のアイコンで切る範囲（柱から灯器の端まで約 46px）
-MAST_PICTURE_TOP = {"nw": 7, "se": 0}  # 絵の上端から切り始めるまで（nw は灯器が腕の先の低い所にあり、右下の字に隠れるので、柱の上端を切って上げる）
+# t_se・t_nw（T 字の突き当たり。#1167）は、左上の「突」に灯器が隠れない高さにする
+MAST_PICTURE_TOP = {"nw": 7, "se": 0, "t_se": -15, "t_nw": 7}  # 絵の上端から切り始めるまで（nw は灯器が腕の先の低い所にあり、右下の字に隠れるので、柱の上端を切って上げる）
 
 
 def mast_picture(c, side):
