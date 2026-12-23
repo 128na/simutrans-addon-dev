@@ -22,6 +22,7 @@ from sheet_rows import (  # 行の並びの唯一の定義（dat を書く側も
 
 from .core import (  # noqa: F401
     CELL,
+    CLIP_PAD,
     LAYOUT,
     DIAG_HALF,
     DIAG_OVERFILL,
@@ -954,7 +955,7 @@ def _road_sheet(style="street"):
         for name, *_ in jobs.values():
             base = _junction(name.rpartition("_")[2])
             if base in ("nsew", "single"):
-                bands[name] = [WearPath(sn, fill=TILE / 2)]  # 口の手前で止めると、隣り合う十字の境に車線の色が小さい菱形で残る（#1217）
+                bands[name] = [WearPath(sn, fill=TILE / 2 + CLIP_PAD)]  # 口の手前で止めると、隣り合う十字の境に車線の色が小さい菱形で残る（#1217）。辺ちょうどだと手前の縁の画素が車線の色に寄る
             elif name in ("s", "w", "n", "e"):
                 bands[name] = [sn if name in "ns" else we]
             elif base in branch_of:
