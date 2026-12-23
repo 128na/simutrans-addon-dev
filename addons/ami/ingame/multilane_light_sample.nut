@@ -1,4 +1,4 @@
-// AMI の 4・6 車線向けの信号機（ami_sign_traffic_light_mast_nw・_mast_se・_stop。#1144）の見本。幹線道路（ami_road_trunk）を 2・3 本並べた十字に置く。
+// AMI の 4・6 車線向けの信号機（ami_sign_traffic_light_mast_nw・_mast_se・_stop。#1144）の見本。幹線道路（ami_road_trunk）を 2・3 本並べた十字と T 字に置く。
 // 検証用の flat_1024_left_3.sve（左側通行）に、温暖側 (20,24) と降雪側 (532,24)（高さ 8 の台地で雪になる）へ同じ並びで置く。
 // 使い方（アドオンのディレクトリで）: game.sh に NUT=ingame/multilane_light_sample.nut を渡して起動し、撮る。区画（原点 (ox,oy) から）:
 //   4 車線の十字: 南北 x=6・7（y=0〜13）、東西 y=6・7（x=0〜13）

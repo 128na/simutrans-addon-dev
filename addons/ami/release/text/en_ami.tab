@@ -680,9 +680,9 @@ Stop sign (AMI, decoration only)
 ami_sign_traffic_light
 Traffic light (AMI; cycles green, yellow and red over time; lamps side by side on a pole arm, with pedestrian signals; for left-hand traffic)
 ami_sign_traffic_light_mast_nw
-Traffic light for 4/6 lanes, pole on the west/north side (AMI; long arm; place at the north and east exits of a junction of 2 or 3 parallel roads; for left-hand traffic)
+Traffic light for 4/6 lanes, pole on the west/north side (AMI; long arm; place on the outer road of the north and east exits of a junction of 2 or 3 parallel roads, and before the junction on a T stem; for left-hand traffic)
 ami_sign_traffic_light_mast_se
-Traffic light for 4/6 lanes, pole on the east/south side (AMI; long arm; place at the south and west exits of a junction of 2 or 3 parallel roads; for left-hand traffic)
+Traffic light for 4/6 lanes, pole on the east/south side (AMI; long arm; place on the outer road of the south and west exits of a junction of 2 or 3 parallel roads, and before the junction on a T stem; for left-hand traffic)
 ami_sign_traffic_light_rhd
 Traffic light for right-hand traffic (AMI; cycles green, yellow and red over time; lamps side by side on a pole arm, with pedestrian signals)
 ami_sign_traffic_light_stop

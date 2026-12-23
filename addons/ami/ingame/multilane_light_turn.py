@@ -88,7 +88,10 @@ def main():
         raise SystemExit(f"[multilane_light_turn] 見本が敷けていないか、{a.plan} の行が無い: {a.log}")
     ids = [int(i) for g in groups for i in g[6].split(",") if i]
     rows = record(a.port, ids, a.seconds)
-    print(f"標本 {len(rows)} 回・{(rows[-1][0] - rows[0][0]) / UNIT:.0f} 単位")
+    span = (rows[-1][0] - rows[0][0]) / UNIT
+    print(f"標本 {len(rows)} 回・{span:.0f} 単位")
+    if span <= JAM:  # ゲームが遅いと、実時間が足りてもゲーム内の時間が足りない
+        raise SystemExit(f"[multilane_light_turn] 記録が {JAM} 単位以下で、詰まりを見分けられない。--seconds を長くする")
     bad, base = [], 0
     for name, *box, lit, cars in groups:
         n = cars.count(",")
