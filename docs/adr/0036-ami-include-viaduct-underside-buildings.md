@@ -1,6 +1,6 @@
 # ADR: AMI の範囲に高架下の店・改札口・駐輪場を入れる（ADR 0015 の「駅の建物は入れない」の一部を置き換える）
 
-> ステータス: Proposed (2026-12-23)。[ADR 0015](0015-ami-scope-back-to-iss.md) の「線路の駅は作らない」のうち、高架の下に建てる小さい建物を加える。駅舎とホームの屋根は入れないまま
+> ステータス: Accepted (2026-12-23。ユーザーの決定「全部、名所の建物」)。[ADR 0015](0015-ami-scope-back-to-iss.md) の「線路の駅は作らない」のうち、高架の下に建てる小さい建物を加える。駅舎とホームの屋根は入れないまま
 > 由来: [#1183](https://github.com/128na/simutrans-addon-dev/issues/1183)・[#1173](https://github.com/128na/simutrans-addon-dev/issues/1173)（地方拠点駅の再現の[記録](../records/2026-12-23_ami-scenery-station.md)）
 
 ## 背景と問題
@@ -11,7 +11,7 @@ AMI と pak128 の今ある物で地方の拠点駅を作ると、高架の下�
 
 - 高架の下（AMI の高架の線路・道路の床の下）に建てる小さい建物を、AMI の範囲に入れる。店、改札口、駐輪場の 3 種
 - 駅舎（地上の建物の全体）とホームの屋根は、引き続き入れない
-- 仕組みは名所の建物（`type=cur`、`passengers=0`、`chance=0`）。盛土の建物（[ADR 0018](0018-ami-scenic-aids.md)）と同じ
+- 仕組みは 3 種とも名所の建物（`type=cur`、`passengers=0`、`chance=0`）。盛土の建物（[ADR 0018](0018-ami-scenic-aids.md)）と同じ
 - 絵は地面から高架の床の下面（約 27px）までに収める。看板に実在の店・会社・ロゴを思わせる物を描かない
 - 名前の頭は `ami_viaduct_`。`ami_scenery.pak` に入れる
 

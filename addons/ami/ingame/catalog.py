@@ -289,6 +289,7 @@ REUSE = [
     ("expwy_lane", "expwy_lane_sample.nut", 290, 945, {}),  # 枝が 1 車線の道路の分岐・合流（#1093）。約 85×41 マス。滑走路の見本の南
     # 6 車線の T 字路（#687）。名前の網羅には 1 向きで足りるので、4 向きの行は 1 行だけ敷く（約 67×19 マス）
     ("marking6t", "marking6t_sample.nut", 416, 820, {"ROT < 4": "ROT < 1"}),
+    ("viaduct", "viaduct_sample.nut", 110, 820, {}),  # 高架下の建物（#1183。ADR 0036）。約 20×14 マス。stayed の東
 ]
 
 
@@ -315,6 +316,7 @@ EXTENT = {
     "road_pole": (77, 25),
     "tram_platform": (92, 19),  # S2 の東西の線路が x=90 まで（tram_platform_sample.nut）。y は -1〜17
     "platform": (109, 23),  # S2I の東西の線路が x=108 まで（platform_sample.nut の S1I・S2I）。y は 0〜22
+    "viaduct": (20, 14),
     "marking6t": (91, 19),  # TD〜TG の 4 列（x を 24 ずつ）
     "maglev": (152, 88),
     "narrow_crossing": (115, 123),

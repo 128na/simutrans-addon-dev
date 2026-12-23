@@ -927,3 +927,11 @@ ami_stop_rotary_bus
 停留所・ロータリーのバス停車枠（AMI）
 ami_stop_rotary_taxi
 停留所・ロータリーのタクシー停車枠（AMI）
+ami_viaduct_shop_a
+高架下の店（青果と雑貨）（AMI）
+ami_viaduct_shop_b
+高架下の店（食べ物屋とシャッター）（AMI）
+ami_viaduct_gate
+高架下の改札口（AMI）
+ami_viaduct_bicycle
+高架下の駐輪場（AMI）
