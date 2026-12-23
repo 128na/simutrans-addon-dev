@@ -26,8 +26,8 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
 )
 
 from . import sheetlib as _s
-from .airport import LINE, M_PER_TILE, YELLOW, _material, apron_colour, mesh_of
-from .cells import GROUND_CY, make_sheet, save_rgba
+from .airport import LINE, M_PER_TILE, YELLOW, _build, _floor_material, _render_on_pavement, apron_colour, colour_face, mesh_of
+from .cells import GROUND_CY, cut_alpha, load_rgba8, make_sheet, save_rgba
 from .core import (
     CELL,
     ONLY,
@@ -40,7 +40,7 @@ from .core import (
     named_materials,
     set_anchor,
 )
-from .depot import BUILDING_DROP, _depot_box, _depot_render_layer
+from .depot import ALPHA_KEEP, BUILDING_DROP, _depot_box, _depot_render_layer
 
 # ---------------------------------------------------------------------------------------------------------------
 # 大型の駐機場（type=stop）と 3×3 の格納庫（type=extension の建物と、口の升の type=depot の車庫）。#1046。
@@ -52,7 +52,7 @@ from .depot import BUILDING_DROP, _depot_box, _depot_render_layer
 #   奥の絵は床と奥の壁（北・西）、手前の絵は屋根と手前の壁（南・東）。口の升（HANGAR_MOUTH）の口の側の壁は、高さ HANGAR_DOOR_M から上だけ。
 #   口の升の絵は建物のシートに描かず、車庫（bay）のシートに描く（本体は絵の無い升に建物を建てない。pak256 の docs/airport.md）。
 #   升の間でつながる壁・屋根・筋は、隣の升へ HANGAR_PAD だけ延ばす（升ごとに縁の画素を捨てるので、延ばさないと継ぎ目に 1px の隙間が出る）。
-# 雪の絵は、駐機場の舗装は空港の雪の舗装（_RGB[True]）、ゲート・搭乗橋の屋根と格納庫の屋根は雪の色。格納庫の床は屋根の下なので夏の舗装のまま。
+# 雪の絵は、駐機場の舗装はエプロンの雪の絵と同じ（除雪した舗装の目地に雪。airport.py の _snow）、ゲート・搭乗橋の屋根と格納庫の屋根は雪の色。格納庫の床は屋根の下なので夏の舗装のまま。
 # 細部（#1057 の精細化ラウンド 1）: 格納庫の外の面の縦の継ぎ目と足元の巾木・棟の天窓の帯・換気塔 1 本・口の枠（_hangar_trim_parts）、
 #   ゲートの両脇の窓と搭乗橋の蛇腹（_stand_objects）。雪の絵の天窓は雪色にせず（枠は暗い灰・ガラスは薄い青灰）、換気塔は笠の上にだけ薄い雪。
 # ---------------------------------------------------------------------------------------------------------------
@@ -183,12 +183,12 @@ HANGAR_DOOR_FRAME = _door_frame()
 BRIDGE_BELLOWS = tuple((c - 0.006, c + 0.006, 0.397, 0.483, 3.1, 4.7) + _LARGE_MATS["bellows"] for c in (0.19, 0.225, 0.26, 0.295, 0.33))
 
 
-def _plate_objects(colour_fn, snow, u0=0.0, u1=1.0, v0=0.0, v1=1.0):
-    """色の関数（r, u, v → 色）の板を、升の座標の範囲 [u0, u1] × [v0, v1] に引き伸ばして置いた物の並び（既定は升 (0, 0) ちょうど）"""
+def _plate_objects(colour_fn, u0, u1, v0, v1):
+    """色の関数（r, u, v → 色）の板を、升の座標の範囲 [u0, u1] × [v0, v1] に引き伸ばして置いた物の並び（格納庫の床）"""
     out = []
     for c, (verts, faces) in mesh_of(colour_fn, 0).items():
         vs = [((u0 + (x / TILE + 0.5) * (u1 - u0) - 0.5) * TILE, (0.5 - (v0 + (0.5 - y / TILE) * (v1 - v0))) * TILE, z) for x, y, z in verts]
-        out.append(mesh_object("airport_" + c, vs, faces, make_material(_material(snow, c), c)))
+        out.append(mesh_object("airport_" + c, vs, faces, make_material(_floor_material(c), c)))
     return out
 
 
@@ -228,8 +228,8 @@ def _spec_objects(prefix, items, snow, make_geo):
 
 
 def _stand_objects(side, snow):
-    """駐機場の 1 升の物（板とゲート・搭乗橋）"""
-    obs = _plate_objects(stand_colour(side), snow)
+    """駐機場の 1 升の立体（ゲート・搭乗橋）"""
+    obs = []
     edge_u = side in ("s", "n")  # 線が南北なら、ゲートは西の辺（c は u）。東西なら北の辺（c は v）
 
     def box(c0, c1, a0, a1, z0, z1):
@@ -274,8 +274,15 @@ def airport_stand_sheet(sheet):
                 if ONLY and f"r{layout}" not in ONLY:
                     continue
                 clear_models()
-                obs = _stand_objects(side, snow)
-                cells[(si * AIR_STAND_SNOW_ROW, layout)] = _depot_render_layer(f"{base}_{'snow_' if snow else ''}r{layout}", obs, obs)
+                colour = stand_colour(side)
+                plates = _build(colour, 0)
+                _stand_objects(side, snow)
+                path = _render_on_pavement(f"{base}_{'snow_' if snow else ''}r{layout}", plates, colour_face(colour), snow,
+                                           GROUND_CY + BUILDING_DROP, shadow=True)
+                im = load_rgba8(path).copy()
+                cut_alpha(im, ALPHA_KEEP)   # 輪郭の薄い画素は捨てる（_depot_render_layer と同じ）
+                save_rgba(path, im)
+                cells[(si * AIR_STAND_SNOW_ROW, layout)] = path
         clear_models()
         empty = _empty_cell(base)
         for cell in (AIR_STAND_ICON_CELL, AIR_STAND_CURSOR_CELL):
@@ -390,7 +397,7 @@ def _hangar_parts(layout, snow):
         for x in range(n):
             tile = (x, y)
             # 床（屋根の下なので雪の絵も夏の舗装）。中の境は隣の升へ延ばす（口から見える床の継ぎ目に隙間を出さない）
-            for ob in _plate_objects(lambda _r, u, v: apron_colour(u, v), False, lo(x), hi(x), lo(y), hi(y)):
+            for ob in _plate_objects(lambda _r, u, v: apron_colour(u, v), lo(x), hi(x), lo(y), hi(y)):
                 out.append((ob, tile, "back"))
 
             def bottom(face):
