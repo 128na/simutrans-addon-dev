@@ -295,13 +295,13 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 | `ledge.u`・`ledge.w`・`ledge.h` | 地下の道路の点検用の縁石の位置（11.48）・幅（1.58）・高さ（0.58） |
 | `elevated.base_h`・`elevated.body_d` | 床（基盤）の厚み（0.92）・その下の躯体の深さ（0.66）。持ち分の下の行数は自動で合う。橋脚の上端も合う |
 | `elevated.body_inset`・`elevated.body_diag_inset` | 躯体を壁の外の面から内へ下げる幅（1.19）・斜めの壁の無い側の下げる幅（0.79） |
-| `pier.along`・`pier.across` | 高架の単柱の橋脚の、線に沿う向き（4.22）・横切る向き（10.14。無ければ `along` の 2.4 倍）の長さ。AMI の橋の柱も同じ |
+| `pier.along`・`pier.across` | 高架の単柱の橋脚の、線に沿う向き（4.22）・横切る向き（10.14。無ければ `along` の 2.4 倍）の長さ。AMI の橋の柱は、下の `bridge.box_across` の行のとおり、橋の寸法のキーを書いたときだけこれに従う |
 | `pier.cap_across`・`cap_d`・`cap_end_d`・`end_inset` | 高架の単柱の橋脚の頭の梁と両端への寄せ（無ければ梁も寄せも無し。下の「高架の単柱の橋脚の頭の梁と両端への寄せ」） |
 | `pier_gate.post`・`beam_embed`・`beam_show` | 門型の橋脚の柱の太さ（2.64）・梁が躯体へ食い込む高さ（0.53）・下に見える厚み（0.40）（頭に `pier_gate.`） |
-| `bridge.pier_along`・`bridge.pier_across` | 描き分けに `pier_box` が無い橋の柱の、沿う向き（4.22。線路と道路）・横切る向き（8.45。線路だけ。道路は高速道路の側壁の位置の 2 倍） |
-| `bridge.box_across`・`box_along`・`road_box_along` | AMI の橋の柱の、線路の橋の横切る向き（10.14）・沿う向き（4.22）、道路の橋の沿う向き（4.22）（無ければ `pier.along`・`pier.across` に従う。道路の橋の横切る向きは `pier.road_across`。AMI だけ）。この行・`bridge.road_girder_d`・`pier.road_across` のどれかを書くと、線路・道路の橋とも `bridge_dress`（鋼の桁と台。#1220）を使わず、前の箱の柱と躯体で描く。どれも無いときの AMI の橋の柱は `bridge_parts` の `RAIL_PIER`・`ROAD_PIER` |
-| `bridge.road_girder_d` | 道路の橋の桁の深さ（0.40。AMI だけ）。深くしても持ち分の下の行数は広がらないので、下が切れることがある |
-| `pier.road_across` | 道路の橋の柱と道路用の橋脚の way の、道を横切る向きの長さ（24.02。無ければ高速道路の側壁の位置の 2 倍。AMI だけ） |
+| `bridge.pier_along`・`bridge.pier_across` | 描き分けに `pier_box` が無い橋の柱の、沿う向き（4.22。線路と道路）・横切る向き（8.45。線路だけ。道路は高速道路の側壁の位置の 2 倍）。AMI の橋は `pier_box` を持つので効かず、作りも切り替わらない |
+| `bridge.box_across`・`box_along`・`road_box_along` | AMI の橋の箱の柱の、線路の橋の横切る向き（10.14）・沿う向き（4.22）、道路の橋の沿う向き（4.22）（AMI だけ）。この行の 3 つ・`bridge.road_girder_d`・`pier.road_across` の 5 つが、橋の作りの切り替えを兼ねる（#1220。`render.py` の `BRIDGE_DRESS`）。5 つのどれも無ければ、`bridge_dress`（鋼の桁と台）で描き、柱は `bridge_parts` の `RAIL_PIER`（4.22 × 3.17）・`ROAD_PIER`（24.02 × 4.22）に固定で、`pier.along`・`pier.across`・`expressway.wall_u` を変えても動かない。どれか 1 つでも書くと、線路・道路の橋とも前の箱の柱と躯体で描き、書いていない柱の長さは `pier.along`・`pier.across`（道路の橋の横切る向きは `pier.road_across`）に従う |
+| `bridge.road_girder_d` | 道路の橋の、一色の桁の深さ（0.40。AMI だけ。書くと鋼の桁を使わない。上の行）。深くしても持ち分の下の行数は広がらないので、下が切れることがある |
+| `pier.road_across` | 道路の橋の柱と道路用の橋脚の way の、道を横切る向きの長さ（24.02。無ければ高速道路の側壁の位置の 2 倍。AMI だけ。書くと橋は鋼の桁を使わない。上の `bridge.box_across` の行） |
 | `tunnel.bore_half`・`bore_h` | 坑口の穴の半幅（8.98。線路）と高さ（9.19。高速道路も同じ。`hood_h` を替えても追従しない）（頭に `tunnel.`） |
 | `tunnel.expressway_bore_half` | 高速道路の坑口の穴の半幅（無ければ側壁の位置から計算） |
 | `tunnel.hood_half`・`hood_h` | 坑口の躯体の半幅（13.2 = タイルの半分）と高さ（10.78）。屋根は丘の上面（2 段）に合わせてあるので、`hood_h` を替えると合わなくなる（頭に `tunnel.`） |
