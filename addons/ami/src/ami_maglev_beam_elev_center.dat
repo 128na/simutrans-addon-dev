@@ -11,6 +11,7 @@ cost=120000
 maintenance=2400
 topspeed=1200
 system_type=1
+clip_below=0
 icon=> ami_maglev_beam_elev_center.0.0
 cursor=ami_maglev_beam_elev_center.0.1,-64,-32
 image[ns][0]=ami_maglev_beam_elev_center.0.2,-64,-32

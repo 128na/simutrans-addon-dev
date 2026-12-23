@@ -11,6 +11,7 @@ cost=24000
 maintenance=480
 topspeed=120
 system_type=1
+clip_below=0
 icon=> ami_rail_wood_elev_single.0.0
 cursor=ami_rail_wood_elev_single.0.1,-64,-32
 image[ns][0]=ami_rail_wood_elev_single.0.2,-64,-32
