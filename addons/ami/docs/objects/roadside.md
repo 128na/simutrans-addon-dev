@@ -156,7 +156,7 @@
 道路の信号機 `ami_sign_traffic_light`（`obj=roadsign`・`waytype=road`・絵 32 枚）。本体は、絵が 5 枚以上の道路の roadsign を自動で切り替わる信号にする（青 約 16 秒・黄 約 2 秒。本体の決まりと測った値は [traffic-light.md の 13 章](../../../../docs/reference/traffic-light.md#13-道路の信号機roadsign-の自動で切り替わる信号824)）。範囲に入れた理由は [ADR 0028](../../../../docs/adr/0028-ami-include-traffic-light.md)。
 
 - 形（ユーザーが見本の案 2 を選んだ。2026-12-19。見本の記録は `docs/records/2026-12-19_ami-traffic-light-sample.md`）: 柱の上端から道路の中心の側へ水平の腕を出し、腕の先に横長の灯器（運転手から見て左から青・黄・赤）を吊る。柱の中ほどに歩行者用の灯器（上が赤・下が青）が付く。歩行者用は、その腕の道路を渡る向きに向き、直交する軸の車が青のときだけ青になる（黄の間は赤）。作りと寸法は `tools/blender/sheetlib/trafficlight3d.py` の docstring と定数。
-- 柱の継ぎ目・点灯の輝き・足元の制御箱（#1065 の精細化のラウンド 1。2026-12-21、ユーザーが組を選び「汚れを外して入れる」と決めた。[記録](../../../../docs/records/2026-12-21_ami-traffic-light-refine-round1.md)、選んだ案と落とした案は [refine-picks.md](../../../../docs/reference/refine-picks.md) の「道路の信号機」）: 左側通行用・右側通行用の両方に、`trafficlight_sheet` の引数で足す（値は `blender/render.py` の `TRAFFIC_LIGHT_SEAM_PX`・`TRAFFIC_LIGHT_LIT_R_PX`・`TRAFFIC_LIGHT_CTRL_BOX`。sheetlib の既定は足さない）。
+- 柱の継ぎ目・点灯の輝き・足元の制御箱（#1065 の精細化のラウンド 1。2026-12-21、ユーザーが組を選び「汚れを外して入れる」と決めた。[記録](../../../../docs/records/2026-12-21_ami-traffic-light-refine-round1.md)、選んだ案と落とした案は [refine-picks.md](../../../../docs/reference/refine-picks.md) の「道路の信号機」）: 左側通行用・右側通行用の両方に常に付く（値は `tools/blender/sheetlib/trafficlight3d.py` の `SEAM_PX`・`LIT_R_PX`・`CTRL_BOX_*`）。
   - 継ぎ目: 柱の足元から高さ 13px・27px に、柱より 0.04 太い高さ 1px の暗い灰の帯（`SEAM_RGB` (104,106,108)）。等倍で柱の節の点に見える
   - 点灯の輝き: 点いている灯の半径を 1.5 → 1.8px にする。消えている灯は 1.5px のままで、点いた灯だけが 1 回り大きい。灯の色は今までどおり夜に光る色
   - 制御箱: 柱の根元の、腕の張り出す向きと反対の側の面に接する灰の箱（横 0.36・奥行き 0.22・高さ 4px、下の縁は地面から 1.2px。`CTRL_BOX_*`）。奥の側に付く向きは柱の陰で半分隠れる。坂で浮いた柱（下の坂の項）では、柱の下端に箱が付いたまま浮く（明るい灰で、雪の上でも黒い点には見えない。2026-12-21 のゲームの画面）
