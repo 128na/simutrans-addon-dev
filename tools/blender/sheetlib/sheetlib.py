@@ -166,7 +166,7 @@ from .cells import (  # noqa: F401
 
 def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, corners=(), half=None, hw=ROAD_HW,
                sidewalk=True, curb_w=CURB_W, half_over=DIAG_OVERFILL, groups=None, skin=None, datums=FLAT, div=1, ends=False,
-               wear_paths=None, prof=None, tall_pad=None):
+               wear_paths=None, prof=None, tall_pad=None, open_paths=(), bands=None):
     """道路を部品（ROAD_PARTS）の組み立てで作る。paths は車道の中心線（複数で分岐・十字）、lines は (path, u)・(path, u, "dash")
     （分岐の口の点線）・(path, u, "cdash")（中央線の破線。区切りはタイルの辺）の白線。路側線でない線には必ず印（"center"・"cdash"・
     "cdash_wide"・"lane"・"stop"）を付ける（印の無い線と "dash" は路側線とみなし、描き分けの edge_line が偽なら引かない）。
@@ -175,6 +175,9 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
     "expressway"（歩道なし）を引く（blender-poc が登録する名前）。sidewalk=False は歩道・縁石を作らず、タイル全面をアスファルトにする
     （groups・skin を渡すとそちらが優先）。
     wear_paths を渡すと、路面の痛み（group "weathering"）を paths ではなくそちらに沿って作る（交差点の右左折、行き止まりの手前で止める跡）。
+    路肩の雪も wear_paths に沿って抜く。bands（無くてよい）は、雪の抜き方は変えずに、走行跡だけを別の経路に描くときの経路。
+    open_paths は、路肩の帯（road_parts の shoulder_parts）を抜く経路（RoadTile。無ければ paths）。
+    prof の "parts" に group "weathering" の部品があれば、ROAD_PARTS の同じ名前の部品と置き換える（road_parts の wear_band_parts）。
     tall_pad（無くてよい）は assemble に渡す、高さのある部品（壁）をタイルの辺の外へ残す幅"""
     if prof is None:
         prof = ROAD_PROFILES["street" if sidewalk else "expressway"]
@@ -185,7 +188,8 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
         lines = [line for line in lines if line[2:] and line[2] != "dash"]
     if prof.get("strip"):
         hw = hw * prof["strip"]["edge"] / EDGE_LINE  # 路肩の雪の抜き幅は、路側線の位置に比例させる（帯は通常の道路の半分の幅）
-    tile = RoadTile(paths, lines, corners or (), size if isinstance(size, tuple) else (size, size), hw, curb_w, wear_paths or ())
+    tile = RoadTile(paths, lines, corners or (), size if isinstance(size, tuple) else (size, size), hw, curb_w, open_paths,
+                    wear_paths or ())
     # 車線の倍率: 斜め（scale が 1 でない）は直線の 1/√2（タイルの辺で直線の車線と同じ点を通る）
     widths = {"road": scale, "lane": 1.0 if scale == 1.0 else DIAG_EDGE}
     skin = dict(prof["skin"], **(skin or {}))
@@ -201,7 +205,9 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
         # 雪の絵は路面の板を内で切り、切り口の縦の面（影の色の暗い 1 行になる）を雪の板で隠す（snow_recess と同じ。#360）
         paved = (paved, paved - (ROAD_SNOW_ASPHALT_RECESS if "snow" in groups else 0.0))
     main = groups if wear_paths is None else tuple(g for g in groups if g != "weathering")
-    obs = assemble(ROAD_PARTS + tuple(prof.get("parts", ())), paths, datums, slope, clip, widths, div, main, ends,
+    own = {p.name: p for p in prof.get("parts", ()) if p.group == "weathering"}
+    parts = tuple(own.get(p.name, p) for p in ROAD_PARTS) + tuple(p for p in prof.get("parts", ()) if p.group != "weathering")
+    obs = assemble(parts, paths, datums, slope, clip, widths, div, main, ends,
                    skin=skin, tile=tile, half=half, half_over=half_over, paved=paved,
                    **({} if tall_pad is None else {"tall_pad": tall_pad}))
     if prof.get("strip"):
@@ -214,12 +220,13 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
         obs += mark_strip_walls(tall, paths)
     if wear_paths is not None and "weathering" in groups:
         # 斜めの直線の走行跡（WearPath.diag）は、斜めのセルと同じ幅の倍率で別に組む
-        straight_w = [p for p in wear_paths if not getattr(p, "diag", False)]
-        diag_w = [p for p in wear_paths if getattr(p, "diag", False)]
+        bands = wear_paths if bands is None else bands
+        straight_w = [p for p in bands if not getattr(p, "diag", False)]
+        diag_w = [p for p in bands if getattr(p, "diag", False)]
         for ps, wd in ((straight_w, widths), (diag_w, {"road": ROAD_DIAG, "lane": DIAG_EDGE})):
             if ps:
                 # 走行跡は舗装の中に置く寸法にする（paved_edge でも削らない）
-                obs += assemble(ROAD_PARTS, ps, datums, slope, clip, wd, div, ("weathering",), skin=skin, half=half,
+                obs += assemble(parts, ps, datums, slope, clip, wd, div, ("weathering",), skin=skin, half=half,
                                 half_over=half_over)
     return obs
 
@@ -272,6 +279,7 @@ def _paint_road_end_sides(obs):
                 f.material_index = len(ob.data.materials) - 1
 
 
+WEAR_BAND_STOP = 4.2  # 帯だけの走行跡（road_parts の wear_band_parts）を交差点の口で止める所（タイルの中心から。停止線 STOP_LINE_D の外の縁）
 ELL_RUT_RADIUS = 3.5  # 生活道路の L 字のカーブの轍の、角の丸めの半径（#682）
 
 
@@ -929,6 +937,38 @@ def _road_sheet(style="street"):
                 branch = arcs[corner_name]
             wear[sname] = [sn if sname[:2] == "ns" else we, branch]
     wear.update(ex_wear)
+    # 走行跡を帯だけで描く道路（road_parts の wear_band_parts）: 帯は腕の口で止め、十字の中は
+    # 帯と同じ色で塗る（塗らないと、車線の暗い地だけが残り、暗い塊に見えた）。行き止まりは閉じた側の辺まで通す。T字の通常の絵は通り抜ける道と枝の口、
+    # 分岐の絵（1・2・Y字）は枝の経路に、角の内の側の帯だけ（反対の側の帯は通り抜ける道の帯と交わって網目になる。1 と 2 の違いは曲がる向き）。路肩の雪の抜き方は wear のままなので、帯の経路を分けて持つ
+    bands, open_paths = {}, {}
+    # 帯の道路（strip）は走行跡が無く、経路が片側へ寄っているので、中心の経路で作ると路肩の帯が車線に乗る（#1217 のレビュー）。路肩は経路（tile.paths）で抜く
+    if not prof.get("strip") and any(p.group == "weathering" for p in prof.get("parts", ())):
+        stub = lambda a: [Vector(AX[a]) * WEAR_BAND_STOP, Vector(AX[a]) * reach]
+
+        def inner(path):
+            """枝とつなぐ経路 path の、曲がる角の内の側だけに帯を描く経路（両端がタイルの辺の中点を通るので、角は両端の外の側にある）"""
+            a, b = Vector(path[0]), Vector(path[-1])
+            t, mid = b - a, (a + b) / 2
+            return WearPath(path, diag=getattr(path, "diag", False), sides=(1 if t.y * mid.x - t.x * mid.y > 0 else -1,))
+        branch_of = {"nse": "e", "new": "n", "nsw": "w", "sew": "s"}
+        for name, *_ in jobs.values():
+            base = _junction(name.rpartition("_")[2])
+            if base in ("nsew", "single"):
+                bands[name] = [stub(a) for a in "nsew"] + [WearPath(sn, fill=WEAR_BAND_STOP)]
+            elif name in ("s", "w", "n", "e"):
+                bands[name] = [sn if name in "ns" else we]
+            elif base in branch_of:
+                if name == base:
+                    bands[name] = [sn if "ns" in base else we, stub(branch_of[base])]
+                else:
+                    bands[name] = [p if p is sn or p is we else inner(p) for p in wear[name]]
+                # 路肩の帯は白線の外なので、白線が沿う経路で抜く: Y字は 2 本の腕だけ、斜めにつながる枝は斜めの経路、ほかはまっすぐ来る枝
+                main = sn if "ns" in base else we
+                if name in ex_wear and prof.get("curve") != "ell":
+                    open_paths[name] = ex_wear[name]
+                else:
+                    diags = [p for p in wear.get(name, ()) if getattr(p, "diag", False)]
+                    open_paths[name] = [main] + (diags or [straight(O, dict(n=N, s=S, e=E, w=W)[branch_of[base]])])
     # 坂のタイルから始まる橋の端（Start・Start2）: 平らな橋の絵の下に、坂の地面までの躯体を足す（線路の橋と同じ）。
     # 本体の slope_t::north は南が高い坂で、そのとき Start[N] が使われる（東西も同じく、名前と反対の側が高い）
     grounds = {}
@@ -1062,13 +1102,13 @@ def _road_sheet(style="street"):
             if prof.get("strip") and name == "single":
                 # つながりなしは、帯にせずタイル全面の黒い四角（白線なし。#1088）。雪の絵の路肩の雪は元の高速道路と同じ
                 # 側壁の版（#1089）は、通常の道路の壁の 1 タイルと同じ角の柱（黒い四角はタイル全面なので、壁の位置も通常の道路と同じ）
-                single_kw = dict(kw, prof=dict(prof, strip=None), groups=tuple("wall" if g == STRIP_WALL else g for g in grp))
+                single_kw = dict(kw, prof=dict(prof, strip=None), groups=tuple("wall" if g == STRIP_WALL else g for g in grp if g != "shoulder"))
                 shoot(pos, row0, cn(name), name, paths, slope, build_road(paths, [], wear_paths=[], **single_kw))
                 continue
             # 壁を way-object に分ける版の坂: 壁をタイルの外へ長めに残す（track_sheet と同じ。坂の上がった側の端で壁の最後の列が欠ける）
             obs = build_road(paths, lines, slope, corners=rest[0] if rest else (), ends=name in ("s", "w", "n", "e"),
-                             wear_paths=[] if prof.get("strip") else wear.get(name, wear.get(_junction(name))),  # 帯の道路は走行跡なし（#802）
-                             tall_pad=SLOPE_WALL_PAD if wall_sheet and slope else None, **kw)
+                             wear_paths=[] if prof.get("strip") else wear.get(name, wear.get(_junction(name), paths if name in bands else None)),  # 帯の道路は走行跡なし（#802）
+                             tall_pad=SLOPE_WALL_PAD if wall_sheet and slope else None, bands=bands.get(name), open_paths=open_paths.get(name, ()), **kw)
             if prof.get("strip") and len(paths) > 1:
                 drop_strip_arm_walls(obs, name, paths)
             shoot(pos, row0, cn(name), name, paths, slope, obs)

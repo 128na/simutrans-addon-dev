@@ -63,6 +63,7 @@ class RoadTile:
     size: tuple = (TILE + 4, TILE + 4)
     hw: float = 0.0
     curb_w: float = 0.0
+    open_paths: list = ()  # 路肩の帯（group "shoulder"）を抜く経路。無ければ paths（分岐は枝の経路も入れ、枝の口をふさがない）
     turns: list = ()  # 右左折の経路（走行跡と同じ）。路肩の雪は、これにも沿って抜く（高速道路の分岐の口を雪でふさがない）
 
     def line_paths(self):
@@ -113,14 +114,13 @@ def _polyline_dashes(path):
 DIAG_TURN_K = 2 / math.sqrt(10)  # road_parts の ROAD_DIAG と同じ値（assemble は road_parts を読まない）
 
 
-def _carve(ob, tile, w, k, transfer, mat, turns=False):
-    """板 ob から、車道の型（全部の経路に沿った半幅 w の帯 + 角を丸くする扇形の残り）を抜く。turns は右左折の経路でも抜くか。"""
+def _carve(ob, tile, w, k, transfer, mat, turns=(), paths=None):
+    """板 ob から、車道の型（全部の経路に沿った半幅 w の帯 + 角を丸くする扇形の残り）を抜く。turns は、ほかに抜く経路（右左折）。
+    paths は、tile.paths の代わりに抜く経路。"""
     prof = [(-w * k, -1.0), (w * k, -1.0), (w * k, 1.0), (-w * k, 1.0)]
     # 斜めの直線の右左折（WearPath.diag。高速道路の分岐の枝）は、斜めのセルと同じ横幅の倍率（road_parts の ROAD_DIAG）で抜く
     dprof = [(-w * k * DIAG_TURN_K, -1.0), (w * k * DIAG_TURN_K, -1.0), (w * k * DIAG_TURN_K, 1.0), (-w * k * DIAG_TURN_K, 1.0)]
-    geo = [sweep(p, prof) for p in tile.paths]
-    if turns:
-        geo += [sweep(p, dprof if getattr(p, "diag", False) else prof) for p in tile.turns]
+    geo = [sweep(p, dprof if getattr(p, "diag", False) else prof) for p in [*(paths or tile.paths), *turns]]
     # 角を丸くする: 歩道の角の四角から扇形を除いた部分も抜く
     # corners の点は扇形の中心で、半径はそこから抜く半幅 w の帯の縁まで。歩道の角はタイルの角（半径 TILE / 2 - w）、舗装の端の縁石の
     # 角（road_curb。#552）は内寄りの点。帯が中心より外まで届く部品（幅の広い雪の層）は、角に抜く所が無い
@@ -163,7 +163,8 @@ def _part_objects(part, widths, skin, tile):
     if part.where == "tile":
         ob = mesh_object(part.name, *part.shape(tile, k), mat)
         if part.carve:
-            _carve(ob, tile, part.carve(tile, k), k, part.transfer, mat, part.group == "snow")
+            _carve(ob, tile, part.carve(tile, k), k, part.transfer, mat, tile.turns if part.group == "snow" else (),
+                   tile.open_paths if part.group == "shoulder" else None)
         return [(0, ob)]
     if part.where == "line":
         return [(i, mesh_object(f"{part.name}{i}", *part.shape(path, u, lw, k), mat))

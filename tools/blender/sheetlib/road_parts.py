@@ -133,9 +133,11 @@ def _wear_material(tag, lo, hi, t, spec=None):
 class WearPath(list):
     """走行跡だけに使う経路。fade=True は行き止まりへ向かう経路で、始点（閉じた側）から濃い帯ほど手前で止める。"""
 
-    def __init__(self, points, fade=False, diag=False):
+    def __init__(self, points, fade=False, diag=False, sides=(1, -1), fill=0.0):
         super().__init__(points)
         self.fade = fade
+        self.sides = sides  # 帯を描く側（1 は経路の右、-1 は左）
+        self.fill = fill  # 0 でなければ、帯の代わりに、タイルの中心の四角（半幅 fill）を塗る（十字の中。wear_band_parts）
         self.diag = diag  # 真なら斜めの直線の経路（斜めのセルと同じ幅の倍率で作る。build_road が分ける）
 
 
@@ -159,7 +161,7 @@ def _lane_strips(spans, z=0.0, th=0.004, fade=0.0):
         if getattr(path, "fade", False):
             path = _trim_start(path, fade)
         return merge([sweep(path, [(s * u0 * k, z), (s * u1 * k, z), (s * u1 * k, z + th), (s * u0 * k, z + th)][::s])
-                      for u0, u1 in spans for s in (1, -1)])
+                      for u0, u1 in spans for s in getattr(path, "sides", (1, -1))])
     return shape
 
 
@@ -350,6 +352,30 @@ def asphalt_skin(tag, lo, hi, spec=None, ramp=(0.35, 0.65), wear_t=1.0):
     return dict({"asphalt": lambda: noisy_material(f"{tag}_asphalt", lo, hi, scale=60, rough=0.9, spec=spec, ramp=ramp)},
                 **{f"wear{i}": _wear_material(tag, lo, hi, t * wear_t, spec) for i, (_, t, _) in enumerate(WEAR_LAYERS)},
                 **{n: _slush_material(tag, lo, hi, t, spec) for n, _, t, _, _ in SNOW_LAYERS if t is not None})
+
+
+def shoulder_parts(group="shoulder"):
+    """白線の外の路肩の帯（車道を路側線の外の縁で抜いた残り）。描き分けの "parts" に足し、"groups" に group を入れる。
+    分岐の口は RoadTile.open_paths の経路で開ける（assemble の _carve）。厚みは走行跡と同じで、路肩の雪のぼかし（SNOW_LAYERS）と白線より下"""
+    return (Part("shoulder", "bed", "road", _M_ROAD_ASPHALT, lambda t, k: box(0, 0, 0.0045, *t.size, 0.005), group, "tile",
+                 carve=lambda t, k: t.hw * (EDGE_LINE + LINE_W / 2) / ROAD_HW),)
+
+
+def wear_band_parts(spans, turns_only=False):
+    """走行跡を、濃さの段の無い帯だけにする部品（既定の油の帯と WEAR_LAYERS の 3 段の代わり）。spans は中央線からの (内の縁, 外の縁) の並びで、
+    左右に描く。描き分けの "parts" に足すと、build_road が ROAD_PARTS の同じ名前の部品と置き換える。経路が WearPath.fill なら、帯と同じ高さ・
+    同じ材質で十字の中を塗る（四角の角は路肩の帯の下に隠れる）。turns_only は、分岐の絵の枝の経路（WearPath.sides が片側だけ）にだけ描く
+    （直線に帯が無い道路は、十字の中も塗らない）"""
+    strips = _lane_strips(spans)
+
+    def band(path, k):
+        if turns_only and len(getattr(path, "sides", (1, -1))) == 2:
+            return None
+        fill = getattr(path, "fill", 0.0)
+        return box(0, 0, 0.002, 2 * fill, 2 * fill, 0.004) if fill else strips(path, k)
+
+    return tuple(Part(n, "bed", "lane", _M_ROAD_ASPHALT, band if n == "wear0" else (lambda path, k: None), "weathering")
+                 for n in ("oil", *(f"wear{i}" for i in range(len(WEAR_LAYERS)))))
 
 
 # 中央線の破線（RoadTile の白線の種類 "cdash"）: 区切りをタイルの辺にそろえる。タイルの中の線の長さを、直線は CENTER_DASHES[0] 本、
