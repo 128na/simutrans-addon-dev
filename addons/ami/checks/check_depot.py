@@ -38,7 +38,10 @@ BOX_TOP = 32 * SCALE  # 奥の絵の上端の下限（同じ座標）
 # 大型機が入る高さ 20m（約 10 段）の 1 つの建物で、箱を積む駅の建物ではない（2026-12-21、ユーザーが絵と大きさを承認。docs/objects/airport.md）。
 # 上に高架を引けないのは本体の get_drawn_height の段の数どおりで、ほかの車庫・駅の建物には広げない
 TALL = {"ami_hangar_3x3", "ami_hangar_3x3_bay"}
-SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
+# 地面の舗装の建物（名前で限る）: 過走帯の舗装は、空港の way（建物より 1px 下に描く）と隙間なくつなぐため、六角形の下の辺から 1px 出る（#1216）。
+# 高さの無い板なので上に積む箱と重ならない。1 の判定だけを 1px（256 は 2px）緩め、2・3 はそのまま見る
+FLAT_PAVEMENT = {"ami_runway_overrun"}
+SLOPE_LEVELS = {80:((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
 SLOPE_TOP = 16 * SCALE + 1  # 坂の配置の奥の絵の上端の下限（ここかそれより下なら、本体の段の数 (64 - 上端) / 16 の切り捨てが 2 のまま）
 
 
@@ -113,6 +116,10 @@ def main(src):
                 if top is None:
                     top = y + dy
                 lo, hi = span(y + dy, levels)
+                if o["name"] in FLAT_PAVEMENT:
+                    lo2, hi2 = span(y + dy - SCALE, levels)  # 1px 上の行の六角形の中なら、下へ 1px の出
+                    if hi2 > lo2:
+                        lo, hi = (min(lo, lo2), max(hi, hi2)) if hi > lo else (lo2, hi2)
                 out += n - mask[max(lo - dx, 0):max(hi - dx, 0)].count(1)
             checked += 1
             if out:
