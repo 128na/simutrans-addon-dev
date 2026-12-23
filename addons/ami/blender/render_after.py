@@ -35,6 +35,8 @@ for _t, (_base, _v) in catalog.ROAD_MEDIAN_LIGHTS.items():
 for _old in ("", "old_"):
     _after(f"ami_wall_rail_{_old}twin_catenary_back", f"ami_wall_rail_{_old}twin_catenary_front")
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
+for _n, _b in catalog.SIDEWALK_ROADS.items():  # 道路の属性の歩道のアイコンは、元の歩道のシートから作る（#1180）
+    _after(_n, _b)
 for _r in catalog.ROADS:
     AFTER[catalog.crossing_sheet(_r)] = (_r.way,)
     AFTER[catalog.narrow_crossing_sheet(_r)] = (_r.way,)

@@ -1507,6 +1507,9 @@ for _pv in catalog.SIDEWALK_PAVINGS:
 # 柱は描かない（道路用の橋脚 ami_pier_road を真下に敷く。上端は道路の高架の躯体の下面で、深さが同じなので合う）
 SHEETS[catalog.SIDEWALK_ELEV] = lambda: R.sidewalk_sheet(catalog.SIDEWALK_ELEV, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING,
                                                          snow=ROAD_SNOW, elevated=True, mat_skin=ROAD_MAT_SKIN)
+# 道路の属性の歩道（ami_sidewalk*_road。#1180）: 絵は元の歩道のシートを dat が指す。自分のシートはアイコンとカーソルの置き場だけ
+for _n in catalog.SIDEWALK_ROADS:
+    SHEETS[_n] = (lambda n: lambda: R.icon_only_sheet(n))(_n)
 # 歩道の柵（ami_wall_sidewalk_<版>。#119）: 歩道の板の縁（つながらない辺）に立てる白い鋼の柵の way-object（sheetlib の sidewalk_fence_sheet）
 for _v in catalog.SIDEWALK_WALL_VARIANTS:
     SHEETS[catalog.sidewalk_wall(_v)] = (lambda v: lambda: R.sidewalk_fence_sheet(catalog.sidewalk_wall(v), v))(_v)

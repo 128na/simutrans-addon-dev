@@ -28,7 +28,7 @@ from . import sheetlib as _s
 from . import vegetation as _veg
 from .cells import (MASK_NAMES, ROAD_CY, _code, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell,
                     save_own_mask, save_rgb, save_rgba, spread_rows, widen_columns)
-from .core import (ALPHA_THRESHOLD, H, ONLY, SCALE, SHADOW_MASK, TILE, TRANSPARENT, _SNOW, apply_slope, box, clear_models, make_material, mesh_object,
+from .core import (ALPHA_THRESHOLD, CELL, H, ONLY, SCALE, SHADOW_MASK, TILE, TRANSPARENT, _SNOW, apply_slope, box, clear_models, make_material, mesh_object,
                    named_materials, set_anchor)
 from .road_parts import CURB_W, SIDEWALK_H, _M_CURB, _M_PAVING
 from .wall_parts import BASE_H, ELEV_BODY_D, ELEV_BODY_INSET, _M_BASE, _M_ELEV_BODY
@@ -213,6 +213,11 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
         cells[(0, 1)] = cells[(0, 2)]
         make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, 10, os.path.join(_s.SRC, sheet + ".png"))
+
+
+def icon_only_sheet(sheet):
+    """アイコン（0,0）とカーソル（0,1）の置き場だけのシート（透明。icons.py が書く）。絵の行がほかのシートを指す way のため（AMI の道路の属性の歩道）"""
+    save_rgb(os.path.join(_s.SRC, sheet + ".png"), np.full((CELL, 2 * CELL, 3), TRANSPARENT, np.uint8))
 
 
 def sidewalk_mix_brick_material(name, rgb, mortar, scale, third, frac):

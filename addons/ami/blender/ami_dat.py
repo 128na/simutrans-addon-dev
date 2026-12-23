@@ -715,6 +715,8 @@ def marking_dat_text(name, kind):
 # 歩道の way（ami_sidewalk。#24）。waytype は iss の歩道（../refs/iss/src/util/sidewalk/ground.dat）と同じ water（docs/objects/roadside.md の「歩道の作り」）。
 # 費用・維持費は橋脚と同じ考え方の小さい値。速さ 1 は橋脚と同じ
 SIDEWALK_VALUES = dict(waytype="water", cost=1000, maintenance=20, intro_year=1900, topspeed=1)
+# 道路の属性の歩道（catalog.SIDEWALK_ROADS。#1180）: 値は歩道と同じで waytype だけ道路。速さ 1 なので、Ctrl を押さずに車道に重ねて引くと車道が残る
+SIDEWALK_ROAD_VALUES = dict(SIDEWALK_VALUES, waytype="road")
 # 高架の歩道（ami_sidewalk_elev。#119）: 値は #110 の一覧（docs/objects/roadside.md の「歩道の作り」）。高架は地上の 2 倍
 SIDEWALK_ELEV_VALUES = dict(SIDEWALK_VALUES, cost=2000, maintenance=40)
 # 歩道の柵（ami_wall_sidewalk_<版>。#119）: water の way-object。値は #110 の一覧（壁と同じ。速さ 1000 は道路の壁と同じで、
@@ -753,14 +755,18 @@ def _season_way_images(sheet, keys, snow_rows, prefixes=("",)):
 
 def sidewalk_dat_text(name, sheet):
     """歩道の way の dat。カーブはシートのカーブのセル（行 2 の列 5〜8）。雪の絵（[1]）は SIDEWALK_SNOW_ROWS 下の行。
-    高架の歩道（catalog.SIDEWALK_ELEV）は system_type=1 と高架の値"""
+    高架の歩道（catalog.SIDEWALK_ELEV）は system_type=1 と高架の値。道路の属性の歩道（catalog.SIDEWALK_ROADS）は、
+    絵の行が sheet（元の歩道のシート）を、アイコンとカーソルが自分の名前のシートを指す"""
     elevated = name == catalog.SIDEWALK_ELEV
-    v = SIDEWALK_ELEV_VALUES if elevated else SIDEWALK_VALUES
+    road = name in catalog.SIDEWALK_ROADS
+    v = SIDEWALK_ELEV_VALUES if elevated else SIDEWALK_ROAD_VALUES if road else SIDEWALK_VALUES
+    what = "高架の歩道の way（道路の高架の隣に敷く）" if elevated else \
+        f"道路の属性の歩道の way（橋脚と同じマスに敷ける。絵は {sheet} のシート）" if road else "道路の隣のタイルに敷く歩道の way"
+    own = name if road else sheet
     out = _head(
-        f"# AMI: {name}（CC BY 4.0）。{'高架の歩道の way（道路の高架の隣に敷く）' if elevated else '道路の隣のタイルに敷く歩道の way'}。"
-        "シートは blender/render.py が描く",
+        f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く",
         "way", name, v["intro_year"],
-        after=[*_way_values(v), f"system_type={1 if elevated else 0}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
+        after=[*_way_values(v), f"system_type={1 if elevated else 0}", f"icon=> {own}.0.0", f"cursor={own}.0.1,{OFFSET}"])
     out += _season_way_images(sheet, SIDEWALK_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
     return NL.join(out) + NL
 
@@ -1217,6 +1223,8 @@ def write_all():
         put(name, pier_dat_text(name, sheet))
     for name in catalog.SIDEWALKS:
         put(name, sidewalk_dat_text(name, name))
+    for name, base in catalog.SIDEWALK_ROADS.items():
+        put(name, sidewalk_dat_text(name, base))
     for name in catalog.AIRPORTS:
         put(name, airport_dat_text(name, name))
     for name in catalog.SIDEWALK_WALLS:

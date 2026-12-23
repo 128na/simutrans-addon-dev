@@ -643,10 +643,16 @@ ami_road_trunk_tunnel
 幹線道路のトンネル（AMI）
 ami_sidewalk
 歩道（灰色の敷石）（AMI）
+ami_sidewalk_road
+歩道（灰色の敷石・道路用）（AMI）
 ami_sidewalk_asphalt
 歩道（アスファルト）（AMI）
+ami_sidewalk_asphalt_road
+歩道（アスファルト・道路用）（AMI）
 ami_sidewalk_brick
 歩道（れんが）（AMI）
+ami_sidewalk_brick_road
+歩道（れんが・道路用）（AMI）
 ami_sidewalk_elev
 高架の歩道（AMI）
 ami_sidewalk_hedge_back
@@ -671,6 +677,8 @@ ami_sidewalk_pole_front
 電柱（手前）（AMI）
 ami_sidewalk_tile
 歩道（タイル）（AMI）
+ami_sidewalk_tile_road
+歩道（タイル・道路用）（AMI）
 ami_sidewalk_tree_dogwood_back
 街路樹 ハナミズキ（奥）（AMI）
 ami_sidewalk_tree_dogwood_front

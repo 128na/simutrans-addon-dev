@@ -281,7 +281,9 @@ ami_runway_shoulder_ns_e air way 20 - - - 20
 ami_runway_shoulder_ns_w air way 20 - - - 20
 ami_sidewalk road sidewalk 歩 - - - 歩
 ami_sidewalk_asphalt road sidewalk 歩 - - - 歩
+ami_sidewalk_asphalt_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_brick road sidewalk 歩 - - - 歩
+ami_sidewalk_brick_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_elev road sidewalk 歩 - elev - 歩
 ami_sidewalk_hedge_back road wall 緑 - - 後 緑後
 ami_sidewalk_hedge_front road wall 緑 - - 前 緑前
@@ -293,7 +295,9 @@ ami_sidewalk_light_front road wall 灯 - - 前 灯前
 ami_sidewalk_light_front_road road wall 灯 - - 前道 灯前道
 ami_sidewalk_pole_back road wall 柱 - - 後 柱後
 ami_sidewalk_pole_front road wall 柱 - - 前 柱前
+ami_sidewalk_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_tile road sidewalk 歩 - - - 歩
+ami_sidewalk_tile_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_tree_dogwood_back road wall 緑 - - 後 緑後
 ami_sidewalk_tree_dogwood_front road wall 緑 - - 前 緑前
 ami_sidewalk_tree_dogwood_hedge_back road wall 緑 - - 後 緑後
