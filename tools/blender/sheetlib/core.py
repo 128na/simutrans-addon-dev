@@ -583,15 +583,19 @@ def lattice_concrete_material(name, cell, rib, period=2.5, width=0.5, soft=0.18,
 
 
 SLOPE_DZ = "slope_dz"  # 坂で持ち上げた高さを書く頂点の属性（height_bands・tiled_concrete_material・lattice_concrete_material の cap を使う材質にだけ付く）
+SLOPE_DZ_REDO = "slope_dz_redo"  # 切り抜きの後に SLOPE_DZ を書き直す材質の印（redo_slope_dz）
 
 
-def height_bands(make, name, stops):
+def height_bands(make, name, stops, redo=False):
     """材質を返す関数 make の色に、高さ（坂を当てる前の z）で決まる倍率を掛けた材質を返す関数。stops は (高さの下限, 倍率) の昇順（#373 の笠木）。
-    坂の形は apply_slope が持ち上げた高さを頂点の属性 SLOPE_DZ に書くので、それを引く（属性の無い平らな形では 0）"""
+    坂の形は apply_slope が持ち上げた高さを頂点の属性 SLOPE_DZ に書くので、それを引く（属性の無い平らな形では 0）。
+    redo=True で、タイルに切り抜いた後にその属性を書き直す（redo_slope_dz。#1221。付けない材質は、坂の高い側の端 1px が上の帯の色になる）"""
     def build():
         m = make().copy()
         m.name = name
         m[SLOPE_DZ] = True
+        if redo:
+            m[SLOPE_DZ_REDO] = True
         nt = m.node_tree
         N, L = nt.nodes, nt.links
         bsdf = N["Principled BSDF"]
@@ -1013,6 +1017,16 @@ def apply_slope(ob, slope):
     bm.to_mesh(ob.data)
     bm.free()
     ob.data.update()
+
+
+def redo_slope_dz(ob, slope):
+    """切り抜き（Boolean）で新しくできた頂点は SLOPE_DZ が 0 になるので、apply_slope と同じ式で書き直す。印 SLOPE_DZ_REDO のある材質だけ（#1221）"""
+    attr = ob.data.attributes.get(SLOPE_DZ)
+    if attr is None or not any(m and SLOPE_DZ_REDO in m for m in ob.data.materials):
+        return
+    half = TILE / 2
+    for v, a in zip(ob.data.vertices, attr.data):
+        a.value = slope(max(-half, min(half, v.co.x)), max(-half, min(half, v.co.y)))
 
 
 _clippers = {}
