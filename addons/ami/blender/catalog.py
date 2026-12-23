@@ -243,6 +243,11 @@ ROADS = (ROAD_LOCAL, ROAD_GENERAL, ROAD_TRUNK, ROAD_EXPRESSWAY)
 # 地下の道路（#478。案 A）: way の名前 → 元の道路。路面・白線・値は元の道路と同じで、両端に点検用の縁石を足し、雪は積もらない。ROADS には入れない（基盤・高架・橋・壁を作らない）
 UNDERGROUND_ROADS = {f"{_r.way}_under": _r for _r in (ROAD_GENERAL, ROAD_EXPRESSWAY)}
 UNDERGROUND_WAYS.update({_w: f"{_w}_tunnel" for _w in UNDERGROUND_ROADS})
+# 隣どうしに並べて掘ると 1 つの広い坑口につながるトンネル（#1102。dat に l・r・m の絵のキーを持ち、シートは 16 行）:
+# 線路（旧描画位置と FFU も）と、4・6 車線にする地上の道路（生活道路は除く）
+BROAD_RAIL_TUNNELS = tuple(_t.tunnel for _t in ALL_TRACKS) + (UNDERGROUND_WAYS[FFU],)
+BROAD_ROAD_TUNNELS = tuple(_r.tunnel for _r in ROADS if _r is not ROAD_LOCAL)
+BROAD_TUNNELS = frozenset(BROAD_RAIL_TUNNELS + BROAD_ROAD_TUNNELS)
 # 見た目だけ 1 車線の高速道路（#802）: ふつうの高速道路と規則（速さ・費用・つながり方）は同じで、絵だけが片側 1 車線の帯。手前側（front）と奥側（back）の 2 物。
 # 並べて 2 車線（外寄せはすき間にジャンクション、内寄せは白線 2 本）にする。地上の直線・坂・行き止まり・カーブ・T 字・十字・斜め・つながりなしを描く（分岐の絵は持たない。JCT は別の issue）。
 # ROADS には入れない（基盤・高架・橋・踏切を作らない。壁は LANE_WALLS の way-object）。docs/objects/road.md の「見た目だけ 1 車線の高速道路」
