@@ -177,7 +177,7 @@
 | 橋の上の way | 橋のタイルの 1 本目の way は絵を描かない（橋の絵が描く）。橋の絵に道床・レールまで描く。スクリプトで読む way の名前は、橋を架けた時の way（`Rail_160_Tracks` など） | `boden/wege/weg.cc` の `calc_image`（`ist_bruecke()` かつ `obj_bei(0)==this`。`f20199816`、2026-12-22）。AMI の見本で読んだ（2026-11-18） |
 | 橋の上に載る way | 橋の道具を引いて架けると、橋の上の way は橋の速さ以下で一番速い平地の way（`weg_search`）。同じ速さの way が複数あるとハッシュの順で決まり、別のアドオンの道路が載ることがある（`addon_check` で、AMI の一般道路の橋に blender-poc の `bpoc_expressway_wall_back` が載った）。端のタイルを 1 回押して架けると（スクリプトの `build_bridge_at`）、端のタイルの way が載る。平地の端では、端のタイルの way の向きが 1 方向である必要がある。橋・トンネルのタイルの way は、後から別の way を敷いても置き換わらない | `simtool.cc` の `tool_build_bridge_t::do_work`、`bauer/brueckenbauer.cc` の `build`、`bauer/wegbauer.cc` の `weg_search` と 2787・2895 行付近（OTRP、2026-11-19）。AMI の `ingame/road_struct_sample.nut` の B1・B2・B4 で見た |
 | 高架と橋のつなぎ目 | 2 段の坂から始まる橋（`Start2`）の床は高架（2 段）と同じ高さで、高架の端とつながる。高架を先に敷き、後から橋を架けるとつながる。橋を先に架けると、高架を橋の端へ敷けない（スクリプトの `build_way` が空の文字列を返す） | AMI の見本の B4（`flat_512.sve`、`OTRPv64_3.exe`、2026-11-18） |
-| 下のマスの絵の切り取り | 橋の dat にも `clip_below` はあるが、橋の上に way がある間は way の側の値が効く | [下の「床の下の切り取り」](#床の下の切り取りclip_below) |
+| 下のマスの物の切り取り | 橋の dat にも `clip_below` はあるが、橋の上に way がある間は way の側の値が効く | [下の「床の下の切り取り」](#床の下の切り取りclip_below) |
 
 見本のスクリプトで坂の向きを逆に指定すると、橋が架からない（絵の問題ではない）。
 
@@ -197,28 +197,29 @@
 | 高架の way の雪の絵 | 気候を後から雪に塗っても、高架の way の絵は描き直されない（季節の変わり目まで夏の絵）。ただし、平らな所の盛土は、敷いた後に塗っても雪の絵になった（#617。`scenic_sample.nut`・`weathering_lineup.nut` の旧い順と新しい順で、降雪側の画素の差が 0。2026-12-09）。確かめたのは `scenic_sample.nut` の盛土と `weathering_lineup.nut` の高架が平らなタイルに載る場合で、坂のタイルで夏の絵になるのは #565 で確かめた（画素の差は、画面の上の道具欄と下の時刻を除いた範囲で比べた）。雪の見本は、気候を塗ってから敷く（`set_slope` は気候を戻すので、坂を作った後にもう一度塗る）。坂のある見本の順は「坂を作る → 降雪に塗る → way を敷く」。先に全部を塗ってから坂を作る順は使えない（坂を作ると温暖に戻り、あとから敷いた way が夏の絵になる。この順の再現は試しの nut で確かめただけで、コミットした見本には無い）。坂を作った直後の `get_climate()` は 4、塗り直した後は 7。夏の絵が出たら、まず坂のタイルの気候を読む。#565 の盛土では、この順にすると前後の降雪の坂の画素の差が 0 になった | AMI の `ingame/stayed.nut`（OTRPv64、#382、2026-12-01）、`ingame/embankment_sample.nut`（OTRPv64、#565、2026-12-09。敷いた後に塗る順と、全部を塗ってから坂を作る順は降雪の坂が夏の絵、坂→塗る→敷くは白） |
 | タイルの外へはみ出す絵 | 高架の way の絵が隣のタイルへ約 0.25〜0.30 タイルはみ出しても、画面の端で欠けなかった（`gui.jump` の座標を (x+k, y+k)、k = -6〜6 と変えると画面が 64k px 縦にずれる。ずれを合わせて撮影どうしを比べ、重なる所の画素の差が 0） | AMI の斜張橋の線路用（OTRPv64、#382、2026-12-01） |
 | `waytype=tram_track` の way（iss・AMI の橋脚） | 本体は `track` の `system_type=7` として読む。線路の網とつながり、線路の way-object も載る。道路のタイルには、平行でも直交でも重ねて敷け、踏切は作られない。地上の線路と同じタイルでは 1 本の way になる: 橋脚の後に線路を横切って敷くと、そのタイルは線路に置き換わり、橋脚とつながる十字になる。線路の後に橋脚を直線（Ctrl、`straight=true`）で横切って敷くと、そのタイルは橋脚（速さ 1）の十字に置き換わり、線路が切れる（直線でなければ速い線路が残り、向きが足される。`f20199816` のコードの読み、2026-12-22）。線路が横切るタイルを飛ばして橋脚を 2 本に分けて敷けば、線路はそのまま通り、橋脚ともつながらない。道路のタイルでは way 2 本になり、道路の十字の向きも残る（pak128 の `Road_050`・AMI の道路で確かめた） | `../simutrans` の `descriptor/reader/way_reader.cc`。AMI の `ami_pier_rail` を `flat_512.sve` で敷いてタイルの中身を読んだ（2026-11-18、`OTRPv64_3.exe`）。道路は `ami_pier_road` を `ingame/road_struct_sample.nut` の区画 P で（2026-11-19） |
-| 下のマスの絵の切り取り | 高架の way の dat の `clip_below`。`0` で下のマスの絵を切らない | [下の「床の下の切り取り」](#床の下の切り取りclip_below) |
+| 下のマスの物の切り取り | 高架の way の dat の `clip_below`。`0` で下のマスに載る物を切らない | [下の「床の下の切り取り」](#床の下の切り取りclip_below) |
 
 ### 床の下の切り取り（`clip_below`）
 
-高架・橋の床があるマスでは、本体は地面のマスの絵を、床の高さで横に切って描く（木などが床を突き抜けて見えないようにする）。
+高架・橋の床があるマスでは、本体は地面のマスに載る物（木・建物・way など。地面の絵は除く）を、床の高さで横に切って描く（床を突き抜けて見えないようにする）。
 ここは本体のソース（OTRP-KUTAv6）の読みと、makeobj で作った pak のバイトの比べで確かめた（2026-12-24）。ゲームの画面では見ていない。
 
 | こと | 決まり | 確かめた場所 |
 |---|---|---|
 | dat のキー | way と bridge の `clip_below`（建物の側のキーではない）。`0` = 切らない、`1` = 切る。書かないと `1` | 本家 125.0 の makeobj 60.12 で、AMI の高架 way と橋の dat に `0`・`1`・無しを入れて pak を作り、バイトを比べた。違いは `0` の 1 バイトだけで、無しは `1` と同じ |
-| 対応する makeobj | 本家 125.0 の makeobj 60.12（AMI の CI の版。`addons/ami/ci.env`）は書く。OTRP-KUTAv6 の makeobj のソースはこのキーを pak に書かない（古い版の node を書くので、読む側は「切る」にする） | `descriptor/writer/way_writer.cc`（version 6）・`bridge_writer.cc`（version 9）、`descriptor/reader/way_reader.cc`（8 から読む）・`bridge_reader.cc`（11 から読む）。OTRP の makeobj で作った pak は試していない |
+| 対応する makeobj | 本家 125.0 の makeobj 60.12（AMI の CI の版。`addons/ami/ci.env`）は書く。OTRP-KUTAv6 の makeobj のソースはこのキーを pak に書かない（古い版の node を書くので、読む側は送電線を「切らない」、ほかを「切る」にする） | `descriptor/writer/way_writer.cc`（version 6）・`bridge_writer.cc`（version 9）、`descriptor/reader/way_reader.cc`（8 から読む）・`bridge_reader.cc`（11 から読む）。OTRP の makeobj で作った pak は試していない |
 | 見る値 | 上の床の**先頭の物**の値。way は並びの先頭に入るので、way がある床では way の値になる。橋の上には way が載るので、道路・線路の橋では橋の dat でなく橋の上の way の値が効く（送電線の橋は way が無いので橋の値）。2 本ある床では、路面軌道でない方、次に waytype の番号が小さい方が先頭 | `simplan.cc` の `display_obj`、`dataobj/objlist.cc` の `add`（`PRI_WAY` = 0、`PRI_BRIDGE` = 2）、`boden/wege/weg.cc`・`obj/bruecke.cc` の `is_clipping_below_needed` |
 | 高架に駅の建物などが載る床 | way が先頭のままなので、way の値が効く | 同上 |
 | 床が重なる所 | 下から順に見て、`0` の床は飛ばし、次の床で切る。物の無い床では切る | `simplan.cc` の `display_obj` |
-| 切る高さ | 床の高さ（坂の床は北西の角の高さ）で決まる。pak128 で床が 2 段上なら、地面のマスのセルの y64（地面の菱形の上の頂点）より上を切る | 同上の式 `yh`。段の 1 段は 128 の絵で 16px（`TILE_HEIGHT_STEP` = 8） |
+| 切る高さ | 床の高さ（坂の床は北西の角の高さ）で決まる。pak128 で床が 2 段上なら、地面のマスのセルの y64（地面の菱形の上の頂点）より上を切る | 同上の式 `yh`。pak128 は 1 段が 16px（`TILE_HEIGHT_STEP` = 8） |
 | 表示の設定 | プレーヤーの「no cut」「all cut」「pak dependence」。既定は pak dependence で、dat の値が効くのはこのときだけ | `dataobj/environment.cc`・`gui/display_settings.cc` |
-| 「no cut」の範囲 | 切らなくなるのは、地面のマスの先頭の物が way か、送電線があるマスだけ。建物や木が先頭のマスは、「no cut」でも床の `clip_below` に関わらず切る | `simplan.cc` の `display_obj`（飛ばしの枝は pak dependence のときだけ） |
+| 「no cut」の範囲 | 切らなくなるのは、地面のマスの先頭の物が way か、送電線があるマスだけ。建物や木が先頭のマスは、「no cut」でも床の `clip_below` に関わらず切る | `simplan.cc` の `display_obj`（`0` の床を飛ばすのは pak dependence のときだけ） |
 
-切らないと下の物が床を突き抜けて見えうる。建物の高さは、建てる時に本体が次のように見る（`simworld.cc` の `is_building_clearance_ok`、`descriptor/building_desc.cc` の `get_drawn_height`。コードの読み）。
+切らないと下の物が床を突き抜けて見えうる。床の下に建てられる建物の高さは、下の「建物」の表の「building の高さと高架」
+「building を建てられるタイルと高架の下」の 2 行のとおり。突き抜けに関わるのは次の 3 点（コードの読み）。
 
-- dat に `height_clearance` が無ければ、`backimage` の高さを段の数に切り捨てて求める。pak128（1 段 = 16px）では、最大 15px の超過が通る。`frontimage` の高さは数えない。
-- 道具の引数の先頭が `1` のとき（`ignore_clearance`。`simtool.cc`）は、高さの検査を省く。
+- 段は切り捨てで数えるので、n 段上の床の下には、n 段分の高さを最大 15px 超える絵の建物も建つ（pak128。`get_drawn_height`）。
+- `frontimage` の高さは数えない（同上。`backimage` だけを見る）。
 - 木を植えるときの高さの検査は見当たらない（`obj/baum.cc`・`simtool.cc` を `clearance` で探した）。
 
 ### トンネル
@@ -263,7 +264,7 @@
 | 同じタイルの手前の絵の順（車庫と way） | タイルの物の手前の絵（`frontimage`）は、物の並びの上から下へ（`top-1` → 0）描く。物の並びは way・車庫・建物・way-object の順（way が先頭の 0）なので、way の手前の絵は、同じタイルの way-object と建物（車庫など）の手前の絵より後に描かれ、いちばん上に出る。way-object の手前の絵は、建物・車庫の手前の絵より先に描かれ、下になる（`PRI_WAY`・`PRI_DEPOT`・`PRI_BUILDING`・`PRI_WAYOBJ`。`f20199816`、2026-12-22）。車庫に建物の絵で隠したい物は、way・way-object の奥の絵（`image`・`backimage`）に置く（AMI のリニアは行き止まりの手前の壁を奥の絵に移したが、#413 で取り消した。移すと「way の絵と隣のタイルの way-object」の行（way-object との重なり）の重なりが出る。車庫への重なりは想定どおりとした） | `dataobj/objlist.cc` の `objlist_t::display_obj_fg`（「foreground (needs to be done backwards!)」。OTRP の fork、2026-11-27、#394）。AMI のリニアの車庫に、行き止まりの way の手前の側壁が重なり、奥の絵へ移すと隠れた。車庫は高架（z=2）の way の行き止まりにも建つ（`build_depot` が通る） |
 | building の絵のキー | `backimage[layout][y][x][高さ][段階][季節]`・`frontimage` も同じ並び。手前の絵は高さ 0 だけ。季節の 1 は雪の絵（絵が 2 つの建物は、雪のときに 1 を使う） | `descriptor/writer/building_writer.cc`、`obj/gebaeude.cc` の `effective_season`（485 行付近。OTRP、2026-11-21、#112） |
 | building の高さと高架 | 本体は奥の絵（`backimage`）から建物の高さ（段）を出す: 段 = ((絵の行数 − 1) × セルの幅 + 高さ 0 の絵がセルの中ほどより上に出る px) ÷ 1 段の px（pak128 は 128px のセルで 16px）の切り捨て。全部の layout・タイルのいちばん高いものが建物の `height_clearance`。高架を引くとき、その高さが高架の高さ（pak128 は 2 段）より高い建物（車庫を含む）の上には引けない。なので 128px のセルの座標で奥の絵の上端が y32 なら 2 段で、高架を上に引ける | `descriptor/building_desc.cc` の `get_drawn_height`（30 行付近）と 176 行付近、`bauer/wegbauer.cc` の 636〜645 行付近（OTRP の fork、`d19f266f6`、2026-11-21、#112）。AMI の車庫（上端 y32）と pak128 の `TrainDepot` の上に、AMI の高架の線路を敷けた（`addons/ami/docs/depot_elevated.png`） |
-| building を建てられるタイルと高架の下 | 名所・都市建物・駅の付属の建物は、way か駅のあるタイルには建たない（`boden_t::ist_natur`）。橋脚も way なので、橋脚を敷いたタイルには建たない。高架の下は、建物の高さ（上の行の `height_clearance`）の中に床が無ければ建つ。`tool_build_house` の引数の先頭が `1`（気候を無視）のときは、高さの確かめもしない。断られたときの文は、名所・都市建物が「No suitable ground!」、駅の付属の建物が「Tile not empty.」 | `simworld.cc` の `square_is_free`・`is_building_clearance_ok`、`simtool.cc` の `tool_build_house_t::work_on_ground`・`tool_station_building_aux`、`boden/boden.h`（OTRP-KUTAv6 の `e963310`、2026-12-23）。ゲームでは、AMI の高架の下に pak128 の建物をスクリプトで建てた（#1173、v64。画面の道具では見ていない） |
+| building を建てられるタイルと高架の下 | 名所・都市建物・駅の付属の建物は、way か駅のあるタイルには建たない（`boden_t::ist_natur`）。橋脚も way なので、橋脚を敷いたタイルには建たない。高架の下は、建物の高さ（上の行の `height_clearance`）の中に床が無ければ建つ。`tool_build_house` の引数の先頭が `1`（気候を無視）のときは、建物の床より上の高さを確かめない（床より下に高架・橋の床があれば、今も建たない。2026-12-24 にコードを読んだ）。断られたときの文は、名所・都市建物が「No suitable ground!」、駅の付属の建物が「Tile not empty.」 | `simworld.cc` の `square_is_free`・`is_building_clearance_ok`、`simtool.cc` の `tool_build_house_t::work_on_ground`・`tool_station_building_aux`、`boden/boden.h`（OTRP-KUTAv6 の `e963310`、2026-12-23）。ゲームでは、AMI の高架の下に pak128 の建物をスクリプトで建てた（#1173、v64。画面の道具では見ていない） |
 
 ### 道路の標識と信号（roadsign）
 
