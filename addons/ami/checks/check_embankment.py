@@ -24,7 +24,7 @@
   雪の方で SNOW_MIN_DIFF 以上大きいかを見る（雪の行が夏の絵に戻ったのを見つける。#1111）。夏も雪も何も塗っていないセルは比べず、
   片方だけ塗ってあれば失敗にする。描く面が無い向きは、256 では細い面が残ることがあるので比べない（#941）
 
-盛土の建物（ami_embankment_building*。type=cur の 1x1・1x2。#372・#1139・#1174）は、14 物の dat がそろい、layout・マス・季節のキーが指すセルの絵が、
+盛土の建物（ami_embankment_building*。type=cur の 1x1・1x2。#372・#1139・#1174）は、4 向きの 14 物と 8 向きの 7 物の dat がそろい、layout・マス・季節のキーが指すセルの絵が、
 種類・向き・左右・坂の上下から決まる形（docs/objects/roadside.md の「盛土の建物の版の作り」から書き直した平面）と合うかを、way と同じ許しで見る。
 見分けられないもの: 輪郭が同じで面の色でしか違わない形どうし（直線と内の角の一部の向き、2 段の坂の下のマスと 1 段の坂など、違う種類の間）。
 同じ物の中の向き・上下の取り違えと、左右の版の同じ向きの絵の取り違えは落ちる。
@@ -500,55 +500,45 @@ def building_cells(kind):
 def check_buildings(objs, src, sheets, cache, errors):
     """盛土の建物の dat（名前 → obj）の、向き・左右・上下のマスごとの絵を見る。見た枚数を返す"""
     checked = 0
-    # 一覧に出す物と 4〜7 の相手（生成側の表と別に書く。組が欠ける・入れ替わると一覧が変わる）
-    want_pairs = {"": "_low", "_corner": "_inner",
-                  **{f"_{r}_left": f"_{r}_right" for r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut")}}
+    # 一覧に出す 7 物と、その 0〜3・4〜7 の物（生成側の表と別に書く。欠け・入れ替わりがあると一覧が変わる）
     base = f"{catalog.PREFIX}embankment_building"
-    want_pairs = {base + k: base + v for k, v in want_pairs.items()}
-    if catalog.EMBANKMENT_BUILDING_PAIRS != want_pairs:
-        errors.append(f"EMBANKMENT_BUILDING_PAIRS が決まりと違う: {catalog.EMBANKMENT_BUILDING_PAIRS}")
-    for name, kind in catalog.EMBANKMENT_BUILDINGS.items():
+    want_sets = {f"{base}_{new}": (base + a, base + b) for new, a, b in
+                 (("slope", "", "_low"), ("angle", "_corner", "_inner"),
+                  *((r, f"_{r}_left", f"_{r}_right") for r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut")))}
+    if catalog.EMBANKMENT_BUILDING_SETS != want_sets:
+        errors.append(f"EMBANKMENT_BUILDING_SETS が決まりと違う: {catalog.EMBANKMENT_BUILDING_SETS}")
+    single = [(name, (name,)) for name in catalog.EMBANKMENT_BUILDINGS]   # v1.6 のままの 4 向き（一覧に出さない）
+    for name, parts in single + list(want_sets.items()):
         o = objs.get(name)
         if o is None:
             errors.append(f"{name} の dat が無い")
             continue
-        path = os.path.join(src, name + ".png")
-        if not os.path.exists(path):
-            errors.append(f"{name}: シート {name}.png が無い")
-            continue
-        w, h, _ = read_rows(path, 1)
-        bad = size_error(path, w, h)
+        # 指すシート（自分の物か、まとめる 2 物）を読む
+        read, bad = {}, None
+        for part in parts:
+            path = os.path.join(src, part + ".png")
+            if not os.path.exists(path):
+                bad = f"シート {part}.png が無い"
+                break
+            w, h, _ = read_rows(path, 1)
+            bad = size_error(path, w, h)
+            if bad:
+                break
+            read[part] = read_rows(path, h)[2]
         if bad:
             errors.append(f"{name}: {bad}")
             continue
-        rows = read_rows(path, h)[2]
-        cells = building_cells(kind)
-        size = "1,2" if len(cells) > 4 else "1,1"
-        partner = catalog.EMBANKMENT_BUILDING_PAIRS.get(name)
-        count = 8 if partner else 4
-        if o["keys"].get("type") != "cur" or o["keys"].get("dims") != f"{size},{count}":
-            errors.append(f"{name}: type={o['keys'].get('type')}・dims={o['keys'].get('dims')}（cur・{size},{count} のはず）")
-        hidden = name in catalog.EMBANKMENT_BUILDING_PAIRS.values()
+        sheets = read
+        hidden = len(parts) == 1
+        # (layout, y, x) → (絵を持つシート, 形の種類, その種類の layout, 坂の上下のマス)。8 向きの物の 4〜7 は 2 つ目の物の 0〜3
+        entries = {(4 * n + la, y, x): (part, catalog.EMBANKMENT_BUILDINGS[part], la, tile)
+                   for n, part in enumerate(parts) for (la, y, x), tile in building_cells(catalog.EMBANKMENT_BUILDINGS[part]).items()}
+        size = "1,2" if any(y or x for _, y, x in entries) else "1,1"
+        if o["keys"].get("type") != "cur" or o["keys"].get("dims") != f"{size},{4 * len(parts)}":
+            errors.append(f"{name}: type={o['keys'].get('type')}・dims={o['keys'].get('dims')}（cur・{size},{4 * len(parts)} のはず）")
         climates = o["keys"].get("climates")
         if (climates == HIDDEN_CLIMATE) != hidden:
             errors.append(f"{name}: climates={climates}（一覧に出さない物だけが {HIDDEN_CLIMATE}）")
-        # (layout, y, x) → (絵を持つシート, 形の種類, その種類の layout, 坂の上下のマス)。8 向きの物の 4〜7 は相手の物の 0〜3
-        entries = {(la, y, x): (name, kind, la, tile) for (la, y, x), tile in cells.items()}
-        if partner:
-            pkind = catalog.EMBANKMENT_BUILDINGS[partner]
-            entries.update({(la + 4, y, x): (partner, pkind, la, tile) for (la, y, x), tile in building_cells(pkind).items()})
-            ppath = os.path.join(src, partner + ".png")
-            if not os.path.exists(ppath):
-                errors.append(f"{name}: シート {partner}.png が無い")
-                continue
-            pw, ph, _ = read_rows(ppath, 1)
-            bad = size_error(ppath, pw, ph)
-            if bad:
-                errors.append(f"{name}: {bad}")
-                continue
-            sheets = {name: rows, partner: read_rows(ppath, ph)[2]}
-        else:
-            sheets = {name: rows}
         want = {f"backimage[{la}][{y}][{x}][0][0][{s}]" for la, y, x in entries for s in (0, 1)}
         have = {k for k in o["keys"] if k.startswith(("backimage[", "frontimage["))}
         if want != have:

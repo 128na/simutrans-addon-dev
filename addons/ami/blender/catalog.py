@@ -366,12 +366,13 @@ EMBANKMENTS_PYRAMID = {f"{_n}{PYRAMID_SUFFIX}": _n for _n in EMBANKMENTS}
 # 4 向きずつ（layout 0〜3）に分けるのは、建物の layout が 8 だと地図の回転で向きが崩れるため
 EMBANKMENT_BUILDINGS = {f"{PREFIX}embankment_building": "straight", **{f"{PREFIX}embankment_building_{_k}": _k for _k in (
     "corner", "inner", "low", *(f"{_r}_{_s}" for _r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut") for _s in ("left", "right")))}}
-# 盛土の建物の 8 向きへのまとめ（#1174。ADR 0034）: 一覧に出る物 → その layout 4〜7 に入れる相手。一覧に出る物の名前は変えない（v1.6 の保存データが読める）。
-# 相手の物は、同じ絵の 4 向きのまま pak に残し、実在しない気候の名前で名所の一覧から隠す（保存データからは読める）
-EMBANKMENT_BUILDING_PAIRS = {f"{PREFIX}embankment_building": f"{PREFIX}embankment_building_low",
-                             f"{PREFIX}embankment_building_corner": f"{PREFIX}embankment_building_inner",
-                             **{f"{PREFIX}embankment_building_{_r}_left": f"{PREFIX}embankment_building_{_r}_right"
-                                for _r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut")}}
+# 盛土の建物の 8 向きの版（#1174。ADR 0034）: 名前 → (layout 0〜3 に入れる物, layout 4〜7 に入れる物)。名所の一覧にはこの 7 物だけが出る。
+# EMBANKMENT_BUILDINGS の 4 向きの 14 物は v1.6 と同じ名前・向き・絵のまま pak に残し、実在しない気候の名前で一覧から隠す（保存データからは読める）。
+# 7 物は自分のシートを持たず、14 物のシートを指す
+EMBANKMENT_BUILDING_SETS = {f"{PREFIX}embankment_building_{_new}": (f"{PREFIX}embankment_building{_a}", f"{PREFIX}embankment_building{_b}")
+                            for _new, _a, _b in (("slope", "", "_low"), ("angle", "_corner", "_inner"),
+                                                *((_r, f"_{_r}_left", f"_{_r}_right")
+                                                  for _r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut")))}
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
