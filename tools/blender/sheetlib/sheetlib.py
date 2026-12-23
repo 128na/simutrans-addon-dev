@@ -134,6 +134,8 @@ from .road_parts import (  # noqa: F401
 from .assemble import (  # noqa: F401
     RoadTile,
     _beyond_prisms,
+    DIAG_OPEN_HALF,
+    DIAG_OPEN_UNDERCUT,
     _diag_open_cut,
     assemble,
     build_base,
@@ -234,6 +236,37 @@ DIAG_EXT = 8.0
 # 高架・橋の道路の基盤を、路面の板（厚み 0.04）の下へ下げる量。上面が路面と同じ高さだと重なって基盤の色が出た（2026-11-14、ゲームで確認）。
 # 躯体・桁も同じだけ下げる。道路用の橋脚（pier_sheet の top_drop）も同じ値で上端を合わせる
 ROAD_BASE_DROP = 0.05
+
+# 高架の道路の斜めの、壁のある側の床の側面で残す深さ（壁の外の面で。画面で約 2px）
+ROAD_DIAG_LIP = 0.22
+
+
+def _road_diag_cuts(kept, path):
+    """高架の道路の斜めの、(基盤, 躯体) から削る形（build_base の extra_cut）。
+    床の側面が縦だと、斜めに並べた奥の線の側面が手前の線の路面にかぶる（敷く順で出たり消えたりする。#1140）。
+    壁の無い側は線路の高架と同じ切り口（_diag_open_cut）、壁のある側は壁の外の面から ROAD_DIAG_LIP だけ残して下を中心線へ寄せる"""
+    base, body = _diag_open_cut(kept, path), _diag_open_cut(kept, path, inset=ELEV_BODY_DIAG_INSET)
+    # _diag_open_cut は壁の無い側を削るので、壁のある側を削るには反対の側の壁だけを渡す
+    inset = DIAG_OPEN_HALF - (EXPWY_WALL_U + EXPWY_WALL_W) * DIAG_EDGE - DIAG_OPEN_UNDERCUT * ROAD_DIAG_LIP
+    for name, other in (("wallL", "wallR"), ("wallR", "wallL")):
+        if any(w["pname"] == name for w in kept):
+            cut = _diag_open_cut([{"pname": other}], path, inset=inset)
+            base += cut
+            body += cut
+    return base, body
+
+
+def _paint_road_end_sides(obs):
+    """高架の道路の斜めでないセルの、南（画面の左下）の辺の床の切り口を、手前の側面と同じ暗さにする。
+    切り口は光が当たって明るく、斜めの薄い床との境で白い三角に見える（#1140）"""
+    mat = material("road_elev_end", tuple(0.36 * c for c in _M_BASE[1]))
+    for ob in obs:
+        if not ob.name.startswith(("base", "elev_body")):
+            continue
+        ob.data.materials.append(mat)
+        for f in ob.data.polygons:
+            if f.normal.y < -0.9:
+                f.material_index = len(ob.data.materials) - 1
 
 
 ELL_RUT_RADIUS = 3.5  # 生活道路の L 字のカーブの轍の、角の丸めの半径（#682）
@@ -969,9 +1002,11 @@ def _road_sheet(style="street"):
                     for ob in [ob for ob in obs if ob.name.startswith("pier")]:
                         obs.remove(ob)
                         bpy.data.objects.remove(ob, do_unlink=True)
+                diag_elev = prof.get("elevated") and side  # 斜めのセル（side がある）
+                base_cut, body_cut = _road_diag_cuts(kept, paths[0]) if diag_elev else (None, None)
                 # 基盤: 路面の下の板。残した壁の外側を削り、壁の無い側はタイルの端まで埋める（並べた車線の基盤とつながる）
                 base = build_base(kept, paths, kl, FLAT["bed"], slope, 1, prof.get("base_mat", _M_BASE), wu=EXPWY_WALL_U,
-                                  ww=EXPWY_WALL_W)
+                                  ww=EXPWY_WALL_W, extra_cut=base_cut)
                 # 路面の板（厚み 0.04）の下に入れる。上面が路面と同じ高さだと重なって基盤の灰色が出た（2026-11-14、ゲームで確認）
                 for v in base.data.vertices:
                     v.co.z -= ROAD_BASE_DROP
@@ -980,10 +1015,12 @@ def _road_sheet(style="street"):
                     # 躯体（高架）・桁（橋）: 基盤の下の板。基盤と同じ決め方で削り、壁のある側は壁の外の面から body_inset 内で止める
                     body = build_base(kept, paths, kl, FLAT["bed"], slope, 1, prof.get("body_mat", _M_ELEV_BODY),
                                       wu=EXPWY_WALL_U - prof.get("body_inset", ELEV_BODY_INSET), ww=EXPWY_WALL_W, z0=-BASE_H,
-                                      depth=prof.get("body_d", ELEV_BODY_D), name="elev_body")
+                                      depth=prof.get("body_d", ELEV_BODY_D), name="elev_body", extra_cut=body_cut)
                     for v in body.data.vertices:
                         v.co.z -= ROAD_BASE_DROP
                     obs.append(body)
+                if prof.get("elevated") and not side and "s" in exits_of(name):
+                    _paint_road_end_sides(obs)
                 if name in grounds:
                     obs.append(build_start_body(paths[0], grounds[name], FLAT["bed"], _M_BASE, u=EXPWY_WALL_U + EXPWY_WALL_W))
                     slope = grounds[name]  # 持ち分を、坂の地面まで下へ広げる
