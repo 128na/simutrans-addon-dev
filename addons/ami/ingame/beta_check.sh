@@ -10,7 +10,7 @@
 # 読んだ AMI の pak と、AMI の物の名前を含む警告・エラーの行（同じ物を二重に読むと「object way::<名前> is overlaid!」が出る）。
 # 全部敷けて警告が無ければ 0、どちらかが外れたら 1 で終わる。敷く物の一覧を作れないか 0 件なら、ゲームを起動せずに 1 で終わる（#788）
 # squirrel をゲームに渡せなかったとき（mcp_run.py が失敗、返事が読めない）も 1 で終わる（#1063）
-# DAT_DIR（既定 src）は敷く物の一覧を作る dat の場所。SAVE_AS=<保存先> と COUNT_OUT=<出力> を渡すと、全部通った後に物を数えて地図を保存する（save_compare.sh。#1107）
+# BETA_NUT（既定 ingame/beta_check.nut）は敷く台本、DAT_DIR（既定 src）は敷く物の一覧を作る dat の場所。SAVE_AS=<保存先> と COUNT_OUT=<出力> を渡すと、全部通った後に物を数えて地図を保存する（save_compare.sh。#1107）
 PORT=${PORT:?PORT に MCP のポートを指定する}
 # 既定の PAKS は build.py の KINDS の全部（旧描画位置の ami_rail_old.pak を除く）。ラインナップが増えても build.py に追従する（#177）
 PAKS=${PAKS:-$(python -X utf8 -c "
@@ -19,7 +19,7 @@ sys.path.insert(0, 'pack')
 import build
 print(' '.join('dist/' + k for k in build.KINDS if k != build.OLD_PAK))
 ")}
-NUT=ingame/beta_check.nut
+NUT=${BETA_NUT:-ingame/beta_check.nut}
 DAT_DIR=${DAT_DIR:-src}
 SAVE=${SAVE:-flat_512_left_v64}  # 敷く場所が前の地図向けのまま（#696）
 source "$(dirname "$0")/nut_lib.sh"
@@ -27,6 +27,7 @@ source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M
 source "$(dirname "$0")/count_lib.sh"
 WORK="work/beta_game/$PORT"
 [ -n "$PAKS" ] || { echo "[beta] PAKS が空（既定の組み立てに失敗した）"; exit 1; }
+[ -f "$NUT" ] || { echo "[beta] 敷く台本が無い: $NUT"; exit 1; }
 for p in $PAKS; do [ -f "$p" ] || { echo "[beta] $p が無い"; exit 1; }; done
 
 # 一覧はゲームを起動する前に作る（python が落ちたときや敷く物が無いときに、空のまま ok にしない。#788）
