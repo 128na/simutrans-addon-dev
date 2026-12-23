@@ -505,11 +505,11 @@ def _dist(where, limit):
 
 
 class Face:
-    """1 升の面: 色の関数の答え mat、中心線からの距離 c（升。線の無い升は None）、滑走路か runway、滑走路の向き axis、
-    端の升の開いた辺からの距離 end、路肩の舗装までの距離 paved（縁線と雪の縁）、油の染み stain（0 無し・1 にじみ・2 芯）"""
+    """1 升の面: 色の関数の答え mat、滑走路の帯の並び runs（[(中心線からの距離〔升〕, 帯の縁のゆれ)]。十字は 2 本）、誘導路の線からの距離
+    wheel（車輪の帯。無い升は None）、端の升の開いた辺からの距離 end、路肩の舗装までの距離 paved（縁線と雪の縁）、油の染み stain（0 無し・1 にじみ・2 芯）"""
 
-    def __init__(self, mat, c=None, runway=False, axis="ew", end=None, paved=None, stain=None):
-        self.mat, self.c, self.runway, self.axis, self.end = mat, c, runway, axis, end
+    def __init__(self, mat, runs=(), wheel=None, end=None, paved=None, stain=None):
+        self.mat, self.runs, self.wheel, self.end = mat, runs, wheel, end
         self.paved, self.stain = paved, stain
 
 
@@ -518,30 +518,75 @@ def colour_face(colour_fn):
     return Face(np.array([[colour_fn(0, u, v) or "" for u in _C] for v in _C]))
 
 
-def _centre_distance(kind, side, r):
-    """way の升の (中心線からの距離, 滑走路の向き, 端の升の開いた辺からの距離)。無い物は None"""
-    a_ = arms(r)
-    if not a_:
-        return None, "ew", None
-    end = dist_from(OPP[a_[0]], U, V) if len(a_) == 1 else None
-    if kind == "runway" and not is_corner(r):
-        ns = (r & (N | S)) == (N | S) or (len(a_) == 1 and bool(r & (N | S)))
-        return np.abs((U if ns else V) - 0.5), "ns" if ns else "ew", end
+def _rubber_wave(axis):
+    """滑走路のタイヤの跡の縁のゆれ（axis は滑走路の向き）"""
+    return _noise(31, 0.9, 0.035, axis)
+
+
+def _corner_at(r):
+    """曲がりの内側の角 (u, v)"""
+    return (1.0 if r & E else 0.0), (0.0 if r & N else 1.0)
+
+
+def _straight_run(ns):
+    return np.abs((U if ns else V) - 0.5), _rubber_wave("ns" if ns else "ew")
+
+
+def _bend_run(r):
+    """滑走路の曲がりの帯: 内側の角を中心にした弧。ゆれは、東西の辺では東西の、南北の辺では南北の直線の升の物に合わせ、間を混ぜる。
+    弧が升の外へ出る半径 1 より外には帯を置かない"""
+    cu, cv = _corner_at(r)
+    du, dv = np.abs(U - cu), np.abs(V - cv)
+    rho, t = np.hypot(du, dv), np.arctan2(du, dv) / (math.pi / 2)   # t は、東西の辺（du = 0）で 0、南北の辺（dv = 0）で 1
+
+    def at(x):
+        return np.clip((x * FACE_N).astype(int), 0, FACE_N - 1)
+
+    ew = _rubber_wave("ew")[at(np.abs(cv - rho)), at(np.abs(cu - t))]
+    ns = _rubber_wave("ns")[at(np.abs(cv - (1 - t))), at(np.abs(cu - rho))]
+    return np.where(rho < 1, np.abs(rho - 0.5), np.inf), ((1 - t) * ew + t * ns) / np.hypot(1 - t, t)
+
+
+def _runway_runs(r):
+    """滑走路の中央の升の帯の並び。十字は 2 本を重ねる（どちらも隣の升へ続くように。交わるのが滑走路か誘導路かは、つながり方からは分からない）"""
+    if is_corner(r):
+        return [_bend_run(r)]
+    ns, ew = (r & (N | S)) == (N | S), (r & (E | W)) == (E | W)
+    if ns or ew:
+        return [_straight_run(x) for x, on in ((True, ns), (False, ew)) if on]
+    return [_straight_run(bool(r & (N | S)))] if r else []
+
+
+def _taxi_distance(r):
+    """誘導路の升の、黄色の線からの距離"""
+    if is_corner(r):
+        cu, cv = _corner_at(r)
+        return np.abs(np.hypot(U - cu, V - cv) - 0.5)
+    c = np.hypot(U - 0.5, V - 0.5)
+    for b in arms(r):
+        c = np.where(dist_from(b, U, V) <= 0.5, np.minimum(c, np.abs((U if b in (N, S) else V) - 0.5)), c)
+    return c
+
+
+def _exit_distance(r):
+    """滑走路の T 字の升の、脇へ出る誘導路の線からの距離。滑走路のタイヤの跡の中まで（その先は無限大）。T 字でない升は None"""
+    if len(arms(r)) != 3:
+        return None
+    b = next(b for b in arms(r) if not r & OPP[b])
+    return np.where(dist_from(b, U, V) < 0.5 - sum(RUBBER) / 2, np.abs((U if b in (N, S) else V) - 0.5), np.inf)
+
+
+def _bands(kind, side, r):
+    """way の升の (滑走路の帯の並び runs, 誘導路の線からの距離 wheel)"""
+    if not r:
+        return [], None
+    if kind == "runway":
+        return _runway_runs(r), _exit_distance(r)
     if kind == "rw_shoulder":
         ns = side[0] == "ns"
-        if is_corner(r):
-            inner = next(OPP[b] for b in a_ if (OPP[b] in (E, W)) == ns)
-        else:
-            inner = _inner_side(side[1], ns)
-        return 0.5 + dist_from(inner, U, V), side[0], end
-    if kind in ("taxiway", "apron_line"):
-        if is_corner(r):
-            return np.abs(np.hypot(U - (1.0 if r & E else 0.0), V - (0.0 if r & N else 1.0)) - 0.5), "ew", None
-        c = np.hypot(U - 0.5, V - 0.5)
-        for b in a_:
-            c = np.where(dist_from(b, U, V) <= 0.5, np.minimum(c, np.abs((U if b in (N, S) else V) - 0.5)), c)
-        return c, "ew", None
-    return None, "ew", None
+        inner = next(OPP[b] for b in arms(r) if (OPP[b] in (E, W)) == ns) if is_corner(r) else _inner_side(side[1], ns)
+        return [(0.5 + dist_from(inner, U, V), _rubber_wave(side[0]))], None
+    return [], _taxi_distance(r) if kind in ("taxiway", "apron_line") else None
 
 
 def _outer_bank(side, r):
@@ -559,7 +604,8 @@ def _outer_bank(side, r):
 def _way_face(kind, side, r):
     fn = KINDS[kind](side)
     mat = np.array([[fn(r, u, v) or "" for u in _C] for v in _C])
-    c, axis, end = _centre_distance(kind, side, r)
+    runs, wheel = _bands(kind, side, r)
+    end = dist_from(OPP[arms(r)[0]], U, V) if len(arms(r)) == 1 else None
     paved = _dist(np.isin(mat, (ASPHALT, WHITE, YELLOW)), 0.45)
     if kind in ("shoulder", "outer", "rw_shoulder"):
         for j, i in zip(*np.nonzero(mat == SHOULDER)):
@@ -571,7 +617,7 @@ def _way_face(kind, side, r):
         stain = np.zeros(mat.shape, int)
         for j, i in zip(*np.nonzero(mat == CONCRETE)):
             stain[j, i] = {None: 0, OIL_HALO: 1, OIL: 2}[_stain_at(r, _C[i], _C[j])]
-    return Face(mat, c, kind in ("runway", "rw_shoulder"), axis, end, paved, stain)
+    return Face(mat, runs, wheel, end, paved, stain)
 
 
 class Paint:
@@ -603,23 +649,24 @@ def _joint_distance():
     return np.minimum(*(np.abs(t * JOINTS - np.round(t * JOINTS)) / JOINTS for t in (U, V)))
 
 
-def _rubber(f):
+def _rubber(c, wave, end):
     """滑走路のタイヤの跡（0〜1）。中心線の両脇の帯。端の升では、末端の線の奥で消える"""
     lo, hi = RUBBER
-    x = _step(lo - 0.05, lo + 0.03, f.c) * (1 - _step(hi - 0.04, hi + 0.06, f.c)) + 0.10 * _noise(31, 0.9, 0.035, f.axis)
-    return x if f.end is None else x - 1.3 * (1 - _step(0.62, 1.0, f.end))
+    x = _step(lo - 0.05, lo + 0.03, c) * (1 - _step(hi - 0.04, hi + 0.06, c)) + 0.10 * wave
+    return x if end is None else x - 1.3 * (1 - _step(0.62, 1.0, end))
 
 
 def _pavement(p, f):
     """舗装・路肩・線（夏も雪も同じ）"""
-    m, c = f.mat, f.c
-    x = np.zeros(m.shape)   # 1 は、帯・跡・継ぎ目の暗い段
-    if c is not None and f.runway:
-        x = np.where(_rubber(f) > 0.5, 1.0, x)
+    m = f.mat
+    dark = np.zeros(m.shape, bool)   # 帯・跡・継ぎ目の暗い段
+    for c, wave in f.runs:
+        dark |= _rubber(c, wave, f.end) > 0.5
         for at in LANES:
-            x = np.where(np.abs(c - at) < 0.009, 1.0, x)
-    elif c is not None:
-        x = np.where(np.abs(c - WHEEL_AT) < WHEEL_W + 0.012 * _noise(5, 0.30, 0.30), 1.0, x)
+            dark |= np.abs(c - at) < 0.009
+    if f.wheel is not None:
+        dark |= np.abs(f.wheel - WHEEL_AT) < WHEEL_W + 0.012 * _noise(5, 0.30, 0.30)
+    x = dark.astype(float)
     p.put(m == ASPHALT, PAVE["asphalt"], x)
     p.put(np.isin(m, (CONCRETE, JOINT)), PAVE["concrete"], np.where(_joint_distance() < JOINT_W, 0.0, 1.0))
     p.put(m == SHOULDER, PAVE["shoulder"])
@@ -1014,7 +1061,7 @@ def _building_face(o, f, x, y):
     """端の建物の升（x, y）の面。f は _frames の (gx, gy) → (a, c)"""
     mat = np.array([[o["colour"](*f(x + u, y + v)) or "" for u in _C] for v in _C])
     c = np.abs(f(x + U, y + V)[1])
-    return Face(mat, c=c, runway=True, end=np.zeros(mat.shape), paved=c - HALF_RW)   # end=0: 滑走路の末端と同じく、タイヤの跡は無い
+    return Face(mat, [(c, _rubber_wave("ew"))], end=np.zeros(mat.shape), paved=c - HALF_RW)   # end=0: 滑走路の末端と同じく、タイヤの跡は無い
 
 
 def _red_lamps(o, rot, x, y):

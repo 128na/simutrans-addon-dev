@@ -96,9 +96,14 @@ class OilStainTest(unittest.TestCase):
         self.assertEqual({A._mask_of(name) for name in A._CELLS.values()}, set(range(16)))
 
     def test_stain_does_not_paint_over_joints_or_lines(self):
+        # 升のどこでも油の芯になるようにしても、目地と誘導線は塗らない
+        self.addCleanup(A._way_face.cache_clear)
         for kind in ("apron", "apron_line"):
-            f = A._way_face(kind, None, N | E)
-            self.assertFalse((f.stain[f.mat != "concrete"] > 0).any())
+            with self.subTest(kind=kind), mock.patch.object(A, "_stain_at", lambda r, u, v: A.OIL):
+                A._way_face.cache_clear()
+                f = A._way_face(kind, None, N | E)
+                self.assertEqual(set(f.mat.flat), {"concrete", "joint"} | ({"yellow"} if kind == "apron_line" else set()))
+                self.assertTrue(((f.stain == 2) == (f.mat == "concrete")).all())
 
 
 class TileEdgeDistTest(unittest.TestCase):
@@ -184,6 +189,27 @@ class FaceTest(unittest.TestCase):
         for kind, side in (("apron", None), ("runway", None), ("shoulder", "back")):
             self.assertEqual(names(kind, side, E | W), [])
 
+    def test_runway_bands_continue_across_tiles(self):
+        # 滑走路の暗い帯（タイヤの跡・舗装の継ぎ目）は、曲がり・十字・T 字の升の、滑走路が続く辺で直線の升とつながる（#1216）
+        def dark(r, side, kind="runway"):
+            face = (paint(kind, None, r, False) == A.PAVE["asphalt"][1]).all(-1)
+            return {N: face[0], S: face[-1], W: face[:, 0], E: face[:, -1]}[side]
+
+        def assert_joined(r, side, kind="runway"):
+            axis = N | S if side in (N, S) else E | W
+            here, there = dark(r, side), dark(axis, A.OPP[side], kind)
+            self.assertGreater(here.sum(), 0.1 * A.FACE_N, (r, side))
+            # 線と破線の白・黄は升の端に無い。食い違いは帯の縁の 1 目ほどまで
+            self.assertLess((here != there).sum(), 0.03 * A.FACE_N, (r, side))
+
+        for r in (N | E, E | S, S | W, W | N, 15):
+            for side in A.arms(r):
+                assert_joined(r, side)
+        for branch in (N, E, S, W):   # T 字: 通る向きは滑走路、枝は誘導路の車輪の帯
+            r = 15 - A.OPP[branch]
+            for side in A.arms(r):
+                assert_joined(r, side, "taxiway" if side == branch else "runway")
+
     def test_overrun_covers_the_row_the_way_leaves_open(self):
         # 過走帯の升は、手前の way が空ける行まで塗る（空けると境に地面の点線が出た。#1216）。舗装の無い升は広げない
         cy = A.GROUND_CY + A.BUILDING_DROP
@@ -203,6 +229,53 @@ class FaceTest(unittest.TestCase):
         for i in range(20):
             for k in range(60, 80):
                 self.assertNotEqual(A.overrun_colour(0.15 + 0.05 * i / 20, k / 100), "yellow")
+
+
+class SheetPathTest(unittest.TestCase):
+    """本番の描く経路（airport_sheet・airport_building_sheet）が、灯りのマスクと、縁の 1 行の広げを絵に入れる。描画と読み書きだけを差し替える"""
+
+    def draw(self, cy, only, fn, *args, solids=False, **patch):
+        """fn を流して {ファイル名: 絵}。描画は、タイルの中心が cy 行目の地面の菱形だけが不透明な絵。面の色は見ないので塗らない（遅い）"""
+        files = {}
+        blank = np.zeros((A.CELL, A.CELL, 4), np.uint8)
+        blank[np.roll(A._ground_mask(None, None, A.GROUND_CY), cy - A.GROUND_CY, 0) > 0] = (100, 100, 100, 255)
+
+        def render(name):
+            files[name + ".png"] = blank.copy()
+            return name + ".png"
+
+        A.bpy.context.scene.objects = [mock.MagicMock(type="MESH")] if solids else []
+        patch.update({n: mock.DEFAULT for n in ("clear_models", "set_anchor", "named_materials", "make_sheet", "_own", "_build_light_objects")})
+        with mock.patch.multiple(A, ONLY=only, render_cell=render, load_rgba8=files.__getitem__, save_rgba=files.__setitem__,
+                                 _build=lambda fn, r: [mock.MagicMock()], _s=mock.MagicMock(WORK="w", SRC="s"),
+                                 _face_rgb=lambda *a: np.zeros((A.CELL, A.CELL, 3)), **patch), \
+                mock.patch.object(A.os.path, "exists", files.__contains__):
+            fn(*args)
+        return files
+
+    def lamp_codes(self, image):
+        return set(np.unique(image[..., 0][image[..., 3] > 0]))
+
+    def code(self, name):
+        return A._code(A.SPECIAL_NAMES.index(name))
+
+    def test_way_sheet_has_lamps(self):
+        for kind, side, name in (("taxiway", None, "window_lit2"), ("rw_shoulder", ("ew", "back"), "light_white")):
+            files = self.draw(A.ROAD_CY, ("ew",), A.airport_sheet, "x", kind, side)
+            for cell in ("x_ew", "x_snow_ew"):
+                self.assertEqual(self.lamp_codes(files[cell + "_mask.png"]), {self.code(name)}, cell)
+
+    def test_overrun_sheet_has_red_lamps_and_the_wide_edge(self):
+        own = np.roll(A._ground_mask(None, None, A.ROAD_CY), A.BUILDING_DROP, 0) > 0
+        o = A.AIRPORT_BUILDINGS["overrun"]
+        face = A._building_face(o, A._frames(o["width"], o["length"])[0][2], 1, 3)   # 見る升の面だけを使い回す（1 面が遅い）
+        for solids in (False, True):   # 板だけの升と、進入灯の立体がある升は、別の枝を通る
+            with self.subTest(solids=solids):
+                files = self.draw(A.GROUND_CY + A.BUILDING_DROP, ("r0",), A.airport_building_sheet, "x.png", "overrun",
+                                  solids=solids, _building_face=lambda *a: face)
+                for cell in ("x_r0_1_3", "x_snow_r0_1_3"):   # 滑走路に接する真ん中の升
+                    self.assertEqual(self.lamp_codes(files[cell + "_mask.png"]), {self.code("light_red")}, cell)
+                    self.assertTrue((files[cell + ".png"][..., 3][own] == 255).all(), cell)
 
 
 if __name__ == "__main__":
