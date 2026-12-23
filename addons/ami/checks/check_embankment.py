@@ -24,6 +24,11 @@
   雪の方で SNOW_MIN_DIFF 以上大きいかを見る（雪の行が夏の絵に戻ったのを見つける。#1111）。夏も雪も何も塗っていないセルは比べず、
   片方だけ塗ってあれば失敗にする。描く面が無い向きは、256 では細い面が残ることがあるので比べない（#941）
 
+盛土の建物（ami_embankment_building*。type=cur の 1x1・1x2。#372・#1139）は、14 物の dat がそろい、layout・マス・季節のキーが指すセルの絵が、
+種類・向き・左右・坂の上下から決まる形（docs/objects/roadside.md の「盛土の建物の版の作り」から書き直した平面）と合うかを、way と同じ許しで見る。
+見分けられないもの: 輪郭が同じで面の色でしか違わない形どうし（直線と内の角の一部の向き、2 段の坂の下のマスと 1 段の坂など、違う種類の間）。
+同じ物の中の向き・上下の取り違えと、左右の版の同じ向きの絵の取り違えは落ちる。
+
 256（SHEET_PAK_SIZE=256。src256/ を見る）は、座標・段・許しを全部 SCALE 倍にする（#261）。
 
 見分けられないもの（輪郭が同じで、面の色でしか違わない。#148 のレビュー）:
@@ -39,7 +44,8 @@ import os
 import sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
-from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, fmt, read_dats, read_rows, size_error  # noqa: E402
+import catalog  # noqa: E402
+from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
 
 # 画素で書いた値は、pak128 の値に SCALE（pak の大きさの倍率。256 は 2）を掛ける（#261）。形の座標は pak128 の 128px で書き、expected が SCALE 倍に写す
 TOL = 2 * SCALE          # 輪郭の許し（px）
@@ -419,10 +425,147 @@ def check_closed(closed, normal, side, suffix=CLOSED_SUFFIX):
     return errors
 
 
+# ---------------------------------------------------------------- 盛土の建物（#372・#1139。type=cur の 1x1・1x2）
+# 形は docs/objects/roadside.md の「盛土の建物の版の作り」から、way と同じく作り直したもの（sheetlib の embankment_building.py を読まない）
+BUILDING_PREFIX = "ami_embankment_building"
+# layout 0〜3 の法面が向く（坂が下る）向き。地図の向き（x は東、y は南）。南・東・北・西
+BUILDING_DOWN = ((0, 1), (1, 0), (0, -1), (-1, 0))
+BUILDING_HIGH_CORNER = ("nw", "sw", "se", "ne")   # 外の角（corner）の layout ごとの高い角
+RAMPS = ("ramp_fill", "ramp_edge", "ramp_cut")    # 1x2 の種類
+TOE = 0.09   # 坂の先（下の端）で道路の縁に残す高さ（段。画面で約 1.5px。roadside.md の「下の端の線」）
+BUILDING_TOPS = {"ramp1_fill": 1, "ramp1_cut": 1, "low": 1}   # ほかは 2 段
+def building_height(kind, layout, tile):
+    """盛土の建物の 1 マスの高さ（段）の関数。x は東、y は北で -0.5〜0.5。tile は坂の上のマス 0・下のマス 1"""
+    base, _, side = kind.rpartition("_")
+    if side not in ("left", "right"):
+        base, side = kind, "right"
+    top = BUILDING_TOPS.get(base, 2)
+    if base == "corner":
+        a, b = (F[c] for c in BUILDING_HIGH_CORNER[layout])
+        return top, lambda x, y: top * max(0.0, a(x, y) + b(x, y) - 1.0)
+    dx, dn = BUILDING_DOWN[layout]
+    dy = -dn                                    # 北を正にする
+    sign = 1 if side == "right" else -1
+    ox, oy = dy * sign, -dx * sign              # 外の向き（下る人から見て右の版は右）
+    # u は下る向き（上の辺が 0、1 マスで 1）、v は外の向き（道路の縁が 0、外の縁が 1）
+    road2, road1 = (lambda u: 2 - (2 - TOE) / 2 * u), (lambda u: 1 - (1 - TOE) * u)   # 坂の脇の、道路の縁の高さ
+    planes = {
+        "straight": lambda u, v: 2 - 2 * u,
+        "low": lambda u, v: 1 - 2 * u,
+        "inner": lambda u, v: 2 - 2 * u + 2 * v,
+        "ramp_fill": lambda u, v: road2(u) - 2 * v,
+        "ramp_edge": lambda u, v: max(road2(u) - 2 * v, 2 - 2 * u),
+        "ramp_cut": lambda u, v: 2 - u + 2 * v,
+        "ramp1_fill": lambda u, v: road1(u) - 2 * v,
+        "ramp1_cut": lambda u, v: max(road1(u) - 2 * v, -1 + 2 * v, 1 - 2 * u),
+    }[base]
+
+    def h(x, y):
+        return max(0.0, min(top, planes(x * dx + y * dy + 0.5 + tile, x * ox + y * oy + 0.5)))
+    return top, h
+
+
+def expected_building(h):
+    """期待する塗る画素の集まり（128px の座標）。建物は隣とつながらないので、側面はどの辺にも作る。高さ 0 の所と底は描かない"""
+    pts = set()
+    n = STEPS
+    for i in range(n + 1):
+        for j in range(n + 1):
+            x, y = -0.5 + i / n, -0.5 + j / n
+            z = h(x, y)
+            if not z > 0.06:
+                continue
+            sx = int(SCALE * (64 + 64 * (x + y)))
+            base = SCALE * (96 - 32 * (y - x))
+            top = base - LEVEL * z
+            pts.add((sx, int(top)))
+            if i in (0, n) or j in (0, n):
+                pts.update((sx, v) for v in range(int(top), int(base) + 1))
+    return pts
+
+
+def building_cells(kind):
+    """期待するキー: (layout, y, x) → 坂の上のマス 0・下のマス 1（y は南、x は東）"""
+    out = {}
+    for layout, (dx, dy) in enumerate(BUILDING_DOWN):
+        if kind.rpartition("_")[0] in RAMPS:
+            for tile in (0, 1):   # 上のマスは、下る向きの手前（小さい座標の側か、戻る向きなら大きい座標の側）
+                out[(layout, tile if dy > 0 else 1 - tile if dy < 0 else 0, tile if dx > 0 else 1 - tile if dx < 0 else 0)] = tile
+        else:
+            out[(layout, 0, 0)] = 0
+    return out
+
+
+def check_buildings(objs, src, sheets, cache, errors):
+    """盛土の建物の dat（名前 → obj）の、向き・左右・上下のマスごとの絵を見る。見た枚数を返す"""
+    checked = 0
+    for name, kind in catalog.EMBANKMENT_BUILDINGS.items():
+        o = objs.get(name)
+        if o is None:
+            errors.append(f"{name} の dat が無い")
+            continue
+        path = os.path.join(src, name + ".png")
+        if not os.path.exists(path):
+            errors.append(f"{name}: シート {name}.png が無い")
+            continue
+        w, h, _ = read_rows(path, 1)
+        bad = size_error(path, w, h)
+        if bad:
+            errors.append(f"{name}: {bad}")
+            continue
+        rows = read_rows(path, h)[2]
+        cells = building_cells(kind)
+        size = "1,2" if len(cells) > 4 else "1,1"
+        if o["keys"].get("type") != "cur" or o["keys"].get("dims") != f"{size},4":
+            errors.append(f"{name}: type={o['keys'].get('type')}・dims={o['keys'].get('dims')}（cur・{size},4 のはず）")
+        want = {f"backimage[{la}][{y}][{x}][0][0][{s}]" for la, y, x in cells for s in (0, 1)}
+        have = {k for k in o["keys"] if k.startswith(("backimage[", "frontimage["))}
+        if want != have:
+            errors.append(f"{name}: 絵のキーが違う（足りない {sorted(want - have)}・余り {sorted(have - want)}）")
+            continue
+        used = set()
+        for (layout, y, x), tile in sorted(cells.items()):
+            got = []
+            for season in (0, 1):
+                key = f"backimage[{layout}][{y}][{x}][0][0][{season}]"
+                value = o["keys"][key]
+                cell = cell_of(value)
+                if cell is None or cell[0] != name or cell[1] != season or (cell[2] + 1) * CELL * 3 > len(rows[0]) or len(rows) < 2 * CELL:
+                    errors.append(f"{name}: {key} が {value}（シート {name} の行 {season} のセルのはず）")
+                    break
+                if offset_of(value) != CELL_OFFSET:
+                    errors.append(f"{name}: {key} のオフセットが {offset_of(value)}（{CELL_OFFSET} のはず）")
+                    break
+                if season == 0:
+                    used.add(cell[2])
+                pix, mean = painted(rows, cell[1], cell[2], *CELL_OFFSET)
+                got.append((pix, mean, cell))
+                if not color_ok(mean, season):
+                    what = "コンクリート（灰色）" if season == 0 else "雪"
+                    errors.append(f"{name}: {key} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
+                ck = (kind, layout, tile)
+                if ck not in cache:
+                    exp = expected_building(building_height(kind, layout, tile)[1])
+                    cache[ck] = (near(exp, TOL), inner(exp, TOL))
+                loose, core = cache[ck]
+                outside, missing = len(pix - loose), len(core - pix)
+                if outside > MAX_BAD or missing > MAX_BAD:
+                    errors.append(f"{name}: {key} のセル {fmt(cell)} が、layout {layout} の形と合わない"
+                                  f"（期待の外に塗った画素 {outside}、期待の内側で塗られていない画素 {missing}）")
+                checked += 1
+            if len(got) == 2:
+                diff = got[1][1][0] - got[0][1][0]
+                if diff < SNOW_MIN_DIFF:
+                    errors.append(f"{name}: layout {layout} の雪の絵の赤の平均が夏の絵より {diff:.1f} しか大きくない（{SNOW_MIN_DIFF} 以上のはず）")
+        if len(used) != len(cells):
+            errors.append(f"{name}: 向き・マスの違う絵が同じセルを指している（{len(used)} セル／{len(cells)} のはず）")
+    return checked
+
+
 def main(src):
     errors, sheets, cache = [], {}, {}
     checked = 0
-    # way だけを見る（盛土の建物の版 ami_embankment_building* は type=cur の building で、別の作り。#372）
+    # ここは way。盛土の建物の版（ami_embankment_building*。#372）は下の check_buildings
     objs = {o["name"]: o for o in read_dats(src) if o["name"].startswith("ami_embankment_") and o["obj"] == "way"}
     for name in objs:
         if name.endswith(VARIANT_SUFFIXES):   # 閉じた斜め用の版（#800）・四角錐の版（#853）は、下で通常の物と比べる
@@ -441,11 +584,13 @@ def main(src):
             errors.append(f"ami_embankment_{side} の dat が無い")
             continue
         checked += check_obj(o, side, src, sheets, cache, errors)
+    buildings = {o["name"]: o for o in read_dats(src) if o["name"].startswith(BUILDING_PREFIX) and o["obj"] == "building"}
+    built = check_buildings(buildings, src, sheets, cache, errors)
     for e in errors:
         print(e)
     if errors:
         sys.exit(f"[check_embankment] {len(errors)} 件")
-    print(f"[check_embankment] 盛土の絵 {checked} 枚の形・色と割り当てが合う")
+    print(f"[check_embankment] 盛土の絵 {checked} 枚と盛土の建物の絵 {built} 枚の形・色と割り当てが合う")
 
 
 if __name__ == "__main__":
