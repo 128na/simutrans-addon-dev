@@ -202,25 +202,28 @@
 ### 床の下の切り取り（`clip_below`）
 
 高架・橋の床があるマスでは、本体は地面のマスに載る物（木・建物・way など。地面の絵は除く）を、床の高さで横に切って描く（床を突き抜けて見えないようにする）。
-ここは本体のソース（OTRP-KUTAv6）の読みと、makeobj で作った pak のバイトの比べで確かめた（2026-12-24）。ゲームの画面では見ていない。
+ここは本体のソース（OTRP-KUTAv6）の読み、makeobj で作った pak のバイトの比べ、ゲーム（OTRP v64、pak128。AMI の way・橋の全部を `0` にした pak と今の pak を同じ保存データで撮り比べた）で確かめた（2026-12-24、#1207）。
 
 | こと | 決まり | 確かめた場所 |
 |---|---|---|
 | dat のキー | way と bridge の `clip_below`（建物の側のキーではない）。`0` = 切らない、`1` = 切る。書かないと `1` | 本家 125.0 の makeobj 60.12 で、AMI の高架 way と橋の dat に `0`・`1`・無しを入れて pak を作り、バイトを比べた。違いは `0` の 1 バイトだけで、無しは `1` と同じ |
 | 対応する makeobj | 本家 125.0 の makeobj 60.12（AMI の CI の版。`addons/ami/ci.env`）は書く。OTRP-KUTAv6 の makeobj のソースはこのキーを pak に書かない（古い版の node を書くので、読む側は送電線を「切らない」、ほかを「切る」にする） | `descriptor/writer/way_writer.cc`（version 6）・`bridge_writer.cc`（version 9）、`descriptor/reader/way_reader.cc`（8 から読む）・`bridge_reader.cc`（11 から読む）。OTRP の makeobj で作った pak は試していない |
 | 見る値 | 上の床の**先頭の物**の値。way は並びの先頭に入るので、way がある床では way の値になる。橋の上には way が載るので、道路・線路の橋では橋の dat でなく橋の上の way の値が効く（送電線の橋は way が無いので橋の値）。2 本ある床では、路面軌道でない方、次に waytype の番号が小さい方が先頭 | `simplan.cc` の `display_obj`、`dataobj/objlist.cc` の `add`（`PRI_WAY` = 0、`PRI_BRIDGE` = 2）、`boden/wege/weg.cc`・`obj/bruecke.cc` の `is_clipping_below_needed` |
-| 高架に駅の建物などが載る床 | way が先頭のままなので、way の値が効く | 同上 |
+| 高架に駅の建物などが載る床 | way が先頭のままなので、way の値が効く | 同上。AMI の高架の線路にホーム（`ami_rail_platform`）を載せて、`0` と `1` で画面が変わることを見た（#1207） |
 | 床が重なる所 | 下から順に見て、`0` の床は飛ばし、次の床で切る。物の無い床では切る | `simplan.cc` の `display_obj` |
-| 切る高さ | 床の高さ（坂の床は北西の角の高さ）で決まる。pak128 で床が 2 段上なら、地面のマスのセルの y64（地面の菱形の上の頂点）より上を切る | 同上の式 `yh`。pak128 は 1 段が 16px（`TILE_HEIGHT_STEP` = 8） |
-| 表示の設定 | プレーヤーの「no cut」「all cut」「pak dependence」。既定は pak dependence で、dat の値が効くのはこのときだけ | `dataobj/environment.cc`・`gui/display_settings.cc` |
-| 「no cut」の範囲 | 切らなくなるのは、地面のマスの先頭の物が way か、送電線があるマスだけ。建物や木が先頭のマスは、「no cut」でも床の `clip_below` に関わらず切る | `simplan.cc` の `display_obj`（`0` の床を飛ばすのは pak dependence のときだけ） |
+| 切る高さ | 床の高さ（坂の床は北西の角の高さ）で決まる。pak128 で床が 2 段上なら、地面のマスのセルの y64（地面の菱形の上の頂点）より上を切る | 同上の式 `yh`。pak128 は 1 段が 16px（`TILE_HEIGHT_STEP` = 8）。切れる行はゲームの画素では測っていない |
+| 表示の設定 | プレーヤーの「no cut」「all cut」「pak dependence」。既定は pak dependence で、dat の値が効くのはこのときだけ。画面の設定の「透明度設定」の「Clip below elevated ways」 | `dataobj/environment.cc`・`gui/display_settings.cc`。`addon_check` の v64 の画面で pak dependence を見た（#1207） |
+| 「no cut」の範囲 | 切らなくなるのは、地面のマスの先頭の物が way か、送電線があるマスだけ。建物や木が先頭のマスは、「no cut」でも床の `clip_below` に関わらず切る | `simplan.cc` の `display_obj`（`0` の床を飛ばすのは pak dependence のときだけ）。ゲームでは「no cut」の建物と木は pak dependence の `1` と画素の差が 0、架線つきの地上の線路のマスは切られなくなった（#1207） |
+| 橋の dat の値 | 橋の dat だけを `0` にしても、上に way のある橋では画面が変わらない（画素の差が 0）。効くのは橋の上に載る way の値で、線路の橋に pakset の way（`Rail_160_Tracks`）が載ると、AMI の way を `0` にしても切られる | #1207（AMI の線路の橋に `ami_rail_ballast` を載せた形〔`build_bridge_at`〕で、橋の dat だけ `0` は今と、way の dat だけ `0` は全部 `0` と、画素の差が 0。`build_bridge` で架けると pakset の way が載った） |
+
+`0` にすると、床の下で欠けていた屋根・ドーム・像の上の部分が出る。その代わり、下の物の高い部分は、**奥（先に描かれた）のマスの床の上に重ねて描かれる**。在来線・道路のような幅のある床では、木の枝・像の頭・屋根の角が床の上に乗って見える。桁の細い跨座式・懸垂式モノレールと常電導リニアでは、水平に切れていた屋根が直り、突き抜けは寄れば分かる程度の物が多い。高さの検査を通る建物（pak128 の天文台・教会・記念像など、2 段の床の下に建つ物）でも、上の部分が床より上に出る（#1207 の撮り比べ）。
 
 切らないと下の物が床を突き抜けて見えうる。床の下に建てられる建物の高さは、下の「建物」の表の「building の高さと高架」
 「building を建てられるタイルと高架の下」の 2 行のとおり。ほかに突き抜けに関わるのは次の 3 点（コードの読み）。
 
 - 段は切り捨てで数えるので、n 段上の床の下には、n 段分の高さを最大 15px 超える絵の建物も建つ（pak128。`get_drawn_height`）。
 - `frontimage` の高さは数えない（同上。`backimage` だけを見る）。
-- 木を植えるときの高さの検査は見当たらない（`obj/baum.cc`・`simtool.cc` を `clearance` で探した）。
+- 木を植えるときの高さの検査は見当たらない（`obj/baum.cc`・`simtool.cc` を `clearance` で探した）。ゲームでも高架の下に大きい木を植えられ、`0` では床の上に出た（#1207）。
 
 ### トンネル
 
