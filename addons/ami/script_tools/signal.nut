@@ -21,7 +21,7 @@ function ami_sig_rotation() {
 function ami_sig_screen(arm) { return ((arm | (arm << 4)) << ami_sig_rotation() >> 4) & 15; }
 // 出口の柱: 画面の北・東の出口は外の列が北西の側（_nw）、南・西は南東の側（_se）
 function ami_sig_mast(arm) { local b = ami_sig_screen(arm); return b == 4 || b == 8 ? ami_SIG_SE : ami_SIG_NW; }
-// 左折の合流の角の斜めの道路（曲がりのマスが 1 つか 3 つ続き、両端が「直線の道路に枝が 1 本」のマスへつながる）を、道路の表から外す。
+// 左折の合流の角の斜めの道路（曲がりのマスが 1 つか 3 つ続き、両端が直線の道路の横（直線に枝が 1 本、2 車線の両側の合流なら 2 本）へつながる）を、道路の表から外す。
 // junction.nut はこの形を十字でしか扱わないので（T 字は見つからない・別の形に読む）、交差点を探す前に外す。地図の道路は変えない。ami_place_auto には使わない
 function ami_sig_strip() {
   local bend = {};
@@ -46,8 +46,9 @@ function ami_sig_strip() {
           continue;
         }
         local w = ami_has(x, y) ? ami_roadat(x, y) : null;
-        local rest = w == null ? 0 : w.get_dirs() & ~(((b << 2) | (b >> 2)) & 15) & 15;
-        if (rest == 5 || rest == 10) ends++;
+        // つながる先は、こちらの向きに直角の直線が通っている（両側に合流が付くマスは 4 方向になる）
+        local side = b == 1 || b == 4 ? 10 : 5;
+        if (w != null && (w.get_dirs() & side) == side) ends++;
         else ok = false;
       }
     }
@@ -97,7 +98,8 @@ function ami_sig_why(p) {
   // 出口の柱は、直線か左折の合流（枝が 1 本の T 字）のマスに立てる。曲がり・十字では柱が欠ける
   if (arm != 0) {
     local d = w.get_dirs(), along = (arm == 1 || arm == 4) ? 5 : 10;
-    if ((d & along) != along || d == 15) return "置けない" + at + ": 出口のすぐのマスが直線（または合流）でない。交差点の外に直線の道路が 1 マス以上要る";
+    if (d == 15) return "置けない" + at + ": 出口のすぐのマスが十字（2 車線の道に左折の合流が両側から付くなど）で、柱を立てる所が無い";
+    if ((d & along) != along) return "置けない" + at + ": 出口のすぐのマスが直線（または合流）でない。交差点の外に直線の道路が 1 マス以上要る";
   }
   return null;
 }

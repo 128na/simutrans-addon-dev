@@ -62,7 +62,7 @@
 |---|---|---|
 | `tile_x(x, y, z)` | その高さにタイルが無いと、**地面のタイルが返る**（null でも無効でもない）。高架の道路を数えるときに使うと、下の地面の道路まで数える | 保存データの高架（`ami_scan` が数えた 34 マスのうち、高架の下の地面の道路が 7）。ゲームで確認（2026-12-21、AMI #1043）。本体の説明（`api_tiles.cc` の 142 行）も「無ければ地面のタイル」 |
 | `square_x(x, y).get_tile_at_height(z)` | その高さのタイルだけ。無ければ null（`is_valid()` を呼ぶ前に null を見る） | `simplan.h` の `get_boden_in_hoehe`（`api_tiles.cc` の 387 行）。同じ数え方で下の地面の道路が 0。ゲームで確認（2026-12-21） |
-| スクリプトツールの `work` が 1 回 10000 命令を超える | 呼び出しは中断され、続きは次の更新で動く。**中断した呼び出しが同期で返す文は、前の呼び出しの残りになる**（`script/script.cc` の `intern_call_function` は中断のとき返り値を取り除いて "suspended" を返し、`simtool-scripted.cc` の `tool_exec_script_t::work` は `static plainstring res` を返す）。終わったときの返り値は、`exec_script_base_work_callback`（`intern_resume_call` → `intern_call_callbacks`）で後から出る経路がある | コードの読み（2026-12-21）。画面のクリックでは再現していない。スクリプトの側から直す手は見つかっていない（先頭でわざと中断させても、同期で返る文が古いことは変わらない） |
+| スクリプトツールの `work` が 1 回 10000 命令を超える | 呼び出しは中断され、続きは次の更新で動く。**中断した呼び出しが同期で返す文は、前の呼び出しの残りになる**（`script/script.cc` の `intern_call_function` は中断のとき返り値を取り除いて "suspended" を返し、`simtool-scripted.cc` の `tool_exec_script_t::work` は `static plainstring res` を返す）。終わったときの返り値は、`exec_script_base_work_callback`（`intern_resume_call` → `intern_call_callbacks`）で後から出る経路がある | コードの読み（2026-12-21）。画面のクリックでは、前の呼び出しの文が残る形は再現していない。2026-12-23（#1171、OTRP v64、`ami_place_signal`。6 車線の十字で約 34,000 命令）の画面のクリックでは、分かれて動いても信号機が全部置け、断る理由の文の窓も出た（窓は数秒で閉じる）。スクリプトの側から直す手は見つかっていない（先頭でわざと中断させても、同期で返る文が古いことは変わらない） |
 
 ## 7. 車庫を建てる・車庫から出す
 

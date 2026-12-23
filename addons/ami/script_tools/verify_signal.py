@@ -34,7 +34,7 @@ return s;
 }
 '''
 MISS = ["", "N", "E", "S", "W"]
-# 6 車線の十字の命令の数の上限（2026-12-23 に測った値の約 1.5 倍）。本体は 1 回の進みで 10000 命令まで流し、超えた分は次の進みに回る
+# 6 車線の十字の命令の数の上限（2026-12-23 に測った値は、中心のクリック 34484、腕の端の 2 回の合計 143195）。本体は 1 回の進みで 10000 命令まで流し、超えた分は次の進みに回る
 # （画面のクリックで、分かれても置けて、断る理由の文も出ることを 2026-12-23 に確かめた。verify_auto_ops.py と同じ考え方）
 OPS_LIMIT = 45000          # 中心をクリック
 OPS_LIMIT_FAR = 200000     # 腕の端をクリックして外し、置き直す 2 回の合計
@@ -192,6 +192,31 @@ def main():
                     head, got = g.run(x0, y0, (x0, y0), pre=lay(segs))
                     want = expected(x0, y0, w, h, miss)
                     g.check(f"{w}x{h} T字({miss}の腕なし) 左折の合流 k={bk}", head == "ok" and got == want, (head, sorted(got.items())))
+        # 2 車線の腕がある形の左折の合流（両側に付くマスは 4 方向になる）
+        k = 0
+        for w, h, miss, corners, bk in ((1, 1, "", (0, 1, 2, 3), 1), (1, 1, "", (0, 1, 2, 3), 2), (1, 1, "N", (0, 3), 1), (1, 1, "W", (2, 3), 2),
+                                        (1, 2, "", (0, 1, 2, 3), 1), (2, 1, "", (0, 1, 2, 3), 1), (2, 1, "N", (0, 3), 1), (1, 3, "E", (0, 1), 2)):
+            x0, y0 = 40 + 30 * (k % 8), 640 + 30 * (k // 8)
+            k += 1
+            segs = lines(x0, y0, w, h, miss)
+            for r in corners:
+                pts = stair(x0, y0, w, h, r, bk)
+                segs += [(a[0], a[1], b[0], b[1]) for a, b in zip(pts, pts[1:])]
+            head, got = g.run(x0, y0, (x0, y0), pre=lay(segs))
+            want = expected(x0, y0, w, h, miss)
+            label = f"{w}x{h} {'十字' if not miss else 'T字(' + miss + 'の腕なし)'} 左折の合流 k={bk}（2 車線の腕）"
+            # 4・6 車線の形で、2 車線の腕の両側から 1 マスの合流が付くと、出口のマスが十字になって柱を立てられない
+            if bk == 1 and not miss and (w == 1) != (h == 1):
+                g.check(label + " は断る", "十字" in head and got == {}, (head, got))
+            else:
+                g.check(label, head == "ok" and got == want, (head, sorted(got.items())))
+        # 合流でない曲がりは外さない（行き止まりへ曲がる道・2 回続けて曲がる道）。合流の角は外す
+        x0, y0 = 400, 640
+        v.mcp(lay(lines(x0, y0, 1, 1, "") + [(x0 - 3, y0, x0 - 3, y0 - 2), (x0 - 3, y0 - 2, x0 - 2, y0 - 2),
+                                              (x0 + 3, y0, x0 + 3, y0 + 1), (x0 + 3, y0 + 1, x0 + 4, y0 + 1), (x0 + 4, y0 + 1, x0 + 4, y0 + 3),
+                                              (x0, y0 - 1, x0 - 1, y0 - 1), (x0 - 1, y0 - 1, x0 - 1, y0)]) + "return 1;")
+        r = v.mcp(g.tool + f"\nami_locate(coord3d({x0},{y0},0)); ami_sig_strip(); return \"\" + ami_has({x0 - 3},{y0 - 2}) + \" \" + ami_has({x0 + 3},{y0 + 1}) + \" \" + ami_has({x0 + 4},{y0 + 1}) + \" \" + ami_has({x0 - 1},{y0 - 1});")
+        g.check("合流でない曲がりは外さない", r.strip() == "true true true false", r)
         # 3. 断る形（4 車線の十字）
         x0, y0 = 40, 240
         roads = lay(lines(x0, y0, 2, 2, ""))
@@ -224,7 +249,7 @@ def main():
         spans = "".join(f"command_x.build_bridge(player_x(0), coord3d({x0 + i},{y0 + 2},0), coord3d({x0 + i},{y0 + 5},0), bd);\n" for i in (0, 1))
         head, got = g.run(x0, y0, (x0, y0), pre=lay(ends) + br + spans)
         g.check("出口が橋の端", head.startswith("置けない") and "橋の端" in head and got == {}, (head, got))
-        # 出口にバス停・車庫
+        # 出口にバス停（車庫は行き止まりにだけ建つので、出口には置けない）
         x0, y0 = 280, 240
         stop = (f"local st = building_desc_x.get_available_stations(building_desc_x.station, wt_road, good_desc_x.passenger);\n"
                 f"command_x.build_station(player_x(0), coord3d({x0},{y0 - 1},0), st[0]);\n")
