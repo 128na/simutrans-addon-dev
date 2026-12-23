@@ -14,15 +14,14 @@ import bpy
 
 from . import concrete_parts as C
 from .core import TILE, Vector, boolean, datum_move, merge, mesh_object
-from .wall_parts import _M_PIER
+from .wall_parts import _M_PIER, BASE_H, ELEV_BODY_D
 
 
 @dataclass(frozen=True)
 class Girder:
-    """桁と桁座の寸法。depth は、2 段の高さの橋の下を通る架線のトロリ線に当たらない深さ: 床の高さ 2H = 4.08 から
-    トロリ線の上端 3.09（catenary_parts の CAT_WIRE_Z + CAT_WIRE_H）を引いた 0.99 より浅くし、高架の床の下端
-    （BASE_H + ELEV_BODY_D）とそろえた"""
-    depth: float = 0.60     # 床の上面から桁の下端まで（5px）
+    """桁と桁座の寸法。depth は高架の床の下端と同じ（高架とつながる）。2 段の高さの橋の下を通る架線のトロリ線に当たらないよう、
+    床の高さ 2H = 4.08 からトロリ線の上端 3.09（catenary_parts の CAT_WIRE_Z + CAT_WIRE_H）を引いた 0.99 より浅くする"""
+    depth: float = BASE_H + ELEV_BODY_D  # 床の上面から桁の下端まで（既定で 0.60 = 5px）
     lip: float = 0.13       # 床の縁の厚み（床の上面から。1px）
     flange: float = 0.14    # 桁の下端の暗い線の高さ（1px 強）
     seat: float = 0.8       # 台の L 字の欠きの、橋に沿う長さ（5px）

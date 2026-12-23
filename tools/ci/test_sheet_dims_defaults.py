@@ -39,6 +39,12 @@ print("@@" + json.dumps({
                        (table[render._p(x.bridge)] for x in ways)]
                 for kind, table, ways in (("rail", render.R.TRACK_PROFILES, render.catalog.ALL_TRACKS),
                                           ("road", render.R.ROAD_PROFILES, render.catalog.ROADS))},
+    "BRIDGE_PILLAR": [table[render._p(x.bridge)]["mat_skin"][render.R._M_PIER[0]] is render.bridge_parts.PILLAR
+                      for table, ways in ((render.R.TRACK_PROFILES, render.catalog.ALL_TRACKS),
+                                          (render.R.ROAD_PROFILES, render.catalog.ROADS)) for x in ways],
+    "ROAD_BRIDGE_BASE": [render.R.ROAD_PROFILES[render._p(x.bridge)]["base_mat"][0] for x in render.catalog.ROADS],
+    "GIRDER_DEPTH": render.bridge_parts.Girder().depth, "ELEV_DEPTH": wall_parts.BASE_H + wall_parts.ELEV_BODY_D,
+    "WIRE_GAP": 2 * render.R.H - catenary_parts.CAT_WIRE_Z - catenary_parts.CAT_WIRE_H,
     "PIER_END_INSET": wall_parts.PIER_END_INSET,
     "EMBED_TOP": render.EMBED_TOP,"BALLAST_TOP_Z": render._BALLAST_SECTION[2][1],
 }))
@@ -162,6 +168,19 @@ class SheetDimsDefaultsTest(unittest.TestCase):
 
     def test_default_bridges_have_girders_and_fixed_piers(self):
         self.check_bridges(self.base, (3.84, 1.2), (9.1, 1.6), True)
+
+    def test_dressed_bridge_materials(self):
+        self.assertEqual(self.base["BRIDGE_PILLAR"], [True] * 13)
+        self.assertEqual(self.base["ROAD_BRIDGE_BASE"], ["base"] * 4)  # 青（girder）だと、端の坂の床の縁まで青くなる
+
+    def test_girder_depth_clears_the_wire_and_follows_the_elevated_deck(self):
+        b = self.base
+        self.assertAlmostEqual(b["GIRDER_DEPTH"], 0.60)
+        self.assertAlmostEqual(b["WIRE_GAP"], 0.992483, places=5)  # 2 段の橋の床から、下を通るトロリ線の上端まで
+        self.assertLess(b["GIRDER_DEPTH"], b["WIRE_GAP"])
+        m = probe({"elevated.base_h": 0.4 * UNIT_M, "elevated.body_d": 0.3 * UNIT_M})
+        self.assertAlmostEqual(m["GIRDER_DEPTH"], 0.7)
+        self.assertAlmostEqual(m["GIRDER_DEPTH"], m["ELEV_DEPTH"])
 
     def test_common_pier_keys_do_not_move_dressed_bridges(self):
         # 鋼の桁の橋の柱は固定（bridge_parts の RAIL_PIER・ROAD_PIER）。高架の橋脚や側壁の寸法、POC の橋の柱のキーには従わない
