@@ -39,8 +39,11 @@ docs/records/2026-12-21_ami-traffic-light-refine-round1.md）:
     nw の柱（南西・北西の角）は、本体が車より先に描く番号 0・3・7 の柱で、そのままだと腕と灯器を同じタイルの車が隠す。空いている番号 1・2・6（車より後）に、
     本体のずらしの差（MAST_FRONT_SHIFT）を打ち消す位置で描く。柱の根元（MAST_SPLIT_PX より下）だけは、手前の車線の車が前を通るので、
     奥の番号に残す。坂では本体が段の高さを奥と手前の片方だけに足すので、奥に残した根元は切れ目より上まで（MAST_BASE_TOP_PX）描いて、1 段ずれても離れないようにする。
-    番号 0 と 1・3 と 2・7 と 6 が組で出るのは直線と十字だけで、曲がりと T 字では片方だけが出て柱が欠ける（直線のマスに置く物。
-    docs/reference/traffic-light.md の 13.5）
+    番号 6・7 には、左折の合流がある出口のマス（道の外の側に枝が付いた T 字）で、直線のマスと同じ 1 本になる柱だけを描く（#1167。_mast_layout）:
+    se の 6 は北東の角、nw の 6 は北西の角の上側、nw の 7 は南西の角の根元。曲がりと十字のマスに置くと柱が欠ける
+    （出口の直線か合流のマスに置く物。docs/reference/traffic-light.md の 13.5）。
+    T 字の突き当たりの柱（#1167）は、突き当たりの奥の縁のマス（交差点の中）に置く別の物で、入ってくる車へ向く柱が 1 本だけ立つ。渡る道が無いので歩行者用は付けない。
+    t_se・t_nw は柱の立つ側（東・南の側、西・北の側）で分けた 2 つで、前後の層が 4 向きとも合う
 """
 import os
 
@@ -130,8 +133,30 @@ MAST_SPLIT_PX = 6
 MAST_BASE_TOP_PX = 30             # 奥の根元の上端。坂で 1 段（16px）下がっても切れ目に届き、1 段上がっても柱の上端（47px）を越えない
 MAST_BASE_CORE_W = 0.25           # 切れ目より上の、手前の柱に隠れる芯の太さ
 # 描く番号 → (手前の番号, ずらしの差〔タイル〕)。左側通行の offset_left=14 のずらしは横 56px・縦 28px で、番号 0 と 1、3 と 2 の差は (112, 56)px = 1.75 タイル
-MAST_FRONT_SHIFT = {0: (1, (-1.75, 0.0)), 3: (2, (0.0, 1.75)), 7: (6, (0.0, 0.0))}
-MAST_SE = (1, 2, 6)
+MAST_FRONT_SHIFT = {0: (1, (-1.75, 0.0)), 3: (2, (0.0, 1.75))}
+# 左側通行で本体が番号 0〜3 の絵を動かす量（タイル。x が東、y が北）。6・7 は動かない
+LHD_SHIFT = {0: (-0.875, 0.0), 1: (0.875, 0.0), 2: (0.0, -0.875), 3: (0.0, 0.875)}
+# T 字の突き当たりの柱（#1167）: 番号 → (腕, 立つ角)。突き当たるマスの道の形で出る番号の組は、
+# 北から = 前 6・奥 3、南から = 前 2・奥 7、東から = 前 6・奥 0、西から = 前 1・奥 7
+MAST_T = {
+    "t_se": {6: ("N", "SE"), 1: ("W", "NE")},
+    "t_nw": {7: ("S", "NW"), 0: ("E", "SW")},
+}
+
+
+def _mast_layout(side):
+    """side の物の、番号 → (柱 (腕, 描く角, 最終の角), 描く部分, ずらし〔タイル〕, 歩行者用を付けるか)。部分は all（全部）・top（切れ目より上）・base（根元）"""
+    if side is None:
+        return {}
+    if side in MAST_T:
+        return {k: ((arm, corner, corner), "all", tuple(-v for v in LHD_SHIFT.get(k, (0.0, 0.0))), False) for k, (arm, corner) in MAST_T[side].items()}
+    if side == "se":
+        return {**{k: (_jp_poles(k)[0], "all", (0.0, 0.0), True) for k in (1, 2)}, 6: (("N", "NE", "NE"), "all", (0.0, 0.0), True)}
+    layout = {7: (("S", "SW", "SW"), "base", (0.0, 0.0), True), 6: (("W", "NW", "NW"), "top", (0.0, 0.0), True)}
+    for k, (front, shift) in MAST_FRONT_SHIFT.items():
+        pole, = _jp_poles(k)
+        layout[front], layout[k] = (pole, "top", shift, True), (pole, "base", (0.0, 0.0), True)
+    return layout
 
 
 def _lens_mat(color, lit):
@@ -262,8 +287,8 @@ def _mast_dir(final, arm):
     return (-sx, 0) if ARMS[arm][1] == "NS" else (0, -sy)
 
 
-def _mast(corner, final, arm, light, ped_green, shift=(0.0, 0.0), z0=0.0):
-    """腕の長い信号機の柱 1 本（#1144）。引数は _jp_pole と同じ。shift は描く位置のずらし（タイル）、z0 は描き始める高さ（画面の px。0 なら足元から全部）"""
+def _mast(corner, final, arm, light, ped_green, shift=(0.0, 0.0), z0=0.0, ped=True):
+    """腕の長い信号機の柱 1 本（#1144）。引数は _jp_pole と同じ。shift は描く位置のずらし（タイル）、z0 は描き始める高さ（画面の px。0 なら足元から全部）、ped は歩行者用を付けるか"""
     px, py = (c * rs.ROADSIGN_INSET + s * TILE for c, s in zip(CORNERS[corner], shift))
     n, d = ARMS[arm][0], _mast_dir(final, arm)
     mat = material(*rs._M_ROADSIGN_POLE)
@@ -283,7 +308,8 @@ def _mast(corner, final, arm, light, ped_green, shift=(0.0, 0.0), z0=0.0):
     r = 0.07 + HEAD_T / 2 - 0.035
     c = at(MAST_ARM_LEN, JP_ARM_CENTER_Z)
     _jp_head((c[0] + n[0] * r, c[1] + n[1] * r, c[2]), n, light, False, MAST_LIT_R)
-    _jp_ped(px, py, d, ped_green)
+    if ped:
+        _jp_ped(px, py, d, ped_green)
     if z0 == 0:
         _mast_foot(px, py, d)
 
@@ -320,7 +346,7 @@ def _mast_base(corner, final, arm):
 
 def trafficlight_mast_sheet(sheet, work, side):
     """腕の長い信号機のシート（#1144。並びは trafficlight_sheet と同じ 5 行 × 8 列。描かない番号とアイコン・カーソルのセルは空）。
-    side は nw（道の西・北の側の柱）・se（東・南の側）・None（柱の無い物。全部のセルが空で、何も見えない信号になる）"""
+    side は nw（道の西・北の側の柱）・se（東・南の側）・t_se・t_nw（T 字の突き当たりの柱。#1167）・None（柱の無い物。全部のセルが空で、何も見えない信号になる）"""
     set_anchor(ROAD_CY)
     base = os.path.basename(sheet)[:-4]
     empty = np.zeros((CELL, CELL, 4), np.uint8)
@@ -329,24 +355,14 @@ def trafficlight_mast_sheet(sheet, work, side):
     save_rgba(empty_path, empty)
     cells = {(r, c): empty_path for r in range(5) for c in range(8)}
     for g in range(4):
-        def mast(pole, **kw):
-            arm, corner, final = pole
-            axis = ARMS[arm][1]
-            _mast(corner, final, arm, GROUP_LIGHT[g][axis], GROUP_LIGHT[g]["EW" if axis == "NS" else "NS"] == "G", **kw)
-
-        for k in MAST_SE if side == "se" else ():
+        for k, ((arm, corner, final), part, shift, ped) in _mast_layout(side).items():
             r3._clear()
-            for pole in _jp_poles(k):
-                mast(pole)
-            cells[(g, k)] = r3._render_ss(f"{base}_g{g}_{k}", work)
-        for k, (front, shift) in MAST_FRONT_SHIFT.items() if side == "nw" else ():
-            r3._clear()
-            for pole in _jp_poles(k):
-                mast(pole, shift=shift, z0=MAST_SPLIT_PX)
-            cells[(g, front)] = r3._render_ss(f"{base}_g{g}_{front}", work)
-            r3._clear()
-            for arm, corner, final in _jp_poles(k):
+            if part == "base":
                 _mast_base(corner, final, arm)
+            else:
+                axis = ARMS[arm][1]
+                cross = GROUP_LIGHT[g]["EW" if axis == "NS" else "NS"]
+                _mast(corner, final, arm, GROUP_LIGHT[g][axis], cross == "G", shift, MAST_SPLIT_PX if part == "top" else 0.0, ped)
             cells[(g, k)] = r3._render_ss(f"{base}_g{g}_{k}", work)
     r3._clear()
     make_sheet(cells, 5, 8, sheet)
