@@ -2029,7 +2029,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
             if patch:   # ランプ側のタイルの絵の、本線の側の角の外へ、路面の板を少しはみ出す（下の道路の壁の端が、三角に見えるのを覆う。#795）
                 h, s = MARKING_HALF, (1 if kind.endswith("merge") else -1)
                 u0, u1 = (-h - patch, -h + 0.5) if s < 0 else (h - 0.5, h + patch)
-                vt = MARKING_EXPWY_OUT - 0.9 if lane and season else voff - h + 3.0   # 枝が 1 レーン道路の雪の絵は、隣のマスの路肩の雪を黒い路面で覆わないよう、ぼかしの手前で止める
+                vt = MARKING_EXPWY_OUT - 0.9 if season else voff - h + 3.0   # 雪の絵は、隣のマスの路肩の雪を黒い路面で覆わないよう、ぼかしの手前で止める（#1176）
                 plan.paves.append([(u0, voff - h), (u1, voff - h), (u1, vt), (u0, vt)])
                 plan.polys.append([(u0, MARKING_EXPWY_OUT - LINE_W / 2), (u1, MARKING_EXPWY_OUT - LINE_W / 2), (u1, MARKING_EXPWY_OUT + LINE_W / 2), (u0, MARKING_EXPWY_OUT + LINE_W / 2)])
             if over and plan.elev and not lane:   # 枝が 1 レーン道路の分かれは自分の deck_paves のまま（枝と本線のすき間に床の側面が出ないように。#1093）。
