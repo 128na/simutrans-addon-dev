@@ -48,6 +48,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道の柵 | `ami_wall_sidewalk_<版>`（`single`・`back`・`front`。#119。名前は作業者が決めた。ユーザーが PR で確かめる） |
 | 電柱 | `ami_sidewalk_pole_<版>`（電柱だけ）・`ami_wall_sidewalk_<版>_pole`（柵つき。#120） |
 | 歩道の街路樹 | `ami_sidewalk_tree_<種>[_hedge]_<版>`（種は `ginkgo`・`sweetgum`・`dogwood`。`back`・`front`。歩道の車道側の縁に 1 タイル 1 本の木。`_hedge` は生け垣の上に立てる版。#825。[「作り」](docs/objects/roadside.md#歩道の街路樹の作り825)） |
+| 歩道の街灯 | `ami_sidewalk_light_<版>[_road]`（`back`・`front` は縁の低い灯、`center` は広場の灯。`_road` は道路の属性の歩道用。#1182。[「作り」](docs/objects/roadside.md#歩道の街灯の作り1182)） |
 | 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)）。6 車線の分離帯の真ん中に植える `ami_wall_road_median_hedge`（生け垣だけ）・`ami_wall_road_median_planter`（生け垣と木）（#1091。[「作り」](docs/objects/roadside.md#6-車線の中央分離帯の植栽の作り1091)）。街灯つきは末尾が `_light`（`ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light`。#1143。[「作り」](docs/objects/roadside.md#中央分離帯の街灯の作り1143)） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
 | 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。大型の駐機場 `ami_air_stop_large`（停留所）と 3×3 の格納庫 `ami_hangar_3x3`（建物）・`ami_hangar_3x3_bay`（口の升の車庫。#1046。ADR 0032）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
@@ -124,6 +125,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 歩道の柵 | 歩道に重ねる way-object。`single`・`back`・`front` | `ami_wall_sidewalk_*` |
 | 歩道の生け垣 | 歩道に重ねる way-object。車道側の縁に沿う低い生け垣。`back`・`front`（#693） | `ami_sidewalk_hedge_<版>` |
 | 歩道の街路樹 | 歩道に重ねる way-object。車道側の縁に立つ木（イチョウ・モミジバフウ・ハナミズキ。夏の姿）。`back`・`front`、木だけと生け垣つき（#825） | `ami_sidewalk_tree_<種>[_hedge]_<版>` |
+| 歩道の街灯 | 歩道に重ねる way-object。車道側の縁に立つ低い灯（`back`・`front`）と、マスの真ん中に立つ広場の 3 灯（`center`）。夜は足元に光だまり。`_road` は道路の属性の歩道に重ねる版（#1182） | `ami_sidewalk_light_<版>[_road]` |
 | 中央分離帯の植栽 | 道路に重ねる way-object。分離帯の位置に低い生け垣と街路樹（#693） | `ami_wall_road_<版>_planter` |
 | 6 車線の分離帯の植栽 | 道路に重ねる way-object。6 車線の真ん中の列の分離帯に、低い生け垣だけか、生け垣と丸い広葉樹（#1091） | `ami_wall_road_median_hedge`・`ami_wall_road_median_planter` |
 | 中央分離帯の街灯 | 道路に重ねる way-object。4 車線の分離帯・分離帯の植栽と、6 車線の生け垣に、2 灯の街灯と夜の光だまりを重ねた版。2 マスに 1 本になるよう、街灯の無い物と交互に置く（#1143） | `ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light` |
@@ -517,7 +519,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 線路 新（ballast・concrete・ladder・slab・wood） | 8, 22, 36, 50, 64 | way、基盤 4 版（single・back・center・front）＋同じ版の壁、同じ 4 版＋架線つきの壁、高架 4 版（壁・橋脚つき）、橋、トンネル、複線の壁（single の上に twin・twin 架線） |
 | 線路 旧描画位置（`_old`。wood を除く 4 種） | 78, 92, 106, 120 | 同上 |
 | 道路（local・general・trunk・expressway） | 134, 148, 162, 176 | way、基盤の版＋壁（幹線道路・高速道路は 4 版、生活道路・一般道路は single だけ）、基盤＋複線の壁、中央分離帯つきの壁 4 種（4 版の道路だけ）、高架の版、橋、トンネル、高速道路だけ絵の無い壁 `ami_wall_road_clear` と見た目だけ 1 車線（`_lane_*`）、植栽つきの壁 4 種（4 版の道路だけ）、街灯つきの壁（分離帯・植栽の 8 種は 4 版の道路、6 車線の生け垣と街灯は一般道路）。並びは `ingame/catalog.py` の `road_cells` |
-| 路面軌道・橋脚・歩道（misc。1 段 35 区画まで。続きは y=640 の 2 段目） | 190・640 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は歩道の柵の後ろ）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front）、トンネル専用の way を尾根に掘って敷くトンネル 3 つ（`ami_rail_ffu_tunnel`、`ami_road_general_under_tunnel`、`ami_road_expressway_under_tunnel`）、高架属性の橋脚 3 種、トンネルの内壁、歩道の生け垣と街路樹（y=640 の 2 段目はトンネルの内壁の途中から）。並びは `ingame/catalog.py` の `misc_cells` |
+| 路面軌道・橋脚・歩道（misc。1 段 35 区画まで。続きは y=640 の 2 段目） | 190・640 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は歩道の柵の後ろ）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front）、トンネル専用の way を尾根に掘って敷くトンネル 3 つ（`ami_rail_ffu_tunnel`、`ami_road_general_under_tunnel`、`ami_road_expressway_under_tunnel`）、高架属性の橋脚 3 種、トンネルの内壁、歩道の生け垣と街路樹（y=640 の 2 段目はトンネルの内壁の途中から）、1 マス複線の線路と歩道の街灯（道路の属性の版は一般道路などの道路の上）。並びは `ingame/catalog.py` の `misc_cells` |
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（220）、道路標識（314）、横断歩道の標識（416） |
 | 路面表示・信号機・操車場 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、道路の信号機（212。`traffic_light_sample.nut`）、4・6 車線向けの信号機（264。`multilane_light_sample.nut`）、操車場（314） |
 | 車庫・モノレール・左折バイパス・転車台 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、左折バイパス（314。`ingame/left_turn_diag_sample.nut`）、転車台（416。`ingame/turntable_sample.nut`） |

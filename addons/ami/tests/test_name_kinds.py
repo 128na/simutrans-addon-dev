@@ -34,6 +34,8 @@ EXPECTED = {
     "wall_road_back_divider": ("road", "中央分離帯", "分"),
     "sidewalk_hedge_back": ("road", "歩道の生け垣", "緑"),  # #693
     "sidewalk_tree_ginkgo_hedge_back": ("road", "歩道の街路樹", "緑"),  # #825
+    "sidewalk_light_center": ("road", "歩道の街灯", "灯"),  # #1182
+    "sidewalk_light_front_road": ("road", "歩道の街灯（道路用）", "灯"),  # #1182
     "wall_road_back_planter": ("road", "中央分離帯の植栽", "緑"),  # #693
     "wall_road_lane_front": ("road", "1 車線の{wt}の壁", "1"),  # #1089
     "wall_road_median_hedge": ("road", "中央分離帯の生け垣", "垣"),  # #1091
