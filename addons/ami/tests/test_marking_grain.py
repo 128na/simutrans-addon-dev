@@ -1,4 +1,4 @@
-"""路面表示の路面の模様は、板ごとでなく世界座標で決め、粗さをそろえる（#1168・#1189）。
+"""路面表示の模様のある路面（色の舗装）は、板ごとでなく世界座標で決め、粗さをそろえる（#1168・#1189）。アスファルトは無地（#1217）。
 板ごとの座標だと、小さく割った板ほど粒が細かくなり、隣のマスとざらつきが違った。bpy を差し替えて render.py を読む（Blender は使わない）。
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
@@ -30,6 +30,13 @@ class MarkingGrain(unittest.TestCase):
                         continue
                     with mock.patch.object(R, "noisy_material") as noisy:
                         kw[key]()
+                    if kw[key] in (render.MARKING_PAVING, render.MARKING_EXPWY_PAVING):  # アスファルトは下の道路と同じ無地（#1217）
+                        lo, hi = noisy.call_args.args[1:3]  # noisy_material(名前, 色1, 色2)。2 色が同じなら模様が無い
+                        self.assertEqual(lo, hi, f"{key} のアスファルトに模様がある")
+                        road = "expwy" if name in self.catalog.MARKINGS_EXPWY else "trunk"
+                        self.assertEqual(lo, render.SURF_GRAY[render.ROAD_SURF[road]["lane"]], f"{key} が下の道路の車線の色でない")
+                        seen += 1
+                        continue
                     self.assertTrue(noisy.called, f"{key} が模様の材質でない")
                     self.assertTrue(noisy.call_args.kwargs.get("world"), f"{key} が世界座標でない")
                     if key == "paving":
