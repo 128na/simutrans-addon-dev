@@ -174,7 +174,6 @@ chk_screen() {
 chk_vehicle_shot() {
   selftest "$PY" -X utf8 "$AMI/ingame/vehicle_shot.py" --self-test
 }
-# アイコンの参照先の検査（chk_icons）は --jobs auto で中でも分けて並べる。出力は 1 本で流したのと同じ（行の順は除く。#1078）
 chk_scaled() {
   "$PY" -X utf8 "$AMI/checks/check_scaled.py"
 }
@@ -191,6 +190,7 @@ chk_icon_cards() {
   selftest "$PY" -X utf8 "$AMI/checks/check_icon_cards.py" --self-test &&
   "$PY" -X utf8 "$AMI/checks/check_icon_cards.py"
 }
+# アイコンの参照先の検査（chk_icons）は --jobs auto で中でも分けて並べる。出力は 1 本で流したのと同じ（行の順は除く。#1078）
 chk_icons() {
   "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto &&
   "$PY" -X utf8 "$AMI/blender/icons_config.py"
