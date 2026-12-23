@@ -63,7 +63,7 @@ def main():
                 label = f"{w}x{h} {'十字' if not miss else 'T字(' + miss + 'の腕なし)'}"
                 results = {}
                 for side in (False, True):
-                    for kind in ("signal", "auto"):
+                    for kind in (("signal", "auto") if side else ("auto",)):   # 信号機の歩道なしの形は verify_signal が見る
                         x0, y0 = 30 + 30 * (k % 12), 30 + 30 * (k // 12)
                         k += 1
                         segs = vs.lines(x0, y0, w, h, miss)
@@ -84,6 +84,9 @@ def main():
                         else:   # 道路の欄は、歩道を無しにして比べる
                             got = {p: ("-" if r.startswith(SIDEWALK) else r, m) for p, (r, m) in v.parse(out).items()}
                         results[kind, side] = (head, got)
+                        if side:   # 交差点の北西の角の斜め隣の歩道をクリックすると、道路の無い所と同じに断る
+                            head = v.mcp(t + f"\nlocal r = work(player_x(0), coord3d({x0 - 1}, {y0 - 1}, 0), 0); return r == null ? \"ok\" : r;").strip()
+                            check(f"{label} 歩道のクリックは断る（{kind}）", "道路が無い" in head, head)
                 want = {(x, y): n for (x, y), n in vs.expected(0, 0, w, h, miss).items()}
                 head, got = results["signal", True]
                 check(f"{label} 信号機（歩道あり）", head == "ok" and got == want, (head, sorted(got.items())))
@@ -98,6 +101,13 @@ def main():
             for keys in (0, 2):
                 head = v.mcp(tool["ami_place_stayed"] + f"\nlocal r = work(player_x(0), coord3d({x0 + 3}, {y0}, 0), {keys}); return r == null ? \"ok\" : r;").strip()
                 check(f"斜張橋は地上の {name} を本線と扱わない（キー {keys}）", "道や線路がある" in head, head)
+        # 高架の本線（道路）の下に歩道や地上の道があっても、高架だけを本線にする: 短い高架は断り、7 マスの高架には飾れる
+        for x0, under, length in ((120, "ami_road_general", 5), (160, SIDEWALK, 7)):
+            y0 = 400
+            v.mcp(f'command_x.build_way(player_x(0), coord3d({x0},{y0},0), coord3d({x0 + 6},{y0},0), way_desc_x("{under}"), true);\n'
+                  f'command_x.build_way(player_x(0), coord3d({x0},{y0},0), coord3d({x0 + length - 1},{y0},0), way_desc_x("ami_road_general_elev_single"), true); return 1;')
+            head = v.mcp(tool["ami_place_stayed"] + f"\nlocal r = work(player_x(0), coord3d({x0 + 3}, {y0}, 0), 0); return r == null ? \"ok\" : r;").strip()
+            check(f"下が {under} の {length} マスの高架", ("7 マス続いていない" in head) if length < 7 else head == "ok", head)
     finally:
         if not os.environ.get("KEEP"):
             v.sh(["ingame/game.sh", "STOP"], env)
