@@ -155,6 +155,8 @@ FAMILIES = {
     # 跨座式モノレールの地上とトンネル（#1067）: 桁の上面と雪だけを試す。高架の 3 版（ami_monorail_straddle_elev_*）は描かず、pak にも入れない
     "monorail_straddle": {"dats": ("ami_monorail_straddle", "ami_monorail_straddle_tunnel"),
                           "targets": ("ami_monorail_straddle", "ami_monorail_straddle_tunnel"), "module": "round_monorail_straddle"},
+    # 景観の運河の閘門（坂のセル。#1169）: ami_canal_scenic の 1 枚。平らなセルは変えない
+    "canal_lock": {"dats": ("ami_canal_scenic",), "targets": ("ami_canal_scenic",), "module": "round_canal_lock"},
     # 大型の駐機場と 3×3 の格納庫（#1057）: 駐機場・格納庫の建物・口の升の車庫の 3 物（#1046）
     "airport_large": {"dats": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"),
                       "targets": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_null"},
