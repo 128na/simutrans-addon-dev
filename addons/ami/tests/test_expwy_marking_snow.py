@@ -1,6 +1,6 @@
 """高速道路の分岐・合流の路面表示の雪（#705）。
 
-雪の絵で、地上は外の路面を道路の路肩の幅まで広げ、高架は夏と雪で床の縁が同じ（地上の雪の幅。#706）で、夏の絵には雪の肩が入らないこと。
+外の路面の縁は夏も雪も道路の路肩の幅（#706）で、夏の絵には雪の肩が入らないこと。
 tools/blender/sheetlib/marking.py の _Plan に集まる多角形を、bpy を差し替えて調べる（Blender は使わない）。
 """
 import os
@@ -43,14 +43,12 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
 
     def test_outer_edge_of_the_paving(self):
         M = self.M
-        wider = M.MARKING_HALF - M.EDGE_LINE - M.MARKING_EXPWY_SHOULDER
+        side = M.MARKING_HALF - M.EDGE_LINE  # 路側線の 1.63 外（道路の路肩と同じ。#706）
+        lines = {"_expwy_taper": M.MARKING_EXPWY_OUT, "_expwy_parallel": M.MARKING_EXPWY_OUT, "_expwy_split": M.MARKING_EXPWY_RAMP_TOP}
         for name, draw in self.draws():
-            with self.subTest(draw=name):
-                summer = self.outer(self.plan(draw, False, False))
-                self.assertAlmostEqual(self.outer(self.plan(draw, True, False)) - summer, wider)
-                self.assertAlmostEqual(self.outer(self.plan(draw, True, True)), self.outer(self.plan(draw, False, True)))
-                # 高架版の床の縁は、温暖も地上の雪の絵と同じ幅（路側線の 1.63 外。#706）
-                self.assertAlmostEqual(self.outer(self.plan(draw, False, True)) - summer, wider)
+            for snow in (False, True):
+                with self.subTest(draw=name, snow=snow):
+                    self.assertAlmostEqual(self.outer(self.plan(draw, snow, True)), lines[name.split()[-1]] + side)
 
     def test_shoulders_only_in_snow(self):
         for name, draw in self.draws():
