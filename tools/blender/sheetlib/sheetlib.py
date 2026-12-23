@@ -941,7 +941,8 @@ def _road_sheet(style="street"):
     # 帯と同じ色で塗る（塗らないと、車線の暗い地だけが残り、暗い塊に見えた）。行き止まりは閉じた側の辺まで通す。T字の通常の絵は通り抜ける道と枝の口、
     # 分岐の絵（1・2・Y字）は枝の経路に、角の内の側の帯だけ（反対の側の帯は通り抜ける道の帯と交わって網目になる。1 と 2 の違いは曲がる向き）。路肩の雪の抜き方は wear のままなので、帯の経路を分けて持つ
     bands, open_paths = {}, {}
-    if any(p.group == "weathering" for p in prof.get("parts", ())):
+    # 帯の道路（strip）は走行跡が無く、経路が片側へ寄っているので、中心の経路で作ると路肩の帯が車線に乗る（#1217 のレビュー）。路肩は経路（tile.paths）で抜く
+    if not prof.get("strip") and any(p.group == "weathering" for p in prof.get("parts", ())):
         stub = lambda a: [Vector(AX[a]) * WEAR_BAND_STOP, Vector(AX[a]) * reach]
 
         def inner(path):
@@ -1101,7 +1102,7 @@ def _road_sheet(style="street"):
             if prof.get("strip") and name == "single":
                 # つながりなしは、帯にせずタイル全面の黒い四角（白線なし。#1088）。雪の絵の路肩の雪は元の高速道路と同じ
                 # 側壁の版（#1089）は、通常の道路の壁の 1 タイルと同じ角の柱（黒い四角はタイル全面なので、壁の位置も通常の道路と同じ）
-                single_kw = dict(kw, prof=dict(prof, strip=None), groups=tuple("wall" if g == STRIP_WALL else g for g in grp))
+                single_kw = dict(kw, prof=dict(prof, strip=None), groups=tuple("wall" if g == STRIP_WALL else g for g in grp if g != "shoulder"))
                 shoot(pos, row0, cn(name), name, paths, slope, build_road(paths, [], wear_paths=[], **single_kw))
                 continue
             # 壁を way-object に分ける版の坂: 壁をタイルの外へ長めに残す（track_sheet と同じ。坂の上がった側の端で壁の最後の列が欠ける）

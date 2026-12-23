@@ -33,6 +33,8 @@ class MarkingGrain(unittest.TestCase):
                     if kw[key] in (render.MARKING_PAVING, render.MARKING_EXPWY_PAVING):  # アスファルトは下の道路と同じ無地（#1217）
                         lo, hi = noisy.call_args.args[1:3]  # noisy_material(名前, 色1, 色2)。2 色が同じなら模様が無い
                         self.assertEqual(lo, hi, f"{key} のアスファルトに模様がある")
+                        road = "expwy" if kw[key] is render.MARKING_EXPWY_PAVING else "trunk"
+                        self.assertEqual(lo, render.SURF_GRAY[render.ROAD_SURF[road]["lane"]], f"{key} が下の道路の車線の色でない")
                         seen += 1
                         continue
                     self.assertTrue(noisy.called, f"{key} が模様の材質でない")
