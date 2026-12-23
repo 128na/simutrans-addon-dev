@@ -1,5 +1,5 @@
 """車両の描かれた画素の重心が、線路の中心線からどれだけ横にあるかを測る。
-使い方: python -X utf8 measure.py <撮影の dir>...  （各 dir に shots/ と log.jsonl。背景は work/1103/bg/）
+使い方: python -X utf8 measure.py <撮影の dir>...  （各 dir に shots/ と log.jsonl。背景は work/1103/bg/。撮る道具は消したので、今は s_measure.py が label・opening を読むのに使う。#1158）
 δ = 線路の中心線（寄せ 0）から重心までの、画面上の直角の距離（px、等倍）。o=0 の値を車両の高さぶんの片寄りとして引く。
 """
 import json

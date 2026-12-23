@@ -14,6 +14,8 @@ from sheet_dims import dim
 from sheet_rows import (  # 行の並びの唯一の定義（dat を書く側も同じ物を読む。#302）
     EMBANKMENT_SNOW_ROWS as _EMB_SNOW_ROW,
     PIER_GATE_FRONT_ROW,
+    TUNNEL_BROAD,
+    TUNNEL_BROAD_ROWS,
     WALL_FRONT_ROW,
     way_snow_rows,
 )
@@ -124,6 +126,7 @@ from .road_parts import (  # noqa: F401
     ROAD_SNOW_ASPHALT_RECESS,
     ROAD_SNOW_GROUPS,
     ROAD_SNOW_SKIN,
+    SNOW_LAYERS,
     STOP_LINE_D,
     STOP_LINE_SPAN,
     EDGE_CORNER_R,
@@ -273,6 +276,7 @@ ELL_RUT_RADIUS = 3.5  # 生活道路の L 字のカーブの轍の、角の丸�
 
 
 SNOW_EDGE_H = 0.0125  # 雪の板（路肩の雪 snowbank・まだらの雪 slush）の上面の高さ（road_parts の SNOW_LAYERS の下面 + 厚みの最大）
+_ROAD_SNOW_PARTS = tuple(n for n, *_ in SNOW_LAYERS)  # 道路の路肩の雪の部品の名前
 SNOW_EDGE_W = 0.15    # 帯の外の縁で、雪の板の切り口を斜めにする幅（_cut_to_strip）
 STRIP_WALL = "strip_wall"  # 帯の道路の側壁の部品の group（road_parts の side_wall_parts）
 
@@ -411,7 +415,7 @@ def _keep_strips(obs, paths, strip, k=1.0):
         cut.hide_render = True
         cutters[snow] = cut
     for ob in list(obs):
-        snow = ob.get("pname", "") in ("slush0", "slush1", "slush2", "snowbank")
+        snow = ob.get("pname", "") in _ROAD_SNOW_PARTS
         boolean(ob, cutters[snow], op="INTERSECT", use_self=len(paths) > 1)
         if not ob.data.polygons:
             obs.remove(ob)
@@ -453,7 +457,7 @@ def _cut_to_strip(obs, path, strip, slope=None):
         return cut
     cutters = {(sign, slant): prism(sign, slant) for sign in (1, -1) for slant in (0.0, SNOW_EDGE_W)}
     for ob in list(obs):
-        slant = SNOW_EDGE_W if ob.get("pname", "") in ("slush0", "slush1", "slush2", "snowbank") else 0.0
+        slant = SNOW_EDGE_W if ob.get("pname", "") in _ROAD_SNOW_PARTS else 0.0
         for sign in (1, -1):
             boolean(ob, cutters[(sign, slant)], use_self=False)
         if not ob.data.polygons:
@@ -2486,10 +2490,6 @@ def tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_prof
         _tunnel_sheet(kind, profile, sheet, label, road_profile, clearance, slope_cut, broad)
 
 
-# 広い坑口（#1102）: 添字 → 隣に坑口のある側（口から見て、高い側の向きを時計回りに 90 度回した側が +1）。並びは本体の
-# descriptor/writer/tunnel_writer.cc の "", l, r, m と同じ。どれが選ばれるかは obj/tunnel.cc の tunnel_t::calc_image（docs/reference/way-addon.md）
-TUNNEL_BROAD = {"": (), "l": (1,), "r": (-1,), "m": (1, -1)}
-_ROAD_SNOW_PARTS = ("slush0", "slush1", "slush2", "snowbank")  # 道路の路肩の雪の部品（road_parts の SNOW_LAYERS）
 _TUNNEL_PLATES = ("", "m")  # 口の上の名板を描く添字（2 マスの口には付けない）
 
 _TUNNEL_MOUTH_SEEN = ("n", "w")  # 口の面が手前を向く坑口
@@ -2585,7 +2585,7 @@ def _drop_neighbour_ground(cells):
     坑口は坂のタイルなので、本体は奥の絵も物の段でマスごとに描く（docs/reference/way-addon.md の「坑口の絵の重なり順」）。隣の列の地面を
     描いたままだと、先に描かれた隣の列の車両をマスの境で縦に切る。抜くのは、奥の絵だけが塗る（手前の絵には無い）画素のうち、
     隣になりうる絵の全部も奥の絵だけで塗り、色がそのどれか 1 つに近い（RGB のどの差も 40 以下）画素（自分の柱や、隣が塗らない所は残す）"""
-    rows = {bt: 4 * i for i, bt in enumerate(TUNNEL_BROAD)}
+    rows = TUNNEL_BROAD_ROWS
     yy, xx = np.mgrid[0:CELL, 0:CELL]
     for name, side in _TUNNEL_DRAWN_FIRST.items():
         col = {"n": 2, "w": 5}[name]

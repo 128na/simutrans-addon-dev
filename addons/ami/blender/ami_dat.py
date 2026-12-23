@@ -142,7 +142,6 @@ for _r in catalog.ROADS:
 # ---------------------------------------------------------------- 高架の 4 版（#18）
 # 基盤の版と同じ並び（近い斜めの絵を持たない）で、system_type=1。iss と同じく地上の 2 倍の費用・維持費（速さは地上と同じ）
 ELEV_COST_K = 2
-ELEVATED = catalog.ELEVATED_WAYS  # 高架（system_type=1）の way（唯一の定義は catalog.py）
 for _t in catalog.ALL_TRACKS:
     for _v in BASE_VARIANTS:
         _n = _t.elev(_v)
@@ -296,7 +295,7 @@ BRIDGES.update({_r.bridge: (_r.way, _r.bridge) for _r in catalog.ROADS})  # 道�
 TUNNEL_DIRS = (("n", 2), ("s", 3), ("e", 4), ("w", 5))
 # 隣どうしに並べた坑口がつながる絵（#1102。catalog.BROAD_TUNNELS）: キーの添字 → シートの行のずらし。l・r は片側だけ、m は両側に坑口がある。
 # makeobj は 4 組がそろっていないと読まない（descriptor/writer/tunnel_writer.cc）
-TUNNEL_BROAD_ROWS = (("", 0), ("l", 4), ("r", 8), ("m", 12))
+TUNNEL_BROAD_ROWS = tuple(sheet_rows.TUNNEL_BROAD_ROWS.items())  # (添字, シートの先頭の行)
 TUNNELS = {_t.tunnel: (_t.way, _t.tunnel) for _t in catalog.ALL_TRACKS}  # 名前 → (中の way, シート)
 TUNNELS.update({_r.tunnel: (_r.way, _r.tunnel) for _r in catalog.ROADS})  # 道路のトンネル（#22）。シートの並びは線路のトンネルと同じ
 TUNNELS[catalog.MONORAIL_TUNNEL] = (catalog.MONORAIL, catalog.MONORAIL_TUNNEL)  # 跨座式モノレールのトンネル（#113）。中の way は地上の版
