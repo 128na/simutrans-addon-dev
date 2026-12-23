@@ -174,6 +174,57 @@ chk_screen() {
 chk_vehicle_shot() {
   selftest "$PY" -X utf8 "$AMI/ingame/vehicle_shot.py" --self-test
 }
+# アイコンの参照先の検査（chk_icons）は --jobs auto で中でも分けて並べる。出力は 1 本で流したのと同じ（行の順は除く。#1078）
+chk_scaled() {
+  "$PY" -X utf8 "$AMI/checks/check_scaled.py"
+}
+chk_ground_mask() {
+  "$PY" -X utf8 "$ROOT/tools/blender/check_ground_mask.py"
+}
+chk_tram_band() {
+  "$PY" -X utf8 "$AMI/checks/check_tram_band.py"
+}
+chk_check_lib() {
+  selftest "$PY" -X utf8 "$AMI/blender/check_lib.py" --self-test
+}
+chk_icon_cards() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_icon_cards.py" --self-test &&
+  "$PY" -X utf8 "$AMI/checks/check_icon_cards.py"
+}
+chk_icons() {
+  "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto &&
+  "$PY" -X utf8 "$AMI/blender/icons_config.py"
+}
+chk_crossing() {
+  "$PY" -X utf8 "$AMI/checks/check_crossing.py"
+}
+chk_crossing_sample() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_crossing_sample.py" --self-test &&
+  "$PY" -X utf8 "$AMI/checks/check_crossing_sample.py"
+}
+chk_lineup() {
+  selftest "$PY" -X utf8 "$AMI/pack/lineup.py" --self-test &&
+  "$PY" -X utf8 "$AMI/pack/lineup.py" --check
+}
+chk_catalog() {
+  selftest "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test &&
+  "$PY" -X utf8 "$AMI/ingame/catalog.py" --coverage
+}
+chk_release() {
+  selftest "$PY" -X utf8 "$AMI/pack/release.py" --self-test &&
+  "$PY" -X utf8 "$AMI/pack/release.py" --check
+}
+chk_texts() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_texts.py" --self-test &&
+  "$PY" -X utf8 "$AMI/checks/check_texts.py"
+}
+chk_beta() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_beta.py" --self-test &&
+  "$PY" -X utf8 "$AMI/checks/check_beta.py"
+}
+chk_shoot() {
+  selftest "$PY" -X utf8 "$AMI/ingame/shoot.py" --self-test
+}
 par "catalog の名前の導き方と、ami_dat の dat の名前の一意性・値（tests/。unittest。Blender なし。#628）" chk_tests
 par "dat が指すセルが空（全部透明）でないか（check_cells.py。意図して空のものは check_cells.allow.txt。#241）" chk_cells
 par "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収まるか。check_depot.py）" chk_depot
@@ -185,6 +236,21 @@ par "路面表示の坂のセルの奥の縁が、1 画素おきに欠けてい�
 par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
 par "手で写した一覧と md のリンク（tools/ci/test_doc_lists.py・check_md_links.py。#1030・#1126）" chk_docs
+# 下は pak 作りに依らない Python の検査（#1189。前は組みの前に 1 本ずつ流していた）
+par "256 の dat の名前が pak128 と同じか、組まない物の表が実在するか（check_scaled.py。256 の PNG が無い CI でも見る。#261・#301）" chk_scaled
+par "256 の持ち分マスクが pak256 の地面の形と画素で一致するか（tools/blender/check_ground_mask.py。Blender なし。#321）" chk_ground_mask
+par "路面軌道の版が、256 でつながる奥の辺の上の帯も塗る印を持つか（check_tram_band.py。Blender なし。#365）" chk_tram_band
+par "PNG の読み（Pillow と純 Python）の画素が一致するか（blender/check_lib.py --self-test。#744）" chk_check_lib
+par "アイコン・カーソルの札の中身（色の種類と字）が控え check_icon_cards.txt と同じか（check_icon_cards.py。Blender なし。#767）" chk_icon_cards
+par "アイコン・カーソルの参照先（セルの重なり・絵の有無・背景色・同じ絵のアイコン・別のシートの絵・カーソルの offset・icons.py が書いた物か（*.icon_cells.txt と比べる。#330）。check_icons.py）" chk_icons
+par "踏切のシートが今の道路のシートから描かれているか（check_crossing.py）" chk_crossing
+par "踏切の見本の並び（組の数 N・START・SP・VX・VY・ORIGINS）が nut・列車の nut・撮影の sh・撮影場所でそろっているか（check_crossing_sample.py。#492）" chk_crossing_sample
+par "物の一覧が全部の dat から作れるか、種類別の pak で全部を覆うか（lineup.py --check）" chk_lineup
+par "配る物の全部がカタログの棚にあるか（ingame/catalog.py --coverage。#398）" chk_catalog
+par "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか・盛土のアイコンの字が控えと合うか（release.py --check。#345・#422・#1047）" chk_release
+par "名前の訳（ja・en）と dat の name= がそろっているか（check_texts.py。#396）" chk_texts
+par "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方と表が dat の物の種類にそろっているか、踏切を敷けるか（check_beta.py。#408・#777）" chk_beta
+par "shoot.py が見本の check の失敗・ポートの空き・絵の古さを読めるか（shoot.py --self-test。#487・#606・#588）" chk_shoot
 par_start
 
 step "ruff $RUFF"
@@ -273,56 +339,6 @@ lint_report() {  # 2 つの lint を待って出力を出す。どちらかが�
   return $rc
 }
 # 後の組みなどで落ちて抜けるときも、lint の結果は on_exit が出す
-
-step "256 の dat の名前が pak128 と同じか、組まない物の表が実在するか（check_scaled.py。256 の PNG が無い CI でも見る。#261・#301）"
-"$PY" -X utf8 "$AMI/checks/check_scaled.py"
-
-step "256 の持ち分マスクが pak256 の地面の形と画素で一致するか（tools/blender/check_ground_mask.py。Blender なし。#321）"
-"$PY" -X utf8 "$ROOT/tools/blender/check_ground_mask.py"
-
-step "路面軌道の版が、256 でつながる奥の辺の上の帯も塗る印を持つか（check_tram_band.py。Blender なし。#365）"
-"$PY" -X utf8 "$AMI/checks/check_tram_band.py"
-
-step "PNG の読み（Pillow と純 Python）の画素が一致するか（blender/check_lib.py --self-test。#744）"
-selftest "$PY" -X utf8 "$AMI/blender/check_lib.py" --self-test
-
-step "アイコン・カーソルの札の中身（色の種類と字）が控え check_icon_cards.txt と同じか（check_icon_cards.py。Blender なし。#767）"
-selftest "$PY" -X utf8 "$AMI/checks/check_icon_cards.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_icon_cards.py"
-
-step "アイコン・カーソルの参照先（セルの重なり・絵の有無・背景色・同じ絵のアイコン・別のシートの絵・カーソルの offset・icons.py が書いた物か（*.icon_cells.txt と比べる。#330）。check_icons.py）"
-"$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto  # 分けて並べる。出力は 1 本で流したのと同じ（行の順は除く。#1078）
-"$PY" -X utf8 "$AMI/blender/icons_config.py"  # icons.py をほかのアドオンから使うときの設定の読み（自己テスト。#532）
-
-step "踏切のシートが今の道路のシートから描かれているか（check_crossing.py）"
-"$PY" -X utf8 "$AMI/checks/check_crossing.py"
-
-step "踏切の見本の並び（組の数 N・START・SP・VX・VY・ORIGINS）が nut・列車の nut・撮影の sh・撮影場所でそろっているか（check_crossing_sample.py。#492）"
-selftest "$PY" -X utf8 "$AMI/checks/check_crossing_sample.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_crossing_sample.py"
-
-step "物の一覧が全部の dat から作れるか、種類別の pak で全部を覆うか（lineup.py --check）"
-selftest "$PY" -X utf8 "$AMI/pack/lineup.py" --self-test
-"$PY" -X utf8 "$AMI/pack/lineup.py" --check
-
-step "配る物の全部がカタログの棚にあるか（ingame/catalog.py --coverage。#398）"
-selftest "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
-"$PY" -X utf8 "$AMI/ingame/catalog.py" --coverage
-
-step "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか・盛土のアイコンの字が控えと合うか（release.py --check。#345・#422・#1047）"
-selftest "$PY" -X utf8 "$AMI/pack/release.py" --self-test
-"$PY" -X utf8 "$AMI/pack/release.py" --check
-
-step "名前の訳（ja・en）と dat の name= がそろっているか（check_texts.py。#396）"
-selftest "$PY" -X utf8 "$AMI/checks/check_texts.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_texts.py"
-
-step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方と表が dat の物の種類にそろっているか、踏切を敷けるか（check_beta.py。#408・#777）"
-selftest "$PY" -X utf8 "$AMI/checks/check_beta.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_beta.py"
-
-step "shoot.py が見本の check の失敗・ポートの空き・絵の古さを読めるか（shoot.py --self-test。#487・#606・#588）"
-selftest "$PY" -X utf8 "$AMI/ingame/shoot.py" --self-test
 
 step "原点が 1 つの見本の nut の見分け（ingame/nut_lib.sh の is_single_origin_nut。sample_parallel.sh が降雪側にも敷くか。#615）"
 . "$AMI/ingame/nut_lib.sh"
