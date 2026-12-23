@@ -1,6 +1,6 @@
 # 1 マス複線の調べのスクリプト（#1103）
 
-OTRP の車両の寄せ（way の `vehicle_offset`）で 1 マスに 2 本の線路を描く `ami_rail_ballast_double` の、敷いて撮る道具と信号の確かめ。調べの結果は [記録](../../../../docs/records/2026-12-22_ami-double-track-survey.md)。値ごとの比べ（0・8・10・13）に使った調べの段の道具は消した（#1158。要るときは git の履歴の `9c1e7270` から取り出す）。
+OTRP の車両の寄せ（way の `vehicle_offset`）で 1 マスに 2 本の線路を描く `ami_rail_ballast_double` の、敷いて撮る道具と信号の確かめ。調べの結果は [記録](../../../../docs/records/2026-12-22_ami-double-track-survey.md)。値ごとの比べ（0・8・10・13）に使った調べの段の道具は消した（#1158。要るときは git の履歴の `9c1e7270` から取り出す。流す順番もその版のこの README にある）。
 
 - 実行する場所は `addons/ami/`。出力は git 管理外の `work/1103/` に書く。ここにある `.nut`・`.py` は `work/1103/` に写して使う。`s_measure.py` は撮った絵を相対の場所で読むので `work/1103/` で流す。ほかは `addons/ami/` から流す。
 - 環境変数 `SIMUTRANS_DIR` に本体のリポジトリの場所を入れる（MCP クライアントを読む）。MCP のポートは 47300（信号の試しは 47301）。
