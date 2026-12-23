@@ -835,7 +835,7 @@ _ARM6_MOUTH = {"junction6_in_bp": True, "junction6_out_bp": False}
 # 左折バイパス（#851）の斜めのマス: 種類 → 角（南西の角の絵を、時計回りに何回 90° 回すか。0 南西・1 北西・2 北東・3 南東）
 _BYPASS_CORNERS = {"bypass_a": (0, 1), "bypass_b": (2, 3)}
 # 1 タイルで完結する 1 マスのバイパス（#1166）: 種類 → 角
-_BYPASS_SINGLE = {"bypass_sw": 0, "bypass_nw": 1, "bypass_ne": 2, "bypass_se": 3}
+_BYPASS_SINGLE = marking_kinds.BYPASS_SINGLE
 _NEW_ONLY = ("junction4_in_t", "junction4_out_ts", "junction4_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e",
               "junction6_cl_n", "junction6_cl_e", "junction6_cl_s", "junction6_cl_w", *_ARM4_MOUTH, *_ARM6_MOUTH, *_BYPASS_CORNERS, *_BYPASS_SINGLE)  # _extra_jobs だけで描く種類
 # 閉じた側のマスを片側からだけつなぐと、反対の腕の 1 マス目（出る側）は曲がりの形になる: 曲がりのセル → 欠ける向きの外の側（T字の mm と同じ意味）

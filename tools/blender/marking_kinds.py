@@ -36,6 +36,9 @@ _CENTER2 = DEADENDS | TEES | {SINGLE, CROSS}
 _ARM4 = DEADENDS | TEES | CURVES
 
 # 種類 → 値。並びは物の一覧（AMI の catalog.MARKINGS）の並び
+# 1 タイルの左折バイパス（#1166）の角の番号（0 南西・1 北西・2 北東・3 南東）。絵の向き（sheetlib/marking.py）と、道具の並び（script_tools/auto.nut の SINGLE）の元
+BYPASS_SINGLE = {"bypass_sw": 0, "bypass_nw": 1, "bypass_ne": 2, "bypass_se": 3}
+
 KINDS = {
     # 一般道路の多車線と交差点（#187・#189。種類の意味は sheetlib の marking.py の冒頭）
     "lane4": Kind("street", _LANE_BENT, (0, 2), "[ns]", "線", False),
@@ -67,7 +70,7 @@ KINDS = {
     "bypass_ne": Kind("street", frozenset({SINGLE}), SINGLE, "[-]", "北東", True),
     "bypass_se": Kind("street", frozenset({SINGLE}), SINGLE, "[-]", "南東", True),
     # 左折バイパスの 6 車線の側の口（#1090。6x4・6x6 の十字）: junction6_in・junction6_out の腕の外の列に、junction4_in_bp・_out_bp と同じ口を開けた版。
-    # セル・カーソル・字・雪は 4 車線の口と同じ（アイコンの右下の数字で見分ける）。斜めのマスは bypass_a・_b をそのまま使う
+    # セル・カーソル・字・雪は 4 車線の口と同じ（アイコンの右下の数字で見分ける）。斜めのマスは bypass_a・_b（k=2）と bypass_sw ほか（k=1）を 4 車線と共通で使う
     "junction6_in_bp": Kind("street", TEES | CURVES, (3, 5), "[nse]", "分", True),
     "junction6_out_bp": Kind("street", TEES | CURVES, (3, 7), "[nsw]", "合", True),
     "lane6_a": Kind("street", _LANE_BENT, (0, 2), "[ns]", "甲", False),
