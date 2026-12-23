@@ -311,6 +311,7 @@ LOCK_OUT = {-1: 4.95, 1: 4.985}  # 岸の部品の外の面（v。奥・手前�
 LOCK_START = -1.4        # 手前の岸の壁・石積みが始まる所（u）
 LOCK_EDGE = 0.2          # 手前の岸の縁を坂の面より下へ延ばす量（坂の地面の縁の草が 1 画素おきに見えるのをふさぐ）
 LOCK_SKIRT = 0.95        # 二段で手前へ上る向きの、手前の岸の壁を坂の面より下へ延ばす量（約 7px。船の絵は坂でも傾かないので、船首が坂の面より下に見える。それを隠す）
+LOCK_SKIRT_END = 1.2     # LOCK_SKIRT の範囲を、坂の上端からこの距離だけ手前で止める
 LOCK_LIP = 0.015         # 目地・雪などを面から浮かせる量
 _M_LOCK_CONC = lambda: noisy_material("canal_lock_conc", (0.70, 0.70, 0.67), (0.79, 0.79, 0.76), scale=40, rough=0.9, emit=0.16)
 _M_LOCK_TOP = ("canal_lock_top", (0.88, 0.88, 0.85), 0.9, 0.0, 0.12)  # 上の面（側面より明るくして、角を読めるようにする）
@@ -457,7 +458,9 @@ def _lock_build(name, slope, slope_name, st, water, wall, coping, snow=False):
     p.wedge([(-half, -LOCK_EDGE), (start, zs(start) - LOCK_EDGE), (start, zs(start)), (-half, 0.0)], (half - outer, half + 0.03),
             coping, "canal_lock_edge")
     to_camera = (a - b) > 0  # 手前（南・東）へ上る
-    skirts = [(-half, start, LOCK_EDGE), (start, half + SCENIC_STYLE["pad"], LOCK_SKIRT if n == 2 and to_camera else LOCK_EDGE)]
+    end = half - LOCK_SKIRT_END  # 上端の手前で止める。端まで延ばすと、横が坂の上と同じ高さのとき、先が隣の草に三角に出る
+    skirts = [(-half, start, LOCK_EDGE), (start, end, LOCK_SKIRT if n == 2 and to_camera else LOCK_EDGE),
+              (end, half + SCENIC_STYLE["pad"], LOCK_EDGE)]
     _lock_gate(p, top, wz, wb, n)
     obs += p.obs
     if not LAYOUT:
