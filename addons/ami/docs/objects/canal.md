@@ -10,10 +10,10 @@
 
 - 物: 地上の `ami_canal_scenic`（waytype `water`）と運河の船庫 `ami_canal_depot`（[「車庫の作り」](depot.md)）。並びは iss の運河（`../refs/iss/src/way/water/canal.dat`。地上だけ）に合わせ、高架・橋・トンネル・基盤の版は作らない（2026-11-22、ユーザーの決定）
 - **運河を歩道に突き当てない**。運河と歩道（`ami_sidewalk*`）はどちらも waytype が `water` で、並べて敷くだけならつながらないが、どちらかを相手のタイルに突き当てる（横切らせる）と、そのタイルが後から敷いた方に置き換わってつながり、船が歩道の上を通る（2026-11-22、ゲームで確認。[#114 のコメント](https://github.com/128na/simutrans-addon-dev/issues/114#issuecomment-7065095194)・`docs/canal_link_sidewalk.png`）。本体は way の `max_weight` で経路を絞らないので、dat では止められない。歩道の waytype は今のまま（2026-11-22、ユーザーの決定）
-- 水面は地面から 13px 下（iss と同じ。`ami_canal` は 3.5px）。タイルの辺から 0.35 内まで広げ（`ami_canal` は 0.5）、縁は細いコンクリートの笠石（幅 0.3）。並べると広い水面になる。壁は明るいコンクリート。部品は `sheetlib/canal.py` の `SCENIC_STYLE`（`ami_canal` の `ROAD_STYLE` と寸法だけが違い、形の作りは同じ）
+- 水面は地面から 13px 下（iss と同じ。`ami_canal` は 3.5px）。タイルの辺から 0.35 内まで広げ（`ami_canal` は 0.5）、縁は細いコンクリートの笠石（幅 0.3）。並べると広い水面になる。壁は明るいコンクリート。部品は `sheetlib/canal.py` の `SCENIC_STYLE`（`ami_canal` の寸法は `ROAD_STYLE`。違いは下の「配らない `ami_canal` との違い」）
 - 壁: 奥の岸の内側の面（13px の高さ）が見える。地面の板（holdout）の穴を壁の内の面より少し大きく取らないと（`earth_eps`＝−0.03）、穴の縁が壁の面の手前に立って壁が隠れ、壁の影の暗い帯だけが見える（初めの版で起きた。ユーザーの指摘）。壁は明るいコンクリートで、少し発光させて陰でも暗くならないようにした
 - 水路の平面は道路と同じく腕の和（タイルの中心の正方形と、つながる辺ごとの腕）。T字・十字は腕と腕のあいだの角に岸が残る。水路の外は描かない（地面のまま）。地面より下の形は、水路の外のタイル全面に置いた holdout の材質の板で隠す（手前の岸の陰の水面と、手前の岸の壁が、本物の地面と同じく隠れる）。部品は `tools/blender/sheetlib/canal.py`
-- つなぎ目: 水面が深いので、つながる辺の向こうの水面は、手前のタイルの菱形の上の端へ 13px はみ出して見える。そこで、腕を辺の外へ 2.6 まで延ばして描き、持ち分を 13px 下へ広げた（`_own` の `depth_px`）。これが無いと、タイルのつなぎ目に地面の帯が出る（初めの試しで出た）
+- つなぎ目: 水面が深いので、つながる辺の向こうの水面は、手前のタイルの菱形の上の端へ 13px はみ出して見える。そこで、腕を辺の外へ 2.6 まで延ばして描き、持ち分を 13px 下へ広げた（`_own_mask` の `depth_px`）。これが無いと、タイルのつなぎ目に地面の帯が出る（初めの試しで出た）
 - カーブは L 字のセルで、斜め・近い斜めの絵は持たない。行き止まりは暗渠に見せる（下の「運河の汚しと景観の運河の斜め・行き止まり」）
 - 坂・急坂は閘門（iss と同じ。#1169 で描き直した）: 下半分は地面に沿う運河、上半分は 1 段（急坂は 2 段）上の平らな水面と、上の縁の高さの平らな壁。水面の絵は 2 つに分かれるが、way は坂のタイルでつながり、船は通れる。部品は `sheetlib/canal.py` の `_lock_build`・`_lock_gate`
   - 境に赤さび色の昇降扉を立て、両岸に石積みの台座と柱、上に梁・点検の通路の手すり・巻き上げ機（上蓋のある箱と、手すりより高い車輪。`_lock_hoist`）を置く。急坂は扉の下をコンクリートの敷居にする
@@ -30,15 +30,16 @@
 - 暗渠: 道路のタイルに運河を敷かず、道路の両側で運河を止めれば、水面が低いまま道路の縁まで続くので、道路の下をくぐって見える（`docs/reference/cityscape.md` の 5 章）
 - pak は `ami_canal.pak`（`build.py` の `KINDS`。名前の頭 `ami_canal` で入り、運河の船庫も入る）
 - 見本は `ingame/canal.sh`（`ingame/canal.nut`）。ゲームの写し（`work/canal_game/<PORT>/`）を起動し、地上（車庫と輪・十字・斜めに敷いた所・行き止まり）と坂・急坂を敷き、pak128 の船を輪で走らせる（敷く way の既定は景観の運河 `ami_canal_scenic`。確認画像のうち `canal_close.png` の近い斜めの区画は #1158 で消した）。`SNOW=1` で降雪側、`CAPTURE=1` で撮る。運河と歩道のつながりは `NUT=ingame/canal_link.nut` で見る（使い方はスクリプトの冒頭）
-- 確認画像（2026-11-23、`OTRPv64_3.exe`、`flat_512.sve`）: `docs/canal_scenic_ground.png`（輪・十字・車庫の口の T字）、`canal_scenic_diag.png`（斜め。2026-11-23 時点の絵で、景観の運河は今は斜めを持たない）、`canal_scenic_slope.png`（閘門の坂・急坂。#1169 で描き直す前の絵）、`canal_scenic_close.png`（近い斜め）、`canal_scenic_depot.png`（車庫と船）、`canal_scenic_snow_ground.png`・`canal_scenic_snow_slope.png`（降雪側。坂は描き直す前の絵）
+- 確認画像（2026-11-23、`OTRPv64_3.exe`、`flat_512.sve`）: `docs/canal_scenic_ground.png`（輪・十字・車庫の口の T字）、`canal_scenic_diag.png`（斜め。2026-11-23 時点の絵で、景観の運河は今は斜めを持たない）、`canal_scenic_slope.png`（閘門の坂・急坂。#1169 で描き直す前の絵）、`canal_scenic_close.png`（近い斜め。2026-11-23 時点の絵で、今は持たない）、`canal_scenic_depot.png`（車庫と船）、`canal_scenic_snow_ground.png`・`canal_scenic_snow_slope.png`（降雪側。坂は描き直す前の絵）
 
 ## 配らない `ami_canal` との違い
 
 水面がマスいっぱいの `ami_canal`（#114）の定義と描く道具は、pak256 と中間の絵のために残す（先頭の注記）。作りは上と同じで、違うのは次の点。
 
 - 寸法（`sheetlib/canal.py` の `ROAD_STYLE`）: 水面は地面から 0.45 下（約 3.5px）で、タイルの辺から 0.5 内まで。石積みの護岸と、地面の高さの笠石（幅 0.35）
-- カーブは斜めの絵（dat の `image[sw]` などが斜めのセルを指す）。斜めは、つながる 2 辺の中点を結ぶ線に沿う帯で、タイルの辺で直線と同じ幅になる。近い斜め（`diagonal[close1]`・`[close2]`）の絵も持つ
+- カーブは斜めの絵（dat の `image[sw]` などが斜めのセルを指す）。斜めは、つながる 2 辺の中点を結ぶ線に沿う帯で、タイルの辺で直線と同じ幅になる。近い斜め（`diagonal[close1]`・`[close2]`）の絵も持つ。斜め 2 本を 1 タイルずらして敷くと、分け合うタイルには way が 2 本入り（`[check]` の `two_ways=true`）、それぞれの斜めの絵が出る（`canal_close.png`）
 - 坂・急坂は水面ごと傾ける（pak128 と同じ。閘門は描かない）
+- 次は景観の運河だけで、`ami_canal` には無い: 明るいコンクリートの壁と水際の染み、つなぎ目の延ばし（腕は外へ 1.0 で、持ち分は下へ広げない）、行き止まりの暗渠
 - `ami_canal` の確認画像（2026-11-22、`OTRPv64_3.exe`、`flat_512.sve`）: `docs/canal_ground.png`（輪・十字・車庫の口の T字）、`canal_diag.png`（斜め）、`canal_slope.png`（坂・急坂）、`canal_close.png`（1 タイルずらした斜め 2 本）、`canal_depot.png`（車庫と、出てきた船）、`canal_snow_ground.png`（降雪側）、`canal_link_sidewalk.png`（運河・歩道・運河を一続きに敷き、歩道の上を通る船）
 
 ## 運河の汚しと景観の運河の斜め・行き止まり（#197・#217）

@@ -19,7 +19,7 @@ import os
 import numpy as np
 
 from sheet_dims import dim
-from sheet_rows import CANAL_SNOW_ROWS, WAY_FRONT_ROW, canal_snow_rows  # 雪・手前の絵の行のずらし（dat を書く側も同じ定義を読む。#302）
+from sheet_rows import CANAL_SNOW_ROWS, WAY_FRONT_ROW, canal_snow_rows  # 雪・手前の絵の行のずらし（dat を書く側も同じ定義を読む。#302）。CANAL_SNOW_ROWS は canal_crossing.py もここから引く
 
 from . import sheetlib as _s
 from .cells import ROAD_CY, _ground_mask, exits_of, load_rgba8, make_sheet, render_cell, save_own_mask, save_rgba, spread_rows
