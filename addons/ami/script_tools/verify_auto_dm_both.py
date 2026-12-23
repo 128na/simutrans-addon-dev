@@ -20,10 +20,11 @@ import verify as v  # noqa: E402
 import verify_auto_dm as dm  # noqa: E402
 
 ADDON = v.ADDON
-BOTH, ONE, SHORT, MIXED, OPP = (400, 200), (400, 260), (400, 320), (400, 360), (400, 400)   # 本線の f=0 のタイル
+BOTH, ONE, SHORT, MIXED, OPP = (400, 200), (400, 260), (400, 320), (400, 360), (400, 400)
+LONG = (400, 440)   # 本線の f=0 のタイル
 
 
-def roads(base, e, main_from=-4, opposite=True, both=False, south=0):
+def roads(base, e, main_from=-4, opposite=True, both=False, south=0, south_len=4):
     """東の分岐（枝は北）の道路。both なら、反対の車道（南）に西向きの分岐の枝を足す。高架は橋脚つき"""
     bx, by = base
     way = "ami_road_expressway_elev_single" if e else "ami_road_expressway"
@@ -41,7 +42,7 @@ def roads(base, e, main_from=-4, opposite=True, both=False, south=0):
         code += seg(main_from, 1, 6, 1)
     code += ramp(2, 0, 2, -1) + ramp(2, -1, 6, -1)
     if both:
-        code += ramp(south, 1, south, 2) + ramp(south, 2, south - 4, 2)
+        code += ramp(south, 1, south, 2) + ramp(south, 2, south - south_len, 2)
     return code + "return 0;"
 
 
@@ -83,6 +84,11 @@ def main():
             got = marks_at(bx + 2, by + 1, 2 * e)
             want = ref[(e, "DW")]
             check(f"{tag} 両側 反対の枝（西の分岐）", head == "ok" and all(got.get(k) == m for k, m in want.items()), head)
+        # 反対側の枝が長くても（平行部 30 マス）、本線の表示は置ける
+        base = (LONG[0], LONG[1])
+        v.mcp(roads(base, 0, both=True, south_len=30))
+        head = click(base[0], base[1], 0)
+        check("地上 反対側の枝が長い", head == "ok" and marks_at(base[0], base[1], 0) == ref[(0, "DE")], head)
         # 2 本の本線のあいだの同点（表示の区間から本線方向に離れた所）は、押した側の本線にする
         for row, n in ((0, "DE"), (1, "DW")):
             base = (BOTH[0] + 40 * row, BOTH[1] + 30)
