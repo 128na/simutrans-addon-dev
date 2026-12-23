@@ -465,7 +465,8 @@ def _build(colour_fn, r):
 # ---------------------------------------------------------------- 升の面（#1216）
 FACE_N = 400         # 升の面の細かさ（1 目 = pak128 で約 0.32px）
 _C = (np.arange(FACE_N) + 0.5) / FACE_N
-V, U = np.meshgrid(_C, _C, indexing="ij")   # 並びは [v][u]
+U = np.tile(_C, (FACE_N, 1))   # 並びは [v][u]。numpy を差し替えるテスト（tools/ci）でも読み込めるように、返り値を分けて受けない
+V = U.T
 
 
 @functools.lru_cache(maxsize=None)
