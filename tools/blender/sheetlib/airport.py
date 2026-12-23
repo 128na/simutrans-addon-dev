@@ -256,7 +256,8 @@ def runway_colour(r, u, v):
             return WHITE  # 末端の線
         return number_colour(side, u, v) or ASPHALT
     if is_corner(r):   # 曲がりは中心の破線を弧に沿わせる（直線の 2 本を重ねると、閉鎖の印の白い「×」になった。#1222）
-        du, dv = u - (1.0 if r & E else 0.0), v - (0.0 if r & N else 1.0)
+        cu, cv = _corner_at(r)
+        du, dv = u - cu, v - cv
         along = math.atan2(abs(dv), abs(du)) / (math.pi / 2)
         return WHITE if abs(math.hypot(du, dv) - 0.5) < DASH_HW and _dashed(along) else ASPHALT
     if (through_ns or (not through_ew and r & (N | S))) and abs(u - 0.5) < DASH_HW and _dashed(v):

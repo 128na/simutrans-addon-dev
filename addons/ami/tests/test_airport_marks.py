@@ -210,6 +210,13 @@ class FaceTest(unittest.TestCase):
             for side in A.arms(r):
                 assert_joined(r, side, "taxiway" if side == branch else "runway")
 
+    def test_runway_curve_has_one_dash_along_the_arc(self):
+        # 曲がりの中心の破線は弧に沿う。直線の 2 本を重ねた白い「×」にしない（#1222）
+        for r, (cu, cv) in ((N | E, (1, 0)), (E | S, (1, 1)), (S | W, (0, 1)), (W | N, (0, 0))):
+            self.assertEqual(A.runway_colour(r, 0.5, 0.5), "asphalt", r)
+            d = 0.5 / 2 ** 0.5
+            self.assertEqual(A.runway_colour(r, abs(cu - d), abs(cv - d)), "white", r)
+
     def test_overrun_covers_the_row_the_way_leaves_open(self):
         # 過走帯の升は、手前の way が空ける行まで塗る（空けると境に地面の点線が出た。#1216）。舗装の無い升は広げない
         cy = A.GROUND_CY + A.BUILDING_DROP

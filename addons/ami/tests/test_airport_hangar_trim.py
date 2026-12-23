@@ -62,6 +62,21 @@ class SheetExportTest(unittest.TestCase):
             self.assertIs(getattr(sheetlib, name), getattr(airport, name), name)
 
 
+class StandPaintTest(unittest.TestCase):
+    """大型の駐機場の板の色は、隣の way（地面より 1px 下）にそろえて下へ写す（#1222）"""
+
+    def test_stand_sheet_paints_the_plate_one_row_lower(self):
+        _, airport, large = load_sheetlib()
+        render = mock.MagicMock(return_value="x.png")
+        names = ("set_anchor", "clear_models", "_build", "_stand_objects", "load_rgba8", "cut_alpha", "save_rgba",
+                 "_empty_cell", "make_sheet", "named_materials", "colour_face")
+        with mock.patch.multiple(large, _render_on_pavement=render, ONLY=(), **{n: mock.DEFAULT for n in names}):
+            large.airport_stand_sheet("x.png")
+        self.assertTrue(render.called)
+        for call in render.call_args_list:
+            self.assertEqual(call.kwargs["paint_drop"], airport.ROAD_CY - airport.GROUND_CY)
+
+
 class HangarRotateTest(unittest.TestCase):
     def test_point_in_the_north_east_tile_follows_the_mouth(self):
         # 口を南に置いた座標の (2.5, 0.5)（口が南のとき北東の升）は、口の側が南 → 東 → 北 → 西へ回るのに合わせて、(2,0) → (0,0) → (0,2) → (2,2) へ移る

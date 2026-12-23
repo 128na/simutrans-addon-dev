@@ -206,12 +206,13 @@ def _ref_along(side):
 def stand_colour(side):
     """駐機場の地面の色の関数: エプロンの舗装に、誘導の黄線（升の真ん中を通り、つながる辺へ）と止まる所の印"""
     ra = _ref_along(side)
+    cut = (ROAD_CY - GROUND_CY) * 8 / CELL   # 板の色は下へ写す（paint_drop）ので、出口の辺の印は、切れる分だけ奥へ太くする
 
     def colour(_r, u, v):
         a, c = _along_across(side, u, v)
         if abs(c - 0.5) < LINE:
             return YELLOW
-        if abs(c - 0.5) < STAND_MARK_HALF and (abs(a - ra) < LINE if ra < 1.0 else a > 1.0 - 2 * LINE):
+        if abs(c - 0.5) < STAND_MARK_HALF and (abs(a - ra) < LINE if ra < 1.0 else a > 1.0 - 2 * LINE - cut):
             return YELLOW
         return apron_colour(u, v)
     return colour
