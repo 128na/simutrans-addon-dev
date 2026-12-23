@@ -10,13 +10,16 @@
 - 型枠の継ぎ目の濃さを見本の 0.22 から 0.32 にした（灰色をそろえる後処理で線の一部が消えたため）
 - 灰色の段をそろえる後処理（`LEVEL_GREYS`）を坑口の 21 枚に掛けた。青みのある画素（雪・舗装・道床）は元の色に戻す（掛けると坑口の升の雪だけが青い斑になる）
 - 坑口以外の 407 枚のシートは、描く前とバイト単位で同じ。`sheet_audit.py` の坑口の候補は 0、`check_tunnel.py`・`check_icons.py`・`check_cells.py` は通った
-- ゲームの画面（`addon_check`、温暖と降雪）で、4 向き・並べた坑口・列車と車の出入り・夜・曲がり・坂・行き止まり・分岐を見て、新しい欠点は無かった。口の縁が手前の絵に移った画素で車両が欠けることは無かった
+- ゲームの画面（`addon_check`、温暖と降雪）で、4 向き・並べた坑口・列車と車の出入り・夜・曲がり・坂・行き止まり・分岐を見た。口の縁が手前の絵に移った画素で車両が欠けることは無かった
+- 雪の画面で、口が奥を向く坑口の丘の側の隅（s のセルの (64,96)、e のセルの (191,96)）が、奥と手前の両方の絵で透明だった。升の境ごとに坂の地面が 1 画素の黒い点になる。描き直し前からある欠けで、上面が雪で白くなって目立った。`sheetlib.py` の `_fill_corner` で隣の画素の色に塗り、21 枚で 480 画素を直した。`check_tunnel.py` の `CORNER` が、透明に戻ると落ちる（直す前の絵では 240 件）
+- 雪の線路の西の口に出た数画素の点は、口に入る列車の屋根だった（車両なしでは出ず、描き直し前の pak でも列車が入る瞬間に同じ場所へ出る）。前後を比べる画面は、車両の有無をそろえて撮る
+- 1/2・1/4 の縮小と夜の色は、下見の道具（`tools/zoom_preview.py`、#1138）で線路と道路の 4 向きを見た
 
-画像: [`2026-12-24_ami-tunnel-portal-screens/`](2026-12-24_ami-tunnel-portal-screens/)。[温暖の前後](2026-12-24_ami-tunnel-portal-screens/1_summer.png)・[雪の前後](2026-12-24_ami-tunnel-portal-screens/2_snow.png)・[3 本並び](2026-12-24_ami-tunnel-portal-screens/3_wide.png)・[列車と車](2026-12-24_ami-tunnel-portal-screens/4_trains.png)・[砂漠と岩](2026-12-24_ami-tunnel-portal-screens/7_desert_rock.png)。
+画像: [`2026-12-24_ami-tunnel-portal-screens/`](2026-12-24_ami-tunnel-portal-screens/)。[温暖の前後](2026-12-24_ami-tunnel-portal-screens/1_summer.png)・[雪の前後](2026-12-24_ami-tunnel-portal-screens/2_snow.png)・[3 本並び](2026-12-24_ami-tunnel-portal-screens/3_wide.png)・[列車と車](2026-12-24_ami-tunnel-portal-screens/4_trains.png)・[砂漠と岩](2026-12-24_ami-tunnel-portal-screens/7_desert_rock.png)。隅の画素を直した後: [縮小と夜（夏）](2026-12-24_ami-tunnel-portal-screens/8_zoom_summer.png)・[縮小と夜（雪）](2026-12-24_ami-tunnel-portal-screens/9_zoom_snow.png)・[隅の画素の前後](2026-12-24_ami-tunnel-portal-screens/10_corner_pixel.png)。1〜4 と 7 の画面は、隅を直す前に撮った。
 
 ## 推測・未確認事項
 
-- 見ていないもの: 狭軌の車両（検証環境に無い）、壁・架線を通した状態、1/2・1/4 の縮小、夏の季節の画面、256
+- 見ていないもの: 狭軌の車両（検証環境に無い）、壁・架線を通した状態、1/2・1/4 の縮小のゲーム画面、夏の季節の画面、256
 - 砂漠と岩では、上面の土（茶の 1 色）が地面の色と違う
 - 雪の東の口は、右奥の縁が地面の雪と近い色で見えにくい
 
