@@ -63,6 +63,14 @@ class AmiRenderAfterTest(unittest.TestCase):
             r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
             self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
 
+    def test_sidewalk_road_icons_wait_for_the_walk(self):
+        """道路の属性の歩道のアイコンは元の歩道のシートから作る（#1180）"""
+        code = ("import catalog, render_after as a;"
+                "assert all(b in a.AFTER.get(n, ()) for n, b in catalog.SIDEWALK_ROADS.items()), a.AFTER")
+        r = subprocess.run([sys.executable, "-X", "utf8", "-c", code],
+                           env=dict(os.environ, PYTHONPATH=os.pathsep.join((AMI, TOOLS))), capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
+
     def test_names_are_targets(self):
         """順に書いた名前が、描く対象にある（打ち間違いは、待たずに始まるので気づけない）。128 は車庫も含む。
         128 の対象は、256 で組まない物（catalog.SCALED_EXCLUDED。3×3 の格納庫 #1046）も含む"""
