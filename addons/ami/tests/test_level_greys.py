@@ -108,12 +108,29 @@ class RenderHookTest(unittest.TestCase):
         R = self.render.R
         sheet = np.concatenate([flat((119, 120, 116)), np.full((6, 6, 1), 255, np.uint8)], axis=2)
         sheet[:, 3:, :3] = (207, 207, 220)  # 雪
+        sheet[0, 0, :3] = (119, 120, 123)  # B − G = 3 は境目の下（そろえる）
+        sheet[0, 1, :3] = (119, 120, 124)  # B − G = 4 は境目（そろえない）
         saved = []
         with mock.patch.object(R, "sheet_path", lambda n: n), mock.patch.object(R, "load_rgba8", lambda p: sheet.copy()), \
                 mock.patch.object(R, "save_rgb", lambda p, a: saved.append(a)):
             self.render._level_greys("x", lambda: None, keep_bluish=True)()
+        level = g.level_steps(sheet[..., :3])
         np.testing.assert_array_equal(saved[0][:, 3:], sheet[:, 3:, :3])
-        np.testing.assert_array_equal(saved[0][:, :3], g.level_steps(sheet[..., :3])[:, :3])
+        np.testing.assert_array_equal(saved[0][0, 1], sheet[0, 1, :3])
+        for y, x in ((0, 0), (3, 1)):
+            np.testing.assert_array_equal(saved[0][y, x], level[y, x])
+
+    def test_every_portal_is_drawn_with_the_dress_and_keeps_bluish_pixels(self):
+        R = self.render.R
+        sheet = np.concatenate([flat((207, 207, 220)), np.full((6, 6, 1), 255, np.uint8)], axis=2)
+        for name in self.render.PORTAL_SHEETS:
+            calls, saved = [], []
+            with mock.patch.object(R, "tunnel_sheet", lambda *a, **kw: calls.append(kw)), mock.patch.object(R, "sheet_path", lambda n: n), \
+                    mock.patch.object(R, "load_rgba8", lambda p: sheet.copy()), mock.patch.object(R, "save_rgb", lambda p, a: saved.append(a)):
+                self.render.SHEETS[name]()
+            self.assertEqual(len(calls), 1, name)
+            self.assertIs(calls[0].get("dress"), self.render.PORTAL_DRESS, name)
+            np.testing.assert_array_equal(saved[0], sheet[..., :3], name)
 
 
 if __name__ == "__main__":
