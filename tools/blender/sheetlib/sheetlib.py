@@ -2468,7 +2468,7 @@ TUNNEL_RISE = 36 * SCALE + max(0, math.ceil((TUNNEL_HOOD[1] - 2 * H) * 7.84 * SC
 
 
 def tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", mat_skin=None, clearance=None,
-                 slope_cut=False, broad=None):
+                 slope_cut=False, broad=None, dress=None):
     """坑口のシート（中身は _tunnel_sheet）。道路の坑口は、描くあいだだけ道路の描き分けの "mat_skin"（無くてよい）で材質を名前で差し替える。
     線路の坑口は引数 mat_skin（無くてよい）で差し替える（線路の描き分けの mat_skin は基盤の板の材質も替えるので使わない。#83）。
     clearance は車両の通る空間の (半幅, 高さ)（描く道具の単位。m は UNIT_M で割る）。渡すと、奥の絵に坑口の全体を描き、
@@ -2479,7 +2479,9 @@ def tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_prof
     渡すとシートは 16 行（TUNNEL_BROAD の順に 4 行ずつ。最初の 4 行は渡さないときと同じ）になる。clearance が要る。キーはどれも無くてよい:
       dark_floor: 口の中の床を暗くする。(床の RGB, 夏, 雪) の組で、夏と雪はそれぞれ (いちばん奥の明るさの倍率, そこまでの奥行き)。線路だけ
       middle: 両側に隣のある坑口（m）の中に足す物を場面に置く関数 middle(高い側の向き, 雪か)。道路だけ。
-        (物, 横の位置) を返すと、その物の、横の位置より奥の側の画素を手前の絵にも描く（奥の側の車線の車両を隠す。_raise_middle）"""
+        (物, 横の位置) を返すと、その物の、横の位置より奥の側の画素を手前の絵にも描く（奥の側の車線の車両を隠す。_raise_middle）
+    dress（無くてよい）は躯体に部品を足す関数 dress(d, 口が手前を向くか, 雪か, 穴の半幅, 穴の高さ, 躯体の高さ, sides)（concrete_parts の
+    dress_portal。#1215）。隣の升の側に置いた物の一覧を返す"""
     check_profile_keys()
     if broad is not None and clearance is None:
         raise ValueError("tunnel_sheet: broad には clearance が要ります")
@@ -2487,7 +2489,7 @@ def tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_prof
         raise ValueError("tunnel_sheet: slope_cut には clearance が要ります")
     rp = (ROAD_PROFILES[road_profile] if isinstance(road_profile, str) else road_profile) if kind == "expressway" else {}
     with named_materials(rp.get("mat_skin") if kind == "expressway" else mat_skin):
-        _tunnel_sheet(kind, profile, sheet, label, road_profile, clearance, slope_cut, broad)
+        _tunnel_sheet(kind, profile, sheet, label, road_profile, clearance, slope_cut, broad, dress)
 
 
 _TUNNEL_PLATES = ("", "m")  # 口の上の名板を描く添字（2 マスの口には付けない）
@@ -2688,7 +2690,8 @@ def _split_portal(cell, back_path, own, d, name, bore_w, clearance, slope_cut, s
     return front_path
 
 
-def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", clearance=None, slope_cut=False, broad=None):
+def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_profile="expressway", clearance=None, slope_cut=False, broad=None,
+                  dress=None):
     """坑口 4 方向（kind: track・expressway）。profile は kind="track" のときの線路の描き分け（TRACK_PROFILES の名前。部品の差し替え replace と夏の材質 skin も使う）、
     road_profile は kind="expressway" のときの道路の描き分け（ROAD_PROFILES の名前か、その値の辞書。groups・skin・label・style を使う）、
     sheet はシート名（無ければ track_tunnel・expressway_tunnel）、label はアイコンの最高速度。pak128 では坑口は 2 段の坂にしか置けない（本体の tunnelbauer）。BackImage[N] は北が高い坂（南から入る）。シートは 行 0: 奥の絵、行 1: 手前の絵、行 2・3: 雪。
@@ -2824,6 +2827,8 @@ def _tunnel_sheet(kind="track", profile="new", sheet=None, label="100", road_pro
             if sides:
                 _open_sides(hood, n, sides)
                 copies = _neighbour_roofs(c, a1 - a0, rot, n, sides)
+            if dress:
+                copies += dress(d, name in _TUNNEL_MOUTH_SEEN, bool(skin), bore_w, TUNNEL_BORE[1], TUNNEL_HOOD[1], sides)
             if expwy and bt in _TUNNEL_PLATES:
                 # 口の上の名板（iss の坑口と同じ橙色の板）。面から少し手前に出す
                 q = d * (a0 - 0.06)
