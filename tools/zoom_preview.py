@@ -37,7 +37,9 @@ LIGHT_NIGHT = (
     0xD3C380, 0x80C3D3, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3,
     0xC9C9C9, 0xDFDFDF, 0xFFFFE3, 0xD3C380, 0xD3C380, 0xE100E1, 0x0101FF,
 )
-SPECIAL = PLAYER + LIGHT_DAY
+SPECIAL = PLAYER + LIGHT_DAY   # シートに塗る色（この色に一致した画素が特別な色になる）
+# 昼に画面に出る色（display_day_lights）。シートに塗る色と違うのは紫の光だけ（FF017F → E100E1）
+LIGHT_SHOWN = tuple(0xE100E1 if c == 0xFF017F else c for c in LIGHT_DAY)
 
 # pak の 1 画素（int64 の 1 つの値）: -1 = 透明。ほかは kind<<40 | level<<32 | 値
 NONE = -1
@@ -81,6 +83,8 @@ def rezoom(pix, den, offset=(0, 0)):
     x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
     if den == 1:
         return pix[y0:y1, x0:x1].copy(), (int(x0), int(y0))
+    if (x1 - x0) // den == 0 or (y1 - y0) // den == 0:  # 本体は、切り捨てた幅か高さが 0 の絵を描かない
+        return np.full((0, 0), NONE, np.int64), (0, 0)
     bx, by = int(x0) + offset[0], int(y0) + offset[1]
     xr, yr = int(np.fmod(bx, den)), int(np.fmod(by, den))  # C の余り（負なら負）
     w = -(-(x1 - x0) // den)
@@ -132,7 +136,7 @@ def screen_colors(pix, night):
             special.append((_channels(c) * mult).astype(np.int64))
         else:
             j = i - len(PLAYER)
-            special.append((_channels(LIGHT_DAY[j]) * day + _channels(LIGHT_NIGHT[j]) * night2) >> 2)
+            special.append((_channels(LIGHT_SHOWN[j]) * day + _channels(LIGHT_NIGHT[j]) * night2) >> 2)
     special = _to565(*np.array(special).T)
     valid = pix != NONE
     kind = np.where(valid, pix >> 40, -1)
@@ -179,8 +183,8 @@ def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUN
     画面の位置は、x が右下、y が左下へ、1 タイルで横 raster/2・縦 raster/4（等倍）。raw は元の色（色の段・夜を掛けない）。"""
     size = tiles[0][2].shape[1]
     wx, wy = max(t[0] for t in tiles), max(t[1] for t in tiles)
-    w = -(-(size + (wx + wy) * (raster // 2)) // den) + 1
-    h = -(-(size + (wx + wy) * (raster // 4)) // den) + 1
+    w = -(-(size + (wx + wy) * (raster // 2)) // den) + 8
+    h = -(-(size + (wx + wy) * (raster // 4)) // den) + 8
     ground = np.array(ground, np.int64)
     if raw:
         canvas = np.broadcast_to(ground, (h, w, 3)).copy()
@@ -212,6 +216,8 @@ def _raw_rezoom(rgba, den, offset):
     if len(ys) == 0:
         return np.zeros((0, 0, 4), np.int64), (0, 0)
     x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    if (x1 - x0) // den == 0 or (y1 - y0) // den == 0:
+        return np.zeros((0, 0, 4), np.int64), (0, 0)
     crop = a[y0:y1, x0:x1]
     bx, by = int(x0) + offset[0], int(y0) + offset[1]
     xr, yr = int(np.fmod(bx, den)), int(np.fmod(by, den))
@@ -267,6 +273,8 @@ def grid(tiles, before=None, night=4, offset=(0, 0), zooms=ZOOMS, scale=3, raste
     columns = [("before day", before, 0, False)] if before else []
     columns += [("source", tiles, 0, True), ("day", tiles, 0, False), ("night %d" % night, tiles, night, False)]
     x0, y0, x1, y1 = _extent(tiles, raster)
+    step = max(zooms)  # どの倍率でも端が切れないように、範囲を分母の倍数に広げる
+    x0, y0, x1, y1 = x0 // step * step, y0 // step * step, -(-x1 // step) * step, -(-y1 // step) * step
     w, h = (x1 - x0) * scale, (y1 - y0) * scale
     head, gap = 16, 8
     out = Image.new("RGB", ((w + gap) * len(columns), head + (h + gap) * len(zooms)), (255, 255, 255))

@@ -50,23 +50,60 @@ class NightTest(unittest.TestCase):
         self.assertEqual((r, g, b), (0x4D >> 3, 0x4D >> 2, 0x4D >> 3))
 
 
+class SpecialColorTest(unittest.TestCase):
+    def test_purple_is_shown_as_the_engine_color(self):
+        # シートに塗るのは FF017F、ゲームが見せるのは昼も夜も E100E1
+        for night in (0, 2, 4):
+            self.assertEqual(screen(sprite(0, 2, (0xFF, 0x01, 0x7F, 255)), night=night)[0], (0xE1 >> 3, 0, 0xE1 >> 3))
+
+    def test_semi_transparent_light_keeps_the_light_color(self):
+        color, weight = screen(sprite(0, 2, (0x4D, 0x4D, 0x4D, 128)), night=4)
+        self.assertEqual(color, (0xD3 >> 3, 0xC3 >> 2, 0x80 >> 3))
+        self.assertEqual(weight, 30 - (255 - 128) // 8 + 1)
+
+    def test_player_color_darkens_and_light_mixes_at_night(self):
+        (r, g, b), _ = screen(sprite(0, 2, (0xB0, 0xD2, 0xFF, 255)), night=4)
+        self.assertEqual((r, g, b), (int(0xB0 * 0.75 ** 4) >> 3, int(0xD2 * 0.75 ** 4) >> 2, int(0xFF * 0.83 ** 4) >> 3))
+        (r, _, _), _ = screen(sprite(0, 2, (0x4D, 0x4D, 0x4D, 255)), night=2)
+        self.assertEqual(r, ((0x4D * 2 + 0xD3 * 2) >> 2) >> 3)
+
+
+def stripes(columns, size=16):
+    """列の番号 → 灰色の明るさ。高さは 8 行。"""
+    a = np.zeros((size, size, 4), np.uint8)
+    for x, v in columns.items():
+        a[0:8, x] = (v, v, v, 255)
+    return a
+
+
 class RezoomTest(unittest.TestCase):
     def cells(self, rgba, den, offset=(0, 0)):
         part, (left, top) = z.rezoom(z.encode(rgba), den, offset)
-        return {(left + x, top + y) for y, x in zip(*np.nonzero(part != z.NONE))}
+        return {(left + x, top + y): int(part[y, x]) & 31 for y, x in zip(*np.nonzero(part != z.NONE))}
 
     def test_width_rounds_up_to_a_multiple(self):
         self.assertEqual({x for x, _ in self.cells(sprite(0, 5), 2)}, {0, 1, 2})
 
-    def test_odd_position_drops_the_right_column(self):
-        img = sprite(1, 4)
-        img[0:4, 4] = (240, 240, 240, 255)
+    def test_odd_position_shifts_the_blocks_and_drops_the_right_column(self):
+        img = stripes({1: 40, 2: 120, 3: 120, 4: 240})
+        self.assertEqual(self.cells(img, 2)[0, 0], 40 >> 3)
+        self.assertEqual(self.cells(img, 2)[1, 0], 120 >> 3)
         self.assertEqual({x for x, _ in self.cells(img, 2)}, {0, 1})
 
+    def test_negative_position_uses_the_c_remainder(self):
+        # dat の位置合わせで本体の中の位置が負になると、余りも負（区画は右へずれる）
+        out = self.cells(stripes({1: 40, 2: 120, 3: 120, 4: 240}), 2, offset=(-64, 0))
+        self.assertEqual(sorted(set(out.values())), [120 >> 3, 240 >> 3])
+
+    def test_odd_row_position_shifts_the_blocks_vertically(self):
+        img = stripes({0: 40, 1: 40})
+        img[0] = 0
+        img[1, 0:2] = (240, 240, 240, 255)
+        self.assertEqual(self.cells(img, 2)[0, 0], 240 >> 3)
+
     def test_block_average_ignores_transparent_pixels(self):
-        img = sprite(0, 1, (80, 80, 80, 255))
-        img[0:4, 1] = (0, 0, 0, 0)
-        self.assertEqual(screen(img, den=2)[0], (10, 20, 10))
+        img = stripes({0: 80, 2: 80, 3: 80})
+        self.assertEqual(self.cells(img, 2)[0, 0], 80 >> 3)
 
     def test_special_color_takes_the_whole_block(self):
         img = sprite(0, 2)
@@ -79,7 +116,11 @@ class RezoomTest(unittest.TestCase):
         self.assertEqual(screen(img, den=2), ((224 >> 3, 0, 0), 30 - (255 - 128) // 8 + 1))
 
     def test_eighth_size(self):
-        self.assertEqual(self.cells(sprite(0, 16), 8), {(0, 0), (1, 0)})
+        self.assertEqual(set(self.cells(stripes({x: 80 for x in range(16)}), 8)), {(0, 0), (1, 0)})
+
+    def test_image_smaller_than_the_divisor_is_not_drawn(self):
+        self.assertEqual(self.cells(sprite(0, 16), 8), {})   # 高さ 4 は 1/8 で 0
+        self.assertEqual(self.cells(sprite(0, 1), 2), {})
 
 
 class BlendTest(unittest.TestCase):
@@ -99,6 +140,18 @@ class ViewTest(unittest.TestCase):
         out = z.view([(0, 0, red, None), (1, 0, blue, None)], 1)
         self.assertEqual(tuple(out[0, 0]), (200 & 0xF8, 0, 0))
         self.assertEqual(tuple(out[32, 64]), (0, 0, 200 & 0xF8))
+
+    def test_y_tiles_go_down_left(self):
+        green, red = sprite(0, 2, (0, 200, 0, 255), 256), sprite(0, 2, (200, 0, 0, 255), 256)
+        out = z.view([(0, 0, red, None), (0, 1, green, None)], 1)
+        self.assertEqual(tuple(out[32, 0]), (0, 200 & 0xFC, 0))
+        self.assertEqual(tuple(out[0, 64]), (200 & 0xF8, 0, 0))
+
+    def test_grid_keeps_the_right_edge_at_small_zoom(self):
+        a = np.zeros((32, 32, 4), np.uint8)
+        a[0:8, 0:17] = (200, 0, 0, 255)
+        out = z.grid([(0, 0, a, None)], zooms=(8,), scale=1, offset=(0, 0))
+        self.assertEqual(out.getpixel((24 + 8 + 16, 16)), (200, 0, 0))   # 3 区画目（列は source・day・night）
 
     def test_main_writes_image(self):
         with tempfile.TemporaryDirectory() as d:

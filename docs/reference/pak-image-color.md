@@ -50,11 +50,13 @@ pak の画素は 1 画素 16 ビット。どの符号になるかは、ファイ
 
 ### 画面の色を計算で出す
 
-本体の `display/simgraph16.cc`（`rezoom_img`・`colorpixcopy`・`calc_base_pal_from_night_shift`、OTRP-KUTAv6、2026-12-24）の処理を [`tools/zoom_preview.py`](../../tools/README.md#ゲームでの見え方の下見zoom_previewpy) にまとめた。同じ日の OTRP v64 の画面と画素で照合した（一致の割合は同じ節）。
+本体の `display/simgraph16.cc`（`rezoom_img`・`colorpixcopy`・`calc_base_pal_from_night_shift`、OTRP-KUTAv6、2026-12-24）の処理を [`tools/zoom_preview.py`](../../tools/README.md#ゲームでの見え方の下見zoom_previewpy) にまとめた。同じ日の OTRP v64 の画面と画素で照合した（一致の割合は `tools/README.md` の同じ道具の節）。
 
 - 夜の段 `n`（0〜4）の普通の色は、pak の色（不透明は 8 の倍数に切り捨てた値）に `0.75^n`（赤・緑）と `0.83^n`（青）を掛けてから、画面の 16 ビット（赤 5・緑 6・青 5）に切り捨てる
 - 発光色（特殊色の 16〜30）は暗くならず、昼の色と夜の色を `n` に応じて混ぜる
 - 1/2〜1/8 の縮小は、絵の外接を分母の倍数に切り上げ、区画ごとに 5 ビットの平均を取る。区画に特殊色か半透明の画素があれば、区画全体が最初の 1 つになる
+- 外接の幅か高さが分母より小さい絵は、その倍率では描かれない（`rezoom_img` が切り捨てた大きさ 0 で打ち切る）
+- 紫の光は、シートに `#FF017F` を塗り、画面には `#E100E1` が出る
 
 ## 4. 古い版では半透明の会社の色が狂う
 
