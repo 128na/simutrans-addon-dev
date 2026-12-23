@@ -161,13 +161,13 @@ class SheetDimsDefaultsTest(unittest.TestCase):
             self.assertEqual([[round(a, 6), round(b, 6), d] for a, b, d in got["BRIDGES"][kind]], [[*want, dressed]] * count, kind)
 
     def test_default_bridges_have_girders_and_fixed_piers(self):
-        self.check_bridges(self.base, (1.6, 1.2), (9.1, 1.6), True)
+        self.check_bridges(self.base, (3.84, 1.2), (9.1, 1.6), True)
 
     def test_common_pier_keys_do_not_move_dressed_bridges(self):
         # 鋼の桁の橋の柱は固定（bridge_parts の RAIL_PIER・ROAD_PIER）。高架の橋脚や側壁の寸法、POC の橋の柱のキーには従わない
         m = probe({k: v * UNIT_M for k, v in {"pier.along": 1.4, "pier.across": 3.0, "expressway.wall_u": 4.4,
                                              "bridge.pier_along": 1.3, "bridge.pier_across": 2.9}.items()})
-        self.check_bridges(m, (1.6, 1.2), (9.1, 1.6), True)
+        self.check_bridges(m, (3.84, 1.2), (9.1, 1.6), True)
 
     def test_each_bridge_key_turns_girders_off(self):
         # 書いたキーの柱だけが動き、残りは前の箱の柱の既定（線路 3.84 × 1.6、道路 9.1 × 1.6）

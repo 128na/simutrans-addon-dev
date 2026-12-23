@@ -1,10 +1,10 @@
-"""線路・道路の橋の桁と、端の台の桁座、橋脚の頭（#1220）。共通の描画の道具 sheetlib の一部。
+"""線路・道路の橋の桁と、端の台の桁座（#1220）。共通の描画の道具 sheetlib の一部。
 
 描き分けに rail_bridge・road_bridge の戻り値を重ねたときだけ使われる（渡さなければ今までと同じ絵）。
-- 平らなセル: 床の板を縁の厚みまで薄くし、その下に、床の縁より引っ込んだ鋼の桁（下フランジと縦の補剛材つき）を渡す。
-  橋脚の頭も、このセルに描く（橋脚の絵は本体が 1 段ずつ積むので、頭を描くと段ごとに出る）
+- 平らなセル: 床の板を縁の厚みまで薄くし、その下に鋼の桁（明るい青の面と、下端の暗い線）を切れ目なく渡す
 - 端の坂（ramp）・坂から始まる端（start）: コンクリートの台。桁の来る側の上の角を L 字に欠き、小さい支承を置いて、桁の端を乗せる。
-  桁は坂に沿わせず水平のまま入れ、床の板に当たる所で上を切る
+  桁は坂に沿わせず水平のまま入れ、端は縦にまっすぐ切る
+橋の柱の頭と基礎は描かない（柱の絵は本体が 1 段ずつ積むので段ごとに出る。床の絵に描くと、道具で柱を消しても残る）。
 寸法は描く単位（1 単位 = 画面の横 6.4px・縦の高さ 7.84px）。s は橋に沿う向き、u は横（中心から）、z は床の上面からの高さ。
 """
 from dataclasses import dataclass
@@ -16,24 +16,18 @@ from . import concrete_parts as C
 from .core import TILE, Vector, boolean, datum_move, merge, mesh_object
 from .wall_parts import _M_PIER
 
-DARK_STEEL = (0.07, 0.07, 0.08)  # 支承
-
 
 @dataclass(frozen=True)
 class Girder:
     """桁と桁座の寸法。depth は、2 段の高さの橋の下を通る架線のトロリ線に当たらない深さ: 床の高さ 2H = 4.08 から
     トロリ線の上端 3.09（catenary_parts の CAT_WIRE_Z + CAT_WIRE_H）を引いた 0.99 より浅くし、高架の床の下端
-    （BASE_H + ELEV_BODY_D）とそろえた。橋脚の頭の縦の面の下端（depth + head[0] = 0.96）も 0.99 に収まる"""
+    （BASE_H + ELEV_BODY_D）とそろえた"""
     depth: float = 0.60     # 床の上面から桁の下端まで（5px）
     lip: float = 0.13       # 床の縁の厚み（床の上面から。1px）
-    inset: float = 0.08     # 桁の面が床の縁から引っ込む量（床の縁の影が落ちる）
-    flange: float = 0.14    # 下フランジの高さ（1px 強）
-    pitch: float = 2.5      # 補剛材の間隔（16px。タイルの 1 辺の約数）
-    stiff: float = 0.32     # 補剛材の幅（2px）
-    seat: float = 1.1       # 台の L 字の欠きの、橋に沿う長さ（7px）
-    tail: float = 0.7       # 欠きへ入る桁の長さ（2 段の坂で、桁の上の角が床の上に出ない長さ）
-    bearing: tuple = (0.5, 0.25)  # 支承の長さと高さ（3 × 2px）
-    head: tuple = (0.36, 0.95)  # 橋脚の頭の、縦の面の高さと、柱へすぼまる所までの高さ（桁の下端から。斜めの面が画面で見える傾きにする）
+    flange: float = 0.14    # 桁の下端の暗い線の高さ（1px 強）
+    seat: float = 0.8       # 台の L 字の欠きの、橋に沿う長さ（5px）
+    tail: float = 0.35      # 欠きへ入る桁の長さ（2px）。長いと、2 段の坂では床の板が下がって桁の端が斜めに尖る
+    bearing: tuple = (0.32, 0.25)  # 支承の長さと高さ（2 × 2px）
 
 
 PAD = 0.05  # 桁をタイルの辺から外へ延ばす長さ。CLIP_PAD だと、隣の台の面にかぶさって見えた
@@ -55,8 +49,7 @@ class _Frame:
     def __init__(self, obs, d, move):
         self.obs, self.d = obs, Vector((d.x, d.y, 0)).normalized()
         self.n = Vector((self.d.y, -self.d.x, 0))
-        move = Vector(move) if move is not None else Vector((0, 0, 0))
-        self.side, self.along = self.n * move.dot(self.n), move.dot(self.d)  # 横の動きは全部の部品に、沿う向きの動きは橋脚の頭だけに使う
+        self.side = self.n * Vector(move).dot(self.n) if move is not None else Vector((0, 0, 0))  # 基準面の動きのうち、横の分だけ
 
     def at(self, s, u, z):
         return self.d * s + self.n * u + self.side + Vector((0, 0, z))
@@ -74,48 +67,35 @@ class _Frame:
     def add(self, name, parts, mat):
         ob = _outward(mesh_object(name, *merge(parts), mat()))
         ob["tall"] = False
-        self.obs.append(ob)  # どの部品もタイルから PAD までしか出ないので clip_to_tile は要らない（掛けると、面の接した補剛材が消えた）
+        self.obs.append(ob)  # どの部品もタイルから PAD までしか出ないので clip_to_tile は要らない
 
 
 def _sides(a, b):
     return [tuple(sorted((k * a, k * b))) for k in (-1, 1)]
 
 
-def bridge_dress(g, steel, edge, pier, datum, head_out, name):
+def bridge_dress(g, steel, edge, datum, name):
     """描き分けの "bridge_dress" に渡す関数を作る
-    g: Girder。steel: 鋼の色。edge: 床の縁の横位置（壁の外の面）。pier: 橋脚の (横切る長さ, 沿う長さ)
-    datum: 床の基準面。head_out: 橋脚の頭が柱から片側へ張り出す長さ (横切る向き, 沿う向き)。name: 材質の名前の頭"""
+    g: Girder。steel: 鋼の色。edge: 床の縁の横位置（壁の外の面）。datum: 床の基準面。name: 材質の名前の頭"""
     shade = lambda f: tuple(min(0.95, c * f) for c in steel)
-    face = edge - g.inset
-    web = C.surface(f"{name}_br_web", C.plain(shade(0.42)), rough=0.7)  # 床の縁の影の分も暗くし、補剛材を浮かせる
-    light = C.surface(f"{name}_br_light", C.plain(shade(1.35)), rough=0.7)
-    bearing = C.surface(f"{name}_br_bearing", C.plain(DARK_STEEL), rough=0.7)
+    web = C.surface(f"{name}_br_web", C.plain(shade(1.15)), rough=0.7)
+    line = C.surface(f"{name}_br_line", C.plain(shade(0.30)), rough=0.7)
+    bearing = C.surface(f"{name}_br_bearing", C.plain(tuple(c * 0.4 for c in C.CONCRETE_PIER)))  # 台と同じ系統の暗い灰
     block_mat = C.surface(f"{name}_br_abutment", C.formwork(C.CONCRETE_PIER, panel=2.5, tone=0.03, line=0.14))
-    head_mat = C.surface(f"{name}_br_head", C.formwork(C.CONCRETE_PIER, cloud=0.02))
 
-    def girder(f, s, z, top, stiffs):
-        """桁。s: 範囲。z: 床の上面の高さ。top(s): 桁の上端の高さ。stiffs: 補剛材の中心の s"""
-        low = z - g.depth
-        f.add("br_web", [f.slab([(s[0], low), (s[1], low), (s[1], top(s[1])), (s[0], top(s[0]))], u) for u in _sides(face - 0.2, face)], web)
-        f.add("br_flange", [f.bar(s, u, (low, low + g.flange)) for u in _sides(face - 0.2, edge)]
-              + [f.slab([(q - g.stiff / 2, low + g.flange), (q + g.stiff / 2, low + g.flange),
-                         (q + g.stiff / 2, top(q + g.stiff / 2) - 0.02), (q - g.stiff / 2, top(q - g.stiff / 2) - 0.02)], u)
-                 for u in _sides(face - 0.1, edge) for q in stiffs], light)
+    def girder(f, s, z, top):
+        """桁。s: 範囲。z: 床の上面の高さ。top(s): 桁の上端の高さ。面は床の縁とそろえる（引っ込めると縁の陰に隠れる）"""
+        low, mid = z - g.depth, z - g.depth + g.flange
+        f.add("br_web", [f.slab([(s[0], mid), (s[1], mid), (s[1], top(s[1])), (s[0], top(s[0]))], u) for u in _sides(edge - 0.3, edge)], web)
+        f.add("br_line", [f.bar(s, u, (low, mid)) for u in _sides(edge - 0.3, edge)], line)
 
     def span(obs, d):
         for ob in obs:
             if ob.name.startswith("base"):  # 床の板を縁の厚みまで薄くする
                 for v in ob.data.vertices:
                     v.co.z = max(v.co.z, -g.lip)
-        f, half = _Frame(obs, d, datum_move(datum)), TILE / 2
-        count = round(TILE / g.pitch)
-        girder(f, (-half - PAD, half + PAD), 0.0, lambda s: -g.lip, [(i + 0.5) * g.pitch - half for i in range(count)])
-        # 橋脚の頭（桁の下。高架の橋脚の頭と同じく、下が柱へすぼまる）
-        (a, b), (oa, ob), (h, hh) = (pier[0] / 2, pier[1] / 2), head_out, g.head
-        loops = [(b + ob, a + oa, 0.0), (b + ob, a + oa, h), (b, a, hh)]
-        verts = [f.at(f.along + x * p, y * q, -g.depth - z) for p, q, z in loops for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        faces = [(0, 3, 2, 1), (8, 9, 10, 11)] + [(k + 4 + i, k + i, k + (i + 1) % 4, k + 4 + (i + 1) % 4) for k in (0, 4) for i in range(4)]
-        f.add("br_head", [(verts, faces)], head_mat)
+        half = TILE / 2
+        girder(_Frame(obs, d, datum_move(datum)), (-half - PAD, half + PAD), 0.0, lambda s: -g.lip)
 
     def abutment(obs, d, height):
         """height(s): 端のセルの床の上面の高さ。d は桁の来る側を向く"""
@@ -134,8 +114,8 @@ def bridge_dress(g, steel, edge, pier, datum, head_out, name):
                 boolean(ob, cutter, use_self=False)
         bpy.data.objects.remove(cutter, do_unlink=True)
         t = half - g.tail
-        girder(f, (t, half + PAD), deck, lambda s: max(top(s), low + g.flange), [t + g.stiff / 2])
-        f.add("br_bearing", [f.bar((t + 0.05, t + 0.05 + g.bearing[0]), u, (floor, low)) for u in _sides(face - 0.35, edge)], bearing)
+        girder(f, (t, half + PAD), deck, top)
+        f.add("br_bearing", [f.bar((t, t + g.bearing[0]), u, (floor, low)) for u in _sides(edge - 0.3, edge)], bearing)
 
     def dress(obs, path, end, slope, ground):
         """obs: 1 升の物の一覧（足し引きする）。end: None（平らな橋）・"ramp"・"start"
@@ -156,21 +136,21 @@ def bridge_dress(g, steel, edge, pier, datum, head_out, name):
 
 
 PILLAR = C.surface("bridge_pillar", C.pillar_color())  # 橋の柱の材質（1 段の絵を積んでも段の境が出ない）
-RAIL_PIER, ROAD_PIER = (1.6, 1.2), (9.1, 1.6)  # 橋の柱の (横切る長さ, 沿う長さ)。道路は床がタイルいっぱいなので全幅の壁
+# 橋の柱の (横切る長さ, 沿う長さ)。線路は橋を横切る壁の形で、前の箱の柱（3.84 × 1.6）に収まる。道路は床がタイルいっぱいなので全幅の壁
+RAIL_PIER, ROAD_PIER = (3.84, 1.2), (9.1, 1.6)
 
 
-def _bridge(edge, pier, datum, px_per_z, name, head_out):
+def _bridge(edge, pier, datum, px_per_z, name):
     g = Girder()
-    return {"bridge_dress": bridge_dress(g, C.STEEL_BLUE, edge, pier, datum, head_out, name),
-            "lower": int((g.depth + g.head[1]) * px_per_z) + 3, "pier_box": (*pier, _M_PIER)}
+    return {"bridge_dress": bridge_dress(g, C.STEEL_BLUE, edge, datum, name),
+            "lower": int(g.depth * px_per_z) + 3, "pier_box": (*pier, _M_PIER)}
 
 
 def rail_bridge(edge, datum, px_per_z):
-    """線路の橋の描き分けに重ねる設定。edge: 壁の外の面の横位置。datum: 床の基準面。px_per_z: 高さ 1 の画面の px
-    頭は桁の下まで張り出す（床の縁から 1 引っ込むごとに画面で 6.4px 隠れるので、縁のすぐ内側まで出さないと見えない）"""
-    return _bridge(edge, RAIL_PIER, datum, px_per_z, "rail", (edge - 0.06 - RAIL_PIER[0] / 2, 0.25))
+    """線路の橋の描き分けに重ねる設定。edge: 壁の外の面の横位置。datum: 床の基準面。px_per_z: 高さ 1 の画面の px"""
+    return _bridge(edge, RAIL_PIER, datum, px_per_z, "rail")
 
 
 def road_bridge(edge, datum, px_per_z):
-    """道路の橋の描き分けに重ねる設定。柱が全幅の壁なので、頭は主に橋に沿う向きへ張り出す（道路の橋脚の PIER_OVERHANG と同じ）"""
-    return _bridge(edge, ROAD_PIER, datum, px_per_z, "road", (0.25, 0.50))
+    """道路の橋の描き分けに重ねる設定。引数は rail_bridge と同じ"""
+    return _bridge(edge, ROAD_PIER, datum, px_per_z, "road")

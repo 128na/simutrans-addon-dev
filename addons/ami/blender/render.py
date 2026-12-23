@@ -784,7 +784,7 @@ PIER_GATE_LABEL = "G"
 # 壁は way-object が描くので、ここでは基盤を削るためだけに置き、シートには書かない（write_walls。高架の版と同じ）。
 # セルは blender-poc の橋（track_bridge）と同じ並び: 行 0 の列 2・3 が平らな橋、行 1 が端の坂（Ramp・Ramp2）、行 2 が橋脚、行 3 が坂から始まる端
 # （Start・Start2）。手前の絵は無い（欄干が無く、車両より手前に描く物が無い）。雪の絵は 4 行下
-# 線路と道路の橋の床の下は、鋼の桁・端の台の桁座・橋脚の頭（bridge_parts。#1220）。橋の寸法のキーを書いた pakset では使わず、
+# 線路と道路の橋の床の下は、鋼の桁と端の台の桁座（bridge_parts。#1220）。橋の寸法のキーを書いた pakset では使わず、
 # 躯体と箱の柱（下の BRIDGE_PIER・ROAD_GIRDER_D・ROAD_BRIDGE_PIER）で描く（橋の形を寸法が決める）
 # 箱の柱（横切る向き × 沿う向き）。既定は高架の単柱の橋脚と同じ太さ。橋の柱だけを替えるキーは bridge.box_*（#532）
 BRIDGE_PIER = (dim("bridge.box_across", R.PIER_SIZE * R.PIER_ACROSS_K), dim("bridge.box_along", R.PIER_SIZE), R._M_PIER)
@@ -1137,7 +1137,7 @@ for _r in catalog.ROADS:
 
 # 橋（<道路>_bridge）: 欄干を描かず、single の壁の way-object を重ねる（線路の橋と同じ）。床・躯体の高さは高架にそろえる。
 # 桁（POC の C6。見せ方は 2026-11-19 にユーザーが確定）: iss の都市高速の橋（../refs/iss/src/bridge/road/bridge.dat の iss_br_0120_bridge1）と同じく、床の縁の下に青い鋼の帯を見せる。
-# 今の桁は bridge_parts の鈑桁と、端のコンクリートの台（#1220。BRIDGE_DRESS）。橋の寸法のキーを書いた pakset では、
+# 今の桁は bridge_parts の桁（明るい青の面と下端の暗い線）と、端のコンクリートの台（#1220。BRIDGE_DRESS）。橋の寸法のキーを書いた pakset では、
 # 基盤（BASE_H）と、その下の桁（ROAD_GIRDER_D）を青くし、壁の外の面まで出す（躯体のように内へ下げない）。
 # iss の帯は 256px のセルで 4px（../refs/iss/release/pak128/bridge/road/0120_bridge1.png の NS のセル。2026-11-19 に測った）。
 # 床の下を描くため、平らなセルは高架と同じだけ持ち分を下へ広げる（端の坂と坂から始まる端は広げない。sheetlib の road_sheet）
