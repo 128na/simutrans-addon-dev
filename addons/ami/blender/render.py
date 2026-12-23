@@ -77,6 +77,7 @@ import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
+from sheetlib import concrete_parts  # noqa: E402  坑口のコンクリートの見た目（#1215）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
 
 _p = catalog.profile  # way・シートの名前 → TRACK_PROFILES の名前
@@ -808,7 +809,7 @@ for _t in catalog.ALL_TRACKS:
 # タイルの辺で切れない（sheetlib の tiled_concrete_material）。継ぎ目の線は描かない。段 0〜3 と継ぎ目の案を見比べ、ユーザーが段 2・継ぎ目なしに
 # 決めた（2026-11-21。リニアの防音壁と桁の上面だけは、2026-12-02 の判断 132 で継ぎ目を入れた。MAG_WALL_JOINT・BEAM_TOP_MAT。橋もそろえることも同じ日にユーザーが決めた。比べた案は blender/refine/surface_calib.py、記録 docs/records/2026-11-21_ami-surface-detail.md）。
 # 線路の基盤・高架の版と橋（床と桁。高架の single と同じ作りで、高架とつながる）に渡す。雪の絵では基盤の上面は雪の材質のまま。
-# 線路の壁（材質 wall）・坑口の躯体（wall）も同じ段 2 にする（#83。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。
+# 線路の壁（材質 wall）も同じ段 2 にする（#83。坑口の躯体も同じだったが、#1215 で PORTAL_DRESS に替えた。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。
 # 比べた案の道具 blender/wallpier_calib.py は #336 で消した、記録 docs/records/2026-11-21_ami-wall-pier-surface.md）。壁の way-object の
 # シートは基盤の版の対象が書くので、基盤の版の表に wall を入れる（way のシートの壁は基盤を削るためだけに置くので、way の絵は変わらない）。
 # 道路の壁は道路一式のコンクリート（ROAD_MAT_SKIN）のまま。
@@ -1190,6 +1191,9 @@ def _broad(sheet):
     return None
 
 
+# 坑口の躯体の見た目（#1215。型枠の跡のある打ち放し・笠石・口の縁・上面の土。形と色は sheetlib の concrete_parts）。全部のトンネルで同じ
+PORTAL_DRESS = concrete_parts.portal_dress(concrete_parts.portal_look())
+
 # 坑口だけの描き分け（#649）。way のシートは変えない。
 # 基準面を動かさない（FLAT）床は口の下辺の 1 行に届かず地面が見えたので、基盤の基準面まで下げた床を足す（floor_skirt）。
 # 旧描画位置の way は spill=0 だが、坑口も 0 だと覆いの手前の辺が欠けて丘の側面との境に線が見えたので、坑口は 1 行はみ出させる
@@ -1209,7 +1213,7 @@ def _tunnel_profile(key):
 
 def _tunnel_target(track):
     return lambda: R.tunnel_sheet("track", profile=_tunnel_profile(track.key), sheet=track.tunnel,
-                                  label=R.TRACK_PROFILES[track.key]["label"], mat_skin=TRACK_WALL_SKIN, broad=_broad(track.tunnel),
+                                  label=R.TRACK_PROFILES[track.key]["label"], dress=PORTAL_DRESS, broad=_broad(track.tunnel),
                                   **_tunnel_split("rail"))
 
 
@@ -1223,7 +1227,7 @@ for _n in catalog.MONORAIL_ELEVS:
 for _n in catalog.MONORAIL_SUSPENDEDS + catalog.MONORAIL_SUSPENDED_ELEVS + tuple(catalog.MONORAIL_POWERS):
     SHEETS[_n] = _track_target(catalog.profile(_n))
 SHEETS[catalog.MONORAIL_TUNNEL] = lambda: R.tunnel_sheet("track", profile=_tunnel_profile(MONORAIL_KEY), sheet=catalog.MONORAIL_TUNNEL,
-                                                          label=MONORAIL_LABEL, mat_skin=TRACK_WALL_SKIN, **_tunnel_split("monorail"))
+                                                          label=MONORAIL_LABEL, dress=PORTAL_DRESS, **_tunnel_split("monorail"))
 # リニア（#371）: 地上の way を先に、トンネルを後に描く（トンネルのアイコンは中の way の絵を読む）
 for _n in (catalog.MAGLEV_GUIDEWAYS + catalog.MAGLEV_GUIDEWAY_ELEVS + (catalog.MAGLEV_GUIDE,)
            + catalog.MAGLEV_TUBES + catalog.MAGLEV_TUBE_ELEVS + (catalog.MAGLEV_TUBE_COVER,)
@@ -1231,7 +1235,7 @@ for _n in (catalog.MAGLEV_GUIDEWAYS + catalog.MAGLEV_GUIDEWAY_ELEVS + (catalog.M
     SHEETS[_n] = _track_target(_p(_n))
 SHEETS[catalog.MAGLEV_TUBE_COVER] = tube_cover_sheet
 for _n, _way in catalog.MAGLEV_TUNNELS.items():
-    SHEETS[_n] = (lambda n, k: lambda: R.tunnel_sheet("track", profile=_tunnel_profile(k), sheet=n, label=MAGLEV_LABEL, mat_skin=TRACK_WALL_SKIN,
+    SHEETS[_n] = (lambda n, k: lambda: R.tunnel_sheet("track", profile=_tunnel_profile(k), sheet=n, label=MAGLEV_LABEL, dress=PORTAL_DRESS,
                                            **_tunnel_split("maglev")))(
         _n, {catalog.MAGLEV_GUIDEWAY_TUNNEL: MAGLEV_TUNNEL_KEY, f"{catalog.MAGLEV_TUBE}_tunnel": MAGLEV_TUBE_TUNNEL_KEY}.get(_n, _p(_way)))
 for _t in catalog.ALL_TRACKS:
@@ -1263,13 +1267,13 @@ for _t in catalog.ALL_TRACKS:
 for _n in catalog.NARROWS:
     SHEETS[_n] = _track_target(_p(_n))
 SHEETS[catalog.NARROW_TUNNEL] = lambda: R.tunnel_sheet("track", profile=_p(catalog.NARROW_BALLAST), sheet=catalog.NARROW_TUNNEL,
-                                                        label=NARROW_SETTINGS[catalog.NARROW_BALLAST]["label"], mat_skin=TRACK_WALL_SKIN,
+                                                        label=NARROW_SETTINGS[catalog.NARROW_BALLAST]["label"], dress=PORTAL_DRESS,
                                                         **_tunnel_split("narrow"))
 SHEETS[catalog.RAIL_DOUBLE] = _track_target(_p(catalog.RAIL_DOUBLE))  # 1 マス複線（#1103）
 # FFU（#477）: 地上の way のシートを先に、坑口が線路のトンネルと同じトンネルを後に描く
 SHEETS[catalog.FFU] = _track_target(_p(catalog.FFU))
 SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(
-    "track", profile=_p(catalog.FFU), sheet=catalog.UNDERGROUND_WAYS[catalog.FFU], label="360", mat_skin=TRACK_WALL_SKIN,
+    "track", profile=_p(catalog.FFU), sheet=catalog.UNDERGROUND_WAYS[catalog.FFU], label="360", dress=PORTAL_DRESS,
     broad=_broad(catalog.UNDERGROUND_WAYS[catalog.FFU]), **_tunnel_split("rail"))
 _road_target = lambda key: lambda: R.road_sheet(key)
 for _r in catalog.ROADS:
@@ -1433,13 +1437,13 @@ for _r in catalog.ROADS:
     SHEETS[_r.bridge] = _road_target(_p(_r.bridge))
     # トンネル: 坑口は blender-poc の高速道路のトンネル（iss の都市高速の坑口が手本）で、路面・白線は道路の種類ごと。
     SHEETS[_r.tunnel] = (lambda r: lambda: R.tunnel_sheet("expressway", sheet=r.tunnel, road_profile=R.ROAD_PROFILES[r.key],
-                                                    broad=_broad(r.tunnel), **_tunnel_split("road")))(_r)
+                                                    broad=_broad(r.tunnel), dress=PORTAL_DRESS, **_tunnel_split("road")))(_r)
 # 地下の道路（#478）: way のシートと、坑口が道路のトンネルと同じで中の路面が地下の道路のトンネル
 for _w in catalog.UNDERGROUND_ROADS:
     SHEETS[_w] = _road_target(_p(_w))
     SHEETS[catalog.UNDERGROUND_WAYS[_w]] = (lambda w: lambda: R.tunnel_sheet(
         "expressway", sheet=catalog.UNDERGROUND_WAYS[w], road_profile=R.ROAD_PROFILES[_p(w)],
-        **_tunnel_split("road")))(_w)
+        dress=PORTAL_DRESS, **_tunnel_split("road")))(_w)
 # 道路用の橋脚の way（ami_pier_road）: 高架の道路の真下の地面に敷く。柱は道の全幅を横切り（ROAD_PIER_ACROSS。斜めは 1/√2）、
 # 上端は道路の高架の躯体の下面に合わせる。絵の位置・持ち分は道路と同じ（ROAD_CY）
 SHEETS[catalog.PIER_ROAD] = lambda: R.pier_sheet(catalog.PIER_ROAD, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,
@@ -1760,18 +1764,27 @@ for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
 
 # 描いた後に灰色の段をそろえるシート（tools/blender/level_greys.py。掛けて良くなる絵の見分けは docs/reference/pak-image-color.md）。
 # 自分の絵に掛けるときは、シートの名前をここに足す
+# 坑口（#1215）は躯体のコンクリートだけをそろえる。青みのある画素（雪・舗装・道床）は、外の地面と way がそろえていない絵なので、
+# 掛けると坑口の升だけ色が変わって見える（上面の雪が青い斑になった）
+PORTAL_SHEETS = (*(_t.tunnel for _t in catalog.ALL_TRACKS), *(_r.tunnel for _r in catalog.ROADS), *catalog.UNDERGROUND_WAYS.values(),
+                 *catalog.MAGLEV_TUNNELS, catalog.MONORAIL_TUNNEL, catalog.NARROW_TUNNEL)
 LEVEL_GREYS = (
     *(catalog.tunnel_wall_rail("box", old, cat) for old in (False, True) for cat in (False, True)),  # 箱形トンネルの内壁（#1218）
     *(catalog.tunnel_wall_road("box", shape) for shape in (None, "arc", "ell")),
+    *PORTAL_SHEETS,
 )
 
 
-def _level_greys(name, draw):
+def _level_greys(name, draw, keep_bluish=False):
     def run():
         draw()
         path = R.sheet_path(name + ".png")
         rgba = R.load_rgba8(path).copy()
-        rgba[..., :3] = level_greys.level_steps(rgba[..., :3])
+        rgb = level_greys.level_steps(rgba[..., :3])
+        if keep_bluish:
+            bluish = rgba[..., 2].astype(int) - rgba[..., 1] >= 4
+            rgb[bluish] = rgba[bluish, :3]
+        rgba[..., :3] = rgb
         if (rgba[..., 3] == 255).all():
             R.save_rgb(path, rgba[..., :3])
         else:
@@ -1781,7 +1794,7 @@ def _level_greys(name, draw):
 
 
 for _n in LEVEL_GREYS:
-    SHEETS[_n] = _level_greys(_n, SHEETS[_n])
+    SHEETS[_n] = _level_greys(_n, SHEETS[_n], keep_bluish=_n in PORTAL_SHEETS)
 
 if __name__ == "__main__":
     if R.SCALE != 1:
