@@ -1,0 +1,115 @@
+"""tools/zoom_preview.py（ゲームでの見え方の下見。#1218）の検査。本体の決まりは display/simgraph16.cc。"""
+import os
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
+import zoom_preview as z  # noqa: E402
+
+
+def sprite(x0, width, color=(80, 80, 80, 255), size=16):
+    a = np.zeros((size, size, 4), np.uint8)
+    a[0:4, x0:x0 + width] = color
+    return a
+
+
+def screen(rgba, den=1, night=0, offset=(0, 0)):
+    """1 タイルの絵の、左上の画素の画面の色（565 の成分）。"""
+    part, _ = z.rezoom(z.encode(rgba), den, offset)
+    color, weight = z.screen_colors(part, night)
+    return tuple(int(v) for v in color[0, 0]), int(weight[0, 0])
+
+
+class EncodeTest(unittest.TestCase):
+    def test_opaque_is_truncated_to_five_bits(self):
+        self.assertEqual(screen(sprite(0, 2, (0x87, 0x8F, 0x97, 255))), ((0x80 >> 3, 0x88 >> 2, 0x90 >> 3), 32))
+
+    def test_clear_color_and_low_alpha_are_transparent(self):
+        for color in ((231, 255, 255, 255), (50, 50, 50, 7)):
+            self.assertTrue((z.encode(sprite(0, 2, color)) == z.NONE).all())
+
+    def test_semi_transparent_is_rgb343(self):
+        (r, g, b), w = screen(sprite(0, 2, (255, 255, 255, 128)))
+        self.assertEqual((r, g, b), (224 >> 3, 240 >> 2, 224 >> 3))
+        self.assertEqual(w, 30 - (255 - 128) // 8 + 1)
+
+
+class NightTest(unittest.TestCase):
+    def test_ordinary_color_darkens(self):
+        (r, g, b), _ = screen(sprite(0, 2, (200, 200, 200, 255)), night=4)
+        self.assertEqual((r, g, b), (int(200 * 0.75 ** 4) >> 3, int(200 * 0.75 ** 4) >> 2, int(200 * 0.83 ** 4) >> 3))
+
+    def test_window_color_turns_warm(self):
+        (r, g, b), _ = screen(sprite(0, 2, (0x4D, 0x4D, 0x4D, 255)), night=4)
+        self.assertEqual((r, g, b), (0xD3 >> 3, 0xC3 >> 2, 0x80 >> 3))
+        (r, g, b), _ = screen(sprite(0, 2, (0x4D, 0x4D, 0x4D, 255)), night=0)
+        self.assertEqual((r, g, b), (0x4D >> 3, 0x4D >> 2, 0x4D >> 3))
+
+
+class RezoomTest(unittest.TestCase):
+    def cells(self, rgba, den, offset=(0, 0)):
+        part, (left, top) = z.rezoom(z.encode(rgba), den, offset)
+        return {(left + x, top + y) for y, x in zip(*np.nonzero(part != z.NONE))}
+
+    def test_width_rounds_up_to_a_multiple(self):
+        self.assertEqual({x for x, _ in self.cells(sprite(0, 5), 2)}, {0, 1, 2})
+
+    def test_odd_position_drops_the_right_column(self):
+        img = sprite(1, 4)
+        img[0:4, 4] = (240, 240, 240, 255)
+        self.assertEqual({x for x, _ in self.cells(img, 2)}, {0, 1})
+
+    def test_block_average_ignores_transparent_pixels(self):
+        img = sprite(0, 1, (80, 80, 80, 255))
+        img[0:4, 1] = (0, 0, 0, 0)
+        self.assertEqual(screen(img, den=2)[0], (10, 20, 10))
+
+    def test_special_color_takes_the_whole_block(self):
+        img = sprite(0, 2)
+        img[1, 1] = (0x57, 0x65, 0x6F, 255)
+        self.assertEqual(screen(img, den=2)[0], (0x57 >> 3, 0x65 >> 2, 0x6F >> 3))
+
+    def test_semi_transparent_takes_the_whole_block(self):
+        img = sprite(0, 2)
+        img[1, 1] = (255, 0, 0, 128)
+        self.assertEqual(screen(img, den=2), ((224 >> 3, 0, 0), 30 - (255 - 128) // 8 + 1))
+
+    def test_eighth_size(self):
+        self.assertEqual(self.cells(sprite(0, 16), 8), {(0, 0), (1, 0)})
+
+
+class BlendTest(unittest.TestCase):
+    def test_fast_path_and_general_path(self):
+        dest = np.array([[10, 20, 10], [10, 20, 10], [10, 20, 10]])
+        color = np.array([[28, 60, 28]] * 3)
+        out = z.blend(dest, color, np.array([32, 16, 5]))
+        self.assertEqual(out[0].tolist(), [28, 60, 28])
+        self.assertEqual(out[1].tolist(), [2 * (28 >> 2) + 2 * (10 >> 2), 2 * (60 >> 2) + 2 * (20 >> 2), 2 * (28 >> 2) + 2 * (10 >> 2)])
+        self.assertEqual(out[2].tolist(), [10 + ((18 * 5) >> 5), 20 + ((40 * 5) >> 5), 10 + ((18 * 5) >> 5)])
+
+
+class ViewTest(unittest.TestCase):
+    def test_tiles_are_placed_like_the_game(self):
+        # 128px のタイルでは、x は右下へ (64, 32)、y は左下へ (-64, 32)
+        red, blue = sprite(0, 2, (200, 0, 0, 255), 256), sprite(0, 2, (0, 0, 200, 255), 256)
+        out = z.view([(0, 0, red, None), (1, 0, blue, None)], 1)
+        self.assertEqual(tuple(out[0, 0]), (200 & 0xF8, 0, 0))
+        self.assertEqual(tuple(out[32, 64]), (0, 0, 200 & 0xF8))
+
+    def test_main_writes_image(self):
+        with tempfile.TemporaryDirectory() as d:
+            sheet = os.path.join(d, "s.png")
+            Image.fromarray(np.tile(sprite(0, 8), (2, 2, 1))).save(sheet)
+            out = os.path.join(d, "o.png")
+            z.main([sheet, "--size", "16", "--offset=0,0", "--back", "0,1", "--front", "1,0", "--repeat", "2x2",
+                    "--before", sheet, "-o", out])
+            with Image.open(out) as img:
+                self.assertGreater(img.width, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

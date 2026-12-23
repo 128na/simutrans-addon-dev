@@ -1,0 +1,337 @@
+"""シートのセルが、ゲームの画面でどう見えるかを下見する（色の段・夜・縮小。#1218）。
+
+pak256 の tools/zoom_preview.py（128-bit-net/pak256 の b835f316）を下敷きにし、本体の処理（display/simgraph16.cc の rezoom_img・
+colorpixcopy・calc_base_pal_from_night_shift、OTRP-KUTAv6）に合わせて、半透明と夜を足した。Pillow と numpy で動き、Blender は要らない。
+
+使い方（リポジトリの直下で。セルは dat と同じ「行,列」）:
+    python -X utf8 tools/zoom_preview.py addons/ami/src/ami_rail_ballast.png --back 0,2 -o out.png
+    python -X utf8 tools/zoom_preview.py <シート.png> --back 0,0 --front 4,0 --repeat 3x3 --before <前のシート.png> -o out.png
+列は、元の色（PNG のまま）・昼・夜（--before があれば、前の昼が先頭に足される）。行は倍率（等倍・1/2・1/4・1/8）で、どれも同じ大きさに拡大する。
+--size と --offset は、セルの大きさと dat の位置合わせ（AMI の pak128 は 256 と -64,-32。pak128 本家の形は --size 128 --offset=0,0）。
+--repeat は同じセルを敷き詰める（面のまだらを見る）。--site は、敷地のタイルをシートから x=列・y=行の順に取る（建物）。
+
+再現する物: 不透明の画素の 5 ビットへの切り捨て、特別な色（夜に光る色）、半透明（色は RGB343、濃さは 31 段）、区画に特別な色か半透明があれば
+最初の 1 つにする縮小、夜の暗さ（--night は段。4 で最も暗い）。会社の色は、シートに塗ってある色のまま（ゲームでは会社ごとに変わる）。
+下に敷くのは 1 色の地面で、水・雪・隣のタイルの絵は入らない。
+"""
+import argparse
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+CLEAR = (231, 255, 255)   # #E7FFFF（makeobj が透明にする色）
+GROUND = (104, 120, 72)   # 下に敷く草の色（目安）
+ZOOMS = (1, 2, 4, 8)      # 縮小の分母
+
+# 特別な色（descriptor/image.cc の rgbtab の並び）。0〜15 は会社の色、16〜30 は光る色
+PLAYER = (
+    0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF,
+    0x7B5803, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xFFF90D,
+)
+LIGHT_DAY = (
+    0x57656F, 0x7F9BF1, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3,
+    0xC9C9C9, 0xDFDFDF, 0xE3E3FF, 0xC1B1D1, 0x4D4D4D, 0xFF017F, 0x0101FF,
+)
+# 夜の色（display/simgraph16.cc の display_night_lights。並びは LIGHT_DAY と同じ）
+LIGHT_NIGHT = (
+    0xD3C380, 0x80C3D3, 0xFFFF53, 0xFF211D, 0x01DD01, 0x6B6B6B, 0x9B9B9B, 0xB3B3B3,
+    0xC9C9C9, 0xDFDFDF, 0xFFFFE3, 0xD3C380, 0xD3C380, 0xE100E1, 0x0101FF,
+)
+SPECIAL = PLAYER + LIGHT_DAY
+
+# pak の 1 画素（int64 の 1 つの値）: -1 = 透明。ほかは kind<<40 | level<<32 | 値
+NONE = -1
+OPAQUE, SPEC, ALPHA, ALPHA_SPEC = 0, 1, 2, 3
+
+
+def _pack(kind, level, value):
+    return (kind << 40) | (level << 32) | value
+
+
+def encode(rgba):
+    """(h, w, 4) の uint8 → pak の画素の配列（image_writer.cc の pixrgb_to_pixval の決まり）。"""
+    a = rgba.astype(np.int64)
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    rgb = (r << 16) | (g << 8) | b
+    out = np.full(r.shape, NONE, np.int64)
+    visible = (rgb != 0xE7FFFF) & (al > 7)
+    opaque = visible & (al == 255)
+    semi = visible & (al < 255)
+    level = 30 - (255 - al) // 8
+    index = np.full(r.shape, -1, np.int64)
+    for i, c in enumerate(SPECIAL):
+        index[rgb == c] = i
+    special = index >= 0
+    out = np.where(opaque & ~special, _pack(OPAQUE, 0, ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)), out)
+    out = np.where(opaque & special, _pack(SPEC, 0, 0) + index, out)
+    rgb343 = ((r >> 5) << 7) | ((g >> 4) << 3) | (b >> 5)
+    out = np.where(semi & ~special, (ALPHA << 40) + (level << 32) + rgb343, out)
+    out = np.where(semi & special, (ALPHA_SPEC << 40) + (level << 32) + index, out)
+    return out
+
+
+def rezoom(pix, den, offset=(0, 0)):
+    """pak の画素を 1/den に縮める。戻り値は (画素の配列, 左上の位置)。位置はセルの原点からの画面の画素（dat の位置合わせを含まない）。
+
+    本体と同じく、透明でない範囲を絵の範囲とし、幅と高さを den の倍数に切り上げる。区画の切り方は、本体の中の位置（範囲の左上 + offset）を
+    den で割った余りの分だけずれる。区画に特別な色か半透明があれば最初の 1 つ、無ければ 5 ビットの平均（透明でない画素だけ）。"""
+    ys, xs = np.nonzero(pix != NONE)
+    if len(ys) == 0:
+        return np.full((0, 0), NONE, np.int64), (0, 0)
+    x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    if den == 1:
+        return pix[y0:y1, x0:x1].copy(), (int(x0), int(y0))
+    bx, by = int(x0) + offset[0], int(y0) + offset[1]
+    xr, yr = int(np.fmod(bx, den)), int(np.fmod(by, den))  # C の余り（負なら負）
+    w = -(-(x1 - x0) // den)
+    h = -(-(y1 - y0) // den)
+    crop = pix[y0:y1, x0:x1]
+    out = np.full((h, w), NONE, np.int64)
+    for y in range(h):
+        for x in range(w):
+            u = x * den - xr + np.arange(den)
+            v = y * den - yr + np.arange(den)
+            u = u[(u >= 0) & (u < x1 - x0)]
+            v = v[(v >= 0) & (v < y1 - y0)]
+            block = crop[np.ix_(v, u)].ravel()
+            block = block[block != NONE]
+            if len(block) == 0:
+                continue
+            special = block[(block >> 40) != OPAQUE]
+            if len(special):
+                out[y, x] = special[0]
+            else:
+                c = [int((((block >> s) & 31).sum()) // len(block)) for s in (10, 5, 0)]
+                out[y, x] = (c[0] << 10) | (c[1] << 5) | c[2]
+    left = int(bx / den) - int(offset[0] / den)  # C の割り算（0 の側へ切る）
+    top = int(by / den) - int(offset[1] / den)
+    return out, (left, top)
+
+
+def _to565(r, g, b):
+    return np.stack([r >> 3, g >> 2, b >> 3], -1)
+
+
+def _channels(v):
+    return np.array([(v >> 16) & 255, (v >> 8) & 255, v & 255], np.int64)
+
+
+def _night_mult(night):
+    return np.array([0.75 ** night, 0.75 ** night, 0.83 ** night])
+
+
+def screen_colors(pix, night):
+    """pak の画素 → 画面の 16 ビット（565 の成分）と濃さ（0〜32）。night は夜の段（0〜4）。"""
+    color = np.zeros(pix.shape + (3,), np.int64)
+    weight = np.zeros(pix.shape, np.int64)
+    mult = _night_mult(night)
+    day, night2 = 4 - min(night, 4), min(night, 4)
+    special = []
+    for i, c in enumerate(SPECIAL):
+        if i < len(PLAYER):
+            special.append((_channels(c) * mult).astype(np.int64))
+        else:
+            j = i - len(PLAYER)
+            special.append((_channels(LIGHT_DAY[j]) * day + _channels(LIGHT_NIGHT[j]) * night2) >> 2)
+    special = _to565(*np.array(special).T)
+    valid = pix != NONE
+    kind = np.where(valid, pix >> 40, -1)
+    level = (pix >> 32) & 0xFF
+    val = pix & 0xFFFFFFFF
+    for k in (OPAQUE, ALPHA):
+        sel = kind == k
+        v = val[sel]
+        if k == OPAQUE:
+            rgb = np.stack([(v >> 10) << 3, ((v >> 5) & 31) << 3, (v & 31) << 3], -1)
+        else:
+            rgb = np.stack([(v >> 7) << 5, ((v >> 3) & 15) << 4, (v & 7) << 5], -1)
+        rgb = (rgb * mult).astype(np.int64)
+        color[sel] = _to565(rgb[:, 0], rgb[:, 1], rgb[:, 2])
+    for k in (SPEC, ALPHA_SPEC):
+        sel = kind == k
+        color[sel] = special[val[sel]]
+    weight[(kind == OPAQUE) | (kind == SPEC)] = 32
+    semi = (kind == ALPHA) | (kind == ALPHA_SPEC)
+    weight[semi] = level[semi] + 1
+    return color, weight
+
+
+def blend(dest, color, weight):
+    """565 の下地に重ねる（colorpixcopy。8・16・24 段は 4 分の 1 きざみの速い道）。"""
+    out = dest.copy()
+    full = weight == 32
+    out[full] = color[full]
+    fast = (weight > 0) & ~full & (weight % 8 == 0)
+    a = (weight[fast] // 8)[:, None]
+    out[fast] = a * (color[fast] >> 2) + (4 - a) * (dest[fast] >> 2)
+    other = (weight > 0) & ~full & ~fast
+    out[other] = dest[other] + (((color[other] - dest[other]) * weight[other][:, None]) >> 5)
+    return out
+
+
+def to_rgb(c565):
+    return (c565 * np.array([8, 4, 8])).astype(np.uint8)
+
+
+def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUND):
+    """tiles = [(x, y, back, front)]（back・front はセルの RGBA の配列）の敷地を、ある倍率で描く。
+
+    画面の位置は、x が右下、y が左下へ、1 タイルで横 raster/2・縦 raster/4（等倍）。raw は元の色（色の段・夜を掛けない）。"""
+    size = tiles[0][2].shape[1]
+    wx, wy = max(t[0] for t in tiles), max(t[1] for t in tiles)
+    w = -(-(size + (wx + wy) * (raster // 2)) // den) + 1
+    h = -(-(size + (wx + wy) * (raster // 4)) // den) + 1
+    ground = np.array(ground, np.int64)
+    if raw:
+        canvas = np.broadcast_to(ground, (h, w, 3)).copy()
+    else:
+        g = (ground * _night_mult(night)).astype(np.int64)
+        canvas = np.broadcast_to(_to565(g[0], g[1], g[2]), (h, w, 3)).copy()
+    for tx, ty, back, front in sorted(tiles, key=lambda t: (t[0] + t[1], t[1])):
+        ox = (tx - ty + wy) * (raster // 2) // den
+        oy = (tx + ty) * (raster // 4) // den
+        for layer in (back, front):
+            if layer is None:
+                continue
+            if raw:
+                # 元の色: 縮小はしても、色は 8 ビットのまま（透明色と α 0 を抜いた平均）
+                part, (left, top) = _raw_rezoom(layer, den, offset)
+                _paste(canvas, part[..., :3], part[..., 3].astype(np.int64), ox + left, oy + top, raw=True)
+            else:
+                part, (left, top) = rezoom(encode(layer), den, offset)
+                color, weight = screen_colors(part, night)
+                _paste(canvas, color, weight, ox + left, oy + top)
+    return canvas.astype(np.uint8) if raw else to_rgb(canvas)
+
+
+def _raw_rezoom(rgba, den, offset):
+    a = rgba.astype(np.int64).copy()
+    a[((a[..., 0] == CLEAR[0]) & (a[..., 1] == CLEAR[1]) & (a[..., 2] == CLEAR[2])), 3] = 0
+    pix = np.where(a[..., 3] > 7, 1, NONE)
+    ys, xs = np.nonzero(pix != NONE)
+    if len(ys) == 0:
+        return np.zeros((0, 0, 4), np.int64), (0, 0)
+    x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    crop = a[y0:y1, x0:x1]
+    bx, by = int(x0) + offset[0], int(y0) + offset[1]
+    xr, yr = int(np.fmod(bx, den)), int(np.fmod(by, den))
+    w, h = -(-(x1 - x0) // den), -(-(y1 - y0) // den)
+    out = np.zeros((h, w, 4), np.int64)
+    for y in range(h):
+        for x in range(w):
+            u = x * den - xr + np.arange(den)
+            v = y * den - yr + np.arange(den)
+            block = crop[np.ix_(v[(v >= 0) & (v < y1 - y0)], u[(u >= 0) & (u < x1 - x0)])].reshape(-1, 4)
+            block = block[block[:, 3] > 7]
+            if len(block):
+                out[y, x] = block.sum(0) // len(block)
+    return out, (int(bx / den) - int(offset[0] / den), int(by / den) - int(offset[1] / den))
+
+
+def _paste(canvas, color, weight, left, top, raw=False):
+    h, w = canvas.shape[:2]
+    ph, pw = weight.shape[:2]
+    x0, y0 = max(left, 0), max(top, 0)
+    x1, y1 = min(left + pw, w), min(top + ph, h)
+    if x1 <= x0 or y1 <= y0:
+        return
+    c = color[y0 - top:y1 - top, x0 - left:x1 - left]
+    a = weight[y0 - top:y1 - top, x0 - left:x1 - left]
+    dest = canvas[y0:y1, x0:x1]
+    if raw:
+        al = a[..., None]
+        canvas[y0:y1, x0:x1] = dest + ((c - dest) * al) // 255
+    else:
+        canvas[y0:y1, x0:x1] = blend(dest, c, a)
+
+
+def _extent(tiles, raster):
+    """敷地の絵の外接（等倍の view の座標）。"""
+    wy = max(t[1] for t in tiles)
+    boxes = []
+    for tx, ty, back, front in tiles:
+        for layer in (back, front):
+            if layer is None:
+                continue
+            ys, xs = np.nonzero(encode(layer) != NONE)
+            if len(ys):
+                ox, oy = (tx - ty + wy) * (raster // 2), (tx + ty) * (raster // 4)
+                boxes.append((ox + xs.min(), oy + ys.min(), ox + xs.max() + 1, oy + ys.max() + 1))
+    if not boxes:
+        raise SystemExit("指定したセルが全部透明です")
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def grid(tiles, before=None, night=4, offset=(0, 0), zooms=ZOOMS, scale=3, raster=128, ground=GROUND):
+    """倍率を行、見え方を列に並べた 1 枚（列の名前を上に書く）。"""
+    columns = [("before day", before, 0, False)] if before else []
+    columns += [("source", tiles, 0, True), ("day", tiles, 0, False), ("night %d" % night, tiles, night, False)]
+    x0, y0, x1, y1 = _extent(tiles, raster)
+    w, h = (x1 - x0) * scale, (y1 - y0) * scale
+    head, gap = 16, 8
+    out = Image.new("RGB", ((w + gap) * len(columns), head + (h + gap) * len(zooms)), (255, 255, 255))
+    draw = ImageDraw.Draw(out)
+    for i, (name, part, level, raw) in enumerate(columns):
+        draw.text(((w + gap) * i + 2, 2), name, fill=(0, 0, 0))
+        for r, den in enumerate(zooms):
+            img = Image.fromarray(view(part, den, level, offset, raw, raster, ground))
+            box = tuple(int(v // den) for v in (x0, y0, x1, y1))
+            out.paste(img.crop(box).resize((w, h), Image.NEAREST), ((w + gap) * i, head + (h + gap) * r))
+    return out
+
+
+def load_cell(img, row, col, size):
+    if (col + 1) * size > img.width or (row + 1) * size > img.height:
+        raise SystemExit("セル %d,%d はシート（%d×%d px、%d px のセル）の外です" % (row, col, img.width, img.height, size))
+    return np.array(img.convert("RGBA").crop((col * size, row * size, (col + 1) * size, (row + 1) * size)))
+
+
+def site_tiles(img, back, front, size, site, repeat):
+    nx, ny = repeat or site or (1, 1)
+    tiles = []
+    for y in range(ny):
+        for x in range(nx):
+            dx, dy = (0, 0) if repeat else (x, y)
+            b = load_cell(img, back[0] + dy, back[1] + dx, size)
+            f = load_cell(img, front[0] + dy, front[1] + dx, size) if front else None
+            tiles.append((x, y, b, f))
+    return tiles
+
+
+def _pair(text, sep=","):
+    a, b = (int(v) for v in text.split(sep))
+    return a, b
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("sheet")
+    ap.add_argument("--back", default="0,0", help="奥の絵のセル（行,列）")
+    ap.add_argument("--front", help="手前の絵のセル（行,列）。省くと重ねない")
+    ap.add_argument("--before", help="比べる前のシート（同じセルを使う）")
+    ap.add_argument("--size", type=int, default=256, help="セルの px")
+    ap.add_argument("--offset", default="-64,-32", help="dat の位置合わせ（--offset=0,0 の形で渡す）")
+    ap.add_argument("--raster", type=int, default=128, help="タイルの幅（pak の大きさ）")
+    ap.add_argument("--repeat", help="同じセルを敷き詰める 幅x高さ")
+    ap.add_argument("--site", help="敷地のタイルをシートから取る 幅x高さ")
+    ap.add_argument("--night", type=int, default=4, help="夜の段（0〜4）")
+    ap.add_argument("--zooms", default="1,2,4,8", help="縮小の分母")
+    ap.add_argument("--scale", type=int, default=3, help="出力の拡大")
+    ap.add_argument("--ground", default="%d,%d,%d" % GROUND, help="下に敷く色 R,G,B")
+    ap.add_argument("-o", "--out", required=True)
+    a = ap.parse_args(argv)
+    if a.repeat and a.site:
+        ap.error("--repeat と --site は一緒に使えない")
+    img = Image.open(a.sheet)
+    back = _pair(a.back)
+    front = _pair(a.front) if a.front else None
+    repeat = _pair(a.repeat, "x") if a.repeat else None
+    site = _pair(a.site, "x") if a.site else None
+    tiles = site_tiles(img, back, front, a.size, site, repeat)
+    before = site_tiles(Image.open(a.before), back, front, a.size, site, repeat) if a.before else None
+    grid(tiles, before, a.night, _pair(a.offset), tuple(int(v) for v in a.zooms.split(",")), a.scale, a.raster,
+         tuple(int(v) for v in a.ground.split(","))).save(a.out)
+
+
+if __name__ == "__main__":
+    main()
