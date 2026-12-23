@@ -15,7 +15,8 @@
   橋脚        pier_sheet(..., body=pier_body(名前))。色は pier_color、形は pier_mesh（門型の橋脚は色だけ）
   橋の柱      pillar_color（1 段の絵を積むので、形は箱のまま）
   壁          wall_color
-  高架・橋の床と桁  deck_color・beam_color・girder_color
+  高架の床と躯体  deck_color・beam_color
+  橋の桁・台・柱の頭  bridge_parts（この部品の色で作る。girder_color は使っていない）
 """
 from dataclasses import dataclass
 import math
