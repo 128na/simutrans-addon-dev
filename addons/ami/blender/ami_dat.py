@@ -596,21 +596,32 @@ def embankment_dat_text(name, sheet, curve_sheet=None, diagonal=None):
 # 盛土の建物の版（#372・#1139。ADR 0018）: type=cur の 1x1・1x2 の建物。passengers=0 で乗客の行き先にならず（本体の weight_by_distance は 0 を 0 にする）、
 # chance=0 で地図の作成や町の成長で建たない（hausbauer の get_random_desc は 0 を選ばない）。向きは layout ごと
 EMBANKMENT_BUILDING_VALUES = dict(cost=1000, intro_year=1900)
+# 実在しない気候の名前（5 文字以上。4 文字以下だと makeobj が無視して全部の気候になる: building_writer.cc）。
+# 建てられる気候が空になり、名所の一覧（curiosity_edit.cc）に出ない
+EMBANKMENT_BUILDING_HIDDEN_CLIMATE = "hidden"
 
 
 def embankment_building_dat_text(name):
     """盛土の建物の dat。シートは 2 行（夏・雪）× embankment_building_cells の列で、絵の位置は way と同じ（OFFSET）。
-    費用は 1 マスあたり（本体が広さを掛けるので、1x2 は 2 マスぶんかかる）"""
+    費用は 1 マスあたり（本体が広さを掛けるので、1x2 は 2 マスぶんかかる）。
+    catalog.EMBANKMENT_BUILDING_SETS の 7 物は 8 向きで、layout 0〜3 と 4〜7 はそれぞれ 4 向きの物のシートの layout 0〜3 の絵（#1174。ADR 0034）。
+    4 向きの 14 物は EMBANKMENT_BUILDING_HIDDEN_CLIMATE で名所の一覧に出さずに残す（v1.6 の保存データを読むため）"""
     v = EMBANKMENT_BUILDING_VALUES
-    cells = sheet_rows.embankment_building_cells(catalog.EMBANKMENT_BUILDINGS[name])
-    size = "1,2" if len(cells) > sheet_rows.EMBANKMENT_BUILDING_LAYOUT_COUNT else "1,1"
+    per = sheet_rows.EMBANKMENT_BUILDING_LAYOUT_COUNT
+    parts = catalog.EMBANKMENT_BUILDING_SETS.get(name, (name,))
+    images = []
+    for n, part in enumerate(parts):
+        cells = sheet_rows.embankment_building_cells(catalog.EMBANKMENT_BUILDINGS[part])
+        images += [(n * per + layout, y, x, part, col) for (layout, y, x), col in sorted(cells.items())]
+    size = "1,2" if any(y or x for _, y, x, _, _ in images) else "1,1"
+    climates = "desert,tropic,mediterran,temperate,tundra,rocky,arctic" if len(parts) > 1 else EMBANKMENT_BUILDING_HIDDEN_CLIMATE
     out = _head(f"# AMI: {name}（CC BY 4.0）。高架の脇の地面に建てる盛土（法面）の建物。シートは blender/render.py が描く", "building", name,
                 v["intro_year"], before=["type=cur"],
-                after=[f"dims={size},{sheet_rows.EMBANKMENT_BUILDING_LAYOUT_COUNT}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
-                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
-    for (layout, y, x), col in sorted(cells.items()):
+                after=[f"dims={size},{per * len(parts)}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       f"climates={climates}", f"cost={v['cost']}"])
+    for layout, y, x, sheet, col in images:
         for season in (0, 1):
-            out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{col},{OFFSET}")
+            out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={sheet}.{season}.{col},{OFFSET}")
     return NL.join(out) + NL
 
 
@@ -1216,7 +1227,7 @@ def write_all():
         put(name, embankment_dat_text(name, base, curve_sheet=name, diagonal=True))
     for name, kind in catalog.MARKINGS.items():
         put(name, marking_dat_text(name, kind))
-    for name in catalog.EMBANKMENT_BUILDINGS:
+    for name in (*catalog.EMBANKMENT_BUILDINGS, *catalog.EMBANKMENT_BUILDING_SETS):
         put(name, embankment_building_dat_text(name))
     for name, (host, side) in catalog.STAYEDS.items():
         put(name, stayed_dat_text(name, host, side))

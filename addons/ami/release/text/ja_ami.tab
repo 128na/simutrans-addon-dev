@@ -91,6 +91,20 @@ ami_embankment_back_closed
 盛土（奥・閉じた斜め用）（AMI）
 ami_embankment_back_pyramid
 盛土（奥・角が四角錐）（AMI）
+ami_embankment_building_slope
+盛土の建物（法面・1 段の法面）（AMI）
+ami_embankment_building_angle
+盛土の建物（角・内の角）（AMI）
+ami_embankment_building_ramp1_fill
+盛土の建物（1 段の坂の脇・外が低い・左右）（AMI）
+ami_embankment_building_ramp1_cut
+盛土の建物（1 段の坂の脇・外が高い・左右）（AMI）
+ami_embankment_building_ramp_fill
+盛土の建物（2 段の坂の脇・外が低い・左右）（AMI）
+ami_embankment_building_ramp_edge
+盛土の建物（2 段の坂の脇・台地の縁・左右）（AMI）
+ami_embankment_building_ramp_cut
+盛土の建物（2 段の坂の脇・外が高い・左右）（AMI）
 ami_embankment_building
 盛土の建物（法面）（AMI）
 ami_embankment_building_corner

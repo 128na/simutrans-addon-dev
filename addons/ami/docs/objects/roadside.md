@@ -75,8 +75,8 @@
 
 盛土の way と同じ楔を、地面に建てる建物にした物。手本は iss の `../refs/iss/src/util/embankment/building*.dat`。決めた理由は [ADR 0018](../../../../docs/adr/0018-ami-scenic-aids.md)。
 
-- 物: `ami_embankment_building`（直線。4 向き）と `ami_embankment_building_corner`（台の外の角。4 向き）。どちらも `type=cur`・`dims=1,1,4`・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`・費用 1000・登場 1900。`ami_scenery.pak`
-- 坂の脇と角の部品（#1139。2026-12-23、ユーザーが 12 物を選んだ）: 大きさのほかの dat の値は上と同じ。費用は 1 マスあたりで、本体が広さを掛ける（`simtool.cc` の `tool_build_house_t`）ので、1x2 は 2 マスぶん。置くマスの地面は、どれも平らで坂の下の高さ
+- 物: 4 向きの 14 物（v1.6 と同じ名前・向き・絵。`climates=hidden` で一覧に出さず、保存データを読むために pak に残す）と、一覧に出す 8 向きの 7 物（`ami_embankment_building_slope`・`_angle`・`_ramp1_fill`・`_ramp1_cut`・`_ramp_fill`・`_ramp_edge`・`_ramp_cut`。14 物のシートを指し、向き 0〜3 に 1 種類、4〜7 にもう 1 種類。#1174。[ADR 0034](../../../../docs/adr/0034-ami-embankment-building-8-layouts.md)）。どれも `type=cur`・1x1 か 1x2・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`・費用 1000・登場 1900。`ami_scenery.pak`
+- 坂の脇と角の部品（#1139。2026-12-23、ユーザーが 12 物を選んだ）: 大きさと向きの数のほかの dat の値は上と同じ。費用は 1 マスあたりで、本体が広さを掛ける（`simtool.cc` の `tool_build_house_t`）ので、1x2 は 2 マスぶん。置くマスの地面は、どれも平らで坂の下の高さ
 
   | 名前（`ami_embankment_building_` の後） | 大きさ | 使う所 |
   |---|---|---|
@@ -88,12 +88,13 @@
   | `ramp1_cut_left`・`_right` | 1x1 | 1 段の坂の脇。外が高い |
   | `low` | 1x1 | 1 段の崖（直線の半分の高さ。傾きは同じなので、厚みはタイルの半分で、残りは地面が見える） |
 
-  - 左右は坂を下る人から見た側。左右の形は鏡で、回しても重ならないので別の物にした（1 物にすると layout が 8 になり、地図の回転で崩れる。ADR 0018）
+  - 左右は坂を下る人から見た側。左右の形は鏡で、回しても重ならないので別の物にした（一覧の 7 物では 1 物の 0〜3 と 4〜7 にまとめる。ADR 0034）
   - 置けない所・合わない所（ゲームで確かめた。2026-12-23）: 1x2 は、段違いの平らな 2 マスと、続けて下る坂の 2 マスには置けない（No suitable ground!）。平らにならすと同じ高さになる坂の混じった 2 マスには置けるが、高い側の高さで平らになる。坂のマスの 1x1 も同じで、道路との間に擁壁が出る。道路のあるマスには置けない
   - 埋まらない所: `ramp_fill` を段々の上の段に置くと、平らな所に地面が三角に残る。1 段の坂の外が高い方は、道路の脇に地面の帯が残る（傾きを直線とそろえたため）
 - 向き（layout）: 直線は 0 南・1 東・2 北・3 西を法面が向く。角は 0 北西・1 南西・2 南東・3 北東の角が高い。坂の脇は 0 南・1 東・2 北・3 西へ下る坂用。`inner` は、低い角が 0 南東・1 北東・2 北西・3 南西（坂の右の脇なら、坂の下る向きと同じ番号。左の脇は 1 つ前の番号）。`low` は直線と同じ。順は、地図を右へ回すと `(layout + 3) % 4` になる本体の回し方に合わせた
+- 地図の回転（2026-12-23、OTRP v64 で確かめた）: 8 向きの物は 90 度回すごとに向きが 0↔1、2→5→4→3→2、6↔7 と変わる（`gebaeude.cc` の `rotate_layout` の駅の表。4 回で戻る。4〜7 も崩れる）。4 向きの 14 物は `(layout + 3) % 4` で正しく回る（v1.6 の保存データを回す前と後で、v1.6 の pak と画素が一致した）。向き回転の道具は `(layout + 1 + 縦横違いなら 1) % 8`（1x1 は 0→7、1x2 は 2 つずつ）。画像は [一覧](../1174_embankment_8dir/list.jpg)・[7 物×8 向き](../1174_embankment_8dir/dirs8.jpg)・[v1.6 の保存データ（読んだ直後と回した後）](../1174_embankment_8dir/save_v16.jpg)・[道具の回転](../1174_embankment_8dir/rotate_tool.jpg)。
 - 絵: 盛土の way と同じ形の式と法枠の材質（`sheetlib/embankment_building.py`）。雪は 2 つ目の季節の絵。way との違いは、隣とつながらないので側面をどの辺にも持つことと、面を隣との境で 0.12 外へ延ばすこと（高さ 0 の面と底を描かないのは way も同じ）（境に側面の暗い 1px の線が出ない。#373）。雪の絵（ブロックは雪色、リブは灰色）と、輪の内側の角の縦線は想定どおり（判断 134）。持ち分は way と同じ（地面の菱形を上へ広げた列。下の端を手前へ延ばす絵を除く）で、箱積みの箱には収めない（`check_depot.py` は `type=cur` を見ない）
-- 建て方: 地図の編集ツール（公共事業者のプレイヤーだけに出る）の「ランドマーク建設ツール」の名所の一覧で選び、向きを回して建てる（本体の `gui/curiosity_edit.cc` は名所をアイコンの有無によらず並べる。2026-12-23 に OTRP v64 で、スクリプトから窓を開き、一覧の選択・「向き」・地図のクリックで 1x2 が選んだ向きに建つことを見た。公共事業者のツールバーからは開いていない。「向き」の初めの値は「ランダム」。普通の会社のツールバーには、pakset の `menuconf.tab` に `general_tool[16]` の行を足せば出せる作りだが、アドオンの pak だけでは足せない〔`simmenu.cc`・`simtool.cc` の読み〕）。直線を 4 辺に、外の角を 4 隅に置くと、中心が空いた盛土の輪になる。見本は `ingame/scenic_sample.nut` の区画 MB
+- 建て方: 地図の編集ツール（公共事業者のプレイヤーだけに出る）の「ランドマーク建設ツール」の名所の一覧で選び、向きを回して建てる（本体の `gui/curiosity_edit.cc` は名所をアイコンの有無によらず並べる。2026-12-23 に OTRP v64 で、スクリプトから窓を開き、一覧の選択・「向き」・地図のクリックで 1x2 が選んだ向きに建つことを見た。公共事業者のツールバーからは開いていない。「向き」の初めの値は「ランダム」。普通の会社のツールバーには、pakset の `menuconf.tab` に `general_tool[16]` の行を足せば出せる作りだが、アドオンの pak だけでは足せない〔`simmenu.cc`・`simtool.cc` の読み〕）。直線（向き 0〜3）を 4 辺に、外の角（0〜3）を 4 隅に置くと、中心が空いた盛土の輪になる。見本は `ingame/scenic_sample.nut` の区画 MB
 - 坂の脇の絵の作り（#1139）: `embankment_building.py` の `_PLANES` の平面を高さ 0〜上端で切った形。外への傾きは 1 タイルで 2 段（直線・角と同じ）なので、隣に並べると面と法枠の線が続く。シートは 1x1 が 4 列、1x2 が 8 列（列 = layout × 2 + 上のマス 0・下のマス 1。`sheet_rows.py` の `embankment_building_cells`）
 - 下の端の線（#1139）: 平らな道路は自分の菱形の上の 1 行を描かず、奥のタイルのはみ出しに任せる（`cells.py` の `ROAD_CY`）。盛土の建物ははみ出していなかったので、奥に置いた直線（南・東を向く layout 0・1）と道路の間に 1px の草の線（雪は白い線）が出た。直線の下の辺だけを 1〜1.5 行下へ延ばした（`_foot`・`_cell` の `edge`。元の絵の画素は 1 つを除いて変わらず、1 セルに約 100 画素が足された。並べた継ぎ目の草の点も、辺の両端に細い面を足して消した。外が高い坂の脇・内の角と法面の継ぎ目には、2 倍の表示で 1〜2 画素の点が残る）。坂の脇は、先の数画素に道路の側の擁壁の色が出たので、先の高さを約 1.5px 残し（`_TOE`）、手前へ下る絵の先を隣へ延ばした（`toe`）
 - 確かめの画像（#1139。2026-12-23、OTRP v64）: 物の一覧は [夏](../1139_embankment_buildings/parts_summer.jpg)・[雪](../1139_embankment_buildings/parts_snow.jpg)。前と後は、2 段の坂の脇 [夏](../1139_embankment_buildings/ramp2_summer.jpg)・[雪](../1139_embankment_buildings/ramp2_snow.jpg)、1 段の坂と内の角 [夏](../1139_embankment_buildings/ramp1_inner_summer.jpg)・[雪](../1139_embankment_buildings/ramp1_inner_snow.jpg)、坑口と広い坑口の隣 [夏](../1139_embankment_buildings/portal_summer.jpg)・[雪](../1139_embankment_buildings/portal_snow.jpg)、段々の盛土 [夏](../1139_embankment_buildings/chain_summer.jpg)・[雪](../1139_embankment_buildings/chain_snow.jpg)、下の端の線の [拡大](../1139_embankment_buildings/foot_line.jpg)。[地図の回転](../1139_embankment_buildings/rotate.jpg)、[建設の窓](../1139_embankment_buildings/dialog.jpg)
