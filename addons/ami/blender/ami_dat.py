@@ -730,6 +730,10 @@ assert SIDEWALK_WALL_POLE_VALUES["topspeed"] > SIDEWALK_WALL_VALUES["topspeed"] 
 ROAD_POLE_VALUES = SIDEWALK_POLE_VALUES
 # 歩道の生け垣（#693）: 速さは柵・電柱だけの版と同じ 1000（柵の上に重ねても柵が残る）
 SIDEWALK_HEDGE_VALUES = dict(cost=1500, maintenance=30, intro_year=1900, topspeed=1000)
+# 歩道の街灯（#1182）: 低い灯の費用・維持費は、中央分離帯の街灯が灯柱 1 本に足す分（LIGHT_COST・LIGHT_MAINTENANCE。電柱と同じ値）。
+# 3 灯で背の高い広場の灯は、生け垣・街路樹と同じ値。速さと登場年は、柵・電柱・生け垣・街路樹と同じ（重ねても、先に置いた方が残る）
+SIDEWALK_LIGHT_LOW_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=LIGHT_COST, maintenance=LIGHT_MAINTENANCE)
+SIDEWALK_LIGHT_VALUES = {"back": SIDEWALK_LIGHT_LOW_VALUES, "front": SIDEWALK_LIGHT_LOW_VALUES, "center": SIDEWALK_HEDGE_VALUES}
 assert ROAD_POLE_VALUES["topspeed"] == WALL_VALUES["topspeed"] < DIVIDER_VALUES["topspeed"], "道路の電柱と壁の速さの関係が崩れた（#662）"
 # 歩道の柵のセル（sheetlib の sidewalk_fence_sheet）: 歩道の way と同じ位置。カーブはシートのカーブのセル（行 2 の列 5〜8）で、斜めのキーは持たない
 SIDEWALK_WALL_KEYS = ("image", "imageup", "imageup2")
@@ -801,12 +805,16 @@ def airport_dat_text(name, sheet):
     return NL.join(out) + NL
 
 
-def sidewalk_wall_dat_text(name, sheet, values=None, kind="歩道の柵"):
+def sidewalk_wall_dat_text(name, sheet, values=None, kind="歩道の柵", road=False):
     """歩道の柵の way-object の dat（waytype=water・own_waytype=water）。奥の絵は行 0〜3、手前の絵は WALL_FRONT_ROW 下の行。
-    カーブは歩道の way と同じくカーブのセル（斜めのキーは持たない。本体は斜めの絵の無い way-object にカーブの絵を使う）"""
+    カーブは歩道の way と同じくカーブのセル（斜めのキーは持たない。本体は斜めの絵の無い way-object にカーブの絵を使う）。
+    road は道路の属性の歩道に重ねる版（waytype=road・own_waytype=road。#1182）。絵は sheet（水路の版のシート）を指し、アイコンとカーソルは
+    同じシートのどの dat も指さないセル（TWIN_ICON_CELLS）に置く"""
     v = values or SIDEWALK_WALL_VALUES
+    wt = "road" if road else "water"
+    icon, cursor = TWIN_ICON_CELLS if road else ("0.0", "0.1")
     out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。{kind}（歩道の way に重ねる way-object）。シートは blender/render.py が描く",
-                       name, v, "water", "water", sheet)
+                       name, v, wt, wt, sheet, icon=icon, cursor=cursor)
     for key, idx, row, col in _wayobj_images():
         if key not in SIDEWALK_WALL_KEYS or idx in SWITCH_IDX:
             continue
@@ -1217,6 +1225,11 @@ def write_all():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_HEDGE_VALUES, f"歩道の生け垣（{variant}）"))
     for name, (variant, kind) in catalog.SIDEWALK_TREES.items():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_HEDGE_VALUES, f"歩道の街路樹（{kind}・{variant}）"))
+    for name, variant in catalog.SIDEWALK_LIGHTS.items():
+        put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_VALUES[variant], f"歩道の街灯（{variant}）"))
+    for name, base in catalog.SIDEWALK_LIGHT_ROADS.items():
+        put(name, sidewalk_wall_dat_text(name, base, SIDEWALK_LIGHT_VALUES[catalog.SIDEWALK_LIGHTS[base]],
+                                         f"道路の属性の歩道の街灯（{catalog.SIDEWALK_LIGHTS[base]}）", road=True))
     for name, variant in catalog.ROAD_POLES.items():
         put(name, road_pole_dat_text(name, name, variant))
     for name in catalog.EMBANKMENTS:

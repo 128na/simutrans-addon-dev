@@ -653,6 +653,18 @@ ami_sidewalk_hedge_back
 Hedge (back) (AMI)
 ami_sidewalk_hedge_front
 Hedge (front) (AMI)
+ami_sidewalk_light_back
+Sidewalk street light (back, low) (AMI)
+ami_sidewalk_light_back_road
+Sidewalk street light (back, low, for road-type sidewalks) (AMI)
+ami_sidewalk_light_center
+Plaza street light (3 lamps) (AMI)
+ami_sidewalk_light_center_road
+Plaza street light (3 lamps, for road-type sidewalks) (AMI)
+ami_sidewalk_light_front
+Sidewalk street light (front, low) (AMI)
+ami_sidewalk_light_front_road
+Sidewalk street light (front, low, for road-type sidewalks) (AMI)
 ami_sidewalk_pole_back
 Utility pole (back) (AMI)
 ami_sidewalk_pole_front

@@ -236,6 +236,10 @@ def misc_cells():
     for tree in names.SIDEWALK_TREES:  # 歩道の街路樹（#825）。生け垣の後ろに置く
         cells.append((f"{names.SIDEWALK}+{tree}", line_nut(names.SIDEWALK, tree)))
     cells.append((names.RAIL_DOUBLE, line_nut(names.RAIL_DOUBLE)))  # 1 マス複線（#1103）。棚の並びを変えないため末尾に置く
+    for light in names.SIDEWALK_LIGHTS:  # 歩道の街灯（#1182）。棚の並びを変えないため末尾に置く
+        cells.append((f"{names.SIDEWALK}+{light}", line_nut(names.SIDEWALK, light)))
+    for light in names.SIDEWALK_LIGHT_ROADS:  # 道路の属性の版。道路に重ねて並べる（道路の属性の歩道 #1180 が無くても敷ける）
+        cells.append((light, line_nut(names.ROADS[0].way, light)))
     return cells
 
 

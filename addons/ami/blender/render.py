@@ -37,6 +37,7 @@
     src/ami_sidewalk.png      歩道の way（道路の隣のタイルに敷く。敷石と、つながらない辺の縁石）
     src/ami_embankment_<front|back>.png  盛土の way（高架の脇の地面に敷くコンクリートの法枠の法面の楔。#123・#675）
     src/ami_sign_<名前>.png   道路標識（roadsign）。柱と板の 4 向きの絵（#122）
+    src/ami_sidewalk_light_<版>.png  歩道の街灯の way-object（back・front は低い灯、center は広場の灯。上 4 行が奥、下 4 行が手前。sidewalk_lights.py。#1182）
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
@@ -72,6 +73,7 @@ from sheet_dims import UNIT_M, dim  # noqa: E402  寸法の設定（#496。環�
 import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
+import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
@@ -1526,6 +1528,9 @@ for _n, (_v, _k) in catalog.SIDEWALK_TREES.items():
     SHEETS[_n] = (lambda n, v, k: lambda: R.sidewalk_tree_sheet(
         n, v, *catalog.SIDEWALK_TREE_KINDS[k], crown=SIDEWALK_TREE_CROWN,
         shadow_k=SIDEWALK_TREE_SHADOW_K[catalog.SIDEWALK_TREE_KINDS[k][0]]))(_n, _v, _k)
+# 歩道の街灯（ami_sidewalk_light_<版>。#1182）: 低い灯と広場の灯、夜の光だまり（sidewalk_lights.py）
+for _n, _v in catalog.SIDEWALK_LIGHTS.items():
+    SHEETS[_n] = (lambda n, v: lambda: sidewalk_lights.sheet(n, v))(_n, _v)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
 # 電線は歩道の電柱と同じく画面で 1px（#875 の精細化のラウンド 1 の 6thin。後処理は同じ sidewalk_thin_wires）。256 に掛けない理由も歩道の電柱と同じ
 ROAD_POLE_THIN_WIRE = R.SCALE == 1
