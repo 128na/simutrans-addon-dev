@@ -287,6 +287,12 @@ ami_mark_paving_red
 路面表示・赤の舗装（AMI）
 ami_mark_paving_red_striped
 路面表示・赤の縞の舗装（AMI）
+ami_mark_rotary_bus
+路面表示・ロータリーのバス停車枠（AMI）
+ami_mark_rotary_corner
+路面表示・ロータリーの角の導流帯（AMI）
+ami_mark_rotary_taxi
+路面表示・ロータリーのタクシー停車枠（AMI）
 ami_mark_roundabout
 路面表示・ラウンドアバウト（AMI）
 ami_mark_roundabout_b

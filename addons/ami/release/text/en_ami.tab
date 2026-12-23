@@ -287,6 +287,12 @@ ami_mark_paving_red
 Road marking: red paving (AMI)
 ami_mark_paving_red_striped
 Road marking: red striped paving (AMI)
+ami_mark_rotary_bus
+Road marking: station rotary bus bay (AMI)
+ami_mark_rotary_corner
+Road marking: station rotary corner hatching (AMI)
+ami_mark_rotary_taxi
+Road marking: station rotary taxi bay (AMI)
 ami_mark_roundabout
 Road marking: roundabout (AMI)
 ami_mark_roundabout_b

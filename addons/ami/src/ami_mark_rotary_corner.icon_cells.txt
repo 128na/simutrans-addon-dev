@@ -1,0 +1,3 @@
+# 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
+ami_mark_rotary_corner cursor 0 1 4ae5a7155d7d4cc988377a754589c129b9fc5977d47c44c8c9ec6dc5394b9a41
+ami_mark_rotary_corner icon 0 0 8c74bf67f89a8dd133cf5933b963e104931d878275e7b63b0e1533ff8a0cd834

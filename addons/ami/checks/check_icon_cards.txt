@@ -97,6 +97,9 @@ ami_mark_paving_blue tram marking 青 - - - 青
 ami_mark_paving_green tram marking 緑 - - - 緑
 ami_mark_paving_red tram marking 赤 - - - 赤
 ami_mark_paving_red_striped tram marking 縞 - - - 縞
+ami_mark_rotary_bus tram marking バ - - - バ
+ami_mark_rotary_corner tram marking 角 - - - 角
+ami_mark_rotary_taxi tram marking タ - - - タ
 ami_mark_roundabout tram marking 環 - - - 環
 ami_mark_roundabout_b tram marking 乙 - - - 乙
 ami_monorail_depot monorail depot 庫 - - - 庫
