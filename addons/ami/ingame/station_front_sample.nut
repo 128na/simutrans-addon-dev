@@ -7,6 +7,7 @@
 //   PORT=<ポート> OUT=work/x ZOOM=4 SPOTS="all:209:210" bash ingame/game.sh CAPTURE        … 全体
 //   寄りは ZOOM=3 で、ロータリー 209:207、高架下・ホーム 208:202、交差点 209:216
 // 建てた直後の建物は建設中の絵になるので、少し時間を進めてから撮る。
+// house() は公共事業者で、気候と高架の下の高さを確かめない指定（引数の先頭の 1）で建てる。高架下に建てる物の見本に使い回すときは、高さの超過は返り値に出ない。
 // 返り値の先頭が ok なら全部敷けた。違えば check で、敷けなかった所が「名前=[本体のメッセージ]」で続く。[車] の行は出庫した列車とバス。
 // 都市の建物は市が要るので、市が 1 つも無い地図では (400,300) に作る。街区の建物は pak128 の COM、駅前の物は公共事業者で建てる。
 //
@@ -43,9 +44,9 @@ function oneway(x, y, want) {
 
 function rail() {
   local K = "ami_rail_ballast_elev_";
-  local V = ["back", "center", "center", "front"], WO = ["back", "center", "center", "front"];
+  local V = ["back", "center", "center", "front"];
   for (local k = 0; k < 4; k++) way(K + V[k], -16, k, 32, k);
-  for (local k = 0; k < 4; k++) obj("ami_wall_rail_" + WO[k] + "_catenary", -16, k, 32, k, 2);
+  for (local k = 0; k < 4; k++) obj("ami_wall_rail_" + V[k] + "_catenary", -16, k, 32, k, 2);
   // ホーム（x 5..12）。島式: 手前の線路を先に
   local P = "ami_rail_platform";
   foreach (k in [1, 0]) for (local x = 4; x <= 13; x++) stop(P, x, k, 2);
@@ -59,7 +60,7 @@ function roads() {
   foreach (y in [17, 18]) way(G, -16, y, 34, y);
   // 4 車線の交差点（中心 (8..9, 17..18)。marking_sample.nut の x4 と同じ部品）
   local L4 = "ami_mark_lane4", JI = "ami_mark_junction4_in", JO = "ami_mark_junction4_out", JC = "ami_mark_junction4_c";
-  local dx = 0, dy = 9;
+  local dy = 9;
   foreach (y in [17, 18]) { way(L4, -13, y, 5, y); way(L4, 12, y, 34, y); }
   foreach (x in [8, 9]) { way(L4, x, 11, x, 14); way(L4, x, 21, x, 34); }
   foreach (l in [[9, 6, 9, 8, 11, 8], [11, 9, 9, 9, 9, 11], [8, 11, 8, 9, 6, 9], [6, 8, 8, 8, 8, 6]]) { way(JI, l[0], dy + l[1], l[2], dy + l[3]); way(JI, l[2], dy + l[3], l[4], dy + l[5]); }
