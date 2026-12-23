@@ -420,6 +420,11 @@ SIDEWALK_TREE_KINDS = {
     "dogwood": ("dogwood", 1, False), "dogwood_hedge": ("dogwood", 1, True),
 }
 SIDEWALK_TREES = {f"{SIDEWALK}_tree_{_k}_{_v}": (_v, _k) for _k in SIDEWALK_TREE_KINDS for _v in SIDEWALK_POLE_VARIANTS}
+# 歩道の街灯（#1182。ami_sidewalk_light_<版>）: 歩道の way-object（水路）。back・front は歩道の縁の低い灯（柵・街路樹と同じ辺の決め方）、
+# center はマスの真ん中に立つ広場の灯（3 灯）。描くのは blender/sidewalk_lights.py
+SIDEWALK_LIGHTS = {f"{SIDEWALK}_light_{_v}": _v for _v in ("back", "front", "center")}
+# 道路の属性の歩道（橋脚の下の舗装。#1180）に重ねる版（waytype=road）。絵は元の物のシートを指す。名前 → 元の物
+SIDEWALK_LIGHT_ROADS = {f"{_n}_road": _n for _n in SIDEWALK_LIGHTS}
 # 道路の電柱（#662。ami_road_pole_<版>）: 道路の way-object（飾り。電化はしない）。柱は道路の片側（back は北西、front は南東。
 # 画面で縦の斜めは南北の道の側）。壁と一体の版は作らない（2026-12-13、ユーザーの決定）。名前 → 柱を寄せる版
 ROAD_POLES = {f"{PREFIX}road_pole_{_v}": _v for _v in SIDEWALK_POLE_VARIANTS}
@@ -669,6 +674,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
     ("sidewalk_hedge_", NameKind("road", "歩道の生け垣", speed=False, mark="緑")),  # #693
     ("sidewalk_tree_", NameKind("road", "歩道の街路樹", speed=False, mark="緑")),  # #825（「木」の字は icon_font.bdf に無いので生け垣と同じ「緑」）
+    ("sidewalk_light_.*_road$", NameKind("road", "歩道の街灯（道路用）", speed=False, mark="灯")),  # #1182
+    ("sidewalk_light_", NameKind("road", "歩道の街灯", speed=False, mark="灯")),  # #1182
     ("sidewalk(_[a-z]+)?_road$", NameKind("road", "道路用の歩道", speed=False, icon="sidewalk", mark="歩")),  # #1180
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
     ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),
