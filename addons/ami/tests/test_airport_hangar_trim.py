@@ -143,8 +143,7 @@ class HangarTest(unittest.TestCase):
             # 大扉は口が手前（南・東）の向きだけ見える
             self.assertEqual("airport_hangar_door" in special, layout in (0, 1), f"向き {layout}")
             self.assertEqual(special.get("airport_hangar_door_light") == "player1", layout in (0, 1), f"向き {layout}")
-            if "airport_hangar_floor_light" in special:
-                self.assertEqual(special["airport_hangar_floor_light"], "window_lit2")
+            self.assertEqual(special.get("airport_hangar_floor_light"), "window_lit2", f"向き {layout}")
             for name, _sp, _tile, _layer, _us, _vs, zs in parts:
                 if name == "airport_hangar_skylight":
                     self.assertGreater(zs[0], A.HANGAR_EAVES_M)

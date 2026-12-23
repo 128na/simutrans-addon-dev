@@ -141,15 +141,15 @@ class EvenFacesTest(unittest.TestCase):
         self.assertLessEqual(int(out.max()) - int(out.min()), 1)
 
     def test_edge_between_faces_does_not_move(self):
-        src = flat((80, 80, 80), 8)
-        src[:, 4:] = (160, 160, 160)
+        src = flat((119, 119, 119), 8)
+        src[:, 4:] = (127, 127, 127)
         np.testing.assert_array_equal(g.even_faces(src, np.zeros((8, 8), bool)), src)
 
     def test_fixed_pixels_are_neither_changed_nor_averaged(self):
         src = flat((119, 119, 119))
-        src[3, 3] = (121, 121, 121)
+        src[:, ::2] = (121, 121, 121)
         fixed = np.zeros((6, 6), bool)
-        fixed[3, 3] = True
+        fixed[:, ::2] = True
         np.testing.assert_array_equal(g.even_faces(src, fixed), src)
 
 
