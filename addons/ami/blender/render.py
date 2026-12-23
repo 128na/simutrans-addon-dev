@@ -1383,6 +1383,7 @@ MARKING_ISLE = (lambda: R.material("ami_marking_isle_curb", (0.55, 0.55, 0.53), 
 MARKING_COLOR_ARGS = {"lane6_m": dict(isle=MARKING_ISLE), "junction6_m": dict(isle=MARKING_ISLE),  # 6 車線の分離帯（#657）
                       "junction6_m_tb": dict(isle=MARKING_ISLE),
                       "bypass_a": dict(sidewalk=SIDEWALK_PAVING), "bypass_b": dict(sidewalk=SIDEWALK_PAVING),  # 左折バイパスの島（#851）は歩道の敷石
+                      **{f"bypass_{_c}": dict(sidewalk=SIDEWALK_PAVING) for _c in ("sw", "nw", "ne", "se")},  # 1 タイルで完結する版（#1166）
                       "roundabout": dict(accent=MARKING_ISLAND, isle=MARKING_ISLE),
                       "roundabout_b": dict(accent=MARKING_ISLAND, isle=MARKING_ISLE),  # 腕の無い辺の直線を東・南の辺にする 2 物目（#794）
                       "paving_red": dict(paving=_marking_color("red"), wear=_marking_faded("red")),
