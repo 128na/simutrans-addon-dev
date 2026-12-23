@@ -14,6 +14,9 @@ import ami_dat  # noqa: E402
 import catalog  # noqa: E402
 import marking_kinds  # noqa: E402
 
+# 斜めの道にも図を出す種類（#1181）。HINT_DIAGONAL_KINDS から引かずに直で書く
+HINT_DIAGONAL = ("rotary_corner", "rotary_bus", "rotary_taxi")
+
 LINE = re.compile(r"^(image|imageup|imageup2|diagonal)(\[[^\]]+\])\[(\d)\]=\S+\.(\d+)\.(\d+),")
 
 
@@ -30,6 +33,7 @@ class MarkingHintTest(unittest.TestCase):
             pictured = set(v.cells) - {marking_kinds.HINT}
             text = ami_dat.marking_dat_text("ami_mark_x", kind)
             seen = 0
+            diagonals = 0
             for line in text.splitlines():
                 m = LINE.match(line)
                 if not m:
@@ -39,12 +43,18 @@ class MarkingHintTest(unittest.TestCase):
                 shift = 4 if season and v.snow else 0
                 self.assertNotEqual((row - shift, col), (0, 4), f"{kind} {line}: 空のセルを指している")
                 if key == "diagonal":
-                    self.assertNotEqual((row - shift, col), marking_kinds.HINT, f"{kind} {line}: 斜めのキーが図を指している")
+                    diagonals += 1
+                    if kind in HINT_DIAGONAL:
+                        self.assertEqual((row - shift, col), marking_kinds.HINT, f"{kind} {line}: 斜めのキーが図を指していない")
+                    else:
+                        self.assertNotEqual((row - shift, col), marking_kinds.HINT, f"{kind} {line}: 斜めのキーが図を指している")
                 if (row - shift, col) == marking_kinds.HINT:
                     self.assertEqual(row, 3 + shift, f"{kind} {line}: 雪の行のずらしが合わない")
                 else:
                     self.assertIn((row - shift, col), pictured, f"{kind} {line}")
             self.assertGreater(seen, 0, kind)
+            if kind in HINT_DIAGONAL:
+                self.assertEqual(diagonals, 12, f"{kind}: diagonal の行が足りない（無いと本体が曲がりの絵を使う）")
 
     def test_empty_shapes_get_the_hint(self):
         # junction2（直線の物）は ns・ew・坂・斜めの形に絵が無く、図を指す。雪の絵を持たないので [1] も (3,0)
