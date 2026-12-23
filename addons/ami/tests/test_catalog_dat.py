@@ -273,7 +273,7 @@ class DatTest(unittest.TestCase):
                 required = REQUIRED[dat["obj"]]
                 if dat.get("type") in ("depot", "stop"):  # 車庫・操車場は維持費も省かない（盛土の建物は持たない）
                     required += ("maintenance",)
-                if dat.get("name") in catalog.AIRPORT_LARGE_BUILDINGS:  # 大型の駐機場と 3×3 の格納庫は、費用・維持費を書かず本体が level から決める（#1046）
+                if dat.get("name") in catalog.AIRPORT_LARGE_BUILDINGS or dat.get("name") in catalog.ROTARY_STOPS:  # 大型の駐機場と 3×3 の格納庫（#1046）と、ロータリーの停留所（#1181）は、費用・維持費を書かず本体が level から決める
                     self.assertEqual([k for k in ("cost", "maintenance") if k in dat], [], "費用・維持費を書いている")
                     required = tuple(k for k in required if k not in ("cost", "maintenance"))
                 self.assertEqual([k for k in required if k not in dat], [], "要るキーが無い")

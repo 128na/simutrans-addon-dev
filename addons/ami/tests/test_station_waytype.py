@@ -22,6 +22,7 @@ WAYTYPE_BY_HEAD = {
     "ami_narrow_": "narrowgauge_track",
     "ami_rail_": "track",
     "ami_road_": "road",
+    "ami_stop_": "road",
     "ami_tollgate_": "road",
     "ami_tram_": "tram_track",
 }

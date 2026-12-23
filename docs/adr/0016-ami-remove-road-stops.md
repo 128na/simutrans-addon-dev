@@ -1,6 +1,6 @@
 # ADR: AMI から道路の停留所を外す（ADR 0015 の「停留所は残す」を置き換える）
 
-> ステータス: Accepted (2026-11-26)。[ADR 0015](0015-ami-scope-back-to-iss.md) の停留所の扱い（残す）を置き換える。0015 のほかの決定は有効
+> ステータス: Accepted (2026-11-26)。[ADR 0015](0015-ami-scope-back-to-iss.md) の停留所の扱い（残す）を置き換える。0015 のほかの決定は有効。「停留所は AMI の範囲に入れない」は [ADR 0035](0035-ami-include-road-stops.md)（2026-12-23）が置き換えた
 > 由来: [#297](https://github.com/128na/simutrans-addon-dev/issues/297)・[#277](https://github.com/128na/simutrans-addon-dev/issues/277)・[#292](https://github.com/128na/simutrans-addon-dev/issues/292)・pak256#94
 
 ## 背景と問題

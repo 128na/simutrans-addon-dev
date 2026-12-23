@@ -329,6 +329,8 @@ ami_stayed_rail_back maglev stayed 線 - - 後 線後
 ami_stayed_rail_front maglev stayed 線 - - 前 線前
 ami_stayed_road_back maglev stayed 道 - - 後 道後
 ami_stayed_road_front maglev stayed 道 - - 前 道前
+ami_stop_rotary_bus road rotary_stop バ - - - バ
+ami_stop_rotary_taxi road rotary_stop タ - - - タ
 ami_taxiway_large air way 25 - - - 25
 ami_taxiway_shoulder_back air way 10 - - 後 10後
 ami_taxiway_shoulder_front air way 10 - - 前 10前

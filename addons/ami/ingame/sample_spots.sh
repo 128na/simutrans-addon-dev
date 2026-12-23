@@ -162,8 +162,8 @@ TRAM_PLATFORM_SPOTS="L1:5:3 L2:16:3 L3:27:3 R:36:6 D:44:4 V1:55:7 V2:61:7 E:68:5
 #   VE 東西の遷車台、VX 十字・T 字（VX2 はカーブ）、VC 線路を横切らせた試し（踏切になる）
 #   TIT・TIV は iss と並べた所（#331。転車台は北が AMI・南が iss、遷車台は西が AMI・東が iss）
 TURNTABLE_SPOTS="TT:6:2 VN:17:3 VE:4:11 VX:32:4 VX2:46:3 VC:56:3 TIT:66:4 TIV:72:3"
-# 景観の補助の見本（ingame/scenic_sample.nut。#372）: ラウンドアバウト・盛土の建物・坂の脇の部品（#1139）
-SCENIC_SPOTS="RA:6:6 RC:6:30 RC4:20:30 RC2:34:30 MB:40:8 EW:45:8 SF:60:8 SE:72:8 SC:84:8 LF:60:24 LC:72:24 SI:84:24"
+# 景観の補助の見本（ingame/scenic_sample.nut。#372）: ラウンドアバウト・盛土の建物・坂の脇の部品（#1139）・駅前ロータリー（RT。#1181）
+SCENIC_SPOTS="RA:6:6 RC:6:30 RC4:20:30 RC2:34:30 MB:40:8 EW:45:8 RT:47:36 SF:60:8 SE:72:8 SC:84:8 LF:60:24 LC:72:24 SI:84:24"
 # 狭軌・リニア・跨座式モノレール・斜張橋の見本の一覧は、narrow.sh・maglev.sh・monorail.sh・stayed.sh の CAPTURE=1（waytype_sample.sh）も同じ物を読む
 # 斜張橋に見せる way の見本（ingame/stayed.nut。#382）: 線路・道路の高架の東西と南北
 STAYED_SPOTS="rail_ew:7:4 road_ew:7:14 rail_ns:30:7 road_ns:40:7"
