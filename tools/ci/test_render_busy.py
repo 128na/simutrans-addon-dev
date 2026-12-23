@@ -203,6 +203,9 @@ class BusyTest(Base):
         users = []
         for top in ("tools/blender", "addons"):
             for path in glob.glob(os.path.join(ROOT, top, "**", "*.py"), recursive=True):
+                # 描画の後の work/render_busy/ には、入口の名前（blender-render.py など）のフォルダが残る
+                if not os.path.isfile(path):
+                    continue
                 with open(path, encoding="utf8", errors="replace") as f:
                     if "import render_busy" in f.read():
                         users.append(os.path.basename(path))
