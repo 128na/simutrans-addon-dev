@@ -61,5 +61,84 @@ class EdgeBedTest(unittest.TestCase):
                             self.assertIs(replace.get(part), edge, f"{name} の {part} が行き止まりで止める部品でない")
 
 
+class NearBedTest(unittest.TestCase):
+    """手前の道床（#1141）。CI は描き直さないので、向きの決まりと、どの軌道に当てるかをここで確かめる"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.render, cls.catalog = load()
+
+    def sides(self, dx, dy):
+        start, end = mock.Mock(x=0.0, y=0.0), mock.Mock(x=float(dx), y=float(dy))
+        return {side: (widen, lit) for side, widen, lit in self.render._near_sides([start, end])}
+
+    def test_sides_by_direction(self):
+        w = self.render.NEAR_WIDEN
+        # (経路の向き, 左右の (広げる量, 明るくする強さ) を大きい順にした物): 南北 / 東西 / 画面で横向きの斜め / 縦向きの斜め
+        cases = (((0, 1), [(w, 1.0), (0.0, 0.0)]), ((1, 0), [(w, 0.0), (0.0, 0.0)]),
+                 ((1, 1), [(w, 0.5), (0.0, 0.0)]), ((1, -1), [(w, 1.0), (w, 0.0)]))
+        for (dx, dy), expected in cases:
+            with self.subTest(direction=(dx, dy)):
+                for got, want in zip(sorted(self.sides(dx, dy).values(), reverse=True), expected):
+                    self.assertAlmostEqual(got[0], want[0])
+                    self.assertAlmostEqual(got[1], want[1])
+        # 狭軌・複線は、縦向きの斜めだけを半分にする（直線と横向きの斜めは変わらない）
+        half = self.render._NEAR_DIAG_HALF
+        for (dx, dy), factor in (((0, 1), 1.0), ((1, 0), 1.0), ((1, 1), 1.0), ((1, -1), half)):
+            with self.subTest(half=(dx, dy)):
+                start, end = mock.Mock(x=0.0, y=0.0), mock.Mock(x=float(dx), y=float(dy))
+                self.assertAlmostEqual(max(s[1] for s in self.render._near_sides([start, end], half)), w * factor)
+        for dx, dy in ((0, 1), (1, 0), (1, 1), (1, -1)):
+            with self.subTest(reversed=(dx, dy)):
+                # 経路の向きを逆にすると side の符号が入れ替わり、同じ側の値は変わらない
+                a, b = self.sides(dx, dy), self.sides(-dx, -dy)
+                for side in (1, -1):
+                    for got, want in zip(a[side], b[-side]):
+                        self.assertAlmostEqual(got, want)
+
+    def test_only_narrow_near_side_tracks(self):
+        R, c = self.render.R, self.catalog
+        near = [t.key for t in (c.RAIL_BALLAST, c.RAIL_WOOD, c.RAIL_CONCRETE, c.RAIL_LADDER)]
+        near += [self.render._p(n) for n in (c.NARROW_WOOD, c.NARROW_BALLAST, c.RAIL_DOUBLE, c.FFU)]
+        far = [t.key for t in (c.RAIL_SLAB,) + c.OLD_TRACKS]
+        for key, expected in [(k, True) for k in near] + [(k, False) for k in far]:
+            with self.subTest(way=key):
+                prof = R.TRACK_PROFILES[key]
+                names = {p.name for p in R.track_sheet_parts(prof)}
+                self.assertEqual(set(self.render._NEAR_LITS) <= names, expected)
+                if expected:
+                    for n in self.render._NEAR_LITS:
+                        self.assertIs(prof["snow_skin"][n], self.render._snow_bed, "雪では明るくしない")
+
+    def test_diagonal_factor_per_track(self):
+        R, c = self.render.R, self.catalog
+        full = [t.key for t in (c.RAIL_BALLAST, c.RAIL_WOOD, c.RAIL_CONCRETE, c.RAIL_LADDER)] + [self.render._p(c.FFU)]
+        half = [self.render._p(n) for n in (c.NARROW_WOOD, c.NARROW_BALLAST, c.RAIL_DOUBLE)]
+        path = [mock.Mock(x=0.0, y=0.0), mock.Mock(x=1.0, y=-1.0)]
+        for key, factor in [(k, 1.0) for k in full] + [(k, 0.5) for k in half]:
+            with self.subTest(way=key):
+                seen = []
+                record = lambda p, diag=1.0: seen.append(diag) or [(1, 0.0, 0.0), (-1, 0.0, 0.0)]
+                with mock.patch.object(self.render, "_near_sides", record), mock.patch.object(R, "bed_to_edge", mock.MagicMock()), \
+                        mock.patch.object(self.render, "_double_path", lambda p, i: p):
+                    R.TRACK_PROFILES[key]["replace"]["ballast"].shape(path, 1.0)
+                self.assertEqual(seen, [factor])
+
+    def test_sunlit_side_has_its_own_grain_only_on_the_near_side(self):
+        R = self.render.R
+        prof = R.TRACK_PROFILES[self.catalog.RAIL_BALLAST.key]
+        self.assertNotEqual(self.render.NEAR_SUN_GRAIN, self.render.BALLAST_GRAIN)
+        grains = {}
+        setting = {"replace": {}, "parts": (), "skin": {}, "snow_skin": {}}
+        with mock.patch.object(R, "track_noise", lambda name, lo, hi, grain: grains.setdefault(name, grain)):
+            # 部品は見ないので空で渡す（_near_beds は読み込みの後に呼べない: render._old を後の処理が使い回す）
+            self.render._with_near_bed(setting, *self.render._NEAR_STONE, {n: None for n in self.render._NEAR_LITS})
+        self.assertEqual(grains["ami_near_sun_stone"], self.render.NEAR_SUN_GRAIN)
+        self.assertEqual(grains["ami_near_lit_stone"], self.render.BALLAST_GRAIN)
+        part = next(p for p in R.track_sheet_parts(prof) if p.name == "near_sun")
+        # 南北の線の手前は near_lit が受け持ち、near_sun は形を作らない（広げない奥の側にも出さない）
+        self.assertIsNone(part.shape([mock.Mock(x=0.0, y=0.0), mock.Mock(x=0.0, y=1.0)], 1.0))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -509,6 +509,7 @@ def register(catalog, profile_of, opt=None):
                 prof.pop("skin", None)
                 prof.pop("mat_skin", None)
                 prof.pop("wall_stubs_min", None)  # 地上の旧の壁だけの指定（#1006）。内壁は変えない
+                prof.pop("bed_fills", None)  # 写し元の道床の埋め（#1141 の near_lit など）。内壁の部品に道床は無い
                 R.TRACK_PROFILES[name] = prof
         src = R.ROAD_PROFILES["wall_road_back"]
         groups = tuple(g for g in src["groups"] if g != "wall") + ("tunwall",)
