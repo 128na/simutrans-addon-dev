@@ -18,14 +18,14 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md): 狭軌とリニアを範囲に入れる（車両は別のアドオンに任せる）。ADR 0015 の「狭軌とリニアを入れない」を置き換える
 - [ADR 0018](../../docs/adr/0018-ami-scenic-aids.md): 盛土の建物の版・説明用の色の way・ラウンドアバウトを範囲に入れる（説明用の色の way は #674 で外した）。ADR 0008 の「入れない物」の一部を置き換える
 - [ADR 0019](../../docs/adr/0019-ami-cable-stayed-dressing.md): 斜張橋に見せる飾りを、SIS と同じ作り（本線の両脇に敷く `maglev_track` の高架の way）で入れる。ADR 0008 の「橋に見せる補助の way」の除外を置き換える
-- [ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md): 運河の物は配らず、定義と描く道具は残す（景観の運河と船の車庫は ADR 0033、水路の踏切は ADR 0031 で配布に戻した）
+- [ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md): 運河の物は配らず、定義と描く道具は残す（景観の運河と運河の船庫は ADR 0033、水路の踏切は ADR 0031 で配布に戻した）
 - [ADR 0025](../../docs/adr/0025-ami-include-airport.md): 空港（air の道）を入れる
 - [ADR 0026](../../docs/adr/0026-ami-include-tollgate.md): 料金所を入れる
 - [ADR 0028](../../docs/adr/0028-ami-include-traffic-light.md): 道路の信号機を入れる
 - [ADR 0030](../../docs/adr/0030-ami-right-hand-traffic-light-separate-object.md): 右側通行用の信号機は別の物にする
 - [ADR 0031](../../docs/adr/0031-ami-restore-canal-crossings.md): 水路の踏切 7 個だけ配布に戻す
 - [ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md): 空港の駅（大型の駐機場と 3×3 の格納庫）を入れる
-- [ADR 0033](../../docs/adr/0033-ami-restore-canal.md): 景観の運河 `ami_canal_scenic` と船の車庫 `ami_canal_depot` を配布に戻す（`ami_canal` は配らない）
+- [ADR 0033](../../docs/adr/0033-ami-restore-canal.md): 景観の運河 `ami_canal_scenic` と運河の船庫 `ami_canal_depot` を配布に戻す（`ami_canal` は配らない）
 
 ## 目的と中身
 
@@ -55,16 +55,16 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | モノレール | 跨座式 `ami_monorail_straddle`、高架 `ami_monorail_straddle_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_monorail_straddle_tunnel`（ADR 0008。#113）。懸垂式 `ami_monorail_suspended_<版>`、高架 `ami_monorail_suspended_elev_<版>`（どちらも `front`・`center`・`back`。#116）。電化 `ami_monorail_power`（跨座式用）・`ami_monorail_suspended_power`（懸垂式用。#116） |
 | リニア | 超電導 `ami_maglev_guideway_<版>`（`single`・`back`・`center`・`front`。防音壁は way の絵）、高架 `ami_maglev_guideway_elev_<版>`、ガイド `ami_maglev_guide`（電化を兼ねる way-object）、トンネル `ami_maglev_guideway_tunnel`。常電導 `ami_maglev_beam`、高架 `ami_maglev_beam_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_maglev_beam_tunnel`。チューブ式 `ami_maglev_tube_<版>`（超電導と同じ 4 版）、高架 `ami_maglev_tube_elev_<版>`、チューブ `ami_maglev_tube_cover`（way-object）、トンネル `ami_maglev_tube_tunnel`（[ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md)。#371） |
 | 狭軌 | 30 km/h の `ami_narrow_wood`・60 km/h の `ami_narrow_ballast`、トンネル `ami_narrow_ballast_tunnel`（#370） |
-| 運河 | `ami_canal_scenic`（景観の運河。水面が地面より低く、護岸の壁が見える。閘門つきの坂。地上だけで、waytype は `water`。#161・#1138・ADR 0033。[「運河の作り」](docs/objects/canal.md)）。船の車庫は「車庫」の行 |
+| 運河 | `ami_canal_scenic`（景観の運河。水面が地面より低く、護岸の壁が見える。閘門つきの坂。地上だけで、waytype は `water`。#161・#1138・ADR 0033。[「運河の作り」](docs/objects/canal.md)）。運河の船庫は「車庫」の行 |
 | 水路の踏切 | `ami_crossing_<線路\|道路>_canal`（例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。#117・#1056）。渡る水の道は pak128 の運河か `ami_canal_scenic` |
 | 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。#663） |
-| 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（船の車庫。#1138） |
+| 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
 | 路面電車の低床ホーム | `ami_tram_platform`（直線・斜め・坂）・`ami_tram_platform_curve`（直角カーブに沿う曲線）（#1092。OTRP 専用。[「プラットホームの作り」](docs/objects/platform.md#路面電車の低床ホーム1092)） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |
 
-運河（`ami_canal`。水面がマスいっぱいの方）は配らない（#680。[ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md)）。名前と定義・描く道具は、pak256 が使うので残す（`catalog.NOT_DISTRIBUTED`）。景観の運河 `ami_canal_scenic` と船の車庫 `ami_canal_depot` は #1138 で（[ADR 0033](../../docs/adr/0033-ami-restore-canal.md)）、水路の踏切（`ami_crossing_<線路|道路>_canal`）は #1056 で（[ADR 0031](../../docs/adr/0031-ami-restore-canal-crossings.md)）配布に戻した。下地の運河の絵 `src/ami_canal.png` は dat を持たない中間物で、pak に入らない。
+運河（`ami_canal`。水面がマスいっぱいの方）は配らない（#680。[ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md)）。名前と定義・描く道具は、pak256 が使うので残す（`catalog.NOT_DISTRIBUTED`）。景観の運河 `ami_canal_scenic` と運河の船庫 `ami_canal_depot` は #1138 で（[ADR 0033](../../docs/adr/0033-ami-restore-canal.md)）、水路の踏切（`ami_crossing_<線路|道路>_canal`）は #1056 で（[ADR 0031](../../docs/adr/0031-ami-restore-canal-crossings.md)）配布に戻した。下地の運河の絵 `src/ami_canal.png` は dat を持たない中間物で、pak に入らない。
 
 トンネルの中だけで使う way（通常の版が無いもの。FFU・地下の道路）は、「橋・トンネル」の行の下に「トンネル専用の way」の行を作って書く。
 
@@ -128,7 +128,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 電柱 | 歩道に重ねる way-object。タイルのわきに立てる電柱だけと、柵の版ごとの柵つき（#120） | `ami_sidewalk_pole_<版>`・`ami_wall_sidewalk_<版>_pole` |
 | 道路の電柱 | 道路に重ねる way-object。道路の片側の電柱と電線（飾り。電化はしない。#662） | `ami_road_pole_<版>` |
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
-| 運河 | 地面より低い水面とコンクリートの護岸の水路（waytype `water`）。船の車庫は別の building（#161・#1138） | `ami_canal_scenic`・`ami_canal_depot` |
+| 運河 | 地面より低い水面とコンクリートの護岸の水路（waytype `water`）。運河の船庫は別の building（#161・#1138） | `ami_canal_scenic`・`ami_canal_depot` |
 | 水路の踏切 | 線路 4 種・道路 3 種 × 運河の 7 個の crossing（#117・#1056） | `ami_crossing_<線路\|道路>_canal` |
 | 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・線路 4 種の 16 個の crossing（#663） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
