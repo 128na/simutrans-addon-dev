@@ -65,7 +65,7 @@ MATS = {
     "green": ("#2f7d4d", _LIFT, None), "teal": ("#2a8b8c", _LIFT, None), "teal_d": ("#1d6468", _LIFT, None), "indigo": ("#33477f", _LIFT, None), "indigo_l": ("#c5cde0", _LIFT, None),
     "shutter": ("#bcc7ce", _LIFT, None), "shutter_d": ("#6d7b86", _LIFT, None), "rust": ("#a8714a", _LIFT, None), "faded": ("#c98f6b", _LIFT, None),
     "red": ("#c8402f", _LIFT, None), "orange": ("#ec9130", _LIFT, None), "yellow": ("#ecd04a", _LIFT, None), "leaf": ("#6fae3c", _LIFT, None),
-    "blue": ("#3f73b5", _LIFT, None), "pink": ("#dc8f9b", _LIFT, None), "tyre": ("#43474b", 0.1, None),
+    "blue": ("#3f73b5", _LIFT, None), "tyre": ("#43474b", 0.1, None),
 }
 # 舗装の色（日なたの画面の色）: 歩道 ami_sidewalk_tile の敷石・まぜ石・目地
 PAVING = {"brick": "#938b7b", "brick_b": "#83807a", "brick_joint": "#746d61"}
@@ -695,6 +695,13 @@ def _render(name, obs):
 BUILDERS = {"shop_a": build_shop_a, "shop_b": build_shop_b, "gate": build_gate, "bicycle": build_bicycle}
 
 
+def _check_height(k, kind, snow):
+    """高架の床に刺さる高さ（TOP_PX を超える部品）があれば止める"""
+    z, role = max((max(v[2] for v in verts), role) for role, geos in k.parts.items() for verts, _ in geos)
+    if z / PX > TOP_PX:
+        raise ValueError(f"{kind} {'雪' if snow else '夏'}: {role} の高さ {z / PX:.2f}px が上限 {TOP_PX}px を超える")
+
+
 def viaduct_sheet(sheet, work, kind):
     """高架下の建物のシート（kind は BUILDERS のキー）。work は途中のセルを置くディレクトリ"""
     set_anchor(GROUND_CY + BUILDING_DROP)
@@ -706,6 +713,7 @@ def viaduct_sheet(sheet, work, kind):
             clear_models()
             k = Kit()
             BUILDERS[kind](k, snow, layout)
+            _check_height(k, kind, snow)
             obs = k.objects()
             for ob in obs:
                 ob.rotation_euler.z = math.radians(90 * layout)
