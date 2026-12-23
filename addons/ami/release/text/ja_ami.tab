@@ -659,6 +659,18 @@ ami_sidewalk_hedge_back
 生け垣（奥）（AMI）
 ami_sidewalk_hedge_front
 生け垣（手前）（AMI）
+ami_sidewalk_light_back
+歩道の街灯（奥。低い灯）（AMI）
+ami_sidewalk_light_back_road
+歩道の街灯（奥。低い灯・道路用の歩道に）（AMI）
+ami_sidewalk_light_center
+広場の街灯（3 灯）（AMI）
+ami_sidewalk_light_center_road
+広場の街灯（3 灯。道路用の歩道に）（AMI）
+ami_sidewalk_light_front
+歩道の街灯（手前。低い灯）（AMI）
+ami_sidewalk_light_front_road
+歩道の街灯（手前。低い灯・道路用の歩道に）（AMI）
 ami_sidewalk_pole_back
 電柱（奥）（AMI）
 ami_sidewalk_pole_front

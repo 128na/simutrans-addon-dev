@@ -287,6 +287,12 @@ ami_sidewalk_brick_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_elev road sidewalk 歩 - elev - 歩
 ami_sidewalk_hedge_back road wall 緑 - - 後 緑後
 ami_sidewalk_hedge_front road wall 緑 - - 前 緑前
+ami_sidewalk_light_back road wall 灯 - - 後 灯後
+ami_sidewalk_light_back_road road wall 灯 - - 後道 灯後道
+ami_sidewalk_light_center road wall 灯 - - 中 灯中
+ami_sidewalk_light_center_road road wall 灯 - - 中道 灯中道
+ami_sidewalk_light_front road wall 灯 - - 前 灯前
+ami_sidewalk_light_front_road road wall 灯 - - 前道 灯前道
 ami_sidewalk_pole_back road wall 柱 - - 後 柱後
 ami_sidewalk_pole_front road wall 柱 - - 前 柱前
 ami_sidewalk_road road sidewalk 歩 - - 道 歩道

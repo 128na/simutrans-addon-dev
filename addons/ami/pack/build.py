@@ -3,7 +3,7 @@
 src/ の dat から、全部入りのまとめ（dist/ami.pak）と、種類別の pak を makeobj で作る:
     dist/ami_rail.pak   線路（ami_rail_*。車庫 ami_rail_depot を含む。路面軌道・道路の車庫も同じく種類の pak に入る）
     dist/ami_tram.pak   路面軌道（ami_tram*）
-    dist/ami_road.pak   道路（ami_road_*。多車線と交差点の路面表示 ami_mark_* も入る）
+    dist/ami_road.pak   道路（ami_road_*。多車線と交差点の路面表示 ami_mark_*、停車枠の停留所 ami_stop_* も入る）
     dist/ami_monorail.pak モノレール（ami_monorail*。跨座式の way・高架・トンネル、懸垂式の way・高架、電化と車庫 ami_monorail_depot）
     dist/ami_maglev.pak   リニア（ami_maglev*。超電導・常電導・チューブ式の way・高架・トンネル、ガイド・チューブと車庫 ami_maglev_depot）
     dist/ami_canal.pak    運河（ami_canal*。景観の運河と船の車庫 ami_canal_depot。水面がマスいっぱいの ami_canal は配らない。#680・#1138）

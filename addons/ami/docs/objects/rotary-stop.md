@@ -15,5 +15,5 @@
 
 - 直線・曲がり・斜めに建つ。T 字・十字は「No through station here!」、坂は「Stops on slope require a slope-capable descriptor!」
 - バスは曲がりのマスを行き先にすると、曲がりで停まる
-- 輪が口で切れていると、建てる順で駅が 2 つになる。駅の統合の道具（`tool_merge_stop`）で 1 つになる
+- 輪が口で切れていると、建てる順で駅が 2 つになる。駅の統合の道具（`tool_merge_stop`）で 1 つになる（試した保存データでは通った。統合できる距離は設定 `allow_merge_distant_halt` 未満で、既定の 2 では隣り合う駅だけ）
 - 横断歩道のマスにも建ち、枠と縞が重なって見える

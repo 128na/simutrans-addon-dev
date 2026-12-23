@@ -176,7 +176,7 @@ def cell_rgba(sheet, r, c):
     """シートのセルを RGBA（0〜1）で。透明色は透明に"""
     x = load_sheet(sheet)[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL].astype(np.float32) / 255
     clear = np.all(np.abs(x[..., :3] * 255 - TRANSPARENT) < 1.5, axis=2)
-    if sheet in catalog.ROAD_MEDIAN_LIGHTS:  # 街灯の夜の光だまり（#1143）は、昼の絵に要らない（不透明に重ねると灰色の円になる）
+    if sheet in catalog.ROAD_MEDIAN_LIGHTS or sheet in catalog.SIDEWALK_LIGHTS:  # 街灯の夜の光だまり（#1143・#1182）は、昼の絵に要らない（不透明に重ねると灰色の円になる）
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
     x[clear, 3] = 0
     # 半透明のガラス（チューブのカバー。#443）も不透明として重ねる（アイコン・カーソルは 32 画素の小さな絵で、半透明のままだと
@@ -483,6 +483,9 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
     if info["kind"] == "rotary_stop":  # 停車枠は線だけなので、タイルを 1/4 にせず 1/2 で切り出す（#1181）
         return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
+    if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS:
+        # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
+        return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     big = layers(d, keys, extend=True)
     if info["kind"] == "embankment" and info["name"].startswith(f"{catalog.PREFIX}embankment_front"):
         # 盛土の手前の版は、1/2 だと法面がアイコンをほぼ覆って地の色が見えないので、1/3 に縮める（#974）

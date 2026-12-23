@@ -97,20 +97,20 @@ def _snap(p, along):
     return p + along * ((round(x) - x) / KX / (along.x + along.y))
 
 
-def _draw_lamp(name, p, across, base):
-    """灯柱を描き、(RGBA, 足元の行) を返す。灯具の光る面は特殊色、ほかの画素は特殊色を避ける"""
+def draw_parts(name, parts):
+    """街灯の部品 [(材質, 形)] を描き、(RGBA, 灯具の光る面のマスク) を返す。光る面は特殊色、ほかの画素は特殊色を避ける（歩道の街灯も使う）"""
     core.clear_models()
-    for i, (mat, geo) in enumerate(_lamp(p, across, base)):
+    for i, (mat, geo) in enumerate(parts):
         core.recalc_normals(core.mesh_object(f"lamp{i}", *geo, mat()))
     path = C.render_cell(name)
     im = C.load_rgba8(path).copy()
     on = im[..., 3] >= 128
     im[..., :3], _ = C.finalize(np.dstack([im[..., :3], np.full(im.shape[:2], 255, np.uint8)]))
     mask = path[:-4] + "_mask.png"
-    if os.path.exists(mask):
-        im[C.load_rgba8(mask)[..., 3] >= 128, :3] = core.SPECIAL["window_dark"][0]
+    lens = C.load_rgba8(mask)[..., 3] >= 128 if os.path.exists(mask) else np.zeros_like(on)
+    im[lens, :3] = core.SPECIAL["window_dark"][0]
     im[..., 3] = np.where(on, 255, 0)
-    return im, int(np.where(on)[0].max())
+    return im, lens & on
 
 
 def _levels(v):
@@ -220,8 +220,9 @@ def sheet(name, base, version):
         if d not in VERTICAL:
             p = _snap(p, along)
         p.z = slope(p.x, p.y) if slope else 0.0
-        lamp, foot = _draw_lamp(f"{name}_{r}_{c}", p, across, BASE6 if six else BASE4)
+        lamp, _lens = draw_parts(f"{name}_{r}_{c}", _lamp(p, across, BASE6 if six else BASE4))
         on = lamp[..., 3] > 0
+        foot = int(np.where(on)[0].max())
         rows = np.arange(n)[:, None]
         if planted:  # 足元は生け垣の房に隠れる
             on &= ~((rows > foot - (4 if six else 6) * core.SCALE) & trees)

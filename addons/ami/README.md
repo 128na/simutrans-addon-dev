@@ -49,6 +49,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道の柵 | `ami_wall_sidewalk_<版>`（`single`・`back`・`front`。#119。名前は作業者が決めた。ユーザーが PR で確かめる） |
 | 電柱 | `ami_sidewalk_pole_<版>`（電柱だけ）・`ami_wall_sidewalk_<版>_pole`（柵つき。#120） |
 | 歩道の街路樹 | `ami_sidewalk_tree_<種>[_hedge]_<版>`（種は `ginkgo`・`sweetgum`・`dogwood`。`back`・`front`。歩道の車道側の縁に 1 タイル 1 本の木。`_hedge` は生け垣の上に立てる版。#825。[「作り」](docs/objects/roadside.md#歩道の街路樹の作り825)） |
+| 歩道の街灯 | `ami_sidewalk_light_<版>[_road]`（`back`・`front` は縁の低い灯、`center` は広場の灯。`_road` は道路の属性の歩道用。#1182。[「作り」](docs/objects/roadside.md#歩道の街灯の作り1182)） |
 | 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)）。6 車線の分離帯の真ん中に植える `ami_wall_road_median_hedge`（生け垣だけ）・`ami_wall_road_median_planter`（生け垣と木）（#1091。[「作り」](docs/objects/roadside.md#6-車線の中央分離帯の植栽の作り1091)）。街灯つきは末尾が `_light`（`ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light`。#1143。[「作り」](docs/objects/roadside.md#中央分離帯の街灯の作り1143)） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
 | 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。大型の駐機場 `ami_air_stop_large`（停留所）と 3×3 の格納庫 `ami_hangar_3x3`（建物）・`ami_hangar_3x3_bay`（口の升の車庫。#1046。ADR 0032）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
@@ -126,6 +127,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 歩道の柵 | 歩道に重ねる way-object。`single`・`back`・`front` | `ami_wall_sidewalk_*` |
 | 歩道の生け垣 | 歩道に重ねる way-object。車道側の縁に沿う低い生け垣。`back`・`front`（#693） | `ami_sidewalk_hedge_<版>` |
 | 歩道の街路樹 | 歩道に重ねる way-object。車道側の縁に立つ木（イチョウ・モミジバフウ・ハナミズキ。夏の姿）。`back`・`front`、木だけと生け垣つき（#825） | `ami_sidewalk_tree_<種>[_hedge]_<版>` |
+| 歩道の街灯 | 歩道に重ねる way-object。車道側の縁に立つ低い灯（`back`・`front`）と、マスの真ん中に立つ広場の 3 灯（`center`）。夜は足元に光だまり。`_road` は道路の属性の歩道に重ねる版（#1182） | `ami_sidewalk_light_<版>[_road]` |
 | 中央分離帯の植栽 | 道路に重ねる way-object。分離帯の位置に低い生け垣と街路樹（#693） | `ami_wall_road_<版>_planter` |
 | 6 車線の分離帯の植栽 | 道路に重ねる way-object。6 車線の真ん中の列の分離帯に、低い生け垣だけか、生け垣と丸い広葉樹（#1091） | `ami_wall_road_median_hedge`・`ami_wall_road_median_planter` |
 | 中央分離帯の街灯 | 道路に重ねる way-object。4 車線の分離帯・分離帯の植栽と、6 車線の生け垣に、2 灯の街灯と夜の光だまりを重ねた版。2 マスに 1 本になるよう、街灯の無い物と交互に置く（#1143） | `ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light` |
@@ -164,11 +166,11 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 ### 範囲に入れないもの
 
-- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・盛土の建物以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
+- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠の停留所（#1181・ADR 0035）・盛土の建物以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
 
 ## 対象
 
-- Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）。例外として、プラットホーム `ami_rail_platform`・`ami_tram_platform`・`ami_tram_platform_curve` は OTRP 専用で、本家では駅のメニューに出ない（2026-12-20、ユーザーの決定。#908）。1 マス複線の線路 `ami_rail_ballast_double` も、車両の寄せを使うので OTRP 専用（2026-12-22、ユーザーの決定。#1103）
+- Simutrans 本家 125.0.1 と OTRP（pak128）。OTRP だけの絵（分岐の絵・近い斜め・分岐の追加画像）は本家では使われないだけで、本家用の pak は分けない（ベータで決めた。2026-11-21、ユーザーの決定）。例外として、プラットホーム `ami_rail_platform`・`ami_tram_platform`・`ami_tram_platform_curve` は OTRP 専用で、本家では駅のメニューに出ない（2026-12-20、ユーザーの決定。#908）。1 マス複線の線路 `ami_rail_ballast_double` も、車両の寄せを使うので OTRP 専用（2026-12-22、ユーザーの決定。#1103）。駅前ロータリーの停留所 `ami_stop_rotary_*` も、48 配置なので OTRP 専用（#1181）
 - 画像は 256px セル（`pak256` で切り出し、ゲームは pak128）
 
 ## 遊ぶ人向けの文書の置き場
@@ -229,7 +231,7 @@ CC BY 4.0。
 | `blender/` | 本番の描画と dat（`render.py`・`ami_dat.py`・`catalog.py`・`icons.py` と、dat の読み `check_lib.py`） |
 | `blender/refine/` | 試しの描画（精細化のラウンド `round.py`・`round_*.py`・観点 × 案の `leaves.py`・`combine.py` と、見比べの `calib.py`・`surface_calib.py`） |
 | `ingame/` | ゲームで敷いて撮る道具（`shoot.py` も） |
-| `script_tools/` | 景観を 1 クリックで置くスクリプトツール（#803）の元（`lib.nut`・`scenes/`）と、`tool.nut`・`description.tab` を作る `build_tools.py`、手本の見本と同じ結果になるかをゲームで確かめる `verify.py`、交差点・分岐を探す `junction.nut`、交差点の信号機を置く `signal.nut` と `verify_signal.py`、道路の形から合う景観を選ぶ `auto.nut`・`auto_rules.py` とその検証 `verify_auto.py`・`verify_auto_1x3.py`・`verify_auto_dm.py`・`verify_auto_dm_route.py`（高速道路の分岐・合流を路線の中で。#1044）・`verify_auto_dm_both.py`（本線の両側に枝がある形と、高架の片側だけ。#1165）・`verify_auto_user.py`・`verify_auto_combos.py`・`verify_auto_bp.py`・`verify_auto_ring.py`（何も敷かないゲームを起動する空の `empty.nut` も使う）・`verify_auto_steps.py`（置かない所の段差で止まらず、置く所の段差・傾きでは断る。#1084）・`verify_auto_ops.py`（形ごとのスクリプトの命令の数を検査する。#1084） |
+| `script_tools/` | 景観を 1 クリックで置くスクリプトツール（#803）の元（`lib.nut`・`scenes/`）と、`tool.nut`・`description.tab` を作る `build_tools.py`、手本の見本と同じ結果になるかをゲームで確かめる `verify.py`、交差点・分岐を探す `junction.nut`、交差点の信号機を置く `signal.nut` と `verify_signal.py`、道路用の歩道を車道・高架の本線と数えないことを見る `verify_sidewalk.py`（#1201）、道路の形から合う景観を選ぶ `auto.nut`・`auto_rules.py` とその検証 `verify_auto.py`・`verify_auto_1x3.py`・`verify_auto_dm.py`・`verify_auto_dm_route.py`（高速道路の分岐・合流を路線の中で。#1044）・`verify_auto_dm_both.py`（本線の両側に枝がある形と、高架の片側だけ。#1165）・`verify_auto_user.py`・`verify_auto_combos.py`・`verify_auto_bp.py`・`verify_auto_ring.py`（何も敷かないゲームを起動する空の `empty.nut` も使う）・`verify_auto_steps.py`（置かない所の段差で止まらず、置く所の段差・傾きでは断る。#1084）・`verify_auto_ops.py`（形ごとのスクリプトの命令の数を検査する。#1084） |
 | `src/`・`src256/` | dat とシート |
 | `release/` | 配る zip に入れる文書と名前の訳 |
 | `rounds/` | 記録として残すラウンドの pak（今あるのは `ami_surface_calib.pak` だけ。ほかの記録の pak は #653 で消し、`34189c81` の `addons/ami/rounds/` にある） |
@@ -248,7 +250,7 @@ python -X utf8 pack/build.py                                                    
 ```
 
 - `render.py` の `--` の後に置けるのは対象の名前だけで、ほかの指定は環境変数で渡す。`--` を付けなければ全部を描き、後が空・名前でない引数・知らない名前は何も描かずに 0 以外で止まる（#573）。比べの道具（`sheet_diff.py`・`ingame_diff.py`・`shift_diff.py`）も、比べる画像が無い・比べた数が 0 のときは 0 以外で止まる。まとめて比べるスクリプトを書くときは、終了コードを見て、比べた組の数を出す
-- `build.py` は、全部入りのまとめ `dist/ami.pak` と、種類別の `ami_rail.pak`（線路）・`ami_tram.pak`（路面軌道）・`ami_road.pak`（道路と路面表示 `ami_mark_*`）・`ami_monorail.pak`（モノレール）・`ami_canal.pak`（運河）・`ami_maglev.pak`（リニア）・`ami_narrow.pak`（狭軌）・`ami_extra.pak`（付属）・`ami_scenery.pak`（景観）と、旧描画位置の物（#26）だけを集めた `ami_rail_old.pak` を作る。旧の物は `ami.pak` と種類別の pak（旧の `ami_rail_old.pak` 以外）に入らない（`build.py` の `belongs`）。dat が無い種類は作らない。makeobj の出力に警告かエラーがあれば止まる
+- `build.py` は、全部入りのまとめ `dist/ami.pak` と、種類別の `ami_rail.pak`（線路）・`ami_tram.pak`（路面軌道）・`ami_road.pak`（道路と路面表示 `ami_mark_*`・停車枠の停留所 `ami_stop_*`）・`ami_monorail.pak`（モノレール）・`ami_canal.pak`（運河）・`ami_maglev.pak`（リニア）・`ami_narrow.pak`（狭軌）・`ami_extra.pak`（付属）・`ami_scenery.pak`（景観）と、旧描画位置の物（#26）だけを集めた `ami_rail_old.pak` を作る。旧の物は `ami.pak` と種類別の pak（旧の `ami_rail_old.pak` 以外）に入らない（`build.py` の `belongs`）。dat が無い種類は作らない。makeobj の出力に警告かエラーがあれば止まる
 - `build.py` は続けて、`src/ex_donors.dat` から提供用の pak（`work/ex/donors.pak`）を作り、各 pak の線路・路面軌道・道路の way と架線つきの壁へ ex 画像を継ぎ足す（[「分岐の追加画像」](docs/objects/rail.md)）。継ぎ足した数を出し、pak ごとに名前で当たる提供用の物が全部写ったことと、継ぎ足した絵（26〜29・31〜34 番が空でなく、通常の T字・十字と違うこと、30・35 番が通常の十字と同じこと）を確かめ、違えば止まる。pak の中の ex 画像の数は `python -X utf8 pack/ex_graft.py --list dist/ami.pak` で見られる
 - シートを複数描くときは `python -X utf8 ..\..\tools\blender\render_parallel.py <対象>...`。レイアウト検証用モードは `SHEET_LAYOUT=1`（`work/layout/` に書く）
   - `addons/ami` の直下で呼ぶ（今の場所をアドオンのディレクトリとして使う）。入口（`--entry`。既定 `blender/render.py`）が今の場所に無ければ、何も書かずに 0 以外で止まる（#512）
@@ -520,7 +522,7 @@ PORT=47300 bash ingame/game.sh STOP
 | 線路 新（ballast・concrete・ladder・slab・wood） | 8, 22, 36, 50, 64 | way、基盤 4 版（single・back・center・front）＋同じ版の壁、同じ 4 版＋架線つきの壁、高架 4 版（壁・橋脚つき）、橋、トンネル、複線の壁（single の上に twin・twin 架線） |
 | 線路 旧描画位置（`_old`。wood を除く 4 種） | 78, 92, 106, 120 | 同上 |
 | 道路（local・general・trunk・expressway） | 134, 148, 162, 176 | way、基盤の版＋壁（幹線道路・高速道路は 4 版、生活道路・一般道路は single だけ）、基盤＋複線の壁、中央分離帯つきの壁 4 種（4 版の道路だけ）、高架の版、橋、トンネル、高速道路だけ絵の無い壁 `ami_wall_road_clear` と見た目だけ 1 車線（`_lane_*`）、植栽つきの壁 4 種（4 版の道路だけ）、街灯つきの壁（分離帯・植栽の 8 種は 4 版の道路、6 車線の生け垣と街灯は一般道路）。並びは `ingame/catalog.py` の `road_cells` |
-| 路面軌道・橋脚・歩道（misc。1 段 35 区画まで。続きは y=640 の 2 段目） | 190・640 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は歩道の柵の後ろ）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front）、トンネル専用の way を尾根に掘って敷くトンネル 3 つ（`ami_rail_ffu_tunnel`、`ami_road_general_under_tunnel`、`ami_road_expressway_under_tunnel`）、高架属性の橋脚 3 種、トンネルの内壁、歩道の生け垣と街路樹（y=640 の 2 段目はトンネルの内壁の途中から）。並びは `ingame/catalog.py` の `misc_cells` |
+| 路面軌道・橋脚・歩道（misc。1 段 35 区画まで。続きは y=640 の 2 段目） | 190・640 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は歩道の柵の後ろ）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front）、トンネル専用の way を尾根に掘って敷くトンネル 3 つ（`ami_rail_ffu_tunnel`、`ami_road_general_under_tunnel`、`ami_road_expressway_under_tunnel`）、高架属性の橋脚 3 種、トンネルの内壁、歩道の生け垣と街路樹（y=640 の 2 段目はトンネルの内壁の途中から）、1 マス複線の線路と歩道の街灯（道路の属性の版は一般道路などの道路の上）。並びは `ingame/catalog.py` の `misc_cells` |
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（220）、道路標識（314）、横断歩道の標識（416） |
 | 路面表示・信号機・操車場 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、道路の信号機（212。`traffic_light_sample.nut`）、4・6 車線向けの信号機（264。`multilane_light_sample.nut`）、操車場（314） |
 | 車庫・モノレール・左折バイパス・転車台 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、左折バイパス（314。`ingame/left_turn_diag_sample.nut`）、転車台（416。`ingame/turntable_sample.nut`） |
