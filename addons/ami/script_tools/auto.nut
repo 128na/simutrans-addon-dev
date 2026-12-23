@@ -243,23 +243,14 @@ function ami_dm_why(px, py, r, onramp) {
       // 左折バイパス付きの十字の角の階段は、ami_search と同じく取り違えない
       if (!ami_bpdone) { ami_bp_scan(px, py); ami_bpdone = true; }
       if (ami_nearbp(x0, y0)) continue;
-      local P = function(f, l) { return [x0 + fv[0] * f + lv[0] * l, y0 + fv[1] * f + lv[1] * l]; };
-      local why = null, nopp = 0, miss = null;
-      for (local f = -1; f <= L + 1; f++) {
-        local m = P(f, 0), o = P(f, -1);
-        if (why == null && !ami_has(m[0], m[1])) why = "本線の道路が足りない（" + m[0] + "," + m[1] + "）。本線は、表示を置く 3 マスの前後 1 マスずつまで要る";
-        if (ami_has(o[0], o[1])) nopp++;
-        else if (miss == null) miss = o;
-      }
-      if (why == null && miss != null && !(ami_elev && nopp == 0)) why = "反対の車道が足りない（" + miss[0] + "," + miss[1] + "）。反対の車道も、表示を置く 3 マスの前後 1 マスずつまで要る";
-      for (local f = 0; why == null && f <= L; f++) {
-        local a = P(f, 1), o = P(f, -2);
-        if (f != split && ami_has(a[0], a[1])) why = "枝の側の本線の脇に、ほかの道路がある（" + a[0] + "," + a[1] + "）";
-        else if (ami_has(o[0], o[1]) && !ami_oppramp(o[0], o[1], fv, lv)) why = "反対の車道の外側に、枝の形でない道路がある（" + o[0] + "," + o[1] + "）";
-      }
-      local e = P(split, 2);
-      if (why == null && ami_has(e[0], e[1])) why = "枝の外側に道路がある（" + e[0] + "," + e[1] + "）。枝は 1 本幅にする";
-      if (why == null) continue;
+      local bad = ami_dm_fail(x0, y0, fv, lv, split);
+      if (bad == null) continue;
+      local at = "（" + bad[1] + "," + bad[2] + "）";
+      local why = bad[0] == 1 ? "本線の道路が足りない" + at + "。本線は、表示を置く 3 マスの前後 1 マスずつまで要る"
+        : bad[0] == 2 ? "反対の車道が足りない" + at + "。反対の車道も、表示を置く 3 マスの前後 1 マスずつまで要る"
+        : bad[0] == 3 ? "枝の側の本線の脇に、ほかの道路がある" + at
+        : bad[0] == 4 ? "反対の車道の外側に、枝の形でない道路がある" + at
+        : "枝の外側に道路がある" + at + "。枝は 1 本幅にする";
       local d = ami_cheb(px, py, qx, qy, 1, 1);
       local dj = ami_cheb(px, py, jx, jy, 1, 1);
       if (dj < d) d = dj;

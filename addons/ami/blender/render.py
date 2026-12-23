@@ -1733,22 +1733,12 @@ SHEETS[catalog.RAIL_TURNTABLE] = lambda: R.turntable_sheet(catalog.RAIL_TURNTABL
                                                            skin=TURNTABLE_SKIN)
 
 # 道路標識（#122）: 標識ごとに 1 枚。柱と板を立体で描く（sheetlib の roadsign.py・roadsign3d.py。#692）
-# 図柄（数字・矢印・白い帯・下線）は大きくした版（#875 の精細化のラウンド 1 の 8glyph。字の高さは円の半径の 1.30 倍。ユーザーが #692 の字の大きさを変えてよいとした）
-ROADSIGN_BIG_GLYPH = True
 for _n, _k in catalog.ROADSIGNS.items():
-    SHEETS[_n] = (lambda n, k: lambda: R.roadsign_sheet(R.sheet_path(n + ".png"), k, R.WORK, glyph=ROADSIGN_BIG_GLYPH))(_n, _k)
+    SHEETS[_n] = (lambda n, k: lambda: R.roadsign_sheet(R.sheet_path(n + ".png"), k, R.WORK))(_n, _k)
 
 # 道路の信号機（#824。ADR 0028）: 柱・腕・灯器・歩行者用を立体で描く（sheetlib の roadsign.py・trafficlight3d.py）
-# 足し物は #1065 の精細化のラウンド 1 の組（継ぎ目 a・点灯の輝き a・制御箱 a。根元の汚れは外した。記録は
-# docs/records/2026-12-21_ami-traffic-light-refine-round1.md）: 柱の継ぎ目の帯を高さ 13px・27px に、点いた灯の半径を 1.8px に
-# （消えた灯は 1.5px のまま）、柱の根元の、腕と反対の側に制御箱
-TRAFFIC_LIGHT_SEAM_PX = (13, 27)
-TRAFFIC_LIGHT_LIT_R_PX = 1.8
-TRAFFIC_LIGHT_CTRL_BOX = True
 for _n in catalog.ROADSIGN_TRAFFIC_LIGHTS:  # 左側通行用と右側通行用（#890）
-    SHEETS[_n] = (lambda n: lambda: R.trafficlight_sheet(R.sheet_path(n + ".png"), R.WORK, rhd=n == catalog.ROADSIGN_TRAFFIC_LIGHT_RHD,
-                                                         seam=TRAFFIC_LIGHT_SEAM_PX, lit_r=TRAFFIC_LIGHT_LIT_R_PX,
-                                                         ctrl_box=TRAFFIC_LIGHT_CTRL_BOX))(_n)
+    SHEETS[_n] = (lambda n: lambda: R.trafficlight_sheet(R.sheet_path(n + ".png"), R.WORK, rhd=n == catalog.ROADSIGN_TRAFFIC_LIGHT_RHD))(_n)
 for _n, _s in catalog.ROADSIGN_MAST_LIGHTS.items():  # 4・6 車線向けの腕の長い信号機（#1144）と、柱の無い物（全部のセルが空）
     SHEETS[_n] = (lambda n, s: lambda: R.trafficlight_mast_sheet(R.sheet_path(n + ".png"), R.WORK, s))(_n, _s)
 
