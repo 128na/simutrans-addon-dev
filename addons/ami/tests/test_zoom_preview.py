@@ -93,7 +93,9 @@ class RezoomTest(unittest.TestCase):
     def test_negative_position_uses_the_c_remainder(self):
         # dat の位置合わせで本体の中の位置が負になると、余りも負（区画は右へずれる）
         out = self.cells(stripes({1: 40, 2: 120, 3: 120, 4: 240}), 2, offset=(-64, 0))
-        self.assertEqual(sorted(set(out.values())), [120 >> 3, 240 >> 3])
+        # 位置の割り算は 0 の側へ切る（bx=-63 の半分は -31、offset の半分 -32 を引くと 1）
+        self.assertEqual(out, {(1, 0): 120 >> 3, (2, 0): 240 >> 3, (1, 1): 120 >> 3, (2, 1): 240 >> 3,
+                               (1, 2): 120 >> 3, (2, 2): 240 >> 3, (1, 3): 120 >> 3, (2, 3): 240 >> 3})
 
     def test_odd_row_position_shifts_the_blocks_vertically(self):
         img = stripes({0: 40, 1: 40})
