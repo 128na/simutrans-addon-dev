@@ -28,6 +28,8 @@ MAST_LAMPS = {
     "mast_t_nw": {0: ({GREEN}, {RED}, {YELLOW}, {RED}), 7: ({RED}, {GREEN}, {RED}, {YELLOW})},
     "stop": {},
 }
+# T 字の突き当たりの柱: シート → 番号 → 組 0 のセルで描いた範囲（左・上・右・下）
+TEE_BOXES = {"mast_t_se": {6: (86, 96, 132, 158), 1: (84, 51, 132, 102)}, "mast_t_nw": {0: (124, 96, 172, 158), 7: (124, 52, 170, 102)}}
 
 
 @unittest.skipIf(Image is None, "Pillow が無い")
@@ -66,13 +68,16 @@ class TrafficLightLampsTest(unittest.TestCase):
                             self.assertEqual((left + right) / 2 < cell / 2, k == 1, (left, right))
 
     def test_tee_pole_positions(self):
-        # t_se は灯がどれも見えず色で区別できないので、柱の位置で確かめる: 番号 6（南東の角。画面の下）は 1（北東の角。画面の右）より下
-        with Image.open(os.path.join(SRC, "ami_sign_traffic_light_mast_t_se.png")) as f:
-            sheet = f.convert("RGB")
-        cell = sheet.width // 8
-        blank = Image.new("RGB", (cell, cell), (231, 255, 255))
-        bottom = {k: ImageChops.difference(sheet.crop((k * cell, 0, (k + 1) * cell, cell)), blank).getbbox()[3] for k in (6, 1)}
-        self.assertGreater(bottom[6], bottom[1])
+        # 角とずらしの打ち消しが変わっても点く色は同じ（t_se は灯も見えない）ので、セルの中の描いた範囲で確かめる（#1167 の絵の値。許す幅 4px）
+        for name, boxes in TEE_BOXES.items():
+            with Image.open(os.path.join(SRC, f"ami_sign_traffic_light_{name}.png")) as f:
+                sheet = f.convert("RGB")
+            cell = sheet.width // 8
+            blank = Image.new("RGB", (cell, cell), (231, 255, 255))
+            for k, expected in boxes.items():
+                found = ImageChops.difference(sheet.crop((k * cell, 0, (k + 1) * cell, cell)), blank).getbbox()
+                with self.subTest(sheet=name, k=k):
+                    self.assertTrue(all(abs(a - b) <= 4 for a, b in zip(found, expected)), (found, expected))
 
     def _head_x(self, sheet, cell, row, colour):
         """行 row・番号 0 のセルで、colour のいちばん上の画素の x（灯器は歩行者用より上にある）"""
