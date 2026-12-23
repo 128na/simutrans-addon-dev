@@ -91,6 +91,20 @@ ami_embankment_back_closed
 Embankment (back, for closed diagonals) (AMI)
 ami_embankment_back_pyramid
 Embankment (back, pyramid corners) (AMI)
+ami_embankment_building_slope
+Embankment building (slope / 1-level slope) (AMI)
+ami_embankment_building_angle
+Embankment building (corner / inner corner) (AMI)
+ami_embankment_building_ramp1_fill
+Embankment building (beside a 1-level ramp, lower ground outside, left / right) (AMI)
+ami_embankment_building_ramp1_cut
+Embankment building (beside a 1-level ramp, higher ground outside, left / right) (AMI)
+ami_embankment_building_ramp_fill
+Embankment building (beside a 2-level ramp, lower ground outside, left / right) (AMI)
+ami_embankment_building_ramp_edge
+Embankment building (beside a 2-level ramp, at a plateau edge, left / right) (AMI)
+ami_embankment_building_ramp_cut
+Embankment building (beside a 2-level ramp, higher ground outside, left / right) (AMI)
 ami_embankment_building
 Embankment building (slope) (AMI)
 ami_embankment_building_corner

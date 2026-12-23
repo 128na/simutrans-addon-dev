@@ -1,6 +1,6 @@
 # ADR: AMI の範囲に景観の補助（盛土の建物の版・説明用の色の way・ラウンドアバウト）を入れる（ADR 0008 の「入れない物」の一部を置き換える）
 
-> ステータス: Accepted (2026-11-27)。[ADR 0008](0008-ami-scope-second-phase.md) の「入れない物」のうち、盛土の building の版・説明用の色つきの way・路面表示のラウンドアバウトを置き換える。0008 のほかの決定は有効
+> ステータス: Accepted (2026-11-27)。[ADR 0008](0008-ami-scope-second-phase.md) の「入れない物」のうち、盛土の building の版・説明用の色つきの way・路面表示のラウンドアバウトを置き換える。0008 のほかの決定は有効。盛土の建物を 8 向きの 1 物にしない決定は [ADR 0034](0034-ami-embankment-building-8-layouts.md) で置き換えた
 > 由来: [#372](https://github.com/128na/simutrans-addon-dev/issues/372)・管理 [#374](https://github.com/128na/simutrans-addon-dev/issues/374)（第 6 弾）
 
 ## 背景と問題
