@@ -20,6 +20,7 @@ from .core import (  # noqa: F401
     TILE,
     WIDEN_PAD,
     apply_slope,
+    redo_slope_dz,
     boolean,
     box,
     clip_to_tile,
@@ -237,6 +238,8 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
                 # 梁の幅が楔形に細って消え、隙間が見えた（2026-11-18）。角の先まで残し、どこまで描くかは持ち分（左右へ 1 列広げる）で決める
                 pad = max(pad, WIDEN_PAD)
             clip_to_tile(ob, pad)
+            if slope:
+                redo_slope_dz(ob, slope)
             if ob.get("tall"):
                 open_ends(ob, pad)
     if half is not None:
