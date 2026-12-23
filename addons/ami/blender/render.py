@@ -809,10 +809,10 @@ for _t in catalog.ALL_TRACKS:
 # タイルの辺で切れない（sheetlib の tiled_concrete_material）。継ぎ目の線は描かない。段 0〜3 と継ぎ目の案を見比べ、ユーザーが段 2・継ぎ目なしに
 # 決めた（2026-11-21。リニアの防音壁と桁の上面だけは、2026-12-02 の判断 132 で継ぎ目を入れた。MAG_WALL_JOINT・BEAM_TOP_MAT。橋もそろえることも同じ日にユーザーが決めた。比べた案は blender/refine/surface_calib.py、記録 docs/records/2026-11-21_ami-surface-detail.md）。
 # 線路の基盤・高架の版と橋（床と桁。高架の single と同じ作りで、高架とつながる）に渡す。雪の絵では基盤の上面は雪の材質のまま。
-# 線路の壁（材質 wall）も同じ段 2 にする（#83。坑口の躯体も同じだったが、#1215 で PORTAL_DRESS に替えた。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。
+# 線路の壁（材質 wall）も地の色とまだらは同じ段 2 にする（大きな染みは無しで、笠木を付ける。#1221 の TRACK_WALL_SKIN。#83。坑口の躯体も同じだったが、#1215 で PORTAL_DRESS に替えた。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。
 # 比べた案の道具 blender/wallpier_calib.py は #336 で消した、記録 docs/records/2026-11-21_ami-wall-pier-surface.md）。壁の way-object の
 # シートは基盤の版の対象が書くので、基盤の版の表に wall を入れる（way のシートの壁は基盤を削るためだけに置くので、way の絵は変わらない）。
-# 道路の壁は道路一式のコンクリート（ROAD_MAT_SKIN）のまま。
+# 道路の壁は道路一式のコンクリート（ROAD_MAT_SKIN）に笠木を足した ROAD_WALL_SKIN（#1221）。
 # 線路の橋の柱は、モノレール・リニアの高架の柱と同じ材質（暖かい暗い灰。#659）。道路の橋の柱は道路のコンクリートのまま。
 # 橋脚の way（単柱・門型・道路用）の形と色は、下の PIER_BODY・TRACK_GATE_SKIN（#1220）
 TRACK_SURFACE = dict(amp=0.12, grain=2.5 if R.SCALE == 1 else 5.0, stain=0.15 if R.SCALE == 1 else 0.07, stain_scale=0.35)
