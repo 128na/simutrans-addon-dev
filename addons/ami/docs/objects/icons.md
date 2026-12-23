@@ -97,7 +97,7 @@ M+ の条件（`icon_font.bdf` の頭にも書いてある）:
 - 検査: `check.sh` が `check_icon_cards.py` を回す（#767）。全部の物の札の中身（地の色の種類と `WAY_BG` の値・絵の種類・左上・右上・左下・右下・カーソルの札）を、Blender 無しで引いて控え `checks/check_icon_cards.txt` と比べる。`NAME_KINDS` の色や字の誤り、`WAY_BG` に無い色の種類、`icon_font.bdf` に無い字はここで落ちる。物を足した・札を変えたときは `python -X utf8 checks/check_icon_cards.py --update` で控えを書き直し、差分を読んでコミットする。アイコンは控えを書き直しただけでは変わらないので、`icons.py` も流し直して PNG とセルの控えもコミットする
 - 検査: `check.sh` が `check_cells.py` を回す（#241）。dat の絵のキー（`image`・`imageup`・`diagonal`・`frontimage`・`backimage`・`openimage` など）が指すセルを PNG で読み、同じ物の同じ向き・坂の絵が、奥・手前の層とも全部透明なセルを指していないかを見る（icon・cursor は `check_icons.py`）。壁・架線・路面表示の way は、描かない向き・層を意図して空のセルへ向けるので、空のセルを指す絵のキー（層・季節ごと。`backimage[ns]`・`image[ns][1]` など）を物ごとに `check_cells.allow.txt` に控え、控えに無いものが新しく空を指したときと、控えにあるのに空でなくなったときに落ちる（後ろは、pak128 より大きいときは盛土の奥の版を除く。256 では角に、128 では消える細い面が残る。#941）。意図して足す・絵を描いて外すときは `python -X utf8 checks/check_cells.py --update` で控えを書き直し、差分を読んでコミットする。PNG は Pillow（CI も手元も `pip install Pillow`）で読み、シートごとに別のプロセスで行う。手元の 24 コアで約 2 秒（#251 の前は純 Python の読みで約 60 秒）。Pillow が無いと純 Python の読みに戻り、数分かかる（結果は同じ）
 - 今の一覧は、前後を並べた `docs/icons_549_all.png`（左が #549 の前、右が後。waytype ごと）。代表は `docs/icons_549_reps.png`、カーソルの札は `docs/icons_549_cursors.png`。`icons_all.png`・`icons_menu_*.png` は #25 のときの見た目
-- ゲームで撮るのは `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/icon_capture.sh`（`work/icons/`。メニューの中の位置はスクリプトの `CURSORS`）
+- ゲームで撮るのは `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/icon_capture.sh`（`work/icons/`）。カーソルを撮る道具の一覧はスクリプトの `CURSORS`（`名前:メニュー`）。メニューの中の位置は、撮ったメニューの絵と物の `icon=` の絵を比べて探す（`ingame/icon_find.py`。並びが変わっても直さなくてよく、決められないときは止まる。#1211。2026-12-24 に `addon_check` の v64 で 19 件とも名前どおりのカーソルになったのを確かめた）
 
 ### ほかのアドオンから使う（#532）
 

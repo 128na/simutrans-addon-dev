@@ -5,7 +5,8 @@
 # ゲームは work/icon_game/<PORT>/ の写しで起動し、GAME_DIR には書き込まない。写しからは AMI のほかのアドオンの pak を外す
 # （検証用のフォルダには、古い AMI の写し amib.pak が入っていて、同じ形のアイコンが混ざる）。終わったらゲームを閉じる。
 # 撮った画面は OUT（既定 work/icons/）に、menu_<名前>.png（窓の切り抜きを 2 倍）と cursor_<名前>.png（カーソルの辺りを 2 倍）で置く。
-# メニューの中の位置（列, 行）は、pak128 標準と AMI を入れたときの並び（2026-11-25。#260 で一般・生活道路の基盤・高架が single だけになって並びが変わった）。並びが変わったら CURSORS を直す。環境変数 CURSORS で差し替えられる（位置を探すときに、候補を並べて撮る）
+# メニューの中の位置は、撮ったメニューの絵と物の icon= の絵を比べて探す（ingame/icon_find.py。#1211）。並びが変わっても直さなくてよい。
+# 見つからない・決められないときは止まる。環境変数 CURSORS（"名前:メニュー" の並び。"名前:メニュー:列:行" なら位置を直接使う）で差し替えられる
 PORT=${PORT:?PORT に MCP のポートを指定する}
 PAK=${PAK:-dist/ami.pak}
 OUT=${OUT:-work/icons}
@@ -55,13 +56,22 @@ for e in $MENUS; do
   echo "[icon] menu_$n.png ($wx,$wy,$ww,$wh)"
 done
 
-# カーソル: 名前 メニュー 列 行。道具を選び、窓の外の地図を 1 回押す（way の道具は始点を置き、その上にカーソルの絵が出る）
-CURSORS=${CURSORS:-"rail_ballast:rail:7:0 rail_ballast_base_back:rail:8:0 rail_ballast_elev_back:rail:5:2 rail_ballast_bridge:rail:1:4
-rail_ballast_tunnel:rail:18:4 rail_slab:rail:9:1 wall_rail_back:rail:5:6 wall_rail_twin:rail:9:6 wall_rail_single_catenary:rail:13:6
-road_local:road:3:0 road_general_base_single:road:14:0 road_expressway_elev_single:road:4:2 road_general_bridge:road:13:2
-wall_road_twin:road:15:3 tram:tram:4:0 pier_rail:tram:0:0 pier_rail_gate:tram:1:0 pier_road:tram:2:0 sidewalk:ship:0:0"}
+# カーソル: 名前 と メニュー。道具を選び、窓の外の地図を 1 回押す（way の道具は始点を置き、その上にカーソルの絵が出る）
+CURSORS=${CURSORS:-"rail_ballast:rail rail_ballast_base_back:rail rail_ballast_elev_back:rail rail_ballast_bridge:rail
+rail_ballast_tunnel:rail rail_slab:rail wall_rail_back:rail wall_rail_twin:rail wall_rail_single_catenary:rail
+road_local:road road_general_base_single:road road_expressway_elev_single:road road_general_bridge:road
+wall_road_twin:road tram:tram pier_rail:tram pier_rail_gate:tram pier_road:tram sidewalk:ship"}
+UNPLACED=$(for e in $CURSORS; do IFS=: read n menu col row <<< "$e"; [ -n "$col" ] || printf '%s:%s ' "$n" "$menu"; done)
+FOUND=""
+if [ -n "$UNPLACED" ]; then
+  FOUND=$("$B" -b --factory-startup --python-exit-code 1 --python ingame/icon_find.py -- "$OUT_WIN" $UNPLACED 2>&1)
+  rc=$?
+  [ $rc -eq 0 ] || { echo "$FOUND"; echo "[icon] 道具の位置を決められない（上の NG かエラー。物を足した・名前が変わったなら CURSORS を直す）"; exit 1; }
+  grep '^\[find\]' <<< "$FOUND"
+fi
 for e in $CURSORS; do
   IFS=: read n menu col row <<< "$e"
+  [ -n "$col" ] || read col row <<< "$(awk -v n="$n" -v m="$menu" '$1 == "[find]" && $2 == n && $3 == m {print $4, $5}' <<< "$FOUND")"
   for m in $MENUS; do [ "${m%%:*}" = "$menu" ] && tx=${m##*:}; done
   read wx wy ww wh <<< "$(open_menu "$tx")"
   $M --run-squirrel "gui.click($((wx + 16 + 32 * col)), $((wy + 37 + 32 * row))); return 1;" > /dev/null
