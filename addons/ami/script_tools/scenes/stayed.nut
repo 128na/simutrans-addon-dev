@@ -8,10 +8,15 @@
 ami_BASE <- [1, 0, 0, 2, 0, 0, 1];
 ami_SLOPE_EW <- [0, 28, 24, 0, 56, 12, 0];
 ami_SLOPE_NS <- [0, 36, 8, 0, 72, 4, 0];
+// ちょうど z の高さのタイル（無ければ null）。tile_x は、その高さに無いと地面のタイルを返すので使わない（地上の道を本線と取り違える。#1201）
+function ami_tile_z(x, y, z) {
+  local t = square_x(x, y).get_tile_at_height(z);
+  return t != null && t.is_valid() ? t : null;
+}
 // 本線（高架の way。種類・名前は問わない）: z の高さのタイルの way（道路・線路・リニア・モノレール・狭軌・路面軌道の順）。橋脚（名前に pier）は本線とみなさない
 function ami_host_at(x, y, z) {
-  local t = tile_x(x, y, z);
-  if (!t.is_valid()) return null;
+  local t = ami_tile_z(x, y, z);
+  if (t == null) return null;
   foreach (wt in [wt_road, wt_rail, wt_maglev, wt_monorail, wt_narrowgauge, wt_tram]) {
     local w = t.get_way(wt);
     if (w != null && w.get_desc().get_name().find("pier") == null) return [w, wt];
@@ -101,7 +106,7 @@ function ami_scene(pos, keys) {
   }
   // 本線の 7 タイルが、同じ高架の way で同じ向きに続く
   for (local i = 0; i < 7; i++) {
-    local p = P(i, 0), t = tile_x(p[0], p[1], hz), h = t.is_valid() ? t.get_way(wtype) : null;
+    local p = P(i, 0), t = ami_tile_z(p[0], p[1], hz), h = t != null ? t.get_way(wtype) : null;
     if (h == null) return "本線が 7 マス続いていない（" + p[0] + "," + p[1] + "）。高架の線路か道路を 7 マス続けて敷く";
     if (h.get_dirs() & (ns ? 10 : 5)) return "本線が曲がっている（" + p[0] + "," + p[1] + "）";
   }
