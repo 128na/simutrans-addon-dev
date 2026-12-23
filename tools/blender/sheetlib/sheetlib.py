@@ -1890,17 +1890,28 @@ def _pier_end_cell(cname, exits, slope, datums, cy, top, across, foot=0.0, body=
     legs = [(dirs[e] * (half - PIER_SIZE / 4), dirs[e], PIER_SIZE / 2, 1) for e in exits]
     closed = [(-dirs[exits] * (half - PIER_SIZE / 2), -dirs[exits], PIER_SIZE, None)] if len(exits) == 1 else []
 
-    def render(part, name):
+    def render(part, name, behind=()):
+        """part の脚を描く。behind の脚は写さず影も落とさず、part を隠す所だけを抜く"""
         clear_models()
-        for c, d, size, edge in part:
+        for leg in (*part, *behind):
+            c, d, size, edge = leg
             ob = mesh_object("pier", *body(c, d, size, across, bottom, top, edge))
             _pier_place(ob, FLAT, name, slope)
+            if leg in behind:
+                ob.is_holdout, ob.visible_shadow = True, False
         return _pier_cell(name, slope, cy, below)
 
     path = render(legs + closed, cname)
     img = load_rgba8(path).copy()
+    by_axis = {axis: [g for g in legs if (abs(g[1].x) > abs(g[1].y)) == (axis == "x")] for axis in _PIER_UNDER_SHIFT}
+    if body is not _pier_box_body and all(by_axis.values()):
+        # T字・十字の角: 直交する脚の影が切り口の脇の面に落ちると、隣のタイルの半分（影が無い）との境に暗い縦の筋が出る（#1220）。
+        # 向きごとに分けて描いて重ね、向きの境で落ちる半透明の画素だけを、まとめて描いた絵で埋める
+        for axis, other in (("x", "y"), ("y", "x")):
+            alone = load_rgba8(render(by_axis[axis], f"{cname}_{axis}_lit", by_axis[other]))
+            img = np.where(alone[..., 3:4] > 0, alone, img)
     for axis, dx in _PIER_UNDER_SHIFT.items():
-        part = [g for g in legs if (abs(g[1].x) > abs(g[1].y)) == (axis == "x")]
+        part = by_axis[axis]
         if part:
             under = np.roll(load_rgba8(render(part, f"{cname}_{axis}")), (-1, dx), axis=(0, 1))
             img = np.where(img[..., 3:4] > 0, img, under)
