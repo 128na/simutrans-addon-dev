@@ -156,15 +156,17 @@ def main():
                 same = head == "ok" and n_dm == 0 and len(got) > 0
             print(f"[verify-auto-dm-route] 近くの交差点 {label}: {'同じ' if same else '違う'}（{head[:100]}、表示 {len(got)} タイル、うち分岐・合流 {n_dm}）")
             ok = ok and same
-        # 同じ近さで分岐・合流が 2 つ読める形（本線の両側に枝。東向きの分岐と西向きの分岐）: 「決められない」と断って、何も置かない（文は、近い交差点の読みの同点か、分岐・合流の同点のどちらか）
+        # 本線の両側に枝（東向きの分岐と西向きの分岐。#1165）: 押した本線の側の枝にだけ置く。反対の本線を押すと、もう片方にも置ける
         bx, by = 300, 800
         tiles = [(f, l) for f in range(-4, 13) for l in (0, 1)] + [(2, -1), (3, -1), (5, 2), (6, 2)]
         v.mcp(lay_shape(bx, by, tiles))
-        head = v.work_head(v.mcp(tool + f"\nreturn work(player_x(0), coord3d({bx + 4}, {by}, 0), 0);"))
-        d = v.parse(v.mcp(v.DUMP + f"return ami_dump({bx - 8}, {by - 8}, 25, 17, 0);"))
-        same = "決められない" in head and not head.startswith("ok") and not [m for p, (r, m) in d.items() if "expwy" in m]
-        print(f"[verify-auto-dm-route] 同じ近さで 2 つ読める形: {'同じ' if same else '違う'}（{head[:120]}）")
-        ok = ok and same
+        for row, rows, label in ((0, {by - 1, by}, "手前の本線"), (1, {by - 1, by, by + 1, by + 2}, "反対の本線")):
+            head = v.work_head(v.mcp(tool + f"\nreturn work(player_x(0), coord3d({bx + 4}, {by + row}, 0), 0);"))
+            d = v.parse(v.mcp(v.DUMP + f"return ami_dump({bx - 8}, {by - 8}, 25, 17, 0);"))
+            got = {y + by - 8 for (x, y), (r, m) in d.items() if "expwy" in m}
+            same = head == "ok" and got == rows
+            print(f"[verify-auto-dm-route] 両側に枝（{label}を押す）: {'同じ' if same else '違う'}（{head[:100]}、表示の行 {sorted(got)}）")
+            ok = ok and same
         # 断る形
         for i, (label, tiles) in enumerate(REFUSE.items()):
             bx, by = 300 + 30 * i, 700
