@@ -60,6 +60,12 @@ KINDS = {
     # 雪の絵は別のセル（島と外の歩道を、AMI の歩道と同じ雪にする）
     "bypass_a": Kind("street", CURVES | DEADENDS, (2, 7), "[ne]", "西", True),
     "bypass_b": Kind("street", CURVES | DEADENDS, (2, 7), "[ne]", "東", True),
+    # 左折バイパスの 1 マスのバイパス（k=1）の、1 タイルで完結する版（#1166）。外の草地のマスへ引かずに敷けるので、外のマスが空く（歩道・建物を置ける）。
+    # 角ごと（sw 南西・nw 北西・ne 北東・se 南東）に 1 本。絵は 1 タイル（[-]）のセルだけで、ほかの形は図のセル。bypass_a・_b の k=1 は前の版で敷いた所のために残す
+    "bypass_sw": Kind("street", frozenset({SINGLE}), SINGLE, "[-]", "南西", True),
+    "bypass_nw": Kind("street", frozenset({SINGLE}), SINGLE, "[-]", "北西", True),
+    "bypass_ne": Kind("street", frozenset({SINGLE}), SINGLE, "[-]", "北東", True),
+    "bypass_se": Kind("street", frozenset({SINGLE}), SINGLE, "[-]", "南東", True),
     # 左折バイパスの 6 車線の側の口（#1090。6x4・6x6 の十字）: junction6_in・junction6_out の腕の外の列に、junction4_in_bp・_out_bp と同じ口を開けた版。
     # セル・カーソル・字・雪は 4 車線の口と同じ（アイコンの右下の数字で見分ける）。斜めのマスは bypass_a・_b をそのまま使う
     "junction6_in_bp": Kind("street", TEES | CURVES, (3, 5), "[nse]", "分", True),

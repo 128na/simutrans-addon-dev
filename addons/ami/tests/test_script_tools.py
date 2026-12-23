@@ -95,7 +95,7 @@ class ScriptToolsTest(unittest.TestCase):
     def test_auto_includes_bypass(self):
         """自動設置に左折バイパス付きの十字（4 車線は #918、6 車線は #1090）が入っている"""
         nut = build.auto_text(0)
-        for n in ("ami_scene_x4bp", "ami_mark_bypass_a", "ami_mark_junction4_in_bp", "x4bps",
+        for n in ("ami_scene_x4bp", "ami_mark_bypass_a", "ami_mark_bypass_sw", "ami_mark_bypass_se", "ami_mark_junction4_in_bp", "x4bps",
                   "ami_scene_x46bp", "ami_scene_x6bp", "ami_mark_junction6_in_bp", "ami_mark_junction6_out_bp", "ami_mark_junction6_in_t"):
             self.assertIn(n, nut)
 

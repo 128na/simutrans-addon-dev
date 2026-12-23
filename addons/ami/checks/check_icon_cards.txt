@@ -51,6 +51,10 @@ ami_maglev_tube_single maglev way 1200 - - 単 1200単
 ami_maglev_tube_tunnel maglev tunnel 1200 - tunnel - 1200
 ami_mark_bypass_a tram marking 西 - - - 西
 ami_mark_bypass_b tram marking 東 - - - 東
+ami_mark_bypass_ne tram marking 北東 - - - 北東
+ami_mark_bypass_nw tram marking 北西 - - - 北西
+ami_mark_bypass_se tram marking 南東 - - - 南東
+ami_mark_bypass_sw tram marking 南西 - - - 南西
 ami_mark_center_yellow tram marking 黄 - - - 黄
 ami_mark_expwy_a tram marking 甲 - elev - 甲
 ami_mark_expwy_b tram marking 乙 - elev - 乙

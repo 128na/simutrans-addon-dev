@@ -834,8 +834,10 @@ _ARM4_MOUTH = {"junction4_in_bp": True, "junction4_out_bp": False}
 _ARM6_MOUTH = {"junction6_in_bp": True, "junction6_out_bp": False}
 # 左折バイパス（#851）の斜めのマス: 種類 → 角（南西の角の絵を、時計回りに何回 90° 回すか。0 南西・1 北西・2 北東・3 南東）
 _BYPASS_CORNERS = {"bypass_a": (0, 1), "bypass_b": (2, 3)}
+# 1 タイルで完結する 1 マスのバイパス（#1166）: 種類 → 角
+_BYPASS_SINGLE = {"bypass_sw": 0, "bypass_nw": 1, "bypass_ne": 2, "bypass_se": 3}
 _NEW_ONLY = ("junction4_in_t", "junction4_out_ts", "junction4_e", "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e",
-              "junction6_cl_n", "junction6_cl_e", "junction6_cl_s", "junction6_cl_w", *_ARM4_MOUTH, *_ARM6_MOUTH, *_BYPASS_CORNERS)  # _extra_jobs だけで描く種類
+              "junction6_cl_n", "junction6_cl_e", "junction6_cl_s", "junction6_cl_w", *_ARM4_MOUTH, *_ARM6_MOUTH, *_BYPASS_CORNERS, *_BYPASS_SINGLE)  # _extra_jobs だけで描く種類
 # 閉じた側のマスを片側からだけつなぐと、反対の腕の 1 マス目（出る側）は曲がりの形になる: 曲がりのセル → 欠ける向きの外の側（T字の mm と同じ意味）
 _OUTER_OF_CURVE = {"sw": "e", "nw": "s", "ne": "w", "se": "n"}
 _CW = {"n": "e", "e": "s", "s": "w", "w": "n"}
@@ -1820,6 +1822,8 @@ def _extra_jobs(kind):
             jobs[rc] = (_arm6_mouth(functools.partial(_arm6_first, turns=turns, mouth=mouth), mouth), (my, -mx) if inbound else (-my, mx), v6, None)
     if kind in _BYPASS_CORNERS:
         jobs.update(_bypass_jobs(kind))
+    if kind in _BYPASS_SINGLE:   # a・b の 1 マスのバイパス（行き止まりのセル）と同じ絵を、1 タイルのセルに描く（#1166）
+        jobs[MARKING_SINGLE_CELL] = (_rot_cw(_bypass_tile(5.0, True), _BYPASS_SINGLE[kind]), None, 0.0, None)
     if kind == "junction4_out_ts":
         for rc, c in MARKING_CURVES.items():
             mx, my = _DIRS[_OUTER_OF_CURVE[c]]
@@ -2009,7 +2013,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
     wall_mat = wall() if wall else None
     # 左折バイパスの島（#851）: 縁石は道路の歩道と同じ、敷石は sidewalk（AMI の歩道の敷石。無ければ道路の歩道の敷石）。
     # 雪の絵は、AMI の歩道の雪と同じく縁石も敷石も snow の材質（車線は除雪した想定で夏と同じ）
-    walk = (make_material(_M_CURB), sidewalk() if sidewalk else make_material(_M_PAVING)) if kind in _BYPASS_CORNERS else None
+    walk = (make_material(_M_CURB), sidewalk() if sidewalk else make_material(_M_PAVING)) if kind in _BYPASS_CORNERS or kind in _BYPASS_SINGLE else None
     walk_snow = (snow_mat, snow_mat) if (walk and snow_mat is not None) else walk
     if wall_mat is not None and kind in marking_kinds.EXPWY_PARTS:
         # 壁の端は閉じない（道を横切る面を作らない）。端の切り口から見える壁の内側の面（裏面）は描かない。隣のタイルの壁の絵と続く所に、
@@ -2046,7 +2050,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
                       # T字（腕の 1 マス目）は、隣の列の絵にかからないよう出さない
                       bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS and rc not in MARKING_TEES) else 0.0, deck=deck_mats, wall=wall_mat,
                       overflow=over or patch, open_ends=kind in marking_kinds.EXPWY_PARTS, walk=walk_snow if season else walk,
-                      seam=MARKING_BP_SEAM if kind in _BYPASS_CORNERS else 0.0, lip=MARKING_SLOPE_LIP if slope else 0.0)
+                      seam=MARKING_BP_SEAM if kind in _BYPASS_CORNERS or kind in _BYPASS_SINGLE else 0.0, lip=MARKING_SLOPE_LIP if slope else 0.0)
             if front_wall and over and plan.over_front:
                 # テーパー・平行の、タイルの外へはみ出す路面は、手前の隣のタイルの地面に覆われる（奥の絵は地面と同じ順に描かれる）。
                 # 手前の絵にも写す。分かれのマスは、隣のランプ側の部品が覆うので写さない（ランプへ曲がる車に被らないように。#999）

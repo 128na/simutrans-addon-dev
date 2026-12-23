@@ -267,7 +267,8 @@ ami_bps <- [];   // 置く十字のバイパスの角の一覧（[[角, k, …],
 // 南へ 1・東へ 1 の繰り返し → 南の腕の西の列の k マス目 (-1, k)。
 // 口と k=2 の 1 マス目は、その腕が 6 車線（中心の、腕と直角の辺が 3）なら junction6_*、4 車線なら junction4_*
 function ami_bp_marks(x0, y0, w, h) {
-  local BYPASS = ["ami_mark_bypass_a", "ami_mark_bypass_a", "ami_mark_bypass_b", "ami_mark_bypass_b"];   // 角ごと（地図の向き）
+  local BYPASS = ["ami_mark_bypass_a", "ami_mark_bypass_a", "ami_mark_bypass_b", "ami_mark_bypass_b"];   // 角ごと（地図の向き）。k=2 の階段
+  local SINGLE = ["ami_mark_bypass_sw", "ami_mark_bypass_nw", "ami_mark_bypass_ne", "ami_mark_bypass_se"];   // k=1 の 1 マス（外のマスは空ける。#1166）
   foreach (b in ami_bps) {
     local r = b[0], k = b[1], n = BYPASS[r];
     local at = function(i, j) { return ami_bp_tile(x0, y0, w, h, r, i, j); };
@@ -275,10 +276,9 @@ function ami_bp_marks(x0, y0, w, h) {
     local ew = r % 2 == 0;
     local six_out = (ew ? h : w) == 3, six_in = (ew ? w : h) == 3;
     if (k == 1) {
-      // バイパスの 1 マスから、外の草地へ 1 マス。草地のマスには道路が無い
-      local q = at(-3, 1);
-      ami_ops.append([n, at(-2, 1), q]);
-      ami_bare[ami_k(q[0], q[1])] <- 1;
+      // バイパスの 1 マスだけに、1 タイルで完結する部品を置く（#1166）
+      local q = at(-2, 1);
+      ami_ops.append([SINGLE[r], q, q]);
     } else {
       local pts = [[-k - 1, 0]];
       for (local m = 0; m < k; m++) { pts.append([-k - 1 + m, 1 + m]); pts.append([-k + m, 1 + m]); }

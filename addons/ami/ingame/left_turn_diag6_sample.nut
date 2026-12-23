@@ -14,7 +14,7 @@
 // 敷き方（left_turn_diag_sample.nut の bypass() と同じ）:
 //   1. 十字を敷き、バイパスの道路（一般道路）を階段で敷く。
 //   2. 路面表示のバイパス（西の 2 角 = 南西・北西は ami_mark_bypass_a、東の 2 角 = 北東・南東は ami_mark_bypass_b）を敷く（k=2 は出る側の口から入る側の口まで、
-//      k=1 はバイパスの 1 マスから外の草地へ 1 マス）。
+//      k=1 はバイパスの 1 マスだけに、角ごとの 1 タイルの部品 ami_mark_bypass_sw・nw・ne・se。#1166）。
 //   3. 口のマスを、出る側・入る側の腕が 6 車線なら junction6_out_bp・junction6_in_bp、4 車線なら junction4_out_bp・junction4_in_bp で 1 マスずつ敷き直す。
 //   4. k=2 は、入る側の腕の 1 マス目（外の列）を、6 車線なら junction6_in_t、4 車線なら junction4_in_t で 1 マス敷き直す（路側寄りの矢印を「直進」だけに）。
 // 十字は script_tools/scenes/x46.nut（6x4）と ingame/marking6_sample.nut の x6()（6x6）と同じ敷き方。
@@ -30,6 +30,7 @@ local J4IT = "ami_mark_junction4_in_t", J6IT = "ami_mark_junction6_in_t";
 local J4I_BP = "ami_mark_junction4_in_bp", J4O_BP = "ami_mark_junction4_out_bp";
 local J6I_BP = "ami_mark_junction6_in_bp", J6O_BP = "ami_mark_junction6_out_bp";
 local BYPASS = ["ami_mark_bypass_a", "ami_mark_bypass_a", "ami_mark_bypass_b", "ami_mark_bypass_b"];   // 角（0 南西・1 北西・2 北東・3 南東）ごと
+local SINGLE = ["ami_mark_bypass_sw", "ami_mark_bypass_nw", "ami_mark_bypass_ne", "ami_mark_bypass_se"];   // k=1 の 1 タイルの部品（#1166）
 local pl = player_x(0);
 local report = "", checks = "";
 local PX = 0, PY = 0, ROT = 0;
@@ -105,7 +106,7 @@ function bypass(tag, c, r, k) {
   local pts = [bpt(a, r, -k, 0)];
   for (local n = 0; n < k; n++) { pts.append(bpt(a, r, -k + n, 1 + n)); pts.append(bpt(a, r, -k + 1 + n, 1 + n)); }
   for (local n = 0; n < pts.len() - 1; n++) wa(tag + " road", G, pts[n], pts[n + 1]);
-  if (k == 1) wa(tag + " mark", BYPASS[r], bpt(a, r, -1, 1), bpt(a, r, -2, 1));   // バイパスの 1 マスから外の草地へ 1 マス
+  if (k == 1) wa(tag + " mark", SINGLE[r], bpt(a, r, -1, 1), bpt(a, r, -1, 1));   // バイパスの 1 マスだけ
   else for (local n = 0; n < pts.len() - 1; n++) wa(tag + " mark", BYPASS[r], pts[n], pts[n + 1]);
   // 口のマスを、外の路側線を曲線でつないだ版で敷き直す（名前だけが置き換わる）
   local o = bpt(a, r, -k, 0), i = bpt(a, r, 0, k), f = bpt(a, r, 0, 1);
@@ -116,7 +117,7 @@ function bypass(tag, c, r, k) {
   expect(tag + " out", o, jo);
   expect(tag + " in", i, ji);
   if (k == 2) expect(tag + " first", f, jt);
-  expect(tag + " stair", bpt(a, r, -1, 1), BYPASS[r]);
+  expect(tag + " stair", bpt(a, r, -1, 1), k == 1 ? SINGLE[r] : BYPASS[r]);
 }
 
 // [名前, x のずらし, y のずらし, 回す回数, 十字（64 か 66）, 角ごとの k（南西・北西・北東・南東。0 はバイパスなし）]
