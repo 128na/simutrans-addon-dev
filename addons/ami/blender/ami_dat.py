@@ -627,6 +627,27 @@ def embankment_building_dat_text(name):
     return NL.join(out) + NL
 
 
+# 高架の下の建物（#1183。ADR 0036）: type=cur の建物。費用は盛土の建物と同じ
+VIADUCT_VALUES = dict(cost=1000, intro_year=1900)
+
+
+def viaduct_dat_text(name):
+    """高架の下の建物の dat。シートの列は layout、行は夏・雪の奥の絵と、こぼれる光（手前の絵・半透明）の夏・雪（sheet_rows の VIADUCT_*）。
+    名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    v = VIADUCT_VALUES
+    layouts = sheet_rows.VIADUCT_LAYOUTS[catalog.VIADUCT_BUILDINGS[name]]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。高架の下に建てる小さい建物。シートは blender/render.py が描く（sheetlib の viaduct.py）", "building", name,
+                v["intro_year"], before=["type=cur"],
+                after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
+    for key, first_row in (("backimage", 0), ("frontimage", sheet_rows.VIADUCT_LIGHT_ROW)):
+        for layout in range(layouts):
+            for season in (0, 1):
+                row = first_row + season * sheet_rows.VIADUCT_SNOW_ROW
+                out.append(f"{key}[{layout}][0][0][0][0][{season}]={name}.{row}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 # 斜張橋に見せる補助の way（#382。ADR 0019）: maglev_track の高架の way。速さ 1（本線のリニアが端につながっても速く走れない）。
 # 費用・維持費は 1 タイルあたりで、線路の壁と同じ値
 STAYED_VALUES = dict(waytype="maglev_track", cost=3000, maintenance=60, intro_year=1900, topspeed=1)
@@ -1269,6 +1290,8 @@ def write_all():
         put(name, marking_dat_text(name, kind))
     for name in (*catalog.EMBANKMENT_BUILDINGS, *catalog.EMBANKMENT_BUILDING_SETS):
         put(name, embankment_building_dat_text(name))
+    for name in catalog.VIADUCT_BUILDINGS:
+        put(name, viaduct_dat_text(name))
     for name, (host, side) in catalog.STAYEDS.items():
         put(name, stayed_dat_text(name, host, side))
     # 分岐の追加画像の提供用の物（build.py が別の pak に作り、ex_graft.py で写す）。1 つの dat に --- で区切って並べる
