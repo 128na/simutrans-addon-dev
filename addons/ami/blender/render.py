@@ -999,12 +999,16 @@ ROAD_ASPHALT_RAMP = (0.47, 0.53)
 ROAD_WEAR_T = {"street": 0.5, "trunk": 0.35, "expwy": 0.25}
 
 
-def _road_asphalt_skin(tag, rgb, spec):
+def _road_asphalt_rgb(tag, rgb):
+    """路面の 2 色（元の色を明るくして、平均から離した後）"""
     lifted = tuple(tuple(x * ROAD_ASPHALT_LIFT[tag] for x in c) for c in rgb)
     mean = [(a + b) / 2 for a, b in zip(*lifted)]
-    away = lambda c: tuple(max(0.0, m + ROAD_ASPHALT_AWAY * (x - m)) for x, m in zip(c, mean))
-    return R.asphalt_skin(f"ami_{tag}", away(lifted[0]), away(lifted[1]), spec=spec, ramp=ROAD_ASPHALT_RAMP,
-                          wear_t=ROAD_WEAR_T[tag])
+    return tuple(tuple(max(0.0, m + ROAD_ASPHALT_AWAY * (x - m)) for x, m in zip(c, mean)) for c in lifted)
+
+
+def _road_asphalt_skin(tag, rgb, spec):
+    lo, hi = _road_asphalt_rgb(tag, rgb)
+    return R.asphalt_skin(f"ami_{tag}", lo, hi, spec=spec, ramp=ROAD_ASPHALT_RAMP, wear_t=ROAD_WEAR_T[tag])
 
 
 #   コンクリート（壁・基盤・高架の躯体・橋脚。坑口の躯体も壁と同じ材質）: 元の色を中心に ±12% のまだら（Scale 25）にして、打ち放しの肌を出す。
@@ -1284,11 +1288,22 @@ for _name, (_side, _walls) in catalog.LANE_WALLS.items():
                                   wall_sheet=_name, wall_only=True, wall_label=ROAD_WALL_LABEL)
     SHEETS[_name] = _road_target(_name)
 # 多車線と交差点の路面表示の way（#187。ADR 0012）: 一般道路に重ねて敷く白線と路面の way（sheetlib の marking_sheet）。
-# 路面は一般道路のアスファルトと同じ材質（MARKING_PAVING。幹線道路の路面にそろえた一般道路と同じ。走行跡は描かない。#665・判断 427）
+# 路面は一般道路のアスファルトと同じ色の材質（MARKING_PAVING。幹線道路の路面にそろえた一般道路と同じ。走行跡は描かない。#665・判断 427）。
+# 模様は世界座標で決める（#1168。2026-12-23 ユーザー「A: 粗め」）: 板ごとの座標だと、小さく割った板ほど粒が細かくなり、隣のマスとざらつきが違った。
+# MARKING_GRAIN は 1 単位あたりの Scale（noisy_material の world）。色の舗装（#313）も同じ値（同日「一緒にそろえる」）
+MARKING_GRAIN = 8.0
+
+
+def _marking_asphalt(tag, rgb):
+    lo, hi = _road_asphalt_rgb(tag, rgb)
+    return lambda: R.noisy_material(f"ami_marking_asphalt_{tag}", lo, hi, scale=MARKING_GRAIN, rough=0.9, spec=0.0,
+                                    ramp=ROAD_ASPHALT_RAMP, world=True)
+
+
 MARKING_LABEL = "M"  # 描画のアイコンの文字（ゲームのアイコンは icons.py が書き直す）
-MARKING_PAVING = ROAD_SETTINGS[catalog.ROAD_GENERAL.key]["skin"]["asphalt"]
+MARKING_PAVING = _marking_asphalt("trunk", TRUNK_ASPHALT)
 # 高速道路の分岐・合流（#188）は、高速道路のアスファルト（MARKING_EXPWY_PAVING）
-MARKING_EXPWY_PAVING = ROAD_SETTINGS[catalog.ROAD_EXPRESSWAY.key]["skin"]["asphalt"]
+MARKING_EXPWY_PAVING = _marking_asphalt("expwy", R.EXPWY_ASPHALT)
 # 路面表示の汚し（#197。ユーザーが「お勧め順で」と決めた、2026-11-23）:
 #   白線の擦れ: 一色の白（0.80）でなく、0.72〜0.88 の 2 色の粗いまだら（Scale 12）。平均は元の 0.80（ノイズの値は 0.5 のあたりに集まるので、
 #     2 色の平均がほぼそのまま出る）。一色の白線の材質（MARKING_LINE）と同じ自己発光 0.35 を付ける（付けないと灰色に沈み、線が薄く見えた）。
@@ -1324,12 +1339,12 @@ def _marking_slush(t):
 
 
 MARKING_SLUSH = tuple((_d, _marking_slush(_t)) for _d, _t in MARKING_SLUSH_T)
-# 路面の色と黄色の中央線（#313）: 色の舗装は、色の 2 色のまだら（Scale 60。アスファルトと同じ粒の段 ROAD_ASPHALT_RAMP）を路面に渡す（MARKING_COLORS）。
+# 路面の色と黄色の中央線（#313）: 色の舗装は、色の 2 色のまだら（MARKING_GRAIN の世界座標。アスファルトと同じ粒の段 ROAD_ASPHALT_RAMP）を路面に渡す（MARKING_COLORS）。
 #   赤の縞は、路面は敷かず、縞を赤の舗装と同じ材質で描く（accent）。黄色の中央線は、白線の擦れ（MARKING_WORN）と同じ作りの黄の線（MARKING_YELLOW）。
 #   色は、アスファルトに近い暗さで色みだけを付けたカラー舗装の色（#313）に、MARKING_COLOR_LIFT を掛けたもの（#331。精細化のラウンド 1 の 1lift。
 #   iss の色の舗装と並べると沈んで見えたので明るくした）。
 #   色の舗装（赤・青・緑）の帯には、走行跡（#331。ラウンド 1 の 1wp）を重ねる: 帯の色を、下の道路の走行跡の灰色（走行跡の色 × 幹線道路の持ち上げ。
-#   #665 の前は街路の持ち上げ）へ MARKING_COLOR_FADE だけ寄せた粗いまだら（Scale 25、段 0.40〜0.60。褪せた所がほつれて見える）。
+#   #665 の前は街路の持ち上げ）へ MARKING_COLOR_FADE だけ寄せた粗いまだら（舗装の 25/60 の細かさの世界座標、段 0.40〜0.60。褪せた所がほつれて見える）。
 #   形と位置は sheetlib の marking.py の MARKING_COLOR_WEAR。記録は docs/records/2026-11-26_ami-wave5-refine-round1.md
 MARKING_COLOR_LIFT = 1.6
 MARKING_COLOR_FADE = 0.5
@@ -1342,7 +1357,8 @@ MARKING_YELLOW = ((0.74, 0.40, 0.02), (0.88, 0.50, 0.04), 12.0)
 
 def _marking_color(color):
     lo, hi = MARKING_COLORS[color]
-    return lambda: R.noisy_material(f"ami_marking_paving_{color}", lo, hi, scale=60.0, rough=0.9, ramp=ROAD_ASPHALT_RAMP)
+    return lambda: R.noisy_material(f"ami_marking_paving_{color}", lo, hi, scale=MARKING_GRAIN, rough=0.9, ramp=ROAD_ASPHALT_RAMP,
+                                    world=True)
 
 
 def _marking_faded(color):
@@ -1350,8 +1366,9 @@ def _marking_faded(color):
     gray = tuple(tuple(x * lift for x in c) for c in (RP._WEAR_LO, RP._WEAR_HI))
     mix = lambda a, b: tuple(x + (y - x) * MARKING_COLOR_FADE for x, y in zip(a, b))
     lo, hi = MARKING_COLORS[color]
-    return lambda: R.noisy_material(f"ami_marking_paving_{color}_faded", mix(lo, gray[0]), mix(hi, gray[1]), scale=25.0, rough=0.9,
-                                    ramp=(0.40, 0.60))
+    # 褪せた帯は粗いまだら（舗装の 25/60 の細かさ。#331 の比を保つ）
+    return lambda: R.noisy_material(f"ami_marking_paving_{color}_faded", mix(lo, gray[0]), mix(hi, gray[1]),
+                                    scale=MARKING_GRAIN * 25 / 60, rough=0.9, ramp=(0.40, 0.60), world=True)
 
 
 MARKING_LINE_YELLOW = lambda: R.noisy_material("ami_marking_line_yellow", MARKING_YELLOW[0], MARKING_YELLOW[1], scale=MARKING_YELLOW[2],
