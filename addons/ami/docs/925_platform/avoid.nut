@@ -70,7 +70,7 @@ foreach (v in [0, 3, 4, 7]) {
       if (e != null) infos += "[info] rotate end v" + v + ": " + e + "\n";
     }
     local c = tr(3, 4);
-    infos += "[spot] v" + v + "o" + o + ":" + c[0] + ":" + c[1] + " slope=" + square_x(c[0], c[1]).get_ground_tile().get_slope() + "\n";
+    infos += "[spot] v" + v + "o" + o + ":" + c[0] + ":" + c[1] + " slope=" + square_x(tr(2, 3)[0], tr(2, 3)[1]).get_ground_tile().get_slope() + "\n";
   }
 }
 gui.close_all_windows();
