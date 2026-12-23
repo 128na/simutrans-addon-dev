@@ -132,6 +132,8 @@ def picture_keys(d, kind, for_cursor):
         return [["image[-][0]"]]
     if kind == "depot":  # 道が南へ出る向き（layout 0）の奥と手前の絵
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
+    if kind == "rotary_stop":  # 駅前ロータリーの停留所（#1181）: 南北の直線（layout 0）の停車枠
+        return [["backimage[0][0][0][0][0][0]"]]
     if kind == "marking":  # 路面表示（#187）: MARK_PICTURE のセル
         return [[MARK_PICTURE[d["name"]], "front" + MARK_PICTURE[d["name"]]]]  # 手前の絵（高架版のランプ側の壁。#706）も重ねる
     if kind == "floor":  # 絵の無い高架の床（#664）: 絵は置かず、字と札だけ
@@ -479,6 +481,8 @@ def icon_picture(d, info, dats):
     if info["kind"] in ("sidewalk", "depot", "yard", "platform", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights",
                          "airport_stand"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
+    if info["kind"] == "rotary_stop":  # 停車枠は線だけなので、タイルを 1/4 にせず 1/2 で切り出す（#1181）
+        return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
     if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS:
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)

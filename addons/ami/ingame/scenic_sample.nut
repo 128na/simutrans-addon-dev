@@ -8,6 +8,7 @@
 //       腕なしの辺は、道路も表示も外へ引かない（辺が直線になり、輪の円のまま閉じる）。直線の絵は 1 物目（ami_mark_roundabout）が西・北の辺、2 物目（ami_mark_roundabout_b）が東・南の辺
 //   MB: 盛土の建物。中心 (40,8) の周りに 3x3 の輪（直線 4 向きと角 4 向き）。中心は空き
 //   EW: 盛土の way（back・front）と並べて比べる (48,5)〜(48,12)
+//   RT: 駅前ロータリーの停留所（#1181）。輪は (44,34)〜(51,39)。全部のマスに停車枠の停留所を建てる（右の辺はタクシー、ほかはバス）
 //   坂の脇の部品（#1139）。どれも道路が南へ下り、坂の始まり（上のマス）が次の座標。脇のマスは平らで、坂の下の高さ:
 //     SF 外が低い (60,8)、SE 台地の縁 (72,8)、SC 外が高い (84,8)、LF 1 段・外が低い (60,24)、LC 1 段・外が高い (72,24)、SI 1 マスで 2 段下る切通し（内の角） (84,24)
 local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
@@ -118,6 +119,13 @@ foreach (o in ORIGINS) {
   ramp("SI", 84, 24, 2, 2, [-3, 3], true);
   house("SI", "ami_embankment_building_inner", 85, 24, 3); house("SI", "ami_embankment_building_inner", 83, 24, 0);
   for (local y = 25; y < 28; y++) { house("SI", B, 85, y, 3); house("SI", B, 83, y, 1); }
+  // 駅前ロータリー（#1181）。角をまたいで経路を探す引き方をしないように、辺ごとの直線で敷く
+  way("RT", G, 44, 34, 51, 34); way("RT", G, 51, 34, 51, 39); way("RT", G, 51, 39, 44, 39); way("RT", G, 44, 39, 44, 34);
+  local RBUS = "ami_stop_rotary_bus", RTAXI = "ami_stop_rotary_taxi";
+  local rt = function(n, x, y) { local e = command_x.build_station(pl, c(x, y), building_desc_x(n)); if (e != null) report += "RT " + x + "," + y + "=" + e + "\n"; };
+  for (local x = 44; x <= 51; x++) { rt(RBUS, x, 34); rt(RBUS, x, 39); }
+  for (local y = 35; y <= 38; y++) { rt(RBUS, 44, y); rt(RTAXI, 51, y); }
+  foreach (p in [[44, 34], [51, 34], [47, 34], [51, 36]]) info("RT", p[0], p[1]);
   // 比べ: 盛土の way
   way("EW", "ami_embankment_back", 48, 5, 48, 12);
   way("EW", "ami_embankment_front", 50, 5, 50, 12);

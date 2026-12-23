@@ -923,3 +923,7 @@ ami_hangar_3x3
 3×3 の格納庫（建物。駅の隣に置く）（AMI）
 ami_hangar_3x3_bay
 3×3 の格納庫（車庫。建物の口のマスに置く）（AMI）
+ami_stop_rotary_bus
+停留所・ロータリーのバス停車枠（AMI）
+ami_stop_rotary_taxi
+停留所・ロータリーのタクシー停車枠（AMI）

@@ -917,7 +917,7 @@ def narrow_rail_crossing_dat_text(name, narrow, track):
 DEPOT_OFFSET = f"{sheet_rows.BUILDING_OFFSET[0]},{sheet_rows.BUILDING_OFFSET[1]}"  # sheetlib の depot.BUILDING_OFFSET（同じ定義）
 
 
-def _building_dat(comment, name, intro_year, type_, waytype, v, dims, icon_cell, cursor_cell, cells, enables=(), options=()):
+def _building_dat(comment, name, intro_year, type_, waytype, v, dims, icon_cell, cursor_cell, cells, enables=(), options=(), offset=None):
     """建物の dat（車庫・操車場・ホーム・料金所・空港の建物。シートの名前は name）。v は cost・maintenance・level を持ちうる値の表。
     v に無いキーは書かない（cost・maintenance を書かないと makeobj が PRICE_MAGIC にし、本体が level と simuconf.tab から決める。大型の駐機場と格納庫。#1046）。
     enables は noinfo の前、options は noconstruction の後に置くキー。icon_cell・cursor_cell は (行, 列)。
@@ -926,8 +926,8 @@ def _building_dat(comment, name, intro_year, type_, waytype, v, dims, icon_cell,
     out = _head(comment, "building", name, intro_year, before=[f"type={type_}", f"waytype={waytype}"],
                 after=[*values, *enables, "noinfo=1", "noconstruction=1", *options,
                        f"dims={dims}", "needs_ground=1", f"icon=> {name}.{_cell(icon_cell)}",
-                       f"cursor={name}.{_cell(cursor_cell)},{DEPOT_OFFSET}"])
-    out += [f"{key}[{layout}][{y}][{x}][0][0][{season}]=" + ("-" if cell is None else f"{name}.{_cell(cell)},{DEPOT_OFFSET}")
+                       f"cursor={name}.{_cell(cursor_cell)},{offset or DEPOT_OFFSET}"])
+    out += [f"{key}[{layout}][{y}][{x}][0][0][{season}]=" + ("-" if cell is None else f"{name}.{_cell(cell)},{offset or DEPOT_OFFSET}")
             for key, layout, y, x, season, cell in cells]
     return NL.join(out) + NL
 
@@ -1044,6 +1044,21 @@ def airport_building_dat_text(name):
 # 車庫は level を書かない（cost_depot_air 1250000・maintenance_building 1800）。額は本体の読みとゲームで確かめた値（進捗管理から）
 LARGE_AIRPORT_VALUES = {"stand": dict(level=4), "hangar": dict(level=1), "bay": dict()}
 LARGE_AIRPORT_INTRO_YEAR = 1900
+
+
+# 駅前ロータリーの停留所（#1181）。上屋の無い、停車枠の絵だけの道路の停留所。48 配置（OTRP）で曲がりにも建つ: 0〜15 が直線（偶数が南北）、
+# 16〜47 が曲がりと斜め。曲がりと斜めは絵を持たない（下の道路の線がそのまま見える）。level と登場年は pak128 の medium のバス停にそろえ、
+# cost・maintenance は書かない（本体が level と simuconf.tab から決める）
+ROTARY_STOP_VALUES = dict(level=2)
+ROTARY_STOP_INTRO_YEAR = 1950
+ROTARY_STOP_LAYOUTS = 48
+
+
+def rotary_stop_dat_text(name):
+    cells = [("backimage", layout, 0, 0, 0, (0, 2 + layout % 2) if layout < 16 else None) for layout in range(ROTARY_STOP_LAYOUTS)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。駅前ロータリーの停留所（停車枠の絵だけ。曲がりは絵が無く、下の道路の線が見える）。シートは blender/render.py が描く（sheetlib の rotary_stop.py）",
+                         name, ROTARY_STOP_INTRO_YEAR, "stop", "road", ROTARY_STOP_VALUES, f"1,1,{ROTARY_STOP_LAYOUTS}",
+                         (0, 0), (0, 1), cells, enables=("enables_pax=1", "enables_post=1"), offset=OFFSET)  # 絵は way と同じ位置で描く
 
 
 def airport_stand_dat_text(name):
@@ -1283,6 +1298,8 @@ def write_all():
         put(name, platform_dat_text(name, "tram_track"))
     for name in catalog.AIRPORT_BUILDINGS:
         put(name, airport_building_dat_text(name))
+    for name in catalog.ROTARY_STOPS:
+        put(name, rotary_stop_dat_text(name))
     put(catalog.AIRPORT_STAND, airport_stand_dat_text(catalog.AIRPORT_STAND))
     put(catalog.AIRPORT_HANGAR, airport_hangar_dat_text(catalog.AIRPORT_HANGAR))
     put(catalog.AIRPORT_HANGAR_BAY, airport_hangar_bay_dat_text(catalog.AIRPORT_HANGAR_BAY))
