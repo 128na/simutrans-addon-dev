@@ -1,2 +1,2 @@
 # 物 icon|cursor 絵のシート 行 列 sha256（blender/icons.py が書き、check_icons.py が今のシートと比べる。#141）
-ami_rail_ballast_tunnel icon ami_rail_ballast 0 2 32847d40268facfa2b822026e729c7895f670437d65504a86110713d4ac9f784
+ami_rail_ballast_tunnel icon ami_rail_ballast 0 2 597bfbe2dd2d27a443b9fea217f4db054c78f0f8c01a1e94b7d7f3e93578cdf1
