@@ -745,7 +745,7 @@ def _face_rgb(face, snow, cy):
 
 
 def _lamps(face, kind, side, r):
-    """way の升の夜の灯り: [(特殊色の名前, u, v, 幅 px, 高さ px)]。滑走路の縁の線に白を 1 升に 2 つ、誘導路の黄色の線に暖色を 1 升に 2 つ"""
+    """way の升の夜の灯り: [(特殊色の名前, u, v, 幅 px, 高さ px)]。滑走路の縁の線に白を 1 升に 2 つ、誘導路の黄色の線に暖色を置く（直線・カーブは 2 つ、ほかは辺の数だけ）"""
     a_, out = arms(r), []
     if kind == "rw_shoulder" and a_:
         ns = side[0] == "ns"
