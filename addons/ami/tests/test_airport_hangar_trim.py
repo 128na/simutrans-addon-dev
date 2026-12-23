@@ -119,6 +119,12 @@ class HangarTest(unittest.TestCase):
                     if k < 2:
                         self.assertLessEqual(span[1], k + 1 + pad, f"向き {layout} {name}")
 
+    def test_shared_roof_reaches_into_the_next_tile(self):
+        # 升の境で終わる屋根は隣の升にも約 1px 延ばす（延ばさないと境に点線が出る）。口が南の向きで見る
+        pad = A.HANGAR_PAD / A.TILE * 0.5
+        roofs = [(x, us) for name, _sp, (x, _y), _layer, us, _vs, _zs in solids(0) if name == "airport_hangar_roof" and x < 2]
+        self.assertTrue(any(us[1] > x + 1 + pad for x, us in roofs))
+
     def test_nothing_blocks_the_mouth_below_17_metres(self):
         # 口の升にある物は、床の灯り（高さ 0.1m 未満）のほかは高さ 17m から上だけ。前は口の枠の梁と柱が翼の先とエンジンを隠していた
         for layout in range(4):
@@ -136,6 +142,9 @@ class HangarTest(unittest.TestCase):
             self.assertEqual(special["airport_hangar_service"], "player1")
             # 大扉は口が手前（南・東）の向きだけ見える
             self.assertEqual("airport_hangar_door" in special, layout in (0, 1), f"向き {layout}")
+            self.assertEqual(special.get("airport_hangar_door_light") == "player1", layout in (0, 1), f"向き {layout}")
+            if "airport_hangar_floor_light" in special:
+                self.assertEqual(special["airport_hangar_floor_light"], "window_lit2")
             for name, _sp, _tile, _layer, _us, _vs, zs in parts:
                 if name == "airport_hangar_skylight":
                     self.assertGreater(zs[0], A.HANGAR_EAVES_M)

@@ -4,6 +4,7 @@ level_steps は pak256.LongScale の tools/greys.py（https://github.com/128-bit
 違いは、本体の特殊色（夜に光る灯りなど）の画素を変えないことだけ。
 
 描画に組み込むときは、アドオンの render.py で、掛けるシートを後処理の一覧に足す（AMI は addons/ami/blender/render.py の LEVEL_GREYS）。
+格納庫は `sheetlib/airport_large.py` の中で手前の絵だけに掛けているので、`LEVEL_GREYS` には足さない（#1222）。
 下見は、掛けた写しを作って zoom_preview.py の --before と比べる:
     python -X utf8 tools/blender/level_greys.py <シート.png> -o <写し.png>
 掛けて良くなる絵の見分けは docs/reference/pak-image-color.md。
