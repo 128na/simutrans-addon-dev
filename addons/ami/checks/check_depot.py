@@ -22,11 +22,12 @@
      建物の高さは全部の配置の最大で 1 つ（building_desc.cc の calc_height_clearance）なので、坂の配置で 3 段になると、平地の配置の上にも
      高架を引けなくなる
 """
+import functools
 import os
 import sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
-from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
+from check_lib import CELL, SCALE, SRC, cell_of, fmt, offset_of, opaque_mask, read_dats, read_rows, size_error  # noqa: E402
 
 # 箱 1 段の六角形（pak128 のセルの座標を SCALE 倍した座標。時計回り）。256 は 2 倍（#261）
 HEX = [(x * SCALE, y * SCALE) for x, y in [(64, 32), (128, 64), (128, 96), (64, 128), (0, 96), (0, 64)]]
@@ -65,6 +66,14 @@ def inside(x, y, levels=0):
     return True
 
 
+@functools.lru_cache(maxsize=None)
+def span(v, levels):
+    """縦が v の画素の行で、中心が六角形の中にある横の範囲 [始め, 終わり)（inside と同じ座標。六角形は凸なので 1 続き。無ければ (0, 0)）。
+    画素を 1 つずつ inside で見ないで済ませる（#1158）"""
+    us = [u for u in range(128 * SCALE) if inside(u + 0.5, v + 0.5, levels)]
+    return (us[0], us[-1] + 1) if us else (0, 0)
+
+
 def main(src):
     errors = []
     sheets = {}
@@ -96,17 +105,15 @@ def main(src):
             dx, dy = offset_of(value) or (0, 0)  # offset が無ければ (0, 0)
             levels = slope_levels(o, key)
             out, top = 0, None
-            for y in range(r * CELL, (r + 1) * CELL):
-                line = rows[y]
-                for x in range(c * CELL, (c + 1) * CELL):
-                    i = x * 3
-                    if tuple(line[i:i + 3]) == TRANSPARENT:
-                        continue
-                    px, py = x - c * CELL + dx + 0.5, y - r * CELL + dy + 0.5
-                    if top is None:
-                        top = y - r * CELL + dy
-                    if not inside(px, py, levels):
-                        out += 1
+            for y in range(CELL):
+                mask = opaque_mask(rows[r * CELL + y][c * CELL * 3:(c + 1) * CELL * 3])
+                n = mask.count(1)
+                if not n:
+                    continue
+                if top is None:
+                    top = y + dy
+                lo, hi = span(y + dy, levels)
+                out += n - mask[max(lo - dx, 0):max(hi - dx, 0)].count(1)
             checked += 1
             if out:
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} に、箱の六角形の外の画素が {out} ある")

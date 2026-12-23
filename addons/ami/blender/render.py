@@ -680,11 +680,8 @@ def _edge_beds(stop, slab_stop, near=True):
     if near:
         stone, conc = _near_beds(beyond=stop), _near_beds(conc=True, beyond=stop)
     return {
-        catalog.RAIL_BALLAST.key: dict(stone),
-        # 木まくらぎは在来線の砕石の道床のまま（#476）なので、同じ所で止める（#927）
-        catalog.RAIL_WOOD.key: dict(stone),
-        catalog.RAIL_CONCRETE.key: dict(conc),
-        catalog.RAIL_LADDER.key: dict(conc),
+        # 砕石かコンクリかは、のり面の表（_NEAR_SLOPES）と同じ。木まくらぎは在来線の砕石の道床のまま（#476）なので、砕石（#927）
+        **{t.key: dict(stone if slope is _NEAR_STONE else conc) for t, slope in _NEAR_SLOPES.items()},
         catalog.RAIL_SLAB.key: {"slab_bed": dataclasses.replace(next(p for p in R.SLAB_TRACK_PARTS if p.name == "slab_bed"),
                                                             shape=R.slab_bed_shape(slab_stop))},
     }
@@ -1601,11 +1598,11 @@ for _r in catalog.ROADS:
 for _r in catalog.ROADS:
     SHEETS[catalog.narrow_crossing_sheet(_r)] = (lambda r: lambda: R.crossing_sheet(
         catalog.narrow_crossing_sheet(r), r.way + ".png", _DATUMS, rail=(NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1), **_CROSSING_LOOK))(_r)
-# 線路との交差は、上に描かれる狭軌の道床に隠れる線路のレールだけを描き直す（共通の 1 枚）。描き直す長さは、道床の肩の半幅 1.45 × NARROW_BED_K と
+# 線路との交差は、上に描かれる狭軌の道床に隠れる線路のレールだけを描き直す（共通の 1 枚）。描き直す長さは、道床の肩の半幅 BALLAST_SHOULDER × NARROW_BED_K と
 # 手前を広げる量（NEAR_WIDEN。#1141）より 0.2 長く
 SHEETS[catalog.NARROW_CROSSING_RAIL_SHEET] = lambda: R.rail_crossing_sheet(
     catalog.NARROW_CROSSING_RAIL_SHEET, _DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
-    reach=1.45 * NARROW_BED_K + NEAR_WIDEN + 0.2, side_rgb=RAIL_SIDE_RGB)
+    reach=BALLAST_SHOULDER * NARROW_BED_K + NEAR_WIDEN + 0.2, side_rgb=RAIL_SIDE_RGB)
 
 # 水路の踏切（#117・#1056）: 跳ね橋。道路の種類ごとに 1 枚と、線路の 4 種で共通の 1 枚（sheetlib の canal_crossing.py）。奥の絵の下地に運河の直線のセル
 # （道路は道路の直線のセルも）を写すので、運河・道路のシートの後に描く。線路のレールは線路の way と同じ基準面・横の範囲・高さ（線路×道路の踏切と同じ）
