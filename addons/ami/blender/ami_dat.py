@@ -239,6 +239,14 @@ ROAD_PLANTER_TWIN_FROM = {k: (v if v.endswith("_back") else catalog.ROAD_PLANTER
 # 生け垣だけの上に生け垣と木を重ねると置き換わる
 ROAD_MEDIAN_VALUES = {catalog.ROAD_MEDIAN_PLANTS["hedge"]: dict(PLANTER_VALUES, topspeed=1022),
                       catalog.ROAD_MEDIAN_PLANTS["tree"]: dict(PLANTER_VALUES, topspeed=1023)}
+# 中央分離帯の街灯（#1143）: 費用・維持費は元の物に灯柱の分を足す。速さは元の物（と、その twin）より大きくし、街灯を 1 マスおきに置いた後で
+# 元の物を端から端まで敷き直しても、街灯が残る。街灯の無い植栽（1020）は、街灯つきの分離帯（1015）の上に重ねると置き換わる
+LIGHT_COST, LIGHT_MAINTENANCE = 1000, 20
+def _light_values(base, topspeed):
+    return dict(base, cost=base["cost"] + LIGHT_COST, maintenance=base["maintenance"] + LIGHT_MAINTENANCE, topspeed=topspeed)
+ROAD_LIGHT_VALUES = {f"ami_wall_road_{_v}_{_k}_light": _light_values(_b, _s + (_v == "twin"))
+                     for _k, _b, _s in (("divider", DIVIDER_VALUES, 1015), ("planter", PLANTER_VALUES, 1030)) for _v in ("front", "center", "back", "twin")}
+ROAD_MEDIAN_VALUES[f"{catalog.ROAD_MEDIAN_PLANTS['hedge']}_light"] = _light_values(PLANTER_VALUES, 1024)
 
 # ---------------------------------------------------------------- 架線つきの壁の way-object（線路用、電化。#17）
 # 架線の way-object の topspeed は、電化した編成の速さを縛る（本体の max_wayobj_speed）ので、
@@ -433,17 +441,22 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
     分岐の絵を選ぶ処理に入るが、絵は変わらない）、donor（提供用の物。名前 + DONOR_SUFFIX）は EX_CELLS。
     tram は路面軌道の架線（#376。waytype=tram_track。catenary と一緒に渡す。値は TRAM_CATENARY_VALUES、カーブは自分のセル（曲線））"""
     median = name in ROAD_MEDIAN_VALUES
-    v = ROAD_MEDIAN_VALUES[name] if median else TRAM_CATENARY_VALUES if tram else CATENARY_VALUES if catenary else DIVIDER_VALUES if divider else PLANTER_VALUES if planter else WALL_VALUES
+    light = name in ROAD_LIGHT_VALUES  # 中央分離帯の街灯（#1143）
+    v = ROAD_MEDIAN_VALUES[name] if median else ROAD_LIGHT_VALUES[name] if light else TRAM_CATENARY_VALUES if tram else CATENARY_VALUES if catenary else DIVIDER_VALUES if divider else PLANTER_VALUES if planter else WALL_VALUES
     # 壁だけの twin は back の版のシートを借りるので、アイコン・カーソルは back の版のセル（0.0・0.1）でなく、使っていないセルに置く（#25）
     icon_cell, cursor_cell = TWIN_ICON_CELLS if twin and not catenary else ("0.0", "0.1")
     twin_from = (TWIN_FROM_CATENARY if catenary else ROAD_DIVIDER_TWIN_FROM if divider else ROAD_PLANTER_TWIN_FROM if planter else ROAD_TWIN_FROM if road
                  else TWIN_FROM)
     if old:  # 旧描画位置（#26）の壁: twin が借りるシートも旧の物
         twin_from = {k: s.replace("ami_wall_rail_", "ami_wall_rail_old_") for k, s in twin_from.items()}
+    if light and twin:
+        twin_from = {k: (s if s.endswith("_back") else catalog.ROAD_LIGHT_TWINS[name]) for k, s in ROAD_TWIN_FROM.items()}
     kind = "道路の中央分離帯つきの壁" if divider else "道路の中央分離帯の植栽つきの壁" if planter else "道路の壁" if road else "線路の壁の way-object（架線つき（電化））" if catenary else "線路の壁の way-object（壁だけ、架線なし）"
     wt = "road" if road else "tram_track" if tram else "track"
     if median:
         kind = "6 車線の中央分離帯の植栽の way-object"
+    if name.endswith("_light"):
+        kind += "（街灯つき）"
     if tram:
         kind = "路面軌道の架線の way-object（電化）"
     if tunnel:
@@ -453,7 +466,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
         f"# AMI: {name}（CC BY 4.0）。{kind}。シートは blender/render.py が描く"
         + ("。分岐の追加画像の提供用（build.py が ex_graft.py で写す。ゲームには入れない）" if donor else ""),
         f"{name}{DONOR_SUFFIX if donor else ''}", v, wt, "electrified_track" if catenary else wt, sheet,
-        topspeed=twin_speed if twin else None, icon=icon_cell, cursor=cursor_cell)
+        topspeed=twin_speed if twin and not light else None, icon=icon_cell, cursor=cursor_cell)
     ex = name in EX_WAYOBJS or donor
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
     for key, idx, row, col in _wayobj_images():
@@ -1172,6 +1185,10 @@ def write_all():
     put(catalog.ROAD_PLANTER_TWIN, wall_dat_text(catalog.ROAD_PLANTER_TWIN, catalog.ROAD_PLANTERS["front"], twin=True, road=True, planter=True))
     for name in catalog.ROAD_MEDIAN_PLANTS.values():  # 6 車線の分離帯の真ん中の植栽（#1091）。カーブのセルは自分の絵（円弧）
         put(name, wall_dat_text(name, name, road=True))
+    for name, (base, _v) in catalog.ROAD_MEDIAN_LIGHTS.items():  # 中央分離帯の街灯（#1143）
+        put(name, wall_dat_text(name, name, road=True, divider=base.endswith("_divider"), planter=base.endswith("_planter")))
+    for name, front in catalog.ROAD_LIGHT_TWINS.items():
+        put(name, wall_dat_text(name, front, twin=True, road=True, divider="_divider" in name, planter="_planter" in name))
     for name, sheet in PIERS.items():
         put(name, pier_dat_text(name, sheet))
     for name in catalog.SIDEWALKS:

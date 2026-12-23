@@ -169,6 +169,15 @@ def road_cells(road):
     if road.key == "road_expressway":  # 見た目だけ 1 車線の道路の壁（#1089）。棚の並びを変えないため末尾に置く
         for name, (side, _) in names.LANE_WALLS.items():
             cells.append((name, line_nut(f"{road.way}_lane_{side}", name)))
+    # 中央分離帯の街灯（#1143）。棚なので、どのマスも街灯つきで敷く。棚の並びを変えないため末尾に置く
+    if road.key == "road_general":
+        name = f"{names.ROAD_MEDIAN_PLANTS['hedge']}_light"
+        cells.append((name, line_nut(road.base("single"), name)))
+    if road.variants == names.VARIANTS:
+        for kind in ("divider", "planter"):
+            for v, base in (("center", "center"), ("front", "front"), ("twin", "single"), ("back", "back")):
+                name = f"{names.PREFIX}wall_road_{v}_{kind}_light"
+                cells.append((f"{road.base(base)}+{v}_{kind}_light", line_nut(road.base(base), name)))
     return cells
 
 

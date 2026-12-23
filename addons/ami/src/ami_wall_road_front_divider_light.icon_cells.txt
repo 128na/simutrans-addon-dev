@@ -1,0 +1,5 @@
+# 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
+ami_wall_road_front_divider_light cursor 0 1 e90378a6ed56f86d25eb9ee0301c46d48caf9c6fd31f7d7faff70519aec5fef0
+ami_wall_road_front_divider_light icon 0 0 be4be5167ab1c6609d077291ab07f0fe67d3a9d904a382eb7fab0b62eb569adb
+ami_wall_road_twin_divider_light cursor 1 4 7632cd253876bca39bb09dfe5fbd21eb0da804255ce72ecc2ce33472fb50caad
+ami_wall_road_twin_divider_light icon 0 4 f16eb912eb47ad82c0abaf9c53ce8bb7151d579dd429dfe4314cf8817bf1ca39
