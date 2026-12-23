@@ -545,10 +545,20 @@ class DatTest(unittest.TestCase):
         self.assertLess(speed("ami_wall_road_median_hedge"), speed("ami_wall_road_median_planter"))
         # 街灯つき（#1143）: 街灯の無い元の物とその twin より速い（1 マスおきに置いた後で元の物を敷き直しても残る）。植栽は街灯つきの分離帯より速い
         order = ("ami_wall_road_twin_divider", "ami_wall_road_front_divider_light", "ami_wall_road_twin_divider_light", "ami_wall_road_front_planter",
-                 "ami_wall_road_twin_planter", "ami_wall_road_median_hedge", "ami_wall_road_median_hedge_light", "ami_wall_road_front_planter_light")
+                 "ami_wall_road_twin_planter", "ami_wall_road_median_hedge", "ami_wall_road_median_planter",
+                 "ami_wall_road_median_hedge_light", "ami_wall_road_front_planter_light")
         for slow, fast in zip(order, order[1:]):
             with self.subTest(slow=slow, fast=fast):
                 self.assertLess(speed(slow), speed(fast))
+        # 街灯の twin は、斜めの ne・se に front の街灯つき、sw・nw に街灯の無い奥の壁の絵を引く（外れると斜めの灯が消える。#1143）
+        for kind in ("divider", "planter"):
+            d = self.dats[f"ami_wall_road_twin_{kind}_light"]
+            for side, src in (("ne", f"ami_wall_road_front_{kind}_light"), ("se", f"ami_wall_road_front_{kind}_light"),
+                              ("sw", "ami_wall_road_back"), ("nw", "ami_wall_road_back")):
+                refs = [v for k, v in d.items() if k.startswith(("backdiagonal", "frontdiagonal")) and k.endswith(f"[{side}]") and v != "-"]
+                with self.subTest(kind=kind, side=side):
+                    self.assertTrue(refs)
+                    self.assertTrue(all(v.split(".")[0].lstrip("> ") == src for v in refs), refs)
         for kind in ("divider", "planter"):
             for v in ("center", "back"):
                 with self.subTest(kind=kind, v=v):

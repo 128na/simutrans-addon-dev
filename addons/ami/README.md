@@ -513,7 +513,7 @@ PORT=47300 bash ingame/game.sh STOP
 |---|---|---|
 | 線路 新（ballast・concrete・ladder・slab・wood） | 8, 22, 36, 50, 64 | way、基盤 4 版（single・back・center・front）＋同じ版の壁、同じ 4 版＋架線つきの壁、高架 4 版（壁・橋脚つき）、橋、トンネル、複線の壁（single の上に twin・twin 架線） |
 | 線路 旧描画位置（`_old`。wood を除く 4 種） | 78, 92, 106, 120 | 同上 |
-| 道路（local・general・trunk・expressway） | 134, 148, 162, 176 | way、基盤の版＋壁（幹線道路・高速道路は 4 版、生活道路・一般道路は single だけ）、基盤＋複線の壁、中央分離帯つきの壁 4 種（4 版の道路だけ）、高架の版、橋、トンネル、高速道路だけ絵の無い壁 `ami_wall_road_clear` と見た目だけ 1 車線（`_lane_*`）、植栽つきの壁 4 種（4 版の道路だけ）。並びは `ingame/catalog.py` の `road_cells` |
+| 道路（local・general・trunk・expressway） | 134, 148, 162, 176 | way、基盤の版＋壁（幹線道路・高速道路は 4 版、生活道路・一般道路は single だけ）、基盤＋複線の壁、中央分離帯つきの壁 4 種（4 版の道路だけ）、高架の版、橋、トンネル、高速道路だけ絵の無い壁 `ami_wall_road_clear` と見た目だけ 1 車線（`_lane_*`）、植栽つきの壁 4 種（4 版の道路だけ）、街灯つきの壁（分離帯・植栽の 8 種は 4 版の道路、6 車線の生け垣と街灯は一般道路）。並びは `ingame/catalog.py` の `road_cells` |
 | 路面軌道・橋脚・歩道（misc。1 段 35 区画まで。続きは y=640 の 2 段目） | 190・640 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は歩道の柵の後ろ）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front）、トンネル専用の way を尾根に掘って敷くトンネル 3 つ（`ami_rail_ffu_tunnel`、`ami_road_general_under_tunnel`、`ami_road_expressway_under_tunnel`）、高架属性の橋脚 3 種、トンネルの内壁、歩道の生け垣と街路樹（y=640 の 2 段目はトンネルの内壁の途中から）。並びは `ingame/catalog.py` の `misc_cells` |
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（220）、道路標識（314）、横断歩道の標識（416） |
 | 路面表示・信号機・操車場 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、道路の信号機（212。`traffic_light_sample.nut`）、操車場（314） |
