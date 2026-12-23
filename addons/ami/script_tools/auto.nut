@@ -393,6 +393,11 @@ function ami_bp_scan(px, py) {
   }
 }
 ami_bpdone <- false;
+// 形の基準 (x0,y0) が、左折バイパス付きの十字の近く（北西から 6 タイル以内。中心が 3 幅の向きは、東・南へ 1 タイル広げる）か
+function ami_nearbp(x0, y0) {
+  foreach (b in ami_bpfound) if (x0 >= b[0] - 6 && x0 <= b[0] + b[2] + 4 && y0 >= b[1] - 6 && y0 <= b[1] + b[3] + 4) return true;
+  return false;
+}
 // 交差点・T 字路
 function ami_cross(c, shift) {
   local key = c[4] + "," + c[2] + "," + c[3];
@@ -501,10 +506,10 @@ function ami_dm_shape(x0, y0, fv, lv, split, sg) {
 // (x,y) を通って fv に平行に続く道路の列をたどり、反対の車道（lv の側）へつながるタイルが列の端にだけあり（1 つ以上）、
 // その端から列が 2 タイル以上続き、端の外側（lv の反対）に道路が無いこと。幅 3 の道路（列の途中もつながる）・つながらない 3 本目の道路・横切る道路は外れる
 function ami_oppramp(x, y, fv, lv) {
-  local n = 0;
-  while (ami_has(x - fv[0], y - fv[1]) && n++ < ami_R) { x -= fv[0]; y -= fv[1]; }
+  // 列の端は、道路の表（クリックから ami_R タイル）の外で切れる
+  while (ami_has(x - fv[0], y - fv[1])) { x -= fv[0]; y -= fv[1]; }
   local found = false, len = 0;
-  while (ami_has(x + fv[0] * len, y + fv[1] * len) && len <= ami_R) len++;
+  while (ami_has(x + fv[0] * len, y + fv[1] * len)) len++;
   if (len < 2) return false;
   for (local i = 0; i < len; i++) {
     local tx = x + fv[0] * i, ty = y + fv[1] * i;
@@ -542,6 +547,9 @@ function ami_dm_why(px, py, r, onramp) {
       if (!ami_has(qx + fv[0] * sg, qy + fv[1] * sg)) continue;
       if (onramp && !(px == qx && py == qy) && !(px == jx && py == jy) && !(px == qx + fv[0] * sg && py == qy + fv[1] * sg)) continue;
       local x0 = jx - fv[0] * split, y0 = jy - fv[1] * split;
+      // 左折バイパス付きの十字の角の階段は、ami_search と同じく取り違えない
+      if (!ami_bpdone) { ami_bp_scan(px, py); ami_bpdone = true; }
+      if (ami_nearbp(x0, y0)) continue;
       local P = function(f, l) { return [x0 + fv[0] * f + lv[0] * l, y0 + fv[1] * f + lv[1] * l]; };
       local why = null, nopp = 0, miss = null;
       for (local f = -1; f <= L + 1; f++) {
@@ -622,9 +630,7 @@ function ami_search(px, py, md, wantDm) {
             // 左折バイパス付きの十字（ami_bpfound）の角の階段は、分岐・合流の枝に似た形になるので、その十字の近く（北西から 6 タイル以内。中心が 3 幅の向きは、東・南へ 1 タイル広げる）の形は取り違えない。
             // 十字は、探した範囲の外も含めて、ここで控える（ami_bp_scan。形が見つかったときだけ）
             if (!ami_bpdone) { ami_bp_scan(px, py); ami_bpdone = true; }
-            local nb = false;
-            foreach (b in ami_bpfound) if (x0 >= b[0] - 6 && x0 <= b[0] + b[2] + 4 && y0 >= b[1] - 6 && y0 <= b[1] + b[3] + 4) { nb = true; break; }
-            if (nb) continue;
+            if (ami_nearbp(x0, y0)) continue;
             md = d;
             dml.append([d, merge ? "merge" : "diverge", h[1], x0, y0, dsum]);
           }
@@ -738,8 +744,8 @@ function ami_scene(pos, keys) {
   // 輪・交差点・高速道路の分岐と合流は、クリックに近い位置から順に探す（ami_search。いちばん近い形が決まったら、それより遠い位置は調べない。#1084）
   local sr = ami_search(px, py, holes == 1 ? ami_cheb(px, py, hole[0] - 1, hole[1] - 1, 3, 3) : 99999, true);
   local c = sr[0], dm = sr[1];
-  // 置けない形の枝の上をクリックしたときは、ほかの分岐・合流に置かず、理由を返す（#1165）
-  if (holes != 1 && (c == null || ami_fd > 1) && !(typeof dm == "array" && dm[0] == 0)) {
+  // 置けない形の枝の付け根をクリックしたときは、離れたほかの分岐・合流に置かず、理由を返す（#1165）。交差点や輪に置くときは、そのまま
+  if (holes != 1 && typeof dm == "array" && dm[0] > 0 && (c == null || ami_fd > dm[0])) {
     local why = ami_dm_why(px, py, 1, true);
     if (why != null) return why;
   }

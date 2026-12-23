@@ -6,7 +6,8 @@
 手本は ingame/expwy_main_sample.nut の DE（東の分岐。地上と高架）と DW（西の分岐）。何も無い地面に道路だけを敷き、置いた表示を手本と比べる。
   1. 地上の両側: DE の道路に、反対の車道の西向きの分岐の枝（DW と同じ形）を足す。本線の表示の位置をクリックすると DE、反対の車道の枝をクリックすると DW の表示が置ける。
   2. 高架の片側: DE の高架の道路から反対の車道を抜く。本線をクリックすると DE の表示が置ける。
-  3. 断る文: 本線の後ろの端を短くした DE は、枝をクリックすると「本線の道路が足りない」と座標を返し、何も置かない。
+  3. 断る文: 本線の後ろの端を短くした DE は、枝をクリックすると「本線の道路が足りない」と座標を返し、何も置かない（反対側の枝が置けるときも）。
+  4. 両側の同点は押した本線の側に置く。反対の車道の外側が枝でない道路（3 本目・脇道）なら置かない。
 終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
 import os
@@ -19,10 +20,10 @@ import verify as v  # noqa: E402
 import verify_auto_dm as dm  # noqa: E402
 
 ADDON = v.ADDON
-BOTH, ONE, SHORT = (400, 200), (400, 260), (400, 320)   # 本線の f=0 のタイル
+BOTH, ONE, SHORT, MIXED, OPP = (400, 200), (400, 260), (400, 320), (400, 360), (400, 400)   # 本線の f=0 のタイル
 
 
-def roads(base, e, main_from=-4, opposite=True, both=False):
+def roads(base, e, main_from=-4, opposite=True, both=False, south=0):
     """東の分岐（枝は北）の道路。both なら、反対の車道（南）に西向きの分岐の枝を足す。高架は橋脚つき"""
     bx, by = base
     way = "ami_road_expressway_elev_single" if e else "ami_road_expressway"
@@ -40,7 +41,7 @@ def roads(base, e, main_from=-4, opposite=True, both=False):
         code += seg(main_from, 1, 6, 1)
     code += ramp(2, 0, 2, -1) + ramp(2, -1, 6, -1)
     if both:
-        code += ramp(0, 1, 0, 2) + ramp(0, 2, -4, 2)
+        code += ramp(south, 1, south, 2) + ramp(south, 2, south - 4, 2)
     return code + "return 0;"
 
 
@@ -82,10 +83,31 @@ def main():
             got = marks_at(bx + 2, by + 1, 2 * e)
             want = ref[(e, "DW")]
             check(f"{tag} 両側 反対の枝（西の分岐）", head == "ok" and all(got.get(k) == m for k, m in want.items()), head)
+        # 2 本の本線のあいだの同点（表示の区間から本線方向に離れた所）は、押した側の本線にする
+        for row, n in ((0, "DE"), (1, "DW")):
+            base = (BOTH[0] + 40 * row, BOTH[1] + 30)
+            v.mcp(roads(base, 0, both=True))
+            head = click(base[0] + 4, base[1] + row, 0)
+            got = marks_at(base[0] + 2 * row, base[1] + row, 0)
+            check(f"地上 両側 同点（{n} の側の本線）", head == "ok" and all(got.get(k) == m for k, m in ref[(0, n)].items()), head)
+        # 片側（北）だけが条件を満たさないとき、その枝を押すと、置ける反対側に置かず、理由を返す
+        v.mcp(roads(MIXED, 0, main_from=0, both=True, south=3))
+        head = click(MIXED[0] + 2, MIXED[1] - 1, 0)
+        check("地上 片側が短い", "本線の道路が足りない" in head and not marks_at(MIXED[0], MIXED[1], 0), head)
+        # 反対の車道の外側に、枝でない道路（3 本目の道路・T 字の脇道）があるときは、分岐の表示を置かない
+        for i, (label, extra) in enumerate((("3 本目の道路", (-4, 2, 6, 2)), ("反対の車道の脇道", (1, 1, 1, 5)))):
+            base = (OPP[0] + 40 * i, OPP[1])
+            x0, y0, x1, y1 = extra
+            v.mcp(roads(base, 0)[: -len("return 0;")] +
+                  f'command_x.build_way(pl, coord3d({base[0] + x0}, {base[1] + y0}, 0), coord3d({base[0] + x1}, {base[1] + y1}, 0), way_desc_x("ami_road_expressway"), true);\nreturn 0;')
+            head = click(base[0], base[1], 0)
+            check(f"地上 {label}", not any("expwy" in m for m in marks_at(base[0], base[1], 0).values()), head)
         v.mcp(roads(ONE, 1, opposite=False))
         head = click(ONE[0], ONE[1], 2)
         check("高架 片側だけ", head == "ok" and marks_at(ONE[0], ONE[1], 2) == ref[(1, "DE")], head)
-        v.mcp(roads(SHORT, 0, main_from=0))
+        # 反対の車道の先を曲げる（道路全体が 3 本の帯だけだと、帯の形から置く経路になるため）
+        v.mcp(roads(SHORT, 0, main_from=0)[: -len("return 0;")] +
+              f'command_x.build_way(pl, coord3d({SHORT[0] + 6}, {SHORT[1] + 1}, 0), coord3d({SHORT[0] + 6}, {SHORT[1] + 5}, 0), way_desc_x("ami_road_expressway"), true);\nreturn 0;')
         head = click(SHORT[0] + 2, SHORT[1] - 1, 0)
         check("地上 本線が短い", "本線の道路が足りない（%d,%d）" % (SHORT[0] - 1, SHORT[1]) in head and not marks_at(SHORT[0], SHORT[1], 0), head)
     finally:

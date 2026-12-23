@@ -156,7 +156,7 @@ def main():
                 same = head == "ok" and n_dm == 0 and len(got) > 0
             print(f"[verify-auto-dm-route] 近くの交差点 {label}: {'同じ' if same else '違う'}（{head[:100]}、表示 {len(got)} タイル、うち分岐・合流 {n_dm}）")
             ok = ok and same
-        # 本線の両側に枝（東向きの分岐と西向きの分岐。#1165）: 押した本線の側の枝にだけ置く。反対の本線を押すと、もう片方にも置ける
+        # 本線の両側に枝（平行部が短く、両端とも本線につながる形。#1165）: 押した本線の側の枝にだけ置く。反対の本線を押すと、もう片方にも置ける
         bx, by = 300, 800
         tiles = [(f, l) for f in range(-4, 13) for l in (0, 1)] + [(2, -1), (3, -1), (5, 2), (6, 2)]
         v.mcp(lay_shape(bx, by, tiles))
