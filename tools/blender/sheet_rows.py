@@ -112,7 +112,18 @@ STAYED_ICON_CELL = (0, len(STAYED_BASES) + 1)
 STAYED_CURSOR_CELL = (1, len(STAYED_BASES) + 1)
 
 # ---------------------------------------------------------------- 盛土の建物の版（AMI #372）
-EMBANKMENT_BUILDING_LAYOUT_COUNT = 4  # 建物の layout の数（シートの列。向きの並びは sheetlib の embankment_building.py）
+EMBANKMENT_BUILDING_LAYOUT_COUNT = 4  # 建物の layout の数（向きの並びは sheetlib の embankment_building.py）
+EMBANKMENT_BUILDING_LONG = ("ramp_fill", "ramp_edge", "ramp_cut")  # 1x2 の種類（#1139。後ろに _left・_right が付く）。ほかは 1x1
+# 1x2 の物の、layout（0〜3 = 南・東・北・西へ下る）ごとの (y, x): 坂の上のマス・下のマス
+EMBANKMENT_BUILDING_LONG_YX = (((0, 0), (1, 0)), ((0, 0), (0, 1)), ((1, 0), (0, 0)), ((0, 1), (0, 0)))
+
+
+def embankment_building_cells(kind):
+    """盛土の建物の絵のセル: (layout, y, x) → シートの列。1x1 は列 = layout、1x2 は列 = layout * 2 + (0 = 坂の上のマス、1 = 下のマス)"""
+    layouts = range(EMBANKMENT_BUILDING_LAYOUT_COUNT)
+    if kind.rpartition("_")[0] in EMBANKMENT_BUILDING_LONG:
+        return {(la, *EMBANKMENT_BUILDING_LONG_YX[la][k]): la * 2 + k for la in layouts for k in (0, 1)}
+    return {(la, 0, 0): la for la in layouts}
 
 # ---------------------------------------------------------------- 路面表示
 MARKING_ROWS = 4           # 路面表示のシートの、夏の絵の行数（雪の絵は MARKING_ROWS 行下）

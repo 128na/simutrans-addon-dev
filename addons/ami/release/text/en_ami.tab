@@ -95,6 +95,30 @@ ami_embankment_building
 Embankment building (slope) (AMI)
 ami_embankment_building_corner
 Embankment building (corner) (AMI)
+ami_embankment_building_inner
+Embankment building (inner corner) (AMI)
+ami_embankment_building_low
+Embankment building (slope, 1 level) (AMI)
+ami_embankment_building_ramp1_cut_left
+Embankment building (beside a 1-level ramp, higher ground outside, left) (AMI)
+ami_embankment_building_ramp1_cut_right
+Embankment building (beside a 1-level ramp, higher ground outside, right) (AMI)
+ami_embankment_building_ramp1_fill_left
+Embankment building (beside a 1-level ramp, lower ground outside, left) (AMI)
+ami_embankment_building_ramp1_fill_right
+Embankment building (beside a 1-level ramp, lower ground outside, right) (AMI)
+ami_embankment_building_ramp_cut_left
+Embankment building (beside a 2-level ramp, higher ground outside, left) (AMI)
+ami_embankment_building_ramp_cut_right
+Embankment building (beside a 2-level ramp, higher ground outside, right) (AMI)
+ami_embankment_building_ramp_edge_left
+Embankment building (beside a 2-level ramp, at a plateau edge, left) (AMI)
+ami_embankment_building_ramp_edge_right
+Embankment building (beside a 2-level ramp, at a plateau edge, right) (AMI)
+ami_embankment_building_ramp_fill_left
+Embankment building (beside a 2-level ramp, lower ground outside, left) (AMI)
+ami_embankment_building_ramp_fill_right
+Embankment building (beside a 2-level ramp, lower ground outside, right) (AMI)
 ami_embankment_front
 Embankment (front) (AMI)
 ami_embankment_front_closed

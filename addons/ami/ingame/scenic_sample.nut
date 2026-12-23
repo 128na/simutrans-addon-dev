@@ -8,6 +8,8 @@
 //       腕なしの辺は、道路も表示も外へ引かない（辺が直線になり、輪の円のまま閉じる）。直線の絵は 1 物目（ami_mark_roundabout）が西・北の辺、2 物目（ami_mark_roundabout_b）が東・南の辺
 //   MB: 盛土の建物。中心 (40,8) の周りに 3x3 の輪（直線 4 向きと角 4 向き）。中心は空き
 //   EW: 盛土の way（back・front）と並べて比べる (48,5)〜(48,12)
+//   坂の脇の部品（#1139）。どれも道路が南へ下り、坂の始まり（上のマス）が次の座標。脇のマスは平らで、坂の下の高さ:
+//     SF 外が低い (60,8)、SE 台地の縁 (72,8)、SC 外が高い (84,8)、LF 1 段・外が低い (60,24)、LC 1 段・外が高い (72,24)、SI 1 マスで 2 段下る切通し（内の角） (84,24)
 local SUFFIX = "";  // ラウンドの版（#56）の末尾（例: _round1）。無い物は元の名前で引く（sample_parallel.sh が書き換える）
 function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : way_desc_x(n); }
 local ORIGINS = [[20, 20], [532, 20]];
@@ -25,6 +27,21 @@ function way(tag, n, x0, y0, x1, y1) {
   local w = wdx(n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
   report += r(tag + " " + n, command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true));
+}
+// 南へ下る坂の道路（#1139）。(x, y) が坂の始まり、high は下る段の数、per は 1 マスで下る段（1 か 2）。
+// 坂の上の台地は y より北の 3 マスで、幅は side が [-3, 0] なら道路の 1 マスだけ、[-3, 3] なら両脇 3 マスまで。cut なら坂の外（2・3 マス目）も台地の高さにする
+function ramp(tag, x, y, high, per, side, cut) {
+  local up = function(px, py, n) { for (local i = 0; i < n; i++) report += r(tag + " up", command_x.set_slope(pl, coord3d(OX + px, OY + py, square_x(OX + px, OY + py).get_ground_tile().z), slope.all_up_slope)); };
+  local w = side[1];
+  for (local py = y - 3; py < y; py++) for (local px = x - w; px <= x + w; px++) up(px, py, high);
+  if (cut) for (local py = y; py < y + 5; py++) foreach (d in [-3, -2, 2, 3]) up(x + d, py, high);
+  for (local i = 0; i < high / per; i++) {  // 坂 36 = 北の 2 つの角が 1 段高い（南へ下る）。2 段の坂は 72
+    up(x, y + i, high - per * (i + 1));
+    report += r(tag + " slope", command_x.set_slope(pl, coord3d(OX + x, OY + y + i, square_x(OX + x, OY + y + i).get_ground_tile().z), 36 * per));
+  }
+  local a = c(x, y - 3), b = c(x, y + 4);
+  a.z += high;
+  report += r(tag + " road", command_x.build_way(pl, a, b, way_desc_x(G), true));
 }
 function house(tag, n, x, y, rot) {
   report += r(tag + " " + n + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "1" + rot + n + SUFFIX));
@@ -73,6 +90,27 @@ foreach (o in ORIGINS) {
   house("MB", K, 39, 7, 2); house("MB", B, 40, 7, 2); house("MB", K, 41, 7, 1);
   house("MB", B, 39, 8, 3);                          house("MB", B, 41, 8, 1);
   house("MB", K, 39, 9, 3); house("MB", B, 40, 9, 0); house("MB", K, 41, 9, 0);
+  // 坂の脇の部品（#1139）。left・right は坂を下る人から見た側。南へ下る（layout 0）ので、left が東、right が西
+  ramp("SF", 60, 8, 2, 1, [-3, 0], false);
+  house("SF", "ami_embankment_building_ramp_fill_left", 61, 8, 0); house("SF", "ami_embankment_building_ramp_fill_right", 59, 8, 0);
+  for (local y = 5; y < 8; y++) { house("SF", B, 61, y, 1); house("SF", B, 59, y, 3); }
+  ramp("SE", 72, 8, 2, 1, [-3, 3], false);
+  house("SE", "ami_embankment_building_ramp_edge_left", 73, 8, 0); house("SE", "ami_embankment_building_ramp_edge_right", 71, 8, 0);
+  foreach (x in [70, 74]) house("SE", B, x, 8, 0);
+  house("SE", K, 69, 8, 3); house("SE", K, 75, 8, 0);
+  ramp("SC", 84, 8, 2, 1, [-3, 3], true);
+  house("SC", "ami_embankment_building_ramp_cut_left", 85, 8, 0); house("SC", "ami_embankment_building_ramp_cut_right", 83, 8, 0);
+  for (local y = 10; y < 13; y++) { house("SC", B, 85, y, 3); house("SC", B, 83, y, 1); }
+  local LO = "ami_embankment_building_low";
+  ramp("LF", 60, 24, 1, 1, [-3, 0], false);
+  house("LF", "ami_embankment_building_ramp1_fill_left", 61, 24, 0); house("LF", "ami_embankment_building_ramp1_fill_right", 59, 24, 0);
+  for (local y = 21; y < 24; y++) { house("LF", LO, 61, y, 1); house("LF", LO, 59, y, 3); }
+  ramp("LC", 72, 24, 1, 1, [-3, 3], true);
+  house("LC", "ami_embankment_building_ramp1_cut_left", 73, 24, 0); house("LC", "ami_embankment_building_ramp1_cut_right", 71, 24, 0);
+  for (local y = 25; y < 28; y++) { house("LC", LO, 73, y, 3); house("LC", LO, 71, y, 1); }
+  ramp("SI", 84, 24, 2, 2, [-3, 3], true);
+  house("SI", "ami_embankment_building_inner", 85, 24, 3); house("SI", "ami_embankment_building_inner", 83, 24, 0);
+  for (local y = 25; y < 28; y++) { house("SI", B, 85, y, 3); house("SI", B, 83, y, 1); }
   // 比べ: 盛土の way
   way("EW", "ami_embankment_back", 48, 5, 48, 12);
   way("EW", "ami_embankment_front", 50, 5, 50, 12);

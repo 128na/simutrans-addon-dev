@@ -12,6 +12,7 @@ import catalog  # noqa: E402
 # 名前（頭の ami_ を除く）→ (地の色, 一覧の呼び方, 左上の字)。上の行が下の広い行より先に当たる物を並べる
 EXPECTED = {
     "embankment_building": ("tram", "盛土の建物", None),
+    "embankment_building_ramp_fill_left": ("tram", "盛土の建物", None),  # #1139
     "embankment_front": ("tram", "盛土", "盛"),
     "tram_catenary": ("tram", "路面軌道の架線", None),
     "tram_stone": ("tram", None, None),
