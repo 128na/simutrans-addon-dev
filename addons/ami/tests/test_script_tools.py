@@ -56,7 +56,7 @@ class ScriptToolsTest(unittest.TestCase):
     def test_readme_lists_tools(self):
         with open(os.path.join(ADDON, "release", "readme.txt"), encoding="utf-8") as f:
             text = f.read()
-        for name in [t["name"] for t in build.shipped_tools()] + [build.AUTO["name"]]:
+        for name in [t["name"] for t in build.shipped_tools()] + [build.AUTO["name"], build.SIGNAL["name"]]:
             self.assertIn(name, text, f"readme に {name} が無い")
         for t in build.TOOLS:
             if t["name"] not in build.SHIPPED:
@@ -69,7 +69,7 @@ class ScriptToolsTest(unittest.TestCase):
                 build.main()
             finally:
                 sys.argv = old
-            self.assertEqual(sorted(os.listdir(d)), sorted([t["name"] for t in build.shipped_tools()] + [build.AUTO["name"]]))
+            self.assertEqual(sorted(os.listdir(d)), sorted([t["name"] for t in build.shipped_tools()] + [build.AUTO["name"], build.SIGNAL["name"]]))
             for n in os.listdir(d):
                 for f in ("tool.nut", "description.tab"):
                     self.assertTrue(os.path.isfile(os.path.join(d, n, f)), f"{n}/{f}")

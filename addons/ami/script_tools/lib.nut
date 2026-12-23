@@ -10,7 +10,7 @@ ami_ox <- 0;
 ami_oy <- 0;
 ami_z <- 0;
 ami_T <- 3;
-ami_elev <- false;       // 高架の道路に置くか（auto.nut が決める。景観の部分は高さを ami_z にして ami_wz で置く）
+ami_elev <- false;       // 高架の道路に置くか（junction.nut が決める。景観の部分は高さを ami_z にして ami_wz で置く）
 
 // 景観の中の座標 (x,y) を、クリックしたタイル (cx,cy) のまわりに rot × 90 度（地図の上で時計回り）回した地図の座標にする
 function ami_begin(pos, rot, cx, cy) {

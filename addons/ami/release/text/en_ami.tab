@@ -91,6 +91,20 @@ ami_embankment_back_closed
 Embankment (back, for closed diagonals) (AMI)
 ami_embankment_back_pyramid
 Embankment (back, pyramid corners) (AMI)
+ami_embankment_building_slope
+Embankment building (slope / 1-level slope) (AMI)
+ami_embankment_building_angle
+Embankment building (corner / inner corner) (AMI)
+ami_embankment_building_ramp1_fill
+Embankment building (beside a 1-level ramp, lower ground outside, left / right) (AMI)
+ami_embankment_building_ramp1_cut
+Embankment building (beside a 1-level ramp, higher ground outside, left / right) (AMI)
+ami_embankment_building_ramp_fill
+Embankment building (beside a 2-level ramp, lower ground outside, left / right) (AMI)
+ami_embankment_building_ramp_edge
+Embankment building (beside a 2-level ramp, at a plateau edge, left / right) (AMI)
+ami_embankment_building_ramp_cut
+Embankment building (beside a 2-level ramp, higher ground outside, left / right) (AMI)
 ami_embankment_building
 Embankment building (slope) (AMI)
 ami_embankment_building_corner
@@ -706,7 +720,7 @@ Traffic light for 4/6 lanes, T junction, road from the north or west (AMI; long 
 ami_sign_traffic_light_rhd
 Traffic light for right-hand traffic (AMI; cycles green, yellow and red over time; lamps side by side on a pole arm, with pedestrian signals)
 ami_sign_traffic_light_stop
-Traffic light for 4/6 lanes, no pole (AMI; invisible on the map but vehicles obey it; place on every tile inside the junction)
+Traffic light for 4/6 lanes, no pole (AMI; invisible on the map but vehicles obey it; place on every tile inside the junction; at a T junction, put the T junction light on one far-edge tile instead)
 ami_stayed_rail_back
 Cable-stayed bridge dressing, 7 tiles (rail, back row) (AMI)
 ami_stayed_rail_front

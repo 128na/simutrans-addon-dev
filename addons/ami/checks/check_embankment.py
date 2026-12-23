@@ -24,7 +24,7 @@
   雪の方で SNOW_MIN_DIFF 以上大きいかを見る（雪の行が夏の絵に戻ったのを見つける。#1111）。夏も雪も何も塗っていないセルは比べず、
   片方だけ塗ってあれば失敗にする。描く面が無い向きは、256 では細い面が残ることがあるので比べない（#941）
 
-盛土の建物（ami_embankment_building*。type=cur の 1x1・1x2。#372・#1139）は、14 物の dat がそろい、layout・マス・季節のキーが指すセルの絵が、
+盛土の建物（ami_embankment_building*。type=cur の 1x1・1x2。#372・#1139・#1174）は、4 向きの 14 物と 8 向きの 7 物の dat がそろい、layout・マス・季節のキーが指すセルの絵が、
 種類・向き・左右・坂の上下から決まる形（docs/objects/roadside.md の「盛土の建物の版の作り」から書き直した平面）と合うかを、way と同じ許しで見る。
 見分けられないもの: 輪郭が同じで面の色でしか違わない形どうし（直線と内の角の一部の向き、2 段の坂の下のマスと 1 段の坂など、違う種類の間）。
 同じ物の中の向き・上下の取り違えと、左右の版の同じ向きの絵の取り違えは落ちる。
@@ -428,6 +428,8 @@ def check_closed(closed, normal, side, suffix=CLOSED_SUFFIX):
 # ---------------------------------------------------------------- 盛土の建物（#372・#1139。type=cur の 1x1・1x2）
 # 形は docs/objects/roadside.md の「盛土の建物の版の作り」から、way と同じく作り直したもの（sheetlib の embankment_building.py を読まない）
 BUILDING_PREFIX = "ami_embankment_building"
+HIDDEN_CLIMATE = "hidden"   # 名所の一覧に出さない物の気候の名前（#1174。ADR 0034）
+LISTED_CLIMATES = "desert,tropic,mediterran,temperate,tundra,rocky,arctic"   # 一覧に出す 7 物の気候
 # layout 0〜3 の法面が向く（坂が下る）向き。地図の向き（x は東、y は南）。南・東・北・西
 BUILDING_DOWN = ((0, 1), (1, 0), (0, -1), (-1, 0))
 BUILDING_HIGH_CORNER = ("nw", "sw", "se", "ne")   # 外の角（corner）の layout ごとの高い角
@@ -499,53 +501,75 @@ def building_cells(kind):
 def check_buildings(objs, src, sheets, cache, errors):
     """盛土の建物の dat（名前 → obj）の、向き・左右・上下のマスごとの絵を見る。見た枚数を返す"""
     checked = 0
-    for name, kind in catalog.EMBANKMENT_BUILDINGS.items():
+    # 一覧に出す 7 物と、その 0〜3・4〜7 の物（生成側の表と別に書く。欠け・入れ替わりがあると一覧が変わる）
+    base = f"{catalog.PREFIX}embankment_building"
+    want_sets = {f"{base}_{new}": (base + a, base + b) for new, a, b in
+                 (("slope", "", "_low"), ("angle", "_corner", "_inner"),
+                  *((r, f"_{r}_left", f"_{r}_right") for r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut")))}
+    if catalog.EMBANKMENT_BUILDING_SETS != want_sets:
+        errors.append(f"EMBANKMENT_BUILDING_SETS が決まりと違う: {catalog.EMBANKMENT_BUILDING_SETS}")
+    single = [(name, (name,)) for name in catalog.EMBANKMENT_BUILDINGS]   # v1.6 のままの 4 向き（一覧に出さない）
+    for name, parts in single + list(want_sets.items()):
         o = objs.get(name)
         if o is None:
             errors.append(f"{name} の dat が無い")
             continue
-        path = os.path.join(src, name + ".png")
-        if not os.path.exists(path):
-            errors.append(f"{name}: シート {name}.png が無い")
-            continue
-        w, h, _ = read_rows(path, 1)
-        bad = size_error(path, w, h)
+        # 指すシート（自分の物か、まとめる 2 物）を読む
+        read, bad = {}, None
+        for part in parts:
+            path = os.path.join(src, part + ".png")
+            if not os.path.exists(path):
+                bad = f"シート {part}.png が無い"
+                break
+            w, h, _ = read_rows(path, 1)
+            bad = size_error(path, w, h)
+            if bad:
+                break
+            read[part] = read_rows(path, h)[2]
         if bad:
             errors.append(f"{name}: {bad}")
             continue
-        rows = read_rows(path, h)[2]
-        cells = building_cells(kind)
-        size = "1,2" if len(cells) > 4 else "1,1"
-        if o["keys"].get("type") != "cur" or o["keys"].get("dims") != f"{size},4":
-            errors.append(f"{name}: type={o['keys'].get('type')}・dims={o['keys'].get('dims')}（cur・{size},4 のはず）")
-        want = {f"backimage[{la}][{y}][{x}][0][0][{s}]" for la, y, x in cells for s in (0, 1)}
+        sheets = read
+        hidden = len(parts) == 1
+        # (layout, y, x) → (絵を持つシート, 形の種類, その種類の layout, 坂の上下のマス)。8 向きの物の 4〜7 は 2 つ目の物の 0〜3
+        entries = {(4 * n + la, y, x): (part, catalog.EMBANKMENT_BUILDINGS[part], la, tile)
+                   for n, part in enumerate(parts) for (la, y, x), tile in building_cells(catalog.EMBANKMENT_BUILDINGS[part]).items()}
+        size = "1,2" if any(y or x for _, y, x in entries) else "1,1"
+        if o["keys"].get("type") != "cur" or o["keys"].get("dims") != f"{size},{4 * len(parts)}":
+            errors.append(f"{name}: type={o['keys'].get('type')}・dims={o['keys'].get('dims')}（cur・{size},{4 * len(parts)} のはず）")
+        climates = o["keys"].get("climates")
+        want_climates = HIDDEN_CLIMATE if hidden else LISTED_CLIMATES
+        if climates != want_climates:
+            errors.append(f"{name}: climates={climates}（{want_climates} のはず）")
+        want = {f"backimage[{la}][{y}][{x}][0][0][{s}]" for la, y, x in entries for s in (0, 1)}
         have = {k for k in o["keys"] if k.startswith(("backimage[", "frontimage["))}
         if want != have:
             errors.append(f"{name}: 絵のキーが違う（足りない {sorted(want - have)}・余り {sorted(have - want)}）")
             continue
         used = set()
-        for (layout, y, x), tile in sorted(cells.items()):
+        for (layout, y, x), (sheet, skind, slayout, tile) in sorted(entries.items()):
+            rows = sheets[sheet]
             got = []
             for season in (0, 1):
                 key = f"backimage[{layout}][{y}][{x}][0][0][{season}]"
                 value = o["keys"][key]
                 cell = cell_of(value)
-                if cell is None or cell[0] != name or cell[1] != season or (cell[2] + 1) * CELL * 3 > len(rows[0]) or len(rows) < 2 * CELL:
-                    errors.append(f"{name}: {key} が {value}（シート {name} の行 {season} のセルのはず）")
+                if cell is None or cell[0] != sheet or cell[1] != season or (cell[2] + 1) * CELL * 3 > len(rows[0]) or len(rows) < 2 * CELL:
+                    errors.append(f"{name}: {key} が {value}（シート {sheet} の行 {season} のセルのはず）")
                     break
                 if offset_of(value) != CELL_OFFSET:
                     errors.append(f"{name}: {key} のオフセットが {offset_of(value)}（{CELL_OFFSET} のはず）")
                     break
                 if season == 0:
-                    used.add(cell[2])
+                    used.add((sheet, cell[2]))
                 pix, mean = painted(rows, cell[1], cell[2], *CELL_OFFSET)
                 got.append((pix, mean, cell))
                 if not color_ok(mean, season):
                     what = "コンクリート（灰色）" if season == 0 else "雪"
                     errors.append(f"{name}: {key} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
-                ck = (kind, layout, tile)
+                ck = (skind, slayout, tile)
                 if ck not in cache:
-                    exp = expected_building(building_height(kind, layout, tile)[1])
+                    exp = expected_building(building_height(skind, slayout, tile)[1])
                     cache[ck] = (near(exp, TOL), inner(exp, TOL))
                 loose, core = cache[ck]
                 outside, missing = len(pix - loose), len(core - pix)
@@ -557,8 +581,8 @@ def check_buildings(objs, src, sheets, cache, errors):
                 diff = got[1][1][0] - got[0][1][0]
                 if diff < SNOW_MIN_DIFF:
                     errors.append(f"{name}: layout {layout} の雪の絵の赤の平均が夏の絵より {diff:.1f} しか大きくない（{SNOW_MIN_DIFF} 以上のはず）")
-        if len(used) != len(cells):
-            errors.append(f"{name}: 向き・マスの違う絵が同じセルを指している（{len(used)} セル／{len(cells)} のはず）")
+        if len(used) != len(entries):
+            errors.append(f"{name}: 向き・マスの違う絵が同じセルを指している（{len(used)} セル／{len(entries)} のはず）")
     return checked
 
 
