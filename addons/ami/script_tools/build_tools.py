@@ -96,6 +96,19 @@ AUTO = dict(name="ami_place_auto", ids=["ra", "x2", "x4", "x4s", "x42", "x6", "t
                 "道路は敷かない・足さない・敷き直さない。判別できない形・絵が無い組・腕が短いときは、何も置かずに理由（座標つき）を返す。Shift で 4 車線の十字の中心がスクランブルになる。高速道路の分岐・合流を Shift を押してクリックすると、枝が 1 車線の道路のときの表示を置く（地上だけ）")
 
 
+# 交差点の信号機を置くツール（#1171）。景観（路面表示）とは別の道具で、交差点の判定（junction.nut）だけを共有する
+SIGNAL = dict(name="ami_place_signal", title="AMI 交差点の信号機を置く（Shift で外す）",
+              tip="既にある道路の交差点・T 字路の近くをクリックすると、道路の幅と通行の向きに合う信号機の組を置く。2 車線どうしは中心の 1 マス。4・6 車線は出口の柱と、交差点の中の柱なし（左側通行だけ）。"
+                  "Shift を押してクリックすると、その交差点の信号機を外す。置けないときは、何も置かずに理由を返す")
+
+
+def signal_text(trim):
+    lib = open(os.path.join(HERE, "lib.nut"), encoding="utf-8").read().replace("ami_T <- 3;", f"ami_T <- {trim};")
+    head = f"// {SIGNAL['title']}（AMI。#1171）。{SIGNAL['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/ の lib.nut・junction.nut・signal.nut を直す\n"
+    body = [open(os.path.join(HERE, n), encoding="utf-8").read() for n in ("junction.nut", "signal.nut")]
+    return head + lib + "ami_opt <- {direct = true};\n" + "".join(body)
+
+
 def auto_text(trim):
     lib = open(os.path.join(HERE, "lib.nut"), encoding="utf-8").read().replace("ami_T <- 3;", f"ami_T <- {trim};")
     by_name = {t["name"][len("ami_place_"):]: t for t in TOOLS}
@@ -119,6 +132,7 @@ def auto_text(trim):
         src = open(os.path.join(HERE, "scenes", sc + ".nut"), encoding="utf-8").read()
         assert "function ami_scene(" in src
         out.append(src.replace("function ami_scene(", f"function ami_scene_{sc}(", 1))
+    out.append(open(os.path.join(HERE, "junction.nut"), encoding="utf-8").read())
     auto = open(os.path.join(HERE, "auto.nut"), encoding="utf-8").read()
     out.append(auto)
     scn = ", ".join(f"{i} = [ami_scene_{by_name[i]['scene']}, {{{', '.join(f'{k} = {v}' for k, v in by_name[i]['opts'].items())}}}]" for i in AUTO["ids"])
@@ -176,7 +190,13 @@ def main():
         f.write(auto_text(args.trim))
     with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"title={AUTO['title']}\ntooltip={AUTO['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
-    print(f"[script_tools] {len(tools) + 1} 個を {args.out} に書いた（trim={args.trim}）")
+    d = os.path.join(args.out, SIGNAL["name"])
+    os.makedirs(d)
+    with open(os.path.join(d, "tool.nut"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(signal_text(args.trim))
+    with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"title={SIGNAL['title']}\ntooltip={SIGNAL['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
+    print(f"[script_tools] {len(tools) + 2} 個を {args.out} に書いた（trim={args.trim}）")
 
 
 if __name__ == "__main__":

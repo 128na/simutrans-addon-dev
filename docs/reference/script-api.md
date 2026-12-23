@@ -46,6 +46,8 @@
 | `sign_x(x, y, z).get_state()` | 信号の状態（0 = 停止、1 = 進行）。列車が通る間だけ 1 になる | ゲームで確認（2026-11-25、#278。`api_map_objects.cc` の `roadsign_get_state`） |
 | `vehicle_desc_x.get_available_vehicles(wt_rail)` の機関車 | 電化が要る機関車（`v.needs_electrification()` が真）は、架線の無い線路では出庫しても動かない（`convoy.get_state()` が 0 のまま）。試しの列車は電化不要の機関車を選ぶ | ゲームで確認（2026-11-25、#278。pak128 の先頭の機関車が `aceG_Head`（電化）で、車庫から動かなかった） |
 
+| 地図を回したときの座標と向き | スクリプトの座標・`ribi`・坂は、地図を回しても元の向きのまま（本体が画面の側との間で変換する）。`coord_to_string(coord(0, 0))` は画面の側の座標を返すので、回した数が分かる（0 回は `0,0`、1 回は右上の端 `x,0`、2 回は `x,y`、3 回は `0,y`）。向きごとに別の物を置くスクリプトは、ここから画面の向きを出す | `script/api_param.cc` の `coordinate_transform_t`、`script/api/api_scenario.cc` の `koord_to_string_intern`（OTRP-KUTAv6、コードの読み）。ゲームで確認（2026-12-23、#1171。OTRP v64 で画面の回すボタンを押し、3 つの向きを読んだ。`addons/ami/script_tools/verify_signal.py`） |
+
 ## 5. 車両を止めて撮る
 
 | 使い方 | 意味 | 確かめた場所（日付） |
