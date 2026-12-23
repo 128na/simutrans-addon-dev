@@ -11,6 +11,7 @@ cost=60000
 maintenance=1200
 topspeed=150
 system_type=1
+clip_below=0
 icon=> ami_monorail_suspended_elev_center.0.0
 cursor=ami_monorail_suspended_elev_center.0.1,-128,-64
 image[ns][0]=ami_monorail_suspended_elev_center.0.2,-128,-64

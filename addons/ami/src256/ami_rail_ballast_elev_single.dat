@@ -11,6 +11,7 @@ cost=30000
 maintenance=600
 topspeed=160
 system_type=1
+clip_below=0
 icon=> ami_rail_ballast_elev_single.0.0
 cursor=ami_rail_ballast_elev_single.0.1,-128,-64
 image[ns][0]=ami_rail_ballast_elev_single.0.2,-128,-64

@@ -613,6 +613,11 @@ BUILT_WAYS += list(UNDERGROUND_WAYS)  # 地下の way（#477）
 BUILT_WAYS = tuple(BUILT_WAYS)
 NO_CLOSE_WAYS = frozenset(NO_CLOSE_WAYS)  # 書き換えられないようにする（ami_dat.py などが別名で持つ）
 ELEVATED_WAYS = frozenset(ELEVATED_WAYS)
+# 床の下の物を切らない（dat の clip_below=0）way。在来線の高架と、桁の細い跨座式・懸垂式モノレール・常電導リニアの高架（#1207。2026-12-24、
+# ユーザーが撮り比べで決めた）。ほかの高架・地上の way・橋には書かない（書かないと切る）。決まりは docs/reference/way-addon.md の「床の下の切り取り」
+NO_CLIP_BELOW_WAYS = frozenset([_t.elev(_v) for _t in ALL_TRACKS for _v in VARIANTS]
+                               + list(MONORAIL_ELEVS) + list(MONORAIL_SUSPENDED_ELEVS)
+                               + [_n for _w in MAGLEV_BEAMS for _n in MAGLEV_BEAM_ELEVS[_w]])
 FRONT_WAYS = frozenset(FRONT_WAYS)
 
 # ---------------------------------------------------------------- 名前から引く種類（#751）

@@ -11,6 +11,7 @@ cost=70000
 maintenance=1400
 topspeed=360
 system_type=1
+clip_below=0
 icon=> ami_rail_ladder_old_elev_back.0.0
 cursor=ami_rail_ladder_old_elev_back.0.1,-128,-64
 image[ns][0]=ami_rail_ladder_old_elev_back.0.2,-128,-64
