@@ -77,7 +77,7 @@ import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
-from sheetlib import concrete_parts  # noqa: E402  坑口のコンクリートの見た目（#1215）
+from sheetlib import concrete_parts  # noqa: E402  坑口と橋脚のコンクリートの形と色（#1215・#1220）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
 
 _p = catalog.profile  # way・シートの名前 → TRACK_PROFILES の名前
@@ -813,8 +813,8 @@ for _t in catalog.ALL_TRACKS:
 # 比べた案の道具 blender/wallpier_calib.py は #336 で消した、記録 docs/records/2026-11-21_ami-wall-pier-surface.md）。壁の way-object の
 # シートは基盤の版の対象が書くので、基盤の版の表に wall を入れる（way のシートの壁は基盤を削るためだけに置くので、way の絵は変わらない）。
 # 道路の壁は道路一式のコンクリート（ROAD_MAT_SKIN）のまま。
-# 橋脚（pier。門型は柱 pier_post_<角>・梁 pier_beam_<辺>。道路の橋脚も）と線路の橋の柱は、モノレール・リニアの高架の柱と同じ材質
-# （暖かい暗い灰 + 地際の汚れ。#659。#83 の「橋脚と壁をそろえる」は橋脚の側だけ置き換えた）。道路の橋の柱は道路のコンクリートのまま
+# 線路の橋の柱は、モノレール・リニアの高架の柱と同じ材質（暖かい暗い灰。#659）。道路の橋の柱は道路のコンクリートのまま。
+# 橋脚の way（単柱・門型・道路用）の形と色は、下の PIER_BODY・TRACK_GATE_SKIN（#1220）
 TRACK_SURFACE = dict(amp=0.12, grain=2.5 if R.SCALE == 1 else 5.0, stain=0.15 if R.SCALE == 1 else 0.07, stain_scale=0.35)
 
 
@@ -827,8 +827,14 @@ TRACK_WALL_SKIN = {R._M_WALL[0]: _track_concrete(*R._M_WALL)}
 _PIER_DARK = mono_concrete("ami_pier_dark", MONO_PIER_RGB, ground=-R.PIER_FOOT, grime_flat=True)
 TRACK_PIER_SKIN = {R._M_PIER[0]: _PIER_DARK}
 _BRIDGE_PIER_SKIN = {R._M_PIER[0]: mono_concrete("ami_bridge_pier_dark", MONO_PIER_RGB)}
-# 門型の橋脚の柱と梁の材質の名前（sheetlib の _gate_parts の角・辺。斜めの片持ちの梁は角の名前）
-TRACK_GATE_SKIN = {f"{spec[0]}_{k}": _PIER_DARK
+# 橋脚の way の形と色（#1220）: 張り出した頭と基礎のある柱（concrete_parts）。高架属性の橋脚は、下の段の橋脚の上に立つので基礎と地際の汚れが無い。
+# 寸法のキー pier.cap_across（頭の梁）を書いた pakset では使わない（形を寸法が決める）
+PIER_BODY = None if R.PIER_CAP_ACROSS is not None else concrete_parts.pier_body("ami_pier", R.PIER_TOP_OVERLAP)
+PIER_BODY_ELEV = None if R.PIER_CAP_ACROSS is not None else concrete_parts.pier_body("ami_pier_elev", R.PIER_TOP_OVERLAP, ground=False)
+# 門型の橋脚の柱と梁の材質の名前（sheetlib の _gate_parts の角・辺。斜めの片持ちの梁は角の名前）。形は変えず（柱の間を道路が通る）、色だけを単柱とそろえる
+_GATE_CONCRETE = concrete_parts.surface("ami_pier_gate", concrete_parts.pier_color(
+    R.ELEV_STEPS * R.H - R.BASE_H - R.ELEV_BODY_D, head=R.PIER_GATE_BEAM_SHOW))
+TRACK_GATE_SKIN = {f"{spec[0]}_{k}": _GATE_CONCRETE
                    for spec, keys in ((R._M_PIER_POST, ("c", "ne", "nw", "se", "sw")),
                                       (R._M_PIER_BEAM, ("n", "s", "e", "w", "ne", "nw", "se", "sw")))
                    for k in keys}
@@ -1251,12 +1257,12 @@ for _t in catalog.ALL_TRACKS:
         SHEETS[_t.elev(_v)] = _track_target(_p(_t.elev(_v)))
 # 橋脚（旧描画位置の物は基準面を動かさない。#26）
 for _old_pier, _pier_datums in ((False, _DATUMS), (True, _OLD_DATUMS)):
-    SHEETS[catalog.pier_rail(False, _old_pier)] = (lambda n, d: lambda: R.pier_sheet(n, d, label=PIER_LABEL, mat_skin=TRACK_PIER_SKIN,
+    SHEETS[catalog.pier_rail(False, _old_pier)] = (lambda n, d: lambda: R.pier_sheet(n, d, label=PIER_LABEL, mat_skin=TRACK_PIER_SKIN, body=PIER_BODY,
                                                                                      end_legs=True, single_side=PIER_SINGLE_SIDE))(
         catalog.pier_rail(False, _old_pier), _pier_datums)
     # 高架属性の橋脚（#661）: 地上の橋脚と同じ柱で、足を床の厚みの分だけ下へ伸ばす。地際の汚れは掛けない（つなぎ目に色の段が出る）
     SHEETS[catalog.pier_rail(old=_old_pier, elev=True)] = (lambda n, d: lambda: R.pier_sheet(
-        n, d, label=PIER_LABEL, mat_skin=_BRIDGE_PIER_SKIN, end_legs=True, single_side=PIER_SINGLE_SIDE, to_lower_pier=True))(
+        n, d, label=PIER_LABEL, mat_skin=_BRIDGE_PIER_SKIN, body=PIER_BODY_ELEV, end_legs=True, single_side=PIER_SINGLE_SIDE, to_lower_pier=True))(
         catalog.pier_rail(old=_old_pier, elev=True), _pier_datums)
     SHEETS[catalog.pier_rail(True, _old_pier)] = (lambda n, d: lambda: R.pier_gate_sheet(n, d, label=PIER_GATE_LABEL, mat_skin=TRACK_GATE_SKIN))(
         catalog.pier_rail(True, _old_pier), _pier_datums)
@@ -1448,12 +1454,12 @@ for _w in catalog.UNDERGROUND_ROADS:
 # 上端は道路の高架の躯体の下面に合わせる。絵の位置・持ち分は道路と同じ（ROAD_CY）
 SHEETS[catalog.PIER_ROAD] = lambda: R.pier_sheet(catalog.PIER_ROAD, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,
                                                  anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE,
-                                                 style="road", mat_skin=ROAD_MAT_SKIN | TRACK_PIER_SKIN, end_legs=True,
+                                                 style="road", mat_skin=ROAD_MAT_SKIN | TRACK_PIER_SKIN, body=PIER_BODY, end_legs=True,
                                                  single_side=PIER_SINGLE_SIDE)
 # 高架属性の道路用の橋脚（#661）: 上と同じ柱で、足を下の段の橋脚へ伸ばす。地際の汚れは掛けない
 SHEETS[catalog.PIER_ROAD_ELEV] = lambda: R.pier_sheet(catalog.PIER_ROAD_ELEV, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,
                                                       anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE,
-                                                      style="road", mat_skin=ROAD_MAT_SKIN | _BRIDGE_PIER_SKIN, end_legs=True,
+                                                      style="road", mat_skin=ROAD_MAT_SKIN | _BRIDGE_PIER_SKIN, body=PIER_BODY_ELEV, end_legs=True,
                                                       single_side=PIER_SINGLE_SIDE, to_lower_pier=True)
 # 歩道の way（ami_sidewalk）: 道路の隣のタイルに敷く。絵は自分のつながりだけで決まる（sheetlib の sidewalk_sheet）。
 # 絵の位置・持ち分は道路と同じ（ROAD_CY）

@@ -1870,7 +1870,13 @@ def _pier_exits(name, d):
     return name if set(name) <= set("nsew") else ""
 
 
-def _pier_end_cell(cname, exits, slope, datums, cy, top, across, foot=0.0):
+def _pier_box_body(c, d, along, across, z0, z1, edge=None):
+    """橋脚の形と材質の既定（箱）。pier_sheet の body と同じ引数: 中心、線に沿う向き、沿う長さ、横切る長さ、下端と上端の高さ、
+    edge は隣のタイルの半分と合わせる側（d の向きなら 1、無ければ None）"""
+    return (*box(c.x, c.y, (z1 + z0) / 2, along, across, z1 - z0, rot=math.atan2(d.y, d.x)), material(*_M_PIER))
+
+
+def _pier_end_cell(cname, exits, slope, datums, cy, top, across, foot=0.0, body=_pier_box_body):
     """端に立てる脚のセル（AMI #659）: つながる辺に沿う向きの長さが半分の脚（隣のタイルの半分と合わさって境に 1 本になる）。
     行き止まりは閉じた端にも全部の長さの脚。中央の柱は置かない。
     柱は基準面で動かさず（地面の菱形とずれて下端が欠ける）上端だけを同じ分下げ、下端は地面の高さで止める（pak256 #499）。
@@ -1881,21 +1887,31 @@ def _pier_end_cell(cname, exits, slope, datums, cy, top, across, foot=0.0):
     below = _pier_rows(-bottom) if foot else 0
     half = TILE / 2
     dirs = {"n": Vector((0, 1)), "s": Vector((0, -1)), "e": Vector((1, 0)), "w": Vector((-1, 0))}
-    legs = [(dirs[e] * (half - PIER_SIZE / 4), dirs[e], PIER_SIZE / 2) for e in exits]
-    closed = [(-dirs[exits] * (half - PIER_SIZE / 2), -dirs[exits], PIER_SIZE)] if len(exits) == 1 else []
+    legs = [(dirs[e] * (half - PIER_SIZE / 4), dirs[e], PIER_SIZE / 2, 1) for e in exits]
+    closed = [(-dirs[exits] * (half - PIER_SIZE / 2), -dirs[exits], PIER_SIZE, None)] if len(exits) == 1 else []
 
-    def render(part, name):
+    def render(part, name, behind=()):
+        """part の脚を描く。behind の脚は写さず影も落とさず、part を隠す所だけを抜く"""
         clear_models()
-        for c, d, size in part:
-            ob = mesh_object("pier", *box(c.x, c.y, (top + bottom) / 2, size, across, top - bottom, rot=math.atan2(d.y, d.x)),
-                             material(*_M_PIER))
+        for leg in (*part, *behind):
+            c, d, size, edge = leg
+            ob = mesh_object("pier", *body(c, d, size, across, bottom, top, edge))
             _pier_place(ob, FLAT, name, slope)
+            if leg in behind:
+                ob.is_holdout, ob.visible_shadow = True, False
         return _pier_cell(name, slope, cy, below)
 
     path = render(legs + closed, cname)
     img = load_rgba8(path).copy()
+    by_axis = {axis: [g for g in legs if (abs(g[1].x) > abs(g[1].y)) == (axis == "x")] for axis in _PIER_UNDER_SHIFT}
+    if body is not _pier_box_body and all(by_axis.values()):
+        # T字・十字の角: 直交する脚の影が切り口の脇の面に落ちると、隣のタイルの半分（影が無い）との境に暗い縦の筋が出る（#1220）。
+        # 向きごとに分けて描いて重ね、向きの境で落ちる半透明の画素だけを、まとめて描いた絵で埋める
+        for axis, other in (("x", "y"), ("y", "x")):
+            alone = load_rgba8(render(by_axis[axis], f"{cname}_{axis}_lit", by_axis[other]))
+            img = np.where(alone[..., 3:4] > 0, alone, img)
     for axis, dx in _PIER_UNDER_SHIFT.items():
-        part = [g for g in legs if (abs(g[1].x) > abs(g[1].y)) == (axis == "x")]
+        part = by_axis[axis]
         if part:
             under = np.roll(load_rgba8(render(part, f"{cname}_{axis}")), (-1, dx), axis=(0, 1))
             img = np.where(img[..., 3:4] > 0, img, under)
@@ -1904,14 +1920,16 @@ def _pier_end_cell(cname, exits, slope, datums, cy, top, across, foot=0.0):
 
 
 def pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anchor=128 * SCALE + BALLAST_DY, cy=GROUND_CY, top_drop=0.0,
-               diag_k=1.0, style="track", mat_skin=None, end_legs=False, single_side=None, to_lower_pier=False):
-    """橋脚の way のシート（中身は _pier_sheet）。mat_skin（無くてよい）は描くあいだだけの材質の名前による差し替え（road_sheet と同じ）"""
+               diag_k=1.0, style="track", mat_skin=None, end_legs=False, single_side=None, to_lower_pier=False, body=None):
+    """橋脚の way のシート（中身は _pier_sheet）。mat_skin（無くてよい）は描くあいだだけの材質の名前による差し替え（road_sheet と同じ）。
+    body（無くてよい）は柱の形と材質を作る関数（引数は _pier_box_body と同じ、戻り値は 頂点, 面, 材質。concrete_parts.pier_body）。
+    渡すと mat_skin は使わず、柱の頭の梁（pier.cap_across）も付けない"""
     with named_materials(mat_skin):
-        _pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, end_legs, single_side, to_lower_pier)
+        _pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, end_legs, single_side, to_lower_pier, body)
 
 
 def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anchor=128 * SCALE + BALLAST_DY, cy=GROUND_CY, top_drop=0.0,
-                diag_k=1.0, style="track", end_legs=False, single_side=None, to_lower_pier=False):
+                diag_k=1.0, style="track", end_legs=False, single_side=None, to_lower_pier=False, body=None):
     """高架の真下の地面のタイルに敷く、橋脚の way のシート（AMI。ADR 0003）。セルの位置は線路の way と同じ（行 0〜3）。
     柱は経路の中ほど（直線・行き止まり・T字・十字はタイルの中心、斜めは斜めの部分の中ほど）の下に、線路を横切る向きに長く立つ。
     T字・十字は通り抜ける線（T字）・南北の線（十字）の向き。近い斜めの分け合うタイル（close1・close2）は 2 本の柱。
@@ -1929,6 +1947,7 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
     下へ伸ばし、真下の地面の橋脚の上端に PIER_TOP_OVERLAP だけ重ねて 1 本の柱にする"""
     top, bottom = _pier_top_bottom()
     top -= top_drop
+    capped, body = body is None, body or _pier_box_body
     foot = BASE_H + ELEV_BODY_D + top_drop if to_lower_pier else 0.0
     below = 0
     if foot:
@@ -1940,22 +1959,22 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
         clear_models()
         exits = _pier_exits(name, piers[0][1]) if end_legs else ""
         if exits:
-            cells[pos] = _pier_end_cell(f"{sheet}_{name}", exits, slope, datums, cy, top, across, foot)
+            cells[pos] = _pier_end_cell(f"{sheet}_{name}", exits, slope, datums, cy, top, across, foot, body)
             continue
         ac = across * (diag_k if name.startswith(("diag_", "close")) else 1.0)
         along = PIER_SIZE
         if name == "single" and single_side:
             along = ac = single_side
         for c, d in ((s, d) for c0, d in piers for s in _pier_spots(name, c0, d)):
-            ob = mesh_object("pier", *box(c.x, c.y, (top + bottom) / 2, along, ac, top - bottom, rot=math.atan2(d.y, d.x)),
-                             material(*_M_PIER))
+            ob = mesh_object("pier", *body(c, d, along, ac, bottom, top))
             _pier_place(ob, datums, name, slope)
-            _pier_cap(c, d, ac / across, ac, top, datums, name, slope)
+            if capped:
+                _pier_cap(c, d, ac / across, ac, top, datums, name, slope)
         cells[pos] = _pier_cell(f"{sheet}_{name}", slope, cy, below)
     # アイコンとカーソルの仮の絵（配る絵は AMI の blender/icons.py が書き直す）: 直線の柱に、文字と高架の帯。カーソルは南北の直線の柱
     clear_models()
-    mesh_object("pier", *box(0, 0, (top + bottom) / 2, PIER_SIZE, across, top - bottom), material(*_M_PIER))
-    if PIER_CAP_ACROSS is not None:
+    mesh_object("pier", *body(Vector((0, 0)), Vector((1, 0)), PIER_SIZE, across, bottom, top))
+    if capped and PIER_CAP_ACROSS is not None:
         mesh_object("pier_cap", *pier_cap_mesh(Vector((0, 0)), Vector((1, 0)), PIER_CAP_ACROSS, across, top - PIER_TOP_OVERLAP, top),
                     material(*_M_PIER))
     cells[(0, 0)] = render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style, band="elevated")

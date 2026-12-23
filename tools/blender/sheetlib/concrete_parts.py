@@ -12,7 +12,7 @@
 使い方: 面の色（plain・formwork・ribbed・soil・snow・above と、部位ごとの値を入れた *_color）を surface で材質にして渡す。
   坑口        tunnel_sheet(..., dress=portal_dress(look))。look は portal_look()。躯体と屋根の材質は dress が差し替える
               （道路の坑口は mat_skin を見ず、road_profile の mat_skin を使う）
-  橋脚        pier_color で塗り、形は pier_mesh
+  橋脚        pier_sheet(..., body=pier_body(名前))。色は pier_color、形は pier_mesh（門型の橋脚は色だけ）
   橋の柱      pillar_color（1 段の絵を積むので、形は箱のまま）
   壁          wall_color
   高架・橋の床と桁  deck_color・beam_color・girder_color
@@ -22,12 +22,13 @@ import math
 
 import bpy
 
-from .core import H, SLOPE_DZ, TILE, Vector, box, merge, mesh_object
+from .core import H, SLOPE_DZ, TILE, Vector, box, make_material, merge, mesh_object
 
 PX_U, PX_Z = 0.157, 0.128  # 画面の 1px に当たる長さ（横・高さ）
 
 # 色（リニアの RGB）
-CONCRETE = (0.44, 0.43, 0.395)       # 躯体・橋脚・壁
+CONCRETE = (0.44, 0.43, 0.395)       # 躯体・橋の柱・壁
+CONCRETE_PIER = (0.55, 0.545, 0.52)  # 高架の橋脚（画面で高架の床の縁の面とそろう明るさ。#1220）
 CONCRETE_DECK = (0.54, 0.53, 0.49)   # 床の上の面
 CONCRETE_FRAME = (0.60, 0.59, 0.55)  # 坑口の口の縁
 CONCRETE_COPING = (0.62, 0.61, 0.57)  # 笠石
@@ -216,10 +217,11 @@ def _times(rgb, k):
 
 
 # 部位ごとの値を入れた色
-def pier_color(top):
-    """高架の橋脚（pier_mesh と組む）。top は見える上端の高さ = 桁の下面（単位）。頭の帯 1.06（8px）を 1.12 倍に明るく、下に 1px の影と雨だれ、
-    地際 0.9（7px）に汚れ。橋脚は隣の升と半分ずつ描くので、升の境に来る継ぎ目は付けない"""
-    return formwork(CONCRETE, streak=(top - 1.25, 1.8, 0.18, 0.3), foot=(0.0, 0.9, 0.22), cap=(top - 1.06, 1.12), shade=(top - 1.06, 0.14, 0.30))
+def pier_color(top, head=1.06, ground=True):
+    """高架の橋脚（pier_mesh と組む）。top は見える上端の高さ = 桁の下面（単位）。頭の帯 head（1.06 = 8px）を 1.08 倍に明るく、下に 1px の影と雨だれ、
+    地際 0.9（7px）に汚れ（ground が偽なら付けない。下の段の橋脚の上に立つ柱）。橋脚は隣の升と半分ずつ描くので、升の境に来る継ぎ目は付けない"""
+    return formwork(CONCRETE_PIER, streak=(top - head - 0.19, 1.8, 0.18, 0.3), foot=(0.0, 0.9, 0.22) if ground else None,
+                    cap=(top - head, 1.08), shade=(top - head, 0.14, 0.30))
 
 
 def pillar_color():
@@ -365,12 +367,16 @@ def dress_portal(look, d, seen, snow, bore_w, bore_h, height, opened=()):
 
 
 # ---------------------------------------------------------------- 橋脚
-def pier_mesh(c, d, along, across, z0, z1, edge=None):
+PIER_CORE = 0.74  # 柱の幅（頭の幅に対する割合。頭の広い橋脚は PIER_OVERHANG で決まり、これより広い）
+PIER_OVERHANG = 0.5  # 頭が柱から片側へ張り出す長さの上限（画面で横 3px）
+
+
+def pier_mesh(c, d, along, across, z0, z1, edge=None, foot=True, core=PIER_CORE):
     """高架の橋脚の形（頂点, 面）。張り出した頭と、柱と、基礎。外形は along × across × (z0〜z1) の箱に収まる（今の箱の橋脚と置き換えられる）
     c: 中心（タイルの座標）。d: 線の向き（単位ベクトル）。along・across: 線に沿う長さと横切る長さ。z0・z1: 下端と上端の高さ
     edge: 隣の升の半分と合わせる側（d の向きなら 1、反対なら −1、無ければ None）。その側の面は引っ込めない
-    頭: 高さ 1.25（10px）で、下の 0.4 は斜めに広がる（これより薄いと床の縁に隠れ、下端だけが点々とのぞく）。柱: 幅は across の 0.74 倍、線に沿う向きに 0.16（1px）引っ込む。
-    基礎: 地面から 0.32（2.5px）、柱より左右に 0.3（2px）広い。
+    頭: 高さ 1.25（10px）で、下の 0.4 は斜めに広がる（これより薄いと床の縁に隠れ、下端だけが点々とのぞく）。柱: 幅は across の core 倍、線に沿う向きに 0.16（1px）引っ込む。
+    基礎: 地面から 0.32（2.5px）、柱より左右に 0.3（2px）広い。foot が偽なら付けない（下の段の橋脚の上に立つ柱）。
     橋の柱には使わない（1 段の絵を積み重ねるので、段差を付けると段の境に点が出る）"""
     d = Vector((d.x, d.y)).normalized()
     n, rot = Vector((-d.y, d.x)), math.atan2(d.y, d.x)
@@ -382,10 +388,29 @@ def pier_mesh(c, d, along, across, z0, z1, edge=None):
         return box(q.x, q.y, (lo + hi) / 2, s1 - s0, 2 * half, hi - lo, rot=rot)
 
     w = across / 2
-    core = w * 0.74
+    core *= w
     prof = [(-w, z1), (-w, z1 - 0.85), (-core, z1 - 1.25), (core, z1 - 1.25), (w, z1 - 0.85), (w, z1)]
     pts = [Vector((*(c + d * s + n * t), z)) for s in (-along / 2, along / 2) for t, z in prof]
     k = len(prof)
     faces = [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, k + i, k + (i + 1) % k, (i + 1) % k) for i in range(k)]
     head = (pts, [f[::-1] for f in faces])  # 箱（core.box）と同じ、外向きの面の順にする
-    return merge([head, b(0.16, core, z0, z1 - 0.1), b(0.0, min(core + 0.3, w), z0, 0.32 + max(0, z0))])
+    parts = [head, b(0.16, core, z0, z1 - 0.1)]
+    if foot:
+        parts.append(b(0.0, min(core + 0.3, w), z0, 0.32 + max(0, z0)))
+    return merge(parts)
+
+
+def pier_body(name, hidden, ground=True):
+    """橋脚の形と材質を pier_sheet の引数 body に渡す形にする。name は材質の名前の頭、hidden は上端が桁に隠れる長さ（PIER_TOP_OVERLAP）。
+    ground が偽なら、基礎と地際の汚れを付けない（下の段の橋脚の上に立つ、高架属性の橋脚）。
+    頭の張り出しは片側 PIER_OVERHANG まで。幅の広い道路の橋脚は、頭の幅を変えずに柱を広げる（割合のままだと 8px 張り出し、
+    下の段の床が無い 2 層で、下の橋脚の頭が宙に突き出す）。
+    斜めの柱は、頭も基礎も柱と同じ幅にする（横へ張り出すと、2 層の曲がりで下の段の頭の端だけが手前の柱の脇に浮いて見える）。
+    色の帯の高さは、柱ごとの上端 z1 から決める（端の脚と中央の柱で上端の高さが違うので、材質も高さごとに分ける）"""
+    def body(c, d, along, across, z0, z1, edge=None):
+        mat = surface(f"{name}_{round(z1 * 1000)}", pier_color(z1 - hidden, ground=ground))
+        diagonal = min(abs(d.x), abs(d.y)) > 0.1 * max(abs(d.x), abs(d.y))
+        size = (across * PIER_CORE, 1.0) if diagonal else (across, max(PIER_CORE, 1 - 2 * PIER_OVERHANG / across))
+        shape = pier_mesh(c, d, along, size[0], z0, z1, edge, ground, core=size[1])
+        return (*shape, make_material(mat, "pier"))  # レイアウト検証用モードは単色
+    return body
