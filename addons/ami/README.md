@@ -225,7 +225,7 @@ CC BY 4.0。
 | `blender/` | 本番の描画と dat（`render.py`・`ami_dat.py`・`catalog.py`・`icons.py` と、dat の読み `check_lib.py`） |
 | `blender/refine/` | 試しの描画（精細化のラウンド `round.py`・`round_*.py`・観点 × 案の `leaves.py`・`combine.py` と、見比べの `calib.py`・`surface_calib.py`） |
 | `ingame/` | ゲームで敷いて撮る道具（`shoot.py` も） |
-| `script_tools/` | 景観を 1 クリックで置くスクリプトツール（#803）の元（`lib.nut`・`scenes/`）と、`tool.nut`・`description.tab` を作る `build_tools.py`、手本の見本と同じ結果になるかをゲームで確かめる `verify.py`、道路の形から合う景観を選ぶ `auto.nut`・`auto_rules.py` とその検証 `verify_auto.py`・`verify_auto_1x3.py`・`verify_auto_dm.py`・`verify_auto_dm_route.py`（高速道路の分岐・合流を路線の中で。#1044）・`verify_auto_dm_both.py`（本線の両側に枝がある形と、高架の片側だけ。#1165）・`verify_auto_user.py`・`verify_auto_combos.py`・`verify_auto_bp.py`・`verify_auto_ring.py`（何も敷かないゲームを起動する空の `empty.nut` も使う） |
+| `script_tools/` | 景観を 1 クリックで置くスクリプトツール（#803）の元（`lib.nut`・`scenes/`）と、`tool.nut`・`description.tab` を作る `build_tools.py`、手本の見本と同じ結果になるかをゲームで確かめる `verify.py`、道路の形から合う景観を選ぶ `auto.nut`・`auto_rules.py` とその検証 `verify_auto.py`・`verify_auto_1x3.py`・`verify_auto_dm.py`・`verify_auto_dm_route.py`（高速道路の分岐・合流を路線の中で。#1044）・`verify_auto_dm_both.py`（本線の両側に枝がある形と、高架の片側だけ。#1165）・`verify_auto_user.py`・`verify_auto_combos.py`・`verify_auto_bp.py`・`verify_auto_ring.py`（何も敷かないゲームを起動する空の `empty.nut` も使う）・`verify_auto_steps.py`（置かない所の段差で止まらず、置く所の段差・傾きでは断る。#1084）・`verify_auto_ops.py`（形ごとのスクリプトの命令の数を検査する。#1084） |
 | `src/`・`src256/` | dat とシート |
 | `release/` | 配る zip に入れる文書と名前の訳 |
 | `rounds/` | 記録として残すラウンドの pak（今あるのは `ami_surface_calib.pak` だけ。ほかの記録の pak は #653 で消し、`34189c81` の `addons/ami/rounds/` にある） |
