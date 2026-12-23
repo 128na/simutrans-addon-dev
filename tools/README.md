@@ -85,11 +85,11 @@ python -X utf8 tools\zoom_preview.py addons\ami\src\ami_rail_ballast.png --back 
 自分の絵に掛けるときは、`addons/ami/blender/render.py` の `LEVEL_GREYS` にシートの名前を 1 行足して、そのシートを描き直す（アイコンは `icons.py`。ほかのシートが読む絵なら、読む側も描き直す）。描く前に効き目を見るときは、リポジトリの直下で掛けた写しを作り、下見で前後を並べる。
 
 ```powershell
-python -X utf8 tools\blender\level_greys.py addons\ami\src\ami_hangar_3x3.png -o work\leveled.png
+python -X utf8 tools\blender\level_greys.py addons\ami\src\ami_rail_depot.png -o work\leveled.png
 ```
 
 ```powershell
-python -X utf8 tools\zoom_preview.py work\leveled.png --before addons\ami\src\ami_hangar_3x3.png --back 0,0 --offset=-64,-96 -o work\compare.png
+python -X utf8 tools\zoom_preview.py work\leveled.png --before addons\ami\src\ami_rail_depot.png --back 0,0 --offset=-64,-96 -o work\compare.png
 ```
 
 - 対象は、R・G・B の差が 24 以下の画素。透過の色と、灰色に見える特殊色（灯り）は変えない。周りと 1 段だけ違う 1 画素の点は、周りの段にそろう（線は残る）

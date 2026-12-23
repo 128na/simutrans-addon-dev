@@ -1,9 +1,9 @@
-"""3×3 の格納庫の細部（tools/blender/sheetlib/airport_large.py の _hangar_rot・HANGAR_DOOR_FRAME・HANGAR_ROOF_BOXES。#1057）の向き回しを、
+"""3×3 の格納庫（tools/blender/sheetlib/airport_large.py の _hangar_turn・_hangar_solids。かまぼこ屋根。#1222）の作りを、
 bpy を差し替えて確かめる（Blender は使わない）。
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
-期待は実装から導かず、決まりで書く: 口の枠は口の升の中だけ、口を南に置いた (2.5, 0.5) の物は 4 向きで (2,0)・(0,0)・(0,2)・(2,2) の升へ回る
-（口が南・東・北・西 = 向き 0〜3）、屋根の上の換気塔は口の升に入らない。
+期待は実装から導かず、決まりで書く: 口を南に置いた (2.5, 0.5) の物は 4 向きで (2,0)・(0,0)・(0,2)・(2,2) の升へ回る（口が南・東・北・西 = 向き 0〜3）、
+格納庫は高さ 20m・3×3 の中に収まり、口の升では口の面を高さ 17m まで何もふさがない（飛行機の翼を隠さない）。
 """
 import os
 import sys
@@ -45,10 +45,19 @@ def load_sheetlib():
 A = load()
 
 
-def tiles_of(box):
-    """範囲 (a0, a1, b0, b1)（升）が面積を持って重なる升の集合"""
-    a0, a1, b0, b1 = box
-    return {(x, y) for x in range(3) for y in range(3) if min(a1, x + 1) - max(a0, x) > 1e-6 and min(b1, y + 1) - max(b0, y) > 1e-6}
+METRE = A.TILE / A.M_PER_TILE
+
+
+def solids(layout, snow=False):
+    """[(材質の名前, 特殊色, 升, 層, u の範囲, v の範囲, z の範囲 m)]。座標は回した後の 3×3 の升"""
+    out = []
+    for (spec, tile, layer), boxes in A._hangar_solids(layout, snow).solids.items():
+        for pts in boxes:
+            us = [p[0] / A.TILE + 0.5 for p in pts]
+            vs = [0.5 - p[1] / A.TILE for p in pts]
+            zs = [p[2] / METRE for p in pts]
+            out.append((spec[0], spec[5] if len(spec) > 5 else None, tile, layer, (min(us), max(us)), (min(vs), max(vs)), (min(zs), max(zs))))
+    return out
 
 
 class SheetExportTest(unittest.TestCase):
@@ -77,35 +86,66 @@ class StandPaintTest(unittest.TestCase):
             self.assertEqual(call.kwargs["paint_drop"], airport.ROAD_CY - airport.GROUND_CY)
 
 
-class HangarRotateTest(unittest.TestCase):
+class HangarTest(unittest.TestCase):
     def test_point_in_the_north_east_tile_follows_the_mouth(self):
         # 口を南に置いた座標の (2.5, 0.5)（口が南のとき北東の升）は、口の側が南 → 東 → 北 → 西へ回るのに合わせて、(2,0) → (0,0) → (0,2) → (2,2) へ移る
-        want = [(2, 0), (0, 0), (0, 2), (2, 2)]
-        for layout, tile in enumerate(want):
-            box = A._hangar_rot(layout, 2.4, 2.6, 0.4, 0.6)
-            self.assertEqual(tiles_of(box), {tile}, f"向き {layout}")
+        for layout, (x, y) in enumerate([(2, 0), (0, 0), (0, 2), (2, 2)]):
+            u, v = A._hangar_turn(layout, 2.5, 0.5)
+            self.assertAlmostEqual(u, x + 0.5, msg=f"向き {layout}")
+            self.assertAlmostEqual(v, y + 0.5, msg=f"向き {layout}")
 
     def test_mouth_tile_follows_the_mouth_side(self):
         # 口の升は、口の面（南・東・北・西）の真ん中の升
         self.assertEqual([A.HANGAR_MOUTH[i] for i in range(4)], [(1, 2), (2, 1), (1, 0), (0, 1)])
 
-    def test_door_frame_stays_in_the_mouth_tile(self):
+    def test_stays_inside_the_site_and_under_20_metres(self):
         for layout in range(4):
-            tiles = set()
-            for u0, u1, v0, v1, _z0, _z1 in A.HANGAR_DOOR_FRAME:
-                tiles |= tiles_of(A._hangar_rot(layout, u0, u1, v0, v1))
-            self.assertEqual(tiles, {A.HANGAR_MOUTH[layout]}, f"向き {layout}")
+            for snow in (False, True):
+                for name, _sp, _tile, _layer, us, vs, zs in solids(layout, snow):
+                    at = f"向き {layout} 雪 {snow} {name}"
+                    self.assertGreaterEqual(min(us + vs), -0.01, at)    # 壁に張る飾りの厚み（0.01 升 = 1px 未満）まで
+                    self.assertLessEqual(max(us + vs), 3.01, at)
+                    self.assertGreaterEqual(zs[0], 0.0, at)
+                    self.assertLessEqual(zs[1], 20.0, at)
 
-    def test_roof_boxes_stay_inside_and_the_vent_avoids_the_mouth(self):
-        # 屋根の上の物は、4 向きとも 3×3 の中に収まり（升の外へ出ない）、換気塔は口の升に入らない
+    def test_each_part_belongs_to_the_tile_it_stands_on(self):
+        # 升ごとに描くので、隣の升へ出てよいのは継ぎ目をふさぐ約 1px（HANGAR_PAD）だけ
+        pad = A.HANGAR_PAD / A.TILE + 1e-6
         for layout in range(4):
-            for u0, u1, v0, v1, z0, z1, _summer, _snow in A.HANGAR_ROOF_BOXES:
-                a0, a1, b0, b1 = A._hangar_rot(layout, u0, u1, v0, v1)
-                self.assertGreaterEqual(min(a0, b0), 0.0, f"向き {layout}")
-                self.assertLessEqual(max(a1, b1), 3.0, f"向き {layout}")
-                self.assertLess(z0, z1)
-                if u1 - u0 < 0.6 and v1 - v0 < 0.6:   # 換気塔（4m 角 = 約 0.15 升）。天窓の帯は細長い
-                    self.assertNotIn(A.HANGAR_MOUTH[layout], tiles_of((a0, a1, b0, b1)), f"向き {layout}")
+            for name, _sp, (x, y), _layer, us, vs, _zs in solids(layout):
+                for k, span in ((x, us), (y, vs)):
+                    if k > 0:
+                        self.assertGreaterEqual(span[0], k - pad, f"向き {layout} {name}")
+                    if k < 2:
+                        self.assertLessEqual(span[1], k + 1 + pad, f"向き {layout} {name}")
+
+    def test_nothing_blocks_the_mouth_below_17_metres(self):
+        # 口の升にある物は、床の灯り（高さ 0.1m 未満）のほかは高さ 17m から上だけ。前は口の枠の梁と柱が翼の先とエンジンを隠していた
+        for layout in range(4):
+            low = {name for name, _sp, tile, _layer, _us, _vs, zs in solids(layout) if tile == A.HANGAR_MOUTH[layout] and 0.1 < zs[1] and zs[0] < 17.0}
+            # 口が北・西の向きでも、口の升にあるのは屋根の側の物だけ
+            self.assertEqual(low, set(), f"向き {layout}")
+
+    def test_lights_and_company_colour(self):
+        for layout in range(4):
+            parts = solids(layout)
+            special = {name: sp for name, sp, *_ in parts if sp}
+            self.assertEqual(special["airport_hangar_glass"], "window_dark")       # 壁と扉の窓は夜に黄色く光る
+            self.assertEqual(special["airport_hangar_skylight"], "grey1")          # 天窓は面が広いので、黄色く光らせず 1 段暗い灰
+            self.assertEqual(special["airport_hangar_lamp"], "light_white")
+            self.assertEqual(special["airport_hangar_service"], "player1")
+            # 大扉は口が手前（南・東）の向きだけ見える
+            self.assertEqual("airport_hangar_door" in special, layout in (0, 1), f"向き {layout}")
+            for name, _sp, _tile, _layer, _us, _vs, zs in parts:
+                if name == "airport_hangar_skylight":
+                    self.assertGreater(zs[0], A.HANGAR_EAVES_M)
+                if name == "airport_hangar_glass":
+                    self.assertLess(zs[1], A.HANGAR_DOOR_M)
+
+    def test_snow_lies_on_the_roof_only(self):
+        summer, snow = ({n for n, *_ in solids(0, s)} for s in (False, True))
+        self.assertEqual(summer - snow, {"airport_hangar_roof", "airport_hangar_rib"})
+        self.assertEqual(snow - summer, {"airport_snow_hangar_roof", "airport_snow_hangar_rib"})
 
 
 if __name__ == "__main__":
