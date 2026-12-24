@@ -90,6 +90,7 @@ TRACK_PROFILE_KEYS = frozenset("""
     wall_sheet
     wall_stubs_keep_side
     wall_stubs_min
+    wall_foot
     walls
     write_walls""".split())
 
@@ -141,6 +142,7 @@ ROAD_PROFILE_KEYS = frozenset("""
     switch_diag
     switch_ruts
     switches
+    wall_foot
     wall_label
     wall_only
     wall_sheet
