@@ -155,13 +155,31 @@ class ViewTest(unittest.TestCase):
         out = z.grid([(0, 0, a, None)], zooms=(8,), scale=1, offset=(0, 0))
         self.assertEqual(out.getpixel((24 + 8 + 16, 16)), (200, 0, 0))   # 3 区画目（列は source・day・night）
 
+    def test_under_and_over_layers_keep_their_own_offset(self):
+        # 本体の絵は offset (0,-4)、下の絵は (0,0): 下の絵の画素は、本体の絵の原点より 4px 下に出る
+        red, blue = sprite(0, 2, (200, 0, 0, 255), 256), sprite(4, 2, (0, 0, 200, 255), 256)
+        green = sprite(0, 1, (0, 200, 0, 255), 256)
+        out = z.view([(0, 0, red, None)], 1, offset=(0, -4), under=[(blue, (0, 0))], over=[(green, (0, -4))])
+        self.assertEqual(tuple(out[0, 0]), (0, 200 & 0xFC, 0))     # over は本体の上
+        self.assertEqual(tuple(out[0, 1]), (200 & 0xF8, 0, 0))
+        self.assertEqual(tuple(out[4, 4]), (0, 0, 200 & 0xF8))
+
+    def test_layer_spec_is_split_from_the_right(self):
+        with tempfile.TemporaryDirectory() as d:
+            sheet = os.path.join(d, "a@b.png")
+            Image.fromarray(np.tile(sprite(0, 8), (1, 2, 1))).save(sheet)
+            cell, offset = z.parse_layer(sheet + "@0,1@-64,-32", 16)
+            self.assertEqual((cell.shape, offset), ((16, 16, 4), (-64, -32)))
+            with self.assertRaises(SystemExit):
+                z.parse_layer(sheet, 16)
+
     def test_main_writes_image(self):
         with tempfile.TemporaryDirectory() as d:
             sheet = os.path.join(d, "s.png")
             Image.fromarray(np.tile(sprite(0, 8), (2, 2, 1))).save(sheet)
             out = os.path.join(d, "o.png")
             z.main([sheet, "--size", "16", "--offset=0,0", "--back", "0,1", "--front", "1,0", "--repeat", "2x2",
-                    "--before", sheet, "-o", out])
+                    "--before", sheet, "--under", sheet + "@0,0@0,0", "--over", sheet + "@1,1@0,-4", "-o", out])
             with Image.open(out) as img:
                 self.assertGreater(img.width, 0)
 
