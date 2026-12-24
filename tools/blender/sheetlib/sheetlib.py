@@ -1068,6 +1068,9 @@ def _road_sheet(style="street"):
                     _paint_road_end_sides(obs)
                 if name in grounds:
                     obs.append(build_start_body(paths[0], grounds[name], FLAT["bed"], _M_BASE, u=EXPWY_WALL_U + EXPWY_WALL_W))
+                if prof.get("bridge_dress"):  # 橋の桁と、端の台の桁座（track_sheet と同じ。#1220）
+                    prof["bridge_dress"](obs, paths[0], "start" if name in grounds else "ramp" if slope else None, slope, grounds.get(name))
+                if name in grounds:
                     slope = grounds[name]  # 持ち分を、坂の地面まで下へ広げる
         lower, solid = prof.get("lower", 0), prof.get("solid", False)
         if solid and (slope or name in grounds):
@@ -1718,6 +1721,9 @@ def _track_sheet(profile="new"):
                 if name in grounds:
                     obs.append(build_start_body(paths[0], grounds[name], prof["datums"]["bed"], _M_BASE))
                     mask_slope = grounds[name]  # 持ち分を、坂の地面まで下へ広げる
+            if prof.get("bridge_dress"):
+                # prof["bridge_dress"]（無くてよい）: 橋の躯体を、桁と端の台の桁座に差し替える関数（bridge_parts の bridge_dress。#1220）
+                prof["bridge_dress"](obs, paths[0], "start" if name in grounds else "ramp" if slope else None, slope, grounds.get(name))
             if "curve_end_stubs" in prof and name == "curve_sw":
                 obs += _curve_end_stubs(prof, parts, side, slope, skin)
             if len(paths) > 1:

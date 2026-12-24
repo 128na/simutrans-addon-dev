@@ -35,6 +35,16 @@ print("@@" + json.dumps({
     "CENTER_ERASE_REF": crossing.CENTER_ERASE_REF, "FASTENER_Z1": slab_parts.FASTENER_Z1,
     "ROAD_PIER": [render.ROAD_PIER_ACROSS, render.ROAD_BRIDGE_PIER[0]],
     "BOXES": [*render.BRIDGE_PIER[:2], render.ROAD_BRIDGE_PIER[1]],
+    "BRIDGES": {kind: [[*prof["pier_box"][:2], "bridge_dress" in prof] for prof in
+                       (table[render._p(x.bridge)] for x in ways)]
+                for kind, table, ways in (("rail", render.R.TRACK_PROFILES, render.catalog.ALL_TRACKS),
+                                          ("road", render.R.ROAD_PROFILES, render.catalog.ROADS))},
+    "BRIDGE_PILLAR": [table[render._p(x.bridge)]["mat_skin"][render.R._M_PIER[0]] is render.bridge_parts.PILLAR
+                      for table, ways in ((render.R.TRACK_PROFILES, render.catalog.ALL_TRACKS),
+                                          (render.R.ROAD_PROFILES, render.catalog.ROADS)) for x in ways],
+    "ROAD_BRIDGE_BASE": [render.R.ROAD_PROFILES[render._p(x.bridge)]["base_mat"][0] for x in render.catalog.ROADS],
+    "GIRDER_DEPTH": render.bridge_parts.Girder().depth, "ELEV_DEPTH": wall_parts.BASE_H + wall_parts.ELEV_BODY_D,
+    "WIRE_GAP": 2 * render.R.H - catenary_parts.CAT_WIRE_Z - catenary_parts.CAT_WIRE_H,
     "PIER_END_INSET": wall_parts.PIER_END_INSET,
     "EMBED_TOP": render.EMBED_TOP,"BALLAST_TOP_Z": render._BALLAST_SECTION[2][1],
 }))
@@ -150,6 +160,41 @@ class SheetDimsDefaultsTest(unittest.TestCase):
         m = probe({"bridge.box_across": 3.0 * UNIT_M, "bridge.box_along": 2.0 * UNIT_M, "bridge.road_box_along": 1.0 * UNIT_M})
         for got, want in zip(m["BOXES"], (3.0, 2.0, 1.0)):
             self.assertAlmostEqual(got, want)
+
+    def check_bridges(self, got, rail, road, dressed):
+        """AMI の橋の描き分けの、柱の (横切る長さ, 沿う長さ) と、鋼の桁（bridge_dress）の有無"""
+        for kind, count, want in (("rail", 9, rail), ("road", 4, road)):
+            self.assertEqual([[round(a, 6), round(b, 6), d] for a, b, d in got["BRIDGES"][kind]], [[*want, dressed]] * count, kind)
+
+    def test_default_bridges_have_girders_and_fixed_piers(self):
+        self.check_bridges(self.base, (3.84, 1.2), (9.1, 1.6), True)
+
+    def test_dressed_bridge_materials(self):
+        self.assertEqual(self.base["BRIDGE_PILLAR"], [True] * 13)
+        self.assertEqual(self.base["ROAD_BRIDGE_BASE"], ["base"] * 4)  # 青（girder）だと、端の坂の床の縁まで青くなる
+
+    def test_girder_depth_clears_the_wire_and_follows_the_elevated_deck(self):
+        b = self.base
+        self.assertAlmostEqual(b["GIRDER_DEPTH"], 0.60)
+        self.assertAlmostEqual(b["WIRE_GAP"], 0.992483, places=5)  # 2 段の橋の床から、下を通るトロリ線の上端まで
+        self.assertLess(b["GIRDER_DEPTH"], b["WIRE_GAP"])
+        m = probe({"elevated.base_h": 0.4 * UNIT_M, "elevated.body_d": 0.3 * UNIT_M})
+        self.assertAlmostEqual(m["GIRDER_DEPTH"], 0.7)
+        self.assertAlmostEqual(m["GIRDER_DEPTH"], m["ELEV_DEPTH"])
+
+    def test_common_pier_keys_do_not_move_dressed_bridges(self):
+        # 鋼の桁の橋の柱は固定（bridge_parts の RAIL_PIER・ROAD_PIER）。高架の橋脚や側壁の寸法、POC の橋の柱のキーには従わない
+        m = probe({k: v * UNIT_M for k, v in {"pier.along": 1.4, "pier.across": 3.0, "expressway.wall_u": 4.4,
+                                             "bridge.pier_along": 1.3, "bridge.pier_across": 2.9}.items()})
+        self.check_bridges(m, (3.84, 1.2), (9.1, 1.6), True)
+
+    def test_each_bridge_key_turns_girders_off(self):
+        # 書いたキーの柱だけが動き、残りは前の箱の柱の既定（線路 3.84 × 1.6、道路 9.1 × 1.6）
+        for key, rail, road in (("bridge.box_across", (3.0, 1.6), (9.1, 1.6)), ("bridge.box_along", (3.84, 3.0), (9.1, 1.6)),
+                                ("bridge.road_box_along", (3.84, 1.6), (9.1, 3.0)), ("bridge.road_girder_d", (3.84, 1.6), (9.1, 1.6)),
+                                ("pier.road_across", (3.84, 1.6), (3.0, 1.6))):
+            with self.subTest(key):
+                self.check_bridges(probe({key: 3.0 * UNIT_M}), rail, road, False)
 
     def test_ballast_height_moves_ami_ballast_top(self):
         m = probe({"rail.ballast_h": 0.25 * UNIT_M})
