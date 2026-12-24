@@ -36,7 +36,7 @@ TRACK_PROFILE_KEYS = frozenset("""
     anchor badge bake_walls band bed_fills bridge_dress cell_fills close cull_diag_wall_ends curve_cells curve_end_stubs cy datums diag_curve_cells
     diag_curves diag_replace diag_widths elev_body floor_skirt end_from_edge ex_proto ex_switches fill_back_band front_row groups junction_no_shadow label lower mat_skin cat_mast mono_gate mono_gate_ends only parts pier_box piers
     ramp_body_under_base replace rise sheet skin snow fill_open snow_groups snow_skin solid spill starts switches tall_pad track_parts wall_icon_keep wall_label
-    wall_only wall_sheet wall_stubs_min walls write_walls""".split())
+    wall_only wall_sheet wall_stubs_keep_side wall_stubs_min walls write_walls""".split())
 
 ROAD_PROFILE_KEYS = frozenset("""
     bake_walls band base_mat body_d body_inset body_mat bridge bridge_dress center corner_arcs curve curve_cells drive_left edge_line elev_body elevated ex_switches
@@ -992,7 +992,8 @@ def near_camera(obs, frame):
             return bool(ob["near_side"])
         if "outward" in ob:
             return Vector(ob["outward"]).dot(axis) > 0
-        return (_extent_centre(ob) - origin).to_2d().dot(axis.to_2d()) > NEAR_MARGIN
+        centre = Vector(ob["near_centre"]) if "near_centre" in ob else _extent_centre(ob)
+        return (centre - origin).to_2d().dot(axis.to_2d()) > NEAR_MARGIN
     return [ob for ob in obs if ob.get("tall") and near(ob)]
 
 

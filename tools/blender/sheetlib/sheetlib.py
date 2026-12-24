@@ -21,6 +21,7 @@ from sheet_rows import (  # 行の並びの唯一の定義（dat を書く側も
 )
 
 from .core import (  # noqa: F401
+    _extent_centre,
     CELL,
     CLIP_PAD,
     LAYOUT,
@@ -1298,10 +1299,10 @@ def trim_end_walls(kept, paths, k, move, wu=None, ww=None, zr=(-2, 2)):
     bpy.data.objects.remove(cutter, do_unlink=True)
 
 
-def drop_wall_stubs(kept, shortest):
+def drop_wall_stubs(kept, shortest, keep_side=False):
     """側壁（wallL・wallR）の、x・y 方向の幅がどちらも shortest より小さい切れを消す。分岐・十字で相手の経路の通り道を抜いた残りは、タイルの辺まで
-    0.4 ほどしか無く、隣の直線の壁の端に重なって暗い欠片に見える（角をつなぐ壁は長く、残る）。AMI の旧描画位置の壁（#1006）。
-    新描画位置は基準面を手前へ動かすぶん、この欠片が辺で切り落とされて目立たないので指定しない"""
+    0.4 ほどしか無く、隣の直線の壁の端に重なって暗い欠片に見える（角をつなぐ壁は長く、残る）。AMI の線路の壁（旧描画位置 #1006、新描画位置 #1259）。
+    keep_side が真なら、削った部品の手前と奥の分け方は、削る前の中心で決める（新描画位置。削ると中心がずれて入れ替わった）"""
     for ob in kept:
         if ob.get("pname") not in ("wallL", "wallR"):
             continue
@@ -1322,6 +1323,8 @@ def drop_wall_stubs(kept, shortest):
                         stack.append(other)
             if max(max(v.co[i] for v in island) - min(v.co[i] for v in island) for i in (0, 1)) < shortest:
                 gone += island
+        if keep_side and gone:
+            ob["near_centre"] = list(_extent_centre(ob))  # 削ると中心がずれて手前と奥が入れ替わる（near_camera が読む。#1259）
         bmesh.ops.delete(bm, geom=gone, context="VERTS")
         bm.to_mesh(ob.data)
         bm.free()
@@ -1740,7 +1743,7 @@ def _track_sheet(profile="new"):
                     if ob.get("pname") in prof.get("junction_no_shadow", ()):
                         ob.visible_shadow = False
             if wall_sheet and len(paths) > 1 and "wall_stubs_min" in prof:
-                drop_wall_stubs(kept, prof["wall_stubs_min"])  # 基盤の切り抜きの後（基盤の絵は変えない）
+                drop_wall_stubs(kept, prof["wall_stubs_min"], prof.get("wall_stubs_keep_side", False))  # 基盤の切り抜きの後（基盤の絵は変えない）
             cname = f"{prof['sheet']}{suffix}_{name}"
             # 持ち分を下へ広げる行数（prof["lower"]。高架の躯体）。地面に接する橋の端（solid の坂・坂から始まる端）では広げない。
             # 坂の低い側では、基盤・躯体が地面より下にあり、広げると地面の下の部分が描かれて、隣の地上の線路の上に帯（基盤の端の面）と、
