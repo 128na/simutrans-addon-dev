@@ -16,6 +16,7 @@ ami_maglev_tube_*）は自分の image の上に、
 見ていない物: 端の壁を 2px 下げていること（1px に戻しても通る。高架の行き止まりは上のとおり除く）、坂（frontimageup・frontimageup2）、
 分岐の数字つきのキーと [-]、twin_catenary の壁。旧の描画位置の back・center は直す前の絵でも列が出ないので、戻っても落ちない。
 """
+import functools
 import os
 import re
 import sys
@@ -114,16 +115,19 @@ def main(src):
     if not os.path.isdir(src):
         raise SystemExit(f"dat のフォルダが無い: {src}")
     skip = bool(os.environ.get("CHECK_SKIP_MISSING"))
-    sheets, errors, checked = {}, [], 0
+    errors, checked = [], 0
+
+    # シートは 1 バイトのまま、使った直近の分だけ持つ（全部を int で持つと 20 GB になり、CI が落ちた）
+    @functools.lru_cache(maxsize=8)
+    def sheet(s):
+        with Image.open(os.path.join(src, s + ".png")) as im:
+            return np.asarray(im.convert("RGBA"))
 
     def cell(c):
         s, r, col = c
-        if s not in sheets:
-            with Image.open(os.path.join(src, s + ".png")) as im:
-                sheets[s] = np.asarray(im.convert("RGBA")).astype(int)
-        return sheets[s][r * CELL:(r + 1) * CELL, col * CELL:(col + 1) * CELL]
+        return sheet(s)[r * CELL:(r + 1) * CELL, col * CELL:(col + 1) * CELL].astype(int)
 
-    for name, key, f, u, count in pairs(read_dats(src)):
+    for name, key, f, u, count in sorted(pairs(read_dats(src)), key=lambda p: (p[3][0], p[2][0])):
         missing = [c[0] for c in (f, u) if not os.path.isfile(os.path.join(src, c[0] + ".png"))]
         if missing:
             if not skip:
