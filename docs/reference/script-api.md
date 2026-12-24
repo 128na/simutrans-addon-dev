@@ -94,3 +94,17 @@
 | 「経路」のタブを `gui.click` → 右のスクロールバーを `gui.drag` → 数値の欄の右の矢印を `gui.click` | 値を 1 段上げる（`foot_path_weight` は 24 → 32 → 64 → 128 と倍の段で上がった）。#1181 の作業者は `allow_merge_distant_halt` をこの手順で変えた。座標は撮った絵で確かめる | ゲームで確認（2026-12-24、#1211） |
 | 開いてスクロールした直後の 1 回目の `gui.click` | 効かないことがある。押すたびに撮って、欄の値が変わったのを確かめる（変わらなければもう一度） | ゲームで確認（2026-12-24、#1211。撮影 3 枚で、1 回目は変わらず 2 回目で変わった） |
 | 画面を閉じる（左上の × を `gui.click`） | **ここで設定に反映される**。開いている間は `settings.get_foot_path_weight()` が前の値のまま（欄の表示は新しい値）で、閉じると新しい値になる | `gui/settings_frame.cc` の `infowin_event`（`WIN_CLOSE` で `read` する。OTRP-KUTAv6、コードの読み）。ゲームで確認（2026-12-24、#1211） |
+
+## 11. 1 升の道を敷く、呼び出しをまたぐ値
+
+| 使い方 | 意味 | 確かめた場所（日付） |
+|---|---|---|
+| `tool_build_way` で 1 升だけの道 | 始点と終点が同じだと敷けない（空文字が返る）。2 升敷いて、1 升を `command_x(tool_remove_way).work(pl, c, c, "" + wt_air)` で撤去する（`wt_air` は滑走路の例。道の種類に合わせる） | ゲームで確認（滑走路。2026-12-24。[pak256 の game-check.md](https://github.com/128-bit-net/pak256/blob/56e706c01c04e27cef9555d3a62b850112c69ffc/docs/game-check.md)） |
+| 根のテーブルに置いた変数 | 次の `run_squirrel` に残らない（使うと `Call function failed`）。編成は番号を返して控え、次の呼び出しで `world.get_convoy_list()` から番号で探す | 同上 |
+
+## 12. 引退した車両
+
+| 使い方 | 意味 | 確かめた場所（日付） |
+|---|---|---|
+| `vehicle_desc_x.get_available_vehicles(wt)` | 設定「引退した車両も買える」（`obsolete_vehicles_allowed`）が有効だと、引退した車両も返す。引退したかは desc の `is_retired(time)` で読む | `script/api/api_obj_desc.cc` の `get_available_vehicles` と `is_retired` の登録（OTRP-KUTAv6、コードの読み。2026-12-24） |
+
