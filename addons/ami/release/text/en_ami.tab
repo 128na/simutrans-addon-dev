@@ -935,3 +935,9 @@ ami_viaduct_gate
 Ticket gate under viaduct (AMI)
 ami_viaduct_bicycle
 Bicycle parking under viaduct (AMI)
+ami_riverbed_reed
+Riverbed reeds (AMI)
+ami_riverbed_gravel
+Riverbed pebbles (AMI)
+ami_riverbed_grass
+Riverbed grass (AMI)

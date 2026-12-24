@@ -321,6 +321,17 @@ AMI は、在来線の高架（`ami_rail_*_elev_*`）と跨座式・懸垂式モ
 | 高架の下に建てる操作（画面の道具） | 名所の建物の道具は、カーソルのマスだけを使うので、高架の床を押してもその下の地面に建つ。駅の付属の建物の道具は、地面を指していないと何も起きない（床の上を指すと、状態欄の高さが床の高さになる）。高架の下の地面が見えている所を押すと建つ。絵が高架の床の下面（地面から約 27px = 2 段の 32px から床と桁の厚みを引いた値。`sheetlib` の `ELEV_STEPS`・`BASE_H`・`ELEV_BODY_D`）より高いと、床に隠れる | `simtool.cc` の `tool_build_house_t::do_work`・`tool_station_building_aux`（OTRP-KUTAv6 の `e96331060`）。OTRPv64、`flat_1024_left_3.sve`、AMI の高架の線路 2 本とホームで、付属の建物と名所の建物を `gui.click` で建てた（2026-12-23、#1183）。約 27px は寸法からの計算 |
 | building を建てられるタイルと高架の下 | 名所・都市建物・駅の付属の建物は、way か駅のあるタイルには建たない（`boden_t::ist_natur`）。橋脚も way なので、橋脚を敷いたタイルには建たない。高架の下は、建物の高さ（上の行の `height_clearance`）の中に床が無ければ建つ。`tool_build_house` の引数の先頭が `1`（気候を無視）のときは、建物の床より上の高さを確かめない（建物の床と同じ高さか下に高架・橋の床があれば、今も建たない。2026-12-24 にコードを読んだ）。断られたときの文は、名所・都市建物が「No suitable ground!」、駅の付属の建物が「Tile not empty.」 | `simworld.cc` の `square_is_free`・`is_building_clearance_ok`、`simtool.cc` の `tool_build_house_t::work_on_ground`・`tool_station_building_aux`、`boden/boden.h`（OTRP-KUTAv6 の `e963310`、2026-12-23）。ゲームでは、AMI の高架の下に pak128 の建物をスクリプトで建てた（#1173、v64。画面の道具では見ていない） |
 
+### 地面の物（`ground_obj`。2026-12-25、#1332）
+
+坂ごとの絵（`image[坂の番号][季節]`）を持てる地面の飾り。AMI には入れていない（[ADR 0039](../adr/0039-ami-include-riverbed-buildings.md)。経緯は[記録](../records/2026-12-25_ami-riverbed.md)）。本体は OTRP-KUTAv6 `c0e87f65a`。
+
+| 決まり | 確かめた場所 |
+|---|---|
+| `distributionweight=0` でも地図の生成・拡大で選ばれることがある。条件に合う物の重みの合計が 1 だと乱数は必ず 0 で、名前順の先頭の物が重み 0 でも返る。重み 0 の物を名前順の最後に置いても、後ろに重み 1 以上の物があれば同じ | `obj/groundobj.cc` の `random_groundobj_for_climate`。地図を広げて数えた |
+| 保存データの名前が見つからない物は、全種類から重みも気候も見ずに選び直す。アドオンを外すと、ほかの地面の物に化ける | `obj/groundobj.cc` の `groundobj_t::rdwr`。pak を外して読んで数えた |
+| 地面の上げ下げと傾斜の道具で消える | ゲーム（OTRPv64） |
+| 置いた後に橋を架けると、中間の升の物は残る | ゲーム（OTRPv64） |
+
 ### 道路の標識と信号（roadsign）
 
 | こと | 決まり | 確かめた場所 |

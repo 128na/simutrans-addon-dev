@@ -935,3 +935,9 @@ ami_viaduct_gate
 高架下の改札口（AMI）
 ami_viaduct_bicycle
 高架下の駐輪場（AMI）
+ami_riverbed_reed
+河原の葦原（AMI）
+ami_riverbed_gravel
+丸石の河原（AMI）
+ami_riverbed_grass
+河原の草むら（AMI）
