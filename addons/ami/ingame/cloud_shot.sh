@@ -5,7 +5,8 @@
 #   bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 # 敷く nut は run_squirrel で 1 回流す（敷いて、gui.jump で撮る場所へ飛ぶ所まで書く）。返り値を出力する。
 # 地図は tools/ci/pak_names_scenario/empty-16x16.sve（16 四方・平ら）。pak は今の src/ から組んだ dist/ami.pak（PAK で差し替えられる）。
-# 環境変数: CLOUD_GAME_DIR（setup-cloud-game.sh と同じ）・PORT（既定 47500）・PAK・SCREEN（既定 1280x800）
+# 画面の明るさは固定する（昼と夜の切り替えを止める）。DAYNIGHT_LEVEL=4 で夜（夜に光る色が点き切る。ingame/game_lib.sh と同じ決まり）。
+# 環境変数: CLOUD_GAME_DIR（setup-cloud-game.sh と同じ）・PORT（既定 47500）・PAK・SCREEN（既定 1280x800）・DAYNIGHT_LEVEL（0〜9。既定 0 = 昼）
 # 毎回 settings.xml の無い写しで起動する（本体は settings.xml の記録で、使用状況を外へ送るため）。
 set -euo pipefail
 
@@ -16,6 +17,8 @@ ROOT="$(cd "$AMI/../.." && pwd)"
 GAME="${CLOUD_GAME_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/simutrans-addon-dev/cloud-game}"
 PORT="${PORT:-47500}"
 SCREEN="${SCREEN:-1280x800}"
+DAYNIGHT_LEVEL="${DAYNIGHT_LEVEL:-0}"
+[[ "$DAYNIGHT_LEVEL" =~ ^[0-9]$ ]] || { echo "DAYNIGHT_LEVEL は 0〜9 の整数: $DAYNIGHT_LEVEL" >&2; exit 2; }
 
 [ -x "$GAME/sim" ] || { echo "ゲームが無い: $GAME（先に bash addons/ami/setup-cloud-game.sh）" >&2; exit 1; }
 [ -f "$nut" ] || { echo "nut が無い: $nut" >&2; exit 1; }
@@ -41,6 +44,9 @@ cleanup() {
 trap cleanup EXIT
 cp -r "$GAME/." "$run/"
 rm -f "$run/settings.xml"
+# 同じキーが 2 つあると本体は先の行を使うので、明るさは先頭に足す（docs/reference/render-tools-quirks.md の 8.2.2）
+{ printf 'daynight_level = %s\n' "$DAYNIGHT_LEVEL"; cat "$run/config/simuconf.tab"; printf '\nday_night_shift = 0\n'; } > "$run/config/simuconf.tab.new"
+mv -f "$run/config/simuconf.tab.new" "$run/config/simuconf.tab"
 mkdir -p "$run/addons/pak128" "$run/save"
 cp "$PAK" "$run/addons/pak128/ami.pak"
 cp "$ROOT/tools/ci/pak_names_scenario/empty-16x16.sve" "$run/save/"
