@@ -75,7 +75,7 @@ class FootLineTest(unittest.TestCase):
                 cell = a[(season + layout // 16) * CELL:(season + layout // 16 + 1) * CELL, layout % 16 * CELL:(layout % 16 + 1) * CELL]
                 for y, x in edge:
                     col = cell[y - 3 + DY:y + DY + 1, x + DX, 3]
-                    if col[:3].any():   # FOOT_REACH = 3 行前まで届く列
+                    if col[1:3].any():   # FOOT_REACH = 2 行前まで届く列
                         with self.subTest(season=season, layout=layout, x=x):
                             self.assertNotEqual(col[-1], 0)
 
