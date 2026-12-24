@@ -248,6 +248,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 高架の版の way（`ami_rail_ballast_elev_<版>`、`system_type=1`）を敷き、壁・架線は地上と同じ way-object（`ami_wall_rail_<版>`・`ami_wall_rail_<版>_catenary`。近い斜めの分け合うタイルは `twin`・`twin_catenary`）を、同じ経路の高架の高さに重ねる。高架の真下の地面には、橋脚の way（`ami_pier_rail`）を同じ経路に敷く。
 
 - 絵の作り: 高架の版は、基盤の版と同じ絵（道床・まくらぎ・レール・基盤。基盤は壁の位置で止まり、壁の無い側はタイルの端まで）の下に、躯体（桁）を足したもの。橋脚と壁は描かない（`blender/render.py` の `rail_ballast_elev_*`、`tools/blender/sheetlib` の `elev_body`・`write_walls`）。躯体は基盤と同じ決め方で削り、壁のある側は壁の外の面から `ELEV_BODY_INSET` 内で止め（床の縁が見える）、壁の無い側はタイルの端まで（並べた線の躯体とつながる）。斜めの壁の無い側は、基盤と同じ傾き（`DIAG_OPEN_UNDERCUT`）の下ほど中心線へ寄る切り口で削る。切り口は路盤の面の高さで近い斜めの 2 本の真ん中より `ELEV_BODY_DIAG_INSET` 内を通り、躯体の上面（基盤の下面）では約 1.35 内、下面では線の中心線を越える。この面はカメラから見えない（縦に切ると、近い斜めの複線で、奥の線の躯体の切り口が手前の線の床の上に三角に出た。2026-11-18）。床に隠れて見えないが、壁の無い側の橋脚の上端は躯体に届かない
+- 側面の段と橋脚の影（#1328、2026-12-25）: 高架の版（超電導・チューブを含む）は躯体の面を床の縁にそろえ（`body_inset=0`）、縦の面を上から明るい地覆 2px・影の線 1px・一段暗い桁 2px に塗り分ける。地上の単柱の橋脚の絵は、足元の影と、床が地面へ落とす影の帯を持つ（`tools/blender/sheetlib/elev_looks.py`、記録 [2026-12-25](../../../../docs/records/2026-12-25_ami-elev-sides.md)）。橋（鋼の桁）・門型と高架属性の橋脚・モノレール・常電導には無い。上の「壁のある側は内で止める」は高架の歩道に残る
 - 床と躯体の面（#78。2026-11-21、ユーザーの決定）: 線路の基盤の版・高架の版・橋の基盤の板と、高架の躯体は、打ち放しのコンクリート（橋の床の下は #1220 で鋼の桁と、型枠の跡のある台に替えた。下の「橋とトンネルの作り」）。元の色を中心に ±12% のまだら（粒は約 4px。道路のコンクリートと同じ振れ幅）に、約 30px の大きなしみで最大 15% 暗くする（256 では、粒を画素で 128 の半分の大きさにし、しみを最大 7% にする。道路のコンクリートよりまだらが目立ったため。2026-11-27、ユーザーの決定、判断 82、#379）。継ぎ目の線は描かない。模様はタイルの 1 辺を周期にしてあり、タイルの辺で切れない（`blender/render.py` の `TRACK_SURFACE`・`TRACK_MAT_SKIN`、`tools/blender/sheetlib` の `tiled_concrete_material`。`track_sheet` が描き分けの `mat_skin` で材質を名前で差し替える）。線路の壁（架線つきの版を含む）も同じ材質にそろえた（#83。2026-11-21、ユーザーの決定。`TRACK_WALL_SKIN`。坑口の躯体も同じだったが、#1215 で坑口の見た目に替えた。橋脚と橋の柱も #83 でそろえたが、#659 で橋の柱はモノレールの柱の材質に、#1220 で橋脚の way は打ち放しのコンクリートに替えた。下の「橋脚の形と色」「橋の柱の色」。比べた案の道具 `blender/wallpier_calib.py` は決めた後に使わなくなり #336 で消した（中身は 205bce4 にある）、記録 `docs/records/2026-11-21_ami-wall-pier-surface.md`）。道路の壁は道路のコンクリートのまま。雪の絵では基盤の上面は雪のまま。段を見比べた案は `blender/refine/surface_calib.py`・`ingame/surface_sample.nut`・`ingame/surface_capture.sh` と `rounds/ami_surface_calib.pak`（記録 `docs/records/2026-11-21_ami-surface-detail.md`）
 - 橋脚の絵: 経路の下に、線路を横切る向きに長い柱を立てる。上端は高架の躯体の下面に合わせる。坂は地面の坂を当てる（本体の高架は地面の坂を引き継ぐ。`../simutrans` の `bauer/wegbauer.cc` の `build_elevated`）。分岐の絵は T字・十字と同じ柱（`tools/blender/sheetlib` の `pier_sheet`）。立てる位置は形で違う（#659。2026-12-12〜13、ユーザーの決定）
   - 直線・坂・T字・十字: つながる辺ごとに、経路に沿う向きの長さが半分の柱を立てる（`pier_sheet` の `end_legs`）。隣のタイルの半分と合わさって、境に 1 本の柱になる。T字・十字の中央には立てない
@@ -278,7 +279,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
   | 値 | 定数 | 今の値 | 画面の目安 |
   |---|---|---|---|
   | 躯体の深さ（基盤の下面から） | `ELEV_BODY_D` | 0.25 | 約 2px（基盤の板 `BASE_H` 0.35 と合わせて床の下 約 5px。躯体の下面は地面から約 27px。2 階建てバスを通すため 1.0 から浅くした。2026-11-18） |
-  | 躯体の側面の下げ幅（壁のある側、壁の外の面から） | `ELEV_BODY_INSET` | 0.45 | 約 4px |
+  | 躯体の側面の下げ幅（壁のある側、壁の外の面から） | `ELEV_BODY_INSET` | 0.45 | 約 4px。高架の版の way は、このキーを書かなければ 0（床の縁にそろえる。上の「側面の段と橋脚の影」）。高架の歩道はこの値のまま |
   | 斜めの躯体の切り口の下げ幅（壁の無い側、路盤の面の高さで 2 本の真ん中から） | `ELEV_BODY_DIAG_INSET` | 0.3 | 約 3px |
   | 橋脚の太さ（線路に沿う向き × 横切る向き） | `PIER_SIZE`・`PIER_SIZE * PIER_ACROSS_K` | 1.6 × 3.84 | blender-poc の高架の橋脚と同じ |
   | 門型の橋脚の柱の太さ（正方形の 1 辺。柱はタイルの辺に面を合わせる） | `PIER_GATE_POST` | 1.0 | 約 9px |
@@ -296,7 +297,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 
 ## 橋とトンネルの作り（在来線、#19）
 
-橋（`ami_rail_ballast_bridge`）は 1 つだけで、欄干を描かず、床・道床・まくらぎ・レールと橋脚だけを描く。壁・架線は地上と同じ `single` の way-object（`ami_wall_rail_single`・`ami_wall_rail_single_catenary`）を、同じ経路の橋の高さに重ねる前提（橋の版は `single` だけ。2026-11-18、ユーザーの決定）。トンネル（`ami_rail_ballast_tunnel`）は坑口の絵だけを持ち、中と前後の way は地上の通常の版（`ami_rail_ballast`）か基盤の版を使う。
+桁の橋（`ami_rail_ballast_bridge`。ほかに下路トラスの鉄橋があり、下に書く）は、欄干を描かず、床・道床・まくらぎ・レールと橋脚だけを描く。壁・架線は地上と同じ `single` の way-object（`ami_wall_rail_single`・`ami_wall_rail_single_catenary`）を、同じ経路の橋の高さに重ねる前提（橋の版は `single` だけ。2026-11-18、ユーザーの決定）。トンネル（`ami_rail_ballast_tunnel`）は坑口の絵だけを持ち、中と前後の way は地上の通常の版（`ami_rail_ballast`）か基盤の版を使う。
 
 - 手本: iss の橋（`../refs/iss/src/bridge/rail/bridge.dat` の `iss_bt_0120_single`・`back`・`center`・`front`。`pillar_distance=1`、版ごとに別の橋で、壁は橋の手前の絵）とトンネル（`../refs/iss/src/tunnel/rail/tunnel.dat`）、iss の架線（`../refs/iss/src/way-object/rail/catenary_new.dat`）、blender-poc の橋とトンネル（`../blender-poc/src/track_bridge.dat`・`track_tunnel.dat`、`blender/render.py` の `bridge`、`ingame/bridge.nut`・`tunnel.nut`）。シートの並び（端の坂・坂から始まる端・橋脚・雪の行）と dat のキーは blender-poc の橋をそのまま使った
 - 壁の way-object の手前の絵と車両（2026-11-18、ゲームで確かめた）: 橋の上でも、way-object の手前の絵（`frontimage`）は車両の後に描かれる。iss の橋 `iss_bt_0120_center` に AMI の架線つきの壁を重ね、編成を置いて撮ると、手前の柱が車両の上に描かれた（本体の `boden/grund.cc` の描く順も、橋のタイルで地上と同じ）。壁を橋の絵に描かず way-object に分ける作り（[ADR 0003](../../../../docs/adr/0003-ami-walls-base-piers-as-separate-objects.md)）は、橋でもそのまま使える
@@ -317,9 +318,10 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 - 広い坑口（#1102）: 同じトンネルを隣どうしに、同じ向きに並べて掘ると、境の柱が無くなって 1 つの広い坑口につながる（何本でも）。対象は `catalog.BROAD_TUNNELS`（線路は旧描画位置の版と FFU を含む全部。狭軌・モノレール・リニアは無い）。シートは 16 行で、行 0〜3 が 1 マスの坑口、続く 4 行ずつが dat の `l`・`r`・`m`（選ばれ方は [way 系アドオンのリファレンス](../../../../docs/reference/way-addon.md) の「5. dat と本体の決まり」）
   - 広い坑口の線路だけ、口の中の床を暗くし、奥へ行くほど暗くする（`render.py` の `BROAD_DARK_FLOOR`。2026-12-22、ユーザーの決定）。線路の間に明るい床が広く見えたため。雪は、白い地面との差で黒い穴に見えないよう、奥へ暗くする度合いを夏より弱くした（床の色は夏と同じ）
   - トンネルの中の壁（`ami_tunnel_*`）と地下表示は変わらない
-- 名前と並び: 橋の道具の一覧は waytype・速さ・名前の順で、AMI の在来線の橋は 1 つ。トンネルも 1 つ。アイコンは[「アイコン・カーソル」](icons.md)（数字の 160 と橋・トンネルの記号。版の字は付けない）
+- 下路トラスの鉄橋（#1329）: 桁の橋とは別の橋 `ami_rail_ballast_truss_bridge`（砕石の単線だけ）と、橋の中間に張る壁も柱も無い架線 `ami_wall_rail_truss_catenary`。手前の構面は橋の手前の絵で、車両より後に描かれる。橋脚は 4 マスに 1 本で、立つマスは橋の端からの数ではなく地図の座標で決まる（本体の `bauer/brueckenbauer.cc`。端の坂の隣に立つこともある）。値段・維持費・速さは桁の橋と同じ。架線の最高速度は壁の架線 + 1（壁の架線を重ねても置き換わらないように）。行き止まりの端の絵は中間の絵を使う。見本の画像は [非電化](../1329_truss_bridge/mihon_hidenka.png)・[電化](../1329_truss_bridge/mihon_denka.png)・[複線](../1329_truss_bridge/mihon_fukusen.png)、雪と両端の直しの前後は [雪の前](../1329_truss_bridge/before_snow_x6.png)・[雪の後](../1329_truss_bridge/after_snow_x6.png)・[端の前](../1329_truss_bridge/before_ends_x6.png)・[端の後](../1329_truss_bridge/after_ends_x6.png)。形を選んだ経緯は [試しの PR 1326](https://github.com/128na/simutrans-addon-dev/pull/1326)（下書き。記録と比較の画像はそのブランチにある）
+- 名前と並び: 橋の道具の一覧は waytype・速さ・名前の順。AMI の在来線の橋は桁とトラスの 2 つで、トラスはアイコンの右下の「ト」で見分ける。トンネルは 1 つ。アイコンは[「アイコン・カーソル」](icons.md)（数字の 160 と橋・トンネルの記号。版の字は付けない）
 - 値: 橋は地上の 2 倍（高架と同じ。30000・600）、トンネルは地上の 4 倍（60000・1200）の費用・維持費（`blender/ami_dat.py` の `BRIDGE_COST_K`・`TUNNEL_COST_K`）、速さ 160。橋は 2026-12-03 に 4 倍から下げた（ユーザーの決定、#369。pak128・iss とも橋は高架とほぼ同じ額）
-- 描く対象: `ami_rail_ballast_bridge`・`ami_rail_ballast_tunnel`（`blender/render.py`）
+- 描く対象: `ami_rail_ballast_bridge`・`ami_rail_ballast_truss_bridge`・`ami_rail_ballast_tunnel`・`ami_wall_rail_truss_catenary`（`blender/render.py`）
 - 確かめていないこと:
   - 橋の高さ・橋脚の位置（POC の C6。今の絵で確定: 2026-12-03、#369）: 床の高さ・位置は高架にそろえた（どちらも 2 段、オフセット `-64,-32`）。iss の `iss_bt_0120_single` を隣に架けて比べたのは、床をタイルの幅いっぱいにしていたとき（iss は床が細く、床の縁に青い桁が見え、橋脚が床の下から地面まで見えた）。床を壁の位置で止めた後は並べていない。レールの高さを画素で突き合わせることもしていない
 

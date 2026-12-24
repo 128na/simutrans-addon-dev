@@ -111,7 +111,7 @@ def picture_keys(d, kind, for_cursor):
             return [["backimage[n][0]", "frontimage[n][0]"]]
         return None  # アイコンは中の way の絵（下の icon_layers）
     if kind == "bridge":
-        return [["backimage[ns][0]"]]
+        return [["backimage[ns][0]"] + (["frontimage[ns][0]"] if d["name"] == catalog.TRUSS_BRIDGE else [])]  # 鉄橋（#1329）は手前の主構も重ねる
     if kind == "tollgate":  # 料金所（#690）: 南北の道路（layout 0）の奥と手前の絵
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "airport_overrun":  # 滑走路の端の建物（#831）: 向き 0 の真ん中の升（3 × 4 の x 1・y 1）
@@ -128,6 +128,10 @@ def picture_keys(d, kind, for_cursor):
     if kind == "platform":  # プラットホーム（#691）: 1 タイルの南北の線路（layout 6。両端にスロープ。西の側）の奥の絵
         # 路面電車の曲線のホーム（#1092）は、曲がり角の形（layout 38。両端にスロープ。弧の外側）
         return [["backimage[%d][0][0][0][0][0]" % (38 if d["name"].endswith("_curve") else 6)]]
+    if kind == "station":  # 駅舎（#1330）: 入口が南の向き（layout 0）
+        return [["backimage[0][0][0][0][0][0]"]]
+    if kind == "footbridge":  # 跨線橋（#1330）: 南北の線路の手前の 1 マス（layout 14）。階段の口と橋の窓が見える
+        return [["backimage[14][0][0][0][0][0]", "frontimage[14][0][0][0][0][0]"]]
     if kind == "turntable":  # つながりの無い 1 タイル（転車台）の絵（#314）
         return [["image[-][0]"]]
     if kind == "depot":  # 道が南へ出る向き（layout 0）の奥と手前の絵
@@ -178,6 +182,8 @@ def cell_rgba(sheet, r, c):
     clear = np.all(np.abs(x[..., :3] * 255 - TRANSPARENT) < 1.5, axis=2)
     if sheet in catalog.NIGHT_LIGHT_SHEETS:  # 夜の灯りは昼の絵に要らない
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
+    if sheet == catalog.RAIL_FOOTBRIDGE:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
+        clear |= x[..., 3] < 1
     x[clear, 3] = 0
     # 半透明のガラス（チューブのカバー。#443）も不透明として重ねる（アイコン・カーソルは 32 画素の小さな絵で、半透明のままだと
     # over・down がアルファを掛けた色を二重に扱い、ガラスが暗い紺の塊になった）
@@ -478,7 +484,7 @@ def icon_picture(d, info, dats):
         if info["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT_STOP:
             pic[..., 3] *= GHOST_ALPHA
         return pic
-    if info["kind"] in ("sidewalk", "depot", "yard", "platform", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights",
+    if info["kind"] in ("sidewalk", "depot", "yard", "platform", "station", "footbridge", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights",
                          "airport_stand"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
     if info["kind"] == "rotary_stop":  # 停車枠は線だけなので、タイルを 1/4 にせず 1/2 で切り出す（#1181）
@@ -487,6 +493,8 @@ def icon_picture(d, info, dats):
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     big = layers(d, keys, extend=True)
+    if info["name"] == catalog.TRUSS_BRIDGE:  # 鉄橋（#1329）は背が高く、1/2 だと骨組みの一部しか入らず橋に見えないので、1/4 に縮める
+        return down(center_crop(big, 4 * ICON * SCALE), 4 * SCALE)
     if info["kind"] == "embankment" and info["name"].startswith(f"{catalog.PREFIX}embankment_front"):
         # 盛土の手前の版は、1/2 だと法面がアイコンをほぼ覆って地の色が見えないので、1/3 に縮める（#974）
         return down(center_crop(big, 3 * ICON * SCALE), 3 * SCALE)

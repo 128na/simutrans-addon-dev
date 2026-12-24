@@ -29,6 +29,7 @@ CLOSED_MARK = "閉"  # 閉じた斜め用の盛土（ami_embankment_*_closed。#
 ROAD_WALK_MARK = "道"  # 道路の属性の歩道（catalog.SIDEWALK_ROADS。#1180）のアイコンの右下の字。絵が歩道と同じなので字で見分ける（カーソルの札にも足す）
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
 DOUBLE_MARK = "複"  # 1 マス複線（catalog.RAIL_DOUBLE。#1103）のアイコンの右下の字。カーソルの札にも足す
+TRUSS_MARK = "ト"  # 下路トラスの鉄橋（catalog.TRUSS_BRIDGE。#1329）の右下の字。カーソルの札にも足す
 # 4・6 車線向けの信号機（catalog.ROADSIGN_MAST_LIGHTS。#1144）の右下の札（柱の側 → 字）と、柱の無い物の左上の字。カーソルの札にも足す（見分けないと置く列を間違える）
 # T 字の突き当たりの物（#1167）は、左上「突」と、右下に突き当たる道が来る側（t_se は北か西、t_nw は南か東）
 MAST_MARK = {"nw": "西北", "se": "東南", "t_se": "北西", "t_nw": "南東", None: "無"}
@@ -133,6 +134,8 @@ def describe(d):
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
         if name == catalog.RAIL_DOUBLE:
             info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK
+        if name == catalog.TRUSS_BRIDGE:  # 同じ速さの桁の橋と、右下の字で見分ける（#1329）
+            info["icon_mark"] = info["plate_mark"] = TRUSS_MARK
         # 1 車線の高速道路（#1127）: 版の字だけだと基盤つきの高速道路と同じになるので、車線の数を続ける（カーソルの札にも足す）
         if name in catalog.LANE_ROADS:
             info["lane_mark"] = LANE_MARK

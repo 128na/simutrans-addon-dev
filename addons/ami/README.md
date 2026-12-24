@@ -29,6 +29,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0033](../../docs/adr/0033-ami-restore-canal.md): 景観の運河 `ami_canal_scenic` と運河の船庫 `ami_canal_depot` を配布に戻す（`ami_canal` は配らない）
 - [ADR 0035](../../docs/adr/0035-ami-include-road-stops.md): 道路の停留所を範囲に入れる（まず駅前ロータリーの停車枠）。ADR 0016 を置き換える
 - [ADR 0036](../../docs/adr/0036-ami-include-viaduct-underside-buildings.md): 高架の下の店・改札口・駐輪場を範囲に入れる（名所の建物）
+- [ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md): 駅の上屋・木造の駅舎・跨線橋を 1 組だけ範囲に入れる
 
 ## 目的と中身
 
@@ -40,11 +41,11 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | way（通常の版）: 線路 | `ami_rail_ballast`・`ami_rail_concrete`・`ami_rail_ladder`・`ami_rail_slab`・`ami_rail_wood` |
 | way（通常の版）: 道路 | `ami_road_local`・`ami_road_general`・`ami_road_trunk`・`ami_road_expressway`。細い田舎道は `ami_road_narrow_paved`・`ami_road_narrow_dirt`（地上だけ。[「細い田舎道の作り」](docs/objects/road.md#細い田舎道の作り里道と土の道1331)） |
 | 基盤・高架の版 | `<way の名前>_base_<版>`・`<way の名前>_elev_<版>`（版は `single`・`back`・`center`・`front`。一般道路・生活道路は `single` だけ。#260） |
-| 橋・トンネル | `<way の名前>_bridge`・`<way の名前>_tunnel` |
+| 橋・トンネル | `<way の名前>_bridge`・`<way の名前>_tunnel`。砕石の下路トラスの鉄橋だけは `ami_rail_ballast_truss_bridge`（形が名前に入る） |
 | トンネル専用の way | FFU の線路 `ami_rail_ffu`、そのトンネル `ami_rail_ffu_tunnel`（#477。[「FFU の作り」](docs/objects/rail.md)）。地下の道路 `ami_road_general_under`・`ami_road_expressway_under`、そのトンネル `<way の名前>_tunnel`（#478。[「地下の道路の作り」](docs/objects/road.md)） |
 | トンネルの内壁 | `ami_tunnel_box_*`（開削）・`ami_tunnel_shield_*`（シールド）の `_rail`・`_rail_old`（それぞれ `_catenary` も）・`_road`（`_road_arc`・`_road_ell` はカーブの形の違い）（way-object。#688。[「トンネルの内壁の作り」](docs/objects/rail.md)） |
 | 路面表示 | `ami_mark_<種類>`（`lane4`・`junction2`・`junction2_t`・`junction2_ts`・`junction2_tb`（T字路の腕の役割。#681）・`junction4_in`・`junction4_out`・`junction4_c`、4 車線の T 字路の `junction4_in_t`・`junction4_out_ts`・`junction4_e`、6 車線の T 字路の `junction6_in_t`・`junction6_in_tb`・`junction6_m_tb`・`junction6_e`（#687）、2 車線の通りの T 字の閉じた側の 1 タイル `junction6_cl_n`・`_e`・`_s`・`_w`（#832）、6 車線の `lane6_a`・`lane6_b`・`lane6_m`・`junction6_in`・`junction6_out`・`junction6_m`・`junction6_c`。一般道路に重ねる。#187・#189。[「路面表示の作り」](docs/objects/marking.md)）。4 車線どうしの十字の角の左折バイパスは、腕の口 `junction4_in_bp`・`junction4_out_bp` と斜めのマスの `bypass_a`・`bypass_b`（一般道路の斜めの階段に重ねる。#851。1 マス手前の形は、外の草地へ引かずに 1 タイルで完結する角ごとの `bypass_sw`・`nw`・`ne`・`se`。#1166。6 車線 × 4 車線・6 車線どうしの十字は、6 車線の腕の口 `junction6_in_bp`・`junction6_out_bp` を足す。手でも `ami_place_auto` でも置ける。6 車線どうしは k=2 を勧める。#1090。[「左折バイパスの作り」](docs/objects/marking.md#左折バイパスの作り851)）。高速道路の分岐・合流は、本線の列だけの 5 部品 `expwy_a`（甲）・`expwy_b`（乙）・`expwy_c`（丁）・`expwy_ramp_diverge`（出）・`expwy_ramp_merge`（入）（高速道路に重ねる。地上も高架も同じ部品。枝が 1 車線の道路のときは `expwy_lane_diverge`（出1）・`expwy_lane_merge`（入1）。地上だけ。#1093。#188・#795。[「本線の列だけの高速道路の分岐・合流の作り」](docs/objects/marking.md#本線の列だけの高速道路の分岐合流の作り795)）。路面の色は `paving_red`・`paving_blue`・`paving_green`・`paving_red_striped`、黄色の中央線は `center_yellow`（一般道路に重ねる。#313。[「路面の色と黄色の中央線の作り」](docs/objects/marking.md)）。ラウンドアバウトは `roundabout`（3×3 の輪の一般道路に重ねる。#372）と、東・南の辺を受け持つ 2 物目の `roundabout_b`（#672・#794。[「ラウンドアバウトの路面表示の作り」](docs/objects/marking.md)） |
-| 線路の壁 | `ami_wall_rail_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）、架線つきは `ami_wall_rail_<版>_catenary`（`center` は架線と、行き止まりの端の壁だけ）。近い斜めの分け合うタイル用に `ami_wall_rail_twin`（壁だけ。[「壁の敷き方」](docs/objects/rail.md)）と `ami_wall_rail_twin_catenary`（架線つき。[「架線の作り」](docs/objects/rail.md)） |
+| 線路の壁 | `ami_wall_rail_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）、架線つきは `ami_wall_rail_<版>_catenary`（`center` は架線と、行き止まりの端の壁だけ）。近い斜めの分け合うタイル用に `ami_wall_rail_twin`（壁だけ。[「壁の敷き方」](docs/objects/rail.md)）と `ami_wall_rail_twin_catenary`（架線つき。[「架線の作り」](docs/objects/rail.md)）。鉄橋の中間に張る壁も柱も無い架線は `ami_wall_rail_truss_catenary` |
 | 道路の壁 | `ami_wall_road_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）。絵の無い `ami_wall_road_clear`（透明。壁の隣の、壁を置きたくないマスに置いて端の壁を隠す。#706。[「側壁と、前後の道路の壁」](docs/objects/marking.md#側壁と前後の道路の壁)）。カーブの形ごとの `single` の壁 `ami_wall_road_single_arc`（一般道路の円弧用）・`ami_wall_road_single_ell`（生活道路の L 字用。#260）。近い斜めの分け合うタイル用に `ami_wall_road_twin`（名前は確定。2026-11-19、ユーザーの決定。[「道路の壁・高架・橋脚・橋・トンネルの作り」](docs/objects/road.md)）。中央分離帯つきは `ami_wall_road_front_divider`・`ami_wall_road_center_divider`・`ami_wall_road_back_divider`・`ami_wall_road_twin_divider`（[「中央分離帯の作り」](docs/objects/roadside.md)） |
 | 橋脚・歩道 | `ami_pier_rail`（門型は `ami_pier_rail_gate`、高架属性は `ami_pier_rail_elev`）・`ami_pier_road`（高架属性は `ami_pier_road_elev`）・`ami_sidewalk`。歩道の種類は `ami_sidewalk_<舗装>`（`asphalt`・`brick`・`tile`）、高架の歩道は `ami_sidewalk_elev`（#119）。橋脚の足元の舗装に使う道路の属性の版は `ami_sidewalk_road`・`ami_sidewalk_<舗装>_road`（道路のメニュー。#1180） |
 | 歩道の柵 | `ami_wall_sidewalk_<版>`（`single`・`back`・`front`。#119。名前は作業者が決めた。ユーザーが PR で確かめる） |
@@ -67,6 +68,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
+| 駅の上屋・駅舎・跨線橋 | `ami_rail_platform_canopy`（上屋つきのホーム）・`ami_rail_station`（木造の駅舎。付属の建物）・`ami_rail_footbridge`（跨線橋つきのホーム）。平地の直線だけ。#1330・ADR 0038。[「駅の上屋・駅舎・跨線橋の作り」](docs/objects/station.md) |
 | 路面電車の低床ホーム | `ami_tram_platform`（直線・斜め・坂）・`ami_tram_platform_curve`（直角カーブに沿う曲線）（#1092。OTRP 専用。[「プラットホームの作り」](docs/objects/platform.md#路面電車の低床ホーム1092)） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |
 
@@ -166,11 +168,12 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [canal.md](docs/objects/canal.md) | 運河、景観の運河、運河の汚しと景観の運河の斜め・行き止まり（`ami_canal` は配らない。#680） |
 | [depot.md](docs/objects/depot.md) | 車庫、操車場、転車台・遷車台 |
 | [platform.md](docs/objects/platform.md) | プラットホーム（OTRP の斜め・坂に建つ 112 配置） |
+| [station.md](docs/objects/station.md) | 駅の上屋・駅舎・跨線橋（平地の直線だけ） |
 | [icons.md](docs/objects/icons.md) | アイコン・カーソル、リリース用のサムネイル |
 
 ### 範囲に入れないもの
 
-- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠の停留所（#1181・ADR 0035）・盛土の建物と高架下の建物（#1183・ADR 0036）以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
+- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠の停留所（#1181・ADR 0035）・盛土の建物と高架下の建物（#1183・ADR 0036）・上屋つきのホームと木造の駅舎と跨線橋の 1 組（#1330・[ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md)）以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
 
 ## 対象
 
@@ -616,12 +619,12 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 | 路面表示・信号機・操車場 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、道路の信号機（212。`traffic_light_sample.nut`）、4・6 車線向けの信号機（264。`multilane_light_sample.nut`）、操車場（314） |
 | 車庫・モノレール・左折バイパス・転車台 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、左折バイパス（314。`ingame/left_turn_diag_sample.nut`）、転車台（416。`ingame/turntable_sample.nut`） |
 | 踏切・リニア | 480・520 | 踏切の線路 5 種×道路 4 種と pak128 との組（x=8、y=480。東西の線は x=191 まで、南北の線は x=12 を y=626 まで）、狭軌の踏切（x=270。`narrow_crossing_sample.nut`。約 115×122 マス）、リニア 3 種とガイド・チューブ（x=110、y=520。約 152×88 マスなので 2 区画ぶん） |
-| 路面電車の低床ホーム | 660 | x=8（`ingame/tram_platform_sample.nut`。#1092。約 92×19 マス） |
+| 路面電車の低床ホーム | 660 | x=8（`ingame/tram_platform_sample.nut`。#1092。約 92×19 マス）、駅の上屋・駅舎・跨線橋（x=110、y=662。`ingame/station_sample.nut`。#1330。35×15 マス） |
 | 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・盛土の建物（416） |
 | 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、プラットホーム（x=310、y=850。`ingame/platform_sample.nut`。#691）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
 | 高速道路の分岐・合流・空港・料金所 | 920 | 分岐・合流の本線の列の 5 部品を地上と高架で（x=8。`ingame/expwy_main_sample.nut`）、空港の道（110。`ingame/airport_sample.nut`）、エプロン（162。`ingame/airport_apron_sample.nut`）、料金所（212。`ingame/tollgate_sample.nut`）、滑走路と路肩（290。`ingame/airport_runway_sample.nut`）、滑走路の端の建物（330。`ingame/airport_runway_end_sample.nut`）、大型の駐機場と 3×3 の格納庫（390。`ingame/airport_large_sample.nut`。#1046） |
 
-y=618〜704 の x=30 以降は、misc の 2 段目（y=632。3 段目が出れば y=646）と路面電車の低床ホーム（x=8〜99、y=659〜677）のほかには区画を置いていない。帯は温暖側の平らな範囲（x=508 の手前まで）を越えられない（misc は自動で段に分ける）。`catalog.py --self-test`（`overlaps()`）が、帯の x の端と、帯どうし・帯と見本の区画の重なりを見る（#1029）。
+y=618〜704 の x=30 以降は、misc の 2 段目（y=632。3 段目が出れば y=646）と路面電車の低床ホーム（x=8〜99、y=659〜677）、駅の上屋・駅舎・跨線橋（x=110〜144、y=662〜676）のほかには区画を置いていない。帯は温暖側の平らな範囲（x=508 の手前まで）を越えられない（misc は自動で段に分ける）。`catalog.py --self-test`（`overlaps()`）が、帯の x の端と、帯どうし・帯と見本の区画の重なりを見る（#1029）。
 
 - 前後を撮る: [`ingame/before_after.sh`](ingame/before_after.sh)（#197）。カタログの保存データを、前と後の pak の組で別々に起動し、同じ座標を等倍で撮る（`SPOTS_FILE` で座標を渡す）。使い方はスクリプトの冒頭。前の画像は最初に消さず、画像は一時の名前（`.<名前>.new.png`）に撮って、撮れたときだけ置き換える。撮れなかった物は、前の画像も消して `OUT/.failed` に名前を書き、終了コード 1 で終わる。回の途中は `OUT/.incomplete` がある（最後まで撮れたら消える。残っていれば画像の一部は前の回の物）。`SKIP_DONE=1` を付けると、pak・`SPOTS_FILE`・`LAYOUTS_FILE`・敷く NUT・`WAIT_NUT` より新しい画像を撮り直さない（敷き方や待ちが失敗した回の画像は、古い日時にするので撮り直す。#729）（止まった回の続き。ゲーム本体・`SAVE`・`ZOOM` を替えたときは付けない。敷き方の指定があるときもゲームは起こす）。前後を一度に撮るときの `.incomplete`・`.failed` は `OUT/before/`・`OUT/after/` の下にでき、残っていると `ba_pairs.py` は並べずに止まる。`SPOTS_FILE` を分けて撮るときは `OUT` も分ける（今回の名前に無い画像は消すため）。pak が無い・`SPOTS_FILE` が無い・撮る場所が 0 か所は、何も消さずに 1 で止まる。ゲームを起こせないので、この書き換えは `bash -n` と、撮り終えた画像だけのときの動作（ゲームを起こさずに終わる）だけを確かめた（#571）。`shoot.py` の区画ごとの飛ばしは未対応（撮る道具の `before_after.sh` を通さず `sample_parallel.sh` を呼ぶ）。
   - 複数か所を前後一度に撮る（#227）: `PAKDIR_BEFORE`・`PAKDIR_AFTER` を渡すと、同じ `PORT` で順に 2 回起動して `OUT/before`・`OUT/after` に撮り、`OUT/pairs/` に横に並べる。敷き方は `LAYOUTS_FILE`（NUT と原点・降雪かを 1 行ずつ）、撮る場所は `SPOTS_FILE`（`名前 x y [cx0 cy0 cx1 cy1]`。後ろ 4 つは切り抜きの画素の座標で、最近傍で拡大する。差分から自動では探さない）。書式はスクリプトの冒頭。

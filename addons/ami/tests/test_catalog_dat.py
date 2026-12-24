@@ -416,10 +416,12 @@ class DatTest(unittest.TestCase):
         # トンネルの中の way は名前から _tunnel を除いた物。超電導・チューブ式のリニアは側壁の無い center の版。
         # 費用の関係だけでは、値が同じ別の way（FFU とラダー軌道など）を指しても分からないので、名前も見る
         inner = {"ami_maglev_guideway_tunnel": "ami_maglev_guideway_center", "ami_maglev_tube_tunnel": "ami_maglev_tube_center"}
+        # トラスの鉄橋（#1329）は、名前に形が入るので、下の way を名前から導けない
+        under = {catalog.TRUSS_BRIDGE: catalog.RAIL_BALLAST.way}
         seen = collections.Counter()
         for name, dat in self.dats.items():
             if dat["obj"] == "bridge":
-                self.assert_costs(name, name[:-len("_bridge")], 2)
+                self.assert_costs(name, under.get(name, name[:-len("_bridge")]), 2)
             elif dat["obj"] == "tunnel":
                 self.assertEqual(dat["way"], inner.get(name, name[:-len("_tunnel")]), name)
                 self.assert_costs(name, dat["way"], 4)
@@ -553,6 +555,23 @@ class DatTest(unittest.TestCase):
         for name in catalog.ROADSIGN_MAST_LIGHTS:
             with self.subTest(name=name):
                 self.assertEqual({k: v.replace(name, catalog.ROADSIGN_TRAFFIC_LIGHT) for k, v in self.dats[name].items()}, light)
+
+    def test_truss_bridge(self):
+        # 下路トラスの鉄橋（#1329）: 橋脚は 4 マスおき、手前の主構は奥の 8 行下。中間の架線は壁の架線より 1 速く
+        # （壁の架線を重ねても置き換わらない）、行き止まりの絵は直線と同じ
+        bridge = self.dats[catalog.TRUSS_BRIDGE]
+        self.assertEqual(bridge["pillar_distance"], "4")
+        backs = [k for k in bridge if k.startswith(("backimage", "backramp", "backstart"))]
+        self.assertTrue(backs)
+        for key in backs:
+            sheet, row, col = bridge[key].split(",")[0].split(".")
+            self.assertEqual(bridge["front" + key[len("back"):]].split(",")[0], f"{sheet}.{int(row) + 8}.{col}", key)
+        wire = self.dats[catalog.TRUSS_CATENARY]
+        wall = self.dats["ami_wall_rail_single_catenary"]
+        self.assertEqual(int(wire["topspeed"]), int(wall["topspeed"]) + 1)
+        for layer in ("back", "front"):
+            for end, straight in (("n", "ns"), ("s", "ns"), ("e", "ew"), ("w", "ew")):
+                self.assertEqual(wire[f"{layer}image[{end}]"], wire[f"{layer}image[{straight}]"], f"{layer} {end}")
 
     def test_wayobj_speed_order(self):
         speed = lambda name: self.num(name, "topspeed")  # noqa: E731

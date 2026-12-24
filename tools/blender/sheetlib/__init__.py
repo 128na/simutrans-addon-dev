@@ -7,9 +7,11 @@
 モジュール（import の向きは下から上へ。逆はしない。関数の中の import は別）:
     layout_colors レイアウト検証用モード（SHEET_LAYOUT=1）の部品ごとの色
     core         設定値・シーン・材質・形の部品・基準面と部品の型
+    elev_looks   高架の側面の段と橋脚の影（#1328。`from sheetlib import elev_looks` で引く。concrete_parts・core を import する）
     wall_parts   壁・基盤・橋・高架の橋脚（線路と道路で共通）
     concrete_parts コンクリートの構造物の材質と部品（型枠・笠石・土・雪・桁の色、坑口の笠石と縁、橋脚の形。`from sheetlib import concrete_parts` で引く。#1215）
     bridge_parts 橋の鋼の桁・端の台の桁座・柱の太さ（描き分けの bridge_dress。`from sheetlib import bridge_parts` で引く。#1220）
+    through_bridge 下路トラスの橋（奥と手前の主構・開いた床・両端の親柱）と、橋の中間の架線。`from sheetlib import through_bridge` で引く。#1329
     catenary_parts 架線（柱・梁・吊り金具・トロリ線。線路の壁の way-object の電化の版）
     track_parts  線路の部品（道床・まくらぎ・レール・車止め・汚れ）
     slab_parts   スラブ軌道の部品（コンクリート道床・てん充層・スラブ・突起・締結装置。track_parts を import する）
@@ -42,6 +44,10 @@
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
+    station_parts 駅の上屋・駅舎・跨線橋（#1330）で共通の色と材質（`from sheetlib import station_parts` で引く）
+    station_canopy 上屋つきのホーム（building の stop。平地の直線 16 layout × 夏・雪。rail_platform の床を使う。station_canopy_sheet だけを出す）
+    station_house 木造の駅舎（building の extension。4 向き × 夏・雪。station_house_sheet だけを出す）
+    station_bridge 跨線橋つきのホーム（building の stop。平地の直線 16 layout × 夏・雪 × 奥・手前。station_bridge_sheet だけを出す）
     roadsign     道路標識（roadsign）のシート（柱と板を立体で描く。板は roadsign3d.py）
                  信号機（trafficlight_sheet。柱・腕・灯器・歩行者用を立体で描く。trafficlight3d.py。#824）、
                  腕の長い信号機（trafficlight_mast_sheet。4・6 車線向け。#1144）
@@ -78,6 +84,7 @@ from . import rail_platform
 from . import tram_platform
 from . import rotary_stop
 from . import viaduct
+from . import station_canopy, station_house, station_bridge
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
@@ -111,3 +118,6 @@ globals().update({_k: _v for _k, _v in vars(tram_platform).items() if _k.lower()
 globals().update({_k: _v for _k, _v in vars(rotary_stop).items() if _k.lower().startswith("rotary_stop")})
 # 高架の下の建物（#1183）も、名前が viaduct_sheet だけを出す（Kit・MATS などの名前がぶつかる）
 globals().update({"viaduct_sheet": viaduct.viaduct_sheet})
+# 駅の上屋・駅舎・跨線橋（#1330）も、シートを描く関数だけを出す
+globals().update({"station_canopy_sheet": station_canopy.station_canopy_sheet, "station_house_sheet": station_house.station_house_sheet,
+                  "station_bridge_sheet": station_bridge.station_bridge_sheet})
