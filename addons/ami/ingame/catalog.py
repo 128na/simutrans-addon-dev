@@ -66,8 +66,8 @@ else {
   line(wy("%(way)s"), wo("%(wall)s"), 13);
 }
 """
-# トラスの鉄橋（#1329）: 先に橋の中間（床は地面の 1 段上）へ壁の無い架線を張り、次に全線へ壁つきの架線を重ねる
-# （橋の架線のほうが速いので置き換わらない）
+# トラスの鉄橋（#1329）: 先に橋の中間へ壁の無い架線を張り、次に全線へ壁つきの架線を重ねる
+# （橋の架線のほうが速いので置き換わらない）。橋の床は地面の 2 段上。ほかの高さを渡すと、build_wayobj が空の文字列を返して張られない
 TRUSS_NUT = r"""
 local br = bridge_desc_x("%(bridge)s");
 if (!br.is_valid()) report += "missing bridge %(bridge)s\n";
@@ -77,7 +77,7 @@ else {
   if (d != null) {
     report += r("way", command_x.build_way(pl, c(0, 4), c(13, 4), d, true));
     local m = wo("%(mid)s");
-    if (m != null) report += r("mid", command_x.build_wayobj(pl, c(4, 4, 1), c(8, 4, 1), m));
+    if (m != null) report += r("mid", command_x.build_wayobj(pl, c(4, 4, 2), c(8, 4, 2), m));
     local wl = wo("%(wall)s");
     if (wl != null) report += r("wall", command_x.build_wayobj(pl, c(0, 4), c(13, 4), wl));
   }
