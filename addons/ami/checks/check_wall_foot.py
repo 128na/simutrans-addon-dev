@@ -13,6 +13,8 @@ ami_maglev_tube_*）は自分の image の上に、
 高架（夏だけ）の上に重ね（車線の壁は車線の道路の上。夏だけ。雪の車線の白い縁は雪の地面と見分けられない）、手前の絵の列ごとの一番下の画素の
 1 つ下に、壁と ROAD_CONTRAST 以上違う下の絵の画素があり、そこから FRINGE_DEPTH px 以内で下の絵が切れる（外側の縁）列を数え、ROAD_MIN_COLUMNS 列以上なら
 失敗にする。back_divider は手前の側が壁でなく分離帯の縁石とガードレールで、直した後も縁がのぞくので見ない（back_planter は植え込みが隠すので見る）。
+道路の行き止まりの角（#1306）: 画面の左右の角で端の壁と側壁が出会う升（CORNERS）は、奥の絵と手前の絵を重ね、角の CORNER_WIDTH 列（壁が下の絵を
+全部隠すはずの所）で、壁の外に路面の黒（WALL_LUM 未満）か雪の白（SNOW_LUM 以上）がある列を数え、pak128 の 1 列ぶんでもあれば失敗にする（back_divider も見る）。
 見ていない物: 端の壁を 2px 下げていること（1px に戻しても通る。高架の行き止まりは上のとおり除く）、坂（frontimageup・frontimageup2）、
 分岐の数字つきのキーと [-]、twin_catenary の壁。旧の描画位置の back・center は直す前の絵でも列が出ないので、戻っても落ちない。
 """
@@ -32,9 +34,14 @@ VALUE = re.compile(r"([a-z0-9_]+)\.(\d+)\.(\d+),(-?\d+),(-?\d+)")
 WALL = re.compile(r"ami_wall_rail_(old_)?(single|back|center|front)(_catenary)?$")
 BRIGHT_WALL, BRIGHT_BELOW = 10, 20  # 明るさ（RGB の平均）の差
 ROAD_WALL = re.compile(r"ami_wall_road_(single(_arc|_ell)?|(front|center)(_divider|_planter)?(_light)?|back(_planter(_light)?)?|lane_(front|back))$")
+ROAD_BACK_DIVIDER = re.compile(r"ami_wall_road_(back_divider(_light)?)$")  # 角だけを見る
 ROAD_CONTRAST = 30
 FRINGE_DEPTH = 3  # 壁の下にのぞく縁の太さの上限（pak128 の px）。これより下まで下の絵が続く所は、内側の路面とみなして数えない
 ROAD_MIN_COLUMNS = 24  # pak128 での列数。直した後は 0〜20（front の斜め nw）、直す前は 32 以上
+CORNER_WIDTH = 6  # 角の柱を見る幅（描いた物の端から。pak128 の px）
+SNOW_LUM = 200  # 角にのぞく雪の路肩の明るさの下限（壁の裾は 170 以下）
+# 行き止まりのキー → (角が画面の右か, その角を作る側壁が手前か)
+CORNERS = {"s": (True, True), "e": (False, True), "w": (True, False), "n": (False, False)}
 WALL_LUM = 80  # 壁（コンクリート）の明るさの下限。架線の部品は暗い
 # 高架の行き止まり（w・n）は見ない: 端の壁の外へ床の縁（雪では白い帯、旧描画位置では薄い点線）が出る作りで、壁を下げても残る（#1287）
 ELEV_RIM_KEYS = ("w", "n")
@@ -70,8 +77,47 @@ def fringe_columns(front, under):
     return n
 
 
+def corner_columns(back, front, under, right):
+    """行き止まりの角の柱の下に、路面の黒い点か雪の白い点がのぞく列の数。back・front は壁の奥と手前の絵、right は画面の右の角か"""
+    wall = _opaque(front) | _opaque(back)
+    lum, op = under[..., :3].mean(axis=2), _opaque(under)
+    drawn = np.nonzero((wall | op).any(axis=0))[0]  # 帯の道路（車線）の内側の角はタイルの中にあるので、描いた物の端から見る
+    n = 0
+    for i in range(CORNER_WIDTH * SCALE):
+        x = drawn[-1] - i if right else drawn[0] + i
+        seen = op[:, x] & ~wall[:, x]
+        n += bool((seen & ((lum[:, x] < WALL_LUM) | (lum[:, x] >= SNOW_LUM))).any())
+    return n
+
+
 def _opaque(a):
     return (a[..., 3] > 0) & ~np.all(a[..., :3] == TRANSPARENT, axis=2)
+
+
+def road_unders(by_name, version):
+    """道路の壁の版の下に置いて見る way と、見る季節"""
+    if version.startswith("lane_"):
+        return [(by_name.get("ami_road_expressway_" + version), ("0",))]
+    return [(by_name.get("ami_road_general_base_single"), ("0", "1")), (by_name.get("ami_road_general_elev_single"), ("0",))]
+
+
+def corners(objs):
+    """(名前, キー, 奥のセル, 手前のセル, 下のセル, 右の角か) の並び。端の壁と側壁が画面の左右で出会う行き止まりだけ"""
+    by_name = {o["name"]: o for o in objs}
+    for o in objs:
+        r = ROAD_WALL.match(o["name"]) or ROAD_BACK_DIVIDER.match(o["name"])
+        if not r or r[1].startswith("center"):
+            continue
+        for k, (right, near) in CORNERS.items():
+            if not r[1].startswith("single") and not r[1].startswith("lane_") and ("front" in r[1]) != near:
+                continue
+            walls = [VALUE.match(o["keys"].get(f"{image}[{k}]", "")) for image in ("backimage", "frontimage")]
+            for under, seasons in road_unders(by_name, r[1]):
+                for season in seasons if under else ():
+                    u = VALUE.match(under["keys"].get(f"image[{k}][{season}]", ""))
+                    if u and all(walls):
+                        yield (o["name"], f"{under['name']} の行き止まり {k} の{'右' if right else '左'}の角 季節 {season}",
+                               *((v[1], int(v[2]), int(v[3])) for v in (*walls, u)), right)
 
 
 def pairs(objs):
@@ -81,11 +127,8 @@ def pairs(objs):
         m = WALL.match(o["name"])
         r = ROAD_WALL.match(o["name"])
         count = fringe_columns if r else bright_columns
-        if r and r[1].startswith("lane_"):
-            unders = [(by_name.get("ami_road_expressway_" + r[1]), ("0",))]
-        elif r:
-            unders = [(by_name.get("ami_road_general_base_single"), ("0", "1")),
-                      (by_name.get("ami_road_general_elev_single"), ("0",))]
+        if r:
+            unders = road_unders(by_name, r[1])
         elif m:
             old = "_old" if m[1] else ""
             unders = [(by_name.get(f"ami_rail_ballast{old}_base_{m[2]}"), ("0", "1")),
@@ -127,21 +170,33 @@ def main(src):
         s, r, col = c
         return sheet(s)[r * CELL:(r + 1) * CELL, col * CELL:(col + 1) * CELL].astype(int)
 
-    for name, key, f, u, count in sorted(pairs(read_dats(src)), key=lambda p: (p[3][0], p[2][0])):
-        missing = [c[0] for c in (f, u) if not os.path.isfile(os.path.join(src, c[0] + ".png"))]
-        if missing:
-            if not skip:
-                errors.append(f"{name} {key}: シートが無い {missing}")
+    def ready(name, key, cells):
+        missing = [c[0] for c in cells if not os.path.isfile(os.path.join(src, c[0] + ".png"))]
+        if missing and not skip:
+            errors.append(f"{name} {key}: シートが無い {missing}")
+        return not missing
+
+    objs = read_dats(src)
+    for name, key, f, u, count in sorted(pairs(objs), key=lambda p: (p[3][0], p[2][0])):
+        if not ready(name, key, (f, u)):
             continue
         checked += 1
         n = count(cell(f), cell(u))
         if n >= (ROAD_MIN_COLUMNS if count is fringe_columns else MIN_COLUMNS) * SCALE:
             errors.append(f"{name} {key}: 手前の壁の裾に下の絵がのぞく列が {n}")
-    if not checked and not skip:
+    checked_corners = 0
+    for name, key, b, f, u, right in sorted(corners(objs), key=lambda p: (p[4][0], p[2][0])):
+        if not ready(name, key, (b, f, u)):
+            continue
+        checked_corners += 1
+        n = corner_columns(cell(b), cell(f), cell(u), right)
+        if n >= SCALE:  # pak128 の 1 列ぶん（256 の 1 列だけの残りは見逃す）
+            errors.append(f"{name} {key}: 角の柱の下に路面の縁がのぞく列が {n}")
+    if not (checked and checked_corners) and not skip:
         errors.append("比べた組が 0（dat の名前かキーを確かめる）")
     for e in errors:
         print("[wall_foot] " + e)
-    print(f"[wall_foot] {checked} 組を比べた。失敗 {len(errors)}")
+    print(f"[wall_foot] {checked} 組と行き止まりの角 {checked_corners} 組を比べた。失敗 {len(errors)}")
     return 1 if errors else 0
 
 
@@ -165,6 +220,21 @@ def self_test():
     under[21] = 0
     front[20] = (100, 100, 100, 255)
     assert fringe_columns(front, under) == 0
+    back, front, under = (np.zeros((32 * SCALE, 32 * SCALE, 4), int) for _ in range(3))
+    e = 24 * SCALE  # タイルの右の端
+    front[4:20, 8 * SCALE:e - 4] = (100, 100, 100, 255)  # 手前の長い壁
+    back[4:17, e - 4:e - 1] = (100, 100, 100, 255)  # 角の柱: 下端は y=16。右の端の 1 列は壁が無い
+    under[17:19, 8 * SCALE:e] = (30, 30, 30, 255)
+    assert corner_columns(back, front, under, True) == 4
+    assert corner_columns(back, front, under, False) == 0  # 左の角は手前の壁が隠す
+    under[under[..., 3] > 0] = (225, 225, 225, 255)  # 雪の路肩
+    assert corner_columns(back, front, under, True) == 4
+    back[17:19, e - 4:e - 1] = (100, 100, 100, 255)  # 柱を下げても、端の 1 列は残る
+    assert corner_columns(back, front, under, True) == 1
+    back[17:19, e - 1] = (100, 100, 100, 255)
+    assert corner_columns(back, front, under, True) == 0
+    under[19:24, 8 * SCALE:e] = (150, 150, 150, 255)  # 高架の床の縁（コンクリート）は数えない
+    assert corner_columns(back, front, under, True) == 0
     print("[wall_foot] self-test ok")
     return 0
 
