@@ -1657,7 +1657,7 @@ EMBANKMENT_BUILDING_LIP = 0.12
 for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.embankment_building_sheet(
         n, k, mat_skin=_emb_skin("summer"),
-        snow_skin=_emb_skin("snow"), open_floor=True, lip=EMBANKMENT_BUILDING_LIP,
+        snow_skin=_emb_skin("snow"), lip=EMBANKMENT_BUILDING_LIP,
         paving=SIDEWALK_PAVINGS["asphalt"], snow=ROAD_SNOW))(_name, _kind)
 
 # 高架の下の建物（#1183。ADR 0036）: 種類ごとに 1 枚（sheetlib の viaduct.py の viaduct_sheet）

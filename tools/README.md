@@ -193,7 +193,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
   - `corner_arcs`: 分岐の絵（T字・十字・1・2・優先道路の十字）で、隣り合う腕の路側線を角で円弧（`road_parts.EDGE_CORNER_R`）でつなぐ
   - 壁を way-object に分ける版（AMI の道路の壁・基盤の版・高架・橋。#22）のキー。意味は線路の同じ名前のキーと同じ（下の「壁を way-object に分けるためのキー」「高架と橋脚」）: `wall_sheet`・`write_walls`・`wall_only`・`curve_cells`・`elev_body`（躯体の深さ `body_d`、壁の外の面から内へ止める幅 `body_inset`、材質 `body_mat`。既定は高架の `ELEV_BODY_D`・`ELEV_BODY_INSET`・`_M_ELEV_BODY`。橋の桁は `body_inset=0` と桁の材質）・`pier_box`（橋の柱。無ければ POC の橋の柱）。`wall_sheet` の坂のセルは、`build_road` の `tall_pad` で壁をタイルの外へ `SLOPE_WALL_PAD` だけ残す（線路と同じ）
   - `switches` 以外のこの 5 つは、AMI の道路の分岐の絵の作り（記録 [2026-11-20_ami-road-switch-design](../docs/records/2026-11-20_ami-road-switch-design.md)）。AMI はこの絵を dat にも入れる（#46）
-  - 路面の色を替えるときは `skin` に `road_parts.asphalt_skin(tag, 暗い色, 明るい色, spec, ramp, wear_t)` を渡す。アスファルト・走行跡・路肩のまだらの雪を同じ 2 色から作る（blender-poc と AMI の高速道路は `EXPWY_ASPHALT`）。`ramp` は路面のまだらの色の段の位置、`wear_t` は走行跡の寄せ具合の倍率で、既定は前と同じ絵
+  - 路面の色を替えるときは `skin` に `road_parts.asphalt_skin(tag, 暗い色, 明るい色, spec, ramp)` を渡す。アスファルト・走行跡・路肩のまだらの雪を同じ 2 色から作る（blender-poc と AMI の高速道路は `EXPWY_ASPHALT`）。`ramp` は路面のまだらの色の段の位置で、既定は前と同じ絵
   - `snow_skin`: 雪の絵の材質の差し替え（部品の名前 → 材質）。`ROAD_SNOW_SKIN` に重ねる。道路の坑口（`tunnel_sheet`）も使う
   - `mat_skin`: 材質の名前（`material()` に渡す名前）→ 材質を返す関数。壁・基盤・躯体など、部品の名前の `skin` で届かない材質を、描くあいだだけ替える（`core.named_materials`）。`road_sheet` と道路の坑口が使う。橋脚は `pier_sheet`・`pier_gate_sheet` の引数 `mat_skin` で渡す
 - 線路の描き分けのうち、軌道の種類を増やすためのキー（#20 の前準備）。どれも無くてよく、無ければ今の線路と同じ絵になる。`replace`・`skin`・`groups` は今までどおり一緒に使える:

@@ -182,7 +182,7 @@ class FaceTest(unittest.TestCase):
 
     def test_lamps(self):
         def names(kind, side, r):
-            return [x[0] for x in A._lamps(A._way_face(kind, side, r), kind, side, r)]
+            return [x[0] for x in A._lamps(kind, side, r)]
         self.assertEqual(names("rw_shoulder", ("ew", "back"), E | W), ["light_white"] * 2)
         self.assertEqual(names("taxiway", None, E | W), ["window_lit2"] * 2)
         self.assertEqual(names("taxiway", None, N | E), ["window_lit2"] * 2)

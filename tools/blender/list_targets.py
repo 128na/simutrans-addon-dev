@@ -18,7 +18,7 @@ import sheetlib  # noqa: E402
 MARK = "[target] "  # Blender と入口が出すほかの行と見分ける
 
 
-def show(sheets, default_targets):
+def show(sheets, *_):  # run_targets の 2 つ目の引数（既定の対象）は使わない
     asked = run_checks.asked_targets(sys.argv)
     for name in sheets:
         if asked is None or name in asked:

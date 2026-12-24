@@ -750,7 +750,7 @@ def _face_rgb(face, snow, cy):
     return _raster(p, cy)
 
 
-def _lamps(face, kind, side, r):
+def _lamps(kind, side, r):
     """way の升の夜の灯り: [(特殊色の名前, u, v, 幅 px, 高さ px)]。滑走路の縁の線に白を 1 升に 2 つ、誘導路の黄色の線に暖色を置く（直線・カーブは 2 つ、ほかは辺の数だけ）"""
     a_, out = arms(r), []
     if kind == "rw_shoulder" and a_:
@@ -894,7 +894,7 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
                 _build(fn, r)
                 cells[(row + dr, col)] = path = render_cell(cname)
                 face = _way_face(kind, side, r)
-                _paint_cell(path, face, is_snow, ROAD_CY, _lamps(face, kind, side, r))
+                _paint_cell(path, face, is_snow, ROAD_CY, _lamps(kind, side, r))
                 _own(cname)
         clear_models()
         _build(fn, N | S)

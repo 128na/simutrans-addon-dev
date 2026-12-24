@@ -14,8 +14,6 @@
               （道路の坑口は mat_skin を見ず、road_profile の mat_skin を使う）
   橋脚        pier_sheet(..., body=pier_body(名前))。色は pier_color、形は pier_mesh（門型の橋脚は色だけ）
   橋の柱      pillar_color（1 段の絵を積むので、形は箱のまま）
-  壁          wall_color
-  高架の床と躯体  deck_color・beam_color
   橋の桁・台  bridge_parts（この部品の色で作る）
 """
 from dataclasses import dataclass
@@ -28,9 +26,8 @@ from .core import H, SLOPE_DZ, TILE, Vector, box, make_material, merge, mesh_obj
 PX_U, PX_Z = 0.157, 0.128  # 画面の 1px に当たる長さ（横・高さ）
 
 # 色（リニアの RGB）
-CONCRETE = (0.44, 0.43, 0.395)       # 躯体・橋の柱・壁
+CONCRETE = (0.44, 0.43, 0.395)       # 躯体・橋の柱
 CONCRETE_PIER = (0.55, 0.545, 0.52)  # 高架の橋脚（画面で高架の床の縁の面とそろう明るさ。#1220）
-CONCRETE_DECK = (0.54, 0.53, 0.49)   # 床の上の面
 CONCRETE_FRAME = (0.60, 0.59, 0.55)  # 坑口の口の縁
 CONCRETE_COPING = (0.62, 0.61, 0.57)  # 笠石
 STEEL_BLUE = (0.22, 0.40, 0.62)      # 線路と道路の橋の桁（色はユーザーの決定、2026-11-19）
@@ -204,10 +201,6 @@ def above(z, low, high):
     return lambda N: N.pick(low(N), high(N), N.op("GREATER_THAN", N.z, z))
 
 
-def _times(rgb, k):
-    return tuple(c * k for c in rgb)
-
-
 # 部位ごとの値を入れた色
 def pier_color(top, head=1.06, ground=True):
     """高架の橋脚（pier_mesh と組む）。top は見える上端の高さ = 桁の下面（単位）。頭の帯 head（1.06 = 8px）を 1.08 倍に明るく、下に 1px の影と雨だれ、
@@ -220,23 +213,6 @@ def pillar_color():
     """橋の柱（1 段 H = 16px の絵を積み重ねる）。段の境に 1px の打ち継ぎの横線（暗さ 0.14）だけを引く。
     縦の継ぎ目と、板ごとの明るさの差は付けない（升目になり、タイル張りに見える）"""
     return formwork(CONCRETE, lift=H, line=0.18)
-
-
-def wall_color(top, bottom=0.0):
-    """壁（側壁・高欄）。top・bottom は壁の上端と下端の高さ（単位）。上の 0.27（2px）を 1.40 倍の明るい笠木にして、下に 1px の影。
-    型枠の幅 2.5（16px）ごとに縦の継ぎ目、下端の 0.35（3px）に汚れ。壁の高さは 0.9 ほど（7px）を想定"""
-    return formwork(CONCRETE, panel=2.5, tone=0.06, streak=(top - 0.3, 0.9, 0.16, 0.2), foot=(bottom, 0.35, 0.14),
-                    cap=(top - 0.27, 1.40), shade=(top - 0.27, 0.14, 0.32))
-
-
-def deck_color(top):
-    """床（基盤の板）。top は板の上面の高さ（単位）。上の 0.15（1px）を CONCRETE_DECK、その下の縁の面を CONCRETE の 0.92 倍で塗り、継ぎ目は 5（32px）ごと"""
-    return above(top - 0.15, formwork(_times(CONCRETE, 0.92), panel=5.0, tone=0.03), formwork(CONCRETE_DECK, panel=5.0, tone=0.03))
-
-
-def beam_color():
-    """高架の床の下の躯体（コンクリートの桁）。CONCRETE の 0.8 倍の無地"""
-    return formwork(_times(CONCRETE, 0.8))
 
 
 def surface(name, side, top=None, rough=0.92):
