@@ -176,10 +176,12 @@ def _foot(verts, faces, layout, lip):
         faces.append((n, n + 2, n + 3, n + 1))
 
 
-def _cell(cname, layout, foot):
+def _cell(cname, layout, foot, snow=False):
     """way と同じ持ち分（地面の菱形を上へ広げた列）で切る。foot は手前へ下る絵の下の端を隣のタイルへはみ出させる形:
     "edge" は下の辺（菱形の手前の 2 辺の片方）を _FOOT_ROWS 行と、その辺の両端を辺に沿って 2 列・1 行、
-    "toe" は菱形を下る向きへ 2 列・1 行ずらした分（途中の 1 行・2 列だけの分も）"""
+    "toe" は菱形を下る向きへ 2 列・1 行ずらした分（途中の 1 行・2 列だけの分も）。
+    snow（雪の絵）の "edge" は、菱形の左の角の外へは出さない: 角の画素は、先に描かれる左手前のタイルの物（鉄道ホーム）の上に灰色の点で
+    出た（AMI #1314）。並べた継ぎ目は隣の盛土の下の角の画素が埋め、列の端は地面も雪で見えない"""
     if foot is None:
         return _s._pier_cell(cname, None)
     img = load_rgba8(render_cell(cname)).copy()
@@ -197,6 +199,8 @@ def _cell(cname, layout, foot):
     for dy, dx in shifts:
         for k in range(1, SCALE + 1):
             keep = keep | np.roll(own, (dy * k, dx * k), axis=(0, 1))
+    if snow and foot == "edge":
+        keep[:, :CELL // 4] = False
     cut_alpha(img, 250, keep)
     path = os.path.join(WORK, cname + "_full.png")
     save_rgba(path, img)
@@ -229,5 +233,5 @@ def embankment_building_sheet(sheet, kind, mat_skin, snow_skin, lip, paving, sno
                 mesh_object("embankment", *geom, material(*_s.EMBANKMENT_MAT))
                 if tops:
                     _top(tops, level, *on_top)
-                cells[(row, col)] = _cell(f"{sheet}{tag}_{col}", layout, foot)
+                cells[(row, col)] = _cell(f"{sheet}{tag}_{col}", layout, foot, snow=bool(tag))
     make_sheet(cells, 2, len(cols), os.path.join(_s.SRC, sheet + ".png"))
