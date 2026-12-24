@@ -809,10 +809,10 @@ for _t in catalog.ALL_TRACKS:
 # タイルの辺で切れない（sheetlib の tiled_concrete_material）。継ぎ目の線は描かない。段 0〜3 と継ぎ目の案を見比べ、ユーザーが段 2・継ぎ目なしに
 # 決めた（2026-11-21。リニアの防音壁と桁の上面だけは、2026-12-02 の判断 132 で継ぎ目を入れた。MAG_WALL_JOINT・BEAM_TOP_MAT。橋もそろえることも同じ日にユーザーが決めた。比べた案は blender/refine/surface_calib.py、記録 docs/records/2026-11-21_ami-surface-detail.md）。
 # 線路の基盤・高架の版と橋（床と桁。高架の single と同じ作りで、高架とつながる）に渡す。雪の絵では基盤の上面は雪の材質のまま。
-# 線路の壁（材質 wall）も同じ段 2 にする（#83。坑口の躯体も同じだったが、#1215 で PORTAL_DRESS に替えた。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。
+# 線路の壁（材質 wall）も地の色とまだらは同じ段 2 にする（大きな染みは無しで、笠木を付ける。#1221 の TRACK_WALL_SKIN。#83。坑口の躯体も同じだったが、#1215 で PORTAL_DRESS に替えた。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。
 # 比べた案の道具 blender/wallpier_calib.py は #336 で消した、記録 docs/records/2026-11-21_ami-wall-pier-surface.md）。壁の way-object の
 # シートは基盤の版の対象が書くので、基盤の版の表に wall を入れる（way のシートの壁は基盤を削るためだけに置くので、way の絵は変わらない）。
-# 道路の壁は道路一式のコンクリート（ROAD_MAT_SKIN）のまま。
+# 道路の壁は道路一式のコンクリート（ROAD_MAT_SKIN）に笠木を足した ROAD_WALL_SKIN（#1221）。
 # 線路の橋の柱は、モノレール・リニアの高架の柱と同じ材質（暖かい暗い灰。#659）。道路の橋の柱は道路のコンクリートのまま。
 # 橋脚の way（単柱・門型・道路用）の形と色は、下の PIER_BODY・TRACK_GATE_SKIN（#1220）
 TRACK_SURFACE = dict(amp=0.12, grain=2.5 if R.SCALE == 1 else 5.0, stain=0.15 if R.SCALE == 1 else 0.07, stain_scale=0.35)
@@ -822,7 +822,22 @@ def _track_concrete(nm, rgb):
     return lambda: R.tiled_concrete_material(f"ami_track_concrete_{nm}", rgb, **TRACK_SURFACE)
 
 
-TRACK_WALL_SKIN = {R._M_WALL[0]: _track_concrete(*R._M_WALL)}
+# 線路と道路のコンクリート壁の笠木（#1221）: 上の縁 2px を明るい帯に、その下の 1px を影にする。東西の壁は地面との明るさの差が小さく、縁石か床の続きに見えたため。
+# 値は (高さの px, 明るさの倍率)。1px は concrete_parts.PX_Z（pak128 の画面の 1px の高さ）
+WALL_CAP, WALL_CAP_SHADE = (2, 1.40), (1, 0.68)
+
+
+def _wall_coping(name, make, top):
+    """高さ top の壁の材質 make に、笠木と影の帯を付ける。坂の壁の端でも帯が続くよう、切り抜いた後に坂の高さを書き直す（redo）"""
+    (cap, light), (shade, dark) = WALL_CAP, WALL_CAP_SHADE
+    z = top - cap * concrete_parts.PX_Z
+    return R.height_bands(make, name, ((-1.0, 1.0), (z - shade * concrete_parts.PX_Z, dark), (z, light)), redo=True)
+
+
+# 線路の壁は、しみ（stain）を付けない。升ごとに同じ場所に出て、長い直線でくり返しが目についた（#1221）
+TRACK_WALL_SKIN = {R._M_WALL[0]: _wall_coping(
+    "ami_track_wall", lambda: R.tiled_concrete_material("ami_track_wall_base", R._M_WALL[1], **dict(TRACK_SURFACE, stain=0.0)), R.WALL_H)}
+_TUBE_WALL_SKIN = {R._M_WALL[0]: _track_concrete(*R._M_WALL)}  # チューブ式リニアの側壁（笠木を付けない）
 # 地際の汚れは橋脚の way（地面が z=0）だけ。橋の柱は本体が 1 段の絵を高さの段数だけ積むので、汚れを掛けると段ごとの縞になる
 _PIER_DARK = mono_concrete("ami_pier_dark", MONO_PIER_RGB, ground=-R.PIER_FOOT, grime_flat=True)
 TRACK_PIER_SKIN = {R._M_PIER[0]: _PIER_DARK}
@@ -902,7 +917,7 @@ _MAG_GUIDEWAY = {"spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True, "label":
                  "end_from_edge": END_FROM_EDGE}  # 行き止まりの手前/奥をタイルの中心から測る（線路と同じ）
 # チューブ式: 床と側壁の高さのほかは超電導と同じ。側壁は線路の側壁と同じ高さなので、線路の _EDGE_WALLS をそのまま使う
 _MAG_TUBE = dict(_MAG_GUIDEWAY, track_parts=R.tube_track_parts(MAG_FLOOR_FINE, TUBE_GROOVE_MAT, TUBE_CURB_MAT), replace=_EDGE_WALLS,
-                 rise=R.WALL_RISE, mat_skin=TRACK_MAT_SKIN,
+                 rise=R.WALL_RISE, mat_skin=TRACK_MAT_SKIN | _TUBE_WALL_SKIN,
                  snow_skin=dict(R.TUBE_SNOW_SKIN, mag_tcurb=("ami_snow_tcurb", (0.92, 0.94, 0.97), 0.9),
                                 mag_tgroove=("ami_snow_tgroove", (0.74, 0.77, 0.82), 0.9)))
 for _kind, _setting in ((catalog.MAGLEV_GUIDEWAY, _MAG_GUIDEWAY), (catalog.MAGLEV_TUBE, _MAG_TUBE)):
@@ -1031,6 +1046,8 @@ ROAD_MAT_SKIN = {
         f"ami_road_concrete_{nm}", tuple(x * (1 - ROAD_CONCRETE[0]) for x in rgb), tuple(x * (1 + ROAD_CONCRETE[0]) for x in rgb),
         scale=ROAD_CONCRETE[1], rough=0.9))
     for spec in (R._M_WALL, R._M_BASE, R._M_ELEV_BODY, R._M_PIER, R._M_PIER_POST, R._M_PIER_BEAM)}
+# 壁の絵を描く対象だけの表（笠木つき。#1221）。道路の坑口は穴を抜く型に壁の材質を使うので、ROAD_MAT_SKIN のほうは変えない
+ROAD_WALL_SKIN = ROAD_MAT_SKIN | {R._M_WALL[0]: _wall_coping("ami_road_wall", ROAD_MAT_SKIN[R._M_WALL[0]], R.EXPWY_WALL_H)}
 #   雪の歩道・縁石と路肩の雪: 一色の雪（sheetlib の _SNOW）を、地面の雪に合わせて青みの色を中心に ±10% のまだら（Scale 60）と発光 0.15 にする。
 #     赤を緑より上にする（青みの明るい粒が透明色 231,255,255 に近づくと sheet_audit の候補になった。docs/reference/render-tools-quirks.md の特殊色）
 ROAD_SNOW_RGB, ROAD_SNOW_AMP = (0.88, 0.86, 0.97), 0.10
@@ -1072,7 +1089,7 @@ for _v in catalog.ROAD_WALL_VARIANTS:
     R.ROAD_PROFILES[f"wall_road_{_v}"] = dict(
         R.ROAD_PROFILES[_WR.key], sheet=f"ami_wall_road_{_v}_way", prefix=f"ami_wall_road_{_v}_", walls=BASE_VARIANTS[_v],
         groups=R.ROAD_PROFILES[_WR.key]["groups"] + ("wall",), wall_sheet=f"ami_wall_road_{_v}", wall_only=True, curve=None,
-        wall_label=ROAD_WALL_LABEL)
+        wall_label=ROAD_WALL_LABEL, mat_skin=ROAD_WALL_SKIN)
 # カーブの形ごとの single の壁（#260。ami_wall_road_single_<arc|ell>）: single の壁と同じ作りで、カーブのセル（行 2 の列 5〜8）だけ円弧・L 字の経路に沿う。
 # 一般道路・生活道路の基盤・高架の single と組む
 for _name, _shape in catalog.ROAD_WALL_CURVED.items():
@@ -1301,7 +1318,7 @@ for _side in ("front", "back"):
 for _name, (_side, _walls) in catalog.LANE_WALLS.items():
     R.ROAD_PROFILES[_name] = dict(R.ROAD_PROFILES[f"ami_road_expressway_lane_{_side}"], sheet=f"{_name}_way", prefix=f"{_name}_", walls=_walls,
                                   groups=(R.STRIP_WALL,), parts=R.side_wall_parts(R.STRIP_WALL, R.strip_wall_u(LANE_STRIP)),
-                                  wall_sheet=_name, wall_only=True, wall_label=ROAD_WALL_LABEL)
+                                  wall_sheet=_name, wall_only=True, wall_label=ROAD_WALL_LABEL, mat_skin=ROAD_WALL_SKIN)
     SHEETS[_name] = _road_target(_name)
 # 多車線と交差点の路面表示の way（#187。ADR 0012）: 一般道路に重ねて敷く白線と路面の way（sheetlib の marking_sheet）。
 # 路面は一般道路のアスファルトと同じ材質（MARKING_PAVING。走行跡は描かない。#665・判断 427）。
@@ -1413,7 +1430,7 @@ for _name, _kind in catalog.MARKINGS.items():
     _paving, _shoulder = (MARKING_EXPWY_PAVING, MARKING_EXPWY_SHOULDER) if _name in catalog.MARKINGS_EXPWY else (MARKING_PAVING, MARKING_SHOULDER)
     # line の既定（MARKING_LINE_WORN）は描くときに引く（ラウンドの版が後から差し替えられるように。#197 の round_wave3.py が使った。#1076 で外した）
     _deck = MARKING_DECK if _name in catalog.MARKINGS_ELEV else None
-    _wall = ROAD_MAT_SKIN[R._M_WALL[0]] if _name in catalog.MARKINGS_ELEV else None  # 高架版はランプ側に側壁を描く（#706）
+    _wall = ROAD_WALL_SKIN[R._M_WALL[0]] if _name in catalog.MARKINGS_ELEV else None  # 高架版はランプ側に側壁を描く（#706）
     SHEETS[_name] = (lambda n, k, pv, sd, dk, wl: lambda: R.marking_sheet(
         n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl, arrow=MARKING_ARROW_STYLE, boundary_w=MARKING_BOUNDARY_W,
         shoulder=sd, color_wear=WEAR_BANDS,
