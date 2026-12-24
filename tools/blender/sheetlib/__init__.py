@@ -7,6 +7,7 @@
 モジュール（import の向きは下から上へ。逆はしない。関数の中の import は別）:
     layout_colors レイアウト検証用モード（SHEET_LAYOUT=1）の部品ごとの色
     core         設定値・シーン・材質・形の部品・基準面と部品の型
+    trial_looks  見た目の試し（#1319。SHEET_TRIAL を指定したときだけ使う。concrete_parts・core を import する）
     wall_parts   壁・基盤・橋・高架の橋脚（線路と道路で共通）
     concrete_parts コンクリートの構造物の材質と部品（型枠・笠石・土・雪・桁の色、坑口の笠石と縁、橋脚の形。`from sheetlib import concrete_parts` で引く。#1215）
     bridge_parts 橋の鋼の桁・端の台の桁座・柱の太さ（描き分けの bridge_dress。`from sheetlib import bridge_parts` で引く。#1220）
