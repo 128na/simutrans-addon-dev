@@ -1603,10 +1603,11 @@ def _track_sheet(profile="new"):
     # （高架の版。壁は地上の版と同じ way-object を重ねるので、高架の対象では描かない。壁の層も描かない）
     write_walls = prof.get("write_walls", True)
     wcells = {}
-    # prof["skin"]（無くてよい）は夏の絵だけ、prof["snow_skin"]（無くてよい）は雪の絵だけの材質の差し替え（部品の名前 → 材質）
+    # prof["skin"]（無くてよい）は夏の絵だけ、prof["snow_skin"]（無くてよい）は雪の絵だけの材質の差し替え（部品の名前 → 材質）。
+    # prof["snow_groups"]（無くてよい）は雪の絵だけで足す部品のまとまり
     variants = [(0, "", track_profile_skin(prof, groups), groups)]
     if prof.get("snow"):
-        variants.append((block, "_snow", track_profile_skin(prof, groups, snow=True), groups))
+        variants.append((block, "_snow", track_profile_skin(prof, groups, snow=True), groups + prof.get("snow_groups", ())))
     for row0, suffix, skin, grp in variants:
         for pos, (name, paths, slope, *rails) in jobs.items():
             clear_models()
