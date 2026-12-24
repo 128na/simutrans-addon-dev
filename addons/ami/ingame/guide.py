@@ -7,7 +7,7 @@
 手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・marking6t_sample.nut・marking_curve_sample.nut・
 scenic_sample.nut・expwy_main_sample.nut・stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
 flags では Ctrl を押した操作に当たる）で敷く。ひし形は 1 マスだけ敷くタイル。
-題・説明・凡例の文が画像の幅（Guide の size）からはみ出すと、どちらの呼び方も止まる。凡例は道具ごとに 1 行。
+題・説明・凡例の文が画像の幅（Guide の size）からはみ出すと、どちらの呼び方も止まる。凡例は道具ごとに 1 行で、名前が長くてアイコンの説明が画像の幅を超える行だけ、説明を 2 行目に送る（#1270）。
 
 画面の画素の位置は、次の値で決めている。SCREEN_DX・SCREEN_DY は、撮った画面を見て目で合わせた値（式から出したものではない）で、
 画面の大きさ（guide.sh の -screensize 1600x900）と等倍（ZOOM=3）のときだけ合う。本体や画面の大きさを変えたら、撮った画像で
