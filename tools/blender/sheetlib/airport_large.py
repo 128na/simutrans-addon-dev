@@ -237,7 +237,7 @@ def _empty_cell(base):
 def _fill_stand_ground(im, plate_alpha, side, snow):
     """升の地面の中で、輪郭の薄い画素を捨てて透明になった所を、舗装の色で塞ぐ（#1281）。手前の 2 辺の 2〜3 行と西向きの目地の 1 本が透明で、
     1 升だけ置くと下の誘導路が暗い縁と点線に見えた。止まる所の印は描いた所で止め、塞ぐ画素には塗らない（印が縁まで太るため）。つながる辺が手前（南・東）のときだけ、誘導の黄線を隣の誘導路の線まで延ばす
-    （止めると、線が升の境で切れる）。升の外へは出さない"""
+    （止めると、線が升の境で切れる）。升の外へは出さない。例外は板がほぼ不透明な画素（STAND_PLATE_KEEP）で、西向きの目地の 1px がこれ"""
     ground = _ground_mask_at(None, None, GROUND_CY + BUILDING_DROP + 1.5)   # 本体の平らな地面の画素（菱形の中心は升の y = 96.5）
     gap = (im[..., 3] == 0) & (ground | (plate_alpha >= STAND_PLATE_KEEP))
     colour = stand_colour(side) if side in DEPOT_FRONT_SIDES else lambda _r, u, v: apron_colour(u, v)

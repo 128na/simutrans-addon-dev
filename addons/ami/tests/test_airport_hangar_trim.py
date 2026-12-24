@@ -80,8 +80,11 @@ class StandPaintTest(unittest.TestCase):
         render = mock.MagicMock(return_value="x.png")
         names = ("set_anchor", "clear_models", "_build", "_stand_objects", "load_rgba8", "cut_alpha", "save_rgba",
                  "_empty_cell", "make_sheet", "named_materials", "colour_face", "_fill_stand_ground")
-        with mock.patch.multiple(large, _render_on_pavement=render, ONLY=(), **{n: mock.DEFAULT for n in names}):
+        with mock.patch.multiple(large, _render_on_pavement=render, ONLY=(), LAYOUT=False, **{n: mock.DEFAULT for n in names}) as mocks:
             large.airport_stand_sheet("x.png")
+        # 地面の穴を塞ぐ処理は、描き直すまで絵の検査に出ないので、呼び出しをここで見る（#1281）
+        self.assertEqual([call.args[2:] for call in mocks["_fill_stand_ground"].call_args_list],
+                         [(side, snow) for snow in (False, True) for side in large.STAND_SIDES])
         self.assertTrue(render.called)
         for call in render.call_args_list:
             self.assertEqual(call.kwargs["paint_drop"], airport.ROAD_CY - airport.GROUND_CY)
@@ -107,6 +110,14 @@ class StandSheetTest(unittest.TestCase):
                     low = 96 + x // 2 if x < 64 else 127 - (x - 64) // 2
                     holes += [(x, y) for y in range(192 - low, low + 1) if t[y, x, 3] < 255 or tuple(t[y, x, :3]) == (231, 255, 255)]
                 self.assertEqual(holes, [])
+
+    def test_west_joint_pixel_above_the_ground_is_opaque(self):
+        """西向き（向き 3）の目地の (42,74) は升の地面の 1px 上で、地面の板がほぼ不透明（STAND_PLATE_KEEP）なので塗る（#1281）"""
+        for season, layout, t in self.tiles():
+            if layout == 3:
+                with self.subTest(season=season):
+                    self.assertEqual(t[74, 42, 3], 255)
+                    self.assertNotEqual(tuple(t[74, 42, :3]), (231, 255, 255))
 
     def test_marks_do_not_reach_the_last_row(self):
         """縁を塞いだ画素は舗装の色で、止まる所の印を太らせない: つながる辺が奥の向き（北・西 = 2・3）では、地面の一番下の行に黄色が無い。
