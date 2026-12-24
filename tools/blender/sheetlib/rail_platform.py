@@ -458,7 +458,7 @@ def _fill_platform_edge(path, base, turn):
         if len(painted) and low - painted[-1] <= FOOT_REACH * SCALE:
             gap = np.arange(painted[-1] + 1, low + 1)
             im[gap, c] = im[painted[-1], c]
-    # 両隣が塗られた 1 画素だけの切れ込み（二段の坂の端の面の境）は、右の隣の色で塞ぐ
+    # 両隣が塗られた 1 画素の幅の切れ込みは、右の隣の色で塞ぐ。主に坂の下の辺で、FOOT_REACH に届かず残った列（下端の 1 行は透けて残る）
     notch = ground[:, 1:-1] & (im[:, 1:-1, 3] == 0) & (im[:, :-2, 3] == 255) & (im[:, 2:, 3] == 255)
     r, c = np.nonzero(notch)
     im[r, c + 1] = im[r, c + 2]

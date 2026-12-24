@@ -257,7 +257,7 @@ def _fill_floor_edge(path, x, y):
         return
     im = load_rgba8(path).copy()
     gap = building_ground() & (im[..., 3] == 0)
-    gap[:GROUND_CY + BUILDING_DROP - 3 * SCALE] = False   # 下の辺と左右の角の先だけ
+    gap[:GROUND_CY + BUILDING_DROP - 3 * SCALE] = False   # 菱形の中心の 3 行上から下だけ（今の絵で足されるのは下の辺の 0〜2 行）
     rest = list(zip(*np.nonzero(gap)))        # 上の行から順
     while rest:                               # 角の先は真上も透けているので、内側の隣から順に写す（写せる物が無くなるまで）
         left_over = []
