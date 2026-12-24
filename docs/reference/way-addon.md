@@ -204,6 +204,7 @@
 | 橋の上に載る way | 橋の道具を引いて架けると、橋の上の way は橋の速さ以下で一番速い平地の way（`weg_search`）。同じ速さの way が複数あるとハッシュの順で決まり、別のアドオンの道路が載ることがある（`addon_check` で、AMI の一般道路の橋に blender-poc の `bpoc_expressway_wall_back` が載った）。端のタイルを 1 回押して架けると（スクリプトの `build_bridge_at`）、端のタイルの way が載る。平地の端では、端のタイルの way の向きが 1 方向である必要がある。橋・トンネルのタイルの way は、後から別の way を敷いても置き換わらない | `simtool.cc` の `tool_build_bridge_t::do_work`、`bauer/brueckenbauer.cc` の `build`、`bauer/wegbauer.cc` の `weg_search` と 2787・2895 行付近（OTRP、2026-11-19）。AMI の `ingame/road_struct_sample.nut` の B1・B2・B4 で見た |
 | 高架と橋のつなぎ目 | 2 段の坂から始まる橋（`Start2`）の床は高架（2 段）と同じ高さで、高架の端とつながる。高架を先に敷き、後から橋を架けるとつながる。橋を先に架けると、高架を橋の端へ敷けない（スクリプトの `build_way` が空の文字列を返す） | AMI の見本の B4（`flat_512.sve`、`OTRPv64_3.exe`、2026-11-18） |
 | 下のマスの物の切り取り | 橋の dat にも `clip_below` はあるが、橋の上に way がある間は way の側の値が効く | [下の「床の下の切り取り」](#床の下の切り取りclip_below) |
+| 橋の中間の升の絵 | 向きごとに 1 枚（地面からの高さが 2 以上で `backimage2[ns]` があれば `image2` の側。手前も同じ側）。升の位置で絵を変える手段は無いので、何升もかけて変わる形は橋の絵では描けない。下路の部材は 1 升で閉じる形にし、手前の側は `front…` に描く（車両より後に描かれる） | `descriptor/bridge_desc.cc` の `get_straight`（コードの読み）。AMI の下路トラスの鉄橋をゲームで見た（2026-12-25、#1329） |
 
 見本のスクリプトで坂の向きを逆に指定すると、橋が架からない（絵の問題ではない）。
 

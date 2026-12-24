@@ -1,6 +1,6 @@
 # AMI のプラットホームの作り
 
-線路の低いホーム `ami_rail_platform` の作り（#691）と、路面電車の低床ホームの作り（#1092。末尾の節）。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`checks/…` などのパスは `addons/ami/` から数え、`tools/blender/…` はリポジトリの直下から数える。調べた経緯は [記録 2026-12-19_ami-platform-survey](../../../../docs/records/2026-12-19_ami-platform-survey.md)。
+線路の低いホーム `ami_rail_platform` の作り（#691）と、路面電車の低床ホームの作り（#1092。末尾の節）。上屋つきのホーム・駅舎・跨線橋は [station.md](station.md)。全体の案内は [AMI の README](../../README.md)。文中の `ingame/…`・`blender/…`・`checks/…` などのパスは `addons/ami/` から数え、`tools/blender/…` はリポジトリの直下から数える。調べた経緯は [記録 2026-12-19_ami-platform-survey](../../../../docs/records/2026-12-19_ami-platform-survey.md)。
 
 ## 物と役目
 
