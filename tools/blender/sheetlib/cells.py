@@ -28,6 +28,7 @@ from .core import (  # noqa: F401
     WORK,
     NEAR_AXIS,
     near_camera,
+    render_still,
     path_centre,
 )
 
@@ -320,7 +321,7 @@ def render_cell(name, exits=None, slope=None, side=None, cy=GROUND_CY, spill=0, 
     own_path = os.path.join(WORK, name + "_own.png")
     scene = bpy.context.scene
     scene.render.filepath = path
-    bpy.ops.render.render(write_still=True)
+    render_still()
     for p in (mask_path, own_path):
         if os.path.exists(p):
             os.remove(p)

@@ -30,7 +30,7 @@ from sheet_rows import DEPOT_CURSOR_CELL, DEPOT_ICON_CELL, DEPOT_LAYOUTS, DEPOT_
 
 from . import depot as D
 from .cells import GROUND_CY, SPECIAL_NAMES, _code, _srgb_to_linear, add_glows, cut_alpha, dither_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
-from .core import CELL, PX_PER_UNIT, SCALE, clear_models, material, merge, mesh_object, set_anchor, tiled_concrete_material
+from .core import CELL, PX_PER_UNIT, SCALE, clear_models, material, merge, mesh_object, render_still, set_anchor, tiled_concrete_material
 
 FRONT = 4.9              # 入口の壁の面
 EDGE = 5.0               # タイルの端
@@ -288,9 +288,9 @@ def _id_material(code):
     return m
 
 
-def _shoot(path):
+def _shoot(path, still=False):
     bpy.context.scene.render.filepath = path
-    bpy.ops.render.render(write_still=True)
+    render_still() if still else bpy.ops.render.render(write_still=True)
     return load_rgba8(path).copy()
 
 
@@ -299,7 +299,7 @@ def _render(path, obs, layout, layer):
     scene = bpy.context.scene
     for ob, tag, _ in obs:
         ob.visible_camera = _layer(tag, layout) == layer
-    im = _shoot(path)
+    im = _shoot(path, still=True)
     cut_alpha(im, D.ALPHA_KEEP)
     keep = [(ob, ob.data.materials[0]) for ob, _, _ in obs]
     for ob, tag, special in obs:
@@ -320,7 +320,7 @@ def _render_unlit(path):
     """今カメラに映している物を、太陽だけを消して描いた絵（影の中の色）"""
     sun = bpy.data.lights["sun"]
     energy, sun.energy = sun.energy, 0
-    im = _shoot(path[:-4] + "_unlit.png")
+    im = _shoot(path[:-4] + "_unlit.png", still=True)
     sun.energy = energy
     return im
 

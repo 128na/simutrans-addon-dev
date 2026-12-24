@@ -2,9 +2,11 @@
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Callable
+import json
 import math
 import os
 import sys
+import time
 
 import bmesh
 import bpy
@@ -19,9 +21,10 @@ from .layout_colors import layout_rgb
 ROOT = os.getcwd()  # アドオンのディレクトリ（入口はそこで動かす）
 
 # pak128 以外の大きさ（sheet_settings.SUFFIX が空でない）は、出力先を分ける（work256・src256）。pak128 の絵・途中のセルと混ざらず、同時に描いても名前がぶつからない
-WORK = os.path.join(ROOT, "work" + sheet_settings.SUFFIX)
+# SHEET_WORK・SHEET_SRC は描き方の試し（#1319）で途中のセルとシートを分けるための上書き。指定が無ければ従来どおり
+WORK = os.environ.get("SHEET_WORK") or os.path.join(ROOT, "work" + sheet_settings.SUFFIX)
 
-SRC = os.path.join(ROOT, "src" + sheet_settings.SUFFIX)
+SRC = os.environ.get("SHEET_SRC") or os.path.join(ROOT, "src" + sheet_settings.SUFFIX)
 
 
 # アドオンが入口で登録するシートの設定（アドオンごとの値。tools/README.md）。キーは対象のシート名ではなく、描き分けの名前。
@@ -297,6 +300,68 @@ def setup_scene():
     sun.rotation_euler = (math.radians(50), 0, math.radians(-45))
     scene.collection.objects.link(sun)
     return scene
+
+
+# 描き方の試し（#1319）。SHEET_STILL=ee3（Eevee で 3 倍）・cy3（Cycles で 3 倍。CPU・48 サンプル）。指定が無ければ使わない
+STILL = os.environ.get("SHEET_STILL")
+STILL_K = 3
+
+
+def render_still():
+    """scene.render.filepath へ色の絵を 1 枚描く。STILL が無ければ bpy.ops.render.render のまま。
+    STILL があれば、今の描き方の等倍と 3 倍の 2 枚を描き、色は 3 倍を面積平均で縮めた絵、不透明度は等倍の絵から取る
+    （輪郭とすき間の位置を変えない）。縮めた不透明度と等倍の差は、隣の <名前>_still.json に残す"""
+    scene = bpy.context.scene
+    r = scene.render
+    if not STILL:
+        bpy.ops.render.render(write_still=True)
+        return
+    if STILL not in ("ee3", "cy3"):
+        raise SystemExit(f"[still] SHEET_STILL は ee3・cy3: {STILL}")
+    path, size, engine, t0 = r.filepath, r.resolution_x, r.engine, time.time()
+    bpy.ops.render.render(write_still=True)
+    one = _pixels(path)
+    big_path = path[:-4] + "_big.png"
+    r.filepath = big_path
+    r.resolution_x = r.resolution_y = size * STILL_K
+    threads = r.threads_mode
+    if STILL == "cy3":
+        r.engine = "CYCLES"
+        scene.cycles.device = "CPU"
+        scene.cycles.samples = 48
+        scene.cycles.use_denoising = False
+        r.threads_mode, r.threads = "FIXED", 4
+    try:
+        bpy.ops.render.render(write_still=True)
+    finally:
+        r.engine, r.resolution_x, r.resolution_y, r.filepath, r.threads_mode = engine, size, size, path, threads
+    big = _pixels(big_path)
+    os.remove(big_path)
+    a = big[..., 3:4]
+    part = (size, STILL_K, size, STILL_K, -1)
+    alpha = a.reshape(part).mean((1, 3))
+    rgb = (big[..., :3] * a).reshape(part).mean((1, 3)) / np.maximum(alpha, 1e-6)
+    out = one.copy()
+    out[..., :3] = np.where(alpha >= 1.0, rgb, one[..., :3])
+    img = bpy.data.images.new("still", size, size, alpha=True)
+    img.pixels.foreach_set((out / 255).astype(np.float32).ravel())
+    img.filepath_raw, img.file_format = path, "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+    on1, on3 = one[..., 3] >= ALPHA_THRESHOLD, alpha[..., 0] >= ALPHA_THRESHOLD
+    with open(path[:-4] + "_still.json", "w", encoding="utf8") as f:
+        json.dump({"drawn": int(on1.sum()), "gained": int((on3 & ~on1).sum()), "lost": int((on1 & ~on3).sum()),
+                   "seconds": round(time.time() - t0, 2)}, f)
+
+
+def _pixels(path):
+    """PNG を float の 0〜255（下の行から）で読む"""
+    img = bpy.data.images.load(path, check_existing=False)
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    bpy.data.images.remove(img)
+    return (px * 255).reshape(h, w, 4)
 
 
 def set_anchor(tile_center_y):
