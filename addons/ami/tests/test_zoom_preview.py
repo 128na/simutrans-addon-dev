@@ -169,6 +169,15 @@ class ViewTest(unittest.TestCase):
         raw = z.view([(0, 0, red, None)], 1, offset=(-64, -32), under=[(blue, (-56, -16))], over=[(green, (-72, -48))], raw=True)
         self.assertEqual((tuple(raw[0, 0]), tuple(raw[32, 16])), ((0, 200, 0), (0, 0, 200)))
 
+    def test_a_layer_sticking_out_to_the_lower_right_is_not_cut(self):
+        red = sprite(0, 2, (200, 0, 0, 255), 256)
+        corner = np.zeros((256, 256, 4), np.uint8)
+        corner[254:256, 254:256] = (0, 0, 200, 255)
+        out = z.view([(0, 0, red, None)], 1, under=[(corner, (64, 64))])
+        self.assertEqual(tuple(out[254 + 64, 254 + 64]), (0, 0, 200 & 0xF8))
+        image = z.grid([(0, 0, red, None)], zooms=(1,), scale=1, under=[(corner, (64, 64))])
+        self.assertIn((0, 0, 200 & 0xF8), {c for _, c in image.getcolors(1 << 16)})
+
     def test_under_is_below_and_over_is_above(self):
         red, blue, green = (sprite(0, 2, c, 256) for c in ((200, 0, 0, 255), (0, 0, 200, 255), (0, 200, 0, 255)))
         under = z.view([(0, 0, red, None)], 1, under=[(blue, (0, 0))])

@@ -222,7 +222,9 @@ def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUN
 def _margins(offset, under, over):
     """重ねる絵が本体の絵のセルより前（左・上）と後ろ（右・下）へずれる、等倍の画素の最大。((x, y), (x, y))。"""
     shifts = [(lo[0] - offset[0], lo[1] - offset[1]) for _, lo in list(under) + list(over)]
-    return (tuple(max([0] + [-d[i] for d in shifts]) for i in (0, 1)), tuple(max([0] + [d[i] for d in shifts]) for i in (0, 1)))
+    step = max(ZOOMS)  # 左・上の余白は分母の倍数にする（grid の切り抜きが画面の外に出ないように）
+    lead = tuple(-(-max([0] + [-d[i] for d in shifts]) // step) * step for i in (0, 1))
+    return lead, tuple(max([0] + [d[i] for d in shifts]) for i in (0, 1))
 
 
 def _layers(back, front, offset, under, over):
