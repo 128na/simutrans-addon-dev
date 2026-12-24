@@ -50,7 +50,7 @@ from platform_layout import PLATFORM_LAYOUTS, base_across, platform_is_front, pl
 from sheet_rows import PLATFORM_COLS, PLATFORM_CURSOR_CELL, PLATFORM_ICON_CELL, PLATFORM_SNOW_ROWS, platform_cell
 
 from .cells import GROUND_CY, load_rgba8, make_sheet, save_empty_cell, save_rgba
-from .core import H, ONLY, SCALE, SNOW_RGB, TILE, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
+from .core import CELL, H, ONLY, SCALE, SNOW_RGB, TILE, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
 from .depot import BUILDING_DROP, _depot_render_layer, building_ground
 
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px）
@@ -67,7 +67,7 @@ SEAM_EXT = 0.15             # つながる端をタイルの辺から外へ延�
 OUTER_EXT = 0.15             # カメラに向かない外の縁を、島式の相手の側へ延ばす量（SEAM_EXT と同じ理由。島式の境に 1〜2px のすき間・筋が残ったため。#691）
 SLOPE_DROP = 0.13            # 坂の躯体の底を地面より下げる量（約 1px。車庫の足元と同じく、地面より 1px 下に描く道路の絵に合わせる）
 RISE = {48: H, 64: H, 80: 2 * H, 96: 2 * H}   # 坂の群 → 高い端の高さ
-FOOT_REACH = 2             # 下の辺の手前この行数（128px の画素）まで側面が届く列だけ、下の辺まで塗る（#1305。3 だと切れた端の角から牙が下へ出た）
+FOOT_REACH = 3             # 下の辺の手前この行数（128px の画素）まで側面が届く列だけ、下の辺まで塗る（#1305）
 
 
 @dataclass(frozen=True)
@@ -451,8 +451,11 @@ def _fill_platform_edge(path, base, turn):
         return rise * ((HALF - y) / TILE if (base & 0xF0) in (48, 80) else (y + HALF) / TILE)
 
     ground = building_ground(slope if rise else None)
+    # 手前の辺の側の半分の列だけ塗る（反対の半分まで塗ると、切れた端の角の細い面が下へ伸びて牙になった。256 で見えた）
+    south = rot(base_across(base), turn)[1] < -0.5
+    front = np.arange(CELL) < CELL // 2 if south else np.arange(CELL) >= CELL // 2
     im = load_rgba8(path).copy()
-    for c in np.nonzero(ground.any(axis=0))[0]:
+    for c in np.nonzero(ground.any(axis=0) & front)[0]:
         low = int(np.nonzero(ground[:, c])[0].max())
         painted = np.nonzero(im[:low + 1, c, 3])[0]
         if len(painted) and low - painted[-1] <= FOOT_REACH * SCALE:

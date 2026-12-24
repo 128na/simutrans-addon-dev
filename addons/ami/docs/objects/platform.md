@@ -58,7 +58,7 @@
 
 ## 手前・奥の割り振り
 
-手前の配置（frontimage。相対式の手前のホーム）は、側面の下の 1〜2 行（地面の画素の下の辺まで）を真上の側面の色で塗り足す（`sheetlib/rail_platform.py` の `_fill_platform_edge`。地面は坂の形で切る。塗らないと手前の道路との間に緑の線が出た。#1305。建物の描画の菱形が地面より 1.5px 上にあるため。[way-addon.md](../../../../docs/reference/way-addon.md)）。
+手前の配置（frontimage。相対式の手前のホーム）は、側面の下の 1〜2 行（地面の画素の下の辺まで）を真上の側面の色で塗り足す（`sheetlib/rail_platform.py` の `_fill_platform_edge`。地面は坂の形で切り、手前の辺の側の半分の列だけ塗る（反対側まで塗ると、切れた端の角の細い面が牙のように下へ出た。256 で見えた）。塗らないと手前の道路との間に緑の線が出た。#1305。建物の描画の菱形が地面より 1.5px 上にあるため。[way-addon.md](../../../../docs/reference/way-addon.md)）。
 
 - 平地・坂は、ホームが way よりカメラの側（南・東）にある配置（ビット 3 = 1）を手前の絵（`frontimage`）、それ以外を奥の絵（`backimage`）にする。pak128 の乗客のホームと同じで、止まった車両の足元がホームに隠れる。本体の読みは、平地のビット 3 が「platform face - 0 = far, 1 = near」（`simtool.cc` の `tool_station_aux` の 5769 行）
 - 斜めは全部を奥の絵にする（`platform_layout.platform_is_front`）

@@ -3,13 +3,17 @@
 本体の平らな地面の下の辺は 2px の階段で、1 列おきの画素（左下は x 偶数の y = 96 + x // 2、右下は x 奇数の y = 127 - (x - 65) // 2。升の座標）が
 描画の菱形の外になる。ここが透けると、手前の隣の舗装・道路との間に地面の線が点々と出る。左右の角の先（両辺の端の 1〜2 画素）は見ない。
 格納庫は外の手前の辺（y = 2 は左下、x = 2 は右下）の升の奥の絵、高架下の建物は 1 升の奥の絵（夏と雪）の両辺。
-鉄道の相対式の手前のホーム（frontimage の平地の配置 8〜15）は、側面が下の辺の手前まで届く列で、下の辺の画素まで塗られている。
+鉄道の相対式の手前のホーム（frontimage の平地の配置 8〜15）は、手前の辺（南 = 左下、東 = 右下）で側面が下の辺の手前まで届く列が、下の辺の画素まで塗られている。
 """
 import os
+import sys
 import unittest
 
 import numpy as np
 from PIL import Image
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
+from platform_layout import base_across, platform_orbits, rot  # noqa: E402
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 CELL = 256
@@ -63,12 +67,15 @@ class FootLineTest(unittest.TestCase):
 
     def test_platform(self):
         a = sheet("ami_rail_platform")
+        orbits = platform_orbits()
         for season in (0, 7):
             for layout in range(8, 16):
+                base, turn = orbits[layout]
+                edge = LEFT if rot(base_across(base), turn)[1] < -0.5 else RIGHT
                 cell = a[(season + layout // 16) * CELL:(season + layout // 16 + 1) * CELL, layout % 16 * CELL:(layout % 16 + 1) * CELL]
-                for y, x in LEFT + RIGHT:
+                for y, x in edge:
                     col = cell[y - 3 + DY:y + DY + 1, x + DX, 3]
-                    if col[1:3].any():   # FOOT_REACH = 2 行前まで届く列
+                    if col[:3].any():   # FOOT_REACH = 3 行前まで届く列
                         with self.subTest(season=season, layout=layout, x=x):
                             self.assertNotEqual(col[-1], 0)
 

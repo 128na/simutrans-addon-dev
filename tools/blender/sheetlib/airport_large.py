@@ -250,14 +250,13 @@ def _fill_stand_ground(im, plate_alpha, side, snow):
 
 
 def _fill_floor_edge(path, x, y):
-    """3×3 の外の手前の辺（y = 2 は左下、x = 2 は右下）で、床の下の端の透けた画素を、同じ列の上の床の色で塞ぐ（#1305）。
-    塞がないと、手前の隣がエプロンや停留所のとき、裾と舗装の間に地面の線が出る。升の地面の外へは出さない"""
-    left = np.arange(CELL) < CELL // 2
-    half = (left & (y == HANGAR_SIZE - 1)) | (~left & (x == HANGAR_SIZE - 1))
-    if not half.any():
+    """3×3 の外の手前の辺の升（y = 2 か x = 2）で、床の下の端の透けた画素を、上か内側の床の色で塞ぐ（#1305）。
+    塞がないと、手前の隣がエプロンや停留所のとき、裾と舗装の間に地面の線が出る。升の地面の外へは出さない。
+    片側の半分だけだと、升の境（菱形の下の角）の 1〜3px が、隣の升の床も届かず残るので、手前の辺の升は地面の下の端を全部塗る（内側は手前の升が上から隠す）"""
+    if HANGAR_SIZE - 1 not in (x, y):
         return
     im = load_rgba8(path).copy()
-    gap = building_ground() & half[None, :] & (im[..., 3] == 0)
+    gap = building_ground() & (im[..., 3] == 0)
     gap[:GROUND_CY + BUILDING_DROP - 3 * SCALE] = False   # 下の辺と左右の角の先だけ
     rest = list(zip(*np.nonzero(gap)))        # 上の行から順
     while rest:                               # 角の先は真上も透けているので、内側の隣から順に写す（写せる物が無くなるまで）
