@@ -271,10 +271,16 @@ def _mask(obs, all_obs, tag):
     return _layer(tag, obs, all_obs)[..., 3] > 0
 
 
-def _fill_far_edge(img, way_dir):
-    """奥の絵の奥の縁（道路が入ってくる側の菱形の辺。南北は右上、東西は左上）の 1px 上が透けている画素を、道路の向きに 2px 手前の画素で埋める
-    （#1240）。踏切の奥の絵の下には、このタイル自身の運河の way の絵が描かれる。その笠石の上の縁は踏切の絵より 1px 高く、透けた所に
-    白い点線が出た。2px 手前を写すので、白線や路側は道路の向き（画面の傾き 2:1）に沿って続く"""
+# 奥の辺の上で埋める段の数。景観の運河の笠石は 1px、歩道の縁石は 3px、踏切の絵より高い（#1240・#1258）
+FAR_EDGE_ROWS = 3
+
+
+def _fill_far_edge(img, way_dir, road=None):
+    """奥の絵の奥の縁（道路が入ってくる側の菱形の辺。南北は右上、東西は左上）の上 FAR_EDGE_ROWS px が透けている画素を、道路の向きに
+    手前の画素（k 段上なら 2k px 手前）で埋める（#1240・#1258）。踏切の奥の絵の下には、このタイル自身の water の way の絵（景観の運河か
+    歩道）が描かれる。その奥の縁は踏切の絵より高く、透けた所に線が出た（運河の笠石は白い点線、歩道の縁石は灰色の 2px の線）。
+    道路の向き（画面の傾き 2:1）に沿って写すので、白線や路側は続く。2 段目より上は road（道路の直線のセル）から写す。踏切の絵から
+    写すと、欄干の端や床の継ぎ目の画素まで上へ写り、隣の升の道路の上に点が出た（road を渡さなければ img から写す）"""
     n = img.shape[0]
     out = img.copy()
     for x in range(n // 4, 3 * n // 4):
@@ -282,9 +288,14 @@ def _fill_far_edge(img, way_dir):
             continue  # 南北は右の半分、東西は左の半分だけ
         mx = x if way_dir == "ns" else n - 1 - x
         y = (mx + n // 4) // 2
-        sx = x - 2 if way_dir == "ns" else x + 2
-        if img[y, x, 3] == 0 and img[y + 1, x, 3] > 0 and img[y + 1, sx, 3] > 0:
-            out[y, x] = img[y + 1, sx]
+        if img[y + 1, x, 3] == 0:
+            continue
+        for k in range(FAR_EDGE_ROWS):
+            sx = x - 2 * (k + 1) if way_dir == "ns" else x + 2 * (k + 1)
+            src = img if k == 0 or road is None else road
+            if img[y - k, x, 3] == 0 and src[y + 1, sx, 3] > 0:
+                out[y - k, x, :3] = src[y + 1, sx, :3]
+                out[y - k, x, 3] = img[y + 1, x, 3]
     return out
 
 
@@ -380,7 +391,7 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
                     cut_alpha(back, GATE_ALPHA)
                     cut_alpha(front, GATE_ALPHA)
                     if road is not None:
-                        back = _fill_far_edge(back, way_dir)
+                        back = _fill_far_edge(back, way_dir, road)
                 for dr, img, part in ((0, back, "back"), (1, front, "front")):
                     path = os.path.join(_s.WORK, f"{tag}_{part}_full.png")
                     save_rgba(path, img)

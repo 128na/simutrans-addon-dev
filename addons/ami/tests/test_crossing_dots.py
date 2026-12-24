@@ -1,4 +1,4 @@
-"""#1240 の白い点の直し 2 つ（水路の踏切の点線・幹線道路の交差点の点）が消えていないかを確かめる。CI は描き直さないので、
+"""#1240 の白い点の直し 2 つ（水路の踏切の点線・幹線道路の交差点の点）と、#1258 の歩道の踏切の線の直しが消えていないかを確かめる。CI は描き直さないので、
 描くときに使う関数を bpy を差し替えて読み、合成の値で確かめる（Blender は使わない）。
 """
 import unittest
@@ -23,7 +23,7 @@ class CrossingDotsTest(unittest.TestCase):
         n = 128
         for way_dir in ("ns", "ew"):
             with self.subTest(way_dir=way_dir):
-                # 画素ごとに違う値の不透明な絵から、奥の縁（南北は右上、東西は左上の菱形の辺）の 1px 上を透けさせる
+                # 画素ごとに違う値の不透明な絵から、奥の縁（南北は右上、東西は左上の菱形の辺）より上を透けさせる
                 img = np.ones((n, n, 4))
                 img[..., 0] = np.arange(n * n).reshape(n, n)
                 edge = []
@@ -33,15 +33,20 @@ class CrossingDotsTest(unittest.TestCase):
                     y = ((x if way_dir == "ns" else n - 1 - x) + n // 4) // 2
                     img[:y + 1, x, 3] = 0
                     edge.append((y, x))
-                out = self.R.canal_crossing._fill_far_edge(img, way_dir)
+                road = img.copy()
+                road[..., 1] = 2  # どちらから写したかを見分ける印
+                road[..., 3] = 1
+                out = self.R.canal_crossing._fill_far_edge(img, way_dir, road)
                 step = -2 if way_dir == "ns" else 2
-                # 端の 2px は、2px 手前が埋める範囲の外で透けていることがあるので、写した元が不透明な所だけを数える
-                filled = [(y, x) for y, x in edge if img[y + 1, x + step, 3] > 0]
-                self.assertGreater(len(filled), len(edge) - 3)
-                for y, x in filled:
-                    np.testing.assert_array_equal(out[y, x], img[y + 1, x + step])
+                # 端の列は、手前の画素が埋める範囲の外で透けていることがあるので、写した元が不透明な所だけを数える
+                # k 段上（歩道の縁石は 3 段。#1258）は、2(k + 1) px 手前を写す。1 段目は踏切の絵から、2 段目より上は道路のセルから
+                filled = {(y - k, x): (img if k == 0 else road, (y + 1, x + step * (k + 1))) for y, x in edge for k in range(3)
+                          if (img if k == 0 else road)[y + 1, x + step * (k + 1), 3] > 0}
+                self.assertGreater(len(filled), 3 * (len(edge) - 3))
+                for dst, (src, at) in filled.items():
+                    np.testing.assert_array_equal(out[dst], src[at])
                 changed = {tuple(p) for p in np.argwhere((out != img).any(axis=2)).tolist()}
-                self.assertEqual(changed, set(filled))  # ほかの画素は変えない
+                self.assertEqual(changed, set(filled))  # ほかの画素は変えない（4 段目も）
 
 
 if __name__ == "__main__":

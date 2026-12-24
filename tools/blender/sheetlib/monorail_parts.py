@@ -99,15 +99,15 @@ def monorail_parts(z0=0.0):
     )
 
 
-def _gate_snow_material():
-    """柱の雪の材質（門型の梁の上面・片側の脚と腕の上面）: 夏の柱の材質の写しで、上を向いた面（坂で傾いた面も含む）だけを雪の色にする。側面は夏と同じ（#560・#1245）"""
+def _snow_top(base, name):
+    """柱の雪の材質: 夏の材質（base）の写しで、上を向いた面（坂で傾いた面も含む）だけを雪の色にする。側面は夏と同じ（#560・#1245）"""
     import bpy
 
-    found = bpy.data.materials.get("mono_gate_snow")
+    found = bpy.data.materials.get(name)
     if found:
         return found
-    mat = _M_MONO_PIER().copy()
-    mat.name = "mono_gate_snow"
+    mat = base().copy()
+    mat.name = name
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     color = nodes["Principled BSDF"].inputs["Base Color"]
     normal = nodes.new("ShaderNodeSeparateXYZ")
@@ -123,6 +123,11 @@ def _gate_snow_material():
     mix.inputs[7].default_value = (*MONO_SNOW_RGB, 1)  # B（雪の色）
     links.new(mix.outputs[2], color)
     return mat
+
+
+def _gate_snow_material():
+    """跨座式・常電導の柱の雪の材質（門型の梁の上面・片側の脚と腕の上面）"""
+    return _snow_top(_M_MONO_PIER, "mono_gate_snow")
 
 
 # 雪の絵（TRACK_PROFILES の "snow_skin"）: 桁の上面の板と、柱（門型の梁 mono_gate_pier・片側の脚と腕 mono_pier）の上面を雪にする（#560・#1245）
@@ -329,9 +334,6 @@ def suspended_parts():
     )
 
 
-# 雪の絵: 桁の上面の板だけを雪にする（柱・梁は夏と同じ）
-SUSP_SNOW_SKIN = {"susp_top": ("susp_snow", MONO_SNOW_RGB, 0.9)}
-
 
 def _susp_geometry(paths, side, post_bot, near):
     """柱と梁の形のうち、手前の側（near が真）か奥の側（偽）の分。side は front・back・center（柱を立てる側）。
@@ -365,12 +367,24 @@ def _susp_geometry(paths, side, post_bot, near):
     return merge(geo + arms) if geo or arms else None
 
 
+def _susp_pier_material(elevated):
+    """懸垂式の柱と梁の材質。地上と高架で柱の下端が違うので、材質を分ける（地際の汚れの高さ）"""
+    post_bot = (-ELEV_STEPS * H if elevated else 0.0) - PIER_FOOT
+    return mono_concrete(f"susp_pier{'_elev' if elevated else ''}", MONO_PIER_RGB, ground=post_bot)
+
+
+def suspended_snow_skin(elevated=False):
+    """懸垂式の雪の絵（TRACK_PROFILES の "snow_skin"）: 桁の上面の板と、柱・梁の上面を雪にする。側面と桁の脇は夏と同じ（#1258）"""
+    def pier():
+        return _snow_top(_susp_pier_material(elevated), f"susp_snow_pier{'_elev' if elevated else ''}")
+    return {"susp_top": ("susp_snow", MONO_SNOW_RGB, 0.9), "susp_pier_front": pier, "susp_pier_back": pier}
+
+
 def suspended_pier_fills(side, elevated=False):
     """懸垂式の柱と梁（TRACK_PROFILES の "cell_fills"）。手前の側の分は Part.front（手前の絵）、奥の側の分は奥の絵。
     elevated なら、柱を高架の下の地面まで延ばす"""
     post_bot = (-ELEV_STEPS * H if elevated else 0.0) - PIER_FOOT
-    # 地上と高架で柱の下端が違うので、材質を分ける（地際の汚れの高さ）
-    pier = mono_concrete(f"susp_pier{'_elev' if elevated else ''}", MONO_PIER_RGB, ground=post_bot)
+    pier = _susp_pier_material(elevated)
 
     def maker(near):
         def make(paths):
