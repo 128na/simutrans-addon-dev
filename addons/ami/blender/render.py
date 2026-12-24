@@ -77,6 +77,7 @@ import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
+from sheetlib.track_parts import SwitchBranch  # noqa: E402  分岐の絵の斜めの枝の印（#1266）
 from sheetlib import bridge_parts, concrete_parts  # noqa: E402  橋の桁と台・坑口と橋脚のコンクリートの形と色（#1215・#1220）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
 
@@ -353,8 +354,11 @@ _SLAB_DATUMS = dict(_DATUMS, slab_bed=_DATUMS["rail"])
 # 旧描画位置（SIS に合う。#26。ADR 0011）: 基準面を動かさず（絵の位置 = 地面の位置）、持ち分を手前へはみ出させない。blender-poc の旧描画位置
 # （TRACK_PROFILES["old"]）と同じ。blender-poc は SIS の新幹線の線路と段なくつながることを確かめてある
 _OLD_DATUMS = R.FLAT
-# 旧の壁は、分岐・十字で通り道を抜いた残りの短い壁（辺まで 0.4 ほど）を描かない。隣の壁の端に暗い欠片が出た（#1006）
-_OLD_WALL_STUBS_MIN = 0.5
+# 線路の壁は、分岐・十字で通り道を抜いた残りの短い壁（辺まで 0.4 ほど）を描かない。隣の壁の端に暗い欠片が出た（#1006）
+_WALL_STUBS_MIN = 0.5
+# 新描画位置は、隣の腕の直線の壁の切れ（長さ 0.71）が角をつなぐ壁の両端に出っ張るので、閾値を上げる（#1259）。0.75 より短い本物の壁は無い
+# （ami_rail_ballast_base_single の分岐のセルで数えた切れの長さは、消える側が最大 0.71、残る側が最小 2.54。2026-12-24）
+_NEW_WALL_STUBS_MIN = 0.75
 
 # ---- 木まくらぎ軌道（ami_rail_wood。#476）。在来線の部品と砕石の道床のまま、まくらぎだけを焦げ茶の木にする。
 # 雪の絵は、雪をかぶったまくらぎを淡く出す（在来線の雪の絵はまくらぎが見えない）
@@ -414,9 +418,15 @@ def _near_sides(path, diag=1.0):
     return out
 
 
+def _cut_branch(path):
+    """分岐の絵の斜めの枝は、手前を広げた道床を本線の側のタイルの辺で止める。辺の外へ伸ばすと、広げた分が本線の奥の縁から 1〜2px はみ出た（#1266）"""
+    return path.cut_at_main() if isinstance(path, SwitchBranch) else path
+
+
 def _near_bed_shape(top, bottom, beyond, diag):
     """手前を広げた道床。top・bottom は上面・底の半幅（同じ値なら、のり面の無い長方形）"""
     def shape(path, k):
+        path = _cut_branch(path)
         (_, right, _), (_, left, _) = _near_sides(path, diag)
         return R.bed_to_edge([(-bottom - left, 0.0), (bottom + right, 0.0), (top + right, EMBED_TOP - 0.001), (-top - left, EMBED_TOP - 0.001)],
                              beyond)(path, k)
@@ -426,6 +436,7 @@ def _near_bed_shape(top, bottom, beyond, diag):
 def _near_slope_shape(top, bottom, beyond, diag, lit=None):
     """手前を広げた道床の、左右ののり面の三角。lit を渡すと、広げた側のうち明るくする強さがその値の側だけを、下の面をわずかに覆う大きさで作る"""
     def shape(path, k):
+        path = _cut_branch(path)
         over_u, over_z = (0.0, -0.001) if lit is None else (0.004 if lit else 0.0, 0.001)  # near_sun は裾を出さない（坂で縁に点が並ぶ）
         geos = [R.bed_to_edge([(s * (top + w), 0.0), (s * (bottom + w + over_u), 0.0), (s * (top + w), EMBED_TOP + over_z)][::s], beyond)(path, k)
                 for s, w, side_lit in _near_sides(path, diag) if lit is None or (w > 0 and abs(side_lit - lit) < 0.2)]
@@ -723,8 +734,10 @@ _WALL_TRACKS = ((catalog.WALL_TRACK, False), (catalog.WALL_TRACK_OLD, True))  # 
 for _w, _wold in _WALL_TRACKS:
     for _v in BASE_VARIANTS:
         _base = R.TRACK_PROFILES[_p(_w.base(_v))]
-        if _wold:
-            _base["wall_stubs_min"] = _OLD_WALL_STUBS_MIN  # 線路の壁だけ（トンネルの内壁は変えない）。下の架線つきの壁にも写る（高架・橋にも写るが壁を描かない）
+        # 線路の壁だけ（トンネルの内壁は変えない）。下の架線つきの壁にも写る（高架・橋にも写るが壁を描かない）。
+        # 新描画位置は、削った後も手前と奥の分け方を変えない（削ると部品の中心がずれて入れ替わり、分岐の追加画像が空になった。#1259）
+        _base["wall_stubs_min"] = _WALL_STUBS_MIN if _wold else _NEW_WALL_STUBS_MIN
+        _base["wall_stubs_keep_side"] = not _wold
         R.TRACK_PROFILES[f"{_p(_w.base(_v))}_catenary"] = dict(
             _base, sheet=f"{_w.base(_v)}_cat", wall_sheet=catalog.wall_rail(_v, _wold) + "_catenary",
             groups=_base["groups"] + ("catenary", "catenary_support"), snow=False, wall_only=True, rise=R.CAT_RISE,
