@@ -110,3 +110,9 @@
 |---|---|---|
 | `vehicle_desc_x.get_available_vehicles(wt)` | 設定「引退した車両も買える」（`obsolete_vehicles_allowed`）が有効だと、引退した車両も返す。引退したかは desc の `is_retired(time)` で読む | `script/api/api_obj_desc.cc` の `get_available_vehicles` と `is_retired` の登録（OTRP-KUTAv6、コードの読み。2026-12-24） |
 
+## 13. 地面の飾り（ground_obj）を植える
+
+| 呼び方 | 挙動 | 根拠 |
+|---|---|---|
+| `command_x(tool_build_groundobj).work(pl, pos, "100<名前>")` | pak に無い名前を渡すと exe が落ちる（エラーは返らない）。先に `makeobj list` で名前を確かめる | 本体の `simtool.cc` の `tool_plant_groundobj_t::work` が、名前の引けなかった NULL を読む（OTRP-KUTAv6 の c0e87f65a）。ゲームで確認（2026-12-25、OTRP v64.1。`100cactus000_0` は植わり、pak128 に無い `100bushes` は落ちた。#1325） |
+
