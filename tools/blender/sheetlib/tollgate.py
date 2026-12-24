@@ -21,7 +21,7 @@ from mathutils import Vector
 from sheet_rows import TOLLGATE_CURSOR_CELL, TOLLGATE_ICON_CELL, TOLLGATE_LAYOUTS, TOLLGATE_SNOW_ROWS
 
 from . import core as C
-from .cells import GROUND_CY, add_glows, dither_alpha, make_sheet, save_rgba
+from .cells import GROUND_CY, add_glows, dither_alpha, make_sheet, save_empty_cell
 from .depot import BUILDING_DROP, _depot_render_layer
 from .turntable import plate_snow_material
 
@@ -321,10 +321,7 @@ def tollgate_sheet(sheet, variant, work):
             for row, show, tag in ((0, back, "b"), (1, front, "f")):
                 cells[(si * TOLLGATE_SNOW_ROWS + row, layout)] = _depot_render_layer(f"{base}_{climate}_{layout}_{tag}", obs, show)
             spills[(si * TOLLGATE_SNOW_ROWS, layout)] = _spill_alpha(angle, climate == "snow")
-    empty = np.zeros((C.CELL, C.CELL, 4), np.uint8)
-    empty[..., :3] = C.TRANSPARENT
-    empty_path = os.path.join(work, f"{base}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, base)
     for cell in (TOLLGATE_ICON_CELL, TOLLGATE_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2 * TOLLGATE_SNOW_ROWS, TOLLGATE_LAYOUTS + 1, sheet)

@@ -29,8 +29,8 @@ from mathutils import Vector
 from sheet_rows import DEPOT_CURSOR_CELL, DEPOT_ICON_CELL, DEPOT_LAYOUTS, DEPOT_SNOW_ROW
 
 from . import depot as D
-from .cells import GROUND_CY, SPECIAL_NAMES, _code, _srgb_to_linear, add_glows, cut_alpha, dither_alpha, load_rgba8, make_sheet, save_rgba
-from .core import CELL, PX_PER_UNIT, SCALE, TRANSPARENT, clear_models, material, merge, mesh_object, set_anchor, tiled_concrete_material
+from .cells import GROUND_CY, SPECIAL_NAMES, _code, _srgb_to_linear, add_glows, cut_alpha, dither_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
+from .core import CELL, PX_PER_UNIT, SCALE, clear_models, material, merge, mesh_object, set_anchor, tiled_concrete_material
 
 FRONT = 4.9              # 入口の壁の面
 EDGE = 5.0               # タイルの端
@@ -404,10 +404,7 @@ def depot_model_sheet(sheet, kind, work, way):
                 save_rgba(path, im)
                 save_rgba(path[:-4] + "_mask.png", mask)
                 cells[cell] = path
-    empty = np.zeros((CELL, CELL, 4), np.uint8)   # アイコン・カーソルのセルは空けておく（AMI は blender/icons.py が書く）
-    empty[..., :3] = TRANSPARENT
-    empty_path = os.path.join(work, f"{base}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, base)   # アイコン・カーソルのセルは空けておく（AMI は blender/icons.py が書く）
     for cell in (DEPOT_ICON_CELL, DEPOT_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2 * DEPOT_SNOW_ROW, DEPOT_LAYOUTS + 1, sheet)

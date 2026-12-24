@@ -23,8 +23,8 @@ import os
 import numpy as np
 from sheet_rows import ROADSIGN_CURSOR_CELL, ROADSIGN_ICON_CELL  # dat を書く側も同じ定義を読む
 
-from .cells import ROAD_CY, make_sheet, render_cell, save_rgba
-from .core import CELL, TILE, TRANSPARENT, clear_models, material, set_anchor
+from .cells import ROAD_CY, make_sheet, render_cell, save_empty_cell
+from .core import CELL, TILE, clear_models, material, set_anchor
 
 ROADSIGN_ALPHA_KEEP = 128         # この不透明度より薄い輪郭の画素は捨てる（壁と同じ。細い柱が消えない値）
 # 柱の位置: 向きごとのタイルの角（Blender の x が東、y が北）。pak128 の標識の柱は、タイルの中心から角までの約 0.87 の所に立つ
@@ -116,10 +116,7 @@ def crosswalk_sign_sheet(sheet, one_way, work, line=None, thick_line=None):
     finally:
         mk._style = prev
     clear_models()
-    empty = np.zeros((CELL, CELL, 4), np.uint8)
-    empty[..., :3] = TRANSPARENT
-    empty_path = os.path.join(work, f"{os.path.basename(sheet)[:-4]}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, os.path.basename(sheet)[:-4])
     for cell in (ROADSIGN_ICON_CELL, ROADSIGN_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2, ROADSIGN_ICON_CELL[1] + 1, sheet)

@@ -883,7 +883,8 @@ def make_material(spec, part=None):
     return spec() if callable(spec) else material(*spec)
 
 # 雪の絵（dat の image[..][1]）で差し替える材質。道床とまくらぎに雪が積もり、レールは見える
-_SNOW = ("snow", (0.90, 0.93, 0.97), 0.9)
+SNOW_RGB = (0.90, 0.93, 0.97)  # 雪の上面の色（線路の雪の明るい側・屋根・ホームなど）
+_SNOW = ("snow", SNOW_RGB, 0.9)
 
 # ballast_fill はまくらぎの間を埋めた砕石（AMI の在来線。#56）。道床と同じ雪にする
 SNOW_SKIN = {"ballast": _SNOW, "ballast_fill": _SNOW, "sleeper": ("snow_sleeper", (0.80, 0.84, 0.90), 0.9), "base": _SNOW}

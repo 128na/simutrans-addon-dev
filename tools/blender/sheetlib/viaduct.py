@@ -23,7 +23,7 @@ import numpy as np
 
 from sheet_rows import VIADUCT_CURSOR_CELLS, VIADUCT_ICON_CELLS, VIADUCT_LAYOUTS, VIADUCT_LIGHT_ROW, VIADUCT_SNOW_ROW
 
-from .cells import GROUND_CY, _ground_mask, dither_alpha, load_rgba8, make_sheet, put_glow, render_cell, save_rgba
+from .cells import GROUND_CY, _ground_mask, dither_alpha, load_rgba8, make_sheet, put_glow, render_cell, save_empty_cell, save_rgba
 from .core import CELL, H, TILE, TRANSPARENT, Vector, clear_models, material, merge, mesh_object, set_anchor
 from .depot import BUILDING_DROP, _depot_box, _depot_render_layer
 
@@ -715,10 +715,7 @@ def viaduct_sheet(sheet, work, kind):
             path = cells[(si * VIADUCT_SNOW_ROW, layout)] = _render(f"{base}_l{layout}_{'snow' if snow else 'summer'}_b", obs)
             edge = _fill_edge(path)
             lights[(VIADUCT_LIGHT_ROW + si * VIADUCT_SNOW_ROW, layout)] = _spill_layer(k, obs, layout, path, snow, edge)
-    empty = np.zeros((CELL, CELL, 4), np.uint8)
-    empty[..., :3] = TRANSPARENT
-    empty_path = os.path.join(work, f"{base}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, base)
     for cell in (VIADUCT_ICON_CELLS[kind], VIADUCT_CURSOR_CELLS[kind]):
         cells[cell] = empty_path
     make_sheet(cells, VIADUCT_LIGHT_ROW, layouts + 1, sheet)

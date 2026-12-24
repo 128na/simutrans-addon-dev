@@ -49,8 +49,8 @@ from mathutils import Vector
 from platform_layout import PLATFORM_LAYOUTS, base_across, platform_is_front, platform_orbits, rot
 from sheet_rows import PLATFORM_COLS, PLATFORM_CURSOR_CELL, PLATFORM_ICON_CELL, PLATFORM_SNOW_ROWS, platform_cell
 
-from .cells import GROUND_CY, make_sheet, save_rgba
-from .core import CELL, H, ONLY, TILE, TRANSPARENT, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
+from .cells import GROUND_CY, make_sheet, save_empty_cell
+from .core import CELL, H, ONLY, SNOW_RGB, TILE, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
 from .depot import BUILDING_DROP, _depot_render_layer
 
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px）
@@ -89,7 +89,7 @@ RAIL_SPEC = PlatformSpec()
 _M_SLAB = ("platform_slab", (0.55, 0.55, 0.53), 0.85)        # ホームの躯体（縁の面）
 _M_SLAB_DIAG = ("platform_slab_diag", (0.55, 0.55, 0.53), 0.85)  # 斜めの躯体（裏面を描く。同じ色）
 _M_DECK = ("platform_deck", (0.66, 0.66, 0.63), 0.8)         # 上面の舗装
-_M_DECK_SNOW = ("platform_deck_snow", (0.90, 0.93, 0.97), 0.9)
+_M_DECK_SNOW = ("platform_deck_snow", SNOW_RGB, 0.9)
 _M_LINE = ("platform_line", (0.86, 0.72, 0.12), 0.6)         # 黄色の線
 
 
@@ -469,10 +469,7 @@ def platform_sheet(sheet, work, spec=RAIL_SPEC, build_diag=None):
             layer = "f" if platform_is_front(layout, orbits) else "b"
             name = f"{base_name}_l{layout}_{'snow' if is_snow else 'summer'}_{layer}"
             cells[platform_cell(layout, si)] = _depot_render_layer(name, obs, obs)
-    empty = np.zeros((CELL, CELL, 4), np.uint8)
-    empty[..., :3] = TRANSPARENT
-    empty_path = os.path.join(work, f"{base_name}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, base_name)
     for cell in (PLATFORM_ICON_CELL, PLATFORM_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2 * PLATFORM_SNOW_ROWS, PLATFORM_COLS, sheet)

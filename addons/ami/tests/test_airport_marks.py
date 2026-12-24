@@ -254,6 +254,7 @@ class SheetPathTest(unittest.TestCase):
         A.bpy.context.scene.objects = [mock.MagicMock(type="MESH")] if solids else []
         patch.update({n: mock.DEFAULT for n in ("clear_models", "set_anchor", "named_materials", "make_sheet", "_own", "_build_light_objects")})
         with mock.patch.multiple(A, ONLY=only, render_cell=render, load_rgba8=files.__getitem__, save_rgba=files.__setitem__,
+                                 save_empty_cell=lambda d, base: base + "_empty.png",
                                  _build=lambda fn, r: [mock.MagicMock()], _s=mock.MagicMock(WORK="w", SRC="s"),
                                  _face_rgb=lambda *a: np.zeros((A.CELL, A.CELL, 3)), **patch), \
                 mock.patch.object(A.os.path, "exists", files.__contains__):

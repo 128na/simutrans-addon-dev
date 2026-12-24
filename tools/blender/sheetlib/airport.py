@@ -59,6 +59,7 @@ from .cells import (
     make_sheet,
     render_cell,
     save_own_mask,
+    save_empty_cell,
     save_rgba,
     spread_rows,
 )
@@ -1103,10 +1104,7 @@ def airport_building_sheet(sheet, key):
                         cells[(rot + dr, y * w + x)] = _render_on_pavement(
                             name, plates, _building_face(o, f, x, y), is_snow, GROUND_CY + BUILDING_DROP, _red_lamps(o, rot, x, y), way_edge=True)
         clear_models()
-        empty = np.zeros((CELL, CELL, 4), np.uint8)
-        empty[..., :3] = TRANSPARENT
-        empty_path = os.path.join(_s.WORK, f"{base}_empty.png")
-        save_rgba(empty_path, empty)
+        empty_path = save_empty_cell(_s.WORK, base)
         for cell in (AIRPORT_BUILDING_ICON_CELL, AIRPORT_BUILDING_CURSOR_CELL):
             cells[cell] = empty_path
         make_sheet(cells, 2 * AIRPORT_BUILDING_SNOW_ROWS, AIRPORT_BUILDING_COLS + 1, sheet)

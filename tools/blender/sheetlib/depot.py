@@ -26,7 +26,7 @@ from sheet_dims import dim
 from sheet_rows import BUILDING_OFFSET
 
 from .cells import cut_alpha, load_rgba8, render_cell, save_rgba
-from .core import CELL, H, SCALE, TRANSPARENT, material
+from .core import CELL, H, SCALE, SNOW_RGB, TRANSPARENT, material
 
 BUILDING_DROP = 64 * SCALE          # 建物の絵のタイルの中心を、線路の絵（GROUND_CY）より何 px 下に置くか（上に余白を作る。画素の値なので pak の大きさに比例。#261 の D）
 DEPOT_FRONT_SIDES = ("s", "e")            # 画面の手前に来る面（南・東）。この向きの壁は手前の絵にする
@@ -35,7 +35,7 @@ ALPHA_KEEP = 250                    # この不透明度より薄い輪郭の画
 
 DOOR_PX = 26               # 入口の高さ（px）。pak128 の車両の車体はいちばん高いもので 25px（#112 の記録）
 # 車庫の屋根の雪の材質。このリポジトリの中では使わないが、pak256 の道具が _depot_mat とこれを借りて坑口の屋根を塗る（消さない）
-_M_DEPOT_ROOF_SNOW = ("depot_roof_snow", (0.90, 0.93, 0.97), 0.9)
+_M_DEPOT_ROOF_SNOW = ("depot_roof_snow", SNOW_RGB, 0.9)
 DEPOT_FLOOR_RGB = (146, 146, 140)                              # 床の色（腰壁に近い明るい灰。影を付けない）
 DEPOT_FLOOR_NOISE = (-6, -3, 0, 0, 3, 6)                       # 地面の肌（画素ごとの明るさの揺れ）
 

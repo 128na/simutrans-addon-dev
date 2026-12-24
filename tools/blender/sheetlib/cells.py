@@ -644,6 +644,16 @@ def make_sheet(cells, rows, cols, out):
     print(f"[sheet] {out} special colors: shifted {n_shift}, set {n_set}")
 
 
+def save_empty_cell(directory, base):
+    """透明なセル（アイコン・カーソルなど、後で書くか空けておくセルの場所取り）を directory/base_empty.png に書いて、パスを返す。
+    描画の _own・_mask の控えを拾わないように、名前を分ける"""
+    cell = np.zeros((CELL, CELL, 4), np.uint8)
+    cell[..., :3] = TRANSPARENT
+    path = os.path.join(directory, base + "_empty.png")
+    save_rgba(path, cell)
+    return path
+
+
 # ---------------------------------------------------------------- 夜の灯り（半透明の発光色）
 _BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
 
