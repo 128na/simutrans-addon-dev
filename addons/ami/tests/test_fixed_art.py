@@ -107,6 +107,16 @@ class HealTest(unittest.TestCase):
         np.testing.assert_array_equal(out, img)  # ほかは変わらない
         img[y, x, :3] = 174
         np.testing.assert_array_equal(self.R._heal_deck_edge(img, own, ""), img)
+        hole = own.copy()
+        hole[y, x] = False  # 持ち分の外は塗らない
+        np.testing.assert_array_equal(self.R._heal_deck_edge(img, hole, "e"), img)
+        img[y - 1, x, :3] = 190  # 真上が雪の明るさでなければ、下が暗くても塗らない
+        img[y, x, :3] = 100
+        np.testing.assert_array_equal(self.R._heal_deck_edge(img, own, "e"), img)
+        img[y - 1, x, :3] = (225, 225, 235)
+        img[y, x, :3] = (225, 225, 235)
+        img[y, w + 5, :3] = 174  # 南の隣は (dy, -w) ずれた所から隠す
+        self.assertEqual(self.R._heal_deck_edge(img, own, "s")[y, w + 5].tolist(), [225, 225, 235, 255])
 
     def test_near_closed(self):
         for name, sides in (("ns", "e"), ("ew", "s"), ("up12", "e"), ("up2_6", "s"), ("ramp_n", "e"), ("start2_w", "s"), ("nw", "se"), ("nse", ""), ("n", "se")):
