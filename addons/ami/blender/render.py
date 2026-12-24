@@ -1694,7 +1694,7 @@ SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
     under_grid=True, girder_rgb=CANAL_CROSSING_GIRDER_RGB)
 
 # 別の対象のシートを読む物（上の踏切・水路の踏切と、下の車庫）は、blender/render_after.py に先に描く対象を書く（#539）
-# 車庫（#112）: 種類ごとに 1 枚。形と寸法は sheetlib の depot.py（DEPOT_SHAPES）
+# 車庫（#112）: 種類ごとに 1 枚。入口の寸法は sheetlib の depot.py（DEPOT_SHAPES）
 # 戸口の奥の床は、下の way の行き止まりの絵の形を抜く（#500）。抜くのに使う way は種類ごとに 1 つで、pak128 の src/ のコミット済みの dat と PNG を読む
 
 
@@ -1709,49 +1709,9 @@ def _depot_floor_way(kind):
     return way
 
 
-# 車庫の精細化（#998。記録は docs/records/2026-12-20_ami-depot-refine-round1.md）: 屋根を下げて越屋根を載せ、屋上に防水シートの継ぎ目の筋、
-# 側壁は縦長の高窓、入口は太く暗い枠。船の車庫には当てない（#1138 で戻すときに外す前の絵のままにした）。座標は入口を南に置いた向き（タイル 1 辺 = 10）、z は屋根の上面から
-_DEPOT_ROOF_IN = 4.6                  # 屋根の内側の端
-_DEPOT_ROOF_DROP = 0.45               # 屋根を下げる量（越屋根を立ち上がりの中に収める。上端は笠木の上面〔2 段〕より 0.03 下）
-
-
-def _depot_roof_boxes():
-    seam = ("depot_roof_seam", (0.28, 0.29, 0.31), 0.8)
-    body = ("depot_monitor", (0.70, 0.70, 0.68), 0.8)
-    glass = ("depot_monitor_glass", (0.22, 0.28, 0.34), 0.2)
-    cap = ("depot_monitor_cap", (0.60, 0.62, 0.64), 0.7)
-    snow = ("depot_roof_snow", (0.90, 0.93, 0.97), 0.9)
-    # 継ぎ目: 南北に通る細い暗い帯を 1.5 おき（雪では描かない）
-    pitch, w = 1.5, 0.14
-    n = int(2 * _DEPOT_ROOF_IN // pitch)
-    boxes = [(seam, None, (x - w / 2, x + w / 2, -_DEPOT_ROOF_IN, _DEPOT_ROOF_IN, 0.0, 0.015))
-             for x in (-pitch * (n - 1) / 2 + pitch * i for i in range(n))]
-    # 越屋根: 胴・明かり取りの窓の帯・張り出した屋根（雪では屋根が白）
-    top = 0.18 + _DEPOT_ROOF_DROP - 0.03
-    y = 3.0
-    boxes += [(body, body, (-0.9, 0.9, -y, y, 0.0, top - 0.06)),
-              (glass, glass, (-0.92, 0.92, -y + 0.2, y - 0.2, top - 0.42, top - 0.12)),
-              (cap, snow, (-1.0, 1.0, -y - 0.08, y + 0.08, top - 0.06, top))]
-    return tuple(boxes)
-
-
-DEPOT_LOOK = {
-    "roof_boxes": _depot_roof_boxes(),
-    "roof_drop": _DEPOT_ROOF_DROP,
-    # 窓: 柱形の間の区画に 2 つずつの縦長の高窓（0.7 × 1.5）
-    "window": {"w": 0.7, "h": 1.5, "ys": tuple(c + s * 0.65 for c in (-3.167, 0.0, 3.167) for s in (-1, 1))},
-    "door": {"frame_w": 0.3, "frame_out": 0.1},
-    "mat": {"frame": ("depot_frame_dark", (0.20, 0.20, 0.20), 0.6)},
-    # 雪の版だけ、立ち上がりの内側の 4 面に雪の吹きだまり（壁の際で 0.45、壁から 0.9 で屋根に下りる）。屋根を下げた分の内側の面が
-    # 暗い帯に見えたため（#998 の欠点直し。白い板を張るだけでは日の当たらない面なので灰の帯が残った）
-    "roof_drifts": (0.9, 0.45, ("depot_roof_snow", (0.90, 0.93, 0.97), 0.9)),
-}
-# リニアの車庫は側壁に窓を描かない（#998 の欠点直し）: 側壁はゲームで手前のガイドウェイの壁が横切り、縦長の窓の下の端が壁の下から
-# 黒い切れ端で出た。前の横長の窓に戻すと、左上に窓の欠片が 1 つ残った（ゲームで比べた）
-DEPOT_LOOK_MAGLEV = dict(DEPOT_LOOK, window=dict(DEPOT_LOOK["window"], ys=()))
+# 絵は種類ごとの立体（#1231。sheetlib の depot_model.py・depot_kinds.py）。depot.py の depot_sheet（1 つの箱の形）は、AMI ではもう使わない
 for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
-    SHEETS[_d.name] = (lambda d: lambda: R.depot_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind),
-                                                       look={"canal": None, "maglev": DEPOT_LOOK_MAGLEV}.get(d.kind, DEPOT_LOOK)))(_d)
+    SHEETS[_d.name] = (lambda d: lambda: R.depot_model_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind)))(_d)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り。形と寸法は sheetlib の tollgate.py（道路の絵は way の絵なので、ここでは描かない）
 for _n in catalog.TOLLGATES:
     SHEETS[_n] = (lambda n: lambda: R.tollgate_sheet(R.sheet_path(n + ".png"), n[len(catalog.PREFIX + "tollgate_"):], R.WORK))(_n)
@@ -1800,10 +1760,12 @@ for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
 # 掛けると坑口の升だけ色が変わって見える（上面の雪が青い斑になった）
 PORTAL_SHEETS = (*(_t.tunnel for _t in catalog.ALL_TRACKS), *(_r.tunnel for _r in catalog.ROADS), *catalog.UNDERGROUND_WAYS.values(),
                  *catalog.MAGLEV_TUNNELS, catalog.MONORAIL_TUNNEL, catalog.NARROW_TUNNEL)
+DEPOT_SHEETS = tuple(_d.name for _d in catalog.DEPOTS if _d.name in SHEETS)  # 車庫（#1231）
 LEVEL_GREYS = (
     *(catalog.tunnel_wall_rail("box", old, cat) for old in (False, True) for cat in (False, True)),  # 箱形トンネルの内壁（#1218）
     *(catalog.tunnel_wall_road("box", shape) for shape in (None, "arc", "ell")),
     *PORTAL_SHEETS,
+    *DEPOT_SHEETS,
 )
 
 
