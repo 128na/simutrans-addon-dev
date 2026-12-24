@@ -1484,7 +1484,7 @@ _PLANTER_SEAMS = {
         "center": [((2, 1), "hedge", 4, 6), ((2, 1), "shadow", 1, 4)],
         "back": [((6, 3), "hedge", 1, 3), ((6, 1), "shadow", 20, 20)]}}
 # 奥の版は路面の手前に生け垣が立つので、上端の行の小さな穴から後ろの路肩の白線が点で見える（帯の全体。#1293）。下の画素で埋める
-_PLANTER_TOP_HOLES = {1: [((6, 1), (122,)), ((6, 3), (122,))], 2: [((6, 1), (244, 245)), ((6, 3), (244, 245))]}
+_PLANTER_TOP_HOLES = {1: [((6, 1), (122,))], 2: [((6, 1), (244, 245))]}   # (6,3) はこの行が空
 _PLANTER_SEAM_STRIP = 100  # 影の帯の下限の長さ（pak128 の画素）。奥の版の影は、この長さ以上の行だけ伸ばす（木の影は伸ばさない）
 
 
@@ -1516,7 +1516,7 @@ def _planter_seam(path, version):
 
 
 for _v, _name in catalog.ROAD_PLANTERS.items():
-    SHEETS[_name] = (lambda n, v, draw: lambda: (draw(), _planter_seam(os.path.join(R.SRC, n + ".png"), v)))(
+    SHEETS[_name] = (lambda n, v, draw: lambda: (draw(), _planter_seam(R.sheet_path(n + ".png"), v)))(
         _name, _v, _road_target(f"wall_road_{_v}_planter"))
 for _k, _name in catalog.ROAD_MEDIAN_PLANTS.items():  # 6 車線の分離帯の真ん中の植栽（#1091。median_plants.py）
     SHEETS[_name] = (lambda n, t: lambda: median_plants.sheet(n, t))(_name, _k == "tree")

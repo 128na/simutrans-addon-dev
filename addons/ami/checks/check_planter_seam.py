@@ -10,7 +10,7 @@ import os
 import sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib
-from check_lib import SRC, TRANSPARENT, cell_of, read_dats, read_rows  # noqa: E402
+from check_lib import TRANSPARENT, cell_of, read_dats, read_rows  # noqa: E402
 
 # 版 → (生け垣の行, 影の帯の行)。nw の升の座標（セルの画素）
 ROWS = {"front": (range(93, 98), range(101, 103)), "center": (range(93, 98), range(101, 103)), "back": (range(122, 128), range(130, 133))}
@@ -60,4 +60,4 @@ def main(src):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else SRC))
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")))
