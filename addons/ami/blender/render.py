@@ -56,6 +56,7 @@
     work/                    セルごとの生の描画結果（確認用）
 """
 import dataclasses
+import functools
 import math
 import os
 import sys
@@ -78,6 +79,7 @@ import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
+from sheetlib import elev_looks  # noqa: E402  高架の側面の段と橋脚の影（#1328）
 from sheetlib.track_parts import SwitchBranch  # noqa: E402  分岐の絵の斜めの枝の印（#1266）
 from sheetlib import bridge_parts, concrete_parts, through_bridge  # noqa: E402  橋の桁と台・坑口と橋脚のコンクリートの形と色（#1215・#1220）・下路トラスの橋（#1329）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
@@ -794,6 +796,9 @@ PIER_LABEL = "P"  # 橋脚のアイコンの文字（仮の字。アイコンの
 PIER_SINGLE_SIDE = 2.4  # 1 タイルだけの橋脚（線路・旧・道路）の正四角柱の一辺（#660。約 6.3 m）
 # 門型の橋脚の way（ami_pier_rail_gate。#18 の追加）: 柱をタイルの角の近くに立て、上に梁を渡す（sheetlib の pier_gate_sheet）
 PIER_GATE_LABEL = "G"
+# 地上の単柱の橋脚の絵に入れる影（#1328）: 足元の影と、床が地面へ落とす影の帯。deck は床の中心から縁までの長さと、斜めの帯の x・y に沿った半分の長さ
+PIER_SHADOW = {_k: functools.partial(elev_looks.pier_shadow, deck=_deck) for _k, _deck in (
+    ("road", (R.EXPWY_WALL_U, R.EXPWY_WALL_U)), ("rail", (R.WALL_U + R.WALL_W, (R.WALL_U + R.WALL_W) * 2 ** 0.5)))}
 
 # ---------------------------------------------------------------- 橋とトンネル（ADR 0003。#19）
 # 橋（ami_rail_ballast_bridge、obj=bridge）: 欄干を描かず、壁・架線は地上と同じ way-object を橋の上に重ねる（橋の 4 版は作らない）。
@@ -1212,6 +1217,20 @@ for _w, _r in catalog.UNDERGROUND_ROADS.items():
     R.ROAD_PROFILES[_p(_w)] = dict(R.ROAD_PROFILES[_r.key], sheet=_w, prefix=_w + "_",
                                    groups=R.ROAD_PROFILES[_r.key]["groups"] + ("ledge",))
 
+# ---------------------------------------------------------------- 高架の側面の段（#1328）
+# 高架の版（線路・道路・超電導・チューブ）の床の縁（base）と桁（elev_body）の縦の面を段に塗り分け、桁の面を床の縁にそろえる
+# （引っ込めると縁の陰に隠れて画面に出ない）。橋（band="bridge"）は鋼の桁なので変えない。描き分けを作り終えた後に差し替える
+for _table, _top, _tag in ((R.TRACK_PROFILES, 0.0, "rail"), (R.ROAD_PROFILES, -R.ROAD_BASE_DROP, "road")):
+    for _prof in [_q for _q in _table.values() if _q.get("elev_body") and _q.get("band") != "bridge"]:
+        _mats = _prof.get("mat_skin") or {}
+        _prof["body_inset"] = VALUES.get("elevated.body_inset", 0.0)  # 寸法のキーを書いた pakset はその値
+        _prof["mat_skin"] = dict(_mats, **{_s[0]: elev_looks.side_material(_mats.get(_s[0], _s), f"{_tag}_{_s[0]}", _top)
+                                           for _s in (R._M_BASE, R._M_ELEV_BODY)})
+        if _table is R.TRACK_PROFILES:  # 線路の雪の絵は基盤の板の材質が別（build_base は材質を名前の組で受けるので、名前で差し替える）
+            _snow = (_prof.get("snow_skin") or {}).get("base", R.SNOW_SKIN["base"])
+            _prof["snow_skin"] = dict(_prof.get("snow_skin") or {}, base=("elev_snow_base", (0.9, 0.9, 0.9)))
+            _prof["mat_skin"]["elev_snow_base"] = elev_looks.side_material(_snow, f"{_tag}_snow_{_snow[0]}", _top)
+
 R.check_profile_keys()  # 登録した描き分けのキーの綴り違いは、ここで止める（#418。後で足すキーは描く関数が見る）
 
 # ---------------------------------------------------------------- 対象（シート名 → 描く関数）
@@ -1322,7 +1341,7 @@ for _t in catalog.ALL_TRACKS:
 # 橋脚（旧描画位置の物は基準面を動かさない。#26）
 for _old_pier, _pier_datums in ((False, _DATUMS), (True, _OLD_DATUMS)):
     SHEETS[catalog.pier_rail(False, _old_pier)] = (lambda n, d: lambda: R.pier_sheet(n, d, label=PIER_LABEL, mat_skin=TRACK_PIER_SKIN, body=PIER_BODY,
-                                                                                     end_legs=True, single_side=PIER_SINGLE_SIDE))(
+                                                                                     end_legs=True, single_side=PIER_SINGLE_SIDE, shadow=PIER_SHADOW["rail"]))(
         catalog.pier_rail(False, _old_pier), _pier_datums)
     # 高架属性の橋脚（#661）: 地上の橋脚と同じ柱で、足を床の厚みの分だけ下へ伸ばす。地際の汚れは掛けない（つなぎ目に色の段が出る）
     SHEETS[catalog.pier_rail(old=_old_pier, elev=True)] = (lambda n, d: lambda: R.pier_sheet(
@@ -1471,8 +1490,8 @@ MARKING_COLOR_ARGS = {"lane6_m": dict(isle=MARKING_ISLE), "junction6_m": dict(is
                       "center_yellow": dict(paving=None, line=MARKING_LINE_YELLOW, thick_line=None)}
 # 高架版のランプの表示（#664）の床の側面: 高架の道路の基盤の下の板（base）と躯体（elev_body）と同じ深さ・同じコンクリート
 _DECK_MID = -(R.ROAD_BASE_DROP + R.BASE_H)
-MARKING_DECK = (((_DECK_MID, R.MARKING_PAVE_Z[0]), ROAD_MAT_SKIN["base"]),
-                ((_DECK_MID - R.ELEV_BODY_D, _DECK_MID), ROAD_MAT_SKIN["elev_body"]))
+MARKING_DECK = tuple((_z, elev_looks.side_material(ROAD_MAT_SKIN[_n], f"mark_{_n}", -R.ROAD_BASE_DROP)) for _z, _n in (
+    ((_DECK_MID, R.MARKING_PAVE_Z[0]), "base"), ((_DECK_MID - R.ELEV_BODY_D, _DECK_MID), "elev_body")))  # 段の塗り分けも高架の道路と同じ（#1328）
 for _name, _kind in catalog.MARKINGS.items():
     _paving, _shoulder = (MARKING_EXPWY_PAVING, MARKING_EXPWY_SHOULDER) if _name in catalog.MARKINGS_EXPWY else (MARKING_PAVING, MARKING_SHOULDER)
     # line の既定（MARKING_LINE_WORN）は描くときに引く（ラウンドの版が後から差し替えられるように。#197 の round_wave3.py が使った。#1076 で外した）
@@ -1563,7 +1582,7 @@ for _w in catalog.UNDERGROUND_ROADS:
 SHEETS[catalog.PIER_ROAD] = lambda: R.pier_sheet(catalog.PIER_ROAD, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,
                                                  anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE,
                                                  style="road", mat_skin=ROAD_MAT_SKIN | TRACK_PIER_SKIN, body=PIER_BODY, end_legs=True,
-                                                 single_side=PIER_SINGLE_SIDE)
+                                                 single_side=PIER_SINGLE_SIDE, shadow=PIER_SHADOW["road"])
 # 高架属性の道路用の橋脚（#661）: 上と同じ柱で、足を下の段の橋脚へ伸ばす。地際の汚れは掛けない
 SHEETS[catalog.PIER_ROAD_ELEV] = lambda: R.pier_sheet(catalog.PIER_ROAD_ELEV, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,
                                                       anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE,

@@ -299,7 +299,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 | `expressway.wall_u`・`wall_w`・`wall_h` | 高速道路の側壁の内側の位置（12.01）・厚み（1.06）・高さ（2.90）。中央分離帯・橋脚の長さも一緒に動く（頭に `expressway.`） |
 | `ledge.u`・`ledge.w`・`ledge.h` | 地下の道路の点検用の縁石の位置（11.48）・幅（1.58）・高さ（0.58） |
 | `elevated.base_h`・`elevated.body_d` | 床（基盤）の厚み（0.92）・その下の躯体の深さ（0.66）。持ち分の下の行数は自動で合う。橋脚の上端も合う。AMI の橋の鋼の桁の下端も、この 2 つの和に合う（和が 2.62 を超えると、2 段の橋の下を通る架線のトロリ線に当たる） |
-| `elevated.body_inset`・`elevated.body_diag_inset` | 躯体を壁の外の面から内へ下げる幅（1.19）・斜めの壁の無い側の下げる幅（0.79）。AMI の橋の鋼の桁には効かない（床の縁とそろえる） |
+| `elevated.body_inset`・`elevated.body_diag_inset` | 躯体を壁の外の面から内へ下げる幅（1.19）・斜めの壁の無い側の下げる幅（0.79）。AMI の橋の鋼の桁には効かない（床の縁とそろえる）。AMI の高架の版の way は、`elevated.body_inset` を書かなければ 0（床の縁とそろえる。#1328） |
 | `pier.along`・`pier.across` | 高架の単柱の橋脚の、線に沿う向き（4.22）・横切る向き（10.14。無ければ `along` の 2.4 倍）の長さ。AMI の橋の柱は、下の `bridge.box_across` の行のとおり、橋の寸法のキーを書いたときだけこれに従う |
 | `pier.cap_across`・`cap_d`・`cap_end_d`・`end_inset` | 高架の単柱の橋脚の頭の梁と両端への寄せ（無ければ梁も寄せも無し。下の「高架の単柱の橋脚の頭の梁と両端への寄せ」） |
 | `pier_gate.post`・`beam_embed`・`beam_show` | 門型の橋脚の柱の太さ（2.64）・梁が躯体へ食い込む高さ（0.53）・下に見える厚み（0.40）（頭に `pier_gate.`） |

@@ -7,7 +7,7 @@
 直し（sheetlib の _lower_wall_foot。描き分けの wall_foot）で、手前の壁の下の面を pak128 の 1px 下げた。
 数え方: 線路の壁の way-object（ami_wall_rail_*.dat）は同じ版の道床の基盤の way の上に、壁を絵に焼き込む超電導・チューブ式（ami_maglev_guideway_*・
 ami_maglev_tube_*）は自分の image の上に、
-壁の way-object は高架の way の上にも（夏だけ。雪の高架の端は床の縁が帯で見える作り）、手前の絵（frontimage・frontdiagonal）を重ねる。手前の絵の列ごとの一番下の画素（架線などの暗い部品は除く。WALL_LUM）の 1 つ下（下の絵の画素）が、
+道路の壁の way-object は高架の way の上にも（夏だけ。雪の高架の端は床の縁が帯で見える作り）、手前の絵（frontimage・frontdiagonal）を重ねる。手前の絵の列ごとの一番下の画素（架線などの暗い部品は除く。WALL_LUM）の 1 つ下（下の絵の画素）が、
 壁の画素より BRIGHT_WALL 以上、さらに 1 つ下の画素より BRIGHT_BELOW 以上明るい列を数え、1 つのセルで MIN_COLUMNS 列以上なら失敗にする。
 道路の壁（ami_wall_road_*.dat。車線の壁を含む）は、下の路面の縁が黒い線（雪の高架では白い点線）で出る。一般道路の基盤の way と
 高架（夏だけ）の上に重ね（車線の壁は車線の道路の上。夏だけ。雪の車線の白い縁は雪の地面と見分けられない）、手前の絵の列ごとの一番下の画素の
@@ -17,6 +17,7 @@ ami_maglev_tube_*）は自分の image の上に、
 全部隠すはずの所）で、壁の外に路面の黒（WALL_LUM 未満）か雪の白（SNOW_LUM 以上）がある列を数え、pak128 の 1 列ぶんでもあれば失敗にする（back_divider も見る）。
 見ていない物: 端の壁を 2px 下げていること（1px に戻しても通る。高架の行き止まりは上のとおり除く）、坂（frontimageup・frontimageup2）、
 分岐の数字つきのキーと [-]、twin_catenary の壁。旧の描画位置の back・center は直す前の絵でも列が出ないので、戻っても落ちない。
+線路・超電導・チューブの高架は見ない: 床の縁の明るい地覆が壁の裾に見える作り（#1328）。裾を下げる仕組み（wall_foot）は地上の基盤の版で見る。
 """
 import functools
 import os
@@ -145,7 +146,7 @@ def pairs(objs):
             for under, both in unders:
                 if under is None:
                     continue
-                if "_elev_" in under["name"] and k[2] in ELEV_RIM_KEYS:
+                if "_elev_" in under["name"] and (count is bright_columns or k[2] in ELEV_RIM_KEYS):
                     continue
                 for season in (k[3],) if k[3] else both:  # 壁の way-object は季節を持たない。下の絵の季節を回す
                     u = VALUE.match(under["keys"].get(f"{image}[{k[2]}][{season}]", ""))
