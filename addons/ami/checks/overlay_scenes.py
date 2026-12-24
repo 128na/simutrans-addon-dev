@@ -149,6 +149,37 @@ def _lift(run, z):
     return [(i, j, h + z, k) for i, j, h, k in run]
 
 
+def _stacks(objs, name, d):
+    """way-object と路面表示の下に敷く組。[(下の way の名前, [(kind, 物), …])]"""
+    waytype = d.get("waytype")
+    if name.startswith("ami_mark"):
+        bases = ["ami_road_general", "ami_road_expressway"]  # 表示の waytype は tram_track だが、重ねるのは道路
+    elif name.startswith("ami_wall_rail_old_"):
+        bases = ["ami_rail_ballast_old", "ami_rail_slab_old"]
+    elif name == "ami_wall_road_single_arc":
+        bases = ["ami_road_general_base_single"]
+    elif name == "ami_wall_road_single_ell":
+        bases = ["ami_road_local_base_single"]
+    elif name.startswith("ami_tunnel_") and waytype == "road":
+        bases = ["ami_road_general_under"]
+    elif name in ONLY:
+        bases = [b for b in BASES[waytype] if ONLY[name] in b]
+    else:
+        bases = BASES.get(waytype, [])
+    out = []
+    for b in bases:
+        under = [("way", base_way(objs, b))]
+        if name.startswith(("ami_wall_road_front_divider", "ami_wall_road_front_planter")):
+            under.append(("obj", base_way(objs, "ami_wall_road_back")))  # 手前の分離帯・植栽は、奥の壁と組で置く
+        out.append((b, under + [("way" if d["obj"] == "way" else "obj", d)]))
+    return out
+
+
+# 決まった形の way にだけ載せる way-object（下の way の名前に含む語）
+ONLY = {"ami_maglev_guide": "guideway", "ami_maglev_tube_cover": "tube", "ami_monorail_power": "straddle",
+        "ami_monorail_suspended_power": "suspended"}
+
+
 def _way_scenes(objs):
     """(物の名前, 下の物, 場面の名前, 区分, タイル)"""
     for name, d in objs.items():
@@ -156,11 +187,10 @@ def _way_scenes(objs):
         if t not in ("way", "way-object") or name.endswith("__ex_donor"):
             continue
         waytype = d.get("waytype")
-        mark = name.startswith("ami_mark")
-        if t == "way" and not mark:
+        if t == "way" and not name.startswith("ami_mark"):
             stacks = [("-", [("way", d)])]
         else:
-            stacks = [(b, [("way", base_way(objs, b)), ("way" if t == "way" else "obj", d)]) for b in BASES.get(waytype, [])]
+            stacks = _stacks(objs, name, d)
         for base, stack in stacks:
             z = 2 if t == "way" and _elevated(d) else 0
             category = "way" if t == "way" else "wayobj"
@@ -193,14 +223,21 @@ def _building_scenes(objs):
             def own(x, y, lay=lay):
                 return [(d, "back", "backimage[%d][%d][%d][0][0]" % (lay, y, x)), (d, "front", "frontimage[%d][%d][%d][0][0]" % (lay, y, x))]
 
+            # 南と東の隣に道路（飛行場の物はエプロン）。手前の裾と隣の間に地面が透けると拾える
+            apron = base_way(objs, BASES["air" if d.get("waytype") == "air" else "road"][0])
+            if d.get("waytype") in (None, "air", "road"):
+                body = [(x, y, 0, own(x, y)) for x in range(w) for y in range(h)]
+                yield name, apron["name"], "L%d_by_s" % lay, "building", body + [(x, h, 0, way_layers(apron, "ew")) for x in range(-1, w + 1)]
+                yield name, apron["name"], "L%d_by_e" % lay, "building", body + [(w, y, 0, way_layers(apron, "ns")) for y in range(-1, h + 1)]
+
             if (w, h) != (1, 1):
                 for cx in range(w):
                     for cy in range(h):
                         yield name, "-", "L%d_t%d%d" % (lay, cx, cy), "building", [(x - cx, y - cy, 0, own(x, y)) for x in range(w) for y in range(h)]
-            elif d.get("type") == "cur":
+            elif d.get("type") == "cur" and "embankment_building" not in name:  # 盛土は同じ向きに続けて置かない
                 for axis, (di, dj), ns in (("alone", (0, 0), (0,)), ("run_i", (1, 0), (-1, 0, 1)), ("run_j", (0, 1), (-1, 0, 1))):
                     yield name, "-", "L%d_%s" % (lay, axis), "building", [(n * di, n * dj, 0, own(0, 0)) for n in ns]
-            else:
+            elif d.get("type") != "cur":
                 for b in BASES.get(d.get("waytype"), [])[:1]:
                     way = base_way(objs, b)
                     for axis, (di, dj) in (("ns", (0, 1)), ("ew", (1, 0))):

@@ -488,10 +488,10 @@ PORT=47300 bash ingame/game.sh STOP
 
 ## 重ねの総当たり（縁の点線・線を探す。#1298）
 
-`checks/sweep_overlay.py` は、シートをゲームに近い順（全タイルの way → タイルごとの物と手前の絵。橋の下の切り抜きは再現しない）で重ね、下の層（地面・下の way・奥のタイル）が 1〜2px の筋で見える所を拾う。版を公開する前や、縁の形を変えた後に**手で流す**（CI と `check.sh` には入れない）。要る物は Python と numpy・Pillow だけで、Blender もゲームも使わない。
+`checks/sweep_overlay.py` は、シートをゲームに近い順（全タイルの way → タイルごとの物と手前の絵。橋の下の切り抜きは再現しない）で重ね、下の層（地面・下の way・奥のタイル）が 1〜2px の筋で見える所を拾う。版を公開する前や、縁の形を変えた後に**手で流す**（CI と `check.sh` には入れない）。要る物は Python と numpy・Pillow だけで、Blender もゲームも使わない。`--all` の子のプロセスは優先度「低」で動くので、描画と重ねると描画と同じ扱いで CPU を分け合う（急ぐ描画があるときは重ねない）。
 
 ```bash
-python -X utf8 checks/sweep_overlay.py --all            # 全区分を 4 本ずつ並べて流し、まとめる（1 本は 1 分ほど。本数は --jobs）
+python -X utf8 checks/sweep_overlay.py --all            # 全区分を 2 本ずつ並べて流し、まとめる（1 本は 1 分ほど、全部で 20 分ほど。本数は --jobs）
 python -X utf8 checks/sweep_overlay.py --list           # 区分:waytype ごとの場面の数
 python -X utf8 checks/sweep_overlay.py --group slope:road --shard 1/2   # 1 本だけ。--only <物の正規表現> で絞る
 python -X utf8 checks/sweep_overlay.py --report         # 手で分けて流した出力をまとめる

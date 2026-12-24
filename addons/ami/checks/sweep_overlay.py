@@ -33,6 +33,7 @@ import overlay_scenes  # noqa: E402
 
 ALLOW = os.path.join(HERE, "sweep_overlay.allow.tsv")
 BG = {0: (96, 128, 56), 1: (228, 232, 236)}  # 地面の代わりの色（夏・雪）
+UNDERGROUND = (48, 44, 40)  # トンネルの内壁は地下で見るので、地面の代わりを暗くする
 CLEAR = (231, 255, 255)
 REF = re.compile(r"^>?\s*([A-Za-z0-9_\-]+)\.(\d+)\.(\d+)\s*(?:,\s*(-?\d+)\s*,\s*(-?\d+))?")
 THRESH = 30  # 両側の色との差（RGB の距離）
@@ -77,7 +78,7 @@ def ref_of(d, key, season):
     return s, int(r), int(c), int(ox or 0), int(oy or 0)
 
 
-def render(tiles, season):
+def render(tiles, season, bg=None):
     """場面を重ねて (rgb, 層の番号) を返す。絵が無ければ None。画面は真ん中のタイルの周りだけ（144x148。256 は 2 倍）。
     番号は描いた順（0 は地面）で、大きいほど手前。不透明度が半分以上の画素を、その層の画素とする"""
     w, h = 144 * K, 148 * K
@@ -104,7 +105,7 @@ def render(tiles, season):
     if not draws:
         return None
     rgb = np.empty((h, w, 3), np.uint8)
-    rgb[:] = BG[season]
+    rgb[:] = bg or BG[season]
     lay = np.zeros((h, w), np.int16)
     cell = 256 * K
     for n, ((s, r, c, ox, oy), x, y) in enumerate(draws, 1):
@@ -228,7 +229,7 @@ def run_group(args):
     for name, base, scene, _category, tiles, _waytype in todo:
         # 踏切の [1] は雪でなくアニメの 2 こま目なので、夏だけ見る
         for season in ((0,) if _category == "crossing" else (0, 1)):
-            got = render(tiles, season)
+            got = render(tiles, season, UNDERGROUND if name.startswith("ami_tunnel_") and _category != "tunnel" else None)
             if got is None:
                 missing.add(name)
                 continue
@@ -257,6 +258,10 @@ def shards(n):
     return max(1, -(-n * 2 // PER_SHARD))
 
 
+# 子のプロセスは優先度「低」で起動する（tools/blender/render_parallel.py の既定と同じ）。同じ PC の描画やほかの作業を止めないため
+LOW_PRIORITY = ({"creationflags": subprocess.IDLE_PRIORITY_CLASS} if os.name == "nt" else {"preexec_fn": lambda: os.nice(19)})
+
+
 def run_all(args):
     groups = grouped(all_targets(read_objs()))
     cmds = []
@@ -271,7 +276,7 @@ def run_all(args):
         os.remove(old)
     print("%d 本を %d 本ずつ流す" % (len(cmds), args.jobs), flush=True)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-        codes = list(pool.map(lambda c: subprocess.run(c).returncode, cmds))
+        codes = list(pool.map(lambda c: subprocess.run(c, **LOW_PRIORITY).returncode, cmds))
     if any(codes):
         sys.exit("失敗した区分がある: %s" % ", ".join("%s %s" % (c[5], c[7]) for c, code in zip(cmds, codes) if code))
     report(args)
@@ -365,7 +370,7 @@ def main():
     mode.add_argument("--report", action="store_true")
     mode.add_argument("--self-test", action="store_true")
     ap.add_argument("--shard", default="1/1")
-    ap.add_argument("--jobs", type=int, default=4, help="--all で並べる本数（既定 4。PC に負担をかけすぎない数にする）")
+    ap.add_argument("--jobs", type=int, default=2, help="--all で並べる本数（既定 2。描画と一緒に動かしても重くならない数）")
     ap.add_argument("--only", help="物の名前の正規表現")
     ap.add_argument("--size", type=int, choices=(128, 256), default=128)
     ap.add_argument("--out")
