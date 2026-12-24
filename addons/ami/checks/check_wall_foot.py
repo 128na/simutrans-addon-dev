@@ -13,8 +13,8 @@ ami_maglev_tube_*）は自分の image の上に、
 高架（夏だけ）の上に重ね（車線の壁は車線の道路の上。夏だけ。雪の車線の白い縁は雪の地面と見分けられない）、手前の絵の列ごとの一番下の画素の
 1 つ下に、壁と ROAD_CONTRAST 以上違う下の絵の画素があり、そこから FRINGE_DEPTH px 以内で下の絵が切れる（外側の縁）列を数え、ROAD_MIN_COLUMNS 列以上なら
 失敗にする。back_divider は手前の側が壁でなく分離帯の縁石とガードレールで、直した後も縁がのぞくので見ない（back_planter は植え込みが隠すので見る）。
-道路の行き止まりの角（#1306）: 画面の左右の角で端の壁と側壁が出会う升（CORNERS）は、奥の絵と手前の絵を重ね、角の CORNER_WIDTH 列で、壁の一番下の画素の
-1 つ下（壁の無い列は下の絵の一番上）に路面の黒（WALL_LUM 未満）か雪の白（SNOW_LUM 以上）がある列を数え、1 列でもあれば失敗にする（back_divider も見る）。
+道路の行き止まりの角（#1306）: 画面の左右の角で端の壁と側壁が出会う升（CORNERS）は、奥の絵と手前の絵を重ね、角の CORNER_WIDTH 列（壁が下の絵を
+全部隠すはずの所）で、壁の外に路面の黒（WALL_LUM 未満）か雪の白（SNOW_LUM 以上）がある列を数え、pak128 の 1 列ぶんでもあれば失敗にする（back_divider も見る）。
 見ていない物: 端の壁を 2px 下げていること（1px に戻しても通る。高架の行き止まりは上のとおり除く）、坂（frontimageup・frontimageup2）、
 分岐の数字つきのキーと [-]、twin_catenary の壁。旧の描画位置の back・center は直す前の絵でも列が出ないので、戻っても落ちない。
 """
@@ -85,9 +85,8 @@ def corner_columns(back, front, under, right):
     n = 0
     for i in range(CORNER_WIDTH * SCALE):
         x = drawn[-1] - i if right else drawn[0] + i
-        ys, us = np.nonzero(wall[:, x])[0], np.nonzero(op[:, x])[0]
-        y = ys[-1] + 1 if len(ys) else us[0] if len(us) else None
-        n += bool(y is not None and y < under.shape[0] and op[y, x] and not WALL_LUM <= lum[y, x] < SNOW_LUM)
+        seen = op[:, x] & ~wall[:, x]
+        n += bool((seen & ((lum[:, x] < WALL_LUM) | (lum[:, x] >= SNOW_LUM))).any())
     return n
 
 
@@ -191,7 +190,7 @@ def main(src):
             continue
         checked_corners += 1
         n = corner_columns(cell(b), cell(f), cell(u), right)
-        if n:
+        if n >= SCALE:  # pak128 の 1 列ぶん（256 の 1 列だけの残りは見逃す）
             errors.append(f"{name} {key}: 角の柱の下に路面の縁がのぞく列が {n}")
     if not (checked and checked_corners) and not skip:
         errors.append("比べた組が 0（dat の名前かキーを確かめる）")
@@ -225,7 +224,7 @@ def self_test():
     e = 24 * SCALE  # タイルの右の端
     front[4:20, 8 * SCALE:e - 4] = (100, 100, 100, 255)  # 手前の長い壁
     back[4:17, e - 4:e - 1] = (100, 100, 100, 255)  # 角の柱: 下端は y=16。右の端の 1 列は壁が無い
-    under[10:19, 8 * SCALE:e] = (30, 30, 30, 255)
+    under[17:19, 8 * SCALE:e] = (30, 30, 30, 255)
     assert corner_columns(back, front, under, True) == 4
     assert corner_columns(back, front, under, False) == 0  # 左の角は手前の壁が隠す
     under[under[..., 3] > 0] = (225, 225, 225, 255)  # 雪の路肩

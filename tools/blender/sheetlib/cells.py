@@ -457,9 +457,12 @@ def _lower_corner_foot(tall, front, drop):
             edge = max(v.co.dot(axis) for v in bm.verts)
             depth = [v.co.dot(out) for v in bm.verts]
             spread = CORNER_FOOT_SPREAD[edge < TILE / 2 - 0.1]
+            rise = CORNER_FOOT_RISE
+            if SCALE > 1 and "near_side" in side:  # 帯の道路の路面の縁は、256 では広く残る（pak128 でこの値にすると地面の側へ 1px 出る）
+                spread, rise = spread + 0.03, rise * 3
             a, b = min(depth), max(depth) + spread
             corners = [axis * u + out * w for u, w in ((edge, a), (edge + spread, a), (edge + spread, b), (edge, b))]
-            low, high = ([bm.verts.new((c.x, c.y, h)) for c in corners] for h in (z, z + drop + CORNER_FOOT_RISE * H / 16))
+            low, high = ([bm.verts.new((c.x, c.y, h)) for c in corners] for h in (z, z + drop + rise * H / 16))
             faces = [bm.faces.new(low), bm.faces.new(high)]
             faces += [bm.faces.new((low[i], low[(i + 1) % 4], high[(i + 1) % 4], high[i])) for i in range(4)]
             bmesh.ops.recalc_face_normals(bm, faces=faces)
