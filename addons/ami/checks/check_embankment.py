@@ -285,7 +285,7 @@ def check_level_top(o, key, cell, got, side, variant, errors):
         errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上端が y={y - ORG}（{63 * SCALE - 1} のはず。隣の直線の辺の枠が横線に見える。#1293）")
 
 
-def check_back_seam(o, key, cell, got, season, src, sheets, errors):
+def check_back_seam(o, key, cell, got, season, src, sheets, errors, variant):
     """輪の奥の角の真ん中の 2 列が、左右の直線（ns の右端・ew の左端の列）と同じ行を塗っているか（#1293。pak128 だけ）。
     塞いだ列を除いた画素の集まりを返す"""
     rest = got.copy()
@@ -299,6 +299,9 @@ def check_back_seam(o, key, cell, got, season, src, sheets, errors):
         want = np.roll(wedge[:, cols[-1] if last else cols[0]], 32)   # 直線のタイルは画面で 32 行下
         if not got[want, x + ORG].all():
             errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の列 {x} が {int((want & ~got[:, x + ORG]).sum())} 画素足りない（輪の奥の角に縦の隙間が開く。#1293）")
+        over = got[:, x + ORG] & ~want
+        if not variant and over.any():   # 通常の版はこのセルが空だったので、直線の端の列より外を塗ると隣の升の地面を隠す
+            errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の列 {x} を {int(over.sum())} 画素塗り過ぎている（隣の升の地面を隠す。#1293）")
         rest[SEAM_TOP + ORG:, x + ORG] = False
     return rest
 
@@ -352,7 +355,7 @@ def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
     if (side, spec[0]) in LEVEL_TOPS and got.any() and not (side == "back" and variant == CLOSED_SUFFIX):
         check_level_top(o, key, cell, got, side, variant, errors)
     if (side, spec[0]) == ("back", "corner_se") and variant != CLOSED_SUFFIX and SCALE == 1:
-        got = check_back_seam(o, key, cell, got, season, src, sheets, errors)
+        got = check_back_seam(o, key, cell, got, season, src, sheets, errors, variant)
         if hidden and got.any():
             errors.append(f"{o['name']}: {key} のセル {fmt(cell)} は、塞いだ 2 列のほかに描く面が無い向きなのに {int(got.sum())} 画素塗ってある")
     if hidden:   # 描く面が無い向き（#675。上の注）
