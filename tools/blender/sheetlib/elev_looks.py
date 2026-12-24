@@ -4,6 +4,7 @@
   深さは変えない（床の上面から 0.60 = 画面で約 5px）。上を向いた面は元の材質のまま。色は床の上面からの高さ（坂を当てる前）で決める。
 橋脚の影: 地面に落ちる影を黒の半透明で足す。橋脚の足元の影は太陽の向き（画面の右）へ伸び、床の影の帯は線に沿って升の辺まで塗る。
 """
+import functools
 import math
 
 import bpy
@@ -13,9 +14,14 @@ from .concrete_parts import CONCRETE_PIER, PX_Z, _Nodes
 from .core import SLOPE_DZ, SLOPE_DZ_REDO, TILE, material
 
 REACH, DENSITY = 6.0, 40  # 影を作る平面の絵の範囲（升の中心から）と 1 単位の画素数
-_axis = (np.arange(int(2 * REACH * DENSITY)) + 0.5) / DENSITY - REACH
-X, Y = np.meshgrid(_axis, _axis)
 HALF = TILE / 2
+
+
+@functools.cache
+def _grid():
+    """平面の絵の各画素の x と y。読み込みでは作らない（寸法の試験は numpy を代わりの物にして render を読む）"""
+    axis = (np.arange(int(2 * REACH * DENSITY)) + 0.5) / DENSITY - REACH
+    return np.meshgrid(axis, axis)
 
 
 # ---------------------------------------------------------------- 側面の段
@@ -65,15 +71,16 @@ BAND_INNER = -2.0  # 南北の線の帯の内側の縁（線の中心から）�
 def _band(name, deck, diag):
     """床が地面へ落とす影の帯の縁からの距離（中が負）。deck は床の中心から縁までの長さ、diag は斜めの帯の、x か y に沿った半分の長さ。帯は太陽の向き（+x+y）へ SHADOW_RUN ずれる。
     線に沿う向きは升の辺まで塗り、隣の升の帯とつなぐ。斜めは、縦向き（sw・ne）だけが横へずれる"""
+    X, Y = _grid()
     d = np.full_like(X, 1e9)  # 帯の縁からの距離（中が負）
     s, h = SHADOW_RUN, HALF
-    lines = {"diag_sw": (-1, 1), "diag_ne": (1, 1), "diag_nw": (1, -1), "diag_se": (-1, -1)}
+    sides = {"diag_sw": -1, "diag_ne": 1, "diag_nw": 1, "diag_se": -1}
     names = {"close1": ("diag_nw", "diag_se"), "close2": ("diag_ne", "diag_sw")}.get(name, (name,))
     if names[0].startswith("diag_"):
         for n in names:
-            side, k = lines[n]
+            side = sides[n]
             if n in ("diag_sw", "diag_ne"):
-                at = X + Y - side * h - s
+                at = X + Y - side * h - s  # x+y を s だけずらす（平行移動の半分）。升の辺で直線の帯とつながる
                 edge = np.maximum(np.abs(at) - diag, at + s - h)  # 線の中心から升の半分まで。越えた分は隣の升に続きを描けず、三角に欠けた
             else:
                 edge = np.abs(Y - X - side * h) - diag
@@ -99,6 +106,7 @@ def pier_shadow(sheet, cells, cy, deck=None):
     out = load_rgba8(sheet).copy()
     out[(out[..., :3] == np.array(TRANSPARENT, np.uint8)).all(axis=2), 3] = 0
     px = 64 * CELL / 256 / TILE  # 1 単位の横の画素
+    X, Y = _grid()
     for (r, c), (legs, slope, name) in cells.items():
         level = np.zeros_like(X)
         for q in np.linspace(1, 0.15, 40):  # 先から足元へ塗り重ねる。0 から始めると、基礎の手前の縁に暗い点線が残る

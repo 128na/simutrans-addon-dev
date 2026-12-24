@@ -1213,7 +1213,7 @@ for _w, _r in catalog.UNDERGROUND_ROADS.items():
 for _table, _top, _tag in ((R.TRACK_PROFILES, 0.0, "rail"), (R.ROAD_PROFILES, -R.ROAD_BASE_DROP, "road")):
     for _prof in [_q for _q in _table.values() if _q.get("elev_body") and _q.get("band") != "bridge"]:
         _mats = _prof.get("mat_skin") or {}
-        _prof["body_inset"] = 0.0
+        _prof["body_inset"] = VALUES.get("elevated.body_inset", 0.0)  # 寸法のキーを書いた pakset はその値
         _prof["mat_skin"] = dict(_mats, **{_s[0]: elev_looks.side_material(_mats.get(_s[0], _s), f"{_tag}_{_s[0]}", _top)
                                            for _s in (R._M_BASE, R._M_ELEV_BODY)})
         if _table is R.TRACK_PROFILES:  # 線路の雪の絵は基盤の板の材質が別（build_base は材質を名前の組で受けるので、名前で差し替える）
