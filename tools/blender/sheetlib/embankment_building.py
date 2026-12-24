@@ -203,8 +203,8 @@ def _cell(cname, layout, foot):
     return path
 
 
-def embankment_building_sheet(sheet, kind, mat_skin, snow_skin, open_floor, lip, paving, snow):
-    """盛土の建物のシート。open_floor・lip は _emb_solid のもの（値は呼ぶ側のアドオンが持つ。render.py）。kind は EMBANKMENT_BUILDING_LAYOUTS のキーか、
+def embankment_building_sheet(sheet, kind, mat_skin, snow_skin, lip, paving, snow):
+    """盛土の建物のシート。高さ 0 の面と底は描かない。lip は _emb_solid のもの（値は呼ぶ側のアドオンが持つ。render.py）。kind は EMBANKMENT_BUILDING_LAYOUTS のキーか、
     _PLANES のキー（坂の脇は後ろに _left・_right）。mat_skin・snow_skin は embankment_sheet と同じ。
     paving・snow は上端の平らな面の敷石の材質と、雪の絵の敷石・縁石の材質（sidewalk_sheet の同じ引数と同じ物を渡す）"""
     top = _s.ELEV_STEPS * H
@@ -219,7 +219,7 @@ def embankment_building_sheet(sheet, kind, mat_skin, snow_skin, open_floor, lip,
                 clear_models()
                 if kind in EMBANKMENT_BUILDING_LAYOUTS:
                     tops = None
-                    geom = _s._emb_solid(_s._emb_height(*EMBANKMENT_BUILDING_LAYOUTS[kind][layout]), top, open_floor=open_floor, lip=lip)
+                    geom = _s._emb_solid(_s._emb_height(*EMBANKMENT_BUILDING_LAYOUTS[kind][layout]), top, open_floor=True, lip=lip)
                     foot = "edge" if kind == "straight" and layout in (0, 1) else None
                     if foot:
                         _foot(*geom, layout, lip)

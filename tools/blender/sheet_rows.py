@@ -88,6 +88,7 @@ TOLLGATE_ICON_CELL = (0, TOLLGATE_LAYOUTS)
 TOLLGATE_CURSOR_CELL = (1, TOLLGATE_LAYOUTS)
 # 空港の滑走路の端の建物（type=extension。AMI の ami_runway_overrun・ami_runway_approach_lights。#831）: 行 = 向き（layout 0〜3。0 = 滑走路が南・1 = 東・2 = 北・3 = 西）、
 # 雪は AIRPORT_BUILDING_SNOW_ROWS 下。列 = 升の番号（y * 幅 + x。幅は向きで変わる）、その右の列の行 0・1 がアイコン・カーソル
+AIRPORT_BUILDING_SIZES = {"overrun": (3, 4), "approach_lights": (1, 4)}  # 向き 0 の (横の升, 縦の升)
 AIRPORT_BUILDING_LAYOUTS = 4
 AIRPORT_BUILDING_SNOW_ROWS = 4
 AIRPORT_BUILDING_COLS = 12   # 過走帯の 3 × 4 升が最大

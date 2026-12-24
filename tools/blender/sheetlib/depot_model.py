@@ -1,7 +1,10 @@
 """車庫を種類ごとの立体で描くシート（AMI。#1231）。部品の入れ物と描く流れ。7 種の形は depot_kinds.py。
 
-depot.py の depot_sheet（1 つの箱の形。pak256 などが使う既定）とは別の入口で、depot.py の描き方は変えない。
-シートの並び・offset・入口の寸法（DEPOT_SHAPES）・奥と手前の分け方・中の床の塗り方（#500）は depot.py と同じ物を使う。
+入口の寸法（DEPOT_SHAPES）・奥と手前の分け方・中の床の塗り方（#500）は depot.py の物を使う。
+シートの並び（make_sheet。セルの位置は tools/blender/sheet_rows.py の定義で、dat を書く側も同じ物を読む）:
+    列 0〜3: layout 0〜3
+    行 0: 夏の奥の絵、行 1: 夏の手前の絵、行 2・3: 雪の奥・手前（dat の季節 [1]）
+    列 4: 行 0 がアイコン、行 1 がカーソル（AMI の blender/icons.py が、描いた絵から作って書く。ここでは空けておく）
 
 形は入口を南（-y）に置いた座標（タイル 1 辺 = 10、中心が原点、z は上）で書く。pak128 の画面では水平 1 が 6.4〜7.2px、高さ 1 が 7.8px なので、
 部品は 0.28（2px）より細くしない。部品に付ける札（tag）で、向きごとに奥と手前のどちらの絵に入るかが決まる（_layer）:
@@ -26,14 +29,13 @@ from mathutils import Vector
 from sheet_rows import DEPOT_CURSOR_CELL, DEPOT_ICON_CELL, DEPOT_LAYOUTS, DEPOT_SNOW_ROW
 
 from . import depot as D
-from .cells import GROUND_CY, SPECIAL_NAMES, _code, _srgb_to_linear, cut_alpha, load_rgba8, make_sheet, save_rgba
-from .core import CELL, PX_PER_UNIT, SCALE, TRANSPARENT, clear_models, material, merge, mesh_object, set_anchor, tiled_concrete_material
+from .cells import GROUND_CY, SPECIAL_NAMES, _code, _srgb_to_linear, add_glows, cut_alpha, dither_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
+from .core import CELL, PX_PER_UNIT, SCALE, clear_models, material, merge, mesh_object, set_anchor, tiled_concrete_material
 
-FRONT = 4.9              # 入口の壁の面（depot.py の箱と同じ）
+FRONT = 4.9              # 入口の壁の面
 EDGE = 5.0               # タイルの端
-UNDER = -0.13            # 足元の部品を地面より下へ延ばす量（約 1px。depot.py の PLINTH_DROP と同じ理由）
-GLOW = (0x4D, 0x4D, 0x4D)  # 口の中の灯り（window_lit2。昼は暗い灰、夜は黄。半透明で way の上に置く）
-GLOW_LEVEL = 11          # 灯りの一番濃い所の段（31 段）。昼に way が暗く見えすぎない濃さ
+UNDER = -0.13            # 足元の部品を地面より下へ延ばす量（約 1px。下の way の絵の道路は地面より 1px 下に描くので、その分下げる）
+GLOW_LEVEL = 11          # 口の中の灯り（半透明で way の上に置く）の一番濃い所の段（31 段）。昼に way が暗く見えすぎない濃さ
 NO_GLOW = ("canal", "monorail")   # 灯りを置かない種類: 運河は水が砂に見え、モノレールは床が光らず桁だけが光って見えた
 
 
@@ -339,9 +341,6 @@ def _even_yard_edge(im, num):
             im[low[-1] - n + 1:low[-1] + 1, x] = im[low[-1] - n, x]
 
 
-_BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
-
-
 def _glow_alpha(layout, dw):
     """口の中の灯りの濃さ（PNG のアルファ。0 は灯りなし）。口の少し奥を中心に、外へ薄くなる"""
     yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
@@ -351,9 +350,7 @@ def _glow_alpha(layout, dw):
     a = -math.radians(90 * layout)
     x, y = x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)   # 入口を南に置いた座標
     lit = np.clip(1.25 - np.hypot(x / (dw + 0.4), (y + 3.0) / 3.0), 0, 1)
-    level = np.floor(lit * GLOW_LEVEL + np.tile(_BAYER, (CELL // 4, CELL // 4))).astype(int)
-    level[level == 8] = 9                                # 8 段は本体の粗い近似に落ち、隣の段と色がそろわない
-    return np.where(level > 0, 255 - (31 - level) * 8, 0).astype(np.uint8)
+    return dither_alpha(lit * GLOW_LEVEL, eight=9)
 
 
 def _asked():
@@ -365,7 +362,7 @@ def _asked():
 
 
 def depot_model_sheet(sheet, kind, work, way):
-    """車庫のシート。kind は DEPOT_SHAPES・DEPOT_KINDS のキー、way(layout, snow) は床から抜く下の way の絵（depot_sheet と同じ）。
+    """車庫のシート。kind は DEPOT_SHAPES・DEPOT_KINDS のキー、way(layout, snow) は床から抜く下の way の絵（depot.py の _depot_way_pixels の ref）。
     NO_GLOW のほかは、口の中の way の上に夜の灯り（半透明の発光色）を置き、シートは RGBA になる（透明な画素のアルファは 0）"""
     from .depot_kinds import DEPOT_KINDS
     shape = D.DEPOT_SHAPES[kind]
@@ -407,17 +404,9 @@ def depot_model_sheet(sheet, kind, work, way):
                 save_rgba(path, im)
                 save_rgba(path[:-4] + "_mask.png", mask)
                 cells[cell] = path
-    empty = np.zeros((CELL, CELL, 4), np.uint8)   # アイコン・カーソルのセルは空けておく（AMI は blender/icons.py が書く）
-    empty[..., :3] = TRANSPARENT
-    empty_path = os.path.join(work, f"{base}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, base)   # アイコン・カーソルのセルは空けておく（AMI は blender/icons.py が書く）
     for cell in (DEPOT_ICON_CELL, DEPOT_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2 * DEPOT_SNOW_ROW, DEPOT_LAYOUTS + 1, sheet)
     if any(g.any() for g in glows.values()):
-        out = load_rgba8(sheet).copy()
-        out[(out[..., :3] == np.array(TRANSPARENT, np.uint8)).all(axis=2), 3] = 0
-        for (r, c), alpha in glows.items():
-            part = out[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL]
-            part[alpha > 0] = np.dstack([np.full_like(alpha, v) for v in GLOW] + [alpha])[alpha > 0]
-        save_rgba(sheet, out)
+        add_glows(sheet, glows, lambda alpha, clear: alpha > 0)

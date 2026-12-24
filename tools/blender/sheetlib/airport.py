@@ -41,6 +41,7 @@ import bpy
 import numpy as np
 from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
     AIRPORT_BUILDING_COLS,
+    AIRPORT_BUILDING_SIZES,
     AIRPORT_BUILDING_CURSOR_CELL,
     AIRPORT_BUILDING_ICON_CELL,
     AIRPORT_BUILDING_SNOW_ROWS,
@@ -59,6 +60,7 @@ from .cells import (
     make_sheet,
     render_cell,
     save_own_mask,
+    save_empty_cell,
     save_rgba,
     spread_rows,
 )
@@ -69,7 +71,6 @@ from .core import (
     ONLY,
     SCALE,
     TILE,
-    TRANSPARENT,
     box,
     clear_models,
     make_material,
@@ -750,7 +751,7 @@ def _face_rgb(face, snow, cy):
     return _raster(p, cy)
 
 
-def _lamps(face, kind, side, r):
+def _lamps(kind, side, r):
     """way の升の夜の灯り: [(特殊色の名前, u, v, 幅 px, 高さ px)]。滑走路の縁の線に白を 1 升に 2 つ、誘導路の黄色の線に暖色を置く（直線・カーブは 2 つ、ほかは辺の数だけ）"""
     a_, out = arms(r), []
     if kind == "rw_shoulder" and a_:
@@ -894,7 +895,7 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
                 _build(fn, r)
                 cells[(row + dr, col)] = path = render_cell(cname)
                 face = _way_face(kind, side, r)
-                _paint_cell(path, face, is_snow, ROAD_CY, _lamps(face, kind, side, r))
+                _paint_cell(path, face, is_snow, ROAD_CY, _lamps(kind, side, r))
                 _own(cname)
         clear_models()
         _build(fn, N | S)
@@ -994,8 +995,8 @@ def _inverse(width, length):
 
 
 AIRPORT_BUILDINGS = {
-    "overrun": dict(width=3, length=4, colour=overrun_colour, lights_from=LIGHTS_FROM),
-    "approach_lights": dict(width=1, length=4, colour=lambda a, c: approach_colour(a, c), lights_from=0.0),
+    "overrun": dict(zip(("width", "length"), AIRPORT_BUILDING_SIZES["overrun"]), colour=overrun_colour, lights_from=LIGHTS_FROM),
+    "approach_lights": dict(zip(("width", "length"), AIRPORT_BUILDING_SIZES["approach_lights"]), colour=lambda a, c: approach_colour(a, c), lights_from=0.0),
 }
 
 
@@ -1103,10 +1104,7 @@ def airport_building_sheet(sheet, key):
                         cells[(rot + dr, y * w + x)] = _render_on_pavement(
                             name, plates, _building_face(o, f, x, y), is_snow, GROUND_CY + BUILDING_DROP, _red_lamps(o, rot, x, y), way_edge=True)
         clear_models()
-        empty = np.zeros((CELL, CELL, 4), np.uint8)
-        empty[..., :3] = TRANSPARENT
-        empty_path = os.path.join(_s.WORK, f"{base}_empty.png")
-        save_rgba(empty_path, empty)
+        empty_path = save_empty_cell(_s.WORK, base)
         for cell in (AIRPORT_BUILDING_ICON_CELL, AIRPORT_BUILDING_CURSOR_CELL):
             cells[cell] = empty_path
         make_sheet(cells, 2 * AIRPORT_BUILDING_SNOW_ROWS, AIRPORT_BUILDING_COLS + 1, sheet)

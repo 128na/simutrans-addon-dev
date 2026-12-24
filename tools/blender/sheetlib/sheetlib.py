@@ -165,6 +165,7 @@ from .cells import (  # noqa: F401
     note_read,
     render_cell,
     render_layers,
+    save_empty_cell,
     save_rgba,
     spread_rows,
 )
@@ -2487,12 +2488,8 @@ def skip_placeholder_icons():
 
 
 def _empty_cell(name):
-    """透明なセル（アイコン・カーソルを後で書くセルの場所を取る）。描画の _own・_mask の控えを拾わないように、名前を分ける"""
-    cell = np.zeros((CELL, CELL, 4), np.uint8)
-    cell[..., :3] = TRANSPARENT
-    path = os.path.join(WORK, name + "_empty.png")
-    save_rgba(path, cell)
-    return path
+    """透明なセル（アイコン・カーソルを後で書くセルの場所を取る）"""
+    return save_empty_cell(WORK, name)
 
 
 def render_cursor(name, label, style, base=None):

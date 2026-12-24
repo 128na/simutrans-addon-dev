@@ -20,8 +20,8 @@ from mathutils import Matrix, Vector
 import bpy
 
 from . import roadsign as rs
-from .cells import MASK_NAMES, ROAD_CY, _code, _mask_materials, cut_alpha, load_rgba8, make_sheet, save_rgba
-from .core import CELL, H, SCALE, TRANSPARENT, box, clear_models, material, mesh_object, recalc_normals, set_anchor
+from .cells import MASK_NAMES, ROAD_CY, _code, _mask_materials, cut_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
+from .core import CELL, H, SCALE, box, clear_models, material, mesh_object, recalc_normals, set_anchor
 
 EMIT = 0.6                  # 板の色の自己発光（光の向きで白が灰色・赤が暗赤にならないようにする）
 K = max(1, 4 // SCALE)     # 描く倍率（縮めて使う。pak128 は 4 倍。大きい pak は画素が細かいので倍率を下げ、描く絵の大きさを 4 倍の pak128 並みに抑える）
@@ -248,10 +248,7 @@ def roadsign_sheet(sheet, plate, work, d=DIAMETER):
         cells[(0, i)] = _render_ss(f"{base}_{i}", work)
     _REAR[0] = False
     _clear()
-    empty = np.zeros((CELL, CELL, 4), np.uint8)
-    empty[..., :3] = TRANSPARENT
-    empty_path = os.path.join(work, f"{base}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, base)
     for cell in (rs.ROADSIGN_ICON_CELL, rs.ROADSIGN_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2, rs.ROADSIGN_ICON_CELL[1] + 1, sheet)

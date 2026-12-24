@@ -43,14 +43,13 @@ import math
 import os
 from dataclasses import dataclass
 
-import numpy as np
 from mathutils import Vector
 
 from platform_layout import PLATFORM_LAYOUTS, base_across, platform_is_front, platform_orbits, rot
 from sheet_rows import PLATFORM_COLS, PLATFORM_CURSOR_CELL, PLATFORM_ICON_CELL, PLATFORM_SNOW_ROWS, platform_cell
 
-from .cells import GROUND_CY, make_sheet, save_rgba
-from .core import CELL, H, ONLY, TILE, TRANSPARENT, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
+from .cells import GROUND_CY, make_sheet, save_empty_cell
+from .core import H, ONLY, SNOW_RGB, TILE, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
 from .depot import BUILDING_DROP, _depot_render_layer
 
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px）
@@ -65,7 +64,7 @@ END_IN = 0.25                # 切れた端を、タイルの way の端から�
 RAMP_L = 1.6                 # スロープの長さ（線路に沿う世界の長さ）
 SEAM_EXT = 0.15             # つながる端をタイルの辺から外へ延ばす量（辺の画素が輪郭の薄い画素として捨てられ、つなぎ目に点線が出たため。重なりは隣と同じ色）
 OUTER_EXT = 0.15             # カメラに向かない外の縁を、島式の相手の側へ延ばす量（SEAM_EXT と同じ理由。島式の境に 1〜2px のすき間・筋が残ったため。#691）
-SLOPE_DROP = 0.13            # 坂の躯体の底を地面より下げる量（約 1px。車庫の PLINTH_DROP と同じ）
+SLOPE_DROP = 0.13            # 坂の躯体の底を地面より下げる量（約 1px。車庫の足元と同じく、地面より 1px 下に描く道路の絵に合わせる）
 RISE = {48: H, 64: H, 80: 2 * H, 96: 2 * H}   # 坂の群 → 高い端の高さ
 
 
@@ -89,7 +88,7 @@ RAIL_SPEC = PlatformSpec()
 _M_SLAB = ("platform_slab", (0.55, 0.55, 0.53), 0.85)        # ホームの躯体（縁の面）
 _M_SLAB_DIAG = ("platform_slab_diag", (0.55, 0.55, 0.53), 0.85)  # 斜めの躯体（裏面を描く。同じ色）
 _M_DECK = ("platform_deck", (0.66, 0.66, 0.63), 0.8)         # 上面の舗装
-_M_DECK_SNOW = ("platform_deck_snow", (0.90, 0.93, 0.97), 0.9)
+_M_DECK_SNOW = ("platform_deck_snow", SNOW_RGB, 0.9)
 _M_LINE = ("platform_line", (0.86, 0.72, 0.12), 0.6)         # 黄色の線
 
 
@@ -99,7 +98,7 @@ def _mat(spec):
 
 
 # 表面の描き方。本番はラウンド 1（#1066。2026-12-21 にユーザーが選んだ組）の 4 つを PRODUCTION_DETAIL に持つ。
-# 精細化のラウンドは blender/refine/round_platform.py の apply が、描くプロセスの中でだけ DETAIL に PRODUCTION_DETAIL を重ねて書き込む。鍵:
+# 精細化のラウンドは、系統の apply が描くプロセスの中でだけ DETAIL に PRODUCTION_DETAIL と案を重ねて書き込む（docs/records/2026-12-24_ami-empty-rounds.md）。鍵:
 #   deck_mat      上面（夏）の材質。("noisy", 色 A, 色 B, 細かさ) か ("brick", 色, 目地の色, Scale)
 #   snow_mat      上面（雪）の材質。("noisy", …) の形は deck_mat と同じ。("snow", 色 A, 色 B, 細かさ) は歩道の雪と同じ作り（発光 0.15・粗さ 0.9）
 #   face_joints   (間隔, 幅, 色)  縁の面（線路の側と外の縁）の縦の継ぎ目
@@ -469,10 +468,7 @@ def platform_sheet(sheet, work, spec=RAIL_SPEC, build_diag=None):
             layer = "f" if platform_is_front(layout, orbits) else "b"
             name = f"{base_name}_l{layout}_{'snow' if is_snow else 'summer'}_{layer}"
             cells[platform_cell(layout, si)] = _depot_render_layer(name, obs, obs)
-    empty = np.zeros((CELL, CELL, 4), np.uint8)
-    empty[..., :3] = TRANSPARENT
-    empty_path = os.path.join(work, f"{base_name}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, base_name)
     for cell in (PLATFORM_ICON_CELL, PLATFORM_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2 * PLATFORM_SNOW_ROWS, PLATFORM_COLS, sheet)

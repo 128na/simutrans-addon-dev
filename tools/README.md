@@ -193,7 +193,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
   - `corner_arcs`: 分岐の絵（T字・十字・1・2・優先道路の十字）で、隣り合う腕の路側線を角で円弧（`road_parts.EDGE_CORNER_R`）でつなぐ
   - 壁を way-object に分ける版（AMI の道路の壁・基盤の版・高架・橋。#22）のキー。意味は線路の同じ名前のキーと同じ（下の「壁を way-object に分けるためのキー」「高架と橋脚」）: `wall_sheet`・`write_walls`・`wall_only`・`curve_cells`・`elev_body`（躯体の深さ `body_d`、壁の外の面から内へ止める幅 `body_inset`、材質 `body_mat`。既定は高架の `ELEV_BODY_D`・`ELEV_BODY_INSET`・`_M_ELEV_BODY`。橋の桁は `body_inset=0` と桁の材質）・`pier_box`（橋の柱。無ければ POC の橋の柱）。`wall_sheet` の坂のセルは、`build_road` の `tall_pad` で壁をタイルの外へ `SLOPE_WALL_PAD` だけ残す（線路と同じ）
   - `switches` 以外のこの 5 つは、AMI の道路の分岐の絵の作り（記録 [2026-11-20_ami-road-switch-design](../docs/records/2026-11-20_ami-road-switch-design.md)）。AMI はこの絵を dat にも入れる（#46）
-  - 路面の色を替えるときは `skin` に `road_parts.asphalt_skin(tag, 暗い色, 明るい色, spec, ramp, wear_t)` を渡す。アスファルト・走行跡・路肩のまだらの雪を同じ 2 色から作る（blender-poc と AMI の高速道路は `EXPWY_ASPHALT`）。`ramp` は路面のまだらの色の段の位置、`wear_t` は走行跡の寄せ具合の倍率で、既定は前と同じ絵
+  - 路面の色を替えるときは `skin` に `road_parts.asphalt_skin(tag, 暗い色, 明るい色, spec, ramp)` を渡す。アスファルト・走行跡・路肩のまだらの雪を同じ 2 色から作る（blender-poc と AMI の高速道路は `EXPWY_ASPHALT`）。`ramp` は路面のまだらの色の段の位置で、既定は前と同じ絵
   - `snow_skin`: 雪の絵の材質の差し替え（部品の名前 → 材質）。`ROAD_SNOW_SKIN` に重ねる。道路の坑口（`tunnel_sheet`）も使う
   - `mat_skin`: 材質の名前（`material()` に渡す名前）→ 材質を返す関数。壁・基盤・躯体など、部品の名前の `skin` で届かない材質を、描くあいだだけ替える（`core.named_materials`）。`road_sheet` と道路の坑口が使う。橋脚は `pier_sheet`・`pier_gate_sheet` の引数 `mat_skin` で渡す
 - 線路の描き分けのうち、軌道の種類を増やすためのキー（#20 の前準備）。どれも無くてよく、無ければ今の線路と同じ絵になる。`replace`・`skin`・`groups` は今までどおり一緒に使える:
@@ -317,21 +317,19 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 | `monorail.post`・`post_u`・`arm_d` | 高架と懸垂式の柱の太さ（1.85。腕の沿う向きの幅も同じ）・柱の中心の横位置（無ければ柱の面をタイルの辺に合わせる = 12.28）・跨座式と常電導リニアの腕の深さ（1.58。懸垂式の梁は固定）（頭に `monorail.`） |
 | `monorail.gate_inner`・`gate_inner_diag`・`gate_post`・`gate_beam_bottom` | 門型の柱（描き分けのキー `mono_gate` のときだけ効く）の、脚の内の面の経路の中心からの距離（12.0。斜めの門は `gate_inner_diag`、8.0）・脚の太さ（0.9）・梁の下面の高さ（地面から 7.6）（頭に `monorail.`） |
 | `monorail.susp_beam_bottom`・`susp_beam_top` | 懸垂式の桁の下面（7.39）・上面（10.82）の高さ |
-| `depot.wall_t`・`outset` | 車庫の壁の厚み（0.79）・壁の外の面をタイルの端から内へ下げる幅（0.26）（頭に `depot.`） |
 | `depot.<種類>.door_w` | 車庫の入口の幅（半幅でなく全幅）。種類は `rail` 8.98・`tram` 8.45・`road` 12.14・`monorail` 8.98・`maglev` 8.98・`canal` 18.48・`narrow` 7.92 |
 | `depot.<種類>.door_h` | 車庫の入口の高さ（8.76。種類ごとに指定する） |
 
 運河・モノレール・車庫のキーの注意:
 
-- `depot.wall_t`・`outset` が効くのは `depot_sheet`（pak256 が使う形）だけ。AMI の車庫は `depot_model_sheet`（`sheetlib/depot_model.py`・`depot_kinds.py`、#1231）で、壁の厚みと外の面の位置は固定。`depot.<種類>.door_w`・`door_h` は AMI の車庫にも効く。
+- 車庫の形は `sheetlib/depot_model.py`・`depot_kinds.py`（#1231）で、壁の厚みと外の面の位置は固定。`depot.<種類>.door_w`・`door_h` は車庫の形にも効く。
 
 - 運河のキーは実用の運河（`road` の見せ方）の寸法。景観の運河は `canal.coping_t` だけが一緒に動く。
 - 水路の踏切の桁の深さと道路の床の幅は固定なので、`canal.water_z` を上げると桁が水面に入る。床の幅は笠石に追従しない。
 - 笠石の厚み、跨座式・懸垂式の桁の高さを上げても持ち分の行数は広がらないので、大きく上げると上が切れる。電化の給電レールの高さ（跨座式の桁の側面）も追従しない。
-- 車庫の箱の高さは固定（2 段）。入口の高さは約 9.0 まで（超えると枠が帯に掛かる）、幅は四隅の柱形に掛からない範囲（23.76 − 2 × `outset` より内）にする。入口の高さを約 8.4 以下にすると、入口の上に巻き上げたシャッターの帯が出る。
-- `depot.outset` は 0.16 以上（下回ると柱形と枠がタイルの外へ出る）。`canal.water_half` + `coping_w` と `monorail.post_u` + `post` の半分は、13.2（タイルの辺）以下にする。
+- `canal.water_half` + `coping_w` と `monorail.post_u` + `post` の半分は、13.2（タイルの辺）以下にする。
 - 車庫の床の抜き形と運河の車庫（`ami_canal_depot`）の水の色は、AMI では 256 でも pak128 の `src/` の下の way の絵から取る。運河やモノレールの寸法を替えて 256 の車庫を描くときは、先に下の way を pak128 でも同じ設定で描く。
-- `depot_sheet` に渡す下の way の絵は `(シートのパス, 行, 列, offset の x, y)` で、pak128 のシートとして読む。描く大きさの way のシートを持つアドオンは、6 つ目にセルの画素数を足すと（256px の pak なら 512。offset はそのシートの dat の値）、縮めた写しを作らずに渡せる。この場合は拡大した形を 1px 縮める処理（AMI #535）をしない。
+- `depot_model_sheet` に渡す下の way の絵は `(シートのパス, 行, 列, offset の x, y)` で、pak128 のシートとして読む。描く大きさの way のシートを持つアドオンは、6 つ目にセルの画素数を足すと（256px の pak なら 512。offset はそのシートの dat の値）、縮めた写しを作らずに渡せる。この場合は拡大した形を 1px 縮める処理（AMI #535）をしない。
 - 常電導リニアの高架の桁の深さは `monorail.elev_beam_d` に追従しない。
 - 岸の道のような今の道具に無い形は、キーでは作れない。跨座式の高架の門型の柱は、描き分けのキー `mono_gate`（下の「跨座式の高架の門型の柱」）で選ぶ。
 

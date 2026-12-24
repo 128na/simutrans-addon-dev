@@ -33,15 +33,119 @@ ROAD_PROFILES = {}
 # 描き分けの辞書（TRACK_PROFILES・ROAD_PROFILES の値）に書けるキー。描く側（sheetlib.py の track_sheet・road_sheet・tunnel_sheet など）が
 # 読むキーの全部で、読むキーを足すときはここにも足す。綴りの違うキーは黙って既定値になるので、check_profile_keys で止める
 TRACK_PROFILE_KEYS = frozenset("""
-    anchor badge bake_walls band bed_fills bridge_dress cell_fills close cull_diag_wall_ends curve_cells curve_end_stubs cy datums diag_curve_cells
-    diag_curves diag_replace diag_widths elev_body floor_skirt end_from_edge ex_proto ex_switches fill_back_band front_row groups junction_no_shadow label lower mat_skin cat_mast mono_gate mono_gate_ends only parts pier_box piers
-    ramp_body_under_base replace rise sheet skin snow fill_open snow_groups snow_skin solid spill starts switches tall_pad track_parts wall_icon_keep wall_label
-    wall_only wall_sheet wall_stubs_keep_side wall_stubs_min walls write_walls""".split())
+    anchor
+    badge
+    bake_walls
+    band
+    bed_fills
+    bridge_dress
+    cell_fills
+    close
+    cull_diag_wall_ends
+    curve_cells
+    curve_end_stubs
+    cy
+    datums
+    diag_curve_cells
+    diag_curves
+    diag_replace
+    diag_widths
+    elev_body
+    floor_skirt
+    end_from_edge
+    ex_proto
+    ex_switches
+    fill_back_band
+    front_row
+    groups
+    junction_no_shadow
+    label
+    lower
+    mat_skin
+    cat_mast
+    mono_gate
+    mono_gate_ends
+    only
+    parts
+    pier_box
+    piers
+    ramp_body_under_base
+    replace
+    rise
+    sheet
+    skin
+    snow
+    fill_open
+    snow_groups
+    snow_skin
+    solid
+    spill
+    starts
+    switches
+    tall_pad
+    track_parts
+    wall_icon_keep
+    wall_label
+    wall_only
+    wall_sheet
+    wall_stubs_keep_side
+    wall_stubs_min
+    walls
+    write_walls""".split())
 
 ROAD_PROFILE_KEYS = frozenset("""
-    bake_walls band base_mat body_d body_inset body_mat bridge bridge_dress center corner_arcs curve curve_cells drive_left edge_line elev_body elevated ex_switches
-    expressway front_row groups label lane_line lower mat_skin median_near only open_cross open_tee parts paved_edge pier_box piers prefix priority_cross
-    rise road_curb sheet skin snow_recess snow_skin solid starts strip style switch_diag switch_ruts switches wall_label wall_only wall_sheet walls write_walls""".split())
+    bake_walls
+    band
+    base_mat
+    body_d
+    body_inset
+    body_mat
+    bridge
+    bridge_dress
+    center
+    corner_arcs
+    curve
+    curve_cells
+    drive_left
+    edge_line
+    elev_body
+    elevated
+    ex_switches
+    expressway
+    front_row
+    groups
+    label
+    lane_line
+    lower
+    mat_skin
+    median_near
+    only
+    open_cross
+    open_tee
+    parts
+    paved_edge
+    pier_box
+    piers
+    prefix
+    priority_cross
+    rise
+    road_curb
+    sheet
+    skin
+    snow_recess
+    snow_skin
+    solid
+    starts
+    strip
+    style
+    switch_diag
+    switch_ruts
+    switches
+    wall_label
+    wall_only
+    wall_sheet
+    walls
+    write_walls""".split())
 
 
 def check_profile_keys():
@@ -883,7 +987,8 @@ def make_material(spec, part=None):
     return spec() if callable(spec) else material(*spec)
 
 # 雪の絵（dat の image[..][1]）で差し替える材質。道床とまくらぎに雪が積もり、レールは見える
-_SNOW = ("snow", (0.90, 0.93, 0.97), 0.9)
+SNOW_RGB = (0.90, 0.93, 0.97)  # 雪の上面の色（線路の雪の明るい側・屋根・ホームなど）
+_SNOW = ("snow", SNOW_RGB, 0.9)
 
 # ballast_fill はまくらぎの間を埋めた砕石（AMI の在来線。#56）。道床と同じ雪にする
 SNOW_SKIN = {"ballast": _SNOW, "ballast_fill": _SNOW, "sleeper": ("snow_sleeper", (0.80, 0.84, 0.90), 0.9), "base": _SNOW}

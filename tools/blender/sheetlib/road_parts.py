@@ -345,13 +345,13 @@ def median_cap_parts(group="median_cap"):
                       corridor=EXPWY_WALL_U, thick=EXPWY_WALL_W) for s in (-1, 1))
 
 
-def asphalt_skin(tag, lo, hi, spec=None, ramp=(0.35, 0.65), wear_t=1.0):
+def asphalt_skin(tag, lo, hi, spec=None, ramp=(0.35, 0.65)):
     """路面の色を替えるときの材質の差し替え（部品の名前 → 材質）。アスファルト・走行跡（wear*）・路肩のまだらの雪（slush*）を、
     同じ 2 色（lo・hi）から作る（走行跡と雪のぼかしは路面の色から混ぜるので、路面だけ替えると暗い路面に明るい帯が乗る）。
     blender-poc の高速道路（tag="expwy"、暗く青みのある色）と AMI の道路が使う。
-    ramp は路面のまだらの色の段の位置（noisy_material の ramp）、wear_t は走行跡の寄せ具合（WEAR_LAYERS の t）にかける倍率"""
+    ramp は路面のまだらの色の段の位置（noisy_material の ramp）"""
     return dict({"asphalt": lambda: noisy_material(f"{tag}_asphalt", lo, hi, scale=60, rough=0.9, spec=spec, ramp=ramp)},
-                **{f"wear{i}": _wear_material(tag, lo, hi, t * wear_t, spec) for i, (_, t, _) in enumerate(WEAR_LAYERS)},
+                **{f"wear{i}": _wear_material(tag, lo, hi, t, spec) for i, (_, t, _) in enumerate(WEAR_LAYERS)},
                 **{n: _slush_material(tag, lo, hi, t, spec) for n, _, t, _, _ in SNOW_LAYERS if t is not None})
 
 

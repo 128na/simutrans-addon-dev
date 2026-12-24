@@ -12,6 +12,7 @@ from mathutils import Vector
 from sheet_dims import dim
 
 from .core import (  # noqa: F401
+    SNOW_RGB,
     Part,
     TILE,
     _side,
@@ -212,7 +213,7 @@ _OIL_LO, _OIL_HI = (0.06, 0.055, 0.05), (0.13, 0.12, 0.11)
 
 _DIRT_LO, _DIRT_HI = (0.36, 0.35, 0.34), (0.52, 0.51, 0.50)  # 雪の上の汚れ
 
-_SNOW_LO, _SNOW_HI = (0.70, 0.73, 0.78), (0.90, 0.93, 0.97)
+_SNOW_LO, _SNOW_HI = (0.70, 0.73, 0.78), SNOW_RGB
 
 TRACK_WEAR = (  # (部品の名前, 経路の中心からの帯 (u0, u1), 汚れの 2 色, 道床の色からの寄せ具合, 雪の上での寄せ具合)
     ("rust0", (RAIL_IN - 0.32, RAIL_OUT + 0.55), (_RUST_LO, _RUST_HI), 0.50, 0.25),
