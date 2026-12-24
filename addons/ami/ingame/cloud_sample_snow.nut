@@ -6,7 +6,9 @@ local public = player_x(1)  // 気候の変更は公共事業で
 for (local y = 0; y < 16; y++) {
   for (local x = 0; x < 16; x++) {
     local t = square_x(x, y).get_ground_tile()
-    command_x.change_climate_at(public, coord3d(x, y, t.z), cl_arctic)
+    // 失敗すると理由の文字列が返る。雪でない絵を雪の見本にしないように、撮影ごと止める
+    local err = command_x.change_climate_at(public, coord3d(x, y, t.z), cl_arctic)
+    if (err != null) throw "change_climate_at " + x + "," + y + ": " + err
   }
 }
 local z = square_x(3, 6).get_ground_tile().z
