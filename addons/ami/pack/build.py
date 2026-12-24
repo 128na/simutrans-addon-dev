@@ -188,7 +188,7 @@ def main():
         if part:
             jobs.append((out, part))
     kinds = [job for job in jobs if job[0] != OLD_PAK]
-    assembled = set(everything) == {d for job in kinds for d in job[1]}
+    assembled = bool(everything) and set(everything) == {d for job in kinds for d in job[1]}
     if not assembled:  # どの種類の pak にも入らない dat があるときは、ami.pak も makeobj で作る
         jobs.insert(0, ("ami.pak", everything))
     outs = ["ami.pak"] + [job[0] for job in jobs if job[0] != "ami.pak"]

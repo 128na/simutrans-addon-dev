@@ -24,7 +24,7 @@ class AssembleTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.dir = tmp.name
         self.dats = []
-        for stem, names in (("a", ["a1", "a2"]), ("b", ["b1"]), ("c", ["c1"])):
+        for stem, names in (("a", ["a2", "a1"]), ("b", ["b1"]), ("c", ["c1"])):
             path = os.path.join(self.dir, stem + ".dat")
             with open(path, "w", encoding="utf8", newline="\n") as f:
                 f.write("".join(f"obj=way\nname={n}\n---\n" for n in names))
@@ -39,9 +39,9 @@ class AssembleTest(unittest.TestCase):
         return [ex_graft.name_of(n) for n in root.children]
 
     def test_objects_are_in_dat_order(self):
-        self.pak("x.pak", "a1", "a2", "c1")
+        self.pak("x.pak", "a1", "c1", "a2")
         self.pak("y.pak", "b1")
-        self.assertEqual(self.assemble(), ["a1", "a2", "b1", "c1"])
+        self.assertEqual(self.assemble(), ["a2", "a1", "b1", "c1"])
 
     def test_missing_or_doubled_object_stops(self):
         for x, y in ((("a1", "c1"), ("b1",)), (("a1", "a2", "c1"), ("b1", "a1"))):
