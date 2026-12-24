@@ -269,6 +269,24 @@ def _edge_reach(path):
     return None
 
 
+class SwitchBranch(list):
+    """分岐の絵（switch 画像 1・2）の枝の斜めの経路。axes は、本線が通る軸（"ns"・"ew"）。本線の側の端を形の側で切れるようにする（AMI #1266）"""
+
+    def __init__(self, path, axes):
+        super().__init__(path)
+        self.axes = axes
+
+    def cut_at_main(self):
+        """本線の側の端を、タイルの辺の中点（本線の軸の上）で止めた経路"""
+        out = list(self)
+        for axis in self.axes:
+            c = "x" if axis == "ns" else "y"  # 本線の軸からの距離の座標
+            i, j = (0, -1) if abs(getattr(self[0], c)) < abs(getattr(self[-1], c)) else (-1, 0)
+            a, b = self[i], self[j]
+            out[i] = a + (b - a) * (getattr(a, c) / (getattr(a, c) - getattr(b, c)))
+        return out
+
+
 def to_edge_shape(shape):
     """形 shape(path, k) を、行き止まりの経路では始点をタイルの端まで延ばして作る（側壁を、レールの末端より奥のタイルの端まで立てる）。
     延ばすのはタイルの端まで（外へ出さない。端の壁 end_wall_edge_shape の外の面と同じ所で止まる）"""

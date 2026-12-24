@@ -77,6 +77,7 @@ import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
+from sheetlib.track_parts import SwitchBranch  # noqa: E402  分岐の絵の斜めの枝の印（#1266）
 from sheetlib import bridge_parts, concrete_parts  # noqa: E402  橋の桁と台・坑口と橋脚のコンクリートの形と色（#1215・#1220）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
 
@@ -414,9 +415,15 @@ def _near_sides(path, diag=1.0):
     return out
 
 
+def _cut_branch(path):
+    """分岐の絵の斜めの枝は、手前を広げた道床を本線の側のタイルの辺で止める。辺の外へ伸ばすと、広げた分が本線の奥の縁から 1〜2px はみ出た（#1266）"""
+    return path.cut_at_main() if isinstance(path, SwitchBranch) else path
+
+
 def _near_bed_shape(top, bottom, beyond, diag):
     """手前を広げた道床。top・bottom は上面・底の半幅（同じ値なら、のり面の無い長方形）"""
     def shape(path, k):
+        path = _cut_branch(path)
         (_, right, _), (_, left, _) = _near_sides(path, diag)
         return R.bed_to_edge([(-bottom - left, 0.0), (bottom + right, 0.0), (top + right, EMBED_TOP - 0.001), (-top - left, EMBED_TOP - 0.001)],
                              beyond)(path, k)
@@ -426,6 +433,7 @@ def _near_bed_shape(top, bottom, beyond, diag):
 def _near_slope_shape(top, bottom, beyond, diag, lit=None):
     """手前を広げた道床の、左右ののり面の三角。lit を渡すと、広げた側のうち明るくする強さがその値の側だけを、下の面をわずかに覆う大きさで作る"""
     def shape(path, k):
+        path = _cut_branch(path)
         over_u, over_z = (0.0, -0.001) if lit is None else (0.004 if lit else 0.0, 0.001)  # near_sun は裾を出さない（坂で縁に点が並ぶ）
         geos = [R.bed_to_edge([(s * (top + w), 0.0), (s * (bottom + w + over_u), 0.0), (s * (top + w), EMBED_TOP + over_z)][::s], beyond)(path, k)
                 for s, w, side_lit in _near_sides(path, diag) if lit is None or (w > 0 and abs(side_lit - lit) < 0.2)]
