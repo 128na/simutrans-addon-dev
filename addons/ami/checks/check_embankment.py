@@ -402,6 +402,14 @@ def check_diagonals(o, side, src, sheets, cache, errors):
                 lo, hi = 64 * SCALE - 1, 64 * SCALE   # sw の最後の画素の添字（128 で 63）、ne の最初の画素の添字（128 で 64）
                 if (idx == "sw" and edge < lo) or (idx == "ne" and edge > hi):
                     errors.append(f"{o['name']}: {key} の斜辺の縁が x={edge}（{f'{lo} 以上' if idx == 'sw' else f'{hi} 以下'}のはず。高架 center との境に地面が見える。#1045）")
+            if side == "back" and idx == "nw":   # 横向きの斜め。隣の升（se）は絵が無いので、この絵だけで継ぎ目が塞がること（#1293）
+                on = got[ORG:ORG + CELL, ORG:ORG + 128 * SCALE]
+                gaps = [x for x in (0, 128 * SCALE - 1) if not on[:, x].any()]
+                if gaps:
+                    errors.append(f"{o['name']}: {key} の端の列 {gaps} が空（横に並ぶ斜めの間に隙間が開く。#1293）")
+                low = int(np.argmax(on[:, on.any(axis=0)], axis=0).max())
+                if low > 64 * SCALE - 1:
+                    errors.append(f"{o['name']}: {key} の上の辺が y={low}（{64 * SCALE - 1} 以下のはず。直線の下端との間に地面が線に見える。#1293）")
             if not color_ok(mean, season):
                 what = "コンクリート（灰色）" if season == 0 else "雪"
                 errors.append(f"{o['name']}: {key} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
