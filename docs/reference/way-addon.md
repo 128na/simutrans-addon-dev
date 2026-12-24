@@ -179,6 +179,7 @@
 | 橋の端 | 坂のタイルから始まる橋は `Start`（平らな絵）、平地から立ち上がる橋は `Ramp`（坂の絵）。2 段は `Start2`・`Ramp2` | `descriptor/bridge_desc.cc` |
 | 橋の `Ramp[N]` | 北が高い坂の絵（本体の `slope_t::north` は南が高い坂で、そのとき `S` の絵を使う） | 同上 |
 | 橋の `Start[N]` | 南が高い坂のタイルで使われる | 同上 |
+| 坂のタイルの橋の端の描く高さ | `Start` の絵は、坂の高さだけ上へずらして描く（`Ramp` の絵はタイルの高さのまま）。絵を重ねて確かめる道具では、`Start` を橋の床と同じ段に置く | `obj/bruecke.cc` の `set_yoff( -gr->get_weg_yoff() )`・`calc_image`（コードの読みと、重ねた絵。2026-12-24、#1298） |
 | 橋の `ramp[n]` と way の坂の番号 | 橋の `ramp[n]`（北が高い）の坂の形は way の `imageup[12]`、`ramp[s]` は `imageup[3]` に当たる。way は数字、橋は文字で書く | 上の `Ramp[N]` の行と way の坂の番号の行（2026-12-03、#506） |
 | 平地から立ち上がる橋の高さ | 2 段の坂の地形（pak128）で、橋が `Ramp2` の絵を持つと、平地の端の坂は 2 段（32px）上がり、`Ramp2` が使われる。手前（東・南）へ下る坂の縁は画面でちょうど 45 度、奥（西・北）へ上がる坂の縁は水平になる。`Ramp2` が無い橋（pak128 の `Rail_160_Bridge`）は 1 段の `Ramp` で、坂の縁は横 64px・縦 48px（約 37 度）。`ramp2` は dat に必須ではないが、無い橋は平らな地面から 1 段しか立ち上がれない | `descriptor/bridge_desc.cc` の `get_ramp`。AMI の橋と `Rail_160_Bridge` を `flat_512.sve` で並べて縁を測った（#90、2026-11-21）。`ramp2` の無い橋は `bauer/brueckenbauer.cc` の高さの範囲（`has_double_ramp`。コードの読み）と pak256 の規格 `site/spec/elevated.md`（2026-12-03、#506） |
 | 橋脚の手前の絵 | 地図の橋脚は `frontpillar` を描かず、`backpillar` だけを使う（道具の窓の見本は別）。`pillar_asymmetric=1` の橋脚は、その `backpillar` の絵を手前の層（車両の後）に描く。1 つの橋脚を奥と手前の 2 枚に分けられない | `obj/pillar.cc` の `calc_image`（`get_background`）、`obj/pillar.h` の `get_image`・`get_front_image`。見本は `gui/way_edit.cc`（本体 `5505075fd`、コードの読み。2026-12-03、#506） |
