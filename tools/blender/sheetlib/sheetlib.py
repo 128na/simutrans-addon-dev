@@ -185,6 +185,22 @@ def _heal_snow_edge(path):
     save_rgba(path, img)
 
 
+def _heal_wall_top(path):
+    """256 の線路の行き止まりの手前の絵: 端の壁の上の面が半画素しか残らず、外の面が日陰の向きでは 1 画素おきの明るい点線になる。
+    列の一番上の画素がすぐ下の 2 画素より明るければ、すぐ下の色で塗る（形は変えない。AMI #1269）。
+    架線つきの壁では、架線の部品の上端の数画素も同じ扱いになる"""
+    img = load_rgba8(path).copy()
+    lum = img[..., :3].astype(int).sum(axis=2) / 3
+    for x in range(img.shape[1]):
+        ys = np.nonzero(img[:, x, 3] >= ALPHA_THRESHOLD)[0]
+        if not len(ys):
+            continue
+        t = ys[0]
+        if t + 2 < img.shape[0] and (img[t + 1:t + 3, x, 3] >= ALPHA_THRESHOLD).all() and lum[t, x] > lum[t + 1, x] + 20 and lum[t, x] > lum[t + 2, x] + 20:
+            img[t, x] = img[t + 1, x]
+    save_rgba(path, img)
+
+
 def _thin_asphalt(t, k):
     """256 の雪の絵の路面の板（上面は元と同じ 0、厚み 0.004）"""
     return box(0, 0, -0.002, *t.size, 0.004)
@@ -1860,6 +1876,10 @@ def _track_sheet(profile="new"):
         # 壁の way-object のアイコン（仮の絵。way と同じ絵に、印と W を書く）とカーソル（直線の奥の壁）
         clear_models()
         assemble(track_body_parts(prof), [straight((0, -12), (0, 12), ext=0.6)], clip=False)
+        if SCALE > 1 and prof.get("walls"):  # 壁のある版だけ（路面軌道の架線は壁が無い）
+            for col in (5, 6, 7, 8):  # 行き止まり（s・w・n・e）の手前の絵
+                if (WALL_FRONT_ROW, col) in wcells:
+                    _heal_wall_top(wcells[(WALL_FRONT_ROW, col)])
         wcells[(0, 0)] = render_icon(wall_sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=prof.get("wall_label", "W"), style="track",
                                      badge=ICON_BADGE.get(prof.get("walls")), keep=prof.get("wall_icon_keep", False))
         ns = wcells.get((0, 2)) or wcells.get((WALL_FRONT_ROW, 2))  # front の版の直線は手前の絵だけ
