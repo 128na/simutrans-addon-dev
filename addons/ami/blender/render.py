@@ -20,6 +20,7 @@
     src/ami_pier_rail.png     高架の真下の地面に敷く橋脚の way（直線・坂・分岐は柱をタイルの端に立てる。#659）
     src/ami_pier_rail_gate.png  門型の橋脚の way（柱をタイルの角の近くに立て、直下に道路を通せる）
     src/ami_rail_ballast_bridge.png  橋（欄干なし。床の縁の下に青い鋼の桁、端はコンクリートの台。壁は way-object を重ねる）。並びは blender-poc の橋と同じ
+    src/ami_rail_ballast_truss_bridge.png  下路トラスの鉄橋（手前の主構は 8 行下。#1329）。中間の架線は src/ami_wall_rail_truss_catenary.png
     src/ami_rail_ballast_tunnel.png  トンネルの坑口（覆いは blender-poc のトンネル、道床・レールは在来線の通常の版）
     src/ami_road_<種類>.png    道路の通常の版（local・general・trunk・expressway）。断面は blender-poc の高速道路で、中央線と路面の色が種類ごとに違う
     src/ami_mark_<種類>.png  多車線と交差点の路面表示の way（一般道路に重ねる白線と路面。#187）

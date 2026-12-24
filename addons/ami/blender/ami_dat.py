@@ -18,7 +18,7 @@ back と front のシートの斜めのセルを指す（docs/objects/rail.md �
 ami_wall_rail_twin_catenary は近い斜めの分け合うタイル用で、斜めの梁を短くした back と front の架線つきのシート
 （ami_wall_rail_twin_catenary_<back|front>）の斜めのセルを指す（docs/objects/rail.md の「架線の作り」）。
 
-橋（BRIDGES）とトンネル（TUNNELS）は blender-poc の橋・トンネルと同じシートの並びで、手前の絵は無い（壁は way-object）。
+橋（BRIDGES）とトンネル（TUNNELS）は blender-poc の橋・トンネルと同じシートの並びで、手前の絵は無い（壁は way-object。下路トラスの鉄橋だけは手前の主構の絵を持つ）。
 makeobj は橋の手前のキーが無いと警告するので、手前のキーは全部、空のセル（BRIDGE_EMPTY_CELL）を指す（docs/objects/rail.md の「橋とトンネルの作り」）。
 
 way・基盤・高架・橋・トンネルの名前は、軌道の種類の表（blender/catalog.py）から展開する。

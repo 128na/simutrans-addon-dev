@@ -269,7 +269,7 @@ def _truss_dress(prof, rgb, name, layers):
 
 def truss_bridge_sheet(profile, bridge, sheet, rgb, pier):
     """下路トラスの橋のシート sheet を描く
-    profile: 描いている間だけ登録する描き分けの名前。bridge: 元にする橋の描き分けの名前。rgb: 鋼の色。pier: 橋脚の (横切る長さ, 沿う長さ)"""
+    profile: 描くときに登録する描き分けの名前。bridge: 元にする橋の描き分けの名前。rgb: 鋼の色。pier: 橋脚の (横切る長さ, 沿う長さ)"""
     from . import sheetlib as S  # sheetlib が先にこのパッケージの部品を読む
     prof, layers = TRACK_PROFILES[bridge], {}
     TRACK_PROFILES[profile] = dict(prof, sheet=sheet, pier_box=(*pier, prof["pier_box"][2]),
