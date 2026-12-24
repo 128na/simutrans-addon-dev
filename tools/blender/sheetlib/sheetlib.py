@@ -1948,7 +1948,8 @@ def _pier_end_cell(cname, exits, slope, datums, cy, top, across, foot=0.0, body=
         clear_models()
         for leg in (*part, *behind):
             c, d, size, edge = leg
-            ob = mesh_object("pier", *body(c, d, size, across, bottom, top, edge))
+            make = getattr(body, "closed_end", body) if leg in closed else body  # 閉じた端の脚だけの色（AMI #1269）
+            ob = mesh_object("pier", *make(c, d, size, across, bottom, top, edge))
             _pier_place(ob, FLAT, name, slope)
             if leg in behind:
                 ob.is_holdout, ob.visible_shadow = True, False

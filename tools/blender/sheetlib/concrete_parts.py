@@ -354,6 +354,9 @@ def dress_portal(look, d, seen, snow, bore_w, bore_h, height, opened=()):
 # ---------------------------------------------------------------- 橋脚
 PIER_CORE = 0.74  # 柱の幅（頭の幅に対する割合。頭の広い橋脚は PIER_OVERHANG で決まり、これより広い）
 PIER_OVERHANG = 0.5  # 頭が柱から片側へ張り出す長さの上限（画面で横 3px）
+# 閉じた端の脚の梁の上の面の色の倍率。上の面は床版に隠れる高さだが、床版の下の縁から 1px おきにのぞく。端の面が日陰だと、日の当たる上の面は
+# 明るい点線になる（日の当たる端の面では同じ明るさに見えるので暗くしない。AMI #1269）
+PIER_END_TOP = 0.4
 
 
 def pier_mesh(c, d, along, across, z0, z1, edge=None, foot=True, core=PIER_CORE):
@@ -391,11 +394,17 @@ def pier_body(name, hidden, ground=True):
     頭の張り出しは片側 PIER_OVERHANG まで。幅の広い道路の橋脚は、頭の幅を変えずに柱を広げる（割合のままだと 8px 張り出し、
     下の段の床が無い 2 層で、下の橋脚の頭が宙に突き出す）。
     斜めの柱は、頭も基礎も柱と同じ幅にする（横へ張り出すと、2 層の曲がりで下の段の頭の端だけが手前の柱の脇に浮いて見える）。
-    色の帯の高さは、柱ごとの上端 z1 から決める（端の脚と中央の柱で上端の高さが違うので、材質も高さごとに分ける）"""
-    def body(c, d, along, across, z0, z1, edge=None):
-        mat = surface(f"{name}_{round(z1 * 1000)}", pier_color(z1 - hidden, ground=ground))
+    色の帯の高さは、柱ごとの上端 z1 から決める（端の脚と中央の柱で上端の高さが違うので、材質も高さごとに分ける）。
+    body.closed_end は行き止まりの閉じた端の脚用（sheetlib の _pier_end_cell）: 端の面が日陰になる向き（+x）の脚だけ、梁の上の面を PIER_END_TOP 倍に暗くする"""
+    def body(c, d, along, across, z0, z1, edge=None, closed=False):
+        color = pier_color(z1 - hidden, ground=ground)
+        dim_top = closed and d.x > 0.5
+        dark = lambda N: tuple(N.op("MULTIPLY", v, PIER_END_TOP) for v in color(N))
+        top = above(z1 - 0.5, color, dark) if dim_top else None  # 基礎の上の面は暗くしない
+        mat = surface(f"{name}_{round(z1 * 1000)}{'_end' if dim_top else ''}", color, top)
         diagonal = min(abs(d.x), abs(d.y)) > 0.1 * max(abs(d.x), abs(d.y))
         size = (across * PIER_CORE, 1.0) if diagonal else (across, max(PIER_CORE, 1 - 2 * PIER_OVERHANG / across))
         shape = pier_mesh(c, d, along, size[0], z0, z1, edge, ground, core=size[1])
         return (*shape, make_material(mat, "pier"))  # レイアウト検証用モードは単色
+    body.closed_end = lambda *a: body(*a, closed=True)
     return body
