@@ -42,6 +42,7 @@ STAIR_STEPS = {"up2": 8}
 # 高架の歩道の行き止まり（片側だけつながる）のセルは、端を閉じず直線と同じに描く（#799）。地上の坂（階段）の上端へ高架をつなぐと、
 # 坂と高架の向きがつながらず（build_way で敷くと坂は片側・高架は反対側だけ）、高架の端のタイルが行き止まりの絵になって、縁石の帯が床を横切って見えた
 ELEV_END_OPEN = {"s": "ns", "n": "ns", "w": "ew", "e": "ew"}
+_M_STAIR_SHADE_SNOW = ("sidewalk_stair_shade_snow", (0.70, 0.74, 0.86), 0.9)  # 雪の階段の蹴上げ（段の影。#1248）
 STAIR_SINK = 0.05       # 踏面の箱を斜面の板の中へ食い込ませる量
 STAIR_AXIS = {"12": (0, 1), "9": (-1, 0), "3": (0, -1), "6": (1, 0)}  # 坂の名前 → 上がる向き。t = ax*x + ay*y + TILE/2 が 0（低い辺）〜TILE（高い辺）
 # 持ち分を上へ広げる行数。板の上面は地面より SIDEWALK_H 高く、奥の辺（北・西）の縁石の上面の帯が地面の菱形より上に出る
@@ -127,10 +128,10 @@ def _slab(exits, inset, z0, z1, mat, name, slope):
     return ob
 
 
-def _stair_treads(exits, curb, paving, stair):
+def _stair_treads(exits, curb, paving, stair, shade=None):
     """階段の踏面。坂の斜面の板（_slab）の上に、坂の向き（低い辺から高い辺）を n 段に切り、段 k（0 始まり）を高さ rise*(k+1)/n の平らな箱にして重ねる。
     斜面の板が下の面と側面（地面より SIDEWALK_FOOT 下まで）を受け持つので、段の下の面が地面から飛び出さない。
-    箱は斜面の板の上面（段の低い側の高さ）から重ね、板の中へ少し食い込ませる"""
+    箱は斜面の板の上面（段の低い側の高さ）から重ね、板の中へ少し食い込ませる。shade は蹴上げの面（坂の低い側を向く面）の材質（雪の絵の段の影。#1248）"""
     (ax, ay), rise, n = stair
     half = TILE / 2
     for name, mat, inset, z_lo, z_hi in (("tread", curb, 0.0, SIDEWALK_H, SIDEWALK_H), ("tread_paving", paving, CURB_W, SIDEWALK_H, SIDEWALK_H + PAVING_TH)):
@@ -152,7 +153,12 @@ def _stair_treads(exits, curb, paving, stair):
                 continue
             zb = z_lo + rise * k / n - STAIR_SINK
             zt = z_hi + rise * (k + 1) / n
-            mesh_object(f"{name}_{k}", *box((x0 + x1) / 2, (y0 + y1) / 2, (zb + zt) / 2, x1 - x0, y1 - y0, zt - zb), mat)
+            ob = mesh_object(f"{name}_{k}", *box((x0 + x1) / 2, (y0 + y1) / 2, (zb + zt) / 2, x1 - x0, y1 - y0, zt - zb), mat)
+            if shade:
+                ob.data.materials.append(shade)
+                for poly in ob.data.polygons:
+                    if poly.normal.x * ax + poly.normal.y * ay < -0.9:
+                        poly.material_index = 1
 
 
 def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None):
@@ -165,7 +171,7 @@ def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None):
         # 縁石の色の線として覗く（高架の床との境を横切る線。#799）。低い側は隣のタイルへ続くので延ばす
         high = {(0, 1): "n", (0, -1): "s", (1, 0): "e", (-1, 0): "w"}[stair[0]]
         _slab(exits.replace(high, ""), 0.0, -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
-        _stair_treads(exits, curb, paving, stair)
+        _stair_treads(exits, curb, paving, stair, make_material(_M_STAIR_SHADE_SNOW, "stair_shade") if snow else None)
         return
     _slab(exits, 0.0, -drop if elevated else -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
     _slab(exits, CURB_W, SIDEWALK_H, SIDEWALK_H + PAVING_TH, paving, "paving", slope)

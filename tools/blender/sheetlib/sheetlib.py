@@ -1651,7 +1651,9 @@ def _track_sheet(profile="new"):
                     k_diag = diag_widths.get(layer.width, 1.0)
                     if fill == "flat":
                         spec = (spec[0], spec[1], spec[1] + FLAT_FILL_H)
-                    fill_part = replace(layer, shape=bed_fill_shape(pths, {i: k_diag for i in diag_of}, spec))
+                    # prof["fill_open"]（無くてよい）: 埋めの板は上の面だけにする（bed_fill_shape の sides。AMI #1248）
+                    sides = not prof.get("fill_open")
+                    fill_part = replace(layer, shape=bed_fill_shape(pths, {i: k_diag for i in diag_of}, spec, sides))
                     out += assemble([fill_part], pths[:1], prof["datums"], slope, **dict(kw, widths=None))
                 return out
             if rails:

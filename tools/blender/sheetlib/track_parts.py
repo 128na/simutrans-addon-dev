@@ -315,9 +315,11 @@ def end_wall_edge_shape(ww=None, wh=None):
 BED_FILLS = {"ballast": (BALLAST[2][0], 0.001, BALLAST_H - 0.003)}
 
 
-def bed_fill_shape(paths, widths_by_id, fill=BED_FILLS["ballast"]):
+def bed_fill_shape(paths, widths_by_id, fill=BED_FILLS["ballast"], sides=True):
     """層の上面（経路から半幅 fill[0]）の、タイルの中の部分の凸包を、高さ fill[1]〜fill[2] の板にする。
-    widths_by_id は経路の id → 横幅の倍率（斜めの部分）。T字・十字で直線と斜めの層の間にできるすき間を埋める。"""
+    widths_by_id は経路の id → 横幅の倍率（斜めの部分）。T字・十字で直線と斜めの層の間にできるすき間を埋める。
+    sides が偽なら上の面だけにする（手前の側面が陰になって 1px の暗い線に見える。下の面だけを残しても同じ。AMI #1248）。
+    一部の側面だけを外すのは不可（閉じていない形を後の切り取りがふさいで、形が壊れた）。"""
     top, z0, z1 = fill
     lim = TILE / 2 + 1e-4
 
@@ -348,7 +350,10 @@ def bed_fill_shape(paths, widths_by_id, fill=BED_FILLS["ballast"]):
         hull = half(pts)[:-1] + half(pts[::-1])[:-1]  # 反時計回り
         m = len(hull)
         verts = [Vector((x, y, z0)) for x, y in hull] + [Vector((x, y, z1)) for x, y in hull]
-        faces = [tuple(range(m - 1, -1, -1)), tuple(range(m, 2 * m))] + [(i, (i + 1) % m, m + (i + 1) % m, m + i) for i in range(m)]
+        faces = [tuple(range(m - 1, -1, -1)), tuple(range(m, 2 * m))]  # 下の面・上の面
+        faces += [(i, (i + 1) % m, m + (i + 1) % m, m + i) for i in range(m)]
+        if not sides:
+            faces = faces[1:2]
         return verts, faces
     return shape
 
