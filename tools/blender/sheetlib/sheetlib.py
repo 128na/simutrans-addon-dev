@@ -1805,7 +1805,8 @@ def _track_sheet(profile="new"):
                                                     prof.get("solid", False), lower, separate=True,
                                                     tall_layers=row0 == 0 and write_walls,
                                                     frame=near_frame(name, paths, origin),
-                                                    cull_diag_wall_ends=prof.get("cull_diag_wall_ends", False))
+                                                    cull_diag_wall_ends=prof.get("cull_diag_wall_ends", False),
+                                                    wall_foot=prof.get("wall_foot", 0))
                 cells[(pos[0] + row0, pos[1])] = body
                 if wback:
                     wcells[pos] = wback

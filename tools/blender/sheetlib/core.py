@@ -90,6 +90,7 @@ TRACK_PROFILE_KEYS = frozenset("""
     wall_sheet
     wall_stubs_keep_side
     wall_stubs_min
+    wall_foot
     walls
     write_walls""".split())
 
