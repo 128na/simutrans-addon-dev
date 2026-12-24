@@ -83,7 +83,7 @@ class DepotSheetTest(unittest.TestCase):
                 seen.add(kind)
                 with self.subTest(kind=kind, x=round(dw * i / 10, 2)):
                     self.assertGreaterEqual(z, dh - 1e-6)
-        self.assertLessEqual({"narrow", "canal"}, seen)  # 破風の板を持つ 2 種を見落としていないこと
+        self.assertLessEqual({"tram", "narrow", "canal"}, seen)  # 破風の板を持つ 3 種を見落としていないこと
 
     def test_company_colour_on_every_side(self):
         """夏・雪の 4 向きの全部で、奥と手前のシートの会社の色の画素数の合計が下限を超える（場所は見ない）"""

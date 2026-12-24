@@ -149,8 +149,8 @@ def road(m):
     m.add("in_e", RED, box(2.6, 3.05, -3.4, -2.2, 0, 1.1))
 
 
-def _strip_windows(m, side, plane, u0, u1, z0, z1, n, frame, lits=(), rail=True):
-    """四角い窓を n 枚並べた連窓。間の桟は約 2px。rail は上下に割る横の桟。lits は夜に灯る窓の番号"""
+def _strip_windows(m, side, plane, u0, u1, z0, z1, n, frame, lits=()):
+    """四角い窓を n 枚並べた連窓。間の桟は約 2px。窓は横の桟で上下に割る。lits は夜に灯る窓の番号"""
     m.add(side, frame, fbox(side, plane, u0 - 0.2, u1 + 0.2, z0 - 0.2, z1 + 0.2, 0, 0.05))
     step = (u1 - u0) / n
     for k in range(n):
@@ -158,9 +158,8 @@ def _strip_windows(m, side, plane, u0, u1, z0, z1, n, frame, lits=(), rail=True)
         m.add(side, LIT if k in lits else GLASS, fbox(side, plane, a, b, z0, z1, 0.02, 0.07))
         if k not in lits:
             m.add(side, SKY, fbox(side, plane, a, b, z1 - (z1 - z0) * 0.40, z1, 0.03, 0.075))
-    if rail:
-        z = z0 + (z1 - z0) * 0.5
-        m.add(side, frame, fbox(side, plane, u0, u1, z - 0.13, z + 0.13, 0.03, 0.09))
+    z = z0 + (z1 - z0) * 0.5
+    m.add(side, frame, fbox(side, plane, u0, u1, z - 0.13, z + 0.13, 0.03, 0.09))
 
 
 def _pole_stock(m, tag, x, y0, y1, sleeper):
