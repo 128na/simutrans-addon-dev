@@ -19,7 +19,7 @@ OX=20; OY=20; SET_DY=22; MODE_DX=20
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
 
-if [ "$STOP" = 1 ]; then game_stop; echo "[crossover] stopped"; exit 0; fi
+if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[crossover] stopped"; exit 0; fi
 snow_env_check || exit 1  # 閉じる操作は SNOW を読まないので、STOP の後（#840）
 
 if [ "$SNOW" = 1 ] && [ "$CAPTURE" != 1 ]; then

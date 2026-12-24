@@ -6,6 +6,7 @@
 """
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -178,6 +179,37 @@ class GameRemoveTest(unittest.TestCase):
         self.assertTrue((self.tmp / "work/beta_game/1/keep").exists(), done.stderr)
         self.assertEqual(self.compare().returncode, 1)
         self.assertFalse((self.tmp / "work/beta_game/1").exists())
+
+
+@unittest.skipIf(
+    BASH is None or "system32" in BASH.lower(),
+    "bash が無い（Windows は Git Bash の PATH で流す）",
+)
+class StopExitCodeTest(unittest.TestCase):
+    """STOP=1（game.sh は引数 STOP）で閉じる呼び出しは、写しが外せなければ 0 以外で終わる（#1278）"""
+
+    def test_stop_reports_a_copy_that_stays(self):
+        scripts = sorted(p.name for p in INGAME.glob("*.sh") if "game_stop || exit 1; echo" in p.read_text(encoding="utf-8"))
+        direct = sorted(
+            p.name for p in INGAME.glob("*.sh")
+            if re.search(r'"\$STOP" = 1 \]; then game_stop|^\s*STOP\) game_stop', p.read_text(encoding="utf-8"), re.M)
+        )
+        self.assertEqual(scripts, direct)  # 閉じる行を持つのに終了コードを返さないスクリプトが無い
+        self.assertIn("game.sh", scripts)
+        with tempfile.TemporaryDirectory() as tmp:
+            ingame = Path(tmp) / "ingame"
+            shutil.copytree(INGAME, ingame, ignore=shutil.ignore_patterns("__pycache__"))
+            (ingame / "game_lib.sh").write_bytes(STUB_LIB.encode("utf-8"))
+            env = dict(os.environ, REAL_LIB=(INGAME / "game_lib.sh").as_posix(), MCP_CLIENT=(ingame / "game_lib.sh").as_posix(), PORT="1", STOP="1", OUT="out", PAKDIR="paks")  # before_after.sh は OUT と PAKDIR が要る
+            env.pop("GAME_DIR", None)  # 閉じる前に進んでもゲームは起こせない
+            for name in scripts:
+                for fail_on, want in (("work", 1), ("", 0)):
+                    with self.subTest(script=name, fail_on=fail_on):
+                        done = subprocess.run(
+                            [BASH, (ingame / name).as_posix(), *(["narrow"] if name == "waytype_sample.sh" else [])], cwd=tmp, env=dict(env, FAIL_ON=fail_on),
+                            capture_output=True, timeout=60,
+                        )
+                        self.assertEqual(done.returncode, want, done.stderr.decode(errors="replace"))
 
 
 if __name__ == "__main__":

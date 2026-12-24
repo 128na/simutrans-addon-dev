@@ -14,7 +14,7 @@ WORK="work/ex_game/$PORT"
 source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 GAME_TAG=ex
-if [ "$STOP" = 1 ]; then game_stop; echo "[ex] stopped"; exit 0; fi
+if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[ex] stopped"; exit 0; fi
 PAK=${PAK:-dist/ami.pak}
 NUT=${NUT:-ingame/ex_sample.nut}
 

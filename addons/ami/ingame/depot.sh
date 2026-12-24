@@ -20,7 +20,7 @@ ROWS="ami_rail pak_rail ami_tram pak_tram ami_road pak_road ami_cat ami_wall ami
 PRE=""; [ "$SNOW" = 1 ] && PRE="snow_"
 
 
-if [ "$STOP" = 1 ]; then game_stop; echo "[depot] stopped"; exit 0; fi
+if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[depot] stopped"; exit 0; fi
 snow_env_check || exit 1  # 閉じる操作は SNOW を読まないので、STOP の後（#840）
 
 run_nut() {

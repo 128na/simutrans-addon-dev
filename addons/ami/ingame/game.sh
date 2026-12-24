@@ -73,7 +73,7 @@ case "$MODE" in
   *) echo "game.sh の引数は STOP・RUN・CAPTURE か、無し（起動）: $MODE" >&2; exit 1 ;;
 esac
 case "$MODE" in
-  STOP) game_stop; echo "[game] stopped"; exit 0 ;;
+  STOP) game_stop || exit 1; echo "[game] stopped"; exit 0 ;;
   RUN) echo "$($M --run-squirrel "$(script_of "${NUT:?NUT を指定する}" | guard_nut)" --timeout 300)"; exit 0 ;;
   CAPTURE)
     OUT=${OUT:-work/game_shots}; ZOOM=${ZOOM:-3}; mkdir -p "$OUT"

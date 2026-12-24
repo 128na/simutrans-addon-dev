@@ -474,6 +474,7 @@ bash addons/blender-poc/check.sh         # ruff だけ
 - AMI の pak には本家の makeobj が要る（CI は本家 125.0 の配布物の 60.12。2026-12-20 の CI のログ。OTRP の fork の makeobj は近い斜めの画像のキー `diagonal[close1]`・`[close2]` を知らない。2026-11-20）
 - `ci/check_md_links.py`: すべての md（`.claude/worktrees/` を除く）の相対リンクとアンカーを検査する（`.github/workflows/md-links.yml`。#315・#319）。docs-lint がリンクを見るのは直下と `docs/` の md だけで、アンカーは見ない（そこのリンク切れは両方が挙げる）。手元では `python -X utf8 tools/ci/check_md_links.py`、道具のテストは `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"`
 - `ci/test_doc_lists.py`: 手で写した一覧 2 つ（`sheetlib/__init__.py` の先頭の説明のモジュール、AMI の `docs/objects/icons.md` の表の左上の字）が、元の物と同じかを見る。上の道具のテストと一緒に `md-links.yml` で走る（#1030）
+- `ci/run_tests.py [--jobs N] <テストのフォルダ>`: フォルダ直下の `test_*.py` を 1 本ずつ別のプロセスの `unittest` で、並べて流す（`addons/ami/check.sh` が `addons/ami/tests` に使う。#1278）。ほかのテストの `sys.path` や読み込んだモジュールは残らないので、テストは 1 本だけで読み込めるように書く
 - `ci/setup-makeobj.sh <指定> <置き場所>`: makeobj を用意する。`upstream:<tag>` は本家のリリースの配布物（Linux 版か Windows 版。gh で取れないときは、Linux に限り環境変数 `MAKEOBJ_FALLBACK_URL` の zip を curl で取る）、`otrp:<ref>` は OTRP の fork を `<ref>` で取り出して makeobj だけをビルドする（Linux だけ）。キャッシュのキーに指定を使うので、`<ref>` はタグかコミットにする
 - `ci/touch-skipped.sh`: sparse-checkout で取らなかった画像の場所に空のファイルを置く（`docs-lint.yml`・`md-links.yml` が、画像を取らずに、リンク先の有無や画像の有無を見るため。#1278）。`check_md_links.py` は、取っていないファイルも git の一覧にあれば在ると数える
 - CI（`.github/workflows/addon-ami.yml`）は、pak の側のジョブで、上の 3 本が置く道具を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）

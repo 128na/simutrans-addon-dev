@@ -7,7 +7,7 @@
 #   MAKEOBJ_FROM_PATH=1 bash addons/ami/check.sh   # ci.env の makeobj でなく、PATH の makeobj を使う
 #   HEADLESS_SIM_BIN=<sim> HEADLESS_PAKSET=<simutrans-test-base.zip> bash addons/ami/check.sh   # 画面を出さない本体で pak を読む検査（下記）。Windows の手元はこれを渡す。渡さないと飛ばす
 # 道具の版は ci.env。makeobj と dat_linter は TOOLS_DIR（既定は ~/.cache/simutrans-addon-dev/ci-tools）に取ってくる。
-# 要るもの: Python（と Pillow・numpy。Pillow は check_lib.py（これを読む検査）・check_cells.py が PNG を速く読む（無くても通るが数分かかる）のと、check_snow_edge.py・check_curve_join.py・tools/blender/screen_*.py が要る（tests/test_capture_tools.py は、無いと一部を飛ばす）。numpy は check_ground_mask.py・check_tram_band.py・check_snow_edge.py・check_curve_join.py・check_slope_seam.py・screen_*.py と、tests/ のうち sheetlib を読むものが要る。版は ci.env）、gh（道具を取るとき。サインイン済み）、uvx か pipx（ruff）。
+# 要るもの: Python（と Pillow・numpy。Pillow は check_lib.py（これを読む検査）・check_cells.py が PNG を速く読む（無くても通るが数分かかる）のと、check_snow_edge.py・check_curve_join.py・tools/blender/screen_*.py が要る（tests/test_capture_tools.py は、無いと一部を飛ばす）。numpy は check_embankment.py・check_ground_mask.py・check_tram_band.py・check_snow_edge.py・check_curve_join.py・check_slope_seam.py・screen_*.py と、tests/ のうち sheetlib を読むものが要る。版は ci.env）、gh（道具を取るとき。サインイン済み）、uvx か pipx（ruff）。
 # bash は 5.0 以上（所要の時間に EPOCHREALTIME を使う）。
 # シートの描画（Blender）はしない（#50）。
 set -euo pipefail
@@ -143,8 +143,8 @@ chk_docs() {  # 物を足した PR が md-links の workflow で初めて落ち�
     "$PY" -X utf8 "$ROOT/tools/ci/check_md_links.py"
   fi
 }
-chk_tests() {  # 閉じ忘れの警告（ResourceWarning。検査の失敗ではない）は 100 行ほど出て本物の失敗と紛れるので出さない（#1062）
-  "$PY" -X utf8 -W default -W ignore::ResourceWarning -m unittest discover -s "$AMI/tests" -p "test_*.py"
+chk_tests() {  # ファイルごとに別のプロセスで、PAR_CAP 本ずつ並べる（#1278）。ResourceWarning は run_tests.py が出さない（#1062）
+  "$PY" -X utf8 "$ROOT/tools/ci/run_tests.py" --jobs "$PAR_CAP" "$AMI/tests"
 }
 chk_cells() {
   selftest "$PY" -X utf8 "$AMI/checks/check_cells.py" --self-test &&
@@ -365,7 +365,7 @@ got=$(split_locals "$nutdir/multi.nut")
 mkdir -p "$nutdir/game/save" "$nutdir/game/pak128" && touch "$nutdir/game/sim-WinGDI64-OTRPv64.exe" "$nutdir/game/a.dll" "$nutdir/game/pak128/ground.pak" \
   "$nutdir/game/save/flat_1024_left_3.sve" "$nutdir/game/settings.xml.v64" "$nutdir/mcp.py"
 env -u GAME_KEEP -u DAYNIGHT_LEVEL -u PAKSET -u PAKSET_SRC -u NO_SETTINGS -u EXTRA_TEXTS -u COPY_DIRS -u SAVE -u SAVE_FILE -u SETTINGS -u EXE -u PORT \
-  MCP_CLIENT="$nutdir/mcp.py" GAME_DIR="$nutdir/game" bash -c 'set -euo pipefail; . "$1"; game_copy "$2/copy"; game_unlink "$2/copy"; game_cleanup; [ -d "$2/copy/pak128" ] || [ -d "$2/copy/addons/pak128" ]' \
+  MCP_CLIENT="$nutdir/mcp.py" GAME_DIR="$nutdir/game" bash -c 'set -euo pipefail; . "$1"; game_copy "$2/copy"; game_cleanup; { [ -d "$2/copy/pak128" ] || [ -d "$2/copy/addons/pak128" ]; }; game_remove "$2/copy"; [ ! -e "$2/copy" ]' \
   _ "$AMI/ingame/game_lib.sh" "$nutdir" || { echo "game_lib.sh が set -euo pipefail で止まる" >&2; exit 1; }
 # game.sh は、OX を渡した gz の無い nut を、温暖側のずらしでも起動の前に止める。OX を使わない nut と、gz のある nut は通す（#928）。
 # MCP_CLIENT は在るファイルなら何でもよい（CI には本体の mcp_client.py が無い）。GAME_DIR も外す。

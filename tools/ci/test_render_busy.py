@@ -35,7 +35,9 @@ while not (os.path.exists("go") or os.path.exists("go_" + sys.argv[-1])) and tim
     time.sleep(0.05)
 """ % (NAMES,)
 
-DRIVER = """import os, runpy, subprocess, sys
+DRIVER = """import os, runpy, subprocess, sys, time
+_sleep = time.sleep
+time.sleep = lambda s: _sleep(min(s, 0.05))  # 回の 1 秒おきの見回りを、テストの間だけ短くする（#1278）
 script, stub = sys.argv[1], sys.argv[2]
 class Popen(subprocess.Popen):
     def __init__(self, cmd, *a, **k):

@@ -12,7 +12,7 @@ source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 WORK="work/tram_cat_game/$PORT"
 OUT=${OUT:-work/tram_cat/shots}
-if [ "$STOP" = 1 ]; then game_stop; echo "[tram_cat] stopped"; exit 0; fi
+if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[tram_cat] stopped"; exit 0; fi
 
 sq() { $M --run-squirrel "$1" > /dev/null 2>&1; }
 shot() {  # shot <x> <y> <名前>
