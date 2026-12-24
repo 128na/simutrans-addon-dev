@@ -1,14 +1,12 @@
-// ingame/cloud_shot.sh の雪の見本（#1243）: 地図の全体を雪の高さまで持ち上げてから、cloud_sample.nut と同じ物を敷いて、真ん中へ飛ぶ。
+// ingame/cloud_shot.sh の雪の見本（#1243）: 地図の全体の気候を寒帯にしてから、cloud_sample.nut と同じ物を敷いて、真ん中へ飛ぶ。
+// 寒帯のタイルは、高さに関係なく地面・線路・道路・建物が雪の絵になる（本体 boden/wege/weg.cc・obj/gebaeude.cc ほか）。
 // 写して、敷く物と座標を変えて使う。build_way・build_depot は、敷けたら null、敷けなければ理由の文字列を返す。
 local pl = player_x(0)
-local public = player_x(1)  // 地形の上げ下げは公共事業で（所持金を気にしない）
-local RAISE = 10
-for (local k = 0; k < RAISE; k++) {
-  for (local y = 1; y < 15; y++) {
-    for (local x = 1; x < 15; x++) {
-      local t = square_x(x, y).get_ground_tile()
-      if (t.z <= k) command_x.set_slope(public, coord3d(x, y, t.z), slope.all_up_slope)
-    }
+local public = player_x(1)  // 気候の変更は公共事業で（所持金を気にしない）
+for (local y = 0; y < 16; y++) {
+  for (local x = 0; x < 16; x++) {
+    local t = square_x(x, y).get_ground_tile()
+    command_x.change_climate_at(public, coord3d(x, y, t.z), cl_arctic)
   }
 }
 local z = square_x(3, 6).get_ground_tile().z
