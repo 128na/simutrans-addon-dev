@@ -21,8 +21,10 @@ from mathutils import Vector
 from sheet_rows import TOLLGATE_CURSOR_CELL, TOLLGATE_ICON_CELL, TOLLGATE_LAYOUTS, TOLLGATE_SNOW_ROWS
 
 from . import core as C
-from .cells import GROUND_CY, make_sheet, save_rgba
+from .cells import GROUND_CY, load_rgba8, make_sheet, save_rgba
 from .depot import BUILDING_DROP, _depot_render_layer
+from .turntable import plate_snow_material
+from .viaduct import BAYER
 
 # 版: (ブース, 車線の使い方)。booth は "staffed"（有人）か "etc"。lanes は "opposite"（1 車線ずつ。札は両方の面）か "same"（同じ向きの 2 車線。札は 1 つの面）
 VARIANTS = {
@@ -37,6 +39,12 @@ ROOF_X = 5.0      # 屋根の横の半分。タイルの半分（5）まで伸�
 ROOF_Z0, ROOF_Z1 = 3.6, 4.05   # 屋根の下面と棟の高さ。棟（上面の最高）は 4.05 = 32px（箱積みの箱 1 段）
 EAVE_Z = 3.84                   # 庇の先（軒）の上面の高さ   # 屋根の上面は高さ 4.05（= 32px。箱積みの箱 1 段の高さ。#690）
 ISLAND = (0.8, 2.4, 0.3)   # 島の半幅・半長・高さ
+EAVE_LAMP_X = (-4.3, 0.0, 4.3)   # 軒の下の灯の中心の x（札 x ±0.55〜3.55 の外）
+EAVE_LAMP = (0.9, 0.3)   # 軒の下の灯の幅・高さ（画面で約 5×2px）
+# 屋根の下の車線と島の淡い光（#1245）: 高架下の店の足元の光（viaduct.py の _spill_layer）と同じ #4D4D4D の半透明を、手前の絵の透明な画素に置く
+SPILL_LEVEL = 9                  # 一番濃い所の段（31 段）。昼に舗装がほとんど変わらない濃さ
+SPILL_SNOW = 0.4                 # 雪の絵の倍率（地が明るく、昼の灰色が目立つ）
+SPILL_HALF = (4.8, 2.6)          # 光の届く範囲の半分（道路の横 x・道路の向き y）
 PLATE = (3.0, 1.75)       # 札の幅・高さ（#934 の精細化で 2.7×1.7 から大きくした。撮影の後に 3.2×1.95 から縮めた）
 PLATE_Z0 = 2.1            # 札の下の縁（#934 の前と同じ。下げるとブースの窓を覆う）。上の縁は 3.85
 PLATE_TEXT = 1.1          # 札の字の倍率（#934）
@@ -58,11 +66,11 @@ def mat(climate):
         "asphalt": M("tg_asphalt_" + climate, (0.14, 0.15, 0.17) if snow else (0.085, 0.09, 0.10), 0.9),
         "concrete": M("tg_concrete", (0.36, 0.36, 0.37), 0.9),
         "island_top": M("tg_island_top_" + climate, (0.70, 0.74, 0.80) if snow else (0.40, 0.40, 0.41), 0.9),
-        "roof": M("tg_roof_" + climate, (0.86, 0.90, 0.96) if snow else (0.62, 0.64, 0.68), 0.6),
+        "roof": plate_snow_material() if snow else M("tg_roof_" + climate, (0.62, 0.64, 0.68), 0.6),
         "roof_edge": M("tg_roof_edge", (0.20, 0.22, 0.26), 0.6),
         "fascia": M("tg_fascia", (0.07, 0.075, 0.09), 0.6),   # 屋根の軒先の帯と裏（#934 で roof_edge から暗く）
         "wall": M("tg_wall_dark", (0.40, 0.42, 0.45), 0.8),   # ブース・首・ETC の柱（#934 で 0.62 から締めた）
-        "glass": M("tg_glass", (0.05, 0.16, 0.26), 0.15),
+        "glass": M("tg_glass", (0.09, 0.12, 0.16), 0.15, 0.0, 0.0, "window_dark"),   # 小屋の窓。夜は灯る
         "green": M("tg_green", (0.015, 0.22, 0.07), 0.5),
         "blue": M("tg_blue", (0.015, 0.07, 0.42), 0.5),
         "white": M("tg_white", (0.85, 0.85, 0.85), 0.5),
@@ -73,7 +81,10 @@ def mat(climate):
         "paint": M("tg_paint_" + climate, (1.0, 1.0, 1.0) if snow else (0.92, 0.92, 0.90), 0.7),
         "roof_trim": M("tg_roof_trim_dark", (0.20, 0.21, 0.24), 0.6),   # 屋根の両端の見切り（#934 で 0.42 から暗く）
         "cap": M("tg_cap", (0.46, 0.47, 0.46), 0.8),
-        "lamp_g": M("tg_lamp_g", (0.02, 0.55, 0.12), 0.3),
+        "lamp_g": M("tg_lamp_g", (0.02, 0.55, 0.12), 0.3, 0.0, 0.0, "light_green"),   # 信号灯
+        "sign_white": M("tg_sign_white", (0.74, 0.74, 0.74), 0.5, 0.0, 0.0, "grey4"),   # 札の字と上の帯。夜も暗くならない灰で、灯った看板に見せる
+        "column_cap": M("tg_column_cap", (0.46, 0.46, 0.46), 0.8, 0.0, 0.0, "grey3"),   # 屋根の下の柱頭・首の上（夜も明るい）
+        "eave_lamp": M("tg_eave_lamp", (0.07, 0.07, 0.07), 0.5, 0.0, 0.0, "window_lit2"),   # 軒の下の灯。昼は暗い灰、夜は黄
     }
 
 
@@ -162,10 +173,13 @@ def plate(r, cx, face, color, label, m):
     """車線の上の札（屋根の縁に吊る）。文字（ETC・一般）だけを大きく入れる（実物の看板は図柄を持たず文字で示す）。face が +1 なら +y の面、-1 なら -y の面に出す"""
     w, h = PLATE
     y = face * (ROOF_Y + 0.07)
-    r.box("plate", cx, y, PLATE_Z0 + h / 2, w, 0.14, h, m[color])
-    r.box("plate_frame", cx, y, PLATE_Z0 + h - 0.05, w, 0.16, 0.1, m["white"])      # 上の縁の白い帯
+    bh = h - 0.1 if face > 0 else h   # 奥の板は上の帯の分だけ低くする。板の上の端が屋根の縁の外に線になって出る（#1245）
+    r.box("plate", cx, y, PLATE_Z0 + bh / 2, w, 0.14, bh, m[color])
+    if face > 0:   # 奥（+y）を向く札の面はカメラから見えないので、上の帯と字は置かない（置くと屋根の縁の外に 1px の点になって出た。#1245）
+        return
+    r.box("plate_frame", cx, y, PLATE_Z0 + h - 0.05, w, 0.16, 0.1, m["sign_white"])      # 上の縁の白い帯
     fp, size, xs = {"ETC": (FONT_JA, 1.2, 1.0), "一般": (FONT_JA, 1.1, 1.2)}[label]   # xs: 札は斜めに見えて横が縮むので、字を横に伸ばして補う
-    text_mesh(r, "plate_text", label, fp, size * PLATE_TEXT, cx, PLATE_Z0 + h / 2, y + face * 0.07, face, 0.06, m["white"], xs)
+    text_mesh(r, "plate_text", label, fp, size * PLATE_TEXT, cx, PLATE_Z0 + h / 2, y + face * 0.07, face, 0.06, m["sign_white"], xs)
 
 
 BACK_NAMES = {"island", "island_top", "column_base", "island_hz", "road_arrow"}  # 停留所の作りで車両の下（奥の絵）に描く物。ほかは車両の上（手前の絵）
@@ -237,6 +251,8 @@ def build(variant, face, angle, climate):
     r.box("roof_soffit", 0, 0, zt + 0.04, ROOF_X * 2 - 0.1, yy * 2 - 0.3, 0.08, m["fascia"])                              # 裏（影になる面）
     for sx in (-1, 1):
         r.box("roof_end", sx * (ROOF_X - 0.1), 0, zt + 0.2, 0.22, yy * 2 + 0.04, 0.46, m["roof_trim"])                       # 両端の見切り
+    for x in EAVE_LAMP_X:   # 軒の下の灯の列: 見える側（-y）の軒先の帯の下の端に、札と重ならない所へ等間隔に並べる（#1245）
+        r.box("eave_lamp", x, -(yy - 0.02), zt - 0.02, EAVE_LAMP[0], 0.1, EAVE_LAMP[1], m["eave_lamp"])
     if booth == "staffed":
         r.box("booth", 0, 0, ih + 1.0, 1.3, 3.0, 2.0, m["wall"])
         r.box("booth_roof", 0, 0, ih + 2.1, 1.8, 3.4, 0.16, m["roof_edge"])
@@ -250,12 +266,12 @@ def build(variant, face, angle, climate):
             r.box("lamp", sx * LAMP_X, y, LAMP_Z, LAMP_W, 0.24, LAMP_H, m["black"])
             r.box("lamp_face", sx * LAMP_X, y + en * 0.12, LAMP_Z, LAMP_FACE[0], 0.03, LAMP_FACE[1], m["lamp_g"])
         r.box("neck", 0, 0, (ih + 2.1 + ROOF_Z0) / 2, 1.0, 1.4, ROOF_Z0 - ih - 2.1, m["wall"])
-        r.box("neck_cap", 0, 0, ROOF_Z0 - 0.12, 1.3, 1.7, 0.24, m["cap"])
+        r.box("neck_cap", 0, 0, ROOF_Z0 - 0.12, 1.3, 1.7, 0.24, m["column_cap"])
     else:
         r.box("column", 0, 0, (ih + ROOF_Z0) / 2, 1.0, 1.0, ROOF_Z0 - ih, m["wall"])
         r.box("column_base", 0, 0, ih + 0.4, 1.4, 1.4, 0.8, m["concrete"])           # 台座
         r.box("column_joint", 0, 0, ih + 1.15, 1.12, 1.12, 0.1, m["cap"])           # 継ぎ目
-        r.box("column_cap", 0, 0, ROOF_Z0 - 0.14, 1.35, 1.35, 0.28, m["cap"])        # 柱頭
+        r.box("column_cap", 0, 0, ROOF_Z0 - 0.14, 1.35, 1.35, 0.28, m["column_cap"])        # 柱頭
         for sx in (-1, 1):  # ETC のアンテナ（屋根の下、車線の上）
             r.box("antenna", sx * 2.0, 0, ROOF_Z0 - 0.45, 0.9, 0.6, 0.32, m["antenna"])
     if lanes == "opposite":
@@ -279,10 +295,25 @@ def build(variant, face, angle, climate):
 TOLLGATE_LAYOUT_FACES = ((1, 0), (-1, 90))
 
 
+def _spill_alpha(angle, snow):
+    """屋根の下の地面の点ごとの、光の濃さ（PNG のアルファ。0 は光なし）。中ほどが濃く、範囲の端で薄くなる"""
+    yy, xx = np.mgrid[0:C.CELL, 0:C.CELL] + 0.5
+    s, q = (xx - C.CELL / 2) / (C.CELL / 40), (yy - GROUND_CY - BUILDING_DROP) / (C.CELL / 80)     # x + y、x − y
+    wx, wy = (s + q) / 2, (s - q) / 2
+    t = math.radians(-angle)
+    x, y = wx * math.cos(t) - wy * math.sin(t), wx * math.sin(t) + wy * math.cos(t)
+    fx = np.clip((SPILL_HALF[0] - np.abs(x)) / 1.0, 0, 1)
+    fy = np.clip((SPILL_HALF[1] - np.abs(y)) / 1.6, 0, 1)
+    v = fx * fy * SPILL_LEVEL * (SPILL_SNOW if snow else 1.0)
+    lv = np.floor(v + np.tile(BAYER, (C.CELL // 4, C.CELL // 4))).astype(int)
+    lv[lv == 8] = 7   # 8 段は本体の粗い近似に落ち、隣の段と色がそろわない
+    return np.where(lv > 0, 255 - 8 * (31 - lv), 0).astype(np.uint8)
+
+
 def tollgate_sheet(sheet, variant, work):
     """料金所のシート（2 layout × 夏・雪 × 奥・手前。列 2 はアイコン・カーソル）。work は描いたセルを置くディレクトリ"""
     C.set_anchor(GROUND_CY + BUILDING_DROP)
-    cells = {}
+    cells, spills = {}, {}
     base = os.path.basename(sheet)[:-4]
     for si, climate in enumerate(("temperate", "snow")):
         for layout, (face, angle) in enumerate(TOLLGATE_LAYOUT_FACES):
@@ -292,6 +323,7 @@ def tollgate_sheet(sheet, variant, work):
             front = [o for o in obs if o not in back]
             for row, show, tag in ((0, back, "b"), (1, front, "f")):
                 cells[(si * TOLLGATE_SNOW_ROWS + row, layout)] = _depot_render_layer(f"{base}_{climate}_{layout}_{tag}", obs, show)
+            spills[(si * TOLLGATE_SNOW_ROWS + 1, layout)] = _spill_alpha(angle, climate == "snow")
     empty = np.zeros((C.CELL, C.CELL, 4), np.uint8)
     empty[..., :3] = C.TRANSPARENT
     empty_path = os.path.join(work, f"{base}_empty.png")
@@ -299,3 +331,13 @@ def tollgate_sheet(sheet, variant, work):
     for cell in (TOLLGATE_ICON_CELL, TOLLGATE_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2 * TOLLGATE_SNOW_ROWS, TOLLGATE_LAYOUTS + 1, sheet)
+    # 屋根の下の淡い光を手前の絵の透明な画素に足し、アルファつきで書き直す（make_sheet は半透明を残さない）
+    out = load_rgba8(sheet).copy()
+    clear = (out[..., :3] == np.array(C.TRANSPARENT, np.uint8)).all(axis=2)
+    out[clear, 3] = 0
+    for (r, c), alpha in spills.items():
+        sl = (slice(r * C.CELL, (r + 1) * C.CELL), slice(c * C.CELL, (c + 1) * C.CELL))
+        add = clear[sl] & (alpha > 0)
+        part = out[sl]
+        part[add] = np.dstack([np.full_like(alpha, v) for v in C.SPECIAL["window_lit2"][0]] + [alpha])[add]
+    save_rgba(sheet, out)
