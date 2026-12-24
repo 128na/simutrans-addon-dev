@@ -7,7 +7,7 @@
 #   MAKEOBJ_FROM_PATH=1 bash addons/ami/check.sh   # ci.env の makeobj でなく、PATH の makeobj を使う
 #   HEADLESS_SIM_BIN=<sim> HEADLESS_PAKSET=<simutrans-test-base.zip> bash addons/ami/check.sh   # 画面を出さない本体で pak を読む検査（下記）。Windows の手元はこれを渡す。渡さないと飛ばす
 # 道具の版は ci.env。makeobj と dat_linter は TOOLS_DIR（既定は ~/.cache/simutrans-addon-dev/ci-tools）に取ってくる。
-# 要るもの: Python（と Pillow・numpy。Pillow は check_lib.py（これを読む検査）・check_cells.py が PNG を速く読む（無くても通るが数分かかる）のと、check_snow_edge.py・check_curve_join.py・check_wall_foot.py・tools/blender/screen_*.py が要る（tests/test_capture_tools.py は、無いと一部を飛ばす）。numpy は check_embankment.py・check_ground_mask.py・check_tram_band.py・check_snow_edge.py・check_curve_join.py・check_slope_seam.py・check_wall_foot.py・screen_*.py と、tests/ のうち sheetlib を読むものが要る。版は ci.env）、gh（道具を取るとき。サインイン済み）、uvx か pipx（ruff）。
+# 要るもの: Python（と Pillow・numpy。Pillow は check_lib.py（これを読む検査）・check_cells.py が PNG を速く読む（無くても通るが数分かかる）のと、check_snow_edge.py・check_curve_join.py・check_wall_foot.py・check_wall_corner.py・tools/blender/screen_*.py が要る（tests/test_capture_tools.py は、無いと一部を飛ばす）。numpy は check_embankment.py・check_ground_mask.py・check_tram_band.py・check_snow_edge.py・check_curve_join.py・check_slope_seam.py・check_wall_foot.py・check_wall_corner.py・screen_*.py と、tests/ のうち sheetlib を読むものが要る。版は ci.env）、gh（道具を取るとき。サインイン済み）、uvx か pipx（ruff）。
 # bash は 5.0 以上（所要の時間に EPOCHREALTIME を使う）。
 # シートの描画（Blender）はしない（#50）。
 set -euo pipefail
@@ -178,6 +178,10 @@ chk_wall_foot() {
   selftest "$PY" -X utf8 "$AMI/checks/check_wall_foot.py" --self-test &&
   "$PY" -X utf8 "$AMI/checks/check_wall_foot.py"
 }
+chk_wall_corner() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_wall_corner.py" --self-test &&
+  "$PY" -X utf8 "$AMI/checks/check_wall_corner.py"
+}
 chk_screen() {
   selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test &&
   selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_cells.py" --self-test
@@ -197,6 +201,7 @@ par "雪の基盤の版の下の端に路面の板の切り口が出ていない
 par "道路のカーブと隣の直線をつないだとき、タイルの辺に地面が透けないか（check_curve_join.py。#378）" chk_curve_join
 par "路面表示の坂のセルの奥の縁が、1 画素おきに欠けていないか（check_slope_seam.py。#1112）" chk_slope_seam
 par "手前の壁の裾に、下の絵の縁が線でのぞかないか（check_wall_foot.py。#1287）" chk_wall_foot
+par "片側の壁の版の分岐・十字に、角の壁が明るい縦線で立っていないか（check_wall_corner.py。#1297）" chk_wall_corner
 par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
 par "手で写した一覧と md のリンク（tools/ci/test_doc_lists.py・check_md_links.py。#1030・#1126）" chk_docs
@@ -469,6 +474,7 @@ if [ "${CHECK_256_FULL:-}" = "1" ]; then
   "$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
   "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
   "$PY" -X utf8 "$AMI/checks/check_wall_foot.py"
+  "$PY" -X utf8 "$AMI/checks/check_wall_corner.py"
 else
   step "256 のシートの検査（絵のある物だけ。アイコン・カーソル・空のセル・雪の基盤の版の下の端。SHEET_PAK_SIZE=256。#261）"
   CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto
@@ -476,6 +482,7 @@ else
   CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
   CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
   CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_wall_foot.py"
+  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_wall_corner.py"
 fi
 unset SHEET_PAK_SIZE
 fi
