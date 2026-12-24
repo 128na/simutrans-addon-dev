@@ -297,7 +297,7 @@ def monorail(m):
 
 
 def maglev(m):
-    """流線形の庫: 端から端までの白い弓形の屋根を、縦の羽根の壁が支える。棟に黒いガラスの帯（夜は壁の窓より暗く灯る）、口は白い厚い輪"""
+    """流線形の庫: 端から端までの白い弓形の屋根を、縦の羽根の壁が支える。棟に黒いガラスの帯（夜は壁の窓より暗く灯る）、口の側の屋根の縁は会社の色"""
     white = mottled("hull_white", (0.80, 0.80, 0.775), 0.03, 1.6, 0.07)   # 青みを入れると、8 段きざみで藤色に寄る
     fin = flat("fin", (0.60, 0.63, 0.66), 0.5)
     dark = flat("hull_dark", (0.06, 0.075, 0.095), 0.35)
@@ -312,7 +312,8 @@ def maglev(m):
     for side, y in (("s", FRONT), ("n", y1)):
         m.end_wall(side, dark, gable, plane=y, door=side == "s")
         a, b = (-y - 0.09, -y + 0.5) if side == "s" else (y - 0.5, y + 0.09)
-        m.add(side, white, shell(curve, a, b, -0.24, 0.13))
+        # 口の側の縁は会社の色（面の高さ約 3px）。口が手前の向きでは、側面の帯がガイドウェイの壁に隠れ、ここだけが壁より上に見える
+        m.add(side, rim if side == "s" else white, shell(curve, a, b, -0.24, 0.13))
     for sx in (-1, 1):
         m.add("s", white, fbox("s", FRONT, *_pair(sx, m.dw, m.dw + 0.55), 0, m.dh, 0, 0.09))
         for k in range(2):

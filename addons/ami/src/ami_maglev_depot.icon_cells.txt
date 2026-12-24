@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_maglev_depot cursor 1 4 b0ae678c35a69b4491d60042d4bea580133ed5ca78b525cc0b7ec44dd04232a0
-ami_maglev_depot icon 0 4 aef883c4e5c15a5683aa8486d46057196883637d785cf57ebdcc7035d8233e5c
+ami_maglev_depot cursor 1 4 d29223260d469bd9a94b065b86638ebbebd9f586bb8e68597b4150e1274f1885
+ami_maglev_depot icon 0 4 74ce616c41e9e4ae1a7ca094a6a8980660f81c6f9ed76caf047d050195f417e1
