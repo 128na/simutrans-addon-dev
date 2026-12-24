@@ -23,7 +23,7 @@ from sheet_rows import CANAL_SNOW_ROWS, WAY_FRONT_ROW, canal_snow_rows  # 雪・
 
 from . import sheetlib as _s
 from .cells import ROAD_CY, _ground_mask, exits_of, load_rgba8, make_sheet, render_cell, save_own_mask, save_rgba, spread_rows
-from .core import ALPHA_THRESHOLD, CELL, H, LAYOUT, ONLY, SCALE, TILE, _SNOW, apply_slope, boolean, clear_models, make_material, mesh_object, noisy_material, recalc_normals, set_anchor
+from .core import ALPHA_THRESHOLD, CELL, H, LAYOUT, ONLY, SCALE, SLOPE_DZ, TILE, _SNOW, apply_slope, boolean, clear_models, make_material, mesh_object, noisy_material, recalc_normals, set_anchor
 
 # ---------------------------------------------------------------- 寸法（部品の 1 単位 ≈ 9px。高さ 1 単位 ≈ 7.8px）
 _CANAL_WATER_HALF = dim("canal.water_half", None)  # 水面の半幅（中心から）の指定。無ければ下の CANAL_BANK のまま
@@ -50,10 +50,13 @@ CULVERT_THICK = 1.0      # まぐさの厚み（地面から下へ。約 8px）�
 # 坂は閘門（iss と同じく、上下の水面を扉枠で分ける。LOCK）。実用の運河（ROAD_STYLE。#114）の寸法は変えない
 ROAD_STYLE = dict(pad=CANAL_PAD, bank=CANAL_BANK, coping=CANAL_COPING, water_z=CANAL_WATER_Z, wall_bottom=CANAL_WALL_BOTTOM, lock=False)
 SCENIC_STYLE = dict(bank=0.35, coping=0.3, water_z=-13 / 16 * H, wall_bottom=-13 / 16 * H - 0.35, lock=True, pad=2.6, earth_eps=-0.03,
-                    wall_col=((0.70, 0.70, 0.68), (0.80, 0.80, 0.77)), coping_col=((0.74, 0.74, 0.71), (0.84, 0.84, 0.81)),
-                    # 護岸の水際の染み（#197。精細化のラウンド 1 の 1wl2）: 水面から height だけ上へ薄れる暗い帯（色, 高さ, 強さ）。物の座標の高さで付けるので、
+                    # 石積みの護岸（#1237。_revet_wall・_revet_coping）: col・emit は壁の石の色と発光、face は笠石の前の面（壁の上の 2px）の色、shade はその下の 1px の影の暗さ、
+                    # course は石の段（段の数, 石の幅, 目地の暗さ, 石ごとの明るさの幅）、coping・coping_snow は笠石の上の面の色（夏・雪）
+                    revet=dict(col=(0.52, 0.505, 0.465), emit=0.18, face=(0.68, 0.67, 0.635), shade=0.42, course=(2, 2.0, 0.36, 0.11),
+                               coping=(0.74, 0.73, 0.695), coping_snow=(0.72, 0.76, 0.86)),
+                    # 護岸の水際の染み（#197。精細化のラウンド 1 の 1wl2）: 水面から height だけ上へ、石の段ごとに薄れる暗い帯（色, 高さ, 強さ）。水面からの高さで付けるので、
                     # タイルをまたいで連続する
-                    waterline=((0.06, 0.12, 0.10), 1.2, 1.0),
+                    waterline=((0.06, 0.12, 0.10), 1.2, 0.85),
                     # 行き止まりの暗渠（#217。iss の運河に倣う）: 閉じた側の辺に、笠石・護岸（辺から 0.35）より 0.1 広い（辺から 0.45）蓋（まぐさ）を付け、その下に暗い口を描いて、水が奥へ続いて見えるようにする（だまし絵）。
                     # 蓋は地面の高さから厚み分だけ下まで（口は暗く見える）
                     culvert=(CULVERT_LINTEL, CULVERT_THICK))
@@ -215,7 +218,8 @@ def canal_build(name, slope, snow, st=ROAD_STYLE, slope_name=None):
     obs.append(_shell("canal_wall", name, bank - cop, wb, 0.0, wall, bank, None, pad))
     obs.append(_shell("canal_coping", name, bank - cop, 0.0, CANAL_COPING_T, coping, bank, None, pad))
     if "culvert" in st and name in _ARMS and not slope:
-        obs += _culvert(name, st, coping)
+        lintel = make_material(lambda: _revet_wall(f"canal_lintel_s{int(snow)}", st, top=_coping_rgb(st, snow)), "canal_coping_s")
+        obs += _culvert(name, st, lintel)
     if not LAYOUT:
         obs.append(_earth(name, bank, wb, reach, water, pad, st.get("earth_eps", CANAL_EARTH_EPS)))
     if slope:
@@ -224,8 +228,8 @@ def canal_build(name, slope, snow, st=ROAD_STYLE, slope_name=None):
     return obs
 
 
-def _culvert(name, st, coping):
-    """行き止まりのセル（name は つながる辺の 1 文字）の暗渠。閉じた側の辺に、笠石の材質のまぐさ（幅 lintel、厚み thick）を付け、
+def _culvert(name, st, mat):
+    """行き止まりのセル（name は つながる辺の 1 文字）の暗渠。閉じた側の辺に、材質 mat のまぐさ（幅 lintel、厚み thick）を付け、
     その下（水面から まぐさの下端まで）に暗い口の板を置く。口の前の面はまぐさと同じ位置で、水路の護岸の奥の面より少し手前に出す"""
     lintel, thick = st["culvert"]
     ax, ay = _ARMS[name]
@@ -240,56 +244,106 @@ def _culvert(name, st, coping):
         poly = [(a, -w), (b, -w), (b, w), (a, w)] if ax else [(-w, a), (w, a), (w, b), (-w, b)]
         return _prism(nm, poly, z0, z1, mat)
 
-    return [box(half - (st["bank"] - st["coping"]), -thick, CANAL_COPING_T, coping, "canal_culvert_lintel"),
+    return [box(half - (st["bank"] - st["coping"]), -thick, CANAL_COPING_T, mat, "canal_culvert_lintel"),
             box(wwidth, st["wall_bottom"], -thick, dark, "canal_culvert_mouth")]
 
 
-def _waterline_wall(wall, water_z, stain, height, k):
-    """壁の材質の複製に、水面（water_z）から height だけ上へ薄れる暗い帯（stain の色、強さ k）を、物の座標の高さで重ねる。
-    壁は発光（emit 0.6）で明るく見せているので、発光の色にも同じ帯を掛ける。"""
+REVET_FACE, REVET_SHADE = 0.26, 0.14   # 笠石の前の面（2px）と、その下の影（1px）の高さ
+COPING_LIT = 0.70  # 日の当たる上の面の明るさ（色に対する倍率。描いた絵の画素から測った）。笠石の縦の面をこの明るさで光らせる
+
+
+def _coping_rgb(st, snow):
+    return st["revet"]["coping_snow" if snow else "coping"]
+
+
+def _course_h(st):
+    """石の 1 段の高さ（笠石の前の面と影の下から水面までを、段の数で割る）"""
+    return (-st["water_z"] - REVET_FACE - REVET_SHADE) / st["revet"]["course"][0]
+
+
+def _revet_nodes(name):
+    """護岸の材質の下ごしらえ。返すのは (材質, ノードの道具)。道具の z は坂を当てる前の高さ（坂に沿う）、level は坂を当てた後の高さ（水面に平行）"""
     import bpy
-    name = "canal_wall_waterline"
-    if name in bpy.data.materials:
-        return bpy.data.materials[name]
-    m = wall.copy()
-    m.name = name
+    from .concrete_parts import _Nodes
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m[SLOPE_DZ] = True
+    N = _Nodes(m.node_tree)
+    dz = m.node_tree.nodes.new("ShaderNodeAttribute")
+    dz.attribute_name = SLOPE_DZ
+    N.level = N.op("ADD", N.z, dz.outputs["Fac"])
+    return m, N
+
+
+def _revet_finish(m, base, glow, emit):
+    """色 base と発光の色 glow（どちらも 3 つの値）・発光の強さ emit を材質につなぐ"""
     nt = m.node_tree
     bsdf = nt.nodes["Principled BSDF"]
-    base = bsdf.inputs["Base Color"].links[0].from_socket
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Object"], sep.inputs["Vector"])
-    rng = nt.nodes.new("ShaderNodeMapRange")
-    rng.clamp = True
-    rng.inputs["From Min"].default_value = water_z
-    rng.inputs["From Max"].default_value = water_z + height
-    rng.inputs["To Min"].default_value = k
-    rng.inputs["To Max"].default_value = 0.0
-    nt.links.new(sep.outputs["Z"], rng.inputs["Value"])
-    mix = nt.nodes.new("ShaderNodeMix")
-    mix.data_type = "RGBA"
-    nt.links.new(rng.outputs["Result"], mix.inputs["Factor"])
-    nt.links.new(base, mix.inputs["A"])
-    mix.inputs["B"].default_value = (*stain, 1)
-    nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
-    if bsdf.inputs["Emission Color"].links:
-        nt.links.new(mix.outputs["Result"], bsdf.inputs["Emission Color"])
+    for rgb, key in ((base, "Base Color"), (glow, "Emission Color")):
+        c = nt.nodes.new("ShaderNodeCombineColor")
+        for i, v in enumerate(rgb):
+            nt.links.new(v, c.inputs[i])
+        nt.links.new(c.outputs[0], bsdf.inputs[key])
+    if hasattr(emit, "links"):
+        nt.links.new(emit, bsdf.inputs["Emission Strength"])
+    else:
+        bsdf.inputs["Emission Strength"].default_value = emit
+    bsdf.inputs["Roughness"].default_value = 0.9
+    bsdf.inputs["Specular IOR Level"].default_value = 0.1
     return m
 
 
+def _revet_wall(name, st, top=None):
+    """護岸の壁: 上から、笠石の前の面・影・石の段。石は段ごとに半分ずらし、1 つずつ明るさを変える。水際の染みは石の段ごとに薄れる。
+    笠石の前の面と影は坂に沿い、石の段と染みは水面に平行。
+    top（色）を渡すと暗渠のまぐさ: 上を向いた面はその色で光らせず、水に触れないので染みは付けない"""
+    import bpy
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    r = st["revet"]
+    _, width, dark, tone = r["course"]
+    ch = _course_h(st)
+    m, N = _revet_nodes(name)
+    t = N.op("DIVIDE", N.op("ADD", N.op("SUBTRACT", N.level, st["water_z"]), 10 * ch), ch)  # 水面から数えた段（10 は、水面より下でも負にしないため）
+    row, up = N.op("FLOOR", t), N.mul(N.op("FRACT", t), ch)
+    stone, near = N.cell(N.op("ADD", N.u, N.mul(N.op("MODULO", row, 2.0), width / 2)), width)
+    tones = N.hash(stone, N.op("ADD", N.mul(row, 3.0), N.faces_x))
+    rgb = N.scaled(r["col"],
+                   N.op("ADD", 0.97, N.mul(N.step(N.noise(0.7, z=0.8), 0.35, 0.65), 0.06)),
+                   N.op("ADD", 1 - tone, N.mul(tones, 2 * tone)),
+                   N.dark(dark, N.op("MAXIMUM", N.op("LESS_THAN", up, 0.13), N.op("LESS_THAN", near, 0.08))),
+                   N.dark(r["shade"], N.op("GREATER_THAN", N.z, -REVET_FACE - REVET_SHADE)))
+    if top is None:
+        stain, height, k = st["waterline"]
+        h = N.op("ADD", N.mul(N.op("SUBTRACT", row, 10.0), ch), ch / 3)
+        rgb = N.pick(rgb, N.scaled(stain), N.mul(N.step(h, height, 0.0), k))
+    rgb = N.pick(rgb, N.scaled(r["face"]), N.op("GREATER_THAN", N.z, -REVET_FACE))
+    if top is None:
+        return _revet_finish(m, rgb, rgb, r["emit"])
+    rgb = N.pick(rgb, N.scaled(top), N.up)
+    return _revet_finish(m, rgb, rgb, N.mul(N.op("SUBTRACT", 1.0, N.up), r["emit"]))
+
+
+def _revet_coping(name, rgb):
+    """笠石。縦の面（高さ 0.03 = 0.2px）は、光を受けずに上の面と同じ明るさで光らせる（陰の色だと、手前の岸の外の面が地面との境の画素に 1 つおきに混ざって点線に見える）"""
+    import bpy
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    m, N = _revet_nodes(name)
+    return _revet_finish(m, N.scaled(rgb, N.up), N.scaled(rgb, COPING_LIT), N.op("SUBTRACT", 1.0, N.up))
+
+
 def _materials(st, snow):
-    """水面・壁・笠石の材質。景観の運河（wall_col・coping_col がある）は iss のように明るいコンクリート。
+    """水面・壁・笠石の材質。景観の運河（revet がある）は石積みの護岸。
     water_col（(暗い色, 明るい色, ノイズの段の位置)）があれば、水面はその色（AMI の水路の踏切の下地。canal_sheet の water）"""
     if "water_col" in st:
         lo, hi, ramp = st["water_col"]
         water = make_material(lambda: noisy_material("canal_water_c", lo, hi, scale=30, rough=0.35, ramp=ramp), "canal_water_c")
     else:
         water = make_material(_M_WATER, "canal_water")
-    if "wall_col" in st:
-        wall = make_material(lambda: noisy_material("canal_wall_s", *st["wall_col"], scale=55, rough=0.9, emit=0.6), "canal_wall_s")
-        if "waterline" in st:
-            wall = make_material(lambda: _waterline_wall(wall, st["water_z"], *st["waterline"]), "canal_wall_waterline") if not LAYOUT else wall
-        cop = make_material(_SNOW if snow else (lambda: noisy_material("canal_coping_s", *st["coping_col"], scale=55, rough=0.85)), "canal_coping_s")
-        return water, wall, cop
+    if "revet" in st:
+        return (water, make_material(lambda: _revet_wall("canal_wall_s", st), "canal_wall_s"),
+                make_material(lambda: _revet_coping(f"canal_coping_s{int(snow)}", _coping_rgb(st, snow)), "canal_coping_s"))
     return water, make_material(_M_WALL, "canal_wall"), make_material(_SNOW if snow else _M_COPING, "canal_coping")
 
 
@@ -306,6 +360,7 @@ def _earth(name, bank, wb, reach, water, pad=CANAL_PAD, eps=CANAL_EARTH_EPS):
 # ---------------------------------------------------------------- 閘門（景観の運河の坂。#1169）
 # 部品の座標: u = 上りの向き（−5 が下の辺、+5 が上の辺）、v = 横（+ が手前の岸）、z = 高さ
 LOCK_JOINT = 0.055       # 目地の太さ
+LOCK_COURSE_MIN = 0.3    # 石積みの端からこの距離までには目地を引かない（細い切れ端の石を作らない）
 LOCK_RAIL = 0.14         # 手すりの太さ（これより細いと、地面の上に出た所で消える）
 LOCK_OUT = {-1: 4.95, 1: 4.985}  # 岸の部品の外の面（v。奥・手前）。手前は壁に張った板（4.95〜4.96）と目地より外に出して、面を重ねない
 LOCK_START = -1.4        # 手前の岸の壁・石積みが始まる所（u）
@@ -315,9 +370,10 @@ LOCK_SKIRT_END = 1.2     # LOCK_SKIRT の範囲を、坂の上端からこの距
 LOCK_LIP = 0.015         # 目地・雪などを面から浮かせる量
 _M_LOCK_CONC = lambda: noisy_material("canal_lock_conc", (0.70, 0.70, 0.67), (0.79, 0.79, 0.76), scale=40, rough=0.9, emit=0.16)
 _M_LOCK_TOP = ("canal_lock_top", (0.88, 0.88, 0.85), 0.9, 0.0, 0.12)  # 上の面（側面より明るくして、角を読めるようにする）
-_M_LOCK_JOINT = ("canal_lock_joint", (0.55, 0.55, 0.53), 0.9)
-# 台座・敷居・手前の壁の板。色は直線の運河の壁（SCENIC_STYLE の wall_col）と同じで、発光は少し弱い
-_M_LOCK_MASONRY = lambda: noisy_material("canal_lock_masonry", (0.70, 0.70, 0.68), (0.80, 0.80, 0.77), scale=40, rough=0.9, emit=0.5)
+_M_LOCK_JOINT = ("canal_lock_joint", tuple(c * 0.66 for c in SCENIC_STYLE["revet"]["col"]), 0.9, 0.0, SCENIC_STYLE["revet"]["emit"])
+# 台座・敷居・手前の壁の板。色と発光は護岸の壁（SCENIC_STYLE の revet）に合わせる
+_M_LOCK_MASONRY = lambda: noisy_material("canal_lock_masonry", *(tuple(c * k for c in SCENIC_STYLE["revet"]["col"]) for k in (0.95, 1.05)), scale=40, rough=0.9,
+                                         emit=SCENIC_STYLE["revet"]["emit"])
 _M_LOCK_DARK = ("canal_lock_dark", (0.07, 0.08, 0.09), 0.8)
 _M_LOCK_RAIL = ("canal_lock_rail", (0.20, 0.22, 0.24), 0.7)
 _M_LOCK_LID = ("canal_lock_lid", (0.50, 0.51, 0.50), 0.8)  # 巻き上げ機の上蓋
@@ -335,7 +391,7 @@ _LOCK_STAIN = {
     ),
     "masonry": (
         {"col": (0.42, 0.17, 0.06), "k": 0.30, "z": ("sill", 0.0, -1.6), "vmax": 3.94, "noise": (2.4, 0.12, 0.48, 0.56, 7.0)},  # 敷居へ垂れたさび
-        {"col": (0.06, 0.12, 0.10), "k": 1.0, "z": ("water", 0.0, 1.2), "vmax": 4.9},     # 水際の染み（直線の壁の waterline と同じ高さ）
+        {"col": SCENIC_STYLE["waterline"][0], "k": SCENIC_STYLE["waterline"][2], "z": ("water", 0.0, SCENIC_STYLE["waterline"][1]), "vmax": 4.9},  # 水際の染み（護岸の壁と同じ色・高さ・強さ）
         {"col": (0.035, 0.05, 0.05), "k": 0.88, "z": ("water", 0.55, 0.72), "vmax": 4.9},  # 水際の濡れた帯
     ),
     "water": ({"col": (0.01, 0.02, 0.04), "k": 0.60, "u": (-0.75, -1.3)},),               # 扉の足元の水面の陰
@@ -476,19 +532,27 @@ class _LockParts:
         recalc_normals(ob)
         self._add(ob, front, False)
 
-    def masonry(self, u, v, z, name, front=False, cap=True, course=0.95, bay=1.75):
-        """目地のあるコンクリートの塊。目地は面より少し大きい薄い板で、上の面には出さない。水際の帯（_LOCK_STAIN）は目地にも掛ける"""
+    def masonry(self, u, v, z, name, front=False, cap=True, bay=1.75):
+        """石積みの塊。目地は面より少し大きい薄い板で、上の面には出さない。横の目地は上の水面の側の護岸の石の段（_revet_wall）と同じ高さで、縦の目地は段ごとに半分ずらす。
+        水際の帯（_LOCK_STAIN）は目地にも掛ける"""
         self.box(u, v, z, self.mat(_M_LOCK_MASONRY, "canal_lock_masonry", "masonry"), name, front, cap=cap)
         joint, e, h = self.mat(_M_LOCK_JOINT, "canal_lock_joint", "masonry"), LOCK_LIP, LOCK_JOINT / 2
         ue, ve = (u[0] - e, u[1] + e), (v[0] - e, v[1] + e)
-        zj = z[1] - course
-        while zj > z[0]:
-            self.box(ue, ve, (zj - h, zj + h), joint, name + "_joint", front)
-            zj -= course
-        count = max(1, round((u[1] - u[0]) / bay))
-        for k in range(1, count):
-            uj = u[0] + (u[1] - u[0]) * k / count
-            self.box((uj - h, uj + h), ve, (z[0], z[1] - 0.12), joint, name + "_joint", front)
+        course = _course_h(SCENIC_STYLE)
+        step = (u[1] - u[0]) / max(1, round((u[1] - u[0]) / bay))
+        zj, row = self.top - REVET_FACE - REVET_SHADE, 0
+        while zj > z[1] - LOCK_COURSE_MIN:
+            zj, row = zj - course, row + 1
+        upper = z[1] - 0.12
+        while upper > z[0]:
+            lower = max(zj, z[0])
+            if zj > z[0]:
+                self.box(ue, ve, (zj - h, zj + h), joint, name + "_joint", front)
+            uj = u[0] + step * (0.5 if row % 2 else 1.0)
+            while uj < u[1] - LOCK_COURSE_MIN and step < u[1] - u[0]:
+                self.box((uj - h, uj + h), ve, (lower, upper), joint, name + "_joint", front)
+                uj += step
+            upper, zj, row = lower, zj - course, row + 1
 
     def railing(self, pts, z, height=0.8, front=False, step=1.3):
         """折れ線 pts（(u, v)。軸に平行な辺だけ）に沿う手すり"""
@@ -586,22 +650,22 @@ def _lock_build(name, slope, slope_name, st, water, wall, coping, snow=False):
         apply_slope(ob, slope)
     obs += lo_obs
     # 上半分の壁・笠石は、上の縁の高さで平ら
-    # 水際の染み（_waterline_wall。物の座標の高さで付く）が上の水面に付くよう、物の原点を上の縁の高さに置く
+    # 水際の染みと石の段（_revet_wall。物の座標の高さで付く）が上の水面に付くよう、物の原点を上の縁の高さに置く
     wall_hi = _shell("canal_wall_hi", name, outer, wb - top, 0.0, wall, bank, hi, pad)
     wall_hi.location.z = top
     obs.append(wall_hi)
     obs.append(_shell("canal_coping_hi", name, outer, top, top + CANAL_COPING_T, coping, bank, hi, pad))
     for ob in obs[2:]:  # 岸の壁と笠石（_lock_sun）
         ob["lock_no_shadow"] = 1
-    # 手前の岸の、地面より上に出た壁の外の面: 発光させた壁の材質は外の面でまだらに見えるので、目地のあるコンクリートの板を張る
-    p.masonry((-LOCK_GATE, TILE / 2), (TILE / 2 - outer, TILE / 2 - outer + 0.01), (0.0, top - 0.02), "canal_lock_facing", front=True, cap=False,
-              course=0.95 if n == 2 else 9.0)  # 一段は地面より上が 1 目分しか無く、横の目地が切れ端になるので引かない
+    # 手前の岸の、地面より上に出た壁の外の面: 石積みの板を張る
+    p.masonry((-LOCK_GATE, TILE / 2), (TILE / 2 - outer, TILE / 2 - outer + 0.01), (0.0, top - 0.02), "canal_lock_facing", front=True, cap=False)
     p.box((-LOCK_GATE, TILE / 2), (TILE / 2 - bank, TILE / 2 - outer), (0.0, top + CANAL_COPING_T), coping, "canal_lock_near_wall", front_only=True)
     # 手前の岸の縁（下半分）。坂の面より下は、地面（holdout）を同じだけ抜いて見せる（skirts）
+    edge_mat = make_material((f"canal_lock_edge_s{int(snow)}", _coping_rgb(st, snow), 0.9), "canal_coping_s")  # 広い縦の面が見えるので、縦の面を光らせる笠石の材質は使わない
     start, zs = LOCK_START, lambda u: top * (u / TILE + 0.5)
     half = TILE / 2
     p.wedge([(-half, -LOCK_EDGE), (start, zs(start) - LOCK_EDGE), (start, zs(start)), (-half, 0.0)], (half - outer, half + 0.03),
-            coping, "canal_lock_edge")
+            edge_mat, "canal_lock_edge")
     to_camera = (a - b) > 0  # 手前（南・東）へ上る
     end = half - LOCK_SKIRT_END  # 上端の手前で止める。端まで延ばすと、横が坂の上と同じ高さのとき、先が隣の草に三角に出る
     skirts = [(-half, start, LOCK_EDGE), (start, end, LOCK_SKIRT if n == 2 and to_camera else LOCK_EDGE),
