@@ -393,7 +393,7 @@ def _susp_snow_pier(elevated):
 
 def suspended_snow_skin(elevated=False):
     """懸垂式の雪の絵（TRACK_PROFILES の "snow_skin"）: 桁の上面の板と、柱・梁の上面を雪にする。側面と桁の脇は夏と同じ（#1258）。
-    center の奥の側の斜めのセルは、材質でなく雪だけの板にする（suspended_pier_fills）"""
+    高架の center の奥の側の斜めのセルは、材質でなく雪だけの板にする（suspended_pier_fills）"""
     pier = _susp_snow_pier(elevated)
     return {"susp_top": ("susp_snow", MONO_SNOW_RGB, 0.9), "susp_pier_front": pier, "susp_pier_back": pier}
 
@@ -414,9 +414,9 @@ def suspended_pier_fills(side, elevated=False):
 
     def maker(near, kind):
         def make(paths):
-            # center の奥の側の斜めのセルは、柱の頭まで雪にすると、手前のタイルの奥の絵として後から描かれた雪が、奥の
+            # 高架の center の奥の側の斜めのセルは、柱の頭まで雪にすると、手前のタイルの奥の絵として後から描かれた雪が、奥の
             # タイルの柱の前に白い点で見えた。そのセルだけ、柱と梁は雪の材質にせず（diag）、梁の内側にだけ板を重ねる（snowcap）
-            capped = side == "center" and not near and _susp_diagonal(paths)
+            capped = elevated and side == "center" and not near and _susp_diagonal(paths)
             if capped != (kind != "pier"):
                 return None
             geo = _susp_geometry(paths, side, post_bot, near, kind == "snowcap")

@@ -29,13 +29,13 @@ for name, paths in cells.items():
     on_diag = name.startswith("斜め")
     assert M._susp_diagonal(paths) == on_diag, name
     with mock.patch.object(M, "_susp_geometry", lambda *a: a):
-        for side in ("front", "center", "back"):
-            got = {p.name: make(paths) is not None for p, make in M.suspended_pier_fills(side)}
-            capped = side == "center" and on_diag  # 奥の側だけ板にする
+        for side, elevated in ((s, e) for s in ("front", "center", "back") for e in (False, True)):
+            got = {p.name: make(paths) is not None for p, make in M.suspended_pier_fills(side, elevated)}
+            capped = elevated and side == "center" and on_diag  # 高架の奥の側だけ板にする
             want = {"susp_pier_front": True, "susp_pier_back": not capped, "susp_diag_back": capped, "susp_snowcap_back": capped}
-            assert got == want, (name, side, got)
+            assert got == want, (name, side, elevated, got)
 
-parts = {p.name: p for p, _ in M.suspended_pier_fills("center")}
+parts = {p.name: p for p, _ in M.suspended_pier_fills("center", True)}
 assert parts["susp_snowcap_back"].group == M.SUSP_SNOW_GROUP  # 雪の絵だけで作る
 skin = M.suspended_snow_skin()
 assert "susp_pier_back" in skin and "susp_diag_back" not in skin  # 斜めのセルは雪の材質にしない
