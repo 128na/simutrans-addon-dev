@@ -9,13 +9,14 @@
 座標は部品の座標（タイルの中心が原点）。横の模様はどれも 10 の約数の周期で、隣の升と必ずつながる。
 高さは坂を当てる前の値（core.SLOPE_DZ）で見る。
 
-使い方: 面の色（plain・formwork・ribbed・soil・snow・above と、部位ごとの値を入れた *_color）を surface で材質にして渡す。
+使い方: 面の色（plain・formwork・soil・snow・above と、部位ごとの値を入れた *_color）を surface で材質にして渡す。
   坑口        tunnel_sheet(..., dress=portal_dress(look))。look は portal_look()。躯体と屋根の材質は dress が差し替える
               （道路の坑口は mat_skin を見ず、road_profile の mat_skin を使う）
   橋脚        pier_sheet(..., body=pier_body(名前))。色は pier_color、形は pier_mesh（門型の橋脚は色だけ）
   橋の柱      pillar_color（1 段の絵を積むので、形は箱のまま）
   壁          wall_color
-  高架・橋の床と桁  deck_color・beam_color・girder_color
+  高架の床と躯体  deck_color・beam_color
+  橋の桁・台  bridge_parts（この部品の色で作る）
 """
 from dataclasses import dataclass
 import math
@@ -32,7 +33,7 @@ CONCRETE_PIER = (0.55, 0.545, 0.52)  # 高架の橋脚（画面で高架の床�
 CONCRETE_DECK = (0.54, 0.53, 0.49)   # 床の上の面
 CONCRETE_FRAME = (0.60, 0.59, 0.55)  # 坑口の口の縁
 CONCRETE_COPING = (0.62, 0.61, 0.57)  # 笠石
-STEEL_BLUE = (0.22, 0.40, 0.62)      # 道路の橋の桁
+STEEL_BLUE = (0.22, 0.40, 0.62)      # 線路と道路の橋の桁（色はユーザーの決定、2026-11-19）
 SNOW = (0.90, 0.885, 0.99)           # 雪の上面（pak128 の雪の地面と同じ明るさに写る）
 SNOW_SHADE = (0.40, 0.44, 0.55)      # 雪の影（笠石の線）
 
@@ -198,15 +199,6 @@ def formwork(rgb, panel=None, lift=None, tone=0.07, line=0.22, cloud=0.04, strea
     return color
 
 
-def ribbed(rgb, every=1.25, wide=0.17, light=1.30, dark=0.35):
-    """補剛材の並ぶ鋼の面。every（1.25 = 8px）ごとに、幅 wide（0.17 = 1px）の light 倍の縦の帯と、その脇 1px の dark の暗さの影"""
-    def color(N):
-        f = N.mul(N.op("FRACT", N.op("DIVIDE", N.op("ADD", N.u, 4 * TILE + wide / 2), every)), every)
-        return N.scaled(rgb, N.op("ADD", 1.0, N.mul(N.op("LESS_THAN", f, wide), light - 1)),
-                        N.dark(dark, N.mul(N.op("GREATER_THAN", f, wide), N.op("LESS_THAN", f, wide + PX_U))))
-    return color
-
-
 def above(z, low, high):
     """高さ z より下を low、上を high の色で塗る（どちらも面の色）"""
     return lambda N: N.pick(low(N), high(N), N.op("GREATER_THAN", N.z, z))
@@ -245,13 +237,6 @@ def deck_color(top):
 def beam_color():
     """高架の床の下の躯体（コンクリートの桁）。CONCRETE の 0.8 倍の無地"""
     return formwork(_times(CONCRETE, 0.8))
-
-
-def girder_color(top=None):
-    """道路の橋の青い鋼の桁（色はユーザーの決定、2026-11-19）。補剛材は 1.25（8px）ごと。
-    top（床の上面の高さ）を渡すと、上の 0.15（1px）をコンクリートの床の縁の色にする（床の板と桁を 1 つの材質で塗る道路の橋の "base" 用）"""
-    steel = ribbed(STEEL_BLUE)
-    return steel if top is None else above(top - 0.15, steel, formwork(CONCRETE_DECK))
 
 
 def surface(name, side, top=None, rough=0.92):

@@ -33,13 +33,13 @@ ROAD_PROFILES = {}
 # 描き分けの辞書（TRACK_PROFILES・ROAD_PROFILES の値）に書けるキー。描く側（sheetlib.py の track_sheet・road_sheet・tunnel_sheet など）が
 # 読むキーの全部で、読むキーを足すときはここにも足す。綴りの違うキーは黙って既定値になるので、check_profile_keys で止める
 TRACK_PROFILE_KEYS = frozenset("""
-    anchor badge bake_walls band bed_fills cell_fills close cull_diag_wall_ends curve_cells curve_end_stubs cy datums diag_curve_cells
+    anchor badge bake_walls band bed_fills bridge_dress cell_fills close cull_diag_wall_ends curve_cells curve_end_stubs cy datums diag_curve_cells
     diag_curves diag_replace diag_widths elev_body floor_skirt end_from_edge ex_proto ex_switches fill_back_band front_row groups junction_no_shadow label lower mat_skin cat_mast mono_gate mono_gate_ends only parts pier_box piers
     ramp_body_under_base replace rise sheet skin snow snow_skin solid spill starts switches tall_pad track_parts wall_icon_keep wall_label
     wall_only wall_sheet wall_stubs_min walls write_walls""".split())
 
 ROAD_PROFILE_KEYS = frozenset("""
-    bake_walls band base_mat body_d body_inset body_mat bridge center corner_arcs curve curve_cells drive_left edge_line elev_body elevated ex_switches
+    bake_walls band base_mat body_d body_inset body_mat bridge bridge_dress center corner_arcs curve curve_cells drive_left edge_line elev_body elevated ex_switches
     expressway front_row groups label lane_line lower mat_skin median_near only open_cross open_tee parts paved_edge pier_box piers prefix priority_cross
     rise road_curb sheet skin snow_recess snow_skin solid starts strip style switch_diag switch_ruts switches wall_label wall_only wall_sheet walls write_walls""".split())
 

@@ -85,16 +85,16 @@ python -X utf8 tools\zoom_preview.py addons\ami\src\ami_rail_ballast.png --back 
 自分の絵に掛けるときは、`addons/ami/blender/render.py` の `LEVEL_GREYS` にシートの名前を 1 行足して、そのシートを描き直す（アイコンは `icons.py`。ほかのシートが読む絵なら、読む側も描き直す）。描く前に効き目を見るときは、リポジトリの直下で掛けた写しを作り、下見で前後を並べる。
 
 ```powershell
-python -X utf8 tools\blender\level_greys.py addons\ami\src\ami_hangar_3x3.png -o work\leveled.png
+python -X utf8 tools\blender\level_greys.py addons\ami\src\ami_rail_depot.png -o work\leveled.png
 ```
 
 ```powershell
-python -X utf8 tools\zoom_preview.py work\leveled.png --before addons\ami\src\ami_hangar_3x3.png --back 0,0 --offset=-64,-96 -o work\compare.png
+python -X utf8 tools\zoom_preview.py work\leveled.png --before addons\ami\src\ami_rail_depot.png --back 0,0 --offset=-64,-96 -o work\compare.png
 ```
 
 - 対象は、R・G・B の差が 24 以下の画素。透過の色と、灰色に見える特殊色（灯り）は変えない。周りと 1 段だけ違う 1 画素の点は、周りの段にそろう（線は残る）
 - アルファは見ない。8 段きざみを前提にしているので、半透明の画素（画面では RGB343）がある絵は、下見で確かめる
-- 掛けてある絵（`LEVEL_GREYS`）に、もう一度この道具を掛けて比べない
+- 掛けてある絵（`LEVEL_GREYS` と、格納庫の手前の絵）に、もう一度この道具を掛けて比べない
 
 ## 部品ごとに選ぶ画面（`pick_sheet.py`）
 
@@ -228,12 +228,12 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 - 高架と橋脚（AMI の高架の版。#18）:
   - 描き分けのキー: `elev_body`（基盤の下に躯体を足す。`build_base` を `z0=-BASE_H`・`depth=ELEV_BODY_D`・`wu=WALL_U - ELEV_BODY_INSET` で呼び、基盤と同じ決め方で削る。斜めの壁の無い側は `_diag_open_cut(..., inset=ELEV_BODY_DIAG_INSET)` で、基盤と同じ下ほど中心線へ寄る切り口で切る。縦に切ると、奥の線の躯体の切り口が手前の線の床の上に出た）、`write_walls`（False で壁の way-object のシートを書かない。壁を選ぶ処理は基盤の版と同じなので、基盤・躯体の削り方は壁の way-object と合う）。持ち分を下へ広げる行数は `ELEV_BODY_LOWER`（`lower`）
   - `build_base` の `z0`・`depth`・`name`、`_diag_open_cut` の `inset` は、既定の値で前と同じ形になる（既存のシートは画素単位で変わらないことを、blender-poc の描画対象 29 個（`src/` で追跡しているシート 28 枚と、`work/` に書くアイコンの一覧）と AMI の既存の対象で確かめた。2026-11-18、#36 の時点）
-  - 欄干（壁を way の絵に焼き込む版。#532）: `wall_sheet` のある描き分けに `bake_walls: true`（真偽値の描き分けのキー。寸法の設定ではない。`dict(元, …)` で派生を作ると引き継がれるので、`wall_only` の派生には足さない）を足すと、`track_sheet`・`road_sheet` は `wall_sheet`・`write_walls`・`wall_only` を外して `walls="both"` にし、`groups` に `wall` が無ければ足す。高架で手前の壁を車両の前に描くときは `front_row`（`sheet_rows.WAY_FRONT_ROW`）を足し、dat は `ami_dat.dat_text(..., front=True)` で書く。`front_row` が無ければ、線路も道路も高さのある部品を奥の絵に重ねる。橋には `front_row` を足さない（橋の dat は手前の絵を持たず、雪の行が 4 行下に固定なので、雪の絵がずれる。橋の手前の欄干はまだ描けない。#525）。AMI の橋の柱の太さは寸法の `bridge.box_across`・`box_along`（線路）、`pier.road_across`・`bridge.road_box_along`（道路）で決める
+  - 欄干（壁を way の絵に焼き込む版。#532）: `wall_sheet` のある描き分けに `bake_walls: true`（真偽値の描き分けのキー。寸法の設定ではない。`dict(元, …)` で派生を作ると引き継がれるので、`wall_only` の派生には足さない）を足すと、`track_sheet`・`road_sheet` は `wall_sheet`・`write_walls`・`wall_only` を外して `walls="both"` にし、`groups` に `wall` が無ければ足す。高架で手前の壁を車両の前に描くときは `front_row`（`sheet_rows.WAY_FRONT_ROW`）を足し、dat は `ami_dat.dat_text(..., front=True)` で書く。`front_row` が無ければ、線路も道路も高さのある部品を奥の絵に重ねる。橋には `front_row` を足さない（橋の dat は手前の絵を持たず、雪の行が 4 行下に固定なので、雪の絵がずれる。橋の手前の欄干はまだ描けない。#525）。AMI の橋の柱の太さは、既定では `bridge_parts` の固定値で、寸法の `bridge.box_across`・`box_along`（線路）、`pier.road_across`・`bridge.road_box_along`（道路）のどれかを書くと、橋が前の作りに替わって寸法に従う（下の寸法のキーの表の `bridge.box_across` の行）
   - `ELEV_BODY_D` を 1.0 から 0.25 に浅くした変更（2 階建てバスを高架の下に通すため。PR #37、2026-11-18）では、AMI の高架の 4 版（`ami_rail_ballast_elev_<版>`）と橋脚の 2 種（`ami_pier_rail`・`ami_pier_rail_gate`）のシートだけが変わる。blender-poc と AMI のほかのシートは画素単位で変わらないことを、描き直して確かめた
   - `pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style)`: 橋脚の way のシート（線路と同じセルの並び、4 × 10）。経路の中ほどに柱を 1 本（近い斜めは 2 本。寸法の `pier.end_inset` を書くと直線と坂は両端に 2 本）立て、上端を高架の躯体の下面に `PIER_TOP_OVERLAP` 重ね、下端は地面の下 `PIER_FOOT` まで。坂は `apply_slope` で地面の坂を当てる。持ち分は地面の菱形を `PIER_RISE` 行上へ広げたもので、不透明度 250 未満を捨てる。道路用の橋脚（AMI の `ami_pier_road`。#22）のために次の引数を足した。`anchor`・`cy`（絵の基準位置と持ち分の菱形の中心。既定は線路の way と同じで、道路は `ROAD_CY`）、`top_drop`（上端を下げる量。道路の高架は基盤を路面の板の下へ `ROAD_BASE_DROP` 下げてある）、`diag_k`（斜めの柱の横切る向きの長さの倍率。道路は 1/√2）、`style`（アイコンの背景）、`mat_skin`（描くあいだだけの材質の名前による差し替え。道路の描き分けの `mat_skin` と同じ）、`body`（柱の形と材質を作る関数。`concrete_parts.pier_body`。渡すと `mat_skin` と寸法の `pier.cap_across` は効かない。#1220）。既定の値で前と同じ形になる
   - `pier_gate_sheet(sheet, datums, label, mat_skin)`: 門型の橋脚の way のシート（8 × 10。行 0〜3 が奥の絵、行 `PIER_GATE_FRONT_ROW`〜 が手前の絵）。部品は `_gate_parts` が経路ごとに決める（経路が出る手前の辺（南・東）に門、行き止まりは閉じた側の辺にも門、斜めは中心の柱と外の角への片持ちの梁）。柱と梁の上端は躯体の下面に `PIER_GATE_BEAM_EMBED` 食い込ませ、梁は躯体の下面より `PIER_GATE_BEAM_SHOW` 下まで。寸法は `PIER_GATE_POST`・`PIER_GATE_CLEAR`（`wall_parts.py`）。手前の絵は北西の角の柱と経路より奥の中心の柱を除く（`_GATE_CENTER_FRONT`）。高さ・坂・持ち分は `pier_sheet` と同じ。`mat_skin` は `pier_sheet` と同じ材質の名前による差し替え（#83）。柱と梁の材質の名前は角・辺ごとに `pier_post_<角>`・`pier_beam_<辺>` なので、差し替えの表にはその名前で入れる
 - 橋とトンネル（AMI の在来線。#19）:
-  - 橋は `track_sheet` の橋の作り（`starts`・`piers`。blender-poc の橋）に、次の描き分けのキーを足した。`pier_box`（橋脚の柱の `(横切る向きの長さ, 沿う向きの長さ, 材質)`。無ければ POC の橋の柱）、`badge`（アイコンの印。無ければ `walls` から引く）。床・端の坂の躯体（`rampbody`）・坂から始まる端の躯体（`build_start_body`）の横幅は、どれも既定の壁の外の面まで（`WALL_U + WALL_W`）。`solid` の描き分けでは、端の坂と坂から始まる端のセルで `lower`（持ち分を下へ広げる行数）を使わない。広げると、坂の低い側で地面より下の基盤・躯体まで描かれ、隣の地上の線路の上に帯が出た（2026-11-18）。`solid` と `lower` を両方持つのは AMI の橋だけなので、ほかのシートは変わらない（blender-poc の `track_bridge` と AMI の `ami_rail_ballast_elev_single`・`ami_pier_rail` を描き直して確かめた）
+  - 橋は `track_sheet` の橋の作り（`starts`・`piers`。blender-poc の橋）に、次の描き分けのキーを足した。`pier_box`（橋脚の柱の `(横切る向きの長さ, 沿う向きの長さ, 材質)`。無ければ POC の橋の柱）、`badge`（アイコンの印。無ければ `walls` から引く）、`bridge_dress`（躯体を鋼の桁と、桁の端が乗る台に差し替える関数。`road_sheet` も同じ。`bridge_parts` の `rail_bridge`・`road_bridge` が、柱の太さと `lower` を合わせて返す。無ければ前と同じ絵。#1220）。床・端の坂の躯体（`rampbody`）・坂から始まる端の躯体（`build_start_body`）の横幅は、どれも既定の壁の外の面まで（`WALL_U + WALL_W`）。`solid` の描き分けでは、端の坂と坂から始まる端のセルで `lower`（持ち分を下へ広げる行数）を使わない。広げると、坂の低い側で地面より下の基盤・躯体まで描かれ、隣の地上の線路の上に帯が出た（2026-11-18）。`solid` と `lower` を両方持つのは AMI の橋だけなので、ほかのシートは変わらない（blender-poc の `track_bridge` と AMI の `ami_rail_ballast_elev_single`・`ami_pier_rail` を描き直して確かめた）
   - `tunnel_sheet(kind, profile, sheet, label, road_profile, mat_skin)`: `profile` で道床・レールの描き分け（`kind="track"` のときだけ。`TRACK_PROFILES` の名前。`replace`・夏の `skin` も使う）、`sheet` でシート・アイコンの名前、`label` でアイコンの数字を選ぶ。既定は前と同じ（`TRACK_PROFILES["new"]`・`track_tunnel`・`100`）。`kind="expressway"` では `profile` を引かず、`road_profile`（`ROAD_PROFILES` の名前かその値の辞書）の `groups`・`skin`・`label`・`style` で路面を描き、`sheet` を渡したときは中央線を `center` に合わせる（無ければ blender-poc の `expressway_tunnel` と同じ白線）。`sheet` を渡すと道路の種類ごとの坑口のシートを作れる（AMI の `ami_road_*_tunnel`。#22）。`mat_skin` は `kind="track"` のときの材質の名前による差し替え（AMI の坑口は使わない。躯体は `dress` が差し替える。#1215）。道路の坑口は `road_profile` の `mat_skin` を使い、この引数は見ない
   - どれも既定の値で前と同じ形になる。blender-poc の `track_bridge`・`track_tunnel`・`expressway_tunnel` と、AMI の既存の対象の一部（`ami_rail_ballast_elev_center`・`ami_rail_ballast_base_single`・`ami_pier_rail`）を描き直し、`src/` のシートが変わらないことを確かめた（2026-11-18）
   - `tunnel_sheet` の `clearance`・`slope_cut`（#546）: `clearance` は車両の通る空間の `(半幅, 高さ)`（描く道具の単位。m は `sheet_dims.UNIT_M` で割る）。渡すと、奥の絵（`backimage`）に坑口の全体を描き、手前の絵（`frontimage`）からは、車両の空間より奥に見える躯体（穴の奥の壁・口の奥の側の柱）を抜く。車両が無いときの見た目は変わらない。AMI は車庫の入口の寸法（`DEPOT_SHAPES`。道路の半幅だけ 7.5 m）を渡す。`slope_cut=True` は躯体を坂の面で切る（AMI は使わない）。渡さなければ、手前の絵は躯体の全部。中の way の高さを描き分けの `anchor` に合わせる直し（跨座式モノレール・常電導リニア）は、引数に関係なく効く
@@ -293,15 +293,15 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 | `wall.u`・`wall.w`・`wall.h` | 線路の側壁の内側の位置（5.68）・厚み（0.58）・高さ（3.17）。基盤・高架・橋の床・架線の柱（`catenary.pole_u` の指定が無いとき）も一緒に動く。`wall.w` は、行き止まりのモノレールと常電導の桁の端・柱・車止めの位置も動かす。分岐と行き止まりで壁を削る型の高さは固定なので、`wall.h`・`expressway.wall_h` は 5m までにする |
 | `expressway.wall_u`・`wall_w`・`wall_h` | 高速道路の側壁の内側の位置（12.01）・厚み（1.06）・高さ（2.90）。中央分離帯・橋脚の長さも一緒に動く（頭に `expressway.`） |
 | `ledge.u`・`ledge.w`・`ledge.h` | 地下の道路の点検用の縁石の位置（11.48）・幅（1.58）・高さ（0.58） |
-| `elevated.base_h`・`elevated.body_d` | 床（基盤）の厚み（0.92）・その下の躯体の深さ（0.66）。持ち分の下の行数は自動で合う。橋脚の上端も合う |
-| `elevated.body_inset`・`elevated.body_diag_inset` | 躯体を壁の外の面から内へ下げる幅（1.19）・斜めの壁の無い側の下げる幅（0.79） |
-| `pier.along`・`pier.across` | 高架の単柱の橋脚の、線に沿う向き（4.22）・横切る向き（10.14。無ければ `along` の 2.4 倍）の長さ。AMI の橋の柱も同じ |
+| `elevated.base_h`・`elevated.body_d` | 床（基盤）の厚み（0.92）・その下の躯体の深さ（0.66）。持ち分の下の行数は自動で合う。橋脚の上端も合う。AMI の橋の鋼の桁の下端も、この 2 つの和に合う（和が 2.62 を超えると、2 段の橋の下を通る架線のトロリ線に当たる） |
+| `elevated.body_inset`・`elevated.body_diag_inset` | 躯体を壁の外の面から内へ下げる幅（1.19）・斜めの壁の無い側の下げる幅（0.79）。AMI の橋の鋼の桁には効かない（床の縁とそろえる） |
+| `pier.along`・`pier.across` | 高架の単柱の橋脚の、線に沿う向き（4.22）・横切る向き（10.14。無ければ `along` の 2.4 倍）の長さ。AMI の橋の柱は、下の `bridge.box_across` の行のとおり、橋の寸法のキーを書いたときだけこれに従う |
 | `pier.cap_across`・`cap_d`・`cap_end_d`・`end_inset` | 高架の単柱の橋脚の頭の梁と両端への寄せ（無ければ梁も寄せも無し。下の「高架の単柱の橋脚の頭の梁と両端への寄せ」） |
 | `pier_gate.post`・`beam_embed`・`beam_show` | 門型の橋脚の柱の太さ（2.64）・梁が躯体へ食い込む高さ（0.53）・下に見える厚み（0.40）（頭に `pier_gate.`） |
-| `bridge.pier_along`・`bridge.pier_across` | 描き分けに `pier_box` が無い橋の柱の、沿う向き（4.22。線路と道路）・横切る向き（8.45。線路だけ。道路は高速道路の側壁の位置の 2 倍） |
-| `bridge.box_across`・`box_along`・`road_box_along` | AMI の橋の柱の、線路の橋の横切る向き（10.14）・沿う向き（4.22）、道路の橋の沿う向き（4.22）（無ければ `pier.along`・`pier.across` に従う。道路の橋の横切る向きは `pier.road_across`。AMI だけ） |
-| `bridge.road_girder_d` | 道路の橋の桁の深さ（0.40。AMI だけ）。深くしても持ち分の下の行数は広がらないので、下が切れることがある |
-| `pier.road_across` | 道路の橋の柱と道路用の橋脚の way の、道を横切る向きの長さ（24.02。無ければ高速道路の側壁の位置の 2 倍。AMI だけ） |
+| `bridge.pier_along`・`bridge.pier_across` | 描き分けに `pier_box` が無い橋の柱の、沿う向き（4.22。線路と道路）・横切る向き（8.45。線路だけ。道路は高速道路の側壁の位置の 2 倍）。AMI の橋は `pier_box` を持つので効かず、作りも切り替わらない |
+| `bridge.box_across`・`box_along`・`road_box_along` | AMI の橋の箱の柱の、線路の橋の横切る向き（10.14）・沿う向き（4.22）、道路の橋の沿う向き（4.22）（AMI だけ）。この行の 3 つ・`bridge.road_girder_d`・`pier.road_across` の 5 つが、橋の作りの切り替えを兼ねる（#1220。`render.py` の `BRIDGE_DRESS`）。5 つのどれも無ければ、`bridge_dress`（鋼の桁と台）で描き、柱は `bridge_parts` の `RAIL_PIER`（横切る 10.14 × 沿う 3.17）・`ROAD_PIER`（24.02 × 4.22）に固定で、`pier.along`・`pier.across`・`expressway.wall_u` を変えても動かない。どれか 1 つでも書くと、線路・道路の橋とも前の箱の柱と躯体で描き、書いていない柱の長さは `pier.along`・`pier.across`（道路の橋の横切る向きは `pier.road_across`）に従う |
+| `bridge.road_girder_d` | 道路の橋の、一色の桁の深さ（0.40。AMI だけ。書くと鋼の桁を使わない。上の行）。深くしても持ち分の下の行数は広がらないので、下が切れることがある |
+| `pier.road_across` | 道路の橋の柱と道路用の橋脚の way の、道を横切る向きの長さ（24.02。無ければ高速道路の側壁の位置の 2 倍。AMI だけ。書くと橋は鋼の桁を使わない。上の `bridge.box_across` の行） |
 | `tunnel.bore_half`・`bore_h` | 坑口の穴の半幅（8.98。線路）と高さ（9.19。高速道路も同じ。`hood_h` を替えても追従しない）（頭に `tunnel.`） |
 | `tunnel.expressway_bore_half` | 高速道路の坑口の穴の半幅（無ければ側壁の位置から計算） |
 | `tunnel.hood_half`・`hood_h` | 坑口の躯体の半幅（13.2 = タイルの半分）と高さ（10.78）。屋根は丘の上面（2 段）に合わせてあるので、`hood_h` を替えると合わなくなる（頭に `tunnel.`） |
