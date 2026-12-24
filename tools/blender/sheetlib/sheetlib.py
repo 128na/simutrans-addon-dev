@@ -1376,6 +1376,18 @@ def drop_wall_stubs(kept, shortest, keep_side=False):
         bm.free()
 
 
+def drop_corner_walls(obs, kept, paths):
+    """分岐・十字の角をつなぐ側壁のうち、画面で縦向きの経路（北と東・南と西をつなぐ。平面の向きで x + y が変わらない）の物を消す。
+    真横から見えるので壁の面は写らず、上面だけが 1px 幅の明るい縦線になって、床の上に浮いて見えた（AMI の線路の壁。#1297）。
+    物ごと消すので、手前と奥の分け方（near_camera）には響かない"""
+    for ob in [ob for ob in kept if ob.get("pname") in ("wallL", "wallR")]:
+        d = paths[ob["pi"]][-1] - paths[ob["pi"]][0]
+        if abs(d.x + d.y) < 1e-6 * d.length:
+            obs.remove(ob)
+            kept.remove(ob)
+            bpy.data.objects.remove(ob, do_unlink=True)
+
+
 def trim_catenary(obs, kept, paths, k, move):
     """架線の梁から、残した側壁の外側を削る（壁のある側は壁の外の面で止まり、壁の無い側はタイルの端まで延びて隣の線の梁とつながる）。
     削る型は trim_end_walls と同じ（_beyond_prisms）で、高さを坂（急坂で 2 段）の上の梁まで広げる。
@@ -1793,6 +1805,8 @@ def _track_sheet(profile="new"):
                         ob.visible_shadow = False
             if wall_sheet and len(paths) > 1 and "wall_stubs_min" in prof:
                 drop_wall_stubs(kept, prof["wall_stubs_min"], prof.get("wall_stubs_keep_side", False))  # 基盤の切り抜きの後（基盤の絵は変えない）
+            if wall_sheet and len(paths) > 1 and prof.get("wall_corners_drop") and side in ("back", "front"):
+                drop_corner_walls(obs, kept, paths)  # 同じく基盤の切り抜きの後。両側の壁の版（both）の角は残す（#1297）
             cname = f"{prof['sheet']}{suffix}_{name}"
             # 持ち分を下へ広げる行数（prof["lower"]。高架の躯体）。地面に接する橋の端（solid の坂・坂から始まる端）では広げない。
             # 坂の低い側では、基盤・躯体が地面より下にあり、広げると地面の下の部分が描かれて、隣の地上の線路の上に帯（基盤の端の面）と、

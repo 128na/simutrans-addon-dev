@@ -740,6 +740,8 @@ for _w, _wold in _WALL_TRACKS:
         # 新描画位置は、削った後も手前と奥の分け方を変えない（削ると部品の中心がずれて入れ替わり、分岐の追加画像が空になった。#1259）
         _base["wall_stubs_min"] = _WALL_STUBS_MIN if _wold else _NEW_WALL_STUBS_MIN
         _base["wall_stubs_keep_side"] = not _wold
+        # 分岐・十字の、画面で縦向きの角の壁を描かない（1×16px の明るい縦線に見えた。back・front の版だけに効く。#1297）
+        _base["wall_corners_drop"] = True
         R.TRACK_PROFILES[f"{_p(_w.base(_v))}_catenary"] = dict(
             _base, sheet=f"{_w.base(_v)}_cat", wall_sheet=catalog.wall_rail(_v, _wold) + "_catenary",
             groups=_base["groups"] + ("catenary", "catenary_support"), snow=False, wall_only=True, rise=R.CAT_RISE,

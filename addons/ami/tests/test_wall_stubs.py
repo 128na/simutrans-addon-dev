@@ -67,6 +67,13 @@ class WallStubsTest(unittest.TestCase):
         self.assertEqual([n for n, p in profiles.items() if n.startswith("ami_tunnel_") and "wall_foot" in p], [])
         self.assertEqual({p.get("wall_foot") for p in profiles.values() if p.get("wall_sheet") in self.expected(False) | self.expected(True)}, {1})
 
+    def test_only_line_walls_drop_corners(self):
+        """画面で縦向きの角の壁を描かない指定（wall_corners_drop。#1297）は地上の線路の壁だけ。トンネルの内壁には写さない"""
+        profiles = self.render.R.TRACK_PROFILES
+        self.assertEqual({p["wall_sheet"] for p in profiles.values()
+                          if p.get("wall_sheet") and p.get("write_walls", True) and p.get("wall_corners_drop")},
+                         self.expected(True) | self.expected(False))
+
     def test_threshold_differs_by_position(self):
         self.assertEqual({self.walls[name] for name in self.expected(True)}, {(0.5, False)})
         self.assertEqual({self.walls[name] for name in self.expected(False)}, {(0.75, True)})
