@@ -418,6 +418,55 @@ def _lower_wall_foot(obs, drop):
         bm.free()
 
 
+# 角の柱の裾を外へ広げる幅（タイルの角, タイルの中の角〔帯の道路〕）と、広げた裾の上の面を壁の下の面より上げる高さ（pak128 の画素の数）。
+# 端の壁は経路から 4.95 で止まり、その外の 1〜2 列は路面の縁だけが残る。これより小さいと縁が残り、大きいと地面の側へ 1px 出る（0.1〜0.2・0.5〜1 を描いて比べた）
+CORNER_FOOT_SPREAD, CORNER_FOOT_RISE = (0.1, 0.15), 0.5
+
+
+def _lower_corner_foot(tall, front, drop):
+    """道路の行き止まりの、画面の左右の角の柱の裾を、手前の長い壁と同じ高さまで下げる（AMI #1306）。
+    左右の角は奥の壁と手前の壁が出会う所で、_lower_wall_foot は手前の絵の壁だけを下げるので、角に路面の縁が点で残った:
+    - 奥の端の壁: 手前の側壁の幅に入る端だけを切り分け、下の面を drop だけ下へ押し出す（内側の面の裾を下げると路面を覆う）
+    - どちらの角も、裾だけを CORNER_FOOT_SPREAD だけ外へ広げ、壁の外の 1〜2 列に残る縁を覆う
+    線路・リニアの端の壁（endw_edge）は対象にしない"""
+    sides = [ob for ob in tall if ob.get("pname") in ("wallL", "wallR")]
+    for end in [ob for ob in tall if ob.get("pname") == "endw"]:
+        out = Vector(end["outward"]).normalized()
+        across = Vector((-out.y, out.x, 0.0))
+        for side in sides:
+            if (end in front) == (side in front):  # 画面の上と下の角
+                continue
+            lat = [v.co.dot(across) for v in side.data.vertices]
+            ends = [v.co.dot(across) for v in end.data.vertices]
+            if not (lat and ends):
+                continue
+            sign = 1 if sum(lat) / len(lat) > (min(ends) + max(ends)) / 2 else -1
+            axis = across * sign
+            inner = min(v * sign for v in lat)
+            bm = bmesh.new()
+            bm.from_mesh(end.data)
+            if end not in front:
+                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=axis * inner, plane_no=axis)
+                bm.normal_update()
+                foot = [f for f in bm.faces if f.normal.z < -0.5 and f.calc_center_median().dot(axis) > inner]
+                pushed = bmesh.ops.extrude_face_region(bm, geom=foot)["geom"]
+                for v in pushed:
+                    if isinstance(v, bmesh.types.BMVert):
+                        v.co.z -= drop
+            z = min(v.co.z for v in bm.verts)
+            edge = max(v.co.dot(axis) for v in bm.verts)
+            depth = [v.co.dot(out) for v in bm.verts]
+            spread = CORNER_FOOT_SPREAD[edge < TILE / 2 - 0.1]
+            a, b = min(depth), max(depth) + spread
+            corners = [axis * u + out * w for u, w in ((edge, a), (edge + spread, a), (edge + spread, b), (edge, b))]
+            low, high = ([bm.verts.new((c.x, c.y, h)) for c in corners] for h in (z, z + drop + CORNER_FOOT_RISE * H / 16))
+            faces = [bm.faces.new(low), bm.faces.new(high)]
+            faces += [bm.faces.new((low[i], low[(i + 1) % 4], high[(i + 1) % 4], high[i])) for i in range(4)]
+            bmesh.ops.recalc_face_normals(bm, faces=faces)
+            bm.to_mesh(end.data)
+            bm.free()
+
+
 def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, lower=0, side=None, separate=False, tall_layers=True,
                   frame=None, cull_diag_wall_ends=False, wall_foot=0):
     """高さのある部品（tall）を別の層として描いて重ねる。返すのは（奥の絵のパス, 手前の絵のパス または None）。
@@ -462,6 +511,7 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
         front += [ob for ob in tall if ob.get("front") and ob not in front]
     if wall_foot:
         _lower_wall_foot(front, wall_foot * H / 16)
+        _lower_corner_foot(tall, front, wall_foot * H / 16)
 
     def layer(objs, suffix):
         for ob in tall:
