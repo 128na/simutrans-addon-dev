@@ -49,9 +49,18 @@ class Tool:
         self.color, self.name, self.drags, self.mark, self.heights = color, name, drags, mark, heights or {}
 
 
+class Buildings(Tool):
+    """名所の建物の道具で 1 マスずつ建てる物。spots は (x, y, 名前)。凡例は 1 行で、アイコンは無い"""
+
+    def __init__(self, color, label, spots):
+        super().__init__(color, spots[0][2], [one(x, y) for x, y, _ in spots])
+        self.spots, self.label = spots, label
+
+
 def lay(tools):
     """tools を敷く Squirrel の行（OX・OY は区画の原点）"""
-    return ["foreach (s in [%s]) way(\"%s\", OX, OY, s);" % (",".join("[%d,%d,%d,%d]" % d for d in t.drags), t.name) for t in tools]
+    return ["foreach (s in [%s]) house(s[2], OX + s[0], OY + s[1]);" % ",".join('[%d,%d,"%s"]' % b for b in t.spots) if isinstance(t, Buildings)
+            else "foreach (s in [%s]) way(\"%s\", OX, OY, s);" % (",".join("[%d,%d,%d,%d]" % d for d in t.drags), t.name) for t in tools]
 
 
 class Panel:
@@ -454,9 +463,23 @@ def curve6():
         ("角を敷き直す", "外の列の角は北東・南東が甲、南西・北西が乙。内の列の角は逆。1 マスずつ敷く", [fix_a, fix_b])]))
 
 
+# ---- 高架下の建物（高架は東西の y=8、橋脚は x が偶数、建物は間の 4 マス。#1279） ----
+def viaduct():
+    rail = Tool(WHITE, "ami_rail_ballast_elev_single", [seg(4, 8, 12, 8)], heights={(4, 8): 2, (12, 8): 2})
+    piers = Tool(RED, "ami_pier_rail", [one(x, 8) for x in range(4, 13, 2)])
+    paving = Tool(BLUE, "ami_sidewalk_tile_road", [one(x, 8) for x in range(4, 13, 2)] + [seg(4, 9, 12, 9)])
+    shops = Buildings(YELLOW, "高架下の店・改札口・駐輪場", [
+        (5, 8, "ami_viaduct_shop_a"), (7, 8, "ami_viaduct_shop_b"), (9, 8, "ami_viaduct_gate"), (11, 8, "ami_viaduct_bicycle")])
+    return Guide("viaduct", "高架下の店・改札口・駐輪場", (8, 8), (8, 8), (1088, 528), steps([
+        ("高架を引く", "地面の上に、2 段高い線路や道路の高架を引く（図は線路）", [rail]),
+        ("橋脚を 1 マスおきに", "高架の下の地面に敷く。建物は橋脚のマスには建たないので、交互に並べる", [piers]),
+        ("足元を舗装する", "道路用の歩道（右下が「道」）は橋脚と同じマスに敷ける。手前の列にも敷くと歩道になる", [paving]),
+        ("建物を建てる", "公共事業者に切り替え、ランドマーク建設ツールで 1 マスずつ置く", [shops])]))
+
+
 def guides():
     return [junction6(), straight6(), curve6(), lane4(), junction2(), junction42(), junction42t(), junction2t4(), junction4t(), junction6t(), junction6x4t(), junction4x6t(), roundabout(), expwy(False), expwy(True),
-            cable_stayed()]
+            cable_stayed(), viaduct()]
 
 
 def origins(all_guides):
@@ -483,6 +506,9 @@ def nut(only):
         "function way_z(n, OX, OY, s, z) { local e = command_x.build_way(pl, coord3d(OX + s[0], OY + s[1], z), "
         "coord3d(OX + s[2], OY + s[3], z), way_desc_x(n), true); if (e != null) report += n + \" \" + (OX + s[0]) + \",\" + (OY + s[1]) + \" \" + e + \"; \"; }",
         "function way(n, OX, OY, s) { way_z(n, OX, OY, s, 0); }",
+        # "0" は気候と高さを確かめる指定、続く数字が向き（0 は正面が南。駐輪場は列が東西）。公共事業者で建てる
+        "function house(n, x, y) { local e = command_x(tool_build_house).work(player_x(1), coord3d(x, y, 0), \"00\" + n); "
+        "if (e != null) report += n + \" \" + x + \",\" + y + \" \" + e + \"; \"; }",
         "function set(c, s) { local e = command_x.set_slope(pl, c, s); if (e != null) report += \"slope \" + c.x + \",\" + c.y + \" \" + e + \"; \"; }"]
     # 同じ行の並びは関数にまとめる（コマンドラインの長さの上限を超えないように）
     funcs, calls, spots = {}, [], []
@@ -549,7 +575,7 @@ def panel_texts(g, p, head, ja):
     """パネルに書く題・説明・凡例・注の文。(x, y, 字, 大きさ, 太字, 色)"""
     out = [(16, 6, "%s — %s" % (g.title, p.title), 34, True, WHITE), (16, 52, p.text, 24, False, (220, 220, 220))]
     for k, t in enumerate(legend(p.tools)):
-        label = ja[t.name].replace("（AMI）", "")
+        label = t.label if isinstance(t, Buildings) else ja[t.name].replace("（AMI）", "")
         mark = ""
         if t.mark:
             mark = "アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
@@ -562,7 +588,8 @@ def panel_texts(g, p, head, ja):
     if p.tools and p.arrows:
         # 1 マスだけの敷設は、本体が Ctrl を押したときだけ敷く。OTRP v64 以降は、禁止する設定が既定で入っている（simtool.cc の single_tile_way）
         single = any(s[:2] == s[2:] for t in p.tools for s in t.drags)
-        foot = ("※ Ctrl で敷く。OTRP が必要（v64 以降は「prohibit one tile way」を外す）" if single
+        foot = ("※ 向きは初めは「ランダム」なので、置く前に選ぶ。橋脚のマスには建たない" if isinstance(p.tools[0], Buildings) else
+                "※ Ctrl で敷く。OTRP が必要（v64 以降は「prohibit one tile way」を外す）" if single
                 else "※ Ctrl を押しながら敷く（図の矢印のとおりの直線になる）")
         out.append((16, head - 34, foot, 22, True, (255, 220, 0)))
     return out
@@ -628,7 +655,8 @@ def draw_panel(g, p, shot, head, ja):
     for k, t in enumerate(legend(p.tools)):
         y = 90 + 72 * k
         d.rectangle([16, y + 24, 40, y + 48], fill=t.color)
-        panel.paste(icon(t.name), (52, y + 4))
+        if not isinstance(t, Buildings):
+            panel.paste(icon(t.name), (52, y + 4))
     for x, y, text, size, bold, color in panel_texts(g, p, head, ja):
         d.text((x, y), text, font=font(size, bold), fill=color)
     return panel
