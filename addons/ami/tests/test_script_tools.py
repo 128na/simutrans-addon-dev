@@ -36,7 +36,7 @@ class ScriptToolsTest(unittest.TestCase):
                     self.assertIn(key, desc, t["name"])
                 # 使う way の名前が、pak の dat にある（置けない名前を使わない）
                 prefixes = set(re.findall(r'find\("(ami_[a-z0-9_]+)"\)', nut))  # 名前の先頭だけを見る文字列
-                for n in set(re.findall(r'"(ami_(?:road|mark|rail|pier|stayed|wall)_[a-z0-9_]+)"', nut)) - prefixes:
+                for n in set(re.findall(r'"(ami_(?:road|mark|rail|pier|stayed|wall|sign)_[a-z0-9_]+)"', nut)) - prefixes:
                     self.assertTrue(n in names, f"{t['name']}: dat に無い名前 {n}")
 
     def test_auto_rules_match_scenes(self):
@@ -89,10 +89,16 @@ class ScriptToolsTest(unittest.TestCase):
         names = dat_names()
         nut = build.auto_text(0)
         prefixes = set(re.findall(r'find\("(ami_[a-z0-9_]+)"\)', nut))
-        for n in set(re.findall(r'"(ami_(?:road|mark|rail|pier|stayed|wall)_[a-z0-9_]+)"', nut)) - prefixes:
+        for n in set(re.findall(r'"(ami_(?:road|mark|rail|pier|stayed|wall|sign)_[a-z0-9_]+)"', nut)) - prefixes:
             if n.endswith("_"):   # 名前の先頭（後ろに向きを足して組む。junction6_cl_ など）
                 continue
             self.assertTrue(n in names, f"自動設置: dat に無い名前 {n}")
+
+    def test_signal_names_exist_in_dat(self):
+        """信号機を置く道具（ami_place_signal）が使う名前が、pak の dat にある（#1276）"""
+        used = set(re.findall(r'"(ami_sign_[a-z0-9_]+)"', build.signal_text(0)))
+        self.assertIn("ami_sign_traffic_light", used)
+        self.assertEqual(used - dat_names(), set())
 
     def test_auto_includes_bypass(self):
         """自動設置に左折バイパス付きの十字（4 車線は #918、6 車線は #1090）が入っている"""

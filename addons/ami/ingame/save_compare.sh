@@ -38,17 +38,15 @@ cleanup() {
     # 起動した後に失敗したときも、開き直したゲームのログを残す（起動の失敗は game_start が先に写しを消すので残らない）
     [ -f "$WORK/simu.log" ] && cp "$WORK/simu.log" "$OUT/load.log"
     game_stop
-    game_unlink "$LAY_WORK"
-    rm -rf "$LAY_WORK"
+    game_remove "$LAY_WORK"
   fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
 game_up "$PORT" && { echo "[save_compare] ポート $PORT で既にゲームが動いている"; exit 1; }
+game_remove "$OUT" || exit 1  # 前の回の写し（$OUT/game）のジャンクションが外せなければ、$OUT ごと残す
 own=1
-game_unlink "$WORK"
-rm -rf "$OUT"
 mkdir -p "$OUT" || exit 1
 for p in $OLD_PAKS; do makeobj list "$p" || exit 1; done > "$OUT/old_list.txt"
 for p in $NEW_PAKS; do makeobj list "$p" || exit 1; done > "$OUT/new_list.txt"
