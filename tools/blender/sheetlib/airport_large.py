@@ -26,11 +26,12 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
 )
 
 from . import sheetlib as _s
-from .airport import LINE, M_PER_TILE, YELLOW, _build, _floor_material, _render_on_pavement, apron_colour, colour_face, mesh_of
-from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
+from .airport import LINE, M_PER_TILE, YELLOW, _build, _face_rgb, _floor_material, _render_on_pavement, apron_colour, colour_face, mesh_of
+from .cells import GROUND_CY, ROAD_CY, _ground_mask_at, cut_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
 from .core import (
     SNOW_RGB,
     CELL,
+    LAYOUT,
     ONLY,
     TILE,
     clear_models,
@@ -40,7 +41,7 @@ from .core import (
     named_materials,
     set_anchor,
 )
-from .depot import ALPHA_KEEP, BUILDING_DROP, _depot_box, _depot_render_layer
+from .depot import ALPHA_KEEP, BUILDING_DROP, DEPOT_FRONT_SIDES, _depot_box, _depot_render_layer
 
 # ---------------------------------------------------------------------------------------------------------------
 # 大型の駐機場（type=stop）と 3×3 の格納庫（type=extension の建物と、口の升の type=depot の車庫）。#1046。
@@ -60,6 +61,7 @@ from .depot import ALPHA_KEEP, BUILDING_DROP, _depot_box, _depot_render_layer
 M = TILE / M_PER_TILE      # 1m（単位）
 STAND_SIDES = ("s", "e", "n", "w")  # 向き 0〜3 のつながる辺（車庫の layout と同じ）
 STAND_MARK_HALF = 0.16     # 止まる所の印の横の半分の幅（升）
+STAND_PLATE_KEEP = 240     # 板の不透明度がこれ以上なら、地面の範囲の外でも塗る（目地が升の外へ 1 画素出る所。西向きの (42,74) が 243。#1281）
 GATE_PARTS = (             # (奥の辺からの距離 c0, c1, 辺に沿う位置 a0, a1, 下 m, 上 m, 役)。pak256 の stand_gate
     (0.02, 0.16, 0.30, 0.62, 0.0, 5.0, "gate"),
     (0.16, 0.36, 0.40, 0.48, 3.2, 4.6, "bridge"),     # 搭乗橋
@@ -232,6 +234,18 @@ def _empty_cell(base):
     return save_empty_cell(_s.WORK, base)
 
 
+def _fill_stand_ground(im, plate_alpha, side, snow):
+    """升の地面の中で、輪郭の薄い画素を捨てて透明になった所を、舗装の色で塞ぐ（#1281）。手前の 2 辺の 2〜3 行と西向きの目地の 1 本が透明で、
+    1 升だけ置くと下の誘導路が暗い縁と点線に見えた。止まる所の印は描いた所で止め、塞ぐ画素には塗らない（印が縁まで太るため）。つながる辺が手前（南・東）のときだけ、誘導の黄線を隣の誘導路の線まで延ばす
+    （止めると、線が升の境で切れる）。升の外へは出さない。例外は板がほぼ不透明な画素（STAND_PLATE_KEEP）で、西向きの目地の 1px がこれ"""
+    ground = _ground_mask_at(None, None, GROUND_CY + BUILDING_DROP + 1.5)   # 本体の平らな地面の画素（菱形の中心は升の y = 96.5）
+    gap = (im[..., 3] == 0) & (ground | (plate_alpha >= STAND_PLATE_KEEP))
+    colour = stand_colour(side) if side in DEPOT_FRONT_SIDES else lambda _r, u, v: apron_colour(u, v)
+    rgb = _face_rgb(colour_face(colour), snow, ROAD_CY + BUILDING_DROP)
+    im[gap, :3] = rgb[gap]
+    im[gap, 3] = 255
+
+
 def airport_stand_sheet(sheet):
     """大型の駐機場（停留所）のシート。列 = 向き 0〜3、行 0 = 夏・行 AIR_STAND_SNOW_ROW = 雪。アイコン・カーソルのセルは空（AMI の blender/icons.py が書く）"""
     base = os.path.basename(sheet)[:-4]
@@ -250,6 +264,8 @@ def airport_stand_sheet(sheet):
                                            GROUND_CY + BUILDING_DROP, shadow=True, paint_drop=ROAD_CY - GROUND_CY)
                 im = load_rgba8(path).copy()
                 cut_alpha(im, ALPHA_KEEP)   # 輪郭の薄い画素は捨てる（_depot_render_layer と同じ）
+                if not LAYOUT:
+                    _fill_stand_ground(im, load_rgba8(path[:-4] + "_plate.png")[..., 3], side, snow)
                 save_rgba(path, im)
                 cells[(si * AIR_STAND_SNOW_ROW, layout)] = path
         clear_models()
