@@ -37,8 +37,8 @@ EDGE = 5.0               # タイルの端
 UNDER = -0.13            # 足元の部品を地面より下へ延ばす量（約 1px。下の way の絵の道路は地面より 1px 下に描くので、その分下げる）
 GLOW_LEVEL = 11          # 口の中の灯り（半透明で way の上に置く）の一番濃い所の段（31 段）。昼に way が暗く見えすぎない濃さ
 CORNER_LIT = 12          # 庭の画素を日なたと見る、太陽を消した絵との明るさの差（RGB の平均）
-CORNER_JOIN = 4          # 日なたの画素どうしを 1 つのまとまりと見る間（画素。リニアの羽根の影は 2px で、間に羽根や小物の影があっても続きと見る）
-CORNER_MAX = 100         # 手前の角の日なたを小片と見る画素数の上限（小片は 66 まで、続いた日なたは 149 から。2026-12-24、#1292）
+CORNER_JOIN = 4 * SCALE  # 日なたの画素どうしを 1 つのまとまりと見る間（画素。pak の大きさに比例。リニアの羽根の影は 2px で、間に羽根や小物の影があっても続きと見る）
+CORNER_MAX = 100 * SCALE ** 2   # 手前の角の日なたを小片と見る画素数の上限（面積なので倍率の 2 乗。小片と続いた日なたは、128 で 4〜66 と 149〜、256 で 29〜262 と 554〜。2026-12-24、#1292）
 NO_GLOW = ("canal", "monorail")   # 灯りを置かない種類: 運河は水が砂に見え、モノレールは床が光らず桁だけが光って見えた
 
 
@@ -326,20 +326,23 @@ def _render_unlit(path):
 
 
 def _shade_front_corner(im, num, unlit, front):
-    """手前の角の庭に残る日なたの小片を、影の中の色にする（pak128。#1292）。im は奥の絵、unlit は太陽を消した同じ絵、front は手前の絵。
+    """手前の角の庭に残る日なたの小片を、影の中の色にする（#1292）。im は奥の絵、unlit は太陽を消した同じ絵、front は手前の絵。
     東の庭に落ちる建物の影は、壁の角から北東へ延びて敷地の角まで届かず、角だけが明るい三角で残る。
     角から続く日なた（間が CORNER_JOIN 以内）が CORNER_MAX を超えるときは、日の当たる庭が広く見えている所なので変えない"""
-    ground = (num >= _ID["ground"]) & (front[..., 3] == 0)
+    ground = num >= _ID["ground"]
+    shown = ground & (front[..., 3] == 0)
     unlit[..., 3] = im[..., 3]
     seen = [im.copy(), unlit.copy()]
     for a in seen:   # 庭の板の側面は後で上の面の色になる。日なたの側面が、離れた日なたどうしをつなぐので、本番と同じ順で先にそろえて見る
-        D._depot_cover_lower_edge(a)
+        if SCALE == 1:
+            D._depot_cover_lower_edge(a)
         _even_yard_edge(a, num)
-    lit = ground & (seen[0][..., :3].mean(axis=2) - seen[1][..., :3].mean(axis=2) > CORNER_LIT)
+    bright = ground & (seen[0][..., :3].mean(axis=2) - seen[1][..., :3].mean(axis=2) > CORNER_LIT)
+    lit = bright & shown
     ys, xs = np.nonzero(lit)
     left = np.ones(len(ys), bool)
-    # 種は、敷地の手前の角（タイルの 128px の座標で (64, 127)）のまわり
-    todo = [i for i in range(len(ys)) if abs(xs[i] - CELL // 2) <= 2 and ys[i] >= 124 - D.BUILDING_OFFSET[1]]
+    # 種は、敷地の手前の角（タイルの 128px の座標で (64, 127)。256 は倍）のまわり
+    todo = [i for i in range(len(ys)) if abs(xs[i] - CELL // 2) <= 2 * SCALE and ys[i] >= 124 * SCALE - D.BUILDING_OFFSET[1]]
     left[todo] = False
     n = 0
     while n < len(todo):
@@ -352,9 +355,13 @@ def _shade_front_corner(im, num, unlit, front):
         return
     patch = np.zeros_like(lit)
     patch[ys[todo], xs[todo]] = True
-    for axis in (0, 1) * 3:   # 縁の半ば影の画素も含める（3px 広げる。影の中の画素は、暗い方を取るのでほぼ変わらない）
+    for axis in (0, 1) * (3 * SCALE):   # 縁の半ば影の画素も含める（3px 広げる。256 は倍。影の中の画素は、暗い方を取るのでほぼ変わらない）
         patch |= np.roll(patch, 1, axis) | np.roll(patch, -1, axis)
-    patch &= ground
+    # 手前の絵に隠れた日なたは、_even_yard_edge が縁へ写す画素（各列の下の端から 2px 上。256 は倍）だけ直す。残すと、写った数画素の点が見える
+    low = CELL - 1 - np.argmax(seen[0][::-1, :, 3] > 0, axis=0)
+    source = np.zeros_like(lit)
+    source[low - 2 * SCALE, np.arange(CELL)] = True
+    patch &= shown | (bright & source)
     im[patch, :3] = np.minimum(im[patch, :3], unlit[patch, :3])
 
 
@@ -434,10 +441,9 @@ def depot_model_sheet(sheet, kind, work, way):
             for layer in ("back", "front"):
                 path = os.path.join(work, f"{base}_l{layout}_{'snow' if snow else 'summer'}_{layer[0]}.png")
                 shots.append((layer, path, *_render(path, obs, layout, layer)))
-                if layer == "back" and SCALE == 1:
+                if layer == "back":
                     unlit = _render_unlit(path)
-            if SCALE == 1:  # 手前の絵に隠れない庭だけを見るので、両方を描いてから
-                _shade_front_corner(shots[0][2], shots[0][3], unlit, shots[1][2])
+            _shade_front_corner(shots[0][2], shots[0][3], unlit, shots[1][2])   # 手前の絵に隠れない庭だけを見るので、両方を描いてから
             for row, (layer, path, im, num) in enumerate(shots):
                 cell = (snow * DEPOT_SNOW_ROW + row, layout)
                 if layer == "back":
