@@ -4,7 +4,7 @@
     python -X utf8 ingame/guide.py nut <出力.nut> [名前...]              敷く Squirrel を書き、撮る場所（SPOTS）を標準出力に出す
     python -X utf8 ingame/guide.py draw <撮った画像のフォルダ> [名前...]  release/guide/ に 1 物 1 枚の画像を書く
 名前（画像のファイル名から .png を除いた物）を渡すと、その物だけを敷く・描く。敷く場所は全部を撮るときと同じ。知らない名前は止まる。
-手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・marking6t_sample.nut・marking_curve_sample.nut・
+手順は docs/objects/marking.md・roadside.md・viaduct.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・marking6t_sample.nut・marking_curve_sample.nut・
 scenic_sample.nut・expwy_main_sample.nut・stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
 flags では Ctrl を押した操作に当たる）で敷く。ひし形は 1 マスだけ敷くタイル。
 題・説明・凡例の文が画像の幅（Guide の size）からはみ出すと、どちらの呼び方も止まる。凡例は道具ごとに 1 行で、名前が長くてアイコンの説明が画像の幅を超える行だけ、説明を 2 行目に送る（#1270）。
@@ -465,7 +465,7 @@ def curve6():
 
 # ---- 高架下の建物（高架は東西の y=8、橋脚は x が偶数、建物は間の 4 マス。#1279） ----
 def viaduct():
-    rail = Tool(WHITE, "ami_rail_ballast_elev_single", [seg(4, 8, 12, 8)], heights={(4, 8): 2, (12, 8): 2})
+    rail = Tool(WHITE, "ami_rail_ballast_elev_single", [seg(4, 8, 12, 8)])
     piers = Tool(RED, "ami_pier_rail", [one(x, 8) for x in range(4, 13, 2)])
     paving = Tool(BLUE, "ami_sidewalk_tile_road", [one(x, 8) for x in range(4, 13, 2)] + [seg(4, 9, 12, 9)])
     shops = Buildings(YELLOW, "高架下の店・改札口・駐輪場", [
@@ -473,7 +473,7 @@ def viaduct():
     return Guide("viaduct", "高架下の店・改札口・駐輪場", (8, 8), (8, 8), (1088, 528), steps([
         ("高架を引く", "地面の上に、2 段高い線路や道路の高架を引く（図は線路）", [rail]),
         ("橋脚を 1 マスおきに", "高架の下の地面に敷く。建物は橋脚のマスには建たないので、交互に並べる", [piers]),
-        ("足元を舗装する", "道路用の歩道（右下が「道」）は橋脚と同じマスに敷ける。手前の列にも敷くと歩道になる", [paving]),
+        ("足元を舗装する", "道路用の歩道（右下が「道」）を橋脚のマスと手前の列に敷く。建物のマスには敷かない", [paving]),
         ("建物を建てる", "公共事業者に切り替え、ランドマーク建設ツールで 1 マスずつ置く", [shops])]))
 
 
