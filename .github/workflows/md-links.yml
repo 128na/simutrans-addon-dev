@@ -18,7 +18,8 @@ jobs:
   md-links:
     runs-on: ubuntu-latest
     steps:
-      # 画像（文書の比べ画像で数百 MB）は取らない（#1278）。リンク先の有無は git の一覧で見る
+      # 画像（文書の比べ画像で数百 MB）は取らない（#1278）。リンク先の有無は git の一覧で見る。
+      # 道具のテストには、src/ の画像の有無から描く対象を作るもの（test_render_order.py）があるので、次の手順で空のファイルを置く
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout-cone-mode: false
@@ -26,6 +27,8 @@ jobs:
             /*
             !*.png
             !*.jpg
+
+      - run: bash tools/ci/touch-skipped.sh
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

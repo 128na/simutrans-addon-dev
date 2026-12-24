@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# sparse-checkout で取らなかったファイルの場所に、空のファイルを置く（CI の docs-lint 用。#1278）。
-# docs-lint はリンク先が在るかだけを見る（中身は読まない）ので、画像を取らなくても、全部取ったときと同じ判定になる。
+# sparse-checkout で取らなかったファイルの場所に、空のファイルを置く（CI の docs-lint・md-links 用。#1278）。
+# docs-lint のリンク検査も tools/ci のテストも、画像は在るかだけを見る（中身は読まない）ので、画像を取らなくても、全部取ったときと同じ判定になる。
+# 中身を読むテストを足すと、空のファイルで落ちる（黙って通りはしない）。そのときは、その画像を sparse-checkout の除外から外す。
 #   bash tools/ci/touch-skipped.sh   # リポジトリの直下で流す。手元の全部を取った作業ツリーでは何もしない
 # 空にするのは画像だけ。中身を読む検査の対象（md など）が skip-worktree なら、空のまま通さずに止める。
 set -euo pipefail
