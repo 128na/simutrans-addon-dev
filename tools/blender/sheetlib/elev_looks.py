@@ -59,6 +59,7 @@ SHADOW_EDGE = 4.85    # 升の辺の手前で切る所（隣の升へはみ出�
 
 
 BAND_LEVEL, BAND_SOFT = (7, 4), 0.32  # 床の影の帯の濃さ（中と縁。31 段のうち）と、薄い縁の幅（画面で 2px）
+BAND_INNER = -2.0  # 南北の線の帯の内側の縁（線の中心から）の上限
 
 
 def _band(name, deck, diag):
@@ -66,21 +67,27 @@ def _band(name, deck, diag):
     線に沿う向きは升の辺まで塗り、隣の升の帯とつなぐ。斜めは、縦向き（sw・ne）だけが横へずれる"""
     d = np.full_like(X, 1e9)  # 帯の縁からの距離（中が負）
     s, h = SHADOW_RUN, HALF
-    strip = lambda v: np.abs(v - s) - deck
     lines = {"diag_sw": (-1, 1), "diag_ne": (1, 1), "diag_nw": (1, -1), "diag_se": (-1, -1)}
     names = {"close1": ("diag_nw", "diag_se"), "close2": ("diag_ne", "diag_sw")}.get(name, (name,))
     if names[0].startswith("diag_"):
         for n in names:
             side, k = lines[n]
-            at = X + Y - side * h - s if k > 0 and n in ("diag_sw", "diag_ne") else Y - X - side * h
-            d = np.minimum(d, (np.abs(at) - diag) / math.sqrt(2))
+            if n in ("diag_sw", "diag_ne"):
+                at = X + Y - side * h - s
+                edge = np.maximum(np.abs(at) - diag, at + s - h)  # 線の中心から升の半分まで。越えた分は隣の升に続きを描けず、三角に欠けた
+            else:
+                edge = np.abs(Y - X - side * h) - diag
+            d = np.minimum(d, edge / math.sqrt(2))
         return d
     exits = ("ns" if name.endswith(("12", "3")) else "ew") if name.startswith("up") else name if set(name) <= set("nsew") else ""
     for e in exits:
         lat, out = (X, Y) if e in "ns" else (Y, X)
         out = out if e in "ne" else -out
-        back = -h if len(exits) == 1 else -deck  # 行き止まりは升の全部、分岐は中心から
-        d = np.minimum(d, np.maximum(strip(lat), back - out))
+        # 行き止まりは升の全部。曲がり・分岐の枝は、ほかの腕の帯（太陽の向きへ s ずれている）の手前の縁から
+        back = -h if len(exits) == 1 else -deck + (s if e in "ne" else -s)
+        # 南北の線は、床の下に見える地面まで内側の縁を広げる（床の細い線路は、並べると床の縁と影の間に日なたの筋が残った）
+        lo = min(s - deck, BAND_INNER) if e in "ns" else s - deck
+        d = np.minimum(d, np.maximum(np.maximum(lat - s - deck, lo - lat), back - out))
     return d
 
 
