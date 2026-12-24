@@ -111,7 +111,7 @@ def picture_keys(d, kind, for_cursor):
             return [["backimage[n][0]", "frontimage[n][0]"]]
         return None  # アイコンは中の way の絵（下の icon_layers）
     if kind == "bridge":
-        return [["backimage[ns][0]"]]
+        return [["backimage[ns][0]"] + (["frontimage[ns][0]"] if d["name"] == catalog.TRUSS_BRIDGE else [])]  # 鉄橋（#1329）は手前の主構も重ねる
     if kind == "tollgate":  # 料金所（#690）: 南北の道路（layout 0）の奥と手前の絵
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "airport_overrun":  # 滑走路の端の建物（#831）: 向き 0 の真ん中の升（3 × 4 の x 1・y 1）
@@ -487,6 +487,8 @@ def icon_picture(d, info, dats):
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     big = layers(d, keys, extend=True)
+    if info["name"] == catalog.TRUSS_BRIDGE:  # 鉄橋（#1329）は背が高く、1/2 だと骨組みの一部しか入らず橋に見えないので、1/4 に縮める
+        return down(center_crop(big, 4 * ICON * SCALE), 4 * SCALE)
     if info["kind"] == "embankment" and info["name"].startswith(f"{catalog.PREFIX}embankment_front"):
         # 盛土の手前の版は、1/2 だと法面がアイコンをほぼ覆って地の色が見えないので、1/3 に縮める（#974）
         return down(center_crop(big, 3 * ICON * SCALE), 3 * SCALE)

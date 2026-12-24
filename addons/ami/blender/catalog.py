@@ -118,6 +118,11 @@ def wall_rail(variant, old=False):
     return f"{PREFIX}wall_rail_{'old_' if old else ''}{variant}"
 
 
+# 下路トラスの鉄橋と、橋の中間の升に敷く架線（壁と柱が無い way-object。#1329）。砕石の単線だけ
+TRUSS_BRIDGE = f"{PREFIX}rail_ballast_truss_bridge"
+TRUSS_CATENARY = f"{PREFIX}wall_rail_truss_catenary"
+
+
 TUNNEL_WALL_KINDS = ("box", "shield")  # トンネルの内壁の way-object の形（開削・シールド。#688）
 
 
@@ -706,6 +711,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_.*_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #693
     ("wall_road_lane_", NameKind("road", "1 車線の{wt}の壁", mark="1")),  # 見た目だけ 1 車線の道路の壁（#1089）
     ("wall_road_", NameKind("road", "{wt}の壁")),
+    ("wall_rail_truss_catenary$", NameKind("rail", "鉄橋の架線", mark="橋")),  # #1329
     ("wall_rail_", NameKind("rail", "{wt}の壁")),
     # トンネルの内壁（#688）: 左上に「開」（開削）・「盾」（シールド）
     ("tunnel_box_rail", NameKind("rail", "{wt}のトンネルの内壁", mark="開")),
