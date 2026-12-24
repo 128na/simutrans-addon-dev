@@ -25,7 +25,7 @@ from sheet_rows import VIADUCT_CURSOR_CELLS, VIADUCT_ICON_CELLS, VIADUCT_LAYOUTS
 
 from .cells import GROUND_CY, _ground_mask, dither_alpha, load_rgba8, make_sheet, put_glow, render_cell, save_empty_cell, save_rgba
 from .core import CELL, H, TILE, TRANSPARENT, Vector, clear_models, material, merge, mesh_object, set_anchor
-from .depot import BUILDING_DROP, _depot_box, _depot_render_layer
+from .depot import BUILDING_DROP, _depot_box, _depot_render_layer, building_ground
 
 PX = H / 16                    # 画面の 1px に当たる高さ
 GROUND_PX_PER_UNIT = 32 / TILE  # 地面で辺から 1 単位奥へ入ると、画面で上がる px
@@ -663,9 +663,10 @@ def _spill_layer(k, obs, layout, path, snow, edge):
 
 def _fill_edge(path):
     """タイルの菱形の中で、まだ透明な画素をれんがの色で埋める。輪郭の半透明の画素は _depot_render_layer が捨てる（ALPHA_KEEP）ので、
-    全面に舗装を敷いても、手前の辺に沿って 1 画素おきに地面の草が見えた（1 マス約 68 画素。#1183）。埋めた画素を返す"""
+    全面に舗装を敷いても、手前の辺に沿って 1 画素おきに地面の草が見えた（1 マス約 68 画素。#1183）。
+    描画の菱形だけでは、本体の地面のいちばん下の 1 行が残り、手前が道路のときに点線が出た（building_ground。#1305）。埋めた画素を返す"""
     im = load_rgba8(path).copy()
-    gap = (np.asarray(_ground_mask(None, cy=GROUND_CY + BUILDING_DROP)) > 0) & (im[..., 3] == 0)
+    gap = ((np.asarray(_ground_mask(None, cy=GROUND_CY + BUILDING_DROP)) > 0) | building_ground()) & (im[..., 3] == 0)
     h = PAVING["brick"]
     im[gap] = [int(h[i:i + 2], 16) for i in (1, 3, 5)] + [255]
     save_rgba(path, im)
