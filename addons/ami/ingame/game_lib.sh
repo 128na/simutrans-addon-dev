@@ -8,7 +8,8 @@
 #   WORK=work/<名前>/$PORT          … 写しの置き場（アドオンのディレクトリからの相対でよい）
 #   trap game_cleanup EXIT; trap 'exit 130' INT TERM    … 終わりに（GAME_KEEP=1 でないとき）、このスクリプトが起動したゲームだけ閉じる
 #   game_start "dist/ami.pak=ami.pak" extra.pak …       … 写しを作って起動し、MCP が応えるまで待つ。pak は「元」か「元=入れる名前」
-#   game_stop                                           … 写しの中のゲームだけ閉じて、写しを消す（STOP=1 の呼び出しでも使う）
+#   game_stop                                           … 写しの中のゲームだけ閉じて、写しを消す（STOP=1 の呼び出しでも使う）。
+#                                                         ジャンクションが外せないときは消さずに 1（game_start も同じ。game_remove）
 # 環境変数（既定は v64 の検証。親の AGENTS.md の「Simutrans 本体の検証環境の使い分け」）:
 #   GAME_DIR  … 必須（検証用のフォルダ。addon_check）。絶対パスは既定に書かない
 #   EXE       … 既定 sim-WinGDI64-OTRPv64.exe
@@ -29,7 +30,7 @@
 #   NO_SETTINGS=1 … game_copy で settings.xml を写さない（sample_parallel.sh が台ごとに写す）
 #   PAKSET    … 地面などの元になる pak のフォルダ名（GAME_DIR の中。既定 pak128）。256 の確認は pak256poc（#266）。-objects と addons/<PAKSET>/ に使う
 #   PAKSET_SRC … 渡すと、写しの <PAKSET>/ を写さず、この場所へのジャンクション（読むだけ）にする。pak256poc は 1.6GB あるので写さない。
-#                写しを消すときは、先にジャンクションだけを外す（rm -rf が元の中身を消さないように。game_unlink）
+#                写しを消すときは、先にジャンクションだけを外す（rm -rf が元の中身を消さないように。game_remove）
 _GL_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$_GL_DIR/mcp_client.sh" || return 1
 [ -n "${PORT:-}" ] && M="python -X utf8 $MCP_CLIENT --port $PORT"
@@ -159,13 +160,19 @@ game_unlink_all() {
   return $left
 }
 
+# game_remove <置き場>: ジャンクションを外してから、置き場を消す。1 つでも外せなければ、何も消さずに 1（元の pak を守る。#1276）。
+# 写しを含むフォルダは、必ずこれで消す（PAKSET を替えた前の回の残りも、game_unlink_all が名前によらず外す）
+game_remove() {
+  game_unlink_all "$1" || { echo "[${GAME_TAG:-game}] ジャンクションが残っているので消さない: $1" >&2; return 1; }
+  rm -rf "$1"
+}
+
 # game_start [pak …]: PORT のゲームを WORK の写しで起動する。同じポートで別のゲームが動いていたら何もせず 1
 game_start() {
   : "${WORK:?WORK に写しの置き場を決める}"
   game_up "$PORT" && { echo "[${GAME_TAG:-game}] ポート $PORT で既にゲームが動いている（PORT を替えるか、そのゲームを閉じる）" >&2; return 1; }
+  game_remove "$WORK" || return 1
   _GL_OWN=1
-  game_unlink "$WORK"
-  rm -rf "$WORK"
   game_copy "$WORK" "$@" || { game_stop; return 1; }
   game_launch "$WORK" "$PORT"
   game_wait "$PORT" || { game_stop; return 1; }
@@ -176,8 +183,7 @@ game_stop() {
   : "${WORK:?WORK に写しの置き場を決める}"
   game_kill "$WORK"
   sleep 1
-  game_unlink "$WORK"
-  rm -rf "$WORK"
+  game_remove "$WORK"
 }
 
 # game_cleanup: trap 用。GAME_KEEP=1 なら開いたままにする。game_start に着手する前（別のゲームが動いていたとき）は何もしない
