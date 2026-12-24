@@ -61,6 +61,12 @@ class WallStubsTest(unittest.TestCase):
         self.assertTrue(self.catalog.WALL_TRACK_OLD)
         self.assertEqual({name for name, drops in self.walls.items() if drops}, self.expected(True) | self.expected(False))
 
+    def test_tunnel_walls_do_not_lower_the_foot(self):
+        """手前の壁の裾の下げ（wall_foot。#1287）は地上の線路の壁だけ。内壁の描き分けには写さない"""
+        profiles = self.render.R.TRACK_PROFILES
+        self.assertEqual([n for n, p in profiles.items() if n.startswith("ami_tunnel_") and "wall_foot" in p], [])
+        self.assertEqual({p.get("wall_foot") for p in profiles.values() if p.get("wall_sheet") in self.expected(False) | self.expected(True)}, {1})
+
     def test_threshold_differs_by_position(self):
         self.assertEqual({self.walls[name] for name in self.expected(True)}, {(0.5, False)})
         self.assertEqual({self.walls[name] for name in self.expected(False)}, {(0.75, True)})

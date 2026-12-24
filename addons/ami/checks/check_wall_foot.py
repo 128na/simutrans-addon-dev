@@ -9,6 +9,8 @@
 ami_maglev_tube_*）は自分の image の上に、
 壁の way-object は高架の way の上にも（夏だけ。雪の高架の端は床の縁が帯で見える作り）、手前の絵（frontimage・frontdiagonal）を重ねる。手前の絵の列ごとの一番下の画素（架線などの暗い部品は除く。WALL_LUM）の 1 つ下（下の絵の画素）が、
 壁の画素より BRIGHT_WALL 以上、さらに 1 つ下の画素より BRIGHT_BELOW 以上明るい列を数え、1 つのセルで MIN_COLUMNS 列以上なら失敗にする。
+見ていない物: 端の壁を 2px 下げていること（1px に戻しても通る。高架の行き止まりは上のとおり除く）、坂（frontimageup・frontimageup2）、
+分岐の数字つきのキーと [-]、twin_catenary の壁。旧の描画位置の back・center は直す前の絵でも列が出ないので、戻っても落ちない。
 """
 import os
 import re
