@@ -23,8 +23,8 @@ import numpy as np
 
 from sheet_rows import VIADUCT_CURSOR_CELLS, VIADUCT_ICON_CELLS, VIADUCT_LAYOUTS, VIADUCT_LIGHT_ROW, VIADUCT_SNOW_ROW
 
-from .cells import GROUND_CY, _ground_mask, load_rgba8, make_sheet, render_cell, save_rgba
-from .core import CELL, H, SPECIAL, TILE, TRANSPARENT, Vector, clear_models, material, merge, mesh_object, set_anchor
+from .cells import GROUND_CY, _ground_mask, dither_alpha, load_rgba8, make_sheet, put_glow, render_cell, save_rgba
+from .core import CELL, H, TILE, TRANSPARENT, Vector, clear_models, material, merge, mesh_object, set_anchor
 from .depot import BUILDING_DROP, _depot_box, _depot_render_layer
 
 PX = H / 16                    # 画面の 1px に当たる高さ
@@ -614,16 +614,13 @@ def build_bicycle(k, snow, layout):
 
 
 # ---------------------------------------------------------------- 描画
-BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
-
-
 # こぼれる光の濃さの倍率。昼は灰色の半透明が残るので、草・雪の上で汚れに見えない濃さまで薄くする（雪は地が明るく目立つ）
 SPILL_SUMMER, SPILL_SNOW = 0.8, 0.4
 
 
 def _spill_layer(k, obs, layout, path, snow, edge):
-    """足元へこぼれる光だけの絵（手前の絵 frontimage にする）。色と段の混ぜ方は歩道の街灯（#1182。addons/ami/blender/median_lights.py の
-    _levels）と同じで、#4D4D4D（夜は窓と同じ黄）の半透明。タイルの中は舗装の見えている画素だけ、外は正面の側へこぼれた分だけに載せる。
+    """足元へこぼれる光だけの絵（手前の絵 frontimage にする）。色と段の混ぜ方は歩道の街灯（#1182）と同じ
+    （cells の put_glow・dither_alpha）。タイルの中は舗装の見えている画素だけ、外は正面の側へこぼれた分だけに載せる。
     edge は _fill_edge が埋めた画素（舗装として扱う。除くと手前の辺に沿って暗い点線が残る）"""
     scene = bpy.context.scene
     saved = scene.render.filter_size, scene.eevee.taa_render_samples
@@ -658,11 +655,9 @@ def _spill_layer(k, obs, layout, path, snow, edge):
         v = np.maximum(v, one)
     v[~(ground | edge | ~drawn)] = 0
     v *= SPILL_SNOW if snow else SPILL_SUMMER
-    lv = np.floor(v + np.tile(BAYER, (CELL // 4, CELL // 4))).astype(int)
-    lv[np.isin(lv, (8, 16, 24))] -= 1                       # 本体の計算が粗くなる段を避ける（pak-image-color.md の 6 章）
+    alpha = dither_alpha(v)
     out = np.zeros((CELL, CELL, 4), np.uint8)
-    out[lv > 0, :3] = SPECIAL["window_lit2"][0]
-    out[..., 3] = np.where(lv > 0, 255 - 8 * (31 - lv), 0)
+    put_glow(out, alpha, alpha > 0)
     return out
 
 

@@ -47,7 +47,6 @@ POOL6 = (1.75, 4.95, 12.15)
 POOL4_DIAG = (0.95, 5.6, 7.8)    # 道の向きは隣の街灯（14.1 おき）と重ならない長さ、横切る向きは斜めの道幅まで
 POOL6_DIAG = (1.2, 4.6, 4.6)     # 6 車線の斜めは道と道の間が草なので、草へ広げない（昼に黒く汚れる）
 GLOW = core.SPECIAL["window_lit2"][0]  # #4D4D4D
-BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
 
 STEEL = lambda: core.material("lamp_steel", (0.40, 0.43, 0.45), rough=0.5)
 DARK = lambda: core.material("lamp_dark", (0.12, 0.13, 0.14), rough=0.6)
@@ -116,12 +115,9 @@ def draw_parts(name, parts):
 def _levels(v):
     """明るさ v（0〜1）→ 光だまりの RGBA。透明度は 31 段で、本体の計算が粗くなる 8・16・24 段（display/simgraph16.cc の colorpixcopy）を避け、
     段の間は 4×4 の並びで混ぜて縁をなめらかにする"""
-    n = C.CELL
-    lv = np.floor(v * PEAK + np.tile(BAYER, (n // 4, n // 4))).astype(int)
-    lv[np.isin(lv, (8, 16, 24))] -= 1
-    out = np.zeros((n, n, 4), np.uint8)
-    out[lv > 0, :3] = GLOW
-    out[..., 3] = np.where(lv > 0, 255 - 8 * (31 - lv), 0)
+    alpha = C.dither_alpha(v * PEAK)
+    out = np.zeros((C.CELL, C.CELL, 4), np.uint8)
+    C.put_glow(out, alpha, alpha > 0)
     return out
 
 

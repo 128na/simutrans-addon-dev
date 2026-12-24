@@ -21,10 +21,9 @@ from mathutils import Vector
 from sheet_rows import TOLLGATE_CURSOR_CELL, TOLLGATE_ICON_CELL, TOLLGATE_LAYOUTS, TOLLGATE_SNOW_ROWS
 
 from . import core as C
-from .cells import GROUND_CY, load_rgba8, make_sheet, save_rgba
+from .cells import GROUND_CY, add_glows, dither_alpha, make_sheet, save_rgba
 from .depot import BUILDING_DROP, _depot_render_layer
 from .turntable import plate_snow_material
-from .viaduct import BAYER
 
 # 版: (ブース, 車線の使い方)。booth は "staffed"（有人）か "etc"。lanes は "opposite"（1 車線ずつ。札は両方の面）か "same"（同じ向きの 2 車線。札は 1 つの面）
 VARIANTS = {
@@ -305,9 +304,7 @@ def _spill_alpha(angle, snow):
     fx = np.clip((SPILL_HALF[0] - np.abs(x)) / 1.0, 0, 1)
     fy = np.clip((SPILL_HALF[1] - np.abs(y)) / 1.6, 0, 1)
     v = fx * fy * SPILL_LEVEL * (SPILL_SNOW if snow else 1.0)
-    lv = np.floor(v + np.tile(BAYER, (C.CELL // 4, C.CELL // 4))).astype(int)
-    lv[lv == 8] = 7   # 8 段は本体の粗い近似に落ち、隣の段と色がそろわない
-    return np.where(lv > 0, 255 - 8 * (31 - lv), 0).astype(np.uint8)
+    return dither_alpha(v)
 
 
 def tollgate_sheet(sheet, variant, work):
@@ -331,13 +328,5 @@ def tollgate_sheet(sheet, variant, work):
     for cell in (TOLLGATE_ICON_CELL, TOLLGATE_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2 * TOLLGATE_SNOW_ROWS, TOLLGATE_LAYOUTS + 1, sheet)
-    # 屋根の下の淡い光を奥の絵の透明な画素に足し、アルファつきで書き直す（make_sheet は半透明を残さない）
-    out = load_rgba8(sheet).copy()
-    clear = (out[..., :3] == np.array(C.TRANSPARENT, np.uint8)).all(axis=2)
-    out[clear, 3] = 0
-    for (r, c), alpha in spills.items():
-        sl = (slice(r * C.CELL, (r + 1) * C.CELL), slice(c * C.CELL, (c + 1) * C.CELL))
-        add = clear[sl] & (alpha > 0)
-        part = out[sl]
-        part[add] = np.dstack([np.full_like(alpha, v) for v in C.SPECIAL["window_lit2"][0]] + [alpha])[add]
-    save_rgba(sheet, out)
+    # 屋根の下の淡い光を、奥の絵の透明な画素に足す
+    add_glows(sheet, spills, lambda alpha, clear: clear & (alpha > 0))

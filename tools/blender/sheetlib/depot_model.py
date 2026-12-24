@@ -29,14 +29,13 @@ from mathutils import Vector
 from sheet_rows import DEPOT_CURSOR_CELL, DEPOT_ICON_CELL, DEPOT_LAYOUTS, DEPOT_SNOW_ROW
 
 from . import depot as D
-from .cells import GROUND_CY, SPECIAL_NAMES, _code, _srgb_to_linear, cut_alpha, load_rgba8, make_sheet, save_rgba
+from .cells import GROUND_CY, SPECIAL_NAMES, _code, _srgb_to_linear, add_glows, cut_alpha, dither_alpha, load_rgba8, make_sheet, save_rgba
 from .core import CELL, PX_PER_UNIT, SCALE, TRANSPARENT, clear_models, material, merge, mesh_object, set_anchor, tiled_concrete_material
 
 FRONT = 4.9              # 入口の壁の面
 EDGE = 5.0               # タイルの端
 UNDER = -0.13            # 足元の部品を地面より下へ延ばす量（約 1px。depot.py の PLINTH_DROP と同じ理由）
-GLOW = (0x4D, 0x4D, 0x4D)  # 口の中の灯り（window_lit2。昼は暗い灰、夜は黄。半透明で way の上に置く）
-GLOW_LEVEL = 11          # 灯りの一番濃い所の段（31 段）。昼に way が暗く見えすぎない濃さ
+GLOW_LEVEL = 11          # 口の中の灯り（半透明で way の上に置く）の一番濃い所の段（31 段）。昼に way が暗く見えすぎない濃さ
 NO_GLOW = ("canal", "monorail")   # 灯りを置かない種類: 運河は水が砂に見え、モノレールは床が光らず桁だけが光って見えた
 
 
@@ -342,9 +341,6 @@ def _even_yard_edge(im, num):
             im[low[-1] - n + 1:low[-1] + 1, x] = im[low[-1] - n, x]
 
 
-_BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
-
-
 def _glow_alpha(layout, dw):
     """口の中の灯りの濃さ（PNG のアルファ。0 は灯りなし）。口の少し奥を中心に、外へ薄くなる"""
     yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
@@ -354,9 +350,7 @@ def _glow_alpha(layout, dw):
     a = -math.radians(90 * layout)
     x, y = x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)   # 入口を南に置いた座標
     lit = np.clip(1.25 - np.hypot(x / (dw + 0.4), (y + 3.0) / 3.0), 0, 1)
-    level = np.floor(lit * GLOW_LEVEL + np.tile(_BAYER, (CELL // 4, CELL // 4))).astype(int)
-    level[level == 8] = 9                                # 8 段は本体の粗い近似に落ち、隣の段と色がそろわない
-    return np.where(level > 0, 255 - (31 - level) * 8, 0).astype(np.uint8)
+    return dither_alpha(lit * GLOW_LEVEL, eight=9)
 
 
 def _asked():
@@ -418,9 +412,4 @@ def depot_model_sheet(sheet, kind, work, way):
         cells[cell] = empty_path
     make_sheet(cells, 2 * DEPOT_SNOW_ROW, DEPOT_LAYOUTS + 1, sheet)
     if any(g.any() for g in glows.values()):
-        out = load_rgba8(sheet).copy()
-        out[(out[..., :3] == np.array(TRANSPARENT, np.uint8)).all(axis=2), 3] = 0
-        for (r, c), alpha in glows.items():
-            part = out[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL]
-            part[alpha > 0] = np.dstack([np.full_like(alpha, v) for v in GLOW] + [alpha])[alpha > 0]
-        save_rgba(sheet, out)
+        add_glows(sheet, glows, lambda alpha, clear: alpha > 0)
