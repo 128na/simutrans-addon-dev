@@ -320,6 +320,8 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 
 運河・モノレール・車庫のキーの注意:
 
+- `depot.wall_t`・`outset` が効くのは `depot_sheet`（pak256 が使う形）だけ。AMI の車庫は `depot_model_sheet`（`sheetlib/depot_model.py`・`depot_kinds.py`、#1231）で、壁の厚みと外の面の位置は固定。`depot.<種類>.door_w`・`door_h` は AMI の車庫にも効く。
+
 - 運河のキーは実用の運河（`road` の見せ方）の寸法。景観の運河は `canal.coping_t` だけが一緒に動く。
 - 水路の踏切の桁の深さと道路の床の幅は固定なので、`canal.water_z` を上げると桁が水面に入る。床の幅は笠石に追従しない。
 - 笠石の厚み、跨座式・懸垂式の桁の高さを上げても持ち分の行数は広がらないので、大きく上げると上が切れる。電化の給電レールの高さ（跨座式の桁の側面）も追従しない。
