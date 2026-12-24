@@ -6,8 +6,8 @@
 
 - [`crossing.png`](2026-12-24_ami-crossing-dots-screens/crossing.png)・[`trunk.png`](2026-12-24_ami-crossing-dots-screens/trunk.png): 一般道路の水路の踏切と、幹線の 6×6 の十字・4×4 の T 字。
 - [`crossing-all.png`](2026-12-24_ami-crossing-dots-screens/crossing-all.png): 生活道路・高速道路の水路の踏切（南北・東西、雪）と線路の水路の踏切。線路の踏切のシートは変えていないので、東西は同じ画面を前後に置いた。線路には、直す前から点線は出ていない。
-- [`junction-all.png`](2026-12-24_ami-crossing-dots-screens/junction-all.png): 幹線の 4×4 の十字と 6×6、高速の 6×6 の十字と T 字。高速には、直す前から白い点は出ていない。
-- 見ていない物: 坂と高架の上の交差点、高速の 4×4 の十字、256 の版。
+- [`junction-all.png`](2026-12-24_ami-crossing-dots-screens/junction-all.png): 幹線の 4×4 の十字・6×6 の十字・T 字（雪）、高速の 6×6 の十字と T 字。高速には、直す前から白い点は出ていない。
+- 見ていない物: 坂と高架の上の交差点、高速の 4×4 の十字、線路の水路の踏切の東西の雪、256 の版。
 - 残っている小さい点: 道路の水路の踏切の欄干の端の外に、暗い灰色の点が 1〜2px ある（6 倍で分かる程度）。雪の踏切を横切る細い暗い線は、直す前からある。
 
 ## v1.8（7120193c）へ点線の直しだけを取り込むとき
