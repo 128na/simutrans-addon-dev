@@ -7,8 +7,8 @@
 直し（sheetlib の _heal_deck_edge）は、隠れない画素を真上の雪の色で塗る。
 数え方: 道路の高架（ami_road_<種類>_elev_<版>）と橋の雪のセル（直線・坂・橋の端）に、同じセルを手前の隣のタイルの位置へずらして重ね、境のすぐ上の
 画素が、真上の画素とも隣の床の画素とも CONTRAST 以上違い、その 2 つどうしは似ている列を数える。1 つのセルで MIN_COLUMNS 列以上なら失敗にする。
-盛土: ami_embankment_building の雪の絵の、タイルの左の角より外（セルの左の 1/4）に画素があれば失敗にする（左手前の鉄道ホームの上に灰色の点で出た）。
-見ていない物: 夏の絵、カーブ・分岐・行き止まり・斜め、版の違う床の並び、線路など道路のほかの高架、坂の脇の盛土（ami_embankment_building_ramp*）。
+盛土: 盛土の建物（ami_embankment_building*。坂の脇も）の雪の絵の、タイルの左の角より外（セルの左の 1/4）に画素があれば失敗にする（左手前の鉄道ホームの上に灰色の点で出た）。
+見ていない物: 夏の絵、カーブ・分岐・行き止まり・斜め、版の違う床の並び、線路など道路のほかの高架。
 """
 import functools
 import os
@@ -91,7 +91,7 @@ def main(src):
                 most = max(most, n)
                 if n >= MIN_COLUMNS * SCALE:
                     errors.append(f"{name} {key}: 手前に並べた床との境に点が {n} 列")
-            elif name == EMBANKMENT and key.startswith("backimage[") and key.endswith("[1]"):
+            elif name.startswith(EMBANKMENT) and key.startswith("backimage[") and key.endswith("[1]"):
                 cell = load(name, key, value)
                 if cell is None:
                     continue
