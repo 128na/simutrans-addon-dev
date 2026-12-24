@@ -66,14 +66,14 @@ game_junction() {
 game_copy() {
   local dir=${1:?写しの場所を渡す} p src dest d; shift
   game_defaults
-  case $DAYNIGHT_LEVEL in
+  case ${DAYNIGHT_LEVEL:-} in
     '' | [0-9]) ;;
     *) echo "[${GAME_TAG:-game}] DAYNIGHT_LEVEL は 0〜9 の整数にする: $DAYNIGHT_LEVEL" >&2; return 1 ;;
   esac
   mkdir -p "$dir/save" || return 1
   cp "$GAME_DIR/$EXE" "$GAME_DIR"/*.dll "$dir/" || return 1
   for d in ${COPY_DIRS:-config font themes text script music ${PAKSET:-pak128} addons}; do
-    if [ -n "$PAKSET_SRC" ] && [ "$d" = "${PAKSET:-pak128}" ]; then
+    if [ -n "${PAKSET_SRC:-}" ] && [ "$d" = "${PAKSET:-pak128}" ]; then
       [ -d "$PAKSET_SRC" ] || { echo "[${GAME_TAG:-game}] PAKSET_SRC が無い: $PAKSET_SRC" >&2; return 1; }
       game_junction "$dir/$d" "$PAKSET_SRC" || return 1
       continue
@@ -83,13 +83,13 @@ game_copy() {
   mkdir -p "$dir/addons/${PAKSET:-pak128}" "$dir/config" || return 1
   rm -f "$dir"/addons/${PAKSET:-pak128}/ami*.pak  # 検証用のフォルダに古い AMI の写しがあっても、二重に読まない
   printf '\nday_night_shift = 0\n' >> "$dir/config/simuconf.tab"
-  if [ -n "$DAYNIGHT_LEVEL" ]; then
+  if [ -n "${DAYNIGHT_LEVEL:-}" ]; then
     # 同じキーが 2 つあると本体は先の行を使うので、先頭に足す（docs/reference/render-tools-quirks.md の 8.2.2）
     { printf 'daynight_level = %s\n' "$DAYNIGHT_LEVEL"; cat "$dir/config/simuconf.tab"; } > "$dir/config/simuconf.tab.new" &&
       mv -f "$dir/config/simuconf.tab.new" "$dir/config/simuconf.tab" || return 1
   fi
   cp "${SAVE_FILE:-$GAME_DIR/save/$SAVE.sve}" "$dir/save/$SAVE.sve" || return 1
-  [ -n "$NO_SETTINGS" ] || game_settings "$dir" || return 1
+  [ -n "${NO_SETTINGS:-}" ] || game_settings "$dir" || return 1
   # 訳のファイル（EXTRA_TEXTS。addons/pak128/text/<言語>_<名前>.tab。本体は名前の先頭 2 文字で言語を決める: dataobj/translator.cc）
   for p in ${EXTRA_TEXTS:-}; do mkdir -p "$dir/addons/${PAKSET:-pak128}/text" && cp "$p" "$dir/addons/${PAKSET:-pak128}/text/$(basename "$p")" || return 1; done
   for p in "$@"; do
@@ -106,7 +106,7 @@ game_launch() {
   local log=${GAME_LOG:-/dev/null}
   case $log in [/\\]* | [A-Za-z]:*) ;; *) log=$PWD/$log ;; esac  # 写しへ cd する前の場所から数える（#754）
   [ "$log" = /dev/null ] || mkdir -p "$(dirname "$log")"  # 書き先のフォルダが無いと、ゲームが起動しない
-  if [ -n "$GAME_KEEP" ]; then
+  if [ -n "${GAME_KEEP:-}" ]; then
     (cd "$1" && "./$EXE" "${args[@]}" > "$log" 2>&1 &)
   else
     (cd "$1" && python -X utf8 "$_GL_DIR/launch_min.py" "./$EXE" "${args[@]}" > "$log" 2>&1)
@@ -139,7 +139,10 @@ game_kill() {
 
 # game_unlink <写し>: 写しの <PAKSET>/ がジャンクションなら、それだけを外す（PAKSET_SRC の有無によらず呼ぶ。rm -rf が元の pak を消さないように。rmdir はジャンクションだけを外し、中身のある普通のフォルダは消さない）
 game_unlink() {
-  [ -e "$1/${PAKSET:-pak128}" ] && MSYS2_ARG_CONV_EXCL="*" cmd.exe /c rmdir "$(cygpath -w "$1/${PAKSET:-pak128}")" > /dev/null 2>&1
+  [ -e "$1/${PAKSET:-pak128}" ] && MSYS2_ARG_CONV_EXCL="*" cmd.exe /c rmdir "$(cygpath -w "$1/${PAKSET:-pak128}")" > /dev/null 2>&1 || true
+  # pak128 が普通のフォルダだと rmdir は失敗する（消さないのが狙い）ので、それは 0 で返す（set -e の呼び出し側を止めない）。
+  # ジャンクションが残ったときだけ 1（set -e の呼び出し側が rm -rf の前に止まる）
+  [ -L "$1/${PAKSET:-pak128}" ] && { echo "[${GAME_TAG:-game}] ジャンクションを外せない: $1/${PAKSET:-pak128}" >&2; return 1; }
   return 0
 }
 
@@ -150,7 +153,7 @@ game_unlink_all() {
   local d left=0
   for d in "$1"/* "$1"/*/*; do
     [ -L "$d" ] || continue
-    MSYS2_ARG_CONV_EXCL="*" cmd.exe /c rmdir "$(cygpath -w "$d")" > /dev/null 2>&1
+    MSYS2_ARG_CONV_EXCL="*" cmd.exe /c rmdir "$(cygpath -w "$d")" > /dev/null 2>&1 || true
     [ -L "$d" ] && { echo "[${GAME_TAG:-game}] ジャンクションを外せない: $d" >&2; left=1; }
   done
   return $left
@@ -179,7 +182,7 @@ game_stop() {
 
 # game_cleanup: trap 用。GAME_KEEP=1 なら開いたままにする。game_start に着手する前（別のゲームが動いていたとき）は何もしない
 game_cleanup() {
-  [ -n "$GAME_KEEP" ] && return 0
-  [ -n "$_GL_OWN" ] && game_stop
+  [ -n "${GAME_KEEP:-}" ] && return 0
+  [ -n "${_GL_OWN:-}" ] && game_stop
   return 0
 }
