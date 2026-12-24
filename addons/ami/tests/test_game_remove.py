@@ -1,7 +1,8 @@
 """写しを消すときの守り（ingame/game_lib.sh の game_remove。#1276）。
 
-ジャンクションが外せないときに rm -rf へ進むと、PAKSET_SRC の元の pak まで消える。
-「外せない」は game_unlink_all を差し替えて作り、本物のジャンクションと pak のフォルダは使わない。
+ジャンクションが外せないときに rm -rf へ進むと、PAKSET_SRC の元の pak を壊しうる。
+呼ぶ側の確かめは game_unlink_all を差し替え、game_unlink_all の確かめは仮のフォルダ同士のジャンクション（Linux は symlink）で行う。
+本物の pak のフォルダは使わない。
 """
 
 import os
@@ -117,6 +118,59 @@ class GameRemoveTest(unittest.TestCase):
         marker = self.write("work/save_compare/1/game/keep", "")
         self.assertEqual(self.compare(FAIL_ON="save_compare").returncode, 1)
         self.assertTrue(marker.exists())
+        self.assertFalse((self.tmp / "work/beta_game").exists())  # 敷くところへ進まない
+
+    def links(self, script):
+        """置き場 work の深さ 1 と 2 に、元のフォルダ src へのリンクを作ってから script を流す"""
+        keep = self.write("src/keep", "")
+        self.write("other/keep", "")
+        self.write("work/game/file", "")
+        setup = (
+            ". ingame/real.sh\n"
+            'if command -v cygpath > /dev/null; then link() { game_junction "$1" "$2"; }\n'
+            "else\n"
+            '  link() { ln -s "$PWD/$2" "$1"; }\n'
+            '  cygpath() { echo "$2"; }\n'
+            '  cmd.exe() { rm -- "${@: -1}"; }\n'
+            "fi\n"
+            "link src/inner other && link work/pak128 src && link work/game/pak128 src || exit 9\n"
+        )
+        self.write("ingame/real.sh", 'source "$REAL_LIB"\n')
+        return self.bash(["-c", setup + script]), keep
+
+    def test_unlink_real_links(self):
+        done, keep = self.links("game_remove work")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertFalse((self.tmp / "work").exists())
+        self.assertTrue(keep.exists())
+        self.assertTrue(
+            (self.tmp / "src/inner/keep").exists()
+        )  # 元の中のリンクは外さない
+
+    def test_unlink_failure_keeps_everything(self):
+        for depth, path in ((1, "work/pak128"), (2, "work/game/pak128")):
+            with self.subTest(depth=depth):
+                other = "work/game/pak128" if depth == 1 else "work/pak128"
+                done, keep = self.links(
+                    f"rm -d {other} || exit 9\ncmd.exe() {{ echo ${{@: -1}} >> tried; return 1; }}\ngame_remove work"
+                )
+                self.assertEqual(done.returncode, 1, done.stderr)
+                self.assertTrue((self.tmp / path / "keep").exists())
+                self.assertTrue((self.tmp / "src/inner/keep").exists())
+                self.assertTrue((self.tmp / "work/game/file").exists())
+                tried = (self.tmp / "tried").read_text(
+                    encoding="utf-8", errors="replace"
+                )
+                self.assertNotIn(
+                    "inner", tried
+                )  # 残ったリンクの先の物は、外そうとしない
+                (self.tmp / "tried").unlink()
+                shutil.rmtree(self.tmp / "src")  # 次の回のために作り直す
+                subprocess.run(
+                    [BASH, "-c", f"rm -d {path} 2> /dev/null || rm {path}"],
+                    cwd=self.tmp,
+                    check=False,
+                )
 
     def test_save_compare_keeps_lay_copy(self):
         done = self.compare(FAIL_ON="beta_game")

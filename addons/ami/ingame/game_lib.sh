@@ -154,6 +154,7 @@ game_unlink_all() {
   local d left=0
   for d in "$1"/* "$1"/*/*; do
     [ -L "$d" ] || continue
+    [ -L "${d%/*}" ] && continue  # 外せずに残ったジャンクションの先（元のフォルダ）の中の物は、触らない
     MSYS2_ARG_CONV_EXCL="*" cmd.exe /c rmdir "$(cygpath -w "$d")" > /dev/null 2>&1 || true
     [ -L "$d" ] && { echo "[${GAME_TAG:-game}] ジャンクションを外せない: $d" >&2; left=1; }
   done
