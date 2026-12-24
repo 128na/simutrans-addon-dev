@@ -39,7 +39,7 @@
   - `ramp_ribs`: スロープの滑り止めの筋（間隔 0.4・幅 0.18・色 0.42。夏だけ）。スロープの上面を筋の所で割って材質だけ変える（外形は同じ）
   - `snow_mat`: 雪の上面を歩道の雪と同じ質感（±10% のまだら・発光 0.15）に
 - 黄色の線と継ぎ目・割れは「変えない」に決めた。採らなかった案のコード（`DETAIL` の鍵）は残してある（次のラウンドで使える）
-- 次のラウンドは `blender/refine/round_platform.py` の `ROUND` を上げ、`LEAVES` に観点 × 案を足す。`apply` は `PRODUCTION_DETAIL` に案を重ねる
+- 次のラウンドは `blender/refine/round_platform.py` を作り直し（書き方は `blender/refine/leaves.py` の冒頭）、`round.py` の `FAMILIES` の `platform` の `module` を書き換える。`apply` は `PRODUCTION_DETAIL` に案を重ねる（手本は[記録](../../../../docs/records/2026-12-24_ami-empty-rounds.md)）
 
 ## 配置の構成
 

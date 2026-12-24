@@ -103,7 +103,7 @@ def _obj(name, parts, spec):
 
 
 # ---------------------------------------------------------------- 線路（桁・台車の上）
-def _track(axis, a, b, top, snow, rail):
+def _track(axis, a, b, top, rail):
     """axis（"x" か "y"）に沿って a〜b の範囲に、まくらぎとレール（deck_track の部品。水路の踏切と共通）を置く。
     top はまくらぎの下面の高さ。rail は AMI の線路のレール (内側, 外側, 上面)。部品（頂点, 面）の組を材質ごとに返す"""
     def place(c):  # 経路の座標 (u, s, z) の中心と寸法 → タイルの座標
@@ -186,7 +186,7 @@ def _carriage(snow, rail):
     px0 = xa
     body.append(box(px0 + hx / 2 + 0.1, CAR_HALF_W + hy / 2, (z0 + top) / 2, hx + 0.2, hy, top - z0))
     obs = [_obj("turntable_carriage", body, _M_CARRIAGE)]
-    obs += _track_objs("turntable_car", _track("x", xa, xb, top, snow, rail), snow)
+    obs += _track_objs("turntable_car", _track("x", xa, xb, top, rail), snow)
     obs += _hut(px0 + hx / 2 + 0.1, CAR_HALF_W + hy / 2, hx, hy, hz, top, snow)
     return [ob for ob in obs if ob is not None]
 
@@ -263,7 +263,7 @@ def _turntable(snow, rail):
     hcx, hcy = -TT_BRIDGE_END + hx / 2 + 0.25, TT_BRIDGE_HALF + hy / 2
     bridge.append(box(hcx, hcy, (z0 + top) / 2, hx + 0.2, hy, top - z0))  # 運転室を載せる張り出し（北の側）
     moving = [_obj("turntable_bridge", bridge, _M_BRIDGE)]
-    moving += _track_objs("turntable_tt", _track("x", -TT_BRIDGE_END, TT_BRIDGE_END, top, snow, rail), snow)
+    moving += _track_objs("turntable_tt", _track("x", -TT_BRIDGE_END, TT_BRIDGE_END, top, rail), snow)
     moving += _hut(hcx, hcy, hx, hy, hz, top, snow)
     return [ob for ob in obs if ob is not None], [ob for ob in moving if ob is not None]
 

@@ -954,7 +954,7 @@ def _building_dat(comment, name, intro_year, type_, waytype, v, dims, icon_cell,
     return NL.join(out) + NL
 
 
-# 車庫（building の depot。#112）。シートの並びは sheetlib の depot.py（列 = layout 0〜3、行 0・1 が夏の奥・手前、行 2・3 が雪の奥・手前、
+# 車庫（building の depot。#112）。シートの並びは sheetlib の depot_model.py（列 = layout 0〜3、行 0・1 が夏の奥・手前、行 2・3 が雪の奥・手前、
 # その右の列の行 0・1 がアイコン・カーソル。セルは sheet_rows.py）。layout は道の出る向き（0 = 南・1 = 東・2 = 北・3 = 西。simtool.cc の tool_depot_aux）。
 # 費用・維持費は省かず pak128 の既定値を書く（docs/objects/depot.md の「車庫の作り」。省いたり 0 にしたりしない）。dat の値は 1/100 cr
 DEPOT_VALUES = {"track": dict(cost=850000, maintenance=1800), "tram_track": dict(cost=850000, maintenance=1800),
@@ -970,7 +970,7 @@ DEPOT_SNOW_ROW = sheet_rows.DEPOT_SNOW_ROW
 def depot_dat_text(depot):
     cells = [(key, layout, 0, 0, season, (season * DEPOT_SNOW_ROW + front, layout))
              for season in (0, 1) for layout in range(DEPOT_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
-    return _building_dat(f"# AMI: {depot.name}（CC BY 4.0）。車庫。シートは blender/render.py が描く（sheetlib の depot.py）",
+    return _building_dat(f"# AMI: {depot.name}（CC BY 4.0）。車庫。シートは blender/render.py が描く（sheetlib の depot_model.py）",
                          depot.name, DEPOT_INTRO_YEAR, "depot", depot.waytype, DEPOT_VALUES[depot.waytype], f"1,1,{DEPOT_LAYOUTS}",
                          sheet_rows.DEPOT_ICON_CELL, sheet_rows.DEPOT_CURSOR_CELL, cells)
 
@@ -1036,14 +1036,13 @@ def tollgate_dat_text(name):
 # 滑走路の端の建物（building の type=extension・waytype=air。#831）: 過走帯と進入灯。置く向き 4 通り（layout 0 = 滑走路が南・1 = 東・2 = 北・3 = 西。1・3 は縦横が入れ替わる）。
 # 絵は地面の印と灯の立体で、車両（飛行機）の下の奥の絵（backimage）だけ。升ごとに絵を持つ（シートの並びは sheetlib の airport.py の airport_building_sheet。セルは sheet_rows.py）。
 # 荷を扱わない。隣の自分の駅（halt）に建てる付属の建物（本体の tool_station_building_aux）。費用・維持費は料金所と同じ（駅の建物の目安）
-AIRPORT_BUILDING_SIZES = {"overrun": (3, 4), "approach_lights": (1, 4)}  # 向き 0 の (横の升, 縦の升)。sheetlib の airport.py の AIRPORT_BUILDINGS と同じ
 AIRPORT_BUILDING_WORDS = {"overrun": "滑走路の端の飾り（過走帯・末端の灯・進入灯の始め。3 × 4 升）", "approach_lights": "進入灯（1 × 4 升。過走帯の先へ続けて置く）"}
 AIRPORT_BUILDING_VALUES = dict(cost=30000, maintenance=900, level=1)
 
 
 def airport_building_dat_text(name):
     key = catalog.AIRPORT_BUILDINGS[name]
-    w0, h0 = AIRPORT_BUILDING_SIZES[key]
+    w0, h0 = sheet_rows.AIRPORT_BUILDING_SIZES[key]
     layouts = sheet_rows.AIRPORT_BUILDING_LAYOUTS
     cells = []
     for season in (0, 1):

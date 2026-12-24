@@ -644,6 +644,46 @@ def make_sheet(cells, rows, cols, out):
     print(f"[sheet] {out} special colors: shifted {n_shift}, set {n_set}")
 
 
+def save_empty_cell(directory, base):
+    """透明なセル（アイコン・カーソルなど、後で書くか空けておくセルの場所取り）を directory/base_empty.png に書いて、パスを返す。
+    描画の _own・_mask の控えを拾わないように、名前を分ける"""
+    cell = np.zeros((CELL, CELL, 4), np.uint8)
+    cell[..., :3] = TRANSPARENT
+    path = os.path.join(directory, base + "_empty.png")
+    save_rgba(path, cell)
+    return path
+
+
+# ---------------------------------------------------------------- 夜の灯り（半透明の発光色）
+_BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
+
+
+def dither_alpha(v, eight=7):
+    """光の濃さ v（画素ごと。31 段のうちの段の数で、端数は 4×4 の並びで混ぜる）→ PNG のアルファ（0 は光なし）。
+    本体の計算が粗くなる 8・16・24 段を避ける（docs/reference/pak-image-color.md の 6 章）。16・24 段は 1 つ下げ、8 段は eight にする"""
+    lv = np.floor(v + np.tile(_BAYER, (v.shape[0] // 4, v.shape[1] // 4))).astype(int)
+    lv[np.isin(lv, (16, 24))] -= 1
+    lv[lv == 8] = eight
+    return np.where(lv > 0, 255 - 8 * (31 - lv), 0).astype(np.uint8)
+
+
+def put_glow(cell, alpha, where):
+    """RGBA のセル cell の where の画素に、夜の灯りの色（#4D4D4D。夜は窓と同じ黄）を濃さ alpha の半透明で置く"""
+    cell[where] = np.dstack([np.full_like(alpha, v) for v in SPECIAL["window_lit2"][0]] + [alpha])[where]
+
+
+def add_glows(sheet, glows, where):
+    """書いたシートの透明色の画素のアルファを 0 にして灯りを足し、アルファつきで書き直す（make_sheet は半透明を残さない）。
+    glows は {(行, 列): 濃さ}。where(濃さ, そのセルの透明色の画素) が、灯りを置ける画素を返す"""
+    out = load_rgba8(sheet).copy()
+    clear = (out[..., :3] == np.array(TRANSPARENT, np.uint8)).all(axis=2)
+    out[clear, 3] = 0
+    for (r, c), alpha in glows.items():
+        sl = (slice(r * CELL, (r + 1) * CELL), slice(c * CELL, (c + 1) * CELL))
+        put_glow(out[sl], alpha, where(alpha, clear[sl]))
+    save_rgba(sheet, out)
+
+
 def save_rgba(path, rgba):
     h, w, _ = rgba.shape
     img = bpy.data.images.new(os.path.basename(path), w, h, alpha=True)

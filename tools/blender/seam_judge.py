@@ -71,7 +71,7 @@ class Tile:
         return (self.corner(origin, a) + self.corner(origin, b)) / 2
 
 
-def locate(game, sheet, img, mine, guess, rng):
+def locate(game, sheet, img, mine, rng):
     """このアドオンのタイル全部のセルを一緒に当て、画面といちばん合うずらし量。直線だけでも、相手の絵との境で決まる。"""
     best = None
     pieces = []
@@ -185,7 +185,7 @@ def main():
     # 位置はタイルの並びの計算どおり（この見当はゲームの jump と画面の大きさ 704x560 で毎回ちょうど合っていた）。
     # 絵の位置を合わせて探すと、こちらの絵のずれを位置合わせが吸収してしまうので、既定では探さない（SEAM_RANGE で探せる）
     rng = int(os.environ.get("SEAM_RANGE", "0"))
-    err, ox, oy = locate(game, sheet, img, mine, None, rng)
+    err, ox, oy = locate(game, sheet, img, mine, rng)
     print(f"[locate] {name} 見当からのずれ {ox},{oy}（探した範囲 ±{rng}px、err {err:.1f}）")
 
     def origin(t):

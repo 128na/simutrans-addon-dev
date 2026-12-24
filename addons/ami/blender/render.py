@@ -1060,7 +1060,8 @@ def _road_surf_skin(tag):
                 asphalt=_surf_mat(tag, "lane"), wear0=_surf_mat(tag, "wear"), shoulder=_surf_mat(tag, "shoulder"))
 
 
-#   コンクリート（壁・基盤・高架の躯体・橋脚。坑口の躯体も壁と同じ材質）: 元の色を中心に ±12% のまだら（Scale 25）にして、打ち放しの肌を出す。
+#   コンクリート（壁・基盤・高架の躯体）: 元の色を中心に ±12% のまだら（Scale 25）にして、打ち放しの肌を出す。
+#     橋脚の way の柱の材質は concrete_parts の pier_body が決め（body を渡すと mat_skin は使わない）、橋の柱は表を渡す所で差し替える。坑口の躯体は PORTAL_DRESS（#1215）。
 #     どれも形を作る関数の中で material(*組) を呼ぶので、材質の名前で差し替える（sheetlib の road_sheet・tunnel_sheet・pier_sheet の mat_skin）
 ROAD_CONCRETE = (0.12, 25.0)
 ROAD_MAT_SKIN = {
@@ -1657,7 +1658,7 @@ EMBANKMENT_BUILDING_LIP = 0.12
 for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.embankment_building_sheet(
         n, k, mat_skin=_emb_skin("summer"),
-        snow_skin=_emb_skin("snow"), open_floor=True, lip=EMBANKMENT_BUILDING_LIP,
+        snow_skin=_emb_skin("snow"), lip=EMBANKMENT_BUILDING_LIP,
         paving=SIDEWALK_PAVINGS["asphalt"], snow=ROAD_SNOW))(_name, _kind)
 
 # 高架の下の建物（#1183。ADR 0036）: 種類ごとに 1 枚（sheetlib の viaduct.py の viaduct_sheet）
@@ -1736,7 +1737,7 @@ def _depot_floor_way(kind):
     return way
 
 
-# 絵は種類ごとの立体（#1231。sheetlib の depot_model.py・depot_kinds.py）。depot.py の depot_sheet（1 つの箱の形）は、AMI ではもう使わない
+# 絵は種類ごとの立体（#1231。sheetlib の depot_model.py・depot_kinds.py）
 for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
     SHEETS[_d.name] = (lambda d: lambda: R.depot_model_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind)))(_d)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り。形と寸法は sheetlib の tollgate.py（道路の絵は way の絵なので、ここでは描かない）

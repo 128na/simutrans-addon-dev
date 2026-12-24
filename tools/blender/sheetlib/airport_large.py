@@ -7,7 +7,6 @@ airport.py の後半にあった物を、中身を変えずにここへ移した
 import os
 
 import level_greys
-import numpy as np
 from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
     AIR_STAND_CURSOR_CELL,
     AIR_STAND_ICON_CELL,
@@ -28,12 +27,12 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
 
 from . import sheetlib as _s
 from .airport import LINE, M_PER_TILE, YELLOW, _build, _floor_material, _render_on_pavement, apron_colour, colour_face, mesh_of
-from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, save_rgba
+from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
 from .core import (
+    SNOW_RGB,
     CELL,
     ONLY,
     TILE,
-    TRANSPARENT,
     clear_models,
     make_material,
     merge,
@@ -103,7 +102,7 @@ def _lin(rgb8):
     return tuple(out)
 
 
-_SNOW_ROOF = ("airport_snow_roof", (0.90, 0.93, 0.97), 0.9)
+_SNOW_ROOF = ("airport_snow_roof", SNOW_RGB, 0.9)
 _LARGE_MATS = {  # 役 → (夏の材質, 雪の材質)。色は pak256 の GATE・GATE_ROOF・BRIDGE・BRIDGE_ROOF・DARK
     "gate": (("airport_gate", _lin((190, 184, 170)), 0.7),) * 2,
     "gate_roof": (("airport_gate_roof", _lin((120, 128, 138)), 0.7), _SNOW_ROOF),
@@ -230,11 +229,7 @@ def _stand_objects(side, snow):
 
 
 def _empty_cell(base):
-    empty = np.zeros((CELL, CELL, 4), np.uint8)
-    empty[..., :3] = TRANSPARENT
-    path = os.path.join(_s.WORK, f"{base}_empty.png")
-    save_rgba(path, empty)
-    return path
+    return save_empty_cell(_s.WORK, base)
 
 
 def airport_stand_sheet(sheet):

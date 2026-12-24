@@ -1399,10 +1399,10 @@ def _color_jobs(kind):
     return jobs
 
 
-def _center_mark(plan, cx=0.0, cy=0.0):
-    """交差点の中心の印: (cx, cy)（タイルの (x, y) の座標）を中心にした白線の菱形 ◇"""
+def _center_mark(plan):
+    """交差点の中心の印: タイルの中心の白線の菱形 ◇"""
     r = MARKING_CENTER_MARK_R
-    pts = [(cx + r, cy), (cx, cy + r), (cx - r, cy), (cx, cy - r)]
+    pts = [(r, 0.0), (0.0, r), (-r, 0.0), (0.0, -r)]
     for p, q in zip(pts, pts[1:] + pts[:1]):
         plan.seg(p, q)
 

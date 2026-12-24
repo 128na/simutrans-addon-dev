@@ -238,7 +238,7 @@ def self_test():
     # 絵の古さ（#588）: 仮のリポジトリで、更新時刻を決めて確かめる。持ち出しと同じ「addons/ami/blender → 絵 → tools/blender」の順
     with tempfile.TemporaryDirectory() as d:
         own, sheet, tool = "addons/ami/blender/render.py", "addons/ami/src/s.png", "tools/blender/a.py"
-        rnd = "addons/ami/blender/refine/round_platform.py"
+        rnd = "addons/ami/blender/refine/round_monorail_straddle.py"
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
         def git(*args):
@@ -288,12 +288,12 @@ def self_test():
         write(rnd, "1\n", 1000)
         commit()
         expect("ほかの系統の round の直し", False)
-        expect("その系統の round の直し", True, family="platform")
+        expect("その系統の round の直し", True, family="monorail_straddle")
         null = "addons/ami/blender/refine/round_null.py"
         write(null, "1\n", 1000)
         commit()
         expect("鍵を持たない系統（round_null）は round_null の直しを数える", True, family="wave6")
-        for fam, rel, want in (("platform", null, False), ("wave6", null, True), (None, null, False), ("wave6", rnd, False)):
+        for fam, rel, want in (("monorail_straddle", null, False), ("wave6", null, True), (None, null, False), ("wave6", rnd, False)):
             if counts_as_code(rel, fam, repo=d) != want:
                 sys.exit(f"shoot.py --self-test: counts_as_code（系統 {fam}、{rel}）が {want} でない")
         write(own, "4444\n", 1000)
@@ -340,7 +340,7 @@ def self_test():
         commit()
         expect("描き直した", False, ignore={own})
     # --ignore-code の値の検査（#882）: 描くコードの既存の .py だけ受ける
-    for path, fam, ok in (("blender/refine/round.py", None, True), ("blender/refine/round_platform.py", None, False), ("blender/refine/round_platform.py", "platform", True),
+    for path, fam, ok in (("blender/refine/round.py", None, True), ("blender/refine/round_monorail_straddle.py", None, False), ("blender/refine/round_monorail_straddle.py", "monorail_straddle", True),
                           ("ingame/shoot.py", None, False), ("blender/nothing.py", None, False), ("blender/icon_font.bdf", None, False)):
         try:
             ignore_code_set([os.path.join(HERE, path)], fam)

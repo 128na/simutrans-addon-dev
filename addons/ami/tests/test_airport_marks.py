@@ -182,7 +182,7 @@ class FaceTest(unittest.TestCase):
 
     def test_lamps(self):
         def names(kind, side, r):
-            return [x[0] for x in A._lamps(A._way_face(kind, side, r), kind, side, r)]
+            return [x[0] for x in A._lamps(kind, side, r)]
         self.assertEqual(names("rw_shoulder", ("ew", "back"), E | W), ["light_white"] * 2)
         self.assertEqual(names("taxiway", None, E | W), ["window_lit2"] * 2)
         self.assertEqual(names("taxiway", None, N | E), ["window_lit2"] * 2)
@@ -254,6 +254,7 @@ class SheetPathTest(unittest.TestCase):
         A.bpy.context.scene.objects = [mock.MagicMock(type="MESH")] if solids else []
         patch.update({n: mock.DEFAULT for n in ("clear_models", "set_anchor", "named_materials", "make_sheet", "_own", "_build_light_objects")})
         with mock.patch.multiple(A, ONLY=only, render_cell=render, load_rgba8=files.__getitem__, save_rgba=files.__setitem__,
+                                 save_empty_cell=lambda d, base: base + "_empty.png",
                                  _build=lambda fn, r: [mock.MagicMock()], _s=mock.MagicMock(WORK="w", SRC="s"),
                                  _face_rgb=lambda *a: np.zeros((A.CELL, A.CELL, 3)), **patch), \
                 mock.patch.object(A.os.path, "exists", files.__contains__):

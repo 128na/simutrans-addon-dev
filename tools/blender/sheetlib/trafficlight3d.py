@@ -44,15 +44,14 @@
 """
 import os
 
-import numpy as np
 
 import bpy  # noqa: F401  Blender の中でだけ読み込まれる（sheetlib の他の部品と同じ）
 from mathutils import Vector
 
 from . import roadsign as rs
 from . import roadsign3d as r3
-from .cells import ROAD_CY, make_sheet, save_rgba
-from .core import CELL, H, TILE, TRANSPARENT, box, material, mesh_object, set_anchor
+from .cells import ROAD_CY, make_sheet, save_empty_cell
+from .core import H, TILE, box, material, mesh_object, set_anchor
 
 PX = H / 16                       # 画面の 1px（高さ方向）に当たる世界の長さ
 HEAD_T = 2.4 * PX                 # 灯器の奥行き（進入する車の向き）
@@ -267,10 +266,7 @@ def trafficlight_sheet(sheet, work, rhd=False):
                 _jp_pole(corner, final, arm, GROUP_LIGHT[g][axis], cross == "G", rhd)
             cells[(g, k)] = r3._render_ss(f"{base}_g{g}_{k}", work)
     r3._clear()
-    empty = np.zeros((CELL, CELL, 4), np.uint8)
-    empty[..., :3] = TRANSPARENT
-    empty_path = os.path.join(work, f"{base}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, base)
     for cell in ((4, 0), (4, 1)):
         cells[cell] = empty_path
     make_sheet(cells, 5, 8, sheet)
@@ -346,10 +342,7 @@ def trafficlight_mast_sheet(sheet, work, side):
     side は nw（道の西・北の側の柱）・se（東・南の側）・t_se・t_nw（T 字の突き当たりの柱。#1167）・None（柱の無い物。全部のセルが空で、何も見えない信号になる）"""
     set_anchor(ROAD_CY)
     base = os.path.basename(sheet)[:-4]
-    empty = np.zeros((CELL, CELL, 4), np.uint8)
-    empty[..., :3] = TRANSPARENT
-    empty_path = os.path.join(work, f"{base}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, base)
     cells = {(r, c): empty_path for r in range(5) for c in range(8)}
     for g in range(4):
         for k, ((arm, corner, final), part, shift, ped) in _mast_layout(side).items():

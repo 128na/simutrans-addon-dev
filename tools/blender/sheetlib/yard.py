@@ -20,14 +20,13 @@
 import math
 import os
 
-import numpy as np
 from mathutils import Matrix
 
 # 雪の絵の行（夏の奥の絵が行 0）・layout の数とアイコン・カーソルのセル。dat を書く側も同じ定義を読む（#302）
 from sheet_rows import YARD_CURSOR_CELL, YARD_ICON_CELL, YARD_LAYOUTS, YARD_SNOW_ROW
 
-from .cells import GROUND_CY, make_sheet, save_rgba
-from .core import CELL, TILE, TRANSPARENT, clear_models, material, merge, mesh_object, set_anchor
+from .cells import GROUND_CY, make_sheet, save_empty_cell
+from .core import SNOW_RGB, TILE, clear_models, material, merge, mesh_object, set_anchor
 from .depot import BUILDING_DROP, _depot_box, _depot_render_layer
 
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px）。線路の中心から奥の側へ測る
@@ -48,7 +47,7 @@ YARD_RAIL_T = 0.15                 # 柵の横の棒・支柱の太さ（約 1px
 YARD_RAIL_U = YARD_U1 - 0.06       # 柵の位置（外の縁）
 
 _M_YARD_DECK = ("yard_deck", (0.46, 0.48, 0.48), 0.6)          # 歩み板（グレーチング）
-_M_YARD_DECK_SNOW = ("yard_deck_snow", (0.90, 0.93, 0.97), 0.9)
+_M_YARD_DECK_SNOW = ("yard_deck_snow", SNOW_RGB, 0.9)
 _M_YARD_FRAME = ("yard_frame", (0.58, 0.58, 0.56), 0.7)        # 脚・桁
 _M_YARD_SKIRT_SNOW = ("yard_skirt_snow", (0.62, 0.66, 0.74), 0.9)  # 雪の版の歩み板の下（脚の代わりのひと続きの影。#1248）
 _M_YARD_RAIL = ("yard_rail", (0.86, 0.74, 0.22), 0.5)          # 柵（黄色の手すり）
@@ -197,10 +196,7 @@ def yard_sheet(sheet, work, look=None):
                 ob.rotation_euler.z = math.radians(rot)
             name = f"{base}_l{layout}_{'snow' if is_snow else 'summer'}_b"
             cells[(si * YARD_SNOW_ROW, layout)] = _depot_render_layer(name, obs + ghosts, obs)
-    empty = np.zeros((CELL, CELL, 4), np.uint8)
-    empty[..., :3] = TRANSPARENT
-    empty_path = os.path.join(work, f"{base}_empty.png")
-    save_rgba(empty_path, empty)
+    empty_path = save_empty_cell(work, base)
     for cell in (YARD_ICON_CELL, YARD_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2, YARD_LAYOUTS + 1, sheet)

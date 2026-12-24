@@ -29,7 +29,7 @@
     crossing     踏切（線路 × 道路）のシート（道路の way のシートのセルを下地に写す）
     canal        運河の way のシート（水面・護岸・笠石。sheetlib の render_icon を使う。名前が canal・CANAL で始まるものだけを出す）
     canal_crossing 水路の踏切（線路・道路 × 運河。跳ね橋）のシート（運河・道路の way のシートのセルを下地に写す。名前が canal_crossing で始まるものだけを出す）
-    depot        車庫（building の depot）など 1 タイルの建物のシート（4 方向 × 奥・手前 × 夏・雪）
+    depot        車庫（building の depot）など 1 タイルの建物のシートで共通に使う寸法・床の塗り方・描く口
     depot_model  車庫を種類ごとの立体で描くシート（AMI。#1231。入れ物と描く流れ。depot の寸法・床の塗り方を使う。名前が depot_model で始まるものだけを出す）
     depot_kinds  車庫 7 種の形（depot_model が使う）
     yard         操車場（building の stop。線路の脇の構内通路）のシート（8 layout × 夏・雪。depot の描き方を使う）
