@@ -57,7 +57,8 @@ game=$!
 
 up=0
 for _ in $(seq 1 60); do
-  mcp --timeout 5 --run-squirrel "return 1;" > /dev/null 2>&1 && { up=1; break; }
+  # 読み込み中もポートは開くので、接続できたかでなく、返り値が返ったかで待つ
+  mcp --timeout 5 --run-squirrel "return 1;" 2> /dev/null | python3 -X utf8 "$AMI/ingame/mcp_result.py" > /dev/null && { up=1; break; }
   kill -0 "$game" 2> /dev/null || break  # 落ちたら待たない
   sleep 2
 done
