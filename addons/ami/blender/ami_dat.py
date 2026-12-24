@@ -24,6 +24,7 @@ makeobj は橋の手前のキーが無いと警告するので、手前のキー
 way・基盤・高架・橋・トンネルの名前は、軌道の種類の表（blender/catalog.py）から展開する。
 """
 import os
+import re
 import sys
 
 import catalog
@@ -254,6 +255,7 @@ ROAD_MEDIAN_VALUES[f"{catalog.ROAD_MEDIAN_PLANTS['hedge']}_light"] = _light_valu
 # 壁だけの twin 1001 も置き換える）。twin の絵は、斜めの梁を短くした back・front の版のシート（render.py の TWIN_FROM）
 CATENARY_VALUES = dict(cost=4000, maintenance=100, intro_year=1900, topspeed=1100)
 CATENARY_TWIN_TOPSPEED = CATENARY_VALUES["topspeed"] + 1
+TRUSS_CATENARY_TOPSPEED = CATENARY_VALUES["topspeed"] + 1  # 鉄橋の架線（#1329）。壁の架線の上に敷くと置き換わる
 CATENARY = {f"{catalog.wall_rail(_v, _o)}_catenary": f"{catalog.wall_rail(_v, _o)}_catenary" for _o in (False, True) for _v in BASE_VARIANTS}
 TWIN_FROM_CATENARY = {k: v.replace("ami_wall_rail_", "ami_wall_rail_twin_catenary_") for k, v in TWIN_FROM.items()}
 # 路面軌道の架線（#376）: 費用・維持費は架線つきの壁と同じ。本体は読み込むときに tram_track の way-object を track にする
@@ -288,6 +290,7 @@ EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY
 # 行 3 が坂から始まる端（列 0〜3 が 1 段、5〜8 が 2 段。並びは n・s・e・w）。雪の絵は BRIDGE_SNOW_ROWS 下（橋脚は夏と同じセル）。
 # Ramp[N] は北が高い坂の絵、Start[N] は南が高い坂のタイルで使われる（docs/reference/way-addon.md の 5 章）
 BRIDGE_COST_K = 2
+TRUSS_PILLAR_DISTANCE, TRUSS_FRONT_ROW = 4, 8  # 下路トラスの鉄橋の橋脚の間隔（マス）と、手前の絵の行のずれ（#1329）
 TUNNEL_COST_K = 4
 BRIDGE_SNOW_ROWS = sheet_rows.BRIDGE_SNOW_ROWS
 BRIDGE_RAMPS = (("n", 0), ("w", 1), ("s", 2), ("e", 3))  # Ramp の向き → 列（2 段は +5）
@@ -383,6 +386,37 @@ def bridge_dat_text(name, base, sheet):
         for key, dirs in BRIDGE_FRONT_KEYS:
             out += [f"front{key}[{d}][{season}]={sheet}.{BRIDGE_EMPTY_CELL},{OFFSET}" for d in dirs]
     return NL.join(out) + NL
+
+
+def truss_bridge_dat_text():
+    """下路トラスの鉄橋（#1329）。砕石の単線の橋の dat との違いは、橋脚が 4 マスおきなことと、手前の主構の絵（front）を持つこと。
+    手前の絵は同じ並びで TRUSS_FRONT_ROW 行下にある"""
+    name = sheet = catalog.TRUSS_BRIDGE
+    text = bridge_dat_text(name, catalog.RAIL_BALLAST.way, sheet)
+    out = []
+    for line in text.replace("pillar_distance=1", f"pillar_distance={TRUSS_PILLAR_DISTANCE}").split(NL):
+        if re.match(r"front(image|ramp2?|start2?)\[", line):
+            continue
+        out.append(line)
+        m = re.match(r"back(image|ramp2?|start2?)(\[\w+\]\[\d\])=(\w+)\.(\d+)\.(\d+)(.*)", line)
+        if m:
+            out.append(f"front{m[1]}{m[2]}={m[3]}.{int(m[4]) + TRUSS_FRONT_ROW}.{m[5]}{m[6]}")
+    return NL.join(out)
+
+
+def truss_catenary_dat_text():
+    """鉄橋の中間の升に敷く架線（#1329）。壁の架線に重ねて敷くと置き換わる速さ（TRUSS_CATENARY_TOPSPEED）。行き止まりの絵は
+    直線と同じ（端の壁が線路を横切らないように）"""
+    name = catalog.TRUSS_CATENARY
+    text = wall_dat_text(name, name, catenary=True)
+    text = text.replace(f"topspeed={CATENARY_VALUES['topspeed']}", f"topspeed={TRUSS_CATENARY_TOPSPEED}")
+    cells = {idx: (row, col) for key, idx, row, col in IMAGES if key == "image"}
+    for ends, straight in ((("[n]", "[s]"), "[ns]"), (("[e]", "[w]"), "[ew]")):
+        row, col = cells[straight]
+        for end in ends:
+            text = re.sub(rf"^(back|front)image{re.escape(end)}={name}\.(\d+)\.\d+",
+                          lambda m: f"{m[1]}image{end}={name}.{row + (WALL_FRONT_ROW if m[1] == 'front' else 0)}.{col}", text, flags=re.M)
+    return text
 
 
 def tunnel_dat_text(name, base, sheet):
@@ -1303,6 +1337,8 @@ def write_all():
     for table, text in ((BRIDGES, bridge_dat_text), (TUNNELS, tunnel_dat_text)):
         for name, (base, sheet) in table.items():
             put(name, text(name, base, sheet))
+    put(catalog.TRUSS_BRIDGE, truss_bridge_dat_text())
+    put(catalog.TRUSS_CATENARY, truss_catenary_dat_text())
     for name, (track, road) in catalog.CROSSINGS.items():
         put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
     for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items():  # 狭軌の踏切（#663）

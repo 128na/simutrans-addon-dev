@@ -355,6 +355,8 @@ ami_rail_ballast_base_single
 Ballasted track base (AMI)
 ami_rail_ballast_bridge
 Ballasted track bridge (AMI)
+ami_rail_ballast_truss_bridge
+Ballasted track truss bridge (AMI)
 ami_rail_ballast_elev_back
 Elevated ballasted track (back) (AMI)
 ami_rail_ballast_elev_center
@@ -831,6 +833,8 @@ ami_wall_rail_single
 Track wall (AMI)
 ami_wall_rail_single_catenary
 Track wall (with catenary) (AMI)
+ami_wall_rail_truss_catenary
+Truss bridge catenary (no walls) (AMI)
 ami_wall_rail_twin
 Track wall (twin diagonal) (AMI)
 ami_wall_rail_twin_catenary
