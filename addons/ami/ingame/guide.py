@@ -550,9 +550,15 @@ def panel_texts(g, p, head, ja):
     out = [(16, 6, "%s — %s" % (g.title, p.title), 34, True, WHITE), (16, 52, p.text, 24, False, (220, 220, 220))]
     for k, t in enumerate(legend(p.tools)):
         label = ja[t.name].replace("（AMI）", "")
+        mark = ""
         if t.mark:
-            label += "　アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
-        out.append((128, 90 + 72 * k + 20, label, 24, False, WHITE))
+            mark = "アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
+        y = 90 + 72 * k
+        one_line = label + ("　" + mark if mark else "")
+        if mark and 128 + font(24).getlength(one_line) > g.size[0]:  # 名前が長い物は、アイコンの説明を 2 行目へ（#1270）
+            out += [(128, y + 4, label, 24, False, WHITE), (128, y + 34, mark, 24, False, WHITE)]
+        else:
+            out.append((128, y + 20, one_line, 24, False, WHITE))
     if p.tools and p.arrows:
         # 1 マスだけの敷設は、本体が Ctrl を押したときだけ敷く。OTRP v64 以降は、禁止する設定が既定で入っている（simtool.cc の single_tile_way）
         single = any(s[:2] == s[2:] for t in p.tools for s in t.drags)
