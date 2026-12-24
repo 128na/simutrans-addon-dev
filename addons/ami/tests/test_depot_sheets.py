@@ -160,6 +160,8 @@ class DepotSheetTest(unittest.TestCase):
                                 outer = [x for x in columns if x % 2 == (edge == "e")]
                                 self.assertEqual([x for x in outer if depot[ground_bottom(x), x]], [])
                             else:
+                                # way が描かれない組でも見落とさないように、1 列おきの画素は way に関係なく塗られていることを見る
+                                self.assertEqual([x for x in columns if x % 2 == (edge == "e") and not depot[ground_bottom(x), x]], [])
                                 self.assertEqual([(x, y) for x in columns
                                                   for y in range(max(ground_bottom(x) - 1, 192 - ground_bottom(x)), ground_bottom(x) + 1)
                                                   if road[y, x] and not depot[y, x]], [])
