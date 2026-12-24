@@ -101,6 +101,24 @@ class CheckTest(unittest.TestCase):
         )
         self.assertEqual((sources, len(errors)), (2, 2))
 
+    def test_skip_worktree(self):
+        # 取っていない画像（sparse-checkout）は在ると数え、無い画像・大文字違い・消しただけの画像は切れる（#1278）
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            text = "![a](img/a.png)\n![b](img/A.png)\n![c](img/none.png)\n![d](img/d.png)\n"
+            (root / "r.md").write_text(text, encoding="utf-8")
+            (root / "img").mkdir()
+            (root / "img" / "a.png").write_bytes(b"a")
+            (root / "img" / "d.png").write_bytes(b"d")
+            git = ["git", "-C", str(root)]
+            subprocess.run(git + ["init", "-q"], check=True)
+            subprocess.run(git + ["add", "."], check=True)
+            subprocess.run(git + ["update-index", "--skip-worktree", "img/a.png"], check=True)
+            (root / "img" / "a.png").unlink()
+            (root / "img" / "d.png").unlink()
+            _, _, errors = c.check(root, c.repo_files(root))
+        self.assertEqual([e.split(": ")[0] for e in errors], ["r.md:2", "r.md:3", "r.md:4"])
+
     def test_inside_a_worktree(self):
         # root の途中に .claude/worktrees があっても飛ばさない（#304 の空振り）
         with tempfile.TemporaryDirectory() as d:
