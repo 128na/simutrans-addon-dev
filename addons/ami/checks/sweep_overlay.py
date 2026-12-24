@@ -1,0 +1,362 @@
+"""シートをゲームと同じ順で重ね、下の層が 1〜2px の筋で見える所（縁の点線・線、升の境の線）を拾う（#1298）。手で流す道具で、CI と check.sh には入れない。
+
+使い方と、拾える物・拾えない物は addons/ami/README.md の「重ねの総当たり」。アドオンのフォルダ（addons/ami/）で:
+
+    python -X utf8 checks/sweep_overlay.py --all                 # 全部（4 本ずつ並べる）→ まとめ
+    python -X utf8 checks/sweep_overlay.py --list                # 区分と waytype ごとの場面の数
+    python -X utf8 checks/sweep_overlay.py --group slope:road    # 1 区分だけ（--shard 1/3 で分ける）
+    python -X utf8 checks/sweep_overlay.py --report              # 出力をまとめて、一覧の画像を作る
+    python -X utf8 checks/sweep_overlay.py --self-test
+
+--size 256 は src256/ のシートを読む（手元に描いた分だけ。無いシートの場面は「絵が無い」に数える）。出力は --out（既定 work/sweep<size>/）:
+hits_<区分>_<waytype>_<i>of<n>.tsv（拾った物）、groups.tsv（形の近い物をまとめた代表）、contactNN.png（代表を 4 倍で並べた一覧。左上の番号が groups.tsv の行）。
+拾った物は崩れとは限らない（意図した白線・目地も掛かる）。一覧と等倍のゲーム画面で確かめる。前に「変えない」と決めた形は sweep_overlay.allow.tsv で除く。
+"""
+import argparse
+import collections
+import concurrent.futures
+import functools
+import glob
+import os
+import re
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+AMI = os.path.dirname(HERE)
+sys.path.append(HERE)
+sys.path.append(os.path.join(AMI, "blender"))
+import overlay_scenes  # noqa: E402
+
+ALLOW = os.path.join(HERE, "sweep_overlay.allow.tsv")
+BG = {0: (96, 128, 56), 1: (228, 232, 236)}  # 地面の代わりの色（夏・雪）
+CLEAR = (231, 255, 255)
+REF = re.compile(r"^>?\s*([A-Za-z0-9_\-]+)\.(\d+)\.(\d+)\s*(?:,\s*(-?\d+)\s*,\s*(-?\d+))?")
+THRESH = 30  # 両側の色との差（RGB の距離）
+PER_SHARD = 2500  # 1 本の場面の数の目安（1 分ほど）
+SIZE, K, SRC = 128, 1, os.path.join(AMI, "src")
+
+
+def set_size(size):
+    global SIZE, K, SRC
+    SIZE, K = size, size // 128
+    SRC = os.path.join(AMI, "src" if K == 1 else "src256")
+
+
+def read_objs():
+    from check_lib import dat_blocks, dat_files  # dat の行の読みは check_lib の 1 か所
+    objs = {}
+    for f in dat_files(SRC):
+        for pairs in dat_blocks(f):
+            d = {k.strip().lower(): v.strip() for k, v in pairs}
+            if d:
+                objs[d.get("name", "?")] = d
+    return objs
+
+
+@functools.lru_cache(maxsize=48)
+def sheet(name):
+    p = os.path.join(SRC, name + ".png")
+    if not os.path.exists(p):
+        return None
+    a = np.array(Image.open(p).convert("RGBA"))
+    a[(a[..., 0] == CLEAR[0]) & (a[..., 1] == CLEAR[1]) & (a[..., 2] == CLEAR[2]), 3] = 0
+    return a
+
+
+def ref_of(d, key, season):
+    """季節の添字を除いたキーから (シート, 行, 列, x, y)。無ければ None"""
+    v = d.get("%s[%d]" % (key, season)) or d.get(key) or d.get("%s[0]" % key)
+    m = REF.match(v) if v and v != "-" else None
+    if not m:
+        return None
+    s, r, c, ox, oy = m.groups()
+    return s, int(r), int(c), int(ox or 0), int(oy or 0)
+
+
+def render(tiles, season):
+    """場面を重ねて (rgb, 層の番号) を返す。絵が無ければ None。画面は真ん中のタイルの周りだけ（144x148。256 は 2 倍）。
+    番号は描いた順（0 は地面）で、大きいほど手前。不透明度が半分以上の画素を、その層の画素とする"""
+    w, h = 144 * K, 148 * K
+    z0 = next((z for i, j, z, _ in tiles if i == 0 and j == 0), 0)
+    draws = []
+    for i, j, z, layers in sorted(tiles, key=lambda t: (t[0] + t[1], t[2], t[0])):
+        x = 8 * K + (i - j) * 64 * K
+        y = 8 * K + ((i + j) * 32 - (z - z0) * 16) * K
+        diagonal = set()  # way-object の斜めの絵（backdiagonal）があるときは、角の絵（backimage）を重ねない
+        for phase in ("way", "back", "front"):
+            for d, ph, key in layers:
+                if ph != phase:
+                    continue
+                if key.startswith(("backimage[", "frontimage[")) and (id(d), phase) in diagonal:
+                    continue
+                ref = ref_of(d, key, season)
+                if ref:
+                    if "diagonal" in key:
+                        diagonal.add((id(d), phase))
+                    draws.append((ref, x, y))
+    if not draws:
+        return None
+    rgb = np.empty((h, w, 3), np.uint8)
+    rgb[:] = BG[season]
+    lay = np.zeros((h, w), np.int16)
+    cell = 256 * K
+    for n, ((s, r, c, ox, oy), x, y) in enumerate(draws, 1):
+        a = sheet(s)
+        if a is None:
+            return None
+        px, py = x + ox * K, y + oy * K
+        x0, y0, x1, y1 = max(px, 0), max(py, 0), min(px + cell, w), min(py + cell, h)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        part = a[r * cell + y0 - py:r * cell + y1 - py, c * cell + x0 - px:c * cell + x1 - px]
+        if part.shape[:2] != (y1 - y0, x1 - x0):
+            continue  # dat がシートの外を指す（check_cells.py が見る）
+        al = part[..., 3:4].astype(np.float32) / 255
+        m = part[..., 3] > 0
+        reg = rgb[y0:y1, x0:x1]
+        reg[m] = (part[..., :3] * al + reg * (1 - al) + 0.5).astype(np.uint8)[m]
+        lay[y0:y1, x0:x1][part[..., 3] >= 128] = n
+    return rgb, lay
+
+
+def strips(rgb, lay):
+    """縦に 1〜2px（256 は 4px まで）の長さで、上下が別の層で色も違う画素の強さ。横は転置して呼ぶ"""
+    c = rgb.astype(np.int32)
+    out = np.zeros(lay.shape, np.float32)
+    n = lay.shape[0]
+    for length in (1, 2 * K):
+        for off in range(length):
+            up, dn = off + 1, length - off
+            sl = slice(up, n - dn)
+            p = lay[sl]
+            a, b = lay[0:n - dn - up], lay[up + dn:n]
+            ok = (a != p) & (b != p) & ((p < a) | (p < b) | (p == 0))
+            for i in range(1, up):
+                ok &= lay[up - i:n - dn - i] == p
+            for i in range(1, dn):
+                ok &= lay[up + i:n - dn + i] == p
+            # 両側が 3px 以上続く面であること（架線・柱のような細い線の間は拾わない）
+            for i in (1, 2):
+                ok &= np.roll(lay, i, axis=0)[0:n - dn - up] == a
+                ok &= np.roll(lay, -i, axis=0)[up + dn:n] == b
+            if not ok.any():
+                continue
+            da = ((c[sl] - c[0:n - dn - up]) ** 2).sum(-1)
+            db = ((c[sl] - c[up + dn:n]) ** 2).sum(-1)
+            sc = np.sqrt(np.minimum(da, db))
+            view = out[sl]
+            np.maximum(view, np.where(ok & (sc > THRESH), sc, 0), out=view)
+    return out
+
+
+@functools.lru_cache(maxsize=2)
+def inside_mask(k):
+    """真ん中のタイルの地面と、その上の範囲"""
+    yy, xx = np.mgrid[0:148 * k, 0:144 * k]
+    u, v = (xx - 72 * k) / (64.0 * k), (yy - 104 * k) / (32.0 * k)
+    return (np.abs(u) <= 1.05) & (v <= 1.1 - np.abs(u)) & (v >= -2.5 + np.abs(u))
+
+
+def judge(rgb, lay):
+    """拾った画素を近い物どうしまとめて、点線・線の大きさの物だけを (強さ, 画素数, x0, y0, x1, y1) で返す"""
+    sc = np.maximum(strips(rgb, lay), strips(rgb.transpose(1, 0, 2), lay.T).T)
+    sc[~inside_mask(K)] = 0
+    pts = set(zip(*(v.tolist() for v in np.nonzero(sc))))
+    res = []
+    while pts:
+        first = pts.pop()
+        comp, stack = [first], [first]
+        while stack:
+            y, x = stack.pop()
+            for dy in range(-4, 5):
+                for dx in range(-4, 5):
+                    q = (y + dy, x + dx)
+                    if q in pts:
+                        pts.remove(q)
+                        comp.append(q)
+                        stack.append(q)
+        ys, xs = [p[0] for p in comp], [p[1] for p in comp]
+        x0, y0, x1, y1 = min(xs), min(ys), max(xs) + 1, max(ys) + 1
+        if len(comp) >= 8 * K and max(x1 - x0, y1 - y0) >= 14 * K:
+            res.append((float(sum(sc[p] for p in comp)), len(comp), x0, y0, x1, y1))
+    return sorted(res, reverse=True)
+
+
+def read_allow():
+    """(物の正規表現, 場面の正規表現, 理由)"""
+    rules = []
+    if os.path.exists(ALLOW):
+        for line in open(ALLOW, encoding="utf-8"):
+            if line.strip() and not line.startswith("#"):
+                name, scene, reason = line.rstrip("\n").split("\t", 2)
+                rules.append((re.compile(name), re.compile(scene), reason))
+    return rules
+
+
+def allowed(rules, name, scene):
+    return any(n.fullmatch(name) and s.fullmatch(scene) for n, s, _ in rules)
+
+
+def all_targets(objs):
+    return [t + (objs[t[0]].get("waytype") or "-",) for t in overlay_scenes.targets(objs)]
+
+
+def grouped(targets):
+    """{区分:waytype: [場面]}。順は固定"""
+    g = collections.defaultdict(list)
+    for t in targets:
+        g["%s:%s" % (t[3], t[5])].append(t)
+    return dict(sorted(g.items()))
+
+
+def run_group(args):
+    objs = read_objs()
+    groups = grouped(all_targets(objs))
+    if args.group not in groups:
+        sys.exit("区分が無い: %s（--list で見る）" % args.group)
+    i, n = (int(v) for v in args.shard.split("/"))
+    todo = [t for t in groups[args.group][i - 1::n] if not args.only or re.search(args.only, t[0])]
+    rules = read_allow()
+    rows, missing, skipped, count = [], set(), 0, 0
+    for name, base, scene, _category, tiles, _waytype in todo:
+        for season in (0, 1):
+            got = render(tiles, season)
+            if got is None:
+                missing.add(name)
+                continue
+            count += 1
+            res = judge(*got)
+            if not res:
+                continue
+            if allowed(rules, name, scene):
+                skipped += 1
+                continue
+            rows.append((sum(r[0] for r in res), sum(r[1] for r in res), name, base, scene, season) + res[0][2:])
+    os.makedirs(args.out, exist_ok=True)
+    path = os.path.join(args.out, "hits_%s_%dof%d.tsv" % (args.group.replace(":", "_"), i, n))
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write("# scenes %d allowed %d missing %s\n" % (count, skipped, " ".join(sorted(missing))))
+        for r in sorted(rows, key=lambda r: -r[0]):
+            f.write("\t".join(str(v) for v in r) + "\n")
+    print("%s %s: 場面 %d、拾った %d、除いた %d、絵が無い物 %d" % (args.group, args.shard, count, len(rows), skipped, len(missing)), flush=True)
+
+
+def shards(n):
+    return max(1, -(-n * 2 // PER_SHARD))
+
+
+def run_all(args):
+    groups = grouped(all_targets(read_objs()))
+    cmds = []
+    for g, ts in groups.items():
+        n = shards(len(ts))
+        for i in range(1, n + 1):
+            cmd = [sys.executable, "-X", "utf8", os.path.abspath(__file__), "--group", g, "--shard", "%d/%d" % (i, n),
+                   "--size", str(SIZE), "--out", args.out]
+            cmds.append(cmd + (["--only", args.only] if args.only else []))
+    os.makedirs(args.out, exist_ok=True)
+    for old in glob.glob(os.path.join(args.out, "hits_*.tsv")):
+        os.remove(old)
+    print("%d 本を %d 本ずつ流す" % (len(cmds), args.jobs), flush=True)
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+        codes = list(pool.map(lambda c: subprocess.run(c).returncode, cmds))
+    if any(codes):
+        sys.exit("失敗した区分がある: %s" % ", ".join("%s %s" % (c[5], c[7]) for c, code in zip(cmds, codes) if code))
+    report(args)
+
+
+def family(name):
+    """版違いを 1 つにまとめる名前"""
+    name = re.sub(r"__ex_donor|_old|_catenary|_light|_pole", "", name)
+    return "_".join(name.split("_")[:3])
+
+
+def report(args):
+    rows = []
+    for path in glob.glob(os.path.join(args.out, "hits_*.tsv")):
+        rows += [line.rstrip("\n").split("\t") for line in open(path, encoding="utf-8") if not line.startswith("#")]
+    rows.sort(key=lambda r: (-float(r[0]), r[2:6]))
+    groups = collections.OrderedDict()
+    for r in rows:
+        x0, y0, x1, y1 = (int(v) // (24 * K) for v in r[6:10])
+        groups.setdefault((family(r[2]), x0, y0, x1, y1), []).append(r)
+    with open(os.path.join(args.out, "groups.tsv"), "w", encoding="utf-8", newline="") as f:
+        for i, g in enumerate(groups.values()):
+            f.write("%d\t%d\t%s\n" % (i, len(g), "\t".join(g[0])))
+    for old in glob.glob(os.path.join(args.out, "contact*.png")):
+        os.remove(old)
+    objs = read_objs()
+    scenes = {(t[0], t[1], t[2]): t[4] for t in all_targets(objs)}
+    crops = []
+    for i, g in enumerate(groups.values()):
+        r = g[0]
+        rgb = render(scenes[(r[2], r[3], r[4])], int(r[5]))[0]
+        cx, cy = (int(r[6]) + int(r[8])) // 2, (int(r[7]) + int(r[9])) // 2
+        im = Image.fromarray(rgb).crop((cx - 48 * K, cy - 32 * K, cx + 48 * K, cy + 32 * K)).resize((384, 256), Image.NEAREST)
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 0, 383, 22), fill=(0, 0, 0))
+        d.text((2, 0), "#%d x%d %s" % (i, len(g), r[2][4:]), fill=(255, 255, 0))
+        d.text((2, 11), "%s %s s%s" % (r[3][4:], r[4], r[5]), fill=(255, 255, 255))
+        crops.append(im)
+    for p in range(0, len(crops), 30):
+        out = Image.new("RGB", (1940, 6 * 261), (255, 0, 255))
+        for k, im in enumerate(crops[p:p + 30]):
+            out.paste(im, (k % 5 * 388, k // 5 * 261))
+        out.save(os.path.join(args.out, "contact%02d.png" % (p // 30)))
+    print("拾った %d 件、形でまとめて %d。一覧 %s" % (len(rows), len(groups), args.out))
+
+
+def self_test():
+    """壊した入力で落ちることと、隙間の無い入力で拾わないことを確かめる"""
+    lay = np.full((148, 144), 2, np.int16)
+    rgb = np.full((148, 144, 3), 80, np.uint8)
+    assert judge(rgb, lay) == [], "一様な面を拾った"
+    for axis, name in ((0, "横の線"), (1, "縦の線")):
+        lay2, rgb2 = lay.copy(), rgb.copy()
+        sl = (100, slice(50, 90)) if axis == 0 else (slice(60, 100), 70)
+        lay2[sl], rgb2[sl] = 1, 220  # 下の層が 1px 見える
+        assert judge(rgb2, lay2), "%sを拾わない" % name
+    lay2, rgb2 = lay.copy(), rgb.copy()
+    lay2[100, 40:100:2], rgb2[100, 40:100:2] = 0, 220
+    assert judge(rgb2, lay2), "点線を拾わない"
+    assert allowed([(re.compile("ami_x.*"), re.compile("slope.*"), "")], "ami_x1", "slope1_n")
+    assert not allowed([(re.compile("ami_x"), re.compile("slope.*"), "")], "ami_x1", "slope1_n")
+    read_allow()
+    print("self-test ok")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--all", action="store_true")
+    mode.add_argument("--group", help="区分:waytype（--list の名前）")
+    mode.add_argument("--list", action="store_true")
+    mode.add_argument("--report", action="store_true")
+    mode.add_argument("--self-test", action="store_true")
+    ap.add_argument("--shard", default="1/1")
+    ap.add_argument("--jobs", type=int, default=4, help="--all で並べる本数（既定 4。PC に負担をかけすぎない数にする）")
+    ap.add_argument("--only", help="物の名前の正規表現")
+    ap.add_argument("--size", type=int, choices=(128, 256), default=128)
+    ap.add_argument("--out")
+    args = ap.parse_args()
+    set_size(args.size)
+    args.out = os.path.abspath(args.out or os.path.join(AMI, "work", "sweep%d" % SIZE))
+    if args.self_test:
+        self_test()
+    elif args.list:
+        for g, ts in grouped(all_targets(read_objs())).items():
+            print("%-32s 場面 %6d  本数 %d" % (g, len(ts) * 2, shards(len(ts))))
+    elif args.group:
+        run_group(args)
+    elif args.all:
+        run_all(args)
+    else:
+        report(args)
+
+
+if __name__ == "__main__":
+    main()

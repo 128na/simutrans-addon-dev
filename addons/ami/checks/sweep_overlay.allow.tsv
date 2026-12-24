@@ -1,0 +1,6 @@
+# sweep_overlay.py が除く「前に見て変えないと決めた形」（#1298）。1 行 = 物の正規表現<TAB>場面の正規表現<TAB>理由。どちらも名前の全体に当てる。
+# 除くと、その物のその場面は丸ごと拾わなくなる。新しい崩れを隠すので、場面は決めた形の出る所だけに絞る。直した物の行は消す
+ami_wall_road_(front|single|lane_front).*	slope\d_[nw]|climb_[nw]	坂の手前の壁の笠木と路側の間の点線は変えない（#1289 の表の 5）
+ami_tollgate_.*	L\d_(ns|ew)	料金所の屋根の奥の縁の暗い線は変えない（#1289 の表の 6）
+ami_tunnel_shield_rail(_old)?(_catenary)?	diag_v[12]	シールド内壁の斜めの幅 1px の縦線は変えない（#1289 の表の 7）
+ami_wall_rail_(old_)?(back|front|single)(_catenary)?	ns|ew|end_[nsew]	線路の壁と道床の間に地面が見える帯は、壁が道床から離れた作り（#1289 で外した）
