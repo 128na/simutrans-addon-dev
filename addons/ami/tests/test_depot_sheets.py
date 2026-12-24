@@ -211,8 +211,9 @@ class DepotSheetTest(unittest.TestCase):
                                                   if road[y, x] and not depot[y, x]], [])
 
     def test_no_bright_patch_at_the_front_corner(self):
-        """手前の角の庭の日なたは、無いか、100 画素（256 は 400）を超えて続くかのどちらか（小片は等倍でも浮いて見える。#1292）"""
-        wide = 0
+        """手前の角の庭の日なたは、無いか、100 画素（256 は 400）を超えて続くかのどちらか（小片は等倍でも浮いて見える。#1292）。
+        広く続く日なたがある向きは決まっていて、そこは塗りつぶさない"""
+        wide = {"road": (3,), "tram": (1, 3), "monorail": (1, 3), "maglev": (1, 3), "narrow": (1, 2, 3)}
         for k, src in ((1, SRC), (2, SRC256)):
             for kind in KINDS:
                 path = os.path.join(src, f"ami_{kind}_depot.png")
@@ -223,9 +224,10 @@ class DepotSheetTest(unittest.TestCase):
                     for layout in range(4):
                         with self.subTest(size=128 * k, kind=kind, season=season, layout=layout):
                             n = corner_patch(a, season, layout, k)
-                            self.assertTrue(n == 0 or n > 100 * k * k, f"角の明るい小片 {n} 画素")
-                            wide += k == 1 and n > 100
-        self.assertGreater(wide, 0)   # 日なたを見分けられていること（しきい値がずれて全部 0 になっていない）
+                            if layout in wide.get(kind, ()):
+                                self.assertGreater(n, 100 * k * k, f"広い日なたが消えた（{n} 画素）")
+                            else:
+                                self.assertEqual(n, 0, f"角の明るい小片 {n} 画素")
 
     def test_icon_is_opaque(self):
         for kind in KINDS:
