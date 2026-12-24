@@ -479,6 +479,12 @@ S2:60:9 \
 S1I:86:9 \
 S2I:100:9 \
 T:75:5"
+# 駅の上屋・駅舎・跨線橋の見本（ingame/station_sample.nut。#1330。1600x1000 の画面で撮る）: 区画は nut の冒頭の表のとおり
+STATION_SPOTS="\
+A1:7:6 \
+A2:19:4 \
+B:28:8 \
+C:7:10"
 # 路面電車の低床ホームの見本（ingame/tram_platform_sample.nut。#1092）: 区画は nut の冒頭の表のとおり
 TRAM_PLATFORM_SPOTS="\
 L1:5:3 \
@@ -696,6 +702,7 @@ case "${NUT:-}" in
   *left_turn_diag6_sample.nut) SPOTS=${SPOTS:-$LEFT_TURN_DIAG6_SPOTS} ;;  # 同じく原点が 1 つ（#1090）
   *yard_sample.nut) SPOTS=${SPOTS:-$YARD_SPOTS} ;;
   *tram_platform_sample.nut) SPOTS=${SPOTS:-$TRAM_PLATFORM_SPOTS} ;;
+  *station_sample.nut) SPOTS=${SPOTS:-$STATION_SPOTS} ;;
   *platform_sample.nut) SPOTS=${SPOTS:-$PLATFORM_SPOTS} ;;
   *turntable_sample.nut) SPOTS=${SPOTS:-$TURNTABLE_SPOTS} ;;
 esac

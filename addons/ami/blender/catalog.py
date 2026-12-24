@@ -521,6 +521,11 @@ RAIL_YARD = f"{PREFIX}rail_yard"
 # プラットホーム（building の stop。#691）: 乗客・郵便を扱う線路の低いホーム。OTRP の斜め・坂に建つ 112 配置（dims=1,1,112）。
 # 名前の頭 ami_rail_ で、build.py が線路の pak（ami_rail.pak）に入れる。作りは docs/objects/platform.md
 RAIL_PLATFORM = f"{PREFIX}rail_platform"
+# 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）: 上屋つきのホーム（stop）・木造の駅舎（extension）・跨線橋つきのホーム（stop）。平地の直線だけ。
+# 描くのは sheetlib の station_canopy.py・station_house.py・station_bridge.py。作りは docs/objects/station.md
+RAIL_CANOPY = f"{PREFIX}rail_platform_canopy"
+RAIL_STATION = f"{PREFIX}rail_station"
+RAIL_FOOTBRIDGE = f"{PREFIX}rail_footbridge"
 
 # 路面電車の低床ホーム（#1092）: 名前 → 曲線か。曲線の物は、配置 16〜47（直角カーブと斜めは本体が同じ配置にする）を弧に沿わせた別の建物。
 # 名前の頭 ami_tram で、build.py が路面軌道の pak（ami_tram.pak）に入れる。寸法は sheetlib の tram_platform.py。作りは docs/objects/platform.md
@@ -721,6 +726,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # 転車台・遷車台（#314）: 道路の way だが線路の色。速さ 65535 は自動で選ばれないための値なので、速度は出さない
     ("rail_turntable(_|$)", NameKind("rail", "転車台・遷車台", speed=False, icon="turntable", mark="転")),
     # プラットホーム（#691）: 乗客の駅の建物。アイコンは線路の色で、左上に「駅」（操車場の「操」と見分ける）。速度は出さない
+    ("rail_platform_canopy$", NameKind("rail", "{wt}の上屋つきのプラットホーム", speed=False, icon="platform", mark="屋")),  # #1330
+    ("rail_station$", NameKind("rail", "{wt}の駅舎", speed=False, icon="station", mark="舎")),
+    ("rail_footbridge$", NameKind("rail", "{wt}の跨線橋つきのプラットホーム", speed=False, icon="footbridge", mark="跨")),
     ("rail_platform$", NameKind("rail", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
     ("rail_ballast_double$", NameKind("rail", "{wt}（1 マス複線・OTRP 専用）")),  # #1103
     ("rail_", NameKind("rail")),

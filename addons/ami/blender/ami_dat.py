@@ -1046,6 +1046,40 @@ def platform_dat_text(name, waytype="track"):
                          sheet_rows.PLATFORM_ICON_CELL, sheet_rows.PLATFORM_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
 
+# 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）。平地の直線だけの 16 配置（dims=1,1,16）の stop 2 つと、4 向きの extension 1 つ。
+# 絵の並びは sheet_rows.py の CANOPY_*・STATION_HOUSE_*・FOOTBRIDGE_*。どれも乗客と郵便を扱う。
+# 値は pak128 の付属の物にそろえる: 費用は level × cost_multiply_station 600 cr（駅舎は extension なので cost_multiply_post 500 cr）、
+# 維持費は level × maintenance_building 18 cr、容量は makeobj の既定の level × 32。上屋は低いホームと同じ level 1 に屋根の分を足した level 2
+# （pak128 の屋根のある小さい駅 train_small_station_early と同じ）、跨線橋も level 2、駅舎は pak128 の 1 マスの駅舎 Almuthof_StationBlg と同じ level 2。
+# 登場年は低いホームと同じ
+STATION_STOP_VALUES = dict(cost=120000, maintenance=3600, level=2)
+STATION_HOUSE_VALUES = dict(cost=100000, maintenance=3600, level=2)
+STATION_ENABLES = ("enables_pax=1", "enables_post=1")
+
+
+def canopy_dat_text(name):
+    cells = [("frontimage" if layout & 8 else "backimage", layout, 0, 0, season, (season, layout))
+             for season in (0, 1) for layout in range(sheet_rows.CANOPY_LAYOUTS)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。上屋つきの低いホーム（平地の直線だけ）。シートは blender/render.py が描く（sheetlib の station_canopy.py）",
+                         name, PLATFORM_INTRO_YEAR, "stop", "track", STATION_STOP_VALUES, f"1,1,{sheet_rows.CANOPY_LAYOUTS}",
+                         sheet_rows.CANOPY_ICON_CELL, sheet_rows.CANOPY_CURSOR_CELL, cells, enables=STATION_ENABLES)
+
+
+def station_house_dat_text(name):
+    cells = [("backimage", layout, 0, 0, season, (season, layout)) for season in (0, 1) for layout in range(sheet_rows.STATION_HOUSE_LAYOUTS)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。木造の駅舎（ホームの隣の空き地に建てる付属の建物）。シートは blender/render.py が描く（sheetlib の station_house.py）",
+                         name, PLATFORM_INTRO_YEAR, "extension", "track", STATION_HOUSE_VALUES, f"1,1,{sheet_rows.STATION_HOUSE_LAYOUTS}",
+                         sheet_rows.STATION_HOUSE_ICON_CELL, sheet_rows.STATION_HOUSE_CURSOR_CELL, cells, enables=STATION_ENABLES)
+
+
+def footbridge_dat_text(name):
+    cells = [(key, layout, 0, 0, season, (season * sheet_rows.FOOTBRIDGE_SNOW_ROW + front, layout))
+             for season in (0, 1) for layout in range(sheet_rows.FOOTBRIDGE_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。跨線橋つきの低いホーム（平地の直線だけ。向かい合わせの 2 マスで橋がつながる）。シートは blender/render.py が描く（sheetlib の station_bridge.py）",
+                         name, PLATFORM_INTRO_YEAR, "stop", "track", STATION_STOP_VALUES, f"1,1,{sheet_rows.FOOTBRIDGE_LAYOUTS}",
+                         sheet_rows.FOOTBRIDGE_ICON_CELL, sheet_rows.FOOTBRIDGE_CURSOR_CELL, cells, enables=STATION_ENABLES)
+
+
 # 料金所（building の stop・waytype=road。#690・ADR 0026）: 道路の停留所の作り（SIS の料金所 tg・pak128 の parking・JP Historical の関所と同じ）。荷を扱わない（enables_* を書かない）。
 # 道路の向き（layout 0 = 南北、1 = 東西）ごとに奥の絵（島・柱の根元・路面の矢印。車両の下）と手前の絵（屋根・ブース・札・遮断棒。車両の上）。
 # シートの並びは sheetlib の tollgate.py（行 = 夏の奥・手前、雪の奥・手前。列 = layout 0・1、その右の列の行 0・1 がアイコン・カーソル。セルは sheet_rows.py）。
@@ -1351,6 +1385,9 @@ def write_all():
         put(depot.name, depot_dat_text(depot))
     put(catalog.RAIL_YARD, yard_dat_text(catalog.RAIL_YARD))
     put(catalog.RAIL_PLATFORM, platform_dat_text(catalog.RAIL_PLATFORM))
+    put(catalog.RAIL_CANOPY, canopy_dat_text(catalog.RAIL_CANOPY))
+    put(catalog.RAIL_STATION, station_house_dat_text(catalog.RAIL_STATION))
+    put(catalog.RAIL_FOOTBRIDGE, footbridge_dat_text(catalog.RAIL_FOOTBRIDGE))
     # 路面電車の低床ホーム（#1092）。waytype は tram_track: pak128 の路面軌道のメニューに並ぶ（menuconf.tab の buildings(34,7)）。
     # pak128.Japan の menuconf.tab にはこの行が無い（docs/v1-known-limitations.md）
     for name in catalog.TRAM_PLATFORMS:

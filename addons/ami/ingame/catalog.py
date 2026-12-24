@@ -298,6 +298,7 @@ REUSE = [
     ("yard", "yard_sample.nut", 314, 300, {}),
     ("platform", "platform_sample.nut", 310, 850, {}),  # プラットホーム（#691）。約 109×23 マス（平地・斜め・坂・列車）。road_pole（y=820〜845）の南、y=920 の帯の北
     ("tram_platform", "tram_platform_sample.nut", 8, 660, {}),  # 路面電車の低床ホーム（#1092）。約 92×19 マス
+    ("station", "station_sample.nut", 110, 662, {}),  # 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）。35×15 マス。tram_platform の東
     ("canal_scenic", "canal.nut", 416, 300, {}),
     ("depot", "depot.nut", 8, 390, {}),
     ("monorail", "monorail.nut", 110, 390, {}),
@@ -349,6 +350,7 @@ EXTENT = {
     "expwy_lane": (85, 41),
     "road_pole": (77, 25),
     "tram_platform": (92, 19),  # S2 の東西の線路が x=90 まで（tram_platform_sample.nut）。y は -1〜17
+    "station": (35, 15),  # B の南北の線路が x=29・駅舎 x=30、A の列車が x=25 まで（station_sample.nut）。y は 0〜14
     "platform": (109, 23),  # S2I の東西の線路が x=108 まで（platform_sample.nut の S1I・S2I）。y は 0〜22
     "viaduct": (20, 14),
     "marking6t": (91, 19),  # TD〜TG の 4 列（x を 24 ずつ）

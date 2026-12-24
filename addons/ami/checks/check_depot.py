@@ -37,18 +37,24 @@ BOX_TOP = 32 * SCALE  # 奥の絵の上端の下限（同じ座標）
 
 # 箱 1 段に収めない建物（名前で外す。1・2 は見ず、3 の noconstruction だけを見る）: 3×3 の格納庫の建物と口の升の車庫（#1046）は、
 # 大型機が入る高さ 20m（約 10 段）の 1 つの建物で、箱を積む駅の建物ではない（2026-12-21、ユーザーが絵と大きさを承認。docs/objects/airport.md）。
-# 上に高架を引けないのは本体の get_drawn_height の段の数どおりで、ほかの車庫・駅の建物には広げない
+# 3×3 の格納庫で上に高架を引けないのは本体の get_drawn_height の段の数どおりで、ほかの車庫・駅の建物には広げない
 TALL = {"ami_hangar_3x3", "ami_hangar_3x3_bay"}
+# 線路をまたぐ橋の高さ（手前の絵の上端は y9）の 1 つの建物（#1330）は、六角形は見ず、本体が段を数える奥の絵の上端だけを見る（名前 → 上端の下限。pak128 の数）。
+# 今の上端は y22 で 2 段。これより上だと 3 段になり、docs/objects/station.md の高架の説明が合わなくなる
+BACK_TOP = {"ami_rail_footbridge": 17}
 # 地面の舗装の建物（名前で限る）: 過走帯の舗装は、空港の way（建物より 1px 下に描く）と隙間なくつなぐため、六角形の下の辺から 1px 出る（#1216）。
 # 下へ出るのは地面の舗装の縁だけで、上に積む箱と重ならない。1 の判定だけを 1px（256 は 2px）緩め、2・3 はそのまま見る
 FLAT_PAVEMENT = {"ami_runway_overrun"}
 # 車庫 7 種（名前で限る。pak128 だけ）: 下の 2 辺のうち道の出ない辺で、中心が六角形の 0.25px 外にある地面の画素（1 列おき。1 辺 32 個、両辺で 64 個）を
 # 車庫の色で塞ぐ。塞がないと、下の way の縁が点線で見える（#1281。sheetlib/depot.py の _depot_cover_closed_edge）
 CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami_monorail_depot", "ami_canal_depot", "ami_maglev_depot", "ami_narrow_depot"}
-# 升の地面いっぱいに舗装を敷く駐機場（名前で限る）: 手前の 2 辺とも、同じ 64 画素を舗装の色で塞ぐ（#1281。sheetlib/airport_large.py の _fill_stand_ground）
-FULL_GROUND_STANDS = {"ami_air_stop_large"}
+# 升の地面いっぱいに舗装を敷く駐機場と、庭を敷く駅舎（名前で限る）: 手前の 2 辺とも、同じ 64 画素を舗装の色で塞ぐ（#1281。sheetlib/airport_large.py の _fill_stand_ground、駅舎は sheetlib/station_house.py の _fill_ground）
+FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_rail_station"}
 # 相対式の手前のホーム（frontimage）: 手前の道路との間に地面の線が出ないよう、下の辺の同じ画素まで側面の色で塗る（#1305。sheetlib/rail_platform.py の _fill_platform_edge）
-FRONT_EDGE_PLATFORMS = {"ami_rail_platform"}
+FRONT_EDGE_PLATFORMS = {"ami_rail_platform", "ami_rail_platform_canopy"}
+# 箱の外へ少しだけ出てよい建物（名前 → 1 セルの画素の数の上限。pak128 の数で、256 は 4 倍。#1330）: 上屋は、続く屋根をタイルの辺から延ばした先が
+# 右の端の 1 列（x=128）へ出る。駅舎は、庭の木の枝先が箱の斜めの辺を越える（ゲームの画面で、隣のタイルとの重なりに欠けは無かった）
+OVERHANG = {"ami_rail_platform_canopy": 4, "ami_rail_station": 26}
 CLOSED_EDGE_LEFT = {96 + x // 2: x for x in range(0, 64, 2)}          # 左下の辺（南）: 行 → 列（pak128 の座標）
 CLOSED_EDGE_RIGHT = {127 - (x - 65) // 2: x for x in range(65, 128, 2)}  # 右下の辺（東）
 SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
@@ -144,7 +150,11 @@ def main(src):
                 out += n - mask[max(lo - dx, 0):max(hi - dx, 0)].count(1)
                 out -= sum(mask[edge[y + dy] - dx] for edge in edges if y + dy in edge)
             checked += 1
-            if out:
+            if o["name"] in BACK_TOP:
+                if key.startswith("backimage[") and top is not None and top < BACK_TOP[o["name"]] * SCALE:
+                    errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上端が y{top}（y{BACK_TOP[o['name']] * SCALE} より上）")
+                continue
+            if out > OVERHANG.get(o["name"], 0) * SCALE * SCALE:
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} に、箱の六角形の外の画素が {out} ある")
             box_top = SLOPE_TOP if levels else BOX_TOP
             if key.startswith("backimage[") and top is not None and top < box_top:
