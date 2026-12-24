@@ -18,7 +18,7 @@ OX=150; OY=20; SPACING=34
 SETS=${SETS:-"iss ami amin"}
 
 
-if [ "$STOP" = 1 ]; then game_stop; echo "[study] stopped"; exit 0; fi
+if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[study] stopped"; exit 0; fi
 
 if [ "$TRAIN" = 1 ]; then
   # curve_switch_train.nut を流し、渡り線の 2 タイル（組ごとに (OX+36, y+5) の back と (OX+36, y+6) の front）の絵の番号を

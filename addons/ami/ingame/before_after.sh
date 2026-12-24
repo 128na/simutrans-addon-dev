@@ -64,7 +64,7 @@ s_m6 529 309
 t_cwalk 421 211
 s_cwalk 933 211"
 
-if [ "$STOP" = 1 ]; then game_stop; echo "[ba] stopped"; exit 0; fi
+if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[ba] stopped"; exit 0; fi
 
 mkdir -p "$OUT"
 GAME_WAIT=${GAME_WAIT:-60}

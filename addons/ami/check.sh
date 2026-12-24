@@ -365,7 +365,7 @@ got=$(split_locals "$nutdir/multi.nut")
 mkdir -p "$nutdir/game/save" "$nutdir/game/pak128" && touch "$nutdir/game/sim-WinGDI64-OTRPv64.exe" "$nutdir/game/a.dll" "$nutdir/game/pak128/ground.pak" \
   "$nutdir/game/save/flat_1024_left_3.sve" "$nutdir/game/settings.xml.v64" "$nutdir/mcp.py"
 env -u GAME_KEEP -u DAYNIGHT_LEVEL -u PAKSET -u PAKSET_SRC -u NO_SETTINGS -u EXTRA_TEXTS -u COPY_DIRS -u SAVE -u SAVE_FILE -u SETTINGS -u EXE -u PORT \
-  MCP_CLIENT="$nutdir/mcp.py" GAME_DIR="$nutdir/game" bash -c 'set -euo pipefail; . "$1"; game_copy "$2/copy"; game_unlink "$2/copy"; game_cleanup; [ -d "$2/copy/pak128" ] || [ -d "$2/copy/addons/pak128" ]' \
+  MCP_CLIENT="$nutdir/mcp.py" GAME_DIR="$nutdir/game" bash -c 'set -euo pipefail; . "$1"; game_copy "$2/copy"; game_cleanup; { [ -d "$2/copy/pak128" ] || [ -d "$2/copy/addons/pak128" ]; }; game_remove "$2/copy"; [ ! -e "$2/copy" ]' \
   _ "$AMI/ingame/game_lib.sh" "$nutdir" || { echo "game_lib.sh が set -euo pipefail で止まる" >&2; exit 1; }
 # game.sh は、OX を渡した gz の無い nut を、温暖側のずらしでも起動の前に止める。OX を使わない nut と、gz のある nut は通す（#928）。
 # MCP_CLIENT は在るファイルなら何でもよい（CI には本体の mcp_client.py が無い）。GAME_DIR も外す。

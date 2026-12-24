@@ -90,7 +90,7 @@ WORK="work/crossing_game/$PORT"
 
 squirrel() { $M --run-squirrel "$1" | sed 's/.*"result":"\(.*\)".*/\1/'; }
 
-if [ "$STOP" = 1 ]; then game_stop; echo "[crossing] stopped"; exit 0; fi
+if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[crossing] stopped"; exit 0; fi
 
 if [ "$TRAIN" = 1 ]; then
   echo "$($M --run-squirrel "$(nut_script ingame/crossing_train.nut "s/^local N = [0-9]*;/local N = $N;/" | guard_nut)" --timeout 120)"
