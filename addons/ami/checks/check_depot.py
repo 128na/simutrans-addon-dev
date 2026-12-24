@@ -8,7 +8,8 @@
    (64,32)(128,64)(128,96)(64,128)(0,96)(0,64)（地面の菱形 y64〜127 と、その 32px 上の菱形を結んだ形）。画素の中心で判定する。
    セルの座標に dat のオフセットを足すと 128px の座標（256px のセルを切る AMI の決まり。build.py の PAKSET）。
    256（SHEET_PAK_SIZE=256。src256/）は座標が全部 2 倍（箱 1 段 = 64px。#261）。
-   外へ出ると、隣や上に積んだ箱と重なる。車庫 7 種の閉じた辺の 64 画素（CLOSED_EDGE_DEPOTS。#1281）だけは、六角形の外でもこの升の地面なので許す
+   外へ出ると、隣や上に積んだ箱と重なる。車庫 7 種の閉じた辺の 64 画素（CLOSED_EDGE_DEPOTS。#1281）と、大型の駐機場の
+   手前の 2 辺の同じ画素（FULL_GROUND_STANDS）だけは、六角形の外でもこの升の地面なので許す
 2. 奥の絵の上端が y32（256 は y64）より下か。本体は奥の絵の不透明な上端から建物の高さ（段）を出し、その上に高架を引けるかを決める
    （OTRP の building_desc.cc の get_drawn_height: 段 = (64 - 上端) / 16 の切り捨て。wegbauer.cc は車庫も見る）。
    y32 なら 2 段で、箱の 2 段目（高架の運河、+2 段）を上に積める
@@ -44,6 +45,8 @@ FLAT_PAVEMENT = {"ami_runway_overrun"}
 # 車庫 7 種（名前で限る。pak128 だけ）: 下の 2 辺のうち道の出ない辺で、中心が六角形の 0.25px 外にある地面の画素（1 列おき。1 辺 32 個、両辺で 64 個）を
 # 車庫の色で塞ぐ。塞がないと、下の way の縁が点線で見える（#1281。sheetlib/depot.py の _depot_cover_closed_edge）
 CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami_monorail_depot", "ami_canal_depot", "ami_maglev_depot", "ami_narrow_depot"}
+# 升の地面いっぱいに舗装を敷く駐機場（名前で限る）: 手前の 2 辺とも、同じ 64 画素を舗装の色で塞ぐ（#1281。sheetlib/airport_large.py の _fill_stand_ground）
+FULL_GROUND_STANDS = {"ami_air_stop_large"}
 CLOSED_EDGE_LEFT = {96 + x // 2: x for x in range(0, 64, 2)}          # 左下の辺（南）: 行 → 列（pak128 の座標）
 CLOSED_EDGE_RIGHT = {127 - (x - 65) // 2: x for x in range(65, 128, 2)}  # 右下の辺（東）
 SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
@@ -51,7 +54,9 @@ SLOPE_TOP = 16 * SCALE + 1  # 坂の配置の奥の絵の上端の下限（こ�
 
 
 def closed_edges(o, key):
-    """車庫の閉じた辺の、六角形の外でも許す画素（行 → 列の表の並び）。道の出る辺（layout 0 = 南・1 = 東）は入れない"""
+    """車庫の閉じた辺の、六角形の外でも許す画素（行 → 列の表の並び）。道の出る辺（layout 0 = 南・1 = 東）は入れない。駐機場は 2 辺とも"""
+    if SCALE == 1 and o["name"] in FULL_GROUND_STANDS:
+        return [CLOSED_EDGE_LEFT, CLOSED_EDGE_RIGHT]
     if SCALE != 1 or o["name"] not in CLOSED_EDGE_DEPOTS:
         return []
     layout = int(key.split("[", 2)[1].rstrip("]"))
