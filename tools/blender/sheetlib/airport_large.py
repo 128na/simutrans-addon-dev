@@ -35,6 +35,7 @@ from .core import (
     CELL,
     LAYOUT,
     ONLY,
+    SCALE,
     TILE,
     clear_models,
     make_material,
@@ -257,13 +258,21 @@ def _fill_floor_edge(path, x, y):
         return
     im = load_rgba8(path).copy()
     gap = building_ground() & half[None, :] & (im[..., 3] == 0)
-    gap[:GROUND_CY + BUILDING_DROP] = False   # 下の辺だけ
-    for r, c in zip(*np.nonzero(gap)):        # 上の行から順に写す
-        inner = c + 1 if c < CELL // 2 else c - 1   # 左右の角の先は真上が床でないので、内側の隣
-        for frm in ((r - 1, c), (r - 1, inner)):
-            if im[frm][3] == 255:
-                im[r, c] = im[frm]
-                break
+    gap[:GROUND_CY + BUILDING_DROP - 3 * SCALE] = False   # 下の辺と左右の角の先だけ
+    rest = list(zip(*np.nonzero(gap)))        # 上の行から順
+    while rest:                               # 角の先は真上も透けているので、内側の隣から順に写す（写せる物が無くなるまで）
+        left_over = []
+        for r, c in rest:
+            inner = c + SCALE if c < CELL // 2 else c - SCALE
+            for frm in ((r - 1, c), (r - 1, inner), (r, inner)):
+                if im[frm][3] == 255:
+                    im[r, c] = im[frm]
+                    break
+            else:
+                left_over.append((r, c))
+        if len(left_over) == len(rest):
+            break
+        rest = left_over
     save_rgba(path, im)
 
 
