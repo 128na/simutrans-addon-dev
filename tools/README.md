@@ -73,6 +73,7 @@ python -X utf8 tools\zoom_preview.py addons\ami\src\ami_rail_ballast.png --back 
 ```
 
 - 列は、元の色（PNG のまま）・昼（ゲームの色）・夜。行は等倍・1/2・1/4・1/8 で、同じ大きさに拡大して並べる。`--before 前のシート.png` で、前の昼を先頭の列に足す
+- 別のシートの絵（建物の下の道など）は、`--under シート@行,列@x,y`（下）・`--over`（上）で重ねる。`x,y` はその絵の dat の位置合わせで、何度でも指定できる
 - `--front 行,列` で手前の絵を重ねる。`--repeat 幅x高さ` は同じセルを敷き詰める（面のまだらを見る）。`--site` は敷地のタイルをシートから取る（建物）
 - 既定は AMI の pak128（256px のセル、`--offset=-64,-32`、タイルの幅 128）。pak128 本家の形のシートは `--size 128 --offset=0,0`
 - 再現するのは、色の段（不透明は 5 ビット、半透明は RGB343 と 31 段の濃さ）、特別な色の昼と夜、縮小（区画に特別な色か半透明があれば最初の 1 つ）。水・雪の地面と、会社ごとの色は入らない
@@ -475,6 +476,7 @@ bash addons/blender-poc/check.sh         # ruff だけ
 - CI（`.github/workflows/addon-ami.yml`）は、上の 3 本が置く道具を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）
 - `ci/setup-headless-sim.sh otrp:<ref> <置き場所>`: 画面を出さない OTRP 本体（Makefile の `BACKEND=posix`）を Linux でビルドして `sim` と pakset（本体の `tests/simutrans-test-base.zip`）を置く（CI 用。#236）。Windows の手元は MinGW で作った本体を `HEADLESS_SIM_BIN` に、本体の `tests/simutrans-test-base.zip` を `HEADLESS_PAKSET` に渡す（`addons/ami/README.md`）
 - `ci/check_pak_load.py --sim <sim> --pakset <zip> <pak>...`: その本体に pak を読ませ、出力の文字列（FATAL・ERROR・重複・使用状況の送信など）と、渡した pak ごとの「読んだ」行で判定する。`--self-test <pak>` で判定の自己確認（疑似の本体と壊した pak）。`--makeobj <makeobj>` を渡すと、scenario（`ci/pak_names_scenario/`）で本体に登録された way・way-object・tunnel・bridge・roadsign・building の名前を出し、`makeobj list` と比べる（足りない物・余る物で失敗。crossing は比べない。building は、駅系（駅・車庫・桟橋・駅の拡張）と名所（盛土の建物）の一覧から出す。#245）。`pak_names_scenario/empty-16x16.sve` は、`128na/simutrans` の `0ef69091f` の `tests/automated-tests/empty-16x16.sve` の写し（Simutrans 本体と同じ Artistic License）。毎回 `settings.xml` を消す
+- `ci/bpy_blender.py`: PyPI の bpy を `blender` の実行ファイルのふりをして動かす（クラウドの Claude Code 用。[#1243](https://github.com/128na/simutrans-addon-dev/issues/1243)）。呼び口の `/usr/local/bin/blender` は `addons/ami/setup-cloud-render.sh` が作る。描画の道具の Blender の引数を足したら、ここにも足す（知らない引数は止まる）
 - `ci/setup-dat-linter.sh <版> <置き場所>`: dat_linter（Linux 版か Windows 版）を、リリースの配布物の URL から curl で用意する（gh は使わない）。`fmt`（整形）は使わない（dat は生成するので、整形しても次の生成で戻る）
 - `dat_lint_extra/dat_lint_extra.py <dat かフォルダ>`: `dat_linter` と makeobj が見ない dat の静かな誤り（行末の `# 注記`・数値でない値・行頭の空白・知らないキー・知らない obj・way の絵の綴りと坂の欠け。一覧は `dat_lint_extra.py` の先頭の説明）を見る。`check.sh` から呼ぶ（`--self-test` で検査自身も確かめる）。キー表 `dat_schema.json` は kit の `core/dat_schema.json`（コミット `0bc64b7`）の写しで、直すときは kit の写し直しにする。キー表は simutrans-blender-kit（MIT）から借りたもの（`LICENSE.simutrans-blender-kit`）。差の表は `docs/records/2026-11-24_dat-linter-vs-kit-lint.md`
 - `blender/check_ground_mask.py`: 256 の持ち分マスク（`sheetlib/cells.py` の `_ground_mask`）が、pak256 の地面の形（`objects/ground` の `draw_ground.py` の `column_span` と同じ決まりを書き写した物）と、平らと坂の 65 形で画素で一致するか、格子に並べて隙間・重なりが無いか、`side` の分け方、広げたマスクの列に途中の穴が無いか、1 段の台の上の十字と四方の坂の道路を並べて台の地面に穴が無いか、平らな道路がつながる奥の辺の上を空け、つながらない辺の上を塗るか、線路の版の `fill_back_band` が持ち分に届くか（`track_own_exits`）を見る（Blender なし。bpy を差し替えて読む。#321・#333・#354・#365）。AMI の `check.sh` から呼ぶ。numpy の版は AMI の `ci.env`

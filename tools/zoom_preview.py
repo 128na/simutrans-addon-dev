@@ -13,6 +13,12 @@ colorpixcopy・calc_base_pal_from_night_shift、OTRP-KUTAv6）に合わせて、
 再現する物: 不透明の画素の 5 ビットへの切り捨て、特別な色（夜に光る色）、半透明（色は RGB343、濃さは 31 段）、区画に特別な色か半透明があれば
 最初の 1 つにする縮小、夜の暗さ（--night は段。4 で最も暗い）。会社の色は、シートに塗ってある色のまま（ゲームでは会社ごとに変わる）。
 下に敷くのは 1 色の地面で、水・雪・隣のタイルの絵は入らない。
+
+建物と下の道のように別のシートの絵を重ねるときは、--under（本体の絵の下）と --over（上）を「シート@行,列@x,y」の形で渡す（x,y はその絵の dat の
+位置合わせ。何度でも指定でき、書いた順に下から重ねる）。車庫と下の道の例:
+    python -X utf8 tools/zoom_preview.py addons/ami/src/ami_rail_depot.png --back 0,0 --front 1,0 --offset=-64,-96 \
+        --under addons/ami/src/ami_rail_ballast.png@0,5@-64,-32 -o out.png
+雪の版はシートの雪の行を指定し、地面の色は --ground=206,216,230 で渡す。重ねた絵は --before の列にも同じ物が入る。
 """
 import argparse
 
@@ -177,14 +183,18 @@ def to_rgb(c565):
     return (c565 * np.array([8, 4, 8])).astype(np.uint8)
 
 
-def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUND):
+def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUND, under=(), over=()):
     """tiles = [(x, y, back, front)]（back・front はセルの RGBA の配列）の敷地を、ある倍率で描く。
 
-    画面の位置は、x が右下、y が左下へ、1 タイルで横 raster/2・縦 raster/4（等倍）。raw は元の色（色の段・夜を掛けない）。"""
+    画面の位置は、x が右下、y が左下へ、1 タイルで横 raster/2・縦 raster/4（等倍）。raw は元の色（色の段・夜を掛けない）。
+    under・over は、どのタイルにも back の下・front の上に重ねる別の絵 [(セルの RGBA, その絵の offset)]。"""
     size = tiles[0][2].shape[1]
     wx, wy = max(t[0] for t in tiles), max(t[1] for t in tiles)
-    w = -(-(size + (wx + wy) * (raster // 2)) // den) + 8
-    h = -(-(size + (wx + wy) * (raster // 4)) // den) + 8
+    # 位置合わせの違う絵がセルの外へ出る分だけ、画面を広げる
+    (lead_x, lead_y), (tail_x, tail_y) = _margins(offset, under, over)
+    pad_x, pad_y = -(-lead_x // den), -(-lead_y // den)
+    w = -(-(size + (wx + wy) * (raster // 2) + tail_x) // den) + 8 + pad_x
+    h = -(-(size + (wx + wy) * (raster // 4) + tail_y) // den) + 8 + pad_y
     ground = np.array(ground, np.int64)
     if raw:
         canvas = np.broadcast_to(ground, (h, w, 3)).copy()
@@ -194,18 +204,33 @@ def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUN
     for tx, ty, back, front in sorted(tiles, key=lambda t: (t[0] + t[1], t[1])):
         ox = (tx - ty + wy) * (raster // 2) // den
         oy = (tx + ty) * (raster // 4) // den
-        for layer in (back, front):
-            if layer is None:
-                continue
+        for layer, lo in _layers(back, front, offset, under, over):
+            # 位置合わせの違う絵は、縮小後の offset の差だけずらす（rezoom の戻り値は、その絵の offset を含まない位置）
+            ax = pad_x + ox + int(lo[0] / den) - int(offset[0] / den)
+            ay = pad_y + oy + int(lo[1] / den) - int(offset[1] / den)
             if raw:
                 # 元の色: 縮小はしても、色は 8 ビットのまま（透明色と α 0 を抜いた平均）
-                part, (left, top) = _raw_rezoom(layer, den, offset)
-                _paste(canvas, part[..., :3], part[..., 3].astype(np.int64), ox + left, oy + top, raw=True)
+                part, (left, top) = _raw_rezoom(layer, den, lo)
+                _paste(canvas, part[..., :3], part[..., 3].astype(np.int64), ax + left, ay + top, raw=True)
             else:
-                part, (left, top) = rezoom(encode(layer), den, offset)
+                part, (left, top) = rezoom(encode(layer), den, lo)
                 color, weight = screen_colors(part, night)
-                _paste(canvas, color, weight, ox + left, oy + top)
+                _paste(canvas, color, weight, ax + left, ay + top)
     return canvas.astype(np.uint8) if raw else to_rgb(canvas)
+
+
+def _margins(offset, under, over):
+    """重ねる絵が本体の絵のセルより前（左・上）と後ろ（右・下）へずれる、等倍の画素の最大。((x, y), (x, y))。"""
+    shifts = [(lo[0] - offset[0], lo[1] - offset[1]) for _, lo in list(under) + list(over)]
+    step = max(ZOOMS)  # 左・上の余白は分母の倍数にする（grid の切り抜きが画面の外に出ないように）
+    lead = tuple(-(-max([0] + [-d[i] for d in shifts]) // step) * step for i in (0, 1))
+    return lead, tuple(max([0] + [d[i] for d in shifts]) for i in (0, 1))
+
+
+def _layers(back, front, offset, under, over):
+    """1 タイルに下から重ねる [(セル, offset)]。"""
+    main_layers = [(c, offset) for c in (back, front) if c is not None]
+    return list(under) + main_layers + list(over)
 
 
 def _raw_rezoom(rgba, den, offset):
@@ -251,28 +276,28 @@ def _paste(canvas, color, weight, left, top, raw=False):
         canvas[y0:y1, x0:x1] = blend(dest, c, a)
 
 
-def _extent(tiles, raster):
+def _extent(tiles, raster, offset=(0, 0), under=(), over=()):
     """敷地の絵の外接（等倍の view の座標）。"""
     wy = max(t[1] for t in tiles)
     boxes = []
     for tx, ty, back, front in tiles:
-        for layer in (back, front):
-            if layer is None:
-                continue
+        for layer, lo in _layers(back, front, offset, under, over):
             ys, xs = np.nonzero(encode(layer) != NONE)
             if len(ys):
-                ox, oy = (tx - ty + wy) * (raster // 2), (tx + ty) * (raster // 4)
+                ox = (tx - ty + wy) * (raster // 2) + lo[0] - offset[0]
+                oy = (tx + ty) * (raster // 4) + lo[1] - offset[1]
                 boxes.append((ox + xs.min(), oy + ys.min(), ox + xs.max() + 1, oy + ys.max() + 1))
     if not boxes:
         raise SystemExit("指定したセルが全部透明です")
     return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
-def grid(tiles, before=None, night=4, offset=(0, 0), zooms=ZOOMS, scale=3, raster=128, ground=GROUND):
+def grid(tiles, before=None, night=4, offset=(0, 0), zooms=ZOOMS, scale=3, raster=128, ground=GROUND, under=(), over=()):
     """倍率を行、見え方を列に並べた 1 枚（列の名前を上に書く）。"""
     columns = [("before day", before, 0, False)] if before else []
     columns += [("source", tiles, 0, True), ("day", tiles, 0, False), ("night %d" % night, tiles, night, False)]
-    x0, y0, x1, y1 = _extent(tiles, raster)
+    # 切り抜く範囲は本体の絵（before があれば後の絵）と重ねる絵の外接
+    x0, y0, x1, y1 = _extent(tiles, raster, offset, under, over)
     step = max(zooms)  # どの倍率でも端が切れないように、範囲を分母の倍数に広げる
     x0, y0, x1, y1 = x0 // step * step, y0 // step * step, -(-x1 // step) * step, -(-y1 // step) * step
     w, h = (x1 - x0) * scale, (y1 - y0) * scale
@@ -282,8 +307,10 @@ def grid(tiles, before=None, night=4, offset=(0, 0), zooms=ZOOMS, scale=3, raste
     for i, (name, part, level, raw) in enumerate(columns):
         draw.text(((w + gap) * i + 2, 2), name, fill=(0, 0, 0))
         for r, den in enumerate(zooms):
-            img = Image.fromarray(view(part, den, level, offset, raw, raster, ground))
-            box = tuple(int(v // den) for v in (x0, y0, x1, y1))
+            img = Image.fromarray(view(part, den, level, offset, raw, raster, ground, under, over))
+            lead_x, lead_y = _margins(offset, under, over)[0]
+            pad = (-(-lead_x // den), -(-lead_y // den))  # view が左・上に足した分
+            box = tuple(int(v // den) + pad[i % 2] for i, v in enumerate((x0, y0, x1, y1)))
             out.paste(img.crop(box).resize((w, h), Image.NEAREST), ((w + gap) * i, head + (h + gap) * r))
     return out
 
@@ -306,6 +333,15 @@ def site_tiles(img, back, front, size, site, repeat):
     return tiles
 
 
+def parse_layer(text, size):
+    """「シート@行,列@x,y」→ (セルの RGBA, offset)。"""
+    parts = text.rsplit("@", 2)
+    if len(parts) != 3:
+        raise SystemExit("重ねる絵は「シート@行,列@x,y」で指定する（%r）" % text)
+    path, cell, offset = parts
+    return load_cell(Image.open(path), *_pair(cell), size), _pair(offset)
+
+
 def _pair(text, sep=","):
     a, b = (int(v) for v in text.split(sep))
     return a, b
@@ -317,6 +353,8 @@ def main(argv=None):
     ap.add_argument("--back", default="0,0", help="奥の絵のセル（行,列）")
     ap.add_argument("--front", help="手前の絵のセル（行,列）。省くと重ねない")
     ap.add_argument("--before", help="比べる前のシート（同じセルを使う）")
+    ap.add_argument("--under", action="append", default=[], help="下に重ねる絵 シート@行,列@x,y（何度でも）")
+    ap.add_argument("--over", action="append", default=[], help="上に重ねる絵 シート@行,列@x,y（何度でも）")
     ap.add_argument("--size", type=int, default=256, help="セルの px")
     ap.add_argument("--offset", default="-64,-32", help="dat の位置合わせ（--offset=0,0 の形で渡す）")
     ap.add_argument("--raster", type=int, default=128, help="タイルの幅（pak の大きさ）")
@@ -338,7 +376,8 @@ def main(argv=None):
     tiles = site_tiles(img, back, front, a.size, site, repeat)
     before = site_tiles(Image.open(a.before), back, front, a.size, site, repeat) if a.before else None
     grid(tiles, before, a.night, _pair(a.offset), tuple(int(v) for v in a.zooms.split(",")), a.scale, a.raster,
-         tuple(int(v) for v in a.ground.split(","))).save(a.out)
+         tuple(int(v) for v in a.ground.split(",")),
+         [parse_layer(t, a.size) for t in a.under], [parse_layer(t, a.size) for t in a.over]).save(a.out)
 
 
 if __name__ == "__main__":
