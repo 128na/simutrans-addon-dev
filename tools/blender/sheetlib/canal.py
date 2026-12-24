@@ -360,7 +360,7 @@ def _earth(name, bank, wb, reach, water, pad=CANAL_PAD, eps=CANAL_EARTH_EPS):
 # ---------------------------------------------------------------- 閘門（景観の運河の坂。#1169）
 # 部品の座標: u = 上りの向き（−5 が下の辺、+5 が上の辺）、v = 横（+ が手前の岸）、z = 高さ
 LOCK_JOINT = 0.055       # 目地の太さ
-LOCK_COURSE_MIN = 0.3    # 石積みの端からこの距離までには目地を引かない（細い切れ端の石を作らない）
+LOCK_COURSE_MIN = 0.3    # 石積みの左右の端と上の端からこの距離までには目地を引かない（細い切れ端の石を作らない）
 LOCK_RAIL = 0.14         # 手すりの太さ（これより細いと、地面の上に出た所で消える）
 LOCK_OUT = {-1: 4.95, 1: 4.985}  # 岸の部品の外の面（v。奥・手前）。手前は壁に張った板（4.95〜4.96）と目地より外に出して、面を重ねない
 LOCK_START = -1.4        # 手前の岸の壁・石積みが始まる所（u）
@@ -533,7 +533,7 @@ class _LockParts:
         self._add(ob, front, False)
 
     def masonry(self, u, v, z, name, front=False, cap=True, bay=1.75):
-        """石積みの塊。目地は面より少し大きい薄い板で、上の面には出さない。横の目地は上の水面の側の護岸の石の段（_revet_wall）と同じ高さで、縦の目地は段ごとに半分ずらす。
+        """石積みの塊。目地は面より少し大きい薄い板で、上の面には出さない。横の目地は上の水面の側の護岸の石の段（_revet_wall）とほぼ同じ高さで、縦の目地は段ごとに半分ずらす。
         水際の帯（_LOCK_STAIN）は目地にも掛ける"""
         self.box(u, v, z, self.mat(_M_LOCK_MASONRY, "canal_lock_masonry", "masonry"), name, front, cap=cap)
         joint, e, h = self.mat(_M_LOCK_JOINT, "canal_lock_joint", "masonry"), LOCK_LIP, LOCK_JOINT / 2
