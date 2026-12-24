@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_monorail_depot cursor 1 4 39e9e02e59c05ad8ee41e8022e85eae7d708bfba8706ae1d2ccd9acdb9aa613f
-ami_monorail_depot icon 0 4 945025159a07a976b30d5d5aba6e8b422bf1c20077d1a87e460f1b47b55a1698
+ami_monorail_depot cursor 1 4 95b9f1be31d5913d167f5839fb099175eee3f29ff9e72545617c39a2c6cafa26
+ami_monorail_depot icon 0 4 cef64d4f2d8878756ce708c733ac65c4421f22abc9adb9d77dc10fb0dcbe8005

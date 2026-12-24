@@ -84,14 +84,29 @@ def _depot_layer(tag, layout):
 def _depot_cover_lower_edge(im):
     """手前の絵の、タイルの下の 2 辺で六角形の内側に残る 1px の隙間を、真上の画素（腰壁）で塞ぐ（pak128。#499）。
     道路の絵（タイル全体を塗り、地面より 1px 下に描く）が、腰壁の下に 1 列おきの点線で見えていた。
-    塗るのは各列の六角形の中の一番下の画素だけで、六角形（addons/ami/checks/check_depot.py の HEX。画素の中心で判定）の外の点は残る。
-    真上が透明な列（入口の開口）は塗らない"""
+    塗るのは各列の六角形の中の一番下の画素だけで、六角形（addons/ami/checks/check_depot.py の HEX。画素の中心で判定）の外は、
+    閉じた辺だけ _depot_cover_closed_edge が塗る。真上が透明な列（入口の開口）は塗らない"""
     dx, dy = BUILDING_OFFSET
     for x in range(128):  # タイルの 128px の座標。セルの座標は offset を引いた所
         edge = 96 + (x + 0.5) / 2 if x < 64 else 128 - (x + 0.5 - 64) / 2  # 下の 2 辺の、画素の中心の x での高さ
         cx, cy = x - dx, math.floor(edge - 0.5) - dy
         if im[cy, cx, 3] == 0 and im[cy - 1, cx, 3] == 255:
             im[cy, cx] = im[cy - 1, cx]
+
+
+def _depot_cover_closed_edge(im, mask, layout):
+    """閉じた辺（下の 2 辺のうち、道が出ない辺）で、六角形のすぐ外に残る地面の画素（1 列おき。1 辺 32 個）を、真上の車庫の色で塞ぐ（pak128。#1281）。
+    画素の中心が敷地の辺の 0.25px 外にあるので、描画では透明になり、下の way の縁が点線で見えていた。どれもこの升の地面の画素で、隣の升へは出ない。
+    左右の角は真上がこの升の地面でないので、内側の隣の色にする。mask は特殊色の番号の絵で、同じ画素を写す。口の辺は、道がつながるので塗らない"""
+    dx, dy = BUILDING_OFFSET
+    for side, xs in zip(DEPOT_FRONT_SIDES, (range(0, 64, 2), range(65, 128, 2))):  # 南 = 左下の辺、東 = 右下の辺
+        if side == _DEPOT_SIDES[layout]:
+            continue
+        for x in xs:
+            to = (96 + x // 2 if x < 64 else 127 - (x - 64) // 2) - dy, x - dx
+            frm = {0: (to[0], to[1] + 1), 127: (to[0], to[1] - 1)}.get(x, (to[0] - 1, to[1]))
+            if im[to][3] == 0 and im[frm][3] == 255:
+                im[to], mask[to] = im[frm], mask[frm]
 
 
 def _depot_way_pixels(ref):

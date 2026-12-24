@@ -2,6 +2,7 @@
 
 期待は決まりで書く: 口の手前に出る部品は口の高さより下に垂れない。会社の色はどの種類もどの向きにも出る。
 口の中の半透明の灯りは、口が手前を向く向き 0・1 の奥の絵だけで、色は 1 つ。運河とモノレールは入れない。アイコンに半透明は無い。
+道の出ない手前の辺では、行き止まりの way の絵が車庫の下に見えない（重ねて見る。#1281）。
 """
 import os
 import sys
@@ -13,12 +14,16 @@ from PIL import Image
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender")
+CHECKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "checks")
 STUBS = ("bpy", "bmesh", "mathutils", "mathutils.geometry", "mathutils.bvhtree", "bpy_extras", "bpy_extras.object_utils")
 KINDS = ("rail", "road", "tram", "narrow", "monorail", "maglev", "canal")
 NO_LIGHT = ("canal", "monorail")  # 水が砂に見える・桁だけ光る
 PLAYER1 = (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB0D2FF)
 GLOW = 0x4D4D4D
 N = 128 * 2
+WAYS = {"rail": "ami_rail_ballast", "road": "ami_road_general", "tram": "ami_tram", "narrow": "ami_narrow_ballast",
+        "monorail": "ami_monorail_straddle", "maglev": "ami_maglev_guideway_single", "canal": "ami_canal_scenic"}
+MOUTHS = "senw"  # 向き 0〜3 で道の出る辺
 ICON_COL = 4  # tools/blender/sheet_rows.py の DEPOT_ICON_CELL・DEPOT_CURSOR_CELL の列
 
 
@@ -32,6 +37,32 @@ def cell(a, row, col):
 
 def rgb24(a):
     return (a[..., 0].astype(np.int32) << 16) | (a[..., 1].astype(np.int32) << 8) | a[..., 2]
+
+
+def on_tile(value, sheets):
+    """dat の絵の値（名前.行.列[,x,y]）の、升の 128×128 に入る不透明な画素。セルの座標に offset を足すと升の座標"""
+    row_col, _, offset = value.replace("> ", "").strip().partition(",")
+    name, row, col = row_col.rsplit(".", 2)
+    if name not in sheets:
+        a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
+        sheets[name] = (a[..., 3] == 255) & (a[..., :3] != (231, 255, 255)).any(axis=2)
+    dx, dy = (int(v) for v in offset.split(",")) if offset else (0, 0)
+    ys, xs = np.nonzero(cell(sheets[name], int(row), int(col)))
+    ys, xs = ys + dy, xs + dx
+    keep = (ys >= 0) & (ys < 128) & (xs >= 0) & (xs < 128)
+    out = np.zeros((128, 128), bool)
+    out[ys[keep], xs[keep]] = True
+    return out
+
+
+def keys_of(name):
+    with open(os.path.join(SRC, name + ".dat"), encoding="utf-8") as f:
+        return dict(line.strip().split("=", 1) for line in f if "=" in line and not line.startswith("#"))
+
+
+def ground_bottom(x):
+    """pak128 の平らな地面の、列 x の一番下の行（一番上の行は 192 - これ）"""
+    return 96 + x // 2 if x < 64 else 127 - (x - 64) // 2
 
 
 def translucent(a):
@@ -112,6 +143,26 @@ class DepotSheetTest(unittest.TestCase):
                             else:
                                 self.assertGreater(int(t.sum()), 0)
                                 self.assertEqual(set(rgb24(c)[t].tolist()), {GLOW})
+
+    def test_way_does_not_show_under_closed_edges(self):
+        """道の出ない手前の辺（左下 = 南、右下 = 東）で、行き止まりの way・奥の絵・手前の絵を重ねると、地面の下の 2 行に way が残らない。
+        道の出る辺では、地面の一番下の行の 1 列おきの画素を車庫が塗らない（道の縁を隠さない）"""
+        sheets = {}
+        for kind, way in WAYS.items():
+            w, d = keys_of(way), keys_of(f"ami_{kind}_depot")
+            for season in (0, 1):
+                for layout, mouth in enumerate(MOUTHS):
+                    road = on_tile(w[f"image[{mouth}][{season}]"], sheets)
+                    depot = np.logical_or(*(on_tile(d[f"{key}[{layout}][0][0][0][0][{season}]"], sheets) for key in ("backimage", "frontimage")))
+                    for edge, columns in (("s", range(64)), ("e", range(64, 128))):
+                        with self.subTest(kind=kind, season=season, layout=layout, edge=edge):
+                            if edge == mouth:
+                                outer = [x for x in columns if x % 2 == (edge == "e")]
+                                self.assertEqual([x for x in outer if depot[ground_bottom(x), x]], [])
+                            else:
+                                self.assertEqual([(x, y) for x in columns
+                                                  for y in range(max(ground_bottom(x) - 1, 192 - ground_bottom(x)), ground_bottom(x) + 1)
+                                                  if road[y, x] and not depot[y, x]], [])
 
     def test_icon_is_opaque(self):
         for kind in KINDS:
