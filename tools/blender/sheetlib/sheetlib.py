@@ -1806,7 +1806,10 @@ def _track_sheet(profile="new"):
                 bmat = (skin or {}).get("base", _M_BASE)
                 # prof["elev_body"]（無くてよい）: 高架の躯体（桁）を基盤の下に足す。基盤と同じ決め方で、壁のある側は壁の外の面から
                 # ELEV_BODY_INSET 内で止め（床の縁が見える）、壁の無い側はタイルの端まで（並べた線の躯体とつながる）
-                body_kw = dict(z0=-BASE_H, depth=ELEV_BODY_D, name="elev_body", wu=WALL_U - ELEV_BODY_INSET)
+                body_kw = dict(z0=-BASE_H, depth=ELEV_BODY_D, name="elev_body", wu=WALL_U - prof.get("body_inset", ELEV_BODY_INSET))
+                if "body_inset" in prof:
+                    # 床の縁にそろえた桁（#1328）は、升の外の余りが線の端と斜めの角から突き出すので、升ちょうどか、ごくわずか外で切る
+                    body_kw["pad"] = 0.0 if name.startswith(("diag_", "curve_")) else 0.05
                 if name == "single":
                     # 1 タイルだけの軌道: 線路も壁も置かず、タイル全面の基盤だけにする（高架のすき間を埋める景観用）
                     for ob in obs:
@@ -2082,16 +2085,17 @@ def _pier_end_cell(cname, exits, slope, datums, cy, top, across, foot=0.0, body=
 
 
 def pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anchor=128 * SCALE + BALLAST_DY, cy=GROUND_CY, top_drop=0.0,
-               diag_k=1.0, style="track", mat_skin=None, end_legs=False, single_side=None, to_lower_pier=False, body=None):
+               diag_k=1.0, style="track", mat_skin=None, end_legs=False, single_side=None, to_lower_pier=False, body=None, shadow=None):
     """橋脚の way のシート（中身は _pier_sheet）。mat_skin（無くてよい）は描くあいだだけの材質の名前による差し替え（road_sheet と同じ）。
     body（無くてよい）は柱の形と材質を作る関数（引数は _pier_box_body と同じ、戻り値は 頂点, 面, 材質。concrete_parts.pier_body）。
-    渡すと mat_skin は使わず、柱の頭の梁（pier.cap_across）も付けない"""
+    渡すと mat_skin は使わず、柱の頭の梁（pier.cap_across）も付けない。
+    shadow（無くてよい）は書いたシートに影を足す関数（#1328。elev_looks.pier_shadow）"""
     with named_materials(mat_skin):
-        _pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, end_legs, single_side, to_lower_pier, body)
+        _pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, end_legs, single_side, to_lower_pier, body, shadow)
 
 
 def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anchor=128 * SCALE + BALLAST_DY, cy=GROUND_CY, top_drop=0.0,
-                diag_k=1.0, style="track", end_legs=False, single_side=None, to_lower_pier=False, body=None):
+                diag_k=1.0, style="track", end_legs=False, single_side=None, to_lower_pier=False, body=None, shadow=None):
     """高架の真下の地面のタイルに敷く、橋脚の way のシート（AMI。ADR 0003）。セルの位置は線路の way と同じ（行 0〜3）。
     柱は経路の中ほど（直線・行き止まり・T字・十字はタイルの中心、斜めは斜めの部分の中ほど）の下に、線路を横切る向きに長く立つ。
     T字・十字は通り抜ける線（T字）・南北の線（十字）の向き。近い斜めの分け合うタイル（close1・close2）は 2 本の柱。
@@ -2116,17 +2120,21 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
         bottom = -foot
         below = _pier_rows(foot + datums["bed"].drop / (PX_PER_UNIT * math.sin(math.radians(60))))
     set_anchor(anchor)  # 線路の way と同じ（dat のオフセット -64,-32）
-    cells = {}
+    cells, feet = {}, {}  # feet は影を落とす足元（shadow だけが使う）
     for pos, (name, piers, slope) in _pier_jobs().items():
         clear_models()
         exits = _pier_exits(name, piers[0][1]) if end_legs else ""
         if exits:
+            half, to = TILE / 2, {"n": Vector((0, 1)), "s": Vector((0, -1)), "e": Vector((1, 0)), "w": Vector((-1, 0))}
+            feet[pos] = ([(to[e] * (half - PIER_SIZE / 4), to[e], PIER_SIZE / 2, across) for e in exits]
+                         + [(-to[e] * (half - PIER_SIZE / 2), to[e], PIER_SIZE, across) for e in exits if len(exits) == 1], slope, name)
             cells[pos] = _pier_end_cell(f"{sheet}_{name}", exits, slope, datums, cy, top, across, foot, body)
             continue
         ac = across * (diag_k if name.startswith(("diag_", "close")) else 1.0)
         along = PIER_SIZE
         if name == "single" and single_side:
             along = ac = single_side
+        feet[pos] = ([(c, d, along, ac) for c, d in piers], slope, name)
         for c, d in ((s, d) for c0, d in piers for s in _pier_spots(name, c0, d)):
             ob = mesh_object("pier", *body(c, d, along, ac, bottom, top))
             _pier_place(ob, datums, name, slope)
@@ -2142,6 +2150,8 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
     cells[(0, 0)] = render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style, band="elevated")
     cells[(0, 1)] = cells[(0, 2)]
     make_sheet(cells, 4, 10, os.path.join(SRC, sheet + ".png"))
+    if shadow:
+        shadow(os.path.join(SRC, sheet + ".png"), feet, cy)
 
 
 # 盛土の way（AMI。#123）: 1 タイルの全面を楔にした法面。高い側の辺は高架と同じ高さ（ELEV_STEPS 段）で、反対の辺は地面。
