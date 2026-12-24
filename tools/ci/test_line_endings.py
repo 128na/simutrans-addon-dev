@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class LineEndingTest(unittest.TestCase):
     def test_index_has_no_crlf(self):
-        out = subprocess.run(["git", "ls-files", "--eol", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
+        # --eol は中身を読むので、画像（.gitattributes で binary。CRLF の判定の対象外）は外す。外さないと、画像を取らない
+        # CI の clone（md-links。#1278）で、1 枚ずつ取りに行く
+        cmd = ["git", "ls-files", "--eol", "-z", "--", ".", ":(exclude)*.png", ":(exclude)*.jpg"]
+        out = subprocess.run(cmd, cwd=ROOT, capture_output=True, check=True).stdout
         rows = [r for r in out.decode("utf-8", "surrogateescape").split("\0") if r]
         self.assertTrue(rows)
         bad = [r.split("\t", 1)[1] for r in rows if r.split()[0] in ("i/crlf", "i/mixed")]

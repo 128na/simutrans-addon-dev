@@ -137,7 +137,7 @@ par_report() {  # 裏の検査を待って、見出しごとに出力を出す�
 }
 chk_docs() {  # 物を足した PR が md-links の workflow で初めて落ちないように、手元でも流す（#1126）
   "$PY" -X utf8 -m unittest discover -s "$ROOT/tools/ci" -p "test_doc_lists.py" &&
-  if [ -n "${GITHUB_ACTIONS:-}" ]; then  # CI は比べ画像を取らないので、リンクは全部を取る md-links の workflow が見る
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then  # CI は比べ画像を取らないので、リンクは md-links の workflow が見る
     echo "  md のリンクは md-links の workflow が検査する"
   else
     "$PY" -X utf8 "$ROOT/tools/ci/check_md_links.py"

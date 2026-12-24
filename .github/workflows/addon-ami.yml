@@ -36,7 +36,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       # AMI の文書の比べ画像（数百 MB。検査は読まない）は取らない（#1126）。配る zip に入る thumbnail.png は取る（pack/release.py）。
-      # md のリンク先の画像が無くなるので、check.sh は CI ではリンクを検査しない（md-links の workflow が全部を取って検査する）
+      # md のリンク先の画像が無くなるので、check.sh は CI ではリンクを検査しない（md-links の workflow が git の一覧で有無を見る。#1278）
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout-cone-mode: false
