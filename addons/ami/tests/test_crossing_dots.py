@@ -33,6 +33,9 @@ class CrossingDotsTest(unittest.TestCase):
                     y = ((x if way_dir == "ns" else n - 1 - x) + n // 4) // 2
                     img[:y + 1, x, 3] = 0
                     edge.append((y, x))
+                kept, skipped = edge[10], edge[20]
+                img[kept[0] - 1, kept[1], 3] = 1     # 縁の上の不透明な画素（欄干など）は上書きしない
+                img[skipped[0] + 1, skipped[1], 3] = 0  # 縁の画素が透けている列は埋めない
                 road = img.copy()
                 road[..., 1] = 2  # どちらから写したかを見分ける印
                 road[..., 3] = 1
@@ -41,7 +44,7 @@ class CrossingDotsTest(unittest.TestCase):
                 # 端の列は、手前の画素が埋める範囲の外で透けていることがあるので、写した元が不透明な所だけを数える
                 # k 段上（歩道の縁石は 3 段。#1258）は、2(k + 1) px 手前を写す。1 段目は踏切の絵から、2 段目より上は道路のセルから
                 filled = {(y - k, x): (img if k == 0 else road, (y + 1, x + step * (k + 1))) for y, x in edge for k in range(3)
-                          if (img if k == 0 else road)[y + 1, x + step * (k + 1), 3] > 0}
+                          if (y, x) != skipped and img[y - k, x, 3] == 0 and (img if k == 0 else road)[y + 1, x + step * (k + 1), 3] > 0}
                 self.assertGreater(len(filled), 3 * (len(edge) - 3))
                 for dst, (src, at) in filled.items():
                     np.testing.assert_array_equal(out[dst], src[at])

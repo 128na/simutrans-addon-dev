@@ -271,7 +271,7 @@ def _mask(obs, all_obs, tag):
     return _layer(tag, obs, all_obs)[..., 3] > 0
 
 
-# 奥の辺の上で埋める段の数。景観の運河の笠石は 1px、歩道の縁石は 3px、踏切の絵より高い（#1240・#1258）
+# 奥の辺の上で埋める段の数（pak128 の画素。使う所で SCALE を掛ける）。景観の運河の笠石は 1px、歩道の縁石は 3px、踏切の絵より高い（#1240・#1258）
 FAR_EDGE_ROWS = 3
 
 
@@ -290,9 +290,9 @@ def _fill_far_edge(img, way_dir, road=None):
         y = (mx + n // 4) // 2
         if img[y + 1, x, 3] == 0:
             continue
-        for k in range(FAR_EDGE_ROWS):
+        for k in range(FAR_EDGE_ROWS * _s.SCALE):
             sx = x - 2 * (k + 1) if way_dir == "ns" else x + 2 * (k + 1)
-            src = img if k == 0 or road is None else road
+            src = img if k < _s.SCALE or road is None else road
             if img[y - k, x, 3] == 0 and src[y + 1, sx, 3] > 0:
                 out[y - k, x, :3] = src[y + 1, sx, :3]
                 out[y - k, x, 3] = img[y + 1, x, 3]
@@ -304,7 +304,8 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
     """水路の踏切のシート。kind は "road"（road_sheet の道路の直線のセルを床の路面に写す）か "rail"（共通の線路の床）。
     canal_sheet は運河の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセルを奥の絵の下地に写す。
     datums・rail は線路の way の基準面とレール (内側, 外側, 上面)（kind が rail のとき。crossing.py と同じ渡し方）。
-    cut_edges が真なら、縁の半透明を切る（AMI の絵。#1056）。既定は切らない（pak256 の tools/ami_way_blender.py は既定で呼ぶので、絵は変わらない）。
+    cut_edges が真なら、縁の半透明を切り（AMI の絵。#1056）、道路は奥の辺の上を埋める（_fill_far_edge）。pak256 の道路の跳ね橋も
+    cut_edges を渡すので、pak256 が AMI_COMMIT を上げると埋めた絵になる。
     次の 4 つも既定は今までの絵のまま（AMI は #1067 の精細化のラウンド 1 の組を渡す）:
     under_grid が真なら、起こした奥の桁の裏に横桁と縦桁（UNDER_GRID）。face_lines が真なら（道路だけ。road_sheet が要る）、起こした
     道路の桁の表に、写した道路の白線を形で描く（白線の位置は写した道路の南北の直線のセルから読む）。railing_rgb・girder_rgb は欄干・
