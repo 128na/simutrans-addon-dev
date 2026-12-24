@@ -9,6 +9,10 @@
 ami_maglev_tube_*）は自分の image の上に、
 壁の way-object は高架の way の上にも（夏だけ。雪の高架の端は床の縁が帯で見える作り）、手前の絵（frontimage・frontdiagonal）を重ねる。手前の絵の列ごとの一番下の画素（架線などの暗い部品は除く。WALL_LUM）の 1 つ下（下の絵の画素）が、
 壁の画素より BRIGHT_WALL 以上、さらに 1 つ下の画素より BRIGHT_BELOW 以上明るい列を数え、1 つのセルで MIN_COLUMNS 列以上なら失敗にする。
+道路の壁（ami_wall_road_*.dat。車線の壁を含む）は、下の路面の縁が黒い線（雪の高架では白い点線）で出る。一般道路の基盤の way と
+高架（夏だけ）の上に重ね（車線の壁は車線の道路の上。夏だけ。雪の車線の白い縁は雪の地面と見分けられない）、手前の絵の列ごとの一番下の画素の
+1 つ下に、壁と ROAD_CONTRAST 以上違う下の絵の画素があり、さらに 1 つ下が透明（下の絵の外側の縁）の列を数える。back_divider は手前の側が壁でなく
+分離帯なので見ない。
 見ていない物: 端の壁を 2px 下げていること（1px に戻しても通る。高架の行き止まりは上のとおり除く）、坂（frontimageup・frontimageup2）、
 分岐の数字つきのキーと [-]、twin_catenary の壁。旧の描画位置の back・center は直す前の絵でも列が出ないので、戻っても落ちない。
 """
@@ -26,6 +30,8 @@ FRONT = re.compile(r"(frontimage|frontdiagonal)\[([a-z]+)\](?:\[([01])\])?")
 VALUE = re.compile(r"([a-z0-9_]+)\.(\d+)\.(\d+),(-?\d+),(-?\d+)")
 WALL = re.compile(r"ami_wall_rail_(old_)?(single|back|center|front)(_catenary)?$")
 BRIGHT_WALL, BRIGHT_BELOW = 10, 20  # 明るさ（RGB の平均）の差
+ROAD_WALL = re.compile(r"ami_wall_road_(single(_arc|_ell)?|(front|center)(_divider|_planter)?(_light)?|back(_planter(_light)?)?|lane_(front|back))$")
+ROAD_CONTRAST = 30
 WALL_LUM = 80  # 壁（コンクリート）の明るさの下限。架線の部品は暗い
 # 高架の行き止まり（w・n）は見ない: 端の壁の外へ床の縁（雪では白い帯、旧描画位置では薄い点線）が出る作りで、壁を下げても残る（#1287）
 ELEV_RIM_KEYS = ("w", "n")
@@ -47,16 +53,37 @@ def bright_columns(front, under):
     return n
 
 
+def fringe_columns(front, under):
+    """道路の壁の下に、下の絵の外側の縁（壁と色が違う）がのぞく列の数"""
+    lum_f, lum_u = front[..., :3].mean(axis=2), under[..., :3].mean(axis=2)
+    op_f, op_u = _opaque(front), _opaque(under)
+    n = 0
+    for x in np.nonzero(op_f.any(axis=0))[0]:
+        y = np.nonzero(op_f[:, x])[0][-1]
+        step = SCALE
+        if y + 2 * step >= front.shape[0] or not op_u[y + 1, x] or op_u[y + step + 1, x]:
+            continue
+        n += bool(lum_f[y, x] >= WALL_LUM and abs(lum_u[y + 1, x] - lum_f[y, x]) >= ROAD_CONTRAST)
+    return n
+
+
 def _opaque(a):
     return (a[..., 3] > 0) & ~np.all(a[..., :3] == TRANSPARENT, axis=2)
 
 
 def pairs(objs):
-    """(名前, キー, 手前のセル, 下のセル) の並び。セルは (シート, 行, 列)"""
+    """(名前, キー, 手前のセル, 下のセル, 数える関数) の並び。セルは (シート, 行, 列)"""
     by_name = {o["name"]: o for o in objs}
     for o in objs:
         m = WALL.match(o["name"])
-        if m:
+        r = ROAD_WALL.match(o["name"])
+        count = fringe_columns if r else bright_columns
+        if r and r[1].startswith("lane_"):
+            unders = [(by_name.get("ami_road_expressway_" + r[1]), ("0",))]
+        elif r:
+            unders = [(by_name.get("ami_road_general_base_single"), ("0", "1")),
+                      (by_name.get("ami_road_general_elev_single"), ("0",))]
+        elif m:
             old = "_old" if m[1] else ""
             unders = [(by_name.get(f"ami_rail_ballast{old}_base_{m[2]}"), ("0", "1")),
                       (by_name.get(f"ami_rail_ballast{old}_elev_{m[2]}"), ("0",))]
@@ -78,7 +105,7 @@ def pairs(objs):
                     u = VALUE.match(under["keys"].get(f"{image}[{k[2]}][{season}]", ""))
                     if u:
                         yield (o["name"], f"{under['name']} の {k[1]}[{k[2]}] 季節 {season}", (v[1], int(v[2]), int(v[3])),
-                               (u[1], int(u[2]), int(u[3])))
+                               (u[1], int(u[2]), int(u[3])), count)
 
 
 def main(src):
@@ -94,16 +121,16 @@ def main(src):
                 sheets[s] = np.asarray(im.convert("RGBA")).astype(int)
         return sheets[s][r * CELL:(r + 1) * CELL, col * CELL:(col + 1) * CELL]
 
-    for name, key, f, u in pairs(read_dats(src)):
+    for name, key, f, u, count in pairs(read_dats(src)):
         missing = [c[0] for c in (f, u) if not os.path.isfile(os.path.join(src, c[0] + ".png"))]
         if missing:
             if not skip:
                 errors.append(f"{name} {key}: シートが無い {missing}")
             continue
         checked += 1
-        n = bright_columns(cell(f), cell(u))
+        n = count(cell(f), cell(u))
         if n >= MIN_COLUMNS * SCALE:
-            errors.append(f"{name} {key}: 手前の壁の裾に下の絵が明るくのぞく列が {n}")
+            errors.append(f"{name} {key}: 手前の壁の裾に下の絵がのぞく列が {n}")
     if not checked and not skip:
         errors.append("比べた組が 0（dat の名前かキーを確かめる）")
     for e in errors:
@@ -123,6 +150,12 @@ def self_test():
     assert bright_columns(front, under) == 32
     front[20] = (100, 100, 100, 255)  # 壁を 1px 下げると隠れる
     assert bright_columns(front, under) == 0
+    under = np.zeros((32, 32, 4), int)
+    under[16:21] = (30, 30, 30, 255)  # 路面の縁が壁の 1px 下で終わる
+    front[20] = 0
+    assert fringe_columns(front, under) == 32
+    front[20] = (100, 100, 100, 255)
+    assert fringe_columns(front, under) == 0
     print("[wall_foot] self-test ok")
     return 0
 
