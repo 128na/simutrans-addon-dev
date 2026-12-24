@@ -16,6 +16,7 @@ import render_done  # tools/blender/（sheetlib の入口が sys.path に入れ�
 from .core import (  # noqa: F401
     ALPHA_THRESHOLD,
     CELL,
+    H,
     PX_PER_UNIT,
     SCALE,
     SHADOW_MASK,
@@ -398,8 +399,27 @@ def _save_mask(path, mask, img):
         os.remove(p)
 
 
+_WALL_NAMES = ("wallL", "wallR", "endw", "endw_edge")  # 側壁と行き止まりの端の壁の部品の名前（架線の柱などは含めない）
+
+
+def _lower_wall_foot(obs, drop):
+    """壁（_WALL_NAMES の部品）の下の面の頂点を drop だけ下げる。手前の壁の絵は不透明度 250 未満の縁の画素を捨て、下の基盤は 25 以上を
+    残すので、壁の裾に基盤の上面が 1px のぞいて明るい線になった（AMI #1287）。上端・側面の向きは変えない。
+    端の壁（endw・endw_edge）は少なくとも pak128 の 2px 下げる: 1px では高架の行き止まりの裾に点線が半分残った（AMI #1287）"""
+    for ob in obs:
+        if ob.get("pname") not in _WALL_NAMES:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bm.normal_update()
+        for v in {v for f in bm.faces if f.normal.z < -0.5 for v in f.verts}:
+            v.co.z -= max(drop, H / 8) if ob["pname"].startswith("endw") else drop
+        bm.to_mesh(ob.data)
+        bm.free()
+
+
 def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, lower=0, side=None, separate=False, tall_layers=True,
-                  frame=None, cull_diag_wall_ends=False):
+                  frame=None, cull_diag_wall_ends=False, wall_foot=0):
     """高さのある部品（tall）を別の層として描いて重ねる。返すのは（奥の絵のパス, 手前の絵のパス または None）。
     - 本体: 持ち分（地面の範囲）で切る
     - 高さのある部品: 持ち分を上へ rise 行広げた範囲で切る（奥のタイルの絵の上に出る。建物と同じ）
@@ -412,7 +432,8 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
     cull_diag_wall_ends なら、画面で縦向きの斜めのタイルの側壁を裏面を描かずに描く（_cull_diag_wall_ends）。タイルの境で切り口の面を取った壁
     （open_ends）は、取った口から壁の中が暗く見える。隣のタイルの壁が後から描かれれば隠れるが、斜めのタイルの手前の絵
     （frontdiagonal）は、隣の行き止まりの奥の壁の絵より後に描かれ、角に暗い縦線（約 1×3px）が出た（AMI #63、2026-11-21）。
-    裏面を描かなければ口は透明になり、隣の絵が見える"""
+    裏面を描かなければ口は透明になり、隣の絵が見える。
+    wall_foot は、手前の絵（split の側）の壁の下の面を下げる幅（pak128 の画素の数。_lower_wall_foot。AMI #1287）"""
     tall = [ob for ob in obs if ob.get("tall")]
     body = [ob for ob in obs if not ob.get("tall")]
     for ob in tall:
@@ -439,6 +460,8 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
     if split:
         # Part.front の部品（架線の梁・トロリ線）は、位置に関わらず手前の絵にする（車両の上に描く）
         front += [ob for ob in tall if ob.get("front") and ob not in front]
+    if wall_foot:
+        _lower_wall_foot(front, wall_foot * H / 16)
 
     def layer(objs, suffix):
         for ob in tall:
