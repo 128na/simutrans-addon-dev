@@ -29,7 +29,8 @@ sleep() { :; }
 
 
 @unittest.skipIf(
-    BASH is None or "system32" in BASH.lower(), "bash が無い（Windows は Git Bash の PATH で流す）"
+    BASH is None or "system32" in BASH.lower(),
+    "bash が無い（Windows は Git Bash の PATH で流す）",
 )
 class GameRemoveTest(unittest.TestCase):
     def setUp(self):
@@ -57,7 +58,16 @@ class GameRemoveTest(unittest.TestCase):
         return path
 
     def bash(self, args, **env):
-        drop = ("GAME_KEEP", "GAME_DIR", "PAKSET", "PAKSET_SRC", "SAVE", "SAVE_FILE", "WORK", "PORT")
+        drop = (
+            "GAME_KEEP",
+            "GAME_DIR",
+            "PAKSET",
+            "PAKSET_SRC",
+            "SAVE",
+            "SAVE_FILE",
+            "WORK",
+            "PORT",
+        )
         base = {k: v for k, v in os.environ.items() if k not in drop}
         base.update(
             REAL_LIB=(INGAME / "game_lib.sh").as_posix(),
@@ -65,7 +75,12 @@ class GameRemoveTest(unittest.TestCase):
             **env,
         )
         return subprocess.run(
-            [BASH, *args], cwd=self.tmp, env=base, capture_output=True, timeout=60, check=False
+            [BASH, *args],
+            cwd=self.tmp,
+            env=base,
+            capture_output=True,
+            timeout=60,
+            check=False,
         )
 
     def lib(self, script, fail):
@@ -73,7 +88,7 @@ class GameRemoveTest(unittest.TestCase):
         env = {"WORK": "copy", "PORT": "1"}
         if fail:
             env["FAIL_ON"] = "copy"
-        done = self.bash(["-c", '. ingame/game_lib.sh\n' + script], **env)
+        done = self.bash(["-c", ". ingame/game_lib.sh\n" + script], **env)
         return done.returncode, marker.exists()
 
     def test_game_stop(self):
@@ -83,7 +98,10 @@ class GameRemoveTest(unittest.TestCase):
     def test_game_start(self):
         self.assertEqual(self.lib("game_start", fail=False), (0, False))
         # 前の回の写しが外せないときは、起動もせず、終わりの trap でも消さない
-        self.assertEqual(self.lib("trap game_cleanup EXIT; game_start || exit 1", fail=True), (1, True))
+        self.assertEqual(
+            self.lib("trap game_cleanup EXIT; game_start || exit 1", fail=True),
+            (1, True),
+        )
 
     def compare(self, **env):
         return self.bash(
