@@ -65,8 +65,9 @@ function lay(ox, oy) {
   if (!tram.is_valid() || !plat.is_valid() || !curve.is_valid() || !road.is_valid()) return "desc=[missing]\n";
   local depots = {};
   foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) depots[d.get_name()] <- d;
-  local road_depot = null;
-  foreach (n, d in depots) if (d.get_waytype() == wt_road && n.find("ami_") == 0) road_depot = d;
+  // 車庫の一覧には停留所・駅の建物も入るので、車庫は名前で選ぶ（docs/reference/script-api.md の 7 章）
+  if (!("ami_road_depot" in depots) || !("ami_tram_depot" in depots)) return "depot desc=[missing]\n";
+  local road_depot = depots["ami_road_depot"];
   local car = pick_vehicle(wt_tram, ["ombino", "irio", "urotram", "atra", ""]);
   local bus = pick_vehicle(wt_road, ["Bus", "bus", ""]);
   local c = function(x, y, z = 0) { return coord3d(ox + x, oy + y, z + gz(ox + x)); };

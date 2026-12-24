@@ -68,6 +68,7 @@
 
 | 使い方 | 意味 | 確かめた場所（日付） |
 |---|---|---|
+| `building_desc_x.get_building_list(building_desc_x.depot)` | 車庫だけではない。停留所・駅の建物・港も同じ一覧で返る（AMI では `ami_stop_rotary_*`・`ami_tollgate_*`・`ami_tram_platform*`・`ami_rail_yard`）。`waytype` や名前の接頭辞だけで選ぶと停留所に当たり、`build_depot` が「No depot provided」で失敗する。**車庫は名前で選ぶ**。名前を決め打ちにできないときは `d.get_type() == building_desc_x.depot` でも絞る。並びは貨物の種類・容量・レベル・名前の順なので、pak128 と AMI を入れた状態では waytype の先頭は車庫だが、pak に依る | `bauer/hausbauer.cc` の `get_list`（`depot` も `station_building` を返す）・`compare_station_desc`。ゲーム（OTRP v64、pak128 と AMI の pak）で一覧と `get_type()` を出して確認（2026-12-24、#1249） |
 | `command_x.build_depot(pl, pos, depot_desc)`（路面軌道の車庫） | 併用軌道の車庫は道路のマスに建たない（way が 2 本あるマスは「Tile not empty.」）。見本では車庫の手前のマスから道路を敷く | `simtool.cc` の `tool_build_depot_t::tool_depot_aux`（`has_two_ways()`。OTRP-KUTAv6 の f201998、コードの読み。2026-12-22）。作り方の例は `addons/ami/ingame/tram_platform_sample.nut`（#1092） |
 | `depot.start_convoy(pl, cnv)` | 後ろに連結が要る車両（`can_be_last()` が偽）は、1 両のままだと車庫から出ない。**シングルプレイでは、出庫しなくても `start_convoy` は true を返す**。最後尾になれる車両（`get_successors()` から選ぶ）まで足してから出し、直後に `cnv.is_in_depot()` が偽かを見る（出た編成は同じ呼び出しの中で車庫を離れる。行き先が 1 つだけで別の車庫のときは、そちらの車庫へ移るので真のまま） | `simdepot.cc` の `start_convoi`・`can_start_convoi`（`pruefe_alle()` が偽なら出さない）・`simconvoi.cc` の `convoi_t::pruefe_alle`・`start`、`simconvoi.h` の `in_depot`・`script/api/api_command.cc` の `param<call_tool_init>::push`（ネットワークでなければ true。OTRP-KUTAv6 の f201998、コードの読み。2026-12-22）。作り方の例は `tram_platform_sample.nut` の `start_convoy`（#1092） |
 
