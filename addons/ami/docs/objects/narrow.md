@@ -15,7 +15,7 @@
 - 絵の並び: 在来線の通常の版と同じシート（`sheetlib` の `track_sheet`）。カーブは斜めの絵、近い斜めの絵も持つ（`catalog.DIAG_CURVE_WAYS`）。分岐の絵（1・2）は持つ（iss と同じ）。本体が狭軌で自動で選ぶかは見ていない（版による条件は [way-switch-images.md](../../../../docs/reference/way-switch-images.md) の 9.2）。分岐の追加画像（ex 画像）は無い（`blender/ami_dat.py` の `EX_WAYS` が waytype で絞る）
 - 雪の絵: 在来線の雪の材質を使う。30 だけは、雪をかぶったまくらぎを淡く出して 60 と見分ける（判断 133、#373。`render.py` の `_NARROW_WOOD_SNOW`。それまではほぼ同じに見えた。`docs/narrow_compare_snow.png` は変える前）
 - トンネル: 在来線のトンネルの坑口と同じ作りで、中の道床を狭軌にした（`render.py` の `SHEETS[catalog.NARROW_TUNNEL]`）。30 のトンネルは作らない（iss も 60 だけ）
-- 車庫: 線路の車庫と同じ形で、入口の幅を 3.0 にした（線路は 3.4。`tools/blender/sheetlib/depot.py` の `DEPOT_SHAPES["narrow"]`）。狭い軌間に合わせた見た目の選び方で、車両の幅は測っていない（pak128 に狭軌の車両が無い）。試しの車両（線路の気動車の写しで、線路の車両と同じ幅）は入口から出た
+- 車庫: 軽便・森林鉄道の小さい庫（さびたトタンの切妻と黒ずんだ縦板。#1231。[「車庫の作り」](depot.md)）で、入口の幅を 3.0 にした（線路は 3.4。`tools/blender/sheetlib/depot.py` の `DEPOT_SHAPES["narrow"]`）。狭い軌間に合わせた見た目の選び方で、車両の幅は測っていない（pak128 に狭軌の車両が無い）。試しの車両（線路の気動車の写しで、線路の車両と同じ幅）は入口から出た
 - アイコン: 背景は赤（狭軌。`blender/icon_info.py` の `WAY_BG`。色相 11）。札は 30・60
 - 値: 下の表（`blender/ami_dat.py` の `VALUES`・`TUNNELS`・`DEPOT_VALUES`）。iss は 30・60 とも費用 15000・維持費 300 だが、速さの順が線路・路面軌道とそろうように下げた（2026-12-03、ユーザーの決定。#369）。トンネルは第 1 弾と同じく地上の 4 倍、車庫は線路の車庫と同じ
 

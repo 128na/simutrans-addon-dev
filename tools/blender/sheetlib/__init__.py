@@ -30,6 +30,8 @@
     canal        運河の way のシート（水面・護岸・笠石。sheetlib の render_icon を使う。名前が canal・CANAL で始まるものだけを出す）
     canal_crossing 水路の踏切（線路・道路 × 運河。跳ね橋）のシート（運河・道路の way のシートのセルを下地に写す。名前が canal_crossing で始まるものだけを出す）
     depot        車庫（building の depot）など 1 タイルの建物のシート（4 方向 × 奥・手前 × 夏・雪）
+    depot_model  車庫を種類ごとの立体で描くシート（AMI。#1231。入れ物と描く流れ。depot の寸法・床の塗り方を使う。名前が depot_model で始まるものだけを出す）
+    depot_kinds  車庫 7 種の形（depot_model が使う）
     yard         操車場（building の stop。線路の脇の構内通路）のシート（8 layout × 夏・雪。depot の描き方を使う）
     turntable    転車台・遷車台の way（道路の waytype。つながりの無い 1 タイルが転車台、直線が遷車台）のシート（名前が turntable で始まるものだけを出す）
     marking_turn 十字の中心の印「右左折の方向」の形（bpy を使わない。marking が板にする）
@@ -58,6 +60,7 @@ from . import sheetlib as _sheets
 from . import sidewalk
 from . import crossing
 from . import depot
+from . import depot_model
 from . import yard
 from . import turntable
 from . import canal
@@ -77,6 +80,8 @@ from . import viaduct
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
+# 種類ごとの立体の車庫（#1231）は、box・flat・Model などの短い名前を持つので、名前が depot_model で始まるものだけを出す
+globals().update({_k: _v for _k, _v in vars(depot_model).items() if _k.lower().startswith("depot_model")})
 # 運河は、ほかのモジュールと同じ名前の _jobs・_own などを持つので、名前が canal・CANAL で始まるものだけを出す
 globals().update({_k: _v for _k, _v in vars(canal).items() if _k.lower().startswith("canal")})
 # 水路の踏切も、crossing と同じ名前の部品を持つので、名前が canal_crossing で始まるものだけを出す
