@@ -38,7 +38,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 |---|---|
 | way（通常の版）: 路面軌道 | `ami_tram`・`ami_tram_stone` |
 | way（通常の版）: 線路 | `ami_rail_ballast`・`ami_rail_concrete`・`ami_rail_ladder`・`ami_rail_slab`・`ami_rail_wood` |
-| way（通常の版）: 道路 | `ami_road_local`・`ami_road_general`・`ami_road_trunk`・`ami_road_expressway` |
+| way（通常の版）: 道路 | `ami_road_local`・`ami_road_general`・`ami_road_trunk`・`ami_road_expressway`。細い田舎道は `ami_road_narrow_paved`・`ami_road_narrow_dirt`（地上だけ。[「細い田舎道の作り」](docs/objects/road.md#細い田舎道の作り里道と土の道1331)） |
 | 基盤・高架の版 | `<way の名前>_base_<版>`・`<way の名前>_elev_<版>`（版は `single`・`back`・`center`・`front`。一般道路・生活道路は `single` だけ。#260） |
 | 橋・トンネル | `<way の名前>_bridge`・`<way の名前>_tunnel` |
 | トンネル専用の way | FFU の線路 `ami_rail_ffu`、そのトンネル `ami_rail_ffu_tunnel`（#477。[「FFU の作り」](docs/objects/rail.md)）。地下の道路 `ami_road_general_under`・`ami_road_expressway_under`、そのトンネル `<way の名前>_tunnel`（#478。[「地下の道路の作り」](docs/objects/road.md)） |
@@ -95,6 +95,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 | 種類 | 速度 | 中央線 | way | 版 |
 |---|---|---|---|---|
+| 里道・土の道 | 30 km/h | なし | `ami_road_narrow_paved`・`ami_road_narrow_dirt` | 地上だけ（踏切あり） |
 | 生活道路 | 40 km/h | なし | `ami_road_local` | 通常・基盤 single・高架 single・橋・トンネル（#260） |
 | 一般道路 | 120 km/h | 白線 | `ami_road_general` | 同上 |
 | 幹線道路 | 240 km/h | 破線 | `ami_road_trunk` | 同上 |

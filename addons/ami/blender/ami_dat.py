@@ -82,6 +82,9 @@ VALUES = {
     "ami_rail_slab": dict(waytype="track", speed=480, cost=40000, maintenance=800, intro_year=2000),
     "ami_rail_wood": dict(waytype="track", speed=120, cost=12000, maintenance=240, intro_year=1900),  # 木まくらぎ（#476）
     "ami_road_local": dict(waytype="road", speed=40, cost=5000, maintenance=100, intro_year=1900),
+    # 細い田舎道（#1331）: 生活道路（40）より遅く安い。舗装の里道と土の道
+    "ami_road_narrow_paved": dict(waytype="road", speed=30, cost=3000, maintenance=60, intro_year=1900),
+    "ami_road_narrow_dirt": dict(waytype="road", speed=30, cost=1500, maintenance=30, intro_year=1900),
     "ami_road_general": dict(waytype="road", speed=120, cost=8000, maintenance=200, intro_year=1930),
     "ami_road_trunk": dict(waytype="road", speed=240, cost=14000, maintenance=350, intro_year=1960),  # 値は確定（#257。2026-11-24、ユーザーの判断）
     "ami_road_expressway": dict(waytype="road", speed=360, cost=20000, maintenance=500, intro_year=1990),
@@ -179,7 +182,7 @@ for _n in (*catalog.MAGLEV_GUIDEWAY_ELEVS, *catalog.MAGLEV_TUBE_ELEVS,
 # 地上の版だけ（iss の運河と同じ。2026-11-22、ユーザーの決定）。近い斜めの絵は持つ（壁の無い way と同じ）。分岐の絵（1・2）は持たない
 # （運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は docs/reference/way-switch-images.md の 9.2）
 NO_DIAG = {catalog.CANAL_SCENIC}  # 斜めの絵（diagonal[...]）を書かない way。景観の運河（#217）は、斜めを L 字のカーブのジグザグにする（iss と同じ）
-NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.LANE_ROADS, catalog.RAIL_DOUBLE}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088、1 マス複線は #1103）
+NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.LANE_ROADS, *catalog.STREETS, catalog.RAIL_DOUBLE}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088、1 マス複線は #1103）
 
 # ---------------------------------------------------------------- 橋脚の way（#18）
 # 高架の真下の地面のタイルに敷く。waytype は tram_track（iss と同じ。ユーザーの決定、2026-11-18。docs/objects/rail.md の「高架と橋脚の作り」）。
@@ -1305,6 +1308,8 @@ def write_all():
             put(name, text(name, base, sheet))
     for name, (track, road) in catalog.CROSSINGS.items():
         put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
+    for name, track in catalog.STREET_CROSSINGS.items():  # 細い田舎道の踏切（#1331）。道の側は 2 種とも同じ速さ
+        put(name, crossing_dat_text(name, track.way, catalog.STREET_ROAD, catalog.crossing_sheet(catalog.STREET_ROAD)))
     for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items():  # 狭軌の踏切（#663）
         put(name, crossing_dat_text(name, narrow, road, catalog.narrow_crossing_sheet(road)))
     for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items():

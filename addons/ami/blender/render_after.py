@@ -40,6 +40,9 @@ for _n, _b in catalog.SIDEWALK_ROADS.items():  # 道路の属性の歩道のア�
 for _r in catalog.ROADS:
     AFTER[catalog.crossing_sheet(_r)] = (_r.way,)
     AFTER[catalog.narrow_crossing_sheet(_r)] = (_r.way,)
+for _n in catalog.STREETS:  # 細い田舎道（#1331）: 生活道路のシートを下地に塗る。踏切は舗装の里道のセルを写す
+    AFTER[_n] = (catalog.STREET_SOURCE,)
+AFTER[catalog.crossing_sheet(catalog.STREET_ROAD)] = (catalog.STREET_ROAD.way,)
 for _r in catalog.CANAL_ROADS:
     AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
 AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)

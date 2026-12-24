@@ -64,3 +64,9 @@
 - 値は在来線の踏切と同じ決め方（両方の way の最高速度、登場年は遅い方、音なし）
 - 見本は `ingame/narrow_crossing_sample.nut`（`ingame/catalog.py` も流す）。16 組を狭軌が東西・南北の向き、温暖側と降雪側に敷く。2026-12-15 に `flat_512_left_v64.sve` で 64 タイルすべてが踏切になり速さが下がらないこと、狭軌・道路・在来線の試しの車両が通ることを見た。狭軌の車両は、pak128 の気動車の写しの waytype を変えた試しの物（リポジトリには入れていない）
   - 確認画像: `docs/narrow_crossing_before_after.png`（直す前後）、`docs/narrow_crossing_vehicles.png`（車両が通る所）
+
+## 細い田舎道の踏切の作り（#1331）
+
+- 線路 4 種（木まくらぎ軌道は専用の踏切を持たない）× 舗装の里道の 4 個（`catalog.STREET_CROSSINGS`）。本体は踏切を waytype と速さだけで選ぶので、同じ 30 km/h の土の道にもこの絵が出る。生活道路（40 km/h）より遅い道の踏切が無かったので、30 km/h の道路は way の名前に依らずこの踏切を選ぶ候補になる（pak128 などの 30 km/h の道路も含む。`dataobj/crossing_logic.cc` の `get_crossing` は、way の速さ以上で最も近い最高速度を選ぶ）。
+- 絵は 1 枚（`src/ami_crossing_road_narrow_paved.png`）。`crossing_sheet` に `post_side`・`arm_len`・`lines`・`boards`・`approach` を渡して描く（既定は今の踏切の絵のまま）。木の踏板、白線と停止線は無し、舗装は線路の近くだけ（外は下の道の絵が見える）、遮断機の柱を道の中心から 3.05、遮断かんの長さ 2.4。
+- 狭軌と細い田舎道の踏切は作らない。

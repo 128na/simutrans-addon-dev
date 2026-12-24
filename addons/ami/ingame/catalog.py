@@ -256,6 +256,8 @@ def misc_cells():
         cells.append((f"{names.SIDEWALK}+{light}", line_nut(names.SIDEWALK, light)))
     for light in names.SIDEWALK_LIGHT_ROADS:  # 道路の属性の版。道路の属性の歩道（#1180）に重ねて並べる
         cells.append((light, line_nut(next(iter(names.SIDEWALK_ROADS)), light)))
+    for street in names.STREETS:  # 細い田舎道（#1331）。棚の並びを変えないため末尾に置く
+        cells.append((street, line_nut(street)))
     return cells
 
 

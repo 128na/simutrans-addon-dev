@@ -45,6 +45,8 @@ ami_crossing_rail_ballast_road_general
 在来線（バラスト軌道）と一般道路の踏切（AMI）
 ami_crossing_rail_ballast_road_local
 在来線（バラスト軌道）と生活道路の踏切（AMI）
+ami_crossing_rail_ballast_road_narrow_paved
+在来線（バラスト軌道）と里道の踏切（AMI）
 ami_crossing_rail_ballast_road_trunk
 在来線（バラスト軌道）と幹線道路の踏切（AMI）
 ami_crossing_rail_concrete_road_expressway
@@ -53,6 +55,8 @@ ami_crossing_rail_concrete_road_general
 弾性まくらぎ直結軌道と一般道路の踏切（AMI）
 ami_crossing_rail_concrete_road_local
 弾性まくらぎ直結軌道と生活道路の踏切（AMI）
+ami_crossing_rail_concrete_road_narrow_paved
+弾性まくらぎ直結軌道と里道の踏切（AMI）
 ami_crossing_rail_concrete_road_trunk
 弾性まくらぎ直結軌道と幹線道路の踏切（AMI）
 ami_crossing_rail_ladder_road_expressway
@@ -61,6 +65,8 @@ ami_crossing_rail_ladder_road_general
 フローティング・ラダー軌道と一般道路の踏切（AMI）
 ami_crossing_rail_ladder_road_local
 フローティング・ラダー軌道と生活道路の踏切（AMI）
+ami_crossing_rail_ladder_road_narrow_paved
+フローティング・ラダー軌道と里道の踏切（AMI）
 ami_crossing_rail_ladder_road_trunk
 フローティング・ラダー軌道と幹線道路の踏切（AMI）
 ami_crossing_rail_slab_road_expressway
@@ -69,6 +75,8 @@ ami_crossing_rail_slab_road_general
 高速線（スラブ軌道）と一般道路の踏切（AMI）
 ami_crossing_rail_slab_road_local
 高速線（スラブ軌道）と生活道路の踏切（AMI）
+ami_crossing_rail_slab_road_narrow_paved
+高速線（スラブ軌道）と里道の踏切（AMI）
 ami_crossing_rail_slab_road_trunk
 高速線（スラブ軌道）と幹線道路の踏切（AMI）
 ami_crossing_rail_ballast_canal
@@ -607,6 +615,10 @@ ami_road_general_under_tunnel
 一般道路の地下道（AMI）
 ami_road_local
 生活道路（AMI）
+ami_road_narrow_paved
+里道（舗装の細い道）（AMI）
+ami_road_narrow_dirt
+土の道（AMI）
 ami_road_local_base_single
 生活道路の基盤（AMI）
 ami_road_local_bridge

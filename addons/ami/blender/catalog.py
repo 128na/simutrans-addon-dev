@@ -240,6 +240,11 @@ ROAD_GENERAL = Road("road_general", ("single",))  # 一般道路（120 km/h、�
 ROAD_TRUNK = Road("road_trunk")  # 幹線道路（#257。最高速度 240 km/h（確定）、中央線は白の破線（直線 4・斜め 3 で高速道路より細かい）。4 車線は道路を 2 本並べる。カーブは高速道路と同じ斜めの直線）
 ROAD_EXPRESSWAY = Road("road_expressway")  # 高速道路（360 km/h、中央線は白の広い破線。線 8m・すき間 12m の割り方。#257）
 ROADS = (ROAD_LOCAL, ROAD_GENERAL, ROAD_TRUNK, ROAD_EXPRESSWAY)
+# 細い田舎道（#1331）: 舗装の里道と土の道。路肩を持つ細い帯の絵で、通常の版だけ（基盤・高架・橋・トンネル・壁を作らない）。ROADS には入れない。
+# 絵は道路の形の部品でなく、生活道路のシートの形を下地に sheetlib の narrow_road.py が塗る（名前 → 塗り方）。narrow は狭軌（NARROWS）にも使う語
+STREETS = {f"{PREFIX}road_narrow_paved": "paved", f"{PREFIX}road_narrow_dirt": "dirt"}
+STREET_SOURCE = ROAD_LOCAL.way  # 塗りの下地（形と坂の明るさ）を読むシート
+STREET_ROAD = Road("road_narrow_paved", ())  # 踏切の相手（踏切は速さで選ばれ、2 種は同じ速さなので舗装の里道の 1 組が土の道にも出る）
 # 地下の道路（#478。案 A）: way の名前 → 元の道路。路面・白線・値は元の道路と同じで、両端に点検用の縁石を足し、雪は積もらない。ROADS には入れない（基盤・高架・橋・壁を作らない）
 UNDERGROUND_ROADS = {f"{_r.way}_under": _r for _r in (ROAD_GENERAL, ROAD_EXPRESSWAY)}
 UNDERGROUND_WAYS.update({_w: f"{_w}_tunnel" for _w in UNDERGROUND_ROADS})
@@ -445,6 +450,7 @@ def crossing_sheet(road):
 
 
 CROSSINGS = {crossing(_t, _r): (_t, _r) for _t in TRACKS if _t.crossing for _r in ROADS}  # 踏切の名前 → (線路, 道路)。16 個
+STREET_CROSSINGS = {crossing(_t, STREET_ROAD): _t for _t in TRACKS if _t.crossing}  # 細い道の踏切（#1331）: 名前 → 線路
 
 
 # 水路の踏切（#117。ADR 0008 の軌道 6）: 線路 4 種・道路 3 種 × 運河の 7 個。跳ね橋（2026-11-22、ユーザーの決定。#117 のコメント）。
@@ -578,6 +584,7 @@ for _r in ROADS:
     BUILT_WAYS.append(_r.way)
 BUILT_WAYS += list(LANE_ROADS)  # 見た目だけ 1 車線の高速道路（#802）
 NO_CLOSE_WAYS.update(LANE_ROADS)
+BUILT_WAYS += list(STREETS)  # 細い田舎道（#1331）
 for _r in ROADS:
     BUILT_WAYS += [_r.base(_v) for _v in _r.variants]  # 道路の地上の基盤の版（線路と同じ並び）
     NO_CLOSE_WAYS.update(_r.base(_v) for _v in _r.variants)
@@ -754,5 +761,5 @@ SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v
 SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                          + (CANAL_CROSSING_RAIL_SHEET,)
+                          + (CANAL_CROSSING_RAIL_SHEET,) + (crossing_sheet(STREET_ROAD),)
                           + tuple(narrow_crossing_sheet(_r) for _r in ROADS) + (NARROW_CROSSING_RAIL_SHEET,))

@@ -287,6 +287,86 @@ def _deck(track_path, snow, datums, rail, flange_w=None, snow_clear=None, snow_e
     return obs
 
 
+def _hash01(*key):
+    """整数の組から決まる 0〜1 の値（板ごとの色のばらつき。描くたびに同じ）"""
+    n = 0
+    for k in key:
+        n = (n * 7919 + k * 104729 + 12345) % 1000003
+    return (n * 48271 % 1000003) / 1000003
+
+
+def _board_deck(track_path, snow, datums, rail, flange_w, look):
+    """細い道の踏切の木の踏板（#1331）。板はレールと平行に並べ、道の幅だけに置く（外は線路の way の道床とレールが見える）。
+    look は辞書: half（板を敷く長さの半分。線路に沿う）・gap（板のあいだの透き間の幅）・inner / outer（レールのあいだ・レールの外側 1 本あたりの板の枚数）・
+    wide（踏板の半幅）・tones（板の色の組。板ごとに 1 つ選ぶ）・dark（透き間と木口の色）・
+    snow（雪の絵で板に載る雪の (色, 車輪の通る |s|, その半幅, 車輪の所の雪の割合, ほかの所の割合)）"""
+    d = (track_path[1] - track_path[0]).normalized()
+    half, gap, wide = look["half"], look["gap"], look["wide"]
+    flange_w = FLANGE_W if flange_w is None else flange_w
+    top = rail[2]
+    obs = []
+
+    def put(pts, z, th, spec, name):
+        obs.append(_taper_strip(d, pts, z, th, make_material(spec, name), name))
+
+    put([(-half, -wide, wide), (half, -wide, wide)], top - 0.03, 0.03, look["dark"], "crossing_board_gap")
+    inner = rail[0] - flange_w
+    spans = [(-inner, inner, look["inner"]), (-wide, -rail[1], look["outer"]), (rail[1], wide, look["outer"])]
+    row = 0
+    for u0, u1, count in spans:
+        step = (u1 - u0) / count
+        for i in range(count):
+            row += 1
+            a, b = u0 + step * i + (gap / 2 if i else 0), u0 + step * (i + 1) - (gap / 2 if i < count - 1 else 0)
+            joint = half * (0.5 * _hash01(row, 3) - 0.25) + half * (0.3 if row % 2 else -0.3)  # 板の継ぎ目（隣の列とずらす）
+            for part, (s0, s1) in enumerate(((-half, joint - gap / 2), (joint + gap / 2, half))):
+                tone = int(_hash01(row, part, 11) * len(look["tones"]))
+                name, rgb, rough = look["tones"][tone]
+                if not snow:
+                    put([(s0, a, b), (s1, a, b)], top, 0.03, (name, rgb, rough), "crossing_board")
+                    continue
+                snow_rgb, wheel, wheel_w, least, most = look["snow"]
+                n = max(1, round((s1 - s0) / 0.2))
+                for k in range(n):
+                    sa, sb = s0 + (s1 - s0) * k / n, s0 + (s1 - s0) * (k + 1) / n
+                    bare = math.exp(-((abs((sa + sb) / 2) - wheel) / wheel_w) ** 2)
+                    t = min(1.0, max(0.0, most + (least - most) * bare + 0.16 * (_hash01(row, part, k) - 0.5)))
+                    t = round(t * 16) / 16
+                    mixed = tuple((_srgb(x) * (1 - t) + _srgb(y) * t) ** 2.2 for x, y in zip(rgb, snow_rgb))
+                    put([(sa, a, b), (sb, a, b)], top, 0.03, (f"{name}_snow{int(t * 16)}", mixed, rough), "crossing_board")
+    for sgn in (-1, 1):
+        head = sorted((sgn * rail[0], sgn * rail[1]))
+        flange = sorted((sgn * inner, sgn * rail[0]))
+        put([(-half, *head), (half, *head)], top + 0.002, 0.01, _M_RAIL_HEAD, "rail_head")
+        put([(-half, *flange), (half, *flange)], top + 0.002, 0.01, _M_FLANGE, "crossing_flange")
+    move = datum_move(datums["rail"])
+    if move is not None:
+        for ob in obs:
+            for v in ob.data.vertices:
+                v.co += move
+    return obs
+
+
+def _keep_near_track(cell, road_dir, across_half, along_half):
+    """写した道路のセルを、線路の近くの舗装（道の中心から across_half・線路の中心から along_half まで）だけ残して透明にする。
+    外は、下に描かれる道路と線路の way の絵がそのまま見える。道の向きの端は少しうねらせる"""
+    scale = CELL // 256
+    yy, xx = np.mgrid[0:CELL, 0:CELL]
+    a = (xx + 0.5 - CELL / 2) / (6.4 * scale)
+    b = (yy + 0.5 - CELL / 2) / (3.2 * scale)
+    x, y = (a + b) / 2, (a - b) / 2
+    across, along = (x, y) if road_dir == "ns" else (y, x)
+    end = along_half + 0.16 * np.sin(across * 2.1 + 0.6) + 0.10 * np.sin(across * 4.7 + 2.0 * np.sign(along))
+    out = cell.copy()
+    out[(np.abs(across) > across_half) | (np.abs(along) > end), 3] = 0
+    return out
+
+
+def _move_posts(assemblies, side):
+    """_ASSEMBLIES の柱を、道路の中心から side の距離へ寄せる（線路からの距離は変えない）"""
+    return [((pos[0] if a[0] == 0 else -a[0] * side, pos[1] if a[1] == 0 else -a[1] * side), a, f, front) for pos, a, f, front in assemblies]
+
+
 def _boxes_along(p0, d, length, w, n_from, mats, name, seg):
     """p0 から向き d へ長さ length の角材を、seg ごとに mats を交互に使う箱に分けて作る（黄黒の縞）"""
     d = Vector(d).normalized()
@@ -301,9 +381,11 @@ def _boxes_along(p0, d, length, w, n_from, mats, name, seg):
     return obs
 
 
-def _assembly(pos, a, f, closed, lamp=None):
+def _assembly(pos, a, f, closed, lamp=None, arm_len=None):
     """遮断機と警報機 1 基。pos は柱の位置、a は道路の側（遮断かんの向き）、f は向かってくる車の側（標識・灯の面の向き）。
-    lamp は赤い灯の (大きさ, 柱の中心からの横の距離, 背板の (横, 縦, 厚み), 背板の材質)。None なら LAMP_SIZE・LAMP_GAP・LAMP_PLATE・_M_PLATE"""
+    lamp は赤い灯の (大きさ, 柱の中心からの横の距離, 背板の (横, 縦, 厚み), 背板の材質)。None なら LAMP_SIZE・LAMP_GAP・LAMP_PLATE・_M_PLATE。
+    arm_len は遮断かんの長さ（None なら ARM_LEN）"""
+    arm_len = ARM_LEN if arm_len is None else arm_len
     lamp_size, lamp_gap, lamp_plate, m_plate = lamp if lamp is not None else (LAMP_SIZE, LAMP_GAP, LAMP_PLATE, _M_PLATE)
     yellow, black = make_material(_M_YELLOW, "crossing_yellow"), make_material(_M_BLACK, "crossing_black")
     stripes = (yellow, black)
@@ -333,9 +415,9 @@ def _assembly(pos, a, f, closed, lamp=None):
     obs.append(mesh_object("crossing_box", *box(g.x, g.y, GATE_BOX[2] / 2, GATE_BOX[0], GATE_BOX[1], GATE_BOX[2], rot=face), bx))
     pivot = g + Vector((0, 0, GATE_BOX[2] - ARM_W / 2))
     if closed:
-        obs += _boxes_along(pivot, a, ARM_LEN, ARM_W, 0, stripes, "crossing_arm", ARM_STRIPE)
+        obs += _boxes_along(pivot, a, arm_len, ARM_W, 0, stripes, "crossing_arm", ARM_STRIPE)
     else:
-        obs += _boxes_along(pivot, (0, 0, 1), ARM_LEN, ARM_W, 0, stripes, "crossing_arm", ARM_STRIPE)
+        obs += _boxes_along(pivot, (0, 0, 1), arm_len, ARM_W, 0, stripes, "crossing_arm", ARM_STRIPE)
     return obs
 
 
@@ -418,7 +500,7 @@ def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb):
 
 
 def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), road_cells=None, road_snow_rows=WAY_SNOW_ROWS,
-                   flange_w=None, lamp=None, snow_clear=None, snow_edge=None, panel=None):
+                   flange_w=None, lamp=None, snow_clear=None, snow_edge=None, panel=None, post_side=None, arm_len=None, lines=True, boards=None, approach=None):
     """踏切のシート。road_sheet は道路の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセル（road_cells。
     既定は道路の向き → (行, 列) が ns: (0, 2)・ew: (0, 3)。雪は road_snow_rows 行下）を奥の絵の下地に写す。
     datums は線路の way の基準面（レールと踏板を datums["rail"] で動かし、隣の線路のタイルのレールとつなぐ）。
@@ -426,7 +508,10 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
     （既定は sheetlib の track_parts の値。アドオンがレールの寸法を変えたら、その値を渡さないと踏板とレールがずれる）。
     flange_w（溝の幅）・lamp（赤い灯の大きさと背板。_assembly）・snow_clear（雪の絵の車道を除雪した形。_deck）は、
     None なら今までの絵（モジュールの定数。寸法の設定 crossing.flange_w も効く）。AMI は精細化のラウンド 1（#915）の値を渡す。
-    snow_edge（snow_clear と一緒に渡す。除雪の端をぼかす形と、溝を路肩で細くする範囲。_deck）・panel（踏板の色・目地・縁。_deck の panel_look）も、None なら今までの絵"""
+    snow_edge（snow_clear と一緒に渡す。除雪の端をぼかす形と、溝を路肩で細くする範囲。_deck）・panel（踏板の色・目地・縁。_deck の panel_look）も、None なら今までの絵。
+    細い道の踏切（#1331）の引数。どれも既定なら今までの絵: post_side（柱の、道路の中心からの距離。None なら POST_SIDE）・arm_len（遮断かんの長さ）・
+    lines（False なら停止線を引かず、中央線も消さない。白線の無い道）・boards（木の踏板の辞書。渡すと _deck の代わりに _board_deck で描く。
+    snow_clear・snow_edge・panel は使わない）・approach（(道の中心から, 線路の中心から) の範囲だけ道路のセルを残す。_keep_near_track）"""
     if len(rail) != 3:
         raise SystemExit(f"[crossing] rail は (内側, 外側, 上面) の 3 つ（#129）: {rail}")
     road_cells = road_cells or {"ns": (0, 2), "ew": (0, 3)}
@@ -441,24 +526,34 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
         for road_dir, (ends, assemblies) in _ASSEMBLIES.items():
             if _core.ONLY and road_dir not in _core.ONLY:
                 continue
+            if post_side is not None:
+                assemblies = _move_posts(assemblies, post_side)
             track_path = straight(Vector(_TILE_EDGE[ends[0]]), Vector(_TILE_EDGE[ends[1]]), PATH_EXT)
             r, c = road_cells[road_dir]
             base = _road_cell(road_png, r + (road_snow_rows if snow else 0), c, stamp)
-            base = _erase_center(base, road_dir, STOP_D)
+            if lines:
+                base = _erase_center(base, road_dir, STOP_D)
+            if approach is not None:
+                base = _keep_near_track(base, road_dir, *approach)
             for closed in (False, True):
                 clear_models()
                 # 足した引数は位置で渡す（_deck を差し替えて (track_path, *args) で受ける使い手がある。pak256 の ami_way_blender.py の trim_deck）
-                deck = _deck(track_path, snow, datums, rail, flange_w, snow_clear, snow_edge, *(() if panel is None else (panel,)))
-                parts = [(_assembly(pos, a, f, closed, lamp), front) for pos, a, f, front in assemblies]
+                if boards is not None:
+                    deck = _board_deck(track_path, snow, datums, rail, flange_w, boards)
+                else:
+                    deck = _deck(track_path, snow, datums, rail, flange_w, snow_clear, snow_edge, *(() if panel is None else (panel,)))
+                parts = [(_assembly(pos, a, f, closed, lamp, arm_len), front) for pos, a, f, front in assemblies]
                 all_obs = deck + [ob for obs, _ in parts for ob in obs]
                 tag = f"{sheet}_{'snow_' if snow else ''}{road_dir}_{'closed' if closed else 'open'}"
                 # 停止線は写した道路のセルと同じ位置（ROAD_CY。道路は地面より 1px 下）で描く。後の層に写らないように隠す
-                stop = _stop_lines(assemblies)
-                set_anchor(ROAD_CY)
-                back = _over(base, _layer(tag + "_stop", stop, all_obs + stop, deck_mask))
-                set_anchor(GROUND_CY)
-                for ob in stop:
-                    ob.hide_render = True
+                back = base
+                if lines:
+                    stop = _stop_lines(assemblies)
+                    set_anchor(ROAD_CY)
+                    back = _over(base, _layer(tag + "_stop", stop, all_obs + stop, deck_mask))
+                    set_anchor(GROUND_CY)
+                    for ob in stop:
+                        ob.hide_render = True
                 back = _over(back, _layer(tag + "_deck", deck, all_obs, deck_mask))
                 back = _over(back, _layer(tag + "_back", [ob for obs, fr in parts if not fr for ob in obs], all_obs,
                                           alpha=GATE_ALPHA))
