@@ -116,6 +116,7 @@ from .road_parts import (  # noqa: F401
     CENTER_GAP,
     LANE_LINE,
     PAVED_HALF,
+    skip_dash_stub,
     EDGE_CURB_CORNER_R,
     EXPWY_WALL_H,
     EXPWY_WALL_U,
@@ -603,9 +604,12 @@ def _road_sheet(style="street"):
         return ([s * E_ - m * E_, s * E_ + m * E_], 0.0, "dash")
 
     def arm_center(a, start=None):
-        """腕 a の中央線。start（タイルの中心からの距離）からタイルの辺の外まで"""
+        """腕 a の中央線。start（タイルの中心からの距離）からタイルの辺の外まで。始まりを省いた破線は、短い切れ端を除く（skip_dash_stub）"""
         a = Vector(a)
-        return center([a * (E_ + corner_r if start is None else start), a * reach])
+        d = E_ + corner_r if start is None else start
+        if start is None and center_kind == "dash":
+            d = skip_dash_stub(d)
+        return center([a * d, a * reach])
 
     AX = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}
 
