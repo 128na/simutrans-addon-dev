@@ -35,7 +35,7 @@ ROAD_PROFILES = {}
 TRACK_PROFILE_KEYS = frozenset("""
     anchor badge bake_walls band bed_fills bridge_dress cell_fills close cull_diag_wall_ends curve_cells curve_end_stubs cy datums diag_curve_cells
     diag_curves diag_replace diag_widths elev_body floor_skirt end_from_edge ex_proto ex_switches fill_back_band front_row groups junction_no_shadow label lower mat_skin cat_mast mono_gate mono_gate_ends only parts pier_box piers
-    ramp_body_under_base replace rise sheet skin snow fill_open snow_skin solid spill starts switches tall_pad track_parts wall_icon_keep wall_label
+    ramp_body_under_base replace rise sheet skin snow fill_open snow_groups snow_skin solid spill starts switches tall_pad track_parts wall_icon_keep wall_label
     wall_only wall_sheet wall_stubs_keep_side wall_stubs_min walls write_walls""".split())
 
 ROAD_PROFILE_KEYS = frozenset("""
