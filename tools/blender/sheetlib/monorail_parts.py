@@ -368,13 +368,11 @@ def _susp_geometry(paths, side, post_bot, near, cap=False):
             length = (c - line).length + p / 2
             arms.append((mid.x, mid.y, length, math.atan2(t.y, t.x), t * s))  # 終わりは、梁の外の端（柱の側）の向き
     geo = [box(c.x, c.y, (arm_top + post_bot) / 2, p, p, arm_top - post_bot) for c in posts.values()]
-    if cap:  # 雪の絵: 梁の上面にだけ重ねる薄い板
+    if cap:  # 雪の絵: 梁の上面にだけ重ねる薄い板。柱の内側の面で止める（外の端から p × 3/4 削る。_susp_turns）
         # 柱の中にも見えない薄い板を入れて、外形の範囲を柱と梁の形にそろえる。手前の絵と奥の絵の振り分けは部品の範囲の中心で決まり
         # （near_camera）、梁の板だけだと、梁が奥の絵のときに雪の板が手前の絵に入った
+        cut = p * 3 / 4
         geo = [box(c.x, c.y, arm_bot, p, p, SUSP_SNOW_CAP) for c in posts.values()]
-        # center（両側の柱）の奥の側は、板を柱の内側の面で止める（外の端から p × 3/4 削る）。柱の頭まで雪にすると、手前のタイルの
-        # 奥の絵として後から描かれ、奥のタイルの柱の前に白い点で見えた
-        cut = p * 3 / 4 if side == "center" and not near else 0.0
         geo += [box(a - d.x * cut / 2, b - d.y * cut / 2, arm_top + SUSP_SNOW_CAP / 2, length - cut, p, SUSP_SNOW_CAP, rot=rot)
                 for a, b, length, rot, d in arms]
         return merge(geo) if geo else None
@@ -388,9 +386,18 @@ def _susp_pier_material(elevated):
     return mono_concrete(f"susp_pier{'_elev' if elevated else ''}", MONO_PIER_RGB, ground=post_bot)
 
 
-def suspended_snow_skin():
-    """懸垂式の雪の絵（TRACK_PROFILES の "snow_skin"）: 桁の上面の板を雪にする。柱と梁の雪は suspended_pier_fills の雪だけの板（#1258）"""
-    return {"susp_top": ("susp_snow", MONO_SNOW_RGB, 0.9)}
+def suspended_snow_skin(elevated=False):
+    """懸垂式の雪の絵（TRACK_PROFILES の "snow_skin"）: 桁の上面の板と、柱・梁の上面を雪にする。側面と桁の脇は夏と同じ（#1258）。
+    center の奥の側で桁が向きを変えるセルは、材質でなく雪だけの板にする（suspended_pier_fills）"""
+    def pier():
+        return _snow_top(_susp_pier_material(elevated), f"susp_snow_pier{'_elev' if elevated else ''}")
+    return {"susp_top": ("susp_snow", MONO_SNOW_RGB, 0.9), "susp_pier_front": pier, "susp_pier_back": pier}
+
+
+def _susp_turns(paths):
+    """桁が向きを変えるセル（曲がり・斜め・T字・十字）。直線・行き止まり・坂は偽"""
+    ways = [o for _, o in _supports(paths)]
+    return any(abs(a.x * b.y - a.y * b.x) > 0.5 for a in ways for b in ways)
 
 
 def suspended_pier_fills(side, elevated=False):
@@ -402,19 +409,23 @@ def suspended_pier_fills(side, elevated=False):
     def cap():
         return _snow_top(_susp_pier_material(elevated), f"susp_snow_pier{'_elev' if elevated else ''}")
 
-    def maker(near, is_cap):
+    def maker(near, kind):
         def make(paths):
-            geo = _susp_geometry(paths, side, post_bot, near, is_cap)
+            # center の奥の側で桁が向きを変えるセルは、柱の頭まで雪にすると、手前のタイルの奥の絵として後から描かれた雪が、奥の
+            # タイルの柱の前に白い点で見えた。そのセルだけ、柱と梁は雪の材質にせず（turn）、梁の内側にだけ板を重ねる（snowcap）
+            capped = side == "center" and not near and _susp_turns(paths)
+            if capped != (kind != "pier"):
+                return None
+            geo = _susp_geometry(paths, side, post_bot, near, kind == "snowcap")
             return None if geo is None else (lambda path, k: geo)
         return make
 
     def part(kind, near, mat, group="body"):
         return Part(f"susp_{kind}_{'front' if near else 'back'}", "rail", "gauge", mat, None, group=group, tall=True, front=near)
-    # 柱と梁は 1 つの形のまま（分けると夏の絵が変わる）。雪は梁の上にだけ板を重ねる: 柱の上面を雪にすると、梁の先より外へ出た
-    # 柱の角が、隣の柱の側面の前に白い点で見えた
-    return tuple((part("pier", near, pier), maker(near, False)) for near in (False, True)) + tuple(
-        (part("snowcap", near, cap, SUSP_SNOW_GROUP), maker(near, True)) for near in (False, True))
-
+    # 柱と梁は 1 つの形のまま（分けると夏の絵が変わる）
+    return tuple((part("pier", near, pier), maker(near, "pier")) for near in (False, True)) + (
+        (part("turn", False, pier), maker(False, "turn")),
+        (part("snowcap", False, cap, SUSP_SNOW_GROUP), maker(False, "snowcap")))
 
 # ---------------------------------------------------------------- モノレールの電化の way-object（給電レールと碍子。#116）
 # 電車のモノレールの車両（ユーザーが渡した Higashiyama_1A など）は、電化した way でしか走らない。電化は own_waytype=electrified_track の
