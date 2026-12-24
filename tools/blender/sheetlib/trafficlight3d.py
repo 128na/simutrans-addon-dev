@@ -44,7 +44,6 @@
 """
 import os
 
-import numpy as np
 
 import bpy  # noqa: F401  Blender の中でだけ読み込まれる（sheetlib の他の部品と同じ）
 from mathutils import Vector
@@ -52,7 +51,7 @@ from mathutils import Vector
 from . import roadsign as rs
 from . import roadsign3d as r3
 from .cells import ROAD_CY, make_sheet, save_empty_cell
-from .core import CELL, H, TILE, box, material, mesh_object, set_anchor
+from .core import H, TILE, box, material, mesh_object, set_anchor
 
 PX = H / 16                       # 画面の 1px（高さ方向）に当たる世界の長さ
 HEAD_T = 2.4 * PX                 # 灯器の奥行き（進入する車の向き）

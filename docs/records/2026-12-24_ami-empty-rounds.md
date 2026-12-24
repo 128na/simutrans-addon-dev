@@ -12,6 +12,15 @@ v1.9 の公開の前のコードの見直しで、`addons/ami/blender/refine/rou
 - `round_platform.py` の `apply` は、`DETAIL` を `PRODUCTION_DETAIL` に戻してから案を重ねる物だった。`DETAIL` の初期値は `PRODUCTION_DETAIL` の写しなので、案の無いあいだは何も変えない
 - 外す前のファイルは main の `08e68899` にある。各ファイルの冒頭の注記を下に写した
 
+## 確かめに使ったコマンド
+
+- 128 の全 420 対象を `tools/blender/render_parallel.py` で描き直し、`blender/icons.py` の後に `tools/blender/render_snapshot.py` で main の版と比べて、違いは 0
+- `bash addons/ami/check.sh`
+
+## 結果どうしたか
+
+- #1277 の PR で入れる
+
 ## 旅客ホームで次のラウンドを回すときの apply
 
 `sheetlib.rail_platform` は、`sys.modules` から引く（下の注記のとおり）。
@@ -20,6 +29,7 @@ v1.9 の公開の前のコードの見直しで、`addons/ami/blender/refine/rou
 def apply(cfg, n, R, render):
     """描く前に、このプロセスの中でだけ DETAIL を本番の描き方に cfg を重ねた物にする。モジュールは sys.modules["sheetlib.rail_platform"] から引く
     （import sheetlib.rail_platform は、sheetlib/__init__.py が名前を写して出すので、モジュールでなく同じ名前の物を返すことがある）"""
+    import sys
     mod = sys.modules["sheetlib.rail_platform"]
     mod.DETAIL.clear()
     mod.DETAIL.update(mod.PRODUCTION_DETAIL)

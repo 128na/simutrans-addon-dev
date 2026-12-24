@@ -20,14 +20,13 @@
 import math
 import os
 
-import numpy as np
 from mathutils import Matrix
 
 # 雪の絵の行（夏の奥の絵が行 0）・layout の数とアイコン・カーソルのセル。dat を書く側も同じ定義を読む（#302）
 from sheet_rows import YARD_CURSOR_CELL, YARD_ICON_CELL, YARD_LAYOUTS, YARD_SNOW_ROW
 
 from .cells import GROUND_CY, make_sheet, save_empty_cell
-from .core import CELL, SNOW_RGB, TILE, clear_models, material, merge, mesh_object, set_anchor
+from .core import SNOW_RGB, TILE, clear_models, material, merge, mesh_object, set_anchor
 from .depot import BUILDING_DROP, _depot_box, _depot_render_layer
 
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px）。線路の中心から奥の側へ測る

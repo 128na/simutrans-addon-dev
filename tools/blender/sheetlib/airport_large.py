@@ -7,7 +7,6 @@ airport.py の後半にあった物を、中身を変えずにここへ移した
 import os
 
 import level_greys
-import numpy as np
 from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
     AIR_STAND_CURSOR_CELL,
     AIR_STAND_ICON_CELL,
@@ -34,7 +33,6 @@ from .core import (
     CELL,
     ONLY,
     TILE,
-    TRANSPARENT,
     clear_models,
     make_material,
     merge,

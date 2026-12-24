@@ -970,7 +970,7 @@ DEPOT_SNOW_ROW = sheet_rows.DEPOT_SNOW_ROW
 def depot_dat_text(depot):
     cells = [(key, layout, 0, 0, season, (season * DEPOT_SNOW_ROW + front, layout))
              for season in (0, 1) for layout in range(DEPOT_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
-    return _building_dat(f"# AMI: {depot.name}（CC BY 4.0）。車庫。シートは blender/render.py が描く（sheetlib の depot.py）",
+    return _building_dat(f"# AMI: {depot.name}（CC BY 4.0）。車庫。シートは blender/render.py が描く（sheetlib の depot_model.py）",
                          depot.name, DEPOT_INTRO_YEAR, "depot", depot.waytype, DEPOT_VALUES[depot.waytype], f"1,1,{DEPOT_LAYOUTS}",
                          sheet_rows.DEPOT_ICON_CELL, sheet_rows.DEPOT_CURSOR_CELL, cells)
 

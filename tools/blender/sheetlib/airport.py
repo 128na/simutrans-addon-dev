@@ -71,7 +71,6 @@ from .core import (
     ONLY,
     SCALE,
     TILE,
-    TRANSPARENT,
     box,
     clear_models,
     make_material,

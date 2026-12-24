@@ -34,7 +34,7 @@ from .core import CELL, PX_PER_UNIT, SCALE, clear_models, material, merge, mesh_
 
 FRONT = 4.9              # 入口の壁の面
 EDGE = 5.0               # タイルの端
-UNDER = -0.13            # 足元の部品を地面より下へ延ばす量（約 1px。depot.py の PLINTH_DROP と同じ理由）
+UNDER = -0.13            # 足元の部品を地面より下へ延ばす量（約 1px。下の way の絵の道路は地面より 1px 下に描くので、その分下げる）
 GLOW_LEVEL = 11          # 口の中の灯り（半透明で way の上に置く）の一番濃い所の段（31 段）。昼に way が暗く見えすぎない濃さ
 NO_GLOW = ("canal", "monorail")   # 灯りを置かない種類: 運河は水が砂に見え、モノレールは床が光らず桁だけが光って見えた
 

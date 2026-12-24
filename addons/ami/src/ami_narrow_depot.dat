@@ -1,4 +1,4 @@
-# AMI: ami_narrow_depot（CC BY 4.0）。車庫。シートは blender/render.py が描く（sheetlib の depot.py）
+# AMI: ami_narrow_depot（CC BY 4.0）。車庫。シートは blender/render.py が描く（sheetlib の depot_model.py）
 obj=building
 name=ami_narrow_depot
 copyright=AMI (CC BY 4.0)

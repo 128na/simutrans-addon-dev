@@ -43,14 +43,13 @@ import math
 import os
 from dataclasses import dataclass
 
-import numpy as np
 from mathutils import Vector
 
 from platform_layout import PLATFORM_LAYOUTS, base_across, platform_is_front, platform_orbits, rot
 from sheet_rows import PLATFORM_COLS, PLATFORM_CURSOR_CELL, PLATFORM_ICON_CELL, PLATFORM_SNOW_ROWS, platform_cell
 
 from .cells import GROUND_CY, make_sheet, save_empty_cell
-from .core import CELL, H, ONLY, SNOW_RGB, TILE, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
+from .core import H, ONLY, SNOW_RGB, TILE, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
 from .depot import BUILDING_DROP, _depot_render_layer
 
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px）
@@ -65,7 +64,7 @@ END_IN = 0.25                # 切れた端を、タイルの way の端から�
 RAMP_L = 1.6                 # スロープの長さ（線路に沿う世界の長さ）
 SEAM_EXT = 0.15             # つながる端をタイルの辺から外へ延ばす量（辺の画素が輪郭の薄い画素として捨てられ、つなぎ目に点線が出たため。重なりは隣と同じ色）
 OUTER_EXT = 0.15             # カメラに向かない外の縁を、島式の相手の側へ延ばす量（SEAM_EXT と同じ理由。島式の境に 1〜2px のすき間・筋が残ったため。#691）
-SLOPE_DROP = 0.13            # 坂の躯体の底を地面より下げる量（約 1px。車庫の PLINTH_DROP と同じ）
+SLOPE_DROP = 0.13            # 坂の躯体の底を地面より下げる量（約 1px。車庫の足元と同じく、地面より 1px 下に描く道路の絵に合わせる）
 RISE = {48: H, 64: H, 80: 2 * H, 96: 2 * H}   # 坂の群 → 高い端の高さ
 
 
