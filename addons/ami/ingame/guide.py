@@ -584,7 +584,7 @@ def panel_texts(g, p, head, ja):
         if mark and 128 + font(24).getlength(one_line) > g.size[0]:  # 名前が長い物は、アイコンの説明を 2 行目へ（#1270）
             out += [(128, y + 4, label, 24, False, WHITE), (128, y + 34, mark, 24, False, WHITE)]
         else:
-            out.append((128, y + 20, one_line, 24, False, WHITE))
+            out.append((52 if isinstance(t, Buildings) else 128, y + 20, one_line, 24, False, WHITE))  # アイコンの無い凡例は詰める
     if p.tools and p.arrows:
         # 1 マスだけの敷設は、本体が Ctrl を押したときだけ敷く。OTRP v64 以降は、禁止する設定が既定で入っている（simtool.cc の single_tile_way）
         single = any(s[:2] == s[2:] for t in p.tools for s in t.drags)
