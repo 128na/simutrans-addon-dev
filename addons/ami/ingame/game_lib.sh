@@ -32,7 +32,7 @@
 #                写しを消すときは、先にジャンクションだけを外す（rm -rf が元の中身を消さないように。game_unlink）
 _GL_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$_GL_DIR/mcp_client.sh" || return 1
-[ -n "$PORT" ] && M="python -X utf8 $MCP_CLIENT --port $PORT"
+[ -n "${PORT:-}" ] && M="python -X utf8 $MCP_CLIENT --port $PORT"
 
 game_defaults() {
   GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する（addon_check の場所は親の AGENTS.md）}
