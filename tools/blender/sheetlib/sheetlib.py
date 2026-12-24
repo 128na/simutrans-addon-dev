@@ -166,6 +166,26 @@ from .cells import (  # noqa: F401
 )
 
 
+def _heal_snow_edge(path):
+    """256 の雪の行き止まりのセル: 雪の板の切り口（影の色）が手前の縁に半画素ぶんのぞき、1 画素おきの点線になる。
+    列の一番下の画素が暗く、その上 2 画素が雪なら、すぐ上の色で塗る（形は変えない。AMI #1269）"""
+    img = load_rgba8(path).copy()
+    lum = img[..., :3].astype(int).sum(axis=2) / 3
+    for x in range(img.shape[1]):
+        ys = np.nonzero(img[:, x, 3])[0]
+        if not len(ys):
+            continue
+        b = ys[-1]
+        if b >= 2 and lum[b, x] < 190 and lum[b - 1, x] > 200 and lum[b - 2, x] > 200:
+            img[b, x] = img[b - 1, x]
+    save_rgba(path, img)
+
+
+def _thin_asphalt(t, k):
+    """256 の雪の絵の路面の板（上面は元と同じ 0、厚み 0.004）"""
+    return box(0, 0, -0.002, *t.size, 0.004)
+
+
 def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, corners=(), half=None, hw=ROAD_HW,
                sidewalk=True, curb_w=CURB_W, half_over=DIAG_OVERFILL, groups=None, skin=None, datums=FLAT, div=1, ends=False,
                wear_paths=None, prof=None, tall_pad=None, open_paths=(), bands=None):
@@ -209,6 +229,10 @@ def build_road(paths, lines, slope=None, scale=1.0, clip=True, size=TILE + 4, co
     main = groups if wear_paths is None else tuple(g for g in groups if g != "weathering")
     own = {p.name: p for p in prof.get("parts", ()) if p.group == "weathering"}
     parts = tuple(own.get(p.name, p) for p in ROAD_PARTS) + tuple(p for p in prof.get("parts", ()) if p.group != "weathering")
+    if "snow" in groups and SCALE > 1:
+        # 256 の雪の絵は路面の板を薄くする。厚いと、手前の縁で切り口の縦の面（影の色）が雪の板の下に出て、点線・細い暗い線になる
+        # （AMI #1269。128 の絵は変えない）
+        parts = tuple(replace(p, shape=_thin_asphalt) if p.name == "asphalt" else p for p in parts)
     obs = assemble(parts, paths, datums, slope, clip, widths, div, main, ends,
                    skin=skin, tile=tile, half=half, half_over=half_over, paved=paved,
                    **({} if tall_pad is None else {"tall_pad": tall_pad}))
@@ -1120,6 +1144,8 @@ def _road_sheet(style="street"):
             if prof.get("strip") and len(paths) > 1:
                 drop_strip_arm_walls(obs, name, paths)
             shoot(pos, row0, cn(name), name, paths, slope, obs)
+            if SCALE > 1 and "snow" in grp and name in ("s", "w", "n", "e"):
+                _heal_snow_edge(cells[(pos[0] + row0, pos[1])])
 
         def strip_diag_lines(name, path):
             """帯の道路の斜めの、2 本の路側線の横位置（経路から）。画面で横向き（nw・se）は、中心からの距離を画素の行の中心に寄せて 1 行に収める。
