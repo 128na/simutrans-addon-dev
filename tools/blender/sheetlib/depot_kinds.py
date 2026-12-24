@@ -4,7 +4,7 @@
 どれも箱 1 段（タイル 1 辺 10 × 高さ 2 段 = 4.08）に収め、入口の壁の面は y = -4.9、入口の幅と高さは depot.py の DEPOT_SHAPES の値。"""
 import math
 
-from .depot_model import EDGE, FRONT, GLASS, IRON, LAMP, LIT, RED, ROOF_LIT, RUBBER, SKY, SNOW, SNOW_GROUND, SNOW_LOW, STEEL, UNDER, WHITE, WOOD, YELLOW
+from .depot_model import EDGE, FRONT, GLASS, IRON, LIT, RED, ROOF_LIT, RUBBER, SKY, SNOW, SNOW_GROUND, SNOW_LOW, STEEL, UNDER, WHITE, WOOD, YELLOW
 from .depot_model import arc, box, company, cyl, disc, ex_x, ex_y, fbox, flat, fpoly, height, mottled, shell
 
 S = -FRONT
@@ -149,94 +149,129 @@ def road(m):
     m.add("in_e", RED, box(2.6, 3.05, -3.4, -2.2, 0, 1.1))
 
 
+def _strip_windows(m, side, plane, u0, u1, z0, z1, n, frame, lits=(), rail=True):
+    """四角い窓を n 枚並べた連窓。間の桟は約 2px。rail は上下に割る横の桟。lits は夜に灯る窓の番号"""
+    m.add(side, frame, fbox(side, plane, u0 - 0.2, u1 + 0.2, z0 - 0.2, z1 + 0.2, 0, 0.05))
+    step = (u1 - u0) / n
+    for k in range(n):
+        a, b = u0 + step * k + 0.14, u0 + step * (k + 1) - 0.14
+        m.add(side, LIT if k in lits else GLASS, fbox(side, plane, a, b, z0, z1, 0.02, 0.07))
+        if k not in lits:
+            m.add(side, SKY, fbox(side, plane, a, b, z1 - (z1 - z0) * 0.40, z1, 0.03, 0.075))
+    if rail:
+        z = z0 + (z1 - z0) * 0.5
+        m.add(side, frame, fbox(side, plane, u0, u1, z - 0.13, z + 0.13, 0.03, 0.09))
+
+
+def _pole_stock(m, tag, x, y0, y1, sleeper):
+    """架線柱の資材: まくら木の台に横に積んだコンクリートの柱 3 本（1 本ずつ見分けられるよう、明るさを変える）"""
+    for y in (y0 + 0.7, y1 - 0.7):
+        m.add(tag, sleeper, box(x - 0.52, x + 0.52, y - 0.2, y + 0.2, 0, 0.3))
+    for dx, z, v in ((-0.28, 0.56, 0.36), (0.28, 0.56, 0.36), (0.0, 1.02, 0.66)):
+        ring = [(x + dx + 0.27 * math.cos(math.pi * i / 5), z + 0.27 * math.sin(math.pi * i / 5)) for i in range(10)]
+        m.add(tag, flat(f"tram_pole_{v}", (v, v * 0.98, v * 0.92), 0.8), ex_y(ring, y0, y1))
+        m.add(tag, IRON, ex_y(ring, y0 - 0.06, y0 + 0.02), ex_y(ring, y1 - 0.02, y1 + 0.06))
+    if m.snow:
+        m.add(tag, SNOW, box(x - 0.2, x + 0.2, y0 + 0.1, y1 - 0.1, 1.25, 1.38))
+
+
 def tram(m):
-    """街なかの電車庫: 白い壁と赤い瓦の屋根。正面は段の付いた看板の壁で、腰に会社の色のタイル。脇に街灯と生け垣"""
-    wall = mottled("stucco", (0.74, 0.71, 0.62), 0.05, 2.2, 0.12, streak=0.10)
-    stone = mottled("stone_t", (0.50, 0.47, 0.41), 0.07, 2.4, 0.08)
-    tile = mottled("tile_red", (0.42, 0.125, 0.06), 0.12, 2.2, 0.14)
-    rib = flat("tile_red_rib", (0.29, 0.08, 0.04), 0.8)
-    wood = flat("frame_teak", (0.17, 0.085, 0.04), 0.7)
-    hedge = mottled("hedge", (0.05, 0.13, 0.03), 0.30, 3.0, 0.10)
+    """路面電車の車庫: 茶みの灰の波形スレートの切妻に越屋根。クリーム色の壁に会社の色の腰帯と四角い連窓。脇に架線柱の資材と砂箱"""
+    wall = mottled("tram_cream", (0.70, 0.63, 0.46), 0.05, 2.2, 0.12, streak=0.12)
+    base = mottled("tram_base", (0.33, 0.32, 0.29), 0.08, 2.6, 0.10)
+    slate = mottled("tram_slate", (0.36, 0.31, 0.24), 0.09, 1.7, 0.16)
+    rib = flat("tram_slate_rib", (0.245, 0.205, 0.155), 0.8)
+    sash = flat("tram_sash", (0.80, 0.78, 0.70), 0.6)
+    trim = flat("tram_trim", (0.21, 0.17, 0.13), 0.7)
+    light = flat("tram_light", (0.56, 0.65, 0.65), 0.3)
     pave = mottled("pave_t", (0.42, 0.38, 0.33), 0.09, 3.0, 0.12)
-    w, y1 = 3.6, 4.7
-    front = [(-w - 0.1, 3.22), (-2.51, 3.22), (-2.5, 3.62), (-1.31, 3.62), (-1.3, 3.92), (1.3, 3.92), (1.31, 3.62), (2.5, 3.62), (2.51, 3.22), (w + 0.1, 3.22)]
-    curve = [(-w - 0.4, 2.62), (0, 3.58), (w + 0.4, 2.62)]
+    w, y1 = 3.75, 4.75
+    curve = [(-w - 0.35, 2.74), (0, 3.74), (w + 0.35, 2.74)]
+    gable = [(-w, height(curve, -w)), (0, 3.74), (w, height(curve, w))]
+    band, barge = company("tram_band", 0.38), company("tram_barge", 0.42)
     m.yard(pave)
     m.inside(w - 0.3, y1 - 0.3)
-    m.end_wall("s", wall, front, door=True)
-    m.end_wall("n", wall, [(-w, height(curve, -w)), (0, 3.62), (w, height(curve, w))], plane=y1)
-    for a, b, z in ((-w - 0.16, -2.5, 3.2), (-2.56, -1.3, 3.6), (-1.36, 1.36, 3.9), (1.3, 2.56, 3.6), (2.5, w + 0.16, 3.2)):
-        m.add("s", SNOW if m.snow else stone, box(a, b, S - 0.09, S + 0.36, z, z + 0.16))
-    blue = company("tile_t", 0.36)
+    for side, y in (("s", FRONT), ("n", y1)):
+        m.end_wall(side, wall, gable, plane=y, door=side == "s")
+    m.add("s", barge, _front_barge(m, curve, S - 0.09, S + 0.2, -0.22, 0.18))
+    m.add("n", trim, shell(curve, y1 - 0.2, y1 + 0.12, -0.16, 0.26 if m.snow else 0.14))
     for sx in (-1, 1):
-        m.add("s", blue, fbox("s", FRONT, *_pair(sx, m.dw + 0.3, w + 0.1), 0, 1.0, 0, 0.08))
-        m.add("s", stone, fbox("s", FRONT, *_pair(sx, m.dw, m.dw + 0.3), 0, m.dh, 0, 0.09))
-        m.window("s", FRONT, sx * 2.82, 0.8, 1.35, 2.6, lit=sx > 0, frame=wood, fr=0.16, round_top=0.35, bars=0)
-    m.add("s", stone, fbox("s", FRONT, -m.dw - 0.3, m.dw + 0.3, m.dh, m.dh + 0.26, 0, 0.09))
-    for side, plane, u0, u1, n in (("e", w, S, y1, 4), ("w", w, S, y1, 4), ("n", y1, -w, w, 3)):
+        m.add("s", trim, fbox("s", FRONT, *_pair(sx, m.dw, m.dw + 0.3), 0, m.dh, 0, 0.09))
+        m.add("s", base, fbox("s", FRONT, *_pair(sx, m.dw + 0.3, w), 0, 0.5, 0, 0.05))
+        m.add("s", band, fbox("s", FRONT, *_pair(sx, m.dw + 0.3, w), 0.5, 0.92, 0, 0.07))
+        _strip_windows(m, "s", FRONT, *_pair(sx, m.dw + 0.58, w - 0.22), 1.3, 2.4, 1, sash, (0,) if sx > 0 else ())
+    for side, plane, u0, u1, n, lits in (("e", w, S, y1, 6, (1, 2)), ("w", w, S, y1, 6, (3, 4)), ("n", y1, -w, w, 5, (1, 2))):
         if side != "n":
-            m.add(side, wall, fbox(side, plane, S + 0.3, y1 - 0.3, -0.1, 2.72, -0.3, 0))
-        m.add(side, blue, fbox(side, plane, u0, u1, 0, 0.72, 0, 0.07))
-        for k in range(n):
-            m.window(side, plane, u0 + (u1 - u0) * (k + 0.5) / n, 1.15, 1.05, 2.3, lit=k % 2 == (side == "e"), frame=wood, fr=0.18, round_top=0.45)
-    m.roof(tile, curve, S + 0.32, y1 + 0.12, thick=0.13)
-    m.ribs(SNOW_LOW if m.snow else rib, curve, S + 0.5, y1 + 0.12, 0.95, 0.28, 0.27 if m.snow else 0.18)
-    m.add("roof", SNOW if m.snow else rib, box(-0.22, 0.22, S + 0.32, y1 + 0.12, 3.66, 3.86))
-    for tag, sx in (("e", 1), ("w", -1)):
-        a, b = _pair(sx, 4.15, 4.85)
-        m.add(tag, stone, box(a, b, -3.2, 3.9, 0, 0.3))
-        for k in range(4):
-            m.add(tag, SNOW if m.snow else hedge, box(a + 0.06, b - 0.06, -3.05 + 1.75 * k, -1.65 + 1.75 * k, 0.3, 0.85))
-        m.add(tag, STEEL, cyl(sx * 4.45, -4.3, 0.15, 0, 2.7, n=8))
-        m.add(tag, LAMP, cyl(sx * 4.45, -4.3, 0.30, 2.7, 3.15, n=8))
-        m.add(tag, SNOW if m.snow else STEEL, cyl(sx * 4.45, -4.3, 0.36, 3.15, 3.35, r1=0.1, n=8))
-    m.add("in_w", wood, box(-3.1, -2.4, -3.6, -1.2, 0, 0.8))
+            m.add(side, wall, fbox(side, plane, S + 0.3, y1 - 0.3, -0.1, 2.78, -0.3, 0))
+        m.add(side, base, fbox(side, plane, u0, u1, 0, 0.5, 0, 0.05))
+        m.add(side, band, fbox(side, plane, u0, u1, 0.5, 0.92, 0, 0.07))
+        _strip_windows(m, side, plane, u0 + 0.5, u1 - 0.5, 1.3, 2.3, n, sash, lits)
+    m.roof(slate, curve, S + 0.2, y1 - 0.1, thick=0.10, snow=0.10)
+    m.ribs(SNOW_LOW if m.snow else rib, curve, S + 0.3, y1 - 0.15, 0.95, 0.28, 0.23 if m.snow else 0.15)
+    # 越屋根: 棟に沿う 1 本の明かり取りの帯（途中に柱を入れると、等倍で点線に見える）と、小さい切妻
+    a, b = S + 1.4, y1 - 1.2
+    m.add("roof", light, box(-1.24, 1.24, a, b, 3.3, 3.86))
+    m.add("roof", trim, box(-1.24, 1.24, a - 0.05, a, 3.3, 3.86), box(-1.24, 1.24, b, b + 0.05, 3.3, 3.86))
+    top = [(-1.24, 3.86), (0, 3.95), (1.24, 3.86)]
+    m.roof(slate, top, a - 0.15, b + 0.15, thick=0.06, snow=0.05)
+    m.ribs(SNOW_LOW if m.snow else rib, top, a - 0.1, b + 0.1, 0.95, 0.28, 0.12 if m.snow else 0.10)
+    # 東: 架線柱の資材と砂箱。西: 砂箱と機器の箱
+    _pole_stock(m, "e", 4.28, -3.9, 1.0, WOOD)
+    m.crate("e", 3.92, 4.62, 2.0, 3.6, 0.8, YELLOW, trim)
+    m.crate("w", -4.62, -3.92, -4.0, -2.4, 0.8, YELLOW, trim)
+    m.crate("w", -4.6, -3.95, -1.2, 0.4, 1.25, CUBICLE, CUBICLE_CAP)
+    m.crate("w", -4.6, -3.95, 1.0, 3.4, 0.55, WOOD)
+    m.add("in_w", YELLOW, box(-3.2, -2.4, -3.8, -1.4, 0.55, 0.85))
+    m.add("in_w", STEEL, box(-3.1, -2.5, -3.7, -1.5, 0, 0.55))
 
 
 def narrow(m):
-    """板張りの小さい庫: 腰折れのさびたトタンの屋根、縦張りの板。会社の色の破風・板戸・窓の鎧戸。東に丸太の山、西に木の水槽"""
-    board = mottled("board", (0.30, 0.175, 0.09), 0.14, 2.6, 0.16, streak=0.22, streak_scale=5.0)
-    batten = flat("board_batten", (0.18, 0.10, 0.05), 0.9)
-    tin = mottled("tin_rust", (0.36, 0.17, 0.095), 0.18, 1.6, 0.20)
-    rib = flat("tin_rust_rib", (0.21, 0.090, 0.050), 0.7)
+    """軽便・森林鉄道の庫: さびたトタンの切妻（ところどころ張り替え）、黒ずんだ縦板の壁、引き戸、小さい四角の窓。東に丸太の山、西にトタンの下屋と枕木"""
+    board = mottled("board_black", (0.120, 0.082, 0.050), 0.16, 2.6, 0.18, streak=0.25, streak_scale=5.0)
+    batten = flat("board_black_line", (0.062, 0.042, 0.024), 0.9)
+    door = mottled("door_wood", (0.27, 0.185, 0.115), 0.12, 2.8, 0.14, streak=0.20, streak_scale=5.0)
+    old = flat("old_frame", (0.215, 0.150, 0.095), 0.9)   # 窓枠と戸の横桟。壁より少し明るいだけの古い木
+    tin = mottled("tin_rust", (0.37, 0.165, 0.085), 0.20, 1.6, 0.22)
+    rib = flat("tin_rust_rib", (0.215, 0.090, 0.048), 0.7)
+    patch = mottled("tin_patch", (0.36, 0.31, 0.27), 0.12, 2.0, 0.16)
     dirt = mottled("dirt", (0.30, 0.245, 0.17), 0.14, 3.0, 0.12)
     w, y1 = 2.95, 4.5
-    curve = [(-w - 0.32, 2.05), (-2.2, 3.18), (0, 3.80), (2.2, 3.18), (w + 0.32, 2.05)]
-    gable = [(-w, height(curve, -w))] + curve[1:-1] + [(w, height(curve, w))]
+    curve = [(-w - 0.4, 2.64), (0, 3.88), (w + 0.4, 2.64)]
+    gable = [(-w, height(curve, -w)), (0, 3.88), (w, height(curve, w))]
     barge = company("barge", 0.42)
     m.yard(dirt)
     m.inside(w - 0.3, y1 - 0.3)
     for side, y in (("s", FRONT), ("n", y1)):
         m.end_wall(side, board, gable, plane=y, door=side == "s")
-    m.add("s", barge, _front_barge(m, gable, S - 0.09, S + 0.12, -0.26, 0.22))
-    m.add("n", barge, shell(gable, y1 - 0.12, y1 + 0.24, -0.26, 0.10))   # 裏は屋根（y1 + 0.2 まで）より外へ出し、破風の幅を見せる
-    # 裏の妻: 会社の色の両開きの板戸と、その両脇の小窓。入口が奥の向きでも会社の色が読める
-    for u in (-2.72, 2.72):
-        m.add("n", batten, fbox("n", y1, u - 0.14, u + 0.14, 0, height(gable, u) - 0.3, 0, 0.06))
-    m.add("n", WHITE, fbox("n", y1, -1.38, 1.38, 0, 2.52, 0, 0.06))
+    m.add("s", barge, _front_barge(m, curve, S - 0.09, S + 0.12, -0.24, 0.17))
+    m.add("n", barge, shell(curve, y1 - 0.12, y1 + 0.24, -0.28, 0.12))
+    # 口: 吊り金の横棒と、両脇へ開いた引き戸
     for sx in (-1, 1):
-        m.add("n", company("back_door", 0.40), fbox("n", y1, *_pair(sx, 0.10, 1.12), 0.08, 2.26, 0.03, 0.09))
-        for z in (0.42, 1.60):
-            m.add("n", company("back_door_bar", 0.17), fbox("n", y1, *_pair(sx, 0.10, 1.12), z, z + 0.28, 0.05, 0.11))
-        m.window("n", y1, sx * 2.0, 0.62, 1.2, 1.95, lit=sx < 0, frame=WHITE, fr=0.18, bars=0)
-    # 口: 太い木の枠と、開いた板戸（会社の色の横木）
-    for sx in (-1, 1):
-        a, b = _pair(sx, m.dw + 0.02, w + 0.02)
-        m.add("s", WOOD, fbox("s", FRONT, a, b, 0.1, 2.7, 0, 0.08))
-        for z in (0.45, 1.35, 2.25):
-            m.add("s", company("strap", 0.36), fbox("s", FRONT, a, b, z, z + 0.3, 0.05, 0.095))
+        a, b = _pair(sx, m.dw + 0.04, w)
+        m.add("s", door, fbox("s", FRONT, a, b, 0.12, 2.5, 0, 0.07))
+        m.add("s", old, fbox("s", FRONT, a, b, 1.2, 1.48, 0.03, 0.09))
+        m.add("s", STEEL, fbox("s", FRONT, a, b, 2.5, 2.78, 0, 0.09))
+    # 裏: 引き戸 1 枚と小窓
+    for u in (-2.7, 2.7, 0.0):
+        m.add("n", batten, fbox("n", y1, u - 0.14, u + 0.14, 0, height(gable, u) - 0.3, 0, 0.04))
+    m.add("n", STEEL, fbox("n", y1, -2.2, 1.0, 2.36, 2.64, 0, 0.09))
+    m.add("n", company("back_door", 0.38), fbox("n", y1, -1.95, 0.25, 0.12, 2.36, 0, 0.07))
+    m.add("n", door, fbox("n", y1, -1.95, 0.25, 0.95, 1.25, 0.03, 0.09))
+    m.window("n", y1, 1.55, 0.8, 1.2, 1.95, lit=True, frame=old, fr=0.18, bars=0)
     for side in "ew":
-        m.add(side, board, fbox(side, w, S + 0.3, y1 - 0.3, -0.1, 2.35, -0.3, 0))
+        m.add(side, board, fbox(side, w, S + 0.3, y1 - 0.3, -0.1, 2.7, -0.3, 0))
         for k in range(10):
             u = S + 0.14 + (y1 - S - 0.28) * k / 9
-            m.add(side, batten, fbox(side, w, u - 0.14, u + 0.14, 0, 2.2, 0, 0.04))
-        for k, u in enumerate((-2.8, 0.0, 2.8)):
-            m.window(side, w, u, 0.85, 0.95, 1.75, lit=(k == 1) == (side == "e"), frame=WHITE, fr=0.18, bars=0)
-            for s in (-1, 1):   # 鎧戸
-                m.add(side, company("blind", 0.40), fbox(side, w, *sorted((u + s * 0.60, u + s * 1.00)), 0.77, 1.93, 0, 0.08))
-    m.roof(tin, curve, S + 0.02, y1 + 0.2, thick=0.10)
-    m.ribs(SNOW_LOW if m.snow else rib, curve, S + 0.1, y1 + 0.2, 0.92, 0.28, 0.24 if m.snow else 0.155)
-    m.add("roof", STEEL, cyl(1.3, 2.4, 0.2, 3.3, 3.98, n=8))   # 煙突
+            m.add(side, batten, fbox(side, w, u - 0.14, u + 0.14, 0, 2.5, 0, 0.04))
+        for k, u in enumerate((-3.1, -0.9, 1.6, 3.4) if side == "e" else (-3.1, -0.9)):
+            m.window(side, w, u, 0.8, 1.2, 1.95, lit=k == 1, frame=old, fr=0.18, bars=0)
+    m.roof(tin, curve, S + 0.02, y1 + 0.2, thick=0.10, snow=0.08)
+    m.ribs(SNOW_LOW if m.snow else rib, curve, S + 0.1, y1 + 0.2, 0.92, 0.28, 0.21 if m.snow else 0.15)
+    if not m.snow:   # 張り替えた、さびの少ないトタン
+        for sx, y, x0, x1 in ((1, -2.55, 1.7, 3.3), (1, 1.1, 0.2, 1.8), (-1, -0.75, 1.5, 3.3), (-1, 2.95, 0.2, 1.9)):
+            seg = sorted((sx * x, height(curve, sx * x)) for x in (x0, x1))
+            m.add("roof", patch, shell(seg, y - 0.75, y + 0.75, 0.05, 0.13))
+    m.add("roof", SNOW if m.snow else rib, box(-0.24, 0.24, S + 0.14, y1 + 0.1, 3.9, 4.06))
     # 東: 丸太の山とドラム缶
     log = mottled("log", (0.36, 0.22, 0.11), 0.14, 3.0, 0.10)
     cut = flat("log_cut", (0.62, 0.45, 0.25), 0.8)
@@ -247,18 +282,17 @@ def narrow(m):
     if m.snow:
         m.add("e", SNOW, box(3.85, 4.25, -4.1, -1.1, 1.18, 1.3))
     m.drums("e", 4.0, 1.2, (IRON, RED, IRON), dy=0.85, r=0.36)
-    # 西: 木の台の水槽と枕木
-    tank = mottled("tank_wood", (0.46, 0.31, 0.165), 0.12, 2.6, 0.10)
-    for dx in (-0.55, 0.55):
-        for dy in (-0.55, 0.55):
-            m.add("w", batten, box(-4.05 + dx - 0.15, -4.05 + dx + 0.15, 2.6 + dy - 0.15, 2.6 + dy + 0.15, 0, 1.5))
-    m.add("w", tank, cyl(-4.05, 2.6, 0.85, 1.5, 2.75))
-    m.add("w", STEEL, cyl(-4.05, 2.6, 0.89, 1.76, 2.04))
-    m.add("w", SNOW if m.snow else STEEL, cyl(-4.05, 2.6, 0.9, 2.75, 3.2, r1=0.1))
+    # 西: トタンの下屋（道具の置き場）と枕木
+    m.add("w", board, box(-4.55, -w, 0.4, 4.2, -0.1, 1.72))
+    for y in (0.54, 1.75, 2.95, 4.06):
+        m.add("w", batten, fbox("w", 4.55, y - 0.14, y + 0.14, 0, 1.6, 0, 0.04))
+    slope = [(-4.8, 1.66), (-w, 2.24)]
+    m.roof(tin, slope, 0.25, 4.35, thick=0.12, snow=0.08)
+    m.ribs(SNOW_LOW if m.snow else rib, slope, 0.3, 4.3, 0.95, 0.28, 0.23 if m.snow else 0.17)
     for k in range(3):
-        m.add("w", WOOD if k % 2 else batten, box(-4.75, -3.5, -3.8, -1.4, 0.28 * k, 0.28 * k + 0.28))
+        m.add("w", WOOD if k % 2 else batten, box(-4.6, -3.4, -3.8, -1.4, 0.28 * k, 0.28 * k + 0.28))
     if m.snow:
-        m.add("w", SNOW, box(-4.65, -3.6, -3.7, -1.5, 0.84, 0.96))
+        m.add("w", SNOW, box(-4.5, -3.5, -3.7, -1.5, 0.84, 0.96))
     m.add("in_w", WOOD, box(-2.5, -2.0, -3.4, -1.6, 0, 0.7))
 
 
@@ -356,11 +390,14 @@ def maglev(m):
 
 
 def canal(m):
-    """板張りの艇庫: 緑の板葺きの緩い切妻、白い枠の窓、会社の色の破風。壁に小舟と浮き輪、口の両脇に黄色い係船柱"""
-    board = mottled("clap", (0.46, 0.30, 0.17), 0.10, 2.4, 0.14, streak=0.14)
-    lap = flat("clap_line", (0.31, 0.19, 0.10), 0.9)
-    roof = mottled("shingle", (0.10, 0.20, 0.13), 0.14, 2.2, 0.16)
-    rib = flat("shingle_rib", (0.06, 0.13, 0.085), 0.9)
+    """港の船小屋: 潮で色のあせた波板トタンの壁、緑のトタンの緩い切妻、アルミの引き違い窓。壁に浮き輪と浮き球、裏に板の引き戸、口の両脇に黄色い係船柱"""
+    tin = mottled("shed_tin", (0.43, 0.46, 0.45), 0.08, 2.0, 0.16, streak=0.20, grime=0.25, grime_z=(0.4, 1.1))
+    line = flat("shed_tin_line", (0.30, 0.325, 0.32), 0.7)
+    sash = flat("shed_sash", (0.26, 0.28, 0.28), 0.5)
+    door = mottled("shed_door", (0.24, 0.165, 0.105), 0.12, 2.8, 0.14, streak=0.20, streak_scale=5.0)
+    roof = mottled("shed_green", (0.085, 0.215, 0.130), 0.10, 1.8, 0.16)
+    rib = flat("shed_green_rib", (0.050, 0.140, 0.082), 0.7)
+    buoy = flat("buoy_orange", (0.72, 0.20, 0.035), 0.6)
     stone = mottled("quay", (0.44, 0.43, 0.40), 0.10, 2.6, 0.12)
     w, y1 = 4.8, 4.8
     curve = [(-4.97, 3.18), (0, 3.86), (4.97, 3.18)]
@@ -370,29 +407,36 @@ def canal(m):
           box(-EDGE, EDGE, 4.3, EDGE, UNDER, 0))
     m.inside(w - 0.3, y1 - 0.3)
     for side, y in (("s", FRONT), ("n", y1)):
-        m.end_wall(side, board, gable, plane=y, door=side == "s")
+        m.end_wall(side, tin, gable, plane=y, door=side == "s")
     barge = company("barge_c", 0.40)
     m.add("s", barge, _front_barge(m, curve, S - 0.09, S + 0.25, -0.24, 0.20))
-    m.add("n", barge, shell(curve, y1 - 0.25, y1 + 0.09, -0.24, 0.14))
+    m.add("n", barge, shell(curve, y1 - 0.25, y1 + 0.09, -0.28, 0.14))
     for sx in (-1, 1):
-        m.add("s", WHITE, fbox("s", FRONT, *_pair(sx, m.dw, m.dw + 0.32), 0, m.dh, 0, 0.09))
+        m.add("s", sash, fbox("s", FRONT, *_pair(sx, m.dw, m.dw + 0.3), 0, m.dh, 0, 0.09))
         m.add("s", YELLOW, fbox("s", FRONT, *_pair(sx, 4.35, 4.75), 0, 0.95, 0, 0.1))
         m.add("s", RED, disc("s", FRONT, sx * 4.36, 2.0, 0.40, 0, 0.08))
-        m.add("s", board, disc("s", FRONT, sx * 4.36, 2.0, 0.17, 0, 0.095))
+        m.add("s", WHITE, disc("s", FRONT, sx * 4.36, 2.0, 0.17, 0, 0.095))
     for side, plane, u0, u1 in (("e", w, S, y1), ("w", w, S, y1), ("n", y1, -w, w)):
         if side != "n":
-            m.add(side, board, fbox(side, plane, S + 0.3, y1 - 0.3, -0.1, 3.2, -0.3, 0))
+            m.add(side, tin, fbox(side, plane, S + 0.3, y1 - 0.3, -0.1, 3.2, -0.3, 0))
+            m.add(side, company("eave_c", 0.38), fbox(side, plane, u0, u1, 2.78, 3.12, 0, 0.09))
         m.add(side, stone, fbox(side, plane, u0, u1, UNDER, 0.5, 0, EDGE - plane))
-        for z in (0.95, 1.55, 2.15, 2.75):
-            m.add(side, lap, fbox(side, plane, u0, u1, z - 0.13, z + 0.13, 0, 0.04))
+        for k in range(11):   # 波板の筋
+            u = u0 + 0.14 + (u1 - u0 - 0.28) * k / 10
+            m.add(side, line, fbox(side, plane, u - 0.14, u + 0.14, 0.5, 2.78, 0, 0.04))
         step = (u1 - u0) / 3
         for k in (0, 2):
-            m.window(side, plane, u0 + step * (k + 0.5), 1.4, 1.15, 2.35, lit=(k == 0) == (side != "w"), frame=WHITE, fr=0.2)
-        u = u0 + step * 1.5   # 真ん中の区画: 壁に掛けた小舟と浮き輪
-        m.add(side, WHITE, fpoly(side, plane, [(u - 1.25, 1.75), (u - 0.85, 1.05), (u + 0.85, 1.05), (u + 1.25, 1.75)], 0, 0.14))
-        m.add(side, company("boat", 0.40), fbox(side, plane, u - 1.3, u + 1.3, 1.62, 1.95, 0, 0.17))
-        m.add(side, RED, disc(side, plane, u, 2.55, 0.40, 0, 0.10))
-        m.add(side, WHITE, disc(side, plane, u, 2.55, 0.17, 0, 0.12))
+            m.window(side, plane, u0 + step * (k + 0.5), 1.7, 1.35, 2.25, lit=(k == 0) == (side != "w"), frame=sash, fr=0.16)
+        u = u0 + step * 1.5
+        if side == "n":   # 裏: 板の引き戸
+            m.add(side, STEEL, fbox(side, plane, u - 1.35, u + 1.35, 2.5, 2.78, 0, 0.09))
+            m.add(side, door, fbox(side, plane, u - 1.2, u + 1.2, 0.5, 2.5, 0, 0.07))
+            m.add(side, sash, fbox(side, plane, u - 0.14, u + 0.14, 0.5, 2.5, 0.03, 0.09))
+        else:             # 側: 浮き輪と、つるした浮き球
+            m.add(side, RED, disc(side, plane, u - 0.65, 1.75, 0.46, 0, 0.10))
+            m.add(side, WHITE, disc(side, plane, u - 0.65, 1.75, 0.18, 0, 0.12))
+            for z, r in ((2.1, 0.3), (1.5, 0.3), (0.95, 0.3)):
+                m.add(side, buoy if z != 1.5 else YELLOW, disc(side, plane, u + 0.6, z, r, 0, 0.14, n=10))
     m.roof(roof, curve, S + 0.1, y1 - 0.1, thick=0.10, snow=0.08)
     m.ribs(SNOW_LOW if m.snow else rib, curve, S + 0.2, y1 - 0.2, 1.05, 0.28, 0.21 if m.snow else 0.145)
     m.add("roof", SNOW if m.snow else rib, box(-0.22, 0.22, S + 0.1, y1 - 0.1, 3.90, 4.05))

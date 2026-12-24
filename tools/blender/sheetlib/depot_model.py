@@ -116,12 +116,6 @@ def arc(half, top, eave, n=12):
     return [(r * math.sin(-a + 2 * a * i / n), top - r + r * math.cos(-a + 2 * a * i / n)) for i in range(n + 1)]
 
 
-def arch(u, w, z0, z1, rise, n=6):
-    """上が丸い窓の多角形"""
-    pts = [(u - w / 2, z0), (u + w / 2, z0)]
-    return pts + [(u + w / 2 * math.cos(math.pi * i / n), z1 - rise + rise * math.sin(math.pi * i / n)) for i in range(n + 1)]
-
-
 # ---------------------------------------------------------------- 材質（組で持ち、描くときに作る。同じ組の部品は 1 つの物にまとめる）
 def flat(name, rgb, rough=0.8, special=None):
     return ("flat", name, rgb, rough, special)
@@ -150,7 +144,6 @@ SNOW_LOW = flat("snow_low", (0.66, 0.73, 0.83), 0.9)         # 雪の屋根の�
 GLASS = flat("glass", (0.055, 0.085, 0.115), 0.25)           # 灯らない窓
 SKY = flat("glass_sky", (0.20, 0.29, 0.36), 0.25)            # 窓の上の、空を映した明るい所
 LIT = flat("window_lit", (0.30, 0.36, 0.42), 0.3, "window_dark")   # 夜に灯る窓（夜 #D3C380）
-LAMP = flat("lamp_lit", (0.10, 0.10, 0.10), 0.4, "window_lit2")    # 夜に灯る灯具（同）
 ROOF_LIT = flat("roof_lit", (0.15, 0.15, 0.15), 0.3, "grey1")      # 屋根の灯り。夜も #6B6B6B のままの灰で、壁の窓より 1 段暗く見える
 STEEL = flat("steel_dark", (0.07, 0.075, 0.085), 0.6)
 IRON = flat("iron", (0.16, 0.165, 0.175), 0.6)
@@ -177,16 +170,12 @@ class Model:
         self.parts.setdefault((tag, mat), []).extend(geos)
 
     # ---- 建物の部品
-    def window(self, side, plane, u, w, z0, z1, lit=False, frame=WHITE, fr=0.24, bars=1, round_top=0.0):
-        """枠つきの窓。bars は縦の桟の数。round_top は上の丸みの高さ"""
-        if round_top:
-            self.add(side, frame, fpoly(side, plane, arch(u, w + 2 * fr, z0 - 0.06, z1 + fr, round_top + fr * 0.6), 0, 0.05))
-            self.add(side, LIT if lit else GLASS, fpoly(side, plane, arch(u, w, z0, z1, round_top), 0.02, 0.07))
-        else:
-            self.add(side, frame, fbox(side, plane, u - w / 2 - fr, u + w / 2 + fr, z0 - fr, z1 + fr, 0, 0.05))
-            self.add(side, LIT if lit else GLASS, fbox(side, plane, u - w / 2, u + w / 2, z0, z1, 0.02, 0.07))
-            if not lit:
-                self.add(side, SKY, fbox(side, plane, u - w / 2, u + w / 2, z1 - (z1 - z0) * 0.38, z1, 0.03, 0.075))
+    def window(self, side, plane, u, w, z0, z1, lit=False, frame=WHITE, fr=0.24, bars=1):
+        """枠つきの窓。bars は縦の桟の数"""
+        self.add(side, frame, fbox(side, plane, u - w / 2 - fr, u + w / 2 + fr, z0 - fr, z1 + fr, 0, 0.05))
+        self.add(side, LIT if lit else GLASS, fbox(side, plane, u - w / 2, u + w / 2, z0, z1, 0.02, 0.07))
+        if not lit:
+            self.add(side, SKY, fbox(side, plane, u - w / 2, u + w / 2, z1 - (z1 - z0) * 0.38, z1, 0.03, 0.075))
         for k in range(1, bars + 1):
             x = u - w / 2 + w * k / (bars + 1)
             self.add(side, frame, fbox(side, plane, x - 0.1, x + 0.1, z0, z1, 0.03, 0.09))
