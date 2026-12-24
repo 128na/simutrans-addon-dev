@@ -158,6 +158,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [tollgate.md](docs/objects/tollgate.md) | 料金所（有人・ETC 専用 × 出入口 1 車線ずつ・同じ向きの 2 車線。道路の停留所の作り。ADR 0026） |
 | [rotary-stop.md](docs/objects/rotary-stop.md) | 駅前ロータリーの停留所（停車枠の絵だけ。曲がりにも建つ 48 配置） |
 | [viaduct.md](docs/objects/viaduct.md) | 高架下の店・改札口・駐輪場 |
+| [riverbed.md](docs/objects/riverbed.md) | 河原の葦原・丸石の河原・草むら |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
