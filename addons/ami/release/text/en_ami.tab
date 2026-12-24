@@ -489,6 +489,12 @@ ami_tram_platform_curve
 Low-floor tram platform for curves (AMI)
 ami_rail_platform
 Low passenger platform for conventional rail (AMI)
+ami_rail_platform_canopy
+Low rail platform with canopy (AMI)
+ami_rail_footbridge
+Low rail platform with footbridge (AMI)
+ami_rail_station
+Wooden station building (AMI)
 ami_rail_slab
 High-speed slab track (AMI)
 ami_rail_slab_base_back

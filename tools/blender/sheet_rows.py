@@ -146,6 +146,25 @@ def embankment_building_cells(kind):
         return {(la, *EMBANKMENT_BUILDING_LONG_YX[la][k]): la * 2 + k for la in layouts for k in (0, 1)}
     return {(la, 0, 0): la for la in layouts}
 
+
+# ---------------------------------------------------------------- 駅の上屋・駅舎・跨線橋（AMI の ami_rail_platform_canopy・ami_rail_station・ami_rail_footbridge。#1330）
+# 列 = layout、その右の列の行 0・1 がアイコン・カーソル。offset は車庫と同じ BUILDING_OFFSET
+CANOPY_LAYOUTS = 16        # 平地の直線だけ（プラットホームの 0〜15 と同じ番号。8〜15 が手前の絵）
+CANOPY_ROWS = 2            # 行 0 = 夏・行 1 = 雪（1 つの配置は奥か手前の 1 枚）
+CANOPY_COLS = CANOPY_LAYOUTS + 1
+CANOPY_ICON_CELL = (0, CANOPY_LAYOUTS)
+CANOPY_CURSOR_CELL = (1, CANOPY_LAYOUTS)
+STATION_HOUSE_LAYOUTS = 4  # 0 = 入口が南・1 = 東・2 = 北・3 = 西
+STATION_HOUSE_ROWS = 2     # 行 0 = 夏・行 1 = 雪（奥の絵だけ）
+STATION_HOUSE_ICON_CELL = (0, STATION_HOUSE_LAYOUTS)
+STATION_HOUSE_CURSOR_CELL = (1, STATION_HOUSE_LAYOUTS)
+FOOTBRIDGE_LAYOUTS = 16    # 番号は上屋と同じ
+FOOTBRIDGE_SNOW_ROW = 2    # 夏の奥・手前が行 0・1、雪の奥・手前が行 2・3
+FOOTBRIDGE_ROWS = 2 * FOOTBRIDGE_SNOW_ROW
+FOOTBRIDGE_COLS = FOOTBRIDGE_LAYOUTS + 1
+FOOTBRIDGE_ICON_CELL = (0, FOOTBRIDGE_LAYOUTS)
+FOOTBRIDGE_CURSOR_CELL = (1, FOOTBRIDGE_LAYOUTS)
+
 # ---------------------------------------------------------------- 路面表示
 MARKING_ROWS = 4           # 路面表示のシートの、夏の絵の行数（雪の絵は MARKING_ROWS 行下）
 MARKING_COLS = 10

@@ -1802,6 +1802,10 @@ YARD_LOOK = {"bar_t": 0.22,
 SHEETS[catalog.RAIL_YARD] = lambda: R.yard_sheet(R.sheet_path(catalog.RAIL_YARD + ".png"), R.WORK, look=YARD_LOOK)
 # プラットホーム（#691）: OTRP の斜め・坂に建つ 112 配置の低いホーム。形と寸法は sheetlib の rail_platform.py
 SHEETS[catalog.RAIL_PLATFORM] = lambda: R.platform_sheet(R.sheet_path(catalog.RAIL_PLATFORM + ".png"), R.WORK)
+# 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）: 形と寸法は sheetlib の station_canopy.py・station_house.py・station_bridge.py
+SHEETS[catalog.RAIL_CANOPY] = lambda: R.station_canopy_sheet(R.sheet_path(catalog.RAIL_CANOPY + ".png"), R.WORK)
+SHEETS[catalog.RAIL_STATION] = lambda: R.station_house_sheet(R.sheet_path(catalog.RAIL_STATION + ".png"), R.WORK)
+SHEETS[catalog.RAIL_FOOTBRIDGE] = lambda: R.station_bridge_sheet(R.sheet_path(catalog.RAIL_FOOTBRIDGE + ".png"), R.WORK)
 # 路面電車の低床ホーム（#1092）: 寸法と曲線の形は sheetlib の tram_platform.py
 for _n, _curve in catalog.TRAM_PLATFORMS.items():
     SHEETS[_n] = (lambda n, curve: lambda: R.tram_platform_sheet(R.sheet_path(n + ".png"), R.WORK, curve))(_n, _curve)
@@ -1866,6 +1870,7 @@ def _level_greys(name, draw, keep_bluish=False):
 
 for _n in LEVEL_GREYS:
     SHEETS[_n] = _level_greys(_n, SHEETS[_n], keep_bluish=_n in PORTAL_SHEETS)
+SHEETS[catalog.RAIL_STATION] = _level_greys(catalog.RAIL_STATION, SHEETS[catalog.RAIL_STATION], keep_bluish=True)  # 駅舎の敷石と瓦（#1330）。雪は青みを残す
 
 if __name__ == "__main__":
     if R.SCALE != 1:
