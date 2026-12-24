@@ -88,6 +88,40 @@ class HealTest(unittest.TestCase):
         out = self.heal("_heal_wall_top", img)
         self.assertEqual(self.greys(out), [[0, 100, 100, 90, 0], [0, 110, 100, 90, 0]])
 
+    def test_deck_edge(self):
+        """雪の床の縁: 手前の隣の床に隠れない、上が雪の暗い画素だけを塗る（#1314）"""
+        n = self.R.CELL
+        dy, w = n // 8, n // 4
+        img = np.zeros((n, n, 4), np.uint8)
+        img[w : 2 * w, w : 2 * w] = (225, 225, 235, 255)  # 雪の床。東の隣は (dy, w) ずれた所から隠す
+        img[w : 2 * w, 2 * w : 3 * w] = (225, 225, 235, 255)
+        own = img[..., 3] > 0
+        y, x = w + dy - 1, 2 * w + 5  # 隣の床のすぐ上
+        img[y, x, :3] = 174
+        img[y, x + 2, :3] = 174
+        img[y - 1, x + 2, :3] = 60  # 真上が雪でない（白線・舗装）
+        img[y - 4, x + 4, :3] = 174  # 境から離れた所
+        out = self.R._heal_deck_edge(img, own, "e")
+        self.assertEqual(out[y, x].tolist(), [225, 225, 235, 255])
+        img[y, x, :3] = (225, 225, 235)
+        np.testing.assert_array_equal(out, img)  # ほかは変わらない
+        img[y, x, :3] = 174
+        np.testing.assert_array_equal(self.R._heal_deck_edge(img, own, ""), img)
+        hole = own.copy()
+        hole[y, x] = False  # 持ち分の外は塗らない
+        np.testing.assert_array_equal(self.R._heal_deck_edge(img, hole, "e"), img)
+        img[y - 1, x, :3] = 190  # 真上が雪の明るさでなければ、下が暗くても塗らない
+        img[y, x, :3] = 100
+        np.testing.assert_array_equal(self.R._heal_deck_edge(img, own, "e"), img)
+        img[y - 1, x, :3] = (225, 225, 235)
+        img[y, x, :3] = (225, 225, 235)
+        img[y, w + 5, :3] = 174  # 南の隣は (dy, -w) ずれた所から隠す
+        self.assertEqual(self.R._heal_deck_edge(img, own, "s")[y, w + 5].tolist(), [225, 225, 235, 255])
+
+    def test_near_closed(self):
+        for name, sides in (("ns", "e"), ("ew", "s"), ("up12", "e"), ("up2_6", "s"), ("ramp_n", "e"), ("start2_w", "s"), ("nw", "se"), ("nse", ""), ("n", "se")):
+            self.assertEqual(self.R._near_closed(name), sides, name)
+
     def test_thin_asphalt(self):
         """256 の雪の絵の路面の板は薄い（厚いと切り口が点線になる。#1274）"""
         made = []
@@ -101,7 +135,7 @@ class HealTest(unittest.TestCase):
         nodes = list(sheetlib_nodes())
         called = {n.func.id for n in nodes if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
         used = {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
-        self.assertLessEqual({"_heal_snow_edge", "_heal_wall_top"}, called)
+        self.assertLessEqual({"_heal_snow_edge", "_heal_wall_top", "_heal_deck_edge"}, called)
         self.assertIn("_thin_asphalt", used)
 
 
