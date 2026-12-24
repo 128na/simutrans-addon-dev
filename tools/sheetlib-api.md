@@ -41,7 +41,7 @@ AMI の描く道具を、このリポジトリの外（pak256.LongScale の `too
 | `tunnel_sheet(kind, profile, sheet, label, road_profile, mat_skin, clearance, slope_cut, broad, dress)` | 坑口。`kind` は `"track"`・`"expressway"`、`road_profile` は名前か辞書、`clearance` は m でなく描く単位（m は `UNIT_M` で割る）、`broad` は広い坑口（`l`・`r`・`m`）の指定、`dress` は躯体に部品を足す関数（省けば何も足さない） |
 | `pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, mat_skin)` | 橋脚 |
 | `canal_sheet(sheet, label, water=None)` | 運河。`water` は水面の色（(lo, hi, ramp)。省けば `_M_WATER`。AMI は pak128 の運河の色を渡す。#1056） |
-| `depot_sheet(sheet, kind, work, way)` | 車庫。`way(layout, snow)`（`layout` は 0 = 南・1 = 東）の戻り値は [README.md の「寸法の設定」](README.md#寸法の設定) の `depot_sheet` の項。AMI の車庫は別の関数（`depot_model_sheet`。#1231。口ではない）で描くので、AMI の車庫の見た目を変えてもこの絵は変わらない |
+| `depot_model_sheet(sheet, kind, work, way)` | 車庫。`way(layout, snow)`（`layout` は 0 = 南・1 = 東）の戻り値は [README.md の「寸法の設定」](README.md#寸法の設定) の `depot_model_sheet` の項 |
 | `run_targets(sheets, default_targets)`・`sheet_path(name)`・`WORK` | 描く入口、シートのパス、作業の場所。`run_targets` は `--` の後の対象の名前を描き（`--` が無ければ `default_targets`）、後が空・名前でない引数・知らない名前・0 件では終了コード 0 以外で止まる（[#573](https://github.com/128na/simutrans-addon-dev/issues/573)） |
 | `Datum(drop, 0)`・`FLAT` | 基準面。描き分けの `datums` は `{"bed": …, "rail": …}` |
 | `ROAD_CY`・`ROAD_BASE_DROP`・`DIAG_EDGE` | 道路の橋脚を AMI と同じ位置に置くための値 |

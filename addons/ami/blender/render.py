@@ -1736,7 +1736,7 @@ def _depot_floor_way(kind):
     return way
 
 
-# 絵は種類ごとの立体（#1231。sheetlib の depot_model.py・depot_kinds.py）。depot.py の depot_sheet（1 つの箱の形）は、AMI ではもう使わない
+# 絵は種類ごとの立体（#1231。sheetlib の depot_model.py・depot_kinds.py）
 for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
     SHEETS[_d.name] = (lambda d: lambda: R.depot_model_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind)))(_d)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り。形と寸法は sheetlib の tollgate.py（道路の絵は way の絵なので、ここでは描かない）

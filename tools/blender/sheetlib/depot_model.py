@@ -1,7 +1,10 @@
 """車庫を種類ごとの立体で描くシート（AMI。#1231）。部品の入れ物と描く流れ。7 種の形は depot_kinds.py。
 
-depot.py の depot_sheet（1 つの箱の形。pak256 などが使う既定）とは別の入口で、depot.py の描き方は変えない。
-シートの並び・offset・入口の寸法（DEPOT_SHAPES）・奥と手前の分け方・中の床の塗り方（#500）は depot.py と同じ物を使う。
+入口の寸法（DEPOT_SHAPES）・奥と手前の分け方・中の床の塗り方（#500）は depot.py の物を使う。
+シートの並び（make_sheet。セルの位置は tools/blender/sheet_rows.py の定義で、dat を書く側も同じ物を読む）:
+    列 0〜3: layout 0〜3
+    行 0: 夏の奥の絵、行 1: 夏の手前の絵、行 2・3: 雪の奥・手前（dat の季節 [1]）
+    列 4: 行 0 がアイコン、行 1 がカーソル（AMI の blender/icons.py が、描いた絵から作って書く。ここでは空けておく）
 
 形は入口を南（-y）に置いた座標（タイル 1 辺 = 10、中心が原点、z は上）で書く。pak128 の画面では水平 1 が 6.4〜7.2px、高さ 1 が 7.8px なので、
 部品は 0.28（2px）より細くしない。部品に付ける札（tag）で、向きごとに奥と手前のどちらの絵に入るかが決まる（_layer）:
@@ -29,7 +32,7 @@ from . import depot as D
 from .cells import GROUND_CY, SPECIAL_NAMES, _code, _srgb_to_linear, cut_alpha, load_rgba8, make_sheet, save_rgba
 from .core import CELL, PX_PER_UNIT, SCALE, TRANSPARENT, clear_models, material, merge, mesh_object, set_anchor, tiled_concrete_material
 
-FRONT = 4.9              # 入口の壁の面（depot.py の箱と同じ）
+FRONT = 4.9              # 入口の壁の面
 EDGE = 5.0               # タイルの端
 UNDER = -0.13            # 足元の部品を地面より下へ延ばす量（約 1px。depot.py の PLINTH_DROP と同じ理由）
 GLOW = (0x4D, 0x4D, 0x4D)  # 口の中の灯り（window_lit2。昼は暗い灰、夜は黄。半透明で way の上に置く）
@@ -365,7 +368,7 @@ def _asked():
 
 
 def depot_model_sheet(sheet, kind, work, way):
-    """車庫のシート。kind は DEPOT_SHAPES・DEPOT_KINDS のキー、way(layout, snow) は床から抜く下の way の絵（depot_sheet と同じ）。
+    """車庫のシート。kind は DEPOT_SHAPES・DEPOT_KINDS のキー、way(layout, snow) は床から抜く下の way の絵（depot.py の _depot_way_pixels の ref）。
     NO_GLOW のほかは、口の中の way の上に夜の灯り（半透明の発光色）を置き、シートは RGBA になる（透明な画素のアルファは 0）"""
     from .depot_kinds import DEPOT_KINDS
     shape = D.DEPOT_SHAPES[kind]

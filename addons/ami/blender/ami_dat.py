@@ -954,7 +954,7 @@ def _building_dat(comment, name, intro_year, type_, waytype, v, dims, icon_cell,
     return NL.join(out) + NL
 
 
-# 車庫（building の depot。#112）。シートの並びは sheetlib の depot.py（列 = layout 0〜3、行 0・1 が夏の奥・手前、行 2・3 が雪の奥・手前、
+# 車庫（building の depot。#112）。シートの並びは sheetlib の depot_model.py（列 = layout 0〜3、行 0・1 が夏の奥・手前、行 2・3 が雪の奥・手前、
 # その右の列の行 0・1 がアイコン・カーソル。セルは sheet_rows.py）。layout は道の出る向き（0 = 南・1 = 東・2 = 北・3 = 西。simtool.cc の tool_depot_aux）。
 # 費用・維持費は省かず pak128 の既定値を書く（docs/objects/depot.md の「車庫の作り」。省いたり 0 にしたりしない）。dat の値は 1/100 cr
 DEPOT_VALUES = {"track": dict(cost=850000, maintenance=1800), "tram_track": dict(cost=850000, maintenance=1800),
