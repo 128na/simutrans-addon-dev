@@ -66,6 +66,8 @@ AMI の動作検証は `flat_1024_left_3.sve`（検証用のフォルダ `addon_
   - 指定が無いときの値は、写した `settings.xml` の値（検証用のフォルダの `settings.xml.v64` では 0。指定なしと 0 の撮影は、帯を除く範囲が画素まで同じ）。`simuconf.tab` の指定は `settings.xml` より後に読まれて勝つ（`simmain.cc`）
   - `simuconf.tab` に同じキーが 2 つあると、**先の行**が使われる（`dataobj/tabfile.cc` の `tabfileobj_t::put`）。`game_lib.sh` は `daynight_level` を先頭に足す。pak セットの `config/simuconf.tab` と `addons/<pak セット>/config/simuconf.tab` は後から別に読むので、そこに書いてあれば上書きする（検証用の pak128 にはどちらも無い）
   - ソースで読んだだけで撮っていないこと: `day_night_shift = 1` では、値は時刻ごとの暗さ（0〜4）に足される。地下の全表示では 0 として描く（`display/simview.cc`）。`simuconf.tab` の値は 0〜9 に丸める（`dataobj/settings.cc`）
+- ゲーム: ゲームの窓の上に実際のマウスのカーソルがあると、撮った画像に写り込む。撮る物の位置をずらして、切り抜きから外す（ゲームで見た。2026-12-24）
+- ゲーム: 等倍と 1/2 で出ない点線が、2・1.5・4/3・3/4 倍の表示では出ることがある。合否は等倍で決める（拡大の画面の決まりは [way-detail-measures.md](way-detail-measures.md#11-くどさの物差し描き込みの量の目安2026-11-20同日に合わせ直し)。ゲームで見た。2026-12-24、[#1279](https://github.com/128na/simutrans-addon-dev/issues/1279)）
 
 #### 8.2.3 ゲームのスクリプト（Squirrel）
 

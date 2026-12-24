@@ -183,7 +183,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 - 道路の描き分けのキー（AMI の道路。#21）。どれも無くてよく、無ければ blender-poc の道路と同じ絵になる:
   - `center`: 中央線の種類。`"solid"`（実線。既定）・`"dash"`（破線）・`"dash_wide"`（広い破線。直線 2・斜め 1 で線の割合 0.4。`road_parts.CENTER_DASHES_WIDE`・`CENTER_DASH_FRAC_WIDE`。白線の種類は `"cdash_wide"`。高速道路。#257）・`None`（中央線なし）。破線は白線の種類 `"cdash"` で、タイルの中の長さ（直線 10・斜め 10/√2）を `road_parts.CENTER_DASHES` 本に割り、タイルの辺がすき間の中ほどに来るように置く（`core.tile_dashes`）。直線・斜め・坂の継ぎ目で区切りがそろう。分岐の口の路側線の点線（`"dash"`）は今までどおり
   - `switches`: 真なら分岐の絵（OTRP の switch 画像）のセルを行 2・3 の列 10〜14 に描き、シートを 15 列にする（`expressway` の道路だけ。中身は `road_sheet` の `switch_lines`）
-  - `ex_switches`: 分岐の追加画像（ex 画像。Y字分岐を行 0、三方分岐を行 1 の列 10〜13。#210）の白線と轍を描く。経路は元の T字・十字と同じ。腕の形は `curve`（`"arc"` は円弧、`"ell"` は T字・十字の白線、無ければ斜めの直線）に合わせる（`road_ex.py`）
+  - `ex_switches`: 分岐の追加画像（ex 画像。Y字分岐を行 0、三方分岐を行 1 の列 10〜13。#210）の白線と轍を描く。経路は元の T字・十字と同じ。腕の形は `curve`（`"arc"` は円弧、`"ell"` は T字・十字の白線、無ければ斜めの直線）に合わせる（`road_ex.py`）。分岐の絵だけが変わったかを dat のキーで確かめると、この追加画像のセル（行 0・1、列 10〜13）を見逃す（提供用の dat がそのセルを指す）。セルの行と列で見る（#1273）
   - `switch_ruts`: T字の分岐の絵の 1・2 を、どちらも枝の無い側を実線でふさいだ T字の白線にし、轍（走行跡）を直進と枝へのカーブ 1 本だけにする（カーブの向きは `road_parts.SWITCH_RUT_ARCS`）
   - `priority_cross`: 十字の分岐の絵（`nsew1`・`nsew2`）を、優先道路のある十字にする（`nsew1` は南北、`nsew2` は東西が優先。従道路に停止線。`road_sheet` の `priority_lines`）
   - `drive_left`: `priority_cross` の停止線の通行の側。真（既定）は左側通行、偽は右側通行
