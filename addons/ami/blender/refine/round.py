@@ -145,7 +145,7 @@ FAMILIES = {
               "targets": tuple(f"ami_{k}_depot" for k in ("rail", "tram", "road", "monorail", "maglev", "narrow"))
               + ("ami_rail_yard", "ami_tram_stone", "ami_tram_catenary"), "module": "round_null"},
     # 旅客ホーム（#1066）: 低いホーム ami_rail_platform（112 配置 × 夏・雪の 1 枚のシート）
-    "platform": {"dats": ("ami_rail_platform",), "targets": ("ami_rail_platform",), "module": "round_platform"},
+    "platform": {"dats": ("ami_rail_platform",), "targets": ("ami_rail_platform",), "module": "round_null"},
     # 道路の信号機（#1065）: 左側通行用と右側通行用の 2 物（#824・#890）。roadside の系統には入れていない（板の標識と描く関数が別）
     "traffic_light": {"dats": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"),
                       "targets": ("ami_sign_traffic_light", "ami_sign_traffic_light_rhd"), "module": "round_null"},
@@ -156,7 +156,7 @@ FAMILIES = {
     "monorail_straddle": {"dats": ("ami_monorail_straddle", "ami_monorail_straddle_tunnel"),
                           "targets": ("ami_monorail_straddle", "ami_monorail_straddle_tunnel"), "module": "round_monorail_straddle"},
     # 景観の運河の閘門（坂のセル。#1169）: ami_canal_scenic の 1 枚。平らなセルは変えない
-    "canal_lock": {"dats": ("ami_canal_scenic",), "targets": ("ami_canal_scenic",), "module": "round_canal_lock"},
+    "canal_lock": {"dats": ("ami_canal_scenic",), "targets": ("ami_canal_scenic",), "module": "round_null"},
     # 大型の駐機場と 3×3 の格納庫（#1057）: 駐機場・格納庫の建物・口の升の車庫の 3 物（#1046）
     "airport_large": {"dats": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"),
                       "targets": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_null"},

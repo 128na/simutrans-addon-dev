@@ -99,7 +99,7 @@ def _mat(spec):
 
 
 # 表面の描き方。本番はラウンド 1（#1066。2026-12-21 にユーザーが選んだ組）の 4 つを PRODUCTION_DETAIL に持つ。
-# 精細化のラウンドは blender/refine/round_platform.py の apply が、描くプロセスの中でだけ DETAIL に PRODUCTION_DETAIL を重ねて書き込む。鍵:
+# 精細化のラウンドは、系統の apply が描くプロセスの中でだけ DETAIL に PRODUCTION_DETAIL と案を重ねて書き込む（docs/records/2026-12-24_ami-empty-rounds.md）。鍵:
 #   deck_mat      上面（夏）の材質。("noisy", 色 A, 色 B, 細かさ) か ("brick", 色, 目地の色, Scale)
 #   snow_mat      上面（雪）の材質。("noisy", …) の形は deck_mat と同じ。("snow", 色 A, 色 B, 細かさ) は歩道の雪と同じ作り（発光 0.15・粗さ 0.9）
 #   face_joints   (間隔, 幅, 色)  縁の面（線路の側と外の縁）の縦の継ぎ目
