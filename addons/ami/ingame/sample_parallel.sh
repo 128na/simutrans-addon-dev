@@ -60,7 +60,7 @@ stop_games() {
   [ "${#pids_w[@]}" -eq 0 ] || kill "${pids_w[@]}" 2> /dev/null
   game_kill "$WORK"
   sleep 1
-  game_unlink_all "$WORK" && rm -rf "$WORK"  # PAKSET_SRC のジャンクションを先に外す。外せなければ残す
+  game_remove "$WORK"  # PAKSET_SRC のジャンクションを先に外す。外せなければ残す
 }
 
 for ((i = 0; i < JOBS; i++)); do
@@ -73,8 +73,7 @@ fi
 [ -f "$PAK" ] || { echo "[parallel] $PAK が無い"; exit 1; }
 
 # 写しの元を毎回作り直す（GAME_DIR の今の状態で撮る）。台ごとのフォルダはハードリンクなので容量も時間もほとんど使わない
-game_unlink_all "$WORK" || exit 1  # 前の実行が残したジャンクションは、先に外す
-rm -rf "$WORK"
+game_remove "$WORK" || exit 1  # 前の実行が残したジャンクションは、先に外す
 BASE="$WORK/base"
 mkdir -p "$BASE/save" "$OUT"
 rm -f "$OUT/report.txt" "$OUT"/report_*.txt  # 前の回の見本の報告を残さない
