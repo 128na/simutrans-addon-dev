@@ -156,6 +156,9 @@ chk_depot() {
 chk_embankment() {
   "$PY" -X utf8 "$AMI/checks/check_embankment.py"
 }
+chk_planter_seam() {
+  "$PY" -X utf8 "$AMI/checks/check_planter_seam.py"
+}
 chk_tunnel() {
   "$PY" -X utf8 "$AMI/checks/check_tunnel.py"
 }
@@ -184,6 +187,7 @@ par "catalog の名前の導き方と、ami_dat の dat の名前の一意性・
 par "dat が指すセルが空（全部透明）でないか（check_cells.py。意図して空のものは check_cells.allow.txt。#241）" chk_cells
 par "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収まるか。check_depot.py）" chk_depot
 par "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）" chk_embankment
+par "中央分離帯の植栽の生け垣と影の帯が、横向きの斜めの升の境でつながるか（check_planter_seam.py。#1293）" chk_planter_seam
 par "坑口の奥の絵が全体で、手前の絵がその一部か（check_tunnel.py。#546）" chk_tunnel
 par "雪の基盤の版の下の端に路面の板の切り口が出ていないか（暗い列が通常の版より多くないか。check_snow_edge.py。#360・#366）" chk_snow_edge
 par "道路のカーブと隣の直線をつないだとき、タイルの辺に地面が透けないか（check_curve_join.py。#378）" chk_curve_join

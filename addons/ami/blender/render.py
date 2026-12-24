@@ -1470,8 +1470,51 @@ for _name in catalog.ROAD_WALL_CURVED:
     SHEETS[_name] = _road_target("wall_road_" + _name[len("ami_wall_road_"):])
 for _v, _name in catalog.ROAD_DIVIDERS.items():
     SHEETS[_name] = _road_target(f"wall_road_{_v}_divider")
+# 画面で横向きの斜め（diagonal[nw] と [se] が交互）の生け垣と影の帯の継ぎ目（#1293）: 一方の升の絵が帯を描き、もう一方の升の絵が升の境の
+# 空きを埋めるが、埋める方が短く、下の路面と白線が点で見えた。埋める方の切れ端を左右へ伸ばす（木と木の影には触れない）。
+# pak の倍率（R.SCALE）→ 版 → [(升（行・列）, "hedge"（生け垣の切れ端）か "shadow"（影の帯）, 左へ, 右へ（画素）)]
+_PLANTER_SEAMS = {
+    1: {"front": [((2, 1), "hedge", 2, 1), ((2, 1), "shadow", 0, 2)],
+        "center": [((2, 1), "hedge", 2, 1), ((2, 1), "shadow", 0, 2)],
+        "back": [((6, 3), "hedge", 1, 2), ((6, 1), "shadow", 9, 8)]},
+    2: {"front": [((2, 1), "hedge", 4, 6), ((2, 1), "shadow", 1, 4)],
+        "center": [((2, 1), "hedge", 4, 6), ((2, 1), "shadow", 1, 4)],
+        "back": [((6, 3), "hedge", 1, 3), ((6, 1), "shadow", 20, 20)]}}
+# 奥の版は路面の手前に生け垣が立つので、上端の行の小さな穴から後ろの路肩の白線が点で見える（帯の全体。#1293）。下の画素で埋める
+_PLANTER_TOP_HOLES = {1: [((6, 1), (122,)), ((6, 3), (122,))], 2: [((6, 1), (244, 245)), ((6, 3), (244, 245))]}
+_PLANTER_SEAM_STRIP = 100  # 影の帯の下限の長さ（pak128 の画素）。奥の版の影は、この長さ以上の行だけ伸ばす（木の影は伸ばさない）
+
+
+def _planter_seam(path, version):
+    img = R.load_rgba8(path).copy()
+    for (r, c), kind, left, right in _PLANTER_SEAMS[R.SCALE][version]:
+        cell = img[r * R.CELL:(r + 1) * R.CELL, c * R.CELL:(c + 1) * R.CELL]
+        painted = (cell[..., :3] != R.TRANSPARENT).any(axis=2)
+        shadow = painted & (cell[..., :3] == 0).all(axis=2)
+        part = shadow if kind == "shadow" else painted & ~shadow
+        for y in range(R.CELL):
+            xs = part[y].nonzero()[0]
+            if not len(xs) or (kind == "shadow" and version == "back" and len(xs) < _PLANTER_SEAM_STRIP * R.SCALE):
+                continue
+            a, b = xs[0], xs[-1]
+            # 端で折り返して写す（端の 1 画素を引き延ばすと横の筋になる）
+            for x, src in [(a - k, min(a + k - 1, b)) for k in range(1, left + 1)] + [(b + k, max(b - k + 1, a)) for k in range(1, right + 1)]:
+                if R.CELL // 4 <= x < R.CELL * 3 // 4 and not painted[y, x]:   # タイルの幅の外へは伸ばさない（影が二重に重なる）
+                    cell[y, x] = cell[y, src]
+    for (r, c), ys in _PLANTER_TOP_HOLES[R.SCALE] if version == "back" else []:
+        cell = img[r * R.CELL:(r + 1) * R.CELL, c * R.CELL:(c + 1) * R.CELL]
+        near = 4 * R.SCALE  # 左右のこの幅の中に生け垣がある穴だけ（帯の外へは広げない）
+        for y in reversed(ys):  # 下の行から埋める
+            painted = (cell[..., :3] != R.TRANSPARENT).any(axis=2)
+            for x in range(R.CELL // 4, R.CELL * 3 // 4):
+                if not painted[y, x] and painted[y + 1, x] and painted[y, x - near:x].any() and painted[y, x + 1:x + 1 + near].any():
+                    cell[y, x] = cell[y + 1, x]
+    R.save_rgba(path, img)
+
+
 for _v, _name in catalog.ROAD_PLANTERS.items():
-    SHEETS[_name] = _road_target(f"wall_road_{_v}_planter")
+    SHEETS[_name] = (lambda n, v, draw: lambda: (draw(), _planter_seam(os.path.join(R.SRC, n + ".png"), v)))(
+        _name, _v, _road_target(f"wall_road_{_v}_planter"))
 for _k, _name in catalog.ROAD_MEDIAN_PLANTS.items():  # 6 車線の分離帯の真ん中の植栽（#1091。median_plants.py）
     SHEETS[_name] = (lambda n, t: lambda: median_plants.sheet(n, t))(_name, _k == "tree")
 for _name, (_base, _v) in catalog.ROAD_MEDIAN_LIGHTS.items():  # 中央分離帯の街灯（#1143。元のシートを読むので、元の物の後に描く）
