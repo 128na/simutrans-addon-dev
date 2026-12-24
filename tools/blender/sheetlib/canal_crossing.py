@@ -299,12 +299,27 @@ def _fill_far_edge(img, way_dir, road=None):
     return out
 
 
+def _paint_deck_edge(back, road):
+    """下ろした桁の絵で、写した道路のセルの外に残った画素（手前は床の下の桁の側面、奥は下地に写した運河の水面）を、同じ列でいちばん近い
+    道路の画素の色で塗る（#1297）。歩道の上や雪では、床の縁の暗い青灰の線に見えた。欄干と継ぎ目を重ねる前に呼ぶ。塗るのは色だけで、
+    不透明度は変えない（外形も、升の外へ出る画素の数も同じ）"""
+    out = back.copy()
+    solid = road[..., 3] > 0
+    for x in np.nonzero(solid.any(axis=0))[0]:
+        rows = np.nonzero(solid[:, x])[0]
+        ys = np.nonzero((back[:, x, 3] > 0) & ~solid[:, x])[0]
+        near = rows[np.abs(ys[:, None] - rows[None, :]).argmin(axis=1)]
+        out[ys, x, :3] = road[near, x, :3]
+    return out
+
+
 def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_sheet=None, snow_rows=CANAL_SNOW_ROWS, cut_edges=False,
                          under_grid=False, face_lines=False, railing_rgb=None, girder_rgb=None):
     """水路の踏切のシート。kind は "road"（road_sheet の道路の直線のセルを床の路面に写す）か "rail"（共通の線路の床）。
     canal_sheet は運河の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセルを奥の絵の下地に写す。
     datums・rail は線路の way の基準面とレール (内側, 外側, 上面)（kind が rail のとき。crossing.py と同じ渡し方）。
-    cut_edges が真なら、縁の半透明を切り（AMI の絵。#1056）、道路は奥の辺の上を埋める（_fill_far_edge）。pak256 の道路の跳ね橋も
+    cut_edges が真なら、縁の半透明を切り（AMI の絵。#1056）、道路は奥の辺の上を埋め（_fill_far_edge）、下ろした桁の縁の
+    線を床の色にする（_paint_deck_edge）。pak256 の道路の跳ね橋も
     cut_edges を渡すので、pak256 が AMI_COMMIT を上げると埋めた絵になる。
     次の 4 つも既定は今までの絵のまま（AMI は #1067 の精細化のラウンド 1 の組を渡す）:
     under_grid が真なら、起こした奥の桁の裏に横桁と縦桁（UNDER_GRID）。face_lines が真なら（道路だけ。road_sheet が要る）、起こした
@@ -381,6 +396,8 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
                     back = _over(back, _layer(tag + "_deck", body(far + near_obs) + banks, all_obs))
                     if road is not None:
                         back = _over(back, road)
+                        if cut_edges:
+                            back = _paint_deck_edge(back, road)
                     back = _over(back, _layer(tag + "_joint", joints, all_obs))
                     back = _over(back, _layer(tag + "_railing", railing(far + near_obs), all_obs))
                     front = np.zeros_like(base)

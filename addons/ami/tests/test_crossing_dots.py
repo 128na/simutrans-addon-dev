@@ -1,12 +1,21 @@
-"""#1240 の白い点の直し 2 つ（水路の踏切の点線・幹線道路の交差点の点）と、#1258 の歩道の踏切の線の直しが消えていないかを確かめる。CI は描き直さないので、
-描くときに使う関数を bpy を差し替えて読み、合成の値で確かめる（Blender は使わない）。
+"""#1240 の白い点の直し 2 つ（水路の踏切の点線・幹線道路の交差点の点）と、#1258 の歩道の踏切の線、#1297 の床の縁の線の直しが消えていないかを確かめる。CI は描き直さないので、
+描くときに使う関数を bpy を差し替えて読み、合成の値で確かめる（Blender は使わない）。#1297 の柵・目地・外形はコミット済みのシートでも見る
+（線の色が戻っていないかは test_fixed_art.py の点が見る）。
 """
+import hashlib
+import json
+import os
 import unittest
 from unittest import mock
 
 import numpy as np
+from PIL import Image
 
 from test_edge_beds import load
+
+TESTS = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(TESTS, "..", "src")
+CELL = 256
 
 
 class CrossingDotsTest(unittest.TestCase):
@@ -69,6 +78,53 @@ class CrossingDotsTest(unittest.TestCase):
         y = (x + n // 4) // 2
         self.assertEqual([int(out[y - k, x, 1]) for k in range(7)], [1, 1, 2, 2, 2, 2, 1])
         self.assertEqual([int(out[y - k, x, 3]) for k in range(7)], [1, 1, 1, 1, 1, 1, 0])
+
+    def test_paint_deck_edge(self):
+        # 道路のセルの外に残った画素だけを、同じ列でいちばん近い道路の画素の色にする。不透明度と、道路の中・透けた所は変えない
+        road = np.zeros((12, 3, 4), np.uint8)
+        for y in range(4, 8):
+            road[y, :2] = (y, 0, 0, 255)  # 列 2 は道路が無い
+        back = np.full((12, 3, 4), 200, np.uint8)
+        back[4:8, :2] = road[4:8, :2]
+        back[0, 0, 3] = 0
+        back[9, 1, 3] = 90
+        out = self.R.canal_crossing._paint_deck_edge(back, road)
+        np.testing.assert_array_equal(out[..., 3], back[..., 3])
+        np.testing.assert_array_equal(out[1:4, 0, :3], [(4, 0, 0)] * 3)
+        np.testing.assert_array_equal(out[8:, 1, :3], [(7, 0, 0)] * 4)
+        np.testing.assert_array_equal(out[4:8], back[4:8])
+        np.testing.assert_array_equal(out[0, 0], back[0, 0])
+        np.testing.assert_array_equal(out[:, 2], back[:, 2])
+
+
+class DeckSheetTest(unittest.TestCase):
+    """道路の水路の踏切の開いた絵で、#1297 の直しが柵・目地・外形・升の外へ出る画素を変えていないか。canal_crossing_deck.json は
+    直す前（b5d65d14）のシートから取った。shape は不透明な画素の形、outside は道路の直線のセルの外に出る画素の数、
+    railing・joint は柵（不透明度が半分以上）と目地の画素の [x, y, r, g, b]（道路ごと。床の縁と混ざる数画素は除いた）。柵や目地、
+    写した道路の色を意図して変えたら取り直す"""
+
+    def cell(self, sheet, row, col):
+        with Image.open(os.path.join(SRC, sheet + ".png")) as im:
+            box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+            img = np.array(im.convert("RGB").crop(box)).astype(int)
+        return img, (img != (231, 255, 255)).any(axis=2)
+
+    def test_deck_keeps_shape_and_railing(self):
+        with open(os.path.join(TESTS, "canal_crossing_deck.json"), encoding="utf-8") as f:
+            cells = json.load(f)
+        self.assertEqual(len(cells), 4)
+        for road in ("general", "expressway", "local"):
+            for key, want in cells.items():
+                row, col = map(int, key.split("."))
+                with self.subTest(road=road, cell=key):
+                    img, solid = self.cell(f"ami_crossing_canal_road_{road}", row, col)
+                    _, deck = self.cell(f"ami_road_{road}", row * 2, 2 + col // 2)
+                    self.assertEqual(hashlib.sha256(np.packbits(solid).tobytes()).hexdigest(), want["shape"], "外形が変わった")
+                    self.assertEqual(int((solid & ~deck).sum()), want["outside"], "道路のセルの外へ出る画素の数が変わった")
+                    for part in ("railing", "joint"):
+                        self.assertTrue(want[part][road])
+                        moved = [p[:2] for p in want[part][road] if np.abs(img[p[1], p[0]] - p[2:]).max() > 8]
+                        self.assertEqual(moved, [], f"{part} の画素が変わった（x, y）")
 
 
 if __name__ == "__main__":
