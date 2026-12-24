@@ -355,6 +355,8 @@ ami_rail_ballast_base_single
 在来線（バラスト軌道）の基盤（AMI）
 ami_rail_ballast_bridge
 在来線（バラスト軌道）の橋（AMI）
+ami_rail_ballast_truss_bridge
+在来線（バラスト軌道）のトラス橋（AMI）
 ami_rail_ballast_elev_back
 在来線（バラスト軌道）の高架（奥）（AMI）
 ami_rail_ballast_elev_center
@@ -837,6 +839,8 @@ ami_wall_rail_single
 線路の壁（AMI）
 ami_wall_rail_single_catenary
 線路の壁（架線つき）（AMI）
+ami_wall_rail_truss_catenary
+鉄橋の架線（壁なし）（AMI）
 ami_wall_rail_twin
 線路の壁（斜め 2 本用）（AMI）
 ami_wall_rail_twin_catenary

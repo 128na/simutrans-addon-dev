@@ -147,6 +147,7 @@ ami_rail_ballast_old_elev_center rail way 160 旧 elev 中 160中
 ami_rail_ballast_old_elev_front rail way 160 旧 elev 前 160前
 ami_rail_ballast_old_elev_single rail way 160 旧 elev 単 160単
 ami_rail_ballast_old_tunnel rail tunnel 160 旧 tunnel - 160
+ami_rail_ballast_truss_bridge rail bridge 160 - bridge ト 160ト
 ami_rail_ballast_tunnel rail tunnel 160 - tunnel - 160
 ami_rail_concrete rail way 240 - - - 240
 ami_rail_concrete_base_back rail way 240 - - 後 240後
@@ -381,6 +382,7 @@ ami_wall_rail_old_twin rail wall - 旧 - 双 双
 ami_wall_rail_old_twin_catenary rail catenary - 稲妻+旧 - 双 稲妻+双
 ami_wall_rail_single rail wall - - - 単 単
 ami_wall_rail_single_catenary rail catenary - 稲妻 - 単 稲妻+単
+ami_wall_rail_truss_catenary rail catenary 橋 稲妻 - - 稲妻+橋
 ami_wall_rail_twin rail wall - - - 双 双
 ami_wall_rail_twin_catenary rail catenary - 稲妻 - 双 稲妻+双
 ami_wall_road_back road wall - - - 後 後
