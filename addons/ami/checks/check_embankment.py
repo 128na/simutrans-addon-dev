@@ -70,7 +70,7 @@ SNOW_MIN_DIFF = 20
 SIDES = ("front", "back")
 # 法面の斜面が視点の反対側（北・西）を向く角は、見える面が地面の部分（描かない）だけで、セルが空になる（#675）。
 # back の外の角 se は、高い角が視点側（南東）にあり、斜面は真横から見る向き（傾き約 tan30° ＝ 視線の仰角）で、細い面は透明度が閾値に満たず捨てられる。
-# 以前は高さ 0 の地面の面がこのセルを塗っていた。ゲームでは地面がそのまま見える
+# 以前は高さ 0 の地面の面がこのセルを塗っていた。ゲームでは地面がそのまま見える。pak128 の通常の版・四角錐の版は、左右の直線の間の隙間を塞ぐ 2 列だけを塗る（#1293。check_back_seam）
 HIDDEN = {("back", "corner_se")}
 # 閉じた斜め用の版は、平らな面を描かないので、back の内の角 nw も空になる（斜面は視点の反対側を向く。#869）
 CLOSED_HIDDEN = HIDDEN | {("back", "corner_nw")}
@@ -268,6 +268,41 @@ def check_snow(o, key, cell, rows, snow, mean, hidden, errors):
                       f"（{SNOW_MIN_DIFF} 以上のはず。雪の絵が夏の絵に戻っていないか。#1111）")
 
 
+# 高い辺の上端が画面で横一線になる曲がり（#1293）と、輪の奥の角（back の corner_se）の縦の隙間を塞ぐ 2 列（128px の座標）
+LEVEL_TOPS = {("back", "corner_nw"), ("front", "corner_sw"), ("front", "corner_ne")}
+SEAM_COLS = (63, 64)
+SEAM_TOP = 95   # 塞いだ列の上端（左右の直線の壁の上端）
+
+
+def check_level_top(o, key, cell, got, side, variant, errors):
+    """上端のいちばん上の行が、すぐ下の行とほぼ同じ幅か（#1293。途中までしか無い行は、角の上の 1px の横線に見える）。
+    通常の奥の角は、隣の直線の辺の枠（暗い 1 行）を覆う所まで上端が届くかも見る"""
+    n = got.sum(axis=1)
+    y = int(np.argmax(n > 0))
+    if n[y] < n[y + 1] - 4 * SCALE:
+        errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上端の行が {int(n[y])} 画素で、すぐ下の {int(n[y + 1])} 画素より短い（角の上に 1px の横線が出る。#1293）")
+    if side == "back" and not variant and y - ORG != 63 * SCALE - 1:
+        errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上端が y={y - ORG}（{63 * SCALE - 1} のはず。隣の直線の辺の枠が横線に見える。#1293）")
+
+
+def check_back_seam(o, key, cell, got, season, src, sheets, errors):
+    """輪の奥の角の真ん中の 2 列が、左右の直線（ns の右端・ew の左端の列）と同じ行を塗っているか（#1293。pak128 だけ）。
+    塞いだ列を除いた画素の集まりを返す"""
+    rest = got.copy()
+    for x, c, last in ((SEAM_COLS[0], 2, True), (SEAM_COLS[1], 3, False)):
+        sheet = f"{catalog.PREFIX}embankment_back"
+        if sheet not in sheets:
+            path = os.path.join(src, sheet + ".png")
+            sheets[sheet] = read_sheet(path, read_rows(path, 1)[1])
+        wedge, _ = painted(sheets[sheet], season * SNOW_ROWS, c, *CELL_OFFSET)
+        cols = np.flatnonzero(wedge.any(axis=0))
+        want = np.roll(wedge[:, cols[-1] if last else cols[0]], 32)   # 直線のタイルは画面で 32 行下
+        if not got[want, x + ORG].all():
+            errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の列 {x} が {int((want & ~got[:, x + ORG]).sum())} 画素足りない（輪の奥の角に縦の隙間が開く。#1293）")
+        rest[SEAM_TOP + ORG:, x + ORG] = False
+    return rest
+
+
 def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
     """1 つの絵のキーを見る。形まで比べた（描く面が無い向きで、何も塗っていないのを含む）なら 1、その前で止まったなら 0 を返す。
     variant は版の名前の接尾辞（"" は通常の版）"""
@@ -314,6 +349,12 @@ def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
     hidden = (side, spec[0]) in {"": HIDDEN, CLOSED_SUFFIX: CLOSED_HIDDEN}.get(variant, ())
     if season == 1 and summer == (sheet, r - SNOW_ROWS, c):   # 夏の絵の指し先が違うときは、上で失敗にしてある
         check_snow(o, key, cell, rows, got, mean, hidden, errors)
+    if (side, spec[0]) in LEVEL_TOPS and got.any() and not (side == "back" and variant == CLOSED_SUFFIX):
+        check_level_top(o, key, cell, got, side, variant, errors)
+    if (side, spec[0]) == ("back", "corner_se") and variant != CLOSED_SUFFIX and SCALE == 1:
+        got = check_back_seam(o, key, cell, got, season, src, sheets, errors)
+        if hidden and got.any():
+            errors.append(f"{o['name']}: {key} のセル {fmt(cell)} は、塞いだ 2 列のほかに描く面が無い向きなのに {int(got.sum())} 画素塗ってある")
     if hidden:   # 描く面が無い向き（#675。上の注）
         # 版は、何も塗っていないことまで見る。256 では奥の版の角に細い面が残るので（#941。check_cells.py の THIN_AT_LARGE）、
         # pak128 だけ。256 で塗ってあれば、通常の版と同じく下の色と形の比較に進む
