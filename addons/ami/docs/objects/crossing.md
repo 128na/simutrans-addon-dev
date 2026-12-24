@@ -69,4 +69,4 @@
 
 - 線路 4 種（木まくらぎ軌道は専用の踏切を持たない）× 舗装の里道の 4 個（`catalog.STREET_CROSSINGS`）。本体は踏切を waytype と速さだけで選ぶので、同じ 30 km/h の土の道にもこの絵が出る。生活道路（40 km/h）より遅い道の踏切が無かったので、30 km/h の道路は way の名前に依らずこの踏切を選ぶ候補になる（pak128 などの 30 km/h の道路も含む。`dataobj/crossing_logic.cc` の `get_crossing` は、way の速さ以上で最も近い最高速度を選ぶ）。
 - 絵は 1 枚（`src/ami_crossing_road_narrow_paved.png`）。`crossing_sheet` に `post_side`・`arm_len`・`lines`・`boards`・`approach` を渡して描く（既定は今の踏切の絵のまま）。木の踏板、白線と停止線は無し、舗装は線路の近くだけ（外は下の道の絵が見える）、遮断機の柱を道の中心から 3.05、遮断かんの長さ 2.4。
-- 狭軌と細い田舎道の踏切は作らない。
+- 狭軌と細い田舎道の組の踏切は作らない。本体は waytype の組が合う踏切があれば速さが合わなくても 1 つ選ぶので（`get_crossing`）、狭軌と交差させると生活道路の踏切（`ami_crossing_narrow_*_road_local`）の絵になる見込み（ソースの読みだけで、ゲームでは確かめていない）。
