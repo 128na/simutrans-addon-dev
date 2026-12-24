@@ -271,7 +271,24 @@ def _mask(obs, all_obs, tag):
     return _layer(tag, obs, all_obs)[..., 3] > 0
 
 
-def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_sheet=None, snow_rows=CANAL_SNOW_ROWS, cut_edges=False,
+def _fill_far_edge(img, way_dir):
+    """奥の絵の奥の縁（道路が入ってくる側の菱形の辺。南北は右上、東西は左上）の 1px 上が透けている画素を、道路の向きに 2px 手前の画素で埋める
+    （#1240）。踏切の奥の絵の下には、このタイル自身の運河の way の絵が描かれる。その笠石の上の縁は踏切の絵より 1px 高く、透けた所に
+    白い点線が出た。2px 手前を写すので、白線や路側は道路の向き（画面の傾き 2:1）に沿って続く"""
+    n = img.shape[0]
+    out = img.copy()
+    for x in range(n // 4, 3 * n // 4):
+        if (x < n // 2) == (way_dir == "ns"):
+            continue  # 南北は右の半分、東西は左の半分だけ
+        mx = x if way_dir == "ns" else n - 1 - x
+        y = (mx + n // 4) // 2
+        sx = x - 2 if way_dir == "ns" else x + 2
+        if img[y, x, 3] == 0 and img[y + 1, x, 3] > 0 and img[y + 1, sx, 3] > 0:
+            out[y, x] = img[y + 1, sx]
+    return out
+
+
+def canal_crossing_sheet(sheet, canal_sheet, kind,datums=None, rail=None, road_sheet=None, snow_rows=CANAL_SNOW_ROWS, cut_edges=False,
                          under_grid=False, face_lines=False, railing_rgb=None, girder_rgb=None):
     """水路の踏切のシート。kind は "road"（road_sheet の道路の直線のセルを床の路面に写す）か "rail"（共通の線路の床）。
     canal_sheet は運河の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセルを奥の絵の下地に写す。
@@ -362,6 +379,8 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
                 if cut_edges:
                     cut_alpha(back, GATE_ALPHA)
                     cut_alpha(front, GATE_ALPHA)
+                    if road is not None:
+                        back = _fill_far_edge(back, way_dir)
                 for dr, img, part in ((0, back, "back"), (1, front, "front")):
                     path = os.path.join(_s.WORK, f"{tag}_{part}_full.png")
                     save_rgba(path, img)
