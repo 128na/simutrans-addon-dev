@@ -78,7 +78,7 @@ import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 from sheetlib.track_parts import SwitchBranch  # noqa: E402  分岐の絵の斜めの枝の印（#1266）
-from sheetlib import bridge_parts, concrete_parts  # noqa: E402  橋の桁と台・坑口と橋脚のコンクリートの形と色（#1215・#1220）
+from sheetlib import bridge_parts, concrete_parts, through_bridge  # noqa: E402  橋の桁と台・坑口と橋脚のコンクリートの形と色（#1215・#1220）・下路トラスの橋（#1329）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
 
 _p = catalog.profile  # way・シートの名前 → TRACK_PROFILES の名前
@@ -892,6 +892,15 @@ for _w, _ in _WALL_TRACKS:
     for _v in TWIN_FROM:
         R.TRACK_PROFILES[f"{_p(_w.base(_v))}_twin_catenary"]["mat_skin"] = TRACK_WALL_SKIN
 
+# 下路トラスの鉄橋（#1329）: 砕石の単線の橋の描き分けから、桁を主構に替える（sheetlib の through_bridge）。橋脚は 4 マスおきなので、主構の外の面（2.5）を受ける幅にする。
+# 橋の中間に敷く架線は、架線つきの壁の single の版から壁と柱を除く。分岐・十字の壁の後始末のキーは、除いた壁を触るので外す
+TRUSS_RGB = (0.40, 0.115, 0.075)  # べんがら色
+TRUSS_PIER = (5.3, 1.5)  # 橋脚の (横切る長さ, 沿う長さ)
+_TRUSS_CAT = "ami_truss_catenary"
+R.TRACK_PROFILES[_TRUSS_CAT] = {k: v for k, v in R.TRACK_PROFILES[f"{_p(catalog.WALL_TRACK.base('single'))}_catenary"].items()
+                                if k not in ("wall_stubs_min", "wall_stubs_keep_side", "wall_corners_drop")}
+R.TRACK_PROFILES[_TRUSS_CAT].update(sheet="ami_truss_cat", wall_sheet=catalog.TRUSS_CATENARY, bridge_dress=through_bridge.strip_supports)
+
 # ---------------------------------------------------------------- リニア（ami_maglev_*。#371。範囲は ADR 0017）
 # リニア 3 種を、形で名前を付けて作る（2026-11-26、ユーザーの判断 75・案 a）。手本は超電導・常電導が iss、チューブ式が marine_express
 # （2026-11-27 のユーザーの指示）。部品は sheetlib の maglev_parts（寸法は手本の絵から測って、並べて合わせ直した値）。
@@ -1323,6 +1332,9 @@ for _old_pier, _pier_datums in ((False, _DATUMS), (True, _OLD_DATUMS)):
 for _t in catalog.ALL_TRACKS:
     SHEETS[_t.bridge] = _track_target(_p(_t.bridge))
     SHEETS[_t.tunnel] = _tunnel_target(_t)
+SHEETS[catalog.TRUSS_BRIDGE] = lambda: through_bridge.truss_bridge_sheet(
+    "ami_truss_bridge", _p(catalog.RAIL_BALLAST.bridge), catalog.TRUSS_BRIDGE, TRUSS_RGB, TRUSS_PIER)
+SHEETS[catalog.TRUSS_CATENARY] = _track_target(_TRUSS_CAT)
 # 狭軌（#370）: 地上の 2 種と、60 のトンネル（坑口は線路のトンネル、道床・レールは狭軌の 60）
 for _n in catalog.NARROWS:
     SHEETS[_n] = _track_target(_p(_n))
