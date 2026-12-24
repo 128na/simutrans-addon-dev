@@ -196,7 +196,7 @@ par "坑口の奥の絵が全体で、手前の絵がその一部か（check_tun
 par "雪の基盤の版の下の端に路面の板の切り口が出ていないか（暗い列が通常の版より多くないか。check_snow_edge.py。#360・#366）" chk_snow_edge
 par "道路のカーブと隣の直線をつないだとき、タイルの辺に地面が透けないか（check_curve_join.py。#378）" chk_curve_join
 par "路面表示の坂のセルの奥の縁が、1 画素おきに欠けていないか（check_slope_seam.py。#1112）" chk_slope_seam
-par "手前の壁の裾に、下の基盤が明るい線でのぞかないか（check_wall_foot.py。#1287）" chk_wall_foot
+par "手前の壁の裾に、下の絵の縁が線でのぞかないか（check_wall_foot.py。#1287）" chk_wall_foot
 par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
 par "手で写した一覧と md のリンク（tools/ci/test_doc_lists.py・check_md_links.py。#1030・#1126）" chk_docs

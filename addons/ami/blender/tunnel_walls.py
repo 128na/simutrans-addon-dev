@@ -518,3 +518,4 @@ def register(catalog, profile_of, opt=None):
             name = catalog.tunnel_wall_road(kind, shape)
             R.ROAD_PROFILES[name] = dict(src, sheet=f"{name}_way", prefix=f"{name}_", wall_sheet=name, groups=groups,
                                          parts=parts(kind, True, opt), rise=R.CAT_RISE, curve=shape)
+            R.ROAD_PROFILES[name].pop("wall_foot", None)  # 線路の内壁と同じ（#1287）
