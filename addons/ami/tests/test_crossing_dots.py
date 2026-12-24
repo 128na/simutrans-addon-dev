@@ -83,15 +83,19 @@ class CrossingDotsTest(unittest.TestCase):
         # 道路のセルの外に残った画素だけを、同じ列でいちばん近い道路の画素の色にする。不透明度と、道路の中・透けた所は変えない
         road = np.zeros((12, 3, 4), np.uint8)
         for y in range(4, 8):
-            road[y, :2] = (y, 0, 0, 255)  # 列 2 は道路が無い
+            road[y, 0] = (y, 0, 0, 255)  # 列ごとに違う色（別の列から取る誤りを見つける）。列 2 は道路が無い
+            road[y, 1] = (y, 1, 0, 255)
         back = np.full((12, 3, 4), 200, np.uint8)
         back[4:8, :2] = road[4:8, :2]
         back[0, 0, 3] = 0
         back[9, 1, 3] = 90
-        out = self.R.canal_crossing._paint_deck_edge(back, road)
+        paint = self.R.canal_crossing._paint_deck_edge
+        # 線路の踏切は塗らない（pak256 の road は岸だけを残した線路のセル）
+        np.testing.assert_array_equal(paint(back, road, "rail"), back)
+        out = paint(back, road, "road")
         np.testing.assert_array_equal(out[..., 3], back[..., 3])
         np.testing.assert_array_equal(out[1:4, 0, :3], [(4, 0, 0)] * 3)
-        np.testing.assert_array_equal(out[8:, 1, :3], [(7, 0, 0)] * 4)
+        np.testing.assert_array_equal(out[8:, 1, :3], [(7, 1, 0)] * 4)
         np.testing.assert_array_equal(out[4:8], back[4:8])
         np.testing.assert_array_equal(out[0, 0], back[0, 0])
         np.testing.assert_array_equal(out[:, 2], back[:, 2])

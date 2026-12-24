@@ -299,10 +299,12 @@ def _fill_far_edge(img, way_dir, road=None):
     return out
 
 
-def _paint_deck_edge(back, road):
+def _paint_deck_edge(back, road, kind):
     """下ろした桁の絵で、写した道路のセルの外に残った画素（手前は床の下の桁の側面、奥は下地に写した運河の水面）を、同じ列でいちばん近い
     道路の画素の色で塗る（#1297）。歩道の上や雪では、床の縁の暗い青灰の線に見えた。欄干と継ぎ目を重ねる前に呼ぶ。塗るのは色だけで、
     不透明度は変えない（外形も、升の外へ出る画素の数も同じ）"""
+    if kind != "road":
+        return back
     out = back.copy()
     solid = road[..., 3] > 0
     for x in np.nonzero(solid.any(axis=0))[0]:
@@ -320,7 +322,8 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
     datums・rail は線路の way の基準面とレール (内側, 外側, 上面)（kind が rail のとき。crossing.py と同じ渡し方）。
     cut_edges が真なら、縁の半透明を切り（AMI の絵。#1056）、道路は奥の辺の上を埋め（_fill_far_edge）、下ろした桁の縁の
     線を床の色にする（_paint_deck_edge）。pak256 の道路の跳ね橋も
-    cut_edges を渡すので、pak256 が AMI_COMMIT を上げると埋めた絵になる。
+    cut_edges を渡すので、pak256 が AMI_COMMIT を上げると埋めた絵になる。pak256 の線路の跳ね橋も cut_edges と road_sheet を渡すが、
+    その road は岸だけを残した線路のセルなので、縁の線は塗らない（塗ると床が縦じまになる）。
     次の 4 つも既定は今までの絵のまま（AMI は #1067 の精細化のラウンド 1 の組を渡す）:
     under_grid が真なら、起こした奥の桁の裏に横桁と縦桁（UNDER_GRID）。face_lines が真なら（道路だけ。road_sheet が要る）、起こした
     道路の桁の表に、写した道路の白線を形で描く（白線の位置は写した道路の南北の直線のセルから読む）。railing_rgb・girder_rgb は欄干・
@@ -397,7 +400,7 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
                     if road is not None:
                         back = _over(back, road)
                         if cut_edges:
-                            back = _paint_deck_edge(back, road)
+                            back = _paint_deck_edge(back, road, kind)
                     back = _over(back, _layer(tag + "_joint", joints, all_obs))
                     back = _over(back, _layer(tag + "_railing", railing(far + near_obs), all_obs))
                     front = np.zeros_like(base)
