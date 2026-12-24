@@ -9,8 +9,9 @@ from .cells import ROAD_CY, make_sheet, render_cell
 from .core import clear_models, set_anchor
 
 # 枠の寸法（1 単位 ≈ 1 m。2 車線の道路の中央 v=0 の両側に 1 つずつ）。u は道の向き、v は横
-ROTARY_STOP_BUS = dict(u=((-4.55, 4.55),), v0=0.6, v1=2.95, w=0.3)                  # バス（1 タイル 1 台）
-ROTARY_STOP_TAXI = dict(u=((-4.5, -0.45), (0.45, 4.5)), v0=0.8, v1=2.85, w=0.22)    # タクシー（1 タイル 2 台）
+# 外の線は道路の外側線（内の縁 v=3.3）から離す。近いと 1px の点の列になる（#1248）
+ROTARY_STOP_BUS = dict(u=((-4.55, 4.55),), v0=0.75, v1=2.6, w=0.3)                  # バス（1 タイル 1 台）
+ROTARY_STOP_TAXI = dict(u=((-4.5, -0.45), (0.45, 4.5)), v0=0.85, v1=2.55, w=0.22)    # タクシー（1 タイル 2 台）
 
 
 def _frames(plan, box):

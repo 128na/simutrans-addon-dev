@@ -522,6 +522,7 @@ for _n, _s in NARROW_SETTINGS.items():
     # 分岐の追加画像（ex_switches）は描かない: 本体は waytype を問わず ex 画像を選ぶが、AMI が ex 画像を作るのは track・tram・road の way だけ（ami_dat.py の EX_WAYS）
     R.TRACK_PROFILES[_p(_n)] = dict({"sheet": _n, "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True,
                                      "groups": ("body", "weathering", "buffer"), **_way_flags(_n), "end_from_edge": END_FROM_EDGE},
+                                    fill_open=True,
                                     **_with_near_bed(dict({"snow_skin": _BALLAST_SNOW_SKIN, "replace": _NARROW_REPLACE, "parts": _BALLAST_PARTS}, **_s),
                                                      *_NARROW_SLOPES[_n], _NARROW_BEDS))
 

@@ -50,6 +50,7 @@ YARD_RAIL_U = YARD_U1 - 0.06       # 柵の位置（外の縁）
 _M_YARD_DECK = ("yard_deck", (0.46, 0.48, 0.48), 0.6)          # 歩み板（グレーチング）
 _M_YARD_DECK_SNOW = ("yard_deck_snow", (0.90, 0.93, 0.97), 0.9)
 _M_YARD_FRAME = ("yard_frame", (0.58, 0.58, 0.56), 0.7)        # 脚・桁
+_M_YARD_SKIRT_SNOW = ("yard_skirt_snow", (0.62, 0.66, 0.74), 0.9)  # 雪の版の歩み板の下（脚の代わりのひと続きの影。#1248）
 _M_YARD_RAIL = ("yard_rail", (0.86, 0.74, 0.22), 0.5)          # 柵（黄色の手すり）
 
 
@@ -93,9 +94,12 @@ def build_yard(snow, open_minus, open_plus, look=None):
         y = -TILE / 2 + YARD_PITCH * (k + 0.5)
         if not (y0 + YARD_LEG_W <= y <= y1 - YARD_LEG_W):
             continue
-        for x in (x0 + 0.05, x1 - 0.05 - YARD_LEG_W):
+        for x in (x0 + 0.05, x1 - 0.05 - YARD_LEG_W) if not snow else ():  # 雪では脚が等間隔の黒い点になるので、下の帯に替える
             frame.append(_depot_box(x, x + YARD_LEG_W, y - YARD_LEG_W / 2, y + YARD_LEG_W / 2, 0, z1 - YARD_DECK_T))
         rail.append(_depot_box(-YARD_RAIL_U, -YARD_RAIL_U + YARD_RAIL_T, y - YARD_RAIL_T / 2, y + YARD_RAIL_T / 2, z1, z1 + YARD_RAIL_H))
+    if snow:
+        for x in (x0 + 0.05, x1 - 0.05 - YARD_LEG_W):
+            frame.append(_depot_box(x, x + YARD_LEG_W, y0, y1, 0, z1 - YARD_DECK_T))
     # 柵の横の棒（上と中ほど）
     bar_t = look.get("bar_t", YARD_RAIL_T)
     stripes, rail_b = look.get("bar_stripes"), []
@@ -133,7 +137,7 @@ def build_yard(snow, open_minus, open_plus, look=None):
         extra.append(("yard_trodden", spec, _depot_box(x - w / 2, x + w / 2, y0, y1, z1, z1 + 0.004)))
     mats = look.get("mat", {})
     out = [mesh_object("yard_deck", *merge(deck), _yard_mat(mats.get("deck_snow", _M_YARD_DECK_SNOW) if snow else mats.get("deck", _M_YARD_DECK))),
-           mesh_object("yard_frame", *merge(frame), _yard_mat(_M_YARD_FRAME)),
+           mesh_object("yard_frame", *merge(frame), _yard_mat(_M_YARD_SKIRT_SNOW if snow else _M_YARD_FRAME)),
            mesh_object("yard_rail", *merge(rail), _yard_mat(_M_YARD_RAIL))]
     if rail_low:
         out.append(mesh_object("yard_rail_low", *merge(rail_low), _yard_mat(low[1])))
