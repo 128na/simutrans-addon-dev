@@ -529,7 +529,8 @@ blender -b --factory-startup --python ../../tools/blender/special_preview.py -- 
 ```
 
 - かかる時間の目安（2026-12-24、GitHub Actions の Ubuntu 24.04・4 コアで確かめた。クラウドの実機は [#1219](https://github.com/128na/simutrans-addon-dev/issues/1219) の試しで案 1 つが 2〜3 分）: 用意が約 30 秒、車庫のシート 1 枚が約 3 分 15 秒。4 コアでは描画の枠が 1 つなので、`render_parallel.py` に何枚渡しても 1 枚ずつ描く（4 枚で約 13 分）。
-- `render.py` は `src/` のシートと dat（`icon_cells.txt` も）を上書きする。描いた絵は `/tmp` か `docs/records/` の置き場へ写し、`git checkout -- src` で戻す（コミットしない）。
+- クラウドの実機では、この手順をまだ流していない（apt と Python 3.11 の取り寄せが通るか）。#1219 の試しは、同じ版の bpy を手で入れて描いた。
+- `render.py` は `src/` のシートと控え（`*.icon_cells.txt` など）を上書きする。描いた絵は `/tmp` か `docs/records/` の置き場へ写し、`git checkout -- src` で戻す（コミットしない）。
 - ゲームでの見え方の下見は `tools/zoom_preview.py`（色の段・夜・縮小。`tools/README.md`）。Blender は要らない。建物と下の道は `--under`・`--over` で重ねる。上のフォルダのまま、車庫と線路の例:
 
   ```bash

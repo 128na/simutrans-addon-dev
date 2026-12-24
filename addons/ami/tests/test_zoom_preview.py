@@ -156,20 +156,39 @@ class ViewTest(unittest.TestCase):
         self.assertEqual(out.getpixel((24 + 8 + 16, 16)), (200, 0, 0))   # 3 区画目（列は source・day・night）
 
     def test_under_and_over_layers_keep_their_own_offset(self):
-        # 本体の絵は offset (0,-4)、下の絵は (0,0): 下の絵の画素は、本体の絵の原点より 4px 下に出る
-        red, blue = sprite(0, 2, (200, 0, 0, 255), 256), sprite(4, 2, (0, 0, 200, 255), 256)
-        green = sprite(0, 1, (0, 200, 0, 255), 256)
-        out = z.view([(0, 0, red, None)], 1, offset=(0, -4), under=[(blue, (0, 0))], over=[(green, (0, -4))])
-        self.assertEqual(tuple(out[0, 0]), (0, 200 & 0xFC, 0))     # over は本体の上
-        self.assertEqual(tuple(out[0, 1]), (200 & 0xF8, 0, 0))
-        self.assertEqual(tuple(out[4, 4]), (0, 0, 200 & 0xF8))
+        # 本体は offset (-64,-32)。下の絵は右へ 8・下へ 16、上の絵は左へ 8・上へ 16 ずれる。上の絵のずれの分だけ画面の原点が動く
+        red = sprite(0, 2, (200, 0, 0, 255), 256)
+        blue = sprite(0, 2, (0, 0, 200, 255), 256)
+        green = sprite(0, 2, (0, 200, 0, 255), 256)
+        for den in (1, 2):
+            out = z.view([(0, 0, red, None)], den, offset=(-64, -32), under=[(blue, (-56, -16))], over=[(green, (-72, -48))])
+            px, py = 8 // den, 16 // den   # 足した余白 = 本体の絵の原点
+            self.assertEqual(tuple(out[py, px]), (200 & 0xF8, 0, 0))
+            self.assertEqual(tuple(out[0, 0]), (0, 200 & 0xFC, 0))
+            self.assertEqual(tuple(out[py + py, px + px]), (0, 0, 200 & 0xF8))
+        raw = z.view([(0, 0, red, None)], 1, offset=(-64, -32), under=[(blue, (-56, -16))], over=[(green, (-72, -48))], raw=True)
+        self.assertEqual((tuple(raw[0, 0]), tuple(raw[32, 16])), ((0, 200, 0), (0, 0, 200)))
+
+    def test_under_is_below_and_over_is_above(self):
+        red, blue, green = (sprite(0, 2, c, 256) for c in ((200, 0, 0, 255), (0, 0, 200, 255), (0, 200, 0, 255)))
+        under = z.view([(0, 0, red, None)], 1, under=[(blue, (0, 0))])
+        over = z.view([(0, 0, red, None)], 1, under=[(blue, (0, 0))], over=[(green, (0, 0))])
+        self.assertEqual(tuple(under[0, 0]), (200 & 0xF8, 0, 0))
+        self.assertEqual(tuple(over[0, 0]), (0, 200 & 0xFC, 0))
+
+    def test_grid_keeps_a_layer_that_sticks_out_to_the_upper_left(self):
+        red, green = sprite(0, 2, (200, 0, 0, 255), 32), sprite(0, 2, (0, 200, 0, 255), 32)
+        out = z.grid([(0, 0, red, None)], zooms=(1,), scale=1, over=[(green, (-16, -8))])
+        column = out.width // 3
+        self.assertEqual(out.getpixel((column, 16)), (0, 200 & 0xFC, 0))   # 2 列目（day）の左上が上の絵
 
     def test_layer_spec_is_split_from_the_right(self):
         with tempfile.TemporaryDirectory() as d:
             sheet = os.path.join(d, "a@b.png")
-            Image.fromarray(np.tile(sprite(0, 8), (1, 2, 1))).save(sheet)
+            cells = np.hstack([sprite(0, 8, (10, 10, 10, 255)), sprite(0, 8, (90, 90, 90, 255))])
+            Image.fromarray(cells).save(sheet)
             cell, offset = z.parse_layer(sheet + "@0,1@-64,-32", 16)
-            self.assertEqual((cell.shape, offset), ((16, 16, 4), (-64, -32)))
+            self.assertEqual((cell.shape, int(cell[0, 0, 0]), offset), ((16, 16, 4), 90, (-64, -32)))
             with self.assertRaises(SystemExit):
                 z.parse_layer(sheet, 16)
 

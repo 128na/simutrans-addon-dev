@@ -1,16 +1,17 @@
 """PyPI の bpy を、`blender` の実行ファイルのふりをして動かす（クラウドの Claude Code 用。#1243）。
 
 クラウドには Blender の実行ファイルが無く、PyPI の bpy なら入る。このリポジトリの描画の道具は
-`blender -b --factory-startup --python-exit-code 1 --python <スクリプト> -- <引数…>`（枠を取れたときは `--threads <数>` も）を呼ぶので、
+`blender -b --factory-startup --python-exit-code 1 --python <スクリプト> [-- <引数…>]` を呼ぶので、
 その引数を読んで、スクリプトを bpy のある Python の中で流す。`blender` という名前の呼び口は addons/ami/setup-cloud-render.sh が作る。
 pak256 の tools/ci/bpy_blender.py（128-bit-net/pak256）を下敷きにした。
 
 使い方（直に流すとき）: <bpy のある python> tools/ci/bpy_blender.py [-b] [--factory-startup] [--python-exit-code N]
-    [--threads N] --python <スクリプト> -- <スクリプトへの引数…>
+    --python <スクリプト> [-- <スクリプトへの引数…>]
     <bpy のある python> tools/ci/bpy_blender.py --version
 
 - 知らない引数は、黙って流さず、理由を出して止まる（Blender の引数を足したときに、気づかず効かないのを避ける）。
-- 描き終えた後は `os._exit` で終える（`--threads` を付けると bpy の終わりの片付けで戻らないことがあると、pak256 で分かっている）。
+- スクリプトに渡る `sys.argv` は、本物の Blender と同じく、`--` を付けたときだけ `--` を含む（道具は `--` の有無で「全部を描く」を決める）。
+- 描き終えた後は `os._exit` で終える（bpy の終わりの片付けを待たない。pak256 と同じ）。
 - スクリプトが例外で落ちたら、終了コード 1（`--python-exit-code` の値は使わない）。
 - `bpy.app.binary_path` は bpy では空なので、環境変数 BPY_BLENDER_BIN（呼び口の場所）を入れる（icons.py は自分で別の Blender を起こす）。
 """
@@ -18,13 +19,13 @@ import os
 import sys
 
 # 値を 1 つ取る引数 / 取らない引数
-WITH_VALUE = ("--python-exit-code", "--python", "-P", "--threads", "-t")
+WITH_VALUE = ("--python-exit-code", "--python", "-P")
 FLAGS = ("-b", "--background", "--factory-startup")
 
 
 def parse(argv):
-    """引数を {"script": パスか None, "threads": 数か None, "rest": `--` より後ろ, "version": 真偽} に分ける。"""
-    out = {"script": None, "threads": None, "rest": [], "version": False}
+    """引数を {"script": パスか None, "rest": `--` より後ろ（`--` が無ければ None）, "version": 真偽} に分ける。"""
+    out = {"script": None, "rest": None, "version": False}
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -42,10 +43,6 @@ def parse(argv):
             value = argv[i + 1]
             if a in ("--python", "-P"):
                 out["script"] = value
-            elif a in ("--threads", "-t"):
-                if not value.isdecimal() or int(value) < 1:
-                    raise SystemExit(f"[bpy_blender] --threads は 1 以上の数（{value!r}）")
-                out["threads"] = int(value)
             elif not value.isdecimal():
                 raise SystemExit(f"[bpy_blender] --python-exit-code は数（{value!r}）")
             i += 2
@@ -56,6 +53,11 @@ def parse(argv):
     return out
 
 
+def script_argv(rest):
+    """スクリプトに見せる sys.argv。"""
+    return [sys.executable] if rest is None else [sys.executable, "--", *rest]
+
+
 def main(argv):
     opts = parse(argv)
     import bpy  # noqa: PLC0415 — test_bpy_blender.py は bpy 無しで parse を読むので、ここで読む
@@ -63,15 +65,8 @@ def main(argv):
         print("Blender", bpy.app.version_string)
         return 0
     bpy.app.binary_path = os.environ.get("BPY_BLENDER_BIN", "")
-    if opts["threads"]:
-        @bpy.app.handlers.persistent
-        def fix_threads(scene, *_):
-            scene.render.threads_mode = "FIXED"
-            scene.render.threads = opts["threads"]
-
-        bpy.app.handlers.render_pre.append(fix_threads)
     import runpy
-    sys.argv = [sys.executable, "--", *opts["rest"]]
+    sys.argv = script_argv(opts["rest"])
     code = 0
     try:
         runpy.run_path(opts["script"], run_name="__main__")

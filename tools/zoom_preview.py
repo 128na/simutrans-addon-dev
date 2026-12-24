@@ -190,8 +190,11 @@ def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUN
     under・over は、どのタイルにも back の下・front の上に重ねる別の絵 [(セルの RGBA, その絵の offset)]。"""
     size = tiles[0][2].shape[1]
     wx, wy = max(t[0] for t in tiles), max(t[1] for t in tiles)
-    w = -(-(size + (wx + wy) * (raster // 2)) // den) + 8
-    h = -(-(size + (wx + wy) * (raster // 4)) // den) + 8
+    # 位置合わせの違う絵がセルの外へ出る分だけ、画面を広げる
+    (lead_x, lead_y), (tail_x, tail_y) = _margins(offset, under, over)
+    pad_x, pad_y = -(-lead_x // den), -(-lead_y // den)
+    w = -(-(size + (wx + wy) * (raster // 2) + tail_x) // den) + 8 + pad_x
+    h = -(-(size + (wx + wy) * (raster // 4) + tail_y) // den) + 8 + pad_y
     ground = np.array(ground, np.int64)
     if raw:
         canvas = np.broadcast_to(ground, (h, w, 3)).copy()
@@ -203,7 +206,8 @@ def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUN
         oy = (tx + ty) * (raster // 4) // den
         for layer, lo in _layers(back, front, offset, under, over):
             # 位置合わせの違う絵は、縮小後の offset の差だけずらす（rezoom の戻り値は、その絵の offset を含まない位置）
-            ax, ay = ox + int(lo[0] / den) - int(offset[0] / den), oy + int(lo[1] / den) - int(offset[1] / den)
+            ax = pad_x + ox + int(lo[0] / den) - int(offset[0] / den)
+            ay = pad_y + oy + int(lo[1] / den) - int(offset[1] / den)
             if raw:
                 # 元の色: 縮小はしても、色は 8 ビットのまま（透明色と α 0 を抜いた平均）
                 part, (left, top) = _raw_rezoom(layer, den, lo)
@@ -213,6 +217,12 @@ def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUN
                 color, weight = screen_colors(part, night)
                 _paste(canvas, color, weight, ax + left, ay + top)
     return canvas.astype(np.uint8) if raw else to_rgb(canvas)
+
+
+def _margins(offset, under, over):
+    """重ねる絵が本体の絵のセルより前（左・上）と後ろ（右・下）へずれる、等倍の画素の最大。((x, y), (x, y))。"""
+    shifts = [(lo[0] - offset[0], lo[1] - offset[1]) for _, lo in list(under) + list(over)]
+    return (tuple(max([0] + [-d[i] for d in shifts]) for i in (0, 1)), tuple(max([0] + [d[i] for d in shifts]) for i in (0, 1)))
 
 
 def _layers(back, front, offset, under, over):
@@ -296,7 +306,9 @@ def grid(tiles, before=None, night=4, offset=(0, 0), zooms=ZOOMS, scale=3, raste
         draw.text(((w + gap) * i + 2, 2), name, fill=(0, 0, 0))
         for r, den in enumerate(zooms):
             img = Image.fromarray(view(part, den, level, offset, raw, raster, ground, under, over))
-            box = tuple(int(v // den) for v in (x0, y0, x1, y1))
+            lead_x, lead_y = _margins(offset, under, over)[0]
+            pad = (-(-lead_x // den), -(-lead_y // den))  # view が左・上に足した分
+            box = tuple(int(v // den) + pad[i % 2] for i, v in enumerate((x0, y0, x1, y1)))
             out.paste(img.crop(box).resize((w, h), Image.NEAREST), ((w + gap) * i, head + (h + gap) * r))
     return out
 
