@@ -17,6 +17,16 @@ def _pair(sx, a, b):
     return sorted((sx * a, sx * b))
 
 
+def _front_barge(m, curve, y0, y1, lo, hi):
+    """口の側の破風の板。shell と同じく curve から lo〜hi の間だが、口の上では下の端を口の高さで止める（出入りする車両に掛からないように）"""
+    n = 16
+    door = [-m.dw + 2 * m.dw * i / n for i in range(n + 1)]
+    under = [(x, z + lo) for x, z in curve if x < -m.dw] + [(-m.dw, height(curve, -m.dw) + lo)]
+    under += [(x, max(height(curve, x) + lo, m.dh)) for x in door]
+    under += [(m.dw, height(curve, m.dw) + lo)] + [(x, z + lo) for x, z in curve if x > m.dw]
+    return ex_y(under + [(x, z + hi) for x, z in reversed(curve)], y0, y1)
+
+
 def rail(m):
     """電車の検修庫: 青みの濃い灰の折板の切妻屋根と天窓、会社の色の門形の枠と軒の帯、連なる高窓。脇に機器の箱と、台に並べた車輪"""
     wall = mottled("panel_white", (0.64, 0.655, 0.64), 0.05, 2.0, 0.10, streak=0.10)
@@ -198,8 +208,8 @@ def narrow(m):
     m.inside(w - 0.3, y1 - 0.3)
     for side, y in (("s", FRONT), ("n", y1)):
         m.end_wall(side, board, gable, plane=y, door=side == "s")
-        a, b = (-y - 0.09, -y + 0.12) if side == "s" else (y - 0.12, y + 0.24)   # 裏は屋根（y1 + 0.2 まで）より外へ出し、破風の幅を見せる
-        m.add(side, barge, shell(gable, a, b, -0.26, 0.10))
+    m.add("s", barge, _front_barge(m, gable, S - 0.09, S + 0.12, -0.26, 0.22))
+    m.add("n", barge, shell(gable, y1 - 0.12, y1 + 0.24, -0.26, 0.10))   # 裏は屋根（y1 + 0.2 まで）より外へ出し、破風の幅を見せる
     # 裏の妻: 会社の色の両開きの板戸と、その両脇の小窓。入口が奥の向きでも会社の色が読める
     for u in (-2.72, 2.72):
         m.add("n", batten, fbox("n", y1, u - 0.14, u + 0.14, 0, height(gable, u) - 0.3, 0, 0.06))
@@ -361,8 +371,9 @@ def canal(m):
     m.inside(w - 0.3, y1 - 0.3)
     for side, y in (("s", FRONT), ("n", y1)):
         m.end_wall(side, board, gable, plane=y, door=side == "s")
-        a, b = (-y - 0.09, -y + 0.25) if side == "s" else (y - 0.25, y + 0.09)
-        m.add(side, company("barge_c", 0.40), shell(curve, a, b, -0.24, 0.14))
+    barge = company("barge_c", 0.40)
+    m.add("s", barge, _front_barge(m, curve, S - 0.09, S + 0.25, -0.24, 0.20))
+    m.add("n", barge, shell(curve, y1 - 0.25, y1 + 0.09, -0.24, 0.14))
     for sx in (-1, 1):
         m.add("s", WHITE, fbox("s", FRONT, *_pair(sx, m.dw, m.dw + 0.32), 0, m.dh, 0, 0.09))
         m.add("s", YELLOW, fbox("s", FRONT, *_pair(sx, 4.35, 4.75), 0, 0.95, 0, 0.1))
