@@ -556,7 +556,7 @@ cd addons/ami
 bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 ```
 
-- かかる時間の目安（2026-12-24、GitHub Actions の Ubuntu 24.04・4 コア）: 用意が約 3 分（置き場は約 600 MB）、撮影が pak の組みを入れて 1 枚約 50 秒。用意済みなら 2 回目の用意は数秒。
+- かかる時間の目安（2026-12-24、GitHub Actions の Ubuntu 24.04・4 コア）: 用意が約 3 分（置き場は約 600 MB）、撮影が pak の組みを入れて 1 枚約 50 秒。用意済みなら 2 回目の用意は数秒。`ci.env` の版や `setup-cloud-game.sh` が変わったら、撮る前に用意を流し直す。
 - `cloud_shot.sh` は今の `src/` から `dist/ami.pak` を組んで（`PAK=<pak>` で差し替え）、16 四方の平らな地図で起動し、nut を流して 1 枚撮って閉じる。敷く物と撮る場所は、`ingame/cloud_sample.nut` を写して変える。画面の大きさは `SCREEN=800x600` などで変える。
 - クラウドで描き直した絵を撮るときは、`render.py` で描いた後、`git checkout -- src` で戻す前に撮る。
 - 手元の検証（`ingame/` のほかのスクリプト）との違い: 地図が小さく高さも坂も無い、pak128 は 2.8.1 で手元の検証のフォルダの物と同じとは限らない、本体は Windows 版でなく Linux の SDL2 版。見た目の合否は手元のゲームで決める。

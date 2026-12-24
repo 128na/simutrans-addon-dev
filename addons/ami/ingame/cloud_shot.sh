@@ -45,23 +45,30 @@ mkdir -p "$run/addons/pak128" "$run/save"
 cp "$PAK" "$run/addons/pak128/ami.pak"
 cp "$ROOT/tools/ci/pak_names_scenario/empty-16x16.sve" "$run/save/"
 
+mcp() { timeout 60 python3 "$GAME/mcp_client.py" --port "$PORT" "$@"; }
+# 同じポートで別のゲームが動いていると、敷設と撮影がそちらに向くので、起動の前に確かめる
+if mcp --timeout 5 --run-squirrel "return 1;" > /dev/null 2>&1; then
+  echo "ポート $PORT で既にゲームが動いている（PORT を替える）" >&2; exit 1
+fi
+
 (cd "$run" && exec xvfb-run -a -s "-screen 0 ${SCREEN}x24" "$run/sim" -use_workdir -singleuser -objects pak128/ -addons -nosound -nomidi \
-  -lang en -screensize "$SCREEN" -load empty-16x16 -mcp-port "$PORT" > "$run/game.log" 2>&1) &
+  -lang en -screensize "$SCREEN" -load empty-16x16 -mcp-port "$PORT" -debug 3 > "$run/game.log" 2>&1) &
 game=$!
 
-mcp() { timeout 60 python3 "$GAME/mcp_client.py" --port "$PORT" --timeout 30 "$@"; }
 up=0
 for _ in $(seq 1 60); do
-  mcp --run-squirrel "return 1;" > /dev/null 2>&1 && { up=1; break; }
+  mcp --timeout 5 --run-squirrel "return 1;" > /dev/null 2>&1 && { up=1; break; }
+  kill -0 "$game" 2> /dev/null || break  # 落ちたら待たない
   sleep 2
 done
 [ "$up" = 1 ] || { echo "ゲームが起動しなかった" >&2; tail -20 "$run/game.log" >&2; exit 1; }
 
-mcp --run-squirrel "$(cat "$nut")"
+# nut の誤り（{"error":…}）と空の応答は mcp_result.py が 1 にする
+mcp --timeout 30 --run-squirrel "$(cat "$nut")" | python3 -X utf8 "$AMI/ingame/mcp_result.py"
 sleep 3
-mcp --capture "$(realpath -m "$out")"
-mcp --run-squirrel "quit(); return 1;" > /dev/null 2>&1 || true
-if grep -q "sent query:" "$run/game.log"; then
-  echo "使用状況を外へ送った（settings.xml の扱いを確かめる）" >&2
+mcp --timeout 30 --capture "$(realpath -m "$out")"
+# 使用状況を外へ送っていないことを出力でも確かめる（tools/ci/check_pak_load.py と同じ印）。ゲームは終わりの trap で閉じる
+if grep -q "sent query:" "$run/game.log" || ! grep -q "statistics log is not send\." "$run/game.log"; then
+  echo "使用状況を送らない印が出ていないか、送った（settings.xml の扱いを確かめる）" >&2
   exit 1
 fi

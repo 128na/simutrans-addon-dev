@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # クラウドの Claude Code（Claude Code on the web）で、ゲームの画面を撮る（ingame/cloud_shot.sh）ための物を用意する（#1243）。
-# 撮るセッションが、要るときだけ流す（root。用意済みなら何もしない）。検査だけの作業には要らないので、setup-cloud.sh からは呼ばない。
+# 撮るセッションが、要るときだけ流す（root。apt と makeobj は毎回確かめ、本体・pak128 は用意済みなら作り直さない）。検査だけの作業には要らないので、setup-cloud.sh からは呼ばない。
 #   bash addons/ami/setup-cloud-game.sh
 # 作る物（CLOUD_GAME_DIR。既定は ~/.cache/simutrans-addon-dev/cloud-game）: 画面を持つ OTRP 本体（BACKEND=sdl2。版は ci.env の HEADLESS_SIM と同じ
 #   コミット。Xvfb の仮想の画面で動かす）、本体のテーマと言語、pak128（ci.env の PAK128_URL）、MCP のクライアント。本体は改修しない。
@@ -13,7 +13,7 @@ CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/simutrans-addon-dev"
 TOOLS_DIR="${TOOLS_DIR:-$CACHE/ci-tools}"
 GAME="${CLOUD_GAME_DIR:-$CACHE/cloud-game}"
 ref="${HEADLESS_SIM#otrp:}"
-stamp="$ref $PAK128_URL"
+stamp="$ref $PAK128_URL $(sha1sum "${BASH_SOURCE[0]}" | cut -c1-12)"  # ci.env の版とこのスクリプトが変われば作り直す
 
 step() { echo "== [setup-cloud-game] $1"; }
 
