@@ -2276,6 +2276,25 @@ EMBANKMENT_DIAG_MIRROR_MAT = ("embankment_diag_mirror", EMBANKMENT_MAT[1])   # �
 EMBANKMENT_DIAG_MAT = ("embankment_diag", EMBANKMENT_MAT[1])   # 斜めのセル（diag_*。#852）の法面の材質（呼ぶ側の mat_skin が、枠を斜辺に沿う向きにした法枠に替える）
 
 
+def _emb_close_diag_seam(path):
+    """横向きの斜め（diagonal[nw]）の奥の絵の継ぎ目を塞ぐ（#1293）。画面で横に並ぶ同じ絵の間の升（se）は絵が無いので、
+    持ち分の菱形に入らない左右の端の列と、直線の下端との間の 1 行が地面のまま残った。端の列は隣の列の写しで埋め、
+    上の辺は、いちばん低い列だけを 1 行上へ伸ばす。pak128 だけ（大きいほうの持ち分は端の列まで届き、隙間も線も出ない）"""
+    img = load_rgba8(path).copy()
+    opaque = img[..., 3] > 0
+    cols = np.flatnonzero(opaque.any(axis=0))
+    left, right = CELL // 2 - 64, CELL // 2 + 63
+    img[:, left:cols[0]] = img[:, cols[0]:cols[0] + 1]
+    img[:, cols[-1] + 1:right + 1] = img[:, cols[-1]:cols[-1] + 1]
+    opaque = img[..., 3] > 0
+    tops = {int(x): int(np.argmax(opaque[:, x])) for x in np.flatnonzero(opaque.any(axis=0))}
+    lowest = max(tops.values())
+    for x, y in tops.items():
+        if y == lowest:
+            img[y - 1, x] = img[y, x]
+    save_rgba(path, img)
+
+
 def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, closed=False, pyramid=False):
     """盛土の way のシート（AMI。#123）。side は front・back。行 0〜3 が夏の絵、行 4〜7 が雪の絵（_EMB_SNOW_ROW）。
     closed は閉じた斜め用の版（#800）のシートで、曲がり（corner_*）のセルだけを、高い辺の高さの平らな面とその縁の側面を作らずに描く
@@ -2302,6 +2321,8 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
                 if slope:
                     apply_slope(ob, slope)
                 cells[(row0 + r, c)] = _pier_cell(f"{sheet}{tag}_{name}", slope)
+                if side == "back" and name == "diagc_nw" and SCALE == 1:
+                    _emb_close_diag_seam(cells[(row0 + r, c)])
     if closed or pyramid:
         make_sheet(cells, 2 * _EMB_SNOW_ROW, 10, os.path.join(SRC, sheet + ".png"))
         return
