@@ -2,7 +2,7 @@
 // 寒帯のタイルは、高さに関係なく地面・線路・道路・建物が雪の絵になる（本体 boden/wege/weg.cc・obj/gebaeude.cc ほか）。
 // 写して、敷く物と座標を変えて使う。build_way・build_depot は、敷けたら null、敷けなければ理由の文字列を返す。
 local pl = player_x(0)
-local public = player_x(1)  // 気候の変更は公共事業で（所持金を気にしない）
+local public = player_x(1)  // 気候の変更は公共事業で
 for (local y = 0; y < 16; y++) {
   for (local x = 0; x < 16; x++) {
     local t = square_x(x, y).get_ground_tile()
