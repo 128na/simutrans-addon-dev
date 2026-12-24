@@ -269,6 +269,12 @@ def _edge_reach(path):
     return None
 
 
+def switch_cut_axes(name):
+    """分岐の 1・2 のセル（nse1・new2 など）の、本線が通る軸。それ以外のセル（T字・十字・Y字・三方分岐など）は空（AMI #1266）"""
+    axes = {"nse": ("ns",), "new": ("ew",), "nsw": ("ns",), "sew": ("ew",), "nsew": ("ns", "ew")}
+    return axes.get(name[:-1], ()) if name[-1:] in ("1", "2") else ()
+
+
 class SwitchBranch(list):
     """分岐の絵（switch 画像 1・2）の枝の斜めの経路。axes は、本線が通る軸（"ns"・"ew"）。本線の側の端を形の側で切れるようにする（AMI #1266）"""
 

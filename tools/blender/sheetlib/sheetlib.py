@@ -67,6 +67,7 @@ from .track_parts import (  # noqa: F401
     BED_FILLS,
     bed_fill_shape,
     SwitchBranch,
+    switch_cut_axes,
     DIAG_BALLAST,
     DIAG_RAIL,
     TRACK_EXTRAS,
@@ -1638,8 +1639,8 @@ def _track_sheet(profile="new"):
                 opts = {i: (diag_widths, 2 if diag_of[id(p)] in ("diag_nw", "diag_se") else 1, prof.get("diag_replace", {}))
                         for i, p in enumerate(pths) if id(p) in diag_of}
                 # 分岐の絵の走行面（fill が偽で呼ぶ）の斜めの枝には、本線の軸の印を付ける。path_opts は添字なので、付け替えても効く
-                axes = [a for a in ("ns", "ew") if a in ("nsew" if name.startswith("nsew") else "ns" if name.startswith("ns") else "ew")]
-                built = pths if fill else [SwitchBranch(p, axes) if id(p) in diag_of else p for p in pths]
+                axes = switch_cut_axes(name)
+                built = pths if fill or not axes else [SwitchBranch(p, axes) if id(p) in diag_of else p for p in pths]
                 out = [] if fill == "flat" else assemble(ps, built, prof["datums"], slope, **dict(kw, path_opts=opts or None))
                 # prof["cell_fills"]（無くてよい）: セルの経路全部から作る部品。(部品, make) の組で、make(経路の一覧) が形（path, k → 形）か
                 # None を返す。部品の基準面の部品が ps にあるときだけ作る（分岐の絵の走行面の組には入れない）。路面軌道の T字のすき間埋め
