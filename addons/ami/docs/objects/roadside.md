@@ -15,6 +15,7 @@
   - 画面で手前へ上がる向き（坂 3・6）は蹴上げが隠れ、段の横の端だけが見える
   - 高架の歩道の坂（`ami_sidewalk_elev`）は斜面のまま。dat は変えていない（`imageup2` のキーは前から有る）
   - 歩道の柵・電柱（`sidewalk_fence_sheet`・`sidewalk_pole_sheet`）は今までどおり坂の斜面に沿って描く。踏面の上面は斜面より最大 約 4px 高いが、電柱が立つ急坂の画面（`docs/sidewalk679_pole.png`。`ingame/pole_sample.nut` の区画 D の急坂）で、柱・電線が階段に埋まる・浮くといった異常は見えなかった。柵（`ami_wall_sidewalk_*`）を急坂に立てた画面は撮っていない
+  - 雪の階段は、蹴上げの面（坂の低い側を向く面）だけ青灰（`_M_STAIR_SHADE_SNOW`）にする。全部が同じ雪の材質だと段が消えた（#1248。2026-12-24）。画面で手前へ上がる向き（坂 3・6。蹴上げが隠れる 2 向き）は、夏も段が見えないので足していない
   - 256: AMI の 256 版（`SHEET_PAK_SIZE=256` で描く `src256`）も同じ `sidewalk.py` から階段で描かれる（256 で描いて確かめた）。pak256 のリポジトリの歩道の絵は `tools/ami_way_blender.py` が AMI の `sidewalk_sheet` を呼ばず（道路の base だけ）、`objects/gui/draw_gui.py` の独自の物
 - 道路を斜めに敷くと、道路のタイルのうち斜めの絵が覆わない角の三角に草が見える（`docs/sidewalk_GE_D.png`）。三角は道路のタイルの持ち分なので、歩道の絵では埋めない
 - waytype（2026-11-20、ゲームで確かめた。iss の歩道の pak `iss_util_sidewalk.pak` にある `water` の `iss_wwg_sidewalk*` と `road` の `iss_wrg_sidewalk*` も並べて見た）:
