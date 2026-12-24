@@ -10,17 +10,23 @@ STEP = {(0, -1): "n", (0, 1): "s", (1, 0): "e", (-1, 0): "w"}
 DIR = {v: k for k, v in STEP.items()}
 BACKWARD = {"n": "s", "s": "n", "e": "w", "w": "e"}
 
-# 下に敷く way（way-object・路面表示・建物の下）。ゲームで組み合わせる代表
+# 下に敷く way（way-object・路面表示・建物の下）。ゲームで組み合わせる代表。名前の違いは黙って場面が消えるので、base_way() で落とす
 BASES = {
     "track": ["ami_rail_ballast", "ami_rail_slab"],
     "narrowgauge_track": ["ami_narrow_ballast"],
     "road": ["ami_road_general", "ami_road_expressway", "ami_road_local"],
     "tram_track": ["ami_tram"],
-    "monorail_track": ["ami_monorail"],
-    "maglev_track": ["ami_maglev"],
-    "water": ["ami_canal", "ami_canal_scenic"],
+    "monorail_track": ["ami_monorail_straddle", "ami_monorail_suspended_center"],
+    "maglev_track": ["ami_maglev_beam", "ami_maglev_guideway_single", "ami_maglev_tube_single"],
+    "water": ["ami_sidewalk", "ami_canal_scenic"],
+    "air": ["ami_apron", "ami_taxiway_large"],
 }
 
+
+def base_way(objs, name):
+    if name not in objs:
+        raise KeyError("下に敷く way が dat に無い: %s（overlay_scenes.BASES を直す）" % name)
+    return objs[name]
 
 def _ribi(dirs):
     return "".join(c for c in "nsew" if c in dirs)
@@ -107,6 +113,8 @@ def way_layers(d, key):
     base = "image"
     if key.startswith("d:"):
         base, key = "diagonal", key[2:]
+        if not any(k.startswith("diagonal[%s]" % key) for k in d):
+            base = "image"  # 斜めの絵の無い way は、本体も角の絵を描く（boden/wege/weg.cc の calc_image）
     return [(d, "way", "%s[%s]" % (base, key)), (d, "front", "front%s[%s]" % (base, key))]
 
 
@@ -152,10 +160,7 @@ def _way_scenes(objs):
         if t == "way" and not mark:
             stacks = [("-", [("way", d)])]
         else:
-            bases = BASES.get(waytype, [])
-            if _elevated(d):
-                bases = []  # 高架の way は下に way を置かない
-            stacks = [(b, [("way", objs[b]), ("way" if t == "way" else "obj", d)]) for b in bases if b in objs]
+            stacks = [(b, [("way", base_way(objs, b)), ("way" if t == "way" else "obj", d)]) for b in BASES.get(waytype, [])]
         for base, stack in stacks:
             z = 2 if t == "way" and _elevated(d) else 0
             category = "way" if t == "way" else "wayobj"
@@ -163,19 +168,17 @@ def _way_scenes(objs):
                 yield name, base, scene, category, _lay(_lift(run, z), stack)
             if z:
                 # 高架と地上の境: 2 段高い台地の地上の way と、高架の端がつながる
-                ground = objs.get({"track": "ami_rail_ballast", "road": "ami_road_general", "monorail_track": "ami_monorail",
-                                   "maglev_track": "ami_maglev", "water": "ami_canal"}.get(waytype, ""))
-                if ground:
+                if BASES.get(waytype):
+                    ground = base_way(objs, BASES[waytype][0])
                     for side, axis in (("n", "ns"), ("s", "ns"), ("e", "ew"), ("w", "ew")):
                         di, dj = DIR[side]
                         high = _lay([(0, 0, 2, axis), (-di, -dj, 2, axis)], stack)
                         low = _lay([(di, dj, 2, axis), (2 * di, 2 * dj, 2, axis)], [("way", ground)])
                         yield name, ground["name"], "edge_" + side, "boundary", high + low
-                continue
             for scene, run in PARALLEL.items():
-                yield name, base, scene, "parallel", _lay(run, stack)
+                yield name, base, scene, "parallel", _lay(_lift(run, z), stack)
             for scene, run in SLOPES.items():
-                yield name, base, scene, "slope", _lay(run, stack)
+                yield name, base, scene, "slope", _lay(_lift(run, z), stack)
 
 
 def _building_scenes(objs):
@@ -183,16 +186,26 @@ def _building_scenes(objs):
         if d.get("obj") != "building" or d.get("type") == "depot":  # 車庫は口の向きと下の way の組を画面で見る（#1281）
             continue
         layouts = sorted({int(m.group(1)) for k in d for m in [re.match(r"(?:back|front)image\[(\d+)\]", k)] if m})
+        dims = [int(v) for v in d.get("dims", "1,1").split(",")]
         for lay in layouts:
-            own = [(d, "back", "backimage[%d][0][0][0][0]" % lay), (d, "front", "frontimage[%d][0][0][0][0]" % lay)]
-            if d.get("type") == "cur":
+            w, h = (dims[1], dims[0]) if lay % 2 else (dims[0], dims[1])
+
+            def own(x, y, lay=lay):
+                return [(d, "back", "backimage[%d][%d][%d][0][0]" % (lay, y, x)), (d, "front", "frontimage[%d][%d][%d][0][0]" % (lay, y, x))]
+
+            if (w, h) != (1, 1):
+                for cx in range(w):
+                    for cy in range(h):
+                        yield name, "-", "L%d_t%d%d" % (lay, cx, cy), "building", [(x - cx, y - cy, 0, own(x, y)) for x in range(w) for y in range(h)]
+            elif d.get("type") == "cur":
                 for axis, (di, dj), ns in (("alone", (0, 0), (0,)), ("run_i", (1, 0), (-1, 0, 1)), ("run_j", (0, 1), (-1, 0, 1))):
-                    yield name, "-", "L%d_%s" % (lay, axis), "building", [(n * di, n * dj, 0, own) for n in ns]
-                continue
-            for b in [b for b in BASES.get(d.get("waytype"), [])[:1] if b in objs]:
-                for axis, (di, dj) in (("ns", (0, 1)), ("ew", (1, 0))):
-                    tiles = [(n * di, n * dj, 0, way_layers(objs[b], axis) + own) for n in (-1, 0, 1)]
-                    yield name, b, "L%d_%s" % (lay, axis), "building", tiles
+                    yield name, "-", "L%d_%s" % (lay, axis), "building", [(n * di, n * dj, 0, own(0, 0)) for n in ns]
+            else:
+                for b in BASES.get(d.get("waytype"), [])[:1]:
+                    way = base_way(objs, b)
+                    for axis, (di, dj) in (("ns", (0, 1)), ("ew", (1, 0))):
+                        tiles = [(n * di, n * dj, 0, way_layers(way, axis) + own(0, 0)) for n in (-1, 0, 1)]
+                        yield name, b, "L%d_%s" % (lay, axis), "building", tiles
 
 
 def _crossing_scenes(objs):
@@ -210,17 +223,16 @@ def _bridge_scenes(objs):
     for name, d in objs.items():
         if d.get("obj") != "bridge":
             continue
-        base = BASES.get(d.get("waytype"), [None])[0]
-        way = objs.get(base)
+        base = BASES[d.get("waytype")][0]
+        way = base_way(objs, base)
 
         def img(kind, key):
             return [(d, "back", "back%s[%s]" % (kind, key)), (d, "front", "front%s[%s]" % (kind, key))]
 
         for axis, (di, dj) in (("ns", (0, 1)), ("ew", (1, 0))):
-            tiles = [(n * di, n * dj, 1, img("image", axis) + [(d, "back", "backpillar[%s]" % ("s" if axis == "ns" else "w"))]) for n in (-1, 0, 1)]
+            pillar = [(d, "back", "backpillar[%s]" % ("s" if axis == "ns" else "w"))]
+            tiles = [(n * di, n * dj, 1, pillar + img("image", axis)) for n in (-1, 0, 1)]
             yield name, "-", "span_" + axis, "bridge", tiles
-        if way is None:
-            continue
         for side in "nsew":
             di, dj = DIR[side]  # 橋が伸びる向き
             axis = "ns" if di == 0 else "ew"
@@ -239,7 +251,7 @@ def _tunnel_scenes(objs):
     for name, d in objs.items():
         if d.get("obj") != "tunnel":
             continue
-        way = objs.get(d.get("way") or "") or objs.get(BASES.get(d.get("waytype"), [""])[0])
+        way = objs.get(d.get("way") or "") or base_way(objs, BASES[d.get("waytype")][0])
         for side in "nsew":
             di, dj = DIR[side]
             axis = "ns" if di == 0 else "ew"
@@ -248,10 +260,9 @@ def _tunnel_scenes(objs):
                 return [(d, "back", "backimage[%s%s]" % (s, suffix)), (d, "front", "frontimage[%s%s]" % (s, suffix))]
 
             tiles = [(0, 0, 0, mouth(""))]
-            if way:
-                tiles += [(-di, -dj, 0, way_layers(way, axis)), (-2 * di, -2 * dj, 0, way_layers(way, axis))]
+            tiles += [(-di, -dj, 0, way_layers(way, axis)), (-2 * di, -2 * dj, 0, way_layers(way, axis))]
             yield name, "-", "mouth_" + side, "tunnel", tiles
-            if way and "backimage[%sl][0]" % side in d:
+            if "backimage[%sl][0]" % side in d:
                 # 3 本並べた広い坑口。l は高い側を時計回りに 90 度回した隣に坑口がある物
                 ci, cj = -dj, di
                 wide = []

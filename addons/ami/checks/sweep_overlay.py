@@ -1,4 +1,4 @@
-"""シートをゲームと同じ順で重ね、下の層が 1〜2px の筋で見える所（縁の点線・線、升の境の線）を拾う（#1298）。手で流す道具で、CI と check.sh には入れない。
+"""シートをゲームに近い順（全タイルの way → タイルごとの物と手前の絵）で重ね、下の層が 1〜2px の筋で見える所（縁の点線・線、升の境の線）を拾う（#1298）。手で流す道具で、CI と check.sh には入れない。
 
 使い方と、拾える物・拾えない物は addons/ami/README.md の「重ねの総当たり」。アドオンのフォルダ（addons/ami/）で:
 
@@ -83,11 +83,14 @@ def render(tiles, season):
     w, h = 144 * K, 148 * K
     z0 = next((z for i, j, z, _ in tiles if i == 0 and j == 0), 0)
     draws = []
-    for i, j, z, layers in sorted(tiles, key=lambda t: (t[0] + t[1], t[2], t[0])):
+    ordered = sorted(tiles, key=lambda t: (t[0] + t[1], t[2], t[0]))
+    # 本体は先に全タイルの地面と way を描き、次にタイルごとに物と手前の絵を描く（display/simview.cc。橋の下などの切り抜きは再現しない）
+    for passes in (("way",), ("back", "front")):
+      for i, j, z, layers in ordered:
         x = 8 * K + (i - j) * 64 * K
         y = 8 * K + ((i + j) * 32 - (z - z0) * 16) * K
         diagonal = set()  # way-object の斜めの絵（backdiagonal）があるときは、角の絵（backimage）を重ねない
-        for phase in ("way", "back", "front"):
+        for phase in passes:
             for d, ph, key in layers:
                 if ph != phase:
                     continue
@@ -187,18 +190,18 @@ def judge(rgb, lay):
 
 
 def read_allow():
-    """(物の正規表現, 場面の正規表現, 理由)"""
+    """(物の正規表現, 場面の正規表現, 季節 0|1|*, 理由)"""
     rules = []
     if os.path.exists(ALLOW):
         for line in open(ALLOW, encoding="utf-8"):
             if line.strip() and not line.startswith("#"):
-                name, scene, reason = line.rstrip("\n").split("\t", 2)
-                rules.append((re.compile(name), re.compile(scene), reason))
+                name, scene, season, reason = line.rstrip("\n").split("\t", 3)
+                rules.append((re.compile(name), re.compile(scene), season, reason))
     return rules
 
 
-def allowed(rules, name, scene):
-    return any(n.fullmatch(name) and s.fullmatch(scene) for n, s, _ in rules)
+def allowed(rules, name, scene, season):
+    return any(n.fullmatch(name) and s.fullmatch(scene) and season_ in ("*", str(season)) for n, s, season_, _ in rules)
 
 
 def all_targets(objs):
@@ -223,7 +226,8 @@ def run_group(args):
     rules = read_allow()
     rows, missing, skipped, count = [], set(), 0, 0
     for name, base, scene, _category, tiles, _waytype in todo:
-        for season in (0, 1):
+        # 踏切の [1] は雪でなくアニメの 2 こま目なので、夏だけ見る
+        for season in ((0,) if _category == "crossing" else (0, 1)):
             got = render(tiles, season)
             if got is None:
                 missing.add(name)
@@ -232,12 +236,16 @@ def run_group(args):
             res = judge(*got)
             if not res:
                 continue
-            if allowed(rules, name, scene):
+            if allowed(rules, name, scene, season):
                 skipped += 1
                 continue
             rows.append((sum(r[0] for r in res), sum(r[1] for r in res), name, base, scene, season) + res[0][2:])
     os.makedirs(args.out, exist_ok=True)
-    path = os.path.join(args.out, "hits_%s_%dof%d.tsv" % (args.group.replace(":", "_"), i, n))
+    group = args.group.replace(":", "_")
+    for old in glob.glob(os.path.join(args.out, "hits_%s_*of*.tsv" % group)):
+        if not old.endswith("of%d.tsv" % n):
+            os.remove(old)  # 前に違う分け方で流した出力がまとめに混ざらないように
+    path = os.path.join(args.out, "hits_%s_%dof%d.tsv" % (group, i, n))
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write("# scenes %d allowed %d missing %s\n" % (count, skipped, " ".join(sorted(missing))))
         for r in sorted(rows, key=lambda r: -r[0]):
@@ -276,9 +284,13 @@ def family(name):
 
 
 def report(args):
-    rows = []
+    rows, missing = [], set()
     for path in glob.glob(os.path.join(args.out, "hits_*.tsv")):
-        rows += [line.rstrip("\n").split("\t") for line in open(path, encoding="utf-8") if not line.startswith("#")]
+        for line in open(path, encoding="utf-8"):
+            if line.startswith("#"):
+                missing.update(line.split(" missing ", 1)[1].split())
+            else:
+                rows.append(line.rstrip("\n").split("\t"))
     rows.sort(key=lambda r: (-float(r[0]), r[2:6]))
     groups = collections.OrderedDict()
     for r in rows:
@@ -307,7 +319,7 @@ def report(args):
         for k, im in enumerate(crops[p:p + 30]):
             out.paste(im, (k % 5 * 388, k // 5 * 261))
         out.save(os.path.join(args.out, "contact%02d.png" % (p // 30)))
-    print("拾った %d 件、形でまとめて %d。一覧 %s" % (len(rows), len(groups), args.out))
+    print("拾った %d 件、形でまとめて %d、絵が無くて見ていない物 %d。一覧 %s" % (len(rows), len(groups), len(missing), args.out))
 
 
 def self_test():
@@ -323,10 +335,25 @@ def self_test():
     lay2, rgb2 = lay.copy(), rgb.copy()
     lay2[100, 40:100:2], rgb2[100, 40:100:2] = 0, 220
     assert judge(rgb2, lay2), "点線を拾わない"
-    assert allowed([(re.compile("ami_x.*"), re.compile("slope.*"), "")], "ami_x1", "slope1_n")
-    assert not allowed([(re.compile("ami_x"), re.compile("slope.*"), "")], "ami_x1", "slope1_n")
+    rule = [(re.compile("ami_x.*"), re.compile("slope.*"), "1", "")]
+    assert allowed(rule, "ami_x1", "slope1_n", 1) and not allowed(rule, "ami_x1", "slope1_n", 0)
+    assert not allowed(rule, "ami_y", "slope1_n", 1)
     read_allow()
+    check_scenes()
     print("self-test ok")
+
+
+def check_scenes():
+    """場面の組み立て: 下に敷く way の名前が実在し（base_way が落とす）、どの物にも場面があり、斜めのタイルに絵がある"""
+    objs = read_objs()
+    seen = collections.Counter(t[0] for t in all_targets(objs))
+    lost = [n for n, d in objs.items() if d.get("obj") in ("way", "way-object", "bridge", "tunnel", "crossing", "building")
+            and d.get("type") != "depot" and not n.endswith("__ex_donor") and not seen[n]]
+    assert not lost, "場面の無い物: %s" % " ".join(lost)
+    for name, d in objs.items():
+        if d.get("obj") == "way" and ref_of(d, "image[ne]", 0):  # 絵を持たない層（-）の way は見ない
+            layers = overlay_scenes.way_layers(d, "d:ne")
+            assert any(ref_of(d, key, 0) for _, _, key in layers), "%s の斜めのタイルに絵が無い" % name
 
 
 def main():
