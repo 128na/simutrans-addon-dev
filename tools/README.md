@@ -467,6 +467,7 @@ $env:SHEET_LAYOUT = "1"; & $env:SHEET_BLENDER -b --factory-startup --python-exit
 ```bash
 bash addons/ami/check.sh                 # ruff・dat の書き忘れ・dat_linter・pak のビルド・画面を出さない本体での pak の読み込み（Windows の手元は要 HEADLESS_SIM_BIN と HEADLESS_PAKSET）
 SKIP_BUILD=1 bash addons/ami/check.sh    # pak のビルドを飛ばす
+CHECK_PART=checks bash addons/ami/check.sh   # AMI の半分（checks か pak。CI は 2 つのジョブで並べる。#1278）
 bash addons/blender-poc/check.sh         # ruff だけ
 ```
 
@@ -476,7 +477,8 @@ bash addons/blender-poc/check.sh         # ruff だけ
 - `ci/check_md_links.py`: すべての md（`.claude/worktrees/` を除く）の相対リンクとアンカーを検査する（`.github/workflows/md-links.yml`。#315・#319）。docs-lint がリンクを見るのは直下と `docs/` の md だけで、アンカーは見ない（そこのリンク切れは両方が挙げる）。手元では `python -X utf8 tools/ci/check_md_links.py`、道具のテストは `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"`
 - `ci/test_doc_lists.py`: 手で写した一覧 2 つ（`sheetlib/__init__.py` の先頭の説明のモジュール、AMI の `docs/objects/icons.md` の表の左上の字）が、元の物と同じかを見る。上の道具のテストと一緒に `md-links.yml` で走る（#1030）
 - `ci/setup-makeobj.sh <指定> <置き場所>`: makeobj を用意する。`upstream:<tag>` は本家のリリースの配布物（Linux 版か Windows 版。gh で取れないときは、Linux に限り環境変数 `MAKEOBJ_FALLBACK_URL` の zip を curl で取る）、`otrp:<ref>` は OTRP の fork を `<ref>` で取り出して makeobj だけをビルドする（Linux だけ）。キャッシュのキーに指定を使うので、`<ref>` はタグかコミットにする
-- CI（`.github/workflows/addon-ami.yml`）は、上の 3 本が置く道具を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）
+- `ci/touch-skipped.sh`: sparse-checkout で取らなかった画像の場所に空のファイルを置く（`docs-lint.yml`・`md-links.yml` が、画像を取らずに、リンク先の有無や画像の有無を見るため。#1278）。`check_md_links.py` は、取っていないファイルも git の一覧にあれば在ると数える
+- CI（`.github/workflows/addon-ami.yml`）は、pak の側のジョブで、上の 3 本が置く道具を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）
 - `ci/setup-headless-sim.sh otrp:<ref> <置き場所>`: 画面を出さない OTRP 本体（Makefile の `BACKEND=posix`）を Linux でビルドして `sim` と pakset（本体の `tests/simutrans-test-base.zip`）を置く（CI 用。#236）。Windows の手元は MinGW で作った本体を `HEADLESS_SIM_BIN` に、本体の `tests/simutrans-test-base.zip` を `HEADLESS_PAKSET` に渡す（`addons/ami/README.md`）
 - `ci/check_pak_load.py --sim <sim> --pakset <zip> <pak>...`: その本体に pak を読ませ、出力の文字列（FATAL・ERROR・重複・使用状況の送信など）と、渡した pak ごとの「読んだ」行で判定する。`--self-test <pak>` で判定の自己確認（疑似の本体と壊した pak）。`--makeobj <makeobj>` を渡すと、scenario（`ci/pak_names_scenario/`）で本体に登録された way・way-object・tunnel・bridge・roadsign・building の名前を出し、`makeobj list` と比べる（足りない物・余る物で失敗。crossing は比べない。building は、駅系（駅・車庫・桟橋・駅の拡張）と名所（盛土の建物）の一覧から出す。#245）。`pak_names_scenario/empty-16x16.sve` は、`128na/simutrans` の `0ef69091f` の `tests/automated-tests/empty-16x16.sve` の写し（Simutrans 本体と同じ Artistic License）。毎回 `settings.xml` を消す
 - `ci/bpy_blender.py`: PyPI の bpy を `blender` の実行ファイルのふりをして動かす（クラウドの Claude Code 用。[#1243](https://github.com/128na/simutrans-addon-dev/issues/1243)）。呼び口の `/usr/local/bin/blender` は `addons/ami/setup-cloud-render.sh` が作る。描画の道具の Blender の引数を足したら、ここにも足す（知らない引数は止まる）

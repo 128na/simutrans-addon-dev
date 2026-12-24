@@ -2,6 +2,7 @@
 # AMI の検査を全部回す。CI（.github/workflows/addon-ami.yml）はこれを呼ぶだけなので、手元で回しても同じ検査になる。
 #   bash addons/ami/check.sh           # リポジトリのどこからでもよい（Windows は Git Bash）
 #   SKIP_BUILD=1 bash addons/ami/check.sh   # pak のビルドを飛ばす
+#   CHECK_PART=checks bash addons/ami/check.sh   # 半分だけ流す（checks: 単体テストと画素・表の検査、pak: ruff・dat・lint・pak 作り・本体での読み込み）。指定なしは全部。CI は 2 つのジョブで並べて流す（#1278）
 #   CHECK_256_FULL=1 bash addons/ami/check.sh   # 256 のシート（src256/）を全部そろえた手元で、256 の検査を全部の物に厳しく流す（#261）
 #   MAKEOBJ_FROM_PATH=1 bash addons/ami/check.sh   # ci.env の makeobj でなく、PATH の makeobj を使う
 #   HEADLESS_SIM_BIN=<sim> HEADLESS_PAKSET=<simutrans-test-base.zip> bash addons/ami/check.sh   # 画面を出さない本体で pak を読む検査（下記）。Windows の手元はこれを渡す。渡さないと飛ばす
@@ -11,6 +12,9 @@
 # シートの描画（Blender）はしない（#50）。
 set -euo pipefail
 unset CHECK_SKIP_MISSING  # 環境に残っていると、128 の検査もシートの無い物を黙って飛ばす。256 の検査の行だけで付ける
+PART="${CHECK_PART:-}"
+case "$PART" in "" | checks | pak) ;; *) echo "CHECK_PART は checks か pak（指定なしは全部）: $PART" >&2; exit 1 ;; esac
+want() { [ -z "$PART" ] || [ "$PART" = "$1" ]; }  # 今回流す側か。どの検査も checks か pak のどちらか一方に入れる
 
 AMI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$AMI/../.." && pwd)"
@@ -133,7 +137,7 @@ par_report() {  # 裏の検査を待って、見出しごとに出力を出す�
 }
 chk_docs() {  # 物を足した PR が md-links の workflow で初めて落ちないように、手元でも流す（#1126）
   "$PY" -X utf8 -m unittest discover -s "$ROOT/tools/ci" -p "test_doc_lists.py" &&
-  if [ -n "${GITHUB_ACTIONS:-}" ]; then  # CI は比べ画像を取らないので、リンクは全部を取る md-links の workflow が見る
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then  # CI は比べ画像を取らないので、リンクは md-links の workflow が見る
     echo "  md のリンクは md-links の workflow が検査する"
   else
     "$PY" -X utf8 "$ROOT/tools/ci/check_md_links.py"
@@ -174,6 +178,8 @@ chk_screen() {
 chk_vehicle_shot() {
   selftest "$PY" -X utf8 "$AMI/ingame/vehicle_shot.py" --self-test
 }
+# ---- ここから checks の側（裏で並べる検査） ----
+if want checks; then
 par "catalog の名前の導き方と、ami_dat の dat の名前の一意性・値（tests/。unittest。Blender なし。#628）" chk_tests
 par "dat が指すセルが空（全部透明）でないか（check_cells.py。意図して空のものは check_cells.allow.txt。#241）" chk_cells
 par "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収まるか。check_depot.py）" chk_depot
@@ -186,7 +192,10 @@ par "ゲームの画面の筋を拾う・描いたコマを数える道具の自
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
 par "手で写した一覧と md のリンク（tools/ci/test_doc_lists.py・check_md_links.py。#1030・#1126）" chk_docs
 par_start
+fi
 
+# ---- ここから pak の側 ----
+if want pak; then
 step "ruff $RUFF"
 if command -v uvx > /dev/null; then
   ruff=(uvx "ruff@$RUFF")
@@ -273,7 +282,10 @@ lint_report() {  # 2 つの lint を待って出力を出す。どちらかが�
   return $rc
 }
 # 後の組みなどで落ちて抜けるときも、lint の結果は on_exit が出す
+fi
 
+# ---- ここから checks の側 ----
+if want checks; then
 step "256 の dat の名前が pak128 と同じか、組まない物の表が実在するか（check_scaled.py。256 の PNG が無い CI でも見る。#261・#301）"
 "$PY" -X utf8 "$AMI/checks/check_scaled.py"
 
@@ -455,7 +467,10 @@ else
   CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
 fi
 unset SHEET_PAK_SIZE
+fi
 
+# ---- ここから pak の側 ----
+if want pak; then
 step "dat の静かな誤り（行末の # 注記・数値でない値・行頭の空白・知らない obj・way の絵の綴りと坂。dat_lint_extra.py）"
 selftest "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" --self-test
 "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" "$AMI/src"
@@ -475,10 +490,12 @@ else
   fi
 fi
 
-par_report
-lint_report
+fi
 
-if [ -n "${SKIP_BUILD:-}" ]; then
+par_report
+if want pak; then lint_report; fi
+
+if [ -n "${SKIP_BUILD:-}" ] || ! want pak; then
   :
 else
   step "画面を出さない本体で配る pak を読む（tools/ci/check_pak_load.py。#236）"
@@ -512,4 +529,4 @@ else
 fi
 
 [ -n "${GITHUB_ACTIONS:-}" ] && echo "::endgroup::"
-echo "== AMI の検査はすべて通った${SKIPPED_HEADLESS:+（画面を出さない本体での pak の読み込みは飛ばした）}"
+echo "== AMI の検査はすべて通った${PART:+（$PART の側だけ）}${SKIPPED_HEADLESS:+（画面を出さない本体での pak の読み込みは飛ばした）}"
