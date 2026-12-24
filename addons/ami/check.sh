@@ -345,10 +345,16 @@ for case in flat:512 no_ox:40 snow_dx:532; do
   if nut_ox_expr "$nutdir/${case%:*}.nut" "${case#*:}" > /dev/null 2>&1; then echo "nut_ox_expr が止めるべきずらしを通した: $case" >&2; exit 1; fi
 done
 # split_locals は、値が単純な 1 行の複数の local だけを分ける（before_after.sh の敷き方の置き換え。#1255）
-printf 'local OX = 0, OY = 0, P = "";  // 注記\r\nlocal a = 1, b = [2, 3];\r\n' > "$nutdir/multi.nut"
-want=$'local OX = 0;\nlocal OY = 0;\nlocal P = "";\nlocal a = 1, b = [2, 3];'
+printf 'local OX = 1, OY = -2, P = "", L = true;  // 注記\r\nlocal a = 1, b = [2, 3];\r\nlocal c = 1, d = 2; f();\r\n' > "$nutdir/multi.nut"
+want=$'local OX = 1;\nlocal OY = -2;\nlocal P = "";\nlocal L = true;\nlocal a = 1, b = [2, 3];\nlocal c = 1, d = 2; f();'
 got=$(split_locals "$nutdir/multi.nut")
 [ "$got" = "$want" ] || { printf 'split_locals の出力が違う:\n%s\n' "$got" >&2; exit 1; }
+# game_lib.sh は、任意の変数を渡さず set -euo pipefail でも、写しの作成と後片付けが通る（ゲームは起こさない。#1255）
+mkdir -p "$nutdir/game/save" "$nutdir/game/pak128" && touch "$nutdir/game/sim-WinGDI64-OTRPv64.exe" "$nutdir/game/a.dll" \
+  "$nutdir/game/save/flat_1024_left_3.sve" "$nutdir/game/settings.xml.v64" "$nutdir/mcp.py"
+env -u GAME_KEEP -u DAYNIGHT_LEVEL -u PAKSET -u PAKSET_SRC -u NO_SETTINGS -u EXTRA_TEXTS -u COPY_DIRS -u SAVE -u SAVE_FILE -u SETTINGS -u EXE -u PORT \
+  MCP_CLIENT="$nutdir/mcp.py" GAME_DIR="$nutdir/game" bash -c 'set -euo pipefail; . "$1"; game_copy "$2/copy"; game_unlink "$2/copy"; game_cleanup; [ -d "$2/copy/pak128" ] || [ -d "$2/copy/addons/pak128" ]' \
+  _ "$AMI/ingame/game_lib.sh" "$nutdir" || { echo "game_lib.sh が set -euo pipefail で止まる" >&2; exit 1; }
 # game.sh は、OX を渡した gz の無い nut を、温暖側のずらしでも起動の前に止める。OX を使わない nut と、gz のある nut は通す（#928）。
 # MCP_CLIENT は在るファイルなら何でもよい（CI には本体の mcp_client.py が無い）。GAME_DIR も外す。
 # どの場合も無い引数（CHECK）を渡すので、nut の確かめを通ると直後の「引数は」で止まり、ゲームは起動しない

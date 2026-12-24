@@ -19,9 +19,9 @@ local DEPOTS = {track = "ami_rail_depot", road = "ami_road_depot", water = "Ship
 function r(name, v) { if (v != null) report += name + "=[" + v + "]\n"; }
 function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
 local CANAL = way_desc_x("canal_030");
-if (!CANAL.is_valid()) return "no canal_030";
+if (!CANAL.is_valid()) return "missing\nno canal_030";  // 先頭の行の missing は、catalog.py と before_after.sh が失敗にする
 local SCENIC = way_desc_x("ami_canal_scenic");
-if (!SCENIC.is_valid()) return "no ami_canal_scenic";
+if (!SCENIC.is_valid()) return "missing\nno ami_canal_scenic";
 // 運河ごとの区画: tag は名前に足す字、hy は H の y のずれ、vx は V の x のずれ
 local AREAS = [{tag = "", canal = CANAL, hy = 0, vx = 0}, {tag = "S", canal = SCENIC, hy = 56, vx = 30}];
 function way(tag, a, b, desc) { r(tag, command_x.build_way(pl, a, b, desc, true)); }
