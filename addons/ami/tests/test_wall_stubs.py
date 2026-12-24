@@ -67,11 +67,43 @@ class WallStubsTest(unittest.TestCase):
         self.assertEqual([n for n, p in profiles.items() if n.startswith("ami_tunnel_") and "wall_foot" in p], [])
         self.assertEqual({p.get("wall_foot") for p in profiles.values() if p.get("wall_sheet") in self.expected(False) | self.expected(True)}, {1})
 
+    def test_only_line_walls_drop_corners(self):
+        """画面で縦向きの角の壁を描かない指定（wall_corners_drop。#1297）は地上の線路の壁だけ。トンネルの内壁には写さない"""
+        profiles = self.render.R.TRACK_PROFILES
+        self.assertEqual({p["wall_sheet"] for p in profiles.values()
+                          if p.get("wall_sheet") and p.get("write_walls", True) and p.get("wall_corners_drop")},
+                         self.expected(True) | self.expected(False))
+
     def test_road_foot_is_lowered_only_on_road_walls(self):
         profiles = self.render.R.ROAD_PROFILES
         self.assertEqual([n for n, p in profiles.items() if n.startswith("ami_tunnel_") and "wall_foot" in p], [])
         walls = {p.get("wall_foot") for n, p in profiles.items() if n.startswith("wall_road_") and "median" not in n}
         self.assertEqual(walls, {2})
+
+    def test_drop_corner_walls(self):
+        """消すのは、片側の壁の版の、北と東・南と西をつなぐ経路の側壁だけ（#1297）"""
+        class P:
+            def __init__(self, x, y):
+                self.x, self.y = x, y
+                self.length = (x * x + y * y) ** 0.5
+
+            def __sub__(self, other):
+                return P(self.x - other.x, self.y - other.y)
+
+        class Ob(dict):
+            pass
+
+        n, e, s, w = P(0, 1), P(1, 0), P(0, -1), P(-1, 0)
+        paths = [[n, e], [s, w], [n, w], [s, e], [n, s], [w, e]]
+        for side, gone in (("back", {0, 1}), ("front", {0, 1}), ("both", set()), (None, set())):
+            with self.subTest(side=side):
+                obs = [Ob(pname=name, pi=i) for i in range(len(paths)) for name in ("wallL", "wallR", "bed")]
+                kept = list(obs)
+                self.render.R.drop_corner_walls(obs, kept, paths, side)
+                for left in (obs, kept):
+                    self.assertEqual({(o["pi"], o["pname"]) for o in left},
+                                     {(i, name) for i in range(len(paths)) for name in ("wallL", "wallR", "bed")
+                                      if name == "bed" or i not in gone})
 
     def test_threshold_differs_by_position(self):
         self.assertEqual({self.walls[name] for name in self.expected(True)}, {(0.5, False)})

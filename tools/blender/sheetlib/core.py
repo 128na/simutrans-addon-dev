@@ -88,6 +88,7 @@ TRACK_PROFILE_KEYS = frozenset("""
     wall_label
     wall_only
     wall_sheet
+    wall_corners_drop
     wall_stubs_keep_side
     wall_stubs_min
     wall_foot
