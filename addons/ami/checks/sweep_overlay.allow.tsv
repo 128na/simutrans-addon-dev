@@ -1,5 +1,8 @@
 # sweep_overlay.py が除く「前に見て変えないと決めた形」（#1298）。1 行 = 物の正規表現<TAB>場面の正規表現<TAB>季節（0 夏・1 雪・*）<TAB>理由。
 # 物と場面は名前の全体に当てる。当たった物と場面は丸ごと拾わなくなるので、決めた形の出る所だけに絞る。直した物の行は消す
-ami_wall_road_(front|single|lane_front).*	slope1_[nw]|climb_[nw]	*	坂の手前の壁の笠木と路側の間の点線は変えない（#1289 の表の 5）
+ami_wall_road_(front|single|lane_front)(?!_planter).*	slope1_[nw]|climb_[nw]	*	坂の手前の壁の笠木と路側の間の点線は変えない（#1289 の表の 5）
 ami_tollgate_.*	L\d_(ns|ew)	1	雪の料金所の屋根の奥の縁の線は変えない（#1289 の表の 6）
-ami_tunnel_shield_rail(_old)?(_catenary)?	diag_v[12]	*	シールド内壁の斜めの幅 1px の縦線は変えない（#1289 の表の 7）
+ami_tunnel_shield_rail(_old)?_catenary	diag_v[12]	*	シールド内壁の斜めの幅 1px の縦線は変えない（#1289 の表の 7）
+ami_embankment_building.*	L\d_by_[se]\d	*	盛土の建物の裏の壁の裾の透けは変えない（使う場面では台地や道路の土台に隠れる。#1298）
+ami_hangar_3x3	L\d_(by_[se]\d|t\d\d)	*	裾の透けは #1305 で直す（直ったら消す）
+ami_viaduct_(shop_a|shop_b|gate|bicycle)	L\d_by_[se]\d	*	裾の透けは #1305 で直す（直ったら消す）

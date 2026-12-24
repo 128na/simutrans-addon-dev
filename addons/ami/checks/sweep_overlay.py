@@ -2,7 +2,7 @@
 
 使い方と、拾える物・拾えない物は addons/ami/README.md の「重ねの総当たり」。アドオンのフォルダ（addons/ami/）で:
 
-    python -X utf8 checks/sweep_overlay.py --all                 # 全部（4 本ずつ並べる）→ まとめ
+    python -X utf8 checks/sweep_overlay.py --all                 # 全部（2 本ずつ並べる）→ まとめ
     python -X utf8 checks/sweep_overlay.py --list                # 区分と waytype ごとの場面の数
     python -X utf8 checks/sweep_overlay.py --group slope:road    # 1 区分だけ（--shard 1/3 で分ける）
     python -X utf8 checks/sweep_overlay.py --report              # 出力をまとめて、一覧の画像を作る
@@ -17,6 +17,7 @@ import collections
 import concurrent.futures
 import functools
 import glob
+import itertools
 import os
 import re
 import subprocess
@@ -78,6 +79,20 @@ def ref_of(d, key, season):
     return s, int(r), int(c), int(ox or 0), int(oy or 0)
 
 
+def background(name, category, season):
+    """地面の代わりの色。トンネルの内壁（地下で見る way-object）は暗くする"""
+    return UNDERGROUND if underground(name, category) else BG[season]
+
+
+def underground(name, category):
+    return name.startswith("ami_tunnel_") and category != "tunnel"
+
+
+def seasons(name, category):
+    """見る季節。踏切の [1] はアニメの 2 こま目、地下の way は雪の絵を使わないので、夏だけ"""
+    return (0,) if category == "crossing" or underground(name, category) else (0, 1)
+
+
 def render(tiles, season, bg=None):
     """場面を重ねて (rgb, 層の番号) を返す。絵が無ければ None。画面は真ん中のタイルの周りだけ（144x148。256 は 2 倍）。
     番号は描いた順（0 は地面）で、大きいほど手前。不透明度が半分以上の画素を、その層の画素とする"""
@@ -86,15 +101,19 @@ def render(tiles, season, bg=None):
     draws = []
     ordered = sorted(tiles, key=lambda t: (t[0] + t[1], t[2], t[0]))
     # 本体は先に全タイルの地面と way を描き、次にタイルごとに物と手前の絵を描く（display/simview.cc。橋の下などの切り抜きは再現しない）
-    for passes in (("way",), ("back", "front")):
+    for ground, passes in ((True, ("way",)), (False, ("way", "back", "front"))):
       for i, j, z, layers in ordered:
         x = 8 * K + (i - j) * 64 * K
         y = 8 * K + ((i + j) * 32 - (z - z0) * 16) * K
         diagonal = set()  # way-object の斜めの絵（backdiagonal）があるときは、角の絵（backimage）を重ねない
         for phase in passes:
-            for d, ph, key in layers:
+            # 手前の絵は、本体は物の並びの後ろから描く（way-object が先、way が最後で上。dataobj/objlist.cc の display_obj_fg）
+            groups = [list(g) for _, g in itertools.groupby(layers, key=lambda t: id(t[0]))]
+            for d, ph, key in [t for g in (groups[::-1] if phase == "front" else groups) for t in g]:
                 if ph != phase:
                     continue
+                if phase == "way" and ground == overlay_scenes.elevated(d):
+                    continue  # 地上の way は先にまとめて、高架の way はそのタイルの番で描く（display/simplan.cc）
                 if key.startswith(("backimage[", "frontimage[")) and (id(d), phase) in diagonal:
                     continue
                 ref = ref_of(d, key, season)
@@ -227,9 +246,8 @@ def run_group(args):
     rules = read_allow()
     rows, missing, skipped, count = [], set(), 0, 0
     for name, base, scene, _category, tiles, _waytype in todo:
-        # 踏切の [1] は雪でなくアニメの 2 こま目なので、夏だけ見る
-        for season in ((0,) if _category == "crossing" else (0, 1)):
-            got = render(tiles, season, UNDERGROUND if name.startswith("ami_tunnel_") and _category != "tunnel" else None)
+        for season in seasons(name, _category):
+            got = render(tiles, season, background(name, _category, season))
             if got is None:
                 missing.add(name)
                 continue
@@ -307,11 +325,12 @@ def report(args):
     for old in glob.glob(os.path.join(args.out, "contact*.png")):
         os.remove(old)
     objs = read_objs()
-    scenes = {(t[0], t[1], t[2]): t[4] for t in all_targets(objs)}
+    scenes = {(t[0], t[1], t[2]): (t[3], t[4]) for t in all_targets(objs)}
     crops = []
     for i, g in enumerate(groups.values()):
         r = g[0]
-        rgb = render(scenes[(r[2], r[3], r[4])], int(r[5]))[0]
+        category, tiles = scenes[(r[2], r[3], r[4])]
+        rgb = render(tiles, int(r[5]), background(r[2], category, int(r[5])))[0]
         cx, cy = (int(r[6]) + int(r[8])) // 2, (int(r[7]) + int(r[9])) // 2
         im = Image.fromarray(rgb).crop((cx - 48 * K, cy - 32 * K, cx + 48 * K, cy + 32 * K)).resize((384, 256), Image.NEAREST)
         d = ImageDraw.Draw(im)
@@ -344,8 +363,28 @@ def self_test():
     assert allowed(rule, "ami_x1", "slope1_n", 1) and not allowed(rule, "ami_x1", "slope1_n", 0)
     assert not allowed(rule, "ami_y", "slope1_n", 1)
     read_allow()
+    check_order()
     check_scenes()
     print("self-test ok")
+
+
+def check_order():
+    """重ねる順: 地上の way は先、手前の絵は way-object が先で way が上。高架の way はそのタイルの番で描く"""
+    global sheet
+    real = sheet
+    try:
+        sheet = lambda name: np.dstack([np.full((256 * K, 256 * K), {"way": 10, "front": 20, "obj": 30}[name], np.uint8)] * 3 + [np.full((256 * K, 256 * K), 255, np.uint8)])
+        way = {"obj": "way", "image[ns]": "way.0.0", "frontimage[ns]": "front.0.0"}
+        obj = {"obj": "way-object", "frontimage[ns]": "obj.0.0"}
+        layers = [(way, "way", "image[ns]"), (way, "front", "frontimage[ns]"), (obj, "front", "frontimage[ns]")]
+        rgb, lay = render([(0, 0, 0, layers)], 0)
+        assert rgb[100, 72, 0] == 20, "way の手前の絵がいちばん上でない"
+        deck = dict(way, system_type="1", waytype="track")
+        both = [(way, "way", "image[ns]")]
+        assert render([(0, 0, 0, both + [(obj, "front", "frontimage[ns]")]), (0, 1, 0, both)], 0)[0][100, 72, 0] == 30, "地上の way が物より先に描かれていない"
+        assert render([(0, 0, 0, [(obj, "front", "frontimage[ns]")]), (0, 1, 0, [(deck, "way", "image[ns]")])], 0)[0][100, 72, 0] == 10, "高架の way がタイルの番で描かれていない"
+    finally:
+        sheet = real
 
 
 def check_scenes():
@@ -355,6 +394,9 @@ def check_scenes():
     lost = [n for n, d in objs.items() if d.get("obj") in ("way", "way-object", "bridge", "tunnel", "crossing", "building")
             and d.get("type") != "depot" and not n.endswith("__ex_donor") and not seen[n]]
     assert not lost, "場面の無い物: %s" % " ".join(lost)
+    for name, prefix in (("ami_rail_ballast", "par"), ("ami_rail_ballast", "slope"), ("ami_wall_road_front_divider", "slope"),
+                         ("ami_hangar_3x3", "L0_t"), ("ami_hangar_3x3", "L0_by_")):
+        assert any(n == name and s.startswith(prefix) for n, s in ((t[0], t[2]) for t in all_targets(objs))), "%s の %s の場面が無い" % (name, prefix)
     for name, d in objs.items():
         if d.get("obj") == "way" and ref_of(d, "image[ne]", 0):  # 絵を持たない層（-）の way は見ない
             layers = overlay_scenes.way_layers(d, "d:ne")

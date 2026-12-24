@@ -141,7 +141,7 @@ def _lay(run, stack):
     return out
 
 
-def _elevated(d):
+def elevated(d):
     return d.get("system_type") == "1" and d.get("waytype") != "air"
 
 
@@ -192,7 +192,7 @@ def _way_scenes(objs):
         else:
             stacks = _stacks(objs, name, d)
         for base, stack in stacks:
-            z = 2 if t == "way" and _elevated(d) else 0
+            z = 2 if t == "way" and elevated(d) else 0
             category = "way" if t == "way" else "wayobj"
             for scene, run in FLAT.items():
                 yield name, base, scene, category, _lay(_lift(run, z), stack)
@@ -216,6 +216,8 @@ def _building_scenes(objs):
         if d.get("obj") != "building" or d.get("type") == "depot":  # 車庫は口の向きと下の way の組を画面で見る（#1281）
             continue
         layouts = sorted({int(m.group(1)) for k in d for m in [re.match(r"(?:back|front)image\[(\d+)\]", k)] if m})
+        if d.get("type") == "stop" and len(layouts) > 16:
+            layouts = [n for n in layouts if n < 16]  # 16 からは斜め・坂のホーム。平らな直線には置けないので見ない
         dims = [int(v) for v in d.get("dims", "1,1").split(",")]
         for lay in layouts:
             w, h = (dims[1], dims[0]) if lay % 2 else (dims[0], dims[1])
@@ -226,9 +228,14 @@ def _building_scenes(objs):
             # 南と東の隣に道路（飛行場の物はエプロン）。手前の裾と隣の間に地面が透けると拾える
             apron = base_way(objs, BASES["air" if d.get("waytype") == "air" else "road"][0])
             if d.get("waytype") in (None, "air", "road"):
+                # 画面は (0,0) のタイルの周りだけなので、大きい建物は縁のタイルを 1 つずつ真ん中にする
                 body = [(x, y, 0, own(x, y)) for x in range(w) for y in range(h)]
-                yield name, apron["name"], "L%d_by_s" % lay, "building", body + [(x, h, 0, way_layers(apron, "ew")) for x in range(-1, w + 1)]
-                yield name, apron["name"], "L%d_by_e" % lay, "building", body + [(w, y, 0, way_layers(apron, "ns")) for y in range(-1, h + 1)]
+                south = body + [(x, h, 0, way_layers(apron, "ew")) for x in range(-1, w + 1)]
+                east = body + [(w, y, 0, way_layers(apron, "ns")) for y in range(-1, h + 1)]
+                for x in range(w):
+                    yield name, apron["name"], "L%d_by_s%d" % (lay, x), "building", [(i - x, j - (h - 1), z, l) for i, j, z, l in south]
+                for y in range(h):
+                    yield name, apron["name"], "L%d_by_e%d" % (lay, y), "building", [(i - (w - 1), j - y, z, l) for i, j, z, l in east]
 
             if (w, h) != (1, 1):
                 for cx in range(w):
