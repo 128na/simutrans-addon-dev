@@ -183,7 +183,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 - 道路の描き分けのキー（AMI の道路。#21）。どれも無くてよく、無ければ blender-poc の道路と同じ絵になる:
   - `center`: 中央線の種類。`"solid"`（実線。既定）・`"dash"`（破線）・`"dash_wide"`（広い破線。直線 2・斜め 1 で線の割合 0.4。`road_parts.CENTER_DASHES_WIDE`・`CENTER_DASH_FRAC_WIDE`。白線の種類は `"cdash_wide"`。高速道路。#257）・`None`（中央線なし）。破線は白線の種類 `"cdash"` で、タイルの中の長さ（直線 10・斜め 10/√2）を `road_parts.CENTER_DASHES` 本に割り、タイルの辺がすき間の中ほどに来るように置く（`core.tile_dashes`）。直線・斜め・坂の継ぎ目で区切りがそろう。分岐の口の路側線の点線（`"dash"`）は今までどおり
   - `switches`: 真なら分岐の絵（OTRP の switch 画像）のセルを行 2・3 の列 10〜14 に描き、シートを 15 列にする（`expressway` の道路だけ。中身は `road_sheet` の `switch_lines`）
-  - `ex_switches`: 分岐の追加画像（ex 画像。Y字分岐を行 0、三方分岐を行 1 の列 10〜13。#210）の白線と轍を描く。経路は元の T字・十字と同じ。腕の形は `curve`（`"arc"` は円弧、`"ell"` は T字・十字の白線、無ければ斜めの直線）に合わせる（`road_ex.py`）
+  - `ex_switches`: 分岐の追加画像（ex 画像。Y字分岐を行 0、三方分岐を行 1 の列 10〜13。#210）の白線と轍を描く。経路は元の T字・十字と同じ。腕の形は `curve`（`"arc"` は円弧、`"ell"` は T字・十字の白線、無ければ斜めの直線）に合わせる（`road_ex.py`）。分岐の絵だけが変わったかを dat のキーで確かめると、この追加画像のセル（行 0・1、列 10〜13）を見逃す（提供用の dat がそのセルを指す）。セルの行と列で見る（#1273）
   - `switch_ruts`: T字の分岐の絵の 1・2 を、どちらも枝の無い側を実線でふさいだ T字の白線にし、轍（走行跡）を直進と枝へのカーブ 1 本だけにする（カーブの向きは `road_parts.SWITCH_RUT_ARCS`）
   - `priority_cross`: 十字の分岐の絵（`nsew1`・`nsew2`）を、優先道路のある十字にする（`nsew1` は南北、`nsew2` は東西が優先。従道路に停止線。`road_sheet` の `priority_lines`）
   - `drive_left`: `priority_cross` の停止線の通行の側。真（既定）は左側通行、偽は右側通行
@@ -215,6 +215,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
   - `cull_diag_wall_ends`（`curve_end_stubs` の延長にも当てる）: 壁の way-object のシートと、壁を way の絵に焼き込むシート（`track_sheet` はどちらの枝でも `render_layers` に渡す。焼き込む側で真の描き分けはこの時点で無い）で、画面で縦向きの斜め（北東⇔南西）のタイルの側壁（`wallL`・`wallR` のうち横幅の倍率が 1 より小さいもの）を、裏面を描かずに描く（`render_layers` の `cull_diag_wall_ends`）。タイルの境で切り口の面を取った（`open_ends`）壁の口から、壁の中（影で暗い）が見えなくなり、口は透明になる。斜めのタイルの手前の絵が、隣の行き止まりのタイルの奥の壁の絵より後に描かれ、角に暗い縦線が出た（AMI #63）。ほかの部品には当てない（行き止まりの端の壁は、基準面の分だけタイルの外へ動いて外の面ごと切り口として取られ、口から見える壁の中が外の面の代わりになっている。画面で横向きの斜めの側壁は、口が長い面の端より画面で約 2px 先へ出ていて、消すと隣の壁との間に草が出た）。既定は偽（blender-poc のシートは変えない）
   - `curve_cells`: `diag_curves` でも、カーブのセルを斜めの形で別に描く（斜めのタイルの切り抜き `_diag_open_cut` をかけない）
   - `wall_stubs_min`: 分岐・十字のセルで、x・y 方向の幅がどちらもこの値より小さい側壁（`wallL`・`wallR`）の切れを、壁のシートを書く前に消す（基盤の切り抜きは変えない。AMI の線路の壁。旧描画位置 0.5、新描画位置 0.75。#1006・#1259）
+  - `wall_corners_drop`: 真なら、片側の壁の版（`walls` が `back`・`front`）の分岐・十字のセルで、画面で縦向きの経路（北と東・南と西をつなぐ）の側壁を、壁のシートを書く前に消す（基盤の切り抜きは変えない。両側の壁の版の角は残す。AMI の線路の壁。#1297）
   - `wall_stubs_keep_side`: `wall_stubs_min` で切れを消した側壁を、消す前の範囲の中心で手前と奥に分ける（印 `near_centre`。消すと中心がずれて入れ替わることがある。AMI の新描画位置の線路の壁。#1259）
   - `tall_pad`: 高さのある部品を辺より長く残す余白（既定 `TALL_PAD`）。手前の絵の行（`front_row`）が無い物の高さのある部品は、手前と奥に分けず奥の絵に描く（跨座式モノレールの桁。#375）
   - `diag_widths`: 斜めの部分の横幅の倍率を替える（部品の `width` の名前 `gauge`・`bed` → 倍率）。指定の無い名前は `DIAG_WIDTHS`（`gauge` は 2/√10、`bed` は 1/√2）のまま（#532）
