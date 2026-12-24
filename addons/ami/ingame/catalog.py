@@ -66,6 +66,23 @@ else {
   line(wy("%(way)s"), wo("%(wall)s"), 13);
 }
 """
+# トラスの鉄橋（#1329）: 先に橋の中間へ壁の無い架線を張り、次に全線へ壁つきの架線を重ねる
+# （橋の架線のほうが速いので置き換わらない）。橋の床は地面の 2 段上。ほかの高さを渡すと、build_wayobj が空の文字列を返して張られない
+TRUSS_NUT = r"""
+local br = bridge_desc_x("%(bridge)s");
+if (!br.is_valid()) report += "missing bridge %(bridge)s\n";
+else {
+  report += r("bridge", command_x.build_bridge(pl, c(3, 4), c(9, 4), br));
+  local d = wy("%(way)s");
+  if (d != null) {
+    report += r("way", command_x.build_way(pl, c(0, 4), c(13, 4), d, true));
+    local m = wo("%(mid)s");
+    if (m != null) report += r("mid", command_x.build_wayobj(pl, c(4, 4, 2), c(8, 4, 2), m));
+    local wl = wo("%(wall)s");
+    if (wl != null) report += r("wall", command_x.build_wayobj(pl, c(0, 4), c(13, 4), wl));
+  }
+}
+"""
 # トンネル（pak128 の坑口は 2 段の坂だけ）。尾根を 2 段上げ、両端を 2 段の坂にして掘り、前後に地上の way を敷く
 TUNNEL_NUT = r"""
 for (local x = 3; x <= 5; x++) for (local k = 0; k < 2; k++) report += r("raise", set_slope(x, 4, k, slope.all_up_slope));
@@ -128,6 +145,9 @@ def rail_cells(track, old):
     cells.append((track.tunnel, TUNNEL_NUT % {"tunnel": track.tunnel, "way": track.base("single"), "wall": wall("single") + "_catenary"}))
     cells.append((f"{s}_twin", line_nut(track.base("single"), wall("twin"))))
     cells.append((f"{s}_twin+catenary", line_nut(track.base("single"), wall("twin") + "_catenary")))
+    if not old and track.bridge == f"{names.PREFIX}rail_ballast_bridge":  # 下路トラスの鉄橋（#1329）は砕石の単線だけ
+        cells.append((names.TRUSS_BRIDGE, TRUSS_NUT % {"bridge": names.TRUSS_BRIDGE, "way": track.base("single"),
+                                                       "mid": names.TRUSS_CATENARY, "wall": wall("single") + "_catenary"}))
     return cells
 
 
