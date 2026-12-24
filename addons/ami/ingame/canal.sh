@@ -28,7 +28,7 @@ slope 6 15
 depot 2 3"}
 
 
-if [ "$STOP" = 1 ]; then game_stop; echo "[canal] stopped"; exit 0; fi
+if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[canal] stopped"; exit 0; fi
 snow_env_check || exit 1  # 閉じる操作は SNOW を読まないので、STOP の後（#840）
 
 run_nut() {

@@ -24,7 +24,7 @@ case $KIND in
   stayed) LIST=$STAYED_SPOTS ;;
 esac
 
-if [ "$STOP" = 1 ]; then game_stop; echo "[$KIND] stopped"; exit 0; fi
+if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[$KIND] stopped"; exit 0; fi
 snow_env_check || exit 1  # 閉じる操作は SNOW を読まないので、STOP の後（#840）
 
 run_nut() { $M --run-squirrel "$(nut_script "ingame/$KIND.nut" "$NUT_SED" | guard_nut)" --timeout 300; }
