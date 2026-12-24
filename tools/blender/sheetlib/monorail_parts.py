@@ -386,11 +386,15 @@ def _susp_pier_material(elevated):
     return mono_concrete(f"susp_pier{'_elev' if elevated else ''}", MONO_PIER_RGB, ground=post_bot)
 
 
+def _susp_snow_pier(elevated):
+    """上を向いた面だけ雪にした柱と梁の材質（描く時に作る）"""
+    return lambda: _snow_top(_susp_pier_material(elevated), f"susp_snow_pier{'_elev' if elevated else ''}")
+
+
 def suspended_snow_skin(elevated=False):
     """懸垂式の雪の絵（TRACK_PROFILES の "snow_skin"）: 桁の上面の板と、柱・梁の上面を雪にする。側面と桁の脇は夏と同じ（#1258）。
     center の奥の側で桁が向きを変えるセルは、材質でなく雪だけの板にする（suspended_pier_fills）"""
-    def pier():
-        return _snow_top(_susp_pier_material(elevated), f"susp_snow_pier{'_elev' if elevated else ''}")
+    pier = _susp_snow_pier(elevated)
     return {"susp_top": ("susp_snow", MONO_SNOW_RGB, 0.9), "susp_pier_front": pier, "susp_pier_back": pier}
 
 
@@ -406,8 +410,7 @@ def suspended_pier_fills(side, elevated=False):
     post_bot = (-ELEV_STEPS * H if elevated else 0.0) - PIER_FOOT
     pier = _susp_pier_material(elevated)
 
-    def cap():
-        return _snow_top(_susp_pier_material(elevated), f"susp_snow_pier{'_elev' if elevated else ''}")
+    cap = _susp_snow_pier(elevated)
 
     def maker(near, kind):
         def make(paths):

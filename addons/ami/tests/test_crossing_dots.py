@@ -2,6 +2,7 @@
 描くときに使う関数を bpy を差し替えて読み、合成の値で確かめる（Blender は使わない）。
 """
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -50,6 +51,24 @@ class CrossingDotsTest(unittest.TestCase):
                     np.testing.assert_array_equal(out[dst], src[at])
                 changed = {tuple(p) for p in np.argwhere((out != img).any(axis=2)).tolist()}
                 self.assertEqual(changed, set(filled))  # ほかの画素は変えない（4 段目も）
+
+    def test_fill_far_edge_scales(self):
+        # 256px（SCALE=2）は段の数も、踏切の絵から写す段も 2 倍
+        n = 256
+        img = np.ones((n, n, 4))
+        for x in range(n // 2, 3 * n // 4):
+            y = (x + n // 4) // 2
+            img[:y + 1, x, 3] = 0
+        road = img.copy()
+        road[..., 1] = 2
+        road[..., 3] = 1
+        cc = self.R.canal_crossing
+        with mock.patch.object(cc._s, "SCALE", 2):
+            out = cc._fill_far_edge(img, "ns", road)
+        x = n // 2 + 20
+        y = (x + n // 4) // 2
+        self.assertEqual([int(out[y - k, x, 1]) for k in range(7)], [1, 1, 2, 2, 2, 2, 1])
+        self.assertEqual([int(out[y - k, x, 3]) for k in range(7)], [1, 1, 1, 1, 1, 1, 0])
 
 
 if __name__ == "__main__":
