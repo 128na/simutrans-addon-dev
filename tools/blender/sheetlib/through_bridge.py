@@ -17,36 +17,31 @@ HALF = TILE / 2
 END = HALF + 0.08  # 主構を升の境から外へ延ばす長さ。境で止めると、両側の升とも半分しか覆わない画素が抜けて点になった
 PX = 1 / 6.4      # 画面の横 1px
 SNAP = PX / 2     # 奇数 px の幅の縦の部材を、画素の境にそろえるずらし
-OUT, INN = 18 * PX, 16 * PX  # 主構の外と内の面（線路の壁の外の面 2.37 の外）
+# 主構の外と内の面。架線の柱（中心から 2.26、太さ 0.35）と同じ面に置く: 1 回目は壁の外（2.5〜2.81）に置き、手前の柱が
+# 垂直材のすぐ横に並んで二重に見えた
+OUT, INN = 16 * PX, 13 * PX
+WALL_OUT = 2.38              # 線路の壁の外の面（WALL_U + WALL_W = 2.37）
 LOW = -Girder().depth        # 桁の下端
+
+
+TOP = 6.0
 
 
 @dataclass(frozen=True)
 class Truss:
     """下路トラス（曲弦でない、垂直材つきのワーレン）。上の格点は升の境、下の格点は升の中心"""
-    # 上弦材。架線の柱の頭 5.2（catenary_parts の CAT_POLE_TOP）を越える。5.35〜5.85 では、手前の上弦材が画面で
-    # トロリ線・ちょう架線（3.0〜3.6）と同じ所に来て、線が全部隠れた（横 2.7 の差が画面の縦 17px に当たる）。6.0 では線が
-    # 上弦材の下の縁にくっついた
-    top: tuple = (6.3, 6.8)
-    chord: float = 0.14         # 下弦材の上端
+    # 上弦材。架線の柱の頭 5.2（catenary_parts の CAT_POLE_TOP）を越える高さで、手前の上弦材が画面でトロリ線・ちょう架線
+    # （3.0〜3.6）に重ならない所（横 2.26 の差が画面の縦 14px に当たる）
+    top: tuple = (TOP, TOP + 0.5)
+    chord: float = 0.32         # 下弦材の上端。床の縁を兼ねる（床の上へ 2px 出す）
     post: float = 3 * PX        # 垂直材の幅
     diag: float = 0.62          # 斜材の、橋に沿う向きの幅
     strut: float = 0.46         # 上の横材の幅
 
 
-@dataclass(frozen=True)
-class Plate:
-    """下路の鋼桁。1 升 = 1 連で、切れ目は升の中心（橋脚の上）。桁の端は上の角を丸める"""
-    top: float = 1.55           # 腹板の上端
-    flange: float = 0.27        # 上フランジの厚み（2px）
-    gap: float = 0.24           # 切れ目の半分
-    radius: float = 0.75        # 端の丸み。1.15 では 1 連ごとの丸みが目立ち、客車の列に見えた
-    panels: tuple = (2.5, 5.0, 7.5)  # 補剛材の位置（切れ目から）
-    rib: float = 2 * PX         # 補剛材の幅
-
-
-def _mat(name, rgb, f=1.0):
-    return C.surface(name, C.plain(tuple(min(0.95, c * f) for c in rgb)), rough=0.7)
+def _mat(name, rgb, f=1.0, snow=False):
+    """鋼の材質。snow: 上を向いた面に雪を載せる"""
+    return C.surface(name + ("_snow" if snow else ""), C.plain(tuple(min(0.95, c * f) for c in rgb)), C.snow() if snow else None, rough=0.7)
 
 
 def _bar(a, b, w):
@@ -90,6 +85,31 @@ class _Side:
             self.f.add(f"through_{i}", parts, mat)
 
 
+FLOOR = (0.075, 0.062, 0.055)       # 開いた床の、まくらぎの下の陰
+FLOOR_SNOW = (0.58, 0.61, 0.66)
+# 橋まくらぎ（木）。砕石の上のコンクリートのまくらぎ（0.62）のままでは、暗い床との差が強く、1px ごとの白黒でちらついた
+SLEEPER, SLEEPER_SNOW = (0.25, 0.20, 0.155), (0.66, 0.68, 0.72)
+STONES = ("ballast", "near_", "rust", "oil")  # 床から外す部品の名前の頭（砕石と、その上の汚れ）
+
+
+def steel_deck(obs, f, m):
+    """平らな橋の床を、鉄橋の開いた床にする: 砕石とコンクリートの板をやめ、鋼の縦桁・横桁にまくらぎを直に載せる"""
+    import bpy
+    for ob in [ob for ob in obs if (ob.get("pname") or "").startswith(STONES)]:
+        obs.remove(ob)
+        bpy.data.objects.remove(ob, do_unlink=True)
+    for ob in obs:
+        if ob.name.startswith("base"):
+            ob.data.materials[0] = m["floor"]()
+        elif ob.get("pname") == "sleeper":
+            ob.data.materials[0] = m["sleeper"]()
+    f.add("through_stringer", [f.bar((-END, END), (k * 0.54 - 0.16, k * 0.54 + 0.16), (-0.1, 0.06)) for k in (-1, 1)], m["dark"])
+    w = PX  # 横桁の幅の半分
+    f.add("through_beam", [f.bar((s - w, s + w), tuple(sorted((k * 1.0, k * INN))), (-0.1, 0.06))
+                           for s in (-2.5, SNAP, 2.5) for k in (-1, 1)] +
+          [f.bar(s, tuple(sorted((k * 1.0, k * INN))), (-0.1, 0.06)) for s in ((-END, -HALF + w), (HALF - w, END)) for k in (-1, 1)], m["beam"])
+
+
 def _foot(side, stone, s0, ground, deck):
     """端の支点を受ける台（地面から桁の下端まで）"""
     a, b, top = s0 - 0.75, s0 + 0.75, deck + LOW
@@ -103,13 +123,14 @@ def truss(f, near, end, deck, s0, ground, m, t=Truss()):
     lo = s0 if end else -END
     body, dark = m["body"], m["dark"]
     mid = (t.top[0] + t.top[1]) / 2
-    side.rect(body, (lo - (0.5 if end else 0), END), (z(LOW + 0.14), z(t.chord)))
-    side.rect(dark, (lo - (0.5 if end else 0), END), (z(LOW), z(LOW + 0.14)))
+    a = WALL_OUT if end else INN  # 台の升では、壁の外の面で止める（床の上にのぞくと、奥の壁の足元に赤い線が出た）
+    side.rect(body, (lo - (0.5 if end else 0), END), (z(LOW + 0.14), z(t.chord)), a)
+    side.rect(dark, (lo - (0.5 if end else 0), END), (z(LOW), z(LOW + 0.14)), a)
     ends = [HALF] if end else [-HALF, HALF]
     for e in ends:
-        side.ring(body, _bar((s0 if end else 0.0, z(0)), (e, z(mid)), t.diag * (1.25 if end else 1.0)))
-        a, b = (0.3, 0.1) if end else (1.1, 0.55)  # 上の格点の板。端では端柱の外へ出さない
-        side.ring(body, [(e - a, z(t.top[0])), (e + 1.1, z(t.top[0])), (e + 0.55, z(t.top[0] - 0.55)), (e - b, z(t.top[0] - 0.55))])
+        side.ring(m["brace"], _bar((s0 if end else 0.0, z(0)), (e, z(mid)), t.diag * (1.25 if end else 1.0)), a)
+        g, h = (0.3, 0.1) if end else (1.1, 0.55)  # 上の格点の板。端では端柱の外へ出さない
+        side.ring(body, [(e - g, z(t.top[0])), (e + 1.1, z(t.top[0])), (e + 0.55, z(t.top[0] - 0.55)), (e - h, z(t.top[0] - 0.55))])
     if end:
         side.rect(body, (HALF - 0.3, END), (z(t.top[0]), z(t.top[1])))
         _foot(side, m["stone"], s0, ground, deck)
@@ -130,50 +151,26 @@ def truss(f, near, end, deck, s0, ground, m, t=Truss()):
     f.add("through_strut", bars, m["strut"])
 
 
-def _rounded(s0, s1, z0, z1, r, left, right):
-    """上の角を丸めた長方形（left・right: 丸める側）"""
-    import math
-    arc = [(math.cos(a), math.sin(a)) for a in (math.radians(90 * i / 8) for i in range(9))]
-    ring = [(s0, z0), (s1, z0)]
-    ring += [(s1 - r + r * c, z1 - r + r * s) for c, s in arc] if right else [(s1, z1)]
-    ring += [(s0 + r - r * c, z1 - r + r * s) for c, s in reversed(arc)] if left else [(s0, z1)]
-    return ring
-
-
-def plate(f, near, end, deck, s0, ground, m, t=Plate()):
-    """主桁 1 枚。中間の升は中心の切れ目から左右の升の境まで（境で隣の升の半分とつながる）"""
-    side = _Side(f, near[0])
-    z = lambda v: deck + v
-    spans = [(s0 - 0.4, END, True, False)] if end else [(t.gap, END, True, False), (-END, -t.gap, False, True)]
-    for a, b, left, right in spans:
-        side.ring(m["light"], _rounded(a, b, z(0.4), z(t.top + t.flange), t.radius, left, right), INN - 0.12, OUT + 0.12)  # 上フランジ（端で回り込む）
-        ia, ib = a + (t.flange if left else 0), b - (t.flange if right else 0)
-        side.ring(m["body"], _rounded(ia, ib, z(LOW), z(t.top), t.radius - t.flange, left, right), INN, OUT + 0.14)
-        side.rect(m["dark"], (a, b), (z(LOW), z(LOW + 0.2)), INN, OUT + 0.16)
-        for p in t.panels:
-            c = p if left else -p
-            if a + 0.9 < c < b - 0.1 or left is False and a - 0.1 < c < b - 0.9:
-                side.rect(m["rib"], (c - t.rib / 2, c + t.rib / 2), (z(LOW + 0.2), z(t.top)), INN, OUT + 0.2)
-        if b == END or a == -END:  # 升の境の補剛材（隣の升と半分ずつ）
-            e = END if b == END else -END
-            side.rect(m["rib"], tuple(sorted((e, e - (t.rib / 2 if e > 0 else -t.rib / 2)))), (z(LOW + 0.2), z(t.top)), INN, OUT + 0.2)
-    if end:
-        _foot(side, m["stone"], s0, ground, deck)
-    side.done()
-
-
-KINDS = {"truss": truss, "plate": plate}
-
-
-def through_dress(kind, rgb, edge, datum, name, render):
+def through_dress(rgb, edge, datum, name, render):
     """描き分けの "bridge_dress" に渡す関数。render(key, far, near, body): 層を描く関数（入口が渡す）。
-    key: (端の種類 None・"ramp"・"start", 桁の来る向き nsew か軸 ns・ew, 段数)"""
+    key: (端の種類 None・"ramp"・"start", 桁の来る向き nsew か軸 ns・ew, 段数, 雪か)"""
     base = bridge_dress(Girder(), rgb, edge, datum, name)
-    m = {k: _mat(f"{name}_{k}", rgb, f) for k, f in (("body", 1.0), ("dark", 0.38), ("strut", 1.3), ("light", 1.75), ("rib", 1.45))}
-    m["stone"] = C.surface(f"{name}_foot", C.plain(C.CONCRETE_PIER))
+    tones = (("body", 1.0), ("dark", 0.38), ("strut", 1.3), ("beam", 0.75))
+    mats = [{k: _mat(f"{name}_{k}", rgb, f, snow and k in ("body", "strut", "beam")) for k, f in tones} for snow in (False, True)]
+    for snow, m in enumerate(mats):
+        m["brace"] = _mat(f"{name}_brace", rgb)  # 斜材は雪を載せない（傾いた面が白い帯になり、形が消える）
+        m["stone"] = C.surface(f"{name}_foot", C.plain(C.CONCRETE_PIER))
+        m["sleeper"] = C.surface(f"{name}_sleeper{snow}", C.plain(SLEEPER_SNOW if snow else SLEEPER))
+        m["floor"] = C.surface(f"{name}_floor{snow}", C.plain(FLOOR_SNOW if snow else FLOOR))
+    seen = set()  # 同じセルが 2 度目に来たら雪の絵（track_sheet は夏の全部のセルの後に雪を描く）
 
     def dress(obs, path, end, slope, ground):
         base(obs, path, end, slope, ground)
+        cell = (end, tuple(round(c, 1) for p in (path[0], path[-1]) for c in p),
+                tuple(round(fn(x, y), 1) for fn in (slope, ground) if fn for x, y in ((HALF, 0), (-HALF, 0), (0, HALF), (0, -HALF))))
+        snow = cell in seen
+        seen.add(cell)
+        m = mats[snow]
         d = (Vector(path[-1]) - Vector(path[0])).normalized()
         d = Vector((round(d.x), round(d.y), 0))
         if end:
@@ -182,6 +179,8 @@ def through_dress(kind, rgb, edge, datum, name, render):
                 d = -d
         else:
             d = Vector((abs(d.x), abs(d.y), 0))
+        if not end:
+            steel_deck(obs, _Frame(obs, d, datum_move(datum)), m)
         deck, s0, soil, steps = 0.0, 0.0, (lambda s: 0.0), 0
         if end == "ramp":
             deck = slope(d.x * HALF, d.y * HALF)
@@ -195,10 +194,10 @@ def through_dress(kind, rgb, edge, datum, name, render):
         for near in (False, True):
             got = []
             f = _Frame(got, d, datum_move(datum))
-            KINDS[kind](f, (sign if near else -sign, near), bool(end), deck, s0, soil, m)
+            truss(f, (sign if near else -sign, near), bool(end), deck, s0, soil, m)
             layers.append(got)
         card = {(0, 1): "n", (0, -1): "s", (1, 0): "e", (-1, 0): "w"}[(int(d.x), int(d.y))]
-        render((end, card if end else {"n": "ns", "e": "ew"}[card], steps), *layers, obs)
+        render((end, card if end else {"n": "ns", "e": "ew"}[card], steps, snow), *layers, obs)
     return dress
 
 
