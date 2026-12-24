@@ -288,7 +288,7 @@ def _fill_far_edge(img, way_dir):
     return out
 
 
-def canal_crossing_sheet(sheet, canal_sheet, kind,datums=None, rail=None, road_sheet=None, snow_rows=CANAL_SNOW_ROWS, cut_edges=False,
+def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_sheet=None, snow_rows=CANAL_SNOW_ROWS, cut_edges=False,
                          under_grid=False, face_lines=False, railing_rgb=None, girder_rgb=None):
     """水路の踏切のシート。kind は "road"（road_sheet の道路の直線のセルを床の路面に写す）か "rail"（共通の線路の床）。
     canal_sheet は運河の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセルを奥の絵の下地に写す。
