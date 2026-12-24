@@ -1115,8 +1115,7 @@ for _v in catalog.ROAD_WALL_VARIANTS:
     R.ROAD_PROFILES[f"wall_road_{_v}"] = dict(
         R.ROAD_PROFILES[_WR.key], sheet=f"ami_wall_road_{_v}_way", prefix=f"ami_wall_road_{_v}_", walls=BASE_VARIANTS[_v],
         groups=R.ROAD_PROFILES[_WR.key]["groups"] + ("wall",), wall_sheet=f"ami_wall_road_{_v}", wall_only=True, curve=None,
-        wall_label=ROAD_WALL_LABEL, mat_skin=ROAD_WALL_SKIN,
-        wall_foot=1)  # 手前の壁の裾に路面の縁がのぞくのを隠す（#1287。線路の壁と同じ）
+        wall_label=ROAD_WALL_LABEL, mat_skin=ROAD_WALL_SKIN)
 # カーブの形ごとの single の壁（#260。ami_wall_road_single_<arc|ell>）: single の壁と同じ作りで、カーブのセル（行 2 の列 5〜8）だけ円弧・L 字の経路に沿う。
 # 一般道路・生活道路の基盤・高架の single と組む
 for _name, _shape in catalog.ROAD_WALL_CURVED.items():
@@ -1350,7 +1349,7 @@ for _side in ("front", "back"):
 for _name, (_side, _walls) in catalog.LANE_WALLS.items():
     R.ROAD_PROFILES[_name] = dict(R.ROAD_PROFILES[f"ami_road_expressway_lane_{_side}"], sheet=f"{_name}_way", prefix=f"{_name}_", walls=_walls,
                                   groups=(R.STRIP_WALL,), parts=R.side_wall_parts(R.STRIP_WALL, R.strip_wall_u(LANE_STRIP)),
-                                  wall_sheet=_name, wall_only=True, wall_label=ROAD_WALL_LABEL, mat_skin=ROAD_WALL_SKIN, wall_foot=1)
+                                  wall_sheet=_name, wall_only=True, wall_label=ROAD_WALL_LABEL, mat_skin=ROAD_WALL_SKIN)
     SHEETS[_name] = _road_target(_name)
 # 多車線と交差点の路面表示の way（#187。ADR 0012）: 一般道路に重ねて敷く白線と路面の way（sheetlib の marking_sheet）。
 # 路面は一般道路のアスファルトと同じ材質（MARKING_PAVING。走行跡は描かない。#665・判断 427）。
