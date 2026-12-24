@@ -142,6 +142,7 @@ ROAD_PROFILE_KEYS = frozenset("""
     switch_diag
     switch_ruts
     switches
+    wall_foot
     wall_label
     wall_only
     wall_sheet

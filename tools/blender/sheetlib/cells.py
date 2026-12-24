@@ -404,7 +404,8 @@ _WALL_NAMES = ("wallL", "wallR", "endw", "endw_edge")  # 側壁と行き止ま�
 
 def _lower_wall_foot(obs, drop):
     """壁（_WALL_NAMES の部品）の下の面の頂点を drop だけ下げる。手前の壁の絵は不透明度 250 未満の縁の画素を捨て、下の基盤は 25 以上を
-    残すので、壁の裾に基盤の上面が 1px のぞいて明るい線になった（AMI #1287）。上端・側面の向きは変えない"""
+    残すので、壁の裾に基盤の上面が 1px のぞいて明るい線になった（AMI #1287）。上端・側面の向きは変えない。
+    端の壁（endw・endw_edge）は 2 倍下げる: 1 倍では高架の行き止まりの裾に点線が半分残った（AMI #1287）"""
     for ob in obs:
         if ob.get("pname") not in _WALL_NAMES:
             continue
@@ -412,7 +413,7 @@ def _lower_wall_foot(obs, drop):
         bm.from_mesh(ob.data)
         bm.normal_update()
         for v in {v for f in bm.faces if f.normal.z < -0.5 for v in f.verts}:
-            v.co.z -= drop
+            v.co.z -= drop * 2 if ob["pname"].startswith("endw") else drop
         bm.to_mesh(ob.data)
         bm.free()
 

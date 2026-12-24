@@ -1130,7 +1130,7 @@ def _road_sheet(style="street"):
             # 壁を way-object に分ける版: 本体（壁なし）は way のシート、壁は way-object のシート（夏の絵だけ）へ
             body_path, wback, wfront = render_layers(cname, obs, True, exits_of(name), slope, ROAD_CY, 0, prof.get("rise", WALL_RISE), solid, lower,
                                                      side=side, separate=True, tall_layers=row0 == 0 and write_walls,
-                                                     frame=near_frame(name, paths))
+                                                     frame=near_frame(name, paths), wall_foot=prof.get("wall_foot", 0))
             cells[(pos[0] + row0, pos[1])] = body_path
             if wback:
                 wcells[pos] = wback
@@ -1140,7 +1140,7 @@ def _road_sheet(style="street"):
             # 手前の絵を持たない物（front_row が無い）は、高さのある部品を奥の絵に重ねる（線路と同じ。#532）
             cells[(pos[0] + row0, pos[1])], front = render_layers(cname, obs, "front_row" in prof, exits_of(name), slope, ROAD_CY, 0,
                                                                   WALL_RISE, solid, lower, side=side,
-                                                                  frame=near_frame(name, paths))
+                                                                  frame=near_frame(name, paths), wall_foot=prof.get("wall_foot", 0))
             if front:
                 cells[(pos[0] + row0 + prof["front_row"], pos[1])] = front
         else:
