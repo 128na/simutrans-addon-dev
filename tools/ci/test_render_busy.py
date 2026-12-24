@@ -21,7 +21,15 @@ if sys.argv[sys.argv.index("--python") + 1].endswith("list_targets.py"):
     for n in %r:
         print("[target] " + n)
     sys.exit(0)
-open("started_" + sys.argv[-1], "w").close()
+# 回ごとの別の名前で作って閉じてから started_ に改名する（started_ が見えた後は、代役はそのファイルを開いていない。#1255）。
+# 同じ対象を描く回が並ぶテストがあるので、改名が重なって失敗しても、started_ があればよい
+tmp = "starting_" + sys.argv[-1] + "_" + str(os.getpid())
+open(tmp, "w").close()
+try:
+    os.replace(tmp, "started_" + sys.argv[-1])
+except OSError:
+    if not os.path.exists("started_" + sys.argv[-1]):
+        raise
 end = time.time() + 60
 while not (os.path.exists("go") or os.path.exists("go_" + sys.argv[-1])) and time.time() < end:
     time.sleep(0.05)
@@ -155,6 +163,7 @@ class BusyTest(Base):
         t.wait_started(first, "a")
         first.kill()
         first.communicate(timeout=60)
+        # 代役は親の後から終わることがある（Windows の Job は子を非同期に止める）。started_a は開いていないので消せる
         os.remove(os.path.join(t.dir, "started_a"))
         again = t.start("a")
         t.wait_started(again, "a")
