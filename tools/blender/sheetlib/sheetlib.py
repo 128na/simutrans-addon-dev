@@ -21,6 +21,7 @@ from sheet_rows import (  # 行の並びの唯一の定義（dat を書く側も
 )
 
 from .core import (  # noqa: F401
+    ALPHA_THRESHOLD,
     _extent_centre,
     CELL,
     CLIP_PAD,
@@ -175,7 +176,7 @@ def _heal_snow_edge(path):
     img = load_rgba8(path).copy()
     lum = img[..., :3].astype(int).sum(axis=2) / 3
     for x in range(img.shape[1]):
-        ys = np.nonzero(img[:, x, 3])[0]
+        ys = np.nonzero(img[:, x, 3] >= ALPHA_THRESHOLD)[0]  # これ未満は finalize で透過色になる
         if not len(ys):
             continue
         b = ys[-1]
