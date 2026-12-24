@@ -6,6 +6,8 @@ airport.py の後半にあった物を、中身を変えずにここへ移した
 """
 import os
 
+import numpy as np
+
 import level_greys
 from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
     AIR_STAND_CURSOR_CELL,
@@ -27,7 +29,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
 
 from . import sheetlib as _s
 from .airport import LINE, M_PER_TILE, YELLOW, _build, _face_rgb, _floor_material, _render_on_pavement, apron_colour, colour_face, mesh_of
-from .cells import GROUND_CY, ROAD_CY, _ground_mask_at, cut_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
+from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
 from .core import (
     SNOW_RGB,
     CELL,
@@ -41,7 +43,7 @@ from .core import (
     named_materials,
     set_anchor,
 )
-from .depot import ALPHA_KEEP, BUILDING_DROP, DEPOT_FRONT_SIDES, _depot_box, _depot_render_layer
+from .depot import ALPHA_KEEP, BUILDING_DROP, DEPOT_FRONT_SIDES, _depot_box, _depot_render_layer, building_ground
 
 # ---------------------------------------------------------------------------------------------------------------
 # 大型の駐機場（type=stop）と 3×3 の格納庫（type=extension の建物と、口の升の type=depot の車庫）。#1046。
@@ -238,12 +240,31 @@ def _fill_stand_ground(im, plate_alpha, side, snow):
     """升の地面の中で、輪郭の薄い画素を捨てて透明になった所を、舗装の色で塞ぐ（#1281）。手前の 2 辺の 2〜3 行と西向きの目地の 1 本が透明で、
     1 升だけ置くと下の誘導路が暗い縁と点線に見えた。止まる所の印は描いた所で止め、塞ぐ画素には塗らない（印が縁まで太るため）。つながる辺が手前（南・東）のときだけ、誘導の黄線を隣の誘導路の線まで延ばす
     （止めると、線が升の境で切れる）。升の外へは出さない。例外は板がほぼ不透明な画素（STAND_PLATE_KEEP）で、西向きの目地の 1px がこれ"""
-    ground = _ground_mask_at(None, None, GROUND_CY + BUILDING_DROP + 1.5)   # 本体の平らな地面の画素（菱形の中心は升の y = 96.5）
+    ground = building_ground()
     gap = (im[..., 3] == 0) & (ground | (plate_alpha >= STAND_PLATE_KEEP))
     colour = stand_colour(side) if side in DEPOT_FRONT_SIDES else lambda _r, u, v: apron_colour(u, v)
     rgb = _face_rgb(colour_face(colour), snow, ROAD_CY + BUILDING_DROP)
     im[gap, :3] = rgb[gap]
     im[gap, 3] = 255
+
+
+def _fill_floor_edge(path, x, y):
+    """3×3 の外の手前の辺（y = 2 は左下、x = 2 は右下）で、床の下の端の透けた画素を、同じ列の上の床の色で塞ぐ（#1305）。
+    塞がないと、手前の隣がエプロンや停留所のとき、裾と舗装の間に地面の線が出る。升の地面の外へは出さない"""
+    left = np.arange(CELL) < CELL // 2
+    half = (left & (y == HANGAR_SIZE - 1)) | (~left & (x == HANGAR_SIZE - 1))
+    if not half.any():
+        return
+    im = load_rgba8(path).copy()
+    gap = building_ground() & half[None, :] & (im[..., 3] == 0)
+    gap[:GROUND_CY + BUILDING_DROP] = False   # 下の辺だけ
+    for r, c in zip(*np.nonzero(gap)):        # 上の行から順に写す
+        inner = c + 1 if c < CELL // 2 else c - 1   # 左右の角の先は真上が床でないので、内側の隣
+        for frm in ((r - 1, c), (r - 1, inner)):
+            if im[frm][3] == 255:
+                im[r, c] = im[frm]
+                break
+    save_rgba(path, im)
 
 
 def airport_stand_sheet(sheet):
@@ -499,7 +520,10 @@ def _hangar_render(base, layout, snow, tiles, put):
         for front, layer in enumerate(("back", "front")):
             show = [ob for ob, tile, lay in parts if tile == (x, y) and lay == layer]
             name = f"{base}_{'snow_' if snow else ''}r{layout}_{x}_{y}_{layer[0]}"
-            put(x, y, front, _depot_render_layer(name, obs, show, _level_front if front else None))
+            path = _depot_render_layer(name, obs, show, _level_front if front else None)
+            if not front and not LAYOUT:
+                _fill_floor_edge(path, x, y)
+            put(x, y, front, path)
 
 
 def airport_hangar_sheet(sheet):

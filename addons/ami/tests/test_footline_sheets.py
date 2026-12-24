@@ -1,0 +1,64 @@
+"""格納庫と高架下の建物の、下の辺の地面の画素が塗られている（#1305）。Blender は使わず、描き終えた src/ を読む（pak128 だけ）。
+
+本体の平らな地面の下の辺は 2px の階段で、1 列おきの画素（左下は x 偶数の y = 96 + x // 2、右下は x 奇数の y = 127 - (x - 65) // 2。升の座標）が
+描画の菱形の外になる。ここが透けると、手前の隣の舗装・道路との間に地面の線が点々と出る。左右の角の先（両辺の端の 1〜2 画素）は見ない。
+格納庫は外の手前の辺（y = 2 は左下、x = 2 は右下）の升の奥の絵、高架下の建物は 1 升の奥の絵（夏と雪）の両辺。
+"""
+import os
+import unittest
+
+import numpy as np
+from PIL import Image
+
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+CELL = 256
+DX, DY = 64, 96   # 升の座標 → セルの座標（dat のオフセット -64,-96）
+TIP = 2           # 左右の角の先で見ない画素
+LEFT = [(96 + x // 2, x) for x in range(TIP, 64 - TIP)]
+RIGHT = [(127 - (x - 64) // 2, x) for x in range(64 + TIP, 128 - TIP)]
+
+
+def sheet(name):
+    a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
+    a[(a[..., :3] == (231, 255, 255)).all(axis=2), 3] = 0
+    return a
+
+
+def holes(a, row, col, edge):
+    """セル (row, col) の辺の画素のうち、透けている数（3 行まで内側も見る）"""
+    return sum(a[row * CELL + y - k + DY, col * CELL + x + DX, 3] == 0 for y, x in edge for k in range(3))
+
+
+class FootLineTest(unittest.TestCase):
+    def test_hangar(self):
+        a = sheet("ami_hangar_3x3")
+        mouths = ((1, 2), (2, 1), (1, 0), (0, 1))   # 口の升は車庫のシート
+        for snow in (0, 6):
+            for layout in range(4):
+                for x in range(3):
+                    for y in range(3):
+                        if (x, y) == mouths[layout]:
+                            continue
+                        for side, edge, on in (("left", LEFT, y == 2), ("right", RIGHT, x == 2)):
+                            if on:
+                                with self.subTest(snow=snow, layout=layout, tile=(x, y), side=side):
+                                    self.assertEqual(holes(a, snow + y, layout * 3 + x, edge), 0)
+
+    def test_hangar_bay(self):
+        a = sheet("ami_hangar_3x3_bay")
+        for layout, side, edge in ((0, "left", LEFT), (1, "right", RIGHT)):   # 口の升が外の手前の辺にある向き
+            for row in (0, 2):
+                with self.subTest(layout=layout, side=side, row=row):
+                    self.assertEqual(holes(a, row, layout, edge), 0)
+
+    def test_viaduct(self):
+        for kind, layouts in (("shop_a", 4), ("shop_b", 4), ("gate", 4), ("bicycle", 2)):
+            a = sheet("ami_viaduct_" + kind)
+            for row in (0, 1):
+                for layout in range(layouts):
+                    with self.subTest(kind=kind, layout=layout, row=row):
+                        self.assertEqual(holes(a, row, layout, LEFT + RIGHT), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

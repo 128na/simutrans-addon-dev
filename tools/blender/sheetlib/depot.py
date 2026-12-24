@@ -25,7 +25,7 @@ from sheet_dims import dim
 # dat の offset（画素）。dat を書く側も同じ定義を読む（#302）
 from sheet_rows import BUILDING_OFFSET
 
-from .cells import cut_alpha, load_rgba8, render_cell, save_rgba
+from .cells import GROUND_CY, _column_mask, _ground_mask_at, cut_alpha, load_rgba8, render_cell, save_rgba
 from .core import CELL, H, SCALE, SNOW_RGB, TRANSPARENT, material
 
 BUILDING_DROP = 64 * SCALE          # 建物の絵のタイルの中心を、線路の絵（GROUND_CY）より何 px 下に置くか（上に余白を作る。画素の値なので pak の大きさに比例。#261 の D）
@@ -92,6 +92,13 @@ def _depot_cover_lower_edge(im):
         cx, cy = x - dx, math.floor(edge - 0.5) - dy
         if im[cy, cx, 3] == 0 and im[cy - 1, cx, 3] == 255:
             im[cy, cx] = im[cy - 1, cx]
+
+
+def building_ground():
+    """建物のセルの中で、本体の平らな地面が占める画素（bool）。菱形の中心は 128px の座標で y = 96.5（描画の菱形より 1.5px 下）。
+    描画のまま（菱形の中心は y = 95）だと、下の辺の 1〜3 行が透けて、手前の隣の舗装との間に地面の線が出る（#1305）。256 は列ごとの菱形を 3px 下げる"""
+    cy = GROUND_CY + BUILDING_DROP
+    return (_ground_mask_at(None, None, cy + 1.5) if SCALE == 1 else _column_mask(None, None, cy + 3)) > 0
 
 
 def _depot_cover_closed_edge(im, mask, layout):
