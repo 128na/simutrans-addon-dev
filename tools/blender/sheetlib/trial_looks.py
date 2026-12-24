@@ -42,7 +42,13 @@ def _brackets(N, z):
     return N.mix(N.mix(0.55, 0.98, rib), 1.22, N.op("GREATER_THAN", z, -2 * PX_Z))
 
 
-SIDES = {"sideA": _tiers, "sideB": _joints, "sideC": _brackets}
+def _tiers2(N, z):
+    """sideA2: 段の影の線を 2px にした物（明るい地覆 2px・影 2px・桁 1px。床の深さが約 5px なので桁は 1px しか残らない）"""
+    lip, line = N.op("GREATER_THAN", z, -2 * PX_Z), N.op("GREATER_THAN", z, -4 * PX_Z)
+    return N.mix(N.mix(0.86, 0.46, line), 1.30, lip)
+
+
+SIDES = {"sideA": _tiers, "sideA2": _tiers2, "sideB": _joints, "sideC": _brackets}
 
 
 def side_material(look, spec, tag, top=0.0, rgb=CONCRETE_PIER):
@@ -222,15 +228,41 @@ SHADOW_IN = 0.35     # 影の元の形を、橋脚の頭の幅から片側へ縮
 SHADOW_EDGE = 4.85    # 升の辺の手前で切る所（隣の升へはみ出さない）
 
 
-def pier_shadow(sheet, cells, cy):
-    """書いた橋脚のシートの透明な画素に、足元の影を足して書き直す。cells は {(行, 列): ([(中心, 向き, 沿う長さ, 横切る長さ), ...], 坂)}、
-    cy は地面の菱形の中心の行"""
-    from .cells import _ground_mask, load_rgba8, save_rgba
-    from .core import CELL, H, TRANSPARENT
+BAND_LEVEL, BAND_SOFT = (7, 4), 0.32  # 床の影の帯の濃さ（中と縁。31 段のうち）と、薄い縁の幅（画面で 2px）
+
+
+def _band(name, deck, diag):
+    """床が地面へ落とす影の帯の縁からの距離（中が負）。deck は床の中心から縁までの長さ、diag は斜めの帯の、x か y に沿った半分の長さ。帯は太陽の向き（+x+y）へ SHADOW_RUN ずれる。
+    線に沿う向きは升の辺まで塗り、隣の升の帯とつなぐ。斜めは、縦向き（sw・ne）だけが横へずれる"""
+    d = np.full_like(X, 1e9)  # 帯の縁からの距離（中が負）
+    s, h = SHADOW_RUN, HALF
+    strip = lambda v: np.abs(v - s) - deck
+    lines = {"diag_sw": (-1, 1), "diag_ne": (1, 1), "diag_nw": (1, -1), "diag_se": (-1, -1)}
+    names = {"close1": ("diag_nw", "diag_se"), "close2": ("diag_ne", "diag_sw")}.get(name, (name,))
+    if names[0].startswith("diag_"):
+        for n in names:
+            side, k = lines[n]
+            at = X + Y - side * h - s if k > 0 and n in ("diag_sw", "diag_ne") else Y - X - side * h
+            d = np.minimum(d, (np.abs(at) - diag) / math.sqrt(2))
+        return d
+    exits = ("ns" if name.endswith(("12", "3")) else "ew") if name.startswith("up") else name if set(name) <= set("nsew") else ""
+    for e in exits:
+        lat, out = (X, Y) if e in "ns" else (Y, X)
+        out = out if e in "ne" else -out
+        back = -h if len(exits) == 1 else -deck  # 行き止まりは升の全部、分岐は中心から
+        d = np.minimum(d, np.maximum(strip(lat), back - out))
+    return d
+
+
+def pier_shadow(sheet, cells, cy, deck=None):
+    """書いた橋脚のシートの透明な画素に、足元の影を足して書き直す。cells は {(行, 列): ([(中心, 向き, 沿う長さ, 横切る長さ), ...], 坂, 名前)}、
+    cy は地面の菱形の中心の行。deck（_band の deck と diag）を渡すと、床の影の帯も足す"""
+    from .cells import _ground_mask, _ground_mask_at, load_rgba8, save_rgba
+    from .core import CELL, H, SCALE, TRANSPARENT
     out = load_rgba8(sheet).copy()
     out[(out[..., :3] == np.array(TRANSPARENT, np.uint8)).all(axis=2), 3] = 0
     px = 64 * CELL / 256 / TILE  # 1 単位の横の画素
-    for (r, c), (legs, slope) in cells.items():
+    for (r, c), (legs, slope, name) in cells.items():
         level = np.zeros_like(X)
         for q in np.linspace(1, 0.15, 40):  # 先から足元へ塗り重ねる。0 から始めると、基礎の手前の縁に暗い点線が残る
             for m, d, along, across in legs:
@@ -239,6 +271,11 @@ def pier_shadow(sheet, cells, cy):
                 on = (np.abs(dx * d[0] + dy * d[1]) < n * along / 2) & (np.abs(dx * d[1] - dy * d[0]) < n * (across / 2 - SHADOW_IN))
                 level[on] = SHADOW_LEVEL[0] + (SHADOW_LEVEL[1] - SHADOW_LEVEL[0]) * q
         level[np.maximum(np.abs(X), np.abs(Y)) > SHADOW_EDGE] = 0
+        if deck:
+            d = _band(name, *deck)
+            if (d < 1e8).any():
+                level[d > 0] = 0  # 橋脚の影は床の影の中に収まる（帯の無い 1 タイルは橋脚の影だけ）
+            level = np.maximum(level, np.where(d < -BAND_SOFT, BAND_LEVEL[0], np.where(d < 0, BAND_LEVEL[1], 0)))
         on = level > 0
         x, y = X[on], Y[on]
         z = np.array([slope(a, b) for a, b in zip(x, y)]) if slope else 0.0
@@ -249,6 +286,8 @@ def pier_shadow(sheet, cells, cy):
         lv = np.round(lv).astype(int)
         lv[lv == 8] = 7  # 本体の計算が粗くなる段を避ける（cells.dither_alpha）
         cell = out[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL]
-        where = (lv > 0) & (cell[..., 3] == 0) & np.asarray(_ground_mask(slope, None, cy), bool)
+        # 道路の持ち分は手前へ半行広く、半透明だと隣の升と二重になって点線が出る。影は重ならない菱形だけに塗る
+        own = _ground_mask_at(slope, None, cy) if SCALE == 1 else _ground_mask(slope, None, cy)
+        where = (lv > 0) & (cell[..., 3] == 0) & np.asarray(own, bool)
         cell[where] = np.dstack([np.zeros((CELL, CELL, 3), int), 255 - 8 * (31 - lv)])[where]
     save_rgba(sheet, out)

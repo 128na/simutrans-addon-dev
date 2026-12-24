@@ -1809,8 +1809,9 @@ def _track_sheet(profile="new"):
                 # prof["elev_body"]（無くてよい）: 高架の躯体（桁）を基盤の下に足す。基盤と同じ決め方で、壁のある側は壁の外の面から
                 # ELEV_BODY_INSET 内で止め（床の縁が見える）、壁の無い側はタイルの端まで（並べた線の躯体とつながる）
                 body_kw = dict(z0=-BASE_H, depth=ELEV_BODY_D, name="elev_body", wu=WALL_U - prof.get("body_inset", ELEV_BODY_INSET))
-                if "body_inset" in prof and name.startswith(("diag_", "curve_")):
-                    body_kw["pad"] = 0.0  # 縁にそろえた桁（#1319 の試し）は、斜めの両端で升の外の余りが角から突き出すので、升ちょうどで切る
+                if "body_inset" in prof:
+                    # 縁にそろえた桁（#1319 の試し）は、升の外の余りが線の端と斜めの角から突き出すので、升ちょうどか、ごくわずか外で切る
+                    body_kw["pad"] = 0.0 if name.startswith(("diag_", "curve_")) else 0.05
                 if name == "single":
                     # 1 タイルだけの軌道: 線路も壁も置かず、タイル全面の基盤だけにする（高架のすき間を埋める景観用）
                     for ob in obs:
@@ -2128,14 +2129,14 @@ def _pier_sheet(sheet, datums, label="P", across=PIER_SIZE * PIER_ACROSS_K, anch
         if exits:
             half, to = TILE / 2, {"n": Vector((0, 1)), "s": Vector((0, -1)), "e": Vector((1, 0)), "w": Vector((-1, 0))}
             feet[pos] = ([(to[e] * (half - PIER_SIZE / 4), to[e], PIER_SIZE / 2, across) for e in exits]
-                         + [(-to[e] * (half - PIER_SIZE / 2), to[e], PIER_SIZE, across) for e in exits if len(exits) == 1], slope)
+                         + [(-to[e] * (half - PIER_SIZE / 2), to[e], PIER_SIZE, across) for e in exits if len(exits) == 1], slope, name)
             cells[pos] = _pier_end_cell(f"{sheet}_{name}", exits, slope, datums, cy, top, across, foot, body)
             continue
         ac = across * (diag_k if name.startswith(("diag_", "close")) else 1.0)
         along = PIER_SIZE
         if name == "single" and single_side:
             along = ac = single_side
-        feet[pos] = ([(c, d, along, ac) for c, d in piers], slope)
+        feet[pos] = ([(c, d, along, ac) for c, d in piers], slope, name)
         for c, d in ((s, d) for c0, d in piers for s in _pier_spots(name, c0, d)):
             ob = mesh_object("pier", *body(c, d, along, ac, bottom, top))
             _pier_place(ob, datums, name, slope)

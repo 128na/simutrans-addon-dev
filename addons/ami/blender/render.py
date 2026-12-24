@@ -55,6 +55,7 @@
     work/                    セルごとの生の描画結果（確認用）
 """
 import dataclasses
+import functools
 import math
 import os
 import sys
@@ -1203,31 +1204,35 @@ for _w, _r in catalog.UNDERGROUND_ROADS.items():
                                    groups=R.ROAD_PROFILES[_r.key]["groups"] + ("ledge",))
 
 # ---------------------------------------------------------------- 見た目の試し（#1319）
-# SHEET_TRIAL=sideA・sideB・sideC（高架の側面）・roadA・roadB（地上の道路の面）・pierShadow（道路用の橋脚の足元の影）。指定が無ければ何も変えない（trial_looks.py）
+# SHEET_TRIAL=sideA・sideA2・sideB・sideC（高架の側面）・roadA・roadB（地上の道路の面）・pierShadow（地上の単柱の橋脚の足元の影）・
+# pierBand（足元の影と、床が地面へ落とす影の帯）・round2（2 回目の形: ROUND2 の側面と影）。指定が無ければ何も変えない（trial_looks.py）
 TRIAL = os.environ.get("SHEET_TRIAL")
-PIER_SHADOW = None  # 道路用の橋脚の足元の影（pierShadow だけ）
+PIER_SHADOW = {}  # 橋脚の足元の影を足す関数（"road"・"rail"）
+ROUND2 = ("sideA", "pierBand")  # 2 回目で採った側面と影
 if TRIAL:
     from sheetlib import trial_looks
-    if TRIAL in trial_looks.SIDES:
+    _side, _shadow = ROUND2 if TRIAL == "round2" else (TRIAL, TRIAL)
+    if _side in trial_looks.SIDES:
         for _table, _top in ((R.TRACK_PROFILES, 0.0), (R.ROAD_PROFILES, -R.ROAD_BASE_DROP)):
             for _prof in [_q for _q in _table.values() if _q.get("elev_body") and not _q.get("bridge_dress") and not _q.get("bridge")]:
                 _mats, _tag = _prof.get("mat_skin") or {}, "road" if _top else "rail"
                 _prof["body_inset"] = 0.0  # 桁の面を床の縁にそろえる（引っ込めると縁の陰に隠れて、画面に出ない）
-                _prof["mat_skin"] = dict(_mats, **{_s[0]: trial_looks.side_material(TRIAL, _mats.get(_s[0], _s), f"{_tag}_{_s[0]}", _top)
+                _prof["mat_skin"] = dict(_mats, **{_s[0]: trial_looks.side_material(_side, _mats.get(_s[0], _s), f"{_tag}_{_s[0]}", _top)
                                                    for _s in (R._M_BASE, R._M_ELEV_BODY)})
                 _snow = (_prof.get("snow_skin") or {}).get("base", R.SNOW_SKIN["base"])
                 if not _top:  # 線路の雪の絵は、基盤の上面だけ雪にする（build_base は材質を名前の組で受けるので、名前で差し替える）
                     _prof["snow_skin"] = dict(_prof.get("snow_skin") or {}, base=("trial_snow_base", (0.9, 0.9, 0.9)))
-                    _prof["mat_skin"]["trial_snow_base"] = trial_looks.side_material(TRIAL, _snow, f"{_tag}_snow", _top)
+                    _prof["mat_skin"]["trial_snow_base"] = trial_looks.side_material(_side, _snow, f"{_tag}_snow", _top)
     elif TRIAL in trial_looks.ROADS:
         for _r in (catalog.ROAD_GENERAL, catalog.ROAD_TRUNK):
             _lv = ROAD_SURF["trunk"]
             R.ROAD_PROFILES[_r.key]["surface_trial"] = trial_looks.road_skin(
                 TRIAL, {"asphalt": _lv["lane"], "wear0": _lv["wear"], "shoulder": _lv["shoulder"]}, SURF_GRAY)
-    elif TRIAL == "pierShadow":
-        PIER_SHADOW = trial_looks.pier_shadow
-    else:
-        raise SystemExit(f"[trial] SHEET_TRIAL は {'・'.join((*trial_looks.SIDES, *trial_looks.ROADS, 'pierShadow'))}: {TRIAL}")
+    if _shadow in ("pierShadow", "pierBand"):
+        for _k, _deck in (("road", (R.EXPWY_WALL_U, R.EXPWY_WALL_U)), ("rail", (R.WALL_U + R.WALL_W, (R.WALL_U + R.WALL_W) * 2 ** 0.5))):
+            PIER_SHADOW[_k] = functools.partial(trial_looks.pier_shadow, deck=_deck if _shadow == "pierBand" else None)
+    if TRIAL not in (*trial_looks.SIDES, *trial_looks.ROADS, "pierShadow", "pierBand", "round2"):
+        raise SystemExit(f"[trial] SHEET_TRIAL は {'・'.join((*trial_looks.SIDES, *trial_looks.ROADS, 'pierShadow', 'pierBand', 'round2'))}: {TRIAL}")
 
 R.check_profile_keys()  # 登録した描き分けのキーの綴り違いは、ここで止める（#418。後で足すキーは描く関数が見る）
 
@@ -1339,7 +1344,7 @@ for _t in catalog.ALL_TRACKS:
 # 橋脚（旧描画位置の物は基準面を動かさない。#26）
 for _old_pier, _pier_datums in ((False, _DATUMS), (True, _OLD_DATUMS)):
     SHEETS[catalog.pier_rail(False, _old_pier)] = (lambda n, d: lambda: R.pier_sheet(n, d, label=PIER_LABEL, mat_skin=TRACK_PIER_SKIN, body=PIER_BODY,
-                                                                                     end_legs=True, single_side=PIER_SINGLE_SIDE))(
+                                                                                     end_legs=True, single_side=PIER_SINGLE_SIDE, shadow=PIER_SHADOW.get("rail")))(
         catalog.pier_rail(False, _old_pier), _pier_datums)
     # 高架属性の橋脚（#661）: 地上の橋脚と同じ柱で、足を床の厚みの分だけ下へ伸ばす。地際の汚れは掛けない（つなぎ目に色の段が出る）
     SHEETS[catalog.pier_rail(old=_old_pier, elev=True)] = (lambda n, d: lambda: R.pier_sheet(
@@ -1577,7 +1582,7 @@ for _w in catalog.UNDERGROUND_ROADS:
 SHEETS[catalog.PIER_ROAD] = lambda: R.pier_sheet(catalog.PIER_ROAD, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,
                                                  anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE,
                                                  style="road", mat_skin=ROAD_MAT_SKIN | TRACK_PIER_SKIN, body=PIER_BODY, end_legs=True,
-                                                 single_side=PIER_SINGLE_SIDE, shadow=PIER_SHADOW)
+                                                 single_side=PIER_SINGLE_SIDE, shadow=PIER_SHADOW.get("road"))
 # 高架属性の道路用の橋脚（#661）: 上と同じ柱で、足を下の段の橋脚へ伸ばす。地際の汚れは掛けない
 SHEETS[catalog.PIER_ROAD_ELEV] = lambda: R.pier_sheet(catalog.PIER_ROAD_ELEV, R.FLAT, label=PIER_LABEL, across=ROAD_PIER_ACROSS,
                                                       anchor=R.ROAD_CY, cy=R.ROAD_CY, top_drop=R.ROAD_BASE_DROP, diag_k=R.DIAG_EDGE,
