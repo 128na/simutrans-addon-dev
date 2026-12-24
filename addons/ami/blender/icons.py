@@ -176,8 +176,7 @@ def cell_rgba(sheet, r, c):
     """シートのセルを RGBA（0〜1）で。透明色は透明に"""
     x = load_sheet(sheet)[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL].astype(np.float32) / 255
     clear = np.all(np.abs(x[..., :3] * 255 - TRANSPARENT) < 1.5, axis=2)
-    # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-    if sheet in catalog.ROAD_MEDIAN_LIGHTS or sheet in catalog.SIDEWALK_LIGHTS or any(sheet == d.name for d in catalog.DEPOTS) or sheet in catalog.TOLLGATES:
+    if sheet in catalog.NIGHT_LIGHT_SHEETS:  # 夜の灯りは昼の絵に要らない
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
     x[clear, 3] = 0
     # 半透明のガラス（チューブのカバー。#443）も不透明として重ねる（アイコン・カーソルは 32 画素の小さな絵で、半透明のままだと

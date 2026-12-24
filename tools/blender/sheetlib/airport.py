@@ -41,6 +41,7 @@ import bpy
 import numpy as np
 from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
     AIRPORT_BUILDING_COLS,
+    AIRPORT_BUILDING_SIZES,
     AIRPORT_BUILDING_CURSOR_CELL,
     AIRPORT_BUILDING_ICON_CELL,
     AIRPORT_BUILDING_SNOW_ROWS,
@@ -995,8 +996,8 @@ def _inverse(width, length):
 
 
 AIRPORT_BUILDINGS = {
-    "overrun": dict(width=3, length=4, colour=overrun_colour, lights_from=LIGHTS_FROM),
-    "approach_lights": dict(width=1, length=4, colour=lambda a, c: approach_colour(a, c), lights_from=0.0),
+    "overrun": dict(zip(("width", "length"), AIRPORT_BUILDING_SIZES["overrun"]), colour=overrun_colour, lights_from=LIGHTS_FROM),
+    "approach_lights": dict(zip(("width", "length"), AIRPORT_BUILDING_SIZES["approach_lights"]), colour=lambda a, c: approach_colour(a, c), lights_from=0.0),
 }
 
 
