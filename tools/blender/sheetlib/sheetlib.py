@@ -186,6 +186,36 @@ def _heal_snow_edge(path):
     save_rgba(path, img)
 
 
+def _heal_deck_edge(img, own, sides):
+    """高架・橋の道路の雪のセル（RGBA の img。own は持ち分の真偽）: 閉じた手前の辺（sides。s・e）に同じ床を並べたとき、隣の床に隠れない
+    縁の画素を、すぐ上の雪の色で塗った絵を返す（形は変えない）。雪の板と床の側面が半分ずつの画素で、隣の床の奥の縁の 2:1 の段から
+    1 列おきにのぞき、雪の上の灰色の点線に見えた（AMI #1314）。塗るのは、隠れる所のすぐ上 SCALE 行の、真上が雪の画素だけ"""
+    out = img.copy()
+    solid = own & (img[..., 3] >= ALPHA_THRESHOLD)  # これ未満は finalize で透過色になる
+    dy, w = CELL // 8, CELL // 4  # 隣のタイルのずれ
+    for side in sides:
+        cover = np.zeros_like(solid)  # 隣の床が隠す画素
+        if side == "s":
+            cover[dy:, :-w] = solid[:-dy, w:]
+        else:
+            cover[dy:, w:] = solid[:-dy, :-w]
+        for x in np.nonzero((cover & solid).any(axis=0))[0]:
+            top = int(np.argmax(cover[:, x]))
+            for y in range(max(top - SCALE, 1), top):
+                above, here = (out[y - 1, x, :3].astype(int).sum() / 3, out[y, x, :3].astype(int).sum() / 3)
+                if solid[y, x] and solid[y - 1, x] and above > 200 and here < above - 10:
+                    out[y, x, :3] = out[y - 1, x, :3]
+    return out
+
+
+def _near_closed(name):
+    """直線・坂・分岐・行き止まり・橋の端のセルの、つながらない手前の辺（s・e の文字列）"""
+    exits = exits_of(name)
+    if name.startswith(("ramp", "start")):  # 名前は橋の伸びる向きだけ。way は反対の辺からつながる
+        exits = "ns" if exits in "ns" else "ew"
+    return "".join(d for d in "se" if d not in exits)
+
+
 def _heal_wall_top(path):
     """256 の線路の行き止まりの手前の絵: 端の壁の上の面が半画素しか残らず、外の面が日陰の向きでは 1 画素おきの明るい点線になる。
     列の一番上の画素がすぐ下の 2 画素より明るければ、すぐ下の色で塗る（形は変えない。AMI #1269）。
@@ -1167,6 +1197,9 @@ def _road_sheet(style="street"):
             shoot(pos, row0, cn(name), name, paths, slope, obs)
             if SCALE > 1 and "snow" in grp and name in ("s", "w", "n", "e"):
                 _heal_snow_edge(cells[(pos[0] + row0, pos[1])])
+            if (prof.get("elevated") or prof.get("bridge")) and "snow" in grp:
+                deck = cells[(pos[0] + row0, pos[1])]
+                save_rgba(deck, _heal_deck_edge(load_rgba8(deck), load_rgba8(deck[:-4] + "_own.png")[..., 0] >= 128, _near_closed(name)))
 
         def strip_diag_lines(name, path):
             """帯の道路の斜めの、2 本の路側線の横位置（経路から）。画面で横向き（nw・se）は、中心からの距離を画素の行の中心に寄せて 1 行に収める。
