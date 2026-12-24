@@ -634,7 +634,7 @@ for _v in catalog.MONORAIL_SUSPENDED_VARIANTS:
         _n = catalog.monorail_suspended(_v, _elev)
         R.TRACK_PROFILES[catalog.profile(_n)] = dict(
             R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.suspended_parts(), tall_pad=R.MONO_TALL_PAD,
-            snow_skin=R.SUSP_SNOW_SKIN, end_from_edge=0.5,
+            snow_skin=R.suspended_snow_skin(_elev), snow_groups=(R.SUSP_SNOW_GROUP,), end_from_edge=0.5,
             cell_fills=R.suspended_pier_fills(_v, _elev), rise=R.SUSP_RISE, badge=_v[0].upper(), **_way_flags(_n),
             **(dict(lower=MONORAIL_ELEV_LOWER, band="elevated") if _elev else {}))
 # 電化の way-object（ami_monorail_power・ami_monorail_suspended_power。#116）: way-object のシート（奥の絵 4 行 → 手前の絵 4 行。雪の絵は無い）。

@@ -7,7 +7,7 @@
 手順は docs/objects/marking.md・roadside.md と、同じ並びの見本（marking6_sample.nut・marking_sample.nut・marking6t_sample.nut・marking_curve_sample.nut・
 scenic_sample.nut・expwy_main_sample.nut・stayed.nut）に合わせてある。敷き方を変えたら、ここの表も直す。矢印は way を引く区間（丸が始点）で、build_way の straight=true（本体の
 flags では Ctrl を押した操作に当たる）で敷く。ひし形は 1 マスだけ敷くタイル。
-題・説明・凡例の文が画像の幅（Guide の size）からはみ出すと、どちらの呼び方も止まる。凡例は道具ごとに 1 行。
+題・説明・凡例の文が画像の幅（Guide の size）からはみ出すと、どちらの呼び方も止まる。凡例は道具ごとに 1 行で、名前が長くてアイコンの説明が画像の幅を超える行だけ、説明を 2 行目に送る（#1270）。
 
 画面の画素の位置は、次の値で決めている。SCREEN_DX・SCREEN_DY は、撮った画面を見て目で合わせた値（式から出したものではない）で、
 画面の大きさ（guide.sh の -screensize 1600x900）と等倍（ZOOM=3）のときだけ合う。本体や画面の大きさを変えたら、撮った画像で
@@ -550,9 +550,15 @@ def panel_texts(g, p, head, ja):
     out = [(16, 6, "%s — %s" % (g.title, p.title), 34, True, WHITE), (16, 52, p.text, 24, False, (220, 220, 220))]
     for k, t in enumerate(legend(p.tools)):
         label = ja[t.name].replace("（AMI）", "")
+        mark = ""
         if t.mark:
-            label += "　アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
-        out.append((128, 90 + 72 * k + 20, label, 24, False, WHITE))
+            mark = "アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
+        y = 90 + 72 * k
+        one_line = label + ("　" + mark if mark else "")
+        if mark and 128 + font(24).getlength(one_line) > g.size[0]:  # 名前が長い物は、アイコンの説明を 2 行目へ（#1270）
+            out += [(128, y + 4, label, 24, False, WHITE), (128, y + 34, mark, 24, False, WHITE)]
+        else:
+            out.append((128, y + 20, one_line, 24, False, WHITE))
     if p.tools and p.arrows:
         # 1 マスだけの敷設は、本体が Ctrl を押したときだけ敷く。OTRP v64 以降は、禁止する設定が既定で入っている（simtool.cc の single_tile_way）
         single = any(s[:2] == s[2:] for t in p.tools for s in t.drags)
