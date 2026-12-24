@@ -41,6 +41,7 @@ TRACK_PROFILE_KEYS = frozenset("""
     bake_walls
     band
     bed_fills
+    body_inset
     bridge_dress
     cell_fills
     close
@@ -143,6 +144,7 @@ ROAD_PROFILE_KEYS = frozenset("""
     starts
     strip
     style
+    surface_trial
     switch_diag
     switch_ruts
     switches
