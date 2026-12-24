@@ -41,7 +41,7 @@ EAVE_Z = 3.84                   # 庇の先（軒）の上面の高さ   # 屋�
 ISLAND = (0.8, 2.4, 0.3)   # 島の半幅・半長・高さ
 EAVE_LAMP_X = (-4.3, 0.0, 4.3)   # 軒の下の灯の中心の x（札 x ±0.55〜3.55 の外）
 EAVE_LAMP = (0.9, 0.3)   # 軒の下の灯の幅・高さ（画面で約 5×2px）
-# 屋根の下の車線と島の淡い光（#1245）: 高架下の店の足元の光（viaduct.py の _spill_layer）と同じ #4D4D4D の半透明を、手前の絵の透明な画素に置く
+# 屋根の下の車線と島の淡い光（#1245）: 高架下の店の足元の光（viaduct.py の _spill_layer）と同じ #4D4D4D の半透明を、奥の絵の透明な画素に置く（手前の絵に置くと、通る車両の上にも重なる）
 SPILL_LEVEL = 9                  # 一番濃い所の段（31 段）。昼に舗装がほとんど変わらない濃さ
 SPILL_SNOW = 0.4                 # 雪の絵の倍率（地が明るく、昼の灰色が目立つ）
 SPILL_HALF = (4.8, 2.6)          # 光の届く範囲の半分（道路の横 x・道路の向き y）
@@ -323,7 +323,7 @@ def tollgate_sheet(sheet, variant, work):
             front = [o for o in obs if o not in back]
             for row, show, tag in ((0, back, "b"), (1, front, "f")):
                 cells[(si * TOLLGATE_SNOW_ROWS + row, layout)] = _depot_render_layer(f"{base}_{climate}_{layout}_{tag}", obs, show)
-            spills[(si * TOLLGATE_SNOW_ROWS + 1, layout)] = _spill_alpha(angle, climate == "snow")
+            spills[(si * TOLLGATE_SNOW_ROWS, layout)] = _spill_alpha(angle, climate == "snow")
     empty = np.zeros((C.CELL, C.CELL, 4), np.uint8)
     empty[..., :3] = C.TRANSPARENT
     empty_path = os.path.join(work, f"{base}_empty.png")
@@ -331,7 +331,7 @@ def tollgate_sheet(sheet, variant, work):
     for cell in (TOLLGATE_ICON_CELL, TOLLGATE_CURSOR_CELL):
         cells[cell] = empty_path
     make_sheet(cells, 2 * TOLLGATE_SNOW_ROWS, TOLLGATE_LAYOUTS + 1, sheet)
-    # 屋根の下の淡い光を手前の絵の透明な画素に足し、アルファつきで書き直す（make_sheet は半透明を残さない）
+    # 屋根の下の淡い光を奥の絵の透明な画素に足し、アルファつきで書き直す（make_sheet は半透明を残さない）
     out = load_rgba8(sheet).copy()
     clear = (out[..., :3] == np.array(C.TRANSPARENT, np.uint8)).all(axis=2)
     out[clear, 3] = 0
