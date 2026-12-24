@@ -353,8 +353,11 @@ _SLAB_DATUMS = dict(_DATUMS, slab_bed=_DATUMS["rail"])
 # 旧描画位置（SIS に合う。#26。ADR 0011）: 基準面を動かさず（絵の位置 = 地面の位置）、持ち分を手前へはみ出させない。blender-poc の旧描画位置
 # （TRACK_PROFILES["old"]）と同じ。blender-poc は SIS の新幹線の線路と段なくつながることを確かめてある
 _OLD_DATUMS = R.FLAT
-# 旧の壁は、分岐・十字で通り道を抜いた残りの短い壁（辺まで 0.4 ほど）を描かない。隣の壁の端に暗い欠片が出た（#1006）
+# 線路の壁は、分岐・十字で通り道を抜いた残りの短い壁（辺まで 0.4 ほど）を描かない。隣の壁の端に暗い欠片が出た（#1006）
 _WALL_STUBS_MIN = 0.5
+# 新描画位置は、隣の腕の直線の壁の切れ（長さ 0.71）が角をつなぐ壁の両端に出っ張るので、閾値を上げる（#1259）。0.75 より短い本物の壁は無い
+# （ami_rail_ballast_base_single の分岐のセルで数えた切れの長さは、消える側が最大 0.71、残る側が最小 2.54。2026-12-24）
+_NEW_WALL_STUBS_MIN = 0.75
 
 # ---- 木まくらぎ軌道（ami_rail_wood。#476）。在来線の部品と砕石の道床のまま、まくらぎだけを焦げ茶の木にする。
 # 雪の絵は、雪をかぶったまくらぎを淡く出す（在来線の雪の絵はまくらぎが見えない）
@@ -725,7 +728,7 @@ for _w, _wold in _WALL_TRACKS:
         _base = R.TRACK_PROFILES[_p(_w.base(_v))]
         # 線路の壁だけ（トンネルの内壁は変えない）。下の架線つきの壁にも写る（高架・橋にも写るが壁を描かない）。
         # 新描画位置は、削った後も手前と奥の分け方を変えない（削ると部品の中心がずれて入れ替わり、分岐の追加画像が空になった。#1259）
-        _base["wall_stubs_min"] = _WALL_STUBS_MIN
+        _base["wall_stubs_min"] = _WALL_STUBS_MIN if _wold else _NEW_WALL_STUBS_MIN
         _base["wall_stubs_keep_side"] = not _wold
         R.TRACK_PROFILES[f"{_p(_w.base(_v))}_catenary"] = dict(
             _base, sheet=f"{_w.base(_v)}_cat", wall_sheet=catalog.wall_rail(_v, _wold) + "_catenary",
