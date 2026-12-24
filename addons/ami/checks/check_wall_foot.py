@@ -1,4 +1,4 @@
-"""手前の壁の裾に、下の基盤の上面が明るい線でのぞかないかの検査（#1287）。check.sh が呼ぶ。Pillow と numpy を使う。
+"""手前の壁の裾に、下の絵の縁が線でのぞかないかの検査（#1287。線路は基盤の明るい線、道路は路面の黒い線・雪の白い点線）。check.sh が呼ぶ。Pillow と numpy を使う。
 
     python -X utf8 checks/check_wall_foot.py [src のディレクトリ]
     python -X utf8 checks/check_wall_foot.py --self-test
@@ -11,8 +11,8 @@ ami_maglev_tube_*）は自分の image の上に、
 壁の画素より BRIGHT_WALL 以上、さらに 1 つ下の画素より BRIGHT_BELOW 以上明るい列を数え、1 つのセルで MIN_COLUMNS 列以上なら失敗にする。
 道路の壁（ami_wall_road_*.dat。車線の壁を含む）は、下の路面の縁が黒い線（雪の高架では白い点線）で出る。一般道路の基盤の way と
 高架（夏だけ）の上に重ね（車線の壁は車線の道路の上。夏だけ。雪の車線の白い縁は雪の地面と見分けられない）、手前の絵の列ごとの一番下の画素の
-1 つ下に、壁と ROAD_CONTRAST 以上違う下の絵の画素があり、さらに 1 つ下が透明（下の絵の外側の縁）の列を数える。back_divider は手前の側が壁でなく
-分離帯なので見ない。
+1 つ下に、壁と ROAD_CONTRAST 以上違う下の絵の画素があり、そこから FRINGE_DEPTH px 以内で下の絵が切れる（外側の縁）列を数え、ROAD_MIN_COLUMNS 列以上なら
+失敗にする。back_divider は手前の側が壁でなく分離帯の縁石とガードレールで、直した後も縁がのぞくので見ない（back_planter は植え込みが隠すので見る）。
 見ていない物: 端の壁を 2px 下げていること（1px に戻しても通る。高架の行き止まりは上のとおり除く）、坂（frontimageup・frontimageup2）、
 分岐の数字つきのキーと [-]、twin_catenary の壁。旧の描画位置の back・center は直す前の絵でも列が出ないので、戻っても落ちない。
 """
@@ -32,6 +32,8 @@ WALL = re.compile(r"ami_wall_rail_(old_)?(single|back|center|front)(_catenary)?$
 BRIGHT_WALL, BRIGHT_BELOW = 10, 20  # 明るさ（RGB の平均）の差
 ROAD_WALL = re.compile(r"ami_wall_road_(single(_arc|_ell)?|(front|center)(_divider|_planter)?(_light)?|back(_planter(_light)?)?|lane_(front|back))$")
 ROAD_CONTRAST = 30
+FRINGE_DEPTH = 3  # 壁の下にのぞく縁の太さの上限（pak128 の px）。これより下まで下の絵が続く所は、内側の路面とみなして数えない
+ROAD_MIN_COLUMNS = 24  # pak128 での列数。直した後は 0〜20（front の斜め nw）、直す前は 32 以上
 WALL_LUM = 80  # 壁（コンクリート）の明るさの下限。架線の部品は暗い
 # 高架の行き止まり（w・n）は見ない: 端の壁の外へ床の縁（雪では白い帯、旧描画位置では薄い点線）が出る作りで、壁を下げても残る（#1287）
 ELEV_RIM_KEYS = ("w", "n")
@@ -60,8 +62,8 @@ def fringe_columns(front, under):
     n = 0
     for x in np.nonzero(op_f.any(axis=0))[0]:
         y = np.nonzero(op_f[:, x])[0][-1]
-        step = SCALE
-        if y + 2 * step >= front.shape[0] or not op_u[y + 1, x] or op_u[y + step + 1, x]:
+        end = y + FRINGE_DEPTH * SCALE + 1
+        if end >= front.shape[0] or not op_u[y + 1, x] or op_u[end, x]:
             continue
         n += bool(lum_f[y, x] >= WALL_LUM and abs(lum_u[y + 1, x] - lum_f[y, x]) >= ROAD_CONTRAST)
     return n
@@ -129,7 +131,7 @@ def main(src):
             continue
         checked += 1
         n = count(cell(f), cell(u))
-        if n >= MIN_COLUMNS * SCALE:
+        if n >= (ROAD_MIN_COLUMNS if count is fringe_columns else MIN_COLUMNS) * SCALE:
             errors.append(f"{name} {key}: 手前の壁の裾に下の絵がのぞく列が {n}")
     if not checked and not skip:
         errors.append("比べた組が 0（dat の名前かキーを確かめる）")
@@ -154,6 +156,9 @@ def self_test():
     under[16:21] = (30, 30, 30, 255)  # 路面の縁が壁の 1px 下で終わる
     front[20] = 0
     assert fringe_columns(front, under) == 32
+    under[21] = (30, 30, 30, 255)  # 2px の縁も数える
+    assert fringe_columns(front, under) == 32
+    under[21] = 0
     front[20] = (100, 100, 100, 255)
     assert fringe_columns(front, under) == 0
     print("[wall_foot] self-test ok")
