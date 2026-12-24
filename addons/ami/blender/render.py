@@ -720,6 +720,8 @@ for _t in catalog.ALL_TRACKS:
                          **_EDGE_BED.get(_t.key, {})), wall_sheet=catalog.wall_rail(_v, _is_old),
             # カーブのセルを斜めの形で描き、基盤の壁の無い側を削らない（複線の直角の曲がりで、内側の線の外側半分を埋める）
             curve_cells=True,
+            # 手前の壁の下の面を 1px（pak128）下げて、裾に基盤の上面がのぞくのを隠す（#1287）
+            wall_foot=1,
             # 斜めのタイルの側壁は裏面を描かない。タイルの境で取った壁の切り口から壁の中（暗い）が見え、斜めの階段の下の端の角
             # （斜めの手前の壁と行き止まりの奥の壁の角）に暗い縦線が出た（#63）
             cull_diag_wall_ends=True, **_shared)
@@ -936,7 +938,8 @@ _MAG_GUIDEWAY = {"spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True, "label":
                  # 先が東の角の外の縁に暗い列を足した（256）
                  "diag_curve_cells": True, "cull_diag_wall_ends": True, "curve_end_stubs": 0.2,
                  "rise": R.MAG_WALL_RISE, "mat_skin": dict(TRACK_MAT_SKIN, **{R._M_WALL[0]: MAG_WALL_MAT}), "ex_switches": False,
-                 "end_from_edge": END_FROM_EDGE}  # 行き止まりの手前/奥をタイルの中心から測る（線路と同じ）
+                 "end_from_edge": END_FROM_EDGE,  # 行き止まりの手前/奥をタイルの中心から測る（線路と同じ）
+                 "wall_foot": 1}  # 手前の壁の裾に基盤がのぞくのを隠す（#1287。線路の基盤の版と同じ）
 # チューブ式: 床と側壁の高さのほかは超電導と同じ。側壁は線路の側壁と同じ高さなので、線路の _EDGE_WALLS をそのまま使う
 _MAG_TUBE = dict(_MAG_GUIDEWAY, track_parts=R.tube_track_parts(MAG_FLOOR_FINE, TUBE_GROOVE_MAT, TUBE_CURB_MAT), replace=_EDGE_WALLS,
                  rise=R.WALL_RISE, mat_skin=TRACK_MAT_SKIN | _TUBE_WALL_SKIN,
