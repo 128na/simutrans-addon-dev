@@ -25,7 +25,15 @@ if [ -z "${PAK:-}" ]; then
 fi
 
 run="$(mktemp -d)"
-cleanup() { pkill -f "$run/sim" 2> /dev/null || true; rm -rf "$run"; }
+game=""
+# 止めるのは自分が起動した写しのゲームだけ。終わりを待ってから写しを消す（動いている間は設定などを書き足すので、消し切れない）
+cleanup() {
+  if [ -n "$game" ]; then
+    pkill -f "$run/sim" 2> /dev/null || true
+    wait "$game" 2> /dev/null || true
+  fi
+  rm -rf "$run"
+}
 trap cleanup EXIT
 cp -r "$GAME/." "$run/"
 rm -f "$run/settings.xml"
@@ -35,6 +43,7 @@ cp "$ROOT/tools/ci/pak_names_scenario/empty-16x16.sve" "$run/save/"
 
 (cd "$run" && exec xvfb-run -a -s "-screen 0 ${SCREEN}x24" "$run/sim" -use_workdir -singleuser -objects pak128/ -addons -nosound -nomidi \
   -lang en -screensize "$SCREEN" -load empty-16x16 -mcp-port "$PORT" > "$run/game.log" 2>&1) &
+game=$!
 
 mcp() { timeout 60 python3 "$GAME/mcp_client.py" --port "$PORT" --timeout 30 "$@"; }
 up=0

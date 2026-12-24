@@ -229,6 +229,7 @@ CC BY 4.0。
 |---|---|
 | `check.sh` | 検査の入口（CI と手元） |
 | `setup-cloud.sh` | クラウドの Claude Code で、`check.sh` が使う道具を前もって入れる（「クラウドの Claude Code での検査」） |
+| `setup-cloud-game.sh` | クラウドの Claude Code で、ゲームの画面を撮る物を用意する（「クラウドの Claude Code でゲームの画面を撮る」） |
 | `setup-cloud-render.sh` | クラウドの Claude Code で、案の見本を描く物を入れる（「クラウドの Claude Code での描画」） |
 | `checks/` | `check.sh` が回す検査の `check_*.py` と、控え `check_cells.allow.txt` |
 | `pack/` | pak を組んで配る道具（`build.py`・`release.py`・`lineup.py`・`ex_graft.py`・`dat_diff.py`） |
@@ -498,7 +499,7 @@ PORT=47300 bash ingame/game.sh STOP
 
 ## クラウドの Claude Code での検査
 
-クラウドの Claude Code（Claude Code on the web）でも、`check.sh` を最後まで（pak の組み・画面を出さない本体での読み込みまで）回せる。描画は下の「クラウドの Claude Code での描画」。ゲームでの確認はできない。
+クラウドの Claude Code（Claude Code on the web）でも、`check.sh` を最後まで（pak の組み・画面を出さない本体での読み込みまで）回せる。描画は下の「クラウドの Claude Code での描画」、ゲームの画面を撮るのは「クラウドの Claude Code でゲームの画面を撮る」。ゲームでの確認（手元のゲームでの見え方の判定）はできない。
 
 - 道具は `setup-cloud.sh` で前もって入れる。環境のセットアップスクリプト（リポジトリが並ぶフォルダで始まり、root で流れる）に次を書く。apt の開発用ライブラリ、Pillow・numpy、ruff、dat_linter・makeobj・画面を出さない本体（`ci.env` の版）を入れ、makeobj は `/usr/local/bin` にもリンクする
 
@@ -539,6 +540,26 @@ blender -b --factory-startup --python ../../tools/blender/special_preview.py -- 
 
 - 下見はゲームの画面ではない。車両の出入り、隣の升や上の高架との重なりは分からない。
 - 案の依頼文には、日本の風景に合うことを条件に書く（pak256 は特定の国に寄せないので、様式の手本にはしない）。
+
+## クラウドの Claude Code でゲームの画面を撮る
+
+画面の無い Linux でも、OTRP を SDL2 で組んで仮想の画面（Xvfb）で動かせば、内蔵の MCP の `capture_screen` で撮れる（[#1243](https://github.com/128na/simutrans-addon-dev/issues/1243)）。本体は改修しない。
+
+用意は撮るときにだけ流す（root。リポジトリの直下で）。本体（`ci.env` の `HEADLESS_SIM` のコミット）、テーマ、言語、pak128（`PAK128_URL`）を `~/.cache/simutrans-addon-dev/cloud-game` に置く。
+
+```bash
+bash addons/ami/setup-cloud-game.sh
+```
+
+```bash
+cd addons/ami
+bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
+```
+
+- `cloud_shot.sh` は今の `src/` から `dist/ami.pak` を組んで（`PAK=<pak>` で差し替え）、16 四方の平らな地図で起動し、nut を流して 1 枚撮って閉じる。敷く物と撮る場所は、`ingame/cloud_sample.nut` を写して変える。画面の大きさは `SCREEN=800x600` などで変える。
+- クラウドで描き直した絵を撮るときは、`render.py` で描いた後、`git checkout -- src` で戻す前に撮る。
+- 手元の検証（`ingame/` のほかのスクリプト）との違い: 地図が小さく高さも坂も無い、pak128 は 2.8.1 で手元の検証のフォルダの物と同じとは限らない、本体は Windows 版でなく Linux の SDL2 版。見た目の合否は手元のゲームで決める。
+- クラウドの実機では、この手順をまだ流していない（SourceForge と translator.simutrans.com へ通信できるかを含む）。
 
 ## カタログ（見て回る保存データ。#203）
 
