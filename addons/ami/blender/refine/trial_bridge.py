@@ -125,7 +125,7 @@ def draw_arch(name):
 
 
 def bridge_dat(name):
-    """本番の線路の橋の dat から、夏だけ・front つきの dat を作る"""
+    """本番の線路の橋の dat から、夏と雪の front つきの dat を作る"""
     with open(os.path.join(ROOT, "src", "ami_rail_ballast_bridge.dat"), encoding="utf8") as f:
         text = f.read().replace("ami_rail_ballast_bridge", name)
     text = re.sub(r"pillar_distance=\d+", f"pillar_distance={PILLARS}", text)
