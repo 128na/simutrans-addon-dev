@@ -14,6 +14,7 @@ from sheet_dims import dim
 from .core import (  # noqa: F401
     H,
     SCALE,
+    TILE,
     along,
     Part,
     _SNOW,
@@ -383,6 +384,14 @@ def wear_band_parts(spans, turns_only=False):
 # 坂は経路を平面で切ってから傾けるので同じ所で切れ、直線・斜め・坂のどの継ぎ目でも破線の間隔がそろう。CENTER_DASH_FRAC は 1 周期のうち線の割合
 CENTER_DASHES = (4, 3)
 CENTER_DASH_FRAC = 0.5
+
+
+def skip_dash_stub(d):
+    """中央線の破線をタイルの中心からの距離 d（交差点の腕の口）から引くとき、始まりが破線の終わりの直前（残りが白線の幅の 3 倍未満）なら、
+    その終わりの距離を返す（そうでなければ d のまま）。残りが 1〜2px の白い点になり、隣り合う交差点の境に残った（#1240）"""
+    period = TILE / CENTER_DASHES[0]  # tile_dashes と同じ並び: 周期の中の線は中ほど
+    left = period * (1 + CENTER_DASH_FRAC) / 2 - d % period
+    return d + left if 0 < left < LINE_W * 3 else d
 
 # 停止線（優先道路のある十字の、従道路の口。sheetlib の road_sheet の priority_cross）。
 # 位置は十字の部分の手前: 優先道路の路側線（EDGE_LINE）の延長より少し外で、タイルの辺の手前

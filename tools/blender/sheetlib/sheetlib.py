@@ -112,12 +112,11 @@ from .road_parts import (  # noqa: F401
     DIAG_EDGE,
     EDGE_LINE,
     LINE_W,
-    CENTER_DASHES,
     CENTER_DASHES_WIDE,
-    CENTER_DASH_FRAC,
     CENTER_GAP,
     LANE_LINE,
     PAVED_HALF,
+    skip_dash_stub,
     EDGE_CURB_CORNER_R,
     EXPWY_WALL_H,
     EXPWY_WALL_U,
@@ -605,15 +604,11 @@ def _road_sheet(style="street"):
         return ([s * E_ - m * E_, s * E_ + m * E_], 0.0, "dash")
 
     def arm_center(a, start=None):
-        """腕 a の中央線。start（タイルの中心からの距離）からタイルの辺の外まで。破線で、始まりが破線の終わりの直前（残りが白線の幅の
-        3 倍未満）なら、その終わりから始める（残りが 1〜2px の白い点になり、隣り合う交差点の境に残った。#1240）。ほかの破線の位置は変えない"""
+        """腕 a の中央線。start（タイルの中心からの距離）からタイルの辺の外まで。始まりを省いた破線は、短い切れ端を除く（skip_dash_stub）"""
         a = Vector(a)
         d = E_ + corner_r if start is None else start
         if start is None and center_kind == "dash":
-            period = TILE / CENTER_DASHES[0]  # tile_dashes と同じ並び: 周期の中の線は中ほど
-            left = period * (1 + CENTER_DASH_FRAC) / 2 - d % period
-            if 0 < left < LINE_W * 3:
-                d += left
+            d = skip_dash_stub(d)
         return center([a * d, a * reach])
 
     AX = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}
