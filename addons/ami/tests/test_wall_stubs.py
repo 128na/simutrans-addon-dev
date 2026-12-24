@@ -67,6 +67,12 @@ class WallStubsTest(unittest.TestCase):
         self.assertEqual([n for n, p in profiles.items() if n.startswith("ami_tunnel_") and "wall_foot" in p], [])
         self.assertEqual({p.get("wall_foot") for p in profiles.values() if p.get("wall_sheet") in self.expected(False) | self.expected(True)}, {1})
 
+    def test_road_foot_is_lowered_only_on_road_walls(self):
+        profiles = self.render.R.ROAD_PROFILES
+        self.assertEqual([n for n, p in profiles.items() if n.startswith("ami_tunnel_") and "wall_foot" in p], [])
+        walls = {p.get("wall_foot") for n, p in profiles.items() if n.startswith("wall_road_") and "median" not in n}
+        self.assertEqual(walls, {2})
+
     def test_threshold_differs_by_position(self):
         self.assertEqual({self.walls[name] for name in self.expected(True)}, {(0.5, False)})
         self.assertEqual({self.walls[name] for name in self.expected(False)}, {(0.75, True)})
