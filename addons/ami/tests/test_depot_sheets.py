@@ -3,6 +3,7 @@
 期待は決まりで書く: 口の手前に出る部品は口の高さより下に垂れない。会社の色はどの種類もどの向きにも出る。
 口の中の半透明の灯りは、口が手前を向く向き 0・1 の奥の絵だけで、色は 1 つ。運河とモノレールは入れない。アイコンに半透明は無い。
 道の出ない手前の辺では、行き止まりの way の絵が車庫の下に見えない（重ねて見る。#1281）。
+手前の角の庭に、まわりの影から浮いた明るい小片が無い（続いた広い日なたはよい。#1292）。
 """
 import os
 import sys
@@ -63,6 +64,46 @@ def keys_of(name):
 def ground_bottom(x):
     """pak128 の平らな地面の、列 x の一番下の行（一番上の行は 192 - これ）"""
     return 96 + x // 2 if x < 64 else 127 - (x - 64) // 2
+
+
+def yard_pixels(a, season, layout):
+    """奥の絵で塗られていて手前の絵に隠れない、升の下半分の画素（庭）の (x, y, 明るさ)。x・y は升の座標（車庫の dat の offset は -64,-96）"""
+    back, front = (cell(a, season * 2 + layer, layout) for layer in (0, 1))
+    clear = (231, 255, 255)
+    yard = (back[..., 3] == 255) & (back[..., :3] != clear).any(axis=2) & ((front[..., 3] == 0) | (front[..., :3] == clear).all(axis=2))
+    ys, xs = np.nonzero(yard)
+    x, y = xs - 64, ys - 96
+    keep = (x >= 0) & (x < 128) & (y >= 64) & (y < 128)
+    return x[keep], y[keep], back[ys[keep], xs[keep], :3].mean(axis=1)
+
+
+def yard_shade(a, season):
+    """建物の影の中の庭の明るさ。右下の辺に沿う庭が必ず影になる向き 0・2 で測る（向き 1・3 は壁が辺まで寄り、影の庭がほとんど見えない）。
+    庭の見えない車庫（運河）は None"""
+    found = []
+    for layout in (0, 2):
+        x, y, v = yard_pixels(a, season, layout)
+        side = (x >= 74) & (x < 120) & (y > 119 - (x - 64) // 2)
+        if side.any():
+            found.append(np.median(v[side]))
+    return min(found, default=None)
+
+
+def corner_patch(a, season, layout):
+    """手前の角 (64, 127) から続く、影の中より明るい庭の画素の数（間が 4px 以内なら続きと見る。sheetlib/depot_model.py の _shade_front_corner と同じ見方）"""
+    shade = yard_shade(a, season)
+    if shade is None:
+        return 0
+    x, y, v = yard_pixels(a, season, layout)
+    x, y = x[v > shade + 12], y[v > shade + 12]
+    todo = list(np.nonzero((abs(x - 63.5) < 3) & (y >= 124))[0])
+    left = np.ones(len(x), bool)
+    left[todo] = False
+    for i in todo:   # 見つけた画素を後ろに足しながら回る
+        near = np.nonzero(left & (abs(x - x[i]) <= 4) & (abs(y - y[i]) <= 4))[0]
+        left[near] = False
+        todo.extend(near)
+    return len(todo)
 
 
 def translucent(a):
@@ -165,6 +206,19 @@ class DepotSheetTest(unittest.TestCase):
                                 self.assertEqual([(x, y) for x in columns
                                                   for y in range(max(ground_bottom(x) - 1, 192 - ground_bottom(x)), ground_bottom(x) + 1)
                                                   if road[y, x] and not depot[y, x]], [])
+
+    def test_no_bright_patch_at_the_front_corner(self):
+        """手前の角の庭の日なたは、無いか、100 画素を超えて続くかのどちらか（小片は等倍でも浮いて見える。#1292）"""
+        wide = 0
+        for kind in KINDS:
+            a = sheet(kind)
+            for season in (0, 1):
+                for layout in range(4):
+                    with self.subTest(kind=kind, season=season, layout=layout):
+                        n = corner_patch(a, season, layout)
+                        self.assertTrue(n == 0 or n > 100, f"角の明るい小片 {n} 画素")
+                        wide += n > 100
+        self.assertGreater(wide, 0)   # 日なたを見分けられていること（しきい値がずれて全部 0 になっていない）
 
     def test_icon_is_opaque(self):
         for kind in KINDS:
