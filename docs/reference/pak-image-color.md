@@ -100,7 +100,7 @@ OTRP の v63_4 以前と、本家の 124.0 より前では、会社の色（特�
   - pak128: 煙（`base/smokes/misc-engine_smoke-128.png`・`misc-smoke-128.png`）だけ（dat が引く PNG 2721 枚を数えた）
   - ISS: 出力の名前が `_kt.png` の絵（44 枚）だけ、閾値の処理をかけずにアルファを残す。それ以外の 204 枚は半透明の画素が無い。
     海中の磁気浮上式の管・道路の壁（A = 51 が多い）、歩道（A = 26 が多い）、路面に重ねる色（`util/road_misc/blue_kt.png` など、A = 153 が多い）、路面の標示（`util/road_misc/intersection_kt.png`）など
-  - AMI: チューブ式リニアのカバー（`ami_maglev_tube_cover`。#443）は、ガラスの殻をアルファ 51〜120 で書く（iss の marine と同じ作り）。生け垣・街路樹・中央分離帯の植栽は、地面に落ちる影を黒の半透明（A = 120。`tools/blender/sheetlib/cells.py` の `SHADOW_STYLE`・`SHADOW_ALPHA`。#693）で書く。中央分離帯の街灯（#1143）と歩道・広場の街灯（#1182）の光だまりと、車庫の口の中の灯り（#1231）は、発光色の半透明で書く（6 章）。ほかのシートは RGB のまま。作りは [AMI のリニアの作り](../../addons/ami/docs/objects/maglev.md)
+  - AMI: チューブ式リニアのカバー（`ami_maglev_tube_cover`。#443）は、ガラスの殻をアルファ 51〜120 で書く（iss の marine と同じ作り）。生け垣・街路樹・中央分離帯の植栽は、地面に落ちる影を黒の半透明（A = 120。`tools/blender/sheetlib/cells.py` の `SHADOW_STYLE`・`SHADOW_ALPHA`。#693）で書く。料金所（#1245）は、屋根の下の淡い光を `#4D4D4D` の半透明で奥の絵に書く（6 章）。中央分離帯の街灯（#1143）と歩道・広場の街灯（#1182）の光だまりと、車庫の口の中の灯り（#1231）は、発光色の半透明で書く（6 章）。ほかのシートは RGB のまま。作りは [AMI のリニアの作り](../../addons/ami/docs/objects/maglev.md)
   - SIS: 高速道路の透明な防音壁（`road/Expressway/sidewall/SideWall_E03/` の `…_E03F_fi.png` など、A = 48）
 - **A = 254 などの取りこぼしに注意する**: 描画の道具・縮小・画像の編集で「ほぼ不透明」の画素が残ると、気づかないまま RGB343 に落ちて暗くなる。
   SIS の路面（`road/Expressway/2lane/SIS_Expwy_Road_G_1-1lane_02S.png` など）には、255 以外のアルファが 254 だけの画素が 5168 あった（意図したものかは分からない）。

@@ -26,7 +26,7 @@ from sheet_rows import WAY_SNOW_ROWS  # 雪の絵の行のずらし。dat を書
 
 from . import sheetlib as _s
 from .cells import GROUND_CY, _ground_mask, exits_of, make_sheet, render_cell, save_own_mask, spread_rows
-from .core import SCALE, TILE, _SNOW, box, clear_models, datum_move, make_material, merge, mesh_object, set_anchor
+from .core import SCALE, TILE, _SNOW, box, clear_models, datum_move, make_material, merge, mesh_object, noisy_material, set_anchor
 from .deck_track import DECK_LOOK, deck_top, deck_track
 
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px。1px ≈ 0.13）
@@ -73,7 +73,16 @@ _M_RAIL = ("turntable_rail", *DECK_LOOK["rail_head"])
 _M_RAIL_SIDE = ("turntable_rail_side", *DECK_LOOK["rail_side"])
 # ピットの床の、台車・桁の車輪が走るレール（ゆっくり動くだけで磨かれない。画面で約 1px の幅なので、頭と腹を分けず 1 色）
 _M_FLOOR_RAIL = ("turntable_floor_rail", (0.30, 0.26, 0.22), 0.5)
-_M_HUT_WINDOW = ("turntable_hut_window", (0.10, 0.12, 0.15), 0.3)  # 運転室の窓
+# 運転室の窓。夜は灯る（料金所の小屋の窓と同じ特殊色 window_dark。昼は青い灰で前の色に近い。#1245）
+_M_HUT_WINDOW = ("turntable_hut_window", (0.10, 0.12, 0.15), 0.3, 0.0, 0.0, "window_dark")
+
+def plate_snow_material():
+    """広い平らな面の雪（遷車台の床と料金所の屋根。#1245）: 画面の色で、隣の線路の雪の (208, 208, 216) と (216, 216, 224) の 2 段のまだら（粒は画面で約 3px）。
+    本体は色を 8 段きざみに落とすので、段の間は混ぜずに 2 色に分ける（ramp を狭くする）"""
+    return noisy_material("ami_plate_snow", (0.883, 0.872, 0.924), (0.961, 0.949, 1.0), scale=3.0, rough=0.9, emit=0.05, ramp=(0.49, 0.51), world=True)
+
+
+_M_TRAV_SNOW = ("turntable_trav_snow", plate_snow_material)
 
 # 材質の差し替え（turntable_sheet の skin。材質の名前（_M_* の先頭）→ 材質を返す関数）。汚し（#331）はアドオンが渡す
 _skin = {}
@@ -90,7 +99,7 @@ TURNTABLE_CAR_CELLS = ("s", "e")  # 台車を置く行き止まり（北・西�
 def _obj(name, parts, spec):
     if not parts:
         return None
-    return mesh_object(name, *merge(parts), make_material(_skin.get(spec[0], spec), spec[0]))
+    return mesh_object(name, *merge(parts), make_material(_skin.get(spec[0], spec[1] if callable(spec[1]) else spec), spec[0]))
 
 
 # ---------------------------------------------------------------- 線路（桁・台車の上）
@@ -157,7 +166,7 @@ def _pit(exits, snow):
     if any(d in exits for d in "ew"):
         a, b = -lim["w"], lim["e"]
         rails += [box((a + b) / 2, u, zc, b - a, rw, rh) for u in (-TRAV_RAIL_U, TRAV_RAIL_U)]
-    obs = [_obj("turntable_floor", floor, _SNOW if snow else _M_FLOOR),
+    obs = [_obj("turntable_floor", floor, _M_TRAV_SNOW if snow else _M_FLOOR),
            _obj("turntable_wall", walls, _M_WALL),
            _obj("turntable_coping", coping, _M_COPING),
            _obj("turntable_floor_rail", rails, _M_FLOOR_RAIL)]
@@ -222,6 +231,11 @@ def _cylinder(r, z0, z1, n=TT_SEG):
     return verts, faces
 
 
+def _disc(r, z, n=TT_SEG):
+    """上向きの円板（厚み無し）"""
+    return [Vector((x, y, z)) for x, y in _circle(r, n)], [tuple(range(n))]
+
+
 def _turntable(snow, rail):
     """転車台: まわりのコンクリート・丸いピット（壁・床・円のレール・支点）・東西に渡した桁と線路・運転室"""
     apron = _apron(0.0)
@@ -230,7 +244,8 @@ def _turntable(snow, rail):
     pts = _circle(TT_R, n)
     wall_v = [Vector((x, y, 0.0)) for x, y in pts] + [Vector((x, y, -PIT_D)) for x, y in pts]
     wall = (wall_v, [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)])
-    floor = _cylinder(TT_R + 0.05, -PIT_D - FLOOR_T, -PIT_D)
+    # 雪の絵の床は厚みの無い円板にする: 厚みの側面が、輪の下の端から 1px の暗い線になって出た（#1245。夏の絵は変えない）
+    floor = _disc(TT_R + 0.05, -PIT_D) if snow else _cylinder(TT_R + 0.05, -PIT_D - FLOOR_T, -PIT_D)
     coping = _flat_ring(TT_R, TT_R + COPING_W, 0.0, COPING_H)
     ring_rail = _flat_ring(TT_RING_R - TRAV_RAIL[0] / 2, TT_RING_R + TRAV_RAIL[0] / 2, -PIT_D, -PIT_D + TRAV_RAIL[1])
     pivot = _cylinder(TT_PIVOT_R, -PIT_D, -PIT_D + 0.15, 32)
