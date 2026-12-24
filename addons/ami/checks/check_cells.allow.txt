@@ -7,7 +7,7 @@ ami_crossing_rail_slab_canal: front_openimage[ew][0] front_openimage[ew][1] fron
 ami_crossing_road_expressway_canal: front_openimage[ew][0] front_openimage[ew][1] front_openimage[ns][0] front_openimage[ns][1]
 ami_crossing_road_general_canal: front_openimage[ew][0] front_openimage[ew][1] front_openimage[ns][0] front_openimage[ns][1]
 ami_crossing_road_local_canal: front_openimage[ew][0] front_openimage[ew][1] front_openimage[ns][0] front_openimage[ns][1]
-ami_embankment_back: diagonal[se][0] diagonal[se][1] image[se][0] image[se][1]
+ami_embankment_back: diagonal[se][0] diagonal[se][1]
 ami_embankment_back_closed: diagonal[nw][0] diagonal[nw][1] diagonal[se][0] diagonal[se][1] image[nw][0] image[nw][1] image[se][0] image[se][1]
 ami_embankment_back_pyramid: diagonal[se][0] diagonal[se][1]
 ami_maglev_guide: frontdiagonal[ne] frontdiagonal[sw] frontimage[ne] frontimage[sw]
