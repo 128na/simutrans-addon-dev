@@ -585,6 +585,7 @@ for _r in ROADS:
 BUILT_WAYS += list(LANE_ROADS)  # 見た目だけ 1 車線の高速道路（#802）
 NO_CLOSE_WAYS.update(LANE_ROADS)
 BUILT_WAYS += list(STREETS)  # 細い田舎道（#1331）
+NO_CLOSE_WAYS.update(STREETS)  # 近い斜めの絵は持たない（塗る絵は斜めの 1 組だけ）
 for _r in ROADS:
     BUILT_WAYS += [_r.base(_v) for _v in _r.variants]  # 道路の地上の基盤の版（線路と同じ並び）
     NO_CLOSE_WAYS.update(_r.base(_v) for _v in _r.variants)

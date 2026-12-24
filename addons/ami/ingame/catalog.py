@@ -35,7 +35,7 @@ CELL_H = 10
 TEMPERATE_END = 508  # 温暖側の平らな範囲の端（x=508〜511 は降雪側の台地へ上がる坂）。帯はここを越えない（越えると降雪側・地図の外にはみ出す。#1029）
 BAND_MAX = (TEMPERATE_END - X0) // PITCH  # 1 段に並べられる区画の数
 MISC_Y = 190  # misc の帯の 1 段目
-MISC_MORE_Y = 640  # 2 段目から（y=618〜704 の空き。1 段 CELL_H + 4 ずつ下へ）
+MISC_MORE_Y = 632  # 2 段目から（y=618〜658 の空き。660 は tram_platform。1 段 CELL_H + 4 ずつ下へ）
 
 PRELUDE = r"""
 local pl = player_x(0);
@@ -65,6 +65,10 @@ else {
   report += r("bridge", command_x.build_bridge(pl, c(3, 4), c(9, 4), br));
   line(wy("%(way)s"), wo("%(wall)s"), 13);
 }
+"""
+STREET_CROSSING_NUT = r"""
+report += r("track", command_x.build_way(pl, c(1, 4), c(9, 4), way_desc_x("%(track)s"), true));
+report += r("road", command_x.build_way(pl, c(5, 2), c(5, 6), way_desc_x("%(road)s"), true));
 """
 # トンネル（pak128 の坑口は 2 段の坂だけ）。尾根を 2 段上げ、両端を 2 段の坂にして掘り、前後に地上の way を敷く
 TUNNEL_NUT = r"""
@@ -258,6 +262,8 @@ def misc_cells():
         cells.append((light, line_nut(next(iter(names.SIDEWALK_ROADS)), light)))
     for street in names.STREETS:  # 細い田舎道（#1331）。棚の並びを変えないため末尾に置く
         cells.append((street, line_nut(street)))
+    for name, track in names.STREET_CROSSINGS.items():  # 細い田舎道の踏切（#1331）。線路は東西、道は南北
+        cells.append((name, STREET_CROSSING_NUT % {"track": track.way, "road": names.STREET_ROAD.way}))
     return cells
 
 
@@ -464,6 +470,7 @@ def coverage():
                          for b in nut_array(src, "ROADS") + nut_array(src, "TRACKS"))
         if nut == "canal_crossing.nut":
             pairs.update("ami_crossing_%s_canal" % a[4:] for a in nut_array(src, "WAYS"))
+    pairs.update(n for n, _ in (cell for _, (_, cells) in bands().items() for cell in cells) if n in names.STREET_CROSSINGS)
     text = "\n".join(codes)
     missing = []
     for n, kind in src_names().items():

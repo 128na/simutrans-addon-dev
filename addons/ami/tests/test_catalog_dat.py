@@ -158,7 +158,7 @@ class CatalogNameTest(unittest.TestCase):
                           "ami_crossing_canal_road_local", "ami_crossing_canal_road_general",
                           "ami_crossing_canal_road_expressway", "ami_crossing_canal_rail",
                           "ami_crossing_narrow_road_local", "ami_crossing_narrow_road_general", "ami_crossing_narrow_road_trunk",
-                          "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail"})
+                          "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail", "ami_crossing_road_narrow_paved"})
 
 
 def parse_dat(text):

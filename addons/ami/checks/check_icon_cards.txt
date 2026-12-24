@@ -259,6 +259,8 @@ ami_road_local_base_single road way 40 - - 単 40単
 ami_road_local_bridge road bridge 40 - bridge - 40
 ami_road_local_elev_single road way 40 - elev 単 40単
 ami_road_local_tunnel road tunnel 40 - tunnel - 40
+ami_road_narrow_dirt road way 30 - - - 30
+ami_road_narrow_paved road way 30 - - - 30
 ami_road_pole_back road wall 柱 - - 後 柱後
 ami_road_pole_front road wall 柱 - - 前 柱前
 ami_road_trunk road way 240 - - - 240

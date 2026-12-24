@@ -260,7 +260,8 @@ def paint(style, kind, arg, slope, snowy, box, own, scale=1):
     col = col * (1 + np.clip(relief * (0.35 if snowy else 0.55), -0.16, 0.12))[..., None]
     n = on.sum(1)
     rgb = np.zeros((rows, cols, 3))
-    rgb[own] = (col * on[..., None]).sum(1) / np.maximum(n, 1)[:, None]
+    part = np.where(n[:, None] > 0, on, True)     # 道の点が無い画素も、下で切れ込みを埋めるときのために色を持たせる
+    rgb[own] = (col * part[..., None]).sum(1) / part.sum(1)[:, None]
     w = np.zeros((rows, cols), int)
     w[own] = n
     keep = w * 2 > SUB * SUB
@@ -269,7 +270,14 @@ def paint(style, kind, arg, slope, snowy, box, own, scale=1):
         q = np.pad((keep == v) | ~own, 1, constant_values=True).astype(int)
         near = sum(q[1 + j:q.shape[0] - 1 + j, 1 + i:q.shape[1] - 1 + i] for j in (-1, 0, 1) for i in (-1, 0, 1)) - 1
         keep = np.where((keep == v) & (near <= (2 if v else 4)) & (v | (w > 0)), not v, keep)
-    return rgb, keep
+    # 左右か上下を道に挟まれた 1px の切れ込みを埋める（縁に草の点が並んで見える。checks/check_curve_join.py も数える）。
+    # 埋めた画素が新しい切れ込みを作ることがあるので、無くなるまでくり返す
+    while True:
+        q = np.pad(keep, 1)
+        notch = own & ~keep & ((q[1:-1, :-2] & q[1:-1, 2:]) | (q[:-2, 1:-1] & q[2:, 1:-1]))
+        if not notch.any():
+            return rgb, keep
+        keep = keep | notch
 
 
 def cell_of(sheet, pos, scale=1):
@@ -309,8 +317,8 @@ def make_sheet(style, ref, specials, scale=1):
     ref: 手本のシート（生活道路）。uint8 の (行, 列, 3 か 4)、上の行が先。セルは CELL * scale px。透ける所は KEY の色
     specials: 避ける色 (r, g, b) の並び
     scale: 1 は pak128、2 は pak256
-    返り値: uint8 の (ref の高さ, 10 * CELL * scale, 4)。上の行が先、アルファは 0 か 255（0 の所の色は 0）。
-        アイコン (0,0) とカーソル (0,1) のセルは空
+    返り値: uint8 の (ref の高さ, 10 * CELL * scale, 4)。上の行が先。透ける所は、ほかのシート（cells.finalize）と同じく
+        KEY の色でアルファ 255（icons.py はアルファを見ず、色で透ける所を見分ける）。アイコン (0,0) とカーソル (0,1) のセルは空
     """
     n = CELL * scale
     if ref.shape[0] < 8 * n or ref.shape[1] < 10 * n:
@@ -330,4 +338,5 @@ def make_sheet(style, ref, specials, scale=1):
             cell = cell_of(out, pos, scale)[t:b, l:e]
             cell[on, :3] = rgb[on]
             cell[on, 3] = 255
+    out[out[..., 3] == 0] = (*KEY, 255)
     return out

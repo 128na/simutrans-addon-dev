@@ -70,7 +70,6 @@ import run_checks  # noqa: E402  対象の引数の確かめ（#573）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
 from sheet_dims import UNIT_M, VALUES, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
-from sheetlib import narrow_road  # noqa: E402  細い田舎道の塗り（#1331）
 import level_greys  # noqa: E402  灰色の段をそろえる後処理（#1218）
 import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
@@ -1343,6 +1342,7 @@ for _r in catalog.ROADS:
 
 # 細い田舎道（#1331）: 生活道路のシートの形（持ち分・坂の明るさ）を下地に塗る（sheetlib の narrow_road.py）。生活道路の後に描く（render_after.py）
 def _street_sheet(name, style):
+    from sheetlib import narrow_road  # 読み込むときに numpy で模様を作るので、描くときに読む（テストは numpy を偽物にして render を読む）
     ref = R.load_rgba8(R.sheet_path(catalog.STREET_SOURCE + ".png"))
     R.save_rgba(R.sheet_path(name + ".png"), narrow_road.make_sheet(style, ref, set(R.SPECIAL_COLORS), scale=R.SCALE))
 
