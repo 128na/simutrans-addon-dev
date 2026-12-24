@@ -229,6 +229,7 @@ CC BY 4.0。
 |---|---|
 | `check.sh` | 検査の入口（CI と手元） |
 | `setup-cloud.sh` | クラウドの Claude Code で、`check.sh` が使う道具を前もって入れる（「クラウドの Claude Code での検査」） |
+| `setup-cloud-render.sh` | クラウドの Claude Code で、案の見本を描く物を入れる（「クラウドの Claude Code での描画」） |
 | `checks/` | `check.sh` が回す検査の `check_*.py` と、控え `check_cells.allow.txt` |
 | `pack/` | pak を組んで配る道具（`build.py`・`release.py`・`lineup.py`・`ex_graft.py`・`dat_diff.py`） |
 | `blender/` | 本番の描画と dat（`render.py`・`ami_dat.py`・`catalog.py`・`icons.py` と、dat の読み `check_lib.py`） |
@@ -497,7 +498,7 @@ PORT=47300 bash ingame/game.sh STOP
 
 ## クラウドの Claude Code での検査
 
-クラウドの Claude Code（Claude Code on the web）でも、`check.sh` を最後まで（pak の組み・画面を出さない本体での読み込みまで）回せる。Blender での描画とゲームでの確認はできない。
+クラウドの Claude Code（Claude Code on the web）でも、`check.sh` を最後まで（pak の組み・画面を出さない本体での読み込みまで）回せる。描画は下の「クラウドの Claude Code での描画」。ゲームでの確認はできない。
 
 - 道具は `setup-cloud.sh` で前もって入れる。環境のセットアップスクリプト（リポジトリが並ぶフォルダで始まり、root で流れる）に次を書く。apt の開発用ライブラリ、Pillow・numpy、ruff、dat_linter・makeobj・画面を出さない本体（`ci.env` の版）を入れ、makeobj は `/usr/local/bin` にもリンクする
 
@@ -509,6 +510,33 @@ PORT=47300 bash ingame/game.sh STOP
 
 - クラウドでは `gh release download` が GraphQL の拒否で通らないので、dat_linter は配布物の URL から、makeobj は `ci.env` の `MAKEOBJ_FALLBACK_URL`（本家 125.0 と同じ 60.12 の Linux 版。SourceForge）から取る（`tools/README.md` の「CI の道具」）
 - 入れた後は、手元と同じく `bash addons/ami/check.sh` を流す
+
+## クラウドの Claude Code での描画
+
+クラウドでは、案の見本を Blender で描いて下見できる（[#1243](https://github.com/128na/simutrans-addon-dev/issues/1243)）。**本番の絵（`src/`・`src256/`）は手元で描く。** クラウドは GPU が無く Mesa で描くので、手元の絵と輪郭は同じでも縁と影の画素が違う（差の大きさは [PR 1226](https://github.com/128na/simutrans-addon-dev/pull/1226) の記録 `2026-12-24_ami-depot-ideas.md`）。
+
+用意は描くときにだけ流す（root。リポジトリの直下で）。Xvfb と Mesa、PyPI の bpy（版は `ci.env` の `BPY`）を入れ、`/usr/local/bin/blender` を作る。下の道具は、手元と同じく `blender` で呼べる。
+
+```bash
+bash addons/ami/setup-cloud-render.sh
+```
+
+```bash
+cd addons/ami
+blender -b --factory-startup --python-exit-code 1 --python blender/render.py -- ami_rail_depot
+python3 -X utf8 ../../tools/blender/render_parallel.py --jobs 4 ami_rail_depot ami_road_depot
+blender -b --factory-startup --python ../../tools/blender/special_preview.py -- src/ami_rail_depot.png 4 /tmp/special.png
+```
+
+- `render.py` は `src/` のシートと dat を上書きする。描いた絵は `/tmp` か `docs/records/` の置き場へ写し、`git checkout -- src` で戻す（コミットしない）。
+- ゲームでの見え方の下見は `tools/zoom_preview.py`（色の段・夜・縮小。`tools/README.md`）。Blender は要らない。建物と下の道は `--under`・`--over` で重ねる。上のフォルダのまま、車庫と線路の例:
+
+  ```bash
+  python3 -X utf8 ../../tools/zoom_preview.py src/ami_rail_depot.png --back 0,0 --front 1,0 --offset=-64,-96 --under src/ami_rail_ballast.png@0,5@-64,-32 -o /tmp/zoom.png
+  ```
+
+- 下見はゲームの画面ではない。車両の出入り、隣の升や上の高架との重なりは分からない。
+- 案の依頼文には、日本の風景に合うことを条件に書く（pak256 は特定の国に寄せないので、様式の手本にはしない）。
 
 ## カタログ（見て回る保存データ。#203）
 
