@@ -100,7 +100,7 @@ def monorail_parts(z0=0.0):
 
 
 def _gate_snow_material():
-    """門型の柱の雪の材質: 夏の柱の材質の写しで、上を向いた面（梁の上面。坂で傾いた面も含む）だけを雪の色にする。側面は夏と同じ（#560）"""
+    """柱の雪の材質（門型の梁の上面・片側の脚と腕の上面）: 夏の柱の材質の写しで、上を向いた面（坂で傾いた面も含む）だけを雪の色にする。側面は夏と同じ（#560・#1245）"""
     import bpy
 
     found = bpy.data.materials.get("mono_gate_snow")
@@ -125,9 +125,9 @@ def _gate_snow_material():
     return mat
 
 
-# 雪の絵（TRACK_PROFILES の "snow_skin"）: 桁の上面の板と、門型の柱（mono_gate）の梁の上面を雪にする。
-# 片側の脚と腕の柱（mono_pier）は夏と同じ
-MONO_SNOW_SKIN = {"mono_top": ("mono_snow", MONO_SNOW_RGB, 0.9), "mono_gate_pier": _gate_snow_material}
+# 雪の絵（TRACK_PROFILES の "snow_skin"）: 桁の上面の板と、柱（門型の梁 mono_gate_pier・片側の脚と腕 mono_pier）の上面を雪にする（#560・#1245）
+MONO_PIER_SNOW_SKIN = {"mono_gate_pier": _gate_snow_material, "mono_pier": _gate_snow_material}
+MONO_SNOW_SKIN = {"mono_top": ("mono_snow", MONO_SNOW_RGB, 0.9), **MONO_PIER_SNOW_SKIN}
 
 
 def _near(path, q, tol=0.3):

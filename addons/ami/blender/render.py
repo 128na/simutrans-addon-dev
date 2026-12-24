@@ -960,7 +960,7 @@ R.TRACK_PROFILES[_p(TUBE_COVER_NODIAG)] = dict(_TUBE_COVER_BASE, sheet=TUBE_COVE
                                                track_parts=R.tube_frame_parts(TUBE_FRAME_MAT, skip_diag=True))
 _MAG_BEAMS = {catalog.MAGLEV_BEAM: (lambda z0=0.0: R.beam_parts(z0, BEAM_TOP_MAT, BEAM_EDGE_MAT), R.BEAM_TOP,
                                     # 縁の帯の雪は淡くする（雪の上の暗い 2 本線を避ける）
-                                    dict(R.BEAM_SNOW_SKIN, mag_beam_edge=("ami_snow_beam_edge", (0.66, 0.68, 0.72), 0.9)))}
+                                    dict(R.BEAM_SNOW_SKIN, **R.MONO_PIER_SNOW_SKIN, mag_beam_edge=("ami_snow_beam_edge", (0.66, 0.68, 0.72), 0.9)))}
 for _w, (_parts, _top, _snow) in _MAG_BEAMS.items():
     R.TRACK_PROFILES[_p(_w)] = {
         "sheet": _w, "label": MAGLEV_LABEL, "spill": 1 * R.SCALE, "datums": R.FLAT, "snow": True, "anchor": 128 * R.SCALE,
