@@ -2297,6 +2297,38 @@ def _emb_close_diag_seam(path):
     save_rgba(path, img)
 
 
+# 高い辺の上端が画面で横一線になる曲がり（#1293）。奥は北西の角（_closed は斜めのキーも同じセルを指すので掛けない）、手前は南西・北東の角
+_EMB_LEVEL_TOPS = {"back": ("corner_nw",), "front": ("corner_sw", "corner_ne")}
+
+
+def _emb_level_top(path, cover):
+    """曲がりの上端の 1px の横線を消す（#1293）。上端は画面で横一線（pak128 で 95 行目）だが、つながる辺を延ばした分（EMB_OVERLAP）が
+    延ばした点の所だけ 1〜2px 上へ山形に出て、全幅に届かない行が線に見えた（奥の角では、見えないはずの裏の斜面が出る）。その行を持ち分から外す。
+    cover は上端を 1 行だけ全幅で上へ延ばす: 上端に枠の無い平らな面（通常の奥の角）では、隣の直線の辺の枠が 1 行だけ残って暗い線に見えるので覆う。
+    左右の直線の間の谷（真ん中の列）は地面なので延ばさない"""
+    img = load_rgba8(path).copy()
+    row, mid, gap = CELL // 2 - 33 * SCALE, CELL // 2, 2 // SCALE
+    img[:row, :, 3] = 0
+    if cover:
+        keep = np.r_[0:mid - gap, mid + gap:CELL]
+        img[row - 1, keep] = img[row, keep]
+    save_rgba(path, img)
+
+
+def _emb_fill_back_corner(path, ns_path, ew_path):
+    """輪の奥の角（back の corner_se）の縦の隙間を塞ぐ（#1293。pak128 だけ）。手前の左右の直線は、持ち分の菱形の端の 1 列に画素を持たないので、
+    2 枚が会う真ん中の 2 列が地面のまま残る。直線の端の列（左は ns の右端、右は ew の左端）を、画面で続く位置（32 行下）に写す。
+    大きいほうの持ち分は端の列まで届くので要らない"""
+    img = load_rgba8(path).copy()
+    mid = CELL // 2
+    for col, src, end in ((mid - 1, ns_path, -1), (mid, ew_path, 0)):
+        wedge = load_rgba8(src)
+        x = np.flatnonzero((wedge[..., 3] > 0).any(axis=0))[end]
+        y = np.flatnonzero(wedge[:, x, 3] > 0)
+        img[y + 32, col] = wedge[y, x]
+    save_rgba(path, img)
+
+
 def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, closed=False, pyramid=False):
     """盛土の way のシート（AMI。#123）。side は front・back。行 0〜3 が夏の絵、行 4〜7 が雪の絵（_EMB_SNOW_ROW）。
     closed は閉じた斜め用の版（#800）のシートで、曲がり（corner_*）のセルだけを、高い辺の高さの平らな面とその縁の側面を作らずに描く
@@ -2307,12 +2339,14 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
     坂は地形の坂を当てる（高架は地形の坂を引き継ぐので、楔の上の辺も地形に沿って上がる）。持ち分は橋脚と同じ（_pier_cell）。
     mat_skin・snow_skin は夏・雪の絵の材質の名前による差し替え（"embankment" → 材質を返す関数）"""
     top = ELEV_STEPS * H
+    fill = side == "back" and not closed and SCALE == 1   # _closed は斜めのキーも角のセルを指し、斜めの間に柱が立つので塞がない
     set_anchor(GROUND_CY)
     cells = {}
     for row0, skin, tag in ((0, mat_skin, ""), (_EMB_SNOW_ROW, snow_skin, "_snow")):
         with named_materials(skin):
+            paths = {}
             for (r, c), (name, slope) in _emb_jobs().items():
-                if (closed or pyramid) and not name.startswith("corner_"):
+                if (closed or pyramid) and not name.startswith("corner_") and not (fill and name in ("ns", "ew")):
                     continue
                 clear_models()
                 gname = "corner_" + name[len("diagc_"):] if name.startswith("diagc_") else name   # diagc_*（#852）は曲がりと同じ形
@@ -2322,9 +2356,15 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
                 ob = mesh_object("embankment", *geom, material(*(EMBANKMENT_DIAG_MIRROR_MAT if name.startswith("diagc_") else EMBANKMENT_DIAG_MAT if name.startswith("diag_") else EMBANKMENT_MAT)))
                 if slope:
                     apply_slope(ob, slope)
-                cells[(row0 + r, c)] = _pier_cell(f"{sheet}{tag}_{name}", slope)
+                paths[name] = path = _pier_cell(f"{sheet}{tag}_{name}", slope)
                 if side == "back" and name == "diagc_nw" and SCALE == 1:
-                    _emb_close_diag_seam(cells[(row0 + r, c)])
+                    _emb_close_diag_seam(path)
+                if name in _EMB_LEVEL_TOPS[side] and not (closed and side == "back"):
+                    _emb_level_top(path, side == "back" and not pyramid)
+                if not (closed or pyramid) or name.startswith("corner_"):   # 四角錐の版の直線は、角の隙間を塞ぐ元に描くだけ
+                    cells[(row0 + r, c)] = path
+            if fill and {"corner_se", "ns", "ew"} <= paths.keys():
+                _emb_fill_back_corner(paths["corner_se"], paths["ns"], paths["ew"])
     if closed or pyramid:
         make_sheet(cells, 2 * _EMB_SNOW_ROW, 10, os.path.join(SRC, sheet + ".png"))
         return

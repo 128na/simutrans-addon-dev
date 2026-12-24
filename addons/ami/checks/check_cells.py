@@ -32,7 +32,7 @@ SKIP_KEYS = ("icon", "cursor")
 
 EMPTY_ROW = bytes(TRANSPARENT) * CELL
 
-# 控えの「空」が pak128 だけで成り立つ物（盛土の奥の版の角。128 は check_embankment.py の HIDDEN のとおり空で、256 は 50〜104 画素の細い面が残る。#941）
+# 控えの「空」が pak128 だけで成り立つ物（盛土の奥の版の角。128 は check_embankment.py の HIDDEN のとおり空（通常の版の角は #1293 で 2 列を塗るので、斜めのキーだけ）で、256 は 50〜104 画素の細い面が残る。#941）
 THIN_AT_LARGE = ("ami_embankment_back", "ami_embankment_back_closed", "ami_embankment_back_pyramid")
 
 
