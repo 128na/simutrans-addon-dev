@@ -4,6 +4,7 @@ level_steps は pak256.LongScale の tools/greys.py（https://github.com/128-bit
 違いは、本体の特殊色（夜に光る灯りなど）の画素を変えないことだけ。
 
 描画に組み込むときは、アドオンの render.py で、掛けるシートを後処理の一覧に足す（AMI は addons/ami/blender/render.py の LEVEL_GREYS）。
+格納庫は `sheetlib/airport_large.py` の中で手前の絵だけに掛けているので、`LEVEL_GREYS` には足さない（#1222）。
 下見は、掛けた写しを作って zoom_preview.py の --before と比べる:
     python -X utf8 tools/blender/level_greys.py <シート.png> -o <写し.png>
 掛けて良くなる絵の見分けは docs/reference/pak-image-color.md。
@@ -52,6 +53,32 @@ def level_steps(rgb, clear=CLEAR, tidy=False):
     glow = np.isin(out[..., 1], GLOWING_GREYS) & (out[..., 0] == out[..., 1]) & (out[..., 1] == out[..., 2])
     out[..., 2] = np.where(glow, out[..., 2] - 1, out[..., 2])  # 8 段の中の 1 だけずらす（見える色は同じ）
     return np.where(grey[..., None], out, v).astype(np.uint8)
+
+
+def even_faces(rgb, fixed, radius=3, near=3, passes=2):
+    """平らな面の描画のむら（1〜2 段の揺れ）を、まわりの近い色の平均でならした写しを返す（#1222）。むらが 8 段の境をまたぐ面は、
+    level_steps だけだと斑が残るので、その前に掛ける。rgb は (高さ, 幅, 3) の uint8、fixed は変えない画素（真偽。平均にも入れない）。
+    平均に入れるのは、縦横 radius 画素以内で 3 色とも差が near 以下の画素だけなので、縁・線・面の境は動かない。"""
+    ys, xs = np.nonzero(~fixed)
+    if not len(ys):
+        return rgb.copy()
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1   # 絵のある範囲だけを計算する
+    v = rgb[y0:y1, x0:x1].astype(np.float32)
+    out_of = fixed[y0:y1, x0:x1]
+    h, w = out_of.shape
+    for _ in range(passes):
+        pad = np.pad(np.where(out_of[..., None], -999, v), ((radius, radius), (radius, radius), (0, 0)), constant_values=-999)
+        total, count = np.zeros_like(v), np.zeros((h, w, 1), np.float32)
+        for dy in range(2 * radius + 1):
+            for dx in range(2 * radius + 1):
+                q = pad[dy:dy + h, dx:dx + w]
+                ok = (np.abs(q - v) <= near).all(axis=-1, keepdims=True)
+                total += np.where(ok, q, 0)
+                count += ok
+        v = np.where(count > 0, total / np.maximum(count, 1), v)
+    out = rgb.copy()
+    out[y0:y1, x0:x1] = np.where(out_of[..., None], rgb[y0:y1, x0:x1], np.floor(v + 0.5)).astype(np.uint8)
+    return out
 
 
 def main(argv=None):

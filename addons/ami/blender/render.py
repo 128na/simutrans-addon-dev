@@ -19,7 +19,7 @@
     src/ami_rail_ballast_elev_<版>.png  高架の版（4 版）の way。基盤の版の絵の下に躯体を足す（橋脚・壁は描かない）
     src/ami_pier_rail.png     高架の真下の地面に敷く橋脚の way（直線・坂・分岐は柱をタイルの端に立てる。#659）
     src/ami_pier_rail_gate.png  門型の橋脚の way（柱をタイルの角の近くに立て、直下に道路を通せる）
-    src/ami_rail_ballast_bridge.png  橋（欄干なし。床はタイルの幅いっぱいで、壁は way-object を重ねる）。並びは blender-poc の橋と同じ
+    src/ami_rail_ballast_bridge.png  橋（欄干なし。床の縁の下に青い鋼の桁、端はコンクリートの台。壁は way-object を重ねる）。並びは blender-poc の橋と同じ
     src/ami_rail_ballast_tunnel.png  トンネルの坑口（覆いは blender-poc のトンネル、道床・レールは在来線の通常の版）
     src/ami_road_<種類>.png    道路の通常の版（local・general・trunk・expressway）。断面は blender-poc の高速道路で、中央線と路面の色が種類ごとに違う
     src/ami_mark_<種類>.png  多車線と交差点の路面表示の way（一般道路に重ねる白線と路面。#187）
@@ -29,7 +29,7 @@
     src/ami_wall_road_<版>_<divider|planter>_light.png・ami_wall_road_median_hedge_light.png  中央分離帯の街灯（元の物のシートに灯柱と光だまりを重ねる。median_lights.py。#1143）
     src/ami_road_<種類>_base_<版>.png  道路の地上の基盤の版（幹線道路・高速道路は 4 版、生活道路・一般道路は single だけ。catalog.py の Road.variants。4 版は 2026-11-19 にユーザーが確定）。壁の外を削り、カーブを斜めの形のセルに描く
     src/ami_road_<種類>_elev_<版>.png  道路の高架の版（基盤と同じ版）。床（路面と基盤）と躯体だけ（橋脚・壁は描かない）
-    src/ami_road_<種類>_bridge.png  道路の橋（欄干なし。床の縁の下に青い桁を見せる）
+    src/ami_road_<種類>_bridge.png  道路の橋（欄干なし。桁と端の台は線路の橋と同じ作り）
     src/ami_road_<種類>_tunnel.png  道路のトンネルの坑口（覆いは blender-poc の高速道路のトンネル、路面・白線は道路の種類ごと）
     src/ami_pier_road.png     道路の高架の真下の地面に敷く橋脚の way
     src/ami_tram_catenary.png  路面軌道の架線の way-object（#376。上 4 行が奥、下 4 行が手前。片側の柱と腕・線）
@@ -69,7 +69,7 @@ import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の�
 import run_checks  # noqa: E402  対象の引数の確かめ（#573）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
-from sheet_dims import UNIT_M, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
+from sheet_dims import UNIT_M, VALUES, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
 import level_greys  # noqa: E402  灰色の段をそろえる後処理（#1218）
 import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
@@ -77,7 +77,7 @@ import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
-from sheetlib import concrete_parts  # noqa: E402  坑口と橋脚のコンクリートの形と色（#1215・#1220）
+from sheetlib import bridge_parts, concrete_parts  # noqa: E402  橋の桁と台・坑口と橋脚のコンクリートの形と色（#1215・#1220）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
 
 _p = catalog.profile  # way・シートの名前 → TRACK_PROFILES の名前
@@ -784,8 +784,12 @@ PIER_GATE_LABEL = "G"
 # 壁は way-object が描くので、ここでは基盤を削るためだけに置き、シートには書かない（write_walls。高架の版と同じ）。
 # セルは blender-poc の橋（track_bridge）と同じ並び: 行 0 の列 2・3 が平らな橋、行 1 が端の坂（Ramp・Ramp2）、行 2 が橋脚、行 3 が坂から始まる端
 # （Start・Start2）。手前の絵は無い（欄干が無く、車両より手前に描く物が無い）。雪の絵は 4 行下
-# 橋脚の柱（横切る向き × 沿う向き）。既定は高架の単柱の橋脚と同じ太さ。橋の柱だけを替えるキーは bridge.box_*（#532）
+# 線路と道路の橋の床の下は、鋼の桁と端の台の桁座（bridge_parts。#1220）。橋の寸法のキーを書いた pakset では使わず、
+# 躯体と箱の柱（下の BRIDGE_PIER・ROAD_GIRDER_D・ROAD_BRIDGE_PIER）で描く（橋の形を寸法が決める）
+# 箱の柱（横切る向き × 沿う向き）。既定は高架の単柱の橋脚と同じ太さ。橋の柱だけを替えるキーは bridge.box_*（#532）
 BRIDGE_PIER = (dim("bridge.box_across", R.PIER_SIZE * R.PIER_ACROSS_K), dim("bridge.box_along", R.PIER_SIZE), R._M_PIER)
+BRIDGE_DRESS = not {"bridge.box_across", "bridge.box_along", "bridge.road_box_along", "bridge.road_girder_d", "pier.road_across"} & set(VALUES)
+_PX_PER_Z = 16 * R.SCALE / R.H  # 高さ 1 の画面の px
 BRIDGE_CELLS = ("ns", "ew", "up12", "up9", "up3", "up6", "up2_12", "up2_9", "up2_3", "up2_6")
 for _t in catalog.ALL_TRACKS:
     _bridge_base = R.TRACK_PROFILES[_p(_t.elev("single"))]
@@ -808,12 +812,12 @@ for _t in catalog.ALL_TRACKS:
 # （ユーザーの決定、2026-11-27。判断 82、#379。記録 docs/records/2026-11-27_ami-256-concrete-mottle.md）。
 # タイルの辺で切れない（sheetlib の tiled_concrete_material）。継ぎ目の線は描かない。段 0〜3 と継ぎ目の案を見比べ、ユーザーが段 2・継ぎ目なしに
 # 決めた（2026-11-21。リニアの防音壁と桁の上面だけは、2026-12-02 の判断 132 で継ぎ目を入れた。MAG_WALL_JOINT・BEAM_TOP_MAT。橋もそろえることも同じ日にユーザーが決めた。比べた案は blender/refine/surface_calib.py、記録 docs/records/2026-11-21_ami-surface-detail.md）。
-# 線路の基盤・高架の版と橋（床と桁。高架の single と同じ作りで、高架とつながる）に渡す。雪の絵では基盤の上面は雪の材質のまま。
+# 線路の基盤・高架の版と、橋の床に渡す（橋の桁と台の材質は bridge_parts。寸法のキーを書いた pakset の橋では躯体にも効く）。雪の絵では基盤の上面は雪の材質のまま。
 # 線路の壁（材質 wall）も地の色とまだらは同じ段 2 にする（大きな染みは無しで、笠木を付ける。#1221 の TRACK_WALL_SKIN。#83。坑口の躯体も同じだったが、#1215 で PORTAL_DRESS に替えた。今の絵と並べて見比べ、ユーザーがそろえると決めた。2026-11-21。
 # 比べた案の道具 blender/wallpier_calib.py は #336 で消した、記録 docs/records/2026-11-21_ami-wall-pier-surface.md）。壁の way-object の
 # シートは基盤の版の対象が書くので、基盤の版の表に wall を入れる（way のシートの壁は基盤を削るためだけに置くので、way の絵は変わらない）。
 # 道路の壁は道路一式のコンクリート（ROAD_MAT_SKIN）に笠木を足した ROAD_WALL_SKIN（#1221）。
-# 線路の橋の柱は、モノレール・リニアの高架の柱と同じ材質（暖かい暗い灰。#659）。道路の橋の柱は道路のコンクリートのまま。
+# 橋の柱の材質は bridge_parts の PILLAR（#1220。寸法のキーを書いた pakset の線路の橋は _BRIDGE_PIER_SKIN、道路の橋は道路のコンクリート）。
 # 橋脚の way（単柱・門型・道路用）の形と色は、下の PIER_BODY・TRACK_GATE_SKIN（#1220）
 TRACK_SURFACE = dict(amp=0.12, grain=2.5 if R.SCALE == 1 else 5.0, stain=0.15 if R.SCALE == 1 else 0.07, stain_scale=0.35)
 
@@ -858,7 +862,11 @@ for _t in catalog.ALL_TRACKS:
     for _v in BASE_VARIANTS:
         for _name in (_t.base(_v), _t.elev(_v)):
             R.TRACK_PROFILES[_p(_name)]["mat_skin"] = TRACK_MAT_SKIN
-    R.TRACK_PROFILES[_p(_t.bridge)]["mat_skin"] = TRACK_MAT_SKIN | _BRIDGE_PIER_SKIN
+    _prof = R.TRACK_PROFILES[_p(_t.bridge)]
+    _prof["mat_skin"] = TRACK_MAT_SKIN | _BRIDGE_PIER_SKIN
+    if BRIDGE_DRESS:
+        _prof.update(bridge_parts.rail_bridge(R.WALL_U + R.WALL_W, _prof["datums"]["bed"], _PX_PER_Z))
+        _prof["mat_skin"] = TRACK_MAT_SKIN | {R._M_PIER[0]: bridge_parts.PILLAR}
 # 架線つきの壁は基盤の版の描き分けを上で写したもの（mat_skin を持たない）なので、壁の表を渡す
 for _w, _ in _WALL_TRACKS:
     for _v in BASE_VARIANTS:
@@ -1149,6 +1157,7 @@ for _r in catalog.ROADS:
 
 # 橋（<道路>_bridge）: 欄干を描かず、single の壁の way-object を重ねる（線路の橋と同じ）。床・躯体の高さは高架にそろえる。
 # 桁（POC の C6。見せ方は 2026-11-19 にユーザーが確定）: iss の都市高速の橋（../refs/iss/src/bridge/road/bridge.dat の iss_br_0120_bridge1）と同じく、床の縁の下に青い鋼の帯を見せる。
+# 今の桁は bridge_parts の桁（明るい青の面と下端の暗い線）と、端のコンクリートの台（#1220。BRIDGE_DRESS）。橋の寸法のキーを書いた pakset では、
 # 基盤（BASE_H）と、その下の桁（ROAD_GIRDER_D）を青くし、壁の外の面まで出す（躯体のように内へ下げない）。
 # iss の帯は 256px のセルで 4px（../refs/iss/release/pak128/bridge/road/0120_bridge1.png の NS のセル。2026-11-19 に測った）。
 # 床の下を描くため、平らなセルは高架と同じだけ持ち分を下へ広げる（端の坂と坂から始まる端は広げない。sheetlib の road_sheet）
@@ -1162,6 +1171,10 @@ for _r in catalog.ROADS:
         _single, sheet=_r.bridge, prefix=_r.bridge + "_", elevated=False, bridge=True, solid=True, starts=True, piers=True,
         groups=_single["groups"] + ("ramp",), only=BRIDGE_CELLS, base_mat=R._M_GIRDER, body_mat=R._M_GIRDER, body_inset=0.0,
         body_d=ROAD_GIRDER_D, pier_box=ROAD_BRIDGE_PIER, band="bridge")
+    if BRIDGE_DRESS:
+        R.ROAD_PROFILES[_p(_r.bridge)].update(
+            bridge_parts.road_bridge(R.EXPWY_WALL_U + R.EXPWY_WALL_W, R.FLAT["bed"], _PX_PER_Z), base_mat=R._M_BASE,
+            mat_skin=ROAD_MAT_SKIN | {R._M_PIER[0]: bridge_parts.PILLAR})
 
 # 地下の道路（#478）: 元の道路の通常の版に、両端の点検用の縁石（group "ledge"）を足す
 for _w, _r in catalog.UNDERGROUND_ROADS.items():

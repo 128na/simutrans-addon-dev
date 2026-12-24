@@ -1,4 +1,4 @@
-"""大型の駐機場（type=stop）と 3×3 の格納庫（type=extension の建物と、口の升の type=depot の車庫）のシート（AMI。ADR 0032・#1046・#1057）。
+"""大型の駐機場（type=stop）と 3×3 の格納庫（type=extension の建物と、口の升の type=depot の車庫）のシート（AMI。ADR 0032・#1046・#1057・#1222）。
 
 空港の way の色の関数（apron_colour・LINE・YELLOW など）は airport.py にあり、ここはそれを読む（import の向きは airport_large → airport。逆はしない）。
 airport.py の後半にあった物を、中身を変えずにここへ移した（#1079）。移した名前は `sheetlib.airport` からは読めない。
@@ -6,6 +6,7 @@ airport.py の後半にあった物を、中身を変えずにここへ移した
 """
 import os
 
+import level_greys
 import numpy as np
 from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
     AIR_STAND_CURSOR_CELL,
@@ -45,16 +46,17 @@ from .depot import ALPHA_KEEP, BUILDING_DROP, _depot_box, _depot_render_layer
 # ---------------------------------------------------------------------------------------------------------------
 # 大型の駐機場（type=stop）と 3×3 の格納庫（type=extension の建物と、口の升の type=depot の車庫）。#1046。
 # 元は pak256 の draw_airport_large.py の「大型の駐機場（停留所とエプロン）と格納庫」（stand_ground・stand_gate・wide_tile。MIT。同じ著作者）。
-# 形と寸法（m）は pak256 と同じで、Blender の立体で描き直した（pak256 は 2D の面）。1 升 = 26.4m = TILE。
+# 駐機場の形と寸法（m）は pak256 と同じで、Blender の立体で描き直した（pak256 は 2D の面）。1 升 = 26.4m = TILE。
 # - 駐機場: 1 升の中だけ。舗装はエプロン（apron_colour。つながり方で変わらない）に、誘導の黄線と胴の真ん中が止まる所の印、
 #   脇の奥の辺（線が南北なら西、東西なら北）に低いゲートと搭乗橋。全部を奥の絵（飛行機の下。翼の下に入るので低い）にする。
 # - 格納庫: 3×3 を 1 つの立体で組み、升ごとに、その升の物だけをカメラに映して描く（ほかの升の物は影だけ落とす。depot の _depot_render_layer）。
 #   奥の絵は床と奥の壁（北・西）、手前の絵は屋根と手前の壁（南・東）。口の升（HANGAR_MOUTH）の口の側の壁は、高さ HANGAR_DOOR_M から上だけ。
 #   口の升の絵は建物のシートに描かず、車庫（bay）のシートに描く（本体は絵の無い升に建物を建てない。pak256 の docs/airport.md）。
-#   升の間でつながる壁・屋根・筋は、隣の升へ HANGAR_PAD だけ延ばす（升ごとに縁の画素を捨てるので、延ばさないと継ぎ目に 1px の隙間が出る）。
+#   升の間でつながる壁・屋根・筋・縁は、隣の升へ HANGAR_PAD だけ延ばす（升ごとに縁の画素を捨てるので、延ばさないと継ぎ目に 1px の隙間が出る）。
 # 雪の絵は、駐機場の舗装はエプロンの雪の絵と同じ（除雪した舗装の目地に雪。airport.py の _snow）、ゲート・搭乗橋の屋根と格納庫の屋根は雪の色。格納庫の床は屋根の下なので夏の舗装のまま。
-# 細部（#1057 の精細化ラウンド 1）: 格納庫の外の面の縦の継ぎ目と足元の巾木・棟の天窓の帯・換気塔 1 本・口の枠（_hangar_trim_parts）、
-#   ゲートの両脇の窓と搭乗橋の蛇腹（_stand_objects）。雪の絵の天窓は雪色にせず（枠は暗い灰・ガラスは薄い青灰）、換気塔は笠の上にだけ薄い雪。
+#   格納庫の形はかまぼこ屋根（#1222。棟は口の向き。前は平屋根で、暗い箱に見えた）。部品は _hangar_shell・_hangar_roof_lights・_hangar_ends・
+#   _hangar_sides が口を南に置いた座標で書き、_Hangar が升ごとに切って向きへ回す。
+# 細部（#1057 の精細化ラウンド 1）: ゲートの両脇の窓と搭乗橋の蛇腹（_stand_objects）。
 # ---------------------------------------------------------------------------------------------------------------
 M = TILE / M_PER_TILE      # 1m（単位）
 STAND_SIDES = ("s", "e", "n", "w")  # 向き 0〜3 のつながる辺（車庫の layout と同じ）
@@ -66,21 +68,30 @@ GATE_PARTS = (             # (奥の辺からの距離 c0, c1, 辺に沿う位�
 )
 ROOF_SLAB_M = 0.6          # ゲート・搭乗橋の屋根の板の厚み（m。上面の色を分ける）
 GLASS_M = (2.0, 3.8)       # ゲートの、駐機場の側の面の窓の帯の下と上（m）
-HANGAR_H_M = 20.0          # 格納庫の高さ（m）。777-300ER の尾の高さ約 18.5m より高い（pak256）
-HANGAR_DOOR_M = 17.0       # 口の開く高さ（m）
-HANGAR_WALL_T = 0.30       # 壁の厚み（単位）
-HANGAR_ROOF_T = 0.30       # 屋根の板の厚み（単位）
-HANGAR_RIBS = 6            # 屋根の筋（1 升を 6 つに分ける線。pak256）
-HANGAR_RIB_W = 0.18        # 筋の幅（単位。画面で約 1.5px）
-HANGAR_RIB_H = 0.06        # 筋の高さ（単位）
 HANGAR_PAD = 0.12          # 升の間でつながる物を隣の升へ延ばす量（単位。画面で約 1px）
-# 格納庫と駐機場の細部（#1057 の精細化ラウンド 1 でユーザーが選んだ組: 壁の縦の継ぎ目・足元の巾木・天窓の帯と換気塔 1 本・口の枠・
-# ゲートの両脇の窓と搭乗橋の蛇腹。記録は docs/records/2026-12-21_ami-airport-large-refine-round1.md）
-HANGAR_SEAMS = 8           # 外の面（南・東）の縦の継ぎ目: 1 升を 8 つに分けた板の境（画面で横に 8px おき・幅 1〜2px）
-HANGAR_SEAM_W = 0.13       # 継ぎ目の幅（単位）
-HANGAR_SEAM_OUT = 0.02     # 継ぎ目を壁の面から出す量（単位）
-HANGAR_PLINTH_M = 2.0      # 足元の巾木の高さ（m）
-HANGAR_PLINTH_OUT = 0.026  # 巾木を壁の面から出す量（単位）
+# 格納庫（かまぼこ屋根。#1222）。高さは m、位置と幅は升（口を南に置いた 3×3。u は東・v は南）
+HANGAR_EAVES_M = 8.0       # 軒の高さ
+HANGAR_TOP_M = 19.4        # 屋根の頂の高さ。棟の天窓の上で 19.85m（格納庫の高さは 20m まで。777-300ER の尾は約 18.5m）
+HANGAR_DOOR_M = 17.0       # 口の開く高さ
+HANGAR_ARC = (2.3, 1 / 1.9)  # 屋根の弧の丸み（半分の幅で割った距離の指数、全体の指数。円より肩が張り、口の升の上が 17m より高く残る）
+HANGAR_ARC_CUTS = (0, .02, .06, .12, .2, .3, .42, .55, .7, .85, 1, 1.17, 1.33, 1.5)  # 弧を直線に割る所（西半分。端ほど細かく、升の境 1 を通る）
+HANGAR_ROOF_T = 0.9        # 屋根の板の厚み
+HANGAR_WALL_T = 0.03       # 壁の厚み（升）
+HANGAR_RIM_W = 0.045       # 妻の白い縁の幅（升）
+HANGAR_INSET = 0.05        # 妻の壁を縁より奥へ下げる量（升）
+HANGAR_OUT = 0.03 / TILE   # 飾りを面から出す量（升）
+HANGAR_BAYS = 9            # 屋根の輪の筋・肩の天窓・横の窓の割り（3 升を 9 つ = 1/3 升ずつ。筋は升の境にも来る）
+HANGAR_RIDGE_LIGHTS = 8    # 棟の天窓の枚数
+HANGAR_SHOULDERS = ((0.55, 0.85), (2.15, 2.45))  # 肩の天窓の範囲（u）
+HANGAR_PANE_EDGE = 0.03    # 肩の天窓の、光らない縁の幅（升）
+HANGAR_DOORS = (           # 大扉 4 枚（左右へ引いた形）: (u0, u1, 明るい方か)。口の升 u 1〜2 には置かない（飛行機の翼を隠さない）
+    (0.10, 0.54, True), (0.56, 1.0, False), (2.0, 2.44, False), (2.46, 2.90, True))
+HANGAR_DOOR_LAMPS = (1.16, 1.5, 1.84)            # 口の上の灯り（u。縁の弧の面）
+HANGAR_GABLE_PANES = ((0.34, 0.64), (0.68, 0.98), (1.02, 1.48), (1.52, 1.98), (2.02, 2.32), (2.36, 2.66))  # 奥の妻の大窓（u）
+# 口の升の床に落ちる灯り (v0, v1, u0, u1)。口が南の向きは、昼に日なたになる所（u + v > 4）を避け、口から見える所だけ
+HANGAR_FLOOR_LIGHTS_S = ((2.24, 2.34, 1.06, 1.42), (2.44, 2.54, 1.06, 1.42))
+HANGAR_FLOOR_LIGHTS = tuple((v0, v1, u0, u1) for v0, v1 in ((2.10, 2.24), (2.38, 2.52), (2.66, 2.80)) for u0, u1 in ((1.08, 1.44), (1.56, 1.92)))
+_FAR = 9.0                 # 升の外の辺で切らないための、十分遠い座標（升）
 
 
 def _lin(rgb8):
@@ -93,34 +104,41 @@ def _lin(rgb8):
 
 
 _SNOW_ROOF = ("airport_snow_roof", (0.90, 0.93, 0.97), 0.9)
-SKY_FRAME_SNOW = (0.30, 0.31, 0.33)    # 雪の絵の天窓の枠（線形。雪より暗い灰。#1057）
-SKY_GLASS_SNOW = (0.45, 0.50, 0.58)    # 雪の絵の天窓のガラス（線形。薄い青灰）
-VENT_SNOW = (0.74, 0.78, 0.84)         # 雪の絵の換気塔の笠の上の雪（屋根の筋の雪と同じ。屋根の雪より少し暗く、縁が分かる）
-_LARGE_MATS = {  # 役 → (夏の材質, 雪の材質)。色は pak256 の GATE・GATE_ROOF・BRIDGE・BRIDGE_ROOF・DARK・HANGAR_WALL・HANGAR_ROOF・HANGAR_RIB
+_LARGE_MATS = {  # 役 → (夏の材質, 雪の材質)。色は pak256 の GATE・GATE_ROOF・BRIDGE・BRIDGE_ROOF・DARK
     "gate": (("airport_gate", _lin((190, 184, 170)), 0.7),) * 2,
     "gate_roof": (("airport_gate_roof", _lin((120, 128, 138)), 0.7), _SNOW_ROOF),
     "bridge": (("airport_bridge", _lin((176, 182, 190)), 0.6),) * 2,
     "bridge_roof": (("airport_bridge_roof", _lin((150, 156, 166)), 0.6), _SNOW_ROOF),
     "leg": (("airport_bridge_leg", _lin((40, 42, 48)), 0.6),) * 2,
     "glass": (("airport_gate_glass", (0.035, 0.05, 0.07), 0.2),) * 2,
-    "wall": (("airport_hangar_wall", _lin((176, 182, 190)), 0.7),) * 2,
-    "roof": (("airport_hangar_roof", _lin((120, 128, 138)), 0.7), _SNOW_ROOF),
-    "rib": (("airport_hangar_rib", _lin((150, 156, 166)), 0.6), ("airport_snow_rib", (0.74, 0.78, 0.84), 0.9)),
-    # 細部（#1057）。継ぎ目は壁の 0.55 倍、巾木・口の枠は暗い灰
-    "seam": (("airport_hangar_seam", (0.2387, 0.2574, 0.2833), 0.7),) * 2,
-    "plinth": (("airport_hangar_plinth", (0.17, 0.18, 0.19), 0.8),) * 2,
-    "door_frame": (("airport_hangar_door_frame", (0.14, 0.145, 0.155), 0.7),) * 2,
-    # 天窓の帯（明るい枠の上に暗いガラス）。雪の絵は枠を雪より暗い灰、ガラスを薄い青灰にする（雪色にすると、口が東・西の向きで帯が
-    # 屋根の雪の筋と平行になって消え、端の点だけが残った。#1057）
-    "skylight_frame": (("airport_hangar_skylight_frame", (0.62, 0.63, 0.64), 0.7), ("airport_snow_skylight_frame", SKY_FRAME_SNOW, 0.7)),
-    "skylight_glass": (("airport_hangar_skylight_glass", (0.05, 0.07, 0.10), 0.2), ("airport_snow_skylight_glass", SKY_GLASS_SNOW, 0.4)),
-    # 換気塔（箱・4 面の羽板・笠）。笠は夏も雪も箱の色で、雪の絵は笠の上に薄い雪を載せる（笠ごと雪色にすると、上面が屋根の雪に
-    # 溶けて羽板だけが V 字に残り、凹んで見えた。#1057）
-    "vent": (("airport_hangar_vent", (0.30, 0.31, 0.33), 0.6),) * 2,
-    "vent_louver": (("airport_hangar_vent_louver", (0.09, 0.09, 0.10), 0.6),) * 2,
-    "vent_snow": (None, ("airport_snow_vent", VENT_SNOW, 0.9)),
     "bellows": (("airport_bridge_ring", (0.05, 0.055, 0.065), 0.6),) * 2,   # 搭乗橋の蛇腹の輪
 }
+
+
+def _hmat(name, rgb8, rough=0.7, special=None):
+    """格納庫の材質（色は sRGB の 0〜255）"""
+    return ("airport_hangar_" + name, _lin(rgb8), rough, 0.0, 0.0, special)
+
+
+# 格納庫の材質（#1222）。屋根と筋だけ (夏, 雪) の組。青みは、赤・青と緑の差が日なたでも陰でも 1 段（4〜12）に収まる強さにする
+# （差が 4 の前後だと、level_steps の後に面ごとに桃色と水色へ分かれた）
+_H_WALL = _hmat("wall", (200, 210, 220))
+_H_TRIM = _hmat("trim", (236, 236, 236))        # 縁・枠の白
+_H_PLINTH = _hmat("plinth", (96, 98, 102))
+_H_GAP = _hmat("gap", (34, 40, 50))             # 扉のまわりの暗い隙間
+_H_SHUTTER = _hmat("shutter", (150, 156, 162))
+_H_ROOF = (_hmat("roof", (166, 177, 188)), ("airport_snow_hangar_roof", (0.80, 0.87, 0.95), 0.9))
+_H_RIB = (_hmat("rib", (192, 203, 214)), ("airport_snow_hangar_rib", (0.63, 0.71, 0.80), 0.9))
+# 特殊色。大扉と通用口は会社の色（車庫 depot.py の帯と同じ player1。灰の明暗が色の段になる）。窓・灯りは夜に光る。
+# 口に近い 2 枚（_H_DOOR）の灰は、赤い会社の日なたの面が原色の赤にならない暗さ。外の 2 枚は 1 段明るくして板を分ける。特殊色どうしが隣り合うと、間の画素が別の特殊色になるので、扉の窓は白い枠で囲む
+_H_DOOR = ("airport_hangar_door", (0.27, 0.27, 0.27), 0.6, 0.0, 0.0, "player1")
+_H_DOOR_LIGHT = ("airport_hangar_door_light", (0.40, 0.40, 0.40), 0.6, 0.0, 0.0, "player1")
+_H_SERVICE = ("airport_hangar_service", (0.35, 0.35, 0.35), 0.6, 0.0, 0.0, "player1")
+_H_GLASS = _hmat("glass", (87, 101, 111), 0.4, "window_dark")            # 壁と扉の窓。昼は青い灰、夜は黄
+_H_PANE = _hmat("pane", (100, 114, 126), 0.4)                            # 肩の天窓の縁のガラス（光らない）
+_H_SKYLIGHT = _hmat("skylight", (107, 107, 107), 0.4, "grey1")           # 天窓。昼も夜も灰（夜は壁の窓より暗い。面が広いので 1 段落とす）
+_H_LAMP = _hmat("lamp", (227, 227, 255), 0.5, "light_white")
+_H_FLOOR_LIGHT = _hmat("floor_light", (77, 77, 77), 0.8, "window_lit2")  # 昼は床とほぼ同じ暗い灰、夜は黄
 
 
 def _large_mat(role, snow):
@@ -133,51 +151,6 @@ def _ubox(u0, u1, v0, v1, z0, z1):
     return _depot_box((u0 - 0.5) * TILE, (u1 - 0.5) * TILE, (0.5 - v1) * TILE, (0.5 - v0) * TILE, z0, z1)
 
 
-def _skylight_boxes():
-    """棟（口を南に置いて真ん中の列 u = 1.5、筋に沿う）の天窓の帯: 枠（幅 2.6m・高さ 0.2 単位）の上にガラス（幅 2m・0.06 単位）。
-    [(u0, u1, v0, v1, z0, z1, 夏の材質, 雪の材質)]。座標は升（口を南に置いた 3×3）、z は屋根の上面から（単位）"""
-    frame, glass = _LARGE_MATS["skylight_frame"], _LARGE_MATS["skylight_glass"]
-    fw, gw = 1.3 * M / TILE, 1.0 * M / TILE
-    return ((1.5 - fw, 1.5 + fw, 0.15, 2.85, 0.0, 0.20) + frame,
-            (1.5 - gw, 1.5 + gw, 0.17, 2.83, 0.20, 0.26) + glass)
-
-
-def _vent_boxes(cu, cv):
-    """換気塔: 4m 角・高さ 3m の箱、4 面に暗い羽板、上に笠（箱より少し広い）。雪の絵は笠の上に薄い雪（0.02 単位）。並びの形は _skylight_boxes と同じ"""
-    body, louver, snow = _LARGE_MATS["vent"], _LARGE_MATS["vent_louver"], _LARGE_MATS["vent_snow"]
-    s = 2.0 * M / TILE       # 半分の幅（升）
-    top = 3.0 * M
-    o = 0.02 / TILE          # 羽板を面から出す量（升）
-    m = 0.25 / TILE          # 羽板の端を角から離す量（升）
-    c = 0.004                # 笠を箱より広げる量（升）
-    out = [(cu - s, cu + s, cv - s, cv + s, 0.0, top - 0.06) + body,
-           (cu - s - c, cu + s + c, cv - s - c, cv + s + c, top - 0.06, top) + body,
-           (cu - s - c, cu + s + c, cv - s - c, cv + s + c, top, top + 0.02) + snow]
-    za, zb = 0.30, top - 0.30
-    out += [(cu - s + m, cu + s - m, cv + s, cv + s + o, za, zb) + louver,    # 南
-            (cu - s + m, cu + s - m, cv - s - o, cv - s, za, zb) + louver,    # 北
-            (cu + s, cu + s + o, cv - s + m, cv + s - m, za, zb) + louver,    # 東
-            (cu - s - o, cu - s, cv - s + m, cv + s - m, za, zb) + louver]    # 西
-    return tuple(out)
-
-
-HANGAR_ROOF_BOXES = _skylight_boxes() + _vent_boxes(2.5, 0.5)   # 屋根の上の物（天窓の帯と、口を南に置いて北東の升の真ん中の換気塔 1 本）
-
-
-def _door_frame():
-    """口の枠（口の升 (1, 2)、口の面 v = 3）: 上の梁（口の高さ 17m の下 1.2m）と両脇の柱（幅 1.5m）。[(u0, u1, v0, v1, z0, z1)]。
-    壁の内側から口の面の外 0.026 単位まで。柱は開口を両脇 1.5m ずつ狭め、梁は開口の高さを 17m → 15.8m にする（見た目だけ。dat は変えない）"""
-    t = HANGAR_WALL_T / TILE
-    out_v = HANGAR_SIZE + 0.026 / TILE
-    v0 = HANGAR_SIZE - t - 0.001
-    door_top = HANGAR_DOOR_M * M
-    pw = 1.5 * M / TILE
-    return ((1.0, 1.0 + pw, v0, out_v, 0.0, door_top),
-            (2.0 - pw, 2.0, v0, out_v, 0.0, door_top),
-            (1.0, 2.0, v0, out_v, door_top - 1.2 * M, door_top))
-
-
-HANGAR_DOOR_FRAME = _door_frame()
 # 搭乗橋の蛇腹: 橋（c 0.16〜0.36・a 0.40〜0.48・3.2〜4.6m）を巻く暗い輪 5 本（幅 0.012 升、橋より 0.003 升太い）。
 # (c0, c1, a0, a1, 下 m, 上 m, 夏の材質, 雪の材質)。c・a は GATE_PARTS と同じ（奥の辺からの距離・辺に沿う位置）
 BRIDGE_BELLOWS = tuple((c - 0.006, c + 0.006, 0.397, 0.483, 3.1, 4.7) + _LARGE_MATS["bellows"] for c in (0.19, 0.225, 0.26, 0.295, 0.33))
@@ -291,147 +264,217 @@ def airport_stand_sheet(sheet):
         make_sheet(cells, 2 * AIR_STAND_SNOW_ROW, AIR_STAND_LAYOUTS + 1, sheet)
 
 
-def _hangar_rot(layout, u0, u1, v0, v1):
-    """口を南に置いた 3×3 の座標（升）の範囲を、向き layout（口が南・東・北・西）へ回した範囲"""
+def _hangar_turn(layout, u, v):
+    """口を南に置いた 3×3 の座標（升）の点を、向き layout（口が南・東・北・西）へ回した点"""
     c = HANGAR_SIZE / 2
-    pts = []
-    for u, v in ((u0, v0), (u1, v1)):
-        du, dv = u - c, v - c
-        for _ in range(layout):
-            du, dv = dv, -du
-        pts.append((du + c, dv + c))
-    (a, b), (e, f) = pts
-    return min(a, e), max(a, e), min(b, f), max(b, f)
+    du, dv = u - c, v - c
+    for _ in range(layout):
+        du, dv = dv, -du
+    return du + c, dv + c
 
 
-def _hangar_trim_parts(layout, snow, lo, hi, h, wt, bottom_of):
-    """格納庫の細部（#1057）: 外の面の継ぎ目と巾木、屋根の上の物、口の枠。[(物, (x, y), 層)]（_hangar_parts の説明）。
-    lo・hi は升の始め・終わり（隣へ延ばす）、h は屋根の上面、wt は壁の上端、bottom_of(tile, 面) はその升の面の壁の下端"""
-    n = HANGAR_SIZE
-    side = STAND_SIDES[layout]
-    mouth = HANGAR_MOUTH[layout]
-    out = []
-    inf = float("inf")
+def _hangar_arc(u):
+    """屋根の面の高さ（m）。u は口を南に置いた東西の位置（升）"""
+    half = HANGAR_SIZE / 2
+    p, q = HANGAR_ARC
+    return HANGAR_EAVES_M + (HANGAR_TOP_M - HANGAR_EAVES_M) * max(0.0, 1 - (abs(u - half) / half) ** p) ** q
 
-    def lo_c(k):  # 升 k に入れる範囲（外の辺は切らない。外へ出る縁の物を残す）
-        return lo(k) if k > 0 else -inf
 
-    def hi_c(k):
-        return hi(k) if k < n - 1 else inf
+def _hangar_arc_pieces():
+    """弧を直線に割った範囲と、その間の屋根の高さの関数: [(u0, u1, 高さ(u))]"""
+    west = list(HANGAR_ARC_CUTS)
+    us = west + [HANGAR_SIZE - u for u in reversed(west[:-1])]
 
-    def add(groups, tile, layer):
-        for spec, geos in groups.items():
-            if geos:
-                out.append((mesh_object(f"hangar_{spec[0]}", *merge(geos), make_material(spec, spec[0])), tile, layer))
+    def line(a, c):
+        ha, hc = _hangar_arc(a), _hangar_arc(c)
+        return lambda u: ha + (hc - ha) * (u - a) / (c - a)
+    return [(a, c, line(a, c)) for a, c in zip(us[:-1], us[1:])]
 
-    # 外の面（南・東）の縦の継ぎ目と足元の巾木。出す量は壁の面から 0.026 以内（単位）。夏も雪も描く
-    seam, plinth = _LARGE_MATS["seam"][0], _LARGE_MATS["plinth"][0]
-    o_seam, o_band = HANGAR_SEAM_OUT / TILE, HANGAR_PLINTH_OUT / TILE
-    e = 0.001  # 飾りの箱の奥の面（壁の中に隠す）
-    for y in range(n):
+
+class _Hangar:
+    """格納庫の部品を溜める入れ物。部品は口を南に置いた座標（升・m）で足し、升ごとに切って向き layout へ回す。
+    solids: {(材質, (x, y), "back" か "front"): [8 つの頂点（単位。升 (0, 0) の真ん中が原点）]}"""
+
+    def __init__(self, layout, snow):
+        self.layout, self.snow, self.solids = layout, snow, {}
+
+    def is_near(self, face):
+        """口を南に置いたときの面 face（s・e・n・w）が、回した後に画面の手前（南・東）を向くか"""
+        return STAND_SIDES[(STAND_SIDES.index(face) + self.layout) % 4] in ("s", "e")
+
+    def layer(self, *faces):
+        return "front" if any(self.is_near(f) for f in faces) else "back"
+
+    def add(self, spec, layer, u0, u1, v0, v1, bottom, top, cont=False, skip=None):
+        """下端・上端の高さが u で変わる箱（高さは m の数か、u の関数）。cont は隣の部品と続く面で、端が升の境にあっても隣の升へ HANGAR_PAD だけ
+        延ばす（延ばさないと屋根の境に点線が出る）。skip の升（口を南に置いた升）には入れない"""
+        low = bottom if callable(bottom) else (lambda _u: bottom)
+        high = top if callable(top) else (lambda _u: top)
+        n, pad, eps = HANGAR_SIZE, HANGAR_PAD / TILE, 1e-6
+        reach = pad if cont else 0.0
         for x in range(n):
-            tile = (x, y)
-            groups = {}
-            faces = []
-            if y == n - 1:   # 南の面: 辺に沿う座標は u、面の外は v = n
-                faces.append(("s", x, lambda a, b, oo, z0, z1: _ubox(a, b, n - e, n + oo, z0, z1)))
-            if x == n - 1:   # 東の面: 辺に沿う座標は v、面の外は u = n
-                faces.append(("e", y, lambda a, b, oo, z0, z1: _ubox(n - e, n + oo, a, b, z0, z1)))
-            for face, k, fbox in faces:
-                b0 = bottom_of(tile, face)
-                if b0 >= wt:
+            for y in range(n):
+                if (x, y) == skip or min(u1, x + 1 + reach) - max(u0, x - reach) <= eps or min(v1, y + 1 + reach) - max(v0, y - reach) <= eps:
                     continue
-                # 東の面の北の端は壁と同じ v = 厚み から（北の角は北の壁〔奥の絵〕が持つ。0 から延ばすと手前の絵の輪郭が 2px 出た）
-                f0 = lo(k) if k > 0 else (HANGAR_WALL_T / TILE if face == "e" else 0.0)
-                f1 = hi(k) if k < n - 1 else n + o_band   # 南東の角は、もう一方の面の巾木の厚みまで延ばす
-                for j in range(HANGAR_SEAMS):   # 継ぎ目は分けた板の境（升の境には置かない）
-                    s = k + (j + 0.5) / HANGAR_SEAMS
-                    groups.setdefault(seam, []).append(fbox(s - HANGAR_SEAM_W / 2 / TILE, s + HANGAR_SEAM_W / 2 / TILE, o_seam, b0, wt))
-                if b0 == 0.0:   # 口の升の口の面は壁が上だけなので、巾木は無い
-                    groups.setdefault(plinth, []).append(fbox(f0, f1, o_band, 0.0, HANGAR_PLINTH_M * M))
-            add(groups, tile, "front")
+                a0, a1 = max(u0, x - pad if x else -_FAR), min(u1, x + 1 + pad if x < n - 1 else _FAR)
+                c0, c1 = max(v0, y - pad if y else -_FAR), min(v1, y + 1 + pad if y < n - 1 else _FAR)
+                pts = []
+                for h in (low, high):
+                    for u, v in ((a0, c1), (a1, c1), (a1, c0), (a0, c0)):
+                        ru, rv = _hangar_turn(self.layout, u, v)
+                        pts.append(((ru - 0.5) * TILE, (0.5 - rv) * TILE, h(u) * M))
+                tu, tv = _hangar_turn(self.layout, x + 0.5, y + 0.5)
+                self.solids.setdefault((spec, (int(tu), int(tv)), layer), []).append(pts)
 
-    # 屋根の上の物（口を南に置いた座標で書き、向きに回す。升ごとに切って、その升の手前の絵へ）。z は屋根の上面から
-    for u0, u1, v0, v1, z0, z1, summer, snow_spec in HANGAR_ROOF_BOXES:
-        spec = snow_spec if snow else summer
-        if spec is None:
-            continue
-        a0, a1, b0, b1 = _hangar_rot(layout, u0, u1, v0, v1)
-        for y in range(n):
-            for x in range(n):
-                ua, ub = max(a0, lo_c(x)), min(a1, hi_c(x))
-                va, vb = max(b0, lo_c(y)), min(b1, hi_c(y))
-                if ub - ua > 1e-6 and vb - va > 1e-6:
-                    add({spec: [_ubox(ua, ub, va, vb, h + z0, h + z1)]}, (x, y), "front")
+    def on(self, face, spec, a0, a1, bottom, top, lift=1.0, inset=0.0):
+        """外の面 face に張る板。a0〜a1 は面に沿う位置、lift は面から出す量（HANGAR_OUT の倍数）、inset は面を升の縁から下げた量。
+        奥を向く面には張らない（見えない）"""
+        if not self.is_near(face):
+            return
+        o, e = HANGAR_OUT * lift, 0.02 / TILE   # e は壁の中に隠す奥行き
+        p = HANGAR_SIZE - inset if face in ("s", "e") else inset
+        b0, b1 = (p - e, p + o) if face in ("s", "e") else (p - o, p + e)
+        if face in ("s", "n"):
+            self.add(spec, "front", a0, a1, b0, b1, bottom, top)
+        else:
+            self.add(spec, "front", b0, b1, a0, a1, bottom, top)
 
-    # 口の枠（口を南に置いた座標。口の升だけに入れる。口が南・東なら手前の絵、北・西なら奥の絵）。z は地面から（単位）
-    groups = {}
-    mx, my = mouth
-    spec = _LARGE_MATS["door_frame"][1 if snow else 0]
-    for u0, u1, v0, v1, z0, z1 in HANGAR_DOOR_FRAME:
-        a0, a1, b0, b1 = _hangar_rot(layout, u0, u1, v0, v1)
-        ua, ub = max(a0, lo_c(mx)), min(a1, hi_c(mx))
-        va, vb = max(b0, lo_c(my)), min(b1, hi_c(my))
-        if ub - ua > 1e-6 and vb - va > 1e-6:
-            groups.setdefault(spec, []).append(_ubox(ua, ub, va, vb, z0, z1))
-    add(groups, mouth, "front" if side in ("s", "e") else "back")
-    return out
+    def objects(self):
+        faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+        return [(mesh_object(spec[0], *merge([(pts, faces) for pts in solids]), make_material(spec, spec[0])), tile, layer)
+                for (spec, tile, layer), solids in self.solids.items()]
+
+
+def _hangar_shell(b):
+    """壁・屋根・輪の筋・妻の白い縁"""
+    n, t, inset, rim = HANGAR_SIZE, HANGAR_WALL_T, HANGAR_INSET, HANGAR_RIM_W
+    roof, rib = _H_ROOF[b.snow], _H_RIB[b.snow]
+    ends = (("n", 0, rim), ("s", n - rim, n))
+    for a, c, h in _hangar_arc_pieces():
+        def under(u, h=h):
+            return h(u) - HANGAR_ROOF_T
+
+        def over(d, h=h):
+            return lambda u: h(u) + d
+        # 妻の壁。口の側は、口の升だけ HANGAR_DOOR_M から上
+        b.add(_H_WALL, b.layer("n"), a, c, inset, inset + t, 0.0, under, cont=True)
+        if a >= 1 and c <= 2:
+            b.add(_H_WALL, b.layer("s"), a, c, n - inset - t, n - inset, HANGAR_DOOR_M, under, cont=True)
+        else:   # 隣の升へ延ばす分（cont）が口の升に入ると、口の脇をふさぐ
+            b.add(_H_WALL, b.layer("s"), a, c, n - inset - t, n - inset, 0.0, under, cont=True, skip=(1, 2))
+        b.add(roof, "front", a, c, 0.03, n - 0.03, under, h, cont=True)
+        for k in range(1, HANGAR_BAYS):
+            v = k * n / HANGAR_BAYS
+            b.add(rib, "front", a, c, v - 0.018, v + 0.018, h, over(0.14), cont=True)
+        for _face, v0, v1 in ends:
+            b.add(_H_TRIM, "front", a, c, v0, v1, over(-HANGAR_ROOF_T - 0.45), over(0.2), cont=True)
+            if b.snow:
+                b.add(rib, "front", a, c, v0, v1, over(0.2), over(0.23), cont=True)
+    for side, u0, u1 in (("w", 0, t), ("e", n - t, n)):   # 横の壁
+        b.add(_H_WALL, b.layer(side), u0, u1, inset + t, n - inset - t, 0.0, HANGAR_EAVES_M)
+    for face, v0, v1 in ends:                             # 縁の足
+        for side, u0, u1 in (("w", 0, rim), ("e", n - rim, n)):
+            b.add(_H_TRIM, b.layer(face, side), u0, u1, v0, v1, 0.0, HANGAR_EAVES_M)
+
+
+def _hangar_roof_lights(b):
+    """棟の天窓の帯（#1057 で選ばれた物）と、両肩の天窓"""
+    top, mid = HANGAR_TOP_M, HANGAR_SIZE / 2
+    b.add(_H_RIB[1] if b.snow else _H_TRIM, "front", mid - 0.075, mid + 0.075, 0.18, 2.82, top - 0.3, top + 0.3)
+    step = 2.6 / HANGAR_RIDGE_LIGHTS
+    for i in range(HANGAR_RIDGE_LIGHTS):
+        v = 0.2 + i * step
+        b.add(_H_SKYLIGHT, "front", mid - 0.055, mid + 0.055, v + 0.015, v + step - 0.015, top + 0.3, top + 0.45)
+    bay = HANGAR_SIZE / HANGAR_BAYS
+    for a, c, h in _hangar_arc_pieces():
+        if any(s0 - 1e-6 <= a and c <= s1 + 1e-6 for s0, s1 in HANGAR_SHOULDERS):
+            for k in range(HANGAR_BAYS):
+                v0, v1 = k * bay + 0.075, (k + 1) * bay - 0.075
+                b.add(_H_PANE, "front", a, c, v0, v1, h, lambda u, h=h: h(u) + 0.12)
+                edge = HANGAR_PANE_EDGE   # 縁（2px）は光らないガラスのまま残す。昼に灰の板でなく窓に見え、夜の明るい面も減る
+                s0, s1 = next(s for s in HANGAR_SHOULDERS if s[0] - 1e-6 <= a and c <= s[1] + 1e-6)
+                b.add(_H_SKYLIGHT, "front", max(a, s0 + edge), min(c, s1 - edge), v0 + edge, v1 - edge, h, lambda u, h=h: h(u) + 0.15)
+
+
+def _hangar_door(b, u0, u1, spec):
+    """大扉 1 枚（口の面）: 暗い縁・会社の色の面・白い枠の窓・足元の白い帯。上端は弧に沿って低い方にそろえる"""
+    top = min(min(_hangar_arc(u0), _hangar_arc(u1)) - HANGAR_ROOF_T - 1.4, HANGAR_DOOR_M - 0.2)
+    g, w, frame = 0.022, 0.075, 0.032
+    b.on("s", _H_GAP, u0, u1, 0.0, top, 1.0, HANGAR_INSET)
+    b.on("s", spec, u0 + g, u1 - g, 0.0, top - 0.5, 1.8, HANGAR_INSET)
+    z1 = top - 2.2
+    b.on("s", _H_TRIM, u0 + w - frame, u1 - w + frame, z1 - 3.7, z1 + 0.7, 2.2, HANGAR_INSET)
+    b.on("s", _H_GLASS, u0 + w, u1 - w, z1 - 3.0, z1, 2.6, HANGAR_INSET)
+    b.on("s", _H_TRIM, u0 + g, u1 - g, 0.0, 1.6, 2.4, HANGAR_INSET)
+
+
+def _hangar_service_doors(b, face, doors, inset=0.0):
+    """荷の口（幅 0.1 升より広い。シャッター）と通用口（会社の色）。上に灯り。doors は (真ん中, 幅, 高さ m)"""
+    for c, w, h in doors:
+        b.on(face, _H_TRIM, c - w / 2 - 0.02, c + w / 2 + 0.02, 0.0, h + 0.7, 1.8, inset)
+        b.on(face, _H_SHUTTER if w > 0.1 else _H_SERVICE, c - w / 2, c + w / 2, 0.0, h, 2.6, inset)
+        b.on(face, _H_LAMP, c - 0.028, c + 0.028, h + 1.2, h + 2.1, 2.6, inset)
+
+
+def _hangar_ends(b):
+    """口の面（大扉・口の上の梁と灯り・床の灯り）と、奥の妻（弧の大窓・荷の口・巾木）"""
+    n, inset, rim = HANGAR_SIZE, HANGAR_INSET, HANGAR_RIM_W
+    for u0, u1, light in HANGAR_DOORS:
+        _hangar_door(b, u0, u1, _H_DOOR_LIGHT if light else _H_DOOR)
+    b.on("s", _H_TRIM, 0.98, 2.02, HANGAR_DOOR_M, HANGAR_DOOR_M + 0.6, 2.0, inset)
+    for u in HANGAR_DOOR_LAMPS:
+        b.on("s", _H_LAMP, u - 0.04, u + 0.04, _hangar_arc(u) - 1.15, _hangar_arc(u) - 0.2, 2.0)
+    for v0, v1, u0, u1 in HANGAR_FLOOR_LIGHTS if b.layout else HANGAR_FLOOR_LIGHTS_S:
+        b.add(_H_FLOOR_LIGHT, "back", u0, u1, v0, v1, 0.0, 0.06)
+    for a, c in HANGAR_GABLE_PANES:
+        top = min(_hangar_arc(a), _hangar_arc(c)) - HANGAR_ROOF_T - 1.5
+        b.on("n", _H_TRIM, a - 0.02, c + 0.02, 8.6, top + 0.5, 1.0, inset)
+        mid = (9.1 + top) / 2
+        for z0, z1 in ((9.1, mid - 0.25), (mid + 0.25, top)):
+            b.on("n", _H_GLASS, a, c, z0, z1, 1.8, inset)
+    b.on("n", _H_PLINTH, rim, n - rim, 0.0, 1.4, 1.0, inset)
+    _hangar_service_doors(b, "n", ((1.5, 0.3, 5.5), (0.6, 0.07, 3.0)), inset)
+
+
+def _hangar_sides(b):
+    """横の壁（低い窓・巾木・軒の白い線・荷の口と通用口）。扉のある割りには窓を置かない"""
+    rim, bay = HANGAR_RIM_W, HANGAR_SIZE / HANGAR_BAYS
+    for face, doors in (("e", ((0.84, 0.2, 5.0), (2.17, 0.07, 3.0))), ("w", ((2.17, 0.2, 5.0), (0.84, 0.07, 3.0)))):
+        for k in range(HANGAR_BAYS):
+            if any(k * bay < d[0] < (k + 1) * bay for d in doors):
+                continue
+            a, c = k * bay + 0.05, (k + 1) * bay - 0.05
+            b.on(face, _H_TRIM, a - 0.018, c + 0.018, 2.75, 6.25)
+            b.on(face, _H_GLASS, a, c, 3.2, 5.8, 1.6)
+        b.on(face, _H_PLINTH, rim, HANGAR_SIZE - rim, 0.0, 1.4, 1.2)
+        b.on(face, _H_TRIM, rim, HANGAR_SIZE - rim, HANGAR_EAVES_M - 0.7, HANGAR_EAVES_M, 2.0)
+        _hangar_service_doors(b, face, doors)
+
+
+def _hangar_solids(layout, snow):
+    """床のほかの全部の部品（_Hangar。Blender の物はまだ作らない）"""
+    b = _Hangar(layout, bool(snow))
+    for part in (_hangar_shell, _hangar_roof_lights, _hangar_ends, _hangar_sides):
+        part(b)
+    return b
 
 
 def _hangar_parts(layout, snow):
     """3×3 の格納庫の全部の物: [(物, (x, y), "back" | "front")]。座標は升 (0, 0) の真ん中が原点。口の升の物（車庫の絵）も含む"""
-    side = STAND_SIDES[layout]
-    mouth = HANGAR_MOUTH[layout]
-    n = HANGAR_SIZE
-    t = HANGAR_WALL_T / TILE   # 壁の厚み（升）
-    p = HANGAR_PAD / TILE      # 隣の升へ延ばす量（升）
-    h = HANGAR_H_M * M
+    n, pad = HANGAR_SIZE, HANGAR_PAD / TILE
     out = []
-
-    def lo(k):  # 升 k の始め（中の境なら隣の升へ延ばす）
-        return k - p if k > 0 else k
-
-    def hi(k):
-        return k + 1 + p if k < n - 1 else k + 1
-
     for y in range(n):
         for x in range(n):
-            tile = (x, y)
             # 床（屋根の下なので雪の絵も夏の舗装）。中の境は隣の升へ延ばす（口から見える床の継ぎ目に隙間を出さない）
-            for ob in _plate_objects(lambda _r, u, v: apron_colour(u, v), lo(x), hi(x), lo(y), hi(y)):
-                out.append((ob, tile, "back"))
+            for ob in _plate_objects(lambda _r, u, v: apron_colour(u, v), x - pad if x else 0, x + 1 + pad if x < n - 1 else n,
+                                     y - pad if y else 0, y + 1 + pad if y < n - 1 else n):
+                out.append((ob, (x, y), "back"))
+    return out + _hangar_solids(layout, snow).objects()
 
-            def bottom(face):
-                return HANGAR_DOOR_M * M if tile == mouth and face == side else 0.0
 
-            # 壁は屋根の板の下まで（屋根の板の縁の面と壁の外の面が同じ面に重なると、ちらつく）
-            wt = h - HANGAR_ROOF_T
-            walls = {"back": [], "front": []}
-            if y == 0:  # 北の壁（東西の端まで通す）
-                walls["back"].append(_ubox(lo(x), hi(x), 0, t, bottom("n"), wt))
-            if x == 0:  # 西の壁（北・南の壁の間）
-                walls["back"].append(_ubox(0, t, t if y == 0 else lo(y), n - t if y == n - 1 else hi(y), bottom("w"), wt))
-            if y == n - 1:  # 南の壁（東西の端まで通す）
-                walls["front"].append(_ubox(lo(x), hi(x), n - t, n, bottom("s"), wt))
-            if x == n - 1:  # 東の壁
-                walls["front"].append(_ubox(n - t, n, t if y == 0 else lo(y), n - t if y == n - 1 else hi(y), bottom("e"), wt))
-            for layer, geos in walls.items():
-                if geos:
-                    out.append((mesh_object("hangar_wall", *merge(geos), _large_mat("wall", snow)), tile, layer))
-            roof = _ubox(lo(x), hi(x), lo(y), hi(y), h - HANGAR_ROOF_T, h)
-            out.append((mesh_object("hangar_roof", *roof, _large_mat("roof", snow)), tile, "front"))
-            ribs = []
-            for k in range(1, HANGAR_RIBS):  # 筋は口の向きに沿う（隣の升と続く）
-                f = k / HANGAR_RIBS
-                w = HANGAR_RIB_W / TILE / 2
-                if side in ("s", "n"):
-                    ribs.append(_ubox(x + f - w, x + f + w, lo(y), hi(y), h, h + HANGAR_RIB_H))
-                else:
-                    ribs.append(_ubox(lo(x), hi(x), y + f - w, y + f + w, h, h + HANGAR_RIB_H))
-            out.append((mesh_object("hangar_rib", *merge(ribs), _large_mat("rib", snow)), tile, "front"))
-    out += _hangar_trim_parts(layout, snow, lo, hi, h, h - HANGAR_ROOF_T,
-                              lambda tile, face: HANGAR_DOOR_M * M if tile == mouth and face == side else 0.0)
-    return out
+def _level_front(im):
+    """手前の絵（屋根と外の壁）の、面のむらと灰色の段をそろえる。奥の絵の床は、外の舗装とつながる粒と目地があるので掛けない"""
+    im[..., :3] = level_greys.level_steps(level_greys.even_faces(im[..., :3], im[..., 3] == 0))
 
 
 def _hangar_render(base, layout, snow, tiles, put):
@@ -445,7 +488,7 @@ def _hangar_render(base, layout, snow, tiles, put):
         for front, layer in enumerate(("back", "front")):
             show = [ob for ob, tile, lay in parts if tile == (x, y) and lay == layer]
             name = f"{base}_{'snow_' if snow else ''}r{layout}_{x}_{y}_{layer[0]}"
-            put(x, y, front, _depot_render_layer(name, obs, show))
+            put(x, y, front, _depot_render_layer(name, obs, show, _level_front if front else None))
 
 
 def airport_hangar_sheet(sheet):

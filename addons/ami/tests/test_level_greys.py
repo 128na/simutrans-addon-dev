@@ -133,5 +133,25 @@ class RenderHookTest(unittest.TestCase):
             np.testing.assert_array_equal(saved[0], sheet[..., :3], name)
 
 
+class EvenFacesTest(unittest.TestCase):
+    def test_small_jitter_on_a_face_is_averaged(self):
+        src = flat((119, 119, 119), 9)
+        src[::2, ::2] = (121, 121, 121)
+        out = g.even_faces(src, np.zeros((9, 9), bool))
+        self.assertLessEqual(int(out.max()) - int(out.min()), 1)
+
+    def test_edge_between_faces_does_not_move(self):
+        src = flat((119, 119, 119), 8)
+        src[:, 4:] = (127, 127, 127)
+        np.testing.assert_array_equal(g.even_faces(src, np.zeros((8, 8), bool)), src)
+
+    def test_fixed_pixels_are_neither_changed_nor_averaged(self):
+        src = flat((119, 119, 119))
+        src[:, ::2] = (121, 121, 121)
+        fixed = np.zeros((6, 6), bool)
+        fixed[:, ::2] = True
+        np.testing.assert_array_equal(g.even_faces(src, fixed), src)
+
+
 if __name__ == "__main__":
     unittest.main()
