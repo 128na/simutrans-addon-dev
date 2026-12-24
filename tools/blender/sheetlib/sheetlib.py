@@ -1817,7 +1817,8 @@ def _track_sheet(profile="new"):
                 cells[(pos[0] + row0, pos[1])], front = render_layers(cname, obs, "front_row" in prof, own_exits, mask_slope, cy,
                                                                       prof["spill"], prof.get("rise", WALL_RISE), prof.get("solid", False),
                                                                       lower, frame=near_frame(name, paths, origin),
-                                                                      cull_diag_wall_ends=prof.get("cull_diag_wall_ends", False))
+                                                                      cull_diag_wall_ends=prof.get("cull_diag_wall_ends", False),
+                                                                      wall_foot=prof.get("wall_foot", 0))
                 if front:
                     cells[(pos[0] + row0 + prof["front_row"], pos[1])] = front
             else:

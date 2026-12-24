@@ -432,7 +432,7 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
     （open_ends）は、取った口から壁の中が暗く見える。隣のタイルの壁が後から描かれれば隠れるが、斜めのタイルの手前の絵
     （frontdiagonal）は、隣の行き止まりの奥の壁の絵より後に描かれ、角に暗い縦線（約 1×3px）が出た（AMI #63、2026-11-21）。
     裏面を描かなければ口は透明になり、隣の絵が見える。
-    wall_foot は、separate の手前の壁の下の面を下げる幅（pak128 の画素の数。_lower_wall_foot。AMI #1287）"""
+    wall_foot は、手前の絵（split の側）の壁の下の面を下げる幅（pak128 の画素の数。_lower_wall_foot。AMI #1287）"""
     tall = [ob for ob in obs if ob.get("tall")]
     body = [ob for ob in obs if not ob.get("tall")]
     for ob in tall:
@@ -459,7 +459,7 @@ def render_layers(name, obs, split, exits, slope, cy, spill, rise, solid=False, 
     if split:
         # Part.front の部品（架線の梁・トロリ線）は、位置に関わらず手前の絵にする（車両の上に描く）
         front += [ob for ob in tall if ob.get("front") and ob not in front]
-    if separate and wall_foot:
+    if wall_foot:
         _lower_wall_foot(front, wall_foot * H / 16)
 
     def layer(objs, suffix):
