@@ -26,10 +26,14 @@ fi
 
 run="$(mktemp -d)"
 game=""
-# 止めるのは自分が起動した写しのゲームだけ。終わりを待ってから写しを消す（動いている間は設定などを書き足すので、消し切れない）
+# 止めるのは自分が起動した写しのゲームだけ（コマンドが写しの sim で始まる物。xvfb-run 自身は含めない）。
+# 終わったのを確かめてから写しを消す（動いている間はログなどを書き足すので、消し切れない）
+sim_alive() { pgrep -f "^$run/sim " > /dev/null; }
 cleanup() {
   if [ -n "$game" ]; then
-    pkill -f "$run/sim" 2> /dev/null || true
+    pkill -f "^$run/sim " 2> /dev/null || true
+    for _ in $(seq 1 20); do sim_alive || break; sleep 0.5; done
+    pkill -9 -f "^$run/sim " 2> /dev/null || true
     wait "$game" 2> /dev/null || true
   fi
   rm -rf "$run"
