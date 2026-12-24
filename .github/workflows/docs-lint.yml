@@ -16,7 +16,16 @@ jobs:
   docs-lint:
     runs-on: ubuntu-latest
     steps:
+      # 画像（文書の比べ画像で数百 MB）は取らない（#1278）。docs-lint はリンク先が在るかだけを見るので、
+      # 次の手順で同じ場所に空のファイルを置く
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.png
+            !*.jpg
+      - run: bash tools/ci/touch-skipped.sh
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "22"

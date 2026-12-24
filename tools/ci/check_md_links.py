@@ -191,13 +191,19 @@ def links(text):
 
 
 def repo_files(root):
-    """管理下のファイルと、まだ add していない新しいファイル（無視しているものは除く）。"""
+    """管理下のファイルと、まだ add していない新しいファイル（無視しているものは除く）。
+
+    sparse-checkout で取っていないファイル（skip-worktree）も、git の一覧にあれば在ると数える
+    （CI は画像を取らない。#1278）。作業ツリーから消しただけのファイルは数えない。
+    """
     out = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        ["git", "-C", str(root), "ls-files", "-z", "-t", "--cached", "--others", "--exclude-standard"],
         check=True,
         capture_output=True,
     ).stdout.decode("utf-8")
-    return {p for p in out.split("\0") if p and (root / p).exists()}
+    # -t は「<印> <パス>」。S は skip-worktree
+    entries = (e.split(" ", 1) for e in out.split("\0") if e)
+    return {p for tag, p in entries if tag == "S" or (root / p).exists()}
 
 
 def is_source(path):

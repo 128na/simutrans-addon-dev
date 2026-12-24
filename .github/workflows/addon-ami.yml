@@ -23,7 +23,14 @@ permissions:
   contents: read
 
 jobs:
+  # 検査を 2 つのジョブに分けて並べる（#1278）。どの検査がどちら側かは check.sh の CHECK_PART の区切り。
+  # checks: 単体テストと画素・表の検査（makeobj・dat_linter・本体を使わないので、道具のキャッシュも使わない）
+  # pak: ruff・dat の書き忘れ・dat_linter・pak 作り・画面を出さない本体での読み込み
   ami:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [checks, pak]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -47,7 +54,9 @@ jobs:
 
       # actions/cache は「..」を含むパスを保存できないので、置き場はホームの下の絶対パスにする（#743）
       # ImageOS（ubuntu24 などの runner のイメージ）はキーに使う。env の文脈で読めるように書き出す
+      # キャッシュは pak の側だけが使う。checks の側が保存すると、本体（headless-sim）の無い中身がキーに残る
       - name: 道具の置き場を決める
+        if: matrix.part == 'pak'
         run: |
           echo "TOOLS_DIR=$HOME/ci-tools" >> "$GITHUB_ENV"
           echo "IMAGE_OS=$ImageOS" >> "$GITHUB_ENV"
@@ -55,6 +64,7 @@ jobs:
       # setup-* は道具があれば何もしないので、入れ方を直したら古いキャッシュを使わないようにキーに中身を入れる。restore-keys は足さない。
       # 本体（sim）は共有ライブラリに動的につなぐので、ubuntu-latest のイメージが替わったら作り直す
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.part == 'pak'
         with:
           path: ${{ env.TOOLS_DIR }}
           key: ci-tools-${{ runner.os }}-${{ env.IMAGE_OS }}-makeobj-${{ env.MAKEOBJ }}-datlinter-${{ env.DAT_LINTER }}-headless-${{ env.HEADLESS_SIM }}-setup-${{ hashFiles('tools/ci/setup-*.sh') }}
@@ -64,8 +74,11 @@ jobs:
 
       - name: 検査
         run: bash addons/ami/check.sh
+        env:
+          CHECK_PART: ${{ matrix.part }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.part == 'pak'
         with:
           name: ami-pak
           path: addons/ami/dist/*.pak
