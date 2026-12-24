@@ -9,7 +9,8 @@
 #     OUT/pairs/<名前>.png に前後を横に並べる（ingame/ba_pairs.py）。
 #   PAKDIR_BEFORE=work/ba/before PAKDIR_AFTER=work/ba/after OUT=work/ba/shots PORT=47200 LAYOUTS_FILE=layouts.txt SPOTS_FILE=spots.txt bash ingame/before_after.sh
 #   LAYOUTS_FILE（敷き方。1 行 1 つ。# で始まる行は飛ばす）: 「NUT の相対パス  OX  OY  SNOW  [名前=値 …]」。NUT の行頭の
-#     「local OX = …;」「local OY = …;」「local SNOW = …;」を置き換えて、ゲームに流す（SNOW は、その行のある crossing_sample.nut の区画 M の有無だけに効く。見本は降雪に塗らない。#696）。
+#     「local OX = …;」「local OY = …;」「local SNOW = …;」（「local OX = 0, OY = 0;」の 1 行の形も可）を置き換えて、ゲームに流す
+#     （ORIGINS の一覧を持つ見本は、自分の原点に敷くので OX・OY の列は効かない）（SNOW は、その行のある crossing_sample.nut の区画 M の有無だけに効く。見本は降雪に塗らない。#696）。
 #     平らな地図のカタログでは、地形を上げ下げする敷き方は降雪側のそのタイルが温暖に戻る（塗り直さない）。
 #     「名前=値」は、NUT の行頭の「local 名前 = …;」の右辺を値に置き換える（値に空白・/・& を入れない。sed の置き換えに使うため。例: W=way_desc_x("ami_road_general")）。
 #     NUT に該当する「local 名前 = …;」の行が無いと警告する（置き換わらないので）。
@@ -145,10 +146,11 @@ if [ -n "$LAYOUTS_FILE" ]; then
   # 敷き方（#227）: NUT の OX・OY・SNOW と、名前=値で渡した行頭の local を置き換えて流す
   grep -v '^#' "$LAYOUTS_FILE" | while read -r nut ox oy snow extra; do
     [ -n "$nut" ] || continue
-    for k in OX OY; do grep -q "^local $k = " "$nut" || echo "[ba] 警告: $nut に local $k の行が無い（置き換わらない）"; done
+    split_locals "$nut" > "$W/split.nut"  # 「local OX = 0, OY = 0;」の行は 1 変数 1 行にしてから置き換える（#1255）
+    for k in OX OY; do grep -q "^local $k = " "$W/split.nut" || echo "[ba] 警告: $nut に local $k の行が無い（置き換わらない）"; done
     exprs=("s/^local SNOW = .*;/local SNOW = $snow;/" "s/^local OX = .*;/local OX = $ox;/" "s/^local OY = .*;/local OY = $oy;/")
-    for kv in $extra; do grep -q "^local ${kv%%=*} = " "$nut" || echo "[ba] 警告: $nut に local ${kv%%=*} の行が無い（置き換わらない）"; exprs+=("s/^local ${kv%%=*} = .*;/local ${kv%%=*} = ${kv#*=};/"); done
-    nut_script "$nut" "${exprs[@]}" | guard_nut > "$W/run.nut"
+    for kv in $extra; do grep -q "^local ${kv%%=*} = " "$W/split.nut" || echo "[ba] 警告: $nut に local ${kv%%=*} の行が無い（置き換わらない）"; exprs+=("s/^local ${kv%%=*} = .*;/local ${kv%%=*} = ${kv#*=};/"); done
+    nut_script "$W/split.nut" "${exprs[@]}" | guard_nut > "$W/run.nut"
     echo "[ba] layout $nut ($ox,$oy)" | tee -a "$OUT/layouts.log"
     r=$(run_nut 280 "$(cat "$W/run.nut")"); s=$?
     echo "$r" | tee -a "$OUT/layouts.log"

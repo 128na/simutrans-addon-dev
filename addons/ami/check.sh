@@ -344,6 +344,11 @@ nut_ox_expr "$nutdir/flat.nut" 511 > /dev/null || { echo "nut_ox_expr が温暖�
 for case in flat:512 no_ox:40 snow_dx:532; do
   if nut_ox_expr "$nutdir/${case%:*}.nut" "${case#*:}" > /dev/null 2>&1; then echo "nut_ox_expr が止めるべきずらしを通した: $case" >&2; exit 1; fi
 done
+# split_locals は、値が単純な 1 行の複数の local だけを分ける（before_after.sh の敷き方の置き換え。#1255）
+printf 'local OX = 0, OY = 0, P = "";  // 注記\r\nlocal a = 1, b = [2, 3];\r\n' > "$nutdir/multi.nut"
+want=$'local OX = 0;\nlocal OY = 0;\nlocal P = "";\nlocal a = 1, b = [2, 3];'
+got=$(split_locals "$nutdir/multi.nut")
+[ "$got" = "$want" ] || { printf 'split_locals の出力が違う:\n%s\n' "$got" >&2; exit 1; }
 # game.sh は、OX を渡した gz の無い nut を、温暖側のずらしでも起動の前に止める。OX を使わない nut と、gz のある nut は通す（#928）。
 # MCP_CLIENT は在るファイルなら何でもよい（CI には本体の mcp_client.py が無い）。GAME_DIR も外す。
 # どの場合も無い引数（CHECK）を渡すので、nut の確かめを通ると直後の「引数は」で止まり、ゲームは起動しない
