@@ -47,6 +47,8 @@ FLAT_PAVEMENT = {"ami_runway_overrun"}
 CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami_monorail_depot", "ami_canal_depot", "ami_maglev_depot", "ami_narrow_depot"}
 # 升の地面いっぱいに舗装を敷く駐機場（名前で限る）: 手前の 2 辺とも、同じ 64 画素を舗装の色で塞ぐ（#1281。sheetlib/airport_large.py の _fill_stand_ground）
 FULL_GROUND_STANDS = {"ami_air_stop_large"}
+# 相対式の手前のホーム（frontimage）: 手前の道路との間に地面の線が出ないよう、下の辺の同じ画素まで側面の色で塗る（#1305。sheetlib/rail_platform.py の _fill_platform_edge）
+FRONT_EDGE_PLATFORMS = {"ami_rail_platform"}
 CLOSED_EDGE_LEFT = {96 + x // 2: x for x in range(0, 64, 2)}          # 左下の辺（南）: 行 → 列（pak128 の座標）
 CLOSED_EDGE_RIGHT = {127 - (x - 65) // 2: x for x in range(65, 128, 2)}  # 右下の辺（東）
 SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
@@ -55,7 +57,7 @@ SLOPE_TOP = 16 * SCALE + 1  # 坂の配置の奥の絵の上端の下限（こ�
 
 def closed_edges(o, key):
     """車庫の閉じた辺の、六角形の外でも許す画素（行 → 列の表の並び）。道の出る辺（layout 0 = 南・1 = 東）は入れない。駐機場は 2 辺とも"""
-    if SCALE == 1 and o["name"] in FULL_GROUND_STANDS:
+    if SCALE == 1 and (o["name"] in FULL_GROUND_STANDS or o["name"] in FRONT_EDGE_PLATFORMS and key.startswith("frontimage[")):
         return [CLOSED_EDGE_LEFT, CLOSED_EDGE_RIGHT]
     if SCALE != 1 or o["name"] not in CLOSED_EDGE_DEPOTS:
         return []

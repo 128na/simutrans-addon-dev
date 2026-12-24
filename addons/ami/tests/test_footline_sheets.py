@@ -3,6 +3,7 @@
 本体の平らな地面の下の辺は 2px の階段で、1 列おきの画素（左下は x 偶数の y = 96 + x // 2、右下は x 奇数の y = 127 - (x - 65) // 2。升の座標）が
 描画の菱形の外になる。ここが透けると、手前の隣の舗装・道路との間に地面の線が点々と出る。左右の角の先（両辺の端の 1〜2 画素）は見ない。
 格納庫は外の手前の辺（y = 2 は左下、x = 2 は右下）の升の奥の絵、高架下の建物は 1 升の奥の絵（夏と雪）の両辺。
+鉄道の相対式の手前のホーム（frontimage の平地の配置 8〜15）は、側面が下の辺の手前まで届く列で、下の辺の画素まで塗られている。
 """
 import os
 import unittest
@@ -58,6 +59,18 @@ class FootLineTest(unittest.TestCase):
                 for layout in range(layouts):
                     with self.subTest(kind=kind, layout=layout, row=row):
                         self.assertEqual(holes(a, row, layout, LEFT + RIGHT), 0)
+
+
+    def test_platform(self):
+        a = sheet("ami_rail_platform")
+        for season in (0, 7):
+            for layout in range(8, 16):
+                cell = a[(season + layout // 16) * CELL:(season + layout // 16 + 1) * CELL, layout % 16 * CELL:(layout % 16 + 1) * CELL]
+                for y, x in LEFT + RIGHT:
+                    col = cell[y - 3 + DY:y + DY + 1, x + DX, 3]
+                    if col[:3].any():
+                        with self.subTest(season=season, layout=layout, x=x):
+                            self.assertNotEqual(col[-1], 0)
 
 
 if __name__ == "__main__":

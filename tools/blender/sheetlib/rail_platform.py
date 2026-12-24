@@ -43,14 +43,15 @@ import math
 import os
 from dataclasses import dataclass
 
+import numpy as np
 from mathutils import Vector
 
 from platform_layout import PLATFORM_LAYOUTS, base_across, platform_is_front, platform_orbits, rot
 from sheet_rows import PLATFORM_COLS, PLATFORM_CURSOR_CELL, PLATFORM_ICON_CELL, PLATFORM_SNOW_ROWS, platform_cell
 
-from .cells import GROUND_CY, make_sheet, save_empty_cell
-from .core import H, ONLY, SNOW_RGB, TILE, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
-from .depot import BUILDING_DROP, _depot_render_layer
+from .cells import GROUND_CY, load_rgba8, make_sheet, save_empty_cell, save_rgba
+from .core import H, ONLY, SCALE, SNOW_RGB, TILE, brick_material, clear_models, material, mesh_object, noisy_material, set_anchor
+from .depot import BUILDING_DROP, _depot_render_layer, building_ground
 
 # ---- 寸法（タイル 1 辺 = 10。高さ 1 段は H ≈ 2.04 で、画面の 16px）
 HALF = TILE / 2
@@ -66,6 +67,7 @@ SEAM_EXT = 0.15             # つながる端をタイルの辺から外へ延�
 OUTER_EXT = 0.15             # カメラに向かない外の縁を、島式の相手の側へ延ばす量（SEAM_EXT と同じ理由。島式の境に 1〜2px のすき間・筋が残ったため。#691）
 SLOPE_DROP = 0.13            # 坂の躯体の底を地面より下げる量（約 1px。車庫の足元と同じく、地面より 1px 下に描く道路の絵に合わせる）
 RISE = {48: H, 64: H, 80: 2 * H, 96: 2 * H}   # 坂の群 → 高い端の高さ
+FOOT_REACH = 3             # 下の辺の手前この行数（128px の画素）まで側面が届く列だけ、下の辺まで塗る（#1305）
 
 
 @dataclass(frozen=True)
@@ -439,6 +441,26 @@ def _only_layouts():
     return nums, "snow" in ONLY
 
 
+def _fill_platform_edge(path, base, turn):
+    """手前の配置（相対式の手前のホーム）の、下の辺まで届く側面の下の 1〜2 行の透けを、真上の側面の色で塞ぐ（#1305）。塞がないと、手前の道路との間に
+    地面の線が出る。地面は坂の形（回した後の世界の座標）で切る。側面が下の辺の手前 FOOT_REACH 行に届かない列（切れた端の先）は塗らない"""
+    rise = RISE.get(base & 0xF0 if base >= 48 else 0, 0.0)
+
+    def slope(wx, wy):
+        _, y = rot((wx, wy), -turn)   # 回す前の座標
+        return rise * ((HALF - y) / TILE if (base & 0xF0) in (48, 80) else (y + HALF) / TILE)
+
+    ground = building_ground(slope if rise else None)
+    im = load_rgba8(path).copy()
+    for c in np.nonzero(ground.any(axis=0))[0]:
+        low = int(np.nonzero(ground[:, c])[0].max())
+        painted = np.nonzero(im[:low + 1, c, 3])[0]
+        if len(painted) and low - painted[-1] <= FOOT_REACH * SCALE:
+            gap = np.arange(painted[-1] + 1, low + 1)
+            im[gap, c] = im[painted[-1], c]
+    save_rgba(path, im)
+
+
 def platform_sheet(sheet, work, spec=RAIL_SPEC, build_diag=None):
     """ホームのシート（112 layout × 夏・雪。1 つの配置は奥か手前の 1 枚。列 16 はアイコン・カーソル）。spec は寸法の組。
     build_diag(base, snow, spec) を渡すと、配置 16〜47 をその形にする（路面電車の曲線のホーム。tram_platform.py）"""
@@ -467,7 +489,9 @@ def platform_sheet(sheet, work, spec=RAIL_SPEC, build_diag=None):
                 ob.rotation_euler.z = math.radians(-90 * turn)
             layer = "f" if platform_is_front(layout, orbits) else "b"
             name = f"{base_name}_l{layout}_{'snow' if is_snow else 'summer'}_{layer}"
-            cells[platform_cell(layout, si)] = _depot_render_layer(name, obs, obs)
+            path = cells[platform_cell(layout, si)] = _depot_render_layer(name, obs, obs)
+            if spec is RAIL_SPEC and layer == "f":
+                _fill_platform_edge(path, base, turn)
     empty_path = save_empty_cell(work, base_name)
     for cell in (PLATFORM_ICON_CELL, PLATFORM_CURSOR_CELL):
         cells[cell] = empty_path

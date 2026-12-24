@@ -94,11 +94,11 @@ def _depot_cover_lower_edge(im):
             im[cy, cx] = im[cy - 1, cx]
 
 
-def building_ground():
+def building_ground(slope=None):
     """建物のセルの中で、本体の平らな地面が占める画素（bool）。菱形の中心は 128px の座標で y = 96.5（描画の菱形より 1.5px 下）。
-    描画のまま（菱形の中心は y = 95）だと、下の辺の 1〜3 行が透けて、手前の隣の舗装との間に地面の線が出る（#1305）。256 は列ごとの菱形を 3px 下げる"""
+    slope(x, y) は地面の四隅の高さ（世界の座標。坂の建物。無ければ平ら）。描画のまま（菱形の中心は y = 95）だと、下の辺の 1〜3 行が透けて、手前の隣の舗装との間に地面の線が出る（#1305）。256 は列ごとの菱形を 3px 下げる"""
     cy = GROUND_CY + BUILDING_DROP
-    return (_ground_mask_at(None, None, cy + 1.5) if SCALE == 1 else _column_mask(None, None, cy + 3)) > 0
+    return (_ground_mask_at(slope, None, cy + 1.5) if SCALE == 1 else _column_mask(slope, None, cy + 3)) > 0
 
 
 def _depot_cover_closed_edge(im, mask, layout):
