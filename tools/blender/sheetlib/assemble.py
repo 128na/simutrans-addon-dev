@@ -530,7 +530,7 @@ def _diag_open_cut(walls, path, inset=0.0):
 
 
 def build_base(walls, paths, k, datum, slope, div, mat, clip=True, extra_cut=None, wu=None, ww=None, z0=0.0, depth=BASE_H,
-               name="base"):
+               name="base", pad=CLIP_PAD):
     """基盤（道床の下の板。上面が路盤の面、厚み BASE_H は橋で側面に見える）を作る。
     タイル全面の板から、残した壁の外側だけを削る。壁のない側はタイルの端まで埋まるので、
     - 並べた線路の基盤とつながる（直線・斜め・直角カーブの内側と外側）
@@ -554,7 +554,9 @@ def build_base(walls, paths, k, datum, slope, div, mat, clip=True, extra_cut=Non
     if slope:
         apply_slope(plate, slope)
     if clip:
-        clip_to_tile(plate)
+        clip_to_tile(plate, pad)
+    if slope:
+        redo_slope_dz(plate, slope)  # 坂で高さを書き直す印のある材質（高架の側面の段。#1328）だけ
     return plate
 
 
