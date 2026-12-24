@@ -1,4 +1,4 @@
-"""盛土（#123）の絵の形と割り当ての検査（#148）。check.sh が呼ぶ。Python の標準ライブラリだけで動く（numpy・Blender は使わない）。
+"""盛土（#123）の絵の形と割り当ての検査（#148）。check.sh が呼ぶ。numpy が要る（Blender は使わない）。画素の集まりは、GRID の大きさの真偽の配列で持つ（点ごとの Python のループにしない。#1278）。
 
     python -X utf8 checks/check_embankment.py [src のディレクトリ]
 
@@ -43,6 +43,8 @@
 import os
 import sys
 
+import numpy as np
+
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
 import catalog  # noqa: E402
 from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
@@ -52,6 +54,8 @@ TOL = 2 * SCALE          # 輪郭の許し（px）
 FLAT_ERODE = 4 * SCALE  # 上の平らな面の色を見るときに、縁石（約 2px）と面の外を除く幅
 MAX_BAD = 6 * SCALE      # 許しの外に出た画素の数の上限（輪郭の端の数画素。今の絵は最悪 2。輪郭の長さが SCALE 倍になる）
 STEPS = 160 * SCALE      # タイル 1 辺を割る数（1 つの点が約 0.4px）
+ORG = CELL               # 画素の集まりの配列の原点。画素 (x, y) は [y + ORG, x + ORG]（負の座標も端から回り込まない）
+GRID = 3 * CELL
 OVERLAP = 0.025  # つながる辺で隣のタイルへ延ばす長さ（タイル 1 辺 = 1。sheetlib の EMB_OVERLAP 0.25 / TILE 10）
 LEVEL = 16 * SCALE  # 1 段の高さ（px。タイルの幅 ÷ 8）
 HIGH = 2         # 楔の高い辺の段数（高架と同じ）
@@ -111,116 +115,134 @@ def height(name, exits, side, pyramid=False):
         if inner:   # 低い角 c の向かいの 2 辺が高い
             a, b = F[OPP[c[0]]], F[OPP[c[1]]]
             if pyramid:   # 低い角が頂点の逆さの錐
-                return lambda x, y: max(a(x, y), b(x, y))
-            return lambda x, y: min(1.0, a(x, y) + b(x, y))
+                return lambda x, y: np.maximum(a(x, y), b(x, y))
+            return lambda x, y: np.minimum(1.0, a(x, y) + b(x, y))
         a, b = F[c[0]], F[c[1]]
         if pyramid:   # 高い角が頂点の錐
-            return lambda x, y: max(0.0, min(a(x, y), b(x, y)))
-        return lambda x, y: max(0.0, a(x, y) + b(x, y) - 1.0)
+            return lambda x, y: np.maximum(0.0, np.minimum(a(x, y), b(x, y)))
+        return lambda x, y: np.maximum(0.0, a(x, y) + b(x, y) - 1.0)
     if exits and set(exits) <= set("ns"):   # 南北の直線・行き止まり・坂
         return F[hi_ns]
     if exits and set(exits) <= set("ew"):   # 東西の直線・行き止まり・坂
         return F[hi_ew]
-    return lambda x, y: 1.0   # T字・十字・1 タイルの箱
+    return lambda x, y: np.ones_like(x)   # T字・十字・1 タイルの箱
+
+
+def tile_points():
+    """タイルを STEPS × STEPS に割った点。添字 i・j と座標 x（東）・y（北）（-0.5〜0.5）"""
+    n = STEPS
+    i, j = (a.ravel() for a in np.meshgrid(np.arange(n + 1), np.arange(n + 1), indexing="ij"))
+    return i, j, -0.5 + i / n, -0.5 + j / n
+
+
+def mask_of(px, py):
+    """画素 (px[k], py[k]) を塗った配列"""
+    out = np.zeros((GRID, GRID), bool)
+    out[py.astype(int) + ORG, px.astype(int) + ORG] = True
+    return out
+
+
+def columns(px, y0, y1):
+    """点ごとの、列 px の y0 と y1 の間（両端を含む）を塗った配列"""
+    x = px.astype(int) + ORG
+    lo = np.minimum(y0, y1).astype(int) + ORG
+    hi = np.maximum(y0, y1).astype(int) + ORG
+    edge = np.zeros((GRID + 1, GRID), np.int32)
+    np.add.at(edge, (lo, x), 1)
+    np.add.at(edge, (hi + 1, x), -1)
+    return np.cumsum(edge, axis=0)[:GRID] > 0
 
 
 def expected(name, side, exits, slope_hi, slope_n, plane=False, variant=""):
     """期待する塗る画素の集まり（128px の座標）。plane は延ばした辺の点の高さも面の式で決める（斜めの法枠のセル。#852）。
     variant は版の名前の接尾辞（"" は通常の版）"""
     h = height(name, exits, side, pyramid=variant == PYRAMID_SUFFIX)
-    g = F[slope_hi] if slope_hi else (lambda x, y: 0.0)
-    pts = set()
-
-    def put(sx, sy0, sy1):
-        x = int(sx)
-        for y in range(int(min(sy0, sy1)), int(max(sy0, sy1)) + 1):
-            pts.add((x, y))
-
-    kinds = {}   # 三角（升の 4 つ × 中の 4 つ）ごとの (描かない面か, 閉じた斜め用の版が描かない平らな面か)。点ごとに作り直さない（#1126）
-
-    def triangle(ex, ey):
-        """2×2 の升を中心で 4 つに割った三角のうち、点 (ex, ey) を含む物。
-        描かない面（#675: 3 点とも高さ 0）か、閉じた斜め用の版が描かない平らな面（#800: 3 点とも高い辺の高さ）かを返す"""
-        cx, cy = (-0.25 if ex < 0 else 0.25), (-0.25 if ey < 0 else 0.25)
-        dx, dy = ex - cx, ey - cy
-        upright = abs(dy) > abs(dx)
-        key = (cx, cy, upright, (dy if upright else dx) > 0)
-        if key not in kinds:
-            side_of = 0.25 * (1 if key[3] else -1)
-            if upright:
-                a, b = (cx - 0.25, cy + side_of), (cx + 0.25, cy + side_of)
-            else:
-                a, b = (cx + side_of, cy - 0.25), (cx + side_of, cy + 0.25)
-            zs = [h(px, py) for px, py in ((cx, cy), a, b)]
-            kinds[key] = (all(v < 1e-6 for v in zs), variant == CLOSED_SUFFIX and all(v > 1 - 1e-6 for v in zs))
-        return kinds[key]
-
-    def flat_edge(edge, ex, ey):
-        """閉じた斜め用の版が描かない側面: 辺の半分の両端がどちらも高い辺の高さ"""
-        if variant != CLOSED_SUFFIX:
-            return False
-        a, b = (-0.5, 0.0) if (ey if edge in "we" else ex) < 0 else (0.0, 0.5)
-        fixed = -0.5 if edge in "ws" else 0.5
-        ends = ((fixed, a), (fixed, b)) if edge in "we" else ((a, fixed), (b, fixed))
-        return all(h(px, py) > 1 - 1e-6 for px, py in ends)
-
+    g = F[slope_hi] if slope_hi else (lambda x, y: np.zeros_like(x))
     lo = {s: -0.5 - (OVERLAP if s in exits else 0.0) for s in "sw"}
     hi = {s: 0.5 + (OVERLAP if s in exits else 0.0) for s in "ne"}
     n = STEPS
-    for i in range(n + 1):
-        for j in range(n + 1):
-            ex, ey = -0.5 + i / n, -0.5 + j / n   # 辺の元の点（高さはここで決める）
-            if (name == "diag_sw" and ex + ey > 1e-9) or (name == "diag_ne" and ex + ey < -1e-9):
-                continue   # 斜めの三角の外（斜辺の向こう側）
-            x = lo["w"] if i == 0 else hi["e"] if i == n else ex
-            y = lo["s"] if j == 0 else hi["n"] if j == n else ey
-            sx = SCALE * (64 + 64 * (x + y))
-            base = SCALE * (96 - 32 * (y - x)) - LEVEL * slope_n * g(ex, ey)
-            z = h(ex, ey)
-            hx, hy = (x, y) if plane and z > 1e-9 else (ex, ey)   # 高さ 0 の点は 0 のまま（sheetlib の plane_overlap と同じ）
-            top = base - LEVEL * HIGH * min(1.0, max(0.0, h(hx, hy)))
-            if not z > 0.03:   # 高さ 0 の辺の細い線は、輪郭の半透明の画素として捨てられる（#675）
-                continue
-            bare, flat_top = triangle(ex, ey)
-            if bare:
-                continue
-            if not flat_top:
-                pts.add((int(sx), int(top)))    # 上の面（底は描かない）
-            if top < base and (i == 0 or i == n or j == 0 or j == n):   # 側面（地面より上の、つながらない辺）
-                edge = [s for s, on in (("w", i == 0), ("e", i == n), ("s", j == 0), ("n", j == n)) if on]
-                if any(s not in exits and not flat_edge(s, ex, ey) for s in edge):
-                    put(sx, top, base)
+    i, j, ex, ey = tile_points()   # ex・ey は辺の元の点（高さはここで決める）
+    x = np.where(i == 0, lo["w"], np.where(i == n, hi["e"], ex))
+    y = np.where(j == 0, lo["s"], np.where(j == n, hi["n"], ey))
+    sx = SCALE * (64 + 64 * (x + y))
+    base = SCALE * (96 - 32 * (y - x)) - LEVEL * slope_n * g(ex, ey)
+    z = h(ex, ey)
+    flat_point = plane & (z > 1e-9)   # 高さ 0 の点は 0 のまま（sheetlib の plane_overlap と同じ）
+    hx, hy = np.where(flat_point, x, ex), np.where(flat_point, y, ey)
+    top = base - LEVEL * HIGH * np.minimum(1.0, np.maximum(0.0, h(hx, hy)))
+    keep = z > 0.03   # 高さ 0 の辺の細い線は、輪郭の半透明の画素として捨てられる（#675）
+    if name == "diag_sw":   # 斜めの三角の外（斜辺の向こう側）は描かない
+        keep &= ~(ex + ey > 1e-9)
+    if name == "diag_ne":
+        keep &= ~(ex + ey < -1e-9)
+
+    # 2×2 の升を中心で 4 つに割った三角のうち、点を含む物の 3 点の高さ。
+    # 描かない面（#675: 3 点とも高さ 0）と、閉じた斜め用の版が描かない平らな面（#800: 3 点とも高い辺の高さ）を見分ける
+    cx, cy = np.where(ex < 0, -0.25, 0.25), np.where(ey < 0, -0.25, 0.25)
+    dx, dy = ex - cx, ey - cy
+    upright = np.abs(dy) > np.abs(dx)
+    off = 0.25 * np.where(np.where(upright, dy, dx) > 0, 1, -1)
+    corners = ((cx, cy),
+               (np.where(upright, cx - 0.25, cx + off), np.where(upright, cy + off, cy - 0.25)),
+               (np.where(upright, cx + 0.25, cx + off), np.where(upright, cy + off, cy + 0.25)))
+    zs = np.stack([h(px, py) for px, py in corners])
+    bare = (zs < 1e-6).all(axis=0)
+    flat_top = (zs > 1 - 1e-6).all(axis=0) if variant == CLOSED_SUFFIX else np.zeros_like(bare)
+    keep &= ~bare
+
+    face = keep & ~flat_top
+    pts = mask_of(sx[face], top[face])    # 上の面（底は描かない）
+
+    def flat_edge(edge):
+        """閉じた斜め用の版が描かない側面: 辺の半分の両端がどちらも高い辺の高さ"""
+        if variant != CLOSED_SUFFIX:
+            return np.zeros_like(keep)
+        along = ey if edge in "we" else ex
+        a, b = np.where(along < 0, -0.5, 0.0), np.where(along < 0, 0.0, 0.5)
+        fixed = np.full_like(ex, -0.5 if edge in "ws" else 0.5)
+        ends = ((fixed, a), (fixed, b)) if edge in "we" else ((a, fixed), (b, fixed))
+        return np.logical_and.reduce([h(px, py) > 1 - 1e-6 for px, py in ends])
+
+    walls = np.zeros_like(keep)   # 側面（地面より上の、つながらない辺）
+    for s, on in (("w", i == 0), ("e", i == n), ("s", j == 0), ("n", j == n)):
+        if s not in exits:
+            walls |= on & ~flat_edge(s)
+    walls &= keep & (top < base)
+    return pts | columns(sx[walls], top[walls], base[walls])
+
+
+def dilate(pts, r):
+    """pts の画素を、まわり r px（正方形）へ広げる"""
+    for axis in (0, 1):
+        pts = np.logical_or.reduce([np.roll(pts, d, axis=axis) for d in range(-r, r + 1)])
     return pts
 
 
 def near(pts, r):
     """pts から r px 以内の画素"""
-    out = set()
-    for x, y in pts:
-        for dx in range(-r, r + 1):
-            for dy in range(-r, r + 1):
-                out.add((x + dx, y + dy))
-    return out
+    return dilate(pts, r)
 
 
 def inner(pts, r):
     """pts の中で、まわり r px がすべて pts の画素"""
-    return {(x, y) for x, y in pts if all((x + dx, y + dy) in pts for dx in range(-r, r + 1) for dy in range(-r, r + 1))}
+    return ~dilate(~pts, r)
 
 
 def painted(rows, r, c, dx, dy):
     """セルの塗った画素の集まり（128px の座標）と、その平均の色"""
-    out, total = set(), [0, 0, 0]
-    for y in range(r * CELL, (r + 1) * CELL):
-        line = rows[y]
-        for x in range(c * CELL, (c + 1) * CELL):
-            px = tuple(line[x * 3:x * 3 + 3])
-            if px != TRANSPARENT:
-                out.add((x - c * CELL + dx, y - r * CELL + dy))
-                for k in range(3):
-                    total[k] += px[k]
-    mean = tuple(t / len(out) for t in total) if out else (0, 0, 0)
+    cell = rows[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL]
+    on = (cell != np.array(TRANSPARENT, np.uint8)).any(axis=2)
+    out = np.zeros((GRID, GRID), bool)
+    out[dy + ORG:dy + ORG + CELL, dx + ORG:dx + ORG + CELL] = on
+    count = int(on.sum())
+    mean = tuple(int(t) / count for t in cell[on].sum(axis=0, dtype=np.int64)) if count else (0, 0, 0)
     return out, mean
+
+
+def read_sheet(path, nrows):
+    """PNG の上から nrows 行を、(行, 列, RGB) の配列で返す"""
+    w, _, rows = read_rows(path, nrows)
+    return np.frombuffer(b"".join(rows), np.uint8).reshape(len(rows), w, 3)
 
 
 def color_ok(mean, season):
@@ -235,10 +257,10 @@ def check_snow(o, key, cell, rows, snow, mean, hidden, errors):
         return
     _, r, c = cell
     summer, summer_mean = painted(rows, r - SNOW_ROWS, c, *CELL_OFFSET)
-    if not snow and not summer:
+    if not snow.any() and not summer.any():
         return
-    if not snow or not summer:
-        errors.append(f"{o['name']}: {key} のセル {fmt(cell)} と夏の絵の片方だけが塗ってある（夏 {len(summer)} 画素、雪 {len(snow)} 画素）")
+    if not snow.any() or not summer.any():
+        errors.append(f"{o['name']}: {key} のセル {fmt(cell)} と夏の絵の片方だけが塗ってある（夏 {int(summer.sum())} 画素、雪 {int(snow.sum())} 画素）")
         return
     diff = mean[0] - summer_mean[0]
     if diff < SNOW_MIN_DIFF:
@@ -276,9 +298,9 @@ def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
         if bad:
             errors.append(f"{o['name']}: {bad}")
             return 0
-        sheets[sheet] = read_rows(path, h)[2]
+        sheets[sheet] = read_sheet(path, h)
     rows = sheets[sheet]
-    if (r + 1) * CELL > len(rows) or (c + 1) * CELL * 3 > len(rows[0]):
+    if (r + 1) * CELL > rows.shape[0] or (c + 1) * CELL > rows.shape[1]:
         errors.append(f"{o['name']}: {key} のセル {fmt(cell)} がシートの外")
         return 0
     corner_col = {"image[sw]": 0, "image[nw]": 1, "image[ne]": 2, "image[se]": 3}.get(base)   # 曲がりのセルは行 2 の列 0〜3（斜めのセル 5〜8 と取り違えない。#852）
@@ -295,9 +317,9 @@ def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
     if hidden:   # 描く面が無い向き（#675。上の注）
         # 版は、何も塗っていないことまで見る。256 では奥の版の角に細い面が残るので（#941。check_cells.py の THIN_AT_LARGE）、
         # pak128 だけ。256 で塗ってあれば、通常の版と同じく下の色と形の比較に進む
-        if got and variant and SCALE == 1:
-            errors.append(f"{o['name']}: {key} のセル {fmt(cell)} は描く面が無い向きなのに {len(got)} 画素塗ってある")
-        if not got:
+        if got.any() and variant and SCALE == 1:
+            errors.append(f"{o['name']}: {key} のセル {fmt(cell)} は描く面が無い向きなのに {int(got.sum())} 画素塗ってある")
+        if not got.any():
             return 1
     if not color_ok(mean, season):
         what = "コンクリート（灰色）" if season == 0 else "雪"
@@ -307,8 +329,8 @@ def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
         exp = expected(spec[0], side, *spec[1:], variant=variant)
         cache[ck] = (near(exp, TOL), inner(exp, TOL))
     loose, core = cache[ck]
-    outside = len(got - loose)
-    missing = len(core - got)
+    outside = int((got & ~loose).sum())
+    missing = int((core & ~got).sum())
     if outside > MAX_BAD or missing > MAX_BAD:
         errors.append(f"{o['name']}: {key} のセル {fmt(cell)} が形 {spec[0]}（{side}）と合わない"
                       f"（期待の外に塗った画素 {outside}、期待の内側で塗られていない画素 {missing}）")
@@ -365,17 +387,18 @@ def check_diagonals(o, side, src, sheets, cache, errors):
                 if not os.path.exists(path):
                     errors.append(f"{o['name']}: {key} のシート {sheet}.png が無い")
                     continue
-                sheets[sheet] = read_rows(path, read_rows(path, 1)[1])[2]
+                sheets[sheet] = read_sheet(path, read_rows(path, 1)[1])
             got, mean = painted(sheets[sheet], want[1], col, *CELL_OFFSET)
             if season == 1:
                 check_snow(o, key, cell, sheets[sheet], got, mean, (side, f"corner_{idx}") in HIDDEN, errors)
-            if not got and (side, f"corner_{idx}") in HIDDEN:   # back の se は曲がりと同じ形なので、同じく空（上の HIDDEN。#852）
+            if not got.any() and (side, f"corner_{idx}") in HIDDEN:   # back の se は曲がりと同じ形なので、同じく空（上の HIDDEN。#852）
                 continue
-            if not got:
+            if not got.any():
                 errors.append(f"{o['name']}: {key} のセルが空（{fmt(want)}）")
                 continue
             if idx in ("sw", "ne"):   # 斜辺の縁（画面で縦の線）が高架 center の縁（sw は x=63 まで、ne は x=64 から。128px の座標）に届く（#1045。1px 足りないと地面が線に見える）
-                edge = max(x for x, _ in got) if idx == "sw" else min(x for x, _ in got)
+                xs = np.nonzero(got)[1] - ORG
+                edge = int(xs.max() if idx == "sw" else xs.min())
                 lo, hi = 64 * SCALE - 1, 64 * SCALE   # sw の最後の画素の添字（128 で 63）、ne の最初の画素の添字（128 で 64）
                 if (idx == "sw" and edge < lo) or (idx == "ne" and edge > hi):
                     errors.append(f"{o['name']}: {key} の斜辺の縁が x={edge}（{f'{lo} 以上' if idx == 'sw' else f'{hi} 以下'}のはず。高架 center との境に地面が見える。#1045）")
@@ -389,7 +412,7 @@ def check_diagonals(o, side, src, sheets, cache, errors):
                 exp = expected(shape, side, idx, None, 0, plane=plane)
                 cache[ck] = (near(exp, TOL), inner(exp, TOL))
             loose, core = cache[ck]
-            outside, missing = len(got - loose), len(core - got)
+            outside, missing = int((got & ~loose).sum()), int((core & ~got).sum())
             if outside > MAX_BAD or missing > MAX_BAD:
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} が斜めの形（{side}）と合わない"
                               f"（期待の外に塗った画素 {outside}、期待の内側で塗られていない画素 {missing}）")
@@ -445,7 +468,7 @@ def building_height(kind, layout, tile):
     top = BUILDING_TOPS.get(base, 2)
     if base == "corner":
         a, b = (F[c] for c in BUILDING_HIGH_CORNER[layout])
-        return top, lambda x, y: top * max(0.0, a(x, y) + b(x, y) - 1.0)
+        return top, lambda x, y: top * np.maximum(0.0, a(x, y) + b(x, y) - 1.0)
     dx, dn = BUILDING_DOWN[layout]
     dy = -dn                                    # 北を正にする
     sign = 1 if side == "right" else -1
@@ -457,57 +480,43 @@ def building_height(kind, layout, tile):
         "low": lambda u, v: 1 - 2 * u,
         "inner": lambda u, v: 2 - 2 * u + 2 * v,
         "ramp_fill": lambda u, v: road2(u) - 2 * v,
-        "ramp_edge": lambda u, v: max(road2(u) - 2 * v, 2 - 2 * u),
+        "ramp_edge": lambda u, v: np.maximum(road2(u) - 2 * v, 2 - 2 * u),
         "ramp_cut": lambda u, v: 2 - u + 2 * v,
         "ramp1_fill": lambda u, v: road1(u) - 2 * v,
-        "ramp1_cut": lambda u, v: max(road1(u) - 2 * v, -1 + 2 * v, 1 - 2 * u),
+        "ramp1_cut": lambda u, v: np.maximum.reduce([road1(u) - 2 * v, -1 + 2 * v, 1 - 2 * u]),
     }[base]
 
     def h(x, y):
-        return max(0.0, min(top, planes(x * dx + y * dy + 0.5 + tile, x * ox + y * oy + 0.5)))
+        return np.maximum(0.0, np.minimum(top, planes(x * dx + y * dy + 0.5 + tile, x * ox + y * oy + 0.5)))
     return top, h
 
 
 def expected_building(h):
     """期待する塗る画素の集まり（128px の座標）。建物は隣とつながらないので、側面はどの辺にも作る。高さ 0 の所と底は描かない"""
-    pts = set()
     n = STEPS
-    for i in range(n + 1):
-        for j in range(n + 1):
-            x, y = -0.5 + i / n, -0.5 + j / n
-            z = h(x, y)
-            if not z > 0.06:
-                continue
-            sx = int(SCALE * (64 + 64 * (x + y)))
-            base = SCALE * (96 - 32 * (y - x))
-            top = base - LEVEL * z
-            pts.add((sx, int(top)))
-            if i in (0, n) or j in (0, n):
-                pts.update((sx, v) for v in range(int(top), int(base) + 1))
-    return pts
+    i, j, x, y = tile_points()
+    z = h(x, y)
+    keep = z > 0.06
+    sx = (SCALE * (64 + 64 * (x + y))).astype(int)
+    base = SCALE * (96 - 32 * (y - x))
+    top = base - LEVEL * z
+    walls = keep & ((i == 0) | (i == n) | (j == 0) | (j == n))
+    return mask_of(sx[keep], top[keep]) | columns(sx[walls], top[walls].astype(int), base[walls].astype(int))
 
 
 def expected_flat(h, top):
     """上端の高さの平らな面の画素の集まり（128px の座標）"""
-    pts = set()
-    n = STEPS
-    for i in range(n + 1):
-        for j in range(n + 1):
-            x, y = -0.5 + i / n, -0.5 + j / n
-            if h(x, y) >= top - 1e-9:
-                pts.add((int(SCALE * (64 + 64 * (x + y))), int(SCALE * (96 - 32 * (y - x)) - LEVEL * top)))
-    return pts
+    _, _, x, y = tile_points()
+    on = h(x, y) >= top - 1e-9
+    return mask_of((SCALE * (64 + 64 * (x + y)))[on], (SCALE * (96 - 32 * (y - x)) - LEVEL * top)[on])
 
 
 def flat_ok(rows, cell, pts):
     """夏の絵の平らな面 pts が、歩道のアスファルトの暗い灰色（#1172。法枠は 100 より明るい）"""
     _, r, c = cell
-    total = [0, 0, 0]
-    for px, py in pts:
-        x, y = px - CELL_OFFSET[0] + c * CELL, py - CELL_OFFSET[1] + r * CELL
-        for k in range(3):
-            total[k] += rows[y][x * 3 + k]
-    mean = [t / len(pts) for t in total]
+    py, px = np.nonzero(pts)
+    total = rows[py - ORG - CELL_OFFSET[1] + r * CELL, px - ORG - CELL_OFFSET[0] + c * CELL].sum(axis=0, dtype=np.int64)
+    mean = [int(t) / len(px) for t in total]
     return max(mean) < 90
 
 
@@ -550,7 +559,7 @@ def check_buildings(objs, src, sheets, cache, errors):
             bad = size_error(path, w, h)
             if bad:
                 break
-            read[part] = read_rows(path, h)[2]
+            read[part] = read_sheet(path, h)
         if bad:
             errors.append(f"{name}: {bad}")
             continue
@@ -579,7 +588,7 @@ def check_buildings(objs, src, sheets, cache, errors):
                 key = f"backimage[{layout}][{y}][{x}][0][0][{season}]"
                 value = o["keys"][key]
                 cell = cell_of(value)
-                if cell is None or cell[0] != sheet or cell[1] != season or (cell[2] + 1) * CELL * 3 > len(rows[0]) or len(rows) < 2 * CELL:
+                if cell is None or cell[0] != sheet or cell[1] != season or (cell[2] + 1) * CELL > rows.shape[1] or rows.shape[0] < 2 * CELL:
                     errors.append(f"{name}: {key} が {value}（シート {sheet} の行 {season} のセルのはず）")
                     break
                 if offset_of(value) != CELL_OFFSET:
@@ -602,11 +611,11 @@ def check_buildings(objs, src, sheets, cache, errors):
                     if fk not in cache:
                         top, h = building_height(skind, slayout, tile)
                         cache[fk] = inner(expected_flat(h, top), FLAT_ERODE)
-                    if cache[fk]:
+                    if cache[fk].any():
                         flats += 1
                         if not flat_ok(rows, cell, cache[fk]):
                             errors.append(f"{name}: {key} のセル {fmt(cell)} の上の平らな面が、歩道のアスファルトの色でない")
-                outside, missing = len(pix - loose), len(core - pix)
+                outside, missing = int((pix & ~loose).sum()), int((core & ~pix).sum())
                 if outside > MAX_BAD or missing > MAX_BAD:
                     errors.append(f"{name}: {key} のセル {fmt(cell)} が、layout {layout} の形と合わない"
                                   f"（期待の外に塗った画素 {outside}、期待の内側で塗られていない画素 {missing}）")

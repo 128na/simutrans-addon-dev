@@ -10,7 +10,7 @@ WORK="work/sample_game/$PORT"
 source "$(dirname "$0")/game_lib.sh"   # 起動・停止・MCP のコマンド M（#243）
 GAME_TAG=sample
 source "$(dirname "$0")/nut_lib.sh"
-if [ "$STOP" = 1 ]; then game_stop; echo "[sample] stopped"; exit 0; fi
+if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[sample] stopped"; exit 0; fi
 # PAK で入れる pak を替えられる（レイアウト検証用モードは PAK=work/layout/dist/ami.pak）
 PAK=${PAK:-dist/ami.pak}
 

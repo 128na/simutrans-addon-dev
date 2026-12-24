@@ -138,15 +138,6 @@ game_kill() {
   powershell.exe -NoProfile -Command "\$d = '$win'.Replace('/', '\') + '\'; Get-Process | Where-Object { \$_.Path -and \$_.Path.StartsWith(\$d, 'OrdinalIgnoreCase') } | Stop-Process -Force" > /dev/null 2>&1
 }
 
-# game_unlink <写し>: 写しの <PAKSET>/ がジャンクションなら、それだけを外す（PAKSET_SRC の有無によらず呼ぶ。rm -rf が元の pak を消さないように。rmdir はジャンクションだけを外し、中身のある普通のフォルダは消さない）
-game_unlink() {
-  [ -e "$1/${PAKSET:-pak128}" ] && MSYS2_ARG_CONV_EXCL="*" cmd.exe /c rmdir "$(cygpath -w "$1/${PAKSET:-pak128}")" > /dev/null 2>&1 || true
-  # pak128 が普通のフォルダだと rmdir は失敗する（消さないのが狙い）ので、それは 0 で返す（set -e の呼び出し側を止めない）。
-  # ジャンクションが残ったときだけ 1（set -e の呼び出し側が rm -rf の前に止まる）
-  [ -L "$1/${PAKSET:-pak128}" ] && { echo "[${GAME_TAG:-game}] ジャンクションを外せない: $1/${PAKSET:-pak128}" >&2; return 1; }
-  return 0
-}
-
 # game_unlink_all <置き場>: 置き場の下の 2 段まで（<置き場>/*/<PAKSET> など）にあるジャンクションを、すべて外す。
 # 台ごとの写しを持つ置き場（sample_parallel.sh）の rm -rf の前に呼ぶ。MSYS ではジャンクションは -L で見分けられる。
 # 外せずに残った物があれば 1（そのときは rm -rf しない。元の pak を守る）
