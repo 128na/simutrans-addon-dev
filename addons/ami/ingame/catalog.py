@@ -1,7 +1,7 @@
 """AMI のカタログ（見て回るための保存データ。#203）の配置。動いているゲーム（catalog.sh で起動）に、棚の 1 マスずつ流して敷く。
 
 使い方（アドオンのディレクトリで。MCP_CLIENT は ingame/mcp_client.sh が決める）:
-    python -X utf8 ingame/catalog.py --port 47500 [--only rail_ballast,road] [--side temperate|snow] [--list]
+    python -X utf8 ingame/catalog.py --port 47500 [--only rail_ballast,road_*] [--side temperate|snow] [--list]
 区画の割り付けは README.md の「カタログ」。温暖側は x=8〜、降雪側は同じ配置を x+512（土台 flat_1024_left_3 の降雪側は、x≥512 の高さ 8 の台地。塗らなくても雪になる。#696）。
 Squirrel のコードは長くなるので、MCP のクライアントの関数を直接呼び、棚の 1 マスずつ別の呼び出しで流す。
 """
@@ -193,10 +193,24 @@ def bands():
         out[road.key] = (y, road_cells(road))  # 帯の名前は road_<種類>
         y += CELL_H + 4
     cells = misc_cells()
-    for k, i in enumerate(range(0, len(cells), BAND_MAX)):  # 1 段に入らない分は misc2, misc3… に分ける（--only misc は全部の段に当たる）
+    for k, i in enumerate(range(0, len(cells), BAND_MAX)):  # 1 段に入らない分は misc2, misc3… に分ける（--only misc は全部の段に当たる。selected）
         y = MISC_Y if k == 0 else MISC_MORE_Y + (CELL_H + 4) * (k - 1)
         out["misc" if k == 0 else f"misc{k + 1}"] = (y, cells[i:i + BAND_MAX])
     return out
+
+
+def selected(name, only):
+    """--only に当たる帯・見本か。完全一致。末尾が * の指定は前方一致。misc は、分けた段（misc2…）にも当たる"""
+    if not only:
+        return True
+    return any(name.startswith(o[:-1]) if o.endswith("*") else name == o or (o == "misc" and re.fullmatch(r"misc\d+", name) is not None)
+               for o in only)
+
+
+def unknown_only(only, bs):
+    """--only のうち、どの帯・見本にも当たらない指定"""
+    all_names = list(bs) + [r[0] for r in REUSE]
+    return [o for o in only if not any(selected(n, [o]) for n in all_names)]
 
 
 def misc_cells():
@@ -530,6 +544,21 @@ def self_test():
             errors.append(f"名前→種類が合わない: {got}")
     errors += overlaps()
     errors += reuse_overlaps()
+    # --only の当たり方（#1249）
+    only_cases = [
+        ("rail_ballast_old", ["rail_ballast"], False),
+        ("rail_ballast", ["rail_ballast"], True),
+        ("rail_ballast_old", ["rail_ballast*"], True),
+        ("misc2", ["misc"], True),
+        ("marking6", ["marking"], False),
+        ("road_general", ["rail_ballast", "road_*"], True),
+        ("depot", [], True),
+    ]
+    for name, only, want in only_cases:
+        if selected(name, only) != want:
+            errors.append(f"--only の当たり方が合わない: {name} {only}")
+    if unknown_only(["misc", "rail_*", "depot"], bands()) or unknown_only(["road"], bands()) != ["road"]:
+        errors.append("--only の知らない名前の見分けが合わない")
     # 帯がはみ出す・見本にかかるのを見つけるか（#1029）
     cell = ("c", "")
     far = [("a", "a.nut", 400, 400, {})]
@@ -602,7 +631,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--self-test", action="store_true", help="src_names の dat の読みの確かめ（check.sh）")
     ap.add_argument("--port", type=int, help="ゲームの MCP のポート（敷くときに要る）")
-    ap.add_argument("--only", default="", help="帯の名前の前方一致（カンマ区切り）")
+    ap.add_argument("--only", default="", help="帯・見本の名前（カンマ区切り）。完全一致。末尾が * なら前方一致。misc は分けた段も当たる")
     ap.add_argument("--side", default="both", choices=["both", "temperate", "snow"])
     ap.add_argument("--map", help="区画の見取り図の PNG を書く")
     ap.add_argument("--list", action="store_true")
@@ -629,11 +658,14 @@ def main():
     if a.port is None:
         ap.error("敷くには --port が要る")
     only = [s for s in a.only.split(",") if s]
+    unknown = unknown_only(only, bs)
+    if unknown:
+        ap.error("--only の名前がどの帯・見本にも当たらない: " + ",".join(unknown) + "（--list か REUSE の名前。前方一致は末尾に *）")
     m = load_client()
     fails = 0
     for side in (["temperate", "snow"] if a.side == "both" else [a.side]):
         for name, (y, cells) in bs.items():
-            if only and not any(name.startswith(o) for o in only):
+            if not selected(name, only):
                 continue
             for i, (cn, body) in enumerate(cells):
                 ox = X0 + i * PITCH + (SNOW_DX if side == "snow" else 0)
@@ -644,7 +676,7 @@ def main():
                     fails += 1
                 print(("[ok] " if ok else "[NG] ") + f"{side} {name} {cn} ({ox},{y})" + ("" if ok else " " + out[:400]))
     for name, nut, x, y, repl in REUSE:
-        if only and not any(name.startswith(o) for o in only):
+        if not selected(name, only):
             continue
         for side in (["temperate", "snow"] if a.side == "both" else [a.side]):
             out = run_squirrel(m, a.port, reuse_code(nut, x, y, side == "snow", repl), 600)
