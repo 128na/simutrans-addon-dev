@@ -231,7 +231,7 @@ CC BY 4.0。
 | `setup-cloud.sh` | クラウドの Claude Code で、`check.sh` が使う道具を前もって入れる（「クラウドの Claude Code での検査」） |
 | `setup-cloud-game.sh` | クラウドの Claude Code で、ゲームの画面を撮る物を用意する（「クラウドの Claude Code でゲームの画面を撮る」） |
 | `setup-cloud-render.sh` | クラウドの Claude Code で、案の見本を描く物を入れる（「クラウドの Claude Code での描画」） |
-| `checks/` | `check.sh` が回す検査の `check_*.py` と、控え `check_cells.allow.txt` |
+| `checks/` | `check.sh` が回す検査の `check_*.py` と控え `check_cells.allow.txt`、手で流す重ねの総当たり `sweep_overlay.py`（「重ねの総当たり」） |
 | `pack/` | pak を組んで配る道具（`build.py`・`release.py`・`lineup.py`・`ex_graft.py`・`dat_diff.py`） |
 | `blender/` | 本番の描画と dat（`render.py`・`ami_dat.py`・`catalog.py`・`icons.py` と、dat の読み `check_lib.py`） |
 | `blender/refine/` | 試しの描画（精細化のラウンド `round.py`・`round_*.py`・観点 × 案の `leaves.py`・`combine.py` と、見比べの `calib.py`・`surface_calib.py`） |
@@ -485,6 +485,24 @@ PORT=47300 bash ingame/game.sh STOP
 - 確認画像は `sidewalk119_*.png`（2026-11-21）。`P_*` は舗装の種類、`F_*` は地上の柵、`E_*` は高架、末尾が気候（`temperate`・`snow`）
 
 塗りを実装する前に、レイアウト検証用モード（部品ごとに画像で見分けやすい単色で塗る）で、部品の配置とタイルどうしの接合を確かめる（[ADR 0005](../../docs/adr/0005-ami-render-tool-conventions.md)）。
+
+## 重ねの総当たり（縁の点線・線を探す。#1298）
+
+`checks/sweep_overlay.py` は、シートをゲームに近い順（全タイルの way → タイルごとの物と手前の絵。橋の下の切り抜きは再現しない）で重ね、下の層（地面・下の way・奥のタイル）が 1〜2px の筋で見える所を拾う。版を公開する前や、縁の形を変えた後に**手で流す**（CI と `check.sh` には入れない）。要る物は Python と numpy・Pillow だけで、Blender もゲームも使わない。`--all` の子のプロセスは優先度「低」で動くので、描画と重ねると描画と同じ扱いで CPU を分け合う（急ぐ描画があるときは重ねない）。
+
+```bash
+python -X utf8 checks/sweep_overlay.py --all            # 全区分を 2 本ずつ並べて流し、まとめる（1 本は 1 分ほど、全部で 20 分ほど。本数は --jobs）
+python -X utf8 checks/sweep_overlay.py --list           # 区分:waytype ごとの場面の数
+python -X utf8 checks/sweep_overlay.py --group slope:road --shard 1/2   # 1 本だけ。--only <物の正規表現> で絞る
+python -X utf8 checks/sweep_overlay.py --report         # 手で分けて流した出力をまとめる
+python -X utf8 checks/sweep_overlay.py --self-test
+```
+
+- 出力は `work/sweep128/`（`--out` で変える）。`contactNN.png` が形の近い物ごとの代表の一覧で、左上の番号が `groups.tsv` の行。`--size 256` は `src256/` に描いた分を読む（無いシートの物は「絵が無い物」に数える）
+- 区分は `way`・`wayobj`（下の way に重ねる物。路面表示を含む）・`slope`（1 段・2 段・続きの坂）・`parallel`（並べて敷いた 2 本）・`boundary`（高架と地上の境）・`bridge`・`tunnel`・`building`・`crossing`。場面は `checks/overlay_scenes.py`
+- 拾った物は崩れとは限らない（意図した白線・目地も掛かる）。一覧を見て、怪しい物は**等倍のゲーム画面で確かめる**
+- 前に見て「変えない」と決めた形は `checks/sweep_overlay.allow.tsv` に理由を付けて足し、直したら行を消す。行に当たった物と場面は丸ごと拾わないので、範囲は絞る
+- **拾えない物**: 同じ 1 枚の絵の中の色の崩れ・孤立した画素、長さ 14px 未満（か 8 画素未満）の欠け、細い線（架線・柱）の間、下の層との色の差が小さい所。車庫（口の向きと下の way の組を画面で見る）、車両、信号・標識、建物どうしの隣り合わせ、分岐の絵（`diagonal[close]`・分岐の追加画像）も見ない。地下表示の背景も再現しない。中央分離帯の 4 車線は 2 マスの組でなく同じマスに奥の壁を重ねる。斜め・坂のホームは見ない。踏切は夏だけ見る（dat の `[1]` は雪でなくアニメの 2 こま目）
 
 ## 画面を出さない本体での読み込みの検査（#236）
 
