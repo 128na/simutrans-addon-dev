@@ -350,7 +350,7 @@ want=$'local OX = 1;\nlocal OY = -2;\nlocal P = "";\nlocal L = true;\nlocal a = 
 got=$(split_locals "$nutdir/multi.nut")
 [ "$got" = "$want" ] || { printf 'split_locals の出力が違う:\n%s\n' "$got" >&2; exit 1; }
 # game_lib.sh は、任意の変数を渡さず set -euo pipefail でも、写しの作成と後片付けが通る（ゲームは起こさない。#1255）
-mkdir -p "$nutdir/game/save" "$nutdir/game/pak128" && touch "$nutdir/game/sim-WinGDI64-OTRPv64.exe" "$nutdir/game/a.dll" \
+mkdir -p "$nutdir/game/save" "$nutdir/game/pak128" && touch "$nutdir/game/sim-WinGDI64-OTRPv64.exe" "$nutdir/game/a.dll" "$nutdir/game/pak128/ground.pak" \
   "$nutdir/game/save/flat_1024_left_3.sve" "$nutdir/game/settings.xml.v64" "$nutdir/mcp.py"
 env -u GAME_KEEP -u DAYNIGHT_LEVEL -u PAKSET -u PAKSET_SRC -u NO_SETTINGS -u EXTRA_TEXTS -u COPY_DIRS -u SAVE -u SAVE_FILE -u SETTINGS -u EXE -u PORT \
   MCP_CLIENT="$nutdir/mcp.py" GAME_DIR="$nutdir/game" bash -c 'set -euo pipefail; . "$1"; game_copy "$2/copy"; game_unlink "$2/copy"; game_cleanup; [ -d "$2/copy/pak128" ] || [ -d "$2/copy/addons/pak128" ]' \
