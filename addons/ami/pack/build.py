@@ -12,6 +12,8 @@ src/ の dat から、全部入りのまとめ（dist/ami.pak）と、種類別�
     dist/ami_scenery.pak 景観（盛土の way・建物・道路標識・斜張橋に見せる way・空港の道・料金所: ami_embankment_*・ami_sign_*・ami_stayed_*・ami_taxiway_*・ami_apron*・ami_runway_*・ami_tollgate_*・大型の駐機場と格納庫 ami_air_stop_*・ami_hangar_*・高架下の建物 ami_viaduct_*）
     dist/ami_rail_old.pak 旧描画位置（SIS に合う）の線路と、その壁・架線・橋脚（catalog.is_old。#26・ADR 0011）。全部入りの ami.pak と、上の種類別の pak には入らない
 dat が 1 つも無い種類の pak は作らない。makeobj は CPU の数まで並べて流し（#961）、全部を待ってから pak の順に結果を出す。
+ami.pak は makeobj で作らず、種類別の pak の物を dat の順に並べ直してまとめる（makeobj で作るのと同じバイト列になる。いちばん長い makeobj が要らない。#1278）。
+ami.pak に入る dat がどれかの種類の pak から漏れるときだけ、makeobj で作る。
 makeobj の出力に WARNING か ERROR があれば、その pak の出力を見せて 1 で終わる（ACCEPTANCE 1-5）。
 作った後、分岐の追加画像（Y字分岐・三方分岐。絵の番号 26〜35）を継ぎ足す: src/ex_donors.dat（blender/ami_dat.py が書く提供用の物）を
 work/ex/donors.pak に作り、ex_graft.py で dist/ の各 pak の対象の物（線路・路面軌道・道路の way と架線つきの壁）へ写す。提供用の物は dist/ に入らない。
@@ -23,6 +25,7 @@ BUILD_SKIP_MISSING=1 を付けると、絵のシート（PNG）が無い dat を
 --stage-sheeted <フォルダ> は、絵のシートが全部ある dat とそのシートをフォルダにコピーして終わる（check.sh の 256 の dat_linter 用）。
 SHEET_LAYOUT=1 を付けると、work/layout/ のシートと dat から work/layout/dist/ に作る（レイアウト検証用モード。ADR 0005）。
 """
+import collections
 import concurrent.futures
 import glob
 import os
@@ -102,6 +105,26 @@ def makeobj_all(jobs):
         sys.exit(f"[build] makeobj が失敗か警告あり: {' '.join(failed)}")
 
 
+def assemble(out, parts, dats, dist=DIST):
+    """dist の pak parts の物を、dats の name の順に並べ直して 1 つの pak out にまとめる。
+    物の名前の集まりが dats の name= と合わなければ（欠け・重なり）止まる"""
+    names = []
+    for dat in dats:
+        with open(dat, encoding="utf8") as f:
+            names += re.findall(r"^name=(.*?)\s*$", f.read(), re.M)
+    order = {name: i for i, name in enumerate(names)}
+    nodes = []
+    for part in parts:
+        head, root = ex_graft.read_pak(os.path.join(dist, part))
+        nodes += root.children
+    have, want = collections.Counter(map(ex_graft.name_of, nodes)), collections.Counter(names)
+    if have != want:
+        sys.exit(f"[build] {out}: 種類別の pak の物が dat の name と合わない（足りない {sorted(want - have)[:10]}・余り {sorted(have - want)[:10]}）")
+    root.children = sorted(nodes, key=lambda n: order[ex_graft.name_of(n)])
+    ex_graft.write_pak(os.path.join(dist, out), head, root)
+    print(f"[build] {out}: {len(dats)} dat（種類別の pak を並べ直してまとめた）")
+
+
 def sheet_names(dat):
     """dat が指す絵のシートの名前（`<シート>.<行>.<列>` の <シート>）"""
     with open(dat, encoding="utf8") as f:
@@ -158,12 +181,17 @@ def main():
     if not dats:
         sys.exit("[build] src/ に ami_*.dat が無い（先に blender/ami_dat.py）")
     stem = lambda d: os.path.splitext(os.path.basename(d))[0]
-    jobs = [("ami.pak", [d for d in dats if belongs("ami.pak", stem(d))])]
+    everything = [d for d in dats if belongs("ami.pak", stem(d))]
+    jobs = []
     for out in KINDS:
         part = [d for d in dats if belongs(out, stem(d))]
         if part:
             jobs.append((out, part))
-    outs = [job[0] for job in jobs]
+    kinds = [job for job in jobs if job[0] != OLD_PAK]
+    assembled = set(everything) == {d for job in kinds for d in job[1]}
+    if not assembled:  # どの種類の pak にも入らない dat があるときは、ami.pak も makeobj で作る
+        jobs.insert(0, ("ami.pak", everything))
+    outs = ["ami.pak"] + [job[0] for job in jobs if job[0] != "ami.pak"]
     # 分岐の追加画像は線路・路面軌道・道路の物の継ぎ足し。256 の PNG をコミットしない CI（BUILD_SKIP_MISSING）は、
     # 提供用の dat が指すシートが欠けているので継ぎ足さない（全部のシートを描いた手元では継ぎ足す。#261）
     ex_ok = not os.environ.get("BUILD_SKIP_MISSING") or has_sheets(os.path.join(SRC, EX_DONORS))
@@ -172,8 +200,10 @@ def main():
         if not os.path.exists(donors_dat):
             sys.exit(f"[build] {donors_dat} が無い（先に blender/ami_dat.py）")
         os.makedirs(EX_WORK, exist_ok=True)
-        jobs.insert(1, ("donors.pak", [donors_dat], EX_WORK))  # 時間のかかる物から始める（ami.pak の次）
+        jobs.insert(0, ("donors.pak", [donors_dat], EX_WORK))  # 時間のかかる物から始める
     makeobj_all(jobs)
+    if assembled:
+        assemble("ami.pak", [job[0] for job in kinds], everything)
     if ex_ok:
         graft_ex(outs)
 
