@@ -10,7 +10,8 @@ import sys
 import unittest
 from unittest import mock
 
-import numpy  # noqa: F401  (sheetlib が読む。下の patch.dict が外すと読み直せないので、先に読む)
+import numpy  # sheetlib も読む。下の patch.dict が外すと読み直せないので、先に読む
+from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
 TOOLS = os.path.join(ROOT, "tools", "blender")
@@ -78,12 +79,54 @@ class StandPaintTest(unittest.TestCase):
         _, airport, large = load_sheetlib()
         render = mock.MagicMock(return_value="x.png")
         names = ("set_anchor", "clear_models", "_build", "_stand_objects", "load_rgba8", "cut_alpha", "save_rgba",
-                 "_empty_cell", "make_sheet", "named_materials", "colour_face")
-        with mock.patch.multiple(large, _render_on_pavement=render, ONLY=(), **{n: mock.DEFAULT for n in names}):
+                 "_empty_cell", "make_sheet", "named_materials", "colour_face", "_fill_stand_ground")
+        with mock.patch.multiple(large, _render_on_pavement=render, ONLY=(), LAYOUT=False, **{n: mock.DEFAULT for n in names}) as mocks:
             large.airport_stand_sheet("x.png")
+        # 地面の穴を塞ぐ処理は、描き直すまで絵の検査に出ないので、呼び出しをここで見る（#1281）
+        self.assertEqual([call.args[2:] for call in mocks["_fill_stand_ground"].call_args_list],
+                         [(side, snow) for snow in (False, True) for side in large.STAND_SIDES])
         self.assertTrue(render.called)
         for call in render.call_args_list:
             self.assertEqual(call.kwargs["paint_drop"], airport.ROAD_CY - airport.GROUND_CY)
+
+
+class StandSheetTest(unittest.TestCase):
+    """描き終えた大型の駐機場のシート（向き 0〜3 × 夏・雪）。升は、セルの (64, 96) から 128×128（dat のオフセット -64,-96）"""
+
+    @staticmethod
+    def tiles():
+        a = numpy.array(Image.open(os.path.join(ROOT, "addons", "ami", "src", "ami_air_stop_large.png")).convert("RGBA")).astype(int)
+        for season in (0, 1):
+            for layout in range(4):
+                yield season, layout, a[season * 256 + 96:season * 256 + 224, layout * 256 + 64:layout * 256 + 192]
+
+    def test_whole_ground_is_opaque(self):
+        """升の地面の画素は全部不透明（透明だと、下の誘導路が暗い縁と点線に見える。#1281）。pak128 の平らな地面は、
+        列 x の一番下が左半分で 96 + x // 2、右半分で 127 - (x - 64) // 2、一番上は 192 - 一番下"""
+        for season, layout, t in self.tiles():
+            with self.subTest(season=season, layout=layout):
+                holes = []
+                for x in range(128):
+                    low = 96 + x // 2 if x < 64 else 127 - (x - 64) // 2
+                    holes += [(x, y) for y in range(192 - low, low + 1) if t[y, x, 3] < 255 or tuple(t[y, x, :3]) == (231, 255, 255)]
+                self.assertEqual(holes, [])
+
+    def test_west_joint_pixel_above_the_ground_is_opaque(self):
+        """西向き（向き 3）の目地の (42,74) は升の地面の 1px 上で、地面の板がほぼ不透明（STAND_PLATE_KEEP）なので塗る（#1281）"""
+        for season, layout, t in self.tiles():
+            if layout == 3:
+                with self.subTest(season=season):
+                    self.assertEqual(t[74, 42, 3], 255)
+                    self.assertNotEqual(tuple(t[74, 42, :3]), (231, 255, 255))
+
+    def test_marks_do_not_reach_the_last_row(self):
+        """縁を塞いだ画素は舗装の色で、止まる所の印を太らせない: つながる辺が奥の向き（北・西 = 2・3）では、地面の一番下の行に黄色が無い。
+        手前の向き（南・東）では、誘導の黄線が一番下の行まで届く（隣の誘導路の線と切れない）"""
+        for season, layout, t in self.tiles():
+            with self.subTest(season=season, layout=layout):
+                low = [t[96 + x // 2 if x < 64 else 127 - (x - 64) // 2, x] for x in range(128)]
+                yellow = [x for x, p in enumerate(low) if p[0] - p[2] > 60]
+                self.assertEqual(bool(yellow), layout < 2, yellow)
 
 
 class HangarTest(unittest.TestCase):
