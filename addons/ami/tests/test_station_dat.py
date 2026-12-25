@@ -5,7 +5,11 @@
 """
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))
+from catalog import RAIL_FOOTBRIDGES  # noqa: E402
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 LINE = re.compile(r"^(backimage|frontimage)\[(\d+)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-96$", re.M)
@@ -40,6 +44,10 @@ class StationDat(unittest.TestCase):
         want = {(key, la, s): (2 * s + front, la) for la in range(16) for s in (0, 1) for front, key in enumerate(("backimage", "frontimage"))}
         for name in ("ami_rail_footbridge", "ami_rail_footbridge_reverse"):  # 逆向き（#1379）は絵だけが違う
             self.check(name, 16, want, ("type=stop", "cost=120000", "noconstruction=1"))
+
+    def test_reverse_way(self):
+        """逆向きの物は way=-1 で描く（取り違えると、今の物と同じ絵になる。#1379）"""
+        self.assertEqual(RAIL_FOOTBRIDGES, {"ami_rail_footbridge": 1, "ami_rail_footbridge_reverse": -1})
 
     def test_reverse_values(self):
         """逆向きの dat は、名前（とシートの名前）のほかは今の物と同じ（値段・維持費・性能・年代。#1379）"""
