@@ -987,6 +987,8 @@ ami_viaduct_gate
 高架下の改札口（AMI）
 ami_viaduct_bicycle
 高架下の駐輪場（AMI）
+ami_viaduct_bicycle_open
+高架下の駐輪場（屋根なし）（AMI）
 ami_riverbed_reed
 河原の葦原（AMI）
 ami_riverbed_gravel

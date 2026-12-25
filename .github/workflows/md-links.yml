@@ -43,5 +43,9 @@ jobs:
       - name: 検査の道具のテスト
         run: python3 -m unittest discover -v -s tools/ci -p "test_*.py"
 
+      # md だけの PR は addon-ami が流れないので、changes/ の名前と中身の形はここで見る（v0.0 はまとめ忘れに当たる版が無い。#1406）
+      - name: AMI の版の変更の行の形
+        run: python3 addons/ami/pack/changelog.py --version v0.0 --check
+
       - name: リンクとアンカーの検査
         run: python3 tools/ci/check_md_links.py

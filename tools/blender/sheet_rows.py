@@ -61,11 +61,11 @@ DEPOT_CURSOR_CELL = (1, DEPOT_LAYOUTS)
 YARD_LAYOUTS = 8
 YARD_ICON_CELL = (0, YARD_LAYOUTS)
 YARD_CURSOR_CELL = (1, YARD_LAYOUTS)
-# 高架の下の建物（名所の建物。AMI の ami_viaduct_*。#1183）: 種類ごとに 列 = layout（店・改札は 0〜3 = 正面が南・東・北・西、駐輪場は 0・2 = 列が東西、1・3 = 南北。
+# 高架の下の建物（名所の建物。AMI の ami_viaduct_*。#1183）: 種類ごとに 列 = layout（店・改札は 0〜3 = 正面が南・東・北・西、駐輪場（屋根つき・屋根なし）は 0・2 = 列が東西、1・3 = 南北。
 # 4〜7 は斜めで、正面が南東・北東・北西・南西。#1355）、
 # 行 0 = 夏・行 VIADUCT_SNOW_ROW = 雪（奥の絵）、行 VIADUCT_LIGHT_ROW = 夏・その VIADUCT_SNOW_ROW 下 = 雪の、足元へこぼれる光（手前の絵）。
 # その右の列の行 0・1 は空き（名所の建物はアイコン・カーソルを持たない）。offset は車庫と同じ BUILDING_OFFSET
-VIADUCT_LAYOUTS = {"shop_a": 8, "shop_b": 8, "gate": 8, "bicycle": 8}
+VIADUCT_LAYOUTS = {"shop_a": 8, "shop_b": 8, "gate": 8, "bicycle": 8, "bicycle_open": 8}
 VIADUCT_SNOW_ROW = 1
 VIADUCT_LIGHT_ROW = 2
 VIADUCT_ICON_CELLS = {kind: (0, n) for kind, n in VIADUCT_LAYOUTS.items()}
