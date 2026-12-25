@@ -24,6 +24,7 @@ from mathutils import Vector
 
 from sheet_rows import FENCE_FRONT_ROW, SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらしと、柵の手前の絵の行（奥の絵 4 行 → 手前の絵 4 行）。dat を書く側も同じ定義を読む（#302）
 
+from . import core as _core
 from . import sheetlib as _s
 from . import vegetation as _veg
 from .cells import (MASK_NAMES, ROAD_CY, _code, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell,
@@ -230,7 +231,7 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
                 if elevated and name in ELEV_END_OPEN:
                     exits = ELEV_END_OPEN[name]
                 cells[(r + dr, c)] = _cell(cname, exits, slope, is_snow, paving, snow, elevated, name)
-                if is_snow and snow_slope and name in snow_slope[2]:
+                if is_snow and snow_slope and name in snow_slope[2] and not _core.LAYOUT:
                     shift, *span = snow_slope[2][name]
                     _tone_snow_slope(cells[(r + dr, c)], shift, *snow_slope[:2], *span)
         clear_models()

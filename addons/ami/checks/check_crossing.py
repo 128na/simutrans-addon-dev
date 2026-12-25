@@ -5,6 +5,7 @@
 踏切の奥の絵は、道路の way のシートの直線のセルを下地に写して描く（tools/blender/sheetlib/crossing.py の crossing_sheet）。
 道路のシートを描き直して踏切を描き直し忘れると、踏切のタイルだけ古い路面になる（check.sh は Blender で描かないので、
 絵を比べても気づけない）。crossing_sheet は、写したセルの sha256 を踏切のシートの横の控え（<踏切のシート>.road_cells.txt）に書く。
+狭軌 × 線路の交差（#1414。rail_crossing_sheet）は、雪の絵に写した線路のシートの雪のセルを同じ控えに書く。
 水路の踏切（#117・#1056。tools/blender/sheetlib/canal_crossing.py）も同じ控えに、写した運河（と道路）のセルを書く。
 ここでは、控えのセルを今の道路・運河のシートから読み直して sha256 を比べ、違えば「道路のシートの後に踏切を描き直す」と言って 1 で終わる。
 """

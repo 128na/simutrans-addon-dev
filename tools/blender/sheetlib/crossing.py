@@ -774,7 +774,7 @@ def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb, snow=None):
     """線路 × 線路の平面交差のシート（#663。狭軌が線路を横切る）。本体は 2 本の way の絵の上に踏切の絵を重ねるので、上に描かれる way の道床に
     隠れる下の way のレール（側面と頭頂面）だけを描き直す。レールを切る溝は描かない。道床とまくらぎは 2 本の way の絵のまま。
     rail は下の way のレール (内側, 外側, 上面)、reach は描き直す長さ（タイルの中心から。上の way の道床の半幅より少し長く）、side_rgb は側面の色。
-    シートは 1 行 2 列で、列 0 が上の way が南北（下の way は東西）、列 1 が上の way が東西。dat の waytype[0] は番号の小さい下の way（線路）なので、
+    シートは 2 列（snow を渡さなければ 1 行、渡せば雪の行を足す）で、列 0 が上の way が南北（下の way は東西）、列 1 が上の way が東西。dat の waytype[0] は番号の小さい下の way（線路）なので、
     列 0 を [ew]、列 1 を [ns] が指す（tools/blender/sheet_rows.py の NARROW_RAIL_CROSSING_COLS）。行 0 は夏の絵。
     snow を渡さなければ雪の絵も行 0 を指す（1 行だけ）。snow は雪の絵の辞書（#1414）: over_bed（上の way の道床の形）・
     tracks（下の線路ごとの (way のシートのファイル名, 道床の形, 道床の基準面の名前)。雪の絵は行 1 から、この並びで 1 行ずつ）。
@@ -814,7 +814,7 @@ def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb, snow=None):
             owner = _bed_owner(f"{sheet}_{over_dir}_bed{i}", straight(-unit * half, unit * half), straight(-over_unit * half, over_unit * half),
                                bed, snow["over_bed"], (datum_move(datums[datum]), datum_move(datums["bed"])))
             src_col = {"ns": 2, "ew": 3}[under_dir]
-            cell = _snow_rail_crossing(os.path.join(_s.SRC, track_png), (WAY_SNOW_ROWS, src_col), owner, img[..., 3] > 0, stamp)
+            cell = _snow_rail_crossing(os.path.join(_core.SRC, track_png), (WAY_SNOW_ROWS, src_col), owner, img[..., 3] > 0, stamp)
             path_png = os.path.join(_s.WORK, f"{sheet}_{over_dir}_snow{i}_full.png")
             save_rgba(path_png, cell)
             cells[(1 + i, col)] = path_png
