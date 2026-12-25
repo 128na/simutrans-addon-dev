@@ -19,6 +19,7 @@ import time
 SW_SHOWMINNOACTIVE = 7  # 最小化して、アクティブにしない
 # 写さずにジャンクションにするフォルダ（本家の中身を読むだけ）
 LINKS = ("ai", "font", "music", "pak128", "scenario", "script", "text", "themes")
+MARKER = ".std_start_copy"  # この道具が作った写しの目印。無いフォルダは消さない
 
 
 def make_junction(link, target):
@@ -39,9 +40,27 @@ def remove_tree(path):
     shutil.rmtree(path)
 
 
-def build_copy(game_dir, work, paks, exe):
+def overlaps(a, b):
+    """2 つのフォルダが同じか、片方がもう片方の中にある"""
+    a, b = (os.path.normcase(os.path.realpath(p)) for p in (a, b))
+    try:
+        return os.path.commonpath([a, b]) in (a, b)
+    except ValueError:  # ドライブが違う
+        return False
+
+
+def prepare_work(game_dir, work):
+    """写しの置き場を空にして作る。本家のフォルダと重なる場所と、この道具の写しでないフォルダは、消さずに止まる"""
+    if overlaps(game_dir, work):
+        raise OSError(f"写しの置き場が本家のフォルダと重なる: {work}")
+    if os.path.lexists(work) and not os.path.isfile(os.path.join(work, MARKER)):
+        raise OSError(f"写しの置き場に、この道具の写しでないフォルダがある: {work}")
     remove_tree(work)
     os.makedirs(work)
+    open(os.path.join(work, MARKER), "w").close()
+
+
+def build_copy(game_dir, work, paks, exe):
     shutil.copy(os.path.join(game_dir, exe), work)
     for dll in glob.glob(os.path.join(glob.escape(game_dir), "*.dll")):
         shutil.copy(dll, work)
@@ -81,9 +100,10 @@ def run(exe_path, work, wait):
 def check(game_dir, paks, work, wait, exe="simutrans.exe"):
     """(合否, 結果の 1 行) を返す。起動の準備ができないときは OSError"""
     work = os.path.abspath(work)
-    build_copy(game_dir, work, paks, exe)
+    prepare_work(game_dir, work)
     log = os.path.join(work, "simu.log")
     try:
+        build_copy(game_dir, work, paks, exe)
         code, seconds = run(os.path.join(work, exe), work, wait)
         text = ""
         if os.path.isfile(log):

@@ -6,7 +6,7 @@
 どちらのフォルダにも書き込まない（写しで起動する）。GitHub からは前の版の zip を取るだけで、リリースの作成・公開・タグ付けはしない。
 
 段（順に流す）:
-  prepare   前の版の zip（ami-<前の版> のリリース）を取って展開し、その版のタグの dat と敷く台本を work/old_dat に出す
+  prepare   前の版の zip（ami-<前の版> のリリース）を取って展開し、その版のタグの dat と敷く台本を work/old_dat/<前の版> に出す
   build     pack/build.py
   zip・zip-old        配る zip と旧描画位置の zip を組む（pack/release.py）
   verify・verify-old  zip を元のファイルと照らす（release.py --verify --prev）
@@ -16,7 +16,8 @@
 prepare・build・zip・zip-old が落ちたら、後の段は使う物が無いので流さない。ほかの段は落ちても次を流す。
 --only <段>... はその段だけを流す（前の回に作った物を使う。やり直し用。ほかの段は「流していない」）。
 
-最後に段ごとの合否と zip の SHA-256 を出し、work/release/check/<版>/result.txt にも書く（段の出力は同じフォルダの <段>.log）。
+最後に段ごとの合否と zip の SHA-256 を出し、work/release/check/<版>/result.txt（--only は result-only.txt）にも書く（段の出力は同じ
+フォルダの <段>.log）。
 終了コード: 0 = 全部の段が合格、1 = 不合格の段がある、2 = 不合格は無いが流していない段がある。
 """
 import argparse
@@ -24,6 +25,7 @@ import glob
 import hashlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -39,6 +41,10 @@ FATAL = ("prepare", "build", "zip", "zip-old")  # 落ちたら後の段を流さ
 PASS, FAIL, SKIP = "合格", "不合格", "流していない"
 OLD = build.OLD_PAK[:-4]
 MAIN = [k[:-4] for k in build.KINDS if k != build.OLD_PAK]
+# 中で流す道具の動きを変える環境変数。残っていると、別の dat・pak・台本を使って「合格」になりうるので、外してから流す
+DROP_ENV = ("SHEET_PAK_SIZE", "SHEET_LAYOUT", "BUILD_SKIP_MISSING", "PAKS", "BETA_NUT", "DAT_DIR", "SAVE_AS", "COUNT_OUT", "OLD_DAT_DIR",
+            "OLD_NUT", "SAVE", "SAVE_FILE", "SETTINGS", "EXE", "GAME_ARGS", "PAKSET", "PAKSET_SRC", "COPY_DIRS", "NO_SETTINGS",
+            "EXTRA_TEXTS", "DAYNIGHT_LEVEL", "GAME_KEEP")
 
 
 class StageError(Exception):
@@ -46,7 +52,9 @@ class StageError(Exception):
 
 
 def find_bash():
-    """Git for Windows の bash（素の "bash" は、Windows では WSL の物に当たることがある）。環境変数 BASH で指定もできる"""
+    """Git for Windows の bash（素の "bash" は、Windows では WSL の物に当たることがある）。環境変数 BASH があればそれを使う"""
+    if os.environ.get("BASH"):
+        return os.environ["BASH"]
     if os.name != "nt":
         return "bash"
     git = shutil.which("git")
@@ -56,7 +64,7 @@ def find_bash():
         if os.path.isfile(path):
             return path
         d = os.path.dirname(d)
-    return os.environ.get("BASH") or "bash"
+    return "bash"
 
 
 class Run:
@@ -112,7 +120,7 @@ class Run:
         r = subprocess.run(["git", "archive", f"refs/tags/{tag}:{ADDON}", "src", "ingame/beta_check.nut"], cwd=top, capture_output=True)
         if r.returncode:
             raise StageError(f"git archive {tag} が失敗: {r.stderr.decode('utf8', 'replace').strip()}")
-        old = os.path.join(HERE, "work", "old_dat")
+        old = os.path.join(HERE, "work", "old_dat", prev)
         shutil.rmtree(old, ignore_errors=True)
         with tarfile.open(fileobj=io.BytesIO(r.stdout)) as t:
             t.extractall(old, filter="data")
@@ -131,9 +139,12 @@ class Run:
         paks = [OLD] if suffix else MAIN
         self.py("pack/release.py", "--version", self.a.version + suffix, "--paks", *paks, *extra, "--verify",
                 "--prev", f"work/release/prev/ami-{self.a.prev}{suffix}.zip")
+        with open(self.log, encoding="utf8", errors="replace") as f:
+            found = re.search(r"無くなった (\d+)", f.read())
+        return f"前の版から無くなったファイル {found.group(1)}（名前は {self.log}）" if found else ""
 
     def verify_old(self):
-        self.verify("-old", ("--readme", "release/readme_old.txt", "--no-thumbnail"))
+        return self.verify("-old", ("--readme", "release/readme_old.txt", "--no-thumbnail"))
 
     def game(self, script, offset, env):
         if not self.a.game_dir or not self.a.base_port:
@@ -149,7 +160,7 @@ class Run:
 
     def save(self, suffix="", offset=2):
         self.game("ingame/save_compare.sh", offset, {
-            "OLD_DAT_DIR": "work/old_dat/src", "OLD_NUT": "work/old_dat/ingame/beta_check.nut",
+            "OLD_DAT_DIR": f"work/old_dat/{self.a.prev}/src", "OLD_NUT": f"work/old_dat/{self.a.prev}/ingame/beta_check.nut",
             "OLD_PAKS": " ".join(self.prev_paks(suffix)), "NEW_PAKS": " ".join(self.new_paks(suffix))})
 
     def save_old(self):
@@ -177,8 +188,7 @@ def run_stages(run, only, std_dir):
             run.log = os.path.join(run.log_dir, name + ".log")
             open(run.log, "wb").close()
             try:
-                getattr(run, name.replace("-", "_"))()
-                results[name] = (PASS, "")
+                results[name] = (PASS, getattr(run, name.replace("-", "_"))() or "")
             except Exception as e:  # 段が落ちた理由は何でも不合格にする
                 results[name] = (FAIL, f"{e}（{run.log}）")
                 with open(run.log, encoding="utf8", errors="replace") as f:
@@ -223,10 +233,18 @@ def main(argv=None):
     ap.add_argument("--only", nargs="+", choices=STAGES, help="この段だけを流す")
     a = ap.parse_args(argv)
 
+    dropped = [k for k in DROP_ENV if os.environ.pop(k, None) is not None]
+    if dropped:
+        print(f"[check] 環境変数は外して流す: {' '.join(dropped)}")
+
     run = Run(a)
     os.makedirs(run.log_dir, exist_ok=True)
+    # --only の結果は、全部の段を流した回の結果に上書きしない
+    result = os.path.join(run.log_dir, "result-only.txt" if a.only else "result.txt")
+    if os.path.exists(result):
+        os.remove(result)  # 途中で止まったときに、前の回の結果が残らないようにする
     lines, code = report(run, run_stages(run, a.only, a.std_dir))
-    with open(os.path.join(run.log_dir, "result.txt"), "w", encoding="utf8", newline="\n") as f:
+    with open(result, "w", encoding="utf8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
     sys.exit(code)

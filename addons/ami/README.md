@@ -369,7 +369,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 
 ゲームでの確認は、検証用のフォルダ（`addon_check`。親フォルダの `AGENTS.md`）の写しを OTRP（v64）で起動し、MCP のスクリプトを流す。`ingame/` のスクリプトの起動・停止は `ingame/game_lib.sh` の共通の関数で、実行ファイル・地図・設定の既定は v64（`sim-WinGDI64-OTRPv64.exe`・`flat_1024_left_3.sve`・`settings.xml.v64`）。地図は 1024 四方で、x=0〜507 が温暖（高さ 0）、x=512〜1022 が降雪の高さの台地（高さ 8）。台地は塗らなくても雪で、地形を上げ下げしても雪のまま（[`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.1）。`GAME_DIR` は必ず渡し（絶対パスを既定に持たない）、`PORT` は作業ごとに割り当てられた範囲の中を渡す。
 ゲームは最小化して起動し、使っている窓から最前面を奪わない（`ingame/launch_min.py`。撮影と MCP は最小化のまま動く。#654、本体の癖は [`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.2.2）。開いたままのゲームを画面で見るときは、タスクバーから戻す。`GAME_KEEP=1` を付けると、今までどおり画面に出して起動する（呼び方によっては最前面に出る）。`game_cleanup` で閉じるスクリプトは閉じなくなる（`before_after.sh` と `sample_parallel.sh` はこの指定でも閉じる）。
-makeobj は本家と同じもの（60.12）なので、ふだんの確認は OTRP だけで行う。配る pak で本家 125.0.1 が起動することは、配る前に `pack/std_start.py`（`release_check.py` の `std` の段。本家のフォルダの写しで起動し、落ちずに起動の画面まで進むかを見る）で確かめる。敷いた物の見た目はユーザーが確かめる（スクリプトが使えない。ACCEPTANCE の 6-4）。
+makeobj は本家と同じもの（60.12）なので、ふだんの確認は OTRP だけで行う。配る前に、配る pak で本家 125.0.1 が起動することを `pack/std_start.py`（`release_check.py` の `std` の段。本家のフォルダの写しで起動し、落ちずに起動の画面まで進むかを見る）で確かめる。敷けるかと見た目は、ユーザーが確かめる（スクリプトが使えない。ACCEPTANCE の 6-4）。
 
 ```bash
 GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/sample_check.sh   # 閉じるのは PORT=<ポート> STOP=1 を付けて同じスクリプト
