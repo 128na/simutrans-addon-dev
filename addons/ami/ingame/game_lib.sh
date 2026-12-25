@@ -31,13 +31,24 @@
 #   PAKSET    … 地面などの元になる pak のフォルダ名（GAME_DIR の中。既定 pak128）。256 の確認は pak256poc（#266）。-objects と addons/<PAKSET>/ に使う
 #   PAKSET_SRC … 渡すと、写しの <PAKSET>/ を写さず、この場所へのジャンクション（読むだけ）にする。pak256poc は 1.6GB あるので写さない。
 #                写しを消すときは、先にジャンクションだけを外す（rm -rf が元の中身を消さないように。game_remove）
+#
+# Linux（GitHub Actions とクラウド。配る前の検査。#1369）: OS で道を分け、Windows の道は変えない。
+#   GAME_DIR は setup-cloud-game.sh --check が作るフォルダ（EXE の既定は sim）。保存データが GAME_DIR/save/ に無ければ ingame/maps/ の控えを使う。
+#   設定のファイルは要らない（SETTINGS のファイルがあれば写し、送信用の記録を空にする）。検査に効く値は次で決まる:
+#     自由に建てられることと左側通行（土台の保存データの値）、昼夜を止めること（day_night_shift = 0。Windows と同じ）、
+#     使用状況を送らないこと（settings.xml が無ければ記録も無い。起動の後に simu.log の印で確かめ、違えば起動の失敗にする）
+#   Xvfb の仮想の画面（SCREEN。既定 1280x800）で動かす。GAME_LOG_DIR を渡すと、写しを消す前に simu.log をそこへ残す。
+#   GAME_OS=linux・windows … 道の選び（既定は uname で決める。単体テストが Windows の道を Linux で確かめるために使う）
 _GL_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+if [ -z "${GAME_OS:-}" ]; then case $(uname -s) in Linux) GAME_OS=linux ;; *) GAME_OS=windows ;; esac; fi
+game_linux() { [ "$GAME_OS" = linux ]; }
+if game_linux; then declare -A _GL_RUN; fi  # ポート → 起動した写し（Linux だけ）
 source "$_GL_DIR/mcp_client.sh" || return 1
 [ -n "${PORT:-}" ] && M="python -X utf8 $MCP_CLIENT --port $PORT"
 
 game_defaults() {
   GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する（addon_check の場所は親の AGENTS.md）}
-  EXE=${EXE:-sim-WinGDI64-OTRPv64.exe}
+  if game_linux; then EXE=${EXE:-sim}; else EXE=${EXE:-sim-WinGDI64-OTRPv64.exe}; fi
   SAVE=${SAVE:-flat_1024_left_3}
   SETTINGS=${SETTINGS:-settings.xml.v64}
 }
@@ -60,6 +71,7 @@ game_settings() {
 
 # game_junction <リンク> <元>: ディレクトリのジャンクションを作る
 game_junction() {
+  if game_linux; then ln -s "$(realpath "$2")" "$1"; return; fi
   MSYS2_ARG_CONV_EXCL="*" cmd.exe /c mklink /J "$(cygpath -w "$1")" "$(cygpath -w "$2")" > /dev/null
 }
 
@@ -72,7 +84,8 @@ game_copy() {
     *) echo "[${GAME_TAG:-game}] DAYNIGHT_LEVEL は 0〜9 の整数にする: $DAYNIGHT_LEVEL" >&2; return 1 ;;
   esac
   mkdir -p "$dir/save" || return 1
-  cp "$GAME_DIR/$EXE" "$GAME_DIR"/*.dll "$dir/" || return 1
+  if game_linux; then cp "$GAME_DIR/$EXE" "$dir/" || return 1
+  else cp "$GAME_DIR/$EXE" "$GAME_DIR"/*.dll "$dir/" || return 1; fi
   for d in ${COPY_DIRS:-config font themes text script music ${PAKSET:-pak128} addons}; do
     if [ -n "${PAKSET_SRC:-}" ] && [ "$d" = "${PAKSET:-pak128}" ]; then
       [ -d "$PAKSET_SRC" ] || { echo "[${GAME_TAG:-game}] PAKSET_SRC が無い: $PAKSET_SRC" >&2; return 1; }
@@ -89,7 +102,13 @@ game_copy() {
     { printf 'daynight_level = %s\n' "$DAYNIGHT_LEVEL"; cat "$dir/config/simuconf.tab"; } > "$dir/config/simuconf.tab.new" &&
       mv -f "$dir/config/simuconf.tab.new" "$dir/config/simuconf.tab" || return 1
   fi
-  cp "${SAVE_FILE:-$GAME_DIR/save/$SAVE.sve}" "$dir/save/$SAVE.sve" || return 1
+  src=${SAVE_FILE:-$GAME_DIR/save/$SAVE.sve}
+  if game_linux; then
+    [ -n "${SAVE_FILE:-}" ] || [ -f "$src" ] || src=$_GL_DIR/maps/$SAVE.sve
+    # 既定のフォント（prop.fnt）に日本語が無い。config/ の方に書いた fontname は本体が元に戻すので、写しの直下に置く（simmain.cc）
+    if [ -f "$dir/font/m+10r.bdf" ]; then echo 'fontname = font/m+10r.bdf' > "$dir/simuconf.tab" || return 1; fi
+  fi
+  cp "$src" "$dir/save/$SAVE.sve" || return 1
   [ -n "${NO_SETTINGS:-}" ] || game_settings "$dir" || return 1
   # 訳のファイル（EXTRA_TEXTS。addons/pak128/text/<言語>_<名前>.tab。本体は名前の先頭 2 文字で言語を決める: dataobj/translator.cc）
   for p in ${EXTRA_TEXTS:-}; do mkdir -p "$dir/addons/${PAKSET:-pak128}/text" && cp "$p" "$dir/addons/${PAKSET:-pak128}/text/$(basename "$p")" || return 1; done
@@ -107,6 +126,14 @@ game_launch() {
   local log=${GAME_LOG:-/dev/null}
   case $log in [/\\]* | [A-Za-z]:*) ;; *) log=$PWD/$log ;; esac  # 写しへ cd する前の場所から数える（#754）
   [ "$log" = /dev/null ] || mkdir -p "$(dirname "$log")"  # 書き先のフォルダが無いと、ゲームが起動しない
+  if game_linux; then
+    local dir screen=${SCREEN:-1280x800}; dir=$(cd "$1" && pwd -P) || return 1
+    _GL_RUN[$2]=$dir
+    case " ${GAME_ARGS:-} " in *" -debug "*) ;; *) args+=(-log 1 -debug 3) ;; esac  # game_no_usage_log が simu.log を読む
+    (cd "$dir" && setsid xvfb-run -a -s "-screen 0 ${screen}x24" "$dir/$EXE" -use_workdir -singleuser -nosound -nomidi -lang ja \
+      -screensize "$screen" "${args[@]}" > "$log" 2>&1 < /dev/null &)
+    return 0
+  fi
   if [ -n "${GAME_KEEP:-}" ]; then
     (cd "$1" && "./$EXE" "${args[@]}" > "$log" 2>&1 &)
   else
@@ -118,6 +145,7 @@ game_launch() {
 # 応えたら画面の外を 1 回クリックする。最小化の起動では左上の道具の帯の吹き出しが撮影に写るので、何も押さずに消す
 # （#654。docs/reference/render-tools-quirks.md の 8.2.2）
 game_wait() {
+  if game_linux; then game_wait_linux "$1"; return; fi
   local i
   for i in $(seq 1 "${GAME_WAIT:-60}"); do
     if game_up "$1"; then
@@ -132,8 +160,49 @@ game_wait() {
   return 1
 }
 
+# game_pids <写し>: 写しの中の exe で動いているプロセスの番号（Linux。コマンドの文字でなく、実行ファイルの場所で見分ける）
+game_pids() {
+  local dir p exe; dir=$(cd "$1" 2> /dev/null && pwd -P) || return 0
+  for p in /proc/[0-9]*; do
+    exe=$(readlink "$p/exe" 2> /dev/null) || continue
+    case $exe in "$dir"/*) echo "${p#/proc/}" ;; esac
+  done
+}
+
+# game_no_usage_log <写し>: 使用状況を送っていないことを simu.log の印で確かめる（tools/ci/check_pak_load.py と同じ印）
+game_no_usage_log() {
+  if grep -aq "sent query:" "$1/simu.log" || ! grep -aq "statistics log is not send\." "$1/simu.log"; then
+    echo "[${GAME_TAG:-game}] 使用状況を送らない印がログに無いか、送った（$1/simu.log）" >&2
+    return 1
+  fi
+}
+
+# game_wait_linux <ポート>: 読み込みの途中でもポートは開くので、返り値が返るまで待つ。ゲームが落ちたら待たずに 1
+game_wait_linux() {
+  local i seen= dir=${_GL_RUN[$1]:?game_launch を先に呼ぶ}
+  for i in $(seq 1 "${GAME_WAIT:-60}"); do
+    if timeout 20 python -X utf8 "$MCP_CLIENT" --port "$1" --timeout 5 --run-squirrel "return 1;" 2> /dev/null | grep -q '"result": *"\?1'; then
+      game_no_usage_log "$dir"; return
+    fi
+    grep -aq "^FATAL ERROR" "$dir/simu.log" 2> /dev/null && break  # 知らせの窓を出したまま終わらない
+    if [ -n "$(game_pids "$dir")" ]; then seen=1
+    elif [ -n "$seen" ] || [ "$i" -gt 5 ]; then break; fi
+    sleep 2
+  done
+  echo "[${GAME_TAG:-game}] ゲームが起動しなかった（ポート $1）" >&2
+  tail -n 20 "$dir/simu.log" >&2
+  return 1
+}
+
 # game_kill <写し>: 写しの中の exe で動いているものだけを止める（ポートを開く前のゲームも含む）
 game_kill() {
+  if game_linux; then
+    local i pids; pids=$(game_pids "$1")
+    [ -n "$pids" ] && kill $pids 2> /dev/null
+    for i in $(seq 1 20); do pids=$(game_pids "$1"); [ -n "$pids" ] || return 0; command sleep 0.5; done
+    kill -9 $pids 2> /dev/null
+    return 0
+  fi
   local win; win=$(cd "$1" 2> /dev/null && pwd -W) || return 0
   powershell.exe -NoProfile -Command "\$d = '$win'.Replace('/', '\') + '\'; Get-Process | Where-Object { \$_.Path -and \$_.Path.StartsWith(\$d, 'OrdinalIgnoreCase') } | Stop-Process -Force" > /dev/null 2>&1
 }
@@ -146,7 +215,8 @@ game_unlink_all() {
   for d in "$1"/* "$1"/*/*; do
     [ -L "$d" ] || continue
     [ -L "${d%/*}" ] && continue  # 外せずに残ったジャンクションの先（元のフォルダ）の中の物は、触らない
-    MSYS2_ARG_CONV_EXCL="*" cmd.exe /c rmdir "$(cygpath -w "$d")" > /dev/null 2>&1 || true
+    if game_linux; then rm -- "$d" 2> /dev/null || true
+    else MSYS2_ARG_CONV_EXCL="*" cmd.exe /c rmdir "$(cygpath -w "$d")" > /dev/null 2>&1 || true; fi
     [ -L "$d" ] && { echo "[${GAME_TAG:-game}] ジャンクションを外せない: $d" >&2; left=1; }
   done
   return $left
@@ -174,6 +244,9 @@ game_start() {
 game_stop() {
   : "${WORK:?WORK に写しの置き場を決める}"
   game_kill "$WORK"
+  if game_linux && [ -n "${GAME_LOG_DIR:-}" ] && [ -f "$WORK/simu.log" ]; then
+    mkdir -p "$GAME_LOG_DIR" && cp "$WORK/simu.log" "$GAME_LOG_DIR/${GAME_TAG:-game}.log"
+  fi
   sleep 1
   game_remove "$WORK"
 }

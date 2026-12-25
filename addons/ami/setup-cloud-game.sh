@@ -2,6 +2,7 @@
 # クラウドの Claude Code（Claude Code on the web）で、ゲームの画面を撮る（ingame/cloud_shot.sh）ための物を用意する（#1243）。
 # 撮るセッションが、要るときだけ流す（root。apt と makeobj は毎回確かめ、本体・pak128 は用意済みなら作り直さない）。検査だけの作業には要らないので、setup-cloud.sh からは呼ばない。
 #   bash addons/ami/setup-cloud-game.sh
+#   bash addons/ami/setup-cloud-game.sh --check   # 配る前の検査（pack/release_check.py。#1369）の用。本体と pak128 を手元に近い版（ci.env の CHECK_SIM・CHECK_PAK128_URL）にし、置き場も分ける（cloud-game-check）
 # 作る物（CLOUD_GAME_DIR。既定は ~/.cache/simutrans-addon-dev/cloud-game）: 画面を持つ OTRP 本体（BACKEND=sdl2。版は ci.env の HEADLESS_SIM と同じ
 #   コミット。Xvfb の仮想の画面で動かす）、本体のテーマと言語、pak128（ci.env の PAK128_URL）、MCP のクライアント。本体は改修しない。
 set -euo pipefail
@@ -11,7 +12,12 @@ ROOT="$(cd "$AMI/../.." && pwd)"
 set -a; . <(grep -E '^[A-Z0-9_]+=' "$AMI/ci.env" | tr -d '\r'); set +a
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/simutrans-addon-dev"
 TOOLS_DIR="${TOOLS_DIR:-$CACHE/ci-tools}"
-GAME="${CLOUD_GAME_DIR:-$CACHE/cloud-game}"
+case "${1:-}" in
+  "") name=cloud-game ;;
+  --check) name=cloud-game-check; HEADLESS_SIM="$CHECK_SIM"; PAK128_URL="$CHECK_PAK128_URL" ;;
+  *) echo "引数は --check だけ: $1" >&2; exit 2 ;;
+esac
+GAME="${CLOUD_GAME_DIR:-$CACHE/$name}"
 ref="${HEADLESS_SIM#otrp:}"
 stamp="$ref $PAK128_URL $(sha1sum "${BASH_SOURCE[0]}" | cut -c1-12)"  # ci.env の版とこのスクリプトが変われば作り直す
 

@@ -238,7 +238,7 @@ CC BY 4.0。
 |---|---|
 | `check.sh` | 検査の入口（CI と手元） |
 | `setup-cloud.sh` | クラウドの Claude Code で、`check.sh` が使う道具を前もって入れる（「クラウドの Claude Code での検査」） |
-| `setup-cloud-game.sh` | クラウドの Claude Code で、ゲームの画面を撮る物を用意する（「クラウドの Claude Code でゲームの画面を撮る」） |
+| `setup-cloud-game.sh` | Linux（クラウドの Claude Code・CI）で、ゲームの画面を撮る物と、配る前の検査の物（`--check`）を用意する（「クラウドの Claude Code でゲームの画面を撮る」） |
 | `setup-cloud-render.sh` | クラウドの Claude Code で、案の見本を描く物を入れる（「クラウドの Claude Code での描画」） |
 | `checks/` | `check.sh` が回す検査の `check_*.py` と控え `check_cells.allow.txt`、手で流す重ねの総当たり `sweep_overlay.py`（「重ねの総当たり」） |
 | `pack/` | pak を組んで配る道具（`build.py`・`release.py`・`lineup.py`・`ex_graft.py`・`dat_diff.py`） |
@@ -304,8 +304,24 @@ python -X utf8 pack/build.py                                                    
        ```
 
        `--zips` を渡すと自分では組まず、組む段と照合の段は「流していない」になる（照合は CI が済ませている）。ほかが全部合格でも終了コードは 2 なので、段ごとの合否を見る
+       - 同じタグの push で、CI もゲームを動かす 5 段を流す（下の「ゲームを動かす検査を CI で流す」）。下書きは CI の検査を待たずにできるので、公開の前に結果を見る。手元と CI の結果が同じだと分かるまで、手元の検査をやめない
     3. 下書きの説明を [ひな形](docs/release-notes-template.md) から書き（SHA-256 は残す）、公開する
-  - この workflow・`pack/`・`ci.env`・`tools/ci/setup-makeobj.sh` を変える PR では、CI が仮の版の名前（`pr<PR の番号>`）で組んで照合し、zip を artifact（`ami-zip`）に置く。下書きは作らない。手元で同じ段だけを流すのは `python -X utf8 pack/release_check.py --version <版> --pack`
+  - **ゲームを動かす検査を CI で流す**（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)。`.github/workflows/addon-ami-game-check.yml`）: `beta`・`beta-old`・`save`・`save-old`・`checkmap` の 5 段を、Linux の OTRP（Xvfb の仮想の画面）で流す
+    - 流れるのは、手で押したとき（GitHub の Actions の画面の「Run workflow」に、公開済みの版（例 `v1.10`）を入れる。前の版は、空なら 1 つ前の公開済みの版）と、版のタグを push したとき（組んだ zip で流す）だけ。PR ごと・main への push ごとには流さない
+    - 時間は約 4 分半（v1.10、2026-12-25）。本体と pak128 はキャッシュし、無いときは用意に約 2 分足される
+    - 敷く物と台本はその版のタグの物を使う。Linux で流す道具の無いタグ（v1.11 まで）には、流す道具だけを workflow の版から足す（`release_check.py` と検証マップの敷き方の `checkmap.py` も workflow の版になる）。流せるのは `checkmap.sh` がある v1.10 以降
+    - 本体と pak128 は `ci.env` の `CHECK_SIM`・`CHECK_PAK128_URL`（pak128 2.10.3）。撮影用の物（2.8.1）とは別。古い組では、検証マップの日本語の札が化け、駅の見本の列車が出庫できずに `checkmap` が落ちた
+    - 結果は artifact の `ami-game-check`（`result.txt`・段のログ・ゲームのログ `<段>.simu/`・検証マップの保存データと一覧）。踏切の `way/ground missing` は合否で数えず、件数だけを結果に出す
+    - 手元との比べ: 手元の `work/release/check/<版>/compare/` と artifact の同じフォルダを `diff -r` で比べる（段ごとの合否と敷けた物の数・物の名前ごとの数・`index.tsv`・`missing.tsv`。どちらも同じ順で出る）
+    - 手元に残る物: 本家での起動（`std`）、絵の合否、公開
+    - Linux の実機で流すとき（`gh release download` が通る所。クラウドの Claude Code では `prepare` の段が通らないので、上の CI で流す。v1.11 までは、タグに道具を足す workflow の手順も要る。リポジトリの直下で用意し、版のタグを持ち出した作業ツリーのアドオンのディレクトリで流す）:
+
+      ```bash
+      bash addons/ami/setup-cloud-game.sh --check
+      cd addons/ami
+      python -X utf8 pack/release_check.py --version v<番号> --prev <前の版> --zips <zip のフォルダ> --base-port 47400 --game-dir ~/.cache/simutrans-addon-dev/cloud-game-check
+      ```
+  - `addon-ami-release.yml`・`pack/`・`ci.env`・`tools/ci/setup-makeobj.sh` を変える PR では、CI が仮の版の名前（`pr<PR の番号>`）で組んで照合し、zip を artifact（`ami-zip`）に置く。下書きは作らない。手元で同じ段だけを流すのは `python -X utf8 pack/release_check.py --version <版> --pack`
   - **手元で組むときも、組み立てと確かめは 1 本で流す**（#1322。pak を組み、主と旧描画位置の zip を組み、前の版の zip との照合・全部の物の敷き込み・前の版の保存データ・検証マップ（`checkmap`。下の「カタログ」）・本家の起動を順に確かめて、段ごとの合否と SHA-256 を出す）: `python -X utf8 pack/release_check.py --version <版> --prev <前の版> --game-dir <addon_check> --base-port <ポート> --std-dir <本家 125.0.1 のフォルダ>`。`--std-dir` が無いと本家の起動の段は「流していない」になる。終了コードは 0 が全部合格、1 が不合格あり、2 が流していない段あり。出力と結果は `work/release/check/<版>/`。落ちた段だけを流し直すときは `--only <段>`（段の名前は道具の冒頭）。下の項は、中で流している道具の説明。タグとリリースは作らない
   - 版ごとの変更（増えた物・無くなった物・保存データへの影響）は、`release/readme.txt`・`release/readme_old.txt` に書かず、GitHub のリリースの説明に書く（readme は版をまたいで同じ文にし、版の名前は `{version}` だけで入れる。古い版の変更の節が残ったため。#341）
   - リリースの説明は、[ひな形](docs/release-notes-template.md) から書く

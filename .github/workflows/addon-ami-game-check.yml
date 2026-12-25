@@ -1,0 +1,150 @@
+name: addon-ami-game-check
+
+# AMI の配る zip を、Linux の OTRP（Xvfb の仮想の画面）に読ませて検査する（#1369）: 敷き込み・前の版の保存データ・検証マップの 5 段。
+# 流れるのは次の 2 つだけ。PR ごと・main への push ごとには流さない。
+#   - 手で押したとき（workflow_dispatch）: 公開済みの版の zip を Release から取る
+#   - 版の候補のとき（版のタグの push）: addon-ami-release.yml が、組んだ zip（同じ回の artifact の ami-zip）で呼ぶ
+# 本家での起動（std）・絵の合否・公開はしない（手元と人に残す。addons/ami/README.md）。Release には書かない。
+# 検査の中身は addons/ami/pack/release_check.py --zips。本体・pak128・道具の版は addons/ami/ci.env。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "確かめる版（公開済み。例 v1.10）"
+        required: true
+        type: string
+      prev:
+        description: "前の版（空なら、公開済みの版のうち 1 つ前）"
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+      PREV: ${{ inputs.prev }}
+      AMI: ${{ github.workspace }}/tree/addons/ami
+    steps:
+      - name: 前の版を決める
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::版の形でない: $VERSION"; exit 1; }
+          if [ -z "$PREV" ]; then
+            tags="$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name')"
+            PREV="$({ grep -E '^ami-v[0-9]+(\.[0-9]+)+$' <<< "$tags" | sed 's/^ami-//' | grep -vxF "$VERSION" || true; echo "$VERSION"; } | sort -V | grep -xF -B1 "$VERSION" | head -1)"
+          fi
+          [[ "$PREV" =~ ^v[0-9]+(\.[0-9]+)+$ ]] && [ "$PREV" != "$VERSION" ] || { echo "::error::前の版が決まらない: $PREV"; exit 1; }
+          echo "PREV=$PREV" >> "$GITHUB_ENV"
+          echo "$PREV → $VERSION"
+
+      # 敷く物と台本は、その版のタグの物を使う（取らない画像は addon-ami.yml と同じ）
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/ami-${{ inputs.version }}
+          path: tree
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/addons/ami/docs/**/*.png
+            !/addons/ami/docs/**/*.jpg
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: runner
+          persist-credentials: false
+          sparse-checkout: |
+            addons/ami/ingame
+            addons/ami/pack
+
+      # Linux で流す道具が無い前のタグ（v1.11 まで）には、流す道具だけをこの workflow の版から足す。敷く物と beta_check の台本は変えない。
+      # ただし release_check.py と checkmap.py（検証マップの敷き方）は、この workflow の版の物になる（前のタグの checkmap.py はメモリが足りずに落ちる）
+      - name: 前のタグに Linux で流す道具を足す
+        run: |
+          if grep -q '^game_linux()' "$AMI/ingame/game_lib.sh"; then echo "タグの道具をそのまま使う"; exit 0; fi
+          for f in ci.env setup-cloud-game.sh pack/release_check.py ingame/game_lib.sh ingame/mcp_client.sh ingame/checkmap.py ingame/maps; do
+            rm -rf "${AMI:?}/$f"
+            cp -r "runner/addons/ami/$f" "$AMI/$f"
+          done
+          git -C tree status --short
+
+      - name: 道具の版と置き場
+        run: |
+          grep -E '^[A-Z0-9_]+=' "$AMI/ci.env" >> "$GITHUB_ENV"
+          {
+            echo "IMAGE_OS=$ImageOS"
+            echo "TOOLS_DIR=$HOME/ci-tools"
+            echo "CLOUD_GAME_DIR=$HOME/cloud-game-check"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Pillow・numpy
+        run: pip install "Pillow==$PILLOW" "numpy==$NUMPY"
+
+      # 本体のビルドと pak128 の取得を省く。restore-keys は足さない（版が違う物を使わない）
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CLOUD_GAME_DIR }}
+          key: ami-game-check-${{ env.IMAGE_OS }}-${{ env.CHECK_SIM }}-${{ hashFiles('tree/addons/ami/setup-cloud-game.sh', 'tree/addons/ami/ci.env') }}
+
+      - name: 本体・pak128・makeobj を用意する
+        run: |
+          # ubuntu-latest の sudo は -E で環境変数を引き継がないことがあるので、要る物を渡す
+          sudo env "PATH=$PATH" "GH_TOKEN=$GH_TOKEN" "CLOUD_GAME_DIR=$CLOUD_GAME_DIR" "TOOLS_DIR=$TOOLS_DIR" bash "$AMI/setup-cloud-game.sh" --check
+          sudo chown -R "$(id -u):$(id -g)" "$CLOUD_GAME_DIR" "$TOOLS_DIR"
+
+      - name: 前の版のタグを取る
+        run: git -C tree fetch --depth 1 --no-tags origin "refs/tags/ami-$PREV:refs/tags/ami-$PREV"
+
+      - name: 組んだ zip を受け取る（版の候補）
+        if: github.event_name == 'push'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ami-zip
+          path: given
+
+      - name: 公開済みの zip を取る（手で押したとき）
+        if: github.event_name != 'push'
+        run: gh release download "ami-$VERSION" --dir given -p "ami-$VERSION.zip" -p "ami-$VERSION-old.zip"
+
+      # 終了コード 2 は「不合格は無いが流していない段がある」。組む段・照合の段（addon-ami-release.yml）と std（手元）はここでは流さないので、
+      # ゲームの 5 段が全部合格したときだけ通す
+      - name: ゲームの 5 段を流す
+        run: |
+          code=0
+          (cd "$AMI" && python -X utf8 pack/release_check.py --version "$VERSION" --prev "$PREV" --game-dir "$CLOUD_GAME_DIR" --base-port 47400 \
+            --zips "$GITHUB_WORKSPACE/given") || code=$?
+          passed="$(awk -F'\t' 'NR > 1 && $2 == "合格"' "$AMI/work/release/check/$VERSION/compare/stages.tsv" | wc -l)"
+          echo "終了コード $code・合格したゲームの段 $passed / 5"
+          { [ "$code" = 0 ] || [ "$code" = 2 ]; } && [ "$passed" = 5 ]
+
+      - name: 結果
+        if: always()
+        run: |
+          dir="$AMI/work/release/check/$VERSION"
+          [ -f "$dir/result.txt" ] || exit 0
+          { echo '```'; cat "$dir/result.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          for f in "$dir"/*.log; do echo "::group::$(basename "$f")"; tail -n 60 "$f"; echo "::endgroup::"; done
+
+      # result.txt・段のログ・ゲームのログ・compare/（手元と比べるテキスト）・検証マップの保存データと一覧
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ami-game-check
+          path: tree/addons/ami/work/release/check/
+          if-no-files-found: ignore
+          retention-days: 30
