@@ -1,6 +1,6 @@
 # ADR: 道路の停留所を AMI の範囲に入れる（ADR 0016 を置き換える）
 
-> ステータス: Accepted (2026-12-23)。[ADR 0016](0016-ami-remove-road-stops.md) の「停留所は AMI の範囲に入れない」を置き換える
+> ステータス: Accepted (2026-12-23)。[ADR 0016](0016-ami-remove-road-stops.md) の「停留所は AMI の範囲に入れない」を置き換える。追記（2026-12-25、[#1315](https://github.com/128na/simutrans-addon-dev/issues/1315)）: 本家 125.0.1 は、下の「メニューに出さない」の前に、この 2 物の読み込みで起動の途中に落ちていた（v1.9）。v1.9.1 で配置 16 に空の雪の絵の行を足して直した。決定は変えない（作りは [way-addon.md](../reference/way-addon.md) の「斜め・坂に建つ停留所」）
 > 由来: [#1181](https://github.com/128na/simutrans-addon-dev/issues/1181)
 
 ## 背景と問題

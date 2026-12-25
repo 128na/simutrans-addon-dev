@@ -1163,6 +1163,7 @@ ROTARY_STOP_LAYOUTS = 48
 
 def rotary_stop_dat_text(name):
     cells = [("backimage", layout, 0, 0, 0, (0, 2 + layout % 2) if layout < 16 else None) for layout in range(ROTARY_STOP_LAYOUTS)]
+    cells.append(("backimage", 16, 0, 0, 1, None))  # 消さない。本家は 16 配置に縮めて配置 16 の 3 つ目の子をカーソルに引くので、この空の雪の絵が無いと起動で落ちる（#1315）
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。駅前ロータリーの停留所（停車枠の絵だけ。曲がりは絵が無く、下の道路の線が見える）。シートは blender/render.py が描く（sheetlib の rotary_stop.py）",
                          name, ROTARY_STOP_INTRO_YEAR, "stop", "road", ROTARY_STOP_VALUES, f"1,1,{ROTARY_STOP_LAYOUTS}",
                          (0, 0), (0, 1), cells, enables=("enables_pax=1", "enables_post=1"), offset=OFFSET)  # 絵は way と同じ位置で描く
