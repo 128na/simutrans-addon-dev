@@ -16,7 +16,7 @@ function wdx(n) { local d = way_desc_x(n + SUFFIX); return d.is_valid() ? d : wa
 local ORIGINS = [[20, 20], [532, 20]];
 // 降雪側（x>=512）の台地の高さ（flat_1024_left_3 は 8。何も建てない隅のタイルから読むので、平らな地図では 0）
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
-local G = "ami_road_general", RA = "ami_mark_roundabout", RB = "ami_mark_roundabout_b";  // 名前は組み立てずに書く（ingame/catalog.py --coverage が数える）
+local G = "ami_road_general", RA = "ami_mark_roundabout", RB = "ami_mark_roundabout_b";  // 名前は組み立てずに書く（名前を探せるように。前は ingame/catalog.py --coverage が数える）
 local pl = player_x(0);
 local pub = player_x(1);
 local report = "";

@@ -85,7 +85,7 @@ VALUES = {
     "ami_road_local": dict(waytype="road", speed=40, cost=5000, maintenance=100, intro_year=1900),
     # 細い田舎道（#1331）: 生活道路（40）より遅く安い。舗装の里道と土の道
     "ami_road_narrow_paved": dict(waytype="road", speed=30, cost=3000, maintenance=60, intro_year=1900),
-    "ami_road_narrow_dirt": dict(waytype="road", speed=30, cost=1500, maintenance=30, intro_year=1900),
+    "ami_road_narrow_dirt": dict(waytype="road", speed=20, cost=1500, maintenance=30, intro_year=1900),
     "ami_road_general": dict(waytype="road", speed=120, cost=8000, maintenance=200, intro_year=1930),
     "ami_road_trunk": dict(waytype="road", speed=240, cost=14000, maintenance=350, intro_year=1960),  # 値は確定（#257。2026-11-24、ユーザーの判断）
     "ami_road_expressway": dict(waytype="road", speed=360, cost=20000, maintenance=500, intro_year=1990),
@@ -1093,7 +1093,7 @@ def station_house_dat_text(name):
 def footbridge_dat_text(name):
     cells = [(key, layout, 0, 0, season, (season * sheet_rows.FOOTBRIDGE_SNOW_ROW + front, layout))
              for season in (0, 1) for layout in range(sheet_rows.FOOTBRIDGE_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。跨線橋つきの低いホーム（平地の直線だけ。向かい合わせの 2 マスで橋がつながる）。シートは blender/render.py が描く（sheetlib の station_bridge.py）",
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。跨線橋つきの低いホーム（平地の直線だけ。通路はタイルの境まで延び、隣の橋とつながる）。シートは blender/render.py が描く（sheetlib の station_bridge.py）",
                          name, PLATFORM_INTRO_YEAR, "stop", "track", STATION_STOP_VALUES, f"1,1,{sheet_rows.FOOTBRIDGE_LAYOUTS}",
                          sheet_rows.FOOTBRIDGE_ICON_CELL, sheet_rows.FOOTBRIDGE_CURSOR_CELL, cells, enables=STATION_ENABLES)
 
@@ -1398,8 +1398,8 @@ def write_all():
     put(catalog.TRUSS_CATENARY, truss_catenary_dat_text())
     for name, (track, road) in catalog.CROSSINGS.items():
         put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
-    for name, track in catalog.STREET_CROSSINGS.items():  # 細い田舎道の踏切（#1331）。道の側は 2 種とも同じ速さ
-        put(name, crossing_dat_text(name, track.way, catalog.STREET_ROAD, catalog.crossing_sheet(catalog.STREET_ROAD)))
+    for name, (track, road) in catalog.STREET_CROSSINGS.items():  # 細い田舎道の踏切（#1331・#1348）
+        put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
     for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items():  # 狭軌の踏切（#663）
         put(name, crossing_dat_text(name, narrow, road, catalog.narrow_crossing_sheet(road)))
     for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items():

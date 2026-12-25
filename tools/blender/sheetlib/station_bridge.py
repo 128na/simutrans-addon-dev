@@ -1,8 +1,9 @@
 """跨線橋つきの低いホーム（building の stop。AMI の ami_rail_footbridge。#1330）のシート。平地の直線だけの 16 配置。
 
 1 マスの駅の建物に、低いホーム（rail_platform.py の build_platform）・屋根つきの階段・自分の線路をまたぐ橋の半分をまとめる（1 マスに駅の建物は
-1 つだけなので）。線路 2 本の相対式で向かい合わせに建てると、タイルの境で橋がつながる。どの部品も自分のタイルの柱の中に収めるので、本体の
-タイル順の描画で前後が狂わない。
+1 つだけなので）。通路はタイルの端から端まであり、向かい合わせ・背中合わせ・同じ向きのどれで隣に並べても、境で橋がつながる（#1347）。
+どの部品も自分のタイルの柱の中に収めるので、本体のタイル順の描画で前後が狂わない（境を越えるのは、隣の橋の同じ断面に隠れる端の飾りと屋根の
+出だけ）。
 南北の線路は、東西の形を x で裏返してから 90 度回す（階段の口と橋の窓が、どちらの向きでもカメラの側を向く。画面では左右の鏡写し）。
 
 座標はタイル 1 辺 = 10、+x = 東、z は上。線路に直角の向きは、線路の中心からホームの側へ u で書き、世界の y = s * u（s = +1 は北のホーム）。
@@ -30,7 +31,7 @@ from .depot_model import WHITE, YELLOW, company, flat, mottled
 
 # ---- 寸法
 BX0, BX1 = -4.55, -2.15      # 橋の幅（線路に沿う向き）。x = 0 の架線の梁と柱を避けて西へ寄せる
-U_END = 4.5                  # 橋のホームの側の端
+U_END = 5.0                  # 橋のホームの側の端（タイルの境。背中合わせ・同じ向きの隣の橋と続く。#1347）
 U_JOIN = -5.0                # 橋の線路の側の端（タイルの境）
 SOFFIT = 4.1                 # 桁の下の面（2 段 = 32px。ちょう架線の上 3.6・車両の屋根 約 3.2 より上）
 FLOOR = 4.55                 # 橋の床
@@ -38,6 +39,8 @@ PLAT = 0.64                  # ホームの上面
 SU0, SU1 = 2.62, 4.38        # 階段の幅の範囲（架線柱の u = 2.26 より外）
 SX0, SX1 = BX1, 2.25         # 階段の上の端と下の端
 N_STEP = 9
+WINDOW_PITCH = 9.5 / 6       # 橋の窓の間隔（線路の側の境から半分ずつ空けて並べる）
+N_RIB = 10                   # 橋の屋根の瓦棒の数（両端が半間隔なので、どの向きで並べても境をまたいで等間隔 1.0）
 
 KEEP = 140          # 細い柱が消えない不透明度のしきい値（標識の 128 に近い値）
 SHADOW_A = 88       # 地面の影の濃さ。ホームに落ちる影の明るさ（日なたの約 0.65 倍）にそろえる（街路樹の影は 120）
@@ -126,15 +129,17 @@ def _bridge(m):
     m.xz("front", P.CREAM if not m.ns else P.CREAM_SHADE, [(BX0, FLOOR - 0.1), (BX1 - 0.04, FLOOR - 0.1), (BX1 - 0.04, eave), (mid, ridge), (BX0, eave)], U_JOIN, U_END)
     m.box("front", wall_long, BX1 - 0.04, BX1, U_JOIN, U_END, FLOOR - 0.1, eave)
     # 橋の長い壁の窓と帯
-    pitch = (U_END + 0.0 - U_JOIN) / 6
 
     def window_x(u, w, z0, z1):
         m.box("front", WHITE, BX1, BX1 + 0.05, u - w / 2 - 0.15, u + w / 2 + 0.15, z0 - 0.15, z1 + 0.15)
         m.box("front", P.LIT, BX1, BX1 + 0.08, u - w / 2, u + w / 2, z0, z1)
 
     m.box("front", band, BX1, BX1 + 0.05, U_JOIN, SU0 - 0.12, FLOOR + 0.12, FLOOR + 0.42)
+    m.box("front", band, BX1, BX1 + 0.05, SU1, U_END, FLOOR + 0.12, FLOOR + 0.42)       # 階段より外の短い壁
+    if m.s > 0 and not m.snow:     # 奥のホームでは短い壁の上の端だけが階段の屋根の上に覗き、白い点に見えるので、屋根と同じトタンの水切りで覆う（雪では壁の色の方がなじむ）
+        m.box("front", roof, BX1, BX1 + 0.06, SU1, U_END, eave - 1.0, eave)
     for k in range(5):
-        u = U_JOIN + pitch * (k + 0.5)
+        u = U_JOIN + WINDOW_PITCH * (k + 0.5)
         if u + 0.6 < SU0:
             window_x(u, 0.96, 5.36, 6.16)
     # 端の妻壁（カメラの側を向く面だけ）
@@ -148,14 +153,15 @@ def _bridge(m):
     # 屋根（瓦棒。雪では白い板と、瓦棒の跡の浅い影）
     over = 0.2
     curve = [(BX0 - over, eave - over * 0.5), (mid, ridge), (BX1 + over, eave - over * 0.5)]
-    ends = sorted((m.s * (U_JOIN - 0.06), m.s * (U_END + 0.18)))
+    tip = U_END + (0.18 if m.s < 0 else 0.06)       # 妻壁が見える側（カメラの側）だけ軒を出す。隣に橋があれば、後から描かれる同じ断面の屋根に隠れる
+    ends = sorted((m.s * (U_JOIN - 0.06), m.s * tip))
     m.add("front", roof, DM.shell(curve, *ends, 0, 0.2))
     if m.snow:
         m.add("front", P.SNOW, DM.shell(curve, *ends, 0.2, 0.32))
-    for k in range(9):
-        u = U_JOIN + (U_END - U_JOIN) * (k + 0.5) / 9
+    for k in range(N_RIB):
+        u = U_JOIN + (U_END - U_JOIN) * (k + 0.5) / N_RIB
         m.add("front", P.SNOW_LOW if m.snow else rib, DM.shell(curve, *sorted((m.s * (u - 0.14), m.s * (u + 0.14))), 0.02, 0.35 if m.snow else 0.26))
-    m.box("front", P.SNOW if m.snow else rib, mid - 0.16, mid + 0.16, U_JOIN - 0.06, U_END + 0.18, ridge + 0.1, ridge + (0.44 if m.snow else 0.32))
+    m.box("front", P.SNOW if m.snow else rib, mid - 0.16, mid + 0.16, U_JOIN - 0.06, tip, ridge + 0.1, ridge + (0.44 if m.snow else 0.32))
     # 階段: 段、勾配に沿う腰壁・窓・屋根。下の口は橋と反対の側を向く
     steps(m, SU0 + 0.1, SU1 - 0.1)
     head = 1.74

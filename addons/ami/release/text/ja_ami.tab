@@ -21,6 +21,10 @@ ami_crossing_narrow_ballast_road_general
 狭軌（60 km/h）と一般道路の踏切（AMI）
 ami_crossing_narrow_ballast_road_local
 狭軌（60 km/h）と生活道路の踏切（AMI）
+ami_crossing_narrow_ballast_road_narrow_paved
+狭軌（60 km/h）と里道の踏切（AMI）
+ami_crossing_narrow_ballast_road_narrow_dirt
+狭軌（60 km/h）と土の道の踏切（AMI）
 ami_crossing_narrow_ballast_road_trunk
 狭軌（60 km/h）と幹線道路の踏切（AMI）
 ami_crossing_narrow_wood_rail_ballast
@@ -37,6 +41,10 @@ ami_crossing_narrow_wood_road_general
 狭軌（30 km/h）と一般道路の踏切（AMI）
 ami_crossing_narrow_wood_road_local
 狭軌（30 km/h）と生活道路の踏切（AMI）
+ami_crossing_narrow_wood_road_narrow_paved
+狭軌（30 km/h）と里道の踏切（AMI）
+ami_crossing_narrow_wood_road_narrow_dirt
+狭軌（30 km/h）と土の道の踏切（AMI）
 ami_crossing_narrow_wood_road_trunk
 狭軌（30 km/h）と幹線道路の踏切（AMI）
 ami_crossing_rail_ballast_road_expressway
@@ -47,6 +55,8 @@ ami_crossing_rail_ballast_road_local
 在来線（バラスト軌道）と生活道路の踏切（AMI）
 ami_crossing_rail_ballast_road_narrow_paved
 在来線（バラスト軌道）と里道の踏切（AMI）
+ami_crossing_rail_ballast_road_narrow_dirt
+在来線（バラスト軌道）と土の道の踏切（AMI）
 ami_crossing_rail_ballast_road_trunk
 在来線（バラスト軌道）と幹線道路の踏切（AMI）
 ami_crossing_rail_concrete_road_expressway
@@ -57,6 +67,8 @@ ami_crossing_rail_concrete_road_local
 弾性まくらぎ直結軌道と生活道路の踏切（AMI）
 ami_crossing_rail_concrete_road_narrow_paved
 弾性まくらぎ直結軌道と里道の踏切（AMI）
+ami_crossing_rail_concrete_road_narrow_dirt
+弾性まくらぎ直結軌道と土の道の踏切（AMI）
 ami_crossing_rail_concrete_road_trunk
 弾性まくらぎ直結軌道と幹線道路の踏切（AMI）
 ami_crossing_rail_ladder_road_expressway
@@ -67,6 +79,8 @@ ami_crossing_rail_ladder_road_local
 フローティング・ラダー軌道と生活道路の踏切（AMI）
 ami_crossing_rail_ladder_road_narrow_paved
 フローティング・ラダー軌道と里道の踏切（AMI）
+ami_crossing_rail_ladder_road_narrow_dirt
+フローティング・ラダー軌道と土の道の踏切（AMI）
 ami_crossing_rail_ladder_road_trunk
 フローティング・ラダー軌道と幹線道路の踏切（AMI）
 ami_crossing_rail_slab_road_expressway
@@ -77,6 +91,8 @@ ami_crossing_rail_slab_road_local
 高速線（スラブ軌道）と生活道路の踏切（AMI）
 ami_crossing_rail_slab_road_narrow_paved
 高速線（スラブ軌道）と里道の踏切（AMI）
+ami_crossing_rail_slab_road_narrow_dirt
+高速線（スラブ軌道）と土の道の踏切（AMI）
 ami_crossing_rail_slab_road_trunk
 高速線（スラブ軌道）と幹線道路の踏切（AMI）
 ami_crossing_rail_ballast_canal

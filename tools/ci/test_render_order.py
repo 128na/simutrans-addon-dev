@@ -101,7 +101,7 @@ class AmiRenderAfterTest(unittest.TestCase):
         """入口の隣の render_after.py の中身を読めること。踏切の道路と、128 の車庫の分を確かめる。
         水路の踏切（#1056）と船の車庫は、下地の運河のシートの後に描く"""
         code = ("import os, render_order as o; a = o.load_after(os.path.join(r'%s', 'render.py'));"
-                "assert a['ami_crossing_road_general'] == ('ami_road_general',), a;"
+                "assert a['ami_crossing_road_general'] == ('ami_road_general', 'ami_rail_ballast'), a;"
                 "assert a['ami_crossing_canal_road_general'] == ('ami_canal', 'ami_road_general'), a;"
                 "assert a['ami_crossing_canal_rail'] == ('ami_canal',), a;"
                 "assert a['ami_canal_depot'] == ('ami_canal',), a;"
