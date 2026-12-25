@@ -98,7 +98,7 @@ MARKING_ARROW_DU2 = 3.0
 MARKING_ARROW_GAP = 0.3  # turn_full のとき、直進左折の枝の矢じりと直進の矢じりのすき間（約 2px。#873）
 # marking_sheet の描き分け（arrow・thick_line・boundary_w。#873）。marking_sheet が描く間だけ入れる。空なら今までの絵
 _style = {}
-MARKING_THICK_W = LINE_W * 1.25  # 太い線（狭い方の幅がこれを超える多角形。矢印・停止線・縞・太い破線・図の枠と ×）。thick_line の材質で描く。
+MARKING_THICK_W = LINE_W * 1.25  # 太い線（狭い方の幅がこれを超える多角形。矢印・停止線・縞・図の枠と ×）。thick_line の材質で描く。
 # 太い線を細かく割った板（右左折の方向の曲がる軸を割った四角・縞の端の三角、高速の分かれで途中で切った破線の切れ端）は、1 枚の幅が細く見えるので、割る前の線の幅で決めて _Plan.thick_polys に入れる（#900）
 
 # 4 車線の腕（2 タイル共通の V。境 0、入る側のタイルの中心 +5、出る側 -5）
@@ -2158,7 +2158,7 @@ def marking_floor_sheet(sheet, label="M"):
 # ---------------------------------------------------------------- 高速道路の分岐・合流（AMI #188。ADR 0012 の作りを高速道路へ広げる）
 # 本線の車道（高速道路 1 タイル = 1 方向の 2 車線）の左（外）に、ランプへ出入りする 1 車線を足す。車線は、本線の列とランプの列の境をはさむ
 # 2 本の路側線のあいだの帯（#187 の右折車線と同じ帯）。区間は、テーパー 1 マス・平行 0〜n マス・分かれ 1 マス。分かれでは、帯の車線が
-# ランプの列へ曲がり、ランプの道路（ふつうの高速道路）の 2 車線へ広がる。本線との境は太い破線、分かれた後のあいだは導流帯。
+# ランプの列へ曲がり、ランプの道路（ふつうの高速道路）の 2 車線へ広がる。本線との境は破線、分かれた後のあいだは導流帯。
 # 物として出すのは、本線の列だけの 5 部品（#795。marking_kinds の EXPWY_MAIN_PARTS の 3 本と EXPWY_RAMP_PARTS の 2 本。左側通行）と、
 # 枝が 1 レーン道路のときの枝の部品 2 本（#1093。EXPWY_LANE_PARTS）。高速道路に
 # 重ね、地上も高架も高架用の絵（床の側面と側壁つき）を使う。直線のセルは進む向きを持てないので、向きを部品に組み分ける。
@@ -2171,7 +2171,7 @@ def marking_floor_sheet(sheet, label="M"):
 # 絵は、進む向き u（タイルの中心が 0）と左の横位置 v（本線のタイルの中心が 0、ランプのタイルの中心が TILE）で 1 行分を描き、
 # タイルごとに切り抜く。合流は分岐の絵を u について裏返す（ランプから入る導線に沿う向きになる）
 MARKING_EXPWY_KINDS = marking_kinds.kinds_of("expwy")
-MARKING_EXPWY_IN = EDGE_LINE                     # 3.37 本線の左の路側線 = 帯の車線との境（太い破線）
+MARKING_EXPWY_IN = EDGE_LINE                     # 3.37 本線の左の路側線 = 帯の車線との境（破線）
 MARKING_EXPWY_OUT = TILE - EDGE_LINE             # 6.63 帯の車線の外の路側線（ランプのタイルの、本線の側の路側線の位置）
 MARKING_EXPWY_RAMP_TOP = TILE + EDGE_LINE        # 13.37 分かれの先の端の、ランプの道路の外の路側線
 MARKING_EXPWY_BOUNDARY_W = LINE_W                # 本線との境の破線の幅（車道の白線と同じ。#1395）。marking_sheet の boundary_w で替える（#873）
@@ -2381,7 +2381,7 @@ def _lane_shoulder_snow(plan, line):
 
 
 def _expwy_taper(plan, snow=False):
-    """テーパー（分岐の 1 マス目）: 帯の車線が 0 から広がる。本線との境は太い破線、外の線は本線の路側線から OUT へ斜めに"""
+    """テーパー（分岐の 1 マス目）: 帯の車線が 0 から広がる。本線との境は破線、外の線は本線の路側線から OUT へ斜めに"""
     plan.over_front = True
     h, I, O = MARKING_HALF, MARKING_EXPWY_IN, MARKING_EXPWY_OUT
     S = _expwy_side(plan)
@@ -2399,7 +2399,7 @@ def _expwy_taper(plan, snow=False):
 
 
 def _expwy_parallel(plan, snow=False):
-    """平行（減速・加速車線）: 帯の車線。本線との境は太い破線、外は実線"""
+    """平行（減速・加速車線）: 帯の車線。本線との境は破線、外は実線"""
     plan.over_front = True
     h, I, O = MARKING_HALF, MARKING_EXPWY_IN, MARKING_EXPWY_OUT
     S = _expwy_side(plan)
@@ -2416,7 +2416,7 @@ def _expwy_parallel(plan, snow=False):
 
 def _expwy_split(plan, snow=False):
     """分かれ: 帯の車線がランプの列へ曲がり、ランプの道路の 2 車線（外の路側線 RAMP_TOP、内の路側線 OUT）へ広がる。
-    本線との境は SPLIT_U まで太い破線、そこから本線の路側線（実線）。そのあいだが導流帯"""
+    本線との境は SPLIT_U まで破線、そこから本線の路側線（実線）。そのあいだが導流帯"""
     h, I = MARKING_HALF, MARKING_EXPWY_IN
     S = _expwy_side(plan)
     u0 = MARKING_EXPWY_SPLIT_U
@@ -2471,7 +2471,7 @@ def _expwy_wall_ext(plan):
 
 # 枝が 1 レーン道路（#1093）。帯の車線（IN〜OUT）が幅を保って S 字に曲がり、ランプの列の 1 レーン道路の帯（白線 2 本）へ入る
 MARKING_LANE_W = EDGE_LINE        # 帯の道路の白線から白線まで（render.py の LANE_STRIP と同じ）
-MARKING_LANE_NOSE_U = -3.5        # 本線の太い破線が実線に変わり、枝の内の白線が始まる所
+MARKING_LANE_NOSE_U = -3.5        # 本線の境の破線が実線に変わり、枝の内の白線が始まる所
 MARKING_LANE_SNOW_K = 0.5         # 1 レーン道路の雪の縁の幅の、ふつうの道路に対する比（LANE_STRIP の edge / EDGE_LINE）
 MARKING_LANE_ZEBRA_OVER = 2.4     # 導流帯のいちばん広い縞の腕を、先の白線の外へ出してよい長さ（出た分は切る。斜めの広い端の空きを埋める。#1395）
 MARKING_LANE_ZEBRA_U = 3.2        # 導流帯の先（両側の白線を結ぶ線）。枝の道路に側壁を付けると、壁はタイルの端（u = 5）から始まり、画面では高さの分

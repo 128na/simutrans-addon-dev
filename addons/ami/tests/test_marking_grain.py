@@ -46,6 +46,17 @@ class MarkingGrain(unittest.TestCase):
                 self.assertEqual(road[:-1], want, "走行跡の帯が下の道路と違う")
                 self.assertEqual(road[-1][1], colors(skin["shoulder"]), "路肩が下の道路と違う")
 
+    def test_strip_road_tracks_and_ramp_boundary_line(self):
+        """1 車線の帯の道路の跡（#1395）は、車線の中心の左右に写すので中心より片側にあり、路面の本体として描く"""
+        render = self.render
+        self.assertEqual(set(render.LANE_WEAR), {"wear0", "wear1"})
+        for spans in render.LANE_WEAR.values():
+            self.assertTrue(spans and all(0 < a < b < render.R.EDGE_LINE / 2 for a, b in spans), spans)
+        for side in ("front", "back"):
+            parts = render.R.ROAD_PROFILES[f"ami_road_expressway_lane_{side}"]["parts"]
+            self.assertLessEqual({"wear0", "wear1"}, {p.name for p in parts if p.group == "body"})
+        self.assertEqual(render.MARKING_BOUNDARY_W, render.R.LINE_W, "本線との境の破線が車道の白線と違う幅")
+
     def test_every_road_and_marking_sheet_gets_the_grain(self):
         render = self.render
         roads = [n for n in render.SHEETS if any(n.startswith(r.way) for r in self.catalog.ROADS)]

@@ -1067,7 +1067,7 @@ DRIVE_LEFT = True
 SURF_TONES = ((27.0, (0.0154, 0.0152, 0.0149)), (35.5, (0.0245, 0.0242, 0.0236)), (43.0, (0.0350, 0.0345, 0.0337)), (52.0, (0.0498, 0.0492, 0.0480)))
 ROAD_SURF = {"trunk": dict(lane=34.0, shoulder=44.0), "expwy": dict(lane=27.5, shoulder=34.0)}
 _WEAR_TRACKS = (((0.50, 1.36), (2.04, 2.90)), 8.0), (((0.66, 1.21), (2.19, 2.74)), 16.0)
-WEAR_FILL = (0.72 * 8.0 + 1.10 * 16.0) / RP.EDGE_LINE  # ≈ 6.93。進捗管理が画面で腕の平均と同じ明るさと確かめた値（#1395）
+WEAR_FILL = (0.72 * 8.0 + 1.10 * 16.0) / RP.EDGE_LINE  # ≈ 6.93。進捗管理が画面で腕の平均と同じ明るさと確かめた案の値（帯の幅からの厳密な平均は約 6.7。#1395）
 ROAD_WEAR = {"wear0": _WEAR_TRACKS[0], "wear1": _WEAR_TRACKS[1], "wear2": (((0.0, 0.01),), WEAR_FILL)}
 
 
@@ -1124,8 +1124,9 @@ SIDEWALK_PAVING = lambda: R.brick_material("ami_sidewalk_paving", (0.30, 0.295, 
 
 _ROAD_LOOK = {"mat_skin": ROAD_MAT_SKIN, "snow_skin": AMI_ROAD_SNOW_SKIN}
 ROAD_SETTINGS = {
+    # 生活道路は走行跡を分岐の曲がりにしか描かないので、車線の地を、跡を均した明るさ（wear2）にして、一般道路と平均をそろえる（#665・#1395）
     catalog.ROAD_LOCAL.key: dict(_ROAD_LOOK, label="40", style="road", center=None,
-                                 skin=_road_surf_skin("trunk")),
+                                 skin=dict(_road_surf_skin("trunk"), asphalt=_surf_mat("trunk", "wear2"))),
     catalog.ROAD_GENERAL.key: dict(_ROAD_LOOK, label="120", style="road", center="solid",
                                    skin=_road_surf_skin("trunk")),
     # 幹線道路（#257）: 高速道路と同じ断面・斜めの直線のカーブ（switch_diag）。中央線は破線（直線 4・斜め 3。pak128 標準の高速と同じ割り方。高速道路は dash_wide でもっと広い）、路面は街路と高速道路の中間の明るさ
@@ -1449,7 +1450,7 @@ MARKING_LINE_WORN = lambda: R.noisy_material("ami_marking_line_worn", MARKING_WO
 # 路面表示の精細化のラウンド 1（#873。ユーザーの選んだ組「曲がる矢印は直進と長さを揃えて縦長に、他はおすすめで」、2026-12-19。
 # 記録 docs/records/2026-12-19_ami-marking-refine-round1.md）。どれも sheetlib の marking_sheet の口（arrow・thick_line・boundary_w）で渡す:
 #   矢印（観点 1 の bold）: 軸 0.45・矢じり 1.4 × 1.2・曲がる矢じり 1.3 × 0.7。曲がるだけの矢印（左・右）は直進の矢印と同じ長さの縦長（turn_full）
-#   塗料の欠け（観点 3 の light）: 太い線（矢印・停止線・縞・太い破線・図の枠と ×。狭い方の幅が LINE_W の 1.25 倍を超える多角形）だけ、
+#   塗料の欠け（観点 3 の light）: 太い線（矢印・停止線・縞・図の枠と ×。狭い方の幅が LINE_W の 1.25 倍を超える多角形）だけ、
 #     白線の擦れの明るい色と、欠けの灰（0.55。#1395 で 0.30 から）の 2 色。ノイズは世界座標で 1 単位あたり Scale 3（≈ 2px の粒）、段 0.36〜0.39（欠けは #1395 で減らした）。
 #     1px の路側線・破線は擦れ（MARKING_LINE_WORN）のまま（前回の 1chip で、1px の線は点々に切れた）
 #   本線との境の破線: 車道の白線と同じ幅（LINE_W。#1395。#873 では 0.45 = 画面で 2.8px にしていたが、車道の白線 1.6px より太いと指摘があった）
