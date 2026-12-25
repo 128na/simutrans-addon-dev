@@ -33,4 +33,4 @@
 - `ingame/station_sample.nut`: 東西と南北の相対式の駅、駅舎の 4 向き、上屋 1 マス・2 マス、低いホームとの並び、列車の停車。温暖側と降雪側に敷く
 - 箱 1 段に収まるかは `checks/check_depot.py`（跨線橋は背が高いので、奥の絵の上端が y17 より下かだけを見る。上屋と駅舎は、はみ出してよい画素の数を決めてある）
 - dat のキーが指すセルは `tests/test_station_dat.py`
-- 画像（OTRP v64、等倍、2026-12-25）: [夏](../1330_station/summer.png)・[雪](../1330_station/snow.png)・[夜](../1330_station/night.png)・[南北の線路](../1330_station/north_south.png)・[入口が北の駅舎](../1330_station/house_north.png)
+- 画像（OTRP v64、等倍、2026-12-25）: [夏](../1330_station/summer.png)・[雪](../1330_station/snow.png)・[夜](../1330_station/night.png)・[南北の線路](../1330_station/north_south.png)・[入口が北の駅舎](../1330_station/house_north.png)（跨線橋の通路を延ばす前の物。延ばした後は [跨線橋の並び](../1347_truss_footbridge/footbridge.png)、#1347）
