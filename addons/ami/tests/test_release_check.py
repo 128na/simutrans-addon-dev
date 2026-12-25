@@ -1,10 +1,12 @@
-"""配る前の道具 pack/release_check.py と pack/std_start.py（#1322）。段の合否と終了コード、本家の起動の判定、写しの消し方。"""
+"""配る前の道具 pack/release_check.py と pack/std_start.py（#1322）。段の合否と終了コード、本家の起動の判定、写しの消し方、CI の zip を渡す --zips（#1368）。"""
 import contextlib
 import io
 import os
 import sys
 import tempfile
 import unittest
+import zipfile
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pack"))
 import release_check as rc  # noqa: E402
@@ -27,11 +29,11 @@ class FakeRun:
 
 
 class Stages(unittest.TestCase):
-    def run_stages(self, fail=(), only=None, std_dir="std"):
+    def run_stages(self, fail=(), only=None, std_dir="std", zips=None):
         with tempfile.TemporaryDirectory() as tmp:
             run = FakeRun(tmp, fail)
             with contextlib.redirect_stdout(io.StringIO()):
-                results = rc.run_stages(run, only, std_dir)
+                results = rc.run_stages(run, only, std_dir, zips)
             return run.called, results
 
     def test_all_pass(self):
@@ -60,6 +62,117 @@ class Stages(unittest.TestCase):
         called, results = self.run_stages(only=["verify"])
         self.assertEqual(called, ["verify"])
         self.assertEqual(rc.exit_code(results), 2)
+
+
+    def test_zips_skips_pack_stages_and_is_not_pass(self):
+        called, results = self.run_stages(zips="ci")
+        self.assertEqual(called, ["prepare", "unzip", "beta", "beta-old", "save", "save-old", "checkmap", "std"])
+        for name in rc.PACK:
+            self.assertEqual(results[name][0], rc.SKIP)
+            self.assertIn("確かめていない", results[name][1])
+        self.assertEqual(rc.exit_code(results), 2)
+
+    def test_zips_only_still_unzips(self):
+        called, _ = self.run_stages(only=["beta"], zips="ci")
+        self.assertEqual(called, ["unzip", "beta"])
+
+    def test_bad_zips_stop(self):
+        called, results = self.run_stages(fail=("unzip",), zips="ci")
+        self.assertEqual(called, ["prepare", "unzip"])
+        self.assertEqual(results["beta"][0], rc.SKIP)
+        self.assertEqual(rc.exit_code(results), 1)
+
+
+class Main(unittest.TestCase):
+    """main を、外の道具を呼ぶ所（Run.cmd）だけ差し替えて流す"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.here = os.path.join(tmp.name, "ami")
+        self.given = os.path.join(tmp.name, "given")
+        os.makedirs(self.given)
+        self.write_zip("ami-v9.9.zip", rc.MAIN)
+        self.write_zip("ami-v9.9-old.zip", [rc.OLD])
+        self.cmds, self.fail = [], ()
+        for patcher in (mock.patch.object(rc, "HERE", self.here), mock.patch.object(rc.Run, "cmd", self.cmd), mock.patch.dict(os.environ)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        for k in ("GAME_DIR", "PORT", "STD_DIR"):
+            os.environ.pop(k, None)
+
+    def cmd(self, args, env=None, cwd=None):
+        self.cmds.append((args, env))
+        if any(f in args for f in self.fail):
+            raise rc.StageError("わざと落とした")
+
+    def write_zip(self, name, paks, folder=None):
+        with zipfile.ZipFile(os.path.join(folder or self.given, name), "w") as z:
+            z.writestr("ami_readme.txt", name)
+            for p in paks:
+                z.writestr(f"pak128/{p}.pak", name)
+
+    def main(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as cm:
+            rc.main(["--version", "v9.9", *args])
+        return cm.exception.code, out.getvalue()
+
+    def game_args(self):
+        return ("--prev", "v9.8", "--game-dir", "game", "--base-port", "47300", "--zips", self.given, "--only")
+
+    def test_given_zips_reach_later_stages(self):
+        # 前に自分で組んで展開した物が残っていても、渡した zip の pak を使う
+        stale = os.path.join(self.here, "work", "release", "ami-v9.9", "pak128")
+        os.makedirs(stale)
+        open(os.path.join(stale, "stale.pak"), "w").close()
+        for suffix, paks in (("", rc.MAIN), ("-old", [rc.OLD])):
+            old = os.path.join(self.here, "work", "release", "prev")
+            os.makedirs(old, exist_ok=True)
+            self.write_zip(f"ami-v9.8{suffix}.zip", [*paks, "gone"] if not suffix else paks, old)
+            os.makedirs(os.path.join(old, f"ami-v9.8{suffix}", "pak128"))
+            open(os.path.join(old, f"ami-v9.8{suffix}", "pak128", "x.pak"), "w").close()
+        code, out = self.main(*self.game_args(), "beta", "beta-old", "save", "checkmap")
+        self.assertEqual(code, 2, out)
+        self.assertIn("無くなった 1。", out)
+        self.assertRegex(out, r"verify +流していない")
+        self.assertRegex(out, r"SHA-256 [0-9a-f]{64}  ami-v9\.9\.zip（--zips で渡した物）")
+        main = [f"work/release/given/ami-v9.9/pak128/{p}.pak" for p in sorted(rc.MAIN)]
+        old = [f"work/release/given/ami-v9.9-old/pak128/{rc.OLD}.pak"]
+        envs = [env for _, env in self.cmds]
+        self.assertEqual([envs[0]["PAKS"], envs[1]["PAKS"], envs[2]["NEW_PAKS"], envs[3]["PAKS"]],
+                         [" ".join(x) for x in (main, old, main, main + old)])
+        self.assertTrue(all(os.path.isfile(os.path.join(self.here, p)) for p in main + old))
+
+    def test_bad_given_zips_fail(self):
+        for label, change in (("並びが違う", lambda: self.write_zip("ami-v9.9.zip", rc.MAIN[1:])),
+                              ("壊れている", lambda: open(os.path.join(self.given, "ami-v9.9.zip"), "w").close()),
+                              ("無い", lambda: os.remove(os.path.join(self.given, "ami-v9.9.zip")))):
+            with self.subTest(label):
+                change()
+                code, out = self.main(*self.game_args(), "beta")
+                self.assertEqual(code, 1, out)
+                self.assertRegex(out, r"unzip +不合格")
+                self.assertEqual(self.cmds, [])
+
+    def test_pack_runs_only_pack_stages(self):
+        code, out = self.main("--pack")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([args[3] for args, _ in self.cmds], ["pack/build.py"] + ["pack/release.py"] * 4)
+        self.assertFalse(any("--prev" in args for args, _ in self.cmds))
+        self.assertIn("ほかの段は流していない", out)
+
+    def test_pack_fails_when_verify_fails(self):
+        self.fail = ("--verify",)
+        self.assertEqual(self.main("--pack")[0], 1)
+
+    def test_bad_arguments(self):
+        for args in ((), ("--pack", "--only", "zip"), ("--pack", "--zips", self.given), ("--prev", "v9.8", "--zips", self.given, "--only", "verify")):
+            with self.subTest(args):
+                code, out = self.main(*args)
+                self.assertEqual(code, 2)
+                self.assertIn("usage:", out)
+        self.assertEqual(self.cmds, [])
 
 
 class Judge(unittest.TestCase):
