@@ -12,6 +12,7 @@ from mathutils import Vector
 
 from .core import (  # noqa: F401
     AVOID,
+    _extent_centre,
     DEAD_END,
     CLIP_PAD,
     DIAG_OVERFILL,
@@ -250,6 +251,11 @@ def assemble(parts, paths, datums=FLAT, slope=None, clip=True, widths=None, div=
             if not ob.get("solid"):  # 房の多い植栽（Part.solid）は boolean で切らない
                 boolean(ob, keeper, op="INTERSECT")
         bpy.data.objects.remove(keeper, do_unlink=True)
+    bases = {(ob["pname"], ob["pi"]): ob for ob in obs}
+    for ob in obs:
+        base = bases.get((ob["follow"], ob["pi"])) if "follow" in ob else None
+        if base is not None:
+            ob["near_centre"] = list(_extent_centre(base))
     return obs
 
 
@@ -308,6 +314,8 @@ def _place(ob, part, i, paths, widths, moves, widths_of=None):
     ob["front"] = part.front
     ob["thin"] = part.thin
     ob["widen"] = part.widen
+    if part.follow:
+        ob["follow"] = part.follow
     if part.where == "end":
         out = paths[i][0] - paths[i][1]  # 行き止まりの端の壁: 線路の外へ向く向き（near_camera）
         ob["outward"] = (out.x, out.y, 0.0)

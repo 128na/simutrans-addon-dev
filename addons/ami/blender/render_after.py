@@ -34,6 +34,10 @@ for _t, (_base, _v) in catalog.ROAD_MEDIAN_LIGHTS.items():
     _after(_t, _base, *(("ami_wall_road_back",) if _v == "front" else ()))
 for _old in ("", "old_"):
     _after(f"ami_wall_rail_{_old}twin_catenary_back", f"ami_wall_rail_{_old}twin_catenary_front")
+# 盛土の閉じた版・四角錐の版のアイコンは元の盛土のシートを、車両の停止位置の信号機は信号機のシートを読む
+for _t, _base in {**catalog.EMBANKMENTS_CLOSED, **catalog.EMBANKMENTS_PYRAMID}.items():
+    _after(_t, _base)
+_after(catalog.ROADSIGN_TRAFFIC_LIGHT_STOP, catalog.ROADSIGN_TRAFFIC_LIGHT)
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
 for _n, _b in catalog.SIDEWALK_ROADS.items():  # 道路の属性の歩道のアイコンは、元の歩道のシートから作る（#1180）
     _after(_n, _b)
