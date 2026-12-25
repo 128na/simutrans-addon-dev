@@ -89,12 +89,31 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
                             self.assertAlmostEqual(v - line(sign * u), gap)
 
     def test_split_has_the_gore_wedge(self):
-        """分かれは、外の肩の区間のほかに導流帯のくさびを持つ（合流の裏返しにも写る）"""
+        """分かれは、外の肩の区間のほかに、導流帯のいちばん広い縞の後ろを埋める雪を持つ（合流の裏返しにも写る。夏の絵には無い。#1395）"""
         M = self.M
         for name, draw in self.draws():
             if "split" in name:
                 with self.subTest(draw=name):
-                    self.assertEqual(len(self.plan(draw, True, False).shoulders), 2 * M.MARKING_EXPWY_STEPS)
+                    snow = self.plan(draw, True, False)
+                    self.assertEqual(len(snow.shoulders), M.MARKING_EXPWY_STEPS)
+                    self.assertEqual(len(snow.snow_flats), M.MARKING_EXPWY_STEPS)
+                    self.assertEqual(self.plan(draw, False, False).snow_flats, [])
+
+    def test_gore_chevrons_point_to_the_narrow_tip(self):
+        """導流帯の縞は 2 枚の腕のくの字で、折れた角が楔の細い先（分岐は u の小さい側、合流は裏返し）を向く。縞は雪の絵でも同じ（#1395）"""
+        M = self.M
+        for base in (M._expwy_split, M._expwy_lane_branch):
+            for draw, sign in ((base, 1), (M._mirror(base), -1)):
+                with self.subTest(draw=base.__name__, sign=sign):
+                    arms = self.plan(draw, False, False).thick_polys
+                    self.assertGreaterEqual(len(arms), 4)
+                    self.assertEqual(len(arms) % 2, 0)
+                    self.assertEqual(arms, self.plan(draw, True, False).thick_polys)
+                    for a, b in zip(arms[::2], arms[1::2]):
+                        tip = min(sign * u for u, _v in a + b)
+                        shared = [p for p in a if p in b]
+                        self.assertEqual(len(shared), 2)   # 2 枚の腕は折れ目の前後の 2 点でつながる
+                        self.assertAlmostEqual(min(sign * u for u, _v in shared), tip)
 
     def test_split_wall_extension_is_mirrored_for_merge(self):
         """高架の分かれは、平行側の壁の端を分かれの絵にも写す（walls_ext）。合流は u を反転した位置（#795）"""

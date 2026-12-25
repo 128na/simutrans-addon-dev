@@ -93,7 +93,7 @@ M+ の条件（`icon_font.bdf` の頭にも書いてある）:
 - 描画（`render.py`）は仮のアイコンと札つきのカーソルを描かず、そのセルを空ける（直線の絵の写しを置くカーソルはそのまま）（#753。`sheetlib` の `skip_placeholder_icons`。`icons.py` を流さない入口の `blender-poc` と、AMI の `render` を import する pak256 は、仮の絵を描く）。例外は `ami_wall_rail_(old_)twin_catenary_front` の 2 枚で、どの dat も指さないセルに仮の絵が残っているので、描き続ける（`wall_icon_keep`）。`icons.py` は、書いたアイコン・カーソルのセルの sha256 を、そのシートの横の控え（`src/<シート>.icon_cells.txt`）に書く。`check_icons.py` が今のシートと比べ、控えが無いか違えば落ちる（#330。#318 で `ami_mark_junction4_c` が仮のアイコンのままマージされた）。シートを描いたら `icons.py` を流し、PNG と一緒に控えもコミットする。256 は生活道路のシートの控え（`src256/ami_road_local.icon_cells.txt`）だけをコミットする
 - カーソルは、直線の絵（壁の `center` は行き止まりの端の壁、トンネルは坑口）の上に札を足したもの。前は道路とトンネルだけに札があり、線路・壁・橋脚には無かった。道路の壁の `center` はカーソルが空だった
 - 壁だけの twin（`ami_wall_rail_twin`・`ami_wall_road_twin`）は back の版のシートを借りるので、アイコン・カーソルは back の版のセル（0.0・0.1）を指していて、back と同じ「B」が出ていた。今は back の版のシートの使っていないセル（0.4・1.4。`blender/ami_dat.py` の `TWIN_ICON_CELLS`）に置く
-- 検査: `check.sh` が `check_icons.py` を回す（#97）。icon の 32px が同じ物が無いか（#746。提供用の物 `__ex_donor` は除く）、icon・cursor のセルをほかのキーが指していないか（重なると `icons.py` が書いたときに相手の絵が消えるか、同じアイコンになる）、icon の 32px とカーソルに絵があるか、waytype の違う物どうしでアイコンの背景の色相が 20 度以上離れているか、を見る（組は dat の waytype なので、どちらも `road` の道路と高速道路は比べない）。背景の色相は縁の彩りのある画素から読む。`icons.py` が dat の参照先に書いたかは、そのセルに絵があるかで見る（提供用の物 `__ex_donor` は `icons.py` が書かず、元の物のセルを使う）。色は `icon_info.py` の表（`WAY_BG`）を読まず、描かれた画素で比べる。別のシートの絵から作った物が、今の絵のシートから作られているかも見る（上の控え。#141）。`cursor=` の offset が同じ dat の絵の offset と同じかも見る（付け忘れ・値違いで置く前のカーソルがずれるのを防ぐ。#287）。意図して共有・借用するもの（提供用の物 `__ex_donor` のセル、橋脚・歩道の背景色）は、`check_icons.py` の `SHARE_SUFFIX`・`BG_BORROW` に理由と一緒に書く
+- 検査: `check.sh` が `check_icons.py` を回す（#97）。icon の 32px が同じ物が無いか（#746。提供用の物 `__ex_donor` は除く）、icon・cursor のセルをほかのキーが指していないか（重なると `icons.py` が書いたときに相手の絵が消えるか、同じアイコンになる）、icon の 32px とカーソルに絵があるか、waytype の違う物どうしでアイコンの背景の色相が 20 度以上離れているか、を見る（組は dat の waytype なので、どちらも `road` の道路と高速道路は比べない）。背景の色相は縁の彩りのある画素から読む。`icons.py` が dat の参照先に書いたかは、そのセルに絵があるかで見る（提供用の物 `__ex_donor` は `icons.py` が書かず、元の物のセルを使う）。色は `icon_info.py` の表（`WAY_BG`）を読まず、描かれた画素で比べる。別のシートの絵から作った物が、今の絵のシートから作られているかも見る（上の控え。#141）。`cursor=` の offset が同じ dat の絵の offset を 8px（256 は 16px）上げた値かも見る（標識・信号は同じ値。付け忘れ・値違いで置く前のカーソルがずれるのを防ぐ。#287・#1411）。意図して共有・借用するもの（提供用の物 `__ex_donor` のセル、橋脚・歩道の背景色）は、`check_icons.py` の `SHARE_SUFFIX`・`BG_BORROW` に理由と一緒に書く
 - 検査の共通の関数（dat の読み・セルの参照・PNG の読み・`offset_of`・セルの digest）は `check_lib.py` に 1 つだけ置く（#303）。各 `check_*.py` はここから import し、同じ物を別々に持たない。
 - 検査: `check.sh` が `check_icon_cards.py` を回す（#767）。全部の物の札の中身（地の色の種類と `WAY_BG` の値・絵の種類・左上・右上・左下・右下・カーソルの札）を、Blender 無しで引いて控え `checks/check_icon_cards.txt` と比べる。`NAME_KINDS` の色や字の誤り、`WAY_BG` に無い色の種類、`icon_font.bdf` に無い字はここで落ちる。物を足した・札を変えたときは `python -X utf8 checks/check_icon_cards.py --update` で控えを書き直し、差分を読んでコミットする。アイコンは控えを書き直しただけでは変わらないので、`icons.py` も流し直して PNG とセルの控えもコミットする
 - 検査: `check.sh` が `check_cells.py` を回す（#241）。dat の絵のキー（`image`・`imageup`・`diagonal`・`frontimage`・`backimage`・`openimage` など）が指すセルを PNG で読み、同じ物の同じ向き・坂の絵が、奥・手前の層とも全部透明なセルを指していないかを見る（icon・cursor は `check_icons.py`）。壁・架線・路面表示の way は、描かない向き・層を意図して空のセルへ向けるので、空のセルを指す絵のキー（層・季節ごと。`backimage[ns]`・`image[ns][1]` など）を物ごとに `check_cells.allow.txt` に控え、控えに無いものが新しく空を指したときと、控えにあるのに空でなくなったときに落ちる（後ろは、pak128 より大きいときは盛土の奥の版を除く。256 では角に、128 では消える細い面が残る。#941）。意図して足す・絵を描いて外すときは `python -X utf8 checks/check_cells.py --update` で控えを書き直し、差分を読んでコミットする。PNG は Pillow（CI も手元も `pip install Pillow`）で読み、シートごとに別のプロセスで行う。手元の 24 コアで約 2 秒（#251 の前は純 Python の読みで約 60 秒）。Pillow が無いと純 Python の読みに戻り、数分かかる（結果は同じ）
@@ -129,6 +129,18 @@ SHEET_PAK_SIZE=256 ICONS_CONFIG=<設定の json> <Blender> -b --factory-startup 
 | `symbols` | 記号の名前 → ドットの行か `{"rows": 行, "color": [r, g, b]}`。組み込みは `@elev`・`@bridge`・`@tunnel`・`@bolt` |
 
 カーソルの札の大きさと位置は AMI と同じ（倍率は pak の大きさ。256 は 2）。
+
+### 道具のカーソルが出る高さ
+
+本体は、道具のカーソル（`cursor=` の絵）を地面より下へずらして描く。ずれは `Z_PLAN`（4）を pak の大きさに合わせた値で、pak256 では 16px、pak128 では 8px（`4 × タイルの幅 / 64`）。土地を上げる・下げる道具だけは下げない（`Z_GRID` は 0）。根拠は `simmenu.h`（`offset = Z_PLAN`）・`simtool.h` の `tool_raise_lower_base_t`・`simmenu.cc` の `tool_t::init_cursor`（OTRP-KUTAv6 の c0e87f65a、コードの読み、2026-12-26）。
+
+AMI は、敷かれるマスの枠に重なるように、`cursor=` の offset を置く物の絵より 8px（pak128。256 は 16px）上げる（#1411。`blender/check_lib.py` の `CURSOR_RAISE`）。`blender/ami_dat.py` が dat を書き出すときに一括して上げるので、物ごとの作り方には書かない。抜けは `checks/check_icons.py` が落とす。標識・信号（roadsign）は、本家と同じく上げない。絵と `icon=` は変えていない。盛土だけは絵の offset を下げているので、下げる前の値が基準になる（[roadside.md](roadside.md)）。
+
+本家の pak128 の線路・道路は `cursor=` を置く絵より 16px 上げていて、地面より約 8px 上に出る（`../refs/pak128` の dat と絵、ゲームの画面の線路の道具。2026-12-26）。AMI は本家の高さにそろえず、枠にちょうど重ねる（ユーザーの決定、2026-12-26）。
+
+ゲームでカーソルの絵を撮るには、実際のマウスは動かさず、内蔵 MCP の `gui.click` で道具欄の道具を選んで地図を 1 回押す（線路・道路は始点の指定、駅・架線は平らな空き地なら建たず、カーソルが残る）。撮る前に `gui.close_all_windows()` を呼ぶと道具が照会に戻る（`addon_check`・OTRPv64、pak128、2026-12-26）。
+
+絵を描いて高さを合わせる方法もある。pak256 は画面で 16px のずれを確かめ、信号・滑走路・誘導路のカーソルのセルを上げた（[記録](https://github.com/128-bit-net/pak256/blob/bfdf5259607dd2a694cb0d3c958943b0b4951b76/docs/records/2026-12-02_cursor-offset.md)・[上げ下げの道具の記録](https://github.com/128-bit-net/pak256/blob/bfdf5259607dd2a694cb0d3c958943b0b4951b76/docs/records/2026-12-25_cursor-terrain.md)）。
 
 ## リリース用のサムネイル（#96）
 

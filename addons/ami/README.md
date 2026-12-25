@@ -291,6 +291,7 @@ python -X utf8 pack/build.py                                                    
     ```
 - `build.py`・`blender/ami_dat.py`・`check.sh` は、1 つの作業ツリーの中で同時に 1 つしか動かない（`blender/src_lock.py` のロック。`work/src.lock`。#326）。先に動いている物があれば、その持ち主を 1 行出して終わるまで待つ（上限は環境変数 `SRC_LOCK_WAIT` の秒数。既定 1800。超えたら止まる）。ロックは OS のファイルロックなので、強制終了しても残らない。`check.sh` が中で呼ぶ `ami_dat.py`・`build.py` は取り直さない。シートの描画（`render.py`・`render_parallel.py`・`icons.py`）はロックを取らない
   - `check.sh` は dat の書き忘れを、`src/` の dat を消さずに、`ami_dat.py --out <一時のフォルダ>` の出力と比べて見る（`blender/dat_check.py`）
+  - `check.sh` が流す `tools/ci` の unittest は `test_doc_lists.py` だけ。`tools/ci/test_*.py` の全部は CI の `md-links` の workflow が流す。`tools/blender/` か `tools/ci/` を直したら、push の前にリポジトリの直下で `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"` も流す（`addons/ami/check.sh` と `.github/workflows/md-links.yml` で確かめた。2026-12-26）
   - `build.py` も始めに同じ比べをして、dat が今の `ami_dat.py` の出力と違えば、流すコマンドを出して組まずに止まる（組む大きさの `src/` か `src256/`。`SHEET_LAYOUT=1` は見ない。#952）
 - レイアウト検証用モードの pak は `SHEET_LAYOUT=1` で描いた後、`SHEET_LAYOUT=1 python -X utf8 pack/build.py`（`work/layout/dist/` に作る）
 - 同じシートの通常の描画とレイアウト検証用の描画を同時に動かさない。セルごとの生の絵（`work/<シート>_<セル>.png`）の名前が同じで、互いのセルを取り込んだシートができた（2026-11-17）
@@ -384,6 +385,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 
   zip は 256 の pak（`ami_road.pak`）だけを直下に入れる（readme・許諾・一覧は入れない）。この zip は今は配っておらず、pak256 も AMI を同梱していない（pak256 の [#335](https://github.com/128-bit-net/pak256/issues/335)）。手元で組んで確かめるための形。pak128 の zip（`ami-<版>.zip`）とは名前が違い、混ざらない。
 - CI は `check.sh` を 2 つのジョブに分けて並べる（#1278）。`ami (checks)` は `CHECK_PART=checks`（単体テストと画素・表の検査）、`ami (pak)` は `CHECK_PART=pak`（ruff・dat の書き忘れ・`dat_linter`・pak 作り・画面を出さない本体での読み込み）。指定なしの手元の実行は全部を流す。検査を足すときは、`check.sh` のどちらかの区切りの中に入れる（区切りの外に置くと、CI の両方のジョブで流れる）。makeobj・`dat_linter`・本体を使う検査は pak の側に入れる（checks の側のジョブは道具のキャッシュを使わない）
+- 手元（`GITHUB_ACTIONS` が無い）の `check.sh` は、検査が落ちても残りを流し、終わりに「失敗した検査」と「飛ばした検査」の一覧を出して、0 でない終了コードで抜ける（#1405）。pak が作れなかった（dat の書き忘れがある、`build.py` が落ちた）ときは、その pak を読む後の段を飛ばす（前の回の `dist/` の pak で通らないように）。道具の用意とロックの取得の失敗は、すぐ止める。CI は最初の失敗で止まる。検査を足すときは、`try`・`run` に通す（直に書いた行は、手元でも落ちた所で止まる）。2 行以上の検査は関数にまとめる。`try` を `||` や `if` の中で呼ばない（中の `set -e` が効かず、途中の失敗が通る）。確かめは `tests/test_check_sh.py`
 - `check.sh` の並べ方（#1078）: 読むだけの独立な検査（`tests/`・`check_cells.py`・`check_depot.py`・`check_embankment.py`・`check_tunnel.py`・`check_snow_edge.py`・`check_curve_join.py`・`check_slope_seam.py`・`check_wall_foot.py`・`check_wall_corner.py`・`check_deck_edge.py`・画面の道具の自己テスト・手で写した一覧と md のリンク）は数本ずつ裏で並べて流し（並べた検査の後ろの ruff・道具の用意・`dat_linter`・pak 作りは待たずに始まる。#1126）、出力は溜めて見出しごとに順に、1 本ごとの秒数を付けて出す。CI は `addons/ami/docs` の比べ画像を取らないので、md のリンクは CI では `md-links` の workflow が見る。`dat_linter`（128）は、dat を 1 本ずつ別のプロセスに渡して、同じ本数（`CHECK_JOBS`）だけ並べる（#1158。指摘があれば落ちるのは同じで、まとめの行は出ない）。`check_icons.py` は `--jobs auto` で、分けた流し（`--shard`）と全体の検査（`--cross`）を並べて、1 本で流したのと同じ出力にする（指摘の行は並べ替える）。本数は環境変数 `CHECK_JOBS`（CI は CPU の数、手元は CPU の半分で上限 6。1 なら今までどおり 1 本ずつ）。`check_icons.py --jobs 1` か引数なしは 1 本で流す
   - Windows では、`check.sh` を途中で止めても（Claude Code の背景の処理を止めたときなど）子の処理が残ることがある。残った処理の PID を確かめてから止める（2026-12-24）
 - 生活道路の絵が変わる変更（路面・白線・路肩などの色や部品、`sheetlib` の道路の作り）では、コミットしている `src256/ami_road_local.png` と `ami_road_local.icon_cells.txt` も描き直してコミットする（`$env:SHEET_PAK_SIZE="256"` で `render_parallel.py ami_road_local`）。古いままでも `check.sh` は落ちない（絵を今のコードの描画と比べる検査は無い。#1217）。
@@ -652,11 +654,12 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   - `00`: 今の版で足した物・変えた物（新規・dat 変更・絵の変更）。`PREV` のタグの `src/` と、dat の中身と参照する絵のセルの画素を比べる。下の区画にも重ねて置く
   - 続けて waytype ごと（線路・道路・路面軌道・狭軌・モノレール・リニア・運河と歩道・空港）の 線路と道・高架・壁や架線・橋・トンネル・建物と車庫・標識、踏切、名所の建物
   - y=206 から下: 組み合わせと風景の見本（[`ingame/catalog.py`](ingame/catalog.py) の `REUSE`）
+  - 上の区画が y=204 までに入りきらない版（多くの物を描き直した版）は、続きの段を見本の間と下の空いた段（どの見本の矩形にもかからない横一列。`checkmap.py` の `spare_rows`）へ北から送る。区画の番号と順は変わらず、座標は `index.tsv` で引く（区画が途中から続きの段に移っても、見出しの看板は先頭だけ）。`REUSE`・`EXTENT` を足す・直すと空き段も変わる（[#1417](https://github.com/128na/simutrans-addon-dev/issues/1417)）
   - 区画の見出しと物の番号・日本語の名前は看板で置く（看板の一覧の画面から飛べる）
 - 敷き方: 物は dat から拾い、[`ingame/beta_check.nut`](ingame/beta_check.nut) の種類ごとの敷き方で 1 升に 1 つ置く。**棚は書かないので、物を足しても直す所は無い**（新しい obj・waytype を足すときは `beta_check.nut` の敷き方が要る。`check_beta.py` が見る）。
   - way・高架・壁と架線などの way-object は「直線 → 斜め → 直線 → 坂 1 段 → 端」の 1 本。高架は橋脚も同じ形に敷く。版（back・center・front）の壁は対になる基盤に載せる。
   - 坂に敷けない物は坂の手前まで（`shape` が「直線と斜め」）、斜めにも敷けない物は直線だけ（「直線だけ」）。`missing` には入れない。
-- `check.sh`（CI）は、ゲーム無しで全部の物が地図に入るか（`checkmap.py --plan`）と、区画の割り付け（`--self-test`）を見る。実際に敷けるかはゲームで作るときに分かる。
+- `check.sh`（CI）は、ゲーム無しで全部の物が地図に入るか（`checkmap.py --plan`）と、区画の割り付け（`--self-test`。`src` の全部の物が変わった版でも入り、見本にかからないことを含む）を見る。実際に敷けるかはゲームで作るときに分かる。
 - pak256 などで同じ形にするときは、`ingame/checkmap.py` の上の方の表（`GROUPS`・`KINDS`・`LAST`・`CELL_W`）と `carrier_of`・`pier_of` に加えて、`beta_check.nut` の `CARRIER` などの表、`catalog.py` の `REUSE`、タグと保存データの名前の `ami` を合わせる。一覧の列名はアドオンに固有の語を使わない。
 
 - 撮影（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）: 版の公開の前に撮る場所は、`index.tsv`（物の名前 → 升の原点）と見本の区画（`catalog.py` の `REUSE`）から引くので、座標を手で書かない。

@@ -1291,12 +1291,26 @@ def depot_floor_keys(kind, src):
     return next(o for o in check_lib.read_dats(src) if o["name"] == name)["keys"]
 
 
+def raise_cursor(text):
+    """dat の文の cursor= の offset を check_lib.CURSOR_RAISE だけ上げる（roadsign は上げない。#1411）。書き出す直前に通すので、
+    物ごとの dat の作り方は置く絵と同じ offset のままでよい"""
+    obj = None
+    out = []
+    for line in text.split(NL):
+        if line.startswith("obj="):
+            obj = line[len("obj="):]
+        elif line.startswith("cursor=") and obj != "roadsign":
+            line = re.sub(r",(-?\d+),(-?\d+)$", lambda m: f",{m[1]},{int(m[2]) - check_lib.CURSOR_RAISE}", line)
+        out.append(line)
+    return NL.join(out)
+
+
 def put(name, text):
     """dat を書く。配らない物（catalog.NOT_DISTRIBUTED。#680）は書かない。pak128 以外の大きさは、組まない物（catalog.SCALED_EXCLUDED。#301）も書かない"""
     if name in catalog.NOT_DISTRIBUTED or sheet_settings.SCALE != 1 and name in catalog.SCALED_EXCLUDED:
         return
     with open(os.path.join(SRC, name + ".dat"), "w", encoding="utf8", newline=NL) as f:
-        f.write(text)
+        f.write(raise_cursor(text))
     print(f"[dat] {name}.dat" + (f"（pak{sheet_settings.PAK_SIZE}）" if sheet_settings.SCALE != 1 else ""))
 
 
@@ -1399,7 +1413,7 @@ def write_all():
     donors += [wall_dat_text(n, CATENARY.get(n, n), catenary=True, donor=True, tram=n == catalog.TRAM_CATENARY, tunnel=n in TUNNEL_WALLS)
                for n in EX_WAYOBJS]
     with open(os.path.join(SRC, EX_DONORS_DAT), "w", encoding="utf8", newline=NL) as f:
-        f.write(("---" + NL).join(donors))
+        f.write(raise_cursor(("---" + NL).join(donors)))
     print(f"[dat] {EX_DONORS_DAT}（{len(donors)} 個）")
     for table, text in ((BRIDGES, bridge_dat_text), (TUNNELS, tunnel_dat_text)):
         for name, (base, sheet) in table.items():

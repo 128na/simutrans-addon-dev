@@ -47,6 +47,7 @@ GIRDER_W = 0.18                # 桁の幅
 RAILING_H = 0.8                # 欄干の高さ（床から）
 RAILING_W = 0.06               # 欄干の柱・手すりの太さ
 RAILING_POST = 1.1             # 欄干の柱の間隔
+RAILING_ALPHA = 64             # 起こした桁の欄干で残す画素の不透明度（_solid_railing）
 JOINT_W = 0.08                 # 桁の継ぎ目（軸と、2 枚が出会う中心）の線の幅
 _M_DECK = ("canal_crossing_deck", (0.30, 0.31, 0.32), 0.7)       # 床の板（鋼。灰色）
 _M_DECK_SNOW = _SNOW
@@ -299,6 +300,13 @@ def _fill_far_edge(img, way_dir, road=None):
     return out
 
 
+def _solid_railing(layer, body):
+    """起こした桁の層の、桁の本体（body の層）の外にある欄干の画素を、RAILING_ALPHA 以上なら不透明にする（#1398・#1403）。欄干は 1px より細く、
+    ほかと同じしきい値（GATE_ALPHA）で切ると手すりが点線に切れる。色は変えない"""
+    layer[..., 3] = np.where((body[..., 3] == 0) & (layer[..., 3] >= RAILING_ALPHA), 255, layer[..., 3])
+    return layer
+
+
 def _paint_deck_edge(back, road, kind):
     """下ろした桁の絵で、写した道路のセルの外に残った画素（手前は床の下の桁の側面、奥は下地に写した運河の水面）を、同じ列でいちばん近い
     道路の画素の色で塗る（#1297）。歩道の上や雪では、床の縁の暗い青灰の線に見えた。欄干と継ぎ目を重ねる前に呼ぶ。塗るのは色だけで、
@@ -370,8 +378,10 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
                 if closed:
                     leaves = {sgn: lf.raised(sgn * CANAL_CROSSING_HINGE, top - DECK_T - GIRDER_D[kind], RAISE_DEG)
                               for sgn, lf in leaves.items()}
-                far = leaves[-near].build(way_dir, move)
-                near_obs = leaves[near].build(way_dir, move)
+                # 起こした桁はタイルで切らない（#1398・#1403）。レール・床・欄干は軸より上にあるので外へ倒れ、線路は基準面の下げ（move）も足されて
+                # タイルの辺の外へ出る。切ると根元が無くなり、線路は桁が水面の上に浮き、道路は欄干が途中で切れる。外へ出た根元は隣のタイルの端に重なる
+                far = leaves[-near].build(way_dir, move, clip=not closed)
+                near_obs = leaves[near].build(way_dir, move, clip=not closed)
                 banks = [ob for sgn in (-1, 1) for ob in _bank(kind, snow, rail, top, sgn).build(way_dir, move)]
                 joints = _joints(kind, top).build(way_dir, move) if not closed else []
                 bank_area = []
@@ -392,8 +402,11 @@ def canal_crossing_sheet(sheet, canal_sheet, kind, datums=None, rail=None, road_
                         rd[..., 3] = np.where(_mask(bank_area, all_obs, tag + "_bankmask"), rd[..., 3], 0)
                         back = _over(back, rd)
                     back = _over(back, _layer(tag + "_bank", banks, all_obs))
-                    back = _over(back, _layer(tag + "_far", far, all_obs))
-                    front = _layer(tag + "_front", near_obs, all_obs)
+                    far_img, front = _layer(tag + "_far", far, all_obs), _layer(tag + "_front", near_obs, all_obs)
+                    if cut_edges:
+                        far_img = _solid_railing(far_img, _layer(tag + "_far_body", body(far), all_obs))
+                        front = _solid_railing(front, _layer(tag + "_front_body", body(near_obs), all_obs))
+                    back = _over(back, far_img)
                 else:
                     # 下ろした桁: 床の板・桁・まくらぎ・レール → （道路は）写した路面 → 継ぎ目 → 欄干
                     back = _over(back, _layer(tag + "_deck", body(far + near_obs) + banks, all_obs))
