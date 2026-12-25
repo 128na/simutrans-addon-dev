@@ -2170,6 +2170,8 @@ EMB_DIAG_LIP = 0.08
 EMB_TOP_LIFT_PX = 1.0
 # 横に並ぶ斜め（diagc_nw）の奥の絵の、上の平らな面を手前の 2 辺で外へ出す長さ（画面で約 1px。#1352）
 EMB_TOP_EAVE = 0.3
+# 横に並ぶ斜めの手前の絵で、隣り合う縁石の切れ目を継ぐ帯（_emb_stair_tip）の、帯の線に沿う長さの半分（x・y それぞれ。画面で約 5px。#1396）
+EMB_TIP_HALF = 0.4
 # （雪の絵の行のずらし _EMB_SNOW_ROW は tools/blender/sheet_rows.py の EMBANKMENT_SNOW_ROWS。dat を書く側も同じ物を読む）
 
 
@@ -2196,11 +2198,53 @@ def _emb_stair_top():
     return clip_poly([(x, y, z) for x, y in ((west, south), (east, south), (east, north), (west, north))], lambda p: f(p) - ELEV_STEPS)
 
 
+def _emb_stair_solid(side, piece, top, closed):
+    """横に並ぶ斜め（diagonal[nw]・[se]）のセルの塊（頂点, 面）と、上の平らな面の多角形（無ければ None）（#1396）。形は曲がり（_emb_solid）と同じだが、
+    front の斜面は帯の全体で 1 枚の平面（高さが y - x だけで決まり、画面では横一線）なので、つなぎ目の延ばしを帯の線（北東-南西）に沿わせ、
+    延ばした点も平面に置く。_emb_solid の延ばし方（タイルの軸に沿わせ、高さ 0 の点は 0 のまま、上は切る）だと、升ごとに端の約 3 点が平面を外れ、
+    縁石・法枠の横の線・下の縁が 1px ずれた。
+    closed は上の縁を、稜線を持ち上げる（#1049）代わりに、平面のまま EMB_TOP_LIFT_PX だけ上へ延ばす（傾きが変わると、枠の線が隣の升とずれる）。
+    描く面が無い向き（back の se、_closed の back）は呼ばない"""
+    half, o, lip = TILE / 2, EMB_OVERLAP, EMB_SEAM_LIP
+    if side == "back":   # nw。裏へ下る斜面は真横を向き、延ばした分だけが縁の上に 1 行出たので作らない。手前の 2 辺の側面だけ
+        return (*_emb_curtain([(-half - o, -half), (half, -half), (half, half + o)], (lip, -lip), top), _emb_stair_top())
+
+    def edge(cx, cy, d=0.0):
+        """(cx, cy) を通る帯の線の両端。d は斜面を登る向きへずらす長さ（y - x の増分）"""
+        return [(cx + k * o - d / 2, cy + k * o + d / 2) for k in (-1, 1)]
+    over = EMB_TOP_LIFT_PX * TILE / (32 * SCALE * 2) if closed else 0.0   # 平面は y - x が TILE 増えると画面で 64px 上がる
+    if piece == "nw":   # 下の縁はタイルの対角線、上は北西の角
+        (a, b), (d, c), base = [(-half - o, -half - o), (half + o, half + o)], edge(-half, half, over), 0.0
+    else:   # se: 下は南東の角、上の縁は対角線
+        (a, b), (d, c), base = edge(half, -half), [(k * (half + o) - over / 2, k * (half + o) + over / 2) for k in (-1, 1)], 1.0
+    verts = [Vector((x, y, top * (base + (y - x) / TILE))) for x, y in (a, b, c, d)]
+    faces = [(0, 1, 2, 3)]
+    if closed or piece == "nw":
+        return verts, faces, None
+    walls, quads = _emb_curtain([(half + o, half), (-half, half), (-half, -half - o)], (-lip, lip), top)
+    faces += [tuple(i + len(verts) for i in q) for q in quads]
+    square = [(x, y, top) for x, y in ((-half - lip, -half - o), (half + o, -half - o), (half + o, half + lip), (-half - lip, half + lip))]
+    return verts + walls, faces, clip_poly(square, lambda p: p[1] - p[0])
+
+
+def _emb_curtain(path, lip, top):
+    """つながらない 2 辺の側面（頂点, 面）。path は底の折れ線の 3 点（上から見て反時計回り。真ん中がタイルの角）、lip は上の辺を外へ出すずれ
+    （底は出さない。_emb_solid と同じ）。両端の点は、その辺に垂直な向きだけを出す"""
+    (ax, ay), (bx, by), (cx, cy) = path
+    dx, dy = lip
+    out = lambda p, q, r: (r[0], r[1] + dy) if p[1] == q[1] else (r[0] + dx, r[1])   # 辺 p-q の端 r
+    upper = [out((ax, ay), (bx, by), (ax, ay)), (bx + dx, by + dy), out((bx, by), (cx, cy), (cx, cy))]
+    return ([Vector((x, y, z)) for z, line in ((-0.05, path), (top, upper)) for x, y in line], [(k, k + 1, k + 4, k + 3) for k in (0, 1)])
+
+
 def _emb_stair_tip():
-    """横に並ぶ斜め（diagc_nw）の手前の絵の、高い角の先に置く縁石の三角（頂点）。角の先が、隣の se の縁石の端に重なって切れ目に見えるのを継ぐ（#1352）"""
-    x, y, w = -TILE / 2 - EMB_OVERLAP, TILE / 2 + EMB_OVERLAP, 2 * EMB_OVERLAP + CURB_W * math.sqrt(2)
-    z = lambda px, py: ELEV_STEPS * H * min(1.0, (py - px) / TILE) + 0.01
-    return [Vector((px, py, z(px, py))) for px, py in ((x, y), (x, y - w), (x + w, y))]
+    """横に並ぶ斜め（diagc_nw）の手前の絵の、高い角の先に置く縁石: (境の一次式, 多角形)。paved_top に渡す。隣り合う 2 つの se の縁石は、
+    タイルの角で先が細って切れるので、稜線の奥の、se の縁石と同じ帯で継ぐ（#1352・#1396。稜線より手前に掛けると、そこだけ縁石が太る）。
+    奥に敷石を約 1px 足す（縁石だけだと細く、輪郭の半透明の画素として全部捨てられる）"""
+    d, z = CURB_W * math.sqrt(2) + 0.3, ELEV_STEPS * H
+    x, y, k = -TILE / 2, TILE / 2, EMB_TIP_HALF
+    return (lambda p: ELEV_STEPS * (p[1] - p[0]) / TILE,
+            [(x - k, y - k, z), (x + k, y + k, z), (x + k - d / 2, y + k + d / 2, z), (x - k - d / 2, y - k + d / 2, z)])
 
 
 def _emb_height(name, side, pyramid=False):
@@ -2415,6 +2459,14 @@ def _emb_level_top(path, cover):
     save_rgba(path, img)
 
 
+def _emb_trim_stair_apex(path):
+    """横に並ぶ斜めの手前の絵（diagc_se）の、敷石の三角の先の行を消す（#1396）。奥の絵（diagc_nw）を隣に並べると、この行は奥の縁石と同じ行で、
+    後から描く敷石の先（pak128 で 2px）が縁石の線を切っていた。塗り替えずに消すので、奥に別の物があるときも縁石の色の点は出ない"""
+    img = load_rgba8(path).copy()
+    img[:CELL // 2 - 64 * SCALE, :, 3] = 0   # 奥の縁石の行（_emb_close_diag_seam の level）を、隣のタイルの分（32 行）上げた行まで
+    save_rgba(path, img)
+
+
 def _emb_fill_back_corner(path, ns_path, ew_path):
     """輪の奥の角（back の corner_se）の縦の隙間を塞ぐ（#1293。pak128 だけ）。手前の左右の直線は、持ち分の菱形の端の 1 列に画素を持たないので、
     2 枚が会う真ん中の 2 列が地面のまま残る。直線の端の列（左は ns の右端、右は ew の左端）を、画面で続く位置（32 行下）に写す。
@@ -2431,7 +2483,7 @@ def _emb_fill_back_corner(path, ns_path, ew_path):
 
 def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, closed=False, pyramid=False, *, paving, snow):
     """盛土の way のシート（AMI。#123）。side は front・back。行 0〜3 が夏の絵、行 4〜7 が雪の絵（_EMB_SNOW_ROW）。
-    closed は閉じた斜め用の版（#800）のシートで、曲がり（corner_*）のセルだけを、高い辺の高さの平らな面とその縁の側面を作らずに描く
+    closed は閉じた斜め用の版（#800）のシートで、曲がり（corner_*）と横に並ぶ斜め（diagc_*。#1396）のセルだけを、高い辺の高さの平らな面とその縁の側面を作らずに描く
     （閉じた斜めの中心のタイルで曲がり 2 枚の平らな面がかぶらないように。ほかのセルとアイコンは通常のシートを dat が指す）。
     pyramid は角を四角錐にした版（#853。ADR 0027）のシートで、曲がり（corner_*）の 4 セルだけを、外の角は高い角が頂点の錐、内の角は低い角が頂点の逆さの錐に描く
     （辺の高さは通常の物と同じで、隣の直線の楔とつながる。ほかのセルは通常のシートを dat が指し、アイコン・カーソルは icons.py が書く）。
@@ -2447,33 +2499,39 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
         with named_materials(skin):
             paths = {}
             for (r, c), (name, slope) in _emb_jobs().items():
-                if (closed or pyramid) and not name.startswith("corner_") and not (fill and name in ("ns", "ew")):
+                own = not (closed or pyramid) or name.startswith("corner_") or (closed and name.startswith("diagc_"))   # この版のシートに載せるセル
+                if not own and not (fill and name in ("ns", "ew")):   # 四角錐の版の直線は、角の隙間を塞ぐ元に描くだけ
                     continue
                 clear_models()
                 gname = "corner_" + name[len("diagc_"):] if name.startswith("diagc_") else name   # diagc_*（#852）は曲がりと同じ形
                 flat = []
-                # 横に並ぶ斜めに使うセル（通常の diagc_* と、_closed の北西・南東の角）は、つなぎ目で枠の線の高さがそろうように plane_overlap にする
-                geom = (_emb_diag_solid(side, name[len("diag_"):], top) if name.startswith("diag_") else
-                        _emb_solid(_emb_height(gname, side, pyramid), top, exits_of(gname), open_floor=True, open_top=closed, lip=EMB_SEAM_LIP, lip_plane=True,
-                                    plane_overlap=name.startswith("diagc_") or (closed and name in ("corner_nw", "corner_se")), tops=None if closed else flat))
-                if flat and name == "diagc_nw":
-                    flat = [_emb_stair_top()]
-                if flat:
-                    paved_top([(_emb_crease(gname, side), poly) for poly in flat], ELEV_STEPS, *on_top)
-                if name == "diagc_nw" and side == "front":
-                    tip = _emb_stair_tip()
-                    mesh_object("top_curb", tip, [tuple(range(len(tip)))], make_material(on_top[1], "top_curb"))
+                stair = name.startswith("diagc_") and (side == "front" or (name == "diagc_nw" and not closed))   # 横に並ぶ斜めで、描く面のある物
+                if stair:
+                    *geom, poly = _emb_stair_solid(side, gname[-2:], top, closed)
+                    flat = [poly] if poly else []
+                elif name.startswith("diag_"):
+                    geom = _emb_diag_solid(side, name[len("diag_"):], top)
+                else:   # _closed の北西・南東の角の plane_overlap は、斜めのキーもこのセルを指していたときの物（#1352。今の斜めは diagc_*）。曲がりの絵を変えないように残す
+                    geom = _emb_solid(_emb_height(gname, side, pyramid), top, exits_of(gname), open_floor=True, open_top=closed, lip=EMB_SEAM_LIP, lip_plane=True,
+                                      plane_overlap=closed and name in ("corner_nw", "corner_se"), tops=None if closed else flat)
+                tops = [(_emb_crease(gname, side), poly) for poly in flat]
+                if name == "diagc_nw" and side == "front" and not closed:
+                    tops = [_emb_stair_tip()]
+                if tops:
+                    paved_top(tops, ELEV_STEPS, *on_top)
                 ob = mesh_object("embankment", *geom, material(*(EMBANKMENT_DIAG_MIRROR_MAT if name.startswith("diagc_") else EMBANKMENT_DIAG_MAT if name.startswith("diag_") else EMBANKMENT_MAT)))
                 if slope:
                     apply_slope(ob, slope)
-                if not name.startswith("diag"):   # 斜めのセルは、縦の面も含めて 1 つの材質で枠がそろっている
+                if not name.startswith("diag") and not slope:   # 斜めのセルは縦の面も含めて 1 つの材質で枠がそろっている。坂（2 段の坂は面が 45 度へ下る）は、平らな所・1 段の坂と同じく枠をタイルの軸に沿わせる（#1396）
                     align_lattice(ob)
                 paths[name] = path = _pier_cell(f"{sheet}{tag}_{name}", slope)
-                if side == "back" and name == "diagc_nw" and SCALE == 1:
+                if side == "back" and name == "diagc_nw" and not closed and SCALE == 1:
                     _emb_close_diag_seam(path)
+                if side == "front" and name == "diagc_se" and not closed:
+                    _emb_trim_stair_apex(path)
                 if name in _EMB_LEVEL_TOPS[side] and not (closed and side == "back"):
                     _emb_level_top(path, side == "back" and not pyramid)
-                if not (closed or pyramid) or name.startswith("corner_"):   # 四角錐の版の直線は、角の隙間を塞ぐ元に描くだけ
+                if own:
                     cells[(row0 + r, c)] = path
             if fill and {"corner_se", "ns", "ew"} <= paths.keys():
                 _emb_fill_back_corner(paths["corner_se"], paths["ns"], paths["ew"])
