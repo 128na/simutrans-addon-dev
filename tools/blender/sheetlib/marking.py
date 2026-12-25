@@ -469,6 +469,8 @@ class _Plan:
             road = _style.get("road") if self.ra is None else None
             if road and a is None and not self.own_road:
                 pave_mat = road["center"]   # 交差点の中心のタイル: 下の道路の十字の中と同じ色（#1350）
+            elif self.ra is not None and "road" in _style:
+                pave_mat = _style["road"]["center"]   # ラウンドアバウトは帯を重ねないので、跡を均した明るさで塗る（#1395）
             layers.append(("marking_pave", paves + (self.summer_paves if snow_mat is None else []), pave_mat, MARKING_PAVE_Z))
             if road:
                 over_road = self.road_layers(voff, paves) if a is not None and not self.own_road else \
@@ -2307,10 +2309,9 @@ def _wear_spans():
     return [(i, spans) for i, (spans, _) in enumerate(_style.get("road", {}).get("layers", ())[:-1])]
 
 
-def _expwy_wear(plan, lower, upper, split=lambda t: 0.0, keep=lambda t: 1.0):
+def _expwy_wear(plan, lower, upper, split=lambda t: 0.0):
     """帯の車線 v = lower(u)〜upper(u) の走行跡（#1350）。道路の走行跡（中央線の片側の 1 車線分。車線の中心は EDGE_LINE / 2）を、車線の幅の比で
-    縮めて置く。split(t)（t は u の 0〜1）が 0 の所は 1 車線、1 の所は 2 車線（分かれの先の道路とつながる）。keep は跡の幅の倍率（先の道路に
-    走行跡が無ければ、0 へ細める）。幅の無い帯（交差点の中心の塗りの色）は描かない"""
+    縮めて置く。split(t)（t は u の 0〜1）が 0 の所は 1 車線、1 の所は 2 車線（分かれの先の道路とつながる）。幅の無い帯（交差点の中心の塗りの色）は描かない"""
     n, h = MARKING_EXPWY_STEPS, MARKING_HALF
     us = [-h + TILE * i / n for i in range(n + 1)]
     for i, spans in _wear_spans():
@@ -2321,8 +2322,7 @@ def _expwy_wear(plan, lower, upper, split=lambda t: 0.0, keep=lambda t: 1.0):
             def edge(u, x, s):
                 t = (u + h) / TILE
                 lane = (upper(u) - lower(u)) / (1 + split(t))
-                mid = (lo + hi) / 2
-                offset = mid - EDGE_LINE / 2 + (x - mid) * keep(t)
+                offset = x - EDGE_LINE / 2
                 return (upper(u) + lower(u)) / 2 + s * split(t) * lane / 2 + offset * lane / EDGE_LINE
             for a, b in zip(us, us[1:]):
                 for s in (1, -1):
@@ -2537,7 +2537,7 @@ def _expwy_lane_branch(plan, snow=False):
                 plan.snow_flats.append([(a, lo(a)), (x, lo(b)), (x, h + ov), (a, h + ov)])
                 plan.snow_flats.append([(a, edge(a) - ov), (x, edge(b) - ov), (x, hi(b)), (a, hi(a))])
     _expwy_main_lines(plan)
-    _expwy_wear(plan, lower, upper, keep=lambda t: 1.0 - _smooth(t))   # 1 レーン道路は走行跡を描かない
+    _expwy_wear(plan, lower, upper)
     _expwy_dashes(plan, lambda u: I, _boundary_w(), u1=nose)
     plan.line(I, nose, h)
     _expwy_curve(plan, upper, -h, h)
