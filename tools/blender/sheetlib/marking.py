@@ -2014,7 +2014,7 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
     """路面表示の way のシート（_marking_sheet）。road は、板の路面を下の道路とそろえる帯（#1350）: center = 交差点の中心の材質を返す関数、
     layers = [(中央線からの (内, 外) の並び, 材質を返す関数)]（下から。走行跡の段、最後が路肩）。描き分けの 3 つ（#873。どれも無ければ今までの絵）は、描く間だけ _style に入れる:
     arrow は矢印の値（MARKING_ARROW に重ねる dict。turn_full は _Plan.arrow）、thick_line は太い線（MARKING_THICK_W を超える多角形）の材質を返す関数
-    （塗料の欠け。無ければ line と同じ材質）、boundary_w は高速道路の本線との境の太い破線の幅（無ければ MARKING_EXPWY_BOUNDARY_W）。
+    （塗料の欠け。無ければ line と同じ材質）、boundary_w は高速道路の本線との境の破線の幅（無ければ MARKING_EXPWY_BOUNDARY_W）。
     同じく shoulder は、路面が路側線の外まで覆う所に描き直す路肩の帯の材質を返す関数（#1217。無ければ描かない）、
     color_wear は色の舗装の走行跡の帯の並び（無ければ MARKING_COLOR_WEAR）"""
     global _style
@@ -2171,13 +2171,20 @@ MARKING_EXPWY_KINDS = marking_kinds.kinds_of("expwy")
 MARKING_EXPWY_IN = EDGE_LINE                     # 3.37 本線の左の路側線 = 帯の車線との境（太い破線）
 MARKING_EXPWY_OUT = TILE - EDGE_LINE             # 6.63 帯の車線の外の路側線（ランプのタイルの、本線の側の路側線の位置）
 MARKING_EXPWY_RAMP_TOP = TILE + EDGE_LINE        # 13.37 分かれの先の端の、ランプの道路の外の路側線
-MARKING_EXPWY_BOUNDARY_W = 2 * LINE_W            # 太い破線の幅（車線境界線。路側線の 2 倍）。marking_sheet の boundary_w で替える（#873）
+MARKING_EXPWY_BOUNDARY_W = LINE_W                # 本線との境の破線の幅（車道の白線と同じ。#1395）。marking_sheet の boundary_w で替える（#873）
 
 
 def _boundary_w():
     return _style.get("boundary_w", MARKING_EXPWY_BOUNDARY_W)
 MARKING_EXPWY_SPLIT_U = -3.0                     # 分かれで、帯の車線の内の線が本線の路側線から離れ始める所（u）
 MARKING_EXPWY_RAMP_DASH_W = 5.5                  # ランプの中央の破線を描き始める、車線の幅（分かれた車線が 2 車線へ広がる所）
+# 高速道路の分岐・合流の導流帯（道路標示 106「両側に避ける場合」の寸法。#1395）: 縞の幅・縞と縞のすき間（どちらも縞に直角に測る）、楔の向きから腕が開く角度、
+# 腕の長さの下限（楔の先の細い所の縞は、画面でくの字に読めないので描かない）
+MARKING_EXPWY_ZEBRA_W = 0.45
+MARKING_EXPWY_ZEBRA_GAP = 1.0
+MARKING_EXPWY_ZEBRA_ANGLE = 50.0
+MARKING_EXPWY_ZEBRA_MIN = 0.35
+MARKING_EXPWY_SNOW_GAP = 0.4     # 雪の絵の、いちばん広い縞の後ろの縁から雪までの間（楔の向き。縞が雪に溶けないように、路面を細く見せる）
 MARKING_EXPWY_STEPS = 24                         # 曲がる線・路面を割る数
 
 
@@ -2224,23 +2231,49 @@ def _expwy_pave(plan, lo, hi):
         plan.pave_poly([(a, lo(a)), (b, lo(b)), (b, hi(b)), (a, hi(a))])
 
 
-def _expwy_zebra(plan, lo, hi, u0, u1):
-    """lo(u)〜hi(u)（u0〜u1）の導流帯の縞。縞は v = u - k の向き（分岐で出ていく導線に沿う）で、両側の線の内の縁で切る"""
-    e, hw = MARKING_E, MARKING_ZEBRA_W / 2
-    step = MARKING_ZEBRA_STEP * math.sqrt(2)
-    k = u0 - TILE
-    while k < u1:
-        inside = []
-        for i in range(401):
-            u = u0 + (u1 - u0) * i / 400
-            v = u - k
-            if lo(u) + e + hw <= v <= hi(u) - e - hw:
-                inside.append(u)
-        if inside and (inside[-1] - inside[0]) * math.sqrt(2) >= MARKING_ZEBRA_MIN:
-            a, b = inside[0], inside[-1]
-            d = hw * math.sqrt(2)
-            plan.poly([(a, a - k - d), (b, b - k - d), (b, b - k + d), (a, a - k + d)])
-        k += step
+def _expwy_zebra(plan, lo, hi, u0, u1, over=0.0):
+    """lo(u)〜hi(u)（u0〜u1。u0 が細い先）の導流帯の縞（道路標示 106「両側に避ける場合」。#1395）。くの字の折れた角を、楔の真ん中の線の上で
+    細い先へ向け、両側の線の内の縁で切る。腕は楔の向き（細い先から広い端の真ん中へ）から MARKING_EXPWY_ZEBRA_ANGLE ずつ開く。
+    いちばん広い縞の腕の後ろの縁を広い端の角に合わせ（over は、そこから広い端の外へ出してよい長さ。出た分は切る）、そこから細い先へ、腕が
+    MARKING_EXPWY_ZEBRA_MIN より短くなるまで並べる。いちばん広い縞の後ろの縁の (折れ目の u, v, 下の腕の傾き, 上の腕の傾き) を返す"""
+    n, e, w = 400, MARKING_E, MARKING_EXPWY_ZEBRA_W
+    mid = lambda u: (lo(u) + hi(u)) / 2
+    axis, half = math.atan2(mid(u1) - mid(u0), u1 - u0), math.radians(MARKING_EXPWY_ZEBRA_ANGLE)
+    ax, ay = math.cos(axis), math.sin(axis)
+    back = w / math.sin(half)                                   # 折れ目の、楔の向きの厚み
+    step = (w + MARKING_EXPWY_ZEBRA_GAP) / math.sin(half)
+
+    def on_mid(u):
+        return u, mid(u)
+
+    def reach(p, side):
+        """p から腕の向きへ進み、線の内の縁に当たるまでの長さ"""
+        dx, dy = math.cos(axis + side * half), math.sin(axis + side * half)
+        for i in range(1, n + 1):
+            t = i * TILE / n
+            u, v = p[0] + dx * t, p[1] + dy * t
+            if v >= hi(u) - e if side > 0 else v <= lo(u) + e:
+                return t
+        return TILE
+
+    # 後ろの縁の折れ目が一番奥の縞: 腕の先が広い端の線に届く所
+    us = [u1 - (u1 - u0) * i / n for i in range(n + 1)]
+    tail = next(u for u in us if max(u + reach(on_mid(u), s) * math.cos(axis + s * half) for s in (1, -1)) <= u1 + over)
+    widest = (*on_mid(tail), math.tan(axis - half), math.tan(axis + half))
+    while tail > u0:
+        q = on_mid(tail)
+        p = (q[0] - ax * back, q[1] - ay * back)                # 前の縁の折れ目（細い先の側）
+        arms = []
+        for side in (1, -1):
+            dx, dy = math.cos(axis + side * half), math.sin(axis + side * half)
+            a, b = reach(p, side), reach(q, side)
+            arms.append((min(a, b), _clip([p, (p[0] + dx * a, p[1] + dy * a), (q[0] + dx * b, q[1] + dy * b), q], (1, 0), u1 - e)))
+        if min(a for a, _ in arms) < MARKING_EXPWY_ZEBRA_MIN:
+            break
+        for _, pts in arms:
+            plan.thick_poly(pts)
+        tail -= step * ax
+    return widest
 
 
 MARKING_EXPWY_TIP_OUT = 1.2    # ランプ側のタイルの絵が、本線の側の角の外へはみ出す路面の長さ（#795）
@@ -2275,21 +2308,27 @@ def _wear_spans():
 
 
 def _expwy_wear(plan, lower, upper, split=lambda t: 0.0, keep=lambda t: 1.0):
-    """帯の車線 v = lower(u)〜upper(u) の走行跡（#1350）。道路の走行跡を、車線の幅の比で縮めて置く。split(t)（t は u の 0〜1）が 0 の所は 1 車線なので
-    中央に 1 本、1 の所は 2 車線なので左右に 1 本ずつ（分かれの先の道路とつながる）。keep は帯の幅の倍率（先の道路に走行跡が無ければ、0 へ細める）"""
+    """帯の車線 v = lower(u)〜upper(u) の走行跡（#1350）。道路の走行跡（中央線の片側の 1 車線分。車線の中心は EDGE_LINE / 2）を、車線の幅の比で
+    縮めて置く。split(t)（t は u の 0〜1）が 0 の所は 1 車線、1 の所は 2 車線（分かれの先の道路とつながる）。keep は跡の幅の倍率（先の道路に
+    走行跡が無ければ、0 へ細める）。幅の無い帯（交差点の中心の塗りの色）は描かない"""
     n, h = MARKING_EXPWY_STEPS, MARKING_HALF
     us = [-h + TILE * i / n for i in range(n + 1)]
     for i, spans in _wear_spans():
         for lo, hi in spans:
+            if hi - lo < 0.05:
+                continue
+
             def edge(u, x, s):
                 t = (u + h) / TILE
-                r = (upper(u) - lower(u)) / (2 * EDGE_LINE) * keep(t)
-                return (upper(u) + lower(u)) / 2 + s * r * (x if x == hi else x * split(t))
+                lane = (upper(u) - lower(u)) / (1 + split(t))
+                mid = (lo + hi) / 2
+                offset = mid - EDGE_LINE / 2 + (x - mid) * keep(t)
+                return (upper(u) + lower(u)) / 2 + s * split(t) * lane / 2 + offset * lane / EDGE_LINE
             for a, b in zip(us, us[1:]):
                 for s in (1, -1):
                     q = [(a, edge(a, lo, s)), (b, edge(b, lo, s)), (b, edge(b, hi, s)), (a, edge(a, hi, s))]
                     if abs(_area(q)) > 1e-6:
-                        getattr(plan, f"roads{i}").append(q if s > 0 else q[::-1])
+                        getattr(plan, f"roads{i}").append(q)
 
 
 def _expwy_side(plan):
@@ -2382,17 +2421,6 @@ def _expwy_split(plan, snow=False):
     u0 = MARKING_EXPWY_SPLIT_U
     if snow:
         _expwy_shoulder_snow(plan, _expwy_upper)
-        # 導流帯の先へ、本線とランプの道路のあいだの雪が細くなって入る（縞の線は雪の上に残る）
-        g = SNOW_LAYERS[-1][1] - EDGE_LINE
-        us = [2.0 + (h - 2.0) * i / MARKING_EXPWY_STEPS for i in range(MARKING_EXPWY_STEPS + 1)]  # 導流帯の先の方だけ（縞を残す。案イ）
-        mid = lambda u: I + (_expwy_lower(u) - I) / 2
-        t = lambda u: (u - 2.0) / (h - 2.0)
-        lo = lambda u: mid(u) + (I + g - mid(u)) * t(u)
-        hi = lambda u: mid(u) + (_expwy_lower(u) - g - mid(u)) * t(u)
-        for a, b in zip(us, us[1:]):
-            if _expwy_lower(a) - I > 2 * g:
-                q = [(a, lo(a)), (b, lo(b)), (b, hi(b)), (a, hi(a))]
-                plan.shoulders.append(q)         # 本線の側の縁を、道路の肩と同じ段でぼかす（ランプの側はぼかさない）
     _expwy_pave(plan, lambda u: -MARKING_PAVE_IN, lambda u: _expwy_upper(u) + S)
     _expwy_band(plan, _expwy_upper)
     _expwy_main_lines(plan)
@@ -2401,7 +2429,19 @@ def _expwy_split(plan, snow=False):
     plan.line(I, u0, h)
     _expwy_curve(plan, _expwy_upper, -h, h)
     _expwy_curve(plan, _expwy_lower, u0, h)
-    _expwy_zebra(plan, lambda u: I, _expwy_lower, u0, h)
+    qu, qv, down, up = _expwy_zebra(plan, lambda u: I, _expwy_lower, u0, h)
+    if snow:
+        # 導流帯は除雪した所として縞を残し、いちばん広い縞の後ろだけを、本線とランプの道路のあいだの雪がくの字の形で埋める（#1395）。
+        # 縁のぼかしは、先のマスの道路の雪の縁から細くなって、縞の後ろで消える
+        qu += MARKING_EXPWY_SNOW_GAP
+        ts = [qu + (h - qu) * i / MARKING_EXPWY_STEPS for i in range(MARKING_EXPWY_STEPS + 1)]
+        grow = lambda u: (u - qu) / (h - qu)
+        lo = _snow_edge(plan, ts, lambda u: I, grow, cap=lambda u: True)
+        hi = _snow_edge(plan, ts, _expwy_lower, grow, side=-1, cap=lambda u: True)
+        lo_v, hi_v = (lambda u: max(lo(u), qv + down * (u - qu))), (lambda u: min(hi(u), qv + up * (u - qu)))
+        for a, b in zip(ts, ts[1:]):
+            x = b + 0.08 if b == ts[-1] else b   # マスの辺に路面の縁が点線で残らないよう、わずかに越えて敷く（_expwy_lane_branch と同じ）
+            plan.snow_flats.append([(a, lo_v(a)), (x, lo_v(b)), (x, hi_v(b)), (a, hi_v(a))])
     # ランプの中央の破線: 車線の幅が RAMP_DASH_W を超えた所から、2 本の線のあいだの中ほどに
     mid = lambda u: (_expwy_upper(u) + _expwy_lower(u)) / 2
     us = [-h + TILE * i / 200 for i in range(201)]
@@ -2432,7 +2472,7 @@ def _expwy_wall_ext(plan):
 MARKING_LANE_W = EDGE_LINE        # 帯の道路の白線から白線まで（render.py の LANE_STRIP と同じ）
 MARKING_LANE_NOSE_U = -3.5        # 本線の太い破線が実線に変わり、枝の内の白線が始まる所
 MARKING_LANE_SNOW_K = 0.5         # 1 レーン道路の雪の縁の幅の、ふつうの道路に対する比（LANE_STRIP の edge / EDGE_LINE）
-MARKING_LANE_ZEBRA_GAP = 0.85     # 導流帯の最初の縞の、枝の内の白線からの距離（v の向き。縞の間隔 MARKING_ZEBRA_STEP の √2 倍）
+MARKING_LANE_ZEBRA_OVER = 2.4     # 導流帯のいちばん広い縞の腕を、先の白線の外へ出してよい長さ（出た分は切る。斜めの広い端の空きを埋める。#1395）
 MARKING_LANE_ZEBRA_U = 3.2        # 導流帯の先（両側の白線を結ぶ線）。枝の道路に側壁を付けると、壁はタイルの端（u = 5）から始まり、画面では高さの分
                                   # （地面で約 1.35）だけ手前の u まで絵を隠すので、それより手前で収める
 MARKING_LANE_GAP_U = 3.7          # 導流帯の先の、路面を敷かないすき間（草地）の始まり
@@ -2502,13 +2542,7 @@ def _expwy_lane_branch(plan, snow=False):
     plan.line(I, nose, h)
     _expwy_curve(plan, upper, -h, h)
     _expwy_curve(plan, lower, nose, h)
-    # 縞 v = u - k は、枝の白線に途中でぶつかって切れない k だけを、枝の側から並べる（どの縞も本線の白線から導流帯の先まで通る）
-    e, d = MARKING_E, MARKING_ZEBRA_W / 2 * math.sqrt(2)
-    k = max(u - lower(u) for u in (nose + (z - nose) * i / 200 for i in range(201))) + MARKING_LANE_ZEBRA_GAP
-    while z - e - (I + e + k) >= 0.5:
-        u0, u1 = I + e + k, z - e
-        plan.poly([(u0 - d, I + e), (u0 + d, I + e), (u1, u1 - k - d), (u1, u1 - k + d)])
-        k += MARKING_ZEBRA_STEP * math.sqrt(2)
+    _expwy_zebra(plan, lambda u: I, lower, nose, z, over=MARKING_LANE_ZEBRA_OVER)
     plan.seg((z, I), (z, lower(z)))
     plan.deck_paves = [q for q in (_clip(pts, (1, -1), -TILE) for pts in plan.paves) if len(q) >= 3]
     _expwy_wall(plan, lambda u: upper(u) + MARKING_EXPWY_WALL_GAP)
