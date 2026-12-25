@@ -49,7 +49,8 @@ STAYED_V = {("road", "front"): -0.50, ("road", "back"): 0.50, ("rail", "front"):
 
 _CONCRETE = ((0.585, 0.585, 0.555), 0.12, 2.5)  # 桁・主塔の肌: 中ほどの色に ±12% のまだら（tiled_concrete_material の粒 2.5）
 _SNOW = ((0.80, 0.84, 0.90), (0.92, 0.95, 0.99), 30.0)
-_CABLE_RGB = (0.92, 0.92, 0.92)
+# 夏のケーブル: 画面で 180〜200 の明るい灰（#1422。白いと、手前と奥の 16 本が重なる所が白い塊になった）。自分の光を主にして、向きによる明るさの差を小さくする
+_CABLE_RGB, _CABLE_EMIT = (0.30, 0.30, 0.30), 1.15
 _CABLE_SNOW_RGB = (0.24, 0.26, 0.30)  # 雪の絵: 白いケーブルは雪の地面に埋もれるので灰色にする
 _RAILING_RGB = (0.46, 0.48, 0.50)     # 鋼の欄干
 
@@ -102,7 +103,7 @@ def _build(tile, v, ns, snow):
     concrete = tiled_concrete_material("ami_stayed_mottle", _CONCRETE[0], _CONCRETE[1], _CONCRETE[2])
     web = material("ami_stayed_web", tuple(x * STAYED_WEB_SHADE for x in _CONCRETE[0]), rough=0.9)
     white = noisy_material("ami_stayed_snow", _SNOW[0], _SNOW[1], scale=_SNOW[2], rough=0.9)
-    cable = material("ami_stayed_cable_snow", _CABLE_SNOW_RGB) if snow else material("ami_stayed_cable", _CABLE_RGB, emit=0.35)
+    cable = material("ami_stayed_cable_snow", _CABLE_SNOW_RGB) if snow else material("ami_stayed_cable", _CABLE_RGB, emit=_CABLE_EMIT)
     du = -(tile - 3)          # このタイルの中心が原点になるように、橋を u の向きに動かす
     dz = -16 * STAYED_BASES[tile]  # このタイルの土台の段の分だけ下げる（本体は絵をタイルの土台の高さに置く）
     lo, hi = STAYED_GIRDER_H
