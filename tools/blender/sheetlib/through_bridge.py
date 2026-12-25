@@ -88,6 +88,11 @@ class _Side:
             self.f.add(f"through_{i}", parts, mat)
 
 
+# 橋脚の材質（#1422）。端の台（bridge_parts の block_mat）と同じ型枠の幅・色で、段の境に打ち継ぎの横線、縦に水のしみの筋を足す。
+# 本体は 1 段（高さ H）の同じ絵を積むので、笠石・地際の汚れは付けない（段ごとにくり返す）。
+# しみ（streak）は、垂れ始めを 2H、長さを 16H にする。いちばん短い筋（長さの 0.3 倍 = 4.8H）でも、薄れ始める所（その半分の 2.4H 下）が 1 段の下端より下に
+# 来るので、筋は 1 段の全高で同じ濃さになり、段を積んでもつながる。筋の割合は 0.18（0.3 では縞が並んでうるさかった）
+PIER = C.surface("truss_pier", C.formwork(C.CONCRETE_PIER, panel=2.5, lift=H, tone=0.03, line=0.14, streak=(2 * H, 16 * H, 0.20, 0.18)))
 FLOOR = (0.075, 0.062, 0.055)       # 開いた床の、まくらぎの下の陰
 # 橋まくらぎ（木）。砕石の上のコンクリートのまくらぎ（0.62）のままでは、暗い床との差が強く、1px ごとの白黒でちらついた
 SLEEPER = (0.25, 0.20, 0.155)
@@ -249,7 +254,8 @@ def truss_bridge_sheet(profile, bridge, sheet, rgb, pier):
     from . import sheetlib as S  # sheetlib が先にこのパッケージの部品を読む
     prof, layers = TRACK_PROFILES[bridge], {}
     TRACK_PROFILES[profile] = dict(prof, sheet=sheet, pier_box=(*pier, prof["pier_box"][2]),
-                                   bridge_dress=_truss_dress(prof, rgb, sheet, layers))
+                                   bridge_dress=_truss_dress(prof, rgb, sheet, layers),
+                                   mat_skin=prof["mat_skin"] | {prof["pier_box"][2][0]: PIER})
     S.track_sheet(profile)
     path = S.sheet_path(sheet + ".png")
     back = K.load_rgba8(path)[..., :3]

@@ -303,6 +303,7 @@ class _Plan:
         self.walls_ext = []  # 隣のタイルの壁の端を写した分（#795）
         self.over_front = False   # タイルの外へはみ出す路面を手前の絵にも写すか（テーパー・平行。#999）
         self.under_wall = False   # 外の路面の縁を側壁の下で止めるか（手前の絵に写す分。壁の外へはみ出すと 1px の暗い点線が出る。#999）
+        self.seal_u = None   # 切り口を塞ぐ、手前を向くタイルの端の u（合流の北行きの平行だけ。_expwy_sealed。#1431）。None なら塞がない
         self.isles = []      # 左折バイパスの島（#851）の縁石の板（歩道の高さ）。emit の walk の 1 つ目の材質
         self.isle_tops = []  # その上の敷石（縁石の幅だけ内）。walk の 2 つ目の材質
         self.snow_flats = []  # 縁のぼかしを付けない雪の板（左折バイパスの口の路肩。#851。雪の絵だけ）
@@ -539,8 +540,12 @@ class _Plan:
                     if len(pts) < 3:
                         break
                 if len(pts) >= 3 and abs(_area(pts)) > 1e-4:
+                    deck_tag = tag.startswith("marking_deck")
+                    sealed = self.seal_u is not None and any(abs(u - self.seal_u) < 1e-6 for u, _ in pts)
+                    if sealed and deck_tag:   # 床の側面が、路面の端の下からのぞかないように引く（#1431）
+                        pts = [(u - math.copysign(MARKING_EXPWY_SEAL_DECK, u) if abs(u - self.seal_u) < 1e-6 else u, v) for u, v in pts]
                     _prism(f"{tag}{i}", a, pts, m, z, ends=not (tag == "marking_wall" or open_ends),
-                            cap=_holdout_cap() if open_ends and tag.startswith("marking_deck") else None)
+                            cap=_holdout_cap() if sealed or (open_ends and deck_tag) else None)
                     for k, q in enumerate(_lips(pts, lip)):
                         _prism(f"{tag}{i}_lip{k}", a, q, m, z)
 
@@ -2280,6 +2285,7 @@ def _expwy_zebra(plan, lo, hi, u0, u1, over=0.0):
 
 
 MARKING_EXPWY_TIP_OUT = 1.2    # ランプ側のタイルの絵が、本線の側の角の外へはみ出す路面の長さ（#795）
+MARKING_EXPWY_SEAL_DECK = 0.15  # 塞ぐ端（_expwy_sealed）で、床の側面を引く長さ（#1431）
 MARKING_EXPWY_WALL_EXT = 4.0   # 分かれのタイルの絵に写す、平行のタイルの壁の長さ（#795）
 MARKING_EXPWY_WALL_GAP = EXPWY_WALL_U - EDGE_LINE  # 1.18 高架版の側壁の内側の面の、外の路側線からの距離（普通の道路の壁と同じ。#706）
 
@@ -2574,6 +2580,18 @@ def _mirror(draw):
     return mirrored
 
 
+def _expwy_sealed(draw):
+    """平行のマスの絵の、手前（南）を向く端の壁の切り口を塞ぐ（#1431。高架の合流・北行きの平行だけ）。
+    壁の端は開いている（#706・#795）ので、手前を向く端からは壁の下の路面が見える。ふつうは隣のマスの壁が上に重なって隠すが、高架の合流の北行きは、
+    先に描かれるランプ側の部品が下になり、後に描かれる分かれの部品は本体が北の辺で切る（grund.cc の clip_way_background）ので、
+    黒（雪は白）の欠けが残る。塞いだ所は透明になり、下のランプ側の部品の同じ形の壁が見える。路面・雪の板の切り口も塞ぐ（側面の影の色が、
+    雪の肩に灰色の点で並んだ）。路面は壁の幅の中ほどで止める（壁の外の 1px も消す）"""
+    def sealed(plan, snow=False):
+        plan.under_wall, plan.seal_u = True, -MARKING_HALF
+        draw(plan, snow=snow)
+    return sealed
+
+
 MARKING_EXPWY_OVERFLOW = 5.0   # 本線の列の補助車線が隣のタイルへはみ出す量（絵のセルの幅の上限。外の路側線・肩・壁まで入る。これ以上は絵のセルの縁で切れる）
 MARKING_EXPWY_MAIN_PARTS = frozenset(marking_kinds.EXPWY_MAIN_PARTS)
 MARKING_EXPWY_FRONT_LAP = 0.3   # 手前の絵に写す路面を、タイルの辺の内へ重ねる幅（境に草の 1px の線が出ないように。#999）
@@ -2592,6 +2610,8 @@ def _part_jobs(kind):
                 from_cell = next(rc for rc in MARKING_TEES if src[rc][1] == _DIRS[d])
             job = src[from_cell]
             assert job[1] == _DIRS[d], (kind, k, d, cell, job[1])    # 元のセルが描く進む向きが、メンバーの向きと同じ
+            if (k, d, role) == ("merge", "n", "par"):
+                job = (_expwy_sealed(job[0]), *job[1:])
             jobs[cell] = job
     return jobs
 

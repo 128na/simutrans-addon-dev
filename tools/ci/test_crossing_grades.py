@@ -23,6 +23,7 @@ crossing.make_material = lambda *a: None
 crossing.box = lambda *a, **k: ([], [])
 crossing.mesh_object = lambda name, *a: name
 crossing._boxes_along = lambda p, d, length, w, start, mats, name, stripe: [name]
+real_assembly, real_second_gate = crossing._assembly, crossing._second_gate
 grades = {r.way: render._crossing_look(r, "ami_rail_ballast").get("grade", 1)
           for r in [*render.catalog.ROADS, *render.catalog.STREET_ROADS, render.catalog.SIDEWALK_CROSSING_ROAD]}
 parts = {g: sorted(set(crossing._assembly((0, 0), (1, 0), (0, 1), closed, grade=g)))
@@ -62,7 +63,55 @@ def run(road="road.png", **kw):
 sheets = {"default": run(), "third": run(grade=3), "fourth": run(grade=4), "snow": run(snow_track=("way.png", 1, 2)),
           "walk": run(None, walk={}, stops={}, gate2=(1, 1))}
 walk_look = sorted({"walk", "stops", "gate2"} & set(render._crossing_look(render.catalog.SIDEWALK_CROSSING_ROAD, "ami_rail_ballast")))
-print("@@" + json.dumps({"grades": grades, "parts": parts, "sheets": sheets, "walk_look": walk_look}))
+
+# 閉じた遮断かん（#1424）: 道の見た目が arm を持ち、crossing_sheet が両側の遮断機へ渡し、縞は先端から黄・黒の順に割る
+arm_looks = [render._crossing_look(r, "ami_rail_ballast").get("arm") is not None
+             for r in (render.catalog.ROAD_GENERAL, render.catalog.SIDEWALK_CROSSING_ROAD)]
+got_arm = {"assembly": [], "gate2": []}
+crossing._assembly = lambda *a: got_arm["assembly"].append((a[3], a[-1])) or []
+crossing._second_gate = lambda *a, **k: got_arm["gate2"].append(k.get("arm")) or []
+run(None, walk={}, stops={}, gate2=(1, 1), arm="ARM")
+passed = {"assembly": sorted({v for _, v in got_arm["assembly"]}), "gate2": sorted(set(got_arm["gate2"]))}
+# 閉じていて arm があるときだけ、両側の遮断機が _closed_arm を使う
+real_closed_arm = crossing._closed_arm
+used = []
+crossing._closed_arm = lambda *a: used.append(a[2]) or []
+branches = {}
+for closed in (True, False):
+    for arm in ("ARM", None):
+        used.clear()
+        real_assembly((0, 0), (1, 0), (0, 1), closed, arm=arm)
+        first = len(used)
+        real_second_gate((1, 0), (0, 1), closed, 1, 1, arm)
+        branches[f"{closed}_{arm}"] = [first, len(used) - first]
+crossing._closed_arm = real_closed_arm
+
+
+class Vec(tuple):  # mathutils の代わり（足し引きと定数倍だけ）
+    def __new__(cls, v):
+        return super().__new__(cls, v)
+    x, y, z = (property(lambda self, i=i: self[i]) for i in range(3))
+    def normalized(self):
+        return self
+    def __add__(self, o):
+        return Vec(a + b for a, b in zip(self, o))
+    def __sub__(self, o):
+        return Vec(a - b for a, b in zip(self, o))
+    def __mul__(self, k):
+        return Vec(a * k for a in self)
+    def __truediv__(self, k):
+        return Vec(a / k for a in self)
+
+
+crossing.Vector = Vec
+boxes, centers = [], []
+crossing.box = lambda x, y, z, sx, sy, sz, **k: boxes.append(sx) or centers.append(x) or ([], [])
+crossing.make_material = lambda spec, name: name
+crossing.mesh_object = lambda name, verts, faces, mat: mat
+stripes = crossing._closed_arm((0, 0, 1), (1, 0, 0), 1.25, render.CROSSING_ARM)
+closed_arm = {"mats": stripes, "lengths": [round(v, 4) for v in boxes], "centers": [round(v, 4) for v in centers]}
+print("@@" + json.dumps({"grades": grades, "parts": parts, "sheets": sheets, "walk_look": walk_look,
+                        "arm_looks": arm_looks, "passed": passed, "closed_arm": closed_arm, "branches": branches}))
 """
 
 
@@ -95,6 +144,15 @@ class CrossingGradeTest(unittest.TestCase):
 
     def test_sidewalk_look(self):
         self.assertEqual(self.got["walk_look"], ["gate2", "stops", "walk"])  # 歩道の踏切は歩道の見た目で描く（#1373）
+
+    def test_closed_arm(self):
+        self.assertEqual(self.got["arm_looks"], [True, True])
+        self.assertEqual(self.got["passed"], {"assembly": ["ARM"], "gate2": ["ARM"]})
+        self.assertEqual(self.got["branches"], {"True_ARM": [1, 1], "True_None": [0, 0], "False_ARM": [0, 0], "False_None": [0, 0]})
+        arm = self.got["closed_arm"]  # 長さ 1.25: 先端から黄 0.625・黒 0.3125、余り 0.3125 は箱の側の黄
+        self.assertEqual(arm["mats"], ["crossing_arm_yellow", "crossing_arm_black", "crossing_arm_yellow"])
+        self.assertEqual(arm["lengths"], [0.625, 0.3125, 0.3125])
+        self.assertEqual(arm["centers"], [0.9375, 0.4688, 0.1562])  # 箱の側を 0 として、先端（1.25）の側から並ぶ
 
 
 if __name__ == "__main__":

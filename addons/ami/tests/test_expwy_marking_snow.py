@@ -153,6 +153,19 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
                                 self.assertLessEqual(v - line(sign * u), inset + 1e-6)
                         self.assertAlmostEqual(max(v - line(sign * u) for q in p.paves for u, v in q), inset)
 
+    def test_only_the_northbound_merge_parallel_is_sealed(self):
+        """手前の端の切り口を塞ぐのは、合流・北行きの平行のセルだけ（#1431。ami_mark_expwy_b の (0, 2)）"""
+        M = self.M
+        sealed = set()
+        for part in M.marking_kinds.EXPWY_MAIN_PARTS:
+            for cell, job in M._part_jobs(part).items():
+                p = M._Plan()
+                p.elev = True
+                job[0](p, snow=False)
+                if p.seal_u is not None:
+                    sealed.add((part, cell))
+        self.assertEqual(sealed, {("expwy_b", (0, 2))})
+
     def test_ramp_patch_stops_before_the_shoulder_snow(self):
         """ランプ側の部品の路面の板（#795）は、雪の絵では路側線の 0.9 内で止まる（黒い四角にしない。#1176）。夏の絵と、本線の列のマスは変えない"""
         M = self.M

@@ -20,6 +20,7 @@ SEG_PITCH, SEG_GAP = core.TILE / 6, 0.16
 CHAMBER_ANGLE = math.radians(50)                  # 分岐の版の弧の上端（カメラの仰角で、内側の面が裏に回る角度）
 CORRIDOR_TOP = 8.0                                # 分岐の口を削る型の上端（どの内壁より高く）
 THICK = 0.32
+DIAG_BEAM_REACH = core.TILE / (2 * math.sqrt(2))   # 架線の斜めの梁の、経路から横への長さ（基盤の縁まで）
 
 
 def _concrete(name, cull=False):
@@ -506,6 +507,8 @@ def register(catalog, profile_of, opt=None):
                             groups=groups, parts=parts(kind, False, opt), rise=R.CAT_RISE)
                 # 壁の版の差し替え（地上の壁の wallL・wallR・endw）は名前で当たるので外す（内壁の wallL・wallR まで差し替わる）
                 prof["replace"] = {n: p for n, p in src.get("replace", {}).items() if n not in ("wallL", "wallR", "endw")}
+                if cat:  # 斜めの梁は基盤の縁（タイルの中心）で止める。内壁は奥の版だけで、長くしても隣の線の梁とつながらない（#1431）
+                    prof["replace"]["cat_beam"] = R.beam_part(DIAG_BEAM_REACH)
                 prof.pop("skin", None)
                 prof.pop("mat_skin", None)
                 prof.pop("wall_stubs_min", None)  # 地上の線路の壁だけの指定（#1006・#1259）。内壁は変えない
