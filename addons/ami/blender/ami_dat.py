@@ -1419,7 +1419,8 @@ def write_all():
     put(catalog.RAIL_PLATFORM, platform_dat_text(catalog.RAIL_PLATFORM))
     put(catalog.RAIL_CANOPY, canopy_dat_text(catalog.RAIL_CANOPY))
     put(catalog.RAIL_STATION, station_house_dat_text(catalog.RAIL_STATION))
-    put(catalog.RAIL_FOOTBRIDGE, footbridge_dat_text(catalog.RAIL_FOOTBRIDGE))
+    for name in catalog.RAIL_FOOTBRIDGES:
+        put(name, footbridge_dat_text(name))
     # 路面電車の低床ホーム（#1092）。waytype は tram_track: pak128 の路面軌道のメニューに並ぶ（menuconf.tab の buildings(34,7)）。
     # pak128.Japan の menuconf.tab にはこの行が無い（docs/v1-known-limitations.md）
     for name in catalog.TRAM_PLATFORMS:

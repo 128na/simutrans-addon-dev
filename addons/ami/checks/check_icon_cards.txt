@@ -175,6 +175,7 @@ ami_rail_depot rail depot 庫 - - - 庫
 ami_rail_ffu rail way 360 - tunnel - 360
 ami_rail_ffu_tunnel rail tunnel 360 - tunnel 地 360
 ami_rail_footbridge rail footbridge 跨 - - - 跨
+ami_rail_footbridge_reverse rail footbridge 跨 - - 逆 跨逆
 ami_rail_ladder rail way 360 - - - 360
 ami_rail_ladder_base_back rail way 360 - - 後 360後
 ami_rail_ladder_base_center rail way 360 - - 中 360中

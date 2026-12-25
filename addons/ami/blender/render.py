@@ -1923,7 +1923,8 @@ SHEETS[catalog.RAIL_PLATFORM] = lambda: R.platform_sheet(R.sheet_path(catalog.RA
 # 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）: 形と寸法は sheetlib の station_canopy.py・station_house.py・station_bridge.py
 SHEETS[catalog.RAIL_CANOPY] = lambda: R.station_canopy_sheet(R.sheet_path(catalog.RAIL_CANOPY + ".png"), R.WORK)
 SHEETS[catalog.RAIL_STATION] = lambda: R.station_house_sheet(R.sheet_path(catalog.RAIL_STATION + ".png"), R.WORK)
-SHEETS[catalog.RAIL_FOOTBRIDGE] = lambda: R.station_bridge_sheet(R.sheet_path(catalog.RAIL_FOOTBRIDGE + ".png"), R.WORK)
+for _name, _way in catalog.RAIL_FOOTBRIDGES.items():  # 逆向き（#1379）は、同じ作りを線路の向きに反転して描く
+    SHEETS[_name] = lambda n=_name, w=_way: R.station_bridge_sheet(R.sheet_path(n + ".png"), R.WORK, w)
 # 路面電車の低床ホーム（#1092）: 寸法と曲線の形は sheetlib の tram_platform.py
 for _n, _curve in catalog.TRAM_PLATFORMS.items():
     SHEETS[_n] = (lambda n, curve: lambda: R.tram_platform_sheet(R.sheet_path(n + ".png"), R.WORK, curve))(_n, _curve)
