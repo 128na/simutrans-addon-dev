@@ -4,12 +4,13 @@
 
 ## 絵と dat
 
-- 絵は `tools/blender/sheetlib/viaduct.py`。正面を南に置いて作り、向きごとに回す。向きは店と改札口が 4（正面が南・東・北・西）、駐輪場が 2（列が東西・南北）
+- 絵は `tools/blender/sheetlib/viaduct.py`。正面を南に置いて作り、向きごとに回す。向きは店と改札口が 4（正面が南・東・北・西）、駐輪場が 2（列が東西・南北）。`ami_viaduct_shop_a` は斜めの 4 つを足した 8（正面が画面の下・右・上・左。#1355）
+- `ami_viaduct_shop_a` の外形は、箱積みの 1 段（[hakozumi.md](../../../../docs/reference/hakozumi.md) の 2.2）と同じ、地面の菱形を 32px 上げた形。斜めは升の半分の三角で、隣の升とつながって幅が升の半分の帯になる。奥の辺の上の 1 行と、在来線の高架の床の角に当たる所は空ける（手前の升の屋根が、奥の升の床の上に線で出るため）。次の高さの決まりは、残りの 3 種の物
 - シートの行は、夏・雪の奥の絵と、足元へこぼれる光（手前の絵。半透明）の夏・雪。右端の列は空き（`sheet_rows.py` の `VIADUCT_*`）
 - 高さは地面から画面の 26px まで。AMI の高架の床の下面は地面から約 27px で、それより高い部分は床に隠れる。雪は、床に隠れない所だけに載せる
 - 床は歩道 `ami_sidewalk_tile` と同じれんが。駐輪場は自転車を減らして大きく描く。裏と脇は軒ごとに壁の材料を変える。夜は看板の帯と店の中が光り、足元へ光がこぼれる
 - 升の地面は下の辺の最後の行まで塗る（`viaduct.py` の `_fill_edge`。透けると手前の道路との間に緑の点線が出る。#1305）
-- `type=cur`・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`。費用は 1 マス 10 cr（盛土の建物と同じ）。8 配置にしない（地図の回転で崩れる。[way-addon.md](../../../../docs/reference/way-addon.md)）
+- `type=cur`・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`。費用は 1 マス 10 cr（盛土の建物と同じ）。`ami_viaduct_shop_a` の 8 配置は、OTRP v64_2 より前の版では地図の回転で向きが崩れる（[way-addon.md](../../../../docs/reference/way-addon.md)）
 - pak256 の dat（`src256/`）は書くが、絵は描いていない
 
 ## 高架の種類との重なり

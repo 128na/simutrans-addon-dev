@@ -65,6 +65,18 @@ class FootLineTest(unittest.TestCase):
                         self.assertEqual(holes(a, row, layout, LEFT + RIGHT), 0)
 
 
+    def test_viaduct_box_outline(self):
+        """箱積みの 1 段に合わせた店（shop_a。#1355）の外形: 高さは地面の菱形から 32px、升の幅いっぱい、斜めは升の半分"""
+        a = sheet("ami_viaduct_shop_a")
+        span = {0: (0, 127, 127), 1: (0, 127, 127), 2: (0, 127, 127), 3: (0, 127, 127),
+                4: (0, 127, 95), 5: (0, 63, 127), 6: (0, 127, 127), 7: (64, 127, 127)}   # 左・右・下の端
+        for row in (0, 1):
+            for layout, (x0, x1, y1) in span.items():
+                with self.subTest(layout=layout, row=row):
+                    y, x = np.nonzero(a[row * CELL:(row + 1) * CELL, layout * CELL:(layout + 1) * CELL, 3])
+                    self.assertEqual((x.min() - DX, x.max() - DX, y.max() - DY), (x0, x1, y1))
+                    self.assertEqual(y.min() - DY, 65 if layout == 6 else 34)   # 菱形の上の頂点は 65 行目。奥の辺の上の 1 行は空ける
+
     def test_platform(self):
         a = sheet("ami_rail_platform")
         orbits = platform_orbits()

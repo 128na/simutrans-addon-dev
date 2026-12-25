@@ -3,12 +3,13 @@
 モデルは正面を -y（南）に置いて作り、layout ごとに Z で回す（0 = 正面が南、1 = 東、2 = 北、3 = 西。車庫と同じ）。
 画面に見えるのは南と東の面なので、layout 1 は正面と西の側面、2 は背面と西の側面、3 は背面と東の側面が見える。
 駐輪場は 2 つだけ（0 = 列が東西に並ぶ、1 = 南北に並ぶ）。
+shop_a（BOXED の種類）は、外形を箱積みの 1 段（升の端から端まで・高さ 32px）に合わせ、斜めの 4〜7 も持つ（#1355。下の「箱積みの 1 段に合わせた外形」）。
 
 描き方（精細化のラウンド 1 で選んだ組）: 床は歩道 ami_sidewalk_tile と同じれんが、部品は数を減らして大きく、
 裏と脇は軒ごとに壁の材料を変え、夜は看板の帯・店の中の光と、足元へこぼれる光を出す。
 昼に暗いガラス（win）は、夜に町の窓と同じ黄になる。
 
-高さは、高架の床の下面（地面から約 27px）に当たらない TOP_PX まで。高架の床は、タイルの手前の辺から 27px より上を隠すので、
+BOXED でない種類の高さは、高架の床の下面（地面から約 27px）に当たらない TOP_PX まで。高架の床は、タイルの手前の辺から 27px より上を隠すので、
 正面は手前の辺に寄せ、屋根の雪は辺から 28px より上に見える所だけに載せる（_snow_inset。高架の下で白い線が出ない）。
 
 シートの並び（tools/blender/sheet_rows.py の VIADUCT_*）: 列 = layout、行 0 = 夏・行 1 = 雪（奥の絵）、
@@ -21,10 +22,11 @@ import os
 import bpy
 import numpy as np
 
-from sheet_rows import VIADUCT_CURSOR_CELLS, VIADUCT_ICON_CELLS, VIADUCT_LAYOUTS, VIADUCT_LIGHT_ROW, VIADUCT_SNOW_ROW
+from sheet_rows import BUILDING_OFFSET, VIADUCT_CURSOR_CELLS, VIADUCT_ICON_CELLS, VIADUCT_LAYOUTS, VIADUCT_LIGHT_ROW, VIADUCT_SNOW_ROW
 
-from .cells import GROUND_CY, _ground_mask, dither_alpha, load_rgba8, make_sheet, put_glow, render_cell, save_empty_cell, save_rgba
-from .core import CELL, H, TILE, TRANSPARENT, Vector, clear_models, material, merge, mesh_object, set_anchor
+from .cells import (GROUND_CY, _ground_mask, _read_mask, _save_mask, dither_alpha, load_rgba8, make_sheet, put_glow, render_cell,
+                    save_empty_cell, save_rgba, spread_rows)
+from .core import CELL, H, SCALE, TILE, TRANSPARENT, Vector, clear_models, material, merge, mesh_object, set_anchor
 from .depot import BUILDING_DROP, _depot_box, _depot_render_layer, building_ground
 
 PX = H / 16                    # 画面の 1px に当たる高さ
@@ -54,6 +56,8 @@ MATS = {
     "roof": ("#9b9b95", 0.0, None), "roof_b": ("#8e978f", 0.0, None), "roof_seam": ("#85867f", 0.0, None),
     "metal": ("#b9bdbf", _LIFT, None), "metal_d": ("#71777b", _LIFT, None), "silver": ("#d3d7d9", _LIFT, None),
     "dark": ("#33373b", _LIFT, None), "snow": ("#f3f7fc", 0.1, None),
+    # 軒の帯・柱型・立ち上がり（高架の床の側面に近い灰）
+    "conc": ("#a6a6a1", _LIFT, None), "conc_l": ("#b4b4ae", _LIFT, None), "conc_d": ("#85857f", _LIFT, None),
     # 夜に光る面
     "lamp": ("#e3e3ff", 0.6, "light_white"), "glow": ("#c1b1d1", 0.4, "window_lit1"), "dim": ("#4d4d4d", 0.2, "window_lit2"),
     "win": ("#57656f", 0.2, "window_dark"), "glass": ("#7f9bf1", 0.4, "window_light"), "red_lamp": ("#ff211d", 0.4, "light_red"),
@@ -88,6 +92,10 @@ class Kit:
         self.parts = {}
         self.front_limit = None    # hide_front
         self.spills = []           # 夜に足元へこぼれる光（_spill_layer）
+        self.move = None           # 足す頂点を移す関数（斜めの正面。_diag_front）
+        self.spill_turn, self.spill_shift, self.spill_half = 0, 0.0, E   # 斜めの正面の、こぼれる光の向き・ずれ・間口の半分
+        self.lift = 0.0            # 自分で光る割合に足す分（日の当たらない斜めの正面）
+        self.tall = []             # tall_box で足した物（_check_height が除く）
 
     def spill(self, side, u0, u1, plane, reach=2.6, peak=9.0):
         """面 side（s・e・n）の間口 u0〜u1 から、plane（原点からの距離）より外の地面へこぼれる光。
@@ -102,10 +110,19 @@ class Kit:
     def add(self, role, geo):
         if self.front_limit is not None and min(v[1] for v in geo[0]) < self.front_limit:
             return
+        if self.move:
+            geo = ([self.move(v) for v in geo[0]], geo[1])
         self.parts.setdefault(role, []).append(geo)
 
     def box(self, role, x0, x1, y0, y1, z0, z1):
         self.add(role, _depot_box(x0, x1, y0, y1, z0, z1))
+
+    def tall_box(self, role, x0, x1, y0, y1, z0, z1, mid):
+        """屋根より高い箱。高架の床に隠れる中央の線（y = mid）のそばで、床の上へ 3px までに限る"""
+        if max(abs(y0 - mid), abs(y1 - mid)) > 0.6 or z1 / PX > BOX_PX + 3:
+            raise ValueError(f"{role}: 屋上の物が高架の床の中央から外れるか、高すぎる")
+        self.box(role, x0, x1, y0, y1, z0, z1)
+        self.tall.append(self.parts[role][-1])
 
     def face(self, role, side, plane, u0, u1, z0, z1, out, back=0.02):
         """面 side（s・e・n・w）の壁（原点から plane の位置）に付く板。u は面に沿う座標（s・n は x、e・w は y）、out は壁から出す量"""
@@ -136,7 +153,10 @@ class Kit:
                 mat = _paving_material(role)
             else:
                 rgb, emit, special = MATS[role]
-                mat = material(f"viaduct_{role}", _lin(rgb), rough=0.85, emit=emit, special=special)
+                name = f"viaduct_{role}"
+                if self.lift and emit == _LIFT and not role.startswith("conc"):
+                    name, emit = name + "_lift", emit + self.lift
+                mat = material(name, _lin(rgb), rough=0.85, emit=emit, special=special)
             verts, faces = merge(geos)
             ob = mesh_object(f"viaduct_{role}", verts, faces, mat)
             ob["ground"] = role in PAVING or role in ("asphalt", "line", "tactile")
@@ -252,114 +272,360 @@ def _shell(k, wall, x0, x1, yf, top, opening, depth, back=None, back_depth=0.0):
             k.box(wall, a, b, y0, y1, h, z)
 
 
-# ---------------------------------------------------------------- 店 A: 庇のある青果店とガラス張りの店
-def _shop_awning(k, snow, layout):
-    top, yf, a, b = 2.95, -4.1, X0 + 0.25, XM - 0.3
-    k.hide_front(layout, yf)
-    _shell(k, "cream", X0, XM, yf, top, (a, b, 1.95), 0.9)
-    _roof(k, X0, XM, yf, YB, top, snow, layout, "roof", "cream_d")
-    # 店の中: 奥の壁と、棚の品物。壁は光らせない（庇と陳列台の間に細くしか見えず、夜に光のくずになる。明かりは看板とこぼれる光で見せる）
-    p = -(yf + 0.9)
-    k.face("cream_d", "s", p, a, b, 0, 1.95, 0.03)
-    for x, role in ((a + 0.3, "yellow"), (a + 1.7, "red"), (a + 3.1, "leaf")):
-        k.face(role, "s", p, x, x + 0.75, 0.95, 1.4, 0.2)
-    # 店先の陳列台: 手前へ傾けた箱に、色の山
-    k.box("wood_d", a, b, -4.7, -3.95, PAVE_Z, 0.42)
-    fruit = ("red", "yellow", "leaf", "orange")
-    w = (b - a) / len(fruit)
-    for i, role in enumerate(fruit):
-        x = a + i * w
-        k.slope("wood_l", x, x + w, -4.72, 0.48, -3.95, 0.86, 0.12)
-        k.slope(role, x + 0.1, x + w - 0.1, -4.68, 0.62, -4.0, 1.04, 0.14)
-    # 縞の庇（2 色の布と、前の垂れ）
-    n = 6
-    w = (XM - 0.12 - X0) / n
+# ---------------------------------------------------------------- 箱積みの 1 段に合わせた外形（#1355。BOXED の種類）
+# 外形は、地面の菱形を画面で BOX_PX 上へ伸ばした六角形（hakozumi.md の 2.2）。壁の上（CORNICE_Z から上）はコンクリートの帯で、
+# どの向き・どのマスでも同じ高さ・同じ色にして、隣のマス・高架の床の側面と線をつなげる。看板は床の側面（上の 5px）に隠れない CORNICE_Z より下に置く。
+# layout 4〜7 は斜め: タイルの半分の三角（隣の升の三角とつながって、幅がタイルの半分の帯になる）。正面は長い辺で、
+# 4 = 画面の下（南東）、5 = 右（北東）、6 = 上、7 = 左を向く（4 を 90 度ずつ回す）。5〜7 の正面は画面に見えないので作らない。
+BOX_PX = 32
+BOX_TOP = BOX_PX * PX
+CORNICE_Z = 3.42
+ROOF_Z = BOX_TOP - 0.25        # 屋根の面（まわりの立ち上がりより 2px 低い）
+BOX_WALL = E - 0.28            # 壁の面。柱型と軒の帯だけが升の辺まで出る
+BOX_DROP = 1.5 * SCALE         # 描画の菱形を、本体の地面の菱形（building_ground）に合わせて下げる画素
+DIAG_HALF = E * math.sqrt(2)   # 斜めの正面（長い辺）の長さの半分 = 三角の奥行き
+# 高架の床の角（在来線の単線）に、手前の升の屋根の奥の角が重なる列。{升の x: 残す最初の行}。隣の列はなだらかに戻す（単独で建てたときに切れ込みに見えない）
+BOX_NOTCH = {False: {**{x: 60 for x in range(10, 14)}, 14: 59, 15: 58, 16: 57,
+                     104: 54, 105: 54, 106: 55, 107: 55, 108: 57, 109: 57, 110: 58, 111: 58, 112: 60, **{x: 61 for x in range(113, 119)}},
+             True: {(x if left else 127 - x): y for left in (True, False)
+                    for x, y in (*((x, 61) for x in range(6, 15)), (15, 60), (16, 60), (17, 59), (18, 58), (19, 57), (20, 55))}}
+
+def _is_diag(layout):
+    return layout >= 4
+
+
+def _diag_front(p):
+    """南向きに作った正面（y = -E の面）を、斜めの升の長い辺へ移す"""
+    c = math.sqrt(0.5)
+    x, y = p[0], p[1] + E
+    return Vector(((x - y) * c, (x + y) * c, p[2]))
+
+
+def _box_outline(layout):
+    """外形の画素（bool）。奥の辺の上の 1 行は、奥の升の高架の床に線で重なるので空ける"""
+    ground = building_ground()
+    yy, xx = np.mgrid[0:CELL, 0:CELL]
+    dx, dy = BUILDING_OFFSET
+    if _is_diag(layout):
+        if layout == 4:   # 長い辺は升の幅いっぱい（左右の角は、菱形だけだと 2 列ずつ欠けて、隣の升の正面との間があく）
+            ground = ground | ((yy + dy >= 95 * SCALE) & (yy + dy < 96 * SCALE) & (xx + dx >= 0) & (xx + dx < 128 * SCALE))
+        ground = ground & (yy + dy < 96 * SCALE, xx + dx < 64 * SCALE, yy + dy >= 96 * SCALE, xx + dx >= 64 * SCALE)[layout - 4]
+    out = spread_rows(ground, up=BOX_PX * SCALE)
+    out[1:] &= out[:-1].copy()
+    if layout <= 4:
+        for x, y in BOX_NOTCH[_is_diag(layout)].items():
+            out[:y * SCALE - dy, x * SCALE - dx:(x + 1) * SCALE - dx] = False
+    return out
+
+
+def _fit_outline(path, layout):
+    """描いた絵を外形ちょうどにする: 外は捨て、輪郭の抜けた画素は隣の色で埋める（特殊色のマスクも同じ画素を写す）。
+    地面に接する縁で埋めた画素を返す（_spill_layer が舗装として扱う）"""
+    im, mask, want = load_rgba8(path).copy(), _read_mask(path), _box_outline(layout)
+    im[~want] = 0
+    mask[~want] = 0
+    filled = want & (im[..., 3] == 0)
+    for _ in range(6 * SCALE):
+        for axis, step in ((0, 1), (0, -1), (1, 1), (1, -1)):     # 上・下・左・右の画素から
+            todo = want & (im[..., 3] == 0)
+            src, msrc = np.roll(im, step, axis), np.roll(mask, step, axis)
+            todo &= src[..., 3] > 0
+            im[todo], mask[todo] = src[todo], msrc[todo]
+    if (want & (im[..., 3] == 0)).any():
+        raise ValueError(f"{path}: 外形の中に埋まらない画素が残った")
+    save_rgba(path, im)
+    _save_mask(path, mask, im)
+    return filled & ~np.roll(want, -2 * SCALE, 0)
+
+
+def _prism(k, role, pts, z0, z1):
+    """多角形（上から見て反時計回り）の柱"""
+    n = len(pts)
+    v = [Vector((x, y, z)) for z in (z0, z1) for x, y in pts]
+    k.add(role, (v, [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]))
+
+
+def _triangle(leg, front):
+    """斜めの升の三角を、2 つの短い辺から leg、長い辺から front だけ縮めた形"""
+    a, d = E - leg, front * math.sqrt(2)
+    return [(-a, d - a), (a - d, a), (-a, a)]
+
+
+def _pilaster(k, side, u, w=0.34):
+    k.face("conc", side, E, u - w / 2, u + w / 2, PAVE_Z, CORNICE_Z, 0.0, back=0.34)
+
+
+def _corner(k, x, y, role="conc"):
+    """升の角の柱。x・y は角の側（-1・1）"""
+    w = 0.34
+    k.box(role, *sorted((x * E, x * (E - w))), *sorted((y * E, y * (E - w))), PAVE_Z, CORNICE_Z)
+
+
+def _pier(k, role, x0, x1, yb):
+    """正面の口の脇の柱と、奥の壁までの仕切り。升の角では、仕切りを側面の壁より外へ出さない"""
+    k.box(role, x0, x1, -4.99, -4.68, PAVE_Z, 2.7)
+    lim = E * 2 if k.move else BOX_WALL - 0.03
+    k.box(role, max(x0, -lim), min(x1, lim), -4.68, yb + 0.1, PAVE_Z, 2.7)
+
+
+def _outdoor_unit(k, side, u, z=0.1, w=1.15, h=0.86):
+    """壁ぎわの室外機: 明るい胴と、暗いファン"""
+    p = BOX_WALL
+    k.face("metal", side, p, u - w / 2, u + w / 2, z, z + h, 0.25)
+    k.face("dark", side, p, u - w * 0.36, u + w * 0.14, z + 0.16, z + h - 0.16, 0.265)
+    k.face("metal_d", side, p, u + w * 0.24, u + w * 0.4, z + 0.16, z + h - 0.16, 0.265)
+
+
+def _pipe(k, side, u, z0=PAVE_Z, z1=CORNICE_Z, role="metal"):
+    k.face(role, side, BOX_WALL, u - 0.07, u + 0.07, z0, z1, 0.2)
+
+
+def _wall_wood(k, side, u0, u1):
+    """青果店の裏: 下見板の壁（端は角の柱の中で止める）"""
+    u0, u1 = max(u0, 0.1 - E), min(u1, E - 0.1)
+    k.face("wood", side, BOX_WALL, u0, u1, PAVE_Z, CORNICE_Z, 0.0)
+    _boards(k, "wood_d", side, BOX_WALL, u0, u1, 0.1, CORNICE_Z - 0.1)
+    k.face("conc_d", side, BOX_WALL, u0, u1, PAVE_Z, 0.3, 0.07)
+
+
+def _wall_metal(k, side, u0, u1):
+    """ガラス張りの店の裏: 波板の壁（端は角の柱の中で止める）"""
+    u0, u1 = max(u0, 0.1 - E), min(u1, E - 0.1)
+    k.face("shutter", side, BOX_WALL, u0, u1, PAVE_Z, CORNICE_Z, 0.0)
+    _stripes(k, "shutter_d", side, BOX_WALL, u0, u1, 0.1, CORNICE_Z, 0.52, 0.17)
+    k.face("white_d", side, BOX_WALL, u0, u1, PAVE_Z, 0.34, 0.07)
+
+
+def _back_wall(k):
+    """背面（北）: 左右の半分で壁の材料が変わる。窓・勝手口・室外機・配管"""
+    p = BOX_WALL
+    _wall_wood(k, "n", -E, 0)
+    _window(k, "n", p + CLAD, -1.45, 1.75, 2.6, 1.5, "cream", bars=1)
+    _outdoor_unit(k, "n", -3.5)
+    _pipe(k, "n", -4.4)
+    k.face("metal_d", "n", p, -3.75, -3.05, 2.3, 2.8, 0.2)             # 換気の覆い
+    _wall_metal(k, "n", 0, E)
+    _window(k, "n", p + CLAD, 1.35, 1.9, 2.6, 1.3, "white", bars=1)
+    _door(k, "n", p + CLAD, 3.55, "teal_d", "white", h=2.0)
+    k.face("lamp", "n", p, 3.2, 3.9, 2.3, 2.46, 0.24)                  # 勝手口の灯
+    _pipe(k, "n", 2.45, role="metal_d")
+    _pilaster(k, "n", 0)
+
+
+def _west_wall(k):
+    """青果店の側面（西）: 手前は塗り壁と勝手口、奥は下見板"""
+    p = BOX_WALL
+    k.face("cream", "w", p, -E, -0.4, PAVE_Z, CORNICE_Z, 0.0)
+    k.face("cream_d", "w", p, -E, -0.4, PAVE_Z, 0.5, 0.02)
+    _door(k, "w", p, -2.1, "green", "wood_d", h=2.0)
+    k.face("green", "w", p, -2.8, -1.4, 2.3, 2.46, 0.26)               # 勝手口の庇
+    k.face("orange", "w", p, -4.2, -3.3, 1.35, 2.25, 0.06)             # 貼り紙
+    k.face("cream", "w", p, -4.05, -3.45, 1.7, 1.9, 0.08)
+    _wall_wood(k, "w", -0.4, E)
+    _window(k, "w", p + CLAD, 1.2, 1.75, 2.6, 1.5, "cream", bars=1)
+    _outdoor_unit(k, "w", 3.3)
+    _pipe(k, "w", 4.3)
+    k.face("metal", "w", p, 3.3, 3.42, 0.9, 2.3, 0.12)
+    _pilaster(k, "w", -0.3)
+
+
+def _east_wall(k):
+    """ガラス張りの店の側面（東）: 正面から回り込む看板とガラス、奥は波板"""
+    p, y0, y1 = BOX_WALL, -E + 0.34, -1.2
+    k.face("dark", "e", p, y0, y1, PAVE_Z, 2.6, 0.0)
+    k.face("white", "e", p, y0, y1, PAVE_Z, 0.34, 0.1)
+    k.face("lamp", "e", p, y0 + 0.1, y1 - 0.12, 0.42, 2.0, 0.03)
+    k.face("win", "e", p, y0 + 0.1, y1 - 0.12, 2.0, 2.5, 0.03)
+    for i, role in enumerate(("teal", "yellow", "red")):               # 窓ぎわの棚
+        k.face(role, "e", p, y0 + 0.25 + i * 1.05, y0 + 1.0 + i * 1.05, 0.42, 0.95, 0.05)
+    k.face("dark", "e", p, (y0 + y1) / 2 - 0.07, (y0 + y1) / 2 + 0.07, 0.34, 2.6, 0.08)
+    k.face("teal", "e", p, -E, y1, 2.66, CORNICE_Z, 0.25)
+    k.face("lamp", "e", p, -E, y1, 2.56, 2.7, 0.27)
+    k.face("lamp", "e", p, y0 + 0.5, y1 - 0.5, 2.9, 3.18, 0.27)
+    _wall_metal(k, "e", y1, E)
+    _window(k, "e", p + CLAD, 0.6, 1.9, 2.6, 1.4, "white", bars=1)
+    _outdoor_unit(k, "e", 2.6)
+    _pipe(k, "e", 3.8, role="metal_d")
+    k.face("white_d", "e", p, 3.95, 4.45, 1.1, 1.8, 0.14)              # 計器の箱
+    _pilaster(k, "e", y1)
+    k.spill("e", y0, y1, p, 2.4)
+
+
+def _front_awning(k, x0, x1):
+    """青果店の正面（y = -E の面。間口 x0〜x1）: 升の辺にそろえた看板の下に縞の日よけ、その奥の 1 段入った所に陳列台と棚"""
+    yw, a, b = -3.8, x0 + 0.36, x1 - 0.2
+    k.box("cream_d", a, b, yw, yw + 0.1, 0, 2.7)
+    goods = ("yellow", "red", "leaf", "orange")
+    n = max(3, int((b - a) / 1.15))
+    w = (b - a) / n
+    for i in range(n):                                                   # 奥の棚
+        k.box(goods[(i + 1) % 4], a + i * w + 0.12, a + (i + 1) * w - 0.12, yw - 0.18, yw, 1.02, 1.36)
+    k.box("wood_l", a, b, yw - 0.22, yw, 0.93, 1.02)
+    n = int(round((b - a) / 1.12))
+    w = (b - a) / n
+    k.box("wood_d", a, b, -4.66, -3.95, PAVE_Z, 0.42)                    # 店先の陳列台
     for i in range(n):
-        role = "green" if i % 2 == 0 else "white"
-        x = X0 + 0.02 + i * w
-        k.slope(role, x, x + w, -4.95, 1.98, yf, 2.42, 0.06)
-        k.box(role, x, x + w, -4.95, -4.89, 1.98 - (0.27 if i % 2 == 0 else 0.2), 1.96)
-    k.cheek("green", X0 + 0.02, X0 + 0.14, ((-4.95, 1.75), (yf, 1.75), (yf, 2.42)))
-    # 看板: 緑の板に、丸と光る帯
-    k.face("green", "s", -yf, X0 + 0.1, XM - 0.12, 2.42, 2.93, 0.1)
-    k.face("orange", "s", -yf, -4.1, -3.5, 2.48, 2.88, 0.13)
-    k.face("lamp", "s", -yf, -3.1, -0.7, 2.56, 2.82, 0.15)
-    # 背面と西の側面: 下見板の壁、小窓と勝手口
-    k.face("wood", "n", YB, X0, XM, PAVE_Z, 2.6, 0.03)
-    _boards(k, "wood_d", "n", YB, X0, XM, 0.1, 2.6)
-    _window(k, "n", YB + CLAD, -1.1, 1.3, 2.0, 1.1, "cream", bars=0)
-    k.face("wood", "w", -X0, -0.4, YB, PAVE_Z, 2.6, 0.03)
-    _boards(k, "wood_d", "w", -X0, -0.4, YB, 0.1, 2.6)
-    _door(k, "w", -X0, -2.4, "green", "wood_d")
-    k.box("lamp", a, b, -4.8, -4.6, 1.72, 1.84)   # 庇の下の明かり
-    k.spill("s", a, b, -yf)
-    _roof_unit(k, -2.9, top - 0.22, snow)
-    _roof_unit(k, -1.4, top - 0.22, snow)
+        x = a + i * w
+        k.slope("wood_l", x, x + w, -4.7, 0.5, -3.95, 0.86, 0.12)
+        k.slope(goods[(i * 3 + 1) % 4], x + 0.1, x + w - 0.1, -4.66, 0.64, -4.0, 1.04, 0.14)
+    zl = 1.36 if k.move else 1.16
+    k.box("lamp", a, b, -4.5, -4.4, zl, zl + 0.12)                          # 日よけの下の明かり
+    n = int(round((x1 - x0) / 1.6)) * 2 + 1
+    w = (x1 - x0 - 0.1) / n
+    for i in range(n):                                                   # 縞の日よけと、前の垂れ
+        role, x = "green" if i % 2 == 0 else "white", x0 + 0.05 + i * w
+        k.slope(role, x, x + w, -4.98, 2.0, -4.35, 2.8, 0.06)
+        k.box(role, x, x + w, -4.98, -4.92, 2.0 - (0.27 if i % 2 == 0 else 0.2), 1.99)
+    k.box("green", x0, x1, -4.99, -4.6, 2.66, CORNICE_Z)                 # 看板: 緑の板に、丸と光る帯
+    k.box("orange", x0 + 0.45, x0 + 1.05, -5.0, -4.9, 2.8, 3.28)
+    k.box("lamp", x0 + 1.45, x1 - 0.7, -5.0, -4.9, 2.88, 3.18)
+    _pier(k, "cream", x0, a, yw)
+    _pier(k, "cream", b, x1, yw)
+    k.spill("s", a, b, 4.66)
 
 
-def _shop_glass(k, snow, layout):
-    top, yf, a, b = 3.2, -4.6, XM + 0.3, X1 - 0.25
-    zg, xd = 2.42, 2.75            # ガラスの上端、自動ドアの左の柱
-    k.hide_front(layout, yf)
-    _shell(k, "white", XM, X1, yf, top, (a, b, zg), 0.95)
-    _roof(k, XM, X1, yf, YB, top, snow, layout, "roof_b", "white_d")
-    # 店の中: 光る奥と左右の壁・明るい床。品物は低い台の上に 1 段だけ置き、その上に奥の壁の光を見せる
-    p = -(yf + 0.95)
-    k.box("white", a, b, yf, yf + 0.95, PAVE_Z, 0.12)
-    k.face("lamp", "s", p, a, b, 0.1, zg, 0.03)
+def _front_glass(k, x0, x1):
+    """ガラス張りの店の正面: 看板の帯の下に、明るい店の中と自動ドア"""
+    yg, yb, zg = -4.62, -3.75, 2.56
+    a, b = x0 + 0.24, x1 - 0.36
+    xd = b - 1.75                                                        # 自動ドアの左の柱
+    k.box("white", a, b, yg, yb, PAVE_Z, 0.12)
+    k.box("lamp", a, b, yb, yb + 0.05, 0.1, 2.7)
     for x in (a, b - 0.04):
-        k.box("glow", x, x + 0.04, yf + 0.06, yf + 0.92, 0.12, zg)
-    k.face("wood", "s", p, a + 0.1, xd, 0.12, 0.3, 0.32)
-    for i, role in enumerate(("red", "yellow", "blue")):
-        x = a + 0.1 + i * 0.78
-        k.face(role, "s", p, x, x + 0.78, 0.3, 0.72, 0.28)
-    # ガラス: 桟と、上の帯 1 本の暗いガラス
+        k.box("glow", x, x + 0.04, yg + 0.06, yb, 0.12, zg)
+    k.box("wood", a + 0.1, xd, yb - 0.36, yb, 0.12, 0.34)
+    roles, w = ("red", "yellow", "blue", "leaf"), 0.8
+    for i in range(int((xd - a - 0.1) / w)):
+        k.box(roles[i % 4], a + 0.1 + i * w, a + 0.06 + (i + 1) * w, yb - 0.34, yb, 0.34, 0.78 + 0.14 * (i % 2))
     t = 0.08
-    for x in (a, xd, b):
-        k.box("dark", x - t, x + t, yf - 0.02, yf + 0.06, PAVE_Z, zg)
-    k.box("dark", a, xd, yf - 0.02, yf + 0.05, PAVE_Z, 0.22)
-    k.box("dark", 1.48, 1.6, yf - 0.02, yf + 0.06, PAVE_Z, zg)
-    for x0, x1 in ((a + t, xd - t), (xd + t, b - t)):
-        k.box("win", x0, x1, yf, yf + 0.04, 1.85, zg - 0.03)
-    k.box("dark", xd, b, yf - 0.02, yf + 0.05, 1.68, 1.87)
-    k.box("metal_d", xd, b, -4.95, yf, PAVE_Z, PAVE_Z + 0.03)  # 入口の敷物
-    # 看板: 深い青緑の板に光る帯 1 本。ガラスの上端の光る線との間は 2px 空ける（1px だと夜に点線に見える）
-    z0, z1, zl = 2.82, 3.08, zg + 0.13
-    k.face("teal", "s", -yf, XM + 0.06, X1, zl, 3.16, 0.14)
-    k.face("lamp", "s", -yf, a, X1 if layout == 0 else b - 0.3, zg, zl, 0.17)   # 東の面へ続かない向きでは、角の外に出さない
-    k.face("yellow", "s", -yf, 0.85, 1.2, 2.74, 3.08, 0.17)
-    k.face("lamp", "s", -yf, 1.35, 4.3, z0, z1, 0.17)
-    # 鉢植え
-    k.box("wood_d", 0.35, 0.75, -4.93, -4.65, PAVE_Z, 0.32)
-    k.box("green", 0.3, 0.8, -4.95, -4.65, 0.32, 0.78)
-    # 東の側面: 正面から回り込む看板（両方の面が見える layout 0 だけ。ほかの向きでは角の外に端が点でのぞく）とガラス
-    if layout == 0:
-        k.face("teal", "e", X1, yf - 0.1, -1.6, zl, 3.16, 0.1)
-        k.face("lamp", "e", X1, yf - 0.1, -1.6, zg, zl, 0.12)
-        k.face("lamp", "e", X1, yf - 0.1, -2.0, z0, z1, 0.12)
-    k.face("dark", "e", X1, yf + 0.1, -1.6, 0.22, zg, 0.03)
-    y0, y1 = yf + 0.22, -1.72
-    k.face("lamp", "e", X1, y0, y1, 0.36, 1.85, 0.05)
-    k.face("win", "e", X1, y0, y1, 1.85, zg if layout == 0 else zg - 0.3, 0.07)   # 奥の角になる向きでは、幅の狭い高架の向こうに上端の光が出ない高さ
-    k.face("teal", "e", X1, y0 + 0.2, y0 + 1.1, 0.36, 0.95, 0.07)
-    k.face("dark", "e", X1, -3.12, -2.98, 0.3, zg, 0.08)
-    # 背面と東の側面の奥: 波板の壁と勝手口
-    k.face("white_d", "n", YB, XM, X1, PAVE_Z, 0.3, 0.03)
-    k.face("white_d", "e", X1, yf, YB, PAVE_Z, 0.3, 0.03)
-    k.face("shutter", "n", YB, XM, X1, PAVE_Z, 2.8, 0.03)
-    _stripes(k, "shutter_d", "n", YB, XM, X1, 0.1, 2.8, 0.52, 0.17)
-    k.face("shutter", "e", X1, -1.5, YB, PAVE_Z, 2.8, 0.03)
-    _stripes(k, "shutter_d", "e", X1, -1.5, YB, 0.1, 2.8, 0.52, 0.17)
-    _door(k, "n", YB + CLAD, 3.6, "teal_d", "white")
-    k.spill("s", a, b, -yf, 3.0)
-    k.spill("e", yf + 0.1, -1.6, X1, 2.2)
-    _roof_box(k, "metal_d", 1.6, top - 0.22, top + 0.06, snow, 0.8, 0.8)  # 天窓の箱
+    n = max(2, int(round((xd - a) / 1.35)))
+    for x in [a + (xd - a) * i / n for i in range(n + 1)] + [b]:
+        k.box("dark", x - t, x + t, yg - 0.02, yg + 0.06, PAVE_Z, zg)
+    k.box("dark", a, xd, yg - 0.02, yg + 0.05, PAVE_Z, 0.22)
+    k.box("win", a + t, b - t, yg, yg + 0.04, 1.86, zg)
+    k.box("dark", xd, b, yg - 0.02, yg + 0.05, 1.7, 1.88)
+    k.box("metal_d", xd, b, -4.98, yg, PAVE_Z, PAVE_Z + 0.03)             # 入口の敷物
+    k.box("teal", x0, x1, -4.99, -4.6, 2.66, CORNICE_Z)                  # 看板
+    k.box("lamp", x0 + 0.1, x1, -5.0, -4.7, 2.56, 2.7)
+    k.box("yellow", x0 + 0.45, x0 + 0.85, -5.0, -4.9, 2.84, 3.26)
+    k.box("lamp", x0 + 1.15, x1 - 0.6, -5.0, -4.9, 2.9, 3.2)
+    _pier(k, "white", x0, a, yb)
+    _pier(k, "white", b, x1, yb)
+    k.box("wood_d", a + 0.05, a + 0.45, -4.95, -4.68, PAVE_Z, 0.32)       # 鉢植え
+    k.box("green", a, a + 0.5, -4.97, -4.68, 0.32, 0.8)
+    k.spill("s", a, b, -yg, 3.0)
+
+
+def _front_bay(k, x0, x1):
+    """斜めの正面の、2 軒の間のくぼみ: 飲み物の自動販売機と、上に小さい看板"""
+    m = (x0 + x1) / 2
+    k.box("cream_d", x0, x1, -4.3, -3.7, PAVE_Z, 2.7)
+    k.box("conc_d", x0, x1, -4.99, -4.6, 2.5, CORNICE_Z)
+    k.box("white", x0 + 0.12, x1 - 0.12, -5.0, -4.9, 2.74, 3.24)
+    k.box("red", m - 0.22, m + 0.22, -5.0, -4.88, 2.8, 3.18)
+    k.box("white", m - 0.5, m + 0.5, -4.85, -4.3, PAVE_Z, 1.75)
+    k.box("lamp", m - 0.38, m + 0.38, -4.88, -4.8, 0.92, 1.62)
+    k.box("red", m - 0.51, m + 0.51, -4.87, -4.3, 0.46, 0.8)
+    k.box("dark", m - 0.32, m + 0.32, -4.89, -4.8, 0.22, 0.42)
+    k.spill("s", x0 + 0.1, x1 - 0.1, 4.85, 2.2)
+
+
+def _box_roof(k, layout, snow):
+    """軒の帯と屋根。立ち上がりの上面が外形の上の面。屋上の室外機は高架の床の真下（床と平行な中央の線）にだけ置く（そこだけ BOX_TOP を超えてよい）"""
+    z, top = ROOF_Z, BOX_TOP
+    diag = _is_diag(layout)
+    line = z + 0.01
+    if diag:
+        _prism(k, "conc", _triangle(0, 0), CORNICE_Z, z - 0.1)
+        _prism(k, "roof", _triangle(0.1, 0.1), z - 0.1, z)
+        for a in ((-E, -E + 0.3, -E, E), (-E, E, E - 0.3, E)):
+            k.box("conc_l", *a, z - 0.1, top)
+        k.move = _diag_front
+        k.box("conc_l", -DIAG_HALF, DIAG_HALF, -E, -E + 0.34, z - 0.1, top)
+        depth, half = DIAG_HALF, DIAG_HALF
+    else:
+        k.box("conc", -E, E, -E, E, CORNICE_Z, z - 0.1)
+        k.box("roof", -E + 0.1, 0, -E + 0.1, E - 0.1, z - 0.1, z)
+        k.box("roof_b", 0, E - 0.1, -E + 0.1, E - 0.1, z - 0.1, z)
+        for a in ((-E, E, -E, -E + 0.34), (-E, E, E - 0.34, E), (-E, -E + 0.3, -E, E), (E - 0.3, E, -E, E), (-0.12, 0.12, -E, E)):
+            k.box("conc_l", *a, z - 0.1, top)
+        depth, half = TILE, E
+
+    def limit(x):   # x の列で、屋根の面が終わる奥行き
+        return -E + (depth - abs(x) - 0.3 if diag else depth - 0.36)
+
+    if snow:
+        if diag:
+            k.move = None
+            _prism(k, "snow", _triangle(0.24, 0.42), z, z + 0.12)
+            k.move = _diag_front
+        else:
+            for a, b in ((-E + 0.26, -0.18), (0.18, E - 0.26)):
+                k.box("snow", a, b, -E + 0.44, E - 0.42, z, z + 0.12)
+    else:
+        n = int(half / 1.25)
+        for i in range(-n, n + 1):                                       # 防水の継ぎ目
+            x = i * 1.25
+            if 0.1 < abs(x) < half - 0.4 and limit(x) > -E + 0.6:
+                k.box("roof_seam", x - 0.05, x + 0.05, -E + 0.34, limit(x), z, line)
+    # 低い物（立ち上がりより低いので、どこに置いてもよい）: 点検口・換気の筒・配管
+    low = ((-2.6, 1.3), (2.5, 1.2), (-4.4, 1.0)) if diag else ((-3.6, 1.6), (3.4, 1.9), (-1.6, 8.0), (2.2, 8.2), (4.0, 7.6))
+    for i, (x, d) in enumerate(low):
+        s, y = (0.62, 0.42, 0.34)[i % 3], -E + d
+        k.box("metal_d", x - s / 2 - 0.08, x + s / 2 + 0.08, y - s / 2 - 0.08, y + s / 2 + 0.08, z, z + 0.14)
+        k.box("snow" if snow else "metal", x - s / 2, x + s / 2, y - s / 2, y + s / 2, z, z + 0.22)
+    mid = -E + depth / 2
+    if not snow and not diag:
+        k.box("metal_d", -E + 0.5, -0.5, mid + 1.9, mid + 2.02, z, z + 0.1)
+        k.box("metal_d", 0.5, E - 0.5, mid + 1.9, mid + 2.02, z, z + 0.1)
+    for x in ((-1.5, 0.2) if diag else (-3.3, -1.7, 2.6)):               # 室外機
+        k.tall_box("metal_d" if snow else "metal", x - 0.55, x + 0.55, mid - 0.4, mid + 0.4, z, z + 0.45, mid)
+        if snow:
+            k.tall_box("snow", x - 0.4, x + 0.4, mid - 0.26, mid + 0.26, z + 0.45, z + 0.5, mid)
+        else:
+            k.tall_box("metal_d", x - 0.33, x + 0.33, mid - 0.24, mid + 0.24, z + 0.45, z + 0.46, mid)
+    k.move = None
 
 
 def build_shop_a(k, snow, layout):
-    _pavement(k, layout)
-    _shop_awning(k, snow, layout)
-    _shop_glass(k, snow, layout)
+    """青果店とガラス張りの店（箱の外形）"""
+    _pavement(k, layout % 4)
+    _box_roof(k, layout, snow)
+    if _is_diag(layout):
+        _prism(k, "conc_d", _triangle(E - BOX_WALL + 0.02, 1.36 if layout == 4 else 0.02), 0, CORNICE_Z)
+        if layout == 4:
+            k.move, k.spill_turn, k.spill_shift, k.spill_half = _diag_front, 45, E, DIAG_HALF
+            k.lift = 0.2
+            _front_awning(k, -DIAG_HALF, -0.75)
+            _front_bay(k, -0.75, 0.75)
+            _front_glass(k, 0.75, DIAG_HALF)
+            for x in (-DIAG_HALF, DIAG_HALF - 0.36):                      # 両端は上まで軒の帯と同じ灰（隣の升の床の側面に数画素かかる）
+                k.box("conc", x, x + 0.36, -5.01, -4.6, 2.54, BOX_TOP)
+            k.move = None
+        else:
+            _back_wall(k)
+            _west_wall(k)
+            _corner(k, -1, 1)
+            _corner(k, -1, -1)
+            _corner(k, 1, 1)
+        return
+    w = BOX_WALL - 0.02
+    k.box("conc_d", -w, w, -3.7, w, 0, CORNICE_Z)
+    near = _near(layout)
+    if "s" in near:
+        _front_awning(k, -E, 0)
+        _front_glass(k, 0, E)
+    if "n" in near:
+        _back_wall(k)
+    if "w" in near:
+        _west_wall(k)
+    if "e" in near:
+        _east_wall(k)
+    for x in (-1, 1):
+        if "n" in near or ("e" if x > 0 else "w") in near:
+            _corner(k, x, 1)
+        if "s" not in near:
+            _corner(k, x, -1, "white" if x > 0 else "cream")
 
 
 # ---------------------------------------------------------------- 店 B: のれんの食べ物屋とシャッターの店
@@ -618,7 +884,12 @@ def build_bicycle(k, snow, layout):
 SPILL_SUMMER, SPILL_SNOW = 0.8, 0.4
 
 
-def _spill_layer(k, obs, layout, path, snow, edge):
+def _center_y(kind):
+    """タイルの中心を置く、セルの行"""
+    return GROUND_CY + BUILDING_DROP + (BOX_DROP if kind in BOXED else 0)
+
+
+def _spill_layer(k, obs, kind, layout, path, snow, edge):
     """足元へこぼれる光だけの絵（手前の絵 frontimage にする）。色と段の混ぜ方は歩道の街灯（#1182）と同じ
     （cells の put_glow・dither_alpha）。タイルの中は舗装の見えている画素だけ、外は正面の側へこぼれた分だけに載せる。
     edge は _fill_edge が埋めた画素（舗装として扱う。除くと手前の辺に沿って暗い点線が残る）"""
@@ -634,13 +905,13 @@ def _spill_layer(k, obs, layout, path, snow, edge):
     drawn = load_rgba8(path)[..., 3] > 0
     ground = (ids[..., 3] >= 128) & (ids[..., 0] >= 200) & drawn
     yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
-    s, q = (xx - CELL / 2) / (CELL / 40), (yy - GROUND_CY - BUILDING_DROP) / (CELL / 80)     # x + y、x − y
+    s, q = (xx - CELL / 2) / (CELL / 40), (yy - _center_y(kind)) / (CELL / 80)     # x + y、x − y
     wx, wy = (s + q) / 2, (s - q) / 2
-    t = math.radians(-90 * layout)
-    x, y = wx * math.cos(t) - wy * math.sin(t), wx * math.sin(t) + wy * math.cos(t)
+    t = math.radians(-90 * layout - k.spill_turn)
+    x, y = wx * math.cos(t) - wy * math.sin(t), wx * math.sin(t) + wy * math.cos(t) - k.spill_shift
     v = np.zeros((CELL, CELL))
     for side, u0, u1, plane, reach, peak in k.spills:
-        if side != "o" and side not in _near(layout):       # 画面の奥の面。建物の角の外から、隣の物の上に漏れる
+        if side != "o" and side not in _near(layout % 4):       # 画面の奥の面。建物の角の外から、隣の物の上に漏れる
             continue
         if side == "o":                                     # 灯のまわりの丸い光（u0・u1 = 足元）。隣のマスの上にも載せる
             r = np.hypot(x - u0, y - u1) / reach
@@ -651,7 +922,7 @@ def _spill_layer(k, obs, layout, path, snow, edge):
             spread = np.clip(d, 0, None) * 0.25             # 離れるほど少し広がる
             off = np.clip(np.maximum(u0 - spread - u, u - u1 - spread), -0.5, 0.5)
             f = np.clip(d / reach, 0, 1)
-            one = np.where((d > 0) & (np.abs(u) <= E), (0.5 + 0.5 * np.cos(math.pi * f)) * (0.5 - off), 0) * peak
+            one = np.where((d > 0) & (np.abs(u) <= k.spill_half), (0.5 + 0.5 * np.cos(math.pi * f)) * (0.5 - off), 0) * peak
         v = np.maximum(v, one)
     v[~(ground | edge | ~drawn)] = 0
     v *= SPILL_SNOW if snow else SPILL_SUMMER
@@ -688,19 +959,22 @@ def _render(name, obs):
     return path
 
 
+BOXED = ("shop_a",)            # 箱の外形で描く種類（#1355）
 BUILDERS = {"shop_a": build_shop_a, "shop_b": build_shop_b, "gate": build_gate, "bicycle": build_bicycle}
 
 
 def _check_height(k, kind, snow):
     """高架の床に刺さる高さ（TOP_PX を超える部品）があれば止める"""
-    z, role = max((max(v[2] for v in verts), role) for role, geos in k.parts.items() for verts, _ in geos)
-    if z / PX > TOP_PX:
-        raise ValueError(f"{kind} {'雪' if snow else '夏'}: {role} の高さ {z / PX:.2f}px が上限 {TOP_PX}px を超える")
+    limit = BOX_PX if kind in BOXED else TOP_PX
+    tall = {id(g) for g in k.tall}
+    z, role = max((max(v[2] for v in g[0]), role) for role, geos in k.parts.items() for g in geos if id(g) not in tall)
+    if z / PX > limit + 1e-6:
+        raise ValueError(f"{kind} {'雪' if snow else '夏'}: {role} の高さ {z / PX:.2f}px が上限 {limit}px を超える")
 
 
 def viaduct_sheet(sheet, work, kind):
     """高架下の建物のシート（kind は BUILDERS のキー）。work は途中のセルを置くディレクトリ"""
-    set_anchor(GROUND_CY + BUILDING_DROP)
+    set_anchor(_center_y(kind))
     base = os.path.basename(sheet)[:-4]
     layouts = VIADUCT_LAYOUTS[kind]
     cells, lights = {}, {}
@@ -712,10 +986,10 @@ def viaduct_sheet(sheet, work, kind):
             _check_height(k, kind, snow)
             obs = k.objects()
             for ob in obs:
-                ob.rotation_euler.z = math.radians(90 * layout)
+                ob.rotation_euler.z = math.radians(90 * (layout % 4))
             path = cells[(si * VIADUCT_SNOW_ROW, layout)] = _render(f"{base}_l{layout}_{'snow' if snow else 'summer'}_b", obs)
-            edge = _fill_edge(path)
-            lights[(VIADUCT_LIGHT_ROW + si * VIADUCT_SNOW_ROW, layout)] = _spill_layer(k, obs, layout, path, snow, edge)
+            edge = _fit_outline(path, layout) if kind in BOXED else _fill_edge(path)
+            lights[(VIADUCT_LIGHT_ROW + si * VIADUCT_SNOW_ROW, layout)] = _spill_layer(k, obs, kind, layout, path, snow, edge)
     empty_path = save_empty_cell(work, base)
     for cell in (VIADUCT_ICON_CELLS[kind], VIADUCT_CURSOR_CELLS[kind]):
         cells[cell] = empty_path

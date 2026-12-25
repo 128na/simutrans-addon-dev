@@ -2,7 +2,7 @@
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
 期待は実装から導かず、決まりで書く: シートは列が向き、行 0 = 夏の奥の絵・1 = 雪の奥の絵・2 = 夏の手前の絵（こぼれる光）・3 = 雪の手前の絵。
-向きは店と改札口が 4、駐輪場が 2。
+向きは店と改札口が 4、駐輪場が 2。shop_a は斜めを足した 8（#1355）。
 """
 import os
 import re
@@ -10,7 +10,7 @@ import unittest
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 LINE = re.compile(r"^(backimage|frontimage)\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-96$", re.M)
-LAYOUTS = {"ami_viaduct_shop_a": 4, "ami_viaduct_shop_b": 4, "ami_viaduct_gate": 4, "ami_viaduct_bicycle": 2}
+LAYOUTS = {"ami_viaduct_shop_a": 8, "ami_viaduct_shop_b": 4, "ami_viaduct_gate": 4, "ami_viaduct_bicycle": 2}
 
 
 class ViaductDat(unittest.TestCase):
