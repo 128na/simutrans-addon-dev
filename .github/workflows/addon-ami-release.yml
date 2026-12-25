@@ -1,0 +1,162 @@
+name: addon-ami-release
+
+# AMI の配る zip を 2 つ（主と旧描画位置）組んで照合する（#1368）。
+# 版のタグ（ami-v<番号>）の push: 組んだ zip を添えた Release を**下書き**で作る。説明を書いて公開するのは人（手順は addons/ami/README.md）。
+# この workflow・pack/・ci.env・makeobj を取る台本を変える PR: 仮の版の名前で組んで照合し、zip を artifact に置くだけ（Release には触らない）。
+# 組み方と照合は addons/ami/pack/release_check.py --pack（手元でも同じものを回せる）。道具の版は addons/ami/ci.env。
+on:
+  push:
+    tags: ["ami-v[0-9]*"]
+  pull_request:
+    paths:
+      - ".github/workflows/addon-ami-release.yml"
+      - "addons/ami/pack/**"
+      - "addons/ami/ci.env"
+      - "tools/ci/setup-makeobj.sh"
+
+permissions:
+  contents: read
+
+# 同じタグの下書きを 2 つのジョブが同時に作らないように、同じ ref は 1 つずつ流す。タグの回は途中で止めない
+concurrency:
+  group: addon-ami-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sums: ${{ steps.sums.outputs.sums }}
+    steps:
+      # 取らない画像は addon-ami.yml と同じ。zip に入る thumbnail.png は取る
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/addons/ami/docs/**/*.png
+            !/addons/ami/docs/**/*.jpg
+            /addons/ami/docs/thumbnail/thumbnail.png
+
+      - name: 版の名前を決める
+        id: version
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#ami-}"
+            if ! [[ "$version" =~ ^v[0-9]+(\.[0-9]+)+$ ]]; then
+              echo "::error::版のタグの形でない: $GITHUB_REF_NAME（ami-v1.11 のように付ける）"
+              exit 1
+            fi
+          else
+            version="pr$PR"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: 道具の版を読む
+        run: |
+          grep -E '^[A-Z0-9_]+=' addons/ami/ci.env >> "$GITHUB_ENV"
+          grep -qE '^PYTHON_VERSION=.+' addons/ami/ci.env
+          grep -qE '^MAKEOBJ=.+' addons/ami/ci.env
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # 小さいので、キャッシュを使わず毎回取る
+      - name: makeobj を用意する
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash tools/ci/setup-makeobj.sh "$MAKEOBJ" "$RUNNER_TEMP/ci-tools"
+          echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
+
+      # 照合が落ちたらここで止まり、下の draft も動かない
+      - name: pak と 2 つの zip を組んで照合する
+        working-directory: addons/ami
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: python -X utf8 pack/release_check.py --version "$VERSION" --pack
+
+      - name: 段ごとの出力
+        if: always() && steps.version.outputs.version
+        working-directory: addons/ami
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for stage in build zip zip-old verify verify-old; do
+            echo "::group::$stage"
+            cat "work/release/check/$VERSION/$stage.log" || true
+            echo "::endgroup::"
+          done
+
+      - name: SHA-256
+        id: sums
+        working-directory: addons/ami/work/release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sums="$(sha256sum "ami-$VERSION.zip" "ami-$VERSION-old.zip")"
+          echo "$sums"
+          { echo "sums<<END_OF_SUMS"; echo "$sums"; echo "END_OF_SUMS"; } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ami-zip
+          path: |
+            addons/ami/work/release/ami-${{ steps.version.outputs.version }}.zip
+            addons/ami/work/release/ami-${{ steps.version.outputs.version }}-old.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  # 版のタグのときだけ。書く権限はこのジョブにだけ付ける。リポジトリの中身は取らず、スクリプトも流さない
+  draft:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.pack.outputs.version }}
+      SUMS: ${{ needs.pack.outputs.sums }}
+    steps:
+      # タグの名前で引く API は下書きを返さず、gh release create は同じタグの下書きをもう 1 つ作れるので、一覧から探す（下書きは書く権限があると見える）
+      - name: 同じタグの Release があれば止まる
+        shell: bash
+        run: |
+          found="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name == env.TAG) | .html_url')"
+          if [ -n "$found" ]; then
+            echo "::error::$TAG の Release がもうあるので、何も変えずに止まる: $found"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ami-zip
+          path: dist
+
+      - name: 照合した zip と同じ物か
+        working-directory: dist
+        run: echo "$SUMS" | sha256sum --check --strict
+
+      - name: 下書きの Release を作る
+        run: |
+          {
+            echo "【要編集】説明を書いてから公開する（ひな形は addons/ami/docs/release-notes-template.md）"
+            echo
+            echo "SHA-256"
+            echo
+            echo '```'
+            echo "$SUMS"
+            echo '```'
+          } > notes.md
+          gh release create "$TAG" "dist/ami-$VERSION.zip" "dist/ami-$VERSION-old.zip" \
+            --draft --verify-tag --title "AMI $VERSION" --notes-file notes.md
