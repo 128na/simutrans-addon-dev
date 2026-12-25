@@ -253,6 +253,9 @@ STREET_SOURCE = ROAD_LOCAL.way  # 塗りの下地（形と坂の明るさ）を�
 STREET_ROAD = Road("road_narrow_paved", ())
 STREET_ROAD_DIRT = Road("road_narrow_dirt", ())
 STREET_ROADS = (STREET_ROAD, STREET_ROAD_DIRT)
+# 歩道の踏切の相手（#1373）。道路の属性の歩道 4 物（SIDEWALK_ROADS。1 km/h）で共通の 1 組（本体は way の名前を見ない）。
+# 名前の語にするだけで ami_road_sidewalk という way は無い。値は SIDEWALK_CROSSING_WAY の物
+SIDEWALK_CROSSING_ROAD = Road("road_sidewalk", ())
 # 地下の道路（#478。案 A）: way の名前 → 元の道路。路面・白線・値は元の道路と同じで、両端に点検用の縁石を足し、雪は積もらない。ROADS には入れない（基盤・高架・橋・壁を作らない）
 UNDERGROUND_ROADS = {f"{_r.way}_under": _r for _r in (ROAD_GENERAL, ROAD_EXPRESSWAY)}
 UNDERGROUND_WAYS.update({_w: f"{_w}_tunnel" for _w in UNDERGROUND_ROADS})
@@ -419,6 +422,7 @@ SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
 SIDEWALK_ROAD_SUFFIX = "_road"
 SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS)}
+SIDEWALK_CROSSING_WAY = f"{SIDEWALK}{SIDEWALK_ROAD_SUFFIX}"  # 歩道の踏切の値（速さ・登場年）を引く道の属性の歩道（#1373）
 # 電柱（#120。ADR 0008 の ami_sidewalk_pole）: 歩道の way-object。柱はタイルのわき（back は北西、front は南東）に立てる。
 # 柵の無い ami_sidewalk_pole_<版> と、柵の版に電柱を足した ami_wall_sidewalk_<版>_pole（1 タイルに water の way-object は 1 つだけなので、
 # まとめた物にする）。タイルの中心に立てる版（ami_sidewalk_pole・ami_wall_sidewalk_single_pole）は作らない（歩道の中央に電柱は立たない。
@@ -462,6 +466,7 @@ def crossing_sheet(road):
 
 CROSSINGS = {crossing(_t, _r): (_t, _r) for _t in TRACKS if _t.crossing for _r in ROADS}  # 踏切の名前 → (線路, 道路)。16 個
 STREET_CROSSINGS = {crossing(_t, _r): (_t, _r) for _t in TRACKS if _t.crossing for _r in STREET_ROADS}  # 細い道の踏切（#1331・#1348）: 名前 → (線路, 道)
+SIDEWALK_CROSSINGS = {crossing(_t, SIDEWALK_CROSSING_ROAD): (_t, SIDEWALK_CROSSING_ROAD) for _t in TRACKS if _t.crossing}  # 歩道の踏切（#1373）
 
 
 # 水路の踏切（#117。ADR 0008 の軌道 6）: 線路 4 種・道路 3 種 × 運河の 7 個。跳ね橋（2026-11-22、ユーザーの決定。#117 のコメント）。
@@ -502,7 +507,7 @@ def narrow_crossing_sheet(road):
 
 
 # 狭軌 × 道路の 8 個と、狭軌 × 線路の 8 個（#663。2026-12-15、ユーザーの決定）。線路の相手は踏切を作る 4 種（木まくらぎは作らない）
-NARROW_ROAD_CROSSINGS = {narrow_crossing(_n, _r): (_n, _r) for _n in NARROWS for _r in ROADS + STREET_ROADS}
+NARROW_ROAD_CROSSINGS = {narrow_crossing(_n, _r): (_n, _r) for _n in NARROWS for _r in ROADS + STREET_ROADS + (SIDEWALK_CROSSING_ROAD,)}
 NARROW_RAIL_CROSSINGS = {narrow_crossing(_n, _t): (_n, _t) for _n in NARROWS for _t in TRACKS if _t.crossing}
 NARROW_CROSSING_RAIL_SHEET = f"{PREFIX}crossing_narrow_rail"  # 狭軌 × 線路の絵は、組によらず共通の 1 枚
 
@@ -787,4 +792,5 @@ SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
                           + (CANAL_CROSSING_RAIL_SHEET,) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
-                          + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,))
+                          + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
+                          + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))

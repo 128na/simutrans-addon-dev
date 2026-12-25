@@ -1789,7 +1789,7 @@ CROSSING_SNOW_CLEAR = 3.4
 # 除雪の端（#915 の直し）: 雪の絵の踏板を 1 枚にし、|s| 2.5〜3.9 でゴムから雪の色へぼかす（写した道路の雪の絵の、車道の黒から路肩の白への
 # ぼかしの帯 2.4〜4.0 に合わせる）。溝は |s| 2.8 まで太く、3.4 から外はラウンド 1 より前の細さ（路肩の雪の上に太い黒い線を通さない）
 CROSSING_SNOW_EDGE = (2.5, 3.9, 2.8, 3.4)
-_CROSSING_LOOK = dict(flange_w=CROSSING_FLANGE_W, lamp=CROSSING_LAMP, snow_clear=CROSSING_SNOW_CLEAR, snow_edge=CROSSING_SNOW_EDGE)
+_CROSSING_LOOK = dict(flange_w=CROSSING_FLANGE_W, lamp=CROSSING_LAMP, lamp_glow=True, snow_clear=CROSSING_SNOW_CLEAR, snow_edge=CROSSING_SNOW_EDGE)
 # 踏板（#1217）: 路面より明るい灰の板に、線路を横切る暗い目地（(間隔, 幅)）と、両縁の細い暗い帯。色は材質の RGB。側面は、日陰の側が
 # 青く沈むので、青を少し下げた色を別に持つ
 CROSSING_PANEL_RGB = (0.1755, 0.1732, 0.1692)
@@ -1805,8 +1805,8 @@ _CROSSING_LOOK["panel"].update(flat=True, snow=("crossing_panel_snow", (0.86, 0.
 CROSSING_RAMP = dict(foot=2.2, rgb=(96, 95, 93), mix=(0.50, 0.85), gain={"s": 1.14, "w": 1.06, "n": 0.88, "e": 0.82},
                      snow_gain={"s": 1.0, "w": 1.0, "n": 0.93, "e": 0.90}, keep_lines=True, grain=0.03)
 _CROSSING_LOOK["ramp"] = CROSSING_RAMP
-# 踏切の種別（#1348）: 40 km/h 以下の道（生活道路・舗装の里道）は第 3 種（警標と赤い灯だけで、遮断機が無い）、土の道は第 4 種（警標の柱だけ）。
-# それより速い道は第 1 種のまま。第 3 種・第 4 種の警標は黄黒の X（板の長さ・幅・黒い縞の始まりと終わり・傾き）
+# 踏切の種別（#1348・#1373）: 舗装の里道（30 km/h）は第 3 種（警標と赤い灯だけで、遮断機が無い）、土の道（20 km/h）は第 4 種（警標の柱だけ）。
+# 生活道路（40 km/h）とそれより速い道、歩行者専用の歩道の踏切は第 1 種。第 3 種・第 4 種の警標は黄黒の X（板の長さ・幅・黒い縞の始まりと終わり・傾き）
 CROSSING_SIGN = (1.7, 0.20, 0.32, 0.55, 40)
 _GRADE3 = dict(grade=3, sign=CROSSING_SIGN)
 _GRADE4 = dict(grade=4, sign=CROSSING_SIGN)
@@ -1814,7 +1814,7 @@ _GRADE4 = dict(grade=4, sign=CROSSING_SIGN)
 # 細い田舎道の踏切（#1331・#1348）。木の踏板で、白線・停止線は無し。踏板の外側は道に合わせた傾斜（舗装の里道は舗装、土の道は土と砂利）
 _STREET_BOARDS = [(0.50, 0.335, 0.185), (0.62, 0.435, 0.255), (0.37, 0.240, 0.132), (0.56, 0.400, 0.250)]
 _STREET_LOOK = dict(
-    lamp=CROSSING_LAMP, flange_w=0.15, post_side=3.05, arm_len=2.4, lines=False, approach=(2.5, 3.1),
+    lamp=CROSSING_LAMP, lamp_glow=True, flange_w=0.15, post_side=3.05, arm_len=2.4, lines=False, approach=(2.5, 3.1),
     boards=dict(half=2.7, wide=1.25, gap=0.10, inner=2, outer=2,
                 tones=[(f"crossing_board_{i}", rgb, 0.9) for i, rgb in enumerate(_STREET_BOARDS)],
                 dark=("crossing_board_gap", (0.100, 0.064, 0.038), 0.9),
@@ -1824,6 +1824,20 @@ _STREET_LOOKS = {
     catalog.STREET_ROAD: dict(_STREET_LOOK, **_GRADE3, ramp=dict(_STREET_RAMP, rgb=(150, 147, 140), mix=(0.0, 0.35), snow_mix=0.15, grain=0.02)),
     catalog.STREET_ROAD_DIRT: dict(_STREET_LOOK, **_GRADE4, ramp=dict(_STREET_RAMP, rgb=(150, 128, 98), mix=(0.45, 0.85), snow_mix=0.15, grain=0.12)),
 }
+
+# 歩道の踏切（#1373）: 道路の属性の歩道 4 物（1 km/h）で共通。歩行者専用の第 1 種で、歩道の幅いっぱいの灰色の踏板・点字ブロック・車止めの柵。
+# 歩道のセルは写さず、線路の前後は下の歩道の絵がそのまま見える（4 物のどの舗装とも色がずれない）。踏板は縁石の内側（±4.75）まで、その外（4.987。4.982 では縁石の画素が残り、4.991 以上では歩道の絵より 1px 外へ出る）までは
+# 縁石の色の線で、歩道の縁石とつなぐ（縁石の色は 4 物で同じ）。遮断かんは左右から 2 本で全幅をふさぐ（警報機の側 4.3、反対の側 4.45。中央で合う）
+WALK_CROSSING = dict(
+    lamp=CROSSING_LAMP, lamp_glow=True, flange_w=0.15, sign=CROSSING_SIGN, post_side=4.8, arm_len=4.3, gate2=(4.6, 4.45),
+    walk=dict(half=4.75, kerb=(4.987, (0.60, 0.60, 0.595)), wide=1.25, foot=(1.95, 2.6), apron=(3.0, 3.45), gap=0.09, dark=(0.10, 0.10, 0.096),
+              # 雪は、歩道の雪より少し薄いだけにする（幅いっぱいなので、除雪した色だと濃い帯に見えた）。レールの間・点字ブロック・目地は下の色が残る
+              snow=(3.6, 0.80, 0.97), snow_mat=(ROAD_SNOW_RGB, 0.15), snow_bands=dict(inner=0.65, tactile=0.62, dark=0.75),
+              bands=dict(inner=(1.1, [(0.34, 0.336, 0.325), (0.38, 0.375, 0.363)]), outer=(1.1, [(0.34, 0.336, 0.325), (0.38, 0.375, 0.363)]),
+                         ramp=(2.2, [(0.40, 0.395, 0.383)]), apron=(1.1, [(0.42, 0.415, 0.402), (0.46, 0.454, 0.44)])),
+              tactile=dict(far=(2.10, 2.50), near=(2.85, 3.25), half=4.6875, pitch=0.3125, rgb=((0.60, 0.44, 0.09), (0.40, 0.29, 0.06)))),
+    # 柵 3 つは、歩道の幅（±4.75）に、柵の間と両端が同じすき間（1.7）で並べる。線路からの距離と幅は、南北の道の奥の警報機に柵が隠れない値
+    stops=dict(dist=3.55, at=(-2.6, 0.0, 2.6), size=(0.9, 1.0, 0.18), body=(0.74, 0.75, 0.76), band=(0.90, 0.20, 0.03)))
 
 
 # 雪の絵のタイルの両端（線路に沿う位置 |s| が 3.5〜4.5。その外は way の絵のまま）を、線路の雪の絵へなじませて、隣の線路のタイルとの段を消す（#1348）。
@@ -1835,15 +1849,17 @@ def _crossing_look(road, track):
     """道ごとの踏切の見た目（crossing_sheet の引数）。狭軌の踏切も同じ。track は、雪の絵の端をなじませる線路の way の名前"""
     if road in _STREET_LOOKS:  # 踏板の外は、下の線路の絵がそのまま見える
         return _STREET_LOOKS[road]
-    return dict(_CROSSING_LOOK, snow_track=(track + ".png", *CROSSING_SNOW_TRACK), **(_GRADE3 if road == catalog.ROAD_LOCAL else {}))
+    if road == catalog.SIDEWALK_CROSSING_ROAD:
+        return WALK_CROSSING
+    return dict(_CROSSING_LOOK, snow_track=(track + ".png", *CROSSING_SNOW_TRACK))
 
 
-# 線路の踏切と、狭軌の踏切（#663）。狭軌の版は同じ作りで、レールの幅だけ狭軌（踏板・警報機の位置は変えない）。道の種類ごとに 1 枚ずつ
-for _r in catalog.ROADS + catalog.STREET_ROADS:
+# 線路の踏切と、狭軌の踏切（#663）。歩道の踏切（#1373）は道のセルを写さない。狭軌の版は同じ作りで、レールの幅だけ狭軌（踏板・警報機の位置は変えない）。道の種類ごとに 1 枚ずつ
+for _r in catalog.ROADS + catalog.STREET_ROADS + (catalog.SIDEWALK_CROSSING_ROAD,):
     for _sheet, _rail, _track in ((catalog.crossing_sheet(_r), (RAIL_IN, RAIL_OUT, RAIL_Z1), catalog.RAIL_BALLAST.way),
                                   (catalog.narrow_crossing_sheet(_r), (NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1), catalog.NARROW_BALLAST)):
-        SHEETS[_sheet] = (lambda s, r, rail, track: lambda: R.crossing_sheet(
-            s, r.way + ".png", _DATUMS, rail=rail, **_crossing_look(r, track)))(_sheet, _r, _rail, _track)
+        SHEETS[_sheet] = (lambda s, r, rail, track: lambda: R.crossing_sheet(s, r.way + ".png", _DATUMS, rail=rail, **_crossing_look(r, track)))(
+            _sheet, _r, _rail, _track)
 # 線路との交差は、上に描かれる狭軌の道床に隠れる線路のレールだけを描き直す（共通の 1 枚）。描き直す長さは、道床の肩の半幅 BALLAST_SHOULDER × NARROW_BED_K と
 # 手前を広げる量（NEAR_WIDEN。#1141）より 0.2 長く
 SHEETS[catalog.NARROW_CROSSING_RAIL_SHEET] = lambda: R.rail_crossing_sheet(
