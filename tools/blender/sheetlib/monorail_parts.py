@@ -12,6 +12,7 @@ AMI では、柱をタイルの角ちょうどでなく、タイルの内側に�
 高架の桁は、上面を地上と同じ高さにしたまま、下へ深くする（iss の高架の桁は地上と同じ断面。AMI は実物の桁の高さに寄せた）。
 """
 import math
+import random
 from dataclasses import replace
 
 from mathutils import Vector
@@ -577,3 +578,330 @@ def power_insulator_fills(suspended):
         return make
     return tuple((Part(f"power_ins_{'front' if near else 'back'}", "rail", "gauge", _M_POWER_INS, None, tall=True, front=near), maker(near))
                  for near in (False, True))
+
+# ================================================================ 軌道の細部（#1356）
+# 桁と柱がのっぺり見えたので、等倍（1px ≈ 0.15 単位）で読める 2px 以上の凹凸を足す。桁の外形と、車両の通る空間は変えない。
+# 跨座式の高架: 桁の継ぎ目・支承・柱のハンチと根巻き。跨座式の地上: 桁の継ぎ目・足元の砕石と草。懸垂式: 補剛リブ・添接板・ハンチと根巻き。
+# 柱の並びは、リニアと共有する monorail_pier_fills を変えずに、同じ決め方（_detail_posts）で求める
+MONO_JOINT_PLATE = (0.44, 0.10)      # 継手の鋼の板: 桁に沿う長さ（隣のタイルと半分ずつ）・厚み
+MONO_JOINT_WALL = (1.1, 0.13)        # 桁の端の厚くした壁: 桁に沿う長さ（同じ）・側面から出る幅
+MONO_JOINT_SLIT = (0.24, 0.16)       # 目地の暗い帯: 桁に沿う長さ（同じ）・側面から出る幅
+MONO_SHOE = (0.58, 0.46, 0.34)       # 支承（桁の両脇の台）: 桁に沿う長さ・幅・高さ
+MONO_HAUNCH = (2.2, 1.0)             # 跨座式の柱のハンチ: 柱の面から出る長さ・深さ
+SUSP_HAUNCH = (1.7, 1.25)            # 懸垂式の柱のハンチ（車両の通る幅の外で終わる長さ）
+MONO_FOOT_GROW = 0.34                # 根巻きが柱の面から出る幅（タイルの内側へだけ）
+MONO_FOOT_H = 0.36                   # 高架の根巻きの上面の高さ（地面から）。下は柱と同じ PIER_FOOT まで
+SUSP_FOOT_H = 0.6                    # 懸垂式の地上の版の根巻きの上面の高さ。下は地面のすぐ下まで（柱と同じ深さまで潜らせると、タイルの縁で欠けて瘤に見えた）
+MONO_BED_W = 1.38                    # 砕石の盛りの半幅（タイルの辺での値。途中は ±0.26 揺らす）
+MONO_BED_H = 0.13                    # 砕石の盛りの高さ
+SUSP_RIBS = 8                        # 補剛リブの数（タイル 1 辺）
+SUSP_SPLICE_L = 1.5                  # 添接板の、桁に沿う長さ（タイルの中央に 1 か所。辺の上には梁が載る）
+MONO_STEEL_RGB = (0.20, 0.21, 0.225)     # 継手・支承
+SUSP_RIB_RGB = (0.50, 0.52, 0.55)        # 補剛リブ（桁の鋼より明るくして、日陰の側でも読ませる）
+SUSP_COVER_RGB = (0.54, 0.54, 0.525)     # 上面の添接板（桁の上面 MONO_BEAM_RGB に近い灰。暗い四角に見えない所まで寄せた）
+SUSP_SPLICE_RGB = (0.36, 0.37, 0.385)    # 側面の添接板
+MONO_SLIT_RGB = (0.055, 0.055, 0.06)
+MONO_JOINT_WALL_RGB = (0.50, 0.50, 0.48)
+MONO_FOOT_RGB = (0.45, 0.45, 0.43)
+MONO_BED_RGB = (0.33, 0.32, 0.30)
+MONO_GRASS = {"dark": (0.17, 0.48, 0.06), "mid": (0.30, 0.74, 0.11), "straw": (0.52, 0.58, 0.18)}  # 草の色（雪の絵では草を消す）
+
+_M_MONO_STEEL = ("mono_steel", MONO_STEEL_RGB, 0.6)
+_M_MONO_SLIT = ("mono_slit", MONO_SLIT_RGB, 0.9)
+_M_MONO_JOINT_WALL = mono_concrete("mono_joint_wall", MONO_JOINT_WALL_RGB)
+_M_MONO_FOOT = mono_concrete("mono_foot", MONO_FOOT_RGB)
+
+
+def _bed_material():
+    return tiled_concrete_material("mono_bed", MONO_BED_RGB, 0.42, 7.0, rough=1.0)
+
+
+def _foot_snow_material():
+    return _snow_top(_M_MONO_FOOT, "mono_foot_snow")
+
+
+def _clear_material():
+    """何も描かず影も落とさない材質（雪の絵で草を消す。雪の色にすると、縦の面が陰になって灰色の石に見えた）"""
+    import bpy
+
+    mat = bpy.data.materials.get("mono_clear") or bpy.data.materials.new("mono_clear")
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    nodes.clear()
+    links.new(nodes.new("ShaderNodeBsdfTransparent").outputs["BSDF"], nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    return mat
+
+
+# 雪の絵の材質の差し替え（MONO_SNOW_SKIN・suspended_snow_skin に足す）
+MONO_DETAIL_SNOW_SKIN = {
+    "mono_joint": ("mono_snow", MONO_SNOW_RGB, 0.9), "mono_foot": _foot_snow_material,
+    "mono_bed": ("mono_bed_snow", (0.84, 0.86, 0.90), 0.9),
+    **{f"mono_grass_{_t}": _clear_material for _t in MONO_GRASS},
+}
+SUSP_DETAIL_SNOW_SKIN = {
+    "susp_cover": ("susp_cover_snow", (0.80, 0.82, 0.86), 0.9), "susp_foot_front": _foot_snow_material, "susp_foot_back": _foot_snow_material,
+}
+
+
+def _detail_line(path):
+    """直線の経路のうち、桁のある所: (始点, 終点, 始点が辺か, 終点が辺か)。行き止まりは桁の端（to_end_wall_shape）まで"""
+    a, b = Vector((path[0].x, path[0].y)), Vector((path[-1].x, path[-1].y))
+    d = (b - a).normalized()
+    lim = TILE / 2
+
+    def cut(p, s):
+        if max(abs(p.x), abs(p.y)) <= lim + 1e-6:
+            return p, False
+        # 辺まで戻す
+        t = max(((abs(p[i]) - lim) / abs(d[i])) if abs(d[i]) > 1e-9 and abs(p[i]) > lim else 0.0 for i in (0, 1))
+        return p + d * (s * t), True
+    (p0, e0), (p1, e1) = cut(a, 1), cut(b, -1)
+    return p0, p1, e0, e1
+
+
+def _detail_stations(path, n):
+    """経路に沿う等間隔の点（タイル 1 辺に n 個。斜めは 1/√2 の数に丸める）: [(点, 向きの角)]。間隔は辺から測るので、隣のタイルと並びがそろう"""
+    p0, p1, e0, e1 = _detail_line(path)
+    d = (p1 - p0).normalized()
+    full = TILE / math.sqrt(2) if _is_diagonal(path) else TILE
+    pitch = full / max(1, round(n * full / TILE))
+    start, s = (p0, d) if e0 or not e1 else (p1, -d)
+    out, x = [], pitch / 2
+    while x < (p1 - p0).length - 0.12:
+        out.append((start + s * x, math.atan2(d.y, d.x)))
+        x += pitch
+    return out
+
+
+def _is_diagonal(path):
+    p0, p1, _, _ = _detail_line(path)
+    d = (p1 - p0).normalized()
+    return min(abs(d.x), abs(d.y)) > 0.1
+
+
+def _detail_ends(path):
+    """桁がタイルを出入りする辺の点: [(点, 向きの角)]"""
+    p0, p1, e0, e1 = _detail_line(path)
+    d = p1 - p0
+    ang = math.atan2(d.y, d.x)
+    return [(p, ang) for p, e in ((p0, e0), (p1, e1)) if e]
+
+
+def _boxes(points, spec):
+    """points の所ごとに spec = [(横の中心, 高さの中心, 沿う長さ, 幅, 高さ)] の箱を置く（重ならない箱だけを渡す）"""
+    geo = []
+    for p, ang in points:
+        n = Vector((math.sin(ang), -math.cos(ang)))
+        for u, z, sl, su, sz in spec:
+            geo.append(box(p.x + n.x * u, p.y + n.y * u, z, sl, su, sz, rot=ang))
+    return merge(geo) if geo else None
+
+
+def _detail_part(name, mat, shape, corridor=0.0, solid=False):
+    """桁と同じ層（tall）の部品。行き止まりは桁と同じ所まで。corridor は、分岐・十字でほかの経路の上に出る分を削る半幅"""
+    return Part(name, "rail", "bed", mat, to_end_wall_shape(shape), tall=True, thin=True, corridor=corridor, thick=0.01, corridor_top=9.0,
+                solid=solid)
+
+
+def _both(u, *rest):
+    return [(s * u, *rest) for s in (1, -1)]
+
+
+def _bed_shape(path, k):
+    """砕石の盛り: 縁が崩れた低い帯。辺の所では幅をそろえ、隣のタイルとつながる"""
+    p0, p1, _, _ = _detail_line(path)
+    n, d = 24, p1 - p0
+    if d.length < 0.1:
+        return None
+    ext = d.normalized() * 0.6
+    side = Vector((d.normalized().y, -d.normalized().x))
+    prof = []
+    for i in range(n + 1):
+        t = i / n
+        win = math.sin(math.pi * t)
+        w = [MONO_BED_W + win * (0.16 * math.sin(2 * math.pi * 3 * t + q) + 0.10 * math.sin(2 * math.pi * 7 * t + 2 * q)) for q in (0.4, 2.3)]
+        prof.append((p0 + d * t, w))
+    prof = [(p0 - ext, prof[0][1])] + prof + [(p1 + ext, prof[-1][1])]
+    verts, faces = [], []
+    for c, (wl, wr) in prof:
+        for u, z in ((-wl * k, -0.05), (wr * k, -0.05), ((wr - 0.38) * k, MONO_BED_H), (-(wl - 0.38) * k, MONO_BED_H)):
+            q = c + side * u
+            verts.append(Vector((q.x, q.y, z)))
+    m = len(prof)
+    for i in range(m - 1):
+        for j in range(4):
+            j2 = (j + 1) % 4
+            faces.append((i * 4 + j, i * 4 + j2, i * 4 + 4 + j2, i * 4 + 4 + j))
+    faces += [(3, 2, 1, 0), tuple((m - 1) * 4 + j for j in range(4))]
+    return verts, faces
+
+
+def _blades(points, seed, tone, count, size):
+    """草の株（細い三角錐の束）。tone は色の名前、points は株の中心"""
+    from .core import AVOID
+    from .vegetation import _in_band
+    verts, faces = [], []
+    order = ("dark", "mid", "straw")
+    for i, (x, y) in enumerate(points):
+        rnd = random.Random(seed * 1009 + i)
+        big = rnd.uniform(0.7, 1.25)
+        for _ in range(count):
+            pick = order[min(2, int(rnd.random() * 3.0))] if rnd.random() < 0.8 else "mid"
+            a, r = rnd.uniform(0, 2 * math.pi), rnd.uniform(0, 0.34) * big
+            bx, by = x + math.cos(a) * r, y + math.sin(a) * r
+            h, w = size * big * rnd.uniform(0.6, 1.15), 0.11
+            lx, ly = rnd.uniform(-0.2, 0.2) * h, rnd.uniform(-0.2, 0.2) * h
+            if pick != tone or max(abs(bx), abs(by)) > TILE / 2 - 0.15 or any(_in_band(bx, by, p, hw) for p, hw in AVOID):
+                continue
+            b = len(verts)
+            verts += [Vector((bx + w * math.cos(q), by + w * math.sin(q), 0.0)) for q in (0.3, 2.4, 4.5)] + [Vector((bx + lx, by + ly, h))]
+            faces += [(b, b + 2, b + 1), (b, b + 1, b + 3), (b + 1, b + 2, b + 3), (b + 2, b, b + 3)]
+    return (verts, faces) if verts else None
+
+
+def _grass_shape(tone):
+    def shape(path, k):
+        p0, p1, _, _ = _detail_line(path)
+        d = p1 - p0
+        side = Vector((d.normalized().y, -d.normalized().x))
+        rnd = random.Random(11)
+        pts = []
+        for i in range(max(2, round(1.7 * d.length))):
+            t, s = rnd.random(), rnd.choice((-1, 1))
+            c = p0 + d * t + side * (s * (1.32 + rnd.uniform(-0.18, 0.22)) * k)
+            pts.append((c.x, c.y))
+        return _blades(pts, 5, tone, 11, 0.62)
+    return shape
+
+
+def _detail_posts(paths, suspended):
+    """柱を立てる所: [(柱の中心, 桁の下の点, 柱の側への向き t, 桁に沿う外向き o, 辺の上か)]。_pier_geometry・_susp_geometry と同じ並び"""
+    half, p, out, seen = TILE / 2, MONO_POST, [], set()
+    for q, o in _supports(beam_pier_paths(paths)):
+        q, o = Vector((q.x, q.y)), Vector((o.x, o.y))
+        t = Vector((-o.y, o.x))
+        on_edge = abs(abs(q.dot(o)) - half) < 0.01
+        line = q - o * (p / 2) if on_edge else q
+        if suspended and on_edge and o.dot(_FRONT) < 0:
+            line = line + o * MONO_TALL_PAD
+        for s in (1, -1):
+            c = line + t * (s * MONO_POST_U - line.dot(t))
+            key = (round(c.x, 3), round(c.y, 3), round(abs(t.x)))
+            if key not in seen:
+                seen.add(key)
+                out.append((c, line, t * s, o, on_edge))
+    return out
+
+
+def _wedge(c, d, o, span, depth, z_top, width):
+    """柱の内の面から腕の下へ付ける三角のハンチ。c は柱の内の面の中心、d は桁の側への向き、o は桁に沿う向き"""
+    verts = []
+    for s in (-1, 1):
+        for a, z in ((0.0, z_top), (span, z_top), (0.0, z_top - depth)):
+            q = c + d * a + o * (s * width / 2)
+            verts.append(Vector((q.x, q.y, z)))
+    faces = [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]
+    return verts, faces
+
+
+def _detail_pier_fills(side, kind, mat, name, suspended=False, elevated=True):
+    """柱に付ける部品の cell_fills。kind: "haunch"（腕の下のハンチ）・"foot"（根巻き）・"shoe"（桁の両脇の支承。跨座式だけ）。
+    懸垂式は手前と奥に分ける（suspended_pier_fills と同じ。跨座式は本体の層だけ）"""
+    ground = -ELEV_STEPS * H if elevated else 0.0
+    p = MONO_POST
+    z_beam = MONO_BEAM_TOP - MONO_ELEV_BEAM_D
+    arm_bot = SUSP_BEAM_TOP - MONO_ARM_EMBED if suspended else z_beam + MONO_ARM_EMBED - MONO_ARM_D
+    span, depth = SUSP_HAUNCH if suspended else MONO_HAUNCH
+
+    def maker(near):
+        def make(paths):
+            geo, shoes, feet = [], {}, set()
+            for c, line, t, o, on_edge in _detail_posts(paths, suspended):
+                front = t.dot(_FRONT) > 0
+                if (side != "center" and front != (side == "front")) or (near is not None and front != near):
+                    continue
+                if kind == "haunch":
+                    # 柱・腕へわずかに食い込ませる（面で接すると Boolean が壊れる）
+                    geo.append(_wedge(c - t * (p / 2 - 0.02), -t, o, span, depth, arm_bot + 0.02, p - 0.16))
+                elif kind == "foot":
+                    g = MONO_FOOT_GROW
+                    cc = c - t * (g / 2) - (o * (g / 2) if on_edge else o * 0)
+                    # タイルの角は 2 辺の柱が同じ所に立つので、根巻きは 1 つにする（重ねると Boolean が壊れる）
+                    key = (round(cc.x * 2), round(cc.y * 2))
+                    if key not in feet:
+                        feet.add(key)
+                        top, h = (MONO_FOOT_H, PIER_FOOT + MONO_FOOT_H) if elevated else (SUSP_FOOT_H, SUSP_FOOT_H + 0.12)
+                        geo.append(box(cc.x, cc.y, ground + top - h / 2, p + (g if on_edge else 2 * g), p + g, h, rot=math.atan2(o.y, o.x)))
+                else:
+                    shoes[(round(line.x, 3), round(line.y, 3))] = (line, o)
+            for line, o in shoes.values():
+                length, width, high = MONO_SHOE
+                for s in (1, -1):
+                    q = line + Vector((-o.y, o.x)) * (s * (MONO_BEAM_W / 2 + width / 2))
+                    geo.append(box(q.x, q.y, z_beam + MONO_ARM_EMBED + high / 2, length, width, high, rot=math.atan2(o.y, o.x)))
+            if not geo:
+                return None
+            g = merge(geo)
+            return lambda path, k: g
+        return make
+    if not suspended:
+        return ((Part(name, "rail", "gauge", mat, None), maker(None)),)
+    return tuple((Part(f"{name}_{'front' if n else 'back'}", "rail", "gauge", mat, None, tall=True, front=n), maker(n)) for n in (False, True))
+
+
+def monorail_detail_parts(elevated=False):
+    """跨座式の桁の細部: タイルの辺の継ぎ目（端の壁・目地・上面の継手）と、地上の版の足元の砕石と草。monorail_parts に足す"""
+    w = MONO_BEAM_W / 2
+    z0, top = MONO_BEAM_TOP - MONO_ELEV_BEAM_D if elevated else 0.0, MONO_BEAM_TOP + MONO_TOP_T
+    h = top - 0.14 - z0
+
+    def side_shape(size, lift):
+        length, out = size
+        return lambda path, k: _boxes(_detail_ends(path), [(s * (w * k + out - 0.08), z0 + h / 2 + lift / 2, length, 0.16, h + lift) for s in (1, -1)])
+
+    def plate(path, k):
+        length, thick = MONO_JOINT_PLATE
+        return _boxes(_detail_ends(path), [(0.0, top + thick / 2, length, 2 * w * k + 0.16, thick)])
+    parts = (
+        _detail_part("mono_joint_wall", _M_MONO_JOINT_WALL, side_shape(MONO_JOINT_WALL, 0.0), corridor=w),
+        _detail_part("mono_slit", _M_MONO_SLIT, side_shape(MONO_JOINT_SLIT, 0.02), corridor=w),
+        _detail_part("mono_joint", _M_MONO_STEEL, plate, corridor=w),
+    )
+    if elevated:
+        return parts
+    return parts + (_detail_part("mono_bed", _bed_material, _bed_shape),) + tuple(
+        _detail_part(f"mono_grass_{t}", (f"mono_grass_{t}", rgb, 1.0), _grass_shape(t), corridor=w + 0.1, solid=True) for t, rgb in MONO_GRASS.items())
+
+
+def monorail_detail_fills(side):
+    """跨座式の高架の柱の細部（支承・ハンチ・根巻き）。monorail_pier_fills に足す"""
+    return (_detail_pier_fills(side, "shoe", _M_MONO_STEEL, "mono_shoe") + _detail_pier_fills(side, "haunch", _M_MONO_PIER, "mono_haunch")
+            + _detail_pier_fills(side, "foot", _M_MONO_FOOT, "mono_foot"))
+
+
+def suspended_detail_parts():
+    """懸垂式の桁の細部: 補剛リブ（ウェブと上下の板の間に立つ縦の板）と、タイルの中央の添接板。suspended_parts に足す。
+    添接板は、斜めの桁では並びが破線に見えるので付けない（上面は夏、側面は雪の絵で見えた）"""
+    ht, hw = SUSP_FLANGE_TOP_W / 2, SUSP_WEB_W / 2
+    z1, z2 = SUSP_BEAM_BOT + SUSP_FLANGE_BOT_T, SUSP_BEAM_TOP - SUSP_FLANGE_TOP_T
+    top = SUSP_BEAM_TOP + MONO_TOP_T
+
+    def ribs(path, k):
+        return _boxes(_detail_stations(path, SUSP_RIBS), _both((hw + ht * k) / 2 + 0.03, (z1 + z2) / 2 - 0.1, 0.24, ht * k - 0.13, z2 - z1 + 0.36))
+
+    def side_plate(path, k):
+        return None if _is_diagonal(path) else _boxes(_detail_stations(path, 1), _both(ht * k + 0.05, SUSP_BEAM_TOP - 0.2, SUSP_SPLICE_L, 0.12, 0.46))
+
+    def cover(path, k):
+        return None if _is_diagonal(path) else _boxes(_detail_stations(path, 1), [(0.0, top + 0.05, SUSP_SPLICE_L, 2 * ht * k - 0.24, 0.10)])
+    return (
+        _detail_part("susp_ribs", ("susp_rib", SUSP_RIB_RGB, 0.7), ribs, corridor=ht),
+        _detail_part("susp_splice", ("susp_splice", SUSP_SPLICE_RGB, 0.6), side_plate, corridor=ht),
+        _detail_part("susp_cover", ("susp_cover", SUSP_COVER_RGB, 0.6), cover, corridor=ht),
+    )
+
+
+def suspended_detail_fills(side, elevated=False):
+    """懸垂式の柱の細部（ハンチ・根巻き）。suspended_pier_fills に足す"""
+    return (_detail_pier_fills(side, "haunch", _susp_pier_material(elevated), "susp_haunch", True, elevated)
+            + _detail_pier_fills(side, "foot", _M_MONO_FOOT, "susp_foot", True, elevated))
