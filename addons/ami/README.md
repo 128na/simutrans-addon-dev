@@ -20,6 +20,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0019](../../docs/adr/0019-ami-cable-stayed-dressing.md): 斜張橋に見せる飾りを、SIS と同じ作り（本線の両脇に敷く `maglev_track` の高架の way）で入れる。ADR 0008 の「橋に見せる補助の way」の除外を置き換える
 - [ADR 0034](../../docs/adr/0034-ami-embankment-building-8-layouts.md): 盛土の建物を 2 物ずつ 8 向きにまとめる（ADR 0018 の「8 向きにしない」を置き換える）
 - [ADR 0039](../../docs/adr/0039-ami-include-riverbed-buildings.md): 河原の草・葦・丸石を範囲に入れる（名所の建物）。水際の護岸は入れない
+- [ADR 0040](../../docs/adr/0040-ami-low-grade-level-crossings.md): 土の道を 20 km/h にし、40 km/h 以下の踏切を第 3 種・第 4 種にする
 - [ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md): 運河の物は配らず、定義と描く道具は残す（景観の運河と運河の船庫は ADR 0033、水路の踏切は ADR 0031 で配布に戻した）
 - [ADR 0025](../../docs/adr/0025-ami-include-airport.md): 空港（air の道）を入れる
 - [ADR 0026](../../docs/adr/0026-ami-include-tollgate.md): 料金所を入れる
@@ -99,7 +100,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 | 種類 | 速度 | 中央線 | way | 版 |
 |---|---|---|---|---|
-| 里道・土の道 | 30 km/h | なし | `ami_road_narrow_paved`・`ami_road_narrow_dirt` | 地上だけ（踏切あり） |
+| 里道・土の道 | 30・20 km/h | なし | `ami_road_narrow_paved`・`ami_road_narrow_dirt` | 地上だけ（踏切あり。里道は第 3 種、土の道は第 4 種） |
 | 生活道路 | 40 km/h | なし | `ami_road_local` | 通常・基盤 single・高架 single・橋・トンネル（#260） |
 | 一般道路 | 120 km/h | 白線 | `ami_road_general` | 同上 |
 | 幹線道路 | 240 km/h | 破線 | `ami_road_trunk` | 同上 |
@@ -143,7 +144,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
 | 運河 | 地面より低い水面とコンクリートの護岸の水路（waytype `water`）。運河の船庫は別の building（#161・#1138） | `ami_canal_scenic`・`ami_canal_depot` |
 | 水路の踏切 | 線路 4 種・道路 3 種 × 運河の 7 個の crossing（#117・#1056） | `ami_crossing_<線路\|道路>_canal` |
-| 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・線路 4 種の 16 個の crossing（#663） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
+| 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・里道 2 種・線路 4 種の 20 個の crossing（#663・#1348） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
 景観（盛土・道路標識・信号機・斜張橋に見せる飾り・空港の道と駐機場・格納庫・料金所）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
 

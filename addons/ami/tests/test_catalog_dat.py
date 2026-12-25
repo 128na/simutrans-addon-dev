@@ -132,11 +132,11 @@ class CatalogNameTest(unittest.TestCase):
         self.assertEqual(len(catalog.CANAL_CROSSINGS), 7)  # 線路 4 種と道路 3 種（幹線道路は作らない）
         self.assertIn("ami_crossing_rail_slab_canal", catalog.CANAL_CROSSINGS)
         self.assertNotIn("ami_crossing_road_trunk_canal", catalog.CANAL_CROSSINGS)
-        self.assertEqual(len(catalog.NARROW_ROAD_CROSSINGS), 8)  # 狭軌 2 種 × 道路 4 種（#663）
+        self.assertEqual(len(catalog.NARROW_ROAD_CROSSINGS), 12)  # 狭軌 2 種 × 道路 4 種と細い田舎道 2 種（#663・#1348）
         self.assertEqual(len(catalog.NARROW_RAIL_CROSSINGS), 8)  # 狭軌 2 種 × 線路 4 種
         self.assertIn("ami_crossing_narrow_wood_road_local", catalog.NARROW_ROAD_CROSSINGS)
         self.assertIn("ami_crossing_narrow_ballast_rail_slab", catalog.NARROW_RAIL_CROSSINGS)
-        self.assertEqual(len(catalog.STREET_CROSSINGS), 4)  # 細い田舎道の踏切は線路 4 種。2 種の道で 1 組（#1331）
+        self.assertEqual(len(catalog.STREET_CROSSINGS), 8)  # 線路 4 種 × 舗装・土の 2 種（#1348）
         self.assertEqual(catalog.canal_crossing_sheet(catalog.RAIL_SLAB), "ami_crossing_canal_rail")
         self.assertEqual(catalog.canal_crossing_sheet(catalog.ROAD_LOCAL), "ami_crossing_canal_road_local")
 
@@ -159,7 +159,8 @@ class CatalogNameTest(unittest.TestCase):
                           "ami_crossing_canal_road_local", "ami_crossing_canal_road_general",
                           "ami_crossing_canal_road_expressway", "ami_crossing_canal_rail",
                           "ami_crossing_narrow_road_local", "ami_crossing_narrow_road_general", "ami_crossing_narrow_road_trunk",
-                          "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail", "ami_crossing_road_narrow_paved"})
+                          "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail", "ami_crossing_road_narrow_paved",
+                          "ami_crossing_road_narrow_dirt", "ami_crossing_narrow_road_narrow_paved", "ami_crossing_narrow_road_narrow_dirt"})
 
 
 def parse_dat(text):
@@ -434,9 +435,9 @@ class DatTest(unittest.TestCase):
         pairs += [(name, way.way, "ami_canal") for name, way in catalog.CANAL_CROSSINGS.items()]
         pairs += [(name, road.way, narrow) for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items()]
         pairs += [(name, track.way, narrow) for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items()]
-        pairs += [(name, catalog.STREET_ROAD.way, track.way) for name, track in catalog.STREET_CROSSINGS.items()]
-        # 踏切は速さで選ばれ、2 種の道で 1 組なので、速さがそろっていること（#1331）
-        self.assertEqual(len({self.dats[way]["topspeed"] for way in catalog.STREETS}), 1)
+        pairs += [(name, road.way, track.way) for name, (track, road) in catalog.STREET_CROSSINGS.items()]
+        # 舗装の里道（第 3 種）と土の道（第 4 種）は速さで分かれる（#1348）
+        self.assertEqual(len({self.dats[road.way]["topspeed"] for road in catalog.STREET_ROADS}), 2)
         for name, way0, way1 in pairs:
             with self.subTest(name=name):
                 dat, a, b = self.dats[name], self.dats[way0], self.dats[way1]

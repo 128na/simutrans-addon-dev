@@ -249,7 +249,10 @@ ROADS = (ROAD_LOCAL, ROAD_GENERAL, ROAD_TRUNK, ROAD_EXPRESSWAY)
 # 絵は道路の形の部品でなく、生活道路のシートの形を下地に sheetlib の narrow_road.py が塗る（名前 → 塗り方）。narrow は狭軌（NARROWS）にも使う語
 STREETS = {f"{PREFIX}road_narrow_paved": "paved", f"{PREFIX}road_narrow_dirt": "dirt"}
 STREET_SOURCE = ROAD_LOCAL.way  # 塗りの下地（形と坂の明るさ）を読むシート
-STREET_ROAD = Road("road_narrow_paved", ())  # 踏切の相手（踏切は速さで選ばれ、2 種は同じ速さなので舗装の里道の 1 組が土の道にも出る）
+# 踏切の相手（#1348）。踏切は速さで選ばれるので、舗装の里道（30 km/h・第 3 種）と土の道（20 km/h・第 4 種）で別の組を持つ
+STREET_ROAD = Road("road_narrow_paved", ())
+STREET_ROAD_DIRT = Road("road_narrow_dirt", ())
+STREET_ROADS = (STREET_ROAD, STREET_ROAD_DIRT)
 # 地下の道路（#478。案 A）: way の名前 → 元の道路。路面・白線・値は元の道路と同じで、両端に点検用の縁石を足し、雪は積もらない。ROADS には入れない（基盤・高架・橋・壁を作らない）
 UNDERGROUND_ROADS = {f"{_r.way}_under": _r for _r in (ROAD_GENERAL, ROAD_EXPRESSWAY)}
 UNDERGROUND_WAYS.update({_w: f"{_w}_tunnel" for _w in UNDERGROUND_ROADS})
@@ -458,7 +461,7 @@ def crossing_sheet(road):
 
 
 CROSSINGS = {crossing(_t, _r): (_t, _r) for _t in TRACKS if _t.crossing for _r in ROADS}  # 踏切の名前 → (線路, 道路)。16 個
-STREET_CROSSINGS = {crossing(_t, STREET_ROAD): _t for _t in TRACKS if _t.crossing}  # 細い道の踏切（#1331）: 名前 → 線路
+STREET_CROSSINGS = {crossing(_t, _r): (_t, _r) for _t in TRACKS if _t.crossing for _r in STREET_ROADS}  # 細い道の踏切（#1331・#1348）: 名前 → (線路, 道)
 
 
 # 水路の踏切（#117。ADR 0008 の軌道 6）: 線路 4 種・道路 3 種 × 運河の 7 個。跳ね橋（2026-11-22、ユーザーの決定。#117 のコメント）。
@@ -499,7 +502,7 @@ def narrow_crossing_sheet(road):
 
 
 # 狭軌 × 道路の 8 個と、狭軌 × 線路の 8 個（#663。2026-12-15、ユーザーの決定）。線路の相手は踏切を作る 4 種（木まくらぎは作らない）
-NARROW_ROAD_CROSSINGS = {narrow_crossing(_n, _r): (_n, _r) for _n in NARROWS for _r in ROADS}
+NARROW_ROAD_CROSSINGS = {narrow_crossing(_n, _r): (_n, _r) for _n in NARROWS for _r in ROADS + STREET_ROADS}
 NARROW_RAIL_CROSSINGS = {narrow_crossing(_n, _t): (_n, _t) for _n in NARROWS for _t in TRACKS if _t.crossing}
 NARROW_CROSSING_RAIL_SHEET = f"{PREFIX}crossing_narrow_rail"  # 狭軌 × 線路の絵は、組によらず共通の 1 枚
 
@@ -780,5 +783,5 @@ SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v
 SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                          + (CANAL_CROSSING_RAIL_SHEET,) + (crossing_sheet(STREET_ROAD),)
-                          + tuple(narrow_crossing_sheet(_r) for _r in ROADS) + (NARROW_CROSSING_RAIL_SHEET,))
+                          + (CANAL_CROSSING_RAIL_SHEET,) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
+                          + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,))

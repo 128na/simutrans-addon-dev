@@ -21,6 +21,10 @@ ami_crossing_narrow_ballast_road_general
 Level crossing: 60 km/h narrow gauge and general road (AMI)
 ami_crossing_narrow_ballast_road_local
 Level crossing: 60 km/h narrow gauge and local street (AMI)
+ami_crossing_narrow_ballast_road_narrow_paved
+Level crossing: 60 km/h narrow gauge and country lane (AMI)
+ami_crossing_narrow_ballast_road_narrow_dirt
+Level crossing: 60 km/h narrow gauge and dirt lane (AMI)
 ami_crossing_narrow_ballast_road_trunk
 Level crossing: 60 km/h narrow gauge and trunk road (AMI)
 ami_crossing_narrow_wood_rail_ballast
@@ -37,6 +41,10 @@ ami_crossing_narrow_wood_road_general
 Level crossing: 30 km/h narrow gauge and general road (AMI)
 ami_crossing_narrow_wood_road_local
 Level crossing: 30 km/h narrow gauge and local street (AMI)
+ami_crossing_narrow_wood_road_narrow_paved
+Level crossing: 30 km/h narrow gauge and country lane (AMI)
+ami_crossing_narrow_wood_road_narrow_dirt
+Level crossing: 30 km/h narrow gauge and dirt lane (AMI)
 ami_crossing_narrow_wood_road_trunk
 Level crossing: 30 km/h narrow gauge and trunk road (AMI)
 ami_crossing_rail_ballast_road_expressway
@@ -47,6 +55,8 @@ ami_crossing_rail_ballast_road_local
 Level crossing: ballasted track and local street (AMI)
 ami_crossing_rail_ballast_road_narrow_paved
 Level crossing: ballasted track and country lane (AMI)
+ami_crossing_rail_ballast_road_narrow_dirt
+Level crossing: ballasted track and dirt lane (AMI)
 ami_crossing_rail_ballast_road_trunk
 Level crossing: ballasted track and trunk road (AMI)
 ami_crossing_rail_concrete_road_expressway
@@ -57,6 +67,8 @@ ami_crossing_rail_concrete_road_local
 Level crossing: resilient sleeper track and local street (AMI)
 ami_crossing_rail_concrete_road_narrow_paved
 Level crossing: resilient sleeper track and country lane (AMI)
+ami_crossing_rail_concrete_road_narrow_dirt
+Level crossing: resilient sleeper track and dirt lane (AMI)
 ami_crossing_rail_concrete_road_trunk
 Level crossing: resilient sleeper track and trunk road (AMI)
 ami_crossing_rail_ladder_road_expressway
@@ -67,6 +79,8 @@ ami_crossing_rail_ladder_road_local
 Level crossing: floating ladder track and local street (AMI)
 ami_crossing_rail_ladder_road_narrow_paved
 Level crossing: floating ladder track and country lane (AMI)
+ami_crossing_rail_ladder_road_narrow_dirt
+Level crossing: floating ladder track and dirt lane (AMI)
 ami_crossing_rail_ladder_road_trunk
 Level crossing: floating ladder track and trunk road (AMI)
 ami_crossing_rail_slab_road_expressway
@@ -77,6 +91,8 @@ ami_crossing_rail_slab_road_local
 Level crossing: high-speed slab track and local street (AMI)
 ami_crossing_rail_slab_road_narrow_paved
 Level crossing: high-speed slab track and country lane (AMI)
+ami_crossing_rail_slab_road_narrow_dirt
+Level crossing: high-speed slab track and dirt lane (AMI)
 ami_crossing_rail_slab_road_trunk
 Level crossing: high-speed slab track and trunk road (AMI)
 ami_crossing_rail_ballast_canal

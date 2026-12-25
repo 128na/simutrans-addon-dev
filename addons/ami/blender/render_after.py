@@ -37,12 +37,14 @@ for _old in ("", "old_"):
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
 for _n, _b in catalog.SIDEWALK_ROADS.items():  # 道路の属性の歩道のアイコンは、元の歩道のシートから作る（#1180）
     _after(_n, _b)
-for _r in catalog.ROADS:
-    AFTER[catalog.crossing_sheet(_r)] = (_r.way,)
-    AFTER[catalog.narrow_crossing_sheet(_r)] = (_r.way,)
+for _r in catalog.ROADS:  # 雪の絵の端は線路の雪の絵へなじませるので、線路のシートも読む（#1348）
+    AFTER[catalog.crossing_sheet(_r)] = (_r.way, catalog.RAIL_BALLAST.way)
+    AFTER[catalog.narrow_crossing_sheet(_r)] = (_r.way, catalog.NARROW_BALLAST)
 for _n in catalog.STREETS:  # 細い田舎道（#1331）: 生活道路のシートを下地に塗る。踏切は舗装の里道のセルを写す
     AFTER[_n] = (catalog.STREET_SOURCE,)
-AFTER[catalog.crossing_sheet(catalog.STREET_ROAD)] = (catalog.STREET_ROAD.way,)
+for _r in catalog.STREET_ROADS:  # 狭軌の版も同じ道のセルを写す（#1348）
+    AFTER[catalog.crossing_sheet(_r)] = (_r.way,)
+    AFTER[catalog.narrow_crossing_sheet(_r)] = (_r.way,)
 for _r in catalog.CANAL_ROADS:
     AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
 AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)

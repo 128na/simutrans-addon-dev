@@ -282,8 +282,11 @@ def misc_cells():
         cells.append((light, line_nut(next(iter(names.SIDEWALK_ROADS)), light)))
     for street in names.STREETS:  # 細い田舎道（#1331）。棚の並びを変えないため末尾に置く
         cells.append((street, line_nut(street)))
-    for name, track in names.STREET_CROSSINGS.items():  # 細い田舎道の踏切（#1331）。線路は東西、道は南北
-        cells.append((name, STREET_CROSSING_NUT % {"track": track.way, "road": names.STREET_ROAD.way}))
+    for name, (track, road) in names.STREET_CROSSINGS.items():  # 細い田舎道の踏切（#1331・#1348）。線路は東西、道は南北
+        cells.append((name, STREET_CROSSING_NUT % {"track": track.way, "road": road.way}))
+    for name, (narrow, road) in names.NARROW_ROAD_CROSSINGS.items():  # 狭軌 × 細い田舎道（#1348）。狭軌の区画の見本は生活道路から上だけ
+        if road in names.STREET_ROADS:
+            cells.append((name, STREET_CROSSING_NUT % {"track": narrow, "road": road.way}))
     return cells
 
 
@@ -494,7 +497,7 @@ def coverage():
                          for b in nut_array(src, "ROADS") + nut_array(src, "TRACKS"))
         if nut == "canal_crossing.nut":
             pairs.update("ami_crossing_%s_canal" % a[4:] for a in nut_array(src, "WAYS"))
-    pairs.update(n for n, _ in (cell for _, (_, cells) in bands().items() for cell in cells) if n in names.STREET_CROSSINGS)
+    pairs.update(n for n, _ in (cell for _, (_, cells) in bands().items() for cell in cells) if n in names.STREET_CROSSINGS or n in names.NARROW_ROAD_CROSSINGS)
     text = "\n".join(codes)
     missing = []
     for n, kind in src_names().items():
