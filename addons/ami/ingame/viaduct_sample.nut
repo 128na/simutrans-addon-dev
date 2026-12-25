@@ -1,11 +1,11 @@
 // AMI の高架下の建物の見本（ADR 0036・#1183）: 線路 1 本の高架（東西）の下に、橋脚 3 マスおきで 4 種を並べる。
-// 南に、高架の無い所へ 4 向き（駐輪場は 2 向き）を並べる。検証用の flat_1024_left_3.sve に、温暖側と降雪側（OX=512 足す）の原点で敷く。
+// 南に、高架の無い所へ 8 向き（4〜7 は斜め。#1355）を並べる。検証用の flat_1024_left_3.sve に、温暖側と降雪側（OX=512 足す）の原点で敷く。
 // 使い方（アドオンのディレクトリで）: GAME_DIR=<検証用のフォルダ> PORT=<ポート> NUT=ingame/viaduct_sample.nut bash ingame/game.sh
 // 返り値の先頭が ok なら全部建った（違えば check で、敷けなかった所が続く）。
 //
 // 区画（20x14）。原点 (OX, OY)。
 //   高架 y=1、x=0〜14（橋脚は x が 3 の倍数）。その南の y=2 に道路用の歩道。
-//   向きの並び: y=5・7・9・11 が 店 A・店 B・改札口・駐輪場、x=1・3・5・7 が向き 0〜3。
+//   向きの並び: y=5・7・9・11 が 店 A・店 B・改札口・駐輪場、x=1・3・…・15 が向き 0〜7。
 local OX = 110;
 local OY = 820;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
@@ -24,6 +24,6 @@ for (local x = 0; x <= 14; x++) {
   if (x % 3 == 0) way("ami_pier_rail", x, 1, x, 1); else house(N[k++ % N.len()], x, 1, 0);
 }
 way("ami_sidewalk_tile_road", 0, 2, 14, 2);
-foreach (i, n in N) for (local rot = 0; rot < (i == 3 ? 2 : 4); rot++) house(n, 1 + rot * 2, 5 + i * 2, rot);
+foreach (i, n in N) for (local rot = 0; rot < 8; rot++) house(n, 1 + rot * 2, 5 + i * 2, rot);
 gui.close_all_windows();
 return report == "" ? "ok" : "check\n" + report;
