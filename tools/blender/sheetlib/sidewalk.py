@@ -24,6 +24,7 @@ from mathutils import Vector
 
 from sheet_rows import FENCE_FRONT_ROW, SIDEWALK_SNOW_ROWS  # 雪の絵の行のずらしと、柵の手前の絵の行（奥の絵 4 行 → 手前の絵 4 行）。dat を書く側も同じ定義を読む（#302）
 
+from . import core as _core
 from . import sheetlib as _s
 from . import vegetation as _veg
 from .cells import (MASK_NAMES, ROAD_CY, _code, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell,
@@ -43,6 +44,7 @@ STAIR_STEPS = {"up2": 8}
 # 坂と高架の向きがつながらず（build_way で敷くと坂は片側・高架は反対側だけ）、高架の端のタイルが行き止まりの絵になって、縁石の帯が床を横切って見えた
 ELEV_END_OPEN = {"s": "ns", "n": "ns", "w": "ew", "e": "ew"}
 _M_STAIR_SHADE_SNOW = ("sidewalk_stair_shade_snow", (0.70, 0.74, 0.86), 0.9)  # 雪の階段の蹴上げ（段の影。#1248）
+SNOW_TOP_MIN = 198       # 雪の坂の上面とみなす緑の下限（_tone_snow_slope。立ち上がりの線は 160 前後、いちばん暗い坂の上面は 204 前後。#1414）
 STAIR_SINK = 0.05       # 踏面の箱を斜面の板の中へ食い込ませる量
 STAIR_AXIS = {"12": (0, 1), "9": (-1, 0), "3": (0, -1), "6": (1, 0)}  # 坂の名前 → 上がる向き。t = ax*x + ay*y + TILE/2 が 0（低い辺）〜TILE（高い辺）
 # 持ち分を上へ広げる行数。板の上面は地面より SIDEWALK_H 高く、奥の辺（北・西）の縁石の上面の帯が地面の菱形より上に出る
@@ -200,10 +202,25 @@ def _cell(cname, exits, slope, snow, paving_mat, snow_mat, elevated, base=None):
     return path
 
 
-def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, elevated=False, mat_skin=None):
+def _tone_snow_slope(path, shift, lo, hi, span=(SNOW_TOP_MIN, 255)):
+    """雪の坂の上面の色を、平らなマスと同じ夜の段に収める（描いた PNG を書き換える。#1414）。上面の画素（緑が span の範囲）に shift を足し、
+    上面と、坂の先に覗く平らな帯（緑が SNOW_TOP_MIN 以上）を lo〜hi に切り詰める。縁石の立ち上がりの線には触らない"""
+    img = load_rgba8(path).copy()
+    seen, g = img[..., 3] > 0, img[..., 1]
+    slope = seen & (g >= span[0]) & (g <= span[1])
+    rgb = img[..., :3].astype(np.int32)
+    rgb[slope] += np.array(shift, np.int32)
+    top = slope | (seen & (g >= SNOW_TOP_MIN))
+    img[top, :3] = np.clip(rgb[top], lo, hi).astype(np.uint8)
+    save_rgba(path, img)
+
+
+def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, elevated=False, mat_skin=None, snow_slope=None):
     """歩道の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
     paving は敷石の材質（無ければ道路の歩道と同じ _M_PAVING）、snow は雪の絵の縁石・敷石の材質（無ければ _SNOW）。make_material に渡せるもの。
-    elevated は高架の版（板の下に基盤と躯体）。mat_skin は基盤・躯体の材質の名前による差し替え（road_sheet の mat_skin と同じ）"""
+    elevated は高架の版（板の下に基盤と躯体）。mat_skin は基盤・躯体の材質の名前による差し替え（road_sheet の mat_skin と同じ）。
+    snow_slope は雪の坂の上面の色の合わせ方 (下限の RGB, 上限の RGB, {坂の名前（up12・up2_12 など）: (足す RGB,) か (足す RGB, 坂の面とみなす緑の範囲)})。
+    None なら描いたまま（#1414。_tone_snow_slope）"""
     paving, snow = paving or _M_PAVING, snow or _SNOW
     with named_materials(mat_skin):
         set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
@@ -214,6 +231,9 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
                 if elevated and name in ELEV_END_OPEN:
                     exits = ELEV_END_OPEN[name]
                 cells[(r + dr, c)] = _cell(cname, exits, slope, is_snow, paving, snow, elevated, name)
+                if is_snow and snow_slope and name in snow_slope[2] and not _core.LAYOUT:
+                    shift, *span = snow_slope[2][name]
+                    _tone_snow_slope(cells[(r + dr, c)], shift, *snow_slope[:2], *span)
         clear_models()
         _build("ns", None, False, paving, snow, elevated)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)

@@ -584,7 +584,7 @@ def read_dats():
     for p in CFG.dats() if CFG else sorted(glob.glob(os.path.join(SRC, "*.dat"))):
         if os.path.basename(p) in SKIP_DATS:
             continue
-        d = icon_info.read_dat(p)
+        d = {k: v for k, v in icon_info.read_dat(p).items() if v != "-"}   # 「-」は絵の無いキー（ami_taxiway_shoulder_outer_back の手前の絵など）
         # 大きさの違う pak の dat にはセルの位置がずれて書くので、書く前に止める（SHEET_PAK_SIZE の付け忘れ）
         if CFG and int(d.get("cell_size", CELL)) != CELL:
             raise SystemExit(f"[icon] {p}: cell_size={d['cell_size']} と今のセル {CELL} が違う。SHEET_PAK_SIZE を合わせる")

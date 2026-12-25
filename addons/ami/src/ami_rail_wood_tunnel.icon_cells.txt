@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_rail_wood_tunnel cursor 0 1 7a3a2268cd3fcad3c1760fc00bfc24d4ad547df10432a6e60ed8b366b6a73194
+ami_rail_wood_tunnel cursor 0 1 b27f9094b7a303dfb09fa88d7750de94e1b5f029fd0598528c305ea09be7bf2a
 ami_rail_wood_tunnel icon 0 0 c35927b3be8e63fbd5314f57e7ff121999fbbee40910bf07dfe8f0e5ba75dedf
