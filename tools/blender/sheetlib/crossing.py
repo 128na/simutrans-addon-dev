@@ -862,7 +862,7 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
                     extra = (arm_len, grade, sign, arm)
                 parts = [(_assembly(pos, a, f, closed, lamp, *extra), front) for pos, a, f, front in assemblies]
                 if gate2 is not None:
-                    parts = [(obs + _second_gate(a, f, closed, *gate2, arm=arm), front) for (obs, front), (_, a, f, _) in zip(parts, assemblies)]
+                    parts = [(obs + _second_gate(a, f, closed, *gate2, **({} if arm is None else {"arm": arm})), front) for (obs, front), (_, a, f, _) in zip(parts, assemblies)]
                 if stops is not None:
                     for obs, _ in parts:  # 警報機の影を車止めに落とさない（1 つだけ暗く沈んで、別の物に見えた）
                         for ob in obs:
