@@ -119,7 +119,7 @@
 ## 検査
 
 - `checks/check_depot.py`: 絵が箱 1 段の六角形に収まるか、奥の絵の上端、`noconstruction=1`。坂の配置（48〜79 が一段、80〜111 が二段）は、地面そのものが段の数だけ上がるので、六角形の上の 3 つの頂点を段の数 × 16px（256 は 32px）上へずらして見て、奥の絵の上端は y17（256 は y33）かそれより下かを見る（本体の段の数 `(64 − 上端) / 16` の切り捨てが 2 のまま。`descriptor/building_desc.cc` の `get_drawn_height` 30 行。建物の高さは全部の配置の最大の 1 つ（`calc_height_clearance` 161 行）なので、坂の配置で 3 段になると平地の配置の上にも高架を引けなくなる）。二段の坂（layout 96〜99・夏）の奥の絵の上端は y25（128。2026-12-19、コミットの版のシートを `check_depot` と同じ読み方で測った）
-- `checks/check_icon_cards.py`（札の控え）・`checks/check_texts.py`（訳）・`ingame/catalog.py --coverage`（棚）・`checks/check_scaled.py`（256 の dat）・`checks/check_cells.py`・`checks/check_icons.py`
+- `checks/check_icon_cards.py`（札の控え）・`checks/check_texts.py`（訳）・`ingame/checkmap.py --plan`（検証マップ）・`checks/check_scaled.py`（256 の dat）・`checks/check_cells.py`・`checks/check_icons.py`
 
 ## 見本
 

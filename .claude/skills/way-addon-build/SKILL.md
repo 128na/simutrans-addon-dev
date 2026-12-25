@@ -84,8 +84,8 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
 | アイコンの左上の新しい漢字の札: `docs/objects/icons.md` の「物 × 左上」の表の行に足す。表の左上の列は、説明の文でも 1 字を「」で囲むと札の字として読まれる。PR の前にリポジトリの直下で `python -X utf8 -m unittest discover -s tools/ci -p "test_doc_lists.py"` を流す（#1089・#1091 で CI が落ちた） | `tools/ci/test_doc_lists.py`（`md-links` の CI。`check.sh` では走らない） |
 | 盛土の dat の割り当て（`ami_dat.py` の `embankment_dat_text`。`image[…]`・`diagonal[…]` のキーと、閉じた斜め用・四角錐の版の指す先）や盛土のシートの形を変えるとき: 期待するセルと形を直す（`check_embankment.py` の `check_closed`・`check_diagonals` など。#1045 で `_closed` の斜めのキーを足したときは、検査が古い決まりのまま落ちた） | `check_embankment.py` |
-| カタログの棚 `ingame/catalog.py` | `ingame/catalog.py --coverage` |
-| `ingame/catalog.py` の `REUSE` の区画（見本の nut を流す枠。1 区画は 100×90 マス）の重なり。枠より大きい区画は `EXTENT` に実寸を書く（検査が見るのは申告した矩形で、nut を直して範囲が変わったら `EXTENT` も直す） | `ingame/catalog.py --self-test`（`reuse_overlaps`・`overlaps`。`check.sh`。#837） |
+| 検証マップ（`ingame/checkmap.py`）は dat から自動で敷くので、足し先は無い。風景・組み合わせを見せたいときだけ `ingame/catalog.py` の `REUSE` | `checkmap.py --plan`（`check.sh`） |
+| `ingame/catalog.py` の `REUSE` の区画（見本の nut を流す枠。1 区画は 100×90 マス）の重なり。枠より大きい区画は `EXTENT` に実寸を書く（検査が見るのは申告した矩形で、nut を直して範囲が変わったら `EXTENT` も直す） | `ingame/catalog.py --self-test`（`reuse_overlaps`。`check.sh`。#837） |
 | 新しい waytype: `ingame/beta_check.nut` の `WT`（`air = wt_air` のような waytype の表）。way-object・車庫・building の stop と extension（操車場・プラットホーム・料金所・滑走路の端の建物）を足すなら `CARRIER` にも、車庫なら `DEPOT_OBJ` にも（要る表は `checks/check_beta.py` の `NEEDS`） | `check_beta.py`（`check.sh`。足し忘れは CI で落ちる） |
 | `ingame/beta_check.nut` の敷き方と表 | `check_beta.py`（実際に敷けるかは `beta_check.sh` をゲームで流す） |
 | `build.py` の `KINDS`（新しい名前の頭）、`lineup.py` の `kind_label`（新しい obj） | `lineup.py --check` |

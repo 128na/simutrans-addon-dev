@@ -293,7 +293,7 @@ python -X utf8 pack/build.py                                                    
 - 同じシートの通常の描画とレイアウト検証用の描画を同時に動かさない。セルごとの生の絵（`work/<シート>_<セル>.png`）の名前が同じで、互いのセルを取り込んだシートができた（2026-11-17）
 - `src/`（dat とシート）はコミットする。`dist/` と `work/` はコミットしない
 - 配る zip は `python -X utf8 pack/release.py --version <版> --paks <pak>...`（`work/release/ami-<版>.zip`。`--paks` は `dist/` の pak の名前を拡張子なしで並べる）。中身は `pak128/` の pak と、`release/readme.txt`（遊ぶ人向けの説明。`{version}` を版の名前に置き換える）・`release/license.txt`（CC BY 4.0 と帰属）・`ami_lineup.txt`（選んだ pak に入る物の一覧。`lineup.py` が `src/` の dat と `build.py` の `KINDS` から作る。列は名前・日本語の名前（`ja_ami.tab` から。#1047）・種類・最高速度・購入費・維持費・登場年。`python -X utf8 pack/lineup.py --format html` で同じ一覧を HTML でも出せる）・`release/text/` の訳のファイル（`pak128/text/` に入れる。#122）・`release/guide/` の置き方の画像（zip の `guide/`。撮り直しは `ingame/guide.sh`。名前を並べて渡すとその画像だけを撮り直す（例 `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/guide.sh lane4 roundabout`）。#544）。全部入りの `ami` と種類別を同時に選ぶと止まる（同じ物を二重に読む）。readme の元に固定の版名（`v1.0`・`ami-v1.0.zip`・`beta.3` など。本体の版の `v63.3` は版名にしない）が書いてあっても止まる（版ごとの変更は Release の説明に書き、readme には `{version}` だけを書く。`check.sh` も `release.py --check` で `release/readme*.txt` を確かめる。#345）。`--extract` で `work/release/ami-<版>/` にも展開する
-  - **版を配る前の組み立てと確かめは 1 本で流す**（#1322。pak を組み、主と旧描画位置の zip を組み、前の版の zip との照合・全部の物の敷き込み・前の版の保存データ・本家の起動を順に確かめて、段ごとの合否と SHA-256 を出す）: `python -X utf8 pack/release_check.py --version <版> --prev <前の版> --game-dir <addon_check> --base-port <ポート> --std-dir <本家 125.0.1 のフォルダ>`。`--std-dir` が無いと本家の起動の段は「流していない」になる。終了コードは 0 が全部合格、1 が不合格あり、2 が流していない段あり。出力と結果は `work/release/check/<版>/`。落ちた段だけを流し直すときは `--only <段>`（段の名前は道具の冒頭）。下の項は、中で流している道具の説明。タグとリリースは作らない
+  - **版を配る前の組み立てと確かめは 1 本で流す**（#1322。pak を組み、主と旧描画位置の zip を組み、前の版の zip との照合・全部の物の敷き込み・前の版の保存データ・検証マップ（`checkmap`。下の「カタログ」）・本家の起動を順に確かめて、段ごとの合否と SHA-256 を出す）: `python -X utf8 pack/release_check.py --version <版> --prev <前の版> --game-dir <addon_check> --base-port <ポート> --std-dir <本家 125.0.1 のフォルダ>`。`--std-dir` が無いと本家の起動の段は「流していない」になる。終了コードは 0 が全部合格、1 が不合格あり、2 が流していない段あり。出力と結果は `work/release/check/<版>/`。落ちた段だけを流し直すときは `--only <段>`（段の名前は道具の冒頭）。下の項は、中で流している道具の説明。タグとリリースは作らない
   - 版ごとの変更（増えた物・無くなった物・保存データへの影響）は、`release/readme.txt`・`release/readme_old.txt` に書かず、GitHub のリリースの説明に書く（readme は版をまたいで同じ文にし、版の名前は `{version}` だけで入れる。古い版の変更の節が残ったため。#341）
   - リリースの説明は、[ひな形](docs/release-notes-template.md) から書く
   - 配る形: このリポジトリの GitHub リリースに zip を置く。v1 はプレリリースでない正式版で、版は `v<番号>`（今は `v1.9.1`。旧描画位置は `v1.9.1-old`。`v1.8` は公開していない）、タグは `ami-v<番号>`（[#480](https://github.com/128na/simutrans-addon-dev/issues/480)）。ベータは版が `beta.<n>`、タグが `ami-beta.<n>` のプレリリースだった（[ADR 0007](../../docs/adr/0007-ami-beta-distribution.md)）。入れるのは `build.py` の `KINDS` の種類別の pak（`ami_rail_old` 以外）で、全部入りの `ami.pak` は入れない（同じフォルダに両方を置くと二重に読む）。旧描画位置の `ami_rail_old` は別の zip にする: `python -X utf8 pack/release.py --version <版>-old --paks ami_rail_old --readme release/readme_old.txt --no-thumbnail`。`--paks` に `KINDS` の pak を並べ忘れると `release.py` が止まる（わざと減らすときは `--omit <pak>...`。旧描画位置だけの zip と 256 の zip は見ない。#422）。`release/readme.txt` の「主な中身」の pak の行も `KINDS` と合わないと止まる（`release.py --check`・`check.sh`）。版ごとに流したコマンドと確かめは記録にある（直近は [v1.7](../../docs/records/2026-12-23_ami-v1-7-release.md)）
@@ -603,23 +603,38 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 - 手元の検証（`ingame/` のほかのスクリプト）との違い: 地図が小さく高さも坂も無い、pak128 は 2.8.1 で手元の検証のフォルダの物と同じとは限らない、本体は Windows 版でなく Linux の SDL2 版。
 - クラウドの実機では、この手順をまだ流していない（SourceForge と translator.simutrans.com へ通信できるかを含む）。
 
-## カタログ（見て回る保存データ。#203）
+## カタログ（見て回る保存データ。#203・#1349）
 
-作成済みの AMI の物を一か所で見て回る保存データ `ami_catalog.sve` を、スクリプトで作る。**v64（`sim-WinGDI64-OTRPv64.exe`）用**（OTRPv64_3 は保存形式が違い読めない）。土台は `addon_check/save/flat_1024_left_3.sve`（1024 四方・左側通行。x<512 が温暖で高さ 0、x≥512 が降雪の高さの台地で高さ 8）。2026-12-15 までに作った `ami_catalog.sve` は、平らな地図（`flat_1024_left.sve`）の上にある。
+すべての物を見て回る**検証マップ**を、版ごとに 1 本のコマンドで作る。リリース前の確かめに使う。**v64（`sim-WinGDI64-OTRPv64.exe`）用**（OTRPv64_3 は保存形式が違い読めない）。土台は `addon_check/save/flat_1024_left_3.sve`（1024 四方・左側通行。x<512 が温暖で高さ 0、x≥512 が降雪の高さの台地で高さ 8）。
 
 - 作り方（アドオンのディレクトリで。`python -X utf8 pack/build.py` で `dist/` に pak を作っておく）:
-  `GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh ALL`
-  写し（`work/catalog_game/<PORT>/`）を `settings.xml.v64` で起動し、AMI の pak（`ami.pak` と `ami_rail_old.pak`）だけを入れて、[`ingame/catalog.py`](ingame/catalog.py) で棚を敷き、`world.save_game` で保存して `GAME_DIR/save/ami_catalog.sve` に置く（読み取り専用。既にあれば止まる）。終わったら `PORT=47500 STOP=1 bash ingame/catalog.sh` で閉じる。
-- 置き方: 温暖側は x=8〜、降雪側は同じ配置を x+512。棚の 1 マスは 14×10 マスで、東西 10 マスの直線に 1 つの物（と、重ねる壁・橋脚・橋・トンネル）を置く。`python -X utf8 ingame/catalog.py --list` で、棚の 1 マスごとの座標と名前の一覧が出る。`--coverage`（ゲームは要らない）は、`src/` の dat の名前（提供用の `ex_donors.dat` を除く）が全部棚に出てくるか確かめ、抜けがあれば終了コード 1 で止まる。`check.sh`（CI）でも流す（#398）。見るのは敷くコードの中の名前で、実際に敷けたかは見ない（敷けなかった区画は `catalog.sh ALL` が止まる）。
-- 軌道・道路の種類は、`blender/catalog.py` の `TRACKS`・`ROADS` から棚に並ぶ（帯の順と y はこの並びで決まる）。ほかの新しい物を足したら、`ingame/catalog.py` の棚（`misc_cells`・`REUSE`。版の形が変わるなら `rail_cells`・`road_cells`）に足して、流し直す。見本が名前を組み立てて敷く物（`"ami_…_" + 版`）は、`catalog.py` の `BUILT` にも書く。踏切は、踏切の見本の way の一覧（`TRACKS`・`ROADS`。狭軌の踏切は `NARROWS`）から数える。
-- `REUSE` の区画の重なりは `catalog.py --self-test`（`check.sh` で流れる）が見る（#837）。区画は既定で 100×90 マスの枠で、枠と違う区画は `EXTENT` に、nut が敷く範囲の外接矩形（幅×高さ、L 字は矩形の並び）を書く。見るのは申告した矩形で、実際のタイルではない。降雪側（x+512）も並べて見る。新しい区画の原点が既存の区画と重なれば、自己確認が失敗になる。
+  `GAME_DIR=<検証用のフォルダ> PORT=47300 VERSION=v1.10 PREV=ami-v1.9.1 bash ingame/checkmap.sh`
+  `pack/release_check.py` の `checkmap` の段も同じ物を、配る zip の pak で作る。出力は `work/checkmap/<版>/`（release_check では `work/release/check/<版>/checkmap/`）。**`GAME_DIR` の `save/` には置かない**。
+- 出力:
+  - `ami_checkmap_<版の . を _ にした名前>.sve`（名前に点があると、本体は後ろを拡張子と取って読めない）
+  - `index.md`: 開くのに要るもの（exe・pakset・アドオン）、区画の表、置けなかった物
+  - `index.tsv`: `section`・`no`・`main_no`（00 の行の、本体の区画の番号）・`name`・`name_ja`・`x`・`y`・`snow_x`・`shape`・`change`・`status`
+  - `missing.tsv`: `name`・`name_ja`・`kind`・`reason`。**1 つでもあれば終了コード 1**（保存データと一覧は残る）
+- 地図の並び（温暖側。降雪側は同じ配置を x+512）:
+  - `00`: 今の版で足した物・変えた物（新規・dat 変更・絵の変更）。`PREV` のタグの `src/` と、dat の中身と参照する絵のセルの画素を比べる。下の区画にも重ねて置く
+  - 続けて waytype ごと（線路・道路・路面軌道・狭軌・モノレール・リニア・運河と歩道・空港）の 線路と道・高架・壁や架線・橋・トンネル・建物と車庫・標識、踏切、名所の建物
+  - y=206 から下: 組み合わせと風景の見本（[`ingame/catalog.py`](ingame/catalog.py) の `REUSE`）
+  - 区画の見出しと物の番号・日本語の名前は看板で置く（看板の一覧の画面から飛べる）
+- 敷き方: 物は dat から拾い、[`ingame/beta_check.nut`](ingame/beta_check.nut) の種類ごとの敷き方で 1 升に 1 つ置く。**棚は書かないので、物を足しても直す所は無い**（新しい obj・waytype を足すときは `beta_check.nut` の敷き方が要る。`check_beta.py` が見る）。
+  - way・高架・壁と架線などの way-object は「直線 → 斜め → 直線 → 坂 1 段 → 端」の 1 本。高架は橋脚も同じ形に敷く。版（back・center・front）の壁は対になる基盤に載せる。
+  - 坂に敷けない物は坂の手前まで（`shape` が「直線と斜め」）、斜めにも敷けない物は直線だけ（「直線だけ」）。`missing` には入れない。
+- `check.sh`（CI）は、ゲーム無しで全部の物が地図に入るか（`checkmap.py --plan`）と、区画の割り付け（`--self-test`）を見る。実際に敷けるかはゲームで作るときに分かる。
+- pak256 などで同じ形にするときは、`ingame/checkmap.py` の上の方の表（`GROUPS`・`KINDS`・`LAST`・`CELL_W`）と `carrier_of`・`pier_of` に加えて、`beta_check.nut` の `CARRIER` などの表、`catalog.py` の `REUSE`、タグと保存データの名前の `ami` を合わせる。一覧の列名はアドオンに固有の語を使わない。
 
-| 区画 | y（原点） | x の並び（温暖側。1 マス 14 ごと） |
+### 風景の見本だけの地図（`ami_catalog.sve`）
+
+[`ingame/before_after.sh`](ingame/before_after.sh) が開く保存データは、風景の見本だけを敷いた `ami_catalog.sve`。`GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh ALL` で作って `GAME_DIR/save/ami_catalog.sve` に置く（読み取り専用。既にあれば止まる）。終わったら `PORT=47500 STOP=1 bash ingame/catalog.sh` で閉じる。見本の区画の座標は前の地図と同じ。`python -X utf8 ingame/catalog.py --list` で一覧が出る。検証マップを前後の比べに使うときは、`SAVE_FILE=<保存データのパス>` で渡し、撮る場所は `index.tsv` から `SPOTS_FILE` に書く（版ごとに物の升は動く）。
+
+- `REUSE` の区画の重なりは `catalog.py --self-test`（`check.sh` で流れる）が見る（#837）。区画は既定で 100×90 マスの枠で、枠と違う区画は `EXTENT` に、nut が敷く範囲の外接矩形（幅×高さ、L 字は矩形の並び）を書く。見るのは申告した矩形で、実際のタイルではない。降雪側（x+512）も並べて見る。
+- `REUSE` に足すのは、標準の敷き方では見せられない組み合わせと風景だけ。
+
+| 区画 | y（原点） | x の並び（温暖側） |
 |---|---|---|
-| 線路 新（ballast・concrete・ladder・slab・wood） | 8, 22, 36, 50, 64 | way、基盤 4 版（single・back・center・front）＋同じ版の壁、同じ 4 版＋架線つきの壁、高架 4 版（壁・橋脚つき）、橋、トンネル、複線の壁（single の上に twin・twin 架線） |
-| 線路 旧描画位置（`_old`。wood を除く 4 種） | 78, 92, 106, 120 | 同上 |
-| 道路（local・general・trunk・expressway） | 134, 148, 162, 176 | way、基盤の版＋壁（幹線道路・高速道路は 4 版、生活道路・一般道路は single だけ）、基盤＋複線の壁、中央分離帯つきの壁 4 種（4 版の道路だけ）、高架の版、橋、トンネル、高速道路だけ絵の無い壁 `ami_wall_road_clear` と見た目だけ 1 車線（`_lane_*`）、植栽つきの壁 4 種（4 版の道路だけ）、街灯つきの壁（分離帯・植栽の 8 種は 4 版の道路、6 車線の生け垣と街灯は一般道路）。並びは `ingame/catalog.py` の `road_cells` |
-| 路面軌道・橋脚・歩道（misc。1 段 35 区画まで。続きは y=632 の 2 段目） | 190・632 | `ami_tram`・`ami_tram_stone`（土・道路 4 種の上。石畳の版は歩道の柵の後ろ）、橋脚 5 種（門型・旧を含む）、歩道 4 種と歩道の柵 3 版（single・back・front）、トンネル専用の way を尾根に掘って敷くトンネル 3 つ（`ami_rail_ffu_tunnel`、`ami_road_general_under_tunnel`、`ami_road_expressway_under_tunnel`）、高架属性の橋脚 3 種、トンネルの内壁、歩道の生け垣と街路樹（y=632 の 2 段目はトンネルの内壁の途中から）、1 マス複線の線路と歩道の街灯（道路の属性の版は一般道路などの道路の上）、細い田舎道 2 種とその踏切 4 個。並びは `ingame/catalog.py` の `misc_cells` |
 | 景観の見本（既存の見本を原点を替えて流す） | 206 | 歩道（x=8）、盛土（110）、電柱（220）、道路標識（314）、横断歩道の標識（416） |
 | 路面表示・信号機・操車場 | 300 | 6 車線の路面表示（8）、交差点の路面表示（110）、道路の信号機（212。`traffic_light_sample.nut`）、4・6 車線向けの信号機（264。`multilane_light_sample.nut`）、操車場（314） |
 | 車庫・モノレール・左折バイパス・転車台 | 390 | 車庫（8）、跨座式モノレール（110）、懸垂式モノレール（212）、左折バイパス（314。`ingame/left_turn_diag_sample.nut`）、転車台（416。`ingame/turntable_sample.nut`） |
@@ -628,8 +643,6 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 | 水路の踏切・狭軌・架線・色と景観の補助 | 720 | 水路の踏切（8）、狭軌（110）、路面軌道の架線（212）、路面の色と黄色の中央線（314）、ラウンドアバウト・盛土の建物（416） |
 | 斜張橋に見せる飾り | 820 | 線路・道路の高架の東西と南北（x=8。`ingame/stayed.nut`。地形を上げ下げして敷く）、道路の電柱（x=212。`ingame/road_pole_sample.nut`）、プラットホーム（x=310、y=850。`ingame/platform_sample.nut`。#691）、6 車線の T 字路（x=416。`ingame/marking6t_sample.nut` を 1 向きだけ） |
 | 高速道路の分岐・合流・空港・料金所 | 920 | 分岐・合流の本線の列の 5 部品を地上と高架で（x=8。`ingame/expwy_main_sample.nut`）、空港の道（110。`ingame/airport_sample.nut`）、エプロン（162。`ingame/airport_apron_sample.nut`）、料金所（212。`ingame/tollgate_sample.nut`）、滑走路と路肩（290。`ingame/airport_runway_sample.nut`）、滑走路の端の建物（330。`ingame/airport_runway_end_sample.nut`）、大型の駐機場と 3×3 の格納庫（390。`ingame/airport_large_sample.nut`。#1046） |
-
-y=618〜704 の x=30 以降は、misc の 2 段目（y=632。3 段目が出れば y=646）と路面電車の低床ホーム（x=8〜99、y=659〜677）、駅の上屋・駅舎・跨線橋（x=110〜144、y=662〜676）のほかには区画を置いていない。帯は温暖側の平らな範囲（x=508 の手前まで）を越えられない（misc は自動で段に分ける）。`catalog.py --self-test`（`overlaps()`）が、帯の x の端と、帯どうし・帯と見本の区画の重なりを見る（#1029）。
 
 - 前後を撮る: [`ingame/before_after.sh`](ingame/before_after.sh)（#197）。カタログの保存データを、前と後の pak の組で別々に起動し、同じ座標を等倍で撮る（`SPOTS_FILE` で座標を渡す）。使い方はスクリプトの冒頭。前の画像は最初に消さず、画像は一時の名前（`.<名前>.new.png`）に撮って、撮れたときだけ置き換える。撮れなかった物は、前の画像も消して `OUT/.failed` に名前を書き、終了コード 1 で終わる。回の途中は `OUT/.incomplete` がある（最後まで撮れたら消える。残っていれば画像の一部は前の回の物）。`SKIP_DONE=1` を付けると、pak・`SPOTS_FILE`・`LAYOUTS_FILE`・敷く NUT・`WAIT_NUT` より新しい画像を撮り直さない（敷き方や待ちが失敗した回の画像は、古い日時にするので撮り直す。#729）（止まった回の続き。ゲーム本体・`SAVE`・`ZOOM` を替えたときは付けない。敷き方の指定があるときもゲームは起こす）。前後を一度に撮るときの `.incomplete`・`.failed` は `OUT/before/`・`OUT/after/` の下にでき、残っていると `ba_pairs.py` は並べずに止まる。`SPOTS_FILE` を分けて撮るときは `OUT` も分ける（今回の名前に無い画像は消すため）。pak が無い・`SPOTS_FILE` が無い・撮る場所が 0 か所は、何も消さずに 1 で止まる。ゲームを起こせないので、この書き換えは `bash -n` と、撮り終えた画像だけのときの動作（ゲームを起こさずに終わる）だけを確かめた（#571）。`shoot.py` の区画ごとの飛ばしは未対応（撮る道具の `before_after.sh` を通さず `sample_parallel.sh` を呼ぶ）。
   - 複数か所を前後一度に撮る（#227）: `PAKDIR_BEFORE`・`PAKDIR_AFTER` を渡すと、同じ `PORT` で順に 2 回起動して `OUT/before`・`OUT/after` に撮り、`OUT/pairs/` に横に並べる。敷き方は `LAYOUTS_FILE`（NUT と原点・降雪かを 1 行ずつ）、撮る場所は `SPOTS_FILE`（`名前 x y [cx0 cy0 cx1 cy1]`。後ろ 4 つは切り抜きの画素の座標で、最近傍で拡大する。差分から自動では探さない）。書式はスクリプトの冒頭。
