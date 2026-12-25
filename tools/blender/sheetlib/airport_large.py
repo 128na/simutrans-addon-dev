@@ -174,22 +174,14 @@ def _along_across(side, u, v):
     return {"s": (1 - v, u), "n": (v, u), "e": (1 - u, v), "w": (u, v)}[side]
 
 
-def _ref_along(side):
-    """胴の真ん中（車両の基準点）が止まる所（つながる辺からの距離）。本体は経路の最後の升で、北・西へ向かう（南・東から入る）と升の真ん中、
-    南・東へ向かう（北・西から入る）と出口の辺で止める（vehicle/simvehicle.cc の hop。pak256 の ref_along）"""
-    return 0.5 if side in ("s", "e") else 1.0
-
-
 def stand_colour(side):
-    """駐機場の地面の色の関数: エプロンの舗装に、誘導の黄線（升の真ん中を通り、つながる辺へ）と止まる所の印"""
-    ra = _ref_along(side)
-    cut = (ROAD_CY - GROUND_CY) * 8 / CELL   # 板の色は下へ写す（paint_drop）ので、出口の辺の印は、切れる分だけ奥へ太くする
-
+    """駐機場の地面の色の関数: エプロンの舗装に、つながる辺から升の真ん中までの誘導の黄線と、真ん中の止まる所の横の印。
+    印はどの向きも升の真ん中に描く（#1397、ユーザーの指示）。本体が北・西の向きで飛行機を止めるのは出口の辺なので、そこでは機体と印がずれる"""
     def colour(_r, u, v):
         a, c = _along_across(side, u, v)
-        if abs(c - 0.5) < LINE:
+        if abs(c - 0.5) < LINE and a < 0.5 + LINE:
             return YELLOW
-        if abs(c - 0.5) < STAND_MARK_HALF and (abs(a - ra) < LINE if ra < 1.0 else a > 1.0 - 2 * LINE - cut):
+        if abs(c - 0.5) < STAND_MARK_HALF and abs(a - 0.5) < LINE:
             return YELLOW
         return apron_colour(u, v)
     return colour
