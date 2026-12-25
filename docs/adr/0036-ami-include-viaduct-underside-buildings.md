@@ -1,6 +1,6 @@
 # ADR: AMI の範囲に高架下の店・改札口・駐輪場を入れる（ADR 0015 の「線路の駅は作らない」の一部を置き換える）
 
-> ステータス: Accepted (2026-12-23。ユーザーの決定「全部、名所の建物」)。[ADR 0015](0015-ami-scope-back-to-iss.md) の「線路の駅は作らない」のうち、高架の下に建てる小さい建物を加える。駅舎とホームの屋根は入れないまま。このうち、上屋つきのホーム・木造の駅舎・跨線橋の 1 組だけは、[ADR 0038](0038-ami-include-station-buildings.md) が例外として入れた
+> ステータス: Accepted (2026-12-23。ユーザーの決定「全部、名所の建物」)。[ADR 0015](0015-ami-scope-back-to-iss.md) の「線路の駅は作らない」のうち、高架の下に建てる小さい建物を加える。駅舎とホームの屋根は入れないまま。このうち、上屋つきのホーム・木造の駅舎・跨線橋の 1 組だけは、[ADR 0038](0038-ami-include-station-buildings.md) が例外として入れた。下の「絵は地面から高架の床の下面までに収める」は、[ADR 0042](0042-ami-viaduct-buildings-full-box-8-layouts.md) が置き換えた
 > 由来: [#1183](https://github.com/128na/simutrans-addon-dev/issues/1183)・[#1173](https://github.com/128na/simutrans-addon-dev/issues/1173)（地方拠点駅の再現の[記録](../records/2026-12-23_ami-scenery-station.md)）
 
 ## 背景と問題
