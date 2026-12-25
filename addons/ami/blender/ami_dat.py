@@ -1093,7 +1093,7 @@ def station_house_dat_text(name):
 def footbridge_dat_text(name):
     cells = [(key, layout, 0, 0, season, (season * sheet_rows.FOOTBRIDGE_SNOW_ROW + front, layout))
              for season in (0, 1) for layout in range(sheet_rows.FOOTBRIDGE_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。跨線橋つきの低いホーム（平地の直線だけ。向かい合わせの 2 マスで橋がつながる）。シートは blender/render.py が描く（sheetlib の station_bridge.py）",
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。跨線橋つきの低いホーム（平地の直線だけ。通路はタイルの境まで延び、隣の橋とつながる）。シートは blender/render.py が描く（sheetlib の station_bridge.py）",
                          name, PLATFORM_INTRO_YEAR, "stop", "track", STATION_STOP_VALUES, f"1,1,{sheet_rows.FOOTBRIDGE_LAYOUTS}",
                          sheet_rows.FOOTBRIDGE_ICON_CELL, sheet_rows.FOOTBRIDGE_CURSOR_CELL, cells, enables=STATION_ENABLES)
 
