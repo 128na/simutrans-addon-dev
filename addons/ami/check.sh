@@ -9,6 +9,8 @@
 # 道具の版は ci.env。makeobj と dat_linter は TOOLS_DIR（既定は ~/.cache/simutrans-addon-dev/ci-tools）に取ってくる。
 # 要るもの: Python（と Pillow・numpy。Pillow は check_lib.py（これを読む検査）・check_cells.py が PNG を速く読む（無くても通るが数分かかる）のと、check_snow_edge.py・check_curve_join.py・check_wall_foot.py・check_wall_corner.py・check_deck_edge.py・tools/blender/screen_*.py が要る（tests/test_capture_tools.py は、無いと一部を飛ばす）。numpy は check_embankment.py・check_ground_mask.py・check_tram_band.py・check_snow_edge.py・check_curve_join.py・check_slope_seam.py・check_wall_foot.py・check_wall_corner.py・check_deck_edge.py・screen_*.py と、tests/ のうち sheetlib を読むものが要る。版は ci.env）、gh（道具を取るとき。サインイン済み）、uvx か pipx（ruff）。
 # bash は 5.0 以上（所要の時間に EPOCHREALTIME を使う）。
+# 手元（GITHUB_ACTIONS が無い）では、検査が落ちても残りを流して、終わりに落ちた検査と飛ばした検査の一覧を出し、0 でない終了コードで抜ける（#1405）。
+# 道具の用意とロックの取得の失敗は、すぐ止める。CI は最初の失敗で止まる（裏で並べる検査と dat_linter は、最後まで流してから落ちる）
 # シートの描画（Blender）はしない（#50）。
 set -euo pipefail
 unset CHECK_SKIP_MISSING  # 環境に残っていると、128 の検査もシートの無い物を黙って飛ばす。256 の検査の行だけで付ける
@@ -41,6 +43,33 @@ step() {
   echo "${GITHUB_ACTIONS:+::group::}== $1"
 }
 
+# 手元では、落ちても残りを流す（#1405）。検査は try・run に通して流す（直に書いた行は、今までどおり落ちた所で止まる）
+failures=(); skipped=(); TRY_RC=0
+try() {  # <一覧に出す名前> <コマンドか関数>…。落ちたかは TRY_RC に残す
+  local name="$1" rc=0
+  shift
+  TRY_RC=0
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then "$@"; return; fi  # CI は落ちた所で止まる（set -e）
+  # || や if の中で呼ぶと、中の set -e が効かず、途中の失敗が通ったことになる。set +e にしてから、set -e を付けた子で流す
+  set +e
+  ( set -e; "$@" )
+  rc=$?
+  set -e
+  if [ "$rc" != 0 ]; then
+    TRY_RC=$rc
+    failures+=("$name（終了コード $rc）")
+    echo "失敗した（終了コード $rc。残りは続けて流す）: $name"
+  fi
+}
+run() {  # <見出し> <コマンドか関数>…
+  step "$1"
+  try "$@"
+}
+skip() {  # <飛ばす検査の名前> <先に落ちた検査の名前>
+  skipped+=("$1（理由: $2 が失敗）")
+  echo "飛ばした（理由: $2 が失敗）: $1"
+}
+
 # 検査の自己テスト（--self-test）は、わざと壊した入力で ERROR などの行を出す。通ったときは出力を捨てて 1 行にし、本物の失敗の行と紛れないようにする。
 # 落ちたときだけ、出力を全部出して止める（#1062）
 selftest() {  # <自己テストのコマンド>…
@@ -66,9 +95,20 @@ on_exit() {
   if [ "$rc" != 0 ] && [ -n "$failed" ]; then
     echo "${GITHUB_ACTIONS:+::error::}== 落ちた検査: $failed（終了コード $rc）"
   fi
+  if [ -z "${GITHUB_ACTIONS:-}" ] && [ "${#failures[@]}" != 0 ]; then
+    echo "== 失敗した検査: ${#failures[@]} 件"
+    printf '  - %s\n' "${failures[@]}"
+    if [ "${#skipped[@]}" != 0 ]; then
+      echo "== 飛ばした検査: ${#skipped[@]} 件"
+      printf '  - %s\n' "${skipped[@]}"
+    fi
+    [ "$rc" != 0 ] || rc=1
+  fi
   return "$rc"
 }
 trap on_exit EXIT
+# Ctrl-C で、落ちた検査として次へ進まない
+[ -n "${GITHUB_ACTIONS:-}" ] || trap 'exit 130' INT
 
 # 手元で描いて残った、追跡していない src256/ の絵は、後の 256 の検査・dat_linter・組みが読む。古い絵で落ちたと分かるように、始めに知らせる
 # （消さない・止めない。#385・#952）。CHECK_256_FULL=1 は全部描いた手元なので出さない
@@ -129,6 +169,7 @@ par_report() {  # 裏の検査を待って、見出しごとに出力を出す�
     if [ "$one" != 0 ]; then
       echo "${GITHUB_ACTIONS:+::error::}検査が失敗した（終了コード $one）: ${par_titles[$i]}"
       rc=1; [ -n "$failed_step" ] || failed_step="${par_titles[$i]}"
+      failures+=("${par_titles[$i]}（終了コード $one）")
     fi
   done
   rm -rf "$par_dir"; par_dir=
@@ -215,13 +256,15 @@ fi
 
 # ---- ここから pak の側 ----
 if want pak; then
-step "ruff $RUFF"
-if command -v uvx > /dev/null; then
-  ruff=(uvx "ruff@$RUFF")
-else
-  ruff=(pipx run "ruff==$RUFF")
-fi
-(cd "$ROOT" && "${ruff[@]}" check addons/ami tools)
+chk_ruff() {
+  if command -v uvx > /dev/null; then
+    ruff=(uvx "ruff@$RUFF")
+  else
+    ruff=(pipx run "ruff==$RUFF")
+  fi
+  (cd "$ROOT" && "${ruff[@]}" check addons/ami tools)
+}
+run "ruff $RUFF" chk_ruff
 
 # dat の書き忘れ: ami_dat.py に一時のフォルダへ書かせて、src/（src256/）の dat と比べる（blender/dat_check.py。pack/build.py も使う。#952）。
 # src/ の dat は消さない（以前は消して書き直してから戻していたので、ほかの ami_dat.py・build.py と重なったり途中で止めたりすると dat が消えた。#326）
@@ -229,25 +272,24 @@ dat_compare() {  # <src のフォルダ名> <SHEET_PAK_SIZE>
   "$PY" -X utf8 "$AMI/blender/dat_check.py" "$AMI/$1" "$2"
 }
 
-step "dat の書き忘れ（blender/ami_dat.py の出力と src/ の dat を比べる）"
-rc=0; dat_compare src 128 || rc=$?
-if [ "$rc" = 1 ]; then
-  echo "${GITHUB_ACTIONS:+::error::}blender/ami_dat.py の出力と src/ の dat が違う。ami_dat.py を実行し、出た dat をコミットする"
-  exit 1
-elif [ "$rc" != 0 ]; then
-  echo "${GITHUB_ACTIONS:+::error::}src/ の dat の書き忘れを確かめられなかった（ami_dat.py が落ちた）"
-  exit 1
-fi
+chk_dat() {  # <src のフォルダ名> <SHEET_PAK_SIZE> <違うときの文> <確かめられないときの文>
+  local rc=0
+  dat_compare "$1" "$2" || rc=$?
+  if [ "$rc" = 1 ]; then
+    echo "${GITHUB_ACTIONS:+::error::}$3"
+    exit 1
+  elif [ "$rc" != 0 ]; then
+    echo "${GITHUB_ACTIONS:+::error::}$4"
+    exit 1
+  fi
+}
+dat128="dat の書き忘れ（blender/ami_dat.py の出力と src/ の dat を比べる）"
+run "$dat128" chk_dat src 128 "blender/ami_dat.py の出力と src/ の dat が違う。ami_dat.py を実行し、出た dat をコミットする" "src/ の dat の書き忘れを確かめられなかった（ami_dat.py が落ちた）"
+dat128_rc=$TRY_RC
 
-step "256 の dat の書き忘れ（SHEET_PAK_SIZE=256 の blender/ami_dat.py の出力と src256/ の dat を比べる。#266）"
-rc=0; dat_compare src256 256 || rc=$?
-if [ "$rc" = 1 ]; then
-  echo "${GITHUB_ACTIONS:+::error::}SHEET_PAK_SIZE=256 の blender/ami_dat.py の出力と src256/ の dat が違う。ami_dat.py を実行し、出た dat をコミットする"
-  exit 1
-elif [ "$rc" != 0 ]; then
-  echo "${GITHUB_ACTIONS:+::error::}src256/ の dat の書き忘れを確かめられなかった（ami_dat.py が落ちた）"
-  exit 1
-fi
+dat256="256 の dat の書き忘れ（SHEET_PAK_SIZE=256 の blender/ami_dat.py の出力と src256/ の dat を比べる。#266）"
+run "$dat256" chk_dat src256 256 "SHEET_PAK_SIZE=256 の blender/ami_dat.py の出力と src256/ の dat が違う。ami_dat.py を実行し、出た dat をコミットする" "src256/ の dat の書き忘れを確かめられなかった（ami_dat.py が落ちた）"
+dat256_rc=$TRY_RC
 
 step "道具を用意する（makeobj: $MAKEOBJ、dat_linter: $DAT_LINTER）"
 bash "$ROOT/tools/ci/setup-dat-linter.sh" "$DAT_LINTER" "$TOOLS_DIR/dat_linter"
@@ -294,6 +336,7 @@ lint_report() {  # 2 つの lint を待って出力を出す。どちらかが�
     if [ "$one" != 0 ]; then
       echo "${GITHUB_ACTIONS:+::error::}dat_linter（$size の dat）が失敗した（終了コード $one）"
       rc=1; failed_step="$CUR_STEP"
+      failures+=("dat_linter（$size の dat）（終了コード $one）")
     fi
   done
   rm -rf "$lint_dir"; lint_dir=
@@ -305,66 +348,83 @@ fi
 
 # ---- ここから checks の側 ----
 if want checks; then
-step "256 の dat の名前が pak128 と同じか、組まない物の表が実在するか（check_scaled.py。256 の PNG が無い CI でも見る。#261・#301）"
-"$PY" -X utf8 "$AMI/checks/check_scaled.py"
+run "256 の dat の名前が pak128 と同じか、組まない物の表が実在するか（check_scaled.py。256 の PNG が無い CI でも見る。#261・#301）" \
+  "$PY" -X utf8 "$AMI/checks/check_scaled.py"
 
-step "256 の持ち分マスクが pak256 の地面の形と画素で一致するか（tools/blender/check_ground_mask.py。Blender なし。#321）"
-"$PY" -X utf8 "$ROOT/tools/blender/check_ground_mask.py"
+run "256 の持ち分マスクが pak256 の地面の形と画素で一致するか（tools/blender/check_ground_mask.py。Blender なし。#321）" \
+  "$PY" -X utf8 "$ROOT/tools/blender/check_ground_mask.py"
 
-step "路面軌道の版が、256 でつながる奥の辺の上の帯も塗る印を持つか（check_tram_band.py。Blender なし。#365）"
-"$PY" -X utf8 "$AMI/checks/check_tram_band.py"
+run "路面軌道の版が、256 でつながる奥の辺の上の帯も塗る印を持つか（check_tram_band.py。Blender なし。#365）" \
+  "$PY" -X utf8 "$AMI/checks/check_tram_band.py"
 
-step "PNG の読み（Pillow と純 Python）の画素が一致するか（blender/check_lib.py --self-test。#744）"
-selftest "$PY" -X utf8 "$AMI/blender/check_lib.py" --self-test
+run "PNG の読み（Pillow と純 Python）の画素が一致するか（blender/check_lib.py --self-test。#744）" \
+  selftest "$PY" -X utf8 "$AMI/blender/check_lib.py" --self-test
 
-step "アイコン・カーソルの札の中身（色の種類と字）が控え check_icon_cards.txt と同じか（check_icon_cards.py。Blender なし。#767）"
-selftest "$PY" -X utf8 "$AMI/checks/check_icon_cards.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_icon_cards.py"
+chk_icon_cards() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_icon_cards.py" --self-test
+  "$PY" -X utf8 "$AMI/checks/check_icon_cards.py"
+}
+run "アイコン・カーソルの札の中身（色の種類と字）が控え check_icon_cards.txt と同じか（check_icon_cards.py。Blender なし。#767）" chk_icon_cards
 
 step "アイコン・カーソルの参照先（セルの重なり・絵の有無・背景色・同じ絵のアイコン・別のシートの絵・カーソルの offset・icons.py が書いた物か（*.icon_cells.txt と比べる。#330）。check_icons.py）"
-"$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto  # 分けて並べる。出力は 1 本で流したのと同じ（行の順は除く。#1078）
-"$PY" -X utf8 "$AMI/blender/icons_config.py"  # icons.py をほかのアドオンから使うときの設定の読み（自己テスト。#532）
+try "check_icons.py" "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto  # 分けて並べる。出力は 1 本で流したのと同じ（行の順は除く。#1078）
+try "icons_config.py" "$PY" -X utf8 "$AMI/blender/icons_config.py"  # icons.py をほかのアドオンから使うときの設定の読み（自己テスト。#532）
 
-step "踏切のシートが今の道路のシートから描かれているか（check_crossing.py）"
-"$PY" -X utf8 "$AMI/checks/check_crossing.py"
+run "踏切のシートが今の道路のシートから描かれているか（check_crossing.py）" \
+  "$PY" -X utf8 "$AMI/checks/check_crossing.py"
 
-step "踏切の見本の並び（組の数 N・START・SP・VX・VY・ORIGINS）が nut・列車の nut・撮影の sh・撮影場所でそろっているか（check_crossing_sample.py。#492）"
-selftest "$PY" -X utf8 "$AMI/checks/check_crossing_sample.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_crossing_sample.py"
+chk_crossing_sample() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_crossing_sample.py" --self-test
+  "$PY" -X utf8 "$AMI/checks/check_crossing_sample.py"
+}
+run "踏切の見本の並び（組の数 N・START・SP・VX・VY・ORIGINS）が nut・列車の nut・撮影の sh・撮影場所でそろっているか（check_crossing_sample.py。#492）" chk_crossing_sample
 
-step "物の一覧が全部の dat から作れるか、種類別の pak で全部を覆うか（lineup.py --check）"
-selftest "$PY" -X utf8 "$AMI/pack/lineup.py" --self-test
-"$PY" -X utf8 "$AMI/pack/lineup.py" --check
+chk_lineup() {
+  selftest "$PY" -X utf8 "$AMI/pack/lineup.py" --self-test
+  "$PY" -X utf8 "$AMI/pack/lineup.py" --check
+}
+run "物の一覧が全部の dat から作れるか、種類別の pak で全部を覆うか（lineup.py --check）" chk_lineup
 
-step "検証マップの割り付け（全部の物が地図に入るか）と、風景の見本の区画の重なり（ingame/checkmap.py・catalog.py。#1349・#837）"
-selftest "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
-"$PY" -X utf8 "$AMI/ingame/checkmap.py" --self-test
-"$PY" -X utf8 "$AMI/ingame/checkmap.py" --plan --out "$AMI/work/checkmap/plan"
-"$PY" -X utf8 "$AMI/ingame/checkmap_shot.py" --self-test
+chk_checkmap() {
+  selftest "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
+  "$PY" -X utf8 "$AMI/ingame/checkmap.py" --self-test
+  "$PY" -X utf8 "$AMI/ingame/checkmap.py" --plan --out "$AMI/work/checkmap/plan"
+  "$PY" -X utf8 "$AMI/ingame/checkmap_shot.py" --self-test
+}
+run "検証マップの割り付け（全部の物が地図に入るか）と、風景の見本の区画の重なり（ingame/checkmap.py・catalog.py。#1349・#837）" chk_checkmap
 
-step "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか・盛土のアイコンの字が控えと合うか（release.py --check。#345・#422・#1047）"
-selftest "$PY" -X utf8 "$AMI/pack/release.py" --self-test
-"$PY" -X utf8 "$AMI/pack/release.py" --check
+chk_release() {
+  selftest "$PY" -X utf8 "$AMI/pack/release.py" --self-test
+  "$PY" -X utf8 "$AMI/pack/release.py" --check
+}
+run "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか・盛土のアイコンの字が控えと合うか（release.py --check。#345・#422・#1047）" chk_release
 
-step "名前の訳（ja・en）と dat の name= がそろっているか（check_texts.py。#396）"
-selftest "$PY" -X utf8 "$AMI/checks/check_texts.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_texts.py"
+chk_texts() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_texts.py" --self-test
+  "$PY" -X utf8 "$AMI/checks/check_texts.py"
+}
+run "名前の訳（ja・en）と dat の name= がそろっているか（check_texts.py。#396）" chk_texts
 
-step "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方と表が dat の物の種類にそろっているか、踏切を敷けるか（check_beta.py。#408・#777）"
-selftest "$PY" -X utf8 "$AMI/checks/check_beta.py" --self-test
-"$PY" -X utf8 "$AMI/checks/check_beta.py"
+chk_beta() {
+  selftest "$PY" -X utf8 "$AMI/checks/check_beta.py" --self-test
+  "$PY" -X utf8 "$AMI/checks/check_beta.py"
+}
+run "配る pak の読み込みの確認（ingame/beta_check.nut）の敷き方と表が dat の物の種類にそろっているか、踏切を敷けるか（check_beta.py。#408・#777）" chk_beta
 
-step "shoot.py が見本の check の失敗・ポートの空き・絵の古さを読めるか（shoot.py --self-test。#487・#606・#588）"
-selftest "$PY" -X utf8 "$AMI/ingame/shoot.py" --self-test
+run "shoot.py が見本の check の失敗・ポートの空き・絵の古さを読めるか（shoot.py --self-test。#487・#606・#588）" \
+  selftest "$PY" -X utf8 "$AMI/ingame/shoot.py" --self-test
 
-step "原点が 1 つの見本の nut の見分け（ingame/nut_lib.sh の is_single_origin_nut。sample_parallel.sh が降雪側にも敷くか。#615）"
+chk_single_origin() {
 . "$AMI/ingame/nut_lib.sh"
 is_single_origin_nut "$AMI/ingame/turntable_tram_sample.nut" || { echo "turntable_tram_sample.nut が原点 1 つの見本と読めない" >&2; exit 1; }
 for n in scenic_sample turntable_vehicle_sample marking_sample ex_sample under_t_sample; do
   if is_single_origin_nut "$AMI/ingame/$n.nut"; then echo "$n.nut を原点 1 つの見本と誤って読んだ" >&2; exit 1; fi
 done
+}
+run "原点が 1 つの見本の nut の見分け（ingame/nut_lib.sh の is_single_origin_nut。sample_parallel.sh が降雪側にも敷くか。#615）" chk_single_origin
 
-step "見本の nut の前処理（ingame/nut_lib.sh の nut_script と nut_ox_expr。#750）"
+chk_nut_script() {
+. "$AMI/ingame/nut_lib.sh"
 nutdir=$(mktemp -d)
 printf 'local OX = 20;\r\n// 注記\r\n\r\nfunction gz(x) { return 0; }\r\nfunction f() {\r\n  local OX = 1;  // 中\r\n}\r\n' > "$nutdir/a.nut"
 want=$'local OX = 532;\nfunction gz(x) { return 0; }\nfunction f() {\nlocal OX = 1;  // 中\n}'
@@ -406,15 +466,21 @@ game_stops 'function gz(x)' OX=40 NUT="$nutdir/flat.nut"
 game_stops 'game.sh の引数は' NUT="$nutdir/flat.nut"
 game_stops 'game.sh の引数は' OX=40 NUT="$nutdir/gz.nut"
 rm -rf "$nutdir"
+}
+run "見本の nut の前処理（ingame/nut_lib.sh の nut_script と nut_ox_expr。#750）" chk_nut_script
 
-step "環境変数 SNOW の値の見張り（ingame/nut_lib.sh の snow_env_check。1・0・未指定だけ通す。#840）"
+chk_snow_env() {
+. "$AMI/ingame/nut_lib.sh"
 for v in 1 0 ""; do SNOW=$v snow_env_check || { echo "snow_env_check が SNOW=[$v] を止めた" >&2; exit 1; }; done
 ( unset SNOW; snow_env_check ) || { echo "snow_env_check が SNOW 未指定を止めた" >&2; exit 1; }
 for v in true yes 2 01 " "; do
   if SNOW=$v snow_env_check 2> /dev/null; then echo "snow_env_check が SNOW=[$v] を通した" >&2; exit 1; fi
 done
+}
+run "環境変数 SNOW の値の見張り（ingame/nut_lib.sh の snow_env_check。1・0・未指定だけ通す。#840）" chk_snow_env
 
-step "見本の nut の無い名前の見張り（ingame/nut_lib.sh の guard_nut の置き換え。#737）"
+chk_guard_nut() {
+. "$AMI/ingame/nut_lib.sh"
 guarded=$(printf '%s\n' 'local OX = 20;' 'local a = [way_desc_x("a"), wayobj_desc_x("b"), bridge_desc_x("c"), sign_desc_x("d")];' \
   'foreach (w in way_desc_x.get_available_ways(wt_rail, st_flat)) {}' | guard_nut)
 for want in 'local OX = 20;' 'local a = [ami_way("a"), ami_wayobj("b"), ami_bridge("c"), ami_sign("d")];' \
@@ -422,8 +488,10 @@ for want in 'local OX = 20;' 'local a = [ami_way("a"), ami_wayobj("b"), ami_brid
   grep -qxF "$want" <<< "$guarded" || { echo "guard_nut の出力に無い行: $want" >&2; exit 1; }
 done
 grep -qF 'local s = "missing\n' <<< "$guarded" || { echo "guard_nut の失敗の返り値が missing で始まらない（ok・check だと sample_parallel.sh が成功にする）" >&2; exit 1; }
+}
+run "見本の nut の無い名前の見張り（ingame/nut_lib.sh の guard_nut の置き換え。#737）" chk_guard_nut
 
-step "Blender を使う ingame のスクリプトが、Blender の代わりのフォルダを拒むか（seam_slope_check・icon_capture・crossing_sample と curve_base_study の COMPOSE=1。ゲームは起動しない。#764・#776）"
+chk_blender_dir() {
 emptydir=$(mktemp -d)
 for n in seam_slope_check icon_capture crossing_sample curve_base_study; do
   # 文言まで見る（拒まなくても後の段で 0 以外になる）。手元の CRLF は tr で落とす
@@ -431,8 +499,10 @@ for n in seam_slope_check icon_capture crossing_sample curve_base_study; do
   [ "$rc" != 0 ] && grep -q 'Blender が見つからない' <<< "$out" || { echo "$n.sh が BLENDER=フォルダを拒まない（終了コード $rc）: $out" >&2; exit 1; }
 done
 rm -rf "$emptydir"
+}
+run "Blender を使う ingame のスクリプトが、Blender の代わりのフォルダを拒むか（seam_slope_check・icon_capture・crossing_sample と curve_base_study の COMPOSE=1。ゲームは起動しない。#764・#776）" chk_blender_dir
 
-step "見本の COMPOSE=1 が、画像を作れないときに失敗にするか（ingame/blender_lib.sh の blender_image。Blender の代わりの関数で確かめる。#776）"
+chk_compose() {
 imgdir=$(mktemp -d)
 (
   . <(tr -d '\r' < "$AMI/ingame/blender_lib.sh")
@@ -448,8 +518,10 @@ imgdir=$(mktemp -d)
   if compose makes "$imgdir/none.png"; then fail "入力が無いのに成功になる"; fi
 )
 rm -rf "$imgdir"
+}
+run "見本の COMPOSE=1 が、画像を作れないときに失敗にするか（ingame/blender_lib.sh の blender_image。Blender の代わりの関数で確かめる。#776）" chk_compose
 
-step "配る pak の読み込みの確認（ingame/beta_check.sh）が、敷く物の一覧を作れないとき・0 件のときに失敗にするか（python の代わりの関数で確かめる。ゲームは起動しない。#788）"
+chk_beta_stops() {
 igncr=()
 if bash -o igncr -c : 2> /dev/null; then igncr=(-o igncr); fi  # 手元の CRLF
 # PAKS は在るファイルなら何でもよい（python の代わりが読まない）。GAME_DIR を外すので、止め損ねてもゲームは起動しない
@@ -465,6 +537,8 @@ beta_stops() {  # <python の代わりの中身> <出るはずの文言>
 beta_stops 'case "$*" in *UNDERGROUND_WAYS*) ;; *) printf "ami_rail_ballast "; return 1 ;; esac' '敷く物の一覧を作る python が失敗した'
 beta_stops ':' '敷く物が 0 件'
 beta_stops 'case "$*" in *UNDERGROUND_WAYS*) return 1 ;; *) printf "ami_rail_ballast " ;; esac' '地下の way の一覧を作る python が失敗した'
+}
+run "配る pak の読み込みの確認（ingame/beta_check.sh）が、敷く物の一覧を作れないとき・0 件のときに失敗にするか（python の代わりの関数で確かめる。ゲームは起動しない。#788）" chk_beta_stops
 
 # 256 のシート（src256/。SHEET_PAK_SIZE=256。#261）。256 の PNG は dat と生活道路だけをコミットする（全部は大きすぎる）ので、CI は絵のある物だけを見る
 # （CHECK_SKIP_MISSING=1: シートの無い物は飛ばす）。全部のシートを描いた手元では CHECK_256_FULL=1 を付けて、全部を厳しく見る
@@ -472,26 +546,16 @@ beta_stops 'case "$*" in *UNDERGROUND_WAYS*) return 1 ;; *) printf "ami_rail_bal
 export SHEET_PAK_SIZE=256
 if [ "${CHECK_256_FULL:-}" = "1" ]; then
   step "256 のシートの検査（全部。アイコン・カーソル・空のセル・踏切・車庫・盛土・雪の基盤の版の下の端。SHEET_PAK_SIZE=256。#261）"
-  "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto
-  "$PY" -X utf8 "$AMI/checks/check_cells.py"
-  "$PY" -X utf8 "$AMI/checks/check_crossing.py"
-  "$PY" -X utf8 "$AMI/checks/check_depot.py"
-  "$PY" -X utf8 "$AMI/checks/check_embankment.py"
-  "$PY" -X utf8 "$AMI/checks/check_tunnel.py"
-  "$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
-  "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
-  "$PY" -X utf8 "$AMI/checks/check_wall_foot.py"
-  "$PY" -X utf8 "$AMI/checks/check_wall_corner.py"
-  "$PY" -X utf8 "$AMI/checks/check_deck_edge.py"
+  try "256: check_icons.py" "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto
+  for c in cells crossing depot embankment tunnel snow_edge curve_join wall_foot wall_corner deck_edge; do
+    try "256: check_$c.py" "$PY" -X utf8 "$AMI/checks/check_$c.py"
+  done
 else
   step "256 のシートの検査（絵のある物だけ。アイコン・カーソル・空のセル・雪の基盤の版の下の端。SHEET_PAK_SIZE=256。#261）"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_cells.py"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_snow_edge.py"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_curve_join.py"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_wall_foot.py"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_wall_corner.py"
-  CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_deck_edge.py"
+  try "256: check_icons.py" env CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto
+  for c in cells snow_edge curve_join wall_foot wall_corner deck_edge; do
+    try "256: check_$c.py" env CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_$c.py"
+  done
 fi
 unset SHEET_PAK_SIZE
 fi
@@ -499,33 +563,56 @@ fi
 # ---- ここから pak の側 ----
 if want pak; then
 step "dat の静かな誤り（行末の # 注記・数値でない値・行頭の空白・知らない obj・way の絵の綴りと坂。dat_lint_extra.py）"
-selftest "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" --self-test
-"$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" "$AMI/src"
-"$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" "$AMI/src256"  # 256 の dat（#266）
+try "dat_lint_extra.py の自己テスト" selftest "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" --self-test
+try "dat_lint_extra.py（src/）" "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" "$AMI/src"
+try "dat_lint_extra.py（src256/）" "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" "$AMI/src256"  # 256 の dat（#266）
 
+pak128_failed=""  # pak が作れなかったときに、その pak を読む後の段を流さない（前の回の dist/ の pak で通らないように。#1405）
 if [ -n "${SKIP_BUILD:-}" ]; then
   step "pak のビルドは飛ばした（SKIP_BUILD）"
 else
   step "pak を作る"
-  { makeobj || true; } | head -1
-  (cd "$AMI" && "$PY" -X utf8 pack/build.py)
-  step "256 の pak を作る（SHEET_PAK_SIZE=256。makeobj pak512。警告があれば止まる。#266。256 の PNG は dat と生活道路だけなので、CHECK_256_FULL=1 が無いときは BUILD_SKIP_MISSING=1 で絵のある物だけを組む。#261）"
-  if [ "${CHECK_256_FULL:-}" = "1" ]; then
-    (cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py)
+  build128() {
+    { makeobj || true; } | head -1
+    (cd "$AMI" && "$PY" -X utf8 pack/build.py)
+  }
+  # build.py は古い dat では組まずに止まる
+  if [ "$dat128_rc" != 0 ]; then
+    pak128_failed="$dat128"
+    skip "pak を作る" "$dat128"
   else
-    (cd "$AMI" && SHEET_PAK_SIZE=256 BUILD_SKIP_MISSING=1 "$PY" -X utf8 pack/build.py)
+    try "pak を作る" build128
+    [ "$TRY_RC" = 0 ] || pak128_failed="pak を作る"
+  fi
+  step "256 の pak を作る（SHEET_PAK_SIZE=256。makeobj pak512。警告があれば止まる。#266。256 の PNG は dat と生活道路だけなので、CHECK_256_FULL=1 が無いときは BUILD_SKIP_MISSING=1 で絵のある物だけを組む。#261）"
+  build256() {
+    if [ "${CHECK_256_FULL:-}" = "1" ]; then
+      (cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py)
+    else
+      (cd "$AMI" && SHEET_PAK_SIZE=256 BUILD_SKIP_MISSING=1 "$PY" -X utf8 pack/build.py)
+    fi
+  }
+  if [ "$dat256_rc" != 0 ]; then
+    skip "256 の pak を作る" "$dat256"
+  else
+    try "256 の pak を作る" build256
   fi
 fi
 
 fi
 
-par_report
-if want pak; then lint_report; fi
+# 手元では、ここで落ちていても先へ進む（落ちた名前は failures に入っている）
+par_report || [ -z "${GITHUB_ACTIONS:-}" ]
+if want pak; then lint_report || [ -z "${GITHUB_ACTIONS:-}" ]; fi
 
+headless="画面を出さない本体で配る pak を読む（tools/ci/check_pak_load.py。#236）"
 if [ -n "${SKIP_BUILD:-}" ] || ! want pak; then
   :
+elif [ -n "$pak128_failed" ]; then
+  step "$headless"
+  skip "$headless" "$pak128_failed"
 else
-  step "画面を出さない本体で配る pak を読む（tools/ci/check_pak_load.py。#236）"
+  step "$headless"
   sim="${HEADLESS_SIM_BIN:-}"; pakset="${HEADLESS_PAKSET:-}"
   if [ -n "$sim" ] && [ -z "$pakset" ]; then
     echo "HEADLESS_SIM_BIN だけで HEADLESS_PAKSET が無い（本体の tests/simutrans-test-base.zip を渡す）" >&2
@@ -548,12 +635,16 @@ else
     kinds=(); for f in "$AMI"/dist/ami_*.pak; do kinds+=("$f"); done
     # --makeobj: 本体に登録された名前（way・橋・トンネル・架線・標識・建物）を makeobj list の名前と比べる（#245）
     pl=("$PY" -X utf8 "$ROOT/tools/ci/check_pak_load.py" --sim "$sim" --pakset "$pakset" --makeobj makeobj)
-    "${pl[@]}" "${kinds[@]}"
-    "${pl[@]}" "$AMI/dist/ami.pak"
+    try "本体での読み込み（種類別の pak）" "${pl[@]}" "${kinds[@]}"
+    try "本体での読み込み（ami.pak）" "${pl[@]}" "$AMI/dist/ami.pak"
     # 壊した pak（空・ROOT の大きさ・参照切れ・名前の重複・登録されない物・半分で切れた pak・余る物）で失敗することの確かめ（XREF を持つ種類別の pak から作る）
-    selftest "${pl[@]}" --self-test "$AMI/dist/ami_monorail.pak"
+    try "check_pak_load.py の自己テスト" selftest "${pl[@]}" --self-test "$AMI/dist/ami_monorail.pak"
   fi
 fi
 
 [ -n "${GITHUB_ACTIONS:-}" ] && echo "::endgroup::"
+if [ "${#failures[@]}" != 0 ]; then
+  CUR_STEP=""  # 一覧は on_exit が出す
+  exit 1
+fi
 echo "== AMI の検査はすべて通った${PART:+（$PART の側だけ）}${SKIPPED_HEADLESS:+（画面を出さない本体での pak の読み込みは飛ばした）}"

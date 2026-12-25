@@ -130,6 +130,12 @@ SHEET_PAK_SIZE=256 ICONS_CONFIG=<設定の json> <Blender> -b --factory-startup 
 
 カーソルの札の大きさと位置は AMI と同じ（倍率は pak の大きさ。256 は 2）。
 
+### 道具のカーソルが出る高さ
+
+本体は、道具のカーソル（`cursor=` の絵）を地面より下へずらして描く。ずれは `Z_PLAN`（4）を pak の大きさに合わせた値で、pak256 では 16px、pak128 では 8px（`4 × タイルの幅 / 64`）。土地を上げる・下げる道具だけは下げない（`Z_GRID` は 0）。根拠は `simmenu.h`（`offset = Z_PLAN`）・`simtool.h` の `tool_raise_lower_base_t`・`simmenu.cc` の `tool_t::init_cursor`（OTRP-KUTAv6 の c0e87f65a、コードの読み、2026-12-26）。
+
+絵を地面に重ねるなら、カーソルのセルをその分上げて描く。pak256 は画面で 16px のずれを確かめ、信号・滑走路・誘導路のカーソルのセルを上げた（[記録](https://github.com/128-bit-net/pak256/blob/bfdf5259607dd2a694cb0d3c958943b0b4951b76/docs/records/2026-12-02_cursor-offset.md)・[上げ下げの道具の記録](https://github.com/128-bit-net/pak256/blob/bfdf5259607dd2a694cb0d3c958943b0b4951b76/docs/records/2026-12-25_cursor-terrain.md)）。AMI の dat は `cursor=` のオフセットを置く物の絵と同じにしていて、上げていない。pak128 の画面でのずれは確かめていない。
+
 ## リリース用のサムネイル（#96）
 
 公開物に使う画像は `docs/thumbnail/` の `thumbnail.png`（文字入り、OGP の 1.91:1）と `ogp.jpg`（同じ絵を Web 用に 1200x628 へ縮めた JPEG）。文字なしの画面は `plain.png`。生成画像は使わず、手本の iss（`docs/thumbnail.png`）と同じく、ゲームの画面に文字を重ねて作る。
