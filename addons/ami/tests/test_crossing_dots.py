@@ -138,6 +138,20 @@ class DeckSheetTest(unittest.TestCase):
                     _, solid = self.cell("ami_crossing_canal_rail", row, col)
                     self.assertGreaterEqual(int(np.nonzero(solid.any(axis=1))[0].max()), 150)
 
+    def test_raised_road_leaves_keep_the_whole_railing(self):
+        # #1403: 道路の起こした桁もタイルで切らない。切ると欄干の外の端（列の番号）が、手前の絵で 65・190、奥の絵で 191・64 までになる
+        for kind in ("general", "expressway", "local"):
+            for row in (0, 1, 2, 3):
+                for col in (1, 3):
+                    with self.subTest(kind=kind, row=row, col=col):
+                        _, solid = self.cell("ami_crossing_canal_road_" + kind, row, col)
+                        xs = np.nonzero(solid.any(axis=0))[0]
+                        if (row % 2 == 1) == (col == 1):  # 欄干が左へ張り出すセル
+                            self.assertLessEqual(int(xs.min()), 62)
+                        else:
+                            self.assertGreaterEqual(int(xs.max()), 193)
+
+
 
 if __name__ == "__main__":
     unittest.main()
