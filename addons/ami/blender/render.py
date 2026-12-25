@@ -1681,8 +1681,10 @@ def _mixed_paving(pv):
     return lambda: R.sidewalk_mix_brick_material(f"ami_sidewalk_{pv}_mix", rgb, mortar, scale, third, frac)
 
 
+# アスファルトの歩道: 画面の面の明るさは約 89（道路は約 36、敷石の歩道は約 111）。暗いと白線の無い車道に見えたので明るくし、粒の明暗も広げた（#1421）。
+# 盛土の上の平らな面（EMBANKMENT_TOP）も同じ材質
 SIDEWALK_PAVINGS = {
-    "asphalt": lambda: R.noisy_material("ami_sidewalk_asphalt", (0.045, 0.046, 0.048), (0.085, 0.086, 0.088), scale=60, rough=0.9,
+    "asphalt": lambda: R.noisy_material("ami_sidewalk_asphalt", (0.072, 0.073, 0.075), (0.195, 0.196, 0.198), scale=60, rough=0.9,
                                         ramp=(0.47, 0.53)),
     "brick": _mixed_paving("brick"),
     "tile": _mixed_paving("tile"),
@@ -1721,10 +1723,14 @@ for _n, _v in catalog.SIDEWALK_HEDGES.items():
 # 縮める倍率は、前の影と樹冠の幅の比を保つ値。docs/records/2026-12-19_ami-sidewalk-refine-round1.md）
 SIDEWALK_TREE_CROWN = dict(k=3, kz=0.85, koff=0.15, kr=0.85, taper=True, hang=True)
 SIDEWALK_TREE_SHADOW_K = {"ginkgo": 0.55, "sweetgum": 0.65, "dogwood": 0.66}
+# 影の不透明度 (中, 地面との境の 1px)。pak の透明度の 10 段・5 段。ほかの植栽の影（SHADOW_ALPHA = 120）は、雪の白い歩道の上で縁の切れた灰色の板に見えた（#1421）
+SIDEWALK_TREE_SHADOW_TONE = (84, 44)
+SIDEWALK_HEDGE_OF = {_v: _n for _n, _v in catalog.SIDEWALK_HEDGES.items()}  # 版 → 生け垣だけの物
 for _n, (_v, _k) in catalog.SIDEWALK_TREES.items():
     SHEETS[_n] = (lambda n, v, k: lambda: R.sidewalk_tree_sheet(
         n, v, *catalog.SIDEWALK_TREE_KINDS[k], crown=SIDEWALK_TREE_CROWN,
-        shadow_k=SIDEWALK_TREE_SHADOW_K[catalog.SIDEWALK_TREE_KINDS[k][0]]))(_n, _v, _k)
+        shadow_k=SIDEWALK_TREE_SHADOW_K[catalog.SIDEWALK_TREE_KINDS[k][0]], shadow_tone=SIDEWALK_TREE_SHADOW_TONE,
+        band=SIDEWALK_HEDGE_OF[v] if catalog.SIDEWALK_TREE_KINDS[k][2] else None))(_n, _v, _k)
 # 歩道の街灯（ami_sidewalk_light_<版>。#1182）: 低い灯と広場の灯、夜の光だまり（sidewalk_lights.py）
 for _n, _v in catalog.SIDEWALK_LIGHTS.items():
     SHEETS[_n] = (lambda n, v: lambda: sidewalk_lights.sheet(n, v))(_n, _v)
