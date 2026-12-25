@@ -294,8 +294,8 @@ python -X utf8 pack/build.py                                                    
 - `src/`（dat とシート）はコミットする。`dist/` と `work/` はコミットしない
 - 配る zip は `python -X utf8 pack/release.py --version <版> --paks <pak>...`（`work/release/ami-<版>.zip`。`--paks` は `dist/` の pak の名前を拡張子なしで並べる）。中身は `pak128/` の pak と、`release/readme.txt`（遊ぶ人向けの説明。`{version}` を版の名前に置き換える）・`release/license.txt`（CC BY 4.0 と帰属）・`ami_lineup.txt`（選んだ pak に入る物の一覧。`lineup.py` が `src/` の dat と `build.py` の `KINDS` から作る。列は名前・日本語の名前（`ja_ami.tab` から。#1047）・種類・最高速度・購入費・維持費・登場年。`python -X utf8 pack/lineup.py --format html` で同じ一覧を HTML でも出せる）・`release/text/` の訳のファイル（`pak128/text/` に入れる。#122）・`release/guide/` の置き方の画像（zip の `guide/`。撮り直しは `ingame/guide.sh`。名前を並べて渡すとその画像だけを撮り直す（例 `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/guide.sh lane4 roundabout`）。#544）。全部入りの `ami` と種類別を同時に選ぶと止まる（同じ物を二重に読む）。readme の元に固定の版名（`v1.0`・`ami-v1.0.zip`・`beta.3` など。本体の版の `v63.3` は版名にしない）が書いてあっても止まる（版ごとの変更は Release の説明に書き、readme には `{version}` だけを書く。`check.sh` も `release.py --check` で `release/readme*.txt` を確かめる。#345）。`--extract` で `work/release/ami-<版>/` にも展開する
   - **版の配り方**（[#1368](https://github.com/128na/simutrans-addon-dev/issues/1368)）:
-    1. 配るコミットに版のタグ（`ami-v<番号>`）を付けて push する。`.github/workflows/addon-ami-release.yml` が、主と旧描画位置の zip を組んで照合し、2 つを添えた**下書き**の Release を作る（説明は「【要編集】」と SHA-256 だけ）。組み立てか照合が落ちたときと、同じタグの Release がもうあるときは作らない。組み直すときは、下書きを手で消してから workflow を流し直す
-    2. タグを持ち出した作業ツリーで、下書きの zip を取り、その zip のまま確かめる。取った zip の SHA-256（道具の最後の行）が、下書きの説明の値と同じかも見る
+    1. 配るコミットに版のタグ（`ami-v<番号>`）を付けて push する。`.github/workflows/addon-ami-release.yml` が、主と旧描画位置の zip を組んで照合し、2 つを添えた**下書き**の Release を作る（説明は「【要編集】」と SHA-256 だけ）。組み立てか照合が落ちたときと、同じタグの Release がもうあるときは作らない。組み直すときと、下書きを作る途中で落ちて半端な下書きが残ったときは、下書きを手で消してから workflow を流し直す
+    2. タグを持ち出した作業ツリーで、下書きの zip を取り、その zip のまま確かめる。取った zip の SHA-256（道具の出力の `[check] SHA-256` の 2 行）が、下書きの説明の値と同じかも見る
 
        ```bash
        gh release download ami-v<番号> --clobber --dir work/release/ci
@@ -304,7 +304,7 @@ python -X utf8 pack/build.py                                                    
 
        `--zips` を渡すと自分では組まず、組む段と照合の段は「流していない」になる（照合は CI が済ませている）。ほかが全部合格でも終了コードは 2 なので、段ごとの合否を見る
     3. 下書きの説明を [ひな形](docs/release-notes-template.md) から書き（SHA-256 は残す）、公開する
-  - この workflow か `pack/` を変える PR では、CI が仮の版の名前（`pr<PR の番号>`）で組んで照合し、zip を artifact（`ami-zip`）に置く。下書きは作らない。手元で同じ段だけを流すのは `python -X utf8 pack/release_check.py --version <版> --pack`
+  - この workflow・`pack/`・`ci.env`・`tools/ci/setup-makeobj.sh` を変える PR では、CI が仮の版の名前（`pr<PR の番号>`）で組んで照合し、zip を artifact（`ami-zip`）に置く。下書きは作らない。手元で同じ段だけを流すのは `python -X utf8 pack/release_check.py --version <版> --pack`
   - **手元で組むときも、組み立てと確かめは 1 本で流す**（#1322。pak を組み、主と旧描画位置の zip を組み、前の版の zip との照合・全部の物の敷き込み・前の版の保存データ・検証マップ（`checkmap`。下の「カタログ」）・本家の起動を順に確かめて、段ごとの合否と SHA-256 を出す）: `python -X utf8 pack/release_check.py --version <版> --prev <前の版> --game-dir <addon_check> --base-port <ポート> --std-dir <本家 125.0.1 のフォルダ>`。`--std-dir` が無いと本家の起動の段は「流していない」になる。終了コードは 0 が全部合格、1 が不合格あり、2 が流していない段あり。出力と結果は `work/release/check/<版>/`。落ちた段だけを流し直すときは `--only <段>`（段の名前は道具の冒頭）。下の項は、中で流している道具の説明。タグとリリースは作らない
   - 版ごとの変更（増えた物・無くなった物・保存データへの影響）は、`release/readme.txt`・`release/readme_old.txt` に書かず、GitHub のリリースの説明に書く（readme は版をまたいで同じ文にし、版の名前は `{version}` だけで入れる。古い版の変更の節が残ったため。#341）
   - リリースの説明は、[ひな形](docs/release-notes-template.md) から書く

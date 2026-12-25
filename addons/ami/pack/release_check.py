@@ -24,7 +24,7 @@ CI が組んだ zip を確かめる（#1368）: --zips <フォルダ> に ami-<�
 いないので、手元の dist/ とは照らせない）。流していない段が残るので、ほかが全部合格でも終了コードは 2。
 beta・save・checkmap は手元の src/ の dat も読むので、その版のタグを持ち出した作業ツリーで流す。
 
-CI が配る zip を組む（.github/workflows/addon-ami-release.yml）: --pack は組む段と照合の段だけを流す。--prev は要らない（渡せば前の版との差も出す）。
+CI が配る zip を組む（.github/workflows/addon-ami-release.yml）: --pack は組む段と照合の段だけを流す。--prev は渡さない（前の版の zip を取る prepare の段を流さないので）。
 終了コードは、その 5 つの段が全部合格なら 0、不合格があれば 1。
 
 最後に段ごとの合否と zip の SHA-256 を出し、work/release/check/<版>/result.txt（--only・--pack は result-only.txt）にも書く（段の出力は同じ
@@ -288,10 +288,10 @@ def main(argv=None):
     ap.add_argument("--repo", default="128na/simutrans-addon-dev", help="前の版の zip を取るリポジトリ")
     ap.add_argument("--only", nargs="+", choices=STAGES, help="この段だけを流す")
     ap.add_argument("--zips", metavar="フォルダ", help="自分では組まず、このフォルダの ami-<版>.zip・ami-<版>-old.zip（CI が組んだ物）を確かめる")
-    ap.add_argument("--pack", action="store_true", help="zip を組んで照合する段だけを流す（CI 用。--prev は要らない）")
+    ap.add_argument("--pack", action="store_true", help="zip を組んで照合する段だけを流す（CI 用。--prev は渡さない）")
     a = ap.parse_args(argv)
-    if a.pack and (a.only or a.zips):
-        ap.error("--pack は --only・--zips と一緒に使えない")
+    if a.pack and (a.only or a.zips or a.prev):
+        ap.error("--pack は --only・--zips・--prev と一緒に使えない")
     if not a.prev and not a.pack:
         ap.error("--prev が要る")
     if a.zips and set(a.only or ()) & set(PACK):

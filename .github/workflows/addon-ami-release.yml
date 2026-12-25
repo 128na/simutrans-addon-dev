@@ -2,7 +2,7 @@ name: addon-ami-release
 
 # AMI の配る zip を 2 つ（主と旧描画位置）組んで照合する（#1368）。
 # 版のタグ（ami-v<番号>）の push: 組んだ zip を添えた Release を**下書き**で作る。説明を書いて公開するのは人（手順は addons/ami/README.md）。
-# この workflow か pack/ を変える PR: 仮の版の名前で組んで照合し、zip を artifact に置くだけ（Release には触らない）。
+# この workflow・pack/・ci.env・makeobj を取る台本を変える PR: 仮の版の名前で組んで照合し、zip を artifact に置くだけ（Release には触らない）。
 # 組み方と照合は addons/ami/pack/release_check.py --pack（手元でも同じものを回せる）。道具の版は addons/ami/ci.env。
 on:
   push:
@@ -11,6 +11,8 @@ on:
     paths:
       - ".github/workflows/addon-ami-release.yml"
       - "addons/ami/pack/**"
+      - "addons/ami/ci.env"
+      - "tools/ci/setup-makeobj.sh"
 
 permissions:
   contents: read

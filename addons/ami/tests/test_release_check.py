@@ -166,8 +166,14 @@ class Main(unittest.TestCase):
         self.fail = ("--verify",)
         self.assertEqual(self.main("--pack")[0], 1)
 
+    def test_verify_gets_prev_zips(self):
+        code, out = self.main("--prev", "v9.8", "--only", "verify", "verify-old")
+        self.assertEqual(code, 2, out)
+        self.assertEqual([args[args.index("--prev") + 1] for args, _ in self.cmds],
+                         ["work/release/prev/ami-v9.8.zip", "work/release/prev/ami-v9.8-old.zip"])
+
     def test_bad_arguments(self):
-        for args in ((), ("--pack", "--only", "zip"), ("--pack", "--zips", self.given), ("--prev", "v9.8", "--zips", self.given, "--only", "verify")):
+        for args in ((), ("--pack", "--only", "zip"), ("--pack", "--prev", "v9.8"), ("--pack", "--zips", self.given), ("--prev", "v9.8", "--zips", self.given, "--only", "verify")):
             with self.subTest(args):
                 code, out = self.main(*args)
                 self.assertEqual(code, 2)
