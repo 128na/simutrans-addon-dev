@@ -29,6 +29,7 @@
     sidewalk     歩道の way（地上・高架）と歩道の柵・電柱の way-object のシート（sheetlib の render_icon を使う）
     roadpole     道路の片側の電柱の way-object のシート（sidewalk の電柱の部品を路面に下ろす。名前が road_pole・ROAD_POLE で始まるものだけを出す）
     crossing     踏切（線路 × 道路）のシート（道路の way のシートのセルを下地に写す）
+    narrow_road  細い田舎道（舗装の里道・土の道）のシート（生活道路のシートの形を下地に塗る。numpy だけで、使う所が読み込む。#1331）
     canal        運河の way のシート（水面・護岸・笠石。sheetlib の render_icon を使う。名前が canal・CANAL で始まるものだけを出す）
     canal_crossing 水路の踏切（線路・道路 × 運河。跳ね橋）のシート（運河・道路の way のシートのセルを下地に写す。名前が canal_crossing で始まるものだけを出す）
     depot        車庫（building の depot）など 1 タイルの建物のシートで共通に使う寸法・床の塗り方・描く口

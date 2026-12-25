@@ -1370,6 +1370,17 @@ SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(
 _road_target = lambda key: lambda: R.road_sheet(key)
 for _r in catalog.ROADS:
     SHEETS[_r.way] = _road_target(_r.key)
+
+
+# 細い田舎道（#1331）: 生活道路のシートの形（持ち分・坂の明るさ）を下地に塗る（sheetlib の narrow_road.py）。生活道路の後に描く（render_after.py）
+def _street_sheet(name, style):
+    from sheetlib import narrow_road  # 読み込むときに numpy で模様を作るので、描くときに読む（テストは numpy を偽物にして render を読む）
+    ref = R.load_rgba8(R.sheet_path(catalog.STREET_SOURCE + ".png"))
+    R.save_rgba(R.sheet_path(name + ".png"), narrow_road.make_sheet(style, ref, set(R.SPECIAL_COLORS), scale=R.SCALE))
+
+
+for _name, _style in catalog.STREETS.items():
+    SHEETS[_name] = (lambda n, k: lambda: _street_sheet(n, k))(_name, _style)
 # 見た目だけ片側 1 車線の道路（#802）: 高速道路の路面・白線の作りのまま、帯を手前（front）か奥（back）の端へ寄せる。分岐の絵は持たない
 # 1 車線の幅は通常の道路と同じ（路側線から中央の車線境界まで EDGE_LINE = 3.37。2 本の路側線の間は 3.37）。路側線の外の路肩も通常の道路と同じ（タイルの端まで 5 - 3.37 = 1.63）
 LANE_STRIP = dict(half=R.EDGE_LINE / 2 + (R.TILE / 2 - R.EDGE_LINE), edge=R.EDGE_LINE / 2)
@@ -1778,6 +1789,16 @@ _CROSSING_LOOK["panel"] = dict(
 for _r in catalog.ROADS:
     SHEETS[catalog.crossing_sheet(_r)] = (lambda r: lambda: R.crossing_sheet(catalog.crossing_sheet(r), r.way + ".png", _DATUMS,
                                                                                     rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), **_CROSSING_LOOK))(_r)
+
+# 細い田舎道の踏切（#1331）。舗装の里道と土の道で共通の 1 枚。木の踏板で、白線・停止線は無し
+_STREET_BOARDS = [(0.50, 0.335, 0.185), (0.62, 0.435, 0.255), (0.37, 0.240, 0.132), (0.56, 0.400, 0.250)]
+SHEETS[catalog.crossing_sheet(catalog.STREET_ROAD)] = lambda: R.crossing_sheet(
+    catalog.crossing_sheet(catalog.STREET_ROAD), catalog.STREET_ROAD.way + ".png", _DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
+    lamp=CROSSING_LAMP, flange_w=0.15, post_side=3.05, arm_len=2.4, lines=False, approach=(2.5, 3.1),
+    boards=dict(half=2.7, wide=1.25, gap=0.10, inner=2, outer=2,
+                tones=[(f"crossing_board_{i}", rgb, 0.9) for i, rgb in enumerate(_STREET_BOARDS)],
+                dark=("crossing_board_gap", (0.100, 0.064, 0.038), 0.9),
+                snow=((0.62, 0.64, 0.70), 1.45, 0.75, 0.12, 0.75)))
 
 # 狭軌の踏切（#663）。道路との踏切は線路の踏切と同じ作りで、レールの幅だけ狭軌（踏板・遮断機の位置は変えない）。道路の種類ごとに 1 枚
 for _r in catalog.ROADS:

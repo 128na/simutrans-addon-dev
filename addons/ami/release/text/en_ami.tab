@@ -45,6 +45,8 @@ ami_crossing_rail_ballast_road_general
 Level crossing: ballasted track and general road (AMI)
 ami_crossing_rail_ballast_road_local
 Level crossing: ballasted track and local street (AMI)
+ami_crossing_rail_ballast_road_narrow_paved
+Level crossing: ballasted track and country lane (AMI)
 ami_crossing_rail_ballast_road_trunk
 Level crossing: ballasted track and trunk road (AMI)
 ami_crossing_rail_concrete_road_expressway
@@ -53,6 +55,8 @@ ami_crossing_rail_concrete_road_general
 Level crossing: resilient sleeper track and general road (AMI)
 ami_crossing_rail_concrete_road_local
 Level crossing: resilient sleeper track and local street (AMI)
+ami_crossing_rail_concrete_road_narrow_paved
+Level crossing: resilient sleeper track and country lane (AMI)
 ami_crossing_rail_concrete_road_trunk
 Level crossing: resilient sleeper track and trunk road (AMI)
 ami_crossing_rail_ladder_road_expressway
@@ -61,6 +65,8 @@ ami_crossing_rail_ladder_road_general
 Level crossing: floating ladder track and general road (AMI)
 ami_crossing_rail_ladder_road_local
 Level crossing: floating ladder track and local street (AMI)
+ami_crossing_rail_ladder_road_narrow_paved
+Level crossing: floating ladder track and country lane (AMI)
 ami_crossing_rail_ladder_road_trunk
 Level crossing: floating ladder track and trunk road (AMI)
 ami_crossing_rail_slab_road_expressway
@@ -69,6 +75,8 @@ ami_crossing_rail_slab_road_general
 Level crossing: high-speed slab track and general road (AMI)
 ami_crossing_rail_slab_road_local
 Level crossing: high-speed slab track and local street (AMI)
+ami_crossing_rail_slab_road_narrow_paved
+Level crossing: high-speed slab track and country lane (AMI)
 ami_crossing_rail_slab_road_trunk
 Level crossing: high-speed slab track and trunk road (AMI)
 ami_crossing_rail_ballast_canal
@@ -615,6 +623,10 @@ ami_road_general_under_tunnel
 General road underpass tunnel (AMI)
 ami_road_local
 Local street (AMI)
+ami_road_narrow_paved
+Narrow country lane (AMI)
+ami_road_narrow_dirt
+Dirt track (AMI)
 ami_road_local_base_single
 Local street base (AMI)
 ami_road_local_bridge
