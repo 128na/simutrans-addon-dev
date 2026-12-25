@@ -1,4 +1,4 @@
-# AMI: ami_road_narrow_dirt（CC BY 4.0）。30 km/h。シートは blender/render.py が描く
+# AMI: ami_road_narrow_dirt（CC BY 4.0）。20 km/h。シートは blender/render.py が描く
 obj=way
 name=ami_road_narrow_dirt
 copyright=AMI (CC BY 4.0)
@@ -9,7 +9,7 @@ retire_month=1
 waytype=road
 cost=1500
 maintenance=30
-topspeed=30
+topspeed=20
 system_type=0
 icon=> ami_road_narrow_dirt.0.0
 cursor=ami_road_narrow_dirt.0.1,-128,-64

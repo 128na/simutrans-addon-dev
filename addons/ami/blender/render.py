@@ -1786,24 +1786,52 @@ _CROSSING_LOOK["panel"] = dict(
     side=("crossing_side", tuple(x * k for x, k in zip(CROSSING_PANEL_RGB, (1.02, 1.0, 0.955))), 0.9),
     joint=(2.5, 0.28, ("crossing_joint", (0.0167, 0.0165, 0.0161), 0.9)),
     edge=(0.16, ("crossing_edge", (0.0362, 0.0357, 0.0349), 0.9)))
-for _r in catalog.ROADS:
-    SHEETS[catalog.crossing_sheet(_r)] = (lambda r: lambda: R.crossing_sheet(catalog.crossing_sheet(r), r.way + ".png", _DATUMS,
-                                                                                    rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), **_CROSSING_LOOK))(_r)
+# 踏板の両脇（#1348）: 側面の垂直な板をやめ、レールの高さの踏板の縁から路面へ下る傾斜でつなぐ（sheetlib の _paint_ramp）。目地は踏板の上面だけ。
+# 下端は線路の中心から 2.2（遮断機の柱 2.4 の手前）。gain は面の向きごとの明るさ（光は画面の左から。s = 左下・w = 左上が明るい）。
+# 路面の色に寄せた舗装の擦り付け: 下地の路面の色を、下端で 50 %・上端で 85 %、明るい灰に寄せる。路側線は傾斜の上も通す
+_CROSSING_LOOK["panel"].update(flat=True, snow=("crossing_panel_snow", (0.86, 0.855, 0.90), 0.9))  # 雪の踏板は、隣の線路の道床の雪の色に合わせる
+CROSSING_RAMP = dict(foot=2.2, rgb=(96, 95, 93), mix=(0.50, 0.85), gain={"s": 1.14, "w": 1.06, "n": 0.88, "e": 0.82},
+                     snow_gain={"s": 1.0, "w": 1.0, "n": 0.93, "e": 0.90}, keep_lines=True, grain=0.03)
+_CROSSING_LOOK["ramp"] = CROSSING_RAMP
+# 踏切の種別（#1348）: 40 km/h 以下の道（生活道路・舗装の里道）は第 3 種（警標と赤い灯だけで、遮断機が無い）、土の道は第 4 種（警標の柱だけ）。
+# それより速い道は第 1 種のまま。第 3 種・第 4 種の警標は黄黒の X（板の長さ・幅・黒い縞の始まりと終わり・傾き）
+CROSSING_SIGN = (1.7, 0.20, 0.32, 0.55, 40)
+_GRADE3 = dict(grade=3, sign=CROSSING_SIGN)
+_GRADE4 = dict(grade=4, sign=CROSSING_SIGN)
 
-# 細い田舎道の踏切（#1331）。舗装の里道と土の道で共通の 1 枚。木の踏板で、白線・停止線は無し
+# 細い田舎道の踏切（#1331・#1348）。木の踏板で、白線・停止線は無し。踏板の外側は道に合わせた傾斜（舗装の里道は舗装、土の道は土と砂利）
 _STREET_BOARDS = [(0.50, 0.335, 0.185), (0.62, 0.435, 0.255), (0.37, 0.240, 0.132), (0.56, 0.400, 0.250)]
-SHEETS[catalog.crossing_sheet(catalog.STREET_ROAD)] = lambda: R.crossing_sheet(
-    catalog.crossing_sheet(catalog.STREET_ROAD), catalog.STREET_ROAD.way + ".png", _DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
+_STREET_LOOK = dict(
     lamp=CROSSING_LAMP, flange_w=0.15, post_side=3.05, arm_len=2.4, lines=False, approach=(2.5, 3.1),
     boards=dict(half=2.7, wide=1.25, gap=0.10, inner=2, outer=2,
                 tones=[(f"crossing_board_{i}", rgb, 0.9) for i, rgb in enumerate(_STREET_BOARDS)],
                 dark=("crossing_board_gap", (0.100, 0.064, 0.038), 0.9),
                 snow=((0.62, 0.64, 0.70), 1.45, 0.75, 0.12, 0.75)))
+_STREET_RAMP = dict(foot=2.2, gain={"s": 1.10, "w": 1.05, "n": 0.89, "e": 0.84}, snow_grain=0.02, snow_gain={"s": 1.0, "w": 1.0, "n": 0.93, "e": 0.90})
+_STREET_LOOKS = {
+    catalog.STREET_ROAD: dict(_STREET_LOOK, **_GRADE3, ramp=dict(_STREET_RAMP, rgb=(150, 147, 140), mix=(0.0, 0.35), snow_mix=0.15, grain=0.02)),
+    catalog.STREET_ROAD_DIRT: dict(_STREET_LOOK, **_GRADE4, ramp=dict(_STREET_RAMP, rgb=(150, 128, 98), mix=(0.45, 0.85), snow_mix=0.15, grain=0.12)),
+}
 
-# 狭軌の踏切（#663）。道路との踏切は線路の踏切と同じ作りで、レールの幅だけ狭軌（踏板・遮断機の位置は変えない）。道路の種類ごとに 1 枚
-for _r in catalog.ROADS:
-    SHEETS[catalog.narrow_crossing_sheet(_r)] = (lambda r: lambda: R.crossing_sheet(
-        catalog.narrow_crossing_sheet(r), r.way + ".png", _DATUMS, rail=(NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1), **_CROSSING_LOOK))(_r)
+
+# 雪の絵のタイルの両端（線路に沿う位置 |s| が 3.5〜4.5。その外は way の絵のまま）を、線路の雪の絵へなじませて、隣の線路のタイルとの段を消す（#1348）。
+# 在来線はバラスト軌道の絵で代表する（コンクリート・はしごの雪の絵とほぼ同じ。スラブは少し暗い）。狭軌はバラストの狭軌。線路のシートの後に描く
+CROSSING_SNOW_TRACK = (3.5, 4.5)
+
+
+def _crossing_look(road, track):
+    """道ごとの踏切の見た目（crossing_sheet の引数）。狭軌の踏切も同じ。track は、雪の絵の端をなじませる線路の way の名前"""
+    if road in _STREET_LOOKS:  # 踏板の外は、下の線路の絵がそのまま見える
+        return _STREET_LOOKS[road]
+    return dict(_CROSSING_LOOK, snow_track=(track + ".png", *CROSSING_SNOW_TRACK), **(_GRADE3 if road == catalog.ROAD_LOCAL else {}))
+
+
+# 線路の踏切と、狭軌の踏切（#663）。狭軌の版は同じ作りで、レールの幅だけ狭軌（踏板・警報機の位置は変えない）。道の種類ごとに 1 枚ずつ
+for _r in catalog.ROADS + catalog.STREET_ROADS:
+    for _sheet, _rail, _track in ((catalog.crossing_sheet(_r), (RAIL_IN, RAIL_OUT, RAIL_Z1), catalog.RAIL_BALLAST.way),
+                                  (catalog.narrow_crossing_sheet(_r), (NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1), catalog.NARROW_BALLAST)):
+        SHEETS[_sheet] = (lambda s, r, rail, track: lambda: R.crossing_sheet(
+            s, r.way + ".png", _DATUMS, rail=rail, **_crossing_look(r, track)))(_sheet, _r, _rail, _track)
 # 線路との交差は、上に描かれる狭軌の道床に隠れる線路のレールだけを描き直す（共通の 1 枚）。描き直す長さは、道床の肩の半幅 BALLAST_SHOULDER × NARROW_BED_K と
 # 手前を広げる量（NEAR_WIDEN。#1141）より 0.2 長く
 SHEETS[catalog.NARROW_CROSSING_RAIL_SHEET] = lambda: R.rail_crossing_sheet(

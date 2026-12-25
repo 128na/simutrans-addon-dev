@@ -1,4 +1,4 @@
-# AMI: ami_rail_footbridge（CC BY 4.0）。跨線橋つきの低いホーム（平地の直線だけ。向かい合わせの 2 マスで橋がつながる）。シートは blender/render.py が描く（sheetlib の station_bridge.py）
+# AMI: ami_rail_footbridge（CC BY 4.0）。跨線橋つきの低いホーム（平地の直線だけ。通路はタイルの境まで延び、隣の橋とつながる）。シートは blender/render.py が描く（sheetlib の station_bridge.py）
 obj=building
 name=ami_rail_footbridge
 copyright=AMI (CC BY 4.0)

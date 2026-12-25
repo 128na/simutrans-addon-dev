@@ -1,10 +1,10 @@
 #!/bin/bash
-# AMI のカタログ（見て回るための保存データ。#203）を敷いて保存するスクリプト。
-# v64 の設定（settings.xml.v64）と土台（flat_1024_left_3.sve。降雪側は高さ 8 の台地）で、work/catalog_game/<PORT>/ の写しを起動し、ingame/catalog.py で棚を敷く。
+# AMI の組み合わせと風景の見本の地図（ami_catalog.sve。#203）を敷いて保存するスクリプト。全部の物を見て回る地図は checkmap.sh（#1349）。
+# v64 の設定（settings.xml.v64）と土台（flat_1024_left_3.sve。降雪側は高さ 8 の台地）で、work/catalog_game/<PORT>/ の写しを起動し、ingame/catalog.py で見本を敷く。
 # 検証用のフォルダ GAME_DIR には書き込まない。addons/pak128 には AMI の pak だけを入れる（他のアドオンが入ると、カタログが読めなくなる）。
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh           … 起動するだけ（敷くのは下の catalog.py）
-#   python -X utf8 ingame/catalog.py --port 47500 [--only 帯の名前（完全一致。末尾 * で前方一致）] [--side temperate|snow]                       … 動いているゲームに敷く（--coverage は src/ の名前が棚に有るかの確認で、--port もゲームも要らない）
+#   python -X utf8 ingame/catalog.py --port 47500 [--only 見本の名前（完全一致。末尾 * で前方一致）] [--side temperate|snow]                       … 動いているゲームに敷く
 #   GAME_DIR=<検証用のフォルダ> PORT=47500 bash ingame/catalog.sh ALL                                                                       … 起動して catalog.py で全部敷き、保存する（SAVE_AS の既定は ami_catalog）
 #   GAME_DIR=<検証用のフォルダ> PORT=47500 SAVE_AS=ami_catalog bash ingame/catalog.sh                                                        … 保存して GAME_DIR/save/ に置く（既にあれば止まる）
 #   PORT=47500 STOP=1 bash ingame/catalog.sh                                                                     … このスクリプトが起動したゲームだけ閉じて写しを消す
