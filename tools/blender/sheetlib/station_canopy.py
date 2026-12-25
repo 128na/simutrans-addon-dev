@@ -20,7 +20,7 @@ from sheet_rows import CANOPY_COLS, CANOPY_CURSOR_CELL, CANOPY_ICON_CELL, CANOPY
 
 from . import station_parts as P
 from .cells import GROUND_CY, make_sheet, save_empty_cell
-from .core import H, clear_models, merge, mesh_object, set_anchor
+from .core import clear_models, merge, mesh_object, set_anchor
 from .depot import BUILDING_DROP, _depot_render_layer
 from .depot_model import IRON, RED, STEEL, WHITE, _make, box, company, ex_x, flat
 from .rail_platform import OUTER_EXT, PLAT_Z, RISE, SEAM_EXT, _deck_material, _fill_platform_edge, build_platform, platform_orbits
@@ -132,9 +132,6 @@ class Section:
         self.un, self.uf, self.zc, self.ze, self.t, self.half, self.rib, self.arm = un, uf, zc, ze, t, half, rib, arm
         self.uc = (un + uf) / 2 if uc is None else uc        # 谷
         self.post = self.uc if post is None else post
-
-    def lowered(self, d):
-        return Section(self.un, self.uf, self.zc - d, self.ze - d, self.t, self.uc, self.post, self.half, self.rib, self.arm)
 
 
 FLAT = Section()
@@ -283,8 +280,8 @@ def _objects(kind, side, turn, snow, slope=None):
 D_HALF = 5 / math.sqrt(2)
 D_MITRE = math.tan(math.radians(22.5))      # 直線と斜めの角（45 度）の 2 等分線
 # 断面は平地より細い（軒 3.10〜3.97）。閉じた斜めの 2 本の線路の真ん中（3.535）に対して対称なので、島式では両側のホームの屋根が同じ画素で重なる
+# 軒の高さは平地と同じ。画面の横の斜めを下げると、手前のホームの直線との境に段と隙間が出る。手前と奥で高さを変えると、島式の屋根が二重に見える
 DIAG = Section(un=3.10, uf=3.97, zc=A_ZC + 0.18, post=3.30, half=0.0, rib=5 * math.sqrt(2) / 6, arm=0.10)
-DIAG_DROP = 0.50        # 画面の横の斜めで屋根を下げる量（手前の軒が車両の窓を隠さず、隠す量が平地の手前のホームとそろう）
 
 
 def _diag_ticks(x0, x1, step, phase=0.0):
@@ -304,7 +301,7 @@ def _diag_reach(s, inner, u):
 def _diag_canopy(k, view, inner, cut0, cut1, ext=SEAM_EXT):
     """斜め 1 マスの上屋。view = "v"（画面の縦）・"far"・"near"（画面の横の奥・手前）、inner = 折れた線路の内側（角の三角）か、cut0・cut1 = 上・下の端が切れるか。
     続く端の形は _diag_reach"""
-    s = DIAG if view == "v" else DIAG.lowered(DIAG_DROP)
+    s = DIAG
     far = D_HALF + ext
     stop = 1.35 if inner else 1.75
     x0, x1 = -stop if cut0 else -far, stop if cut1 else far
@@ -367,7 +364,7 @@ def _diag_objects(base, turns, view, snow):
         # 直線との境で、2 つの屋根の間の切れ込みから見通す先は、ホームの床の角の外になる。そこだけ床を足して草を見せない（斜めが続く所では隣のマスの床と重なる）
         peep = [Vector((up * (D_HALF + t), u, z)) for z in (Z, Z - 0.05) for t, u in PEEP]
     kits.append((k, True))
-    s = DIAG if view == "v" else DIAG.lowered(DIAG_DROP)
+    s = DIAG
     for cut, o in ((cut0, -1), (cut1, 1)):
         if not cut:                                       # 続く先の屋根の影
             k = Kit(1, 0.0, snow)
