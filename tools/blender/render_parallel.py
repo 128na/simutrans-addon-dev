@@ -30,6 +30,7 @@ Blender のプロセスは優先度「低」で起動する（--priority。既�
 - 開始と終わりの時刻と、待ち・描画の合計は、最後の done の行の前に出す
 """
 import argparse
+import glob
 import os
 import subprocess
 import sys
@@ -272,6 +273,21 @@ try:  # 警告だけ。拾えなくても、最後の行と終了コードは変
               f"{owner} を描き直すと {t} の「済み」が合わなくなる（前の回の控えを含む。#611）")
 except Exception as e:  # noqa: BLE001
     print(f"[render] 警告: 描く順の不足を拾えない: {e!r}")
+# 描いたシートを、ゲームの色（8 段きざみ）で見た数字と図にする（game_colors.py。#1375）。基点と画素が同じ絵は出ない。
+# 失敗しても描画の結果（終了コード）は変えない。SHEET_GAME_COLORS=0 で出さない
+if os.environ.get("SHEET_GAME_COLORS") != "0":
+    tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "game_colors.py")
+    try:
+        # パスは相対にして分けて渡す（全部の絵を 1 本に渡すと、Windows のコマンドの長さの上限を超える）
+        drawn = sorted(os.path.relpath(p, HERE)
+                       for folder in (f"src{sheet_settings.SUFFIX}", os.path.join(f"work{sheet_settings.SUFFIX}", "only"))
+                       for p in glob.glob(os.path.join(HERE, folder, "*.png")) if os.path.getmtime(p) >= start - 2)
+        if drawn:
+            print("[render] ゲームの色（8 段きざみ）で見た数字。★平ら は濃淡がほぼ消えた絵:", flush=True)
+        for i in range(0, len(drawn), 200):
+            subprocess.run([sys.executable, "-X", "utf8", tool, "--brief", *drawn[i:i + 200]], cwd=HERE, timeout=600, check=True)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"[render] 警告: ゲームの色の数字を出せない: {e}")
 # tools/ci/test_render_busy.py が次の行の先頭（[render] done in）を見る（assertNotIn なので、形を変えると素通りになる）
 print(f"[render] done in {time.time() - start:.0f}s" + (f", failed: {' '.join(failed)}" if failed else ""))
 sys.exit(1 if failed else 0)
