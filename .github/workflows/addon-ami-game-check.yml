@@ -102,7 +102,8 @@ jobs:
 
       - name: 本体・pak128・makeobj を用意する
         run: |
-          sudo -E env "PATH=$PATH" bash "$AMI/setup-cloud-game.sh" --check
+          # ubuntu-latest の sudo は -E で環境変数を引き継がないことがあるので、要る物を渡す
+          sudo env "PATH=$PATH" "GH_TOKEN=$GH_TOKEN" "CLOUD_GAME_DIR=$CLOUD_GAME_DIR" "TOOLS_DIR=$TOOLS_DIR" bash "$AMI/setup-cloud-game.sh" --check
           sudo chown -R "$(id -u):$(id -g)" "$CLOUD_GAME_DIR" "$TOOLS_DIR"
 
       - name: 前の版のタグを取る
