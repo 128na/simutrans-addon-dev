@@ -114,7 +114,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # 版のタグのときだけ。組んだ zip をゲームに読ませる（約 10 分）
+  # 版のタグのときだけ。組んだ zip をゲームに読ませる
   game-check:
     if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: pack
