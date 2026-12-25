@@ -22,7 +22,8 @@ ORIGINS="temperate:20:24 snow:532:24"
 START=10; SP=6; VX=4; VY=12
 # 区画 M（crossing_sample.nut の MIXED。温暖側だけ）: j 番目の踏切は (ox + MX + j * 8, oy + 2)。MX = LEN + 14
 # 組の数 N = crossing_sample.nut の TRACKS の数 × ROADS の数（count は nut の 1 行で書いた配列を数える）
-count() { grep "^local $1 = " "$(dirname "$0")/crossing_sample.nut" | grep -o '"[^"]*"' | wc -l; }
+# TRACKS_NUT・ROADS_NUT（"…", "…" の並び）を渡すと、nut の TRACKS・ROADS をそれに替えて敷く（撮りたい組だけ。#1346。checkmap_shot.sh --closed）
+count() { local v=$1_NUT; if [ -n "${!v:-}" ]; then echo "${!v}"; else grep "^local $1 = " "$(dirname "$0")/crossing_sample.nut"; fi | grep -o '"[^"]*"' | wc -l; }
 N=$(($(count TRACKS) * $(count ROADS)))
 MX=$((START + N * SP + 4 + 14)); NMIXED=6
 # 区画 M の組ごとに出る踏切（ami = AMI の踏切、other = ほかの pak の踏切）。docs/objects/crossing.md の「踏切の作り」に書いた結果（2026-11-21）
@@ -209,5 +210,6 @@ PAK=${PAK:-dist/ami.pak}
 
 GAME_TAG=crossing
 game_start "$PAK=ami.pak" || exit 1
-echo "$($M --run-squirrel "$(nut_script ingame/crossing_sample.nut | guard_nut)" --timeout 300)"
+echo "$($M --run-squirrel "$(nut_script ingame/crossing_sample.nut "${TRACKS_NUT:+s/^local TRACKS = .*;/local TRACKS = [$TRACKS_NUT];/}" \
+  "${ROADS_NUT:+s/^local ROADS = .*;/local ROADS = [$ROADS_NUT];/}" | guard_nut)" --timeout 300)"
 $M --run-squirrel "gui.close_all_windows(); gui.set_zoom(3); gui.jump(coord3d(30, 26, 0)); return 1;" > /dev/null

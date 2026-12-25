@@ -340,6 +340,7 @@ step "検証マップの割り付け（全部の物が地図に入るか）と�
 selftest "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
 "$PY" -X utf8 "$AMI/ingame/checkmap.py" --self-test
 "$PY" -X utf8 "$AMI/ingame/checkmap.py" --plan --out "$AMI/work/checkmap/plan"
+"$PY" -X utf8 "$AMI/ingame/checkmap_shot.py" --self-test
 
 step "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか・盛土のアイコンの字が控えと合うか（release.py --check。#345・#422・#1047）"
 selftest "$PY" -X utf8 "$AMI/pack/release.py" --self-test
