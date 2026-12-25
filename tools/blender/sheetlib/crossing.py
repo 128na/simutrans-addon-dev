@@ -649,7 +649,9 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
                     deck = _board_deck(track_path, snow, datums, rail, flange_w, boards)
                 else:
                     deck = _deck(track_path, snow, datums, rail, flange_w, snow_clear, snow_edge, *(() if panel is None else (panel,)))
-                parts = [(_assembly(pos, a, f, closed, lamp, arm_len, grade, sign), front) for pos, a, f, front in assemblies]
+                # 足した引数は、既定なら渡さない（_assembly を差し替えて (pos, a, f, closed, lamp) で受ける使い手がある。pak256 の ami_way_crossing.py）
+                extra = () if grade == 1 and sign is None and arm_len is None else (arm_len,) if grade == 1 and sign is None else (arm_len, grade, sign)
+                parts = [(_assembly(pos, a, f, closed, lamp, *extra), front) for pos, a, f, front in assemblies]
                 all_obs = deck + [ob for obs, _ in parts for ob in obs]
                 tag = f"{sheet}_{'snow_' if snow else ''}{road_dir}_{'closed' if closed else 'open'}"
                 # 停止線は写した道路のセルと同じ位置（ROAD_CY。道路は地面より 1px 下）で描く。後の層に写らないように隠す
@@ -665,7 +667,8 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
                 if snow and snow_track is not None:
                     way_png, s0, s1 = snow_track
                     way_col = {"ns": 3, "ew": 2}[road_dir]  # 線路は道路と直角（直線のセルは ns が列 2、ew が列 3）
-                    back = _blend_track_ends(back, road_dir, _road_cell(os.path.join(_core.SRC, way_png), WAY_SNOW_ROWS, way_col), s0, s1)
+                    way_cell = _road_cell(os.path.join(_core.SRC, way_png), WAY_SNOW_ROWS, way_col, stamp if not closed else None)  # 開閉で同じセル
+                    back = _blend_track_ends(back, road_dir, way_cell, s0, s1)
                 back = _over(back, _layer(tag + "_back", [ob for obs, fr in parts if not fr for ob in obs], all_obs,
                                           alpha=GATE_ALPHA))
                 front = _layer(tag + "_front", [ob for obs, fr in parts if fr for ob in obs], all_obs, alpha=GATE_ALPHA)

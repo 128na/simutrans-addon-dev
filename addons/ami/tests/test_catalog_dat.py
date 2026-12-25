@@ -429,6 +429,18 @@ class DatTest(unittest.TestCase):
             seen[dat["obj"]] += 1
         self.assertTrue(seen["bridge"] and seen["tunnel"])
 
+    def test_crossing_grade_sheets_and_speeds(self):
+        # #1348: 舗装の里道は 30 km/h、土の道は 20 km/h。細い田舎道の踏切は、その道のシートを指し、線路の速さは線路の列
+        self.assertEqual({road.way: self.num(road.way, "topspeed") for road in catalog.STREET_ROADS},
+                         {"ami_road_narrow_paved": 30, "ami_road_narrow_dirt": 20})
+        for name, (track, road) in catalog.STREET_CROSSINGS.items():
+            with self.subTest(name=name):
+                dat = self.dats[name]
+                sheet = dat["openimage[ns][0]"].split(".")[0]
+                self.assertEqual(sheet, f"ami_crossing_{road.way.removeprefix('ami_')}")
+                self.assertEqual((dat["waytype[1]"], self.num(name, "speed[1]")),
+                                 ("track", self.num(track.way, "topspeed")))
+
     def test_crossing_values(self):
         # 速さは両方の way の最高速度（踏切で速度を落とさない）、登場年は遅い方
         pairs = [(name, road.way, track.way) for name, (track, road) in catalog.CROSSINGS.items()]
