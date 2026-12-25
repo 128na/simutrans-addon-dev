@@ -20,7 +20,7 @@
 
 5. カーソルの offset: cursor= の offset（`cell,x,y` の x,y）が、同じ dat のほかの絵のキー（image・backimage など）の offset の y から
    CURSOR_RAISE を引いた値か（#287・#1411。本体が道具のカーソルを下げて描く分。roadsign は同じ値）。
-   置く前のカーソルはタイルの上に出る絵で、offset がこの値と違うとタイルからずれる。ゲームでは撮れないので、ここで守る
+   置く前のカーソルはタイルの上に出る絵で、offset がこの値と違うとタイルからずれる。物が多くてゲームで 1 つずつは見ないので、ここで守る
    （#282 の前、車庫・操車場・停留所・道路標識の cursor= に offset が無く、ずれていた）。展開後の dat を全部読むので、way 系も同じに見る
 
 6. 書き忘れ: icon・cursor のセルが、icons.py が書いた物のままか（#330）。描画（AMI の render.py）は仮のアイコンを描かず（#753）、
@@ -30,7 +30,7 @@
 7. 同じ絵のアイコン: icon の 32px の画素が同じ物が 2 つ以上ないか（#746。カーブの形ごとの壁は直線の絵が同じで、名前でしか選び分けられなかった）。
    共有するのは <物> と <物><SHARE_SUFFIX> だけ
 
-意図して共有・借用するものは、下の SHARE_SUFFIX と BG_BORROW に書く。意図して offset が違うものは CURSOR_OFFSET_ALLOW に書く。
+意図して共有・借用するものは、下の SHARE_SUFFIX と BG_BORROW に書く。絵の offset を地面の位置より下げている物は CURSOR_IMAGE_DROP に書く。
 """
 import argparse
 import glob
@@ -41,24 +41,17 @@ import sys
 _ADDON = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(_ADDON, "blender"))  # check_lib・catalog
 sys.path.append(os.path.join(_ADDON, "pack"))  # ex_graft
-from check_lib import CELL, CURSOR_RAISE, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
+from check_lib import CELL, CURSOR_RAISE, SCALE, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
 from ex_graft import DONOR_SUFFIX as SHARE_SUFFIX  # noqa: E402
 
 from catalog import SIDEWALK_LIGHTS, SIDEWALK_TREES, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
 
 ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab も icon_width = 32）
 
-# cursor= の offset が絵の offset と違ってよい物（名前 → 理由）。盛土（#565・#800・#853）だけ。足すときは理由を書く（#287）
-CURSOR_OFFSET_ALLOW = {
-    # 盛土は高架の way（#565）で、絵は地面の 2 段上のタイルに載る分、offset の y を 32 * SCALE 下げて地面に合わせている（ami_dat.py の EMBANKMENT_OFFSET）。
-    # カーソルは地面の位置に出ると見て通常の offset のまま。ゲームでの見え方はユーザーが確かめる（#565）
-    "ami_embankment_front": "高架の way の絵の offset を下げた分（#565）",
-    "ami_embankment_back": "同上",
-    "ami_embankment_front_closed": "通常の物と同じ（#800）",
-    "ami_embankment_back_closed": "同上",
-    "ami_embankment_front_pyramid": "通常の物と同じ（#853）",
-    "ami_embankment_back_pyramid": "同上",
-}
+# 絵の offset の y を、cursor= の基準（タイルの地面の位置）より下げている物（名前 → 下げた画素数。pak128 の値で、検査で SCALE を掛ける）。
+# 盛土（#565・#800・#853）は高架の way で、絵が地面の 2 段上のタイルに載る分を下げている（ami_dat.py の EMBANKMENT_OFFSET）。
+# カーソルは地面の位置に出るので、下げた分を引いてから CURSOR_RAISE を掛ける。足すときは理由を書く（#287・#1411）
+CURSOR_IMAGE_DROP = {f"ami_embankment_{side}{kind}": 32 for side in ("front", "back") for kind in ("", "_closed", "_pyramid")}
 
 # 意図して共有するもの: 名前が <物><SHARE_SUFFIX> の物は、<物> と同じキーで同じセルを指してよい
 # （ex_donors.dat の分岐の追加画像の提供用の物。SHARE_SUFFIX は donor_dat.py の DONOR_SUFFIX。icons.py は ex_donors.dat を書かず、
@@ -351,10 +344,11 @@ def check_cursor_offsets(objs, mine=lambda name: True):
     errors = []
     for o in objs:
         cursor = o["keys"].get("cursor")
-        if cursor is None or not cell_of(cursor) or o["name"] in CURSOR_OFFSET_ALLOW or not mine(o["name"]):
+        if cursor is None or not cell_of(cursor) or not mine(o["name"]):
             continue
         want = offset_of(cursor)
         raised = 0 if o["keys"].get("obj") == "roadsign" else CURSOR_RAISE
+        raised += CURSOR_IMAGE_DROP.get(o["name"], 0) * SCALE
         got = {}
         for k, v in o["keys"].items():
             if k not in ("icon", "cursor") and cell_of(v):
@@ -364,7 +358,7 @@ def check_cursor_offsets(objs, mine=lambda name: True):
             if (want or (0, 0)) != expected:
                 shown = "（無し）" if want is None else f"{want}"
                 errors.append(f"{o['name']}（{o['file']}）: cursor の offset {shown} が、絵（{keys[0]} ほか {len(keys)} キー）の offset {off} から決まる {expected} と違う。"
-                              f"道具のカーソルがタイルからずれる（絵の y から {raised} を引く。#1411）。意図したものなら check_icons.py の CURSOR_OFFSET_ALLOW に理由を書く")
+                              f"道具のカーソルがタイルからずれる（絵の y から {raised} を引く。#1411）。絵の offset を下げた物なら check_icons.py の CURSOR_IMAGE_DROP に理由を書く")
                 break
     return errors
 
@@ -550,7 +544,7 @@ def collect(src, shard=None, only=None, cross=False, defer=False):
     errors += check_sources(src, objs, skipped_names, mine, cross)
     errors += check_catenary_tracks(all_objs, mine)
 
-    # 5. cursor= の offset が絵と同じか（#287。シートの有無に関わらないので、飛ばした物も含めた全部を見る）
+    # 5. cursor= の offset が絵の offset から決まる値か（#287・#1411。シートの有無に関わらないので、飛ばした物も含めた全部を見る）
     errors += check_cursor_offsets(all_objs, mine)
 
     # 6. アイコン・カーソルのセルが、icons.py が書いた物のままか（#330。icons.py を流していない物を見つける）
