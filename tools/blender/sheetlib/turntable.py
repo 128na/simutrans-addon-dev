@@ -266,6 +266,12 @@ def _turntable(snow, rail):
     hcx, hcy = -TT_BRIDGE_END + hx / 2 + 0.25, TT_BRIDGE_HALF + hy / 2
     bridge.append(box(hcx, hcy, (z0 + top) / 2, hx + 0.2, hy, top - z0))  # 運転室を載せる張り出し（北の側）
     moving = [_obj("turntable_bridge", bridge, _M_BRIDGE)]
+    if snow:  # 桁と張り出しの天面に積もった雪（厚みの無い板。側面の緑は残す）
+        def plate(x0, x1, y0, y1, z=top + 0.004):
+            return [Vector((x0, y0, z)), Vector((x1, y0, z)), Vector((x1, y1, z)), Vector((x0, y1, z))], [(0, 1, 2, 3)]
+        moving.append(_obj("turntable_bridge_snow", [
+            plate(-TT_BRIDGE_END, TT_BRIDGE_END, -TT_BRIDGE_HALF, TT_BRIDGE_HALF),
+            plate(hcx - hx / 2 - 0.1, hcx + hx / 2 + 0.1, TT_BRIDGE_HALF, TT_BRIDGE_HALF + hy)], _M_TT_SNOW))
     moving += _track_objs("turntable_tt", _track("x", -TT_BRIDGE_END, TT_BRIDGE_END, top, rail), snow, _M_TT_SNOW)
     moving += _hut(hcx, hcy, hx, hy, hz, top, snow)
     return [ob for ob in obs if ob is not None], [ob for ob in moving if ob is not None]
