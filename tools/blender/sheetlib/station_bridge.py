@@ -1,13 +1,13 @@
-"""跨線橋つきの低いホーム（building の stop。AMI の ami_rail_footbridge。#1330）のシート。平地の直線だけの 16 配置。
+"""跨線橋つきの低いホーム（building の stop。AMI の ami_rail_footbridge・ami_rail_footbridge_reverse。#1330・#1379）のシート。平地の直線だけの 16 配置。
 
 1 マスの駅の建物に、低いホーム（rail_platform.py の build_platform）・屋根つきの階段・自分の線路をまたぐ橋の半分をまとめる（1 マスに駅の建物は
 1 つだけなので）。通路はタイルの端から端まであり、向かい合わせ・背中合わせ・同じ向きのどれで隣に並べても、境で橋がつながる（#1347）。
 線路に沿う両端とも隣のホームが無い 1 マスだけの配置（6・7・14・15）は、ホームも階段も無い橋と橋脚だけにする（通過線をまたぐ所。#1374）。
 橋脚はタイルの両側の境に立て、線路の両側に隣の橋がある前提で影を落とす。
-階段の下りる側の隣にホームが無い端の配置（東西は東の端 3・11、南北は南の端 2・10）は、踊り場で折り返して、橋の下からホームの続く側へ出る（#1374）。
-橋の位置と階段の向きは、符号 way で線路の向きに反転できる（+1 = 橋が西・北に寄り、階段が東・南へ下りる今の形。-1 はその逆で、まだどのシートも使わない）。
+階段の下りる側の隣にホームが無い端の配置（東西は東の端 3・11、南北は南の端 2・10。反転した形は西の端 5・13、北の端 4・12）は、踊り場で折り返して、橋の下からホームの続く側へ出る（#1374）。
+橋の位置と階段の向きは、符号 way で線路の向きに反転できる（+1 = 橋が西・北に寄り、階段が東・南へ下りる ami_rail_footbridge。-1 はその逆の ami_rail_footbridge_reverse。#1379）。
 どの部品も自分のタイルの柱の中に収めるので、本体のタイル順の描画で前後が狂わない（境を越えるのは、隣の橋の同じ断面に隠れる端の飾りと屋根の
-出、橋だけの形の長い壁の 0.16、折り返し階段の柱の足元の 0.05 だけ）。
+出、階段の付かない長い壁の 0.16、折り返し階段の柱の足元の 0.05 だけ）。
 南北の線路は、東西の形を x で裏返してから 90 度回す（階段の口と橋の窓が、どちらの向きでもカメラの側を向く。画面では左右の鏡写し）。
 
 座標はタイル 1 辺 = 10、+x = 東、z は上。線路に直角の向きは、線路の中心からホームの側へ u で書き、世界の y = s * u（s = +1 は北のホーム）。
@@ -137,8 +137,8 @@ def _fold(m, wall, roof, rib, girder, band):
     out, d = (low[0], -1) if m.s > 0 else (low[1], 1)      # カメラの側を向く面
     head, n = 1.74, 5
 
-    def flight(z0, u0, u1, face):
-        """x = SX0（高さ z0）から FM（高さ FZ）まで。face はカメラの側の面の u"""
+    def flight(z0, u0, u1, face, windows=2):
+        """x = SX0（高さ z0）から FM（高さ FZ）まで。face はカメラの側の面の u、windows は窓の数"""
         def z(x):
             return z0 + (FZ - z0) * (x - SX0) / (FM - SX0)
 
@@ -155,7 +155,7 @@ def _fold(m, wall, roof, rib, girder, band):
         strip(-0.5, -0.22, *sorted((face, face + d * 0.06)), girder)
         strip(0.10, 0.38, *sorted((face, face + d * 0.05)), band)
         span = (FM - SX0) / 2
-        for k in range(2):
+        for k in range(windows):
             a, b = SX0 + span * k + 0.22, SX0 + span * (k + 1) - 0.22
             strip(0.56, 1.48, *sorted((face, face + d * 0.05)), WHITE, a - 0.13, b + 0.13)
             strip(0.70, 1.34, *sorted((face, face + d * 0.08)), P.LIT, a, b)
@@ -173,7 +173,8 @@ def _fold(m, wall, roof, rib, girder, band):
             sloped(x - 0.12, x + 0.12, 0.02, 0.33 if m.snow else 0.24, P.SNOW_LOW if m.snow else rib)
 
     flight(FLOOR, *up, up[0] if m.s > 0 else up[1])
-    flight(PLAT, *low, out)
+    # 反転した形の奥のホームでは、下の階段は橋の陰に隠れ、窓の角だけが橋の下に 2px 覗いて夜に光る点になるので、窓を付けない（#1379）
+    flight(PLAT, *low, out, 0 if m.way < 0 and m.s > 0 else 2)
     # 踊り場
     u0, u1 = FU[0], FU[2]
     m.box(m.near, TREAD, FM, FL, u0, u1, FZ - 0.06, FZ)
@@ -214,10 +215,10 @@ def _bridge(m):
     piers(m, P.MINT, CONCRETE)
     single, fold = m.kind == "single", m.kind == "fold"
     stair_u = ((FU[1], FU[2]) if m.s > 0 else (FU[0], FU[1])) if fold else (SU0, SU1)
-    # 橋だけの形は、長い壁を境の外へ 1px 出す（隣の橋の妻壁の角が、境に明るい縦の線で残るのを隠す）
+    # 階段の付かない長い壁（橋だけの形と、反転した形の全部）は、境の外へ 1px 出す（隣の橋の妻壁の角が、境に明るい縦の線で残るのを隠す）
     face, fd = (BX1, 1) if m.way > 0 else (BX0, -1)              # カメラの側（反転した後の東・南）を向く長い壁
     clear = single or m.way < 0                                  # その壁に階段が付かない
-    wall_u = (U_JOIN - 0.16, U_END + 0.16) if single else (U_JOIN, U_END)
+    wall_u = (U_JOIN - 0.16, U_END + 0.16) if clear else (U_JOIN, U_END)
     if not single and not fold:
         stair_posts(m, P.MINT, CONCRETE)
     eave, ridge, mid = 6.6, 7.2, (BX0 + BX1) / 2
@@ -238,7 +239,7 @@ def _bridge(m):
         m.box("front", band, BX1, BX1 + 0.05, stair_u[1], U_END, FLOOR + 0.12, FLOOR + 0.42)       # 階段より外の短い壁
     if m.s > 0 and not m.snow and not clear:     # 奥のホームでは短い壁の上の端だけが階段の屋根の上に覗き、白い点に見えるので、屋根と同じトタンの水切りで覆う（雪では壁の色の方がなじむ）
         m.box("front", roof, BX1, BX1 + 0.06, stair_u[1], U_END, eave - 1.0, eave)
-    pitch = (U_END - U_JOIN) / 6 if single else WINDOW_PITCH      # 橋だけの形は両端の壁を同じ幅にする（境で壁が広く見えない）
+    pitch = (U_END - U_JOIN) / 6 if clear else WINDOW_PITCH       # 階段の付かない壁は両端の壁を同じ幅にする（境で壁が広く見えない）
     for k in range(6):
         u = U_JOIN + pitch * (k + 0.5)
         if clear or u + 0.6 < stair_u[0]:
@@ -304,7 +305,8 @@ def _bridge(m):
         sloped(x - 0.13, x + 0.13, 0.02, 0.33 if m.snow else 0.24, P.SNOW_LOW if m.snow else rib)
     m.box(m.near, dark, SX0, SX0 + 0.05, SU0 + 0.16, SU1 - 0.16, FLOOR - 0.3, FLOOR + head)
     # 下の口: 奥は灯りの点いた通路（夜に光る）、枠と黄色の案内板
-    m.box(m.near, P.LAMP, SX1 - 0.40, SX1 - 0.35, SU0 + 0.1, SU1 - 0.1, PLAT, PLAT + head)
+    if m.way > 0:                # 反転した形の口はカメラの反対を向く。灯りを置くと、下の縁から 1px の白い点が覗く（#1379）
+        m.box(m.near, P.LAMP, SX1 - 0.40, SX1 - 0.35, SU0 + 0.1, SU1 - 0.1, PLAT, PLAT + head)
     m.box(m.near, trim, SX1 - 0.02, SX1 + 0.08, SU0, SU0 + 0.26, PLAT, PLAT + head)
     m.box(m.near, trim, SX1 - 0.02, SX1 + 0.08, SU1 - 0.26, SU1, PLAT, PLAT + head)
     m.box(m.near, YELLOW, SX1 - 0.02, SX1 + 0.12, SU0 + 0.1, SU1 - 0.1, PLAT + head - 0.38, PLAT + head)

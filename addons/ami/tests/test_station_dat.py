@@ -38,7 +38,12 @@ class StationDat(unittest.TestCase):
 
     def test_footbridge(self):
         want = {(key, la, s): (2 * s + front, la) for la in range(16) for s in (0, 1) for front, key in enumerate(("backimage", "frontimage"))}
-        self.check("ami_rail_footbridge", 16, want, ("type=stop", "cost=120000", "noconstruction=1"))
+        for name in ("ami_rail_footbridge", "ami_rail_footbridge_reverse"):  # 逆向き（#1379）は絵だけが違う
+            self.check(name, 16, want, ("type=stop", "cost=120000", "noconstruction=1"))
+
+    def test_reverse_values(self):
+        """逆向きの dat は、名前（とシートの名前）のほかは今の物と同じ（値段・維持費・性能・年代。#1379）"""
+        self.assertEqual(text_of("ami_rail_footbridge_reverse").replace("footbridge_reverse", "footbridge"), text_of("ami_rail_footbridge"))
 
 
 if __name__ == "__main__":

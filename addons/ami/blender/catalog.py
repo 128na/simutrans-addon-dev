@@ -538,6 +538,8 @@ RAIL_PLATFORM = f"{PREFIX}rail_platform"
 RAIL_CANOPY = f"{PREFIX}rail_platform_canopy"
 RAIL_STATION = f"{PREFIX}rail_station"
 RAIL_FOOTBRIDGE = f"{PREFIX}rail_footbridge"
+RAIL_FOOTBRIDGE_REVERSE = f"{PREFIX}rail_footbridge_reverse"  # 橋と階段を線路の向きに反転した物（#1379）
+RAIL_FOOTBRIDGES = {RAIL_FOOTBRIDGE: 1, RAIL_FOOTBRIDGE_REVERSE: -1}  # 名前 → station_bridge_sheet の way
 
 # 路面電車の低床ホーム（#1092）: 名前 → 曲線か。曲線の物は、配置 16〜47（直角カーブと斜めは本体が同じ配置にする）を弧に沿わせた別の建物。
 # 名前の頭 ami_tram で、build.py が路面軌道の pak（ami_tram.pak）に入れる。寸法は sheetlib の tram_platform.py。作りは docs/objects/platform.md
@@ -743,6 +745,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # プラットホーム（#691）: 乗客の駅の建物。アイコンは線路の色で、左上に「駅」（操車場の「操」と見分ける）。速度は出さない
     ("rail_platform_canopy$", NameKind("rail", "{wt}の上屋つきのプラットホーム", speed=False, icon="platform", mark="屋")),  # #1330
     ("rail_station$", NameKind("rail", "{wt}の駅舎", speed=False, icon="station", mark="舎")),
+    ("rail_footbridge_reverse$", NameKind("rail", "{wt}の跨線橋つきのプラットホーム（逆向き）", speed=False, icon="footbridge", mark="跨")),  # #1379
     ("rail_footbridge$", NameKind("rail", "{wt}の跨線橋つきのプラットホーム", speed=False, icon="footbridge", mark="跨")),
     ("rail_platform$", NameKind("rail", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
     ("rail_ballast_double$", NameKind("rail", "{wt}（1 マス複線・OTRP 専用）")),  # #1103
