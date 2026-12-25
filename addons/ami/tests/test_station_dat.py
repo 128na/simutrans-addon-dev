@@ -1,6 +1,6 @@
 """駅の上屋・駅舎・跨線橋（#1330）の dat のキーが指すセルと値の確かめ。Blender は使わない。
 
-期待は実装から導かず、決まりで書く。列は layout。上屋は layout 0〜7 が奥の絵・8〜15 が手前の絵で、行 0 = 夏・1 = 雪。
+期待は実装から導かず、決まりで書く。上屋は 112 配置で、列 = layout % 16、行 = 季節 * 8 + layout // 16（#1354）。ほかの列は layout。
 駅舎は奥の絵だけで、行 0 = 夏・1 = 雪。跨線橋は全部の layout に奥と手前があり、行 0・1 = 夏の奥・手前、行 2・3 = 雪の奥・手前。
 """
 import os
@@ -25,8 +25,12 @@ class StationDat(unittest.TestCase):
             self.assertIn(line + "\n", text)
 
     def test_canopy(self):
-        want = {("frontimage" if la >= 8 else "backimage", la, s): (s, la) for la in range(16) for s in (0, 1)}
-        self.check("ami_rail_platform_canopy", 16, want, ("type=stop", "cost=120000", "noconstruction=1"))
+        # 平地（0〜15）と坂（48〜111）はビット 3 が手前の絵、斜め（16〜47）は奥の絵。横の斜めの手前の側（40〜47）と、二段の坂の 96〜103 は、
+        # 奥の絵のほかに手前の絵もある（列は同じで、季節ごとの 8 行目。0 から数えて 7）
+        want = {("frontimage" if la & 8 and not 16 <= la < 48 else "backimage", la, s): (8 * s + la // 16, la % 16) for la in range(112) for s in (0, 1)}
+        want.update({("frontimage", la, s): (8 * s + 7, la % 16) for la in (*range(40, 48), *range(96, 104)) for s in (0, 1)})
+        self.assertEqual(len(want), 2 * (112 + 16))
+        self.check("ami_rail_platform_canopy", 112, want, ("type=stop", "cost=120000", "noconstruction=1"))
 
     def test_station(self):
         want = {("backimage", la, s): (s, la) for la in range(4) for s in (0, 1)}

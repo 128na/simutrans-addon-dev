@@ -465,7 +465,7 @@ $env:SHEET_LAYOUT = "1"; & $env:SHEET_BLENDER -b --factory-startup --python-exit
 
 ## CI の道具（`ci/`）
 
-アドオンごとのワークフロー（`.github/workflows/addon-<アドオン>.yml`）は、アドオンの `check.sh` を呼ぶだけ。同じ `check.sh` を手元（Windows は Git Bash）で回せば、CI と同じ検査になる（GitHub Actions を使えないときの代わり）。道具の版はアドオンの `ci.env` に書く（[#50](https://github.com/128na/simutrans-addon-dev/issues/50)）。
+アドオンごとのワークフロー（`.github/workflows/addon-<アドオン>.yml`）は、アドオンの `check.sh` を呼ぶだけ。AMI の配る zip を組んで下書きの Release を作る `addon-ami-release.yml` は別（[AMI の README](../addons/ami/README.md#ビルド) の「版の配り方」）。同じ `check.sh` を手元（Windows は Git Bash）で回せば、CI と同じ検査になる（GitHub Actions を使えないときの代わり）。道具の版はアドオンの `ci.env` に書く（[#50](https://github.com/128na/simutrans-addon-dev/issues/50)）。
 
 ```bash
 bash addons/ami/check.sh                 # ruff・dat の書き忘れ・dat_linter・pak のビルド・画面を出さない本体での pak の読み込み（Windows の手元は要 HEADLESS_SIM_BIN と HEADLESS_PAKSET）
