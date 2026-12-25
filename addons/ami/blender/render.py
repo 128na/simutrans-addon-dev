@@ -1408,13 +1408,14 @@ for _name, _style in catalog.STREETS.items():
 # 1 車線の幅は通常の道路と同じ（路側線から中央の車線境界まで EDGE_LINE = 3.37。2 本の路側線の間は 3.37）。路側線の外の路肩も通常の道路と同じ（タイルの端まで 5 - 3.37 = 1.63）
 LANE_STRIP = dict(half=R.EDGE_LINE / 2 + (R.TILE / 2 - R.EDGE_LINE), edge=R.EDGE_LINE / 2)
 # 1 車線の帯の走行跡（#1395）: 道路の 1 車線分の跡（中央線からの位置）を、帯の中心（= 車線の中心 EDGE_LINE / 2）からの位置に直す。
-# 経路の左右に写すので、片側の跡だけを渡す。幅の無い帯（交差点の塗り）は持たない
+# 経路の左右に写すので、片側の跡だけを渡す。幅の無い帯（交差点の塗り）は持たない。road_sheet は帯の道路の直線などに走行跡
+# （group "weathering"）を描かない（#802）ので、路面の本体（group "body"）として描く
 LANE_WEAR = {n: tuple((a - R.EDGE_LINE / 2, b - R.EDGE_LINE / 2) for a, b in spans if a > R.EDGE_LINE / 2) for n, (spans, _) in ROAD_WEAR.items()}
 LANE_WEAR = {n: spans for n, spans in LANE_WEAR.items() if spans}
 for _side in ("front", "back"):
     _lane = f"ami_road_expressway_lane_{_side}"
-    R.ROAD_PROFILES[_lane] = dict(R.ROAD_PROFILES[catalog.ROAD_EXPRESSWAY.key], sheet=_lane, prefix=_lane + "_", groups=("body", "marking", "shoulder", "weathering"),
-                                  parts=RP.shoulder_parts() + RP.wear_band_parts(LANE_WEAR),
+    R.ROAD_PROFILES[_lane] = dict(R.ROAD_PROFILES[catalog.ROAD_EXPRESSWAY.key], sheet=_lane, prefix=_lane + "_", groups=("body", "marking", "shoulder"),
+                                  parts=RP.shoulder_parts() + tuple(dataclasses.replace(p, group="body") for p in RP.wear_band_parts(LANE_WEAR)),
                                   strip=dict(LANE_STRIP, side=_side), curve=None, switches=False, ex_switches=False, switch_ruts=False,
                                   priority_cross=False, open_cross=False, corner_arcs=False, switch_diag=False, center=None)
     SHEETS[_lane] = _road_target(_lane)
