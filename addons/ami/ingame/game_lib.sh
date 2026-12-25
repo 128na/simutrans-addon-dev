@@ -184,6 +184,7 @@ game_wait_linux() {
     if timeout 20 python -X utf8 "$MCP_CLIENT" --port "$1" --timeout 5 --run-squirrel "return 1;" 2> /dev/null | grep -q '"result": *"\?1'; then
       game_no_usage_log "$dir"; return
     fi
+    grep -aq "^FATAL ERROR" "$dir/simu.log" 2> /dev/null && break  # 知らせの窓を出したまま終わらない
     if [ -n "$(game_pids "$dir")" ]; then seen=1
     elif [ -n "$seen" ] || [ "$i" -gt 5 ]; then break; fi
     sleep 2
