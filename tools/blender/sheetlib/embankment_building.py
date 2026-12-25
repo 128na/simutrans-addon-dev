@@ -4,7 +4,7 @@
 way の形の式（_emb_height・_emb_solid）をそのまま使う。坂の脇・内の角・1 段の直線（#1139）は、傾いた平面を高さ 0〜上端で切った形（_solid）で、
 外へ向かう傾きを直線と同じ 1 タイルで 2 段にそろえるので、直線・外の角・way と並べても面と法枠の線が続く。
 建物は隣とつながらないので、側面はどの辺にも作る。
-上端の高さの平らな面（内の角と 2 段の坂の脇の切り）は法枠でなく、歩道の見た目（敷石と、法面との境の縁石。_top。#1172）。
+上端の高さの平らな面（内の角と 2 段の坂の脇の切り）は法枠でなく、歩道の見た目（敷石と、法面との境の縁石。way と同じ embankment_parts の paved_top。#1172）。
 シートは 2 行（夏・雪）で、列は sheet_rows の embankment_building_cells（1x1 は layout の数、1x2 はその 2 倍）。
 """
 import os
@@ -15,8 +15,9 @@ from sheet_rows import EMBANKMENT_BUILDING_LAYOUT_COUNT, embankment_building_cel
 
 from . import sheetlib as _s
 from .cells import CELL, GROUND_CY, SCALE, _ground_mask, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba, spread_rows
-from .core import H, TILE, WORK, clear_models, make_material, material, mesh_object, named_materials, set_anchor
-from .road_parts import CURB_W, _M_CURB
+from .core import H, TILE, WORK, clear_models, material, mesh_object, named_materials, set_anchor
+from .embankment_parts import EMBANKMENT_MAT, align_lattice, clip_poly, paved_top
+from .road_parts import _M_CURB
 
 # layout 順の (way の形の名前, 側)。地図を右へ 90 度回すと layout が (l + 3) % 4 になる（本体の gebaeude.cc の rotate_layout）ので、
 # 法面の向き（直線）は 南・東・北・西、台の高い角（外の角）は 北西・南西・南東・北東 の順にする
@@ -55,19 +56,6 @@ _PLANES = {
 }
 
 
-def _clip(poly, g):
-    """多角形 poly を g(p) >= 0 の側だけ残す"""
-    out = []
-    for p, q in zip(poly, poly[1:] + poly[:1]):
-        a, b = g(p), g(q)
-        if a >= 0:
-            out.append(p)
-        if a > 0 > b or a < 0 < b:
-            t = a / (a - b)
-            out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
-    return out
-
-
 def _area(poly):
     """多角形の面積"""
     return abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1]))) / 2
@@ -78,13 +66,13 @@ def _in_tile(poly):
     half = TILE / 2
     for a in (0, 1):
         for sign in (1, -1):
-            poly = _clip(poly, lambda p: half - sign * p[a])
+            poly = clip_poly(poly, lambda p: half - sign * p[a])
     return poly
 
 
 def _solid(fns, top, lips):
     """高さ（段）min(top, max(fns)) の面と、タイルの縁の縦の面（頂点, 面, 上端の平らな面）。fns は一次式。高さ 0 以下の所は作らない（地面が見える）。
-    上端の平らな面は面に入れず、(その面の一次式, 多角形) の一覧で返す（歩道の見た目で別に作る。_top）。
+    上端の平らな面は面に入れず、(その面の一次式, 多角形) の一覧で返す（歩道の見た目で別に作る。embankment_parts の paved_top）。
     lips は (西, 東, 南, 北) の辺を外へ延ばす長さ。面は延長上に置く（傾きを変えない）"""
     half = TILE / 2
     x0, x1, y0, y1 = -half - lips[0], half + lips[1], -half - lips[2], half + lips[3]
@@ -94,8 +82,8 @@ def _solid(fns, top, lips):
         part = square
         for j, other in enumerate(fns):
             if j != i:
-                part = _clip(part, lambda p: f(p) - other(p))
-        polys += [(_clip(_clip(part, f), lambda p: top - f(p)), None), (_clip(part, lambda p: f(p) - top), f)]
+                part = clip_poly(part, lambda p: f(p) - other(p))
+        polys += [(clip_poly(clip_poly(part, f), lambda p: top - f(p)), None), (clip_poly(part, lambda p: f(p) - top), f)]
     verts, faces, tops = [], [], []
 
     def add(p, z):
@@ -139,26 +127,6 @@ def _part(kind, layout, tile, lip):
         lips[2 if layout == 0 else 1] = _FOOT_LIP
     fns = [_plane(layout, 1 if side == "right" else -1, tile, *p) for p in planes]
     return _solid(fns, top, lips), top, "toe" if toe else None
-
-
-def _top(tops, top, paving, curb):
-    """上端の平らな面を歩道の見た目にする: 法面との境（多角形の、面の一次式が上端に等しい辺）から幅 CURB_W を縁石、残りを敷石にする。
-    隣のマスとの境には縁を引かない（並べた上の面がつながる）。面の高さは変えない（輪郭が変わらない）"""
-    half = TILE / 2
-    for name, spec, part in (("top_curb", curb, -1), ("top_paving", paving, 1)):
-        verts, faces = [], []
-        for f, poly in tops:
-            # f は一次式なので、勾配の大きさで割ると境の直線からの距離になる
-            grad = np.hypot(f((1, 0)) - f((0, 0)), f((0, 1)) - f((0, 0)))
-            piece = _clip(poly, lambda p: part * ((f(p) - top) / grad - CURB_W))
-            if len(piece) >= 3:
-                faces.append(tuple(range(len(verts), len(verts) + len(piece))))
-                verts += [Vector((p[0], p[1], H * top)) for p in piece]
-        if not faces:
-            continue
-        # まだらの粒の大きさは物の外形で決まるので、使わない頂点を四隅に足して、歩道の敷石の板とおおよそ同じ 1 タイルの大きさにする
-        verts += [Vector((x, y, H * top)) for x in (-half, half) for y in (-half, half)]
-        mesh_object(name, verts, faces, make_material(spec, name))
 
 
 def _foot(verts, faces, layout, lip):
@@ -230,8 +198,8 @@ def embankment_building_sheet(sheet, kind, mat_skin, snow_skin, lip, paving, sno
                 else:
                     (verts, faces, tops), level, foot = _part(kind, layout, tile, lip)
                     geom = verts, faces
-                mesh_object("embankment", *geom, material(*_s.EMBANKMENT_MAT))
+                align_lattice(mesh_object("embankment", *geom, material(*EMBANKMENT_MAT)))
                 if tops:
-                    _top(tops, level, *on_top)
+                    paved_top(tops, level, *on_top)
                 cells[(row, col)] = _cell(f"{sheet}{tag}_{col}", layout, foot, snow=bool(tag))
     make_sheet(cells, 2, len(cols), os.path.join(_s.SRC, sheet + ".png"))

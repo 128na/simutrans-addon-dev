@@ -362,21 +362,25 @@ def shoulder_parts(group="shoulder"):
                  carve=lambda t, k: t.hw * (EDGE_LINE + LINE_W / 2) / ROAD_HW),)
 
 
-def wear_band_parts(spans, turns_only=False):
-    """走行跡を、濃さの段の無い帯だけにする部品（既定の油の帯と WEAR_LAYERS の 3 段の代わり）。spans は中央線からの (内の縁, 外の縁) の並びで、
-    左右に描く。描き分けの "parts" に足すと、build_road が ROAD_PARTS の同じ名前の部品と置き換える。経路が WearPath.fill なら、帯と同じ高さ・
-    同じ材質で十字の中を塗る（四角の角は路肩の帯の下に隠れる）。turns_only は、分岐の絵の枝の経路（WearPath.sides が片側だけ）にだけ描く
-    （直線に帯が無い道路は、十字の中も塗らない）"""
-    strips = _lane_strips(spans)
+def wear_band_parts(layers, turns_only=False):
+    """走行跡を、縁へ向かって段々に薄くした帯にする部品（既定の油の帯と WEAR_LAYERS の 3 段の代わり。#1217・#1350）。layers は
+    {部品の名前（oil・wear0〜2）: 中央線からの (内の縁, 外の縁) の並び} で、左右に描く。後の名前ほど上に重ね、無い名前は描かない。描き分けの "parts" に
+    足すと、build_road が ROAD_PARTS の同じ名前の部品と置き換える。経路が WearPath.fill なら、いちばん上の帯の材質で十字の中を塗る（四角の角は
+    路肩の帯の下に隠れる）。turns_only は、分岐の絵の枝の経路（WearPath.sides が片側だけ）にだけ描く（直線に帯が無い道路は、十字の中も塗らない）"""
+    names = ("oil", *(f"wear{i}" for i in range(len(WEAR_LAYERS))))
+    top = [n for n in names if n in layers][-1]
 
-    def band(path, k):
-        if turns_only and len(getattr(path, "sides", (1, -1))) == 2:
-            return None
-        fill = getattr(path, "fill", 0.0)
-        return box(0, 0, 0.002, 2 * fill, 2 * fill, 0.004) if fill else strips(path, k)
+    def shape(i, n):
+        strips = _lane_strips(layers[n], z=0.0005 * i) if n in layers else None
 
-    return tuple(Part(n, "bed", "lane", _M_ROAD_ASPHALT, band if n == "wear0" else (lambda path, k: None), "weathering")
-                 for n in ("oil", *(f"wear{i}" for i in range(len(WEAR_LAYERS)))))
+        def band(path, k):
+            fill = getattr(path, "fill", 0.0)
+            if strips is None or (fill and n != top) or (turns_only and len(getattr(path, "sides", (1, -1))) == 2):
+                return None
+            return box(0, 0, 0.003, 2 * fill, 2 * fill, 0.006) if fill else strips(path, k)
+        return band
+
+    return tuple(Part(n, "bed", "lane", _M_ROAD_ASPHALT, shape(i, n), "weathering") for i, n in enumerate(names))
 
 
 # 中央線の破線（RoadTile の白線の種類 "cdash"）: 区切りをタイルの辺にそろえる。タイルの中の線の長さを、直線は CENTER_DASHES[0] 本、

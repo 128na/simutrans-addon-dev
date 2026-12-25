@@ -79,6 +79,10 @@ python -X utf8 tools\zoom_preview.py addons\ami\src\ami_rail_ballast.png --back 
 - 再現するのは、色の段（不透明は 5 ビット、半透明は RGB343 と 31 段の濃さ）、特別な色の昼と夜、縮小（区画に特別な色か半透明があれば最初の 1 つ）。水・雪の地面と、会社ごとの色は入らない
 - ゲームの画面との一致（2026-12-24、OTRP v64、pak128、16 ビットの画面、昼と夜〔段 4〕）: 線路の直線は 4 つの倍率で照合した画素が全部一致。中央分離帯の街灯（半透明の発光色）を道路に重ねた所は、等倍で全部一致、1/2・1/4・1/8 は 98.6%・94.7%・90.2%。縮小で光が隣のタイルと重なる所の違いの原因は確かめていない。並べた図（左は下見で出した道の画素をゲームの地面に重ねた合成、右がゲーム）: [zoom_preview_vs_game.png](../addons/ami/docs/zoom_preview_vs_game.png)
 
+## 路面に粒を入れる後処理（`blender/road_grain.py`）
+
+道路と路面表示のシートの、路面の画素（中立の暗い灰）だけに骨材の細かい濃淡を足し、3 色を同じ 8 段に丸める（#1350）。AMI は `addons/ami/blender/render.py` の `ROAD_GRAIN_SHEETS` のシートに、描いた後に自動で掛ける。同じ絵に 2 度は掛けない（粒が重なる）。決まりは [road.md](../addons/ami/docs/objects/road.md) の「路面の色」。
+
 ## 灰色の段をそろえる後処理（`blender/level_greys.py`）
 
 灰色の面が、ゲームの 16 ビットの色で緑・赤紫に寄るのを、描いた後に直す（[#1218](https://github.com/128na/simutrans-addon-dev/issues/1218)）。pak256 の `tools/greys.py` の `level_steps` を写した物。掛けて良くなる絵と悪くなる絵の見分けは [pak-image-color.md](../docs/reference/pak-image-color.md#灰色の面の色ずれと後処理)。

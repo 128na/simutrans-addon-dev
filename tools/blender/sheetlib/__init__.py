@@ -54,6 +54,7 @@
                  腕の長い信号機（trafficlight_mast_sheet。4・6 車線向け。#1144）
     roadsign3d   道路標識の板の立体（roadsign の roadsign_sheet が使う）
     trafficlight3d 道路の信号機の立体（roadsign の trafficlight_sheet・trafficlight_mast_sheet が使う）
+    embankment_parts 盛土の way と建物で共通の、法枠の向き（align_lattice）と上の平らな面（paved_top）。road_parts を import する（#1352）
     embankment_building 盛土の建物の版のシート（盛土の way の形を使う。名前が embankment_building・EMBANKMENT_BUILDING で始まるものだけを出す）
     stayed       斜張橋に見せる補助の way のシート（高架の本線の脇に敷く主塔・ケーブル・桁。名前が stayed・STAYED で始まるものだけを出す）
     airport      空港の way（誘導路・路肩・滑走路・エプロン）と滑走路の端の建物のシート（名前が airport・AIRPORT で始まるものだけを出す）
