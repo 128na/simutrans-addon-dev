@@ -102,6 +102,10 @@ python -X utf8 ../../tools/blender/game_colors.py --survey src
 
 道路と路面表示のシートの、路面の画素（中立の暗い灰）だけに骨材の細かい濃淡を足し、3 色を同じ 8 段に丸める（#1350）。AMI は `addons/ami/blender/render.py` の `ROAD_GRAIN_SHEETS` のシートに、描いた後に自動で掛ける。同じ絵に 2 度は掛けない（粒が重なる）。決まりは [road.md](../addons/ami/docs/objects/road.md) の「路面の色」。
 
+## 芝を地面の草と雪にする後処理（`blender/turf_grain.py`）
+
+ラウンドアバウトの路面表示の、輪の外の四隅と中央の島の芝の画素を、ゲームの温帯の草と雪の色と粒で塗る（#1443）。AMI は `addons/ami/blender/render.py` が、`ami_mark_roundabout`・`ami_mark_roundabout_b` を描いた後に自動で掛ける。決まりは [marking.md](../addons/ami/docs/objects/marking.md) の「ラウンドアバウトの路面表示の作り」。
+
 ## 空港の舗装に粒を入れる後処理（`blender/airport_grain.py`）
 
 空港の舗装に、隣の段までの 1 画素の濃淡を入れる（#1375）。`sheetlib/airport.py` が、升の色を画素に写した後に自動で掛ける（シートではなく升の絵に掛ける。面の種類と帯の濃さが要るため）。もう 1 度掛けても変わらない。決まりは [airport.md](../addons/ami/docs/objects/airport.md) の「舗装の粒」。
