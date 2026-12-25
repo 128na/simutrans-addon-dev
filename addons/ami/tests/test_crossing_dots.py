@@ -101,6 +101,21 @@ class CrossingDotsTest(unittest.TestCase):
         np.testing.assert_array_equal(out[:, 2], back[:, 2])
 
 
+def _pieces(solid):
+    """不透明の画素のかたまり（斜めの隣もつながりと数える）の数"""
+    left = set(zip(*(a.tolist() for a in np.nonzero(solid))))
+    n = 0
+    while left:
+        n += 1
+        todo = [left.pop()]
+        while todo:
+            y, x = todo.pop()
+            near = {(y + dy, x + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)} & left
+            left -= near
+            todo.extend(near)
+    return n
+
+
 class DeckSheetTest(unittest.TestCase):
     """道路の水路の踏切の開いた絵で、#1297 の直しが柵・目地・外形・升の外へ出る画素を変えていないか。canal_crossing_deck.json は
     直す前（b5d65d14）のシートから取り、色は #1350 で路面の粒を入れた後のシートから取り直した。shape は不透明な画素の形、outside は道路の直線のセルの外に出る画素の数、
@@ -150,6 +165,16 @@ class DeckSheetTest(unittest.TestCase):
                             self.assertLessEqual(int(xs.min()), 62)
                         else:
                             self.assertGreaterEqual(int(xs.max()), 193)
+
+
+    def test_raised_road_railing_is_not_dashed(self):
+        # #1403: 欄干は 1px より細く、_solid_railing を通さないと点線になって、桁から離れた画素が残る。起こした絵は 1 つにつながる
+        for kind in ("general", "expressway", "local"):
+            for row in (0, 1, 2, 3):
+                for col in (1, 3):
+                    with self.subTest(kind=kind, row=row, col=col):
+                        _, solid = self.cell("ami_crossing_canal_road_" + kind, row, col)
+                        self.assertEqual(_pieces(solid), 1)
 
 
 
