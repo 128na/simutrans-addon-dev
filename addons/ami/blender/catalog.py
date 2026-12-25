@@ -371,7 +371,7 @@ TOLLGATES = tuple(f"{PREFIX}tollgate_{_v}" for _v in TOLLGATE_VARIANTS)
 # 盛土の way（#123。ADR 0008 の景観 6）: 高架の脇の地面に敷く法面の楔。front は法面が手前（南・東）、back は奥（北・西）を向く
 EMBANKMENT_SIDES = ("front", "back")
 EMBANKMENTS = {f"{PREFIX}embankment_{_s}": _s for _s in EMBANKMENT_SIDES}
-# 閉じた斜め用の版（#800。ADR 0024）: 名前は通常の物に CLOSED_SUFFIX を付ける。絵は通常の物のシートを指し、曲がり（内の角）のセルだけを
+# 閉じた斜め用の版（#800。ADR 0024）: 名前は通常の物に CLOSED_SUFFIX を付ける。絵は通常の物のシートを指し、曲がり（内の角）と横向きの斜め（#1396）のセルだけを
 # 平らな面の無い絵に替える（小さなシート <名前>.png）。名前 → 通常の物の名前
 CLOSED_SUFFIX = "_closed"
 EMBANKMENTS_CLOSED = {f"{_n}{CLOSED_SUFFIX}": _n for _n in EMBANKMENTS}

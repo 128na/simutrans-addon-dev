@@ -12,12 +12,15 @@
 - キーと形: image[ns] は南北の直線、[n] などは行き止まり、[-] は 1 タイル、[sw] などは曲がり、[nse] などと分岐の絵
   （[nse1]・[nse2]）は T字・十字、imageup[12] などは坂（imageup2 は 2 段の坂）。雪の絵（[1]）も同じ形
 - 版（ami_embankment_{front,back}_{closed,pyramid}。dat がある物だけ）: 曲がりの 4 セル（夏・雪）も同じように形と色を見る（#869）。
-  閉じた斜め用の版（_closed）は、曲がりの形から高い辺の高さの平らな面とその縁の側面を除いた形。四角錐の版（_pyramid）は、
+  閉じた斜め用の版（_closed）は、曲がりの形から高い辺の高さの平らな面とその縁の側面を除いた形。斜めの nw・se（版自身のシート。#1396）も
+  同じく形・色・雪を見る（back は描く面が無いので空。pak128 だけ）。front は、上の縁を 1px 延ばしてあること（#1049）も pak128 だけで見る。四角錐の版（_pyramid）は、
   内の角が 2 つの楔の高い方、外の角が低い方。曲がりのほかのキーが通常の物と合うかは check_closed
 - そろっているか: front と back の両方の dat があり、どちらも KEYS のキーを夏・雪とも持つ。オフセットは -64,0（高架の way が地面の 2 段上に載る分、way の決まりの -64,-32 から 32 下げる。#565）
 - 比べ方: 形を細かい点に分けて 128px の座標に写し（地面の菱形は (64,64)(128,96)(64,128)(0,96)、1 段は 16px）、塗る画素の集まりを作る。
   絵の塗った画素のうち、期待の範囲から TOL px より離れた画素と、期待の範囲を TOL px 削った内側で塗られていない画素を数える
   （輪郭の 1〜2px の差は、つなぎ目で隣へ延ばす分（EMB_OVERLAP）・持ち分の切り方・輪郭の半透明の画素を捨てる分）
+- 枠の向き（pak128 の front の 2 段の坂 imageup2[12]・[9] だけ。#1396）: 法枠の線がタイルの軸（画面で斜め）に沿い、45 度回っていない
+  （画面で縦横でない）ことを、明るさの勾配の向きで見る。ほかの坂・back は面の粒に埋もれて画素では安定しないので見ない
 - 雪: 雪の絵（[1]）が夏の絵の 4 行下（ami_dat.py の EMBANKMENT_SNOW_ROWS）を指すかと、塗った画素の平均の色が雪（白に近い）か、
   夏の絵がコンクリート（灰色。緑が青より強くない）かを見る（法面は芝からコンクリートの法枠に替えた。#675）
   平均の色の範囲は夏と雪で重なる（夏の絵の多くは雪の範囲にも入る）ので、同じキーの夏の絵と雪の絵も比べ、塗った画素の赤の平均が
@@ -309,6 +312,26 @@ def check_back_seam(o, key, cell, got, season, src, sheets, errors, variant):
     return rest
 
 
+FRAME_SHAPES = ("up2_12", "up2_9")   # 枠の向きを見る 2 段の坂（front。面が大きく正面を向き、勾配の向きが画素で安定する。#1396）
+FRAME_MAX_RATIO = 1.0   # 画面の縦横の向きの勾配 ÷ 斜めの向きの勾配の上限（今の絵は 0.12 以下、45 度に回った枠は 4.9 以上）
+
+
+def check_frame_axis(o, key, cell, rows, errors):
+    """法枠の線がタイルの軸に沿うか（画面では斜め）。45 度回した枠は、画面で縦横の線になる（#1396）"""
+    _, r, c = cell
+    pix = rows[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL]
+    on = (pix != np.array(TRANSPARENT, np.uint8)).any(axis=2)
+    core = ~dilate(~on, 3)   # 輪郭の勾配を除く
+    lum = pix.mean(axis=2)
+    gx = np.roll(lum, -1, axis=1) - np.roll(lum, 1, axis=1)
+    gy = np.roll(lum, -1, axis=0) - np.roll(lum, 1, axis=0)
+    weight = (gx * gx + gy * gy) * core
+    angle = np.degrees(np.arctan2(gy, gx)) % 90
+    ratio = weight[(angle < 15) | (angle > 75)].sum() / (weight[(angle > 30) & (angle < 60)].sum() + 1)
+    if ratio > FRAME_MAX_RATIO:
+        errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の法枠の線が画面の縦横を向いている（縦横/斜めの勾配 {ratio:.2f}。枠が 45 度回っていないか。#1396）")
+
+
 def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
     """1 つの絵のキーを見る。形まで比べた（描く面が無い向きで、何も塗っていないのを含む）なら 1、その前で止まったなら 0 を返す。
     variant は版の名前の接尾辞（"" は通常の版）"""
@@ -368,6 +391,8 @@ def check_cell(o, side, base, season, src, sheets, cache, errors, variant=""):
             errors.append(f"{o['name']}: {key} のセル {fmt(cell)} は描く面が無い向きなのに {int(got.sum())} 画素塗ってある")
         if not got.any():
             return 1
+    if side == "front" and spec[0] in FRAME_SHAPES and not variant and SCALE == 1:
+        check_frame_axis(o, key, cell, rows, errors)
     if not color_ok(mean, season):
         what = "コンクリート（灰色）" if season == 0 else "雪"
         errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
@@ -404,17 +429,50 @@ def check_curves(o, side, suffix, src, sheets, cache, errors):
 
 
 # 斜めの絵（#801・#852）: diagonal[sw]・[ne] は北西-南東の階段を 1 本の斜面の帯にする半タイルの三角のセル（行 2 の列 5・6。雪は 4 行下）。
-# diagonal[nw]・[se] は北東-南西の階段用に、曲がり nw・se と同じ形で法枠だけ帯に平行・垂直にしたセル（列 7・8）。通常の版と、閉じた斜め用の版（四角錐の版は通常の物と同じ。sw・ne は通常の斜めのセル、nw・se は版自身の曲がり。#1045）が持つ
+# diagonal[nw]・[se] は北東-南西の階段用に、曲がり nw・se と同じ形で法枠だけ帯に平行・垂直にしたセル（列 7・8）。通常の版と、閉じた斜め用の版（四角錐の版は通常の物と同じ。sw・ne は通常の斜めのセル、nw・se は版自身の斜めのセル。#1045・#1396）が持つ
 # （キーが無いと、季節の切り替えで本体が斜めのタイルの絵を空にする）
 DIAG_CELLS = {"sw": 5, "nw": 7, "ne": 6, "se": 8}
 
 
-def check_diagonals(o, side, src, sheets, cache, errors):
+CLOSED_LIFT_MIN_COLS = 30 * SCALE   # front の nw の上の縁が、通常の版より 1px 上にある列の数の下限（今の絵は約 50。延ばしが無ければ 0）
+
+
+def top_rows(got):
+    """塗った画素の集まりの、列ごとのいちばん上の行（128px の座標）。(塗った列, 行)"""
+    cols = np.flatnonzero(got.any(axis=0))
+    return cols - ORG, np.argmax(got[:, cols], axis=0) - ORG
+
+
+def check_closed_lift(o, key, idx, cell, got, season, src, sheets, errors):
+    """閉じた斜め用の版の front の斜めのセルが、上の縁を 1px 延ばしているか（#1049。sheetlib の _emb_stair_solid の over）。
+    se の上の縁は画面の横一線で、タイルの真ん中の行の 1 つ上。nw は、通常の版の同じセルより 1px 上の列があること"""
+    cols, top = top_rows(got)
+    if idx == "se":
+        want = 64 * SCALE - 1
+        if (top != want).any():
+            errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上の縁が y={sorted(set(top.tolist()))}（{want} のはず。1px 延ばしていないと高架との境に地面が見える。#1049）")
+        return
+    sheet = f"{catalog.PREFIX}embankment_front"
+    if sheet not in sheets:
+        path = os.path.join(src, sheet + ".png")
+        sheets[sheet] = read_sheet(path, read_rows(path, 1)[1])
+    normal_cols, normal_top = top_rows(painted(sheets[sheet], 2 + season * SNOW_ROWS, cell[2], *CELL_OFFSET)[0])
+    _, a, b = np.intersect1d(normal_cols, cols, return_indices=True)
+    lifted = int((normal_top[a] - top[b] == 1).sum())
+    if lifted < CLOSED_LIFT_MIN_COLS:
+        errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上の縁が通常の版より 1px 上の列が {lifted} しか無い（{CLOSED_LIFT_MIN_COLS} 以上のはず。#1049）")
+
+
+def check_diagonals(o, side, src, sheets, cache, errors, variant=""):
     """diagonal の 4 キー（夏・雪）を見る。割り当て（シート・行・列・オフセット・雪の行）と、
     4 つとも描いてあり、形が期待と合うこと（sw・ne は半タイルの三角を 1 枚の平面で。高さは front が北東の線、back が南西の線で高い。nw・se は曲がりと同じ形）。
+    閉じた斜め用の版（variant が _closed）は、版自身のシートの nw・se だけを見る（sw・ne は通常の物を指す。check_closed）。back は描く面が無いので空。
     見た枚数を返す"""
     checked = 0
+    closed = variant == CLOSED_SUFFIX
     for idx, col in DIAG_CELLS.items():
+        if closed and idx not in ("nw", "se"):
+            continue
         for season in (0, 1):
             key = f"diagonal[{idx}][{season}]"
             value = o["keys"].get(key)
@@ -436,6 +494,10 @@ def check_diagonals(o, side, src, sheets, cache, errors):
                     continue
                 sheets[sheet] = read_sheet(path, read_rows(path, 1)[1])
             got, mean = painted(sheets[sheet], want[1], col, *CELL_OFFSET)
+            if closed and side == "back":   # 平らな面を作らないので、見える面が無い。256 は通常の版の角と同じく細い面が残りうるので見ない
+                if got.any() and SCALE == 1:
+                    errors.append(f"{o['name']}: {key} のセル {fmt(cell)} は描く面が無い向きなのに {int(got.sum())} 画素塗ってある")
+                continue
             if season == 1:
                 check_snow(o, key, cell, sheets[sheet], got, mean, (side, f"corner_{idx}") in HIDDEN, errors)
             if not got.any() and (side, f"corner_{idx}") in HIDDEN:   # back の se は曲がりと同じ形なので、同じく空（上の HIDDEN。#852）
@@ -462,9 +524,11 @@ def check_diagonals(o, side, src, sheets, cache, errors):
                 errors.append(f"{o['name']}: {key} の平均の色 {tuple(round(v) for v in mean)} が{what}の色でない")
             shape = f"diag_{idx}" if idx in ("sw", "ne") else f"corner_{idx}"   # nw・se は曲がりと同じ形（#852。法枠だけ違う）
             plane = idx in ("nw", "se")   # 曲がりのセルとは延ばした縁の高さが違うので、曲がりの期待（cache の同じ形）と分ける
-            ck = ((shape, idx, None, 0, plane), side)
+            if closed and SCALE == 1:
+                check_closed_lift(o, key, idx, cell, got, season, src, sheets, errors)
+            ck = ((shape, idx, None, 0, plane), side, variant)
             if ck not in cache:
-                exp = expected(shape, side, idx, None, 0, plane=plane)
+                exp = expected(shape, side, idx, None, 0, plane=plane, variant=variant)
                 cache[ck] = (near(exp, TOL), inner(exp, TOL))
             loose, core = cache[ck]
             outside, missing = int((got & ~loose).sum()), int((core & ~got).sum())
@@ -788,6 +852,8 @@ def main(src):
                 errors += check_closed(variant, objs[f"ami_embankment_{side}"], side, suffix)
             if variant is not None:
                 checked += check_curves(variant, side, suffix, src, sheets, cache, errors)
+                if suffix == CLOSED_SUFFIX:   # 版自身の斜めのセル（#1396）
+                    checked += check_diagonals(variant, side, src, sheets, cache, errors, variant=suffix)
         for suffix in ("", CLOSED_SUFFIX):   # 横向きの斜めを続けた並び。_closed の back は描く面が無い
             name = f"ami_embankment_{side}{suffix}"
             path = os.path.join(src, name + ".png")

@@ -602,7 +602,7 @@ EMBANKMENT_DIAGONALS = {"[sw]": (2, 5), "[nw]": (2, 7), "[ne]": (2, 6), "[se]": 
 def embankment_dat_text(name, sheet, curve_sheet=None, diagonal=None):
     """盛土の way の dat。セルは橋脚のシートと同じ並び（曲がりは EMBANKMENT_CURVES、分岐の絵は T字・十字のセル）。
     雪の絵（[1]）は EMBANKMENT_SNOW_ROWS 下の行。
-    curve_sheet を渡すと閉じた斜め用の版（#800）: 曲がりのセルだけ curve_sheet（平らな面の無い絵の小さなシート）を指し、
+    curve_sheet を渡すと閉じた斜め用の版（#800）: 曲がりと横向きの斜め（#1396）のセルだけ curve_sheet（平らな面の無い絵の小さなシート）を指し、
     ほかのセルは sheet（通常の物のシート。別のシートのセルも dat から名前で引ける）を指す。アイコン・カーソルは版自身のシートの
     行 0 の列 0・1（icons.py が書く。通常の物のシートのセルを共有すると、icons.py が通常の物のアイコンを描き替える）。
     diagonal は斜めの絵（#801・#852）のキーを書くか。既定は True で、斜めの絵は通常の物のシートの名前で指す（角を四角錐にした版 #853 も同じ。
