@@ -103,7 +103,7 @@ class CrossingDotsTest(unittest.TestCase):
 
 class DeckSheetTest(unittest.TestCase):
     """道路の水路の踏切の開いた絵で、#1297 の直しが柵・目地・外形・升の外へ出る画素を変えていないか。canal_crossing_deck.json は
-    直す前（b5d65d14）のシートから取った。shape は不透明な画素の形、outside は道路の直線のセルの外に出る画素の数、
+    直す前（b5d65d14）のシートから取り、色は #1350 で路面の粒を入れた後のシートから取り直した。shape は不透明な画素の形、outside は道路の直線のセルの外に出る画素の数、
     railing・joint は柵（不透明度が半分以上）と目地の画素の [x, y, r, g, b]（道路ごと。床の縁と混ざる数画素は除いた）。柵や目地、
     写した道路の色を意図して変えたら取り直す"""
 

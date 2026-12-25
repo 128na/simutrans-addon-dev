@@ -1,10 +1,12 @@
-"""路面表示の模様のある路面（色の舗装）は、板ごとでなく世界座標で決め、粗さをそろえる（#1168・#1189）。アスファルトは無地（#1217）。
-板ごとの座標だと、小さく割った板ほど粒が細かくなり、隣のマスとざらつきが違った。bpy を差し替えて render.py を読む（Blender は使わない）。
+"""路面表示の路面は、材質に模様を持たず、道路と同じ色で描き、骨材の粒は描いた後に道路と同じ表で入れる（#1217・#1350）。
+板ごとの模様だと、隣のマスや下の道路とざらつき・色が違った（#1168）。bpy を差し替えて render.py を読む（Blender は使わない）。
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
 """
 import unittest
 from unittest import mock
+
+import numpy as np
 
 from test_edge_beds import load
 
@@ -16,33 +18,64 @@ class MarkingGrain(unittest.TestCase):
     def setUpClass(cls):
         cls.render, cls.catalog = load()
 
-    def test_every_marking_paving_uses_world_coordinates(self):
+    def test_every_marking_paving_is_plain_and_matches_the_road(self):
         render, R = self.render, self.render.R
-        grain = render.MARKING_GRAIN
-        self.assertEqual(grain, 8.0)  # 2026-12-23 ユーザー「A: 粗め」で選んだ粗さ（#1168）
-        seen = 0
-        for name in self.catalog.MARKINGS:
+
+        def colors(mat):
+            with mock.patch.object(R, "noisy_material") as noisy:
+                mat()
+            return noisy.call_args.args[1:3]  # noisy_material(名前, 色1, 色2)。2 色が同じなら模様が無い
+
+        for name, kind in self.catalog.MARKINGS.items():
             with self.subTest(marking=name), mock.patch.object(R, "marking_sheet") as sheet:
-                render.SHEETS[name]()
+                self.draw(name)()
                 kw = sheet.call_args.kwargs
                 for key in PAVINGS:
                     if not kw.get(key) or kw[key] is render.MARKING_ISLAND:  # 中心の島は路面でない（コンクリート）
                         continue
-                    with mock.patch.object(R, "noisy_material") as noisy:
-                        kw[key]()
-                    if kw[key] in (render.MARKING_PAVING, render.MARKING_EXPWY_PAVING):  # アスファルトは下の道路と同じ無地（#1217）
-                        lo, hi = noisy.call_args.args[1:3]  # noisy_material(名前, 色1, 色2)。2 色が同じなら模様が無い
-                        self.assertEqual(lo, hi, f"{key} のアスファルトに模様がある")
-                        road = "expwy" if name in self.catalog.MARKINGS_EXPWY else "trunk"
-                        self.assertEqual(lo, render.SURF_GRAY[render.ROAD_SURF[road]["lane"]], f"{key} が下の道路の車線の色でない")
-                        seen += 1
-                        continue
-                    self.assertTrue(noisy.called, f"{key} が模様の材質でない")
-                    self.assertTrue(noisy.call_args.kwargs.get("world"), f"{key} が世界座標でない")
-                    if key == "paving":
-                        self.assertEqual(noisy.call_args.kwargs["scale"], grain)
-                    seen += 1
-        self.assertGreater(seen, len(self.catalog.MARKINGS) // 2)
+                    lo, hi = colors(kw[key])
+                    self.assertEqual(lo, hi, f"{key} の材質に模様がある")
+                tag = "expwy" if name in self.catalog.MARKINGS_EXPWY else "trunk"
+                skin = render._road_surf_skin(tag)
+                if kind.startswith(("paving_", "center_")):  # アスファルトの板を持たない（帯を重ねると、色の十字の中が灰色になる）
+                    self.assertIsNone(kw["road"])
+                    continue
+                self.assertEqual(colors(kw["paving"]), colors(skin["asphalt"]), "板の地が下の道路の車線の色でない")
+                road = [(spans, colors(m)) for spans, m in kw["road"]["layers"]]
+                want = [(spans, colors(skin[n])) for n, (spans, _) in render.ROAD_WEAR.items()]
+                self.assertEqual(road[:-1], want, "走行跡の帯が下の道路と違う")
+                self.assertEqual(road[-1][1], colors(skin["shoulder"]), "路肩が下の道路と違う")
+
+    def test_every_road_and_marking_sheet_gets_the_grain(self):
+        render = self.render
+        roads = [n for n in render.SHEETS if any(n.startswith(r.way) for r in self.catalog.ROADS)]
+        self.assertGreater(len(roads), 30)
+        for name in (*roads, *self.catalog.MARKINGS):
+            with self.subTest(sheet=name):
+                self.assertTrue(render.SHEETS[name].__qualname__.startswith("_road_grain."), name)
+
+    def test_only_color_pavings_grain_colored_pixels(self):
+        render = self.render
+        for name, kind in self.catalog.MARKINGS.items():
+            with self.subTest(marking=name):
+                cells = dict(zip(render.SHEETS[name].__code__.co_freevars, (c.cell_contents for c in render.SHEETS[name].__closure__)))
+                self.assertEqual(cells["color"], kind.startswith("paving_"))
+
+    def draw(self, name):
+        """粒を入れる前の描く関数（_road_grain の包みの中）"""
+        run = self.render.SHEETS[name]
+        self.assertTrue(run.__qualname__.startswith("_road_grain."), name)
+        return run.__wrapped__
+
+    def test_grain_is_neutral_periodic_and_keeps_the_mean(self):
+        g = self.render.road_grain
+        flat = np.full((256, 512, 3), 38, np.uint8)
+        out = g.apply(flat)
+        self.assertTrue((out == out[..., :1]).all())                                   # 色みが出ない
+        self.assertEqual(set(np.unique(out)) - {24, 32, 40, 48}, set())
+        self.assertAlmostEqual(out.mean(), 38, delta=0.6)
+        self.assertTrue((out[:-32, :-64] == out[32:, 64:]).all())                      # 隣の升（画面で 64,32 ずれる）と続く
+        self.assertTrue((g.apply(np.full((8, 8, 3), 80, np.uint8)) == 80).all())       # 路面でない明るさには触らない
 
     def test_world_material_takes_the_world_position(self):
         core = self.render.R.core

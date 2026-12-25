@@ -54,7 +54,9 @@ FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_rail_station"}
 FRONT_EDGE_PLATFORMS = {"ami_rail_platform", "ami_rail_platform_canopy"}
 # 箱の外へ少しだけ出てよい建物（名前 → 1 セルの画素の数の上限。pak128 の数で、256 は 4 倍。#1330）: 上屋は、続く屋根をタイルの辺から延ばした先が
 # 右の端の 1 列（x=128）へ出る。駅舎は、庭の木の枝先が箱の斜めの辺を越える（ゲームの画面で、隣のタイルとの重なりに欠けは無かった）
-OVERHANG = {"ami_rail_platform_canopy": 4, "ami_rail_station": 26}
+# 料金所は、屋根を隣のタイルの料金所とつなぐため横へ約 2px 重ねる（#1353。sheetlib/tollgate.py の LAP）。奥の端の延ばした分が箱の斜めの辺の外へ出る
+OVERHANG = {"ami_rail_platform_canopy": 4, "ami_rail_station": 26,
+            **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same")}}
 # 決まった配置だけ、もっと出てよい物（名前 → (配置の始め, 終わり, 上限)。#1354）: 画面の縦の斜め（16〜31）の上屋は、角の三角のマスの屋根が、ホームの外の縁の
 # 上を通ってタイルの左右の角の外へ出る（夏 60〜75・雪 61〜79 画素。ゲームの画面で、隣の列車・駅舎・ホームとの重なりに欠けは無かった）
 OVERHANG_LAYOUTS = {"ami_rail_platform_canopy": (16, 32, 80)}

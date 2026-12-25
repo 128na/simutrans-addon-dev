@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_mark_expwy_lane_diverge cursor 0 1 591f897ef105dda08f055e81c2b8616b88a3a656e96c683add72868d573ae70d
-ami_mark_expwy_lane_diverge icon 0 0 b541da76a42c2334e018c5f6efce61983723d7c1f138dd1c232cb37d1c421498
+ami_mark_expwy_lane_diverge cursor 0 1 b13e5d51990c9f0d0b2eb9d06654eec8a4a2051bc0c673317ffa1a3863b5dd90
+ami_mark_expwy_lane_diverge icon 0 0 33d385e08bb2f5c79a64cc6e13814d0bfbd41169458e29b85bb60a0f5af72453

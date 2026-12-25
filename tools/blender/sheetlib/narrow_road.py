@@ -2,7 +2,7 @@
 
 Blender の形は作らず、セルの画素を地面の座標（タイルは X,Y ∈ [-5,5]、N=+Y・E=+X）へ戻して色を決める。
 numpy だけで動き、画像の読み書きは呼び出し側が行う。手本のシート（生活道路。タイル全面の舗装）から、
-セルの持ち分と坂の明るさを取る。
+セルの持ち分を取る。
 
 - 横断の位置は、経路からの距離 d（タイルの辺で、辺に沿って測った値と一致する）だけで決める。どのセルも辺の上で
   同じ d になるので、直線・曲がり・斜め・分岐・坂の境で幅がそろう。斜めは実寸の幅が 1/√2 になる
@@ -38,6 +38,10 @@ JOBS = {
     (3, 8): ("junction", "sew", None), (3, 9): ("junction", "nsew", None),
 }
 AXIS = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}
+# 坂のセルの明るさ（平らな直線との比。列 → (夏, 雪)）。生活道路に骨材の粒を入れる前（#1350）のシートの路面の中央値から取った値。
+# 粒の後のシートから取り直すと、中央値が 8 段に丸まって坂の陰影が消える
+SLOPE_LIGHT = {0: (113 / 108, 351 / 340), 1: (11 / 12, 65 / 68), 2: (11 / 12, 65 / 68), 3: (113 / 108, 351 / 340),
+               5: (13 / 12, 717 / 680), 6: (5 / 6, 617 / 680), 7: (5 / 6, 613 / 680), 8: (13 / 12, 711 / 680)}
 
 
 # ---------------------------------------------------------------- 道具
@@ -291,15 +295,6 @@ def owned(ref, pos, scale=1):
     return (t != KEY).any(-1)
 
 
-def light_of(ref, pos, snowy, scale=1):
-    """坂のセルの明るさ（平らな直線との比）。夏は路面の中央値、雪は雪の明るい所の中央値"""
-    def level(p):
-        t = cell_of(ref, p, scale)[..., :3][owned(ref, p, scale)].astype(float).mean(-1)
-        return np.median(t[t > 180] if snowy else t)
-    row = SNOW_ROWS if snowy else 0
-    return level((pos[0] + row, pos[1])) / level((row, 2))
-
-
 def avoid_special(rgb, specials):
     """特殊色と透明色に当たる画素を 1 ずらす（ずらした先は特殊色にならない）"""
     key = lambda a: (a[..., 0].astype(int) << 16) | (a[..., 1].astype(int) << 8) | a[..., 2]
@@ -332,7 +327,7 @@ def make_sheet(style, ref, specials, scale=1):
             t, b, l, e = box = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
             rgb, on = paint(style, kind, arg, slope, snowy, box, own[t:b, l:e], scale)
             if slope:
-                rgb = rgb * light_of(ref, (r, c), snowy, scale)
+                rgb = rgb * SLOPE_LIGHT[c][snowy]
             on &= own[t:b, l:e]
             rgb = avoid_special(np.clip(np.rint(rgb), 0, 255).astype(np.uint8), specials)
             cell = cell_of(out, pos, scale)[t:b, l:e]

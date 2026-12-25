@@ -274,7 +274,8 @@ def _grow_round(poly, d, n=24):
     return half(pts) + half(pts[::-1])
 
 
-_PLAN_LAYERS = ("polys", "thick_polys", "paves", "snows", "accents", "wears", "curbs", "grasses")  # _Plan の多角形の並び（曲げるときに全部を写す）
+ROAD_LAYERS_MAX = 4  # 板に重ねる道路の帯（marking_sheet の road。走行跡の 3 段と路肩）の数の上限
+_PLAN_LAYERS = ("polys", "thick_polys", "paves", "snows", "accents", "wears", "curbs", "grasses", *(f"roads{i}" for i in range(ROAD_LAYERS_MAX)))  # _Plan の多角形の並び（曲げるときに全部を写す）
 
 
 class _Plan:
@@ -289,6 +290,9 @@ class _Plan:
         self.summer_paves = []  # 夏の絵だけの路面（交差点の角の、路側線の円弧の内。_center。#1217）
         self.bands = []       # 路面で覆った所に描き直す路肩の帯（路側線の外。#1217）。材質は marking_sheet の shoulder
         self.accents = []
+        for i in range(ROAD_LAYERS_MAX):
+            setattr(self, f"roads{i}", [])  # 曲がり・斜めの板に重ねる道路の帯（road_layers。#1350）。高速道路の分岐・合流は、車線に沿って自分で描く（_expwy_wear）
+        self.own_road = False  # roads* に描いた物をそのまま使うか（曲がり・斜めと、高速道路の分岐・合流）
         self.wears = []
         self.curbs = []
         self.grasses = []
@@ -315,6 +319,18 @@ class _Plan:
     def pave(self, u0, u1, v0, v1):
         """路面の板（長方形）"""
         self.paves.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+
+    def road_layers(self, voff=0.0, paves=None):
+        """路面の板の上に、下の道路と同じ帯（走行跡・路肩。marking_sheet の road の layers）を、板の範囲で切って並べる（#1350）。
+        返すのは [(層の番号, 多角形)]。帯の位置はタイルの中心線から測るので、板の端で下の道路の帯とつながる"""
+        out = []
+        for i, (spans, _) in enumerate(_style.get("road", {}).get("layers", ())):
+            for v0, v1 in [(s * lo, s * hi) if s > 0 else (-hi, -lo) for lo, hi in spans for s in (1, -1)]:
+                for pts in self.paves if paves is None else paves:
+                    q = _clip(_clip(list(pts), (0.0, 1.0), v1 + voff), (0.0, -1.0), -(v0 + voff))
+                    if len(q) >= 3 and abs(_area(q)) > 1e-4:
+                        out.append((i, q))
+        return out
 
     def poly(self, pts):
         self.polys.append(list(pts))
@@ -450,7 +466,15 @@ class _Plan:
             paves = self.paves
             if bleed > 0 and a is not None:  # 直線の向き a のセルだけ（曲がり・斜めの全面の四角は、写した所で bleed 分広げてある。_bend_jobs）
                 paves = [_bleed(pts, voff, bleed) for pts in paves] + _corner_patches(paves, voff, bleed)
+            road = _style.get("road") if self.ra is None else None
+            if road and a is None and not self.own_road:
+                pave_mat = road["center"]   # 交差点の中心のタイル: 下の道路の十字の中と同じ色（#1350）
             layers.append(("marking_pave", paves + (self.summer_paves if snow_mat is None else []), pave_mat, MARKING_PAVE_Z))
+            if road:
+                over_road = self.road_layers(voff, paves) if a is not None and not self.own_road else \
+                    [(i, q) for i in range(len(road["layers"])) for q in getattr(self, f"roads{i}")]
+                for i, (_, m) in enumerate(road["layers"]):
+                    layers.append((f"marking_road{i}_", [q for j, q in over_road if j == i], m, (MARKING_PAVE_Z[0], MARKING_PAVE_Z[1] + 0.0003 * (i + 1))))
             if self.bands and "shoulder" in _style:
                 layers.append(("marking_pave_shoulder", self.bands, _style["shoulder"], MARKING_ACCENT_Z))
         for i, (z, dm) in enumerate(deck or ()):
@@ -501,12 +525,12 @@ class _Plan:
         if only_over is not None:
             layers = [("front_" + tag, polys, m, z) for tag, polys, m, z in layers if tag != "marking_wall" and not tag.startswith("marking_deck")]
         for tag, polys, m, z in layers:
-            margin = bleed if tag in ("marking_pave", "marking_curb", "marking_grass") else 0.0
+            margin = bleed if tag in ("marking_pave", "marking_curb", "marking_grass") or tag.startswith("marking_road") else 0.0
             margin = max(margin, seam)   # 左折バイパスの斜めのマス（#851）: 全部の板をタイルの辺の外へ少し出し、隣のマスとの継ぎ目の 1px の隙間を塞ぐ
             for i, pts in enumerate(polys):
                 pts = [(u, v - voff) for u, v in pts]
                 for n, c in box:
-                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag.removeprefix("front_") in ("marking", "marking_thick", "marking_pave", "marking_pave_shoulder", "marking_snow_flat") and n[0] else 0.0
+                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag.removeprefix("front_") in ("marking", "marking_thick", "marking_pave", "marking_pave_shoulder", "marking_snow_flat", *(f"marking_road{k}_" for k in range(ROAD_LAYERS_MAX))) and n[0] else 0.0
                     if only_over is not None and n == (0, -1):
                         c = -only_over
                     pts = _clip(pts, n, c + margin + ext + (overflow if n == (0, 1) else 0.0))
@@ -1272,6 +1296,9 @@ def _bend_jobs(draw, fill=frozenset(), bleed=False):
                     draw(src, ext)  # 縞のように周期のある絵は、延ばす長さの先も周期どおりに描く（隣の斜めのタイルの縞とつなぐ）
                 else:
                     draw(src)
+                for i, q in src.road_layers():
+                    getattr(src, f"roads{i}").append(q)
+                plan.own_road = True
                 dst = _bend_plan(src, f, ext)
                 for name in _PLAN_LAYERS:
                     getattr(plan, name).extend(getattr(dst, name))
@@ -1983,8 +2010,9 @@ def _culled(mat):
 
 
 def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None, deck=None,
-                  wall=None, sidewalk=None, arrow=None, thick_line=None, boundary_w=None, shoulder=None, color_wear=None):
-    """路面表示の way のシート（_marking_sheet）。描き分けの 3 つ（#873。どれも無ければ今までの絵）は、描く間だけ _style に入れる:
+                  wall=None, sidewalk=None, arrow=None, thick_line=None, boundary_w=None, shoulder=None, color_wear=None, road=None):
+    """路面表示の way のシート（_marking_sheet）。road は、板の路面を下の道路とそろえる帯（#1350）: center = 交差点の中心の材質を返す関数、
+    layers = [(中央線からの (内, 外) の並び, 材質を返す関数)]（下から。走行跡の段、最後が路肩）。描き分けの 3 つ（#873。どれも無ければ今までの絵）は、描く間だけ _style に入れる:
     arrow は矢印の値（MARKING_ARROW に重ねる dict。turn_full は _Plan.arrow）、thick_line は太い線（MARKING_THICK_W を超える多角形）の材質を返す関数
     （塗料の欠け。無ければ line と同じ材質）、boundary_w は高速道路の本線との境の太い破線の幅（無ければ MARKING_EXPWY_BOUNDARY_W）。
     同じく shoulder は、路面が路側線の外まで覆う所に描き直す路肩の帯の材質を返す関数（#1217。無ければ描かない）、
@@ -1992,7 +2020,8 @@ def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slu
     global _style
     prev = _style
     _style = {k: v for k, v in (("arrow", arrow), ("thick", thick_line() if thick_line else None), ("boundary_w", boundary_w),
-                                 ("shoulder", shoulder() if shoulder else None), ("color_wear", color_wear)) if v is not None}
+                                 ("shoulder", shoulder() if shoulder else None), ("color_wear", color_wear),
+                                 ("road", road and dict(center=road["center"](), layers=[(sp, m()) for sp, m in road["layers"]]))) if v is not None}
     try:
         return _marking_sheet(sheet, kind, label, paving, snow, line, slush, accent, wear, isle, deck, wall, sidewalk)
     finally:
@@ -2010,7 +2039,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
     """多車線と交差点の路面表示の way のシート（夏の 4 行 × 10 列が基本。雪のある種類は季節ごとに行が増え、手前の絵のある種類はさらに増える）。種類ごとの形 → 絵は marking_jobs。絵の無い形のセル
     は、全種類で同じ図のセル（marking_kinds.HINT。#677）を指す。図は marking_jobs が描く。アイコン（0,0）は仮の絵（AMI は描かず、icons.py が書く）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
     line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (幅, 材質を返す関数)。今は材質だけを使う）。
-    paving は路面の材質を返す関数（色は下の道路のアスファルトと同じで、模様は世界座標（#1168）。AMI は render.py の MARKING_PAVING。色の舗装（#313）は色の材質）。
+    paving は路面の材質を返す関数（色は下の道路のアスファルトと同じで、材質は無地で、粒は描いた後に road_grain.py が入れる（#1350）。AMI は render.py の MARKING_PAVING。色の舗装（#313）は色の材質）。
     無ければ白線だけ。accent は色の板（赤の縞。#313）の材質を返す関数、wear は色の舗装の走行跡（#331）の材質を返す関数（無ければ描かない）。
     isle はラウンドアバウトの中心の島の (縁石, 夏の芝, 雪の芝) の材質を返す関数の組（#373。無ければ accent の円だけ）。6 車線の分離帯
     （lane6_m・junction6_m。#657）の縁と芝にも使う（無ければ分離帯を描かない）。
@@ -2232,6 +2261,35 @@ def _expwy_wall(plan, inner):
 def _expwy_main_lines(plan):
     """本線の 2 車線の中央の破線（下の道路の破線を路面で覆うので描き直す）。右の路側線は下の道路の絵のまま"""
     plan.dashed(0.0, count=MARKING_EXPWY_DASHES, frac=MARKING_EXPWY_DASH_FRAC)
+    h = MARKING_HALF
+    plan.own_road = True
+    for i, spans in _wear_spans():
+        for lo, hi in spans:
+            for v0, v1 in ((lo, hi), (-min(hi, MARKING_PAVE_IN), -lo)):   # 右は路面の板の縁まで（その外は下の道路）
+                getattr(plan, f"roads{i}").append([(-h, v0), (h, v0), (h, v1), (-h, v1)])
+
+
+def _wear_spans():
+    """下の道路の走行跡の段（層の番号, 帯の並び）。最後の層の路肩は、外の路側線に沿う _expwy_band が描くので除く（#1350）"""
+    return [(i, spans) for i, (spans, _) in enumerate(_style.get("road", {}).get("layers", ())[:-1])]
+
+
+def _expwy_wear(plan, lower, upper, split=lambda t: 0.0, keep=lambda t: 1.0):
+    """帯の車線 v = lower(u)〜upper(u) の走行跡（#1350）。道路の走行跡を、車線の幅の比で縮めて置く。split(t)（t は u の 0〜1）が 0 の所は 1 車線なので
+    中央に 1 本、1 の所は 2 車線なので左右に 1 本ずつ（分かれの先の道路とつながる）。keep は帯の幅の倍率（先の道路に走行跡が無ければ、0 へ細める）"""
+    n, h = MARKING_EXPWY_STEPS, MARKING_HALF
+    us = [-h + TILE * i / n for i in range(n + 1)]
+    for i, spans in _wear_spans():
+        for lo, hi in spans:
+            def edge(u, x, s):
+                t = (u + h) / TILE
+                r = (upper(u) - lower(u)) / (2 * EDGE_LINE) * keep(t)
+                return (upper(u) + lower(u)) / 2 + s * r * (x if x == hi else x * split(t))
+            for a, b in zip(us, us[1:]):
+                for s in (1, -1):
+                    q = [(a, edge(a, lo, s)), (b, edge(b, lo, s)), (b, edge(b, hi, s)), (a, edge(a, hi, s))]
+                    if abs(_area(q)) > 1e-6:
+                        getattr(plan, f"roads{i}").append(q if s > 0 else q[::-1])
 
 
 def _expwy_side(plan):
@@ -2293,6 +2351,7 @@ def _expwy_taper(plan, snow=False):
     _expwy_pave(plan, lambda u: -MARKING_PAVE_IN, lambda u: outer(u) + S)
     _expwy_band(plan, outer)
     _expwy_main_lines(plan)
+    _expwy_wear(plan, lambda u: I, outer)
     _expwy_dashes(plan, lambda u: I, _boundary_w())
     plan.seg((-h, I), (h, O))
     # 外の路側線に沿って広がる。始まりは本線の道路の壁の位置（v = EXPWY_WALL_U）
@@ -2309,6 +2368,7 @@ def _expwy_parallel(plan, snow=False):
     plan.pave(-h, h, -MARKING_PAVE_IN, O + S)
     _expwy_band(plan, lambda u: O)
     _expwy_main_lines(plan)
+    _expwy_wear(plan, lambda u: I, lambda u: O)
     _expwy_dashes(plan, lambda u: I, _boundary_w())
     plan.line(O, -h, h)
     _expwy_wall(plan, lambda u: O + MARKING_EXPWY_WALL_GAP)
@@ -2336,6 +2396,7 @@ def _expwy_split(plan, snow=False):
     _expwy_pave(plan, lambda u: -MARKING_PAVE_IN, lambda u: _expwy_upper(u) + S)
     _expwy_band(plan, _expwy_upper)
     _expwy_main_lines(plan)
+    _expwy_wear(plan, lambda u: max(I, _expwy_lower(u)) if u > u0 else I, _expwy_upper, split=_smooth)
     _expwy_dashes(plan, lambda u: I, _boundary_w(), u1=u0)
     plan.line(I, u0, h)
     _expwy_curve(plan, _expwy_upper, -h, h)
@@ -2436,6 +2497,7 @@ def _expwy_lane_branch(plan, snow=False):
                 plan.snow_flats.append([(a, lo(a)), (x, lo(b)), (x, h + ov), (a, h + ov)])
                 plan.snow_flats.append([(a, edge(a) - ov), (x, edge(b) - ov), (x, hi(b)), (a, hi(a))])
     _expwy_main_lines(plan)
+    _expwy_wear(plan, lower, upper, keep=lambda t: 1.0 - _smooth(t))   # 1 レーン道路は走行跡を描かない
     _expwy_dashes(plan, lambda u: I, _boundary_w(), u1=nose)
     plan.line(I, nose, h)
     _expwy_curve(plan, upper, -h, h)
@@ -2459,7 +2521,9 @@ def _mirror(draw):
         p = _Plan()
         p.elev, p.under_wall = plan.elev, plan.under_wall
         draw(p, snow=snow)
-        plan.over_front = p.over_front
+        plan.over_front, plan.own_road = p.over_front, p.own_road
+        for name in (f"roads{i}" for i in range(ROAD_LAYERS_MAX)):
+            getattr(plan, name).extend([[(-u, v) for u, v in pts] for pts in getattr(p, name)])
         plan.polys += [[(-u, v) for u, v in pts] for pts in p.polys]
         plan.thick_polys += [[(-u, v) for u, v in pts] for pts in p.thick_polys]
         plan.paves += [[(-u, v) for u, v in pts] for pts in p.paves]
