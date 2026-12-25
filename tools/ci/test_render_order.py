@@ -46,7 +46,10 @@ class AmiRenderAfterTest(unittest.TestCase):
                 "need = [('ami_wall_road_front_divider', 'ami_wall_road_back'),"
                 "('ami_wall_rail_twin_catenary_back', 'ami_wall_rail_twin_catenary_front'),"
                 "('ami_wall_rail_old_twin_catenary_back', 'ami_wall_rail_old_twin_catenary_front'),"
-                "('ami_wall_road_back', 'ami_wall_road_front')];"
+                "('ami_wall_road_back', 'ami_wall_road_front'),"
+                "('ami_embankment_back_closed', 'ami_embankment_back'),"
+                "('ami_embankment_front_pyramid', 'ami_embankment_front'),"
+                "('ami_sign_traffic_light_stop', 'ami_sign_traffic_light')];"
                 "miss = [(t, b) for t, b in need if b not in a.AFTER.get(t, ())]; assert not miss, miss")
         for size in ("128", "256"):
             env = dict(os.environ, SHEET_PAK_SIZE=size, PYTHONPATH=os.pathsep.join((AMI, TOOLS)))
