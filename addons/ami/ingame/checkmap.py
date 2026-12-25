@@ -56,7 +56,9 @@ SNOW_DX = shelf.SNOW_DX
 X0, Y0 = 8, 8
 CELL_W, CELL_H = 13, 7  # 1 升（way は y〜y+3 に斜めと坂を入れる。看板は y-1、区画の見出しは y-2）
 PER_ROW = (shelf.TEMPERATE_END - X0) // CELL_W
-Y_END = 204  # 自動の区画はここまで（下は catalog.py の REUSE の見本。y=206〜）
+Y_END = 204  # 自動の区画はここまで（下は catalog.py の REUSE の見本。y=206〜）。入りきらない段は spare_rows() へ送る
+MAP_END = 1024  # 土台の地図の南の端
+MARGIN = 2  # 見本の矩形とのすき間（看板は見本の原点より北にも立つ）
 
 
 def carrier_of(item, ways):
@@ -166,6 +168,24 @@ def prev_src(tag):
 
 
 # ---- 割り付け
+def spare_rows():
+    """見本の間と下で、横一列がどの見本の矩形（catalog.py の REUSE・EXTENT）にもかからない段の原点の y（北から順）。
+    段は看板の y-2 から y+CELL_H-3 まで。降雪側は温暖側と同じ配置なので、温暖側だけで見る"""
+    spans = []
+    for name, _nut, _x, y, _ in shelf.REUSE:
+        for r in shelf._rects(shelf.EXTENT, name):
+            dy, h = (r[1], r[3]) if len(r) == 4 else (0, r[1])
+            spans.append((y + dy - MARGIN, y + dy + h + MARGIN))
+    out, y = [], Y_END + 2
+    while y + CELL_H - 2 <= MAP_END:
+        if any(y - 2 < bottom and top < y + CELL_H - 2 for top, bottom in spans):
+            y += 1
+        else:
+            out.append(y)
+            y += CELL_H
+    return out
+
+
 def sections(items, changed):
     """[(番号, 見出し, 鍵, 新しい段で始めるか, [物])]。00 は足した物・変えた物（下の区画にも重ねて置く）"""
     out = []
@@ -195,21 +215,21 @@ def sections(items, changed):
 def layout(secs):
     """[{section, title, key, no, x, y, header, item}]。x・y は温暖側の升の原点"""
     rows, col, row = [], 0, 0
+    ys = [Y0 + n * CELL_H for n in range((Y_END - Y0) // CELL_H)] + spare_rows()  # 段の番号 → 原点の y
     for no_sec, title, key, new_row, part in secs:
         if new_row and col:
             row, col = row + 1, 0
         for n, item in enumerate(part):
             if col >= PER_ROW:
                 row, col = row + 1, 0
-            rows.append(dict(section=no_sec, title=title, key=key, no=f"{no_sec}-{n + 1:02d}", x=X0 + col * CELL_W, y=Y0 + row * CELL_H,
+            if row >= len(ys):
+                raise ValueError(f"区画の段が {len(ys)} 段に収まらない。CELL_W・CELL_H を詰めるか地図を分ける")
+            rows.append(dict(section=no_sec, title=title, key=key, no=f"{no_sec}-{n + 1:02d}", x=X0 + col * CELL_W, y=ys[row],
                              header=n == 0, item=item))
             col += 1
     main = {r["item"]["name"]: r["no"] for r in rows if r["key"] != "changed"}
     for r in rows:
         r["main_no"] = main[r["item"]["name"]] if r["key"] == "changed" else ""  # 00 の行に本体の区画の番号を添える
-    bottom = Y0 + (row + 1) * CELL_H
-    if bottom > Y_END:
-        raise ValueError(f"自動の区画が y={bottom} まで伸びて、見本の区画（y={Y_END}〜）にかかる。CELL_W・CELL_H を詰めるか地図を分ける")
     return rows
 
 
@@ -338,10 +358,11 @@ def self_test():
     if plan(items, {})[0]["section"] != "01":
         errors.append("変えた物が無いときの番号が 01 でない")
     try:
-        plan([item(f"i{n}") for n in range(PER_ROW * 40)], {})
-        errors.append("区画が見本にかかっても止まらない")
+        plan([item(f"i{n}") for n in range(PER_ROW * 100)], {})
+        errors.append("地図に入らない数でも止まらない")
     except ValueError:
         pass
+    errors += self_test_overflow()
     ng = parse_result(json.dumps({"result": "ng 2 items\nNG a (way): desc missing\nSHAPE b: 直線だけ|build_way 4: x\n"}))
     if ng != ({"a": "desc missing"}, {"b": ("直線だけ", "build_way 4: x")}):
         errors.append(f"NG の読みが違う: {ng}")
@@ -377,6 +398,28 @@ def self_test():
     if errors:
         sys.exit("[checkmap] self-test 失敗: " + " / ".join(errors))
     print("[checkmap] self-test ok")
+
+
+def self_test_overflow():
+    """src の dat の全部の物が変わった版でも入る。溢れた段は見本にかからず、番号は順のまま（#1417）"""
+    items = read_items(os.path.join(HERE, "src"))
+    try:
+        rows = plan(items, {i["name"]: CHANGE_NEW for i in items})
+    except ValueError as e:
+        return [f"全部の物が変わった版が入らない: {e}"]
+    errors = []
+    ys = sorted({r["y"] for r in rows})
+    if ys[-1] < Y_END:
+        errors.append("溢れた段が無い（試しになっていない）")
+    if [r["y"] for r in rows] != sorted(r["y"] for r in rows) or any(b - a < CELL_H for a, b in zip(ys, ys[1:])):
+        errors.append("段が北から順でない・重なる")
+    for name, _nut, x, y, _ in shelf.REUSE:
+        for r in shelf._rects(shelf.EXTENT, name):
+            dx, dy, w, h = r if len(r) == 4 else (0, 0, *r)
+            if any(c["x"] < x + dx + w and x + dx < c["x"] + CELL_W and c["y"] - 2 < y + dy + h and y + dy < c["y"] + CELL_H - 2 for c in rows):
+                errors.append(f"区画が見本 {name} にかかる")
+                break
+    return errors
 
 
 def self_test_dat():

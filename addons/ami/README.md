@@ -654,11 +654,12 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   - `00`: 今の版で足した物・変えた物（新規・dat 変更・絵の変更）。`PREV` のタグの `src/` と、dat の中身と参照する絵のセルの画素を比べる。下の区画にも重ねて置く
   - 続けて waytype ごと（線路・道路・路面軌道・狭軌・モノレール・リニア・運河と歩道・空港）の 線路と道・高架・壁や架線・橋・トンネル・建物と車庫・標識、踏切、名所の建物
   - y=206 から下: 組み合わせと風景の見本（[`ingame/catalog.py`](ingame/catalog.py) の `REUSE`）
+  - 上の区画が y=204 までに入りきらない版（多くの物を描き直した版）は、続きの段を見本の間と下の空いた段（どの見本の矩形にもかからない横一列。`checkmap.py` の `spare_rows`）へ北から送る。区画の番号と順は変わらず、座標は `index.tsv`・`index.md` で引く（[#1417](https://github.com/128na/simutrans-addon-dev/issues/1417)）
   - 区画の見出しと物の番号・日本語の名前は看板で置く（看板の一覧の画面から飛べる）
 - 敷き方: 物は dat から拾い、[`ingame/beta_check.nut`](ingame/beta_check.nut) の種類ごとの敷き方で 1 升に 1 つ置く。**棚は書かないので、物を足しても直す所は無い**（新しい obj・waytype を足すときは `beta_check.nut` の敷き方が要る。`check_beta.py` が見る）。
   - way・高架・壁と架線などの way-object は「直線 → 斜め → 直線 → 坂 1 段 → 端」の 1 本。高架は橋脚も同じ形に敷く。版（back・center・front）の壁は対になる基盤に載せる。
   - 坂に敷けない物は坂の手前まで（`shape` が「直線と斜め」）、斜めにも敷けない物は直線だけ（「直線だけ」）。`missing` には入れない。
-- `check.sh`（CI）は、ゲーム無しで全部の物が地図に入るか（`checkmap.py --plan`）と、区画の割り付け（`--self-test`）を見る。実際に敷けるかはゲームで作るときに分かる。
+- `check.sh`（CI）は、ゲーム無しで全部の物が地図に入るか（`checkmap.py --plan`）と、区画の割り付け（`--self-test`。`src` の全部の物が変わった版でも入り、見本にかからないことを含む）を見る。実際に敷けるかはゲームで作るときに分かる。
 - pak256 などで同じ形にするときは、`ingame/checkmap.py` の上の方の表（`GROUPS`・`KINDS`・`LAST`・`CELL_W`）と `carrier_of`・`pier_of` に加えて、`beta_check.nut` の `CARRIER` などの表、`catalog.py` の `REUSE`、タグと保存データの名前の `ami` を合わせる。一覧の列名はアドオンに固有の語を使わない。
 
 - 撮影（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）: 版の公開の前に撮る場所は、`index.tsv`（物の名前 → 升の原点）と見本の区画（`catalog.py` の `REUSE`）から引くので、座標を手で書かない。
