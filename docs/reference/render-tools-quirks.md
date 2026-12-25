@@ -110,7 +110,7 @@ AMI の動作検証は `flat_1024_left_3.sve`（検証用のフォルダ `addon_
 
 #### 8.2.5 dat
 
-- dat: pak の大きさを変えるとき、dat の数値に倍率を掛ける前に、**本体のコードでその値の単位を確かめる**（画素か、タイルの幅に対する比か）。画素だと決めつけて倍にして外した例が `roadsign` の `offset_left`: 単位はタイルの幅の 1/64（`simconst.h` の `tile_raster_scale_x(v, rw) = v*rw>>6`。描くときに現在のタイルの幅に直す）なので、pak256 でも 14 のまま（28 にすると標識が約 1 タイル外の草地へずれた。2026-11-25、#261 の B）。`offset_left` が効くのは左側通行（`traffic_left`）のときだけ（`obj/roadsign.cc` の `calc_image`。確かめた経緯は [記録](../records/2026-11-25_ami-pak-size-256-ways.md)）。画像の位置合わせ（`icon`・`cursor`・`backimage` などの `,x,y`）は画素で、倍率を掛ける。`cursor` には、同じ dat の絵と同じ offset を付ける（カーソルのセルは `blender/icons.py` が絵のセルをそのまま写して作り、位置の補正はしないので、付けないと置く前の絵がタイルから右下へずれる。車庫・操車場・道路の停留所・道路標識で外れていた。2026-11-25、#282。`check_icons.py` の検査 5 が守る。#287）。見分けにくい値（`offset_left` と同じ `obj/*.cc` の `calc_image` 系）は、本体の描く関数まで読んでから決める。
+- dat: pak の大きさを変えるとき、dat の数値に倍率を掛ける前に、**本体のコードでその値の単位を確かめる**（画素か、タイルの幅に対する比か）。画素だと決めつけて倍にして外した例が `roadsign` の `offset_left`: 単位はタイルの幅の 1/64（`simconst.h` の `tile_raster_scale_x(v, rw) = v*rw>>6`。描くときに現在のタイルの幅に直す）なので、pak256 でも 14 のまま（28 にすると標識が約 1 タイル外の草地へずれた。2026-11-25、#261 の B）。`offset_left` が効くのは左側通行（`traffic_left`）のときだけ（`obj/roadsign.cc` の `calc_image`。確かめた経緯は [記録](../records/2026-11-25_ami-pak-size-256-ways.md)）。画像の位置合わせ（`icon`・`cursor`・`backimage` などの `,x,y`）は画素で、倍率を掛ける。`cursor` には、同じ dat の絵の offset の y から 8px（pak128。256 は 16px）引いた値を付ける（標識・信号は同じ値。本体が道具のカーソルを下げて描く分。[AMI の icons.md](../../addons/ami/docs/objects/icons.md#道具のカーソルが出る高さ)。#1411）。カーソルのセルは `blender/icons.py` が絵のセルをそのまま写して作り、位置の補正はしないので、offset を付けないと置く前の絵がタイルから右下へずれる（車庫・操車場・道路の停留所・道路標識で外れていた。2026-11-25、#282。`check_icons.py` の検査 5 が守る。#287）。見分けにくい値（`offset_left` と同じ `obj/*.cc` の `calc_image` 系）は、本体の描く関数まで読んでから決める。
 
 #### 8.2.6 シェル
 
