@@ -1163,6 +1163,9 @@ ROTARY_STOP_LAYOUTS = 48
 
 def rotary_stop_dat_text(name):
     cells = [("backimage", layout, 0, 0, 0, (0, 2 + layout % 2) if layout < 16 else None) for layout in range(ROTARY_STOP_LAYOUTS)]
+    # 雪の行は消さない。本家は 16 配置に縮めて配置 16 の雪の絵の一覧をカーソルに引くので、2 季節でないと起動で落ちる（#1315）。
+    # 季節の数は建物全体で 1 つなので、絵のある 0〜15 にも夏と同じセルを書かないと、降雪地で停車枠が消える
+    cells += [("backimage", layout, 0, 0, 1, (0, 2 + layout % 2) if layout < 16 else None) for layout in range(17)]
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。駅前ロータリーの停留所（停車枠の絵だけ。曲がりは絵が無く、下の道路の線が見える）。シートは blender/render.py が描く（sheetlib の rotary_stop.py）",
                          name, ROTARY_STOP_INTRO_YEAR, "stop", "road", ROTARY_STOP_VALUES, f"1,1,{ROTARY_STOP_LAYOUTS}",
                          (0, 0), (0, 1), cells, enables=("enables_pax=1", "enables_post=1"), offset=OFFSET)  # 絵は way と同じ位置で描く

@@ -2,7 +2,8 @@
 import unittest
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[1] / "src"
+ADDON = Path(__file__).resolve().parents[1]
+SRC = ADDON / "src"
 
 
 class RotaryStopDatTest(unittest.TestCase):
@@ -20,6 +21,16 @@ class RotaryStopDatTest(unittest.TestCase):
                         self.assertEqual(image, "-", layout)
                     else:  # 偶数が南北（列 2）、奇数が東西（列 3）
                         self.assertIn(f"{name}.0.{2 + layout % 2}", image, layout)
+
+    def test_snow_image_equals_summer(self):
+        # 雪の行が 1 つでもあると建物全体が 2 季節になり、行の無い配置は降雪地で空になる（#1315）
+        for folder in ("src", "src256"):
+            for family in ("bus", "taxi"):
+                lines = (ADDON / folder / f"ami_stop_rotary_{family}.dat").read_text(encoding="utf-8").splitlines()
+                dat = dict(line.split("=", 1) for line in lines if line.startswith("backimage["))
+                for layout in range(16):
+                    with self.subTest(folder=folder, family=family, layout=layout):
+                        self.assertEqual(dat.get(f"backimage[{layout}][0][0][0][0][1]"), dat[f"backimage[{layout}][0][0][0][0][0]"])
 
 
 if __name__ == "__main__":
