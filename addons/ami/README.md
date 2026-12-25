@@ -31,6 +31,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0033](../../docs/adr/0033-ami-restore-canal.md): 景観の運河 `ami_canal_scenic` と運河の船庫 `ami_canal_depot` を配布に戻す（`ami_canal` は配らない）
 - [ADR 0035](../../docs/adr/0035-ami-include-road-stops.md): 道路の停留所を範囲に入れる（まず駅前ロータリーの停車枠）。ADR 0016 を置き換える
 - [ADR 0036](../../docs/adr/0036-ami-include-viaduct-underside-buildings.md): 高架の下の店・改札口・駐輪場を範囲に入れる（名所の建物）
+- [ADR 0042](../../docs/adr/0042-ami-viaduct-buildings-full-box-8-layouts.md): 高架下の建物を箱積みの 1 段の大きさにし、8 向きにする
 - [ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md): 駅の上屋・木造の駅舎・跨線橋を 1 組だけ範囲に入れる
 
 ## 目的と中身
@@ -58,7 +59,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
 | 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。大型の駐機場 `ami_air_stop_large`（停留所）と 3×3 の格納庫 `ami_hangar_3x3`（建物）・`ami_hangar_3x3_bay`（口の升の車庫。#1046。ADR 0032）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
 | 料金所 | `ami_tollgate_<ブース>_<車線>`（ブースは `staffed`（有人）・`etc`（ETC 専用）、車線は `opposite`（出入口 1 車線ずつ）・`same`（同じ向きの 2 車線）の 4 物。道路の停留所の作りで、駅になる。ADR 0026・#690。[「料金所の作り」](docs/objects/tollgate.md)） |
-| 高架下の建物 | `ami_viaduct_shop_a`・`ami_viaduct_shop_b`（店）・`ami_viaduct_gate`（改札口）・`ami_viaduct_bicycle`（駐輪場）。AMI の高架の下の地面に建てる名所の建物（公共事業者）。#1183・ADR 0036。[「高架下の建物の作り」](docs/objects/viaduct.md) |
+| 高架下の建物 | `ami_viaduct_shop_a`・`ami_viaduct_shop_b`（店）・`ami_viaduct_gate`（改札口）・`ami_viaduct_bicycle`（駐輪場）。AMI の高架の下の地面に建てる名所の建物（公共事業者）。8 向き。#1183・#1355・ADR 0036・0042。[「高架下の建物の作り」](docs/objects/viaduct.md) |
 | 河原の建物 | `ami_riverbed_reed`（葦原）・`ami_riverbed_gravel`（丸石の河原）・`ami_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。#1332・ADR 0039 |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
 | 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、閉じた斜め用の盛土 `ami_embankment_front_closed`・`ami_embankment_back_closed`（曲がりの水平部分を塗らない版。#800。ADR 0024）、角を四角錐にした盛土 `ami_embankment_front_pyramid`・`ami_embankment_back_pyramid`（曲がりの外の角・内の角を四角錐の形にした版。#853）、道路標識 `ami_sign_<名前>`（6 種。#122）、信号機 `ami_sign_traffic_light`（#824。ADR 0028）・右側通行用の `ami_sign_traffic_light_rhd`（#890）・4・6 車線向けの `ami_sign_traffic_light_mast_nw`・`ami_sign_traffic_light_mast_se`・`ami_sign_traffic_light_stop`（左側通行だけ。#1144）と T 字の突き当たりの `ami_sign_traffic_light_mast_t_se`・`ami_sign_traffic_light_mast_t_nw`（#1167）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`（直線）・`_corner`・`_inner`（外・内の角）・`_low`（1 段の直線）・坂の脇 `_ramp_<fill\|edge\|cut>_<left\|right>`（1x2）・`_ramp1_<fill\|cut>_<left\|right>`（1 段の坂。1x1）の 4 向きの 14 物（保存データを読むために残し、一覧に出さない）と、一覧に出す 8 向きの 7 物 `ami_embankment_building_slope`・`_angle`・`_ramp1_fill`・`_ramp1_cut`・`_ramp_fill`・`_ramp_edge`・`_ramp_cut`（#372・#1139・#1174。[「盛土の建物の版の作り」](docs/objects/roadside.md)）。斜張橋に見せる飾り `ami_stayed_<rail\|road>_<front\|back>`（7 マス。#382。[「斜張橋の作り」](docs/objects/roadside.md)） |

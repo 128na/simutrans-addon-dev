@@ -57,25 +57,34 @@ class FootLineTest(unittest.TestCase):
                     self.assertEqual(holes(a, row, layout, edge), 0)
 
     def test_viaduct(self):
-        for kind, layouts in (("shop_a", 4), ("shop_b", 4), ("gate", 4), ("bicycle", 2)):
+        for kind in ("shop_a", "shop_b", "gate", "bicycle"):
             a = sheet("ami_viaduct_" + kind)
             for row in (0, 1):
-                for layout in range(layouts):
+                for layout in range(4):
                     with self.subTest(kind=kind, layout=layout, row=row):
                         self.assertEqual(holes(a, row, layout, LEFT + RIGHT), 0)
 
-
     def test_viaduct_box_outline(self):
-        """箱積みの 1 段に合わせた店（shop_a。#1355）の外形: 高さは地面の菱形から 32px、升の幅いっぱい、斜めは升の半分"""
-        a = sheet("ami_viaduct_shop_a")
+        """高架下の建物（#1355）の外形: 箱積みの 1 段（高さは地面の菱形から 32px、升の幅いっぱい）、斜めは升の半分。中に穴が無い"""
         span = {0: (0, 127, 127), 1: (0, 127, 127), 2: (0, 127, 127), 3: (0, 127, 127),
                 4: (0, 127, 95), 5: (0, 63, 127), 6: (0, 127, 127), 7: (64, 127, 127)}   # 左・右・下の端
-        for row in (0, 1):
-            for layout, (x0, x1, y1) in span.items():
-                with self.subTest(layout=layout, row=row):
-                    y, x = np.nonzero(a[row * CELL:(row + 1) * CELL, layout * CELL:(layout + 1) * CELL, 3])
-                    self.assertEqual((x.min() - DX, x.max() - DX, y.max() - DY), (x0, x1, y1))
-                    self.assertEqual(y.min() - DY, 65 if layout == 6 else 34)   # 菱形の上の頂点は 65 行目。奥の辺の上の 1 行は空ける
+        for kind in ("shop_a", "shop_b", "gate", "bicycle"):
+            a = sheet("ami_viaduct_" + kind)
+            for row in (0, 1):
+                for layout, (x0, x1, y1) in span.items():
+                    with self.subTest(kind=kind, layout=layout, row=row):
+                        m = a[row * CELL:(row + 1) * CELL, layout * CELL:(layout + 1) * CELL, 3] > 0
+                        y, x = np.nonzero(m)
+                        self.assertEqual((x.min() - DX, x.max() - DX, y.max() - DY), (x0, x1, y1))
+                        self.assertEqual(y.min() - DY, 65 if layout == 6 else 34)   # 菱形の上の頂点は 65 行目。奥の辺の上の 1 行は空ける
+                        for c in range(x.min(), x.max() + 1):                       # 列ごとに上から下まで続く
+                            r = np.flatnonzero(m[:, c])
+                            self.assertEqual(len(r), r[-1] - r[0] + 1, f"列 {c - DX}")
+
+    def test_viaduct_bicycle_same_rows(self):
+        """駐輪場の 2・3 は 0・1 と同じ絵"""
+        a = sheet("ami_viaduct_bicycle")
+        self.assertTrue((a[:, :2 * CELL] == a[:, 2 * CELL:4 * CELL]).all())
 
     def test_platform(self):
         a = sheet("ami_rail_platform")
