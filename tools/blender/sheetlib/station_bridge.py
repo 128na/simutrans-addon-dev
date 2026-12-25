@@ -2,6 +2,10 @@
 
 1 マスの駅の建物に、低いホーム（rail_platform.py の build_platform）・屋根つきの階段・自分の線路をまたぐ橋の半分をまとめる（1 マスに駅の建物は
 1 つだけなので）。通路はタイルの端から端まであり、向かい合わせ・背中合わせ・同じ向きのどれで隣に並べても、境で橋がつながる（#1347）。
+線路に沿う両端とも隣のホームが無い 1 マスだけの配置（6・7・14・15）は、ホームも階段も無い橋と橋脚だけにする（通過線をまたぐ所。#1374）。
+橋脚はタイルの両側の境に立て、線路の両側に隣の橋がある前提で影を落とす。
+階段の下りる側の隣にホームが無い端の配置（東西は東の端 3・11、南北は南の端 2・10）は、踊り場で折り返して、橋の下からホームの続く側へ出る（#1374）。
+橋の位置と階段の向きは、符号 way で線路の向きに反転できる（+1 = 橋が西・北に寄り、階段が東・南へ下りる今の形。-1 はその逆で、まだどのシートも使わない）。
 どの部品も自分のタイルの柱の中に収めるので、本体のタイル順の描画で前後が狂わない（境を越えるのは、隣の橋の同じ断面に隠れる端の飾りと屋根の
 出だけ）。
 南北の線路は、東西の形を x で裏返してから 90 度回す（階段の口と橋の窓が、どちらの向きでもカメラの側を向く。画面では左右の鏡写し）。
@@ -42,6 +46,19 @@ N_STEP = 9
 WINDOW_PITCH = 9.5 / 6       # 橋の窓の間隔（線路の側の境から半分ずつ空けて並べる）
 N_RIB = 10                   # 橋の屋根の瓦棒の数（両端が半間隔なので、どの向きで並べても境をまたいで等間隔 1.0）
 
+# 端の配置の折り返し階段
+FU = (2.46, 3.58, 4.72)      # 2 列の幅の境（線路の側の列・外の列）
+FM, FL = 0.15, 1.45          # 踊り場の橋の側の辺・先の辺
+FZ = (FLOOR + PLAT) / 2      # 踊り場の高さ
+
+
+def kind_of(layout, way=1):
+    """配置の形: single = 橋と橋脚だけ、fold = 折り返し階段、plain = まっすぐ下りる階段"""
+    if layout & 6 == 6:
+        return "single"
+    return "fold" if layout & (2 if way > 0 else 4) else "plain"      # ビット 2 = 南・東の端、4 = 北・西の端
+
+
 KEEP = 140          # 細い柱が消えない不透明度のしきい値（標識の 128 に近い値）
 SHADOW_A = 88       # 地面の影の濃さ。ホームに落ちる影の明るさ（日なたの約 0.65 倍）にそろえる（街路樹の影は 120）
 SAMPLES = 32        # 細い鉄骨が欠けないよう、既定の 16 より細かく描く
@@ -58,8 +75,8 @@ def slope(x):
 class Kit:
     """部品の入れ物。(層, 材質) ごとに形を集める。層は back・front"""
 
-    def __init__(self, s, snow=False, ns=False):
-        self.s, self.parts, self.snow, self.ns = s, {}, snow, ns
+    def __init__(self, s, snow=False, ns=False, kind="plain", way=1):
+        self.s, self.parts, self.snow, self.ns, self.kind, self.way = s, {}, snow, ns, kind, way
         self.near = "back" if s > 0 else "front"       # ホームの上の物（車両より奥か手前か）
         self.mid = "front" if s > 0 else "back"        # 線路の間の柱
 
@@ -83,7 +100,7 @@ class Kit:
 def piers(m, mat, foot):
     """橋の柱: ホームの上の 4 本（線路に沿う面に筋交い）と、線路の間（タイルの境）の 2 本。境の柱は隣のタイルの柱と背中合わせで 1 本に見える"""
     xs = (BX0 + 0.22, BX1 - 0.22)
-    us = (2.2, 4.2)
+    us = (2.2, 4.78) if m.kind == "fold" else () if m.kind == "single" else (2.2, 4.2)
     for x in xs:
         for u in us:
             m.box(m.near, mat, x - 0.16, x + 0.16, u - 0.16, u + 0.16, PLAT, SOFFIT)
@@ -95,6 +112,12 @@ def piers(m, mat, foot):
         m.brace_x(m.near, mat, u, PLAT + 0.5, SOFFIT - 0.3, xs[0], xs[1])
     m.box(m.mid, mat, xs[0], xs[1], U_JOIN, U_JOIN + 0.2, SOFFIT - 0.3, SOFFIT)
     m.brace_x(m.mid, mat, U_JOIN + 0.03, 0.6, SOFFIT - 0.3, xs[0], xs[1], t=0.06)
+    if m.kind == "single":       # ホームの側の境にも、線路の側と同じ柱
+        for x in xs:
+            m.box(m.near, mat, x - 0.18, x + 0.18, U_END - 0.26, U_END, 0, SOFFIT)
+            m.box(m.near, foot, x - 0.32, x + 0.32, U_END - 0.42, U_END, -0.05, 0.42)
+        m.box(m.near, mat, xs[0], xs[1], U_END - 0.2, U_END, SOFFIT - 0.3, SOFFIT)
+        m.brace_x(m.near, mat, U_END - 0.03, 0.6, SOFFIT - 0.3, xs[0], xs[1], t=0.06)
 
 
 def steps(m, u0, u1):
@@ -114,6 +137,78 @@ def stair_posts(m, mat, foot):
         m.box(m.near, foot, x - 0.25, x + 0.25, u - 0.24, u + 0.24, PLAT, PLAT + 0.2)
 
 
+def _fold(m, wall, roof, rib, girder, band):
+    """折り返し階段（#1374）: 上の半分は橋から東へ、踊り場で折り返し、下の半分はカメラの側の列を西へ下りて橋の下へ出る"""
+    low, up = ((FU[0], FU[1]), (FU[1], FU[2])) if m.s > 0 else ((FU[1], FU[2]), (FU[0], FU[1]))
+    out, d = (low[0], -1) if m.s > 0 else (low[1], 1)      # カメラの側を向く面
+    head, n = 1.74, 5
+
+    def flight(z0, u0, u1, face):
+        """x = SX0（高さ z0）から FM（高さ FZ）まで。face はカメラの側の面の u"""
+        def z(x):
+            return z0 + (FZ - z0) * (x - SX0) / (FM - SX0)
+
+        def strip(lo, hi, a, b, mat, x0=SX0, x1=FM):
+            m.xz(m.near, mat, [(x0, max(z(x0) + lo, PLAT)), (x1, z(x1) + lo), (x1, z(x1) + hi), (x0, z(x0) + hi)], a, b)
+
+        run = (FM - SX0) / n
+        for k in range(n):
+            top = max(z(SX0 + run * k), z(SX0 + run * (k + 1)))
+            m.box(m.near, RISER, SX0 + run * k, SX0 + run * (k + 1), u0 + 0.1, u1 - 0.1, max(top - 0.6, PLAT - 0.02), top - 0.03)
+            m.box(m.near, TREAD, SX0 + run * k, SX0 + run * (k + 1), u0 + 0.1, u1 - 0.1, top - 0.03, top)
+        for a, b in ((u0, u0 + 0.14), (u1 - 0.14, u1)):
+            strip(-0.5, head, a, b, wall)
+        strip(-0.5, -0.22, *sorted((face, face + d * 0.06)), girder)
+        strip(0.10, 0.38, *sorted((face, face + d * 0.05)), band)
+        span = (FM - SX0) / 2
+        for k in range(2):
+            a, b = SX0 + span * k + 0.22, SX0 + span * (k + 1) - 0.22
+            strip(0.56, 1.48, *sorted((face, face + d * 0.05)), WHITE, a - 0.13, b + 0.13)
+            strip(0.70, 1.34, *sorted((face, face + d * 0.08)), P.LIT, a, b)
+        prof = [(u0 - 0.12, -0.04), ((u0 + u1) / 2, 0.24), (u1 + 0.12, -0.04)]
+
+        def sloped(x0, x1, lo, hi, mat):
+            ring = [(u, zz + lo) for u, zz in prof] + [(u, zz + hi) for u, zz in reversed(prof)]
+            m.add(m.near, mat, DM._prism(*([(x, m.s * u, z(x) + head + zz) for u, zz in ring] for x in (x0, x1))))
+
+        sloped(SX0, FM + 0.05, 0, 0.18, roof)
+        if m.snow:
+            sloped(SX0, FM + 0.05, 0.18, 0.30, P.SNOW)
+        for k in range(3):
+            x = SX0 + (FM - SX0) * (k + 0.5) / 3
+            sloped(x - 0.12, x + 0.12, 0.02, 0.33 if m.snow else 0.24, P.SNOW_LOW if m.snow else rib)
+
+    flight(FLOOR, *up, up[0] if m.s > 0 else up[1])
+    flight(PLAT, *low, out)
+    # 踊り場
+    u0, u1 = FU[0], FU[2]
+    m.box(m.near, TREAD, FM, FL, u0, u1, FZ - 0.06, FZ)
+    m.box(m.near, girder, FM, FL, u0, u1, FZ - 0.34, FZ - 0.06)
+    for x in (FM + 0.2, FL - 0.18):
+        for u in (u0 + 0.16, u1 - 0.16):
+            m.box(m.near, P.MINT, x - 0.13, x + 0.13, u - 0.13, u + 0.13, PLAT, FZ - 0.34)
+            m.box(m.near, CONCRETE, x - 0.22, x + 0.22, u - 0.2, u + 0.2, PLAT, PLAT + 0.18)
+    top = FZ + 0.62      # 踊り場は腰壁だけ（窓のある壁で囲むと、小屋のように重く見える）
+    m.box(m.near, wall, FM, FL, u0, u0 + 0.12, FZ, top)
+    m.box(m.near, wall, FM, FL, u1 - 0.12, u1, FZ, top)
+    m.box(m.near, P.CREAM_SHADE, FL - 0.12, FL, u0, u1, FZ, top)
+    m.box(m.near, band, FL, FL + 0.05, u0, u1, FZ + 0.10, FZ + 0.38)
+    m.box(m.near, band, FM, FL, *sorted((out, out + d * 0.05)), FZ + 0.10, FZ + 0.38)
+    ends = sorted((m.s * (u0 - 0.12), m.s * (u1 + 0.12)))
+    for u in (u0 + 0.09, u1 - 0.09):
+        m.box(m.near, P.MINT, FL - 0.18, FL, u - 0.09, u + 0.09, top, FZ + head - 0.55)
+    for a, b in ((u0 - 0.03, u0 + 0.15), (u1 - 0.15, u1 + 0.03)):
+        m.box(m.near, girder, FM, FL, a, b, top, top + 0.1)
+    m.box(m.near, girder, FL - 0.15, FL + 0.03, u0, u1, top, top + 0.1)
+    slant = [(FM - 0.1, FZ + head + 0.02), (FL + 0.16, FZ + head - 0.56)]       # 2 つの階段の屋根が出合う高さから、先へ緩く下ろす
+    m.add(m.near, roof, DM.shell(slant, *ends, 0, 0.18))
+    if m.snow:
+        m.add(m.near, P.SNOW, DM.shell(slant, *ends, 0.18, 0.30))
+    for k in range(4):
+        u = u0 + (u1 - u0) * (k + 0.5) / 4
+        m.add(m.near, P.SNOW_LOW if m.snow else rib, DM.shell(slant, *sorted((m.s * (u - 0.1), m.s * (u + 0.1))), 0.02, 0.33 if m.snow else 0.24))
+
+
 def _bridge(m):
     """箱形の跨線橋: クリーム色の壁に連なる窓、会社の色の帯、赤さび色のトタンの切妻屋根、薄緑の鉄骨（上屋と同じ色）。階段も同じ屋根と壁で覆う"""
     # 日なたになるのは南と西の面。東西の線路では橋の長い壁が東を向き、南北の線路では階段の壁が東を向くので、東を向く壁だけ明るい材質にする
@@ -123,24 +218,36 @@ def _bridge(m):
     dark = flat("kosen_b_inside", (0.10, 0.10, 0.10), 0.9)
     roof, rib = P.TIN, P.TIN_RIB
     piers(m, P.MINT, CONCRETE)
-    stair_posts(m, P.MINT, CONCRETE)
+    single, fold = m.kind == "single", m.kind == "fold"
+    stair_u = ((FU[1], FU[2]) if m.s > 0 else (FU[0], FU[1])) if fold else (SU0, SU1)
+    # 橋だけの形は、長い壁を境の外へ 1px 出す（隣の橋の妻壁の角が、境に明るい縦の線で残るのを隠す）
+    face, fd = (BX1, 1) if m.way > 0 else (BX0, -1)              # カメラの側（反転した後の東・南）を向く長い壁
+    clear = single or m.way < 0                                  # その壁に階段が付かない
+    wall_u = (U_JOIN - 0.16, U_END + 0.16) if single else (U_JOIN, U_END)
+    if not single and not fold:
+        stair_posts(m, P.MINT, CONCRETE)
     eave, ridge, mid = 6.6, 7.2, (BX0 + BX1) / 2
+    wx0, wx1 = (BX0, BX1 - 0.04) if m.way > 0 else (BX0 + 0.04, BX1)
     m.box("front", girder, BX0 + 0.05, BX1 - 0.05, U_JOIN, U_END, SOFFIT, FLOOR)
-    m.xz("front", P.CREAM if not m.ns else P.CREAM_SHADE, [(BX0, FLOOR - 0.1), (BX1 - 0.04, FLOOR - 0.1), (BX1 - 0.04, eave), (mid, ridge), (BX0, eave)], U_JOIN, U_END)
-    m.box("front", wall_long, BX1 - 0.04, BX1, U_JOIN, U_END, FLOOR - 0.1, eave)
+    m.xz("front", P.CREAM if not m.ns else P.CREAM_SHADE, [(wx0, FLOOR - 0.1), (wx1, FLOOR - 0.1), (wx1, eave), (mid, ridge), (wx0, eave)], U_JOIN, U_END)
+    m.box("front", wall_long, face - fd * 0.04, face, *wall_u, FLOOR - 0.1, eave)
     # 橋の長い壁の窓と帯
 
     def window_x(u, w, z0, z1):
-        m.box("front", WHITE, BX1, BX1 + 0.05, u - w / 2 - 0.15, u + w / 2 + 0.15, z0 - 0.15, z1 + 0.15)
-        m.box("front", P.LIT, BX1, BX1 + 0.08, u - w / 2, u + w / 2, z0, z1)
+        m.box("front", WHITE, face, face + fd * 0.05, u - w / 2 - 0.15, u + w / 2 + 0.15, z0 - 0.15, z1 + 0.15)
+        m.box("front", P.LIT, face, face + fd * 0.08, u - w / 2, u + w / 2, z0, z1)
 
-    m.box("front", band, BX1, BX1 + 0.05, U_JOIN, SU0 - 0.12, FLOOR + 0.12, FLOOR + 0.42)
-    m.box("front", band, BX1, BX1 + 0.05, SU1, U_END, FLOOR + 0.12, FLOOR + 0.42)       # 階段より外の短い壁
-    if m.s > 0 and not m.snow:     # 奥のホームでは短い壁の上の端だけが階段の屋根の上に覗き、白い点に見えるので、屋根と同じトタンの水切りで覆う（雪では壁の色の方がなじむ）
-        m.box("front", roof, BX1, BX1 + 0.06, SU1, U_END, eave - 1.0, eave)
-    for k in range(5):
-        u = U_JOIN + WINDOW_PITCH * (k + 0.5)
-        if u + 0.6 < SU0:
+    if clear:
+        m.box("front", band, face, face + fd * 0.05, *wall_u, FLOOR + 0.12, FLOOR + 0.42)
+    else:
+        m.box("front", band, BX1, BX1 + 0.05, U_JOIN, stair_u[0] - 0.12, FLOOR + 0.12, FLOOR + 0.42)
+        m.box("front", band, BX1, BX1 + 0.05, stair_u[1], U_END, FLOOR + 0.12, FLOOR + 0.42)       # 階段より外の短い壁
+    if m.s > 0 and not m.snow and not clear:     # 奥のホームでは短い壁の上の端だけが階段の屋根の上に覗き、白い点に見えるので、屋根と同じトタンの水切りで覆う（雪では壁の色の方がなじむ）
+        m.box("front", roof, BX1, BX1 + 0.06, stair_u[1], U_END, eave - 1.0, eave)
+    pitch = (U_END - U_JOIN) / 6 if single else WINDOW_PITCH      # 橋だけの形は両端の壁を同じ幅にする（境で壁が広く見えない）
+    for k in range(6):
+        u = U_JOIN + pitch * (k + 0.5)
+        if clear or u + 0.6 < stair_u[0]:
             window_x(u, 0.96, 5.36, 6.16)
     # 端の妻壁（カメラの側を向く面だけ）
     for u0, u1 in ((U_END, U_END + 0.05), (U_JOIN - 0.05, U_JOIN)):
@@ -162,6 +269,11 @@ def _bridge(m):
         u = U_JOIN + (U_END - U_JOIN) * (k + 0.5) / N_RIB
         m.add("front", P.SNOW_LOW if m.snow else rib, DM.shell(curve, *sorted((m.s * (u - 0.14), m.s * (u + 0.14))), 0.02, 0.35 if m.snow else 0.26))
     m.box("front", P.SNOW if m.snow else rib, mid - 0.16, mid + 0.16, U_JOIN - 0.06, tip, ridge + 0.1, ridge + (0.44 if m.snow else 0.32))
+    if single:
+        return
+    if fold:
+        _fold(m, wall_stair, roof, rib, girder, band)
+        return
     # 階段: 段、勾配に沿う腰壁・窓・屋根。下の口は橋と反対の側を向く
     steps(m, SU0 + 0.1, SU1 - 0.1)
     head = 1.74
@@ -229,12 +341,14 @@ def _ids(path, shown, obs, code_of):
     return num
 
 
-def _objects(s, snow=False, ns=False):
-    m = Kit(s, snow, ns)
+def _objects(s, snow=False, ns=False, kind="plain", way=1):
+    m = Kit(s, snow, ns, kind, way)
     _bridge(m)
     obs = []
     for i, ((layer, spec), geos) in enumerate(m.parts.items()):
         verts, faces = merge(geos)
+        if way < 0:                                              # 線路の向きに反転（ホームの床は別に作るので、端の形は変わらない）
+            verts = [type(v)((-v.x, v.y, v.z)) for v in verts]
         if ns:                                                   # x で裏返して 90 度回す: (x, y) → (-y, -x)
             verts = [type(v)((-v.y, -v.x, v.z)) for v in verts]
         ob = mesh_object(f"kosen_{i}", verts, faces, P.make(spec))
@@ -244,13 +358,14 @@ def _objects(s, snow=False, ns=False):
     return obs
 
 
-def _ground_shadow(path, s, ns):
+def _ground_shadow(path, s, ns, kind="plain", way=1):
     """自分のタイルの地面に落ちる影（真偽）。タイルの境で切れないように、向かいのタイルの橋も置いて落とす"""
-    for ob in _objects(-s, False, ns):
-        if ns:
-            ob.location.x = s * 10
-        else:
-            ob.location.y = -s * 10
+    for side in (s, -s) if kind == "single" else (s,):       # 橋だけの形は、ホームの側の隣にも橋が続く
+        for ob in _objects(-s, False, ns, kind, way):
+            if ns:
+                ob.location.x = side * 10
+            else:
+                ob.location.y = -side * 10
     casters = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
     plane = mesh_object("kosen_ground", *DM.box(-9, 9, -9, 9, -0.06, -0.05), DM._make(flat("kosen_white", (0.5, 0.5, 0.5))))
     obs = casters + [plane]
@@ -266,6 +381,8 @@ def _ground_shadow(path, s, ns):
     for grow in (True,) * (2 * SCALE) + (False,) * (2 * SCALE):        # 柱と筋交いの影の間に残る数画素の日なたを埋める（広げてから縮める）
         ring = [np.roll(solid, (a, b), (0, 1)) for a in (-1, 0, 1) for b in (-1, 0, 1)]
         solid = np.logical_or.reduce(ring) if grow else np.logical_and.reduce(ring)
+    if kind != "plain":       # 縁から 1 画素だけ飛び出た影を消す
+        solid &= sum(np.roll(solid, (a, b), (0, 1)).astype(int) for a in (-1, 0, 1) for b in (-1, 0, 1)) > 4
     return solid & D.building_ground(None)
 
 
@@ -278,13 +395,14 @@ def _fill_pinholes(back, front):
         im[y, x] = im[y, x - 1]
 
 
-def _draw(path, layout, snow, orbits):
+def _draw(path, layout, snow, orbits, way=1):
     """1 つの配置・季節の {"back": パス, "front": パス} と、線路に落ちる影（真偽）"""
     s, ns = (-1 if layout & 8 else 1), not layout & 1
     clear_models()
-    obs = _objects(s, snow, ns)
+    kind = kind_of(layout, way)
+    obs = _objects(s, snow, ns, kind, way)
     base, turn = orbits[layout]
-    for ob in RP.build_platform(base, snow, RP.OUTER_EXT if s > 0 else 0.0, turn):
+    for ob in () if kind == "single" else RP.build_platform(base, snow, RP.OUTER_EXT if s > 0 else 0.0, turn):
         ob.rotation_euler.z = math.radians(-90 * turn)
         ob["layer"], ob["special"] = "back" if s > 0 else "front", ""
         obs.append(ob)
@@ -307,13 +425,13 @@ def _draw(path, layout, snow, orbits):
         mask[..., 0] = num[layer]
         mask[..., 3] = np.where((num[layer] > 0) & (im[..., 3] > 0), 255, 0)
         save_rgba(p, im)
-        if s < 0 and layer == "front":
+        if s < 0 and layer == "front" and kind != "single":
             RP._fill_platform_edge(p, base, turn)      # 手前のホームの下の辺の透け（低いホームと同じ処理）
         save_rgba(p[:-4] + "_mask.png", mask)
-    return paths, _ground_shadow(path, s, ns) & (load_rgba8(paths["back"])[..., 3] == 0)
+    return paths, _ground_shadow(path, s, ns, kind, way) & (load_rgba8(paths["back"])[..., 3] == 0)
 
 
-def station_bridge_sheet(sheet, work):
+def station_bridge_sheet(sheet, work, way=1):
     """跨線橋のシート（16 layout × 夏・雪 × 奥・手前）。線路に落ちる影だけが半透明"""
     set_anchor(GROUND_CY + D.BUILDING_DROP)
     orbits = RP.platform_orbits()
@@ -324,7 +442,7 @@ def station_bridge_sheet(sheet, work):
     samples, eevee.taa_render_samples = eevee.taa_render_samples, SAMPLES
     for snow in seasons:
         for layout in layouts:
-            paths, shadow = _draw(os.path.join(work, f"{name}_l{layout}_{'snow' if snow else 'summer'}.png"), layout, snow, orbits)
+            paths, shadow = _draw(os.path.join(work, f"{name}_l{layout}_{'snow' if snow else 'summer'}.png"), layout, snow, orbits, way)
             row = FOOTBRIDGE_SNOW_ROW * snow
             cells[(row, layout)], cells[(row + 1, layout)] = paths["back"], paths["front"]
             shadows[(row, layout)] = shadow
