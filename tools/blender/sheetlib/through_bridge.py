@@ -7,7 +7,8 @@
 - シートは、track_sheet が書く橋のシート（夏 4 行・雪 4 行）の下に、同じ並びの front の 8 行を足した 16 行
 - 中間の升は 1 枚の絵のくり返しなので、形は 1 升で閉じる。支点（下の格点）は升の中心に置く（橋脚は 4 升おきで、下に橋脚の無い升もある）
 - 端の升は、支点（端柱の足元・桁の端）を、坂の面が桁の下端に届く所まで寄せ、地面から立つ台で受ける。
-  桁の来る側の升の境に、線路の壁の終わりを受けるコンクリートの親柱を立てる（壁は way-object で、橋の中間には敷かない）
+  線路の壁（way-object。橋の中間には敷かない）は、桁の来る側の升の境で、下弦材の端に突き当てて終わらせる。
+  壁の端を受ける親柱は立てない（床の内側から柱が突き出て見えた。#1347）
 座標は bridge_parts と同じ（s は橋に沿う向き、u は横、z は床の上面から。1 単位 = 画面の横 6.4px・縦の高さ 7.84px）。
 """
 from dataclasses import dataclass
@@ -19,7 +20,7 @@ from . import cells as K
 from . import concrete_parts as C
 from .bridge_parts import Girder, _Frame, bridge_dress
 from .core import CELL, H, LAYOUT, SNOW_SKIN, THIN_ALPHA, TILE, TRANSPARENT, TRACK_PROFILES, Vector, datum_move
-from .wall_parts import WALL_H, WALL_U, WALL_W
+from .wall_parts import WALL_U, WALL_W
 
 HALF = TILE / 2
 END = HALF + 0.08  # 主構を升の境から外へ延ばす長さ。境で止めると、両側の升とも半分しか覆わない画素が抜けて点になった
@@ -42,17 +43,6 @@ class Truss:
     post: float = 3 * PX        # 垂直材の幅
     diag: float = 0.62          # 斜材の、橋に沿う向きの幅
     strut: float = 0.46         # 上の横材の幅
-
-
-@dataclass(frozen=True)
-class Newel:
-    """橋の両端の親柱。線路の壁の端を受ける、壁より太く高いコンクリートの柱。u は壁を挟む (内, 外)、cap は笠石の高さ"""
-    length: float = 6 * PX
-    u: tuple = (WALL_U - 0.17, WALL_OUT + 0.10)
-    top: float = WALL_H + 0.45
-    cap: float = 2 * C.PX_Z
-    reach: float = 3 * PX       # 奥の親柱を、升の境から橋の側へ出す長さ
-    lip: float = 0.08           # 笠石の張り出し
 
 
 def _mat(name, rgb, f=1.0, snow=False):
@@ -112,10 +102,8 @@ def _materials(name, rgb, snow):
          for k, f in (("body", 1.0), ("dark", 0.38), ("strut", 1.3), ("beam", 0.75))}
     m["brace"] = _mat(f"{name}_brace", rgb)  # 斜材は雪を載せない（傾いた面が白い帯になり、形が消える）
     m["stone"] = C.surface(f"{name}_foot", C.plain(C.CONCRETE_PIER))
-    top = C.snow() if snow else None
-    m["newel"] = C.surface(f"{name}_newel{snow}", C.plain(C.CONCRETE_PIER), top)
-    m["line"] = C.surface(f"{name}_newel_line", C.plain(tuple(c * 0.55 for c in C.CONCRETE_PIER)))
-    m["cap"] = C.surface(f"{name}_newel_cap{snow}", C.plain(C.CONCRETE_COPING), top)
+    if snow:
+        m["drift"] = C.surface(f"{name}_drift", C.snow())
     m["sleeper"] = C.surface(f"{name}_sleeper{snow}", C.snow(TRACK_SNOW) if snow else C.plain(SLEEPER))
     m["floor"] = C.surface(f"{name}_floor{snow}", C.plain(FLOOR_SNOW if snow else FLOOR))
     return m
@@ -146,20 +134,6 @@ def _steel_deck(obs, f, m, snow):
                            for s in ((-2.5 - w, -2.5 + w), (SNAP - w, SNAP + w), (2.5 - w, 2.5 + w), (-END, -HALF + w), (HALF - w, END))], m["beam"])
 
 
-def _newel(side, z0, near, m, t, n=Newel()):
-    """升の境（s = HALF）で終わる線路の壁の端を受ける親柱。z0 は床の上面の高さ。
-    奥の親柱は壁の絵（way-object）が上に重なるので、壁の先へ n.reach 出して、壁の端の面を隠す。
-    手前の親柱は升の境で止める（出すと、隣の升の車両が上に重なる）"""
-    a, b = HALF - n.length, HALF + (0.0 if near else n.reach)
-    end = b + n.lip
-    neck = z0 + n.top - n.cap
-    side.rect(m["newel"], (a, HALF), (z0 + LOW, neck), *n.u)
-    if not near:
-        side.rect(m["newel"], (HALF - 0.01, b), (z0 + t.chord, neck), *n.u, hi=end)
-    side.rect(m["line"], (a - 0.01, b + 0.01), (neck - C.PX_Z, neck), n.u[0] - 0.01, n.u[1] + 0.01, hi=end)  # 笠石の下の影
-    side.rect(m["cap"], (a - n.lip, end), (neck, z0 + n.top), n.u[0] - n.lip, n.u[1] + n.lip, hi=end)
-
-
 def _truss(f, k, near, end, deck, s0, ground, m, t=Truss()):
     """主構 1 枚と、手前の層（near）なら上の横材。k は u の符号。end が真なら端の升（s0 から s = +5 へ立ち上がる端柱）"""
     side = _Side(f, k)
@@ -178,11 +152,13 @@ def _truss(f, k, near, end, deck, s0, ground, m, t=Truss()):
         side.rect(body, (HALF - 0.3, END), (z(t.top[0]), z(t.top[1])))
         a, b, top = s0 - 0.75, s0 + 0.75, deck + LOW  # 支点を受ける台（地面から桁の下端まで）
         side.ring(m["stone"], [(a, ground(a)), (b, ground(b)), (b, top), (a, top)], INN - 0.1, OUT + 0.12)
-        _newel(side, deck, near, m, t)
     else:
         side.rect(body, (-END, END), (z(t.top[0]), z(t.top[1])))
         side.rect(body, (SNAP - t.post / 2, SNAP + t.post / 2), (z(0), z(t.top[0])))
         side.ring(body, [(-1.1, z(t.chord)), (1.1, z(t.chord)), (0.6, z(t.chord + 0.6)), (-0.6, z(t.chord + 0.6))])  # 下の格点の板
+        if near and "drift" in m:
+            # 橋の端では下弦材が内側へ細くなり、その段の小口が、壁の無い線路の雪の上に赤い点で残った。小口だけに雪を付ける
+            f.add("through_drift", [f.bar((-END - 0.02, END + 0.02), tuple(sorted((k * (INN + 0.01), k * WALL_OUT))), (z(0), z(t.chord - 0.01)))], m["drift"])
     side.done()
     if not near:
         return
