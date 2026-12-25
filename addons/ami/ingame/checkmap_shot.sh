@@ -7,7 +7,9 @@
 # MAPDIR（検証マップの出力先。既定 work/checkmap/$VERSION）・OUT（画像の出力先。既定 work/checkmap_shot/$VERSION）。
 # 指定の一覧は python -X utf8 ingame/checkmap_shot.py --index <MAPDIR>/index.tsv --list。GAME_DIR には書き込まない（ゲームは work/ の写しで起動して閉じる）。
 # 閉じた踏切は、検証マップでなく ingame/crossing_sample.sh の見本に列車を走らせて撮る（検証マップに列車は無い）。
-# 道路の種類は local general trunk expressway sidewalk、線路の種類は ballast concrete ladder slab wood。出力は OUT/closed/。
+# 道路の種類は local general trunk expressway sidewalk、線路の種類は ballast concrete ladder slab wood。出力は OUT/closed/（流すたびに前の *_closed.png は消す）。
+# --closed は TIMES・ZOOMS・SEASONS を見ない（等倍・温暖と降雪の両方を撮る。夜は DAYNIGHT_LEVEL=4 を付ける）。
+# 撮る枚数が MAX_SHOTS（既定 150）を超える指定は、撮る前に止まる。
 PORT=${PORT:?PORT を指定する}
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1
@@ -16,16 +18,22 @@ cd "$INGAME/.." || exit 1
 if [ "$1" = --closed ]; then
   roads=${2:?道路の種類を指定する（local general trunk expressway sidewalk）}
   tracks=${3:-ballast}
+  for w in $roads; do case $w in local | general | trunk | expressway | sidewalk) ;; *) echo "[checkmap_shot] 知らない道路の種類: $w"; exit 1 ;; esac; done
+  for w in $tracks; do case $w in ballast | concrete | ladder | slab | wood) ;; *) echo "[checkmap_shot] 知らない線路の種類: $w"; exit 1 ;; esac; done
+  IGN=(); bash -o igncr -c : 2> /dev/null && IGN=(-o igncr)  # igncr は Windows の bash だけにある
   quote() { local w out=; for w in $1; do case $w in sidewalk) w=ami_sidewalk_road ;; *) w=$2$w ;; esac; out="$out${out:+, }\"$w\""; done; echo "$out"; }
   OUT=${OUT:-work/checkmap_shot/${VERSION:-closed}}/closed
   export PORT OUT
   export ROADS_NUT="$(quote "$roads" ami_road_)" TRACKS_NUT="$(quote "$tracks" ami_rail_)"
-  trap 'STOP=1 bash -o igncr ingame/crossing_sample.sh > /dev/null' EXIT
-  trap 'exit 130' INT TERM
   mkdir -p "$OUT"
-  bash -o igncr ingame/crossing_sample.sh > "$OUT/launch.log" 2>&1 || { cat "$OUT/launch.log"; exit 1; }
-  TRAIN=1 bash -o igncr ingame/crossing_sample.sh || exit 1
-  CAPTURE=closed bash -o igncr ingame/crossing_sample.sh
+  rm -f "$OUT"/*_closed.png  # 残っていると crossing_sample.sh が「撮った物」として飛ばし、前の組の絵が残る
+  # 起動に失敗したとき（ポートが使用中など）は、そこで開いている別のゲームを閉じないように、止める後始末は起動の後に仕掛ける
+  bash "${IGN[@]}" ingame/crossing_sample.sh > "$OUT/launch.log" 2>&1 || { cat "$OUT/launch.log"; exit 1; }
+  trap 'STOP=1 bash "${IGN[@]}" ingame/crossing_sample.sh > /dev/null' EXIT
+  trap 'exit 130' INT TERM
+  grep -q '"result":"ok' "$OUT/launch.log" || { echo "[checkmap_shot] 踏切が期待どおりに敷けていない"; cut -c1-600 "$OUT/launch.log"; exit 1; }
+  TRAIN=1 bash "${IGN[@]}" ingame/crossing_sample.sh || exit 1
+  CAPTURE=closed bash "${IGN[@]}" ingame/crossing_sample.sh
   exit $?
 fi
 
@@ -37,7 +45,9 @@ NAME="ami_checkmap_${VERSION//./_}"
 PAKS=${PAKS:-$(ls dist/ami_*.pak)}
 [ -n "$PAKS" ] || { echo "[checkmap_shot] dist/ に pak が無い"; exit 1; }
 # 場所の指定が当たるかを、ゲームを起動する前に確かめる
-python -X utf8 ingame/checkmap_shot.py --index "$MAPDIR/index.tsv" --plan --out "$OUT" --seasons "${SEASONS:-summer snow}" --zooms "${ZOOMS:-1}" "$@" > /dev/null || exit 1
+planned=$(python -X utf8 ingame/checkmap_shot.py --index "$MAPDIR/index.tsv" --plan --out "$OUT" --seasons "${SEASONS:-summer snow}" --zooms "${ZOOMS:-1}" "$@") || exit 1
+n=$(echo "$planned" | sed -n 's/.*\[checkmap_shot\] \([0-9]*\) 枚.*/\1/p')
+[ "${n:-0}" -le "${MAX_SHOTS:-150}" ] || { echo "[checkmap_shot] $n 枚は多すぎる（指定を絞るか MAX_SHOTS を上げる）"; exit 1; }
 source "$INGAME/game_lib.sh"
 GAME_TAG=checkmap_shot
 SAVE=$NAME

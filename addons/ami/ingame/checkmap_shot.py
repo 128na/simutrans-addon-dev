@@ -3,7 +3,7 @@
 撮る場所は検証マップの index.tsv（物の名前 → 升の原点）と、見本の区画の表（catalog.py の REUSE・EXTENT）から引くので、座標は手で書かない。
 
 指定（PICK。何個でも。1 つも当たらない指定があれば止まる）:
-  物の名前か区画の名前の glob … ami_rail_footbridge*、station、viaduct、airport*、platform、crossing、sidewalk
+  物の名前か区画の名前の glob … ami_rail_footbridge*、station、viaduct、airport*、platform、crossing
   index.tsv の区画の見出しの一部 … 踏切、空港、高架、駅 など（見出しは `--list` で出る。00 の「今の版で足した物・変えた物」は見出しで指定する）
   名前・見出しの番号（index.tsv の no。36-05 など）
 出力は <out>/<指定した名前>_<季節>_<day|night>_<1x|2x>_<番号>.png と、撮った画面の一覧 shots.tsv（ファイル・中心のタイル）。
@@ -105,7 +105,9 @@ def capture(shots, port, out, wait):
     try:
         for name, x, y, zoom in shots:
             path = os.path.join(out, name)
-            s.squirrel(state_shot.jump_code(x, y, zoom))
+            got = s.squirrel(state_shot.jump_code(x, y, zoom))
+            if "error" in got.lower() or "failed" in got.lower():  # 飛べないまま撮ると、前の場所の画面がこの名前で残る
+                raise SystemExit(f"[checkmap_shot] ({x},{y}) へ飛べない: {got[:300]}")
             time.sleep(wait)
             s.capture(path)  # 飛んだ直後の 1 回目は前の画面になることがあるので、撮り直す（ingame/crossing_sample.sh の shoot と同じ）
             time.sleep(wait)
@@ -127,7 +129,7 @@ def self_test():
     if [n for n, _ in resolve("viaduct", rows)] != ["viaduct"]:
         errors.append("見本の区画を引けない")
     got = plan(["ami_crossing_a"], rows, ["summer", "snow"], [1, 2], False)
-    if len(got) != 2 * (1 + 2) or got[0][1:] != (12, 128, 3) or got[1][1] != 9 + 0 + 0 and got[1][3] != 0:
+    if len(got) != 2 * (1 + 2) or got[0][1:] != (12, 128, 3) or got[1][1:] != (10, 128, 0):
         errors.append(f"撮る場所が違う: {got[:3]}")
     if not any(x == 12 + catalog.SNOW_DX for _, x, _, _ in got):
         errors.append("降雪側の x がずれていない")
