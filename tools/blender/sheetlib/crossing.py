@@ -576,13 +576,15 @@ def _walk_mask(deck_mask):
     return spread_rows(deck_mask, up=SIDEWALK_RISE)
 
 
-def _second_gate(a, f, closed, side, arm_len):
+def _second_gate(a, f, closed, side, arm_len, arm=None):
     """歩道の踏切の、警報機の無い側の遮断機（#1373。箱と遮断かんだけ）。a・f は _assembly と同じ向き。side は道の中心から箱の中心まで、
-    遮断かんは道の中央へ向けて倒れ、警報機の側の遮断かんと合わせて歩道の全幅をふさぐ"""
+    遮断かんは道の中央へ向けて倒れ、警報機の側の遮断かんと合わせて歩道の全幅をふさぐ。arm は閉じた遮断かんの見た目（_closed_arm）"""
     a, f = Vector((*a, 0.0)), Vector((*f, 0.0))
     g = f * POST_TRACK + a * side  # 警報機の柱は道の中心から −a の側にある
     w, d, h = GATE_BOX
     obs = [mesh_object("crossing_box", *box(g.x, g.y, h / 2, w, d, h, rot=math.atan2(a.y, a.x)), make_material(_M_BOX, "crossing_box"))]
+    if closed and arm is not None:
+        return obs + _closed_arm(g + Vector((0, 0, h)), -a, arm_len, arm)
     stripes = (make_material(_M_YELLOW, "crossing_yellow"), make_material(_M_BLACK, "crossing_black"))
     return obs + _boxes_along(g + Vector((0, 0, h - ARM_W / 2)), -a if closed else (0, 0, 1), arm_len, ARM_W, 0, stripes, "crossing_arm", ARM_STRIPE)
 
@@ -606,12 +608,29 @@ def _boxes_along(p0, d, length, w, n_from, mats, name, seg):
     return obs
 
 
-def _assembly(pos, a, f, closed, lamp=None, arm_len=None, grade=1, sign=None):
+def _closed_arm(top, d, length, look):
+    """閉じた遮断かん（#1424）。top は遮断機の箱の上面の中心、d は倒れる向き。先端から黄・黒の順に縞を割り、余りは箱の側に置く。
+    look は辞書: w（太さ）・yellow と black（縞の長さ）・mats（黄と黒の材質。無ければ遮断機の柱と同じ）"""
+    d = Vector(d).normalized()
+    w = look["w"]
+    rot = math.atan2(d.y, d.x)
+    mats = look.get("mats", (_M_YELLOW, _M_BLACK))
+    obs, end, i = [], length, 0
+    while end > 1e-6:
+        start = max(0.0, end - look[("yellow", "black")[i % 2]])
+        c = Vector(top) + d * (start + end) / 2 - Vector((0, 0, w / 2))
+        obs.append(mesh_object("crossing_arm", *box(c.x, c.y, c.z, end - start, w, w, rot=rot), make_material(mats[i % 2], mats[i % 2][0])))
+        end, i = start, i + 1
+    return obs
+
+
+def _assembly(pos, a, f, closed, lamp=None, arm_len=None, grade=1, sign=None, arm=None):
     """遮断機と警報機 1 基。pos は柱の位置、a は道路の側（遮断かんの向き）、f は向かってくる車の側（標識・灯の面の向き）。
     lamp は赤い灯の (大きさ, 柱の中心からの横の距離, 背板の (横, 縦, 厚み), 背板の材質)。None なら LAMP_SIZE・LAMP_GAP・LAMP_PLATE・_M_PLATE。
     arm_len は遮断かんの長さ（None なら ARM_LEN）。
     grade は踏切の種別（#1348）: 1 は遮断機・警報機あり、3 は遮断機の箱と遮断かんが無い、4 は標識の柱だけ（灯と背板も無い）。
-    sign は X 字の標識の (板の長さ, 板の幅, 黒い縞の始まり, 終わり, 傾き)。縞は板の中央からの距離、傾きは水平から度。None なら SIGN_L・SIGN_W の黄色の板"""
+    sign は X 字の標識の (板の長さ, 板の幅, 黒い縞の始まり, 終わり, 傾き)。縞は板の中央からの距離、傾きは水平から度。None なら SIGN_L・SIGN_W の黄色の板
+    arm は閉じた遮断かんの見た目（_closed_arm）。None なら ARM_W・ARM_STRIPE。開いた遮断かんには効かない"""
     if grade not in (1, 3, 4):
         raise SystemExit(f"[crossing] grade は 1・3・4 のどれか: {grade}")
     arm_len = ARM_LEN if arm_len is None else arm_len
@@ -655,7 +674,9 @@ def _assembly(pos, a, f, closed, lamp=None, arm_len=None, grade=1, sign=None):
     bx = make_material(_M_BOX, "crossing_box")
     obs.append(mesh_object("crossing_box", *box(g.x, g.y, GATE_BOX[2] / 2, GATE_BOX[0], GATE_BOX[1], GATE_BOX[2], rot=face), bx))
     pivot = g + Vector((0, 0, GATE_BOX[2] - ARM_W / 2))
-    if closed:
+    if closed and arm is not None:
+        obs += _closed_arm(g + Vector((0, 0, GATE_BOX[2])), a, arm_len, arm)
+    elif closed:
         obs += _boxes_along(pivot, a, arm_len, ARM_W, 0, stripes, "crossing_arm", ARM_STRIPE)
     else:
         obs += _boxes_along(pivot, (0, 0, 1), arm_len, ARM_W, 0, stripes, "crossing_arm", ARM_STRIPE)
@@ -826,7 +847,7 @@ def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb, snow=None):
 
 def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), road_cells=None, road_snow_rows=WAY_SNOW_ROWS,
                    flange_w=None, lamp=None, snow_clear=None, snow_edge=None, panel=None, post_side=None, arm_len=None, lines=True, boards=None, approach=None,
-                   ramp=None, grade=1, sign=None, snow_track=None, walk=None, stops=None, gate2=None, lamp_glow=False):
+                   ramp=None, grade=1, sign=None, snow_track=None, walk=None, stops=None, gate2=None, lamp_glow=False, arm=None):
     """踏切のシート。road_sheet は道路の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセル（road_cells。
     既定は道路の向き → (行, 列) が ns: (0, 2)・ew: (0, 3)。雪は road_snow_rows 行下）を奥の絵の下地に写す。
     datums は線路の way の基準面（レールと踏板を datums["rail"] で動かし、隣の線路のタイルのレールとつなぐ）。
@@ -844,7 +865,8 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
     #1373（歩道の踏切）の引数。既定なら今までの絵: walk（歩道の踏板の辞書。_walk_deck。渡すと道路のセルを写さず、踏板の外は透明にする。road_sheet は None。
     lines・boards・approach・ramp・snow_track は使わない）・stops（車止めの辞書。_car_stops。柱ごとに、その柱と同じ奥・手前の絵に入る）・
     gate2（警報機の無い側の遮断機の (道の中心からの距離, 遮断かんの長さ)。_second_gate）。何も写さないので、控え（ROAD_STAMP_SUFFIX）も書かない。
-    lamp_glow（#1385。True なら閉じた絵の点灯した灯の画素を特殊色 light_red にして、夜も光らせる。_glow_pixels。既定は今までの絵）"""
+    lamp_glow（#1385。True なら閉じた絵の点灯した灯の画素を特殊色 light_red にして、夜も光らせる。_glow_pixels。既定は今までの絵）
+    arm（#1424。閉じた遮断かんの太さ・縞・色の辞書。_closed_arm。開いた絵は変わらない。既定は今までの絵）"""
     if len(rail) != 3:
         raise SystemExit(f"[crossing] rail は (内側, 外側, 上面) の 3 つ（#129）: {rail}")
     road_cells = road_cells or {"ns": (0, 2), "ew": (0, 3)}
@@ -886,9 +908,11 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
                     deck = _deck(track_path, snow, datums, rail, flange_w, snow_clear, snow_edge, *(() if panel is None else (panel,)))
                 # 足した引数は、既定なら渡さない（_assembly を差し替えて (pos, a, f, closed, lamp) で受ける使い手がある。pak256 の ami_way_crossing.py）
                 extra = () if grade == 1 and sign is None and arm_len is None else (arm_len,) if grade == 1 and sign is None else (arm_len, grade, sign)
+                if arm is not None:
+                    extra = (arm_len, grade, sign, arm)
                 parts = [(_assembly(pos, a, f, closed, lamp, *extra), front) for pos, a, f, front in assemblies]
                 if gate2 is not None:
-                    parts = [(obs + _second_gate(a, f, closed, *gate2), front) for (obs, front), (_, a, f, _) in zip(parts, assemblies)]
+                    parts = [(obs + _second_gate(a, f, closed, *gate2, **({} if arm is None else {"arm": arm})), front) for (obs, front), (_, a, f, _) in zip(parts, assemblies)]
                 if stops is not None:
                     for obs, _ in parts:  # 警報機の影を車止めに落とさない（1 つだけ暗く沈んで、別の物に見えた）
                         for ob in obs:

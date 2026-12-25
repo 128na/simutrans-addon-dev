@@ -1309,7 +1309,7 @@ def _broad(sheet):
     return None
 
 
-# 坑口の躯体の見た目（#1215。型枠の跡のある打ち放し・笠石・口の縁・上面の土。形と色は sheetlib の concrete_parts）。全部のトンネルで同じ
+# 坑口の躯体の見た目（#1215。型枠の跡のある打ち放し・笠石・口の縁・上面の草（#1423）。形と色は sheetlib の concrete_parts）。全部のトンネルで同じ
 PORTAL_DRESS = concrete_parts.portal_dress(concrete_parts.portal_look())
 
 # 坑口だけの描き分け（#649）。way のシートは変えない。
@@ -1748,10 +1748,10 @@ EMBANKMENT_SNOW = ((0.80, 0.84, 0.90), (0.92, 0.95, 0.99), 30.0)
 # 雪の絵はブロックが雪色で、リブは雪から出た灰色のコンクリ。材質は sheetlib の lattice_concrete_material
 # 精細化のラウンド 1（#939。2026-12-20、ユーザー「2 grain / それ以外はお勧めでOK」。docs/records/2026-12-20_ami-embankment-refine-round1.md）:
 # リブを細く・面取りを強く（幅 0.5 → 0.30、縁 0.18 → 0.14、陰影 1.0 → 1.8。EMBANKMENT_RIB と bump）、雪はリブの頭だけが細く濃く出る
-# （幅 0.26・縁 0.10・色 0.40 → 0.30/0.30/0.31）、升の面に細かい粒（EMBANKMENT_GRAIN）、縦の面に縦目地（EMBANKMENT_JOINT）。
+# （幅 0.26・縁 0.10・色 0.40 → 0.30/0.30/0.31。#1423 で地形の雪の斜面に続いて見える 0.60/0.625/0.68 へ明るくした）、升の面に細かい粒（EMBANKMENT_GRAIN）、縦の面に縦目地（EMBANKMENT_JOINT）。
 # 天端の明るい帯（観点 5 の 5_band。材質の引数 cap）は入れたが、段に重ねた盛土の段の境と内の角に明るい線が出たので外した
 # （2026-12-20、ユーザー「帯を外してマージ」。記録の「帯を外した」の節）
-EMBANKMENT_LATTICE = {"summer": ((0.30, 0.30, 0.295), (0.48, 0.48, 0.47)), "snow": ((0.78, 0.82, 0.90), (0.30, 0.30, 0.31)),
+EMBANKMENT_LATTICE = {"summer": ((0.30, 0.30, 0.295), (0.48, 0.48, 0.47)), "snow": ((0.78, 0.82, 0.90), (0.60, 0.625, 0.68)),
                       "period": 2.5, "bump": 1.8}
 EMBANKMENT_RIB = {"summer": dict(width=0.30, soft=0.14), "snow": dict(width=0.26, soft=0.10)}
 # 粒: 明暗 ±6%・Scale 4（約 2px）。Bump に足す量は、ラウンドの案（0.10、陰影 1.0）と同じ凹凸に見えるよう 0.10 / 1.8 ≒ 0.055 にした
@@ -1824,7 +1824,11 @@ CROSSING_SNOW_CLEAR = 3.4
 # 除雪の端（#915 の直し）: 雪の絵の踏板を 1 枚にし、|s| 2.5〜3.9 でゴムから雪の色へぼかす（写した道路の雪の絵の、車道の黒から路肩の白への
 # ぼかしの帯 2.4〜4.0 に合わせる）。溝は |s| 2.8 まで太く、3.4 から外はラウンド 1 より前の細さ（路肩の雪の上に太い黒い線を通さない）
 CROSSING_SNOW_EDGE = (2.5, 3.9, 2.8, 3.4)
-_CROSSING_LOOK = dict(flange_w=CROSSING_FLANGE_W, lamp=CROSSING_LAMP, lamp_glow=True, snow_clear=CROSSING_SNOW_CLEAR, snow_edge=CROSSING_SNOW_EDGE)
+# 閉じた遮断かん（#1424。案 A）: 太さ 0.20、先端から黄 0.625（画面の横 4px）・黒 0.3125（2px）。黒は真っ黒で、黄は暗い所でも沈まないように弱く光らせる。
+# 黒を短くすると、路面の上で黒の縞が沈んでも棒が切れずに見える。開いた遮断かんには効かない
+CROSSING_ARM = dict(w=0.20, yellow=0.625, black=0.3125,
+                    mats=(("crossing_arm_yellow", (0.95, 0.75, 0.05), 0.6, 0.0, 0.12), ("crossing_arm_black", (0.0, 0.0, 0.0), 1.0)))
+_CROSSING_LOOK = dict(arm=CROSSING_ARM, flange_w=CROSSING_FLANGE_W, lamp=CROSSING_LAMP, lamp_glow=True, snow_clear=CROSSING_SNOW_CLEAR, snow_edge=CROSSING_SNOW_EDGE)
 # 踏板（#1217）: 路面より明るい灰の板に、線路を横切る暗い目地（(間隔, 幅)）と、両縁の細い暗い帯。色は材質の RGB。側面は、日陰の側が
 # 青く沈むので、青を少し下げた色を別に持つ
 CROSSING_PANEL_RGB = (0.1755, 0.1732, 0.1692)
@@ -1864,7 +1868,7 @@ _STREET_LOOKS = {
 # 歩道のセルは写さず、線路の前後は下の歩道の絵がそのまま見える（4 物のどの舗装とも色がずれない）。踏板は縁石の内側（±4.75）まで、その外（4.987。4.982 では縁石の画素が残り、4.991 以上では歩道の絵より 1px 外へ出る）までは
 # 縁石の色の線で、歩道の縁石とつなぐ（縁石の色は 4 物で同じ）。遮断かんは左右から 2 本で全幅をふさぐ（警報機の側 4.3、反対の側 4.45。中央で合う）
 WALK_CROSSING = dict(
-    lamp=CROSSING_LAMP, lamp_glow=True, flange_w=0.15, sign=CROSSING_SIGN, post_side=4.8, arm_len=4.3, gate2=(4.6, 4.45),
+    arm=CROSSING_ARM, lamp=CROSSING_LAMP, lamp_glow=True, flange_w=0.15, sign=CROSSING_SIGN, post_side=4.8, arm_len=4.3, gate2=(4.6, 4.45),
     walk=dict(half=4.75, kerb=(4.987, (0.60, 0.60, 0.595)), wide=1.25, foot=(1.95, 2.6), apron=(3.0, 3.45), gap=0.09, dark=(0.10, 0.10, 0.096),
               # 雪は、歩道の雪より少し薄いだけにする（幅いっぱいなので、除雪した色だと濃い帯に見えた）。レールの間・点字ブロック・目地は下の色が残る
               snow=(3.6, 0.80, 0.97), snow_mat=(ROAD_SNOW_RGB, 0.15), snow_bands=dict(inner=0.65, tactile=0.62, dark=0.75),
