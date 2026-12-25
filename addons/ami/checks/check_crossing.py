@@ -22,7 +22,8 @@ EXPECTED_CELLS = {(0, 2), (0, 3), (4, 2), (4, 3)}
 # 線路の踏切は、雪の絵の端をなじませる線路の way のシート（バラスト・狭軌のバラスト）の雪のセルも写す（#1348。細い田舎道の踏切は写さない）
 TRACK_CELLS = {(4, 2), (4, 3)}
 TRACK_SOURCES = {"ami_rail_ballast.png", "ami_narrow_ballast.png"}
-NARROW_RAIL_SHEET = "ami_crossing_narrow_rail.png"  # catalog.NARROW_CROSSING_RAIL_SHEET
+# 何も写さないシート: 狭軌 × 線路の交差（#663。catalog.NARROW_CROSSING_RAIL_SHEET）と、歩道の踏切（#1373）
+NO_COPY_SHEETS = {"ami_crossing_narrow_rail.png", "ami_crossing_road_sidewalk.png", "ami_crossing_narrow_road_sidewalk.png"}
 
 
 def expected_sources(name):
@@ -47,7 +48,7 @@ def main(src):
     for png in sheets:
         stamp = png[:-len(".png")] + STAMP_SUFFIX
         name = os.path.basename(png)
-        if name == NARROW_RAIL_SHEET:  # 狭軌 × 線路の交差（#663）は、レールを描くだけで何も写さない
+        if name in NO_COPY_SHEETS:
             continue
         if not os.path.exists(stamp):
             errors.append(f"{name}: 写した道路のセルの控え（{os.path.basename(stamp)}）が無い。踏切のシートを描き直す")
@@ -89,7 +90,7 @@ def main(src):
         print("[crossing] 道路・運河のシートを描き直したら、踏切のシートも描き直す（blender/render.py の ami_crossing_road_<道路>・"
               "ami_crossing_canal_<road_<道路>|rail>）")
         return 1
-    print(f"[crossing] 踏切のシート {len([s for s in sheets if os.path.basename(s) != NARROW_RAIL_SHEET])} 枚、写した道路のセル {checked} 個が、今の道路のシートと同じ")
+    print(f"[crossing] 踏切のシート {len([s for s in sheets if os.path.basename(s) not in NO_COPY_SHEETS])} 枚、写した道路のセル {checked} 個が、今の道路のシートと同じ")
     return 0
 
 

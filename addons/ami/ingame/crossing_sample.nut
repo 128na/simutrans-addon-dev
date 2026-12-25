@@ -6,7 +6,7 @@
 //   H 線: 東西の線路 (0, 2)-(LEN, 2)。k 番目（k = 道路 × 線路の数 + 線路）の踏切は x = START + k * SP で、南北の道路 (x, 0)-(x, 4) が横切る。
 //         線路の種類は踏切の前後 (x - 3)-(x + 3) をその組の線路にする（踏切は線路と道路の速さで選ばれる）。名札は (x, -2)
 //   V 線: 南北の線路 (VX, VY)-(VX, VY + LEN)。踏切は y = VY + START + k * SP で、東西の道路 (VX - 2, y)-(VX + 2, y) が横切る。名札は (VX + 3, y)
-//   M: pak128 の way との組（温暖側だけ。下の MIXED）
+//   M: pak128 の way との組と、歩道の踏切（#1373）の 1 組（温暖側だけ。下の MIXED）
 //   どちらの線も、始まりの端に車庫、START - 4 と LEN - 2 に駅を置く（閉じた絵を撮る列車は ingame/crossing_train.nut が走らせる）
 // [check] の行: 踏切ごとに、線路と道路の way の名前と、両方が踏切になっているか（is_crossing）。踏切の物の名前は script から読めない
 //   （crossing_t の get_name は固定の "Kreuzung"）ので、どの踏切が選ばれたかは画面で見る
@@ -88,7 +88,7 @@ function lay(ox, oy) {
 // M: pak128 の way との組（温暖側だけ）。(MX + j * 8, 2) を通る東西の線路 (-3)-(3) を、南北の道路 (-2)-(2) が横切る。
 // どの踏切の絵が出るか（画面）と、way の速さが踏切で下がるか（[check] の speed=）を見る
 local MIXED = [["Rail_100_Tracks", "Road_050"], ["ami_rail_ballast", "Road_050"], ["Rail_100_Tracks", "ami_road_general"],
-               ["Rail_160_Tracks", "ami_road_local"], ["ami_rail_slab", "Road_050"]];
+               ["Rail_160_Tracks", "ami_road_local"], ["ami_rail_slab", "Road_050"], ["ami_rail_ballast", "ami_sidewalk_road"]];
 local MX = LEN + 14;
 function lay_mixed(ox, oy) {
   local s = "";
