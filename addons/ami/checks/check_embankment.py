@@ -24,6 +24,9 @@
   雪の方で SNOW_MIN_DIFF 以上大きいかを見る（雪の行が夏の絵に戻ったのを見つける。#1111）。夏も雪も何も塗っていないセルは比べず、
   片方だけ塗ってあれば失敗にする。描く面が無い向きは、256 では細い面が残ることがあるので比べない（#941）
 
+- 横向きの斜めの継ぎ目（#1396。pak128 だけ）: diagonal[nw]・[se] のセルを交互に続けて重ね、縁石・法枠の横の線・上下の縁が 0px の段でつながるかを見る（check_run）。
+  縁は行がそろっているか、横の線は、上下に 1px ずらしたほうが手本（同じ升の位置の列の中央値）に合う列の数で見る
+
 盛土の建物（ami_embankment_building*。type=cur の 1x1・1x2。#372・#1139・#1174）は、4 向きの 14 物と 8 向きの 7 物の dat がそろい、layout・マス・季節のキーが指すセルの絵が、
 種類・向き・左右・坂の上下から決まる形（docs/objects/roadside.md の「盛土の建物の版の作り」から書き直した平面）と合うかを、way と同じ許しで見る。
 見分けられないもの: 輪郭が同じで面の色でしか違わない形どうし（直線と内の角の一部の向き、2 段の坂の下のマスと 1 段の坂など、違う種類の間）。
@@ -470,6 +473,73 @@ def check_diagonals(o, side, src, sheets, cache, errors):
                               f"（期待の外に塗った画素 {outside}、期待の内側で塗られていない画素 {missing}）")
     return checked
 
+
+# 横向きの斜め（北東-南西の階段）の継ぎ目の段（#1396）。front の法面は、升をまたいで 1 枚の平面で、縁石・法枠の横の線・上下の縁はどれも画面で横一線
+RUN_PITCH = 16 * SCALE   # 帯に沿う法枠の線の間隔（斜辺 128px を 8 升に割る）
+RUN_LINES = (95, 111, 127, 143)   # 縁石と上の縁、法枠の横の線の行（奥の升のセルの 128px の行。画面で 16px おき）
+RUN_SPAN = 3 * SCALE     # 横の線の上下に見る行数
+RUN_SMOOTH = 3 * SCALE   # 平均する列の数（升の面の粒を均す）
+RUN_STEP_COLS = 3 * SCALE   # 1px ずれた列が、1 本の線でこの数を超えたら段とみなす（面の粒で外れる列の許し）
+
+
+def compose_run(rows, base_row, cols):
+    """横向きの斜めを続けた並びの、1 周期（タイル幅）分の絵: (塗った画素, 明るさ)。cols は (手前の nw の列, 奥の se の列)。nw は 32px 下で、後から重ねる"""
+    on = np.zeros((CELL + 32 * SCALE, 128 * SCALE), bool)
+    lum = np.zeros(on.shape)
+    for col, x0, y0 in ((cols[1], 0, 0), (cols[0], 64 * SCALE, 32 * SCALE)):
+        cell = rows[base_row * CELL:(base_row + 1) * CELL, col * CELL:(col + 1) * CELL]
+        x = np.arange(CELL)
+        paint = (cell != np.array(TRANSPARENT, np.uint8)).any(axis=2)
+        for period in range(CELL // (128 * SCALE)):   # タイルの幅ごとに同じ絵が並ぶので、列を周期で畳む
+            part = x // (128 * SCALE) == period
+            at = (x[part] + x0) % (128 * SCALE)
+            sub = paint[:, part]
+            yy, xx = np.nonzero(sub)
+            on[yy + y0, at[xx]] = True
+            lum[yy + y0, at[xx]] = cell[:, part].mean(axis=2)[yy, xx]
+    return on, lum
+
+
+def step_columns(lum, line):
+    """横の線（中心の行 line）が、上下に 1px ずれている列の数。同じ升の位置の列の中央値を手本にし、ずらしたほうが合う列を数える"""
+    n = lum.shape[1]
+    look = np.arange(line - RUN_SPAN, line + RUN_SPAN + 1)
+    kernel = np.arange(RUN_SMOOTH) - RUN_SMOOTH // 2
+    smooth = np.mean([np.roll(lum, k, axis=1) for k in kernel], axis=0)
+    ref = np.median(smooth.reshape(lum.shape[0], n // RUN_PITCH, RUN_PITCH), axis=1)
+    ref = np.tile(ref, (1, n // RUN_PITCH))
+
+    def error(shift):
+        a, b = smooth[look], ref[look - shift]
+        return (((a - a.mean(axis=0)) - (b - b.mean(axis=0))) ** 2).mean(axis=0)
+    still = error(0)
+    return int((np.minimum(error(SCALE), error(-SCALE)) < 0.5 * still).sum())
+
+
+def check_run(name, side, closed, rows, errors):
+    """横向きの斜めを続けた並びで、縁と横の線に段が無いか（0px。#1396）。見た並びの数を返す"""
+    for season in (0, 1):
+        on, lum = compose_run(rows, 2 + season * SNOW_ROWS, (DIAG_CELLS["nw"], DIAG_CELLS["se"]))
+        what = f"{name}: 横向きの斜め（{'雪' if season else '夏'}）"
+        if not on.any(axis=0).all():
+            errors.append(f"{what}に、何も塗っていない列がある（継ぎ目に隙間が開く。#1293）")
+            continue
+        edges = []
+        if side == "back" or closed:   # 上の縁。通常の front の上は敷石の三角
+            edges.append(("上", np.argmax(on, axis=0)))
+        if side == "front":            # 下の縁。back の下は側面の V 字
+            edges.append(("下", on.shape[0] - 1 - np.argmax(on[::-1], axis=0)))
+        for label, ys in edges:
+            if ys.min() != ys.max():
+                errors.append(f"{what}の{label}の縁に {int(ys.max() - ys.min())}px の段がある（{int((ys != np.median(ys)).sum())} 列。#1396）")
+        if side == "front":
+            for line in RUN_LINES:
+                bad = step_columns(lum, line * SCALE)
+                if bad > RUN_STEP_COLS:
+                    errors.append(f"{what}の y={line * SCALE} の横の線（{'縁石' if line == RUN_LINES[0] and not closed else '法枠'}）が、{bad} 列で 1px ずれている（#1396）")
+    return 2
+
+
 CLOSED_SUFFIX = "_closed"   # 閉じた斜め用の版の名前の接尾辞（blender/catalog.py の CLOSED_SUFFIX。ADR 0024）
 PYRAMID_SUFFIX = "_pyramid"   # 角を四角錐にした版の名前の接尾辞（blender/catalog.py の PYRAMID_SUFFIX。#853）
 VARIANT_SUFFIXES = (CLOSED_SUFFIX, PYRAMID_SUFFIX)
@@ -478,7 +548,7 @@ VARIANT_SUFFIXES = (CLOSED_SUFFIX, PYRAMID_SUFFIX)
 def check_closed(closed, normal, side, suffix=CLOSED_SUFFIX):
     """閉じた斜め用の版（#800）と角を四角錐にした版（#853）の dat を、通常の物と比べる。曲がり（image[sw] などの 4 キー）は版の小さなシートの
     同じ行・列を指し、ほかのキー（アイコン・カーソルは版自身のシートなので除く）は通常の物と一字一句同じ。曲がりの絵そのもの
-    （平らな面を作らない・四角錐）の形は check_curves が見る。斜めの絵（diagonal[…]）は、四角錐の版は通常の物と同じものを持ち、閉じた斜め用の版は sw・ne が通常の物と同じ、nw・se が版自身の曲がりと同じ（#1045）"""
+    （平らな面を作らない・四角錐）の形は check_curves が見る。斜めの絵（diagonal[…]）は、四角錐の版は通常の物と同じものを持ち、閉じた斜め用の版は sw・ne が通常の物と同じ、nw・se が版自身のシートの同じ行・列（#1045・#1396）"""
     errors = []
     ck, nk = closed["keys"], normal["keys"]
     own = f"ami_embankment_{side}{suffix}"
@@ -486,11 +556,11 @@ def check_closed(closed, normal, side, suffix=CLOSED_SUFFIX):
     for key in sorted(set(nk) | set(ck)):
         if key in ("name", "icon", "cursor"):   # 版は自分のシートのアイコン・カーソルを持つ
             continue
-        if key.startswith("diagonal[") and suffix == CLOSED_SUFFIX:   # 斜めの絵（#1045）: sw・ne は通常の物の斜めのセル、nw・se は版自身の曲がりのセル
+        if key.startswith("diagonal[") and suffix == CLOSED_SUFFIX:   # 斜めの絵（#1045）: sw・ne は通常の物の斜めのセル、nw・se は版自身のシートの同じ位置のセル（#1396）
             idx = key[len("diagonal"):key.index("]") + 1]
-            want = ck.get("image" + idx + key[key.index("]") + 1:]) if idx in ("[nw]", "[se]") else nk.get(key)
+            want = nk.get(key, "").replace(f"ami_embankment_{side}.", f"{own}.", 1) if idx in ("[nw]", "[se]") else nk.get(key)
             if not nk.get(key) or ck.get(key) != want:
-                errors.append(f"{own}: {key} が {ck.get(key)}（{'版自身の曲がりのセルと同じ' if idx in ('[nw]', '[se]') else '通常の物と同じ'}はず: {want}。#1045）")
+                errors.append(f"{own}: {key} が {ck.get(key)}（{'版自身のシートの同じ行・列の' if idx in ('[nw]', '[se]') else '通常の物と同じ'}はず: {want}。#1045）")
             continue
         if key in curves:
             want = nk.get(key, "").replace(f"ami_embankment_{side}.", f"{own}.", 1)
@@ -685,7 +755,7 @@ def check_buildings(objs, src, sheets, cache, errors):
 
 def main(src):
     errors, sheets, cache = [], {}, {}
-    checked = 0
+    checked = runs = 0
     # ここは way。盛土の建物の版（ami_embankment_building*。#372）は下の check_buildings
     objs = {o["name"]: o for o in read_dats(src) if o["name"].startswith("ami_embankment_") and o["obj"] == "way"}
     for name in objs:
@@ -700,6 +770,13 @@ def main(src):
                 errors += check_closed(variant, objs[f"ami_embankment_{side}"], side, suffix)
             if variant is not None:
                 checked += check_curves(variant, side, suffix, src, sheets, cache, errors)
+        for suffix in ("", CLOSED_SUFFIX):   # 横向きの斜めを続けた並び。_closed の back は描く面が無い
+            name = f"ami_embankment_{side}{suffix}"
+            path = os.path.join(src, name + ".png")
+            if name in objs and os.path.exists(path) and SCALE == 1 and not (side == "back" and suffix):
+                if name not in sheets:
+                    sheets[name] = read_sheet(path, read_rows(path, 1)[1])
+                runs += check_run(name, side, bool(suffix), sheets[name], errors)
         o = objs.get(f"ami_embankment_{side}")
         if o is None:
             errors.append(f"ami_embankment_{side} の dat が無い")
@@ -711,7 +788,7 @@ def main(src):
         print(e)
     if errors:
         sys.exit(f"[check_embankment] {len(errors)} 件")
-    print(f"[check_embankment] 盛土の絵 {checked} 枚と盛土の建物の絵 {built} 枚の形・色と割り当てが合う")
+    print(f"[check_embankment] 盛土の絵 {checked} 枚と盛土の建物の絵 {built} 枚の形・色と割り当て、横向きの斜めの並び {runs} 通りの継ぎ目が合う")
 
 
 if __name__ == "__main__":
