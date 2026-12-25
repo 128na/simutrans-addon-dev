@@ -716,12 +716,12 @@ def expected_flat(h, top):
 
 
 def flat_ok(rows, cell, pts):
-    """夏の絵の平らな面 pts が、歩道のアスファルトの暗い灰色（#1172。法枠は 100 より明るい）"""
+    """夏の絵の平らな面 pts が、歩道のアスファルトの灰色（#1172。#1421 で明るくし、平均は 94〜95。法枠は、濃い影の面を除いて 100 より明るい）"""
     _, r, c = cell
     py, px = np.nonzero(pts)
     total = rows[py - ORG - CELL_OFFSET[1] + r * CELL, px - ORG - CELL_OFFSET[0] + c * CELL].sum(axis=0, dtype=np.int64)
     mean = [int(t) / len(px) for t in total]
-    return max(mean) < 90
+    return 85 < max(mean) < 97
 
 
 def building_cells(kind):

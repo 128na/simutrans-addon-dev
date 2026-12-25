@@ -27,7 +27,7 @@ from sheet_rows import FENCE_FRONT_ROW, SIDEWALK_SNOW_ROWS  # 雪の絵の行の
 from . import core as _core
 from . import sheetlib as _s
 from . import vegetation as _veg
-from .cells import (MASK_NAMES, ROAD_CY, _code, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell,
+from .cells import (MASK_NAMES, ROAD_CY, SHADOW_ALPHA, _code, _ground_mask, cut_alpha, exits_of, load_rgba8, make_sheet, render_cell,
                     save_own_mask, save_rgb, save_rgba, spread_rows, widen_columns)
 from .core import (ALPHA_THRESHOLD, CELL, H, ONLY, SCALE, SHADOW_MASK, TILE, TRANSPARENT, _SNOW, apply_slope, box, clear_models, make_material, mesh_object,
                    named_materials, set_anchor)
@@ -545,9 +545,31 @@ def _tree_edge(style, count, hedge, crown=None, shadow_k=1.0):
     return edge
 
 
-def sidewalk_tree_sheet(sheet, variant, style, count=1, hedge=False, label="木", style_icon="road", crown=None, shadow_k=1.0):
+def _soften_tree_shadow(path, core, rim, band=None):
+    """書いた街路樹のシート path を読み直し、木の影の不透明度を core に、地面との境の 1px（SCALE 倍）を rim にして書き戻す（#1421）。
+    make_sheet が書く影（SHADOW_ALPHA の黒 1 段）は、雪の白い歩道の上で、縁の切れた灰色の板に見えた。木・幹に接する側は薄くしない。
+    band は同じ並びの生け垣だけのシートの名前（先に描いておく。render_after.py）。その影の画素（生け垣の帯の影）は元の濃さのまま残し、隣の生け垣だけのマスとそろえる"""
+    im = load_rgba8(path).copy()
+    shadow = (im[..., 3] == SHADOW_ALPHA) & ~im[..., :3].any(-1)
+    clear = (im[..., 3] == 0) | np.all(im[..., :3] == np.array(TRANSPARENT), -1)
+    if band:
+        strip = load_rgba8(os.path.join(_core.SRC, band + ".png"))  # 試し描き（SHEET_ONLY）でも src/ から読む
+        shadow &= ~((strip[..., 3] == SHADOW_ALPHA) & ~strip[..., :3].any(-1))
+    near = clear
+    for _ in range(SCALE):
+        p = np.pad(near, 1)
+        near = near | p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
+    im[shadow, 3] = core
+    im[shadow & near, 3] = rim
+    save_rgba(path, im)
+    print(f"[sidewalk] {path}: 木の影 {int(shadow.sum())} 画素（境 {int((shadow & near).sum())}）を薄くした")
+
+
+def sidewalk_tree_sheet(sheet, variant, style, count=1, hedge=False, label="木", style_icon="road", crown=None, shadow_k=1.0, shadow_tone=None,
+                        band=None):
     """歩道の街路樹の way-object のシート（#825）。並びは生け垣のシート（sidewalk_hedge_sheet）と同じ。
-    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）。crown・shadow_k は _tree_edge へ渡す。crown=None・shadow_k=1.0 でも、辺に沿うずらし（TREE_SHIFT）と影の持ち分の広げ（shadow_lower）は常に掛かる（#868）"""
+    アイコン（0,0）・カーソル（0,1）は仮の絵（AMI のアイコンは描かず、icons.py が書く）。crown・shadow_k は _tree_edge へ渡す。crown=None・shadow_k=1.0 でも、辺に沿うずらし（TREE_SHIFT）と影の持ち分の広げ（shadow_lower）は常に掛かる（#868）。
+    shadow_tone は影の不透明度 (中, 地面との境)、band は生け垣だけのシートの名前（_soften_tree_shadow。None なら make_sheet の影のまま）"""
     set_anchor(ROAD_CY)
     edge = _tree_edge(style, count, hedge, crown=crown, shadow_k=shadow_k)
     cells = {}
@@ -564,7 +586,10 @@ def sidewalk_tree_sheet(sheet, variant, style, count=1, hedge=False, label="木"
         edge(d, "ew", None, None)
     cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style_icon)
     cells[(0, 1)] = cells.get((0, 2)) or cells.get((FENCE_FRONT_ROW, 2))
-    make_sheet(cells, 2 * FENCE_FRONT_ROW, 10, os.path.join(_s.SRC, sheet + ".png"))
+    out = os.path.join(_s.SRC, sheet + ".png")
+    make_sheet(cells, 2 * FENCE_FRONT_ROW, 10, out)
+    if shadow_tone and not _core.LAYOUT:
+        _soften_tree_shadow(out, *shadow_tone, band=band)
 
 
 # ---------------------------------------------------------------- 電柱（way-object。#120）
