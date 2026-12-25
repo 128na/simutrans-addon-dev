@@ -2097,8 +2097,9 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
                     plan.bands.append([(u0, MARKING_EXPWY_OUT + MARKING_E), (u1, MARKING_EXPWY_OUT + MARKING_E), (u1, vt), (u0, vt)])
                 plan.polys.append([(u0, MARKING_EXPWY_OUT - LINE_W / 2), (u1, MARKING_EXPWY_OUT - LINE_W / 2), (u1, MARKING_EXPWY_OUT + LINE_W / 2), (u0, MARKING_EXPWY_OUT + LINE_W / 2)])
             if over and plan.elev and not lane:   # 枝が 1 レーン道路の分かれは自分の deck_paves のまま（枝と本線のすき間に床の側面が出ないように。#1093）。
-                # 床の側面は、隣のタイルへはみ出す路面の下だけ（本線の路面の下は下の道路の床）
-                plan.deck_paves = [q for q in (_clip(pts, (0, -1), -(MARKING_HALF - 0.3)) for pts in plan.paves) if len(q) >= 3]
+                # 床の側面は、隣のタイルへはみ出す路面の下だけ（本線の路面の下は下の道路の床）。分かれの部品が自分で絞った範囲があれば、その中だけにする
+                # （絞る前の範囲まで描くと、分かれの先の辺に灰色の点線が出た。#1395）
+                plan.deck_paves = [q for q in (_clip(pts, (0, -1), -(MARKING_HALF - 0.3)) for pts in (plan.paves if plan.deck_paves is None else plan.deck_paves)) if len(q) >= 3]
             front_wall = wall_mat is not None and a in (_DIRS["s"], _DIRS["w"])  # ランプ側（進む向きの左）がカメラの側
             plan.emit(a, mat, voff, pave_mat, snow_mat if season else None, slush_mats if season else None, accent_mat, wear_mat, isle_mats,
                       # T字（腕の 1 マス目）は、隣の列の絵にかからないよう出さない
