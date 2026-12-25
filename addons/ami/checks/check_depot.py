@@ -54,7 +54,9 @@ FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_rail_station"}
 FRONT_EDGE_PLATFORMS = {"ami_rail_platform", "ami_rail_platform_canopy"}
 # 箱の外へ少しだけ出てよい建物（名前 → 1 セルの画素の数の上限。pak128 の数で、256 は 4 倍。#1330）: 上屋は、続く屋根をタイルの辺から延ばした先が
 # 右の端の 1 列（x=128）へ出る。駅舎は、庭の木の枝先が箱の斜めの辺を越える（ゲームの画面で、隣のタイルとの重なりに欠けは無かった）
-OVERHANG = {"ami_rail_platform_canopy": 4, "ami_rail_station": 26}
+# 料金所は、屋根を隣のタイルの料金所とつなぐため横へ約 2px 重ねる（#1353。sheetlib/tollgate.py の LAP）。端の面が箱の斜めの辺の外へ出る
+OVERHANG = {"ami_rail_platform_canopy": 4, "ami_rail_station": 26,
+            **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same")}}
 CLOSED_EDGE_LEFT = {96 + x // 2: x for x in range(0, 64, 2)}          # 左下の辺（南）: 行 → 列（pak128 の座標）
 CLOSED_EDGE_RIGHT = {127 - (x - 65) // 2: x for x in range(65, 128, 2)}  # 右下の辺（東）
 SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
