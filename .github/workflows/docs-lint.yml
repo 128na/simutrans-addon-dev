@@ -1,7 +1,9 @@
 name: docs-lint
 
+# push は main だけにする（PR のブランチで push と pull_request の両方が走らないように。#1363）
 on:
   push:
+    branches: [main]
     paths:
       - "**.md"
       - "tools/**"
