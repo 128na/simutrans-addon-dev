@@ -32,10 +32,14 @@ sleep 3
 mkdir -p "$OUT"
 NAME="ami_checkmap_${VERSION//./_}"  # 名前に点があると、本体は後ろを拡張子と取って読めない
 rm -f "$OUT/$NAME.sve" "$OUT/index.md" "$OUT/index.tsv" "$OUT/missing.tsv"  # 途中で落ちたときに、前の回の物が残らないように
+# 旧描画位置の pak だけは別の zip（ami-<版>-old.zip）で配る。無いまま開くと旧の線路が別の線路に置き換わる
+OLD_NOTE=
+case " $PAKS " in *ami_rail_old.pak*) OLD_NOTE="ami_rail_old.pak は ami-${VERSION}-old.zip に入っている（ami-${VERSION}.zip だけで開くと、旧描画位置の線路が別の線路に置き換わる）" ;; esac
 python -X utf8 ingame/checkmap.py --port "$PORT" --out "$OUT" ${PREV:+--prev "$PREV"} --dat-dir "${DAT_DIR:-src}" --log "$WORK/simu.log" \
   --condition "実行ファイル: ${EXE}（保存形式は v64。OTRPv64_3.exe は読めない）" \
   --condition "pakset: pak128" \
   --condition "アドオン: AMI の pak だけ（$(for p in $PAKS; do basename "$p"; done | tr '\n' ' ')）を addons/pak128/ に入れる。ほかのアドオンは入れない" \
+  ${OLD_NOTE:+--condition "$OLD_NOTE"} \
   --condition "保存データ: $NAME.sve（地図は 1024 四方。降雪側は x=512〜の台地）"
 code=$?
 [ -f "$OUT/index.tsv" ] || { echo "[checkmap] 一覧ができていない"; exit 1; }
