@@ -58,10 +58,11 @@ def run(road="road.png", **kw):
         with open(path, encoding="utf8") as f:
             stamp = f.read().splitlines()
     return {"extra": sorted({len(c) - 2 for c in calls}), "grade": sorted({c[3] for c in calls if len(c) > 3}),
-            "track": sum(line.startswith("way.png ") for line in stamp), "lines": len(stamp)}
+            "track": sum(line.startswith("way.png ") for line in stamp), "lines": len(stamp), "file": os.path.isfile(path)}
 sheets = {"default": run(), "third": run(grade=3), "fourth": run(grade=4), "snow": run(snow_track=("way.png", 1, 2)),
           "walk": run(None, walk={}, stops={}, gate2=(1, 1))}
-print("@@" + json.dumps({"grades": grades, "parts": parts, "sheets": sheets}))
+walk_look = sorted({"walk", "stops", "gate2"} & set(render._crossing_look(render.catalog.SIDEWALK_CROSSING_ROAD, "ami_rail_ballast")))
+print("@@" + json.dumps({"grades": grades, "parts": parts, "sheets": sheets, "walk_look": walk_look}))
 """
 
 
@@ -87,10 +88,13 @@ class CrossingGradeTest(unittest.TestCase):
     def test_crossing_sheet_passes_grade_and_track_stamp(self):
         sheets = self.got["sheets"]
         # 既定は _assembly(pos, a, f, closed, lamp) の 5 個だけで呼ぶ（pak256 の差し替えと互換）
-        self.assertEqual(sheets["default"], {"extra": [0], "grade": [], "track": 0, "lines": 4})
+        self.assertEqual(sheets["default"], {"extra": [0], "grade": [], "track": 0, "lines": 4, "file": True})
         self.assertEqual((sheets["third"]["grade"], sheets["fourth"]["grade"]), ([3], [4]))
         self.assertEqual(sheets["snow"]["track"], 2)  # 雪の ns・ew の線路のセル
-        self.assertEqual(sheets["walk"]["lines"], 0)  # 歩道の踏切は何も写さず、控えを書かない（#1373）
+        self.assertFalse(sheets["walk"]["file"])  # 歩道の踏切は何も写さず、控えを書かない（#1373）
+
+    def test_sidewalk_look(self):
+        self.assertEqual(self.got["walk_look"], ["gate2", "stops", "walk"])  # 歩道の踏切は歩道の見た目で描く（#1373）
 
 
 if __name__ == "__main__":

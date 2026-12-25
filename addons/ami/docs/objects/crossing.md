@@ -55,7 +55,7 @@
 
 ## 狭軌の踏切の作り（#663）
 
-相手は道路 4 種・細い田舎道 2 種と在来線の線路 4 種（`blender/catalog.py` の `NARROW_ROAD_CROSSINGS`・`NARROW_RAIL_CROSSINGS`）。狭軌の 2 種と組で 20 個。pak128 には狭軌の踏切が無い。
+相手は道路 4 種・細い田舎道 2 種・歩道と在来線の線路 4 種（`blender/catalog.py` の `NARROW_ROAD_CROSSINGS`・`NARROW_RAIL_CROSSINGS`）。狭軌の 2 種と組で 22 個（うち歩道の 2 個は下の「歩道の踏切の作り」）。pak128 には狭軌の踏切が無い。
 
 - 道路の踏切（`ami_crossing_<narrow_wood|narrow_ballast>_<道路>`）: 在来線の踏切と同じ絵の作りで、レールの頭と溝の位置だけを狭軌に寄せる。踏板と遮断機の柱は在来線と同じ大きさ（ユーザーの決定、2026-12-15）。絵は道路ごとに 1 枚（`src/ami_crossing_narrow_road_<道路>.png`）で、狭軌の 2 種で共用する。dat の `waytype[0]` は道路、`waytype[1]` は狭軌
 - 線路との直角交差（`ami_crossing_<narrow_wood|narrow_ballast>_rail_<線路>`）: 絵はレールだけ（`src/ami_crossing_narrow_rail.png`。ユーザーの決定、同日）。本体は waytype の番号の小さい線路を下、狭軌を上に描くので、狭軌の道床に隠れる線路のレールを中央の道床の幅だけ描き直す（`tools/blender/sheetlib/crossing.py` の `rail_crossing_sheet`）。開閉の絵と雪の絵は同じ
@@ -80,7 +80,7 @@
 
 歩道は乗り物が通らないので、歩行者専用の第 1 種の踏切にする。前は速さ 1 の歩道に、速さの近い土の道の第 4 種が出ていた。
 
-- 相手は線路 4 種（`catalog.SIDEWALK_CROSSINGS`）と狭軌 2 種（`catalog.NARROW_ROAD_CROSSINGS`）の 6 個。名前は `ami_crossing_<線路>_road_sidewalk`。歩道の道 `ami_sidewalk*` の 4 物は速さが同じなので、1 つの踏切を使う。dat が指す道は `ami_sidewalk_road`。値段は狭軌の踏切と同じ決め方。
+- 相手は線路 4 種（`catalog.SIDEWALK_CROSSINGS`）と狭軌 2 種（`catalog.NARROW_ROAD_CROSSINGS`）の 6 個。名前は `ami_crossing_<線路>_road_sidewalk`。歩道の道 `ami_sidewalk*` の 4 物は速さが同じなので、1 つの踏切を使う。dat が指す道は `ami_sidewalk_road`。
 - 本体は way の名前を見ないので、ほかの pak の速さ 1 の道路を線路が横切る所にもこの踏切が出る。保存データの歩道の踏切は、読み込み時に速さで選び直される。歩道の踏切の無い pak で敷いて保存し、入れた pak で開き直すと、土の道の第 4 種が歩道の踏切に替わった（2026-12-25、v64）。
 - 運河と歩道の交差には足さない（上の水路の踏切の作り）。
 - 絵: 歩道の幅いっぱいの灰色の舗装と点字ブロック、入口の車止めの柵、左右から 2 本で全幅を閉じる遮断かん、警報機。歩道のセルは写さず、線路の前後は透明にして歩道の way の絵を出す。線路の 4 種で共通の 1 枚（`ami_crossing_road_sidewalk`）と、狭軌の 2 種で共通の 1 枚（`ami_crossing_narrow_road_sidewalk`）。値は `render.py` の `WALK_CROSSING`、描くのは `sheetlib/crossing.py` の `_walk_deck`・`_second_gate`・`_car_stops`。

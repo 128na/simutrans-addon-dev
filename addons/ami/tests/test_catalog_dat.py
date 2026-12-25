@@ -552,6 +552,9 @@ class DatTest(unittest.TestCase):
         for name, (_narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items():
             with self.subTest(name=name):
                 self.assertEqual(self.dats[name]["openimage[ns][0]"].split(".")[0], catalog.narrow_crossing_sheet(road))
+        for name, (_track, road) in catalog.SIDEWALK_CROSSINGS.items():  # 歩道の踏切（#1373）
+            with self.subTest(name=name):
+                self.assertEqual(self.dats[name]["openimage[ns][0]"].split(".")[0], catalog.crossing_sheet(road))
         sheet = catalog.NARROW_CROSSING_RAIL_SHEET
         for name in catalog.NARROW_RAIL_CROSSINGS:
             for season in (0, 1):
