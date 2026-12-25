@@ -6,7 +6,8 @@
 見るもの（敷く物は beta_check.sh と同じく src/*.dat。分岐の追加画像の提供用 ex_donors.dat は除く）:
     - 1 つの dat は 1 つの物（beta_check.sh の awk は 1 ファイルに 1 物しか読まない）
     - obj（building は type）に、beta_check.nut の敷き方の分岐がある
-    - way・way-object の waytype が WT に、way-object・車庫・操車場の waytype が CARRIER に、車庫の waytype が DEPOT_OBJ にある
+    - way・way-object の waytype が WT に、way-object・車庫・操車場の waytype が CARRIER に、車庫の waytype が DEPOT_OBJ にある。
+      付属の建物の waytype は CARRIER と EXT_STOP（先に置く停留所）にある
     - beta_check.nut の運び手の名前（"ami_…"）が dat にある。CARRIER の運び手は、キーの waytype の way
     - way-object ごとに beta_check.nut が選ぶ運び手（CARRIER、名前に _old があれば _old を付けた物、OVERRIDE の差し替え）が、その waytype の way
     - 電化の名前（_catenary・_power・_guide）の way-object は own_waytype=electrified_track（beta_check.nut は電化を own_waytype で判定する）
@@ -35,7 +36,7 @@ NEEDS = {  # 敷き方（obj、building は obj と type） → waytype が要�
     "way-object": ("WT", "CARRIER"),
     "building depot": ("CARRIER", "DEPOT_OBJ"),
     "building stop": ("CARRIER",),
-    "building extension": ("CARRIER",),  # 滑走路の端の建物（#831）
+    "building extension": ("CARRIER", "EXT_STOP"),  # 滑走路の端の建物（#831）・駅舎（#1330）
 }
 
 
@@ -63,7 +64,7 @@ def parse_nut(text):
     踏切の名前の分け目（check_crossing が探す順）, 踏切の way を読む決まった waytype の定数（desc から読むなら空）)"""
     code = "\n".join(line.split("//")[0] for line in text.splitlines())
     tables = {}
-    for name in ("CARRIER", "DEPOT_OBJ", "WT"):
+    for name in ("CARRIER", "DEPOT_OBJ", "EXT_STOP", "WT"):
         m = re.search(rf"^local {name} = \{{(.*?)\}};", code, re.M)
         tables[name] = dict(re.findall(r'(\w+)\s*=\s*"?(\w+)', m[1])) if m else {}
     m = re.search(r"^local OVERRIDE = \[(.*)\];", code, re.M)
@@ -183,6 +184,7 @@ def check_crossing(name, seps, fixed, way_types, wt_table):
 
 def self_test():
     nut = ('local CARRIER = {track = "ami_a"};\nlocal DEPOT_OBJ = {track = mo_depot_rail};\nlocal WT = {track = wt_rail};\n'
+           'local EXT_STOP = {track = "ami_a"};\nif (obj == "building" && it[4] == "extension") r = 6;\n'
            'if (obj == "way") r = 1;\nelse if (obj == "way-object") r = 2;\n'
            'else if (obj == "building" && it[4] == "depot") r = 3;\nelse if (obj == "building" && it[4] == "stop") r = 4;\n'
            'local OVERRIDE = [["track", "sub", "ami_a"]];\n'
@@ -221,6 +223,8 @@ def self_test():
                                     nut.replace('"sub", "ami_a"', '"sub", "ami_r"').replace("WT = {track", "WT = {road = wt_road, track")),
         "_old の運び手が無い": ("運び手 ami_a_old が", items(way, {**wayobj, "name": "o_old"}), nut),
         "電化の名前で own_waytype が違う": ("電化の名前", items(way, {**catenary, "own_waytype": "track"}), nut),
+        "停留所の無い付属の建物": ("EXT_STOP に waytype=road", items({**way, "waytype": "road"}, {**depot, "type": "extension", "waytype": "road"}),
+                        nut.replace("WT = {track", "WT = {road = wt_road, track").replace('CARRIER = {track', 'CARRIER = {road = "ami_a", track')),
     }
     # 踏切（#777）。nut_before は #765 の直し前の形（_road_ だけで分け、wt_rail・wt_road で読む）
     wt_nut = nut.replace("WT = {track = wt_rail", "WT = {road = wt_road, narrow = wt_narrow, track = wt_rail")
