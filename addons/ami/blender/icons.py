@@ -130,8 +130,8 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[%d][0][0][0][0][0]" % (38 if d["name"].endswith("_curve") else 6)]]
     if kind == "station":  # 駅舎（#1330）: 入口が南の向き（layout 0）
         return [["backimage[0][0][0][0][0][0]"]]
-    if kind == "footbridge":  # 跨線橋（#1330）: 南北の線路の手前の 1 マス（layout 14）。階段の口と橋の窓が見える
-        return [["backimage[14][0][0][0][0][0]", "frontimage[14][0][0][0][0][0]"]]
+    if kind == "footbridge":  # 跨線橋（#1330）: 南北の線路の手前の、北の端の形（layout 12）。階段の口と橋の窓が見える。1 マスだけの形（14）は橋だけ（#1374）
+        return [["backimage[12][0][0][0][0][0]", "frontimage[12][0][0][0][0][0]"]]
     if kind == "turntable":  # つながりの無い 1 タイル（転車台）の絵（#314）
         return [["image[-][0]"]]
     if kind == "depot":  # 道が南へ出る向き（layout 0）の奥と手前の絵

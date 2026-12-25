@@ -49,6 +49,7 @@
     station_canopy 上屋つきのホーム（building の stop。低いホームと同じ 112 layout × 夏・雪。rail_platform の床を使う。station_canopy_sheet だけを出す）
     station_house 木造の駅舎（building の extension。4 向き × 夏・雪。station_house_sheet だけを出す）
     station_bridge 跨線橋つきのホーム（building の stop。平地の直線 16 layout × 夏・雪 × 奥・手前。station_bridge_sheet だけを出す）
+    footbridge_kind 跨線橋の配置と絵の形（橋だけ・折り返し・まっすぐ）の対応。bpy を使わないのでテストから読む
     roadsign     道路標識（roadsign）のシート（柱と板を立体で描く。板は roadsign3d.py）
                  信号機（trafficlight_sheet。柱・腕・灯器・歩行者用を立体で描く。trafficlight3d.py。#824）、
                  腕の長い信号機（trafficlight_mast_sheet。4・6 車線向け。#1144）
