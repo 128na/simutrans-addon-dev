@@ -1304,7 +1304,7 @@ def _broad(sheet):
     return None
 
 
-# 坑口の躯体の見た目（#1215。型枠の跡のある打ち放し・笠石・口の縁・上面の土。形と色は sheetlib の concrete_parts）。全部のトンネルで同じ
+# 坑口の躯体の見た目（#1215。型枠の跡のある打ち放し・笠石・口の縁・上面の草（#1423）。形と色は sheetlib の concrete_parts）。全部のトンネルで同じ
 PORTAL_DRESS = concrete_parts.portal_dress(concrete_parts.portal_look())
 
 # 坑口だけの描き分け（#649）。way のシートは変えない。
@@ -1743,10 +1743,10 @@ EMBANKMENT_SNOW = ((0.80, 0.84, 0.90), (0.92, 0.95, 0.99), 30.0)
 # 雪の絵はブロックが雪色で、リブは雪から出た灰色のコンクリ。材質は sheetlib の lattice_concrete_material
 # 精細化のラウンド 1（#939。2026-12-20、ユーザー「2 grain / それ以外はお勧めでOK」。docs/records/2026-12-20_ami-embankment-refine-round1.md）:
 # リブを細く・面取りを強く（幅 0.5 → 0.30、縁 0.18 → 0.14、陰影 1.0 → 1.8。EMBANKMENT_RIB と bump）、雪はリブの頭だけが細く濃く出る
-# （幅 0.26・縁 0.10・色 0.40 → 0.30/0.30/0.31）、升の面に細かい粒（EMBANKMENT_GRAIN）、縦の面に縦目地（EMBANKMENT_JOINT）。
+# （幅 0.26・縁 0.10・色 0.40 → 0.30/0.30/0.31。#1423 で地形の雪の斜面に続いて見える 0.60/0.625/0.68 へ明るくした）、升の面に細かい粒（EMBANKMENT_GRAIN）、縦の面に縦目地（EMBANKMENT_JOINT）。
 # 天端の明るい帯（観点 5 の 5_band。材質の引数 cap）は入れたが、段に重ねた盛土の段の境と内の角に明るい線が出たので外した
 # （2026-12-20、ユーザー「帯を外してマージ」。記録の「帯を外した」の節）
-EMBANKMENT_LATTICE = {"summer": ((0.30, 0.30, 0.295), (0.48, 0.48, 0.47)), "snow": ((0.78, 0.82, 0.90), (0.30, 0.30, 0.31)),
+EMBANKMENT_LATTICE = {"summer": ((0.30, 0.30, 0.295), (0.48, 0.48, 0.47)), "snow": ((0.78, 0.82, 0.90), (0.60, 0.625, 0.68)),
                       "period": 2.5, "bump": 1.8}
 EMBANKMENT_RIB = {"summer": dict(width=0.30, soft=0.14), "snow": dict(width=0.26, soft=0.10)}
 # 粒: 明暗 ±6%・Scale 4（約 2px）。Bump に足す量は、ラウンドの案（0.10、陰影 1.0）と同じ凹凸に見えるよう 0.10 / 1.8 ≒ 0.055 にした
