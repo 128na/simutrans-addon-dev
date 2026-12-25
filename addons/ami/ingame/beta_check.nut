@@ -14,6 +14,8 @@
 //   踏切（crossing）: 東西の way を (x)-(x+5) に、南北の way を (x+2, y-1)-(x+2, y+1) に敷き、(x+2) のタイルで両方の way が crossing かを見る（水路の踏切は way の 1 本が CARRIER の water）
 //   地下の way（UNDERGROUND の物）: 地上には敷かず、その way のトンネルをトンネルの列で掘り、坑口から 2 つ先のタイルの way の名前を読む
 //   トンネル: 別の列（原点 (OX + TUNNEL_DX, OY)。TUNNEL_ROW タイルずつ南へ）で、(3)-(5) を 2 段上げて両端を 2 段の坂にし、(2) から掘る。(2) の坑口のトンネルの名前を読む
+// 検証マップ（ingame/checkmap.py。#1349）も同じ敷き方を使う。ITEMS の行に 7・8 番目（x, y）があればその場所に敷き、x>=512（降雪側の台地）は高さを足す。
+// CARRIER_OF（way-object の名前 → 運び手）・PIER_OF（高架の way → 真下の橋脚）・LABELS（[x, y, 文字] の看板）は checkmap.py が差し替える。
 // way の行が 1 列に収まらないときは、東（COL_DX）へ列を増やす（flat_512_left_v64 は 512 タイル四方。1 列は MAX_Y まで。#177）。
 // 返り値の先頭が ok なら全部敷けた。NG の行に名前と理由が続く。
 local ITEMS = [];
@@ -24,6 +26,9 @@ local UNDERGROUND = {};  // 地下の way の名前 → 中に敷くトンネル
 // 付属の建物（extension）を建てる前に置く停留所。付属の建物は自分の駅の隣にしか建たない。extension の waytype を足したらここにも足す（check_beta.py が CI で落とす）
 local EXT_STOP = {air = "AirStop_AirportBlg", track = "ami_rail_platform"};
 local ELEV_UP = 2;  // 高架の床の高さ（段。pak128 の既定）
+local CARRIER_OF = {};
+local PIER_OF = {};
+local LABELS = [];
 // dat の waytype を足したら、下の CARRIER・DEPOT_OBJ・WT にも足す（足し忘れは check_beta.py が CI で落とす）
 local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_track = "ami_tram", monorail_track = "ami_monorail_straddle", water = "ami_canal_scenic", maglev_track = "ami_maglev_guideway_single", narrowgauge_track = "ami_narrow_ballast", air = "ami_taxiway_large"};
 local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail, water = mo_depot_water, maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge, air = mo_depot_air};
@@ -35,14 +40,19 @@ local WT = {track = wt_rail, road = wt_road, tram_track = wt_rail, water = wt_wa
 local pl = player_x(0);
 local pub = player_x(1);  // 名所の建物は公共事業者で建てる
 
-function c(x, y, z = 0) { return coord3d(x, y, z); }
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
+function c(x, y, z = 0) { return coord3d(x, y, z + gz(x)); }
 function err(v) { return v == null ? null : "" + v; }
-function at(x, y, z = 0) { return z == 0 ? square_x(x, y).get_ground_tile() : square_x(x, y).get_tile_at_height(z); }
+function at(x, y, z = 0) { return z == 0 ? square_x(x, y).get_ground_tile() : square_x(x, y).get_tile_at_height(z + gz(x)); }
 function name_of(o) { return o == null ? "-" : o.get_desc().get_name(); }
 
 function check_way(n, wt, st, x, y) {
   local d = way_desc_x(n);
   if (!d.is_valid()) return "desc missing";
+  if (n in PIER_OF) {
+    local pe = err(command_x.build_way(pl, c(x, y), c(x + 5, y), way_desc_x(PIER_OF[n]), true));
+    if (pe != null) return "pier: " + pe;
+  }
   local e = err(command_x.build_way(pl, c(x, y), c(x + 5, y), d, true));
   if (e != null) return "build_way: " + e;
   // system_type=1 は air では滑走路（本体 simtypes.h の type_runway = type_elevated = 1）。高架にならず地面に敷かれる（#844）
@@ -58,6 +68,7 @@ function check_wayobj(n, wt, own, x, y) {
   // 旧描画位置の壁（名前に _old。#26）は、旧の way（ami_rail_old.pak）に重ねる。ほかの差し替えは OVERRIDE
   local carrier = CARRIER[wt] + (n.find("_old") != null ? "_old" : "");
   foreach (o in OVERRIDE) if (wt == o[0] && n.find(o[1]) != null) carrier = o[2];
+  if (n in CARRIER_OF) carrier = CARRIER_OF[n];
   local cd = way_desc_x(carrier);
   if (!cd.is_valid()) return "carrier desc missing: " + carrier;
   local e = err(command_x.build_way(pl, c(x, y), c(x + 5, y), cd, true));
@@ -192,7 +203,7 @@ function check_tunnel(n, x, y) {
 function check_underground_way(n, wt, x, y) {
   local r = check_tunnel(UNDERGROUND[n], x, y);
   if (r != null) return r;
-  local t = square_x(x + 4, y).get_tile_at_height(0);
+  local t = square_x(x + 4, y).get_tile_at_height(gz(x + 4));
   if (t == null) return "no tile in tunnel";
   local got = name_of(t.get_way(WT[wt]));
   return got == n ? null : "tile has " + got;
@@ -203,12 +214,13 @@ foreach (it in ITEMS) {
   local n = it[0], obj = it[1], wt = it[2], st = it[3];
   local r = null;
   try {
-    if (obj == "tunnel") { r = check_tunnel(n, OX + TUNNEL_DX, OY + trow * TUNNEL_ROW); trow++; }
-    else if (obj == "way" && n in UNDERGROUND) { r = check_underground_way(n, wt, OX + TUNNEL_DX, OY + trow * TUNNEL_ROW); trow++; }
+    local at_pos = it.len() > 6;  // 場所を指定した行（検証マップ）
+    if (obj == "tunnel") { r = check_tunnel(n, at_pos ? it[6] : OX + TUNNEL_DX, at_pos ? it[7] : OY + trow * TUNNEL_ROW); trow++; }
+    else if (obj == "way" && n in UNDERGROUND) { r = check_underground_way(n, wt, at_pos ? it[6] : OX + TUNNEL_DX, at_pos ? it[7] : OY + trow * TUNNEL_ROW); trow++; }
     else {
-      if (OY + row * ROW + ROW > MAX_Y) { row = 0; col++; }
-      local y = OY + row * ROW, ox = OX + col * COL_DX;
-      row++;
+      if (!at_pos && OY + row * ROW + ROW > MAX_Y) { row = 0; col++; }
+      local y = at_pos ? it[7] : OY + row * ROW, ox = at_pos ? it[6] : OX + col * COL_DX;
+      if (!at_pos) row++;
       if (obj == "way") r = check_way(n, wt, st, ox, y);
       else if (obj == "way-object") r = check_wayobj(n, wt, it[5], ox, y);
       else if (obj == "bridge") r = check_bridge(n, ox, y);
@@ -223,5 +235,10 @@ foreach (it in ITEMS) {
   } catch (ex) { r = "exception: " + ex; }
   count++;
   if (r != null) ng += "NG " + n + " (" + obj + "): " + r + "\n";
+}
+local marker = command_x(tool_set_marker);
+foreach (l in LABELS) {
+  local e = err(marker.work(pl, c(l[0], l[1]), l[2]));
+  if (e != null) ng += "NG " + l[2] + " (label): " + e + "\n";
 }
 return (ng == "" ? "ok " : "ng ") + count + " items\n" + ng;

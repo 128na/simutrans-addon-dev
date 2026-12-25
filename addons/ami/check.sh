@@ -340,6 +340,9 @@ step "配る物の全部がカタログの棚にあるか（ingame/catalog.py --
 selftest "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
 "$PY" -X utf8 "$AMI/ingame/catalog.py" --coverage
 
+step "検証マップの割り付けと一覧（ingame/checkmap.py。#1349）"
+"$PY" -X utf8 "$AMI/ingame/checkmap.py" --self-test
+
 step "配る readme の元に固定の版名が無いか、pak の行が KINDS と合うか・盛土のアイコンの字が控えと合うか（release.py --check。#345・#422・#1047）"
 selftest "$PY" -X utf8 "$AMI/pack/release.py" --self-test
 "$PY" -X utf8 "$AMI/pack/release.py" --check

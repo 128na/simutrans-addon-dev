@@ -2,7 +2,7 @@
 
     python -X utf8 pack/release_check.py --version v1.9 --prev v1.7 --game-dir <addon_check> --base-port 47300 --std-dir <本家のフォルダ>
 
---game-dir・--base-port・--std-dir は環境変数 GAME_DIR・PORT・STD_DIR でも渡せる。ポートは base-port から 4 つ使う。
+--game-dir・--base-port・--std-dir は環境変数 GAME_DIR・PORT・STD_DIR でも渡せる。ポートは base-port から 5 つ使う。
 どちらのフォルダにも書き込まない（写しで起動する）。GitHub からは前の版の zip を取るだけで、リリースの作成・公開・タグ付けはしない。
 
 段（順に流す）:
@@ -12,6 +12,7 @@
   verify・verify-old  zip を元のファイルと照らす（release.py --verify --prev）
   beta・beta-old      zip の pak を読ませて全部の物を敷く（ingame/beta_check.sh）
   save・save-old      前の版の保存データを開いて物の数を比べる（ingame/save_compare.sh）
+  checkmap  zip の pak で、すべての物を見て回る検証マップを作る（ingame/checkmap.sh。#1349）。保存データと一覧は work/release/check/<版>/checkmap/
   std       本家で起動できるか（pack/std_start.py）。--std-dir が無ければ「流していない」
 prepare・build・zip・zip-old が落ちたら、後の段は使う物が無いので流さない。ほかの段は落ちても次を流す。
 --only <段>... はその段だけを流す（前の回に作った物を使う。やり直し用。ほかの段は「流していない」）。
@@ -36,7 +37,7 @@ import build  # pak の表（KINDS）は build.py を引く
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 ADDON = "addons/ami"  # リポジトリの中の場所（前の版のタグから dat を取り出す）
-STAGES = ("prepare", "build", "zip", "zip-old", "verify", "verify-old", "beta", "beta-old", "save", "save-old", "std")
+STAGES = ("prepare", "build", "zip", "zip-old", "verify", "verify-old", "beta", "beta-old", "save", "save-old", "checkmap", "std")
 FATAL = ("prepare", "build", "zip", "zip-old")  # 落ちたら後の段を流さない
 PASS, FAIL, SKIP = "合格", "不合格", "流していない"
 OLD = build.OLD_PAK[:-4]
@@ -44,7 +45,7 @@ MAIN = [k[:-4] for k in build.KINDS if k != build.OLD_PAK]
 # 中で流す道具の動きを変える環境変数。残っていると、別の dat・pak・台本を使って「合格」になりうるので、外してから流す
 DROP_ENV = ("SHEET_PAK_SIZE", "SHEET_LAYOUT", "BUILD_SKIP_MISSING", "PAKS", "BETA_NUT", "DAT_DIR", "SAVE_AS", "COUNT_OUT", "OLD_DAT_DIR",
             "OLD_NUT", "SAVE", "SAVE_FILE", "SETTINGS", "EXE", "GAME_ARGS", "PAKSET", "PAKSET_SRC", "COPY_DIRS", "NO_SETTINGS",
-            "EXTRA_TEXTS", "DAYNIGHT_LEVEL", "GAME_KEEP")
+            "EXTRA_TEXTS", "DAYNIGHT_LEVEL", "GAME_KEEP", "OUT", "PREV", "BASE")
 
 
 class StageError(Exception):
@@ -166,6 +167,12 @@ class Run:
     def save_old(self):
         self.save("-old", 3)
 
+    def checkmap(self):
+        out = f"work/release/check/{self.a.version}/checkmap"
+        self.game("ingame/checkmap.sh", 4, {"VERSION": self.a.version, "PREV": f"ami-{self.a.prev}", "OUT": out,
+                                            "PAKS": " ".join(self.new_paks("") + self.new_paks("-old"))})
+        return f"保存データと一覧は {out}/"
+
     def std(self):
         # 遊ぶ人は両方の zip を同じフォルダに入れることがあるので、旧描画位置の pak も一緒に読ませる
         paks = self.new_paks("") + self.new_paks("-old")
@@ -226,7 +233,7 @@ def main(argv=None):
     ap.add_argument("--version", required=True, help="配る版（例 v1.9）")
     ap.add_argument("--prev", required=True, help="比べる前の版（例 v1.7。タグ ami-<版> のリリースがある物）")
     ap.add_argument("--game-dir", default=os.environ.get("GAME_DIR"), help="OTRP の検証用のフォルダ（addon_check）")
-    ap.add_argument("--base-port", type=int, default=int(os.environ.get("PORT") or 0), help="MCP のポート（ここから 4 つ）")
+    ap.add_argument("--base-port", type=int, default=int(os.environ.get("PORT") or 0), help="MCP のポート（ここから 5 つ）")
     ap.add_argument("--std-dir", default=os.environ.get("STD_DIR"), help="本家のフォルダ（無ければ std の段は流さない）")
     ap.add_argument("--std-wait", type=float, default=60, help="本家が落ちないことを見る秒数")
     ap.add_argument("--repo", default="128na/simutrans-addon-dev", help="前の版の zip を取るリポジトリ")
