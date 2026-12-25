@@ -144,15 +144,14 @@ def snow(rgb=SNOW):
     return color
 
 
-def soil(rgb=(0.36, 0.275, 0.165), grass=(0.25, 0.235, 0.105), stone=(0.52, 0.46, 0.35)):
-    """土の上面（坑口の屋根）。3px ほどの丸いかたまりの 3 段の明るさ（0.80・1.00・1.22 倍）に、枯れ草と小石を少し置く。
-    rgb・grass・stone は土・枯れ草・小石の色。草は少なく、緑を弱くしてある（多いと砂漠・岩の地面で浮く）"""
+def grass(rgb=(0.095, 0.375, 0.045), tan=(0.17, 0.33, 0.07)):
+    """草の上面（坑口の屋根。#1423）。1〜2px の細かい粒と黄みの草のまだら、ゆるいむらで、無地に見せない。
+    色は温暖の地面の丘に合わせる（坑口の絵は夏と雪の 2 枚なので、砂漠・岩の地面では緑に見える）。rgb・tan は草と黄みの草の色"""
     def color(N):
-        big = N.op("ADD", 0.92, N.mul(N.step(N.top_noise(0.6), 0.35, 0.65), 0.16))
-        n = N.top_noise(2.0, 3.1)
-        tone = N.op("ADD", 0.80, N.op("ADD", N.mul(N.step(n, 0.44, 0.46), 0.20), N.mul(N.step(n, 0.54, 0.56), 0.22)))
-        out = N.pick(N.scaled(rgb, big, tone), N.scaled(grass, big, tone), N.step(N.top_noise(1.6, 11.7), 0.655, 0.685))
-        return N.pick(out, N.scaled(stone, 1.0), N.step(N.top_noise(2.4, 23.9), 0.715, 0.735))
+        n = N.top_noise(4.5, 3.1)
+        tone = N.op("ADD", 0.72, N.mul(N.step(n, 0.36, 0.64), 0.56))
+        big = N.op("ADD", 0.95, N.mul(N.step(N.top_noise(0.6), 0.35, 0.65), 0.10))
+        return N.pick(N.scaled(rgb, big, tone), N.scaled(tan, big, tone), N.step(N.top_noise(3.4, 11.7), 0.58, 0.64))
     return color
 
 
@@ -245,7 +244,7 @@ class PortalLook:
     """坑口の見た目。材質は「材質を返す関数」（surface の戻り値）、長さは描く単位"""
     body: object        # 躯体（壁）
     stone: object       # 笠石
-    top: object         # 上面（土）
+    top: object         # 上面（草）
     snow_top: object    # 雪の絵の上面
     snow_stone: object  # 雪の絵の笠石（上を向いた面だけ雪。縦の面はコンクリートのまま）
     snow_line: object   # 雪の絵の、笠石の内側の線（雪の影）
@@ -265,7 +264,7 @@ def portal_look(name="portal"):
     return PortalLook(
         body=surface(f"{name}_body", formwork(CONCRETE, panel=2.5, lift=H / 2, line=0.32, streak=(under, 2.2, 0.20, 0.25), foot=(0.0, 0.8, 0.22),
                                               shade=(under, 0.14, 0.42))),
-        stone=surface(f"{name}_stone", stone), top=surface(f"{name}_soil", soil()), snow_top=surface(f"{name}_snow", snow()),
+        stone=surface(f"{name}_stone", stone), top=surface(f"{name}_grass", grass()), snow_top=surface(f"{name}_snow", snow()),
         snow_stone=surface(f"{name}_stone_snow", stone, snow()), snow_line=surface(f"{name}_snow_line", plain(SNOW_SHADE)),
         frame_mat=surface(f"{name}_frame", formwork(CONCRETE_FRAME, cloud=0.0, foot=(0.0, 0.8, 0.2))))
 
