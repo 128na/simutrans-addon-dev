@@ -24,6 +24,9 @@ except ImportError:
 SCALE = sheet_settings.SCALE  # pak128 に対する倍率。検査の対象は、128 は src/、256 は src256/（blender/ami_dat.py の SRC と同じ）
 SRC = os.path.join(HERE, "src" + sheet_settings.SUFFIX)
 CELL = 256 * SCALE  # 1 セルの画素数（pak128 は 256、256 は 512）
+# 道具のカーソル（cursor=）を置く絵より上げる画素数。本体が地面より 4 × タイルの幅 / 64 下げて描くので、その分上げてマスの枠に重ねる（#1411）。
+# 標識・信号（roadsign）は本家と同じく上げない。blender/ami_dat.py が上げ、checks/check_icons.py が確かめる
+CURSOR_RAISE = 8 * SCALE
 TRANSPARENT = (231, 255, 255)
 REF = re.compile(r"^>?\s*([A-Za-z0-9_\-]+)\.(\d+)\.(\d+)\s*(?:,|$)")
 REF_OFFSET = re.compile(r"^>?\s*[A-Za-z0-9_\-]+\.\d+\.\d+\s*(?:,\s*(-?\d+)\s*,\s*(-?\d+))?\s*(?:,|$)")  # セルの後の offset（無ければ None, None）

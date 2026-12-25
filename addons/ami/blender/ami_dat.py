@@ -595,18 +595,18 @@ EMBANKMENT_CURVES = {"[sw]": (2, 0), "[nw]": (2, 1), "[ne]": (2, 2), "[se]": (2,
 # 北東-南西の階段（nw・se）も、その鏡の専用のセル（行 2 の列 7・8。#852。以前は曲がりのセルを指していた）。
 # 閉じた斜め用の版（_closed）も持つ（#1045。キーが無いと北西-南東の斜めに続けたとき曲がりの絵が交互に並んで斜面にならない。雪線をまたぐ季節の切り替えでも、
 # キーを書かないと本体が絵を空にする。weg.cc の check_season は斜めのタイルの絵の有無を確かめない）。北西-南東（sw・ne）は通常の物の斜めのセルを指し、
-# 北東-南西（nw・se）は _closed 自身の曲がりのセルを指す（通常の斜めのセルにすると front が線路を隠す）
+# 北東-南西（nw・se）は _closed 自身のシートの同じ位置のセルを指す（通常の斜めのセルにすると front が線路を隠す。#1396 で曲がりのセルから分けた）
 EMBANKMENT_DIAGONALS = {"[sw]": (2, 5), "[nw]": (2, 7), "[ne]": (2, 6), "[se]": (2, 8)}
 
 
 def embankment_dat_text(name, sheet, curve_sheet=None, diagonal=None):
     """盛土の way の dat。セルは橋脚のシートと同じ並び（曲がりは EMBANKMENT_CURVES、分岐の絵は T字・十字のセル）。
     雪の絵（[1]）は EMBANKMENT_SNOW_ROWS 下の行。
-    curve_sheet を渡すと閉じた斜め用の版（#800）: 曲がりのセルだけ curve_sheet（平らな面の無い絵の小さなシート）を指し、
+    curve_sheet を渡すと閉じた斜め用の版（#800）: 曲がりと横向きの斜め（#1396）のセルだけ curve_sheet（平らな面の無い絵の小さなシート）を指し、
     ほかのセルは sheet（通常の物のシート。別のシートのセルも dat から名前で引ける）を指す。アイコン・カーソルは版自身のシートの
     行 0 の列 0・1（icons.py が書く。通常の物のシートのセルを共有すると、icons.py が通常の物のアイコンを描き替える）。
     diagonal は斜めの絵（#801・#852）のキーを書くか。既定は True で、斜めの絵は通常の物のシートの名前で指す（角を四角錐にした版 #853 も同じ。
-    斜めの階段は通常の物と同じ形）。閉じた斜め用の版（#800）は "closed"（#1045）: sw・ne は通常の斜めのセル、nw・se は curve_sheet の曲がりのセル"""
+    斜めの階段は通常の物と同じ形）。閉じた斜め用の版（#800）は "closed"（#1045）: sw・ne は通常の斜めのセル、nw・se は curve_sheet の同じ位置のセル（#1396）"""
     v = EMBANKMENT_VALUES
     cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
     what = "閉じた斜めの形に敷く用の（曲がりの平らな面を描かない）" if diagonal == "closed" else "角を四角錐にした（曲がりだけ別の形の）" if curve_sheet else ""
@@ -619,8 +619,7 @@ def embankment_dat_text(name, sheet, curve_sheet=None, diagonal=None):
                 if not diagonal or idx not in EMBANKMENT_DIAGONALS:
                     continue
                 row, col = EMBANKMENT_DIAGONALS[idx]
-                if diagonal == "closed" and idx in ("[nw]", "[se]"):   # 北東-南西は _closed 自身の曲がりのセル（#1045）
-                    row, col = EMBANKMENT_CURVES[idx]
+                if diagonal == "closed" and idx in ("[nw]", "[se]"):   # 北東-南西は _closed 自身の斜めのセル（#1045・#1396）
                     out.append(f"{key}{idx}[{season}]={curve_sheet}.{row + season * EMBANKMENT_SNOW_ROWS}.{col},{EMBANKMENT_OFFSET}")
                     continue
             src = sheet
@@ -1292,12 +1291,26 @@ def depot_floor_keys(kind, src):
     return next(o for o in check_lib.read_dats(src) if o["name"] == name)["keys"]
 
 
+def raise_cursor(text):
+    """dat の文の cursor= の offset を check_lib.CURSOR_RAISE だけ上げる（roadsign は上げない。#1411）。書き出す直前に通すので、
+    物ごとの dat の作り方は置く絵と同じ offset のままでよい"""
+    obj = None
+    out = []
+    for line in text.split(NL):
+        if line.startswith("obj="):
+            obj = line[len("obj="):]
+        elif line.startswith("cursor=") and obj != "roadsign":
+            line = re.sub(r",(-?\d+),(-?\d+)$", lambda m: f",{m[1]},{int(m[2]) - check_lib.CURSOR_RAISE}", line)
+        out.append(line)
+    return NL.join(out)
+
+
 def put(name, text):
     """dat を書く。配らない物（catalog.NOT_DISTRIBUTED。#680）は書かない。pak128 以外の大きさは、組まない物（catalog.SCALED_EXCLUDED。#301）も書かない"""
     if name in catalog.NOT_DISTRIBUTED or sheet_settings.SCALE != 1 and name in catalog.SCALED_EXCLUDED:
         return
     with open(os.path.join(SRC, name + ".dat"), "w", encoding="utf8", newline=NL) as f:
-        f.write(text)
+        f.write(raise_cursor(text))
     print(f"[dat] {name}.dat" + (f"（pak{sheet_settings.PAK_SIZE}）" if sheet_settings.SCALE != 1 else ""))
 
 
@@ -1400,7 +1413,7 @@ def write_all():
     donors += [wall_dat_text(n, CATENARY.get(n, n), catenary=True, donor=True, tram=n == catalog.TRAM_CATENARY, tunnel=n in TUNNEL_WALLS)
                for n in EX_WAYOBJS]
     with open(os.path.join(SRC, EX_DONORS_DAT), "w", encoding="utf8", newline=NL) as f:
-        f.write(("---" + NL).join(donors))
+        f.write(raise_cursor(("---" + NL).join(donors)))
     print(f"[dat] {EX_DONORS_DAT}（{len(donors)} 個）")
     for table, text in ((BRIDGES, bridge_dat_text), (TUNNELS, tunnel_dat_text)):
         for name, (base, sheet) in table.items():

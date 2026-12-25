@@ -130,6 +130,14 @@ class DeckSheetTest(unittest.TestCase):
                         moved = [p[:2] for p in want[part][road] if np.abs(img[p[1], p[0]] - p[2:]).max() > 8]
                         self.assertEqual(moved, [], f"{part} の画素が変わった（x, y）")
 
+    def test_raised_near_rail_leaf_reaches_the_bank(self):
+        # #1398: 線路の起こした手前の桁はタイルで切らない。切ると手前の絵の下端が 152 から 145 に上がり、レールが途中で終わる
+        for row in (1, 3):
+            for col in (1, 3):
+                with self.subTest(row=row, col=col):
+                    _, solid = self.cell("ami_crossing_canal_rail", row, col)
+                    self.assertGreaterEqual(int(np.nonzero(solid.any(axis=1))[0].max()), 150)
+
 
 if __name__ == "__main__":
     unittest.main()

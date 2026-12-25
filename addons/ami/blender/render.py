@@ -1761,7 +1761,7 @@ EMBANKMENT_TOP = dict(paving=SIDEWALK_PAVINGS["asphalt"], snow=ROAD_SNOW)
 for _name, _side in catalog.EMBANKMENTS.items():
     SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
                                                              snow_skin=_emb_skin("snow"), **EMBANKMENT_TOP))(_name, _side)
-# 閉じた斜め用の版（#800）: 曲がりのセルだけを、高い辺の高さの平らな面を作らずに描く小さなシート。ほかのセルは通常のシートを dat が指す
+# 閉じた斜め用の版（#800）: 曲がりと横向きの斜め（#1396）のセルだけを、高い辺の高さの平らな面を作らずに描く小さなシート。ほかのセルは通常のシートを dat が指す
 for _name, _base in catalog.EMBANKMENTS_CLOSED.items():
     SHEETS[_name] = (lambda n, s: lambda: R.embankment_sheet(n, s, mat_skin=_emb_skin("summer"),
                                                              snow_skin=_emb_skin("snow"), closed=True, **EMBANKMENT_TOP))(_name, catalog.EMBANKMENTS[_base])
