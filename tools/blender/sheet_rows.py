@@ -149,11 +149,21 @@ def embankment_building_cells(kind):
 
 # ---------------------------------------------------------------- 駅の上屋・駅舎・跨線橋（AMI の ami_rail_platform_canopy・ami_rail_station・ami_rail_footbridge。#1330）
 # 列 = layout、その右の列の行 0・1 がアイコン・カーソル。offset は車庫と同じ BUILDING_OFFSET
-CANOPY_LAYOUTS = 16        # 平地の直線だけ（プラットホームの 0〜15 と同じ番号。8〜15 が手前の絵）
-CANOPY_ROWS = 2            # 行 0 = 夏・行 1 = 雪（1 つの配置は奥か手前の 1 枚）
-CANOPY_COLS = CANOPY_LAYOUTS + 1
-CANOPY_ICON_CELL = (0, CANOPY_LAYOUTS)
-CANOPY_CURSOR_CELL = (1, CANOPY_LAYOUTS)
+# 上屋つきのホーム（#1354 で斜め・坂を足した）: 番号はプラットホームと同じ 112。列 = layout % 16、行 = 季節 * CANOPY_SNOW_ROWS + layout // 16。
+# 1 つの配置を奥と手前に分けるとき（platform_layout.canopy_split）の手前の絵は、季節ごとの 8 行目（96〜103 は列 0〜7、40〜47 は列 8〜15）
+CANOPY_LAYOUTS = 112
+CANOPY_SNOW_ROWS = CANOPY_LAYOUTS // 16 + 1
+CANOPY_ROWS = 2 * CANOPY_SNOW_ROWS
+CANOPY_COLS = 17
+CANOPY_ICON_CELL = (0, 16)
+CANOPY_CURSOR_CELL = (1, 16)
+
+
+def canopy_cell(layout, season, split_front=False):
+    """上屋つきのホームのシートのセル（行, 列）"""
+    return (season * CANOPY_SNOW_ROWS + (CANOPY_SNOW_ROWS - 1 if split_front else layout // 16), layout % 16)
+
+
 STATION_HOUSE_LAYOUTS = 4  # 0 = 入口が南・1 = 東・2 = 北・3 = 西
 STATION_HOUSE_ROWS = 2     # 行 0 = 夏・行 1 = 雪（奥の絵だけ）
 STATION_HOUSE_ICON_CELL = (0, STATION_HOUSE_LAYOUTS)
