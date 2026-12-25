@@ -30,7 +30,7 @@ img = np.array([[(255, 160, 120, 255), (255, 160, 120, 0), (180, 60, 40, 255), (
 mask = np.zeros((1, 7, 4), np.uint8)
 mask[0, :5] = (_code(SPECIAL_NAMES.index("light_red")), 0, 0, 255)
 mask[0, 5] = (_code(SPECIAL_NAMES.index("light_yellow")), 0, 0, 255)
-sheets = [name(r if isinstance(r, str) else r.way) for r in roads for name in (render.catalog.crossing_sheet, render.catalog.narrow_crossing_sheet)
+sheets = [name(r) for r in roads for name in (render.catalog.crossing_sheet, render.catalog.narrow_crossing_sheet)
           if render._crossing_look(r, "ami_rail_ballast").get("grade", 1) != 4]
 print("@@" + json.dumps({"looks": looks, "glow": crossing._glow_pixels(img, mask)[0].tolist(), "sheets": sheets}))
 """
