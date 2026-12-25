@@ -6,9 +6,11 @@ check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons
 import os
 import sys
 import unittest
+from unittest import mock
 
 import numpy as np
 
+from test_airport_hangar_trim import load_sheetlib
 from test_airport_marks import A, TOOLS
 
 sys.path.insert(0, os.path.abspath(TOOLS))
@@ -123,6 +125,43 @@ class AirportGrainTest(unittest.TestCase):
             rgb = np.full((128, 128, 3), step * 8 + 4)
             out = G.apply(rgb, np.full((128, 128), k), np.zeros((128, 128)), False, 0)
             self.assertEqual(set(np.unique(out // 8)), {step - 1, step})
+
+
+class GrainWiringTest(unittest.TestCase):
+    """描く流れ（_paint_cell・_fill_stand_ground）が粒を掛けること"""
+
+    def setUp(self):
+        _, self.A, self.L = load_sheetlib()
+
+    def paint(self, colour, cy):
+        A = self.A
+        saved = {}
+        full = np.full((A.CELL, A.CELL, 4), 255, np.uint8)
+        with mock.patch.object(A, "load_rgba8", return_value=full), \
+                mock.patch.object(A, "save_rgba", lambda _p, v: saved.update(rgb=v[..., :3].astype(int))):
+            A._paint_cell("x.png", A.colour_face(colour), False, cy)
+        return saved["rgb"]
+
+    def test_way_and_building_cells_get_the_grain_on_the_same_screen_rows(self):
+        A = self.A
+        apron = lambda _r, u, v: A.apron_colour(u, v)
+        way, building = self.paint(apron, A.ROAD_CY), self.paint(apron, A.ROAD_CY + A.BUILDING_DROP)
+        for rgb, cy in ((way, A.ROAD_CY), (building, A.ROAD_CY + A.BUILDING_DROP)):
+            self.assertTrue((rgb != A._face_rgb(A.colour_face(apron), False, cy)).any())
+        # 粒の表の頭は、道は ROAD_CY、建物は ROAD_CY + BUILDING_DROP にそろえる
+        face, cy = A.colour_face(apron), A.ROAD_CY + A.BUILDING_DROP
+        np.testing.assert_array_equal(building, A._grained(A._face_rgb(face, False, cy), face, False, cy, cy))
+        flat = A._face_rgb(face, False, cy)
+        self.assertTrue((A._grained(flat, face, False, cy, cy) != A._grained(flat, face, False, cy, cy + 1)).any())
+
+    def test_stand_ground_fill_gets_the_grain(self):
+        A, L = self.A, self.L
+        im = np.zeros((A.CELL, A.CELL, 4), np.uint8)
+        with mock.patch.object(L, "building_ground", return_value=np.ones((A.CELL, A.CELL), bool)):
+            L._fill_stand_ground(im, im[..., 3], "n", False)
+        face = A.colour_face(lambda _r, u, v: A.apron_colour(u, v))
+        flat = A._face_rgb(face, False, A.ROAD_CY + A.BUILDING_DROP)
+        self.assertTrue((im[..., :3] != flat.astype(np.uint8)).any())
 
 
 if __name__ == "__main__":

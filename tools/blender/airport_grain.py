@@ -26,10 +26,11 @@ DARK_TO_LIGHT = (0.24, 0.13)   # 帯・跡で、段 9 にする割合
 # コンクリート（段 21）は、1 段明るい画素と 1 段暗い画素。路肩（段 18）は 1 段暗い画素だけ
 CONCRETE_UP, CONCRETE_DOWN = (0.080, 0.040), (0.035, 0.018)
 SHOULDER_DOWN = (0.060, 0.030)
+SHADOW_DOWN = (0.060, 0.030)     # 影の中のコンクリート（段 15）を段 14 にする割合
 
 # NIGHT_NOTE: 段 9・8・22 は、いちばん暗い夜に緑が赤より明るい（airport.py の GREY_STEPS と同じ条件）。段 20・17 は緑が 1 段（4）下がって赤と並ぶ。
 # コンクリートと路肩には、隣の段だけで条件に合う暗い段が無いので、少ない割合だけ使う（面の平均では緑が赤より明るいまま。test_airport_grain.py）。
-# 段 10・19 は赤が 1 段（8）上がるので使わない。
+# 影の中の段 14 は、いちばん暗い夜に赤と緑が同じ値（32）になる。段 10・19 は赤が 1 段（8）上がるので使わない。
 
 
 @functools.lru_cache(maxsize=None)
@@ -67,6 +68,6 @@ def apply(rgb, kind, dark, snow, origin, scale=1):
 
     new[(kind == CONCRETE) & (step == 21) & (u > 1 - CONCRETE_UP[s])] = 22
     new[(kind == CONCRETE) & (step == 21) & (u < CONCRETE_DOWN[s])] = 20
-    new[(kind == CONCRETE) & (step == 15) & (u < SHOULDER_DOWN[s])] = 14  # 影の中
+    new[(kind == CONCRETE) & (step == 15) & (u < SHADOW_DOWN[s])] = 14  # 影の中
     new[(kind == SHOULDER) & (step == 18) & (u < SHOULDER_DOWN[s])] = 17
     return rgb + (new - step)[..., None] * 8

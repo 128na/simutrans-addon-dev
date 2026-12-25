@@ -270,7 +270,7 @@ def main(argv=None):
     ap.add_argument("--base", help="前の絵のコミット（省くと origin/main との分かれ目）")
     ap.add_argument("--survey", action="store_true", help="濃淡の消えた面の多い順に並べ、--top 件の図を出す")
     ap.add_argument("--top", type=int, default=5)
-    ap.add_argument("--dat", action="append", help="季節を引く dat の置き場（省くと <リポジトリ>/build/dat。絵のフォルダの dat も読む）")
+    ap.add_argument("--dat", action="append", help="季節を引く dat の置き場（絵のフォルダの dat はいつも読む）")
     ap.add_argument("--spread", type=int, default=255, help="R・G・B の差の上限（灰色の面は 24）")
     ap.add_argument("--min", type=int, default=0, dest="low")
     ap.add_argument("--max", type=int, default=255, dest="high")
