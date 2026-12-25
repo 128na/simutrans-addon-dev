@@ -24,6 +24,12 @@ CI が組んだ zip を確かめる（#1368）: --zips <フォルダ> に ami-<�
 いないので、手元の dist/ とは照らせない）。流していない段が残るので、ほかが全部合格でも終了コードは 2。
 beta・save・checkmap は手元の src/ の dat も読むので、その版のタグを持ち出した作業ツリーで流す。
 
+Linux でゲームを動かす段を流す（#1369。.github/workflows/addon-ami-game-check.yml）: --game-dir に setup-cloud-game.sh --check が作ったフォルダを
+渡す。起動の違いは ingame/game_lib.sh が OS で分ける。段ごとのゲームのログは <段>.simu/ に残し、数えない表示（EXPECTED）の件数を結果に添える。
+
+手元と CI の比べ: 段の結果を、決まった順のテキストで work/release/check/<版>/compare/ に出す（どの OS でも同じ形。diff -r で比べる）。
+  stages.tsv（段・合否・敷けた物の数）、save.tsv・save-old.tsv（物の名前・前の版で敷いた数・開き直した数）、index.tsv・missing.tsv（検証マップ）
+
 CI が配る zip を組む（.github/workflows/addon-ami-release.yml）: --pack は組む段と照合の段だけを流す。--prev は渡さない（前の版の zip を取る prepare の段を流さないので）。
 終了コードは、その 5 つの段が全部合格なら 0、不合格があれば 1。
 
@@ -47,17 +53,23 @@ import build  # pak の表（KINDS）は build.py を引く
 import release  # zip の読みと差（read_zip・zip_diff）
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
+sys.path.append(os.path.join(HERE, "ingame"))
+import save_compare  # noqa: E402  物の数の読み（parse）
+
 ADDON = "addons/ami"  # リポジトリの中の場所（前の版のタグから dat を取り出す）
 STAGES = ("prepare", "build", "zip", "zip-old", "verify", "verify-old", "beta", "beta-old", "save", "save-old", "checkmap", "std")
 PACK = ("build", "zip", "zip-old", "verify", "verify-old")  # 組む段と照合の段。--pack はこれだけを流し、--zips はこれを流さない
 FATAL = ("prepare", "unzip", "build", "zip", "zip-old")  # 落ちたら後の段を流さない
+GAME = ("beta", "beta-old", "save", "save-old", "checkmap")  # OTRP を動かす段
+# 害が無いと分かっていて、合否では数えない表示（件数だけ残す。README の「カタログ」）
+EXPECTED = (("踏切の読み込みの途中の表示", r"crossing_t::finish_rd:\s*way/ground missing"),)
 PASS, FAIL, SKIP = "合格", "不合格", "流していない"
 OLD = build.OLD_PAK[:-4]
 MAIN = [k[:-4] for k in build.KINDS if k != build.OLD_PAK]
 # 中で流す道具の動きを変える環境変数。残っていると、別の dat・pak・台本を使って「合格」になりうるので、外してから流す
 DROP_ENV = ("SHEET_PAK_SIZE", "SHEET_LAYOUT", "BUILD_SKIP_MISSING", "PAKS", "BETA_NUT", "DAT_DIR", "SAVE_AS", "COUNT_OUT", "OLD_DAT_DIR",
             "OLD_NUT", "SAVE", "SAVE_FILE", "SETTINGS", "EXE", "GAME_ARGS", "PAKSET", "PAKSET_SRC", "COPY_DIRS", "NO_SETTINGS",
-            "EXTRA_TEXTS", "DAYNIGHT_LEVEL", "GAME_KEEP", "OUT", "PREV", "BASE")
+            "EXTRA_TEXTS", "DAYNIGHT_LEVEL", "GAME_KEEP", "OUT", "PREV", "BASE", "GAME_OS", "GAME_LOG_DIR")
 
 
 class StageError(Exception):
@@ -88,6 +100,8 @@ class Run:
         self.zips = {suffix: f"{folder}/ami-{a.version}{suffix}.zip" for suffix in ("", "-old")}
         self.unpacked = "work/release/given" if a.zips else "work/release"  # 展開した zip の置き場。渡された物と自分で組んだ物を混ぜない
         self.log = None
+        self.compare = os.path.join(self.log_dir, "compare")
+        self.laid = {}  # 段 → 敷けた物の数
 
     def cmd(self, args, env=None, cwd=HERE):
         """args を流し、出力を段のログに足す。終了コードが 0 でなければ StageError"""
@@ -193,30 +207,95 @@ class Run:
         return self.verify("-old", ("--readme", "release/readme_old.txt", "--no-thumbnail"))
 
     def game(self, script, offset, env):
+        """ゲームの段を流し、結果に添える文字を返す"""
         if not self.a.game_dir or not self.a.base_port:
             raise StageError("--game-dir と --base-port が要る")
         env = {"GAME_DIR": self.a.game_dir.replace("\\", "/"), "PORT": str(self.a.base_port + offset), "GAME_KEEP": "", **env}
-        self.cmd([find_bash(), "-o", "igncr", script], env=env)
+        if os.name == "nt":
+            self.cmd([find_bash(), "-o", "igncr", script], env=env)
+            return self.count_laid()
+        logs = os.path.splitext(self.log)[0] + ".simu"
+        shutil.rmtree(logs, ignore_errors=True)
+        try:
+            self.cmd([find_bash(), script], env={**env, "GAME_LOG_DIR": logs})  # igncr は Windows の bash だけにある
+        finally:
+            seen = self.count_expected(logs)
+        return "・".join(x for x in (self.count_laid(), seen) if x)
+
+    def count_laid(self):
+        """段のログから、敷けた物の数（beta_check.nut の返り値の 1 行目）を読む"""
+        with open(self.log, encoding="utf8", errors="replace") as f:
+            found = re.search(r"^ok (\d+) items", f.read(), flags=re.M)
+        if not found:
+            return ""
+        self.laid[os.path.splitext(os.path.basename(self.log))[0]] = found.group(1)
+        return f"敷けた物 {found.group(1)}"
+
+    def count_expected(self, logs):
+        """数えない表示の件数を段のログに足し、結果に添える文字を返す"""
+        notes = []
+        for path in sorted(glob.glob(os.path.join(logs, "*.log"))):
+            with open(path, encoding="utf8", errors="replace") as f:
+                text = f.read()
+            counts = [(label, len(re.findall(pattern, text))) for label, pattern in EXPECTED]
+            notes += [f"{label} {n} 件（{os.path.basename(path)}）" for label, n in counts if n]
+        with open(self.log, "a", encoding="utf8") as f:
+            f.write("".join(f"[check] 合否では数えない: {n}\n" for n in notes))
+        return "数えない表示: " + "・".join(notes) if notes else ""
+
+    def write_compare(self, name, rows):
+        os.makedirs(self.compare, exist_ok=True)
+        with open(os.path.join(self.compare, name), "w", encoding="utf8", newline="\n") as f:
+            f.write("".join("\t".join(str(v) for v in row) + "\n" for row in rows))
+
+    def clear(self, *paths):
+        """前の回の結果が、落ちた回の物として残らないように消す"""
+        for path in paths:
+            if os.path.isfile(path):
+                os.remove(path)
 
     def beta(self, suffix="", offset=0):
-        self.game("ingame/beta_check.sh", offset, {"PAKS": " ".join(self.new_paks(suffix))})
+        return self.game("ingame/beta_check.sh", offset, {"PAKS": " ".join(self.new_paks(suffix))})
 
     def beta_old(self):
-        self.beta("-old", 1)
+        return self.beta("-old", 1)
 
     def save(self, suffix="", offset=2):
-        self.game("ingame/save_compare.sh", offset, {
-            "OLD_DAT_DIR": f"work/old_dat/{self.a.prev}/src", "OLD_NUT": f"work/old_dat/{self.a.prev}/ingame/beta_check.nut",
-            "OLD_PAKS": " ".join(self.prev_paks(suffix)), "NEW_PAKS": " ".join(self.new_paks(suffix))})
+        name = f"save{suffix}.tsv"
+        out = os.path.join(HERE, "work", "save_compare", str(self.a.base_port + offset))  # save_compare.sh の出力
+        texts = [os.path.join(out, n) for n in ("before.txt", "after.txt")]
+        self.clear(os.path.join(self.compare, name), *texts)
+        try:
+            return self.game("ingame/save_compare.sh", offset, {
+                "OLD_DAT_DIR": f"work/old_dat/{self.a.prev}/src", "OLD_NUT": f"work/old_dat/{self.a.prev}/ingame/beta_check.nut",
+                "OLD_PAKS": " ".join(self.prev_paks(suffix)), "NEW_PAKS": " ".join(self.new_paks(suffix))})
+        finally:
+            counts = []
+            for path in texts:
+                if os.path.isfile(path):
+                    with open(path, encoding="utf8", errors="replace") as f:
+                        counts.append(save_compare.parse(f.read()))
+            if len(counts) == 2:
+                self.write_compare(name, [("name", "before", "after"),
+                                          *((k, counts[0][k], counts[1][k]) for k in sorted(set(counts[0]) | set(counts[1])))])
 
     def save_old(self):
-        self.save("-old", 3)
+        return self.save("-old", 3)
 
     def checkmap(self):
         out = f"work/release/check/{self.a.version}/checkmap"
-        self.game("ingame/checkmap.sh", 4, {"VERSION": self.a.version, "PREV": f"ami-{self.a.prev}", "OUT": out,
-                                            "PAKS": " ".join(self.new_paks("") + self.new_paks("-old"))})
-        return f"保存データと一覧は {out}/"
+        lists = ("index.tsv", "missing.tsv")
+        self.clear(*[os.path.join(d, n) for d in (self.compare, os.path.join(HERE, out)) for n in lists])
+        try:
+            note = self.game("ingame/checkmap.sh", 4, {"VERSION": self.a.version, "PREV": f"ami-{self.a.prev}", "OUT": out,
+                                                       "PAKS": " ".join(self.new_paks("") + self.new_paks("-old"))})
+        finally:
+            for n in lists:
+                path = os.path.join(HERE, out, n)
+                if os.path.isfile(path):
+                    os.makedirs(self.compare, exist_ok=True)
+                    shutil.copy(path, os.path.join(self.compare, n))
+        return "・".join(x for x in (f"保存データと一覧は {out}/", note) if x)
 
     def std(self):
         # 遊ぶ人は両方の zip を同じフォルダに入れることがあるので、旧描画位置の pak も一緒に読ませる
@@ -312,6 +391,8 @@ def main(argv=None):
     else:
         results = run_stages(run, a.only, a.std_dir, a.zips)
     lines, code = report(run, results)
+    if not a.pack:
+        run.write_compare("stages.tsv", [("stage", "result", "laid"), *((n, results[n][0], run.laid.get(n, "")) for n in GAME)])
     with open(result, "w", encoding="utf8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))

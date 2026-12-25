@@ -113,6 +113,9 @@ def read_items(dat_dir):
     return items
 
 
+CACHE_SHEETS = 32  # 開いたまま持つシートの数。全部を持つと 2 版で約 19 GB になり、メモリ 16 GB の CI で落ちる（#1369）
+
+
 def cells(dat_dir, d, cache):
     """dat の値が指す絵のセル（{キー: 画素}）。pak の大きさは check_lib の CELL"""
     from PIL import Image
@@ -123,6 +126,8 @@ def cells(dat_dir, d, cache):
             continue
         path = os.path.join(dat_dir, m[1] + ".png")
         if path not in cache:
+            while len(cache) >= CACHE_SHEETS:
+                del cache[next(iter(cache))]  # 古い順に捨てる
             cache[path] = Image.open(path).convert("RGBA") if os.path.exists(path) else None
         im, s = cache[path], check_lib.CELL
         out[k] = None if im is None else im.crop((int(m[3]) * s, int(m[2]) * s, (int(m[3]) + 1) * s, (int(m[2]) + 1) * s)).tobytes()

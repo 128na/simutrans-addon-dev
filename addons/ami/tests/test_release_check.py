@@ -144,6 +144,46 @@ class Main(unittest.TestCase):
                          [" ".join(x) for x in (main, old, main, main + old)])
         self.assertTrue(all(os.path.isfile(os.path.join(self.here, p)) for p in main + old))
 
+    def test_compare_files(self):
+        """段の結果を、比べやすい決まった順のテキストで出す。落ちた回に前の回の物を残さない（#1369）"""
+        for suffix, paks in (("", rc.MAIN), ("-old", [rc.OLD])):
+            folder = os.path.join(self.here, "work", "release", "prev", f"ami-v9.8{suffix}", "pak128")
+            os.makedirs(folder)
+            open(os.path.join(folder, "x.pak"), "w").close()
+        out = os.path.join(self.here, "work", "save_compare", "47302")
+        run_cmd = self.cmd
+
+        def cmd(run, args, env=None, cwd=None):
+            run_cmd(args, env)
+            with open(run.log, "a", encoding="utf8") as f:
+                f.write("ok 3 items\n")
+            if "GAME_LOG_DIR" in env:
+                os.makedirs(env["GAME_LOG_DIR"])
+                with open(os.path.join(env["GAME_LOG_DIR"], "save_compare.log"), "w", encoding="utf8") as f:
+                    f.write("ERROR: crossing_t::finish_rd:\tway/ground missing at 1,2 => ignore\n" * 2)
+            os.makedirs(out, exist_ok=True)
+            for name, text in (("before.txt", "7:b=2;7:a=1;"), ("after.txt", "7:b=1;")):
+                with open(os.path.join(out, name), "w", encoding="utf8") as f:
+                    f.write(text)
+
+        with mock.patch.object(rc.Run, "cmd", cmd):
+            code, text = self.main(*self.game_args(), "save")
+        self.assertEqual(code, 2, text)
+        if os.name != "nt":
+            self.assertIn("踏切の読み込みの途中の表示 2 件", text)
+        compare = os.path.join(self.here, "work", "release", "check", "v9.9", "compare")
+
+        def read(name):
+            with open(os.path.join(compare, name), encoding="utf8") as f:
+                return f.read()
+
+        self.assertEqual(read("save.tsv"), "name\tbefore\tafter\n7:a\t1\t0\n7:b\t2\t1\n")
+        self.assertIn(f"beta\t{rc.SKIP}\t\n", read("stages.tsv"))
+        self.assertIn(f"save\t{rc.PASS}\t3\n", read("stages.tsv"))
+        self.fail = ("ingame/save_compare.sh",)
+        self.assertEqual(self.main(*self.game_args(), "save")[0], 1)
+        self.assertFalse(os.path.exists(os.path.join(compare, "save.tsv")))
+
     def test_bad_given_zips_fail(self):
         for label, change in (("並びが違う", lambda: self.write_zip("ami-v9.9.zip", rc.MAIN[1:])),
                               ("壊れている", lambda: open(os.path.join(self.given, "ami-v9.9.zip"), "w").close()),

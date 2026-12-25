@@ -9,7 +9,9 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -74,8 +76,9 @@ class GameRemoveTest(unittest.TestCase):
         base.update(
             REAL_LIB=(INGAME / "game_lib.sh").as_posix(),
             MCP_CLIENT=(self.tmp / "mcp.py").as_posix(),
-            **env,
+            GAME_OS="windows",  # Windows の道を、代わりの cmd.exe で確かめる
         )
+        base.update(env)
         return subprocess.run(
             [BASH, *args],
             cwd=self.tmp,
@@ -172,6 +175,59 @@ class GameRemoveTest(unittest.TestCase):
                     cwd=self.tmp,
                     check=False,
                 )
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux の道（#1369）")
+    def test_linux_unlink(self):
+        (self.tmp / "src").mkdir()
+        self.write("src/keep", "")
+        (self.tmp / "work").mkdir()
+        self.write("ingame/real.sh", 'source "$REAL_LIB"\n')
+        done = self.bash(
+            ["-c", ". ingame/real.sh; game_junction work/pak128 src && [ -L work/pak128 ] && game_remove work"], GAME_OS="linux"
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertFalse((self.tmp / "work").exists())
+        self.assertTrue((self.tmp / "src/keep").exists())
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux の道（#1369）")
+    def test_linux_kill_only_own_game(self):
+        """写しの中の実行ファイルだけを止める。引数に写しの場所を含むだけのプロセスは止めない"""
+        (self.tmp / "work").mkdir()
+        shutil.copy(shutil.which("sleep"), self.tmp / "work/sim")
+        own = subprocess.Popen([(self.tmp / "work/sim").as_posix(), "60"])
+        other = subprocess.Popen(["tail", "-f", (self.tmp / "work/sim").as_posix()], stdout=subprocess.DEVNULL)
+        self.addCleanup(lambda: (own.kill(), own.wait(), other.kill(), other.wait()))
+        self.write("ingame/real.sh", 'source "$REAL_LIB"\n')
+        waiter = threading.Thread(target=own.wait)  # 終わった子を回収する（残ると /proc に見え続ける）
+        waiter.start()
+        done = self.bash(["-c", ". ingame/real.sh; game_kill work"], GAME_OS="linux")
+        waiter.join(20)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIsNotNone(own.returncode)
+        self.assertIsNone(other.poll())
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux の道（#1369）")
+    def test_linux_usage_log_guard(self):
+        self.write("ingame/real.sh", 'source "$REAL_LIB"\n')
+        for text, want in (("statistics log is not send.\n", 0), ("", 1), ("statistics log is not send.\nsent query: x\n", 1)):
+            with self.subTest(text=text):
+                self.write("copy/simu.log", text)
+                done = self.bash(["-c", ". ingame/real.sh; game_no_usage_log copy"], GAME_OS="linux")
+                self.assertEqual(done.returncode, want, done.stderr)
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux の道（#1369）")
+    def test_linux_copy(self):
+        """exe と dll が無くても写せ、送信用の記録を空にし、保存データは控えを使う"""
+        self.write("game/sim", "")
+        self.write("game/font/m+10r.bdf", "")
+        self.write("game/settings.xml.v64", "<![CDATA[/registerOTRPUsage?x]]>")
+        self.write("ingame/real.sh", 'source "$REAL_LIB"\n')
+        done = self.bash(["-c", ". ingame/real.sh; game_copy copy old.pak"], GAME_OS="linux", GAME_DIR=(self.tmp / "game").as_posix())
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual((self.tmp / "copy/settings.xml").read_text(), "<![CDATA[]]>")
+        self.assertEqual((self.tmp / "copy/save/flat_1024_left_3.sve").read_bytes(), (INGAME / "maps/flat_1024_left_3.sve").read_bytes())
+        self.assertIn("fontname", (self.tmp / "copy/simuconf.tab").read_text())
+        self.assertTrue((self.tmp / "copy/addons/pak128/old.pak").exists())
 
     def test_save_compare_keeps_lay_copy(self):
         done = self.compare(FAIL_ON="beta_game")

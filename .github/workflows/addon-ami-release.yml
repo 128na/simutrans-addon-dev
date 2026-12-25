@@ -2,6 +2,7 @@ name: addon-ami-release
 
 # AMI の配る zip を 2 つ（主と旧描画位置）組んで照合する（#1368）。
 # 版のタグ（ami-v<番号>）の push: 組んだ zip を添えた Release を**下書き**で作る。説明を書いて公開するのは人（手順は addons/ami/README.md）。
+#   ゲームを動かす検査（addon-ami-game-check.yml。#1369）も同じ zip で並べて流す。下書きは検査を待たずに作るので、公開の前に結果を見る。
 # この workflow・pack/・ci.env・makeobj を取る台本を変える PR: 仮の版の名前で組んで照合し、zip を artifact に置くだけ（Release には触らない）。
 # 組み方と照合は addons/ami/pack/release_check.py --pack（手元でも同じものを回せる）。道具の版は addons/ami/ci.env。
 on:
@@ -112,6 +113,14 @@ jobs:
             addons/ami/work/release/ami-${{ steps.version.outputs.version }}-old.zip
           if-no-files-found: error
           retention-days: 14
+
+  # 版のタグのときだけ。組んだ zip をゲームに読ませる（約 10 分）
+  game-check:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: pack
+    uses: ./.github/workflows/addon-ami-game-check.yml
+    with:
+      version: ${{ needs.pack.outputs.version }}
 
   # 版のタグのときだけ。書く権限はこのジョブにだけ付ける。リポジトリの中身は取らず、スクリプトも流さない
   draft:
