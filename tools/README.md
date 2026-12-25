@@ -102,6 +102,10 @@ python -X utf8 ../../tools/blender/game_colors.py --survey src
 
 道路と路面表示のシートの、路面の画素（中立の暗い灰）だけに骨材の細かい濃淡を足し、3 色を同じ 8 段に丸める（#1350）。AMI は `addons/ami/blender/render.py` の `ROAD_GRAIN_SHEETS` のシートに、描いた後に自動で掛ける。同じ絵に 2 度は掛けない（粒が重なる）。決まりは [road.md](../addons/ami/docs/objects/road.md) の「路面の色」。
 
+## 空港の舗装に粒を入れる後処理（`blender/airport_grain.py`）
+
+空港の舗装に、隣の段までの 1 画素の濃淡を入れる（#1375）。`sheetlib/airport.py` が、升の色を画素に写した後に自動で掛ける（シートではなく升の絵に掛ける。面の種類と帯の濃さが要るため）。もう 1 度掛けても変わらない。決まりは [airport.md](../addons/ami/docs/objects/airport.md) の「舗装の粒」。
+
 ## 灰色の段をそろえる後処理（`blender/level_greys.py`）
 
 灰色の面が、ゲームの 16 ビットの色で緑・赤紫に寄るのを、描いた後に直す（[#1218](https://github.com/128na/simutrans-addon-dev/issues/1218)）。pak256 の `tools/greys.py` の `level_steps` を写した物。掛けて良くなる絵と悪くなる絵の見分けは [pak-image-color.md](../docs/reference/pak-image-color.md#灰色の面の色ずれと後処理)。

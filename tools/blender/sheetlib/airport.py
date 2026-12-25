@@ -25,7 +25,8 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
 
 色の塗り方（#1216。「帯の舗装」）: Blender で描くのは板の輪郭（と影・立体）だけで、面の色は _pavement・_snow が升の面（FACE_N × FACE_N）で決め、
 _raster が画面の画素に写す。面の明るさは、1 升で一周するゆるい模様（_noise）と中心線からの距離だけで決めるので、升の境でつながる。
-画素ごとに平均してから 8 段きざみの色の表（PAVE・SNOW）の 1 つに寄せるので、ゲームが色を落としても 1px の粒が出ない。
+画素ごとに平均してから 8 段きざみの色の表（PAVE・SNOW）の 1 つに寄せるので、ゲームが色を落としても色の境が崩れない。
+舗装のざらつきは、その後に _grained が画素の単位で入れる（tools/blender/airport_grain.py。#1375）。
 雪の絵は、除雪した舗装（色と線は夏と同じ）で、路肩の外寄りとエプロンの目地に雪が残る。
 夜の灯り（_lamps）: 滑走路の縁の線の上に白、誘導路の黄色の線の上に暖色、過走帯の末端の灯に赤、進入灯に白（雪の絵は、昼に暗い灰で夜に光る色）の特殊色。
 
@@ -39,6 +40,8 @@ import os
 
 import bpy
 import numpy as np
+
+import airport_grain
 from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat を書く側も同じ定義を読む）
     AIRPORT_BUILDING_COLS,
     AIRPORT_BUILDING_SIZES,
@@ -637,23 +640,29 @@ def _way_face(kind, side, r):
 
 
 class Paint:
-    """升の面の、色の表の番号 key と、表の中の位置 val"""
+    """升の面の、色の表の番号 key と、表の中の位置 val。grain は粒を入れる面の種類（airport_grain の番号。線・目地・雪・染みは 0）、
+    dark はアスファルトの帯・跡の濃さ（粒の割合。縁は 0〜1 の間）"""
 
     def __init__(self):
         self.key = np.full((FACE_N, FACE_N), -1)
         self.val = np.zeros((FACE_N, FACE_N))
+        self.grain = np.zeros((FACE_N, FACE_N), int)
+        self.dark = np.zeros((FACE_N, FACE_N))
         self.tables = []
 
-    def put(self, where, table, val=0.0):
+    def put(self, where, table, val=0.0, grain=airport_grain.NONE):
         if table not in self.tables:
             self.tables.append(table)
         self.key[where] = self.tables.index(table)
         self.val[where] = np.broadcast_to(val, self.val.shape)[where]
+        self.grain[where] = np.broadcast_to(grain, self.grain.shape)[where]
 
 
 RUBBER = (0.09, 0.24)      # 滑走路のタイヤの跡の範囲（中心線からの距離。升）
 LANES = (0.335, 0.60)      # 滑走路の舗装の帯の継ぎ目（中心線からの距離。升）
 WHEEL_AT, WHEEL_W = 0.12, 0.055   # 誘導路の車輪の帯（中心線からの距離と、幅の半分。升）
+WHEEL_SOFT = 0.028         # 車輪の帯の縁で、粒の割合が替わる幅の半分（升。#1375。帯の位置と幅は変えない）
+RUBBER_SOFT = 0.25         # タイヤの跡の縁で、粒の割合が替わる範囲（_rubber の値の 0.5 からの幅）
 JOINT_SNOW_W = 0.0125      # エプロンの目地に残る雪の幅の半分（升）
 BANK_AT = 0.115            # 路肩の雪の縁の位置（舗装からの距離。升）
 BANK_WAVE = 0.022          # 雪の縁のゆれ（升。標準偏差）。模様の波の長さは 0.6 升より長い成分だけ（1 升に 1〜2 山。#1216）
@@ -676,16 +685,22 @@ def _pavement(p, f):
     """舗装・路肩・線（夏も雪も同じ）"""
     m = f.mat
     dark = np.zeros(m.shape, bool)   # 帯・跡・継ぎ目の暗い段
+    seam = np.zeros(m.shape, bool)   # 継ぎ目の細い線（粒を入れると読めなくなる）
     for c, wave in f.runs:
-        dark |= _rubber(c, wave, f.end) > 0.5
+        rubber = _rubber(c, wave, f.end)
+        dark |= rubber > 0.5
+        p.dark = np.maximum(p.dark, _step(0.5 - RUBBER_SOFT, 0.5 + RUBBER_SOFT, rubber))
         for at in LANES:
-            dark |= np.abs(c - at) < 0.009
+            seam |= np.abs(c - at) < 0.009
     if f.wheel is not None:
-        dark |= np.abs(f.wheel - WHEEL_AT) < WHEEL_W + 0.012 * _noise(5, 0.30, 0.30)
-    x = dark.astype(float)
-    p.put(m == ASPHALT, PAVE["asphalt"], x)
-    p.put(np.isin(m, (CONCRETE, JOINT)), PAVE["concrete"], np.where(_joint_distance() < JOINT_W, 0.0, 1.0))
-    p.put(m == SHOULDER, PAVE["shoulder"])
+        out = np.abs(f.wheel - WHEEL_AT) - WHEEL_W - 0.012 * _noise(5, 0.30, 0.30)   # 帯の縁からの距離（内側が負）
+        dark |= out < 0
+        p.dark = np.maximum(p.dark, 1 - _step(-WHEEL_SOFT, WHEEL_SOFT, out))
+    x = (dark | seam).astype(float)
+    p.put(m == ASPHALT, PAVE["asphalt"], x, np.where(seam, airport_grain.NONE, airport_grain.ASPHALT))
+    joint = _joint_distance() < JOINT_W
+    p.put(np.isin(m, (CONCRETE, JOINT)), PAVE["concrete"], np.where(joint, 0.0, 1.0), np.where(joint, airport_grain.NONE, airport_grain.CONCRETE))
+    p.put(m == SHOULDER, PAVE["shoulder"], grain=airport_grain.SHOULDER)
     if f.paved is not None:
         p.put((m == SHOULDER) & (f.paved < EDGE_W), PAVE["slab"], 1.0)
     p.put(m == YELLOW, [YELLOW_PAINT])
@@ -749,7 +764,7 @@ def _raster(p, cy):
     return np.rint(rgb)
 
 
-def _face_rgb(face, snow, cy):
+def _face_paint(face, snow):
     p = Paint()
     _pavement(p, face)
     if snow:
@@ -757,7 +772,28 @@ def _face_rgb(face, snow, cy):
     elif face.stain is not None:   # 油の染みは夏だけ（雪の絵では、除雪した舗装の上の小さな黒い点に見えた。#1216）
         p.put(face.stain == 1, PAVE["stain"], 1.0)
         p.put(face.stain == 2, PAVE["stain"], 0.0)
-    return _raster(p, cy)
+    return p
+
+
+def _face_rgb(face, snow, cy):
+    """面の色を画素に写す（粒を入れる前）"""
+    return _raster(_face_paint(face, snow), cy)
+
+
+def _grained(rgb, face, snow, cy, origin):
+    """面の色 rgb（_face_rgb の答え。影を塗った後でもよい）の舗装に粒を入れる（#1375）。粒は、画素の中の点が全部その面の物で、
+    色の表の灰のままの画素だけに入れる（線・目地・雪との境の混ざった画素は変えない）。origin は表の頭を合わせる行で、道は ROAD_CY、
+    建物は ROAD_CY + BUILDING_DROP（建物の板は道より 1px 上に描くが、粒はゲームの画面で道と同じ行にそろえる）"""
+    p = _face_paint(face, snow)
+    iu, iv = _face_index(cy)
+
+    def shrink(x):
+        return x[iv, iu].reshape(CELL, FACE_SS, CELL, FACE_SS).mean((1, 3))
+
+    kind = np.zeros((CELL, CELL), int)
+    for k in (airport_grain.ASPHALT, airport_grain.CONCRETE, airport_grain.SHOULDER):
+        kind[shrink((p.grain == k).astype(float)) > 1 - 1e-9] = k
+    return airport_grain.apply(rgb, kind, shrink(p.dark), snow, origin, SCALE)
 
 
 def _lamps(kind, side, r):
@@ -809,7 +845,9 @@ def _paint_cell(path, face, snow, cy, lamps=(), way_edge=False):
     alpha = load_rgba8(path)[..., 3]
     if way_edge:
         alpha = _fill_way_edge(alpha, face, cy)
-    save_rgba(path, np.dstack([_face_rgb(face, snow, cy), alpha]).astype(np.uint8))
+    origin = ROAD_CY if cy == ROAD_CY else ROAD_CY + BUILDING_DROP
+    rgb = _grained(_face_rgb(face, snow, cy), face, snow, cy, origin)
+    save_rgba(path, np.dstack([rgb, alpha]).astype(np.uint8))
     _add_lamps(path, lamps, alpha, cy)
 
 
@@ -849,6 +887,7 @@ def _render_on_pavement(name, plates, face, snow, cy, lamps=(), shadow=False, wa
         on = ground[..., 3] > 128
         dark = on & (lum < 0.80 * np.percentile(lum[on], 95))   # 日なたの明るさは板のどこでも同じ
         rgb[dark] = _shade(rgb[dark])
+    rgb = _grained(rgb, face, snow, cy + paint_drop, ROAD_CY + BUILDING_DROP)
     if way_edge:
         ground[..., 3] = _fill_way_edge(ground[..., 3], face, cy)
     top = load_rgba8(path).astype(float)

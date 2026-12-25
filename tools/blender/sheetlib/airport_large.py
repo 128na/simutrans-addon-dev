@@ -28,7 +28,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
 )
 
 from . import sheetlib as _s
-from .airport import LINE, M_PER_TILE, YELLOW, _build, _face_rgb, _floor_material, _render_on_pavement, apron_colour, colour_face, mesh_of
+from .airport import LINE, M_PER_TILE, YELLOW, _build, _face_rgb, _floor_material, _grained, _render_on_pavement, apron_colour, colour_face, mesh_of
 from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
 from .core import (
     SNOW_RGB,
@@ -244,7 +244,8 @@ def _fill_stand_ground(im, plate_alpha, side, snow):
     ground = building_ground()
     gap = (im[..., 3] == 0) & (ground | (plate_alpha >= STAND_PLATE_KEEP))
     colour = stand_colour(side) if side in DEPOT_FRONT_SIDES else lambda _r, u, v: apron_colour(u, v)
-    rgb = _face_rgb(colour_face(colour), snow, ROAD_CY + BUILDING_DROP)
+    face, cy = colour_face(colour), ROAD_CY + BUILDING_DROP
+    rgb = _grained(_face_rgb(face, snow, cy), face, snow, cy, cy)
     im[gap, :3] = rgb[gap]
     im[gap, 3] = 255
 
