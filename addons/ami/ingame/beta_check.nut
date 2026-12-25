@@ -29,6 +29,11 @@ local ELEV_UP = 2;  // 高架の床の高さ（段。pak128 の既定）
 local CARRIER_OF = {};
 local PIER_OF = {};
 local LABELS = [];
+local SHAPED = false;  // true なら way・高架・way-object を「直線 → 斜め → 直線 → 坂 1 段 → 端」の 1 本で敷く（検証マップ）
+// 升の原点からのタイル。RAMP は東へ 1 段上がる坂、RAISED は上げる地面。坂の手前で y が 3 下がる階段が斜め
+local PATH = [[0,0],[1,0],[2,0],[3,0],[3,1],[4,1],[4,2],[5,2],[5,3],[6,3],[7,3],[8,3],[9,3],[10,3]];
+local RAMP_AT = 11, RAISED = [[9,3],[10,3]];  // PATH の RAMP_AT 番目が坂
+local flat = "";  // 坂・斜めに置けず直線だけにした物（"SHAPE 名前: 理由" の行）
 // dat の waytype を足したら、下の CARRIER・DEPOT_OBJ・WT にも足す（足し忘れは check_beta.py が CI で落とす）
 local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_track = "ami_tram", monorail_track = "ami_monorail_straddle", water = "ami_canal_scenic", maglev_track = "ami_maglev_guideway_single", narrowgauge_track = "ami_narrow_ballast", air = "ami_taxiway_large"};
 local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail, water = mo_depot_water, maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge, air = mo_depot_air};
@@ -46,12 +51,82 @@ function err(v) { return v == null ? null : "" + v; }
 function at(x, y, z = 0) { return z == 0 ? square_x(x, y).get_ground_tile() : square_x(x, y).get_tile_at_height(z + gz(x)); }
 function name_of(o) { return o == null ? "-" : o.get_desc().get_name(); }
 
+function g(x, y) { return coord3d(x, y, square_x(x, y).get_ground_tile().z); }
+
+// PATH の i 番目のタイルの way（elev は高架: 地面より上の段を探す）
+function way_at(x, y, wt, elev) {
+  if (!elev) return square_x(x, y).get_ground_tile().get_way(wt);
+  local z0 = square_x(x, y).get_ground_tile().z;
+  for (local dz = 1; dz <= 3; dz++) {
+    local t = square_x(x, y).get_tile_at_height(z0 + dz);
+    if (t != null && t.get_way(wt) != null) return t.get_way(wt);
+  }
+  return null;
+}
+
+// PATH の i 番目から j 番目までを 1 タイルずつ敷く。敷けなければ理由
+function lay_steps(d, x, y, i, j) {
+  for (local k = i; k <= j; k++) {
+    local a = PATH[k - 1], b = PATH[k];
+    local e = err(command_x.build_way(pl, g(x + a[0], y + a[1]), g(x + b[0], y + b[1]), d, true));
+    if (e != null) return "build_way " + k + ": " + e;
+  }
+  return null;
+}
+
+function laid(d, wt, elev, x, y, tiles) {
+  foreach (p in tiles) {
+    local w = way_at(x + p[0], y + p[1], WT[wt], elev);
+    if (w == null || w.get_desc().get_name() != d.get_name()) return "no way at " + p[0] + "," + p[1];
+  }
+  return null;
+}
+
+// d を PATH の形に敷く。返り値は {why = 直線も敷けない理由か null, shape = 欠けた形（null なら全部）, tiles = 敷いたタイル}。
+// 斜めに敷けない物は直線を東へ伸ばし、坂に敷けない物は坂の手前で終わらせる（地面は戻す）
+function lay_path(d, wt, elev, x, y) {
+  local head = PATH.slice(0, 4), e = lay_steps(d, x, y, 1, 3);
+  if (e == null) e = laid(d, wt, elev, x, y, head);
+  if (e != null) return {why = e, shape = null, tiles = head};
+  local flat_part = PATH.slice(0, RAMP_AT);
+  e = lay_steps(d, x, y, 4, RAMP_AT - 1);
+  if (e == null) e = laid(d, wt, elev, x, y, flat_part);
+  if (e != null) {
+    local tiles = [];
+    for (local k = 0; k <= 10; k++) tiles.append([k, 0]);
+    e = err(command_x.build_way(pl, g(x + 3, y), g(x + 10, y), d, true));
+    if (e == null) e = laid(d, wt, elev, x, y, tiles);
+    return {why = e, shape = "直線だけ", tiles = tiles};
+  }
+  local r = PATH[RAMP_AT];
+  foreach (p in RAISED) if (e == null) e = err(command_x.set_slope(pl, c(x + p[0], y + p[1]), slope.all_up_slope));
+  if (e == null) e = err(command_x.set_slope(pl, c(x + r[0], y + r[1]), 12));
+  if (e == null) e = lay_steps(d, x, y, RAMP_AT, PATH.len() - 1);
+  if (e == null) e = laid(d, wt, elev, x, y, PATH);
+  if (e == null) return {why = null, shape = null, tiles = PATH};
+  command_x.set_slope(pl, c(x + r[0], y + r[1]), slope.flat);
+  foreach (p in RAISED) command_x.set_slope(pl, c(x + p[0], y + p[1], 1), slope.all_down_slope);
+  return {why = null, shape = "直線と斜め", tiles = flat_part};
+}
+
 function check_way(n, wt, st, x, y) {
   local d = way_desc_x(n);
   if (!d.is_valid()) return "desc missing";
-  if (n in PIER_OF) {
+  if (!SHAPED && n in PIER_OF) {
     local pe = err(command_x.build_way(pl, c(x, y), c(x + 5, y), way_desc_x(PIER_OF[n]), true));
     if (pe != null) return "pier: " + pe;
+  }
+  if (SHAPED) {
+    local p = lay_path(d, wt, st == 1 && wt != "air", x, y);
+    if (p.why == null && n in PIER_OF) {  // 橋脚は高架と同じ形に敷く
+      for (local k = 1; k < p.tiles.len(); k++) {
+        local a = p.tiles[k - 1], b = p.tiles[k];
+        local pe = err(command_x.build_way(pl, g(x + a[0], y + a[1]), g(x + b[0], y + b[1]), way_desc_x(PIER_OF[n]), true));
+        if (pe != null) return "pier: " + pe;
+      }
+    }
+    if (p.why == null && p.shape != null) flat += "SHAPE " + n + ": " + p.shape + "\n";
+    return p.why;
   }
   local e = err(command_x.build_way(pl, c(x, y), c(x + 5, y), d, true));
   if (e != null) return "build_way: " + e;
@@ -71,6 +146,21 @@ function check_wayobj(n, wt, own, x, y) {
   if (n in CARRIER_OF) carrier = CARRIER_OF[n];
   local cd = way_desc_x(carrier);
   if (!cd.is_valid()) return "carrier desc missing: " + carrier;
+  if (SHAPED) {
+    local p = lay_path(cd, wt, false, x, y);
+    if (p.why != null) return "carrier: " + p.why;
+    local a = p.tiles[0], b = p.tiles[p.tiles.len() - 1];
+    local we = err(command_x.build_wayobj(pl, g(x + a[0], y + a[1]), g(x + b[0], y + b[1]), d));
+    if (we != null) return "build_wayobj: " + we;
+    foreach (q in p.tiles) {
+      local got = name_of(square_x(x + q[0], y + q[1]).get_ground_tile().find_object(mo_wayobj));
+      if (got != n) return "tile " + q[0] + "," + q[1] + " has " + got;
+    }
+    local el = square_x(x + 1, y).get_ground_tile().get_way(WT[wt]).is_electrified(), want = own == "electrified_track";
+    if (el != want) return want ? "not electrified" : "unexpectedly electrified";
+    if (p.shape != null) flat += "SHAPE " + n + ": " + p.shape + "\n";
+    return null;
+  }
   local e = err(command_x.build_way(pl, c(x, y), c(x + 5, y), cd, true));
   if (e != null) return "carrier: " + e;
   e = err(command_x.build_wayobj(pl, c(x, y), c(x + 5, y), d));
@@ -241,4 +331,4 @@ foreach (l in LABELS) {
   local e = err(marker.work(pl, c(l[0], l[1]), l[2]));
   if (e != null) ng += "NG " + l[2] + " (label): " + e + "\n";
 }
-return (ng == "" ? "ok " : "ng ") + count + " items\n" + ng;
+return (ng == "" ? "ok " : "ng ") + count + " items\n" + ng + flat;

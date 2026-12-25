@@ -48,12 +48,13 @@ KINDS = [  # (鍵, 見出し)。並びは区画の順
     ("roadsign", "標識"),
 ]
 LAST = [("crossing", "踏切"), ("cur", "名所の建物")]  # waytype に分けない区画
+SHAPED_KINDS = ("way", "elevated", "way-object")  # 直線 → 斜め → 直線 → 坂の 1 本で敷く種類（置けない形は index の shape に書く）
 CHANGE_NEW, CHANGE_DAT, CHANGE_PIC = "新規", "dat 変更", "絵の変更"
 
 # ---- 地図の上の割り付け
 SNOW_DX = shelf.SNOW_DX
 X0, Y0 = 8, 8
-CELL_W, CELL_H = 12, 6  # 1 升（看板は y-1、区画の見出しは y-2）
+CELL_W, CELL_H = 13, 7  # 1 升（way は y〜y+3 に斜めと坂を入れる。看板は y-1、区画の見出しは y-2）
 PER_ROW = (shelf.TEMPERATE_END - X0) // CELL_W
 Y_END = 204  # 自動の区画はここまで（下は catalog.py の REUSE の見本。y=206〜）
 
@@ -184,6 +185,9 @@ def layout(secs):
             rows.append(dict(section=no_sec, title=title, key=key, no=f"{no_sec}-{n + 1:02d}", x=X0 + col * CELL_W, y=Y0 + row * CELL_H,
                              header=n == 0, item=item))
             col += 1
+    main = {r["item"]["name"]: r["no"] for r in rows if r["key"] != "changed"}
+    for r in rows:
+        r["main_no"] = main[r["item"]["name"]] if r["key"] == "changed" else ""  # 00 の行に本体の区画の番号を添える
     bottom = Y0 + (row + 1) * CELL_H
     if bottom > Y_END:
         raise ValueError(f"自動の区画が y={bottom} まで伸びて、見本の区画（y={Y_END}〜）にかかる。CELL_W・CELL_H を詰めるか地図を分ける")
@@ -208,13 +212,14 @@ def nut_code(rows, ja, dx, ways):
             carriers[i["name"]] = c
         if p:
             piers[i["name"]] = p
-        labels.append(f"[{x},{y - 1},{q(r['no'] + ' ' + ja.get(i['name'], i['name']))}]")
+        no = r["no"] + (f"（{r['main_no']}）" if r["main_no"] else "")
+        labels.append(f"[{x},{y - 1},{q(no + ' ' + ja.get(i['name'], i['name']))}]")
         if r["header"]:
             labels.append(f"[{x},{y - 2},{q('== ' + r['section'] + ' ' + r['title'] + ' ==')}]")
     table = lambda d: "{" + ", ".join(f"[{q(k)}] = {q(v)}" for k, v in d.items()) + "}"
     under = {w: t for w, t in names.UNDERGROUND_WAYS.items()}
     repl = {"ITEMS": "[" + ",\n".join(lines) + "]", "UNDERGROUND": table(under), "CARRIER_OF": table(carriers), "PIER_OF": table(piers),
-            "LABELS": "[" + ",\n".join(labels) + "]"}
+            "LABELS": "[" + ",\n".join(labels) + "]", "SHAPED": "true"}
     with open(os.path.join(INGAME, "beta_check.nut"), encoding="utf8") as f:
         src = f.read()
     for k, v in repl.items():
@@ -225,21 +230,25 @@ def nut_code(rows, ja, dx, ways):
 
 
 def parse_result(out):
-    """run_squirrel の返り値から {名前または看板の文字: 理由}。返りが読めなければ例外"""
+    """run_squirrel の返り値から ({名前または看板の文字: 理由}, {名前: 欠けた形})。返りが読めなければ例外"""
     body = json.loads(out).get("result")
     if not isinstance(body, str) or not body.startswith(("ok ", "ng ")):
         raise ValueError(f"ゲームの返事を読めない: {out[:600]}")
-    ng = {}
+    ng, shape = {}, {}
     for line in body.splitlines()[1:]:
+        s = re.match(r"^SHAPE (\S+): (.*)$", line)
+        if s:
+            shape[s[1]] = s[2]
+            continue
         m = re.match(r"^NG (.*) \(([^()]*)\): (.*)$", line)
         if not m:
             raise ValueError(f"NG の行を読めない: {line}")
         ng.setdefault(m[1], m[3])
-    return ng
+    return ng, shape
 
 
 # ---- 一覧
-def write_lists(out, rows, ja, changed, ng, conditions):
+def write_lists(out, rows, ja, changed, ng, conditions, shapes):
     """index.tsv・index.md・missing.tsv。ng は {(side, 名前): 理由}。返り値は置けなかった物の数"""
     os.makedirs(out, exist_ok=True)
     bad = {}
@@ -250,10 +259,15 @@ def write_lists(out, rows, ja, changed, ng, conditions):
         with open(os.path.join(out, fname), "w", encoding="utf8", newline="\n") as f:
             f.write("\n".join(lines) + "\n")
 
-    head = "section\tno\tname\tname_ja\tx\ty\tsnow_x\tchange\tstatus"
+    def shape_of(i):
+        if i["kind"] not in SHAPED_KINDS:
+            return ""
+        return shapes.get(i["name"], "直線・斜め・坂")
+
+    head = "section\tno\tmain_no\tname\tname_ja\tx\ty\tsnow_x\tshape\tchange\tstatus"
     put("index.tsv", [head] + ["\t".join(str(v) for v in (
-        r["title"], r["no"], r["item"]["name"], ja.get(r["item"]["name"], ""), r["x"], r["y"], r["x"] + SNOW_DX,
-        changed.get(r["item"]["name"], ""), "ng" if r["item"]["name"] in bad else "ok")) for r in rows])
+        r["title"], r["no"], r["main_no"], r["item"]["name"], ja.get(r["item"]["name"], ""), r["x"], r["y"], r["x"] + SNOW_DX,
+        shape_of(r["item"]), changed.get(r["item"]["name"], ""), "ng" if r["item"]["name"] in bad else "ok")) for r in rows])
     kinds = {r["item"]["name"]: r["item"]["kind"] for r in rows}
     put("missing.tsv", ["name\tname_ja\tkind\treason"] + [
         f"{n}\t{ja.get(n, '')}\t{kinds.get(n, 'label')}\t{' / '.join(why)}" for n, why in sorted(bad.items())])
@@ -295,8 +309,8 @@ def self_test():
         errors.append("区画が見本にかかっても止まらない")
     except ValueError:
         pass
-    ng = parse_result(json.dumps({"result": "ng 2 items\nNG a (way): desc missing\n"}))
-    if ng != {"a": "desc missing"}:
+    ng = parse_result(json.dumps({"result": "ng 2 items\nNG a (way): desc missing\nSHAPE b: 直線だけ\n"}))
+    if ng != ({"a": "desc missing"}, {"b": "直線だけ"}):
         errors.append(f"NG の読みが違う: {ng}")
     for bad_out in ('{"error": "x"}', json.dumps({"result": "Call function failed"})):
         try:
@@ -308,11 +322,16 @@ def self_test():
     if 'CARRIER_OF = {["ami_wall_rail_center"] = "ami_rail_ballast_base_center"}' not in code or f"{X0 + SNOW_DX},{Y0}]" not in code:
         errors.append("squirrel の差し替えが違う")
     with tempfile.TemporaryDirectory() as d:
-        if write_lists(d, rows, {}, {}, {("温暖", "a"): "desc missing"}, ["c"]) != 1:
+        if rows[0]["main_no"] != next(r["no"] for r in rows[1:] if r["item"]["name"] == "w"):
+            errors.append("00 の行の本体の番号が違う")
+        if write_lists(d, rows, {}, {}, {("温暖", "a"): "desc missing"}, ["c"], {"e": "直線だけ"}) != 1:
             errors.append("置けなかった物の数が違う")
         with open(os.path.join(d, "missing.tsv"), encoding="utf8") as f:
             if "a\t\tway\t温暖: desc missing" not in f.read():
                 errors.append("missing.tsv の行が違う")
+        with open(os.path.join(d, "index.tsv"), encoding="utf8") as f:
+            if "\te\t\t" not in (text := f.read()) or "直線だけ" not in text:
+                errors.append("index.tsv に欠けた形が無い")
     if errors:
         sys.exit("[checkmap] self-test 失敗: " + " / ".join(errors))
     print("[checkmap] self-test ok")
@@ -342,19 +361,21 @@ def main():
     changed = changes(items, dat_dir, prev_src(a.prev)) if a.prev else {}
     rows = plan(items, changed)
     ways = {i["name"] for i in items if i["obj"] == "way"}
-    ng = {}
+    ng, shapes = {}, {}
     if not a.plan:
         client = shelf.load_client()
         for side, dx in (("温暖", 0), ("降雪", SNOW_DX)):
             out = shelf.run_squirrel(client, a.port, nut_code(rows, ja, dx, ways), 900)
-            for name, why in parse_result(out).items():
+            found, short = parse_result(out)
+            shapes.update(short)
+            for name, why in found.items():
                 ng[(side, name)] = why
             print(f"[checkmap] {side}側: {len(rows)} 升を敷いた", flush=True)
             for name, nut, x, y, repl in shelf.REUSE:
                 out = shelf.run_squirrel(client, a.port, shelf.reuse_code(nut, x, y, side == "降雪", repl), 600)
                 if not shelf.reuse_ok(out):
                     ng[(side, f"見本 {name}")] = out[:300].replace("\t", " ").replace("\n", " ")
-    bad = write_lists(a.out, rows, ja, changed, ng, a.condition)
+    bad = write_lists(a.out, rows, ja, changed, ng, a.condition, shapes)
     count = {k: sum(1 for v in changed.values() if v == k) for k in (CHANGE_NEW, CHANGE_DAT, CHANGE_PIC)}
     print(f"[checkmap] 物 {len(items)}（{', '.join(f'{k} {v}' for k, v in count.items())}）・置けなかった物 {bad}。一覧: {a.out}")
     return 1 if bad else 0
