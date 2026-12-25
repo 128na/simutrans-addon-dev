@@ -80,6 +80,7 @@ import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
+import sheetlib.slab_parts as SP  # noqa: E402  スラブの道床の幅（狭軌との交差の雪。#1414）
 from sheetlib import elev_looks  # noqa: E402  高架の側面の段と橋脚の影（#1328）
 from sheetlib.track_parts import SwitchBranch  # noqa: E402  分岐の絵の斜めの枝の印（#1266）
 from sheetlib import bridge_parts, concrete_parts, through_bridge  # noqa: E402  橋の桁と台・坑口と橋脚のコンクリートの形と色（#1215・#1220）・下路トラスの橋（#1329）
@@ -1651,7 +1652,15 @@ SHEETS[catalog.AIRPORT_HANGAR_BAY] = lambda: R.airport_hangar_bay_sheet(R.sheet_
 for _name, _frame in catalog.ROTARY_STOPS.items():  # 駅前ロータリーの停留所（#1181）
     SHEETS[_name] = (lambda n, f: lambda: R.rotary_stop_sheet(
         n, {"bus": R.ROTARY_STOP_BUS, "taxi": R.ROTARY_STOP_TAXI}[f], R.sheet_path(n + ".png"), label=MARKING_LABEL))(_name, _frame)
-SHEETS[catalog.SIDEWALK] = lambda: R.sidewalk_sheet(catalog.SIDEWALK, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING, snow=ROAD_SNOW)
+# 雪の坂の上面の色（#1414）: ゲームの夜は 8 の倍数に切り捨てた色に 0.316（青は 0.475）を掛けてまた切り捨てるので、平らな雪と同じ夜の色
+# (64,68,104) になるのは赤 208〜231・緑 216〜231・青 224〜239 だけ。描いたままだと、暗い坂（9・3）は緑と青が、明るい坂（12・6）は赤・緑・青が
+# この外へ出て、夜に坂のマスだけ赤みが付いた。足して寄せ、はみ出す粒だけ切り詰める（昼の明暗は残る）。
+# 赤の下限は 216 にする。208 まで許すと夜は同じだが、昼に緑だけが高い水色の板に見えた（ゲームで確かめた。2026-12-26）
+_SNOW_SLOPE_LIT, _SNOW_SLOPE_SHADE = ((-4, -4, -4),), ((6, 7, 7),)
+SIDEWALK_SNOW_SLOPE = ((216, 216, 224), (231, 231, 239),
+                       {"up12": _SNOW_SLOPE_LIT, "up6": _SNOW_SLOPE_LIT, "up9": _SNOW_SLOPE_SHADE, "up3": _SNOW_SLOPE_SHADE})
+SHEETS[catalog.SIDEWALK] = lambda: R.sidewalk_sheet(catalog.SIDEWALK, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING, snow=ROAD_SNOW,
+                                                    snow_slope=SIDEWALK_SNOW_SLOPE)
 # 歩道の種類（ami_sidewalk_<舗装>。#119）: 形は ami_sidewalk と同じで、敷石の材質だけが違う。目地の模様の違い（やはず張りなど）は
 # 敷石が約 6 x 3px の画面では見分けられないので、色と材質で分ける（2026-11-21、#119 で作業者が決めた。ユーザーが PR で確かめる）
 #   asphalt: アスファルト舗装（道路の路面より明るい灰色のまだら） / brick: 赤れんが色のインターロッキングブロック / tile: ベージュの平板（敷石が大きい）
@@ -1680,11 +1689,18 @@ SIDEWALK_PAVINGS = {
 }
 for _pv in catalog.SIDEWALK_PAVINGS:
     SHEETS[catalog.sidewalk(_pv)] = (lambda pv: lambda: R.sidewalk_sheet(catalog.sidewalk(pv), label=SIDEWALK_LABEL,
-                                                                        paving=SIDEWALK_PAVINGS[pv], snow=ROAD_SNOW))(_pv)
+                                                                        paving=SIDEWALK_PAVINGS[pv], snow=ROAD_SNOW,
+                                                                        snow_slope=SIDEWALK_SNOW_SLOPE))(_pv)
 # 高架の歩道（ami_sidewalk_elev）: 敷石は ami_sidewalk と同じ。板の下に、道路の高架と同じ深さの基盤と躯体（材質も道路の高架と同じ）。
 # 柱は描かない（道路用の橋脚 ami_pier_road を真下に敷く。上端は道路の高架の躯体の下面で、深さが同じなので合う）
+# 雪の坂の色は地上の歩道と同じ合わせ方。2 段の坂も斜面で、1 段より明暗が強いので、1 段と同じ明るさになる値を足す。範囲は坂の面だけの緑の値で、
+# 坂の先に覗く平らな帯（216〜226）と縁石の線（170 未満）を外す。3 は下端の 1 列が 188 まで暗く、外すと隣のマスとの境に点線が出る（#1414）
+SIDEWALK_ELEV_SNOW_SLOPE = (*SIDEWALK_SNOW_SLOPE[:2], SIDEWALK_SNOW_SLOPE[2] | {
+    "up2_12": ((-9, -9, -9), (227, 255)), "up2_6": ((-9, -9, -9), (227, 255)),
+    "up2_9": ((17, 18, 18), (190, 212)), "up2_3": ((17, 18, 18), (186, 212))})
 SHEETS[catalog.SIDEWALK_ELEV] = lambda: R.sidewalk_sheet(catalog.SIDEWALK_ELEV, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING,
-                                                         snow=ROAD_SNOW, elevated=True, mat_skin=ROAD_MAT_SKIN)
+                                                         snow=ROAD_SNOW, elevated=True, mat_skin=ROAD_MAT_SKIN,
+                                                         snow_slope=SIDEWALK_ELEV_SNOW_SLOPE)
 # 道路の属性の歩道（ami_sidewalk*_road。#1180）: 絵は元の歩道のシートを dat が指す。自分のシートはアイコンとカーソルの置き場だけ
 for _n in catalog.SIDEWALK_ROADS:
     SHEETS[_n] = (lambda n: lambda: R.icon_only_sheet(n))(_n)
@@ -1876,9 +1892,21 @@ for _r in catalog.ROADS + catalog.STREET_ROADS + (catalog.SIDEWALK_CROSSING_ROAD
             _sheet, _r, _rail, _track)
 # 線路との交差は、上に描かれる狭軌の道床に隠れる線路のレールだけを描き直す（共通の 1 枚）。描き直す長さは、道床の肩の半幅 BALLAST_SHOULDER × NARROW_BED_K と
 # 手前を広げる量（NEAR_WIDEN。#1141）より 0.2 長く
+# 雪の絵（#1414）は線路の種類ごとに、レールと道床を前後の線路の雪の絵から写す。道床の形は、直結・ラダーも外形がバラストと同じ。
+# スラブは道床が薄いが、交差では上面の高さがそろっているとみなす（薄いままだと、狭軌ののり面がスラブの道床の縁を切る）
+_SLAB_CROSS_BED = R.bed_to_edge([(s * SP.SLAB_BED_U, z) for s, z in ((-1, 0.0), (1, 0.0), (1, EMBED_TOP - 0.001), (-1, EMBED_TOP - 0.001))])
+
+
+def _narrow_crossing_snow():
+    ballast = _near_bed_shape(BALLAST_SHOULDER, _BALLAST_BOTTOM, 0.5, 1.0)
+    return dict(over_bed=_near_bed_shape(BALLAST_SHOULDER * NARROW_BED_K, _BALLAST_BOTTOM * NARROW_BED_K, 0.5, _NEAR_DIAG_HALF),
+                tracks=[(t.way + ".png", *((_SLAB_CROSS_BED, "rail") if t is catalog.RAIL_SLAB else (ballast, "bed")))
+                        for t in ami_dat.NARROW_RAIL_CROSSING_TRACKS])
+
+
 SHEETS[catalog.NARROW_CROSSING_RAIL_SHEET] = lambda: R.rail_crossing_sheet(
     catalog.NARROW_CROSSING_RAIL_SHEET, _DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
-    reach=BALLAST_SHOULDER * NARROW_BED_K + NEAR_WIDEN + 0.2, side_rgb=RAIL_SIDE_RGB)
+    reach=BALLAST_SHOULDER * NARROW_BED_K + NEAR_WIDEN + 0.2, side_rgb=RAIL_SIDE_RGB, snow=_narrow_crossing_snow())
 
 # 水路の踏切（#117・#1056）: 跳ね橋。道路の種類ごとに 1 枚と、線路の 4 種で共通の 1 枚（sheetlib の canal_crossing.py）。奥の絵の下地に運河の直線のセル
 # （道路は道路の直線のセルも）を写すので、運河・道路のシートの後に描く。線路のレールは線路の way と同じ基準面・横の範囲・高さ（線路×道路の踏切と同じ）

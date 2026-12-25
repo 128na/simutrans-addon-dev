@@ -971,9 +971,11 @@ def canal_crossing_dat_text(name, way):
 # ---------------------------------------------------------------- 狭軌 × 線路の交差（#663）
 # waytype[0] が線路（[ns]・[ew] は線路の向き）、waytype[1] が狭軌。本体は踏切を waytype の番号の小さい方（線路）が waytype[0] の
 # 前提で速さを合わせて選ぶ（crossing_logic.cc の get_crossing）。逆に書くと、速さの違う踏切が選ばれて線路が遅くなる（iss の狭軌の交差は逆の順）。
-# 絵は上に描かれる狭軌の道床に隠れる線路のレールだけで、開閉と雪で同じ（catalog.NARROW_CROSSING_RAIL_SHEET の 1 行 2 列。手前の絵は無い）
+# 絵は上に描かれる狭軌の道床に隠れる線路のレールだけで、開閉で同じ（catalog.NARROW_CROSSING_RAIL_SHEET の 2 列。手前の絵は無い）
+# 行は、0 が夏（線路の 4 種で共通）、1 から雪（線路の種類ごと。前後の線路の雪の絵のレールと道床を写す。#1414）
 # 列は、0 が狭軌が南北（線路は東西 = [ew]）、1 が狭軌が東西（線路は南北 = [ns]）。crossing.py の rail_crossing_sheet も同じ定義を読む
 NARROW_RAIL_CROSSING_COLS = sheet_rows.NARROW_RAIL_CROSSING_COLS
+NARROW_RAIL_CROSSING_TRACKS = tuple(t for t in catalog.TRACKS if t.crossing)  # 雪の行の並び（行 1 から）。render.py も読む
 
 
 def narrow_rail_crossing_dat_text(name, narrow, track):
@@ -982,10 +984,10 @@ def narrow_rail_crossing_dat_text(name, narrow, track):
     out = _head(f"# AMI: {name}（CC BY 4.0）。{narrow} × {track.way} の平面交差。シートは blender/render.py が描く",
                 "crossing", name, max(n["intro_year"], t["intro_year"]),
                 after=["sound=-1", f"waytype[0]={t['waytype']}", f"speed[0]={t['speed']}", f"waytype[1]={n['waytype']}", f"speed[1]={n['speed']}"])
-    for season in (0, 1):
+    for season, row in ((0, 0), (1, 1 + NARROW_RAIL_CROSSING_TRACKS.index(track))):
         for d, col in NARROW_RAIL_CROSSING_COLS.items():
             for key in ("openimage", "closedimage"):
-                out.append(f"{key}[{d}][{season}]={sheet}.0.{col},{OFFSET}")
+                out.append(f"{key}[{d}][{season}]={sheet}.{row}.{col},{OFFSET}")
     return NL.join(out) + NL
 
 
