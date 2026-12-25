@@ -556,12 +556,14 @@ class DatTest(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(self.dats[name]["openimage[ns][0]"].split(".")[0], catalog.crossing_sheet(road))
         sheet = catalog.NARROW_CROSSING_RAIL_SHEET
-        for name in catalog.NARROW_RAIL_CROSSINGS:
+        snow_rows = {catalog.RAIL_BALLAST: 1, catalog.RAIL_CONCRETE: 2, catalog.RAIL_LADDER: 3, catalog.RAIL_SLAB: 4}  # 雪は線路ごとの行（#1414）
+        for name, (_narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items():
             for season in (0, 1):
+                row = snow_rows[track] if season else 0
                 for d, col in (("ns", 1), ("ew", 0)):
                     for key in ("openimage", "closedimage"):
                         with self.subTest(name=name, key=key, d=d, season=season):
-                            self.assertEqual(self.dats[name][f"{key}[{d}][{season}]"], f"{sheet}.0.{col},-64,-32")
+                            self.assertEqual(self.dats[name][f"{key}[{d}][{season}]"], f"{sheet}.{row}.{col},-64,-32")
 
     def test_traffic_light_images(self):
         # 信号機（#824）は絵 32 枚（image[g*8+k] = シートの行 g・列 k）。本体は 5 枚以上で信号にし、32 枚だと 4 組（青・黄 × 東西・南北）を使う。アイコン・カーソルは行 4 の列 0・1
