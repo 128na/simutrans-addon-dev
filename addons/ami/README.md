@@ -607,13 +607,14 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 
 すべての物を見て回る**検証マップ**を、版ごとに 1 本のコマンドで作る。リリース前の確かめに使う。**v64（`sim-WinGDI64-OTRPv64.exe`）用**（OTRPv64_3 は保存形式が違い読めない）。土台は `addon_check/save/flat_1024_left_3.sve`（1024 四方・左側通行。x<512 が温暖で高さ 0、x≥512 が降雪の高さの台地で高さ 8）。
 
+- 土台の地図の控えは [`ingame/maps/`](ingame/maps/) にある（`flat_512_left_v64.sve` と `flat_1024_left_3.sve`。検査を CI で流すため（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)）。どちらも v64・pak128 の保存データで、手元の名前やパスは入っていない）。**検証用の保存データはリポジトリに入れない決まりの例外は、この 2 つだけ**（2026-12-25、ユーザーの決定）。ほかの保存データは足さない。（本体の自動テストから写した CI 用の空の地図 `tools/ci/pak_names_scenario/empty-16x16.sve` は、検証用の物ではないので対象外。）手元の道具は今までどおり `GAME_DIR/save/` の物を読むので、地図を作り直したら控えも差し替える。
 - 地図を開くと `crossing_t::finish_rd: way/ground missing` が踏切 1 つに 1 件ログに出るが、害は無い（読み込みの途中で 1 回早く呼ばれるだけで、全部読んだ後にもう一度呼ばれ、踏切は列車が来ると閉まる。本体の `boden/grund.cc` の `rdwr` と `simworld.cc` の `load` の `plans_finish_rd` を読んだ。2026-12-25）。
 - 作り方（アドオンのディレクトリで。`python -X utf8 pack/build.py` で `dist/` に pak を作っておく）:
   `GAME_DIR=<検証用のフォルダ> PORT=47300 VERSION=v1.10 PREV=ami-v1.9.1 bash ingame/checkmap.sh`
   `pack/release_check.py` の `checkmap` の段も同じ物を、配る zip の pak で作る。出力は `work/checkmap/<版>/`（release_check では `work/release/check/<版>/checkmap/`）。**`GAME_DIR` の `save/` には置かない**。
 - 出力:
   - `ami_checkmap_<版の . を _ にした名前>.sve`（名前に点があると、本体は後ろを拡張子と取って読めない）
-  - `index.md`: 開くのに要るもの（exe・pakset・アドオン）、区画の表、置けなかった物
+  - `index.md`: 開くのに要るもの（exe・pakset・アドオン。旧描画位置の `ami_rail_old.pak` は `ami-<版>-old.zip` に入っていることも書く）、区画の表、置けなかった物
   - `index.tsv`: `section`・`no`・`main_no`（00 の行の、本体の区画の番号）・`name`・`name_ja`・`x`・`y`・`snow_x`・`shape`・`change`・`status`
   - `missing.tsv`: `name`・`name_ja`・`kind`・`reason`。**1 つでもあれば終了コード 1**（保存データと一覧は残る）
 - 地図の並び（温暖側。降雪側は同じ配置を x+512）:
