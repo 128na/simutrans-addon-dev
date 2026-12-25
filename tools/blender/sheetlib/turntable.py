@@ -83,6 +83,9 @@ def plate_snow_material():
 
 
 _M_TRAV_SNOW = ("turntable_trav_snow", plate_snow_material)
+# 転車台の雪（床・まわりの輪・桁の上のまくらぎ。#1418）: 隣の線路の道床の雪と同じ色（AMI の SNOW_BED_RGB）
+TT_SNOW_RGB = (0.945, 0.945, 1.0)
+_M_TT_SNOW = ("turntable_snow", TT_SNOW_RGB, 0.9)
 
 # 材質の差し替え（turntable_sheet の skin。材質の名前（_M_* の先頭）→ 材質を返す関数）。汚し（#331）はアドオンが渡す
 _skin = {}
@@ -113,9 +116,9 @@ def _track(axis, a, b, top, rail):
     return {"sleeper": [place(c) for c in sleepers], "web": [place(w) for w, _ in rails], "head": [place(h) for _, h in rails]}
 
 
-def _track_objs(prefix, parts, snow):
+def _track_objs(prefix, parts, snow, sleeper_snow=_M_SLEEPER_SNOW):
     return [ob for ob in (
-        _obj(prefix + "_sleeper", parts["sleeper"], _M_SLEEPER_SNOW if snow else _M_SLEEPER),
+        _obj(prefix + "_sleeper", parts["sleeper"], sleeper_snow if snow else _M_SLEEPER),
         _obj(prefix + "_rail_web", parts["web"], _M_RAIL_SIDE),
         _obj(prefix + "_rail_head", parts["head"], _M_RAIL),
     ) if ob is not None]
@@ -249,9 +252,9 @@ def _turntable(snow, rail):
     coping = _flat_ring(TT_R, TT_R + COPING_W, 0.0, COPING_H)
     ring_rail = _flat_ring(TT_RING_R - TRAV_RAIL[0] / 2, TT_RING_R + TRAV_RAIL[0] / 2, -PIT_D, -PIT_D + TRAV_RAIL[1])
     pivot = _cylinder(TT_PIVOT_R, -PIT_D, -PIT_D + 0.15, 32)
-    obs = [_obj("turntable_apron", [apron], _SNOW if snow else _M_APRON),
+    obs = [_obj("turntable_apron", [apron], _M_TT_SNOW if snow else _M_APRON),
            _obj("turntable_wall", [wall], _M_WALL),
-           _obj("turntable_floor", [floor], _SNOW if snow else _M_FLOOR),
+           _obj("turntable_floor", [floor], _M_TT_SNOW if snow else _M_FLOOR),
            _obj("turntable_coping", [coping], _M_COPING),
            _obj("turntable_ring_rail", [ring_rail], _M_FLOOR_RAIL),
            _obj("turntable_pivot", [pivot], _M_PIVOT)]
@@ -263,7 +266,7 @@ def _turntable(snow, rail):
     hcx, hcy = -TT_BRIDGE_END + hx / 2 + 0.25, TT_BRIDGE_HALF + hy / 2
     bridge.append(box(hcx, hcy, (z0 + top) / 2, hx + 0.2, hy, top - z0))  # 運転室を載せる張り出し（北の側）
     moving = [_obj("turntable_bridge", bridge, _M_BRIDGE)]
-    moving += _track_objs("turntable_tt", _track("x", -TT_BRIDGE_END, TT_BRIDGE_END, top, rail), snow)
+    moving += _track_objs("turntable_tt", _track("x", -TT_BRIDGE_END, TT_BRIDGE_END, top, rail), snow, _M_TT_SNOW)
     moving += _hut(hcx, hcy, hx, hy, hz, top, snow)
     return [ob for ob in obs if ob is not None], [ob for ob in moving if ob is not None]
 

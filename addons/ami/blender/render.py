@@ -392,6 +392,10 @@ TRACK_SETTINGS = {
 for _t in catalog.OLD_TRACKS:
     TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0)
 
+# スラブの雪の色は、ほかの線路の道床の雪（SNOW_BED_RGB）にそろえる（#1418）。旧描画位置の版は元の色のままにするので、旧の設定を導いた後で差し替える
+TRACK_SETTINGS[catalog.RAIL_SLAB.key] = dict(TRACK_SETTINGS[catalog.RAIL_SLAB.key], snow_skin=dict(
+    TRACK_SETTINGS[catalog.RAIL_SLAB.key]["snow_skin"], slab_bed=_snow_bed, slab_fill=_snow_bed, slab=_snow_bed, slab_notch=_snow_bed))
+
 # ---- 手前の道床（#1141）。新描画位置では道床をレールより 2px 少なく下げるので、直線の道床が奥より手前で 1px 狭く、南北の線は手前ののり面が日陰で
 # 暗いので、奥のほうが広く見えた。手前の側だけを外へ広げ、夏は日陰の側ののり面を明るくする。雪は広げるだけで明るくしない（ユーザーの決定）。
 # 効くのは手前が狭い種類だけ（_NEAR_SLOPES と、下の狭軌・1 マス複線・FFU）。旧描画位置とスラブは手前が狭くないので、上の設定のまま変えない
