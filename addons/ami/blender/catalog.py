@@ -510,9 +510,6 @@ def narrow_crossing_sheet(road):
 NARROW_ROAD_CROSSINGS = {narrow_crossing(_n, _r): (_n, _r) for _n in NARROWS for _r in ROADS + STREET_ROADS + (SIDEWALK_CROSSING_ROAD,)}
 NARROW_RAIL_CROSSINGS = {narrow_crossing(_n, _t): (_n, _t) for _n in NARROWS for _t in TRACKS if _t.crossing}
 NARROW_CROSSING_RAIL_SHEET = f"{PREFIX}crossing_narrow_rail"  # 狭軌 × 線路の絵は、組によらず共通の 1 枚
-# 歩道の踏切（#1373）のシート: 名前 → 線路の way の名前。縁石の上を線路の直線の絵で塗るので、絵は線路の種類ごとに 1 枚で、名前は踏切の名前と同じ
-SIDEWALK_CROSSING_SHEETS = {**{_n: _t.way for _n, (_t, _r) in SIDEWALK_CROSSINGS.items()},
-                            **{_n: _w for _n, (_w, _r) in NARROW_ROAD_CROSSINGS.items() if _r == SIDEWALK_CROSSING_ROAD}}
 
 
 class Depot:
@@ -796,4 +793,4 @@ SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
                           + (CANAL_CROSSING_RAIL_SHEET,) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
                           + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
-                          + tuple(SIDEWALK_CROSSING_SHEETS))
+                          + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))

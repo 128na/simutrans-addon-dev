@@ -30,7 +30,7 @@ from sheet_rows import CROSSING_COLS, CROSSING_SNOW_ROW, NARROW_RAIL_CROSSING_CO
 
 from . import core as _core
 from . import sheetlib as _s
-from .cells import GROUND_CY, ROAD_CY, _ground_mask, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba
+from .cells import GROUND_CY, ROAD_CY, _ground_mask, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba, spread_rows
 from .core import (
     CELL,
     PATH_EXT,
@@ -48,6 +48,7 @@ from .core import (
     sweep,
 )
 from .road_parts import _M_LINE, EDGE_LINE, LINE_TOP, LINE_W
+from .sidewalk import SIDEWALK_RISE
 from .track_parts import RAIL_IN, RAIL_OUT, RAIL_Z0, RAIL_Z1
 
 # ---- 踏板（線路に沿ってタイルの端から端まで。道路の路面の上に重ねる）
@@ -449,8 +450,6 @@ def _blend_track_ends(back, road_dir, track_cell, s0, s1):
 
 # ---- 歩道の踏切（#1373）。歩行者専用なので、車道の幅の踏板・停止線は無く、狭い踏板・点字ブロック・車止めの柵を置く
 WALK_Z = 0.12  # 歩道の敷石の上面を GROUND_CY で描くときの高さ（敷石の高さ 0.25 から、歩道の絵の 1px の下げ〔ROAD_CY〕を引いた値）
-_WALK_SNOW = (0.80, 0.82, 0.88)  # 踏板に残る雪の色
-KERB_ROWS = 3  # 歩道の縁石が、奥の辺でタイルの菱形より上へ出る行数（128 の大きさで。sidewalk.py の SIDEWALK_RISE）
 
 
 def _walk_slip(m, height):
@@ -460,17 +459,22 @@ def _walk_slip(m, height):
 
 
 def _walk_deck(track_path, snow, datums, rail, flange_w, look):
-    """歩道の踏切の踏板（#1373）。道の中央の狭い幅だけに置き、外は下の歩道と線路の way の絵がそのまま見える。look は辞書:
+    """歩道の踏切の踏板（#1373）。歩道の幅いっぱいに置き、線路の前後は下の歩道の way の絵がそのまま見える。look は辞書:
       half（踏板の長さの半分。線路に沿う）・wide（平らな踏板の半幅）・foot（擦り付けの下端の、線路の中心からの距離 (奥, 手前)）・
       apron（擦り付けの外に続く舗装の先 (奥, 手前)）・gap（目地の幅）・dark（目地の色）・
       bands（範囲 inner・outer・ramp・apron の名前 → (1 枚の長さ, 色の組)）・
       tactile（点字ブロック: near・far（帯の (始まり, 終わり)。線路の中心から）・half（長さの半分）・pitch（粒の間隔の半分。128 で 2px = 0.3125）・
-      rgb（(明るい色, 暗い色)））・snow（(人の通る帯の半幅, 帯の雪の割合, 外の雪の割合)）"""
+      rgb（(明るい色, 暗い色)））・kerb（(縁石の線の外の端, 色)。half からそこまでを縁石の色にし、歩道の縁石の線を線路の上でつなぐ）・
+      snow（(人の通る帯の半幅, 帯の雪の割合, 外の雪の割合)）・snow_bands（範囲の名前（bands と tactile・dark）→ 雪の割合に掛ける数）・
+      snow_mat（(雪の色, 発光の強さ)。歩道の雪の材質と同じ値）
+    タイルの外の分は切らない（_walk_mask が画素で切る。形を切ると、基準面の動きの分だけ片端が短くなる）"""
     d = (track_path[1] - track_path[0]).normalized()
     d3, n3 = Vector((d.x, d.y, 0)), Vector((d.y, -d.x, 0))  # n3 は手前が正
     move, top = datum_move(datums["rail"]) or Vector((0, 0, 0)), rail[2]
     flange_w = FLANGE_W if flange_w is None else flange_w
     half, wide, gap, foot, apron = (look[k] for k in ("half", "wide", "gap", "foot", "apron"))
+    edge, kerb_rgb = look["kerb"]
+    snow_rgb, snow_emit = look["snow_mat"]
     on_deck = move + d3 * _walk_slip(move.dot(d3), top - WALK_Z) + Vector((0, 0, top))
     obs = []
 
@@ -486,15 +490,15 @@ def _walk_deck(track_path, snow, datums, rail, flange_w, look):
             p = (n3 * sg * wide + on_deck).lerp(n3 * sg * end + Vector((0, 0, WALK_Z)), (abs(u) - wide) / (end - wide))
         return p + d3 * s + Vector((0, 0, lift))
 
-    def slab(s0, s1, u0, u1, lift, th, name, rgb, skew=0.0):
+    def slab(s0, s1, u0, u1, lift, th, name, rgb, skew=0.0, emit=0.0):
         """skew は u が 1 増えるごとに s を動かす量（斜めの板）"""
         upper = [at(s + skew * u, u, lift) for s, u in ((s0, u0), (s0, u1), (s1, u1), (s1, u0))]
         faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
         obs.append(mesh_object("crossing_walk", [p - Vector((0, 0, th)) for p in upper] + upper, faces,
-                               make_material((f"crossing_walk_{name}", rgb, 0.9), "crossing_panel")))
+                               make_material((f"crossing_walk_{name}", rgb, 0.9, 0.0, emit), "crossing_panel")))
 
-    def piece(s0, s1, u0, u1, lift, th, name, rgb, key, skew=0.0):
-        """1 枚の板。雪の絵では、人の通る中央ほど雪が薄い"""
+    def piece(s0, s1, u0, u1, lift, th, name, rgb, key, skew=0.0, thin=1.0):
+        """1 枚の板。雪の絵では、人の通る中央ほど雪が薄い。thin は雪の割合に掛ける数"""
         if not snow:
             slab(s0, s1, u0, u1, lift, th, name, rgb, skew)
             return
@@ -503,13 +507,14 @@ def _walk_deck(track_path, snow, datums, rail, flange_w, look):
         for i in range(n):
             a, b = s0 + (s1 - s0) * i / n, s0 + (s1 - s0) * (i + 1) / n
             t = most + (least - most) * math.exp(-(((a + b + skew * (u0 + u1)) / 2) / w) ** 4) + 0.12 * (_hash01(key, i, 5) - 0.5)
-            t = round(min(1.0, max(0.0, t)) * 16) / 16
+            t = round(min(1.0, max(0.0, t * thin)) * 16) / 16
             slab(a, b, u0, u1, lift, th, f"{name}_snow{int(t * 16)}",
-                 tuple((_srgb(x) * (1 - t) + _srgb(y) * t) ** 2.2 for x, y in zip(rgb, _WALK_SNOW)), skew)
+                 tuple((_srgb(x) * (1 - t) + _srgb(y) * t) ** 2.2 for x, y in zip(rgb, snow_rgb)), skew, snow_emit * t)
 
     inner = rail[0] - flange_w
-    for u0, u1 in ((-foot[0], -wide), (-wide, wide), (wide, foot[1])):  # 目地に見える下地。端まで出すと、1px に満たない暗い線が点線になる
-        slab(-half + 0.12, half - 0.12, u0, u1, -0.03, 0.05, "dark", look["dark"])
+    thin = look["snow_bands"]
+    for i, (u0, u1) in enumerate(((-foot[0], -wide), (-wide, wide), (wide, foot[1]))):  # 目地に見える下地。端まで出すと、1px に満たない暗い線が点線になる
+        piece(-half + 0.12, half - 0.12, u0, u1, -0.03, 0.05, "dark", look["dark"], 800 + i, thin=thin.get("dark", 1.0))
     spans = {"inner": [(-inner, inner)], "outer": [(-wide, -rail[1]), (rail[1], wide)],
              "ramp": [(-foot[0], -wide), (wide, foot[1])], "apron": [(-apron[0], -foot[0]), (foot[1], apron[1])]}
     row = 0
@@ -517,10 +522,14 @@ def _walk_deck(track_path, snow, datums, rail, flange_w, look):
         n = max(1, round(2 * half / length))
         for u0, u1 in spans[band]:
             row += 1
-            for i in range(n):
+            for i in range(n):  # 舗装（apron）は薄く。厚みがあると、歩道と接する端の側面が雪の絵で点線に見えた
                 s0, s1 = -half + 2 * half * i / n, -half + 2 * half * (i + 1) / n
                 tone = int(_hash01(row, i, 11) * len(tones))
-                piece(s0 + (gap / 2 if i else 0), s1 - (gap / 2 if i < n - 1 else 0), u0, u1, 0.0, 0.03, f"{band}{tone}", tones[tone], row * 10 + i)
+                piece(s0 + (gap / 2 if i else 0), s1 - (gap / 2 if i < n - 1 else 0), u0, u1, 0.0, 0.004 if band == "apron" else 0.03, f"{band}{tone}", tones[tone], row * 10 + i, thin=thin.get(band, 1.0))
+    for sg in (-1, 1):  # 縁石の線。レールと溝の所は空ける
+        s0, s1 = sorted((sg * half, sg * edge))
+        for u0, u1 in ((-apron[0], -foot[0]), (-foot[0], -wide), (-wide, -rail[1]), (-inner, inner), (rail[1], wide), (wide, foot[1]), (foot[1], apron[1])):
+            slab(s0, s1, u0, u1, 0.0, 0.004, "kerb_snow" if snow else "kerb", snow_rgb if snow else kerb_rgb, emit=snow_emit if snow else 0.0)
     tac = look["tactile"]
     # 粒は画面で縦の列にする（skew。画面の横の位置が u によらない）。列の境が画素の境に載るので、縁のぼけで混ざらずに残る
     skew = 1.0 if d.x else -1.0
@@ -529,16 +538,14 @@ def _walk_deck(track_path, snow, datums, rail, flange_w, look):
         a, b = sorted((sg * u0, sg * u1))
         first = round((-tac["half"] - skew * (a + b) / 2) / tac["pitch"])  # 帯の中央で道の中央に来る列から始める
         for i in range(first, first + n):
-            piece(tac["pitch"] * i, tac["pitch"] * (i + 1), a, b, 0.006, 0.02, f"tactile{i % 2}", tac["rgb"][i % 2], 700 + i, skew)
+            piece(tac["pitch"] * i, tac["pitch"] * (i + 1), a, b, 0.006, 0.02, f"tactile{i % 2}", tac["rgb"][i % 2], 700 + i, skew, thin.get("tactile", 1.0))
     for sg in (-1, 1):
         for (u0, u1), spec, part in ((sorted((sg * inner, sg * rail[0])), _M_FLANGE, "crossing_flange"),
                                      (sorted((sg * rail[0], sg * rail[1])), _M_RAIL_HEAD, "rail_head")):
-            ob = _taper_strip(d, [(-half, u0, u1), (half, u0, u1)], top + 0.004, 0.01, make_material(spec, part), part)
+            ob = _taper_strip(d, [(-edge, u0, u1), (edge, u0, u1)], top + 0.004, 0.01, make_material(spec, part), part)
             for v in ob.data.vertices:
                 v.co += on_deck - Vector((0, 0, top))
             obs.append(ob)
-    for ob in obs:
-        clip_to_tile(ob)
     return obs
 
 
@@ -561,21 +568,21 @@ def _car_stops(a, f, look):
     return obs
 
 
-def _cover_kerb(back, road_dir, track_cell):
-    """歩道の縁石のうち、線路を横切って見える所を、隣の線路のタイルの絵で塗る（#1373）。歩道の直線の絵は、奥の辺の縁石の上面が菱形より KERB_ROWS 行
-    上へ出ていて、先に描かれた奥の隣のタイルの線路に重なる（このタイルの線路の絵は菱形の中だけなので隠せない）。track_cell は線路の直線のセルで、
-    隣のタイルの同じ絵が画面のその位置に出す画素（奥の隣は、道路が南北なら左上、東西なら右上）を写す"""
-    scale = CELL // 256
-    dx, dy = (64 if road_dir == "ns" else -64) * scale, 32 * scale
-    own = _ground_mask(None, cy=ROAD_CY) | (track_cell[..., 3] > 0)
-    rise = np.zeros_like(own)
-    for k in range(1, KERB_ROWS * scale + 1):
-        rise[:-k] |= own[k:]
-    near = np.roll(track_cell, (-dy, -dx), axis=(0, 1))
-    todo = rise & ~own & (near[..., 3] > 0) & (back[..., 3] == 0)
-    out = back.copy()
-    out[todo] = near[todo]
-    return out
+def _walk_mask(deck_mask):
+    """歩道の踏板の持ち分。道路の持ち分（deck_mask）を上へ SIDEWALK_RISE（sidewalk.py）行広げる。歩道の直線の絵の持ち分と同じ。縁石の上面は奥の辺で
+    タイルの菱形より上へ出て、奥の隣の線路に重なるので、広げないと線路を横切る縁石が踏板の奥に残る（#1373）"""
+    return spread_rows(deck_mask, up=SIDEWALK_RISE)
+
+
+def _second_gate(a, f, closed, side, arm_len):
+    """歩道の踏切の、警報機の無い側の遮断機（#1373。箱と遮断かんだけ）。a・f は _assembly と同じ向き。side は道の中心から箱の中心まで、
+    遮断かんは道の中央へ向けて倒れ、警報機の側の遮断かんと合わせて歩道の全幅をふさぐ"""
+    a, f = Vector((*a, 0.0)), Vector((*f, 0.0))
+    g = f * POST_TRACK + a * side  # 警報機の柱は道の中心から −a の側にある
+    w, d, h = GATE_BOX
+    obs = [mesh_object("crossing_box", *box(g.x, g.y, h / 2, w, d, h, rot=math.atan2(a.y, a.x)), make_material(_M_BOX, "crossing_box"))]
+    stripes = (make_material(_M_YELLOW, "crossing_yellow"), make_material(_M_BLACK, "crossing_black"))
+    return obs + _boxes_along(g + Vector((0, 0, h - ARM_W / 2)), -a if closed else (0, 0, 1), arm_len, ARM_W, 0, stripes, "crossing_arm", ARM_STRIPE)
 
 
 def _move_posts(assemblies, side):
@@ -741,7 +748,7 @@ def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb):
 
 def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), road_cells=None, road_snow_rows=WAY_SNOW_ROWS,
                    flange_w=None, lamp=None, snow_clear=None, snow_edge=None, panel=None, post_side=None, arm_len=None, lines=True, boards=None, approach=None,
-                   ramp=None, grade=1, sign=None, snow_track=None, walk=None, stops=None, kerb_track=None):
+                   ramp=None, grade=1, sign=None, snow_track=None, walk=None, stops=None, gate2=None):
     """踏切のシート。road_sheet は道路の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセル（road_cells。
     既定は道路の向き → (行, 列) が ns: (0, 2)・ew: (0, 3)。雪は road_snow_rows 行下）を奥の絵の下地に写す。
     datums は線路の way の基準面（レールと踏板を datums["rail"] で動かし、隣の線路のタイルのレールとつなぐ）。
@@ -758,7 +765,7 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
     snow_track（(線路の way のシートのファイル名, s0, s1)。雪の絵のタイルの両端を、その way の雪の直線のセルへなじませる。_blend_track_ends）
     #1373（歩道の踏切）の引数。既定なら今までの絵: walk（歩道の踏板の辞書。_walk_deck。渡すと道路のセルを写さず、踏板の外は透明にする。road_sheet は None。
     lines・boards・approach・ramp・snow_track は使わない）・stops（車止めの辞書。_car_stops。柱ごとに、その柱と同じ奥・手前の絵に入る）・
-    kerb_track（線路の way のシートのファイル名。奥の隣の線路に重なる縁石を、その直線のセルで塗る。_cover_kerb）"""
+    gate2（警報機の無い側の遮断機の (道の中心からの距離, 遮断かんの長さ)。_second_gate）。何も写さないので、控え（ROAD_STAMP_SUFFIX）も書かない"""
     if len(rail) != 3:
         raise SystemExit(f"[crossing] rail は (内側, 外側, 上面) の 3 つ（#129）: {rail}")
     road_cells = road_cells or {"ns": (0, 2), "ew": (0, 3)}
@@ -767,6 +774,8 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
         raise SystemExit(f"[crossing] 道路のシートが無い（先に描く）: {road_png}")
     set_anchor(GROUND_CY)  # 線路の way と同じ（dat のオフセット -64,-32）。道路のセルは同じオフセットなので画素をそのまま写す
     deck_mask = _ground_mask(None, cy=ROAD_CY)  # 踏板は道路の路面と同じ持ち分
+    if walk is not None:
+        deck_mask = _walk_mask(deck_mask)
     cells = {}
     stamp = []
     for snow in (False, True):
@@ -779,9 +788,6 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
             r, c = road_cells[road_dir]
             if walk is not None:
                 base, over = np.zeros((CELL, CELL, 4), np.uint8), _over_clear
-                if kerb_track is not None:
-                    way_cell = _road_cell(os.path.join(_core.SRC, kerb_track), WAY_SNOW_ROWS if snow else 0, {"ns": 3, "ew": 2}[road_dir], stamp)
-                    base = _cover_kerb(base, road_dir, way_cell)
             else:
                 base, over = _road_cell(road_png, r + (road_snow_rows if snow else 0), c, stamp), _over
             if lines and walk is None:
@@ -802,6 +808,8 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
                 # 足した引数は、既定なら渡さない（_assembly を差し替えて (pos, a, f, closed, lamp) で受ける使い手がある。pak256 の ami_way_crossing.py）
                 extra = () if grade == 1 and sign is None and arm_len is None else (arm_len,) if grade == 1 and sign is None else (arm_len, grade, sign)
                 parts = [(_assembly(pos, a, f, closed, lamp, *extra), front) for pos, a, f, front in assemblies]
+                if gate2 is not None:
+                    parts = [(obs + _second_gate(a, f, closed, *gate2), front) for (obs, front), (_, a, f, _) in zip(parts, assemblies)]
                 if stops is not None:
                     for obs, _ in parts:  # 警報機の影を車止めに落とさない（1 つだけ暗く沈んで、別の物に見えた）
                         for ob in obs:
@@ -834,5 +842,6 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
                     save_rgba(path, img)
                     cells[(row + dr, col)] = path
     make_sheet(cells, 2 * CROSSING_SNOW_ROW, 4, os.path.join(_s.SRC, sheet + ".png"))
-    with open(os.path.join(_s.SRC, sheet + ROAD_STAMP_SUFFIX), "w", encoding="utf8", newline="\n") as f:
-        f.write("".join(line + "\n" for line in stamp))
+    if walk is None:
+        with open(os.path.join(_s.SRC, sheet + ROAD_STAMP_SUFFIX), "w", encoding="utf8", newline="\n") as f:
+            f.write("".join(line + "\n" for line in stamp))

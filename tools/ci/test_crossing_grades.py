@@ -45,16 +45,22 @@ for n in ("set_anchor", "_ground_mask", "_erase_center", "straight", "clear_mode
     setattr(crossing, n, mock.MagicMock())
 crossing._deck = crossing._stop_lines = lambda *a, **k: []
 crossing._walk_deck = crossing._car_stops = lambda *a, **k: []
-crossing._over_clear = crossing._cover_kerb = mock.MagicMock()
+crossing._second_gate = lambda *a: []
+crossing._walk_mask = crossing._over_clear = mock.MagicMock()
 def run(road="road.png", **kw):
     calls.clear()
+    path = os.path.join(tmp, "s" + crossing.ROAD_STAMP_SUFFIX)
+    if os.path.isfile(path):
+        os.remove(path)
     crossing.crossing_sheet("s", road, {"rail": 0}, **kw)
-    with open(os.path.join(tmp, "s" + crossing.ROAD_STAMP_SUFFIX), encoding="utf8") as f:
-        stamp = f.read().splitlines()
+    stamp = []
+    if os.path.isfile(path):
+        with open(path, encoding="utf8") as f:
+            stamp = f.read().splitlines()
     return {"extra": sorted({len(c) - 2 for c in calls}), "grade": sorted({c[3] for c in calls if len(c) > 3}),
             "track": sum(line.startswith("way.png ") for line in stamp), "lines": len(stamp)}
 sheets = {"default": run(), "third": run(grade=3), "fourth": run(grade=4), "snow": run(snow_track=("way.png", 1, 2)),
-          "walk": run(None, walk={}, stops={}, kerb_track="way.png")}
+          "walk": run(None, walk={}, stops={}, gate2=(1, 1))}
 print("@@" + json.dumps({"grades": grades, "parts": parts, "sheets": sheets}))
 """
 
@@ -84,7 +90,7 @@ class CrossingGradeTest(unittest.TestCase):
         self.assertEqual(sheets["default"], {"extra": [0], "grade": [], "track": 0, "lines": 4})
         self.assertEqual((sheets["third"]["grade"], sheets["fourth"]["grade"]), ([3], [4]))
         self.assertEqual(sheets["snow"]["track"], 2)  # 雪の ns・ew の線路のセル
-        self.assertEqual((sheets["walk"]["track"], sheets["walk"]["lines"]), (4, 4))  # 歩道の踏切の控えは線路のセルだけ（#1373）
+        self.assertEqual(sheets["walk"]["lines"], 0)  # 歩道の踏切は何も写さず、控えを書かない（#1373）
 
 
 if __name__ == "__main__":

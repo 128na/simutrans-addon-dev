@@ -22,8 +22,8 @@ EXPECTED_CELLS = {(0, 2), (0, 3), (4, 2), (4, 3)}
 # 線路の踏切は、雪の絵の端をなじませる線路の way のシート（バラスト・狭軌のバラスト）の雪のセルも写す（#1348。細い田舎道の踏切は写さない）
 TRACK_CELLS = {(4, 2), (4, 3)}
 TRACK_SOURCES = {"ami_rail_ballast.png", "ami_narrow_ballast.png"}
-SIDEWALK_TAIL = "_road_sidewalk.png"  # 歩道の踏切（#1373。ami_crossing_<線路>_road_sidewalk.png）。その線路の夏と雪のセルだけを写す
-NARROW_RAIL_SHEET = "ami_crossing_narrow_rail.png"  # catalog.NARROW_CROSSING_RAIL_SHEET
+# 何も写さないシート: 狭軌 × 線路の交差（#663。catalog.NARROW_CROSSING_RAIL_SHEET）と、歩道の踏切（#1373）
+NO_COPY_SHEETS = {"ami_crossing_narrow_rail.png", "ami_crossing_road_sidewalk.png", "ami_crossing_narrow_road_sidewalk.png"}
 
 
 def expected_sources(name):
@@ -33,13 +33,10 @@ def expected_sources(name):
     if name.startswith("ami_crossing_canal_"):
         rest = name[len("ami_crossing_canal_"):]
         return {"ami_canal.png"} | ({"ami_" + rest} if rest.startswith("road_") else set())
-    if name.endswith(SIDEWALK_TAIL):
-        return {"ami_" + name[len("ami_crossing_"):-len(SIDEWALK_TAIL)] + ".png"}
     road = name.replace("ami_crossing_narrow_", "ami_").replace("ami_crossing_", "ami_")  # 狭軌 × 道路（#663）も道路のシートを写す
     if road.startswith("ami_road_narrow_"):
         return {road}
-    track = "ami_narrow_ballast.png" if name.startswith("ami_crossing_narrow_") else "ami_rail_ballast.png"
-    return {road, track}
+    return {road, "ami_narrow_ballast.png" if name.startswith("ami_crossing_narrow_") else "ami_rail_ballast.png"}
 
 
 def main(src):
@@ -51,7 +48,7 @@ def main(src):
     for png in sheets:
         stamp = png[:-len(".png")] + STAMP_SUFFIX
         name = os.path.basename(png)
-        if name == NARROW_RAIL_SHEET:  # 狭軌 × 線路の交差（#663）は、レールを描くだけで何も写さない
+        if name in NO_COPY_SHEETS:
             continue
         if not os.path.exists(stamp):
             errors.append(f"{name}: 写した道路のセルの控え（{os.path.basename(stamp)}）が無い。踏切のシートを描き直す")
@@ -66,7 +63,7 @@ def main(src):
         got = {}
         for src_sheet, r, c, _ in lines:
             got.setdefault(src_sheet, set()).add((int(r), int(c)))
-        want = {s: TRACK_CELLS if s in TRACK_SOURCES and not name.endswith(SIDEWALK_TAIL) else EXPECTED_CELLS for s in sources}
+        want = {s: TRACK_CELLS if s in TRACK_SOURCES else EXPECTED_CELLS for s in sources}
         if got != want or len(lines) != sum(map(len, want.values())):
             errors.append(f"{name}: 控えのセルが {sorted(want.items())} でない"
                           f"（{ {k: sorted(v) for k, v in sorted(got.items())} }）。踏切のシートを全部の向きで描き直す")
@@ -93,7 +90,7 @@ def main(src):
         print("[crossing] 道路・運河のシートを描き直したら、踏切のシートも描き直す（blender/render.py の ami_crossing_road_<道路>・"
               "ami_crossing_canal_<road_<道路>|rail>）")
         return 1
-    print(f"[crossing] 踏切のシート {len([s for s in sheets if os.path.basename(s) != NARROW_RAIL_SHEET])} 枚、写した道路のセル {checked} 個が、今の道路のシートと同じ")
+    print(f"[crossing] 踏切のシート {len([s for s in sheets if os.path.basename(s) not in NO_COPY_SHEETS])} 枚、写した道路のセル {checked} 個が、今の道路のシートと同じ")
     return 0
 
 

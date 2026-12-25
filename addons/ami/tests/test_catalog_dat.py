@@ -163,7 +163,7 @@ class CatalogNameTest(unittest.TestCase):
                           "ami_crossing_narrow_road_local", "ami_crossing_narrow_road_general", "ami_crossing_narrow_road_trunk",
                           "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail", "ami_crossing_road_narrow_paved",
                           "ami_crossing_road_narrow_dirt", "ami_crossing_narrow_road_narrow_paved", "ami_crossing_narrow_road_narrow_dirt",
-                          *catalog.SIDEWALK_CROSSING_SHEETS})
+                          "ami_crossing_road_sidewalk", "ami_crossing_narrow_road_sidewalk"})
 
 
 def parse_dat(text):

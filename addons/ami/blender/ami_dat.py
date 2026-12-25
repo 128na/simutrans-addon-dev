@@ -1412,10 +1412,9 @@ def write_all():
     for name, (track, road) in catalog.STREET_CROSSINGS.items():  # 細い田舎道の踏切（#1331・#1348）
         put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
     for name, (track, road) in catalog.SIDEWALK_CROSSINGS.items():  # 歩道の踏切（#1373）
-        put(name, crossing_dat_text(name, track.way, road, name))
+        put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
     for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items():  # 狭軌の踏切（#663）
-        sheet = name if name in catalog.SIDEWALK_CROSSING_SHEETS else catalog.narrow_crossing_sheet(road)
-        put(name, crossing_dat_text(name, narrow, road, sheet))
+        put(name, crossing_dat_text(name, narrow, road, catalog.narrow_crossing_sheet(road)))
     for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items():
         put(name, narrow_rail_crossing_dat_text(name, narrow, track))
     for name, way in catalog.CANAL_CROSSINGS.items():
