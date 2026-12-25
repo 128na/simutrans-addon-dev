@@ -88,7 +88,9 @@ class RenderHookTest(unittest.TestCase):
 
     def test_listed_sheets_are_drawn_through_the_hook(self):
         for name in self.render.LEVEL_GREYS:
-            self.assertTrue(self.render.SHEETS[name].__qualname__.startswith("_level_greys."), name)
+            run = self.render.SHEETS[name]
+            run = getattr(run, "__wrapped__", run)  # 道路の坑口は、外側で路面の粒も入れる（_road_grain。#1350）
+            self.assertTrue(run.__qualname__.startswith("_level_greys."), name)
 
     def test_hook_levels_the_written_picture_after_drawing(self):
         R = self.render.R
