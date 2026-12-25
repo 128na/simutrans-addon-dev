@@ -25,7 +25,7 @@
   片方だけ塗ってあれば失敗にする。描く面が無い向きは、256 では細い面が残ることがあるので比べない（#941）
 
 - 横向きの斜めの継ぎ目（#1396。pak128 だけ）: diagonal[nw]・[se] のセルを交互に続けて重ね、縁石・法枠の横の線・上下の縁が 0px の段でつながるかを見る（check_run）。
-  縁は行がそろっているか、横の線は、上下に 1px ずらしたほうが手本（同じ升の位置の列の中央値）に合う列の数で見る
+  縁は行がそろっているか、横の線は、上下に 1px ずらしたほうが手本（同じ升の位置の列の中央値）に合う列の数で見る。front と back を隣り合わせた壁では、奥の縁石の行が途切れないかも見る（check_far_curb）
 
 盛土の建物（ami_embankment_building*。type=cur の 1x1・1x2。#372・#1139・#1174）は、4 向きの 14 物と 8 向きの 7 物の dat がそろい、layout・マス・季節のキーが指すセルの絵が、
 種類・向き・左右・坂の上下から決まる形（docs/objects/roadside.md の「盛土の建物の版の作り」から書き直した平面）と合うかを、way と同じ許しで見る。
@@ -540,6 +540,24 @@ def check_run(name, side, closed, rows, errors):
     return 2
 
 
+FAR_CURB_ROW = 63    # 壁（front と back の帯を隣り合わせた並び）の、奥の縁石の行。front の帯の座標（奥の se のセルの 128px の行）
+FAR_CURB_SPREAD = 20   # 奥の縁石の行の明るさの、中央値からの外れの許し（今の絵は 11 以下。夏に敷石の先が重なると約 100。雪は敷石と縁石が同じ色なので差が出ない）
+
+
+def check_far_curb(front, back, errors):
+    """通常の版の front と back の横向きの斜めを隣り合わせた壁で、奥の縁石が途切れないか（手前の敷石の三角の先が重なると、縁石に暗い切れ目が出る。#1396）"""
+    for season in (0, 1):
+        row = 2 + season * SNOW_ROWS
+        cols = (DIAG_CELLS["nw"], DIAG_CELLS["se"])
+        (fon, flum), (bon, blum) = compose_run(front, row, cols), compose_run(back, row, cols)
+        y = FAR_CURB_ROW * SCALE
+        by = y + 64 * SCALE   # back の帯は、画面で 64px 上に並ぶ
+        line = np.where(fon[y], flum[y], blum[by])
+        bad = ~(fon[y] | bon[by]) | (np.abs(line - np.median(line)) > FAR_CURB_SPREAD)
+        if bad.any():
+            errors.append(f"横向きの斜めの壁（front と back。{'雪' if season else '夏'}）の奥の縁石が {int(bad.sum())} 列で途切れている（列 {np.flatnonzero(bad).tolist()}。#1396）")
+
+
 CLOSED_SUFFIX = "_closed"   # 閉じた斜め用の版の名前の接尾辞（blender/catalog.py の CLOSED_SUFFIX。ADR 0024）
 PYRAMID_SUFFIX = "_pyramid"   # 角を四角錐にした版の名前の接尾辞（blender/catalog.py の PYRAMID_SUFFIX。#853）
 VARIANT_SUFFIXES = (CLOSED_SUFFIX, PYRAMID_SUFFIX)
@@ -782,6 +800,9 @@ def main(src):
             errors.append(f"ami_embankment_{side} の dat が無い")
             continue
         checked += check_obj(o, side, src, sheets, cache, errors)
+    pair = [sheets.get(f"ami_embankment_{side}") for side in SIDES]
+    if SCALE == 1 and all(p is not None for p in pair):
+        check_far_curb(*pair, errors)
     buildings = {o["name"]: o for o in read_dats(src) if o["name"].startswith(BUILDING_PREFIX) and o["obj"] == "building"}
     built = check_buildings(buildings, src, sheets, cache, errors)
     for e in errors:

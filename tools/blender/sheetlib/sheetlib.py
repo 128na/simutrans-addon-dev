@@ -2459,6 +2459,14 @@ def _emb_level_top(path, cover):
     save_rgba(path, img)
 
 
+def _emb_trim_stair_apex(path):
+    """横に並ぶ斜めの手前の絵（diagc_se）の、敷石の三角の先の行を消す（#1396）。奥の絵（diagc_nw）を隣に並べると、この行は奥の縁石と同じ行で、
+    後から描く敷石の先（pak128 で 2px）が縁石の線を切っていた。塗り替えずに消すので、奥に別の物があるときも縁石の色の点は出ない"""
+    img = load_rgba8(path).copy()
+    img[:CELL // 2 - 64 * SCALE, :, 3] = 0   # 奥の縁石の行（_emb_close_diag_seam の level）を、隣のタイルの分（32 行）上げた行まで
+    save_rgba(path, img)
+
+
 def _emb_fill_back_corner(path, ns_path, ew_path):
     """輪の奥の角（back の corner_se）の縦の隙間を塞ぐ（#1293。pak128 だけ）。手前の左右の直線は、持ち分の菱形の端の 1 列に画素を持たないので、
     2 枚が会う真ん中の 2 列が地面のまま残る。直線の端の列（左は ns の右端、右は ew の左端）を、画面で続く位置（32 行下）に写す。
@@ -2519,6 +2527,8 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
                 paths[name] = path = _pier_cell(f"{sheet}{tag}_{name}", slope)
                 if side == "back" and name == "diagc_nw" and not closed and SCALE == 1:
                     _emb_close_diag_seam(path)
+                if side == "front" and name == "diagc_se" and not closed:
+                    _emb_trim_stair_apex(path)
                 if name in _EMB_LEVEL_TOPS[side] and not (closed and side == "back"):
                     _emb_level_top(path, side == "back" and not pyramid)
                 if own:
