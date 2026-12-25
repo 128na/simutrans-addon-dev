@@ -18,8 +18,9 @@
    icons.py が絵のセルの sha256 を <シート>.icon_sources.txt に控え、ここで今のシートと比べる（#141。#89 で線路のシートを描き直した後、
    在来線のトンネルのアイコンが古い線路の絵のままだった）。トンネルには控えが無ければならない
 
-5. カーソルの offset: cursor= の offset（`cell,x,y` の x,y）が、同じ dat のほかの絵のキー（image・backimage など）の offset と同じか（#287）。
-   置く前のカーソルはタイルの上に出る絵で、offset が絵と違うとタイルからずれる。ゲームでは撮れないので、ここで守る
+5. カーソルの offset: cursor= の offset（`cell,x,y` の x,y）が、同じ dat のほかの絵のキー（image・backimage など）の offset の y から
+   CURSOR_RAISE を引いた値か（#287・#1411。本体が道具のカーソルを下げて描く分。roadsign は同じ値）。
+   置く前のカーソルはタイルの上に出る絵で、offset がこの値と違うとタイルからずれる。ゲームでは撮れないので、ここで守る
    （#282 の前、車庫・操車場・停留所・道路標識の cursor= に offset が無く、ずれていた）。展開後の dat を全部読むので、way 系も同じに見る
 
 6. 書き忘れ: icon・cursor のセルが、icons.py が書いた物のままか（#330）。描画（AMI の render.py）は仮のアイコンを描かず（#753）、
@@ -40,7 +41,7 @@ import sys
 _ADDON = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(_ADDON, "blender"))  # check_lib・catalog
 sys.path.append(os.path.join(_ADDON, "pack"))  # ex_graft
-from check_lib import CELL, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
+from check_lib import CELL, CURSOR_RAISE, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
 from ex_graft import DONOR_SUFFIX as SHARE_SUFFIX  # noqa: E402
 
 from catalog import SIDEWALK_LIGHTS, SIDEWALK_TREES, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
@@ -346,22 +347,24 @@ def check_fresh(src, sheets):
 
 
 def check_cursor_offsets(objs, mine=lambda name: True):
-    """cursor= の offset が、同じ dat のほかの絵のキー（icon 以外のセルの参照）の offset と同じか（#287）"""
+    """cursor= の offset が、同じ dat のほかの絵のキー（icon 以外のセルの参照）の offset を CURSOR_RAISE だけ上げた値か（roadsign は同じ値。#287・#1411）"""
     errors = []
     for o in objs:
         cursor = o["keys"].get("cursor")
         if cursor is None or not cell_of(cursor) or o["name"] in CURSOR_OFFSET_ALLOW or not mine(o["name"]):
             continue
         want = offset_of(cursor)
+        raised = 0 if o["keys"].get("obj") == "roadsign" else CURSOR_RAISE
         got = {}
         for k, v in o["keys"].items():
             if k not in ("icon", "cursor") and cell_of(v):
                 got.setdefault(offset_of(v), []).append(k)
         for off, keys in sorted(got.items(), key=str):
-            if off != want:
+            expected = (off or (0, 0))[0], (off or (0, 0))[1] - raised
+            if (want or (0, 0)) != expected:
                 shown = "（無し）" if want is None else f"{want}"
-                errors.append(f"{o['name']}（{o['file']}）: cursor の offset {shown} が、絵（{keys[0]} ほか {len(keys)} キー）の offset {off} と違う。"
-                              f"置く前のカーソルがタイルからずれる。意図したものなら check_icons.py の CURSOR_OFFSET_ALLOW に理由を書く")
+                errors.append(f"{o['name']}（{o['file']}）: cursor の offset {shown} が、絵（{keys[0]} ほか {len(keys)} キー）の offset {off} から決まる {expected} と違う。"
+                              f"道具のカーソルがタイルからずれる（絵の y から {raised} を引く。#1411）。意図したものなら check_icons.py の CURSOR_OFFSET_ALLOW に理由を書く")
                 break
     return errors
 
