@@ -79,6 +79,25 @@ python -X utf8 tools\zoom_preview.py addons\ami\src\ami_rail_ballast.png --back 
 - 再現するのは、色の段（不透明は 5 ビット、半透明は RGB343 と 31 段の濃さ）、特別な色の昼と夜、縮小（区画に特別な色か半透明があれば最初の 1 つ）。水・雪の地面と、会社ごとの色は入らない
 - ゲームの画面との一致（2026-12-24、OTRP v64、pak128、16 ビットの画面、昼と夜〔段 4〕）: 線路の直線は 4 つの倍率で照合した画素が全部一致。中央分離帯の街灯（半透明の発光色）を道路に重ねた所は、等倍で全部一致、1/2・1/4・1/8 は 98.6%・94.7%・90.2%。縮小で光が隣のタイルと重なる所の違いの原因は確かめていない。並べた図（左は下見で出した道の画素をゲームの地面に重ねた合成、右がゲーム）: [zoom_preview_vs_game.png](../addons/ami/docs/zoom_preview_vs_game.png)
 
+## ゲームの色で確かめる（`blender/game_colors.py`）
+
+ゲームは色を R・G・B とも 8 段きざみに落とすので、元の PNG の弱い濃淡は段の中に収まって消える。描いた絵をゲームの色にした図と、横の隣と色が違う画素の割合を出す（#1375）。pak256 の `tools/game_colors.py` を写した物で、Pillow と numpy だけを使う。物差しの読み方は [pak-image-color.md](../docs/reference/pak-image-color.md#広い面の濃淡の物差し)。
+
+- `render_parallel.py` は描いた後に `--brief` で自動で流し、基点（`origin/main` との分かれ目）と画素が変わったシートだけを 1 行ずつ出す（`SHEET_GAME_COLORS=0` で出さない）。濃淡がほぼ消えた絵（元の色の割合が 30% 以上で、ゲームの色が 15% 以下）には `★平ら` が付く。止める検査ではない
+- 図は `work/game_colors/`。左から前の元の色・前のゲームの色・今の元の色・今のゲームの色で、上が等倍、下が 4 倍
+- アイコン・カーソルのセル（シートの隣の `<名前>.icon_cells.txt`）は数えない（`--icons` で数える）
+- 手で流すときは、アドオンのディレクトリで:
+
+```powershell
+python -X utf8 ../../tools/blender/game_colors.py src/ami_apron.png --base ami-v1.9
+```
+
+```powershell
+python -X utf8 ../../tools/blender/game_colors.py --survey src
+```
+
+- 1 枚の中の面だけを測るときは `--spread 24`（灰色）・`--min`／`--max`（緑の明るさ）・`--near RRGGBB --tol`・`--rect x,y,幅,高さ`
+
 ## 路面に粒を入れる後処理（`blender/road_grain.py`）
 
 道路と路面表示のシートの、路面の画素（中立の暗い灰）だけに骨材の細かい濃淡を足し、3 色を同じ 8 段に丸める（#1350）。AMI は `addons/ami/blender/render.py` の `ROAD_GRAIN_SHEETS` のシートに、描いた後に自動で掛ける。同じ絵に 2 度は掛けない（粒が重なる）。決まりは [road.md](../addons/ami/docs/objects/road.md) の「路面の色」。

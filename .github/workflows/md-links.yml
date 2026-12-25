@@ -34,11 +34,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      # pick_sheet.py のテストが Pillow を使う（無いと飛ぶ）。版は AMI の検査と同じ
-      - name: Pillow
+      # pick_sheet.py のテストが Pillow を、game_colors.py のテストが numpy も使う（無いと飛ぶ）。版は AMI の検査と同じ
+      - name: Pillow・numpy
         run: |
           . addons/ami/ci.env
-          pip install "Pillow==$PILLOW"
+          pip install "Pillow==$PILLOW" "numpy==$NUMPY"
 
       - name: 検査の道具のテスト
         run: python3 -m unittest discover -v -s tools/ci -p "test_*.py"
