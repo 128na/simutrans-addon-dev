@@ -78,11 +78,41 @@ class TaxiwayBendTest(unittest.TestCase):
     def test_bend_keeps_a_thin_edge(self):
         _, airport, _ = load_sheetlib()
         r = airport.S | airport.W   # 内側の角は (0, 1)
+        self.assertLess(airport.TX_RIM, 0.1)   # 細い縁。太いと灰色の三角に見える
         far = 1 + airport.TX_RIM
         d = 0.5 ** 0.5
         self.assertEqual(airport.taxiway_colour(r, (far - 0.01) * d, 1 - (far - 0.01) * d), airport.SHOULDER)
         self.assertIsNone(airport.taxiway_colour(r, (far + 0.01) * d, 1 - (far + 0.01) * d))
         self.assertEqual(airport.taxiway_colour(r, (far + 0.01) * d, 1 - (far + 0.01) * d, airport.TX_W), airport.SHOULDER)
+
+    def test_two_ends_fill_the_outside_of_the_bend(self):
+        """曲がりの升の外側の両隣の 2 升が描く画素を曲がりの升へ戻すと、重ならず半分ずつで、弧の外の三角を埋める（Blender の描画は差し替える）"""
+        _, airport, _ = load_sheetlib()
+        n, e, s, w = airport.N, airport.E, airport.S, airport.W
+        cell = airport.CELL
+        step = {n: (0, -1), s: (0, 1), w: (-1, 0), e: (1, 0)}   # 隣の升への (u, v)
+        full = numpy.full((cell, cell, 4), 255, numpy.uint8)
+        u, v = airport._screen_uv(airport.ROAD_CY)
+        with mock.patch.multiple(airport, clear_models=mock.DEFAULT, _build=mock.DEFAULT, _paint_cell=mock.DEFAULT, _way_face=mock.DEFAULT,
+                                 render_cell=mock.DEFAULT, load_rgba8=mock.Mock(return_value=full)):
+            for r in (n | e, n | w, s | e, s | w):
+                halves = []
+                for a in airport.arms(r):
+                    b = r ^ a
+                    du, dv = step[airport.OPP[b]]   # 腕 a に沿う端の升は、曲がりの升から見て、もう一方の腕の反対側
+                    side = "back" if airport.OPP[b] in (n, w) else "front"
+                    yy, xx = numpy.nonzero(airport._bend_fill(side, a, False, "t")[..., 3])
+                    at = numpy.zeros((cell, cell), bool)
+                    at[yy + (du + dv) * cell // 8, xx + (du - dv) * cell // 4] = True
+                    halves.append(at)
+                cu, cv = (1.0 if r & e else 0.0), (0.0 if r & n else 1.0)
+                outside = (numpy.minimum(u, v) > 0.02) & (numpy.maximum(u, v) < 0.98) & (numpy.hypot(u - cu, v - cv) > 1.02)
+                with self.subTest(r=r):
+                    self.assertFalse((halves[0] & halves[1]).any())
+                    self.assertTrue(((halves[0] | halves[1]) >= outside).all())
+                    self.assertGreater(int(outside.sum()), 100)
+                    a0, a1 = int((halves[0] & outside).sum()), int((halves[1] & outside).sum())   # 塗る画素の外の端は描いた絵の透けで決まるので、三角の中だけを比べる
+                    self.assertAlmostEqual(a0, a1, delta=0.05 * a0)
 
     def test_only_the_back_end_has_front_images(self):
         with mock.patch.object(sys, "path", [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender")] + sys.path):
