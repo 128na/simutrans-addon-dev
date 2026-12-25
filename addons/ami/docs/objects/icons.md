@@ -134,7 +134,7 @@ SHEET_PAK_SIZE=256 ICONS_CONFIG=<設定の json> <Blender> -b --factory-startup 
 
 本体は、道具のカーソル（`cursor=` の絵）を地面より下へずらして描く。ずれは `Z_PLAN`（4）を pak の大きさに合わせた値で、pak256 では 16px、pak128 では 8px（`4 × タイルの幅 / 64`）。土地を上げる・下げる道具だけは下げない（`Z_GRID` は 0）。根拠は `simmenu.h`（`offset = Z_PLAN`）・`simtool.h` の `tool_raise_lower_base_t`・`simmenu.cc` の `tool_t::init_cursor`（OTRP-KUTAv6 の c0e87f65a、コードの読み、2026-12-26）。
 
-AMI は、敷かれるマスの枠に重なるように、`cursor=` の offset を置く物の絵より 8px（pak128。256 は 16px）上げる（#1411。`blender/check_lib.py` の `CURSOR_RAISE`）。`blender/ami_dat.py` が dat を書き出すときに一括して上げるので、物ごとの作り方には書かない。抜けは `checks/check_icons.py` が落とす。標識・信号（roadsign）は、本家と同じく上げない。絵と `icon=` は変えていない。
+AMI は、敷かれるマスの枠に重なるように、`cursor=` の offset を置く物の絵より 8px（pak128。256 は 16px）上げる（#1411。`blender/check_lib.py` の `CURSOR_RAISE`）。`blender/ami_dat.py` が dat を書き出すときに一括して上げるので、物ごとの作り方には書かない。抜けは `checks/check_icons.py` が落とす。標識・信号（roadsign）は、本家と同じく上げない。絵と `icon=` は変えていない。盛土だけは絵の offset を下げているので、下げる前の値が基準になる（[roadside.md](roadside.md)）。
 
 本家の pak128 の線路・道路は `cursor=` を置く絵より 16px 上げていて、地面より約 8px 上に出る（`../refs/pak128` の dat と絵、ゲームの画面の線路の道具。2026-12-26）。AMI は本家の高さにそろえず、枠にちょうど重ねる（ユーザーの決定、2026-12-26）。
 
