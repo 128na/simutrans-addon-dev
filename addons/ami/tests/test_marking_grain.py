@@ -46,6 +46,21 @@ class MarkingGrain(unittest.TestCase):
                 self.assertEqual(road[:-1], want, "走行跡の帯が下の道路と違う")
                 self.assertEqual(road[-1][1], colors(skin["shoulder"]), "路肩が下の道路と違う")
 
+    def test_every_road_and_marking_sheet_gets_the_grain(self):
+        render = self.render
+        roads = [n for n in render.SHEETS if any(n.startswith(r.way) for r in self.catalog.ROADS)]
+        self.assertGreater(len(roads), 30)
+        for name in (*roads, *self.catalog.MARKINGS):
+            with self.subTest(sheet=name):
+                self.assertTrue(render.SHEETS[name].__qualname__.startswith("_road_grain."), name)
+
+    def test_only_color_pavings_grain_colored_pixels(self):
+        render = self.render
+        for name, kind in self.catalog.MARKINGS.items():
+            with self.subTest(marking=name):
+                cells = dict(zip(render.SHEETS[name].__code__.co_freevars, (c.cell_contents for c in render.SHEETS[name].__closure__)))
+                self.assertEqual(cells["color"], kind.startswith("paving_"))
+
     def draw(self, name):
         """粒を入れる前の描く関数（_road_grain の包みの中）"""
         run = self.render.SHEETS[name]

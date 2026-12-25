@@ -2039,7 +2039,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
     """多車線と交差点の路面表示の way のシート（夏の 4 行 × 10 列が基本。雪のある種類は季節ごとに行が増え、手前の絵のある種類はさらに増える）。種類ごとの形 → 絵は marking_jobs。絵の無い形のセル
     は、全種類で同じ図のセル（marking_kinds.HINT。#677）を指す。図は marking_jobs が描く。アイコン（0,0）は仮の絵（AMI は描かず、icons.py が書く）、カーソル（0,1）は marking_kinds.KINDS の cursor の絵。
     line は白線の材質を返す関数（擦れのまだら。#197。無ければ一色の MARKING_LINE）、slush は雪の板の縁のぼかしの段（外 → 内の (幅, 材質を返す関数)。今は材質だけを使う）。
-    paving は路面の材質を返す関数（色は下の道路のアスファルトと同じで、模様は世界座標（#1168）。AMI は render.py の MARKING_PAVING。色の舗装（#313）は色の材質）。
+    paving は路面の材質を返す関数（色は下の道路のアスファルトと同じで、材質は無地で、粒は描いた後に road_grain.py が入れる（#1350）。AMI は render.py の MARKING_PAVING。色の舗装（#313）は色の材質）。
     無ければ白線だけ。accent は色の板（赤の縞。#313）の材質を返す関数、wear は色の舗装の走行跡（#331）の材質を返す関数（無ければ描かない）。
     isle はラウンドアバウトの中心の島の (縁石, 夏の芝, 雪の芝) の材質を返す関数の組（#373。無ければ accent の円だけ）。6 車線の分離帯
     （lane6_m・junction6_m。#657）の縁と芝にも使う（無ければ分離帯を描かない）。
