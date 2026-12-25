@@ -1,13 +1,14 @@
 # 高架下の建物の作り（#1183）
 
-高架の下の地面に建てる 1 マスの小さい建物。`ami_viaduct_shop_a`・`ami_viaduct_shop_b`（店 2 種。1 マスに 2 軒）・`ami_viaduct_gate`（改札口）・`ami_viaduct_bicycle`（駐輪場）。範囲は [ADR 0036](../../../../docs/adr/0036-ami-include-viaduct-underside-buildings.md)。
+高架の下の地面に建てる 1 マスの小さい建物。`ami_viaduct_shop_a`・`ami_viaduct_shop_b`（店 2 種。1 マスに 2 軒）・`ami_viaduct_gate`（改札口）・`ami_viaduct_bicycle`（駐輪場）・`ami_viaduct_bicycle_open`（屋根なしの駐輪場。#1399）。範囲は [ADR 0036](../../../../docs/adr/0036-ami-include-viaduct-underside-buildings.md)。
 
 ## 絵と dat
 
-- 絵は `tools/blender/sheetlib/viaduct.py`。正面を南に置いて作り、向きごとに回す。向きは 4 物とも 8（#1355。[ADR 0042](../../../../docs/adr/0042-ami-viaduct-buildings-full-box-8-layouts.md)）。0〜3 は縦横（店と改札口は正面が南・東・北・西、駐輪場は自転車の列が東西・南北で、2・3 は 0・1 と同じ絵）、4〜7 は斜め（正面が画面の下・右・上・左）
-- 外形は、箱積みの 1 段（[hakozumi.md](../../../../docs/reference/hakozumi.md) の 2.2）と同じ、地面の菱形を 32px 上げた形（高架 1 段と同じ高さ）。斜めは升の半分の三角で、隣の升とつながって幅が升の半分の帯になる。外形は `_fit_outline` が埋める。雪は屋根の全面に載る
+- 絵は `tools/blender/sheetlib/viaduct.py`。正面を南に置いて作り、向きごとに回す。向きは 5 物とも 8（#1355。[ADR 0042](../../../../docs/adr/0042-ami-viaduct-buildings-full-box-8-layouts.md)）。0〜3 は縦横（店と改札口は正面が南・東・北・西、駐輪場は 2 物とも自転車の列が東西・南北で、2・3 は 0・1 と同じ絵）、4〜7 は斜め（正面が画面の下・右・上・左）
+- 屋根なしの駐輪場を除く 4 物の外形は、箱積みの 1 段（[hakozumi.md](../../../../docs/reference/hakozumi.md) の 2.2）と同じ、地面の菱形を 32px 上げた形（高架 1 段と同じ高さ）。斜めは升の半分の三角で、隣の升とつながって幅が升の半分の帯になる。外形は `_fit_outline` が埋める。雪は屋根の全面に載る
 - 手前の升の屋根が、奥の升の高架の床の上に線や点で出ないように、奥の辺の線を下げ（`ROOF_EDGE`）、斜めの両端を削る（`DIAG_END`・`DIAG_CAP`）。高架だけの画面との差は、直線の途中と斜めの継ぎ目で 0、直線と斜めの角は数十 px、高架の端のすぐ先に建てた建物が床の端面に重なる所は残る（2026-12-25、OTRP v64）
 - 駐輪場は屋根つき（角の柱、軒下の明かり、奥は波板の壁）
+- 屋根なしの駐輪場は 2026-12-26 に足した（ユーザー「駐輪場は屋根なしもあるとよさそう（屋根つける前のやつ）」。#1399）。屋根つきと同じ床・台・自転車で、柱・屋根・壁が無い。斜め（4〜7）の床は升の半分の三角で、残りの半分は地面のまま（端が高架と平行にそろう）。雪は床と自転車に積もる
 - シートの行は、夏・雪の奥の絵と、足元へこぼれる光（手前の絵。半透明）の夏・雪。右端の列は空き（`sheet_rows.py` の `VIADUCT_*`）
 - 床は歩道 `ami_sidewalk_tile` と同じれんが。駐輪場は自転車を減らして大きく描く。裏と脇は軒ごとに壁の材料を変える。夜は看板の帯と店の中が光り、足元へ光がこぼれる
 - `type=cur`・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`。費用は 1 マス 10 cr（盛土の建物と同じ）。8 配置なので、OTRP v64_2 より前の版と本家では地図の回転で向きが崩れる（[way-addon.md](../../../../docs/reference/way-addon.md)）
