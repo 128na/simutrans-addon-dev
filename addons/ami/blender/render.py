@@ -1389,7 +1389,7 @@ for _r in catalog.ROADS:
     SHEETS[_r.way] = _road_target(_r.key)
 
 
-# 細い田舎道（#1331）: 生活道路のシートの形（持ち分・坂の明るさ）を下地に塗る（sheetlib の narrow_road.py）。生活道路の後に描く（render_after.py）
+# 細い田舎道（#1331）: 生活道路のシートの形（持ち分）を下地に塗る（sheetlib の narrow_road.py）。生活道路の後に描く（render_after.py）
 def _street_sheet(name, style):
     from sheetlib import narrow_road  # 読み込むときに numpy で模様を作るので、描くときに読む（テストは numpy を偽物にして render を読む）
     ref = R.load_rgba8(R.sheet_path(catalog.STREET_SOURCE + ".png"))
