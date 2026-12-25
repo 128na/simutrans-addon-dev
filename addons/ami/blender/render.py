@@ -1061,12 +1061,15 @@ DRIVE_LEFT = True
 #     SURF_TONES: 平らな面を描いた明るさ（0〜255。road_grain.py が 8 段に丸めた後の平均は、この値に近い。24 と 48 で切るので、端に近い値はずれる）→ 材質の色。間は直線で補う（_surf_rgb）。
 #       空の光が青いので、材質は青を少し下げる
 #     ROAD_SURF: 車線と路肩の明るさ。画面の平均が、無地のとき（#1217）と同じになる値
-#     ROAD_WEAR: 走行跡（部品の名前 → 中央線からの (内の縁, 外の縁) の並び, 車線より明るくする量）。1 車線に、車線の幅の半分ほどの帯を 1 本、縁を 3 段で
-#       ぼかす。2 本の車輪の跡に分けると、等倍で細い縞の束に見えた。十字の中と路面表示の交差点の中心は、いちばん上（最後）の色で塗る。
+#     ROAD_WEAR: 走行跡（部品の名前 → 中央線からの (内の縁, 外の縁) の並び, 車線より明るくする量）。1 車線に車輪の跡を 2 本、縁を 2 段で
+#       ぼかす（#1395。#1350 では帯 1 本だったが、轍が読めなくなった）。wear2 は線の幅が無い帯で、十字の中と路面表示の交差点の中心の塗りの色
+#       （いちばん上の色で塗る）。塗りの明るさは、車線の幅の中の跡を均した量（WEAR_FILL。腕の平均の明るさにそろえる。#1395）。
 #       生活道路は、T字・Y字の分岐の絵の枝の曲がりにだけ描く（無くすと、分岐の絵の 1 と 2 が同じ絵になる）
 SURF_TONES = ((27.0, (0.0154, 0.0152, 0.0149)), (35.5, (0.0245, 0.0242, 0.0236)), (43.0, (0.0350, 0.0345, 0.0337)), (52.0, (0.0498, 0.0492, 0.0480)))
-ROAD_SURF = {"trunk": dict(lane=37.0, shoulder=44.0), "expwy": dict(lane=27.5, shoulder=34.0)}
-ROAD_WEAR = {"wear0": (((0.62, 2.76),), 1.5), "wear1": (((0.90, 2.48),), 3.0), "wear2": (((1.18, 2.20),), 4.5)}
+ROAD_SURF = {"trunk": dict(lane=34.0, shoulder=44.0), "expwy": dict(lane=27.5, shoulder=34.0)}
+_WEAR_TRACKS = (((0.50, 1.36), (2.04, 2.90)), 8.0), (((0.66, 1.21), (2.19, 2.74)), 16.0)
+WEAR_FILL = (0.72 * 8.0 + 1.10 * 16.0) / RP.EDGE_LINE  # ≈ 6.93。進捗管理が画面で腕の平均と同じ明るさと確かめた案の値（帯の幅からの厳密な平均は約 6.7。#1395）
+ROAD_WEAR = {"wear0": _WEAR_TRACKS[0], "wear1": _WEAR_TRACKS[1], "wear2": (((0.0, 0.01),), WEAR_FILL)}
 
 
 def _surf_rgb(tone):
@@ -1122,8 +1125,9 @@ SIDEWALK_PAVING = lambda: R.brick_material("ami_sidewalk_paving", (0.30, 0.295, 
 
 _ROAD_LOOK = {"mat_skin": ROAD_MAT_SKIN, "snow_skin": AMI_ROAD_SNOW_SKIN}
 ROAD_SETTINGS = {
+    # 生活道路は走行跡を分岐の曲がりにしか描かないので、車線の地を、跡を均した明るさ（wear2）にして、一般道路と平均をそろえる（#665・#1395）
     catalog.ROAD_LOCAL.key: dict(_ROAD_LOOK, label="40", style="road", center=None,
-                                 skin=_road_surf_skin("trunk")),
+                                 skin=dict(_road_surf_skin("trunk"), asphalt=_surf_mat("trunk", "wear2"))),
     catalog.ROAD_GENERAL.key: dict(_ROAD_LOOK, label="120", style="road", center="solid",
                                    skin=_road_surf_skin("trunk")),
     # 幹線道路（#257）: 高速道路と同じ断面・斜めの直線のカーブ（switch_diag）。中央線は破線（直線 4・斜め 3。pak128 標準の高速と同じ割り方。高速道路は dash_wide でもっと広い）、路面は街路と高速道路の中間の明るさ
@@ -1405,9 +1409,15 @@ for _name, _style in catalog.STREETS.items():
 # 見た目だけ片側 1 車線の道路（#802）: 高速道路の路面・白線の作りのまま、帯を手前（front）か奥（back）の端へ寄せる。分岐の絵は持たない
 # 1 車線の幅は通常の道路と同じ（路側線から中央の車線境界まで EDGE_LINE = 3.37。2 本の路側線の間は 3.37）。路側線の外の路肩も通常の道路と同じ（タイルの端まで 5 - 3.37 = 1.63）
 LANE_STRIP = dict(half=R.EDGE_LINE / 2 + (R.TILE / 2 - R.EDGE_LINE), edge=R.EDGE_LINE / 2)
+# 1 車線の帯の走行跡（#1395）: 道路の 1 車線分の跡（中央線からの位置）を、帯の中心（= 車線の中心 EDGE_LINE / 2）からの位置に直す。
+# 経路の左右に写すので、片側の跡だけを渡す。幅の無い帯（交差点の塗り）は持たない。road_sheet は帯の道路の直線などに走行跡
+# （group "weathering"）を描かない（#802）ので、路面の本体（group "body"）として描く
+LANE_WEAR = {n: tuple((a - R.EDGE_LINE / 2, b - R.EDGE_LINE / 2) for a, b in spans if a > R.EDGE_LINE / 2) for n, (spans, _) in ROAD_WEAR.items()}
+LANE_WEAR = {n: spans for n, spans in LANE_WEAR.items() if spans}
 for _side in ("front", "back"):
     _lane = f"ami_road_expressway_lane_{_side}"
     R.ROAD_PROFILES[_lane] = dict(R.ROAD_PROFILES[catalog.ROAD_EXPRESSWAY.key], sheet=_lane, prefix=_lane + "_", groups=("body", "marking", "shoulder"),
+                                  parts=RP.shoulder_parts() + tuple(dataclasses.replace(p, group="body") for p in RP.wear_band_parts(LANE_WEAR)),
                                   strip=dict(LANE_STRIP, side=_side), curve=None, switches=False, ex_switches=False, switch_ruts=False,
                                   priority_cross=False, open_cross=False, corner_arcs=False, switch_diag=False, center=None)
     SHEETS[_lane] = _road_target(_lane)
@@ -1431,25 +1441,29 @@ MARKING_EXPWY_PAVING = _surf_mat("expwy", "lane")
 # 路面表示が路側線の外まで覆う所（左折バイパスの口・高速道路の分岐と合流）に描き直す路肩の帯（#1217）。下の道路の路肩と同じ色
 MARKING_SHOULDER, MARKING_EXPWY_SHOULDER = _surf_mat("trunk", "shoulder"), _surf_mat("expwy", "shoulder")
 # 路面表示の汚し（#197。ユーザーが「お勧め順で」と決めた、2026-11-23）:
-#   白線の擦れ: 一色の白（0.80）でなく、0.72〜0.88 の 2 色の粗いまだら（Scale 12）。平均は元の 0.80（ノイズの値は 0.5 のあたりに集まるので、
+#   白線の擦れ: 一色の白（0.80）でなく、0.77〜0.83 の 2 色の粗いまだら（Scale 12）。平均は元の 0.80（ノイズの値は 0.5 のあたりに集まるので、
 #     2 色の平均がほぼそのまま出る）。一色の白線の材質（MARKING_LINE）と同じ自己発光 0.35 を付ける（付けないと灰色に沈み、線が薄く見えた）。
 #     細かいまだら（Scale 60）は 1px の路側線が点々に欠けて見えたので、線に沿ってゆるく明暗が変わる粗さにした。
-#     下の道路の白線は一色のままなので、差を広げないよう明暗の幅は ±0.08 に抑える
-MARKING_WORN = ((0.72, 0.72, 0.74), (0.88, 0.88, 0.90), 12.0)
+#     下の道路の白線は一色のままなので、差を広げないよう明暗の幅は ±0.03 に抑える（#1395。±0.08 は汚れが強いと指摘があった）
+MARKING_WORN = ((0.77, 0.77, 0.79), (0.83, 0.83, 0.85), 12.0)
 MARKING_LINE_WORN = lambda: R.noisy_material("ami_marking_line_worn", MARKING_WORN[0], MARKING_WORN[1], scale=MARKING_WORN[2], rough=0.6,
                                              emit=0.35, ramp=GRAIN_RAMP)
 # 路面表示の精細化のラウンド 1（#873。ユーザーの選んだ組「曲がる矢印は直進と長さを揃えて縦長に、他はおすすめで」、2026-12-19。
 # 記録 docs/records/2026-12-19_ami-marking-refine-round1.md）。どれも sheetlib の marking_sheet の口（arrow・thick_line・boundary_w）で渡す:
 #   矢印（観点 1 の bold）: 軸 0.45・矢じり 1.4 × 1.2・曲がる矢じり 1.3 × 0.7。曲がるだけの矢印（左・右）は直進の矢印と同じ長さの縦長（turn_full）
-#   塗料の欠け（観点 3 の light）: 太い線（矢印・停止線・縞・太い破線・図の枠と ×。狭い方の幅が LINE_W の 1.25 倍を超える多角形）だけ、
-#     白線の擦れの明るい色と、欠けの灰（0.30）の 2 色。ノイズは世界座標で 1 単位あたり Scale 3（≈ 2px の粒）、段 0.40〜0.43（欠けは 4 割ほど）。
+#   塗料の欠け（観点 3 の light）: 太い線（矢印・停止線・縞・図の枠と ×。狭い方の幅が LINE_W の 1.25 倍を超える多角形）だけ、
+#     白線の擦れの明るい色と、欠けの灰（0.55。#1395 で 0.30 から）の 2 色。ノイズは世界座標で 1 単位あたり Scale 3（≈ 2px の粒）、段 0.36〜0.39（欠けは #1395 で減らした）。
 #     1px の路側線・破線は擦れ（MARKING_LINE_WORN）のまま（前回の 1chip で、1px の線は点々に切れた）
-#   本線との境の太い破線（観点 7 の bold）: 幅 0.30 → 0.45（3px。中央線の 1px と一目で分かれる）
+#   本線との境の破線: 車道の白線と同じ幅（LINE_W。#1395。#873 では 0.45 = 画面で 2.8px にしていたが、車道の白線 1.6px より太いと指摘があった）
 MARKING_ARROW_STYLE = dict(shaft_w=0.45, head_base=-2.8, head_w=1.4, turn_len=0.6, turn_head=0.7, turn_head_w=1.3, turn_full=True)
-MARKING_CHIP = ((0.30, 0.30, 0.32), 3.0, (0.40, 0.43))
+MARKING_CHIP = ((0.55, 0.55, 0.57), 3.0, (0.36, 0.39))
 MARKING_LINE_CHIP = lambda: R.noisy_material("ami_marking_line_chip", MARKING_CHIP[0], MARKING_WORN[1], scale=MARKING_CHIP[1], rough=0.6,
                                              emit=0.35, ramp=MARKING_CHIP[2], world=True)
-MARKING_BOUNDARY_W = 0.45
+MARKING_BOUNDARY_W = R.LINE_W
+# 高速道路の分岐・合流の白線（#1395）: つながる車道の白線（road_line。明るさ 0.95・自己発光 0.6）と画面で同じ明るさにする。上の MARKING_LINE_WORN
+# （平均 0.80・自己発光 0.35）は、同じ幅でも画面の明るさが車道の 226 に対して 186〜194 に沈み、つなぎ目で線が細く見えた。擦れのまだらは ±0.05 だけ残す
+MARKING_EXPWY_LINE = lambda: R.noisy_material("ami_marking_expwy_line", (0.90, 0.90, 0.90), (1.0, 1.0, 1.0), scale=MARKING_WORN[2], rough=0.6,
+                                              emit=0.6, ramp=GRAIN_RAMP)
 #   雪の板の縁のぼかし: 路面（車線）の色から雪（ROAD_SNOW）の色へ、6 段で寄せる。下の道路の路肩の雪のまだら（SNOW_LAYERS）と同じ作り。
 #     6 段の色（外 = 暗い → 内 = 明るい）。帯の雪の板と路肩の雪の段は、位置を SNOW_LAYERS に合わせ、色は 0・2・3 番目を使う（#732。sheetlib/marking.py の emit）。
 #     ラウンドアバウトの縁は、幅を別に決めて 6 段を使う（MARKING_RA_SNOW）
@@ -1524,7 +1538,7 @@ for _name, _kind in catalog.MARKINGS.items():
         n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl, arrow=MARKING_ARROW_STYLE, boundary_w=MARKING_BOUNDARY_W,
         shoulder=sd, color_wear=ROAD_WEAR["wear1"][0], # 色の舗装・黄色の中央線はアスファルトの板を持たない（下の道路がそのまま見える）ので、道路の帯も重ねない
         road=None if k in R.MARKING_COLOR_KINDS else _marking_road("expwy" if n in catalog.MARKINGS_EXPWY else "trunk"),
-        **dict(dict(paving=pv, line=MARKING_LINE_WORN, thick_line=MARKING_LINE_CHIP), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _shoulder, _deck, _wall)
+        **dict(dict(paving=pv, line=MARKING_EXPWY_LINE if n in catalog.MARKINGS_EXPWY else MARKING_LINE_WORN, thick_line=MARKING_LINE_CHIP), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _shoulder, _deck, _wall)
 SHEETS[catalog.ROAD_WALL_CLEAR] = lambda: R.marking_floor_sheet(catalog.ROAD_WALL_CLEAR, MARKING_LABEL)  # 絵の無い道路の壁（#706。アイコンとカーソルだけ）
 for _v in catalog.ROAD_WALL_VARIANTS:
     SHEETS[f"ami_wall_road_{_v}"] = _road_target(f"wall_road_{_v}")
