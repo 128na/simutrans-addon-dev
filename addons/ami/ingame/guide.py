@@ -463,18 +463,18 @@ def curve6():
         ("角を敷き直す", "外の列の角は北東・南東が甲、南西・北西が乙。内の列の角は逆。1 マスずつ敷く", [fix_a, fix_b])]))
 
 
-# ---- 高架下の建物（高架は東西の y=8、橋脚は x が偶数、建物は間の 4 マス。#1279） ----
+# ---- 高架下の建物（高架は東西の y=8、橋脚は x が偶数、建物は間の 5 マス。#1279・#1399） ----
 def viaduct():
-    rail = Tool(WHITE, "ami_rail_ballast_elev_single", [seg(4, 8, 12, 8)])
-    piers = Tool(RED, "ami_pier_rail", [one(x, 8) for x in range(4, 13, 2)])
-    paving = Tool(BLUE, "ami_sidewalk_tile_road", [one(x, 8) for x in range(4, 13, 2)] + [seg(4, 9, 12, 9)])
+    rail = Tool(WHITE, "ami_rail_ballast_elev_single", [seg(4, 8, 14, 8)])
+    piers = Tool(RED, "ami_pier_rail", [one(x, 8) for x in range(4, 15, 2)])
+    paving = Tool(BLUE, "ami_sidewalk_tile_road", [one(x, 8) for x in range(4, 15, 2)] + [seg(4, 9, 14, 9)])
     shops = Buildings(YELLOW, "高架下の店・改札口・駐輪場", [
-        (5, 8, "ami_viaduct_shop_a"), (7, 8, "ami_viaduct_shop_b"), (9, 8, "ami_viaduct_gate"), (11, 8, "ami_viaduct_bicycle")])
-    return Guide("viaduct", "高架下の店・改札口・駐輪場", (8, 8), (8, 8), (1088, 528), steps([
+        (5, 8, "ami_viaduct_shop_a"), (7, 8, "ami_viaduct_shop_b"), (9, 8, "ami_viaduct_gate"), (11, 8, "ami_viaduct_bicycle"), (13, 8, "ami_viaduct_bicycle_open")])
+    return Guide("viaduct", "高架下の店・改札口・駐輪場", (9, 8), (9, 8), (1088, 528), steps([
         ("高架を引く", "地面の上に、2 段高い線路や道路の高架を引く（図は線路）", [rail]),
         ("橋脚を 1 マスおきに", "高架の下の地面に敷く。建物は橋脚のマスには建たないので、交互に並べる", [piers]),
         ("足元を舗装する", "道路用の歩道（右下が「道」）を橋脚のマスと手前の列に敷く。建物のマスには敷かない", [paving]),
-        ("建物を建てる", "公共事業者に切り替え、ランドマーク建設ツールで 1 マスずつ置く", [shops])]))
+        ("建物を建てる", "公共事業者に切り替え、ランドマーク建設ツールで 1 マスずつ置く。駐輪場は屋根つきと屋根なし", [shops])]))
 
 
 def guides():
