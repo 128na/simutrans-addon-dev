@@ -607,6 +607,7 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 
 すべての物を見て回る**検証マップ**を、版ごとに 1 本のコマンドで作る。リリース前の確かめに使う。**v64（`sim-WinGDI64-OTRPv64.exe`）用**（OTRPv64_3 は保存形式が違い読めない）。土台は `addon_check/save/flat_1024_left_3.sve`（1024 四方・左側通行。x<512 が温暖で高さ 0、x≥512 が降雪の高さの台地で高さ 8）。
 
+- 地図を開くと `crossing_t::finish_rd: way/ground missing` が踏切 1 つに 1 件ログに出るが、害は無い（読み込みの途中で 1 回早く呼ばれるだけで、全部読んだ後にもう一度呼ばれ、踏切は列車が来ると閉まる。本体の `boden/grund.cc` の `rdwr` と `simworld.cc` の `load` の `plans_finish_rd` を読んだ。2026-12-25）。
 - 作り方（アドオンのディレクトリで。`python -X utf8 pack/build.py` で `dist/` に pak を作っておく）:
   `GAME_DIR=<検証用のフォルダ> PORT=47300 VERSION=v1.10 PREV=ami-v1.9.1 bash ingame/checkmap.sh`
   `pack/release_check.py` の `checkmap` の段も同じ物を、配る zip の pak で作る。出力は `work/checkmap/<版>/`（release_check では `work/release/check/<版>/checkmap/`）。**`GAME_DIR` の `save/` には置かない**。
