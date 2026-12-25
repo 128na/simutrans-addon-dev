@@ -987,6 +987,8 @@ ami_viaduct_gate
 Ticket gate under viaduct (AMI)
 ami_viaduct_bicycle
 Bicycle parking under viaduct (AMI)
+ami_viaduct_bicycle_open
+Bicycle parking under viaduct (open-air) (AMI)
 ami_riverbed_reed
 Riverbed reeds (AMI)
 ami_riverbed_gravel

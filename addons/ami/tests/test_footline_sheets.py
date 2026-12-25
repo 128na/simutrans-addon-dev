@@ -92,7 +92,7 @@ class FootLineTest(unittest.TestCase):
 
     def test_viaduct_layouts_differ(self):
         """縦横の向きの絵が同じになっていないこと（駐輪場は 0 と 1 だけ。2・3 はその流用）"""
-        for kind, n in (("shop_a", 4), ("shop_b", 4), ("gate", 4), ("bicycle", 2)):
+        for kind, n in (("shop_a", 4), ("shop_b", 4), ("gate", 4), ("bicycle", 2), ("bicycle_open", 2)):
             a = sheet("ami_viaduct_" + kind)
             cells = [a[0:CELL, i * CELL:(i + 1) * CELL] for i in range(n)]
             for i in range(n):
@@ -101,9 +101,11 @@ class FootLineTest(unittest.TestCase):
                         self.assertFalse((cells[i] == cells[j]).all())
 
     def test_viaduct_bicycle_same_rows(self):
-        """駐輪場の 2・3 は 0・1 と同じ絵"""
-        a = sheet("ami_viaduct_bicycle")
-        self.assertTrue((a[:, :2 * CELL] == a[:, 2 * CELL:4 * CELL]).all())
+        """駐輪場（屋根つき・屋根なし）の 2・3 は 0・1 と同じ絵"""
+        for name in ("ami_viaduct_bicycle", "ami_viaduct_bicycle_open"):
+            with self.subTest(name=name):
+                a = sheet(name)
+                self.assertTrue((a[:, :2 * CELL] == a[:, 2 * CELL:4 * CELL]).all())
 
     def test_platform(self):
         a = sheet("ami_rail_platform")
