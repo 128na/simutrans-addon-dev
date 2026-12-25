@@ -90,6 +90,24 @@ class StandPaintTest(unittest.TestCase):
             self.assertEqual(call.kwargs["paint_drop"], airport.ROAD_CY - airport.GROUND_CY)
 
 
+class StandMarkTest(unittest.TestCase):
+    """停止線はどの向きも升の真ん中で、誘導の線はつながる辺から停止線まで（#1397）"""
+
+    # (つながる辺からの距離, 辺に沿う位置) → 升の座標 (u, v)。v は南が 1、u は東が 1
+    PLACE = {"s": lambda a, c: (c, 1 - a), "n": lambda a, c: (c, a), "e": lambda a, c: (1 - a, c), "w": lambda a, c: (a, c)}
+
+    def test_stop_line_is_at_the_centre_in_every_direction(self):
+        _, airport, large = load_sheetlib()
+        yellow = [(0.5, 0.4), (0.5, 0.6), (0.02, 0.5), (0.3, 0.5)]    # 停止線の両端の側と、誘導の線
+        plain = [(0.98, 0.5), (0.7, 0.5), (0.98, 0.6), (0.02, 0.6)]   # 停止線の先と、奥の辺・手前の辺の横の印の跡
+        for side, place in self.PLACE.items():
+            colour = large.stand_colour(side)
+            for points, want in ((yellow, True), (plain, False)):
+                for a, c in points:
+                    with self.subTest(side=side, along=a, across=c):
+                        self.assertEqual(colour(0, *place(a, c)) == airport.YELLOW, want)
+
+
 class StandSheetTest(unittest.TestCase):
     """描き終えた大型の駐機場のシート（向き 0〜3 × 夏・雪）。升は、セルの (64, 96) から 128×128（dat のオフセット -64,-96）"""
 
