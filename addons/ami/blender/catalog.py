@@ -392,7 +392,7 @@ EMBANKMENT_BUILDING_SETS = {f"{PREFIX}embankment_building_{_new}": (f"{PREFIX}em
                                                 *((_r, f"_{_r}_left", f"_{_r}_right")
                                                   for _r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut")))}
 # 高架の下に建てる小さい建物（#1183。ADR 0036）: type=cur の建物。名前 → 描く種類（sheetlib の viaduct.py の kind）。向きは sheet_rows.VIADUCT_LAYOUTS
-VIADUCT_BUILDINGS = {f"{PREFIX}viaduct_{_k}": _k for _k in ("shop_a", "shop_b", "gate", "bicycle")}
+VIADUCT_BUILDINGS = {f"{PREFIX}viaduct_{_k}": _k for _k in ("shop_a", "shop_b", "gate", "bicycle", "bicycle_open")}
 # 河原の建物（#1332。ADR 0039）: type=cur の 1x1。名前 → 描く種類（sheetlib の riverbed.py の kind）。向きは絵の版の違い
 RIVERBED_BUILDINGS = {f"{PREFIX}riverbed_{_k}": _k for _k in ("reed", "gravel", "grass")}
 RIVERBED_LAYOUTS = 4
