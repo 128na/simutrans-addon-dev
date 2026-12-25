@@ -201,12 +201,16 @@ def _cell(cname, exits, slope, snow, paving_mat, snow_mat, elevated, base=None):
     return path
 
 
-def _tone_snow_slope(path, shift, lo, hi):
-    """雪の坂の上面の色を、平らなマスと同じ夜の段に収める（描いた PNG を書き換える。#1414）。上面の画素に shift を足して lo〜hi に切り詰める。
-    縁石の立ち上がりの線（緑が SNOW_TOP_MIN 未満）には触らない"""
+def _tone_snow_slope(path, shift, lo, hi, span=(SNOW_TOP_MIN, 255)):
+    """雪の坂の上面の色を、平らなマスと同じ夜の段に収める（描いた PNG を書き換える。#1414）。上面の画素（緑が span の範囲）に shift を足し、
+    上面と、坂の先に覗く平らな帯（緑が SNOW_TOP_MIN 以上）を lo〜hi に切り詰める。縁石の立ち上がりの線には触らない"""
     img = load_rgba8(path).copy()
-    top = (img[..., 3] > 0) & (img[..., 1] >= SNOW_TOP_MIN)
-    img[top, :3] = np.clip(img[top, :3].astype(np.int32) + shift, lo, hi).astype(np.uint8)
+    seen, g = img[..., 3] > 0, img[..., 1]
+    slope = seen & (g >= span[0]) & (g <= span[1])
+    rgb = img[..., :3].astype(np.int32)
+    rgb[slope] += np.array(shift, np.int32)
+    top = slope | (seen & (g >= SNOW_TOP_MIN))
+    img[top, :3] = np.clip(rgb[top], lo, hi).astype(np.uint8)
     save_rgba(path, img)
 
 
@@ -214,7 +218,8 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
     """歩道の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
     paving は敷石の材質（無ければ道路の歩道と同じ _M_PAVING）、snow は雪の絵の縁石・敷石の材質（無ければ _SNOW）。make_material に渡せるもの。
     elevated は高架の版（板の下に基盤と躯体）。mat_skin は基盤・躯体の材質の名前による差し替え（road_sheet の mat_skin と同じ）。
-    snow_slope は雪の 1 段の坂の上面の色の合わせ方 (下限の RGB, 上限の RGB, {坂の名前（up12 など）: 足す RGB})。None なら描いたまま（#1414。_tone_snow_slope）"""
+    snow_slope は雪の坂の上面の色の合わせ方 (下限の RGB, 上限の RGB, {坂の名前（up12・up2_12 など）: (足す RGB,) か (足す RGB, 坂の面とみなす緑の範囲)})。
+    None なら描いたまま（#1414。_tone_snow_slope）"""
     paving, snow = paving or _M_PAVING, snow or _SNOW
     with named_materials(mat_skin):
         set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
@@ -226,7 +231,8 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
                     exits = ELEV_END_OPEN[name]
                 cells[(r + dr, c)] = _cell(cname, exits, slope, is_snow, paving, snow, elevated, name)
                 if is_snow and snow_slope and name in snow_slope[2]:
-                    _tone_snow_slope(cells[(r + dr, c)], snow_slope[2][name], *snow_slope[:2])
+                    shift, *span = snow_slope[2][name]
+                    _tone_snow_slope(cells[(r + dr, c)], shift, *snow_slope[:2], *span)
         clear_models()
         _build("ns", None, False, paving, snow, elevated)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)

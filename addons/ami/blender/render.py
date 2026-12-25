@@ -1656,7 +1656,7 @@ for _name, _frame in catalog.ROTARY_STOPS.items():  # 駅前ロータリーの�
 # (64,68,104) になるのは赤 208〜231・緑 216〜231・青 224〜239 だけ。描いたままだと、暗い坂（9・3）は緑と青が、明るい坂（12・6）は赤・緑・青が
 # この外へ出て、夜に坂のマスだけ赤みが付いた。足して寄せ、はみ出す粒だけ切り詰める（昼の明暗は残る）。
 # 赤の下限は 216 にする。208 まで許すと夜は同じだが、昼に緑だけが高い水色の板に見えた（ゲームで確かめた。2026-12-26）
-_SNOW_SLOPE_LIT, _SNOW_SLOPE_SHADE = (-4, -4, -4), (6, 7, 7)
+_SNOW_SLOPE_LIT, _SNOW_SLOPE_SHADE = ((-4, -4, -4),), ((6, 7, 7),)
 SIDEWALK_SNOW_SLOPE = ((216, 216, 224), (231, 231, 239),
                        {"up12": _SNOW_SLOPE_LIT, "up6": _SNOW_SLOPE_LIT, "up9": _SNOW_SLOPE_SHADE, "up3": _SNOW_SLOPE_SHADE})
 SHEETS[catalog.SIDEWALK] = lambda: R.sidewalk_sheet(catalog.SIDEWALK, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING, snow=ROAD_SNOW,
@@ -1693,8 +1693,14 @@ for _pv in catalog.SIDEWALK_PAVINGS:
                                                                         snow_slope=SIDEWALK_SNOW_SLOPE))(_pv)
 # 高架の歩道（ami_sidewalk_elev）: 敷石は ami_sidewalk と同じ。板の下に、道路の高架と同じ深さの基盤と躯体（材質も道路の高架と同じ）。
 # 柱は描かない（道路用の橋脚 ami_pier_road を真下に敷く。上端は道路の高架の躯体の下面で、深さが同じなので合う）
+# 雪の坂の色は地上の歩道と同じ合わせ方。2 段の坂も斜面で、1 段より明暗が強いので、1 段と同じ明るさになる値を足す。範囲は坂の面だけの緑の値で、
+# 坂の先に覗く平らな帯（216〜226）と縁石の線（170 未満）を外す。3 は下端の 1 列が 188 まで暗く、外すと隣のマスとの境に点線が出る（#1414）
+SIDEWALK_ELEV_SNOW_SLOPE = (*SIDEWALK_SNOW_SLOPE[:2], SIDEWALK_SNOW_SLOPE[2] | {
+    "up2_12": ((-9, -9, -9), (227, 255)), "up2_6": ((-9, -9, -9), (227, 255)),
+    "up2_9": ((17, 18, 18), (190, 212)), "up2_3": ((17, 18, 18), (186, 212))})
 SHEETS[catalog.SIDEWALK_ELEV] = lambda: R.sidewalk_sheet(catalog.SIDEWALK_ELEV, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING,
-                                                         snow=ROAD_SNOW, elevated=True, mat_skin=ROAD_MAT_SKIN)
+                                                         snow=ROAD_SNOW, elevated=True, mat_skin=ROAD_MAT_SKIN,
+                                                         snow_slope=SIDEWALK_ELEV_SNOW_SLOPE)
 # 道路の属性の歩道（ami_sidewalk*_road。#1180）: 絵は元の歩道のシートを dat が指す。自分のシートはアイコンとカーソルの置き場だけ
 for _n in catalog.SIDEWALK_ROADS:
     SHEETS[_n] = (lambda n: lambda: R.icon_only_sheet(n))(_n)
