@@ -9,7 +9,7 @@
     core         設定値・シーン・材質・形の部品・基準面と部品の型
     elev_looks   高架の側面の段と橋脚の影（#1328。`from sheetlib import elev_looks` で引く。concrete_parts・core を import する）
     wall_parts   壁・基盤・橋・高架の橋脚（線路と道路で共通）
-    concrete_parts コンクリートの構造物の材質と部品（型枠・笠石・土・雪・桁の色、坑口の笠石と縁、橋脚の形。`from sheetlib import concrete_parts` で引く。#1215）
+    concrete_parts コンクリートの構造物の材質と部品（型枠・笠石・草・雪・桁の色、坑口の笠石と縁、橋脚の形。`from sheetlib import concrete_parts` で引く。#1215）
     bridge_parts 橋の鋼の桁・端の台の桁座・柱の太さ（描き分けの bridge_dress。`from sheetlib import bridge_parts` で引く。#1220）
     through_bridge 下路トラスの橋（奥と手前の主構・開いた床）と、橋の中間の架線。`from sheetlib import through_bridge` で引く。#1329
     catenary_parts 架線（柱・梁・吊り金具・トロリ線。線路の壁の way-object の電化の版）
