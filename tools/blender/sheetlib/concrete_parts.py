@@ -5,11 +5,11 @@
 
 寸法は描く単位（タイルの 1 辺が 10。1 単位 = 画面の横 6.4px・高さ 7.84px = 2.64m）で、色はリニアの RGB。px の値は pak128 のもの（pak256 では 2 倍）。
 画面の 1px は横 PX_U・高さ PX_Z。128px で読める大きさの物だけで作る（部品は 2px 以上、線は 1px でも明暗の差を付ける）。
-面に 1px の粒は入れない（本体が色を 8 段きざみに落とすと虫食いになる）。
+面に 1px の粒は入れない（本体が色を 8 段きざみに落とすと虫食いになる）。坑口の上面の草（grass）だけは、無地に見えないように粒を入れる。
 座標は部品の座標（タイルの中心が原点）。横の模様はどれも 10 の約数の周期で、隣の升と必ずつながる。
 高さは坂を当てる前の値（core.SLOPE_DZ）で見る。
 
-使い方: 面の色（plain・formwork・soil・snow・above と、部位ごとの値を入れた *_color）を surface で材質にして渡す。
+使い方: 面の色（plain・formwork・grass・snow・above と、部位ごとの値を入れた *_color）を surface で材質にして渡す。
   坑口        tunnel_sheet(..., dress=portal_dress(look))。look は portal_look()。躯体と屋根の材質は dress が差し替える
               （道路の坑口は mat_skin を見ず、road_profile の mat_skin を使う）
   橋脚        pier_sheet(..., body=pier_body(名前))。色は pier_color、形は pier_mesh（門型の橋脚は色だけ）

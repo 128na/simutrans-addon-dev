@@ -1304,7 +1304,7 @@ def _broad(sheet):
     return None
 
 
-# 坑口の躯体の見た目（#1215。型枠の跡のある打ち放し・笠石・口の縁・上面の土。形と色は sheetlib の concrete_parts）。全部のトンネルで同じ
+# 坑口の躯体の見た目（#1215。型枠の跡のある打ち放し・笠石・口の縁・上面の草（#1423）。形と色は sheetlib の concrete_parts）。全部のトンネルで同じ
 PORTAL_DRESS = concrete_parts.portal_dress(concrete_parts.portal_look())
 
 # 坑口だけの描き分け（#649）。way のシートは変えない。
