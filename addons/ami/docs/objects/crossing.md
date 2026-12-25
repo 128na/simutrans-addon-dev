@@ -24,6 +24,11 @@
 - 値: 速さは両方の way の最高速度（踏切で速度を落とさない）、登場年は 2 つの way の遅い方、音なし（`sound=-1`。iss と同じ）。`blender/ami_dat.py` の `crossing_dat_text`
 - 見本は `ingame/crossing_sample.sh`（`ingame/crossing_sample.nut`・`crossing_train.nut`）。20 組（線路 5 種 × 道路 4 種）を、道路が南北の向き（H 線）と東西の向き（V 線）で温暖・降雪に敷き、開いた絵と、列車を走らせて閉じた絵を撮る。撮った画面に AMI の踏切の絵が出ているかは `JUDGE=1` で判定する（`ingame/crossing_judge.py`。AMI の遮断機・警報機の黄色と、pak128 の踏切の標識の赤の画素を数え、どちらも無ければ踏切が写っていないとする。script からは踏切の名前が読めず、ほかの pak の踏切が選ばれても way の速さは変わらないため。#128）。撮った画面は `docs/crossing_<気候>_<線>_<開閉>.png`（左上から、行が道路 local・general・trunk・expressway、列が線路 ballast・concrete・ladder・slab。この画像は木まくらぎを足す前の 16 組。今の `COMPOSE=1` は wood の列を足した 5 列で並べる）
 
+### 赤い灯を夜も光らせる（#1385）
+
+- 閉じた絵の灯の画素は、夜も暗くならない `#FF211D` にする（`sheetlib/crossing.py` の `lamp_glow`。AMI の踏切の見た目はどれも指定する。色の事実は [pak の画像の色](../../../../docs/reference/pak-image-color.md#3-ゲームでの見え方)）。
+- 対象は灯の物を描いた特殊色のマスクのうち、赤くて明るい画素（背板と混ざった縁は入れない）。開いた絵の消えた灯、黄色の縞、歩道の車止めの帯は変えない。灯の無い第 4 種、運河の踏切、狭軌×線路の交差は変わらない。
+
 ## 水路の踏切の作り（#117）
 
 作るもの・見た目・名前は、2026-11-22 にユーザーが推奨案で決めた（[#117 のコメント](https://github.com/128na/simutrans-addon-dev/issues/117#issuecomment-7065997662)。見た目はユーザーが PR で確かめる）。

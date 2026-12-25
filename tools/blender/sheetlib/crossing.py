@@ -30,7 +30,7 @@ from sheet_rows import CROSSING_COLS, CROSSING_SNOW_ROW, NARROW_RAIL_CROSSING_CO
 
 from . import core as _core
 from . import sheetlib as _s
-from .cells import GROUND_CY, ROAD_CY, _ground_mask, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba, spread_rows
+from .cells import GROUND_CY, ROAD_CY, SPECIAL_NAMES, _code, _ground_mask, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba, spread_rows
 from .core import (
     CELL,
     PATH_EXT,
@@ -82,6 +82,8 @@ _M_BOX = ("crossing_box", (0.45, 0.45, 0.43), 0.7)
 _M_PLATE = ("crossing_plate", (0.04, 0.04, 0.04), 0.7)
 _M_LAMP_OFF = ("crossing_lamp_off", (0.30, 0.04, 0.04), 0.4)
 _M_LAMP_ON = ("crossing_lamp_on", (1.00, 0.10, 0.05), 0.4, 0.0, 3.0)  # 閉じた絵（点灯）。光らせて暗い面でも赤く見せる
+# lamp_glow（#1385）の点灯: 灯の見えている画素を、夜も暗くならない特殊色 light_red（昼も同じ #FF211D）にする（_glow_pixels）
+_M_LAMP_GLOW = ("crossing_lamp_glow", *_M_LAMP_ON[1:], "light_red")
 GATE_ALPHA = 128           # 遮断機・警報機の層で残す画素の不透明度（細い部品の輪郭を消しすぎない。架線の THIN_ALPHA と同じ）
 
 # 道路の向き → (線路の経路, [(柱の位置, 道路の側への向き a, 向かってくる車の側への向き f, 手前の絵か)])
@@ -675,6 +677,32 @@ def _layer(cname, obs_on, all_obs, mask=None, alpha=0):
     return img
 
 
+def _glow_pixels(img, mask):
+    """点灯した灯の画素（真偽の配列）。img は層の絵、mask は render_cell の特殊色のマスク（灯だけが light_red）。
+    縁の背板と混ざった暗い画素は入れない（赤くて明るい画素だけ。#1385 で見本の形を選んだ条件）"""
+    lamp = (mask[..., 3] > 0) & (np.abs(mask[..., 0].astype(np.int32) - _code(SPECIAL_NAMES.index("light_red"))) <= 2)
+    r, g, b = (img[..., k].astype(np.int32) for k in range(3))
+    return lamp & (img[..., 3] > 0) & (r >= 190) & (r - g >= 75) & (g - b <= 50)
+
+
+def _layer_glow(cname, img):
+    """_layer が描いた層の、点灯した灯の画素。灯の無い層（マスクが無い）は全部 False"""
+    path = os.path.join(_s.WORK, cname + "_mask.png")
+    return _glow_pixels(img, load_rgba8(path)) if os.path.exists(path) else np.zeros(img.shape[:2], bool)
+
+
+def _write_glow(path, sel):
+    """make_sheet が読む特殊色のマスク（path の横の _mask.png）を、sel の画素を light_red にして書く。sel が空なら前のマスクを消す"""
+    mask_path = path[:-4] + "_mask.png"
+    if not sel.any():
+        if os.path.exists(mask_path):
+            os.remove(mask_path)
+        return
+    mask = np.zeros((*sel.shape, 4), np.uint8)
+    mask[sel] = (_code(SPECIAL_NAMES.index("light_red")), 0, 0, 255)
+    save_rgba(mask_path, mask)
+
+
 def _over_clear(dst, src):
     """_over と同じで、下地が透明な画素は上の色のまま写す（縁の画素に、下地の隠れた色を混ぜない）。下地の無い歩道の踏切に使う（#1373）"""
     out = _over(dst, src)
@@ -748,7 +776,7 @@ def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb):
 
 def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), road_cells=None, road_snow_rows=WAY_SNOW_ROWS,
                    flange_w=None, lamp=None, snow_clear=None, snow_edge=None, panel=None, post_side=None, arm_len=None, lines=True, boards=None, approach=None,
-                   ramp=None, grade=1, sign=None, snow_track=None, walk=None, stops=None, gate2=None):
+                   ramp=None, grade=1, sign=None, snow_track=None, walk=None, stops=None, gate2=None, lamp_glow=False):
     """踏切のシート。road_sheet は道路の way のシートのファイル名（src/ の中。先に描いておく）で、その直線のセル（road_cells。
     既定は道路の向き → (行, 列) が ns: (0, 2)・ew: (0, 3)。雪は road_snow_rows 行下）を奥の絵の下地に写す。
     datums は線路の way の基準面（レールと踏板を datums["rail"] で動かし、隣の線路のタイルのレールとつなぐ）。
@@ -815,6 +843,11 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
                         for ob in obs:
                             ob.visible_shadow = False
                     parts = [(obs + _car_stops(a, f, stops), front) for (obs, front), (_, a, f, _) in zip(parts, assemblies)]
+                if lamp_glow and closed:  # 閉じた絵の灯だけ。開いた絵の消えた灯は変えない
+                    for obs, _ in parts:
+                        for ob in obs:
+                            if ob.name.startswith("crossing_lamp"):
+                                ob.data.materials[0] = make_material(_M_LAMP_GLOW, "crossing_lamp")
                 all_obs = deck + [ob for obs, _ in parts for ob in obs]
                 tag = f"{sheet}_{'snow_' if snow else ''}{road_dir}_{'closed' if closed else 'open'}"
                 # 停止線は写した道路のセルと同じ位置（ROAD_CY。道路は地面より 1px 下）で描く。後の層に写らないように隠す
@@ -832,14 +865,17 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
                     way_col = {"ns": 3, "ew": 2}[road_dir]  # 線路は道路と直角（直線のセルは ns が列 2、ew が列 3）
                     way_cell = _road_cell(os.path.join(_core.SRC, way_png), WAY_SNOW_ROWS, way_col, stamp if not closed else None)  # 開閉で同じセル
                     back = _blend_track_ends(back, road_dir, way_cell, s0, s1)
-                back = over(back, _layer(tag + "_back", [ob for obs, fr in parts if not fr for ob in obs], all_obs,
-                                         alpha=GATE_ALPHA))
+                gates = _layer(tag + "_back", [ob for obs, fr in parts if not fr for ob in obs], all_obs, alpha=GATE_ALPHA)
+                back = over(back, gates)
                 front = _layer(tag + "_front", [ob for obs, fr in parts if fr for ob in obs], all_obs, alpha=GATE_ALPHA)
+                glow = {"back": _layer_glow(tag + "_back", gates), "front": _layer_glow(tag + "_front", front)} if lamp_glow else {}
                 col = CROSSING_COLS[(road_dir, closed)]
                 row = CROSSING_SNOW_ROW if snow else 0
                 for dr, img, kind in ((0, back, "back"), (1, front, "front")):
                     path = os.path.join(_s.WORK, f"{tag}_{kind}_full.png")
                     save_rgba(path, img)
+                    if kind in glow:
+                        _write_glow(path, glow[kind])
                     cells[(row + dr, col)] = path
     make_sheet(cells, 2 * CROSSING_SNOW_ROW, 4, os.path.join(_s.SRC, sheet + ".png"))
     if walk is None:

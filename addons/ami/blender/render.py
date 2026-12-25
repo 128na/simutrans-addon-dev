@@ -1789,7 +1789,7 @@ CROSSING_SNOW_CLEAR = 3.4
 # 除雪の端（#915 の直し）: 雪の絵の踏板を 1 枚にし、|s| 2.5〜3.9 でゴムから雪の色へぼかす（写した道路の雪の絵の、車道の黒から路肩の白への
 # ぼかしの帯 2.4〜4.0 に合わせる）。溝は |s| 2.8 まで太く、3.4 から外はラウンド 1 より前の細さ（路肩の雪の上に太い黒い線を通さない）
 CROSSING_SNOW_EDGE = (2.5, 3.9, 2.8, 3.4)
-_CROSSING_LOOK = dict(flange_w=CROSSING_FLANGE_W, lamp=CROSSING_LAMP, snow_clear=CROSSING_SNOW_CLEAR, snow_edge=CROSSING_SNOW_EDGE)
+_CROSSING_LOOK = dict(flange_w=CROSSING_FLANGE_W, lamp=CROSSING_LAMP, lamp_glow=True, snow_clear=CROSSING_SNOW_CLEAR, snow_edge=CROSSING_SNOW_EDGE)
 # 踏板（#1217）: 路面より明るい灰の板に、線路を横切る暗い目地（(間隔, 幅)）と、両縁の細い暗い帯。色は材質の RGB。側面は、日陰の側が
 # 青く沈むので、青を少し下げた色を別に持つ
 CROSSING_PANEL_RGB = (0.1755, 0.1732, 0.1692)
@@ -1814,7 +1814,7 @@ _GRADE4 = dict(grade=4, sign=CROSSING_SIGN)
 # 細い田舎道の踏切（#1331・#1348）。木の踏板で、白線・停止線は無し。踏板の外側は道に合わせた傾斜（舗装の里道は舗装、土の道は土と砂利）
 _STREET_BOARDS = [(0.50, 0.335, 0.185), (0.62, 0.435, 0.255), (0.37, 0.240, 0.132), (0.56, 0.400, 0.250)]
 _STREET_LOOK = dict(
-    lamp=CROSSING_LAMP, flange_w=0.15, post_side=3.05, arm_len=2.4, lines=False, approach=(2.5, 3.1),
+    lamp=CROSSING_LAMP, lamp_glow=True, flange_w=0.15, post_side=3.05, arm_len=2.4, lines=False, approach=(2.5, 3.1),
     boards=dict(half=2.7, wide=1.25, gap=0.10, inner=2, outer=2,
                 tones=[(f"crossing_board_{i}", rgb, 0.9) for i, rgb in enumerate(_STREET_BOARDS)],
                 dark=("crossing_board_gap", (0.100, 0.064, 0.038), 0.9),
@@ -1829,7 +1829,7 @@ _STREET_LOOKS = {
 # 歩道のセルは写さず、線路の前後は下の歩道の絵がそのまま見える（4 物のどの舗装とも色がずれない）。踏板は縁石の内側（±4.75）まで、その外（4.987。4.982 では縁石の画素が残り、4.991 以上では歩道の絵より 1px 外へ出る）までは
 # 縁石の色の線で、歩道の縁石とつなぐ（縁石の色は 4 物で同じ）。遮断かんは左右から 2 本で全幅をふさぐ（警報機の側 4.3、反対の側 4.45。中央で合う）
 WALK_CROSSING = dict(
-    lamp=CROSSING_LAMP, flange_w=0.15, sign=CROSSING_SIGN, post_side=4.8, arm_len=4.3, gate2=(4.6, 4.45),
+    lamp=CROSSING_LAMP, lamp_glow=True, flange_w=0.15, sign=CROSSING_SIGN, post_side=4.8, arm_len=4.3, gate2=(4.6, 4.45),
     walk=dict(half=4.75, kerb=(4.987, (0.60, 0.60, 0.595)), wide=1.25, foot=(1.95, 2.6), apron=(3.0, 3.45), gap=0.09, dark=(0.10, 0.10, 0.096),
               # 雪は、歩道の雪より少し薄いだけにする（幅いっぱいなので、除雪した色だと濃い帯に見えた）。レールの間・点字ブロック・目地は下の色が残る
               snow=(3.6, 0.80, 0.97), snow_mat=(ROAD_SNOW_RGB, 0.15), snow_bands=dict(inner=0.65, tactile=0.62, dark=0.75),
