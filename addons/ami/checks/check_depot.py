@@ -57,6 +57,9 @@ FRONT_EDGE_PLATFORMS = {"ami_rail_platform", "ami_rail_platform_canopy"}
 # 料金所は、屋根を隣のタイルの料金所とつなぐため横へ約 2px 重ねる（#1353。sheetlib/tollgate.py の LAP）。奥の端の延ばした分が箱の斜めの辺の外へ出る
 OVERHANG = {"ami_rail_platform_canopy": 4, "ami_rail_station": 26,
             **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same")}}
+# 決まった配置だけ、もっと出てよい物（名前 → (配置の始め, 終わり, 上限)。#1354）: 画面の縦の斜め（16〜31）の上屋は、角の三角のマスの屋根が、ホームの外の縁の
+# 上を通ってタイルの左右の角の外へ出る（夏 60〜75・雪 61〜79 画素。ゲームの画面で、隣の列車・駅舎・ホームとの重なりに欠けは無かった）
+OVERHANG_LAYOUTS = {"ami_rail_platform_canopy": (16, 32, 80)}
 CLOSED_EDGE_LEFT = {96 + x // 2: x for x in range(0, 64, 2)}          # 左下の辺（南）: 行 → 列（pak128 の座標）
 CLOSED_EDGE_RIGHT = {127 - (x - 65) // 2: x for x in range(65, 128, 2)}  # 右下の辺（東）
 SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
@@ -84,6 +87,12 @@ def slope_levels(o, key):
         if lo <= layout < hi:
             return n
     return 0
+
+
+def overhang(o, key):
+    """箱の外へ出てよい画素の数の上限（pak128 の数）。key は backimage[<layout>]…"""
+    lo, hi, n = OVERHANG_LAYOUTS.get(o["name"], (0, 0, 0))
+    return n if lo <= int(key.split("[", 2)[1].rstrip("]")) < hi else OVERHANG.get(o["name"], 0)
 
 
 def inside(x, y, levels=0):
@@ -156,7 +165,7 @@ def main(src):
                 if key.startswith("backimage[") and top is not None and top < BACK_TOP[o["name"]] * SCALE:
                     errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上端が y{top}（y{BACK_TOP[o['name']] * SCALE} より上）")
                 continue
-            if out > OVERHANG.get(o["name"], 0) * SCALE * SCALE:
+            if out > overhang(o, key) * SCALE * SCALE:
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} に、箱の六角形の外の画素が {out} ある")
             box_top = SLOPE_TOP if levels else BOX_TOP
             if key.startswith("backimage[") and top is not None and top < box_top:

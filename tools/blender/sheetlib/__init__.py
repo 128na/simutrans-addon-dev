@@ -46,7 +46,7 @@
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
     station_parts 駅の上屋・駅舎・跨線橋（#1330）で共通の色と材質（`from sheetlib import station_parts` で引く）
-    station_canopy 上屋つきのホーム（building の stop。平地の直線 16 layout × 夏・雪。rail_platform の床を使う。station_canopy_sheet だけを出す）
+    station_canopy 上屋つきのホーム（building の stop。低いホームと同じ 112 layout × 夏・雪。rail_platform の床を使う。station_canopy_sheet だけを出す）
     station_house 木造の駅舎（building の extension。4 向き × 夏・雪。station_house_sheet だけを出す）
     station_bridge 跨線橋つきのホーム（building の stop。平地の直線 16 layout × 夏・雪 × 奥・手前。station_bridge_sheet だけを出す）
     roadsign     道路標識（roadsign）のシート（柱と板を立体で描く。板は roadsign3d.py）

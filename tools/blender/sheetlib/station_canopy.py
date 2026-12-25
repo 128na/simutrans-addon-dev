@@ -1,25 +1,29 @@
-"""ホームの上屋つきの低いホーム（building の stop。AMI の ami_rail_platform_canopy。#1330）のシート。平地の直線だけの 16 配置。
+"""ホームの上屋つきの低いホーム（building の stop。AMI の ami_rail_platform_canopy。#1330）のシート。低いホームと同じ 112 配置（平地・斜め・坂。#1354）。
 
 床は低いホーム（rail_platform.py の build_platform）そのままで、その上に、中央 1 列の Y 形の柱と V 字の赤さび色の屋根、ベンチ・自動販売機・
 灯り・駅名の板（文字なし）を建てる。上屋の影が床に落ちるので、床と上屋は 1 枚で描く。
 
 座標: x = 線路に沿う向き（東が正）、u = 線路の中心からホームの側への距離、z = 上。奥は y = u、手前は y = -u。南北は東西の形を 90 度回す。
 続く端は屋根をタイルの辺から SEAM_EXT だけ外へ延ばし、隣のマスの物はカメラに映さずに置いて影だけを落とす（影がマスの境で切れないように）。
-配置の番号は rail_platform.py の先頭の 0〜15。0〜7 が奥の絵、8〜15 が手前の絵。
+配置の番号は rail_platform.py の先頭のとおり。平地と坂は 8〜15 の側（ビット 3）が手前の絵、ほかは奥の絵。奥と手前に分ける配置は platform_layout.canopy_split。
+坂は、屋根も床の坂に沿って傾け、柱は鉛直に立てる（Slope）。斜めは、細い屋根をホームの外の縁の上に通す（DIAG）。
 
-シートの並び（tools/blender/sheet_rows.py の CANOPY_*）: 列 = layout、行 0 = 夏・行 1 = 雪。右端の列の行 0・1 はアイコン・カーソル（ここでは空けておく）
+シートの並びは tools/blender/sheet_rows.py の canopy_cell。右端の列の行 0・1 はアイコン・カーソル（ここでは空けておく）
 """
 import math
 import os
 
-from sheet_rows import CANOPY_COLS, CANOPY_CURSOR_CELL, CANOPY_ICON_CELL, CANOPY_LAYOUTS, CANOPY_ROWS
+from mathutils import Matrix, Vector
+
+from platform_layout import base_across, canopy_split, platform_is_front, rot
+from sheet_rows import CANOPY_COLS, CANOPY_CURSOR_CELL, CANOPY_ICON_CELL, CANOPY_LAYOUTS, CANOPY_ROWS, canopy_cell
 
 from . import station_parts as P
 from .cells import GROUND_CY, make_sheet, save_empty_cell
 from .core import clear_models, merge, mesh_object, set_anchor
 from .depot import BUILDING_DROP, _depot_render_layer
 from .depot_model import IRON, RED, STEEL, WHITE, _make, box, company, ex_x, flat
-from .rail_platform import OUTER_EXT, PLAT_Z, SEAM_EXT, _fill_platform_edge, build_platform, platform_orbits
+from .rail_platform import OUTER_EXT, PLAT_Z, RISE, SEAM_EXT, _deck_material, _fill_platform_edge, build_platform, platform_orbits
 
 Z = PLAT_Z               # 床の上面。柱は x = ±2.5（5 おき = タイルを 2 つに割る）で、AMI の架線柱（x = 0）・pak128 の架線柱（x = ±5）と重ならない
 WOOD, WOOD_LT, WOOD_DK, TIN, TIN_RIB, MINT, LAMP = P.WOOD, P.WOOD_LT, P.WOOD_DK, P.TIN, P.TIN_RIB, P.MINT, P.LAMP
@@ -33,10 +37,14 @@ class Kit:
 
     def __init__(self, side, dx=0.0, snow=False, vx=1):
         self.side, self.dx, self.parts, self.snow = side, dx, {}, snow
+        self.layer = "all"             # 奥と手前に分けて描くときの組（"roof" = 屋根と吊った灯り、"all" = ほか。#1354）
+        self.warp = None               # 頂点を動かす関数（坂・斜め。None は平地のまま）
         self.vx = vx                   # 線路に沿う向きのうち、カメラに見える側（東西は東 = 1、90 度回した南北は南 = 元の西 = -1）
 
     def add(self, mat, *geos):
-        self.parts.setdefault(mat, []).extend(geos)
+        if self.warp:
+            geos = [([self.warp(v) for v in vs], fs) for vs, fs in geos]
+        self.parts.setdefault((self.layer, mat), []).extend(geos)
 
     def box(self, mat, x0, x1, u0, u1, z0, z1):
         ys = sorted((self.side * u0, self.side * u1))
@@ -117,59 +125,135 @@ A_UN, A_UF = 3.10, 4.90      # 線路の側の軒・外の軒
 A_ZC, A_ZE, A_T = 2.10, 2.38, 0.12   # 谷・軒の高さ、屋根の厚み
 
 
-def _canopy(k, kind, ext):
-    """1 列の柱と、谷のある V 字の屋根（赤さび色のトタン）。端のマスは最初の柱で屋根が終わり、その先は空の下に灯り・駅名の板・ベンチか自動販売機"""
-    un, uf, zc, ze, t = A_UN, A_UF, A_ZC, A_ZE, A_T
-    uc = (un + uf) / 2                                       # 谷と柱
-    near = un if k.side > 0 else uf                          # カメラに近い軒（灯りを吊る側）
-    inward = 1 if k.side > 0 else -1
-    x0, x1 = span(kind, ext, 3.0 if kind == "single" else -2.0)   # 端のマスは最初の柱のすぐ先で屋根を止める
+class Section:
+    """屋根の断面（線路の中心からの距離と高さ）。谷のある V 字。post = 柱の位置"""
+
+    def __init__(self, un=A_UN, uf=A_UF, zc=A_ZC, ze=A_ZE, t=A_T, uc=None, post=None, half=0.17, rib=1.25, arm=0.25):
+        self.un, self.uf, self.zc, self.ze, self.t, self.half, self.rib, self.arm = un, uf, zc, ze, t, half, rib, arm
+        self.uc = (un + uf) / 2 if uc is None else uc        # 谷
+        self.post = self.uc if post is None else post
+
+
+FLAT = Section()
+
+
+def _roof(k, s, x0, x1, end0, end1, ribs=None):
+    """谷のある V 字の屋根 1 続き。end0・end1 は切れた端（破風を付ける）か。ribs は瓦棒の (位置, 線路からの距離の上限)（既定はタイルを割り切る間隔）"""
+    un, uc, uf, zc, ze, t = s.un, s.uc, s.uf, s.zc, s.ze, s.t
     lift = 0.18 if k.snow else 0.12
     roof, rib = (P.SNOW, P.SNOW_LOW) if k.snow else (TIN, TIN_RIB)
     k.along(TIN, [(un, ze), (uc, zc), (uf, ze), (uf, ze + t), (uc, zc + t), (un, ze + t)], x0, x1)
     if k.snow:
         k.along(roof, [(un, ze + t), (uc, zc + t), (uf, ze + t), (uf, ze + t + 0.10), (uc, zc + t + 0.14), (un, ze + t + 0.10)], x0, x1)
-    for x in ticks(x0 + 0.2, x1 - 0.2, 1.25, 0.5):       # 瓦棒（雪では、下の瓦棒の跡の浅い影）
+    shape = k.warp
+    if ribs is not None:                                  # 斜め: 端だけを動かす変形を瓦棒に掛けない
+        k.warp = None
+    for x, far in [(x, uf) for x in ticks(x0 + 0.2, x1 - 0.2, s.rib, 0.5)] if ribs is None else ribs:       # 瓦棒（雪では、下の瓦棒の跡の浅い影）
         for a, b in ((un, uc), (uf, uc)):
-            k.along(rib, [(a, ze + t), (b, zc + t), (b, zc + t + lift), (a, ze + t + lift)], x - 0.15, x + 0.15)
-    k.box(P.SNOW_LOW if k.snow else GUTTER, x0, x1, uc - 0.17, uc + 0.17, zc + t, zc + t + 0.16)          # 谷のとい
+            za, zb = ze + t, zc + t
+            if far < uf:                                  # 斜めの端に掛かる瓦棒は、屋根のある所だけ
+                if far - min(a, b) < 0.05:
+                    continue
+                if a > b:
+                    a, za = min(a, far), zb + (za - zb) * (min(a, far) - b) / (a - b)
+                else:
+                    b, zb = min(b, far), za + (zb - za) * (min(b, far) - a) / (b - a)
+            k.along(rib, [(a, za), (b, zb), (b, zb + lift), (a, za + lift)], x - 0.15, x + 0.15)
+    k.warp = shape
+    if s.half:
+        k.box(P.SNOW_LOW if k.snow else GUTTER, x0, x1, uc - s.half, uc + s.half, zc + t, zc + t + 0.16)          # 谷のとい
     for u, d in ((un, -0.12), (uf, 0.12)):                # 鼻隠し
         k.box(WOOD, x0, x1, u, u + d, ze - 0.20, ze + t + 0.10)      # 下の縁を下げ、奥のホームの端の日なたが軒の下に点線でのぞくのを隠す
         if k.snow:                                        # 雪では軒の縁を赤さび色のまま残す（縁まで白いと、雪の地面と見分けられない）。
             k.box(TIN, x0, x1, u - 0.12, u + 0.12, ze + t - 0.04, ze + t + 0.24)   # 向こうの軒の線が 1px の点線にならない太さ
-    for x, end in ((x0, kind in ("single", "west")), (x1, kind in ("single", "east"))):   # 切れた端の破風
+    for x, end in ((x0, end0), (x1, end1)):   # 切れた端の破風（平地の端のマスは、柱の側へ入れる）
         if end:
             d = -0.12 if x < 0 else 0.12
             k.along(WOOD, [(un - 0.12, ze - 0.16), (uc, zc - 0.16), (uf + 0.12, ze - 0.16), (uf + 0.12, ze + t + 0.10), (uc, zc + t + 0.10), (un - 0.12, ze + t + 0.10)],
                     min(x, x + d), max(x, x + d))
+
+
+def _post(k, s, x, up=None):
+    """Y 形の柱 1 本。up は坂で柱を持ち上げる量（None は平地）"""
+    ground = k.warp
+    if up is not None:
+        k.warp = _shift(up, sink=0.35)
+    p, sag = s.post, A_ZC - s.zc                            # 腕の付け根は、屋根が低ければその分だけ下げる
+    k.box(FOOT, x - 0.29, x + 0.29, p - 0.29, p + 0.29, Z, Z + 0.20)
+    k.box(MINT, x - 0.19, x + 0.19, p - 0.19, p + 0.19, Z + 0.20, A_ZC - sag)
+    for u in (s.un + s.arm, s.uf - s.arm):                  # Y の腕
+        rise = s.ze - s.zc - (A_ZE - A_ZC)
+        k.along(MINT, [(p, 1.30 - sag), (p, 1.66 - sag), (u, A_ZE - 0.02 - sag + rise), (u, A_ZE - 0.34 - sag + rise)], x - 0.15, x + 0.15)
+    k.warp = ground
+
+
+def _shift(dz, sink=0.0):
+    """dz だけ持ち上げる。床に立つ面（z = Z）は sink だけ床の中へ延ばす（坂の床とのすき間を見せない）"""
+    return lambda v: Vector((v[0], v[1], v[2] + dz - (sink if v[2] <= Z + 1e-6 else 0.0)))
+
+
+class Slope:
+    """坂のタイルの上屋。屋根は床の坂に沿って傾け、柱と床の物は鉛直のまま持ち上げる。rise = タイルの両端の高さの差、high_plus = x の正の側が高いか"""
+
+    def __init__(self, rise, high_plus):
+        self.rise, self.high_plus = rise, high_plus
+
+    def lift(self, x):
+        return self.rise * ((x + 5) if self.high_plus else (5 - x)) / 10
+
+    def along(self, v):
+        return Vector((v[0], v[1], v[2] + self.lift(v[0])))
+
+
+def _canopy(k, kind, ext, slope=None):
+    """1 列の柱と、谷のある V 字の屋根（赤さび色のトタン）。端のマスは最初の柱で屋根が終わり、その先は空の下に灯り・駅名の板・ベンチか自動販売機"""
+    s = FLAT
+    uc, ze = s.uc, s.ze
+    near = s.un if k.side > 0 else s.uf                      # カメラに近い軒（灯りを吊る側）
+    inward = 1 if k.side > 0 else -1
+    x0, x1 = span(kind, ext, 3.0 if kind == "single" else -2.0)   # 端のマスは最初の柱のすぐ先で屋根を止める
+    top = "all" if slope is None else "roof"                 # 平地は組を分けない（物の分け方が変わると、雪の影の画素がわずかに変わる）
+    end0, end1 = kind in ("single", "west"), kind in ("single", "east")
+    k.layer = top
+    k.warp = slope and slope.along
+    _roof(k, s, x0, x1, end0, end1)
+    k.warp, k.layer = None, "all"
     for x in ticks(x0, x1, 5, 0.5):
-        k.box(FOOT, x - 0.29, x + 0.29, uc - 0.29, uc + 0.29, Z, Z + 0.20)
-        k.box(MINT, x - 0.19, x + 0.19, uc - 0.19, uc + 0.19, Z + 0.20, zc)
-        for u in (un + 0.25, uf - 0.25):                  # Y の腕
-            k.along(MINT, [(uc, 1.30), (uc, 1.66), (u, ze - 0.02), (u, ze - 0.34)], x - 0.15, x + 0.15)
+        _post(k, s, x, slope and slope.lift(x))
+    k.warp, k.layer = slope and slope.along, top
     for x in ticks(x0 + 0.8, x1 - 0.8, 5, 0.0) if kind != "single" else (0,):     # 柱と柱の間の軒の下に吊る灯り
         if abs(x) < 4.2:
             x += 0.4 * k.vx if kind == "single" else 0    # 自動販売機の光る窓と離す
             k.box(LAMP, x - 0.75, x + 0.75, near + inward * 0.02, near + inward * 0.30, ze - 0.56, ze - 0.18)
+    k.warp, k.layer = None, "all"
+
+    def stand(x):
+        """x の所の床に立てる（坂では水平のまま持ち上げる）"""
+        if slope is not None:
+            k.warp = _shift(slope.lift(x), 0.30)
+        return x
     if kind == "mid":
-        k.bench(0, uc, WOOD_LT, WOOD, 2.2, 0)
+        k.bench(stand(0), uc, WOOD_LT, WOOD, 2.2, 0)
     elif kind == "single":
-        k.bench(0.0, uc, WOOD_LT, WOOD, 2.0, 0)
-        k.vending(-1.7 * k.vx, uc, RED)
+        k.bench(stand(0.0), uc, WOOD_LT, WOOD, 2.0, 0)
+        k.vending(stand(-1.7 * k.vx), uc, RED)
+        if slope is not None:
+            k.warp = _shift(slope.lift(x1 * k.vx))
         k.clock((x1 + 0.16) * k.vx, uc, 1.70)
     else:
         o = -1 if kind == "west" else 1                    # 切れた端の向き
         us = uc - 0.1
-        k.name_board(o * 1.15, us, WOOD_DK, 1.8)
-        k.lamp(o * 2.75, us, MINT)
+        k.name_board(stand(o * 1.15), us, WOOD_DK, 1.8)
+        k.lamp(stand(o * 2.75), us, MINT)
         if kind == "west":
-            k.vending(0.35, us, RED)          # 屋根の下に入れない（明かりの窓が、軒の隙間から点でのぞく）
+            k.vending(stand(0.35), us, RED)          # 屋根の下に入れない（明かりの窓が、軒の隙間から点でのぞく）
         else:
-            k.bench(-1.0, us, WOOD_LT, WOOD, 1.6, 1)
+            k.bench(stand(-1.0), us, WOOD_LT, WOOD, 1.6, 1)
+    k.warp = None
 
 
-def _objects(kind, side, turn, snow):
-    """そのマスの上屋の物と、続く側の隣のマスの物（影だけ）。(物, カメラに映すか) の並び"""
+def _objects(kind, side, turn, snow, slope=None):
+    """そのマスの上屋の物と、続く側の隣のマスの物（影だけ）。(物, カメラに映すか, 組) の並び"""
     out = []
     todo = [(kind, 0.0, SEAM_EXT, True)]
     if kind in ("mid", "east"):
@@ -178,11 +262,126 @@ def _objects(kind, side, turn, snow):
         todo.append(("mid", 10.0, -SEAM_EXT - 0.02, False))
     for knd, dx, ext, seen in todo:
         k = Kit(side, dx, snow, -1 if turn else 1)
-        _canopy(k, knd, ext)
-        for i, (spec, geos) in enumerate(k.parts.items()):
+        _canopy(k, knd, ext, slope if seen else None)
+        up = 0.0 if seen or slope is None else slope.lift(5 if dx > 0 else -5)     # 坂の隣のマスは平らとみなす
+        for i, ((layer, spec), geos) in enumerate(k.parts.items()):
             ob = mesh_object(f"uw_{knd}_{dx:.0f}_{i}", *merge(geos), _make(spec))
             ob.rotation_euler.z = math.radians(turn)
-            out.append((ob, seen))
+            if up:
+                ob.location.z = up
+            out.append((ob, seen, layer))
+    return out
+
+
+# ---------------------------------------------------------------- 斜め（#1354）
+# 座標: x = 線路に沿う世界の長さ、u = 線路の中心からの直角の距離。斜めの way の 1 マスの長さは 5√2。床は u = 0.71〜3.54（線路に直角）。
+# 右岸（回す前）で、ne（基本形の偶数）はタイルの角の三角（折れた線路の内側）、sw（奇数）はタイルの中心の側（外側）。屋根は床の外の縁より外へ出て、
+# 三角のマスの屋根は隣の sw のマスの上に載る。隣のマスも同じ直線の同じ形なので、重なりは同じ画素になる
+D_HALF = 5 / math.sqrt(2)
+D_MITRE = math.tan(math.radians(22.5))      # 直線と斜めの角（45 度）の 2 等分線
+# 断面は平地より細い（軒 3.10〜3.97）。閉じた斜めの 2 本の線路の真ん中（3.535）に対して対称なので、島式では両側のホームの屋根が同じ画素で重なる
+# 軒の高さは平地と同じ。画面の横の斜めを下げると、手前のホームの直線との境に段と隙間が出る。手前と奥で高さを変えると、島式の屋根が二重に見える
+DIAG = Section(un=3.10, uf=3.97, zc=A_ZC + 0.18, post=3.30, half=0.0, rib=5 * math.sqrt(2) / 6, arm=0.10)
+
+
+def _diag_ticks(x0, x1, step, phase=0.0):
+    n = round(2 * D_HALF / step)
+    return [x for x in (-D_HALF + step * (i + phase) for i in range(-n, 2 * n + 1)) if x0 <= x <= x1]
+
+
+def _diag_reach(s, inner, u):
+    """斜めの屋根の続く端を、線路からの距離 u の所でマスの端（x = ±D_HALF）からどれだけ先へ延ばすか（負は手前で止める）。u が大きいほど短い。
+    内側は直線との角の 2 等分線まで。外側は、内の軒が直線のタイルの辺まで、外の軒が直線の屋根の外の軒（A_UF）との角まで（屋根の間に草を見せない）"""
+    if inner:
+        return -D_MITRE * u
+    k = max(0.0, (u - s.un) / (s.uf - s.un))
+    return s.un * (1 - k) + (A_UF * math.sqrt(2) - s.uf) * k
+
+
+def _diag_canopy(k, view, inner, cut0, cut1, ext=SEAM_EXT):
+    """斜め 1 マスの上屋。view = "v"（画面の縦）・"far"・"near"（画面の横の奥・手前）、inner = 折れた線路の内側（角の三角）か、cut0・cut1 = 上・下の端が切れるか。
+    続く端の形は _diag_reach"""
+    s = DIAG
+    far = D_HALF + ext
+    stop = 1.35 if inner else 1.75
+    x0, x1 = -stop if cut0 else -far, stop if cut1 else far
+
+    def bend(v):
+        x = v[0]
+        if not cut0 and x <= x0 + 1e-6:
+            x -= _diag_reach(s, inner, v[1])
+        elif not cut1 and x >= x1 - 1e-6:
+            x += _diag_reach(s, inner, v[1])
+        return Vector((x, v[1], v[2]))
+
+    def rib_end(x):
+        """x の瓦棒を、屋根の斜めの端で切る所（線路からの距離の上限）"""
+        for cut, out in ((cut0, -x), (cut1, x)):
+            if not cut and out > 0:
+                over = out + 0.15 - far
+                lo, hi = _diag_reach(s, inner, s.un), _diag_reach(s, inner, s.uf)
+                if over > hi:
+                    return s.un + (s.uf - s.un) * (lo - over) / (lo - hi)
+        return s.uf
+    r0, r1 = (-stop + 0.25 if cut0 else -2 * D_HALF), (stop - 0.25 if cut1 else 2 * D_HALF)
+    k.layer, k.warp = "roof", bend
+    _roof(k, s, x0, x1, cut0, cut1, ribs=[(x, rib_end(x)) for x in _diag_ticks(r0, r1, s.rib, 0.5)])
+    k.warp, k.layer = None, "all"
+    # 柱は三角のマスの真ん中と、中心の側のマスの ±(5√2 / 3)。どちらのマスでも同じ間隔（10√2 / 3）になる
+    third = 2 * D_HALF / 3
+    posts = [0.0] if inner else [-1.15 if cut0 else -third, 1.15 if cut1 else third]
+    for x in posts:
+        _post(k, s, x)
+    if inner:
+        return
+    ub = s.un - 0.12
+    if view == "v":                                      # カメラには線路に沿う向きの面しか見えない
+        k.box(LAMP, -0.75, 0.75, s.un + 0.02, s.un + 0.30, s.ze - 0.56, s.ze - 0.18)
+    elif view == "far":
+        k.box(LAMP, -0.75, 0.75, s.un + 0.02, s.un + 0.30, s.ze - 0.50, s.ze - 0.18)
+    else:
+        k.box(LAMP, -0.75, 0.75, s.uf - 0.30, s.uf - 0.02, s.ze - 0.50, s.ze - 0.18)
+    k.bench(0.0, ub, WOOD_LT, WOOD, 1.7, 1)
+    for cut, o in ((cut0, -1), (cut1, 1)):
+        if cut and not (cut0 and cut1):
+            k.name_board(o * 2.35, ub - 0.35, WOOD_DK, 1.5)
+
+
+PEEP = ((3.4, 3.08), (6.4, 3.08), (5.7, 2.15), (4.3, 2.15))     # 直線との境の点から線路に沿って先への距離と、線路からの距離（床の端に届く所から）
+
+
+def _diag_objects(base, turns, view, snow):
+    """斜めのマスの上屋の物と、続く側の先の屋根（影だけ）"""
+    inner = not base & 1
+    cut0, cut1 = bool(base & 2), bool(base & 4)
+    mid = (2.5, 2.5) if inner else (-2.5, -2.5)
+    kits = []
+    k = Kit(1, 0.0, snow, 1 if turns == 0 else -1)
+    _diag_canopy(k, view, inner, cut0, cut1)
+    up, up_cut = (-1, cut0) if turns == 0 else (1, cut1)      # 画面の上の端
+    peep = []
+    if view == "v" and not inner and not up_cut:
+        # 直線との境で、2 つの屋根の間の切れ込みから見通す先は、ホームの床の角の外になる。そこだけ床を足して草を見せない（斜めが続く所では隣のマスの床と重なる）
+        peep = [Vector((up * (D_HALF + t), u, z)) for z in (Z, Z - 0.05) for t, u in PEEP]
+    kits.append((k, True))
+    s = DIAG
+    for cut, o in ((cut0, -1), (cut1, 1)):
+        if not cut:                                       # 続く先の屋根の影
+            k = Kit(1, 0.0, snow)
+            a = D_HALF + SEAM_EXT + 0.01
+            k.warp = lambda v, s=s, o=o: Vector((v[0] + o * _diag_reach(s, inner, v[1]), v[1], v[2]))     # 見える屋根の斜めの端から続ける
+            k.along(TIN, [(s.un, s.ze), (s.uc, s.zc), (s.uf, s.ze), (s.uf, s.ze + s.t), (s.uc, s.zc + s.t), (s.un, s.ze + s.t)], *sorted((o * a, o * (a + 8))))
+            kits.append((k, False))
+    out = []
+    place = Matrix.Translation((*rot(mid, turns), 0.0)) @ Matrix.Rotation(math.radians(-45 - 90 * turns), 4, "Z")
+    for n, (k, seen) in enumerate(kits):
+        for i, ((layer, spec), geos) in enumerate(k.parts.items()):
+            verts, faces = merge(geos)                    # 頂点を世界の座標にする（まだらの模様が 1 タイルの周期で決まり、隣のマスの重なりと同じ画素になる）
+            ob = mesh_object(f"uw_diag_{n}_{i}", [place @ Vector(v) for v in verts], faces, _make(spec))
+            out.append((ob, seen, layer))
+    if peep:
+        faces = [(0, 1, 2, 3), (7, 6, 5, 4), *((i, i + 4, (i + 1) % 4 + 4, (i + 1) % 4) for i in range(4))]
+        out.append((mesh_object("uw_diag_peep", [place @ v for v in peep], faces, _deck_material(snow)), True, "all"))
     return out
 
 
@@ -196,7 +395,7 @@ def _kind(layout):
 
 
 def station_canopy_sheet(sheet, work):
-    """上屋つきのホームのシート（16 layout × 夏・雪。1 つの配置は奥か手前の 1 枚）"""
+    """上屋つきのホームのシート。低いホームと同じ 112 layout × 夏・雪（並びは sheet_rows.canopy_cell）"""
     set_anchor(GROUND_CY + BUILDING_DROP)
     orbits = platform_orbits()
     name = os.path.basename(sheet)[:-4]
@@ -205,17 +404,31 @@ def station_canopy_sheet(sheet, work):
     for snow in seasons:
         for layout in layouts:
             clear_models()
-            kind, side, turn = _kind(layout)
             base, turns = orbits[layout]
-            floor = build_platform(base, snow, OUTER_EXT if side > 0 else 0.0, turns)
+            tag = f"{name}_l{layout}_{'snow' if snow else 'summer'}"
+            ax, ay = rot(base_across(base), turns)
+            floor = build_platform(base, snow, OUTER_EXT if ax - ay < 0.5 else 0.0, turns)
             for ob in floor:
                 ob.rotation_euler.z = math.radians(-90 * turns)
-            objs = _objects(kind, side, turn, snow)
-            path = _depot_render_layer(f"{name}_l{layout}_{'snow' if snow else 'summer'}", floor + [o for o, _ in objs],
-                                       floor + [o for o, seen in objs if seen])
-            if side < 0:
+            if 16 <= layout < 48:
+                view = "v" if layout < 32 else "near" if layout & 8 else "far"
+                objs = _diag_objects(base, turns, view, snow)
+            else:
+                kind, side, turn = _kind(layout & 15)
+                slope = None
+                if layout >= 48:
+                    group = layout & 0xF0
+                    slope = Slope(RISE[group], (group in (48, 80)) == bool(layout & 1))   # x の正の側（東・北）が高いか
+                objs = _objects(kind, side, turn, snow, slope)
+            everything = floor + [o for o, _, _ in objs]
+            split = canopy_split(layout)
+            front = {"roof": ("roof",), "canopy": ("roof", "all")}.get(split, ())
+            path = _depot_render_layer(tag, everything, floor + [o for o, seen, layer in objs if seen and layer not in front])
+            if front:
+                cells[canopy_cell(layout, int(snow), True)] = _depot_render_layer(tag + "_f", everything, [o for o, seen, layer in objs if seen and layer in front])
+            if platform_is_front(layout, orbits):
                 _fill_platform_edge(path, base, turns)
-            cells[(int(snow), layout)] = path
+            cells[canopy_cell(layout, int(snow))] = path
     empty = save_empty_cell(work, name)
     cells[CANOPY_ICON_CELL] = cells[CANOPY_CURSOR_CELL] = empty
     make_sheet(cells, CANOPY_ROWS, CANOPY_COLS, sheet)
