@@ -18,7 +18,7 @@ function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 local CANOPY = "ami_rail_platform_canopy", BRIDGE = "ami_rail_footbridge", REVERSE = "ami_rail_footbridge_reverse", HOUSE = "ami_rail_station", LOW = "ami_rail_platform";
 foreach (n in [CANOPY, BRIDGE, REVERSE, HOUSE, LOW]) if (!building_desc_x(n).is_valid()) report += n + " desc=[missing]\n";
 local wire = null;
-foreach (w in wayobj_desc_x.get_available_wayobjs(wt_rail)) if (w.is_overhead_line() && (wire == null || w.get_name() == "ClassicCatenary")) wire = w;
+foreach (w in wayobj_desc_x.get_available_wayobjs(wt_rail)) if (w.is_overhead_line() && (wire == null || w.get_name() == "classic_catenary")) wire = w;
 
 function rail(x0, y0, x1, y1) {
   report += r("way " + x0 + "," + y0, command_x.build_way(pl, c(x0, y0), c(x1, y1), way_desc_x("ami_rail_ballast"), true));

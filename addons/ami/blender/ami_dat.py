@@ -1094,6 +1094,8 @@ def canopy_dat_text(name):
             cells.append((key, layout, 0, 0, season, sheet_rows.canopy_cell(layout, season)))
             if platform_layout.canopy_split(layout):
                 cells.append(("frontimage", layout, 0, 0, season, sheet_rows.canopy_cell(layout, season, True)))
+            elif platform_layout.canopy_lit(layout):  # 床の光（#1419）: 床が奥の絵なら光を手前の絵に、床が手前の絵なら光の下の床を奥の絵に
+                cells.append(("backimage" if key == "frontimage" else "frontimage", layout, 0, 0, season, sheet_rows.canopy_light_cell(layout, season)))
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。上屋つきの低いホーム（OTRP の斜め・坂に建つ 112 配置）。シートは blender/render.py が描く（sheetlib の station_canopy.py）",
                          name, PLATFORM_INTRO_YEAR, "stop", "track", STATION_STOP_VALUES, f"1,1,{sheet_rows.CANOPY_LAYOUTS}",
                          sheet_rows.CANOPY_ICON_CELL, sheet_rows.CANOPY_CURSOR_CELL, cells, enables=STATION_ENABLES)

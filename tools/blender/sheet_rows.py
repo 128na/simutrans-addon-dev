@@ -155,7 +155,9 @@ def embankment_building_cells(kind):
 # 1 つの配置を奥と手前に分けるとき（platform_layout.canopy_split）の手前の絵は、季節ごとの 8 行目（96〜103 は列 0〜7、40〜47 は列 8〜15）
 CANOPY_LAYOUTS = 112
 CANOPY_SNOW_ROWS = CANOPY_LAYOUTS // 16 + 1
-CANOPY_ROWS = 2 * CANOPY_SNOW_ROWS
+CANOPY_LIGHT_ROW = 2 * CANOPY_SNOW_ROWS   # ここから下は床の光の組（#1419。canopy_light_cell）
+CANOPY_LIGHT_ROWS = CANOPY_LAYOUTS // 16
+CANOPY_ROWS = CANOPY_LIGHT_ROW + 2 * CANOPY_LIGHT_ROWS
 CANOPY_COLS = 17
 CANOPY_ICON_CELL = (0, 16)
 CANOPY_CURSOR_CELL = (1, 16)
@@ -164,6 +166,12 @@ CANOPY_CURSOR_CELL = (1, 16)
 def canopy_cell(layout, season, split_front=False):
     """上屋つきのホームのシートのセル（行, 列）"""
     return (season * CANOPY_SNOW_ROWS + (CANOPY_SNOW_ROWS - 1 if split_front else layout // 16), layout % 16)
+
+
+def canopy_light_cell(layout, season):
+    """床の光のために足すセル（#1419）。床が奥の絵の配置では手前の絵（光だけ）、床が手前の絵の配置では奥の絵（光の下の床だけ）。
+    奥と手前に分ける配置（canopy_split）は手前の絵に光を書き足すので、使わない"""
+    return (CANOPY_LIGHT_ROW + season * CANOPY_LIGHT_ROWS + layout // 16, layout % 16)
 
 
 STATION_HOUSE_LAYOUTS = 4  # 0 = 入口が南・1 = 東・2 = 北・3 = 西

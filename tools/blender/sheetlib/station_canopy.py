@@ -8,19 +8,26 @@
 配置の番号は rail_platform.py の先頭のとおり。平地と坂は 8〜15 の側（ビット 3）が手前の絵、ほかは奥の絵。奥と手前に分ける配置は platform_layout.canopy_split。
 坂は、屋根も床の坂に沿って傾け、柱は鉛直に立てる（Slope）。斜めは、細い屋根をホームの外の縁の上に通す（DIAG）。
 
-シートの並びは tools/blender/sheet_rows.py の canopy_cell。右端の列の行 0・1 はアイコン・カーソル（ここでは空けておく）
+床の光（#1419）: 灯具の下の床に、街灯・高架下の店と同じ半透明の発光色を置く（_pool・_add_lights）。床と光は 1 枚の絵に入れられない（1 画素は不透明か
+半透明のどちらか）ので、床が奥の絵の配置は光を手前の絵に、床が手前の絵の配置は光の所だけ床を奥の絵へ移して、手前の絵のその画素を光にする。
+奥の絵の 2 段目（backimage の高さ 1）には置けない（本体の get_drawn_height が建物を 8 段高く数え、上に高架を引けなくなる）。
+光は、車両が重なる線路の側へ届かせない（手前の絵は車両の後に描かれる）。光の下の床は、昼に光の灰色が重なった後で元の色になるよう、先に明るくする。
+
+シートの並びは tools/blender/sheet_rows.py の canopy_cell・canopy_light_cell。右端の列の行 0・1 はアイコン・カーソル（ここでは空けておく）
 """
 import math
 import os
 
+import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
-from platform_layout import base_across, canopy_split, platform_is_front, rot
-from sheet_rows import CANOPY_COLS, CANOPY_CURSOR_CELL, CANOPY_ICON_CELL, CANOPY_LAYOUTS, CANOPY_ROWS, canopy_cell
+from platform_layout import base_across, canopy_lit, canopy_split, platform_is_front, rot
+from sheet_rows import CANOPY_COLS, CANOPY_CURSOR_CELL, CANOPY_ICON_CELL, CANOPY_LAYOUTS, CANOPY_ROWS, canopy_cell, canopy_light_cell
 
 from . import station_parts as P
-from .cells import GROUND_CY, make_sheet, save_empty_cell
-from .core import clear_models, merge, mesh_object, set_anchor
+from .cells import GROUND_CY, dither_alpha, load_rgba8, make_sheet, put_glow, render_cell, save_empty_cell, save_rgba, spread_rows, widen_columns
+from .core import CELL, H, SCALE, SPECIAL, TRANSPARENT, clear_models, material, merge, mesh_object, set_anchor
 from .depot import BUILDING_DROP, _depot_render_layer
 from .depot_model import IRON, RED, STEEL, WHITE, _make, box, company, ex_x, flat
 from .rail_platform import OUTER_EXT, PLAT_Z, RISE, SEAM_EXT, _deck_material, _fill_platform_edge, build_platform, platform_orbits
@@ -39,6 +46,7 @@ class Kit:
         self.side, self.dx, self.parts, self.snow = side, dx, {}, snow
         self.layer = "all"             # 奥と手前に分けて描くときの組（"roof" = 屋根と吊った灯り、"all" = ほか。#1354）
         self.warp = None               # 頂点を動かす関数（坂・斜め。None は平地のまま）
+        self.lights = []               # 床に落ちる光 [(灯具の x, 半径の組)]（_pool）
         self.vx = vx                   # 線路に沿う向きのうち、カメラに見える側（東西は東 = 1、90 度回した南北は南 = 元の西 = -1）
 
     def add(self, mat, *geos):
@@ -93,6 +101,7 @@ class Kit:
         """ホームの灯り。柱の上に、線路に沿う向きの蛍光灯の灯具（笠と光る面）"""
         self.box(post, x - 0.14, x + 0.14, u - 0.14, u + 0.14, Z, top)
         self.box(LAMP, x - 0.62, x + 0.62, u - 0.18, u + 0.18, top, top + 0.26)
+        self.lights.append((x, POOL_POST))
         self.box(P.SNOW if self.snow else IRON, x - 0.68, x + 0.68, u - 0.22, u + 0.22, top + 0.26, top + (0.44 if self.snow else 0.36))
 
     def clock(self, x, u, z, r=0.36):
@@ -108,6 +117,15 @@ class Kit:
         self.along(LAMP, ring(r), *span(0, 0.03))
         self.box(IRON, *span(0.03, 0.05), u - 0.07, u + 0.07, z - 0.03, z + r - 0.1)
         self.box(IRON, *span(-0.14, 0), u - 0.07, u + 0.07, z + r, z + r + 0.35)
+
+
+# 床の光（楕円）: (線路の中心からの距離, 線路に沿う半径, 直角の半径)。手前の絵は停まった車両に重なるので、光の画素は線路の中心から 1.8 より外に置く
+# （縁は濃さが 1 段に満たず消えるので、見える光は直角の半径の 0.86 倍ほど。test_station_dat.py）
+POOL_ROOF = (3.6, 4.2, 1.9)
+POOL_POST = (3.6, 2.6, 1.9)
+POOL_DIAG = (2.9, 3.4, 1.15)
+POOL_PEAK, POOL_SNOW = 11.0, 0.5         # いちばん明るい所の段（31 段）と、雪の絵の倍率（地が明るく、床を先に明るくする余地が少ない）
+POOL_LAP = 8                             # 床が手前の絵の配置で、光の所のまわりに奥の床を余分に残す幅（px。縮小の区画が光になっても下の地面が覗かない）
 
 
 def span(kind, ext, stop):
@@ -225,6 +243,7 @@ def _canopy(k, kind, ext, slope=None):
         if abs(x) < 4.2:
             x += 0.4 * k.vx if kind == "single" else 0    # 自動販売機の光る窓と離す
             k.box(LAMP, x - 0.75, x + 0.75, near + inward * 0.02, near + inward * 0.30, ze - 0.56, ze - 0.18)
+            k.lights.append((x, POOL_ROOF))
     k.warp, k.layer = None, "all"
 
     def stand(x):
@@ -253,8 +272,8 @@ def _canopy(k, kind, ext, slope=None):
 
 
 def _objects(kind, side, turn, snow, slope=None):
-    """そのマスの上屋の物と、続く側の隣のマスの物（影だけ）。(物, カメラに映すか, 組) の並び"""
-    out = []
+    """そのマスの上屋の物と、続く側の隣のマスの物（影だけ）。(物, カメラに映すか, 組) の並びと、床の光"""
+    out, pools = [], []
     todo = [(kind, 0.0, SEAM_EXT, True)]
     if kind in ("mid", "east"):
         todo.append(("mid", -10.0, -SEAM_EXT - 0.02, False))
@@ -263,6 +282,9 @@ def _objects(kind, side, turn, snow, slope=None):
     for knd, dx, ext, seen in todo:
         k = Kit(side, dx, snow, -1 if turn else 1)
         _canopy(k, knd, ext, slope if seen else None)
+        if seen:
+            t = Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Scale(side, 4, (0, 1, 0))
+            pools = [(t, x, size, slope) for x, size in k.lights]
         up = 0.0 if seen or slope is None else slope.lift(5 if dx > 0 else -5)     # 坂の隣のマスは平らとみなす
         for i, ((layer, spec), geos) in enumerate(k.parts.items()):
             ob = mesh_object(f"uw_{knd}_{dx:.0f}_{i}", *merge(geos), _make(spec))
@@ -270,7 +292,7 @@ def _objects(kind, side, turn, snow, slope=None):
             if up:
                 ob.location.z = up
             out.append((ob, seen, layer))
-    return out
+    return out, pools
 
 
 # ---------------------------------------------------------------- 斜め（#1354）
@@ -341,6 +363,7 @@ def _diag_canopy(k, view, inner, cut0, cut1, ext=SEAM_EXT):
         k.box(LAMP, -0.75, 0.75, s.un + 0.02, s.un + 0.30, s.ze - 0.50, s.ze - 0.18)
     else:
         k.box(LAMP, -0.75, 0.75, s.uf - 0.30, s.uf - 0.02, s.ze - 0.50, s.ze - 0.18)
+    k.lights.append((0.0, POOL_DIAG))
     k.bench(0.0, ub, WOOD_LT, WOOD, 1.7, 1)
     for cut, o in ((cut0, -1), (cut1, 1)):
         if cut and not (cut0 and cut1):
@@ -382,7 +405,113 @@ def _diag_objects(base, turns, view, snow):
     if peep:
         faces = [(0, 1, 2, 3), (7, 6, 5, 4), *((i, i + 4, (i + 1) % 4 + 4, (i + 1) % 4) for i in range(4))]
         out.append((mesh_object("uw_diag_peep", [place @ v for v in peep], faces, _deck_material(snow)), True, "all"))
+    return out, [(place, x, size, None) for x, size in kits[0][0].lights]
+
+
+# ---------------------------------------------------------------- 床の光（#1419）
+def _pool(pools):
+    """床の光の濃さ（31 段の段の数）。pools は [(部品の座標 → 世界の行列, 灯具の x, 半径の組, 坂)]。画素を床の面へ戻して、面の上の楕円で決める"""
+    yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
+    s = (xx - CELL / 2) / (CELL / 40)                                    # x + y
+    up = 16 * SCALE / H                                                  # 高さ 1 の画素
+    out = np.zeros((CELL, CELL))
+    for place, x0, (u0, along, across), slope in pools:
+        back = place.inverted()
+        z0, dz = Z + (slope.lift(0.0) if slope else 0.0), (slope.lift(1.0) - slope.lift(0.0) if slope else 0.0)
+        a, b = back[0][0], back[0][1]                                    # 線路に沿う位置 = a x + b y（坂は平地の形だけで、ずれは無い）
+        q = (yy - GROUND_CY - BUILDING_DROP + up * (z0 + dz * (a + b) / 2 * s)) / (CELL / 80 - up * dz * (a - b) / 2)   # x − y
+        wx, wy = (s + q) / 2, (s - q) / 2
+        x = a * wx + b * wy + back[0][3]
+        u = back[1][0] * wx + back[1][1] * wy + back[1][3]
+        r = np.hypot((x - x0) / along, (u - u0) / across)
+        out = np.maximum(out, np.where(r < 1, 0.5 + 0.5 * np.cos(math.pi * np.minimum(r, 1)), 0) * POOL_PEAK)
     return out
+
+
+def _floor_seen(name, everything, floor, show):
+    """床の上面が見えている画素。物の材質を差し替えるので、絵を描いた後に呼ぶ"""
+    scene = bpy.context.scene
+    saved = scene.render.filter_size, scene.eevee.taa_render_samples
+    scene.render.filter_size, scene.eevee.taa_render_samples = 0.01, 1
+    on, off = (material(f"canopy_id_{k}", (0, 0, 0)) for k in ("floor", "other"))
+    node = on.node_tree.nodes["Principled BSDF"]
+    node.inputs["Emission Color"].default_value, node.inputs["Emission Strength"].default_value = (1, 1, 1, 1), 1.0
+    for ob in everything:
+        ob.visible_camera = ob in show
+        mats = ob.data.materials
+        for i in range(len(mats)):
+            mats[i] = on if ob in floor else off
+    ids = load_rgba8(render_cell(name + "_ids"))
+    scene.render.filter_size, scene.eevee.taa_render_samples = saved
+    return (ids[..., 3] >= 128) & (ids[..., 0] >= 200)
+
+
+def _under_glow(rgb, alpha):
+    """光の下に置く床の色と、光の濃さ。昼に光の灰色（window_lit2 の昼の色）が重なった後で、元の色 rgb に戻る床の色を、本体の混ぜ方（colorpixcopy。
+    画面は赤 5・緑 6・青 5 ビット、pak の不透明の画素は各色 5 ビット）で逆に引く。明るい雪で戻しきれない画素は、3 色を同じだけ 1 段（8）暗くする
+    （青だけが下がると、雪がクリーム色のしみに見える）。暗くする画素は光の縁ほど不規則に減らし（一様だと灰色の円が見える）、残りは光を弱める。
+    床の色は 8 の倍数で書く（特殊色は 8 の倍数でないので、偶然に一致しない）"""
+    glow = np.array(SPECIAL["window_lit2"][0]) >> (3, 2, 3)
+    want = (rgb >> 3).astype(int)
+    out, level = np.zeros_like(rgb), 31 - (255 - alpha.astype(int)) // 8
+    todo = alpha > 0
+    yy, xx = np.mgrid[0:rgb.shape[0], 0:rgb.shape[1]] // SCALE
+    odd = (yy + xx) % 2
+    grain = np.random.default_rng(1419).random((CELL // SCALE + 1,) * 2)[yy, xx]
+    fade = grain < (level - 2) / (POOL_PEAK * POOL_SNOW - 2)
+    d, w = np.arange(32), np.arange(32)[:, None]
+    for n in range(int(level.max(initial=0)), 0, -1):                    # 濃い方から。戻しきれない画素は、次の薄い段に回す
+        if n % 8 == 0:                                                   # 8・16・24 段は本体の計算が粗い（dither_alpha）
+            continue
+        for down in (0, 1):
+            now = todo & (level >= n) & (fade | (down == 0))
+            pick = np.zeros(rgb.shape, int)
+            for c, fine in enumerate((1, 2, 1)):                         # fine = 画面の 1 段の細かさ（緑は 5 ビットの半分）
+                shown = d * fine + ((glow[c] - d * fine) * n >> 5)       # 床の色 d に光を重ねた、画面の色
+                gap = shown[None, :] - (w - down) * fine
+                # 緑は半段（4）ずれることがある。上下のどちらにもずらせる色は、画素ごとに交互にして色みを寄せない
+                best = np.stack([(np.abs(gap) * 4 + (gap > 0) * (1 - 2 * k)).argmin(1) for k in (0, 1)])
+                pick[..., c] = best[odd, want[..., c]]
+                now &= np.abs(np.take_along_axis(gap, best[0][:, None], 1)[:, 0])[want[..., c]] < fine
+            out[now], level[now] = pick[now] * 8, n
+            todo &= ~now
+    level[todo | (alpha == 0)] = 0
+    return out, np.where(level > 0, 255 - 8 * (31 - level), 0).astype(np.uint8)
+
+
+def _add_lights(sheet, lights, orbits):
+    """書いたシートに床の光を足し、アルファつきで書き直す（make_sheet は半透明を残さない）。lights は {(配置, 季節): (濃さ, 床の見える画素)}"""
+    out = load_rgba8(sheet).copy()
+    clear = (out[..., :3] == np.array(TRANSPARENT, np.uint8)).all(axis=2)
+    out[clear, 3] = 0
+
+    def at(rc):
+        return out[rc[0] * CELL:(rc[0] + 1) * CELL, rc[1] * CELL:(rc[1] + 1) * CELL]
+    for (layout, season), (level, seen) in lights.items():
+        floor, extra = at(canopy_cell(layout, season)), at(canopy_light_cell(layout, season))
+        alpha = dither_alpha(level * (POOL_SNOW if season else 1.0))
+        on = seen & (floor[..., 3] == 255)
+        split = canopy_split(layout)
+        front = floor if platform_is_front(layout, orbits) else at(canopy_cell(layout, season, True)) if split else extra
+        if split:
+            on &= front[..., 3] == 0                                     # 手前の絵の上屋に隠れる床
+        under, alpha = _under_glow(floor[..., :3], np.where(on, alpha, 0))
+        on = alpha > 0
+        if front is floor:                                               # 光の所の床を、奥の絵へ移す
+            lap = on
+            for _ in range(POOL_LAP * SCALE):
+                lap = widen_columns(spread_rows(lap, up=1, down=1))
+            solid = floor[..., 3] == 255
+            lap[:-2 * SCALE] &= (solid[:-2 * SCALE] & solid[2 * SCALE:])  # 下の辺の 2px は写さない（手前の絵だけが、箱の外まで塗ってよい。check_depot.py）
+            on &= lap                                                    # 奥へ写せない床には光も置かない（床を抜くと、下の地面が覗く）
+            alpha = np.where(on, alpha, 0)
+            extra[lap] = floor[lap]
+            extra[on, :3] = under[on]
+        else:
+            floor[on, :3] = under[on]
+        put_glow(front, alpha, on)
+    out[out[..., 3] == 0] = (*TRANSPARENT, 255)
+    save_rgba(sheet, out)
 
 
 def _kind(layout):
@@ -399,7 +528,7 @@ def station_canopy_sheet(sheet, work):
     set_anchor(GROUND_CY + BUILDING_DROP)
     orbits = platform_orbits()
     name = os.path.basename(sheet)[:-4]
-    cells = {}
+    cells, lights = {}, {}
     layouts, seasons = P.asked(CANOPY_LAYOUTS)
     for snow in seasons:
         for layout in layouts:
@@ -412,23 +541,27 @@ def station_canopy_sheet(sheet, work):
                 ob.rotation_euler.z = math.radians(-90 * turns)
             if 16 <= layout < 48:
                 view = "v" if layout < 32 else "near" if layout & 8 else "far"
-                objs = _diag_objects(base, turns, view, snow)
+                objs, pools = _diag_objects(base, turns, view, snow)
             else:
                 kind, side, turn = _kind(layout & 15)
                 slope = None
                 if layout >= 48:
                     group = layout & 0xF0
                     slope = Slope(RISE[group], (group in (48, 80)) == bool(layout & 1))   # x の正の側（東・北）が高いか
-                objs = _objects(kind, side, turn, snow, slope)
+                objs, pools = _objects(kind, side, turn, snow, slope)
             everything = floor + [o for o, _, _ in objs]
             split = canopy_split(layout)
             front = {"roof": ("roof",), "canopy": ("roof", "all")}.get(split, ())
-            path = _depot_render_layer(tag, everything, floor + [o for o, seen, layer in objs if seen and layer not in front])
+            show = floor + [o for o, seen, layer in objs if seen and layer not in front]
+            path = _depot_render_layer(tag, everything, show)
             if front:
                 cells[canopy_cell(layout, int(snow), True)] = _depot_render_layer(tag + "_f", everything, [o for o, seen, layer in objs if seen and layer in front])
             if platform_is_front(layout, orbits):
                 _fill_platform_edge(path, base, turns)
             cells[canopy_cell(layout, int(snow))] = path
+            if canopy_lit(layout):
+                lights[(layout, int(snow))] = _pool(pools), _floor_seen(tag, everything, floor, show)
     empty = save_empty_cell(work, name)
     cells[CANOPY_ICON_CELL] = cells[CANOPY_CURSOR_CELL] = empty
     make_sheet(cells, CANOPY_ROWS, CANOPY_COLS, sheet)
+    _add_lights(sheet, lights, orbits)
