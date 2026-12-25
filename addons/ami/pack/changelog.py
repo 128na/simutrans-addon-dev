@@ -3,11 +3,12 @@
     python -X utf8 pack/changelog.py --version v1.14 [--date 2026-01-31]   # まとめる
     python -X utf8 pack/changelog.py --version v1.14 --check               # まとめ忘れの検査（版のタグの CI）
 
-絵や物が変わる PR は、player-guide.md を直に書き換えず、changes/<入れる版>-<issue の番号>.md を足す（例 changes/v1.15-1414.md）。
+遊ぶ人に見える変更を入れる PR は、player-guide.md を直に書き換えず、changes/<入れる版>-<issue の番号>.md を足す（例 changes/v1.15-1414.md）。
 中身は「変更履歴」の版の下に並ぶ行だけで、1 件を「- 」で始め、続きや内訳は字下げする。敷き方の頁の見出しへのリンクは
 (../docs/player-guide.md#見出し) と書く（md のリンクの検査が通る。まとめるときに (#見出し) へ直す）。入れる版を変えるときは、名前を変える。
 
-まとめると、その版の行を版の節（無ければ作る。日付は --date、無ければ今日）に足して、使ったファイルを消す。ほかの版のファイルは残す。
+まとめると、その版の行を版の節（無ければ作る）に足して、使ったファイルを消す。ほかの版のファイルは残す。
+節の日付は --date。無ければ、新しい節と「未公開」の節は今日にする。
 --check は、指定の版かそれより前の版のファイルが残っていれば失敗する（次の版の分は通す）。名前や中身の形が違うファイルは、どちらでも失敗する。
 """
 import argparse
@@ -63,8 +64,8 @@ def insert(text, version, items, date):
         at = next((i for i, v in sections if key(v) < key(version)), end)
         body.insert(0, f"- {version}（{date or datetime.date.today().isoformat()}）")
     else:
-        if date:
-            lines[at] = f"- {version}（{date}）"
+        if date or lines[at].endswith("（未公開）"):
+            lines[at] = f"- {version}（{date or datetime.date.today().isoformat()}）"
         at += 1
         while at < end and lines[at].startswith(" "):
             at += 1
@@ -85,7 +86,7 @@ def main(argv=None, changes=CHANGES, guide=GUIDE):
         left = [os.path.basename(path) for v, path, _ in found if key(v) <= key(a.version)]
         if left:
             sys.exit(f"[changelog] {a.version} までの変更の行がまとめられていない: {', '.join(left)}\n"
-                     f"  python -X utf8 pack/changelog.py --version <版> でまとめ、コミットしてからタグを付け直す")
+                     f"  python -X utf8 pack/changelog.py --version <版> でまとめ、コミットしてからタグを付け直す（公開済みの版のファイルは、まとめずに次の版の名前に変える）")
         print(f"[changelog] {a.version} までのまとめ忘れは無い")
         return
     used = [(path, lines) for v, path, lines in found if v == a.version]

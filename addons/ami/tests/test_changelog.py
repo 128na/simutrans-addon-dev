@@ -55,10 +55,23 @@ class ChangelogTest(unittest.TestCase):
         self.assertNotIn("\r", self.text())
 
     def test_order_of_sections(self):
-        """後の版を先にまとめても、新しい版が上に並ぶ（v1.9 と v1.13 は数で比べる）"""
-        self.put("v1.9-1.md", "- 九\n")
-        self.run_main("--version", "v1.9", "--date", "2026-02-03")
-        self.assertIn("  - 古い行\n\n- v1.9（2026-02-03）\n  - 九\n## 次の節", self.text())
+        """後の版を先にまとめても、新しい版が上に並ぶ（v1.100 と v1.13・v1.14 は数で比べる）。前の版のファイルは残る"""
+        self.put("v1.14-1.md", "- 十四\n")
+        self.put("v1.100-2.md", "- 百\n")
+        self.run_main("--version", "v1.100", "--date", "2026-03-04")
+        self.assertEqual([p.name for p in self.changes.iterdir()], ["v1.14-1.md"])
+        self.run_main("--version", "v1.14", "--date", "2026-02-03")
+        self.assertIn("- v1.100（2026-03-04）\n  - 百\n- v1.14（2026-02-03）\n  - 十四\n- v1.13（", self.text())
+
+    def test_date_of_existing_section(self):
+        """「未公開」の節はまとめるときに日付が入る。--date は日付を書き直す"""
+        self.guide.write_bytes(GUIDE.replace("2026-01-02", "未公開").encode("utf-8"))
+        self.put("v1.13-1.md", "- 一\n")
+        self.run_main("--version", "v1.13")
+        self.assertRegex(self.text(), r"- v1\.13（\d{4}-\d\d-\d\d）")
+        self.put("v1.13-2.md", "- 二\n")
+        self.run_main("--version", "v1.13", "--date", "2026-02-03")
+        self.assertIn("- v1.13（2026-02-03）\n  - 古い行\n  - 一\n  - 二\n", self.text())
 
     def test_check(self):
         self.run_main("--version", "v1.14", "--check")
