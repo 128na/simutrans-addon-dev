@@ -89,6 +89,20 @@ AMI の 6 つの絵で、今の絵をゲームで撮り、掛けた写しを下�
 - 青みのある画素（青が緑より 4 以上大きい。雪・舗装・道床）は元の色に戻す（`render.py` の `_level_greys` の `keep_bluish`）。全部に掛けると、上面の雪が 2 色の青い斑になって周りの地面から浮いた。口の中の way も、そろえていない外の way と同じ色のままにできる
 - 型枠の継ぎ目は、段をそろえると一部が消えたので、元の線を濃くした（`concrete_parts.py` の `portal_look` の `line`。0.22 から 0.32）
 
+### 広い面の濃淡の物差し
+
+横の隣と色が違う画素の割合を、ゲームの色（3 色とも 8 の倍数に切り捨て）で数える（[`tools/blender/game_colors.py`](../../tools/README.md#ゲームの色で確かめるblendergame_colorspy)）。元の PNG の割合も高くてゲームの色だけ低ければ、8 段への切り捨てで消えた濃淡。元の PNG の割合も低ければ、描き方で平らにした面。塗装した鋼板のように平らでよい面もあるので、合否は図を見て決める。
+
+AMI の今の値（2026-12-25、シート全体の不透明の画素、アイコンのセルを除く、pak128。#1375）:
+
+| 面の種類 | 見たシート | ゲームの色の割合 |
+|---|---|---|
+| 地面の道路（粒を入れた後。#1350） | `ami_road_trunk_elev_single` | 61% |
+| 空港の舗装（#1216 で平らにした面） | `ami_apron`・`ami_taxiway_large`・`ami_runway_large`・`ami_air_stop_large` | 14・8・15・28%（元の PNG も 9〜35%。12-24 の描き直しの前は 79〜87%） |
+| 高架の躯体・橋脚・壁 | `ami_rail_concrete_elev_center`・`ami_pier_road_elev`・`ami_wall_rail_center_catenary` | 40・34・50% |
+| 建物 | `ami_viaduct_shop_a`・`ami_hangar_3x3`（かまぼこ屋根） | 59・35% |
+| 法面・ホーム・バラスト・歩道 | `ami_embankment_front`・`ami_rail_platform`・`ami_rail_ballast`・`ami_sidewalk_tile` | 79・54・62・68% |
+
 ## 4. 古い版では半透明の会社の色が狂う
 
 OTRP の v63_4 以前と、本家の 124.0 より前では、会社の色（特殊色の 0〜15）を 8 ≦ A ≦ 254 で使うと、その会社の色ではなく別の色で描かれる。

@@ -81,7 +81,7 @@ python -X utf8 tools\zoom_preview.py addons\ami\src\ami_rail_ballast.png --back 
 
 ## ゲームの色で確かめる（`blender/game_colors.py`）
 
-ゲームは色を R・G・B とも 8 段きざみに落とすので、元の PNG の弱い濃淡は段の中に収まって消える。描いた絵をゲームの色にした図と、横の隣と色が違う画素の割合を出す（#1375）。pak256 の `tools/game_colors.py` を写した物で、Pillow と numpy だけを使う。物差しの読み方は [pak-image-color.md](../docs/reference/pak-image-color.md#広い面の濃淡の物差し)。
+ゲームは色を R・G・B とも 8 段きざみに落とすので、元の PNG の弱い濃淡は段の中に収まって消える。描いた絵をゲームの色にした図と、横の隣と色が違う画素の割合を出す（#1375）。pak256 の `tools/game_colors.py` を写した物で、Pillow と numpy だけを使う。物差しの読み方と面の種類ごとの値は [pak-image-color.md](../docs/reference/pak-image-color.md#広い面の濃淡の物差し)。
 
 - `render_parallel.py` は描いた後に `--brief` で自動で流し、基点（`origin/main` との分かれ目）と画素が変わったシートだけを 1 行ずつ出す（`SHEET_GAME_COLORS=0` で出さない）。濃淡がほぼ消えた絵（元の色の割合が 30% 以上で、ゲームの色が 15% 以下）には `★平ら` が付く。止める検査ではない
 - 図は `work/game_colors/`。左から前の元の色・前のゲームの色・今の元の色・今のゲームの色で、上が等倍、下が 4 倍
