@@ -54,7 +54,7 @@ for _sheet in (catalog.crossing_sheet(catalog.SIDEWALK_CROSSING_ROAD), catalog.n
 for _r in catalog.CANAL_ROADS:
     AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
 AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)
-AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = ()  # 何も写さない（#663）。踏切のシートはすべてここに載せる（tools/ci/test_render_order.py）
+AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = tuple(_t.way for _t in catalog.TRACKS if _t.crossing)  # 雪の絵に線路の雪のセルを写す（#1414）。踏切のシートはすべてここに載せる（tools/ci/test_render_order.py）
 # 3×3 の格納庫（#1046）: 車庫のアイコンは、建物のシートの 8 升と組んだ 3×3 の全体（icons.py の hangar_tiles。建物のアイコンは車庫のシートを読まない）
 # pak128 だけに描く物（catalog.SCALED_EXCLUDED）なので、ほかの大きさの回には足さない
 if sheet_settings.SCALE == 1:
