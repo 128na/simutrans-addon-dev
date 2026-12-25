@@ -14,6 +14,9 @@ from PIL import Image
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))
 from catalog import RAIL_FOOTBRIDGES  # noqa: E402
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
+from platform_layout import base_across, platform_orbits, rot  # noqa: E402
+
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 LINE = re.compile(r"^(backimage|frontimage)\[(\d+)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-96$", re.M)
 
@@ -57,6 +60,31 @@ class StationDat(unittest.TestCase):
                 self.assertEqual(int((light & bare).sum()), 0, f"layout {la} 季節 {s}")
                 lights += int(light.any())
         self.assertEqual(lights, 2 * 40)
+
+    def test_canopy_light_clear_of_trains(self):
+        """灯具のある配置には、夏も雪も光の画素があり、どれも線路の中心から 1.75 以上離れている（手前の絵なので、近いと停まった車両にかぶる。#1419）"""
+        a = np.array(Image.open(os.path.join(SRC, "ami_rail_platform_canopy.png")).convert("RGBA"))
+        orbits = platform_orbits()
+        for la in (*range(16), *range(17, 24, 2), *range(24, 32, 2), *range(32, 40, 2), *range(41, 48, 2), *range(48, 112)):
+            for s in (0, 1):
+                if 40 <= la < 48 or 96 <= la < 104:      # 奥と手前に分ける配置は、手前の絵に描き足す
+                    row = 8 * s + 7
+                else:                                    # 床が手前の絵の配置はその絵に、ほかは光だけの行に置く
+                    row = 8 * s + la // 16 if la & 8 and not 16 <= la < 48 else 16 + 7 * s + la // 16
+                c = a[row * 256:row * 256 + 256, la % 16 * 256:la % 16 * 256 + 256]
+                yy, xx = np.nonzero((c[..., 3] > 0) & (c[..., 3] < 255) & (c[..., :3] == 77).all(axis=2))
+                self.assertGreater(len(yy), 0, f"layout {la} 季節 {s}")
+                # 画素 → 床の面（高さ 5px、坂は高い端で 16・32px 上がる）の世界の座標。x + y が画面の右、x - y が下
+                right, down = (xx + 0.5 - 128) / 6.4, 0.0
+                rise = 0 if la < 48 else 16 if la < 80 else 32
+                sign = 1 if (la & 0xF0 in (48, 80)) == bool(la & 1) else -1
+                for _ in range(40):
+                    along = (right + down) / 2 if la & 1 else (right - down) / 2
+                    down = (yy + 0.5 - 186 + rise * (5 + sign * along) / 10) / 3.2
+                base, turns = orbits[la]
+                ax, ay = rot(base_across(base), turns)
+                away = (right + down) / 2 * ax + (right - down) / 2 * ay + (5 / 2 ** 0.5 if 16 <= la < 48 else 0)    # 斜めの線路は、タイルの中心から外れている
+                self.assertGreaterEqual(away.min(), 1.75, f"layout {la} 季節 {s}")
 
     def test_station(self):
         want = {("backimage", la, s): (s, la) for la in range(4) for s in (0, 1)}
