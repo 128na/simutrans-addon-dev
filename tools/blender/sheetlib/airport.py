@@ -91,6 +91,8 @@ RW_IN = 9.3 / 26.4  # 路肩の升に入る滑走路の舗装の幅（45m − 26
 RW_W = 16.8 / 26.4  # 滑走路の路肩の升の舗装の幅（60m − 26.4m の半分。升）
 TX_W = 8.8 / 26.4  # 誘導路の路肩の升に入る舗装の幅（誘導路の舗装 44m − 26.4m の半分。升）
 FILLET = 0.30       # 内の隅の丸みの半径（升）
+THRESH_W = 1.8 / 26.4  # 末端の横断帯の縞の幅と間（升。45m の滑走路は 12 本。#1351）
+THRESH_N = 6           # 中心線の片側の本数
 LINE = 0.026        # 黄色の線の幅の半分（升。#934 で 0.014 から。画面の縦で約 3.2px）
 
 GRID = 200          # 升を縦横に分ける数（1 区画 = 0.05 単位。128 では 1px 未満）
@@ -240,6 +242,13 @@ def _dashed(s):
     return DASH[0] <= s < DASH[1]
 
 
+def threshold_stripe(a):
+    """末端の横断帯が、滑走路の中心線から a（升。横の向きの距離）で白かどうか。中央の升と路肩の升が同じ式を使うので、升の境で間隔が変わらない。
+    中心線の両側に THRESH_N 本ずつで、まん中だけ 2 倍の間が空く（日本の空港の幅 45m と同じ 12 本。#1351）"""
+    n = int(a / THRESH_W)
+    return n % 2 == 1 and n < 2 * THRESH_N
+
+
 def runway_colour(r, u, v):
     """大型の滑走路の中央の升の色"""
     a_ = arms(r)
@@ -251,7 +260,7 @@ def runway_colour(r, u, v):
         side = OPP[a_[0]]
         t = dist_from(side, u, v)
         c = u if side in (N, S) else v
-        if 0.12 <= t < 0.55 and 0.04 <= c < 0.96 and int((c - 0.04) / 0.0767) % 2 == 0:
+        if 0.12 <= t < 0.55 and threshold_stripe(abs(c - 0.5)):
             return WHITE  # 横断帯
         if 0.60 <= t < 0.66:
             return WHITE  # 末端の線
@@ -301,7 +310,7 @@ def rw_shoulder_colour(axis, side, r, u, v):
     end = len(a_) == 1
     t = dist_from(OPP[a_[0]], u, v) if end else 1.0  # 開いた端からの距離
     if d < RW_IN:
-        if end and 0.12 <= t < 0.55 and d < RW_IN - 0.05 and int((d + 0.01) / 0.07) % 2 == 0:
+        if end and 0.12 <= t < 0.55 and threshold_stripe(0.5 + d):
             return WHITE  # 横断帯（ピアノの鍵盤）
         if end and 0.60 <= t < 0.66:
             return WHITE  # 末端の線
