@@ -81,6 +81,25 @@ class FootLineTest(unittest.TestCase):
                             r = np.flatnonzero(m[:, c])
                             self.assertEqual(len(r), r[-1] - r[0] + 1, f"列 {c - DX}")
 
+    def test_viaduct_roof_edge(self):
+        """屋根の奥の辺を下げる直し（viaduct.py の ROOF_EDGE）が外れていないこと。列ごとの上端を数点固定する"""
+        for kind in ("shop_a", "shop_b", "gate", "bicycle"):
+            a = sheet("ami_viaduct_" + kind)
+            for layout, x, top in ((0, 13, 60), (1, 113, 61)):
+                with self.subTest(kind=kind, layout=layout):
+                    m = a[0:CELL, layout * CELL:(layout + 1) * CELL, 3] > 0
+                    self.assertEqual(int(np.flatnonzero(m[:, x + DX])[0]) - DY, top)
+
+    def test_viaduct_layouts_differ(self):
+        """縦横の向きの絵が同じになっていないこと（駐輪場は 0 と 1 だけ。2・3 はその流用）"""
+        for kind, n in (("shop_a", 4), ("shop_b", 4), ("gate", 4), ("bicycle", 2)):
+            a = sheet("ami_viaduct_" + kind)
+            cells = [a[0:CELL, i * CELL:(i + 1) * CELL] for i in range(n)]
+            for i in range(n):
+                for j in range(i + 1, n):
+                    with self.subTest(kind=kind, pair=(i, j)):
+                        self.assertFalse((cells[i] == cells[j]).all())
+
     def test_viaduct_bicycle_same_rows(self):
         """駐輪場の 2・3 は 0・1 と同じ絵"""
         a = sheet("ami_viaduct_bicycle")
