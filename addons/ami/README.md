@@ -197,7 +197,18 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 直さない見た目と制限 | [docs/v1-known-limitations.md](docs/v1-known-limitations.md) |
 | リリースの説明（版ごとに書く） | [docs/release-notes-template.md](docs/release-notes-template.md) から |
 
-この README は開発する人向け。版を上げたら、player-guide.md の「変更履歴」に項目を足す。
+この README は開発する人向け。
+
+### 版の変更の行（`changes/`）
+
+遊ぶ人に見える変更を入れる PR は、player-guide.md の「変更履歴」を直に書き換えず、`changes/<入れる版>-<issue の番号>.md` を足す（例 `changes/v1.15-1414.md`。#1406。同じ所に行を足す PR どうしがぶつからないように）。中身は版の下に並ぶ行だけ:
+
+```md
+- 盛土の法面の網目をそろえた（[盛土](../docs/player-guide.md#盛土)）
+  - 続きや内訳は字下げする
+```
+
+敷き方の頁の見出しへのリンクは上の形で書く（まとめるときに `#盛土` へ直る）。入れる版が変わったら、ファイルの名前を変える。版のタグを付ける前に `python -X utf8 pack/changelog.py --version v<番号>`（公開する日が今日でなければ `--date`）で player-guide.md にまとめ、消えたファイルと一緒にコミットする。その版か前の版のファイルが残ったタグは、CI が止める。
 
 ## 遊ぶ人向けの敷き方
 
@@ -298,7 +309,7 @@ python -X utf8 pack/build.py                                                    
 - `src/`（dat とシート）はコミットする。`dist/` と `work/` はコミットしない
 - 配る zip は `python -X utf8 pack/release.py --version <版> --paks <pak>...`（`work/release/ami-<版>.zip`。`--paks` は `dist/` の pak の名前を拡張子なしで並べる）。中身は `pak128/` の pak と、`release/readme.txt`（遊ぶ人向けの説明。`{version}` を版の名前に置き換える）・`release/license.txt`（CC BY 4.0 と帰属）・`ami_lineup.txt`（選んだ pak に入る物の一覧。`lineup.py` が `src/` の dat と `build.py` の `KINDS` から作る。列は名前・日本語の名前（`ja_ami.tab` から。#1047）・種類・最高速度・購入費・維持費・登場年。`python -X utf8 pack/lineup.py --format html` で同じ一覧を HTML でも出せる）・`release/text/` の訳のファイル（`pak128/text/` に入れる。#122）・`release/guide/` の置き方の画像（zip の `guide/`。撮り直しは `ingame/guide.sh`。名前を並べて渡すとその画像だけを撮り直す（例 `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/guide.sh lane4 roundabout`）。#544）。全部入りの `ami` と種類別を同時に選ぶと止まる（同じ物を二重に読む）。readme の元に固定の版名（`v1.0`・`ami-v1.0.zip`・`beta.3` など。本体の版の `v63.3` は版名にしない）が書いてあっても止まる（版ごとの変更は Release の説明に書き、readme には `{version}` だけを書く。`check.sh` も `release.py --check` で `release/readme*.txt` を確かめる。#345）。`--extract` で `work/release/ami-<版>/` にも展開する
   - **版の配り方**（[#1368](https://github.com/128na/simutrans-addon-dev/issues/1368)）:
-    1. 配るコミットに版のタグ（`ami-v<番号>`）を付けて push する。`.github/workflows/addon-ami-release.yml` が、主と旧描画位置の zip を組んで照合し、2 つを添えた**下書き**の Release を作る（説明は「【要編集】」と SHA-256 だけ）。組み立てか照合が落ちたときと、同じタグの Release がもうあるときは作らない。ゲームの検査（下の項）が全部合格すると、その検査が作った検証マップの `ami-v<番号>-checkmap.zip`（保存データ・`index.md`・`index.tsv`）も下書きに添える（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）。添わなかったときは、CI の artifact の `ami-game-check` の `v<番号>/checkmap/`、または手元の検査（`--only checkmap`）の `work/release/check/v<番号>/checkmap/` の 3 つを zip にして `gh release upload ami-v<番号> ami-v<番号>-checkmap.zip` で添える。組み直すときと、下書きを作る途中で落ちて半端な下書きが残ったときは、下書きを手で消してから workflow を流し直す
+    1. `changes/` の行を[まとめて](#版の変更の行changes)、配るコミットに版のタグ（`ami-v<番号>`）を付けて push する。`.github/workflows/addon-ami-release.yml` が、主と旧描画位置の zip を組んで照合し、2 つを添えた**下書き**の Release を作る（説明は「【要編集】」と SHA-256 だけ）。組み立てか照合が落ちたときと、同じタグの Release がもうあるときは作らない。ゲームの検査（下の項）が全部合格すると、その検査が作った検証マップの `ami-v<番号>-checkmap.zip`（保存データ・`index.md`・`index.tsv`）も下書きに添える（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）。添わなかったときは、CI の artifact の `ami-game-check` の `v<番号>/checkmap/`、または手元の検査（`--only checkmap`）の `work/release/check/v<番号>/checkmap/` の 3 つを zip にして `gh release upload ami-v<番号> ami-v<番号>-checkmap.zip` で添える。組み直すときと、下書きを作る途中で落ちて半端な下書きが残ったときは、下書きを手で消してから workflow を流し直す
     2. タグを持ち出した作業ツリーで、下書きの zip を取り、その zip のまま確かめる。取った zip の SHA-256（道具の出力の `[check] SHA-256` の 2 行）が、下書きの説明の値と同じかも見る
 
        ```bash
