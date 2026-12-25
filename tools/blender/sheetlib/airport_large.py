@@ -50,7 +50,7 @@ from .depot import ALPHA_KEEP, BUILDING_DROP, DEPOT_FRONT_SIDES, _depot_box, _de
 # 大型の駐機場（type=stop）と 3×3 の格納庫（type=extension の建物と、口の升の type=depot の車庫）。#1046。
 # 元は pak256 の draw_airport_large.py の「大型の駐機場（停留所とエプロン）と格納庫」（stand_ground・stand_gate・wide_tile。MIT。同じ著作者）。
 # 駐機場の形と寸法（m）は pak256 と同じで、Blender の立体で描き直した（pak256 は 2D の面）。1 升 = 26.4m = TILE。
-# - 駐機場: 1 升の中だけ。舗装はエプロン（apron_colour。つながり方で変わらない）に、誘導の黄線と胴の真ん中が止まる所の印、
+# - 駐機場: 1 升の中だけ。舗装はエプロン（apron_colour。つながり方で変わらない）に、つながる辺から升の真ん中までの誘導の黄線と停止線（#1397）、
 #   脇の奥の辺（線が南北なら西、東西なら北）に低いゲートと搭乗橋。全部を奥の絵（飛行機の下。翼の下に入るので低い）にする。
 # - 格納庫: 3×3 を 1 つの立体で組み、升ごとに、その升の物だけをカメラに映して描く（ほかの升の物は影だけ落とす。depot の _depot_render_layer）。
 #   奥の絵は床と奥の壁（北・西）、手前の絵は屋根と手前の壁（南・東）。口の升（HANGAR_MOUTH）の口の側の壁は、高さ HANGAR_DOOR_M から上だけ。
@@ -174,22 +174,14 @@ def _along_across(side, u, v):
     return {"s": (1 - v, u), "n": (v, u), "e": (1 - u, v), "w": (u, v)}[side]
 
 
-def _ref_along(side):
-    """胴の真ん中（車両の基準点）が止まる所（つながる辺からの距離）。本体は経路の最後の升で、北・西へ向かう（南・東から入る）と升の真ん中、
-    南・東へ向かう（北・西から入る）と出口の辺で止める（vehicle/simvehicle.cc の hop。pak256 の ref_along）"""
-    return 0.5 if side in ("s", "e") else 1.0
-
-
 def stand_colour(side):
-    """駐機場の地面の色の関数: エプロンの舗装に、誘導の黄線（升の真ん中を通り、つながる辺へ）と止まる所の印"""
-    ra = _ref_along(side)
-    cut = (ROAD_CY - GROUND_CY) * 8 / CELL   # 板の色は下へ写す（paint_drop）ので、出口の辺の印は、切れる分だけ奥へ太くする
-
+    """駐機場の地面の色の関数: エプロンの舗装に、つながる辺から升の真ん中までの誘導の黄線と、真ん中の止まる所の横の印。
+    印はどの向きも升の真ん中に描く（#1397、ユーザーの指示）。本体が北・西の向きで飛行機を止めるのは出口の辺なので、そこでは機体と印がずれる"""
     def colour(_r, u, v):
         a, c = _along_across(side, u, v)
-        if abs(c - 0.5) < LINE:
+        if abs(c - 0.5) < LINE and a < 0.5 + LINE:
             return YELLOW
-        if abs(c - 0.5) < STAND_MARK_HALF and (abs(a - ra) < LINE if ra < 1.0 else a > 1.0 - 2 * LINE - cut):
+        if abs(c - 0.5) < STAND_MARK_HALF and abs(a - 0.5) < LINE:
             return YELLOW
         return apron_colour(u, v)
     return colour
