@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_sign_crosswalk cursor 1 4 12a63e4b40edc6a7578547160995d044202d777110eccf1e6b100ea1f60ecd9f
-ami_sign_crosswalk icon 0 4 3dd75f719c9bb21ce80af3b69b45c2db24993f5508a491bd753575f3015c5bcc
+ami_sign_crosswalk cursor 1 4 b7e16acfe46a052035e80c00b3da0ca4f9ed897cd6b700793f2930899788cfa1
+ami_sign_crosswalk icon 0 4 7f2766eb7488864c3e42ef94ba3e8b648ffbe2f159ec8b016af8ac98487cace3
