@@ -1805,8 +1805,8 @@ _CROSSING_LOOK["panel"].update(flat=True, snow=("crossing_panel_snow", (0.86, 0.
 CROSSING_RAMP = dict(foot=2.2, rgb=(96, 95, 93), mix=(0.50, 0.85), gain={"s": 1.14, "w": 1.06, "n": 0.88, "e": 0.82},
                      snow_gain={"s": 1.0, "w": 1.0, "n": 0.93, "e": 0.90}, keep_lines=True, grain=0.03)
 _CROSSING_LOOK["ramp"] = CROSSING_RAMP
-# 踏切の種別（#1348）: 40 km/h 以下の道（生活道路・舗装の里道）は第 3 種（警標と赤い灯だけで、遮断機が無い）、土の道は第 4 種（警標の柱だけ）。
-# それより速い道は第 1 種のまま。第 3 種・第 4 種の警標は黄黒の X（板の長さ・幅・黒い縞の始まりと終わり・傾き）
+# 踏切の種別（#1348・#1373）: 舗装の里道（30 km/h）は第 3 種（警標と赤い灯だけで、遮断機が無い）、土の道（20 km/h）は第 4 種（警標の柱だけ）。
+# 生活道路（40 km/h）とそれより速い道、歩行者専用の歩道の踏切は第 1 種。第 3 種・第 4 種の警標は黄黒の X（板の長さ・幅・黒い縞の始まりと終わり・傾き）
 CROSSING_SIGN = (1.7, 0.20, 0.32, 0.55, 40)
 _GRADE3 = dict(grade=3, sign=CROSSING_SIGN)
 _GRADE4 = dict(grade=4, sign=CROSSING_SIGN)
@@ -1825,6 +1825,17 @@ _STREET_LOOKS = {
     catalog.STREET_ROAD_DIRT: dict(_STREET_LOOK, **_GRADE4, ramp=dict(_STREET_RAMP, rgb=(150, 128, 98), mix=(0.45, 0.85), snow_mix=0.15, grain=0.12)),
 }
 
+# 歩道の踏切（#1373）: 道路の属性の歩道 4 物（1 km/h）で共通。歩行者専用の第 1 種で、灰色の舗装の狭い踏板・点字ブロック・車止めの柵。歩道のセルは写さず、
+# 踏板の外は下の歩道の絵がそのまま見える（4 物のどの舗装とも色がずれない）。遮断かんは 1 本で通路の全幅（±half）をふさぐ
+WALK_CROSSING = dict(
+    lamp=CROSSING_LAMP, flange_w=0.15, sign=CROSSING_SIGN, post_side=3.1, arm_len=5.1,
+    walk=dict(half=2.2, wide=1.25, foot=(1.95, 2.6), apron=(3.0, 3.45), gap=0.09, dark=(0.10, 0.10, 0.096), snow=(1.6, 0.05, 0.75),
+              bands=dict(inner=(1.1, [(0.34, 0.336, 0.325), (0.38, 0.375, 0.363)]), outer=(1.1, [(0.34, 0.336, 0.325), (0.38, 0.375, 0.363)]),
+                         ramp=(2.2, [(0.40, 0.395, 0.383)]), apron=(1.1, [(0.42, 0.415, 0.402), (0.46, 0.454, 0.44)])),
+              tactile=dict(far=(2.10, 2.50), near=(2.85, 3.25), half=1.875, pitch=0.3125, rgb=((0.60, 0.44, 0.09), (0.40, 0.29, 0.06)))),
+    # 柵は、警報機の柱と反対の側へ寄せる（南北の道で、奥の柵が柱に隠れないように）
+    stops=dict(dist=4.1, at=(-0.05, 1.5), size=(1.2, 1.05, 0.18), body=(0.74, 0.75, 0.76), band=(0.90, 0.20, 0.03)))
+
 
 # 雪の絵のタイルの両端（線路に沿う位置 |s| が 3.5〜4.5。その外は way の絵のまま）を、線路の雪の絵へなじませて、隣の線路のタイルとの段を消す（#1348）。
 # 在来線はバラスト軌道の絵で代表する（コンクリート・はしごの雪の絵とほぼ同じ。スラブは少し暗い）。狭軌はバラストの狭軌。線路のシートの後に描く
@@ -1835,15 +1846,22 @@ def _crossing_look(road, track):
     """道ごとの踏切の見た目（crossing_sheet の引数）。狭軌の踏切も同じ。track は、雪の絵の端をなじませる線路の way の名前"""
     if road in _STREET_LOOKS:  # 踏板の外は、下の線路の絵がそのまま見える
         return _STREET_LOOKS[road]
-    return dict(_CROSSING_LOOK, snow_track=(track + ".png", *CROSSING_SNOW_TRACK), **(_GRADE3 if road == catalog.ROAD_LOCAL else {}))
+    if road == catalog.SIDEWALK_CROSSING_ROAD:
+        return dict(WALK_CROSSING, kerb_track=track + ".png")
+    return dict(_CROSSING_LOOK, snow_track=(track + ".png", *CROSSING_SNOW_TRACK))
 
 
 # 線路の踏切と、狭軌の踏切（#663）。狭軌の版は同じ作りで、レールの幅だけ狭軌（踏板・警報機の位置は変えない）。道の種類ごとに 1 枚ずつ
 for _r in catalog.ROADS + catalog.STREET_ROADS:
     for _sheet, _rail, _track in ((catalog.crossing_sheet(_r), (RAIL_IN, RAIL_OUT, RAIL_Z1), catalog.RAIL_BALLAST.way),
                                   (catalog.narrow_crossing_sheet(_r), (NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1), catalog.NARROW_BALLAST)):
-        SHEETS[_sheet] = (lambda s, r, rail, track: lambda: R.crossing_sheet(
-            s, r.way + ".png", _DATUMS, rail=rail, **_crossing_look(r, track)))(_sheet, _r, _rail, _track)
+        SHEETS[_sheet] = (lambda s, r, rail, track: lambda: R.crossing_sheet(s, r.way + ".png", _DATUMS, rail=rail, **_crossing_look(r, track)))(
+            _sheet, _r, _rail, _track)
+# 歩道の踏切（#1373）。道のセルは写さない。縁石を塗る線路の直線のセルが線路の種類で違うので、線路ごとに 1 枚
+for _sheet, _track in catalog.SIDEWALK_CROSSING_SHEETS.items():
+    _rail = (NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1) if _track in catalog.NARROWS else (RAIL_IN, RAIL_OUT, RAIL_Z1)
+    SHEETS[_sheet] = (lambda s, rail, track: lambda: R.crossing_sheet(
+        s, None, _DATUMS, rail=rail, **_crossing_look(catalog.SIDEWALK_CROSSING_ROAD, track)))(_sheet, _rail, _track)
 # 線路との交差は、上に描かれる狭軌の道床に隠れる線路のレールだけを描き直す（共通の 1 枚）。描き直す長さは、道床の肩の半幅 BALLAST_SHOULDER × NARROW_BED_K と
 # 手前を広げる量（NEAR_WIDEN。#1141）より 0.2 長く
 SHEETS[catalog.NARROW_CROSSING_RAIL_SHEET] = lambda: R.rail_crossing_sheet(

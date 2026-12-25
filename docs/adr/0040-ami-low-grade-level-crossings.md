@@ -2,6 +2,7 @@
 
 > ステータス: Accepted (2026-12-25。進捗管理の判断。ユーザーの指摘（同日のテストプレイ）から)
 > 由来: [#1348](https://github.com/128na/simutrans-addon-dev/issues/1348)
+> 一部置き換え: 40 km/h（生活道路）の第 3 種は [ADR 0043](0043-ami-pedestrian-level-crossing.md) で第 1 種へ戻した
 
 ## 背景と問題
 

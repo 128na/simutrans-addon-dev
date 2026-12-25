@@ -49,6 +49,9 @@ for _n in catalog.STREETS:  # 細い田舎道（#1331）: 生活道路のシー�
 for _r in catalog.STREET_ROADS:  # 狭軌の版も同じ道のセルを写す（#1348）
     AFTER[catalog.crossing_sheet(_r)] = (_r.way,)
     AFTER[catalog.narrow_crossing_sheet(_r)] = (_r.way,)
+# 歩道の踏切（#1373）: 歩道のセルは写さず、縁石を塗る線路のシートだけを読む
+for _sheet, _way in catalog.SIDEWALK_CROSSING_SHEETS.items():
+    AFTER[_sheet] = (_way,)
 for _r in catalog.CANAL_ROADS:
     AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
 AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)

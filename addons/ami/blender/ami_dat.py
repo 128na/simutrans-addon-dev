@@ -943,8 +943,12 @@ def _crossing_images(sheet):
 
 
 def crossing_dat_text(name, track_way, road, sheet):
-    t, r = VALUES[track_way], VALUES[road.way]
-    out = _head(f"# AMI: {name}（CC BY 4.0）。{track_way} × {road.way} の踏切。シートは blender/render.py が描く",
+    road_way, r = road.way, VALUES.get(road.way)
+    if road == catalog.SIDEWALK_CROSSING_ROAD:  # 歩道の踏切（#1373）。値は道路の属性の歩道の物
+        road_way, v = catalog.SIDEWALK_CROSSING_WAY, SIDEWALK_ROAD_VALUES
+        r = dict(speed=v["topspeed"], intro_year=v["intro_year"])
+    t = VALUES[track_way]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{track_way} × {road_way} の踏切。シートは blender/render.py が描く",
                 "crossing", name, max(t["intro_year"], r["intro_year"]),
                 after=["sound=-1", "waytype[0]=road", f"speed[0]={r['speed']}", f"waytype[1]={t['waytype']}", f"speed[1]={t['speed']}"])
     return NL.join(out + _crossing_images(sheet)) + NL
@@ -1407,8 +1411,11 @@ def write_all():
         put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
     for name, (track, road) in catalog.STREET_CROSSINGS.items():  # 細い田舎道の踏切（#1331・#1348）
         put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
+    for name, (track, road) in catalog.SIDEWALK_CROSSINGS.items():  # 歩道の踏切（#1373）
+        put(name, crossing_dat_text(name, track.way, road, name))
     for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items():  # 狭軌の踏切（#663）
-        put(name, crossing_dat_text(name, narrow, road, catalog.narrow_crossing_sheet(road)))
+        sheet = name if name in catalog.SIDEWALK_CROSSING_SHEETS else catalog.narrow_crossing_sheet(road)
+        put(name, crossing_dat_text(name, narrow, road, sheet))
     for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items():
         put(name, narrow_rail_crossing_dat_text(name, narrow, track))
     for name, way in catalog.CANAL_CROSSINGS.items():

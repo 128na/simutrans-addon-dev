@@ -592,6 +592,8 @@ def crossing_under(sheet):
     for track, road in catalog.STREET_CROSSINGS.values():
         if catalog.crossing_sheet(road) == sheet:
             names += [road.way, track.way]
+    if sheet in catalog.SIDEWALK_CROSSING_SHEETS:   # 歩道の踏切（#1373）。道は道路の属性の歩道 4 物と、その絵の歩道
+        names += [catalog.SIDEWALK_CROSSING_SHEETS[sheet], *catalog.SIDEWALK_ROADS.values(), *catalog.SIDEWALK_ROADS]
     if names:   # crossing_sample.nut は専用の踏切を持たない線路（木まくらぎ。#476）も敷く
         names += [t.way for t in catalog.TRACKS if not t.crossing]
     for way in catalog.CANAL_CROSSINGS.values():

@@ -20,7 +20,8 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0019](../../docs/adr/0019-ami-cable-stayed-dressing.md): 斜張橋に見せる飾りを、SIS と同じ作り（本線の両脇に敷く `maglev_track` の高架の way）で入れる。ADR 0008 の「橋に見せる補助の way」の除外を置き換える
 - [ADR 0034](../../docs/adr/0034-ami-embankment-building-8-layouts.md): 盛土の建物を 2 物ずつ 8 向きにまとめる（ADR 0018 の「8 向きにしない」を置き換える）
 - [ADR 0039](../../docs/adr/0039-ami-include-riverbed-buildings.md): 河原の草・葦・丸石を範囲に入れる（名所の建物）。水際の護岸は入れない
-- [ADR 0040](../../docs/adr/0040-ami-low-grade-level-crossings.md): 土の道を 20 km/h にし、40 km/h 以下の踏切を第 3 種・第 4 種にする
+- [ADR 0040](../../docs/adr/0040-ami-low-grade-level-crossings.md): 土の道を 20 km/h にし、40 km/h 以下の踏切を第 3 種・第 4 種にする（生活道路は ADR 0043 で第 1 種へ戻した）
+- [ADR 0043](../../docs/adr/0043-ami-pedestrian-level-crossing.md): 道路の属性の歩道に歩行者専用の第 1 種の踏切を足し、生活道路の踏切を第 1 種へ戻す
 - [ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md): 運河の物は配らず、定義と描く道具は残す（景観の運河と運河の船庫は ADR 0033、水路の踏切は ADR 0031 で配布に戻した）
 - [ADR 0025](../../docs/adr/0025-ami-include-airport.md): 空港（air の道）を入れる
 - [ADR 0026](../../docs/adr/0026-ami-include-tollgate.md): 料金所を入れる
@@ -142,10 +143,10 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 中央分離帯の街灯 | 道路に重ねる way-object。4 車線の分離帯・分離帯の植栽と、6 車線の生け垣に、2 灯の街灯と夜の光だまりを重ねた版。2 マスに 1 本になるよう、街灯の無い物と交互に置く（#1143） | `ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light` |
 | 電柱 | 歩道に重ねる way-object。タイルのわきに立てる電柱だけと、柵の版ごとの柵つき（#120） | `ami_sidewalk_pole_<版>`・`ami_wall_sidewalk_<版>_pole` |
 | 道路の電柱 | 道路に重ねる way-object。道路の片側の電柱と電線（飾り。電化はしない。#662） | `ami_road_pole_<版>` |
-| 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257） | `ami_crossing_<線路>_<道路>` |
+| 踏切 | 線路 4 種 × 道路 4 種の 16 個の crossing（#111。幹線道路は #257）、里道・土の道の 8 個（#1331）、歩道の歩行者専用の 4 個（#1373） | `ami_crossing_<線路>_<道路>`・`ami_crossing_<線路>_road_sidewalk` |
 | 運河 | 地面より低い水面とコンクリートの護岸の水路（waytype `water`）。運河の船庫は別の building（#161・#1138） | `ami_canal_scenic`・`ami_canal_depot` |
 | 水路の踏切 | 線路 4 種・道路 3 種 × 運河の 7 個の crossing（#117・#1056） | `ami_crossing_<線路\|道路>_canal` |
-| 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・里道 2 種・線路 4 種の 20 個の crossing（#663・#1348） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
+| 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・里道 2 種・歩道・線路 4 種の 22 個の crossing（#663・#1348・#1373） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
 景観（盛土・道路標識・信号機・斜張橋に見せる飾り・空港の道と駐機場・格納庫・料金所）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。
 

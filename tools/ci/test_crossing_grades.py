@@ -24,7 +24,7 @@ crossing.box = lambda *a, **k: ([], [])
 crossing.mesh_object = lambda name, *a: name
 crossing._boxes_along = lambda p, d, length, w, start, mats, name, stripe: [name]
 grades = {r.way: render._crossing_look(r, "ami_rail_ballast").get("grade", 1)
-          for r in [*render.catalog.ROADS, *render.catalog.STREET_ROADS]}
+          for r in [*render.catalog.ROADS, *render.catalog.STREET_ROADS, render.catalog.SIDEWALK_CROSSING_ROAD]}
 parts = {g: sorted(set(crossing._assembly((0, 0), (1, 0), (0, 1), closed, grade=g)))
          for g in (1, 3, 4) for closed in (True,)}
 
@@ -44,14 +44,17 @@ for n in ("set_anchor", "_ground_mask", "_erase_center", "straight", "clear_mode
           "save_rgba", "make_sheet"):
     setattr(crossing, n, mock.MagicMock())
 crossing._deck = crossing._stop_lines = lambda *a, **k: []
-def run(**kw):
+crossing._walk_deck = crossing._car_stops = lambda *a, **k: []
+crossing._over_clear = crossing._cover_kerb = mock.MagicMock()
+def run(road="road.png", **kw):
     calls.clear()
-    crossing.crossing_sheet("s", "road.png", {"rail": 0}, **kw)
+    crossing.crossing_sheet("s", road, {"rail": 0}, **kw)
     with open(os.path.join(tmp, "s" + crossing.ROAD_STAMP_SUFFIX), encoding="utf8") as f:
         stamp = f.read().splitlines()
     return {"extra": sorted({len(c) - 2 for c in calls}), "grade": sorted({c[3] for c in calls if len(c) > 3}),
-            "track": sum(line.startswith("way.png ") for line in stamp)}
-sheets = {"default": run(), "third": run(grade=3), "fourth": run(grade=4), "snow": run(snow_track=("way.png", 1, 2))}
+            "track": sum(line.startswith("way.png ") for line in stamp), "lines": len(stamp)}
+sheets = {"default": run(), "third": run(grade=3), "fourth": run(grade=4), "snow": run(snow_track=("way.png", 1, 2)),
+          "walk": run(None, walk={}, stops={}, kerb_track="way.png")}
 print("@@" + json.dumps({"grades": grades, "parts": parts, "sheets": sheets}))
 """
 
@@ -66,8 +69,8 @@ class CrossingGradeTest(unittest.TestCase):
 
     def test_grade_per_road(self):
         self.assertEqual(self.got["grades"], {
-            "ami_road_local": 3, "ami_road_general": 1, "ami_road_trunk": 1, "ami_road_expressway": 1,
-            "ami_road_narrow_paved": 3, "ami_road_narrow_dirt": 4})
+            "ami_road_local": 1, "ami_road_general": 1, "ami_road_trunk": 1, "ami_road_expressway": 1,
+            "ami_road_narrow_paved": 3, "ami_road_narrow_dirt": 4, "ami_road_sidewalk": 1})
 
     def test_parts_per_grade(self):
         parts = self.got["parts"]
@@ -78,9 +81,10 @@ class CrossingGradeTest(unittest.TestCase):
     def test_crossing_sheet_passes_grade_and_track_stamp(self):
         sheets = self.got["sheets"]
         # 既定は _assembly(pos, a, f, closed, lamp) の 5 個だけで呼ぶ（pak256 の差し替えと互換）
-        self.assertEqual(sheets["default"], {"extra": [0], "grade": [], "track": 0})
+        self.assertEqual(sheets["default"], {"extra": [0], "grade": [], "track": 0, "lines": 4})
         self.assertEqual((sheets["third"]["grade"], sheets["fourth"]["grade"]), ([3], [4]))
         self.assertEqual(sheets["snow"]["track"], 2)  # 雪の ns・ew の線路のセル
+        self.assertEqual((sheets["walk"]["track"], sheets["walk"]["lines"]), (4, 4))  # 歩道の踏切の控えは線路のセルだけ（#1373）
 
 
 if __name__ == "__main__":
