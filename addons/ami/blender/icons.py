@@ -131,7 +131,8 @@ def picture_keys(d, kind, for_cursor):
     if kind == "station":  # 駅舎（#1330）: 入口が南の向き（layout 0）
         return [["backimage[0][0][0][0][0][0]"]]
     if kind == "footbridge":  # 跨線橋（#1330）: 南北の線路の手前の、北の端の形（layout 12）。階段の口と橋の窓が見える。1 マスだけの形（14）は橋だけ（#1374）
-        return [["backimage[12][0][0][0][0][0]", "frontimage[12][0][0][0][0][0]"]]
+        layout = 10 if d["name"] == catalog.RAIL_FOOTBRIDGE_REVERSE else 12  # 逆向き（#1379）は南の端の形
+        return [[f"{key}[{layout}][0][0][0][0][0]" for key in ("backimage", "frontimage")]]
     if kind == "turntable":  # つながりの無い 1 タイル（転車台）の絵（#314）
         return [["image[-][0]"]]
     if kind == "depot":  # 道が南へ出る向き（layout 0）の奥と手前の絵
@@ -182,7 +183,7 @@ def cell_rgba(sheet, r, c):
     clear = np.all(np.abs(x[..., :3] * 255 - TRANSPARENT) < 1.5, axis=2)
     if sheet in catalog.NIGHT_LIGHT_SHEETS:  # 夜の灯りは昼の絵に要らない
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
-    if sheet == catalog.RAIL_FOOTBRIDGE:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
+    if sheet in catalog.RAIL_FOOTBRIDGES:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
         clear |= x[..., 3] < 1
     x[clear, 3] = 0
     # 半透明のガラス（チューブのカバー。#443）も不透明として重ねる（アイコン・カーソルは 32 画素の小さな絵で、半透明のままだと

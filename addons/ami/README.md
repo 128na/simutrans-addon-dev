@@ -73,7 +73,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
-| 駅の上屋・駅舎・跨線橋 | `ami_rail_platform_canopy`（上屋つきのホーム）・`ami_rail_station`（木造の駅舎。付属の建物）・`ami_rail_footbridge`（跨線橋つきのホーム）。#1330・ADR 0038。上屋つきのホームは OTRP 専用で斜め・坂にも建ち（#1354・ADR 0041）、ほかの 2 つは平地の直線だけ。[「駅の上屋・駅舎・跨線橋の作り」](docs/objects/station.md) |
+| 駅の上屋・駅舎・跨線橋 | `ami_rail_platform_canopy`（上屋つきのホーム）・`ami_rail_station`（木造の駅舎。付属の建物）・`ami_rail_footbridge`（跨線橋つきのホーム）・`ami_rail_footbridge_reverse`（橋と階段を線路の方向に反転した物。#1379）。#1330・ADR 0038。上屋つきのホームは OTRP 専用で斜め・坂にも建ち（#1354・ADR 0041）、ほかの 3 つは平地の直線だけ。[「駅の上屋・駅舎・跨線橋の作り」](docs/objects/station.md) |
 | 路面電車の低床ホーム | `ami_tram_platform`（直線・斜め・坂）・`ami_tram_platform_curve`（直角カーブに沿う曲線）（#1092。OTRP 専用。[「プラットホームの作り」](docs/objects/platform.md#路面電車の低床ホーム1092)） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |
 

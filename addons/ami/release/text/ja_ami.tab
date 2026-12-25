@@ -531,6 +531,8 @@ ami_rail_platform_canopy
 在来線の上屋つきホーム（AMI）
 ami_rail_footbridge
 在来線の跨線橋つきホーム（AMI）
+ami_rail_footbridge_reverse
+在来線の跨線橋つきホーム（逆向き）（AMI）
 ami_rail_station
 木造の駅舎（AMI）
 ami_rail_slab
