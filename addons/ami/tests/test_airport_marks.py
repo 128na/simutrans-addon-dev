@@ -217,6 +217,27 @@ class FaceTest(unittest.TestCase):
             d = 0.5 / 2 ** 0.5
             self.assertEqual(A.runway_colour(r, abs(cu - d), abs(cv - d)), "white", r)
 
+    def test_threshold_stripes_are_evenly_spaced_across_the_tiles(self):
+        # 末端の横断帯: 舗装 45m の幅（路肩の升・中央の升・路肩の升）をまたいで、幅 1.8m の 12 本が 1.8m おき、まん中だけ 3.6m（#1351）
+        m, side_w, step = 26.4, (45 - 26.4) / 2 / 26.4, 0.001
+        for axis, bit in (("ew", E), ("ns", S)):
+            with self.subTest(axis=axis):
+                def colour(x):
+                    c, t = (x if 0 <= x < 1 else x % 1), 0.3
+                    u, v = (t, c) if axis == "ew" else (c, t)
+                    if 0 <= x < 1:
+                        return A.runway_colour(bit, u, v)
+                    return A.rw_shoulder_colour(axis, "back" if x < 0 else "front", bit, u, v)
+
+                white = [colour(-side_w + (i + 0.5) * step) == "white" for i in range(int((1 + 2 * side_w) / step))]
+                edges = [i for i in range(1, len(white)) if white[i] != white[i - 1]]
+                self.assertEqual(len(edges), 24)  # 12 本の始めと終わり
+                lengths = np.diff(edges) * step * m
+                want = [1.8] * 23
+                want[11] = 3.6
+                np.testing.assert_allclose(lengths, want, atol=2 * step * m)
+                self.assertAlmostEqual(edges[0] * step * m, 0.9, delta=2 * step * m)
+
     def test_overrun_covers_the_row_the_way_leaves_open(self):
         # 過走帯の升は、手前の way が空ける行まで塗る（空けると境に地面の点線が出た。#1216）。舗装の無い升は広げない
         cy = A.GROUND_CY + A.BUILDING_DROP
