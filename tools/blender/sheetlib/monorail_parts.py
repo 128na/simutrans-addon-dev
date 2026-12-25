@@ -19,7 +19,7 @@ from mathutils import Vector
 
 from sheet_dims import UNIT_M, dim
 
-from .core import H, SCALE, TILE, Part, box, merge, sweep, tiled_concrete_material
+from .core import H, SCALE, TILE, Part, box, material, merge, sweep, tiled_concrete_material
 from .track_parts import _edge_reach, to_end_wall_shape
 from .wall_parts import ELEV_STEPS, PIER_FOOT, WALL_W
 
@@ -604,6 +604,8 @@ MONO_SLIT_RGB = (0.055, 0.055, 0.06)
 MONO_JOINT_WALL_RGB = (0.50, 0.50, 0.48)
 MONO_FOOT_RGB = (0.45, 0.45, 0.43)
 MONO_BED_RGB = (0.33, 0.32, 0.30)
+MONO_BED_SNOW_RGB = (0.84, 0.86, 0.90)
+MONO_BED_DIAG_LIT, MONO_BED_DIAG_EMIT = 0.29, 0.62  # 斜めの盛りの雪: 光の当たる分の割合・自分で光る強さ
 MONO_GRASS = {"dark": (0.17, 0.48, 0.06), "mid": (0.30, 0.74, 0.11), "straw": (0.52, 0.58, 0.18)}  # 草の色（雪の絵では草を消す）
 
 _M_MONO_STEEL = ("mono_steel", MONO_STEEL_RGB, 0.6)
@@ -618,6 +620,17 @@ def _bed_material():
 
 def _foot_snow_material():
     return _snow_top(_M_MONO_FOOT, "mono_foot_snow")
+
+
+def _bed_diag_snow_material():
+    """斜めの桁の足元の盛りの雪: 桁の影に入る側も、直線の盛りの影と同じくらいの明るさにする（光の当たり方を弱め、その分を自分で光らせる）。
+    画面で縦向きの斜めは、片側の盛りが全部影に入り、灰色のギザギザの壁に見えた"""
+    mat = material("mono_bed_diag_snow", MONO_BED_SNOW_RGB, 0.9)
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (*(c * MONO_BED_DIAG_LIT for c in MONO_BED_SNOW_RGB), 1)
+    bsdf.inputs["Emission Color"].default_value = (*MONO_BED_SNOW_RGB, 1)
+    bsdf.inputs["Emission Strength"].default_value = MONO_BED_DIAG_EMIT
+    return mat
 
 
 def _clear_material():
@@ -635,7 +648,7 @@ def _clear_material():
 # 雪の絵の材質の差し替え（MONO_SNOW_SKIN・suspended_snow_skin に足す）
 MONO_DETAIL_SNOW_SKIN = {
     "mono_joint": ("mono_snow", MONO_SNOW_RGB, 0.9), "mono_foot": _foot_snow_material,
-    "mono_bed": ("mono_bed_snow", (0.84, 0.86, 0.90), 0.9),
+    "mono_bed": ("mono_bed_snow", MONO_BED_SNOW_RGB, 0.9), "mono_bed_diag": _bed_diag_snow_material,
     **{f"mono_grass_{_t}": _clear_material for _t in MONO_GRASS},
 }
 SUSP_DETAIL_SNOW_SKIN = {
@@ -869,7 +882,10 @@ def monorail_detail_parts(elevated=False):
     )
     if elevated:
         return parts
-    return parts + (_detail_part("mono_bed", _bed_material, _bed_shape),) + tuple(
+    # 盛りは、直線と斜めで部品を分ける（形と夏の材質は同じ。雪の絵の材質だけ違う）
+    beds = (_detail_part("mono_bed", _bed_material, lambda path, k: None if _is_diagonal(path) else _bed_shape(path, k)),
+            _detail_part("mono_bed_diag", _bed_material, lambda path, k: _bed_shape(path, k) if _is_diagonal(path) else None))
+    return parts + beds + tuple(
         _detail_part(f"mono_grass_{t}", (f"mono_grass_{t}", rgb, 1.0), _grass_shape(t), corridor=w + 0.1, solid=True) for t, rgb in MONO_GRASS.items())
 
 

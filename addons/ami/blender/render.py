@@ -1883,9 +1883,29 @@ def _depot_floor_way(kind):
     return way
 
 
+def _monorail_depot_sheet(name, kind):
+    """跨座式の車庫: 床は桁の形だけで抜く。way の絵で抜くと、足元の砕石と草の輪郭で床の縁がギザギザに欠けた（#1356）。
+    桁だけの行き止まり（s・e）を作業用のシートに描いて読み、使い終わったら消す。試し描き（SHEET_ONLY）は、行き止まりを描けないので way の絵で抜く"""
+    way = _depot_floor_way(kind)
+    if R.sheet_settings.ONLY:
+        return R.depot_model_sheet(R.sheet_path(name + ".png"), kind, R.WORK, way)
+    key = MONORAIL_KEY + "_floor"
+    R.TRACK_PROFILES[key] = dict(R.TRACK_PROFILES[MONORAIL_KEY], sheet=f"{catalog.MONORAIL}_floor", track_parts=R.monorail_parts(),
+                                 snow_skin=R.MONO_SNOW_SKIN, only=("ns", "s", "e"))
+    path, size = R.sheet_path(f"{catalog.MONORAIL}_floor.png"), 256 * R.SCALE
+    R.track_sheet(key)
+    try:
+        R.depot_model_sheet(R.sheet_path(name + ".png"), kind, R.WORK,
+                            lambda layout, snow: (path, *way(layout, snow)[1:3], *(v * R.SCALE for v in way(layout, snow)[3:]), size))
+    finally:
+        os.remove(path)
+
+
 # 絵は種類ごとの立体（#1231。sheetlib の depot_model.py・depot_kinds.py）
 for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
     SHEETS[_d.name] = (lambda d: lambda: R.depot_model_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind)))(_d)
+    if _d.kind == "monorail":
+        SHEETS[_d.name] = (lambda d: lambda: _monorail_depot_sheet(d.name, d.kind))(_d)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り。形と寸法は sheetlib の tollgate.py（道路の絵は way の絵なので、ここでは描かない）
 for _n in catalog.TOLLGATES:
     SHEETS[_n] = (lambda n: lambda: R.tollgate_sheet(R.sheet_path(n + ".png"), n[len(catalog.PREFIX + "tollgate_"):], R.WORK))(_n)
