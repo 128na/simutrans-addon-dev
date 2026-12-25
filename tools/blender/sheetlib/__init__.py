@@ -41,6 +41,7 @@
     marking      多車線と交差点の路面表示の way のシート（道路に重ねる白線と路面。名前が marking・MARKING で始まるものだけを出す）
     rotary_stop  駅前ロータリーの停留所（building の type=stop・waytype=road）の停車枠のシート（名前が rotary_stop・ROTARY_STOP で始まるものだけを出す）
     viaduct     高架の下に建てる小さい建物（店・改札口・駐輪場。#1183。viaduct_sheet だけを出す）
+    riverbed     河原の建物（葦原・丸石の河原・草むら。#1332。riverbed_sheet だけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
@@ -84,6 +85,7 @@ from . import rail_platform
 from . import tram_platform
 from . import rotary_stop
 from . import viaduct
+from . import riverbed
 from . import station_canopy, station_house, station_bridge
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
@@ -118,6 +120,8 @@ globals().update({_k: _v for _k, _v in vars(tram_platform).items() if _k.lower()
 globals().update({_k: _v for _k, _v in vars(rotary_stop).items() if _k.lower().startswith("rotary_stop")})
 # 高架の下の建物（#1183）も、名前が viaduct_sheet だけを出す（Kit・MATS などの名前がぶつかる）
 globals().update({"viaduct_sheet": viaduct.viaduct_sheet})
+# 河原の建物（#1332）も、riverbed_sheet だけを出す（Mesh・Tile などの短い名前を持つ）
+globals().update({"riverbed_sheet": riverbed.riverbed_sheet})
 # 駅の上屋・駅舎・跨線橋（#1330）も、シートを描く関数だけを出す
 globals().update({"station_canopy_sheet": station_canopy.station_canopy_sheet, "station_house_sheet": station_house.station_house_sheet,
                   "station_bridge_sheet": station_bridge.station_bridge_sheet})

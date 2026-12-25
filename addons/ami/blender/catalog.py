@@ -387,6 +387,9 @@ EMBANKMENT_BUILDING_SETS = {f"{PREFIX}embankment_building_{_new}": (f"{PREFIX}em
                                                   for _r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut")))}
 # 高架の下に建てる小さい建物（#1183。ADR 0036）: type=cur の建物。名前 → 描く種類（sheetlib の viaduct.py の kind）。向きは sheet_rows.VIADUCT_LAYOUTS
 VIADUCT_BUILDINGS = {f"{PREFIX}viaduct_{_k}": _k for _k in ("shop_a", "shop_b", "gate", "bicycle")}
+# 河原の建物（#1332。ADR 0039）: type=cur の 1x1。名前 → 描く種類（sheetlib の riverbed.py の kind）。向きは絵の版の違い
+RIVERBED_BUILDINGS = {f"{PREFIX}riverbed_{_k}": _k for _k in ("reed", "gravel", "grass")}
+RIVERBED_LAYOUTS = 4
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -663,6 +666,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # 盛土と路面表示の地の色は路面軌道と同じ。一覧の速度の欄は空ける
     ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372・#1139）
     ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
+    ("riverbed_", NameKind("rail", "河原の建物", speed=False)),  # 河原の葦原・丸石・草むら（#1332）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
     ("tram_platform_curve$", NameKind("tram", "{wt}の曲線のプラットホーム", speed=False, icon="platform", mark="曲")),  # #1092

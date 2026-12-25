@@ -1757,6 +1757,10 @@ for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
 for _name, _kind in catalog.VIADUCT_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.viaduct_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
 
+# 河原の建物（#1332）: 種類ごとに 1 枚（sheetlib の riverbed.py。列 = 絵の版の違い 4 つ、行 = 夏・雪）
+for _name, _kind in catalog.RIVERBED_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.riverbed_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+
 # 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
 for _name, (_host, _side) in catalog.STAYEDS.items():
     SHEETS[_name] = (lambda n, h, s: lambda: R.stayed_sheet(n, h, s))(_name, _host, _side)
