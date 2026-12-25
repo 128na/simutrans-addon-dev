@@ -18,6 +18,7 @@ WAY_FRONT_ROW = 4          # 手前の絵（frontimage）を持つ way の、奥
 WAY_FRONT_SNOW_ROWS = 8    # 手前の絵を持つ way の、夏の絵から雪の絵までの行のずらし（奥と手前の 8 行の下）
 CANAL_SNOW_ROWS = 4        # 運河の雪の行（笠石に雪）
 SIDEWALK_SNOW_ROWS = 4     # 歩道の雪の行
+AIRPORT_FRONT_ROW = 1      # 空港の奥の路肩の端（outer の back）の、奥の絵から手前の絵までの行のずらし（つながる向きが 1 つのセルだけ。#1420）
 
 
 def canal_snow_rows(has_front):

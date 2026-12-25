@@ -72,6 +72,29 @@ class SheetExportTest(unittest.TestCase):
             self.assertIs(getattr(sheetlib, name), getattr(airport, name), name)
 
 
+class TaxiwayBendTest(unittest.TestCase):
+    """誘導路の曲がりの外側（#1420）: 曲がりの升は細い縁だけを持ち、残りの三角は 2 つの路肩の端の升が半分ずつ描く"""
+
+    def test_bend_keeps_a_thin_edge(self):
+        _, airport, _ = load_sheetlib()
+        r = airport.S | airport.W   # 内側の角は (0, 1)
+        far = 1 + airport.TX_RIM
+        d = 0.5 ** 0.5
+        self.assertEqual(airport.taxiway_colour(r, (far - 0.01) * d, 1 - (far - 0.01) * d), airport.SHOULDER)
+        self.assertIsNone(airport.taxiway_colour(r, (far + 0.01) * d, 1 - (far + 0.01) * d))
+        self.assertEqual(airport.taxiway_colour(r, (far + 0.01) * d, 1 - (far + 0.01) * d, airport.TX_W), airport.SHOULDER)
+
+    def test_only_the_back_end_has_front_images(self):
+        with mock.patch.object(sys, "path", [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender")] + sys.path):
+            import ami_dat
+        back = ami_dat.airport_dat_text("ami_taxiway_shoulder_outer_back", "x")
+        for season, row in ((0, 1), (1, 5)):
+            for arm, col in (("s", 5), ("w", 6), ("n", 7), ("e", 8)):
+                self.assertIn(f"frontimage[{arm}][{season}]=x.{row}.{col},", back)
+            self.assertIn(f"frontimage[nsew][{season}]=-", back)
+        self.assertNotIn("frontimage", ami_dat.airport_dat_text("ami_taxiway_shoulder_outer_front", "x"))
+
+
 class StandPaintTest(unittest.TestCase):
     """大型の駐機場の板の色は、隣の way（地面より 1px 下）にそろえて下へ写す（#1222）"""
 

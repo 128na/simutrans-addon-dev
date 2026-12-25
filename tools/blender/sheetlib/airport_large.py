@@ -114,7 +114,7 @@ _LARGE_MATS = {  # 役 → (夏の材質, 雪の材質)。色は pak256 の GATE
     "bridge": (("airport_bridge", _lin((176, 182, 190)), 0.6),) * 2,
     "bridge_roof": (("airport_bridge_roof", _lin((150, 156, 166)), 0.6), _SNOW_ROOF),
     "leg": (("airport_bridge_leg", _lin((40, 42, 48)), 0.6),) * 2,
-    "glass": (("airport_gate_glass", (0.035, 0.05, 0.07), 0.2),) * 2,
+    "glass": (("airport_gate_glass", _lin((87, 101, 111)), 0.4, 0.0, 0.0, "window_dark"),) * 2,   # 昼は青い灰、夜は黄（格納庫の窓と同じ。#1420）
     "bellows": (("airport_bridge_ring", (0.05, 0.055, 0.065), 0.6),) * 2,   # 搭乗橋の蛇腹の輪
 }
 
