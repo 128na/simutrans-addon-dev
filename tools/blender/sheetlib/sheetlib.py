@@ -2466,7 +2466,7 @@ def embankment_sheet(sheet, side, label="盛", mat_skin=None, snow_skin=None, cl
                 ob = mesh_object("embankment", *geom, material(*(EMBANKMENT_DIAG_MIRROR_MAT if name.startswith("diagc_") else EMBANKMENT_DIAG_MAT if name.startswith("diag_") else EMBANKMENT_MAT)))
                 if slope:
                     apply_slope(ob, slope)
-                if not name.startswith("diag"):   # 斜めのセルは、縦の面も含めて 1 つの材質で枠がそろっている
+                if not name.startswith("diag") and not slope:   # 斜めのセルは縦の面も含めて 1 つの材質で枠がそろっている。坂（2 段の坂は面が 45 度へ下る）は、平らな所・1 段の坂と同じく枠をタイルの軸に沿わせる（#1396）
                     align_lattice(ob)
                 paths[name] = path = _pier_cell(f"{sheet}{tag}_{name}", slope)
                 if side == "back" and name == "diagc_nw" and SCALE == 1:
