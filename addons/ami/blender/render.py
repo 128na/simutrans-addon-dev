@@ -625,7 +625,7 @@ MONORAIL_KEY = catalog.profile(catalog.MONORAIL)
 MONORAIL_LABEL = "150"
 R.TRACK_PROFILES[MONORAIL_KEY] = {
     "sheet": catalog.MONORAIL, "label": MONORAIL_LABEL, "spill": 1 * R.SCALE, "datums": R.FLAT, "snow": True, "anchor": 128 * R.SCALE,
-    "groups": ("body",), "track_parts": R.monorail_parts(), "snow_skin": R.MONO_SNOW_SKIN,
+    "groups": ("body",), "track_parts": R.monorail_parts() + R.monorail_detail_parts(), "snow_skin": dict(R.MONO_SNOW_SKIN, **R.MONO_DETAIL_SNOW_SKIN),
     **_way_flags(catalog.MONORAIL),
 }
 # 高架の 3 版（ami_monorail_elev_<版>、dat は system_type=1）: 桁を下へ深くし、桁が出入りする辺の角に柱と腕を足す（版で柱の側が違う）。
@@ -634,7 +634,8 @@ MONORAIL_ELEV_LOWER = R.ELEV_LOWER + 4 * R.SCALE
 for _v in catalog.MONORAIL_ELEV_VARIANTS:
     R.TRACK_PROFILES[catalog.profile(catalog.monorail_elev(_v))] = dict(
         R.TRACK_PROFILES[MONORAIL_KEY], sheet=catalog.monorail_elev(_v),
-        track_parts=R.monorail_parts(R.MONO_BEAM_TOP - R.MONO_ELEV_BEAM_D), cell_fills=R.monorail_pier_fills(_v, pier_paths=R.beam_pier_paths),
+        track_parts=R.monorail_parts(R.MONO_BEAM_TOP - R.MONO_ELEV_BEAM_D) + R.monorail_detail_parts(True),
+        cell_fills=R.monorail_pier_fills(_v, pier_paths=R.beam_pier_paths) + R.monorail_detail_fills(_v),
         lower=MONORAIL_ELEV_LOWER, band="elevated", badge=_v[0].upper(), **_way_flags(catalog.monorail_elev(_v)))
 
 # ---------------------------------------------------------------- 懸垂式モノレール（ami_monorail_suspended。#116）
@@ -648,9 +649,9 @@ for _v in catalog.MONORAIL_SUSPENDED_VARIANTS:
     for _elev in (False, True):
         _n = catalog.monorail_suspended(_v, _elev)
         R.TRACK_PROFILES[catalog.profile(_n)] = dict(
-            R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.suspended_parts(), tall_pad=R.MONO_TALL_PAD,
-            snow_skin=R.suspended_snow_skin(_elev), snow_groups=(R.SUSP_SNOW_GROUP,), end_from_edge=0.5,
-            cell_fills=R.suspended_pier_fills(_v, _elev), rise=R.SUSP_RISE, badge=_v[0].upper(), **_way_flags(_n),
+            R.TRACK_PROFILES[MONORAIL_KEY], sheet=_n, track_parts=R.suspended_parts() + R.suspended_detail_parts(), tall_pad=R.MONO_TALL_PAD,
+            snow_skin=dict(R.suspended_snow_skin(_elev), **R.SUSP_DETAIL_SNOW_SKIN), junction_no_shadow=tuple(_x.name for _x in R.suspended_detail_parts()), snow_groups=(R.SUSP_SNOW_GROUP,), end_from_edge=0.5,
+            cell_fills=R.suspended_pier_fills(_v, _elev) + R.suspended_detail_fills(_v, _elev), rise=R.SUSP_RISE, badge=_v[0].upper(), **_way_flags(_n),
             **(dict(lower=MONORAIL_ELEV_LOWER, band="elevated") if _elev else {}))
 # 電化の way-object（ami_monorail_power・ami_monorail_suspended_power。#116）: way-object のシート（奥の絵 4 行 → 手前の絵 4 行。雪の絵は無い）。
 # 給電レールと碍子だけを描き、桁は holdout で置いて奥のレールを隠す（sheetlib の monorail_parts の power_*）。並びは跨座式の way と同じ
@@ -662,7 +663,8 @@ for _n, _susp in catalog.MONORAIL_POWERS.items():
 # 懸垂式は上の dict(R.TRACK_PROFILES[MONORAIL_KEY], ...) が写すので、写し終えた後に跨座式の地上・高架だけに足す（電化は自分の rise を持つ）
 for _n in (catalog.MONORAIL, *catalog.MONORAIL_ELEVS):
     # junction_no_shadow: T字・十字のセルでは桁が影を落とさない（曲がりの桁の影が直線の桁の側面に暗い三角で出た。#535）
-    R.TRACK_PROFILES[catalog.profile(_n)].update(rise=R.MONO_RISE, tall_pad=R.MONO_TALL_PAD, junction_no_shadow=("mono_beam", "mono_top"))
+    R.TRACK_PROFILES[catalog.profile(_n)].update(rise=R.MONO_RISE, tall_pad=R.MONO_TALL_PAD,
+                                                  junction_no_shadow=("mono_beam", "mono_top", *(_x.name for _x in R.monorail_detail_parts())))
 
 # ---------------------------------------------------------------- 基盤の版と壁の way-object（ADR 0003。#16）
 # 基盤の版の way（ami_rail_ballast_base_<版>）は、通常の版の道床の下に基盤を敷き、基盤は壁の位置で止まる（壁の無い側はタイルの端まで）。
@@ -1306,10 +1308,11 @@ PORTAL_DRESS = concrete_parts.portal_dress(concrete_parts.portal_look())
 _SKIRT = {"floor_skirt": _DATUMS["bed"]}
 _TUNNEL_EXTRA = {_t.key: dict(_SKIRT, spill=1 * R.SCALE) for _t in catalog.OLD_TRACKS}
 _TUNNEL_EXTRA.update({_k: _SKIRT for _k in (MONORAIL_KEY, _p(catalog.MAGLEV_BEAM))})
+_TUNNEL_EXTRA[MONORAIL_KEY] = dict(_SKIRT, track_parts=R.monorail_parts())  # 坑口の中は桁だけ（継ぎ目・足元の砕石と草は付けない。#1356）
 
 
 def _tunnel_profile(key):
-    """坑口を描くときの描き分けの名前。足す指定があれば、way の描き分けを描く時に写して足す（描く前に描き分けを重ねる round_* などの変更も写る）。"""
+    """坑口を描くときの描き分けの名前。足す指定があれば、way の描き分けを描く時に写して足す（描く前に描き分けを重ねる round_* などの変更も写る。跨座式の坑口の track_parts は _TUNNEL_EXTRA が桁だけに固定するので、way に足す部品は写らない。#1356）。"""
     if key not in _TUNNEL_EXTRA:
         return key
     name = f"{key}_mouth"
@@ -1867,6 +1870,7 @@ SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
 # 別の対象のシートを読む物（上の踏切・水路の踏切と、下の車庫）は、blender/render_after.py に先に描く対象を書く（#539）
 # 車庫（#112）: 種類ごとに 1 枚。入口の寸法は sheetlib の depot.py（DEPOT_SHAPES）
 # 戸口の奥の床は、下の way の行き止まりの絵の形を抜く（#500）。抜くのに使う way は種類ごとに 1 つで、pak128 の src/ のコミット済みの dat と PNG を読む
+# （跨座式だけは、下の _monorail_depot_sheet が描く大きさで桁だけの絵を作る。#1356）
 
 
 def _depot_floor_way(kind):
@@ -1880,9 +1884,29 @@ def _depot_floor_way(kind):
     return way
 
 
+def _monorail_depot_sheet(name, kind):
+    """跨座式の車庫: 床は桁の形だけで抜く。way の絵で抜くと、足元の砕石と草の輪郭で床の縁がギザギザに欠けた（#1356）。
+    桁だけの行き止まり（s・e）を作業用のシートに描いて読み、使い終わったら消す。試し描き（SHEET_ONLY）は、行き止まりを描けないので way の絵で抜く"""
+    way = _depot_floor_way(kind)
+    if R.sheet_settings.ONLY:
+        return R.depot_model_sheet(R.sheet_path(name + ".png"), kind, R.WORK, way)
+    key = MONORAIL_KEY + "_floor"
+    R.TRACK_PROFILES[key] = dict(R.TRACK_PROFILES[MONORAIL_KEY], sheet=f"{catalog.MONORAIL}_floor", track_parts=R.monorail_parts(),
+                                 snow_skin=R.MONO_SNOW_SKIN, only=("ns", "s", "e"))
+    path, size = R.sheet_path(f"{catalog.MONORAIL}_floor.png"), 256 * R.SCALE
+    R.track_sheet(key)
+    try:
+        R.depot_model_sheet(R.sheet_path(name + ".png"), kind, R.WORK,
+                            lambda layout, snow: (path, *way(layout, snow)[1:3], *(v * R.SCALE for v in way(layout, snow)[3:]), size))
+    finally:
+        os.remove(path)
+
+
 # 絵は種類ごとの立体（#1231。sheetlib の depot_model.py・depot_kinds.py）
 for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
     SHEETS[_d.name] = (lambda d: lambda: R.depot_model_sheet(R.sheet_path(d.name + ".png"), d.kind, R.WORK, _depot_floor_way(d.kind)))(_d)
+    if _d.kind == "monorail":
+        SHEETS[_d.name] = (lambda d: lambda: _monorail_depot_sheet(d.name, d.kind))(_d)
 # 料金所（#690。ADR 0026）: 道路の停留所の作り。形と寸法は sheetlib の tollgate.py（道路の絵は way の絵なので、ここでは描かない）
 for _n in catalog.TOLLGATES:
     SHEETS[_n] = (lambda n: lambda: R.tollgate_sheet(R.sheet_path(n + ".png"), n[len(catalog.PREFIX + "tollgate_"):], R.WORK))(_n)
