@@ -884,6 +884,10 @@ def airport_dat_text(name, sheet):
         "way", name, v["intro_year"],
         after=[*_way_values(v), f"system_type={1 if kind == 'runway' else 0}", f"max_weight={v['max_weight']}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
     out += _season_way_images(sheet, AIRPORT_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
+    if catalog.AIRPORT_WAYS[name] == ("outer", "back"):   # 曲がりの升の外側の路肩を描く手前の絵（sheetlib の airport.py の _bend_fill。#1420）
+        out += [f"frontimage{idx}[{season}]=" + (f"{sheet}.{row + sheet_rows.AIRPORT_FRONT_ROW + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
+                                                 if idx in ("[n]", "[e]", "[s]", "[w]") else "-")
+                for season in (0, 1) for key, idx, row, col in IMAGES if key in AIRPORT_KEYS and idx not in SWITCH_IDX]
     return NL.join(out) + NL
 
 
