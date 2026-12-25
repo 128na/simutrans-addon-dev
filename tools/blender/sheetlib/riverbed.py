@@ -1,0 +1,379 @@
+"""河原の建物（葦原・丸石の河原・背の低い草むら。#1332）のシート。1×1 の建物で、4 つの layout は向きでなく絵の版の違い。
+
+シートの並び: 列 0〜3 = layout 0〜3、行 0 = 夏・行 1 = 雪（奥の絵）。列 4 は空のセル（行 0 = アイコン、行 1 = カーソルの場所取り。高架下の建物と同じ）。
+タイルの中心はセルの GROUND_CY（dat のオフセットは -64,-32）。
+
+升目を消す作り:
+- 絵を地面の菱形で切らない。広がりの縁（Tile.cover）は版ごとに EDGE_IN だけ内へ引っ込み、EDGE_OUT だけ外へはみ出す。引っ込んだ所は、中にもある
+  草の切れ目と同じ見え方になり、はみ出した所は隣の升の物と重なる
+- 縁の帯では、物を確率で間引いて散らす（線にしない）
+- 葦は株（REED_CLUMPS）を、縁に掛からない株と縁からはみ出す株に分けて版ごとに置く。株の間はゲームの地面のまま
+- 特殊色は使わない（夜はゲームがほかの地面と同じだけ暗くする）
+"""
+import math
+import os
+import random
+
+import bpy
+import numpy as np
+from mathutils import Vector, noise
+
+from .cells import GROUND_CY, load_rgba8, make_sheet, render_cell, save_empty_cell, save_rgba
+from .core import TILE, clear_models, set_anchor
+
+HALF = TILE / 2
+LAYOUTS = 4
+EDGE_IN, EDGE_OUT = 0.85, 1.25     # 縁が内へ引っ込む幅と外へはみ出す幅（1 = 画面の横で約 6.4px・縦で約 3.2px）
+GRASS_EDGE_IN = 1.15               # 草むらの引っ込む幅（地の芝に紛れるので少し大きい。1.9 では、並べた升の境が筋に見えた）
+ALPHA_MIN = 110                    # これより薄い画素は捨てる（細い葉が太らない）
+SAMPLES = 32
+RIGHT = Vector((math.cos(math.pi / 4), math.sin(math.pi / 4), 0))  # 画面の右
+TOWARD = Vector((RIGHT.y, -RIGHT.x, 0))                            # 画面の手前
+UP = Vector((0, 0, 1))
+
+# 色（sRGB 0〜255）
+SNOW = (228, 228, 241)
+SNOW_SHADE = (204, 205, 222)
+GRASS = [(84, 142, 52), (98, 152, 58), (74, 128, 46)]           # 地の芝になじむ低い草
+STRAW = [(176, 154, 110), (158, 134, 94), (194, 174, 132)]      # 枯れ草
+STONES = [(166, 162, 150), (150, 149, 143), (184, 178, 163), (132, 133, 131), (176, 162, 140), (202, 197, 184), (154, 141, 124)]
+
+
+def _lin(c):
+    return tuple((v / 255 / 12.92) if v <= 10 else ((v / 255 + 0.055) / 1.055) ** 2.4 for v in c)
+
+
+def mul(c, k):
+    return tuple(max(0.0, min(255.0, v * k)) for v in c)
+
+
+def mix(a, b, t):
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def fbm(x, y, seed, scale):
+    """-1〜1 ほどのなめらかなノイズ"""
+    return noise.noise(Vector((x * scale + seed * 17.3, y * scale - seed * 9.1, seed * 3.7))) * 1.6
+
+
+def _material(lit):
+    """頂点色の材質。草は面の向きで明暗がちらつくので、光を使わず頂点色のまま出す"""
+    name = "riverbed_lit" if lit else "riverbed_flat"
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    at = nt.nodes.new("ShaderNodeAttribute")
+    at.attribute_name = "Col"
+    if lit:
+        b = nt.nodes["Principled BSDF"]
+        b.inputs["Roughness"].default_value = 0.95
+        b.inputs["Specular IOR Level"].default_value = 0.1
+        nt.links.new(at.outputs["Color"], b.inputs["Base Color"])
+        nt.links.new(at.outputs["Color"], b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = 0.18
+    else:
+        e = nt.nodes.new("ShaderNodeEmission")
+        nt.links.new(at.outputs["Color"], e.inputs["Color"])
+        nt.links.new(e.outputs["Emission"], nt.nodes["Material Output"].inputs["Surface"])
+    return m
+
+
+class Mesh:
+    """頂点色つきの 1 つのメッシュ"""
+
+    def __init__(self, lit):
+        self.v, self.f, self.c, self.lit = [], [], [], lit
+
+    def add(self, verts, faces, cols):
+        b = len(self.v)
+        self.v += [tuple(p) for p in verts]
+        self.f += [tuple(i + b for i in q) for q in faces]
+        self.c += cols
+
+    def ribbon(self, pts, widths, cols):
+        """画面を向いた細い帯（茎・葉・穂）"""
+        vs, cs = [], []
+        for p, w, c in zip(pts, widths, cols):
+            vs += [p - RIGHT * w / 2, p + RIGHT * w / 2]
+            cs += [c, c]
+        self.add(vs, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(pts) - 1)], cs)
+
+    def blade(self, x, y, h, lean, side, w, col, root=0.45, tip=1.12, n=3):
+        """根元が暗く先が明るい草の葉 1 枚。lean は画面の横、side は奥行きへの倒れ。先の位置を返す"""
+        pts, ws, cs = [], [], []
+        for i in range(n + 1):
+            t = i / n
+            pts.append(Vector((x, y, h * t)) + RIGHT * lean * t * t + TOWARD * side * t * t)
+            ws.append(w * (1.0 - 0.55 * t))
+            cs.append(mul(col, root + (tip - root) * t))
+        self.ribbon(pts, ws, cs)
+        return pts[-1]
+
+    def tuft(self, rnd, x, y, h, n, cols, w=0.15, spread=0.45, root=0.5, tip=1.12):
+        """低い草の株"""
+        for _ in range(n):
+            s = rnd.uniform(-1, 1)
+            self.blade(x + rnd.uniform(-0.12, 0.12), y + rnd.uniform(-0.12, 0.12), h * rnd.uniform(0.7, 1.1), s * spread, rnd.uniform(-0.3, 0.3),
+                       w, mul(rnd.choice(cols), rnd.uniform(0.9, 1.08) - 0.08 * s), root, tip)
+
+    def stone(self, rnd, x, y, r, rz, col, foot=0.62, cap=None):
+        """上半分だけの、角の丸い石。foot は裾の暗さ、cap は上を向いた所の色（雪）"""
+        n, rings = 9, ((0.0, 1.0), (0.45, 0.93), (0.8, 0.62))
+        rx, rot = r * rnd.uniform(1.0, 1.35), rnd.uniform(0, math.pi)
+        jit = [rnd.uniform(0.86, 1.12) for _ in range(n)]
+        co, si = math.cos(rot), math.sin(rot)
+        vs, cs = [], []
+        for k, (h, q) in enumerate(rings):
+            for i in range(n):
+                a = 2 * math.pi * i / n
+                px, py = math.cos(a) * rx * q * jit[i], math.sin(a) * r * q * jit[i]
+                vs.append((x + px * co - py * si, y + px * si + py * co, h * rz))
+                cs.append(cap if cap and k >= 1 else mul(col, foot if k == 0 else 1.0))
+        vs.append((x, y, rz))
+        cs.append(cap or col)
+        fs = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(2) for i in range(n)]
+        self.add(vs, fs + [(2 * n + i, 2 * n + (i + 1) % n, 3 * n) for i in range(n)], cs)
+
+    def build(self, name):
+        if not self.v:
+            return
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(self.v, [], self.f)
+        at = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+        at.data.foreach_set("color", np.array([(*_lin(c), 1.0) for c in self.c], np.float32).ravel())
+        me.polygons.foreach_set("use_smooth", [self.lit] * len(me.polygons))
+        me.materials.append(_material(self.lit))
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new(name, me))
+
+
+class Tile:
+    """1 升の広がりと、物を置く点"""
+
+    def __init__(self, seed, var, edge_in=EDGE_IN):
+        self.seed, self.var, self.edge_in = seed, var, edge_in
+        self.rnd = random.Random(seed * 7919 + 5)
+
+    def cover(self, x, y):
+        """広がりの縁までの幅（正 = 中）。縁は版ごとに大きくうねり、細かくも崩れる"""
+        d = max(abs(x), abs(y)) - HALF
+        n = 0.5 + 0.62 * fbm(x, y, self.seed + 60, 0.34) + 0.22 * fbm(x, y, self.seed + 61, 1.3)
+        return -self.edge_in + (self.edge_in + EDGE_OUT) * max(0.0, min(1.0, n)) - d
+
+    def keeps(self, x, y, soft=0.9):
+        """物を置くか。縁の幅 soft の帯では、外ほど間引く"""
+        c = self.cover(x, y)
+        return c > 0 and self.rnd.random() < 0.18 + 0.82 * smooth(c / soft)
+
+    def points(self, step, jitter=0.95):
+        """1 辺 step のます目を崩した点（むらの少ないばらまき）"""
+        r, n = HALF + EDGE_OUT, int(math.ceil((TILE + 2 * EDGE_OUT) / step))
+        for i in range(n):
+            for j in range(n):
+                yield (-r + (i + 0.5 + self.rnd.uniform(-0.5, 0.5) * jitter) * step, -r + (j + 0.5 + self.rnd.uniform(-0.5, 0.5) * jitter) * step)
+
+    def ground(self, mesh, z, color, keep, step=0.16):
+        """keep(x, y) の所だけの地面の板。color(x, y) は色"""
+        r = HALF + EDGE_OUT + 0.4
+        n = int(2 * r / step)
+        for i in range(n):
+            for j in range(n):
+                x, y = -r + i * step, -r + j * step
+                if keep(x + step / 2, y + step / 2):
+                    mesh.add([(x, y, z), (x + step, y, z), (x + step, y + step, z), (x, y + step, z)], [(0, 1, 2, 3)], [color(x + step / 2, y + step / 2)] * 4)
+
+
+def relief(f, x, y, d=0.7):
+    """茂みの日なた・日かげ: 光の来る画面の左の濃さとの差（左の縁が明るく、右の縁が暗い）"""
+    return max(-1.0, min(1.0, f(x, y) - f(x - RIGHT.x * d, y - RIGHT.y * d)))
+
+
+# ---------------------------------------------------------------- 葦原（株立ちの茎と穂。茎の高さ 約 3〜14px と穂）
+# 版ごとの株 (x, y, 半径)。前の組は縁に掛からない株、後の組は縁からはみ出す株
+REED_CLUMPS = (
+    (((-1.2, 1.1, 3.4), (2.4, -2.2, 2.2)), ((-4.7, -3.2, 2.0), (4.9, 1.8, 1.7), (-3.6, 4.8, 1.3))),
+    (((1.3, 0.0, 3.0), (-2.4, 2.5, 2.1)), ((4.6, 3.8, 2.1), (-2.2, -4.6, 2.2), (4.8, -3.6, 1.3))),
+    (((-2.3, -1.3, 2.8), (1.8, 2.2, 2.7)), ((4.7, -2.4, 2.1), (-4.5, 4.0, 1.7), (0.6, -4.8, 1.4))),
+    (((2.0, -0.6, 3.1), (-2.4, -2.0, 2.0)), ((-2.8, 4.5, 2.4), (4.5, 4.4, 1.6), (-4.9, 0.4, 1.6))),
+)
+
+
+def draw_reed(t, flat, lit, snow):
+    rnd = t.rnd
+    clumps = [c for group in REED_CLUMPS[t.var] for c in group]
+    base = 0.29 if not snow else 0.36                                   # 雪の絵は倒れた株の分だけ茂みを小さくする
+
+    def f(x, y):
+        """株の濃さ（0 = 株の縁、約 1 = 中ほど）"""
+        near = sum(math.exp(-1.1 * ((x - cx) ** 2 + (y - cy) ** 2) / r ** 2) for cx, cy, r in clumps)     # 近い株どうしはつながって群落になる
+        return 0.95 * min(near, 1.0) - base + 0.24 * fbm(x, y, t.seed + 4, 0.42) + 0.15 * fbm(x, y, t.seed + 6, 1.3)
+
+    if not snow:
+        t.ground(flat, 0.01, lambda x, y: mul(mix((52, 88, 34), (74, 104, 42), 0.5 + 0.5 * fbm(x, y, t.seed, 1.7)), rnd.uniform(0.9, 1.1)),
+                 lambda x, y: f(x, y) > rnd.uniform(0.02, 0.42))
+        stems = [(112, 146, 68), (126, 156, 78), (98, 134, 62), (142, 160, 88)]
+        dry = [(170, 162, 98), (154, 152, 86)]
+        plume = [(206, 188, 146), (192, 172, 130), (220, 205, 166)]
+    else:
+        # 株の足元は雪をかぶった刈り株の色で埋める（白い地面が茎のすき間に縦の線で見えるのを消す）
+        t.ground(flat, 0.01, lambda x, y: mul(mix((222, 219, 222), (196, 180, 152), smooth(f(x, y) * 1.9)), rnd.uniform(0.97, 1.03)),
+                 lambda x, y: f(x, y) > rnd.uniform(-0.08, 0.10))
+        stems = [(184, 160, 116), (162, 137, 95), (204, 184, 142), (142, 119, 84)]
+        dry = [(204, 187, 147), (150, 128, 92)]
+        plume = [(212, 197, 166), (222, 212, 190), (226, 224, 232)]
+    for x, y in t.points(0.34 if not snow else 0.36):
+        d = f(x, y)
+        if d < 0 and rnd.random() > 0.05 * smooth(1 + d / 0.25):                                       # 株の間: 地の芝に、低い草が少し
+            if t.keeps(x, y, 1.6) and rnd.random() < (0.36 if not snow else 0.07):
+                flat.tuft(rnd, x, y, rnd.uniform(0.3, 0.65), 4 if not snow else 2, GRASS if not snow else STRAW, w=0.14, root=0.66 if not snow else 0.85)
+            continue
+        k = smooth(d / 0.62)                                             # 株の縁 0 → 中 1
+        if rnd.random() < (0.50 - 0.42 * k if not snow else 0.74 - 0.26 * k):
+            continue
+        h = 0.55 + 0.95 * k + rnd.uniform(-0.24, 0.30)
+        tone = max(0.78, min(1.2, 1.0 + 0.34 * relief(f, x, y) + 0.06 * k))
+        wind = 0.20 + rnd.uniform(-0.18, 0.22)
+        col = mul(rnd.choice(dry if rnd.random() < 0.12 else stems), tone * rnd.uniform(0.9, 1.1))
+        root = 0.46 if not snow else 0.86
+        top = flat.blade(x, y, h, wind, 0.0, 0.13, col, root, 1.12 if not snow else 1.06)
+        z = h * rnd.uniform(0.35, 0.85)                                 # 茎から斜め上へ出る長い葉
+        p = Vector((x, y, z)) + RIGHT * wind * (z / h) ** 2
+        s = rnd.choice((-1, 1, 1)) * rnd.uniform(0.20, 0.42)
+        g = (0.60 if not snow else 0.84) + (0.48 if not snow else 0.2) * z / h
+        flat.ribbon([p, p + RIGHT * s * 0.55 + UP * 0.28, p + RIGHT * s + UP * 0.36], [0.13, 0.12, 0.05], [mul(col, g), mul(col, g + 0.14), mul(col, g + 0.05)])
+        if snow and rnd.random() < 0.10:                                 # 葉に載った雪
+            flat.ribbon([p, p + RIGHT * s * 0.8 + UP * 0.12], [0.16, 0.12], [SNOW, SNOW])
+        if rnd.random() < 0.05 + (0.15 if not snow else 0.22) * k:       # 細い穂（風下へなびく。株の中ほどに多い）
+            c = mul(rnd.choice(plume), rnd.uniform(0.95, 1.06))
+            flat.ribbon([top - UP * 0.06, top + RIGHT * 0.10 + UP * 0.22, top + RIGHT * 0.27 + UP * 0.38], [0.10, 0.145, 0.07], [mul(c, 0.92), c, mul(c, 1.06)])
+
+
+# ---------------------------------------------------------------- 丸石の河原（大小の石と砂だまり。高さ 約 1〜6px）
+def draw_gravel(t, flat, lit, snow):
+    rnd = t.rnd
+    # 高い所は砂だまり。縁には出さない（縁に出ると、石の無い舌が升ごとの段に見える）
+    sand = lambda x, y: 0.95 * fbm(x, y, t.seed + 3, 0.27) + 0.35 * fbm(x, y, t.seed + 4, 0.8) - 0.9 * (1 - smooth(t.cover(x, y) / 2.0))
+    weed = lambda x, y: 0.55 * fbm(x, y, t.seed + 7, 0.3) + 0.75 * fbm(x, y, t.seed + 8, 0.95)   # 高い所は石が切れて草になる
+    wcut = 0.62
+    cobble = lambda: 0.24 + 0.34 * rnd.random() ** 2.2                                           # 大きめの石の半径
+    if not snow:
+        t.ground(flat, 0.0, lambda x, y: mul(mix((120, 115, 102), (184, 170, 138), smooth(0.36 + 0.85 * sand(x, y))), rnd.uniform(0.91, 1.07)),
+                 lambda x, y: weed(x, y) < wcut + 0.10 and t.cover(x, y) > rnd.uniform(0.0, 0.75))
+        for x, y in t.points(0.30):
+            s = sand(x, y)
+            if weed(x, y) > wcut or not t.keeps(x, y) or rnd.random() < 0.10 + 0.86 * smooth((s + 0.05) / 0.5):
+                continue
+            r = 0.075 + 0.15 * rnd.random() ** 2 + 0.09 * max(0.0, -s)
+            lit.stone(rnd, x, y, r, r * 0.75, mul(rnd.choice(STONES), rnd.uniform(0.92, 1.1) * (1 + 0.10 * s)))
+        for x, y in t.points(0.42):
+            w, c = weed(x, y), t.cover(x, y)
+            edge = -0.4 < c < 0.4 and rnd.random() < 0.09                                        # 縁に掛かる草（線を隠す）
+            if edge or (c > 0 and (w > wcut - 0.06 or rnd.random() < 0.012)):
+                flat.tuft(rnd, x, y, rnd.uniform(0.3, 0.75), 4, [(96, 140, 56), (114, 150, 64), (134, 148, 78), (84, 128, 50)], w=0.14, root=0.6)
+    else:
+        for x, y in t.points(0.62):
+            if not t.keeps(x, y, 1.6):
+                continue
+            if weed(x, y) > wcut - 0.05:
+                if rnd.random() < 0.5:
+                    flat.tuft(rnd, x, y, rnd.uniform(0.3, 0.6), 3, STRAW, w=0.13, root=0.88)
+            elif rnd.random() < 0.34 * smooth(0.45 - sand(x, y)):                                # 石の多い所だけ、雪をかぶった頭が出る
+                r = 0.15 + 0.17 * rnd.random() ** 1.6
+                lit.stone(rnd, x, y, r, r * 0.95, _snowy_stone(rnd), 0.94, SNOW)
+    centres = [(rnd.uniform(-4.4, 4.4), rnd.uniform(-4.4, 4.4)) for _ in range(4)]               # 大きめの石は、数か所に寄せて置く
+    spread = 1.1 if not snow else 2.0                                                            # 雪の絵では塊にすると版のくり返しが目に付く
+    for _ in range(26 if not snow else 13):
+        cx, cy = rnd.choice(centres)
+        x, y = cx + rnd.gauss(0, spread), cy + rnd.gauss(0, spread)
+        if weed(x, y) > wcut or t.cover(x, y) < 0.1:
+            continue
+        r = cobble()
+        if snow:
+            lit.stone(rnd, x, y, r, r * 0.85, _snowy_stone(rnd), 0.94, SNOW)
+        else:
+            lit.stone(rnd, x, y, r, r * 0.85, mul(rnd.choice(STONES), rnd.uniform(0.88, 1.06)))
+
+
+def _snowy_stone(rnd):
+    """雪の絵の石の、雪の下に見える裾の色（地の雪へ寄せて、黒い点にしない）"""
+    return mix(mul(rnd.choice(STONES), rnd.uniform(0.95, 1.08)), SNOW_SHADE, 0.34)
+
+
+# ---------------------------------------------------------------- 背の低い草むら（丈と色の違う株のまだら。高さ 約 4〜9px）
+MEADOW_H = {"low": 0.45, "mid": 0.72, "tall": 1.02}
+MEADOW_FLOWERS = {0: (220, 196, 74), 2: (222, 220, 204)}   # 小さな花のある版 → 色
+
+
+def draw_meadow(t, flat, lit, snow):
+    rnd = t.rnd
+    f = lambda x, y: 0.95 * fbm(x, y, t.seed + 3, 0.27) + 0.42 * fbm(x, y, t.seed + 5, 0.7)
+    bare = lambda x, y: fbm(x, y, t.seed + 9, 0.32) + 0.3 * fbm(x, y, t.seed + 31, 1.6)
+    if not snow:
+        t.ground(flat, 0.0, lambda x, y: mul(mix((62, 114, 40), (80, 126, 48), 0.5 + 0.5 * fbm(x, y, t.seed, 1.3)), rnd.uniform(0.9, 1.1)),
+                 lambda x, y: fbm(x, y, t.seed + 20, 1.4) + 0.4 * f(x, y) > -0.22 and t.cover(x, y) > rnd.uniform(0.1, 1.3))
+        t.ground(flat, 0.01, lambda x, y: mul((140, 126, 86), rnd.uniform(0.86, 1.08)),
+                 lambda x, y: bare(x, y) > 0.80 and f(x, y) < 0.3 and t.cover(x, y) > 0.7)
+        pal = {"low": GRASS, "mid": [(100, 148, 56), (118, 158, 64), (90, 140, 52)], "tall": [(134, 156, 74), (150, 160, 88), (118, 146, 64), (164, 154, 96)]}
+    else:
+        pal = {"low": STRAW, "mid": STRAW, "tall": [(200, 182, 142), (170, 148, 106), (184, 163, 121)]}
+    gaps = {"low": 0.30, "mid": 0.10, "tall": 0.05} if not snow else {"low": 0.72, "mid": 0.50, "tall": 0.23}
+    for x, y in t.points(0.46 if not snow else 0.60):
+        d = f(x, y) + rnd.uniform(-0.30, 0.30)
+        c = t.cover(x, y)
+        d -= 0.5 * (1 - smooth(c / 1.2))                               # 縁ほど丈を低くして、地の芝へなじませる
+        name = "low" if d < -0.22 else "mid" if d < 0.50 else "tall"
+        if not t.keeps(x, y, 1.3) or rnd.random() < gaps[name]:
+            continue
+        tone = max(0.78, min(1.2, 1.0 + 0.24 * relief(f, x, y) + 0.06 * d))
+        h = MEADOW_H[name] * rnd.uniform(0.75, 1.2)
+        flat.tuft(rnd, x, y, h, 5 if not snow else 3, [mul(q, tone) for q in pal[name]], w=0.15, root=0.52 if not snow else 0.8)
+        if name == "tall" and rnd.random() < 0.22:                     # チガヤ・オギの白い穂
+            top = Vector((x, y, h * 1.05)) + RIGHT * 0.1
+            q = (208, 202, 172) if not snow else SNOW
+            flat.ribbon([top, top + RIGHT * 0.10 + UP * 0.32], [0.16, 0.12], [mul(q, 0.94), q])
+    if not snow and t.var in MEADOW_FLOWERS:
+        q = MEADOW_FLOWERS[t.var]
+        cx, cy = rnd.uniform(-2.5, 2.5), rnd.uniform(-2.5, 2.5)
+        for _ in range(9):
+            p = Vector((cx + rnd.gauss(0, 0.9), cy + rnd.gauss(0, 0.9), rnd.uniform(0.6, 0.95)))
+            flat.ribbon([p, p + UP * 0.15], [0.15, 0.15], [q, q])
+
+
+# 種類 → (描く関数, 乱数の種の始め, 縁の引っ込む幅)
+KINDS = {"reed": (draw_reed, 100, EDGE_IN), "gravel": (draw_gravel, 200, EDGE_IN), "grass": (draw_meadow, 300, GRASS_EDGE_IN)}
+
+
+def _binary_alpha(path):
+    """半透明の縁を残さない（薄い画素は捨て、残りは不透明にする）"""
+    im = load_rgba8(path).copy()
+    im[..., 3] = np.where(im[..., 3] >= ALPHA_MIN, 255, 0)
+    save_rgba(path, im)
+    return path
+
+
+def riverbed_sheet(sheet, work, kind):
+    """河原の建物のシート（kind は KINDS のキー）。work は途中のセルを置くディレクトリ"""
+    draw, seed, edge_in = KINDS[kind]
+    set_anchor(GROUND_CY)
+    scene = bpy.context.scene
+    base = os.path.basename(sheet)[:-4]
+    saved, scene.eevee.taa_render_samples = scene.eevee.taa_render_samples, SAMPLES
+    cells = {}
+    for row, season in enumerate(("summer", "snow")):
+        for var in range(LAYOUTS):
+            clear_models()
+            flat, lit = Mesh(False), Mesh(True)
+            draw(Tile(seed + var, var, edge_in), flat, lit, season == "snow")
+            flat.build("riverbed_flat")
+            lit.build("riverbed_lit")
+            cells[(row, var)] = _binary_alpha(render_cell(f"{base}_l{var}_{season}"))
+    scene.eevee.taa_render_samples = saved
+    empty = save_empty_cell(work, base)
+    cells[(0, LAYOUTS)] = cells[(1, LAYOUTS)] = empty
+    make_sheet(cells, 2, LAYOUTS + 1, sheet)
