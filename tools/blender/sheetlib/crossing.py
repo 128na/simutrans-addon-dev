@@ -760,17 +760,52 @@ def _road_cell(road_png, row, col, stamp=None):
     return cell
 
 
-def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb):
+RAIL_SNOW_MAX = 206  # 雪の線路のセルで、レールとみなす緑の上限（道床の上面は 212 前後。rail_crossing_sheet）
+BED_OWN_MIN = 0.25   # 2 本の道床の境の画素を下の線路の物にする割合（狭軌の肩の線を下の線路の道床に残さない）
+
+
+def _bed_owner(cname, path, over_path, bed, over_bed, move):
+    """2 本の道床を高さどおりに重ねたとき、下の way（線路）の道床が見える画素のうち、上に描く way の道床の絵が覆っている所（真偽の配列）。
+    上面どうしが重なる所は、上に描く way の物にする。覆われていない所は way の絵がそのまま見えるので入れない（木まくらぎの線路も
+    同じ踏切を使うので、広く写すと雪から出たまくらぎが交差の升だけ消える）。形だけを赤と緑で描いて、色で読む"""
+    clear_models()
+    under = mesh_object("bed_under", *bed(path, 1.0), make_material(("crossing_bed_under", (1.0, 0.0, 0.0), 1.0), "bed_under"))
+    over = mesh_object("bed_over", *over_bed(over_path, 1.0), make_material(("crossing_bed_over", (0.0, 1.0, 0.0), 1.0), "bed_over"))
+    for ob, m, dz in ((under, move[0], 0.0), (over, move[1], 0.002)):
+        for v in ob.data.vertices:
+            v.co += (m or Vector((0, 0, 0))) + Vector((0, 0, dz))
+        clip_to_tile(ob)
+    img = _layer(cname, [under, over], [under, over]).astype(np.int32)
+    covered = _layer(cname + "_over", [over], [under, over])[..., 3] > 0
+    return covered & (img[..., 0] >= BED_OWN_MIN * (img[..., 0] + img[..., 1]))
+
+
+def _snow_rail_crossing(track_png, cell_pos, owner, rail_mask, stamp):
+    """雪の平面交差の 1 セル。前後の線路の雪のセルから、道床の見える所（owner）とレール（rail_mask の近くの暗い画素）だけを写す（#1414）"""
+    cell = _road_cell(track_png, *cell_pos, stamp)
+    near = rail_mask.copy()
+    near[1:] |= rail_mask[:-1]
+    near[:-1] |= rail_mask[1:]
+    keep = owner | (near & (cell[..., 1] <= RAIL_SNOW_MAX))
+    cell[..., 3] = np.where(keep, cell[..., 3], 0)
+    return cell
+
+
+def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb, snow=None):
     """線路 × 線路の平面交差のシート（#663。狭軌が線路を横切る）。本体は 2 本の way の絵の上に踏切の絵を重ねるので、上に描かれる way の道床に
     隠れる下の way のレール（側面と頭頂面）だけを描き直す。レールを切る溝は描かない。道床とまくらぎは 2 本の way の絵のまま。
     rail は下の way のレール (内側, 外側, 上面)、reach は描き直す長さ（タイルの中心から。上の way の道床の半幅より少し長く）、side_rgb は側面の色。
-    シートは 1 行 2 列で、列 0 が上の way が南北（下の way は東西）、列 1 が上の way が東西。dat の waytype[0] は番号の小さい下の way（線路）なので、
-    列 0 を [ew]、列 1 を [ns] が指す（tools/blender/sheet_rows.py の NARROW_RAIL_CROSSING_COLS）。雪の絵も同じセルを指す"""
+    シートは 2 列（snow を渡さなければ 1 行、渡せば雪の行を足す）で、列 0 が上の way が南北（下の way は東西）、列 1 が上の way が東西。dat の waytype[0] は番号の小さい下の way（線路）なので、
+    列 0 を [ew]、列 1 を [ns] が指す（tools/blender/sheet_rows.py の NARROW_RAIL_CROSSING_COLS）。行 0 は夏の絵。
+    snow を渡さなければ雪の絵も行 0 を指す（1 行だけ）。snow は雪の絵の辞書（#1414）: over_bed（上の way の道床の形）・
+    tracks（下の線路ごとの (way のシートのファイル名, 道床の形, 道床の基準面の名前)。雪の絵は行 1 から、この並びで 1 行ずつ）。
+    道床の形は (経路, 横幅の倍率) → (頂点, 面)。レールと道床を線路の雪の直線のセルから写すので、線路のシートの後に描く。
+    写したセルは踏切と同じ控え（ROAD_STAMP_SUFFIX）に書く"""
     set_anchor(GROUND_CY)  # 線路の way と同じ（dat のオフセット -64,-32）
     side = make_material(("rail_side", side_rgb, 0.6), "rail_side")
     head = make_material(_M_RAIL_HEAD, "rail_head")
     move = datum_move(datums["rail"])
-    cells = {}
+    cells, stamp = {}, []
     for over_dir, under_dir, under_axis in (("ns", "ew", ("w", "e")), ("ew", "ns", ("s", "n"))):
         if _core.ONLY and over_dir not in _core.ONLY:
             continue
@@ -792,7 +827,22 @@ def rail_crossing_sheet(sheet, datums, rail, reach, side_rgb):
         path_png = os.path.join(_s.WORK, f"{sheet}_{over_dir}_full.png")
         save_rgba(path_png, img)
         cells[(0, col)] = path_png
-    make_sheet(cells, 1, 2, os.path.join(_s.SRC, sheet + ".png"))
+        if not snow:
+            continue
+        over_unit = Vector(_TILE_EDGE[{"e": "n", "n": "e"}[under_axis[1]]]).normalized()
+        half = TILE / 2
+        for i, (track_png, bed, datum) in enumerate(snow["tracks"]):
+            owner = _bed_owner(f"{sheet}_{over_dir}_bed{i}", straight(-unit * half, unit * half), straight(-over_unit * half, over_unit * half),
+                               bed, snow["over_bed"], (datum_move(datums[datum]), datum_move(datums["bed"])))
+            src_col = {"ns": 2, "ew": 3}[under_dir]
+            cell = _snow_rail_crossing(os.path.join(_core.SRC, track_png), (WAY_SNOW_ROWS, src_col), owner, img[..., 3] > 0, stamp)
+            path_png = os.path.join(_s.WORK, f"{sheet}_{over_dir}_snow{i}_full.png")
+            save_rgba(path_png, cell)
+            cells[(1 + i, col)] = path_png
+    make_sheet(cells, 1 + (len(snow["tracks"]) if snow else 0), 2, os.path.join(_s.SRC, sheet + ".png"))
+    if stamp:
+        with open(os.path.join(_s.SRC, sheet + ROAD_STAMP_SUFFIX), "w", encoding="utf8", newline="\n") as f:
+            f.write("\n".join(stamp) + "\n")
 
 
 def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), road_cells=None, road_snow_rows=WAY_SNOW_ROWS,
