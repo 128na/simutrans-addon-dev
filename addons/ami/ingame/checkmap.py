@@ -1,7 +1,7 @@
 """検証マップ（すべての物を見て回る保存データ。#1349）を、dat から自動で組んで動いているゲームに敷き、一覧を書く。起動と保存は checkmap.sh。
 
-    python -X utf8 ingame/checkmap.py --port 47300 --out work/checkmap/v1.10 --prev ami-v1.9.1
-    python -X utf8 ingame/checkmap.py --plan --out work/checkmap/plan [--prev ami-v1.9.1]     … ゲーム無しで一覧だけ
+    python -X utf8 ingame/checkmap.py --port 47300 --out work/checkmap/v1.11 --prev ami-v1.10
+    python -X utf8 ingame/checkmap.py --plan --out work/checkmap/plan [--prev ami-v1.10]     … ゲーム無しで一覧だけ
     python -X utf8 ingame/checkmap.py --self-test
 
 置く物は dat（--dat-dir。既定 src）から拾い、種類ごとの標準の敷き方（beta_check.nut の check_*）で 1 升に 1 つ置く。棚は手で書かない。
@@ -417,7 +417,7 @@ def main():
     ap.add_argument("--plan", action="store_true", help="ゲーム無しで一覧だけを書く")
     ap.add_argument("--port", type=int)
     ap.add_argument("--out", help="一覧の出力先")
-    ap.add_argument("--prev", help="比べる前の版のタグ（例 ami-v1.9.1）。無ければ 00 の区画は作らない")
+    ap.add_argument("--prev", help="比べる前の版のタグ（例 ami-v1.10）。無ければ 00 の区画は作らない")
     ap.add_argument("--dat-dir", default=os.path.join(HERE, "src"))
     ap.add_argument("--log", help="ゲームの simu.log（-debug 3。踏切が pak にあるかを見る）。敷くときに要る")
     ap.add_argument("--condition", action="append", default=[], help="index.md の「開くのに要るもの」の行")
