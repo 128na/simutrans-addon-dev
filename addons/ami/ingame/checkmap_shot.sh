@@ -26,11 +26,14 @@ if [ "$1" = --closed ]; then
   export PORT OUT
   export ROADS_NUT="$(quote "$roads" ami_road_)" TRACKS_NUT="$(quote "$tracks" ami_rail_)"
   mkdir -p "$OUT"
-  rm -f "$OUT"/*_closed.png  # 残っていると crossing_sample.sh が「撮った物」として飛ばし、前の組の絵が残る
-  # 起動に失敗したとき（ポートが使用中など）は、そこで開いている別のゲームを閉じないように、止める後始末は起動の後に仕掛ける
-  bash "${IGN[@]}" ingame/crossing_sample.sh > "$OUT/launch.log" 2>&1 || { cat "$OUT/launch.log"; exit 1; }
   trap 'STOP=1 bash "${IGN[@]}" ingame/crossing_sample.sh > /dev/null' EXIT
   trap 'exit 130' INT TERM
+  if ! bash "${IGN[@]}" ingame/crossing_sample.sh > "$OUT/launch.log" 2>&1; then
+    # ポートで別のゲームが開いていたときは、それを閉じない
+    grep -q '既にゲームが動いている' "$OUT/launch.log" && trap - EXIT
+    cat "$OUT/launch.log"; exit 1
+  fi
+  rm -f "$OUT"/*_closed.png  # 残っていると crossing_sample.sh が「撮った物」として飛ばし、前の組の絵が残る
   grep -q '"result":"ok' "$OUT/launch.log" || { echo "[checkmap_shot] 踏切が期待どおりに敷けていない"; cut -c1-600 "$OUT/launch.log"; exit 1; }
   TRAIN=1 bash "${IGN[@]}" ingame/crossing_sample.sh || exit 1
   CAPTURE=closed bash "${IGN[@]}" ingame/crossing_sample.sh
