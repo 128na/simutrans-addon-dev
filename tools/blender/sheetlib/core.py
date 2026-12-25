@@ -964,6 +964,7 @@ class Part:
     corridor_top: float = 3.0  # corridor で削る型の上端の高さ。これより高い部品では、部品より上にする
     solid: bool = False  # 切り抜き（clip_to_tile）と通り道の削り（corridor）の boolean をしない部品（葉の房など、重なった閉じた塊を多数含む形。
                          # boolean が壊れる）。形の側で、タイルの外と、ほかの経路の通り道（core.AVOID）を避けて作る（植栽。#693）
+    follow: str = None  # 手前の絵か奥の絵かを、同じ経路のこの名前の部品と同じにする（桁の細部が、桁と違う側の絵に入らないように。#1356）
 
 
 def layout_material(name):

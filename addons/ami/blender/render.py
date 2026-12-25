@@ -1312,7 +1312,7 @@ _TUNNEL_EXTRA[MONORAIL_KEY] = dict(_SKIRT, track_parts=R.monorail_parts())  # �
 
 
 def _tunnel_profile(key):
-    """坑口を描くときの描き分けの名前。足す指定があれば、way の描き分けを描く時に写して足す（描く前に描き分けを重ねる round_* などの変更も写る）。"""
+    """坑口を描くときの描き分けの名前。足す指定があれば、way の描き分けを描く時に写して足す（描く前に描き分けを重ねる round_* などの変更も写る。跨座式の坑口の track_parts は _TUNNEL_EXTRA が桁だけに固定するので、way に足す部品は写らない。#1356）。"""
     if key not in _TUNNEL_EXTRA:
         return key
     name = f"{key}_mouth"
@@ -1870,6 +1870,7 @@ SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
 # 別の対象のシートを読む物（上の踏切・水路の踏切と、下の車庫）は、blender/render_after.py に先に描く対象を書く（#539）
 # 車庫（#112）: 種類ごとに 1 枚。入口の寸法は sheetlib の depot.py（DEPOT_SHAPES）
 # 戸口の奥の床は、下の way の行き止まりの絵の形を抜く（#500）。抜くのに使う way は種類ごとに 1 つで、pak128 の src/ のコミット済みの dat と PNG を読む
+# （跨座式だけは、下の _monorail_depot_sheet が描く大きさで桁だけの絵を作る。#1356）
 
 
 def _depot_floor_way(kind):

@@ -710,10 +710,10 @@ def _boxes(points, spec):
     return merge(geo) if geo else None
 
 
-def _detail_part(name, mat, shape, corridor=0.0, solid=False):
+def _detail_part(name, mat, shape, corridor=0.0, solid=False, follow=None):
     """桁と同じ層（tall）の部品。行き止まりは桁と同じ所まで。corridor は、分岐・十字でほかの経路の上に出る分を削る半幅"""
     return Part(name, "rail", "bed", mat, to_end_wall_shape(shape), tall=True, thin=True, corridor=corridor, thick=0.01, corridor_top=9.0,
-                solid=solid)
+                solid=solid, follow=follow)
 
 
 def _both(u, *rest):
@@ -911,9 +911,9 @@ def suspended_detail_parts():
     def cover(path, k):
         return None if _is_diagonal(path) else _boxes(_detail_stations(path, 1), [(0.0, top + 0.05, SUSP_SPLICE_L, 2 * ht * k - 0.24, 0.10)])
     return (
-        _detail_part("susp_ribs", ("susp_rib", SUSP_RIB_RGB, 0.7), ribs, corridor=ht),
-        _detail_part("susp_splice", ("susp_splice", SUSP_SPLICE_RGB, 0.6), side_plate, corridor=ht),
-        _detail_part("susp_cover", ("susp_cover", SUSP_COVER_RGB, 0.6), cover, corridor=ht),
+        _detail_part("susp_ribs", ("susp_rib", SUSP_RIB_RGB, 0.7), ribs, corridor=ht, follow="susp_beam"),
+        _detail_part("susp_splice", ("susp_splice", SUSP_SPLICE_RGB, 0.6), side_plate, corridor=ht, follow="susp_beam"),
+        _detail_part("susp_cover", ("susp_cover", SUSP_COVER_RGB, 0.6), cover, corridor=ht, follow="susp_beam"),
     )
 
 
