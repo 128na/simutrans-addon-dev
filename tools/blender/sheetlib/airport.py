@@ -28,7 +28,7 @@ _raster が画面の画素に写す。面の明るさは、1 升で一周する�
 画素ごとに平均してから 8 段きざみの色の表（PAVE・SNOW）の 1 つに寄せるので、ゲームが色を落としても色の境が崩れない。
 舗装のざらつきは、その後に _grained が画素の単位で入れる（tools/blender/airport_grain.py。#1375）。
 雪の絵は、除雪した舗装（色と線は夏と同じ）で、路肩の外寄りとエプロンの目地に雪が残る。
-夜の灯り（_lamps）: 滑走路の縁の線の上に白、誘導路の黄色の線の上に暖色、過走帯の末端の灯に赤、進入灯に白（雪の絵は、昼に暗い灰で夜に光る色）の特殊色。
+夜の灯り（_lamps）: 滑走路の縁の線の上に白、誘導路の黄色の線の上に暖色、過走帯の末端の灯に赤、進入灯に白（雪の絵は、昼も夜も黄。#1420）の特殊色。
 
 精細化のラウンド 1（#934、2026-12-19。ユーザーが選んだ組「おすすめの組」）で足した物: エプロンの目地を左右に対称な幅に（JOINT_W）、
 エプロンの油の染み（_stain_at。雪の絵には描かない）、路肩の舗装に接する所の暗い縁線（EDGE_W）、誘導線を太く（LINE）、
@@ -48,6 +48,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     AIRPORT_BUILDING_CURSOR_CELL,
     AIRPORT_BUILDING_ICON_CELL,
     AIRPORT_BUILDING_SNOW_ROWS,
+    AIRPORT_FRONT_ROW,
     SIDEWALK_SNOW_ROWS,
 )
 
@@ -92,6 +93,7 @@ OPP = {N: S, S: N, E: W, W: E}
 
 RW_IN = 9.3 / 26.4  # 路肩の升に入る滑走路の舗装の幅（45m − 26.4m の半分。升）
 RW_W = 16.8 / 26.4  # 滑走路の路肩の升の舗装の幅（60m − 26.4m の半分。升）
+TX_RIM = 0.05     # 曲がりの升に残す、外側の弧に沿う路肩の細い縁（升。#1420）
 TX_W = 8.8 / 26.4  # 誘導路の路肩の升に入る舗装の幅（誘導路の舗装 44m − 26.4m の半分。升）
 FILLET = 0.30       # 内の隅の丸みの半径（升）
 THRESH_W = 1.8 / 26.4  # 末端の横断帯の縞の幅と間（升。45m の滑走路は 12 本。#1351）
@@ -124,8 +126,9 @@ def is_corner(r):
     return len(a) == 2 and r not in (N | S, E | W)
 
 
-def taxiway_colour(r, u, v):
-    """大型の誘導路の中央の升の色。r はつながる辺の和"""
+def taxiway_colour(r, u, v, rim=TX_RIM):
+    """大型の誘導路の中央の升の色。r はつながる辺の和。rim は曲がりの外側に残す路肩の幅（升）。路肩を敷かないと、残りが灰色の三角に見えたので、
+    升には細い縁だけを残し、残り（TX_W まで）は路肩の端の物が描く（_bend_fill。#1420）"""
     a_ = arms(r)
     if not a_:
         return ASPHALT  # 単独は升いっぱいの舗装（丸めない。道路の端と同じに平らに切る）
@@ -140,10 +143,10 @@ def taxiway_colour(r, u, v):
         cu = 1.0 if r & E else 0.0
         cv = 0.0 if r & N else 1.0
         rho = math.hypot(u - cu, v - cv)
-        if rho > 1.0 + TX_W:
+        if rho > 1.0 + rim:
             return None  # 外の角を丸める
         if rho > 1.0:
-            return SHOULDER  # 外側の路肩の幅だけ弧を広げる（路肩の端の升とつながる。pak256 #613）
+            return SHOULDER
         return YELLOW if abs(rho - 0.5) < LINE else ASPHALT
     if r == N | S:
         return YELLOW if abs(u - 0.5) < LINE else ASPHALT
@@ -417,6 +420,7 @@ KINDS = {
     "apron_line": lambda side: (lambda r, u, v: apron_line_colour(r, u, v)),
     "outer": lambda side: (lambda r, u, v: outer_colour(side, r, u, v)),
     "taxiway": lambda side: (lambda r, u, v: taxiway_colour(r, u, v)),
+    "bend": lambda side: (lambda r, u, v: taxiway_colour(r, u, v, TX_W)),   # 外側の路肩を幅いっぱいに描いた曲がりの升。シートには出さず、_bend_fill が切り出す
     "shoulder": lambda side: (lambda r, u, v: shoulder_colour(side, r, u, v)),
 }
 
@@ -851,6 +855,39 @@ def _paint_cell(path, face, snow, cy, lamps=(), way_edge=False):
     _add_lamps(path, lamps, alpha, cy)
 
 
+def _screen_uv(cy):
+    """セルの画素の真ん中 → 升の中の (u, v)。タイルの中心は cy 行目"""
+    q = np.arange(CELL) + 0.5
+    a, b = (q[None, :] - CELL / 2) / (CELL / 4), (q[:, None] - cy) / (CELL / 8) + 1
+    return (b + a) / 2, (b - a) / 2
+
+
+def _bend_fill(side, r, snow, base):
+    """路肩の端の升（outer_colour のつながる向きが 1 つの升）が、隣の曲がりの升の外側に描く路肩（RGBA。#1420）。
+    曲がりの升の三角は 2 つの路肩の端の升に接するので、それぞれが近い半分を描く。形と色は、路肩を幅いっぱいに描いた曲がりの升を
+    描いてから切り出すので、隣の曲がり・路肩と続く。手前の升（front）は image のはみ出しで描けるが、奥の升（back）は曲がりの升の地面が
+    後から消すので、手前の絵（frontimage）にする"""
+    a = arms(r)[0]
+    inner = _inner_side(side, a in (N, S))   # 曲がりの升のある側
+    bend = a | inner
+    clear_models()
+    _build(KINDS["bend"](None), bend)
+    path = render_cell(base + "_bend")
+    _paint_cell(path, _way_face("bend", None, bend), snow, ROAD_CY)
+    im = load_rgba8(path)
+    u, v = _screen_uv(ROAD_CY)
+    cu, cv = _corner_at(bend)
+    own = spread_rows(_ground_mask(None, None, ROAD_CY), up=AIRPORT_RISE) > 0
+    on = own & (im[..., 3] >= ALPHA_THRESHOLD) & (np.hypot(u - cu, v - cv) > 1) & (dist_from(OPP[inner], u, v) <= dist_from(OPP[a], u, v))
+    du, dv = {N: (0, 1), S: (0, -1), W: (1, 0), E: (-1, 0)}[inner]   # この升は、曲がりの升の inner の反対側にある
+    dy, dx = -CELL // 8 * (du + dv), -CELL // 4 * (du - dv)
+    yy, xx = np.nonzero(on)
+    out = np.zeros_like(im)
+    out[yy + dy, xx + dx, :3] = im[yy, xx, :3]
+    out[yy + dy, xx + dx, 3] = 255
+    return out
+
+
 def _shade(rgb):
     """影の中の舗装の色。灰色は夜に赤紫に寄らない段（GREY_STEPS）に寄せる"""
     out = rgb * SHADOW_K
@@ -923,13 +960,15 @@ def _mask_of(name):
     return r
 
 
-def _own(cname):
+def _own(cname, more=None):
     m = spread_rows(_ground_mask(None, None, ROAD_CY), up=AIRPORT_RISE)
+    if more is not None:
+        m = np.where(more, m.max(), m)
     save_own_mask(os.path.join(_s.WORK, cname + "_own.png"), m)
 
 
 def airport_sheet(sheet, kind, side=None, label="A", style="road"):
-    """空港の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
+    """空港の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。奥の路肩の端は、行 AIRPORT_FRONT_ROW に手前の絵を持つ（_bend_fill）。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
     kind は "runway"（大型の滑走路）・"rw_shoulder"（滑走路の路肩。side は (axis, side) = ("ew", "back") など）・"taxiway"（大型の誘導路）・"shoulder"（誘導路の路肩。side は "back"・"front"）・"outer"・"apron"（エプロン）・"apron_line"（誘導線付きのエプロン）"""
     fn = KINDS[kind](side)
     with named_materials(None):
@@ -944,7 +983,18 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
                 cells[(row + dr, col)] = path = render_cell(cname)
                 face = _way_face(kind, side, r)
                 _paint_cell(path, face, is_snow, ROAD_CY, _lamps(kind, side, r))
-                _own(cname)
+                more = None
+                if kind == "outer" and len(arms(r)) == 1 and not LAYOUT:
+                    fill = _bend_fill(side, r, is_snow, cname)
+                    if side == "front":
+                        more = fill[..., 3] > 0
+                        im = load_rgba8(path).copy()
+                        im[more] = fill[more]
+                        save_rgba(path, im)
+                    else:
+                        cells[(row + AIRPORT_FRONT_ROW + dr, col)] = front = os.path.join(_s.WORK, cname + "_front.png")
+                        save_rgba(front, fill)
+                _own(cname, more)
         clear_models()
         _build(fn, N | S)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
@@ -972,7 +1022,10 @@ BAR_T = 0.07               # 横木の太さ
 LAMP = (0.28, 0.28, 0.18)  # 灯の寸法（東西・南北・高さ）
 _POLE_MAT = ("airport_pole", (0.13, 0.13, 0.14), 0.6)
 _LAMP_MAT = ("airport_lamp", (0.95, 0.95, 0.85), 0.5, 0.0, 2.0, "light_white")  # 夜に光る（滑走路の縁の灯りと同じ色。#1216）
-_LAMP_SNOW_MAT = ("airport_lamp_snow", (0.05, 0.05, 0.05), 0.6, 0.0, 0.0, "window_lit2")  # 雪の絵: 白は雪に溶けるので、昼は暗い灰、夜は光る色
+# 雪の絵の灯（#1420）: 白は雪に溶け、暗い灰だと黒い棒に見えた。昼も夜も黄色い光る色にし、下に暗い器を置いて縁を出す
+_LAMP_SNOW_MAT = ("airport_lamp_snow", (0.95, 0.90, 0.30), 0.5, 0.0, 0.0, "light_yellow")
+_LAMP_RIM_MAT = ("airport_lamp_rim", (0.05, 0.05, 0.055), 0.6)
+LAMP_RIM = (0.40, 0.18)    # 雪の絵の灯の下の暗い器の幅・高さ（単位）
 
 
 RED_PITCH = 0.12           # 滑走路の末端の赤い灯の間（升）
@@ -1104,10 +1157,16 @@ def _build_light_objects(o, rot, x, y, snow):
     if parts:
         verts, faces = merge(parts)
         mesh_object("airport_pole_bar", verts, faces, make_material(_POLE_MAT, "pole"))
+    lift = POLE_H + BAR_T / 2
+    if snow and lamps:   # 灯を暗い器の上に載せる（#1420）
+        w, h = LAMP_RIM
+        verts, faces = merge([box(*_mesh_xy(u, v), lift + h / 2, w, w, h) for u, v in lamps])
+        mesh_object("airport_lamp_rim", verts, faces, make_material(_LAMP_RIM_MAT, "lamp"))
+        lift += h
     parts = []
     for u, v in lamps:
         cx, cy = _mesh_xy(u, v)
-        parts.append(box(cx, cy, POLE_H + LAMP[2] / 2 + BAR_T / 2, LAMP[0], LAMP[1], LAMP[2]))
+        parts.append(box(cx, cy, lift + LAMP[2] / 2, LAMP[0], LAMP[1], LAMP[2]))
     if parts:
         verts, faces = merge(parts)
         mesh_object("airport_lamp", verts, faces, make_material(_LAMP_SNOW_MAT if snow else _LAMP_MAT, "lamp"))
