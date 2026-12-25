@@ -793,7 +793,8 @@ def crossing_sheet(sheet, road_sheet, datums, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1),
     snow_track（(線路の way のシートのファイル名, s0, s1)。雪の絵のタイルの両端を、その way の雪の直線のセルへなじませる。_blend_track_ends）
     #1373（歩道の踏切）の引数。既定なら今までの絵: walk（歩道の踏板の辞書。_walk_deck。渡すと道路のセルを写さず、踏板の外は透明にする。road_sheet は None。
     lines・boards・approach・ramp・snow_track は使わない）・stops（車止めの辞書。_car_stops。柱ごとに、その柱と同じ奥・手前の絵に入る）・
-    gate2（警報機の無い側の遮断機の (道の中心からの距離, 遮断かんの長さ)。_second_gate）。何も写さないので、控え（ROAD_STAMP_SUFFIX）も書かない"""
+    gate2（警報機の無い側の遮断機の (道の中心からの距離, 遮断かんの長さ)。_second_gate）。何も写さないので、控え（ROAD_STAMP_SUFFIX）も書かない。
+    lamp_glow（#1385。True なら閉じた絵の点灯した灯の画素を特殊色 light_red にして、夜も光らせる。_glow_pixels。既定は今までの絵）"""
     if len(rail) != 3:
         raise SystemExit(f"[crossing] rail は (内側, 外側, 上面) の 3 つ（#129）: {rail}")
     road_cells = road_cells or {"ns": (0, 2), "ew": (0, 3)}
