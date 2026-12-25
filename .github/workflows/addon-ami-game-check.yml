@@ -68,7 +68,8 @@ jobs:
             addons/ami/ingame
             addons/ami/pack
 
-      # Linux で流す道具が無い前のタグ（v1.11 まで）には、流す道具だけをこの workflow の版から足す。敷く物と台本は変えない
+      # Linux で流す道具が無い前のタグ（v1.11 まで）には、流す道具だけをこの workflow の版から足す。敷く物と beta_check の台本は変えない。
+      # ただし release_check.py と checkmap.py（検証マップの敷き方）は、この workflow の版の物になる（前のタグの checkmap.py はメモリが足りずに落ちる）
       - name: 前のタグに Linux で流す道具を足す
         run: |
           if grep -q '^game_linux()' "$AMI/ingame/game_lib.sh"; then echo "タグの道具をそのまま使う"; exit 0; fi

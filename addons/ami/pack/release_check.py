@@ -29,6 +29,7 @@ Linux でゲームを動かす段を流す（#1369。.github/workflows/addon-ami
 
 手元と CI の比べ: 段の結果を、決まった順のテキストで work/release/check/<版>/compare/ に出す（どの OS でも同じ形。diff -r で比べる）。
   stages.tsv（段・合否・敷けた物の数）、save.tsv・save-old.tsv（物の名前・前の版で敷いた数・開き直した数）、index.tsv・missing.tsv（検証マップ）
+ゲームの 5 段を全部流す回は、始めに compare/ を消す。一部だけの回（--only）の合否は stages-only.tsv に出し、stages.tsv は上書きしない。
 
 CI が配る zip を組む（.github/workflows/addon-ami-release.yml）: --pack は組む段と照合の段だけを流す。--prev は渡さない（前の版の zip を取る prepare の段を流さないので）。
 終了コードは、その 5 つの段が全部合格なら 0、不合格があれば 1。
@@ -386,13 +387,16 @@ def main(argv=None):
     result = os.path.join(run.log_dir, "result-only.txt" if a.only or a.pack else "result.txt")
     if os.path.exists(result):
         os.remove(result)  # 途中で止まったときに、前の回の結果が残らないようにする
+    full = not a.pack and set(GAME) <= set(a.only or STAGES)
+    if full:
+        shutil.rmtree(run.compare, ignore_errors=True)
     if a.pack:
         results = run_stages(run, PACK, a.std_dir, why="--pack では流さない")
     else:
         results = run_stages(run, a.only, a.std_dir, a.zips)
     lines, code = report(run, results)
     if not a.pack:
-        run.write_compare("stages.tsv", [("stage", "result", "laid"), *((n, results[n][0], run.laid.get(n, "")) for n in GAME)])
+        run.write_compare("stages.tsv" if full else "stages-only.tsv", [("stage", "result", "laid"), *((n, results[n][0], run.laid.get(n, "")) for n in GAME)])
     with open(result, "w", encoding="utf8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))

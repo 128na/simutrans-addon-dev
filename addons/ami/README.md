@@ -309,12 +309,12 @@ python -X utf8 pack/build.py                                                    
   - **ゲームを動かす検査を CI で流す**（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)。`.github/workflows/addon-ami-game-check.yml`）: `beta`・`beta-old`・`save`・`save-old`・`checkmap` の 5 段を、Linux の OTRP（Xvfb の仮想の画面）で流す
     - 流れるのは、手で押したとき（GitHub の Actions の画面の「Run workflow」に、公開済みの版（例 `v1.10`）を入れる。前の版は、空なら 1 つ前の公開済みの版）と、版のタグを push したとき（組んだ zip で流す）だけ。PR ごと・main への push ごとには流さない
     - 時間は約 4 分半（v1.10、2026-12-25）。本体と pak128 はキャッシュし、無いときは用意に約 2 分足される
-    - 敷く物と台本はその版のタグの物を使う。Linux で流す道具の無いタグ（v1.11 まで）には、流す道具だけを workflow の版から足す
+    - 敷く物と台本はその版のタグの物を使う。Linux で流す道具の無いタグ（v1.11 まで）には、流す道具だけを workflow の版から足す（`release_check.py` と検証マップの敷き方の `checkmap.py` も workflow の版になる）。流せるのは `checkmap.sh` がある v1.10 以降
     - 本体と pak128 は `ci.env` の `CHECK_SIM`・`CHECK_PAK128_URL`（pak128 2.10.3）。撮影用の物（2.8.1）とは別。古い組では、検証マップの日本語の札が化け、駅の見本の列車が出庫できずに `checkmap` が落ちた
     - 結果は artifact の `ami-game-check`（`result.txt`・段のログ・ゲームのログ `<段>.simu/`・検証マップの保存データと一覧）。踏切の `way/ground missing` は合否で数えず、件数だけを結果に出す
     - 手元との比べ: 手元の `work/release/check/<版>/compare/` と artifact の同じフォルダを `diff -r` で比べる（段ごとの合否と敷けた物の数・物の名前ごとの数・`index.tsv`・`missing.tsv`。どちらも同じ順で出る）
     - 手元に残る物: 本家での起動（`std`）、絵の合否、公開
-    - クラウドの実機で流すとき（リポジトリの直下で用意し、アドオンのディレクトリで流す。`--game-dir` に置き場を渡すだけで、ほかは手元と同じ）:
+    - Linux の実機で流すとき（`gh release download` が通る所。クラウドの Claude Code では `prepare` の段が通らないので、上の CI で流す。v1.11 までは、タグに道具を足す workflow の手順も要る。リポジトリの直下で用意し、版のタグを持ち出した作業ツリーのアドオンのディレクトリで流す）:
 
       ```bash
       bash addons/ami/setup-cloud-game.sh --check
