@@ -21,15 +21,20 @@ STAMP_SUFFIX = ".road_cells.txt"  # tools/blender/sheetlib/crossing.py の ROAD_
 EXPECTED_CELLS = {(0, 2), (0, 3), (4, 2), (4, 3)}
 # 線路の踏切は、雪の絵の端をなじませる線路の way のシート（バラスト・狭軌のバラスト）の雪のセルも写す（#1348。細い田舎道の踏切は写さない）
 TRACK_CELLS = {(4, 2), (4, 3)}
-TRACK_SOURCES = {"ami_rail_ballast.png", "ami_narrow_ballast.png"}
-# 何も写さないシート: 狭軌 × 線路の交差（#663。catalog.NARROW_CROSSING_RAIL_SHEET）と、歩道の踏切（#1373）
-NO_COPY_SHEETS = {"ami_crossing_narrow_rail.png", "ami_crossing_road_sidewalk.png", "ami_crossing_narrow_road_sidewalk.png"}
+# 狭軌 × 線路の交差（catalog.NARROW_CROSSING_RAIL_SHEET）は、雪のレールと道床を線路の 4 種の雪のセルから写す（#1414）
+NARROW_RAIL_SHEET = "ami_crossing_narrow_rail.png"
+NARROW_RAIL_SOURCES = {f"ami_rail_{t}.png" for t in ("ballast", "concrete", "ladder", "slab")}
+TRACK_SOURCES = NARROW_RAIL_SOURCES | {"ami_narrow_ballast.png"}
+# 何も写さないシート: 歩道の踏切（#1373）
+NO_COPY_SHEETS = {"ami_crossing_road_sidewalk.png", "ami_crossing_narrow_road_sidewalk.png"}
 
 
 def expected_sources(name):
     """踏切のシートの名前 → 写したシートの名前の集まり。
     線路×道路: ami_crossing_road_<道路>.png → {ami_road_<道路>.png}
     水路の踏切（#1056）: ami_crossing_canal_road_<道路>.png → {ami_canal.png, ami_road_<道路>.png}、ami_crossing_canal_rail.png → {ami_canal.png}"""
+    if name == NARROW_RAIL_SHEET:
+        return NARROW_RAIL_SOURCES
     if name.startswith("ami_crossing_canal_"):
         rest = name[len("ami_crossing_canal_"):]
         return {"ami_canal.png"} | ({"ami_" + rest} if rest.startswith("road_") else set())
