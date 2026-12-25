@@ -1,9 +1,10 @@
-"""高架の下に建てる小さい建物（AMI の ami_viaduct_*。名所の建物 type=cur。#1183）のシート。店 2 種・改札口・駐輪場を描く。
+"""高架の下に建てる小さい建物（AMI の ami_viaduct_*。名所の建物 type=cur。#1183）のシート。店 2 種・改札口・駐輪場（屋根つき・屋根なし）を描く。
 
 モデルは正面を -y（南）に置いて作り、layout ごとに Z で回す（0 = 正面が南、1 = 東、2 = 北、3 = 西。車庫と同じ）。
 画面に見えるのは南と東の面なので、layout 1 は正面と西の側面、2 は背面と西の側面、3 は背面と東の側面が見える。
 駐輪場は 0 = 列が東西に並ぶ、1 = 南北に並ぶ（2・3 は 0・1 と同じ絵）。
-4〜7 は斜め（升の半分の三角）。外形はどの種類も箱積みの 1 段で、升の端から端まで・高さ 32px（#1355・ADR 0042。下の「箱積みの 1 段に合わせた外形」）。
+4〜7 は斜め（升の半分の三角）。外形は箱積みの 1 段で、升の端から端まで・高さ 32px（#1355・ADR 0042。下の「箱積みの 1 段に合わせた外形」）。
+屋根なしの駐輪場（bicycle_open。#1399）だけは箱にせず、床は升の全面（斜めは半分の三角）の舗装で、その外へは立っている物だけが出る（_fit_ground）。
 
 描き方（精細化のラウンド 1 で選んだ組）: 床は歩道 ami_sidewalk_tile と同じれんが、部品は数を減らして大きく、
 裏と脇は軒ごとに壁の材料を変え、夜は看板の帯・店の中の光と、足元へこぼれる光を出す。
@@ -23,7 +24,7 @@ from sheet_rows import BUILDING_OFFSET, VIADUCT_CURSOR_CELLS, VIADUCT_ICON_CELLS
 
 from .cells import (GROUND_CY, _read_mask, _save_mask, dither_alpha, load_rgba8, make_sheet, put_glow, render_cell,
                     save_empty_cell, save_rgba, spread_rows)
-from .core import CELL, H, SCALE, TILE, TRANSPARENT, Vector, clear_models, material, merge, mesh_object, set_anchor
+from .core import CELL, H, SCALE, TILE, TRANSPARENT, Vector, clear_models, material, merge, mesh_object, noisy_material, set_anchor
 from .depot import BUILDING_DROP, _depot_box, _depot_render_layer, building_ground
 
 PX = H / 16                    # 画面の 1px に当たる高さ
@@ -64,9 +65,16 @@ MATS = {
     "red_d": ("#8d2d22", 0.1, None), "orange_d": ("#a96318", 0.1, None), "yellow_d": ("#a98f28", 0.1, None), "leaf_d": ("#4c7c28", 0.1, None),
     "shade": ("#2e2824", 0.0, None), "roof_c": ("#a2a8a9", 0.0, None),
     "blue": ("#3f73b5", _LIFT, None), "tyre": ("#43474b", 0.1, None),
+    # 屋根なしの駐輪場の雪: 自転車・台に積もった雪と、床の雪に残るタイヤの跡
+    "cap": ("#f3f7fc", 0.3, None), "rut": ("#b9bfd0", 0.0, None),
+    # 斜めの区画の白線（自転車の影が落ちて途切れて見えないよう、一部を自分で光らせる）
+    "line_lit": ("#b4b4ac", 0.55, None),
 }
 # 舗装の色（日なたの画面の色）: 歩道 ami_sidewalk_tile の敷石・まぜ石・目地
 PAVING = {"brick": "#938b7b", "brick_b": "#83807a", "brick_joint": "#746d61"}
+# 屋根なしの床の雪: 歩道の雪の絵（AMI の render.py の ROAD_SNOW）と同じ材質の値と、その画面の色（_fit_ground が縁を埋める色）
+SNOW_GROUND_RGB, SNOW_GROUND_AMP, SNOW_GROUND_SCREEN = (0.88, 0.86, 0.97), 0.10, "#e0dfe9"
+GROUND_ROLES = (*PAVING, "asphalt", "line", "tactile", "line_lit", "snow_ground", "rut")   # 地面の役（光がこぼれる面）
 
 
 def _paving_material(role):
@@ -79,6 +87,12 @@ def _paving_material(role):
     return m
 
 
+def _snow_ground_material():
+    """歩道の雪の絵と同じ雪"""
+    lo, hi = (tuple(min(1.0, v * (1 + a)) for v in SNOW_GROUND_RGB) for a in (-SNOW_GROUND_AMP, SNOW_GROUND_AMP))
+    return noisy_material("viaduct_snow_ground", lo, hi, scale=60.0, rough=0.9, emit=0.15)
+
+
 class Kit:
     """役ごとに形をためて、最後に 1 役 1 つの物にまとめる"""
 
@@ -87,6 +101,9 @@ class Kit:
         self.spills = []           # 夜に足元へこぼれる光（_spill_layer）
         self.move = None           # 足す頂点を移す関数（斜めの正面。_diag_front）
         self.spill_turn, self.spill_shift, self.spill_half = 0, 0.0, E   # 斜めの正面の、こぼれる光の向き・ずれ・間口の半分
+        self.shadowless = {}       # 影を落とさない部品（役 → 形）。no_shadow が真の間に足した物
+        self.no_shadow = False
+        self.spill_fade = None     # 斜めの長い辺の外（床の無い側）へ、こぼれる光が消えるまでの奥行き（無ければ消さない）
         self.lift = 0.0            # 自分で光る割合に足す分（日の当たらない斜めの正面）
         self.tall = []             # tall_box で足した物（_check_height が除く）
 
@@ -98,7 +115,7 @@ class Kit:
     def add(self, role, geo):
         if self.move:
             geo = ([self.move(v) for v in geo[0]], geo[1])
-        self.parts.setdefault(role, []).append(geo)
+        (self.shadowless if self.no_shadow else self.parts).setdefault(role, []).append(geo)
 
     def box(self, role, x0, x1, y0, y1, z0, z1):
         self.add(role, _depot_box(x0, x1, y0, y1, z0, z1))
@@ -134,9 +151,11 @@ class Kit:
 
     def objects(self):
         out = []
-        for role, geos in self.parts.items():
+        for role, geos, shadow in [(*i, True) for i in self.parts.items()] + [(*i, False) for i in self.shadowless.items()]:
             if role in PAVING:
                 mat = _paving_material(role)
+            elif role == "snow_ground":
+                mat = _snow_ground_material()
             else:
                 rgb, emit, special = MATS[role]
                 name = f"viaduct_{role}"
@@ -145,14 +164,16 @@ class Kit:
                 mat = material(name, _lin(rgb), rough=0.85, emit=emit, special=special)
             verts, faces = merge(geos)
             ob = mesh_object(f"viaduct_{role}", verts, faces, mat)
-            ob["ground"] = role in PAVING or role in ("asphalt", "line", "tactile")
+            ob["ground"] = role in GROUND_ROLES
+            if not shadow:
+                ob.visible_shadow = False
             out.append(ob)
         return out
 
 
 # ---------------------------------------------------------------- 共通の部品
-def _pavement(k, layout):
-    """タイル全面のれんが。隣のマスと同じ並びで続く。モデルは layout ごとに回るので、並びは逆に回して敷き、どの向きでも歩道と同じ x の並びにする"""
+def _pavement(k, layout, joint=0.13):
+    """タイル全面のれんが（joint は目地の幅）。隣のマスと同じ並びで続く。モデルは layout ごとに回るので、並びは逆に回して敷き、どの向きでも歩道と同じ x の並びにする"""
     def brick(role, x0, x1, y0, y1, z):
         for _ in range(layout):    # 時計回りに 90 度
             x0, x1, y0, y1 = y0, y1, -x1, -x0
@@ -166,7 +187,7 @@ def _pavement(k, layout):
             x0, x1 = max(x0, -E), min(x1, E)
             if x1 - x0 > 0.2:
                 role = "brick_b" if (r * 5 + c * 3) % 17 == 0 else "brick"
-                brick(role, x0, x1 - 0.13, -E + r * d, -E + (r + 1) * d - 0.13, PAVE_Z + 0.004)
+                brick(role, x0, x1 - joint, -E + r * d, -E + (r + 1) * d - joint, PAVE_Z + 0.004)
 
 
 def _near(layout):
@@ -240,8 +261,8 @@ def _diag_front(p):
     return Vector(((x - y) * c, (x + y) * c, p[2]))
 
 
-def _box_outline(layout):
-    """外形の画素（bool）。奥の辺の上の 1 行は、奥の升の高架の床に線で重なるので空ける"""
+def _ground_part(layout):
+    """建物が使う地面の画素（bool）: 縦横は升の菱形、斜めはその半分の三角"""
     ground = building_ground()
     yy, xx = np.mgrid[0:CELL, 0:CELL]
     dx, dy = BUILDING_OFFSET
@@ -249,6 +270,12 @@ def _box_outline(layout):
         if layout == 4:   # 長い辺は升の幅いっぱい（左右の角は、菱形だけだと 2 列ずつ欠けて、隣の升の正面との間があく）
             ground = ground | ((yy + dy >= 95 * SCALE) & (yy + dy < 96 * SCALE) & (xx + dx >= 0) & (xx + dx < 128 * SCALE))
         ground = ground & (yy + dy < 96 * SCALE, xx + dx < 64 * SCALE, yy + dy >= 96 * SCALE, xx + dx >= 64 * SCALE)[layout - 4]
+    return ground
+
+
+def _box_outline(layout):
+    """外形の画素（bool）。奥の辺の上の 1 行は、奥の升の高架の床に線で重なるので空ける"""
+    ground = _ground_part(layout)
     out = spread_rows(ground, up=BOX_PX * SCALE)
     out[1:] &= out[:-1].copy()
     return out
@@ -966,8 +993,8 @@ def _wheel(k, x, y, r, t, w):
     k.add("tyre", (v, f))
 
 
-def _bike(k, x, y, role, basket):
-    """自転車 1 台（前輪は +y）: 2 つの輪・太い車体・サドル・ハンドルだけ"""
+def _bike(k, x, y, role, basket, snow=False):
+    """自転車 1 台（前輪は +y）: 2 つの輪・太い車体・サドル・ハンドルだけ。snow は、上を向く部品に雪を載せる（屋根なしの雪の絵）"""
     s, d = BIKE, 0.56 * BIKE
     _wheel(k, x, y - d, 0.4 * s, 0.14, 0.11 * s)
     _wheel(k, x, y + d, 0.4 * s, 0.14, 0.11 * s)
@@ -975,14 +1002,36 @@ def _bike(k, x, y, role, basket):
     k.box(role, x - 0.12, x + 0.12, y + d * 0.62, y + d * 0.95, 0.42 * s, 1.02 * s)
     k.box(role, x - 0.12, x + 0.12, y - d * 0.5, y - d * 0.2, 0.55 * s, 0.86 * s)
     k.box("tyre", x - 0.16, x + 0.16, y - d * 0.75, y - d * 0.05, 0.86 * s, 0.98 * s)
-    k.box("metal", x - 0.34, x + 0.34, y + d * 0.68, y + d * 0.9, 1.0 * s, 1.1 * s)
+    top = "cap" if snow else "metal"                                     # 雪は形を変えずに載せる（厚くすると、後ろの台の明かりの線を隠して夜に点線になる）
+    k.box(top, x - 0.34, x + 0.34, y + d * 0.68, y + d * 0.9, 1.0 * s, 1.1 * s)
     if basket:
-        k.box("wood_l", x - 0.26, x + 0.26, y + d * 1.0, y + d * 1.55, 0.72 * s, 0.98 * s)
+        k.box("wood_l", x - 0.26, x + 0.26, y + d * 1.0, y + d * 1.55, 0.72 * s, (0.9 if snow else 0.98) * s)
+    if snow:
+        k.box("cap", x - 0.17, x + 0.17, y - d * 0.77, y - d * 0.03, 0.96 * s, 1.07 * s)     # サドル
+        if basket:
+            k.box("cap", x - 0.26, x + 0.26, y + d * 1.0, y + d * 1.55, 0.9 * s, 0.98 * s)   # かごの中
+
+
+BIKE_COLORS = ("red", "white", "blue", "silver", "orange", "teal")
+
+
+def _bike_row(k, us, y, skip=(), shift=0, tilt=0, snow=False, ruts=False):
+    """x に並ぶ自転車（前輪は +y）。us は並ぶ位置、y は車体の中心、skip は空き、tilt は斜めに停める角度（度）、
+    ruts は雪の床に残るタイヤの跡（後輪の後ろ。長さは 1 台ごとに変える）"""
+    outer = k.move or (lambda p: p)
+    keep = k.move
+    c, d = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    for i, u in enumerate(us):
+        if i not in skip:
+            k.move = lambda p, u=u: outer(Vector((u + p[0] * c - p[1] * d, y + p[0] * d + p[1] * c, p[2])))
+            _bike(k, 0, 0, BIKE_COLORS[(i + shift) % 6], i % 2 == 0, snow)
+            if ruts:
+                k.box("rut", -0.08, 0.08, -1.75 - 0.3 * (i * 2 % 3), -1.1, 0, PAVE_Z + 0.012)
+    k.move = keep
 
 
 def _bikes(k, side, us, skip=(), shift=0, inset=1.9, tilt=0):
     """面 side（s・n・w・e）に前後を向けて並ぶ自転車の列。us は面に沿う位置、inset は升の辺から車体の中心まで、tilt は斜めに停める角度（度）"""
-    colors = ("red", "white", "blue", "silver", "orange", "teal")
     outer = k.move
     turn = {"s": lambda x, y: (x, y), "n": lambda x, y: (-x, -y), "e": lambda x, y: (-y, x), "w": lambda x, y: (y, -x)}[side]
 
@@ -991,12 +1040,7 @@ def _bikes(k, side, us, skip=(), shift=0, inset=1.9, tilt=0):
         return outer(q) if outer else q
 
     k.move = move
-    c, d = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
-    for i, u in enumerate(us):
-        if i not in skip:                                                # 空き
-            k.move = lambda p, u=u: move((u + p[0] * c - p[1] * d, -E + inset + p[0] * d + p[1] * c, p[2]))
-            _bike(k, 0, 0, colors[(i + shift) % 6], i % 2 == 0)
-    k.move = move
+    _bike_row(k, us, -E + inset, skip, shift, tilt)
     a, b = min(us) - 0.6, max(us) + 0.6
     k.box("metal", a, b, -E + inset + 1.72, -E + inset + 1.86, 0.5, 0.68)    # 前輪を挟む台
     k.box("line", a, b, -E + 0.36, -E + 0.6, PAVE_Z, PAVE_Z + 0.01)        # 区画の白線
@@ -1093,6 +1137,68 @@ def _stripes_in(k, side, plane, u0=-E, u1=E):
         k.box("shutter_d", *((u - 0.09, u + 0.09, a, b) if side == "n" else (-b, -a, u - 0.09, u + 0.09) if side == "w" else (a, b, u - 0.09, u + 0.09)), 0.1, CORNICE_Z)
 
 
+def _rack(k, x0, x1, y, glow, snow, w=0.05, low=0.44):
+    """前輪を挟む台（y が中心）と脚・台の下の縁に沿う 1px の明かり。glow は明かりを付ける側（-1 = -y、1 = +y）、
+    w は明かりの出（台が画面の縦に向く配置では、明かりの上の面しか見えないので、1px 分の幅が要る）、
+    low は明かりの下端（奥の辺の台は後ろに床が無く、下の縁の半透明の画素が捨てられて点線になるので、その分下げる）"""
+    k.box("metal", x0, x1, y - 0.075, y + 0.075, 0.5, 0.76)
+    k.box("glow", x0 + 0.2, x1 - 0.2, *sorted((y + glow * 0.065, y + glow * (0.065 + w))), low, 0.56)
+    for x in (x0 + 0.1, (x0 + x1) / 2, x1 - 0.1):
+        k.box("metal", x - 0.09, x + 0.09, y - 0.075, y + 0.075, PAVE_Z, 0.6)
+    if snow:
+        k.box("cap", x0, x1, y - 0.075, y + 0.075, 0.76, 0.86)
+
+
+def _low_lamp(k, x, y, snow):
+    """隅の低い灯と、まわりの丸い光（背の高い灯は高架の床に当たる）"""
+    k.box("metal_d", x - 0.15, x + 0.15, y - 0.15, y + 0.15, PAVE_Z, 0.7)
+    top = 1.17 if snow else 1.05
+    k.box("lamp", x - 0.15, x + 0.15, y - 0.15, y + 0.15, 0.7, top)
+    if snow:                                                             # 白い頭が雪に溶けないよう、暗い笠を載せる
+        k.box("metal_d", x - 0.17, x + 0.17, y - 0.17, y + 0.17, top, top + 0.1)
+    k.spill("o", x, y, 0.0, 2.6, 9.0)
+
+
+def build_bicycle_open(k, snow, layout):
+    """屋根なしの駐輪場（#1399）。舗装の上に自転車の列と台、隅に低い灯。屋根が無いので、雪の絵は床と自転車に雪が積もる"""
+    if snow:
+        k.box("snow_ground", -E, E, -E, E, 0, PAVE_Z)
+    else:
+        _pavement(k, layout % 4, 0.22)             # 床が広く見えるので、目地の濃さを歩道にそろえる
+    if _is_diag(layout):
+        # 升の半分の三角の側だけに置く。台の両側から停める: 長い辺の側に 1 列、奥の角の側に 1〜2 台
+        k.move, k.spill_turn, k.spill_shift, k.spill_half = _diag_front, 45, E, DIAG_HALF
+        k.spill_fade = 0.9
+        # （列が画面の縦になる向きでも 1 台ずつ見えるよう、間隔は縦横より広い）
+        # d は長い辺からの奥行き（手前の列・台・奥の列）。4・6 は台を帯の中央に置き、交互に並べたときに台と明かりの線を同じ行にする。
+        # 5・7 は高架の床が帯の中央の半分（d = 1.7〜5.2）を隠すので、奥の 2 台は床に隠れきる所まで寄せる（車輪の端だけが床の縁に残らない）
+        d = (1.4, 2.75, 4.0) if layout in (5, 7) else (1.9, DIAG_HALF / 2, 5.0)
+        _bike_row(k, [(i - 2) * 1.85 - 0.35 for i in range(5)], d[0] - E, (3,), 0, -42, snow, snow)
+        k.no_shadow = layout == 7                  # 床に隠れた 2 台の影だけが、床の右の縁の外に残る（影は画面の右へ落ちる）
+        _bike_row(k, (0.1, -1.55) if layout in (5, 7) else (-0.3,), d[2] - E, (), 5, 138, snow)   # 4・6 は角が狭いので 1 台
+        k.no_shadow = False
+        _rack(k, -3.5, 3.5, d[1] - E, 1 if layout == 6 else -1, snow, 0.1 if layout in (5, 7) else 0.05, 0.48)
+        if not snow:
+            k.box("line_lit", -5.6, 5.6, -E + 0.18, -E + 0.4, PAVE_Z, PAVE_Z + 0.02)
+        # 灯は長い辺の両端。画面の手前の端には置かない（縦横と同じ理由）。奥の角にも置かない（並べると、隣のマスの端の灯と
+        # 1px ずれて重なり、折れたり固まったりして見える）
+        for x in {4: (-6.5, 6.5), 5: (6.5,), 6: (-6.5, 6.5), 7: (-6.5,)}[layout]:
+            _low_lamp(k, x, 0.3 - E, snow)
+        k.move = None
+        return
+    us = [(i - 2.5) * 1.45 for i in range(6)]
+    for row, y in enumerate((-2.6, 3.025)):        # 奥の列は、車輪の下端も高架の床に隠れる所まで奥へ（手前だと黒い点が床の縁に並ぶ）。
+        # 列の間は画面でちょうど 18 行（奥と手前の台・車輪が同じ画素の並びになる）
+        skip = ((4,), (1,))[row]                   # 空き
+        _bike_row(k, us, y, skip, row * 2, 0, snow, snow)
+        _rack(k, -4.4, 4.4, y + 1.825, -1, snow, low=(0.44, 0.35)[row])
+        if not snow:
+            k.box("line", -4.6, 4.6, y - 1.95, y - 1.77, PAVE_Z, PAVE_Z + 0.01)   # 区画の白線
+    # 手前の灯は列の画面の奥の端に置く: 光の輪が隣のマスへ出るので、後から描かれる手前のマスの側に置くと、輪がマスの境でまっすぐ切れる
+    for x, y in ((-4.7, 4.7), (4.7, 4.7), (4.7 if layout == 1 else -4.7, -4.7)):
+        _low_lamp(k, x, y, snow)
+
+
 # ---------------------------------------------------------------- 描画
 # こぼれる光の濃さの倍率。昼は灰色の半透明が残るので、草・雪の上で汚れに見えない濃さまで薄くする（雪は地が明るく目立つ）
 SPILL_SUMMER, SPILL_SNOW = 0.8, 0.4
@@ -1101,10 +1207,8 @@ SPILL_SUMMER, SPILL_SNOW = 0.8, 0.4
 CENTER_Y = GROUND_CY + BUILDING_DROP + BOX_DROP   # タイルの中心を置く、セルの行
 
 
-def _spill_layer(k, obs, layout, path, snow, edge):
-    """足元へこぼれる光だけの絵（手前の絵 frontimage にする）。色と段の混ぜ方は歩道の街灯（#1182）と同じ
-    （cells の put_glow・dither_alpha）。タイルの中は舗装の見えている画素だけ、外は正面の側へこぼれた分だけに載せる。
-    edge は _fit_outline が埋めた画素（舗装として扱う。除くと手前の辺に沿って暗い点線が残る）"""
+def _ground_ids(obs, path):
+    """描いた絵のセルで、(地面が見えている画素, 物も地面も無い画素)。obs の材質を差し替えるので、絵を描いた後に呼ぶ"""
     scene = bpy.context.scene
     saved = scene.render.filter_size, scene.eevee.taa_render_samples
     scene.render.filter_size, scene.eevee.taa_render_samples = 0.01, 1
@@ -1114,8 +1218,53 @@ def _spill_layer(k, obs, layout, path, snow, edge):
     m.inputs["Emission Color"].default_value, m.inputs["Emission Strength"].default_value = (1, 1, 1, 1), 1.0
     ids = load_rgba8(render_cell(os.path.basename(path)[:-4] + "_ids")).copy()
     scene.render.filter_size, scene.eevee.taa_render_samples = saved
+    return (ids[..., 3] >= 128) & (ids[..., 0] >= 200), ids[..., 3] < 128
+
+
+SHADOW_FADE = 8                # 雪の向き 5 で、影を薄める幅（床の長い辺からの画素）
+
+
+def _fade_shadow(im, ground):
+    """雪の向き 5 の床の影を、長い辺（画面の右の縦の端）へ向けて雪の色まで薄める。影は右へ落ちるので、そのままだと床の端で
+    縦 1 本にそろって切れ、灰色の縁に見える。雪の粒（影より明るい画素）は変えない"""
+    snow = np.array([int(SNOW_GROUND_SCREEN[i:i + 2], 16) for i in (1, 3, 5)])
+    edge = 64 * SCALE - BUILDING_OFFSET[0]                                # 床の右の端の次の列
+    near = np.clip(1 - (edge - 1 - np.arange(CELL)) / (SHADOW_FADE * SCALE), 0, 1)[None, :, None]
+    rgb = im[..., :3].astype(float)
+    dark = ground & (im[..., 3] > 0) & (rgb.sum(-1) < snow.sum() - 24)
+    im[..., :3][dark] = np.round(rgb + (snow - rgb) * near)[dark]
+
+
+def _fit_ground(path, ids, snow, layout):
+    """屋根なしの絵の床を、_ground_part（縦横は本体の地面の菱形、斜めはその半分の三角）ちょうどにする: 中で透明に残る画素（輪郭の半透明を
+    捨てた所）は舗装か雪の色で埋め、外へ出た床は消す（立っている物は残す）。床は升の全面に描いてから切るので、三角の長い辺に半透明の縁は出ない。
+    埋めた画素を返す（_spill_layer が舗装として扱う）。斜めは、菱形の外へ出た車輪の輪郭の、捨てられて点線になった画素を、隣の暗い画素の色で埋める"""
+    im, mask, want = load_rgba8(path).copy(), _read_mask(path), _ground_part(layout)
+    if _is_diag(layout):
+        src = im.copy()
+        for r, c in zip(*np.nonzero(~want & ~ids[0] & ~ids[1] & (im[..., 3] == 0))):
+            near = src[r - 1:r + 2, c - 1:c + 2].reshape(-1, 4)
+            near = near[(near[:, 3] > 0) & (near[:, :3].max(1) < 80)]
+            if len(near):
+                im[r, c] = near[near[:, :3].sum(1).argmin()]
+    gap = want & (im[..., 3] == 0)
+    h = SNOW_GROUND_SCREEN if snow else PAVING["brick"]
+    im[gap] = [int(h[i:i + 2], 16) for i in (1, 3, 5)] + [255]
+    if snow and layout == 5:
+        _fade_shadow(im, want & ids[0])
+    out = ~want & ids[0]
+    im[out], mask[out] = 0, 0
+    save_rgba(path, im)
+    _save_mask(path, mask, im)
+    return gap
+
+
+def _spill_layer(k, ids, layout, path, snow, edge):
+    """足元へこぼれる光だけの絵（手前の絵 frontimage にする）。色と段の混ぜ方は歩道の街灯（#1182）と同じ
+    （cells の put_glow・dither_alpha）。タイルの中は舗装の見えている画素だけ、外は正面の側へこぼれた分だけに載せる。
+    ids は _ground_ids の戻り値、edge は _fit_outline・_fit_ground が埋めた画素（舗装として扱う。除くと手前の辺に沿って暗い点線が残る）"""
     drawn = load_rgba8(path)[..., 3] > 0
-    ground = (ids[..., 3] >= 128) & (ids[..., 0] >= 200) & drawn
+    ground = ids[0] & drawn
     yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
     s, q = (xx - CELL / 2) / (CELL / 40), (yy - CENTER_Y) / (CELL / 80)     # x + y、x − y
     wx, wy = (s + q) / 2, (s - q) / 2
@@ -1136,6 +1285,8 @@ def _spill_layer(k, obs, layout, path, snow, edge):
             f = np.clip(d / reach, 0, 1)
             one = np.where((d > 0) & (np.abs(u) <= k.spill_half), (0.5 + 0.5 * np.cos(math.pi * f)) * (0.5 - off), 0) * peak
         v = np.maximum(v, one)
+    if k.spill_fade:
+        v *= np.clip(1 + (y + E) / k.spill_fade, 0, 1)
     v[~(ground | edge | ~drawn)] = 0
     v *= SPILL_SNOW if snow else SPILL_SUMMER
     alpha = dither_alpha(v)
@@ -1159,13 +1310,13 @@ def _render(name, obs):
     return path
 
 
-BUILDERS = {"shop_a": build_shop_a, "shop_b": build_shop_b, "gate": build_gate, "bicycle": build_bicycle}
+BUILDERS = {"shop_a": build_shop_a, "shop_b": build_shop_b, "gate": build_gate, "bicycle": build_bicycle, "bicycle_open": build_bicycle_open}
 
 
 def _check_height(k, kind, snow):
     """外形より高い部品（高架の床に刺さる）があれば止める"""
     tall = {id(g) for g in k.tall}
-    z, role = max((max(v[2] for v in g[0]), role) for role, geos in k.parts.items() for g in geos if id(g) not in tall)
+    z, role = max((max(v[2] for v in g[0]), role) for role, geos in [*k.parts.items(), *k.shadowless.items()] for g in geos if id(g) not in tall)
     if z / PX > BOX_PX + 1e-6:
         raise ValueError(f"{kind} {'雪' if snow else '夏'}: {role} の高さ {z / PX:.2f}px が上限 {BOX_PX}px を超える")
 
@@ -1179,7 +1330,7 @@ def viaduct_sheet(sheet, work, kind):
     for si, snow in enumerate((False, True)):
         for layout in range(layouts):
             row = si * VIADUCT_SNOW_ROW
-            if kind == "bicycle" and layout in (2, 3):   # 列の並びは 180 度回しても同じ
+            if kind in ("bicycle", "bicycle_open") and layout in (2, 3):   # 列の並びは 180 度回しても同じ
                 cells[(row, layout)] = cells[(row, layout - 2)]
                 lights[(VIADUCT_LIGHT_ROW + row, layout)] = lights[(VIADUCT_LIGHT_ROW + row, layout - 2)]
                 continue
@@ -1191,8 +1342,9 @@ def viaduct_sheet(sheet, work, kind):
             for ob in obs:
                 ob.rotation_euler.z = math.radians(90 * (layout % 4))
             path = cells[(row, layout)] = _render(f"{base}_l{layout}_{'snow' if snow else 'summer'}_b", obs)
-            edge = _fit_outline(path, layout)
-            lights[(VIADUCT_LIGHT_ROW + row, layout)] = _spill_layer(k, obs, layout, path, snow, edge)
+            ids = _ground_ids(obs, path)
+            edge = _fit_ground(path, ids, snow, layout) if kind == "bicycle_open" else _fit_outline(path, layout)
+            lights[(VIADUCT_LIGHT_ROW + row, layout)] = _spill_layer(k, ids, layout, path, snow, edge)
     empty_path = save_empty_cell(work, base)
     for cell in (VIADUCT_ICON_CELLS[kind], VIADUCT_CURSOR_CELLS[kind]):
         cells[cell] = empty_path
