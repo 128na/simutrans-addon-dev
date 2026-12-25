@@ -190,7 +190,9 @@ function check_crossing(n, x, y) {
   if (cut == null) cut = rest.find("_rail_");  // 軽便の線路 × 在来の線路
   if (cut == null) return "name not ami_crossing_<way>_<road|rail>";
   local td = way_desc_x(canal ? CARRIER.water : "ami_" + rest.slice(0, cut));
-  local rd = way_desc_x("ami_" + (canal ? rest.slice(0, cut) : rest.slice(cut + 1)));
+  local other = canal ? rest.slice(0, cut) : rest.slice(cut + 1);
+  if (other == "road_sidewalk") other = "sidewalk_road";  // 歩道の踏切（#1373）の名前の語は road_sidewalk で、way は道路の属性の歩道
+  local rd = way_desc_x("ami_" + other);
   if (!td.is_valid() || !rd.is_valid()) return "way desc missing";
   local e = err(command_x.build_way(pl, c(x, y), c(x + 5, y), td, true));
   if (e == null) e = err(command_x.build_way(pl, c(x + 2, y - 1), c(x + 2, y + 1), rd, true));

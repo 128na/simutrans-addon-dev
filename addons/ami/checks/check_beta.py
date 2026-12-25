@@ -144,7 +144,7 @@ def check(items, nut):
     elif crossings:
         way_types = dict(ways)
         for name in crossings:
-            errors += check_crossing(name, seps, fixed, way_types, tables["WT"])
+            errors += check_crossing(name, seps, fixed, way_types, tables["WT"], '"sidewalk_road"' in nut)
     for _, objs in items:
         for o in objs:
             if o["obj"] != "way-object":
@@ -164,7 +164,7 @@ def check(items, nut):
     return errors
 
 
-def check_crossing(name, seps, fixed, way_types, wt_table):
+def check_crossing(name, seps, fixed, way_types, wt_table, sidewalk=False):
     """踏切 1 つを beta_check.nut の check_crossing と同じ分け方で見る。way_types は {way の名前: waytype}"""
     prefix = "ami_crossing_"
     rest = name[len(prefix):]
@@ -175,7 +175,10 @@ def check_crossing(name, seps, fixed, way_types, wt_table):
     cut = next((c for c in (rest.find(s) for s in seps) if c >= 0), None)
     if not name.startswith(prefix) or cut is None:
         return [f"{name}: beta_check.nut が踏切の名前を分けられない（{prefix}<way>_<way>、分け目は {' '.join(seps)}）"]
-    ways = ["ami_" + rest[:cut], "ami_" + rest[cut + 1:]]
+    other = rest[cut + 1:]
+    if other == "road_sidewalk" and sidewalk:  # 歩道の踏切（#1373）: 名前の語は road_sidewalk で、way は道路の属性の歩道
+        other = "sidewalk_road"
+    ways = ["ami_" + rest[:cut], "ami_" + other]
     errors = [f"{name}: 交わる way の dat が無い: {w}" for w in ways if w not in way_types]
     errors += [f"{name}: beta_check.nut は {w} を {c} で読むが、waytype={way_types[w]}"
                for w, c in zip(ways, fixed) if w in way_types and wt_table.get(way_types[w]) != c]
@@ -240,6 +243,8 @@ def self_test():
         return {"obj": "crossing", "name": f"ami_crossing_{rest}"}
 
     by_road, by_rail = crossing("rail_b_road_x"), crossing("narrow_x_rail_b")
+    sidewalk, walk_way = crossing("rail_b_road_sidewalk"), {**road_x, "name": "ami_sidewalk_road"}  # 歩道の踏切（#1373）
+    walk_nut = wt_nut.replace("  local a = t.get_way", '  if (other == "road_sidewalk") other = "sidewalk_road";\n  local a = t.get_way')
     expected.update({
         "#765 直し前の nut は軽便×線路の名前を分けられない": ("名前を分けられない", items(*ways, by_rail), nut_before),
         "#765 直し前の nut は軽便×道路を wt_rail で読む": ("ami_narrow_x を wt_rail で読む", items(*ways, crossing("narrow_x_road_x")), nut_before),
@@ -249,6 +254,8 @@ def self_test():
         "踏切の相手が way でない": ("way の dat が無い: ami_rail_o", items(*ways, {**wayobj, "name": "ami_rail_o"}, crossing("narrow_x_rail_o")), wt_nut),
         "頭が ami_crossing_ でない": ("名前を分けられない", items(*ways, {**by_rail, "name": "ami_cross_narrow_x_rail_b"}), wt_nut),
         "踏切の分け目が読めない": ("分け目が読めない", items(*ways, by_rail), wt_nut.replace("rest.find", "rest.search")),
+        "歩道の踏切を扱わない nut": ("way の dat が無い: ami_road_sidewalk", items(*ways, walk_way, sidewalk), wt_nut),
+        "歩道の踏切の道の dat が無い": ("way の dat が無い: ami_sidewalk_road", items(*ways, sidewalk), walk_nut),
         "水路の踏切（#1056）を扱わない nut": ("水路の踏切（_canal）を扱わない", items(*ways, crossing("rail_b_canal")), wt_nut),
         "水路の踏切の相手の way が無い": ("way の dat が無い: ami_rail_z", items(*ways, crossing("rail_z_canal")), canal_nut),
     })
@@ -274,6 +281,7 @@ def self_test():
     for c in (cond, 'wt != "air" && (st == 1 || st == 1)'):  # || と括弧の読み
         errors += [f"高さの正しい分岐 {c} で誤り: {e}" for e in check(heights, air_nut.replace(cond, c))]
     errors += [f"水路の踏切で誤り: {e}" for e in check(items(*ways, crossing("rail_b_canal")), canal_nut)]
+    errors += [f"歩道の踏切で誤り: {e}" for e in check(items(*ways, walk_way, sidewalk), walk_nut)]
     # 直し前の nut でも在来×道路は敷ける
     errors += [f"直し前の nut の在来×道路で誤り: {e}" for e in check(items(*ways, by_road), nut_before)]
     errors += [f"見逃した: {label}" for label, args in bad.items() if not check(*args)]
