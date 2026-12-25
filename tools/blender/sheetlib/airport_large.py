@@ -50,7 +50,7 @@ from .depot import ALPHA_KEEP, BUILDING_DROP, DEPOT_FRONT_SIDES, _depot_box, _de
 # 大型の駐機場（type=stop）と 3×3 の格納庫（type=extension の建物と、口の升の type=depot の車庫）。#1046。
 # 元は pak256 の draw_airport_large.py の「大型の駐機場（停留所とエプロン）と格納庫」（stand_ground・stand_gate・wide_tile。MIT。同じ著作者）。
 # 駐機場の形と寸法（m）は pak256 と同じで、Blender の立体で描き直した（pak256 は 2D の面）。1 升 = 26.4m = TILE。
-# - 駐機場: 1 升の中だけ。舗装はエプロン（apron_colour。つながり方で変わらない）に、誘導の黄線と胴の真ん中が止まる所の印、
+# - 駐機場: 1 升の中だけ。舗装はエプロン（apron_colour。つながり方で変わらない）に、つながる辺から升の真ん中までの誘導の黄線と停止線（#1397）、
 #   脇の奥の辺（線が南北なら西、東西なら北）に低いゲートと搭乗橋。全部を奥の絵（飛行機の下。翼の下に入るので低い）にする。
 # - 格納庫: 3×3 を 1 つの立体で組み、升ごとに、その升の物だけをカメラに映して描く（ほかの升の物は影だけ落とす。depot の _depot_render_layer）。
 #   奥の絵は床と奥の壁（北・西）、手前の絵は屋根と手前の壁（南・東）。口の升（HANGAR_MOUTH）の口の側の壁は、高さ HANGAR_DOOR_M から上だけ。
