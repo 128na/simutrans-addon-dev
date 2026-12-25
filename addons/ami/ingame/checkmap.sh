@@ -24,14 +24,15 @@ GAME_TAG=checkmap
 SAVE=${BASE:-flat_1024_left_3}  # 土台の保存データ（GAME_DIR/save/）
 COPY_DIRS="${COPY_DIRS:-config font themes text script music pak128}"  # addons/ は写さず、AMI の pak だけを入れる
 START=$(date +%s)
+GAME_ARGS="${GAME_ARGS:-} -log 1 -debug 3"  # 踏切の登録の行を simu.log に出す（checkmap.py が読む）
 trap game_cleanup EXIT
 trap 'exit 130' INT TERM
 game_start $PAKS || exit 1
 sleep 3
 mkdir -p "$OUT"
 NAME="ami_checkmap_${VERSION//./_}"  # 名前に点があると、本体は後ろを拡張子と取って読めない
-rm -f "$OUT/$NAME.sve"
-python -X utf8 ingame/checkmap.py --port "$PORT" --out "$OUT" ${PREV:+--prev "$PREV"} --dat-dir "${DAT_DIR:-src}" \
+rm -f "$OUT/$NAME.sve" "$OUT/index.md" "$OUT/index.tsv" "$OUT/missing.tsv"  # 途中で落ちたときに、前の回の物が残らないように
+python -X utf8 ingame/checkmap.py --port "$PORT" --out "$OUT" ${PREV:+--prev "$PREV"} --dat-dir "${DAT_DIR:-src}" --log "$WORK/simu.log" \
   --condition "実行ファイル: ${EXE}（保存形式は v64。OTRPv64_3.exe は読めない）" \
   --condition "pakset: pak128" \
   --condition "アドオン: AMI の pak だけ（$(for p in $PAKS; do basename "$p"; done | tr '\n' ' ')）を addons/pak128/ に入れる。ほかのアドオンは入れない" \

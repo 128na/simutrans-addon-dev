@@ -33,7 +33,7 @@ local SHAPED = false;  // true なら way・高架・way-object を「直線 →
 // 升の原点からのタイル。RAMP は東へ 1 段上がる坂、RAISED は上げる地面。坂の手前で y が 3 下がる階段が斜め
 local PATH = [[0,0],[1,0],[2,0],[3,0],[3,1],[4,1],[4,2],[5,2],[5,3],[6,3],[7,3],[8,3],[9,3],[10,3]];
 local RAMP_AT = 11, RAISED = [[9,3],[10,3]];  // PATH の RAMP_AT 番目が坂
-local flat = "";  // 坂・斜めに置けず直線だけにした物（"SHAPE 名前: 理由" の行）
+local flat = "";  // 坂・斜めに置けず形が欠けた物（"SHAPE 名前: 形|理由" の行）
 // dat の waytype を足したら、下の CARRIER・DEPOT_OBJ・WT にも足す（足し忘れは check_beta.py が CI で落とす）
 local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_track = "ami_tram", monorail_track = "ami_monorail_straddle", water = "ami_canal_scenic", maglev_track = "ami_maglev_guideway_single", narrowgauge_track = "ami_narrow_ballast", air = "ami_taxiway_large"};
 local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail, water = mo_depot_water, maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge, air = mo_depot_air};
@@ -82,7 +82,7 @@ function laid(d, wt, elev, x, y, tiles) {
   return null;
 }
 
-// d を PATH の形に敷く。返り値は {why = 直線も敷けない理由か null, shape = 欠けた形（null なら全部）, tiles = 敷いたタイル}。
+// d を PATH の形に敷く。返り値は {why = 直線も敷けない理由か null, shape = 欠けた形（null なら全部。"形|理由"）, tiles = 敷いたタイル}。
 // 斜めに敷けない物は直線を東へ伸ばし、坂に敷けない物は坂の手前で終わらせる（地面は戻す）
 function lay_path(d, wt, elev, x, y) {
   local head = PATH.slice(0, 4), e = lay_steps(d, x, y, 1, 3);
@@ -94,9 +94,9 @@ function lay_path(d, wt, elev, x, y) {
   if (e != null) {
     local tiles = [];
     for (local k = 0; k <= 10; k++) tiles.append([k, 0]);
-    e = err(command_x.build_way(pl, g(x + 3, y), g(x + 10, y), d, true));
-    if (e == null) e = laid(d, wt, elev, x, y, tiles);
-    return {why = e, shape = "直線だけ", tiles = tiles};
+    local se = err(command_x.build_way(pl, g(x + 3, y), g(x + 10, y), d, true));
+    if (se == null) se = laid(d, wt, elev, x, y, tiles);
+    return {why = se, shape = "直線だけ|" + e, tiles = tiles};
   }
   local r = PATH[RAMP_AT];
   foreach (p in RAISED) if (e == null) e = err(command_x.set_slope(pl, c(x + p[0], y + p[1]), slope.all_up_slope));
@@ -106,16 +106,12 @@ function lay_path(d, wt, elev, x, y) {
   if (e == null) return {why = null, shape = null, tiles = PATH};
   command_x.set_slope(pl, c(x + r[0], y + r[1]), slope.flat);
   foreach (p in RAISED) command_x.set_slope(pl, c(x + p[0], y + p[1], 1), slope.all_down_slope);
-  return {why = null, shape = "直線と斜め", tiles = flat_part};
+  return {why = null, shape = "直線と斜め|" + e, tiles = flat_part};
 }
 
 function check_way(n, wt, st, x, y) {
   local d = way_desc_x(n);
   if (!d.is_valid()) return "desc missing";
-  if (!SHAPED && n in PIER_OF) {
-    local pe = err(command_x.build_way(pl, c(x, y), c(x + 5, y), way_desc_x(PIER_OF[n]), true));
-    if (pe != null) return "pier: " + pe;
-  }
   if (SHAPED) {
     local p = lay_path(d, wt, st == 1 && wt != "air", x, y);
     if (p.why == null && n in PIER_OF) {  // 橋脚は高架と同じ形に敷く

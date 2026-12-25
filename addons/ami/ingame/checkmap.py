@@ -60,13 +60,15 @@ Y_END = 204  # 自動の区画はここまで（下は catalog.py の REUSE の�
 
 
 def carrier_of(item, ways):
-    """壁の版（back・center・front）は、名前で対になる基盤の版に載せる。対が無ければ beta_check.nut の運び手のまま"""
-    m = re.match(r"ami_wall_(rail|road)_(back|center|front)", item["name"])
-    if not m:
-        return None
-    base = {"rail": f"ami_rail_ballast_base_{m[2]}", "road": f"ami_road_expressway_base_{m[2]}"}[m[1]]
-    if "_old" in item["name"]:
-        base += "_old"
+    """壁の版（back・center・front）は対になる基盤の版に、1 車線の帯の壁はその帯の道路に載せる。対が無ければ beta_check.nut の運び手のまま"""
+    if item["name"] in names.LANE_WALLS:
+        base = f"{names.ROAD_EXPRESSWAY.way}_lane_{names.LANE_WALLS[item['name']][0]}"
+    else:
+        m = re.match(r"ami_wall_(rail|road)(_old)?_(back|center|front)", item["name"])
+        if not m:
+            return None
+        way = {"rail": "ami_rail_ballast", "road": "ami_road_expressway"}[m[1]]
+        base = f"{way}{m[2] or ''}_base_{m[3]}"
     return base if base in ways else None
 
 
@@ -79,12 +81,24 @@ def pier_of(item, ways):
 
 
 # ---- dat
+def dat_objects(path):
+    """dat の物ごとの {キー: 値}。--- だけでなく obj= の行でも分ける（区切りを忘れた dat で前の物が消えないように）"""
+    out = []
+    for block in check_lib.dat_blocks(path):
+        out.append({})
+        for k, v in block:
+            k = k.strip().lower()
+            if k == "obj" and "obj" in out[-1]:
+                out.append({})
+            out[-1][k] = v.strip()
+    return out
+
+
 def read_items(dat_dir):
     """dat の物の並び（名前順のファイル順）。提供用の dat は dat_files が除く"""
     items = []
     for path in check_lib.dat_files(dat_dir):
-        for block in check_lib.dat_blocks(path):
-            d = {k.strip().lower(): v.strip() for k, v in block}
+        for d in dat_objects(path):
             if "name" not in d:
                 continue
             obj, wt = d.get("obj", ""), d.get("waytype", "")
@@ -109,7 +123,7 @@ def cells(dat_dir, d, cache):
             continue
         path = os.path.join(dat_dir, m[1] + ".png")
         if path not in cache:
-            cache[path] = Image.open(path).convert("RGB") if os.path.exists(path) else None
+            cache[path] = Image.open(path).convert("RGBA") if os.path.exists(path) else None
         im, s = cache[path], check_lib.CELL
         out[k] = None if im is None else im.crop((int(m[3]) * s, int(m[2]) * s, (int(m[3]) + 1) * s, (int(m[2]) + 1) * s)).tobytes()
     return out
@@ -236,15 +250,25 @@ def parse_result(out):
         raise ValueError(f"ゲームの返事を読めない: {out[:600]}")
     ng, shape = {}, {}
     for line in body.splitlines()[1:]:
-        s = re.match(r"^SHAPE (\S+): (.*)$", line)
+        s = re.match(r"^SHAPE (\S+): ([^|]*)\|(.*)$", line)
         if s:
-            shape[s[1]] = s[2]
+            shape[s[1]] = (s[2], s[3])
             continue
         m = re.match(r"^NG (.*) \(([^()]*)\): (.*)$", line)
         if not m:
             raise ValueError(f"NG の行を読めない: {line}")
         ng.setdefault(m[1], m[3])
     return ng, shape
+
+
+def missing_crossings(items, log):
+    """ログに登録の無い踏切。踏切はどれが選ばれたかを script から読めず、pak128 の踏切でも敷けてしまうので、本体の登録の行で見る（beta_check.sh と同じ）"""
+    with open(log, encoding="utf8", errors="replace") as f:
+        text = f.read()
+    if "register_desc()" not in text:
+        raise ValueError(f"ログに踏切の登録の行が無い（-debug 3 で起動する）: {log}")
+    got = set(re.findall(r"register_desc\(\):.(\w+)\s*$", text, flags=re.M))
+    return [i["name"] for i in items if i["kind"] == "crossing" and i["name"] not in got]
 
 
 # ---- 一覧
@@ -260,15 +284,19 @@ def write_lists(out, rows, ja, changed, ng, conditions, shapes):
             f.write("\n".join(lines) + "\n")
 
     def shape_of(i):
+        """(欠けた形, 理由)。地下の way はトンネルの中の直線にしか敷かない"""
+        if i["name"] in names.UNDERGROUND_WAYS:
+            return "直線だけ", "地下の way（トンネルの中に敷く）"
         if i["kind"] not in SHAPED_KINDS:
-            return ""
-        return shapes.get(i["name"], "直線・斜め・坂")
+            return "", ""
+        return shapes.get(i["name"], ("直線・斜め・坂", ""))
 
-    head = "section\tno\tmain_no\tname\tname_ja\tx\ty\tsnow_x\tshape\tchange\tstatus"
+    head = "section\tno\tmain_no\tname\tname_ja\tx\ty\tsnow_x\tshape\tshape_reason\tchange\tstatus"
     put("index.tsv", [head] + ["\t".join(str(v) for v in (
         r["title"], r["no"], r["main_no"], r["item"]["name"], ja.get(r["item"]["name"], ""), r["x"], r["y"], r["x"] + SNOW_DX,
-        shape_of(r["item"]), changed.get(r["item"]["name"], ""), "ng" if r["item"]["name"] in bad else "ok")) for r in rows])
+        *shape_of(r["item"]), changed.get(r["item"]["name"], ""), "ng" if r["item"]["name"] in bad else "ok")) for r in rows])
     kinds = {r["item"]["name"]: r["item"]["kind"] for r in rows}
+    kinds.update({n: "見本" for n in bad if n.startswith("見本 ")})
     put("missing.tsv", ["name\tname_ja\tkind\treason"] + [
         f"{n}\t{ja.get(n, '')}\t{kinds.get(n, 'label')}\t{' / '.join(why)}" for n, why in sorted(bad.items())])
     md = ["# 検証マップ", "", "## 開くのに要るもの", ""] + [f"- {c}" for c in conditions]
@@ -309,8 +337,8 @@ def self_test():
         errors.append("区画が見本にかかっても止まらない")
     except ValueError:
         pass
-    ng = parse_result(json.dumps({"result": "ng 2 items\nNG a (way): desc missing\nSHAPE b: 直線だけ\n"}))
-    if ng != ({"a": "desc missing"}, {"b": "直線だけ"}):
+    ng = parse_result(json.dumps({"result": "ng 2 items\nNG a (way): desc missing\nSHAPE b: 直線だけ|build_way 4: x\n"}))
+    if ng != ({"a": "desc missing"}, {"b": ("直線だけ", "build_way 4: x")}):
         errors.append(f"NG の読みが違う: {ng}")
     for bad_out in ('{"error": "x"}', json.dumps({"result": "Call function failed"})):
         try:
@@ -321,10 +349,19 @@ def self_test():
     code = nut_code(plan([item("ami_wall_rail_center", "way-object")], {}), {}, SNOW_DX, {"ami_rail_ballast_base_center"})
     if 'CARRIER_OF = {["ami_wall_rail_center"] = "ami_rail_ballast_base_center"}' not in code or f"{X0 + SNOW_DX},{Y0}]" not in code:
         errors.append("squirrel の差し替えが違う")
+    if 'local SHAPED = true;' not in code:
+        errors.append("斜めと坂の形が有効になっていない")
+    ways = {"ami_rail_ballast_old_base_back", "ami_road_expressway_lane_front", "ami_pier_road", "ami_road_general_elev"}
+    for name, want in (("ami_wall_rail_old_back", "ami_rail_ballast_old_base_back"), ("ami_wall_road_lane_front", "ami_road_expressway_lane_front")):
+        if carrier_of(item(name, "way-object"), ways) != want:
+            errors.append(f"{name} の載せ先が違う: {carrier_of(item(name, 'way-object'), ways)}")
+    if pier_of(item("ami_road_general_elev", waytype="road", st=1), ways) != "ami_pier_road":
+        errors.append("高架に橋脚が付かない")
+    errors += self_test_dat()
     with tempfile.TemporaryDirectory() as d:
         if rows[0]["main_no"] != next(r["no"] for r in rows[1:] if r["item"]["name"] == "w"):
             errors.append("00 の行の本体の番号が違う")
-        if write_lists(d, rows, {}, {}, {("温暖", "a"): "desc missing"}, ["c"], {"e": "直線だけ"}) != 1:
+        if write_lists(d, rows, {}, {}, {("温暖", "a"): "desc missing"}, ["c"], {"e": ("直線だけ", "理由")}) != 1:
             errors.append("置けなかった物の数が違う")
         with open(os.path.join(d, "missing.tsv"), encoding="utf8") as f:
             if "a\t\tway\t温暖: desc missing" not in f.read():
@@ -337,6 +374,43 @@ def self_test():
     print("[checkmap] self-test ok")
 
 
+def self_test_dat():
+    """read_items の分類と changes（dat と絵のセル・アルファ）、踏切の登録の読み"""
+    from PIL import Image
+    errors = []
+    with tempfile.TemporaryDirectory() as d:
+        old, new = os.path.join(d, "old"), os.path.join(d, "new")
+        dats = {"a": "obj=way\nname=a\nsystem_type=1\nwaytype=track\nimage[ns]=p.0.1\n",
+                "b": "obj=way\nname=b\nwaytype=air\nsystem_type=1\nimage[ns]=p.0.0\nobj=building\nname=c\ntype=cur\n",
+                "e": "obj=way\nname=e\nwaytype=road\n"}
+        cell = check_lib.CELL
+        for folder, alpha in ((old, 255), (new, 128)):
+            os.mkdir(folder)
+            for name, text in dats.items():
+                if folder == old and name == "e":
+                    text = text.replace("waytype=road", "waytype=track")
+                with open(os.path.join(folder, f"{name}.dat"), "w", encoding="utf8") as f:
+                    f.write(text)
+            im = Image.new("RGBA", (cell * 2, cell), (1, 2, 3, 255))
+            im.paste((1, 2, 3, alpha), (cell, 0, cell * 2, cell))  # 0.1 のセル（a が指す）だけ濃さが違う
+            im.save(os.path.join(folder, "p.png"))
+        items = read_items(new)
+        kinds = {i["name"]: i["kind"] for i in items}
+        if kinds != {"a": "elevated", "b": "way", "c": "cur", "e": "way"}:
+            errors.append(f"dat の分類が違う: {kinds}")
+        os.remove(os.path.join(old, "b.dat"))
+        got = changes(items, new, old)
+        if got != {"a": CHANGE_PIC, "b": CHANGE_NEW, "c": CHANGE_NEW, "e": CHANGE_DAT}:
+            errors.append(f"前の版との違いが違う: {got}")
+        log = os.path.join(d, "simu.log")
+        with open(log, "w", encoding="utf8") as f:
+            f.write("Message: crossing_logic_t::register_desc():\tami_crossing_a_b\n")
+        crossings = [dict(name=n, kind="crossing") for n in ("ami_crossing_a_b", "ami_crossing_a_c")]
+        if missing_crossings(crossings, log) != ["ami_crossing_a_c"]:
+            errors.append(f"登録の無い踏切が分からない: {missing_crossings(crossings, log)}")
+    return errors
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--self-test", action="store_true")
@@ -345,13 +419,14 @@ def main():
     ap.add_argument("--out", help="一覧の出力先")
     ap.add_argument("--prev", help="比べる前の版のタグ（例 ami-v1.9.1）。無ければ 00 の区画は作らない")
     ap.add_argument("--dat-dir", default=os.path.join(HERE, "src"))
+    ap.add_argument("--log", help="ゲームの simu.log（-debug 3。踏切が pak にあるかを見る）。敷くときに要る")
     ap.add_argument("--condition", action="append", default=[], help="index.md の「開くのに要るもの」の行")
     a = ap.parse_args()
     if a.self_test:
         self_test()
         return 0
-    if not a.out or (not a.plan and a.port is None):
-        ap.error("--out と、--plan か --port が要る")
+    if not a.out or (not a.plan and (a.port is None or not a.log)):
+        ap.error("--out と、--plan か --port と --log が要る")
     import lineup
     ja = lineup.ja_names()
     dat_dir = os.path.abspath(a.dat_dir)
@@ -363,6 +438,8 @@ def main():
     ways = {i["name"] for i in items if i["obj"] == "way"}
     ng, shapes = {}, {}
     if not a.plan:
+        for name in missing_crossings(items, a.log):
+            ng[("", name)] = "踏切がログに登録されていない（pak に無い）"
         client = shelf.load_client()
         for side, dx in (("温暖", 0), ("降雪", SNOW_DX)):
             out = shelf.run_squirrel(client, a.port, nut_code(rows, ja, dx, ways), 900)
@@ -377,6 +454,8 @@ def main():
                     ng[(side, f"見本 {name}")] = out[:300].replace("\t", " ").replace("\n", " ")
     bad = write_lists(a.out, rows, ja, changed, ng, a.condition, shapes)
     count = {k: sum(1 for v in changed.values() if v == k) for k in (CHANGE_NEW, CHANGE_DAT, CHANGE_PIC)}
+    if shapes:
+        print(f"[checkmap] 坂・斜めに敷けず形が欠けた物 {len(shapes)}（理由は index.tsv の shape_reason）")
     print(f"[checkmap] 物 {len(items)}（{', '.join(f'{k} {v}' for k, v in count.items())}）・置けなかった物 {bad}。一覧: {a.out}")
     return 1 if bad else 0
 

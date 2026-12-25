@@ -623,7 +623,7 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   - way・高架・壁と架線などの way-object は「直線 → 斜め → 直線 → 坂 1 段 → 端」の 1 本。高架は橋脚も同じ形に敷く。版（back・center・front）の壁は対になる基盤に載せる。
   - 坂に敷けない物は坂の手前まで（`shape` が「直線と斜め」）、斜めにも敷けない物は直線だけ（「直線だけ」）。`missing` には入れない。
 - `check.sh`（CI）は、ゲーム無しで全部の物が地図に入るか（`checkmap.py --plan`）と、区画の割り付け（`--self-test`）を見る。実際に敷けるかはゲームで作るときに分かる。
-- pak256 などで同じ形にするときは、`ingame/checkmap.py` の上の方の表（`GROUPS`・`KINDS`・`LAST`・`CELL_W`）と `carrier_of`・`pier_of` を合わせる。一覧の列名はアドオンに固有の語を使わない。
+- pak256 などで同じ形にするときは、`ingame/checkmap.py` の上の方の表（`GROUPS`・`KINDS`・`LAST`・`CELL_W`）と `carrier_of`・`pier_of` に加えて、`beta_check.nut` の `CARRIER` などの表、`catalog.py` の `REUSE`、タグと保存データの名前の `ami` を合わせる。一覧の列名はアドオンに固有の語を使わない。
 
 ### 風景の見本だけの地図（`ami_catalog.sve`）
 
