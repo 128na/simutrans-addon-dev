@@ -83,3 +83,17 @@ def platform_is_front(layout, orbits=None):
     front = depth > 0.5
     assert front == bool(layout & 8), (layout, base, turn, depth)
     return front
+
+
+def canopy_split(layout):
+    """上屋つきのホーム（#1354）で、奥の絵と手前の絵に分ける配置か。None = 分けない（低いホームと同じ 1 枚）。
+      "roof"   二段の坂で北・西が高い奥のホーム（96〜103）。屋根だけを手前の絵にする。屋根まで奥の絵に入れると、高い端の屋根の上端が y17 より上に出て、
+               本体が数える建物の高さが 3 段になり、平地の上屋の上にも高架を引けなくなる（本体は奥の絵だけを数える）。奥のホームの屋根は車両より上に写るので、
+               車両の後に描いても車両を隠さない
+      "canopy" 画面の横の斜めの手前の側（40〜47）。床は低いホームと同じ理由で奥の絵のまま、上屋を手前の絵にする。奥の絵に入れると、同じマスの車両だけが
+               屋根の上に描かれ、隣のマスの車両は屋根の下になって、タイルごとに前後が入れ替わる"""
+    if 96 <= layout < 104:
+        return "roof"
+    if 40 <= layout < 48:
+        return "canopy"
+    return None

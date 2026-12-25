@@ -333,7 +333,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 - 水路の踏切の桁の深さと道路の床の幅は固定なので、`canal.water_z` を上げると桁が水面に入る。床の幅は笠石に追従しない。
 - 笠石の厚み、跨座式・懸垂式の桁の高さを上げても持ち分の行数は広がらないので、大きく上げると上が切れる。電化の給電レールの高さ（跨座式の桁の側面）も追従しない。
 - `canal.water_half` + `coping_w` と `monorail.post_u` + `post` の半分は、13.2（タイルの辺）以下にする。
-- 車庫の床の抜き形と運河の車庫（`ami_canal_depot`）の水の色は、AMI では 256 でも pak128 の `src/` の下の way の絵から取る。運河やモノレールの寸法を替えて 256 の車庫を描くときは、先に下の way を pak128 でも同じ設定で描く。
+- 車庫の床の抜き形と運河の車庫（`ami_canal_depot`）の水の色は、AMI では 256 でも pak128 の `src/` の下の way の絵から取る（跨座式の車庫の床の抜き形だけは、描く大きさで桁だけの行き止まりを作業用に描いて取る。AMI の `render.py` の `_monorail_depot_sheet`、#1356）。運河やモノレールの寸法を替えて 256 の車庫を描くときは、先に下の way を pak128 でも同じ設定で描く。
 - `depot_model_sheet` に渡す下の way の絵は `(シートのパス, 行, 列, offset の x, y)` で、pak128 のシートとして読む。描く大きさの way のシートを持つアドオンは、6 つ目にセルの画素数を足すと（256px の pak なら 512。offset はそのシートの dat の値）、縮めた写しを作らずに渡せる。この場合は拡大した形を 1px 縮める処理（AMI #535）をしない。
 - 常電導リニアの高架の桁の深さは `monorail.elev_beam_d` に追従しない。
 - 岸の道のような今の道具に無い形は、キーでは作れない。跨座式の高架の門型の柱は、描き分けのキー `mono_gate`（下の「跨座式の高架の門型の柱」）で選ぶ。
@@ -465,7 +465,7 @@ $env:SHEET_LAYOUT = "1"; & $env:SHEET_BLENDER -b --factory-startup --python-exit
 
 ## CI の道具（`ci/`）
 
-アドオンごとのワークフロー（`.github/workflows/addon-<アドオン>.yml`）は、アドオンの `check.sh` を呼ぶだけ。同じ `check.sh` を手元（Windows は Git Bash）で回せば、CI と同じ検査になる（GitHub Actions を使えないときの代わり）。道具の版はアドオンの `ci.env` に書く（[#50](https://github.com/128na/simutrans-addon-dev/issues/50)）。
+アドオンごとのワークフロー（`.github/workflows/addon-<アドオン>.yml`）は、アドオンの `check.sh` を呼ぶだけ。AMI の配る zip を組んで下書きの Release を作る `addon-ami-release.yml` は別（[AMI の README](../addons/ami/README.md#ビルド) の「版の配り方」）。同じ `check.sh` を手元（Windows は Git Bash）で回せば、CI と同じ検査になる（GitHub Actions を使えないときの代わり）。道具の版はアドオンの `ci.env` に書く（[#50](https://github.com/128na/simutrans-addon-dev/issues/50)）。
 
 ```bash
 bash addons/ami/check.sh                 # ruff・dat の書き忘れ・dat_linter・pak のビルド・画面を出さない本体での pak の読み込み（Windows の手元は要 HEADLESS_SIM_BIN と HEADLESS_PAKSET）

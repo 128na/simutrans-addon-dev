@@ -1,12 +1,12 @@
 #!/bin/bash
 # 検証マップ（すべての物を見て回る保存データ。#1349）を 1 本で作る。敷く物と一覧は ingame/checkmap.py。
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ を作っておく）:
-#   GAME_DIR=<検証用のフォルダ> PORT=47300 VERSION=v1.10 PREV=ami-v1.9.1 bash ingame/checkmap.sh
+#   GAME_DIR=<検証用のフォルダ> PORT=47300 VERSION=v1.11 PREV=ami-v1.10 bash ingame/checkmap.sh
 # 出力は work/checkmap/<版>/（保存データ ami_checkmap_<版>.sve・index.md・index.tsv・missing.tsv）。GAME_DIR には書き込まない。
 # ゲームは写し（work/checkmap_game/<PORT>/）で起動し、pak128 と AMI の pak（PAKS。既定は dist/ の種類別の全部と旧描画位置）だけを入れる。
 # 置けなかった物があれば、保存データと一覧は残して終了コード 1。DAT_DIR は敷く物の dat の場所（既定 src）、PREV が無ければ 00 の区画は作らない。
 PORT=${PORT:?PORT を指定する}
-VERSION=${VERSION:?VERSION を指定する（例 v1.10）}
+VERSION=${VERSION:?VERSION を指定する（例 v1.11）}
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1
 WORK="work/checkmap_game/$PORT"

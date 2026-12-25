@@ -1064,7 +1064,7 @@ def platform_dat_text(name, waytype="track"):
                          sheet_rows.PLATFORM_ICON_CELL, sheet_rows.PLATFORM_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
 
-# 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）。平地の直線だけの 16 配置（dims=1,1,16）の stop 2 つと、4 向きの extension 1 つ。
+# 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）。上屋つきのホーム（stop）は低いホームと同じ 112 配置（#1354。ADR 0041）、跨線橋つきのホーム（stop）は平地の直線だけの 16 配置（dims=1,1,16）、駅舎は 4 向きの extension。
 # 絵の並びは sheet_rows.py の CANOPY_*・STATION_HOUSE_*・FOOTBRIDGE_*。どれも乗客と郵便を扱う。
 # 値は pak128 の付属の物にそろえる: 費用は level × cost_multiply_station 600 cr（駅舎は extension なので cost_multiply_post 500 cr）、
 # 維持費は level × maintenance_building 18 cr、容量は makeobj の既定の level × 32。上屋は低いホームと同じ level 1 に屋根の分を足した level 2
@@ -1076,9 +1076,16 @@ STATION_ENABLES = ("enables_pax=1", "enables_post=1")
 
 
 def canopy_dat_text(name):
-    cells = [("frontimage" if layout & 8 else "backimage", layout, 0, 0, season, (season, layout))
-             for season in (0, 1) for layout in range(sheet_rows.CANOPY_LAYOUTS)]
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。上屋つきの低いホーム（平地の直線だけ）。シートは blender/render.py が描く（sheetlib の station_canopy.py）",
+    """斜め・坂にも建つ 112 配置の上屋（#1354）。シートの並びは sheet_rows.canopy_cell、分け方は platform_layout.canopy_split"""
+    orbits = platform_layout.platform_orbits()
+    cells = []
+    for season in (0, 1):
+        for layout in range(sheet_rows.CANOPY_LAYOUTS):
+            key = "frontimage" if platform_layout.platform_is_front(layout, orbits) else "backimage"
+            cells.append((key, layout, 0, 0, season, sheet_rows.canopy_cell(layout, season)))
+            if platform_layout.canopy_split(layout):
+                cells.append(("frontimage", layout, 0, 0, season, sheet_rows.canopy_cell(layout, season, True)))
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。上屋つきの低いホーム（OTRP の斜め・坂に建つ 112 配置）。シートは blender/render.py が描く（sheetlib の station_canopy.py）",
                          name, PLATFORM_INTRO_YEAR, "stop", "track", STATION_STOP_VALUES, f"1,1,{sheet_rows.CANOPY_LAYOUTS}",
                          sheet_rows.CANOPY_ICON_CELL, sheet_rows.CANOPY_CURSOR_CELL, cells, enables=STATION_ENABLES)
 

@@ -533,7 +533,7 @@ RAIL_YARD = f"{PREFIX}rail_yard"
 # プラットホーム（building の stop。#691）: 乗客・郵便を扱う線路の低いホーム。OTRP の斜め・坂に建つ 112 配置（dims=1,1,112）。
 # 名前の頭 ami_rail_ で、build.py が線路の pak（ami_rail.pak）に入れる。作りは docs/objects/platform.md
 RAIL_PLATFORM = f"{PREFIX}rail_platform"
-# 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）: 上屋つきのホーム（stop）・木造の駅舎（extension）・跨線橋つきのホーム（stop）。平地の直線だけ。
+# 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）: 上屋つきのホーム（stop）・木造の駅舎（extension）・跨線橋つきのホーム（stop）。上屋つきのホームは斜め・坂にも建つ 112 配置（#1354。ADR 0041）、ほかは平地の直線だけ。
 # 描くのは sheetlib の station_canopy.py・station_house.py・station_bridge.py。作りは docs/objects/station.md
 RAIL_CANOPY = f"{PREFIX}rail_platform_canopy"
 RAIL_STATION = f"{PREFIX}rail_station"

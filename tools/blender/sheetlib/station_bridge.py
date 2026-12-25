@@ -7,7 +7,7 @@
 階段の下りる側の隣にホームが無い端の配置（東西は東の端 3・11、南北は南の端 2・10）は、踊り場で折り返して、橋の下からホームの続く側へ出る（#1374）。
 橋の位置と階段の向きは、符号 way で線路の向きに反転できる（+1 = 橋が西・北に寄り、階段が東・南へ下りる今の形。-1 はその逆で、まだどのシートも使わない）。
 どの部品も自分のタイルの柱の中に収めるので、本体のタイル順の描画で前後が狂わない（境を越えるのは、隣の橋の同じ断面に隠れる端の飾りと屋根の
-出だけ）。
+出、橋だけの形の長い壁の 0.16、折り返し階段の柱の足元の 0.05 だけ）。
 南北の線路は、東西の形を x で裏返してから 90 度回す（階段の口と橋の窓が、どちらの向きでもカメラの側を向く。画面では左右の鏡写し）。
 
 座標はタイル 1 辺 = 10、+x = 東、z は上。線路に直角の向きは、線路の中心からホームの側へ u で書き、世界の y = s * u（s = +1 は北のホーム）。
@@ -32,6 +32,7 @@ from . import station_parts as P
 from .cells import GROUND_CY, SPECIAL_NAMES, _code, cut_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
 from .core import CELL, SCALE, TRANSPARENT, clear_models, merge, mesh_object, recalc_normals, set_anchor
 from .depot_model import WHITE, YELLOW, company, flat, mottled
+from .footbridge_kind import kind_of
 
 # ---- 寸法
 BX0, BX1 = -4.55, -2.15      # 橋の幅（線路に沿う向き）。x = 0 の架線の梁と柱を避けて西へ寄せる
@@ -50,13 +51,6 @@ N_RIB = 10                   # 橋の屋根の瓦棒の数（両端が半間隔�
 FU = (2.46, 3.58, 4.72)      # 2 列の幅の境（線路の側の列・外の列）
 FM, FL = 0.15, 1.45          # 踊り場の橋の側の辺・先の辺
 FZ = (FLOOR + PLAT) / 2      # 踊り場の高さ
-
-
-def kind_of(layout, way=1):
-    """配置の形: single = 橋と橋脚だけ、fold = 折り返し階段、plain = まっすぐ下りる階段"""
-    if layout & 6 == 6:
-        return "single"
-    return "fold" if layout & (2 if way > 0 else 4) else "plain"      # ビット 2 = 南・東の端、4 = 北・西の端
 
 
 KEEP = 140          # 細い柱が消えない不透明度のしきい値（標識の 128 に近い値）
