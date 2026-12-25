@@ -58,7 +58,7 @@ CELL_W, CELL_H = 13, 7  # 1 升（way は y〜y+3 に斜めと坂を入れる。
 PER_ROW = (shelf.TEMPERATE_END - X0) // CELL_W
 Y_END = 204  # 自動の区画はここまで（下は catalog.py の REUSE の見本。y=206〜）。入りきらない段は spare_rows() へ送る
 MAP_END = 1024  # 土台の地図の南の端
-MARGIN = 2  # 見本の矩形とのすき間（看板は見本の原点より北にも立つ）
+MARGIN = 4  # 見本の矩形とのすき間。看板は見本の原点より北にも立つ（sidewalk_sample.nut は y-4）
 
 
 def carrier_of(item, ways):
@@ -401,24 +401,27 @@ def self_test():
 
 
 def self_test_overflow():
-    """src の dat の全部の物が変わった版でも入る。溢れた段は見本にかからず、番号は順のまま（#1417）"""
+    """src の dat の全部の物が変わった版でも入る。空き段は地図に収まり、見本にかからない（#1417）。
+    定数を変えた退行も拾うよう、地図の端 1024・段の範囲 y-2〜y+5・すき間 4 は数値で書く"""
     items = read_items(os.path.join(HERE, "src"))
     try:
         rows = plan(items, {i["name"]: CHANGE_NEW for i in items})
     except ValueError as e:
         return [f"全部の物が変わった版が入らない: {e}"]
     errors = []
-    ys = sorted({r["y"] for r in rows})
-    if ys[-1] < Y_END:
-        errors.append("溢れた段が無い（試しになっていない）")
-    if [r["y"] for r in rows] != sorted(r["y"] for r in rows) or any(b - a < CELL_H for a, b in zip(ys, ys[1:])):
-        errors.append("段が北から順でない・重なる")
-    for name, _nut, x, y, _ in shelf.REUSE:
+    spare = spare_rows()
+    if any(y - 2 < 204 or y + 5 > 1024 for y in spare) or any(b - a < 7 for a, b in zip(spare, spare[1:])):
+        errors.append(f"空き段が地図の外に出る・重なる: {spare}")
+    for name, _nut, _x, y, _ in shelf.REUSE:
         for r in shelf._rects(shelf.EXTENT, name):
-            dx, dy, w, h = r if len(r) == 4 else (0, 0, *r)
-            if any(c["x"] < x + dx + w and x + dx < c["x"] + CELL_W and c["y"] - 2 < y + dy + h and y + dy < c["y"] + CELL_H - 2 for c in rows):
-                errors.append(f"区画が見本 {name} にかかる")
+            dy, h = (r[1], r[3]) if len(r) == 4 else (0, r[1])
+            if any(s - 2 < y + dy + h + 4 and y + dy - 4 < s + 5 for s in spare):
+                errors.append(f"空き段が見本 {name} にかかる")
                 break
+    many = [dict(rows[0]["item"], name=f"i{n}") for n in range(PER_ROW * 30)]  # 上の区画の 28 段を超える数
+    got = [r["y"] for r in plan(many, {})]
+    if got != sorted(got) or sorted(set(got))[-2:] != spare[:2]:
+        errors.append("溢れた段が空き段へ北から順に入らない")
     return errors
 
 
