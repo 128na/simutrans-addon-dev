@@ -68,6 +68,13 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
+      # その版までの changes/ の行が、敷き方の頁の「変更履歴」にまとめられていないタグは、組まずに止める（#1406）
+      - name: 変更の行のまとめ忘れが無いか
+        if: github.ref_type == 'tag'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: python -X utf8 addons/ami/pack/changelog.py --version "$VERSION" --check
+
       # 小さいので、キャッシュを使わず毎回取る
       - name: makeobj を用意する
         env:

@@ -10,7 +10,7 @@ import unittest
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 LINE = re.compile(r"^(backimage|frontimage)\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-96$", re.M)
-LAYOUTS = {"ami_viaduct_shop_a": 8, "ami_viaduct_shop_b": 8, "ami_viaduct_gate": 8, "ami_viaduct_bicycle": 8}
+LAYOUTS = {"ami_viaduct_shop_a": 8, "ami_viaduct_shop_b": 8, "ami_viaduct_gate": 8, "ami_viaduct_bicycle": 8, "ami_viaduct_bicycle_open": 8}
 
 
 class ViaductDat(unittest.TestCase):
