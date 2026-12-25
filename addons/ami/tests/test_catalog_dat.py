@@ -433,6 +433,11 @@ class DatTest(unittest.TestCase):
         # #1348: 舗装の里道は 30 km/h、土の道は 20 km/h。細い田舎道の踏切は、その道のシートを指し、線路の速さは線路の列
         self.assertEqual({road.way: self.num(road.way, "topspeed") for road in catalog.STREET_ROADS},
                          {"ami_road_narrow_paved": 30, "ami_road_narrow_dirt": 20})
+        narrow = {n: v for n, v in catalog.NARROW_ROAD_CROSSINGS.items() if v[1] in catalog.STREET_ROADS}
+        for name, (track, road) in narrow.items():
+            with self.subTest(name=name):
+                self.assertEqual(self.dats[name]["openimage[ns][0]"].split(".")[0],
+                                 f"ami_crossing_narrow_{road.way.removeprefix('ami_')}")
         for name, (track, road) in catalog.STREET_CROSSINGS.items():
             with self.subTest(name=name):
                 dat = self.dats[name]

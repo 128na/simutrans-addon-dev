@@ -27,7 +27,32 @@ grades = {r.way: render._crossing_look(r, "ami_rail_ballast").get("grade", 1)
           for r in [*render.catalog.ROADS, *render.catalog.STREET_ROADS]}
 parts = {g: sorted(set(crossing._assembly((0, 0), (1, 0), (0, 1), closed, grade=g)))
          for g in (1, 3, 4) for closed in (True,)}
-print("@@" + json.dumps({"grades": grades, "parts": parts}))
+
+# crossing_sheet から _assembly と控えへの受け渡し（描く所は全部偽物）
+import tempfile
+tmp = tempfile.mkdtemp()
+calls = []
+crossing._core.SRC = crossing._s.SRC = crossing._s.WORK = tmp
+crossing._core.ONLY = None
+crossing.os.path.exists = lambda p: True
+def road_cell(png, row, col, stamp=None):
+    if stamp is not None:
+        stamp.append(f"{os.path.basename(png)} {row} {col} x")
+crossing._road_cell = road_cell
+crossing._assembly = lambda *a: calls.append(a[3:]) or []
+for n in ("set_anchor", "_ground_mask", "_erase_center", "straight", "clear_models", "_layer", "_over", "_blend_track_ends",
+          "save_rgba", "make_sheet"):
+    setattr(crossing, n, mock.MagicMock())
+crossing._deck = crossing._stop_lines = lambda *a, **k: []
+def run(**kw):
+    calls.clear()
+    crossing.crossing_sheet("s", "road.png", {"rail": 0}, **kw)
+    with open(os.path.join(tmp, "s" + crossing.ROAD_STAMP_SUFFIX), encoding="utf8") as f:
+        stamp = f.read().splitlines()
+    return {"extra": sorted({len(c) - 2 for c in calls}), "grade": sorted({c[3] for c in calls if len(c) > 3}),
+            "track": sum(line.startswith("way.png ") for line in stamp)}
+sheets = {"default": run(), "third": run(grade=3), "fourth": run(grade=4), "snow": run(snow_track=("way.png", 1, 2))}
+print("@@" + json.dumps({"grades": grades, "parts": parts, "sheets": sheets}))
 """
 
 
@@ -49,6 +74,13 @@ class CrossingGradeTest(unittest.TestCase):
         self.assertIn("crossing_arm", parts["1"])
         self.assertEqual(set(parts["1"]) - set(parts["3"]), {"crossing_arm", "crossing_box"})
         self.assertEqual(parts["4"], ["crossing_post", "crossing_sign"])
+
+    def test_crossing_sheet_passes_grade_and_track_stamp(self):
+        sheets = self.got["sheets"]
+        # 既定は _assembly(pos, a, f, closed, lamp) の 5 個だけで呼ぶ（pak256 の差し替えと互換）
+        self.assertEqual(sheets["default"], {"extra": [0], "grade": [], "track": 0})
+        self.assertEqual((sheets["third"]["grade"], sheets["fourth"]["grade"]), ([3], [4]))
+        self.assertEqual(sheets["snow"]["track"], 2)  # 雪の ns・ew の線路のセル
 
 
 if __name__ == "__main__":
