@@ -27,6 +27,8 @@ AMI の動作検証は `flat_1024_left_3.sve`（検証用のフォルダ `addon_
 
 - Blender: Boolean の適用に `bpy.ops.object.modifier_apply` を直接使うと遅い（シーン更新で約 2 倍）。`boolean()` を通す。`use_self` は、削る形が自分と重なるときだけ要る（帯を 1 本ずつ削れば外せる）。詳細は `tools/README.md` の「描画が遅いとき」（2026-11-17）
 - Blender: 厚みが 0 になる形は、切り抜き（Boolean）で形ごと消える。地面に切り上げるときは上面を少し上で止める
+- Blender: 同じ高さ・同じ平面で重なる面は、描く装置で違う見え方になる（CPU では黒い穴、GPU では明るい小片）。見せる面を決め、見せない方を内側（下）へ沈める。直すときは CPU で描いた前後の拡大図で消えたのを確かめる（pak256 の [blender-art.md](https://github.com/128-bit-net/pak256/blob/bfdf5259607dd2a694cb0d3c958943b0b4951b76/docs/blender-art.md)・[PR 1118](https://github.com/128-bit-net/pak256/pull/1118)、2026-12-24。AMI の部品では調べていない。別の部品どうしの重なりを探す道具は pak256 の `tools/blender/coplanar.py` で、このリポジトリには無い）
+- Blender: 部品の多い物を `bpy.ops` で組まない。呼ぶたびに場面の全部が更新され、時間が部品の数の 2 乗で伸びる（pak256 で箱 922 個の建物の組み立てが 89.6 秒 → `bmesh` に替えて 4.9 秒。クラウドの 4 コア・CPU、bpy 4.5.16）。`bmesh` で作った面には選んだ印（`f.select = True`）を付ける。印が無いと、角を丸めた後の面の並びが変わり、絵が変わることがある（pak256 の [blender-art.md](https://github.com/128-bit-net/pak256/blob/bfdf5259607dd2a694cb0d3c958943b0b4951b76/docs/blender-art.md)・[PR 1119](https://github.com/128-bit-net/pak256/pull/1119)・[PR 1134](https://github.com/128-bit-net/pak256/pull/1134)、2026-12-24。AMI の部品では測っていない）
 - Blender: 断面が凹む桁（I 形・逆 U 字など）は、箱を並べて `merge` で 1 つにせず、**1 本の輪郭（反時計回りの点列）を `sweep` で押し出して 1 つの閉じた立体にする**。面で接した箱どうし（上の板とウェブなど）を 1 つのメッシュにすると、高さのある部品をタイルで切る処理（`clip_to_tile` の Boolean）で壊れ、側面が丸ごと消えた（上の板だけが残る。128 のシートの拡大で、今の形には桁の側面があり、箱を結合した案には無いことで確かめた）。凹んだ輪郭の端面（`sweep` の端の 1 枚の n 角形）はそのまま切れた（2026-12-09、AMI #568。懸垂式の I 形の桁 `monorail_parts.py` の `_susp_section`）
 - Blender: 作った直後のカメラの `matrix_world` は更新されていない。向きは `rotation_euler.to_matrix()` から取る
 - 特殊色（夜に光る色など）: `make_sheet` はセルの絵のパスから `_mask.png` を引く。絵を重ねて別のパスに書くときは、マスクも同じ順で重ねて書く（忘れると特殊色が落ちる。`render_layers` は `_save_mask`。AMI #726、2026-12-16。橋脚・坑口・踏切の合成はマスクを書かないので、そこに特殊色の部品を足すときは足す）。`roadsign3d._render_ss` で描く物（標識・信号機）は `_render_special_mask` が縮める前の大きさでマスクを描く（#891 より前はマスクが無く、`special=` を渡しても黙って落ちた）
@@ -68,6 +70,8 @@ AMI の動作検証は `flat_1024_left_3.sve`（検証用のフォルダ `addon_
   - ソースで読んだだけで撮っていないこと: `day_night_shift = 1` では、値は時刻ごとの暗さ（0〜4）に足される。地下の全表示では 0 として描く（`display/simview.cc`）。`simuconf.tab` の値は 0〜9 に丸める（`dataobj/settings.cc`）
 - ゲーム: ゲームの窓の上に実際のマウスのカーソルがあると、撮った画像に写り込む。撮る物の位置をずらして、切り抜きから外す（ゲームで見た。2026-12-24）
 - ゲーム: 等倍と 1/2 で出ない点線が、2・1.5・4/3・3/4 倍の表示では出ることがある。合否は等倍で決める（拡大の画面の決まりは [way-detail-measures.md](way-detail-measures.md#11-くどさの物差し描き込みの量の目安2026-11-20同日に合わせ直し)。ゲームで見た。2026-12-24、[#1279](https://github.com/128na/simutrans-addon-dev/issues/1279)）
+- ゲーム: 検証の地図は読み込むと 1 月で、木は葉が無い。夏（と夏の夜）の絵は `debug.set_game_speed(64)` で 6〜7 月まで進め、撮る前に速さを 1 に戻す。雪は降雪の台地で 1 月に撮れる（AMI のコンセプトの画像で撮り直した。2026-12-25、[記録](../records/2026-12-25_ami-v110-images.md)）
+- ゲーム: pak128 の地形の明るさ（`LightTexture`）では、画面の左下を向く斜面が平地より明るくなる（平地 144 に対して 1 段 166・2 段 188）。夏は黄緑の塊に、雪は 1 段でも上限に届いて模様の無い白い塊に見える。線路の絵の不具合と取り違えないように、地形だけを同じ形に作って同じ物が出るかを先に見る（2026-12-25、[記録](../records/2026-12-25_ami-concept-scenery.md)）
 
 #### 8.2.3 ゲームのスクリプト（Squirrel）
 

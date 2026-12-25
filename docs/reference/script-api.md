@@ -116,3 +116,8 @@
 |---|---|---|
 | `command_x(tool_build_groundobj).work(pl, pos, "100<名前>")` | pak に無い名前を渡すと exe が落ちる（エラーは返らない）。先に `makeobj list` で名前を確かめる | 本体の `simtool.cc` の `tool_plant_groundobj_t::work` が、名前の引けなかった NULL を読む（OTRP-KUTAv6 の c0e87f65a）。ゲームで確認（2026-12-25、OTRP v64.1。`100cactus000_0` は植わり、pak128 に無い `100bushes` は落ちた。#1325） |
 
+## 14. 道具のエラーの窓は時間で消える
+
+| すること | 挙動 | 根拠 |
+|---|---|---|
+| 道具が断ったかを窓で確かめる | 窓は時間がたつと消える（`w_time_delete`）。`gui.click` の直後に続けて撮り、間に長い待ちを挟まない | 本体の `simtool.cc` の `open_error_msg_win`、`gui/simwin.cc`（`MESG_WAIT` を数え下げて閉じる。OTRP-KUTAv6 の c0e87f65a、コードの読み、2026-12-26）。ゲームで確かめたのは pak256（[game-check.md](https://github.com/128-bit-net/pak256/blob/bfdf5259607dd2a694cb0d3c958943b0b4951b76/docs/game-check.md)・[PR 1191](https://github.com/128-bit-net/pak256/pull/1191)、2026-12-25） |

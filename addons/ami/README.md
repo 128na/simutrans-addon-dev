@@ -291,6 +291,7 @@ python -X utf8 pack/build.py                                                    
     ```
 - `build.py`・`blender/ami_dat.py`・`check.sh` は、1 つの作業ツリーの中で同時に 1 つしか動かない（`blender/src_lock.py` のロック。`work/src.lock`。#326）。先に動いている物があれば、その持ち主を 1 行出して終わるまで待つ（上限は環境変数 `SRC_LOCK_WAIT` の秒数。既定 1800。超えたら止まる）。ロックは OS のファイルロックなので、強制終了しても残らない。`check.sh` が中で呼ぶ `ami_dat.py`・`build.py` は取り直さない。シートの描画（`render.py`・`render_parallel.py`・`icons.py`）はロックを取らない
   - `check.sh` は dat の書き忘れを、`src/` の dat を消さずに、`ami_dat.py --out <一時のフォルダ>` の出力と比べて見る（`blender/dat_check.py`）
+  - `check.sh` が流す `tools/ci` の unittest は `test_doc_lists.py` だけ。`tools/ci/test_*.py` の全部は CI の `md-links` の workflow が流す。`tools/blender/` か `tools/ci/` を直したら、push の前にリポジトリの直下で `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"` も流す（`addons/ami/check.sh` と `.github/workflows/md-links.yml` で確かめた。2026-12-26）
   - `build.py` も始めに同じ比べをして、dat が今の `ami_dat.py` の出力と違えば、流すコマンドを出して組まずに止まる（組む大きさの `src/` か `src256/`。`SHEET_LAYOUT=1` は見ない。#952）
 - レイアウト検証用モードの pak は `SHEET_LAYOUT=1` で描いた後、`SHEET_LAYOUT=1 python -X utf8 pack/build.py`（`work/layout/dist/` に作る）
 - 同じシートの通常の描画とレイアウト検証用の描画を同時に動かさない。セルごとの生の絵（`work/<シート>_<セル>.png`）の名前が同じで、互いのセルを取り込んだシートができた（2026-11-17）
