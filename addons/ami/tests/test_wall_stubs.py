@@ -67,6 +67,17 @@ class WallStubsTest(unittest.TestCase):
         self.assertEqual([n for n, p in profiles.items() if n.startswith("ami_tunnel_") and "wall_foot" in p], [])
         self.assertEqual({p.get("wall_foot") for p in profiles.values() if p.get("wall_sheet") in self.expected(False) | self.expected(True)}, {1})
 
+    def test_only_catenary_tunnel_walls_shorten_the_beam(self):
+        """内壁の架線つきの斜めの梁は基盤の縁で止める（#1431）。地上の架線つきの壁（twin を除く）は長いまま"""
+        profiles = self.render.R.TRACK_PROFILES
+        tunnel = {n: "cat_beam" in p.get("replace", {}) for n, p in profiles.items() if n.startswith("ami_tunnel_")}
+        self.assertTrue(tunnel)
+        self.assertEqual(tunnel, {n: n.endswith("_catenary") for n in tunnel})
+        ground = [p for n, p in profiles.items() if str(p.get("wall_sheet", "")).endswith("_catenary")
+                  and "twin" not in n and not n.startswith("ami_tunnel_")]
+        self.assertTrue(ground)
+        self.assertFalse([p["wall_sheet"] for p in ground if "cat_beam" in p.get("replace", {})])
+
     def test_only_line_walls_drop_corners(self):
         """画面で縦向きの角の壁を描かない指定（wall_corners_drop。#1297）は地上の線路の壁だけ。トンネルの内壁には写さない"""
         profiles = self.render.R.TRACK_PROFILES

@@ -111,7 +111,7 @@ KINDS = {
 
 # ---------------------------------------------------------------- 本線の列だけの高速道路の分岐・合流（#795）
 # 直線の絵は進む向きで取り違える（東行きと西行きが同じ [ew]）ので、向きを部品に組み分ける。分岐と合流の平行の絵（補助車線）は画素が同じなので、
-# 同じ向きなら共有する。組の中でつながる向き（キー）が重ならない（_check_parts が確かめる）。
+# 同じ向きなら共有する（北行きだけは、合流の端を塞ぐので別の絵。#1431）。組の中でつながる向き（キー）が重ならない（_check_parts が確かめる）。
 # 本線の列の部品: 向きごとに、テーパー（行き止まり）・平行（直線）・分かれ（曲がり）の 3 枚。分かれの隣のランプ側の 1 マスの部品: 向きごとに行き止まり 1 枚
 EXPWY_MAIN_PARTS = {
     "expwy_a": (("diverge", "e"), ("diverge", "s"), ("merge", "s")),
@@ -180,7 +180,8 @@ def _part_cells(part):
     ramp = part in EXPWY_RAMP_PARTS
     for kind, d in EXPWY_PARTS[part]:
         for cell, (role, src) in expwy_member_cells(kind, d, ramp).items():
-            pic = (role, d) if role == "par" else (role, kind, d)   # 平行の絵は分岐と合流で同じ
+            # 平行の絵は分岐と合流で同じ。北行きの合流だけは端を塞ぐ別の絵（marking.py の _expwy_sealed。#1431）
+            pic = (role, d, kind == "merge" and d == "n") if role == "par" else (role, kind, d)
             assert cells.setdefault(cell, pic) == pic, (part, cell, cells[cell], pic)
     return frozenset(cells)
 
