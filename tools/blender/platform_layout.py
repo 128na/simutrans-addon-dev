@@ -85,6 +85,11 @@ def platform_is_front(layout, orbits=None):
     return front
 
 
+def canopy_lit(layout):
+    """上屋つきのホームで、床に灯りの光が落ちる配置か（#1419）。灯具の無い、斜めの角の三角（基本形が偶数の斜め）だけ落ちない"""
+    return not (16 <= layout < 48 and platform_orbits()[layout][0] % 2 == 0)
+
+
 def canopy_split(layout):
     """上屋つきのホーム（#1354）で、奥の絵と手前の絵に分ける配置か。None = 分けない（低いホームと同じ 1 枚）。
       "roof"   二段の坂で北・西が高い奥のホーム（96〜103）。屋根だけを手前の絵にする。屋根まで奥の絵に入れると、高い端の屋根の上端が y17 より上に出て、

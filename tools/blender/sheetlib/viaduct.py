@@ -48,10 +48,10 @@ MATS = {
     # 屋根・設備
     "roof": ("#9b9b95", 0.0, None), "roof_b": ("#8e978f", 0.0, None), "roof_seam": ("#85867f", 0.0, None),
     "metal": ("#b9bdbf", _LIFT, None), "metal_d": ("#71777b", _LIFT, None), "silver": ("#d3d7d9", _LIFT, None),
-    "dark": ("#33373b", _LIFT, None), "snow": ("#f3f7fc", 0.1, None),
+    "dark": ("#33373b", _LIFT, None),
     # 軒の帯・柱型・立ち上がり（高架の床の側面に近い灰）
     "conc": ("#a6a6a1", _LIFT, None), "conc_l": ("#b4b4ae", _LIFT, None), "conc_d": ("#85857f", _LIFT, None),
-    # 夜に光る面
+    # 夜に光る面。lamp = 白（灯具・店の中・自動販売機）、glow・dim・win = 窓と同じ黄。軒の線は dim（昼は消えた灯の暗い灰。料金所の軒と同じ。#1419）
     "lamp": ("#e3e3ff", 0.6, "light_white"), "glow": ("#c1b1d1", 0.4, "window_lit1"), "dim": ("#4d4d4d", 0.2, "window_lit2"),
     "win": ("#57656f", 0.2, "window_dark"), "glass": ("#7f9bf1", 0.4, "window_light"), "red_lamp": ("#ff211d", 0.4, "light_red"),
     "green_lamp": ("#01dd01", 0.4, "light_green"), "yellow_lamp": ("#ffff53", 0.4, "light_yellow"),
@@ -74,6 +74,9 @@ MATS = {
 PAVING = {"brick": "#938b7b", "brick_b": "#83807a", "brick_joint": "#746d61"}
 # 屋根なしの床の雪: 歩道の雪の絵（AMI の render.py の ROAD_SNOW）と同じ材質の値と、その画面の色（_fit_ground が縁を埋める色）
 SNOW_GROUND_RGB, SNOW_GROUND_AMP, SNOW_GROUND_SCREEN = (0.88, 0.86, 0.97), 0.10, "#e0dfe9"
+# 屋根の雪（#1419）: 地面の雪（ゲームの画面で (224,224,240)〜(232,232,248)、粒あり）に近い色と粒。筋は、夏の屋根の継ぎ目の跡を 1 段だけ暗く残す
+ROOF_SNOW = {"roof_snow": (0.86, 0.86, 1.0), "roof_snow_rib": (0.75, 0.75, 0.90)}
+ROOF_SNOW_AMP = 0.08
 GROUND_ROLES = (*PAVING, "asphalt", "line", "tactile", "line_lit", "snow_ground", "rut")   # 地面の役（光がこぼれる面）
 
 
@@ -91,6 +94,12 @@ def _snow_ground_material():
     """歩道の雪の絵と同じ雪"""
     lo, hi = (tuple(min(1.0, v * (1 + a)) for v in SNOW_GROUND_RGB) for a in (-SNOW_GROUND_AMP, SNOW_GROUND_AMP))
     return noisy_material("viaduct_snow_ground", lo, hi, scale=60.0, rough=0.9, emit=0.15)
+
+
+def _roof_snow_material(role):
+    """屋根の雪（粒の座標は世界。板の大きさで粒が変わらない）"""
+    lo, hi = (tuple(min(1.0, v * (1 + a)) for v in ROOF_SNOW[role]) for a in (-ROOF_SNOW_AMP, ROOF_SNOW_AMP))
+    return noisy_material(f"viaduct_{role}", lo, hi, scale=6.0, rough=0.9, emit=0.24, world=True)
 
 
 class Kit:
@@ -156,6 +165,8 @@ class Kit:
                 mat = _paving_material(role)
             elif role == "snow_ground":
                 mat = _snow_ground_material()
+            elif role in ROOF_SNOW:
+                mat = _roof_snow_material(role)
             else:
                 rgb, emit, special = MATS[role]
                 name = f"viaduct_{role}"
@@ -360,6 +371,17 @@ def _front_wall(k, role, x0, x1, y0, y1, z0=PAVE_Z, z1=2.7):
     k.box(role, max(x0, -lim), min(x1, lim), y0, y1, z0, z1)
 
 
+def _letters(k, side, plane, u0, u1, z0, z1):
+    """看板の板と、読めない白い字の並び。板は昼は青みの灰、夜は窓と同じ黄に光り、字は夜に暗く抜ける（白く光らせると、夜にそこだけ目を引く。#1419）"""
+    k.face("win", side, plane, u0, u1, z0, z1, 0.0, 0.1)
+    m, edge = (z0 + z1) / 2, (u1 - u0) * 0.18                             # 字は中ほどだけ（板いっぱいに並べると、夜の光が点線に切れる）
+    u, i = u0 + edge, 0
+    while u + 0.3 < u1 - edge:
+        w = (0.5, 0.34, 0.62)[i % 3]
+        k.face("white", side, plane, u, min(u + w, u1 - edge), m - 0.085, m + 0.085, 0.01, 0.1)
+        u, i = u + w + 0.26, i + 1
+
+
 def _outdoor_unit(k, side, u, z=0.1, w=1.15, h=0.86):
     """壁ぎわの室外機: 明るい胴と、暗いファン"""
     p = BOX_WALL
@@ -432,8 +454,8 @@ def _east_wall(k):
         k.face(role, "e", p, y0 + 0.25 + i * 1.05, y0 + 1.0 + i * 1.05, 0.42, 0.95, 0.05)
     k.face("dark", "e", p, (y0 + y1) / 2 - 0.07, (y0 + y1) / 2 + 0.07, 0.34, 2.6, 0.08)
     k.face("teal", "e", p, -E, y1, 2.66, CORNICE_Z, 0.25)
-    k.face("lamp", "e", p, -E, y1, 2.56, 2.7, 0.27)
-    k.face("lamp", "e", p, y0 + 0.5, y1 - 0.5, 2.9, 3.18, 0.27)
+    k.face("dim", "e", p, -E, y1, 2.56, 2.7, 0.27)
+    _letters(k, "e", p + 0.27, y0 + 0.5, y1 - 0.5, 2.86, 3.28)
     _wall_metal(k, "e", y1, E)
     _window(k, "e", p + CLAD, 0.6, 1.9, 2.6, 1.4, "white", bars=1)
     _outdoor_unit(k, "e", 2.6)
@@ -466,7 +488,7 @@ def _front_awning(k, x0, x1):
         k.box("shade", a, b, -4.86, -4.6, 1.5, 1.76)
         k.box("shade", a, b, -4.8, -4.6, PAVE_Z, 0.26)
     yl, zl = (-4.84, 1.36) if k.move else (-4.5, 1.16)
-    k.box("lamp", a, b, yl, yl + 0.1, zl, zl + (0.14 if k.move else 0.12))                          # 日よけの下の明かり
+    k.box("dim", a, b, yl, yl + 0.1, zl, zl + (0.14 if k.move else 0.12))                          # 日よけの下の明かり
     n = int(round((x1 - x0) / 1.6)) * 2 + 1
     w = (x1 - x0 - 0.1) / n
     for i in range(n):                                                   # 縞の日よけと、前の垂れ
@@ -475,7 +497,7 @@ def _front_awning(k, x0, x1):
         k.box(role, x, x + w, -4.98, -4.92, 2.0 - (0.27 if i % 2 == 0 else 0.2), 1.99)
     k.box("green", x0, x1, -4.99, -4.6, 2.66, CORNICE_Z)                 # 看板: 緑の板に、丸と光る帯
     k.box("orange", x0 + 0.45, x0 + 1.05, -5.0, -4.9, 2.8, 3.28)
-    k.box("lamp", x0 + 1.45, x1 - 0.7, -5.0, -4.9, 2.88, 3.18)
+    _letters(k, "s", 5.0, x0 + 1.45, x1 - 0.7, 2.86, 3.28)
     _pier(k, "cream", x0, a, yw)
     _pier(k, "cream", b, x1, yw)
     k.spill("s", a, b, 4.66)
@@ -506,9 +528,9 @@ def _front_glass(k, x0, x1):
         k.box("shade", a, b, -4.8, -4.6, 2.42, 2.56)                     # 看板の下の影
         k.box("shade", a + t, xd - t, yb - 0.38, yb - 0.3, 0.12, 0.3)      # 棚の台の影
     k.box("teal", x0, x1, -4.99, -4.6, 2.66, CORNICE_Z)                  # 看板
-    k.box("lamp", x0 + 0.1, x1, -5.0, -4.7, 2.56, 2.7)
+    k.box("dim", x0 + 0.1, x1, -5.0, -4.7, 2.56, 2.7)
     k.box("yellow", x0 + 0.45, x0 + 0.85, -5.0, -4.9, 2.84, 3.26)
-    k.box("lamp", x0 + 1.15, x1 - 0.6, -5.0, -4.9, 2.9, 3.2)
+    _letters(k, "s", 5.0, x0 + 1.15, x1 - 0.6, 2.86, 3.28)
     _pier(k, "white", x0, a, yb)
     _pier(k, "white", b, x1, yb)
     k.box("wood_d", a + 0.05, a + 0.45, -4.95, -4.68, PAVE_Z, 0.32)       # 鉢植え
@@ -557,16 +579,18 @@ def _box_roof(k, layout, snow, roofs=("roof", "roof_b"), ridge=True, seam=1.25, 
     if snow:
         if diag:
             k.move = None
-            _prism(k, "snow", _triangle(0.24, 0.42), z, z + 0.12)
+            _prism(k, "roof_snow", _triangle(0.24, 0.42), z, z + 0.12)
             k.move = _diag_front
         else:
             for a, b in ((-E + 0.26, -0.18), (0.18, E - 0.26)) if ridge else ((-E + 0.26, E - 0.26),):
-                k.box("snow", a, b, -E + 0.44, E - 0.42, z, z + 0.12)
-    else:
-        n = int(half / seam)
-        for i in range(-n, n + 1):                                       # 防水の継ぎ目
-            x = i * seam
-            if (not ridge or 0.1 < abs(x)) and abs(x) < half - 0.4 and limit(x) > -E + 0.6:
+                k.box("roof_snow", a, b, -E + 0.44, E - 0.42, z, z + 0.12)
+    n = int(half / seam)
+    for i in range(-n, n + 1):                                           # 防水の継ぎ目（雪では、雪の面に残る浅い筋）
+        x = i * seam
+        if (not ridge or 0.1 < abs(x)) and abs(x) < half - 0.4 and limit(x) > -E + 0.6:
+            if snow:
+                k.box("roof_snow_rib", x - 0.07, x + 0.07, -E + 0.46, limit(x) - 0.12, z + 0.1, z + 0.125)
+            else:
                 k.box("roof_seam", x - 0.05, x + 0.05, -E + 0.34, limit(x), z, line)
     # 低い物（立ち上がりより低いので、どこに置いてもよい）: 点検口・換気の筒・配管
     if diag:
@@ -576,7 +600,7 @@ def _box_roof(k, layout, snow, roofs=("roof", "roof_b"), ridge=True, seam=1.25, 
     for i, (x, d) in enumerate(low):
         s, y = (0.62, 0.42, 0.34)[i % 3], -E + d
         k.box("metal_d", x - s / 2 - 0.08, x + s / 2 + 0.08, y - s / 2 - 0.08, y + s / 2 + 0.08, z, z + 0.14)
-        k.box("snow" if snow else "metal", x - s / 2, x + s / 2, y - s / 2, y + s / 2, z, z + 0.22)
+        k.box("roof_snow" if snow else "metal", x - s / 2, x + s / 2, y - s / 2, y + s / 2, z, z + 0.22)
     mid = -E + depth / 2
     if not snow and not diag and ridge:
         k.box("metal_d", -E + 0.5, -0.5, mid + 1.9, mid + 2.02, z, z + 0.1)
@@ -584,7 +608,7 @@ def _box_roof(k, layout, snow, roofs=("roof", "roof_b"), ridge=True, seam=1.25, 
     for x in units_diag if diag else units:               # 室外機
         k.tall_box("metal_d" if snow else "metal", x - 0.55, x + 0.55, mid - 0.4, mid + 0.4, z, z + 0.45, mid)
         if snow:
-            k.tall_box("snow", x - 0.4, x + 0.4, mid - 0.26, mid + 0.26, z + 0.45, z + 0.5, mid)
+            k.tall_box("roof_snow", x - 0.4, x + 0.4, mid - 0.26, mid + 0.26, z + 0.45, z + 0.5, mid)
         else:
             k.tall_box("metal_d", x - 0.33, x + 0.33, mid - 0.24, mid + 0.24, z + 0.45, z + 0.46, mid)
     k.move = None
@@ -686,7 +710,7 @@ def _front_noren(k, x0, x1):
     k.box("wood_d", x0, x1, -4.98, -4.6, 2.66, CORNICE_Z)                 # 看板: 焦げ茶の板に、木の札と光る帯
     k.box("wood_l", x0 + 0.4, x1 - 0.4, -4.99, -4.9, 2.78, 3.32)
     k.box("indigo", x0 + 0.62, x0 + 1.14, -5.0, -4.9, 2.84, 3.26)
-    k.box("lamp", x0 + 1.5, x1 - 0.7, -5.0, -4.9, 2.9, 3.18)
+    _letters(k, "s", 5.0, x0 + 1.5, x1 - 0.7, 2.86, 3.28)
     for x in (da - 0.1, db + 0.1):                                       # 赤い提灯
         k.box("red_lamp", x - 0.22, x + 0.22, -4.99, -4.72, 1.24, 1.8)
         k.box("dark", x - 0.16, x + 0.16, -4.97, -4.74, 1.8, 1.92)
@@ -850,7 +874,7 @@ def _station_sign(k, side, u0, u1):
     p = BOX_WALL
     k.face("white", side, p, u0, u1, 2.66, CORNICE_Z, 0.25)
     k.face("teal", side, p, u0, u1, 3.0, 3.22, 0.27)
-    k.face("lamp", side, p, u0, u1, 2.54, 2.7, 0.27)
+    k.face("dim", side, p, u0, u1, 2.54, 2.7, 0.27)
 
 
 def _front_gate(k, x0, x1):
@@ -902,8 +926,8 @@ def _front_gate(k, x0, x1):
     # 案内の帯（夜は明かり）と大きい時計
     k.box("white", x0, x1, -4.98, -4.6, 2.66, CORNICE_Z)
     k.box("teal", x0, x1, -4.99, -4.7, 3.0, 3.22)
-    k.box("lamp", x0 + 1.5, x1, -5.0, -4.7, 2.54, 2.7)
-    k.box("lamp", a + 0.9, b - 0.9, -5.0, -4.9, 2.9, 3.28)
+    k.box("dim", x0 + 1.5, x1, -5.0, -4.7, 2.54, 2.7)
+    _letters(k, "s", 5.0, a + 0.9, b - 0.9, 2.86, 3.3)
     c = x0 + 0.92
     k.box("dark", c - 0.52, c + 0.52, -5.0, -4.6, 2.36, 3.4)
     k.box("white", c - 0.4, c + 0.4, -5.01, -4.9, 2.48, 3.28)
@@ -1062,7 +1086,7 @@ def _shed_front(k, side, u0, u1, ends=()):
         f("indigo", m - w, m + w, 1.45, 2.65, 0.12)
         f("white", m - w * 0.55, m + w * 0.55, 1.7, 2.4, 0.14)
     f("metal_d", u0, u1, 3.2, CORNICE_Z, 0.26, 0.1)                       # 軒の下の鼻隠しと、その下の明かり
-    f("lamp", u0 + 0.3, u1 - 0.3, 3.0, 3.2, 0.24, 0.1)
+    f("dim", u0 + 0.3, u1 - 0.3, 3.0, 3.2, 0.24, 0.1)                     # 白（lamp）で光らせると、夜の場面でこの線だけ目を引く（#1419）
 
 
 def build_bicycle(k, snow, layout):

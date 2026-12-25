@@ -8,6 +8,9 @@ import re
 import sys
 import unittest
 
+import numpy as np
+from PIL import Image
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))
 from catalog import RAIL_FOOTBRIDGES  # noqa: E402
 
@@ -34,7 +37,26 @@ class StationDat(unittest.TestCase):
         want = {("frontimage" if la & 8 and not 16 <= la < 48 else "backimage", la, s): (8 * s + la // 16, la % 16) for la in range(112) for s in (0, 1)}
         want.update({("frontimage", la, s): (8 * s + 7, la % 16) for la in (*range(40, 48), *range(96, 104)) for s in (0, 1)})
         self.assertEqual(len(want), 2 * (112 + 16))
+        # 床の光（#1419）: 1 枚だけの配置に、もう片方の絵が付く（行 16 から、季節ごとに 7 行）。灯具の無い斜めの角の三角には無い
+        lit = [*range(16), *range(17, 24, 2), *range(24, 32, 2), *range(32, 40, 2), *range(48, 96), *range(104, 112)]
+        want.update({("backimage" if ("frontimage", la, s) in want else "frontimage", la, s): (16 + 7 * s + la // 16, la % 16) for la in lit for s in (0, 1)})
+        self.assertEqual(len(want), 2 * (112 + 16 + 84))
         self.check("ami_rail_platform_canopy", 112, want, ("type=stop", "cost=120000", "noconstruction=1"))
+
+    def test_canopy_light_holes(self):
+        """床が手前の絵の配置（平地と坂のビット 3）で、床を抜いて光を置いた画素の下には、奥の絵の床がある（無いと、床に下の地面が覗く。#1419）"""
+        a = np.array(Image.open(os.path.join(SRC, "ami_rail_platform_canopy.png")).convert("RGBA"))
+        size = 256
+        cell = lambda row, col: a[row * size:(row + 1) * size, col * size:(col + 1) * size]  # noqa: E731
+        lights = 0
+        for la in (la for la in (*range(16), *range(48, 96), *range(104, 112)) if la & 8):
+            for s in (0, 1):
+                light = (cell(8 * s + la // 16, la % 16)[..., 3] > 0) & (cell(8 * s + la // 16, la % 16)[..., 3] < 255)
+                under = cell(16 + 7 * s + la // 16, la % 16)
+                bare = (under[..., 3] < 255) | (under[..., :3] == (231, 255, 255)).all(axis=2)
+                self.assertEqual(int((light & bare).sum()), 0, f"layout {la} 季節 {s}")
+                lights += int(light.any())
+        self.assertEqual(lights, 2 * 40)
 
     def test_station(self):
         want = {("backimage", la, s): (s, la) for la in range(4) for s in (0, 1)}
