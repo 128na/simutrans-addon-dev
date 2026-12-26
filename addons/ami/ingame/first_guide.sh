@@ -17,6 +17,6 @@ case $res in
   *'"result":"ok"'*) ;;
   *) echo "[first_guide] 敷けなかった所がある"; exit 1 ;;
 esac
-# 名前:x:y の順は first_guide.py の PANELS と合わせる
+# 名前は first_guide.py の panels の 1 列目と同じにする（名前で対応する）
 PORT=$PORT OUT=work/first_guide SPOTS="track:110:100 crossing:110:130 station:110:161 viaduct:112:190 road:110:220" bash -o igncr ingame/game.sh CAPTURE || exit 1
 python -X utf8 ingame/first_guide.py work/first_guide

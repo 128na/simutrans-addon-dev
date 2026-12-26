@@ -39,7 +39,7 @@ foreach (y in [190, 191]) {
   way("ami_pier_rail", 110, y, 126, y);
 }
 
-// 5. 幹線道路（4 車線と中央分離帯）。分離帯を止める所は、透明の壁を続けて端の壁を隠す
+// 5. 幹線道路（4 車線と中央分離帯）。直線だけを撮るので、分離帯を止める所の透明の壁は敷かない
 way("ami_road_trunk_base_back", 90, 220, 130, 220); way("ami_road_trunk_base_front", 90, 221, 130, 221);
 obj("ami_wall_road_back", 90, 220, 130, 220); obj("ami_wall_road_front_divider", 90, 221, 130, 221);
 return rep == "" ? "ok" : rep;
