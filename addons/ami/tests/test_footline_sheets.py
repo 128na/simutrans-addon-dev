@@ -21,9 +21,8 @@ DX, DY = 64, 96   # 升の座標 → セルの座標（dat のオフセット -6
 TIP = 2           # 左右の角の先で見ない画素
 LEFT = [(96 + x // 2, x) for x in range(TIP, 64 - TIP)]
 RIGHT = [(127 - (x - 64) // 2, x) for x in range(64 + TIP, 128 - TIP)]
-# 高架下の建物の向きごとの左・右・下の端（升の座標）。縦横は地面の菱形、斜め（4〜7）はその半分の三角
-VIADUCT_SPAN = {0: (0, 127, 127), 1: (0, 127, 127), 2: (0, 127, 127), 3: (0, 127, 127),
-                4: (0, 127, 95), 5: (0, 63, 127), 6: (0, 127, 127), 7: (64, 127, 127)}
+# 高架下の建物の左・右・下の端（升の座標）。8 向きとも地面の菱形の全面（斜め 4〜7 の建物の無い半分は舗装。#1460）
+VIADUCT_SPAN = (0, 127, 127)
 
 
 def sheet(name):
@@ -63,16 +62,17 @@ class FootLineTest(unittest.TestCase):
         for kind in ("shop_a", "shop_b", "gate", "bicycle", "bicycle_open"):
             a = sheet("ami_viaduct_" + kind)
             for row in (0, 1):
-                for layout in range(4):
+                for layout in range(8):
                     with self.subTest(kind=kind, layout=layout, row=row):
                         self.assertEqual(holes(a, row, layout, LEFT + RIGHT), 0)
 
     def test_viaduct_box_outline(self):
-        """高架下の建物（#1355）の外形: 箱積みの 1 段（高さは地面の菱形から 32px、升の幅いっぱい）、斜めは升の半分。中に穴が無い"""
+        """高架下の建物（#1355）の外形: 箱積みの 1 段（高さは地面の菱形から 32px、升の幅いっぱい）。斜めは建物が升の半分で、残りは舗装。中に穴が無い"""
         for kind in ("shop_a", "shop_b", "gate", "bicycle"):
             a = sheet("ami_viaduct_" + kind)
             for row in (0, 1):
-                for layout, (x0, x1, y1) in VIADUCT_SPAN.items():
+                for layout in range(8):
+                    x0, x1, y1 = VIADUCT_SPAN
                     with self.subTest(kind=kind, layout=layout, row=row):
                         m = a[row * CELL:(row + 1) * CELL, layout * CELL:(layout + 1) * CELL, 3] > 0
                         y, x = np.nonzero(m)
@@ -83,9 +83,10 @@ class FootLineTest(unittest.TestCase):
                             self.assertEqual(len(r), r[-1] - r[0] + 1, f"列 {c - DX}")
 
     def test_viaduct_bicycle_open_floor(self):
-        """屋根なしの駐輪場（#1399）: 床は向きごとに VIADUCT_SPAN ちょうど（斜めは半分の三角で、外は地面のまま）。雪の絵は夏と違う"""
+        """屋根なしの駐輪場（#1399）: 床はどの向きも VIADUCT_SPAN ちょうど。雪の絵は夏と違う"""
         a = sheet("ami_viaduct_bicycle_open")
-        for layout, (x0, x1, y1) in VIADUCT_SPAN.items():
+        x0, x1, y1 = VIADUCT_SPAN
+        for layout in range(8):
             cells = [a[row * CELL:(row + 1) * CELL, layout * CELL:(layout + 1) * CELL] for row in (0, 1)]
             for row, cell in enumerate(cells):
                 with self.subTest(layout=layout, row=row):
