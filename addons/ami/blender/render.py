@@ -1722,26 +1722,23 @@ for _pv in catalog.SIDEWALK_PAVINGS:
 # 高架の歩道（ami_sidewalk_elev）: 敷石は ami_sidewalk と同じ。板の下に、道路の高架と同じ深さの基盤と躯体（材質も道路の高架と同じ）。
 # 柱は描かない（道路用の橋脚 ami_pier_road を真下に敷く。上端は道路の高架の躯体の下面で、深さが同じなので合う）
 # 雪の坂の色は地上の歩道と同じ合わせ方。2 段の坂も斜面で、1 段より明暗が強いので、1 段と同じ明るさになる値を足す。範囲は坂の面だけの緑の値で、
-# 坂の先に覗く平らな帯（216〜226）と縁石の線（170 未満）を外す。3 は下端の 1 列が 188 まで暗く、外すと隣のマスとの境に点線が出る（#1414）
-SIDEWALK_ELEV_SNOW_SLOPE = (*SIDEWALK_SNOW_SLOPE[:2], SIDEWALK_SNOW_SLOPE[2] | {
-    "up2_12": ((-9, -9, -9), (227, 255)), "up2_6": ((-9, -9, -9), (227, 255)),
-    "up2_9": ((17, 18, 18), (190, 212)), "up2_3": ((17, 18, 18), (186, 212))})
-# 試しの案（#1489）: AMI_1489 に A1・A2・B1・B2・C1・C2 をカンマで並べる
-_LOOK_1489 = os.environ.get("AMI_1489", "").split(",")
-_ELEV_SNOW = {}
-if "A1" in _LOOK_1489 or "A2" in _LOOK_1489:   # 縁石の帯と立ち上がりを青灰の影色に
-    _ELEV_SNOW["edge_snow"] = ("ami_elev_edge_snow", (0.42, 0.46, 0.59) if "A2" in _LOOK_1489 else (0.48, 0.52, 0.66), 0.9, 0.0, 0.15)
-if "A2" in _LOOK_1489:                         # 床の雪をわずかに暗く。坂の合わせ方も同じだけ下げる
-    _d, _rgb = 13, (0.775, 0.752, 0.905)
-    _ELEV_SNOW["floor_snow"] = lambda: R.noisy_material("ami_elev_floor_snow", tuple(x * (1 - ROAD_SNOW_AMP) for x in _rgb),
-                                                        tuple(x * (1 + ROAD_SNOW_AMP) for x in _rgb), scale=60.0, rough=0.9, emit=0.15)
-    _ELEV_SNOW["snow_top_min"] = 188
-    SIDEWALK_ELEV_SNOW_SLOPE = ((208, 208, 224), (215, 215, 231), {   # 夜の 1 段（8 きざみ）に収める。外れると夜に赤い粒が出る
-        n: (v[0], *((s[0] - _d, 255 if s[1] == 255 else s[1] - _d) for s in v[1:])) for n, v in SIDEWALK_ELEV_SNOW_SLOPE[2].items()}
-        | {n: ((0, 0, 0),) for n in ("ns", "ew", "s", "w", "n", "e", "single", "curve_sw", "curve_nw", "curve_ne", "curve_se",
-                                     "nse", "new", "nsw", "sew", "nsew")})   # 平らなマスも同じ段に収める
+# 坂の先に覗く平らな帯と縁石の線（180 未満）を外す（床を暗くした分、#1489 で 9 下げた）。3 は下端の 1 列が暗く、外すと隣のマスとの境に点線が出る（#1414）
+SIDEWALK_ELEV_SNOW_SLOPE = SIDEWALK_SNOW_SLOPE[2] | {
+    "up2_12": ((-9, -9, -9), (218, 255)), "up2_6": ((-9, -9, -9), (218, 255)),
+    "up2_9": ((17, 18, 18), (181, 203)), "up2_3": ((17, 18, 18), (177, 203))}
+# 雪の床（#1489）: 地面の雪と同じ白だと段差が柵と柱でしか分からないので、縁石の帯と立ち上がりを青灰の影の色に、床を地面の雪より少し暗くする。
+# 床の粒は、ゲームの 8 段きざみで (208,208,224) と (216,216,232) の間に収める。3 色がほぼ同じ境でそろって変わるので昼は明暗の粒に見え、
+# 夜は緑が 1 段（4）動くだけになる（赤・青が別々に段をまたぐと、夜に赤い粒が出た）
+SIDEWALK_ELEV_EDGE_SNOW = ("ami_elev_edge_snow", (0.42, 0.46, 0.59), 0.9, 0.0, 0.15)
+SIDEWALK_ELEV_FLOOR_SNOW_RGB = (0.797, 0.792, 0.935)
+SIDEWALK_ELEV_FLOOR_SNOW = lambda: R.noisy_material(
+    "ami_elev_floor_snow", tuple(x * (1 - ROAD_SNOW_AMP) for x in SIDEWALK_ELEV_FLOOR_SNOW_RGB),
+    tuple(min(1.0, x * (1 + ROAD_SNOW_AMP)) for x in SIDEWALK_ELEV_FLOOR_SNOW_RGB), scale=60.0, rough=0.9, emit=0.15)
+SIDEWALK_ELEV_FLOOR_NAMES = ("ns", "ew", "s", "w", "n", "e", "single", "curve_sw", "curve_nw", "curve_ne", "curve_se", "nse", "new", "nsw", "sew", "nsew")
+SIDEWALK_ELEV_SNOW_SLOPE = ((208, 208, 224), (223, 223, 239), SIDEWALK_ELEV_SNOW_SLOPE | {n: ((0, 0, 0),) for n in SIDEWALK_ELEV_FLOOR_NAMES})
 SHEETS[catalog.SIDEWALK_ELEV] = lambda: R.sidewalk_sheet(catalog.SIDEWALK_ELEV, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING,
-                                                         snow=ROAD_SNOW, elevated=True, mat_skin=ROAD_MAT_SKIN, **_ELEV_SNOW,
+                                                         snow=ROAD_SNOW, elevated=True, mat_skin=ROAD_MAT_SKIN, edge_snow=SIDEWALK_ELEV_EDGE_SNOW,
+                                                         floor_snow=SIDEWALK_ELEV_FLOOR_SNOW, snow_top_min=188,
                                                          snow_slope=SIDEWALK_ELEV_SNOW_SLOPE)
 # 道路の属性の歩道（ami_sidewalk*_road。#1180）: 絵は元の歩道のシートを dat が指す。自分のシートはアイコンとカーソルの置き場だけ
 for _n in catalog.SIDEWALK_ROADS:

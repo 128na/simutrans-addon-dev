@@ -51,7 +51,6 @@ HEDGE_CLUMPS = 28               # 1 列の房の数（歩道の生け垣と同�
 HEDGE_SEED = 77                 # 版によらず同じ並び（辺でつながる）
 HEDGE_LAP = 0.12                # 隣の升の房を、辺の外のこの幅だけ重ねて描く（辺で欠けないように）
 HEDGE_SHADE = 1.6               # 隣の升の生け垣の影だけを落とす、見えない箱の長さ
-_LOOK = os.environ.get("AMI_1489", "").split(",")   # 試しの案（#1489）
 SNOW_GAP = 0.05                 # 生け垣の雪の切れ目の広さ（_hedge_snow がこれより小さい所は葉が出る）
 
 # ---------------------------------------------------------------- 色（sRGB 0〜255）
@@ -174,7 +173,6 @@ _MATS = {
     "tail": ((184, 26, 28), 0.5, 0.3, 0.35),
     "trim": ((48, 50, 54), 0.7, 0.3, 0.0),
     "snow": ((232, 234, 243), 0.95, 0.05, 0.22),
-    "hedge_snow": ((192, 200, 220), 0.95, 0.05, 0.22),
     "stop": ((206, 204, 196), 0.9, 0.1, 0.0),
     "kerb": ((178, 176, 168), 0.9, 0.1, 0.0),
     "kerb_snow": ((206, 207, 212), 0.9, 0.1, 0.0),
@@ -363,16 +361,14 @@ def draw_hedge(kit, snow):
             colors = [_veg._clump_color(rnd, v) for v in shades]
             cap_r, seed = rnd.uniform(1.0, 1.25), HEDGE_SEED + i * 7 + row * 311
             depth = _hedge_snow(x, row) - SNOW_GAP
-            if "C2" in _LOOK and row:         # 舗装の側の列だけに載せる（外の 2 列は葉のまま、地面の雪との境を葉で締める）
-                depth = -1
             for px in (x - TILE, x, x + TILE):
                 if abs(px) > HALF + HEDGE_LAP:
                     continue
                 for lvl, (at, tall) in enumerate(((0.32, 0.40), (0.68, 0.34))):         # 下の暗い房と、上の明るい房
                     kit.blob(_veg._leaf_mat(f"hg_{colors[lvl]}", _veg._HEDGE[colors[lvl]]), px, y, HEDGE_Z + h * at, r, r, h * tall, seed + lvl)
-                if snow and depth > 0:          # つながった低い雪の塊。切れ目へ向けて薄く小さくなる
+                if snow and row == 0 and depth > 0:   # つながった低い雪の塊。切れ目へ向けて薄く小さくなる。舗装の側の列だけに載せ、地面の雪との境は葉で締める（#1489）
                     k = min(1, 0.6 + depth)
-                    kit.blob(_m("hedge_snow" if "C1" in _LOOK else "snow"), px, y, HEDGE_Z + HEDGE_H * (0.90 if "C2" in _LOOK else 0.97), step * cap_r * k, 0.20 * cap_r * k, 0.11 * k, seed + 5, jitter=0.08)
+                    kit.blob(_m("snow"), px, y, HEDGE_Z + HEDGE_H * 0.90, step * cap_r * k, 0.20 * cap_r * k, 0.11 * k, seed + 5, jitter=0.08)
 
 
 # ---------------------------------------------------------------- 地面の絵（numpy。layout 0 の座標）
