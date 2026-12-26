@@ -45,8 +45,8 @@ BACK_TOP = {"ami_rail_footbridge": 17, "ami_rail_footbridge_reverse": 17}
 # 地面の舗装の建物（名前で限る）: 過走帯の舗装は、空港の way（建物より 1px 下に描く）と隙間なくつなぐため、六角形の下の辺から 1px 出る（#1216）。
 # 下へ出るのは地面の舗装の縁だけで、上に積む箱と重ならない。1 の判定だけを 1px（256 は 2px）緩め、2・3 はそのまま見る
 FLAT_PAVEMENT = {"ami_runway_overrun"}
-# 車庫 7 種（名前で限る。pak128 だけ）: 下の 2 辺のうち道の出ない辺で、中心が六角形の 0.25px 外にある地面の画素（1 列おき。1 辺 32 個、両辺で 64 個）を
-# 車庫の色で塞ぐ。塞がないと、下の way の縁が点線で見える（#1281。sheetlib/depot.py の _depot_cover_closed_edge）
+# 車庫 7 種（名前で限る）: 下の 2 辺のうち道の出ない辺で、中心が六角形の 0.25px 外にある地面の画素（1 列おき。1 辺は 128 で 32 個、256 で 64 個）を
+# 車庫の色で塞ぐ。塞がないと、下の way の縁が点線で見える（#1281・256 は #1436。sheetlib/depot.py の _depot_cover_closed_edge）
 CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami_monorail_depot", "ami_canal_depot", "ami_maglev_depot", "ami_narrow_depot"}
 # 升の地面いっぱいに舗装を敷く駐機場と、庭を敷く駅舎（名前で限る）: 手前の 2 辺とも、同じ 64 画素を舗装の色で塞ぐ（#1281。sheetlib/airport_large.py の _fill_stand_ground、駅舎は sheetlib/station_house.py の _fill_ground）
 FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_rail_station"}
@@ -60,8 +60,8 @@ OVERHANG = {"ami_rail_platform_canopy": 4, "ami_rail_station": 26,
 # 決まった配置だけ、もっと出てよい物（名前 → (配置の始め, 終わり, 上限)。#1354）: 画面の縦の斜め（16〜31）の上屋は、角の三角のマスの屋根が、ホームの外の縁の
 # 上を通ってタイルの左右の角の外へ出る（夏 60〜75・雪 61〜79 画素。ゲームの画面で、隣の列車・駅舎・ホームとの重なりに欠けは無かった）
 OVERHANG_LAYOUTS = {"ami_rail_platform_canopy": (16, 32, 80)}
-CLOSED_EDGE_LEFT = {96 + x // 2: x for x in range(0, 64, 2)}          # 左下の辺（南）: 行 → 列（pak128 の座標）
-CLOSED_EDGE_RIGHT = {127 - (x - 65) // 2: x for x in range(65, 128, 2)}  # 右下の辺（東）
+CLOSED_EDGE_LEFT = {96 * SCALE + x // 2: x for x in range(0, 64 * SCALE, 2)}          # 左下の辺（南）: 行 → 列（pak の大きさの座標）
+CLOSED_EDGE_RIGHT = {128 * SCALE - 1 - (x - 64 * SCALE - 1) // 2: x for x in range(64 * SCALE + 1, 128 * SCALE, 2)}  # 右下の辺（東）
 SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
 SLOPE_TOP = 16 * SCALE + 1  # 坂の配置の奥の絵の上端の下限（ここかそれより下なら、本体の段の数 (64 - 上端) / 16 の切り捨てが 2 のまま）
 
@@ -70,7 +70,7 @@ def closed_edges(o, key):
     """車庫の閉じた辺の、六角形の外でも許す画素（行 → 列の表の並び）。道の出る辺（layout 0 = 南・1 = 東）は入れない。駐機場は 2 辺とも"""
     if SCALE == 1 and (o["name"] in FULL_GROUND_STANDS or o["name"] in FRONT_EDGE_PLATFORMS and key.startswith("frontimage[")):
         return [CLOSED_EDGE_LEFT, CLOSED_EDGE_RIGHT]
-    if SCALE != 1 or o["name"] not in CLOSED_EDGE_DEPOTS:
+    if o["name"] not in CLOSED_EDGE_DEPOTS:
         return []
     layout = int(key.split("[", 2)[1].rstrip("]"))
     return [edge for mouth, edge in ((0, CLOSED_EDGE_LEFT), (1, CLOSED_EDGE_RIGHT)) if layout != mouth]
