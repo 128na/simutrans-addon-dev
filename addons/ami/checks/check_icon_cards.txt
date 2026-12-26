@@ -99,6 +99,10 @@ ami_mark_paving_red tram marking 赤 - - - 赤
 ami_mark_paving_red_striped tram marking 縞 - - - 縞
 ami_mark_roundabout tram marking 環 - - - 環
 ami_mark_roundabout_b tram marking 乙 - - - 乙
+ami_mark_verge tram marking 歩 - - - 歩
+ami_mark_verge_asphalt tram marking 歩 - - - 歩
+ami_mark_verge_brick tram marking 歩 - - - 歩
+ami_mark_verge_tile tram marking 歩 - - - 歩
 ami_monorail_depot monorail depot 庫 - - - 庫
 ami_monorail_power monorail catenary - 稲妻 - - 稲妻
 ami_monorail_straddle monorail way 150 - - - 150
@@ -202,10 +206,10 @@ ami_rail_platform rail platform 駅 - - - 駅
 ami_rail_platform_canopy rail platform 屋 - - - 屋
 ami_rail_platform_canopy_folded rail platform 屋 - - 折 屋折
 ami_rail_platform_canopy_skylight rail platform 屋 - - 明 屋明
-ami_rail_platform_stairs_folded rail platform 階 - - 折 階折
-ami_rail_platform_stairs_skylight rail platform 階 - - 明 階明
 ami_rail_platform_escalator_folded rail platform エ - - 折 エ折
 ami_rail_platform_escalator_skylight rail platform エ - - 明 エ明
+ami_rail_platform_stairs_folded rail platform 階 - - 折 階折
+ami_rail_platform_stairs_skylight rail platform 階 - - 明 階明
 ami_rail_slab rail way 480 - - - 480
 ami_rail_slab_base_back rail way 480 - - 後 480後
 ami_rail_slab_base_center rail way 480 - - 中 480中

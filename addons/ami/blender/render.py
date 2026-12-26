@@ -1541,6 +1541,11 @@ MARKING_COLOR_ARGS = {"lane6_m": dict(isle=MARKING_ISLE), "junction6_m": dict(is
                       "paving_red_striped": dict(paving=None, accent=_marking_color("red")),
                       # 黄色の中央線は線が黄なので、太い線（図のセルの枠と ×）にも白の欠けの材質を使わない（#873）
                       "center_yellow": dict(paving=None, line=MARKING_LINE_YELLOW, thick_line=None)}
+# 車道の外の歩道の見た目の舗装（#1477）: 敷石は同じ種類の歩道の材質（SIDEWALK_PAVINGS は後で定義するので描くときに引く）
+MARKING_COLOR_ARGS |= {
+    "verge": dict(sidewalk=SIDEWALK_PAVING),
+    **{f"verge_{_pv}": dict(sidewalk=(lambda pv: lambda: SIDEWALK_PAVINGS[pv]())(_pv)) for _pv in catalog.SIDEWALK_PAVINGS},
+}
 # 高架版のランプの表示（#664）の床の側面: 高架の道路の基盤の下の板（base）と躯体（elev_body）と同じ深さ・同じコンクリート
 _DECK_MID = -(R.ROAD_BASE_DROP + R.BASE_H)
 MARKING_DECK = tuple((_z, elev_looks.side_material(ROAD_MAT_SKIN[_n], f"mark_{_n}", -R.ROAD_BASE_DROP)) for _z, _n in (
@@ -1553,7 +1558,8 @@ for _name, _kind in catalog.MARKINGS.items():
     SHEETS[_name] = (lambda n, k, pv, sd, dk, wl: lambda: R.marking_sheet(
         n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl, arrow=MARKING_ARROW_STYLE, boundary_w=MARKING_BOUNDARY_W,
         shoulder=sd, color_wear=ROAD_WEAR["wear1"][0], # 色の舗装・黄色の中央線はアスファルトの板を持たない（下の道路がそのまま見える）ので、道路の帯も重ねない
-        road=None if k in R.MARKING_COLOR_KINDS else _marking_road("expwy" if n in catalog.MARKINGS_EXPWY else "trunk"),
+        snow_slope=SIDEWALK_ELEV_SNOW_SLOPE if k in R.MARKING_VERGE_KINDS else None,
+        road=None if k in (*R.MARKING_COLOR_KINDS, *R.MARKING_VERGE_KINDS) else _marking_road("expwy" if n in catalog.MARKINGS_EXPWY else "trunk"),
         **dict(dict(paving=pv, line=MARKING_EXPWY_LINE if n in catalog.MARKINGS_EXPWY else MARKING_LINE_WORN, thick_line=MARKING_LINE_CHIP), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _shoulder, _deck, _wall)
 SHEETS[catalog.ROAD_WALL_CLEAR] = lambda: R.marking_floor_sheet(catalog.ROAD_WALL_CLEAR, MARKING_LABEL)  # 絵の無い道路の壁（#706。アイコンとカーソルだけ）
 for _v in catalog.ROAD_WALL_VARIANTS:
@@ -2125,7 +2131,8 @@ def _road_grain(name, draw, color=False, turf=False):
 
 
 # 路面を持つシート: 道路（車庫・電柱・狭い道は名前が ROADS で始まらない）と路面表示
-ROAD_GRAIN_SHEETS = tuple(_n for _n in SHEETS if _n in catalog.MARKINGS or any(_n.startswith(_r.way) for _r in catalog.ROADS))
+# 車道の外の舗装（#1477）は車道の板を持たないので、道路の粒を入れない
+ROAD_GRAIN_SHEETS = tuple(_n for _n in SHEETS if (_n in catalog.MARKINGS and catalog.MARKINGS[_n] not in R.MARKING_VERGE_KINDS) or any(_n.startswith(_r.way) for _r in catalog.ROADS))
 for _n in ROAD_GRAIN_SHEETS:
     _kind = catalog.MARKINGS.get(_n, "")
     SHEETS[_n] = _road_grain(_n, SHEETS[_n], color=_kind.startswith("paving_"), turf=_kind in ("roundabout", "roundabout_b"))
