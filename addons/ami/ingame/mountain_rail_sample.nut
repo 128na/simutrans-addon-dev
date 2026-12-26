@@ -4,11 +4,11 @@
 //
 // 区画。原点 (OX, OY)。
 //   A 直線: 東西 (0,3k)-(8,3k)・南北 (12+2k,0)-(12+2k,8)。k の順に KINDS（9 個、今の道路の壁 single、何もなし）
-//   B 斜め: (33+6k,0) から南東へと (33+6k,13) から北東へ。k の順に DIAG
+//   B 斜め: (36+6k,0) から南東へと (36+6k,18) から北東へ。k の順に DIAG
 //   C つづら折り: x=0〜 と x=16〜 の段丘（1 段ずつ 3 段）。左は一般道路＋円弧、右は生活道路＋L 字
-//   D T 字・十字・行き止まり: (36,30) から 8 ずつ。k の順に CROSS
-//   E 落石防護柵からガードレールへ替わる境: 東西 (0,46)-(10,46)、2 つの向きの曲がり (14,44)-(20,50)
-//   F 2 段の坂: 中心 (30+10k,47)。k の順に HILL
+//   D T 字・十字・行き止まり: (34+8k,28) から（T 字は y=28・33、十字は y=39）。k の順に CROSS
+//   E 落石防護柵からガードレールへ替わる境: 東西 y=46・49・52・55（55 は x=16〜 に組み合わせから両側へも）、曲がり (15,45)-(28,50)
+//   F 2 段の坂: 中心 (36+10k,47)。k の順に HILL
 //   G 高架・橋・トンネルの口: y=58・y=64
 //   H 車: 落石防護柵とガードレール（手前が落石）の直線 (0,72)-(24,72) と、(0,76)-(24,76)（奥が落石）を往復する車
 //   I 電柱と同じマス: (30,72)
@@ -75,6 +75,13 @@ way(c(0, 46), c(12, 46));
 obj("rockfall_guardrail_back", c(0, 46), c(5, 46)); obj("guardrail_front", c(6, 46), c(12, 46));
 way(c(0, 49), c(12, 49));
 obj("rockfall_front", c(0, 49), c(5, 49)); obj("guardrail_back", c(6, 49), c(12, 49));
+// 同じ側で落石防護柵からガードレールへ続く境（奥・手前）と、組み合わせから両側のガードレールへ
+way(c(0, 52), c(12, 52));
+obj("rockfall_back", c(0, 52), c(5, 52)); obj("guardrail_back", c(6, 52), c(12, 52));
+way(c(0, 55), c(12, 55));
+obj("rockfall_front", c(0, 55), c(5, 55)); obj("guardrail_front", c(6, 55), c(12, 55));
+way(c(16, 55), c(28, 55));
+obj("rockfall_guardrail_back", c(16, 55), c(21, 55)); obj("guardrail_single", c(22, 55), c(28, 55));
 foreach (k, n in ["guardrail_back", "guardrail_front"]) {
   local x = 15 + 8 * k;
   foreach (s in [[x, 45, x + 5, 45], [x + 5, 45, x + 5, 50], [x + 5, 50, x, 50], [x, 50, x, 45]]) way(c(s[0], s[1]), c(s[2], s[3]));
@@ -122,6 +129,21 @@ foreach (k, n in ["rockfall_guardrail_front", "rockfall_guardrail_back", "guardr
     d.append_vehicle(pl, convoy_x(0), cars[(used++ * 7 + 3) % cars.len()]);
     local l = d.get_convoy_list(), cnv = l[l.len() - 1];
     cnv.change_schedule(pl, schedule_x(wt_road, [schedule_entry_x(c(23, y), 0, 0), schedule_entry_x(c(1, y), 0, 0)]));
+    if (d.start_convoy(pl, cnv) && !cnv.is_in_depot()) started++;
+  }
+}
+// 南北の向き（画面では右下がりと左下がりが入れ替わる）
+foreach (k, n in ["rockfall_guardrail_front", "rockfall_guardrail_back"]) {
+  local x = 44 + 4 * k;
+  way(c(x, 68), c(x, 90));
+  obj(n, c(x, 70), c(x, 88));
+  report += r("depot", command_x.build_depot(pl, c(x, 68), dep));
+  foreach (y in [69, 89]) report += r("stop", command_x.build_station(pl, c(x, y), st));
+  for (local i = 0; i < 4; i++) {
+    local d = depot_x(c(x, 68).x, c(x, 68).y, c(x, 68).z);
+    d.append_vehicle(pl, convoy_x(0), cars[(used++ * 7 + 3) % cars.len()]);
+    local l = d.get_convoy_list(), cnv = l[l.len() - 1];
+    cnv.change_schedule(pl, schedule_x(wt_road, [schedule_entry_x(c(x, 89), 0, 0), schedule_entry_x(c(x, 69), 0, 0)]));
     if (d.start_convoy(pl, cnv) && !cnv.is_in_depot()) started++;
   }
 }

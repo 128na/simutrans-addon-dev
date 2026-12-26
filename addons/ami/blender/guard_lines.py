@@ -3,6 +3,7 @@
 座標は sheetlib と同じ（タイルの 1 辺 10、中心が原点、+x = 東 = 画面の右下、+y = 北 = 画面の右上）。
 柵は経路から U の位置に立つ（道路の壁 ami_wall_road_* の厚みの中）。斜めは 1/√2 倍で、タイルの辺で直線の柵と同じ点を通る。
 どの柵が奥の版・手前の版かは、道路の壁と同じ（曲がりも 1 本を分けない）。T字は枝の無い側の 1 本と、枝の角の短い柵。十字は四隅の短い柵だけ。
+ただし角の柵は、T字でも十字と同じに分ける（道路の壁の T字は片方の版だけ）。隣から来る柵のある版には必ず角の支柱を置き、ロープと板の端を受ける。
 行き止まりは道を塞がず、柵の端を袖で止める。
 """
 import math
@@ -174,15 +175,15 @@ def _turn(pair, ell):
     return [outer, Line([p for p, _ in run], [n for _, n in run], not near, 0)]
 
 
-def _corner(sx, sy, near):
-    """枝の角（sx, sy = ±1）の短い柵: 隣の 2 マスから来る柵を、角の支柱 1 本で受ける。near が None（十字の画面の左右の角）なら、
-    南北の辺の側と東西の辺の側で版が分かれるので、半分ずつの 2 本を返す"""
+def _corner(sx, sy):
+    """枝の角（sx, sy = ±1）の短い柵: 隣の 2 マスから来る柵を、角の支柱 1 本で受ける。画面の左右の角（sx = sy）は、
+    来る 2 本の版が南北の道と東西の道で違うので、半分ずつの 2 本を返す（支柱は両方の版に立つ）"""
     p, ns, ew = (sx * U, sy * U), ((sx * U, sy * HALF), (sx, 0)), ((sx * HALF, sy * U), (0, sy))
     mid = (p, (sx, sy))
     make = lambda seq, v, at: Line([q for q, _ in seq], [n for _, n in seq], v, 1, flags=[False], inset=(at, 0))
-    if near is None:
+    if sx == sy:
         return [_one_pad(make((ns, mid), sx > 0, HALF - U), 1), _one_pad(make((ew, mid), sy < 0, HALF - U), 1)]
-    return [make((ns, mid, ew), near, HALF - U)]
+    return [make((ns, mid, ew), sx > 0, HALF - U)]
 
 
 def _one_pad(line, end):
@@ -203,13 +204,12 @@ def lines(name):
         closed = {"n": "s", "s": "n", "e": "w", "w": "e"}[name]
         return [_straight(s, closed) for s in ("we" if name in "ns" else "ns")]
     if name in ("single", "nsew"):
-        return _corner(-1, 1, False) + _corner(1, 1, None) + _corner(-1, -1, None) + _corner(1, -1, True)
+        return _corner(-1, 1) + _corner(1, 1) + _corner(-1, -1) + _corner(1, -1)
     if len(name) == 3:                              # T字: 枝の無い側の 1 本と、枝の側の 2 つの角
         closed = next(d for d in "nsew" if d not in name)
         n = VEC[closed]
-        far = closed in "se"                        # 閉じた側が手前なら、枝の角は奥の版
         corners = [(-n[0], k) for k in (1, -1)] if n[0] else [(k, -n[1]) for k in (1, -1)]
-        return [_straight(closed)] + [ln for c in corners for ln in _corner(*c, not far)]
+        return [_straight(closed)] + [ln for c in corners for ln in _corner(*c)]
     kind, pair = name.split("_")
     return _diag(pair) if kind == "diag" else _turn(pair, kind == "ell")
 

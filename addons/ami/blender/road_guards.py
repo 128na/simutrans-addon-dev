@@ -166,13 +166,17 @@ def _own(h, pad):
     return (abs(x - half) < w + pad) & (np.arange(n)[:, None] + 0.5 < edge + core.SCALE / 2)
 
 
-def _layer(cell, parts, slope):
-    """部品を 1 枚に描く（RGBA。不透明か透明だけ）"""
+def _layer(cell, parts, slope, h):
+    """部品を 1 枚に描く（RGBA。不透明か透明だけ）。h は地面の高さ"""
     core.clear_models()
     for i, ((verts, faces), mat) in enumerate(parts):
+        level = slope and mat is AMBER      # 反射材は坂でも傾けず、真ん中の高さだけ持ち上げる（傾けると角が 1px 欠けたり出たりする）
+        if level:
+            x, y = (sum(v[k] for v in verts) / len(verts) for k in (0, 1))
+            verts = [(v[0], v[1], v[2] + h(x, y)) for v in verts]
         ob = core.mesh_object(f"guard{i}", verts, faces, mat())
         core.recalc_normals(ob)
-        if slope:
+        if slope and not level:
             core.apply_slope(ob, slope)
     im = C.load_rgba8(C.render_cell(cell)).copy()
     im[..., :3], _ = C.finalize(np.dstack([im[..., :3], np.full(im.shape[:2], 255, np.uint8)]))
@@ -195,7 +199,7 @@ def _cell(sheet, name, sides):
             if kind == "rock":
                 _ropes(im, ln, near, h)
         im[~_own(h, 0)] = 0
-        solid = _layer(f"{sheet}_{name}_{'front' if near else 'back'}", parts, slope)
+        solid = _layer(f"{sheet}_{name}_{'front' if near else 'back'}", parts, slope, h)
         on = (solid[..., 3] > 0) & _own(h, 1 if slope else 0)   # 坂は、上がった側の端の最後の 1 列が切れないように広げる（道路の壁と同じ）
         level = [_project(*p, 0)[0] for ln, _ in todo if ln.level and L.is_near(ln.nrm[0]) == near for p in ln.pts]
         if level:                       # 画面で横の斜め（奥の絵と手前の絵に 1 本ずつ）: 隣の柵との境の列で切る
