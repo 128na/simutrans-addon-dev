@@ -1836,6 +1836,10 @@ for _name, _kind in catalog.RIVERBED_BUILDINGS.items():
 for _name, _kind in catalog.GREENERY_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.greenery_sheet(R.sheet_path(n + ".png"), R.WORK, *k))(_name, _kind)
 
+# 送迎の駐車場とタクシー待機場（#1457）: 版ごとに 1 枚（sheetlib の parking.py。列 = 枠の向き 4 つ、行 = 夏の奥・夏の手前〔夜の白線の光〕・雪の奥・雪の手前）
+for _name, _kind in catalog.PARKING_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.parking_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+
 # 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
 for _name, (_host, _side) in catalog.STAYEDS.items():
     SHEETS[_name] = (lambda n, h, s: lambda: R.stayed_sheet(n, h, s))(_name, _host, _side)

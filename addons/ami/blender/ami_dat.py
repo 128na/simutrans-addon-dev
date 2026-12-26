@@ -716,6 +716,25 @@ def riverbed_dat_text(name):
     return NL.join(out) + NL
 
 
+# 送迎の駐車場とタクシー待機場（#1457。ADR 0051）: 費用は盛土の建物と同じ（1 マス 10 cr）。車のある舗装なので、登場年は 1960 年
+PARKING_INTRO_YEAR = 1960
+
+
+def parking_dat_text(name):
+    """駐車場の建物の dat。シートの列は layout（枠の向き 4 つ）、行は 夏の奥・夏の手前（夜の線の光）・雪の奥・雪の手前（sheetlib の parking.py）。
+    名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    layouts = catalog.PARKING_LAYOUTS
+    out = _head(f"# AMI: {name}（CC BY 4.0）。送迎の駐車場・タクシー待機場の建物。シートは blender/render.py が描く（sheetlib の parking.py）", "building", name,
+                PARKING_INTRO_YEAR, before=["type=cur"],
+                after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
+    for layout in range(layouts):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{2 * season}.{layout},{OFFSET}")
+            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 * season + 1}.{layout},{OFFSET}")
+    return NL.join(out) + NL
+
+
 def greenery_dat_text(name):
     """草花の植え込み・低木の寄せ植え（#1461。ADR 0049）の dat。シートの列は layout（絵の版の違い）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1524,6 +1543,8 @@ def write_all():
         put(name, deck_elevator_dat_text(name))
     for name in catalog.RIVERBED_BUILDINGS:
         put(name, riverbed_dat_text(name))
+    for name in catalog.PARKING_BUILDINGS:
+        put(name, parking_dat_text(name))
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
     for name, (host, side) in catalog.STAYEDS.items():

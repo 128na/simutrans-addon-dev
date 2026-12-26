@@ -400,6 +400,10 @@ DECK_ELEVATORS = {f"{PREFIX}deck_elevator_{_k}": _k for _k in ("glass", "wall")}
 # 河原の建物（#1332。ADR 0039）: type=cur の 1x1。名前 → 描く種類（sheetlib の riverbed.py の kind）。向きは絵の版の違い
 RIVERBED_BUILDINGS = {f"{PREFIX}riverbed_{_k}": _k for _k in ("reed", "gravel", "grass")}
 RIVERBED_LAYOUTS = 4
+# 送迎の駐車場とタクシー待機場（#1457。ADR 0051）: type=cur の 1x1。名前 → 描く版（sheetlib の parking.py の kind。用途_版）。
+# 4 向きは枠の向き（地図の回転で保たれる）。車の並びの違いは、向きでなく別の物で分ける
+PARKING_BUILDINGS = {f"{PREFIX}parking_{_k}": _k for _k in ("car_a", "car_b", "car_c", "car_empty", "taxi_a", "taxi_b", "taxi_empty")}
+PARKING_LAYOUTS = 4
 # 草花の植え込みと低木の寄せ植え（#1461。ADR 0049）: type=cur の 1x1。名前 → (形, 色)。形と色は sheetlib の greenery.py の kind。向きは絵の版の違い
 GREENERY_BUILDINGS = {**{f"{PREFIX}flowerbed_{_s}_{_c}": (_s, _c) for _s in ("mix", "block", "tall") for _c in ("pink", "yellow")},
                       **{f"{PREFIX}shrubbery_{_s}": (_s, None) for _s in ("azalea", "grass")}}
@@ -699,6 +703,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372・#1139）
     ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
     ("riverbed_", NameKind("rail", "河原の建物", speed=False)),  # 河原の葦原・丸石・草むら（#1332）
+    ("parking_", NameKind("road", "送迎の駐車場とタクシー待機場", speed=False)),  # #1457
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）

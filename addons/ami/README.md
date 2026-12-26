@@ -41,6 +41,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0044](../../docs/adr/0044-ami-urban-canopy-platforms.md): 都市型の上屋つきホームを 2 物足す（折板・明かり取り）
 - [ADR 0050](../../docs/adr/0050-ami-add-station-stair-platforms.md): 階段・エスカレーターのある都市型の上屋つきホームを 4 物足す
 - [ADR 0045](../../docs/adr/0045-ami-include-city-station-buildings.md): 都市の駅の建物（駅の隣に建てる付属の建物）を足す。ADR 0038 の「大きい駅舎は入れない」をこの 3 物だけ変える
+- [ADR 0051](../../docs/adr/0051-ami-include-pickup-parking.md): 送迎の駐車場とタクシー待機場（名所の建物）を足す
 - [ADR 0052](../../docs/adr/0052-ami-include-large-station-buildings.md): 4〜6 階建ての大きい駅の建物 3 物を足す
 
 ## 目的と中身
@@ -73,6 +74,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | デッキの灯 | `ami_sign_deck_lamp`。歩道（高架の歩道）の柵の内側に立つ低い灯。信号の道具（`is_signal`）で、柵と同じマスに置ける。#1453。[「灯の作り」](docs/objects/roadside.md#歩行者デッキの灯の作り1453) |
 | 歩道・広場の小物 | `ami_sign_plaza_clock`（時計つきの案内板）・`ami_sign_plaza_bench`（ベンチ）・`ami_sign_plaza_board`（幅の広い案内板）。歩道（water の way）に置く標識で、もう一度置くと向きが変わる。#1456・ADR 0047。[「歩道・広場の小物の作り」](docs/objects/roadside.md#歩道広場の小物の作り1456) |
 | 河原の建物 | `ami_riverbed_reed`（葦原）・`ami_riverbed_gravel`（丸石の河原）・`ami_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。#1332・ADR 0039 |
+| 駐車場の建物 | `ami_parking_car_a`・`ami_parking_car_b`・`ami_parking_car_c`・`ami_parking_car_empty`（送迎の駐車場。3 台・2 台・1 台・空き）・`ami_parking_taxi_a`・`ami_parking_taxi_b`・`ami_parking_taxi_empty`（タクシー待機場。4 台・3 台・空き）。名所の建物（公共事業者）。4 向きは枠の向き。#1457・ADR 0051。[「駐車場の作り」](docs/objects/parking.md) |
 | 公園の植え込み | `ami_flowerbed_{mix,block,tall}_{pink,yellow}`（草花）・`ami_shrubbery_azalea`（つつじ）・`ami_shrubbery_grass`（丸刈りと下草）。敷石の升を空けて建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1461・ADR 0049 |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
 | 屋根つきのバス停・タクシー乗り場 | `ami_stop_shelter_flat_bus`・`ami_stop_shelter_flat_taxi`・`ami_stop_shelter_vault_bus`・`ami_stop_shelter_vault_taxi`・`ami_stop_shelter_wood_bus`・`ami_stop_shelter_wood_taxi`（道路の片側だけの屋根と標柱。16 配置の直線の停留所で、回転の道具で側を選ぶ。#1454・ADR 0035。[「屋根つきの停留所の作り」](docs/objects/shelter-stop.md)） |
@@ -180,6 +182,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [shelter-stop.md](docs/objects/shelter-stop.md) | 屋根つきのバス停・タクシー乗り場（片側だけの屋根と標柱） |
 | [viaduct.md](docs/objects/viaduct.md) | 高架下の店・改札口・駐輪場 |
 | [riverbed.md](docs/objects/riverbed.md) | 河原の葦原・丸石の河原・草むら |
+| [parking.md](docs/objects/parking.md) | 送迎の駐車場・タクシー待機場 |
 | [greenery.md](docs/objects/greenery.md) | 草花の植え込みと低木の寄せ植え |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物 |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |

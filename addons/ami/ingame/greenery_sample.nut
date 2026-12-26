@@ -4,7 +4,7 @@
 // 返り値の先頭が ok なら全部建った（違えば check で、建たなかった所が続く）。
 //
 // 区画（10x18）。原点 (OX, OY)。y=0,2,...,14 が 8 物、x=0〜7 が向き 0〜3 の 2 回。
-local OX = 146;
+local OX = 166;
 local OY = 820;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pub = player_x(1);
