@@ -172,7 +172,7 @@ function around(gx) {   // 駅・東西の坂・建物の隣
   for (local k = 0; k < 6; k++) { house(HOUSES[k % 4], gx + 61 + k, 28 + k); house(HOUSES[(k + 1) % 4], gx + 64 + k, 28 + k); }
 }
 
-r("city", command_x(tool_add_city).work(pub, coord3d(OX + 150, OY + 90, square_x(OX + 150, OY + 90).get_ground_tile().z), ""));
+r("city", command_x(tool_add_city).work(pub, g(208, 46), ""));
 use("pole");
 scene(0);
 around(0);
