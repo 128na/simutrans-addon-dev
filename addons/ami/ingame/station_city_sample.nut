@@ -17,7 +17,7 @@
 //   駅の建物: 線路の奥 y=-2..-1（板状・商業棟・塔・ガラス）と、高架の駅の正面 y=6（ガラス・大屋根・庇と柱）。
 //   ロータリー（時計回り）の輪 (4,8)-(15,13)、西の広場 (-7,8)-(3,16)、歩行者のデッキ x=18・y=6..22 と y=9・x=17..18（床は 2 段上。階段 (17,10)・(18,23)）。
 //   幹線道路 y=18（東行き）・19（分離帯の列。向きの指定なし）・20（西行き）、駅前通り x=8（北行き）・9（南行き）。高架をくぐる道 x=20、裏の道 y=-5。
-//   町外れの公園 (-20,23)-(-3,38)。
+//   町外れの公園 (-20,23)-(-3,37)。
 local OX = 200;
 local OY = 200;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
@@ -69,7 +69,6 @@ function pave(n, x0, y0, x1, y1, holes = null) {
   for (local y = y0; y <= y1; y++) run_free(x0, x1, @(x) free(x, y), @(a, b) way(n, a, y, b, y));
   if (y1 > y0) for (local x = x0; x <= x1; x++) run_free(y0, y1, @(y) free(x, y), @(a, b) way(n, x, a, x, b));
 }
-function set_of(list) { local s = {}; foreach (p in list) s[p[0] + "," + p[1]] <- true; return s; }
 
 local V = ["back", "center", "center", "center", "center", "front"];
 function rail() {
@@ -132,7 +131,7 @@ function stationhouses() {
   foreach (p in PARK_LOT) { house("ami_parking_" + p[1], p[0], -2, 0, "0"); house("ami_parking_" + p[1], p[0], -1, 2, "0"); }
   foreach (b in BUILDINGS) tr(b[0] + " " + b[1] + "," + b[2], @() command_x.build_station(pl, c(b[1], b[2]), building_desc_x(b[0])));
 }
-// 植え込みの区画（#1461）。西の広場の 4 つの花壇と、駅の奥の帯。[左上 x, y, 幅, 高さ]
+// 植え込みの区画（#1461）。西の広場の 4 つの花壇。[左上 x, y, 幅, 高さ]
 local BEDS = [[-6, 9, 3, 2], [-1, 9, 3, 2], [-6, 13, 3, 2], [-1, 13, 3, 2]];
 local BEDH = {};
 foreach (b in BEDS) for (local i = 0; i < b[2]; i++) for (local j = 0; j < b[3]; j++) BEDH[(b[0] + i) + "," + (b[1] + j)] <- true;
@@ -170,7 +169,7 @@ function beds() {
   }
 }
 function plaza() {
-  // 名所・植え込みのマスを空けて、行と列を途切れの無い直線で敷く（1・2 マスずつ敷くと、隣とのつながりが切れて縁石の線が出る）
+  // 植え込みのマスを空けて、行と列を途切れの無い直線で敷く（1・2 マスずつ敷くと、隣とのつながりが切れて縁石の線が出る）
   local h = hole_cells();
   pave(SW, -7, 8, 3, 13, h); pave(SW, -7, 13, 3, 16, h); pave(SW, 3, 14, 7, 16, h);
   // 中の島: 西は植え込み、東は送迎の駐車場（奥の行）とタクシー待機場（手前の行）
