@@ -1,12 +1,15 @@
 """温泉街の橋（ami_sidewalk_bridge_*。#1505）の dat の確かめ。Blender は使わない。
 
 期待は実装から導かず、決まりで書く: シートの列は 2 が南北・3 が東西、行は 夏の奥・夏の手前・雪の奥・雪の手前。
-値は issue #1505 の決定（反り橋 cost=8000・維持費 160、小橋 6000・120）。道路用の速さは里道の舗装の 30。絵は歩道用と同じシート。
+値は issue #1505 の決定（反り橋 cost=8000・維持費 160、小橋 6000・120）。道路用の速さは里道の舗装の 30。絵は歩道用と別の、床の広いシート（#1564）。
 """
 import os
 import re
 import sys
 import unittest
+
+import numpy as np
+from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pack"))
 
@@ -20,6 +23,20 @@ BRIDGES = {"ami_sidewalk_bridge_arch": (8000, 160), "ami_sidewalk_bridge_wood": 
 def read(name):
     with open(os.path.join(SRC, name + ".dat"), encoding="utf-8") as f:
         return f.read()
+
+
+def opaque_pixels(name):
+    """シートの橋の絵（列 2・3、行 0〜3）のセルごとの、透けていない画素の数"""
+    with Image.open(os.path.join(SRC, name + ".png")) as im:
+        rgba = im.convert("RGBA")
+    size = rgba.width // 4
+    out = {}
+    for row in range(4):
+        for column in (2, 3):
+            px = np.asarray(rgba.crop((column * size, row * size, (column + 1) * size, (row + 1) * size)))
+            key = (px[..., :3] == (231, 255, 255)).all(-1)
+            out[row, column] = int(((px[..., 3] > 0) & ~key).sum())
+    return out
 
 
 class OnsenBridgeDat(unittest.TestCase):
@@ -36,8 +53,15 @@ class OnsenBridgeDat(unittest.TestCase):
                     for front, key in enumerate(("image", "frontimage")):
                         for column, ribis in ((2, RIBI_NS), (3, RIBI_EW)):
                             for ribi in ribis:
-                                want[key, ribi, season] = (base, 2 * season + front, column)
+                                want[key, ribi, season] = (name, 2 * season + front, column)
                 self.assertEqual(got, want, name)
+
+    def test_road_deck_is_wider_than_the_walking_one(self):
+        """道路用の床と欄干は歩道用より広い（歩行者が欄干の外に見えない。#1564）。細い床の絵に戻ったら落ちる"""
+        for base in BRIDGES:
+            walk, road = opaque_pixels(base), opaque_pixels(base + "_road")
+            for cell, count in walk.items():
+                self.assertGreater(road[cell], count * 1.2, (base, cell))
 
     def test_packed_into_the_extra_pak(self):
         import build

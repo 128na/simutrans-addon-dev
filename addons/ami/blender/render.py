@@ -57,7 +57,7 @@
     src/ami_footbath_*.png・ami_onsen_*.png  足湯・源泉のやぐら・湯けむり（向き 4 つ、夏・雪の奥の絵と湯気 8 コマ。onsen.py。#1509）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
-    src/ami_sidewalk_bridge_<形>.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。onsen_bridge.py。#1505）
+    src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_torii_<材>.png  参道の鳥居（red・stone・wood。南北と東西の道、雪。torii.py。#1504）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
@@ -2158,11 +2158,11 @@ for _n, _k in catalog.PLAZA_ITEMS.items():
 for _n, _k in catalog.SIDEWALK_TORII.items():
     SHEETS[_n] = (lambda n, k: lambda: torii.sheet(n, k))(_n, _k)
 
-# 温泉街の橋（ami_sidewalk_bridge_<形>。#1505。onsen_bridge.py）。道路用は同じシートを dat が指す
+# 温泉街の橋（ami_sidewalk_bridge_<形>。#1505。onsen_bridge.py）。道路用は床の広い別の絵（#1564）
 for _n, _k in catalog.ONSEN_BRIDGES.items():
     SHEETS[_n] = (lambda n, k: lambda: onsen_bridge.sheet(n, k))(_n, _k)
-for _n in catalog.ONSEN_BRIDGE_ROADS:
-    SHEETS[_n] = (lambda n: lambda: R.icon_only_sheet(n))(_n)
+for _n, _b in catalog.ONSEN_BRIDGE_ROADS.items():
+    SHEETS[_n] = (lambda n, k: lambda: onsen_bridge.sheet(n, k, road=True))(_n, catalog.ONSEN_BRIDGES[_b])
 
 # 描いた後に灰色の段をそろえるシート（tools/blender/level_greys.py。掛けて良くなる絵の見分けは docs/reference/pak-image-color.md）。
 # 自分の絵に掛けるときは、シートの名前をここに足す
