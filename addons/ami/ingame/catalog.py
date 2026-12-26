@@ -81,6 +81,7 @@ REUSE = [
     ("riverbed", "riverbed_sample.nut", 132, 820, {}),  # 河原の建物（#1332）。約 10×6 マス。viaduct の東
     ("parking", "parking_sample.nut", 146, 820, {}),  # 送迎の駐車場とタクシー待機場（#1457）。約 16×8 マス。riverbed の東
     ("greenery", "greenery_sample.nut", 166, 820, {}),  # 公園の植え込み（#1461）。約 10×18 マス。parking の東
+    ("grove", "grove_sample.nut", 180, 820, {}),  # 公園の木立（#1462）。約 15×13 マス。greenery の東
 ]
 
 
@@ -113,6 +114,7 @@ EXTENT = {
     "riverbed": (10, 6),
     "parking": (16, 8),
     "greenery": (10, 18),
+    "grove": (15, 13),
     "marking6t": (91, 19),  # TD〜TG の 4 列（x を 24 ずつ）
     "maglev": (152, 88),
     "narrow_crossing": (115, 123),
