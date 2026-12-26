@@ -343,7 +343,7 @@ AMI は、在来線の高架（`ami_rail_*_elev_*`）と跨座式・懸垂式モ
 
 | こと | 決まり | 確かめた場所 |
 |---|---|---|
-| roadsign の値 | `cost` は cr 単位で、makeobj が 100 倍して書く（way の `cost` は 1/100 cr）。維持費のキーは無い（pak128 の標識の dat にある `maintenance=` は読まれない）。速さの上限のキーも無く、あるのは `min_speed`（最低速度）だけ | `descriptor/writer/roadsign_writer.cc`（OTRP、2026-11-21、#110）。本文の一部は `f20199816` で読み直した、2026-12-22 |
+| roadsign の値 | `cost` は cr 単位で、makeobj が 100 倍して書く（way の `cost` は 1/100 cr）。維持費のキーは OTRP の writer には無い（pak128 の標識の dat にある `maintenance=` は読まれない）。makeobj 60.12 は版 6 で書いて `maintenance=` が入り、OTRP の reader も版 6 の維持費を読む（2026-12-26 に組んで確かめた）。速さの上限のキーも無く、あるのは `min_speed`（最低速度）だけ | `descriptor/writer/roadsign_writer.cc`（OTRP、2026-11-21、#110）。本文の一部は `f20199816` で読み直した、2026-12-22 |
 | roadsign の絵の位置 | 絵は 4 枚（`image[0]`〜`[3]` が北・南・西・東へ進む車に向けた標識）。本体は右側通行で、北行きの絵を北東の角（画面の右）、南行きを南西（左）、西行きを北西（上）、東行きを南東（下）に描く絵として扱い、両方向の標識は 2 枚、一方通行は 1 枚を出す。左側通行の設定では本体が `offset_left`（既定 14。単位はタイルの幅の 1/64 で、横はその 2 倍、縦は 1 倍）だけずらし、奥と手前の描き分けも入れ替える（`obj/roadsign.cc` の `calc_image` の「signs for left side need other offsets and other front/back order」の枝）。雪の絵は無い | `obj/roadsign.cc` の `calc_image`、`descriptor/writer/roadsign_writer.cc`（OTRP、2026-11-21、#122）。pak128 の `Minimum80` を置いて画面で見た。本文の一部は `f20199816` で読み直した、2026-12-22 |
 | 信号と柵（way-object）の描く順 | 同じマスでは、信号の `image` → way-object の back → way-object の front → 信号の `foreground_image` の順に描く（objlist の順は信号が先で、手前の絵は逆順）。どちらの枠に入るかは、信号が向く向きで決まる（`obj/signal.cc` の `calc_image`）。柵の内側に見せるには、奥の側の絵を `foreground_image` に入る向きに、手前の側の絵を `image` に入る向きに割り当てる | `obj/signal.cc`・`dataobj/objlist.cc`（OTRP）。AMI の歩行者デッキの灯の見本をゲームで見て確かめた、2026-12-26（#1453） |
 | 坂の上の信号 | 本体は、坂のマスで 2 枚の絵の片方だけを坂の高さぶん持ち上げる。1 組の絵では、柱が浮くか沈む。歩道の上の信号（`waytype=water`）は、道がちょうど 2 方向のマスにだけ置ける | AMI の歩行者デッキの灯の見本（2026-12-26、OTRPv64、#1453） |

@@ -23,6 +23,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0040](../../docs/adr/0040-ami-low-grade-level-crossings.md): 土の道を 20 km/h にし、40 km/h 以下の踏切を第 3 種・第 4 種にする（生活道路は ADR 0043 で第 1 種へ戻した）
 - [ADR 0043](../../docs/adr/0043-ami-pedestrian-level-crossing.md): 道路の属性の歩道に歩行者専用の第 1 種の踏切を足し、生活道路の踏切を第 1 種へ戻す
 - [ADR 0046](../../docs/adr/0046-ami-include-deck-elevator.md): 歩行者デッキのエレベーター棟（名所の建物）を足す
+- [ADR 0048](../../docs/adr/0048-ami-include-deck-lamp.md): 歩行者デッキの灯を、歩道に置く信号で足す
 - [ADR 0047](../../docs/adr/0047-ami-include-plaza-items.md): 歩道・広場の小物（時計つきの案内板・ベンチ・幅の広い案内板）を、歩道に置く標識で足す
 - [ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md): 運河の物は配らず、定義と描く道具は残す（景観の運河と運河の船庫は ADR 0033、水路の踏切は ADR 0031 で配布に戻した）
 - [ADR 0025](../../docs/adr/0025-ami-include-airport.md): 空港（air の道）を入れる
