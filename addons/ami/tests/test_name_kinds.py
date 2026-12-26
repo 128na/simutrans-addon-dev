@@ -36,6 +36,7 @@ EXPECTED = {
     "sidewalk_flowers_pink_back": ("road", "歩道の草花", "緑"),  # #1463
     "sidewalk_tree_ginkgo_hedge_back": ("road", "歩道の街路樹", "緑"),  # #825
     "sidewalk_light_center": ("road", "歩道の街灯", "灯"),  # #1182
+    "sidewalk_lantern_kasuga_back": ("road", "歩道の石灯籠", "灯"),  # #1506
     "sidewalk_light_front_road": ("road", "歩道の街灯（道路用）", "灯"),  # #1182
     "wall_road_back_planter": ("road", "中央分離帯の植栽", "緑"),  # #693
     "wall_road_lane_front": ("road", "1 車線の{wt}の壁", "1"),  # #1089
