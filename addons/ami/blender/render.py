@@ -39,6 +39,7 @@
     src/ami_embankment_<front|back>.png  盛土の way（高架の脇の地面に敷くコンクリートの法枠の法面の楔。#123・#675）
     src/ami_sign_<名前>.png   道路標識（roadsign）。柱と板の 4 向きの絵（#122）
     src/ami_sidewalk_light_<版>.png  歩道の街灯の way-object（back・front は低い灯、center は広場の灯。上 4 行が奥、下 4 行が手前。sidewalk_lights.py。#1182）
+    src/ami_sidewalk_lantern_kasuga_<版>.png・ami_sidewalk_light_andon_<版>.png  和風の歩道の灯の way-object（春日形の石灯籠・行灯の街灯。版は back・front。wa_lamps.py。#1506）
     src/ami_sign_deck_lamp.png  歩行者デッキの灯（歩道に置く信号。行 0 が直線の 4 枚、行 1・2 が斜めの 8 枚。deck_lamps.py。#1453）
     src/ami_sidewalk_flowers_<色>_<版>.png  歩道の草花の帯の way-object（低い縁石の花壇。色は pink・yellow、版は back・front。#1463）
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
@@ -96,6 +97,7 @@ import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510�
 import torii  # noqa: E402  参道の鳥居（#1504）
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
+import wa_lamps  # noqa: E402  和風の歩道の灯の way-object（#1506）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 import sheetlib.slab_parts as SP  # noqa: E402  スラブの道床の幅（狭軌との交差の雪。#1414）
 from sheetlib import elev_looks  # noqa: E402  高架の側面の段と橋脚の影（#1328）
@@ -1800,6 +1802,9 @@ for _n, (_v, _k) in catalog.SIDEWALK_TREES.items():
 # 歩道の街灯（ami_sidewalk_light_<版>。#1182）: 低い灯と広場の灯、夜の光だまり（sidewalk_lights.py）
 for _n, _v in catalog.SIDEWALK_LIGHTS.items():
     SHEETS[_n] = (lambda n, v: lambda: sidewalk_lights.sheet(n, v))(_n, _v)
+# 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯（wa_lamps.py）
+for _n, (_k, _v) in catalog.SIDEWALK_WA_LAMPS.items():
+    SHEETS[_n] = (lambda n, k, v: lambda: wa_lamps.sheet(n, k, v))(_n, _k, _v)
 # 歩行者デッキの灯（#1453）: 柵の内側に立つ細い角柱の灯と、夜の光だまり（deck_lamps.py）
 SHEETS[catalog.DECK_LAMP] = lambda: deck_lamps.sheet(catalog.DECK_LAMP)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）

@@ -421,6 +421,21 @@
 - 地図を回すと、低い灯は画面の同じ側に残る（`rotate90` は向きと坂を回すだけで、版は替わらない。本体の `obj/wayobj.cc`。信号の柱と同じ）。道の向きと回す角度によって、車道側と反対側が入れ替わる。広場の灯は変わらない
 - 見本: `ingame/sidewalk_light_sample.nut`（直線・端・角・T 字・十字・広場・坂・高架）。ゲームの画面は [駅前](../1182_sidewalk_lights/station.png)・[坂と角](../1182_sidewalk_lights/slope_corner.png)・[高架](../1182_sidewalk_lights/elev_road.png)、笠の幅の比べは [brim.png](../1182_sidewalk_lights/brim.png)
 
+## 石灯籠と行灯の街灯の作り（#1506）
+
+歩道の縁に立つ和風の灯。描くのは `blender/wa_lamps.py`。案は [見本の記録](../../../../docs/records/2026-12-26_ami-lanterns-railings-ideas.md)。
+
+- 物（4 個。季節の絵は無い）: `ami_sidewalk_lantern_kasuga_<back|front>`（春日形の石灯籠）、`ami_sidewalk_light_andon_<back|front>`（行灯の街灯）。道路の属性の版は無い
+- 値: 歩道の低い街灯と同じ（費用 1000・維持費 20・登場 1900・速さ 1000。`blender/ami_dat.py` の `SIDEWALK_LIGHT_LOW_VALUES`）
+- 立つ辺・数・外側の角・間をあける敷き方・地図を回したときは、低い街灯と同じ（上の節）。同じマスの水路の way-object とは重ならない
+- 作り: 灯は 1 本を描いて、セルごとに画素の単位でずらして置く（柱は傾けないので、どのセルも同じ絵。描く回数が減る）。影は手前の絵
+- 夜の色: 石灯籠の火口は、奥の絵の `window_dark`（`#57656F`）に手前の絵の赤 `#FF211D` を 3/32 重ねた淡い橙（昼は暗い灰のまま）。行灯の紙は、旅館の障子と同じ `P.LAMP`（昼 `#E3E3FF`・夜 `#FFFFE3`）の 1 枚
+- 光の輪: 薄い輪（特別な色 `#C1B1D1`・6.6 段・半径 2.9）。雪の昼にほとんど見えない。不透明な画素のまわり 1px は空ける（縮小の画面で柱が途切れないため）
+- 石灯籠は、昼の敷石の上で沈むので笠の上面を明るい石の色にする
+- 見本: `ingame/wa_lamp_sample.nut`（直線・角・T 字・十字・坂・参道・温泉街の通り。`flat_1024_left_3.sve`、`SNOW=1` で降雪側）
+- ゲームの画面: [参道](../1506_wa_lamps/sando.png)・[温泉街](../1506_wa_lamps/onsen.png)・[通り・角・坂](../1506_wa_lamps/shapes.png)
+- ゲームで見た欠点（2026-12-27、残す）: 石灯籠の火口の右端が夜に 1px 出る。奥の版の石灯籠は、夜に台座が 1px ほど太く見える。笠の右半分は敷石と明るさが近い
+
 ## 歩行者デッキの灯の作り（#1453）
 
 歩道の柵と同じマスに置ける低い灯。歩道の街灯（way-object）は柵と同居できないので、道路標識の信号（`obj=roadsign`・`is_signal=1`・`waytype=water`）にした。

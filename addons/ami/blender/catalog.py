@@ -501,6 +501,8 @@ SIDEWALK_TREES = {f"{SIDEWALK}_tree_{_k}_{_v}": (_v, _k) for _k in SIDEWALK_TREE
 # 歩道の街灯（#1182。ami_sidewalk_light_<版>）: 歩道の way-object（水路）。back・front は歩道の縁の低い灯（柵・街路樹と同じ辺の決め方）、
 # center はマスの真ん中に立つ広場の灯（3 灯）。描くのは blender/sidewalk_lights.py
 SIDEWALK_LIGHTS = {f"{SIDEWALK}_light_{_v}": _v for _v in ("back", "front", "center")}
+# 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯。低い街灯と同じ辺に立てる。名前 → (形, 版)。描くのは blender/wa_lamps.py
+SIDEWALK_WA_LAMPS = {f"{SIDEWALK}_{_n}_{_v}": (_k, _v) for _n, _k in (("lantern_kasuga", "kasuga"), ("light_andon", "andon")) for _v in ("back", "front")}
 # 歩行者デッキの灯（#1453）: 歩道（水路）に置く信号（roadsign）。柵・街路樹と同じマスに置けて、置く間隔を選べる。描くのは blender/deck_lamps.py。
 # DECK_LAMP_SOURCES は、光を置く床と、光を除く柵の画素を読むシート
 DECK_LAMP = f"{PREFIX}sign_deck_lamp"
@@ -584,7 +586,7 @@ DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "ro
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
 # 昼の絵のアイコン・カーソル（icons.py の cell_rgba）で夜の光（半透明の灯り）を抜くシート（光を持つ物の全部ではない）:
 # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset((DECK_LAMP,)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
+NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset((DECK_LAMP,)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
 # 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
 DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
                     "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
@@ -807,6 +809,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk_tree_", NameKind("road", "歩道の街路樹", speed=False, mark="緑")),  # #825（「木」の字は icon_font.bdf に無いので生け垣と同じ「緑」）
     ("sidewalk_light_.*_road$", NameKind("road", "歩道の街灯（道路用）", speed=False, mark="灯")),  # #1182
     ("sidewalk_light_", NameKind("road", "歩道の街灯", speed=False, mark="灯")),  # #1182
+    ("sidewalk_lantern_", NameKind("road", "歩道の石灯籠", speed=False, mark="灯")),  # #1506
     ("sidewalk_torii_", NameKind("road", "鳥居の歩道", speed=False, icon="sidewalk", mark="鳥")),  # #1504
     ("sidewalk(_[a-z]+)?_road$", NameKind("road", "道路用の歩道", speed=False, icon="sidewalk", mark="歩")),  # #1180
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
