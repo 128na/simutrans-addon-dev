@@ -11,6 +11,7 @@ import numpy as np
 from test_edge_beds import load
 
 PAVINGS = ("paving", "wear", "accent")  # marking_sheet に渡す、路面の板を塗る材質の口
+VERGE = "verge"  # 車道の外の歩道の舗装（#1477）の種類の頭。車道の板を描かないので、道路の粒は入れない
 
 
 class MarkingGrain(unittest.TestCase):
@@ -27,6 +28,8 @@ class MarkingGrain(unittest.TestCase):
             return noisy.call_args.args[1:3]  # noisy_material(名前, 色1, 色2)。2 色が同じなら模様が無い
 
         for name, kind in self.catalog.MARKINGS.items():
+            if kind.startswith(VERGE):
+                continue
             with self.subTest(marking=name), mock.patch.object(R, "marking_sheet") as sheet:
                 self.draw(name)()
                 kw = sheet.call_args.kwargs
@@ -61,17 +64,38 @@ class MarkingGrain(unittest.TestCase):
         render = self.render
         roads = [n for n in render.SHEETS if any(n.startswith(r.way) for r in self.catalog.ROADS)]
         self.assertGreater(len(roads), 30)
-        for name in (*roads, *self.catalog.MARKINGS):
+        for name in (*roads, *(n for n, k in self.catalog.MARKINGS.items() if not k.startswith(VERGE))):
             with self.subTest(sheet=name):
                 self.assertTrue(render.SHEETS[name].__qualname__.startswith("_road_grain."), name)
 
     def test_only_color_pavings_grain_colored_pixels(self):
         render = self.render
         for name, kind in self.catalog.MARKINGS.items():
+            if kind.startswith(VERGE):
+                continue
             with self.subTest(marking=name):
                 cells = dict(zip(render.SHEETS[name].__code__.co_freevars, (c.cell_contents for c in render.SHEETS[name].__closure__)))
                 self.assertEqual(cells["color"], kind.startswith("paving_"))
                 self.assertEqual(cells["turf"], kind in ("roundabout", "roundabout_b"))  # 芝の粒はラウンドアバウトだけ（#1443）
+
+    def test_verge_paving_takes_the_sidewalk_paving_and_no_road(self):
+        """車道の外の舗装は、同じ舗装の歩道の材質で描き、車道の板（road）を重ねず、粒を入れない。縁は路側線の外"""
+        render, R = self.render, self.render.R
+        self.assertGreater(R.MARKING_VERGE_IN, R.EDGE_LINE)
+        for name, kind in self.catalog.MARKINGS.items():
+            if not kind.startswith(VERGE):
+                continue
+            with self.subTest(marking=name), mock.patch.object(R, "marking_sheet") as sheet:
+                self.assertNotIn(name, render.ROAD_GRAIN_SHEETS)
+                render.SHEETS[name]()
+                kw = sheet.call_args.kwargs
+                self.assertIsNone(kw["road"])
+                pv = kind[len(VERGE) + 1:]
+                with mock.patch.dict(render.SIDEWALK_PAVINGS, {k: (lambda k=k: k) for k in render.SIDEWALK_PAVINGS}):
+                    if pv:
+                        self.assertEqual(kw["sidewalk"](), pv)
+                    else:
+                        self.assertIs(kw["sidewalk"], render.SIDEWALK_PAVING)
 
     def draw(self, name):
         """粒を入れる前の描く関数（_road_grain の包みの中）"""

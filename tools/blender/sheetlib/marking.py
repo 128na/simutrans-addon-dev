@@ -21,6 +21,7 @@
                  junction4_in の代わりにこれで敷き直す（junction4_in の曲がりは 6 車線の中心の角にも使うので、印を持たない）
   junction6_c:   6 車線の中心 3×3 の角を除く 5 枚（辺の 4 枚 = 行き止まり、中央 = 十字）と、1 タイル（1x3・3x1 の十字の真ん中。#832）。タイル全面の路面と、中心の印（中央 = 右左折の方向〔#858〕、1 タイル = ◇）
   paving_<色>・paving_red_striped・center_yellow: 路面の色と黄色の中央線（#313。MARKING_COLOR_KINDS の注記）
+  verge・verge_<舗装>: 車道の外の歩道の見た目の舗装（#1477。_verge_jobs の注記）
 4 車線の腕は 2 マス（iss の 2-1・2-2 と同じ）。右折車線は、2 タイルの境をはさむ 2 本の路側線のあいだの帯をそのまま使い、
 通る車線の線は動かさない。腕の 2 列（入る側・出る側）は、2 タイル共通の横位置 V（境が 0、入る側のタイルの中心が +5）で描き、
 タイルごとに切り抜く（右折の矢印・停止線・導流帯がタイルの境をまたぐ）。2 車線の腕は 1 マスで、路側線のあいだを 3 等分し直し、
@@ -49,9 +50,11 @@ import marking_kinds  # 種類ごとの表（種類の一覧・絵のあるセ�
 from sheet_rows import MARKING_COLS, MARKING_ROWS, WAY_FRONT_ROW, WAY_FRONT_SNOW_ROWS  # 行数（シートは行を 2 倍にし、雪は MARKING_ROWS 行下）。dat を書く側も同じ定義を読む（#302）
 
 from . import marking_turn as _turn
+from . import core as _core
 from . import sheetlib as _s
-from .cells import ROAD_CY, make_sheet, render_cell
-from .core import H, TILE, apply_slope, clear_models, make_material, material, mesh_object, set_anchor
+from .cells import ROAD_CY, _ground_mask, make_sheet, render_cell, save_own_mask, spread_rows
+from .core import H, SCALE, TILE, apply_slope, clear_models, make_material, material, mesh_object, set_anchor
+from .sidewalk import PAVING_TH, SIDEWALK_RISE, _tone_snow_slope
 from .road_parts import (CENTER_DASHES, CENTER_DASHES_WIDE, CENTER_DASH_FRAC, CENTER_DASH_FRAC_WIDE, CURB_W, DIAG_EDGE, EDGE_CORNER_R, EDGE_LINE, LINE_TOP,
                          LINE_W, EXPWY_WALL_H, EXPWY_WALL_U, EXPWY_WALL_W, SIDEWALK_H, SNOW_LAYERS, WEAR_LAYERS, _M_CURB, _M_PAVING)
 
@@ -161,6 +164,7 @@ MARKING_MEDIAN_END = 0.15                          # 腕の分離帯の先（丸
 #   paving_red_striped: 赤の縞。路面は敷かず、道を横切る縞（accent の材質）を ±MARKING_PAVE_IN の内に並べ、中央線を描き直す。直線・坂・行き止まり
 #   center_yellow: 黄色の中央線（はみ出し禁止）。下の一般道路の中央線と同じ位置・幅の線だけ（line に黄の材質を渡す）。直線・坂・行き止まり
 MARKING_COLOR_KINDS = marking_kinds.kinds_of("color")
+MARKING_VERGE_KINDS = marking_kinds.kinds_of("verge")
 MARKING_COLOR_STRIPE_W = 1.0       # 縞の幅（道に沿う向き）
 MARKING_COLOR_STRIPE_PERIOD = 2.0  # 縞の周期（タイル 1 辺 10 に 5 本。タイルの辺をまたいでも周期がそろう）
 MARKING_COLOR_IN = EDGE_LINE - MARKING_PAVE_IN  # 色の帯の内の端の、中央線の中心からの距離（0.9。外の端は MARKING_PAVE_IN = 路側線の中心から 0.9 内）
@@ -188,6 +192,14 @@ MARKING_BP_ISLE_SNOW_Z = MARKING_SNOW_Z
 # WEAR_LAYERS の 2 段目）と同じ所を通し、色の帯の範囲（MARKING_COLOR_IN〜MARKING_PAVE_IN）で切る。材質は marking_sheet の wear（無ければ描かない）
 MARKING_COLOR_WEAR = WEAR_LAYERS[1][0]
 MARKING_ACCENT_Z = (MARKING_PAVE_Z[0], MARKING_PAVE_Z[1] + 0.001)  # 縞の板（路面の板と同じ高さ。白線より下）
+# 車道の外の舗装（#1477。verge・verge_<舗装>）: 車道の側の縁を、下の道路の路側線（EDGE_LINE）の外の MARKING_VERGE_IN に置く。歩道の高さの板は、画面で上へ
+# 約 2px 持ち上がって奥を隠す。画面で横に走る斜め（奥行きが最も縮む向き。横の距離も DIAG_EDGE 倍）で路側線に掛からない距離が 4.05
+MARKING_VERGE_IN = 4.05
+MARKING_VERGE_TOP = PAVING_TH   # 敷石の厚み
+MARKING_VERGE_SEAM = 0.15     # 板をタイルの辺の外へ出す長さ（隣のマスとの継ぎ目を塞ぐ。タイルの外は持ち分で切る）
+MARKING_VERGE_RISE = SIDEWALK_RISE  # 持ち分を上へ広げる行数
+MARKING_VERGE_FAR = 20.0      # 切り抜く前の形の広さ
+MARKING_VERGE_STEPS = 24      # 曲がりの円弧を割る数
 MARKING_KINDS = tuple(marking_kinds.KINDS)  # 種類の一覧（marking_kinds.py。#352）
 _DIRS = {"n": (0, 1), "e": (1, 0), "s": (0, -1), "w": (-1, 0)}
 # セル（行, 列）→ 形。位置は ami_dat.py の IMAGES と同じ（iss・blender-poc の線路の並び）
@@ -306,6 +318,8 @@ class _Plan:
         self.seal_u = None   # 切り口を塞ぐ、手前を向くタイルの端の u（合流の北行きの平行だけ。_expwy_sealed。#1431）。None なら塞がない
         self.isles = []      # 左折バイパスの島（#851）の縁石の板（歩道の高さ）。emit の walk の 1 つ目の材質
         self.isle_tops = []  # その上の敷石（縁石の幅だけ内）。walk の 2 つ目の材質
+        self.verges = []     # 車道の外の舗装（#1477）の縁石の板
+        self.verge_tops = []  # その上の敷石（車道の側だけ縁石の幅ぶん下げる）
         self.snow_flats = []  # 縁のぼかしを付けない雪の板（左折バイパスの口の路肩。#851。雪の絵だけ）
         self.snow_fades = []  # 片側だけのぼかし（左折バイパスの口の路肩。#902）: ぼかしの幅 d → (u, v) の凸の多角形 を返す関数。emit が段ごとに呼ぶ
 
@@ -492,6 +506,9 @@ class _Plan:
             else:
                 layers.append(("marking_bp_curb", self.isles, curb_m, MARKING_BP_ISLE_Z))
                 layers.append(("marking_bp_paving", self.isle_tops, paving_m, MARKING_BP_PAVING_Z))
+        if self.verges:   # 車道の外の舗装（#1477）: 歩道と同じ高さの縁石の板と敷石。雪の絵は形が同じで材質だけ雪
+            layers.append(("marking_verge_curb", self.verges, walk[0], (0.0, SIDEWALK_H)))
+            layers.append(("marking_verge_paving", self.verge_tops, walk[1], (SIDEWALK_H, SIDEWALK_H + MARKING_VERGE_TOP)))
         if accent_mat is not None and self.accents:
             layers.append(("marking_accent", self.accents, accent_mat, MARKING_ACCENT_Z))
         if wear_mat is not None and self.wears:
@@ -1433,6 +1450,75 @@ def _color_jobs(kind):
     return jobs
 
 
+def _verge_jobs():
+    """車道の外の舗装（verge・verge_<舗装>。#1477）の {セル: 仕事}。どの形も (x, y) の座標で、タイルから車道（路側線の少し外の MARKING_VERGE_IN まで）を
+    除いた残りの全部を塗る。斜めは道路の絵が半分のマスにしか無いので、残りの半分（草の三角）も塗られる。行き止まりは直線と同じ絵。
+    縁石の上面の帯は車道の側だけに付ける（タイルの辺には付けない。隣の歩道が、道路の側の辺に自分の縁石を持つ）"""
+    edge, curb = MARKING_VERGE_IN, CURB_W
+    far = MARKING_VERGE_FAR
+
+    def beyond(n, c, poly=None):
+        """n·p >= c の側"""
+        return _clip(poly or [(-far, -far), (far, -far), (far, far), (-far, far)], (-n[0], -n[1]), -c)
+
+    def strip(m):
+        return lambda b: [beyond(_DIRS[m], b)]
+
+    def corner(p, q):
+        """腕 p と腕 q の間の角。路側線の角の円弧と同じ中心で丸める"""
+        A, B = _DIRS[p], _DIRS[q]
+
+        def f(b):
+            c, r = EDGE_LINE + EDGE_CORNER_R, max(EDGE_CORNER_R - (b - EDGE_LINE), 0.0)
+            c = c if r > 0 else b
+            arc = [(c - r * math.sin(t), c - r * math.cos(t)) for t in (math.pi / 2 * i / 8 for i in range(9))] if r > 0 else [(b, b)]
+            return [[(A[0] * d + B[0] * e, A[1] * d + B[1] * e) for d, e in [(far, b), *arc, (b, far), (far, far)]]]
+        return f
+
+    def diag(corners):
+        """斜め（近い斜めは向かい合う 2 本）。中心線は、つながる 2 辺の中点を結ぶ直線"""
+        ns = [tuple(math.copysign(DIAG_EDGE, v) for v in _BEND_ARC[c][0]) for c in corners]
+        mid = MARKING_HALF * DIAG_EDGE
+
+        def f(b):
+            near = [beyond(n, mid + b * DIAG_EDGE) for n in ns]
+            rest = None
+            for n in ns:
+                rest = beyond((-n[0], -n[1]), b * DIAG_EDGE - mid, rest)
+            return near + [rest]
+        return f
+
+    def curve(c):
+        """曲がり: 円弧の内の扇と、外の残り（角度で割って並べる）"""
+        cx, cy = _BEND_ARC[c][0]
+        n = MARKING_VERGE_STEPS
+
+        def f(b):
+            at = lambda r, i: (cx + r * math.cos(2 * math.pi * i / (4 * n)), cy + r * math.sin(2 * math.pi * i / (4 * n)))
+            inner = [at(MARKING_HALF - b, i) for i in range(4 * n)] if b < MARKING_HALF else []
+            return ([inner] if inner else []) + [[at(MARKING_HALF + b, i), at(far, i), at(far, i + 1), at(MARKING_HALF + b, i + 1)] for i in range(4 * n)]
+        return f
+
+    def job(*fs, slope=None):
+        def draw(plan):
+            for f in fs:
+                plan.verges += [q for q in f(edge) if len(q) >= 3]
+                plan.verge_tops += [q for q in f(edge + curb) if len(q) >= 3]
+        return (draw, None, 0.0, slope)
+
+    both = {"ns": (strip("e"), strip("w")), "ew": (strip("n"), strip("s"))}
+    jobs = {rc: job(*both[axis]) for rc, axis in MARKING_STRAIGHTS.items()}
+    jobs.update({rc: job(*both["ns" if c in "ns" else "ew"]) for rc, c in MARKING_DEADENDS.items()})
+    jobs.update({rc: job(*both[axis], slope=slope) for rc, (axis, slope) in MARKING_SLOPES.items()})
+    jobs.update({rc: job(curve(c)) for rc, c in MARKING_CURVES.items()})
+    jobs.update({rc: job(diag((c,))) for rc, c in MARKING_DIAGONALS.items()})
+    jobs.update({rc: job(diag(cs)) for rc, cs in MARKING_CLOSES.items()})
+    for rc, m in MARKING_TEES.items():
+        jobs[rc] = job(strip(m), *(corner(_OPP[m], s) for s in "nesw" if s not in (m, _OPP[m])))
+    jobs[MARKING_CROSS_CELL] = jobs[MARKING_SINGLE_CELL] = job(*(corner(p, _CW[p]) for p in "nesw"))
+    return jobs
+
+
 def _center_mark(plan):
     """交差点の中心の印: タイルの中心の白線の菱形 ◇"""
     r = MARKING_CENTER_MARK_R
@@ -1910,6 +1996,8 @@ def _marking_jobs(kind):
         return _expwy_jobs(kind)
     if kind in MARKING_COLOR_KINDS:
         return _color_jobs(kind)
+    if kind in MARKING_VERGE_KINDS:
+        return _verge_jobs()
     jobs = {}
     d = lambda c: _DIRS[c]
     if kind == "lane4":
@@ -2017,17 +2105,18 @@ def _culled(mat):
 
 
 def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None, deck=None,
-                  wall=None, sidewalk=None, arrow=None, thick_line=None, boundary_w=None, shoulder=None, color_wear=None, road=None):
+                  wall=None, sidewalk=None, arrow=None, thick_line=None, boundary_w=None, shoulder=None, color_wear=None, road=None, snow_slope=None):
     """路面表示の way のシート（_marking_sheet）。road は、板の路面を下の道路とそろえる帯（#1350）: center = 交差点の中心の材質を返す関数、
     layers = [(中央線からの (内, 外) の並び, 材質を返す関数)]（下から。走行跡の段、最後が路肩）。描き分けの 3 つ（#873。どれも無ければ今までの絵）は、描く間だけ _style に入れる:
     arrow は矢印の値（MARKING_ARROW に重ねる dict。turn_full は _Plan.arrow）、thick_line は太い線（MARKING_THICK_W を超える多角形）の材質を返す関数
     （塗料の欠け。無ければ line と同じ材質）、boundary_w は高速道路の本線との境の破線の幅（無ければ MARKING_EXPWY_BOUNDARY_W）。
     同じく shoulder は、路面が路側線の外まで覆う所に描き直す路肩の帯の材質を返す関数（#1217。無ければ描かない）、
-    color_wear は色の舗装の走行跡の帯の並び（無ければ MARKING_COLOR_WEAR）"""
+    color_wear は色の舗装の走行跡の帯の並び（無ければ MARKING_COLOR_WEAR）、
+    snow_slope は車道の外の舗装（#1477）の雪の坂の上面の色の合わせ方（sidewalk_sheet の snow_slope と同じ。無ければ描いたまま）"""
     global _style
     prev = _style
     _style = {k: v for k, v in (("arrow", arrow), ("thick", thick_line() if thick_line else None), ("boundary_w", boundary_w),
-                                 ("shoulder", shoulder() if shoulder else None), ("color_wear", color_wear),
+                                 ("shoulder", shoulder() if shoulder else None), ("color_wear", color_wear), ("snow_slope", snow_slope),
                                  ("road", road and dict(center=road["center"](), layers=[(sp, m()) for sp, m in road["layers"]]))) if v is not None}
     try:
         return _marking_sheet(sheet, kind, label, paving, snow, line, slush, accent, wear, isle, deck, wall, sidewalk)
@@ -2070,7 +2159,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
     wall_mat = wall() if wall else None
     # 左折バイパスの島（#851）: 縁石は道路の歩道と同じ、敷石は sidewalk（AMI の歩道の敷石。無ければ道路の歩道の敷石）。
     # 雪の絵は、AMI の歩道の雪と同じく縁石も敷石も snow の材質（車線は除雪した想定で夏と同じ）
-    walk = (make_material(_M_CURB), sidewalk() if sidewalk else make_material(_M_PAVING)) if kind in _BYPASS_CORNERS or kind in _BYPASS_SINGLE else None
+    walk = (make_material(_M_CURB), sidewalk() if sidewalk else make_material(_M_PAVING)) if kind in _BYPASS_CORNERS or kind in _BYPASS_SINGLE or kind in MARKING_VERGE_KINDS else None
     walk_snow = (snow_mat, snow_mat) if (walk and snow_mat is not None) else walk
     if wall_mat is not None and kind in marking_kinds.EXPWY_PARTS:
         # 壁の端は閉じない（道を横切る面を作らない）。端の切り口から見える壁の内側の面（裏面）は描かない。隣のタイルの壁の絵と続く所に、
@@ -2110,7 +2199,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
                       # T字（腕の 1 マス目）は、隣の列の絵にかからないよう出さない
                       bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS and rc not in MARKING_TEES) else 0.0, deck=deck_mats, wall=wall_mat,
                       overflow=over or patch, open_ends=kind in marking_kinds.EXPWY_PARTS, walk=walk_snow if season else walk,
-                      seam=MARKING_BP_SEAM if kind in _BYPASS_CORNERS or kind in _BYPASS_SINGLE else 0.0, lip=MARKING_SLOPE_LIP if slope else 0.0)
+                      seam=MARKING_VERGE_SEAM if kind in MARKING_VERGE_KINDS else MARKING_BP_SEAM if kind in _BYPASS_CORNERS or kind in _BYPASS_SINGLE else 0.0, lip=MARKING_SLOPE_LIP if slope else 0.0)
             if front_wall and over and plan.over_front:
                 # テーパー・平行の、タイルの外へはみ出す路面は、手前の隣のタイルの地面に覆われる（奥の絵は地面と同じ順に描かれる）。
                 # 手前の絵にも写す。分かれのマスは、隣のランプ側の部品が覆うので写さない（ランプへ曲がる車に被らないように。#999）
@@ -2138,6 +2227,14 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
                 cells[(row + WAY_FRONT_ROW, rc[1])] = render_cell(f"{sheet}_{row + WAY_FRONT_ROW}_{rc[1]}")
             else:
                 cells[(row, rc[1])] = render_cell(f"{sheet}_{row}_{rc[1]}")
+                if kind in MARKING_VERGE_KINDS and rc != marking_kinds.HINT:   # 持ち分は歩道と同じ（奥の辺で、持ち上がった板の縁が切れない）
+                    save_own_mask(cells[(row, rc[1])][:-4] + "_own.png", spread_rows(_ground_mask(slope, None, ROAD_CY), up=MARKING_VERGE_RISE))
+                tone = _style.get("snow_slope")
+                if season and slope and tone and not _core.LAYOUT:   # 雪の坂の上面の色は歩道と同じ合わせ方（#1414）
+                    name = ("up" if rc[1] < 5 else "up2_") + ("12", "9", "3", "6")[rc[1] % 5]
+                    if name in tone[2]:
+                        shift, *span = tone[2][name]
+                        _tone_snow_slope(cells[(row, rc[1])], shift, *tone[:2], *span)
     cursor = marking_kinds.KINDS[kind].cursor
     cells[(0, 1)] = cells[cursor]
     clear_models()

@@ -229,6 +229,14 @@ ami_maglev_tube_tunnel
 チューブ式リニアのトンネル（AMI）
 ami_mark_center_yellow
 路面表示・黄色の中央線（AMI）
+ami_mark_verge
+路面表示・歩道の舗装（灰色の敷石）（AMI）
+ami_mark_verge_asphalt
+路面表示・歩道の舗装（アスファルト）（AMI）
+ami_mark_verge_brick
+路面表示・歩道の舗装（れんが）（AMI）
+ami_mark_verge_tile
+路面表示・歩道の舗装（タイル）（AMI）
 ami_mark_expwy_a
 路面表示・高速の分岐合流（本線の列）甲：分岐の東行き・南行き、合流の南行き（AMI）
 ami_mark_expwy_b
