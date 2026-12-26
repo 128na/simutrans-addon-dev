@@ -426,6 +426,14 @@ GROVE_BUILDINGS = {f"{PREFIX}grove_{_k}": _k for _k in ("bright", "deep", "open"
 RYOKAN_BUILDINGS = {f"{PREFIX}ryokan_2f": ("a", (1, 1), 60000), f"{PREFIX}ryokan_3f": ("b", (1, 1), 90000),
                     f"{PREFIX}ryokan_garden": ("c", (2, 1), 80000), f"{PREFIX}ryokan_copper": ("d", (1, 1), 80000)}
 RYOKAN_LAYOUTS = 4
+# 湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）: type=cur の 1x1。名前 → (onsen.py の kind, 費用〔cost の値。100 が 1 cr〕)。
+# 湯気は手前の絵のコマで動かす。向きは 4 つ
+ONSEN_BUILDINGS = {f"{PREFIX}footbath_gable": ("ashiyu_a", 15000), f"{PREFIX}footbath_pavilion": ("ashiyu_b", 15000),
+                   f"{PREFIX}onsen_derrick": ("yagura_a", 15000), f"{PREFIX}onsen_wellhouse": ("yagura_b", 20000),
+                   f"{PREFIX}onsen_spring": ("yukemuri_a", 1000)}
+ONSEN_LAYOUTS = 4
+ONSEN_FRAMES = 8          # 湯気のコマの数
+ONSEN_FRAME_MS = 200      # 1 コマの時間
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -730,6 +738,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
     ("ryokan_", NameKind("road", "旅館", speed=False)),  # 和風の旅館（#1508）
+    ("footbath_", NameKind("road", "足湯", speed=False)),  # 足湯（#1509）
+    ("onsen_", NameKind("road", "温泉の物", speed=False)),  # 源泉のやぐら・湯けむり（#1509）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
