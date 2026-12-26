@@ -366,9 +366,9 @@ def draw_hedge(kit, snow):
                     continue
                 for lvl, (at, tall) in enumerate(((0.32, 0.40), (0.68, 0.34))):         # 下の暗い房と、上の明るい房
                     kit.blob(_veg._leaf_mat(f"hg_{colors[lvl]}", _veg._HEDGE[colors[lvl]]), px, y, HEDGE_Z + h * at, r, r, h * tall, seed + lvl)
-                if snow and depth > 0:          # つながった低い雪の塊。切れ目へ向けて薄く小さくなる
+                if snow and row == 0 and depth > 0:   # つながった低い雪の塊。切れ目へ向けて薄く小さくなる。舗装の側の列だけに載せ、地面の雪との境は葉で締める（#1489）
                     k = min(1, 0.6 + depth)
-                    kit.blob(_m("snow"), px, y, HEDGE_Z + HEDGE_H * 0.97, step * cap_r * k, 0.20 * cap_r * k, 0.11 * k, seed + 5, jitter=0.08)
+                    kit.blob(_m("snow"), px, y, HEDGE_Z + HEDGE_H * 0.90, step * cap_r * k, 0.20 * cap_r * k, 0.11 * k, seed + 5, jitter=0.08)
 
 
 # ---------------------------------------------------------------- 地面の絵（numpy。layout 0 の座標）
