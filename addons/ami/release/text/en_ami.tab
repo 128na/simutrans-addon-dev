@@ -545,6 +545,12 @@ ami_rail_station_vault
 Station building with vaulted roof (AMI)
 ami_rail_station_colonnade
 Station building with colonnade (AMI)
+ami_rail_station_block
+Station building, commercial block (AMI)
+ami_rail_station_slab
+Station building, slab (AMI)
+ami_rail_station_tower
+Station building with tower (AMI)
 ami_rail_slab
 High-speed slab track (AMI)
 ami_rail_slab_base_back

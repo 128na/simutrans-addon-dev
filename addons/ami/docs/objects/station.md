@@ -89,6 +89,23 @@
 - 画像（OTRP v64、等倍、2026-12-26。#1455）: [高架の駅の前](../1455_station_building/front.png)・[地上の駅の横](../1455_station_building/ground.png)（それぞれ夏・雪・夜）、地図の回転 [高架の前](../1455_station_building/rotation_front.png)・[地上の横](../1455_station_building/rotation_ground.png)、[4 向きの描画](../1455_station_building/layouts.png)（ゲームの外の合成）
 - ガラスと大屋根は、本体が数える建物の高さのため、上に地面から 1 段の高架を引けない。庇と柱と木造の駅舎の上には引ける（2026-12-26、OTRP v64、`ami_rail_slab_elev_back`。本体の条件は `brueckenbauer.cc` の `get_height_clearance`）
 
+## 大きい駅の建物（#1467）
+
+4〜6 階建ての 3 物。仕組み・年代・向きは上の 3 物と同じで、描くモジュールは `tools/blender/sheetlib/station_building_large.py`（部品は `station_building.py` を使う）。値は [ADR 0045 の追記](../../../../docs/adr/0045-ami-include-city-station-buildings.md)。
+
+| 名前 | 大きさ | 形 | level |
+|---|---|---|---|
+| `ami_rail_station_block` | 2×2・4 階 | ベージュの壁と茶の縦格子、角の吹き抜けと屋上の庭 | 6 |
+| `ami_rail_station_slab` | 4×1・5 階 | 横長の白い板状と、れんがの柱の中央部 | 7 |
+| `ami_rail_station_tower` | 2×1 | 薄い砂色の 2 階の低層部と、白い塔（6 階） | 6 |
+
+- 本体の高さの段（`backimage` の h）は使わず、1 段の絵に収まる（高さは夏で 77・100・105px。2026-12-26）
+- 3 物とも、真上に高架を引けず、高架の下にも建たない（「Tile not empty.」。本体の `bauer/wegbauer.cc` と `descriptor/building_desc.cc` の高さの計算。2026-12-26、OTRP v64）
+- 高架の駅の正面に建てたとき、すぐ後ろの 1 列の列車が隠れる割合は、商業棟 51%・板状 86%・塔 49%（描いた絵からの計算。今のガラスは 4%。2026-12-26）
+- 値段の表示: 本体の建てる道具の吹き出し（`simtool.cc` の `tool_build_station_t::get_tooltip`）は値段・維持費・定員にマスの数を掛けるが、駅の一覧の窓は 1 マスあたりの値を出す
+- 建てた値段をスクリプトで測るときは `get_construction()` を使う。`get_current_cash()` は、所持金が大きい地図では 1000 前後の単位に丸まる（2026-12-26、OTRP v64）
+- 画像（OTRP v64、等倍。2026-12-26）: [駅前の夏・雪・夜](../1467_large_station_building/done_front_summer_snow_night.png)・[線路の奥と駅の端](../1467_large_station_building/done_far_side_and_ends.png)・[地図の回転（2 倍）](../1467_large_station_building/done_rotation_x2.png)
+
 ## 確かめ方
 
 - `ingame/station_sample.nut`: 東西と南北の相対式の駅（東と南の端に逆向きの跨線橋）、駅舎の 4 向き、上屋 1 マス・2 マス、低いホームとの並び、列車の停車。温暖側と降雪側に敷く
