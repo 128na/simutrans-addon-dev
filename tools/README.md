@@ -112,6 +112,10 @@ python -X utf8 ../../tools/blender/game_colors.py --survey src
 
 ラウンドアバウトの路面表示の、輪の外の四隅と中央の島の芝の画素を、ゲームの温帯の草と雪の色と粒で塗る（#1443）。AMI は `addons/ami/blender/render.py` が、`ami_mark_roundabout`・`ami_mark_roundabout_b` を描いた後に自動で掛ける。決まりは [marking.md](../addons/ami/docs/objects/marking.md) の「ラウンドアバウトの路面表示の作り」。
 
+## 坑口の屋根の草と雪を地面の粒にする後処理（`blender/portal_turf.py`）
+
+トンネルの坑口の屋根の草と雪の上面の画素を、隣の地面と同じ細かさの粒で塗る（#1459）。AMI は `addons/ami/blender/render.py` の `PORTAL_SHEETS` のシートに、描いた後に自動で掛ける。描いたままの絵に掛ける（雪の上面は夏の行の草の色から決めるので、草を塗った後の絵では一部を取りこぼす）。決まりは [rail.md](../addons/ami/docs/objects/rail.md) の「坑口の見た目」。
+
 ## 空港の舗装に粒を入れる後処理（`blender/airport_grain.py`）
 
 空港の舗装に、隣の段までの 1 画素の濃淡を入れる（#1375）。`sheetlib/airport.py` が、升の色を画素に写した後に自動で掛ける（シートではなく升の絵に掛ける。面の種類と帯の濃さが要るため）。もう 1 度掛けても変わらない。決まりは [airport.md](../addons/ami/docs/objects/airport.md) の「舗装の粒」。
