@@ -367,9 +367,10 @@ def shoulder_parts(group="shoulder"):
 JUNCTION_CELL = 0.05   # 動線の跡を数で作る升の大きさ（1 画素は約 0.11）
 
 
-def _field_mesh(mask, xs, z0, z1):
+def _field_mesh(mask, xs, z0, z1, high=None, z2=0.0):
     """升の真偽 mask（行 = y、列 = x。xs は升の境）を、重なりの無い 1 枚の板にする。帯をそのまま重ねると、タイルの切り抜き（Boolean）が
-    重なった所を落とす"""
+    重なった所を落とす。high（升の真偽）を渡すと、その升だけ上面を z1 から z2 へ上げる（段の側面も閉じた、つながった 1 つの形のまま。板を 2 枚に
+    分けて並べると、辺が触れて切り抜きで消えた）"""
     m = mask.copy()
     d = (m[:-1, :-1] & m[1:, 1:] & ~m[:-1, 1:] & ~m[1:, :-1])    # 角だけで触れる升は埋める（面が 4 つ集まる辺を作らない）
     m[:-1, 1:] |= d
@@ -381,16 +382,18 @@ def _field_mesh(mask, xs, z0, z1):
         key = (i, j, k)
         if key not in idx:
             idx[key] = len(verts)
-            verts.append(Vector((xs[j], xs[i], (z0, z1)[k])))
+            verts.append(Vector((xs[j], xs[i], (z0, z1, z2)[k])))
         return idx[key]
     n = len(m)
     for i, j in zip(*np.nonzero(m)):
-        faces.append((v(i, j, 1), v(i, j + 1, 1), v(i + 1, j + 1, 1), v(i + 1, j, 1)))
+        top = 2 if high is not None and high[i, j] else 1
+        faces.append((v(i, j, top), v(i, j + 1, top), v(i + 1, j + 1, top), v(i + 1, j, top)))
         faces.append((v(i, j, 0), v(i + 1, j, 0), v(i + 1, j + 1, 0), v(i, j + 1, 0)))
         for di, dj, p, q in ((-1, 0, (0, 0), (0, 1)), (0, 1, (0, 1), (1, 1)), (1, 0, (1, 1), (1, 0)), (0, -1, (1, 0), (0, 0))):
             a, b = i + di, j + dj
-            if not (0 <= a < n and 0 <= b < n and m[a, b]):
-                faces.append((v(i + p[0], j + p[1], 0), v(i + q[0], j + q[1], 0), v(i + q[0], j + q[1], 1), v(i + p[0], j + p[1], 1)))
+            beside = (2 if high is not None and high[a, b] else 1) if 0 <= a < n and 0 <= b < n and m[a, b] else 0
+            for k in range(beside, top):  # 側面は段ごとに分ける（低い升と高い升の側面が、角で同じ頂点を使う）
+                faces.append((v(i + p[0], j + p[1], k), v(i + q[0], j + q[1], k), v(i + q[0], j + q[1], k + 1), v(i + p[0], j + p[1], k + 1)))
     return verts, faces
 
 
@@ -399,7 +402,9 @@ TURN_IN_R = 2.6        # 左折（内の車線。小回り）の、車線の中�
 TURN_WHEEL_U = 0.78    # 曲がりの車輪の跡 1 本の中心（車線の中心から）。直線の跡の濃い段（wear1）の中心と同じ
 TURN_WHEEL_W = 0.5     # 曲がりの跡 1 本の幅。直線の跡より細くして、直進と重なっても面が埋まらないようにする
 THROUGH_FADE = (1.0, 4.5, 0.25)  # 十字の直進の跡を、交差点の中心へ向かって薄める (中心からの内の距離, 外の距離, 内での濃さ)
-TEE_TURN_STOP = 2.0    # T字の右折の跡を止める所（中心から）。本線の手前の車線の、外の車輪の跡の下に終わりを隠す
+TEE_TURN_W = 0.4       # T字の枝の曲がりの跡 1 本の幅。本線の跡を薄めずに重ねるので、十字より細くして、本線の跡のあいだの暗い筋を残す
+TEE_TURN_TOP = 0.0048  # T字の枝の曲がりの、本線の車道の中での上面。本線の薄い段（wear0。上面 0.0045）の上、濃い段（wear1。上面 0.005）の下 = 重なりは濃い方
+SWITCH_TURN_STOP = 2.0  # T字の分岐の絵（1・2）の右折の跡を抜く所（中心から）。本線の手前の車線の、外の車輪の跡の下に終わりを隠す
 _WHEEL_LEVEL = {"wear0": 0.5, "wear1": 1.0}             # 直線の跡の段の濃さ（wear1 の明るさを 1 とする）
 _FIELD_LEVELS = {"wear2": 0.25, "wear0": 0.5, "wear1": 1.0}  # 動線の濃さがこの値以上の所を、その部品で塗る（下から）
 
@@ -415,7 +420,8 @@ def _turn_offsets(X, Y, corner, r_in=TURN_IN_R):
 def junction_wear_parts(layers):
     """wear_band_parts の、交差点に車の動線の跡を描く版（#1522）。layers は {"wear0"・"wear1": 直線の跡の (内の縁, 外の縁) の並び}。直線の跡は wear_band_parts と同じ。
     - 十字・三方分岐・1 タイル（WearPath.fill）: 地（oil）の上に、直進（中心へ向かって薄める）と 4 つの角の右折・左折。
-    - T字の枝（口の外の短い経路）: 枝の直線と、枝の両側の角の右折・左折。通り抜ける道の跡の下に重ね、道の跡は変えない。右折は本線の手前の車線で止める。
+    - T字の枝（口の外の短い経路）: 枝の直線と、枝の両側の角の右折・左折。曲がりは、入る車線まで止めずに引く。通り抜ける道の濃い段の下・薄い段の上に
+      重ねるので、道の跡は薄まらず、跡のあいだの筋だけが曲がりの線で明るくなる。
     - Y字の腕（WearPath.diag が None・"arm"）: 腕の内の車線は直線と同じ跡、外の車線は右折と同じ細い線（2 本の腕の外の車線は根元で交わる）。
     - T字の分岐の絵（1・2。枝とつなぐ円弧）: 名前の側の角の右折・左折だけ。どちらの道が枝かは経路から分からないので、右折は真ん中だけを抜く。
     動線の重なりは濃い方を取る（足さないので、交わる所が明るい点にならない）。wear2 は、直線には無い、直進の薄まる途中の段"""
@@ -440,9 +446,9 @@ def junction_wear_parts(layers):
                 out[(d >= a - c) & (d < b - c)] = v
         return out
 
-    def turns(corner, stop=None):
-        """角 corner の (左折, 右折) の濃さ。stop は右折の、中心からこの距離より内を抜く"""
-        near, far = ((np.abs(np.abs(d) - TURN_WHEEL_U) < TURN_WHEEL_W / 2).astype(float) for d in _turn_offsets(X, Y, corner))
+    def turns(corner, stop=None, w=TURN_WHEEL_W):
+        """角 corner の (左折, 右折) の濃さ。w は線の幅、stop は右折の、中心からこの距離より内を抜く"""
+        near, far = ((np.abs(np.abs(d) - TURN_WHEEL_U) < w / 2).astype(float) for d in _turn_offsets(X, Y, corner))
         return near, far if stop is None else np.where(np.maximum(X * corner[0], Y * corner[1]) > stop, far, 0.0)
 
     def crossing():
@@ -457,21 +463,25 @@ def junction_wear_parts(layers):
         fields = [np.where(along > start, lane(np.abs(across) - c), 0.0)]
         for corner in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
             if corner[0] * d.x + corner[1] * d.y > 0.5:
-                fields += [np.where(along > TEE_TURN_STOP, f, 0.0) for f in turns(corner)]
+                fields += turns(corner, w=TEE_TURN_W)
         return fields
 
     def corner_of(path):
         m = Vector(path[0]) + Vector(path[-1])
         return math.copysign(1, m.x), math.copysign(1, m.y)
 
+    def is_branch(path):
+        """T字の枝（口の外の短い経路）か"""
+        return len(path) == 2 and max(abs(path[0].x), abs(path[0].y)) < TILE / 2 and not isinstance(path, WearPath)
+
     def fields_of(path):
         """経路 path が交差点の中なら動線の濃さの並び、直線・カーブなら None"""
         if getattr(path, "fill", 0.0):
             return crossing()
-        if len(path) == 2 and max(abs(path[0].x), abs(path[0].y)) < TILE / 2 and not isinstance(path, WearPath):
+        if is_branch(path):
             return branch(path[1].normalized(), path[0].length)
         if len(getattr(path, "sides", (1, -1))) == 1 and path.diag is False:
-            return turns(corner_of(path), TEE_TURN_STOP)
+            return turns(corner_of(path), SWITCH_TURN_STOP)
         if getattr(path, "diag", False) is None:
             near, _ = _turn_offsets(X, Y, corner_of(path), TILE / 2 - c)
             return lane(near), turns(corner_of(path))[1]
@@ -493,10 +503,14 @@ def junction_wear_parts(layers):
             m = np.maximum.reduce(fields) >= _FIELD_LEVELS[n] - 1e-6
             if not m.any():
                 return None
-            # 十字は地（上面 0.005）の上で、路肩の帯（0.007）の下。T字は通り抜ける道の跡（wear0 の上面 0.0045）の下で、できるだけ薄くする
-            # （厚いと、枝の口の点線の手前の側面を隠して、点が細る）
+            # 十字は地（上面 0.005）の上で、路肩の帯（0.007）の下。T字は、枝の口と分岐の絵では通り抜ける道の跡（wear0 の上面 0.0045）の下で、
+            # できるだけ薄くする（厚いと、枝の口の点線の手前の側面を隠して、点が細る）。枝の曲がりの濃い段だけ、本線の車道の中で TEE_TURN_TOP へ上げる
             j = list(_FIELD_LEVELS).index(n)
             top, bottom = (0.0056 + 0.0003 * j, 0.0052 + 0.0003 * j) if fill else (0.0004 + 0.0003 * j, -0.002)
+            if n == "wear1" and is_branch(path):
+                d = path[1].normalized()
+                inner = X * d.x + Y * d.y < EDGE_LINE - LINE_W
+                return _field_mesh(m, xs, bottom, top, inner, TEE_TURN_TOP)
             return _field_mesh(m, xs, bottom, top)
         return band
 

@@ -291,8 +291,6 @@ ROAD_LAYERS_MAX = 4  # 板に重ねる道路の帯（marking_sheet の road。�
 _PLAN_LAYERS = ("polys", "thick_polys", "paves", "snows", "accents", "wears", "curbs", "grasses", *(f"roads{i}" for i in range(ROAD_LAYERS_MAX)))  # _Plan の多角形の並び（曲げるときに全部を写す）
 
 
-
-
 def _clip_to(q, poly):
     """凸の多角形 q を、凸の多角形 poly の内で切る"""
     s = 1 if _area(poly) > 0 else -1
@@ -534,7 +532,7 @@ class _Plan:
                 paves = [_bleed(pts, voff, bleed) for pts in paves] + _corner_patches(paves, voff, bleed)
             road = _style.get("road") if self.ra is None else None
             if road and a is None and not self.own_road:
-                pave_mat = road["center"]   # 交差点の中心のタイル: 下の道路の十字の中と同じ色（#1350）
+                pave_mat = road["center"]   # 交差点の中心のタイル: 腕の跡を均した明るさの無地（WEAR_FILL。#1350・#1395）。下の道路の十字の中は、車の動線を描くので違う（#1522）
             elif self.ra is not None and "road" in _style:
                 pave_mat = _style["road"]["center"]   # ラウンドアバウトは帯を重ねないので、跡を均した明るさで塗る（#1395）
             layers.append(("marking_pave", paves + (self.summer_paves if snow_mat is None else []), pave_mat,
