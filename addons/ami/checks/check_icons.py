@@ -44,7 +44,7 @@ sys.path.append(os.path.join(_ADDON, "pack"))  # ex_graft
 from check_lib import CELL, CURSOR_RAISE, SCALE, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
 from ex_graft import DONOR_SUFFIX as SHARE_SUFFIX  # noqa: E402
 
-from catalog import DECK_LAMP, ONSEN_BRIDGES, PLAZA_ITEMS, POWER_LINE_LOWER, POWER_LINES, POWER_UNDER, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TORII, SIDEWALK_TREES, SIDEWALK_WA_LAMPS, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
+from catalog import DECK_LAMP, ONSEN_BRIDGES, PLAZA_ITEMS, POWER_LINE_LOWER, POWER_LINES, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TORII, SIDEWALK_TREES, SIDEWALK_WA_LAMPS, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
 
 ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab も icon_width = 32）
 
@@ -478,8 +478,7 @@ def collect(src, shard=None, only=None, cross=False, defer=False):
     reported = set()
     for o in objs:
         # 盛土の建物（type=cur。#372）は、道具でなく建物の一覧から選んで建てるので、アイコン・カーソルを持たない
-        # 送電線の洞道（#1523）も、トンネルの道具で掘るので持たない（アイコンがあると、本体が pak128 の道具で敷く線の候補に入れる）
-        if o["obj"] in NO_TOOL_OBJS or (o["obj"] == "building" and o["keys"].get("type") == "cur") or o["name"] == POWER_UNDER:
+        if o["obj"] in NO_TOOL_OBJS or (o["obj"] == "building" and o["keys"].get("type") == "cur"):
             continue
         for key in ("icon", "cursor"):
             if key not in o["keys"]:

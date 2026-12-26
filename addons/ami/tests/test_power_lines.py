@@ -90,7 +90,7 @@ class PowerSpanTest(unittest.TestCase):
     def test_under_way_is_not_offered_as_a_tool(self):
         self.assertEqual(self.tunnel["way"], self.under["name"])
         self.assertEqual(self.under["system_type"], str(catalog.UNDERGROUND_SYSTEM_TYPE))
-        self.assertFalse({"icon", "cursor"} & set(self.under))
+        self.assertTrue({"icon", "cursor"} <= set(self.under))  # 無いと本体の一覧に登録されない
 
     def test_under_has_every_direction_and_slope(self):
         dirs = {"-", *"nsew", "ns", "ew", "ne", "nw", "se", "sw", "nse", "nsw", "new", "sew", "nsew"}

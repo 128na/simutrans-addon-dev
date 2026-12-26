@@ -133,6 +133,7 @@ ami_pier_road_elev road pier 高 - elev - 高
 ami_power_275 power way 275 - - - 275
 ami_power_275_bridge power bridge 275 - bridge - 275
 ami_power_275_tunnel power tunnel 275 - tunnel - 275
+ami_power_275_under power way 275 - tunnel 地 275
 ami_power_500 power way 500 - - - 500
 ami_power_500r power way 500 - - 赤 500赤
 ami_power_66 power way 66 - - - 66
