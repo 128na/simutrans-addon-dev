@@ -876,10 +876,12 @@ def power_tunnel_dat_text():
 
 
 def power_under_dat_text():
-    """洞道の way の dat。アイコン・カーソルを書かない: 道具に出ず、本体が pak128 の橋・トンネルの線を選ぶとき（weg_search）の候補にもならない"""
+    """洞道の way の dat。ほかの地下の way と同じくアイコン・カーソルを持つ（持たない way は本体の一覧に登録されない）。
+    system_type が地下なので、道具の窓にも、本体が pak128 の橋・トンネルの線を選ぶとき（weg_search の type_flat）の候補にも入らない"""
     name, s = catalog.POWER_UNDER, sheet_settings.SCALE
     off = f"{-64 * s},{-96 * s}"
-    out = _power_head(name, "way", "地中の送電線の洞道（power_portal.py）", POWER_SPAN_VALUES["under"], [f"system_type={catalog.UNDERGROUND_SYSTEM_TYPE}"])
+    out = _power_head(name, "way", "地中の送電線の洞道（power_portal.py）", POWER_SPAN_VALUES["under"],
+                      [f"system_type={catalog.UNDERGROUND_SYSTEM_TYPE}", f"icon=> {name}.1.3", f"cursor={name}.1.4,{off}"])
     for snow in (0, 1):
         out += [f"{key}[{snow}]={name}.{r}.{c},{off}" for key, r, c in POWER_UNDER_KEYS]
         out += [f"{key}[{snow}]={name}.{r + snow}.{c},{off}" for key, r, c in POWER_UNDER_SLOPES]
