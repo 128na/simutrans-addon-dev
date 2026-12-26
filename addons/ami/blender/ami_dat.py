@@ -736,12 +736,12 @@ def parking_dat_text(name):
     return NL.join(out) + NL
 
 
-def greenery_dat_text(name):
-    """草花の植え込み・低木の寄せ植え（#1461。ADR 0049）の dat。シートの列は layout（絵の版の違い）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
+def greenery_dat_text(name, what="公園や広場の植え込み", module="greenery.py"):
+    """草花の植え込み・低木の寄せ植え（#1461）と木立（#1462。ADR 0049）の dat。シートの列は layout（絵の版の違い）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     v = EMBANKMENT_BUILDING_VALUES
     layouts = catalog.GREENERY_LAYOUTS
-    out = _head(f"# AMI: {name}（CC BY 4.0）。公園や広場の植え込み。シートは blender/render.py が描く（sheetlib の greenery.py）", "building", name,
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（sheetlib の {module}）", "building", name,
                 v["intro_year"], before=["type=cur"],
                 after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
@@ -858,6 +858,8 @@ assert SIDEWALK_WALL_POLE_VALUES["topspeed"] > SIDEWALK_WALL_VALUES["topspeed"] 
 ROAD_POLE_VALUES = SIDEWALK_POLE_VALUES
 # 歩道の生け垣（#693）: 速さは柵・電柱だけの版と同じ 1000（柵の上に重ねても柵が残る）
 SIDEWALK_HEDGE_VALUES = dict(cost=1500, maintenance=30, intro_year=1900, topspeed=1000)
+# 歩道の草花の帯（#1463）: 建設費と維持費は草花の植え込み（1 マス 10 cr・維持費なし）にそろえる。速さは生け垣と同じ（先に置いた方が残る）
+SIDEWALK_FLOWER_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=1000, maintenance=0)
 # 歩道の街灯（#1182）: 低い灯の費用・維持費は、中央分離帯の街灯が灯柱 1 本に足す分（LIGHT_COST・LIGHT_MAINTENANCE。電柱と同じ値）。
 # 3 灯で背の高い広場の灯は、生け垣・街路樹と同じ値。速さと登場年は、柵・電柱・生け垣・街路樹と同じ（重ねても、先に置いた方が残る）
 SIDEWALK_LIGHT_LOW_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=LIGHT_COST, maintenance=LIGHT_MAINTENANCE)
@@ -1519,6 +1521,8 @@ def write_all():
                                          f"歩道の柵（{variant}）と電柱" if fence else f"電柱（{variant}。タイルのわきに立てる）"))
     for name, variant in catalog.SIDEWALK_HEDGES.items():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_HEDGE_VALUES, f"歩道の生け垣（{variant}）"))
+    for name, (variant, color) in catalog.SIDEWALK_FLOWERS.items():
+        put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_FLOWER_VALUES, f"歩道の草花の帯（{color}・{variant}）"))
     for name, (variant, kind) in catalog.SIDEWALK_TREES.items():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_HEDGE_VALUES, f"歩道の街路樹（{kind}・{variant}）"))
     for name, variant in catalog.SIDEWALK_LIGHTS.items():
@@ -1548,6 +1552,8 @@ def write_all():
         put(name, parking_dat_text(name))
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
+    for name in catalog.GROVE_BUILDINGS:
+        put(name, greenery_dat_text(name, "公園や広場の木立", "grove.py"))
     for name, (host, side) in catalog.STAYEDS.items():
         put(name, stayed_dat_text(name, host, side))
     # 分岐の追加画像の提供用の物（build.py が別の pak に作り、ex_graft.py で写す）。1 つの dat に --- で区切って並べる

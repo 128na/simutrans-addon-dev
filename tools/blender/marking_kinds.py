@@ -22,7 +22,8 @@ SINGLE = (0, 9)                                                                 
 CROSS = (3, 9)                                                                      # 十字（[nsew]）
 
 # 種類の値:
-#   group: "street"（一般道路に重ねる白線と路面。#187・#189）、"expwy"（高速道路に重ねる分岐・合流。#188）、"color"（一般道路に重ねる路面の色と黄色の中央線。#313）
+#   group: "street"（一般道路に重ねる白線と路面。#187・#189）、"expwy"（高速道路に重ねる分岐・合流。#188）、"color"（一般道路に重ねる路面の色と黄色の中央線。#313）、
+#          "verge"（一般道路に重ねる、車道の外の歩道の見た目の舗装。#1477）
 #   cells: 絵のあるセル。ほかの形（平地の形・坂）は、全種類で同じ図のセル（HINT）を指す（#677）
 #   cursor: カーソル（シートの (0, 1)）に写すセル
 #   icon: アイコンの絵にする形（dat の image の添字。AMI は icons.py が image<icon>[0] の絵を使う）
@@ -106,6 +107,12 @@ KINDS = {
     "paving_green": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "緑", False),
     "paving_red_striped": Kind("color", _LANE_BENT, (0, 2), "[ns]", "縞", False),
     "center_yellow": Kind("color", _LANE_BENT, (0, 2), "[ns]", "黄", False),
+    # 車道の外（路肩と、曲がり・斜め・T字・十字の角の三角）の歩道の見た目の舗装（#1477）: 車道の形の全部を持つ。雪の絵は歩道と同じ雪の板。
+    # verge は灰色の敷石、ほかは歩道の種類（ami_sidewalk_<舗装>）と同じ材質
+    "verge": Kind("verge", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "歩", True),
+    "verge_asphalt": Kind("verge", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "歩", True),
+    "verge_brick": Kind("verge", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "歩", True),
+    "verge_tile": Kind("verge", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "歩", True),
 }
 
 
@@ -218,5 +225,5 @@ def kinds_of(group):
 SNOW_KINDS = frozenset(k for k, v in KINDS.items() if v.snow)
 
 for _k, _v in KINDS.items():
-    assert _v.group in ("street", "expwy", "color"), (_k, _v.group)
+    assert _v.group in ("street", "expwy", "color", "verge"), (_k, _v.group)
     assert _v.cursor in _v.cells, (_k, _v.cursor)  # カーソルは絵のあるセルを写す
