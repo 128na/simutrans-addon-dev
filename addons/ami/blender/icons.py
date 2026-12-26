@@ -126,7 +126,7 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "yard":  # 1 タイルの南北の線路（layout 6。両端に階段）の奥の絵
         return [["backimage[6][0][0][0][0][0]"]]
-    if d["name"] == catalog.RAIL_CANOPY:  # 上屋つき（#1330）: 奥の絵の床は、手前の光が重なって元の色になる（#1419）ので、光も重ねる
+    if d["name"] in catalog.RAIL_CANOPIES:  # 上屋つき（#1330）: 奥の絵の床は、手前の光が重なって元の色になる（#1419）ので、光も重ねる
         return [["backimage[6][0][0][0][0][0]", "frontimage[6][0][0][0][0][0]"]]
     if kind == "platform":  # プラットホーム（#691）: 1 タイルの南北の線路（layout 6。両端にスロープ。西の側）の奥の絵
         # 路面電車の曲線のホーム（#1092）は、曲がり角の形（layout 38。両端にスロープ。弧の外側）
@@ -195,7 +195,7 @@ def cell_rgba(sheet, r, c):
     if sheet in catalog.PLAZA_ITEMS:  # 小物の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
         clear |= x[..., 3] < 1
     x[clear, 3] = 0
-    if sheet == catalog.RAIL_CANOPY:  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）
+    if sheet in catalog.RAIL_CANOPIES:  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）
         x[~clear, 3] = np.where(x[~clear, 3] < 1, (31 - np.round(255 - x[~clear, 3] * 255) // 8) / 32, 1)
         return x
     # 半透明のガラス（チューブのカバー。#443）も不透明として重ねる（アイコン・カーソルは 32 画素の小さな絵で、半透明のままだと

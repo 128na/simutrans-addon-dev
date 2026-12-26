@@ -3,6 +3,8 @@
 
     赤さび色のトタン（TIN）= 上屋と跨線橋の屋根    薄緑（MINT）= 上屋と跨線橋の鉄骨    瓦（KAWARA）= 駅舎の屋根
     クリーム色（CREAM）= 駅舎の漆喰と跨線橋の壁    焦げ茶（WOOD）= 上屋の鼻隠しと駅舎の板
+都市型の駅の物（#1451）の色は CITY_… にまとめる。都市型の階段の囲い・駅ビル・平屋根も、ここの値を使う:
+    CITY_FOLDED_… = 折板の平屋根（ami_rail_platform_canopy_folded）    CITY_SKYLIGHT_… = 勾配と明かり取りの屋根（ami_rail_platform_canopy_skylight）
 """
 from .core import ONLY
 from .depot_model import LIT, SNOW, SNOW_GROUND, SNOW_LOW, _make, flat, mottled  # noqa: F401
@@ -22,15 +24,29 @@ KAWARA_RIB = flat("st_kawara_rib", (0.090, 0.103, 0.125), 0.7)
 KAWARA_CAP = flat("st_kawara_cap", (0.255, 0.275, 0.305), 0.7)
 # 灯り: 昼はほぼ白（#E3E3FF）、夜は電球の白（#FFFFE3）。窓は sheetlib の LIT（昼 #57656F、夜 #D3C380）
 LAMP = flat("st_lamp", (0.85, 0.85, 0.95), 0.4, "light_white")
+# ---- 都市型（#1451）
+CITY_FOLDED_ROOF = mottled("st_city_folded_roof", (0.21, 0.222, 0.24), 0.05, 1.8, 0.08)      # 折板の谷
+CITY_FOLDED_RIB = flat("st_city_folded_rib", (0.34, 0.355, 0.375), 0.7)                      # 折板の山
+CITY_FOLDED_EDGE = flat("st_city_folded_edge", (0.93, 0.94, 0.94), 0.7)                      # 軒の白い縁
+CITY_FOLDED_EDGE_SHADE = flat("st_city_folded_edge_shade", (0.93, 0.94, 0.94), 0.7)          # 日陰を向く軒（わずかに発光させ、白が灰に沈まないようにする）
+CITY_FOLDED_EDGE_SNOW = flat("st_city_folded_edge_snow", (0.40, 0.42, 0.45), 0.7)            # 雪の軒の縁（細い白は雪の地面に消える）
+CITY_FOLDED_POST = flat("st_city_folded_post", (0.36, 0.38, 0.40), 0.7)
+CITY_SKYLIGHT_ROOF = mottled("st_city_skylight_roof", (0.42, 0.44, 0.46), 0.05, 1.8, 0.08)
+CITY_SKYLIGHT_RIB = flat("st_city_skylight_rib", (0.33, 0.35, 0.37), 0.7)                    # 屋根の継ぎ目
+CITY_SKYLIGHT_EDGE = flat("st_city_skylight_edge", (0.20, 0.215, 0.235), 0.7)
+CITY_SKYLIGHT_POST = flat("st_city_skylight_post", (0.52, 0.54, 0.56), 0.7)
+CITY_SKYLIGHT_GLASS = flat("st_city_skylight_glass", (0.80, 0.90, 0.95), 0.4)                # 明かり取り
+CITY_SKYLIGHT_GLASS_SNOW = flat("st_city_skylight_glass_snow", (0.36, 0.47, 0.56), 0.4)      # 雪が滑り落ちた明かり取り
+EMIT = {CREAM_SHADE: SHADE_EMIT, CITY_FOLDED_EDGE_SHADE: 0.16}      # わずかに発光させる材質 → 強さ
 
 
 def make(spec):
-    """材質を作る。CREAM_SHADE だけ、わずかに発光させる"""
+    """材質を作る。EMIT の材質だけ、わずかに発光させる"""
     m = _make(spec)
-    if spec == CREAM_SHADE:
+    if spec in EMIT:
         node = m.node_tree.nodes["Principled BSDF"]
         node.inputs["Emission Color"].default_value = (*spec[2], 1)
-        node.inputs["Emission Strength"].default_value = SHADE_EMIT
+        node.inputs["Emission Strength"].default_value = EMIT[spec]
     return m
 
 

@@ -2014,6 +2014,9 @@ SHEETS[catalog.RAIL_YARD] = lambda: R.yard_sheet(R.sheet_path(catalog.RAIL_YARD 
 SHEETS[catalog.RAIL_PLATFORM] = lambda: R.platform_sheet(R.sheet_path(catalog.RAIL_PLATFORM + ".png"), R.WORK)
 # 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）: 形と寸法は sheetlib の station_canopy.py・station_house.py・station_bridge.py
 SHEETS[catalog.RAIL_CANOPY] = lambda: R.station_canopy_sheet(R.sheet_path(catalog.RAIL_CANOPY + ".png"), R.WORK)
+# 都市型の上屋 2 物（#1451）: 屋根・柱・灯りは sheetlib の station_canopy_city.py
+SHEETS[catalog.RAIL_CANOPY_FOLDED] = lambda: R.station_canopy_city_sheet(R.sheet_path(catalog.RAIL_CANOPY_FOLDED + ".png"), R.WORK, "folded")
+SHEETS[catalog.RAIL_CANOPY_SKYLIGHT] = lambda: R.station_canopy_city_sheet(R.sheet_path(catalog.RAIL_CANOPY_SKYLIGHT + ".png"), R.WORK, "skylight")
 SHEETS[catalog.RAIL_STATION] = lambda: R.station_house_sheet(R.sheet_path(catalog.RAIL_STATION + ".png"), R.WORK)
 for _name, _way in catalog.RAIL_FOOTBRIDGES.items():  # 逆向き（#1379）は、同じ作りを線路の向きに反転して描く
     SHEETS[_name] = lambda n=_name, w=_way: R.station_bridge_sheet(R.sheet_path(n + ".png"), R.WORK, w)
