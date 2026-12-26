@@ -11,7 +11,7 @@
 
 - `ami_sign_plaza_clock`（時計つきの案内板）・`ami_sign_plaza_bench`（ベンチ）・`ami_sign_plaza_board`（幅の広い案内板）の 3 物を入れる
 - 仕組みは歩道（`waytype=water`）に置く標識（`obj=roadsign`・`free_route=1`）。もう一度置くと向きが変わる
-- 建設費は way-object の街灯と同じ水準（20 cr・10 cr・10 cr）。維持費なし。1900 年から
+- 建設費は歩道の街灯と近い水準（20 cr・10 cr・10 cr）。維持費なし。1900 年から
 - 名前の頭は `ami_sign_` にそろえ、`ami_scenery.pak` に入れる
 
 ## 検討した代替案と却下理由
