@@ -676,6 +676,20 @@ class DatTest(unittest.TestCase):
                 self.assertEqual(self.dats[name]["backimage[sw]"], f"{name}.2.5,-64,-32")
         self.assertLess(speed("ami_wall_rail_twin"), speed("ami_wall_rail_back_catenary"))
         self.assertLess(speed("ami_tram_catenary"), speed("ami_wall_rail_back"))
+        # 壁の無い線路の架線（#1499）: 壁だけより速く、架線つきの壁より遅い（引いても壁の架線が消えない）。柱なしは柱つきより速い
+        order = ("ami_wall_rail_twin", "ami_wall_rail_pole_back_catenary", "ami_wall_rail_pole_twin_catenary",
+                 "ami_wall_rail_wire_catenary", "ami_wall_rail_back_catenary")
+        for slow, fast in zip(order, order[1:]):
+            with self.subTest(slow=slow, fast=fast):
+                self.assertLess(speed(slow), speed(fast))
+        self.assertEqual(speed("ami_wall_rail_pole_front_catenary"), speed("ami_wall_rail_pole_back_catenary"))
+        # 分け合うタイル用は、西の線（nw・sw）が奥の版、東の線（ne・se）が手前の版のシートを借りる
+        twin = self.dats["ami_wall_rail_pole_twin_catenary"]
+        for side, src in (("nw", "back"), ("sw", "back"), ("ne", "front"), ("se", "front")):
+            refs = [v for k, v in twin.items() if k.startswith(("backdiagonal", "frontdiagonal")) and k.endswith(f"[{side}]")]
+            with self.subTest(side=side):
+                self.assertTrue(refs)
+                self.assertTrue(all(v.split(".")[0] == f"ami_wall_rail_pole_{src}_catenary" for v in refs), refs)
         # 電化の way-object の topspeed は電化した編成の速さを縛るので、同じ網のどの way より速い（本体は tram_track を track にする）
         net = lambda waytype: "track" if waytype == "tram_track" else waytype  # noqa: E731
         fastest = collections.defaultdict(int)
