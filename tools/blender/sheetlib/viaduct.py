@@ -4,7 +4,8 @@
 画面に見えるのは南と東の面なので、layout 1 は正面と西の側面、2 は背面と西の側面、3 は背面と東の側面が見える。
 駐輪場は 0 = 列が東西に並ぶ、1 = 南北に並ぶ（2・3 は 0・1 と同じ絵）。
 4〜7 は斜め（升の半分の三角）。外形は箱積みの 1 段で、升の端から端まで・高さ 32px（#1355・ADR 0042。下の「箱積みの 1 段に合わせた外形」）。
-屋根なしの駐輪場（bicycle_open。#1399）だけは箱にせず、床は升の全面（斜めは半分の三角）の舗装で、その外へは立っている物だけが出る（_fit_ground）。
+斜めの建物の無い半分は、歩道と同じれんが（雪では歩道の雪）で舗装する（#1460）。影は落とさない。
+屋根なしの駐輪場（bicycle_open。#1399）だけは箱にせず、床は升の全面の舗装で、その外へは立っている物だけが出る（_fit_ground）。
 
 描き方（精細化のラウンド 1 で選んだ組）: 床は歩道 ami_sidewalk_tile と同じれんが、部品は数を減らして大きく、
 裏と脇は軒ごとに壁の材料を変え、夜は看板の帯・店の中の光と、足元へこぼれる光を出す。
@@ -112,7 +113,7 @@ class Kit:
         self.spill_turn, self.spill_shift, self.spill_half = 0, 0.0, E   # 斜めの正面の、こぼれる光の向き・ずれ・間口の半分
         self.shadowless = {}       # 影を落とさない部品（役 → 形）。no_shadow が真の間に足した物
         self.no_shadow = False
-        self.spill_fade = None     # 斜めの長い辺の外（床の無い側）へ、こぼれる光が消えるまでの奥行き（無ければ消さない）
+        self.spill_fade = None     # 斜めの長い辺の外（建物の無い半分）へ、こぼれる光が消えるまでの奥行き（無ければ消さない）
         self.lift = 0.0            # 自分で光る割合に足す分（日の当たらない斜めの正面）
         self.tall = []             # tall_box で足した物（_check_height が除く）
 
@@ -284,6 +285,20 @@ def _ground_part(layout):
     return ground
 
 
+def _corner_part(layout):
+    """斜め（4〜7）の升の、建物の無い半分の地面の画素（bool）。歩道のれんがで舗装する（#1460）。縦横は空"""
+    if not _is_diag(layout):
+        return np.zeros((CELL, CELL), bool)
+    return building_ground() & ~_ground_part(layout)
+
+
+def _box_floor(k, layout, snow):
+    """床のれんが。斜めは建物の無い半分まで見えるので、目地の濃さを歩道にそろえ、雪ではその半分（モデルの (E, -E) の側）に歩道の雪を敷く"""
+    _pavement(k, layout % 4, 0.22 if _is_diag(layout) else 0.13)
+    if snow and _is_diag(layout):
+        _prism(k, "snow_ground", [(-E, -E), (E, -E), (E, E)], 0, PAVE_Z + 0.008)
+
+
 def _box_outline(layout):
     """外形の画素（bool）。奥の辺の上の 1 行は、奥の升の高架の床に線で重なるので空ける"""
     ground = _ground_part(layout)
@@ -314,12 +329,31 @@ def _lower_roof_edge(im, mask, layout):
             a[:y, x0:x0 + n] = a[:y, x1 - n:x1] = 0
 
 
-def _fit_outline(path, layout):
+def _floor_only(name, obs):
+    """床（ob["ground"]）だけを、建物も影も無しで描く。斜めの建物の無い半分に使う: 建物や自転車の影が落ちると、隣の歩道と色が続かず、点に残る。
+    雪の床のタイヤの跡（rut）も描かない（升の半分で切れた跡の先が、点と短い線に残る）"""
+    floor = [ob for ob in obs if ob["ground"] and ob.name != "viaduct_rut"]
+    for ob in obs:
+        ob.hide_render = ob not in floor
+    path = _render(name, floor)
+    for ob in obs:
+        ob.hide_render = False
+    im = load_rgba8(path).copy()
+    os.remove(path)
+    if os.path.exists(path[:-4] + "_mask.png"):
+        os.remove(path[:-4] + "_mask.png")
+    return im
+
+
+def _fit_outline(path, layout, snow, floor=None):
     """描いた絵を外形ちょうどにする: 外は捨て、輪郭の抜けた画素は隣の色で埋める（特殊色のマスクも同じ画素を写す）。
     地面に接する縁で埋めた画素を返す（_spill_layer が舗装として扱う）"""
     im, mask, want = load_rgba8(path).copy(), _read_mask(path), _box_outline(layout)
-    im[~want] = 0
-    mask[~want] = 0
+    rest = _corner_part(layout) & ~want
+    if rest.any():
+        im[rest], mask[rest] = floor[rest], 0
+    im[~(want | rest)] = 0
+    mask[~(want | rest)] = 0
     filled = want & (im[..., 3] == 0)
     for _ in range(6 * SCALE):
         for axis, step in ((0, 1), (0, -1), (1, 1), (1, -1)):     # 上・下・左・右の画素から
@@ -330,6 +364,10 @@ def _fit_outline(path, layout):
     if (want & (im[..., 3] == 0)).any():
         raise ValueError(f"{path}: 外形の中に埋まらない画素が残った")
     _lower_roof_edge(im, mask, layout)
+    gap = rest & (im[..., 3] == 0)
+    h = SNOW_GROUND_SCREEN if snow else PAVING["brick"]
+    im[gap] = [int(h[i:i + 2], 16) for i in (1, 3, 5)] + [255]
+    filled |= gap
     save_rgba(path, im)
     _save_mask(path, mask, im)
     return filled & ~np.roll(want, -2 * SCALE, 0)
@@ -617,7 +655,7 @@ def _box_roof(k, layout, snow, roofs=("roof", "roof_b"), ridge=True, seam=1.25, 
 def _box_building(k, snow, layout, front, front_diag, sides, core=1.3, corners=("cream", "white"), **roof):
     """箱の外形の建物を組む。front(k)・front_diag(k) は正面（y = -E の面）の部品、sides は面（n・w・e）→ 壁を作る関数、
     core は正面の口の奥行き（ここから奥は躯体）、corners は正面の見えない向きで正面側の角に立てる柱の役（西・東）"""
-    _pavement(k, layout % 4)
+    _box_floor(k, layout, snow)
     _box_roof(k, layout, snow, **roof)
     if _is_diag(layout):
         _prism(k, "conc_d", _triangle(E - BOX_WALL + 0.02, core + 0.06 if layout == 4 else 0.02), 0, CORNICE_Z)
@@ -1091,7 +1129,7 @@ def _shed_front(k, side, u0, u1, ends=()):
 
 def build_bicycle(k, snow, layout):
     """屋根つきの駐輪場。箱の外形の屋根と角の柱の下に、自転車の列と、奥をふさぐ波板の壁"""
-    _pavement(k, layout % 4)
+    _box_floor(k, layout, snow)
     _box_roof(k, layout, snow, roofs=("roof_c", "roof_c"), ridge=False, seam=0.7, units=(), units_diag=(),
               low=((-3.4, 1.5), (3.4, 1.9), (0.2, 8.2)), low_diag=((-2.6, 1.3), (2.5, 1.2)))
     k.lift = 0.12                                                        # 屋根の陰の自転車が沈みすぎないように
@@ -1259,8 +1297,9 @@ def _fade_shadow(im, ground):
     im[..., :3][dark] = np.round(rgb + (snow - rgb) * near)[dark]
 
 
-def _fit_ground(path, ids, snow, layout):
-    """屋根なしの絵の床を、_ground_part（縦横は本体の地面の菱形、斜めはその半分の三角）ちょうどにする: 中で透明に残る画素（輪郭の半透明を
+def _fit_ground(path, ids, snow, layout, floor=None):
+    """屋根なしの絵の床を、本体の地面の菱形ちょうどにする。斜めは、建物の三角の外（_corner_part）に床だけの絵（floor）を写す。
+    手順: 中で透明に残る画素（輪郭の半透明を
     捨てた所）は舗装か雪の色で埋め、外へ出た床は消す（立っている物は残す）。床は升の全面に描いてから切るので、三角の長い辺に半透明の縁は出ない。
     埋めた画素を返す（_spill_layer が舗装として扱う）。斜めは、菱形の外へ出た車輪の輪郭の、捨てられて点線になった画素を、隣の暗い画素の色で埋める"""
     im, mask, want = load_rgba8(path).copy(), _read_mask(path), _ground_part(layout)
@@ -1271,12 +1310,16 @@ def _fit_ground(path, ids, snow, layout):
             near = near[(near[:, 3] > 0) & (near[:, :3].max(1) < 80)]
             if len(near):
                 im[r, c] = near[near[:, :3].sum(1).argmin()]
-    gap = want & (im[..., 3] == 0)
+    rest = _corner_part(layout)
+    gap = (want | rest) & (im[..., 3] == 0)
     h = SNOW_GROUND_SCREEN if snow else PAVING["brick"]
     im[gap] = [int(h[i:i + 2], 16) for i in (1, 3, 5)] + [255]
     if snow and layout == 5:
         _fade_shadow(im, want & ids[0])
-    out = ~want & ids[0]
+    if rest.any():                                      # 建物の無い半分は影の無い床（自転車の影が点に残る）
+        keep = rest & ids[0] & (floor[..., 3] > 0)          # 描画の菱形の外の下の縁は、上で舗装の色に埋めてある
+        im[keep], mask[keep] = floor[keep], 0
+    out = ~(want | rest) & ids[0]
     im[out], mask[out] = 0, 0
     save_rgba(path, im)
     _save_mask(path, mask, im)
@@ -1366,8 +1409,12 @@ def viaduct_sheet(sheet, work, kind):
             for ob in obs:
                 ob.rotation_euler.z = math.radians(90 * (layout % 4))
             path = cells[(row, layout)] = _render(f"{base}_l{layout}_{'snow' if snow else 'summer'}_b", obs)
-            ids = _ground_ids(obs, path)
-            edge = _fit_ground(path, ids, snow, layout) if kind == "bicycle_open" else _fit_outline(path, layout)
+            floor = _floor_only(f"{base}_l{layout}_{'snow' if snow else 'summer'}_floor", obs) if _is_diag(layout) else None
+            ids = _ground_ids(obs, path)                # obs の材質を差し替えるので、床だけの絵はこの前に描く
+            if kind == "bicycle_open":
+                edge = _fit_ground(path, ids, snow, layout, floor)
+            else:
+                edge = _fit_outline(path, layout, snow, floor)
             lights[(VIADUCT_LIGHT_ROW + row, layout)] = _spill_layer(k, ids, layout, path, snow, edge)
     empty_path = save_empty_cell(work, base)
     for cell in (VIADUCT_ICON_CELLS[kind], VIADUCT_CURSOR_CELLS[kind]):
