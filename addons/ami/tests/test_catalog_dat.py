@@ -208,6 +208,14 @@ class AirportWayTest(unittest.TestCase):
 class SidewalkRoadTest(unittest.TestCase):
     """道路の属性の歩道（#1180）: waytype だけが道路で、値と絵は元の歩道と同じ。アイコンとカーソルは自分のシート"""
 
+    def test_flower_strip_values(self):
+        # #1463 のユーザーの決定: 建設費 10 cr・維持費なし・1900 年（速さは生け垣と同じ）
+        dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
+        self.assertEqual(len(catalog.SIDEWALK_FLOWERS), 4)
+        for name in catalog.SIDEWALK_FLOWERS:
+            d = dats[name]
+            self.assertEqual((d["cost"], d["maintenance"], d["intro_year"], d["topspeed"]), ("1000", "0", "1900", "1000"), name)
+
     def test_values_and_images(self):
         dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
         self.assertEqual(len(catalog.SIDEWALK_ROADS), 4)
