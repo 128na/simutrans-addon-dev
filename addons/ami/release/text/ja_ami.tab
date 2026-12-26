@@ -761,6 +761,12 @@ ami_sign_min_50
 最低速度 50 km/h の標識（AMI。50 km/h 未満の車は通れない）
 ami_sign_one_way
 一方通行の標識（AMI）
+ami_sign_plaza_bench
+ベンチ（AMI。歩道・広場に置く。もう一度押すと向きが変わる）
+ami_sign_plaza_board
+幅の広い案内板（AMI。歩道・広場に置く。もう一度押すと向きが変わる。夜は光る）
+ami_sign_plaza_clock
+時計つきの案内板（AMI。歩道・広場に置く。もう一度押すと向きが変わる。夜は光る）
 ami_sign_speed_40
 最高速度 40 km/h の標識（AMI。飾りで、速度は変わらない）
 ami_sign_speed_60

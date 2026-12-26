@@ -1,0 +1,19 @@
+# AMI: ami_sign_plaza_clock（CC BY 4.0）。歩道・広場の小物。シートは blender/render.py が描く（plaza_items.py。#1456）
+obj=roadsign
+name=ami_sign_plaza_clock
+copyright=AMI (CC BY 4.0)
+waytype=water
+intro_year=1900
+intro_month=1
+retire_year=2999
+retire_month=1
+cost=20
+offset_left=0
+free_route=1
+no_foreground=1
+icon=> ami_sign_plaza_clock.0.4
+cursor=ami_sign_plaza_clock.1.4,-64,-32
+image[0]=ami_sign_plaza_clock.0.0,-64,-32
+image[1]=ami_sign_plaza_clock.0.1,-64,-32
+image[2]=ami_sign_plaza_clock.0.2,-64,-32
+image[3]=ami_sign_plaza_clock.0.3,-64,-32

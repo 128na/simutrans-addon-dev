@@ -761,6 +761,12 @@ ami_sign_min_50
 Minimum speed 50 km/h sign (AMI, vehicles slower than 50 km/h cannot pass)
 ami_sign_one_way
 One-way sign (AMI)
+ami_sign_plaza_bench
+Benches (AMI, for sidewalks and plazas; click again to turn)
+ami_sign_plaza_board
+Wide map board (AMI, for sidewalks and plazas; click again to turn; lit at night)
+ami_sign_plaza_clock
+Clock with map board (AMI, for sidewalks and plazas; click again to turn; lit at night)
 ami_sign_speed_40
 Speed limit 40 km/h sign (AMI, decoration only; no effect on speed)
 ami_sign_speed_60

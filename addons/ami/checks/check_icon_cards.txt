@@ -321,6 +321,9 @@ ami_sign_crosswalk road sign - - - - -
 ami_sign_crosswalk_one_way road sign - - - - -
 ami_sign_min_50 road sign - - - - -
 ami_sign_one_way road sign - - - - -
+ami_sign_plaza_bench road sign - - - - -
+ami_sign_plaza_board road sign - - - - -
+ami_sign_plaza_clock road sign - - - - -
 ami_sign_speed_40 road sign - - - - -
 ami_sign_speed_60 road sign - - - - -
 ami_sign_speed_80 road sign - - - - -
