@@ -217,7 +217,8 @@ def build_block(k):
         fins(k, "lg_bronze", side, X, u1 - 3.3, u1 - 0.6, z1 + 0.45, zr - 0.4)
         for f in range(3):                 # 階ごとに枠で囲んだ飾り窓（階の数が読めるように、間に壁を残す）
             a, b, z = u0 + 1.0, u1 - 4.3, z1 + f * UP
-            curtain(k, side, X, a, b, z + 0.42, z + UP - 0.22, round((b - a) / 1.2), sky=z + UP - 0.5, sheen=dark(ord(side) + f, 5, 0.25))
+            n = round((b - a) / 1.2)
+            curtain(k, side, X, a, b, z + 0.42, z + UP - 0.22, n, sky=z + UP - 0.5, sheen=[i for i in dark(ord(side) + f, 5, 0.25) if i < n])   # 面ごとに間の数が違う（東 4・西 5）
             frame(k, side, X, a - 0.16, b + 0.16, z + 0.28, z + UP - 0.10, t=0.16, out=0.22)
     storeys(k, "w", X, yf, ys, 0, (fz,), shop_storey(bay=1.3))
     storeys(k, "w", X, yf, ys, z1, (UP, UP), panels(wall, joint, ((yf + ys) / 2,), w=2.0))
