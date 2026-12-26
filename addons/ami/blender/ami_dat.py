@@ -760,6 +760,21 @@ def parking_dat_text(name):
     return NL.join(out) + NL
 
 
+def shrine_dat_text(name):
+    """山の小さな神社の社殿と手水舎（#1510。ADR 0053）の dat。1x1 で、シートの列は向き（正面が南・東・北・西）、
+    行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（shrine.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, cost = catalog.SHRINE_BUILDINGS[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。山の小さな神社の社殿と手水舎。シートは blender/render.py が描く（shrine.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(4):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
+            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def greenery_dat_text(name, what="公園や広場の植え込み", module="greenery.py"):
     """草花の植え込み・低木の寄せ植え（#1461）と木立（#1462。ADR 0049）の dat。シートの列は layout（絵の版の違い）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1601,6 +1616,8 @@ def write_all():
         put(name, riverbed_dat_text(name))
     for name in catalog.PARKING_BUILDINGS:
         put(name, parking_dat_text(name))
+    for name in catalog.SHRINE_BUILDINGS:
+        put(name, shrine_dat_text(name))
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:
