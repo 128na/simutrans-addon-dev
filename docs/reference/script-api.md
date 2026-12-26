@@ -27,6 +27,8 @@
 | `building.get_desc().get_name()` | 建物の `dat` の `name`（例 `ami_road_bus_stop`） | `script/api/api_map_objects.cc` の 615 行（`gebaeude_t::get_tile` を `get_desc` の名前で公開している）。ゲームで確認（2026-11-25）。`get_desc().get_desc()` は無い（「index 'get_desc' does not exist」） |
 | `building.get_name()` | 常に `Gebaeude`（建物の種類の名前）で、`dat` の名前ではない | ゲームで確認（2026-11-25） |
 
+`noconstruction=1` の無い建物は、建てた直後は建設中の絵になる。撮る前に時間を進める（[render-tools-quirks.md の 8.2.2](render-tools-quirks.md#822-ゲーム起動画面保存データ敷き方)）。
+
 ## 3. 3 タイルの連なりは、端から順に建てる
 
 `command_x.build_station(pl, coord3d, building_desc)` で連なりの停留所（道路の停留所や操車場）を並べるとき、**端から順に建てる**。真ん中を最後に建てる並び（4 → 6 → 5）にすると、5 は片側の駅にしかつながらず、もう片側は別の駅の飛び地になる。
@@ -126,7 +128,7 @@
 
 ## 15. 月を進めて季節の絵を見る
 
-スクリプトから月を直に変える手段は無い（`tool_step_year` は年だけを進める）。`debug.set_game_speed(30)` のように速くして、`world.get_time().month`（0〜11）が狙いの月になるまで待ち、`set_game_speed(1)` に戻す。季節の絵の描き直しは少し後になるので、数秒待ってから撮る。200 倍では 30 秒で 12 か月進んだ（ゲームで確認。2026-12-26、#1461。OTRP v64、`flat_1024_left_3.sve`、1 か月 = 524288 ticks）。月と季節の対応は本体の `simworld.cc` の `month_to_season`（12〜3 月が冬、4〜5 月が春、6〜9 月が夏、10〜11 月が秋。コードの読み）。
+スクリプトから月を直に変える手段は無い（`tool_step_year` は年だけを進める）。`debug.set_game_speed(30)` のように速くして、`world.get_time().month`（0〜11）が狙いの月になるまで待ち、`set_game_speed(1)` に戻す。季節の絵の描き直しは少し後になるので、数秒待ってから撮る。速さを戻す前に待つと、待ちの間も速いまま先の月へ進む（下の実測の 200 倍の場合は 1 秒に約 0.4 か月で、5 秒待つと約 2 か月。例の 30 倍ならずっと小さい。この割り算は #1515 の計算で、待ちそのものは測り直していない）。200 倍では 30 秒で 12 か月進んだ（ゲームで確認。2026-12-26、#1461。OTRP v64、`flat_1024_left_3.sve`、1 か月 = 524288 ticks）。月と季節の対応は本体の `simworld.cc` の `month_to_season`（12〜3 月が冬、4〜5 月が春、6〜9 月が夏、10〜11 月が秋。コードの読み）。
 
 ## 16. 高架の way を高さ固定で敷く
 
