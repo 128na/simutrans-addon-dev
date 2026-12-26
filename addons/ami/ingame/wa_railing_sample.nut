@@ -10,6 +10,8 @@
 //   E : 坂（1 段・2 段）。東西 (0,14)〜(11,21)、南北 (14,14)〜(22,24)。石の奥・丸太の手前・石と行灯の手前
 //   H : 高架の歩道で道路をまたぐ橋 (26,14)-(34,20)。石 y=14・丸太 y=17・石と行灯 y=20
 //   S : 参道（石の欄干・鳥居・社殿）(38,14)-(40,22)
+//   K : 温泉街の橋（#1505）の両岸。東西の川 (58,15)-(69,19)、南北の川 (72,14)-(76,25)。反り橋のまわりは石の欄干と行灯（奥の岸）・石の欄干（手前の岸）、
+//       小橋のまわりは丸太の柵。橋の口のマスには柵を敷かない（敷くと、柵が橋の入口をふさぐ）
 //   R : 温泉街（川沿いの石の欄干と行灯、道の向かいに旅館）(44,14)-(56,20)
 local OX = 20;
 local OY = 640;
@@ -61,5 +63,24 @@ way(SW, 44, 15, 56, 15); way(GEN, 44, 16, 56, 16); lay(SW, KINDS[2] + "front", [
 way("ami_canal_scenic", 44, 18, 56, 18); lay(SW, KINDS[1] + "back", [[44, 19], [56, 19]]);
 local IN = ["ami_ryokan_2f", "ami_ryokan_3f", "ami_ryokan_garden", "ami_ryokan_copper"];
 for (local x = 45; x <= 55; x += 2) { house(IN[(x / 2) % 4], x, 14, 0); house(IN[(x / 2 + 2) % 4], x, 20, 2); }
+// 温泉街の橋（#1505）の両岸。2 段掘った溝に橋を敷き、下に川を通す。t は川に沿う向き、u は川からの離れ
+foreach (ns in [false, true]) {
+  local p = ns ? @(t, u) [74 + u, 14 + t] : @(t, u) [58 + t, 17 + u];
+  local run = @(f, n, a, b, u) f(n, p(a, u)[0], p(a, u)[1], p(b, u)[0], p(b, u)[1]);
+  for (local t = 0; t < 12; t++) for (local n = 0; n < 2; n++) { local q = p(t, 0); tr("dig " + q[0] + "," + q[1], @() command_x.set_slope(pub, g(q[0], q[1]), slope.all_down_slope)); }
+  foreach (u in [-1, 1]) run(way, SW, 0, 11, u);
+  foreach (i, k in ["arch", "wood"]) {
+    local t = 3 + 5 * i, a = p(t, -1), m = p(t, 0), b = p(t, 1), mid = coord3d(OX + m[0], OY + m[1], g(a[0], a[1]).z);
+    way("ami_sidewalk_bridge_" + k, m[0], m[1], m[0], m[1]);
+    tr("join a", @() command_x.build_way(pl, g(a[0], a[1]), mid, way_desc_x(SW), true));
+    tr("join b", @() command_x.build_way(pl, mid, g(b[0], b[1]), way_desc_x(SW), true));
+    foreach (q in [[6 * i, t - 1], [t + 1, 5 + 6 * i]]) {
+      run(obj, KINDS[i == 0 ? 2 : 1] + "front", q[0], q[1], -1);
+      run(obj, KINDS[i] + "back", q[0], q[1], 1);
+    }
+  }
+  run(way, "river_10", 0, 11, 0);
+  foreach (j, t in [1, 4, 7, 10]) { local a = p(t, -2), b = p(t, 2); house(IN[j], a[0], a[1], ns ? 1 : 0); house(IN[(j + 2) % 4], b[0], b[1], ns ? 3 : 2); }
+}
 gui.close_all_windows();
 return report == "" ? "ok\n" : "check\n" + report;
