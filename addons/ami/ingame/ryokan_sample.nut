@@ -61,4 +61,4 @@ foreach (j, s in [4, 8]) {
   if (h != null) slopes += "garden@" + s + ":" + h + " ";
 }
 gui.close_all_windows();
-return (report == "" ? "ok" : "check\n" + report) + "\nstop=" + stopname + "\nslope=" + slopes;
+return (report == "" && slopes == "" ? "ok" : "check\n" + report) + "\nstop=" + stopname + "\nslope=" + slopes;
