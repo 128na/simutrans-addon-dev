@@ -77,13 +77,14 @@ def _cube(w, z0, z1, x=0.0, y=0.0):
 
 
 def _fire(r, z0, z1, frac, n=6):
-    """火袋の、カメラに見える 3 面の火口（面より少し出した板）"""
+    """火袋の、カメラに見える 3 面の火口（面より少し出した板）。左右の面の外側の端だけ 2 割内へ寄せる
+    （寄せないと 128 で端が画素の中心に重なり、右の縁にだけ火の画素が 2 つ出て「▸」に見える。#1506）"""
     out = []
     for k in (-1, 0, 1):
         a = -math.pi / 4 + 2 * math.pi * k / n
         d, t = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
         w, c = r * math.sin(math.pi / n) * frac, d * (r * math.cos(math.pi / n) + 0.012)
-        out.append((FLAME, ([c + t * s * w + Vector((0, 0, z)) for s, z in ((-1, z0), (1, z0), (1, z1), (-1, z1))], [(0, 1, 2, 3)])))
+        out.append((FLAME, ([c + t * s * w * (0.8 if s == k else 1) + Vector((0, 0, z)) for s, z in ((-1, z0), (1, z0), (1, z1), (-1, z1))], [(0, 1, 2, 3)])))
     return out
 
 
