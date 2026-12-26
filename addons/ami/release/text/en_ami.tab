@@ -945,6 +945,14 @@ ami_wall_rail_pole_twin_catenary
 Catenary poles (cantilever, two diagonal tracks) (AMI)
 ami_wall_rail_wire_catenary
 Rail catenary (no poles) (AMI)
+ami_wall_rail_gate_back_catenary
+Catenary gantry (back) (AMI)
+ami_wall_rail_gate_center_catenary
+Catenary gantry (middle) (AMI)
+ami_wall_rail_gate_front_catenary
+Catenary gantry (front) (AMI)
+ami_wall_rail_gate_twin_catenary
+Catenary gantry (two diagonal tracks) (AMI)
 ami_wall_rail_twin
 Track wall (twin diagonal) (AMI)
 ami_wall_rail_twin_catenary

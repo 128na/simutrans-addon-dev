@@ -945,6 +945,14 @@ ami_wall_rail_pole_twin_catenary
 架線柱（片持ち。斜め 2 本用）（AMI）
 ami_wall_rail_wire_catenary
 線路の架線（柱なし）（AMI）
+ami_wall_rail_gate_back_catenary
+架線柱（門型。奥）（AMI）
+ami_wall_rail_gate_center_catenary
+架線柱（門型。中）（AMI）
+ami_wall_rail_gate_front_catenary
+架線柱（門型。手前）（AMI）
+ami_wall_rail_gate_twin_catenary
+架線柱（門型。斜め 2 本用）（AMI）
 ami_wall_rail_twin
 線路の壁（斜め 2 本用）（AMI）
 ami_wall_rail_twin_catenary

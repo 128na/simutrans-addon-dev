@@ -786,8 +786,9 @@ R.TRACK_PROFILES[f"{TRAM_KEY}_catenary"] = dict(
     skin={n: TRAM_CAT_WIRE for n in ("cat_wire", "cat_messenger", "cat_dropper", "cat_hanger")})
 
 # 壁の無い地上の線路の架線（#1499。ADR 0054。部品は sheetlib の catenary_ground）: 在来線の通常の版の経路・基準面に、柱と腕、線路の架線の線だけを
-# 描く（wall_only）。線の部品と高さは架線つきの壁と同じ。柱つきは奥・手前の版で、柱なし（WIRE_CATENARY）は線だけ
-_GROUND_CATS = {**{_n: catenary_ground.ground_fills(_v) for _v, _n in catalog.POLE_CATENARY.items()}, catalog.WIRE_CATENARY: ()}
+# 描く（wall_only）。線の部品と高さは架線つきの壁と同じ。柱つきは片持ちの奥・手前と、門型の奥・中・手前の版で、柱なし（WIRE_CATENARY）は線だけ
+_GROUND_CATS = {**{_n: catenary_ground.ground_fills(_v) for _v, _n in catalog.POLE_CATENARY.items()},
+                **{_n: catenary_ground.ground_fills(_v, "gate") for _v, _n in catalog.GATE_CATENARY.items()}, catalog.WIRE_CATENARY: ()}
 _GROUND_BASE = R.TRACK_PROFILES[catalog.RAIL_BALLAST.key]
 for _n, _fills in _GROUND_CATS.items():
     R.TRACK_PROFILES[_n] = dict(

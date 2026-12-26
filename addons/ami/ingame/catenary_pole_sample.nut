@@ -1,20 +1,23 @@
-// 壁の無い地上の線路に張る、柱つきの架線の見本（#1499・ADR 0054）: 片持ちの柱（奥・手前・近い斜めの 2 本用）と、柱の無い線だけの架線。
+// 壁の無い地上の線路に張る、柱つきの架線の見本（#1499・ADR 0054）: 片持ちの柱と門型（どちらも奥・手前・近い斜めの 2 本用。門型は中も）、柱の無い線だけの架線。
 // 検証用の flat_1024_left_3.sve に、温暖側と降雪側（OX=512 足す）の原点で敷く。
 // 使い方（アドオンのディレクトリで）: GAME_DIR=<検証用のフォルダ> BASE_PORT=<ポート> NUT=ingame/catenary_pole_sample.nut
 //   SPOTS="名前:x:y …" bash ingame/sample_parallel.sh（原点は温暖側と降雪側に 1 回ずつ）
 // 返り値の先頭が ok なら全部敷けた。違えば check で「名前=[…]」が続く。最後に [check] の行
 //
-// 区画（89×50 マス。原点 (OX,OY) から）
+// 区画（212×50 マス。原点 (OX,OY) から）。片持ちは x=0〜、門型は同じ並びを x=100〜（高架の分かれ目は片持ちの側だけ）
 //   直線 東西の複線 y=2・3（南の隣 y=4 は道路）、単線 y=7（奥）・y=9（手前）、x=0〜8 / 南北の複線 x=12・13（東の隣 x=14 は道路）、単線 x=17（奥）・x=19（手前）、y=0〜9
 //   斜め 分け合うタイルの複線 (23,1) から南東、(23,20) から北東。隣のタイルに並べた複線 (36,1) から南東
 //   曲がり 複線の輪 (0,13)-(12,22) / 南北の坂 複線 x=16・17（1 段）、x=20・21（2 段）、y=13〜22
 //   分岐 y=26〜: T字 4 つ、十字、斜めに出る分岐 / 踏切 東西 (34..42, 38・39)・南北 (47・48, 28..37) / 今の架線つきの壁とのつなぎ (0..10, 41・42)・(16, 38..47)
 //   駅 (60..84, 1・2) 電車が走る東西の複線（上屋つき）/ 高架の 2 線から 4 線への分かれ目 (60..74, 7..10)。横の 1 マスは柱の無い線だけ
-//   東西の坂 複線 y=16・17（1 段）、y=21・22（2 段）、x=60〜70 / 建物の隣 東西の複線 (76..84, 16・17)、南北の複線 (79・80, 22..30)、縦向きの斜め (62,27) から
+//   東西の坂 複線 y=16・17（1 段）、y=21・22（2 段）、x=60〜70 / 建物の隣（高い建物）東西の複線 (76..84, 16・17)、南北の複線 (79・80, 22..30)、縦向きの斜め (62,27) から
+//   門型の 3 線（奥・中・手前）東西 (192..200, 2〜4)・南北 (204〜206, 0..9)、隣のタイルに並べた斜めの 3 線 (190,14) から南東・(190,36) から北東
 local OX = 20;
 local OY = 20;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
-local B = "ami_wall_rail_pole_back_catenary", F = "ami_wall_rail_pole_front_catenary", T = "ami_wall_rail_pole_twin_catenary", WIRE = "ami_wall_rail_wire_catenary";
+local WIRE = "ami_wall_rail_wire_catenary";
+local B, F, T;   // 奥・手前・近い斜めの 2 本用。use で片持ちか門型に替える
+function use(form) { B = "ami_wall_rail_" + form + "_back_catenary"; F = "ami_wall_rail_" + form + "_front_catenary"; T = "ami_wall_rail_" + form + "_twin_catenary"; }
 local RAIL = "ami_rail_ballast";
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
@@ -53,7 +56,7 @@ function raise_ew(x, y0, y1, n) {   // 東西の線が越える南北の尾根�
 }
 // 気候の指定を見ない（"1"）。続く数字が向き
 function house(n, x, y, rot = 0) { r(n + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "1" + rot + n)); }
-local HOUSES = ["ami_deck_elevator_wall", "ami_viaduct_shop_a", "ami_deck_elevator_glass", "ami_viaduct_shop_b"];
+local HOUSES = ["COM_06_60", "RES_06_60", "COM_11_59", "RES_11_60"];   // pak128 の高い建物（1×1）。街の建物は、街が 1 つも無いと建たない（around の前に置く）
 function name_at(x, y, z = 0) {
   local t = z == 0 ? square_x(OX + x, OY + y).get_ground_tile() : square_x(OX + x, OY + y).get_tile_at_height(z + gz(OX + x));
   local o = t == null ? null : t.find_object(mo_wayobj);
@@ -156,19 +159,33 @@ function widen(x, y) {   // 高架の way は真下の地面の座標で敷き�
   }
 }
 
+function around(gx) {   // 駅・東西の坂・建物の隣
+  station(gx + 60, 1, "ami_rail_platform_canopy");
+  raise_ew(gx + 65, 15, 18, 1); raise_ew(gx + 65, 20, 23, 2);
+  foreach (y in [16, 21]) { both(B, gx + 60, y, gx + 70, y); both(F, gx + 60, y + 1, gx + 70, y + 1); }
+  // 建物は奥の隣のマスの全部と、手前の隣のマスの一部（手前の高い建物は線路をすっかり隠すので、残りは空けて手前の版の柱を見る）
+  both(B, gx + 76, 16, gx + 84, 16); both(F, gx + 76, 17, gx + 84, 17);
+  for (local i = 0; i < 9; i++) { house(HOUSES[i % 4], gx + 76 + i, 15); if (i >= 7) house(HOUSES[(i + 1) % 4], gx + 76 + i, 18); }
+  both(B, gx + 79, 22, gx + 79, 30); both(F, gx + 80, 22, gx + 80, 30);
+  for (local i = 0; i < 9; i++) { house(HOUSES[i % 4], gx + 78, 22 + i); if (i <= 1) house(HOUSES[(i + 1) % 4], gx + 81, 22 + i); }
+  stair(way, RAIL, gx + 62, 27, 6, 1); stair(obj, F, gx + 62, 27, 6, 1);
+  for (local k = 0; k < 6; k++) { house(HOUSES[k % 4], gx + 61 + k, 28 + k); house(HOUSES[(k + 1) % 4], gx + 64 + k, 28 + k); }
+}
+
+r("city", command_x(tool_add_city).work(pub, coord3d(OX + 150, OY + 90, square_x(OX + 150, OY + 90).get_ground_tile().z), ""));
+use("pole");
 scene(0);
-station(60, 1, "ami_rail_platform_canopy");
+around(0);
 widen(60, 8);
-// 東西の坂
-raise_ew(65, 15, 18, 1); raise_ew(65, 20, 23, 2);
-foreach (y in [16, 21]) { both(B, 60, y, 70, y); both(F, 60, y + 1, 70, y + 1); }
-// 建物の隣（奥・手前・左・右の隣のマス）
-both(B, 76, 16, 84, 16); both(F, 76, 17, 84, 17);
-for (local i = 0; i < 9; i++) { house(HOUSES[i % 4], 76 + i, 15); house(HOUSES[(i + 1) % 4], 76 + i, 18); }
-both(B, 79, 22, 79, 30); both(F, 80, 22, 80, 30);
-for (local i = 0; i < 9; i++) { house(HOUSES[i % 4], 78, 22 + i); house(HOUSES[(i + 1) % 4], 81, 22 + i); }
-stair(way, RAIL, 62, 27, 6, 1); stair(obj, B, 62, 27, 6, 1);
-for (local k = 0; k < 6; k++) { house(HOUSES[k % 4], 61 + k, 28 + k); house(HOUSES[(k + 1) % 4], 64 + k, 28 + k); }
+use("gate");
+scene(100);
+around(100);
+foreach (k, v in ["back", "center", "front"]) {
+  local n = "ami_wall_rail_gate_" + v + "_catenary";
+  both(n, 192, 2 + k, 200, 2 + k); both(n, 204 + k, 0, 204 + k, 9);
+  stair(way, RAIL, 190 + k * 2, 14, 6, 1); stair(obj, n, 190 + k * 2, 14, 6, 1);
+  stair(way, RAIL, 190 + k * 2, 36, 6, -1); stair(obj, n, 190 + k * 2, 36, 6, -1);
+}
 // 縦向きの斜めで、2 つの向きの絵（sw = 南西 12・ne = 北東 3）が 1 マスおきに並ぶか
 local line = "";
 for (local k = 0; k < 6; k++) foreach (q in [[62 + k, 28 + k], [63 + k, 28 + k]]) {
