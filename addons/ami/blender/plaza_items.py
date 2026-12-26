@@ -43,34 +43,37 @@ M_SHADOW = lambda: core.material("plaza_shadow", (0.016, 0.019, 0.017), special=
 CODE = {n: C._code(i) for i, n in enumerate(C.MASK_NAMES)}
 
 LIT = core.SPECIAL["light_white"][0]
-# 図の色。L・g・b・R は特殊色（夜に、白い道・黄みの街区・青い水面・赤い現在地として光る）。N・G は普通の色で夜は暗い。d・t は時計の針と目盛り
-PAL = {"L": LIT, "N": (28, 62, 116), "G": (104, 150, 92), "g": core.SPECIAL["window_lit1"][0], "b": core.SPECIAL["window_light"][0],
-       "R": core.SPECIAL["light_red"][0], "d": (38, 42, 50), "t": (128, 132, 142)}
+RIM = (34, 40, 54)                 # 文字盤の縁の内側の 1px と、案内板の地図の縁
+# 縮小では、区画に特殊色が 1 画素でもあると区画の全部がその色になる（#1498）。夜に光る特殊色は面の中だけに置き、
+# 縁・針・道・見出しの隣は普通の色にする。g・b は特殊色（夜に、黄みの街区・青い水面として光る）。ほかは普通の色で夜は暗い。
+# 現在地の赤 R も普通の色（特殊色だと縮小で大きな赤い塊になる）
+PAL = {"N": (24, 56, 112), "W": (232, 236, 240), "F": RIM, "L": (224, 224, 216), "G": (96, 152, 80), "h": (184, 168, 152), "c": (112, 160, 216),
+       "g": core.SPECIAL["window_lit1"][0], "b": core.SPECIAL["window_light"][0], "R": (232, 40, 32), "d": (24, 28, 40)}
 # 案内板の面（列と行 = 128 の画面の px）。上は「案内」の帯、下は街区の地図と現在地の赤い点。実在の駅・会社の物は写さない
 MAP16 = ["NNNNNNNNNNNNNNNN",
-         "NLNLLLLLNLLLNNNN",
+         "NWNWWWWWNWWWNNNN",
          "NNNNNNNNNNNNNNNN",
-         "LGGGLggggLgggLgg",
-         "LGGGLggggLgggLgg",
-         "LGGGLggggLgggLgg",
-         "LLLLLLLLLLLLLLLL",
-         "LggggLLRRLggLGGG",
-         "LggggLLRRLggLGGG",
-         "LbbbbbLLLLggLGGG",
-         "LLLLLLLLLLLLLLLL"]
+         "FGGGLhhhhLhhhLhF",
+         "FGGGLgggLLggLLgF",
+         "FGGGLgggLLggLLgF",
+         "FLLLLLLLLLLLLLLF",
+         "FggLLLRRLLggLGGF",
+         "FggLLLRRLLggLGGF",
+         "FcccccLLLLhhLGGF",
+         "FFFFFFFFFFFFFFFF"]
 MAP24 = ["NNNNNNNNNNNNNNNNNNNNNNNN",
-         "NLNLLLLLNLLLNNNNNNNNNLLN",
+         "NWNWWWWWNWWWNNNNNNNNNWWN",
          "NNNNNNNNNNNNNNNNNNNNNNNN",
-         "LGGGGLgggggLggggLgggLggg",
-         "LGGGGLgggggLggggLgggLggg",
-         "LGGGGLgggggLggggLgggLggg",
-         "LLLLLLLLLLLLLLLLLLLLLLLL",
-         "LgggLbbbbbbbLRRLggggLGGG",
-         "LgggLbbbbbbbLRRLggggLGGG",
-         "LgggLbbbbbbbLLLLggggLGGG",
-         "LLLLLLLLLLLLLLLLLLLLLLLL"]
-_HANDS = {(0, -4): "t", (0, 4): "t", (-4, 0): "t", (4, 0): "t",
-          (0, 0): "d", (0, -1): "d", (0, -2): "d", (0, -3): "d", (1, 0): "d", (2, 1): "d"}  # 文字盤の中心からの px → 色
+         "FGGGGLhhhhhLhhhhLhhhLhhF",
+         "FGGGGLggggLLgggLLggLLggF",
+         "FGGGGLggggLLgggLLggLLggF",
+         "FLLLLLLLLLLLLLLLLLLLLLLF",
+         "FggLLcbbbbbcLRRLLggLLGGF",
+         "FggLLcbbbbbcLRRLLggLLGGF",
+         "FhhhLcccccccLLLLLhhhLGGF",
+         "FFFFFFFFFFFFFFFFFFFFFFFF"]
+_HANDS = {(0, 0): "d", (0, -1): "d", (0, -2): "d", (0, -3): "d", (1, 0): "d", (2, 1): "d",
+          **{p: "W" for p in ((-1, 0), (-1, -1), (-1, -2), (-1, -3), (1, -1), (1, -2), (1, -3), (0, 1), (1, 1), (2, 0))}}  # 文字盤の中心からの px → 色。W は針の両わき
 
 
 class _Scene:
@@ -179,6 +182,7 @@ def _paint(im, code, panel):
         u, v = (np.floor_divide(xx - math.floor(cx), S), np.floor_divide(yy - math.floor(cy), S))
         hit = (abs(code - CODE["light_white"]) < 6) & (abs(u) <= 8) & (abs(v) <= 8)
         im[hit, :3] = LIT
+        im[hit & ~np.logical_and.reduce(SL._sides(hit, S)), :3] = RIM
         for (a, b), c in _HANDS.items():
             im[hit & (u == a) & (v == b), :3] = PAL[c]
         return
