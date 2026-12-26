@@ -553,7 +553,7 @@ RAIL_CANOPY_FOLDED = f"{PREFIX}rail_platform_canopy_folded"      # 都市型の�
 RAIL_CANOPY_SKYLIGHT = f"{PREFIX}rail_platform_canopy_skylight"  # 同: 勾配と明かり取り
 RAIL_CANOPIES = (RAIL_CANOPY, RAIL_CANOPY_FOLDED, RAIL_CANOPY_SKYLIGHT)
 RAIL_STATION = f"{PREFIX}rail_station"
-# 都市の駅の建物（#1455。大きい block・slab・tower は #1467。ADR 0045）: 名前 → 描く種類（sheetlib の station_building.py・station_building_large.py の kind）。平地の付属の建物（extension）。大きさと向きは sheet_rows の STATION_BUILDING_*
+# 都市の駅の建物（#1455。大きい block・slab・tower は #1467。ADR 0045・0052）: 名前 → 描く種類（sheetlib の station_building.py・station_building_large.py の kind）。平地の付属の建物（extension）。大きさと向きは sheet_rows の STATION_BUILDING_*
 RAIL_STATION_BUILDINGS = {f"{PREFIX}rail_station_{_k}": _k for _k in ("glass", "vault", "colonnade", "block", "slab", "tower")}
 RAIL_FOOTBRIDGE = f"{PREFIX}rail_footbridge"
 RAIL_FOOTBRIDGE_REVERSE = f"{PREFIX}rail_footbridge_reverse"  # 橋と階段を線路の向きに反転した物（#1379）

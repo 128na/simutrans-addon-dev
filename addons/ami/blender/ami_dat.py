@@ -1125,7 +1125,7 @@ def station_house_dat_text(name):
                          sheet_rows.STATION_HOUSE_ICON_CELL, sheet_rows.STATION_HOUSE_CURSOR_CELL, cells, enables=STATION_ENABLES)
 
 
-# 都市の駅の建物（#1455・#1467。ADR 0045）: 4 向きの extension。値は 1 マスあたり（費用は level × cost_multiply_post 500 cr、維持費は
+# 都市の駅の建物（#1455・#1467。ADR 0045・0052）: 4 向きの extension。値は 1 マスあたり（費用は level × cost_multiply_post 500 cr、維持費は
 # level × 18 cr、容量は level × 32）で、本体が費用と維持費にマスの数を掛ける（level 4 の 2×1 は 4,000 cr・144 cr・容量 256）。登場年は 1960。
 # level は、2・3 階建てまでの 3 物が 4、駅ビルの block（4 階）・tower（低層部 2 階と塔 6 階）が 6、slab（5 階）が 7
 STATION_BUILDING_LEVELS = {"glass": 4, "vault": 4, "colonnade": 4, "block": 6, "slab": 7, "tower": 6}

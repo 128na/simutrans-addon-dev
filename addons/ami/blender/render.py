@@ -2018,7 +2018,7 @@ SHEETS[catalog.RAIL_CANOPY] = lambda: R.station_canopy_sheet(R.sheet_path(catalo
 SHEETS[catalog.RAIL_CANOPY_FOLDED] = lambda: R.station_canopy_city_sheet(R.sheet_path(catalog.RAIL_CANOPY_FOLDED + ".png"), R.WORK, "folded")
 SHEETS[catalog.RAIL_CANOPY_SKYLIGHT] = lambda: R.station_canopy_city_sheet(R.sheet_path(catalog.RAIL_CANOPY_SKYLIGHT + ".png"), R.WORK, "skylight")
 SHEETS[catalog.RAIL_STATION] = lambda: R.station_house_sheet(R.sheet_path(catalog.RAIL_STATION + ".png"), R.WORK)
-# 都市の駅の建物（#1455・#1467。ADR 0045）: 種類ごとに 1 枚（sheetlib の station_building.py。大きい物は station_building_large.py）。灰色の段は、描く所で建物だけにそろえる
+# 都市の駅の建物（#1455・#1467。ADR 0045・0052）: 種類ごとに 1 枚（sheetlib の station_building.py。大きい物は station_building_large.py）。灰色の段は、描く所で建物だけにそろえる
 # （舗装は隣の歩道と、雪の地面は隣の地面と同じ色のままにするので、木造の駅舎のようにシート全体へ _level_greys を掛けない）
 for _name, _kind in catalog.RAIL_STATION_BUILDINGS.items():
     SHEETS[_name] = lambda n=_name, k=_kind: (R.station_building_large_sheet if k in sheet_rows.STATION_BUILDING_LARGE else R.station_building_sheet)(R.sheet_path(n + ".png"), k)
