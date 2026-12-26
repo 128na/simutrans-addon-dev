@@ -23,6 +23,10 @@
 
 ## ゲームの画面
 
-![境内（昼・雪・夜・雪の夜）](../../../../docs/records/2026-12-27_ami-shrine/game_precinct.png)
+![素木の境内（昼・雪・夜・雪の夜）](../../../../docs/records/2026-12-27_ami-shrine/game_wood.png)
 
-![4 物の 4 向き（昼・雪・夜・雪の夜）](../../../../docs/records/2026-12-27_ami-shrine/game_turns.png)
+![朱塗りの境内（昼・雪・夜・雪の夜）](../../../../docs/records/2026-12-27_ami-shrine/game_red.png)
+
+![社殿の 4 向き](../../../../docs/records/2026-12-27_ami-shrine/game_turns_shrine.png)
+
+![手水舎の 4 向き](../../../../docs/records/2026-12-27_ami-shrine/game_turns_chozu.png)
