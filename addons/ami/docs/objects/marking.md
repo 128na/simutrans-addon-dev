@@ -211,7 +211,8 @@
 
 一般道路に重ねて敷き、車道の外（路側帯と、斜め・曲がりの角の草の三角）を歩道の見た目にする路面軌道の景観の way。作りは色の舗装と同じ（[ADR 0012](../../../../docs/adr/0012-ami-lane-and-junction-marking-as-tram-way.md)）。車道の路面は描かず、下の道路がそのまま見える。見本の 3 案から、ユーザーが「歩道と同じ縁石」の案 A を選んだ（2026-12-26。[#1477](https://github.com/128na/simutrans-addon-dev/issues/1477)）。
 
-- 物（4 本。`marking_kinds.py` の group `verge`）: `ami_mark_verge`（灰色の敷石）・`ami_mark_verge_asphalt`・`_brick`・`_tile`。材質は同じ種類の歩道（`render.py` の `SIDEWALK_PAVING`・`SIDEWALK_PAVINGS`）。高架下の建物の斜めの舗装（#1460）は歩道のタイルと同じ絵なので、そろうのはタイル。
+- 物（4 本。`marking_kinds.py` の group `verge`）: `ami_mark_verge`（灰色の敷石）・`ami_mark_verge_asphalt`・`_brick`・`_tile`。材質は同じ種類の歩道（`render.py` の `SIDEWALK_PAVING`・`SIDEWALK_PAVINGS`）。高架下の建物の舗装は歩道のタイルと同じ絵なので、そろうのはタイル（斜めの舗装を足す #1460 は v1.16 の後に入る予定）。
+- 見本: `ingame/verge_sample.nut`（`ingame/catalog.py` の区画 `verge`。4 種を同じ舗装の歩道と並べる）。
 - 形（`sheetlib/marking.py` の `_verge_jobs`）: タイルから、路側線の少し外（中心から 4.05。`MARKING_VERGE_IN`）までの車道を除いた残り全部を塗る。直線・行き止まり（直線と同じ絵）・坂・曲がり・斜め・近い斜め・T 字・十字・1 タイル。車道の側にだけ歩道と同じ幅の縁石を付け、タイルの辺には付けない（隣の歩道が道路の側の辺に自分の縁石を持つ）。
   - 4.05: 歩道の高さの板は画面で約 2px 持ち上がって奥を隠す。画面で横に走る斜めで路側線（3.37）に掛からない距離。
   - 持ち分は歩道と同じで、菱形を上へ 3 行広げる。板はタイルの外へ 0.15 出して継ぎ目を塞ぐ。

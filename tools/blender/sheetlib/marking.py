@@ -54,7 +54,7 @@ from . import core as _core
 from . import sheetlib as _s
 from .cells import ROAD_CY, _ground_mask, make_sheet, render_cell, save_own_mask, spread_rows
 from .core import H, SCALE, TILE, apply_slope, clear_models, make_material, material, mesh_object, set_anchor
-from .sidewalk import _tone_snow_slope
+from .sidewalk import PAVING_TH, SIDEWALK_RISE, _tone_snow_slope
 from .road_parts import (CENTER_DASHES, CENTER_DASHES_WIDE, CENTER_DASH_FRAC, CENTER_DASH_FRAC_WIDE, CURB_W, DIAG_EDGE, EDGE_CORNER_R, EDGE_LINE, LINE_TOP,
                          LINE_W, EXPWY_WALL_H, EXPWY_WALL_U, EXPWY_WALL_W, SIDEWALK_H, SNOW_LAYERS, WEAR_LAYERS, _M_CURB, _M_PAVING)
 
@@ -195,9 +195,9 @@ MARKING_ACCENT_Z = (MARKING_PAVE_Z[0], MARKING_PAVE_Z[1] + 0.001)  # 縞の板�
 # 車道の外の舗装（#1477。verge・verge_<舗装>）: 車道の側の縁を、下の道路の路側線（EDGE_LINE）の外の MARKING_VERGE_IN に置く。歩道の高さの板は、画面で上へ
 # 約 2px 持ち上がって奥を隠す。画面で横に走る斜め（奥行きが最も縮む向き。横の距離も DIAG_EDGE 倍）で路側線に掛からない距離が 4.05
 MARKING_VERGE_IN = 4.05
-MARKING_VERGE_TOP = 0.02      # 敷石の厚み（sidewalk.py の PAVING_TH と同じ）
+MARKING_VERGE_TOP = PAVING_TH   # 敷石の厚み
 MARKING_VERGE_SEAM = 0.15     # 板をタイルの辺の外へ出す長さ（隣のマスとの継ぎ目を塞ぐ。タイルの外は持ち分で切る）
-MARKING_VERGE_RISE = 3 * SCALE  # 持ち分を上へ広げる行数（sidewalk.py の SIDEWALK_RISE と同じ）
+MARKING_VERGE_RISE = SIDEWALK_RISE  # 持ち分を上へ広げる行数
 MARKING_VERGE_FAR = 20.0      # 切り抜く前の形の広さ
 MARKING_VERGE_STEPS = 24      # 曲がりの円弧を割る数
 MARKING_KINDS = tuple(marking_kinds.KINDS)  # 種類の一覧（marking_kinds.py。#352）
