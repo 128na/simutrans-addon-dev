@@ -52,6 +52,7 @@ REUSE = [
     ("tram_platform", "tram_platform_sample.nut", 8, 660, {}),  # 路面電車の低床ホーム（#1092）。約 92×19 マス
     ("station", "station_sample.nut", 110, 662, {}),  # 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）。35×15 マス。tram_platform の東
     ("plaza", "plaza_sample.nut", 150, 662, {}),  # 歩道・広場の小物（#1456）。29×27 マス。station の東
+    ("catenary_pole", "catenary_pole_sample.nut", 185, 662, {}),  # 壁の無い線路の柱つきの架線（#1499）。約 89×50 マス。plaza の東
     ("canal_scenic", "canal.nut", 416, 300, {}),
     ("depot", "depot.nut", 8, 390, {}),
     ("monorail", "monorail.nut", 110, 390, {}),
@@ -72,7 +73,7 @@ REUSE = [
     ("stayed", "stayed.nut", 8, 820, {}),
     ("road_pole", "road_pole_sample.nut", 212, 820, {}),  # 道路の電柱（#662）。約 77×25 マス
     ("narrow_crossing", "narrow_crossing_sample.nut", 270, 480, {}),  # 狭軌の踏切（#663）。約 115×123 マス
-    ("tollgate", "tollgate_sample.nut", 212, 920, {}),  # 料金所（#690。ADR 0026）。約 62×40 マス。y=920 の帯
+    ("tollgate", "tollgate_sample.nut", 212, 920, {}),  # 料金所（#690。ADR 0026）。約 73×57 マス。y=920 の帯
     ("expwy_main", "expwy_main_sample.nut", 8, 920, {}),  # 本線の列だけの高速道路の分岐・合流（#795）。約 85×86 マス。y=920 の帯
     ("expwy_lane", "expwy_lane_sample.nut", 290, 945, {}),  # 枝が 1 車線の道路の分岐・合流（#1093）。約 85×41 マス。滑走路の見本の南
     # 6 車線の T 字路（#687）。名前の網羅には 1 向きで足りるので、4 向きの行は 1 行だけ敷く（約 67×19 マス）
@@ -103,13 +104,14 @@ EXTENT = {
     "multilane_light": (34, 29),  # 4 車線（x=0〜13）と 6 車線（x=19〜33）の、十字（y=0〜14）と T 字（y=16〜28）
     "left_turn_diag": (98, 18),  # A・B・C の 3 つの十字（x を 40 ずつ。1 つは 18×18）
     "left_turn_diag6": (91, 43),  # 19×19 の区画を 24 おきに 4 列・2 行（2 行目は 3 区画）
-    "tollgate": (73, 40),  # WGEW・WEEW は bx=60 から x=60〜72（tollgate_sample.nut の grp）
+    "tollgate": (73, 57),  # WGEW・WEEW は bx=60 から x=60〜72（tollgate_sample.nut の grp）。逆向き（#1500）の区画 R が y=56 まで
     "expwy_main": (85, 86),
     "expwy_lane": (85, 41),
     "road_pole": (77, 25),
     "tram_platform": (92, 19),  # S2 の東西の線路が x=90 まで（tram_platform_sample.nut）。y は -1〜17
     "station": (35, 15),  # B の南北の線路が x=29・駅舎 x=30、A の列車が x=25 まで（station_sample.nut）。y は 0〜14
     "plaza": (29, 27),  # デッキが x=28、南北の坂が y=26 まで（plaza_sample.nut）
+    "catenary_pole": (89, 50),  # 十字へ入る線路が y=48、駅の線路が x=84 まで（catenary_pole_sample.nut）
     "platform": (109, 23),  # S2I の東西の線路が x=108 まで（platform_sample.nut の S1I・S2I）。y は 0〜22
     "viaduct": (20, 14),
     "riverbed": (10, 6),

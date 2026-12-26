@@ -275,7 +275,7 @@ S:6:4 \
 E:21:9 \
 N:43:11 \
 W:62:6"
-# 料金所の見本（ingame/tollgate_sample.nut。#690。原点が 1 つなので SEASONS の原点ごとに敷く）: G 一般道路・E 高速道路の南北（NS）・東西（EW）の版 0〜3、W 横に 3 つ並べた組
+# 料金所の見本（ingame/tollgate_sample.nut。#690。原点が 1 つなので SEASONS の原点ごとに敷く）: G 一般道路・E 高速道路の南北（NS）・東西（EW）の版 0〜3、W 横に 3 つ並べた組、R 逆向き（#1500）
 TOLLGATE_SPOTS="\
 GNS0:0:6 \
 GNS1:6:6 \
@@ -296,7 +296,15 @@ EEW3:38:34 \
 WGNS:61:6 \
 WENS:69:6 \
 WGEW:66:21 \
-WEEW:66:29"
+WEEW:66:29 \
+RNSs:0:46 \
+RNSe:6:46 \
+RPNS:12:46 \
+RWNS:19:46 \
+REWs:32:40 \
+REWe:32:46 \
+RPEW:32:52 \
+RWEW:50:41"
 # 盛土の見本（ingame/embankment_sample.nut。区画の原点は温暖側・降雪側の原点の 4 南）: A 線路の高架（東西）、B 線路の高架（南北）、R 道路の高架、
 #   M 台の輪、P 窪みの輪、S 坂、T 急坂、D 斜め（北西-南東）、E 斜め（北東-南西）、X 橋脚と同じタイル、Y1・Y2 角を四角錐にした版の台の輪・窪みの輪（#853）
 EMBANKMENT_SPOTS="\

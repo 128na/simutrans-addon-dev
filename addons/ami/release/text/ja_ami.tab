@@ -725,6 +725,12 @@ ami_road_trunk_tunnel
 幹線道路のトンネル（AMI）
 ami_sidewalk
 歩道（灰色の敷石）（AMI）
+ami_sidewalk_torii_red
+鳥居の歩道（朱塗り）（AMI）
+ami_sidewalk_torii_stone
+鳥居の歩道（石）（AMI）
+ami_sidewalk_torii_wood
+鳥居の歩道（素木）（AMI）
 ami_sidewalk_road
 歩道（灰色の敷石・道路用）（AMI）
 ami_sidewalk_asphalt
@@ -853,10 +859,14 @@ ami_tollgate_etc_opposite
 料金所（ETC専用・出入口 1 車線ずつ）（AMI）
 ami_tollgate_etc_same
 料金所（ETC専用・同じ向きの 2 車線）（AMI）
+ami_tollgate_etc_same_reverse
+料金所（ETC専用・同じ向きの 2 車線・逆向き）（AMI）
 ami_tollgate_staffed_opposite
 料金所（有人・出入口 1 車線ずつ）（AMI）
 ami_tollgate_staffed_same
 料金所（有人・同じ向きの 2 車線）（AMI）
+ami_tollgate_staffed_same_reverse
+料金所（有人・同じ向きの 2 車線・逆向き）（AMI）
 ami_tram
 路面軌道（AMI）
 ami_tram_catenary
@@ -931,6 +941,14 @@ ami_wall_rail_single_catenary
 線路の壁（架線つき）（AMI）
 ami_wall_rail_truss_catenary
 鉄橋の架線（壁なし）（AMI）
+ami_wall_rail_pole_back_catenary
+架線柱（片持ち。奥）（AMI）
+ami_wall_rail_pole_front_catenary
+架線柱（片持ち。手前）（AMI）
+ami_wall_rail_pole_twin_catenary
+架線柱（片持ち。斜め 2 本用）（AMI）
+ami_wall_rail_wire_catenary
+線路の架線（柱なし）（AMI）
 ami_wall_rail_twin
 線路の壁（斜め 2 本用）（AMI）
 ami_wall_rail_twin_catenary

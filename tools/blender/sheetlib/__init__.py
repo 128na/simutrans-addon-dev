@@ -13,6 +13,7 @@
     bridge_parts 橋の鋼の桁・端の台の桁座・柱の太さ（描き分けの bridge_dress。`from sheetlib import bridge_parts` で引く。#1220）
     through_bridge 下路トラスの橋（奥と手前の主構・開いた床）と、橋の中間の架線。`from sheetlib import through_bridge` で引く。#1329
     catenary_parts 架線（柱・梁・吊り金具・トロリ線。線路の壁の way-object の電化の版）
+    catenary_ground 壁の無い地上の線路の、柱つきの架線（片持ち）の部品。`from sheetlib import catenary_ground` で引く。#1499
     track_parts  線路の部品（道床・まくらぎ・レール・車止め・汚れ）
     slab_parts   スラブ軌道の部品（コンクリート道床・てん充層・スラブ・突起・締結装置。track_parts を import する）
     tram_parts   路面軌道の部品（コンクリートの床・縁の帯・レールの頭・溝・さび。track_parts を import する）

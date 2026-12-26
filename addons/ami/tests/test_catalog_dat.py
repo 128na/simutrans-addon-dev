@@ -230,6 +230,29 @@ class SidewalkRoadTest(unittest.TestCase):
             self.assertTrue(road["cursor"].startswith(f"{name}.0.1,"), name)
 
 
+class SidewalkToriiTest(unittest.TestCase):
+    """参道の鳥居（#1504）: 敷石は歩道の絵、鳥居は手前の絵。値・向き・坂・雪の列と offset（期待値はそのままの文字で書く）"""
+
+    def test_values_and_images(self):
+        dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
+        walk = {k: v for k, v in dats["ami_sidewalk"].items() if k.startswith("image")}
+        values = {"ami_sidewalk_torii_red": ("5000", "100"), "ami_sidewalk_torii_stone": ("8000", "60"),
+                  "ami_sidewalk_torii_wood": ("3000", "80")}
+        self.assertEqual(set(catalog.SIDEWALK_TORII), set(values))
+        for name, (cost, maintenance) in values.items():
+            d = dats[name]
+            self.assertEqual((d["waytype"], d["topspeed"], d["cost"], d["maintenance"]), ("water", "1", cost, maintenance), name)
+            self.assertEqual({k: v for k, v in d.items() if k.startswith("image")}, walk, name)
+            want = {}
+            for season, ns, ew in ((0, 2, 3), (1, 4, 5)):
+                for column, ribis, slopes in ((ns, ("ns", "n", "s"), (3, 12)), (ew, ("ew", "e", "w"), (6, 9))):
+                    cell = f"{name}.0.{column},-64,"
+                    want.update({f"frontimage[{r}][{season}]": cell + "-32" for r in ribis})
+                    want.update({f"frontimageup[{s}][{season}]": cell + "-40" for s in slopes})
+                    want.update({f"frontimageup2[{s}][{season}]": cell + "-48" for s in slopes})
+            self.assertEqual({k: v for k, v in d.items() if k.startswith("frontimage")}, want, name)
+
+
 class TunnelWallPackTest(unittest.TestCase):
     """トンネルの内壁（#688）が、付属の pak に入り、カーブの形ごとの版が自分のカーブのセルを指すこと"""
 
@@ -653,6 +676,20 @@ class DatTest(unittest.TestCase):
                 self.assertEqual(self.dats[name]["backimage[sw]"], f"{name}.2.5,-64,-32")
         self.assertLess(speed("ami_wall_rail_twin"), speed("ami_wall_rail_back_catenary"))
         self.assertLess(speed("ami_tram_catenary"), speed("ami_wall_rail_back"))
+        # 壁の無い線路の架線（#1499）: 壁だけより速く、架線つきの壁より遅い（引いても壁の架線が消えない）。柱なしは柱つきより速い
+        order = ("ami_wall_rail_twin", "ami_wall_rail_pole_back_catenary", "ami_wall_rail_pole_twin_catenary",
+                 "ami_wall_rail_wire_catenary", "ami_wall_rail_back_catenary")
+        for slow, fast in zip(order, order[1:]):
+            with self.subTest(slow=slow, fast=fast):
+                self.assertLess(speed(slow), speed(fast))
+        self.assertEqual(speed("ami_wall_rail_pole_front_catenary"), speed("ami_wall_rail_pole_back_catenary"))
+        # 分け合うタイル用は、西の線（nw・sw）が奥の版、東の線（ne・se）が手前の版のシートを借りる
+        twin = self.dats["ami_wall_rail_pole_twin_catenary"]
+        for side, src in (("nw", "back"), ("sw", "back"), ("ne", "front"), ("se", "front")):
+            refs = [v for k, v in twin.items() if k.startswith(("backdiagonal", "frontdiagonal")) and k.endswith(f"[{side}]")]
+            with self.subTest(side=side):
+                self.assertTrue(refs)
+                self.assertTrue(all(v.split(".")[0] == f"ami_wall_rail_pole_{src}_catenary" for v in refs), refs)
         # 電化の way-object の topspeed は電化した編成の速さを縛るので、同じ網のどの way より速い（本体は tram_track を track にする）
         net = lambda waytype: "track" if waytype == "tram_track" else waytype  # noqa: E731
         fastest = collections.defaultdict(int)

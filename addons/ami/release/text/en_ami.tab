@@ -725,6 +725,12 @@ ami_road_trunk_tunnel
 Trunk road tunnel (AMI)
 ami_sidewalk
 Sidewalk (gray paving stones) (AMI)
+ami_sidewalk_torii_red
+Torii sidewalk (vermilion) (AMI)
+ami_sidewalk_torii_stone
+Torii sidewalk (stone) (AMI)
+ami_sidewalk_torii_wood
+Torii sidewalk (plain wood) (AMI)
 ami_sidewalk_road
 Sidewalk (gray paving stones, road) (AMI)
 ami_sidewalk_asphalt
@@ -853,10 +859,14 @@ ami_tollgate_etc_opposite
 Toll gate (ETC only, one lane each way) (AMI)
 ami_tollgate_etc_same
 Toll gate (ETC only, two lanes same direction) (AMI)
+ami_tollgate_etc_same_reverse
+Toll gate (ETC only, two lanes same direction, reversed) (AMI)
 ami_tollgate_staffed_opposite
 Toll gate (staffed, one lane each way) (AMI)
 ami_tollgate_staffed_same
 Toll gate (staffed, two lanes same direction) (AMI)
+ami_tollgate_staffed_same_reverse
+Toll gate (staffed, two lanes same direction, reversed) (AMI)
 ami_tram
 Tram track (AMI)
 ami_tram_catenary
@@ -931,6 +941,14 @@ ami_wall_rail_single_catenary
 Track wall (with catenary) (AMI)
 ami_wall_rail_truss_catenary
 Truss bridge catenary (no walls) (AMI)
+ami_wall_rail_pole_back_catenary
+Catenary poles (cantilever, back) (AMI)
+ami_wall_rail_pole_front_catenary
+Catenary poles (cantilever, front) (AMI)
+ami_wall_rail_pole_twin_catenary
+Catenary poles (cantilever, two diagonal tracks) (AMI)
+ami_wall_rail_wire_catenary
+Rail catenary (no poles) (AMI)
 ami_wall_rail_twin
 Track wall (twin diagonal) (AMI)
 ami_wall_rail_twin_catenary

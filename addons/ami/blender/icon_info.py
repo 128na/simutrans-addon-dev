@@ -26,10 +26,11 @@ ROAD_LIGHT_MARK = "道"  # 道路の属性の歩道の街灯（#1182）の、版
 LIGHT_MARK = "灯"  # 中央分離帯の街灯つきの版（#1143）の、版の字（6 車線用は車線の数）の後ろに付ける字（版の無い物もカーソルの札に足す）
 PYRAMID_MARK = "錐"  # 角を四角錐にした盛土（ami_embankment_*_pyramid。#853）のアイコンの右下の札。閉じた斜め用の版と絵が同じなので字で見分ける（カーソルの札には足さない）
 CLOSED_MARK = "閉"  # 閉じた斜め用の盛土（ami_embankment_*_closed。#800）のアイコンの右下の札（#974。カーソルの札には足さない）
+TORII_MARKS = {"red": "朱", "stone": "石", "wood": "木"}  # 参道の鳥居（#1504）の右下の材の字（カーソルの札にも足す）
 ROAD_WALK_MARK = "道"  # 道路の属性の歩道（catalog.SIDEWALK_ROADS。#1180）のアイコンの右下の字。絵が歩道と同じなので字で見分ける（カーソルの札にも足す）
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
 DOUBLE_MARK = "複"  # 1 マス複線（catalog.RAIL_DOUBLE。#1103）のアイコンの右下の字。カーソルの札にも足す
-REVERSE_MARK = "逆"  # 逆向きの跨線橋（catalog.RAIL_FOOTBRIDGE_REVERSE。#1379）の右下の字。カーソルの札にも足す
+REVERSE_MARK = "逆"  # 逆向きの跨線橋（catalog.RAIL_FOOTBRIDGE_REVERSE。#1379）と料金所（catalog.TOLLGATES_REVERSE。#1500）の右下の字。カーソルの札にも足す
 # 都市型の上屋つきのホーム（#1451。#1452 の階段・エスカレーターのある物も）の右下の字（折板・明かり取り）。左上は catalog の mark（屋根だけは木の上屋と同じ「屋」、階段は「階」、エスカレーターは「エ」）。カーソルの札にも足す
 CANOPY_MARKS = {catalog.RAIL_CANOPY_FOLDED: "折", catalog.RAIL_CANOPY_SKYLIGHT: "明",
                 **{n: {"folded": "折", "skylight": "明"}[r] for n, (_, r) in catalog.RAIL_STAIR_PLATFORMS.items()}}
@@ -114,9 +115,11 @@ def describe(d):
             info["icon_mark"] = PYRAMID_MARK
         elif kind.icon == "embankment" and name.endswith(catalog.CLOSED_SUFFIX):
             info["icon_mark"] = CLOSED_MARK
+        elif name in catalog.SIDEWALK_TORII:
+            info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIDEWALK_TORII[name]]
         elif name in catalog.SIDEWALK_ROADS:
             info["icon_mark"] = info["plate_mark"] = ROAD_WALK_MARK
-        elif name == catalog.RAIL_FOOTBRIDGE_REVERSE:
+        elif name == catalog.RAIL_FOOTBRIDGE_REVERSE or name in catalog.TOLLGATES_REVERSE:
             info["icon_mark"] = info["plate_mark"] = REVERSE_MARK
         elif name in CANOPY_MARKS:
             info["icon_mark"] = info["plate_mark"] = CANOPY_MARKS[name]

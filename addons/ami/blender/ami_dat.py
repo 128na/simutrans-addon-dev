@@ -259,6 +259,10 @@ ROAD_MEDIAN_VALUES[f"{catalog.ROAD_MEDIAN_PLANTS['hedge']}_light"] = _light_valu
 CATENARY_VALUES = dict(cost=4000, maintenance=100, intro_year=1900, topspeed=1100)
 CATENARY_TWIN_TOPSPEED = CATENARY_VALUES["topspeed"] + 1
 TRUSS_CATENARY_TOPSPEED = CATENARY_VALUES["topspeed"] + 1  # 鉄橋の架線（#1329）。壁の架線の上に敷くと置き換わる
+# 壁の無い線路の架線（#1499）の速さ。並びの理由は docs/objects/rail.md の「壁の無い線路の架線」
+POLE_CATENARY_TOPSPEED = 1050
+POLE_TWIN_CATENARY_TOPSPEED = POLE_CATENARY_TOPSPEED + 1
+WIRE_CATENARY_TOPSPEED = 1060
 CATENARY = {f"{catalog.wall_rail(_v, _o)}_catenary": f"{catalog.wall_rail(_v, _o)}_catenary" for _o in (False, True) for _v in BASE_VARIANTS}
 TWIN_FROM_CATENARY = {k: v.replace("ami_wall_rail_", "ami_wall_rail_twin_catenary_") for k, v in TWIN_FROM.items()}
 # 路面軌道の架線（#376）: 費用・維持費は架線つきの壁と同じ。本体は読み込むときに tram_track の way-object を track にする
@@ -282,7 +286,7 @@ for _k in catalog.TUNNEL_WALL_KINDS:
     for _o in (False, True):
         for _c in (False, True):
             TUNNEL_WALLS[catalog.tunnel_wall_rail(_k, _o, _c)] = (False, _c, _o)
-EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
+EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [*catalog.POLE_CATENARY.values(), catalog.WIRE_CATENARY, catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
 
 
 # ---------------------------------------------------------------- 橋とトンネル（#19）
@@ -419,6 +423,26 @@ def truss_catenary_dat_text():
         for end in ends:
             text = re.sub(rf"^(back|front)image{re.escape(end)}={name}\.(\d+)\.\d+",
                           lambda m: f"{m[1]}image{end}={name}.{row + (WALL_FRONT_ROW if m[1] == 'front' else 0)}.{col}", text, flags=re.M)
+    return text
+
+
+def ground_catenary_dat_text(name, topspeed):
+    """壁の無い線路の架線（#1499）。セルは架線つきの壁と同じで、速さだけ違う"""
+    text = wall_dat_text(name, name, catenary=True)
+    return text.replace(f"topspeed={CATENARY_VALUES['topspeed']}", f"topspeed={topspeed}")
+
+
+def pole_twin_catenary_dat_text():
+    """柱つきの架線の、近い斜めの分け合うタイル用（#1499）。西の線は奥の版、東の線は手前の版のシートを借り、
+    アイコン・カーソルは奥の版のシートの使っていないセル（TWIN_ICON_CELLS）"""
+    name, back, front = catalog.POLE_TWIN_CATENARY, catalog.POLE_CATENARY["back"], catalog.POLE_CATENARY["front"]
+    text = wall_dat_text(name, back, twin=True, catenary=True)
+    for sheet in set(TWIN_FROM_CATENARY.values()):
+        text = text.replace(f"={sheet}.", f"={back if sheet.endswith('_back') else front}.")
+    text = text.replace(f"topspeed={CATENARY_TWIN_TOPSPEED}", f"topspeed={POLE_TWIN_CATENARY_TOPSPEED}")
+    icon, cursor = TWIN_ICON_CELLS
+    text = text.replace(f"icon=> {back}.0.0", f"icon=> {back}.{icon}").replace(f"cursor={back}.0.1,", f"cursor={back}.{cursor},")
+    assert "ami_wall_rail_twin_catenary" not in text
     return text
 
 
@@ -898,6 +922,33 @@ def sidewalk_dat_text(name, sheet):
     return NL.join(out) + NL
 
 
+# 参道の鳥居（catalog.SIDEWALK_TORII。#1504）: 敷石の歩道の値で、費用と維持費（1 マスの cr は cost / 100）が材で違う
+SIDEWALK_TORII_VALUES = {"red": dict(SIDEWALK_VALUES, cost=5000, maintenance=100), "stone": dict(SIDEWALK_VALUES, cost=8000, maintenance=60),
+                         "wood": dict(SIDEWALK_VALUES, cost=3000, maintenance=80)}
+# 鳥居の絵の列（blender/torii.py の FIRST_COLUMN から、南北の道・東西の道・南北の道の雪・東西の道の雪）と、出すつながりの向き・坂。
+# まっすぐと行き止まりにだけ出し、曲がり・T 字・十字・斜めは敷石だけ
+TORII_COLUMN = 2
+TORII_DIRECTIONS = ((("ns", "n", "s"), (3, 12)), (("ew", "e", "w"), (6, 9)))  # (つながり, 坂)
+# 絵の y（pak128 の値。SCALE を掛けて書く）。坂の絵は平らな絵を 1 段ぶん（frontimageup2 は 2 段ぶん）上げて使う
+TORII_Y = {"frontimage": -32, "frontimageup": -40, "frontimageup2": -48}
+
+
+def sidewalk_torii_dat_text(name, material):
+    """参道の鳥居の歩道の way の dat。image[…] は ami_sidewalk のシート、frontimage[…] は鳥居のシート name"""
+    v = SIDEWALK_TORII_VALUES[material]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。鳥居のある敷石の歩道の way（敷石の絵は {catalog.SIDEWALK} のシート）。シートは blender/render.py が描く",
+                "way", name, v["intro_year"],
+                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    out += _season_way_images(catalog.SIDEWALK, SIDEWALK_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
+    for season in (0, 1):
+        for n, (ribis, slopes) in enumerate(TORII_DIRECTIONS):
+            cell = f"{name}.0.{TORII_COLUMN + n + 2 * season}"
+            at = {key: f"{cell},{-64 * sheet_settings.SCALE},{y * sheet_settings.SCALE}" for key, y in TORII_Y.items()}
+            out += [f"frontimage[{k}][{season}]={at['frontimage']}" for k in ribis]
+            out += [f"{key}[{s}][{season}]={at[key]}" for s in slopes for key in ("frontimageup", "frontimageup2")]
+    return NL.join(out) + NL
+
+
 # 空港の way（air。ADR 0025・#689）: 値は pak256 の大型空港（objects/airport/draw_airport_large.py の WAYS）と同じ。
 # topspeed は 大型誘導路 25 > 路肩 10 > 曲がりの外側の路肩の端 9 の順。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、
 # つながる向きだけ足す（bauer/wegbauer.cc の build_track）。この順なら、路肩の端を路肩の 1 升目から引いても、その升は路肩のまま残る（Ctrl を押さずに引くとき）。誘導路の升に路肩を通しても誘導路が残る
@@ -1205,11 +1256,11 @@ TOLLGATE_INTRO_YEAR = 1900
 TOLLGATE_LAYOUTS = sheet_rows.TOLLGATE_LAYOUTS
 TOLLGATE_SNOW_ROWS = sheet_rows.TOLLGATE_SNOW_ROWS
 TOLLGATE_BOOTH_WORDS = {"staffed": "有人", "etc": "ETC 専用"}
-TOLLGATE_LANE_WORDS = {"opposite": "出入口 1 車線ずつ", "same": "同じ向きの 2 車線"}
+TOLLGATE_LANE_WORDS = {"opposite": "出入口 1 車線ずつ", "same": "同じ向きの 2 車線", "same_reverse": "同じ向きの 2 車線・逆向き"}
 
 
 def tollgate_dat_text(name):
-    booth, lanes = name[len(catalog.PREFIX + "tollgate_"):].split("_")
+    booth, lanes = name[len(catalog.PREFIX + "tollgate_"):].split("_", 1)
     cells = [(key, layout, 0, 0, season, (season * TOLLGATE_SNOW_ROWS + front, layout))
              for season in (0, 1) for layout in range(TOLLGATE_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。料金所（{TOLLGATE_BOOTH_WORDS[booth]}・{TOLLGATE_LANE_WORDS[lanes]}。道路の停留所の作り。荷を扱わない）。シートは blender/render.py が描く（sheetlib の tollgate.py）",
@@ -1568,6 +1619,10 @@ def write_all():
             put(name, text(name, base, sheet))
     put(catalog.TRUSS_BRIDGE, truss_bridge_dat_text())
     put(catalog.TRUSS_CATENARY, truss_catenary_dat_text())
+    for name in catalog.POLE_CATENARY.values():
+        put(name, ground_catenary_dat_text(name, POLE_CATENARY_TOPSPEED))
+    put(catalog.POLE_TWIN_CATENARY, pole_twin_catenary_dat_text())
+    put(catalog.WIRE_CATENARY, ground_catenary_dat_text(catalog.WIRE_CATENARY, WIRE_CATENARY_TOPSPEED))
     for name, (track, road) in catalog.CROSSINGS.items():
         put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
     for name, (track, road) in catalog.STREET_CROSSINGS.items():  # 細い田舎道の踏切（#1331・#1348）
@@ -1614,6 +1669,8 @@ def write_all():
     for name in (*catalog.ROADSIGN_TRAFFIC_LIGHTS, *catalog.ROADSIGN_MAST_LIGHTS):
         put(name, traffic_light_dat_text(name))
     put(catalog.DECK_LAMP, deck_lamp_dat_text(catalog.DECK_LAMP))
+    for name, material in catalog.SIDEWALK_TORII.items():
+        put(name, sidewalk_torii_dat_text(name, material))
     for name, kind in catalog.PLAZA_ITEMS.items():
         put(name, plaza_item_dat_text(name, kind))
 
