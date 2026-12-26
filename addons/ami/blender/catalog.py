@@ -122,6 +122,12 @@ def wall_rail(variant, old=False):
 TRUSS_BRIDGE = f"{PREFIX}rail_ballast_truss_bridge"
 TRUSS_CATENARY = f"{PREFIX}wall_rail_truss_catenary"
 
+# 壁の無い地上の線路の架線（#1499。ADR 0054）。片持ちの柱は奥・手前の版と、近い斜めの分け合うタイル用の twin（奥の版と手前の版のシートを借りる）。
+# 柱なし（線だけ）は踏切や高架の分かれ目で柱つきから張り替える物。旧描画位置の版は無い
+POLE_CATENARY = {_v: f"{PREFIX}wall_rail_pole_{_v}_catenary" for _v in ("back", "front")}
+POLE_TWIN_CATENARY = f"{PREFIX}wall_rail_pole_twin_catenary"
+WIRE_CATENARY = f"{PREFIX}wall_rail_wire_catenary"
+
 
 TUNNEL_WALL_KINDS = ("box", "shield")  # トンネルの内壁の way-object の形（開削・シールド。#688）
 
@@ -785,6 +791,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_lane_", NameKind("road", "1 車線の{wt}の壁", mark="1")),  # 見た目だけ 1 車線の道路の壁（#1089）
     ("wall_road_", NameKind("road", "{wt}の壁")),
     ("wall_rail_truss_catenary$", NameKind("rail", "鉄橋の架線", mark="橋")),  # #1329
+    ("wall_rail_pole_", NameKind("rail", "線路の架線柱", mark="柱")),  # #1499
+    ("wall_rail_wire_", NameKind("rail", "線路の架線（柱なし）", mark="線")),  # #1499
     ("wall_rail_", NameKind("rail", "{wt}の壁")),
     # トンネルの内壁（#688）: 左上に「開」（開削）・「盾」（シールド）
     ("tunnel_box_rail", NameKind("rail", "{wt}のトンネルの内壁", mark="開")),

@@ -937,6 +937,14 @@ ami_wall_rail_single_catenary
 Track wall (with catenary) (AMI)
 ami_wall_rail_truss_catenary
 Truss bridge catenary (no walls) (AMI)
+ami_wall_rail_pole_back_catenary
+Catenary poles (cantilever, back) (AMI)
+ami_wall_rail_pole_front_catenary
+Catenary poles (cantilever, front) (AMI)
+ami_wall_rail_pole_twin_catenary
+Catenary poles (cantilever, two diagonal tracks) (AMI)
+ami_wall_rail_wire_catenary
+Rail catenary (no poles) (AMI)
 ami_wall_rail_twin
 Track wall (twin diagonal) (AMI)
 ami_wall_rail_twin_catenary

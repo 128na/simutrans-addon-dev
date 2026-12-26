@@ -937,6 +937,14 @@ ami_wall_rail_single_catenary
 線路の壁（架線つき）（AMI）
 ami_wall_rail_truss_catenary
 鉄橋の架線（壁なし）（AMI）
+ami_wall_rail_pole_back_catenary
+架線柱（片持ち。奥）（AMI）
+ami_wall_rail_pole_front_catenary
+架線柱（片持ち。手前）（AMI）
+ami_wall_rail_pole_twin_catenary
+架線柱（片持ち。斜め 2 本用）（AMI）
+ami_wall_rail_wire_catenary
+線路の架線（柱なし）（AMI）
 ami_wall_rail_twin
 線路の壁（斜め 2 本用）（AMI）
 ami_wall_rail_twin_catenary
