@@ -325,6 +325,8 @@ python -X utf8 pack/build.py                                                    
 - `build.py`・`blender/ami_dat.py`・`check.sh` は、1 つの作業ツリーの中で同時に 1 つしか動かない（`blender/src_lock.py` のロック。`work/src.lock`。#326）。先に動いている物があれば、その持ち主を 1 行出して終わるまで待つ（上限は環境変数 `SRC_LOCK_WAIT` の秒数。既定 1800。超えたら止まる）。ロックは OS のファイルロックなので、強制終了しても残らない。`check.sh` が中で呼ぶ `ami_dat.py`・`build.py` は取り直さない。シートの描画（`render.py`・`render_parallel.py`・`icons.py`）はロックを取らない
   - `check.sh` は dat の書き忘れを、`src/` の dat を消さずに、`ami_dat.py --out <一時のフォルダ>` の出力と比べて見る（`blender/dat_check.py`）
   - `check.sh` が流す `tools/ci` の unittest は `test_doc_lists.py` だけ。`tools/ci/test_*.py` の全部は CI の `md-links` の workflow が流す。`tools/blender/` か `tools/ci/` を直したら、push の前にリポジトリの直下で `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"` も流す（`addons/ami/check.sh` と `.github/workflows/md-links.yml` で確かめた。2026-12-26）
+  - `check.sh` と `tools/ci` の unittest（`python -m unittest discover -s tools/ci …`）は、並べて流さず順に流す。`tools/ci/test_render_busy.py` と `tests/test_game_remove.py`（`check.sh` が流す）は待ちに秒の上限があり、負荷がかかると落ちることがある（上限は各テストのコードで確かめた。2026-12-27）
+  - `check.sh` の出力をファイルに向けるときは、同じ行の後ろに別のコマンドを並べない（`bash check.sh > x.log 2>&1; echo 済` は、検査が失敗しても終了コードが 0 になる）。並べるなら `…; echo "exit=$?" >> x.log` のように終了コードを残す
   - `build.py` も始めに同じ比べをして、dat が今の `ami_dat.py` の出力と違えば、流すコマンドを出して組まずに止まる（組む大きさの `src/` か `src256/`。`SHEET_LAYOUT=1` は見ない。#952）
 - レイアウト検証用モードの pak は `SHEET_LAYOUT=1` で描いた後、`SHEET_LAYOUT=1 python -X utf8 pack/build.py`（`work/layout/dist/` に作る）
 - 同じシートの通常の描画とレイアウト検証用の描画を同時に動かさない。セルごとの生の絵（`work/<シート>_<セル>.png`）の名前が同じで、互いのセルを取り込んだシートができた（2026-11-17）
@@ -437,6 +439,8 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 
 ゲームでの確認は、検証用のフォルダ（`addon_check`。親フォルダの `AGENTS.md`）の写しを OTRP（v64）で起動し、MCP のスクリプトを流す。`ingame/` のスクリプトの起動・停止は `ingame/game_lib.sh` の共通の関数で、実行ファイル・地図・設定の既定は v64（`sim-WinGDI64-OTRPv64.exe`・`flat_1024_left_3.sve`・`settings.xml.v64`）。地図は 1024 四方で、x=0〜507 が温暖（高さ 0）、x=512〜1022 が降雪の高さの台地（高さ 8）。台地は塗らなくても雪で、地形を上げ下げしても雪のまま（[`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.1）。`GAME_DIR` は必ず渡し（絶対パスを既定に持たない）、`PORT` は作業ごとに割り当てられた範囲の中を渡す。
 ゲームは最小化して起動し、使っている窓から最前面を奪わない（`ingame/launch_min.py`。撮影と MCP は最小化のまま動く。#654、本体の癖は [`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.2.2）。開いたままのゲームを画面で見るときは、タスクバーから戻す。`GAME_KEEP=1` を付けると、今までどおり画面に出して起動する（呼び方によっては最前面に出る）。`game_cleanup` で閉じるスクリプトは閉じなくなる（`before_after.sh` と `sample_parallel.sh` はこの指定でも閉じる）。
+`ingame/` の `sample_check.sh` などは、今ある `dist/` の pak をそのまま入れる（組み直さない）。絵や dat を直した・ブランチを替えた後は、撮る前に `pack/build.py` を流し直す（古い pak の絵が写る。`shoot.py` は描いて組んでから撮る）。
+起動が「ポート … で既にゲームが動いている」で止まったら、そのまま撮る道具を流さない。撮る道具（`sample_capture.sh` など）はポートにつなぐだけなので、残っていた古いゲームの画面を撮る（`ingame/game_lib.sh` の `game_start`・`sample_capture.sh` の読み。2026-12-27）。
 makeobj は本家と同じもの（60.12）なので、ふだんの確認は OTRP だけで行う。配る前に、配る pak で本家 125.0.1 が起動することを `pack/std_start.py`（`release_check.py` の `std` の段。本家のフォルダの写しで起動し、落ちずに起動の画面まで進むかを見る）で確かめる。敷けるかと見た目は、ユーザーが確かめる（スクリプトが使えない。ACCEPTANCE の 6-4）。
 
 ```bash

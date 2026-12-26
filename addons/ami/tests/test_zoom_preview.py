@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
+from fractions import Fraction
 
 import numpy as np
 from PIL import Image
@@ -123,6 +124,56 @@ class RezoomTest(unittest.TestCase):
     def test_image_smaller_than_the_divisor_is_not_drawn(self):
         self.assertEqual(self.cells(sprite(0, 16), 8), {})   # 高さ 4 は 1/8 で 0
         self.assertEqual(self.cells(sprite(0, 1), 2), {})
+
+
+class FractionZoomTest(unittest.TestCase):
+    """3/4・5/8（本体の zoom_num・zoom_den）。区画は元の画素を繰り返して読むので、特別な色は広がる。"""
+
+    def row(self, rgba, zoom, offset=(0, 0)):
+        part, (left, _) = z.rezoom(z.encode(rgba), zoom, offset)
+        return {left + x: int(part[0, x]) for x in np.nonzero(part[0] != z.NONE)[0]}
+
+    def test_three_quarters_samples_like_the_engine(self):
+        # 出力 x が読む元の列は (x*4+0..3)/3 → x=0: 0,0,0,1  x=1: 1,1,2,2  x=2: 2,3,3,3
+        img = np.zeros((16, 16, 4), np.uint8)
+        for x, v in enumerate((40, 120, 200, 240)):
+            img[0:4, x] = (v, v, v, 255)
+        out = self.row(img, Fraction(3, 4))
+        self.assertEqual({x: v & 31 for x, v in out.items()},
+                         {0: (5 * 3 + 15) // 4, 1: (15 * 2 + 25 * 2) // 4, 2: (25 + 30 * 3) // 4})
+
+    def test_width_is_rounded_up_to_a_multiple_then_scaled(self):
+        img = sprite(0, 8)
+        self.assertEqual(len(self.row(img, Fraction(3, 4))), 6)   # 8 → 6
+        self.assertEqual(len(self.row(img, Fraction(5, 8))), 5)   # 8 → 5
+
+    def test_special_color_takes_every_block_that_reads_it(self):
+        img = np.zeros((16, 16, 4), np.uint8)
+        img[0:8, 0:8] = (80, 80, 80, 255)
+        img[0:8, 3] = (0x57, 0x65, 0x6F, 255)
+        for zoom, expected in ((Fraction(3, 4), [2]), (Fraction(5, 8), [1, 2])):
+            out = self.row(img, zoom)
+            self.assertEqual([x for x, v in out.items() if v >> 40 != z.OPAQUE], expected)
+
+    def test_negative_remainder_truncates_toward_zero(self):
+        # 本体の中の位置が -1 のとき余りは -3。(x*4+0..3 + 3)/3 は 0 の側へ切る
+        img = np.zeros((16, 16, 4), np.uint8)
+        for x, v in enumerate((40, 120, 200, 240)):
+            img[0:4, x] = (v, v, v, 255)
+        out = self.row(img, Fraction(3, 4), offset=(-1, 0))
+        self.assertEqual(out[0] & 31, (15 * 3 + 25) // 4)   # 読む列は 1,1,1,2
+
+    def test_grid_and_cli_accept_fractions(self):
+        with tempfile.TemporaryDirectory() as d:
+            sheet = os.path.join(d, "s.png")
+            Image.fromarray(sprite(0, 8)).save(sheet)
+            out = os.path.join(d, "o.png")
+            z.main([sheet, "--size", "16", "--offset=0,0", "--zooms=1,3/4,5/8", "--scale", "1", "-o", out])
+            with Image.open(out) as img:
+                self.assertGreater(img.height, 16)
+        for bad in ("2/1", "1/3", "0/4"):
+            with self.assertRaises(SystemExit):
+                z.parse_zoom(bad)
 
 
 class BlendTest(unittest.TestCase):

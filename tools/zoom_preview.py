@@ -6,7 +6,8 @@ colorpixcopy・calc_base_pal_from_night_shift、OTRP-KUTAv6）に合わせて、
 使い方（リポジトリの直下で。セルは dat と同じ「行,列」）:
     python -X utf8 tools/zoom_preview.py addons/ami/src/ami_rail_ballast.png --back 0,2 -o out.png
     python -X utf8 tools/zoom_preview.py <シート.png> --back 0,0 --front 4,0 --repeat 3x3 --before <前のシート.png> -o out.png
-列は、元の色（PNG のまま）・昼・夜（--before があれば、前の昼が先頭に足される）。行は倍率（等倍・1/2・1/4・1/8）で、どれも同じ大きさに拡大する。
+列は、元の色（PNG のまま）・昼・夜（--before があれば、前の昼が先頭に足される）。行は倍率（既定は等倍・1/2・1/4・1/8）で、どれも同じ大きさに拡大する。
+--zooms は縮小の分母か分数で渡す（--zooms=1,3/4,5/8,1/2）。分数は本体の倍率の 3/4・5/8・3/8 も下見できる。
 --size と --offset は、セルの大きさと dat の位置合わせ（AMI の pak128 は 256 と -64,-32。pak128 本家の形は --size 128 --offset=0,0）。
 --repeat は同じセルを敷き詰める（面のまだらを見る）。--site は、敷地のタイルをシートから x=列・y=行の順に取る（建物）。
 
@@ -21,13 +22,15 @@ colorpixcopy・calc_base_pal_from_night_shift、OTRP-KUTAv6）に合わせて、
 雪の版はシートの雪の行を指定し、地面の色は --ground=206,216,230 で渡す。重ねた絵は --before の列にも同じ物が入る。
 """
 import argparse
+import math
+from fractions import Fraction
 
 import numpy as np
 from PIL import Image, ImageDraw
 
 CLEAR = (231, 255, 255)   # #E7FFFF（makeobj が透明にする色）
 GROUND = (104, 120, 72)   # 下に敷く草の色（目安）
-ZOOMS = (1, 2, 4, 8)      # 縮小の分母
+ZOOMS = (1, 2, 4, 8)      # 既定の倍率（縮小の分母。分数は Fraction）
 
 # 特別な色（descriptor/image.cc の rgbtab の並び）。0〜15 は会社の色、16〜30 は光る色
 PLAYER = (
@@ -78,31 +81,46 @@ def encode(rgba):
     return out
 
 
-def rezoom(pix, den, offset=(0, 0)):
-    """pak の画素を 1/den に縮める。戻り値は (画素の配列, 左上の位置)。位置はセルの原点からの画面の画素（dat の位置合わせを含まない）。
+def _ratio(zoom):
+    """倍率（分母の整数 2 か、分数 Fraction(3, 4)）→ (分子, 分母)。"""
+    z = Fraction(1, zoom) if isinstance(zoom, int) else Fraction(zoom)
+    return z.numerator, z.denominator
 
-    本体と同じく、透明でない範囲を絵の範囲とし、幅と高さを den の倍数に切り上げる。区画の切り方は、本体の中の位置（範囲の左上 + offset）を
-    den で割った余りの分だけずれる。区画に特別な色か半透明があれば最初の 1 つ、無ければ 5 ビットの平均（透明でない画素だけ）。"""
+
+def _trunc(a, b):
+    """C の整数の割り算（0 の側へ切る）。"""
+    return int(a / b)
+
+
+def _sources(i, num, den, rem, size):
+    """縮めた絵の i 番目の画素が読む、元の画素の番号（本体の xreal1〜。範囲の外は除く。3/4 では同じ番号が 2 回入る）。"""
+    return [u for u in (_trunc(i * den + k - rem, num) for k in range(den)) if 0 <= u < size]
+
+
+def rezoom(pix, zoom, offset=(0, 0)):
+    """pak の画素を倍率 zoom（分母の整数か Fraction）に縮める。戻り値は (画素の配列, 左上の位置)。位置はセルの原点からの画面の画素（dat の位置合わせを含まない）。
+
+    本体と同じく、透明でない範囲を絵の範囲とし、幅と高さを den の倍数に切り上げて num/den を掛ける。区画の切り方は、本体の中の位置
+    （範囲の左上 + offset）に num を掛けて den で割った余りの分だけずれる。区画に特別な色か半透明があれば最初の 1 つ、無ければ 5 ビットの平均（透明でない画素だけ）。"""
+    num, den = _ratio(zoom)
     ys, xs = np.nonzero(pix != NONE)
     if len(ys) == 0:
         return np.full((0, 0), NONE, np.int64), (0, 0)
     x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
     if den == 1:
         return pix[y0:y1, x0:x1].copy(), (int(x0), int(y0))
-    if (x1 - x0) // den == 0 or (y1 - y0) // den == 0:  # 本体は、切り捨てた幅か高さが 0 の絵を描かない
+    if (x1 - x0) * num // den == 0 or (y1 - y0) * num // den == 0:  # 本体は、切り捨てた幅か高さが 0 の絵を描かない
         return np.full((0, 0), NONE, np.int64), (0, 0)
     bx, by = int(x0) + offset[0], int(y0) + offset[1]
-    xr, yr = int(np.fmod(bx, den)), int(np.fmod(by, den))  # C の余り（負なら負）
-    w = -(-(x1 - x0) // den)
-    h = -(-(y1 - y0) // den)
+    xr, yr = int(np.fmod(bx * num, den)), int(np.fmod(by * num, den))  # C の余り（負なら負）
+    w = -(-(x1 - x0) // den) * num
+    h = -(-(y1 - y0) // den) * num
     crop = pix[y0:y1, x0:x1]
     out = np.full((h, w), NONE, np.int64)
     for y in range(h):
         for x in range(w):
-            u = x * den - xr + np.arange(den)
-            v = y * den - yr + np.arange(den)
-            u = u[(u >= 0) & (u < x1 - x0)]
-            v = v[(v >= 0) & (v < y1 - y0)]
+            u = _sources(x, num, den, xr, x1 - x0)
+            v = _sources(y, num, den, yr, y1 - y0)
             block = crop[np.ix_(v, u)].ravel()
             block = block[block != NONE]
             if len(block) == 0:
@@ -113,8 +131,8 @@ def rezoom(pix, den, offset=(0, 0)):
             else:
                 c = [int((((block >> s) & 31).sum()) // len(block)) for s in (10, 5, 0)]
                 out[y, x] = (c[0] << 10) | (c[1] << 5) | c[2]
-    left = int(bx / den) - int(offset[0] / den)  # C の割り算（0 の側へ切る）
-    top = int(by / den) - int(offset[1] / den)
+    left = _trunc(bx * num, den) - _trunc(offset[0] * num, den)
+    top = _trunc(by * num, den) - _trunc(offset[1] * num, den)
     return out, (left, top)
 
 
@@ -183,18 +201,19 @@ def to_rgb(c565):
     return (c565 * np.array([8, 4, 8])).astype(np.uint8)
 
 
-def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUND, under=(), over=()):
+def view(tiles, zoom, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUND, under=(), over=()):
     """tiles = [(x, y, back, front)]（back・front はセルの RGBA の配列）の敷地を、ある倍率で描く。
 
     画面の位置は、x が右下、y が左下へ、1 タイルで横 raster/2・縦 raster/4（等倍）。raw は元の色（色の段・夜を掛けない）。
     under・over は、どのタイルにも back の下・front の上に重ねる別の絵 [(セルの RGBA, その絵の offset)]。"""
+    num, den = _ratio(zoom)
     size = tiles[0][2].shape[1]
     wx, wy = max(t[0] for t in tiles), max(t[1] for t in tiles)
     # 位置合わせの違う絵がセルの外へ出る分だけ、画面を広げる
     (lead_x, lead_y), (tail_x, tail_y) = _margins(offset, under, over)
-    pad_x, pad_y = -(-lead_x // den), -(-lead_y // den)
-    w = -(-(size + (wx + wy) * (raster // 2) + tail_x) // den) + 8 + pad_x
-    h = -(-(size + (wx + wy) * (raster // 4) + tail_y) // den) + 8 + pad_y
+    pad_x, pad_y = -(-lead_x * num // den), -(-lead_y * num // den)
+    w = -(-(size + (wx + wy) * (raster // 2) + tail_x) * num // den) + 8 + pad_x
+    h = -(-(size + (wx + wy) * (raster // 4) + tail_y) * num // den) + 8 + pad_y
     ground = np.array(ground, np.int64)
     if raw:
         canvas = np.broadcast_to(ground, (h, w, 3)).copy()
@@ -202,18 +221,18 @@ def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUN
         g = (ground * _night_mult(night)).astype(np.int64)
         canvas = np.broadcast_to(_to565(g[0], g[1], g[2]), (h, w, 3)).copy()
     for tx, ty, back, front in sorted(tiles, key=lambda t: (t[0] + t[1], t[1])):
-        ox = (tx - ty + wy) * (raster // 2) // den
-        oy = (tx + ty) * (raster // 4) // den
+        ox = (tx - ty + wy) * (raster // 2) * num // den
+        oy = (tx + ty) * (raster // 4) * num // den
         for layer, lo in _layers(back, front, offset, under, over):
             # 位置合わせの違う絵は、縮小後の offset の差だけずらす（rezoom の戻り値は、その絵の offset を含まない位置）
-            ax = pad_x + ox + int(lo[0] / den) - int(offset[0] / den)
-            ay = pad_y + oy + int(lo[1] / den) - int(offset[1] / den)
+            ax = pad_x + ox + _trunc(lo[0] * num, den) - _trunc(offset[0] * num, den)
+            ay = pad_y + oy + _trunc(lo[1] * num, den) - _trunc(offset[1] * num, den)
             if raw:
                 # 元の色: 縮小はしても、色は 8 ビットのまま（透明色と α 0 を抜いた平均）
-                part, (left, top) = _raw_rezoom(layer, den, lo)
+                part, (left, top) = _raw_rezoom(layer, zoom, lo)
                 _paste(canvas, part[..., :3], part[..., 3].astype(np.int64), ax + left, ay + top, raw=True)
             else:
-                part, (left, top) = rezoom(encode(layer), den, lo)
+                part, (left, top) = rezoom(encode(layer), zoom, lo)
                 color, weight = screen_colors(part, night)
                 _paste(canvas, color, weight, ax + left, ay + top)
     return canvas.astype(np.uint8) if raw else to_rgb(canvas)
@@ -222,7 +241,7 @@ def view(tiles, den, night=0, offset=(0, 0), raw=False, raster=128, ground=GROUN
 def _margins(offset, under, over):
     """重ねる絵が本体の絵のセルより前（左・上）と後ろ（右・下）へずれる、等倍の画素の最大。((x, y), (x, y))。"""
     shifts = [(lo[0] - offset[0], lo[1] - offset[1]) for _, lo in list(under) + list(over)]
-    step = max(ZOOMS)  # 左・上の余白は分母の倍数にする（grid の切り抜きが画面の外に出ないように）
+    step = max(ZOOMS)  # 左・上の余白は 8 の倍数にする（どの分母でも割り切れ、grid の切り抜きが画面の外に出ない）
     lead = tuple(-(-max([0] + [-d[i] for d in shifts]) // step) * step for i in (0, 1))
     return lead, tuple(max([0] + [d[i] for d in shifts]) for i in (0, 1))
 
@@ -233,7 +252,8 @@ def _layers(back, front, offset, under, over):
     return list(under) + main_layers + list(over)
 
 
-def _raw_rezoom(rgba, den, offset):
+def _raw_rezoom(rgba, zoom, offset):
+    num, den = _ratio(zoom)
     a = rgba.astype(np.int64).copy()
     a[((a[..., 0] == CLEAR[0]) & (a[..., 1] == CLEAR[1]) & (a[..., 2] == CLEAR[2])), 3] = 0
     pix = np.where(a[..., 3] > 7, 1, NONE)
@@ -241,22 +261,20 @@ def _raw_rezoom(rgba, den, offset):
     if len(ys) == 0:
         return np.zeros((0, 0, 4), np.int64), (0, 0)
     x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
-    if (x1 - x0) // den == 0 or (y1 - y0) // den == 0:
+    if (x1 - x0) * num // den == 0 or (y1 - y0) * num // den == 0:
         return np.zeros((0, 0, 4), np.int64), (0, 0)
     crop = a[y0:y1, x0:x1]
     bx, by = int(x0) + offset[0], int(y0) + offset[1]
-    xr, yr = int(np.fmod(bx, den)), int(np.fmod(by, den))
-    w, h = -(-(x1 - x0) // den), -(-(y1 - y0) // den)
+    xr, yr = int(np.fmod(bx * num, den)), int(np.fmod(by * num, den))
+    w, h = -(-(x1 - x0) // den) * num, -(-(y1 - y0) // den) * num
     out = np.zeros((h, w, 4), np.int64)
     for y in range(h):
         for x in range(w):
-            u = x * den - xr + np.arange(den)
-            v = y * den - yr + np.arange(den)
-            block = crop[np.ix_(v[(v >= 0) & (v < y1 - y0)], u[(u >= 0) & (u < x1 - x0)])].reshape(-1, 4)
+            block = crop[np.ix_(_sources(y, num, den, yr, y1 - y0), _sources(x, num, den, xr, x1 - x0))].reshape(-1, 4)
             block = block[block[:, 3] > 7]
             if len(block):
                 out[y, x] = block.sum(0) // len(block)
-    return out, (int(bx / den) - int(offset[0] / den), int(by / den) - int(offset[1] / den))
+    return out, (_trunc(bx * num, den) - _trunc(offset[0] * num, den), _trunc(by * num, den) - _trunc(offset[1] * num, den))
 
 
 def _paste(canvas, color, weight, left, top, raw=False):
@@ -298,7 +316,7 @@ def grid(tiles, before=None, night=4, offset=(0, 0), zooms=ZOOMS, scale=3, raste
     columns += [("source", tiles, 0, True), ("day", tiles, 0, False), ("night %d" % night, tiles, night, False)]
     # 切り抜く範囲は本体の絵（before があれば後の絵）と重ねる絵の外接
     x0, y0, x1, y1 = _extent(tiles, raster, offset, under, over)
-    step = max(zooms)  # どの倍率でも端が切れないように、範囲を分母の倍数に広げる
+    step = math.lcm(*(_ratio(z)[1] for z in zooms))  # どの倍率でも端が切れないように、範囲を分母の公倍数に広げる
     x0, y0, x1, y1 = x0 // step * step, y0 // step * step, -(-x1 // step) * step, -(-y1 // step) * step
     w, h = (x1 - x0) * scale, (y1 - y0) * scale
     head, gap = 16, 8
@@ -306,11 +324,12 @@ def grid(tiles, before=None, night=4, offset=(0, 0), zooms=ZOOMS, scale=3, raste
     draw = ImageDraw.Draw(out)
     for i, (name, part, level, raw) in enumerate(columns):
         draw.text(((w + gap) * i + 2, 2), name, fill=(0, 0, 0))
-        for r, den in enumerate(zooms):
-            img = Image.fromarray(view(part, den, level, offset, raw, raster, ground, under, over))
+        for r, zoom in enumerate(zooms):
+            num, den = _ratio(zoom)
+            img = Image.fromarray(view(part, zoom, level, offset, raw, raster, ground, under, over))
             lead_x, lead_y = _margins(offset, under, over)[0]
-            pad = (-(-lead_x // den), -(-lead_y // den))  # view が左・上に足した分
-            box = tuple(int(v // den) + pad[i % 2] for i, v in enumerate((x0, y0, x1, y1)))
+            pad = (-(-lead_x * num // den), -(-lead_y * num // den))  # view が左・上に足した分
+            box = tuple(int(v * num // den) + pad[i % 2] for i, v in enumerate((x0, y0, x1, y1)))
             out.paste(img.crop(box).resize((w, h), Image.NEAREST), ((w + gap) * i, head + (h + gap) * r))
     return out
 
@@ -342,6 +361,14 @@ def parse_layer(text, size):
     return load_cell(Image.open(path), *_pair(cell), size), _pair(offset)
 
 
+def parse_zoom(text):
+    """「4」→ 分母 4、「3/4」→ 3/4 倍。本体の縮小の倍率（1 以下、分母 8 まで）だけを受ける。"""
+    value = Fraction(text) if "/" in text else Fraction(1, int(text))
+    if not 0 < value <= 1 or value.denominator not in (1, 2, 4, 8):
+        raise SystemExit("倍率は本体の縮小（1, 3/4, 5/8, 1/2, 3/8, 1/4, 1/8）で指定する（%r）" % text)
+    return value
+
+
 def _pair(text, sep=","):
     a, b = (int(v) for v in text.split(sep))
     return a, b
@@ -361,7 +388,7 @@ def main(argv=None):
     ap.add_argument("--repeat", help="同じセルを敷き詰める 幅x高さ")
     ap.add_argument("--site", help="敷地のタイルをシートから取る 幅x高さ")
     ap.add_argument("--night", type=int, default=4, help="夜の段（0〜4）")
-    ap.add_argument("--zooms", default="1,2,4,8", help="縮小の分母")
+    ap.add_argument("--zooms", default="1,2,4,8", help="縮小の分母か分数（1,3/4,5/8,1/2）")
     ap.add_argument("--scale", type=int, default=3, help="出力の拡大")
     ap.add_argument("--ground", default="%d,%d,%d" % GROUND, help="下に敷く色 R,G,B")
     ap.add_argument("-o", "--out", required=True)
@@ -375,7 +402,7 @@ def main(argv=None):
     site = _pair(a.site, "x") if a.site else None
     tiles = site_tiles(img, back, front, a.size, site, repeat)
     before = site_tiles(Image.open(a.before), back, front, a.size, site, repeat) if a.before else None
-    grid(tiles, before, a.night, _pair(a.offset), tuple(int(v) for v in a.zooms.split(",")), a.scale, a.raster,
+    grid(tiles, before, a.night, _pair(a.offset), tuple(parse_zoom(v) for v in a.zooms.split(",")), a.scale, a.raster,
          tuple(int(v) for v in a.ground.split(",")),
          [parse_layer(t, a.size) for t in a.under], [parse_layer(t, a.size) for t in a.over]).save(a.out)
 
