@@ -829,8 +829,9 @@ def power_line_dat_text(name):
 
 # 送電線の橋・坑口・洞道（#1523。ADR 0055）。topspeed は 275kV の線と同じ 1275: 線の無い所へ橋を架けたとき、本体は「橋の topspeed を超えない
 # 一番速い線」を端に敷くので（bauer/brueckenbauer.cc）、275kV の線になる。pak128 の橋・トンネル（999）の道具が選ぶ線は変わらない
+# 地下の維持費は 700（pak128 の PowerTunnel）より大きくする: 地下に変電所を建てると、本体は維持費の最も低い送電線のトンネルを選ぶ（simtool.cc）
 POWER_SPAN_VALUES = {"bridge": dict(intro_year=1952, cost=60000, maintenance=30, topspeed=1275),
-                     "under": dict(intro_year=1952, cost=90000, maintenance=40, topspeed=1275)}
+                     "under": dict(intro_year=1952, cost=90000, maintenance=710, topspeed=1275)}
 # 橋の dat のキー（頭の front を除く）→ シートの (行, 列)。夏の行に 2 を足すと雪（power.py の bridge_sheet）
 POWER_BRIDGE_KEYS = (("image[ns]", 0, 0), ("image[ew]", 0, 1), *(
     (f"{kind}{two}[{d}]", row, 2 + 4 * k + i) for kind, row in (("start", 0), ("ramp", 1)) for k, two in enumerate(("", "2")) for i, d in enumerate("nsew")))

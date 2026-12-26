@@ -66,8 +66,12 @@ class PowerSpanTest(unittest.TestCase):
         self.bridge, self.tunnel, self.under = (dat(f()) for f in (ami_dat.power_bridge_dat_text, ami_dat.power_tunnel_dat_text, ami_dat.power_under_dat_text))
 
     def test_values_follow_the_adr(self):
-        for d, cost, upkeep in ((self.bridge, "60000", "30"), (self.tunnel, "90000", "40"), (self.under, "90000", "40")):
+        for d, cost, upkeep in ((self.bridge, "60000", "30"), (self.tunnel, "90000", "710"), (self.under, "90000", "710")):
             self.assertEqual((d["waytype"], d["cost"], d["maintenance"], d["intro_year"]), ("power", cost, upkeep, "1952"), d["name"])
+
+    def test_underground_does_not_replace_the_pakset_tunnel(self):
+        # 地下の変電所の道具は、維持費の最も低い送電線のトンネルを選ぶ。pak128 の PowerTunnel（700）より大きくする
+        self.assertGreater(int(self.tunnel["maintenance"]), 700)
 
     def test_bridge_ends_become_the_275kv_line(self):
         # 線の無い所へ架けたとき、本体は topspeed がこの値以下で一番速い線を端に敷く。275kV の線になる値にする
