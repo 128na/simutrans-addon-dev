@@ -793,6 +793,24 @@ def shrine_dat_text(name):
     return NL.join(out) + NL
 
 
+def onsen_dat_text(name):
+    """湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）の dat。シートの列は向き、行は 夏の奥・雪の奥・夏の湯気（手前の絵のコマ 0〜7）・雪の湯気（同）。
+    onsen.py。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, cost = catalog.ONSEN_BUILDINGS[name]
+    n = catalog.ONSEN_FRAMES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。温泉街の湯けむりの出る物。シートは blender/render.py が描く（onsen.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=[f"dims=1,1,{catalog.ONSEN_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}",
+                       f"animation_time={catalog.ONSEN_FRAME_MS}"])
+    for layout in range(catalog.ONSEN_LAYOUTS):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
+            for phase in range(n):
+                out.append(f"frontimage[{layout}][0][0][0][{phase}][{season}]={name}.{2 + season * n + phase}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def greenery_dat_text(name, what="公園や広場の植え込み", module="greenery.py"):
     """草花の植え込み・低木の寄せ植え（#1461）と木立（#1462。ADR 0049）の dat。シートの列は layout（絵の版の違い）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1638,6 +1656,8 @@ def write_all():
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:
         put(name, shrine_dat_text(name))
+    for name in catalog.ONSEN_BUILDINGS:
+        put(name, onsen_dat_text(name))
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:
