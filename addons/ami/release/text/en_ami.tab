@@ -1043,3 +1043,17 @@ ami_riverbed_gravel
 Riverbed pebbles (AMI)
 ami_riverbed_grass
 Riverbed grass (AMI)
+ami_parking_car_a
+Pick-up car park (3 cars) (AMI)
+ami_parking_car_b
+Pick-up car park (2 cars) (AMI)
+ami_parking_car_c
+Pick-up car park (1 car) (AMI)
+ami_parking_car_empty
+Pick-up car park (empty) (AMI)
+ami_parking_taxi_a
+Taxi waiting area (4 taxis) (AMI)
+ami_parking_taxi_b
+Taxi waiting area (3 taxis) (AMI)
+ami_parking_taxi_empty
+Taxi waiting area (empty) (AMI)

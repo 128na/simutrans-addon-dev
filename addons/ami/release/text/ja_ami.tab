@@ -1043,3 +1043,17 @@ ami_riverbed_gravel
 丸石の河原（AMI）
 ami_riverbed_grass
 河原の草むら（AMI）
+ami_parking_car_a
+送迎の駐車場（3 台）（AMI）
+ami_parking_car_b
+送迎の駐車場（2 台）（AMI）
+ami_parking_car_c
+送迎の駐車場（1 台）（AMI）
+ami_parking_car_empty
+送迎の駐車場（空き）（AMI）
+ami_parking_taxi_a
+タクシー待機場（4 台）（AMI）
+ami_parking_taxi_b
+タクシー待機場（3 台）（AMI）
+ami_parking_taxi_empty
+タクシー待機場（空き）（AMI）
