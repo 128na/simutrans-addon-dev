@@ -193,7 +193,7 @@ def cell_rgba(sheet, r, c):
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
     if sheet in catalog.RAIL_FOOTBRIDGES:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
         clear |= x[..., 3] < 1
-    if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIDEWALK_TORII or sheet in catalog.SIDEWALK_WA_LAMPS:  # 小物・鳥居・石灯籠と行灯（#1506）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
+    if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIDEWALK_TORII or sheet in catalog.SIDEWALK_WA_LAMPS or sheet in catalog.SIDEWALK_WA_RAILS:  # 小物・鳥居・石灯籠と行灯（#1506）・和風の柵（#1507）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
         clear |= x[..., 3] < 1
     x[clear, 3] = 0
     if sheet in catalog.RAIL_CANOPIES:  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）
