@@ -70,6 +70,13 @@ VIADUCT_SNOW_ROW = 1
 VIADUCT_LIGHT_ROW = 2
 VIADUCT_ICON_CELLS = {kind: (0, n) for kind, n in VIADUCT_LAYOUTS.items()}
 VIADUCT_CURSOR_CELLS = {kind: (1, n) for kind, n in VIADUCT_LAYOUTS.items()}
+# 歩行者デッキのエレベーター棟（名所の建物。AMI の ami_deck_elevator_*。#1453）: 列 = layout（0〜3 = 地上の扉が南・東・北・西。デッキは扉の反対側）、
+# 行 0 = 夏・行 DECK_ELEVATOR_SNOW_ROW = 雪（奥の絵）、行 DECK_ELEVATOR_LIGHT_ROW = 夏・その DECK_ELEVATOR_SNOW_ROW 下 = 雪の、地上の扉からこぼれる光（手前の絵）。
+# 光は、扉が画面に見える DECK_ELEVATOR_LIT_LAYOUTS だけ（ほかの列は空きで、dat も指さない）。アイコン・カーソルは持たない。offset は車庫と同じ BUILDING_OFFSET
+DECK_ELEVATOR_LAYOUTS = 4
+DECK_ELEVATOR_LIT_LAYOUTS = (0, 1)
+DECK_ELEVATOR_SNOW_ROW = 1
+DECK_ELEVATOR_LIGHT_ROW = 2
 # プラットホーム（AMI の ami_rail_platform。#691。OTRP の斜め・坂の駅。dims=1,1,112）: 列 = layout % 16、行 = 季節 * PLATFORM_SNOW_ROWS + layout // 16
 # （夏が行 0〜6、雪が行 7〜13）。1 つの配置の絵は奥か手前の 1 枚（どちらかは sheetlib の rail_platform.py（判定は platform_layout.py） が決め、dat のキーで振り分ける）。列 16 の行 0・1 がアイコン・カーソル
 PLATFORM_SNOW_ROWS = 7

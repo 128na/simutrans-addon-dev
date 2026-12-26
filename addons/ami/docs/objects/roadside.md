@@ -430,3 +430,16 @@
 - 値: 費用 3000、維持費 60、登場 1900、速さ 1（`blender/ami_dat.py` の `STAYED_VALUES`）
 - 見本: `ingame/stayed.nut`（`ingame/stayed.sh` で流す。降雪側は気候を先に塗ってから敷く。後から塗っても高架の way の絵は季節の変わり目まで描き直されなかった）。撮った画面は `docs/382_overview.png`・`382_snow.png`・`382_zoom_tower.png`・`382_zoom_end.png`・`382_vehicles.png`・`382_neighbors.png`・`382_catalog.png`（どれも #382 の当時の絵で、形は #933 で変わった。#933 の形の画面は `docs/933_game/`〔前後の比較。右が #933 の形〕）
 - 手前と奥の入れ替え・線路用と道路用の入れ替え・地図の回転の見え方は `docs/382_neighbors.png`（#933 より前の形。置き方による見え方の参考）と [ADR 0019](../../../../docs/adr/0019-ami-cable-stayed-dressing.md) の「影響・トレードオフ」
+
+## 歩行者デッキのエレベーター棟の作り（#1453）
+
+高架の歩道（`ami_sidewalk_elev`）の隣の地面に建てる 1 マスの建物。`ami_deck_elevator_glass`（ガラスの籠）と `ami_deck_elevator_wall`（灰色の壁）。範囲は [ADR 0046](../../../../docs/adr/0046-ami-include-deck-elevator.md)。
+
+- 絵は `tools/blender/sheetlib/elevator.py`。扉の口をデッキの床（地面から 2 段）に合わせ、隣のマスの境まで渡りの床を描く。地上の扉も付ける。向きは 4 つ（0 は扉が南、1 は東、2 は北、3 は西）。屋根と柱の灰色は `elevator.py` の 1 か所にまとめる
+- `type=cur`・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`。費用は 1 マス 10 cr（高架下の建物と同じ）。維持費なし
+- 建てられるマス（OTRP v64 のゲームと、本体の `square_is_free`・`is_building_clearance_ok`。2026-12-26）: デッキの隣の 4 方向の空き地と、デッキの真下の橋脚の無いマス（床から上は切れて見えない）。橋脚のあるマスと、歩道・道路のあるマスには建たない
+- 重なり順: 東と南の棟はデッキの手前に描かれる。西と北の棟は奥になり、足元と地上の扉がデッキに隠れる
+- 扉の側のデッキのマスは、柵を反対側だけの版に敷き替える（両側の柵のままだと渡りの口が塞がって見える）: 棟を東に建てたら `ami_wall_sidewalk_back`、西と北なら `_front`、南なら `_back`
+- 扉の前に点字ブロックを描く（上の扉の前と、扉が画面に見える向き 0・1 の地上の扉の前）
+- 地図を回すと、棟は正しく回るが、柵の版（`_front`・`_back`）は画面の手前と奥で決まるので口の位置が合わなくなる。回した後は柵を敷き直す
+- 駅の付属の建物（`extension`）にしない理由は ADR 0046。試しでは、付属の建物は駅に接していないと建たず、建てると駅の定員が 64 から 96 に増えた。dat に `cursor` が無い版は、建てる操作で本体が落ちた

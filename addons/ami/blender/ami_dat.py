@@ -684,6 +684,23 @@ def viaduct_dat_text(name):
     return NL.join(out) + NL
 
 
+def deck_elevator_dat_text(name):
+    """歩行者デッキのエレベーター棟（#1453）の dat。シートの列は layout、行は夏・雪の奥の絵と、扉からこぼれる光（手前の絵・半透明）の夏・雪
+    （sheet_rows の DECK_ELEVATOR_*）。光は扉が画面に見える向きだけ。費用は高架の下の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    v = VIADUCT_VALUES
+    layouts = sheet_rows.DECK_ELEVATOR_LAYOUTS
+    out = _head(f"# AMI: {name}（CC BY 4.0）。歩行者デッキの隣に建てるエレベーター棟。シートは blender/render.py が描く（sheetlib の elevator.py）", "building", name,
+                v["intro_year"], before=["type=cur"],
+                after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
+    for key, first_row, cols in (("backimage", 0, range(layouts)), ("frontimage", sheet_rows.DECK_ELEVATOR_LIGHT_ROW, sheet_rows.DECK_ELEVATOR_LIT_LAYOUTS)):
+        for layout in cols:
+            for season in (0, 1):
+                row = first_row + season * sheet_rows.DECK_ELEVATOR_SNOW_ROW
+                out.append(f"{key}[{layout}][0][0][0][0][{season}]={name}.{row}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def riverbed_dat_text(name):
     """河原の建物（#1332。ADR 0039）の dat。シートの列は layout（絵の版の違い）、行は夏・雪。費用は盛土の建物と同じ。
     名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1412,6 +1429,8 @@ def write_all():
         put(name, embankment_building_dat_text(name))
     for name in catalog.VIADUCT_BUILDINGS:
         put(name, viaduct_dat_text(name))
+    for name in catalog.DECK_ELEVATORS:
+        put(name, deck_elevator_dat_text(name))
     for name in catalog.RIVERBED_BUILDINGS:
         put(name, riverbed_dat_text(name))
     for name, (host, side) in catalog.STAYEDS.items():
