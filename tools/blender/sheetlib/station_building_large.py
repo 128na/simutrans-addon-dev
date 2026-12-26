@@ -31,6 +31,8 @@ SB.TONES.update({
     "lg_slate": ("#8f9ca5", 0.26), "lg_soffit": ("#6f7478", 0.10), "lg_rail": ("#b9ccd4", 0.35), "lg_deck": ("#a88c6c", 0.12),
     "lg_rim_snow": ("#aeb4c0", 0.25),                              # 雪の屋根と白い立ち上がりの境の影
 })
+# 壁の影にすっぽり入る庭の床の雪（#1547）: 屋根の雪だと灰色になるので、色を下げて底上げを増やす（日なたの明るさはほぼ同じ。影は庇より濃く残す）
+SB.SNOWS["lg_garden_snow"] = ((0.49, 0.49, 0.57), 1.0)
 
 
 class at:
@@ -143,9 +145,9 @@ def rail(k, x0, x1, y0, y1, z, h=0.55, sides="snew"):
             k.box("st_white", *a, z + h, z + h + 0.14)
 
 
-def garden(k, x0, x1, y0, y1, z, beds):
+def garden(k, x0, x1, y0, y1, z, beds, snow_role="roof_snow"):
     """屋上の庭: 木の床と植え込み"""
-    k.box("roof_snow" if k.snow else "lg_deck", x0, x1, y0, y1, z - 0.1, z + (0.12 if k.snow else 0.03))
+    k.box(snow_role if k.snow else "lg_deck", x0, x1, y0, y1, z - 0.1, z + (0.12 if k.snow else 0.03))
     if not k.snow:
         n = round((x1 - x0) / 0.8)
         for i in range(1, n):
@@ -185,7 +187,7 @@ def build_block(k):
         frame(k, "s", F, -4.86, ax - 0.79, z + 0.28, z + UP - 0.10, t=0.16, out=0.22)
     # 庭と 4 階
     k.box("st_white", x0 - 0.08, ax, yf - 0.08, yf + 0.3, zt - 0.1, zt + 0.22)
-    garden(k, x0 + 0.25, ax, yf + 0.25, ys, zt + 0.05, ((x0 + 0.7, -5.6, yf + 0.55, yf + 1.35), (-4.6, -1.4, yf + 0.55, yf + 1.35), (-0.4, 1.9, yf + 0.55, yf + 1.35)))
+    garden(k, x0 + 0.25, ax, yf + 0.25, ys, zt + 0.05, ((x0 + 0.7, -5.6, yf + 0.55, yf + 1.35), (-4.6, -1.4, yf + 0.55, yf + 1.35), (-0.4, 1.9, yf + 0.55, yf + 1.35)), snow_role="lg_garden_snow")
     rail(k, x0 - 0.02, ax, yf - 0.02, ys, zt + 0.2, sides="sw")
     storeys(k, "s", -ys, x0, ax, zt, (UP,), glass_storey(bay=1.3, spandrel=0.3, sheen=(1, 5), sill="lg_cream_j"))
     with at(k):
