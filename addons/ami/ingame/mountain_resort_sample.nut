@@ -64,11 +64,11 @@ function valley() {
   for (local x = -3; x <= 15; x++) dig(x, 2, 2);
   dig(-4, 2, 2); sl(-4, 2, 56);
   for (local y = 3; y <= Y1; y++) foreach (x in [14, 15, 16]) dig(x, y, 2);
-  // 鉄橋の両端は、谷へ下る坂（床を線路の高さにそろえる）
   // つづら折りの下の石積み（坂のマスを平らにすると、上の段との間が崖になる）
   foreach (y in [-3, -5, -7]) for (local x = 21; x <= 24; x++) sl(x, y, slope.flat);
   // 降雪側の溝の底は高さ 6 で、雪線（7）より低く雪にならないので、気候を極地にして雪の絵にする
   if (OX >= 512) for (local y = 2; y <= Y1; y++) for (local x = (y == 2 ? -4 : 14); x <= 16; x++) if (y > 2 || x < 16) tr("climate " + x + "," + y, @() command_x.change_climate_at(pub, g(x, y), cl_arctic));
+  // 鉄橋の両端は、谷へ下る坂（床を線路の高さにそろえる）
   dig(13, 8, 2); sl(13, 8, 56); dig(17, 8, 2); sl(17, 8, 24);
 }
 local RV = "river_10";
@@ -76,7 +76,7 @@ function river() {
   tr("river a", @() command_x.build_way(pub, g(-11, 2), g(15, 2), way_desc_x(RV), true));
   tr("river b", @() command_x.build_way(pub, g(15, 2), g(15, Y1), way_desc_x(RV), true));
 }
-local ST = "ami_sidewalk_tile_road", LO = "ami_road_local", PA = "ami_road_narrow_paved", SW = "ami_sidewalk_tile", SA = "ami_sidewalk_asphalt";
+local ST = "ami_sidewalk_tile_road", LO = "ami_road_local", PA = "ami_road_narrow_paved", SW = "ami_sidewalk_tile";
 function roads() {
   way(LO, 12, 1, 19, 1);
   local X = [19, 26], y = 1;
