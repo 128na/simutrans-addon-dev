@@ -1043,8 +1043,20 @@ ami_wall_sidewalk_front
 Sidewalk fence (front) (AMI)
 ami_wall_sidewalk_front_pole
 Sidewalk fence (front, with utility pole) (AMI)
+ami_wall_sidewalk_log_back
+Log fence (back) (AMI)
+ami_wall_sidewalk_log_front
+Log fence (front) (AMI)
 ami_wall_sidewalk_single
 Sidewalk fence (AMI)
+ami_wall_sidewalk_stone_andon_back
+Stone railing with paper lantern (back) (AMI)
+ami_wall_sidewalk_stone_andon_front
+Stone railing with paper lantern (front) (AMI)
+ami_wall_sidewalk_stone_back
+Stone railing (back) (AMI)
+ami_wall_sidewalk_stone_front
+Stone railing (front) (AMI)
 ami_runway_large
 Large runway (AMI)
 ami_runway_shoulder_ew_n

@@ -44,6 +44,7 @@
 | `way_desc_x("名前")` | **pak に無い名前でも null にならない**（中身が空の desc が返る）。`command_x.build_way` に渡すと「No way provided」で失敗する。使えるかは `is_valid()` か、一覧から名前で探して確かめる（[render-tools-quirks.md](render-tools-quirks.md) の #404 の行） | ゲームで確認（2026-11-25、#278。AMI の線路が無い pak256poc だけの起動で、`way_desc_x("ami_rail_ballast") != null` が真になり、`build_way` が失敗した） |
 | 無い名前の desc を使った呼び出し（`get_name()`・`get_waytype()`・`command_x.build_way`・`build_wayobj`・`build_bridge`） | どれも例外になる。`run_squirrel` の返りは `{"error":"Call function failed"}` だけで、名前も理由も返らない（理由はゲームのログに、`-debug 2` で起動したときに出る）。`throw "文"` の文も返らない。`try`/`catch` で受けた値は、`command_x` の例外では文、desc のメソッドの例外では null（同じ呼び出しの中で先に `command_x` が例外を出していると、その文が残って返る）。`is_valid()` は使える。名前を知らせるには、`is_valid()` で控えて `catch` の中で**返り値として**返す（`addons/ami/ingame/nut_lib.sh` の `guard_nut`） | ゲームで確認（2026-12-16、#737。`addon_check` の v64 で AMI の pak に無い名前を `run_squirrel` で流し、返りと `-debug 2` のログを見た） |
 | 橋の上に `command_x.build_wayobj` で張る | 始点・終点の z は橋の床の高さ（pak128 の平地から立ち上がる橋は地面の 2 段上）。違う高さを渡すと、例外にならず空の文字列が返るのに張られない。マスごとに読んで確かめる | ゲームで確認（2026-12-25、#1329。AMI の下路トラスの橋に架線を張った） |
+| Ctrl を押した建設をスクリプトで試す（way-object の置き換えなど） | `local t = command_x(tool_build_wayobj); t.set_flags(2); t.work(pl, 始点, 終点, "<名前>")`。2 が Ctrl、1 が Shift。`command_x.build_wayobj` は普通の建設だけで、フラグを渡せない | 本体の `script/api/api_command.cc`（`c0e87f65a`）。ゲームで確認（同じ組の普通と Ctrl の結果が分かれる。2026-12-27、OTRPv64、#1507） |
 | `command_x.build_road(pl, 始点, 終点, desc, true, {allow_closed_diagonal=false})` | 閉じた斜めにせず、交差点を敷く。指定しなければ、スクリプトは閉じた斜めを許す（既定が `true`）。`command_x.build_way` はこの指定を受けない（引数が 6 個で固定） | ゲームで確認（2026-12-25、#1310 の撮影）。`script/api/api_command.cc` の `command_build_road`・`command_build_way`（OTRP-KUTAv6 の `c0e87f65a`） |
 | `foreach (w in way_desc_x.get_available_ways(wt_rail, st_flat)) { … w.get_name() … }` | 使える way の一覧。線路（`wt_rail`）・道路（`wt_road`）はここで名前を探せる。**路面軌道（`ami_tram`。`waytype=tram_track`）は、`wt_rail`・`wt_tram`・`wt_road` のどの一覧にも出なかった**ので、名前で `way_desc_x` を引く（pak に無いときは `build_way` が失敗する） | ゲームで確認（2026-11-25、#278。AMI の dist/ami.pak で `ami_` で始まる名前を 3 つの一覧から集めた。線路と道路は出て、`ami_tram` は出なかった。本体のコードでは読んでいない） |
 | `sign_desc_x.get_available_signs(wt_rail)` | 使える信号・標識の一覧（`wt_road` は道路標識）。`d.is_signal()`・`d.get_cost()` が読める（`cost` は dat の値の 100 倍） | ゲームで確認（2026-11-25、#278）。`is_signal` は `api_obj_desc.cc` |
@@ -135,3 +136,12 @@
 | 呼び方 | 挙動 | 根拠 |
 |---|---|---|
 | `command_x(tool_build_way).work(pl, 始点, 終点, "<名前>,1,0,0,0,1,0,1")` | 引数の最後の `1` が高さ固定。高さは始点の高さ + 高架の段（+ 4 番目の値の段の指定）で、地面の坂に沿わない。終点は平面の位置だけが使われる。経路の地面がその高さに届くか隙間が足りないと、空文字で断られる（低い所を始点にすると起きやすい）。高い台を始点にする | 本体の `simtool.cc` の `tool_build_way_t::is_fixed_height_mode`・`calc_fixed_height` と `bauer/wegbauer.cc` の経路の探索（OTRP-KUTAv6 の c0e87f65a、コードの読み）。ゲームで確認（OTRPv64、2026-12-26、#1493。懸垂式モノレールを 22 マス渡し、車両が往復した） |
+
+## 17. 歩行者を道に出す
+
+歩行者（`pedestrian_t`）は道路だけを歩き、歩道（`waytype=water`）の上は歩かない。町の建物から客が生まれたとき、その建物の隣の道に出る（設定の `random_pedestrians` が有効なとき）。
+
+| すること | 書き方・結果 | 確かめた場所 |
+|---|---|---|
+| 歩行者の出る通りを作る | 道路を引き、`command_x(tool_add_city).work(player_x(1), 位置)` で町を作り、道路の脇に `command_x(tool_build_house).work(player_x(1), 位置, "10<建物の名前>")` で住宅・商店を建てる。`debug.set_game_speed(30)` で 1〜2 分進めると、通りに数人ずつ出る | 本体の `simcity.cc`・`vehicle/pedestrian.cc`（`c0e87f65a`）。ゲームで確認（2026-12-27、OTRPv64、#1507） |
+| 歩行者のいるマスを撮る | `tile.find_object(mo_pedestrian)` でマスを探し、見つけたら `debug.set_game_speed(0)` で遅くしてから撮る | ゲームで確認（同上） |

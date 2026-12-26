@@ -40,6 +40,7 @@
     src/ami_sign_<名前>.png   道路標識（roadsign）。柱と板の 4 向きの絵（#122）
     src/ami_sidewalk_light_<版>.png  歩道の街灯の way-object（back・front は低い灯、center は広場の灯。上 4 行が奥、下 4 行が手前。sidewalk_lights.py。#1182）
     src/ami_sidewalk_lantern_kasuga_<版>.png・ami_sidewalk_light_andon_<版>.png  和風の歩道の灯の way-object（春日形の石灯籠・行灯の街灯。版は back・front。wa_lamps.py。#1506）
+    src/ami_wall_sidewalk_<種類>_<版>.png  和風の歩道の柵の way-object（種類は stone・log・stone_andon、版は back・front。wa_railings.py。#1507）
     src/ami_sign_deck_lamp.png  歩行者デッキの灯（歩道に置く信号。行 0 が直線の 4 枚、行 1・2 が斜めの 8 枚。deck_lamps.py。#1453）
     src/ami_sidewalk_flowers_<色>_<版>.png  歩道の草花の帯の way-object（低い縁石の花壇。色は pink・yellow、版は back・front。#1463）
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
@@ -99,6 +100,7 @@ import torii  # noqa: E402  参道の鳥居（#1504）
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import wa_lamps  # noqa: E402  和風の歩道の灯の way-object（#1506）
+import wa_railings  # noqa: E402  和風の歩道の柵の way-object（#1507）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 import sheetlib.slab_parts as SP  # noqa: E402  スラブの道床の幅（狭軌との交差の雪。#1414）
 from sheetlib import elev_looks  # noqa: E402  高架の側面の段と橋脚の影（#1328）
@@ -1098,7 +1100,7 @@ DRIVE_LEFT = True
 #       空の光が青いので、材質は青を少し下げる
 #     ROAD_SURF: 車線と路肩の明るさ。画面の平均が、無地のとき（#1217）と同じになる値
 #     ROAD_WEAR: 走行跡（部品の名前 → 中央線からの (内の縁, 外の縁) の並び, 車線より明るくする量）。1 車線に車輪の跡を 2 本、縁を 2 段で
-#       ぼかす（#1395。#1350 では帯 1 本だったが、轍が読めなくなった）。wear2 は線の幅が無い帯で、十字の中と路面表示の交差点の中心の塗りの色
+#       ぼかす（#1395。#1350 では帯 1 本だったが、轍が読めなくなった）。wear2 は線の幅が無い帯で、路面表示の交差点の中心・ラウンドアバウトの塗りと、生活道路の車線の地の色。一般・幹線・高速の十字の中は、車の動線を描く別の色（JUNCTION_TONES。#1522）
 #       （いちばん上の色で塗る）。塗りの明るさは、車線の幅の中の跡を均した量（WEAR_FILL。腕の平均の明るさにそろえる。#1395）。
 #       生活道路は、T字・Y字の分岐の絵の枝の曲がりにだけ描く（無くすと、分岐の絵の 1 と 2 が同じ絵になる）
 SURF_TONES = ((27.0, (0.0154, 0.0152, 0.0149)), (35.5, (0.0245, 0.0242, 0.0236)), (43.0, (0.0350, 0.0345, 0.0337)), (52.0, (0.0498, 0.0492, 0.0480)))
@@ -1106,6 +1108,10 @@ ROAD_SURF = {"trunk": dict(lane=34.0, shoulder=44.0), "expwy": dict(lane=27.5, s
 _WEAR_TRACKS = (((0.50, 1.36), (2.04, 2.90)), 8.0), (((0.66, 1.21), (2.19, 2.74)), 16.0)
 WEAR_FILL = (0.72 * 8.0 + 1.10 * 16.0) / RP.EDGE_LINE  # ≈ 6.93。進捗管理が画面で腕の平均と同じ明るさと確かめた案の値（帯の幅からの厳密な平均は約 6.7。#1395）
 ROAD_WEAR = {"wear0": _WEAR_TRACKS[0], "wear1": _WEAR_TRACKS[1], "wear2": (((0.0, 0.01),), WEAR_FILL)}
+
+
+# 交差点の車の動線（#1522。road_parts の junction_wear_parts）: 十字の中の地（oil）と、直進の跡の薄まる途中の段（wear2）の、車線の地からの明るさの差
+JUNCTION_TONES = {"oil": -0.5, "wear2": 4.0}
 
 
 def _surf_rgb(tone):
@@ -1122,14 +1128,23 @@ def _surf_mat(tag, key):
 
 def _road_parts(road):
     """道路の描き分けに足す部品: 路肩の帯と、走行跡の帯"""
-    return RP.shoulder_parts() + RP.wear_band_parts({n: spans for n, (spans, _) in ROAD_WEAR.items()}, turns_only=road is catalog.ROAD_LOCAL)
+    spans = {n: spans for n, (spans, _) in ROAD_WEAR.items()}
+    if road is catalog.ROAD_LOCAL:  # 生活道路は直線に跡が無いので、交差点の中も無地（#665）
+        return RP.shoulder_parts() + RP.wear_band_parts(spans, turns_only=True)
+    return RP.shoulder_parts() + RP.junction_wear_parts({n: spans[n] for n in ("wear0", "wear1")})
 
 
-def _road_surf_skin(tag):
-    """路面・走行跡・路肩の材質。路肩の雪のぼかし（slush）は asphalt_skin が車線の色から作る"""
+def _junction_mat(tag, name):
+    rgb = _surf_rgb(max(SURF_TONES[0][0], ROAD_SURF[tag]["lane"] + JUNCTION_TONES[name]))
+    return lambda: R.noisy_material(f"ami_surf_{tag}_junction_{name}", rgb, rgb, rough=0.9, spec=0.0)
+
+
+def _road_surf_skin(tag, junction=True):
+    """路面・走行跡・路肩の材質。路肩の雪のぼかし（slush）は asphalt_skin が車線の色から作る。junction は、交差点の中に車の動線を描く道路か"""
     rgb = _surf_rgb(ROAD_SURF[tag]["lane"])
     return dict(R.asphalt_skin(f"ami_{tag}", rgb, rgb, spec=0.0),
-                asphalt=_surf_mat(tag, "lane"), shoulder=_surf_mat(tag, "shoulder"), **{n: _surf_mat(tag, n) for n in ROAD_WEAR})
+                asphalt=_surf_mat(tag, "lane"), shoulder=_surf_mat(tag, "shoulder"),
+                **dict({n: _surf_mat(tag, n) for n in ROAD_WEAR}, **({n: _junction_mat(tag, n) for n in JUNCTION_TONES} if junction else {})))
 
 
 def _marking_road(tag):
@@ -1163,7 +1178,7 @@ _ROAD_LOOK = {"mat_skin": ROAD_MAT_SKIN, "snow_skin": AMI_ROAD_SNOW_SKIN}
 ROAD_SETTINGS = {
     # 生活道路は走行跡を分岐の曲がりにしか描かないので、車線の地を、跡を均した明るさ（wear2）にして、一般道路と平均をそろえる（#665・#1395）
     catalog.ROAD_LOCAL.key: dict(_ROAD_LOOK, label="40", style="road", center=None,
-                                 skin=dict(_road_surf_skin("trunk"), asphalt=_surf_mat("trunk", "wear2"))),
+                                 skin=dict(_road_surf_skin("trunk", junction=False), asphalt=_surf_mat("trunk", "wear2"))),
     catalog.ROAD_GENERAL.key: dict(_ROAD_LOOK, label="120", style="road", center="solid",
                                    skin=_road_surf_skin("trunk")),
     # 幹線道路（#257）: 高速道路と同じ断面・斜めの直線のカーブ（switch_diag）。中央線は破線（直線 4・斜め 3。pak128 標準の高速と同じ割り方。高速道路は dash_wide でもっと広い）、路面は街路と高速道路の中間の明るさ
@@ -1522,9 +1537,10 @@ MARKING_SLUSH = tuple((_d, _marking_slush(_t)) for _d, _t in MARKING_SLUSH_T)
 #   色は、アスファルトに近い暗さで色みだけを付けたカラー舗装の色（#313）に、MARKING_COLOR_LIFT を掛けたもの（#331。精細化のラウンド 1 の 1lift。
 #   iss の色の舗装と並べると沈んで見えたので明るくした）。
 #   色の舗装（赤・青・緑）の帯には、走行跡（#331。ラウンド 1 の 1wp）を重ねる: 帯の色を、灰色（sheetlib の走行跡の色 × MARKING_FADED_LIFT）
-#   へ MARKING_COLOR_FADE だけ寄せる。位置は道路の走行跡（ROAD_WEAR の wear1）。記録は docs/records/2026-11-26_ami-wave5-refine-round1.md
+#   へ MARKING_COLOR_FADE だけ寄せる。記録は docs/records/2026-11-26_ami-wave5-refine-round1.md
 MARKING_COLOR_LIFT = 1.6
-MARKING_COLOR_FADE = 0.5
+MARKING_COLOR_FADE = 0.22
+MARKING_COLOR_WEAR = ((1.05, 1.35), (2.05, 2.35))  # 褪せた帯の位置（車輪の通る所だけの細い帯。#1522）
 MARKING_FADED_LIFT = 2.0  # 褪せた帯の灰（sheetlib の走行跡の色）の明るさの倍率
 MARKING_COLORS = {c: tuple(min(1.0, x * MARKING_COLOR_LIFT) for x in rgb) for c, rgb in {
     "red": (0.24, 0.0425, 0.03), "blue": (0.0375, 0.085, 0.235), "green": (0.06, 0.18, 0.06)}.items()}
@@ -1562,9 +1578,10 @@ MARKING_COLOR_ARGS = {"lane6_m": dict(isle=MARKING_ISLE), "junction6_m": dict(is
                       **{f"bypass_{_c}": dict(sidewalk=SIDEWALK_PAVING) for _c in ("sw", "nw", "ne", "se")},  # 1 タイルで完結する版（#1166）
                       "roundabout": dict(accent=MARKING_ISLAND, isle=MARKING_RA_TURF),
                       "roundabout_b": dict(accent=MARKING_ISLAND, isle=MARKING_RA_TURF),  # 腕の無い辺の直線を東・南の辺にする 2 物目（#794）
-                      "paving_red": dict(paving=_marking_color("red"), wear=_marking_faded("red")),
-                      "paving_blue": dict(paving=_marking_color("blue"), wear=_marking_faded("blue")),
-                      "paving_green": dict(paving=_marking_color("green"), wear=_marking_faded("green")),
+                      # 白線は、T字の枝の口の点だけ（#1522）。下の道路の点と同じ明るさ
+                      "paving_red": dict(paving=_marking_color("red"), wear=_marking_faded("red"), line=MARKING_EXPWY_LINE, thick_line=None),
+                      "paving_blue": dict(paving=_marking_color("blue"), wear=_marking_faded("blue"), line=MARKING_EXPWY_LINE, thick_line=None),
+                      "paving_green": dict(paving=_marking_color("green"), wear=_marking_faded("green"), line=MARKING_EXPWY_LINE, thick_line=None),
                       "paving_red_striped": dict(paving=None, accent=_marking_color("red")),
                       # 黄色の中央線は線が黄なので、太い線（図のセルの枠と ×）にも白の欠けの材質を使わない（#873）
                       "center_yellow": dict(paving=None, line=MARKING_LINE_YELLOW, thick_line=None)}
@@ -1584,7 +1601,7 @@ for _name, _kind in catalog.MARKINGS.items():
     _wall = ROAD_WALL_SKIN[R._M_WALL[0]] if _name in catalog.MARKINGS_ELEV else None  # 高架版はランプ側に側壁を描く（#706）
     SHEETS[_name] = (lambda n, k, pv, sd, dk, wl: lambda: R.marking_sheet(
         n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl, arrow=MARKING_ARROW_STYLE, boundary_w=MARKING_BOUNDARY_W,
-        shoulder=sd, color_wear=ROAD_WEAR["wear1"][0], # 色の舗装・黄色の中央線はアスファルトの板を持たない（下の道路がそのまま見える）ので、道路の帯も重ねない
+        shoulder=sd, color_wear=MARKING_COLOR_WEAR,  # 色の舗装・黄色の中央線はアスファルトの板を持たない（下の道路がそのまま見える）ので、道路の帯も重ねない
         snow_slope=SIDEWALK_ELEV_SNOW_SLOPE if k in R.MARKING_VERGE_KINDS else None,
         road=None if k in (*R.MARKING_COLOR_KINDS, *R.MARKING_VERGE_KINDS) else _marking_road("expwy" if n in catalog.MARKINGS_EXPWY else "trunk"),
         **dict(dict(paving=pv, line=MARKING_EXPWY_LINE if n in catalog.MARKINGS_EXPWY else MARKING_LINE_WORN, thick_line=MARKING_LINE_CHIP), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _shoulder, _deck, _wall)
@@ -1806,6 +1823,9 @@ for _n, _v in catalog.SIDEWALK_LIGHTS.items():
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯（wa_lamps.py）
 for _n, (_k, _v) in catalog.SIDEWALK_WA_LAMPS.items():
     SHEETS[_n] = (lambda n, k, v: lambda: wa_lamps.sheet(n, k, v))(_n, _k, _v)
+# 和風の歩道の柵（#1507）: 石の欄干・丸太の柵・石の欄干と行灯（wa_railings.py）
+for _n, (_k, _v) in catalog.SIDEWALK_WA_RAILS.items():
+    SHEETS[_n] = (lambda n, k, v: lambda: wa_railings.sheet(n, k, v))(_n, _k, _v)
 # 歩行者デッキの灯（#1453）: 柵の内側に立つ細い角柱の灯と、夜の光だまり（deck_lamps.py）
 SHEETS[catalog.DECK_LAMP] = lambda: deck_lamps.sheet(catalog.DECK_LAMP)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
