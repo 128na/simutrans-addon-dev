@@ -59,7 +59,7 @@ TEXTS = os.path.join(TEMPLATE, "text")
 GUIDE = os.path.join(TEMPLATE, "guide")
 GUIDE_LINE = re.compile(r"guide/(\w+\.png)")  # readme の置き方の画像の名前
 THUMBNAIL = os.path.join(HERE, "docs", "thumbnail", "thumbnail.png")
-from build import KINDS as BUILD_KINDS, OLD_PAK  # noqa: E402  配る pak の表は build.py の KINDS を引く（#422。写しを持たない）
+from build import KINDS as BUILD_KINDS, OLD_PAK, SEPARATE_PAKS  # noqa: E402  配る pak の表は build.py の KINDS を引く（#422。写しを持たない）
 
 KINDS = tuple(k[:-4] for k in BUILD_KINDS)  # pak の名前（拡張子なし）
 OLD = OLD_PAK[:-4]  # 旧描画位置（#26）。別の zip にするので、主の zip の並べ忘れの検査には入れない
