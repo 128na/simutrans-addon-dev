@@ -208,6 +208,14 @@ class AirportWayTest(unittest.TestCase):
 class SidewalkRoadTest(unittest.TestCase):
     """道路の属性の歩道（#1180）: waytype だけが道路で、値と絵は元の歩道と同じ。アイコンとカーソルは自分のシート"""
 
+    def test_flower_strip_values(self):
+        # #1463 のユーザーの決定: 建設費 10 cr・維持費なし・1900 年（速さは生け垣と同じ）
+        dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
+        self.assertEqual(len(catalog.SIDEWALK_FLOWERS), 4)
+        for name in catalog.SIDEWALK_FLOWERS:
+            d = dats[name]
+            self.assertEqual((d["cost"], d["maintenance"], d["intro_year"], d["topspeed"]), ("1000", "0", "1900", "1000"), name)
+
     def test_values_and_images(self):
         dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
         self.assertEqual(len(catalog.SIDEWALK_ROADS), 4)
@@ -287,7 +295,8 @@ class DatTest(unittest.TestCase):
                         self.assertIn(dat[key], WAYTYPES | ({"electrified_track"} if key == "own_waytype" else set()), key)
                 if "system_type" in dat:
                     self.assertIn(dat["system_type"], ("0", "1", "64"))
-                for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", 1, 10 ** 5), ("topspeed", 1, 65535),
+                upkeep = 0 if dat.get("name") in catalog.SIDEWALK_FLOWERS else 1  # 歩道の草花の帯は維持費なし（#1463。ユーザーの決定）
+                for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
                                        ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:
                         self.assertTrue(low <= int(dat[key]) <= high, f"{key}={dat[key]}（{low}〜{high}）")

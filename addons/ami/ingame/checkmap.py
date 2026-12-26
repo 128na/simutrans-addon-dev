@@ -212,17 +212,20 @@ def sections(items, changed):
     return [(f"{n:02d}" if first else f"{n + 1:02d}", *s) for n, s in enumerate(out)]
 
 
-def layout(secs):
-    """[{section, title, key, no, x, y, header, item}]。x・y は温暖側の升の原点"""
+def layout(secs, compact=False):
+    """[{section, title, key, no, x, y, header, item}]。x・y は温暖側の升の原点。
+    区画ごとに段を改めると入らないときは、改めずに詰めて組み直す（compact。全部の物が変わった版。#1463）"""
     rows, col, row = [], 0, 0
     ys = [Y0 + n * CELL_H for n in range((Y_END - Y0) // CELL_H)] + spare_rows()  # 段の番号 → 原点の y
     for no_sec, title, key, new_row, part in secs:
-        if new_row and col:
+        if new_row and col and not compact:
             row, col = row + 1, 0
         for n, item in enumerate(part):
             if col >= PER_ROW:
                 row, col = row + 1, 0
             if row >= len(ys):
+                if not compact:
+                    return layout(secs, True)
                 raise ValueError(f"区画の段が {len(ys)} 段に収まらない。CELL_W・CELL_H を詰めるか地図を分ける")
             rows.append(dict(section=no_sec, title=title, key=key, no=f"{no_sec}-{n + 1:02d}", x=X0 + col * CELL_W, y=ys[row],
                              header=n == 0, item=item))
