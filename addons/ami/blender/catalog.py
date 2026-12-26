@@ -580,6 +580,8 @@ ROADSIGN_TRAFFIC_LIGHT_MAST_T_SE = f"{ROADSIGN_TRAFFIC_LIGHT}_mast_t_se"
 ROADSIGN_TRAFFIC_LIGHT_MAST_T_NW = f"{ROADSIGN_TRAFFIC_LIGHT}_mast_t_nw"
 ROADSIGN_MAST_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT_MAST_NW: "nw", ROADSIGN_TRAFFIC_LIGHT_MAST_SE: "se", ROADSIGN_TRAFFIC_LIGHT_MAST_T_SE: "t_se",
                        ROADSIGN_TRAFFIC_LIGHT_MAST_T_NW: "t_nw", ROADSIGN_TRAFFIC_LIGHT_STOP: None}
+# 歩道・広場の小物（#1456）: 歩道の way（waytype=water）に置く roadsign で、もう一度押すと向きが変わる（free_route=1）。描くのは blender/plaza_items.py。名前 → 種類
+PLAZA_ITEMS = {f"{PREFIX}sign_plaza_{_k}": _k for _k in ("clock", "bench", "board")}
 # カーブを斜めの絵で表すシート（pak128 標準の線路と同じ。dat の image[sw]・[nw]・[ne]・[se] が diagonal と同じセルを指す）。
 # 唯一の定義。dat を書く ami_dat.py（DIAG_CURVES）と、判定・比較の道具が読む addon_config.py（DIAG_CURVE_SHEETS）がここから引く（#227。別々に書いて片方を直し忘れた）
 # 基盤の版・高架の版（線路・道路）はカーブを斜めの形の別のセル（基盤の壁の無い側を削らない）に描くので、ここには入れない。render.py の diag_curves と同じにする
@@ -763,6 +765,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_platform$", NameKind("rail", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
     ("rail_ballast_double$", NameKind("rail", "{wt}（1 マス複線・OTRP 専用）")),  # #1103
     ("rail_", NameKind("rail")),
+    ("sign_plaza_", NameKind("road", "歩道・広場の小物", speed=False)),  # 時計・ベンチ・案内板（#1456）
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない
     ("crossing_", NameKind("road")),

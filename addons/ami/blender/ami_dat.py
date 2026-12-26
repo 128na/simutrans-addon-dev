@@ -1325,6 +1325,21 @@ def crosswalk_dat_text(name, one_way):
     return NL.join(out) + NL
 
 
+PLAZA_ITEM_COST = {"clock": 20, "bench": 10, "board": 10}  # cr（roadsign の cost は cr 単位。維持費は持てない）。way-object の cost=2000・1000 と、ゲームの表示の額が同じ
+PLAZA_ITEM_OFFSET_LEFT = 0  # 向きは人へ向けた物で、車の左右とは関係ないので、左側通行でずらさない
+
+
+def plaza_item_dat_text(name, kind):
+    """歩道・広場の小物（#1456。catalog.PLAZA_ITEMS）。free_route=1 は、もう一度押すと向きが変わるようにするため（車の行き先を選ぶ働きは、歩道の way では使わない）。
+    no_foreground=1 で、つながりの数によらず絵を 1 枚だけ出す（無いと、2 つ以上つながるマスで 2 枚重なる）。絵の並びは plaza_items.py"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。歩道・広場の小物。シートは blender/render.py が描く（plaza_items.py。#1456）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=water"],
+                after=[f"cost={PLAZA_ITEM_COST[kind]}", f"offset_left={PLAZA_ITEM_OFFSET_LEFT}", "free_route=1", "no_foreground=1",
+                       f"icon=> {name}.{ROADSIGN_ICON_CELL}", f"cursor={name}.{ROADSIGN_CURSOR_CELL},{ROADSIGN_OFFSET}"])
+    out += [f"image[{i}]={name}.0.{i},{ROADSIGN_OFFSET}" for i in range(4)]
+    return NL.join(out) + NL
+
+
 def depot_floor_keys(kind, src):
     """車庫の床の抜き形に使う way の dat のキー（render.py の _depot_floor_way。#500）。配らない way（catalog.NOT_DISTRIBUTED の
     ami_canal）は dat が src に無いので、同じ中身を作って読む（#1138）"""
@@ -1507,6 +1522,8 @@ def write_all():
         put(name, crosswalk_dat_text(name, one_way))
     for name in (*catalog.ROADSIGN_TRAFFIC_LIGHTS, *catalog.ROADSIGN_MAST_LIGHTS):
         put(name, traffic_light_dat_text(name))
+    for name, kind in catalog.PLAZA_ITEMS.items():
+        put(name, plaza_item_dat_text(name, kind))
 
 
 if __name__ == "__main__":

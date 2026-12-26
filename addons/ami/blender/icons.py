@@ -190,6 +190,8 @@ def cell_rgba(sheet, r, c):
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
     if sheet in catalog.RAIL_FOOTBRIDGES:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
         clear |= x[..., 3] < 1
+    if sheet in catalog.PLAZA_ITEMS:  # 小物の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
+        clear |= x[..., 3] < 1
     x[clear, 3] = 0
     if sheet == catalog.RAIL_CANOPY:  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）
         x[~clear, 3] = np.where(x[~clear, 3] < 1, (31 - np.round(255 - x[~clear, 3] * 255) // 8) / 32, 1)
@@ -486,6 +488,8 @@ def icon_picture(d, info, dats):
     (d, keys), above = sources[0], sources[1:]
     if info["kind"] == "sign" and "crosswalk" in info["name"]:  # 路面の横断歩道（#162）: 柱も板も無いので、縞の全体を 1/3 に縮める
         return crosswalk_picture(layers(d, keys))
+    if info["name"] in catalog.PLAZA_ITEMS:  # 歩道・広場の小物（#1456）: 等倍で、物の足元まで見せる
+        return plaza_picture(layers(d, keys), catalog.PLAZA_ITEMS[info["name"]])
     if info["kind"] == "sign":  # 標識の上の側を切る。背の高い標識（信号機など）は等倍、板の標識は画素のまま 2 倍（#893。sign_picture）
         if catalog.ROADSIGN_MAST_LIGHTS.get(info["name"]):
             return mast_picture(layers(d, keys), catalog.ROADSIGN_MAST_LIGHTS[info["name"]])
@@ -546,6 +550,19 @@ def top_crop(c, side, zoom):
     if SCALE > 1:
         out = down(out, SCALE)
     return out.repeat(zoom, 0).repeat(zoom, 1)
+
+
+def plaza_picture(c, kind):
+    """歩道・広場の小物（#1456）のアイコン。影は除いた物を中央に置く。ベンチは 2 脚のうち左の 1 脚だけを出す（2 脚は幅 54px で入らない）。
+    時計は高さが 32px を超えるので、時計と案内板を残して柱の足元を切る"""
+    solid = c[..., 3] > 0.9
+    if kind == "bench":
+        solid[:, CELL // 2:] = False
+    ys, xs = np.nonzero(solid)
+    out = np.zeros((ICON * SCALE, ICON * SCALE, 4), np.float32)
+    top = max(0, (ICON * SCALE - (ys.max() - ys.min() + 1)) // 2)
+    over(out, np.where(solid[..., None], c, 0), ICON * SCALE // 2 - (xs.min() + xs.max() + 1) // 2, top - ys.min())
+    return down(out, SCALE)
 
 
 def is_tall_sign(c):
