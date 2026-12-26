@@ -9,7 +9,7 @@
 - 花は画面で 2〜4px の塊（dab）。花・葉の塊は左上が明るい
 - 株・花の位置は季節で動かさない: 雪の無い 4 つの季節は、同じ乱数を同じ順で引き、色・丈・花の有無だけを変える。
   季節だけの選び（どの花が咲いているか）は別の乱数（Bed.alt）で引く。t.rnd を引く回数を季節で変えると、後の株が全部動く
-- 地面の芝は季節で色が変わらない（pak128 の texture-climate は気候ごとに 1 枚）。隣の草むら（ami_riverbed_grass）も雪のほかは緑のまま。
+- 地面の芝は季節で色が変わらない（pak128 の texture-climate は気候ごとに 1 枚）。隣の草むら（ami_riverbed_grass）の秋・冬も緑を残したむら（#1471）。
   だから秋・冬の色は緑を残したむらにする。縁だけを緑にすると、並べた面で升の格子が見えるので、縁にも同じむらと枯れ草を出す
 """
 import math
@@ -23,7 +23,7 @@ from mathutils import Vector
 from . import riverbed as B
 from .cells import GROUND_CY, make_sheet, render_cell
 from .core import clear_models, set_anchor
-from .riverbed import HALF, RIGHT, SNOW, SNOW_SHADE, STRAW, TOWARD, UP, fbm, mix, mul, relief, smooth
+from .riverbed import HALF, RIGHT, SNOW, SNOW_SHADE, STRAW, TOWARD, UP, fbm, grade, mix, mul, relief, smooth
 
 BED_IN = -0.32                                                  # 足元の板の縁は菱形の 0.32〜1.25 外（隣の歩道の縁石の線も隠す）
 PLANT_IN = 0.95                                                 # 花・草の縁は草むらと同じくらい内へも引っ込む（間は低い草）
@@ -57,15 +57,6 @@ LOOKS = {
     "spring": Look(((132, 184, 66), 0.50, 1.16), ((122, 172, 62), 0.40, 1.12), 0.76, 0.50, 0.88, 0.0, 0.18, 0.25),
 }
 SEASONS = ("summer", "autumn", "winter", "spring", "snow")       # シートの行（本体の並び）
-
-
-def grade(c, look, k=1.0):
-    """葉の色 c を季節の色へ寄せる。濃淡（日なた・日かげ）は c のまま残す"""
-    if not look:
-        return c
-    to, amount, gain = look
-    lum = lambda q: 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2]
-    return mul(mix(c, mul(to, lum(c) / lum(to)), amount * k), 1 + (gain - 1) * k)
 
 
 class Plants(B.Mesh):
