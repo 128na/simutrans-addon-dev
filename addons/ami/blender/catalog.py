@@ -421,6 +421,11 @@ GREENERY_LAYOUTS = 4
 GREENERY_SEASONS = 5   # 本体の並び: 夏・秋・冬・春・雪
 # 木立（雑木と下草。#1462。ADR 0049）: type=cur の 1x1。名前 → sheetlib の grove.py の style。向き・季節の並びは植え込みと同じ
 GROVE_BUILDINGS = {f"{PREFIX}grove_{_k}": _k for _k in ("bright", "deep", "open")}
+# 和風の旅館（#1508。ADR 0053）: type=cur の建物。名前 → (ryokan.py の kind, (向き 0 の横, 縦), 1 マスの費用〔cost の値。100 が 1 cr〕)。
+# 向きは 4 つ（正面が南・東・北・西）。2 マスの garden は向きごとに横と縦が入れ替わる
+RYOKAN_BUILDINGS = {f"{PREFIX}ryokan_2f": ("a", (1, 1), 60000), f"{PREFIX}ryokan_3f": ("b", (1, 1), 90000),
+                    f"{PREFIX}ryokan_garden": ("c", (2, 1), 80000), f"{PREFIX}ryokan_copper": ("d", (1, 1), 80000)}
+RYOKAN_LAYOUTS = 4
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -724,6 +729,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
+    ("ryokan_", NameKind("road", "旅館", speed=False)),  # 和風の旅館（#1508）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
