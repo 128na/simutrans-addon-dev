@@ -11,7 +11,8 @@ local OX = 20;
 local OY = 20;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0);
-local report = "";
+local report = "";   // 敷けないか期待と違う物（空なら ok）
+local checks = "";   // 確かめた値の行（[check]・[v]。失敗ではない）
 local WAYS = ["ami_rail_ballast", "ami_rail_concrete", "ami_rail_ladder", "ami_rail_slab",
               "ami_road_local", "ami_road_general", "ami_road_expressway"];
 local MIXED = [[47, "Rail_160_Tracks"], [53, "Road_050"]];
@@ -61,7 +62,7 @@ function run(tag, depot_name, at, wt, a, b) {
   cnv.change_schedule(pl, schedule_x(wt, [e1, schedule_entry_x(b, 0, 0)]));
   local started = d.start_convoy(pl, cnv);
   if (started != true || cnv.is_in_depot()) r(tag + " start", started != true ? started : "in depot");  // 出庫しなくても true が返るので、車庫に残っていないかも見る
-  report += "[v] " + tag + " " + veh.get_name() + "\n";
+  checks += "[v] " + tag + " " + veh.get_name() + "\n";
 }
 
 function wt_of(name) { return way_desc_x(name).get_waytype() == wt_road ? wt_road : wt_rail; }
@@ -83,13 +84,20 @@ foreach (a in AREAS) foreach (k, name in WAYS) {
 way("W sidewalk", c(20, 12), c(20, 18), way_desc_x("ami_sidewalk"));
 way("W road", c(16, 15), c(24, 15), way_desc_x("ami_road_general"));
 
+// 踏切にならなかった升（way が片方無い・交差していない）は失敗にも数える。[check] の行は値の記録で、失敗の一覧には入らない
+function check(tag, x, y) {
+  local s = state(x, y);
+  local line = tag + " (" + x + "," + y + ") " + s;
+  checks += "[check] " + line + "\n";
+  if (s.find("missing") == 0 || s.find("crossing=true") == null) report += "ng " + line + "\n";
+}
 foreach (a in AREAS) foreach (k, name in WAYS) {
   local x = 5 + 6 * k, y = 15 + 5 * k;
-  report += "[check] " + a.tag + "H " + k + " (" + (OX + x) + "," + (OY + a.hy + 4) + ") " + state(OX + x, OY + a.hy + 4) + "\n";
-  report += "[check] " + a.tag + "V " + k + " (" + (OX + a.vx + 6) + "," + (OY + y) + ") " + state(OX + a.vx + 6, OY + y) + "\n";
+  check(a.tag + "H " + k, OX + x, OY + a.hy + 4);
+  check(a.tag + "V " + k, OX + a.vx + 6, OY + y);
 }
-foreach (m in MIXED) report += "[check] M " + m[1] + " (" + (OX + m[0]) + "," + (OY + 4) + ") " + state(OX + m[0], OY + 4) + "\n";
-report += "[check] W (" + (OX + 20) + "," + (OY + 15) + ") " + state(OX + 20, OY + 15) + "\n";
+foreach (m in MIXED) check("M " + m[1], OX + m[0], OY + 4);
+check("W", OX + 20, OY + 15);
 
 foreach (a in AREAS) {
   run(a.tag + "H ship", DEPOTS.water, c(1, a.hy + 4), wt_water, c(57, a.hy + 4), c(2, a.hy + 4));
@@ -105,4 +113,4 @@ run("M rail", "ami_rail_depot", c(47, 0), wt_rail, c(47, 8), c(47, 1));
 run("M road", "ami_road_depot", c(53, 0), wt_road, c(53, 8), c(53, 1));
 run("W road", "ami_road_depot", c(16, 15), wt_road, c(24, 15), c(17, 15));
 gui.close_all_windows();
-return report;
+return (report == "" ? "ok\n" : "check\n" + report) + checks;

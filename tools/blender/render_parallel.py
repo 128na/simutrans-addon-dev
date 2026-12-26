@@ -187,6 +187,13 @@ done_key = render_done.input_key(HERE, args.entry, os.path.dirname(os.path.abspa
 if args.skip_existing:
     skipped = render_done.skippable(queue, after, lambda t: render_done.is_done(done_dir, t, done_key, HERE))
     queue = [t for t in queue if t not in skipped]
+    # 名前の変わった古い対象の印が残っていて、その名前を渡されたときは、描かずに知らせて飛ばす（描くと「知らない対象」で失敗して回が止まる）
+    marked = [t for t in queue if any(os.path.isfile(os.path.join(done_dir, t + e)) for e in (".json", ".files"))]
+    if marked:
+        stale = render_order.stale_markers(done_dir, marked, set(list_names()))
+        if stale:
+            queue = [t for t in queue if t not in stale]
+            print(f"[render] 今の対象の一覧に無い名前なので描かない（古い印が {done_dir} に残っている）: {' '.join(stale)}", flush=True)
     print(f"[render] 描き終えているので飛ばす: {len(skipped)} 対象（描くのは {len(queue)} 対象）"
           + (f": {' '.join(skipped)}" if skipped else ""), flush=True)
 waiting_shown = None  # 最後に表示した、枠を待っている本数（変わったときだけ表示する）
@@ -268,7 +275,15 @@ print(f"[render] 終了 {now_text()}。枠待ち 合計 {sum(w for w, _, _ in ti
       + (f"、CPU 合計 {sum(cpus):.0f}s" if cpus else ""))
 print("[render] 描画が長い対象: " + ", ".join(f"{t} {times[t][1]:.0f}s" for t in slowest))
 try:  # 警告だけ。拾えなくても、最後の行と終了コードは変えない
-    for t, owner, sheets in render_order.uncovered(render_done.cross_reads(HERE, done_dir), after):
+    findings = render_order.uncovered(render_done.cross_reads(HERE, done_dir), after)
+    if findings:  # 古い名前の印の控えは、描けない対象を指すので数えない（全対象の名前を取るので Blender を 1 回起こす）
+        try:
+            findings, stale = render_order.drop_stale(findings, set(list_names()))
+            if stale:
+                print(f"[render] 今の対象の一覧に無い名前の印は数えない（{done_dir}）: {' '.join(stale)}")
+        except SystemExit as e:  # 名前が取れないだけ。回は止めず、そのまま警告する
+            print(e)
+    for t, owner, sheets in findings:
         print(f"[render] 警告: 描く順（render_after.py）に足りない: {t} は {owner} が描いたシートを読む（{', '.join(sheets)}）。"
               f"{owner} を描き直すと {t} の「済み」が合わなくなる（前の回の控えを含む。#611）")
 except Exception as e:  # noqa: BLE001
