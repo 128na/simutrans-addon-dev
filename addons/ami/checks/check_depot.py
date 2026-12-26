@@ -41,7 +41,8 @@ BOX_TOP = 32 * SCALE  # 奥の絵の上端の下限（同じ座標）
 # 都市の駅の建物のガラスと大屋根（#1455）も、地面から約 56px の 1 つの建物で、箱を積まない（高さの上限は描く側 sheetlib/station_building.py の TOP_PX が見る）。
 # 駅ビル 3 物（#1467。4〜6 階で約 77〜106px）も同じ（上限は sheetlib/station_building_large.py の TOP_PX）
 TALL = {"ami_hangar_3x3", "ami_hangar_3x3_bay", "ami_rail_station_glass", "ami_rail_station_vault",
-        "ami_rail_station_block", "ami_rail_station_slab", "ami_rail_station_tower"}
+        "ami_rail_station_block", "ami_rail_station_slab", "ami_rail_station_tower",
+        "ami_ropeway_base", "ami_ropeway_summit", "ami_ropeway_hall"}  # ロープウェイの駅（#1513）は索の滑車を掛ける背の高い 1 つの建物で、箱を積まない
 # 線路をまたぐ橋の高さ（手前の絵の上端は y9）の 1 つの建物（#1330）は、六角形は見ず、本体が段を数える奥の絵の上端だけを見る（名前 → 上端の下限。pak128 の数）。
 # 今の上端は y22 で 2 段。これより上だと 3 段になり、docs/objects/station.md の高架の説明が合わなくなる
 # 都市の駅の建物の庇と柱（#1455）も同じ見方にする。上端は y28〜33 で 2 段。3 段になると、上に高架を引けるという説明が合わなくなる

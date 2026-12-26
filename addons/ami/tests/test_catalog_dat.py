@@ -23,7 +23,7 @@ VARIANTS = ("single", "back", "center", "front")
 # 壁の単独の名前（基盤の版を描くと一緒に書かれ、render.py の描く対象ではない）
 WALL_SINGLES = {"ami_wall_rail_single", "ami_wall_rail_back", "ami_wall_rail_center", "ami_wall_rail_front",
                 "ami_wall_rail_old_single", "ami_wall_rail_old_back", "ami_wall_rail_old_center", "ami_wall_rail_old_front"}
-OBJS = {"way", "way-object", "bridge", "tunnel", "crossing", "building", "roadsign"}
+OBJS = {"way", "way-object", "bridge", "tunnel", "crossing", "building", "roadsign", "vehicle"}
 WAYTYPES = {"road", "track", "tram_track", "monorail_track", "maglev_track", "narrowgauge_track", "water", "air"}
 # obj ごとに、無いと値の検査が素通りするキー（building・roadsign は cost だけ。roadsign の cost は cr 単位）
 REQUIRED = {
@@ -34,6 +34,7 @@ REQUIRED = {
     "crossing": ("waytype[0]", "waytype[1]", "speed[0]", "speed[1]", "intro_year"),
     "building": ("type", "cost", "intro_year"),
     "roadsign": ("waytype", "cost", "intro_year"),
+    "vehicle": ("waytype", "cost", "speed", "intro_year"),
 }
 
 

@@ -187,10 +187,12 @@ def check_readme_icon_letters(path):
 
 
 def missing_paks(paks, omit):
-    """主の zip の並べ忘れ。paks に無く、--omit にも無い MAIN_KINDS を返す。旧描画位置だけの zip と、全部入りの ami を入れたときは空"""
-    if "ami" in paks or all(p == OLD for p in paks):
+    """主の zip の並べ忘れ。paks に無く、--omit にも無い MAIN_KINDS を返す。旧描画位置だけの zip は空。
+    全部入りの ami を入れたときは、ami に入らない pak（SEPARATE_PAKS。#1513）だけを見る"""
+    if all(p == OLD for p in paks):
         return []
-    return [k for k in MAIN_KINDS if k not in paks and k not in omit]
+    need = [k for k in MAIN_KINDS if k + ".pak" in SEPARATE_PAKS] if "ami" in paks else MAIN_KINDS
+    return [k for k in need if k not in paks and k not in omit]
 
 
 def self_test():
@@ -199,7 +201,8 @@ def self_test():
     good = ["AMI（AI Marunage Infrastructure）{version}", "ami-{version}.zip", "beta 版", "alphabeta.3", "pak128.japan", "OTRP（pak128）v63.3以降", "本家 125.0.1", "v1-known-limitations.md", "CC BY 4.0", "rev1.0"]
     errors = [s for s in bad if not fixed_versions(s)] + [s for s in good if fixed_versions(s)]
     # pak の並べ忘れと readme の行の漏れ（#422）
-    if missing_paks(list(MAIN_KINDS), []) or missing_paks([OLD], []) or missing_paks(["ami"], []):
+    separate = [k for k in MAIN_KINDS if k + ".pak" in SEPARATE_PAKS]
+    if missing_paks(list(MAIN_KINDS), []) or missing_paks([OLD], []) or missing_paks(["ami", *separate], []) or missing_paks(["ami"], []) != separate:
         errors.append("全部の pak・旧描画位置だけ・全部入りが並べ忘れ扱いになる")
     if missing_paks(list(MAIN_KINDS[1:]), []) != [MAIN_KINDS[0]]:
         errors.append("1 本減らした --paks を見逃す")
@@ -303,7 +306,7 @@ def main(argv=None):
     scaled = sheet_settings.SCALE != 1  # pak128 以外の大きさ: pak だけの zip（#266）
     if not scaled:
         check_readme(a.readme)  # pak を作り直す前に気づけるよう、pak を探すより先に見る
-    if "ami" in a.paks and any(p in KINDS and p != OLD for p in a.paks):  # 旧描画位置（#26）の pak は ami に入らないので、一緒に入れてよい
+    if "ami" in a.paks and any(p in KINDS and p + ".pak" not in SEPARATE_PAKS for p in a.paks):  # ami に入らない pak（旧描画位置 #26・ロープウェイ #1513）は一緒に入れてよい
         sys.exit("[release] 全部入りの ami と種類別の pak を同時に入れると、同じ物を二重に読む")
     bad_omit = [p for p in a.omit if p not in MAIN_KINDS or p in a.paks]
     if bad_omit:
