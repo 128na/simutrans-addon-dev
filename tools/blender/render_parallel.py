@@ -187,8 +187,6 @@ done_key = render_done.input_key(HERE, args.entry, os.path.dirname(os.path.abspa
 if args.skip_existing:
     skipped = render_done.skippable(queue, after, lambda t: render_done.is_done(done_dir, t, done_key, HERE))
     queue = [t for t in queue if t not in skipped]
-    print(f"[render] 描き終えているので飛ばす: {len(skipped)} 対象（描くのは {len(queue)} 対象）"
-          + (f": {' '.join(skipped)}" if skipped else ""), flush=True)
     # 名前の変わった古い対象の印が残っていて、その名前を渡されたときは、描かずに知らせて飛ばす（描くと「知らない対象」で失敗して回が止まる）
     marked = [t for t in queue if any(os.path.isfile(os.path.join(done_dir, t + e)) for e in (".json", ".files"))]
     if marked:
@@ -196,6 +194,8 @@ if args.skip_existing:
         if stale:
             queue = [t for t in queue if t not in stale]
             print(f"[render] 今の対象の一覧に無い名前なので描かない（古い印が {done_dir} に残っている）: {' '.join(stale)}", flush=True)
+    print(f"[render] 描き終えているので飛ばす: {len(skipped)} 対象（描くのは {len(queue)} 対象）"
+          + (f": {' '.join(skipped)}" if skipped else ""), flush=True)
 waiting_shown = None  # 最後に表示した、枠を待っている本数（変わったときだけ表示する）
 blocked = {}  # 対象 -> 枠が無くて始められなくなった時刻（--jobs の上限では動かせるようになった最初の時刻）
 times = {}  # 対象 -> (待ちの秒, 描画の秒, CPU の秒か None)

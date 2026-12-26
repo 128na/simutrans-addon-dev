@@ -66,7 +66,7 @@ python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_
 
 - セルは、pak128 向けの描画が 256px、256 版（環境変数 `SHEET_PAK_SIZE=256`）が 512px（`blender/sheetlib/core.py` の `CELL`）。dat の参照は `シート名.行.列`。
 - 雪の絵の行は、dat で探すのが確か。季節の番号が `[1]` のキーが指す行が雪の絵（way は `image[ns][1]`、橋は `backimage[ns][1]`、踏切は `openimage[ns][1]`、建物は `backimage[…]` の最後の `[1]`）。
-- 夏の行から雪の行までのずらしは種類で違う。定義は [`blender/sheet_rows.py`](blender/sheet_rows.py) の `…_SNOW_ROWS`・`…_SNOW_ROW` の 1 か所。
+- 夏の行から雪の行までのずらしは種類で違う。定義は [`blender/sheet_rows.py`](blender/sheet_rows.py) の `…_SNOW_ROWS`・`…_SNOW_ROW`。
 
 ## ゲームでの見え方の下見（`zoom_preview.py`）
 

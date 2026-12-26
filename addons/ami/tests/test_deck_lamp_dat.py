@@ -72,7 +72,7 @@ class DeckLampTest(unittest.TestCase):
 
     def test_front_pool_avoids_fence(self):
         """柵の手前に描く灯（foreground に入る e・n と、斜めの 4 枚）の光は、柵の絵の画素に乗らない。
-        柵のセルは、柵の dat の奥（backimage）と手前（frontimage）のキーが指す位置。#1448"""
+        柵のセルは、柵の dat の手前（frontimage）のキーが指す位置と、その 4 行上の奥の絵。#1448"""
         fence_dir = os.path.join(ROOT, "src")
         with open(os.path.join(fence_dir, "ami_wall_sidewalk_single.dat"), encoding="utf-8") as f:
             keys = re.findall(r"^frontimage\[(\w+)\]=ami_wall_sidewalk_single\.(\d+)\.(\d+),", f.read(), re.M)
