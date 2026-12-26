@@ -87,6 +87,13 @@ foreach (k, n in ["guardrail_back", "guardrail_front"]) {
   foreach (s in [[x, 45, x + 5, 45], [x + 5, 45, x + 5, 50], [x + 5, 50, x, 50], [x, 50, x, 45]]) way(c(s[0], s[1]), c(s[2], s[3]));
   foreach (s in [[x, 45, x + 5, 45], [x + 5, 45, x + 5, 50], [x + 5, 50, x, 50], [x, 50, x, 45]]) obj(n, c(s[0], s[1]), c(s[2], s[3]));
 }
+// 落石防護柵の版の曲がり
+foreach (k, n in ["rockfall_back", "rockfall_front"]) {
+  local x = 52 + 8 * k;
+  local loop = [[x, 52, x + 5, 52], [x + 5, 52, x + 5, 56], [x + 5, 56, x, 56], [x, 56, x, 52]];
+  foreach (s in loop) way(c(s[0], s[1]), c(s[2], s[3]));
+  foreach (s in loop) obj(n, c(s[0], s[1]), c(s[2], s[3]));
+}
 // F: 2 段の坂（四方）
 local HILL = ["guardrail_single", "rockfall_back", "rockfall_guardrail_front"];
 foreach (k, n in HILL) {

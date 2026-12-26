@@ -54,7 +54,7 @@ CHANGE_NEW, CHANGE_DAT, CHANGE_PIC = "新規", "dat 変更", "絵の変更"
 # ---- 地図の上の割り付け
 SNOW_DX = shelf.SNOW_DX
 X0, Y0 = 8, 8
-CELL_W, CELL_H = 13, 7  # 1 升（way は y〜y+3 に斜めと坂を入れる。看板は y-1、区画の見出しは y-2）
+CELL_W, CELL_H = 12, 7  # 1 升（way の敷き方は x〜x+10 の 11 マス。way は y〜y+3 に斜めと坂を入れる。看板は y-1、区画の見出しは y-2）
 PER_ROW = (shelf.TEMPERATE_END - X0) // CELL_W
 Y_END = 204  # 自動の区画はここまで（下は catalog.py の REUSE の見本。y=206〜）。入りきらない段は spare_rows() へ送る
 MAP_END = 1024  # 土台の地図の南の端
