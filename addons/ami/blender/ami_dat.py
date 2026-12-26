@@ -937,6 +937,10 @@ SIDEWALK_HEDGE_VALUES = dict(cost=1500, maintenance=30, intro_year=1900, topspee
 SIDEWALK_FLOWER_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=1000, maintenance=0)
 # 石灯籠・行灯の街灯（#1506）の dat の説明に使う呼び名。値は低い街灯と同じ
 WA_LAMP_KINDS = {"kasuga": "石灯籠", "andon": "行灯の街灯"}
+# 和風の歩道の柵（#1507）: 種類 → (dat の説明に使う呼び名, 値)。石の欄干は歩道の柵と同じ値、行灯つきは柵つきの電柱と同じ値
+# （速さが上なので、石の欄干の上に Ctrl を押さずに重ねると行灯つきに置き換わる）
+WA_RAILS = {"stone": ("石の欄干", SIDEWALK_WALL_VALUES), "log": ("丸太の柵", dict(SIDEWALK_WALL_VALUES, cost=2000, maintenance=40)),
+            "stone_andon": ("石の欄干と行灯", SIDEWALK_WALL_POLE_VALUES)}
 # 歩道の街灯（#1182）: 低い灯の費用・維持費は、中央分離帯の街灯が灯柱 1 本に足す分（LIGHT_COST・LIGHT_MAINTENANCE。電柱と同じ値）。
 # 3 灯で背の高い広場の灯は、生け垣・街路樹と同じ値。速さと登場年は、柵・電柱・生け垣・街路樹と同じ（重ねても、先に置いた方が残る）
 SIDEWALK_LIGHT_LOW_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=LIGHT_COST, maintenance=LIGHT_MAINTENANCE)
@@ -1655,6 +1659,8 @@ def write_all():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_VALUES[variant], f"歩道の街灯（{variant}）"))
     for name, (kind, version) in catalog.SIDEWALK_WA_LAMPS.items():  # 石灯籠・行灯の街灯（#1506）: 値は歩道の低い街灯と同じ
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_LOW_VALUES, f"歩道の{WA_LAMP_KINDS[kind]}（{version}）"))
+    for name, (kind, version) in catalog.SIDEWALK_WA_RAILS.items():
+        put(name, sidewalk_wall_dat_text(name, name, WA_RAILS[kind][1], f"歩道の{WA_RAILS[kind][0]}（{version}）"))
     for name, base in catalog.SIDEWALK_LIGHT_ROADS.items():
         put(name, sidewalk_wall_dat_text(name, base, SIDEWALK_LIGHT_VALUES[catalog.SIDEWALK_LIGHTS[base]],
                                          f"道路の属性の歩道の街灯（{catalog.SIDEWALK_LIGHTS[base]}）", road=True))
