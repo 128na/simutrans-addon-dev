@@ -553,6 +553,12 @@ ami_rail_station_vault
 駅の建物（大屋根）（AMI）
 ami_rail_station_colonnade
 駅の建物（庇と柱）（AMI）
+ami_rail_station_block
+駅の建物（商業棟）（AMI）
+ami_rail_station_slab
+駅の建物（板状）（AMI）
+ami_rail_station_tower
+駅の建物（塔）（AMI）
 ami_rail_slab
 高速線（スラブ軌道）（AMI）
 ami_rail_slab_base_back

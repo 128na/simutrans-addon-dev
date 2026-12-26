@@ -127,8 +127,9 @@ class StationDat(unittest.TestCase):
         self.check("ami_rail_station", 4, want, ("type=extension", "cost=100000"))
 
     def test_station_building(self):
-        """都市の駅の建物（#1455）: 1 マスごとに奥の絵（夏・雪）と、光のあるマスの手前の絵。値は 1 マスあたり level 4"""
-        for kind, (w, h) in {"glass": (2, 1), "vault": (2, 1), "colonnade": (1, 1)}.items():
+        """都市の駅の建物（#1455・#1467）: 1 マスごとに奥の絵（夏・雪）と、光のあるマスの手前の絵。値は 1 マスあたり（種類 → 横, 縦, level, 費用, 維持費）"""
+        for kind, (w, h, level, cost, maintenance) in {"glass": (2, 1, 4, 200000, 7200), "vault": (2, 1, 4, 200000, 7200), "colonnade": (1, 1, 4, 200000, 7200),
+                                                       "block": (2, 2, 6, 300000, 10800), "slab": (4, 1, 7, 350000, 12600), "tower": (2, 1, 6, 300000, 10800)}.items():
             text = text_of(f"ami_rail_station_{kind}")
             cells = re.findall(r"^(backimage|frontimage)\[(\d)\]\[(\d)\]\[(\d)\]\[0\]\[0\]\[(\d)\]=\w+\.(\d+)\.(\d+),-64,-96$", text, re.M)
             back = {(int(la), int(y), int(x), int(s)): (int(r), int(c)) for k, la, y, x, s, r, c in cells if k == "backimage"}
@@ -139,11 +140,11 @@ class StationDat(unittest.TestCase):
                 for i, (x, y) in enumerate((x, y) for y in range(lh) for x in range(lw)):
                     want.update({(la, y, x, s): (s, la * w * h + i) for s in (0, 1)})
             self.assertEqual(back, want, kind)
-            # 足元の光（手前の絵）は、奥の絵の 2 行下。ガラスの入口が西の向きの、入口の無い側のマスだけ無い
+            # 足元の光（手前の絵）は、奥の絵の 2 行下。ガラスの入口が西の向きの、入口の無い側のマスと、2×2 のいちばん奥のマスだけ無い
             front = {(int(la), int(y), int(x), int(s)): (int(r), int(c)) for k, la, y, x, s, r, c in cells if k == "frontimage"}
-            dark = {(3, 0, 0, s) for s in (0, 1)} if kind == "glass" else set()
+            dark = {(la, 0, 0, s) for la in {"glass": (3,), "block": range(4)}.get(kind, ()) for s in (0, 1)}
             self.assertEqual(front, {k: (r + 2, c) for k, (r, c) in want.items() if k not in dark}, kind)
-            for line in (f"dims={w},{h},4", "type=extension", "waytype=track", "intro_year=1960", "level=4", "cost=200000", "maintenance=7200",
+            for line in (f"dims={w},{h},4", "type=extension", "waytype=track", "intro_year=1960", f"level={level}", f"cost={cost}", f"maintenance={maintenance}",
                          "enables_pax=1", "enables_post=1"):
                 self.assertIn(line + "\n", text, kind)
 

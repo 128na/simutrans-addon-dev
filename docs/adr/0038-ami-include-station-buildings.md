@@ -1,6 +1,6 @@
 # ADR: AMI の範囲に駅の上屋・木造の駅舎・跨線橋を 1 組だけ入れる（ADR 0036 の「駅舎とホームの屋根は入れない」を置き換える）
 
-> ステータス: Accepted (2026-12-25。進捗管理の決定〔ユーザーの委任、2026-12-25〕)。[ADR 0036](0036-ami-include-viaduct-underside-buildings.md) の「駅舎とホームの屋根は、引き続き入れない」と、[ADR 0015](0015-ami-scope-back-to-iss.md) の「線路の駅は作らない」のうち、この 3 物だけを変える。ほかの部分は有効のまま。上屋の「平地の直線だけ」は [ADR 0041](0041-ami-canopy-platform-slopes-diagonals.md) で置き換えた。2026-12-25、跨線橋に逆向きの物を足し、4 物にした（ユーザーの決定。#1379）。「大きい駅舎は入れない」は、[ADR 0045](0045-ami-include-city-station-buildings.md) の 3 物だけ変えた
+> ステータス: Accepted (2026-12-25。進捗管理の決定〔ユーザーの委任、2026-12-25〕)。[ADR 0036](0036-ami-include-viaduct-underside-buildings.md) の「駅舎とホームの屋根は、引き続き入れない」と、[ADR 0015](0015-ami-scope-back-to-iss.md) の「線路の駅は作らない」のうち、この 3 物だけを変える。ほかの部分は有効のまま。上屋の「平地の直線だけ」は [ADR 0041](0041-ami-canopy-platform-slopes-diagonals.md) で置き換えた。2026-12-25、跨線橋に逆向きの物を足し、4 物にした（ユーザーの決定。#1379）。「大きい駅舎は入れない」は、[ADR 0045](0045-ami-include-city-station-buildings.md) の 3 物だけ変えた。大きい駅の建物 3 物は、[ADR 0052](0052-ami-include-large-station-buildings.md) でさらに足した
 > 由来: [#1330](https://github.com/128na/simutrans-addon-dev/issues/1330)・[#1325](https://github.com/128na/simutrans-addon-dev/issues/1325)（川を渡るローカル線と小さな町の駅の場面）・[#1320](https://github.com/128na/simutrans-addon-dev/issues/1320)（駅の試し）
 
 ## 背景と問題
