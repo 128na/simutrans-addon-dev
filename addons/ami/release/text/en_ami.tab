@@ -1179,3 +1179,7 @@ ami_power_275_tunnel
 Underground power line 275 kV (AMI)
 ami_power_275_under
 Power cable tunnel 275 kV (AMI)
+ami_power_substation_1x1
+Substation yard\n\n(AMI)
+ami_power_substation_2x2
+Large substation yard\n\n(AMI)

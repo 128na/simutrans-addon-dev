@@ -886,6 +886,26 @@ def power_under_dat_text():
     return NL.join(out) + NL
 
 
+# 登場の年は推定（power.md）
+POWER_YARD_INTRO_YEAR = 1950
+
+
+def power_yard_dat_text(name):
+    """変電設備（#1523。ADR 0055）の dat。見た目だけの建物で、電気はつながない。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
+    行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（power_yard.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, n, cost = catalog.POWER_YARDS[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。見た目だけの変電設備。シートは blender/render.py が描く（power_yard.py）", "building", name,
+                POWER_YARD_INTRO_YEAR, before=["type=cur"],
+                after=[f"dims={n},{n},{catalog.POWER_YARD_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(catalog.POWER_YARD_LAYOUTS):
+        for i, (y, x) in enumerate((y, x) for y in range(n) for x in range(n)):
+            for season in (0, 1):
+                out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * n * n + i},{DEPOT_OFFSET}")
+                out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{layout * n * n + i},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def onsen_dat_text(name):
     """湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）の dat。シートの列は向き、行は 夏の奥・雪の奥・夏の湯気（手前の絵のコマ 0〜7）・雪の湯気（同）。
     onsen.py。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1782,6 +1802,8 @@ def write_all():
     put(catalog.POWER_BRIDGE, power_bridge_dat_text())
     put(catalog.POWER_TUNNEL, power_tunnel_dat_text())
     put(catalog.POWER_UNDER, power_under_dat_text())
+    for name in catalog.POWER_YARDS:
+        put(name, power_yard_dat_text(name))
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:

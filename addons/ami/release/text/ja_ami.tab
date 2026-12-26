@@ -1179,3 +1179,7 @@ ami_power_275_tunnel
 送電線の地下化 275kV（坑口と洞道）（AMI）
 ami_power_275_under
 地中送電線の洞道 275kV（AMI）
+ami_power_substation_1x1
+変電設備\n\n（AMI）
+ami_power_substation_2x2
+大きな変電設備\n\n（AMI）

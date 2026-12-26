@@ -118,5 +118,22 @@ class PowerSpanTest(unittest.TestCase):
                                          f"ami_power_275_bridge.{2 * snow + row}.{2 + 4 * lev + i}")
 
 
+class PowerYardTest(unittest.TestCase):
+    """見た目だけの変電設備（#1523）。シートの列は 向き × マス（y・x の小さい順）、行は 夏・雪の奥、夏・雪の光"""
+    def test_values_keep_it_a_decoration(self):
+        for name, size, cost in (("ami_power_substation_1x1", 1, 40000), ("ami_power_substation_2x2", 2, 160000)):
+            d = dat(ami_dat.power_yard_dat_text(name))
+            want = {"type": "cur", "chance": "0", "passengers": "0", "noconstruction": "1", "cost": str(cost), "dims": f"{size},{size},4"}
+            self.assertEqual({k: d.get(k) for k in want}, want, name)
+            self.assertNotIn("waytype", d)
+
+    def test_keys_point_to_direction_tile_column_and_season_row(self):
+        for name, n in (("ami_power_substation_1x1", 1), ("ami_power_substation_2x2", 2)):
+            d = dat(ami_dat.power_yard_dat_text(name))
+            want = {f"{kind}[{t}][{y}][{x}][0][0][{snow}]": f"{name}.{row + snow}.{t * n * n + y * n + x},-64,-96"
+                    for kind, row in (("backimage", 0), ("frontimage", 2)) for t in range(4) for y in range(n) for x in range(n) for snow in (0, 1)}
+            self.assertEqual({k: v for k, v in d.items() if "image[" in k}, want, name)
+
+
 if __name__ == "__main__":
     unittest.main()
