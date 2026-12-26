@@ -49,6 +49,8 @@
     src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
     src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物
     src/ami_tollgate_*.png    料金所
+    src/ami_stop_*.png        停車枠の停留所（rotary）と、屋根つきのバス停・タクシー乗り場（shelter。#1454）
+    src/ami_sign_plaza_<種類>.png  歩道・広場の小物（clock・bench・board。4 向きの絵。plaza_items.py。#1456）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
     src/ami_*_depot.png・ami_rail_yard.png・ami_rail_platform.png・ami_rail_turntable.png  車庫・ヤード・ホーム・転車台
@@ -80,6 +82,7 @@ import deck_lamps  # noqa: E402  歩行者デッキの灯（#1453）
 import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
+import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
@@ -1665,6 +1668,8 @@ SHEETS[catalog.AIRPORT_HANGAR_BAY] = lambda: R.airport_hangar_bay_sheet(R.sheet_
 for _name, _frame in catalog.ROTARY_STOPS.items():  # 駅前ロータリーの停留所（#1181）
     SHEETS[_name] = (lambda n, f: lambda: R.rotary_stop_sheet(
         n, {"bus": R.ROTARY_STOP_BUS, "taxi": R.ROTARY_STOP_TAXI}[f], R.sheet_path(n + ".png"), label=MARKING_LABEL))(_name, _frame)
+for _name, (_design, _kind) in catalog.SHELTER_STOPS.items():  # 屋根つきのバス停・タクシー乗り場（#1454）。床は歩道と同じ敷石と雪
+    SHEETS[_name] = (lambda n, d, k: lambda: R.shelter_stop_sheet(n, d, k, R.sheet_path(n + ".png"), SIDEWALK_PAVING, ROAD_SNOW))(_name, _design, _kind)
 # 雪の坂の上面の色（#1414）: ゲームの夜は 8 の倍数に切り捨てた色に 0.316（青は 0.475）を掛けてまた切り捨てるので、平らな雪と同じ夜の色
 # (64,68,104) になるのは赤 208〜231・緑 216〜231・青 224〜239 だけ。描いたままだと、暗い坂（9・3）は緑と青が、明るい坂（12・6）は赤・緑・青が
 # この外へ出て、夜に坂のマスだけ赤みが付いた。足して寄せ、はみ出す粒だけ切り詰める（昼の明暗は残る）。
@@ -2040,6 +2045,10 @@ for _n, _s in catalog.ROADSIGN_MAST_LIGHTS.items():  # 4・6 車線向けの腕�
 for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
     SHEETS[_n] = (lambda n, o: lambda: R.crosswalk_sign_sheet(R.sheet_path(n + ".png"), o, R.WORK, line=MARKING_LINE_WORN,
                                                               thick_line=MARKING_LINE_CHIP))(_n, _o)
+
+# 歩道・広場の小物（ami_sign_plaza_<種類>。#1456）: 時計つきの案内板・ベンチ・幅の広い案内板（plaza_items.py）
+for _n, _k in catalog.PLAZA_ITEMS.items():
+    SHEETS[_n] = (lambda n, k: lambda: plaza_items.sheet(n, k))(_n, _k)
 
 # 描いた後に灰色の段をそろえるシート（tools/blender/level_greys.py。掛けて良くなる絵の見分けは docs/reference/pak-image-color.md）。
 # 自分の絵に掛けるときは、シートの名前をここに足す

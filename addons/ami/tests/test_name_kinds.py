@@ -45,6 +45,8 @@ EXPECTED = {
     "wall_road_back_planter_light": ("road", "中央分離帯の植栽と街灯", "緑"),  # #1143
     "sign_deck_lamp": ("road", "歩行者デッキの灯", "灯"),  # #1453
     "deck_elevator_glass": ("road", "歩行者デッキのエレベーター", None),  # #1453
+    "sign_plaza_clock": ("road", "歩道・広場の小物", None),  # #1456
+    "sign_stop": ("road", None, None),
     "rail_turntable": ("rail", "転車台・遷車台", "転"),
     "rail_slab": ("rail", None, None),
 }

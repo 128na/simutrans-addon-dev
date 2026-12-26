@@ -196,6 +196,22 @@ FOOTBRIDGE_COLS = FOOTBRIDGE_LAYOUTS + 1
 FOOTBRIDGE_ICON_CELL = (0, FOOTBRIDGE_LAYOUTS)
 FOOTBRIDGE_CURSOR_CELL = (1, FOOTBRIDGE_LAYOUTS)
 
+# 屋根つきのバス停・タクシー乗り場（道路の停留所。AMI の ami_stop_shelter_*。#1454）: 列 2〜5 が奥の側の南北・東西、手前の側の南北・東西。
+# 行 0・1 が夏の奥・手前の絵、行 2・3 が雪の奥・手前の絵。絵は 4 通りで、配置の端のビット（1・2）は絵を変えない
+SHELTER_STOP_LAYOUTS = 16
+SHELTER_STOP_SNOW_ROW = 2
+SHELTER_STOP_ROWS = 2 * SHELTER_STOP_SNOW_ROW
+SHELTER_STOP_COLS = 6
+SHELTER_STOP_ICON_CELL = (0, 0)
+SHELTER_STOP_CURSOR_CELL = (0, 1)
+
+
+def shelter_stop_cell(layout, season, front):
+    """配置（ビット 0 = 東西、ビット 3 = 手前の側）の絵のセル。奥の側に手前の絵は無い（None）"""
+    near = layout >> 3 & 1
+    return None if front and not near else (season * SHELTER_STOP_SNOW_ROW + front, 2 + (layout & 1) + 2 * near)
+
+
 # ---------------------------------------------------------------- 路面表示
 MARKING_ROWS = 4           # 路面表示のシートの、夏の絵の行数（雪の絵は MARKING_ROWS 行下）
 MARKING_COLS = 10

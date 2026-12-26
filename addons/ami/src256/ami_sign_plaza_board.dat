@@ -1,0 +1,19 @@
+# AMI: ami_sign_plaza_board（CC BY 4.0）。歩道・広場の小物。シートは blender/render.py が描く（plaza_items.py。#1456）
+obj=roadsign
+name=ami_sign_plaza_board
+copyright=AMI (CC BY 4.0)
+waytype=water
+intro_year=1900
+intro_month=1
+retire_year=2999
+retire_month=1
+cost=10
+offset_left=0
+free_route=1
+no_foreground=1
+icon=> ami_sign_plaza_board.0.4
+cursor=ami_sign_plaza_board.1.4,-128,-64
+image[0]=ami_sign_plaza_board.0.0,-128,-64
+image[1]=ami_sign_plaza_board.0.1,-128,-64
+image[2]=ami_sign_plaza_board.0.2,-128,-64
+image[3]=ami_sign_plaza_board.0.3,-128,-64

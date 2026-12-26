@@ -364,6 +364,8 @@ AIRPORT_HANGAR_BAY = f"{PREFIX}hangar_3x3_bay"
 AIRPORT_LARGE_BUILDINGS = (AIRPORT_STAND, AIRPORT_HANGAR, AIRPORT_HANGAR_BAY)
 # 駅前ロータリーの停留所（#1181。停車枠の絵だけのバス停。OTRP の 48 配置で曲がりにも建つ）: 名前 → 枠の種類
 ROTARY_STOPS = {f"{PREFIX}stop_rotary_bus": "bus", f"{PREFIX}stop_rotary_taxi": "taxi"}
+# 屋根つきのバス停・タクシー乗り場（#1454）: 名前 → (上屋の形, 標柱の種類)。形は sheetlib の shelter_stop.py の DESIGNS のキー
+SHELTER_STOPS = {f"{PREFIX}stop_shelter_{_d}_{_k}": (_d, _k) for _d in ("flat", "vault", "wood") for _k in ("bus", "taxi")}
 # 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。4 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線）。
 # 値は sheetlib の tollgate.py の VARIANTS と同じ（ブースと車線の使い方は ami_dat.py が名前から読む）
 TOLLGATE_VARIANTS = ("staffed_opposite", "staffed_same", "etc_opposite", "etc_same")
@@ -582,6 +584,8 @@ ROADSIGN_TRAFFIC_LIGHT_MAST_T_SE = f"{ROADSIGN_TRAFFIC_LIGHT}_mast_t_se"
 ROADSIGN_TRAFFIC_LIGHT_MAST_T_NW = f"{ROADSIGN_TRAFFIC_LIGHT}_mast_t_nw"
 ROADSIGN_MAST_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT_MAST_NW: "nw", ROADSIGN_TRAFFIC_LIGHT_MAST_SE: "se", ROADSIGN_TRAFFIC_LIGHT_MAST_T_SE: "t_se",
                        ROADSIGN_TRAFFIC_LIGHT_MAST_T_NW: "t_nw", ROADSIGN_TRAFFIC_LIGHT_STOP: None}
+# 歩道・広場の小物（#1456）: 歩道の way（waytype=water）に置く roadsign で、もう一度押すと向きが変わる（free_route=1）。描くのは blender/plaza_items.py。名前 → 種類
+PLAZA_ITEMS = {f"{PREFIX}sign_plaza_{_k}": _k for _k in ("clock", "bench", "board")}
 # カーブを斜めの絵で表すシート（pak128 標準の線路と同じ。dat の image[sw]・[nw]・[ne]・[se] が diagonal と同じセルを指す）。
 # 唯一の定義。dat を書く ami_dat.py（DIAG_CURVES）と、判定・比較の道具が読む addon_config.py（DIAG_CURVE_SHEETS）がここから引く（#227。別々に書いて片方を直し忘れた）
 # 基盤の版・高架の版（線路・道路）はカーブを斜めの形の別のセル（基盤の壁の無い側を削らない）に描くので、ここには入れない。render.py の diag_curves と同じにする
@@ -721,6 +725,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # 駅前ロータリーの停留所（#1181）
     ("stop_rotary_bus$", NameKind("road", "停留所", speed=False, icon="rotary_stop", mark="バ")),
     ("stop_rotary_taxi$", NameKind("road", "停留所", speed=False, icon="rotary_stop", mark="タ")),
+    # 屋根つきのバス停・タクシー乗り場（#1454）
+    ("stop_shelter_[a-z]+_bus$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="バ")),
+    ("stop_shelter_[a-z]+_taxi$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="タ")),
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
     ("hangar_3x3_bay$", NameKind("air", "空港の車庫", speed=False, icon="airport_hangar", mark="庫")),  # アイコンは建物と同じ 3×3 の全体（icons.py）
     ("hangar_3x3$", NameKind("air", "空港の建物", speed=False, icon="airport_hangar")),
@@ -763,6 +770,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_ballast_double$", NameKind("rail", "{wt}（1 マス複線・OTRP 専用）")),  # #1103
     ("rail_", NameKind("rail")),
     ("sign_deck_lamp$", NameKind("road", "歩行者デッキの灯", speed=False, mark="灯")),  # #1453
+    ("sign_plaza_", NameKind("road", "歩道・広場の小物", speed=False)),  # 時計・ベンチ・案内板（#1456）
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない
     ("crossing_", NameKind("road")),

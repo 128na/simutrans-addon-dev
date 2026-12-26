@@ -763,6 +763,12 @@ ami_sign_min_50
 最低速度 50 km/h の標識（AMI。50 km/h 未満の車は通れない）
 ami_sign_one_way
 一方通行の標識（AMI）
+ami_sign_plaza_bench
+ベンチ（AMI。歩道・広場に置く。もう一度押すと向きが変わる）
+ami_sign_plaza_board
+幅の広い案内板（AMI。歩道・広場に置く。もう一度押すと向きが変わる。夜は光る）
+ami_sign_plaza_clock
+時計つきの案内板（AMI。歩道・広場に置く。もう一度押すと向きが変わる。夜は光る）
 ami_sign_speed_40
 最高速度 40 km/h の標識（AMI。飾りで、速度は変わらない）
 ami_sign_speed_60
@@ -981,6 +987,18 @@ ami_stop_rotary_bus
 停留所・ロータリーのバス停車枠（AMI）
 ami_stop_rotary_taxi
 停留所・ロータリーのタクシー停車枠（AMI）
+ami_stop_shelter_flat_bus
+停留所・バス停（平屋根）（AMI）
+ami_stop_shelter_flat_taxi
+停留所・タクシー乗り場（平屋根）（AMI）
+ami_stop_shelter_vault_bus
+停留所・バス停（かまぼこ屋根）（AMI）
+ami_stop_shelter_vault_taxi
+停留所・タクシー乗り場（かまぼこ屋根）（AMI）
+ami_stop_shelter_wood_bus
+停留所・バス停（木造）（AMI）
+ami_stop_shelter_wood_taxi
+停留所・タクシー乗り場（木造）（AMI）
 ami_viaduct_shop_a
 高架下の店（青果と雑貨）（AMI）
 ami_viaduct_shop_b
