@@ -33,7 +33,7 @@
 junction4_e（中心の閉じた側の乙。甲は junction4_c の行き止まり）。ほかの役割は junction2_ts・tb の T字、junction2・junction2_t の曲がりに足した。
 6 車線の T字路（#687）: junction6_in_t（左折先の無い腕の入る側の外の列）・junction6_in_tb・junction6_m_tb（枝の腕の外の列と真ん中の列）・
 junction6_e（中心の閉じた側の中央タイル。行き止まりと、印の無い十字と、1 タイル = 1x3・3x1 の 6 車線の通りの T 字の真ん中。#832）。junction6_cl_n/e/s/w（2 車線の通りの T 字 3x1 の閉じた側の縁の真ん中の 1 タイル。路面と閉じた側の路側線。向きごとに別部品。#832）。右折の無い腕の真ん中の列は lane6_m の T字。
-例外は marking_kinds.SNOW_KINDS（交差点の腕の 2 マス目の帯の雪、右折の無い腕の 1 マス目の帯の雪、6 車線の分離帯の雪、高速道路の分岐・合流の外の路肩と導流帯の雪。#705）。
+例外は marking_kinds.SNOW_KINDS（交差点の腕の 2 マス目の帯の雪、右折の無い腕の 1 マス目の帯の雪、6 車線の分離帯の雪、高速道路の分岐・合流の外の路肩と導流帯の雪。#705。色の舗装の交差点の塗りの縁。#1522）。
 6 車線の分離帯（lane6_m・junction6_m。#657）は、コンクリの縁と芝の板（雪の絵は白い雪）。腕では右折車線を避けて出る側の半分へ細くなって寄り、
 停止線の手前で丸く終わる。交差点の中心の 3×3 には置かない。
 曲がりと斜め（#564）は、lane4・lane6_a/b/m・paving_*・center_yellow だけが持つ（直線の絵を円弧・斜めの直線に沿わせる。_bend_jobs。
@@ -1567,43 +1567,49 @@ def _color_mouth(plan, d):
     _color_bands(along("paves"), PAVE_MOUTH, MARKING_HALF, along("wears"))
 
 
-def _color_fillet(W, n=8):
-    """角の、四角（W, W）と路側線の円弧の内側の縁のあいだの三角の並び（第 1 象限）"""
-    q = EDGE_LINE + EDGE_CORNER_R
+def _color_edge(snow):
+    """交差点の中の全面塗りの (外の縁の半幅, 隅の円弧の中心)。夏の絵は白線の内側まで。雪の絵は、下の道路の路側の雪のまだらを隠さないように、
+    まだらの始まり（MARKING_PAVE_IN。直線の帯の外の縁と同じ）まで。隅のまだらは右左折の経路（タイルの角を中心とする円弧）に沿って抜いてあるので、
+    円弧の中心はタイルの角になる（sheetlib の build_road の wear_paths）"""
+    return (MARKING_PAVE_IN, MARKING_HALF) if snow else (EDGE_LINE - PAVE_LINE_GAP, EDGE_LINE + EDGE_CORNER_R)
+
+
+def _color_fillet(W, q, n=8):
+    """角の、四角（W, W）と、(q, q) を中心に W の線へ接する円弧のあいだの三角の並び（第 1 象限）"""
     r = q - W
     arc = [(q - r * math.sin(t), q - r * math.cos(t)) for t in (math.pi / 2 * i / n for i in range(n + 1))]
     return [[(W, W), a, b] for a, b in zip(arc, arc[1:])]
 
 
-def _color_cross(plan):
+def _color_cross(plan, snow=False):
     """色の舗装の十字・1 タイル（(x, y) の座標。#313・#1522）: 白線の内側を、4 つの腕の口（隅の円弧の始まり）まで全面塗る。口は道路に直角に切り、
-    その外は直線の帯（_color_mouth）。線（角の円弧・腕の中央線）は下の一般道路の線が見える"""
-    W, q = EDGE_LINE - PAVE_LINE_GAP, PAVE_MOUTH
+    その外は直線の帯（_color_mouth）。線（角の円弧・腕の中央線）は下の一般道路の線が見える。雪の絵の外の縁は _color_edge"""
+    (W, c), q = _color_edge(snow), PAVE_MOUTH
     plan.pave(-W, W, -W, W)
     for d in _DIRS.values():
         plan.pave_poly([_along(d, u, v) for u, v in ((W, -W), (q, -W), (q, W), (W, W))])
         _color_mouth(plan, d)
     for sx in (1, -1):
         for sy in (1, -1):
-            for pts in _color_fillet(W):
+            for pts in _color_fillet(W, c):
                 plan.pave_poly([(sx * x, sy * y) for x, y in pts])
 
 
 def _color_tee(m):
     """色の舗装の T字（欠ける向き m。#313・#1522）: 十字と同じく白線の内側を 3 つの口まで全面塗り、口の外は直線の帯。本線の中央線は下の一般道路の
     線が見える。枝の口の点線（中心から EDGE_LINE、太さ MARKING_TEE_MOUTH_DASH）は、下の線を避けて塗ると脇に路面の暗い 1px が残るので、
-    点の下まで塗って、同じ位置に点を描き直す"""
+    点の下まで塗って、同じ位置に点を描き直す。雪の絵の外の縁は _color_edge"""
     opp = {"n": "s", "s": "n", "e": "w", "w": "e"}[m]
     through = "x" if opp in "ns" else "y"
 
-    def draw(plan):
-        W, q, D = EDGE_LINE - PAVE_LINE_GAP, PAVE_MOUTH, _DIRS[opp]
+    def draw(plan, snow=False):
+        (W, c), q, D = _color_edge(snow), PAVE_MOUTH, _DIRS[opp]
         quad = lambda x0, x1, y0, y1: [_along(D, x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
         plan.pave_poly(quad(-W, -PAVE_LINE_GAP, -q, q))  # 枝の無い側の車線
         plan.pave_poly(quad(PAVE_LINE_GAP, W, -q, q))    # 枝の側の車線
         plan.pave_poly(quad(W, q, -W, W))                # 枝の口
         for s in (1, -1):
-            for pts in _color_fillet(W):
+            for pts in _color_fillet(W, c):
                 plan.pave_poly([_along(D, x, s * y) for x, y in pts])
         t = MARKING_TEE_MOUTH_DASH / 2
         M = _DIRS["e" if through == "x" else "n"]
