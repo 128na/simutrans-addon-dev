@@ -32,6 +32,17 @@ class TollgateLightSheets(unittest.TestCase):
                 for row in FRONT_ROWS:
                     self.assertEqual(glow(a, row), 0, f"手前の絵（行 {row}）に光がある")
 
+    def test_reverse_differs_from_same(self):
+        # 逆向きの反転が抜けると、描き直したときに今の版と同じ絵になる（#1500）
+        for booth in ("staffed", "etc"):
+            with self.subTest(booth):
+                a, b = (np.array(Image.open(os.path.join(SRC, f"ami_tollgate_{booth}_{lanes}.png")).convert("RGBA"))
+                        for lanes in ("same", "same_reverse"))
+                for row in BACK_ROWS:
+                    self.assertFalse(np.array_equal(a[row * CELL:(row + 1) * CELL, :2 * CELL],
+                                                    b[row * CELL:(row + 1) * CELL, :2 * CELL]),
+                                     f"奥の絵（行 {row}。路面の矢印）が同じ")
+
 
 if __name__ == "__main__":
     unittest.main()
