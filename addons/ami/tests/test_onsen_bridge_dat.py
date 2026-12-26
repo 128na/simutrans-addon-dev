@@ -1,7 +1,7 @@
 """温泉街の橋（ami_sidewalk_bridge_*。#1505）の dat の確かめ。Blender は使わない。
 
 期待は実装から導かず、決まりで書く: シートの列は 2 が南北・3 が東西、行は 夏の奥・夏の手前・雪の奥・雪の手前。
-値は issue #1505 の決定（反り橋 cost=8000・維持費 160、小橋 6000・120）。道路用の速さは里道の舗装の 30。絵は歩道用と同じシート。
+値は issue #1505 の決定（反り橋 cost=8000・維持費 160、小橋 6000・120）。道路用の速さは里道の舗装の 30。絵は歩道用と別の、床の広いシート（#1564）。
 """
 import os
 import re
@@ -36,7 +36,7 @@ class OnsenBridgeDat(unittest.TestCase):
                     for front, key in enumerate(("image", "frontimage")):
                         for column, ribis in ((2, RIBI_NS), (3, RIBI_EW)):
                             for ribi in ribis:
-                                want[key, ribi, season] = (base, 2 * season + front, column)
+                                want[key, ribi, season] = (name, 2 * season + front, column)
                 self.assertEqual(got, want, name)
 
     def test_packed_into_the_extra_pak(self):

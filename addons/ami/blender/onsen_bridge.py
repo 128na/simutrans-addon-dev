@@ -27,14 +27,18 @@ KEEP = 112                     # これより覆われていない縁の画素�
 SHADOW_A = 96                  # 水と奥の岸の壁に落ちる影の濃さ（黒の半透明）
 # 行灯の光だまり（手前の絵なので、車や人にも重なる）の半径と、いちばん明るい所の濃さ（31 段のうち）
 GLOW_R, GLOW_PEAK = 2.8, 7.0
+GLOW_FADE = 1.8                # 道路用の光だまりを、橋の端へ向けて弱める長さ
 
 DROP = 2 * core.H              # 溝の深さ（2 段）
 E = core.TILE / 2              # タイルの端
 SLANT = 1.2247                 # 視線に沿って 1 下がるときの奥行きのずれ（床の端を、画面でタイルの境の線にそろえて切る）
 SUN = 0.843                    # 日の光が 1 下がるときに進む、東と北への長さ
 TOP = 0.24                     # 床の上面（歩道の敷石と同じ高さ）
-HALF = 2.70                    # 床の半幅（ami_road_narrow_paved の舗装の半幅 2.5 に合わせる）
-RAIL_X = 2.72                  # 欄干の中心
+# 床の半幅と欄干の中心。歩道用は ami_road_narrow_paved の舗装の半幅 2.5 に合わせる。道路用（#1564）は、本体が歩行者を道の縁に描く
+# （足元が道の中心の線から画面で 20〜34px。自転車は 38px まで）ので、欄干をマスの縁（32px）に置く
+WALK, ROAD = (2.70, 2.72), (4.84, 5.0)
+DEEPER = 0.36                  # 道路用の桁を深くする量。手前の自転車の車輪が、桁の下から川の上へのぞくのを隠す
+GLOOM = (176,) * 6 + (168, 152, 136, 120, 104, 88, 72, 56, 40, 24)  # 道路用の、手前の桁のすぐ下の暗がりの濃さ（1px ごと。手前の絵）。広い床の裏の陰
 LAMP_Y = 4.15                  # 反り橋の親柱の位置。4.5 では、2 マス続けたときに境の行灯の笠がくっついて 1 つの塊に見えた
 PAPER_R = 0.25                 # 行灯の紙の半幅。見える面積が旅館の足元の行灯（wa_parts の andon。約 25px）と同じくらいになる太さ
 BENT = 0.3                     # 脚の位置。これより手前では、足元が手前の岸に隠れる
@@ -123,8 +127,10 @@ def ribbon(sections):
 class Model:
     """部品の入れ物。札（tag）: d = 床・脚 / l・r = -x・+x の側の欄干と桁（向きで奥か手前に分かれる） / s = 影 / h = 岸に隠れる所の抜き"""
 
-    def __init__(self, lay, snow):
+    def __init__(self, lay, snow, dims=WALK):
         self.lay, self.snow = lay, snow
+        self.half, self.rail_x = dims
+        self.wide = dims == ROAD
         self.parts = {}
         self.camber = lambda y: 0.0
         self.rnd = random.Random(1525)
@@ -139,13 +145,13 @@ class Model:
 
     def planks(self, name, pitch=0.625):
         """横に渡した床板。3 つの濃さを並べ、板の間に細い暗い目地"""
-        self.add("d", GAP, self.beam(-HALF + 0.04, HALF - 0.04, -E, E, 0.04, TOP - 0.05))
+        self.add("d", GAP, self.beam(-self.half + 0.04, self.half - 0.04, -E, E, 0.04, TOP - 0.05))
         n = int(round(2 * E / pitch))
         last = -1
         for i in range(n):
             last = self.rnd.choice([j for j in range(3) if j != last])
             a, b = -E + i * pitch, -E + (i + 1) * pitch
-            w = HALF + self.rnd.choice((0.0, 0.0, 0.05))
+            w = self.half + self.rnd.choice((0.0, 0.0, 0.05))
             self.add("d", mottled(f"plank_{name}_{last}", PLANKS[name][last], 0.08, 1.8),
                      self.beam(-w, w, a + (0 if i == 0 else 0.045), b - (0 if i == n - 1 else 0.045), 0.10, TOP, 1))
 
@@ -164,7 +170,8 @@ class Model:
         """岸の地面の中（手前と奥。通りより下）を抜く。手前の岸に隠れる所と、奥の岸の壁の外は描かない。
         地面の絵は橋の絵（ROAD_CY）より 1px 上なので、手前の岸はその分高くして、影と桁の端が岸の縁へ 1px 出るのを防ぐ
         （橋の外は 0.12。橋の下は 0.08 まで: 0.12 では地覆と桁の間に 1px の欠けが出た）"""
-        self.add("h", HOLD, box(-3.1, 3.1, -30, -E, -20, 0.08), box(3.1, 30, -30, -E, -20, 0.12), box(-30, -3.1, -30, -E, -20, 0.12), box(-30, 30, E, 30, -20, 0))
+        w = self.half + 0.4
+        self.add("h", HOLD, box(-w, w, -30, -E, -20, 0.08), box(w, 30, -30, -E, -20, 0.12), box(-30, -w, -30, -E, -20, 0.12), box(-30, 30, E, 30, -20, 0))
 
     def shadow(self, half, low=None, legs=()):
         """水面に落ちる影（日は南西から）と、南北の橋で日の当たる奥の岸（北）の壁に続く影。東西の橋の奥の岸（西）の壁は日陰なので描かない。
@@ -184,7 +191,7 @@ class Model:
         y = E - 0.02
         poly([(-half, y, 0), (half, y, 0), (half + s, y, z), (-half + s, y, z)])
         if low:                                         # 弓形の桁の裾の影（壁の上で、床の影の左へ張り出す）
-            gx = -HALF - 0.03
+            gx = -self.half - 0.03
             edge = [(gx + (E - v), y, low(v) - (E - v) / SUN) for v in (E - 0.25 * i for i in range(13))]
             for a, b in zip(edge, edge[1:]):
                 poly([(p[0] + 3, y, max(p[2], z)) for p in (a, b)] + [(p[0], y, max(p[2], z)) for p in (b, a)])
@@ -211,12 +218,12 @@ def andon(m, tag, x, y, z):
 def arch_bridge(m):
     """朱塗りの反り橋: 反りのある床と弓形の桁（脚なし）、中央の柱に擬宝珠、四隅の親柱に行灯"""
     m.camber = lambda y: 0.42 * (1 - min(1.0, abs(y) / E) ** 2)
-    low = lambda y: -0.62 + m.camber(y) - 1.75 * (abs(y) / E) ** 2.2      # 桁の下端。端が深く、真ん中が浅い
+    low = lambda y: -0.62 - (DEEPER if m.wide else 0) + m.camber(y) - 1.75 * (abs(y) / E) ** 2.2      # 桁の下端。端が深く、真ん中が浅い
     m.planks("warm")
     if m.snow:
-        m.snow_deck(HALF - 0.12, 1.35)
+        m.snow_deck(m.half - 0.12, 3.0 if m.wide else 1.35)
     for tag, s in SIDES:
-        x = s * RAIL_X
+        x = s * m.rail_x
         side = lambda w, z0, z1, y0=-LAMP_Y - 0.05, y1=LAMP_Y + 0.05: m.beam(x - w / 2, x + w / 2, y0, y1, z0, z1)
         m.add(tag, VERMILION, m.beam(x - 0.16, x + 0.16, -E, E, 0.12, 0.46))        # 地覆
         m.add(tag, VERMILION, side(0.22, 0.80, 1.02), side(0.32, 1.28, 1.54))        # 中桁・架木
@@ -229,21 +236,21 @@ def arch_bridge(m):
             m.add(tag, VERMILION, box(x - 0.15, x + 0.15, y - 0.15, y + 0.15, 0.3 + z, 1.4 + z))
         if m.snow:
             m.add(tag, SNOW, side(0.30, 1.54, 1.68, 0.3 - LAMP_Y, -0.32), side(0.30, 1.54, 1.68, 0.32, LAMP_Y - 0.3))
-        gx = s * (HALF - 0.12)
+        gx = s * (m.half - 0.12)
         m.add(tag, VERMILION_LOW, m.beam(gx - 0.15, gx + 0.15, -E, E, 0, 0.10, 20, low))
         for y in (-3.0, -1.5, 1.5, 3.0):        # 床を受ける梁の小口（白塗り）
             z = m.camber(y)
             m.add(tag, PLASTER, box(gx + s * 0.1, gx + s * 0.42, y - 0.17, y + 0.17, -0.34 + z, -0.02 + z))
-    m.shadow(HALF + 0.35, low)
+    m.shadow(m.half + 0.35, low)
 
 
 def wood_bridge(m):
     """丸太と板の小橋: 手すりは横木 2 段、桁は丸太、真ん中に筋かいのある脚 1 列"""
     m.planks("grey")
     if m.snow:
-        m.snow_deck(HALF - 0.12, 1.35)
+        m.snow_deck(m.half - 0.12, 3.0 if m.wide else 1.35)
     for tag, s in SIDES:
-        x = s * RAIL_X
+        x = s * m.rail_x
         side = lambda w, z0, z1, y0=-4.75, y1=4.75: m.beam(x - w / 2, x + w / 2, y0, y1, z0, z1)
         m.add(tag, LOG, m.beam(x - 0.15, x + 0.15, -E, E, 0.16, 0.44))
         m.add(tag, LOG, side(0.20, 0.74, 0.96), side(0.34, 1.22, 1.48))
@@ -255,17 +262,19 @@ def wood_bridge(m):
                 m.add(tag, SNOW if m.snow else LOG_END, frustum(x, y, [(top, r), (top + (0.16 if m.snow else 0.05), r * (0.7 if m.snow else 0.9))], 8, math.pi / 8))
         if m.snow:
             m.add(tag, SNOW, side(0.32, 1.48, 1.62, -4.2, 4.2))
-        gx = s * (HALF - 0.22)
-        m.add(tag, LOG_LOW, m.beam(gx - 0.2, gx + 0.2, -E, E, -0.58, 0.06))
+        gx = s * (m.half - 0.22)
+        m.add(tag, LOG_LOW, m.beam(gx - 0.2, gx + 0.2, -E, E, -0.58 - (DEEPER if m.wide else 0), 0.06))
         for y in (-3.4, -1.1, 1.1, 3.4):       # 横に渡した丸太の小口
             m.add(tag, LOG_END, box(gx + s * 0.18, gx + s * 0.44, y - 0.16, y + 0.16, -0.26, 0.06))
     r = 0.27
-    for x in (-2.1, 2.1):                      # 川に立つ脚と、水際の染み
+    leg = m.half - 0.6
+    for x in (-leg, 0.0, leg) if m.wide else (-leg, leg):      # 川に立つ脚と、水際の染み
         m.add("d", LOG_LOW, frustum(x, BENT, [(-DROP + 0.45, r), (-0.6, r)], 8, 0))
         m.add("d", WETWOOD, frustum(x, BENT, [(-DROP, r * 1.02), (-DROP + 0.5, r * 1.02)], 8, 0))
-    m.add("d", LOG_LOW, box(-HALF + 0.05, HALF - 0.05, BENT - 0.2, BENT + 0.2, -1.02, -0.62), box(-HALF + 0.35, HALF - 0.35, BENT - 0.12, BENT + 0.12, -2.55, -2.25),
-          strut((-2.0, BENT, -3.4), (2.0, BENT, -1.0), 0.2), strut((2.0, BENT, -3.4), (-2.0, BENT, -1.0), 0.2))
-    m.shadow(HALF + 0.3, legs=((-2.1, r), (2.1, r)))
+    b = leg - 0.1
+    m.add("d", LOG_LOW, box(-m.half + 0.05, m.half - 0.05, BENT - 0.2, BENT + 0.2, -1.02, -0.62), box(-m.half + 0.35, m.half - 0.35, BENT - 0.12, BENT + 0.12, -2.55, -2.25),
+          strut((-b, BENT, -3.4), (b, BENT, -1.0), 0.2), strut((b, BENT, -3.4), (-b, BENT, -1.0), 0.2))
+    m.shadow(m.half + 0.3, legs=((-leg, r), (leg, r)))
 
 
 KINDS = {"arch": arch_bridge, "wood": wood_bridge}
@@ -277,19 +286,49 @@ def is_front(tag, lay):
     return tag == "rl"[lay]
 
 
-def pool(lay):
-    """行灯の足元の光だまり（床の上だけ）: (アルファ, 置ける画素)"""
+def pool(lay, dims):
+    """行灯の足元の光だまり（床の上だけ）: (アルファ, 置ける画素)。道路用は、橋の端で明るい所が切れて見えないように端へ向けて弱める"""
+    half, rail_x = dims
     yy, xx = (np.mgrid[0:N, 0:N] + 0.5) / core.SCALE
     p = (xx - N / core.SCALE / 2) / 6.4
     q = (yy - C.ROAD_CY / core.SCALE + TOP * 7.84) / 3.2
     wx, wy = (p + q) / 2, (p - q) / 2
     x, y = (wx, wy) if lay == 0 else (wy, -wx)
     v = np.zeros((N, N))
-    for cx in (-RAIL_X, RAIL_X):
+    for cx in (-rail_x, rail_x):
         for cy in (-LAMP_Y, LAMP_Y):
             r = np.hypot(x - cx, y - cy) / GLOW_R
             v = np.maximum(v, np.where(r < 1, 0.5 + 0.5 * np.cos(math.pi * np.minimum(r, 1)), 0))
-    return C.dither_alpha(v * GLOW_PEAK), (np.abs(x) < HALF - 0.3) & (np.abs(y) < E)
+    if dims == ROAD:
+        t = np.clip((E - np.abs(y)) / GLOW_FADE, 0, 1)
+        v *= t * t * (3 - 2 * t)
+    return C.dither_alpha(v * GLOW_PEAK), (np.abs(x) < half - 0.3) & (np.abs(y) < E)
+
+
+def along_ground(lay):
+    """画素ごとの、z = 0 の面で見た橋に沿う位置（手前の岸が -5）"""
+    yy, xx = (np.mgrid[0:N, 0:N] + 0.5) / core.SCALE
+    p, q = (xx - N / core.SCALE / 2) / 6.4, (yy - C.ROAD_CY / core.SCALE) / 3.2
+    return (p - q) / 2 if lay == 0 else (-p - q) / 2
+
+
+def close_edge(img, lay):
+    """床の手前の端を 1px 下へ延ばす。細い道の両わきの草や雪との間に、1 列おきに水面がのぞくのを塞ぐ"""
+    solid = img[..., 3] == 255
+    edge = solid[:-1] & ~solid[1:] & (along_ground(lay)[:-1] < -E + 0.4)
+    img[1:][edge] = img[:-1][edge]
+
+
+def gloom(img, lay):
+    """手前の桁の下の縁から下へ、床の裏の暗がりを重ねる（両岸の間だけ）"""
+    along = along_ground(lay)
+    alpha = np.repeat(np.array(GLOOM, np.uint8), core.SCALE)
+    solid = img[..., 3] == 255
+    bottom = np.where(solid.any(axis=0), N - 1 - np.argmax(solid[::-1], axis=0), N)
+    for x in range(N):
+        for k, a in enumerate(alpha, bottom[x] + 1):
+            if k < N and abs(along[k, x]) < E - 0.1:
+                img[k, x] = (0, 0, 0, a)
 
 
 def shoot(name, obs):
@@ -312,10 +351,10 @@ def shoot(name, obs):
     return C.load_rgba8(path).copy(), C.load_rgba8(mask)
 
 
-def cell(name, kind, lay, snow):
+def cell(name, kind, lay, snow, dims):
     """(奥の絵, 手前の絵)"""
     core.clear_models()
-    m = Model(lay, snow)
+    m = Model(lay, snow, dims)
     KINDS[kind](m)
     m.banks()
     obs = []
@@ -338,15 +377,17 @@ def cell(name, kind, lay, snow):
         img = np.dstack([rgb, np.where(solid, 255, 0).astype(np.uint8)])
         img[shadow & solid] = (0, 0, 0, SHADOW_A)
         if front and kind == "arch":           # 奥の絵の床は不透明の画素なので、光だまりは手前の絵に置く
-            alpha, where = pool(lay)
+            alpha, where = pool(lay, dims)
             C.put_glow(img, alpha, (alpha > 0) & where & (img[..., 3] == 0))
+        if m.wide:
+            (gloom if front else close_edge)(img, lay)
         img[img[..., 3] == 0] = (*core.TRANSPARENT, 255)
         out.append(img)
     return out
 
 
-def sheet(name, kind):
-    """シート name を描く"""
+def sheet(name, kind, road=False):
+    """シート name を描く。road = 道路用の広い床"""
     core.set_anchor(C.ROAD_CY)
     eevee = bpy.context.scene.eevee
     samples, eevee.taa_render_samples = eevee.taa_render_samples, SAMPLES
@@ -354,7 +395,7 @@ def sheet(name, kind):
     out[...] = (*core.TRANSPARENT, 255)
     for lay in (0, 1):
         for snow in (0, 1):
-            for front, img in enumerate(cell(name, kind, lay, bool(snow))):
+            for front, img in enumerate(cell(name, kind, lay, bool(snow), ROAD if road else WALK)):
                 r, c = 2 * snow + front, FIRST_COLUMN + lay
                 out[r * N:(r + 1) * N, c * N:(c + 1) * N] = img
     core.clear_models()
