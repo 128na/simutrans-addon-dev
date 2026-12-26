@@ -2011,6 +2011,10 @@ SHEETS[catalog.RAIL_PLATFORM] = lambda: R.platform_sheet(R.sheet_path(catalog.RA
 # 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）: 形と寸法は sheetlib の station_canopy.py・station_house.py・station_bridge.py
 SHEETS[catalog.RAIL_CANOPY] = lambda: R.station_canopy_sheet(R.sheet_path(catalog.RAIL_CANOPY + ".png"), R.WORK)
 SHEETS[catalog.RAIL_STATION] = lambda: R.station_house_sheet(R.sheet_path(catalog.RAIL_STATION + ".png"), R.WORK)
+# 都市の駅の建物（#1455。ADR 0045）: 種類ごとに 1 枚（sheetlib の station_building.py）。灰色の段は、描く所で建物だけにそろえる
+# （舗装は隣の歩道と、雪の地面は隣の地面と同じ色のままにするので、木造の駅舎のようにシート全体へ _level_greys を掛けない）
+for _name, _kind in catalog.RAIL_STATION_BUILDINGS.items():
+    SHEETS[_name] = lambda n=_name, k=_kind: R.station_building_sheet(R.sheet_path(n + ".png"), k)
 for _name, _way in catalog.RAIL_FOOTBRIDGES.items():  # 逆向き（#1379）は、同じ作りを線路の向きに反転して描く
     SHEETS[_name] = lambda n=_name, w=_way: R.station_bridge_sheet(R.sheet_path(n + ".png"), R.WORK, w)
 # 路面電車の低床ホーム（#1092）: 寸法と曲線の形は sheetlib の tram_platform.py

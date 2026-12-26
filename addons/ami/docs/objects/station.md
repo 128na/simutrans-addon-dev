@@ -1,6 +1,6 @@
 # AMI の駅の上屋・駅舎・跨線橋の作り
 
-在来線の駅の 4 物の作り（#1330・#1379）。範囲に入れた理由は [ADR 0038](../../../../docs/adr/0038-ami-include-station-buildings.md)、遊ぶ人向けの建て方は [player-guide.md](../player-guide.md#駅の上屋駅舎跨線橋)。文中の `ingame/…`・`blender/…`・`checks/…` は `addons/ami/` から、`tools/blender/…` はリポジトリの直下から数える。
+在来線の駅の 4 物の作り（#1330・#1379）と、[都市の駅の建物](#都市の駅の建物1455)（#1455）。範囲に入れた理由は [ADR 0038](../../../../docs/adr/0038-ami-include-station-buildings.md)、遊ぶ人向けの建て方は [player-guide.md](../player-guide.md#駅の上屋駅舎跨線橋)。文中の `ingame/…`・`blender/…`・`checks/…` は `addons/ami/` から、`tools/blender/…` はリポジトリの直下から数える。
 
 ## 物と値
 
@@ -60,6 +60,24 @@
 - 本家 Simutrans は 16 に切り詰めるので駅のメニューに出ない（起動は本家のフォルダの写しに今の pak を入れて、落ちないのを確かめた。2026-12-25）。16 配置の pak で建てた保存データは、112 配置の pak で 16 個とも同じ向き・同じ画素で開けた
 - 箱の外へ出る画素は、縦の斜め（16〜31）だけ上限 80（`checks/check_depot.py` の `OVERHANG_LAYOUTS`。実測は夏 60〜75・雪 61〜79）
 - 分かっている見え方: 画面の横の斜めと直線の屋根の奥の境は、軒の角が約 3px ずれ、付け根に 1〜2px の切り欠きが出る。縦の斜めは蛍光灯が屋根に隠れて夜に灯りが見えない。縦の斜めが途中で切れると、屋根の脇に床の小片が約 7×10px 見える。南北の線路から縦の斜めへ続く駅は、本体がホームの側を決めるので、境で左右が入れ替わって屋根が切れることがある
+
+## 都市の駅の建物（#1455）
+
+駅の隣に建てる大きめの付属の建物。範囲に入れた理由は [ADR 0045](../../../../docs/adr/0045-ami-include-city-station-buildings.md)。駅の字と 2 階の渡りは付けず、駅でない施設に見えてもよい形にした（2026-12-26、ユーザーの決定）。
+
+| 名前 | 大きさ | 形 | 費用 | 維持費（月） | 容量 |
+|---|---|---|---|---|---|
+| `ami_rail_station_glass` | 2×1 | ガラス張りの 2 階と白い門形の正面・時計 | 4000 cr | 144 cr | 256 |
+| `ami_rail_station_vault` | 2×1 | アーチの大屋根と中央の入口・時計 | 4000 cr | 144 cr | 256 |
+| `ami_rail_station_colonnade` | 1×1 | 列柱の平屋根と寄棟の小ホール | 2000 cr | 72 cr | 128 |
+
+- どれも `extension`・`track`、level は 1 マスあたり 4（dat の費用 200000・維持費 7200。本体が費用と維持費にマスの数を掛け、容量はマスごとに足す）、登場年は 1960 年。旅客と郵便を扱う。`ami_rail.pak` に入る
+- 配置は 4 向き。2×1 は、入口が東か西の向きで 1×2 になる
+- 描くモジュールは `tools/blender/sheetlib/station_building.py`、シートの並びは `tools/blender/sheet_rows.py` の `STATION_BUILDING_*`（奥の絵の夏・雪と、足元の光の手前の絵の夏・雪の 4 行）。階の積み方・屋根・庇・入口・時計は部品にしてあり、階を増やした建物にも使える
+- 夜は、窓と入口が本体の特殊色で灯り、足元に半透明の光がこぼれる
+- 256px の絵は描いていない（`src256/` は dat だけ）
+- 画像（OTRP v64、等倍、2026-12-26。#1455）: [高架の駅の前](../1455_station_building/front.png)・[地上の駅の横](../1455_station_building/ground.png)（それぞれ夏・雪・夜）、地図の回転 [高架の前](../1455_station_building/rotation_front.png)・[地上の横](../1455_station_building/rotation_ground.png)、[4 向きの描画](../1455_station_building/layouts.png)（ゲームの外の合成）
+- ガラスと大屋根は、本体が数える建物の高さのため、上に地面から 1 段の高架を引けない。庇と柱と木造の駅舎の上には引ける（2026-12-26、OTRP v64、`ami_rail_slab_elev_back`。本体の条件は `brueckenbauer.cc` の `get_height_clearance`）
 
 ## 確かめ方
 

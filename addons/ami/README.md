@@ -36,6 +36,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0036](../../docs/adr/0036-ami-include-viaduct-underside-buildings.md): 高架の下の店・改札口・駐輪場を範囲に入れる（名所の建物）
 - [ADR 0042](../../docs/adr/0042-ami-viaduct-buildings-full-box-8-layouts.md): 高架下の建物を箱積みの 1 段の大きさにし、8 向きにする
 - [ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md): 駅の上屋・木造の駅舎・跨線橋を 1 組だけ範囲に入れる
+- [ADR 0045](../../docs/adr/0045-ami-include-city-station-buildings.md): 都市の駅の建物 3 物（駅の隣に建てる付属の建物）を足す。ADR 0038 の「大きい駅舎は入れない」をこの 3 物だけ変える
 
 ## 目的と中身
 
@@ -79,6 +80,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
 | 駅の上屋・駅舎・跨線橋 | `ami_rail_platform_canopy`（上屋つきのホーム）・`ami_rail_station`（木造の駅舎。付属の建物）・`ami_rail_footbridge`（跨線橋つきのホーム）・`ami_rail_footbridge_reverse`（橋と階段を線路の方向に反転した物。#1379）。#1330・ADR 0038。上屋つきのホームは OTRP 専用で斜め・坂にも建ち（#1354・ADR 0041）、ほかの 3 つは平地の直線だけ。[「駅の上屋・駅舎・跨線橋の作り」](docs/objects/station.md) |
+| 都市の駅の建物 | `ami_rail_station_glass`・`ami_rail_station_vault`・`ami_rail_station_colonnade`（駅の隣に建てる付属の建物。#1455・ADR 0045。[作り](docs/objects/station.md#都市の駅の建物1455)） |
 | 路面電車の低床ホーム | `ami_tram_platform`（直線・斜め・坂）・`ami_tram_platform_curve`（直角カーブに沿う曲線）（#1092。OTRP 専用。[「プラットホームの作り」](docs/objects/platform.md#路面電車の低床ホーム1092)） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |
 
@@ -180,12 +182,12 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [canal.md](docs/objects/canal.md) | 運河、景観の運河、運河の汚しと景観の運河の斜め・行き止まり（`ami_canal` は配らない。#680） |
 | [depot.md](docs/objects/depot.md) | 車庫、操車場、転車台・遷車台 |
 | [platform.md](docs/objects/platform.md) | プラットホーム（OTRP の斜め・坂に建つ 112 配置） |
-| [station.md](docs/objects/station.md) | 駅の上屋・駅舎・跨線橋（上屋つきのホームは斜め・坂にも建つ） |
+| [station.md](docs/objects/station.md) | 駅の上屋・駅舎・跨線橋（上屋つきのホームは斜め・坂にも建つ）・都市の駅の建物 |
 | [icons.md](docs/objects/icons.md) | アイコン・カーソル、リリース用のサムネイル |
 
 ### 範囲に入れないもの
 
-- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠と屋根つきの停留所（#1181・#1454・ADR 0035）・盛土の建物と高架下の建物（#1183・ADR 0036）・歩行者デッキのエレベーター（#1453・ADR 0046）・上屋つきのホームと木造の駅舎と跨線橋の 1 組（#1330・[ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md)）・河原の建物（#1332・ADR 0039）以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
+- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠と屋根つきの停留所（#1181・#1454・ADR 0035）・盛土の建物と高架下の建物（#1183・ADR 0036）・歩行者デッキのエレベーター（#1453・ADR 0046）・上屋つきのホームと木造の駅舎と跨線橋の 1 組（#1330・[ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md)）・都市の駅の建物 3 物（#1455・[ADR 0045](../../docs/adr/0045-ami-include-city-station-buildings.md)）・河原の建物（#1332・ADR 0039）以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
 
 ## 対象
 
