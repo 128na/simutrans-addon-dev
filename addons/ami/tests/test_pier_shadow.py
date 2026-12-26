@@ -17,6 +17,7 @@ class PierShadowTest(unittest.TestCase):
                 continue   # 256 のシートはコミットしない
             n = 256 * k
             a = np.array(Image.open(path).convert("RGBA"))[..., 3]
+            self.assertTrue(((a[:n] > 0) & (a[:n] < 255)).any(), "平らな升に影が無い")
             for row in range(a.shape[0] // n):
                 if row == 1:
                     continue   # 坂の升（imageup）は隣の高さが違うので、重ねて比べられない

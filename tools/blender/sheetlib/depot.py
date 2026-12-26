@@ -105,17 +105,23 @@ def _depot_cover_closed_edge(im, mask, layout):
     """閉じた辺（下の 2 辺のうち、道が出ない辺）で、敷地の下の端に透けて残る地面の画素を、真上の車庫の色で塞ぐ（#1281。256 は #1436）。
     描画の下の端は地面の菱形より 1px 上で切れ、下の way の縁が点線で見えていた。どれもこの升の地面の画素で、隣の升へは出ない。
     pak128 は六角形のすぐ外の 1 列おき（1 辺 32 個）で、左右の角は真上がこの升の地面でないので、内側の隣の色にする。
-    pak128 より大きいときは、列ごとの地面の菱形（building_ground）の下の端の 1 画素。mask は特殊色の番号の絵で、同じ画素を写す。口の辺は、道がつながるので塗らない"""
+    pak128 より大きいときは、列ごとの地面の菱形（building_ground）の下の端の 1 画素（左右の角の列は内側の隣の色）。mask は特殊色の番号の絵で、同じ画素を写す。口の辺は、道がつながるので塗らない"""
     dx, dy = BUILDING_OFFSET
     if SCALE != 1:
         ground = building_ground()
         for side, tx in zip(DEPOT_FRONT_SIDES, (range(64 * SCALE), range(64 * SCALE, 128 * SCALE))):
             if side == _DEPOT_SIDES[layout]:
                 continue
-            for x in (t - dx for t in tx):
+            corner = tx[0] if side == DEPOT_FRONT_SIDES[0] else tx[-1]  # タイルの左右の角の列。真上がこの升の地面でないので、内側の隣の色
+            for t in sorted(tx, key=lambda t: t == corner):  # 角は、内側の隣を塗った後
+                x = t - dx
                 rows = np.nonzero(ground[:, x])[0]
-                if len(rows) and im[rows[-1], x, 3] == 0 and im[rows[-1] - 1, x, 3] == 255:
-                    im[rows[-1], x], mask[rows[-1], x] = im[rows[-1] - 1, x], mask[rows[-1] - 1, x]
+                if not len(rows):
+                    continue
+                to = rows[-1], x
+                frm = (to[0], x + (1 if t == 0 else -1)) if t == corner else (to[0] - 1, x)
+                if im[to][3] == 0 and im[frm][3] == 255:
+                    im[to], mask[to] = im[frm], mask[frm]
         return
     for side, xs in zip(DEPOT_FRONT_SIDES, (range(0, 64, 2), range(65, 128, 2))):  # 南 = 左下の辺、東 = 右下の辺
         if side == _DEPOT_SIDES[layout]:

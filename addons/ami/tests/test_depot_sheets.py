@@ -222,13 +222,14 @@ class DepotSheetTest(unittest.TestCase):
                 for layout, mouth in enumerate(MOUTHS):
                     road = on_tile(w[f"image[{mouth}][{season}]"], sheets, 2)
                     depot = np.logical_or(*(on_tile(d[f"{key}[{layout}][0][0][0][0][{season}]"], sheets, 2) for key in ("backimage", "frontimage")))
-                    # 左右の角の 2 列は、道の奥の端（角で接する辺）が地面より 1 行上へ出るので見ない
-                    for edge, columns in (("s", range(2, 128)), ("e", range(128, 254))):
+                    for edge, columns in (("s", range(128)), ("e", range(128, 256))):
                         if edge == mouth:
                             continue
                         with self.subTest(kind=kind, season=season, layout=layout, edge=edge):
+                            # way に関係なく、地面の一番下の行は全部塗られている
+                            self.assertEqual([x for x in columns if not depot[ground_bottom(x, 2), x]], [])
                             self.assertEqual([(x, y) for x in columns
-                                              for y in range(ground_bottom(x, 2) - 3, ground_bottom(x, 2) + 1)
+                                              for y in range(max(ground_bottom(x, 2) - 3, 384 - ground_bottom(x, 2)), ground_bottom(x, 2) + 1)
                                               if road[y, x] and not depot[y, x]], [])
                             seen += 1
         if not seen:
