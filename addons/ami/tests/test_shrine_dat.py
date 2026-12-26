@@ -1,0 +1,40 @@
+"""社殿と手水舎（ami_shrine_*・ami_chozuya_*。#1510）の dat の確かめ。Blender は使わない。
+
+期待は実装から導かず、決まりで書く: シートの列は向き（4 つ）、行は奥の絵が季節（0 夏・1 雪）、手前の絵（足元の光）が 2 + 季節。
+費用は issue #1510 の決定（社殿 素木 600・朱塗り 800・手水舎 素木 150・朱塗り 200 cr。dat の値は 1/100 cr）。
+"""
+import os
+import re
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pack"))
+
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+LINE = re.compile(r"^(backimage|frontimage)\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-96$", re.M)
+WANT = {"ami_shrine_wood": 60000, "ami_shrine_red": 80000, "ami_chozuya_wood": 15000, "ami_chozuya_red": 20000}
+
+
+class ShrineDat(unittest.TestCase):
+    def test_keys_point_to_direction_column_and_season_row(self):
+        for name, cost in WANT.items():
+            with open(os.path.join(SRC, name + ".dat"), encoding="utf-8") as f:
+                text = f.read()
+            got = {(m[0], int(m[1]), int(m[2])): (m[3], int(m[4]), int(m[5])) for m in LINE.findall(text)}
+            want = {}
+            for layout in range(4):
+                for season in (0, 1):
+                    want["backimage", layout, season] = (name, season, layout)
+                    want["frontimage", layout, season] = (name, 2 + season, layout)
+            self.assertEqual(got, want, name)
+            for line in ("dims=1,1,4", f"cost={cost}", "passengers=0", "chance=0", "type=cur"):
+                self.assertIn(line + "\n", text, name)
+
+    def test_packed_into_the_scenery_pak(self):
+        import build
+        for name in WANT:
+            self.assertTrue(build.belongs("ami_scenery.pak", name), name)
+
+
+if __name__ == "__main__":
+    unittest.main()

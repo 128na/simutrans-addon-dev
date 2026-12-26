@@ -67,6 +67,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道の草花の帯 | `ami_sidewalk_flowers_<色>_<版>`（色は `pink`（赤紫）・`yellow`（黄白）、版は `back`・`front`。歩道の車道側の縁の細い花壇。#1463。[「作り」](docs/objects/roadside.md#歩道の草花の帯の作り1463)） |
 | 歩道の街路樹 | `ami_sidewalk_tree_<種>[_hedge]_<版>`（種は `ginkgo`・`sweetgum`・`dogwood`。`back`・`front`。歩道の車道側の縁に 1 タイル 1 本の木。`_hedge` は生け垣の上に立てる版。#825。[「作り」](docs/objects/roadside.md#歩道の街路樹の作り825)） |
 | 歩道の街灯 | `ami_sidewalk_light_<版>[_road]`（`back`・`front` は縁の低い灯、`center` は広場の灯。`_road` は道路の属性の歩道用。#1182。[「作り」](docs/objects/roadside.md#歩道の街灯の作り1182)） |
+| 石灯籠・行灯の街灯 | `ami_sidewalk_lantern_kasuga_<版>`・`ami_sidewalk_light_andon_<版>`（`back`・`front`。#1506。[「作り」](docs/objects/roadside.md#石灯籠と行灯の街灯の作り1506)） |
 | 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)）。6 車線の分離帯の真ん中に植える `ami_wall_road_median_hedge`（生け垣だけ）・`ami_wall_road_median_planter`（生け垣と木）（#1091。[「作り」](docs/objects/roadside.md#6-車線の中央分離帯の植栽の作り1091)）。街灯つきは末尾が `_light`（`ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light`。#1143。[「作り」](docs/objects/roadside.md#中央分離帯の街灯の作り1143)） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
 | 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。大型の駐機場 `ami_air_stop_large`（停留所）と 3×3 の格納庫 `ami_hangar_3x3`（建物）・`ami_hangar_3x3_bay`（口の升の車庫。#1046。ADR 0032）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
@@ -79,7 +80,10 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 河原の建物 | `ami_riverbed_reed`（葦原）・`ami_riverbed_gravel`（丸石の河原）・`ami_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。葦原と草むらは春・夏・秋・冬・雪の絵（丸石は夏と雪）。#1332・#1471・ADR 0039 |
 | 駐車場の建物 | `ami_parking_car_a`・`ami_parking_car_b`・`ami_parking_car_c`・`ami_parking_car_empty`（送迎の駐車場。3 台・2 台・1 台・空き）・`ami_parking_taxi_a`・`ami_parking_taxi_b`・`ami_parking_taxi_empty`（タクシー待機場。4 台・3 台・空き）。名所の建物（公共事業者）。4 向きは枠の向き。#1457・ADR 0051。[「駐車場の作り」](docs/objects/parking.md) |
 | 公園の植え込み | `ami_flowerbed_{mix,block,tall}_{pink,yellow}`（草花）・`ami_shrubbery_azalea`（つつじ）・`ami_shrubbery_grass`（丸刈りと下草）。敷石の升を空けて建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1461・ADR 0049 |
+| 和風の旅館 | `ami_ryokan_2f`・`ami_ryokan_3f`・`ami_ryokan_copper`（1×1）・`ami_ryokan_garden`（庭のある 1×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1508・ADR 0053。[「作り」](docs/objects/ryokan.md) |
+| 湯けむり・足湯・源泉のやぐら | `ami_footbath_gable`・`ami_footbath_pavilion`（足湯）・`ami_onsen_derrick`・`ami_onsen_wellhouse`（源泉のやぐら）・`ami_onsen_spring`（湯口）。名所の建物（公共事業者）。4 向き、湯気は 8 コマで動く。#1509・ADR 0053。[「作り」](docs/objects/onsen.md) |
 | 公園の木立 | `ami_grove_{bright,deep,open}`（雑木林・常緑の混じる木立・疎らな木立）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1462・ADR 0049 |
+| 社殿と手水舎 | `ami_shrine_wood`・`ami_shrine_red`・`ami_chozuya_wood`・`ami_chozuya_red`（1×1。素木と朱塗り）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1510・ADR 0053。[「作り」](docs/objects/shrine.md) |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
 | 屋根つきのバス停・タクシー乗り場 | `ami_stop_shelter_flat_bus`・`ami_stop_shelter_flat_taxi`・`ami_stop_shelter_vault_bus`・`ami_stop_shelter_vault_taxi`・`ami_stop_shelter_wood_bus`・`ami_stop_shelter_wood_taxi`（道路の片側だけの屋根と標柱。16 配置の直線の停留所で、回転の道具で側を選ぶ。#1454・ADR 0035。[「屋根つきの停留所の作り」](docs/objects/shelter-stop.md)） |
 | 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、閉じた斜め用の盛土 `ami_embankment_front_closed`・`ami_embankment_back_closed`（曲がりの水平部分を塗らない版。#800。ADR 0024）、角を四角錐にした盛土 `ami_embankment_front_pyramid`・`ami_embankment_back_pyramid`（曲がりの外の角・内の角を四角錐の形にした版。#853）、道路標識 `ami_sign_<名前>`（6 種。#122）、信号機 `ami_sign_traffic_light`（#824。ADR 0028）・右側通行用の `ami_sign_traffic_light_rhd`（#890）・4・6 車線向けの `ami_sign_traffic_light_mast_nw`・`ami_sign_traffic_light_mast_se`・`ami_sign_traffic_light_stop`（左側通行だけ。#1144）と T 字の突き当たりの `ami_sign_traffic_light_mast_t_se`・`ami_sign_traffic_light_mast_t_nw`（#1167）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`（直線）・`_corner`・`_inner`（外・内の角）・`_low`（1 段の直線）・坂の脇 `_ramp_<fill\|edge\|cut>_<left\|right>`（1x2）・`_ramp1_<fill\|cut>_<left\|right>`（1 段の坂。1x1）の 4 向きの 14 物（保存データを読むために残し、一覧に出さない）と、一覧に出す 8 向きの 7 物 `ami_embankment_building_slope`・`_angle`・`_ramp1_fill`・`_ramp1_cut`・`_ramp_fill`・`_ramp_edge`・`_ramp_cut`（#372・#1139・#1174。[「盛土の建物の版の作り」](docs/objects/roadside.md)）。斜張橋に見せる飾り `ami_stayed_<rail\|road>_<front\|back>`（7 マス。#382。[「斜張橋の作り」](docs/objects/roadside.md)） |
@@ -160,6 +164,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 歩道の草花の帯 | 歩道に重ねる way-object。車道側の縁に沿う低い縁石の細い花壇。赤紫・黄白、`back`・`front`（#1463） | `ami_sidewalk_flowers_<色>_<版>` |
 | 歩道の街路樹 | 歩道に重ねる way-object。車道側の縁に立つ木（イチョウ・モミジバフウ・ハナミズキ。夏の姿）。`back`・`front`、木だけと生け垣つき（#825） | `ami_sidewalk_tree_<種>[_hedge]_<版>` |
 | 歩道の街灯 | 歩道に重ねる way-object。車道側の縁に立つ低い灯（`back`・`front`）と、マスの真ん中に立つ広場の 3 灯（`center`）。夜は足元に光だまり。`_road` は道路の属性の歩道に重ねる版（#1182） | `ami_sidewalk_light_<版>[_road]` |
+| 石灯籠・行灯の街灯 | 歩道に重ねる way-object。参道・温泉街向けの低い灯。夜は火口や紙が灯る（#1506） | `ami_sidewalk_lantern_kasuga_<版>`・`ami_sidewalk_light_andon_<版>` |
 | 中央分離帯の植栽 | 道路に重ねる way-object。分離帯の位置に低い生け垣と街路樹（#693） | `ami_wall_road_<版>_planter` |
 | 6 車線の分離帯の植栽 | 道路に重ねる way-object。6 車線の真ん中の列の分離帯に、低い生け垣だけか、生け垣と丸い広葉樹（#1091） | `ami_wall_road_median_hedge`・`ami_wall_road_median_planter` |
 | 中央分離帯の街灯 | 道路に重ねる way-object。4 車線の分離帯・分離帯の植栽と、6 車線の生け垣に、2 灯の街灯と夜の光だまりを重ねた版。2 マスに 1 本になるよう、街灯の無い物と交互に置く（#1143） | `ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light` |
@@ -190,6 +195,9 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [riverbed.md](docs/objects/riverbed.md) | 河原の葦原・丸石の河原・草むら |
 | [parking.md](docs/objects/parking.md) | 送迎の駐車場・タクシー待機場 |
 | [greenery.md](docs/objects/greenery.md) | 草花の植え込み・低木の寄せ植え・木立 |
+| [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
+| [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
+| [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、参道の鳥居 |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
@@ -636,7 +644,7 @@ blender -b --factory-startup --python ../../tools/blender/special_preview.py -- 
 ```
 
 - かかる時間の目安（2026-12-24、GitHub Actions の Ubuntu 24.04・4 コアで確かめた。クラウドの実機は [#1219](https://github.com/128na/simutrans-addon-dev/issues/1219) の試しで案 1 つが 2〜3 分）: 用意が約 30 秒、車庫のシート 1 枚が約 3 分 15 秒。4 コアでは描画の枠が 1 つなので、`render_parallel.py` に何枚渡しても 1 枚ずつ描く（4 枚で約 13 分）。
-- クラウドの実機では、この手順をまだ流していない（apt と Python 3.11 の取り寄せが通るか）。#1219 の試しは、同じ版の bpy を手で入れて描いた。
+- クラウドの実機でも、この手順で用意できた（apt と Python 3.11 の取り寄せも通った。描画の用意は多くが 10〜27 秒、長いもので約 1 分〜2 分以内。2026-12-27、PR [#1536](https://github.com/128na/simutrans-addon-dev/pull/1536)〜[#1544](https://github.com/128na/simutrans-addon-dev/pull/1544)・[#1546](https://github.com/128na/simutrans-addon-dev/pull/1546) の本文の実測）。
 - `render.py` は `src/` のシートと控え（`*.icon_cells.txt` など）を上書きする。描いた絵は `/tmp` か `docs/records/` の置き場へ写し、`git checkout -- src` で戻す（コミットしない）。
 - ゲームでの見え方の下見は `tools/zoom_preview.py`（色の段・夜・縮小。`tools/README.md`）。Blender は要らない。建物と下の道は `--under`・`--over` で重ねる。上のフォルダのまま、車庫と線路の例:
 
@@ -675,7 +683,9 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 - **クラウドの画面は案の下見に使ってよい。合格の判断は手元の画面で行う。**
 - 手元との比べ（2026-12-24）: 同じ nut・地図・`SCREEN` で、手元の v64 と GitHub Actions の Ubuntu 24.04 の画面を撮り、道具バーと状態バーを除く地図の部分（y=32〜778）を比べた。昼・夜・雪のどれも違う画素は 0 だった。道具バーと状態バー（テーマ・言語・フォント）は違う。比べたのは平らな地図の線路・道路・車庫だけで、水面・坂・樹木・車両は比べていない。
 - 手元の検証（`ingame/` のほかのスクリプト）との違い: 地図が小さく高さも坂も無い、pak128 は 2.8.1 で手元の検証のフォルダの物と同じとは限らない、本体は Windows 版でなく Linux の SDL2 版。
-- クラウドの実機では、この手順をまだ流していない（SourceForge と translator.simutrans.com へ通信できるかを含む）。
+- クラウドの実機でも、この手順で用意できた（約 1 分半〜2 分。2026-12-27、PR [#1536](https://github.com/128na/simutrans-addon-dev/pull/1536)〜[#1544](https://github.com/128na/simutrans-addon-dev/pull/1544)・[#1546](https://github.com/128na/simutrans-addon-dev/pull/1546) の本文の実測）。通信の設定で言語の取得だけが失敗することがあり、その場合は英語のまま続く（[#1540](https://github.com/128na/simutrans-addon-dev/pull/1540)）。
+- 試しの dat で pak を組むときは `makeobj pak256`（AMI の `src/` のシートは 256px のセル）。`pak128` で組むと絵が切れる（[#1537](https://github.com/128na/simutrans-addon-dev/pull/1537)・[#1541](https://github.com/128na/simutrans-addon-dev/pull/1541)）。
+- 気候を寒帯にした地図などで所持金が足りないと坂を作れない。坂を先に作るか、フリープレイ（起動の引数 `-freeplay`。`cloud_shot.sh` には口が無いので写しに足す）にしてから敷く（[#1541](https://github.com/128na/simutrans-addon-dev/pull/1541)・[#1543](https://github.com/128na/simutrans-addon-dev/pull/1543)）。
 
 ## カタログ（見て回る保存データ。#203・#1349）
 

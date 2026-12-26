@@ -755,6 +755,14 @@ ami_sidewalk_hedge_back
 生け垣（奥）（AMI）
 ami_sidewalk_hedge_front
 生け垣（手前）（AMI）
+ami_sidewalk_lantern_kasuga_back
+石灯籠（奥）（AMI）
+ami_sidewalk_lantern_kasuga_front
+石灯籠（手前）（AMI）
+ami_sidewalk_light_andon_back
+行灯の街灯（奥）（AMI）
+ami_sidewalk_light_andon_front
+行灯の街灯（手前）（AMI）
 ami_sidewalk_light_back
 歩道の街灯（奥。低い灯）（AMI）
 ami_sidewalk_light_back_road
@@ -949,6 +957,14 @@ ami_wall_rail_pole_twin_catenary
 架線柱（片持ち。斜め 2 本用）（AMI）
 ami_wall_rail_wire_catenary
 線路の架線（柱なし）（AMI）
+ami_wall_rail_gate_back_catenary
+架線柱（門型。奥）（AMI）
+ami_wall_rail_gate_center_catenary
+架線柱（門型。中）（AMI）
+ami_wall_rail_gate_front_catenary
+架線柱（門型。手前）（AMI）
+ami_wall_rail_gate_twin_catenary
+架線柱（門型。斜め 2 本用）（AMI）
 ami_wall_rail_twin
 線路の壁（斜め 2 本用）（AMI）
 ami_wall_rail_twin_catenary
@@ -1113,3 +1129,29 @@ ami_grove_deep
 常緑の混じる木立\n\n（AMI）
 ami_grove_open
 疎らな木立\n\n（AMI）
+ami_ryokan_2f
+旅館\n\n（AMI）
+ami_ryokan_3f
+3階建ての旅館\n\n（AMI）
+ami_ryokan_garden
+庭のある旅館\n\n（AMI）
+ami_ryokan_copper
+銅板屋根の旅館\n\n（AMI）
+ami_shrine_wood
+小さな社殿\n\n（AMI）
+ami_shrine_red
+朱塗りの小さな社殿\n\n（AMI）
+ami_chozuya_wood
+手水舎\n\n（AMI）
+ami_chozuya_red
+朱塗りの手水舎\n\n（AMI）
+ami_footbath_gable
+足湯\n\n（AMI）
+ami_footbath_pavilion
+四阿の足湯\n\n（AMI）
+ami_onsen_derrick
+源泉のやぐら\n\n（AMI）
+ami_onsen_wellhouse
+源泉の湯小屋\n\n（AMI）
+ami_onsen_spring
+石組みの湯口\n\n（AMI）

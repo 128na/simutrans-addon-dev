@@ -286,7 +286,7 @@ for _k in catalog.TUNNEL_WALL_KINDS:
     for _o in (False, True):
         for _c in (False, True):
             TUNNEL_WALLS[catalog.tunnel_wall_rail(_k, _o, _c)] = (False, _c, _o)
-EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [*catalog.POLE_CATENARY.values(), catalog.WIRE_CATENARY, catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
+EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [*catalog.POLE_CATENARY.values(), *catalog.GATE_CATENARY.values(), catalog.WIRE_CATENARY, catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
 
 
 # ---------------------------------------------------------------- 橋とトンネル（#19）
@@ -432,10 +432,10 @@ def ground_catenary_dat_text(name, topspeed):
     return text.replace(f"topspeed={CATENARY_VALUES['topspeed']}", f"topspeed={topspeed}")
 
 
-def pole_twin_catenary_dat_text():
-    """柱つきの架線の、近い斜めの分け合うタイル用（#1499）。西の線は奥の版、東の線は手前の版のシートを借り、
-    アイコン・カーソルは奥の版のシートの使っていないセル（TWIN_ICON_CELLS）"""
-    name, back, front = catalog.POLE_TWIN_CATENARY, catalog.POLE_CATENARY["back"], catalog.POLE_CATENARY["front"]
+def pole_twin_catenary_dat_text(name, variants):
+    """柱つき（片持ち・門型）の架線の、近い斜めの分け合うタイル用（#1499）。西の線は奥の版、東の線は手前の版のシートを借り、
+    アイコン・カーソルは奥の版のシートの使っていないセル（TWIN_ICON_CELLS）。variants は catalog の版の名前の表"""
+    back, front = variants["back"], variants["front"]
     text = wall_dat_text(name, back, twin=True, catenary=True)
     for sheet in set(TWIN_FROM_CATENARY.values()):
         text = text.replace(f"={sheet}.", f"={back if sheet.endswith('_back') else front}.")
@@ -760,6 +760,57 @@ def parking_dat_text(name):
     return NL.join(out) + NL
 
 
+def ryokan_dat_text(name):
+    """和風の旅館（#1508。ADR 0053）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
+    行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（ryokan.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, (w, h), cost = catalog.RYOKAN_BUILDINGS[name]
+    n = w * h
+    out = _head(f"# AMI: {name}（CC BY 4.0）。和風の旅館。シートは blender/render.py が描く（ryokan.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=[f"dims={w},{h},{catalog.RYOKAN_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(catalog.RYOKAN_LAYOUTS):
+        sw, sh = (w, h) if layout % 2 == 0 else (h, w)
+        for i, (y, x) in enumerate((y, x) for y in range(sh) for x in range(sw)):
+            for season in (0, 1):
+                out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * n + i},{DEPOT_OFFSET}")
+                out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{layout * n + i},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
+def shrine_dat_text(name):
+    """山の小さな神社の社殿と手水舎（#1510。ADR 0053）の dat。1x1 で、シートの列は向き（正面が南・東・北・西）、
+    行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（shrine.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, cost = catalog.SHRINE_BUILDINGS[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。山の小さな神社の社殿と手水舎。シートは blender/render.py が描く（shrine.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(4):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
+            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
+def onsen_dat_text(name):
+    """湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）の dat。シートの列は向き、行は 夏の奥・雪の奥・夏の湯気（手前の絵のコマ 0〜7）・雪の湯気（同）。
+    onsen.py。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, cost = catalog.ONSEN_BUILDINGS[name]
+    n = catalog.ONSEN_FRAMES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。温泉街の湯けむりの出る物。シートは blender/render.py が描く（onsen.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=[f"dims=1,1,{catalog.ONSEN_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}",
+                       f"animation_time={catalog.ONSEN_FRAME_MS}"])
+    for layout in range(catalog.ONSEN_LAYOUTS):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
+            for phase in range(n):
+                out.append(f"frontimage[{layout}][0][0][0][{phase}][{season}]={name}.{2 + season * n + phase}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def greenery_dat_text(name, what="公園や広場の植え込み", module="greenery.py"):
     """草花の植え込み・低木の寄せ植え（#1461）と木立（#1462。ADR 0049）の dat。シートの列は layout（絵の版の違い）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -884,6 +935,8 @@ ROAD_POLE_VALUES = SIDEWALK_POLE_VALUES
 SIDEWALK_HEDGE_VALUES = dict(cost=1500, maintenance=30, intro_year=1900, topspeed=1000)
 # 歩道の草花の帯（#1463）: 建設費と維持費は草花の植え込み（1 マス 10 cr・維持費なし）にそろえる。速さは生け垣と同じ（先に置いた方が残る）
 SIDEWALK_FLOWER_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=1000, maintenance=0)
+# 石灯籠・行灯の街灯（#1506）の dat の説明に使う呼び名。値は低い街灯と同じ
+WA_LAMP_KINDS = {"kasuga": "石灯籠", "andon": "行灯の街灯"}
 # 歩道の街灯（#1182）: 低い灯の費用・維持費は、中央分離帯の街灯が灯柱 1 本に足す分（LIGHT_COST・LIGHT_MAINTENANCE。電柱と同じ値）。
 # 3 灯で背の高い広場の灯は、生け垣・街路樹と同じ値。速さと登場年は、柵・電柱・生け垣・街路樹と同じ（重ねても、先に置いた方が残る）
 SIDEWALK_LIGHT_LOW_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=LIGHT_COST, maintenance=LIGHT_MAINTENANCE)
@@ -1578,6 +1631,8 @@ def write_all():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_HEDGE_VALUES, f"歩道の街路樹（{kind}・{variant}）"))
     for name, variant in catalog.SIDEWALK_LIGHTS.items():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_VALUES[variant], f"歩道の街灯（{variant}）"))
+    for name, (kind, version) in catalog.SIDEWALK_WA_LAMPS.items():  # 石灯籠・行灯の街灯（#1506）: 値は歩道の低い街灯と同じ
+        put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_LOW_VALUES, f"歩道の{WA_LAMP_KINDS[kind]}（{version}）"))
     for name, base in catalog.SIDEWALK_LIGHT_ROADS.items():
         put(name, sidewalk_wall_dat_text(name, base, SIDEWALK_LIGHT_VALUES[catalog.SIDEWALK_LIGHTS[base]],
                                          f"道路の属性の歩道の街灯（{catalog.SIDEWALK_LIGHTS[base]}）", road=True))
@@ -1601,6 +1656,12 @@ def write_all():
         put(name, riverbed_dat_text(name))
     for name in catalog.PARKING_BUILDINGS:
         put(name, parking_dat_text(name))
+    for name in catalog.RYOKAN_BUILDINGS:
+        put(name, ryokan_dat_text(name))
+    for name in catalog.SHRINE_BUILDINGS:
+        put(name, shrine_dat_text(name))
+    for name in catalog.ONSEN_BUILDINGS:
+        put(name, onsen_dat_text(name))
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:
@@ -1619,9 +1680,10 @@ def write_all():
             put(name, text(name, base, sheet))
     put(catalog.TRUSS_BRIDGE, truss_bridge_dat_text())
     put(catalog.TRUSS_CATENARY, truss_catenary_dat_text())
-    for name in catalog.POLE_CATENARY.values():
+    for name in (*catalog.POLE_CATENARY.values(), *catalog.GATE_CATENARY.values()):
         put(name, ground_catenary_dat_text(name, POLE_CATENARY_TOPSPEED))
-    put(catalog.POLE_TWIN_CATENARY, pole_twin_catenary_dat_text())
+    for name, variants in ((catalog.POLE_TWIN_CATENARY, catalog.POLE_CATENARY), (catalog.GATE_TWIN_CATENARY, catalog.GATE_CATENARY)):
+        put(name, pole_twin_catenary_dat_text(name, variants))
     put(catalog.WIRE_CATENARY, ground_catenary_dat_text(catalog.WIRE_CATENARY, WIRE_CATENARY_TOPSPEED))
     for name, (track, road) in catalog.CROSSINGS.items():
         put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))

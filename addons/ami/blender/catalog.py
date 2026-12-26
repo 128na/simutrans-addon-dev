@@ -127,6 +127,9 @@ TRUSS_CATENARY = f"{PREFIX}wall_rail_truss_catenary"
 POLE_CATENARY = {_v: f"{PREFIX}wall_rail_pole_{_v}_catenary" for _v in ("back", "front")}
 POLE_TWIN_CATENARY = f"{PREFIX}wall_rail_pole_twin_catenary"
 WIRE_CATENARY = f"{PREFIX}wall_rail_wire_catenary"
+# 門型（梁で線路をまたぐ）の奥・中（梁だけ）・手前の版と、近い斜め用の twin。複線で奥と手前を並べると 1 本の門になる
+GATE_CATENARY = {_v: f"{PREFIX}wall_rail_gate_{_v}_catenary" for _v in ("back", "center", "front")}
+GATE_TWIN_CATENARY = f"{PREFIX}wall_rail_gate_twin_catenary"
 
 
 TUNNEL_WALL_KINDS = ("box", "shield")  # トンネルの内壁の way-object の形（開削・シールド。#688）
@@ -421,6 +424,22 @@ GREENERY_LAYOUTS = 4
 GREENERY_SEASONS = 5   # 本体の並び: 夏・秋・冬・春・雪
 # 木立（雑木と下草。#1462。ADR 0049）: type=cur の 1x1。名前 → sheetlib の grove.py の style。向き・季節の並びは植え込みと同じ
 GROVE_BUILDINGS = {f"{PREFIX}grove_{_k}": _k for _k in ("bright", "deep", "open")}
+# 和風の旅館（#1508。ADR 0053）: type=cur の建物。名前 → (ryokan.py の kind, (向き 0 の横, 縦), 1 マスの費用〔cost の値。100 が 1 cr〕)。
+# 向きは 4 つ（正面が南・東・北・西）。2 マスの garden は向きごとに横と縦が入れ替わる
+RYOKAN_BUILDINGS = {f"{PREFIX}ryokan_2f": ("a", (1, 1), 60000), f"{PREFIX}ryokan_3f": ("b", (1, 1), 90000),
+                    f"{PREFIX}ryokan_garden": ("c", (2, 1), 80000), f"{PREFIX}ryokan_copper": ("d", (1, 1), 80000)}
+RYOKAN_LAYOUTS = 4
+# 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
+SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
+                    f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
+# 湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）: type=cur の 1x1。名前 → (onsen.py の kind, 費用〔cost の値。100 が 1 cr〕)。
+# 湯気は手前の絵のコマで動かす。向きは 4 つ
+ONSEN_BUILDINGS = {f"{PREFIX}footbath_gable": ("ashiyu_a", 15000), f"{PREFIX}footbath_pavilion": ("ashiyu_b", 15000),
+                   f"{PREFIX}onsen_derrick": ("yagura_a", 15000), f"{PREFIX}onsen_wellhouse": ("yagura_b", 20000),
+                   f"{PREFIX}onsen_spring": ("yukemuri_a", 1000)}
+ONSEN_LAYOUTS = 4
+ONSEN_FRAMES = 8          # 湯気のコマの数
+ONSEN_FRAME_MS = 200      # 1 コマの時間
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -477,6 +496,8 @@ SIDEWALK_TREES = {f"{SIDEWALK}_tree_{_k}_{_v}": (_v, _k) for _k in SIDEWALK_TREE
 # 歩道の街灯（#1182。ami_sidewalk_light_<版>）: 歩道の way-object（水路）。back・front は歩道の縁の低い灯（柵・街路樹と同じ辺の決め方）、
 # center はマスの真ん中に立つ広場の灯（3 灯）。描くのは blender/sidewalk_lights.py
 SIDEWALK_LIGHTS = {f"{SIDEWALK}_light_{_v}": _v for _v in ("back", "front", "center")}
+# 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯。低い街灯と同じ辺に立てる。名前 → (形, 版)。描くのは blender/wa_lamps.py
+SIDEWALK_WA_LAMPS = {f"{SIDEWALK}_{_n}_{_v}": (_k, _v) for _n, _k in (("lantern_kasuga", "kasuga"), ("light_andon", "andon")) for _v in ("back", "front")}
 # 歩行者デッキの灯（#1453）: 歩道（水路）に置く信号（roadsign）。柵・街路樹と同じマスに置けて、置く間隔を選べる。描くのは blender/deck_lamps.py。
 # DECK_LAMP_SOURCES は、光を置く床と、光を除く柵の画素を読むシート
 DECK_LAMP = f"{PREFIX}sign_deck_lamp"
@@ -560,7 +581,7 @@ DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "ro
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
 # 昼の絵のアイコン・カーソル（icons.py の cell_rgba）で夜の光（半透明の灯り）を抜くシート（光を持つ物の全部ではない）:
 # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset((DECK_LAMP,)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
+NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset((DECK_LAMP,)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
 # 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
 DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
                     "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
@@ -724,6 +745,11 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
+    ("ryokan_", NameKind("road", "旅館", speed=False)),  # 和風の旅館（#1508）
+    ("shrine_", NameKind("road", "社殿", speed=False)),  # 山の小さな神社の社殿（#1510）
+    ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
+    ("footbath_", NameKind("road", "足湯", speed=False)),  # 足湯（#1509）
+    ("onsen_", NameKind("road", "温泉の物", speed=False)),  # 源泉のやぐら・湯けむり（#1509）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
@@ -776,6 +802,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk_tree_", NameKind("road", "歩道の街路樹", speed=False, mark="緑")),  # #825（「木」の字は icon_font.bdf に無いので生け垣と同じ「緑」）
     ("sidewalk_light_.*_road$", NameKind("road", "歩道の街灯（道路用）", speed=False, mark="灯")),  # #1182
     ("sidewalk_light_", NameKind("road", "歩道の街灯", speed=False, mark="灯")),  # #1182
+    ("sidewalk_lantern_", NameKind("road", "歩道の石灯籠", speed=False, mark="灯")),  # #1506
     ("sidewalk_torii_", NameKind("road", "鳥居の歩道", speed=False, icon="sidewalk", mark="鳥")),  # #1504
     ("sidewalk(_[a-z]+)?_road$", NameKind("road", "道路用の歩道", speed=False, icon="sidewalk", mark="歩")),  # #1180
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
@@ -793,6 +820,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_", NameKind("road", "{wt}の壁")),
     ("wall_rail_truss_catenary$", NameKind("rail", "鉄橋の架線", mark="橋")),  # #1329
     ("wall_rail_pole_", NameKind("rail", "線路の架線柱", mark="柱")),  # #1499
+    ("wall_rail_gate_", NameKind("rail", "線路の架線柱（門型）", mark="門")),  # #1499
     ("wall_rail_wire_", NameKind("rail", "線路の架線（柱なし）", mark="線")),  # #1499
     ("wall_rail_", NameKind("rail", "{wt}の壁")),
     # トンネルの内壁（#688）: 左上に「開」（開削）・「盾」（シールド）

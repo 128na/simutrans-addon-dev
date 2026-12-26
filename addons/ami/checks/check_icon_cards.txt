@@ -314,6 +314,10 @@ ami_sidewalk_flowers_yellow_back road wall 緑 - - 後 緑後
 ami_sidewalk_flowers_yellow_front road wall 緑 - - 前 緑前
 ami_sidewalk_hedge_back road wall 緑 - - 後 緑後
 ami_sidewalk_hedge_front road wall 緑 - - 前 緑前
+ami_sidewalk_lantern_kasuga_back road wall 灯 - - 後 灯後
+ami_sidewalk_lantern_kasuga_front road wall 灯 - - 前 灯前
+ami_sidewalk_light_andon_back road wall 灯 - - 後 灯後
+ami_sidewalk_light_andon_front road wall 灯 - - 前 灯前
 ami_sidewalk_light_back road wall 灯 - - 後 灯後
 ami_sidewalk_light_back_road road wall 灯 - - 後道 灯後道
 ami_sidewalk_light_center road wall 灯 - - 中 灯中
@@ -408,6 +412,10 @@ ami_wall_rail_center rail wall - - - 中 中
 ami_wall_rail_center_catenary rail catenary - 稲妻 - 中 稲妻+中
 ami_wall_rail_front rail wall - - - 前 前
 ami_wall_rail_front_catenary rail catenary - 稲妻 - 前 稲妻+前
+ami_wall_rail_gate_back_catenary rail catenary 門 稲妻 - 後 稲妻+門後
+ami_wall_rail_gate_center_catenary rail catenary 門 稲妻 - 中 稲妻+門中
+ami_wall_rail_gate_front_catenary rail catenary 門 稲妻 - 前 稲妻+門前
+ami_wall_rail_gate_twin_catenary rail catenary 門 稲妻 - 双 稲妻+門双
 ami_wall_rail_old_back rail wall - 旧 - 後 後
 ami_wall_rail_old_back_catenary rail catenary - 稲妻+旧 - 後 稲妻+後
 ami_wall_rail_old_center rail wall - 旧 - 中 中
