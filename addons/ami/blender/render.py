@@ -1832,6 +1832,9 @@ for _name, _kind in catalog.DECK_ELEVATORS.items():
 # 河原の建物（#1332）: 種類ごとに 1 枚（sheetlib の riverbed.py。列 = 絵の版の違い 4 つ、行 = 夏・雪）
 for _name, _kind in catalog.RIVERBED_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.riverbed_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+# 草花の植え込み・低木の寄せ植え（#1461）: 名前ごとに 1 枚（sheetlib の greenery.py。列 = 絵の版 4 つ、行 = 夏・秋・冬・春・雪）
+for _name, _kind in catalog.GREENERY_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.greenery_sheet(R.sheet_path(n + ".png"), R.WORK, *k))(_name, _kind)
 
 # 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
 for _name, (_host, _side) in catalog.STAYEDS.items():

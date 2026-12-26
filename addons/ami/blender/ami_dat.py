@@ -716,6 +716,21 @@ def riverbed_dat_text(name):
     return NL.join(out) + NL
 
 
+def greenery_dat_text(name):
+    """草花の植え込み・低木の寄せ植え（#1461。ADR 0049）の dat。シートの列は layout（絵の版の違い）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
+    費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    v = EMBANKMENT_BUILDING_VALUES
+    layouts = catalog.GREENERY_LAYOUTS
+    out = _head(f"# AMI: {name}（CC BY 4.0）。公園や広場の植え込み。シートは blender/render.py が描く（sheetlib の greenery.py）", "building", name,
+                v["intro_year"], before=["type=cur"],
+                after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
+    for layout in range(layouts):
+        for season in range(catalog.GREENERY_SEASONS):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
+    return NL.join(out) + NL
+
+
 # 斜張橋に見せる補助の way（#382。ADR 0019）: maglev_track の高架の way。速さ 1（本線のリニアが端につながっても速く走れない）。
 # 費用・維持費は 1 タイルあたりで、線路の壁と同じ値
 STAYED_VALUES = dict(waytype="maglev_track", cost=3000, maintenance=60, intro_year=1900, topspeed=1)
@@ -1483,6 +1498,8 @@ def write_all():
         put(name, deck_elevator_dat_text(name))
     for name in catalog.RIVERBED_BUILDINGS:
         put(name, riverbed_dat_text(name))
+    for name in catalog.GREENERY_BUILDINGS:
+        put(name, greenery_dat_text(name))
     for name, (host, side) in catalog.STAYEDS.items():
         put(name, stayed_dat_text(name, host, side))
     # 分岐の追加画像の提供用の物（build.py が別の pak に作り、ex_graft.py で写す）。1 つの dat に --- で区切って並べる

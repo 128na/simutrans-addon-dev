@@ -123,3 +123,7 @@
 | すること | 挙動 | 根拠 |
 |---|---|---|
 | 道具が断ったかを窓で確かめる | 窓は時間がたつと消える（`w_time_delete`）。`gui.click` の直後に続けて撮り、間に長い待ちを挟まない | 本体の `simtool.cc` の `open_error_msg_win`、`gui/simwin.cc`（`MESG_WAIT` を数え下げて閉じる。OTRP-KUTAv6 の c0e87f65a、コードの読み、2026-12-26）。ゲームで確かめたのは pak256（[game-check.md](https://github.com/128-bit-net/pak256/blob/bfdf5259607dd2a694cb0d3c958943b0b4951b76/docs/game-check.md)・[PR 1191](https://github.com/128-bit-net/pak256/pull/1191)、2026-12-25） |
+
+## 15. 月を進めて季節の絵を見る
+
+スクリプトから月を直に変える手段は無い（`tool_step_year` は年だけを進める）。`debug.set_game_speed(30)` のように速くして、`world.get_time().month`（0〜11）が狙いの月になるまで待ち、`set_game_speed(1)` に戻す。季節の絵の描き直しは少し後になるので、数秒待ってから撮る。200 倍では 30 秒で 12 か月進んだ（ゲームで確認。2026-12-26、#1461。OTRP v64、`flat_1024_left_3.sve`、1 か月 = 524288 ticks）。月と季節の対応は本体の `simworld.cc` の `month_to_season`（12〜3 月が冬、4〜5 月が春、6〜9 月が夏、10〜11 月が秋。コードの読み）。
