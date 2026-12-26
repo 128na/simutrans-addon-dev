@@ -1816,6 +1816,10 @@ for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
 for _name, _kind in catalog.VIADUCT_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.viaduct_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
 
+# 歩行者デッキのエレベーター棟（#1453）: 種類ごとに 1 枚（sheetlib の elevator.py。列 = 向き 4 つ、行 = 夏・雪と、扉からこぼれる光の夏・雪）
+for _name, _kind in catalog.DECK_ELEVATORS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.deck_elevator_sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
+
 # 河原の建物（#1332）: 種類ごとに 1 枚（sheetlib の riverbed.py。列 = 絵の版の違い 4 つ、行 = 夏・雪）
 for _name, _kind in catalog.RIVERBED_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.riverbed_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
