@@ -193,7 +193,7 @@ def cell_rgba(sheet, r, c):
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
     if sheet in catalog.RAIL_FOOTBRIDGES:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
         clear |= x[..., 3] < 1
-    if sheet in catalog.PLAZA_ITEMS:  # 小物の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
+    if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIDEWALK_TORII:  # 小物と鳥居の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
         clear |= x[..., 3] < 1
     x[clear, 3] = 0
     if sheet in catalog.RAIL_CANOPIES:  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）
@@ -514,6 +514,8 @@ def icon_picture(d, info, dats):
         return crosswalk_picture(layers(d, keys))
     if info["name"] == catalog.DECK_LAMP:  # 歩行者デッキの灯（#1453）: 柱が細く、標識の 2 倍の切り取りでは何か分からないので、1 本の全体を等倍で見せる
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
+    if info["name"] in catalog.SIDEWALK_TORII:  # 参道の鳥居（#1504）: 鳥居だけを半分に縮めて見せる
+        return torii_picture(layers(d, [["frontimage[ns][0]"]]))
     if info["name"] in catalog.PLAZA_ITEMS:  # 歩道・広場の小物（#1456）: 等倍で、物の足元まで見せる
         return plaza_picture(layers(d, keys), catalog.PLAZA_ITEMS[info["name"]])
     if info["kind"] == "sign":  # 標識の上の側を切る。背の高い標識（信号機など）は等倍、板の標識は画素のまま 2 倍（#893。sign_picture）
@@ -592,6 +594,12 @@ def plaza_picture(c, kind):
     top = max(0, (ICON * SCALE - (ys.max() - ys.min() + 1)) // 2)
     over(out, np.where(solid[..., None], c, 0), ICON * SCALE // 2 - (xs.min() + xs.max() + 1) // 2, top - ys.min())
     return down(out, SCALE)
+
+
+def torii_picture(c):
+    """参道の鳥居（#1504）のアイコン。影を除いた鳥居を 1/3 にして中央に置く（半分では幅が 32px に入らない）"""
+    solid = np.where((c[..., 3] > 0.9)[..., None], c, 0)
+    return down(center_crop(solid, ICON * SCALE * 3), SCALE * 3)
 
 
 def is_tall_sign(c):

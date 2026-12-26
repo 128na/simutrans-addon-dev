@@ -44,7 +44,7 @@ sys.path.append(os.path.join(_ADDON, "pack"))  # ex_graft
 from check_lib import CELL, CURSOR_RAISE, SCALE, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
 from ex_graft import DONOR_SUFFIX as SHARE_SUFFIX  # noqa: E402
 
-from catalog import DECK_LAMP, PLAZA_ITEMS, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TREES, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
+from catalog import DECK_LAMP, PLAZA_ITEMS, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TORII, SIDEWALK_TREES, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
 
 ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab も icon_width = 32）
 
@@ -86,6 +86,7 @@ BG_BORROW = {
     **{_n: "road" for _n in SIDEWALK_FLOWERS},  # 同上（歩道の草花の帯。#1463）
     DECK_LAMP: "road",  # 同上（歩行者デッキの灯。#1453）
     **{_n: "road" for _n in PLAZA_ITEMS},  # 同上（歩道・広場の小物。#1456）
+    **{_n: "road" for _n in SIDEWALK_TORII},  # 同上（参道の鳥居。#1504）
 }
 HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316、リニア 349。
 # 組は dat の waytype なので、道路と高速道路（どちらも road）は比べない
@@ -359,6 +360,9 @@ def check_cursor_offsets(objs, mine=lambda name: True):
         sx, sy = (v * SCALE for v in CURSOR_SHIFT.get(o["name"], (0, 0)))
         got = {}
         for k, v in o["keys"].items():
+            # 参道の鳥居（#1504）の坂の絵（frontimageup・2）は、平らな絵を上へずらして使うので、offset が違う
+            if o["name"] in SIDEWALK_TORII and k.startswith("frontimageup"):
+                continue
             if k not in ("icon", "cursor") and cell_of(v):
                 got.setdefault(offset_of(v), []).append(k)
         for off, keys in sorted(got.items(), key=str):

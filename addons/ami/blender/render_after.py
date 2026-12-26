@@ -45,6 +45,8 @@ for _t, (_v, _k) in catalog.SIDEWALK_TREES.items():
     if catalog.SIDEWALK_TREE_KINDS[_k][2]:
         _after(_t, *(_n for _n, _hv in catalog.SIDEWALK_HEDGES.items() if _hv == _v))
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
+for _n in catalog.SIDEWALK_TORII:  # 参道の鳥居（#1504）のアイコンは、歩道の敷石のシートも読む
+    _after(_n, catalog.SIDEWALK)
 for _n, _b in catalog.SIDEWALK_ROADS.items():  # 道路の属性の歩道のアイコンは、元の歩道のシートから作る（#1180）
     _after(_n, _b)
 for _r in catalog.ROADS:  # 雪の絵の端は線路の雪の絵へなじませるので、線路のシートも読む（#1348）

@@ -52,6 +52,7 @@
     src/ami_tollgate_*.png    料金所
     src/ami_stop_*.png        停車枠の停留所（rotary）と、屋根つきのバス停・タクシー乗り場（shelter。#1454）
     src/ami_sign_plaza_<種類>.png  歩道・広場の小物（clock・bench・board。4 向きの絵。plaza_items.py。#1456）
+    src/ami_sidewalk_torii_<材>.png  参道の鳥居（red・stone・wood。南北と東西の道、雪。torii.py。#1504）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
     src/ami_*_depot.png・ami_rail_yard.png・ami_rail_platform.png・ami_rail_turntable.png  車庫・ヤード・ホーム・転車台
@@ -85,6 +86,7 @@ import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#11
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
+import torii  # noqa: E402  参道の鳥居（#1504）
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
@@ -2095,6 +2097,9 @@ for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
 # 歩道・広場の小物（ami_sign_plaza_<種類>。#1456）: 時計つきの案内板・ベンチ・幅の広い案内板（plaza_items.py）
 for _n, _k in catalog.PLAZA_ITEMS.items():
     SHEETS[_n] = (lambda n, k: lambda: plaza_items.sheet(n, k))(_n, _k)
+# 参道の鳥居（ami_sidewalk_torii_<材>。#1504。torii.py）
+for _n, _k in catalog.SIDEWALK_TORII.items():
+    SHEETS[_n] = (lambda n, k: lambda: torii.sheet(n, k))(_n, _k)
 
 # 描いた後に灰色の段をそろえるシート（tools/blender/level_greys.py。掛けて良くなる絵の見分けは docs/reference/pak-image-color.md）。
 # 自分の絵に掛けるときは、シートの名前をここに足す
