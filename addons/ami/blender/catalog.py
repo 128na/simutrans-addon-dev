@@ -468,6 +468,10 @@ SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
 SIDEWALK_ROAD_SUFFIX = "_road"
 SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS)}
+# 温泉街の橋（#1505）: 幅の狭い川を渡る 1 マスの高架の way（system_type=1）。歩道用（水路）と、同じ絵を指す道路用。
+# 絵は blender/onsen_bridge.py。名前 → 形（arch は朱塗りの反り橋と行灯、wood は木の小橋）
+ONSEN_BRIDGES = {f"{SIDEWALK}_bridge_{_k}": _k for _k in ("arch", "wood")}
+ONSEN_BRIDGE_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in ONSEN_BRIDGES}
 SIDEWALK_CROSSING_WAY = f"{SIDEWALK}{SIDEWALK_ROAD_SUFFIX}"  # 歩道の踏切の値（速さ・登場年）を引く道の属性の歩道（#1373）
 # 電柱（#120。ADR 0008 の ami_sidewalk_pole）: 歩道の way-object。柱はタイルのわき（back は北西、front は南東）に立てる。
 # 柵の無い ami_sidewalk_pole_<版> と、柵の版に電柱を足した ami_wall_sidewalk_<版>_pole（1 タイルに water の way-object は 1 つだけなので、
@@ -806,6 +810,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk_light_", NameKind("road", "歩道の街灯", speed=False, mark="灯")),  # #1182
     ("sidewalk_lantern_", NameKind("road", "歩道の石灯籠", speed=False, mark="灯")),  # #1506
     ("sidewalk_torii_", NameKind("road", "鳥居の歩道", speed=False, icon="sidewalk", mark="鳥")),  # #1504
+    ("sidewalk_bridge_.*_road$", NameKind("road", "道路用の温泉街の橋", speed=False, icon="sidewalk", mark="橋", elev=True)),  # #1505
+    ("sidewalk_bridge_", NameKind("road", "温泉街の橋", speed=False, icon="sidewalk", mark="橋", elev=True)),
     ("sidewalk(_[a-z]+)?_road$", NameKind("road", "道路用の歩道", speed=False, icon="sidewalk", mark="歩")),  # #1180
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
     ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),

@@ -117,7 +117,7 @@ def describe(d):
             info["icon_mark"] = CLOSED_MARK
         elif name in catalog.SIDEWALK_TORII:
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIDEWALK_TORII[name]]
-        elif name in catalog.SIDEWALK_ROADS:
+        elif name in catalog.SIDEWALK_ROADS or name in catalog.ONSEN_BRIDGE_ROADS:
             info["icon_mark"] = info["plate_mark"] = ROAD_WALK_MARK
         elif name == catalog.RAIL_FOOTBRIDGE_REVERSE or name in catalog.TOLLGATES_REVERSE:
             info["icon_mark"] = info["plate_mark"] = REVERSE_MARK
