@@ -30,9 +30,9 @@
 
 ![夏の等倍](2026-12-26_ami-ropeway-ideas/slope_day_1x.png)
 
-![雪と夜の等倍](2026-12-26_ami-ropeway-ideas/slope_snow_night_1x.png)
+![雪と夜の等倍](2026-12-26_ami-ropeway-ideas/slope_sn_1x.png)
 
-![8 段の色の等倍](2026-12-26_ami-ropeway-ideas/slope_steps8_1x.png)
+![8 段の色の等倍](2026-12-26_ami-ropeway-ideas/slope_8_1x.png)
 
 ![すれ違いの 3 倍](2026-12-26_ami-ropeway-ideas/slope_3x.png)
 
@@ -56,17 +56,17 @@
 | 鋼管（`pillar_tube`） | 太さ約 6px の柱と T 形の腕、方杖、滑車の列 | すっきりして、数を立ててもうるさくない | 高架の版では細長く見える |
 | 鉄塔（`pillar_truss`） | 4 本の脚と斜材、幅の広い腕 | 山のロープウェイらしい。交走式の大きい箱と釣り合う | 斜材が細かく、縮小でつぶれやすい |
 
-![鋼管の等倍](2026-12-26_ami-ropeway-ideas/pillar_tube_1x.png)
+![鋼管の等倍](2026-12-26_ami-ropeway-ideas/tube_1x.png)
 
-![鋼管の 3 倍](2026-12-26_ami-ropeway-ideas/pillar_tube_3x.png)
+![鋼管の 3 倍](2026-12-26_ami-ropeway-ideas/tube_3x.png)
 
-![鉄塔の等倍](2026-12-26_ami-ropeway-ideas/pillar_truss_1x.png)
+![鉄塔の等倍](2026-12-26_ami-ropeway-ideas/truss_1x.png)
 
-![鉄塔の 3 倍](2026-12-26_ami-ropeway-ideas/pillar_truss_3x.png)
+![鉄塔の 3 倍](2026-12-26_ami-ropeway-ideas/truss_3x.png)
 
 立てる間隔は、3〜4 マスおきがよい。毎マスだと柵のように並び、ゴンドラが埋もれる。支柱なしだと索が宙に浮いて見える。
 
-![支柱の間隔の比べ](2026-12-26_ami-ropeway-ideas/pillar_spacing_1x.png)
+![支柱の間隔の比べ](2026-12-26_ami-ropeway-ideas/spacing_1x.png)
 
 ### ゴンドラ
 
@@ -99,17 +99,17 @@
 
 口の壁をマスの端から下げ、手前に屋根の無い乗り場を出した。索が屋根の下へ入る所と、着いたゴンドラが見える。
 
-![山麓の駅の等倍](2026-12-26_ami-ropeway-ideas/station_base_1x.png)
+![山麓の駅の等倍](2026-12-26_ami-ropeway-ideas/base_1x.png)
 
-![山麓の駅の 3 倍](2026-12-26_ami-ropeway-ideas/station_base_3x.png)
+![山麓の駅の 3 倍](2026-12-26_ami-ropeway-ideas/base_3x.png)
 
-![山頂の駅の等倍](2026-12-26_ami-ropeway-ideas/station_summit_1x.png)
+![山頂の駅の等倍](2026-12-26_ami-ropeway-ideas/summit_1x.png)
 
-![山頂の駅の 3 倍](2026-12-26_ami-ropeway-ideas/station_summit_3x.png)
+![山頂の駅の 3 倍](2026-12-26_ami-ropeway-ideas/summit_3x.png)
 
-![駅舎の等倍](2026-12-26_ami-ropeway-ideas/station_hall_1x.png)
+![駅舎の等倍](2026-12-26_ami-ropeway-ideas/hall_1x.png)
 
-![駅舎の 3 倍](2026-12-26_ami-ropeway-ideas/station_hall_3x.png)
+![駅舎の 3 倍](2026-12-26_ami-ropeway-ideas/hall_3x.png)
 
 ### 今ある AMI の物との並び
 
@@ -139,7 +139,7 @@
 
 ![山麓の駅と駅舎。昼・雪・夜](2026-12-26_ami-ropeway-ideas/game_base.png)
 
-![高架の索（上）と斜めの索（下）](2026-12-26_ami-ropeway-ideas/game_diag_elev.png)
+![高架の索（上）と斜めの索（下）](2026-12-26_ami-ropeway-ideas/game_diag.png)
 
 ゲームで見て直した・分かったこと:
 

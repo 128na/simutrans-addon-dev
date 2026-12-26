@@ -149,18 +149,18 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     day = slope_scene()
     K.grid([[("夏", day)]]).save(OUT + "/slope_day_1x.png")
-    K.grid([[("雪", slope_scene(True))], [("夜", K.night(day))]]).save(OUT + "/slope_snow_night_1x.png")
-    K.grid([[("8 段の色", K.steps8(day))]]).save(OUT + "/slope_steps8_1x.png")
+    K.grid([[("雪", slope_scene(True))], [("夜", K.night(day))]]).save(OUT + "/slope_sn_1x.png")
+    K.grid([[("8 段の色", K.steps8(day))]]).save(OUT + "/slope_8_1x.png")
     K.grid([[("坂の途中のすれ違い（3 倍）", day[170:420, 250:610])]], 3).save(OUT + "/slope_3x.png")
-    K.grid([[("支柱なし", slope_scene(pillars=None)[190:560, 190:800])], [("間を空ける（3〜4 マスおき）", day[190:560, 190:800])], [("毎マス", slope_scene(every=True)[190:560, 190:800])]]).save(OUT + "/pillar_spacing_1x.png")
+    K.grid([[("支柱なし", slope_scene(pillars=None)[190:560, 190:800])], [("間を空ける（3〜4 マスおき）", day[190:560, 190:800])], [("毎マス", slope_scene(every=True)[190:560, 190:800])]]).save(OUT + "/spacing_1x.png")
     save("rope", rope_rows())
     save("rope_snow", rope_rows(True))
     for p in ("pillar_tube", "pillar_truss"):
-        save(p, pillar_rows(p))
+        save(p[7:], pillar_rows(p))
     for c in ("tram", "cabin"):
         save("car_" + c, car_rows(c))
         K.grid(car_rows(c)[:1], 6).crop((0, 0, 4 * 604, 6 * 90 + 26)).save(f"{OUT}/car_{c}_6x.png")
     for b in ("base", "summit", "hall"):
-        save("station_" + b, station_rows(b))
+        save(b, station_rows(b))
     a, b = beside()
     K.grid([[("今ある AMI の物との並び 夏", a)], [("雪", b)], [("夜", K.night(a))]]).save(OUT + "/beside_1x.png")
