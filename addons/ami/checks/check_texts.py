@@ -13,7 +13,7 @@
     - en の訳は ASCII だけ（日本語が混ざらない）で「(AMI」を含み、ja の訳は「（AMI」を含む
     - 停留所の名前に入る建物（type=cur）の訳は「名前\\n\\n（AMI）」の形（en は「name\\n\\n(AMI)」）で、1 行目が 62 バイト以内。
       本体は停留所の名前に訳の 2 行目の手前まで（改行 2 つで止まる）を 62 バイトまで写し、超えると字の途中でも切る
-      （simhalt.cc の create_name・utils/simstring.cc の make_single_line_string。#1496）。en の盛土の坂の脇の版だけは長さを見ない
+      （simhalt.cc の create_name・utils/simstring.cc の make_single_line_string。#1496）。1 行目は建物どうしで同じにしない（道具の一覧で見分けられなくなる）
 配る zip には release.py が release/text/ の全部を入れる。
 """
 import argparse
@@ -32,7 +32,6 @@ MARKS = {"ja": "（AMI", "en": "(AMI"}
 NAMED_TYPE = "cur"  # 停留所の名前に訳が写る建物の type（mon は固定の名前が使われ、訳は写らない）
 NAMED_LINE2 = {"ja": "（AMI）", "en": "(AMI)"}
 MAX_BYTES = 62
-EN_LONG = "ami_embankment_building_ramp"  # en の 1 行目が 62 バイトを超えている版（#1496）
 
 
 def dat_names(root=HERE):
@@ -59,8 +58,9 @@ def named_names(root=HERE):
 
 
 def named_errors(lang, pairs, named):
-    """停留所の名前に入る建物の訳の形と 1 行目の長さ"""
+    """停留所の名前に入る建物の訳の形と 1 行目の長さ・重なり"""
     errors = []
+    firsts = {}
     tail = "\\n\\n" + NAMED_LINE2[lang]
     for key, value in pairs:
         if key not in named:
@@ -68,8 +68,10 @@ def named_errors(lang, pairs, named):
         first = value[:-len(tail)]
         if not value.endswith(tail) or "\\" in first or first != first.rstrip():
             errors.append(f"{lang}: 停留所の名前に入る建物の訳は「名前\\n\\n{NAMED_LINE2[lang]}」にする: {key} → {value}")
-        elif len(first.encode()) > MAX_BYTES and not (lang == "en" and key.startswith(EN_LONG)):
+        elif len(first.encode()) > MAX_BYTES:
             errors.append(f"{lang}: 訳の 1 行目が {MAX_BYTES} バイトを超える（停留所の名前が途中で切れる）: {key} → {first}")
+        elif firsts.setdefault(first, key) != key:
+            errors.append(f"{lang}: 訳の 1 行目がほかの建物と同じ: {firsts[first]}・{key} → {first}")
     return errors
 
 
@@ -189,13 +191,10 @@ def self_test():
                           ("1 行目に改行", "あ\\nい\\n\\n（AMI）", ok[1]), ("1 行目の末尾に空白", "あ \\n\\n（AMI）", ok[1])):
         if not named_check(ja, en):
             errors.append(f"見逃した: {label}")
-    long_en = [(EN_LONG + "_x", "a" * 63 + "\\n\\n(AMI)")]  # 長さを見ないのは、この版の en だけ
-    if named_errors("en", long_en, {EN_LONG + "_x"}):
-        errors.append("en の除外の版の長い訳が落ちる")
-    if not named_errors("ja", [(EN_LONG + "_x", "あ" * 21 + "\\n\\n（AMI）")], {EN_LONG + "_x"}):
-        errors.append("見逃した: en の除外の版の ja の長い訳")
-    if not named_errors("en", [("ami_embankment_building_x", long_en[0][1])], {"ami_embankment_building_x"}):
-        errors.append("見逃した: 除外でない盛土の版の en の長い訳")
+    for lang, mark in (("ja", "（AMI）"), ("en", "(AMI)")):
+        twice = [(k, "x\\n\\n" + mark) for k in ("a", "b")]
+        if not named_errors(lang, twice, {"a", "b"}):
+            errors.append(f"見逃した: {lang} の 1 行目が同じ建物")
     with tempfile.TemporaryDirectory() as d:  # --- を忘れた dat でも、前の物の名前が消えない
         os.mkdir(os.path.join(d, "src"))
         with open(os.path.join(d, "src", "t.dat"), "w", encoding="utf8") as f:

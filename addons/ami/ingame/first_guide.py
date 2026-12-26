@@ -25,7 +25,7 @@ def names():
     """ja_ami.tab の {物の名前: 日本語名（末尾の（AMI）を除く）}"""
     with open(TEXTS, encoding="utf8") as f:
         lines = [s.rstrip("\r\n") for s in f]
-    return {lines[i]: lines[i + 1].removesuffix("（AMI）") for i in range(len(lines) - 1) if lines[i].startswith("ami_")}
+    return {lines[i]: lines[i + 1].replace("\\n", "").removesuffix("（AMI）") for i in range(len(lines) - 1) if lines[i].startswith("ami_")}
 
 
 def wrap(d, font, text, width):
