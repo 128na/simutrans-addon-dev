@@ -1147,3 +1147,13 @@ ami_onsen_wellhouse
 源泉の湯小屋\n\n（AMI）
 ami_onsen_spring
 石組みの湯口\n\n（AMI）
+ami_power_66
+送電線 66kV（鉄塔）（AMI）
+ami_power_66p
+送電線 66kV（鋼管柱）（AMI）
+ami_power_275
+送電線 275kV（AMI）
+ami_power_500
+送電線 500kV（AMI）
+ami_power_500r
+送電線 500kV（赤白）（AMI）

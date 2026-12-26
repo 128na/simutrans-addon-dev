@@ -7,6 +7,7 @@
 色 maglev 214,40,72 120,16,36
 色 monorail 168,72,200 96,32,120
 色 narrow 210,70,40 130,40,20
+色 power 112,88,208 56,40,128
 色 rail 0,196,96 0,112,56
 色 road 96,132,196 40,64,120
 色 tram 214,160,0 140,92,0
@@ -129,6 +130,11 @@ ami_pier_rail_old_elev rail pier 高 旧 elev - 高
 ami_pier_rail_old_gate rail pier 門 旧 elev - 門
 ami_pier_road road pier 脚 - elev - 脚
 ami_pier_road_elev road pier 高 - elev - 高
+ami_power_275 power way 275 - - - 275
+ami_power_500 power way 500 - - - 500
+ami_power_500r power way 500 - - 赤 500赤
+ami_power_66 power way 66 - - - 66
+ami_power_66p power way 66 - - 柱 66柱
 ami_rail_ballast rail way 160 - - - 160
 ami_rail_ballast_base_back rail way 160 - - 後 160後
 ami_rail_ballast_base_center rail way 160 - - 中 160中
