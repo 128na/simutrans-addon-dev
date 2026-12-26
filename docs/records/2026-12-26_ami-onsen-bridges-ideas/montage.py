@@ -68,7 +68,7 @@ for name, cols in (("onsen_a", (0, 1)), ("onsen_b", (0, 1)), ("onsen_c", (0, 1))
                     cell = a[k * 256:(k + 1) * 256, c * 256:(c + 1) * 256]
                     al = cell[..., 3:4] / 255
                     bg = bg * (1 - al) + (cell[..., :3] // step * step) * al
-                im = Image.fromarray(bg.astype(np.uint8)).crop((58, 74, 206, 176))
+                im = Image.fromarray(bg.astype(np.uint8)).crop((58, 56, 206, 176))
                 row.append(im.resize((im.width * 2, im.height * 2), Image.NEAREST))
     rows.append(row)
 grid(rows, "steps8_2x.png")
