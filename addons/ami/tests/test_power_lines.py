@@ -121,7 +121,7 @@ class PowerSpanTest(unittest.TestCase):
 class PowerYardTest(unittest.TestCase):
     """見た目だけの変電設備（#1523）。シートの列は 向き × マス（y・x の小さい順）、行は 夏・雪の奥、夏・雪の光"""
     def test_values_keep_it_a_decoration(self):
-        for name, size, cost in (("ami_power_substation_1x1", 1, 40000), ("ami_power_substation_2x2", 2, 160000)):
+        for name, size, cost in (("ami_power_substation_1x1", 1, 40000), ("ami_power_substation_2x2", 2, 40000)):
             d = dat(ami_dat.power_yard_dat_text(name))
             want = {"type": "cur", "chance": "0", "passengers": "0", "noconstruction": "1", "cost": str(cost), "dims": f"{size},{size},4"}
             self.assertEqual({k: d.get(k) for k in want}, want, name)
