@@ -990,13 +990,13 @@ ONSEN_BRIDGE_RIBI = {**{k: 0 for k in ("-", "n", "s", "ns", "ne", "nw", "se", "s
 
 
 def onsen_bridge_dat_text(name, base):
-    """温泉街の橋の way の dat（system_type=1）。絵の行は base（歩道用）のシート、アイコンとカーソルは自分の名前のシート"""
+    """温泉街の橋の way の dat（system_type=1）。値は base（歩道用）と同じ。絵・アイコン・カーソルは自分の名前のシート"""
     road = name in catalog.ONSEN_BRIDGE_ROADS
     v = ONSEN_BRIDGE_VALUES[catalog.ONSEN_BRIDGES[base]]
     v = dict(v, waytype="road", topspeed=ONSEN_BRIDGE_ROAD_SPEED) if road else v
-    out = _head(f"# AMI: {name}（CC BY 4.0）。温泉街の橋の高架の way（{'道路' if road else '歩道'}用。絵は {base} のシート）。シートは blender/render.py が描く",
+    out = _head(f"# AMI: {name}（CC BY 4.0）。温泉街の橋の高架の way（{'道路' if road else '歩道'}用。絵は {name} のシート）。シートは blender/render.py が描く",
                 "way", name, v["intro_year"], after=[*_way_values(v), "system_type=1", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
-    out += [f"{key}[{ribi}][{season}]={base}.{2 * season + front}.{ONSEN_BRIDGE_COLUMN + axis},{OFFSET}"
+    out += [f"{key}[{ribi}][{season}]={name}.{2 * season + front}.{ONSEN_BRIDGE_COLUMN + axis},{OFFSET}"
             for season in (0, 1) for front, key in enumerate(("image", "frontimage")) for ribi, axis in ONSEN_BRIDGE_RIBI.items()]
     return NL.join(out) + NL
 
