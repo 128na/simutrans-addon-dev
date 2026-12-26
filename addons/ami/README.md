@@ -167,7 +167,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [rotary-stop.md](docs/objects/rotary-stop.md) | 駅前ロータリーの停留所（停車枠の絵だけ。曲がりにも建つ 48 配置） |
 | [viaduct.md](docs/objects/viaduct.md) | 高架下の店・改札口・駐輪場 |
 | [riverbed.md](docs/objects/riverbed.md) | 河原の葦原・丸石の河原・草むら |
-| [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り |
+| [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
 | [monorail.md](docs/objects/monorail.md) | 跨座式・懸垂式のモノレールと、その電化 |
@@ -181,7 +181,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 ### 範囲に入れないもの
 
-- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠の停留所（#1181・ADR 0035）・盛土の建物と高架下の建物（#1183・ADR 0036）・上屋つきのホームと木造の駅舎と跨線橋の 1 組（#1330・[ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md)）・河原の建物（#1332・ADR 0039）以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
+- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠の停留所（#1181・ADR 0035）・盛土の建物と高架下の建物（#1183・ADR 0036）・歩行者デッキのエレベーター（#1453・ADR 0046）・上屋つきのホームと木造の駅舎と跨線橋の 1 組（#1330・[ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md)）・河原の建物（#1332・ADR 0039）以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
 
 ## 対象
 
