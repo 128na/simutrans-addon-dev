@@ -514,7 +514,7 @@ def icon_picture(d, info, dats):
         return crosswalk_picture(layers(d, keys))
     if info["name"] == catalog.DECK_LAMP:  # 歩行者デッキの灯（#1453）: 柱が細く、標識の 2 倍の切り取りでは何か分からないので、1 本の全体を等倍で見せる
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
-    if info["name"] in catalog.SIDEWALK_TORII:  # 参道の鳥居（#1504）: 鳥居だけを半分に縮めて見せる
+    if info["name"] in catalog.SIDEWALK_TORII:  # 参道の鳥居（#1504）: 鳥居だけを 1/3 に縮めて見せる
         return torii_picture(layers(d, [["frontimage[ns][0]"]]))
     if info["name"] in catalog.PLAZA_ITEMS:  # 歩道・広場の小物（#1456）: 等倍で、物の足元まで見せる
         return plaza_picture(layers(d, keys), catalog.PLAZA_ITEMS[info["name"]])

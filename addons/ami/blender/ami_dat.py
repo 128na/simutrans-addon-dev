@@ -905,7 +905,8 @@ SIDEWALK_TORII_VALUES = {"red": dict(SIDEWALK_VALUES, cost=5000, maintenance=100
 # まっすぐと行き止まりにだけ出し、曲がり・T 字・十字・斜めは敷石だけ
 TORII_COLUMN = 2
 TORII_DIRECTIONS = ((("ns", "n", "s"), (3, 12)), (("ew", "e", "w"), (6, 9)))  # (つながり, 坂)
-TORII_Y = {"frontimage": -32, "frontimageup": -40, "frontimageup2": -48}  # 坂の絵は平らな絵を 1 段ぶん上げて使う
+# 絵の y（pak128 の値。SCALE を掛けて書く）。坂の絵は平らな絵を 1 段ぶん（frontimageup2 は 2 段ぶん）上げて使う
+TORII_Y = {"frontimage": -32, "frontimageup": -40, "frontimageup2": -48}
 
 
 def sidewalk_torii_dat_text(name, material):
@@ -918,8 +919,9 @@ def sidewalk_torii_dat_text(name, material):
     for season in (0, 1):
         for n, (ribis, slopes) in enumerate(TORII_DIRECTIONS):
             cell = f"{name}.0.{TORII_COLUMN + n + 2 * season}"
-            out += [f"frontimage[{k}][{season}]={cell},-64,{TORII_Y['frontimage']}" for k in ribis]
-            out += [f"{key}[{s}][{season}]={cell},-64,{TORII_Y[key]}" for s in slopes for key in ("frontimageup", "frontimageup2")]
+            at = {key: f"{cell},{-64 * sheet_settings.SCALE},{y * sheet_settings.SCALE}" for key, y in TORII_Y.items()}
+            out += [f"frontimage[{k}][{season}]={at['frontimage']}" for k in ribis]
+            out += [f"{key}[{s}][{season}]={at[key]}" for s in slopes for key in ("frontimageup", "frontimageup2")]
     return NL.join(out) + NL
 
 

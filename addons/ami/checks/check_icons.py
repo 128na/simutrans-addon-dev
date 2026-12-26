@@ -360,11 +360,12 @@ def check_cursor_offsets(objs, mine=lambda name: True):
         sx, sy = (v * SCALE for v in CURSOR_SHIFT.get(o["name"], (0, 0)))
         got = {}
         for k, v in o["keys"].items():
-            # 参道の鳥居（#1504）の坂の絵（frontimageup・2）は、平らな絵を上へずらして使うので、offset が違う
-            if o["name"] in SIDEWALK_TORII and k.startswith("frontimageup"):
-                continue
             if k not in ("icon", "cursor") and cell_of(v):
-                got.setdefault(offset_of(v), []).append(k)
+                off = offset_of(v)
+                # 参道の鳥居（#1504）の坂の絵は、平らな絵を 8px（frontimageup2 は 16px。pak128 の値）上げて使うので、その分を戻して比べる
+                if o["name"] in SIDEWALK_TORII and k.startswith("frontimageup"):
+                    off = off[0], off[1] + (16 if k.startswith("frontimageup2") else 8) * SCALE
+                got.setdefault(off, []).append(k)
         for off, keys in sorted(got.items(), key=str):
             expected = (off or (0, 0))[0] + sx, (off or (0, 0))[1] - raised + sy
             if (want or (0, 0)) != expected:
