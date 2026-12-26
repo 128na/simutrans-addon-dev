@@ -54,7 +54,8 @@ CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami
 FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_rail_station"}
 # 相対式の手前のホーム（frontimage）: 手前の道路との間に地面の線が出ないよう、下の辺の同じ画素まで側面の色で塗る（#1305。sheetlib/rail_platform.py の _fill_platform_edge）
 # 上屋つきのホーム 3 物（木の上屋と、都市型の折板・明かり取り。#1451）
-CANOPIES = ("ami_rail_platform_canopy", "ami_rail_platform_canopy_folded", "ami_rail_platform_canopy_skylight")
+CANOPIES = ("ami_rail_platform_canopy", "ami_rail_platform_canopy_folded", "ami_rail_platform_canopy_skylight",
+            *(f"ami_rail_platform_{k}_{r}" for k in ("stairs", "escalator") for r in ("folded", "skylight")))
 FRONT_EDGE_PLATFORMS = {"ami_rail_platform", *CANOPIES}
 # 箱の外へ少しだけ出てよい建物（名前 → 1 セルの画素の数の上限。pak128 の数で、256 は 4 倍。#1330）: 上屋は、続く屋根をタイルの辺から延ばした先が
 # 右の端の 1 列（x=128）へ出る。駅舎は、庭の木の枝先が箱の斜めの辺を越える（ゲームの画面で、隣のタイルとの重なりに欠けは無かった）

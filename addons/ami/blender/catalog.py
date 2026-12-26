@@ -551,7 +551,9 @@ RAIL_PLATFORM = f"{PREFIX}rail_platform"
 RAIL_CANOPY = f"{PREFIX}rail_platform_canopy"
 RAIL_CANOPY_FOLDED = f"{PREFIX}rail_platform_canopy_folded"      # 都市型の上屋（#1451）: 折板の平屋根
 RAIL_CANOPY_SKYLIGHT = f"{PREFIX}rail_platform_canopy_skylight"  # 同: 勾配と明かり取り
-RAIL_CANOPIES = (RAIL_CANOPY, RAIL_CANOPY_FOLDED, RAIL_CANOPY_SKYLIGHT)
+# 下へ降りる所のある都市型の上屋つきホーム（#1452）: 名前 → (描く種類, 屋根)。階段・エスカレーターは平地の直線（配置 0〜15）だけに描き、斜め・坂は同じ屋根の上屋の絵
+RAIL_STAIR_PLATFORMS = {f"{PREFIX}rail_platform_{_k}_{_r}": (_k, _r) for _k in ("stairs", "escalator") for _r in ("folded", "skylight")}
+RAIL_CANOPIES = (RAIL_CANOPY, RAIL_CANOPY_FOLDED, RAIL_CANOPY_SKYLIGHT, *RAIL_STAIR_PLATFORMS)
 RAIL_STATION = f"{PREFIX}rail_station"
 # 都市の駅の建物（#1455。ADR 0045）: 名前 → 描く種類（sheetlib の station_building.py の kind）。平地の付属の建物（extension）。大きさと向きは sheet_rows の STATION_BUILDING_*
 RAIL_STATION_BUILDINGS = {f"{PREFIX}rail_station_{_k}": _k for _k in ("glass", "vault", "colonnade")}
@@ -769,6 +771,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # プラットホーム（#691）: 乗客の駅の建物。アイコンは線路の色で、左上に「駅」（操車場の「操」と見分ける）。速度は出さない
     ("rail_platform_canopy$", NameKind("rail", "{wt}の上屋つきのプラットホーム", speed=False, icon="platform", mark="屋")),  # #1330
     ("rail_platform_canopy_(folded|skylight)$", NameKind("rail", "{wt}の上屋つきのプラットホーム", speed=False, icon="platform", mark="屋")),  # #1451
+    ("rail_platform_stairs_(folded|skylight)$", NameKind("rail", "{wt}の階段のある上屋つきのプラットホーム", speed=False, icon="platform", mark="階")),  # #1452
+    ("rail_platform_escalator_(folded|skylight)$", NameKind("rail", "{wt}のエスカレーターのある上屋つきのプラットホーム", speed=False, icon="platform", mark="エ")),  # #1452
     ("rail_station$", NameKind("rail", "{wt}の駅舎", speed=False, icon="station", mark="舎")),
     ("rail_station_(glass|vault|colonnade)$", NameKind("rail", "{wt}の駅の建物", speed=False, icon="station", mark="舎")),  # #1455
     ("rail_footbridge_reverse$", NameKind("rail", "{wt}の跨線橋つきのプラットホーム（逆向き）", speed=False, icon="footbridge", mark="跨")),  # #1379

@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))
-from catalog import RAIL_CANOPIES, RAIL_FOOTBRIDGES  # noqa: E402
+from catalog import RAIL_CANOPIES, RAIL_FOOTBRIDGES, RAIL_STAIR_PLATFORMS  # noqa: E402
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
 from platform_layout import base_across, platform_orbits, rot  # noqa: E402
@@ -96,6 +96,12 @@ class StationDat(unittest.TestCase):
         for name, tag in zip(RAIL_CANOPIES[1:], ("folded", "skylight")):
             with self.subTest(name):
                 self.assertEqual(text_of(name).replace("canopy_" + tag, "canopy"), wood)
+
+    def test_stair_platform_values(self):
+        """階段・エスカレーターの物の dat は、名前（とシートの名前）のほかは同じ屋根の都市型の上屋と同じ（#1452）"""
+        for name, (kind, roof) in RAIL_STAIR_PLATFORMS.items():
+            with self.subTest(name):
+                self.assertEqual(text_of(name).replace(f"{kind}_{roof}", f"canopy_{roof}"), text_of(f"ami_rail_platform_canopy_{roof}"))
 
     def test_station(self):
         want = {("backimage", la, s): (s, la) for la in range(4) for s in (0, 1)}
