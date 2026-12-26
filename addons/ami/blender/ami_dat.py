@@ -259,6 +259,10 @@ ROAD_MEDIAN_VALUES[f"{catalog.ROAD_MEDIAN_PLANTS['hedge']}_light"] = _light_valu
 CATENARY_VALUES = dict(cost=4000, maintenance=100, intro_year=1900, topspeed=1100)
 CATENARY_TWIN_TOPSPEED = CATENARY_VALUES["topspeed"] + 1
 TRUSS_CATENARY_TOPSPEED = CATENARY_VALUES["topspeed"] + 1  # 鉄橋の架線（#1329）。壁の架線の上に敷くと置き換わる
+# 壁の無い線路の架線（#1499）の速さ。並びの理由は docs/objects/rail.md の「壁の無い線路の架線」
+POLE_CATENARY_TOPSPEED = 1050
+POLE_TWIN_CATENARY_TOPSPEED = POLE_CATENARY_TOPSPEED + 1
+WIRE_CATENARY_TOPSPEED = 1060
 CATENARY = {f"{catalog.wall_rail(_v, _o)}_catenary": f"{catalog.wall_rail(_v, _o)}_catenary" for _o in (False, True) for _v in BASE_VARIANTS}
 TWIN_FROM_CATENARY = {k: v.replace("ami_wall_rail_", "ami_wall_rail_twin_catenary_") for k, v in TWIN_FROM.items()}
 # 路面軌道の架線（#376）: 費用・維持費は架線つきの壁と同じ。本体は読み込むときに tram_track の way-object を track にする
@@ -282,7 +286,7 @@ for _k in catalog.TUNNEL_WALL_KINDS:
     for _o in (False, True):
         for _c in (False, True):
             TUNNEL_WALLS[catalog.tunnel_wall_rail(_k, _o, _c)] = (False, _c, _o)
-EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
+EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [*catalog.POLE_CATENARY.values(), catalog.WIRE_CATENARY, catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
 
 
 # ---------------------------------------------------------------- 橋とトンネル（#19）
@@ -419,6 +423,26 @@ def truss_catenary_dat_text():
         for end in ends:
             text = re.sub(rf"^(back|front)image{re.escape(end)}={name}\.(\d+)\.\d+",
                           lambda m: f"{m[1]}image{end}={name}.{row + (WALL_FRONT_ROW if m[1] == 'front' else 0)}.{col}", text, flags=re.M)
+    return text
+
+
+def ground_catenary_dat_text(name, topspeed):
+    """壁の無い線路の架線（#1499）。セルは架線つきの壁と同じで、速さだけ違う"""
+    text = wall_dat_text(name, name, catenary=True)
+    return text.replace(f"topspeed={CATENARY_VALUES['topspeed']}", f"topspeed={topspeed}")
+
+
+def pole_twin_catenary_dat_text():
+    """柱つきの架線の、近い斜めの分け合うタイル用（#1499）。西の線は奥の版、東の線は手前の版のシートを借り、
+    アイコン・カーソルは奥の版のシートの使っていないセル（TWIN_ICON_CELLS）"""
+    name, back, front = catalog.POLE_TWIN_CATENARY, catalog.POLE_CATENARY["back"], catalog.POLE_CATENARY["front"]
+    text = wall_dat_text(name, back, twin=True, catenary=True)
+    for sheet in set(TWIN_FROM_CATENARY.values()):
+        text = text.replace(f"={sheet}.", f"={back if sheet.endswith('_back') else front}.")
+    text = text.replace(f"topspeed={CATENARY_TWIN_TOPSPEED}", f"topspeed={POLE_TWIN_CATENARY_TOPSPEED}")
+    icon, cursor = TWIN_ICON_CELLS
+    text = text.replace(f"icon=> {back}.0.0", f"icon=> {back}.{icon}").replace(f"cursor={back}.0.1,", f"cursor={back}.{cursor},")
+    assert "ami_wall_rail_twin_catenary" not in text
     return text
 
 
@@ -1595,6 +1619,10 @@ def write_all():
             put(name, text(name, base, sheet))
     put(catalog.TRUSS_BRIDGE, truss_bridge_dat_text())
     put(catalog.TRUSS_CATENARY, truss_catenary_dat_text())
+    for name in catalog.POLE_CATENARY.values():
+        put(name, ground_catenary_dat_text(name, POLE_CATENARY_TOPSPEED))
+    put(catalog.POLE_TWIN_CATENARY, pole_twin_catenary_dat_text())
+    put(catalog.WIRE_CATENARY, ground_catenary_dat_text(catalog.WIRE_CATENARY, WIRE_CATENARY_TOPSPEED))
     for name, (track, road) in catalog.CROSSINGS.items():
         put(name, crossing_dat_text(name, track.way, road, catalog.crossing_sheet(road)))
     for name, (track, road) in catalog.STREET_CROSSINGS.items():  # 細い田舎道の踏切（#1331・#1348）
