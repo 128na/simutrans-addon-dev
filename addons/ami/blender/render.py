@@ -48,6 +48,7 @@
     src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
     src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物
     src/ami_tollgate_*.png    料金所
+    src/ami_stop_*.png        停車枠の停留所（rotary）と、屋根つきのバス停・タクシー乗り場（shelter。#1454）
     src/ami_sign_plaza_<種類>.png  歩道・広場の小物（clock・bench・board。4 向きの絵。plaza_items.py。#1456）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
@@ -1665,6 +1666,8 @@ SHEETS[catalog.AIRPORT_HANGAR_BAY] = lambda: R.airport_hangar_bay_sheet(R.sheet_
 for _name, _frame in catalog.ROTARY_STOPS.items():  # 駅前ロータリーの停留所（#1181）
     SHEETS[_name] = (lambda n, f: lambda: R.rotary_stop_sheet(
         n, {"bus": R.ROTARY_STOP_BUS, "taxi": R.ROTARY_STOP_TAXI}[f], R.sheet_path(n + ".png"), label=MARKING_LABEL))(_name, _frame)
+for _name, (_design, _kind) in catalog.SHELTER_STOPS.items():  # 屋根つきのバス停・タクシー乗り場（#1454）。床は歩道と同じ敷石と雪
+    SHEETS[_name] = (lambda n, d, k: lambda: R.shelter_stop_sheet(n, d, k, R.sheet_path(n + ".png"), SIDEWALK_PAVING, ROAD_SNOW))(_name, _design, _kind)
 # 雪の坂の上面の色（#1414）: ゲームの夜は 8 の倍数に切り捨てた色に 0.316（青は 0.475）を掛けてまた切り捨てるので、平らな雪と同じ夜の色
 # (64,68,104) になるのは赤 208〜231・緑 216〜231・青 224〜239 だけ。描いたままだと、暗い坂（9・3）は緑と青が、明るい坂（12・6）は赤・緑・青が
 # この外へ出て、夜に坂のマスだけ赤みが付いた。足して寄せ、はみ出す粒だけ切り詰める（昼の明暗は残る）。
@@ -1817,6 +1820,10 @@ for _name, _kind in catalog.EMBANKMENT_BUILDINGS.items():
 # 高架の下の建物（#1183。ADR 0036）: 種類ごとに 1 枚（sheetlib の viaduct.py の viaduct_sheet）
 for _name, _kind in catalog.VIADUCT_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.viaduct_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+
+# 歩行者デッキのエレベーター棟（#1453）: 種類ごとに 1 枚（sheetlib の elevator.py。列 = 向き 4 つ、行 = 夏・雪と、扉からこぼれる光の夏・雪）
+for _name, _kind in catalog.DECK_ELEVATORS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.deck_elevator_sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
 
 # 河原の建物（#1332）: 種類ごとに 1 枚（sheetlib の riverbed.py。列 = 絵の版の違い 4 つ、行 = 夏・雪）
 for _name, _kind in catalog.RIVERBED_BUILDINGS.items():

@@ -40,7 +40,9 @@
     marking_turn 十字の中心の印「右左折の方向」の形（bpy を使わない。marking が板にする）
     marking      多車線と交差点の路面表示の way のシート（道路に重ねる白線と路面。名前が marking・MARKING で始まるものだけを出す）
     rotary_stop  駅前ロータリーの停留所（building の type=stop・waytype=road）の停車枠のシート（名前が rotary_stop・ROTARY_STOP で始まるものだけを出す）
+    shelter_stop 屋根つきのバス停・タクシー乗り場（building の type=stop・waytype=road）のシート（2 向き × 奥・手前の側 × 夏・雪。名前が shelter_stop・SHELTER_STOP で始まるものだけを出す）
     viaduct     高架の下に建てる小さい建物（店・改札口・駐輪場。#1183。viaduct_sheet だけを出す）
+    elevator     歩行者デッキのエレベーター棟（ガラス・灰色の壁。#1453。deck_elevator_sheet だけを出す）
     riverbed     河原の建物（葦原・丸石の河原・草むら。#1332。riverbed_sheet だけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
@@ -86,7 +88,9 @@ from . import tollgate
 from . import rail_platform
 from . import tram_platform
 from . import rotary_stop
+from . import shelter_stop
 from . import viaduct
+from . import elevator
 from . import riverbed
 from . import station_canopy, station_house, station_bridge
 
@@ -120,8 +124,12 @@ globals().update({_k: _v for _k, _v in vars(rail_platform).items() if _k.lower()
 globals().update({_k: _v for _k, _v in vars(tram_platform).items() if _k.lower().startswith("tram_platform")})
 # 駅前ロータリーの停留所（#1181）も、名前が rotary_stop で始まるものだけを出す
 globals().update({_k: _v for _k, _v in vars(rotary_stop).items() if _k.lower().startswith("rotary_stop")})
+# 屋根つきのバス停・タクシー乗り場（#1454）も、名前が shelter_stop で始まるものだけを出す（Kit・GLOW などの名前がぶつかる）
+globals().update({_k: _v for _k, _v in vars(shelter_stop).items() if _k.lower().startswith("shelter_stop")})
 # 高架の下の建物（#1183）も、名前が viaduct_sheet だけを出す（Kit・MATS などの名前がぶつかる）
 globals().update({"viaduct_sheet": viaduct.viaduct_sheet})
+# 歩行者デッキのエレベーター棟（#1453）も、deck_elevator_sheet だけを出す
+globals().update({"deck_elevator_sheet": elevator.deck_elevator_sheet})
 # 河原の建物（#1332）も、riverbed_sheet だけを出す（Mesh・Tile などの短い名前を持つ）
 globals().update({"riverbed_sheet": riverbed.riverbed_sheet})
 # 駅の上屋・駅舎・跨線橋（#1330）も、シートを描く関数だけを出す

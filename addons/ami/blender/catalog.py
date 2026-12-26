@@ -364,6 +364,8 @@ AIRPORT_HANGAR_BAY = f"{PREFIX}hangar_3x3_bay"
 AIRPORT_LARGE_BUILDINGS = (AIRPORT_STAND, AIRPORT_HANGAR, AIRPORT_HANGAR_BAY)
 # 駅前ロータリーの停留所（#1181。停車枠の絵だけのバス停。OTRP の 48 配置で曲がりにも建つ）: 名前 → 枠の種類
 ROTARY_STOPS = {f"{PREFIX}stop_rotary_bus": "bus", f"{PREFIX}stop_rotary_taxi": "taxi"}
+# 屋根つきのバス停・タクシー乗り場（#1454）: 名前 → (上屋の形, 標柱の種類)。形は sheetlib の shelter_stop.py の DESIGNS のキー
+SHELTER_STOPS = {f"{PREFIX}stop_shelter_{_d}_{_k}": (_d, _k) for _d in ("flat", "vault", "wood") for _k in ("bus", "taxi")}
 # 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。4 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線）。
 # 値は sheetlib の tollgate.py の VARIANTS と同じ（ブースと車線の使い方は ami_dat.py が名前から読む）
 TOLLGATE_VARIANTS = ("staffed_opposite", "staffed_same", "etc_opposite", "etc_same")
@@ -393,6 +395,8 @@ EMBANKMENT_BUILDING_SETS = {f"{PREFIX}embankment_building_{_new}": (f"{PREFIX}em
                                                   for _r in ("ramp_fill", "ramp_edge", "ramp_cut", "ramp1_fill", "ramp1_cut")))}
 # 高架の下に建てる小さい建物（#1183。ADR 0036）: type=cur の建物。名前 → 描く種類（sheetlib の viaduct.py の kind）。向きは sheet_rows.VIADUCT_LAYOUTS
 VIADUCT_BUILDINGS = {f"{PREFIX}viaduct_{_k}": _k for _k in ("shop_a", "shop_b", "gate", "bicycle", "bicycle_open")}
+# 歩行者デッキのエレベーター棟（#1453）: type=cur の 1x1。名前 → 描く種類（sheetlib の elevator.py の kind）。デッキの隣のマスに建てる。向きは sheet_rows.DECK_ELEVATOR_LAYOUTS
+DECK_ELEVATORS = {f"{PREFIX}deck_elevator_{_k}": _k for _k in ("glass", "wall")}
 # 河原の建物（#1332。ADR 0039）: type=cur の 1x1。名前 → 描く種類（sheetlib の riverbed.py の kind）。向きは絵の版の違い
 RIVERBED_BUILDINGS = {f"{PREFIX}riverbed_{_k}": _k for _k in ("reed", "gravel", "grass")}
 RIVERBED_LAYOUTS = 4
@@ -680,6 +684,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
     ("riverbed_", NameKind("rail", "河原の建物", speed=False)),  # 河原の葦原・丸石・草むら（#1332）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
+    ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
     ("tram_platform_curve$", NameKind("tram", "{wt}の曲線のプラットホーム", speed=False, icon="platform", mark="曲")),  # #1092
     ("tram_platform$", NameKind("tram", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
@@ -716,6 +721,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # 駅前ロータリーの停留所（#1181）
     ("stop_rotary_bus$", NameKind("road", "停留所", speed=False, icon="rotary_stop", mark="バ")),
     ("stop_rotary_taxi$", NameKind("road", "停留所", speed=False, icon="rotary_stop", mark="タ")),
+    # 屋根つきのバス停・タクシー乗り場（#1454）
+    ("stop_shelter_[a-z]+_bus$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="バ")),
+    ("stop_shelter_[a-z]+_taxi$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="タ")),
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
     ("hangar_3x3_bay$", NameKind("air", "空港の車庫", speed=False, icon="airport_hangar", mark="庫")),  # アイコンは建物と同じ 3×3 の全体（icons.py）
     ("hangar_3x3$", NameKind("air", "空港の建物", speed=False, icon="airport_hangar")),

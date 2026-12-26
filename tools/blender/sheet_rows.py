@@ -70,6 +70,13 @@ VIADUCT_SNOW_ROW = 1
 VIADUCT_LIGHT_ROW = 2
 VIADUCT_ICON_CELLS = {kind: (0, n) for kind, n in VIADUCT_LAYOUTS.items()}
 VIADUCT_CURSOR_CELLS = {kind: (1, n) for kind, n in VIADUCT_LAYOUTS.items()}
+# 歩行者デッキのエレベーター棟（名所の建物。AMI の ami_deck_elevator_*。#1453）: 列 = layout（0〜3 = 地上の扉が南・東・北・西。デッキは扉の反対側）、
+# 行 0 = 夏・行 DECK_ELEVATOR_SNOW_ROW = 雪（奥の絵）、行 DECK_ELEVATOR_LIGHT_ROW = 夏・その DECK_ELEVATOR_SNOW_ROW 下 = 雪の、地上の扉からこぼれる光（手前の絵）。
+# 光は、扉が画面に見える DECK_ELEVATOR_LIT_LAYOUTS だけ（ほかの列は空きで、dat も指さない）。アイコン・カーソルは持たない。offset は車庫と同じ BUILDING_OFFSET
+DECK_ELEVATOR_LAYOUTS = 4
+DECK_ELEVATOR_LIT_LAYOUTS = (0, 1)
+DECK_ELEVATOR_SNOW_ROW = 1
+DECK_ELEVATOR_LIGHT_ROW = 2
 # プラットホーム（AMI の ami_rail_platform。#691。OTRP の斜め・坂の駅。dims=1,1,112）: 列 = layout % 16、行 = 季節 * PLATFORM_SNOW_ROWS + layout // 16
 # （夏が行 0〜6、雪が行 7〜13）。1 つの配置の絵は奥か手前の 1 枚（どちらかは sheetlib の rail_platform.py（判定は platform_layout.py） が決め、dat のキーで振り分ける）。列 16 の行 0・1 がアイコン・カーソル
 PLATFORM_SNOW_ROWS = 7
@@ -184,6 +191,22 @@ FOOTBRIDGE_ROWS = 2 * FOOTBRIDGE_SNOW_ROW
 FOOTBRIDGE_COLS = FOOTBRIDGE_LAYOUTS + 1
 FOOTBRIDGE_ICON_CELL = (0, FOOTBRIDGE_LAYOUTS)
 FOOTBRIDGE_CURSOR_CELL = (1, FOOTBRIDGE_LAYOUTS)
+
+# 屋根つきのバス停・タクシー乗り場（道路の停留所。AMI の ami_stop_shelter_*。#1454）: 列 2〜5 が奥の側の南北・東西、手前の側の南北・東西。
+# 行 0・1 が夏の奥・手前の絵、行 2・3 が雪の奥・手前の絵。絵は 4 通りで、配置の端のビット（1・2）は絵を変えない
+SHELTER_STOP_LAYOUTS = 16
+SHELTER_STOP_SNOW_ROW = 2
+SHELTER_STOP_ROWS = 2 * SHELTER_STOP_SNOW_ROW
+SHELTER_STOP_COLS = 6
+SHELTER_STOP_ICON_CELL = (0, 0)
+SHELTER_STOP_CURSOR_CELL = (0, 1)
+
+
+def shelter_stop_cell(layout, season, front):
+    """配置（ビット 0 = 東西、ビット 3 = 手前の側）の絵のセル。奥の側に手前の絵は無い（None）"""
+    near = layout >> 3 & 1
+    return None if front and not near else (season * SHELTER_STOP_SNOW_ROW + front, 2 + (layout & 1) + 2 * near)
+
 
 # ---------------------------------------------------------------- 路面表示
 MARKING_ROWS = 4           # 路面表示のシートの、夏の絵の行数（雪の絵は MARKING_ROWS 行下）
