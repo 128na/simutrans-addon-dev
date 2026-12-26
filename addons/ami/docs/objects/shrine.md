@@ -1,0 +1,32 @@
+# 山の小さな神社の社殿と手水舎の作り（#1510）
+
+鳥居と石段の先に置く名所の建物。範囲は [ADR 0053](../../../../docs/adr/0053-ami-include-mountain-resort-items.md)。案と寸法の経緯は[案の見本の記録](../../../../docs/records/2026-12-26_ami-shrine-ideas.md)。
+
+| 名前 | 中身 | 費用 |
+|---|---|---|
+| `ami_shrine_wood` | 流造の社殿。素木、緑青の銅板の屋根、千木と鰹木 | 600 cr |
+| `ami_shrine_red` | 入母屋造の社殿。朱塗りの柱と白い壁、檜皮の屋根、石段と高欄 | 800 cr |
+| `ami_chozuya_wood` | 手水舎。素木の四本柱に銅板の切妻 | 150 cr |
+| `ami_chozuya_red` | 手水舎。朱塗りの四本柱に檜皮の切妻 | 200 cr |
+
+- 1×1 の名所の建物（`type=cur`・`passengers=0`・`chance=0`。維持費は書かず、ほかの名所の建物と同じく本体の既定）。向きは 4 つ（正面が南・東・北・西）
+- 雪の絵がある。夜は灯籠と足元の光が灯る
+- 敷地は砂利と敷石で、植え込みで囲む。参道は[敷石の歩道と鳥居](roadside.md#参道の鳥居の作り1504)、周りは[木立](greenery.md)と組み合わせる
+
+## 絵の作り
+
+- 形は `blender/shrine.py`、色と部品は `blender/shrine_parts.py`、描く流れとシートの並びは `blender/wa_parts.py`。dat は `blender/ami_dat.py` の `shrine_dat_text`
+- シートの列は向き、行は夏・雪の奥の絵と、夏・雪の足元の光（手前の絵・半透明）
+- 足元の光が重なる地面は、光の色を先に引いて描く（`sheetlib.station_canopy._under_glow`）。そのままだと昼に地面が緑がかる
+- 雪の敷地は、本体の雪の地面の色にそろうように屋根の雪より明るくし、弱く発光させる
+- ゲーム内の見本は `ingame/shrine_sample.nut`（2 段上げた境内と石段、4 物の 4 向き）
+
+## ゲームの画面
+
+![素木の境内（昼・雪・夜・雪の夜）](../../../../docs/records/2026-12-27_ami-shrine/game_wood.png)
+
+![朱塗りの境内（昼・雪・夜・雪の夜）](../../../../docs/records/2026-12-27_ami-shrine/game_red.png)
+
+![社殿の 4 向き](../../../../docs/records/2026-12-27_ami-shrine/game_turns_shrine.png)
+
+![手水舎の 4 向き](../../../../docs/records/2026-12-27_ami-shrine/game_turns_chozu.png)

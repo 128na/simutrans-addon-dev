@@ -127,6 +127,9 @@ TRUSS_CATENARY = f"{PREFIX}wall_rail_truss_catenary"
 POLE_CATENARY = {_v: f"{PREFIX}wall_rail_pole_{_v}_catenary" for _v in ("back", "front")}
 POLE_TWIN_CATENARY = f"{PREFIX}wall_rail_pole_twin_catenary"
 WIRE_CATENARY = f"{PREFIX}wall_rail_wire_catenary"
+# 門型（梁で線路をまたぐ）の奥・中（梁だけ）・手前の版と、近い斜め用の twin。複線で奥と手前を並べると 1 本の門になる
+GATE_CATENARY = {_v: f"{PREFIX}wall_rail_gate_{_v}_catenary" for _v in ("back", "center", "front")}
+GATE_TWIN_CATENARY = f"{PREFIX}wall_rail_gate_twin_catenary"
 
 
 TUNNEL_WALL_KINDS = ("box", "shield")  # トンネルの内壁の way-object の形（開削・シールド。#688）
@@ -426,6 +429,9 @@ GROVE_BUILDINGS = {f"{PREFIX}grove_{_k}": _k for _k in ("bright", "deep", "open"
 RYOKAN_BUILDINGS = {f"{PREFIX}ryokan_2f": ("a", (1, 1), 60000), f"{PREFIX}ryokan_3f": ("b", (1, 1), 90000),
                     f"{PREFIX}ryokan_garden": ("c", (2, 1), 80000), f"{PREFIX}ryokan_copper": ("d", (1, 1), 80000)}
 RYOKAN_LAYOUTS = 4
+# 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
+SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
+                    f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
 # 湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）: type=cur の 1x1。名前 → (onsen.py の kind, 費用〔cost の値。100 が 1 cr〕)。
 # 湯気は手前の絵のコマで動かす。向きは 4 つ
 ONSEN_BUILDINGS = {f"{PREFIX}footbath_gable": ("ashiyu_a", 15000), f"{PREFIX}footbath_pavilion": ("ashiyu_b", 15000),
@@ -738,6 +744,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
     ("ryokan_", NameKind("road", "旅館", speed=False)),  # 和風の旅館（#1508）
+    ("shrine_", NameKind("road", "社殿", speed=False)),  # 山の小さな神社の社殿（#1510）
+    ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
     ("footbath_", NameKind("road", "足湯", speed=False)),  # 足湯（#1509）
     ("onsen_", NameKind("road", "温泉の物", speed=False)),  # 源泉のやぐら・湯けむり（#1509）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
@@ -809,6 +817,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_", NameKind("road", "{wt}の壁")),
     ("wall_rail_truss_catenary$", NameKind("rail", "鉄橋の架線", mark="橋")),  # #1329
     ("wall_rail_pole_", NameKind("rail", "線路の架線柱", mark="柱")),  # #1499
+    ("wall_rail_gate_", NameKind("rail", "線路の架線柱（門型）", mark="門")),  # #1499
     ("wall_rail_wire_", NameKind("rail", "線路の架線（柱なし）", mark="線")),  # #1499
     ("wall_rail_", NameKind("rail", "{wt}の壁")),
     # トンネルの内壁（#688）: 左上に「開」（開削）・「盾」（シールド）
