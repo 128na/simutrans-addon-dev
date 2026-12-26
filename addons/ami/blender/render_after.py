@@ -38,6 +38,10 @@ for _old in ("", "old_"):
 for _t, _base in {**catalog.EMBANKMENTS_CLOSED, **catalog.EMBANKMENTS_PYRAMID}.items():
     _after(_t, _base)
 _after(catalog.ROADSIGN_TRAFFIC_LIGHT_STOP, catalog.ROADSIGN_TRAFFIC_LIGHT)
+# 生け垣つきの街路樹（#1421）: 生け垣の帯の影を、生け垣だけのシートで見分ける
+for _t, (_v, _k) in catalog.SIDEWALK_TREES.items():
+    if catalog.SIDEWALK_TREE_KINDS[_k][2]:
+        _after(_t, *(_n for _n, _hv in catalog.SIDEWALK_HEDGES.items() if _hv == _v))
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
 for _n, _b in catalog.SIDEWALK_ROADS.items():  # 道路の属性の歩道のアイコンは、元の歩道のシートから作る（#1180）
     _after(_n, _b)
