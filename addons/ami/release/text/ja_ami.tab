@@ -529,6 +529,10 @@ ami_rail_platform
 在来線の低い旅客ホーム（AMI）
 ami_rail_platform_canopy
 在来線の上屋つきホーム（AMI）
+ami_rail_platform_canopy_folded
+在来線の都市型の上屋つきホーム（折板）（AMI）
+ami_rail_platform_canopy_skylight
+在来線の都市型の上屋つきホーム（明かり取り）（AMI）
 ami_rail_footbridge
 在来線の跨線橋つきホーム（AMI）
 ami_rail_footbridge_reverse
@@ -763,6 +767,8 @@ ami_sign_crosswalk
 横断歩道の標識（AMI。路面に縞と停止線を描く。飾り）
 ami_sign_crosswalk_one_way
 横断歩道の標識・一方通行（AMI。路面に縞と停止線を描き、一方通行にする）
+ami_sign_deck_lamp
+歩行者デッキの灯（AMI）
 ami_sign_min_50
 最低速度 50 km/h の標識（AMI。50 km/h 未満の車は通れない）
 ami_sign_one_way

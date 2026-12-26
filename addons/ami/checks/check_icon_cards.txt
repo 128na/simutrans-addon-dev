@@ -200,6 +200,8 @@ ami_rail_ladder_old_tunnel rail tunnel 360 旧 tunnel - 360
 ami_rail_ladder_tunnel rail tunnel 360 - tunnel - 360
 ami_rail_platform rail platform 駅 - - - 駅
 ami_rail_platform_canopy rail platform 屋 - - - 屋
+ami_rail_platform_canopy_folded rail platform 屋 - - 折 屋折
+ami_rail_platform_canopy_skylight rail platform 屋 - - 明 屋明
 ami_rail_slab rail way 480 - - - 480
 ami_rail_slab_base_back rail way 480 - - 後 480後
 ami_rail_slab_base_center rail way 480 - - 中 480中
@@ -322,6 +324,7 @@ ami_sidewalk_tree_sweetgum_hedge_back road wall 緑 - - 後 緑後
 ami_sidewalk_tree_sweetgum_hedge_front road wall 緑 - - 前 緑前
 ami_sign_crosswalk road sign - - - - -
 ami_sign_crosswalk_one_way road sign - - - - -
+ami_sign_deck_lamp road sign 灯 - - - 灯
 ami_sign_min_50 road sign - - - - -
 ami_sign_one_way road sign - - - - -
 ami_sign_plaza_bench road sign - - - - -

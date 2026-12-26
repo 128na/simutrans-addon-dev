@@ -39,6 +39,7 @@
     src/ami_embankment_<front|back>.png  盛土の way（高架の脇の地面に敷くコンクリートの法枠の法面の楔。#123・#675）
     src/ami_sign_<名前>.png   道路標識（roadsign）。柱と板の 4 向きの絵（#122）
     src/ami_sidewalk_light_<版>.png  歩道の街灯の way-object（back・front は低い灯、center は広場の灯。上 4 行が奥、下 4 行が手前。sidewalk_lights.py。#1182）
+    src/ami_sign_deck_lamp.png  歩行者デッキの灯（歩道に置く信号。行 0 が直線の 4 枚、行 1・2 が斜めの 8 枚。deck_lamps.py。#1453）
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
@@ -77,6 +78,7 @@ from sheet_dims import UNIT_M, VALUES, dim  # noqa: E402  寸法の設定（#496
 import road_grain  # noqa: E402  路面の骨材の濃淡（#1350）
 import turf_grain  # noqa: E402  ラウンドアバウトの芝の、地面の草・雪と同じ粒（#1443）
 import level_greys  # noqa: E402  灰色の段をそろえる後処理（#1218）
+import deck_lamps  # noqa: E402  歩行者デッキの灯（#1453）
 import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
@@ -1750,6 +1752,8 @@ for _n, (_v, _k) in catalog.SIDEWALK_TREES.items():
 # 歩道の街灯（ami_sidewalk_light_<版>。#1182）: 低い灯と広場の灯、夜の光だまり（sidewalk_lights.py）
 for _n, _v in catalog.SIDEWALK_LIGHTS.items():
     SHEETS[_n] = (lambda n, v: lambda: sidewalk_lights.sheet(n, v))(_n, _v)
+# 歩行者デッキの灯（#1453）: 柵の内側に立つ細い角柱の灯と、夜の光だまり（deck_lamps.py）
+SHEETS[catalog.DECK_LAMP] = lambda: deck_lamps.sheet(catalog.DECK_LAMP)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
 # 電線は歩道の電柱と同じく画面で 1px（#875 の精細化のラウンド 1 の 6thin。後処理は同じ sidewalk_thin_wires）。256 に掛けない理由も歩道の電柱と同じ
 ROAD_POLE_THIN_WIRE = R.SCALE == 1
@@ -2010,6 +2014,9 @@ SHEETS[catalog.RAIL_YARD] = lambda: R.yard_sheet(R.sheet_path(catalog.RAIL_YARD 
 SHEETS[catalog.RAIL_PLATFORM] = lambda: R.platform_sheet(R.sheet_path(catalog.RAIL_PLATFORM + ".png"), R.WORK)
 # 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）: 形と寸法は sheetlib の station_canopy.py・station_house.py・station_bridge.py
 SHEETS[catalog.RAIL_CANOPY] = lambda: R.station_canopy_sheet(R.sheet_path(catalog.RAIL_CANOPY + ".png"), R.WORK)
+# 都市型の上屋 2 物（#1451）: 屋根・柱・灯りは sheetlib の station_canopy_city.py
+SHEETS[catalog.RAIL_CANOPY_FOLDED] = lambda: R.station_canopy_city_sheet(R.sheet_path(catalog.RAIL_CANOPY_FOLDED + ".png"), R.WORK, "folded")
+SHEETS[catalog.RAIL_CANOPY_SKYLIGHT] = lambda: R.station_canopy_city_sheet(R.sheet_path(catalog.RAIL_CANOPY_SKYLIGHT + ".png"), R.WORK, "skylight")
 SHEETS[catalog.RAIL_STATION] = lambda: R.station_house_sheet(R.sheet_path(catalog.RAIL_STATION + ".png"), R.WORK)
 # 都市の駅の建物（#1455。ADR 0045）: 種類ごとに 1 枚（sheetlib の station_building.py）。灰色の段は、描く所で建物だけにそろえる
 # （舗装は隣の歩道と、雪の地面は隣の地面と同じ色のままにするので、木造の駅舎のようにシート全体へ _level_greys を掛けない）

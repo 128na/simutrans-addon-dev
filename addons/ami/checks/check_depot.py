@@ -53,15 +53,17 @@ CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami
 # 升の地面いっぱいに舗装を敷く駐機場と、庭を敷く駅舎（名前で限る）: 手前の 2 辺とも、同じ 64 画素を舗装の色で塞ぐ（#1281。sheetlib/airport_large.py の _fill_stand_ground、駅舎は sheetlib/station_house.py の _fill_ground）
 FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_rail_station"}
 # 相対式の手前のホーム（frontimage）: 手前の道路との間に地面の線が出ないよう、下の辺の同じ画素まで側面の色で塗る（#1305。sheetlib/rail_platform.py の _fill_platform_edge）
-FRONT_EDGE_PLATFORMS = {"ami_rail_platform", "ami_rail_platform_canopy"}
+# 上屋つきのホーム 3 物（木の上屋と、都市型の折板・明かり取り。#1451）
+CANOPIES = ("ami_rail_platform_canopy", "ami_rail_platform_canopy_folded", "ami_rail_platform_canopy_skylight")
+FRONT_EDGE_PLATFORMS = {"ami_rail_platform", *CANOPIES}
 # 箱の外へ少しだけ出てよい建物（名前 → 1 セルの画素の数の上限。pak128 の数で、256 は 4 倍。#1330）: 上屋は、続く屋根をタイルの辺から延ばした先が
 # 右の端の 1 列（x=128）へ出る。駅舎は、庭の木の枝先が箱の斜めの辺を越える（ゲームの画面で、隣のタイルとの重なりに欠けは無かった）
 # 料金所は、屋根を隣のタイルの料金所とつなぐため横へ約 2px 重ねる（#1353。sheetlib/tollgate.py の LAP）。奥の端の延ばした分が箱の斜めの辺の外へ出る
-OVERHANG = {"ami_rail_platform_canopy": 4, "ami_rail_station": 26,
+OVERHANG = {**{n: 4 for n in CANOPIES}, "ami_rail_station": 26,
             **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same")}}
 # 決まった配置だけ、もっと出てよい物（名前 → (配置の始め, 終わり, 上限)。#1354）: 画面の縦の斜め（16〜31）の上屋は、角の三角のマスの屋根が、ホームの外の縁の
 # 上を通ってタイルの左右の角の外へ出る（夏 60〜75・雪 61〜79 画素。ゲームの画面で、隣の列車・駅舎・ホームとの重なりに欠けは無かった）
-OVERHANG_LAYOUTS = {"ami_rail_platform_canopy": (16, 32, 80)}
+OVERHANG_LAYOUTS = {n: (16, 32, 80) for n in CANOPIES}
 CLOSED_EDGE_LEFT = {96 * SCALE + x // 2: x for x in range(0, 64 * SCALE, 2)}          # 左下の辺（南）: 行 → 列（pak の大きさの座標）
 CLOSED_EDGE_RIGHT = {128 * SCALE - 1 - (x - 64 * SCALE - 1) // 2: x for x in range(64 * SCALE + 1, 128 * SCALE, 2)}  # 右下の辺（東）
 SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)

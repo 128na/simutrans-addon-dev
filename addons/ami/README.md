@@ -23,6 +23,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0040](../../docs/adr/0040-ami-low-grade-level-crossings.md): 土の道を 20 km/h にし、40 km/h 以下の踏切を第 3 種・第 4 種にする（生活道路は ADR 0043 で第 1 種へ戻した）
 - [ADR 0043](../../docs/adr/0043-ami-pedestrian-level-crossing.md): 道路の属性の歩道に歩行者専用の第 1 種の踏切を足し、生活道路の踏切を第 1 種へ戻す
 - [ADR 0046](../../docs/adr/0046-ami-include-deck-elevator.md): 歩行者デッキのエレベーター棟（名所の建物）を足す
+- [ADR 0048](../../docs/adr/0048-ami-include-deck-lamp.md): 歩行者デッキの灯を、歩道に置く信号で足す
 - [ADR 0047](../../docs/adr/0047-ami-include-plaza-items.md): 歩道・広場の小物（時計つきの案内板・ベンチ・幅の広い案内板）を、歩道に置く標識で足す
 - [ADR 0022](../../docs/adr/0022-ami-stop-distributing-canal.md): 運河の物は配らず、定義と描く道具は残す（景観の運河と運河の船庫は ADR 0033、水路の踏切は ADR 0031 で配布に戻した）
 - [ADR 0025](../../docs/adr/0025-ami-include-airport.md): 空港（air の道）を入れる
@@ -36,6 +37,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0036](../../docs/adr/0036-ami-include-viaduct-underside-buildings.md): 高架の下の店・改札口・駐輪場を範囲に入れる（名所の建物）
 - [ADR 0042](../../docs/adr/0042-ami-viaduct-buildings-full-box-8-layouts.md): 高架下の建物を箱積みの 1 段の大きさにし、8 向きにする
 - [ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md): 駅の上屋・木造の駅舎・跨線橋を 1 組だけ範囲に入れる
+- [ADR 0044](../../docs/adr/0044-ami-urban-canopy-platforms.md): 都市型の上屋つきホームを 2 物足す（折板・明かり取り）
 - [ADR 0045](../../docs/adr/0045-ami-include-city-station-buildings.md): 都市の駅の建物 3 物（駅の隣に建てる付属の建物）を足す。ADR 0038 の「大きい駅舎は入れない」をこの 3 物だけ変える
 
 ## 目的と中身
@@ -65,6 +67,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 料金所 | `ami_tollgate_<ブース>_<車線>`（ブースは `staffed`（有人）・`etc`（ETC 専用）、車線は `opposite`（出入口 1 車線ずつ）・`same`（同じ向きの 2 車線）の 4 物。道路の停留所の作りで、駅になる。ADR 0026・#690。[「料金所の作り」](docs/objects/tollgate.md)） |
 | 高架下の建物 | `ami_viaduct_shop_a`・`ami_viaduct_shop_b`（店）・`ami_viaduct_gate`（改札口）・`ami_viaduct_bicycle`（駐輪場）・`ami_viaduct_bicycle_open`（屋根なしの駐輪場）。AMI の高架の下の地面に建てる名所の建物（公共事業者）。8 向き。#1183・#1355・#1399・ADR 0036・0042。[「高架下の建物の作り」](docs/objects/viaduct.md) |
 | デッキのエレベーター | `ami_deck_elevator_glass`（ガラスの籠）・`ami_deck_elevator_wall`（灰色の壁）。高架の歩道の隣の地面に建てる名所の建物（公共事業者）。4 向き。ADR 0046。[「エレベーター棟の作り」](docs/objects/roadside.md#歩行者デッキのエレベーター棟の作り1453) |
+| デッキの灯 | `ami_sign_deck_lamp`。歩道（高架の歩道）の柵の内側に立つ低い灯。信号の道具（`is_signal`）で、柵と同じマスに置ける。#1453。[「灯の作り」](docs/objects/roadside.md#歩行者デッキの灯の作り1453) |
 | 歩道・広場の小物 | `ami_sign_plaza_clock`（時計つきの案内板）・`ami_sign_plaza_bench`（ベンチ）・`ami_sign_plaza_board`（幅の広い案内板）。歩道（water の way）に置く標識で、もう一度置くと向きが変わる。#1456・ADR 0047。[「歩道・広場の小物の作り」](docs/objects/roadside.md#歩道広場の小物の作り1456) |
 | 河原の建物 | `ami_riverbed_reed`（葦原）・`ami_riverbed_gravel`（丸石の河原）・`ami_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。#1332・ADR 0039 |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
@@ -79,7 +82,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
-| 駅の上屋・駅舎・跨線橋 | `ami_rail_platform_canopy`（上屋つきのホーム）・`ami_rail_station`（木造の駅舎。付属の建物）・`ami_rail_footbridge`（跨線橋つきのホーム）・`ami_rail_footbridge_reverse`（橋と階段を線路の方向に反転した物。#1379）。#1330・ADR 0038。上屋つきのホームは OTRP 専用で斜め・坂にも建ち（#1354・ADR 0041）、ほかの 3 つは平地の直線だけ。[「駅の上屋・駅舎・跨線橋の作り」](docs/objects/station.md) |
+| 駅の上屋・駅舎・跨線橋 | `ami_rail_platform_canopy`（上屋つきのホーム）・`ami_rail_platform_canopy_folded`・`ami_rail_platform_canopy_skylight`（都市型の上屋つきホーム。折板の屋根と明かり取りの屋根。#1451）・`ami_rail_station`（木造の駅舎。付属の建物）・`ami_rail_footbridge`（跨線橋つきのホーム）・`ami_rail_footbridge_reverse`（橋と階段を線路の方向に反転した物。#1379）。#1330・ADR 0038。上屋つきのホームは OTRP 専用で斜め・坂にも建ち（#1354・ADR 0041）、ほかの 3 つは平地の直線だけ。[「駅の上屋・駅舎・跨線橋の作り」](docs/objects/station.md) |
 | 都市の駅の建物 | `ami_rail_station_glass`・`ami_rail_station_vault`・`ami_rail_station_colonnade`（駅の隣に建てる付属の建物。#1455・ADR 0045。[作り](docs/objects/station.md#都市の駅の建物1455)） |
 | 路面電車の低床ホーム | `ami_tram_platform`（直線・斜め・坂）・`ami_tram_platform_curve`（直角カーブに沿う曲線）（#1092。OTRP 専用。[「プラットホームの作り」](docs/objects/platform.md#路面電車の低床ホーム1092)） |
 | 転車台・遷車台 | `ami_rail_turntable`（#314。道路の way。1 タイルで転車台、直線に敷くと遷車台） |

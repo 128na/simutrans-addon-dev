@@ -451,6 +451,10 @@ SIDEWALK_TREES = {f"{SIDEWALK}_tree_{_k}_{_v}": (_v, _k) for _k in SIDEWALK_TREE
 # 歩道の街灯（#1182。ami_sidewalk_light_<版>）: 歩道の way-object（水路）。back・front は歩道の縁の低い灯（柵・街路樹と同じ辺の決め方）、
 # center はマスの真ん中に立つ広場の灯（3 灯）。描くのは blender/sidewalk_lights.py
 SIDEWALK_LIGHTS = {f"{SIDEWALK}_light_{_v}": _v for _v in ("back", "front", "center")}
+# 歩行者デッキの灯（#1453）: 歩道（水路）に置く信号（roadsign）。柵・街路樹と同じマスに置けて、置く間隔を選べる。描くのは blender/deck_lamps.py。
+# DECK_LAMP_SOURCES は、光を置く床と、光を除く柵の画素を読むシート
+DECK_LAMP = f"{PREFIX}sign_deck_lamp"
+DECK_LAMP_SOURCES = (SIDEWALK_ELEV, f"{PREFIX}wall_sidewalk_single")
 # 道路の属性の歩道（橋脚の下の舗装。#1180）に重ねる版（waytype=road）。絵は元の物のシートを指す。名前 → 元の物
 SIDEWALK_LIGHT_ROADS = {f"{_n}_road": _n for _n in SIDEWALK_LIGHTS}
 # 道路の電柱（#662。ami_road_pole_<版>）: 道路の way-object（飾り。電化はしない）。柱は道路の片側（back は北西、front は南東。
@@ -530,7 +534,7 @@ DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "ro
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
 # 昼の絵のアイコン・カーソル（icons.py の cell_rgba）で夜の光（半透明の灯り）を抜くシート（光を持つ物の全部ではない）:
 # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
+NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset((DECK_LAMP,)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
 # 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
 DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
                     "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
@@ -545,6 +549,9 @@ RAIL_PLATFORM = f"{PREFIX}rail_platform"
 # 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）: 上屋つきのホーム（stop）・木造の駅舎（extension）・跨線橋つきのホーム（stop）。上屋つきのホームは斜め・坂にも建つ 112 配置（#1354。ADR 0041）、ほかは平地の直線だけ。
 # 描くのは sheetlib の station_canopy.py・station_house.py・station_bridge.py。作りは docs/objects/station.md
 RAIL_CANOPY = f"{PREFIX}rail_platform_canopy"
+RAIL_CANOPY_FOLDED = f"{PREFIX}rail_platform_canopy_folded"      # 都市型の上屋（#1451）: 折板の平屋根
+RAIL_CANOPY_SKYLIGHT = f"{PREFIX}rail_platform_canopy_skylight"  # 同: 勾配と明かり取り
+RAIL_CANOPIES = (RAIL_CANOPY, RAIL_CANOPY_FOLDED, RAIL_CANOPY_SKYLIGHT)
 RAIL_STATION = f"{PREFIX}rail_station"
 # 都市の駅の建物（#1455。ADR 0045）: 名前 → 描く種類（sheetlib の station_building.py の kind）。平地の付属の建物（extension）。大きさと向きは sheet_rows の STATION_BUILDING_*
 RAIL_STATION_BUILDINGS = {f"{PREFIX}rail_station_{_k}": _k for _k in ("glass", "vault", "colonnade")}
@@ -761,6 +768,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_turntable(_|$)", NameKind("rail", "転車台・遷車台", speed=False, icon="turntable", mark="転")),
     # プラットホーム（#691）: 乗客の駅の建物。アイコンは線路の色で、左上に「駅」（操車場の「操」と見分ける）。速度は出さない
     ("rail_platform_canopy$", NameKind("rail", "{wt}の上屋つきのプラットホーム", speed=False, icon="platform", mark="屋")),  # #1330
+    ("rail_platform_canopy_(folded|skylight)$", NameKind("rail", "{wt}の上屋つきのプラットホーム", speed=False, icon="platform", mark="屋")),  # #1451
     ("rail_station$", NameKind("rail", "{wt}の駅舎", speed=False, icon="station", mark="舎")),
     ("rail_station_(glass|vault|colonnade)$", NameKind("rail", "{wt}の駅の建物", speed=False, icon="station", mark="舎")),  # #1455
     ("rail_footbridge_reverse$", NameKind("rail", "{wt}の跨線橋つきのプラットホーム（逆向き）", speed=False, icon="footbridge", mark="跨")),  # #1379
@@ -768,6 +776,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_platform$", NameKind("rail", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
     ("rail_ballast_double$", NameKind("rail", "{wt}（1 マス複線・OTRP 専用）")),  # #1103
     ("rail_", NameKind("rail")),
+    ("sign_deck_lamp$", NameKind("road", "歩行者デッキの灯", speed=False, mark="灯")),  # #1453
     ("sign_plaza_", NameKind("road", "歩道・広場の小物", speed=False)),  # 時計・ベンチ・案内板（#1456）
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない

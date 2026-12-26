@@ -38,6 +38,8 @@ for _old in ("", "old_"):
 for _t, _base in {**catalog.EMBANKMENTS_CLOSED, **catalog.EMBANKMENTS_PYRAMID}.items():
     _after(_t, _base)
 _after(catalog.ROADSIGN_TRAFFIC_LIGHT_STOP, catalog.ROADSIGN_TRAFFIC_LIGHT)
+# 歩行者デッキの灯（#1453）: 高架の歩道の床と柵の画素を読む
+_after(catalog.DECK_LAMP, *catalog.DECK_LAMP_SOURCES)
 # 生け垣つきの街路樹（#1421）: 生け垣の帯の影を、生け垣だけのシートで見分ける
 for _t, (_v, _k) in catalog.SIDEWALK_TREES.items():
     if catalog.SIDEWALK_TREE_KINDS[_k][2]:
