@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_sign_plaza_clock cursor 1 4 a3623592d2bd4e747d27c20fcf39ac0ed8991e63da8a34cc0d1ba1b2b652d1be
-ami_sign_plaza_clock icon 0 4 5fe889044062b7f7641dc7e0be54f1bd89b7b726d7de77adc15d0b9d90dda360
+ami_sign_plaza_clock cursor 1 4 134fbb5933b9dafaddc1a60be17b87916bd466e4e51b7926d8c8a6e2ab79faab
+ami_sign_plaza_clock icon 0 4 b0357d4a5950dbee79af95094ab3d5d990ba34b1fbc63ff987daf4c617cfb26f
