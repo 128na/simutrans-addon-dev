@@ -195,7 +195,7 @@ def cell_rgba(sheet, r, c):
         clear |= x[..., 3] < 1
     if sheet in catalog.ONSEN_BRIDGES:  # 温泉街の橋の水面の影（半透明の黒）も、同じ理由で外す（#1505）
         clear |= x[..., 3] < 1
-    if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIDEWALK_TORII:  # 小物と鳥居の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
+    if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIDEWALK_TORII or sheet in catalog.SIDEWALK_WA_LAMPS:  # 小物・鳥居・石灯籠と行灯（#1506）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
         clear |= x[..., 3] < 1
     x[clear, 3] = 0
     if sheet in catalog.RAIL_CANOPIES:  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）
@@ -537,7 +537,7 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
     if info["kind"] == "shelter_stop":
         return shelter_picture(layers(d, keys))
-    if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS:
+    if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS or info["name"] in catalog.SIDEWALK_WA_LAMPS:  # 石灯籠・行灯も同じ（#1506）
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     big = layers(d, keys, extend=True)
