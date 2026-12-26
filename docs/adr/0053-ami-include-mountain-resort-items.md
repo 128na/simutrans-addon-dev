@@ -1,6 +1,6 @@
 # ADR: AMI の範囲に v1.17「山あいの観光地」の景観の物を足す
 
-> ステータス: Proposed (2026-12-27)。[ADR 0015](0015-ami-scope-back-to-iss.md) の「iss にある物」に、下の表の物の例外を足す。ほかの部分は有効のまま
+> ステータス: Accepted (2026-12-27)。[ADR 0015](0015-ami-scope-back-to-iss.md) の「iss にある物」に、下の表の物の例外を足す。ほかの部分は有効のまま
 > 由来: [#1504](https://github.com/128na/simutrans-addon-dev/issues/1504)・[#1492](https://github.com/128na/simutrans-addon-dev/issues/1492)・[洗い出しの記録](../records/2026-12-26_ami-scenery-mountain-resort.md)
 
 ## 背景と問題
