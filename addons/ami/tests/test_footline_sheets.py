@@ -95,6 +95,20 @@ class FootLineTest(unittest.TestCase):
             with self.subTest(layout=layout, snow=True):
                 self.assertFalse((cells[0] == cells[1]).all())
 
+    def test_viaduct_free_half_paved(self):
+        """斜めの建物の無い半分（#1460）: 夏はれんが、雪は歩道の雪で、影が落ちていない。三角の外の中ほどの 5x5 の明るさ（RGB の平均）で見る"""
+        spots = {4: (112, 64), 5: (96, 96), 6: (80, 64), 7: (96, 32)}   # 向き: (升の y, x)。6 は屋根なしの駐輪場だけ（ほかは建物に隠れる）
+        for kind in ("shop_a", "shop_b", "gate", "bicycle", "bicycle_open"):
+            a = sheet("ami_viaduct_" + kind)
+            for layout, (y, x) in spots.items():
+                if layout == 6 and kind != "bicycle_open":
+                    continue
+                for row, low, high in ((0, 100, 150), (1, 205, 240)):
+                    with self.subTest(kind=kind, layout=layout, row=row):
+                        p = a[row * CELL + y + DY - 2:row * CELL + y + DY + 3, layout * CELL + x + DX - 2:layout * CELL + x + DX + 3]
+                        self.assertTrue((p[..., 3] > 0).all())
+                        self.assertTrue(low <= p[..., :3].mean() <= high, p[..., :3].mean())
+
     def test_viaduct_roof_edge(self):
         """屋根の奥の辺を下げる直し（viaduct.py の ROOF_EDGE）が外れていないこと。列ごとの上端を数点固定する"""
         for kind in ("shop_a", "shop_b", "gate", "bicycle"):

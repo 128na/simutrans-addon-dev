@@ -1298,7 +1298,8 @@ def _fade_shadow(im, ground):
 
 
 def _fit_ground(path, ids, snow, layout, floor=None):
-    """屋根なしの絵の床を、本体の地面の菱形ちょうどにする（斜めは、_ground_part の三角の外が _corner_part で、そこは床だけの絵を写す）: 中で透明に残る画素（輪郭の半透明を
+    """屋根なしの絵の床を、本体の地面の菱形ちょうどにする。斜めは、建物の三角の外（_corner_part）に床だけの絵（floor）を写す。
+    手順: 中で透明に残る画素（輪郭の半透明を
     捨てた所）は舗装か雪の色で埋め、外へ出た床は消す（立っている物は残す）。床は升の全面に描いてから切るので、三角の長い辺に半透明の縁は出ない。
     埋めた画素を返す（_spill_layer が舗装として扱う）。斜めは、菱形の外へ出た車輪の輪郭の、捨てられて点線になった画素を、隣の暗い画素の色で埋める"""
     im, mask, want = load_rgba8(path).copy(), _read_mask(path), _ground_part(layout)
