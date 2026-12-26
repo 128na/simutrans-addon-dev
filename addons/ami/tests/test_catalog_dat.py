@@ -230,6 +230,29 @@ class SidewalkRoadTest(unittest.TestCase):
             self.assertTrue(road["cursor"].startswith(f"{name}.0.1,"), name)
 
 
+class SidewalkToriiTest(unittest.TestCase):
+    """参道の鳥居（#1504）: 敷石は歩道の絵、鳥居は手前の絵。値・向き・坂・雪の列と offset（期待値はそのままの文字で書く）"""
+
+    def test_values_and_images(self):
+        dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
+        walk = {k: v for k, v in dats["ami_sidewalk"].items() if k.startswith("image")}
+        values = {"ami_sidewalk_torii_red": ("5000", "100"), "ami_sidewalk_torii_stone": ("8000", "60"),
+                  "ami_sidewalk_torii_wood": ("3000", "80")}
+        self.assertEqual(set(catalog.SIDEWALK_TORII), set(values))
+        for name, (cost, maintenance) in values.items():
+            d = dats[name]
+            self.assertEqual((d["waytype"], d["topspeed"], d["cost"], d["maintenance"]), ("water", "1", cost, maintenance), name)
+            self.assertEqual({k: v for k, v in d.items() if k.startswith("image")}, walk, name)
+            want = {}
+            for season, ns, ew in ((0, 2, 3), (1, 4, 5)):
+                for column, ribis, slopes in ((ns, ("ns", "n", "s"), (3, 12)), (ew, ("ew", "e", "w"), (6, 9))):
+                    cell = f"{name}.0.{column},-64,"
+                    want.update({f"frontimage[{r}][{season}]": cell + "-32" for r in ribis})
+                    want.update({f"frontimageup[{s}][{season}]": cell + "-40" for s in slopes})
+                    want.update({f"frontimageup2[{s}][{season}]": cell + "-48" for s in slopes})
+            self.assertEqual({k: v for k, v in d.items() if k.startswith("frontimage")}, want, name)
+
+
 class TunnelWallPackTest(unittest.TestCase):
     """トンネルの内壁（#688）が、付属の pak に入り、カーブの形ごとの版が自分のカーブのセルを指すこと"""
 

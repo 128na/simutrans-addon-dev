@@ -325,6 +325,9 @@ ami_sidewalk_pole_front road wall 柱 - - 前 柱前
 ami_sidewalk_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_tile road sidewalk 歩 - - - 歩
 ami_sidewalk_tile_road road sidewalk 歩 - - 道 歩道
+ami_sidewalk_torii_red road sidewalk 鳥 - - 朱 鳥朱
+ami_sidewalk_torii_stone road sidewalk 鳥 - - 石 鳥石
+ami_sidewalk_torii_wood road sidewalk 鳥 - - 木 鳥木
 ami_sidewalk_tree_dogwood_back road wall 緑 - - 後 緑後
 ami_sidewalk_tree_dogwood_front road wall 緑 - - 前 緑前
 ami_sidewalk_tree_dogwood_hedge_back road wall 緑 - - 後 緑後

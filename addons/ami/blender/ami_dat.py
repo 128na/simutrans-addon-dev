@@ -898,6 +898,33 @@ def sidewalk_dat_text(name, sheet):
     return NL.join(out) + NL
 
 
+# 参道の鳥居（catalog.SIDEWALK_TORII。#1504）: 敷石の歩道の値で、費用と維持費（1 マスの cr は cost / 100）が材で違う
+SIDEWALK_TORII_VALUES = {"red": dict(SIDEWALK_VALUES, cost=5000, maintenance=100), "stone": dict(SIDEWALK_VALUES, cost=8000, maintenance=60),
+                         "wood": dict(SIDEWALK_VALUES, cost=3000, maintenance=80)}
+# 鳥居の絵の列（blender/torii.py の FIRST_COLUMN から、南北の道・東西の道・南北の道の雪・東西の道の雪）と、出すつながりの向き・坂。
+# まっすぐと行き止まりにだけ出し、曲がり・T 字・十字・斜めは敷石だけ
+TORII_COLUMN = 2
+TORII_DIRECTIONS = ((("ns", "n", "s"), (3, 12)), (("ew", "e", "w"), (6, 9)))  # (つながり, 坂)
+# 絵の y（pak128 の値。SCALE を掛けて書く）。坂の絵は平らな絵を 1 段ぶん（frontimageup2 は 2 段ぶん）上げて使う
+TORII_Y = {"frontimage": -32, "frontimageup": -40, "frontimageup2": -48}
+
+
+def sidewalk_torii_dat_text(name, material):
+    """参道の鳥居の歩道の way の dat。image[…] は ami_sidewalk のシート、frontimage[…] は鳥居のシート name"""
+    v = SIDEWALK_TORII_VALUES[material]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。鳥居のある敷石の歩道の way（敷石の絵は {catalog.SIDEWALK} のシート）。シートは blender/render.py が描く",
+                "way", name, v["intro_year"],
+                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    out += _season_way_images(catalog.SIDEWALK, SIDEWALK_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
+    for season in (0, 1):
+        for n, (ribis, slopes) in enumerate(TORII_DIRECTIONS):
+            cell = f"{name}.0.{TORII_COLUMN + n + 2 * season}"
+            at = {key: f"{cell},{-64 * sheet_settings.SCALE},{y * sheet_settings.SCALE}" for key, y in TORII_Y.items()}
+            out += [f"frontimage[{k}][{season}]={at['frontimage']}" for k in ribis]
+            out += [f"{key}[{s}][{season}]={at[key]}" for s in slopes for key in ("frontimageup", "frontimageup2")]
+    return NL.join(out) + NL
+
+
 # 空港の way（air。ADR 0025・#689）: 値は pak256 の大型空港（objects/airport/draw_airport_large.py の WAYS）と同じ。
 # topspeed は 大型誘導路 25 > 路肩 10 > 曲がりの外側の路肩の端 9 の順。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、
 # つながる向きだけ足す（bauer/wegbauer.cc の build_track）。この順なら、路肩の端を路肩の 1 升目から引いても、その升は路肩のまま残る（Ctrl を押さずに引くとき）。誘導路の升に路肩を通しても誘導路が残る
@@ -1614,6 +1641,8 @@ def write_all():
     for name in (*catalog.ROADSIGN_TRAFFIC_LIGHTS, *catalog.ROADSIGN_MAST_LIGHTS):
         put(name, traffic_light_dat_text(name))
     put(catalog.DECK_LAMP, deck_lamp_dat_text(catalog.DECK_LAMP))
+    for name, material in catalog.SIDEWALK_TORII.items():
+        put(name, sidewalk_torii_dat_text(name, material))
     for name, kind in catalog.PLAZA_ITEMS.items():
         put(name, plaza_item_dat_text(name, kind))
 
