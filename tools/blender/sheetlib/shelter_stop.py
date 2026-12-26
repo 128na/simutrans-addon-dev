@@ -13,7 +13,7 @@
 
 夜の灯り: 軒の灯具は高架下の店の軒と同じ #4D4D4D（昼は暗い灰、夜は窓と同じ黄）、標柱の行灯と丸板の白は #E3E3FF。
 床には照り返しを置かない: 床は不透明で、奥の側では光を手前の絵に分けると通る車両に重なるので、料金所のような半透明の光は使えない。
-敷石の画素を夜も暗くならない灰（#6B6B6B）に替える手は、市松の点々のざらつきに見えた（#1454）。床の無い版だけが、舗装の上に半透明の光を持つ。
+敷石の画素を夜も暗くならない灰（#6B6B6B）に替える手は、市松の点々のざらつきに見えた（#1454）。
 """
 import math
 
@@ -23,12 +23,11 @@ from mathutils import Vector
 from sheet_rows import SHELTER_STOP_COLS, SHELTER_STOP_ROWS, SHELTER_STOP_SNOW_ROW
 
 from . import station_parts as P
-from .cells import ROAD_CY, cut_alpha, dither_alpha, load_rgba8, make_sheet, put_glow, render_cell, save_rgba
-from .core import CELL, SCALE, TRANSPARENT, clear_models, merge, mesh_object, recalc_normals, set_anchor
+from .cells import ROAD_CY, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba
+from .core import CELL, TRANSPARENT, clear_models, merge, mesh_object, recalc_normals, set_anchor
 from .depot_model import LIT, box, ex_x, flat
 
-# 足元に薄い乗り場の床（歩道と同じ敷石と縁石）を敷くか。False は路肩の舗装の上に直に建てる版
-SHELTER_FLOOR = True
+# 足元の薄い乗り場の床（歩道と同じ敷石と縁石）
 FLOOR_H = 0.14           # 床の高さ（画面で約 1px）
 FLOOR_H_SNOW = 0.02      # 雪の床の高さ。厚みがあると、並びの端の面が雪の上に短い灰色の線で見える
 FLOOR_V = (3.62, 5.0)    # 床の道の側の縁とタイルの縁。路側線（3.37 まで）に、手前の側で持ち上がる分も入れて掛からない位置
@@ -37,7 +36,6 @@ FLOOR_BEVEL = 0.35       # タイルの縁を斜めに落とす幅
 
 VIEWS = {2: ((0, 1), False), 3: ((1, 0), False), 4: ((0, -1), True), 5: ((-1, 0), True)}   # 列 → (u の世界の向き, 手前の側か)
 ALPHA = 128              # 輪郭の画素を残す不透明度
-SHADE = 96               # 床の無い版の足元の影（黒の半透明）のアルファ
 
 # 平屋根（flat）の屋根の (面, 継ぎ目)。#1451 の色が決まったら合わせる
 FLAT_ROOF_RGB = ((0.50, 0.53, 0.55), (0.33, 0.355, 0.375))
@@ -63,8 +61,8 @@ BLACK = flat("shelter_black", (0.03, 0.03, 0.035), 0.6)
 SEAT_B = flat("shelter_seat_b", (0.16, 0.27, 0.36), 0.6)
 EAVE = flat("shelter_eave", (0.075, 0.075, 0.075), 0.5, "window_lit2")   # 軒の灯具（高架下の店・料金所の軒と同じ色）
 CURB = flat("shelter_curb", (0.40, 0.395, 0.38), 0.9)
-GLOW = {"shelter_white": 0.25, "shelter_blue": 0.30, "shelter_amber": 0.25, "snow": 0.22}   # 標識の面だけ、日陰の向きでも色が分かるように少し底上げする
-SNOW, LAMP = P.SNOW, P.LAMP
+GLOW = {"shelter_white": 0.25, "shelter_blue": 0.30, "shelter_amber": 0.25, "shelter_snow": 0.22}   # 標識の面だけ、日陰の向きでも色が分かるように少し底上げする
+SNOW, LAMP = flat("shelter_snow", *P.SNOW[2:4]), P.LAMP   # 発光を足すので、ほかのシートと共有する雪の材質とは別の名前にする
 
 
 class Kit:
@@ -259,8 +257,7 @@ def _build(design, kind, near, snow, direction, ground):
     """部品を置く。戻り値は ([(物, 層)], 進む向き, 上屋の側の向き)"""
     k = Kit(near, snow)
     u, vi, vo, z = DESIGNS[design](k)
-    if ground:
-        _floor(k)
+    _floor(k)
     if kind == "taxi":
         _taxi_pole(k)
         _roof_plate(k, u, vi, vo, z)
@@ -282,7 +279,7 @@ def _build(design, kind, near, snow, direction, ground):
         ob = mesh_object(f"p{i}", [du * p[0] + dv * p[1] + Vector((0, 0, p[2])) for p in vs], fs, mat)
         recalc_normals(ob)
         out.append((ob, layer))
-    return out, du, dv
+    return out
 
 
 def _render(name, obs, layers):
@@ -296,44 +293,21 @@ def _render(name, obs, layers):
     return path
 
 
-def _ground_uv(du, dv):
-    """セルの画素 → 地面の (u, v)"""
-    yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
-    s, t = (xx - CELL / 2) / (6.4 * SCALE), (yy - ROAD_CY) / (3.2 * SCALE)    # x + y, x - y
-    x, y = (s + t) / 2, (s - t) / 2
-    return x * du.x + y * du.y, x * dv.x + y * dv.y
-
-
-def _light(cell, du, dv, snow, near):
-    """床の無い版の足元: 空いた画素に、半透明の影と軒の灯りの照り返しを置く"""
-    u, v = _ground_uv(du, dv)
-    clear = cell[..., 3] == 0
-    edge = 4.0 if near else 4.30     # 手前の側は、ベンチの下から光が点で覗かないように影を広げる
-    shade = clear & (np.abs(u + 0.65) < 2.85) & (v > edge) & (v < 4.80)
-    cell[shade] = (0, 0, 0, SHADE)
-    a = dither_alpha(np.clip(1 - ((u + 0.65) / 3.3) ** 2 - ((v - 4.2) / 1.5) ** 2, 0, 1) * (8 if snow else 15))
-    put_glow(cell, a, clear & ~shade & (v > 3.50) & (v <= edge) & (a > 0))
-
-
 def shelter_stop_sheet(sheet, design, kind, path, paving, snow):
     """design は DESIGNS のキー、kind は "bus" か "taxi"。paving・snow は床の敷石と雪の材質を作る関数（歩道と同じ物を渡す）"""
-    ground = {"paving": paving, "snow": snow} if SHELTER_FLOOR else None
+    ground = {"paving": paving, "snow": snow}
     set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
-    cells, lights = {}, {}
+    cells = {}
     for season in (0, 1):
         for col, (direction, near) in VIEWS.items():
             clear_models()
-            obs, du, dv = _build(design, kind, near, bool(season), direction, ground)
+            obs = _build(design, kind, near, bool(season), direction, ground)
             row, base = season * SHELTER_STOP_SNOW_ROW, f"{sheet}_{season}_{col}"
             back = ("floor", "back") if near else ("floor", "back", "main")
             cells[(row, col)] = _render(base + "_b", obs, back)
-            if not ground:
-                lights[(row, col)] = du, dv, near
             if near:
                 cells[(row + 1, col)] = _render(base + "_f", obs, ("main",))
     make_sheet(cells, SHELTER_STOP_ROWS, SHELTER_STOP_COLS, path)
     im = load_rgba8(path).copy()
     im[(im[..., :3] == np.array(TRANSPARENT, np.uint8)).all(axis=2), 3] = 0
-    for (row, col), (du, dv, near) in lights.items():
-        _light(im[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL], du, dv, row > 0, near)
     save_rgba(path, im)

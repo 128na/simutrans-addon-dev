@@ -188,7 +188,7 @@ def cell_rgba(sheet, r, c):
     clear = np.all(np.abs(x[..., :3] * 255 - TRANSPARENT) < 1.5, axis=2)
     if sheet in catalog.NIGHT_LIGHT_SHEETS:  # 夜の灯りは昼の絵に要らない
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
-    if sheet in catalog.RAIL_FOOTBRIDGES or sheet in catalog.SHELTER_STOPS:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）。屋根つきの停留所の床の無い版の影と光も同じ（#1454）
+    if sheet in catalog.RAIL_FOOTBRIDGES:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
         clear |= x[..., 3] < 1
     x[clear, 3] = 0
     if sheet == catalog.RAIL_CANOPY:  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）
