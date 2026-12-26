@@ -14,6 +14,7 @@
 光は、車両が重なる線路の側へ届かせない（手前の絵は車両の後に描かれる）。光の下の床は、昼に光の灰色が重なった後で元の色になるよう、先に明るくする。
 
 屋根・柱・灯りの形は Look で差し替える。既定（TIN_LOOK）がこのファイルの物で、都市型の 2 物（#1451）は station_canopy_city.py。床・影・光・小物・配置は共通。
+小物と床の形も Look の口（fittings・open_floor）で差し替えられる。床に開口を抜いて階段・エスカレーターを置く物（#1452）は station_canopy_stairs.py。
 
 シートの並びは tools/blender/sheet_rows.py の canopy_cell・canopy_light_cell。右端の列の行 0・1 はアイコン・カーソル（ここでは空けておく）
 """
@@ -41,12 +42,16 @@ FOOT = flat("uw_foot", (0.40, 0.40, 0.38), 0.9)
 BOARD = flat("uw_board", (0.86, 0.87, 0.84), 0.6)
 
 
+SHADE = "shade"      # Kit.layer: カメラに映さず、影だけを落とす物
+
+
 class Kit:
     """上屋 1 マスの部品の入れ物。side = 1 が奥、-1 が手前。x の範囲は dx だけずらす（隣のマスの影のため）"""
 
-    def __init__(self, side, dx=0.0, snow=False, vx=1):
+    def __init__(self, side, dx=0.0, snow=False, vx=1, fittings=None):
         self.side, self.dx, self.parts, self.snow = side, dx, {}, snow
-        self.layer = "all"             # 奥と手前に分けて描くときの組（"roof" = 屋根と吊った灯り、"all" = ほか。#1354）
+        self.layer = "all"             # 奥と手前に分けて描くときの組（"roof" = 屋根と吊った灯り、"all" = ほか。#1354）。SHADE = カメラに映さず影だけを落とす物
+        self.fittings = fittings or _fittings      # 床の小物を置く関数（Look.fittings）
         self.warp = None               # 頂点を動かす関数（坂・斜め。None は平地のまま）
         self.lights = []               # 床に落ちる光 [(灯具の x, 半径の組)]（_pool）
         self.vx = vx                   # 線路に沿う向きのうち、カメラに見える側（東西は東 = 1、90 度回した南北は南 = 元の西 = -1）
@@ -276,7 +281,7 @@ def _canopy(k, kind, ext, slope=None):
             k.lights.append((x, POOL_ROOF))
     k.warp, k.layer = None, "all"
 
-    _fittings(k, kind, slope, uc, x1, MINT)
+    k.fittings(k, kind, slope, uc, x1, MINT)
 
 
 def _objects(look, kind, side, turn, snow, slope=None):
@@ -288,7 +293,7 @@ def _objects(look, kind, side, turn, snow, slope=None):
     if kind in ("mid", "west"):
         todo.append(("mid", 10.0, -SEAM_EXT - 0.02, False))
     for knd, dx, ext, seen in todo:
-        k = Kit(side, dx, snow, -1 if turn else 1)
+        k = Kit(side, dx, snow, -1 if turn else 1, look.fittings)
         look.canopy(k, knd, ext, slope if seen else None)
         if seen:
             t = Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Scale(side, 4, (0, 1, 0))
@@ -299,7 +304,7 @@ def _objects(look, kind, side, turn, snow, slope=None):
             ob.rotation_euler.z = math.radians(turn)
             if up:
                 ob.location.z = up
-            out.append((ob, seen, layer))
+            out.append((ob, seen and layer != SHADE, layer))
     return out, pools
 
 
@@ -390,11 +395,15 @@ class Look:
     """上屋の屋根・柱・灯りの組。station_canopy_sheet に渡す"""
     canopy = staticmethod(_canopy)              # 平地の直線と坂の 1 マス
     diag_canopy = staticmethod(_diag_canopy)    # 斜めの 1 マス
+    fittings = staticmethod(_fittings)          # 平地の直線と坂の、床の小物
     make = staticmethod(_make)                  # 材質の組 → 材質
     diag = DIAG                                 # 斜めの屋根の幅（影を落とす隣の屋根も同じ）
     diag_shade = ((DIAG.un, DIAG.ze), (DIAG.uc, DIAG.zc), (DIAG.uf, DIAG.ze), (DIAG.uf, DIAG.ze + DIAG.t), (DIAG.uc, DIAG.zc + DIAG.t), (DIAG.un, DIAG.ze + DIAG.t))   # その断面
     peep = PEEP                                 # 直線との境の切れ込みの下に足す床
     trim = False                                # 手前の絵の、マスの列の外の画素を消すか（_trim_front）
+
+    def open_floor(self, floor, layout):
+        """床の物（回した後）に開口を抜く。既定は何もしない"""
 
 
 TIN_LOOK = Look()
@@ -582,6 +591,7 @@ def station_canopy_sheet(sheet, work, look=TIN_LOOK):
             floor = build_platform(base, snow, OUTER_EXT if ax - ay < 0.5 else 0.0, turns)
             for ob in floor:
                 ob.rotation_euler.z = math.radians(-90 * turns)
+            look.open_floor(floor, layout)
             if 16 <= layout < 48:
                 view = "v" if layout < 32 else "near" if layout & 8 else "far"
                 objs, pools = _diag_objects(look, base, turns, view, snow)
