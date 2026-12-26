@@ -20,6 +20,7 @@ def sheet():
     a[592:632, 540:620] = SNOW
     a[600, 540:620] = SNOW_LINE
     a[20:40, 20:40] = GRASS
+    a[632:636, 540:620] = SNOW            # 2 行上に草の無い雪（笠石の雪）
     return a
 
 
@@ -41,6 +42,7 @@ class PortalTurf(unittest.TestCase):
         for scale in (1, 2):
             t = P.turf_map(scale)
             self.assertEqual(t.shape, (64 * scale, 128 * scale, 3))
+            np.testing.assert_array_equal(np.roll(t, 64 * scale, 1), np.roll(t, -32 * scale, 0))   # 隣の升（画面で 64,32 ずれる）と続く
             self.assertEqual(P.apply(np.full((6, 6, 3), 207, np.uint8), scale).shape, (6, 6, 3))
 
 

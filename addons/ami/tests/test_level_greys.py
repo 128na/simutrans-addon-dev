@@ -92,6 +92,24 @@ class RenderHookTest(unittest.TestCase):
             run = getattr(run, "__wrapped__", run)  # 道路の坑口は、外側で路面の粒も入れる（_road_grain。#1350）
             self.assertTrue(run.__qualname__.startswith("_level_greys."), name)
 
+    def test_only_portals_get_the_turf(self):
+        R = self.render.R
+        sheet = np.concatenate([flat((119, 120, 121)), np.full((6, 6, 1), 255, np.uint8)], axis=2)
+        walls = self.catalog.tunnel_wall_rail("box", False, False)
+        for name, turf in ((self.render.PORTAL_SHEETS[0], True), (walls, False)):
+            calls = []
+            run = self.render.SHEETS[name]
+            run = getattr(run, "__wrapped__", run)
+            with mock.patch.object(R, "tunnel_sheet", lambda *a, **kw: None), mock.patch.object(R, "way_sheet", lambda *a, **kw: None, create=True), \
+                    mock.patch.object(R, "sheet_path", lambda n: n), mock.patch.object(R, "load_rgba8", lambda p: sheet.copy()), \
+                    mock.patch.object(R, "save_rgb", lambda p, a: None), \
+                    mock.patch.object(self.render.portal_turf, "apply", lambda rgb, scale=1: calls.append(1) or rgb):
+                draw = dict(zip(run.__code__.co_freevars, (c.cell_contents for c in run.__closure__)))
+                self.assertEqual(draw["turf"], turf, name)
+                if turf:
+                    run()
+                    self.assertEqual(len(calls), 1, name)
+
     def test_hook_levels_the_written_picture_after_drawing(self):
         R = self.render.R
         sheet = np.concatenate([flat((119, 120, 121)), np.full((6, 6, 1), 255, np.uint8)], axis=2)
