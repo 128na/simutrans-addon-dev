@@ -41,30 +41,31 @@ def rgb24(a):
     return (a[..., 0].astype(np.int32) << 16) | (a[..., 1].astype(np.int32) << 8) | a[..., 2]
 
 
-def on_tile(value, sheets):
-    """dat の絵の値（名前.行.列[,x,y]）の、升の 128×128 に入る不透明な画素。セルの座標に offset を足すと升の座標"""
+def on_tile(value, sheets, k=1):
+    """dat の絵の値（名前.行.列[,x,y]）の、升の 128k×128k に入る不透明な画素。セルの座標に offset を足すと升の座標。k は pak の大きさの倍率"""
+    n = 128 * k
     row_col, _, offset = value.replace("> ", "").strip().partition(",")
     name, row, col = row_col.rsplit(".", 2)
     if name not in sheets:
-        a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
+        a = np.array(Image.open(os.path.join(SRC if k == 1 else SRC256, name + ".png")).convert("RGBA"))
         sheets[name] = (a[..., 3] == 255) & (a[..., :3] != (231, 255, 255)).any(axis=2)
     dx, dy = (int(v) for v in offset.split(",")) if offset else (0, 0)
-    ys, xs = np.nonzero(cell(sheets[name], int(row), int(col)))
+    ys, xs = np.nonzero(sheets[name][int(row) * N * k:(int(row) + 1) * N * k, int(col) * N * k:(int(col) + 1) * N * k])
     ys, xs = ys + dy, xs + dx
-    keep = (ys >= 0) & (ys < 128) & (xs >= 0) & (xs < 128)
-    out = np.zeros((128, 128), bool)
+    keep = (ys >= 0) & (ys < n) & (xs >= 0) & (xs < n)
+    out = np.zeros((n, n), bool)
     out[ys[keep], xs[keep]] = True
     return out
 
 
-def keys_of(name):
-    with open(os.path.join(SRC, name + ".dat"), encoding="utf-8") as f:
+def keys_of(name, k=1):
+    with open(os.path.join(SRC if k == 1 else SRC256, name + ".dat"), encoding="utf-8") as f:
         return dict(line.strip().split("=", 1) for line in f if "=" in line and not line.startswith("#"))
 
 
-def ground_bottom(x):
-    """pak128 の平らな地面の、列 x の一番下の行（一番上の行は 192 - これ）"""
-    return 96 + x // 2 if x < 64 else 127 - (x - 64) // 2
+def ground_bottom(x, k=1):
+    """平らな地面の、列 x の一番下の行（一番上の行は 192k - これ）"""
+    return 96 * k + x // 2 if x < 64 * k else 128 * k - 1 - (x - 64 * k) // 2
 
 
 def yard_pixels(a, season, layout, k):
@@ -209,6 +210,30 @@ class DepotSheetTest(unittest.TestCase):
                                 self.assertEqual([(x, y) for x in columns
                                                   for y in range(max(ground_bottom(x) - 1, 192 - ground_bottom(x)), ground_bottom(x) + 1)
                                                   if road[y, x] and not depot[y, x]], [])
+
+    def test_way_does_not_show_under_closed_edges_256(self):
+        """256 も、道の出ない手前の辺では地面の下の 4 行に way が残らない（#1436）。256 の車庫と way のシートを描いた手元だけで見る"""
+        sheets, seen = {}, 0
+        for kind, way in WAYS.items():
+            if not all(os.path.exists(os.path.join(SRC256, f"{n}.png")) for n in (way, f"ami_{kind}_depot")):
+                continue
+            w, d = keys_of(way, 2), keys_of(f"ami_{kind}_depot", 2)
+            for season in (0, 1):
+                for layout, mouth in enumerate(MOUTHS):
+                    road = on_tile(w[f"image[{mouth}][{season}]"], sheets, 2)
+                    depot = np.logical_or(*(on_tile(d[f"{key}[{layout}][0][0][0][0][{season}]"], sheets, 2) for key in ("backimage", "frontimage")))
+                    for edge, columns in (("s", range(128)), ("e", range(128, 256))):
+                        if edge == mouth:
+                            continue
+                        with self.subTest(kind=kind, season=season, layout=layout, edge=edge):
+                            # way に関係なく、地面の一番下の行は全部塗られている
+                            self.assertEqual([x for x in columns if not depot[ground_bottom(x, 2), x]], [])
+                            self.assertEqual([(x, y) for x in columns
+                                              for y in range(max(ground_bottom(x, 2) - 3, 384 - ground_bottom(x, 2)), ground_bottom(x, 2) + 1)
+                                              if road[y, x] and not depot[y, x]], [])
+                            seen += 1
+        if not seen:
+            self.skipTest("256 の車庫と way のシートが無い")
 
     def test_no_bright_patch_at_the_front_corner(self):
         """手前の角の庭の日なたは、無いか、100 画素（256 は 400）を超えて続くかのどちらか（小片は等倍でも浮いて見える。#1292）。

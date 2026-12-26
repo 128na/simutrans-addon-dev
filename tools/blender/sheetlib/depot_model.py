@@ -458,8 +458,7 @@ def depot_model_sheet(sheet, kind, work, way):
                     D._depot_cover_lower_edge(im)
                 if layer == "back":
                     _even_yard_edge(im, num)
-                if SCALE == 1:  # 庭の縁をそろえた後の色を写す
-                    D._depot_cover_closed_edge(im, mask, layout)
+                D._depot_cover_closed_edge(im, mask, layout)  # 庭の縁をそろえた後の色を写す
                 save_rgba(path, im)
                 save_rgba(path[:-4] + "_mask.png", mask)
                 cells[cell] = path
