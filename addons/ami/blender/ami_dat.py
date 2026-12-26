@@ -1232,11 +1232,11 @@ TOLLGATE_INTRO_YEAR = 1900
 TOLLGATE_LAYOUTS = sheet_rows.TOLLGATE_LAYOUTS
 TOLLGATE_SNOW_ROWS = sheet_rows.TOLLGATE_SNOW_ROWS
 TOLLGATE_BOOTH_WORDS = {"staffed": "有人", "etc": "ETC 専用"}
-TOLLGATE_LANE_WORDS = {"opposite": "出入口 1 車線ずつ", "same": "同じ向きの 2 車線"}
+TOLLGATE_LANE_WORDS = {"opposite": "出入口 1 車線ずつ", "same": "同じ向きの 2 車線", "same_reverse": "同じ向きの 2 車線・逆向き"}
 
 
 def tollgate_dat_text(name):
-    booth, lanes = name[len(catalog.PREFIX + "tollgate_"):].split("_")
+    booth, lanes = name[len(catalog.PREFIX + "tollgate_"):].split("_", 1)
     cells = [(key, layout, 0, 0, season, (season * TOLLGATE_SNOW_ROWS + front, layout))
              for season in (0, 1) for layout in range(TOLLGATE_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。料金所（{TOLLGATE_BOOTH_WORDS[booth]}・{TOLLGATE_LANE_WORDS[lanes]}。道路の停留所の作り。荷を扱わない）。シートは blender/render.py が描く（sheetlib の tollgate.py）",

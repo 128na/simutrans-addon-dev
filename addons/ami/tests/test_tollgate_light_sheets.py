@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
-NAMES = [f"ami_tollgate_{b}_{lanes}" for b in ("staffed", "etc") for lanes in ("opposite", "same")]
+NAMES = [f"ami_tollgate_{b}_{lanes}" for b in ("staffed", "etc") for lanes in ("opposite", "same", "same_reverse")]
 CELL = 256
 POOL = (0x4D, 0x4D, 0x4D)
 BACK_ROWS, FRONT_ROWS = (0, 2), (1, 3)  # 夏の奥・手前、雪の奥・手前（列 0・1 が layout）

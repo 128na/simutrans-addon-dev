@@ -366,10 +366,11 @@ AIRPORT_LARGE_BUILDINGS = (AIRPORT_STAND, AIRPORT_HANGAR, AIRPORT_HANGAR_BAY)
 ROTARY_STOPS = {f"{PREFIX}stop_rotary_bus": "bus", f"{PREFIX}stop_rotary_taxi": "taxi"}
 # 屋根つきのバス停・タクシー乗り場（#1454）: 名前 → (上屋の形, 標柱の種類)。形は sheetlib の shelter_stop.py の DESIGNS のキー
 SHELTER_STOPS = {f"{PREFIX}stop_shelter_{_d}_{_k}": (_d, _k) for _d in ("flat", "vault", "wood") for _k in ("bus", "taxi")}
-# 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。4 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線）。
+# 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。6 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線、same_reverse = same の逆向き。#1500）。
 # 値は sheetlib の tollgate.py の VARIANTS と同じ（ブースと車線の使い方は ami_dat.py が名前から読む）
-TOLLGATE_VARIANTS = ("staffed_opposite", "staffed_same", "etc_opposite", "etc_same")
+TOLLGATE_VARIANTS = ("staffed_opposite", "staffed_same", "etc_opposite", "etc_same", "staffed_same_reverse", "etc_same_reverse")
 TOLLGATES = tuple(f"{PREFIX}tollgate_{_v}" for _v in TOLLGATE_VARIANTS)
+TOLLGATES_REVERSE = tuple(n for n in TOLLGATES if n.endswith("_reverse"))  # アイコンとカーソルに「逆」（#1500）
 # 盛土の way（#123。ADR 0008 の景観 6）: 高架の脇の地面に敷く法面の楔。front は法面が手前（南・東）、back は奥（北・西）を向く
 EMBANKMENT_SIDES = ("front", "back")
 EMBANKMENTS = {f"{PREFIX}embankment_{_s}": _s for _s in EMBANKMENT_SIDES}

@@ -859,10 +859,14 @@ ami_tollgate_etc_opposite
 料金所（ETC専用・出入口 1 車線ずつ）（AMI）
 ami_tollgate_etc_same
 料金所（ETC専用・同じ向きの 2 車線）（AMI）
+ami_tollgate_etc_same_reverse
+料金所（ETC専用・同じ向きの 2 車線・逆向き）（AMI）
 ami_tollgate_staffed_opposite
 料金所（有人・出入口 1 車線ずつ）（AMI）
 ami_tollgate_staffed_same
 料金所（有人・同じ向きの 2 車線）（AMI）
+ami_tollgate_staffed_same_reverse
+料金所（有人・同じ向きの 2 車線・逆向き）（AMI）
 ami_tram
 路面軌道（AMI）
 ami_tram_catenary
