@@ -400,6 +400,9 @@ DECK_ELEVATORS = {f"{PREFIX}deck_elevator_{_k}": _k for _k in ("glass", "wall")}
 # 河原の建物（#1332。ADR 0039）: type=cur の 1x1。名前 → 描く種類（sheetlib の riverbed.py の kind）。向きは絵の版の違い
 RIVERBED_BUILDINGS = {f"{PREFIX}riverbed_{_k}": _k for _k in ("reed", "gravel", "grass")}
 RIVERBED_LAYOUTS = 4
+# 種類 → 本体の季節の番号の順に並べた、シートの行。5 つなら夏・秋・冬・春・雪、2 つなら夏・雪（本体の決まり）。
+# 行は先に作った夏・雪が 0・1 で、秋・冬・春（#1471）はその下（sheetlib の riverbed.py の ROWS）
+RIVERBED_SEASON_ROWS = {"reed": (0, 2, 3, 4, 1), "gravel": (0, 1), "grass": (0, 2, 3, 4, 1)}
 # 送迎の駐車場とタクシー待機場（#1457。ADR 0051）: type=cur の 1x1。名前 → 描く版（sheetlib の parking.py の kind。用途_版）。
 # 4 向きは枠の向き（地図の回転で保たれる）。車の並びの違いは、向きでなく別の物で分ける
 PARKING_BUILDINGS = {f"{PREFIX}parking_{_k}": _k for _k in ("car_a", "car_b", "car_c", "car_empty", "taxi_a", "taxi_b", "taxi_empty")}
@@ -409,6 +412,8 @@ GREENERY_BUILDINGS = {**{f"{PREFIX}flowerbed_{_s}_{_c}": (_s, _c) for _s in ("mi
                       **{f"{PREFIX}shrubbery_{_s}": (_s, None) for _s in ("azalea", "grass")}}
 GREENERY_LAYOUTS = 4
 GREENERY_SEASONS = 5   # 本体の並び: 夏・秋・冬・春・雪
+# 木立（雑木と下草。#1462。ADR 0049）: type=cur の 1x1。名前 → sheetlib の grove.py の style。向き・季節の並びは植え込みと同じ
+GROVE_BUILDINGS = {f"{PREFIX}grove_{_k}": _k for _k in ("bright", "deep", "open")}
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -448,6 +453,9 @@ SIDEWALK_POLES = {
 # 歩道の生け垣（#693。ami_sidewalk_hedge_<版>）: 歩道の車道側の縁に沿う生け垣の帯の way-object（水路。柵の版 back・front と同じ辺の決め方）。
 # 1 タイルに water の way-object は 1 つだけなので、柵・電柱と同じタイルには重ならない。木のバリエーションは下の SIDEWALK_TREES（#825）
 SIDEWALK_HEDGES = {f"{SIDEWALK}_hedge_{_v}": _v for _v in SIDEWALK_POLE_VARIANTS}
+# 歩道の草花の帯（#1463。ami_sidewalk_flowers_<花の色>_<版>）: 低い縁石の細い花壇の way-object（水路。生け垣と同じ辺の決め方）。
+# 花の色は草花の植え込み（GREENERY_BUILDINGS）と同じ 2 色。名前 → (版, 花の色)
+SIDEWALK_FLOWERS = {f"{SIDEWALK}_flowers_{_c}_{_v}": (_v, _c) for _c in ("pink", "yellow") for _v in SIDEWALK_POLE_VARIANTS}
 # 歩道の街路樹（#825。ami_sidewalk_tree_<種類>_<版>）: 歩道の車道側の縁に立つ木の way-object（水路。生け垣と同じ辺の決め方）。
 # 実在の落葉樹 3 種の夏の姿（イチョウ・モミジバフウ・ハナミズキ。way-object に季節の絵は無い）。種類 → (木の形, 1 タイルの本数, 生け垣の上に立てるか)。
 # 名前の hedge 付きは、木と生け垣を 1 枚に描いた版（1 タイルに水路の way-object は 1 つだけなので、併用は別の物にする）
@@ -706,6 +714,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("parking_", NameKind("road", "送迎の駐車場とタクシー待機場", speed=False)),  # #1457
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
+    ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
@@ -754,6 +763,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tollgate_", NameKind("road", "料金所", speed=False, icon="tollgate", mark="料")),
     ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
     ("sidewalk_hedge_", NameKind("road", "歩道の生け垣", speed=False, mark="緑")),  # #693
+    ("sidewalk_flowers_", NameKind("road", "歩道の草花", speed=False, mark="緑")),  # #1463
     ("sidewalk_tree_", NameKind("road", "歩道の街路樹", speed=False, mark="緑")),  # #825（「木」の字は icon_font.bdf に無いので生け垣と同じ「緑」）
     ("sidewalk_light_.*_road$", NameKind("road", "歩道の街灯（道路用）", speed=False, mark="灯")),  # #1182
     ("sidewalk_light_", NameKind("road", "歩道の街灯", speed=False, mark="灯")),  # #1182
