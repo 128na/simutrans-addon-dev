@@ -127,6 +127,13 @@ class PowerYardTest(unittest.TestCase):
             self.assertEqual({k: d.get(k) for k in want}, want, name)
             self.assertNotIn("waytype", d)
 
+    def test_drawing_side_matches_the_catalog_size(self):
+        with open(os.path.join(_BLENDER, "power_yard.py"), encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        kinds = next(n.value for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "KINDS")
+        sides = {k.value: v.elts[1].value for k, v in zip(kinds.keys, kinds.values)}
+        self.assertEqual({kind: n for kind, n, _cost in ami_dat.catalog.POWER_YARDS.values()}, sides)
+
     def test_keys_point_to_direction_tile_column_and_season_row(self):
         for name, n in (("ami_power_substation_1x1", 1), ("ami_power_substation_2x2", 2)):
             d = dat(ami_dat.power_yard_dat_text(name))

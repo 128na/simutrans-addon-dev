@@ -8,7 +8,6 @@
 // 返り値の先頭が ok なら全部建った。cost= は 1×1 と 2×2 の建設費（画面の単位）、slope= は坂に建てた結果
 local OX = 20;
 local OY = 20;
-function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
 local S = "ami_power_substation_1x1", L = "ami_power_substation_2x2";
 local report = "";
