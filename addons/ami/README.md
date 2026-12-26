@@ -83,7 +83,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 温泉街の橋 | `ami_sidewalk_bridge_arch`（朱塗りの反り橋。行灯つき）・`ami_sidewalk_bridge_wood`（木の小橋）と、道路用の `…_road`。2 段掘った溝に敷く高架の way。#1505・ADR 0053。[「作り」](docs/objects/onsen-bridge.md) |
 | 和風の旅館 | `ami_ryokan_2f`・`ami_ryokan_3f`・`ami_ryokan_copper`（1×1）・`ami_ryokan_garden`（庭のある 1×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1508・ADR 0053。[「作り」](docs/objects/ryokan.md) |
 | 湯けむり・足湯・源泉のやぐら | `ami_footbath_gable`・`ami_footbath_pavilion`（足湯）・`ami_onsen_derrick`・`ami_onsen_wellhouse`（源泉のやぐら）・`ami_onsen_spring`（湯口）。名所の建物（公共事業者）。4 向き、湯気は 8 コマで動く。#1509・ADR 0053。[「作り」](docs/objects/onsen.md) |
-| 高圧の送電線 | `ami_power_66p`（鋼管の柱）・`ami_power_66`・`ami_power_275`・`ami_power_500`・`ami_power_500r`（赤白）。waytype は `power`。2 マスおきに鉄塔が立つ。#1523・ADR 0055。[「作り」](docs/objects/power.md) |
+| 高圧の送電線 | `ami_power_66p`（鋼管の柱）・`ami_power_66`・`ami_power_275`・`ami_power_500`・`ami_power_500r`（赤白）。橋（川や谷を越える径間）`ami_power_275_bridge`、地下 `ami_power_275_tunnel`（坑口。中の洞道は `ami_power_275_under`）。waytype は `power`。2 マスおきに鉄塔が立つ。#1523・ADR 0055。[「作り」](docs/objects/power.md) |
 | 公園の木立 | `ami_grove_{bright,deep,open}`（雑木林・常緑の混じる木立・疎らな木立）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1462・ADR 0049 |
 | 社殿と手水舎 | `ami_shrine_wood`・`ami_shrine_red`・`ami_chozuya_wood`・`ami_chozuya_red`（1×1。素木と朱塗り）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1510・ADR 0053。[「作り」](docs/objects/shrine.md) |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |

@@ -1,4 +1,4 @@
-"""高圧の送電線の地上の 5 種（#1523。ADR 0055）のシートを描く。
+"""高圧の送電線の地上の 5 種と橋（#1523。ADR 0055）のシートを描く。坑口と洞道は power_portal.py。
 
 ami_power_66（66kV の四角鉄塔）・_66p（66kV の鋼管柱）・_275（275kV の四角鉄塔）・_500（500kV の灰色）・_500r（500kV の赤白）。
 鉄塔の山形鋼と電線は 1〜2px の線なので、Blender の縁のぼかしに頼らず、世界の座標の線分を画素へ直に落とす（奥行きの比べつき）。
@@ -530,8 +530,58 @@ def sheet_rgb(key):
 def sheet(name, key):
     """src/<name>.png を書く。pak256 は画素を 2 倍にする（描き直さない）"""
     rgb = sheet_rgb(key)
+    save_cells(name, {(r, c): rgb[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] for r in range(ROWS) for c in range(COLS)}, ROWS, COLS)
+
+
+# ---------------------------------------------------------------- 橋（川や谷を越える径間）
+
+def ball(cv, p, red):
+    """地線の標識球（4px）。白い球は、雪の上でも読めるように陰を濃くする"""
+    a, b, c = PAINT_R if red else ((232, 232, 232), (168, 168, 176), (96, 96, 104))
+    cv.disc(p, [[None, a, a, None], [a, a, b, b], [b, b, c, c], [None, c, c, None]], 1.0)
+
+
+def bridge_middle(s, axis):
+    """橋の途中のマス: 電線だけ。向きごとに 1 枚しか無いので、境の高さのまま平らに張り、赤白の標識球で長い径間だと分かるようにする"""
+    cv = Canvas()
+    cell_wires(cv, s, axis, over=True)
+    z = z_edge(s, None) - 0.03
+    for t, red in ((-2.5, True), (2.5, False)):
+        ball(cv, (0, t, z) if axis == "ns" else (t, 0, z), red)
+    return cv.rgb
+
+
+def bridge_end(s, d, lev, snow, ramp):
+    """橋の端の鉄塔。d は橋の出る向き。ramp でなければ坂の端（電線は坂の上の高さのまま、脚を d へ lev 段下がる坂まで伸ばす）、
+    ramp なら平地の端（地面は平らで、電線が d へ lev 段上がる）"""
+    cv = Canvas()
+    ex, ey = EDGE[d]
+    ground = (lambda x, y: 0.0) if ramp else (lambda x, y: -lev * H * (0.5 + (x * ex + y * ey) / 50))
+    cell_mast(cv, s, "ns" if d in "ns" else "ew", (d, lev) if ramp else None, snow, ground=ground)
+    return cv.rgb
+
+
+def save_cells(name, cells, rows, cols):
+    """{(行, 列): 256px の RGB} を src/<name>.png に書く。pak256 は画素を 2 倍にする（描き直さない）"""
+    out = np.zeros((rows * CELL, cols * CELL, 3), np.uint8)
+    out[:] = CLEAR
+    for (r, c), im in cells.items():
+        out[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = im
     if R.SCALE > 1:
-        rgb = rgb.repeat(R.SCALE, 0).repeat(R.SCALE, 1)
+        out = out.repeat(R.SCALE, 0).repeat(R.SCALE, 1)
     path = R.sheet_path(f"{name}.png")
-    save_rgb(path, rgb)
+    save_rgb(path, out)
     print(f"[sheet] {path}")
+
+
+def bridge_sheet(name):
+    """列 0・1 = 途中（南北・東西）、2〜5 = 1 段の端（n s e w）、6〜9 = 2 段の端。行 0 = 坂の端、1 = 平地の端、2・3 = 雪。(1, 0) はアイコン、(1, 1) はカーソル（icons.py が書く）"""
+    s, cells = K275, {}
+    for snow in (0, 1):
+        for c, axis in enumerate(("ns", "ew")):
+            cells[2 * snow, c] = bridge_middle(s, axis)
+        for ramp in (0, 1):
+            for lev in (1, 2):
+                for i, d in enumerate("nsew"):
+                    cells[2 * snow + ramp, 4 * lev - 2 + i] = bridge_end(s, d, lev, bool(snow), bool(ramp))
+    save_cells(name, cells, 4, 10)

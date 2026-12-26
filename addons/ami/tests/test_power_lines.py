@@ -56,5 +56,43 @@ class PowerLineCellTest(unittest.TestCase):
         self.assertLess(speeds["275"], speeds["500"])
 
 
+def dat(text):
+    return dict(line.split("=", 1) for line in text.replace("\r", "").split("\n") if "=" in line and not line.startswith("#"))
+
+
+class PowerSpanTest(unittest.TestCase):
+    """橋・坑口・洞道（#1523）。本体が見る値と、絵のキーの揃い方"""
+    def setUp(self):
+        self.bridge, self.tunnel, self.under = (dat(f()) for f in (ami_dat.power_bridge_dat_text, ami_dat.power_tunnel_dat_text, ami_dat.power_under_dat_text))
+
+    def test_values_follow_the_adr(self):
+        for d, cost, upkeep in ((self.bridge, "60000", "30"), (self.tunnel, "90000", "40"), (self.under, "90000", "40")):
+            self.assertEqual((d["waytype"], d["cost"], d["maintenance"], d["intro_year"]), ("power", cost, upkeep, "1952"), d["name"])
+
+    def test_bridge_ends_become_the_275kv_line(self):
+        # 線の無い所へ架けたとき、本体は topspeed がこの値以下で一番速い線を端に敷く。275kV の線になる値にする
+        limit = int(self.bridge["topspeed"])
+        speeds = {n: ami_dat.POWER_LINE_VALUES[k]["topspeed"] for n, k in catalog.POWER_LINES.items()}
+        self.assertEqual(max((s, n) for n, s in speeds.items() if s <= limit)[1], "ami_power_275")
+
+    def test_bridge_back_keys_repeat_the_front(self):
+        # 本体は 2 段の坂の絵を持つかを奥の絵の有無で決める。奥が空だと、2 段の坂で脚が地面に届かない 1 段の絵になる
+        fronts = {k[len("front"):]: v for k, v in self.bridge.items() if k.startswith("front") and not k.startswith(("frontpillar", "frontimage2"))}
+        self.assertEqual(fronts, {k[len("back"):]: v for k, v in self.bridge.items() if k.startswith("back")})
+        ends = {f"{kind}{two}[{d}][{s}]" for kind in ("start", "ramp") for two in ("", "2") for d in "nsew" for s in (0, 1)}
+        self.assertEqual(set(fronts), ends | {f"image[{a}][{s}]" for a in ("ns", "ew") for s in (0, 1)})
+        self.assertEqual(len({fronts[k] for k in ends}), len(ends))
+
+    def test_under_way_is_not_offered_as_a_tool(self):
+        self.assertEqual(self.tunnel["way"], self.under["name"])
+        self.assertEqual(self.under["system_type"], str(catalog.UNDERGROUND_SYSTEM_TYPE))
+        self.assertFalse({"icon", "cursor"} & set(self.under))
+
+    def test_under_has_every_direction_and_slope(self):
+        dirs = {"-", *"nsew", "ns", "ew", "ne", "nw", "se", "sw", "nse", "nsw", "new", "sew", "nsew"}
+        self.assertEqual({k for k in self.under if k.startswith("image[") and k.endswith("[0]")}, {f"image[{d}][0]" for d in dirs})
+        self.assertEqual({k for k in self.under if k.startswith("imageup")}, {f"imageup{t}[{n}][{s}]" for t in ("", "2") for n in _SLOPES for s in (0, 1)})
+
+
 if __name__ == "__main__":
     unittest.main()

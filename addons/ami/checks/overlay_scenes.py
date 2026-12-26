@@ -20,6 +20,7 @@ BASES = {
     "maglev_track": ["ami_maglev_beam", "ami_maglev_guideway_single", "ami_maglev_tube_single"],
     "water": ["ami_sidewalk", "ami_canal_scenic"],
     "air": ["ami_apron", "ami_taxiway_large"],
+    "power": ["ami_power_275"],
 }
 
 

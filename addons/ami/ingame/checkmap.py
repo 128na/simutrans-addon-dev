@@ -41,7 +41,7 @@ names = shelf.names
 # ---- 区画の割り付け（ここだけがアドオン・pakset ごとの表）
 GROUPS = [  # (waytype, 区画の見出し)。表に無い waytype は「その他」に入る
     ("track", "線路"), ("road", "道路"), ("tram_track", "路面軌道"), ("narrowgauge_track", "狭軌"), ("monorail_track", "モノレール"),
-    ("maglev_track", "リニア"), ("water", "運河・歩道"), ("air", "空港"),
+    ("maglev_track", "リニア"), ("water", "運河・歩道"), ("air", "空港"), ("power", "送電線"),
 ]
 KINDS = [  # (鍵, 見出し)。並びは区画の順
     ("way", "線路・道"), ("elevated", "高架"), ("way-object", "壁・架線など"), ("bridge", "橋"), ("tunnel", "トンネル"), ("building", "建物・車庫"),
@@ -54,7 +54,7 @@ CHANGE_NEW, CHANGE_DAT, CHANGE_PIC = "新規", "dat 変更", "絵の変更"
 # ---- 地図の上の割り付け
 SNOW_DX = shelf.SNOW_DX
 X0, Y0 = 8, 8
-CELL_W, CELL_H = 13, 7  # 1 升（way は y〜y+3 に斜めと坂を入れる。看板は y-1、区画の見出しは y-2）
+CELL_W, CELL_H = 12, 7  # 1 升（way は y〜y+3 に斜めと坂を入れる。看板は y-1、区画の見出しは y-2）。幅は beta_check.nut の COL_DX と同じ
 PER_ROW = (shelf.TEMPERATE_END - X0) // CELL_W
 Y_END = 204  # 自動の区画はここまで（下は catalog.py の REUSE の見本。y=206〜）。入りきらない段は spare_rows() へ送る
 MAP_END = 1024  # 土台の地図の南の端
@@ -259,7 +259,7 @@ def nut_code(rows, ja, dx, ways):
         if r["header"]:
             labels.append(f"[{x},{y - 2},{q('== ' + r['section'] + ' ' + r['title'] + ' ==')}]")
     table = lambda d: "{" + ", ".join(f"[{q(k)}] = {q(v)}" for k, v in d.items()) + "}"
-    under = {w: t for w, t in names.UNDERGROUND_WAYS.items()}
+    under = {w: t for w, t in names.TUNNEL_ONLY_WAYS.items()}
     repl = {"ITEMS": "[" + ",\n".join(lines) + "]", "UNDERGROUND": table(under), "CARRIER_OF": table(carriers), "PIER_OF": table(piers),
             "LABELS": "[" + ",\n".join(labels) + "]", "SHAPED": "true"}
     with open(os.path.join(INGAME, "beta_check.nut"), encoding="utf8") as f:
@@ -313,7 +313,7 @@ def write_lists(out, rows, ja, changed, ng, conditions, shapes):
 
     def shape_of(i):
         """(欠けた形, 理由)。地下の way はトンネルの中の直線にしか敷かない"""
-        if i["name"] in names.UNDERGROUND_WAYS:
+        if i["name"] in names.TUNNEL_ONLY_WAYS:
             return "直線だけ", "地下の way（トンネルの中に敷く）"
         if i["kind"] not in SHAPED_KINDS:
             return "", ""

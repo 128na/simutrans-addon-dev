@@ -456,6 +456,8 @@ class DatTest(unittest.TestCase):
         under = {catalog.TRUSS_BRIDGE: catalog.RAIL_BALLAST.way}
         seen = collections.Counter()
         for name, dat in self.dats.items():
+            if dat.get("waytype") == "power":  # 送電線の橋・坑口（#1523）の値は ADR 0055。tests/test_power_lines.py が見る
+                continue
             if dat["obj"] == "bridge":
                 self.assert_costs(name, under.get(name, name[:-len("_bridge")]), 2)
             elif dat["obj"] == "tunnel":
