@@ -1057,3 +1057,19 @@ ami_parking_taxi_b
 Taxi waiting area (3 taxis) (AMI)
 ami_parking_taxi_empty
 Taxi waiting area (empty) (AMI)
+ami_flowerbed_mix_pink
+Flower bed (wild mix, pink) (AMI)
+ami_flowerbed_mix_yellow
+Flower bed (wild mix, yellow) (AMI)
+ami_flowerbed_block_pink
+Flower bed (colour blocks, pink) (AMI)
+ami_flowerbed_block_yellow
+Flower bed (colour blocks, yellow) (AMI)
+ami_flowerbed_tall_pink
+Flower bed (tall flowers, pink) (AMI)
+ami_flowerbed_tall_yellow
+Flower bed (tall flowers, yellow) (AMI)
+ami_shrubbery_azalea
+Azalea shrubs (AMI)
+ami_shrubbery_grass
+Shrubs and ground cover (AMI)

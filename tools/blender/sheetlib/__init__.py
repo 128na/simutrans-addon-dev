@@ -45,6 +45,7 @@
     elevator     歩行者デッキのエレベーター棟（ガラス・灰色の壁。#1453。deck_elevator_sheet だけを出す）
     riverbed     河原の建物（葦原・丸石の河原・草むら。#1332。riverbed_sheet だけを出す）
     parking      送迎の駐車場とタクシー待機場（アスファルトの枠・車・奥の縁の生け垣。#1457。parking_sheet だけを出す）
+    greenery     公園や広場の植え込み（草花・つつじ・丸刈りと下草。5 季節。riverbed の部品を使う。#1461。greenery_sheet だけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
@@ -98,6 +99,7 @@ from . import viaduct
 from . import elevator
 from . import riverbed
 from . import parking
+from . import greenery
 from . import station_canopy, station_canopy_city, station_canopy_stairs, station_house, station_bridge, station_building, station_building_large
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
@@ -140,6 +142,8 @@ globals().update({"deck_elevator_sheet": elevator.deck_elevator_sheet})
 globals().update({"riverbed_sheet": riverbed.riverbed_sheet})
 # 送迎の駐車場とタクシー待機場（#1457）も、parking_sheet だけを出す（Kit・KINDS などの名前がぶつかる）
 globals().update({"parking_sheet": parking.parking_sheet})
+# 公園や広場の植え込み（#1461）も、greenery_sheet だけを出す
+globals().update({"greenery_sheet": greenery.greenery_sheet})
 # 駅の上屋・駅舎・跨線橋（#1330）も、シートを描く関数だけを出す
 globals().update({"station_canopy_sheet": station_canopy.station_canopy_sheet, "station_canopy_city_sheet": station_canopy_city.station_canopy_city_sheet,
                   "station_canopy_stairs_sheet": station_canopy_stairs.station_canopy_stairs_sheet,

@@ -1057,3 +1057,19 @@ ami_parking_taxi_b
 タクシー待機場（3 台）（AMI）
 ami_parking_taxi_empty
 タクシー待機場（空き）（AMI）
+ami_flowerbed_mix_pink
+草花の植え込み（野の花・赤紫）（AMI）
+ami_flowerbed_mix_yellow
+草花の植え込み（野の花・黄白）（AMI）
+ami_flowerbed_block_pink
+草花の植え込み（色寄せ・赤紫）（AMI）
+ami_flowerbed_block_yellow
+草花の植え込み（色寄せ・黄白）（AMI）
+ami_flowerbed_tall_pink
+草花の植え込み（丈の高い花・赤紫）（AMI）
+ami_flowerbed_tall_yellow
+草花の植え込み（丈の高い花・黄白）（AMI）
+ami_shrubbery_azalea
+つつじの植え込み（AMI）
+ami_shrubbery_grass
+低木と下草の植え込み（AMI）
