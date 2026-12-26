@@ -73,6 +73,7 @@ import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。da
 import sheetlib as R  # noqa: E402
 from sheet_dims import UNIT_M, VALUES, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
 import road_grain  # noqa: E402  路面の骨材の濃淡（#1350）
+import turf_grain  # noqa: E402  ラウンドアバウトの芝の、地面の草・雪と同じ粒（#1443）
 import level_greys  # noqa: E402  灰色の段をそろえる後処理（#1218）
 import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
@@ -1518,12 +1519,17 @@ MARKING_ISLAND = lambda: R.noisy_material("ami_marking_island", (0.19, 0.19, 0.1
 _marking_isle = lambda nm, spec: lambda: R.noisy_material(nm, spec()[0], spec()[1], scale=spec()[2], rough=0.95)
 MARKING_ISLE = (lambda: R.material("ami_marking_isle_curb", (0.55, 0.55, 0.53), 0.9),
                 _marking_isle("ami_marking_isle", lambda: EMBANKMENT_GRASS), _marking_isle("ami_marking_isle_snow", lambda: EMBANKMENT_SNOW))
+# ラウンドアバウトの四隅と島の芝（#1443）: 色はゲームの地面の草・雪の平均の無地。粒は描いた後に turf_grain.py が入れる（この色は縁石との境の混ざった画素に残る）。
+# 6 車線の分離帯は幅が狭く地面と続かないので、MARKING_ISLE のまま
+MARKING_RA_GRASS, MARKING_RA_SNOW_TURF = (0.111, 0.421, 0.039), (0.93, 0.93, 1.0)
+MARKING_RA_TURF = (MARKING_ISLE[0], lambda: R.noisy_material("ami_marking_ra_grass", MARKING_RA_GRASS, MARKING_RA_GRASS, rough=0.95),
+                   lambda: R.noisy_material("ami_marking_ra_snow", MARKING_RA_SNOW_TURF, MARKING_RA_SNOW_TURF, rough=0.95, emit=0.15))
 MARKING_COLOR_ARGS = {"lane6_m": dict(isle=MARKING_ISLE), "junction6_m": dict(isle=MARKING_ISLE),  # 6 車線の分離帯（#657）
                       "junction6_m_tb": dict(isle=MARKING_ISLE),
                       "bypass_a": dict(sidewalk=SIDEWALK_PAVING), "bypass_b": dict(sidewalk=SIDEWALK_PAVING),  # 左折バイパスの島（#851）は歩道の敷石
                       **{f"bypass_{_c}": dict(sidewalk=SIDEWALK_PAVING) for _c in ("sw", "nw", "ne", "se")},  # 1 タイルで完結する版（#1166）
-                      "roundabout": dict(accent=MARKING_ISLAND, isle=MARKING_ISLE),
-                      "roundabout_b": dict(accent=MARKING_ISLAND, isle=MARKING_ISLE),  # 腕の無い辺の直線を東・南の辺にする 2 物目（#794）
+                      "roundabout": dict(accent=MARKING_ISLAND, isle=MARKING_RA_TURF),
+                      "roundabout_b": dict(accent=MARKING_ISLAND, isle=MARKING_RA_TURF),  # 腕の無い辺の直線を東・南の辺にする 2 物目（#794）
                       "paving_red": dict(paving=_marking_color("red"), wear=_marking_faded("red")),
                       "paving_blue": dict(paving=_marking_color("blue"), wear=_marking_faded("blue")),
                       "paving_green": dict(paving=_marking_color("green"), wear=_marking_faded("green")),
@@ -2064,14 +2070,17 @@ for _n in LEVEL_GREYS:
     SHEETS[_n] = _level_greys(_n, SHEETS[_n], keep_bluish=_n in PORTAL_SHEETS)
 SHEETS[catalog.RAIL_STATION] = _level_greys(catalog.RAIL_STATION, SHEETS[catalog.RAIL_STATION], keep_bluish=True)  # 駅舎の敷石と瓦（#1330）。雪は青みを残す
 
-def _road_grain(name, draw, color=False):
-    """描いた後に、路面の骨材の粒を入れる（tools/blender/road_grain.py。#1350）。color は色の舗装のシート（色の画素にも入れる）"""
+def _road_grain(name, draw, color=False, turf=False):
+    """描いた後に、路面の骨材の粒を入れる（tools/blender/road_grain.py。#1350）。color は色の舗装のシート（色の画素にも入れる）、
+    turf はラウンドアバウト（四隅と島の芝を、地面の草・雪と同じ色と粒にする。tools/blender/turf_grain.py。#1443）"""
     def run():
         draw()
         path = R.sheet_path(name + ".png")
         rgba = R.load_rgba8(path).copy()
         rgb = road_grain.apply(rgba[..., :3], R.SCALE)
         rgba[..., :3] = road_grain.apply_color(rgb, R.SCALE) if color else rgb
+        if turf:
+            rgba[..., :3] = turf_grain.apply(rgba[..., :3], R.MARKING_RA_PAVE + R.MARKING_RA_CORNER_CURB, R.MARKING_RA_ISLE[1][0], R.SCALE)
         if (rgba[..., 3] == 255).all():
             R.save_rgb(path, rgba[..., :3])
         else:
@@ -2084,7 +2093,8 @@ def _road_grain(name, draw, color=False):
 # 路面を持つシート: 道路（車庫・電柱・狭い道は名前が ROADS で始まらない）と路面表示
 ROAD_GRAIN_SHEETS = tuple(_n for _n in SHEETS if _n in catalog.MARKINGS or any(_n.startswith(_r.way) for _r in catalog.ROADS))
 for _n in ROAD_GRAIN_SHEETS:
-    SHEETS[_n] = _road_grain(_n, SHEETS[_n], color=catalog.MARKINGS.get(_n, "").startswith("paving_"))
+    _kind = catalog.MARKINGS.get(_n, "")
+    SHEETS[_n] = _road_grain(_n, SHEETS[_n], color=_kind.startswith("paving_"), turf=_kind in ("roundabout", "roundabout_b"))
 
 if __name__ == "__main__":
     if R.SCALE != 1:

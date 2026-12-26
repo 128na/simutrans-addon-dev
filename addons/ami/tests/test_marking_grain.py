@@ -71,6 +71,7 @@ class MarkingGrain(unittest.TestCase):
             with self.subTest(marking=name):
                 cells = dict(zip(render.SHEETS[name].__code__.co_freevars, (c.cell_contents for c in render.SHEETS[name].__closure__)))
                 self.assertEqual(cells["color"], kind.startswith("paving_"))
+                self.assertEqual(cells["turf"], kind in ("roundabout", "roundabout_b"))  # 芝の粒はラウンドアバウトだけ（#1443）
 
     def draw(self, name):
         """粒を入れる前の描く関数（_road_grain の包みの中）"""

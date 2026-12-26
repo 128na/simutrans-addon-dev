@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_mark_roundabout_b cursor 0 1 1b08dc571ab59dc919425aaab21b4d4bb86cd0fdbf82cdf766715e78a9b54a9e
-ami_mark_roundabout_b icon 0 0 0c8eaba15205e79b7c2e46035d44fe8cc9a5685dff65f745368fa97f24b11793
+ami_mark_roundabout_b cursor 0 1 645ff0357f8589dc303982e49e1e5b416eefed779375e7c59efab3ecb5f9ec15
+ami_mark_roundabout_b icon 0 0 9d466c1f95ec20d7adbdbcdfd4535aae77e8977f4b35e255be5d4afb8d87a7be
