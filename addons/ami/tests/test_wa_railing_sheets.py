@@ -62,12 +62,21 @@ class WaRailingTest(unittest.TestCase):
                 self.assertFalse(solid(cell(d, sheet, key.replace(mine, other))).any(), key)
 
     def test_reaches_the_neighbour(self):
-        """直線の柵は、画面でマスの幅の半分（64px）の全部の列にある"""
+        """直線の柵は、マスの縁から縁まで（71 列）途切れず、両端に太い端の柱（縦 10px 以上）が無い"""
         for _kind, version, d, sheet in self.each():
             for key in ("ns", "ew"):
-                cols = np.nonzero(solid(cell(d, sheet, f"{LAYER[version]}[{key}]")).any(0))[0]
-                self.assertGreaterEqual(len(cols), 64, key)
+                a = solid(cell(d, sheet, f"{LAYER[version]}[{key}]"))
+                cols = np.nonzero(a.any(0))[0]
+                self.assertEqual(len(cols), 71, key)
                 self.assertEqual(len(cols), cols[-1] - cols[0] + 1, key)
+                self.assertLessEqual(int(max(a[:, cols[0]].sum(), a[:, cols[-1]].sum())), 8, key)
+
+    def test_dat_points_to_own_sheet(self):
+        for kind, version, d, _sheet in self.each():
+            name = f"ami_wall_sidewalk_{kind}_{version}"
+            for key, value in d.items():
+                if key.startswith(("backimage", "frontimage")) and value != "-":
+                    self.assertTrue(value.startswith((name + ".", "./" + name + ".")), f"{key}={value}")
 
     def test_lantern(self):
         for kind, version, d, sheet in self.each():
@@ -76,6 +85,8 @@ class WaRailingTest(unittest.TestCase):
             self.assertEqual(count(back, RING) > 0, kind == "stone_andon")
             two = cell(d, sheet, f"{LAYER[version]}[-]")   # つながりの無いマスは 2 辺に 1 本ずつ
             self.assertEqual(count(two, PAPER), 2 * count(a, PAPER))
+            corner = cell(d, sheet, f"{LAYER[version]}[{'se' if version == 'back' else 'nw'}]")   # 曲がりの外側の角は 2 本
+            self.assertEqual(count(corner, PAPER), 2 * count(a, PAPER))
 
     def test_icon_has_no_black(self):
         """アイコンとカーソルに、地面の影が不透明の黒で残っていない"""
