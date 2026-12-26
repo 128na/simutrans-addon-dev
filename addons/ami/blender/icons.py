@@ -535,7 +535,7 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
     if info["kind"] == "shelter_stop":
         return shelter_picture(layers(d, keys))
-    if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS:
+    if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS or info["name"] in catalog.SIDEWALK_WA_LAMPS:  # 石灯籠・行灯も同じ（#1506）
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     big = layers(d, keys, extend=True)
