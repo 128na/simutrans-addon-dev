@@ -44,6 +44,7 @@ def _lin(h):
 # 役 → (色, 自分で光る割合, 夜に光る特殊色)。光る割合は、日陰になる東の面の色が沈みすぎないように底上げする分
 _LIFT = 0.16
 MATS = {
+    "snow_thin": ("#b4b0ac", 0.30, None),      # 床へ吹き込んだ薄い雪（れんがの色が透ける。_drift）
     # 地面
     "asphalt": ("#77787a", 0.0, None), "line": ("#e4e4dc", 0.0, None), "tactile": ("#dcb93c", 0.1, None),
     # 屋根・設備
@@ -78,7 +79,7 @@ SNOW_GROUND_RGB, SNOW_GROUND_AMP, SNOW_GROUND_SCREEN = (0.88, 0.86, 0.97), 0.10,
 # 屋根の雪（#1419）: 地面の雪（ゲームの画面で (224,224,240)〜(232,232,248)、粒あり）に近い色と粒。筋は、夏の屋根の継ぎ目の跡を 1 段だけ暗く残す
 ROOF_SNOW = {"roof_snow": (0.86, 0.86, 1.0), "roof_snow_rib": (0.75, 0.75, 0.90)}
 ROOF_SNOW_AMP = 0.08
-GROUND_ROLES = (*PAVING, "asphalt", "line", "tactile", "line_lit", "snow_ground", "rut")   # 地面の役（光がこぼれる面）
+GROUND_ROLES = (*PAVING, "asphalt", "line", "tactile", "line_lit", "snow_ground", "snow_thin", "rut")   # 地面の役（光がこぼれる面）
 
 
 def _paving_material(role):
@@ -297,6 +298,21 @@ def _box_floor(k, layout, snow):
     _pavement(k, layout % 4, 0.22 if _is_diag(layout) else 0.13)
     if snow and _is_diag(layout):
         _prism(k, "snow_ground", [(-E, -E), (E, -E), (E, E)], 0, PAVE_Z + 0.008)
+
+
+def _drift(k, side, half=E, corner=False):
+    """開いた面 side（s・n・w・e）から床へ吹き込んだ雪（#1489）。升の辺から奥へ、雪の帯と、れんがの色の透ける薄い雪の帯。
+    奥の縁の揺れは升の 1 辺が周期（隣の升と続く）。half は面の長さの半分（斜めの正面は DIAG_HALF。端は三角の中に収める）。
+    corner は斜めの升の短い辺（w・n）: 建物の無い半分へ出ないよう、長い辺に近い端で細くする"""
+    turn = {"s": lambda u, y: (u, y), "n": lambda u, y: (-u, -y), "e": lambda u, y: (-y, u), "w": lambda u, y: (y, -u)}[side]
+    for role, z, base in (("snow_thin", 0.012, 2.5), ("snow_ground", 0.018, 1.5)):
+        v, n = [], 80
+        for i in range(n + 1):
+            u = half * (2 * i / n - 1)
+            a = 2 * math.pi * u / TILE
+            d = min(base + 0.30 * math.sin(2 * a + base) + 0.22 * math.sin(5 * a + 2 * base) + 0.12 * math.sin(11 * a), half - abs(u) if half > E else (E - u if side == "w" else E + u) if corner else TILE)
+            v += [Vector((*turn(u, -E), PAVE_Z + z)), Vector((*turn(u, -E + d), PAVE_Z + z))]
+        k.add(role, (v, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)]))
 
 
 def _box_outline(layout):
@@ -1130,6 +1146,13 @@ def _shed_front(k, side, u0, u1, ends=()):
 def build_bicycle(k, snow, layout):
     """屋根つきの駐輪場。箱の外形の屋根と角の柱の下に、自転車の列と、奥をふさぐ波板の壁"""
     _box_floor(k, layout, snow)
+    if snow:                                                             # 開いた面から吹き込んだ雪。屋根の下の奥はれんがのまま
+        for side in {4: "", 5: "w", 6: "wn", 7: "n"}[layout] if _is_diag(layout) else _near(layout):
+            _drift(k, side, corner=_is_diag(layout))
+        if layout == 4:
+            k.move = _diag_front
+            _drift(k, "s", DIAG_HALF)
+            k.move = None
     _box_roof(k, layout, snow, roofs=("roof_c", "roof_c"), ridge=False, seam=0.7, units=(), units_diag=(),
               low=((-3.4, 1.5), (3.4, 1.9), (0.2, 8.2)), low_diag=((-2.6, 1.3), (2.5, 1.2)))
     k.lift = 0.12                                                        # 屋根の陰の自転車が沈みすぎないように

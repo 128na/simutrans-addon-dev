@@ -79,6 +79,7 @@ from sheet_dims import UNIT_M, VALUES, dim  # noqa: E402  寸法の設定（#496
 import road_grain  # noqa: E402  路面の骨材の濃淡（#1350）
 import turf_grain  # noqa: E402  ラウンドアバウトの芝の、地面の草・雪と同じ粒（#1443）
 import level_greys  # noqa: E402  灰色の段をそろえる後処理（#1218）
+import portal_turf  # noqa: E402  坑口の屋根の草と雪の粒（#1459）
 import deck_lamps  # noqa: E402  歩行者デッキの灯（#1453）
 import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
@@ -1722,12 +1723,27 @@ for _pv in catalog.SIDEWALK_PAVINGS:
 # 柱は描かない（道路用の橋脚 ami_pier_road を真下に敷く。上端は道路の高架の躯体の下面で、深さが同じなので合う）
 # 雪の坂の色は地上の歩道と同じ合わせ方。2 段の坂も斜面で、1 段より明暗が強いので、1 段と同じ明るさになる値を足す。範囲は坂の面だけの緑の値で、
 # 坂の先に覗く平らな帯（216〜226）と縁石の線（170 未満）を外す。3 は下端の 1 列が 188 まで暗く、外すと隣のマスとの境に点線が出る（#1414）
+# この表を使うのは地上の路面表示の縁の種類（MARKING_VERGE_KINDS）だけ。高架の歩道は下の SIDEWALK_DECK_SNOW_SLOPE（#1489）
 SIDEWALK_ELEV_SNOW_SLOPE = (*SIDEWALK_SNOW_SLOPE[:2], SIDEWALK_SNOW_SLOPE[2] | {
     "up2_12": ((-9, -9, -9), (227, 255)), "up2_6": ((-9, -9, -9), (227, 255)),
     "up2_9": ((17, 18, 18), (190, 212)), "up2_3": ((17, 18, 18), (186, 212))})
+# 雪の床（#1489）: 地面の雪と同じ白だと段差が柵と柱でしか分からないので、縁石の帯と立ち上がりを青灰の影の色に、床を地面の雪より少し暗くする。
+# 床の粒は、ゲームの 8 段きざみで (208,208,224) と (216,216,232) の間に収める。3 色がほぼ同じ境でそろって変わるので昼は明暗の粒に見え、
+# 夜は緑が 1 段（4）動くだけになる（赤・青が別々に段をまたぐと、夜に赤い粒が出た）
+SIDEWALK_ELEV_EDGE_SNOW = ("ami_elev_edge_snow", (0.42, 0.46, 0.59), 0.9, 0.0, 0.15)
+SIDEWALK_ELEV_FLOOR_SNOW_RGB = (0.797, 0.792, 0.935)
+SIDEWALK_ELEV_FLOOR_SNOW = lambda: R.noisy_material(
+    "ami_elev_floor_snow", tuple(x * (1 - ROAD_SNOW_AMP) for x in SIDEWALK_ELEV_FLOOR_SNOW_RGB),
+    tuple(min(1.0, x * (1 + ROAD_SNOW_AMP)) for x in SIDEWALK_ELEV_FLOOR_SNOW_RGB), scale=60.0, rough=0.9, emit=0.15)
+SIDEWALK_ELEV_FLOOR_NAMES = ("ns", "ew", "s", "w", "n", "e", "single", "curve_sw", "curve_nw", "curve_ne", "curve_se", "nse", "new", "nsw", "sew", "nsew")
+# 高架の歩道の坂と床の範囲。2 段の坂の緑の下限と上限は、床を暗くした分（#1489）地上より 9 下げた。平らなセルは色をずらさず範囲に収めるだけ
+SIDEWALK_DECK_SNOW_SLOPE = ((208, 208, 224), (223, 223, 239), SIDEWALK_SNOW_SLOPE[2] | {
+    "up2_12": ((-9, -9, -9), (218, 255)), "up2_6": ((-9, -9, -9), (218, 255)),
+    "up2_9": ((17, 18, 18), (181, 203)), "up2_3": ((17, 18, 18), (177, 203))} | {n: ((0, 0, 0),) for n in SIDEWALK_ELEV_FLOOR_NAMES})
 SHEETS[catalog.SIDEWALK_ELEV] = lambda: R.sidewalk_sheet(catalog.SIDEWALK_ELEV, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING,
-                                                         snow=ROAD_SNOW, elevated=True, mat_skin=ROAD_MAT_SKIN,
-                                                         snow_slope=SIDEWALK_ELEV_SNOW_SLOPE)
+                                                         snow=ROAD_SNOW, elevated=True, mat_skin=ROAD_MAT_SKIN, edge_snow=SIDEWALK_ELEV_EDGE_SNOW,
+                                                         floor_snow=SIDEWALK_ELEV_FLOOR_SNOW, snow_top_min=188,
+                                                         snow_slope=SIDEWALK_DECK_SNOW_SLOPE)
 # 道路の属性の歩道（ami_sidewalk*_road。#1180）: 絵は元の歩道のシートを dat が指す。自分のシートはアイコンとカーソルの置き場だけ
 for _n in catalog.SIDEWALK_ROADS:
     SHEETS[_n] = (lambda n: lambda: R.icon_only_sheet(n))(_n)
@@ -2095,7 +2111,8 @@ LEVEL_GREYS = (
 )
 
 
-def _level_greys(name, draw, keep_bluish=False):
+def _level_greys(name, draw, keep_bluish=False, turf=False):
+    """描いた後に灰色の段をそろえる。turf は坑口: 続けて、屋根の草と雪の上面を地面と同じ細かさの粒にする（tools/blender/portal_turf.py。#1459）"""
     def run():
         draw()
         path = R.sheet_path(name + ".png")
@@ -2104,7 +2121,7 @@ def _level_greys(name, draw, keep_bluish=False):
         if keep_bluish:
             bluish = rgba[..., 2].astype(int) - rgba[..., 1] >= 4
             rgb[bluish] = rgba[bluish, :3]
-        rgba[..., :3] = rgb
+        rgba[..., :3] = portal_turf.apply(rgb, R.SCALE) if turf else rgb
         if (rgba[..., 3] == 255).all():
             R.save_rgb(path, rgba[..., :3])
         else:
@@ -2114,7 +2131,7 @@ def _level_greys(name, draw, keep_bluish=False):
 
 
 for _n in LEVEL_GREYS:
-    SHEETS[_n] = _level_greys(_n, SHEETS[_n], keep_bluish=_n in PORTAL_SHEETS)
+    SHEETS[_n] = _level_greys(_n, SHEETS[_n], keep_bluish=_n in PORTAL_SHEETS, turf=_n in PORTAL_SHEETS)
 SHEETS[catalog.RAIL_STATION] = _level_greys(catalog.RAIL_STATION, SHEETS[catalog.RAIL_STATION], keep_bluish=True)  # 駅舎の敷石と瓦（#1330）。雪は青みを残す
 
 def _road_grain(name, draw, color=False, turf=False):
