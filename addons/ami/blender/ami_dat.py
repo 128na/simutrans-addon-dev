@@ -1125,6 +1125,28 @@ def station_house_dat_text(name):
                          sheet_rows.STATION_HOUSE_ICON_CELL, sheet_rows.STATION_HOUSE_CURSOR_CELL, cells, enables=STATION_ENABLES)
 
 
+# 都市の駅の建物（#1455。ADR 0045）: 4 向きの extension。値は 1 マスあたり level 4（費用は level × cost_multiply_post 500 cr、維持費は
+# level × 18 cr、容量は level × 32）で、本体が費用と維持費にマスの数を掛ける（2×1 は 4,000 cr・144 cr・容量 256）。登場年は 1960
+STATION_BUILDING_VALUES = dict(cost=200000, maintenance=7200, level=4)
+STATION_BUILDING_INTRO_YEAR = 1960
+
+
+def station_building_dat_text(name):
+    kind = catalog.RAIL_STATION_BUILDINGS[name]
+    w, h = sheet_rows.STATION_BUILDING_SIZES[kind]
+    cells = []
+    for season in (0, 1):
+        for layout in range(sheet_rows.STATION_BUILDING_LAYOUTS):
+            for x, y in sheet_rows.station_building_tiles(kind, layout):
+                cells.append(("backimage", layout, y, x, season, sheet_rows.station_building_cell(kind, layout, x, y, season)))
+                light = sheet_rows.station_building_cell(kind, layout, x, y, season, True)
+                if light is not None:  # 足元へこぼれる光（手前の絵）
+                    cells.append(("frontimage", layout, y, x, season, light))
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。都市の駅の建物（駅の隣に建てる付属の建物。#1455）。シートは blender/render.py が描く（sheetlib の station_building.py）",
+                         name, STATION_BUILDING_INTRO_YEAR, "extension", "track", STATION_BUILDING_VALUES, f"{w},{h},{sheet_rows.STATION_BUILDING_LAYOUTS}",
+                         sheet_rows.STATION_BUILDING_ICON_CELLS[kind], sheet_rows.STATION_BUILDING_CURSOR_CELLS[kind], cells, enables=STATION_ENABLES)
+
+
 def footbridge_dat_text(name):
     cells = [(key, layout, 0, 0, season, (season * sheet_rows.FOOTBRIDGE_SNOW_ROW + front, layout))
              for season in (0, 1) for layout in range(sheet_rows.FOOTBRIDGE_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
@@ -1516,6 +1538,8 @@ def write_all():
     for name in catalog.RAIL_CANOPIES:  # 上屋つきのホーム: 木の上屋（#1330）と都市型の 2 物（#1451）
         put(name, canopy_dat_text(name))
     put(catalog.RAIL_STATION, station_house_dat_text(catalog.RAIL_STATION))
+    for name in catalog.RAIL_STATION_BUILDINGS:
+        put(name, station_building_dat_text(name))
     for name in catalog.RAIL_FOOTBRIDGES:
         put(name, footbridge_dat_text(name))
     # 路面電車の低床ホーム（#1092）。waytype は tram_track: pak128 の路面軌道のメニューに並ぶ（menuconf.tab の buildings(34,7)）。

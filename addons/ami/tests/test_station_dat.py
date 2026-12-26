@@ -101,6 +101,27 @@ class StationDat(unittest.TestCase):
         want = {("backimage", la, s): (s, la) for la in range(4) for s in (0, 1)}
         self.check("ami_rail_station", 4, want, ("type=extension", "cost=100000"))
 
+    def test_station_building(self):
+        """都市の駅の建物（#1455）: 1 マスごとに奥の絵（夏・雪）と、光のあるマスの手前の絵。値は 1 マスあたり level 4"""
+        for kind, (w, h) in {"glass": (2, 1), "vault": (2, 1), "colonnade": (1, 1)}.items():
+            text = text_of(f"ami_rail_station_{kind}")
+            cells = re.findall(r"^(backimage|frontimage)\[(\d)\]\[(\d)\]\[(\d)\]\[0\]\[0\]\[(\d)\]=\w+\.(\d+)\.(\d+),-64,-96$", text, re.M)
+            back = {(int(la), int(y), int(x), int(s)): (int(r), int(c)) for k, la, y, x, s, r, c in cells if k == "backimage"}
+            # 入口が東西の向き（奇数の layout）は、大きさの縦横が入れ替わる。列は layout ごとに、マスを順に詰める
+            want = {}
+            for la in range(4):
+                lw, lh = (h, w) if la % 2 else (w, h)
+                for i, (x, y) in enumerate((x, y) for y in range(lh) for x in range(lw)):
+                    want.update({(la, y, x, s): (s, la * w * h + i) for s in (0, 1)})
+            self.assertEqual(back, want, kind)
+            # 足元の光（手前の絵）は、奥の絵の 2 行下。ガラスの入口が西の向きの、入口の無い側のマスだけ無い
+            front = {(int(la), int(y), int(x), int(s)): (int(r), int(c)) for k, la, y, x, s, r, c in cells if k == "frontimage"}
+            dark = {(3, 0, 0, s) for s in (0, 1)} if kind == "glass" else set()
+            self.assertEqual(front, {k: (r + 2, c) for k, (r, c) in want.items() if k not in dark}, kind)
+            for line in (f"dims={w},{h},4", "type=extension", "waytype=track", "intro_year=1960", "level=4", "cost=200000", "maintenance=7200",
+                         "enables_pax=1", "enables_post=1"):
+                self.assertIn(line + "\n", text, kind)
+
     def test_footbridge(self):
         want = {(key, la, s): (2 * s + front, la) for la in range(16) for s in (0, 1) for front, key in enumerate(("backimage", "frontimage"))}
         for name in ("ami_rail_footbridge", "ami_rail_footbridge_reverse"):  # 逆向き（#1379）は絵だけが違う
