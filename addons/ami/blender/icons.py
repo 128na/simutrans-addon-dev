@@ -75,6 +75,7 @@ YELLOW = (255, 225, 30)  # 稲妻
 TRANSPARENT = np.array(R.TRANSPARENT)
 # カーソルの札の位置（セルの中の上端。横は真ん中）と大きさ（等倍の px）
 PLATE_TOP = 78 * SCALE
+PLATE_TOP_SHELTER = 60 * SCALE  # 屋根つきのバス停・タクシー乗り場（#1454）の札。上屋がタイルの奥の縁に立つので、屋根に重ならない高さへ上げる
 PLATE_H = 14
 PLATE_PAD = 3  # カーソルの札の、中身の左右の余白（等倍の px）
 NS_STEP = (64 * SCALE, -32 * SCALE)  # 南北の直線で、北の隣のタイルの画面のずれ（pak128 のタイルは幅 128・高さ 64）
@@ -141,6 +142,8 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "rotary_stop":  # 駅前ロータリーの停留所（#1181）: 南北の直線（layout 0）の停車枠
         return [["backimage[0][0][0][0][0][0]"]]
+    if kind == "shelter_stop":  # 屋根つきのバス停・タクシー乗り場（#1454）: 奥の側の絵。アイコンは左上の字に重ならない南北（layout 0）、カーソルは札に標柱が隠れない東西（layout 1）
+        return [["backimage[%d][0][0][0][0][0]" % (1 if for_cursor else 0)]]
     if kind == "marking":  # 路面表示（#187）: MARK_PICTURE のセル
         return [[MARK_PICTURE[d["name"]], "front" + MARK_PICTURE[d["name"]]]]  # 手前の絵（高架版のランプ側の壁。#706）も重ねる
     if kind == "floor":  # 絵の無い高架の床（#664）: 絵は置かず、字と札だけ
@@ -403,7 +406,7 @@ def make_cursor(info, pic):
         stamp(pl, form, x, (PLATE_H - form[2]) // 2, color)
         x += form[1] + 2
     pl = pl.repeat(SCALE, 0).repeat(SCALE, 1)  # 札は絵（SCALE 倍）に合わせて、ドットのまま大きくする
-    over(cur, pl, CELL // 2 - pl.shape[1] // 2, PLATE_TOP)
+    over(cur, pl, CELL // 2 - pl.shape[1] // 2, PLATE_TOP_SHELTER if info["kind"] == "shelter_stop" else PLATE_TOP)
     return cur
 
 
@@ -495,6 +498,8 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
     if info["kind"] == "rotary_stop":  # 停車枠は線だけなので、タイルを 1/4 にせず 1/2 で切り出す（#1181）
         return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
+    if info["kind"] == "shelter_stop":
+        return shelter_picture(layers(d, keys))
     if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS:
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
@@ -507,6 +512,17 @@ def icon_picture(d, info, dats):
     for sd, sk in above:
         over(big, layers(sd, sk, extend=True))
     return down(center_crop(big, 2 * ICON * SCALE), 2 * SCALE)
+
+
+def shelter_picture(c):
+    """屋根つきのバス停・タクシー乗り場（#1454）のアイコン: 屋根の形が読めるように、上屋と標柱が入る 56px 四方を 4/7 に縮める（1/2 では屋根の筋が潰れ、2/3 では標柱が切れる）。絵のある範囲（床）の
+    中心より標柱の側へ寄せて切る"""
+    n, size = 7 * SCALE, 56 * SCALE
+    ys, xs = np.nonzero(c[..., 3] > 0.05)
+    out = np.zeros((size, size, 4), np.float32)
+    if len(ys):
+        over(out, c, size // 2 - (xs.min() + xs.max()) // 2 - 3 * SCALE, size // 2 - (ys.min() + ys.max()) // 2 + 2 * SCALE)
+    return down(out.repeat(4, 0).repeat(4, 1), n)
 
 
 def crosswalk_picture(c):

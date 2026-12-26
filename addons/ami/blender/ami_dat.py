@@ -1206,6 +1206,24 @@ def rotary_stop_dat_text(name):
                          (0, 0), (0, 1), cells, enables=("enables_pax=1", "enables_post=1"), offset=OFFSET)  # 絵は way と同じ位置で描く
 
 
+# 屋根つきのバス停・タクシー乗り場（#1454）。平地の直線だけの 16 配置: ビット 0 = 道の向き（0 南北・1 東西）、ビット 1・2 = 端の有無（絵は同じ）、
+# ビット 3 = 側（0 は奥の側で車両の下の絵だけ、1 は手前の側で車両の上の絵も持つ）。シートの並びは sheet_rows.shelter_stop_cell。
+# cost・maintenance は書かない（本体が level と simuconf.tab から決める）
+SHELTER_STOP_VALUES = dict(level=4)
+SHELTER_STOP_INTRO_YEAR = 1950
+SHELTER_STOP_WORDS = {"flat": "片持ちの平屋根", "vault": "かまぼこ屋根", "wood": "木造の待合小屋", "bus": "バス停", "taxi": "タクシー乗り場"}
+
+
+def shelter_stop_dat_text(name):
+    design, kind = catalog.SHELTER_STOPS[name]
+    cells = [(key, layout, 0, 0, season, sheet_rows.shelter_stop_cell(layout, season, front))
+             for front, key in enumerate(("backimage", "frontimage")) for layout in range(sheet_rows.SHELTER_STOP_LAYOUTS) for season in (0, 1)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。屋根つきの{SHELTER_STOP_WORDS[kind]}（{SHELTER_STOP_WORDS[design]}）。シートは blender/render.py が描く（sheetlib の shelter_stop.py）",
+                         name, SHELTER_STOP_INTRO_YEAR, "stop", "road", SHELTER_STOP_VALUES, f"1,1,{sheet_rows.SHELTER_STOP_LAYOUTS}",
+                         sheet_rows.SHELTER_STOP_ICON_CELL, sheet_rows.SHELTER_STOP_CURSOR_CELL, cells,
+                         enables=("enables_pax=1", "enables_post=1"), offset=OFFSET)  # 絵は way と同じ位置で描く
+
+
 def airport_stand_dat_text(name):
     cells = [("backimage", layout, 0, 0, season, (season * sheet_rows.AIR_STAND_SNOW_ROW, layout))
              for season in (0, 1) for layout in range(sheet_rows.AIR_STAND_LAYOUTS)]
@@ -1475,6 +1493,8 @@ def write_all():
         put(name, airport_building_dat_text(name))
     for name in catalog.ROTARY_STOPS:
         put(name, rotary_stop_dat_text(name))
+    for name in catalog.SHELTER_STOPS:
+        put(name, shelter_stop_dat_text(name))
     put(catalog.AIRPORT_STAND, airport_stand_dat_text(catalog.AIRPORT_STAND))
     put(catalog.AIRPORT_HANGAR, airport_hangar_dat_text(catalog.AIRPORT_HANGAR))
     put(catalog.AIRPORT_HANGAR_BAY, airport_hangar_bay_dat_text(catalog.AIRPORT_HANGAR_BAY))
