@@ -3,12 +3,17 @@
 期待は実装から導かず、決まりで書く: シートは列が向き 0〜3、行 0 = 夏・1 = 雪・2 = 秋・3 = 冬・4 = 春（丸石は夏・雪だけ）。
 本体の季節の番号は、画像が 5 枚なら 0 夏・1 秋・2 冬・3 春・4 雪、2 枚なら 0 夏・1 雪。
 """
+import ast
 import os
 import re
+import sys
 import unittest
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))
+import catalog  # noqa: E402
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 LINE = re.compile(r"^backimage\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-32$", re.M)
@@ -36,6 +41,15 @@ class RiverbedDat(unittest.TestCase):
             want = {(la, season): (name, row, la) for la in range(4) for season, row in rows.items()}
             self.assertEqual(got, want, name)
             self.assertIn("dims=1,1,4\n", text)
+
+    def test_sheet_row_order_matches_season_rows(self):
+        """riverbed.py の ROWS（描く行の順）と catalog の RIVERBED_SEASON_ROWS（dat が指す行）が同じ季節を指す"""
+        with open(os.path.join(SRC, "../../../tools/blender/sheetlib/riverbed.py"), encoding="utf-8") as f:
+            rows = next(ast.literal_eval(n.value) for n in ast.parse(f.read()).body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) == "ROWS")
+        want = tuple(rows.index(s) for s in ("summer", "autumn", "winter", "spring", "snow"))
+        self.assertEqual(catalog.RIVERBED_SEASON_ROWS["reed"], want)
+        self.assertEqual(catalog.RIVERBED_SEASON_ROWS["grass"], want)
+        self.assertEqual(catalog.RIVERBED_SEASON_ROWS["gravel"], (rows.index("summer"), rows.index("snow")))
 
     def test_every_cell_is_drawn_and_differs_between_seasons(self):
         for name, rows in ROWS.items():

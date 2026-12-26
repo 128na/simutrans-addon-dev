@@ -73,7 +73,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | デッキのエレベーター | `ami_deck_elevator_glass`（ガラスの籠）・`ami_deck_elevator_wall`（灰色の壁）。高架の歩道の隣の地面に建てる名所の建物（公共事業者）。4 向き。ADR 0046。[「エレベーター棟の作り」](docs/objects/roadside.md#歩行者デッキのエレベーター棟の作り1453) |
 | デッキの灯 | `ami_sign_deck_lamp`。歩道（高架の歩道）の柵の内側に立つ低い灯。信号の道具（`is_signal`）で、柵と同じマスに置ける。#1453。[「灯の作り」](docs/objects/roadside.md#歩行者デッキの灯の作り1453) |
 | 歩道・広場の小物 | `ami_sign_plaza_clock`（時計つきの案内板）・`ami_sign_plaza_bench`（ベンチ）・`ami_sign_plaza_board`（幅の広い案内板）。歩道（water の way）に置く標識で、もう一度置くと向きが変わる。#1456・ADR 0047。[「歩道・広場の小物の作り」](docs/objects/roadside.md#歩道広場の小物の作り1456) |
-| 河原の建物 | `ami_riverbed_reed`（葦原）・`ami_riverbed_gravel`（丸石の河原）・`ami_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。#1332・ADR 0039 |
+| 河原の建物 | `ami_riverbed_reed`（葦原）・`ami_riverbed_gravel`（丸石の河原）・`ami_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。葦原と草むらは春・夏・秋・冬・雪の絵（丸石は夏と雪）。#1332・#1471・ADR 0039 |
 | 駐車場の建物 | `ami_parking_car_a`・`ami_parking_car_b`・`ami_parking_car_c`・`ami_parking_car_empty`（送迎の駐車場。3 台・2 台・1 台・空き）・`ami_parking_taxi_a`・`ami_parking_taxi_b`・`ami_parking_taxi_empty`（タクシー待機場。4 台・3 台・空き）。名所の建物（公共事業者）。4 向きは枠の向き。#1457・ADR 0051。[「駐車場の作り」](docs/objects/parking.md) |
 | 公園の植え込み | `ami_flowerbed_{mix,block,tall}_{pink,yellow}`（草花）・`ami_shrubbery_azalea`（つつじ）・`ami_shrubbery_grass`（丸刈りと下草）。敷石の升を空けて建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1461・ADR 0049 |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |

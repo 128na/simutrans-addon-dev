@@ -14,6 +14,7 @@
 
 季節（葦原・草むら。#1471）:
 - 株・葉の位置は季節で動かさない。雪のほかの 4 つの季節は、同じ乱数（t.rnd）を同じ順で引き、色・丈・穂の有無だけを変える。
+  （冬の草むらは末尾の花の乱数を引かないが、関数の最後なので位置に影響しない）
   季節だけの選び（足す穂・枯れたままの茎）は別の乱数（Bank.alt）で引く。色の並びは長さも変えない（choice の引き方が変わる）
 - 地面の芝は冬も緑なので、枯れ色は丈の高い草ほど強く、低い草は緑を残す。夏は色も丈も元のまま（1 画素も変えない）
 """
@@ -412,6 +413,7 @@ def draw_meadow(t, flat, lit, snow):
         flat.tuft(rnd, x, y, h, 5 if not snow else 3, [mul(q, tone) for q in t.tint(pal[name], name, x, y)], w=0.15, root=root)
         plume = name == "tall" and rnd.random() < 0.22                 # チガヤ・オギの白い穂
         if look:
+            # plume は穂の色（None なら穂なし）、plumes > 0 なら秋の細長い穂を足す。冬は 0 で、夏の形の穂を色だけ変えて残す
             u, v = t.alt.random(), t.alt.random()
             plume = bool(look.plume) and (plume or (name == "tall" and u < look.plumes))
             if look.wild and name != "tall" and v < look.wild[1] * smooth(1.6 * fbm(x, y, t.seed + 95, 0.5)):      # 春の小さな花は寄り集まる
