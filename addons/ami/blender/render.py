@@ -1829,7 +1829,7 @@ for _name, _kind in catalog.VIADUCT_BUILDINGS.items():
 for _name, _kind in catalog.DECK_ELEVATORS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.deck_elevator_sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
 
-# 河原の建物（#1332）: 種類ごとに 1 枚（sheetlib の riverbed.py。列 = 絵の版の違い 4 つ、行 = 夏・雪）
+# 河原の建物（#1332）: 種類ごとに 1 枚（sheetlib の riverbed.py。列 = 絵の版の違い 4 つ、行 = 夏・雪・秋・冬・春。丸石は夏・雪だけ）
 for _name, _kind in catalog.RIVERBED_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.riverbed_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
 # 草花の植え込み・低木の寄せ植え（#1461）: 名前ごとに 1 枚（sheetlib の greenery.py。列 = 絵の版 4 つ、行 = 夏・秋・冬・春・雪）

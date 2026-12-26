@@ -400,6 +400,9 @@ DECK_ELEVATORS = {f"{PREFIX}deck_elevator_{_k}": _k for _k in ("glass", "wall")}
 # 河原の建物（#1332。ADR 0039）: type=cur の 1x1。名前 → 描く種類（sheetlib の riverbed.py の kind）。向きは絵の版の違い
 RIVERBED_BUILDINGS = {f"{PREFIX}riverbed_{_k}": _k for _k in ("reed", "gravel", "grass")}
 RIVERBED_LAYOUTS = 4
+# 種類 → 本体の季節の番号の順に並べた、シートの行。5 つなら夏・秋・冬・春・雪、2 つなら夏・雪（本体の決まり）。
+# 行は先に作った夏・雪が 0・1 で、秋・冬・春（#1471）はその下（sheetlib の riverbed.py の ROWS）
+RIVERBED_SEASON_ROWS = {"reed": (0, 2, 3, 4, 1), "gravel": (0, 1), "grass": (0, 2, 3, 4, 1)}
 # 送迎の駐車場とタクシー待機場（#1457。ADR 0051）: type=cur の 1x1。名前 → 描く版（sheetlib の parking.py の kind。用途_版）。
 # 4 向きは枠の向き（地図の回転で保たれる）。車の並びの違いは、向きでなく別の物で分ける
 PARKING_BUILDINGS = {f"{PREFIX}parking_{_k}": _k for _k in ("car_a", "car_b", "car_c", "car_empty", "taxi_a", "taxi_b", "taxi_empty")}
