@@ -1,6 +1,7 @@
 """河原の建物（葦原・丸石の河原・背の低い草むら。#1332）のシート。1×1 の建物で、4 つの layout は向きでなく絵の版の違い。
 
-シートの並び: 列 0〜3 = layout 0〜3、行 0 = 夏・行 1 = 雪（奥の絵）。列 4 は空のセル（行 0 = アイコン、行 1 = カーソルの場所取り。高架下の建物と同じ）。
+シートの並び: 列 0〜3 = layout 0〜3、行 0 = 夏・行 1 = 雪（奥の絵）。葦原と草むらは、続けて 行 2 = 秋・行 3 = 冬・行 4 = 春（ROWS。#1471）。
+列 4 は空のセル（行 0 = アイコン、行 1 = カーソルの場所取り。高架下の建物と同じ）。
 タイルの中心はセルの GROUND_CY（dat のオフセットは -64,-32）。
 公園の植え込み（greenery.py。#1461）もここの Mesh・Tile・色の関数などを使う。直すと植え込みと木立（grove.py）の絵も変わる。
 
@@ -10,10 +11,17 @@
 - 縁の帯では、物を確率で間引いて散らす（線にしない）
 - 葦は株（REED_CLUMPS）を、縁に掛からない株と縁からはみ出す株に分けて版ごとに置く。株の間はゲームの地面のまま
 - 特殊色は使わない（夜はゲームがほかの地面と同じだけ暗くする）
+
+季節（葦原・草むら。#1471）:
+- 株・葉の位置は季節で動かさない。雪のほかの 4 つの季節は、同じ乱数（t.rnd）を同じ順で引き、色・丈・穂の有無だけを変える。
+  （冬の草むらは末尾の花の乱数を引かないが、関数の最後なので位置に影響しない）
+  季節だけの選び（足す穂・枯れたままの茎）は別の乱数（Bank.alt）で引く。色の並びは長さも変えない（choice の引き方が変わる）
+- 地面の芝は冬も緑なので、枯れ色は丈の高い草ほど強く、低い草は緑を残す。夏は色も丈も元のまま（1 画素も変えない）
 """
 import math
 import os
 import random
+from collections import namedtuple
 
 import bpy
 import numpy as np
@@ -50,6 +58,15 @@ def mul(c, k):
 
 def mix(a, b, t):
     return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def grade(c, look, k=1.0):
+    """葉の色 c を look = (寄せる色, 強さ, 明るさ) へ寄せる。濃淡（日なた・日かげ）は c のまま残す"""
+    if not look:
+        return c
+    to, amount, gain = look
+    lum = lambda q: 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2]
+    return mul(mix(c, mul(to, lum(c) / lum(to)), amount * k), 1 + (gain - 1) * k)
 
 
 def smooth(t):
@@ -190,6 +207,47 @@ class Tile:
                     mesh.add([(x, y, z), (x + step, y, z), (x + step, y + step, z), (x, y + step, z)], [(0, 1, 2, 3)], [color(x + step / 2, y + step / 2)] * 4)
 
 
+# 季節の見え方。色は grade の (寄せる色, 強さ, 明るさ)。None は夏の色のまま
+# 草むら: low・mid・tall = 丈ごとの草、soil = 株の下の地、plume = 穂の色、plumes = 穂の無い丈の高い株に穂を足す割合、
+#   flower = 小さな花の色（None は花なし）、wild = 株の先に散らす小さな花の (色, 割合)
+# 葦原: stem = 茎と葉、under = 株の足元、gap = 株の間の低い草、plume・plumes = 穂の色と、足す（負は減らす）割合、old = 去年の枯れ茎のまま残る割合
+Meadow = namedtuple("Meadow", "low mid tall soil height root plume plumes flower wild")
+Reed = namedtuple("Reed", "stem under gap height root plume plumes old")
+MEADOW_LOOKS = {
+    "autumn": Meadow(((152, 162, 64), 0.58, 1.24), ((170, 168, 76), 0.70, 1.13), ((182, 170, 92), 0.80, 0.93), ((126, 138, 56), 0.55, 1.28), 0.96, 0.05,
+                     (206, 196, 162), 0.42, (208, 172, 66), None),
+    "winter": Meadow(((156, 156, 84), 0.66, 1.22), ((174, 166, 98), 0.80, 1.15), ((186, 174, 110), 0.90, 0.97), ((134, 138, 72), 0.60, 1.24), 0.84, 0.14,
+                     (194, 184, 146), 0.0, None, None),
+    "spring": Meadow(((108, 164, 58), 0.45, 1.09), ((116, 166, 62), 0.55, 1.05), ((124, 166, 72), 0.72, 0.95), ((86, 142, 50), 0.45, 1.07), 0.82, 0.08,
+                     None, 0.0, (240, 212, 66), (((240, 214, 76), (240, 214, 76), (236, 236, 222)), 0.22)),
+}
+REED_LOOKS = {
+    "autumn": Reed(((180, 164, 84), 0.66, 1.06), ((124, 118, 56), 0.50, 1.06), ((156, 156, 58), 0.50, 1.06), 0.96, 0.03,
+                   [(220, 207, 178), (206, 190, 156), (230, 220, 196)], 0.26, 0.0),
+    "winter": Reed(((194, 180, 118), 0.88, 1.14), ((134, 126, 74), 0.62, 1.16), ((152, 150, 82), 0.60, 1.10), 0.94, 0.12,
+                   [(204, 192, 158), (192, 178, 140), (216, 206, 178)], -0.45, 0.0),
+    "spring": Reed(((126, 184, 62), 0.75, 1.12), ((100, 140, 54), 0.60, 1.10), ((118, 176, 58), 0.60, 1.18), 0.76, 0.05,
+                   [(204, 192, 158), (192, 178, 140), (216, 206, 178)], -0.80, 0.30),
+}
+REED_OLD = ((192, 178, 116), 0.88, 1.08)                         # 春に残る去年の茎の色
+
+
+class Bank(Tile):
+    """季節の見え方（look。夏・雪は None）と、季節だけの選びの乱数（alt）を持つ升"""
+
+    def __init__(self, seed, var, edge_in, season, looks):
+        super().__init__(seed, var, edge_in)
+        self.look = (looks or {}).get(season)
+        self.alt = random.Random(seed * 104729 + 11)
+
+    def tint(self, cols, part, x, y):
+        """草の色の並びを季節の色へ寄せる。強さは場所でむらにする。縁でも弱めきらない（縁だけ緑だと、並べた面で升の格子が見える）"""
+        if not self.look:
+            return cols
+        k = (0.72 + 0.28 * smooth(self.cover(x, y) / 1.4)) * max(0.45, min(1.1, 0.86 + 0.6 * fbm(x, y, self.seed + 90, 0.6)))
+        return [grade(c, getattr(self.look, part), k) for c in cols]
+
+
 def relief(f, x, y, d=0.7):
     """茂みの日なた・日かげ: 光の来る画面の左の濃さとの差（左の縁が明るく、右の縁が暗い）"""
     return max(-1.0, min(1.0, f(x, y) - f(x - RIGHT.x * d, y - RIGHT.y * d)))
@@ -206,7 +264,7 @@ REED_CLUMPS = (
 
 
 def draw_reed(t, flat, lit, snow):
-    rnd = t.rnd
+    rnd, look = t.rnd, t.look
     clumps = [c for group in REED_CLUMPS[t.var] for c in group]
     base = 0.29 if not snow else 0.36                                   # 雪の絵は倒れた株の分だけ茂みを小さくする
 
@@ -216,11 +274,11 @@ def draw_reed(t, flat, lit, snow):
         return 0.95 * min(near, 1.0) - base + 0.24 * fbm(x, y, t.seed + 4, 0.42) + 0.15 * fbm(x, y, t.seed + 6, 1.3)
 
     if not snow:
-        t.ground(flat, 0.01, lambda x, y: mul(mix((52, 88, 34), (74, 104, 42), 0.5 + 0.5 * fbm(x, y, t.seed, 1.7)), rnd.uniform(0.9, 1.1)),
+        t.ground(flat, 0.01, lambda x, y: mul(t.tint([mix((52, 88, 34), (74, 104, 42), 0.5 + 0.5 * fbm(x, y, t.seed, 1.7))], "under", x, y)[0], rnd.uniform(0.9, 1.1)),
                  lambda x, y: f(x, y) > rnd.uniform(0.02, 0.42))
         stems = [(112, 146, 68), (126, 156, 78), (98, 134, 62), (142, 160, 88)]
         dry = [(170, 162, 98), (154, 152, 86)]
-        plume = [(206, 188, 146), (192, 172, 130), (220, 205, 166)]
+        plume = look.plume if look else [(206, 188, 146), (192, 172, 130), (220, 205, 166)]
     else:
         # 株の足元は雪をかぶった刈り株の色で埋める（白い地面が茎のすき間に縦の線で見えるのを消す）
         t.ground(flat, 0.01, lambda x, y: mul(mix((222, 219, 222), (196, 180, 152), smooth(f(x, y) * 1.9)), rnd.uniform(0.97, 1.03)),
@@ -232,7 +290,7 @@ def draw_reed(t, flat, lit, snow):
         d = f(x, y)
         if d < 0 and rnd.random() > 0.05 * smooth(1 + d / 0.25):                                       # 株の間: 地の芝に、低い草が少し
             if t.keeps(x, y, 1.6) and rnd.random() < (0.36 if not snow else 0.07):
-                flat.tuft(rnd, x, y, rnd.uniform(0.3, 0.65), 4 if not snow else 2, GRASS if not snow else STRAW, w=0.14, root=0.66 if not snow else 0.85)
+                flat.tuft(rnd, x, y, rnd.uniform(0.3, 0.65), 4 if not snow else 2, t.tint(GRASS, "gap", x, y) if not snow else STRAW, w=0.14, root=0.66 if not snow else 0.85)
             continue
         k = smooth(d / 0.62)                                             # 株の縁 0 → 中 1
         if rnd.random() < (0.50 - 0.42 * k if not snow else 0.74 - 0.26 * k):
@@ -240,8 +298,14 @@ def draw_reed(t, flat, lit, snow):
         h = 0.55 + 0.95 * k + rnd.uniform(-0.24, 0.30)
         tone = max(0.78, min(1.2, 1.0 + 0.34 * relief(f, x, y) + 0.06 * k))
         wind = 0.20 + rnd.uniform(-0.18, 0.22)
-        col = mul(rnd.choice(dry if rnd.random() < 0.12 else stems), tone * rnd.uniform(0.9, 1.1))
+        col = rnd.choice(dry if rnd.random() < 0.12 else stems)
         root = 0.46 if not snow else 0.86
+        if look:
+            old = t.alt.random() < look.old
+            col = grade(col, REED_OLD) if old else t.tint([col], "stem", x, y)[0]
+            h *= 0.96 if old else look.height
+            root += look.root
+        col = mul(col, tone * rnd.uniform(0.9, 1.1))
         top = flat.blade(x, y, h, wind, 0.0, 0.13, col, root, 1.12 if not snow else 1.06)
         z = h * rnd.uniform(0.35, 0.85)                                 # 茎から斜め上へ出る長い葉
         p = Vector((x, y, z)) + RIGHT * wind * (z / h) ** 2
@@ -250,8 +314,17 @@ def draw_reed(t, flat, lit, snow):
         flat.ribbon([p, p + RIGHT * s * 0.55 + UP * 0.28, p + RIGHT * s + UP * 0.36], [0.13, 0.12, 0.05], [mul(col, g), mul(col, g + 0.14), mul(col, g + 0.05)])
         if snow and rnd.random() < 0.10:                                 # 葉に載った雪
             flat.ribbon([p, p + RIGHT * s * 0.8 + UP * 0.12], [0.16, 0.12], [SNOW, SNOW])
+        c = None
         if rnd.random() < 0.05 + (0.15 if not snow else 0.22) * k:       # 細い穂（風下へなびく。株の中ほどに多い）
             c = mul(rnd.choice(plume), rnd.uniform(0.95, 1.06))
+        if look:
+            u = t.alt.random()
+            if c and u < -look.plumes:                                   # 冬・春: 穂が落ちた茎
+                c = None
+            elif not c and u < look.plumes * (0.35 + 0.65 * k):          # 秋: 穂を足す
+                c = mul(t.alt.choice(plume), t.alt.uniform(0.92, 1.06))
+                top = top - UP * 0.10                                    # 足した穂で、夏より高くしない
+        if c:
             flat.ribbon([top - UP * 0.06, top + RIGHT * 0.10 + UP * 0.22, top + RIGHT * 0.27 + UP * 0.38], [0.10, 0.145, 0.07], [mul(c, 0.92), c, mul(c, 1.06)])
 
 
@@ -312,11 +385,11 @@ MEADOW_FLOWERS = {0: (220, 196, 74), 2: (222, 220, 204)}   # 小さな花のあ�
 
 
 def draw_meadow(t, flat, lit, snow):
-    rnd = t.rnd
+    rnd, look = t.rnd, t.look
     f = lambda x, y: 0.95 * fbm(x, y, t.seed + 3, 0.27) + 0.42 * fbm(x, y, t.seed + 5, 0.7)
     bare = lambda x, y: fbm(x, y, t.seed + 9, 0.32) + 0.3 * fbm(x, y, t.seed + 31, 1.6)
     if not snow:
-        t.ground(flat, 0.0, lambda x, y: mul(mix((62, 114, 40), (80, 126, 48), 0.5 + 0.5 * fbm(x, y, t.seed, 1.3)), rnd.uniform(0.9, 1.1)),
+        t.ground(flat, 0.0, lambda x, y: mul(t.tint([mix((62, 114, 40), (80, 126, 48), 0.5 + 0.5 * fbm(x, y, t.seed, 1.3))], "soil", x, y)[0], rnd.uniform(0.9, 1.1)),
                  lambda x, y: fbm(x, y, t.seed + 20, 1.4) + 0.4 * f(x, y) > -0.22 and t.cover(x, y) > rnd.uniform(0.1, 1.3))
         t.ground(flat, 0.01, lambda x, y: mul((140, 126, 86), rnd.uniform(0.86, 1.08)),
                  lambda x, y: bare(x, y) > 0.80 and f(x, y) < 0.3 and t.cover(x, y) > 0.7)
@@ -333,21 +406,37 @@ def draw_meadow(t, flat, lit, snow):
             continue
         tone = max(0.78, min(1.2, 1.0 + 0.24 * relief(f, x, y) + 0.06 * d))
         h = MEADOW_H[name] * rnd.uniform(0.75, 1.2)
-        flat.tuft(rnd, x, y, h, 5 if not snow else 3, [mul(q, tone) for q in pal[name]], w=0.15, root=0.52 if not snow else 0.8)
-        if name == "tall" and rnd.random() < 0.22:                     # チガヤ・オギの白い穂
+        root = 0.52 if not snow else 0.8
+        if look:
+            h *= look.height
+            root += look.root
+        flat.tuft(rnd, x, y, h, 5 if not snow else 3, [mul(q, tone) for q in t.tint(pal[name], name, x, y)], w=0.15, root=root)
+        plume = name == "tall" and rnd.random() < 0.22                 # チガヤ・オギの白い穂
+        if look:
+            # plume は穂の色（None なら穂なし）、plumes > 0 なら秋の細長い穂を足す。冬は 0 で、夏の形の穂を色だけ変えて残す
+            u, v = t.alt.random(), t.alt.random()
+            plume = bool(look.plume) and (plume or (name == "tall" and u < look.plumes))
+            if look.wild and name != "tall" and v < look.wild[1] * smooth(1.6 * fbm(x, y, t.seed + 95, 0.5)):      # 春の小さな花は寄り集まる
+                p, q = Vector((x, y, h * 0.95)) + RIGHT * t.alt.uniform(-0.2, 0.2), t.alt.choice(look.wild[0])
+                flat.ribbon([p, p + UP * 0.15], [0.16, 0.16], [q, q])
+        if plume and look and look.plumes:                             # 秋: 風下へなびく、細長い穂
+            top, q = Vector((x, y, h * 0.92)) + RIGHT * 0.1, mul(look.plume, t.alt.uniform(0.90, 1.05))
+            flat.ribbon([top, top + RIGHT * 0.09 + UP * 0.20, top + RIGHT * 0.26 + UP * 0.34], [0.10, 0.16, 0.08], [mul(q, 0.88), q, mul(q, 1.04)])
+        elif plume:
             top = Vector((x, y, h * 1.05)) + RIGHT * 0.1
-            q = (208, 202, 172) if not snow else SNOW
+            q = look.plume if look else (208, 202, 172) if not snow else SNOW
             flat.ribbon([top, top + RIGHT * 0.10 + UP * 0.32], [0.16, 0.12], [mul(q, 0.94), q])
-    if not snow and t.var in MEADOW_FLOWERS:
-        q = MEADOW_FLOWERS[t.var]
+    if not snow and t.var in MEADOW_FLOWERS and not (look and not look.flower):
+        q = look.flower if look else MEADOW_FLOWERS[t.var]
         cx, cy = rnd.uniform(-2.5, 2.5), rnd.uniform(-2.5, 2.5)
         for _ in range(9):
             p = Vector((cx + rnd.gauss(0, 0.9), cy + rnd.gauss(0, 0.9), rnd.uniform(0.6, 0.95)))
             flat.ribbon([p, p + UP * 0.15], [0.15, 0.15], [q, q])
 
 
-# 種類 → (描く関数, 乱数の種の始め, 縁の引っ込む幅)
-KINDS = {"reed": (draw_reed, 100, EDGE_IN), "gravel": (draw_gravel, 200, EDGE_IN), "grass": (draw_meadow, 300, GRASS_EDGE_IN)}
+# 種類 → (描く関数, 乱数の種の始め, 縁の引っ込む幅, 季節の見え方)。見え方の無い種類は夏・雪の 2 行だけ
+KINDS = {"reed": (draw_reed, 100, EDGE_IN, REED_LOOKS), "gravel": (draw_gravel, 200, EDGE_IN, None), "grass": (draw_meadow, 300, GRASS_EDGE_IN, MEADOW_LOOKS)}
+ROWS = ("summer", "snow", "autumn", "winter", "spring")          # シートの行。夏・雪の行を先に作ったので、本体の季節の番号の順ではない（対応は catalog.RIVERBED_SEASON_ROWS）
 
 
 def _binary_alpha(path):
@@ -360,21 +449,22 @@ def _binary_alpha(path):
 
 def riverbed_sheet(sheet, work, kind):
     """河原の建物のシート（kind は KINDS のキー）。work は途中のセルを置くディレクトリ"""
-    draw, seed, edge_in = KINDS[kind]
+    draw, seed, edge_in, looks = KINDS[kind]
+    rows = ROWS if looks else ROWS[:2]
     set_anchor(GROUND_CY)
     scene = bpy.context.scene
     base = os.path.basename(sheet)[:-4]
     saved, scene.eevee.taa_render_samples = scene.eevee.taa_render_samples, SAMPLES
     cells = {}
-    for row, season in enumerate(("summer", "snow")):
+    for row, season in enumerate(rows):
         for var in range(LAYOUTS):
             clear_models()
             flat, lit = Mesh(False), Mesh(True)
-            draw(Tile(seed + var, var, edge_in), flat, lit, season == "snow")
+            draw(Bank(seed + var, var, edge_in, season, looks), flat, lit, season == "snow")
             flat.build("riverbed_flat")
             lit.build("riverbed_lit")
             cells[(row, var)] = _binary_alpha(render_cell(f"{base}_l{var}_{season}"))
     scene.eevee.taa_render_samples = saved
     empty = save_empty_cell(work, base)
-    cells[(0, LAYOUTS)] = cells[(1, LAYOUTS)] = empty
-    make_sheet(cells, 2, LAYOUTS + 1, sheet)
+    cells.update({(row, LAYOUTS): empty for row in range(len(rows))})
+    make_sheet(cells, len(rows), LAYOUTS + 1, sheet)

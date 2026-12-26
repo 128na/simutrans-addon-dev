@@ -702,7 +702,8 @@ def deck_elevator_dat_text(name):
 
 
 def riverbed_dat_text(name):
-    """河原の建物（#1332。ADR 0039）の dat。シートの列は layout（絵の版の違い）、行は夏・雪。費用は盛土の建物と同じ。
+    """河原の建物（#1332。ADR 0039）の dat。シートの列は layout（絵の版の違い）、行は夏・雪・秋・冬・春
+    （丸石は夏・雪だけ。季節の番号との対応は catalog.RIVERBED_SEASON_ROWS）。費用は盛土の建物と同じ。
     名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     v = EMBANKMENT_BUILDING_VALUES
     layouts = catalog.RIVERBED_LAYOUTS
@@ -711,8 +712,8 @@ def riverbed_dat_text(name):
                 after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
     for layout in range(layouts):
-        for season in (0, 1):
-            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
+        for season, row in enumerate(catalog.RIVERBED_SEASON_ROWS[catalog.RIVERBED_BUILDINGS[name]]):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{row}.{layout},{OFFSET}")
     return NL.join(out) + NL
 
 
