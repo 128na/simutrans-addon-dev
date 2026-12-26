@@ -11,7 +11,7 @@
       名前に無ければその組が捨てられる
     - 同じ物の ja と en の名前で、数字が同じ（英語の one〜seven・twin は数字に直す。#1047）
     - en の訳は ASCII だけ（日本語が混ざらない）で「(AMI」を含み、ja の訳は「（AMI」を含む
-    - 停留所の名前に入る建物（type=cur・mon）の訳は「名前\\n\\n（AMI）」の形（en は「name\\n\\n(AMI)」）で、1 行目が 62 バイト以内。
+    - 停留所の名前に入る建物（type=cur）の訳は「名前\\n\\n（AMI）」の形（en は「name\\n\\n(AMI)」）で、1 行目が 62 バイト以内。
       本体は停留所の名前に訳の 2 行目の手前まで（改行 2 つで止まる）を 62 バイトまで写し、超えると字の途中でも切る
       （simhalt.cc の create_name・utils/simstring.cc の make_single_line_string。#1496）。en の盛土の坂の脇の版だけは長さを見ない
 配る zip には release.py が release/text/ の全部を入れる。
@@ -29,7 +29,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオ�
 TEXTS = os.path.join(HERE, "release", "text")
 SRC_DIRS = ("src", "src256")
 MARKS = {"ja": "（AMI", "en": "(AMI"}
-NAMED_TYPES = ("cur", "mon")  # 停留所の名前に使われる建物の type
+NAMED_TYPE = "cur"  # 停留所の名前に訳が写る建物の type（mon は固定の名前が使われ、訳は写らない）
 NAMED_LINE2 = {"ja": "（AMI）", "en": "(AMI)"}
 MAX_BYTES = 62
 EN_LONG = "ami_embankment_building_ramp"  # en の 1 行目が 62 バイトを超えている版（#1496）
@@ -53,7 +53,7 @@ def named_names(root=HERE):
         for path in dat_files(os.path.join(root, d)):
             for block in dat_blocks(path):
                 kv = {k.lower(): v for k, v in block}
-                if kv.get("obj") == "building" and kv.get("type", "").lower() in NAMED_TYPES:
+                if kv.get("obj") == "building" and kv.get("type", "").lower() == NAMED_TYPE:
                     names.add(kv.get("name"))
     return names
 
@@ -185,9 +185,17 @@ def self_test():
     ok = ("あ" * 20 + "\\n\\n（AMI）", "a" * 62 + "\\n\\n(AMI)")
     errors += [f"正しい建物の訳で誤り: {e}" for e in named_check(*ok)]
     for label, ja, en in (("（AMI）が 1 行目", "あ（AMI）", ok[1]), ("改行が 1 つ", "あ\\n（AMI）", ok[1]),
-                          ("ja の 1 行目が長い", "あ" * 21 + "\\n\\n（AMI）", ok[1]), ("en の 1 行目が長い", ok[0], "a" * 63 + "\\n\\n(AMI)")):
+                          ("ja の 1 行目が長い", "あ" * 21 + "\\n\\n（AMI）", ok[1]), ("en の 1 行目が長い", ok[0], "a" * 63 + "\\n\\n(AMI)"),
+                          ("1 行目に改行", "あ\\nい\\n\\n（AMI）", ok[1]), ("1 行目の末尾に空白", "あ \\n\\n（AMI）", ok[1])):
         if not named_check(ja, en):
             errors.append(f"見逃した: {label}")
+    long_en = [(EN_LONG + "_x", "a" * 63 + "\\n\\n(AMI)")]  # 長さを見ないのは、この版の en だけ
+    if named_errors("en", long_en, {EN_LONG + "_x"}):
+        errors.append("en の除外の版の長い訳が落ちる")
+    if not named_errors("ja", [(EN_LONG + "_x", "あ" * 21 + "\\n\\n（AMI）")], {EN_LONG + "_x"}):
+        errors.append("見逃した: en の除外の版の ja の長い訳")
+    if not named_errors("en", [("ami_embankment_building_x", long_en[0][1])], {"ami_embankment_building_x"}):
+        errors.append("見逃した: 除外でない盛土の版の en の長い訳")
     with tempfile.TemporaryDirectory() as d:  # --- を忘れた dat でも、前の物の名前が消えない
         os.mkdir(os.path.join(d, "src"))
         with open(os.path.join(d, "src", "t.dat"), "w", encoding="utf8") as f:
@@ -203,7 +211,7 @@ def self_test():
             errors.append(f"--- の無い dat の名前が欠ける・提供用の dat を除けない: {sorted(dat_names(d))}")
     if errors:
         sys.exit("[check_texts] self-test 失敗: " + " / ".join(errors))
-    print(f"[check_texts] self-test ok（見つける {len(bad) + 4}）")
+    print(f"[check_texts] self-test ok（見つける {len(bad) + 8}）")
 
 
 def main():
