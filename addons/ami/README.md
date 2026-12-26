@@ -687,8 +687,10 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 
 - 撮影（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）: 版の公開の前に撮る場所は、`index.tsv`（物の名前 → 升の原点）と見本の区画（`catalog.py` の `REUSE`）から引くので、座標を手で書かない。
   `GAME_DIR=<検証用のフォルダ> PORT=47200 VERSION=v1.12 bash ingame/checkmap_shot.sh station viaduct 'ami_crossing_*sidewalk*'`
-  指定は物か見本の区画の名前の glob、区画の見出しの一部（`踏切`・`空港` など）、`no`（`36-05`）。一覧は `python -X utf8 ingame/checkmap_shot.py --index <出力先>/index.tsv --list`。環境変数 `SEASONS`（既定 `summer snow`）・`TIMES`（`day night`。既定 `day`）・`ZOOMS`（`1 2`。既定 `1`）。出力は `work/checkmap_shot/<版>/`。
+  指定は物か見本の区画の名前の glob、区画の見出しの一部（`踏切`・`空港` など）、`no`（`36-05`）。一覧は `python -X utf8 ingame/checkmap_shot.py --index <出力先>/index.tsv --list`。区画の見出しは部分一致なので、短い語は枚数の上限（`MAX_SHOTS`。既定 150）を超えやすい（`turntable` は温暖と降雪の等倍で 180 枚。2026-12-26）。撮る前に `--list` で名前を見るか、`python -X utf8 ingame/checkmap_shot.py --index <出力先>/index.tsv --plan --out work/shots <指定>` で枚数を見る。環境変数 `PAKS`（既定 `dist/ami_*.pak`）で pak を差し替えると、同じ地図を前の版の pak で撮って前後を比べられる。転車台の床の色と高速道路の合流は、検証マップの升では見えないので、見本の nut（`turntable_sample.nut`・`expwy_main_sample.nut`・`expwy_lane_sample.nut`）で敷いて撮る。環境変数 `SEASONS`（既定 `summer snow`）・`TIMES`（`day night`。既定 `day`）・`ZOOMS`（`1 2`。既定 `1`）。出力は `work/checkmap_shot/<版>/`。
   閉じた踏切は、検証マップに列車が無いので、踏切の見本に列車を走らせて撮る: `GAME_DIR=… PORT=… VERSION=v1.12 bash ingame/checkmap_shot.sh --closed "local sidewalk" ["ballast concrete"]`（道路の種類と線路の種類で、撮りたい組だけを指定する。道路は local general trunk expressway sidewalk、線路は ballast concrete ladder slab wood。`TIMES`・`ZOOMS`・`SEASONS` は効かず、夜は `DAYNIGHT_LEVEL=4` を付ける）
+
+- 地図の AMI の物を名前ごとに数える: ゲームを `PORT` で開いた状態で `PORT=47200 bash ingame/count_lib.sh [<出力先>]`（1024 四方で約 5 分。踏切は数に入らない）。
 
 ### 風景の見本だけの地図（`ami_catalog.sve`）
 

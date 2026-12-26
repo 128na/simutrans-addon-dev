@@ -70,6 +70,41 @@ class DeckLampTest(unittest.TestCase):
 
         self.assertEqual([corner(i) for i in range(4, 12)], ["左", "右", "上", "下", "上", "下", "右", "左"])
 
+    def test_front_pool_avoids_fence(self):
+        """柵の手前に描く灯（foreground に入る e・n と、斜めの 4 枚）の光は、柵の絵の画素に乗らない。
+        柵のセルは、柵の dat の奥（backimage）と手前（frontimage）のキーが指す位置。#1448"""
+        fence_dir = os.path.join(ROOT, "src")
+        with open(os.path.join(fence_dir, "ami_wall_sidewalk_single.dat"), encoding="utf-8") as f:
+            keys = re.findall(r"^frontimage\[(\w+)\]=ami_wall_sidewalk_single\.(\d+)\.(\d+),", f.read(), re.M)
+        front_cells = {k: (int(r), int(c)) for k, r, c in keys}
+
+        def load(path):
+            with Image.open(path) as f:
+                return np.array(f.convert("RGBA"))
+
+        lamps = load(os.path.join(fence_dir, NAME + ".png"))
+        fence = load(os.path.join(fence_dir, "ami_wall_sidewalk_single.png"))
+
+        def cell(a, r, c):
+            return a[r * 256:(r + 1) * 256, c * 256:(c + 1) * 256]
+
+        def on_fence(key):
+            r, c = front_cells[key]  # 奥の絵は、手前の絵の 4 行上の同じ列
+            return sum(((cell(fence, y, c)[..., 3] > 0) & (cell(fence, y, c)[..., :3] != EMPTY).any(axis=2)) for y in (r, r - 4)) > 0
+
+        def pool_on_fence(i, key):
+            a = cell(lamps, *divmod(i, 4))
+            light = (a[..., 3] > 0) & (a[..., 3] < 255)
+            return int((light & on_fence(key)).sum())
+
+        # 灯のシートのセル番号と、下にある柵の絵のキー。image[0]=n・[3]=e と、diagonal の ne-e・se-e・nw-n・sw-s が手前に描かれる
+        front = [(0, "ns"), (3, "ew"), (4 + 1, "ne"), (4 + 2, "se"), (4 + 4, "nw"), (4 + 6, "sw")]
+        for i, key in front:
+            with self.subTest(cell=i, fence=key):
+                self.assertEqual(pool_on_fence(i, key), 0)
+        # 奥の灯の光は柵に重なる（本体は柵を後から描くので問題ない）。重なる絵が無いなら、上の確かめは何も見ていない
+        self.assertGreater(pool_on_fence(1, "ns") + pool_on_fence(2, "ew"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -62,6 +62,12 @@ python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_
 
 2 つ目は、筋の 14 画素を `e` の手前の絵が描いたと出る。図は #418 の時点の画面で、シートはその後に描き直したので、一致の割合は低め（約 0.57。当時のシートなら 0.86）。
 
+## シートのセルと雪の行（絵を自分で切り出すとき）
+
+- セルは、pak128 向けの描画が 256px、256 版（環境変数 `SHEET_PAK_SIZE=256`）が 512px（`blender/sheetlib/core.py` の `CELL`）。dat の参照は `シート名.行.列`。
+- 雪の絵の行は、dat で探すのが確か。季節の番号が `[1]` のキーが指す行が雪の絵（way は `image[ns][1]`、橋は `backimage[ns][1]`、踏切は `openimage[ns][1]`、建物は `backimage[…]` の最後の `[1]`）。
+- 夏の行から雪の行までのずらしは種類で違う。定義は [`blender/sheet_rows.py`](blender/sheet_rows.py) の `…_SNOW_ROWS`・`…_SNOW_ROW` の 1 か所。
+
 ## ゲームでの見え方の下見（`zoom_preview.py`）
 
 シートのセルが、ゲームの画面でどう見えるかを、ゲームを起動せずに並べる（[#1218](https://github.com/128na/simutrans-addon-dev/issues/1218)）。pak256 の同じ名前の道具（128-bit-net/pak256 の b835f316）を下敷きにした。Pillow と numpy。Blender は要らない。
@@ -503,7 +509,7 @@ bash addons/blender-poc/check.sh         # ruff だけ
 
 - 手元で要るもの: Python、gh（サインイン済み。makeobj を取るとき）、curl（dat_linter を取るとき）、uvx か pipx（ruff）。makeobj と dat_linter は `~/.cache/simutrans-addon-dev/ci-tools` に取ってくる（`TOOLS_DIR` で変えられる）。`MAKEOBJ_FROM_PATH=1` で `PATH` の makeobj を使う
 - クラウドの Claude Code（Claude Code on the web）では、`gh release download` が GraphQL の拒否で通らない。dat_linter はリリースの配布物の URL から curl で取り、makeobj は gh で取れないとき `ci.env` の `MAKEOBJ_FALLBACK_URL`（同じ版の Linux 版。SourceForge）から取る。道具を前もって入れるのは `addons/ami/setup-cloud.sh`（環境のセットアップスクリプトから呼ぶ。`addons/ami/README.md` の「クラウドの Claude Code での検査」）
-- AMI の pak には本家の makeobj が要る（CI は本家 125.0 の配布物の 60.12。2026-12-20 の CI のログ。OTRP の fork の makeobj は近い斜めの画像のキー `diagonal[close1]`・`[close2]` を知らない。2026-11-20）
+- AMI の pak には本家の makeobj が要る（CI は本家 125.0 の配布物の 60.12。2026-12-20 の CI のログ。OTRP の fork の makeobj は近い斜めの画像のキー `diagonal[close1]`・`[close2]` を知らない。2026-11-20。標識の斜めの絵 `diagonal[n]` も知らず、`ignored (check spelling)` の警告だけで終了コード 0 のまま絵が pak に入らない。`pack/build.py` は警告で止まるが、makeobj を手で流すときは警告を読む。2026-12-26、fork の c0e87f6 の 60.5 で確かめた）
 - `ci/check_md_links.py`: すべての md（`.claude/worktrees/` を除く）の相対リンクとアンカーを検査する（`.github/workflows/md-links.yml`。#315・#319）。docs-lint がリンクを見るのは直下と `docs/` の md だけで、アンカーは見ない（そこのリンク切れは両方が挙げる）。手元では `python -X utf8 tools/ci/check_md_links.py`、道具のテストは `python -X utf8 -m unittest discover -s tools/ci -p "test_*.py"`
 - `ci/test_doc_lists.py`: 手で写した一覧 2 つ（`sheetlib/__init__.py` の先頭の説明のモジュール、AMI の `docs/objects/icons.md` の表の左上の字）が、元の物と同じかを見る。上の道具のテストと一緒に `md-links.yml` で走る（#1030）
 - `ci/run_tests.py [--jobs N] <テストのフォルダ>`: フォルダ直下の `test_*.py` を 1 本ずつ別のプロセスの `unittest` で、並べて流す（`addons/ami/check.sh` が `addons/ami/tests` に使う。#1278）。ほかのテストの `sys.path` や読み込んだモジュールは残らないので、テストは 1 本だけで読み込めるように書く
