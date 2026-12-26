@@ -2,6 +2,7 @@
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender")
@@ -120,6 +121,23 @@ class AmiRenderAfterTest(unittest.TestCase):
         env = dict(os.environ, SHEET_PAK_SIZE="128", PYTHONPATH=TOOLS)
         r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
+
+
+class StaleMarkerTest(unittest.TestCase):
+    """名前の変わった古い対象の印（#1448）"""
+
+    def test_only_marked_unknown_names_are_stale(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("old_json.json", "old_files.files", "live.json"):
+                open(os.path.join(d, name), "w").close()
+            targets = ["old_json", "old_files", "live", "typo", "new"]
+            self.assertEqual(render_order.stale_markers(d, targets, {"live", "new"}), ["old_json", "old_files"])
+
+    def test_warning_drops_names_not_in_list(self):
+        findings = [("reader", "old", ["a.png"]), ("reader", "live", ["a.png"]), ("gone", "live", ["b.png"])]
+        kept, stale = render_order.drop_stale(findings, {"reader", "live"})
+        self.assertEqual(kept, [("reader", "live", ["a.png"])])
+        self.assertEqual(stale, ["gone", "old"])
 
 
 if __name__ == "__main__":
