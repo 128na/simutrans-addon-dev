@@ -128,47 +128,47 @@ ami_embankment_back_closed
 ami_embankment_back_pyramid
 盛土（奥・角が四角錐）（AMI）
 ami_embankment_building_slope
-盛土の建物（法面・1 段の法面）（AMI）
+盛土の建物（法面・1 段の法面）\n\n（AMI）
 ami_embankment_building_angle
-盛土の建物（角・内の角）（AMI）
+盛土の建物（角・内の角）\n\n（AMI）
 ami_embankment_building_ramp1_fill
-盛土の建物（1 段の坂の脇・外が低い・左右）（AMI）
+盛土の建物（1 段の坂の脇・外が低い・左右）\n\n（AMI）
 ami_embankment_building_ramp1_cut
-盛土の建物（1 段の坂の脇・外が高い・左右）（AMI）
+盛土の建物（1 段の坂の脇・外が高い・左右）\n\n（AMI）
 ami_embankment_building_ramp_fill
-盛土の建物（2 段の坂の脇・外が低い・左右）（AMI）
+盛土の建物（2 段の坂の脇・外が低い・左右）\n\n（AMI）
 ami_embankment_building_ramp_edge
-盛土の建物（2 段の坂の脇・台地の縁・左右）（AMI）
+盛土の建物（2 段の坂の脇・台地の縁・左右）\n\n（AMI）
 ami_embankment_building_ramp_cut
-盛土の建物（2 段の坂の脇・外が高い・左右）（AMI）
+盛土の建物（2 段の坂の脇・外が高い・左右）\n\n（AMI）
 ami_embankment_building
-盛土の建物（法面）（AMI）
+盛土の建物（法面）\n\n（AMI）
 ami_embankment_building_corner
-盛土の建物（角）（AMI）
+盛土の建物（角）\n\n（AMI）
 ami_embankment_building_inner
-盛土の建物（内の角）（AMI）
+盛土の建物（内の角）\n\n（AMI）
 ami_embankment_building_low
-盛土の建物（1 段の法面）（AMI）
+盛土の建物（1 段の法面）\n\n（AMI）
 ami_embankment_building_ramp1_cut_left
-盛土の建物（1 段の坂の脇・外が高い・左）（AMI）
+盛土の建物（1 段の坂の脇・外が高い・左）\n\n（AMI）
 ami_embankment_building_ramp1_cut_right
-盛土の建物（1 段の坂の脇・外が高い・右）（AMI）
+盛土の建物（1 段の坂の脇・外が高い・右）\n\n（AMI）
 ami_embankment_building_ramp1_fill_left
-盛土の建物（1 段の坂の脇・外が低い・左）（AMI）
+盛土の建物（1 段の坂の脇・外が低い・左）\n\n（AMI）
 ami_embankment_building_ramp1_fill_right
-盛土の建物（1 段の坂の脇・外が低い・右）（AMI）
+盛土の建物（1 段の坂の脇・外が低い・右）\n\n（AMI）
 ami_embankment_building_ramp_cut_left
-盛土の建物（2 段の坂の脇・外が高い・左）（AMI）
+盛土の建物（2 段の坂の脇・外が高い・左）\n\n（AMI）
 ami_embankment_building_ramp_cut_right
-盛土の建物（2 段の坂の脇・外が高い・右）（AMI）
+盛土の建物（2 段の坂の脇・外が高い・右）\n\n（AMI）
 ami_embankment_building_ramp_edge_left
-盛土の建物（2 段の坂の脇・台地の縁・左）（AMI）
+盛土の建物（2 段の坂の脇・台地の縁・左）\n\n（AMI）
 ami_embankment_building_ramp_edge_right
-盛土の建物（2 段の坂の脇・台地の縁・右）（AMI）
+盛土の建物（2 段の坂の脇・台地の縁・右）\n\n（AMI）
 ami_embankment_building_ramp_fill_left
-盛土の建物（2 段の坂の脇・外が低い・左）（AMI）
+盛土の建物（2 段の坂の脇・外が低い・左）\n\n（AMI）
 ami_embankment_building_ramp_fill_right
-盛土の建物（2 段の坂の脇・外が低い・右）（AMI）
+盛土の建物（2 段の坂の脇・外が低い・右）\n\n（AMI）
 ami_embankment_front
 盛土（手前）（AMI）
 ami_embankment_front_closed
@@ -1040,58 +1040,58 @@ ami_stop_shelter_wood_bus
 ami_stop_shelter_wood_taxi
 停留所・タクシー乗り場（木造）（AMI）
 ami_viaduct_shop_a
-高架下の店（青果と雑貨）（AMI）
+高架下の店（青果と雑貨）\n\n（AMI）
 ami_viaduct_shop_b
-高架下の店（食べ物屋とシャッター）（AMI）
+高架下の店（食べ物屋とシャッター）\n\n（AMI）
 ami_viaduct_gate
-高架下の改札口（AMI）
+高架下の改札口\n\n（AMI）
 ami_viaduct_bicycle
-高架下の駐輪場（AMI）
+高架下の駐輪場\n\n（AMI）
 ami_viaduct_bicycle_open
-高架下の駐輪場（屋根なし）（AMI）
+高架下の駐輪場（屋根なし）\n\n（AMI）
 ami_deck_elevator_glass
-歩行者デッキのエレベーター（ガラス）（AMI）
+歩行者デッキのエレベーター（ガラス）\n\n（AMI）
 ami_deck_elevator_wall
-歩行者デッキのエレベーター（灰色の壁）（AMI）
+歩行者デッキのエレベーター（灰色の壁）\n\n（AMI）
 ami_riverbed_reed
-河原の葦原（AMI）
+河原の葦原\n\n（AMI）
 ami_riverbed_gravel
-丸石の河原（AMI）
+丸石の河原\n\n（AMI）
 ami_riverbed_grass
-河原の草むら（AMI）
+河原の草むら\n\n（AMI）
 ami_parking_car_a
-送迎の駐車場（3 台）（AMI）
+送迎の駐車場（3 台）\n\n（AMI）
 ami_parking_car_b
-送迎の駐車場（2 台）（AMI）
+送迎の駐車場（2 台）\n\n（AMI）
 ami_parking_car_c
-送迎の駐車場（1 台）（AMI）
+送迎の駐車場（1 台）\n\n（AMI）
 ami_parking_car_empty
-送迎の駐車場（空き）（AMI）
+送迎の駐車場（空き）\n\n（AMI）
 ami_parking_taxi_a
-タクシー待機場（4 台）（AMI）
+タクシー待機場（4 台）\n\n（AMI）
 ami_parking_taxi_b
-タクシー待機場（3 台）（AMI）
+タクシー待機場（3 台）\n\n（AMI）
 ami_parking_taxi_empty
-タクシー待機場（空き）（AMI）
+タクシー待機場（空き）\n\n（AMI）
 ami_flowerbed_mix_pink
-草花の植え込み（野の花・赤紫）（AMI）
+草花の植え込み（野の花・赤紫）\n\n（AMI）
 ami_flowerbed_mix_yellow
-草花の植え込み（野の花・黄白）（AMI）
+草花の植え込み（野の花・黄白）\n\n（AMI）
 ami_flowerbed_block_pink
-草花の植え込み（色寄せ・赤紫）（AMI）
+草花の植え込み（色寄せ・赤紫）\n\n（AMI）
 ami_flowerbed_block_yellow
-草花の植え込み（色寄せ・黄白）（AMI）
+草花の植え込み（色寄せ・黄白）\n\n（AMI）
 ami_flowerbed_tall_pink
-草花の植え込み（丈の高い花・赤紫）（AMI）
+草花の植え込み（丈の高い花・赤紫）\n\n（AMI）
 ami_flowerbed_tall_yellow
-草花の植え込み（丈の高い花・黄白）（AMI）
+草花の植え込み（丈の高い花・黄白）\n\n（AMI）
 ami_shrubbery_azalea
-つつじの植え込み（AMI）
+つつじの植え込み\n\n（AMI）
 ami_shrubbery_grass
-低木と下草の植え込み（AMI）
+低木と下草の植え込み\n\n（AMI）
 ami_grove_bright
-雑木林（明るい木立）（AMI）
+雑木林（明るい木立）\n\n（AMI）
 ami_grove_deep
-常緑の混じる木立（AMI）
+常緑の混じる木立\n\n（AMI）
 ami_grove_open
-疎らな木立（AMI）
+疎らな木立\n\n（AMI）
