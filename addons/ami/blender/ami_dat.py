@@ -1496,7 +1496,8 @@ def write_all():
         put(depot.name, depot_dat_text(depot))
     put(catalog.RAIL_YARD, yard_dat_text(catalog.RAIL_YARD))
     put(catalog.RAIL_PLATFORM, platform_dat_text(catalog.RAIL_PLATFORM))
-    put(catalog.RAIL_CANOPY, canopy_dat_text(catalog.RAIL_CANOPY))
+    for name in catalog.RAIL_CANOPIES:  # 上屋つきのホーム: 木の上屋（#1330）と都市型の 2 物（#1451）
+        put(name, canopy_dat_text(name))
     put(catalog.RAIL_STATION, station_house_dat_text(catalog.RAIL_STATION))
     for name in catalog.RAIL_FOOTBRIDGES:
         put(name, footbridge_dat_text(name))

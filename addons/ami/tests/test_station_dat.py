@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))
-from catalog import RAIL_FOOTBRIDGES  # noqa: E402
+from catalog import RAIL_CANOPIES, RAIL_FOOTBRIDGES  # noqa: E402
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
 from platform_layout import base_across, platform_orbits, rot  # noqa: E402
@@ -44,47 +44,58 @@ class StationDat(unittest.TestCase):
         lit = [*range(16), *range(17, 24, 2), *range(24, 32, 2), *range(32, 40, 2), *range(48, 96), *range(104, 112)]
         want.update({("backimage" if ("frontimage", la, s) in want else "frontimage", la, s): (16 + 7 * s + la // 16, la % 16) for la in lit for s in (0, 1)})
         self.assertEqual(len(want), 2 * (112 + 16 + 84))
-        self.check("ami_rail_platform_canopy", 112, want, ("type=stop", "cost=120000", "noconstruction=1"))
+        for name in RAIL_CANOPIES:
+            with self.subTest(name):
+                self.check(name, 112, want, ("type=stop", "cost=120000", "noconstruction=1"))
 
     def test_canopy_light_holes(self):
         """床が手前の絵の配置（平地と坂のビット 3）で、床を抜いて光を置いた画素の下には、奥の絵の床がある（無いと、床に下の地面が覗く。#1419）"""
-        a = np.array(Image.open(os.path.join(SRC, "ami_rail_platform_canopy.png")).convert("RGBA"))
-        size = 256
-        cell = lambda row, col: a[row * size:(row + 1) * size, col * size:(col + 1) * size]  # noqa: E731
-        lights = 0
-        for la in (la for la in (*range(16), *range(48, 96), *range(104, 112)) if la & 8):
-            for s in (0, 1):
-                light = (cell(8 * s + la // 16, la % 16)[..., 3] > 0) & (cell(8 * s + la // 16, la % 16)[..., 3] < 255)
-                under = cell(16 + 7 * s + la // 16, la % 16)
-                bare = (under[..., 3] < 255) | (under[..., :3] == (231, 255, 255)).all(axis=2)
-                self.assertEqual(int((light & bare).sum()), 0, f"layout {la} 季節 {s}")
-                lights += int(light.any())
-        self.assertEqual(lights, 2 * 40)
+        for name in RAIL_CANOPIES:
+            a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
+            size = 256
+            cell = lambda row, col: a[row * size:(row + 1) * size, col * size:(col + 1) * size]  # noqa: E731
+            lights = 0
+            for la in (la for la in (*range(16), *range(48, 96), *range(104, 112)) if la & 8):
+                for s in (0, 1):
+                    light = (cell(8 * s + la // 16, la % 16)[..., 3] > 0) & (cell(8 * s + la // 16, la % 16)[..., 3] < 255)
+                    under = cell(16 + 7 * s + la // 16, la % 16)
+                    bare = (under[..., 3] < 255) | (under[..., :3] == (231, 255, 255)).all(axis=2)
+                    self.assertEqual(int((light & bare).sum()), 0, f"layout {la} 季節 {s}")
+                    lights += int(light.any())
+            self.assertEqual(lights, 2 * 40)
 
     def test_canopy_light_clear_of_trains(self):
         """灯具のある配置には、夏も雪も光の画素があり、どれも線路の中心から 1.75 以上離れている（手前の絵なので、近いと停まった車両にかぶる。#1419）"""
-        a = np.array(Image.open(os.path.join(SRC, "ami_rail_platform_canopy.png")).convert("RGBA"))
-        orbits = platform_orbits()
-        for la in (*range(16), *range(17, 24, 2), *range(24, 32, 2), *range(32, 40, 2), *range(41, 48, 2), *range(48, 112)):
-            for s in (0, 1):
-                if 40 <= la < 48 or 96 <= la < 104:      # 奥と手前に分ける配置は、手前の絵に描き足す
-                    row = 8 * s + 7
-                else:                                    # 床が手前の絵の配置はその絵に、ほかは光だけの行に置く
-                    row = 8 * s + la // 16 if la & 8 and not 16 <= la < 48 else 16 + 7 * s + la // 16
-                c = a[row * 256:row * 256 + 256, la % 16 * 256:la % 16 * 256 + 256]
-                yy, xx = np.nonzero((c[..., 3] > 0) & (c[..., 3] < 255) & (c[..., :3] == 77).all(axis=2))
-                self.assertGreater(len(yy), 0, f"layout {la} 季節 {s}")
-                # 画素 → 床の面（高さ 5px、坂は高い端で 16・32px 上がる）の世界の座標。x + y が画面の右、x - y が下
-                right, down = (xx + 0.5 - 128) / 6.4, 0.0
-                rise = 0 if la < 48 else 16 if la < 80 else 32
-                sign = 1 if (la & 0xF0 in (48, 80)) == bool(la & 1) else -1
-                for _ in range(40):
-                    along = (right + down) / 2 if la & 1 else (right - down) / 2
-                    down = (yy + 0.5 - 186 + rise * (5 + sign * along) / 10) / 3.2
-                base, turns = orbits[la]
-                ax, ay = rot(base_across(base), turns)
-                away = (right + down) / 2 * ax + (right - down) / 2 * ay + (5 / 2 ** 0.5 if 16 <= la < 48 else 0)    # 斜めの線路は、タイルの中心から外れている
-                self.assertGreaterEqual(away.min(), 1.75, f"layout {la} 季節 {s}")
+        for name in RAIL_CANOPIES:
+            a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
+            orbits = platform_orbits()
+            for la in (*range(16), *range(17, 24, 2), *range(24, 32, 2), *range(32, 40, 2), *range(41, 48, 2), *range(48, 112)):
+                for s in (0, 1):
+                    if 40 <= la < 48 or 96 <= la < 104:      # 奥と手前に分ける配置は、手前の絵に描き足す
+                        row = 8 * s + 7
+                    else:                                    # 床が手前の絵の配置はその絵に、ほかは光だけの行に置く
+                        row = 8 * s + la // 16 if la & 8 and not 16 <= la < 48 else 16 + 7 * s + la // 16
+                    c = a[row * 256:row * 256 + 256, la % 16 * 256:la % 16 * 256 + 256]
+                    yy, xx = np.nonzero((c[..., 3] > 0) & (c[..., 3] < 255) & (c[..., :3] == 77).all(axis=2))
+                    self.assertGreater(len(yy), 0, f"layout {la} 季節 {s}")
+                    # 画素 → 床の面（高さ 5px、坂は高い端で 16・32px 上がる）の世界の座標。x + y が画面の右、x - y が下
+                    right, down = (xx + 0.5 - 128) / 6.4, 0.0
+                    rise = 0 if la < 48 else 16 if la < 80 else 32
+                    sign = 1 if (la & 0xF0 in (48, 80)) == bool(la & 1) else -1
+                    for _ in range(40):
+                        along = (right + down) / 2 if la & 1 else (right - down) / 2
+                        down = (yy + 0.5 - 186 + rise * (5 + sign * along) / 10) / 3.2
+                    base, turns = orbits[la]
+                    ax, ay = rot(base_across(base), turns)
+                    away = (right + down) / 2 * ax + (right - down) / 2 * ay + (5 / 2 ** 0.5 if 16 <= la < 48 else 0)    # 斜めの線路は、タイルの中心から外れている
+                    self.assertGreaterEqual(away.min(), 1.75, f"layout {la} 季節 {s}")
+
+    def test_city_canopy_values(self):
+        """都市型の 2 物の dat は、名前（とシートの名前）のほかは赤さびの上屋と同じ（値段・維持費・性能・年代。#1451）"""
+        wood = text_of(RAIL_CANOPIES[0])
+        for name, tag in zip(RAIL_CANOPIES[1:], ("folded", "skylight")):
+            with self.subTest(name):
+                self.assertEqual(text_of(name).replace("canopy_" + tag, "canopy"), wood)
 
     def test_station(self):
         want = {("backimage", la, s): (s, la) for la in range(4) for s in (0, 1)}
