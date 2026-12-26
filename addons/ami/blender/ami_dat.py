@@ -976,7 +976,7 @@ def sidewalk_dat_text(name, sheet):
 # 温泉街の橋（catalog.ONSEN_BRIDGES。#1505）: 1 マスの高架の way。値は #1505 の決定。道路用は細い舗装の道（ami_road_narrow_paved）の速さ
 ONSEN_BRIDGE_VALUES = {"arch": dict(SIDEWALK_VALUES, cost=8000, maintenance=160), "wood": dict(SIDEWALK_VALUES, cost=6000, maintenance=120)}
 ONSEN_BRIDGE_ROAD_SPEED = VALUES["ami_road_narrow_paved"]["speed"]
-# シートの列（blender/onsen_bridge.py の COLUMN から、南北・東西）。行は 夏の奥・夏の手前・雪の奥・雪の手前
+# シートの列（blender/onsen_bridge.py の FIRST_COLUMN から、南北・東西）。行は 夏の奥・夏の手前・雪の奥・雪の手前
 ONSEN_BRIDGE_COLUMN = 2
 # つながる向き → 南北（0）か東西（1）の絵。曲がり・T 字・十字の絵は無いので、消えないように南北の絵を出す
 ONSEN_BRIDGE_RIBI = {**{k: 0 for k in ("-", "n", "s", "ns", "ne", "nw", "se", "sw", "nse", "new", "nsw", "sew", "nsew")},

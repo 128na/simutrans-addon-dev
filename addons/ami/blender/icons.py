@@ -114,8 +114,6 @@ def picture_keys(d, kind, for_cursor):
         return None  # アイコンは中の way の絵（下の icon_layers）
     if kind == "bridge":
         return [["backimage[ns][0]"] + (["frontimage[ns][0]"] if d["name"] == catalog.TRUSS_BRIDGE else [])]  # 鉄橋（#1329）は手前の主構も重ねる
-    if d["name"] in catalog.ONSEN_BRIDGES or d["name"] in catalog.ONSEN_BRIDGE_ROADS:  # 温泉街の橋（#1505）は手前の欄干も重ねる
-        return [["image[ns][0]", "frontimage[ns][0]"]]
     if kind == "tollgate":  # 料金所（#690）: 南北の道路（layout 0）の奥と手前の絵
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "airport_overrun":  # 滑走路の端の建物（#831）: 向き 0 の真ん中の升（3 × 4 の x 1・y 1）

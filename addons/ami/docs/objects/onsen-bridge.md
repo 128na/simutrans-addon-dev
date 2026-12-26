@@ -8,7 +8,7 @@
 | `ami_sidewalk_bridge_wood` | 木の小橋。丸太の脚と手すり、灯は無い | 60 cr（1.20） |
 | `ami_sidewalk_bridge_arch_road`・`_wood_road` | 同じ絵の道路用（waytype が道路。車が通る） | 歩道用と同じ |
 
-歩道用は歩道と同じ船の waytype、道路用は道路の waytype。道路用の最高速度は、里道の舗装（`ami_road_narrow_paved`）と同じ。
+歩道用は歩道と同じ船の waytype、道路用は道路の waytype。登場は 1900 年。道路用の最高速度は、里道の舗装（`ami_road_narrow_paved`）と同じ 30 km/h。値は `blender/ami_dat.py` の `ONSEN_BRIDGE_VALUES`。
 
 ## 敷ける場所
 
@@ -34,4 +34,4 @@
 
 ![2 マス続き](../../../../docs/records/2026-12-27_ami-onsen-bridges/game_chain.png)
 
-![旅館の通りとの並び（夜）](../../../../docs/records/2026-12-27_ami-onsen-bridges/game_street.png)
+![旅館の通りとの並び（昼・夜）](../../../../docs/records/2026-12-27_ami-onsen-bridges/game_street.png)
