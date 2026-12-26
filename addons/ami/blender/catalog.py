@@ -441,6 +441,8 @@ def sidewalk_wall(variant):
 
 # 歩道の way の全部（地上の種類と高架）。dat・シート・アイコンの決まりは同じ
 SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS) + (SIDEWALK_ELEV,)
+# 参道の鳥居（#1504）: 敷石の歩道の way の版で、鳥居を手前の絵に持つ。絵は blender/torii.py、敷石は ami_sidewalk のシートを指す。名前 → 材
+SIDEWALK_TORII = {f"{SIDEWALK}_torii_{_k}": _k for _k in ("red", "stone", "wood")}
 SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
 # 道路の属性の歩道（#1180）: 地上の歩道 4 種の絵をそのまま指す道路の way。橋脚の way（tram_track）と同じマスに敷けるので、高架の下を舗装にできる。
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
@@ -773,6 +775,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk_tree_", NameKind("road", "歩道の街路樹", speed=False, mark="緑")),  # #825（「木」の字は icon_font.bdf に無いので生け垣と同じ「緑」）
     ("sidewalk_light_.*_road$", NameKind("road", "歩道の街灯（道路用）", speed=False, mark="灯")),  # #1182
     ("sidewalk_light_", NameKind("road", "歩道の街灯", speed=False, mark="灯")),  # #1182
+    ("sidewalk_torii_", NameKind("road", "鳥居の歩道", speed=False, icon="sidewalk", mark="鳥")),  # #1504
     ("sidewalk(_[a-z]+)?_road$", NameKind("road", "道路用の歩道", speed=False, icon="sidewalk", mark="歩")),  # #1180
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
     ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),
