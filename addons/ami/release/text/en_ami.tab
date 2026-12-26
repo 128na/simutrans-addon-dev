@@ -229,6 +229,14 @@ ami_maglev_tube_tunnel
 Tube maglev tunnel (AMI)
 ami_mark_center_yellow
 Road marking: yellow center line (AMI)
+ami_mark_verge
+Road marking: sidewalk paving (gray paving stones) (AMI)
+ami_mark_verge_asphalt
+Road marking: sidewalk paving (asphalt) (AMI)
+ami_mark_verge_brick
+Road marking: sidewalk paving (brick) (AMI)
+ami_mark_verge_tile
+Road marking: sidewalk paving (tile) (AMI)
 ami_mark_expwy_a
 Road marking: expressway diverge/merge, main-row part A: eastbound/southbound diverge, southbound merge (AMI)
 ami_mark_expwy_b
