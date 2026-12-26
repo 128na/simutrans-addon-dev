@@ -64,14 +64,19 @@ GABLE = W.pair("onsen_gable", (0.52, 0.335, 0.18), (0.62, 0.40, 0.215))        #
 
 
 class Lot(W.Builder):
-    """1 つの物の部品をためる。steam は湯気の出る所 (x, y, z, 幅, 高さ, 濃さ[, 根元])。幅・高さ・根元は pak128 の画面の px。
-    根元は、出口から屋根の陰を抜けるまでの高さ。そこまでは切らさず、抜けた所から裂けていく"""
+    """1 つの物の部品をためる。steam は湯気の出る所（puff で足す）"""
 
     def __init__(self, m, layout):
         super().__init__(m, layout, KAWARA, GABLE)
         self.behind = layout in (2, 3)      # 正面がカメラと反対の向き
         self.steam = []
         self.plain = False
+
+    def puff(self, x, y, z, w, h, d, root=0, foot=1.0, lean=0, eave=None):
+        """湯気を 1 本足す。w（幅）・h（高さ）・root・lean は pak128 の画面の px、d は濃さ。
+        root = 出口から屋根の陰を抜けるまでの高さ（そこまでは切らさず、抜けた所から裂けていく）。foot = 出口の幅の倍率（1 より小さいと管の口）。
+        lean = 出口から上がる間に横へ寄る量（右が +）。eave = 軒の高さ（これより上では、奥の屋根の面にも湯気を重ねない）"""
+        self.steam.append(((x, y, z), (w, h, d, root, foot, lean), eave))
 
     def at(self, wx, wy):
         """画面に固定の位置 → 回す前の座標。(5, 5) が画面の右の角、(-5, -5) が左、(-5, 5) が奥、(5, -5) が手前"""
@@ -258,6 +263,8 @@ def noren(m, y, x0, x1, z, h=0.46, n=5):
     for k in range(n):
         m.add(INDIGO_LT if k % 2 else INDIGO, box(x0 + k * w + 0.05, x0 + (k + 1) * w - 0.05, y - 0.05, y + 0.05, z - h, z))
     m.add(CEDAR_DK, box(x0 - 0.1, x1 + 0.1, y - 0.09, y + 0.09, z, z + 0.16))
+
+
 def _water(m, x0, x1, y0, y1, z):
     """湯面: 青緑の面に、明るい筋を数本"""
     m.add(WATER, box(x0, x1, y0, y1, z - 0.2, z))
@@ -331,10 +338,8 @@ def ashiyu_a(m):
     for k, (x, r, h) in enumerate(((1.35, 0.42, 0.80), (2.20, 0.50, 1.00))):
         m.bush(x, 4.05, r, h, 11 + 5 * k)
     _corner(m, 41)
-    # 湯気: 奥の軒から漏れて、棟の向こうに根元を隠して上る（手前の軒から出すと瓦に貼り付いたひもに、屋根の下に出すと数 px の白い札に見える）
-    f = yc + (-2.7 if m.behind else 2.7)
-    e = 1 if m.layout in (1, 2) else -1                  # 画面で棟の真ん中寄りから上がる側
-    m.steam = [(e * 3.85, f, 1.6, 24, 35, 0.85, 9), (e * 0.65, f, 1.6, 18, 28, 0.80, 9)]
+    # 湯気: 画面の左の妻の開いた口から漏れて、柱の外から軒の角をかすめて上る 1 本だけ。根元が柱や軒に隠れると塊に見えるので、根元まで見える所に立てる（棟の向こうや屋根の端から出すと、瓦に貼り付いた塊に見える）
+    m.puff(*m.at(*((-4.7, -0.9), (-2.95, -3.25), (-4.7, -1.6), (-2.35, -3.35))[m.layout]), 0.6, 12, 44, 0.90, root=15, foot=0.8, lean=-7, eave=3.0)
 
 
 def ashiyu_b(m):
@@ -371,8 +376,8 @@ def ashiyu_b(m):
     _pail(m, 1.75, -a - 0.5, 0.76)
     _pail(m, a + 0.5, 1.7, 0.76)
     _corner(m, 17)
-    # 湯気: 切妻の足湯と同じく、奥の軒から屋根の向こうへ上げる
-    m.steam = [(*m.at(-3.1, 0.7), 1.4, 22, 37, 0.85, 12), (*m.at(-0.6, 3.1), 1.4, 18, 31, 0.80, 12)]
+    # 湯気: 切妻の足湯と同じく、画面の左の軒の角の外を上る 1 本だけ（頂の左右に出すと、動物の耳に見える）
+    m.puff(*m.at(-2.9, -2.5), 0.9, 12, 44, 0.90, root=13, foot=0.8, lean=-5, eave=3.0)
 
 
 def _sinter(m, x, y, r, seed):
@@ -444,7 +449,9 @@ def yagura_a(m):
     m.bush(-2.9, 4.1, 0.48, 0.86, 13)
     m.bush(3.1, 4.1, 0.52, 0.95, 19)
     m.bush(-4.2, -2.6, 0.42, 0.72, 27)
-    m.steam = [(0, 0, 6.3, 25, 56, 1.0), (2.75 * g, -3.1, 1.6, 17, 32, 0.85)]
+    # 管の口の上から出し、滑車と梁の手前を上る（奥に立てると、滑車のまわりに白い枠が残る）
+    m.puff(*m.at(0.85, -0.85), 7.35, 21, 50, 1.0, foot=0.45)
+    m.puff(2.75 * g, -3.1, 1.6, 17, 32, 0.85)
 
 
 def yagura_b(m):
@@ -509,14 +516,14 @@ def yagura_b(m):
     for k, (x, y, r, hh) in enumerate(((-3.95, 4.1, 0.60, 1.2), (-4.1, 2.9, 0.46, 0.88), (3.95, 4.1, 0.58, 1.1), (4.15, 3.0, 0.44, 0.8))):
         m.bush(x, y, r, hh, 40 + 5 * k)
     # 湯気抜きの奥の側から上げる（真ん中から出すと、小屋根の手前の瓦に貼り付いて見える）
-    m.steam = [(0, yc + (-1.3 if m.behind else 1.3), top + 0.15, 26, 48, 1.0), (0, yc - 0.9, h + 0.9, 20, 26, 0.75), (0, -3.9, 0.9, 13, 24, 0.75)]
-    if m.behind:                                          # 桶が裏に回る向きは、桶の湯気が屋根の端で切れて離れた塊になるので出さない
-        m.steam.pop()
+    m.puff(0, yc + (-1.3 if m.behind else 1.3), top + 0.15, 26, 48, 1.0)
+    m.puff(0, yc - 0.9, h + 0.9, 20, 26, 0.75)
+    if not m.behind:                                      # 桶が裏に回る向きは、桶の湯気が屋根の端で切れて離れた塊になるので出さない
+        m.puff(0, -3.9, 0.9, 13, 24, 0.75)
 
 
 def yukemuri_a(m):
-    """石組みの湯口: 岩に囲まれた小さい湯だまりと竹の樋。まわりは地面のまま（描かない）"""
-    m.open = True
+    """石組みの湯口: 岩に囲まれた小さい湯だまりと竹の樋。足元は砂利と濡れた石畳の輪"""
     rnd = random.Random(8)
     m.ground(GRAVEL, poly(ragged(0, 0.1, 3.75, 3.55, 11, 36, 0.07), -0.05, 0.02))
     m.ground(PAVE_WET[1], poly(ragged(0, 0, 3.05, 2.70, 6, 30, 0.06), -0.05, 0.035))
@@ -536,7 +543,8 @@ def yukemuri_a(m):
     m.add(WATER_FALL, box(-0.28, 0.04, 0.70, 0.98, 0.14, 1.04))
     for k, (x, y, r, h) in enumerate(((-2.75, 1.75, 0.50, 0.90), (2.35, 2.05, 0.44, 0.75), (3.05, -0.9, 0.34, 0.50))):
         m.bush(x, y, r, h, 300 + 5 * k)
-    m.steam = [(-0.1, 0.6, 0.6, 24, 46, 1.0), (0.9, -0.6, 0.2, 14, 26, 0.72)]
+    m.puff(-0.1, 0.6, 0.6, 24, 46, 1.0)
+    m.puff(0.9, -0.6, 0.2, 14, 26, 0.72)
 
 
 # ---------------------------------------------------------------- 湯気
@@ -570,7 +578,7 @@ def _rising(x, up, t, step, seed, size, tall):
     return out
 
 
-def _tidy(on, least=8 * SCALE * SCALE):
+def _tidy(on, least=12 * SCALE * SCALE):
     """2×2 の塊に入る画素だけを残し、小さい離れ小島を捨てる（1px の粒を残さない）"""
     full = on[:-1, :-1] & on[1:, :-1] & on[:-1, 1:] & on[1:, 1:]
     keep = np.zeros_like(on)
@@ -594,16 +602,16 @@ def _tidy(on, least=8 * SCALE * SCALE):
 
 def _density(spot, t, seed):
     """濃さ（0〜1 くらい）。上ほど広がる 1 本の流れを、縦に伸びたむらで裂く。t は 0〜1 の 1 周の中の時刻"""
-    (px, py), w, h, d, root = spot
+    (px, py), w, h, d, root, foot, lean = spot
     yy, xx = (np.mgrid[0:CELL, 0:CELL] + 0.5) / SCALE
     x, up = xx - px, py - yy
     a = up / h                                                   # 0 = 出口、1 = 消える高さ
     live = _smooth((a + 0.06) / 0.10) * _smooth((1.02 - a) / 0.55)
-    x = x - 0.20 * w * np.clip(a, 0, 2) ** 1.6                   # 風で右へ少し流れる
+    x = x - 0.20 * w * np.clip(a, 0, 2) ** 1.6 - lean * _smooth(a / 0.45)      # 風で右へ少し流れる
     step = max(h / 4, 9)                                         # 低い湯気でも波を短くしない（短いと、湯面に紙くずが浮いたように見える）
     p = np.clip((up - root) / (h - root), 0, 1.2)
     c = w * (0.03 + 0.13 * p) * np.sin(TAU * (up / (step * 2) - t) + seed) + w * 0.03 * np.sin(TAU * (up / step - t) + 2.1 * seed)
-    body = np.exp(-np.abs((x - c) / (w * (0.24 + 0.36 * p ** 0.8))) ** 2.4)
+    body = np.exp(-np.abs((x - c) / (w * (0.24 + 0.36 * p ** 0.8) * (1 + (foot - 1) * (1 - _smooth(a / 0.30))))) ** 2.4)
     s = int(seed * 10)
     n = 0.62 * _rising(x - 0.8 * c, up, t, step * 2, 11 + s, 4.0, 3.4) + 0.38 * _rising(x - c, up, t, step * 2, 31 + s, 2.2, 3.0)
     return body * live ** 0.6 * (0.50 + 0.42 * d) * np.clip(1.0 + (n - 0.52) * ((1.0 if root else 2.2) + 5.5 * p) - 0.25 * p, 0, 1.4)      # 足元はつながり、上ほどむらの薄い所から切れる
@@ -624,6 +632,15 @@ def _frame(spots, seen, t, snow):
     return out
 
 
+def _seen(p, right, name):
+    """p に立てた板が、物に隠れずに見える画素"""
+    up = Vector((0, 0, 24))
+    ob = mesh_object("steam_probe", [p - right * 7, p + right * 7, p + right * 7 + up, p - right * 7 + up], [(0, 1, 2, 3)], M._id_material(252))
+    vis = M._shoot(f"{R.WORK}/{name}_probe.png")[..., 0] > 240
+    bpy.data.objects.remove(ob)
+    return vis
+
+
 def _spots(k, name, pic):
     """湯気の出る所の画面の位置（pak128 の px）と、そこに立てた板が物に隠れない画素。W._draw の直後（場面に物が残っている間）に呼ぶ。
     pic は奥の絵。物の縁で奥の絵が透明になった画素は、湯気の側に入れる（屋根と湯気の間に 1px のすき間を残さない）"""
@@ -639,17 +656,17 @@ def _spots(k, name, pic):
     px, lift = PX_PER_UNIT / SCALE, PX_PER_UNIT / SCALE * math.sin(math.radians(60))
     cy = (GROUND_CY + D.BUILDING_DROP) / SCALE
     spots, seen = [], []
-    for x, y, z, w, h, d, *root in k.steam:
+    for (x, y, z), form, eave in k.steam:
         p = Vector((x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a), z))
-        spots.append(((CELL / SCALE / 2 + (p.x + p.y) * q * px, cy + (p.x - p.y) * q * px / 2 - z * lift), w, h, d, *(root or [0])))
-        up = Vector((0, 0, 14))
-        ob = mesh_object("steam_probe", [p - right * 6, p + right * 6, p + right * 6 + up, p - right * 6 + up], [(0, 1, 2, 3)], M._id_material(252))
-        vis = M._shoot(f"{R.WORK}/{name}_probe.png")[..., 0] > 240
+        spots.append(((CELL / SCALE / 2 + (p.x + p.y) * q * px, cy + (p.x - p.y) * q * px / 2 - z * lift), *form))
+        vis = _seen(p, right, name)
+        if eave is not None:                                 # 軒より上は、屋根の全部より奥に立てた板でも見える所だけ（屋根の面に重ねない）
+            top = round((spots[-1][0][1] - (eave - z) * lift) * SCALE)
+            vis[:top] &= _seen(p + Vector((-q, q, 0)) * 8 - Vector((0, 0, 8)), right, name)[:top]
         near = vis.copy()
         for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
             near |= np.roll(vis, st, ax)
         seen.append(vis | (near & (pic[..., 3] == 0)))
-        bpy.data.objects.remove(ob)
     scene.eevee.taa_render_samples, r.filter_size, sun.use_shadow, r.use_border = *keep, True, False
     return spots, seen
 
