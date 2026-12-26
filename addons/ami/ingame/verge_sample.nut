@@ -5,8 +5,8 @@
 //   B（x 14〜24, y 0〜9）: 四隅の曲がり・T 字・十字
 //   C（x 1〜18, y 14）: 高さ 1 の東西の坂・行き止まり・孤立した 1 マス（2 段と南北の坂は入れていない）
 // 返り値の先頭が ok なら全部敷けた。
-local OX = 180;
-local OY = 820;
+local OX = 110;
+local OY = 936;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local G = "ami_road_general";
 local PAVINGS = ["", "_asphalt", "_brick", "_tile"];

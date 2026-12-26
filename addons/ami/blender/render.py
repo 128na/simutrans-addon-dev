@@ -1841,6 +1841,9 @@ for _name, _kind in catalog.RIVERBED_BUILDINGS.items():
 # 草花の植え込み・低木の寄せ植え（#1461）: 名前ごとに 1 枚（sheetlib の greenery.py。列 = 絵の版 4 つ、行 = 夏・秋・冬・春・雪）
 for _name, _kind in catalog.GREENERY_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.greenery_sheet(R.sheet_path(n + ".png"), R.WORK, *k))(_name, _kind)
+# 木立（#1462）: 種類ごとに 1 枚（sheetlib の grove.py。並びは植え込みと同じ）
+for _name, _kind in catalog.GROVE_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.grove_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
 
 # 送迎の駐車場とタクシー待機場（#1457）: 版ごとに 1 枚（sheetlib の parking.py。列 = 枠の向き 4 つ、行 = 夏の奥・夏の手前〔夜の白線の光〕・雪の奥・雪の手前）
 for _name, _kind in catalog.PARKING_BUILDINGS.items():

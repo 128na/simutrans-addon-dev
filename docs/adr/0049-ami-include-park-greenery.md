@@ -1,7 +1,7 @@
 # ADR: AMI の範囲に公園や広場の緑化を入れる
 
 > ステータス: Accepted (2026-12-26。ユーザーの決定。作る 8 物と季節の絵 5 枚を見本から選んだ)
-> 由来: [#1461](https://github.com/128na/simutrans-addon-dev/issues/1461)（段の管理は [#1446](https://github.com/128na/simutrans-addon-dev/issues/1446)）
+> 由来: [#1461](https://github.com/128na/simutrans-addon-dev/issues/1461)・[#1462](https://github.com/128na/simutrans-addon-dev/issues/1462)（段の管理は [#1446](https://github.com/128na/simutrans-addon-dev/issues/1446)）
 
 ## 背景と問題
 
@@ -17,6 +17,12 @@
 - 仕組みは河原の建物と同じ名所の建物（`type=cur`、`passengers=0`、`chance=0`）。1 マス、版 4、建設費は盛土の建物と同じ、維持費なし、1900 年から。`ami_scenery.pak`
 - 絵は 5 季節（夏・秋・冬・春・雪）
 
+### 木立（雑木と下草。#1462）
+
+- 木立 3 物（`ami_grove_bright` 雑木林・`ami_grove_deep` 常緑の混じる木立・`ami_grove_open` 疎らな木立）。仕組み・値段・年代・季節の絵は植え込みと同じ
+- 幹と葉の色は `sheetlib/grove.py` の先頭の表にまとめる（後で桜を足すため）
+- 見本の 3 案は、ユーザーが 3 つとも選んだ（2026-12-26）
+
 ## 検討した代替案と却下理由
 
 | 案 | 却下の理由 |
@@ -25,9 +31,11 @@
 | `ground_obj` | [ADR 0039](0039-ami-include-riverbed-buildings.md) と同じ理由（地図の生成で大量に生える） |
 | 低木 A（離した丸刈り） | 見本で面が平らに見えた（ユーザーは選ばなかった） |
 | 季節の絵を夏・雪の 2 枚にする | ユーザーは 5 枚を選んだ |
+| 木立の建設費を木の分だけ高くする | #1461 の植え込みと同じ 10 にそろえた（ユーザーの決定） |
 
 ## 影響・トレードオフ
 
 - 坂に置くと地面が持ち上がって石積みの台に載る（河原の建物と同じ）
 - 置くには公共事業者に切り替える
 - 1 物あたりのセルが 20 個になり、`ami_scenery.pak` が大きくなる
+- 木立は高いので、手前の升に建てると奥の道路や建物の一部が隠れる
