@@ -448,6 +448,9 @@ SIDEWALK_POLES = {
 # 歩道の生け垣（#693。ami_sidewalk_hedge_<版>）: 歩道の車道側の縁に沿う生け垣の帯の way-object（水路。柵の版 back・front と同じ辺の決め方）。
 # 1 タイルに water の way-object は 1 つだけなので、柵・電柱と同じタイルには重ならない。木のバリエーションは下の SIDEWALK_TREES（#825）
 SIDEWALK_HEDGES = {f"{SIDEWALK}_hedge_{_v}": _v for _v in SIDEWALK_POLE_VARIANTS}
+# 歩道の草花の帯（#1463。ami_sidewalk_flowers_<花の色>_<版>）: 低い縁石の細い花壇の way-object（水路。生け垣と同じ辺の決め方）。
+# 花の色は草花の植え込み（GREENERY_BUILDINGS）と同じ 2 色。名前 → (版, 花の色)
+SIDEWALK_FLOWERS = {f"{SIDEWALK}_flowers_{_c}_{_v}": (_v, _c) for _c in ("pink", "yellow") for _v in SIDEWALK_POLE_VARIANTS}
 # 歩道の街路樹（#825。ami_sidewalk_tree_<種類>_<版>）: 歩道の車道側の縁に立つ木の way-object（水路。生け垣と同じ辺の決め方）。
 # 実在の落葉樹 3 種の夏の姿（イチョウ・モミジバフウ・ハナミズキ。way-object に季節の絵は無い）。種類 → (木の形, 1 タイルの本数, 生け垣の上に立てるか)。
 # 名前の hedge 付きは、木と生け垣を 1 枚に描いた版（1 タイルに水路の way-object は 1 つだけなので、併用は別の物にする）
@@ -754,6 +757,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tollgate_", NameKind("road", "料金所", speed=False, icon="tollgate", mark="料")),
     ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
     ("sidewalk_hedge_", NameKind("road", "歩道の生け垣", speed=False, mark="緑")),  # #693
+    ("sidewalk_flowers_", NameKind("road", "歩道の草花", speed=False, mark="緑")),  # #1463
     ("sidewalk_tree_", NameKind("road", "歩道の街路樹", speed=False, mark="緑")),  # #825（「木」の字は icon_font.bdf に無いので生け垣と同じ「緑」）
     ("sidewalk_light_.*_road$", NameKind("road", "歩道の街灯（道路用）", speed=False, mark="灯")),  # #1182
     ("sidewalk_light_", NameKind("road", "歩道の街灯", speed=False, mark="灯")),  # #1182

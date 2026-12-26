@@ -287,7 +287,8 @@ class DatTest(unittest.TestCase):
                         self.assertIn(dat[key], WAYTYPES | ({"electrified_track"} if key == "own_waytype" else set()), key)
                 if "system_type" in dat:
                     self.assertIn(dat["system_type"], ("0", "1", "64"))
-                for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", 1, 10 ** 5), ("topspeed", 1, 65535),
+                upkeep = 0 if dat.get("name") in catalog.SIDEWALK_FLOWERS else 1  # 歩道の草花の帯は維持費なし（#1463。ユーザーの決定）
+                for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
                                        ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:
                         self.assertTrue(low <= int(dat[key]) <= high, f"{key}={dat[key]}（{low}〜{high}）")

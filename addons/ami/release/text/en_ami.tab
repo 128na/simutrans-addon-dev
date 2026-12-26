@@ -729,6 +729,14 @@ ami_sidewalk_brick_road
 Sidewalk (brick, road) (AMI)
 ami_sidewalk_elev
 Elevated sidewalk (AMI)
+ami_sidewalk_flowers_pink_back
+Flower bed strip (pink, back) (AMI)
+ami_sidewalk_flowers_pink_front
+Flower bed strip (pink, front) (AMI)
+ami_sidewalk_flowers_yellow_back
+Flower bed strip (yellow, back) (AMI)
+ami_sidewalk_flowers_yellow_front
+Flower bed strip (yellow, front) (AMI)
 ami_sidewalk_hedge_back
 Hedge (back) (AMI)
 ami_sidewalk_hedge_front

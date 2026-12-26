@@ -729,6 +729,14 @@ ami_sidewalk_brick_road
 歩道（れんが・道路用）（AMI）
 ami_sidewalk_elev
 高架の歩道（AMI）
+ami_sidewalk_flowers_pink_back
+歩道の草花（赤紫・奥）（AMI）
+ami_sidewalk_flowers_pink_front
+歩道の草花（赤紫・手前）（AMI）
+ami_sidewalk_flowers_yellow_back
+歩道の草花（黄白・奥）（AMI）
+ami_sidewalk_flowers_yellow_front
+歩道の草花（黄白・手前）（AMI）
 ami_sidewalk_hedge_back
 生け垣（奥）（AMI）
 ami_sidewalk_hedge_front
