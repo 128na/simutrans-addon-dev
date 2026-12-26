@@ -8,6 +8,9 @@ import re
 import sys
 import unittest
 
+import numpy as np
+from PIL import Image
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pack"))
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
@@ -20,6 +23,20 @@ BRIDGES = {"ami_sidewalk_bridge_arch": (8000, 160), "ami_sidewalk_bridge_wood": 
 def read(name):
     with open(os.path.join(SRC, name + ".dat"), encoding="utf-8") as f:
         return f.read()
+
+
+def opaque_pixels(name):
+    """シートの橋の絵（列 2・3、行 0〜3）のセルごとの、透けていない画素の数"""
+    with Image.open(os.path.join(SRC, name + ".png")) as im:
+        rgba = im.convert("RGBA")
+    size = rgba.width // 4
+    out = {}
+    for row in range(4):
+        for column in (2, 3):
+            px = np.asarray(rgba.crop((column * size, row * size, (column + 1) * size, (row + 1) * size)))
+            key = (px[..., :3] == (231, 255, 255)).all(-1)
+            out[row, column] = int(((px[..., 3] > 0) & ~key).sum())
+    return out
 
 
 class OnsenBridgeDat(unittest.TestCase):
@@ -38,6 +55,13 @@ class OnsenBridgeDat(unittest.TestCase):
                             for ribi in ribis:
                                 want[key, ribi, season] = (name, 2 * season + front, column)
                 self.assertEqual(got, want, name)
+
+    def test_road_deck_is_wider_than_the_walking_one(self):
+        """道路用の床と欄干は歩道用より広い（歩行者が欄干の外に見えない。#1564）。細い床の絵に戻ったら落ちる"""
+        for base in BRIDGES:
+            walk, road = opaque_pixels(base), opaque_pixels(base + "_road")
+            for cell, count in walk.items():
+                self.assertGreater(road[cell], count * 1.2, (base, cell))
 
     def test_packed_into_the_extra_pak(self):
         import build
