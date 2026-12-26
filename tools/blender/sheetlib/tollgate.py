@@ -30,12 +30,15 @@ from .cells import GROUND_CY, add_glows, dither_alpha, make_sheet, save_empty_ce
 from .depot import BUILDING_DROP, _depot_render_layer
 from .turntable import plate_snow_material
 
-# 版: (ブース, 車線の使い方)。booth は "staffed"（有人）か "etc"。lanes は "opposite"（1 車線ずつ。札は両方の面）か "same"（同じ向きの 2 車線。札は 1 つの面）
+# 版: (ブース, 車線の使い方)。booth は "staffed"（有人）か "etc"。lanes は "opposite"（1 車線ずつ。札は両方の面）、"same"（同じ向きの 2 車線。札は 1 つの面。
+# 南北の道は南行き・東西の道は西行き）か "same_reverse"（same の逆向き。北行き・東行き。#1500）
 VARIANTS = {
     "staffed_opposite": ("staffed", "opposite"),
     "staffed_same": ("staffed", "same"),
     "etc_opposite": ("etc", "opposite"),
     "etc_same": ("etc", "same"),
+    "staffed_same_reverse": ("staffed", "same_reverse"),
+    "etc_same_reverse": ("etc", "same_reverse"),
 }
 
 ROOF_X = 5.0      # 屋根の横の半分。タイルの半分
@@ -369,7 +372,8 @@ def build(variant, face, angle, climate):
     return r.objs
 
 
-# layout 0（南北）・1（東西）の札の面と回転。同じ向きの版は、出口（遮断棒の側）が画面の手前になる向きにする（奥だと屋根に隠れる）
+# layout 0（南北）・1（東西）の札の面と回転。同じ向きの版は、南北では出口（遮断棒の側）が画面の手前・東西では入口（札の面）が手前になる。
+# 逆向き（same_reverse）は札の面を反対にするので、南北は札が手前・棒が屋根の奥、東西は棒が手前・札が屋根の奥（#1500。棒を屋根の外へ出す案は採らなかった）
 TOLLGATE_LAYOUT_FACES = ((1, 0), (-1, 90))
 
 
@@ -393,6 +397,8 @@ def tollgate_sheet(sheet, variant, work):
     base = os.path.basename(sheet)[:-4]
     for si, climate in enumerate(("temperate", "snow")):
         for layout, (face, angle) in enumerate(TOLLGATE_LAYOUT_FACES):
+            if VARIANTS[variant][1] == "same_reverse":
+                face = -face
             C.clear_models()
             obs = build(variant, face, angle, climate)
             back = [o for o in obs if o.name.split(".")[0] in BACK_NAMES]

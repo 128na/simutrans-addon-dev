@@ -70,7 +70,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)）。6 車線の分離帯の真ん中に植える `ami_wall_road_median_hedge`（生け垣だけ）・`ami_wall_road_median_planter`（生け垣と木）（#1091。[「作り」](docs/objects/roadside.md#6-車線の中央分離帯の植栽の作り1091)）。街灯つきは末尾が `_light`（`ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light`。#1143。[「作り」](docs/objects/roadside.md#中央分離帯の街灯の作り1143)） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
 | 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。大型の駐機場 `ami_air_stop_large`（停留所）と 3×3 の格納庫 `ami_hangar_3x3`（建物）・`ami_hangar_3x3_bay`（口の升の車庫。#1046。ADR 0032）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
-| 料金所 | `ami_tollgate_<ブース>_<車線>`（ブースは `staffed`（有人）・`etc`（ETC 専用）、車線は `opposite`（出入口 1 車線ずつ）・`same`（同じ向きの 2 車線）の 4 物。道路の停留所の作りで、駅になる。ADR 0026・#690。[「料金所の作り」](docs/objects/tollgate.md)） |
+| 料金所 | `ami_tollgate_<ブース>_<車線>`（ブースは `staffed`（有人）・`etc`（ETC 専用）、車線は `opposite`（出入口 1 車線ずつ）・`same`（同じ向きの 2 車線）・`same_reverse`（同じ向きの 2 車線・逆向き）の 6 物。道路の停留所の作りで、駅になる。ADR 0026・#690。[「料金所の作り」](docs/objects/tollgate.md)） |
 | 高架下の建物 | `ami_viaduct_shop_a`・`ami_viaduct_shop_b`（店）・`ami_viaduct_gate`（改札口）・`ami_viaduct_bicycle`（駐輪場）・`ami_viaduct_bicycle_open`（屋根なしの駐輪場）。AMI の高架の下の地面に建てる名所の建物（公共事業者）。8 向き。#1183・#1355・#1399・ADR 0036・0042。[「高架下の建物の作り」](docs/objects/viaduct.md) |
 | デッキのエレベーター | `ami_deck_elevator_glass`（ガラスの籠）・`ami_deck_elevator_wall`（灰色の壁）。高架の歩道の隣の地面に建てる名所の建物（公共事業者）。4 向き。ADR 0046。[「エレベーター棟の作り」](docs/objects/roadside.md#歩行者デッキのエレベーター棟の作り1453) |
 | デッキの灯 | `ami_sign_deck_lamp`。歩道（高架の歩道）の柵の内側に立つ低い灯。信号の道具（`is_signal`）で、柵と同じマスに置ける。#1453。[「灯の作り」](docs/objects/roadside.md#歩行者デッキの灯の作り1453) |
@@ -79,6 +79,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 河原の建物 | `ami_riverbed_reed`（葦原）・`ami_riverbed_gravel`（丸石の河原）・`ami_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。葦原と草むらは春・夏・秋・冬・雪の絵（丸石は夏と雪）。#1332・#1471・ADR 0039 |
 | 駐車場の建物 | `ami_parking_car_a`・`ami_parking_car_b`・`ami_parking_car_c`・`ami_parking_car_empty`（送迎の駐車場。3 台・2 台・1 台・空き）・`ami_parking_taxi_a`・`ami_parking_taxi_b`・`ami_parking_taxi_empty`（タクシー待機場。4 台・3 台・空き）。名所の建物（公共事業者）。4 向きは枠の向き。#1457・ADR 0051。[「駐車場の作り」](docs/objects/parking.md) |
 | 公園の植え込み | `ami_flowerbed_{mix,block,tall}_{pink,yellow}`（草花）・`ami_shrubbery_azalea`（つつじ）・`ami_shrubbery_grass`（丸刈りと下草）。敷石の升を空けて建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1461・ADR 0049 |
+| 和風の旅館 | `ami_ryokan_2f`・`ami_ryokan_3f`・`ami_ryokan_copper`（1×1）・`ami_ryokan_garden`（庭のある 1×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1508・ADR 0053。[「作り」](docs/objects/ryokan.md) |
 | 公園の木立 | `ami_grove_{bright,deep,open}`（雑木林・常緑の混じる木立・疎らな木立）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1462・ADR 0049 |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
 | 屋根つきのバス停・タクシー乗り場 | `ami_stop_shelter_flat_bus`・`ami_stop_shelter_flat_taxi`・`ami_stop_shelter_vault_bus`・`ami_stop_shelter_vault_taxi`・`ami_stop_shelter_wood_bus`・`ami_stop_shelter_wood_taxi`（道路の片側だけの屋根と標柱。16 配置の直線の停留所で、回転の道具で側を選ぶ。#1454・ADR 0035。[「屋根つきの停留所の作り」](docs/objects/shelter-stop.md)） |
@@ -183,13 +184,14 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [rail.md](docs/objects/rail.md) | 線路 5 種と旧描画位置の線路、手本、壁・架線・高架と橋脚・橋とトンネル、分岐の追加画像 |
 | [road.md](docs/objects/road.md) | 道路、分岐・十字・T字の絵、道路の壁・高架・橋脚・橋・トンネル、道路の ex 画像 |
 | [airport.md](docs/objects/airport.md) | 空港の道（大型の誘導路・誘導路の路肩・曲がりの外側の路肩の端・エプロン 2 種・滑走路と路肩 4 種・滑走路の端の建物 2 種）と大型の駐機場・3×3 の格納庫。pak256 の大型空港が元 |
-| [tollgate.md](docs/objects/tollgate.md) | 料金所（有人・ETC 専用 × 出入口 1 車線ずつ・同じ向きの 2 車線。道路の停留所の作り。ADR 0026） |
+| [tollgate.md](docs/objects/tollgate.md) | 料金所（有人・ETC 専用 × 出入口 1 車線ずつ・同じ向きの 2 車線・その逆向き。道路の停留所の作り。ADR 0026） |
 | [rotary-stop.md](docs/objects/rotary-stop.md) | 駅前ロータリーの停留所（停車枠の絵だけ。曲がりにも建つ 48 配置） |
 | [shelter-stop.md](docs/objects/shelter-stop.md) | 屋根つきのバス停・タクシー乗り場（片側だけの屋根と標柱） |
 | [viaduct.md](docs/objects/viaduct.md) | 高架下の店・改札口・駐輪場 |
 | [riverbed.md](docs/objects/riverbed.md) | 河原の葦原・丸石の河原・草むら |
 | [parking.md](docs/objects/parking.md) | 送迎の駐車場・タクシー待機場 |
 | [greenery.md](docs/objects/greenery.md) | 草花の植え込み・低木の寄せ植え・木立 |
+| [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、参道の鳥居 |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
@@ -636,7 +638,7 @@ blender -b --factory-startup --python ../../tools/blender/special_preview.py -- 
 ```
 
 - かかる時間の目安（2026-12-24、GitHub Actions の Ubuntu 24.04・4 コアで確かめた。クラウドの実機は [#1219](https://github.com/128na/simutrans-addon-dev/issues/1219) の試しで案 1 つが 2〜3 分）: 用意が約 30 秒、車庫のシート 1 枚が約 3 分 15 秒。4 コアでは描画の枠が 1 つなので、`render_parallel.py` に何枚渡しても 1 枚ずつ描く（4 枚で約 13 分）。
-- クラウドの実機では、この手順をまだ流していない（apt と Python 3.11 の取り寄せが通るか）。#1219 の試しは、同じ版の bpy を手で入れて描いた。
+- クラウドの実機でも、この手順で用意できた（apt と Python 3.11 の取り寄せも通った。描画の用意は多くが 10〜27 秒、長いもので約 1 分〜2 分以内。2026-12-27、PR [#1536](https://github.com/128na/simutrans-addon-dev/pull/1536)〜[#1544](https://github.com/128na/simutrans-addon-dev/pull/1544)・[#1546](https://github.com/128na/simutrans-addon-dev/pull/1546) の本文の実測）。
 - `render.py` は `src/` のシートと控え（`*.icon_cells.txt` など）を上書きする。描いた絵は `/tmp` か `docs/records/` の置き場へ写し、`git checkout -- src` で戻す（コミットしない）。
 - ゲームでの見え方の下見は `tools/zoom_preview.py`（色の段・夜・縮小。`tools/README.md`）。Blender は要らない。建物と下の道は `--under`・`--over` で重ねる。上のフォルダのまま、車庫と線路の例:
 
@@ -675,7 +677,9 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 - **クラウドの画面は案の下見に使ってよい。合格の判断は手元の画面で行う。**
 - 手元との比べ（2026-12-24）: 同じ nut・地図・`SCREEN` で、手元の v64 と GitHub Actions の Ubuntu 24.04 の画面を撮り、道具バーと状態バーを除く地図の部分（y=32〜778）を比べた。昼・夜・雪のどれも違う画素は 0 だった。道具バーと状態バー（テーマ・言語・フォント）は違う。比べたのは平らな地図の線路・道路・車庫だけで、水面・坂・樹木・車両は比べていない。
 - 手元の検証（`ingame/` のほかのスクリプト）との違い: 地図が小さく高さも坂も無い、pak128 は 2.8.1 で手元の検証のフォルダの物と同じとは限らない、本体は Windows 版でなく Linux の SDL2 版。
-- クラウドの実機では、この手順をまだ流していない（SourceForge と translator.simutrans.com へ通信できるかを含む）。
+- クラウドの実機でも、この手順で用意できた（約 1 分半〜2 分。2026-12-27、PR [#1536](https://github.com/128na/simutrans-addon-dev/pull/1536)〜[#1544](https://github.com/128na/simutrans-addon-dev/pull/1544)・[#1546](https://github.com/128na/simutrans-addon-dev/pull/1546) の本文の実測）。通信の設定で言語の取得だけが失敗することがあり、その場合は英語のまま続く（[#1540](https://github.com/128na/simutrans-addon-dev/pull/1540)）。
+- 試しの dat で pak を組むときは `makeobj pak256`（AMI の `src/` のシートは 256px のセル）。`pak128` で組むと絵が切れる（[#1537](https://github.com/128na/simutrans-addon-dev/pull/1537)・[#1541](https://github.com/128na/simutrans-addon-dev/pull/1541)）。
+- 気候を寒帯にした地図などで所持金が足りないと坂を作れない。坂を先に作るか、フリープレイ（起動の引数 `-freeplay`。`cloud_shot.sh` には口が無いので写しに足す）にしてから敷く（[#1541](https://github.com/128na/simutrans-addon-dev/pull/1541)・[#1543](https://github.com/128na/simutrans-addon-dev/pull/1543)）。
 
 ## カタログ（見て回る保存データ。#203・#1349）
 

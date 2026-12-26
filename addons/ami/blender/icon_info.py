@@ -30,7 +30,7 @@ TORII_MARKS = {"red": "朱", "stone": "石", "wood": "木"}  # 参道の鳥居�
 ROAD_WALK_MARK = "道"  # 道路の属性の歩道（catalog.SIDEWALK_ROADS。#1180）のアイコンの右下の字。絵が歩道と同じなので字で見分ける（カーソルの札にも足す）
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
 DOUBLE_MARK = "複"  # 1 マス複線（catalog.RAIL_DOUBLE。#1103）のアイコンの右下の字。カーソルの札にも足す
-REVERSE_MARK = "逆"  # 逆向きの跨線橋（catalog.RAIL_FOOTBRIDGE_REVERSE。#1379）の右下の字。カーソルの札にも足す
+REVERSE_MARK = "逆"  # 逆向きの跨線橋（catalog.RAIL_FOOTBRIDGE_REVERSE。#1379）と料金所（catalog.TOLLGATES_REVERSE。#1500）の右下の字。カーソルの札にも足す
 # 都市型の上屋つきのホーム（#1451。#1452 の階段・エスカレーターのある物も）の右下の字（折板・明かり取り）。左上は catalog の mark（屋根だけは木の上屋と同じ「屋」、階段は「階」、エスカレーターは「エ」）。カーソルの札にも足す
 CANOPY_MARKS = {catalog.RAIL_CANOPY_FOLDED: "折", catalog.RAIL_CANOPY_SKYLIGHT: "明",
                 **{n: {"folded": "折", "skylight": "明"}[r] for n, (_, r) in catalog.RAIL_STAIR_PLATFORMS.items()}}
@@ -119,7 +119,7 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIDEWALK_TORII[name]]
         elif name in catalog.SIDEWALK_ROADS:
             info["icon_mark"] = info["plate_mark"] = ROAD_WALK_MARK
-        elif name == catalog.RAIL_FOOTBRIDGE_REVERSE:
+        elif name == catalog.RAIL_FOOTBRIDGE_REVERSE or name in catalog.TOLLGATES_REVERSE:
             info["icon_mark"] = info["plate_mark"] = REVERSE_MARK
         elif name in CANOPY_MARKS:
             info["icon_mark"] = info["plate_mark"] = CANOPY_MARKS[name]

@@ -859,10 +859,14 @@ ami_tollgate_etc_opposite
 Toll gate (ETC only, one lane each way) (AMI)
 ami_tollgate_etc_same
 Toll gate (ETC only, two lanes same direction) (AMI)
+ami_tollgate_etc_same_reverse
+Toll gate (ETC only, two lanes same direction, reversed) (AMI)
 ami_tollgate_staffed_opposite
 Toll gate (staffed, one lane each way) (AMI)
 ami_tollgate_staffed_same
 Toll gate (staffed, two lanes same direction) (AMI)
+ami_tollgate_staffed_same_reverse
+Toll gate (staffed, two lanes same direction, reversed) (AMI)
 ami_tram
 Tram track (AMI)
 ami_tram_catenary
@@ -1117,3 +1121,11 @@ ami_grove_deep
 Mixed evergreen grove\n\n(AMI)
 ami_grove_open
 Open grove\n\n(AMI)
+ami_ryokan_2f
+Ryokan inn\n\n(AMI)
+ami_ryokan_3f
+Three-story ryokan inn\n\n(AMI)
+ami_ryokan_garden
+Ryokan inn with garden\n\n(AMI)
+ami_ryokan_copper
+Copper-roofed ryokan inn\n\n(AMI)

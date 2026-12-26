@@ -760,6 +760,24 @@ def parking_dat_text(name):
     return NL.join(out) + NL
 
 
+def ryokan_dat_text(name):
+    """和風の旅館（#1508。ADR 0053）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
+    行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（ryokan.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, (w, h), cost = catalog.RYOKAN_BUILDINGS[name]
+    n = w * h
+    out = _head(f"# AMI: {name}（CC BY 4.0）。和風の旅館。シートは blender/render.py が描く（ryokan.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=[f"dims={w},{h},{catalog.RYOKAN_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(catalog.RYOKAN_LAYOUTS):
+        sw, sh = (w, h) if layout % 2 == 0 else (h, w)
+        for i, (y, x) in enumerate((y, x) for y in range(sh) for x in range(sw)):
+            for season in (0, 1):
+                out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * n + i},{DEPOT_OFFSET}")
+                out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{layout * n + i},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def greenery_dat_text(name, what="公園や広場の植え込み", module="greenery.py"):
     """草花の植え込み・低木の寄せ植え（#1461）と木立（#1462。ADR 0049）の dat。シートの列は layout（絵の版の違い）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1256,11 +1274,11 @@ TOLLGATE_INTRO_YEAR = 1900
 TOLLGATE_LAYOUTS = sheet_rows.TOLLGATE_LAYOUTS
 TOLLGATE_SNOW_ROWS = sheet_rows.TOLLGATE_SNOW_ROWS
 TOLLGATE_BOOTH_WORDS = {"staffed": "有人", "etc": "ETC 専用"}
-TOLLGATE_LANE_WORDS = {"opposite": "出入口 1 車線ずつ", "same": "同じ向きの 2 車線"}
+TOLLGATE_LANE_WORDS = {"opposite": "出入口 1 車線ずつ", "same": "同じ向きの 2 車線", "same_reverse": "同じ向きの 2 車線・逆向き"}
 
 
 def tollgate_dat_text(name):
-    booth, lanes = name[len(catalog.PREFIX + "tollgate_"):].split("_")
+    booth, lanes = name[len(catalog.PREFIX + "tollgate_"):].split("_", 1)
     cells = [(key, layout, 0, 0, season, (season * TOLLGATE_SNOW_ROWS + front, layout))
              for season in (0, 1) for layout in range(TOLLGATE_LAYOUTS) for front, key in enumerate(("backimage", "frontimage"))]
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。料金所（{TOLLGATE_BOOTH_WORDS[booth]}・{TOLLGATE_LANE_WORDS[lanes]}。道路の停留所の作り。荷を扱わない）。シートは blender/render.py が描く（sheetlib の tollgate.py）",
@@ -1601,6 +1619,8 @@ def write_all():
         put(name, riverbed_dat_text(name))
     for name in catalog.PARKING_BUILDINGS:
         put(name, parking_dat_text(name))
+    for name in catalog.RYOKAN_BUILDINGS:
+        put(name, ryokan_dat_text(name))
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:

@@ -9,7 +9,7 @@ src/ の dat から、全部入りのまとめ（dist/ami.pak）と、種類別�
     dist/ami_canal.pak    運河（ami_canal*。景観の運河と船の車庫 ami_canal_depot。水面がマスいっぱいの ami_canal は配らない。#680・#1138）
     dist/ami_narrow.pak   狭軌（ami_narrow_*。地上の 30・60、60 のトンネルと車庫 ami_narrow_depot。#370）
     dist/ami_extra.pak  付属（壁・橋脚・歩道・歩道の柵・踏切: ami_wall_*（歩道の柵 ami_wall_sidewalk_* と柵つきの電柱を含む）・ami_tunnel_*（トンネルの内壁）・ami_pier_*・ami_sidewalk*（電柱 ami_sidewalk_pole_* を含む）・ami_crossing_*・道路の電柱 ami_road_pole_*）
-    dist/ami_scenery.pak 景観（盛土の way・建物・道路標識・斜張橋に見せる way・空港の道・料金所: ami_embankment_*・ami_sign_*・ami_stayed_*・ami_taxiway_*・ami_apron*・ami_runway_*・ami_tollgate_*・大型の駐機場と格納庫 ami_air_stop_*・ami_hangar_*・高架下の建物 ami_viaduct_*・河原の建物 ami_riverbed_*・草花の植え込み ami_flowerbed_*・低木の寄せ植え ami_shrubbery_*・木立 ami_grove_*・歩行者デッキのエレベーター棟 ami_deck_elevator_*・送迎の駐車場とタクシー待機場 ami_parking_*。歩行者デッキの灯 ami_sign_deck_lamp も ami_sign_* に入る）
+    dist/ami_scenery.pak 景観（盛土の way・建物・道路標識・斜張橋に見せる way・空港の道・料金所: ami_embankment_*・ami_sign_*・ami_stayed_*・ami_taxiway_*・ami_apron*・ami_runway_*・ami_tollgate_*・大型の駐機場と格納庫 ami_air_stop_*・ami_hangar_*・高架下の建物 ami_viaduct_*・河原の建物 ami_riverbed_*・草花の植え込み ami_flowerbed_*・低木の寄せ植え ami_shrubbery_*・木立 ami_grove_*・和風の旅館 ami_ryokan_*・歩行者デッキのエレベーター棟 ami_deck_elevator_*・送迎の駐車場とタクシー待機場 ami_parking_*。歩行者デッキの灯 ami_sign_deck_lamp も ami_sign_* に入る）
     dist/ami_rail_old.pak 旧描画位置（SIS に合う）の線路と、その壁・架線・橋脚（catalog.is_old。#26・ADR 0011）。全部入りの ami.pak と、上の種類別の pak には入らない
 dat が 1 つも無い種類の pak は作らない。makeobj は CPU の数まで並べて流し（#961）、全部を待ってから pak の順に結果を出す。
 ami.pak は makeobj で作らず、種類別の pak の物を dat の順に並べ直してまとめる（makeobj で作るのと同じバイト列になる。いちばん長い makeobj が要らない。#1278）。
@@ -61,7 +61,7 @@ KINDS = {
     "ami_narrow.pak": ("ami_narrow_",),  # 狭軌（#370）。トンネルと車庫 ami_narrow_depot も入る
     "ami_extra.pak": ("ami_wall_", "ami_tunnel_", "ami_pier_", "ami_sidewalk", "ami_crossing_"),  # 踏切（#111）は線路・道路と組で使うので付属に入れる
     "ami_scenery.pak": ("ami_embankment_", "ami_sign_", "ami_stayed_", "ami_taxiway_", "ami_apron", "ami_runway_", "ami_tollgate_",
-                        "ami_air_stop_", "ami_hangar_", "ami_viaduct_", "ami_riverbed_", "ami_deck_elevator_", "ami_parking_", "ami_flowerbed_", "ami_shrubbery_", "ami_grove_"),  # 景観（ADR 0008。盛土 #123・道路標識 #122。盛土の建物 #372。斜張橋に見せる way #382。空港の道 #689・ADR 0025）
+                        "ami_air_stop_", "ami_hangar_", "ami_viaduct_", "ami_riverbed_", "ami_deck_elevator_", "ami_parking_", "ami_flowerbed_", "ami_shrubbery_", "ami_grove_", "ami_ryokan_"),  # 景観（ADR 0008。盛土 #123・道路標識 #122。盛土の建物 #372。斜張橋に見せる way #382。空港の道 #689・ADR 0025）
     "ami_rail_old.pak": (),  # 旧描画位置の線路・壁・架線・橋脚（#26。ADR 0011）。名前の頭でなく catalog.is_old で決める（belongs）
 }
 OLD_PAK = "ami_rail_old.pak"
