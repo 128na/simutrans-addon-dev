@@ -1,5 +1,5 @@
 // AMI の山道のガードレールと落石防護柵（#1511）の見本。ingame/game.sh で flat_1024_left_3.sve に流す（雪は SNOW=1 で OX が降雪の台地になる）。
-// 使い方（アドオンのディレクトリで）: GAME_DIR=<検証用のフォルダ> PORT=<ポート> NUT=ingame/mountain_rail_sample.nut bash ingame/game.sh
+// 使い方（アドオンのディレクトリで）: GAME_DIR=<検証用のフォルダ> PORT=<ポート> NUT=ingame/mountain_guard_sample.nut bash ingame/game.sh
 // 返り値の先頭が ok なら全部敷けた。[check] の行は、電柱との置き換え・車の発車など。
 //
 // 区画。原点 (OX, OY)。
