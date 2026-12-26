@@ -31,28 +31,28 @@ COLORS = {
         "bark": ((156, 142, 122), (84, 72, 60)),
         "summer": ((38, 78, 30), (88, 138, 46), (164, 200, 88)),
         "autumn": ((96, 64, 34), (164, 116, 54), (210, 168, 88)),
-        "spring": ((66, 112, 42), (130, 174, 66), (200, 222, 122)),
+        "spring": ((60, 106, 40), (120, 168, 60), (182, 212, 106)),
         "winter": None, "snow": None,
     },
     "kunugi": {                                                 # クヌギ: 少し濃い緑 → 黄
         "bark": ((138, 122, 102), (72, 60, 50)),
         "summer": ((32, 72, 32), (72, 124, 46), (142, 186, 80)),
         "autumn": ((110, 86, 36), (180, 146, 58), (222, 196, 104)),
-        "spring": ((74, 114, 40), (142, 174, 62), (210, 222, 114)),
+        "spring": ((62, 106, 38), (126, 166, 56), (190, 210, 98)),
         "winter": None, "snow": None,
     },
     "maple": {                                                  # カエデ: 明るい緑 → 赤茶・朱
         "bark": ((150, 136, 120), (82, 70, 62)),
         "summer": ((46, 90, 32), (102, 154, 50), (178, 212, 96)),
         "autumn": ((82, 38, 30), (146, 68, 44), (196, 118, 72)),
-        "spring": ((90, 112, 44), (152, 174, 70), (214, 218, 124)),
+        "spring": ((72, 106, 40), (134, 166, 62), (196, 210, 106)),
         "winter": None, "snow": None,
     },
     "keyaki": {                                                 # ケヤキふうの、幹のすらりとした木
         "bark": ((176, 164, 146), (98, 88, 78)),
         "summer": ((40, 84, 34), (88, 144, 52), (164, 206, 94)),
         "autumn": ((112, 88, 34), (186, 150, 56), (226, 202, 104)),
-        "spring": ((70, 118, 46), (136, 182, 72), (202, 226, 128)),
+        "spring": ((62, 112, 42), (122, 172, 66), (184, 216, 112)),
         "winter": None, "snow": None,
     },
     "kashi": {                                                  # シイ・カシ: 濃い常緑
@@ -63,12 +63,12 @@ COLORS = {
         "spring": ((30, 64, 30), (66, 112, 46), (134, 164, 74)),
         "snow": ((30, 52, 40), (56, 84, 58), (92, 116, 88)),
     },
-    "kusu": {                                                   # クスノキ: 明るめの常緑。春の新葉は黄みが強い
+    "kusu": {                                                   # クスノキ: 明るめの常緑。春の新葉は少し黄み
         "bark": ((134, 118, 98), (70, 60, 50)),
         "summer": ((30, 70, 32), (66, 118, 46), (124, 170, 72)),
         "autumn": ((32, 68, 32), (70, 114, 46), (128, 160, 72)),
         "winter": ((36, 64, 36), (72, 106, 52), (122, 148, 78)),
-        "spring": ((58, 88, 34), (124, 148, 54), (190, 190, 88)),
+        "spring": ((50, 84, 34), (106, 140, 50), (170, 182, 82)),
         "snow": ((36, 60, 42), (66, 94, 60), (102, 126, 90)),
     },
 }
@@ -77,6 +77,11 @@ AUTUMN_MIX = {"konara": ((84, 58, 36), (138, 98, 50), (180, 138, 74)), "kunugi":
               "maple": ((110, 72, 34), (176, 120, 54), (214, 166, 88)), "keyaki": ((106, 66, 34), (172, 114, 54), (212, 162, 86))}
 # 案ごとの秋の色の差し替え。open は黄が主（赤はくすんだ橙まで）、bright・deep は黄・茶・くすんだ赤の混じり
 AUTUMN_STYLE = {"open": {"maple": ((104, 56, 32), (176, 98, 48), (218, 148, 78)), "konara": ((104, 78, 36), (170, 132, 58), (214, 182, 96))}}
+# 案ごとの春の色の差し替え。雑木林（bright）と疎らな木立（open）は、白っぽく浮かないように黄緑の若葉を少し暗くする。
+# 常緑の混じる木立（deep）は COLORS のまま（暗い常緑との間で、若葉の色の違いを残す）
+_YOUNG = {"konara": ((57, 104, 39), (116, 164, 57), (178, 210, 101)), "kunugi": ((59, 103, 37), (119, 162, 53), (184, 208, 93)),
+          "keyaki": ((58, 109, 41), (117, 170, 62), (180, 214, 106))}
+SPRING_STYLE = {"bright": _YOUNG, "open": _YOUNG}
 # 葉の落ちた木の幹・枝 (日なた, 日かげ)。芝・枯れ草より暗い、灰色寄りの茶にする（明るくすると白茶けた枯死木に、茶色を強めると枯れ葉の残る晩秋に見える）
 BARE_BARK = {"konara": ((108, 91, 68), (54, 44, 33)), "kunugi": ((101, 85, 63), (50, 41, 31)), "maple": ((110, 92, 68), (57, 46, 35)), "keyaki": ((119, 102, 78), (61, 50, 38))}
 # 冬の枝に残る枯れ葉: 葉の (暗, 中, 明) と、残る割合。コナラ・クヌギは葉を落としきらない
@@ -85,7 +90,10 @@ FALLEN = {"autumn": [(190, 144, 70), (158, 100, 56), (206, 174, 88), (138, 98, 5
 SNOW_LIT, SNOW_DIM = (238, 238, 247), (196, 200, 220)
 
 # 冬の下草: 藁色の強い greenery の冬より、緑を残した落ち着いた色（幹・枝が読める）
-WINTER_LOOK = G.LOOKS["winter"]._replace(leaf=((136, 132, 70), 0.66, 1.02), height=0.66, soil=0.16, edge=0.62)
+WINTER_LOOK = G.LOOKS["winter"]._replace(leaf=((122, 138, 64), 0.52, 1.02), height=0.66, soil=0.06, edge=0.25)
+# 冬だけ、升の縁の板と下草を地面の芝の色へ薄れさせる (幅, 縁のうねり)。枯れ草の色を縁まで出すと、芝の上で升の菱形が見える
+WINTER_FADE = (1.5, 1.05)
+WINTER_FALLEN = 0.55                                            # 冬の落ち葉の量（縁では WINTER_FADE に合わせて減らす）
 
 # ---------------------------------------------------------------- 形
 # base = 枝下の高さ（木の高さに対する割合）、n = 房の数、lump = 房の半径（樹冠の半径に対する割合）、low・top = 樹冠の下端と上端のすぼまり
@@ -181,7 +189,9 @@ class Tree:
 
     def __init__(self, seed, x, y, kind, h, rad, lift=0.0, style=""):
         self.seed, self.kind, self.h, self.rad = seed, kind, h, rad
-        self.cols = {**COLORS[kind], **({"autumn": AUTUMN_STYLE[style][kind]} if kind in AUTUMN_STYLE.get(style, {}) else {})}
+        self.cols = dict(COLORS[kind])
+        for season, table in (("autumn", AUTUMN_STYLE), ("spring", SPRING_STYLE)):
+            self.cols[season] = table.get(style, {}).get(kind, self.cols[season])
         self.form = f = FORMS[kind]
         self.rnd = r = random.Random(seed * 6151 + 3)
         self.foot = Vector((x, y, 0))
@@ -403,6 +413,12 @@ class Bed(G.Bed):
 LAWN = (81, 147, 54)                                            # ゲームの地面の芝の平均（撮った画面で測った値）
 
 
+def fade(t, x, y):
+    """冬の下草の色の濃さ 0〜1。升の縁で 0（地面の芝の色）、中へ不規則な線で濃くなる"""
+    c, (wide, wave) = t.cover(x, y), WINTER_FADE
+    return smooth(c / 0.8) * smooth((c - 0.1) / wide + wave * fbm(x, y, t.seed + 63, 0.5))
+
+
 def board(t, flat, dark, soil, cols):
     """足元の板。縁は直線なので、芝の色を 1 画素ずつ混ぜて薄れさせる（芝の上で菱形の線を出さず、並べた境に緑の筋も出さない）"""
     r = t.rnd
@@ -415,8 +431,15 @@ def board(t, flat, dark, soil, cols):
             c = t.leaf([c], x, y)[0]
             c = mix(c, mul(G.MULCH, 0.94 + 0.16 * fbm(x, y, t.seed + 9, 1.6)), t.look.soil * smooth(0.62 + 0.7 * fbm(x, y, t.seed + 8, 0.8)))
         inner = smooth((t.cover(x, y) - 0.05) / 0.9 + 0.60 * fbm(x, y, t.seed + 62, 0.8))
-        c = mix(LAWN, c, 1.0 if r.random() < 0.30 + 0.70 * inner else 0.40)
-        return mul(c, r.uniform(0.9, 1.1) * (1 - 0.42 * dark(x, y) * smooth(t.cover(x, y) / 1.2)))
+        if t.season == "winter":
+            inner = fade(t, x, y)
+            c = mix(LAWN, c, inner if r.random() < 0.5 else inner ** 2)
+        else:
+            c = mix(LAWN, c, 1.0 if r.random() < 0.30 + 0.70 * inner else 0.40)
+        grain = r.uniform(0.9, 1.1)
+        if t.season == "winter":
+            grain = 1 + (grain - 1) * (2.4 - 1.4 * inner)         # 薄れた所は、地面の芝と同じくらい粒を立てる（なめらかだと菱形に見える）
+        return mul(c, grain * (1 - 0.42 * dark(x, y) * smooth(t.cover(x, y) / 1.2)))
     t.ground(flat, 0.0, color, G.mask_keep(t))
 
 
@@ -429,7 +452,8 @@ def edging(t, flat, cols):
         if t.cover(x, y) < 0.12 or t.plant(x, y) > 0.8 or go > 0.72:
             continue
         h, spread = t.room(x, y, h)
-        flat.tuft(rnd, x, y, h, 4, [mix(LAWN, G.grade(c, t.look.leaf, k), 0.62 + 0.38 * smooth(t.cover(x, y) / 0.9)) for c in cols], w=0.15, spread=spread, root=0.84)
+        near = fade(t, x, y) if t.season == "winter" else 0.62 + 0.38 * smooth(t.cover(x, y) / 0.9)
+        flat.tuft(rnd, x, y, h, 4, [mix(LAWN, G.grade(c, t.look.leaf, k), near) for c in cols], w=0.15, spread=spread, root=0.92 if t.season == "winter" else 0.84)
 
 
 def floor(t, flat, style, trees):
@@ -460,6 +484,8 @@ def floor(t, flat, style, trees):
         thin = 0.10 + (0.45 * s if style == "bright" else 0.30 * s if style == "deep" else 0.15)
         tone = (1.06 + 0.12 * d) * (1 - 0.42 * F.shade * s)
         cols = t.leaf([mul(q, tone) for q in F.cols], x, y)
+        if t.season == "winter":
+            cols = [mix(LAWN, q, 0.15 + 0.85 * fade(t, x, y)) for q in cols]
         a, b = r.uniform(0.28, 0.42), r.randrange(1 << 30)
         if skip < thin:
             continue
@@ -472,7 +498,7 @@ def floor(t, flat, style, trees):
         for x, y in (B.Tile(t.seed + 500, t.var).points(0.27) if bare else ()):
             near = min(bare, key=lambda q: math.hypot(x - q.foot.x, y - q.foot.y) / q.rad)
             v = 1 - smooth((math.hypot(x - near.foot.x, y - near.foot.y) / near.rad - 0.5) / 1.1)
-            if alt.random() > ((0.10 + 0.62 * v) if t.season == "autumn" else 0.03 + 0.50 * v) or t.cover(x, y) < 0.22:
+            if alt.random() > ((0.10 + 0.62 * v) if t.season == "autumn" else (0.03 + 0.50 * v) * WINTER_FALLEN * fade(t, x, y)) or t.cover(x, y) < 0.22:
                 continue
             col = alt.choice(FALLEN[t.season])
             if t.season == "autumn":
