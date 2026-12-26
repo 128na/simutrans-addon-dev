@@ -1032,16 +1032,16 @@ def narrow_rail_crossing_dat_text(name, narrow, track):
 DEPOT_OFFSET = f"{sheet_rows.BUILDING_OFFSET[0]},{sheet_rows.BUILDING_OFFSET[1]}"  # sheetlib の depot.BUILDING_OFFSET（同じ定義）
 
 
-def _building_dat(comment, name, intro_year, type_, waytype, v, dims, icon_cell, cursor_cell, cells, enables=(), options=(), offset=None):
+def _building_dat(comment, name, intro_year, type_, waytype, v, dims, icon_cell, cursor_cell, cells, enables=(), options=(), offset=None, cursor_offset=None):
     """建物の dat（車庫・操車場・ホーム・料金所・空港の建物。シートの名前は name）。v は cost・maintenance・level を持ちうる値の表。
     v に無いキーは書かない（cost・maintenance を書かないと makeobj が PRICE_MAGIC にし、本体が level と simuconf.tab から決める。大型の駐機場と格納庫。#1046）。
-    enables は noinfo の前、options は noconstruction の後に置くキー。icon_cell・cursor_cell は (行, 列)。
+    cursor_offset はカーソルだけの offset（無ければ絵と同じ）。enables は noinfo の前、options は noconstruction の後に置くキー。icon_cell・cursor_cell は (行, 列)。
     cells は絵の行の (キー, layout, y, x, season, (行, 列)) を書く順に並べた物。(行, 列) が None の行は空の絵（-）を書く"""
     values = [f"{k}={v[k]}" for k in ("cost", "maintenance", "level") if k in v]
     out = _head(comment, "building", name, intro_year, before=[f"type={type_}", f"waytype={waytype}"],
                 after=[*values, *enables, "noinfo=1", "noconstruction=1", *options,
                        f"dims={dims}", "needs_ground=1", f"icon=> {name}.{_cell(icon_cell)}",
-                       f"cursor={name}.{_cell(cursor_cell)},{offset or DEPOT_OFFSET}"])
+                       f"cursor={name}.{_cell(cursor_cell)},{cursor_offset or offset or DEPOT_OFFSET}"])
     out += [f"{key}[{layout}][{y}][{x}][0][0][{season}]=" + ("-" if cell is None else f"{name}.{_cell(cell)},{offset or DEPOT_OFFSET}")
             for key, layout, y, x, season, cell in cells]
     return NL.join(out) + NL
@@ -1140,9 +1140,11 @@ def station_house_dat_text(name):
                          sheet_rows.STATION_HOUSE_ICON_CELL, sheet_rows.STATION_HOUSE_CURSOR_CELL, cells, enables=STATION_ENABLES)
 
 
-# 都市の駅の建物（#1455。ADR 0045）: 4 向きの extension。値は 1 マスあたり level 4（費用は level × cost_multiply_post 500 cr、維持費は
-# level × 18 cr、容量は level × 32）で、本体が費用と維持費にマスの数を掛ける（2×1 は 4,000 cr・144 cr・容量 256）。登場年は 1960
-STATION_BUILDING_VALUES = dict(cost=200000, maintenance=7200, level=4)
+# 都市の駅の建物（#1455・#1467。ADR 0045・0052）: 4 向きの extension。値は 1 マスあたり（費用は level × cost_multiply_post 500 cr、維持費は
+# level × 18 cr、容量は level × 32）で、本体が費用と維持費にマスの数を掛ける（level 4 の 2×1 は 4,000 cr・144 cr・容量 256）。登場年は 1960。
+# level は、2・3 階建てまでの 3 物が 4、駅ビルの block（4 階）・tower（低層部 2 階と塔 6 階）が 6、slab（5 階）が 7
+STATION_BUILDING_LEVELS = {"glass": 4, "vault": 4, "colonnade": 4, "block": 6, "slab": 7, "tower": 6}
+STATION_BUILDING_VALUES = {kind: dict(cost=level * 50000, maintenance=level * 1800, level=level) for kind, level in STATION_BUILDING_LEVELS.items()}
 STATION_BUILDING_INTRO_YEAR = 1960
 
 
@@ -1157,9 +1159,11 @@ def station_building_dat_text(name):
                 light = sheet_rows.station_building_cell(kind, layout, x, y, season, True)
                 if light is not None:  # 足元へこぼれる光（手前の絵）
                     cells.append(("frontimage", layout, y, x, season, light))
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。都市の駅の建物（駅の隣に建てる付属の建物。#1455）。シートは blender/render.py が描く（sheetlib の station_building.py）",
-                         name, STATION_BUILDING_INTRO_YEAR, "extension", "track", STATION_BUILDING_VALUES, f"{w},{h},{sheet_rows.STATION_BUILDING_LAYOUTS}",
-                         sheet_rows.STATION_BUILDING_ICON_CELLS[kind], sheet_rows.STATION_BUILDING_CURSOR_CELLS[kind], cells, enables=STATION_ENABLES)
+    issue, module = ("#1467", "station_building_large.py") if kind in sheet_rows.STATION_BUILDING_LARGE else ("#1455", "station_building.py")
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。都市の駅の建物（駅の隣に建てる付属の建物。{issue}）。シートは blender/render.py が描く（sheetlib の {module}）",
+                         name, STATION_BUILDING_INTRO_YEAR, "extension", "track", STATION_BUILDING_VALUES[kind], f"{w},{h},{sheet_rows.STATION_BUILDING_LAYOUTS}",
+                         sheet_rows.STATION_BUILDING_ICON_CELLS[kind], sheet_rows.STATION_BUILDING_CURSOR_CELLS[kind], cells, enables=STATION_ENABLES,
+                         cursor_offset=",".join(str(v * sheet_rows.sheet_settings.SCALE) for v in sheet_rows.station_building_cursor(kind).offset))
 
 
 def footbridge_dat_text(name):
@@ -1552,7 +1556,7 @@ def write_all():
         put(depot.name, depot_dat_text(depot))
     put(catalog.RAIL_YARD, yard_dat_text(catalog.RAIL_YARD))
     put(catalog.RAIL_PLATFORM, platform_dat_text(catalog.RAIL_PLATFORM))
-    for name in catalog.RAIL_CANOPIES:  # 上屋つきのホーム: 木の上屋（#1330）と都市型の 2 物（#1451）
+    for name in catalog.RAIL_CANOPIES:  # 上屋つきのホーム: 木の上屋（#1330）、都市型の 2 物（#1451）と階段・エスカレーターの 4 物（#1452）
         put(name, canopy_dat_text(name))
     put(catalog.RAIL_STATION, station_house_dat_text(catalog.RAIL_STATION))
     for name in catalog.RAIL_STATION_BUILDINGS:

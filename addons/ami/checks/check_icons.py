@@ -53,6 +53,10 @@ ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab
 # カーソルは地面の位置に出るので、下げた分を引いてから CURSOR_RAISE を掛ける。足すときは理由を書く（#287・#1411）
 CURSOR_IMAGE_DROP = {f"ami_embankment_{side}{kind}": 32 for side in ("front", "back") for kind in ("", "_closed", "_pyramid")}
 
+# カーソルが、絵のセルと違う所から切り出した建物の全体の絵の物（名前 → 絵の offset に足す (x, y)。pak128 の値）。2×2 と 4×1 の駅の建物（#1467）は、
+# 全体が 256px のセルに収まらないので、2×2 は 40px 下から切り、4×1 は 4/5 に縮めて敷地の真ん中を合わせる（tools/blender/sheet_rows.py の STATION_BUILDING_CURSORS）
+CURSOR_SHIFT = {"ami_rail_station_block": (0, 40), "ami_rail_station_slab": (96, 48)}
+
 # 意図して共有するもの: 名前が <物><SHARE_SUFFIX> の物は、<物> と同じキーで同じセルを指してよい
 # （ex_donors.dat の分岐の追加画像の提供用の物。SHARE_SUFFIX は donor_dat.py の DONOR_SUFFIX。icons.py は ex_donors.dat を書かず、
 # 提供用の物のアイコン・カーソルは <物> のセルをそのまま使う）
@@ -351,16 +355,17 @@ def check_cursor_offsets(objs, mine=lambda name: True):
         want = offset_of(cursor)
         raised = 0 if o["keys"].get("obj") == "roadsign" else CURSOR_RAISE
         raised += CURSOR_IMAGE_DROP.get(o["name"], 0) * SCALE
+        sx, sy = (v * SCALE for v in CURSOR_SHIFT.get(o["name"], (0, 0)))
         got = {}
         for k, v in o["keys"].items():
             if k not in ("icon", "cursor") and cell_of(v):
                 got.setdefault(offset_of(v), []).append(k)
         for off, keys in sorted(got.items(), key=str):
-            expected = (off or (0, 0))[0], (off or (0, 0))[1] - raised
+            expected = (off or (0, 0))[0] + sx, (off or (0, 0))[1] - raised + sy
             if (want or (0, 0)) != expected:
                 shown = "（無し）" if want is None else f"{want}"
                 errors.append(f"{o['name']}（{o['file']}）: cursor の offset {shown} が、絵（{keys[0]} ほか {len(keys)} キー）の offset {off} から決まる {expected} と違う。"
-                              f"道具のカーソルがタイルからずれる（絵の y から {raised} を引く。#1411）。絵の offset を下げた物なら check_icons.py の CURSOR_IMAGE_DROP に理由を書く")
+                              f"道具のカーソルがタイルからずれる（絵の y から {raised} を引く。#1411）。絵の offset を下げた物なら check_icons.py の CURSOR_IMAGE_DROP、カーソルの絵を切り出し直した物なら CURSOR_SHIFT に理由を書く")
                 break
     return errors
 

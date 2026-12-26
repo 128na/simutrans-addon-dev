@@ -9,6 +9,8 @@
 （手前の絵を持つ way・近い斜めの絵を持たない way など）は、アドオンごとの性質なので、アドオンの側（AMI は catalog.py）に置く。
 pak の大きさに比例する値（offset）は sheet_settings.SCALE を掛ける。
 """
+from collections import namedtuple
+
 import sheet_settings
 
 # ---------------------------------------------------------------- way（線路・道路・運河・歩道・モノレールのシート）
@@ -189,17 +191,29 @@ STATION_HOUSE_LAYOUTS = 4  # 0 = 入口が南・1 = 東・2 = 北・3 = 西
 STATION_HOUSE_ROWS = 2     # 行 0 = 夏・行 1 = 雪（奥の絵だけ）
 STATION_HOUSE_ICON_CELL = (0, STATION_HOUSE_LAYOUTS)
 STATION_HOUSE_CURSOR_CELL = (1, STATION_HOUSE_LAYOUTS)
-# 都市の駅の建物（付属の建物。AMI の ami_rail_station_glass・_vault・_colonnade。#1455）: 種類 → 向き 0・2 の (横, 縦) のマス。向き 1・3 は縦横が入れ替わる。
+# 都市の駅の建物（付属の建物。AMI の ami_rail_station_glass・_vault・_colonnade。#1455、大きい _block・_slab・_tower。#1467）: 種類 → 向き 0・2 の (横, 縦) のマス。向き 1・3 は縦横が入れ替わる。
 # 向き 0〜3 = 正面が南・東・北・西（車庫・駅舎と同じ）。列 = 向き順に、その向きのマスを y、x の小さい順に並べる（station_building_cell）。
 # 行 0 = 夏・行 1 = 雪の奥の絵、行 2 = 夏・行 3 = 雪の、足元へこぼれる光（手前の絵。半透明）。光があるのは STATION_BUILDING_LIT のマスだけ（ほかは空きで、dat も指さない）。
 # 右端の列の行 0・1 がアイコン・カーソル。offset は車庫と同じ BUILDING_OFFSET
-STATION_BUILDING_SIZES = {"glass": (2, 1), "vault": (2, 1), "colonnade": (1, 1)}
+STATION_BUILDING_SIZES = {"glass": (2, 1), "vault": (2, 1), "colonnade": (1, 1), "block": (2, 2), "slab": (4, 1), "tower": (2, 1)}
+STATION_BUILDING_LARGE = ("block", "slab", "tower")  # sheetlib の station_building_large.py が描く種類
 STATION_BUILDING_LAYOUTS = 4
 STATION_BUILDING_LIGHT_ROW = 2
 STATION_BUILDING_ROWS = 4
 STATION_BUILDING_COLS = {kind: STATION_BUILDING_LAYOUTS * w * h + 1 for kind, (w, h) in STATION_BUILDING_SIZES.items()}
 STATION_BUILDING_ICON_CELLS = {kind: (0, n - 1) for kind, n in STATION_BUILDING_COLS.items()}
 STATION_BUILDING_CURSOR_CELLS = {kind: (1, n - 1) for kind, n in STATION_BUILDING_COLS.items()}
+
+
+# 都市の駅の建物のカーソル（向き 0 の全体。blender/icons.py の station_cursor）: crop = 全体の絵（原点のマスのセルの左上が (128, 0)）から切り出す左上、
+# num/den = 縮め方、plate = 札の上端、offset = dat の cursor の offset。数は pak128 の画素。2×1 までは絵と同じ offset で足りる。
+# 2×2 は下の 32px がセルを出るので 40px 下から切り、4×1 は幅 320px なので 4/5 に縮めて、敷地の真ん中を実物に合わせる
+StationCursor = namedtuple("StationCursor", "crop num den plate offset", defaults=((-64, -96),))
+STATION_BUILDING_CURSORS = {"block": StationCursor((128, 40), 1, 1, 36, (-64, -56)), "slab": StationCursor((192, 0), 4, 5, 45, (32, -48))}
+
+
+def station_building_cursor(kind):
+    return STATION_BUILDING_CURSORS.get(kind, StationCursor((128, 0), 1, 1, 78))
 
 
 def station_building_tiles(kind, layout):
@@ -209,7 +223,8 @@ def station_building_tiles(kind, layout):
 
 
 # 光のあるマス（種類 → (向き, x, y) の集まり）。描いた絵と違えば、描く側（sheetlib の station_building.py）が止まる
-STATION_BUILDING_DARK = {("glass", 3, 0, 0)}  # 正面が西の向きの、入口の無い側のマス（裏の壁に、光のこぼれる口が無い）
+STATION_BUILDING_DARK = {("glass", 3, 0, 0),  # 正面が西の向きの、入口の無い側のマス（裏の壁に、光のこぼれる口が無い）
+                         *(("block", la, 0, 0) for la in range(STATION_BUILDING_LAYOUTS))}  # 2×2 の奥のマスは、足元の地面が建物の裏に隠れる
 STATION_BUILDING_LIT = {kind: {(la, *t) for la in range(STATION_BUILDING_LAYOUTS) for t in station_building_tiles(kind, la) if (kind, la, *t) not in STATION_BUILDING_DARK}
                         for kind in STATION_BUILDING_SIZES}
 

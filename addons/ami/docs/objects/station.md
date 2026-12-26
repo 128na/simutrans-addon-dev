@@ -1,6 +1,6 @@
 # AMI の駅の上屋・駅舎・跨線橋の作り
 
-在来線の駅の 6 物の作り（#1330・#1379・#1451）と、[都市の駅の建物](#都市の駅の建物1455)（#1455）。範囲に入れた理由は [ADR 0038](../../../../docs/adr/0038-ami-include-station-buildings.md)・[ADR 0044](../../../../docs/adr/0044-ami-urban-canopy-platforms.md)、遊ぶ人向けの建て方は [player-guide.md](../player-guide.md#駅の上屋駅舎跨線橋)。文中の `ingame/…`・`blender/…`・`checks/…` は `addons/ami/` から、`tools/blender/…` はリポジトリの直下から数える。
+在来線の駅の 10 物の作り（#1330・#1379・#1451・#1452）と、[都市の駅の建物](#都市の駅の建物1455)（#1455）。範囲に入れた理由は [ADR 0038](../../../../docs/adr/0038-ami-include-station-buildings.md)・[ADR 0044](../../../../docs/adr/0044-ami-urban-canopy-platforms.md)・[ADR 0050](../../../../docs/adr/0050-ami-add-station-stair-platforms.md)、遊ぶ人向けの建て方は [player-guide.md](../player-guide.md#駅の上屋駅舎跨線橋)。文中の `ingame/…`・`blender/…`・`checks/…` は `addons/ami/` から、`tools/blender/…` はリポジトリの直下から数える。
 
 ## 物と値
 
@@ -9,12 +9,16 @@
 | `ami_rail_platform_canopy` | `stop`・`track` | 112 | 1200 cr | 36 cr | 2 | 64 | `station_canopy.py` |
 | `ami_rail_platform_canopy_folded` | `stop`・`track` | 112 | 1200 cr | 36 cr | 2 | 64 | `station_canopy.py` |
 | `ami_rail_platform_canopy_skylight` | `stop`・`track` | 112 | 1200 cr | 36 cr | 2 | 64 | `station_canopy.py` |
+| `ami_rail_platform_stairs_folded` | `stop`・`track` | 112 | 1200 cr | 36 cr | 2 | 64 | `station_canopy_stairs.py` |
+| `ami_rail_platform_stairs_skylight` | `stop`・`track` | 112 | 1200 cr | 36 cr | 2 | 64 | `station_canopy_stairs.py` |
+| `ami_rail_platform_escalator_folded` | `stop`・`track` | 112 | 1200 cr | 36 cr | 2 | 64 | `station_canopy_stairs.py` |
+| `ami_rail_platform_escalator_skylight` | `stop`・`track` | 112 | 1200 cr | 36 cr | 2 | 64 | `station_canopy_stairs.py` |
 | `ami_rail_footbridge` | `stop`・`track` | 16 | 1200 cr | 36 cr | 2 | 64 | `station_bridge.py` |
 | `ami_rail_footbridge_reverse` | `stop`・`track` | 16 | 1200 cr | 36 cr | 2 | 64 | `station_bridge.py`（`way=-1`） |
 | `ami_rail_station` | `extension`・`track` | 4（入口が南・東・北・西） | 1000 cr | 36 cr | 2 | 64 | `station_house.py` |
 
 - 値は pak128 の式にそろえた: 費用は level × 600 cr（付属の建物は 500 cr）、維持費は level × 18 cr（どちらも dat の値。維持費は、地図の 1 か月の長さで変わる）、容量は level × 32。屋根の無い低いホームは level 1（600 cr・18 cr・32）。level 2 は、pak128 の屋根のある小さい駅 `train_small_station_early` と 1 マスの駅舎 `Almuthof_StationBlg` と同じ
-- 6 物とも旅客と郵便を扱い、登場年は低いホームと同じ 1900 年。`ami_rail.pak` に入る
+- 10 物とも旅客と郵便を扱い、登場年は低いホームと同じ 1900 年。`ami_rail.pak` に入る
 - 配置の番号は低いホームと同じ（[platform.md](platform.md)）。上屋つきホームは 112 配置の全部（平地・斜め・坂。OTRP 専用。#1354、[ADR 0041](../../../../docs/adr/0041-ami-canopy-platform-slopes-diagonals.md)）、跨線橋は 0〜15（平地の直線だけ）
 - 共通の色と材質は `station_parts.py`。トタンの赤さび色は上屋と跨線橋、薄緑の鉄骨も両方、クリーム色は駅舎と跨線橋で共通にして、1 つの駅に見せる
 
@@ -70,6 +74,16 @@
 - A の白い縁は、雪では暗くする（`CITY_FOLDED_EDGE_SNOW`）。C の明かり取りは雪で暗い青灰色にする（`CITY_SKYLIGHT_GLASS_SNOW`）
 - 屋根の線路の側の軒は 3.10、下の面の高さは 2.18（赤さびの上屋の軒 3.10・2.38 と同じ窓の見え方）。手前のホームの屋根はタイルの箱の外の列を切る（`_trim_front`。斜めと 96〜103 は切ると必要な画素まで消えるので対象外）
 
+## 階段・エスカレーターのあるホーム（#1452）
+
+- 4 物は、都市型の上屋と屋根・柱・灯り・値が同じで、小物（ベンチ・自動販売機・時計・駅名の板）の代わりに階段かエスカレーターを置き、床に開口を抜く（`tools/blender/sheetlib/station_canopy_stairs.py`。`Look` の `fittings`・`open_floor` で差し替える）
+- 差し替えるのは平地の直線（配置 0〜15）だけ。斜め・坂（16〜111）は都市型の上屋と同じ画素
+- 下る向きは、東西の線路は東、南北は南。逆向きは、手前の段に隠れて踏面が段に見えない
+- 端のマスは、屋根の下だと段が 1〜2 段しか入らないので、開口を柱の内側の屋根の無い側へ移す（雨ざらしになる。2026-12-26、見本とのゲームの外の比べ）
+- 夜は段鼻・踏段・側板の一部を、夜も暗くならない灰色にする。窓の色（`window_dark`）を使うと、灯具の色と 1 画素に混ざって青や赤の灯りになる（理由は `station_canopy_stairs.py` の先頭）
+- 画像（OTRP v64、2026-12-26）: [夏](../1452_stairs/summer.png)・[雪](../1452_stairs/snow.png)・[夜](../1452_stairs/night.png)、寄りの 2 倍の[夏](../1452_stairs/zoom_summer.png)・[夜](../1452_stairs/zoom_night.png)
+- 建て直し: 今の上屋と定員が同じなので、上に建てるには Ctrl が要る（上の「決まり」）。Ctrl ＋クリックは範囲指定の始まりになるので、同じマスをもう 1 回クリックする（`simtool.cc` の `tool_build_station_t::do_work`。スクリプトは `work(pl, p, p, 名前)` と `set_flags(2)` で、OTRP v64 の 4 物で確かめた。2026-12-26）
+
 ## 都市の駅の建物（#1455）
 
 駅の隣に建てる大きめの付属の建物。範囲に入れた理由は [ADR 0045](../../../../docs/adr/0045-ami-include-city-station-buildings.md)。駅の字と 2 階の渡りは付けず、駅でない施設に見えてもよい形にした（2026-12-26、ユーザーの決定）。
@@ -88,6 +102,23 @@
 - 256px の絵は描いていない（`src256/` は dat だけ）
 - 画像（OTRP v64、等倍、2026-12-26。#1455）: [高架の駅の前](../1455_station_building/front.png)・[地上の駅の横](../1455_station_building/ground.png)（それぞれ夏・雪・夜）、地図の回転 [高架の前](../1455_station_building/rotation_front.png)・[地上の横](../1455_station_building/rotation_ground.png)、[4 向きの描画](../1455_station_building/layouts.png)（ゲームの外の合成）
 - ガラスと大屋根は、本体が数える建物の高さのため、上に地面から 1 段の高架を引けない。庇と柱と木造の駅舎の上には引ける（2026-12-26、OTRP v64、`ami_rail_slab_elev_back`。本体の条件は `brueckenbauer.cc` の `get_height_clearance`）
+
+## 大きい駅の建物（#1467）
+
+4〜6 階建ての 3 物。仕組み・年代・向きは上の 3 物と同じで、描くモジュールは `tools/blender/sheetlib/station_building_large.py`（部品は `station_building.py` を使う）。値は [ADR 0052](../../../../docs/adr/0052-ami-include-large-station-buildings.md)。
+
+| 名前 | 大きさ | 形 | level |
+|---|---|---|---|
+| `ami_rail_station_block` | 2×2・4 階 | ベージュの壁と茶の縦格子、角の吹き抜けと屋上の庭 | 6 |
+| `ami_rail_station_slab` | 4×1・5 階 | 横長の白い板状と、れんがの柱の中央部 | 7 |
+| `ami_rail_station_tower` | 2×1 | 薄い砂色の 2 階の低層部と、白い塔（6 階） | 6 |
+
+- 本体の高さの段（`backimage` の h）は使わず、1 段の絵に収まる（高さは夏で 77・100・105px。2026-12-26）
+- 3 物とも、真上に高架を引けず、高架の下にも建たない（「Tile not empty.」。本体の `bauer/wegbauer.cc` と `descriptor/building_desc.cc` の高さの計算。2026-12-26、OTRP v64）
+- 高架の駅の正面に建てたとき、すぐ後ろの 1 列の列車が隠れる割合は、商業棟 51%・板状 86%・塔 49%（描いた絵からの計算。今のガラスは 4%。2026-12-26）
+- 値段の表示: 本体の建てる道具の吹き出し（`simtool.cc` の `tool_build_station_t::get_tooltip`）は値段・維持費・定員にマスの数を掛けるが、駅の施設を建てる窓（`gui/halt_edit.cc`）は 1 マスあたりの値を出す
+- 建てた値段をスクリプトで測るときは `get_construction()` を使う。`get_current_cash()` は、所持金が大きい地図では 1000 前後の単位に丸まる（2026-12-26、OTRP v64）
+- 画像（OTRP v64、等倍。2026-12-26）: [駅前の夏・雪・夜](../1467_large_station_building/done_front_summer_snow_night.png)・[線路の奥と駅の端](../1467_large_station_building/done_far_side_and_ends.png)・[地図の回転（2 倍）](../1467_large_station_building/done_rotation_x2.png)
 
 ## 確かめ方
 

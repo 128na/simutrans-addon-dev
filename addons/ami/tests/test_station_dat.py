@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))
-from catalog import RAIL_CANOPIES, RAIL_FOOTBRIDGES  # noqa: E402
+from catalog import RAIL_CANOPIES, RAIL_FOOTBRIDGES, RAIL_STAIR_PLATFORMS  # noqa: E402
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
 from platform_layout import base_across, platform_orbits, rot  # noqa: E402
@@ -97,13 +97,39 @@ class StationDat(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(text_of(name).replace("canopy_" + tag, "canopy"), wood)
 
+    def test_stair_platform_values(self):
+        """階段・エスカレーターの物の dat は、名前（とシートの名前）のほかは同じ屋根の都市型の上屋と同じ（#1452）"""
+        for name, (kind, roof) in RAIL_STAIR_PLATFORMS.items():
+            with self.subTest(name):
+                self.assertEqual(text_of(name).replace(f"{kind}_{roof}", f"canopy_{roof}"), text_of(f"ami_rail_platform_canopy_{roof}"))
+
+    def test_stair_platform_pixels(self):
+        """階段・エスカレーターの絵は平地の直線（配置 0〜15）だけが都市型の上屋と違い、斜め・坂（16〜111）の画素は同じ（#1452）"""
+        def cells(name):
+            a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
+            return {(r, c): a[r * 256:r * 256 + 256, c * 256:c * 256 + 256] for r in range(a.shape[0] // 256) for c in range(16)}
+        for name, (_kind, roof) in RAIL_STAIR_PLATFORMS.items():
+            with self.subTest(name):
+                got, plain = cells(name), cells(f"ami_rail_platform_canopy_{roof}")
+                self.assertEqual(set(got), set(plain))
+                # 平地の直線の絵と床の光のセル（シートの最後の行のアイコン・カーソルは比べない）
+                flat = {(row, la) for s in (0, 1) for row in (8 * s, 16 + 7 * s) for la in range(16)}
+                drawn = {(row, c) for row, c in got if row < 16 + 14}
+                for key in sorted(drawn - flat):
+                    self.assertTrue((got[key] == plain[key]).all(), f"cell {key}")
+                for la in range(16):
+                    for s in (0, 1):
+                        keys = ((8 * s, la), (16 + 7 * s, la))
+                        self.assertFalse(all((got[k] == plain[k]).all() for k in keys), f"layout {la} 季節 {s} に開口が無い")
+
     def test_station(self):
         want = {("backimage", la, s): (s, la) for la in range(4) for s in (0, 1)}
         self.check("ami_rail_station", 4, want, ("type=extension", "cost=100000"))
 
     def test_station_building(self):
-        """都市の駅の建物（#1455）: 1 マスごとに奥の絵（夏・雪）と、光のあるマスの手前の絵。値は 1 マスあたり level 4"""
-        for kind, (w, h) in {"glass": (2, 1), "vault": (2, 1), "colonnade": (1, 1)}.items():
+        """都市の駅の建物（#1455・#1467）: 1 マスごとに奥の絵（夏・雪）と、光のあるマスの手前の絵。値は 1 マスあたり（種類 → 横, 縦, level, 費用, 維持費）"""
+        for kind, (w, h, level, cost, maintenance) in {"glass": (2, 1, 4, 200000, 7200), "vault": (2, 1, 4, 200000, 7200), "colonnade": (1, 1, 4, 200000, 7200),
+                                                       "block": (2, 2, 6, 300000, 10800), "slab": (4, 1, 7, 350000, 12600), "tower": (2, 1, 6, 300000, 10800)}.items():
             text = text_of(f"ami_rail_station_{kind}")
             cells = re.findall(r"^(backimage|frontimage)\[(\d)\]\[(\d)\]\[(\d)\]\[0\]\[0\]\[(\d)\]=\w+\.(\d+)\.(\d+),-64,-96$", text, re.M)
             back = {(int(la), int(y), int(x), int(s)): (int(r), int(c)) for k, la, y, x, s, r, c in cells if k == "backimage"}
@@ -114,11 +140,11 @@ class StationDat(unittest.TestCase):
                 for i, (x, y) in enumerate((x, y) for y in range(lh) for x in range(lw)):
                     want.update({(la, y, x, s): (s, la * w * h + i) for s in (0, 1)})
             self.assertEqual(back, want, kind)
-            # 足元の光（手前の絵）は、奥の絵の 2 行下。ガラスの入口が西の向きの、入口の無い側のマスだけ無い
+            # 足元の光（手前の絵）は、奥の絵の 2 行下。ガラスの入口が西の向きの、入口の無い側のマスと、2×2 のいちばん奥のマスだけ無い
             front = {(int(la), int(y), int(x), int(s)): (int(r), int(c)) for k, la, y, x, s, r, c in cells if k == "frontimage"}
-            dark = {(3, 0, 0, s) for s in (0, 1)} if kind == "glass" else set()
+            dark = {(la, 0, 0, s) for la in {"glass": (3,), "block": range(4)}.get(kind, ()) for s in (0, 1)}
             self.assertEqual(front, {k: (r + 2, c) for k, (r, c) in want.items() if k not in dark}, kind)
-            for line in (f"dims={w},{h},4", "type=extension", "waytype=track", "intro_year=1960", "level=4", "cost=200000", "maintenance=7200",
+            for line in (f"dims={w},{h},4", "type=extension", "waytype=track", "intro_year=1960", f"level={level}", f"cost={cost}", f"maintenance={maintenance}",
                          "enables_pax=1", "enables_post=1"):
                 self.assertIn(line + "\n", text, kind)
 
