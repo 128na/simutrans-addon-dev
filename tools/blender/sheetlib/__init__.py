@@ -44,12 +44,15 @@
     viaduct     高架の下に建てる小さい建物（店・改札口・駐輪場。#1183。viaduct_sheet だけを出す）
     elevator     歩行者デッキのエレベーター棟（ガラス・灰色の壁。#1453。deck_elevator_sheet だけを出す）
     riverbed     河原の建物（葦原・丸石の河原・草むら。#1332。riverbed_sheet だけを出す）
+    parking      送迎の駐車場とタクシー待機場（アスファルトの枠・車・奥の縁の生け垣。#1457。parking_sheet だけを出す）
+    greenery     公園や広場の植え込み（草花・つつじ・丸刈りと下草。5 季節。riverbed の部品を使う。#1461。greenery_sheet だけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
     station_parts 駅の上屋・駅舎・跨線橋（#1330）で共通の色と材質（`from sheetlib import station_parts` で引く）
     station_canopy 上屋つきのホーム（building の stop。低いホームと同じ 112 layout × 夏・雪。rail_platform の床を使う。station_canopy_sheet だけを出す）
     station_canopy_city 都市型の上屋 2 物（#1451）の屋根・柱・灯り。station_canopy の描き方を使う。station_canopy_city_sheet だけを出す
+    station_canopy_stairs 都市型の上屋つきのホームの床の開口と、階段・エスカレーター（#1452。平地の直線だけ）。station_canopy_city の屋根を使う。station_canopy_stairs_sheet だけを出す
     station_house 木造の駅舎（building の extension。4 向き × 夏・雪。station_house_sheet だけを出す）
     station_building 都市の駅の建物 3 種（building の extension。4 向き × 夏・雪と、足元の光。station_building_sheet だけを出す）
     station_building_large 大きい駅の建物 3 種（#1467。station_building の部品で 2×2・4×1・2×1 の 4〜6 階を作る。station_building_large_sheet だけを出す）
@@ -95,7 +98,9 @@ from . import shelter_stop
 from . import viaduct
 from . import elevator
 from . import riverbed
-from . import station_canopy, station_canopy_city, station_house, station_bridge, station_building, station_building_large
+from . import parking
+from . import greenery
+from . import station_canopy, station_canopy_city, station_canopy_stairs, station_house, station_bridge, station_building, station_building_large
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
@@ -135,8 +140,13 @@ globals().update({"viaduct_sheet": viaduct.viaduct_sheet})
 globals().update({"deck_elevator_sheet": elevator.deck_elevator_sheet})
 # 河原の建物（#1332）も、riverbed_sheet だけを出す（Mesh・Tile などの短い名前を持つ）
 globals().update({"riverbed_sheet": riverbed.riverbed_sheet})
+# 送迎の駐車場とタクシー待機場（#1457）も、parking_sheet だけを出す（Kit・KINDS などの名前がぶつかる）
+globals().update({"parking_sheet": parking.parking_sheet})
+# 公園や広場の植え込み（#1461）も、greenery_sheet だけを出す
+globals().update({"greenery_sheet": greenery.greenery_sheet})
 # 駅の上屋・駅舎・跨線橋（#1330）も、シートを描く関数だけを出す
 globals().update({"station_canopy_sheet": station_canopy.station_canopy_sheet, "station_canopy_city_sheet": station_canopy_city.station_canopy_city_sheet,
+                  "station_canopy_stairs_sheet": station_canopy_stairs.station_canopy_stairs_sheet,
                   "station_house_sheet": station_house.station_house_sheet,
                   "station_bridge_sheet": station_bridge.station_bridge_sheet,
                   "station_building_sheet": station_building.station_building_sheet,

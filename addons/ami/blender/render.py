@@ -1832,6 +1832,13 @@ for _name, _kind in catalog.DECK_ELEVATORS.items():
 # 河原の建物（#1332）: 種類ごとに 1 枚（sheetlib の riverbed.py。列 = 絵の版の違い 4 つ、行 = 夏・雪）
 for _name, _kind in catalog.RIVERBED_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.riverbed_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+# 草花の植え込み・低木の寄せ植え（#1461）: 名前ごとに 1 枚（sheetlib の greenery.py。列 = 絵の版 4 つ、行 = 夏・秋・冬・春・雪）
+for _name, _kind in catalog.GREENERY_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.greenery_sheet(R.sheet_path(n + ".png"), R.WORK, *k))(_name, _kind)
+
+# 送迎の駐車場とタクシー待機場（#1457）: 版ごとに 1 枚（sheetlib の parking.py。列 = 枠の向き 4 つ、行 = 夏の奥・夏の手前〔夜の白線の光〕・雪の奥・雪の手前）
+for _name, _kind in catalog.PARKING_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.parking_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
 
 # 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
 for _name, (_host, _side) in catalog.STAYEDS.items():
@@ -2017,6 +2024,9 @@ SHEETS[catalog.RAIL_CANOPY] = lambda: R.station_canopy_sheet(R.sheet_path(catalo
 # 都市型の上屋 2 物（#1451）: 屋根・柱・灯りは sheetlib の station_canopy_city.py
 SHEETS[catalog.RAIL_CANOPY_FOLDED] = lambda: R.station_canopy_city_sheet(R.sheet_path(catalog.RAIL_CANOPY_FOLDED + ".png"), R.WORK, "folded")
 SHEETS[catalog.RAIL_CANOPY_SKYLIGHT] = lambda: R.station_canopy_city_sheet(R.sheet_path(catalog.RAIL_CANOPY_SKYLIGHT + ".png"), R.WORK, "skylight")
+# 下へ降りる階段・エスカレーターのある都市型の上屋（#1452）: 床の開口と段は sheetlib の station_canopy_stairs.py
+for _name, (_kind, _roof) in catalog.RAIL_STAIR_PLATFORMS.items():
+    SHEETS[_name] = lambda n=_name, k=_kind, r=_roof: R.station_canopy_stairs_sheet(R.sheet_path(n + ".png"), R.WORK, k, r)
 SHEETS[catalog.RAIL_STATION] = lambda: R.station_house_sheet(R.sheet_path(catalog.RAIL_STATION + ".png"), R.WORK)
 # 都市の駅の建物（#1455・#1467。ADR 0045・0052）: 種類ごとに 1 枚（sheetlib の station_building.py。大きい物は station_building_large.py）。灰色の段は、描く所で建物だけにそろえる
 # （舗装は隣の歩道と、雪の地面は隣の地面と同じ色のままにするので、木造の駅舎のようにシート全体へ _level_greys を掛けない）

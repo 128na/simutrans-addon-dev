@@ -533,6 +533,14 @@ ami_rail_platform_canopy_folded
 Low rail platform with urban canopy, folded roof (AMI)
 ami_rail_platform_canopy_skylight
 Low rail platform with urban canopy, skylight roof (AMI)
+ami_rail_platform_stairs_folded
+Low rail platform with urban canopy and stairs, folded roof (AMI)
+ami_rail_platform_stairs_skylight
+Low rail platform with urban canopy and stairs, skylight roof (AMI)
+ami_rail_platform_escalator_folded
+Low rail platform with urban canopy and escalator, folded roof (AMI)
+ami_rail_platform_escalator_skylight
+Low rail platform with urban canopy and escalator, skylight roof (AMI)
 ami_rail_footbridge
 Low rail platform with footbridge (AMI)
 ami_rail_footbridge_reverse
@@ -1035,3 +1043,33 @@ ami_riverbed_gravel
 Riverbed pebbles (AMI)
 ami_riverbed_grass
 Riverbed grass (AMI)
+ami_parking_car_a
+Pick-up car park (3 cars) (AMI)
+ami_parking_car_b
+Pick-up car park (2 cars) (AMI)
+ami_parking_car_c
+Pick-up car park (1 car) (AMI)
+ami_parking_car_empty
+Pick-up car park (empty) (AMI)
+ami_parking_taxi_a
+Taxi waiting area (4 taxis) (AMI)
+ami_parking_taxi_b
+Taxi waiting area (3 taxis) (AMI)
+ami_parking_taxi_empty
+Taxi waiting area (empty) (AMI)
+ami_flowerbed_mix_pink
+Flower bed (wild mix, pink) (AMI)
+ami_flowerbed_mix_yellow
+Flower bed (wild mix, yellow) (AMI)
+ami_flowerbed_block_pink
+Flower bed (colour blocks, pink) (AMI)
+ami_flowerbed_block_yellow
+Flower bed (colour blocks, yellow) (AMI)
+ami_flowerbed_tall_pink
+Flower bed (tall flowers, pink) (AMI)
+ami_flowerbed_tall_yellow
+Flower bed (tall flowers, yellow) (AMI)
+ami_shrubbery_azalea
+Azalea shrubs (AMI)
+ami_shrubbery_grass
+Shrubs and ground cover (AMI)

@@ -1,0 +1,3 @@
+# 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
+ami_rail_platform_escalator_skylight cursor 1 16 1eab91a8af6c48877d6f613494c0e2e447730d4cc1547406bf89dc3598fe2020
+ami_rail_platform_escalator_skylight icon 0 16 866531e5fdad40a40f40a6dca889d453b3d062843df8310330d6110fb54f0173

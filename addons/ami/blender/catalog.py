@@ -400,6 +400,15 @@ DECK_ELEVATORS = {f"{PREFIX}deck_elevator_{_k}": _k for _k in ("glass", "wall")}
 # 河原の建物（#1332。ADR 0039）: type=cur の 1x1。名前 → 描く種類（sheetlib の riverbed.py の kind）。向きは絵の版の違い
 RIVERBED_BUILDINGS = {f"{PREFIX}riverbed_{_k}": _k for _k in ("reed", "gravel", "grass")}
 RIVERBED_LAYOUTS = 4
+# 送迎の駐車場とタクシー待機場（#1457。ADR 0051）: type=cur の 1x1。名前 → 描く版（sheetlib の parking.py の kind。用途_版）。
+# 4 向きは枠の向き（地図の回転で保たれる）。車の並びの違いは、向きでなく別の物で分ける
+PARKING_BUILDINGS = {f"{PREFIX}parking_{_k}": _k for _k in ("car_a", "car_b", "car_c", "car_empty", "taxi_a", "taxi_b", "taxi_empty")}
+PARKING_LAYOUTS = 4
+# 草花の植え込みと低木の寄せ植え（#1461。ADR 0049）: type=cur の 1x1。名前 → (形, 色)。形と色は sheetlib の greenery.py の kind。向きは絵の版の違い
+GREENERY_BUILDINGS = {**{f"{PREFIX}flowerbed_{_s}_{_c}": (_s, _c) for _s in ("mix", "block", "tall") for _c in ("pink", "yellow")},
+                      **{f"{PREFIX}shrubbery_{_s}": (_s, None) for _s in ("azalea", "grass")}}
+GREENERY_LAYOUTS = 4
+GREENERY_SEASONS = 5   # 本体の並び: 夏・秋・冬・春・雪
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -551,7 +560,9 @@ RAIL_PLATFORM = f"{PREFIX}rail_platform"
 RAIL_CANOPY = f"{PREFIX}rail_platform_canopy"
 RAIL_CANOPY_FOLDED = f"{PREFIX}rail_platform_canopy_folded"      # 都市型の上屋（#1451）: 折板の平屋根
 RAIL_CANOPY_SKYLIGHT = f"{PREFIX}rail_platform_canopy_skylight"  # 同: 勾配と明かり取り
-RAIL_CANOPIES = (RAIL_CANOPY, RAIL_CANOPY_FOLDED, RAIL_CANOPY_SKYLIGHT)
+# 下へ降りる所のある都市型の上屋つきホーム（#1452）: 名前 → (描く種類, 屋根)。階段・エスカレーターは平地の直線（配置 0〜15）だけに描き、斜め・坂は同じ屋根の上屋の絵
+RAIL_STAIR_PLATFORMS = {f"{PREFIX}rail_platform_{_k}_{_r}": (_k, _r) for _k in ("stairs", "escalator") for _r in ("folded", "skylight")}
+RAIL_CANOPIES = (RAIL_CANOPY, RAIL_CANOPY_FOLDED, RAIL_CANOPY_SKYLIGHT, *RAIL_STAIR_PLATFORMS)
 RAIL_STATION = f"{PREFIX}rail_station"
 # 都市の駅の建物（#1455。大きい block・slab・tower は #1467。ADR 0045・0052）: 名前 → 描く種類（sheetlib の station_building.py・station_building_large.py の kind）。平地の付属の建物（extension）。大きさと向きは sheet_rows の STATION_BUILDING_*
 RAIL_STATION_BUILDINGS = {f"{PREFIX}rail_station_{_k}": _k for _k in ("glass", "vault", "colonnade", "block", "slab", "tower")}
@@ -692,6 +703,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372・#1139）
     ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
     ("riverbed_", NameKind("rail", "河原の建物", speed=False)),  # 河原の葦原・丸石・草むら（#1332）
+    ("parking_", NameKind("road", "送迎の駐車場とタクシー待機場", speed=False)),  # #1457
+    ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
+    ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
@@ -769,6 +783,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # プラットホーム（#691）: 乗客の駅の建物。アイコンは線路の色で、左上に「駅」（操車場の「操」と見分ける）。速度は出さない
     ("rail_platform_canopy$", NameKind("rail", "{wt}の上屋つきのプラットホーム", speed=False, icon="platform", mark="屋")),  # #1330
     ("rail_platform_canopy_(folded|skylight)$", NameKind("rail", "{wt}の上屋つきのプラットホーム", speed=False, icon="platform", mark="屋")),  # #1451
+    ("rail_platform_stairs_(folded|skylight)$", NameKind("rail", "{wt}の階段のある上屋つきのプラットホーム", speed=False, icon="platform", mark="階")),  # #1452
+    ("rail_platform_escalator_(folded|skylight)$", NameKind("rail", "{wt}のエスカレーターのある上屋つきのプラットホーム", speed=False, icon="platform", mark="エ")),  # #1452
     ("rail_station$", NameKind("rail", "{wt}の駅舎", speed=False, icon="station", mark="舎")),
     ("rail_station_(glass|vault|colonnade|block|slab|tower)$", NameKind("rail", "{wt}の駅の建物", speed=False, icon="station", mark="舎")),  # #1455・#1467
     ("rail_footbridge_reverse$", NameKind("rail", "{wt}の跨線橋つきのプラットホーム（逆向き）", speed=False, icon="footbridge", mark="跨")),  # #1379

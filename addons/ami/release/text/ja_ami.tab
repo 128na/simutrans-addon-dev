@@ -533,6 +533,14 @@ ami_rail_platform_canopy_folded
 在来線の都市型の上屋つきホーム（折板）（AMI）
 ami_rail_platform_canopy_skylight
 在来線の都市型の上屋つきホーム（明かり取り）（AMI）
+ami_rail_platform_stairs_folded
+在来線の都市型の上屋つきホーム・階段（折板）（AMI）
+ami_rail_platform_stairs_skylight
+在来線の都市型の上屋つきホーム・階段（明かり取り）（AMI）
+ami_rail_platform_escalator_folded
+在来線の都市型の上屋つきホーム・エスカレーター（折板）（AMI）
+ami_rail_platform_escalator_skylight
+在来線の都市型の上屋つきホーム・エスカレーター（明かり取り）（AMI）
 ami_rail_footbridge
 在来線の跨線橋つきホーム（AMI）
 ami_rail_footbridge_reverse
@@ -1035,3 +1043,33 @@ ami_riverbed_gravel
 丸石の河原（AMI）
 ami_riverbed_grass
 河原の草むら（AMI）
+ami_parking_car_a
+送迎の駐車場（3 台）（AMI）
+ami_parking_car_b
+送迎の駐車場（2 台）（AMI）
+ami_parking_car_c
+送迎の駐車場（1 台）（AMI）
+ami_parking_car_empty
+送迎の駐車場（空き）（AMI）
+ami_parking_taxi_a
+タクシー待機場（4 台）（AMI）
+ami_parking_taxi_b
+タクシー待機場（3 台）（AMI）
+ami_parking_taxi_empty
+タクシー待機場（空き）（AMI）
+ami_flowerbed_mix_pink
+草花の植え込み（野の花・赤紫）（AMI）
+ami_flowerbed_mix_yellow
+草花の植え込み（野の花・黄白）（AMI）
+ami_flowerbed_block_pink
+草花の植え込み（色寄せ・赤紫）（AMI）
+ami_flowerbed_block_yellow
+草花の植え込み（色寄せ・黄白）（AMI）
+ami_flowerbed_tall_pink
+草花の植え込み（丈の高い花・赤紫）（AMI）
+ami_flowerbed_tall_yellow
+草花の植え込み（丈の高い花・黄白）（AMI）
+ami_shrubbery_azalea
+つつじの植え込み（AMI）
+ami_shrubbery_grass
+低木と下草の植え込み（AMI）
