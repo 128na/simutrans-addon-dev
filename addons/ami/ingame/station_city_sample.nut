@@ -1,0 +1,242 @@
+// 都市の駅の場面（高架 6 線とホーム 3 面・駅前広場とロータリー・歩行者のデッキ・6 車線の幹線道路の交差点・ビルの並ぶ町。#1447）。
+// AMI と pak128 の物だけで敷く。検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (200,200) に敷く。
+// 温暖側のほか、SNOW=1（OX=712。高さ 8 の台地）で降雪側にも敷ける。
+// 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
+//   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 2400x1400" NUT=ingame/station_city_sample.nut bash ingame/game.sh
+//   PORT=<ポート> SNOW=1 NUT=ingame/station_city_sample.nut bash ingame/game.sh RUN      … 降雪側
+//   PORT=<ポート> OUT=work/x ZOOM=3 SPOTS="all:210:210" bash ingame/game.sh CAPTURE        … 全体（等倍）
+//   寄りは ZOOM=0（2 倍）で、ホーム 210:203、改札 209:206、ロータリー 209:210、広場 198:212、デッキ 218:213、交差点 209:219
+// 建てた直後の建物は建設中の絵になるので、少し時間を進めてから撮る。夜は DAYNIGHT_LEVEL=4 で起動する。
+// 返り値の先頭が ok なら全部敷けた。違えば check で、「名前 場所=[本体のメッセージ]」が続く。[車]・[試し]・[駅] の行も続く。
+// 都市の建物は市が要るので、市が 1 つも無い地図では (400,300) に作る。
+//
+// 座標（原点から。北 = y が小さい側 = 画面の右上）:
+//   高架 y=0..5（6 線・島式 3 面）、x=-25..36。ホーム x=2..17。y=5 の高架下に店・改札口・駐輪場。
+//   ロータリー（時計回り）の輪 (4,8)-(15,13)、西の広場 (-7,8)-(3,16)、歩行者のデッキ x=18・y=6..22 と y=9・x=16..18（床は 2 段上。階段 (16,10)・(18,23)）。
+//   幹線道路 y=18（東行き）・19・20（西行き）、駅前通り x=8（北行き）・9（南行き）。高架をくぐる道 x=20、裏の道 y=-5。
+//   試しの区画（画面の外）: x=60..70 の y=-1..9（架線と壁の重ね、隣のマスの柵、高架の跨線橋）。
+local OX = 200;
+local OY = 200;
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
+local STAGE = "";
+local pl = player_x(0), pub = player_x(1);
+local report = "", checks = "";
+function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
+function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); return e; }
+function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
+function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, c(a, b), c(p, q), way_desc_x(n), true)); }
+function obj(n, a, b, p, q, z = 0) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, c(a, b, z), c(p, q, z), wayobj_desc_x(n))); }
+function stop(n, x, y, z = 0) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, c(x, y, z), building_desc_x(n))); }
+// lim: "0" は気候と高さを確かめる、"1" は確かめない
+function house(n, x, y, rot = 0, lim = "1") { tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, c(x, y), lim + rot + n)); }
+function halt(x, y, z = 0) { local t = square_x(OX + x, OY + y).get_tile_at_height(z + gz(OX + x)); return t == null ? null : t.get_halt(); }
+function name(x, y, z, n) { local h = halt(x, y, z); if (h == null) report += n + "=[駅が無い]\n"; else h.set_name(n); }
+local G = "ami_road_general", SW = "ami_sidewalk_tile", SR = "ami_sidewalk_tile_road", SG = "ami_sidewalk", SA = "ami_sidewalk_asphalt", TR = "ami_sidewalk_tree_ginkgo", DOG = "ami_sidewalk_tree_dogwood", LT = "ami_sidewalk_light_";
+local signs = {};
+foreach (d in sign_desc_x.get_available_signs(wt_road)) signs[d.get_name()] <- d;
+function sign(n, x, y) {
+  local e; try { e = command_x.build_sign_at(pl, c(x, y), signs[n]); } catch (k) { e = "例外 " + k; }
+  if (square_x(OX + x, OY + y).get_ground_tile().find_object(mo_roadsign) == null) report += n + " " + x + "," + y + "=[" + e + "]\n";
+}
+// 一方通行。want は進んでよい向き（北 1・東 2・南 4・西 8）。違えばもう一度置いて逆にする
+function oneway(x, y, want) {
+  local m = 0;
+  for (local k = 0; k < 2; k++) {
+    sign("ami_sign_one_way", x, y);
+    m = square_x(OX + x, OY + y).get_ground_tile().get_way(wt_road).get_dirs_masked();
+    if (m == want) return;
+  }
+  report += "one_way " + x + "," + y + "=[masked " + m + " want " + want + "]\n";
+}
+// 面を舗装する: 行ごと・列ごとの直線を重ねて、隣どうしをつなぐ
+function pave(n, x0, y0, x1, y1) {
+  for (local y = y0; y <= y1; y++) way(n, x0, y, x1, y);
+  if (y1 > y0) for (local x = x0; x <= x1; x++) way(n, x, y0, x, y1);
+}
+
+local V = ["back", "center", "center", "center", "center", "front"];
+function rail() {
+  for (local k = 0; k < 6; k++) way("ami_rail_ballast_elev_" + V[k], -25, k, 36, k);
+  for (local k = 0; k < 6; k++) obj("ami_wall_rail_" + V[k] + "_catenary", -25, k, 36, k, 2);
+}
+// ホーム。最初の y=1 が奥の面になり、後は隣と反対の面になるので、島式 3 面になる
+function platforms() {
+  foreach (y in [1, 0, 2, 3, 4, 5]) for (local x = 2; x <= 17; x++) stop(x >= 4 && x <= 15 ? "ami_rail_platform_canopy" : "ami_rail_platform", x, y, 2);
+}
+function roads() {
+  way(G, 4, 8, 15, 8); way(G, 15, 8, 15, 13); way(G, 15, 13, 4, 13); way(G, 4, 13, 4, 8);
+  foreach (x in [8, 9]) way(G, x, 13, x, 38);
+  foreach (y in [18, 19, 20]) way(G, -20, y, 36, y);
+  way(G, 8, 38, 9, 38); way(G, -19, 18, -19, 20); way(G, 35, 18, 35, 20);   // 折り返し
+  way(G, 20, -16, 20, 14); way(G, 20, 14, 36, 14); way(G, -20, -5, 36, -5);
+}
+function marks() {
+  // 6 車線（東西）× 4 車線（南北）の交差点（script_tools/scenes/x46.nut と同じ部品。中心の北西が (8,18)）
+  local A = "ami_mark_junction4_in", B = "ami_mark_junction4_out", I = "ami_mark_junction6_in", M = "ami_mark_junction6_m", O = "ami_mark_junction6_out", C = "ami_mark_junction6_c";
+  local X = 8, Y = 18;
+  foreach (s in [[0,-1,1,-1], [-2,0,0,0], [1,0,3,0], [-2,1,-1,1], [0,1,1,1], [2,1,3,1], [-2,2,0,2], [1,2,3,2], [0,3,1,3], [-1,0,-1,2], [0,-2,0,0], [0,2,0,4], [1,-2,1,0], [1,2,1,4], [2,0,2,2]]) way(A, X + s[0], Y + s[1], X + s[2], Y + s[3]);
+  foreach (t in [[0,-2,B], [1,-2,A], [0,-1,B], [1,-1,A], [-2,0,I], [-1,0,I], [0,0,A], [1,0,A], [2,0,O], [3,0,O], [-2,1,M], [-1,1,M], [0,1,C], [1,1,C], [2,1,M], [3,1,M], [-2,2,O], [-1,2,O], [0,2,A], [1,2,A], [2,2,I], [3,2,I], [0,3,A], [1,3,B], [0,4,A], [1,4,B]]) way(t[2], X + t[0], Y + t[1], X + t[0], Y + t[1]);
+  foreach (q in [[-16, 5], [12, 33]]) { way("ami_mark_lane6_b", q[0], 18, q[1], 18); way("ami_mark_lane6_m", q[0], 19, q[1], 19); way("ami_mark_lane6_a", q[0], 20, q[1], 20); }
+  foreach (x in [8, 9]) { way("ami_mark_lane4", x, 14, x, 15); way("ami_mark_lane4", x, 23, x, 36); }
+  way("ami_mark_junction2", 19, -5, 21, -5); way("ami_mark_junction2", 20, -6, 20, -4);
+}
+// 高架下の建物（y=5。向き 0 = 南）
+local U = {};
+foreach (q in [["ami_viaduct_gate", 8, 10, 18], ["ami_viaduct_shop_a", 2, 6, 12, 16, -6, 28, 31], ["ami_viaduct_shop_b", 3, 5, 13, 15, -7, 29, 32], ["ami_viaduct_bicycle", 0, -1, 22, 23], ["ami_viaduct_bicycle_open", -3, -4, 25, 26]])
+  for (local i = 1; i < q.len(); i++) U[q[i]] <- q[0];
+function piers() {
+  for (local y = 0; y <= 5; y++) for (local x = -25; x <= 36; x++) {
+    if (x == 9 || (y == 5 && x in U)) continue;
+    way(x == 20 ? "ami_pier_rail_gate" : "ami_pier_rail", x, y, x, y);
+    if (y == 5 && x != 20) way(SR, x, y, x, y);
+  }
+  way(SW, 9, 0, 9, 5);
+  foreach (x, n in U) house(n, x, 5, 0, "0");
+}
+function walks() {
+  pave(SW, -7, 6, 16, 7); way(SW, 21, 6, 36, 6); way(SG, -20, 6, -8, 6);
+  // 西の広場。名所を建てるマスは後で空ける（plaza）
+  pave(SW, 10, 14, 16, 16);
+  way(SW, 5, 9, 14, 9); way(SW, 14, 9, 14, 12); way(SW, 14, 12, 5, 12); way(SW, 5, 12, 5, 9);
+  way(SG, -20, 17, 7, 17); way(SG, 10, 17, 36, 17); way(SG, -20, 21, 7, 21); way(SG, 10, 21, 36, 21);
+  way(SG, 7, 21, 7, 38); way(SG, 10, 21, 10, 38);
+  way(SW, 21, 6, 21, 13); way(SG, 21, 13, 36, 13); way(SG, 20, 15, 36, 15); way(SG, 20, 16, 21, 16); way(SG, 20, 15, 20, 17); way(SG, 21, 15, 21, 17);
+  way(SG, -20, -1, 19, -1); way(SG, 21, -1, 36, -1);
+  foreach (y in [-4, -6]) { way(SG, -20, y, 19, y); way(SG, 21, y, 36, y); }
+  foreach (x in [19, 21]) { way(SG, x, -16, x, -6); way(SG, x, -4, x, -1); }
+}
+local STATUES = [[-2, 11, "rmax_clock_tower"], [-5, 9, "french_park_1"], [-5, 14, "french_park_1"], [1, 9, "french_park_1"], [1, 14, "french_park_1"]];
+function plaza() {
+  foreach (s in STATUES) house(s[2], s[0], s[1]);
+  local hole = {};
+  foreach (s in STATUES) hole[s[0] * 100 + s[1]] <- true;
+  local free = @(x, y) !((x * 100 + y) in hole);
+  // 名所のマスを空けて、行と列を途切れの無い直線で敷く（1・2 マスずつ敷くと、隣とのつながりが切れて縁石の線が出る）
+  local run = function(a, b, ok, lay) { local s0 = null; for (local k = a; k <= b + 1; k++) { local o = k <= b && ok(k); if (o && s0 == null) s0 = k; if (!o && s0 != null) { lay(s0, k - 1); s0 = null; } } };
+  for (local y = 8; y <= 16; y++) run(-7, y >= 14 ? 7 : 3, @(x) free(x, y), @(a, b) way(SW, a, y, b, y));
+  for (local x = -7; x <= 3; x++) run(6, 16, @(y) free(x, y), @(a, b) way(SW, x, a, x, b));
+  for (local x = 4; x <= 7; x++) way(SW, x, 14, x, 16);
+  // 中の島: 西は公園、東は送迎の駐車場
+  for (local y = 10; y <= 11; y++) for (local x = 6; x <= 13; x++) if (x != 8 && x != 9) house(x <= 7 ? "french_park_1" : "COM_05_02", x, y);
+  foreach (x in [8, 9]) way(SW, x, 9, x, 12);
+  foreach (y in [10, 11]) way(SW, 8, y, 9, y);
+}
+function deck() {
+  // 階段は 2 段の坂に歩道を敷いた物。床（高架の歩道）とは絵だけが続く
+  // デッキの下は道路用の歩道で通して敷く（橋脚と同じマスに敷けるのはこちらだけで、運河の歩道とはつながらない）
+  tr("slope 16,10", @() command_x.set_slope(pl, c(16, 10), 72)); way(SW, 16, 16, 16, 10); way(SW, 16, 6, 16, 9);
+  tr("slope 18,23", @() command_x.set_slope(pl, c(18, 23), 72)); way(SW, 18, 27, 18, 23);
+  pave(SR, 17, 6, 19, 16); way(SR, 17, 22, 19, 22); way(SR, 17, 22, 17, 23); way(SR, 19, 22, 19, 23);
+  pave(SW, 17, 24, 19, 27); way(SW, 18, 27, 18, 23);
+  way("ami_sidewalk_elev", 18, 6, 18, 22); way("ami_sidewalk_elev", 16, 9, 18, 9);
+  foreach (y in [8, 10, 12, 14, 16, 22]) way("ami_pier_road", 18, y, 18, y);
+  obj("ami_wall_sidewalk_single", 18, 6, 18, 22, 2); obj("ami_wall_sidewalk_single", 16, 9, 18, 9, 2);
+}
+function dots(n, x0, y0, x1, y1, step) { local dx = x1 > x0 ? step : 0, dy = y1 > y0 ? step : 0; for (local x = x0, y = y0; x <= x1 && y <= y1; x += dx, y += dy) { obj(n, x, y, x, y); if (dx + dy == 0) break; } }
+function trees() {
+  // 街灯を先に 1 マスおきに置き、街路樹・生け垣を通す（街灯は残る）
+  foreach (q in [[-19, 17, 6, 17, "front"], [11, 17, 35, 17, "front"], [-19, 21, 6, 21, "back"], [11, 21, 35, 21, "back"], [7, 23, 7, 37, "front"], [10, 23, 10, 37, "back"]]) {
+    dots(LT + q[4], q[0], q[1], q[2], q[3], 4);
+    obj(TR + "_" + q[4], q[0], q[1], q[2], q[3]);
+  }
+  foreach (p in [[-6, 8], [-2, 8], [2, 8], [-6, 12], [2, 12], [-6, 16], [-2, 16], [2, 16], [6, 15], [12, 15], [15, 15], [8, 10], [9, 11]]) obj(LT + "center", p[0], p[1], p[0], p[1]);
+  obj(DOG + "_front", -6, 7, 2, 7); obj(DOG + "_back", -3, 15, 0, 15);
+  obj(DOG + "_hedge_front", 10, 14, 15, 14); obj(DOG + "_hedge_back", 10, 16, 15, 16); obj(DOG + "_hedge_front", 3, 14, 7, 14); obj(DOG + "_hedge_back", 4, 16, 7, 16);
+  dots(LT + "front", 5, 7, 14, 7, 3); obj(LT + "back", 16, 13, 16, 13);
+  obj("ami_sidewalk_hedge_back", 6, 9, 13, 9); obj("ami_sidewalk_hedge_front", 6, 12, 13, 12); obj("ami_sidewalk_hedge_back", 5, 10, 5, 11); obj("ami_sidewalk_hedge_front", 14, 10, 14, 11);
+  obj(TR + "_front", 22, 13, 36, 13); obj(TR + "_back", 22, 15, 36, 15);
+  obj("ami_wall_sidewalk_back_pole", -20, 6, -8, 6);
+  // 分離帯: 街灯つきを 1 マスおき、生け垣を通す
+  local M = "ami_wall_road_median_hedge";
+  foreach (q in [[-16, 5], [12, 33]]) { for (local x = q[0] + 1; x < q[1]; x += 2) if (x != 18) obj(M + "_light", x, 19, x, 19); obj(M, q[0], 19, q[1], 19); }
+}
+function lights() {
+  local NW = "ami_sign_traffic_light_mast_nw", SE = "ami_sign_traffic_light_mast_se";
+  sign(NW, 8, 17); sign(NW, 10, 18); sign(SE, 9, 21); sign(SE, 7, 20);
+  foreach (y in [18, 19, 20]) foreach (x in [8, 9]) sign("ami_sign_traffic_light_stop", x, y);
+  sign("ami_sign_traffic_light", 20, -5);
+  foreach (x in [-15, 4, 13, 32]) { oneway(x, 18, 2); oneway(x, 20, 8); }
+  oneway(8, 15, 1); oneway(8, 25, 1); oneway(9, 14, 4); oneway(9, 26, 4);
+  oneway(4, 12, 1); oneway(13, 8, 2); oneway(15, 12, 4); foreach (x in [10, 7, 5]) oneway(x, 13, 8);
+}
+function stops() {
+  local B = "ami_stop_rotary_bus";
+  for (local y = 11; y >= 8; y--) stop(B, 4, y);
+  for (local x = 5; x <= 12; x++) stop(B, x, 8);
+  for (local y = 9; y <= 11; y++) stop("ami_stop_rotary_taxi", 15, y);
+  stop("medium_modern_bus_stop", 2, 18); stop("medium_modern_bus_stop", 14, 20);
+  stop("medium_modern_bus_stop", 8, 33); stop("medium_modern_bus_stop", 20, -10); stop("medium_modern_bus_stop", 30, 14);
+}
+function names() {
+  name(8, 1, 2, "中央駅"); name(8, 8, 0, "駅前バスのりば"); name(15, 10, 0, "タクシーのりば"); name(2, 18, 0, "駅前通り西"); name(14, 20, 0, "駅前通り東");
+  local h = halt(8, 1, 2), ids = {};
+  if (h != null) foreach (t in h.get_tile_list()) ids[t.x + "," + t.y] <- true;
+  checks += "[駅] 中央駅のマス=" + ids.len() + "（96 で 1 つの駅） バスのりばのマス=" + (halt(8, 8) == null ? 0 : halt(8, 8).get_tile_list().len()) + "（12）\n";
+}
+local HIGH = ["COM_06_30", "COM_06_48", "COM_11_59", "COM_01_36", "COM_06_41", "COM_06_45", "COM_08_40", "COM_01_29", "COM_11_53", "COM_06_46", "COM_01_52"];
+local MID = ["COM_01_19", "COM_00_22", "COM_11_29", "COM_01_17", "COM_06_22", "COM_01_21", "COM_05_20", "COM_01_23", "COM_10_25", "COM_05_23", "COM_07_22"];
+local LOW = ["COM_05_05", "COM_05_06", "COM_00_07", "COM_05_04", "COM_05_02", "COM_00_06", "COM_01_15", "COM_05_02", "COM_00_12", "COM_05_07", "COM_05_03", "COM_00_16", "COM_05_12", "COM_05_02", "COM_00_17"];
+local kn = 0;
+// 街区: 3 マスごとに 1 列の路地。残りに並びの順で建物を置く
+function block(L, x0, y0, x1, y1) {
+  for (local x = x0 + 2; x <= x1; x += 3) way(SA, x, y0, x, y1);
+  for (local y = y0 + 2; y <= y1; y += 3) way(SA, x0, y, x1, y);
+  for (local y = y0; y <= y1; y++) for (local x = x0; x <= x1; x++) if ((x - x0) % 3 != 2 && (y - y0) % 3 != 2) house(L[kn++ % L.len()], x, y);
+}
+function town() {
+  foreach (b in [[HIGH, -20, -16, 18, -7], [HIGH, 22, -16, 36, -7], [MID, -20, -3, 18, -2], [MID, 22, -3, 36, -2], [MID, -20, 7, -8, 16], [MID, 22, 7, 36, 12], [LOW, 22, 16, 36, 16],
+    [LOW, -20, 22, 6, 27], [LOW, 11, 22, 16, 27], [LOW, 20, 22, 36, 27], [MID, -20, 28, 6, 38], [MID, 11, 28, 19, 38], [MID, 20, 28, 36, 38]]) block(b[0], b[1], b[2], b[3], b[4]);
+}
+// 試しの区画。1 マスに載っている線路の way-object の名前を全部読む
+function objs(x, y, z = 0) { local s = "", t = square_x(OX + x, OY + y).get_tile_at_height(z + gz(OX + x)); if (t != null) foreach (o in t.get_objects()) if (o.get_type() == mo_wayobj) s += o.get_desc().get_name() + " "; return s == "" ? "-" : s; }
+function trial() {
+  local W = "ami_rail_ballast", FE = "ami_wall_rail_single", FC = "ami_wall_rail_single_catenary";
+  local cat = "classic_catenary";   // pak128 の架線（壁の無い物）
+  local put = function(tag, x, n) { local e; try { e = command_x.build_wayobj(pl, c(x, 0), c(x + 1, 0), wayobj_desc_x(n)); } catch (k) { e = "例外 " + k; } checks += "[試し] " + tag + " " + n + "(速さ " + wayobj_desc_x(n).get_topspeed() + ") 返り=[" + e + "] 載っている物=" + objs(x, 0) + "\n"; };
+  way(W, 58, 0, 72, 0);
+  put("a1", 60, cat); put("a2", 60, FE);
+  put("b1", 63, FE); put("b2", 63, cat);
+  put("c1", 66, FC); put("c2", 66, FE);
+  put("d1", 69, FE); put("d2", 69, FC);
+  way(SG, 58, -1, 72, -1); way(SG, 58, 1, 72, 1); obj("ami_wall_sidewalk_front", 58, -1, 72, -1); obj("ami_wall_sidewalk_back", 58, 1, 72, 1);
+  // 高架の跨線橋
+  foreach (q in [[8, "back"], [9, "front"]]) { way("ami_rail_ballast_elev_" + q[1], 58, q[0], 72, q[0]); obj("ami_wall_rail_" + q[1] + "_catenary", 58, q[0], 72, q[0], 2); way("ami_pier_rail", 58, q[0], 72, q[0]); }
+  foreach (y in [8, 9]) for (local x = 62; x <= 68; x++) stop(x == 65 ? "ami_rail_footbridge" : "ami_rail_platform_canopy", x, y, 2);
+}
+// 車: 高架の列車 6 本と、ロータリーを回るバス
+function depot_of(n) { foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == n) return d; return null; }
+function veh(wt, n) { foreach (v in vehicle_desc_x.get_available_vehicles(wt)) if (v.get_name() == n) return v; return null; }
+function convoy(tag, dp, v, len, wt, stops) {
+  local depot = depot_x(dp.x, dp.y, dp.z);
+  depot.append_vehicle(pl, convoy_x(0), v);
+  local l = depot.get_convoy_list(), cnv = l[l.len() - 1];
+  for (local k = 1; k < 16; k++) {
+    local vs = cnv.get_vehicles(), last = vs[vs.len() - 1];
+    if (last.can_be_last() && vs.len() >= len) break;
+    local nx = last.get_successors(), pick = null;
+    if (nx.len() == 0) break;
+    foreach (q in nx) if (q.get_capacity() > 0 && q.can_be_last() == (k >= len - 1)) { pick = q; break; }
+    if (pick == null) foreach (q in nx) if (q.get_capacity() > 0) { pick = q; break; }
+    depot.append_vehicle(pl, cnv, pick == null ? nx[0] : pick);
+  }
+  if (!cnv.change_schedule(pl, schedule_x(wt, stops))) report += tag + " schedule=[failed]\n";
+  if (!depot.start_convoy(pl, cnv) || cnv.is_in_depot()) report += tag + " start=[failed]\n";
+  checks += "[車] " + tag + " id=" + cnv.id + " " + cnv.get_vehicles().len() + " 両\n";
+}
+function cars() {
+  for (local y = 0; y < 6; y++) {
+    tr("rail depot", @() command_x.build_depot(pl, c(-25, y, 2), depot_of("ami_rail_depot")));
+    convoy("列車 y=" + y, c(-25, y, 2), veh(wt_rail, "Haru-373"), 10, wt_rail, [schedule_entry_x(c(15, y, 2), y == 1 || y == 4 ? 100 : 0, 0), schedule_entry_x(c(35, y, 2), 0, 0)]);
+  }
+  tr("road depot 2", @() command_x.build_depot(pl, c(36, 14), depot_of("ami_road_depot")));
+  convoy("くぐる道のバス", c(36, 14), veh(wt_road, "Man_Lions_City"), 1, wt_road, [schedule_entry_x(c(30, 14), 0, 0), schedule_entry_x(c(20, -10), 0, 0)]);
+  tr("road depot", @() command_x.build_depot(pl, c(-20, 18), depot_of("ami_road_depot")));
+  foreach (i, n in ["S_Kroytor_Mercedes_Citaro", "Man_Lions_City", "S_Kroytor_Mercedes_Citaro", "Man_Lions_City"])
+    convoy("バス", c(-20, 18), veh(wt_road, n), 1, wt_road, i == 3 ? [schedule_entry_x(c(2, 18), 0, 0), schedule_entry_x(c(8, 33), 0, 0), schedule_entry_x(c(5, 8), 0, 0)] : [schedule_entry_x(c(2, 18), 0, 0), schedule_entry_x(c(4, 10), 0, 0), schedule_entry_x(c(8, 8), 0, 0), schedule_entry_x(c(14, 20), 0, 0)]);
+}
+local nc = 0; foreach (k in city_list_x()) nc++;
+if (nc == 0) report += r("city", command_x(tool_add_city).work(pub, coord3d(400, 300, 0), ""));
+foreach (q in [["rail", rail], ["platforms", platforms], ["roads", roads], ["marks", marks], ["piers", piers], ["walks", walks], ["plaza", plaza], ["deck", deck], ["trees", trees], ["lights", lights], ["stops", stops], ["names", names], ["town", town], ["trial", trial], ["cars", cars]])
+  if (STAGE == "" || STAGE == q[0]) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
+gui.close_all_windows();
+return (report == "" ? "ok\n" : "check\n" + report) + checks;
