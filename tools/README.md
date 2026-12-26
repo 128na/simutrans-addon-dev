@@ -79,7 +79,7 @@ python -X utf8 tools\zoom_preview.py addons\ami\src\ami_rail_ballast.png --back 
 ```
 
 - 列は、元の色（PNG のまま）・昼（ゲームの色）・夜。行は既定で等倍・1/2・1/4・1/8 で、同じ大きさに拡大して並べる。`--before 前のシート.png` で、前の昼を先頭の列に足す
-- `--zooms=1,3/4,5/8,1/2` のように分数でも渡せる（本体の倍率の 3/4・5/8・3/8）。3/4 と 5/8 は区画が元の画素を繰り返して読むので、時計の針・案内板の字のような 1〜2px の物は、等倍より広がることも消えることもある。分数の下見はゲームの画面との照合をしていない
+- `--zooms=1,3/4,5/8,1/2` のように分数でも渡せる（本体の倍率の 3/4・5/8・3/8）。3/4・5/8・3/8 は区画が元の画素を繰り返して読むので、時計の針・案内板の字のような 1〜2px の物は、等倍より広がることも消えることもある。分数の下見はゲームの画面との照合をしていない。分数の行の拡大は `--scale` に近い整数倍にするので、行の大きさが少し違う
 - 別のシートの絵（建物の下の道など）は、`--under シート@行,列@x,y`（下）・`--over`（上）で重ねる。`x,y` はその絵の dat の位置合わせで、何度でも指定できる
 - `--front 行,列` で手前の絵を重ねる。`--repeat 幅x高さ` は同じセルを敷き詰める（面のまだらを見る）。`--site` は敷地のタイルをシートから取る（建物）
 - 既定は AMI の pak128（256px のセル、`--offset=-64,-32`、タイルの幅 128）。pak128 本家の形のシートは `--size 128 --offset=0,0`
@@ -141,7 +141,7 @@ python -X utf8 tools\zoom_preview.py work\leveled.png --before addons\ami\src\am
 
 ## 部品ごとに選ぶ画面（`pick_sheet.py`）
 
-精細化のラウンド（スキル [refine-rounds](../.claude/skills/refine-rounds/SKILL.md)）で、観点ごとの案をユーザーに選んでもらう画面を作る（[#887](https://github.com/128na/simutrans-addon-dev/issues/887)）。AMI に限らず使える。Pillow が要る。Blender は使わない。画像は HTML に埋め込み、外の URL は読まないので、出力の 1 ファイルをブラウザで開くか `SendUserFile` で送る。
+精細化のラウンド（スキル [refine-rounds](../.claude/skills/refine-rounds/SKILL.md)）で、観点ごとの案を選ぶ人（スキルの「言葉」）に選んでもらう画面を作る（[#887](https://github.com/128na/simutrans-addon-dev/issues/887)）。AMI に限らず使える。Pillow が要る。Blender は使わない。画像は HTML に埋め込み、外の URL は読まないので、出力の 1 ファイルをブラウザで開くか `SendUserFile` で送る。
 
 リポジトリの直下で流す（入力と出力は `addons/ami/work/` のような git 管理外に置く。直下の `work/` は無視されない）:
 

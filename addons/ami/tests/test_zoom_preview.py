@@ -127,7 +127,7 @@ class RezoomTest(unittest.TestCase):
 
 
 class FractionZoomTest(unittest.TestCase):
-    """3/4・5/8（本体の zoom_num・zoom_den）。区画は元の画素を繰り返して読むので、特別な色は広がる。"""
+    """3/4・5/8・3/8（本体の zoom_num・zoom_den）。区画は元の画素を繰り返して読むので、特別な色は広がる。"""
 
     def row(self, rgba, zoom, offset=(0, 0)):
         part, (left, _) = z.rezoom(z.encode(rgba), zoom, offset)
@@ -163,6 +163,48 @@ class FractionZoomTest(unittest.TestCase):
         out = self.row(img, Fraction(3, 4), offset=(-1, 0))
         self.assertEqual(out[0] & 31, (15 * 3 + 25) // 4)   # 読む列は 1,1,1,2
 
+    def test_three_eighths_blocks(self):
+        img = np.zeros((16, 16, 4), np.uint8)
+        for x in range(8):
+            img[0:8, x] = (40 + 24 * x,) * 3 + (255,)
+        out = self.row(img, Fraction(3, 8))
+        self.assertEqual({x: v & 31 for x, v in out.items()}, {0: 7, 1: 15, 2: 23})
+
+    def test_position_and_vertical_blocks(self):
+        # 範囲の左上 (9, 6)、位置合わせ (-7, -13)。本体の中の位置は (2, -7)、余りは (2, -1)
+        img = np.zeros((32, 32, 4), np.uint8)
+        for y in range(8):
+            img[6 + y, 9:13] = (40 + 24 * y,) * 3 + (255,)
+        part, (left, top) = z.rezoom(z.encode(img), Fraction(3, 4), (-7, -13))
+        self.assertEqual((left, top), (6, 4))
+        self.assertEqual([int(part[y, 1]) & 31 for y in range(part.shape[0])], [6, 10, 14, 18, 22, 26])
+
+    def test_view_places_tiles_and_layers(self):
+        red, blue, green = (sprite(0, 2, c, 256) for c in ((200, 0, 0, 255), (0, 0, 200, 255), (0, 200, 0, 255)))
+        for raw in (False, True):
+            shown = (lambda r, g, b: (r, g, b)) if raw else (lambda r, g, b: (r & 0xF8, g & 0xFC, b & 0xF8))
+            tiles = [(0, 0, red, None), (1, 0, blue, None)]
+            out = z.view(tiles, Fraction(3, 4), under=[(green, (8, 16))], raw=raw)
+            self.assertEqual(tuple(out[0, 0]), shown(200, 0, 0))
+            self.assertEqual(tuple(out[24, 48]), shown(0, 0, 200))
+            self.assertEqual(tuple(out[12, 6]), shown(0, 200, 0))
+            # 左上へ出る絵があると、その分だけ原点がずれる
+            out = z.view(tiles, Fraction(3, 4), over=[(green, (-16, -8))], raw=raw)
+            self.assertEqual(tuple(out[0, 0]), shown(0, 200, 0))
+            self.assertEqual(tuple(out[6, 12]), shown(200, 0, 0))
+
+    def test_grid_crops_at_the_zoom_and_enlarges_by_an_integer(self):
+        a = np.zeros((32, 32, 4), np.uint8)
+        a[0:8, 0:17] = (200, 0, 0, 255)
+        out = z.grid([(0, 0, a, None)], zooms=(Fraction(3, 4),), scale=4, offset=(0, 0))
+        # 範囲 20×8 → 15×6、拡大は 4 ÷ 3/4 に近い 5 倍
+        self.assertEqual(out.size, (3 * (75 + 8), 16 + 30 + 8))
+        for column in (0, 83):   # source と day
+            self.assertEqual(out.getpixel((column + 12 * 5, 16))[0], 200)
+            self.assertNotEqual(out.getpixel((column + 13 * 5, 16))[0], 200)
+        out = z.grid([(0, 0, sprite(0, 8), None)], zooms=(1, Fraction(5, 8)), scale=3, offset=(0, 0))
+        self.assertEqual(out.height, 16 + (8 * 3 + 8) + (5 * 5 + 8))
+
     def test_grid_and_cli_accept_fractions(self):
         with tempfile.TemporaryDirectory() as d:
             sheet = os.path.join(d, "s.png")
@@ -171,7 +213,8 @@ class FractionZoomTest(unittest.TestCase):
             z.main([sheet, "--size", "16", "--offset=0,0", "--zooms=1,3/4,5/8", "--scale", "1", "-o", out])
             with Image.open(out) as img:
                 self.assertGreater(img.height, 16)
-        for bad in ("2/1", "1/3", "0/4"):
+        self.assertEqual(z.parse_zoom("4"), Fraction(1, 4))
+        for bad in ("2/1", "1/3", "0/4", "7/8", "0", "0/0", "a"):
             with self.assertRaises(SystemExit):
                 z.parse_zoom(bad)
 

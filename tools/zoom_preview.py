@@ -7,7 +7,8 @@ colorpixcopy・calc_base_pal_from_night_shift、OTRP-KUTAv6）に合わせて、
     python -X utf8 tools/zoom_preview.py addons/ami/src/ami_rail_ballast.png --back 0,2 -o out.png
     python -X utf8 tools/zoom_preview.py <シート.png> --back 0,0 --front 4,0 --repeat 3x3 --before <前のシート.png> -o out.png
 列は、元の色（PNG のまま）・昼・夜（--before があれば、前の昼が先頭に足される）。行は倍率（既定は等倍・1/2・1/4・1/8）で、どれも同じ大きさに拡大する。
---zooms は縮小の分母か分数で渡す（--zooms=1,3/4,5/8,1/2）。分数は本体の倍率の 3/4・5/8・3/8 も下見できる。
+--zooms は縮小の分母か分数で渡す（--zooms=1,3/4,5/8,1/2）。分数は本体の倍率の 3/4・5/8・3/8 も下見できる。分数の行の拡大は、
+画素の太さがそろうように --scale に近い整数倍にする（行の大きさが少し違う）。
 --size と --offset は、セルの大きさと dat の位置合わせ（AMI の pak128 は 256 と -64,-32。pak128 本家の形は --size 128 --offset=0,0）。
 --repeat は同じセルを敷き詰める（面のまだらを見る）。--site は、敷地のタイルをシートから x=列・y=行の順に取る（建物）。
 
@@ -31,6 +32,9 @@ from PIL import Image, ImageDraw
 CLEAR = (231, 255, 255)   # #E7FFFF（makeobj が透明にする色）
 GROUND = (104, 120, 72)   # 下に敷く草の色（目安）
 ZOOMS = (1, 2, 4, 8)      # 既定の倍率（縮小の分母。分数は Fraction）
+
+# 本体の縮小の倍率（display/simgraph16.cc の zoom_num・zoom_den の 1 以下）
+ENGINE_ZOOMS = tuple(Fraction(n, d) for n, d in ((1, 1), (3, 4), (5, 8), (1, 2), (3, 8), (1, 4), (1, 8)))
 
 # 特別な色（descriptor/image.cc の rgbtab の並び）。0〜15 は会社の色、16〜30 は光る色
 PLAYER = (
@@ -93,7 +97,7 @@ def _trunc(a, b):
 
 
 def _sources(i, num, den, rem, size):
-    """縮めた絵の i 番目の画素が読む、元の画素の番号（本体の xreal1〜。範囲の外は除く。3/4 では同じ番号が 2 回入る）。"""
+    """縮めた絵の i 番目の画素が読む、元の画素の番号（本体の xreal1〜。範囲の外は除く。分子が 1 でない倍率では同じ番号が何回も入る）。"""
     return [u for u in (_trunc(i * den + k - rem, num) for k in range(den)) if 0 <= u < size]
 
 
@@ -318,19 +322,27 @@ def grid(tiles, before=None, night=4, offset=(0, 0), zooms=ZOOMS, scale=3, raste
     x0, y0, x1, y1 = _extent(tiles, raster, offset, under, over)
     step = math.lcm(*(_ratio(z)[1] for z in zooms))  # どの倍率でも端が切れないように、範囲を分母の公倍数に広げる
     x0, y0, x1, y1 = x0 // step * step, y0 // step * step, -(-x1 // step) * step, -(-y1 // step) * step
-    w, h = (x1 - x0) * scale, (y1 - y0) * scale
     head, gap = 16, 8
-    out = Image.new("RGB", ((w + gap) * len(columns), head + (h + gap) * len(zooms)), (255, 255, 255))
+    # 行ごとの拡大は整数倍にする（5/8 などを --scale の大きさに合わせると、画素の太さが混ざる）
+    sizes = []
+    for zoom in zooms:
+        num, den = _ratio(zoom)
+        k = max(1, round(scale * den / num))
+        sizes.append(((x1 - x0) * num // den * k, (y1 - y0) * num // den * k))
+    w = max(s[0] for s in sizes)
+    out = Image.new("RGB", ((w + gap) * len(columns), head + sum(s[1] + gap for s in sizes)), (255, 255, 255))
     draw = ImageDraw.Draw(out)
     for i, (name, part, level, raw) in enumerate(columns):
         draw.text(((w + gap) * i + 2, 2), name, fill=(0, 0, 0))
-        for r, zoom in enumerate(zooms):
+        top = head
+        for zoom, size in zip(zooms, sizes):
             num, den = _ratio(zoom)
             img = Image.fromarray(view(part, zoom, level, offset, raw, raster, ground, under, over))
             lead_x, lead_y = _margins(offset, under, over)[0]
             pad = (-(-lead_x * num // den), -(-lead_y * num // den))  # view が左・上に足した分
             box = tuple(int(v * num // den) + pad[i % 2] for i, v in enumerate((x0, y0, x1, y1)))
-            out.paste(img.crop(box).resize((w, h), Image.NEAREST), ((w + gap) * i, head + (h + gap) * r))
+            out.paste(img.crop(box).resize(size, Image.NEAREST), ((w + gap) * i, top))
+            top += size[1] + gap
     return out
 
 
@@ -363,8 +375,11 @@ def parse_layer(text, size):
 
 def parse_zoom(text):
     """「4」→ 分母 4、「3/4」→ 3/4 倍。本体の縮小の倍率（1 以下、分母 8 まで）だけを受ける。"""
-    value = Fraction(text) if "/" in text else Fraction(1, int(text))
-    if not 0 < value <= 1 or value.denominator not in (1, 2, 4, 8):
+    try:
+        value = Fraction(text) if "/" in text else Fraction(1, int(text))
+    except (ValueError, ZeroDivisionError):
+        value = None
+    if value not in ENGINE_ZOOMS:
         raise SystemExit("倍率は本体の縮小（1, 3/4, 5/8, 1/2, 3/8, 1/4, 1/8）で指定する（%r）" % text)
     return value
 
