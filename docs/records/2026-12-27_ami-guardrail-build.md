@@ -12,6 +12,7 @@
 - 奥の横向きの板の後ろの支柱は、高さを 0.86 から 0.76 にした
 - 行き止まりは道を塞がず、端の支柱で止める（道路の壁は塞ぐ）
 - T 字の角の支柱は、奥の版と手前の版の両方に立てる
+- 落石防護柵の手前の版は、基礎の裾を pak128 の 1px 下げる（道路の壁の [#1287](https://github.com/128na/simutrans-addon-dev/issues/1287) と同じ。下げないと路面の縁が黒い線で出る）。`checks/check_wall_foot.py` はこの 9 個の裾も見る
 
 ## ゲームで確かめた物
 
@@ -20,5 +21,6 @@ OTRPv64 で `addons/ami/ingame/mountain_guard_sample.nut` を敷いて撮った�
 - [昼（直線・つづら折り・T 字・坂の上の十字）](2026-12-27_ami-guardrail-build/day.png)
 - [雪と雪の夜](2026-12-27_ami-guardrail-build/snow-night.png)
 - [車両](2026-12-27_ami-guardrail-build/vehicle.png)
+- [石垣の段の縁と、盛土に挟まれた道路の高架（昼と雪）](2026-12-27_ami-guardrail-build/stone-wall-embankment.png)。浮きや隠れは無かった。雪の盛土の上では、落石防護柵のロープが薄く、支柱で柵と読める
 
 雪の地面の 3/4・1/2 の縮小は `tools/zoom_preview.py` で下見した。ガードレールは白い線と橙の反射材で読める。落石防護柵は 1/2 でロープが市松状になるが、柵とは分かる。反射材は光る色ではないので、夜は暗くなる。

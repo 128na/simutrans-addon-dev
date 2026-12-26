@@ -184,6 +184,13 @@ def _layer(cell, parts, slope, h):
     return im
 
 
+def _lower_foot(im, on):
+    """手前の基礎の裾を pak128 の 1px 下げる（道路の壁の wall_foot と同じ。#1287）。下げないと、路面の縁が黒い線で出る"""
+    for x in np.nonzero(on.any(axis=0))[0]:
+        y = np.nonzero(on[:, x])[0][-1]
+        im[y + 1:y + 1 + core.SCALE, x] = im[y, x]
+
+
 def _cell(sheet, name, sides):
     """1 セルの (奥の絵, 手前の絵)。sides = (奥の版の柵の種類, 手前の版の柵の種類)。描く物が無い絵は None"""
     slope, h = L.SLOPES.get(name), L.height(name)
@@ -206,6 +213,8 @@ def _cell(sheet, name, sides):
             on[:, :round(min(level))] = False
             on[:, round(max(level)):] = False
         im[on] = solid[on]
+        if near and sides[near] == "rock":
+            _lower_foot(im, on)
         out.append(im)
     return out
 

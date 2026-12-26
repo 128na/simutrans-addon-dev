@@ -12,6 +12,7 @@
 //   G 高架・橋・トンネルの口: y=58・y=64
 //   H 車: 落石防護柵とガードレール（手前が落石）の直線 (0,72)-(24,72) と、(0,76)-(24,76)（奥が落石）を往復する車
 //   I 電柱と同じマス: (30,72)
+//   J 石垣の段の縁 (0..8, 99/106) と、盛土に挟まれた高架 (16..26, 98/105)
 local OX = 100;
 local OY = 40;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
@@ -161,5 +162,15 @@ obj("guardrail_single", c(30, 72), c(34, 72));
 local pole = wayobj_desc_x("ami_road_pole_back");
 report += r("pole", pole.is_valid() ? command_x.build_wayobj(pl, c(30, 72), c(34, 72), pole) : "desc missing");
 checks += "[check] pole tile=" + name_at(square_x(OX + 32, OY + 72).get_ground_tile()) + "\n";
+// J: 石垣の段の縁（手前の側が石垣）と、盛土に挟まれた道路の高架
+foreach (k, n in ["guardrail_single", "rockfall_guardrail_back"]) {
+  local y = 97 + 7 * k;
+  for (local x = 0; x <= 8; x++) for (local dy = 0; dy <= 2; dy++) for (local i = 0; i < 2; i++) slope_at(c(x, y + dy, i), slope.all_up_slope);
+  line(n, 0, y + 2, 8, y + 2);
+  report += r("elev", command_x.build_way(pl, c(16, y + 1), c(26, y + 1), ev, true));
+  report += r("elev rail", command_x.build_wayobj(pl, c(16, y + 1, 2), c(26, y + 1, 2), wo(n)));
+  report += r("embankment back", command_x.build_way(pl, c(16, y), c(26, y), way_desc_x("ami_embankment_back"), true));
+  report += r("embankment front", command_x.build_way(pl, c(16, y + 2), c(26, y + 2), way_desc_x("ami_embankment_front"), true));
+}
 gui.close_all_windows();
 return (report == "" ? "ok\n" : report) + checks;
