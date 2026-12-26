@@ -163,9 +163,9 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 歩道の草花の帯 | 歩道に重ねる way-object。車道側の縁に沿う低い縁石の細い花壇。赤紫・黄白、`back`・`front`（#1463） | `ami_sidewalk_flowers_<色>_<版>` |
 | 歩道の街路樹 | 歩道に重ねる way-object。車道側の縁に立つ木（イチョウ・モミジバフウ・ハナミズキ。夏の姿）。`back`・`front`、木だけと生け垣つき（#825） | `ami_sidewalk_tree_<種>[_hedge]_<版>` |
 | 歩道の街灯 | 歩道に重ねる way-object。車道側の縁に立つ低い灯（`back`・`front`）と、マスの真ん中に立つ広場の 3 灯（`center`）。夜は足元に光だまり。`_road` は道路の属性の歩道に重ねる版（#1182） | `ami_sidewalk_light_<版>[_road]` |
+| 石灯籠・行灯の街灯 | 歩道に重ねる way-object。参道・温泉街向けの低い灯。夜は火口や紙が灯る（#1506） | `ami_sidewalk_lantern_kasuga_<版>`・`ami_sidewalk_light_andon_<版>` |
 | 中央分離帯の植栽 | 道路に重ねる way-object。分離帯の位置に低い生け垣と街路樹（#693） | `ami_wall_road_<版>_planter` |
 | 6 車線の分離帯の植栽 | 道路に重ねる way-object。6 車線の真ん中の列の分離帯に、低い生け垣だけか、生け垣と丸い広葉樹（#1091） | `ami_wall_road_median_hedge`・`ami_wall_road_median_planter` |
-| 石灯籠・行灯の街灯 | 歩道に重ねる way-object。参道・温泉街向けの低い灯。夜は火口や紙が灯る（#1506） | `ami_sidewalk_lantern_kasuga_<版>`・`ami_sidewalk_light_andon_<版>` |
 | 中央分離帯の街灯 | 道路に重ねる way-object。4 車線の分離帯・分離帯の植栽と、6 車線の生け垣に、2 灯の街灯と夜の光だまりを重ねた版。2 マスに 1 本になるよう、街灯の無い物と交互に置く（#1143） | `ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light` |
 | 電柱 | 歩道に重ねる way-object。タイルのわきに立てる電柱だけと、柵の版ごとの柵つき（#120） | `ami_sidewalk_pole_<版>`・`ami_wall_sidewalk_<版>_pole` |
 | 道路の電柱 | 道路に重ねる way-object。道路の片側の電柱と電線（飾り。電化はしない。#662） | `ami_road_pole_<版>` |

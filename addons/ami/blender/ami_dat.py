@@ -917,10 +917,11 @@ ROAD_POLE_VALUES = SIDEWALK_POLE_VALUES
 SIDEWALK_HEDGE_VALUES = dict(cost=1500, maintenance=30, intro_year=1900, topspeed=1000)
 # 歩道の草花の帯（#1463）: 建設費と維持費は草花の植え込み（1 マス 10 cr・維持費なし）にそろえる。速さは生け垣と同じ（先に置いた方が残る）
 SIDEWALK_FLOWER_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=1000, maintenance=0)
+# 石灯籠・行灯の街灯（#1506）の dat の説明に使う呼び名。値は低い街灯と同じ
+WA_LAMP_KINDS = {"kasuga": "石灯籠", "andon": "行灯の街灯"}
 # 歩道の街灯（#1182）: 低い灯の費用・維持費は、中央分離帯の街灯が灯柱 1 本に足す分（LIGHT_COST・LIGHT_MAINTENANCE。電柱と同じ値）。
 # 3 灯で背の高い広場の灯は、生け垣・街路樹と同じ値。速さと登場年は、柵・電柱・生け垣・街路樹と同じ（重ねても、先に置いた方が残る）
 SIDEWALK_LIGHT_LOW_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=LIGHT_COST, maintenance=LIGHT_MAINTENANCE)
-WA_LAMP_KINDS = {"kasuga": "石灯籠", "andon": "行灯の街灯"}
 SIDEWALK_LIGHT_VALUES = {"back": SIDEWALK_LIGHT_LOW_VALUES, "front": SIDEWALK_LIGHT_LOW_VALUES, "center": SIDEWALK_HEDGE_VALUES}
 assert all(v["topspeed"] <= SIDEWALK_HEDGE_VALUES["topspeed"] for v in SIDEWALK_LIGHT_VALUES.values()), \
     "街灯が生け垣・街路樹より速いと、間をあける敷き方ができない（#1182）"
