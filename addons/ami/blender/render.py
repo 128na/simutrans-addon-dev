@@ -2076,7 +2076,8 @@ LEVEL_GREYS = (
 )
 
 
-def _level_greys(name, draw, keep_bluish=False):
+def _level_greys(name, draw, keep_bluish=False, turf=False):
+    """描いた後に灰色の段をそろえる。turf は坑口: 続けて、屋根の草と雪の上面を地面と同じ細かさの粒にする（tools/blender/portal_turf.py。#1459）"""
     def run():
         draw()
         path = R.sheet_path(name + ".png")
@@ -2085,7 +2086,7 @@ def _level_greys(name, draw, keep_bluish=False):
         if keep_bluish:
             bluish = rgba[..., 2].astype(int) - rgba[..., 1] >= 4
             rgb[bluish] = rgba[bluish, :3]
-        rgba[..., :3] = rgb
+        rgba[..., :3] = portal_turf.apply(rgb, R.SCALE) if turf else rgb
         if (rgba[..., 3] == 255).all():
             R.save_rgb(path, rgba[..., :3])
         else:
@@ -2095,7 +2096,7 @@ def _level_greys(name, draw, keep_bluish=False):
 
 
 for _n in LEVEL_GREYS:
-    SHEETS[_n] = _level_greys(_n, SHEETS[_n], keep_bluish=_n in PORTAL_SHEETS)
+    SHEETS[_n] = _level_greys(_n, SHEETS[_n], keep_bluish=_n in PORTAL_SHEETS, turf=_n in PORTAL_SHEETS)
 SHEETS[catalog.RAIL_STATION] = _level_greys(catalog.RAIL_STATION, SHEETS[catalog.RAIL_STATION], keep_bluish=True)  # 駅舎の敷石と瓦（#1330）。雪は青みを残す
 
 def _road_grain(name, draw, color=False, turf=False):
@@ -2123,26 +2124,6 @@ ROAD_GRAIN_SHEETS = tuple(_n for _n in SHEETS if _n in catalog.MARKINGS or any(_
 for _n in ROAD_GRAIN_SHEETS:
     _kind = catalog.MARKINGS.get(_n, "")
     SHEETS[_n] = _road_grain(_n, SHEETS[_n], color=_kind.startswith("paving_"), turf=_kind in ("roundabout", "roundabout_b"))
-
-
-def _portal_turf(name, draw):
-    """描いた後に、坑口の屋根の草と雪の上面を、ゲームの地面と同じ細かさの粒にする（tools/blender/portal_turf.py。#1459）"""
-    def run():
-        draw()
-        path = R.sheet_path(name + ".png")
-        rgba = R.load_rgba8(path).copy()
-        rgba[..., :3] = portal_turf.apply(rgba[..., :3], R.SCALE)
-        if (rgba[..., 3] == 255).all():
-            R.save_rgb(path, rgba[..., :3])
-        else:
-            R.save_rgba(path, rgba)
-        print(f"[sheet] {path} portal_turf")
-    run.__wrapped__ = draw
-    return run
-
-
-for _n in PORTAL_SHEETS:  # 灰色の段をそろえる後処理と路面の粒の後に掛ける
-    SHEETS[_n] = _portal_turf(_n, SHEETS[_n])
 
 if __name__ == "__main__":
     if R.SCALE != 1:

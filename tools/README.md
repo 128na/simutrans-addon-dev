@@ -108,7 +108,7 @@ python -X utf8 ../../tools/blender/game_colors.py --survey src
 
 ## 坑口の屋根の草と雪を地面の粒にする後処理（`blender/portal_turf.py`）
 
-トンネルの坑口の屋根の草と雪の上面の画素を、隣の地面と同じ細かさの粒で塗る（#1459）。AMI は `addons/ami/blender/render.py` の `PORTAL_SHEETS` のシートに、描いた後に自動で掛ける。同じ絵に 2 度は掛けない（雪の上面は夏の行の草の色から決めるので、草を塗った後は見つけられない）。決まりは [rail.md](../addons/ami/docs/objects/rail.md) の「坑口の見た目」。
+トンネルの坑口の屋根の草と雪の上面の画素を、隣の地面と同じ細かさの粒で塗る（#1459）。AMI は `addons/ami/blender/render.py` の `PORTAL_SHEETS` のシートに、描いた後に自動で掛ける。描いたままの絵に掛ける（雪の上面は夏の行の草の色から決めるので、草を塗った後の絵では一部を取りこぼす）。決まりは [rail.md](../addons/ami/docs/objects/rail.md) の「坑口の見た目」。
 
 ## 空港の舗装に粒を入れる後処理（`blender/airport_grain.py`）
 
