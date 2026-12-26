@@ -636,7 +636,7 @@ blender -b --factory-startup --python ../../tools/blender/special_preview.py -- 
 ```
 
 - かかる時間の目安（2026-12-24、GitHub Actions の Ubuntu 24.04・4 コアで確かめた。クラウドの実機は [#1219](https://github.com/128na/simutrans-addon-dev/issues/1219) の試しで案 1 つが 2〜3 分）: 用意が約 30 秒、車庫のシート 1 枚が約 3 分 15 秒。4 コアでは描画の枠が 1 つなので、`render_parallel.py` に何枚渡しても 1 枚ずつ描く（4 枚で約 13 分）。
-- クラウドの実機では、この手順をまだ流していない（apt と Python 3.11 の取り寄せが通るか）。#1219 の試しは、同じ版の bpy を手で入れて描いた。
+- クラウドの実機でも、この手順で用意できた（apt と Python 3.11 の取り寄せも通った。描画の用意は多くが 10〜27 秒、長いもので約 1 分〜2 分以内。2026-12-27、PR [#1536](https://github.com/128na/simutrans-addon-dev/pull/1536)〜[#1544](https://github.com/128na/simutrans-addon-dev/pull/1544)・[#1546](https://github.com/128na/simutrans-addon-dev/pull/1546) の本文の実測）。
 - `render.py` は `src/` のシートと控え（`*.icon_cells.txt` など）を上書きする。描いた絵は `/tmp` か `docs/records/` の置き場へ写し、`git checkout -- src` で戻す（コミットしない）。
 - ゲームでの見え方の下見は `tools/zoom_preview.py`（色の段・夜・縮小。`tools/README.md`）。Blender は要らない。建物と下の道は `--under`・`--over` で重ねる。上のフォルダのまま、車庫と線路の例:
 
@@ -675,7 +675,9 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 - **クラウドの画面は案の下見に使ってよい。合格の判断は手元の画面で行う。**
 - 手元との比べ（2026-12-24）: 同じ nut・地図・`SCREEN` で、手元の v64 と GitHub Actions の Ubuntu 24.04 の画面を撮り、道具バーと状態バーを除く地図の部分（y=32〜778）を比べた。昼・夜・雪のどれも違う画素は 0 だった。道具バーと状態バー（テーマ・言語・フォント）は違う。比べたのは平らな地図の線路・道路・車庫だけで、水面・坂・樹木・車両は比べていない。
 - 手元の検証（`ingame/` のほかのスクリプト）との違い: 地図が小さく高さも坂も無い、pak128 は 2.8.1 で手元の検証のフォルダの物と同じとは限らない、本体は Windows 版でなく Linux の SDL2 版。
-- クラウドの実機では、この手順をまだ流していない（SourceForge と translator.simutrans.com へ通信できるかを含む）。
+- クラウドの実機でも、この手順で用意できた（約 1 分半〜2 分。2026-12-27、PR [#1536](https://github.com/128na/simutrans-addon-dev/pull/1536)〜[#1544](https://github.com/128na/simutrans-addon-dev/pull/1544)・[#1546](https://github.com/128na/simutrans-addon-dev/pull/1546) の本文の実測）。通信の設定で言語の取得だけが失敗することがあり、その場合は英語のまま続く（[#1540](https://github.com/128na/simutrans-addon-dev/pull/1540)）。
+- 試しの dat で pak を組むときは `makeobj pak256`（AMI の `src/` のシートは 256px のセル）。`pak128` で組むと絵が切れる（[#1537](https://github.com/128na/simutrans-addon-dev/pull/1537)・[#1541](https://github.com/128na/simutrans-addon-dev/pull/1541)）。
+- 気候を寒帯にした地図などで所持金が足りないと坂を作れない。坂を先に作るか、フリープレイ（起動の引数 `-freeplay`。`cloud_shot.sh` には口が無いので写しに足す）にしてから敷く（[#1541](https://github.com/128na/simutrans-addon-dev/pull/1541)・[#1543](https://github.com/128na/simutrans-addon-dev/pull/1543)）。
 
 ## カタログ（見て回る保存データ。#203・#1349）
 
