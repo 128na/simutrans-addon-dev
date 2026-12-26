@@ -760,6 +760,24 @@ def parking_dat_text(name):
     return NL.join(out) + NL
 
 
+def ryokan_dat_text(name):
+    """和風の旅館（#1508。ADR 0053）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
+    行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（ryokan.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, (w, h), cost = catalog.RYOKAN_BUILDINGS[name]
+    n = w * h
+    out = _head(f"# AMI: {name}（CC BY 4.0）。和風の旅館。シートは blender/render.py が描く（ryokan.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=[f"dims={w},{h},{catalog.RYOKAN_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(catalog.RYOKAN_LAYOUTS):
+        sw, sh = (w, h) if layout % 2 == 0 else (h, w)
+        for i, (y, x) in enumerate((y, x) for y in range(sh) for x in range(sw)):
+            for season in (0, 1):
+                out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * n + i},{DEPOT_OFFSET}")
+                out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{layout * n + i},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def shrine_dat_text(name):
     """山の小さな神社の社殿と手水舎（#1510。ADR 0053）の dat。1x1 で、シートの列は向き（正面が南・東・北・西）、
     行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（shrine.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1616,6 +1634,8 @@ def write_all():
         put(name, riverbed_dat_text(name))
     for name in catalog.PARKING_BUILDINGS:
         put(name, parking_dat_text(name))
+    for name in catalog.RYOKAN_BUILDINGS:
+        put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:
         put(name, shrine_dat_text(name))
     for name in catalog.GREENERY_BUILDINGS:
