@@ -53,6 +53,7 @@
     src/ami_tollgate_*.png    料金所
     src/ami_stop_*.png        停車枠の停留所（rotary）と、屋根つきのバス停・タクシー乗り場（shelter。#1454）
     src/ami_sign_plaza_<種類>.png  歩道・広場の小物（clock・bench・board。4 向きの絵。plaza_items.py。#1456）
+    src/ami_footbath_*.png・ami_onsen_*.png  足湯・源泉のやぐら・湯けむり（向き 4 つ、夏・雪の奥の絵と湯気 8 コマ。onsen.py。#1509）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_sidewalk_torii_<材>.png  参道の鳥居（red・stone・wood。南北と東西の道、雪。torii.py。#1504）
@@ -88,6 +89,7 @@ import deck_lamps  # noqa: E402  歩行者デッキの灯（#1453）
 import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
+import onsen  # noqa: E402  足湯・源泉のやぐら・湯けむり（#1509）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
@@ -1895,6 +1897,10 @@ for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
 # 山の小さな神社の社殿と手水舎（#1510）: 名前ごとに 1 枚（shrine.py。列 = 向き 4 つ、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _cost) in catalog.SHRINE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: shrine.sheet(n, k))(_name, _kind)
+
+# 足湯・源泉のやぐら・湯けむり（#1509）: 名前ごとに 1 枚（onsen.py。列 = 向き 4 つ、行 = 夏・雪の奥の絵と、夏・雪の湯気 8 コマ）
+for _name, (_kind, _cost) in catalog.ONSEN_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: onsen.sheet(n, k))(_name, _kind)
 
 # 送迎の駐車場とタクシー待機場（#1457）: 版ごとに 1 枚（sheetlib の parking.py。列 = 枠の向き 4 つ、行 = 夏の奥・夏の手前〔夜の白線の光〕・雪の奥・雪の手前）
 for _name, _kind in catalog.PARKING_BUILDINGS.items():
