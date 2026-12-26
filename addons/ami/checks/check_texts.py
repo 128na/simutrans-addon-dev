@@ -11,6 +11,9 @@
       名前に無ければその組が捨てられる
     - 同じ物の ja と en の名前で、数字が同じ（英語の one〜seven・twin は数字に直す。#1047）
     - en の訳は ASCII だけ（日本語が混ざらない）で「(AMI」を含み、ja の訳は「（AMI」を含む
+    - 停留所の名前に入る建物（type=cur・mon）の訳は「名前\\n\\n（AMI）」の形（en は「name\\n\\n(AMI)」）で、1 行目が 62 バイト以内。
+      本体は停留所の名前に訳の 2 行目の手前まで（改行 2 つで止まる）を 62 バイトまで写し、超えると字の途中でも切る
+      （simhalt.cc の create_name・utils/simstring.cc の make_single_line_string。#1496）。en の盛土の坂の脇の版だけは長さを見ない
 配る zip には release.py が release/text/ の全部を入れる。
 """
 import argparse
@@ -26,6 +29,10 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオ�
 TEXTS = os.path.join(HERE, "release", "text")
 SRC_DIRS = ("src", "src256")
 MARKS = {"ja": "（AMI", "en": "(AMI"}
+NAMED_TYPES = ("cur", "mon")  # 停留所の名前に使われる建物の type
+NAMED_LINE2 = {"ja": "（AMI）", "en": "(AMI)"}
+MAX_BYTES = 62
+EN_LONG = "ami_embankment_building_ramp"  # en の 1 行目が 62 バイトを超えている版（#1496）
 
 
 def dat_names(root=HERE):
@@ -37,6 +44,33 @@ def dat_names(root=HERE):
             for block in dat_blocks(path):
                 names.update(v for k, v in block if k.lower() == "name")
     return names
+
+
+def named_names(root=HERE):
+    """停留所の名前に使われる建物の name="""
+    names = set()
+    for d in SRC_DIRS:
+        for path in dat_files(os.path.join(root, d)):
+            for block in dat_blocks(path):
+                kv = {k.lower(): v for k, v in block}
+                if kv.get("obj") == "building" and kv.get("type", "").lower() in NAMED_TYPES:
+                    names.add(kv.get("name"))
+    return names
+
+
+def named_errors(lang, pairs, named):
+    """停留所の名前に入る建物の訳の形と 1 行目の長さ"""
+    errors = []
+    tail = "\\n\\n" + NAMED_LINE2[lang]
+    for key, value in pairs:
+        if key not in named:
+            continue
+        first = value[:-len(tail)]
+        if not value.endswith(tail) or "\\" in first or first != first.rstrip():
+            errors.append(f"{lang}: 停留所の名前に入る建物の訳は「名前\\n\\n{NAMED_LINE2[lang]}」にする: {key} → {value}")
+        elif len(first.encode()) > MAX_BYTES and not (lang == "en" and key.startswith(EN_LONG)):
+            errors.append(f"{lang}: 訳の 1 行目が {MAX_BYTES} バイトを超える（停留所の名前が途中で切れる）: {key} → {first}")
+    return errors
 
 
 def parse(lang, data):
@@ -84,14 +118,15 @@ def number_errors(ja_pairs, en_pairs):
             for (k, j), (k2, e) in zip(ja_pairs, en_pairs) if k == k2 and numbers("ja", j) != numbers("en", e)]
 
 
-def check(names, files):
-    """names: dat の名前の集合。files: {言語: 中身のバイト列}。誤りの一覧を返す"""
+def check(names, files, named=frozenset()):
+    """names: dat の名前の集合。files: {言語: 中身のバイト列}。named: 停留所の名前に入る建物の名前。誤りの一覧を返す"""
     errors = []
     keys = {}
     pairs_by_lang = {}
     for lang, data in files.items():
         pairs, errs = parse(lang, data)
         errors += errs
+        errors += named_errors(lang, pairs, named)
         keys[lang] = [k for k, _ in pairs]
         pairs_by_lang[lang] = pairs
     if "ja" in pairs_by_lang and "en" in pairs_by_lang:
@@ -139,17 +174,36 @@ def self_test():
     errors = [f"正しい訳で誤り: {e}" for e in check(names, good)]
     errors += [f"数字が合う訳で誤り（one→1・single・one-way を数えない）: {e}" for e in check(names, same)]
     errors += [f"見逃した: {label}" for label, files in bad.items() if not check(names, files)]
+
+    def named_tab(lang, value):
+        other = {"ja": "い（AMI）", "en": "B (AMI)"}[lang]
+        return f"§# x\na\n{value}\nb\n{other}\n".encode()
+
+    def named_check(ja, en):
+        return check(names, {"ja": named_tab("ja", ja), "en": named_tab("en", en)}, named={"a"})
+
+    ok = ("あ" * 20 + "\\n\\n（AMI）", "a" * 62 + "\\n\\n(AMI)")
+    errors += [f"正しい建物の訳で誤り: {e}" for e in named_check(*ok)]
+    for label, ja, en in (("（AMI）が 1 行目", "あ（AMI）", ok[1]), ("改行が 1 つ", "あ\\n（AMI）", ok[1]),
+                          ("ja の 1 行目が長い", "あ" * 21 + "\\n\\n（AMI）", ok[1]), ("en の 1 行目が長い", ok[0], "a" * 63 + "\\n\\n(AMI)")):
+        if not named_check(ja, en):
+            errors.append(f"見逃した: {label}")
     with tempfile.TemporaryDirectory() as d:  # --- を忘れた dat でも、前の物の名前が消えない
         os.mkdir(os.path.join(d, "src"))
         with open(os.path.join(d, "src", "t.dat"), "w", encoding="utf8") as f:
             f.write("obj=way\nname=a\nobj=way\nname=b\n")
         with open(os.path.join(d, "src", DONOR_DAT), "w", encoding="utf8") as f:  # 提供用の dat の名前は訳を求めない
             f.write("obj=way\nname=a__ex_donor\n")
+        with open(os.path.join(d, "src", "u.dat"), "w", encoding="utf8") as f:
+            f.write("obj=building\nname=c\ntype=cur\n---\nobj=building\nname=d\ntype=stop\n")
+        if named_names(d) != {"c"}:
+            errors.append(f"停留所の名前に入る建物が拾えない: {sorted(named_names(d))}")
+        os.remove(os.path.join(d, "src", "u.dat"))
         if dat_names(d) != names:
             errors.append(f"--- の無い dat の名前が欠ける・提供用の dat を除けない: {sorted(dat_names(d))}")
     if errors:
         sys.exit("[check_texts] self-test 失敗: " + " / ".join(errors))
-    print(f"[check_texts] self-test ok（見つける {len(bad)}）")
+    print(f"[check_texts] self-test ok（見つける {len(bad) + 4}）")
 
 
 def main():
@@ -161,7 +215,10 @@ def main():
     names = dat_names()
     if not names:
         sys.exit("[check_texts] dat の名前が 1 つも読めない")
-    errors = check(names, read_files())
+    named = named_names()
+    if not named:
+        sys.exit("[check_texts] 名所の建物の dat が 1 つも読めない")
+    errors = check(names, read_files(), named)
     if errors:
         sys.exit("[check_texts] 失敗:\n  " + "\n  ".join(errors))
     print(f"[check_texts] ok（dat の名前 {len(names)}、ja・en の訳がそろっている）")

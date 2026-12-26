@@ -575,7 +575,7 @@ def panel_texts(g, p, head, ja):
     """パネルに書く題・説明・凡例・注の文。(x, y, 字, 大きさ, 太字, 色)"""
     out = [(16, 6, "%s — %s" % (g.title, p.title), 34, True, WHITE), (16, 52, p.text, 24, False, (220, 220, 220))]
     for k, t in enumerate(legend(p.tools)):
-        label = t.label if isinstance(t, Buildings) else ja[t.name].replace("（AMI）", "")
+        label = t.label if isinstance(t, Buildings) else ja[t.name].replace("\\n", "").replace("（AMI）", "")
         mark = ""
         if t.mark:
             mark = "アイコンの左上「%s」" % t.mark[0] + ("・右下「%s」" % t.mark[1] if t.mark[1] else "")
