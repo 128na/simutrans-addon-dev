@@ -321,6 +321,7 @@ ami_sidewalk_tree_sweetgum_hedge_back road wall 緑 - - 後 緑後
 ami_sidewalk_tree_sweetgum_hedge_front road wall 緑 - - 前 緑前
 ami_sign_crosswalk road sign - - - - -
 ami_sign_crosswalk_one_way road sign - - - - -
+ami_sign_deck_lamp road sign 灯 - - - 灯
 ami_sign_min_50 road sign - - - - -
 ami_sign_one_way road sign - - - - -
 ami_sign_plaza_bench road sign - - - - -

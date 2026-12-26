@@ -10,7 +10,7 @@
 //   操車場・料金所・大型の駐機場（building の stop）: waytype の運び手（CARRIER。操車場は在来線、料金所は一般道路、駐機場は大型の誘導路）を (0)-(5) に敷き、(2) に建てる（空港の駐機場だけ、行き止まりの端の (5) に建てる。途中のマスには建たない）。建てたマスの建物の名前を読む
 //   付属の建物（building の extension。滑走路の端の建物・3×3 の格納庫・駅舎）: 運び手の way を (0,0)-(0,2) に敷き、行き止まりの (0,2) に停留所（EXT_STOP。air は空港の停留所、線路はホーム）を建てる。air は東隣の (1,0) に向き 0 で建てる（3×4 升・3×3 升が ROW 4 に収まる。格納庫の口の升 (2,2) は空く）。線路はホームの東隣の地面 (1,2) に建てる。建てたマスの建物の名前を読む
 //   名所の建物（building の cur。盛土の建物）: 平地の (0) に公共事業者で建てる。(0) の建物の名前を読む
-//   道路標識: 運び手の way（CARRIER。waytype が water の標識は歩道に置く小物なので SIGN_CARRIER）を (0)-(5) に敷き、(2) に置く。(2) の標識の名前を読む
+//   道路標識・歩行者デッキの灯（roadsign）: 運び手の way（道路は CARRIER。waytype が water の物は歩道に置くので SIGN_CARRIER）を (0)-(5) に敷き、(2) に置く。(2) の標識の名前を読む
 //   踏切（crossing）: 東西の way を (x)-(x+5) に、南北の way を (x+2, y-1)-(x+2, y+1) に敷き、(x+2) のタイルで両方の way が crossing かを見る（水路の踏切は way の 1 本が CARRIER の water）
 //   地下の way（UNDERGROUND の物）: 地上には敷かず、その way のトンネルをトンネルの列で掘り、坑口から 2 つ先のタイルの way の名前を読む
 //   トンネル: 別の列（原点 (OX + TUNNEL_DX, OY)。TUNNEL_ROW タイルずつ南へ）で、(3)-(5) を 2 段上げて両端を 2 段の坂にし、(2) から掘る。(2) の坑口のトンネルの名前を読む
@@ -260,7 +260,7 @@ function check_cur(n, x, y) {
   return got == n ? null : "tile has " + got;
 }
 
-// 道路標識（#122）は一般道路、歩道・広場の小物（#1456）は歩道の上に置く
+// 道路標識（#122）は一般道路、歩道・広場の小物（#1456）と歩行者デッキの灯（#1453）は歩道の上に置く
 function check_sign(n, wt, x, y) {
   local sd = null;
   foreach (s in sign_desc_x.get_available_signs(WT[wt])) if (s.get_name() == n) sd = s;
@@ -269,7 +269,9 @@ function check_sign(n, wt, x, y) {
   if (e != null) return "build_way: " + e;
   e = err(command_x.build_sign_at(pl, c(x + 2, y), sd));
   if (e != null) return "build_sign_at: " + e;
-  local got = name_of(at(x + 2, y).find_object(mo_roadsign));
+  local t = at(x + 2, y), o = t.find_object(mo_roadsign);
+  if (o == null) o = t.find_object(mo_signal);  // is_signal=1 の物
+  local got = name_of(o);
   return got == n ? null : "tile has " + got;
 }
 

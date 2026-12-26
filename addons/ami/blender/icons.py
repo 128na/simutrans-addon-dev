@@ -160,6 +160,8 @@ def picture_keys(d, kind, for_cursor):
         if for_cursor:
             return [["image[7]", "image[6]"]]
         return [["image[1]" if side == "nw" else "image[2]"]]
+    if kind == "sign" and d["name"] == catalog.DECK_LAMP:  # 歩行者デッキの灯（#1453）: アイコンは 1 本。カーソルは画面の左右の角に立つ斜めの 2 本（直線の 2 本は、奥の 1 本が札に隠れる）
+        return [["diagonal[0]", "diagonal[1]"] if for_cursor else ["image[0]"]]
     if kind == "sign":  # 北行きの絵（画面の右の角。表が見える）。一方通行は板を反対の向きに向けた絵なので、表が見える image[1]（#200）
         return [["image[1]" if d["name"].endswith("_one_way") else "image[0]"]]
     if kind in ("wall", "catenary"):
@@ -488,6 +490,8 @@ def icon_picture(d, info, dats):
     (d, keys), above = sources[0], sources[1:]
     if info["kind"] == "sign" and "crosswalk" in info["name"]:  # 路面の横断歩道（#162）: 柱も板も無いので、縞の全体を 1/3 に縮める
         return crosswalk_picture(layers(d, keys))
+    if info["name"] == catalog.DECK_LAMP:  # 歩行者デッキの灯（#1453）: 柱が細く、標識の 2 倍の切り取りでは何か分からないので、1 本の全体を等倍で見せる
+        return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     if info["name"] in catalog.PLAZA_ITEMS:  # 歩道・広場の小物（#1456）: 等倍で、物の足元まで見せる
         return plaza_picture(layers(d, keys), catalog.PLAZA_ITEMS[info["name"]])
     if info["kind"] == "sign":  # 標識の上の側を切る。背の高い標識（信号機など）は等倍、板の標識は画素のまま 2 倍（#893。sign_picture）

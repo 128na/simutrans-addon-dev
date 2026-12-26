@@ -1325,6 +1325,23 @@ def crosswalk_dat_text(name, one_way):
     return NL.join(out) + NL
 
 
+DECK_LAMP_COST = 10
+
+
+def deck_lamp_dat_text(name):
+    """歩行者デッキの灯（#1453）。歩道（水路）に置く信号で、船が通らないので信号の働きは無い。is_signal は、道のつながりが 2 方向のマスにだけ置かせ、
+    引いて並べられるようにする。image は直線・曲がり、diagonal は階段状の曲がりが続く所の絵（並びは blender/deck_lamps.py）。
+    diagonal のキーを書ける makeobj（60.12 で確かめた）が要る。offset_left=0 は、左側通行でも柵の内側から動かさないため"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。歩行者デッキの灯。シートは blender/render.py が描く（deck_lamps.py。#1453）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=water"],
+                after=[f"cost={DECK_LAMP_COST}", "is_signal=1", "offset_left=0",
+                       f"icon=> {name}.{ROADSIGN_ICON_CELL}", f"cursor={name}.{ROADSIGN_CURSOR_CELL},{ROADSIGN_OFFSET}"])
+    cols = sheet_rows.DECK_LAMP_COLS
+    out += [f"image[{i}]={name}.0.{i},{ROADSIGN_OFFSET}" for i in range(cols)]
+    out += [f"diagonal[{i}]={name}.{1 + i // cols}.{i % cols},{ROADSIGN_OFFSET}" for i in range(sheet_rows.DECK_LAMP_DIAGONALS)]
+    return NL.join(out) + NL
+
+
 PLAZA_ITEM_COST = {"clock": 20, "bench": 10, "board": 10}  # cr（roadsign の cost は cr 単位。維持費は持てない）。way-object の cost=2000・1000 と、ゲームの表示の額が同じ
 PLAZA_ITEM_OFFSET_LEFT = 0  # 向きは人へ向けた物で、車の左右とは関係ないので、左側通行でずらさない
 
@@ -1523,6 +1540,7 @@ def write_all():
         put(name, crosswalk_dat_text(name, one_way))
     for name in (*catalog.ROADSIGN_TRAFFIC_LIGHTS, *catalog.ROADSIGN_MAST_LIGHTS):
         put(name, traffic_light_dat_text(name))
+    put(catalog.DECK_LAMP, deck_lamp_dat_text(catalog.DECK_LAMP))
     for name, kind in catalog.PLAZA_ITEMS.items():
         put(name, plaza_item_dat_text(name, kind))
 

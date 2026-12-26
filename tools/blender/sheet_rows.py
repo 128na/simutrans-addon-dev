@@ -127,6 +127,10 @@ ROADSIGN_CURSOR_CELL = (1, 4)
 # 信号機（#824）: 行 = 状態の組 0〜3、列 = 向きの番号 0〜7 の 32 枚。その下の行 4 の列 0・1 がアイコン・カーソル
 TRAFFIC_LIGHT_ICON_CELL = (4, 0)
 TRAFFIC_LIGHT_CURSOR_CELL = (4, 1)
+# 歩行者デッキの灯（AMI の ami_sign_deck_lamp。#1453）: 列 DECK_LAMP_COLS ずつ、行 0 = image[0]〜[3]、行 1・2 = diagonal[0]〜[7]。アイコン・カーソルは標識と同じ（列 4 の行 0・1）
+DECK_LAMP_COLS = 4
+DECK_LAMP_ROWS = 3
+DECK_LAMP_DIAGONALS = 8
 # 踏切（線路 × 道路・水路）の列: (道路または線路の向き, 閉じた絵か) → 列
 CROSSING_COLS = {("ns", False): 0, ("ns", True): 1, ("ew", False): 2, ("ew", True): 3}
 # 狭軌 × 線路の平面交差（#663）の列: dat の [ns]・[ew]（waytype[0] の線路の向き。上に描く狭軌はその直角）→ 列

@@ -761,6 +761,8 @@ ami_sign_crosswalk
 横断歩道の標識（AMI。路面に縞と停止線を描く。飾り）
 ami_sign_crosswalk_one_way
 横断歩道の標識・一方通行（AMI。路面に縞と停止線を描き、一方通行にする）
+ami_sign_deck_lamp
+歩行者デッキの灯（AMI）
 ami_sign_min_50
 最低速度 50 km/h の標識（AMI。50 km/h 未満の車は通れない）
 ami_sign_one_way

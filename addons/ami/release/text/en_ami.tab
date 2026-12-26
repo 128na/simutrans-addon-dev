@@ -761,6 +761,8 @@ ami_sign_crosswalk
 Crosswalk sign (AMI, paints stripes and stop lines; decoration only)
 ami_sign_crosswalk_one_way
 One-way crosswalk sign (AMI, paints stripes and stop lines; makes the road one-way)
+ami_sign_deck_lamp
+Pedestrian deck lamp (AMI)
 ami_sign_min_50
 Minimum speed 50 km/h sign (AMI, vehicles slower than 50 km/h cannot pass)
 ami_sign_one_way
