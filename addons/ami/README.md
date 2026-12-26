@@ -193,7 +193,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 ### 範囲に入れないもの
 
-- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠と屋根つきの停留所（#1181・#1454・ADR 0035）・盛土の建物と高架下の建物（#1183・ADR 0036）・歩行者デッキのエレベーター（#1453・ADR 0046）・上屋つきのホームと木造の駅舎と跨線橋の 1 組（#1330・[ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md)）・都市の駅の建物 3 物（#1455・[ADR 0045](../../docs/adr/0045-ami-include-city-station-buildings.md)）・河原の建物（#1332・ADR 0039）以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
+- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠と屋根つきの停留所（#1181・#1454・ADR 0035）・盛土の建物と高架下の建物（#1183・ADR 0036）・歩行者デッキのエレベーター（#1453・ADR 0046）・上屋つきのホームと木造の駅舎と跨線橋の 1 組（#1330・[ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md)）・都市の駅の建物 3 物（#1455・[ADR 0045](../../docs/adr/0045-ami-include-city-station-buildings.md)）・河原の建物（#1332・ADR 0039）・公園の植え込み（#1461・ADR 0049）以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
 
 ## 対象
 

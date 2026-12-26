@@ -11,7 +11,7 @@
 | `ami_shrubbery_grass` | 丸刈りと下草 |
 
 - dat は `blender/ami_dat.py` の `greenery_dat_text`。シートの列が向き（0〜3。絵の版の違い）、行が季節
-- 絵は `tools/blender/sheetlib/greenery.py`。升目を消す作りは[河原の建物](riverbed.md)と同じ。株や花の位置は季節で動かさない
+- 絵は `tools/blender/sheetlib/greenery.py`。部品は[河原の建物](riverbed.md)と同じ物を使う。ただし足元の板は升の菱形より内へ引っ込めない（引っ込めると、敷石の上で下の芝が直線の縁で見えるため）。株や花の位置は季節で動かさない
 - ゲーム内の見本は `ingame/greenery_sample.nut`。隣り合う升に違う向きを置く
 
 ## 季節の絵の並び

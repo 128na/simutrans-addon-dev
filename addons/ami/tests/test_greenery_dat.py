@@ -4,7 +4,10 @@
 """
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pack"))
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 LINE = re.compile(r"^backimage\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-32$", re.M)
@@ -20,6 +23,11 @@ class GreeneryDat(unittest.TestCase):
             want = {(la, season): (name, season, la) for la in range(4) for season in range(5)}
             self.assertEqual(got, want, name)
             self.assertIn("dims=1,1,4\n", text)
+
+    def test_packed_into_the_scenery_pak(self):
+        import build
+        for name in NAMES:
+            self.assertTrue(build.belongs("ami_scenery.pak", name), name)
 
 
 if __name__ == "__main__":
