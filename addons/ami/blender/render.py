@@ -78,6 +78,7 @@ from sheet_dims import UNIT_M, VALUES, dim  # noqa: E402  寸法の設定（#496
 import road_grain  # noqa: E402  路面の骨材の濃淡（#1350）
 import turf_grain  # noqa: E402  ラウンドアバウトの芝の、地面の草・雪と同じ粒（#1443）
 import level_greys  # noqa: E402  灰色の段をそろえる後処理（#1218）
+import portal_turf  # noqa: E402  坑口の屋根の草と雪の粒（#1459）
 import deck_lamps  # noqa: E402  歩行者デッキの灯（#1453）
 import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#1143）
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
@@ -2122,6 +2123,26 @@ ROAD_GRAIN_SHEETS = tuple(_n for _n in SHEETS if _n in catalog.MARKINGS or any(_
 for _n in ROAD_GRAIN_SHEETS:
     _kind = catalog.MARKINGS.get(_n, "")
     SHEETS[_n] = _road_grain(_n, SHEETS[_n], color=_kind.startswith("paving_"), turf=_kind in ("roundabout", "roundabout_b"))
+
+
+def _portal_turf(name, draw):
+    """描いた後に、坑口の屋根の草と雪の上面を、ゲームの地面と同じ細かさの粒にする（tools/blender/portal_turf.py。#1459）"""
+    def run():
+        draw()
+        path = R.sheet_path(name + ".png")
+        rgba = R.load_rgba8(path).copy()
+        rgba[..., :3] = portal_turf.apply(rgba[..., :3], R.SCALE)
+        if (rgba[..., 3] == 255).all():
+            R.save_rgb(path, rgba[..., :3])
+        else:
+            R.save_rgba(path, rgba)
+        print(f"[sheet] {path} portal_turf")
+    run.__wrapped__ = draw
+    return run
+
+
+for _n in PORTAL_SHEETS:  # 灰色の段をそろえる後処理と路面の粒の後に掛ける
+    SHEETS[_n] = _portal_turf(_n, SHEETS[_n])
 
 if __name__ == "__main__":
     if R.SCALE != 1:
