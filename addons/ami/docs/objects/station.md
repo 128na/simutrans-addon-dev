@@ -1,6 +1,6 @@
 # AMI の駅の上屋・駅舎・跨線橋の作り
 
-在来線の駅の 6 物の作り（#1330・#1379・#1451）。範囲に入れた理由は [ADR 0038](../../../../docs/adr/0038-ami-include-station-buildings.md)・[ADR 0044](../../../../docs/adr/0044-ami-urban-canopy-platforms.md)、遊ぶ人向けの建て方は [player-guide.md](../player-guide.md#駅の上屋駅舎跨線橋)。文中の `ingame/…`・`blender/…`・`checks/…` は `addons/ami/` から、`tools/blender/…` はリポジトリの直下から数える。
+在来線の駅の 6 物の作り（#1330・#1379・#1451）と、[都市の駅の建物](#都市の駅の建物1455)（#1455）。範囲に入れた理由は [ADR 0038](../../../../docs/adr/0038-ami-include-station-buildings.md)・[ADR 0044](../../../../docs/adr/0044-ami-urban-canopy-platforms.md)、遊ぶ人向けの建て方は [player-guide.md](../player-guide.md#駅の上屋駅舎跨線橋)。文中の `ingame/…`・`blender/…`・`checks/…` は `addons/ami/` から、`tools/blender/…` はリポジトリの直下から数える。
 
 ## 物と値
 
@@ -69,6 +69,25 @@
 - 色の値は `tools/blender/sheetlib/station_parts.py` の `CITY_…`、寸法（屋根の高さ・勾配・筋・縁・灯り）は `station_canopy_city.py` の `FOLDED`・`SKYLIGHT` と先頭の定数にまとめる。同じ駅に置く部品（階段の囲い・駅ビル・乗り場の平屋根。#1452・#1454・#1455）は、A の値に合わせる
 - A の白い縁は、雪では暗くする（`CITY_FOLDED_EDGE_SNOW`）。C の明かり取りは雪で暗い青灰色にする（`CITY_SKYLIGHT_GLASS_SNOW`）
 - 屋根の線路の側の軒は 3.10、下の面の高さは 2.18（赤さびの上屋の軒 3.10・2.38 と同じ窓の見え方）。手前のホームの屋根はタイルの箱の外の列を切る（`_trim_front`。斜めと 96〜103 は切ると必要な画素まで消えるので対象外）
+
+## 都市の駅の建物（#1455）
+
+駅の隣に建てる大きめの付属の建物。範囲に入れた理由は [ADR 0045](../../../../docs/adr/0045-ami-include-city-station-buildings.md)。駅の字と 2 階の渡りは付けず、駅でない施設に見えてもよい形にした（2026-12-26、ユーザーの決定）。
+
+| 名前 | 大きさ | 形 | 費用 | 維持費（月） | 容量 |
+|---|---|---|---|---|---|
+| `ami_rail_station_glass` | 2×1 | ガラス張りの 2 階と白い門形の正面・時計 | 4000 cr | 144 cr | 256 |
+| `ami_rail_station_vault` | 2×1 | アーチの大屋根と中央の入口・時計 | 4000 cr | 144 cr | 256 |
+| `ami_rail_station_colonnade` | 1×1 | 列柱の平屋根と寄棟の小ホール | 2000 cr | 72 cr | 128 |
+
+- どれも `extension`・`track`、level は 1 マスあたり 4（dat の費用 200000・維持費 7200。本体が費用と維持費にマスの数を掛け、容量はマスごとに足す）、登場年は 1960 年。旅客と郵便を扱う。`ami_rail.pak` に入る
+- 配置は 4 向き。2×1 は、入口が東か西の向きで 1×2 になる
+- 描くモジュールは `tools/blender/sheetlib/station_building.py`、シートの並びは `tools/blender/sheet_rows.py` の `STATION_BUILDING_*`（奥の絵の夏・雪と、足元の光の手前の絵の夏・雪の 4 行）。階の積み方・屋根・庇・入口・時計は部品にしてあり、階を増やした建物にも使える
+- 夜は、窓と入口が本体の特殊色で灯り、足元に半透明の光がこぼれる
+- 色は `station_building.py` の中で決めていて、都市型の上屋の `CITY_…`（上の「都市型の上屋」）は使っていない
+- 256px の絵は描いていない（`src256/` は dat だけ）
+- 画像（OTRP v64、等倍、2026-12-26。#1455）: [高架の駅の前](../1455_station_building/front.png)・[地上の駅の横](../1455_station_building/ground.png)（それぞれ夏・雪・夜）、地図の回転 [高架の前](../1455_station_building/rotation_front.png)・[地上の横](../1455_station_building/rotation_ground.png)、[4 向きの描画](../1455_station_building/layouts.png)（ゲームの外の合成）
+- ガラスと大屋根は、本体が数える建物の高さのため、上に地面から 1 段の高架を引けない。庇と柱と木造の駅舎の上には引ける（2026-12-26、OTRP v64、`ami_rail_slab_elev_back`。本体の条件は `brueckenbauer.cc` の `get_height_clearance`）
 
 ## 確かめ方
 

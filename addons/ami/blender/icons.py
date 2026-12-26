@@ -102,6 +102,7 @@ def describe(d):
     return icon_info.describe(d)
 
 
+STATION_X = "backimage[0][0][1][0][0][0]"  # 横 2 マスの駅の建物（#1455）の、向き 0 の東のマス
 MAST_T_KEY = {"t_se": "image[6]", "t_nw": "image[7]"}
 
 
@@ -131,8 +132,8 @@ def picture_keys(d, kind, for_cursor):
     if kind == "platform":  # プラットホーム（#691）: 1 タイルの南北の線路（layout 6。両端にスロープ。西の側）の奥の絵
         # 路面電車の曲線のホーム（#1092）は、曲がり角の形（layout 38。両端にスロープ。弧の外側）
         return [["backimage[%d][0][0][0][0][0]" % (38 if d["name"].endswith("_curve") else 6)]]
-    if kind == "station":  # 駅舎（#1330）: 入口が南の向き（layout 0）
-        return [["backimage[0][0][0][0][0][0]"]]
+    if kind == "station":  # 駅舎（#1330）・都市の駅の建物（#1455）: 正面が南の向き（layout 0）。横 2 マスの物は 2 つのマスを組む（layers の STATION_X）
+        return [["backimage[0][0][0][0][0][0]"] + [STATION_X] * (STATION_X in d)]
     if kind == "footbridge":  # 跨線橋（#1330）: 南北の線路の手前の、北の端の形（layout 12）。階段の口と橋の窓が見える。1 マスだけの形（14）は橋だけ（#1374）
         layout = 10 if d["name"] == catalog.RAIL_FOOTBRIDGE_REVERSE else 12  # 逆向き（#1379）は南の端の形
         return [[f"{key}[{layout}][0][0][0][0][0]" for key in ("backimage", "frontimage")]]
@@ -211,7 +212,7 @@ def layers(d, keys, extend=False):
         out = np.zeros((CELL, CELL, 4), np.float32)
         for k in group:
             if k in d:
-                over(out, cell_rgba(*ref(d[k])))
+                over(out, cell_rgba(*ref(d[k])), *((64 * SCALE, 32 * SCALE) if k == STATION_X else ()))  # 東の隣のマスは、画面の右下
         if not out[..., 3].any():
             continue
         if not extend:
@@ -501,6 +502,8 @@ def icon_picture(d, info, dats):
         if info["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT_STOP:
             pic[..., 3] *= GHOST_ALPHA
         return pic
+    if info["kind"] == "station" and STATION_X in d:  # 横 2 マスの駅の建物（#1455）は、2 マスの幅（192px）が入る 1/6 にする
+        return down(center_crop(layers(d, keys), 6 * ICON * SCALE), 6 * SCALE)
     if info["kind"] in ("sidewalk", "depot", "yard", "platform", "station", "footbridge", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights",
                          "airport_stand"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)

@@ -539,6 +539,12 @@ ami_rail_footbridge_reverse
 在来線の跨線橋つきホーム（逆向き）（AMI）
 ami_rail_station
 木造の駅舎（AMI）
+ami_rail_station_glass
+駅の建物（ガラス）（AMI）
+ami_rail_station_vault
+駅の建物（大屋根）（AMI）
+ami_rail_station_colonnade
+駅の建物（庇と柱）（AMI）
 ami_rail_slab
 高速線（スラブ軌道）（AMI）
 ami_rail_slab_base_back

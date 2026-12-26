@@ -189,6 +189,39 @@ STATION_HOUSE_LAYOUTS = 4  # 0 = 入口が南・1 = 東・2 = 北・3 = 西
 STATION_HOUSE_ROWS = 2     # 行 0 = 夏・行 1 = 雪（奥の絵だけ）
 STATION_HOUSE_ICON_CELL = (0, STATION_HOUSE_LAYOUTS)
 STATION_HOUSE_CURSOR_CELL = (1, STATION_HOUSE_LAYOUTS)
+# 都市の駅の建物（付属の建物。AMI の ami_rail_station_glass・_vault・_colonnade。#1455）: 種類 → 向き 0・2 の (横, 縦) のマス。向き 1・3 は縦横が入れ替わる。
+# 向き 0〜3 = 正面が南・東・北・西（車庫・駅舎と同じ）。列 = 向き順に、その向きのマスを y、x の小さい順に並べる（station_building_cell）。
+# 行 0 = 夏・行 1 = 雪の奥の絵、行 2 = 夏・行 3 = 雪の、足元へこぼれる光（手前の絵。半透明）。光があるのは STATION_BUILDING_LIT のマスだけ（ほかは空きで、dat も指さない）。
+# 右端の列の行 0・1 がアイコン・カーソル。offset は車庫と同じ BUILDING_OFFSET
+STATION_BUILDING_SIZES = {"glass": (2, 1), "vault": (2, 1), "colonnade": (1, 1)}
+STATION_BUILDING_LAYOUTS = 4
+STATION_BUILDING_LIGHT_ROW = 2
+STATION_BUILDING_ROWS = 4
+STATION_BUILDING_COLS = {kind: STATION_BUILDING_LAYOUTS * w * h + 1 for kind, (w, h) in STATION_BUILDING_SIZES.items()}
+STATION_BUILDING_ICON_CELLS = {kind: (0, n - 1) for kind, n in STATION_BUILDING_COLS.items()}
+STATION_BUILDING_CURSOR_CELLS = {kind: (1, n - 1) for kind, n in STATION_BUILDING_COLS.items()}
+
+
+def station_building_tiles(kind, layout):
+    """その向きのマス (x, y) の並び（シートの列の順）"""
+    w, h = STATION_BUILDING_SIZES[kind][::-1 if layout % 2 else 1]
+    return [(x, y) for y in range(h) for x in range(w)]
+
+
+# 光のあるマス（種類 → (向き, x, y) の集まり）。描いた絵と違えば、描く側（sheetlib の station_building.py）が止まる
+STATION_BUILDING_DARK = {("glass", 3, 0, 0)}  # 正面が西の向きの、入口の無い側のマス（裏の壁に、光のこぼれる口が無い）
+STATION_BUILDING_LIT = {kind: {(la, *t) for la in range(STATION_BUILDING_LAYOUTS) for t in station_building_tiles(kind, la) if (kind, la, *t) not in STATION_BUILDING_DARK}
+                        for kind in STATION_BUILDING_SIZES}
+
+
+def station_building_cell(kind, layout, x, y, season, light=False):
+    """都市の駅の建物のシートのセル（行, 列）。season は 0 = 夏・1 = 雪、light は手前の絵（光の無いマスは None）"""
+    if light and (layout, x, y) not in STATION_BUILDING_LIT[kind]:
+        return None
+    tiles = station_building_tiles(kind, layout)
+    return season + (STATION_BUILDING_LIGHT_ROW if light else 0), layout * len(tiles) + tiles.index((x, y))
+
+
 FOOTBRIDGE_LAYOUTS = 16    # 番号は上屋と同じ
 FOOTBRIDGE_SNOW_ROW = 2    # 夏の奥・手前が行 0・1、雪の奥・手前が行 2・3
 FOOTBRIDGE_ROWS = 2 * FOOTBRIDGE_SNOW_ROW
