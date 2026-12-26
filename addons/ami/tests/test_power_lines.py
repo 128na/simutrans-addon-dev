@@ -18,14 +18,14 @@ _WIRES = {"diagonal[nw]": ("wires", "ns"), "diagonal[sw]": ("wires", "ew"), "dia
 _SLOPES = {"12": ("ns", "n"), "9": ("ew", "w"), "3": ("ns", "s"), "6": ("ew", "e")}
 
 
-def cells():
-    """power.py は Blender（bpy）が要るので、読み込まずに CELLS の式だけを読む"""
-    with open(os.path.join(_BLENDER, "power.py"), encoding="utf-8") as f:
+def cells(module="power.py", name="CELLS"):
+    """描く側は Blender（bpy）が要るので、読み込まずに表の式だけを読む"""
+    with open(os.path.join(_BLENDER, module), encoding="utf-8") as f:
         tree = ast.parse(f.read())
     for node in tree.body:
-        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "CELLS":
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == name:
             return ast.literal_eval(node.value)
-    raise AssertionError("power.py に CELLS が無い")
+    raise AssertionError(f"{module} に {name} が無い")
 
 
 def expected(key):
@@ -92,6 +92,26 @@ class PowerSpanTest(unittest.TestCase):
         dirs = {"-", *"nsew", "ns", "ew", "ne", "nw", "se", "sw", "nse", "nsw", "new", "sew", "nsew"}
         self.assertEqual({k for k in self.under if k.startswith("image[") and k.endswith("[0]")}, {f"image[{d}][0]" for d in dirs})
         self.assertEqual({k for k in self.under if k.startswith("imageup")}, {f"imageup{t}[{n}][{s}]" for t in ("", "2") for n in _SLOPES for s in (0, 1)})
+
+    def test_under_keys_point_to_cells_with_the_same_exits(self):
+        table = cells("power_portal.py", "UNDER_CELLS")
+        for key, r, c in ami_dat.POWER_UNDER_KEYS:
+            kind, exits = key[:-1].split("[")
+            # 本体の diagonal[nw]・[ne] は南北、[sw]・[se] は東西の直線。端と無しは、向きの軸の直線の絵を使う
+            want = ("ns" if exits in ("nw", "ne") else "ew") if kind == "diagonal" else exits.strip("-") or "ns"
+            if len(want) == 1:
+                want = "ns" if want in "ns" else "ew"
+            self.assertEqual(set(table[r, c]), set(want), key)
+
+    def test_portal_and_bridge_keys_point_to_their_cells(self):
+        for snow in (0, 1):
+            for c, d in enumerate("nwse"):  # 坑口のシートは列 = 坂の高い側、行 = 夏・雪（tunnel_sheet）
+                self.assertEqual(self.tunnel[f"frontimage[{d}][{snow}]"].split(",")[0], f"ami_power_275_tunnel.{snow}.{c}")
+            for row, kind in enumerate(("start", "ramp")):  # 橋のシートは行 0 = 坂の端・1 = 平地の端、雪は +2（bridge_sheet）
+                for lev, two in enumerate(("", "2")):
+                    for i, d in enumerate("nsew"):
+                        self.assertEqual(self.bridge[f"front{kind}{two}[{d}][{snow}]"].split(",")[0],
+                                         f"ami_power_275_bridge.{2 * snow + row}.{2 + 4 * lev + i}")
 
 
 if __name__ == "__main__":

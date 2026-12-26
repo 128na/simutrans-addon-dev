@@ -1,5 +1,5 @@
 // pak128 の送電線の橋（PowerBridge）・トンネル（PowerTunnel）の道具が敷く物を、AMI の送電線の pak の有無で比べる（#1523）。
-// 線の無い所と、Powerline をつないだ所の両方に敷き、使ったお金（建設費）と、月の維持費の増え方を返す。画面も撮って画素を比べる
+// 線の無い所と、Powerline をつないだ所の両方に敷き、使ったお金（建設費）と、月の維持費の増え方を返す。画面は game.sh の CAPTURE で撮って比べた
 local OX = 20;
 local OY = 20;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
