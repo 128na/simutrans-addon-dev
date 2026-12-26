@@ -65,6 +65,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | デッキのエレベーター | `ami_deck_elevator_glass`（ガラスの籠）・`ami_deck_elevator_wall`（灰色の壁）。高架の歩道の隣の地面に建てる名所の建物（公共事業者）。4 向き。ADR 0046。[「エレベーター棟の作り」](docs/objects/roadside.md#歩行者デッキのエレベーター棟の作り1453) |
 | 河原の建物 | `ami_riverbed_reed`（葦原）・`ami_riverbed_gravel`（丸石の河原）・`ami_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。#1332・ADR 0039 |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
+| 屋根つきのバス停・タクシー乗り場 | `ami_stop_shelter_flat_bus`・`ami_stop_shelter_flat_taxi`・`ami_stop_shelter_vault_bus`・`ami_stop_shelter_vault_taxi`・`ami_stop_shelter_wood_bus`・`ami_stop_shelter_wood_taxi`（道路の片側だけの屋根と標柱。16 配置の直線の停留所で、回転の道具で側を選ぶ。#1454・ADR 0035。[「屋根つきの停留所の作り」](docs/objects/shelter-stop.md)） |
 | 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、閉じた斜め用の盛土 `ami_embankment_front_closed`・`ami_embankment_back_closed`（曲がりの水平部分を塗らない版。#800。ADR 0024）、角を四角錐にした盛土 `ami_embankment_front_pyramid`・`ami_embankment_back_pyramid`（曲がりの外の角・内の角を四角錐の形にした版。#853）、道路標識 `ami_sign_<名前>`（6 種。#122）、信号機 `ami_sign_traffic_light`（#824。ADR 0028）・右側通行用の `ami_sign_traffic_light_rhd`（#890）・4・6 車線向けの `ami_sign_traffic_light_mast_nw`・`ami_sign_traffic_light_mast_se`・`ami_sign_traffic_light_stop`（左側通行だけ。#1144）と T 字の突き当たりの `ami_sign_traffic_light_mast_t_se`・`ami_sign_traffic_light_mast_t_nw`（#1167）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`（直線）・`_corner`・`_inner`（外・内の角）・`_low`（1 段の直線）・坂の脇 `_ramp_<fill\|edge\|cut>_<left\|right>`（1x2）・`_ramp1_<fill\|cut>_<left\|right>`（1 段の坂。1x1）の 4 向きの 14 物（保存データを読むために残し、一覧に出さない）と、一覧に出す 8 向きの 7 物 `ami_embankment_building_slope`・`_angle`・`_ramp1_fill`・`_ramp1_cut`・`_ramp_fill`・`_ramp_edge`・`_ramp_cut`（#372・#1139・#1174。[「盛土の建物の版の作り」](docs/objects/roadside.md)）。斜張橋に見せる飾り `ami_stayed_<rail\|road>_<front\|back>`（7 マス。#382。[「斜張橋の作り」](docs/objects/roadside.md)） |
 | モノレール | 跨座式 `ami_monorail_straddle`、高架 `ami_monorail_straddle_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_monorail_straddle_tunnel`（ADR 0008。#113）。懸垂式 `ami_monorail_suspended_<版>`、高架 `ami_monorail_suspended_elev_<版>`（どちらも `front`・`center`・`back`。#116）。電化 `ami_monorail_power`（跨座式用）・`ami_monorail_suspended_power`（懸垂式用。#116） |
 | リニア | 超電導 `ami_maglev_guideway_<版>`（`single`・`back`・`center`・`front`。防音壁は way の絵）、高架 `ami_maglev_guideway_elev_<版>`、ガイド `ami_maglev_guide`（電化を兼ねる way-object）、トンネル `ami_maglev_guideway_tunnel`。常電導 `ami_maglev_beam`、高架 `ami_maglev_beam_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_maglev_beam_tunnel`。チューブ式 `ami_maglev_tube_<版>`（超電導と同じ 4 版）、高架 `ami_maglev_tube_elev_<版>`、チューブ `ami_maglev_tube_cover`（way-object）、トンネル `ami_maglev_tube_tunnel`（[ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md)。#371） |
@@ -165,6 +166,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [airport.md](docs/objects/airport.md) | 空港の道（大型の誘導路・誘導路の路肩・曲がりの外側の路肩の端・エプロン 2 種・滑走路と路肩 4 種・滑走路の端の建物 2 種）と大型の駐機場・3×3 の格納庫。pak256 の大型空港が元 |
 | [tollgate.md](docs/objects/tollgate.md) | 料金所（有人・ETC 専用 × 出入口 1 車線ずつ・同じ向きの 2 車線。道路の停留所の作り。ADR 0026） |
 | [rotary-stop.md](docs/objects/rotary-stop.md) | 駅前ロータリーの停留所（停車枠の絵だけ。曲がりにも建つ 48 配置） |
+| [shelter-stop.md](docs/objects/shelter-stop.md) | 屋根つきのバス停・タクシー乗り場（片側だけの屋根と標柱） |
 | [viaduct.md](docs/objects/viaduct.md) | 高架下の店・改札口・駐輪場 |
 | [riverbed.md](docs/objects/riverbed.md) | 河原の葦原・丸石の河原・草むら |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター |
@@ -181,7 +183,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 ### 範囲に入れないもの
 
-- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠の停留所（#1181・ADR 0035）・盛土の建物と高架下の建物（#1183・ADR 0036）・歩行者デッキのエレベーター（#1453・ADR 0046）・上屋つきのホームと木造の駅舎と跨線橋の 1 組（#1330・[ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md)）・河原の建物（#1332・ADR 0039）以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
+- 車庫（#112）・操車場（#115）・プラットホーム（#691）・料金所・滑走路の端の建物・大型の駐機場と 3×3 の格納庫（[ADR 0032](../../docs/adr/0032-ami-include-airport-stand-and-hangar.md)）・道路の停車枠と屋根つきの停留所（#1181・#1454・ADR 0035）・盛土の建物と高架下の建物（#1183・ADR 0036）・歩行者デッキのエレベーター（#1453・ADR 0046）・上屋つきのホームと木造の駅舎と跨線橋の 1 組（#1330・[ADR 0038](../../docs/adr/0038-ami-include-station-buildings.md)）・河原の建物（#1332・ADR 0039）以外の建物（blender-poc の料金所 `bpoc_tollbooth` は移さない）
 
 ## 対象
 

@@ -979,6 +979,18 @@ ami_stop_rotary_bus
 Bus stop: station rotary bus bay (AMI)
 ami_stop_rotary_taxi
 Bus stop: station rotary taxi bay (AMI)
+ami_stop_shelter_flat_bus
+Bus stop: shelter, flat roof (AMI)
+ami_stop_shelter_flat_taxi
+Bus stop: taxi shelter, flat roof (AMI)
+ami_stop_shelter_vault_bus
+Bus stop: shelter, vaulted roof (AMI)
+ami_stop_shelter_vault_taxi
+Bus stop: taxi shelter, vaulted roof (AMI)
+ami_stop_shelter_wood_bus
+Bus stop: shelter, wooden (AMI)
+ami_stop_shelter_wood_taxi
+Bus stop: taxi shelter, wooden (AMI)
 ami_viaduct_shop_a
 Shops under viaduct (greengrocer and general store) (AMI)
 ami_viaduct_shop_b
