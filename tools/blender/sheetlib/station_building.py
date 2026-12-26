@@ -28,7 +28,7 @@ from sheet_rows import (STATION_BUILDING_COLS, STATION_BUILDING_LAYOUTS, STATION
 
 from . import viaduct as V
 from .cells import ROAD_CY, _read_mask, apply_special, cut_alpha, dither_alpha, finalize, load_rgba8, put_glow, render_cell, save_rgba
-from .core import CELL, ONLY, PX_PER_UNIT, SCALE, TRANSPARENT, clear_models, material, merge, mesh_object, set_anchor
+from .core import CELL, ONLY, PX_PER_UNIT, SCALE, TRANSPARENT, clear_models, material, merge, mesh_object, noisy_material, set_anchor
 from .depot import BUILDING_DROP, building_ground
 from .station_parts import asked
 from .vegetation import _blob_geo
@@ -56,9 +56,17 @@ LINEAR = {     # 都市型の上屋（#1451）の屋根と同じ値
     "fo_roof": ((0.21, 0.222, 0.24), 0), "fo_rib": ((0.34, 0.355, 0.375), 0),
 }
 GROUND_ROLES = (*V.GROUND_ROLES, "st_tactile", "st_path")
+# 庇の雪（#1489）: 建物の影に入る向きでも雪に見えるように、屋根の雪より色を下げて底上げを増やす（日なたの明るさはほぼ同じ）
+_LOOK = os.environ.get("AMI_1489", "").split(",")
+CANOPY_SNOW = {"B1": ((0.535, 0.535, 0.622), 0.84), "B2": ((0.361, 0.361, 0.420), 1.62)}
+SNOWS = {"st_canopy_snow": v for n, v in CANOPY_SNOW.items() if n in _LOOK}
 
 
 def _material(role):
+    if role in SNOWS:
+        rgb, emit = SNOWS[role]
+        lo, hi = (tuple(v * (1 + a) for v in rgb) for a in (-V.ROOF_SNOW_AMP, V.ROOF_SNOW_AMP))
+        return noisy_material(f"station_{role}", lo, hi, scale=6.0, rough=0.9, emit=emit, world=True)
     if role in TONES:
         rgb, emit = TONES[role]
         return material(f"station_{role}", V._lin(rgb), rough=0.85, emit=emit)
@@ -86,7 +94,7 @@ class Kit(V.Kit):
         self.add(role, ([Vector((*at(u), z)) for u, z in pts], [tuple(range(len(pts)))]))
 
     def objects(self):
-        extra = {r: self.parts.pop(r) for r in list(self.parts) if r in TONES or r in LINEAR}
+        extra = {r: self.parts.pop(r) for r in list(self.parts) if r in TONES or r in LINEAR or r in SNOWS}
         obs = super().objects()
         for role, geos in extra.items():
             ob = mesh_object(f"station_{role}", *merge(geos), _material(role))
@@ -261,7 +269,7 @@ def canopy(k, side, plane, u0, u1, z, d, th=0.36, line=True):
     """庇: 白い縁・灰の上面・軒の先の灯の列。z は下の面、d は壁からの出"""
     snow = k.snow
     k.face("st_white", side, plane, u0, u1, z, z + th, d)
-    k.face("roof_snow" if snow else "st_canopy", side, plane, u0 + 0.16, u1 - 0.16, z + th - 0.02, z + th + (0.13 if snow else 0.02), d - 0.18)
+    k.face(("st_canopy_snow" if SNOWS else "roof_snow") if snow else "st_canopy", side, plane, u0 + 0.16, u1 - 0.16, z + th - 0.02, z + th + (0.13 if snow else 0.02), d - 0.18)
     if line:
         k.face("st_teal", side, plane, u0, u1, z + 0.03, z + 0.17, d + 0.03)
     k.face("dim", side, plane, u0 + 0.2, u1 - 0.2, z - 0.12, z, d - 0.03, back=0.2 - d)
