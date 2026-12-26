@@ -91,7 +91,7 @@ import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色�
 import sheetlib.slab_parts as SP  # noqa: E402  スラブの道床の幅（狭軌との交差の雪。#1414）
 from sheetlib import elev_looks  # noqa: E402  高架の側面の段と橋脚の影（#1328）
 from sheetlib.track_parts import SwitchBranch  # noqa: E402  分岐の絵の斜めの枝の印（#1266）
-from sheetlib import bridge_parts, concrete_parts, through_bridge  # noqa: E402  橋の桁と台・坑口と橋脚のコンクリートの形と色（#1215・#1220）・下路トラスの橋（#1329）
+from sheetlib import bridge_parts, catenary_ground, concrete_parts, through_bridge  # noqa: E402  壁の無い線路の架線（#1499）・橋の桁と台・坑口と橋脚のコンクリートの形と色（#1215・#1220）・下路トラスの橋（#1329）
 from sheetlib.monorail_parts import MONO_PIER_RGB, mono_concrete  # noqa: E402  橋脚・橋の柱の材質（#659）
 
 _p = catalog.profile  # way・シートの名前 → TRACK_PROFILES の名前
@@ -783,6 +783,16 @@ R.TRACK_PROFILES[f"{TRAM_KEY}_catenary"] = dict(
     close=False,  # way-object には近い斜めの絵のキーが無い（makeobj の way_obj_writer）
     skin={n: TRAM_CAT_WIRE for n in ("cat_wire", "cat_messenger", "cat_dropper", "cat_hanger")})
 
+# 壁の無い地上の線路の架線（#1499。ADR 0054。部品は sheetlib の catenary_ground）: 在来線の通常の版の経路・基準面に、柱と腕、線路の架線の線だけを
+# 描く（wall_only）。線の部品と高さは架線つきの壁と同じ。柱つきは奥・手前の版で、柱なし（WIRE_CATENARY）は線だけ
+_GROUND_CATS = {**{_n: catenary_ground.ground_fills(_v) for _v, _n in catalog.POLE_CATENARY.items()}, catalog.WIRE_CATENARY: ()}
+_GROUND_BASE = R.TRACK_PROFILES[catalog.RAIL_BALLAST.key]
+for _n, _fills in _GROUND_CATS.items():
+    R.TRACK_PROFILES[_n] = dict(
+        _GROUND_BASE, sheet=f"{_n}_work", wall_sheet=_n, wall_only=True, snow=False, groups=_GROUND_BASE["groups"] + ("catenary",),
+        close=False,  # way-object には近い斜めの絵のキーが無い（makeobj の way_obj_writer）
+        cell_fills=_fills, rise=R.CAT_RISE, wall_label=CATENARY_LABEL)
+
 # 近い斜めの分け合うタイル用の架線つきの壁（ami_wall_rail_twin_catenary）の絵。壁だけの twin と同じく、nw・sw の線は back、ne・se の線は
 # front の版の斜めのセルを使う。斜めの梁だけを短くした（CAT_BEAM_REACH_TWIN。分け合うタイルの隣の線の外の壁からはみ出さない）。
 # 通常の 4 版の梁は変えない（斜めの線を隣のタイルに並べた複線・3 本並びで、梁をタイルの角でつなぐため）。dat は斜めのキーだけを指す
@@ -1393,6 +1403,8 @@ for _t in catalog.ALL_TRACKS:
 SHEETS[catalog.TRUSS_BRIDGE] = lambda: through_bridge.truss_bridge_sheet(
     "ami_truss_bridge", _p(catalog.RAIL_BALLAST.bridge), catalog.TRUSS_BRIDGE, TRUSS_RGB, TRUSS_PIER)
 SHEETS[catalog.TRUSS_CATENARY] = _track_target(_TRUSS_CAT)
+for _n in _GROUND_CATS:  # 壁の無い線路の架線（#1499）
+    SHEETS[_n] = _track_target(_n)
 # 狭軌（#370）: 地上の 2 種と、60 のトンネル（坑口は線路のトンネル、道床・レールは狭軌の 60）
 for _n in catalog.NARROWS:
     SHEETS[_n] = _track_target(_p(_n))
