@@ -40,6 +40,7 @@
     src/ami_sign_<名前>.png   道路標識（roadsign）。柱と板の 4 向きの絵（#122）
     src/ami_sidewalk_light_<版>.png  歩道の街灯の way-object（back・front は低い灯、center は広場の灯。上 4 行が奥、下 4 行が手前。sidewalk_lights.py。#1182）
     src/ami_sign_deck_lamp.png  歩行者デッキの灯（歩道に置く信号。行 0 が直線の 4 枚、行 1・2 が斜めの 8 枚。deck_lamps.py。#1453）
+    src/ami_sidewalk_flowers_<色>_<版>.png  歩道の草花の帯の way-object（低い縁石の花壇。色は pink・yellow、版は back・front。#1463）
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
@@ -1742,6 +1743,9 @@ for _n, (_v, _f) in catalog.SIDEWALK_POLES.items():
 # 歩道の生け垣（ami_sidewalk_hedge_<版>。#693）: 車道側の縁に沿う生け垣の帯（sheetlib の sidewalk_hedge_sheet）
 for _n, _v in catalog.SIDEWALK_HEDGES.items():
     SHEETS[_n] = (lambda n, v: lambda: R.sidewalk_hedge_sheet(n, v))(_n, _v)
+# 歩道の草花の帯（ami_sidewalk_flowers_<花の色>_<版>。#1463）: 低い縁石の細い花壇（sheetlib の flowerstrip.py）
+for _n, (_v, _c) in catalog.SIDEWALK_FLOWERS.items():
+    SHEETS[_n] = (lambda n, v, c: lambda: R.sidewalk_flower_sheet(n, v, c))(_n, _v, _c)
 # 歩道の街路樹（ami_sidewalk_tree_<種類>_<版>。#825）: 車道側の縁に立つ木（sheetlib の sidewalk_tree_sheet）
 # 樹冠は 3 つの塊に分け（vegetation の _species_masses）、影は樹冠を細くした分だけ種ごとに縮める（#874 の精細化のラウンド 1。
 # 縮める倍率は、前の影と樹冠の幅の比を保つ値。docs/records/2026-12-19_ami-sidewalk-refine-round1.md）

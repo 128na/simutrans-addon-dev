@@ -308,6 +308,10 @@ ami_sidewalk_asphalt_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_brick road sidewalk 歩 - - - 歩
 ami_sidewalk_brick_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_elev road sidewalk 歩 - elev - 歩
+ami_sidewalk_flowers_pink_back road wall 緑 - - 後 緑後
+ami_sidewalk_flowers_pink_front road wall 緑 - - 前 緑前
+ami_sidewalk_flowers_yellow_back road wall 緑 - - 後 緑後
+ami_sidewalk_flowers_yellow_front road wall 緑 - - 前 緑前
 ami_sidewalk_hedge_back road wall 緑 - - 後 緑後
 ami_sidewalk_hedge_front road wall 緑 - - 前 緑前
 ami_sidewalk_light_back road wall 灯 - - 後 灯後
