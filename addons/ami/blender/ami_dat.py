@@ -793,15 +793,17 @@ def shrine_dat_text(name):
     return NL.join(out) + NL
 
 
-# 高圧の送電線の地上の 5 種（#1523。ADR 0055）。cost・maintenance は dat の値（100 が 1 cr）。topspeed は電圧の順。
-# 登場年: 66kV の鉄塔は鬼怒川水力電気の 66kV 送電（1911）、275kV は新北陸幹線（1952）、500kV は東京電力の房総線の 500kV 運用（1973）。
+# 高圧の送電線の地上の 5 種（#1523。ADR 0055）。cost・maintenance は dat の値（100 が 1 cr）。
+# topspeed は 1000 + 電圧（kV）。送る量には効かず、敷き替えの順になる。本体は topspeed の最も小さい送電線を「既定の送電線」にして
+# 送電線の橋や橋を外した跡に使うので、pak128 の Powerline（999）より大きくして、既定を pak128 のままにする。アイコンの数字は電圧を出す
+# 登場年: 66kV の鉄塔は鬼怒川水力電気の 66kV 送電（1911）、275kV は関西の 275kV の送電開始（1952）、500kV は東京電力の房総線の 500kV 運用（1973）。
 # 鋼管柱の 1970 は出どころの無い見込み。赤白は 500kV と同じ年にした
 POWER_LINE_VALUES = {
-    "66p": dict(intro_year=1970, cost=24000, maintenance=14, topspeed=66),
-    "66": dict(intro_year=1911, cost=20000, maintenance=15, topspeed=66),
-    "275": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=275),
-    "500": dict(intro_year=1973, cost=60000, maintenance=40, topspeed=500),
-    "500r": dict(intro_year=1973, cost=60000, maintenance=40, topspeed=500),
+    "66p": dict(intro_year=1970, cost=24000, maintenance=14, topspeed=1066),
+    "66": dict(intro_year=1911, cost=20000, maintenance=15, topspeed=1066),
+    "275": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1275),
+    "500": dict(intro_year=1973, cost=60000, maintenance=40, topspeed=1500),
+    "500r": dict(intro_year=1973, cost=60000, maintenance=40, topspeed=1500),
 }
 # 送電線の dat のキー → シートの (行, 列)。夏の行に 4 を足すと雪（power.py の CELLS）
 POWER_LINE_KEYS = (

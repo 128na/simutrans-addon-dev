@@ -755,7 +755,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
     ("footbath_", NameKind("road", "足湯", speed=False)),  # 足湯（#1509）
     ("onsen_", NameKind("road", "温泉の物", speed=False)),  # 源泉のやぐら・湯けむり（#1509）
-    ("power_66p$", NameKind("power", "送電線（鋼管柱）")),  # #1523。左上の数字は電圧（topspeed を電圧の順にしてある）
+    ("power_66p$", NameKind("power", "送電線（鋼管柱）")),  # #1523。左上の数字は電圧（icon_info）
     ("power_", NameKind("power", "送電線")),
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）

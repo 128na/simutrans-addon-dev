@@ -149,6 +149,8 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK
         if name == catalog.TRUSS_BRIDGE:  # 同じ速さの桁の橋と、右下の字で見分ける（#1329）
             info["icon_mark"] = info["plate_mark"] = TRUSS_MARK
+        if name in catalog.POWER_LINES:  # 送電線は、topspeed（1000 + 電圧）でなく電圧を出す
+            info["speed"] = catalog.POWER_LINES[name].rstrip("pr")
         if catalog.POWER_LINES.get(name) in POWER_MARKS:
             info["icon_mark"] = info["plate_mark"] = POWER_MARKS[catalog.POWER_LINES[name]]
         # 1 車線の高速道路（#1127）: 版の字だけだと基盤つきの高速道路と同じになるので、車線の数を続ける（カーソルの札にも足す）
