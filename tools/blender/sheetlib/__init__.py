@@ -46,7 +46,7 @@
     riverbed     河原の建物（葦原・丸石の河原・草むら。#1332。riverbed_sheet だけを出す）
     parking      送迎の駐車場とタクシー待機場（アスファルトの枠・車・奥の縁の生け垣。#1457。parking_sheet だけを出す）
     greenery     公園や広場の植え込み（草花・つつじ・丸刈りと下草。5 季節。riverbed の部品を使う。#1461。greenery_sheet だけを出す）
-    grove        公園や駅前の木立（雑木と下草。5 季節。greenery の部品を使う。#1462。grove_sheet だけを出す）
+    grove        郊外の広い公園の木立（雑木と下草。5 季節。greenery の部品を使う。#1462。grove_sheet だけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
