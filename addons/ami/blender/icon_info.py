@@ -30,6 +30,8 @@ ROAD_WALK_MARK = "道"  # 道路の属性の歩道（catalog.SIDEWALK_ROADS。#1
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
 DOUBLE_MARK = "複"  # 1 マス複線（catalog.RAIL_DOUBLE。#1103）のアイコンの右下の字。カーソルの札にも足す
 REVERSE_MARK = "逆"  # 逆向きの跨線橋（catalog.RAIL_FOOTBRIDGE_REVERSE。#1379）の右下の字。カーソルの札にも足す
+# 都市型の上屋つきのホーム（#1451）の右下の字（折板・明かり取り）。左上は木の上屋と同じ「屋」。カーソルの札にも足す
+CANOPY_MARKS = {catalog.RAIL_CANOPY_FOLDED: "折", catalog.RAIL_CANOPY_SKYLIGHT: "明"}
 TRUSS_MARK = "ト"  # 下路トラスの鉄橋（catalog.TRUSS_BRIDGE。#1329）の右下の字。カーソルの札にも足す
 # 4・6 車線向けの信号機（catalog.ROADSIGN_MAST_LIGHTS。#1144）の右下の札（柱の側 → 字）と、柱の無い物の左上の字。カーソルの札にも足す（見分けないと置く列を間違える）
 # T 字の突き当たりの物（#1167）は、左上「突」と、右下に突き当たる道が来る側（t_se は北か西、t_nw は南か東）
@@ -115,6 +117,8 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = ROAD_WALK_MARK
         elif name == catalog.RAIL_FOOTBRIDGE_REVERSE:
             info["icon_mark"] = info["plate_mark"] = REVERSE_MARK
+        elif name in CANOPY_MARKS:
+            info["icon_mark"] = info["plate_mark"] = CANOPY_MARKS[name]
     elif obj == "building" and d.get("type") == "stop":  # 操車場（#115）。速度は無く、左上に「操」
         info.update(kind="yard", label=YARD_LABEL)
     elif obj == "building":  # 車庫（#112）。速度は無く、左上に「庫」

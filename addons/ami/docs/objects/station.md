@@ -1,18 +1,20 @@
 # AMI の駅の上屋・駅舎・跨線橋の作り
 
-在来線の駅の 4 物の作り（#1330・#1379）。範囲に入れた理由は [ADR 0038](../../../../docs/adr/0038-ami-include-station-buildings.md)、遊ぶ人向けの建て方は [player-guide.md](../player-guide.md#駅の上屋駅舎跨線橋)。文中の `ingame/…`・`blender/…`・`checks/…` は `addons/ami/` から、`tools/blender/…` はリポジトリの直下から数える。
+在来線の駅の 6 物の作り（#1330・#1379・#1451）。範囲に入れた理由は [ADR 0038](../../../../docs/adr/0038-ami-include-station-buildings.md)・[ADR 0044](../../../../docs/adr/0044-ami-urban-canopy-platforms.md)、遊ぶ人向けの建て方は [player-guide.md](../player-guide.md#駅の上屋駅舎跨線橋)。文中の `ingame/…`・`blender/…`・`checks/…` は `addons/ami/` から、`tools/blender/…` はリポジトリの直下から数える。
 
 ## 物と値
 
 | 名前 | 種類 | 配置 | 費用 | 維持費（月） | level | 容量 | 描くモジュール（`tools/blender/sheetlib/`） |
 |---|---|---|---|---|---|---|---|
 | `ami_rail_platform_canopy` | `stop`・`track` | 112 | 1200 cr | 36 cr | 2 | 64 | `station_canopy.py` |
+| `ami_rail_platform_canopy_folded` | `stop`・`track` | 112 | 1200 cr | 36 cr | 2 | 64 | `station_canopy.py` |
+| `ami_rail_platform_canopy_skylight` | `stop`・`track` | 112 | 1200 cr | 36 cr | 2 | 64 | `station_canopy.py` |
 | `ami_rail_footbridge` | `stop`・`track` | 16 | 1200 cr | 36 cr | 2 | 64 | `station_bridge.py` |
 | `ami_rail_footbridge_reverse` | `stop`・`track` | 16 | 1200 cr | 36 cr | 2 | 64 | `station_bridge.py`（`way=-1`） |
 | `ami_rail_station` | `extension`・`track` | 4（入口が南・東・北・西） | 1000 cr | 36 cr | 2 | 64 | `station_house.py` |
 
 - 値は pak128 の式にそろえた: 費用は level × 600 cr（付属の建物は 500 cr）、維持費は level × 18 cr（どちらも dat の値。維持費は、地図の 1 か月の長さで変わる）、容量は level × 32。屋根の無い低いホームは level 1（600 cr・18 cr・32）。level 2 は、pak128 の屋根のある小さい駅 `train_small_station_early` と 1 マスの駅舎 `Almuthof_StationBlg` と同じ
-- 4 物とも旅客と郵便を扱い、登場年は低いホームと同じ 1900 年。`ami_rail.pak` に入る
+- 6 物とも旅客と郵便を扱い、登場年は低いホームと同じ 1900 年。`ami_rail.pak` に入る
 - 配置の番号は低いホームと同じ（[platform.md](platform.md)）。上屋つきホームは 112 配置の全部（平地・斜め・坂。OTRP 専用。#1354、[ADR 0041](../../../../docs/adr/0041-ami-canopy-platform-slopes-diagonals.md)）、跨線橋は 0〜15（平地の直線だけ）
 - 共通の色と材質は `station_parts.py`。トタンの赤さび色は上屋と跨線橋、薄緑の鉄骨も両方、クリーム色は駅舎と跨線橋で共通にして、1 つの駅に見せる
 
@@ -61,6 +63,13 @@
 - 箱の外へ出る画素は、縦の斜め（16〜31）だけ上限 80（`checks/check_depot.py` の `OVERHANG_LAYOUTS`。実測は夏 60〜75・雪 61〜79）
 - 分かっている見え方: 画面の横の斜めと直線の屋根の奥の境は、軒の角が約 3px ずれ、付け根に 1〜2px の切り欠きが出る。縦の斜めは蛍光灯が屋根に隠れて夜に灯りが見えない。縦の斜めが途中で切れると、屋根の脇に床の小片が約 7×10px 見える。南北の線路から縦の斜めへ続く駅は、本体がホームの側を決めるので、境で左右が入れ替わって屋根が切れることがある
 
+## 都市型の上屋（#1451）
+
+- 2 物とも `ami_rail_platform_canopy` と値・配置・小物が同じで、屋根・柱・灯りだけが違う（`tools/blender/sheetlib/station_canopy_city.py`。`station_canopy.py` の `Look` で差し替える）。A（`_folded`）は折板の平屋根と白い縁、C（`_skylight`）は外へ上がる勾配と明かり取りの帯
+- 色の値は `tools/blender/sheetlib/station_parts.py` の `CITY_…`、寸法（屋根の高さ・勾配・筋・縁・灯り）は `station_canopy_city.py` の `FOLDED`・`SKYLIGHT` と先頭の定数にまとめる。同じ駅に置く部品（階段の囲い・駅ビル・乗り場の平屋根。#1452・#1454・#1455）は、A の値に合わせる
+- A の白い縁は、雪では暗くする（`CITY_FOLDED_EDGE_SNOW`）。C の明かり取りは雪で暗い青灰色にする（`CITY_SKYLIGHT_GLASS_SNOW`）
+- 屋根の線路の側の軒は 3.10、下の面の高さは 2.18（赤さびの上屋の軒 3.10・2.38 と同じ窓の見え方）。手前のホームの屋根はタイルの箱の外の列を切る（`_trim_front`。斜めと 96〜103 は切ると必要な画素まで消えるので対象外）
+
 ## 確かめ方
 
 - `ingame/station_sample.nut`: 東西と南北の相対式の駅（東と南の端に逆向きの跨線橋）、駅舎の 4 向き、上屋 1 マス・2 マス、低いホームとの並び、列車の停車。温暖側と降雪側に敷く
@@ -70,3 +79,4 @@
 - 画像（OTRP v64、等倍、2026-12-25）: [夏](../1330_station/summer.png)・[雪](../1330_station/snow.png)・[夜](../1330_station/night.png)・[南北の線路](../1330_station/north_south.png)・[入口が北の駅舎](../1330_station/house_north.png)（跨線橋の通路を延ばす前の物。延ばした後は [跨線橋の並び](../1347_truss_footbridge/footbridge.png)、#1347。どれも #1374 の前の絵）
 - 画像（#1374 の後の跨線橋。OTRP v64、等倍。上が前、下が後、2026-12-25）: [夏・東西](../1374_footbridge/summer_ew.png)・[夏・南北](../1374_footbridge/summer_ns.png)・[雪](../1374_footbridge/snow_ew.png)・[夜](../1374_footbridge/night_ew.png)
 - 画像（逆向きの跨線橋。OTRP v64、等倍、2026-12-25、#1379）: [両端で使い分けた駅](../1379_footbridge_reverse/both_ends.png)・[夏](../1379_footbridge_reverse/summer.png)・[雪](../1379_footbridge_reverse/snow.png)・[夜](../1379_footbridge_reverse/night.png)・[列車の通過](../1379_footbridge_reverse/trains.png)・[混ぜて建てた橋](../1379_footbridge_reverse/mixed.png)
+- 画像（都市型の上屋。左から今の上屋・折板・明かり取り。OTRP v64、等倍、2026-12-26、#1451）: [夏](../1451_city_canopy/summer.png)・[雪](../1451_city_canopy/snow.png)・[斜め](../1451_city_canopy/diagonal.png)・[夜](../1451_city_canopy/night.png)（夜は折板・明かり取りの順）・[続けて建てたつなぎ目](../1451_city_canopy/joint.png)・[列車の停車](../1451_city_canopy/trains.png)・[高架](../1451_city_canopy/elevated.png)

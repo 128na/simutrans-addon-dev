@@ -545,6 +545,9 @@ RAIL_PLATFORM = f"{PREFIX}rail_platform"
 # 駅の上屋・駅舎・跨線橋（#1330。ADR 0038）: 上屋つきのホーム（stop）・木造の駅舎（extension）・跨線橋つきのホーム（stop）。上屋つきのホームは斜め・坂にも建つ 112 配置（#1354。ADR 0041）、ほかは平地の直線だけ。
 # 描くのは sheetlib の station_canopy.py・station_house.py・station_bridge.py。作りは docs/objects/station.md
 RAIL_CANOPY = f"{PREFIX}rail_platform_canopy"
+RAIL_CANOPY_FOLDED = f"{PREFIX}rail_platform_canopy_folded"      # 都市型の上屋（#1451）: 折板の平屋根
+RAIL_CANOPY_SKYLIGHT = f"{PREFIX}rail_platform_canopy_skylight"  # 同: 勾配と明かり取り
+RAIL_CANOPIES = (RAIL_CANOPY, RAIL_CANOPY_FOLDED, RAIL_CANOPY_SKYLIGHT)
 RAIL_STATION = f"{PREFIX}rail_station"
 RAIL_FOOTBRIDGE = f"{PREFIX}rail_footbridge"
 RAIL_FOOTBRIDGE_REVERSE = f"{PREFIX}rail_footbridge_reverse"  # 橋と階段を線路の向きに反転した物（#1379）
@@ -759,6 +762,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_turntable(_|$)", NameKind("rail", "転車台・遷車台", speed=False, icon="turntable", mark="転")),
     # プラットホーム（#691）: 乗客の駅の建物。アイコンは線路の色で、左上に「駅」（操車場の「操」と見分ける）。速度は出さない
     ("rail_platform_canopy$", NameKind("rail", "{wt}の上屋つきのプラットホーム", speed=False, icon="platform", mark="屋")),  # #1330
+    ("rail_platform_canopy_(folded|skylight)$", NameKind("rail", "{wt}の上屋つきのプラットホーム", speed=False, icon="platform", mark="屋")),  # #1451
     ("rail_station$", NameKind("rail", "{wt}の駅舎", speed=False, icon="station", mark="舎")),
     ("rail_footbridge_reverse$", NameKind("rail", "{wt}の跨線橋つきのプラットホーム（逆向き）", speed=False, icon="footbridge", mark="跨")),  # #1379
     ("rail_footbridge$", NameKind("rail", "{wt}の跨線橋つきのプラットホーム", speed=False, icon="footbridge", mark="跨")),
