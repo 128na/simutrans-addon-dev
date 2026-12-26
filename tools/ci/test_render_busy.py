@@ -116,6 +116,28 @@ class Base(unittest.TestCase):
         return tree
 
 
+class StaleMarkerRunTest(Base):
+    """--skip-existing で、今の一覧に無い名前の印がある対象だけを描かない（#1448）"""
+
+    def run_resume(self, *targets):
+        folder = os.path.join(self.tree.dir, "work", "render_done", "128")
+        os.makedirs(folder)
+        for ext, text in ((".json", '{"key": "x", "files": {}}'), (".files", "")):
+            with open(os.path.join(folder, "old" + ext), "w", encoding="utf8") as f:
+                f.write(text)
+        return self.tree.finish(self.tree.start("--skip-existing", *targets))
+
+    def test_stale_name_is_not_drawn(self):
+        code, out = self.run_resume("old", "a")
+        self.assertEqual(code, 0, out)
+        self.assertIn("一覧に無い名前なので描かない", out)
+        self.assertEqual(self.tree.started(), ["a"])
+
+    def test_unknown_name_without_marker_is_still_drawn(self):
+        code, out = self.run_resume("zzz")
+        self.assertEqual(self.tree.started(), ["zzz"], out)
+
+
 class BusyTest(Base):
     def test_second_run_with_a_shared_target_draws_nothing(self):
         t = self.tree

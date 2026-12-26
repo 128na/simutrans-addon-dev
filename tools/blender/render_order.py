@@ -57,6 +57,19 @@ def uncovered(cross, after):
     return out
 
 
+def stale_markers(folder, targets, names):
+    """targets のうち、前の回の印（folder の <対象>.json か <対象>.files）があるのに、今の対象の一覧（names）に無い物。
+    名前の変わった・無くなった対象の印が残ったもので、描けない。印の無い知らない名前（打ち間違い）は入れない（描いて失敗させる）"""
+    return [t for t in targets if t not in names
+            and any(os.path.isfile(os.path.join(folder, t + ext)) for ext in (".json", ".files"))]
+
+
+def drop_stale(findings, names):
+    """uncovered の結果から、今の対象の一覧（names）に無い名前（古い印）が出る物を除く。(残り, 除いた名前の昇順)"""
+    kept = [f for f in findings if f[0] in names and f[1] in names]
+    return kept, sorted({t for f in findings for t in f[:2] if t not in names})
+
+
 def shard_targets(targets, after, i, n):
     """targets を n 組に分けた i 番目（1 から）。(組の対象, 先に描く対象が後の組にある対象の一覧)。
     先に描く対象（after）を持つ物を後ろに回してから、連続で n 個に割る。先に描く対象は同じ組か前の組になる（前の組から順に流す）"""
