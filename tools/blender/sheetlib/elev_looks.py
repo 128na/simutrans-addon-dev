@@ -101,7 +101,7 @@ def _band(name, deck, diag):
 def pier_shadow(sheet, cells, cy, deck=None):
     """書いた橋脚のシートの透明な画素に、足元の影を足して書き直す。cells は {(行, 列): ([(中心, 向き, 沿う長さ, 横切る長さ), ...], 坂, 名前)}、
     cy は地面の菱形の中心の行。deck（_band の deck と diag）を渡すと、床の影の帯も足す"""
-    from .cells import _ground_mask, _ground_mask_at, load_rgba8, save_rgba
+    from .cells import _column_mask, _ground_mask_at, load_rgba8, save_rgba
     from .core import CELL, H, SCALE, TRANSPARENT
     out = load_rgba8(sheet).copy()
     out[(out[..., :3] == np.array(TRANSPARENT, np.uint8)).all(axis=2), 3] = 0
@@ -132,7 +132,9 @@ def pier_shadow(sheet, cells, cy, deck=None):
         lv[lv == 8] = 7  # 本体の計算が粗くなる段を避ける（cells.dither_alpha）
         cell = out[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL]
         # 道路の持ち分は手前へ半行広く、半透明だと隣の升と二重になって点線が出る。影は重ならない菱形だけに塗る
-        own = _ground_mask_at(slope, None, cy) if SCALE == 1 else _ground_mask(slope, None, cy)
+        # 256 の _ground_mask は道路の位置（ROAD_CY）で手前へ 1px、奥へ 2px 広がるので、隣の升と影が 3px 重なって斜めの暗い線になった（#1436）。
+        # 列ごとの菱形（_column_mask）は隣とちょうど敷き詰まる
+        own = _ground_mask_at(slope, None, cy) if SCALE == 1 else _column_mask(slope, None, cy)
         where = (lv > 0) & (cell[..., 3] == 0) & np.asarray(own, bool)
         cell[where] = np.dstack([np.zeros((CELL, CELL, 3), int), 255 - 8 * (31 - lv)])[where]
     save_rgba(sheet, out)
