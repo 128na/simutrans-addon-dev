@@ -225,8 +225,11 @@ ami_rail_slab_old_elev_single rail way 480 旧 elev 単 480単
 ami_rail_slab_old_tunnel rail tunnel 480 旧 tunnel - 480
 ami_rail_slab_tunnel rail tunnel 480 - tunnel - 480
 ami_rail_station rail station 舎 - - - 舎
+ami_rail_station_block rail station 舎 - - - 舎
 ami_rail_station_colonnade rail station 舎 - - - 舎
 ami_rail_station_glass rail station 舎 - - - 舎
+ami_rail_station_slab rail station 舎 - - - 舎
+ami_rail_station_tower rail station 舎 - - - 舎
 ami_rail_station_vault rail station 舎 - - - 舎
 ami_rail_turntable rail turntable 転 - - - 転
 ami_rail_wood rail way 120 - - - 120

@@ -68,7 +68,7 @@ def _material(role):
 
 # ---------------------------------------------------------------- 形をためる物
 class Kit(V.Kit):
-    """向きの回しを頂点に焼き込む Kit（舗装・雪の模様を、回さない隣の絵とそろえる）。layout = 向き、tiles = 横のマスの数"""
+    """向きの回しを頂点に焼き込む Kit（舗装・雪の模様を、回さない隣の絵とそろえる）。layout = 向き、tiles = 向き 0 の (横, 縦) のマスの数"""
 
     def __init__(self, layout, tiles, snow):
         super().__init__()
@@ -105,13 +105,14 @@ class Kit(V.Kit):
 
 
 def centres(tiles, layout):
-    """マスの中心の世界座標を、シートの列の順（地図の y、x の小さい順。地図の y は世界の -y）に並べる"""
+    """マスの中心の世界座標を、シートの列の順（地図の y、x の小さい順。地図の y は世界の -y）に並べる。tiles = 向き 0 の (横, 縦) のマスの数"""
     out = []
-    for x in ((-E, E) if tiles == 2 else (0,)):
-        y = 0
-        for _ in range(layout):
-            x, y = -y, x
-        out.append((x, y))
+    for i in range(tiles[0]):
+        for j in range(tiles[1]):
+            x, y = (2 * i - tiles[0] + 1) * E, (2 * j - tiles[1] + 1) * E
+            for _ in range(layout):
+                x, y = -y, x
+            out.append((x, y))
     return sorted(out, key=lambda p: (-p[1], p[0]))
 
 
@@ -616,8 +617,9 @@ def _id_material(ground, axis):
     return m
 
 
-def _shoot(name, obs, axis):
-    """見た目の絵・特殊色の番号・地面とマスの番号（どの物が見えているか）の 3 枚を描く。番号の 2 枚は縁をぼかさない"""
+def _shoot(name, obs, ident):
+    """見た目の絵・特殊色の番号・地面とマスの番号（どの物が見えているか）の 3 枚を描く。番号の 2 枚は縁をぼかさない。
+    ident(地面か) は、番号の絵に使う材質"""
     im = load_rgba8(render_cell(name)).copy()
     cut_alpha(im, 128)
     sc = bpy.context.scene
@@ -625,7 +627,7 @@ def _shoot(name, obs, axis):
     sc.render.filter_size, sc.eevee.taa_render_samples = 0.01, 1
     mask = _read_mask(render_cell(name + "_crisp")).copy()
     for o in obs:
-        o.data.materials[0] = _id_material(o["ground"], axis)
+        o.data.materials[0] = ident(o["ground"])
     ids = load_rgba8(render_cell(name + "_ids")).copy()
     sc.render.filter_size, sc.eevee.taa_render_samples = saved
     return im, mask, ids
@@ -664,12 +666,13 @@ def _fit(im, mask, ground, want, snow):
 
 def _glow(k, floor, cy):
     """足元へこぼれる光の濃さ（アルファ）。考え方は viaduct の _spill_layer と同じで、見えている舗装（floor）だけに載せる。画面の奥の面の光は出さない"""
-    yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
-    s, q = (xx - CELL / 2) / UX, (yy - cy) / UY           # x + y、x − y（世界座標）
+    n = floor.shape[0]                                    # 描いた絵の大きさ
+    yy, xx = np.mgrid[0:n, 0:n] + 0.5
+    s, q = (xx - n / 2) / UX, (yy - cy) / UY           # x + y、x − y（世界座標）
     wx, wy = (s + q) / 2, (s - q) / 2
     t = math.radians(-90 * k.layout)
     x, y = wx * math.cos(t) - wy * math.sin(t), wx * math.sin(t) + wy * math.cos(t)
-    v = np.zeros((CELL, CELL))
+    v = np.zeros((n, n))
     for side, u0, u1, plane, reach, peak in k.spills:
         if side not in V._near(k.layout):
             continue
@@ -684,20 +687,21 @@ def _glow(k, floor, cy):
 
 def _draw(name, kind, layout, snow):
     """1 つの向き・季節を描き、マスごとの (奥の絵, 手前の光) の RGBA を、シートの列の順に返す"""
-    tiles = STATION_BUILDING_SIZES[kind][0]
+    size = STATION_BUILDING_SIZES[kind]
+    tiles = size[0]
     clear_models()
     cy = CY - (tiles - 1) * 16 * SCALE                    # 2 マスの真ん中をセルに収める
     set_anchor(cy)
-    k = Kit(layout, tiles, snow)
+    k = Kit(layout, size, snow)
     BUILDERS[kind](k)
     top, role = k.top()
     if top > TOP_PX + 1e-6:
         raise ValueError(f"{name}: {role} の高さ {top:.2f}px が上限 {TOP_PX}px を超える")
     axis = layout % 2
-    im, mask, ids = _shoot(name, k.objects(), axis)
+    im, mask, ids = _shoot(name, k.objects(), lambda ground: _id_material(ground, axis))
     seen = ids[..., 3] >= 128
     ground, plus = seen & (ids[..., 0] > 128), seen & (ids[..., 1] > 128)
-    pos = centres(tiles, layout)
+    pos = centres(size, layout)
     shift = [(round((x - y) * UY) + cy - CY, round((x + y) * UX)) for x, y in pos]     # 1 マスのセルから、描いた絵の中のマスへのずれ
     own = [np.roll(building_ground(), s, (0, 1)) for s in shift]
     want = np.any(own, axis=0)
@@ -731,15 +735,15 @@ def _draw(name, kind, layout, snow):
     return res
 
 
-def station_building_sheet(sheet, kind):
-    """都市の駅の建物のシート（kind は BUILDERS のキー）"""
+def station_building_sheet(sheet, kind, draw=_draw):
+    """都市の駅の建物のシート（kind は BUILDERS のキー）。draw は 1 つの向き・季節を描く関数（大きい建物は station_building_large.py の _draw）"""
     base = os.path.basename(sheet)[:-4]
     full = np.zeros((STATION_BUILDING_ROWS * CELL, STATION_BUILDING_COLS[kind] * CELL, 4), np.uint8)
     layouts, seasons = asked(STATION_BUILDING_LAYOUTS)
     lit = set()
     for snow in seasons:
         for layout in layouts:
-            cells = _draw(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow)
+            cells = draw(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow)
             for (x, y), (back, light) in zip(station_building_tiles(kind, layout), cells):
                 if light[..., 3].any():
                     lit.add((layout, x, y))

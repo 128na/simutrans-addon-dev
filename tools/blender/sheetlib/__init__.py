@@ -52,6 +52,7 @@
     station_canopy_city 都市型の上屋 2 物（#1451）の屋根・柱・灯り。station_canopy の描き方を使う。station_canopy_city_sheet だけを出す
     station_house 木造の駅舎（building の extension。4 向き × 夏・雪。station_house_sheet だけを出す）
     station_building 都市の駅の建物 3 種（building の extension。4 向き × 夏・雪と、足元の光。station_building_sheet だけを出す）
+    station_building_large 大きい駅の建物 3 種（#1467。station_building の部品で 2×2・4×1・2×1 の 4〜6 階を作る。station_building_large_sheet だけを出す）
     station_bridge 跨線橋つきのホーム（building の stop。平地の直線 16 layout × 夏・雪 × 奥・手前。station_bridge_sheet だけを出す）
     footbridge_kind 跨線橋の配置と絵の形（橋だけ・折り返し・まっすぐ）の対応。bpy を使わないのでテストから読む
     roadsign     道路標識（roadsign）のシート（柱と板を立体で描く。板は roadsign3d.py）
@@ -94,7 +95,7 @@ from . import shelter_stop
 from . import viaduct
 from . import elevator
 from . import riverbed
-from . import station_canopy, station_canopy_city, station_house, station_bridge, station_building
+from . import station_canopy, station_canopy_city, station_house, station_bridge, station_building, station_building_large
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
@@ -138,4 +139,5 @@ globals().update({"riverbed_sheet": riverbed.riverbed_sheet})
 globals().update({"station_canopy_sheet": station_canopy.station_canopy_sheet, "station_canopy_city_sheet": station_canopy_city.station_canopy_city_sheet,
                   "station_house_sheet": station_house.station_house_sheet,
                   "station_bridge_sheet": station_bridge.station_bridge_sheet,
-                  "station_building_sheet": station_building.station_building_sheet})
+                  "station_building_sheet": station_building.station_building_sheet,
+                  "station_building_large_sheet": station_building_large.station_building_large_sheet})
