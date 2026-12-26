@@ -955,6 +955,28 @@ def sidewalk_dat_text(name, sheet):
     return NL.join(out) + NL
 
 
+# 温泉街の橋（catalog.ONSEN_BRIDGES。#1505）: 1 マスの高架の way。値は #1505 の決定。道路用は細い舗装の道（ami_road_narrow_paved）の速さ
+ONSEN_BRIDGE_VALUES = {"arch": dict(SIDEWALK_VALUES, cost=8000, maintenance=160), "wood": dict(SIDEWALK_VALUES, cost=6000, maintenance=120)}
+ONSEN_BRIDGE_ROAD_SPEED = VALUES["ami_road_narrow_paved"]["speed"]
+# シートの列（blender/onsen_bridge.py の COLUMN から、南北・東西）。行は 夏の奥・夏の手前・雪の奥・雪の手前
+ONSEN_BRIDGE_COLUMN = 2
+# つながる向き → 南北（0）か東西（1）の絵。曲がり・T 字・十字の絵は無いので、消えないように南北の絵を出す
+ONSEN_BRIDGE_RIBI = {**{k: 0 for k in ("-", "n", "s", "ns", "ne", "nw", "se", "sw", "nse", "new", "nsw", "sew", "nsew")},
+                     **{k: 1 for k in ("e", "w", "ew")}}
+
+
+def onsen_bridge_dat_text(name, base):
+    """温泉街の橋の way の dat（system_type=1）。絵の行は base（歩道用）のシート、アイコンとカーソルは自分の名前のシート"""
+    road = name in catalog.ONSEN_BRIDGE_ROADS
+    v = ONSEN_BRIDGE_VALUES[catalog.ONSEN_BRIDGES[base]]
+    v = dict(v, waytype="road", topspeed=ONSEN_BRIDGE_ROAD_SPEED) if road else v
+    out = _head(f"# AMI: {name}（CC BY 4.0）。温泉街の橋の高架の way（{'道路' if road else '歩道'}用。絵は {base} のシート）。シートは blender/render.py が描く",
+                "way", name, v["intro_year"], after=[*_way_values(v), "system_type=1", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    out += [f"{key}[{ribi}][{season}]={base}.{2 * season + front}.{ONSEN_BRIDGE_COLUMN + axis},{OFFSET}"
+            for season in (0, 1) for front, key in enumerate(("image", "frontimage")) for ribi, axis in ONSEN_BRIDGE_RIBI.items()]
+    return NL.join(out) + NL
+
+
 # 参道の鳥居（catalog.SIDEWALK_TORII。#1504）: 敷石の歩道の値で、費用と維持費（1 マスの cr は cost / 100）が材で違う
 SIDEWALK_TORII_VALUES = {"red": dict(SIDEWALK_VALUES, cost=5000, maintenance=100), "stone": dict(SIDEWALK_VALUES, cost=8000, maintenance=60),
                          "wood": dict(SIDEWALK_VALUES, cost=3000, maintenance=80)}
@@ -1706,6 +1728,8 @@ def write_all():
     for name in (*catalog.ROADSIGN_TRAFFIC_LIGHTS, *catalog.ROADSIGN_MAST_LIGHTS):
         put(name, traffic_light_dat_text(name))
     put(catalog.DECK_LAMP, deck_lamp_dat_text(catalog.DECK_LAMP))
+    for name, base in {**{n: n for n in catalog.ONSEN_BRIDGES}, **catalog.ONSEN_BRIDGE_ROADS}.items():
+        put(name, onsen_bridge_dat_text(name, base))
     for name, material in catalog.SIDEWALK_TORII.items():
         put(name, sidewalk_torii_dat_text(name, material))
     for name, kind in catalog.PLAZA_ITEMS.items():

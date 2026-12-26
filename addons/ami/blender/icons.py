@@ -114,6 +114,8 @@ def picture_keys(d, kind, for_cursor):
         return None  # アイコンは中の way の絵（下の icon_layers）
     if kind == "bridge":
         return [["backimage[ns][0]"] + (["frontimage[ns][0]"] if d["name"] == catalog.TRUSS_BRIDGE else [])]  # 鉄橋（#1329）は手前の主構も重ねる
+    if d["name"] in catalog.ONSEN_BRIDGES or d["name"] in catalog.ONSEN_BRIDGE_ROADS:  # 温泉街の橋（#1505）は手前の欄干も重ねる
+        return [["image[ns][0]", "frontimage[ns][0]"]]
     if kind == "tollgate":  # 料金所（#690）: 南北の道路（layout 0）の奥と手前の絵
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "airport_overrun":  # 滑走路の端の建物（#831）: 向き 0 の真ん中の升（3 × 4 の x 1・y 1）
@@ -192,6 +194,8 @@ def cell_rgba(sheet, r, c):
     if sheet in catalog.NIGHT_LIGHT_SHEETS:  # 夜の灯りは昼の絵に要らない
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
     if sheet in catalog.RAIL_FOOTBRIDGES:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
+        clear |= x[..., 3] < 1
+    if sheet in catalog.ONSEN_BRIDGES:  # 温泉街の橋の水面の影（半透明の黒）も、同じ理由で外す（#1505）
         clear |= x[..., 3] < 1
     if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIDEWALK_TORII:  # 小物と鳥居の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
         clear |= x[..., 3] < 1
