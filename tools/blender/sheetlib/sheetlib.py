@@ -1714,7 +1714,7 @@ def _track_sheet(profile="new"):
             shape = name.replace("curve_", "diag_") if diag_of and name.startswith("curve_") else name
             div = 2 if shape in ("diag_nw", "diag_se", "close1") else 1
             widths = diag_widths if shape.startswith(("diag_", "close")) else None
-            # 架線の柱・梁（catenary_support）は経路ごとには作らない（分岐・十字に経路ごとの門を作らない。トロリ線は全部の経路）。
+            # 架線の柱・梁（catenary_support）は経路ごとには作らない（分岐・十字に経路ごとの門を作らない。トロリ線は通常の絵では全部の経路、分岐の絵では走行面の経路）。
             # 分岐・十字は下で、通り抜ける直線にだけ作る
             cell_grp = grp if len(paths) == 1 else tuple(g for g in grp if g != "catenary_support")
             kw = dict(widths=widths, div=div, groups=cell_grp, ends=name in ("s", "w", "n", "e"), skin=skin)
