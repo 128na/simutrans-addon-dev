@@ -53,7 +53,7 @@ CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami
 # 升の地面いっぱいに舗装を敷く駐機場と、庭を敷く駅舎（名前で限る）: 手前の 2 辺とも、同じ 64 画素を舗装の色で塞ぐ（#1281。sheetlib/airport_large.py の _fill_stand_ground、駅舎は sheetlib/station_house.py の _fill_ground）
 FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_rail_station"}
 # 相対式の手前のホーム（frontimage）: 手前の道路との間に地面の線が出ないよう、下の辺の同じ画素まで側面の色で塗る（#1305。sheetlib/rail_platform.py の _fill_platform_edge）
-# 上屋つきのホーム 3 物（木の上屋と、都市型の折板・明かり取り。#1451）
+# 上屋つきのホーム 7 物（木の上屋、都市型の折板・明かり取り（#1451）と、その階段・エスカレーター（#1452））
 CANOPIES = ("ami_rail_platform_canopy", "ami_rail_platform_canopy_folded", "ami_rail_platform_canopy_skylight",
             *(f"ami_rail_platform_{k}_{r}" for k in ("stairs", "escalator") for r in ("folded", "skylight")))
 FRONT_EDGE_PLATFORMS = {"ami_rail_platform", *CANOPIES}

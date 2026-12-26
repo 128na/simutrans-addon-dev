@@ -103,6 +103,25 @@ class StationDat(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(text_of(name).replace(f"{kind}_{roof}", f"canopy_{roof}"), text_of(f"ami_rail_platform_canopy_{roof}"))
 
+    def test_stair_platform_pixels(self):
+        """階段・エスカレーターの絵は平地の直線（配置 0〜15）だけが都市型の上屋と違い、斜め・坂（16〜111）の画素は同じ（#1452）"""
+        def cells(name):
+            a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
+            return {(r, c): a[r * 256:r * 256 + 256, c * 256:c * 256 + 256] for r in range(a.shape[0] // 256) for c in range(16)}
+        for name, (_kind, roof) in RAIL_STAIR_PLATFORMS.items():
+            with self.subTest(name):
+                got, plain = cells(name), cells(f"ami_rail_platform_canopy_{roof}")
+                self.assertEqual(set(got), set(plain))
+                # 平地の直線の絵と床の光のセル（シートの最後の行のアイコン・カーソルは比べない）
+                flat = {(row, la) for s in (0, 1) for row in (8 * s, 16 + 7 * s) for la in range(16)}
+                drawn = {(row, c) for row, c in got if row < 16 + 14}
+                for key in sorted(drawn - flat):
+                    self.assertTrue((got[key] == plain[key]).all(), f"cell {key}")
+                for la in range(16):
+                    for s in (0, 1):
+                        keys = ((8 * s, la), (16 + 7 * s, la))
+                        self.assertFalse(all((got[k] == plain[k]).all() for k in keys), f"layout {la} 季節 {s} に開口が無い")
+
     def test_station(self):
         want = {("backimage", la, s): (s, la) for la in range(4) for s in (0, 1)}
         self.check("ami_rail_station", 4, want, ("type=extension", "cost=100000"))
