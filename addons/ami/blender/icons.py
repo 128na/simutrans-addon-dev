@@ -46,6 +46,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
 import catalog  # noqa: E402
+import sheet_rows  # noqa: E402  駅の建物のカーソルの切り出し方（#1467）
 import donor_dat  # noqa: E402  分岐の追加画像の提供用の dat の名前
 import icon_groups  # noqa: E402  全部の描画を並べるときのシートの組分け（#960）
 import icon_info  # noqa: E402  札の中身（色の種類と字。Blender を使わない。#767）
@@ -102,7 +103,6 @@ def describe(d):
     return icon_info.describe(d)
 
 
-STATION_X = "backimage[0][0][1][0][0][0]"  # 横 2 マスの駅の建物（#1455）の、向き 0 の東のマス
 MAST_T_KEY = {"t_se": "image[6]", "t_nw": "image[7]"}
 
 
@@ -132,8 +132,8 @@ def picture_keys(d, kind, for_cursor):
     if kind == "platform":  # プラットホーム（#691）: 1 タイルの南北の線路（layout 6。両端にスロープ。西の側）の奥の絵
         # 路面電車の曲線のホーム（#1092）は、曲がり角の形（layout 38。両端にスロープ。弧の外側）
         return [["backimage[%d][0][0][0][0][0]" % (38 if d["name"].endswith("_curve") else 6)]]
-    if kind == "station":  # 駅舎（#1330）・都市の駅の建物（#1455）: 正面が南の向き（layout 0）。横 2 マスの物は 2 つのマスを組む（layers の STATION_X）
-        return [["backimage[0][0][0][0][0][0]"] + [STATION_X] * (STATION_X in d)]
+    if kind == "station":  # 駅舎（#1330）・都市の駅の建物（#1455・#1467）: 正面が南の向き（layout 0）の、全部のマス（station_whole が組む）
+        return [[k for k, _, _ in station_tiles(d)]]
     if kind == "footbridge":  # 跨線橋（#1330）: 南北の線路の手前の、北の端の形（layout 12）。階段の口と橋の窓が見える。1 マスだけの形（14）は橋だけ（#1374）
         layout = 10 if d["name"] == catalog.RAIL_FOOTBRIDGE_REVERSE else 12  # 逆向き（#1379）は南の端の形
         return [[f"{key}[{layout}][0][0][0][0][0]" for key in ("backimage", "frontimage")]]
@@ -212,7 +212,7 @@ def layers(d, keys, extend=False):
         out = np.zeros((CELL, CELL, 4), np.float32)
         for k in group:
             if k in d:
-                over(out, cell_rgba(*ref(d[k])), *((64 * SCALE, 32 * SCALE) if k == STATION_X else ()))  # 東の隣のマスは、画面の右下
+                over(out, cell_rgba(*ref(d[k])))
         if not out[..., 3].any():
             continue
         if not extend:
@@ -393,8 +393,8 @@ def plate_label(info):
     return icon_info.plate_label(info)
 
 
-def make_cursor(info, pic):
-    """256px のカーソル（RGBA 0〜1）。絵の上に札を足す"""
+def make_cursor(info, pic, top=None):
+    """256px のカーソル（RGBA 0〜1）。絵の上に札を足す。top は札の上端（無ければ PLATE_TOP）"""
     cur = pic.copy()
     if CFG:
         forms = items_forms(info["corners"]["plate"])
@@ -411,7 +411,7 @@ def make_cursor(info, pic):
         stamp(pl, form, x, (PLATE_H - form[2]) // 2, color)
         x += form[1] + 2
     pl = pl.repeat(SCALE, 0).repeat(SCALE, 1)  # 札は絵（SCALE 倍）に合わせて、ドットのまま大きくする
-    over(cur, pl, CELL // 2 - pl.shape[1] // 2, PLATE_TOP_SHELTER if info["kind"] == "shelter_stop" else PLATE_TOP)
+    over(cur, pl, CELL // 2 - pl.shape[1] // 2, top if top is not None else PLATE_TOP_SHELTER if info["kind"] == "shelter_stop" else PLATE_TOP)
     return cur
 
 
@@ -469,6 +469,27 @@ def hangar_picture(d, dats):
     return down(center_crop(big, 4 * HANGAR_N * ICON * SCALE), 4 * HANGAR_N * SCALE)
 
 
+def station_tiles(d):
+    """駅の建物の、向き 0 のマスの (奥の絵のキー, x, y)。奥のマスから順"""
+    w, h = (int(v) for v in d["dims"].split(",")[:2])
+    return [(f"backimage[0][{y}][{x}][0][0][0]", x, y) for y in range(h) for x in range(w)]
+
+
+def station_whole(d):
+    """2 マス以上の駅の建物（#1455・#1467）の、向き 0 の全体。セルの 2 倍四方の絵で、原点のマスのセルの左上は (CELL / 2, 0)"""
+    big = np.zeros((2 * CELL, 2 * CELL, 4), np.float32)
+    for k, x, y in station_tiles(d):
+        over(big, cell_rgba(*ref(d[k])), CELL // 2 + (x - y) * 64 * SCALE, (x + y) * 32 * SCALE)
+    return big
+
+
+def station_cursor(d, cur):
+    """2 マス以上の駅の建物のカーソルの絵: 全体から切り出す。幅がセルに収まらない物は縮める（sheet_rows の StationCursor）"""
+    size = CELL * cur.den // cur.num
+    x, y = (v * SCALE for v in cur.crop)
+    return down(station_whole(d)[y:y + size, x:x + size].repeat(cur.num, 0).repeat(cur.num, 1), cur.den)
+
+
 def used_cells(d, keys):
     """layers が使う組（絵のある最初の組）のセル"""
     for group in keys:
@@ -502,8 +523,9 @@ def icon_picture(d, info, dats):
         if info["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT_STOP:
             pic[..., 3] *= GHOST_ALPHA
         return pic
-    if info["kind"] == "station" and STATION_X in d:  # 横 2 マスの駅の建物（#1455）は、2 マスの幅（192px）が入る 1/6 にする
-        return down(center_crop(layers(d, keys), 6 * ICON * SCALE), 6 * SCALE)
+    if info["kind"] == "station" and len(tiles := station_tiles(d)) > 1:  # 2 マス以上の駅の建物は、全体の幅が入る大きさに縮める
+        n = 2 * (tiles[-1][1] + tiles[-1][2] + 2)                          # 2×1 は 1/6（192px）・2×2 は 1/8（256px）・4×1 は 1/10（320px）
+        return down(center_crop(station_whole(d), n * ICON * SCALE), n * SCALE)
     if info["kind"] in ("sidewalk", "depot", "yard", "platform", "station", "footbridge", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights",
                          "airport_stand"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
@@ -713,7 +735,11 @@ def main(targets=None, own_only=False, group=None):
         icon = make_icon(info, icon_picture(d, info, dats))
         cell = np.zeros((CELL, CELL, 4), np.float32)
         cell[:ICON, :ICON] = icon
-        cur = make_cursor(info, layers(d, picture_keys(d, info["kind"], True)))
+        if info["kind"] == "station" and len(station_tiles(d)) > 1:
+            place = sheet_rows.station_building_cursor(catalog.RAIL_STATION_BUILDINGS[name])
+            cur = make_cursor(info, station_cursor(d, place), place.plate * SCALE)
+        else:
+            cur = make_cursor(info, layers(d, picture_keys(d, info["kind"], True)))
         # 絵を読み終えてから書く（同じシートのセルを読む物がある）
         put(isheet, ir, ic_, cell)
         put(csheet, cr, cc, cur)
