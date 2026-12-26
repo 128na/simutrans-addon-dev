@@ -533,6 +533,14 @@ ami_rail_platform_canopy_folded
 Low rail platform with urban canopy, folded roof (AMI)
 ami_rail_platform_canopy_skylight
 Low rail platform with urban canopy, skylight roof (AMI)
+ami_rail_platform_stairs_folded
+Low rail platform with urban canopy and stairs, folded roof (AMI)
+ami_rail_platform_stairs_skylight
+Low rail platform with urban canopy and stairs, skylight roof (AMI)
+ami_rail_platform_escalator_folded
+Low rail platform with urban canopy and escalator, folded roof (AMI)
+ami_rail_platform_escalator_skylight
+Low rail platform with urban canopy and escalator, skylight roof (AMI)
 ami_rail_footbridge
 Low rail platform with footbridge (AMI)
 ami_rail_footbridge_reverse

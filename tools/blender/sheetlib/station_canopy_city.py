@@ -180,7 +180,7 @@ def _canopy(st, k, kind, ext, slope=None):
             k.box(S.LAMP, c + a, c + b, near + inward * 0.05, near + inward * 0.30, zl - 0.32, zl - 0.04)
         k.lights.append((c, S.POOL_ROOF))
     k.warp, k.layer = None, "all"
-    S._fittings(k, kind, slope, POST_U, x1, st.post)
+    k.fittings(k, kind, slope, POST_U, x1, st.post)
 
 
 # ---------------------------------------------------------------- 斜め
