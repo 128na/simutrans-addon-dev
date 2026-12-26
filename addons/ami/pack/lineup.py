@@ -124,11 +124,11 @@ def ja_names(path=JA_TAB):
 
 
 def ja_names_from(text):
-    """{dat の名前: 遊ぶ人に見える日本語の名前}。訳の行は「キー」の次の行。名前の印「（AMI）」と、説明つきの印「（AMI。…）」は省く（説明は長く、一覧の列が広がる）"""
+    """{dat の名前: 遊ぶ人に見える日本語の名前}。訳の行は「キー」の次の行。名前の印「（AMI）」と、説明つきの印「（AMI。…）」は省く（説明は長く、一覧の列が広がる）。印を 2 行目に置いた建物の訳の改行（\\n\\n。#1496）も省く"""
     lines = text.replace("\r\n", "\n").split("\n")[1:]
     out = {}
     for key, value in zip(lines[::2], lines[1::2]):
-        out[key] = re.sub(r"（AMI[^）]*）", "", value)
+        out[key] = re.sub(r"(\\n)*（AMI[^）]*）", "", value)
     return out
 
 
@@ -206,7 +206,7 @@ def self_test():
             errors.append("日本語の名前の無い物で止まらない")
         except ValueError:
             pass
-        if ja_names_from("§#\nami_a\nあ（AMI）\nami_b\nい（AMI。説明）\n") != {"ami_a": "あ", "ami_b": "い"}:
+        if ja_names_from("§#\nami_a\nあ（AMI）\nami_b\nい（AMI。説明）\nami_c\nう（3 台）\\n\\n（AMI）\n") != {"ami_a": "あ", "ami_b": "い", "ami_c": "う（3 台）"}:
             errors.append("日本語の名前の印の取り方が違う")
     under = {"obj": "way", "name": "ami_rail_u", "waytype": "track", "system_type": str(catalog.UNDERGROUND_SYSTEM_TYPE)}
     if not kind_label(under).endswith("（地下）"):
