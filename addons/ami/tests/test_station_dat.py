@@ -90,6 +90,13 @@ class StationDat(unittest.TestCase):
                     away = (right + down) / 2 * ax + (right - down) / 2 * ay + (5 / 2 ** 0.5 if 16 <= la < 48 else 0)    # 斜めの線路は、タイルの中心から外れている
                     self.assertGreaterEqual(away.min(), 1.75, f"layout {la} 季節 {s}")
 
+    def test_city_canopy_values(self):
+        """都市型の 2 物の dat は、名前（とシートの名前）のほかは赤さびの上屋と同じ（値段・維持費・性能・年代。#1451）"""
+        wood = text_of(RAIL_CANOPIES[0])
+        for name, tag in zip(RAIL_CANOPIES[1:], ("folded", "skylight")):
+            with self.subTest(name):
+                self.assertEqual(text_of(name).replace("canopy_" + tag, "canopy"), wood)
+
     def test_station(self):
         want = {("backimage", la, s): (s, la) for la in range(4) for s in (0, 1)}
         self.check("ami_rail_station", 4, want, ("type=extension", "cost=100000"))

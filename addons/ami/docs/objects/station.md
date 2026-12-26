@@ -38,7 +38,7 @@
 - 高架の 3 面 6 線でも、上屋つきホームは建つ。跨線橋は高架 2 線の試しの区画で建った（2026-12-26、#1447 の場面。見た目が高架の床と合うかは、見て決めていない）
 - 駅舎（`extension`）は隣に駅が無いと建たないので、ホームの後に建てる。駅舎は 4 配置なので、後からホームを足しても面は変わらない（本体の `simtool.cc` の `tool_station_aux`。コードの読み、2026-12-25）
 - 手前の面の屋根（`frontimage`）は、止まっている車両の後に描かれる。屋根が線路に寄って高いと、車両の側面が隠れる。軒の内端が線路の中心から 2.70・高さ 2.66（タイル 1 辺 = 10）では車両がほぼ隠れ、3.10・2.38 で窓が出た（pak128 の車両。2026-12-25、#1320）
-- 上屋の軒の縁は、雪でも赤さび色のまま残す。縁まで白くすると、雪の地面と見分けられない（2026-12-25、ゲームの画面で比べた）
+- 赤さびの上屋の軒の縁は、雪でも赤さび色のまま残す。縁まで白くすると、雪の地面と見分けられない（2026-12-25、ゲームの画面で比べた）
 - 跨線橋が線路に落とす影は半透明の黒（濃さ 88）で、奥の絵の地面に置く。シートは RGBA になる。アイコンとカーソルは不透明にするので、影を外す（`blender/icons.py`）
 - 跨線橋は、本体が高さを数える奥の絵の上端が y22（2 段）で、手前の絵の上端は y9。2 段上の高架は引けてしまい、橋と重なる見込み（コードの読み。ゲームでは試していない）。遊ぶ人には、上に高架を引かないように書いた
 - 跨線橋の通路（床・壁・屋根）は、両側ともタイルの境（中心から 5.0）まで延ばす（`station_bridge.py` の `U_END`）。本体は隣の建物の向きや名前を区別しないので、どの端も隣の橋とつながる形にする。ホームの側を 4.5 で止めると、背中合わせ・同じ向きの並びで境に隙間が出た（2026-12-25、#1347）
@@ -79,4 +79,4 @@
 - 画像（OTRP v64、等倍、2026-12-25）: [夏](../1330_station/summer.png)・[雪](../1330_station/snow.png)・[夜](../1330_station/night.png)・[南北の線路](../1330_station/north_south.png)・[入口が北の駅舎](../1330_station/house_north.png)（跨線橋の通路を延ばす前の物。延ばした後は [跨線橋の並び](../1347_truss_footbridge/footbridge.png)、#1347。どれも #1374 の前の絵）
 - 画像（#1374 の後の跨線橋。OTRP v64、等倍。上が前、下が後、2026-12-25）: [夏・東西](../1374_footbridge/summer_ew.png)・[夏・南北](../1374_footbridge/summer_ns.png)・[雪](../1374_footbridge/snow_ew.png)・[夜](../1374_footbridge/night_ew.png)
 - 画像（逆向きの跨線橋。OTRP v64、等倍、2026-12-25、#1379）: [両端で使い分けた駅](../1379_footbridge_reverse/both_ends.png)・[夏](../1379_footbridge_reverse/summer.png)・[雪](../1379_footbridge_reverse/snow.png)・[夜](../1379_footbridge_reverse/night.png)・[列車の通過](../1379_footbridge_reverse/trains.png)・[混ぜて建てた橋](../1379_footbridge_reverse/mixed.png)
-- 画像（都市型の上屋。左から今の上屋・折板・明かり取り。OTRP v64、等倍、2026-12-26、#1451）: [夏](../1451_city_canopy/summer.png)・[雪](../1451_city_canopy/snow.png)・[斜め](../1451_city_canopy/diagonal.png)・[夜](../1451_city_canopy/night.png)（夜は折板・明かり取りの順）・[続けて建てたつなぎ目](../1451_city_canopy/joint.png)・[列車の停車](../1451_city_canopy/trains.png)・[高架](../1451_city_canopy/elevated.png)
+- 画像（都市型の上屋。夏・雪・斜めは左から赤さびの上屋・折板・明かり取り。夜は折板・明かり取り。つなぎ目・停車・高架は続けて敷いた場面の全体。夏・雪・斜め・夜は `ingame/platform_sample.nut` を `SUFFIX=_canopy_folded`・`_canopy_skylight` で撮った。OTRP v64、等倍、2026-12-26、#1451）: [夏](../1451_city_canopy/summer.png)・[雪](../1451_city_canopy/snow.png)・[斜め](../1451_city_canopy/diagonal.png)・[夜](../1451_city_canopy/night.png)・[続けて建てたつなぎ目](../1451_city_canopy/joint.png)・[列車の停車](../1451_city_canopy/trains.png)・[高架](../1451_city_canopy/elevated.png)
