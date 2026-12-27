@@ -88,10 +88,8 @@ if sheet_settings.SCALE == 1:
     for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
         AFTER[_d.name] = (catalog.DEPOT_FLOOR_WAYS[_d.kind],)
 # 建物の地面の舗装は、歩道 ami_sidewalk_tile の全つながりの升の画素を写す（#1597。sheetlib の tile_paving.py）
-SIDEWALK_PAVED = (*catalog.VIADUCT_BUILDINGS, *catalog.DECK_ELEVATORS, *catalog.RAIL_STATION_BUILDINGS)  # この一覧の物。検査は tests/test_building_paving.py
+# 空港の付属の建物（#1692）は道の側が歩道。待合の地面はエプロンだけなので入れない。pak128 だけに描く
+AIRPORT_PAVED = tuple(n for n, kind in catalog.AIRPORT_TERMINALS.items() if kind != "lounge") if sheet_settings.SCALE == 1 else ()
+SIDEWALK_PAVED = (*catalog.VIADUCT_BUILDINGS, *catalog.DECK_ELEVATORS, *catalog.RAIL_STATION_BUILDINGS, *AIRPORT_PAVED)  # この一覧の物。検査は tests/test_building_paving.py
 for _n in SIDEWALK_PAVED:
     _after(_n, catalog.sidewalk("tile"))
-if sheet_settings.SCALE == 1:  # 空港の建物の道の側の地面も同じ（#1692。pak128 だけに描く）
-    for _n in catalog.AIRPORT_TERMINALS:
-        if catalog.AIRPORT_TERMINALS[_n] != "lounge":  # 待合の地面はエプロンだけ
-            _after(_n, catalog.sidewalk("tile"))

@@ -1693,7 +1693,7 @@ def airport_building_dat_text(name):
 LARGE_AIRPORT_VALUES = {"stand": dict(level=4), "hangar": dict(level=1), "bay": dict()}
 LARGE_AIRPORT_INTRO_YEAR = 1900
 # 地方空港の付属の建物（#1692）。cost・maintenance は書かない（大型の駐機場と同じ。本体が level と simuconf.tab から決める）。
-# 旅客の容量は level × 32（中央 128・翼 96・端 64・待合 64・管制塔 32）
+# 旅客の容量は level × 32（本館・角の棟 128・別館 96・展望デッキ・待合 64・渡り廊下・管制塔 32）
 AIRPORT_TERMINAL_LEVELS = {"main": 4, "annex": 3, "annex_solar": 3, "deck": 2, "corner": 4, "corridor": 1, "tower": 1, "lounge": 2}
 AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹き抜けと車寄せ）", "annex": "旅客ターミナルの別館", "annex_solar": "旅客ターミナルの別館（屋上に太陽光の板）",
                           "deck": "旅客ターミナルの低い棟（展望デッキ）", "corner": "旅客ターミナルの角の棟（L 字に曲げる所）", "corridor": "旅客ターミナルの渡り廊下",

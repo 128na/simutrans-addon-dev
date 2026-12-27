@@ -22,7 +22,7 @@ import numpy as np
 from sheet_rows import AIR_BUILDING_CURSOR_CELL, AIR_BUILDING_ICON_CELL, AIR_BUILDING_LAYOUTS, AIR_BUILDING_ROWS
 
 from . import airport as A, airport_large as L, sheetlib as _s, station_building as SB, tile_paving, viaduct as V
-from .cells import GROUND_CY, ROAD_CY, SPECIAL_NAMES, _code, cut_alpha, load_rgba8, make_sheet, render_cell, save_empty_cell, save_rgba
+from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, render_cell, save_empty_cell, save_rgba
 from .core import CELL, SCALE, SRC, clear_models, make_material, mesh_object, set_anchor
 from .depot import ALPHA_KEEP, BUILDING_DROP, building_ground
 from .depot_model import _prism
@@ -459,7 +459,7 @@ LOUNGE_X1, LOUNGE_Y0, LOUNGE_H = -E + 14 * M, E - 12 * M, 7 * M
 
 
 def build_lounge(k):
-    """待合: 1 階は荷さばき、2 階は駐機場を向いた大きなガラス。固定橋の側（-x）とターミナルの側（+y）の辺に寄せる。橋は draw_cell が足す"""
+    """待合: 1 階は荷さばき、2 階は駐機場を向いた大きなガラス。固定橋の側（-x）とターミナルの側（+y）の辺に寄せる。橋は _draw が足す"""
     x0, x1, y0, y1, h = -E + 0.1, LOUNGE_X1 - 0.12, LOUNGE_Y0 + 0.12, E - 0.1, LOUNGE_H
     zf = 3.0 * M
     k.box("at_wall", x0, x1, y0, y1, 0, h - 0.2)
