@@ -1,0 +1,3 @@
+# 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
+ami_sign_torii_red_road cursor 0 1 0b67663be2faeffb4113220bf4bd0ca1bfa8602aa7a1d709742783f439a15201
+ami_sign_torii_red_road icon 0 0 eaefe5b32734fdb3a762e8c215ad0bebaced950644fc28e313020090e8fd36b7

@@ -736,11 +736,23 @@ Trunk road tunnel (AMI)
 ami_sidewalk
 Sidewalk (gray paving stones) (AMI)
 ami_sidewalk_torii_red
-Torii sidewalk (vermilion) (AMI)
+Torii sidewalk (vermilion, for steps and snow) (AMI)
 ami_sidewalk_torii_stone
-Torii sidewalk (stone) (AMI)
+Torii sidewalk (stone, for steps and snow) (AMI)
 ami_sidewalk_torii_wood
-Torii sidewalk (plain wood) (AMI)
+Torii sidewalk (plain wood, for steps and snow) (AMI)
+ami_sign_torii_red
+Torii (vermilion, for sidewalks) (AMI)
+ami_sign_torii_stone
+Torii (stone, for sidewalks) (AMI)
+ami_sign_torii_wood
+Torii (plain wood, for sidewalks) (AMI)
+ami_sign_torii_red_road
+Torii (vermilion, for roads) (AMI)
+ami_sign_torii_stone_road
+Torii (stone, for roads) (AMI)
+ami_sign_torii_wood_road
+Torii (plain wood, for roads) (AMI)
 ami_sidewalk_weeds_sparse
 Sidewalk (gray paving stones, few weeds) (AMI)
 ami_sidewalk_weeds_dense

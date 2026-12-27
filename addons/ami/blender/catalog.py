@@ -704,6 +704,8 @@ ROADSIGN_MAST_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT_MAST_NW: "nw", ROADSIGN_TRAFFIC_L
                        ROADSIGN_TRAFFIC_LIGHT_MAST_T_NW: "t_nw", ROADSIGN_TRAFFIC_LIGHT_STOP: None}
 # 歩道・広場の小物（#1456）: 歩道の way（waytype=water）に置く roadsign で、もう一度押すと向きが変わる（free_route=1）。描くのは blender/plaza_items.py。名前 → 種類
 PLAZA_ITEMS = {f"{PREFIX}sign_plaza_{_k}": _k for _k in ("clock", "bench", "board")}
+# 鳥居の標識（#1595）: 下の路面を選べる版。歩道用（waytype=water）と、柱の間を広げた道路用（road）。絵は blender/torii.py。名前 → (材, 道路用か)
+SIGN_TORII = {f"{PREFIX}sign_torii_{_k}{_s}": (_k, bool(_s)) for _s in ("", "_road") for _k in ("red", "stone", "wood")}
 # カーブを斜めの絵で表すシート（pak128 標準の線路と同じ。dat の image[sw]・[nw]・[ne]・[se] が diagonal と同じセルを指す）。
 # 唯一の定義。dat を書く ami_dat.py（DIAG_CURVES）と、判定・比較の道具が読む addon_config.py（DIAG_CURVE_SHEETS）がここから引く（#227。別々に書いて片方を直し忘れた）
 # 基盤の版・高架の版（線路・道路）はカーブを斜めの形の別のセル（基盤の壁の無い側を削らない）に描くので、ここには入れない。render.py の diag_curves と同じにする
@@ -931,6 +933,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_", NameKind("rail")),
     ("sign_deck_lamp$", NameKind("road", "歩行者デッキの灯", speed=False, mark="灯")),  # #1453
     ("sign_plaza_", NameKind("road", "歩道・広場の小物", speed=False)),  # 時計・ベンチ・案内板（#1456）
+    ("sign_torii_", NameKind("road", "鳥居の標識", speed=False, mark="鳥")),  # #1595
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない
     ("crossing_", NameKind("road")),

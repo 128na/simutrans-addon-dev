@@ -34,6 +34,7 @@ def card(d):
     p = icon_info.icon_parts(info)
     plate = icon_info.plate_label(info)
     top_right = "+".join(n for n, on in (("稲妻", p["bolt"]), (icon_info.OLD_MARK, p["old"])) if on)
+    top_right = "+".join(x for x in (top_right, p["tag"]) if x)
     bottom_left = "+".join(x for x in (p["struct"], p["curve"]) if x)
     errors = []
     if info["way"] not in icon_info.WAY_BG:
