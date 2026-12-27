@@ -69,10 +69,16 @@ foreach (ns in [false, true]) {
   local p = ns ? @(t, u) [74 + u, 14 + t] : @(t, u) [58 + t, 17 + u];
   local run = @(f, n, a, b, u) f(n, p(a, u)[0], p(a, u)[1], p(b, u)[0], p(b, u)[1]);
   for (local t = 0; t < 12; t++) for (local n = 0; n < 2; n++) { local q = p(t, 0); tr("dig " + q[0] + "," + q[1], @() command_x.set_slope(pub, g(q[0], q[1]), slope.all_down_slope)); }
-  foreach (u in [-1, 1]) run(way, SW, 0, 11, u);
+  // 橋は岸のマスが空のうちに架ける（通りを先に敷くと、work が空の文字を返して架からない）。
+  // 架けると端の外のマスに道が 1 マスのびる（本体 brueckenbauer.cc の build_bridge）。のびた道は撤去し（旅館が掛かるマスがある）、通りはこの後に通す
   foreach (i, k in ["arch", "wood"]) {
     local t = 3 + 5 * i, a = p(t, -1), b = p(t, 1);
     tr("bridge " + k, function() { local c = command_x(tool_build_bridge); c.set_flags(0); return c.work(pl, g(a[0], a[1]), g(b[0], b[1]), "ami_sidewalk_bridge_" + k); });
+    foreach (u in [-2, 2]) { local q = p(t, u); tr("unstub " + q[0] + "," + q[1], @() command_x(tool_remove_way).work(pl, g(q[0], q[1]), g(q[0], q[1]), "" + wt_water)); }
+  }
+  foreach (u in [-1, 1]) run(way, SW, 0, 11, u);
+  foreach (i, k in ["arch", "wood"]) {
+    local t = 3 + 5 * i;
     foreach (q in [[6 * i, t - 1], [t + 1, 5 + 6 * i]]) {
       run(obj, KINDS[i == 0 ? 2 : 1] + "front", q[0], q[1], -1);
       run(obj, KINDS[i] + "back", q[0], q[1], 1);

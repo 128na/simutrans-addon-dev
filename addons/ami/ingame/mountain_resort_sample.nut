@@ -124,6 +124,10 @@ function bridges() {
   bridge(11, 1, 11, 3, "ami_sidewalk_bridge_wood_road");
   // 南の里道の橋（3 マス）
   bridge(13, 11, 17, 11, "ami_sidewalk_bridge_wood_road");
+  // 橋は、架けると端の外のマスに道が 1 マスのびる（本体 brueckenbauer.cc の build_bridge）。
+  // そのマスには建物と植え込みを置くので撤去する。(6,4) は駅前の道から橋への道なので残す
+  // 歩道の橋は水路の種類の道（wt_water）、車の通る橋は道路
+  foreach (q in [[1, 0, wt_water], [1, 4, wt_water], [6, 0, wt_water], [11, 0, wt_road], [11, 4, wt_road]]) tr("unstub " + q[0] + "," + q[1], @() command_x(tool_remove_way).work(pl, g(q[0], q[1]), g(q[0], q[1]), "" + q[2]));
 }
 local W = "ami_rail_ballast";
 function rail() {
