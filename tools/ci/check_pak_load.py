@@ -218,7 +218,9 @@ def compare_names(lines, expected, base):
         return bad
     if timeline:
         bad.append("年表（timeline）が有効（intro_year が先の物が一覧に出ず、比べられない）")
-    for t, n in sorted(expected - got):
+    # 同じ名前の橋がある way は、道具の一覧に出さないためにアイコンを持たせない道（前の版の保存データの橋を読むための物。#1594）
+    hidden = {("way", n) for t, n in expected if t == "bridge"}
+    for t, n in sorted(expected - got - hidden):
         bad.append(f"pak にあるが登録されていない: {t} {n}" + ("（アイコンの無い way は一覧に出ない）" if t == "way" else ""))
     for t, n in sorted(got - base - expected):
         bad.append(f"pak に無いのに登録されている: {t} {n}")
