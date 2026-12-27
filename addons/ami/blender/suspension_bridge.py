@@ -58,6 +58,7 @@ COPING = B.mottled("coping", (0.44, 0.42, 0.37), 0.08, 1.4)
 CONC = B.mottled("conc", (0.50, 0.49, 0.455), 0.09, 0.9)
 GALV = B.flat("galv", (0.38, 0.395, 0.40), 0.6)
 CASTER = B.flat("caster", (0.4, 0.4, 0.4))     # 線で引く索の、影だけを落とす形
+SHADOW = B.flat("water_shadow", (0, 0, 0), 1.0, core.SHADOW_MASK)   # 川と地面の影の面（色は描いた後に SHADOW_A で塗る）
 
 # 線の仕上がりの色（案の絵の索の画素から）: (明るい側, 陰の側)。雪の日は白い地面から見分けるため濃い
 ROPE = {False: ((194, 196, 196), (150, 152, 153)), True: ((84, 88, 94), (60, 63, 68))}
@@ -288,7 +289,7 @@ def shadow(m):
             x0, x1 = min(x0, -half), max(x1, half)
         sec.append((x0, x1, y, 0.03 - z))
     v = [Vector((x, y, z)) for x0, x1, y, z in sec for x in (x0, x1)]
-    m.add("s", B.SHADOW, (v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(10)]))
+    m.add("s", SHADOW, (v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(10)]))
 
 
 def ground(m):

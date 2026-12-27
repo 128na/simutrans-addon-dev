@@ -835,7 +835,8 @@ for _w, _wold in _WALL_TRACKS:
             # front の版のシートのアイコンはどの dat も指さない（twin の dat の icon は back の版）。icons.py が書かないので、
             # 仮の絵が配るシートに残っている。画素を変えないよう描き続ける（#753）
             wall_icon_keep=_v == "front",
-            replace=dict(_cat["replace"], cat_beam=R.beam_part(R.CAT_BEAM_REACH_TWIN)), ex_switches=False)  # dat は斜めのキーだけ
+            replace=dict(_cat["replace"], cat_beam=R.beam_part(R.CAT_BEAM_REACH_TWIN)), ex_switches=False,  # dat は斜めのキーだけ
+            switch_wires_all=True)  # 分岐の絵のセルは指されないので、配っている絵の描き方のまま（#1614）
 
 # ---------------------------------------------------------------- 高架の 4 版と橋脚の way（ADR 0003。#18）
 # 高架の版の way（ami_rail_ballast_elev_<版>、dat は system_type=1）は、基盤の版と同じ絵（道床・基盤。基盤は壁の位置で止まる）の下に、
@@ -962,7 +963,8 @@ TRUSS_PIER = (5.3, 1.5)  # 橋脚の (横切る長さ, 沿う長さ)
 _TRUSS_CAT = "ami_truss_catenary"
 R.TRACK_PROFILES[_TRUSS_CAT] = {k: v for k, v in R.TRACK_PROFILES[f"{_p(catalog.WALL_TRACK.base('single'))}_catenary"].items()
                                 if k not in ("wall_stubs_min", "wall_stubs_keep_side", "wall_corners_drop")}
-R.TRACK_PROFILES[_TRUSS_CAT].update(sheet="ami_truss_cat", wall_sheet=catalog.TRUSS_CATENARY, bridge_dress=through_bridge.strip_supports)
+R.TRACK_PROFILES[_TRUSS_CAT].update(sheet="ami_truss_cat", wall_sheet=catalog.TRUSS_CATENARY, bridge_dress=through_bridge.strip_supports,
+                                     switch_wires_all=True)  # dat は分岐の絵のセルを指さないので、配っている絵の描き方のまま（#1614）
 
 # ---------------------------------------------------------------- リニア（ami_maglev_*。#371。範囲は ADR 0017）
 # リニア 3 種を、形で名前を付けて作る（2026-11-26、ユーザーの判断 75・案 a）。手本は超電導・常電導が iss、チューブ式が marine_express
