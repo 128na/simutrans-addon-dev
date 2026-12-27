@@ -178,7 +178,7 @@
 | 同じマスに、同じ速さの way-object を重ねて建てる | Ctrl を押さない建設（`command_x.build_wayobj`）では置き換わらない（前の物が残る） | ゲームで確認（同上） |
 | `command_x.build_bridge`（始点と終点）と `command_x.build_bridge_at`（端の 1 点） | `build_bridge` は Ctrl を押して架けた形で、高い橋を先に選ぶ（岸の上に坂を作って上げる）。`build_bridge_at` は道の端を 1 回押して架けた形（Ctrl なし）。橋の上の way の違いは [AMI の道路の作り](../../addons/ami/docs/objects/road.md) | 本体の `script/api/api_command.cc` の `build_bridge`（フラグ 2 = Ctrl）・`build_bridge_at`（0）、`simtool.cc` の `tool_build_bridge_t::do_work`、`bauer/brueckenbauer.cc` の `find_end_pos` の `high_bridge`（OTRP-KUTAv6 の `c0e87f65a`、コードの読み）。岸の坂はゲームで確認（2026-12-27、OTRPv64、#1594） |
 
-## 15. 地図の物を数えるときに漏れる物
+## 21. 地図の物を数えるときに漏れる物
 
 | 物 | 挙動と数え方 | 根拠 |
 |---|---|---|

@@ -65,6 +65,10 @@ class OtherChecksTest(unittest.TestCase):
             failed, lines = save_compare.check_items(items, before.replace(lost, ""))
             self.assertTrue(failed)
             self.assertIn("敷いたのに数に入っていない", lines[0])
+        # 電線の升が送電線の数より少ないと落ちる
+        two = items + "way ami_power_500 power\n"
+        self.assertFalse(save_compare.check_items(two, before)[0])
+        self.assertTrue(save_compare.check_items(two, before.replace("26:powerline@2,2,0=1;", ""))[0])
         # 送電線でない way は、電線の升があっても名前で見る
         self.assertTrue(save_compare.check_items("way ami_rail track\n", before)[0])
 
