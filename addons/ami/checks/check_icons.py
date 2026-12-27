@@ -77,6 +77,7 @@ BG_BORROW = {
     "ami_pier_road_elev": "road",  # 高架属性の橋脚（#661）は waytype が track だが、道路の高架を支える物なので道路の色（線路用の版は track のまま）
     **{_n: "water" for _n in ("ami_wave_stop", "ami_wave_stop_left", "ami_wave_stop_right")},  # 消波ブロックの停留所（#1650）。理由は護岸の停留所と同じ
     "ami_quay_wall_stop": "water",
+    "ami_quay_light_stop": "water",  # 灯つきの岸壁（#1659）。理由は護岸の停留所と同じ
     "ami_quay_stop": "water",  # 船の停留所（type=harbour）は dat に waytype を書かないが、船のメニューに並ぶので水路の色（#1638）
     "ami_rail_turntable": "track",  # 転車台は iss と同じく road の way だが、線路につなぐ物なので線路の色（#314）
     "ami_sidewalk": "road",  # 歩道は water の way だが、道路の脇に敷く物なので道路の色（#25）
@@ -85,6 +86,7 @@ BG_BORROW = {
     **{_n: "road" for _n in ("ami_sidewalk_pole_back", "ami_sidewalk_pole_front", "ami_wall_sidewalk_back_pole",
                              "ami_wall_sidewalk_front_pole", "ami_sidewalk_hedge_back", "ami_sidewalk_hedge_front")},  # 同上（電柱と柵つきの電柱。#120）
     **{_n: "road" for _n in SIDEWALK_TREES},  # 同上（歩道の街路樹。#825）
+    "ami_sidewalk_light_quay": "road",  # 岸壁の投光灯（舗装用。#1659）。歩道の街灯と同じ
     **{_n: "road" for _n in SIDEWALK_LIGHTS},  # 同上（歩道の街灯。#1182）
     **{_n: "road" for _n in SIDEWALK_WA_LAMPS},  # 同上（石灯籠・行灯の街灯。#1506）
     **{_n: "road" for _n in SIDEWALK_WA_RAILS},  # 同上（石の欄干・丸太の柵。#1507）
