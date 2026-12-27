@@ -93,6 +93,7 @@ def ref(v):
 # 路面表示（#187）の、絵にするセル（北へ向かう腕・北南の直線・北が閉じた T字の中心）: tools/blender/marking_kinds.py の KINDS の icon（#352）。
 # 左上の字は catalog.MARK_LABELS
 MARK_PICTURE = {_n: f"image{marking_kinds.KINDS[_k].icon}[0]" for _n, _k in catalog.MARKINGS.items()}
+MARK_PICTURE.update({_n: "image[ns][0]" for _n in catalog.ROAD_WEARS})  # 傷んだ路面と草（#1517）は直線
 
 
 def describe(d):
@@ -435,6 +436,9 @@ def icon_source(d, info, dats):
         light = dats[catalog.ROADSIGN_TRAFFIC_LIGHT]
         return [(light, picture_keys(light, "sign", False))]
     own = (d, picture_keys(d, info["kind"], False))
+    if not CFG and d["name"] in catalog.ROAD_WEARS:  # 傷みと草の画素だけの絵なので、敷く先の道路の上に重ねる（#1517）
+        road = dats[catalog.ROAD_WEAR_SOURCE]
+        return [(road, picture_keys(road, "way", False)), own]
     track = info.get("under") if CFG else catalog.catenary_track(d["name"]) if info["kind"] == "catenary" else None
     if track:
         return [(dats[track], picture_keys(dats[track], "way", False)), own]

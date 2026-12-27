@@ -1,0 +1,2 @@
+# 物 icon|cursor 絵のシート 行 列 sha256（blender/icons.py が書き、check_icons.py が今のシートと比べる。#141）
+ami_mark_worn_heavy icon ami_road_general 0 2 d33b0fa5928b958f92e3d838f8830a97c7b4ef7cd406bcb5b5ef02688ef653e3

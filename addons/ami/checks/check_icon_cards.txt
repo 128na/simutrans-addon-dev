@@ -103,6 +103,11 @@ ami_mark_verge tram marking 歩 - - - 歩
 ami_mark_verge_asphalt tram marking 歩 - - - 歩
 ami_mark_verge_brick tram marking 歩 - - - 歩
 ami_mark_verge_tile tram marking 歩 - - - 歩
+ami_mark_weeds tram marking 草 - - - 草
+ami_mark_worn_heavy tram marking 傷 - - 重 傷重
+ami_mark_worn_light tram marking 傷 - - 軽 傷軽
+ami_mark_worn_weeds_heavy tram marking 傷草 - - 重 傷草重
+ami_mark_worn_weeds_light tram marking 傷草 - - 軽 傷草軽
 ami_monorail_depot monorail depot 庫 - - - 庫
 ami_monorail_power monorail catenary - 稲妻 - - 稲妻
 ami_monorail_straddle monorail way 150 - - - 150
