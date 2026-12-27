@@ -1,0 +1,165 @@
+// 小さな漁港の町の場面（防波堤と灯台・岸壁と船の停留所・船揚場・荷さばき場と倉庫・坂の途中の町と神社・海沿いの道と単線。#1592）。
+// AMI と pak128 の物だけで敷く。足りない物を洗い出すための場面で、足りない所（網干し場・係船柱など）は空けてある。
+// 検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (200,300) に敷く。温暖側のほか、SNOW=1（OX=712。高さ 8 の台地）で降雪側にも敷ける。
+// 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
+//   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 2400x1400" NUT=ingame/harbor_sample.nut bash ingame/game.sh
+//   PORT=<ポート> SNOW=1 NUT=ingame/harbor_sample.nut bash ingame/game.sh RUN        … 降雪側
+//   PORT=<ポート> OUT=work/x ZOOM=3 SPOTS="all:208:299" bash ingame/game.sh CAPTURE    … 全体（等倍）。広く撮るときは ZOOM=5
+//   寄りは ZOOM=0（2 倍）で、岸壁 209:300、防波堤と灯台 214:307、船揚場 201:301、町と神社 215:289。降雪側は x に 512 を足す
+// 建物は建てた直後は建設中の絵になるので、少し時間を進めてから撮る。夜は DAYNIGHT_LEVEL=4 で起動する。
+// 返り値の先頭が ok なら全部敷けた。違えば check で、「名前 場所=[本体のメッセージ]」が続く。[港]・[線路] の行は、つながりの確かめ。[船] は出した船の id（岸壁に着いたかは画面で見る）。
+//
+// 座標（原点から。北 = y が小さい側 = 画面の右上、西 = x が小さい側 = 画面の左上）。海は南（画面の手前の左下）と、東西の岸の先:
+//   海: 格子の点を 1 段下げて水を張る。岸の坂は、港の所（x=-4..20）が y=1、その東西は y=-2
+//   東の防波堤: 平らなマスが x=18 の y=2..9 と、y=9 の x=9..18（掘り残した突堤）。先端 (9,9) に赤白の灯台
+//   西の突堤: x=-2 の y=2..5。先端 (-2,5) に白い灯台。港の口は (-2,5) と (9,9) の間
+//   岸壁 y=1（海岸の坂）: 船揚場 x=1・2（坂に下ろした歩道の舗装）、船の車庫 x=4（水路 1 本の行き止まり）、停留所 x=7・9・12
+//   エプロン y=0（x=5..13）、港の道 y=-1（x=-3..14）、荷さばき場・倉庫・製氷（代わりの建物）y=-2、水産加工場 (15,-2)-(17,-1)
+//   網干し場（空き地）: x=-1..0 と x=15..17 の y=0
+//   海沿いの道 y=-3、駅舎と家 y=-4、単線の線路 y=-5（ホーム x=5..8）、踏切 x=1・14
+//   台地: 坂が y=-8・-11・-14（2 段ずつ）、町の道 y=-6・-9・-12、家 y=-4・-7・-8・-10・-11・-13。坂道 x=1（y=-3..-9）、x=8（y=-9..-12）
+//   参道 x=17: 鳥居 y=-7・-13、石段 y=-8・-11・-14、社殿 (17,-16)、手水舎 (15,-15)
+local OX = 200;
+local OY = 300;
+local STAGE = "";
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
+local pl = player_x(0), pub = player_x(1);
+local report = "", checks = "";
+function r(n, v) { return v == null || v == "" ? "" : n + "=[" + v + "]\n"; }
+function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); }
+function tile(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
+function g(x, y) { return coord3d(OX + x, OY + y, tile(x, y).z); }
+function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true)); }
+function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
+function stop(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, g(x, y), building_desc_x(n))); }
+function house(n, x, y, rot = 0) { tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n)); }
+function works(n, x, y, rot = 0) { tr(n + " " + x + "," + y, @() command_x(tool_build_factory).work(pub, g(x, y), "1" + rot + "100," + n)); }
+function free(x, y) { local t = tile(x, y); return !t.has_ways() && t.find_object(mo_building) == null && !t.is_water(); }
+
+local X0 = -34, X1 = 44, Y0 = -34, Y1 = 34;
+// 格子の点 (x, y) を海にするか
+function sea(x, y) {
+  if (y < (x <= -5 || x >= 21 ? -1 : 2)) return false;
+  if (x >= 18 && x <= 19 && y <= 10) return false;    // 東の防波堤（付け根から南へ）
+  if (x >= 9 && x <= 19 && y >= 9 && y <= 10) return false;    // 東の防波堤（西へ曲がった先）
+  if (x >= -2 && x <= -1 && y <= 6) return false;    // 西の突堤
+  return true;
+}
+function height(y) { return y <= -14 ? 6 : y <= -11 ? 4 : y <= -8 ? 2 : 0; }
+function land() {
+  for (local y = -1; y <= Y1; y++) for (local x = X0; x <= X1; x++) if (sea(x, y)) tr("grid " + x + "," + y, @() command_x.grid_lower(pl, g(x, y)));
+  tr("water", @() command_x(tool_change_water_height).work(pub, g(6, 20), "1"));
+  for (local k = 0; k < 6; k++) for (local y = Y0; y <= -8; y++) for (local x = X0; x <= X1; x++) if (height(y) > k) tr("grid " + x + "," + y, @() command_x.grid_raise(pl, g(x, y)));
+}
+local LO = "ami_road_local", PA = "ami_road_narrow_paved", AS = "ami_sidewalk_asphalt", ST = "ami_sidewalk";
+function rail() { way("ami_rail_ballast", X0 + 2, -5, X1 - 2, -5); }
+function roads() {
+  // 港の道と町の道は、生活道路とつながる角のマスを生活道路の絵にするため、先に敷く
+  way(PA, -3, -1, 14, -1); way(PA, -3, -1, -3, -3); way(PA, 14, -1, 14, -3);
+  way(PA, -12, -6, 16, -6); way(PA, -12, -9, 15, -9); way(PA, 8, -9, 8, -12); way(PA, -12, -12, 15, -12);
+  way(LO, X0 + 2, -3, X1 - 2, -3);
+  way(LO, 1, -3, 1, -9); way(LO, 14, -3, 14, -6);
+  obj("ami_road_pole_back", -16, -3, 0, -3); obj("ami_road_pole_back", 2, -3, 13, -3); obj("ami_road_pole_back", 15, -3, 30, -3);
+  obj("ami_wall_road_guardrail_front", X0 + 2, -3, -6, -3); obj("ami_wall_road_guardrail_front", 21, -3, X1 - 2, -3);
+}
+// 岸壁: エプロンは歩道の舗装で代える。停留所は海岸の坂にだけ建つ
+function quay() {
+  // 船揚場: 岸の坂へ歩道の舗装を下ろす（1 段の坂なので階段にならず、斜路に見える）
+  way(AS, 1, 0, 2, 0); way(AS, 1, 0, 1, 1); way(AS, 2, 0, 2, 1);
+  way(AS, 5, 0, 13, 0);
+  way("canal_020", 4, 0, 4, 1);
+  tr("boat depot", @() command_x.build_depot(pl, g(4, 0), building_desc_x("ShipDepot")));
+  stop("ShipStop", 7, 1); stop("ShipStop", 9, 1); stop("Crate_Goods_Dock", 12, 1);
+  // 停留所の間の岸: 岸の坂に駐車場の建物を建て、本体が足す基礎の石垣を護岸の代わりにする
+  // 船首の側の隣（x=8・10）に建てると、石垣の前の水面が船の上に描かれて船首が欠けるので、空けておく
+  foreach (x in [5, 6, 11, 13]) house("ami_parking_car_empty", x, 1);
+}
+// 防波堤: 天端は歩道の舗装、沖の側の縁に歩道の柵を立てて胸壁の代わりにする
+function breakwater() {
+  way(AS, 18, -2, 18, 9); way(AS, 18, 9, 10, 9);
+  way(AS, -2, 0, -2, 4);
+  obj("ami_wall_sidewalk_front", 18, 2, 18, 9); obj("ami_wall_sidewalk_front", 17, 9, 10, 9);
+  obj("ami_sidewalk_light_back", -2, 0, -2, 4);
+  house("Lighthouse_1", 9, 9); house("Lighthouse_0", -2, 5);
+  // 沖の側の斜面の一部に、消波ブロックの代わりの石
+  for (local y = 3; y <= 8; y++) house("ami_riverbed_gravel", 19, y, y % 4);
+}
+// 港の建物（代わりの物）: 荷さばき場 = 屋根だけの小屋、倉庫 = 板壁・波板の小屋、製氷 = 窓の無い四角い建物
+function yard() {
+  house("IND_08_03", 6, -2); house("IND_07_03", 7, -2); house("IND_08_03", 8, -2); house("IND_07_03", 9, -2);
+  house("IND_07_18", 11, -2); house("IND_06_17", 12, -2); house("IND_02_15", 10, -2);
+  house("COM_05_04", 4, -2); house("ami_parking_car_a", 5, -2); house("ami_parking_car_c", 13, -2);
+  house("IND_01_05", 0, -2); house("IND_01_06", 2, -2); house("IND_05_10", 3, -2); house("IND_02_15", -1, -2);
+  works("old_fish_cannery", 15, -2);
+}
+function station() {
+  foreach (x in [5, 6, 7, 8]) stop(x == 6 ? "ami_rail_platform_canopy" : "ami_rail_platform", x, -5);
+  stop("ami_rail_station", 6, -4);
+  stop("ami_stop_shelter_wood_bus", 4, -3);
+  local S = OX >= 512 ? "雪の" : "";
+  foreach (q in [[6, -5, "漁港の駅"], [4, -3, "漁港前"], [7, 1, "漁港の岸壁"], [9, 1, "漁港の岸壁（東）"], [12, 1, "漁港の荷役岸壁"]]) { local h = tile(q[0], q[1]).get_halt(); if (h == null) report += q[2] + "=[駅が無い]\n"; else h.set_name(S + q[2]); }
+}
+// 参道: 石段（坂に敷いた歩道）・石の鳥居・石灯籠・社殿と手水舎
+function shrine() {
+  way(ST, 17, -6, 17, -15); way(ST, 16, -15, 18, -15);
+  foreach (y in [-7, -13]) way("ami_sidewalk_torii_stone", 17, y, 17, y);
+  house("ami_shrine_wood", 17, -16); house("ami_chozuya_wood", 15, -15, 1);
+  foreach (q in [["front", -9], ["back", -10], ["front", -12]]) obj("ami_sidewalk_lantern_kasuga_" + q[0], 17, q[1], 17, q[1]);
+  foreach (q in [["ami_grove_deep", 15, -16, 1], ["ami_grove_bright", 16, -16, 0], ["ami_grove_deep", 18, -16, 1], ["ami_grove_deep", 19, -16, 0], ["ami_grove_bright", 19, -15, 2], ["ami_grove_deep", 16, -14, 0], ["ami_grove_open", 18, -14, 3], ["ami_grove_deep", 18, -11, 2], ["ami_grove_bright", 16, -11, 1], ["ami_grove_open", 18, -8, 1], ["ami_shrubbery_azalea", 16, -8, 1]]) house(q[0], q[1], q[2], q[3]);
+}
+// 町の家。[名前, 向きの数]。黒・灰・茶の屋根の低い物
+local HS = [["RES_10_09", 4], ["RES_06_04", 4], ["RES_11_09", 4], ["RES_01_10", 4], ["RES_07_09", 4], ["RES_10_09", 4], ["RES_07_04", 4], ["RES_08_06", 4], ["RES_01_05", 4], ["RES_01_03", 4]];
+local kn = 0;
+function homes(y, x0, x1, skip) {
+  for (local x = x0; x <= x1; x++) {
+    if (!free(x, y) || (x * 5 - y * 3 + 200) % skip == 0) continue;
+    local h = HS[kn % HS.len()]; kn += 1;
+    house(h[0], x, y, (kn / 3) % 4);
+  }
+}
+function town() {
+  house("COM_05_06", 9, -4); house("COM_00_09", 3, -4);
+  homes(-4, -14, 4, 6); homes(-4, 9, 20, 5);
+  homes(-7, -13, 15, 9); homes(-8, -12, 15, 5); homes(-10, -13, 15, 8); homes(-11, -12, 14, 4); homes(-13, -13, 14, 6);
+}
+function wood(x, y, w, h) { tr("forest " + x + "," + y, @() command_x(tool_forest).work(pub, g(x, y), g(x + w - 1, y + h - 1), "")); }
+// 降雪側は極地の気候で、森の道具では木が植わらない。植える間だけツンドラにして、植えた後に戻す
+function climate(c) { for (local y = Y0; y <= -7; y++) for (local x = X0; x <= X1; x++) { local a = x, b = y; tr("climate", @() command_x.change_climate_at(pub, g(a, b), c)); } }
+function green() {
+  local was = square_x(OX, OY - 20).get_climate(), snow = OX >= 512;
+  if (snow) climate(cl_tundra);
+  for (local y = -32; y <= -18; y += 5) for (local x = X0 + 1; x < X1 - 5; x += 6) wood(x, y, 6, 5);
+  for (local y = -16; y <= -7; y += 3) { for (local x = X0 + 1; x < -16; x += 5) wood(x, y, 5, 3); for (local x = 21; x < X1 - 5; x += 5) wood(x, y, 5, 3); }
+  wood(-14, -17, 7, 3); wood(-6, -17, 8, 3); wood(4, -17, 8, 3);
+  if (snow) climate(was);
+}
+function fishery() { works("fish_swarm", 3, 14); works("fish_swarm", 16, 15); }
+function depot_of(n) { foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == n) return d; return null; }
+// 船: 漁船（pak128）を車庫から出し、満載まで待たせて岸壁に着ける。停留所と海がつながっている確かめを兼ねる
+function boats() {
+  local d = null, q = depot_x(OX + 4, OY, tile(4, 0).z);
+  foreach (v in vehicle_desc_x.get_available_vehicles(wt_water)) if (v.get_name() == "Fishing_Boat_1") d = v;
+  foreach (i, x in [7, 9]) {
+    q.append_vehicle(pl, convoy_x(0), d);
+    local l = q.get_convoy_list(), c = l[l.len() - 1];
+    if (!c.change_schedule(pl, schedule_x(wt_water, [schedule_entry_x(g(x, 2), 100, 0), schedule_entry_x(g(3, 16 + i), 0, 0)]))) report += "船の予定=[failed]\n";
+    if (!q.start_convoy(pl, c) || c.is_in_depot()) report += "船の出発=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
+    checks += "[船] id=" + c.id + "\n";
+  }
+}
+function city() {
+  local n = 0; foreach (k in city_list_x()) n++;
+  if (n == 0) tr("city", @() command_x(tool_add_city).work(pub, coord3d(400, 380, 0), ""));   // 都市の建物は市が要る
+}
+function verify() {
+  foreach (x in [7, 9, 12]) { local h = tile(x, 1).get_halt(); checks += "[港] x=" + x + " " + (h == null ? "無し" : h.get_name()) + " 坂=" + tile(x, 1).get_slope() + "\n"; }
+  local n = 0; for (local x = X0 + 2; x <= X1 - 2; x++) if (tile(x, -5).has_way(wt_rail)) n++;
+  checks += "[線路] " + n + "/" + (X1 - X0 - 3) + "\n";
+  foreach (x in [1, 2]) checks += "[船揚場] x=" + x + " 舗装=" + tile(x, 1).has_way(wt_water) + " 坂=" + tile(x, 1).get_slope() + "\n";
+  foreach (q in [[1, -5], [14, -5]]) checks += "[踏切] x=" + q[0] + " " + (tile(q[0], q[1]).has_ways() && tile(q[0], q[1]).get_way(wt_road) != null) + "\n";
+}
+// STAGE: "" は全部、段の名前ならその段だけ
+local STEPS = [["city", city], ["land", land], ["rail", rail], ["roads", roads], ["quay", quay], ["breakwater", breakwater], ["yard", yard], ["station", station], ["shrine", shrine], ["town", town], ["green", green], ["fishery", fishery], ["boats", boats], ["verify", verify]];
+foreach (q in STEPS) if (STAGE == "" || STAGE == q[0]) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
+gui.close_all_windows();
+return (report == "" ? "ok\n" : "check\n" + report) + checks;
