@@ -46,7 +46,7 @@ ROPE = flat("sh_rope", (0.72, 0.54, 0.23), 0.9)
 PAPER = flat("sh_paper", (0.92, 0.92, 0.90), 0.9)
 # 自分で少し光る材質（日陰の面が沈みすぎないように）→ 強さ
 SP.EMIT.update({RED: 0.10, PLASTER: 0.10, WOOD: 0.06, WOOD_LT: 0.08, GOLD: 0.15, PAPER: 0.12, ROPE: 0.10, COPPER: 0.04, COPPER_LO: 0.04, WATER_HI: 0.10,
-                # 雪: 敷地は、日なたがゲームの雪の地面（tools/blender/turf_grain.py の GROUND の平均 228・228・241）にそろう強さ
+                # 雪: 参道の雪は、敷地の雪（depot_model.SNOW_OPEN）と同じ強さにする
                 SNOW: 0.08, SNOW_BAND: 0.08, PATH_SNOW: 0.21})
 
 
