@@ -527,3 +527,6 @@ ami_wall_sidewalk_stone_andon_back road wall - - - 後 後
 ami_wall_sidewalk_stone_andon_front road wall - - - 前 前
 ami_wall_sidewalk_stone_back road wall - - - 後 後
 ami_wall_sidewalk_stone_front road wall - - - 前 前
+ami_wave_stop canal quay_stop 消 - - - 消
+ami_wave_stop_left canal quay_stop 消 - - 左 消左
+ami_wave_stop_right canal quay_stop 消 - - 右 消右
