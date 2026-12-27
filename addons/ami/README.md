@@ -704,9 +704,9 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   `GAME_DIR=<検証用のフォルダ> PORT=47300 VERSION=v1.12 PREV=ami-v1.11 bash ingame/checkmap.sh`
   `pack/release_check.py` の `checkmap` の段も同じ物を、配る zip の pak で作る。出力は `work/checkmap/<版>/`（release_check では `work/release/check/<版>/checkmap/`）。**`GAME_DIR` の `save/` には置かない**。
 - 出力:
-  - `ami_checkmap_<版の . を _ にした名前>.sve`（名前に点があると、本体は後ろを拡張子と取って読めない）
+  - `ami_checkmap_<版の . を _ にした名前>.sve`（名前に点があると、本体は後ろを拡張子と取って読めない）。2 枚目以降があれば、後ろに `_map2`・`_map3` を付けた物
   - `index.md`: 開くのに要るもの（exe・pakset・アドオン。旧描画位置の `ami_rail_old.pak` は `ami-<版>-old.zip` に入っていることも書く）、区画の表、置けなかった物
-  - `index.tsv`: `section`・`no`・`main_no`（00 の行の、本体の区画の番号）・`name`・`name_ja`・`x`・`y`・`snow_x`・`shape`・`change`・`status`
+  - `index.tsv`: `section`・`no`・`main_no`（00 の行の、本体の区画の番号）・`name`・`name_ja`・`x`・`y`・`snow_x`・`shape`・`change`・`status`。地図が 2 枚以上のときだけ、最後に `map`（地図の番号）
   - `missing.tsv`: `name`・`name_ja`・`kind`・`reason`。**1 つでもあれば終了コード 1**（保存データと一覧は残る）
 - 地図の並び（温暖側。降雪側は同じ配置を x+512）:
   - `00`: 今の版で足した物・変えた物（新規・dat 変更・絵の変更）。`PREV` のタグの `src/` と、dat の中身と参照する絵のセルの画素を比べる。下の区画にも重ねて置く
@@ -714,6 +714,11 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   - y=206 から下: 組み合わせと風景の見本（[`ingame/catalog.py`](ingame/catalog.py) の `REUSE`）
   - 上の区画が y=204 までに入りきらない版（多くの物を描き直した版）は、続きの段を見本の間と下の空いた段（どの見本の矩形にもかからない横一列。`checkmap.py` の `spare_rows`）へ北から送る。区画の番号と順は変わらず、座標は `index.tsv` で引く（区画が途中から続きの段に移っても、見出しの看板は先頭だけ）。`REUSE`・`EXTENT` を足す・直すと空き段も変わる（[#1417](https://github.com/128na/simutrans-addon-dev/issues/1417)）
   - 区画の見出しと物の番号・日本語の名前は看板で置く（看板の一覧の画面から飛べる）
+- 1 枚の地図に入らないとき（[#1573](https://github.com/128na/simutrans-addon-dev/issues/1573)）: 区画の順のまま、区画の境で 2 枚目以降の地図に分ける。1 枚に入る版は、今までと同じ 1 枚・同じ名前・同じ配置
+  - 2 枚目以降も同じ土台に同じ座標の並びで敷く。組み合わせと風景の見本は 1 枚目だけ。`index.md`・`index.tsv`・`missing.tsv` は全部の地図をまとめた 1 つで、置けなかった物の数も合計
+  - `checkmap.sh` と `checkmap_shot.sh` は、地図ごとにゲームを起動し直す。撮影は、撮る物がある地図だけを開く
+  - 1 枚に入る升は 1271（31 段 x 41 升。2026-12-27、592 物。`--self-test` が出す）。今の版で足した物・変えた物は 00 と本体の区画の 2 升を使う。`--plan`・`--self-test`・`checkmap.sh` は使った升・上限・残りを出し、全部の物が変わった版の残りが 100 升を切ると注意を出す。1 つの区画が 1 枚に入らないときだけ止まる
+  - 分ける形を試すときは、段の数を `CHECKMAP_MAX_ROWS` で狭める（例: `CHECKMAP_MAX_ROWS=10`。配る版の検査では使わない）
 - 敷き方: 物は dat から拾い、[`ingame/beta_check.nut`](ingame/beta_check.nut) の種類ごとの敷き方で 1 升に 1 つ置く。**棚は書かないので、物を足しても直す所は無い**（新しい obj・waytype を足すときは `beta_check.nut` の敷き方が要る。`check_beta.py` が見る）。
   - way・高架・壁と架線などの way-object は「直線 → 斜め → 直線 → 坂 1 段 → 端」の 1 本。高架は橋脚も同じ形に敷く。版（back・center・front）の壁は対になる基盤に載せる。
   - 坂に敷けない物は坂の手前まで（`shape` が「直線と斜め」）、斜めにも敷けない物は直線だけ（「直線だけ」）。`missing` には入れない。
