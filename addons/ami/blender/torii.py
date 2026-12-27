@@ -20,6 +20,9 @@ N = C.CELL
 PILLAR_PX = 19.5          # 柱の中心の、マスの中心からの横のずれ（128 の画面の px。.5 なので両方の柱が同じ画素の割れ方になる）
 KX = 6.4                  # local の x の 1 が画面の横で何 px か
 PX = PILLAR_PX / KX
+PILLAR_PX_ROAD = 25.5      # 道路用の標識（#1595）の柱の横のずれ。40 km/h の道の路側線（±3.4）の外に立つ
+PX_ROAD = PILLAR_PX_ROAD / KX
+SIGN_STRETCH = 0.78       # 柱の間を広げた分のうち、笠木の端を延ばす割合（端がマス（±5）からはみ出さない長さ）
 FIRST_COLUMN = 2          # 鳥居の絵の始まりの列（列 0・1 はアイコンとカーソル）
 BLOB_MIN = 28             # これより小さい半透明の切れ端（影）は消す（1 倍の px 数）
 
@@ -106,44 +109,49 @@ def pillar(x0, x1, z0, z1, r0, r1, n=24):
 def turned(x, rings):
     return SL._turned(Vector((x, 0, 0)), rings, n=24)
 
-def myojin(sc, k, snow, stone):
+def myojin(sc, k, snow, stone, px=PX, only=None):
+    """px = 柱の横のずれ。only = -1・1 なら、その側の柱だけ（奥の柱を切り分ける型紙。#1595）"""
     body = STONE if stone else RED
     lean = 0.14                                   # 転び（上ほど内へ。画面で約 1px）
     r0, r1 = (0.31, 0.27) if stone else (0.285, 0.265)
     nuki, top = (2.66, 3.02), 3.62                # 貫の下端・上端、柱の上端
     shim, kasa, depth = (0.36, 0.40, 0.86) if stone else (0.34, 0.34, 0.84)
     half, rise = (4.00, 0.30) if stone else (4.05, 0.40)
-    for s in (-1, 1):
-        at = lambda z: s * (PX - lean * z / top)
+    full = 4.4 * (half + SIGN_STRETCH * (px - PX)) / half     # 反りは長さに合わせる（way の版は 4.4 のまま）
+    half, out = half + SIGN_STRETCH * (px - PX), px - PX
+    for s in ((-1, 1) if only is None else (only,)):
+        at = lambda z: s * (px - lean * z / top)
         if stone:
-            sc.add(BASE, turned(s * PX, [(0, 0.56), (0.10, 0.56), (0.24, 0.42), (0.26, 0.30)]), k)
+            sc.add(BASE, turned(s * px, [(0, 0.56), (0.10, 0.56), (0.24, 0.42), (0.26, 0.30)]), k)
         else:
-            sc.add(BASE, turned(s * PX, [(0, 0.52), (0.12, 0.52), (0.16, 0.44)]), k)
+            sc.add(BASE, turned(s * px, [(0, 0.52), (0.12, 0.52), (0.16, 0.44)]), k)
             sc.add(BLACK, pillar(at(0.1), at(0.62), 0.1, 0.62, 0.335, 0.335), k)
             sc.add(RED, turned(at(top), [(top - 0.13, 0.30), (top - 0.08, 0.38), (top + 0.01, 0.38)]), k)   # 台輪
         sc.add(body, pillar(at(0.1), at(top), 0.1, top, r0, r1), k)
         if snow:                                  # 亀腹に積もった雪
-            sc.add(SNOW, turned(s * PX, [(0.0, 0.62), (0.13, 0.60), (0.26, 0.40), (0.30, 0.30)]), k, shadow=False)
-    sc.add(body, beam(3.72, rect(0.30, *nuki)), k)
+            sc.add(SNOW, turned(s * px, [(0.0, 0.62), (0.13, 0.60), (0.26, 0.40), (0.30, 0.30)]), k, shadow=False)
+    if only is not None:
+        return
+    sc.add(body, beam(3.72 + out, rect(0.30, *nuki)), k)
     z1 = top + shim
-    sc.add(STONE_D if stone else body, beam(half - 0.30, rect(0.52, top, z1 + 0.01), rise, 0.12), k)            # 島木
-    sc.add(STONE if stone else BLACK, beam(half, roof(depth, z1, z1 + kasa, kasa * 0.55), rise, 0.18), k)  # 笠木
+    sc.add(STONE_D if stone else body, beam(half - 0.30, rect(0.52, top, z1 + 0.01), rise, 0.12, full), k)            # 島木
+    sc.add(STONE if stone else BLACK, beam(half, roof(depth, z1, z1 + kasa, kasa * 0.55), rise, 0.18, full), k)  # 笠木
     # 額束と扁額（文字は入れない）
     sc.box(STONE_D if stone else body, -0.17, 0.17, -0.13, 0.13, nuki[1], top + 0.02, k)
     w, a, b = 0.40, nuki[1] - 0.06, top + 0.12
     sc.box(STONE if stone else GOLD, -w, w, -0.44, -0.28, a, b, k, shadow=False)
     sc.box(PLATE if stone else BLACK, -w + 0.16, w - 0.16, -0.47, -0.40, a + 0.14, b - 0.14, k, shadow=False)
     if snow:
-        sc.add(SNOW, beam(half + 0.17, cap(depth, z1, z1 + kasa, kasa * 0.55, 0.17), rise), k, shadow=False)
+        sc.add(SNOW, beam(half + 0.17, cap(depth, z1, z1 + kasa, kasa * 0.55, 0.17), rise, full=full), k, shadow=False)
         for s in (-1, 1):                         # 貫の上（柱の外と、柱と扁額の間）
-            for x0, x1 in ((3.30, 3.70), (0.50, 2.62)):
+            for x0, x1 in ((3.30 + out, 3.70 + out), (0.50, 2.62 + out)):
                 sc.box(SNOW, *sorted((s * x0, s * x1)), -0.16, 0.16, nuki[1] - 0.01, nuki[1] + 0.12, k, shadow=False)
     if stone:
-        shimenawa(sc, k, snow)
+        shimenawa(sc, k, snow, px)
 
-def shimenawa(sc, k, snow):
+def shimenawa(sc, k, snow, px=PX):
     """柱の間のしめ縄（中ほどが太い）と紙垂"""
-    y, z, sag, half = -0.36, 2.50, 0.34, PX - 0.12
+    y, z, sag, half = -0.36, 2.50, 0.34, px - 0.12
     n = 24
     line = lambda t: Vector((t * half, y, z - sag * (1 - t * t)))
     verts, m = [], 10
@@ -154,30 +162,77 @@ def shimenawa(sc, k, snow):
     faces = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n) for j in range(m)]
     sc.add(ROPE, (verts, faces + [tuple(range(m)), tuple(range(n * m, (n + 1) * m))]), k, shadow=False)
     for s in (-1, 1):
-        sc.add(ROPE, turned(s * (PX - 0.1), [(z - 0.11, 0.37), (z + 0.11, 0.37)]), k, shadow=False)
+        sc.add(ROPE, turned(s * (px - 0.1), [(z - 0.11, 0.37), (z + 0.11, 0.37)]), k, shadow=False)
     for t in (-0.60, -0.20, 0.20, 0.60):
         p = line(t)
         for dx, za, zb in ((-0.06, 0.12, 0.36), (0.08, 0.34, 0.60)):   # 段ちがいの 2 枚で折れを見せる
             sc.box(PAPER, p.x + dx - 0.13, p.x + dx + 0.13, y - 0.05, y + 0.01, p.z - zb, p.z - za, k, shadow=False)
 
-def shinmei(sc, k, snow):
-    """素木の神明系: 反りの無い丸太の笠木、柱の外へ出ない貫、額なし"""
+def shinmei(sc, k, snow, px=PX, only=None):
+    """素木の神明系: 反りの無い丸太の笠木、柱の外へ出ない貫、額なし。px・only は myojin と同じ"""
     top, r = 3.92, 0.27
-    for s in (-1, 1):
-        sc.add(BASE, turned(s * PX, [(0, 0.46), (0.07, 0.46), (0.10, 0.40)]), k)
-        sc.add(WOOD, pillar(s * PX, s * PX, 0.05, top, r, r - 0.02), k)
+    kasa = 4.15 + SIGN_STRETCH * (px - PX)
+    for s in ((-1, 1) if only is None else (only,)):
+        sc.add(BASE, turned(s * px, [(0, 0.46), (0.07, 0.46), (0.10, 0.40)]), k)
+        sc.add(WOOD, pillar(s * px, s * px, 0.05, top, r, r - 0.02), k)
         if snow:
-            sc.add(SNOW, turned(s * PX, [(0.0, 0.56), (0.10, 0.52), (0.20, 0.36), (0.22, 0.28)]), k, shadow=False)
-    sc.add(WOOD, beam(PX, rect(0.24, 2.86, 3.20)), k)
+            sc.add(SNOW, turned(s * px, [(0.0, 0.56), (0.10, 0.52), (0.20, 0.36), (0.22, 0.28)]), k, shadow=False)
+    if only is not None:
+        return
+    sc.add(WOOD, beam(px, rect(0.24, 2.86, 3.20)), k)
     R, zc = 0.32, top + 0.20
     ring = lambda q, a0=0.0, a1=2 * math.pi, n=20: [(q * math.cos(a0 + (a1 - a0) * i / n), zc + q * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n)]
-    sc.add(WOOD, beam(4.15, ring(R)), k)
+    sc.add(WOOD, beam(kasa, ring(R)), k)
     for s in (-1, 1):                             # 木口（明るい切り口）
         v, f = beam(0.02, ring(R - 0.03))
-        sc.add(WOOD_END, ([p + Vector((s * 4.15, 0, 0)) for p in v], f), k, shadow=False)
+        sc.add(WOOD_END, ([p + Vector((s * kasa, 0, 0)) for p in v], f), k, shadow=False)
     if snow:
-        sc.add(SNOW, beam(4.16, ring(R + 0.10, math.radians(12), math.radians(180), 14)), k, shadow=False)
-        sc.box(SNOW, -PX + 0.26, PX - 0.26, -0.14, 0.14, 3.19, 3.31, k, shadow=False)
+        sc.add(SNOW, beam(kasa + 0.01, ring(R + 0.10, math.radians(12), math.radians(180), 14)), k, shadow=False)
+        sc.box(SNOW, -px + 0.26, px - 0.26, -0.14, 0.14, 3.19, 3.31, k, shadow=False)
+
+
+def _build(kind, k, snow, px=PX, only=None):
+    sc = Scene()
+    if kind == "wood":
+        shinmei(sc, k, snow, px, only)
+    else:
+        myojin(sc, k, snow, kind == "stone", px, only)
+    return sc
+
+
+def _render(tag, sc):
+    im = P._render(tag, sc)
+    for blob in SL._blobs((im[..., 3] > 0) & (im[..., 3] < 255)):  # 笠木と貫のすき間に覗く影の切れ端は、汚れに見えるので消す
+        if blob.sum() < BLOB_MIN * core.SCALE ** 2:
+            im[blob] = 0
+    return im
+
+
+def sign_sheet(name, kind, road):
+    """鳥居の標識（#1595）のシート name を描く。列 2〜5 が image[0]〜[3]（北 = 南北の道の手前、南 = 南北の道の奥、
+    西 = 東西の道の奥、東 = 東西の道の手前。obj/roadsign.cc の calc_image は 奥の絵を車両の下、手前の絵を上に描く）。
+    まず鳥居の全体を描き、奥の柱だけを描いた型紙と色が合う画素と、影を、奥へ分ける（重ねると全体の絵に戻る）"""
+    core.set_anchor(C.ROAD_CY)
+    eevee = bpy.context.scene.eevee
+    samples, eevee.taa_render_samples = eevee.taa_render_samples, P.SAMPLES
+    px = PX_ROAD if road else PX
+    out = np.zeros((N, (FIRST_COLUMN + 4) * N, 4), np.uint8)
+    out[...] = (*core.TRANSPARENT, 255)
+    for k in range(2):
+        whole = _render(f"{name}_{k}", _build(kind, k, False, px))
+        # 奥の柱: 画面で上に写る側
+        stencils = [P._render(f"{name}_{k}_{n}", _build(kind, k, False, px, s)) for n, s in enumerate((-1, 1))]
+        far = min(stencils, key=lambda im: np.nonzero(im[..., 3] == 255)[0].mean())
+        same = (far[..., 3] == 255) & (np.abs(whole[..., :3].astype(int) - far[..., :3].astype(int)).max(axis=2) <= 6)
+        back = (whole[..., 3] > 0) & (same | (whole[..., 3] < 255))
+        front = (whole[..., 3] > 0) & ~back
+        columns = (1, 0) if k == 0 else (2, 3)            # (奥, 手前) の image の番号
+        for c, mask in zip(columns, (back, front)):
+            x = (FIRST_COLUMN + c) * N
+            out[:, x:x + N][mask] = whole[mask]
+    eevee.taa_render_samples = samples
+    C.save_rgba(R.sheet_path(name + ".png"), out)
+    print(f"[sheet] {name}")
 
 
 def sheet(name, kind):
@@ -188,13 +243,7 @@ def sheet(name, kind):
     out = np.zeros((N, (FIRST_COLUMN + 4) * N, 4), np.uint8)
     out[...] = (*core.TRANSPARENT, 255)
     for c in range(4):
-        sc = Scene()
-        k, snow = c % 2, c >= 2
-        shinmei(sc, k, snow) if kind == "wood" else myojin(sc, k, snow, kind == "stone")
-        im = P._render(f"{name}_{c}", sc)
-        for blob in SL._blobs((im[..., 3] > 0) & (im[..., 3] < 255)):  # 笠木と貫のすき間に覗く影の切れ端は、汚れに見えるので消す
-            if blob.sum() < BLOB_MIN * core.SCALE ** 2:
-                im[blob] = 0
+        im = _render(f"{name}_{c}", _build(kind, c % 2, c >= 2))
         im[im[..., 3] == 0] = (*core.TRANSPARENT, 255)
         out[:, (FIRST_COLUMN + c) * N:(FIRST_COLUMN + c + 1) * N] = im
     eevee.taa_render_samples = samples

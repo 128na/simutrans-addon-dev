@@ -554,7 +554,7 @@
 
 ## 参道の鳥居の作り（#1504）
 
-朱塗り `ami_sidewalk_torii_red`・石 `ami_sidewalk_torii_stone`・素木 `ami_sidewalk_torii_wood`。範囲は [ADR 0053](../../../../docs/adr/0053-ami-include-mountain-resort-items.md)。
+下の路面を選べる版は[鳥居の標識](#鳥居の標識の作り1595)。ここの way の版は、石段と雪の参道用に残す。朱塗り `ami_sidewalk_torii_red`・石 `ami_sidewalk_torii_stone`・素木 `ami_sidewalk_torii_wood`。範囲は [ADR 0053](../../../../docs/adr/0053-ami-include-mountain-resort-items.md)。
 
 - 敷石の歩道の way の版（`obj=way`・`waytype=water`）。`image[…]` は `ami_sidewalk` のシートを指し、鳥居だけを `frontimage[…]` に出す。費用と維持費は朱 50 cr・1.00、石 80 cr・0.60、素木 30 cr・0.80（`ami_dat.py` の `SIDEWALK_TORII_VALUES`）
 - way にした理由: way-object は雪の絵が無く、道路標識は雪の絵も坂の絵も無い。way は雪・坂の手前の絵を持てる（[way-addon.md の 10 章](../../../../docs/reference/way-addon.md)）
@@ -562,4 +562,18 @@
 - 鳥居が出るのは直線と行き止まり。曲がり・T 字・十字・斜めは敷石だけ
 - 手前の絵なので、奥の柱も同じマスの物より手前に出る。歩行者は道路（waytype=road）しか歩かないので、水の道の歩道では鳥居をくぐらない（`vehicle/pedestrian.cc`。2026-12-27、コードの読み）
 - 道具で敷くと、引いたマスの全部に鳥居が出る。本体の初期設定は 1 マスだけの道を作らないので（設定「prohibit one tile way」= `prohibit_one_tile_way`。OTRP の日本語の訳が無く、画面でも英語）、鳥居を 1 つにするには 2 マス引いて、片方のマスから先を歩道で引き直す（2026-12-27、OTRPv64 の道具の命令で確かめた。`simtool.cc` の `is_single_tile_way`）。歩道を引き直すと鳥居は敷石に戻る
+- 確かめていないこと: 右側通行の地図、本家 125.0.1、256 の絵（描いていない。dat だけ置いた）
+
+## 鳥居の標識の作り（#1595）
+
+`ami_sign_torii_<材>`（歩道用・`waytype=water`）と `ami_sign_torii_<材>_road`（道路用・`waytype=road`）。材は `red`・`stone`・`wood`。
+
+- 標識（`obj=roadsign`）にしたのは、下の道を遊ぶ人が選べるようにするため。way の版（[参道の鳥居](#参道の鳥居の作り1504)）は路面が敷石に決まる
+- way の版を残した理由: 標識は雪の絵が無く、坂では絵が割れる（2026-12-27、OTRPv64 の画面。[#1595](https://github.com/128na/simutrans-addon-dev/issues/1595)）。名前と内部名と絵は変えない（前の版で置いた物が残る）
+- 絵は `blender/torii.py` の `sign_sheet`。列 0 はアイコン、列 1 はカーソル、列 2〜5 は北・南・西・東の向き（`image[0..3]`）。`frontimage` は書かない（本体の `obj/roadsign.cc` は行き止まりで手前の絵を読むが、makeobj の `descriptor/writer/roadsign_writer.cc`〔OTRP-KUTAv6、2026-12-27〕は `image[…]` だけを書く）
+- 道路用は柱を路面の外の端に寄せる（`PILLAR_PX_ROAD`）。40 km/h と一般道路では車線に柱が立たず、里道と土の道では道の脇の草に立つ。笠木の高さは歩道用と同じ
+- 平らな直線と行き止まりで使う。行き止まりに置いても、向きの絵は入れ替わらない（2026-12-27、OTRPv64 の画面。歩道と 40 km/h の道）
+- 車両は鳥居の手前に描かれる。交通（速さ・通り方）は変わらない。地図の設定 `roadsign_reverse_front_back` を使うと手前と奥の向きが入れ替わる
+- 1 マスに置ける標識は 1 つ
+- 道路用の鳥居がある通りに歩行者を出して撮った（2026-12-27、OTRPv64）。歩行者は鳥居のそばの路側を歩いた。柱や笠木と重なる瞬間は撮れていない
 - 確かめていないこと: 右側通行の地図、本家 125.0.1、256 の絵（描いていない。dat だけ置いた）

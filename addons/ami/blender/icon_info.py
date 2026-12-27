@@ -44,6 +44,7 @@ MAST_MARK = {"nw": "西北", "se": "東南", "t_se": "北西", "t_nw": "南東",
 MAST_T_LABEL = "突"
 MAST_NONE_LABEL = "柱"
 CASCADE_MARK = "段"  # 段の滝の谷川（ami_ravine_cascade。#1512）の右下の字。滝の谷川と平らな所の絵が同じなので字で見分ける（カーソルの札にも足す）
+SIGN_TAG = "標"  # 鳥居の標識（#1595）の右上の字
 OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻があるときはその左）
 YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
 DEPOT_LABEL = "庫"  # 車庫のアイコンの左上の字と、カーソルの札（#112）
@@ -138,6 +139,9 @@ def describe(d):
     elif obj == "roadsign":  # 道路標識（#122）: 字も札も無く、標識の板を 2 倍にした絵だけ（板の模様で見分ける。背の高い標識〔信号機〕は等倍で上端を切る絵。#893）
         info.update(kind="sign", label=kind.mark)  # 字があるのは歩行者デッキの灯（#1453）だけ
         info["icon_mark"] = catalog.ROADSIGN_TRAFFIC_LIGHTS.get(name)  # 信号機は通行の向きの字（左・右。#890）
+        if name in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 右下に材の字（参道の鳥居の歩道と同じ）
+            info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIGN_TORII[name][0]]
+            info["tag"] = SIGN_TAG  # 敷石の歩道の版（ami_sidewalk_torii_*）と絵が同じなので、右上に「標」
         if name in catalog.ROADSIGN_MAST_LIGHTS:  # 4・6 車線向けの信号機（#1144）: 柱の立つ側。柱の無い物は左上「柱」と右下「無」（カーソルの札にも出す）
             side = catalog.ROADSIGN_MAST_LIGHTS[name]
             info["icon_mark"] = info["plate_mark"] = MAST_MARK[side]
@@ -174,9 +178,9 @@ def describe(d):
 
 def icon_parts(info):
     """アイコン（32px）の四隅に置く中身。head = 左上の字、bolt = 右上の稲妻、old = 右上の「旧」、struct・curve = 左下の記号、
-    mark = 右下の字（無いものは None か False）"""
+    mark = 右下の字、tag = 右上の種類の字（無いものは None か False）"""
     return dict(head=info["speed"] or info["label"], bolt=info["kind"] == "catenary", old=info["old"],
-                struct=info["struct"], curve=info["curve"],
+                struct=info["struct"], curve=info["curve"], tag=info.get("tag"),
                 mark=VERSION_MARK[info["version"]] + info.get("lane_mark", "") if info["version"] else info.get("icon_mark"))
 
 
@@ -188,7 +192,7 @@ def plate_label(info):
 def missing_glyphs(parts, plate):
     """札に使う字のうち FONT_BDF に無い 1 字の並び（並びの順・重複なし）。2 桁以上の数字は icons.py の DIGITS を使うので数えない。
     parts は icon_parts の結果、plate は plate_label の結果"""
-    words = (parts["head"], parts["mark"], plate, OLD_MARK if parts["old"] else None)
+    words = (parts["head"], parts["mark"], parts.get("tag"), plate, OLD_MARK if parts["old"] else None)
     seen = []
     for w in words:
         for run in re.findall(WORD_RUNS, w or ""):

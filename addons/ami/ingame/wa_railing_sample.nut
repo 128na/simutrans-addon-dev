@@ -56,7 +56,8 @@ hill(false, 1, 0, 14); hill(false, 2, 0, 18); hill(true, 1, 14, 13); hill(true, 
 // 参道: 幅 3 の石畳の外側の辺に石の欄干。真ん中の列に鳥居、奥に社殿と手水舎
 foreach (x in [38, 39, 40]) way(SW, x, 15, x, 22);
 obj(KINDS[0] + "back", 38, 15, 38, 22); obj(KINDS[0] + "front", 40, 15, 40, 22);
-way("ami_sidewalk_torii_red", 39, 19, 39, 20);
+local TS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) TS[d.get_name()] <- d;
+foreach (y in [19, 20]) tr("torii " + y, @() command_x.build_sign_at(pl, g(39, y), TS.ami_sign_torii_red));
 house("ami_shrine_wood", 39, 14, 0); house("ami_chozuya_wood", 38, 14, 0);
 // 温泉街: 北から旅館・歩道・車道・川沿いの歩道（川の側に欄干と行灯）・川・向こう岸の歩道（丸太の柵）・旅館
 way(SW, 44, 15, 56, 15); way(GEN, 44, 16, 56, 16); lay(SW, KINDS[2] + "front", [[44, 17], [56, 17]]);

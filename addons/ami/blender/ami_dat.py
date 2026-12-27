@@ -1732,6 +1732,18 @@ def plaza_item_dat_text(name, kind):
     return NL.join(out) + NL
 
 
+def sign_torii_dat_text(name, material, road):
+    """鳥居の標識（#1595。catalog.SIGN_TORII）。歩道用は waytype=water、道路用は road。車の動きは変えない（single_way・free_route などを付けない）。
+    image[0]〜[3] はシートの列 2〜5（奥と手前の切り分けは torii.sign_sheet）。frontimage は書かない（makeobj が読まずに捨てる）"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。鳥居の標識（下の路面を選べる。{'道路' if road else '歩道'}用）。シートは blender/render.py が描く（torii.py。#1595）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=[f"waytype={'road' if road else 'water'}"],
+                after=[f"cost={SIDEWALK_TORII_VALUES[material]['cost']}", "offset_left=0",
+                       f"icon=> {name}.0.0", f"cursor={name}.0.1,{ROADSIGN_OFFSET}"])
+    for i in range(4):
+        out.append(f"image[{i}]={name}.0.{TORII_COLUMN + i},{ROADSIGN_OFFSET}")
+    return NL.join(out) + NL
+
+
 def depot_floor_keys(kind, src):
     """車庫の床の抜き形に使う way の dat のキー（render.py の _depot_floor_way。#500）。配らない way（catalog.NOT_DISTRIBUTED の
     ami_canal）は dat が src に無いので、同じ中身を作って読む（#1138）"""
@@ -2055,6 +2067,8 @@ def write_all():
         put(name, sidewalk_torii_dat_text(name, material))
     for name, kind in catalog.PLAZA_ITEMS.items():
         put(name, plaza_item_dat_text(name, kind))
+    for name, (material, road) in catalog.SIGN_TORII.items():
+        put(name, sign_torii_dat_text(name, material, road))
 
 
 if __name__ == "__main__":
