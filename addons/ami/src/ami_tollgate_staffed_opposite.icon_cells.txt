@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_tollgate_staffed_opposite cursor 1 2 d6706c7b8257d2ec298c2646229c7930fd6a1d7420c93fadc143146806869c36
-ami_tollgate_staffed_opposite icon 0 2 539711e348c372ffab1f6705341f5f7e93801953bcd30a10741a3bb48c2cfd85
+ami_tollgate_staffed_opposite cursor 1 2 d0fda69e508b90977c80f0c10945b44d4b22a6400c160479178927ce8efff037
+ami_tollgate_staffed_opposite icon 0 2 274e1fcf0e2a53246273f7128ba9aa419e4fdbadd96ec99e527ad7d0be03bb62

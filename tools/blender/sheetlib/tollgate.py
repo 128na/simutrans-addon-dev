@@ -26,7 +26,7 @@ from mathutils import Vector
 from sheet_rows import TOLLGATE_CURSOR_CELL, TOLLGATE_ICON_CELL, TOLLGATE_LAYOUTS, TOLLGATE_SNOW_ROWS
 
 from . import core as C
-from .cells import GROUND_CY, add_glows, dither_alpha, make_sheet, save_empty_cell
+from .cells import GROUND_CY, _srgb_to_linear, add_glows, dither_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
 from .depot import BUILDING_DROP, _depot_render_layer
 from .turntable import plate_snow_material
 
@@ -68,6 +68,22 @@ BAR_Z = 1.15      # 棒の高さ（閉じたとき）
 BAR_LEN = 2.4    # 棒の長さ（島の縁から道路の縁の手前まで）
 
 
+PAINT_RGB = {"temperate": (208, 210, 210), "snow": (216, 218, 220)}   # 路面の矢印の画面の色（日なたの矢印の値。#1583）
+
+
+def paint_material(climate):
+    """路面の矢印の材質。発光だけで光と影を受けない（屋根の影の中でも、日なたと同じ白さにする。#1583）。特殊色ではないので、夜は道路と同じく暗くなる"""
+    name = "tg_paint_" + climate
+    if C.LAYOUT or name in bpy.data.materials:
+        return C.material(name, (1.0, 1.0, 1.0))
+    m = C.material(name, (1.0, 1.0, 1.0))
+    nt = m.node_tree
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (*(_srgb_to_linear(v / 255) for v in PAINT_RGB[climate]), 1)
+    nt.links.new(em.outputs["Emission"], nt.nodes["Material Output"].inputs["Surface"])
+    return m
+
+
 def mat(climate):
     snow = climate == "snow"
     M = C.material
@@ -93,7 +109,7 @@ def mat(climate):
         "red": M("tg_red", (0.55, 0.03, 0.03), 0.5),
         "yellow": M("tg_yellow", (0.75, 0.58, 0.04), 0.6),
         "black": M("tg_black", (0.03, 0.03, 0.035), 0.7),
-        "paint": M("tg_paint_" + climate, (1.0, 1.0, 1.0) if snow else (0.92, 0.92, 0.90), 0.7),
+        "paint": paint_material(climate),
         "cap": M("tg_cap", (0.46, 0.47, 0.46), 0.8),
         "lamp_g": M("tg_lamp_g", (0.02, 0.55, 0.12), 0.3, 0.0, 0.0, "light_green"),   # 信号灯
         "sign_white": M("tg_sign_white", (0.74, 0.74, 0.74), 0.5, 0.0, 0.0, "grey4"),   # 札の字と上の帯。夜も暗くならない灰で、灯った看板に見せる
@@ -177,8 +193,24 @@ def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m, xs=1.0)
     return ob2
 
 
+FONT_JA = "C:/Windows/Fonts/BIZ-UDGothicB.ttc"   # ETC の字。太さで選んだ（YuGothM・YuGothB・Meiryo と比べた。#690）
+
+# ---- 札の面のドット（#1583）。Blender の立体の字は 8〜10px の漢字がつぶれるので、描いた後のシートに、札の面を 1 画素ずつ置く。
+# 字は M+ BITMAP FONTS の gothic 10px（Simutrans に同梱の font/m+10r.bdf。M+ FONTS Copyright (C) 2002-2013 M+ FONTS PROJECT。
+# 改変・再配布・商用とも自由。条件は addons/ami/blender/icon_font.bdf の頭）。「一」だけ、札に収めるため横棒を 9px から 7px に縮めた
+SIGN_GLYPHS = {
+    "一": (".......",) * 5 + ("#######",) + (".......",) * 4,
+    "般": ("..#......", ".#...###.", "####.#.#.", "#..#.#.#.", "##.##..##", "#..#.....", "#########", "#..#.#..#", "##.#..##.", "#.####..#"),
+}
 STAFF_LABEL = "一般"   # 有人の札の文字（ユーザーの決定 2026-12-18。#690。円・¥ も試したが「一般でok」）
-FONT_JA = "C:/Windows/Fonts/BIZ-UDGothicB.ttc"   # 8〜10px の 2 文字でも画数が潰れにくい太さ（YuGothM・YuGothB・Meiryo と比べて選んだ。#690）
+SIGN_GAP = 1            # 字の間（px）
+SIGN_SIZE = (21, 14)    # 札の面の幅・高さ（px）。縁 1・すき間 1・字 17・すき間 1・縁 1
+SIGN_AT = ((93, 156), (115, 179))      # layout ごとの、左の車線の札の左の列と、その列の上の端の行（セルの px。PLATE の絵の位置。上の端は軒の下の縁）
+SIGN_LANE = 26                         # 右の車線の札までの横の px（縦はその半分）
+SIGN_GROUND = {"green": ((41, 107, 67), (33, 73, 49)), "blue": ((41, 67, 143), (32, 48, 98))}   # 札の地の色（layout ごと。Blender が描いた板の色）
+SIGN_LIGHT = {"green": "light_green", "blue": "light_blue"}   # 夜も地の色が分かる縁の発光色（#1583）
+SIGN_LEVEL = 13         # 縁の発光色の濃さ（31 段。8・16・24 は避ける）
+SIGN_WHITE = C.SPECIAL["grey4"][0]
 
 
 def plate(r, cx, face, color, label, m):
@@ -189,9 +221,10 @@ def plate(r, cx, face, color, label, m):
     r.box("plate", cx, y, z0 + bh / 2, w, 0.14, bh, m[color])
     if face > 0:   # 奥（+y）を向く札の面はカメラから見えないので、上の帯と字は置かない（置くと屋根の縁の外に 1px の点になって出た。#1245）
         return
-    r.box("plate_frame", cx, y, z0 + h - 0.05, w, 0.16, 0.1, m["sign_white"])      # 上の縁の白い帯
-    fp, size, xs = {"ETC": (FONT_JA, 1.2, 1.0), "一般": (FONT_JA, 1.1, 1.2)}[label]   # xs: 札は斜めに見えて横が縮むので、字を横に伸ばして補う
-    text_mesh(r, "plate_text", label, fp, size * PLATE_TEXT, cx, z0 + h / 2, y + face * 0.07, face, 0.06, m["sign_white"], xs)
+    if label != "ETC":   # 有人の字は、描いた後に sign_faces がドットで置く
+        return
+    lift = 1 / (C.PX_PER_UNIT * math.sin(math.radians(60)))   # 字を画面で 1px 上げる（下の縁の発光色の線と字の間に、普通の色を 1px 残す）
+    text_mesh(r, "plate_text", label, FONT_JA, 1.2 * PLATE_TEXT, cx, z0 + h / 2 + lift, y + face * 0.07, face, 0.06, m["sign_white"])
 
 
 BACK_NAMES = {"island", "island_top", "island_hz", "island_drum", "road_arrow"}  # 停留所の作りで車両の下（奥の絵）に描く物。ほかは車両の上（手前の絵）
@@ -390,6 +423,68 @@ def _spill_alpha(angle, snow):
     return dither_alpha(v)
 
 
+def _sign_pixels(layout, lane):
+    """札の面の画素 (札の中の列, 行, セルの行, セルの列)。横 2px ごとに 1px ずれる斜めの並び。lane は右の車線なら 1"""
+    left, top = SIGN_AT[layout]
+    down = 1 if layout == 0 else -1
+    left, top = left + SIGN_LANE * lane, top + down * (SIGN_LANE // 2) * lane
+    for i in range(SIGN_SIZE[0]):
+        drop = i // 2 if layout == 0 else -((i + 1) // 2)
+        for j in range(SIGN_SIZE[1]):
+            yield i, j, top + drop + j, left + i
+
+
+def _sign_text(label):
+    """札の字の画素 {(札の中の列, 行)}。横は中央、上は縁とすき間の下から"""
+    width = sum(len(SIGN_GLYPHS[ch][0]) for ch in label) + SIGN_GAP * (len(label) - 1)
+    x, out = (SIGN_SIZE[0] - width) // 2, set()
+    for ch in label:
+        out |= {(x + i, 2 + j) for j, row in enumerate(SIGN_GLYPHS[ch]) for i, c in enumerate(row) if c == "#"}
+        x += len(SIGN_GLYPHS[ch][0]) + SIGN_GAP
+    return out
+
+
+def sign_face(back, front, layout, lane, color, label):
+    """カメラを向く札 1 枚の面を、奥・手前の絵のセル（RGBA）に描く（#1583）。
+
+    まわりの縁 1px は半透明の発光色。本体が下の絵と混ぜるので、奥の絵の同じ画素にも札の地を描く（昼は少し明るい縁。アイコンは半透明を外すので、地の色の縁になる）"""
+    px = list(_sign_pixels(layout, lane))
+    ground, drawn = SIGN_GROUND[color][layout], front.copy()
+    text = _sign_text(label) if label != "ETC" else ()
+    w, h = SIGN_SIZE
+    for i, j, y, x in px:
+        c = ground
+        if (i, j) in text:
+            c = SIGN_WHITE
+        elif label == "ETC" and 2 < i < w - 2 and 2 < j < h - 1 and drawn[y, x, 3]:   # ETC の字は Blender の絵のまま残す
+            c = drawn[y, x, :3]
+        front[y, x] = (*c, 255)
+    light = C.SPECIAL[SIGN_LIGHT[color]][0]
+    special = np.isin(front[..., :3].astype(np.int32) @ (65536, 256, 1), [r * 65536 + g * 256 + b for r, g, b in C.SPECIAL_COLORS]) & (front[..., 3] > 0)
+    for i, j, y, x in px:
+        if i not in (0, w - 1) and j not in (0, h - 1):
+            continue
+        if special[y - 1:y + 2, x - 1:x + 2].any():   # 字・軒の灯・小屋の窓と接する画素は光らせない（特殊色どうしを接させない）
+            continue
+        back[y, x] = (*ground, 255)
+        front[y, x] = (*light, 255 - 8 * (31 - SIGN_LEVEL))
+
+
+def sign_faces(sheet, variant):
+    """書いたシートの、カメラを向く札の面をドットで描き直す（#1583）"""
+    booth, lanes = VARIANTS[variant]
+    color, label = ("green", STAFF_LABEL) if booth == "staffed" else ("blue", "ETC")
+    out, n = load_rgba8(sheet).copy(), C.CELL
+    for season in range(2):
+        for layout, (face, _angle) in enumerate(TOLLGATE_LAYOUT_FACES):
+            back, front = (out[r * n:(r + 1) * n, layout * n:(layout + 1) * n] for r in (season * TOLLGATE_SNOW_ROWS, season * TOLLGATE_SNOW_ROWS + 1))
+            en = -face if lanes == "same_reverse" else face
+            for lane in (0, 1):
+                if (2 * lane - 1 if lanes == "opposite" else en) < 0:   # 札の面が -y を向く車線だけ見える
+                    sign_face(back, front, layout, lane, color, label)
+    save_rgba(sheet, out)
+
+
 def tollgate_sheet(sheet, variant, work):
     """料金所のシート（2 layout × 夏・雪 × 奥・手前。列 2 はアイコン・カーソル）。work は描いたセルを置くディレクトリ"""
     C.set_anchor(GROUND_CY + BUILDING_DROP)
@@ -412,3 +507,5 @@ def tollgate_sheet(sheet, variant, work):
     make_sheet(cells, 2 * TOLLGATE_SNOW_ROWS, TOLLGATE_LAYOUTS + 1, sheet)
     # 屋根の下の淡い光を、奥の絵の透明な画素に足す
     add_glows(sheet, spills, lambda alpha, clear: clear & (alpha > 0))
+    if not C.LAYOUT and C.SCALE == 1:   # 札の面のドットは pak128 の大きさだけ（256 の料金所の絵は作らない。ADR 0015）
+        sign_faces(sheet, variant)
