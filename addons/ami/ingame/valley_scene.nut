@@ -102,7 +102,7 @@ function ropeway() {
     depo.append_vehicle(pl, convoy_x(0), cabin);
     local l = depo.get_convoy_list(), cnv = l[l.len() - 1];
     cnv.change_schedule(pl, schedule_x(wt_monorail, [schedule_entry_x(g(18, -8), 0, 0), schedule_entry_x(g(18, 12), 0, 0)]));
-    if (!depo.start_convoy(pl, cnv)) report += "ゴンドラ=[出せない]\n";
+    if (!depo.start_convoy(pl, cnv) || cnv.is_in_depot()) report += "ゴンドラ=[出せない]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
   }
 }
 // 木柱の架線の単線（y=17）。鉄橋の西に駅（分岐で 2 線）、踏切。東の先は峠の下
