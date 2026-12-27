@@ -11,6 +11,8 @@
 //   正面の駐車場 x=8..16・y=-5..-3、庭 x=19..25・y=-4..-3、バス停 (12,-1)
 //   ターミナルの列 y=0（x=7..20。管制塔 (7,0)、貨物の上屋 (19,0)、レーダー (20,0)）
 //   大型の駐機場: 真ん中 (10,2)・(14,2)。3×3 の北の真ん中の升はゲートの建物（周りの 8 升の 1 つに建物を置くと同じ駅になる）。小型の停留所 (18,1)
+//   3×3 の格納庫の隣の停留所 (3,2)、過走帯と進入灯を建てるための小型の停留所 (36,10)（(36,9)-(36,10) はどの誘導路にもつながない）
+//   タクシー乗り場 x=19..22・y=-6、その南の道 x=17..26・y=-5
 //   格納庫 x=0..2・y=1..3（口は南）。駐機場の南のエプロン y=4..5、平行誘導路 y=8、取付誘導路 x=4・x=28、滑走路 y=12（x=-4..34）、過走帯 x=35..38
 local OX = 100;
 local OY = 400;
@@ -95,10 +97,10 @@ function hangar() {
   // (4,8) は取付誘導路の T 字・十字の升。ここまでの順だと東と南の向きが付かない（2026-12-28 の実測。原因は未確認）ので引き直す
   way(TX, 4, 9, 4, 8); way(TX, 3, 8, 5, 8);
   tr("bay", @() command_x.build_depot(pl, g(1, 3), building_desc_x("ami_hangar_3x3_bay")));
-  // 過走帯と進入灯（東の端。停留所の隣にしか建たないので、誘導路の短い枝に停留所を置く）
+  // 過走帯と進入灯（東の端。停留所の隣にしか建たないので、どこにもつながない 2 升の誘導路に停留所を置く）。進入灯は過走帯の中央の列 (y=12)
   way(TX, 36, 9, 36, 10); stop("AirStop_AirportBlg", 36, 10);
   tr("overrun", @() command_x.build_station(pl, g(35, 11), building_desc_x("ami_runway_overrun"), 8));
-  tr("lights", @() command_x.build_station(pl, g(39, 11), building_desc_x("ami_runway_approach_lights"), 8));
+  tr("lights", @() command_x.build_station(pl, g(39, 12), building_desc_x("ami_runway_approach_lights"), 8));
 }
 function parking() {
   // ターミナルの正面（北側）の駐車場と、その間の通路
@@ -142,6 +144,7 @@ function city() {
 function verify() {
   local h = tile(12, -1).get_halt(); if (h != null) h.set_name((OX >= 512 ? "雪の" : "") + "山の空港");
   foreach (q in [[12, -1], [11, 0], [10, 2], [14, 2], [18, 1], [3, 2], [36, 10]]) { local h = tile(q[0], q[1]).get_halt(); checks += "[駅] " + q[0] + "," + q[1] + " " + (h == null ? "無し" : "id=" + h.id + " " + h.get_name()) + "\n"; }
+  foreach (q in [[11, 0], [10, 2], [14, 2], [18, 1]]) { local a = tile(q[0], q[1]).get_halt(); if (h == null || a == null || a.id != h.id) report += "駅が分かれた " + q[0] + "," + q[1] + "\n"; }
 }
 local STEPS = [["city", city], ["land", land], ["roads", roads], ["airfield", airfield], ["terminal", terminal], ["hangar", hangar], ["parking", parking], ["garden", garden], ["green", green], ["planes", planes], ["verify", verify]];
 foreach (q in STEPS) if (STAGE == "" || STAGE == q[0]) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
