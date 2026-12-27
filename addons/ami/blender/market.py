@@ -1,7 +1,7 @@
 """漁港の岸壁の奥に建てる荷さばき場（屋根だけの上屋。#1645）のシート。1×1 の建物で、並ぶ向き（x）に置くと 1 棟の長い上屋につながる。
 
 片流れの屋根（海の側が高い）で、壁は無い。荷は fish（魚箱）・cart（台車と台はかり）・empty（荷なし。長い並びに挟んで、荷のくり返しを崩す）の 3 つ。屋根・柱・床は同じ。
-魚箱の大きさ・形・色は、漁具の絵（fishing.py の FISH_BOX・BOX_BLUE・BOX_WHITE・fish_box）とそろえる。
+魚箱の大きさ・形・色は、漁具の絵（fishing.py の stack と定数）をそのまま使う。
 
 座標は layout 0: x = 並ぶ向き、-y = 海の側（正面）、z = 上。layout k は 90 度 × k 回す（quay.py の SIDES["straight"] と同じ）。
 シートの並び: 列 = layout 0〜3、行 0 = 夏の奥の絵・行 1 = 雪の奥の絵・行 2 = 夏の手前の絵・行 3 = 雪の手前の絵（手前の絵は夜の光だけ）。
@@ -22,6 +22,7 @@ import bpy
 import numpy as np
 import quay
 import sheetlib as R
+from fishing import BOX_BLUE, BOX_WHITE, FISH_BOX, ICE as ICE_RGB, stack
 from mathutils import Matrix
 from sheetlib import core as C
 from sheetlib.cells import SPECIAL, _ground_mask, dither_alpha, put_glow, save_rgba
@@ -44,8 +45,6 @@ WET, TRODDEN = (0.72, 0.75, 0.79), (0.70, 0.71, 0.73)          # 荷のまわり
 GLOW_LEVEL, GLOW_SNOW = 10.0, 0.7  # 夜の光の、いちばん明るい所の段（31 段のうち）と、雪の絵の倍率
 LAMP_X = 0.62                      # 灯具の半分の長さ
 
-FISH_BOX = (1.50, 1.05, 0.46)                                   # 魚箱の長さ・幅・高さ（fishing.py と同じ値）
-BOX_BLUE, BOX_WHITE, ICE_RGB = (72, 128, 170), (226, 226, 218), (190, 206, 214)   # sRGB（同上）
 FOAM_BOX = (1.24, 0.86, 0.46)                                   # ふたをした発泡の箱
 
 
@@ -64,7 +63,6 @@ BASE = flat("market_base", (0.50, 0.495, 0.475), 0.9)           # 柱の根巻�
 LAMP = flat("market_lamp", (0.075, 0.075, 0.075), 0.5)          # 軒の灯具（色は描いた後に #4D4D4D にする）
 ROOF_SNOW = "market_roof_snow"
 FOAM, FOAM_LID, FOAM_LINE = srgb("foam", BOX_WHITE, 0.95), srgb("foam_lid", BOX_WHITE, 1.10), srgb("foam_line", BOX_WHITE, 0.50)
-ICE = srgb("ice", ICE_RGB)
 FISH = flat("market_fish", (0.15, 0.22, 0.29), 0.5)
 FISH_RED = flat("market_fish_red", (0.50, 0.17, 0.125), 0.6)
 WOOD = flat("market_wood", (0.36, 0.25, 0.145), 0.9)
@@ -160,29 +158,28 @@ def foam(k, x, y, z=FLOOR, deg=0, n=1):
     return z
 
 
+class _Boxes:
+    """fishing.py の fish_box・stack が描く先を、この Kit にするための台（色は同じ値の材質に置き換える）"""
+
+    def __init__(self, k, m):
+        self.k, self.m = k, m
+
+    def at(self, x, y, z=0.0, turn=0.0):
+        return _Boxes(self.k, self.m @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z"))
+
+    def add(self, verts, faces, rgb):
+        self.k.add(srgb("box_%02x%02x%02x" % tuple(rgb), rgb), ([self.m @ C.Vector(v) for v in verts], faces))
+
+
 def crate(k, x, y, z=FLOOR, deg=0, n=1, rgb=BOX_WHITE, fish=None):
-    """口の開いた魚箱を n 段（形は fishing.py の fish_box）。fish は、いちばん上の箱の氷に載せる魚の材質（None は空き箱）"""
-    a, b, h = FISH_BOX[0] / 2, FISH_BOX[1] / 2, FISH_BOX[2]
-    t, s, tag = 0.12, 0.93, "blue" if rgb == BOX_BLUE else "white"
-
-    def loop(dx, dy, zz):
-        return [(-dx, -dy, zz), (dx, -dy, zz), (dx, dy, zz), (-dx, dy, zz)]
-
-    def ring(i):
-        return [(i + j, i + (j + 1) % 4, i + 4 + (j + 1) % 4, i + 4 + j) for j in range(4)]
-    for i in range(n):
-        full = fish is not None and i == n - 1
-        deep = h - 0.08 if full else h * 0.55
-        geos = [(srgb(tag + "_side", rgb, 0.72), loop(a * s, b * s, 0) + loop(a, b, h - 0.12), ring(0)),
-                (srgb(tag + "_rim", rgb, 1.16), loop(a + 0.03, b + 0.03, h - 0.16) + loop(a + 0.03, b + 0.03, h) + loop(a - t, b - t, h), ring(0) + ring(4)),
-                (srgb(tag + "_in", rgb, 0.66), loop(a - t, b - t, h) + loop(a - t, b - t, deep), ring(0)),
-                (ICE if full else srgb(tag + "_floor", rgb, 0.50), loop(a - t, b - t, deep), [(0, 1, 2, 3)])]
-        if full:
-            geos += [(fish, *box(u - 0.11, u + 0.11, -0.33, 0.30, deep - 0.05, deep + 0.05)) for u in (-0.40, 0.0, 0.40)]
-        for mat, v, f in geos:
-            k.add(mat, _turned(([C.Vector(p) + C.Vector((0, 0, z)) for p in v], f), x + 0.03 * (i % 2), y, deg + (3 if i % 2 else 0)))
-        z += h - 0.02
-    return z
+    """口の開いた魚箱を n 段（fishing.py の stack）。fish は、いちばん上の箱の氷に載せる魚の材質（None は空き箱）"""
+    stack(_Boxes(k, Matrix.Translation((0, 0, z))), x, y, n, rgb, deg, ICE_RGB if fish else None)
+    if fish:
+        odd, deep = (n - 1) % 2, FISH_BOX[2] - 0.08
+        top = z + (n - 1) * (FISH_BOX[2] - 0.02)
+        for u in (-0.40, 0.0, 0.40):
+            v, f = box(u - 0.11, u + 0.11, -0.33, 0.30, top + deep - 0.05, top + deep + 0.05)
+            k.add(fish, _turned((v, f), x + 0.03 * odd, y, deg + (3 if odd else 0)))
 
 
 def pallet(k, x0, x1, y0, y1):

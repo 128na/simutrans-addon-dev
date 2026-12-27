@@ -803,6 +803,15 @@ def quay_dat_text(name):
     return NL.join(out + _quay_images(name)) + NL
 
 
+def fishing_dat_text(name):
+    """漁港の飾り（#1643。ADR 0058）の dat。シートの列は向き、行は夏・雪（fishing.py）。費用は盛土の建物と同じ"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。漁港の飾り。シートは blender/render.py が描く（fishing.py）", "building", name, QUAY_INTRO_YEAR, before=["type=cur"],
+                after=[f"dims=1,1,{catalog.FISHING_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1", QUAY_CLIMATES,
+                       f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
+    out += [f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}" for layout in range(catalog.FISHING_LAYOUTS) for season in (0, 1)]
+    return NL.join(out) + NL
+
+
 def quay_stop_dat_text(name):
     """岸壁の護岸の船の停留所の版の dat。荷を扱わず（enables_* を書かない）、容量も持たない（capacity=0。書かないと level から付く）。
     icon・cursor が無いと、置いたときにゲームが落ちる。セルはシートの右の列"""
@@ -2061,6 +2070,8 @@ def write_all():
     for name in catalog.QUAY_BUILDINGS:
         put(name, quay_dat_text(name))
     put(catalog.QUAY_STOP, quay_stop_dat_text(catalog.QUAY_STOP))
+    for name in catalog.FISHING_BUILDINGS:
+        put(name, fishing_dat_text(name))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:

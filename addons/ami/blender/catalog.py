@@ -514,6 +514,12 @@ QUAY_BUILDINGS = {f"{PREFIX}quay_{_k}": _k for _k in ("straight", "corner", "inn
 QUAY_STOP = f"{PREFIX}quay_stop"
 QUAY_LAYOUTS = 4
 QUAY_PAVING = sidewalk("concrete")
+# 漁港の飾り（#1643。ADR 0058）: 絵は fishing.py。1×1 の名所の建物で 4 向き。名前 → (fishing.py の作り, 足元)。
+# 足元は pave（明るいコンクリートの舗装の絵。舗装の上に置く）か grass（透かし。草の上に置く）
+FISHING_BUILDINGS = {f"{PREFIX}fishing_{_n}": _v for _n, _v in {
+    "net": ("net_a", "pave"), "net_grass": ("net_a", "grass"), "pots": ("gear_b", "pave"), "boxes": ("gear_a", "pave"),
+    "wooden_boat": ("boat_a", "pave"), "wooden_boat_grass": ("boat_a", "grass"), "boat": ("boat_c", "pave")}.items()}
+FISHING_LAYOUTS = 4
 # 歩道の way の全部（地上の種類と高架）。dat・シート・アイコンの決まりは同じ
 SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS) + (SIDEWALK_ELEV,)
 # 参道の鳥居（#1504）: 敷石の歩道の way の版で、鳥居を手前の絵に持つ。絵は blender/torii.py、敷石は ami_sidewalk のシートを指す。名前 → 材
@@ -826,6 +832,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
     ("quay_stop$", NameKind("canal", "岸壁の護岸（船の停留所）", speed=False, icon="quay_stop", mark="岸")),  # #1638
     ("quay_", NameKind("canal", "岸壁の護岸", speed=False)),
+    ("fishing_", NameKind("canal", "漁港の飾り", speed=False)),  # #1643
     ("ryokan_", NameKind("road", "旅館", speed=False)),  # 和風の旅館（#1508）
     ("shrine_", NameKind("road", "社殿", speed=False)),  # 山の小さな神社の社殿（#1510）
     ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
