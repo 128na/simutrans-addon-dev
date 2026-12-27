@@ -107,6 +107,7 @@ import power_yard  # noqa: E402  見た目だけの変電設備（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import fishing  # noqa: E402  漁港の飾り（#1643）
+import fishing_sheds  # noqa: E402,F401  漁港の番屋と漁具倉庫（#1658。fishing.KINDS に足す）
 import market  # noqa: E402  漁港の荷さばき場（#1645）
 import breakwater  # noqa: E402  胸壁つきの岸壁と灯台（#1646）
 import quay  # noqa: E402  岸壁の護岸と明るいコンクリートの舗装（#1638）

@@ -90,7 +90,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 温泉街の橋 | `ami_sidewalk_bridge_arch`（朱塗りの反り橋。行灯つき）・`ami_sidewalk_bridge_wood`（木の小橋）と、道路用の `…_road`。2 段掘った溝に架ける橋（反り橋は 1 マス、木の小橋は 3 マスまで）。前の版の高架の way は同じ名前でアイコン無しのまま残す。#1505・#1594・ADR 0053。[「作り」](docs/objects/onsen-bridge.md) |
 | 岸壁の護岸と明るいコンクリートの舗装 | `ami_quay_stop`（直線の岸の船の停留所）・`ami_quay_straight`・`ami_quay_corner`・`ami_quay_inner`（名所の建物。公共事業者）と、歩道の舗装 `ami_sidewalk_concrete`・`…_road`。海岸の坂を天端の平らな岸壁にする。#1638・ADR 0058・0059。[「作り」](docs/objects/quay.md) |
 | 胸壁つきの岸壁と小さな灯台 | `ami_quay_wall_stop`（直線の岸の船の停留所）・`ami_quay_wall_corner`・`ami_quay_wall_inner`（名所の建物）と `ami_lighthouse_red`・`ami_lighthouse_white`（1×1 の名所の建物。公共事業者。4 向き）。防波堤の外海の側と堤の先端に置く。#1646。[「作り」](docs/objects/quay.md) |
-| 漁港の飾り | `ami_fishing_net`・`…_net_grass`（網干し場）・`…_pots`（蛸壺と浮標）・`…_boxes`（魚箱と浮子）・`…_wooden_boat`・`…_wooden_boat_grass`（引き揚げた和船）・`…_boat`（引き揚げた漁船）。1×1 の名所の建物（公共事業者）。4 向き、夏・雪。#1643・ADR 0058。[「作り」](docs/objects/fishing.md) |
+| 漁港の飾り | `ami_fishing_net`・`…_net_grass`（網干し場）・`…_pots`（蛸壺と浮標）・`…_boxes`（魚箱と浮子）・`…_wooden_boat`・`…_wooden_boat_grass`（引き揚げた和船）・`…_boat`（引き揚げた漁船）・`…_banya`・`…_banya_grass`（番屋）・`…_gear_shed`・`…_gear_shed_grass`（漁具倉庫。夜の灯。#1658）。1×1 の名所の建物（公共事業者）。4 向き、夏・雪。#1643・ADR 0058。[「作り」](docs/objects/fishing.md) |
 | 歩行者の吊り橋 | `ami_sidewalk_bridge_suspension`（木の主塔の吊り橋。歩道用。長さ 7 マスまで）。#1514。[「作り」](docs/objects/suspension-bridge.md) |
 | 歩道橋（階段） | `ami_sidewalk_bridge_stairs`（地上から高架の歩道へ上がる階段の橋。歩道用。長さ 7 マスまで）。#1596。[「作り」](docs/objects/sidewalk-stairs-bridge.md) |
 | 和風の旅館 | `ami_ryokan_2f`・`ami_ryokan_3f`・`ami_ryokan_copper`（1×1）・`ami_ryokan_garden`（庭のある 1×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1508・ADR 0053。[「作り」](docs/objects/ryokan.md) |

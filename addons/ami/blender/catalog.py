@@ -523,7 +523,9 @@ LIGHTHOUSES = {f"{PREFIX}lighthouse_{_p}": _p for _p in ("red", "white")}
 # 足元は pave（明るいコンクリートの舗装の絵。舗装の上に置く）か grass（透かし。草の上に置く）
 FISHING_BUILDINGS = {f"{PREFIX}fishing_{_n}": _v for _n, _v in {
     "net": ("net_a", "pave"), "net_grass": ("net_a", "grass"), "pots": ("gear_b", "pave"), "boxes": ("gear_a", "pave"),
-    "wooden_boat": ("boat_a", "pave"), "wooden_boat_grass": ("boat_a", "grass"), "boat": ("boat_c", "pave")}.items()}
+    "wooden_boat": ("boat_a", "pave"), "wooden_boat_grass": ("boat_a", "grass"), "boat": ("boat_c", "pave"),
+    # 番屋と漁具倉庫（#1658）: 絵は fishing_sheds.py。夜は窓が灯る
+    "banya": ("banya", "pave"), "banya_grass": ("banya", "grass"), "gear_shed": ("gear_shed", "pave"), "gear_shed_grass": ("gear_shed", "grass")}.items()}
 FISHING_LAYOUTS = 4
 # 歩道の way の全部（地上の種類と高架）。dat・シート・アイコンの決まりは同じ
 SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS) + (SIDEWALK_ELEV,)
