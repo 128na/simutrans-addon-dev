@@ -162,6 +162,7 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 | `ami_control_tower` | 事務所と管制塔。屋根の頂 25m（20m の案はターミナルから出が小さく落とした。2026-12-28、見本） | 1 |
 | `ami_airport_lounge` | 搭乗待合と固定橋 | 2 |
 
+- 夜の灯りは窓・入口・軒の灯・壁の灯だけで、地面は光らせない。影の舗装を夜も暗くならない灰（`#6B6B6B`・`#9B9B9B`）に塗ると、夜に四角い明るい面に見える（2026-12-28。`addon_check` の v64）。`tests/test_airport_night_grey.py` が、この灰の 64 画素を超えるかたまりを落とす（うす暗い窓は最大 48 画素）。
 - 固定橋の向きの制限（2026-12-28。`addon_check` の v64 で撮影）: 固定橋の先が前の扉に合うのは、搭乗待合が駐機場の北か西（回していない画面の右上・左上）にある向き。南・東では、飛行機は升の先の辺で止まって機首が待合の升に入り、待合の升の舗装に隠れる（建物を狭めても隠れる画素数は同じだった）。地図を回すと建物の layout も飛行機の向きも回る（`gebaeude_t::rotate90`・`vehicle_base_t::rotate90`。OTRP-KUTAv6 の読み）ので、北・西に置いた物も南・東の見え方になる。待合を停留所に変える案は、飛行機の停まり先になるので採らない
 - どれも `type=extension`（`waytype=air`・1 升・向き 4。0 = 駐機場の側が南・1 = 東・2 = 北・3 = 西）、`cost`・`maintenance` は書かない（大型の駐機場と同じ）
 - 向きを選ばずに置くと、本体が隣の駅の升から向きを決める（`simtool.cc` の `tool_station_building_aux`）。東西に並べると東西向き（90 度違う向き）になる。遊ぶ人は Ctrl を押しながら道具を選んで向きを選ぶ（`tool_build_station_t::init`。2026-12-28、OTRP-KUTAv6 の読み）。スクリプトの `command_x.build_station` の向きの引数は方角（ribi。南 = layout 0、東 = 1、北 = 2、西 = 3）で、0 は自動（`script/api/api_command.cc` の `build_station_rotation`）

@@ -11,8 +11,7 @@
 シートの並び（tools/blender/sheet_rows.py の AIR_BUILDING_*）: 列 = 向き 0〜3、行 0 = 夏・行 1 = 雪。右端の列はアイコン・カーソル（ここでは空けておく）。
 
 夜: 窓は間ごとに 3 段（ROOMS）。明るい部屋（win。夜は黄）・うす暗い部屋（at_dim。昼も夜も同じ灰で、夜の壁より少し明るい）・灯らない間（st_pane）。
-入口・軒の灯・壁の灯は特殊色の白。足元の明かり（POOLS）は、昼も建物の影になっている舗装の画素だけを、昼も夜も同じ灰にする
-（昼は影の色とほぼ同じで目立たず、夜だけ明るく残る。日なたの画素に置くと、昼に染みに見える）。
+入口・軒の灯・壁の灯は特殊色の白。地面の画素は特殊色にしない（影の舗装を夜も暗くならない灰にすると、夜に四角い明るい面に見える。#1692）。
 """
 import math
 import os
@@ -484,15 +483,6 @@ BUILDERS = {
     "main": build_main, "annex": build_annex, "annex_solar": build_annex_solar, "deck": build_deck, "corner": build_corner, "corridor": build_corridor,
     "tower": build_tower, "lounge": build_lounge,
 }
-# 足元の明かり: モデルの (x0, x1, y0, y1)。左右を裏返す待合は、描くときに裏返す
-POOLS = {
-    "main": ((-4.4, 4.4, BACK, 3.6),), **{n: ((-4.4, 4.4, BACK, 2.7),) for n in ("annex", "annex_solar", "deck")},
-    "corner": ((-4.4, 2.7, BACK, 2.7), (BACK, 2.7, -4.4, BACK)), "corridor": ((-4.6, 4.6, *CORRIDOR),),
-    "tower": ((-2.6, 1.2, 6 * M, 3.4), (6 * M, 3.4, -2.0, 1.4), (-3.4, -6 * M, -2.0, 1.4)),
-    "lounge": ((-4.6, 1.2, LOUNGE_Y0 - 1.0, LOUNGE_Y0), (LOUNGE_X1, LOUNGE_X1 + 1.1, LOUNGE_Y0 - 1.0, E), (-4.7, -3.2, -4.4, LOUNGE_Y0)),
-}
-
-
 # ---------------------------------------------------------------- 描く
 def _model_xy(layout):
     """画素 → その地面の点の、モデルの (x, y)。駐機場の側が y の負"""
@@ -526,19 +516,6 @@ def _ground(name, plates, solids, layout, snow, walk, corner=False):
     return rgb, dark
 
 
-def _light_pools(mask, rgb, free, kind, layout, snow, mirror):
-    """足元の明かり: 建物の影の中の舗装（free）のうち、POOLS の範囲の敷石の面を、昼も夜も同じ灰にする。目地は残す（1 枚の板に見えない）"""
-    x, y = _model_xy(layout)
-    x = -x if mirror else x
-    lum = rgb.mean(-1)
-    for x0, x1, y0, y1 in POOLS[kind]:
-        where = free & (x > x0) & (x < x1) & (y > y0) & (y < y1)
-        if where.any():
-            where &= lum >= min(np.percentile(lum[where], 28), 0.92 * np.median(lum[where]))      # 暗い目地だけを残す（敷石の色むらや舗装の粒で抜くと、散った点に見える）
-            for part, grey in ((where & (lum < 135), "grey1"), (where & (lum >= 135), "grey2")):      # 明るい方は、雪の歩道の影
-                mask[part] = (_code(SPECIAL_NAMES.index(grey)), 0, 0, 255)
-
-
 def _crisp_mask(name, path):
     """特殊色の番号の絵を、縁をぼかさずに描き直す（ぼかすと、窓と軒の灯の境に別の特殊色の点が出る）"""
     sc = bpy.context.scene
@@ -566,7 +543,7 @@ def _draw(name, kind, layout, snow):
             solids += L._stand_objects(L.STAND_SIDES[layout], snow, 1 + L.DOOR_SHIFT[L.STAND_SIDES[layout]], ghost=True)
     w = E + 0.5                                        # 影を見る板。升より広くして、升の縁の画素まで影を拾う（色は _ground が塗る）
     plates = [mesh_object("airport_plate", [(-w, -w, A.PLANE_Z), (w, -w, A.PLANE_Z), (w, w, A.PLANE_Z), (-w, w, A.PLANE_Z)], [(0, 1, 2, 3)], make_material(A._PLATE_MAT))]
-    rgb, dark = _ground(name, plates, solids, layout, snow, not lounge, kind == "corner")
+    rgb, _ = _ground(name, plates, solids, layout, snow, not lounge, kind == "corner")
     for ob in plates:
         ob.visible_camera = False
     path = render_cell(name)
@@ -582,7 +559,6 @@ def _draw(name, kind, layout, snow):
     cut_alpha(out, ALPHA_KEEP if lounge else 128)
     im = np.where(ground[..., None], im, out)
     mask = SB._read_mask(path)
-    _light_pools(mask, rgb, ground & dark & (top[..., 3] == 0), kind, layout, snow, mirror)
     im[:, :CELL // 2 - 64 * SCALE] = 0                 # 升の幅の外は出さない
     im[:, CELL // 2 + 64 * SCALE:] = 0
     mask[im[..., 3] == 0] = 0
