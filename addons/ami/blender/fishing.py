@@ -184,20 +184,24 @@ def rack(k, y, x0, x1, spans=2):
 
 
 def hung_net(k, y, x0, x1, rgb, dark, floats, spans=2, seed=0):
-    """横木から手前へ垂らした網。裾は架けの間でたるみ、上の縁に浮子が並ぶ"""
-    length = x1 - x0
+    """横木をまたいで手前と裏の両側へ垂らした網。裾は架けの間でたるみ、上の縁に浮子が並ぶ。
+    斜めの面は反対側から見ると視線とほぼ平行で棒に見えるので、片側だけにしない。
+    裏の面は、手前から見たときに視線とほぼ平行になる傾きにし、両端も内へ寄せて、手前の網の目を埋めない"""
+    # side は -1 = 手前、1 = 裏。lift は横木から上の縁まで、drop と out は裾までの下がりと張り出し
+    for side, inset, lift, drop, out in ((-1, 0.0, 0.08, RACK_H - 0.26, 0.85), (1, 0.5, -0.08, 1.08, 1.05)):
+        a, length = x0 + inset, x1 - x0 - 2 * inset
 
-    def f(u, v):
-        belly = abs(math.sin(math.pi * u * spans))
-        z = RACK_H + 0.08 - v * (RACK_H - 0.26 - 0.24 * (1 - belly))
-        return x0 + length * u, y - 0.16 - (0.85 + 0.18 * math.sin(9 * u + seed)) * v ** 1.3, z
-    k.net(f, max(4, round(length / MESH * 2)), 5, rgb)
-    k.tube([f(i / 24, 1) for i in range(25)], 0.10, dark, 6)                  # 裾の綱
-    k.tube([f(i / 24, 0) for i in range(25)], 0.13, dark, 6)                  # 横木に掛けた縁
-    n = round(length / HUNG_FLOAT_STEP)
-    for i in range(n):
-        p = f((i + 0.5) / n, 0)
-        k.ball(p[0], p[1] - 0.10, p[2] + 0.04, 0.17, floats)
+        def f(u, v):
+            belly = abs(math.sin(math.pi * u * spans))
+            z = RACK_H + lift - v * (drop - 0.24 * (1 - belly))
+            return a + length * u, y + side * (0.16 + (out + 0.18 * math.sin(9 * u + seed)) * v ** 1.3), z
+        k.net(f, max(4, round(length / MESH * 2)), 5, rgb)
+        k.tube([f(i / 24, 1) for i in range(25)], 0.10, dark, 6)              # 裾の綱
+        k.tube([f(i / 24, 0) for i in range(25)], 0.13, dark, 6)              # 横木に掛けた縁
+        n = round(length / HUNG_FLOAT_STEP)
+        for i in range(n):
+            p = f((i + 0.5) / n, 0)
+            k.ball(p[0], p[1] + side * 0.10, p[2] - side * 0.04, 0.17, floats)
 
 
 def net_a(k):
