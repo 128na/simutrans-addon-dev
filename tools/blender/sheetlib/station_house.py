@@ -109,7 +109,7 @@ def _house(m, layout):
     plaster, timber, tile, rib, cap = P.CREAM, P.WOOD_DK, P.KAWARA, P.KAWARA_RIB, P.KAWARA_CAP
     board = P.WOOD
     sash = flat("ek_sash", (0.40, 0.250, 0.135), 0.8)
-    yard = P.SNOW_GROUND if snow else mottled("ek_yard", (0.40, 0.37, 0.315), 0.08, 2.4, 0.12)
+    yard = P.SNOW_OPEN if snow else mottled("ek_yard", (0.40, 0.37, 0.315), 0.08, 2.4, 0.12)
     x0, x1, y0, y1 = -4.1, 3.3, -0.9, 4.3
     yc, eave, top = (y0 + y1) / 2, 2.42, 4.25
     ov = 0.55

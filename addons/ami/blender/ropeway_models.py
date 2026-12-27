@@ -8,7 +8,7 @@ import math
 
 from mathutils import Vector
 from sheetlib import core
-from sheetlib.depot_model import SNOW, SNOW_GROUND, SNOW_LOW, _prism, box, company, cyl, ex_x, ex_y, fbox, flat, fpoly, mottled
+from sheetlib.depot_model import SNOW, SNOW_LOW, SNOW_OPEN, _prism, box, company, cyl, ex_x, ex_y, fbox, flat, fpoly, mottled
 
 U = 2.5          # 索の横の位置（タイルの 1/4。OTRP の車両オフセット量 16 で車両がここへ寄る）
 ZR = 4.6         # 索の高さ（36px）
@@ -369,7 +369,7 @@ def base_hall(snow=False):
     """山麓の駅舎（隣のマスに建てる建物）。入口は北（索と反対の側）。1 マス"""
     m = Parts(snow)
     X, Y = 4.2, 4.2
-    m.add("ground", SNOW_GROUND if snow else DECK, box(-5, 5, -5, 5, -0.13, 0.0))
+    m.add("ground", SNOW_OPEN if snow else DECK, box(-5, 5, -5, 5, -0.13, 0.0))
     curve = [(-4.7, 3.7), (0, 6.3), (4.7, 3.7)]
     for sd in "ew":
         m.add(sd, STONE, fbox(sd, X, -4.8, Y, 0, 0.8, -0.3, 0.1))

@@ -138,6 +138,8 @@ def company(name, v=0.35):
 
 
 def _make(spec):
+    if spec == SNOW_OPEN:
+        return material("depot_" + spec[1], spec[2], rough=spec[3], emit=shared_parts.SITE_SNOW_OPEN_EMIT)
     if spec[0] == "flat":
         return material("depot_" + spec[1], spec[2], rough=spec[3], special=spec[4])
     _, name, rgb, amp, grain, stain, kw = spec
@@ -145,7 +147,8 @@ def _make(spec):
 
 
 SNOW = flat("snow", (0.86, 0.90, 0.96), 0.9)
-SNOW_GROUND = flat("snow_ground", shared_parts.SITE_SNOW["trodden"], 0.9)   # 踏まれた庭の雪
+SNOW_GROUND = flat("snow_ground", shared_parts.SITE_SNOW["trodden"], 0.9)   # 踏まれた庭の雪（車庫）
+SNOW_OPEN = flat("snow_open", shared_parts.SITE_SNOW["open"], 0.9)           # 踏まれていない敷地の雪
 SNOW_LOW = flat("snow_low", (0.66, 0.73, 0.83), 0.9)         # 雪の屋根の筋
 GLASS = flat("glass", (0.055, 0.085, 0.115), 0.25)           # 灯らない窓
 SKY = flat("glass_sky", (0.20, 0.29, 0.36), 0.25)            # 窓の上の、空を映した明るい所
