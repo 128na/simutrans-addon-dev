@@ -691,9 +691,13 @@ class DatTest(unittest.TestCase):
         for v in ("back", "front", "twin"):
             wood, pole = self.dats[f"ami_wall_rail_woodpole_{v}_catenary"], self.dats[f"ami_wall_rail_pole_{v}_catenary"]
             self.assertEqual({k: x.replace("_woodpole_", "_pole_") for k, x in wood.items()}, pole, v)
+            if v != "twin":  # 奥・手前は自分のシートを指す（コンクリートのシートを指しても、上の比べは通る）
+                refs = [x for k, x in wood.items() if k.startswith(("backimage", "frontimage", "backdiagonal", "frontdiagonal")) and x != "-"]
+                self.assertTrue(refs and all(x.split(".")[0].lstrip("> ") == f"ami_wall_rail_woodpole_{v}_catenary" for x in refs), v)
         # 本体の get_overhead_line（貨物の AI の電化など）は、名前の先頭 16 字の和 % 101 がいちばん小さい架線を選ぶ。木柱の版が先頭に来ない
         bag = lambda name: sum(name.encode()[:16]) % 101  # noqa: E731
-        self.assertGreater(bag("ami_wall_rail_woodpole_back_catenary"), bag("ami_wall_rail_back_catenary"))
+        electrics = [n for n, d in self.dats.items() if d["obj"] == "way-object" and d.get("waytype") == "track" and d.get("own_waytype") == "electrified_track"]
+        self.assertEqual(min(electrics, key=bag), "ami_wall_rail_back_catenary")
         # 分け合うタイル用は、西の線（nw・sw）が奥の版、東の線（ne・se）が手前の版のシートを借りる
         for form in ("pole", "woodpole", "gate"):
             twin = self.dats[f"ami_wall_rail_{form}_twin_catenary"]
