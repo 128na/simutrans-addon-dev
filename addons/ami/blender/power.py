@@ -194,6 +194,18 @@ def tower(cv, s, at=(0, 0), z0=0.0, axes=(0,), feet=None, drop=0.0, snow=False, 
         hi = sorted({low, *(a for a in s.arms), *(a - 0.35 for a in s.arms[:2])} | {s.height})
         if s.leg > 1:
             hi = sorted(set(hi) | {(a + b) / 2 for a, b in zip(s.arms[1:], s.arms)})
+        feet_z = []                          # 脚ごとの基礎の高さ（z0 から）。坂の上側の脚は短い
+        for i in range(4):
+            xy = corner(i, 0)
+            feet_z.append(ground(xy[0], xy[1]) - z0)
+
+        def brace(a, za, b, zb, col, bias=0.0):
+            """脚 a の高さ za から脚 b の高さ zb への斜材。基礎より下の端は、その脚の基礎で止める"""
+            fa, fb = feet_z[a % 4], feet_z[b % 4]
+            if zb <= fa and zb <= fb:
+                return
+            cv.line(corner(a, max(za, fa)), corner(b, max(zb, fb)), col, bias)
+
         for i in range(4):                   # 4 つの面: 斜めの材。奥の 2 面は暗く、片方だけ
             m = (corner(i, 1) + corner(i + 1, 1)) / 2 - o
             far = m[0] - m[1] < 0.02 * s.base
@@ -206,16 +218,15 @@ def tower(cv, s, at=(0, 0), z0=0.0, axes=(0,), feet=None, drop=0.0, snow=False, 
                     continue
                 if far:
                     if s.leg > 1 and k < s.panels - 1:
-                        cv.line(corner(i + k % 2, za), corner(i + (k + 1) % 2, zb), col, -0.2)
+                        brace(i + k % 2, za, i + (k + 1) % 2, zb, col, -0.2)
                     continue
                 if s.leg > 1 and k < s.panels - 1:              # 下の広い段は X
-                    cv.line(corner(i, za), corner(i + 1, zb), col)
-                    cv.line(corner(i + 1, za), corner(i, zb), col)
+                    brace(i, za, i + 1, zb, col)
+                    brace(i + 1, za, i, zb, col)
                 else:                                           # 上の狭い段は 1 本ずつ交互
-                    cv.line(corner(i + k % 2, za), corner(i + (k + 1) % 2, zb), col)
+                    brace(i + k % 2, za, i + (k + 1) % 2, zb, col)
         for i in range(4):                   # 主柱
-            foot_xy = corner(i, 0)
-            zf = ground(foot_xy[0], foot_xy[1]) - z0
+            zf = feet_z[i]
             p = corner(i, 0) - o
             far = p[0] - p[1] < -0.02
             for za, zb in zip([zf] + list(np.linspace(0, s.height, 15)[1:-1]), list(np.linspace(0, s.height, 15)[1:])):
@@ -223,7 +234,8 @@ def tower(cv, s, at=(0, 0), z0=0.0, axes=(0,), feet=None, drop=0.0, snow=False, 
                 narrow = s.leg == 1 or za > low
                 right = p[0] + p[1] > 0.02
                 cols = ((c[1],) if right else (c[0],)) if narrow else (c[0], c[2] if not far else c[1])
-                cv.line(corner(i, za), corner(i, zb), cols, 0.1)
+                if zb > zf:                  # 基礎より下の段は描かない
+                    cv.line(corner(i, max(za, zf)), corner(i, zb), cols, 0.1)
             foot(cv, corner(i, zf), snow, big=s.leg > 1)
     for n, ang in enumerate(axes):
         for i in arms:
