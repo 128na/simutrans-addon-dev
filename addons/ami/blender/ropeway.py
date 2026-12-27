@@ -33,10 +33,10 @@ NAMES = list(core.SPECIAL)
 SIDES = "senw"
 BATCH = 8                       # 1 回の描画に横へ並べるセルの数（描画の時間は画素の数であまり変わらないので、まとめて描く）
 ALPHA_KEEP = 110                # この不透明度以上の輪郭の画素を残す（細い支柱が切れない値）
-# 索の色 (夏, 雪)。1 つの季節は、上（画面で縦の索は左）から 1px ずつの色の並びで、色の数が索の太さになる。
+# 索の色。上（画面で縦の索は左）から 1px ずつの色の並びで、色の数が索の太さになる。夏と雪は同じ。
 # 明るい上の面と暗い下の面の 2px。暗い草と木の上では明るい面が、雪の上では暗い面が見える（#1633）
-ROPE = (((168, 168, 176), (56, 56, 64)),) * 2
-ROPE_INSIDE = (((168, 168, 176), (96, 96, 104)),) * 2           # 駅の暗い中に入った索は、明るくしないと見えない
+ROPE = ((168, 168, 176), (56, 56, 64))
+ROPE_INSIDE = ((168, 168, 176), (96, 96, 104))                  # 駅の暗い中に入った索は、明るくしないと見えない
 SHADOW = (0, 0, 0, 87)          # 支柱の影。不透明度 87 = 本体で 11/32
 GLOW_PEAK, GLOW_SNOW = 10.0, 0.7    # 駅の中の光の、いちばん明るい所の段（31 段。濃くすると、昼に駅のゴンドラが灰色にくすむ）と、雪の絵の倍率
 GLOW_GAIN = 1.6                 # 計算した光の明るさ（0〜1）を段にする倍率
@@ -178,7 +178,7 @@ def screen(p):
     return CX + (p[0] + p[1]) * KX, CY + (p[0] - p[1]) * KY - p[2] * KZ
 
 
-def rope(im, p, q, snow, look=ROPE):
+def rope(im, p, q, look=ROPE):
     """2 点（世界の座標）の間に線を引く。look の 1 色が 1px（256 は 2px）で、1 色目が索の高さ、2 色目からはその下（画面で縦の索は右）。半分開いた区間なので、隣のマスの線と重ならず、すき間も出ない"""
     (x0, y0), (x1, y1) = screen(p), screen(q)
     steep = abs(x1 - x0) < abs(y1 - y0)
@@ -188,7 +188,7 @@ def rope(im, p, q, snow, look=ROPE):
         x0, y0, x1, y1 = x1, y1, x0, y0
     for i in range(math.ceil(x0 - 0.5 - 1e-6), math.ceil(x1 - 0.5 - 1e-6)):
         j = int(math.floor(y0 + (y1 - y0) * (i + 0.5 - x0) / (x1 - x0) + 1e-6)) - (S - 1) // 2
-        for n, colour in enumerate(look[snow]):
+        for n, colour in enumerate(look):
             across = slice(j + n * S, j + (n + 1) * S)
             im[(slice(i, i + 1), across) if steep else (across, slice(i, i + 1))] = (*colour, 255)
 
@@ -243,16 +243,16 @@ def write(name, rows, cols, cells):
 
 
 # ---------------------------------------------------------------- 索
-def _through(im, k, snow):
+def _through(im, k):
     """辺から辺への 2 本。k = 0 は南北、1 は東西"""
     for u in (-M.U, M.U):
-        rope(im, turn((u, -5, M.ZR), k), turn((u, 5, M.ZR), k), snow)
+        rope(im, turn((u, -5, M.ZR), k), turn((u, 5, M.ZR), k))
 
 
-def _corner(im, k, snow):
+def _corner(im, k):
     """隣り合う辺をつなぐ 2 本。k = 0 sw・1 nw・2 ne・3 se"""
     for u in (-M.U, M.U):
-        rope(im, turn((u, -5, M.ZR), 4 - k), turn((-5, u, M.ZR), 4 - k), snow)
+        rope(im, turn((u, -5, M.ZR), 4 - k), turn((-5, u, M.ZR), 4 - k))
 
 
 # 分かれ道（列: (まっすぐの向き, 枝の出る辺〔0 南・1 東・2 北・3 西〕)）。枝の 2 本は、まっすぐの索の手前の 1 本に突き当てる。
@@ -266,20 +266,20 @@ def cable_sheet(name):
         ends = st.render([(M.way_end(bool(row)), 90 * k, lambda t: True) for row in range(2) for k in range(4)])
     for row in range(2):
         for k in (0, 1):
-            _through(cells.setdefault((row, k), blank()), k, row)
+            _through(cells.setdefault((row, k), blank()), k)
         for k in range(4):
             c = cells[row, 2 + k] = ends[4 * row + k]
             for u in (-M.U, M.U):
-                rope(c, turn((u, -5, M.ZR), k), turn((u, M.WHEEL_Y, M.ZR), k), row)
+                rope(c, turn((u, -5, M.ZR), k), turn((u, M.WHEEL_Y, M.ZR), k))
                 for steps in (1, 2):
-                    rope(cells.setdefault((row, 2 + 4 * steps + k), blank()), turn((u, -5, M.ZR), k), turn((u, 5, M.ZR + steps * core.H), k), row)
-            _corner(cells.setdefault((row, 14 + k), blank()), k, row)
+                    rope(cells.setdefault((row, 2 + 4 * steps + k), blank()), turn((u, -5, M.ZR), k), turn((u, 5, M.ZR + steps * core.H), k))
+            _corner(cells.setdefault((row, 14 + k), blank()), k)
         for col, (straight, branch) in JUNCTIONS.items():
             c = cells[row, col] = blank()
             for u in (-M.U, M.U) if branch is not None else ():
-                rope(c, turn((u, -5, M.ZR), branch), turn((u, -M.U, M.ZR), branch), row)
+                rope(c, turn((u, -5, M.ZR), branch), turn((u, -M.U, M.ZR), branch))
             for k in straight:
-                _through(c, k, row)
+                _through(c, k)
     write(name, 2, 25, cells)
 
 
@@ -381,13 +381,12 @@ def station_sheet(name, kind):
             im[..., :3] = _even_colours(im[..., :3], where[i][0] >= 2)
     if mouth:
         # 駅の奥の絵は way の絵の上に描かれ、索を隠す。駅の中の索と大きな滑車は、駅の奥の絵にも描く
-        wheels = {(k, snow): wheel.copy() for k, wheel in enumerate(wheels) for snow in (False, True)}
-        for (k, snow), wheel in wheels.items():
+        for k, wheel in enumerate(wheels):
             for u in (-M.U, M.U):
-                rope(wheel, turn((u, -5, M.ZR), k), turn((u, -M.MOUTH, M.ZR), k), snow)
-                rope(wheel, turn((u, -M.MOUTH, M.ZR), k), turn((u, M.WHEEL_Y, M.ZR), k), snow, ROPE_INSIDE)
+                rope(wheel, turn((u, -5, M.ZR), k), turn((u, -M.MOUTH, M.ZR), k))
+                rope(wheel, turn((u, -M.MOUTH, M.ZR), k), turn((u, M.WHEEL_Y, M.ZR), k), ROPE_INSIDE)
         for i, v in zip(mouth, lit):
-            wheel = wheels[where[i][1], where[i][0] >= 2]
+            wheel = wheels[where[i][1]]
             on = wheel[..., 3] > 0
             cells[i][on] = wheel[on]
             _light(cells[i], cells[i + 1], v, where[i][0] >= 2)

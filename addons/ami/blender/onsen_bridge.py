@@ -502,7 +502,7 @@ def rail_span(x):
     return out
 
 
-def taper(lay, v, x, z, wide_front):
+def taper(lay, v, x, wide_front):
     """影をマスの端へ向けて薄くする割合: (橋に沿って変わらない分, 岸の壁の上の分)。どちらも、桁の下の縁（v = 0）で 1、マスの端で 0。
     マスの端の先は隣の川と壁の絵に隠れるので、濃いまま届くと、水面は斜めの線、壁は縦の線で切れて見える"""
     ease = lambda far, near: (lambda t: t * t * (3 - 2 * t))(far / np.maximum(far + near, 1e-6))      # far = マスの端まで、near = 桁から（px）
@@ -511,7 +511,7 @@ def taper(lay, v, x, z, wide_front):
     down = yy - C.ROAD_CY / core.SCALE
     near = np.maximum(v, 0)
     strip = np.ones((N, N))
-    if lay == 0 and not wide_front:            # 東西の橋の影は、マスの端より手前で終わる。手前の絵の暗がりも短い
+    if lay == 0 and not wide_front:            # lay 0 だけ、水面の影をマスの端より手前で終える（lay 1 の影は桁の少し下で終わり、道路用の手前の暗がりも短い）
         strip = ease(np.maximum(3.2 * (2 * E - col / 6.4) + 7.84 * DROP - down, 0), near)
     up = np.maximum(col / 2 - down, 0)          # 奥の岸の壁の、水面からの高さ（続けて架かる橋では隣のマスの水面）
     n = np.minimum(up, np.maximum(near, col - 6.4 * (x + E)))
@@ -526,7 +526,7 @@ def steps(a):
 
 def shade(img, lay, under, wide_front=None, curved=False, soft_ends=True):
     """水と奥の岸の壁に落ちる影と、桁の下の暗がりを、橋に沿って変わらない 1 本の帯で img の透明な所に置く。
-    濃さは手前の桁の下端の線から下への長さだけで決め、own の帯で切るので、続けて架けても境で切れず、岸の壁の上でも同じ帯が続く。
+    薄くする前の濃さは手前の桁の下端の線から下への長さだけで決め、own の帯で切るので、続けて架けても境で切れず、岸の壁の上でも同じ帯が続く。
     under = 手前の桁の外の面の (横の位置, 下端の高さ)。wide_front = 道路用の手前の絵の暗がり（桁の線からの濃さの表）
     soft_ends = マスの端へ向けて薄くする（taper）。続けて架かる橋（curved でない）では、壁の上で薄くした分を奥のマスの絵が補う:
     手前の岸の線より手前に置くので、橋が続けば手前のマスの影に重なって元の濃さになり、続かなければ、後から描かれる手前の岸の地面に隠れる"""
@@ -554,8 +554,9 @@ def shade(img, lay, under, wide_front=None, curved=False, soft_ends=True):
     band = (ground & deck) | (ground & ~deck & (col < 64)) | (deck & ~ground & (col >= 0))
     where = band & ((v >= 0) | (own(lay) & (v > (-30 if curved else -8)))) & (img[..., 3] == 0) & (a >= 8)
     if soft_ends:
-        strip, wall = taper(lay, v, x, z, wide_front)
-        level = lambda k: np.where(k < 1, steps(np.floor((a - 7) / 8).clip(0) / 32 * k), np.floor((a - 7) / 8).clip(0)).astype(int)
+        strip, wall = taper(lay, v, x, wide_front)
+        base = np.ceil((np.floor(a) - 7) / 8).clip(0)      # 本体の段（unshade の level と同じ丸め）
+        level = lambda k: np.where(k < 1, steps(base / 32 * k), base).astype(int)
         own_lv, full = level(strip * wall), level(strip)
         a = np.where(strip * wall < 1, np.where(own_lv > 0, 7 + 8 * own_lv, 0), a)
         if not curved:
