@@ -16,6 +16,8 @@
     - check_way が way を読む高さ（条件 ? ELEV_UP : 0）の条件を dat の way ごとに当て、system_type=1 で air でない way（高架）だけを
       上の段で、ほか（air の system_type=1＝滑走路を含む）を地面で読む（#844・#870）。条件が読めない書き方なら失敗にする
       （読めるのは st・wt・整数・文字列と == != && || と括弧）
+    - 敷く場所の列: way などの列（OX から COL_DX ずつ東へ。1 列は MAX_Y まで）の東端がトンネルの列（OX+TUNNEL_DX）より西で、
+      トンネルの列が物を数える範囲（count_lib.sh の x の既定）の端の 8 タイルより西（#1666。物が増えて列が重なると、敷けない物が出る）
 実際に敷けるかは beta_check.sh をゲームで流して見る。
 """
 import argparse
@@ -25,10 +27,12 @@ import sys
 import tempfile
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
+from catalog import TUNNEL_ONLY_WAYS  # noqa: E402
 from check_lib import DONOR_DAT, dat_blocks, dat_files, is_hidden_way  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 NUT = os.path.join(HERE, "ingame", "beta_check.nut")
+COUNT_LIB = os.path.join(HERE, "ingame", "count_lib.sh")
 KEYS = ("obj", "name", "waytype", "type", "own_waytype", "system_type", "icon")
 ELECTRIC_NAME = re.compile(r"_(catenary|power|guide)")  # way-object だけに当てる
 NEEDS = {  # 敷き方（obj、building は obj と type） → waytype が要る表
@@ -166,6 +170,33 @@ def check(items, nut):
     return errors
 
 
+def check_layout(items, nut, count_lib):
+    """way などの列・トンネルの列・物を数える範囲の位置が重ならないか。敷く物は PAKS で減るので、dat の全部で数えれば足りる側になる"""
+    code = "\n".join(line.split("//")[0] for line in nut.splitlines())
+    v = {}
+    for name in ("OX", "OY", "ROW", "MAX_Y", "COL_DX", "TUNNEL_DX"):
+        m = re.search(rf"^local [^\n]*\b{name} = (\d+)", code, re.M)
+        if not m:
+            return [f"beta_check.nut の {name} が読めない"]
+        v[name] = int(m[1])
+    m = re.search(r"xmax=\$\{3:-(\d+)\}", count_lib)
+    if not m:
+        return ["count_lib.sh の数える範囲（xmax の既定）が読めない"]
+    xmax = int(m[1])
+    n = sum(1 for _, objs in items for o in objs if o["obj"] != "tunnel" and o.get("name") not in TUNNEL_ONLY_WAYS)
+    rows = (v["MAX_Y"] - v["OY"]) // v["ROW"]
+    cols = -(-n // rows)
+    way_east = v["OX"] + cols * v["COL_DX"] - 1
+    tunnel_west = v["OX"] + v["TUNNEL_DX"]
+    tunnel_east = tunnel_west + 6  # check_tunnel が使うのは x+2〜x+6
+    errors = []
+    if way_east >= tunnel_west:
+        errors.append(f"beta_check.nut の way の列（{cols} 列、東端 x={way_east}）がトンネルの列（x={tunnel_west}〜）に重なる")
+    if tunnel_east >= xmax - 8:
+        errors.append(f"beta_check.nut のトンネルの列（東端 x={tunnel_east}）が物を数える範囲（x<{xmax}）の端の 8 タイルより東")
+    return errors
+
+
 def check_crossing(name, seps, fixed, way_types, wt_table, sidewalk=False):
     """踏切 1 つを beta_check.nut の check_crossing と同じ分け方で見る。way_types は {way の名前: waytype}"""
     prefix = "ami_crossing_"
@@ -299,9 +330,26 @@ def self_test():
             errors.append(f"dat の物の数え方が違う: {counts}")
         elif read[0][1][0].get("system_type") != "1":  # 読み落とすと、高さの分岐の確認が全部の way を地面と見て素通りする
             errors.append("dat の system_type を読んでいない")
+    layout = "local OX = 20, OY = 20, ROW = 4;\nlocal MAX_Y = 500, COL_DX = 12;\nlocal TUNNEL_DX = 150, TUNNEL_ROW = 8;\n"
+    lib = "local port=$1 xmax=${3:-200}\n"
+    many = items(*[{**way, "name": f"w{i}"} for i in range(481)])  # 5 列
+    errors += [f"正しい列の位置で誤り: {e}" for e in check_layout(many, layout, lib)]
+    for label, word, text, count in (("way の列がトンネルの列に重なる", "に重なる", layout.replace("= 150", "= 40"), lib),
+                                     ("トンネルの列が数える範囲の外", "数える範囲", layout.replace("= 150", "= 200"), lib),
+                                     ("列の定数が読めない", "COL_DX が読めない", layout.replace("COL_DX", "COL_DX2"), lib),
+                                     ("数える範囲が読めない", "count_lib.sh", layout, "")):
+        if not any(word in e for e in check_layout(many, text, count)):
+            errors.append(f"見逃した: {label}")
+    # 境界の両側（481 本は 5 列で東端 x=79、数える範囲は x=192 の手前まで）と、トンネルの物を列に数えないこと
+    under = items(*[{**way, "name": f"w{i}"} for i in range(480)], {"obj": "tunnel", "name": "t"}, {**way, "name": "ami_power_275_under"})
+    for label, want, data, dx in (("way の列のすぐ東は通す", True, many, 60), ("way の列と 1 タイル重なる", False, many, 59),
+                                  ("数える範囲の端は通す", True, many, 165), ("数える範囲の端に 1 タイル入る", False, many, 166),
+                                  ("トンネルと地下の way は way の列に数えない", True, under, 48)):
+        if (not check_layout(data, layout.replace("= 150", f"= {dx}"), lib)) != want:
+            errors.append(f"列の位置の判定が違う: {label}")
     if errors:
         sys.exit("[check_beta] self-test 失敗: " + " / ".join(errors))
-    print(f"[check_beta] self-test ok（見つける {len(bad) + len(expected)}）")
+    print(f"[check_beta] self-test ok（見つける {len(bad) + len(expected) + 6}）")
 
 
 def main():
@@ -316,7 +364,9 @@ def main():
     if not items:
         sys.exit("[check_beta] dat が 1 つも読めない")
     with open(args.nut, encoding="utf8") as f:
-        errors = check(items, f.read())
+        nut = f.read()
+    with open(COUNT_LIB, encoding="utf8") as f:
+        errors = check(items, nut) + check_layout(items, nut, f.read())
     if errors:
         sys.exit("[check_beta] 失敗:\n  " + "\n  ".join(errors))
     print(f"[check_beta] ok（dat の物 {len(items)}、beta_check.nut の敷き方と表がそろっている）")
