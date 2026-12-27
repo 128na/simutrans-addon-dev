@@ -145,3 +145,17 @@
 |---|---|---|
 | 歩行者の出る通りを作る | 道路を引き、`command_x(tool_add_city).work(player_x(1), 位置)` で町を作り、道路の脇に `command_x(tool_build_house).work(player_x(1), 位置, "10<建物の名前>")` で住宅・商店を建てる。`debug.set_game_speed(30)` で 1〜2 分進めると、通りに数人ずつ出る | 本体の `simcity.cc`・`vehicle/pedestrian.cc`（`c0e87f65a`）。ゲームで確認（2026-12-27、OTRPv64、#1507） |
 | 歩行者のいるマスを撮る | `tile.find_object(mo_pedestrian)` でマスを探し、見つけたら `debug.set_game_speed(0)` で遅くしてから撮る | ゲームで確認（同上） |
+
+## 18. 海と港の場面を作る
+
+建物と停留所の建つ所の決まりは [way-addon.md の「建物」](way-addon.md#建物車庫停留所名所)。下はどれも OTRPv64、2026-12-27、`flat_1024_left_3.sve` で確かめた（#1592）。場面の例は `addons/ami/ingame/harbor_sample.nut`。
+
+| すること | 書き方・結果 |
+|---|---|
+| 海を作る | 格子の点を 1 段下げてから、`command_x(tool_change_water_height).work(player_x(1), 位置, "1")` を当てる。下げた範囲の縁の 1 マスが海岸の坂になる。掘り残した点（2×2 点で 1 マス）は突堤・小島になる |
+| 敷けたかを確かめる | `build_way`・`build_wayobj` などは、返りが成功（空文字か `null`）でも何も置かないことがある（坂に沿う向きの歩道など）。タイルを読んで確かめる |
+| 船揚場の斜路 | 歩道の舗装を海岸の 1 段の坂へ下ろすと、石段にならず斜路の絵になる |
+| 船の車庫 | 海岸の坂を通って海へ出る水路 1 本の行き止まり（平らなマス）に建ち、船が海へ出られる。開けた海のマスに会社 0 で置くと「Depots must be built on flat dead-end way tiles!」で断られた（1 か所。理由は調べていない） |
+| 降雪の台地に森を植える | 極地の気候のままでは `tool_forest` を流しても木が植わらない。植える間だけ `command_x.change_climate_at` で `cl_tundra` にし、植えた後に戻すと、木は残り雪の絵になる |
+| 種類の違う道の T 字 | 後から敷いた道の絵になる。幹線の絵を通すときは、枝の道を先に敷く |
+| 停留所の名札 | 撮影にも写る。スクリプトで消す方法は見つけていない |
