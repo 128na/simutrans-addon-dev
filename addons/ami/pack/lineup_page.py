@@ -31,7 +31,7 @@ from PIL import Image
 
 import lineup
 from build import KINDS, OLD_PAK
-from check_lib import CELL, DONOR_DAT
+from check_lib import CELL, DONOR_DAT, is_hidden_way
 
 HERE = lineup.HERE
 sys.path.append(os.path.join(HERE, "..", "..", "tools"))
@@ -390,13 +390,23 @@ def render(items, labels):
 
 # ---------------------------------------------------------------- 確かめ
 def dat_names(src):
-    """src の dat の name= を全部（提供用の dat を除く）。lineup.py の読みと pak の分け方を通さずに行を見るので、そこで落ちた物も分かる"""
+    """src の dat の name= を全部（提供用の dat と、道具に出ない物〔check_lib.is_hidden_way〕を除く）。lineup.py の読みと pak の分け方を通さずに行を見るので、そこで落ちた物も分かる"""
     names = []
     for fname in sorted(os.listdir(src)):
         if fname.endswith(".dat") and fname != DONOR_DAT:
             with open(os.path.join(src, fname), encoding="utf8") as f:
-                found = re.findall(r"^[ \t]*name[ \t]*=[ \t]*(.*?)[ \t]*$", f.read(), re.M | re.I)
-            names += found or [f"{fname}（name= が無い）"]
+                blocks = re.split(r"^---.*$", f.read(), flags=re.M)
+            found, hidden = [], False
+            for block in blocks:
+                keys = {k.strip().lower(): v.strip() for k, v in (line.split("=", 1) for line in block.splitlines()
+                                                                 if "=" in line and not line.lstrip().startswith("#"))}
+                if is_hidden_way(keys):
+                    hidden = True
+                elif "name" in keys:
+                    found.append(keys["name"])
+            if not (found or hidden):
+                found = [f"{fname}（name= が無い）"]
+            names += found
     return names
 
 

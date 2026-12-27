@@ -41,7 +41,11 @@ function power_rail() {
 function power_others() {
   local W = way_desc_x("ami_ropeway_cable"), ARG = {vehicle_offset = -32};
   foreach (x in [22, 25]) tr("索 " + x, @() command_x.build_road(pl, g(x, 14), g(x, -2), W, true, ARG));
-  foreach (y in [1, 6, 9]) { obj("ami_ropeway_tower_tube", 22, y, 22, y); obj("ami_ropeway_tower_truss", 25, y, 25, y); }
+  local ONE = {vehicle_offset = -32, allow_closed_diagonal = false};
+  foreach (p in [[22, "ami_ropeway_mast_tube"], [25, "ami_ropeway_mast_truss"]]) {
+    foreach (y in [1, 6, 9]) tr("支柱 " + p[0], @() command_x.build_road(pl, g(p[0], y), g(p[0], y), way_desc_x(p[1]), true, ONE));
+    tr("重ねる索 " + p[0], @() command_x.build_wayobj(pl, g(p[0], 14), g(p[0], -2), wayobj_desc_x("ami_ropeway_rope")));
+  }
   way("ami_road_general", 28, -2, 28, 14); obj("ami_road_pole_front", 28, -2, 28, 14);
   way("ami_sidewalk_tile", 31, -2, 31, 14); obj("ami_sidewalk_pole_back", 31, -2, 31, 14);
   local P = [["ami_power_66p", 0], ["ami_power_66", 3], ["ami_power_275", 6], ["ami_power_500", 9], ["ami_power_500r", 12]];
