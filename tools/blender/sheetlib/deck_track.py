@@ -12,7 +12,8 @@ SLEEPER = (2.4, 0.22, 0.14)  # まくらぎ（長さ・幅・高さ）
 SLEEPER_STEP = 0.65          # まくらぎの間隔
 # 材質の色と粗さ（材質の名前は使う側が付ける: (名前, *DECK_LOOK[...])）
 DECK_LOOK = {name: (shared_parts.DECK[name], rough) for name, rough in
-             (("sleeper", 0.9), ("sleeper_snow", 0.9), ("rail_head", 0.4), ("rail_side", 0.6))}
+             (("sleeper", 0.9), ("sleeper_snow", 0.9), ("rail_head", 0.4))}
+DECK_LOOK["rail_side"] = (shared_parts.DECK["rail_side"], 0.35, 0.6)   # 粗さと金属らしさも地上の線路のレールの腹と同じ
 DECK_UNDER = 0.12            # レールの腹の高さ（まくらぎの上面からレールの頭の下端まで）。deck_top はレールの頭の下端から、これとまくらぎの高さだけ下
 
 

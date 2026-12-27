@@ -13,7 +13,6 @@ import random
 
 import bpy
 import numpy as np
-import shared_parts
 import sheetlib as R
 import wa_parts as W
 from mathutils import Vector
@@ -22,7 +21,7 @@ from sheetlib import depot_model as M
 from sheetlib import station_parts as P
 from sheetlib.cells import GROUND_CY, SPECIAL_COLORS, save_rgba
 from sheetlib.core import CELL, PX_PER_UNIT, SCALE, TRANSPARENT, mesh_object
-from sheetlib.depot_model import box, cyl, flat, mottled
+from sheetlib.depot_model import SNOW_OPEN, box, cyl, flat, mottled
 from sheetlib.station_house import LEAVES
 from warm_paper import warm
 from sheetlib.vegetation import _blob_geo
@@ -61,7 +60,6 @@ IRON_LT = flat("onsen_iron_lt", (0.300, 0.285, 0.275), 0.6)
 BARK_ROOF = [mottled(f"onsen_bark{i}", c, 0.08, 1.6, 0.10) for i, c in enumerate(((0.245, 0.170, 0.115), (0.285, 0.200, 0.135)))]
 BARK_EDGE = flat("onsen_bark_edge", (0.130, 0.085, 0.058), 0.9)
 TRUNK = flat("onsen_trunk", (0.105, 0.075, 0.050), 0.95)
-SNOW_GROUND = flat("onsen_snow_ground", shared_parts.SITE_SNOW["onsen"], 0.9)            # 敷地の雪（ゲームの雪の地面に寄せる）
 GABLE = W.pair("onsen_gable", (0.52, 0.335, 0.18), (0.62, 0.40, 0.215))        # 妻の板壁
 
 
@@ -173,10 +171,10 @@ def paving(m, wet=lambda x, y: False, x0=-5, x1=5, y0=-5, y1=5, swept=lambda x, 
             order = (order + rnd.choice((1, 2))) % 3
             cx, cy = (a + b) / 2, y + 0.625
             if m.snow and not wet(cx, cy) and not swept(cx, cy):
-                mat = SNOW_GROUND
+                mat = SNOW_OPEN
             else:
                 mat = (PAVE_WET if wet(cx, cy) else PAVE)[order]
-            g = 0 if mat is SNOW_GROUND else 0.05                 # 目地の半分の幅。敷地の端には付けない
+            g = 0 if mat is SNOW_OPEN else 0.05                 # 目地の半分の幅。敷地の端には付けない
             m.ground(mat, box(a + g * (a > x0), b - g * (b < x1), y + g * (y > y0), y + 1.25 - g * (y + 1.25 < y1), -0.13, 0.0))
             x += 2.5
         y += 1.25
@@ -390,7 +388,7 @@ def _sinter(m, x, y, r, seed):
 
 def yagura_a(m):
     """背の高い木組みのやぐら: 4 本の柱が上へすぼまり、貫と筋交い、上に足場と滑車。湯は足元の桶へ"""
-    m.ground(SNOW_GROUND if m.snow else GRAVEL, box(-5, 5, -5, 5, -0.13, 0.0))
+    m.ground(SNOW_OPEN if m.snow else GRAVEL, box(-5, 5, -5, 5, -0.13, 0.0))
     if m.snow:
         m.ground(GRAVEL, poly(ragged(0.6, -0.9, 3.9, 3.0, 3, 24, 0.12), -0.02, 0.01))      # 湯の熱で雪が解けた所
     g = -1 if m.layout == 2 else 1      # 裏向きでは、桶がやぐらの陰に入らない側へ移す
@@ -458,7 +456,7 @@ def yagura_a(m):
 
 def yagura_b(m):
     """低いやぐら（湯小屋ふう）: 石垣の上に 4 本柱、湯気抜きの小屋根、木の樋で湯を引く"""
-    m.ground(SNOW_GROUND if m.snow else GRAVEL, box(-5, 5, -5, 5, -0.13, 0.0))
+    m.ground(SNOW_OPEN if m.snow else GRAVEL, box(-5, 5, -5, 5, -0.13, 0.0))
     if m.snow:
         m.ground(GRAVEL, poly(ragged(0, -1.2, 3.8, 3.4, 9, 24, 0.12), -0.02, 0.01))
     _sinter(m, 0.0, -3.6, 1.45, 22)
