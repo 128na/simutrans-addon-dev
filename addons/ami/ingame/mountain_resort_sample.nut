@@ -114,18 +114,16 @@ function toll() {
   oneway(14, 0, 2); oneway(16, 1, 8);
   stop("ami_tollgate_staffed_same_reverse", 15, 0); stop("ami_tollgate_staffed_same", 15, 1);
 }
-// 溝の上の橋: 溝の底（2 段下）に橋の way（高架）を 1 マス敷くと、床が通りの高さになる。両側は通りの道でつなぐ（橋の道で引くと、岸が橋の絵になる）
+// 溝の上の橋。岸のマスが空のうちに 2 点を指して架ける（Ctrl 無し。床は岸と同じ高さ）。通りの道は後から roads で岸のマスを通す
+function bridge(a, b, p, q, n) {
+  tr("bridge " + a + "," + b, function() { local t = command_x(tool_build_bridge); t.set_flags(0); return t.work(pl, g(a, b), g(p, q), n); });
+}
 function bridges() {
-  foreach (q in [[1, "ami_sidewalk_bridge_wood", SW, SW], [6, "ami_sidewalk_bridge_arch", SW, SW], [11, "ami_sidewalk_bridge_wood_road", LO, PA]]) {
-    local x = q[0];
-    tr("deck " + x, @() command_x.build_way(pl, g(x, 2), g(x, 2), way_desc_x(q[1]), true));
-    tr("join n " + x, @() command_x.build_way(pl, c(x, 1, 0), c(x, 2, 0), way_desc_x(q[2]), true));
-    tr("join s " + x, @() command_x.build_way(pl, c(x, 2, 0), c(x, 3, 0), way_desc_x(q[3]), true));
-  }
-  // 南の里道の橋
-  for (local x = 14; x <= 16; x++) { local k = x; tr("deck s " + k, @() command_x.build_way(pl, g(k, 11), g(k, 11), way_desc_x("ami_sidewalk_bridge_wood_road"), true)); }
-  tr("join w", @() command_x.build_way(pl, c(13, 11, 0), c(15, 11, 0), way_desc_x(PA), true));
-  tr("join e", @() command_x.build_way(pl, c(15, 11, 0), c(17, 11, 0), way_desc_x(PA), true));
+  bridge(1, 1, 1, 3, "ami_sidewalk_bridge_wood");
+  bridge(6, 1, 6, 3, "ami_sidewalk_bridge_arch");
+  bridge(11, 1, 11, 3, "ami_sidewalk_bridge_wood_road");
+  // 南の里道の橋（3 マス）
+  bridge(13, 11, 17, 11, "ami_sidewalk_bridge_wood_road");
 }
 local W = "ami_rail_ballast";
 function rail() {
@@ -258,7 +256,7 @@ function cars() {
   run("バス", wt_road, e, ["S_Kroytor_Mercedes_Citaro"], [schedule_entry_x(g(3, 6), 0, 0), schedule_entry_x(g(22, -10), 0, 0)]);
 }
 function city() { local n = 0; foreach (k in city_list_x()) n++; if (n == 0) tr("city", @() command_x(tool_add_city).work(pub, coord3d(400, 300, 0), "")); }
-local STEPS = [["city", city], ["land", land], ["valley", valley], ["river", river], ["roads", roads], ["bridges", bridges], ["toll", toll], ["rail", rail], ["station", station], ["catenary", catenary], ["shrine", shrine], ["town", town], ["garden", garden], ["riverbed", riverbed], ["railings", railings], ["lamps", lamps], ["woods", woods], ["cars", cars]];
+local STEPS = [["city", city], ["land", land], ["valley", valley], ["river", river], ["bridges", bridges], ["roads", roads], ["toll", toll], ["rail", rail], ["station", station], ["catenary", catenary], ["shrine", shrine], ["town", town], ["garden", garden], ["riverbed", riverbed], ["railings", railings], ["lamps", lamps], ["woods", woods], ["cars", cars]];
 foreach (q in STEPS) if (STAGE == "" || STAGE == q[0]) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

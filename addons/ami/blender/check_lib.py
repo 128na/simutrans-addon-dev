@@ -58,6 +58,12 @@ def dat_blocks(path):
     return blocks
 
 
+def is_hidden_way(keys):
+    """道具の一覧に出ない道（前の版の温泉街の橋の道。icon が無い。#1594）か。アイコンの付け忘れを飛ばさないよう、名前で見分ける。keys はキーが小文字の {キー: 値}。
+    新しく敷けないので、敷いて確かめる道具と、遊ぶ人向けの一覧は飛ばす"""
+    return keys.get("obj") == "way" and keys.get("name", "").startswith("ami_sidewalk_bridge_")
+
+
 def read_dats(src):
     """src の dat を読み、物ごとに {name, obj, waytype, file, keys: {キー: 値}} を返す。1 つのファイルに --- で分けて複数の物が入ってよい。
     キーは小文字にし、キーと値の前後の空白は落とす"""

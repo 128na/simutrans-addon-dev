@@ -70,10 +70,8 @@ foreach (ns in [false, true]) {
   for (local t = 0; t < 12; t++) for (local n = 0; n < 2; n++) { local q = p(t, 0); tr("dig " + q[0] + "," + q[1], @() command_x.set_slope(pub, g(q[0], q[1]), slope.all_down_slope)); }
   foreach (u in [-1, 1]) run(way, SW, 0, 11, u);
   foreach (i, k in ["arch", "wood"]) {
-    local t = 3 + 5 * i, a = p(t, -1), m = p(t, 0), b = p(t, 1), mid = coord3d(OX + m[0], OY + m[1], g(a[0], a[1]).z);
-    way("ami_sidewalk_bridge_" + k, m[0], m[1], m[0], m[1]);
-    tr("join a", @() command_x.build_way(pl, g(a[0], a[1]), mid, way_desc_x(SW), true));
-    tr("join b", @() command_x.build_way(pl, mid, g(b[0], b[1]), way_desc_x(SW), true));
+    local t = 3 + 5 * i, a = p(t, -1), b = p(t, 1);
+    tr("bridge " + k, function() { local c = command_x(tool_build_bridge); c.set_flags(0); return c.work(pl, g(a[0], a[1]), g(b[0], b[1]), "ami_sidewalk_bridge_" + k); });
     foreach (q in [[6 * i, t - 1], [t + 1, 5 + 6 * i]]) {
       run(obj, KINDS[i == 0 ? 2 : 1] + "front", q[0], q[1], -1);
       run(obj, KINDS[i] + "back", q[0], q[1], 1);

@@ -306,10 +306,12 @@ class DatTest(unittest.TestCase):
         # put() は同じ名前を黙って上書きするので、check.sh の dat の比べでは分からない
         dup = [n for n, c in collections.Counter(n for n, _ in self.puts).items() if c > 1]
         self.assertEqual(dup, [], "同じ名前の dat を 2 回書いている")
-        names = [d["name"] for d, _ in self.objects]
+        # 温泉街の橋は、橋（<名前>.dat）と前の版の道（<名前>_way.dat）が同じ名前（#1594。別の obj なので、本体ではぶつからない）
+        old = [f"{n}_way" for n in (*catalog.ONSEN_BRIDGES, *catalog.ONSEN_BRIDGE_ROADS)]
+        names = [d["name"] for d, _ in self.objects if not (d["obj"] == "way" and f"{d['name']}_way" in old)]
         self.assertEqual([n for n, c in collections.Counter(names).items() if c > 1], [], "name= が重複している")
         for name, dat in self.dats.items():
-            self.assertEqual(dat["name"], name)
+            self.assertEqual(dat["name"], name.removesuffix("_way") if name in old else name)
             self.assertTrue(name.startswith("ami_"), name)
         for dat in self.donors:
             self.assertTrue(dat["name"].endswith(ami_dat.DONOR_SUFFIX), dat["name"])
@@ -475,6 +477,8 @@ class DatTest(unittest.TestCase):
             if name == catalog.SUSPENSION_BRIDGE:  # 歩道用の水の橋は way の倍でなく、issue #1514 の値
                 self.assertEqual((self.num(name, "cost"), self.num(name, "maintenance"), self.num(name, "max_length")), (4000, 80, 6))
                 self.assertEqual(dat["waytype"], "water")
+            elif name in (*catalog.ONSEN_BRIDGES, *catalog.ONSEN_BRIDGE_ROADS):  # 値と長さは tests/test_onsen_bridge_dat.py が見る
+                pass
             elif dat["obj"] == "bridge":
                 self.assert_costs(name, under.get(name, name[:-len("_bridge")]), 2)
             elif dat["obj"] == "tunnel":
