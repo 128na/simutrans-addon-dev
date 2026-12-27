@@ -1183,7 +1183,7 @@ ROAD_WALL_SKIN = ROAD_MAT_SKIN | {R._M_WALL[0]: _wall_coping("ami_road_wall", RO
 ROAD_SNOW_RGB, ROAD_SNOW_AMP = (0.88, 0.86, 0.97), 0.10
 ROAD_SNOW = lambda: R.noisy_material("ami_road_snow", tuple(x * (1 - ROAD_SNOW_AMP) for x in ROAD_SNOW_RGB),
                                      tuple(min(1.0, x * (1 + ROAD_SNOW_AMP)) for x in ROAD_SNOW_RGB), scale=60.0, rough=0.9, emit=0.15)
-# 地上の歩道の雪の絵の、東向き（右下）の縁石の側面（#1578）。ROAD_SNOW のままだと陰で (160,160,170) の灰色の線に見えた。
+# 地上の歩道と路面表示の「歩道の舗装」の雪の絵の、東向き（右下）の縁石の側面（#1578）。ROAD_SNOW のままだと陰で (160,160,170) の灰色の線に見えた。
 # ゲームの昼で (200,200,216)（雪の上面 (216,216,232) より 1 段暗い。段があることは残す）
 SIDEWALK_SNOW_SIDE = ("ami_sidewalk_snow_side", (0.90, 0.90, 1.0), 0.9, 0.0, 0.42)
 AMI_ROAD_SNOW_SKIN = {"curb": ROAD_SNOW, "paving": ROAD_SNOW, "snowbank": ROAD_SNOW}
