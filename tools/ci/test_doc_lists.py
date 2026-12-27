@@ -13,7 +13,7 @@
     `<版>`       single・back・center・front・twin と、同じ行の語
     `<way の名前>` 表に書いた `ami_…` の名前。`<線路>`・`<道路>` はその rail_・road_ の物と、同じ行の `rail_…`・`road_…`
     `<ほか>`     同じ行の `ami_` で始まらない語（値の並び）。行に無ければ、同じ `<ほか>` を使う行の語
-    `_…`・`……`   同じ行の `ami_…` の名前（か、その前の方）に付けた名前
+    `_…`・`……`   同じ行で直前に書いた `ami_…` の名前（か、その前の方）に付けた名前
 """
 import ast
 import re
@@ -110,9 +110,14 @@ def name_patterns(rows):
     patterns = []
     for row, values in zip(rows, bare):
         full = [t for t in row if t.startswith(("ami_", "<way の名前>"))]
-        heads = {"_".join(t.split("_")[:n]) for t in full if t in literals for n in range(2, t.count("_") + 2)}
-        ends = [t.lstrip("…") for t in row if t.startswith(("_", "…"))]
-        patterns += [regex(t, values) for t in full + [h + e for h in heads for e in ends]]
+        short, last = [], ""  # 省いて書いた名前は、直前の名前の前の方に付ける
+        for t in row:
+            if t in literals:
+                last = t
+            elif t.startswith(("_", "…")):
+                parts = last.split("_")
+                short += ["_".join(parts[:n]) + t.lstrip("…") for n in range(2, len(parts) + 1)]
+        patterns += [regex(t, values) for t in full + short]
     return [re.compile(p) for p in patterns]
 
 
@@ -140,10 +145,10 @@ class SelfTest(unittest.TestCase):
     def test_unlisted_names(self):
         md = ("| もの | 名前 |\n|---|---|\n| way | `ami_rail_a`・`ami_road_b` |\n| 版 | `<way の名前>_elev_<版>` |\n"
               "| 灯 | `ami_light_<版>[_road]` |\n| 踏切 | `ami_crossing_<線路\\|道路>_canal`（`road_walk`） |\n"
-              "| 色 | `ami_bed_<色>`（`pink`） |\n| 網 | `ami_fishing_net`・`…_pots`・`_boat` |\n\n| 別 | `ami_other` |\n")
+              "| 色 | `ami_bed_<色>`（`pink`） |\n| 網 | `ami_fishing_net`・`…_pots`・`_boat`・`ami_sign_a` |\n\n| 別 | `ami_other` |\n")
         listed = ["ami_rail_a", "ami_road_b_elev_back", "ami_light_front_road", "ami_crossing_rail_a_canal",
                   "ami_crossing_road_walk_canal", "ami_bed_pink", "ami_fishing_pots", "ami_fishing_boat"]
-        missing = ["ami_bed_red", "ami_light_quay", "ami_other", "ami_rail_c_elev_back"]
+        missing = ["ami_bed_red", "ami_light_quay", "ami_other", "ami_rail_a_new", "ami_rail_c_elev_back", "ami_sign_pots"]
         self.assertEqual(unlisted_names(listed + missing, md), missing)
         with self.assertRaises(ValueError):
             unlisted_names([], "| もの | 名前 |\n|---|---|\n| 値が無い | `ami_bed_<色>` |\n")
@@ -165,6 +170,7 @@ class RepositoryTest(unittest.TestCase):
     def test_object_names(self):
         names = {n for p in AMI_SRC.glob("*.dat") for n in re.findall(r"^name=(\S+)", p.read_text(encoding="utf-8"), re.M)}
         names = {n for n in names if not n.endswith("__ex_donor")}  # 分岐の追加画像の提供用（配らない）
+        self.assertTrue(names, "addons/ami/src に dat が無い（置き場を変えたら、この検査も直す）")
         self.assertEqual(unlisted_names(names, AMI_README.read_text(encoding="utf-8")), [],
                          "dat にあるが、addons/ami/README.md の名前の表に無い物")
 
