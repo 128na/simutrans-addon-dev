@@ -7,6 +7,7 @@
 | `ami_guideway_way` | 高架の軌道（中央の 1 本柱つき）。最高 60 km/h |
 | `ami_guideway_nopillar` | 柱なしの軌道。交差点の上など、柱が立てられないマスに敷き分ける |
 | `ami_guideway_car` | 車両（長さ 8・60 人・60 km/h）。白い車体に帯 1 本。自由に連結できる |
+| `ami_guideway_station` | 高架駅（相対式の 2 ホーム。乗客と郵便。#1703） |
 
 車庫は monorail の車庫（`ami_monorail_depot` など）を使う。値は `blender/ami_dat.py` の `GUIDEWAY_*`。桁が細いので床の下の物は切らない（`clip_below=0`）。高架の下の段数は pak128 の既定の 2 段。
 
@@ -19,9 +20,17 @@
 - 分岐は勧めない（T 字の絵は直線が交わる形で、描くだけ）
 - monorail の車両と軌道につながる
 
+## 高架駅
+
+- 端の形は 1 物の中にある（`dims=1,1,8`。向き 2 × 端の切り方 4）。出入口つきの版は無く、歩道からは歩道橋でつなぐ（[利用者向けの説明](../player-guide.md#新交通の駅)）
+- 屋根は画面の奥のホームだけに掛ける。手前は低い柵・ベンチ・駅名の札で、列車の窓を隠さない。地図を回すと屋根の側が入れ替わる
+- 本体は同じマスの way の手前の絵を駅の手前の絵の上に描くので、軌道の直線と行き止まりは手前の絵を持たない
+- 雪は屋根・柵・ベンチ・札・案内板の上に載せ、ホームの床は除雪して縁にだけ残す。雪の昼は屋根の下の灯具が見えにくい
+- 256 の絵は無い（`catalog.SCALED_EXCLUDED`）
+
 ## 絵の作り
 
-- 寸法は `blender/guideway_dims.py`（高架駅 #1703 と共有）。形・色は `blender/guideway.py`。dat は `ami_dat.py` の `guideway_*_dat_text`
+- 寸法は `blender/guideway_dims.py`（高架駅 #1703 と共有）。形・色は `blender/guideway.py`（高架駅は `blender/guideway_station.py`）。dat は `ami_dat.py` の `guideway_*_dat_text`
 - シートの並びは ロープウェイの索の way と同じ（`ami_dat.py` の `ROPEWAY_WAY_COLS`）。行 0 が奥の絵、行 1 が手前の絵。車両は n・w・s・e・nw・sw・se・ne の 8 列
-- 雪の絵は持たない（雪の上でも夏の絵）
+- 軌道と車両は雪の絵を持たない（雪の上でも夏の絵）。駅は雪の絵を持つ
 - 直線と行き止まりは手前の絵（`front…`）を指さない（高架駅の手前の柵を隠すため。奥の絵が側壁も持つ。#1703）
