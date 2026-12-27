@@ -9,6 +9,8 @@ dat の読み・種類の名前・費用・速度・pak の分け方は lineup.p
 一覧に出ない・二重に出る物、日本語か英語の名前の無い物、絵の無い（全部透明な）物、知らない obj・waytype の物。
 
 絵は、icon= のある物はそのアイコンだけを切り出す。アイコンの無い物（ツールバーに自分の絵が出ない建物・踏切・車両）は、置いたときの絵（最初の向き・夏・踏切は開いた形）をタイルの並びに重ねて作る。
+「メニュー」の欄は dat の obj・type・waytype・icon= などから決める（menu。pak128 の menuconf.tab の並び）。物ごとの表は持たない。
+出すフォルダで消すのは、前に自分で作った絵（MADE に書いた名前）だけ。
 色は tools/zoom_preview.py の計算（本体の処理の写し）で、昼の画面の色に直す。透明の色と半透明は、PNG の透明度にする。外の部品（CDN・フォント・解析）は使わない。
 """
 import argparse
@@ -16,6 +18,7 @@ import collections
 import concurrent.futures
 import functools
 import html
+import json
 import os
 import re
 import sys
@@ -39,8 +42,19 @@ RASTER = 128  # pak128 の 1 タイルの幅
 NEVER = "2999"  # 引退しない（本体の既定の引退年）
 GROUPS = {"way": "道（線路・道路など）", "bridge": "橋", "tunnel": "トンネル", "way-object": "道に重ねる物（架線・壁など）", "crossing": "踏切・平面交差",
           "building": "建物", "roadsign": "標識・信号", "vehicle": "車両"}  # 大きい絞り込み（dat の obj）
+# dat の waytype → pak128 のツールバー（menuconf.tab）のメニューの呼び方。waytype の呼び方（lineup.WAYTYPES）とは違う
+MENUS = {"track": "鉄道", "road": "道路", "tram_track": "路面軌道", "water": "船", "monorail_track": "モノレール", "maglev_track": "リニア",
+         "narrowgauge_track": "ナローゲージ", "air": "航空機", "power": "特別建築物"}
+NO_TOOL = "なし"
+# 本体は路面軌道の way-object と標識を、線路の物として読む（way_obj_reader.cc・roadsign_reader.cc）
+AS_TRACK = ("way-object", "roadsign")
+# pak128 の menuconf.tab に無い組み合わせ（今の dat には無い）。足したときは、メニューがあるように出さずに止める
+NOT_IN_MENU = (("bridge", "tram_track"), ("tunnel", "tram_track"), ("way-object", "power"), ("roadsign", "power"))
+PUBLIC = "公共事業者だけ"
+MADE = "lineup_page_files.txt"  # 出すフォルダに置く、自分が作った絵の名前の一覧。次に作るときは、ここにある名前だけを消す
+SPELLINGS = (("つり橋", "吊り橋"), ("吊橋", "吊り橋"))  # 検索の書き方の違い（左を右にそろえて比べる）
 CELL_REF = re.compile(r"^>?\s*([\w\-]+)\.(\d+)\.(\d+)\s*(?:,\s*(-?\d+)\s*,\s*(-?\d+))?")
-Item = collections.namedtuple("Item", "name ja en desc desc_en group kind ways speed cost upkeep intro retire pak image size icon")
+Item = collections.namedtuple("Item", "name ja en desc desc_en group kind menu public ways speed cost upkeep intro retire pak image size icon")
 
 
 # ---------------------------------------------------------------- 絵
@@ -122,6 +136,44 @@ def waytypes(o):
     return tuple(lineup.WAYTYPES[w] for w in ways)
 
 
+def menu(o):
+    """物をどのメニューから建てるか → (呼び方, 公共事業者だけが建てられるか)。本体の fill_menu（waytype ごと。way は system_type ごと）と pak128 の menuconf.tab の決まり"""
+    obj, kind, wt = o["obj"], o.get("type", ""), o.get("waytype", "")
+    if obj == "crossing":
+        return f"{NO_TOOL}（2 つの道を交差させると付く）", False
+    if obj == "building" and kind == "cur":  # 名所は地図の編集ツールからだけ（menuconf.tab の普通の会社のメニューに無い）
+        return "地図の編集ツールの「ランドマーク建設ツール」", True
+    if obj == "building" and kind == "harbour":
+        return "船（停留所の道具）", False
+    if wt not in MENUS:
+        raise ValueError(f"{o['name']}: メニューが決まらない（waytype={wt}）。lineup_page.py の menu に足す")
+    if (obj, wt) in NOT_IN_MENU:
+        raise ValueError(f"{o['name']}: pak128 のメニューに無い組み合わせ（obj={obj} waytype={wt}）。lineup_page.py の menu を見直す")
+    place = MENUS["track" if wt == "tram_track" and obj in AS_TRACK else wt]
+    if obj == "vehicle":
+        return f"{place}の車庫で買う", False
+    if obj == "way" and o.get("system_type") == str(lineup.catalog.UNDERGROUND_SYSTEM_TYPE):
+        return f"{NO_TOOL}（トンネルの中に敷かれる）", False
+    if "icon" not in o:  # アイコンの無い道具は作られない
+        return NO_TOOL, False
+    if obj == "way":
+        return place, False
+    if obj == "way-object":
+        return f"{place}（重ねる道具）", False
+    if obj == "bridge":
+        return f"{place}（橋）", False
+    if obj == "tunnel":
+        return f"{place}（トンネル）", False
+    if obj == "roadsign":
+        signal = any(o.get(k) == "1" for k in ("is_signal", "is_presignal", "is_longblocksignal"))
+        return f"{place}（{'信号' if signal else '標識'}の道具）", False
+    if obj == "building" and kind == "depot":
+        return f"{place}（車庫の道具）", False
+    if obj == "building" and kind in ("stop", "extension"):
+        return f"{place}（駅・停留所の道具）", False
+    raise ValueError(f"{o['name']}: メニューが決まらない（obj={obj} type={kind}）。lineup_page.py の menu に足す")
+
+
 def make_item(o, pak, ja, en, src, img_dir):
     """物 1 つの絵を書き、Item を返す。駄目な物は、その説明の文を返す（別のプロセスで流すので、例外にしない）"""
     try:
@@ -140,9 +192,11 @@ def _make_item(o, pak, ja, en, src, img_dir):
         if not tab.get(name, ("", ""))[0].strip():
             raise ValueError(f"{name}: release/text/{lang}_ami.tab に名前が無い")
     _, ja_name, kind, speed, cost, upkeep, intro = lineup.row(o, {name: ja[name][0]})
+    ways = waytypes(o)  # 知らない waytype は、メニューより先にここで止める
+    place, public = menu(o)
     im, icon = picture(o, src)
     im.save(os.path.join(img_dir, name + ".png"), optimize=True)
-    return Item(name, ja_name, en[name][0], ja[name][1], en[name][1], o["obj"], kind, waytypes(o), speed, cost, upkeep, intro, o.get("retire_year", ""),
+    return Item(name, ja_name, en[name][0], ja[name][1], en[name][1], o["obj"], kind, place, public, ways, speed, cost, upkeep, intro, o.get("retire_year", ""),
                 pak, f"img/{name}.png", im.size, icon)
 
 
@@ -168,11 +222,11 @@ CSS = """
 @media(prefers-color-scheme:dark){:root{--bg:#171b19;--card:#202623;--fg:#e8ece9;--sub:#a5b0a9;--line:#38413c;--accent:#7fcfa9}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif}
-header,main,footer{max-width:1240px;margin:auto;padding:16px}
+header,main,footer{max-width:1360px;margin:auto;padding:16px}
 h1{font-size:1.5rem;margin:0 0 4px}
 p{margin:4px 0;color:var(--sub);max-width:75ch}
 form{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line)}
-form>div{max-width:1240px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+form>div{max-width:1360px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-width:0}
 input{flex:2 1 220px}select{flex:1 1 150px;max-width:300px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -187,7 +241,10 @@ th{font-size:.85rem;color:var(--sub);white-space:nowrap}
 .ja{font-weight:600}
 .en,code,.desc{display:block;font-size:.85rem;color:var(--sub);overflow-wrap:anywhere}
 .desc{color:var(--fg)}
+tr{scroll-margin-top:var(--bar,0px)}
 tr:target{outline:2px solid var(--accent);outline-offset:-2px}
+.kind,.menu{min-width:8em}
+.public{display:inline-block;font-size:.75rem;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:0 6px;white-space:nowrap}
 [hidden]{display:none!important}
 #none{padding:32px 16px;text-align:center}
 @media(max-width:820px){
@@ -197,6 +254,8 @@ table,tbody{display:block;background:none}
 thead{display:none}
 tr{display:grid;grid-template-columns:104px 1fr 1fr;gap:2px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
 td{border:0;padding:0;min-width:0}
+td.kind,td.menu{min-width:0}
+td[data-l=pak]{grid-column:2/-1}
 td.pic{width:auto;grid-row:1/span 9;align-self:start}
 td.name{grid-column:2/-1;margin-bottom:4px}
 td[data-l]{text-align:left;white-space:normal;font-size:.9rem;overflow-wrap:anywhere}
@@ -205,7 +264,7 @@ td[data-l]::before{content:attr(data-l);display:block;font-size:.75rem;color:var
 """
 # 検索は、全角と半角・大文字と小文字を分けずに、空白で区切った語を全部含む物を出す。絞り込みは URL の # の後ろではなく ? に残す（物への # のリンクと分ける）
 JS = """
-const f=document.forms[0],rows=[...document.querySelectorAll('tbody tr')],norm=s=>s.normalize('NFKC').toLowerCase();
+const f=document.forms[0],rows=[...document.querySelectorAll('tbody tr')],norm=s=>SPELLINGS.reduce((t,[a,b])=>t.replaceAll(a,b),s.normalize('NFKC').toLowerCase());
 const keys=['q','group','kind','way'];
 const opts=[...f.kind.options];
 function apply(save){
@@ -234,27 +293,44 @@ f.addEventListener('submit',e=>e.preventDefault());
 f.addEventListener('reset',()=>setTimeout(()=>apply(true)));
 f.hidden=false;
 apply(false);
+// パソコンの幅では検索欄が上に残るので、#名前 で開いた行がその下に来るように、欄の高さだけ余白を取る
+function bar(){
+  const sticky=getComputedStyle(f).position==='sticky';
+  document.documentElement.style.setProperty('--bar',(sticky?f.offsetHeight:0)+'px');
+}
+function show(){
+  bar();
+  const r=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if(r)r.scrollIntoView();
+}
+addEventListener('resize',bar);
+addEventListener('load',show);
+show();
 """
 
 
 def norm(s):
-    return unicodedata.normalize("NFKC", s).lower()
+    s = unicodedata.normalize("NFKC", s).lower()
+    for old, new in SPELLINGS:
+        s = s.replace(old, new)
+    return s
 
 
 def tr(i):
     e = html.escape
     w, h = (i.size[0] * 2, i.size[1] * 2) if i.icon else i.size  # アイコンは 2 倍に拡大する
-    data = {"g": i.group, "k": i.kind, "w": " ".join(i.ways), "s": norm(" ".join((i.ja, i.en, i.name, i.kind, i.desc, i.desc_en)))}
+    data = {"g": i.group, "k": i.kind, "w": " ".join(i.ways), "s": norm(" ".join((i.ja, i.en, i.name, i.kind, i.menu, PUBLIC if i.public else "", i.desc, i.desc_en)))}
     desc = f'<span class="desc">{e(i.desc)}</span>' if i.desc else ""
     en = i.en + (f" ({i.desc_en})" if i.desc_en else "")
     cells = [f'<td class="pic"><img src="{e(i.image)}" width="{w}" height="{h}" alt="" loading="lazy"{"" if i.icon else " class=art"}></td>',
              f'<td class="name"><span class="ja">{e(i.ja)}</span>{desc}<span class="en" lang="en">{e(en)}</span><code>{e(i.name)}</code></td>']
     for label, value, cls in (
-        ("種類", i.kind, ""), ("waytype", "×".join(i.ways), ""),
+        ("種類", i.kind, "kind"), ("メニュー", i.menu, "menu"), ("waytype", "×".join(i.ways), ""),
         ("登場", i.intro + " 年" if i.intro else "", "n"), ("引退", "なし" if i.retire == NEVER else i.retire + " 年" if i.retire else "", "n"),
         ("購入費", i.cost and i.cost + " cr", "n"), ("維持費", i.upkeep and i.upkeep + " cr/月", "n"), ("最高速度", i.speed and i.speed + " km/h", "n"), ("pak", i.pak, ""),
     ):
-        cells.append(f'<td data-l="{label}"{f" class={cls}" if cls else ""}>{e(value) if value else "—"}</td>')
+        mark = f' <span class="public">{PUBLIC}</span>' if i.public and label == "メニュー" else ""
+        cells.append(f'<td data-l="{label}"{f" class={cls}" if cls else ""}>{e(value) if value else "—"}{mark}</td>')
     return f'<tr id="{e(i.name)}" ' + " ".join(f'data-{k}="{e(v)}"' for k, v in data.items()) + ">" + "".join(cells) + "</tr>"
 
 
@@ -268,7 +344,7 @@ def render(items):
     group_opts = "".join(f'<option value="{g}">{e(label)}（{groups[g]}）</option>' for g, label in GROUPS.items() if groups[g])
     kind_opts = "".join(f'<option value="{e(k)}" data-g="{" ".join(sorted(kind_groups[k]))}">{e(k)}（{kinds[k]}）</option>' for k in sorted(kinds))
     way_opts = "".join(f'<option value="{w}">{w}（{ways[w]}）</option>' for w in lineup.WAYTYPES.values() if ways[w])
-    head = "".join(f"<th{c}>{t}</th>" for t, c in (("絵", ""), ("名前", ""), ("種類", ""), ("waytype", ""), ("登場", " class=n"), ("引退", " class=n"),
+    head = "".join(f"<th{c}>{t}</th>" for t, c in (("絵", ""), ("名前", ""), ("種類", ""), ("メニュー", ""), ("waytype", ""), ("登場", " class=n"), ("引退", " class=n"),
                                                    ("購入費", " class=n"), ("維持費", " class=n"), ("最高速度", " class=n"), ("pak", "")))
     return f"""<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -284,10 +360,12 @@ def render(items):
 <main><table><thead><tr>{head}</tr></thead><tbody>
 {chr(10).join(map(tr, items))}
 </tbody></table><p id="none" hidden>当てはまる物がありません。</p></main>
-<footer><p>waytype は、ゲームがどの道として扱うかです（歩道は船の道として作っているので「運河」になります）。踏切の最高速度は、waytype と同じ順です。「—」は、値が無いか、遊ぶときに意味を持たない値です。</p>
+<footer><p>waytype は、ゲームがどの道として扱うかです（歩道は船の道として作っているので「運河」になります）。踏切の最高速度は、waytype と同じ順です。「—」は、値が無いか、遊ぶときに意味を持たない値です。ロープウェイの車両は維持費の欄が「—」ですが、走行費は 1 km ごとに掛かります。</p>
+<p>メニューは、pak128 のツールバーでの場所です（pak128.Japan などでは違ったり、出なかったりする物があります）。「{PUBLIC}」の物は、公共事業者のプレイヤーに切り替えて建てます。「{NO_TOOL}」の物は、道具がありません。</p>
+<p>種類に「（旧位置）」が付く物は、SIS など古いアドオンの線路につなぐための、レールを地面の高さに描く版です（配布は別の zip。今の版の線路とつなぐと、レールが数 px ずれて見えます）。</p>
 <p>絵はツールバーのアイコンです。アイコンの無い建物・踏切・車両は、置いたときの絵を縮めて出しています（線路どうしの平面交差は、線路の上に重なる部分だけの絵です）。色は昼の画面の色です。</p>
 <p>AMI は CC BY 4.0 で配布しています。</p></footer>
-<script>{JS}</script></body></html>
+<script>const SPELLINGS={json.dumps(SPELLINGS, ensure_ascii=False)};{JS}</script></body></html>
 """
 
 
@@ -316,13 +394,25 @@ def verify(src, out):
     return errors if want else ["dat の物が 1 つも無い"]
 
 
+def remove_made(out, names):
+    """前に作った絵（MADE にある名前）を消してから、これから作る names を MADE に書く。ほかのファイルには触らない。
+    先に書くので、途中で失敗しても、次に作るときに消せる"""
+    listing = os.path.join(out, MADE)
+    if os.path.isfile(listing):
+        with open(listing, encoding="utf8") as f:
+            for fname in f.read().splitlines():
+                path = os.path.join(out, "img", fname)
+                if re.fullmatch(r"[\w\-]+\.png", fname) and os.path.isfile(path):
+                    os.remove(path)
+    with open(listing, "w", encoding="utf8", newline="\n") as f:
+        f.writelines(f"{n}\n" for n in names)
+
+
 def build(out, src=lineup.SRC, ja_tab=lineup.JA_TAB, en_tab=EN_TAB):
-    """out に index.html と img/ を作って確かめる。前に作った img/ の絵は消す（無くなった物の絵を残さない）"""
+    """out に index.html と img/ を作って確かめる。前に作った絵は消す（無くなった物の絵を残さない）"""
     img_dir = os.path.join(out, "img")
     os.makedirs(img_dir, exist_ok=True)
-    for fname in os.listdir(img_dir):
-        if fname.endswith(".png"):
-            os.remove(os.path.join(img_dir, fname))
+    remove_made(out, [o["name"] + ".png" for pak in KINDS for o in lineup.pak_objs(pak[:-4], src)])
     items = collect(src, read_tab(ja_tab), read_tab(en_tab), img_dir)
     with open(os.path.join(out, "index.html"), "w", encoding="utf8", newline="\n") as f:
         f.write(render(items))

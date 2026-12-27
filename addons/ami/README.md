@@ -70,7 +70,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 電柱 | `ami_sidewalk_pole_<版>`（電柱だけ）・`ami_wall_sidewalk_<版>_pole`（柵つき。#120） |
 | 歩道の草花の帯 | `ami_sidewalk_flowers_<色>_<版>`（色は `pink`（赤紫）・`yellow`（黄白）、版は `back`・`front`。歩道の車道側の縁の細い花壇。#1463。[「作り」](docs/objects/roadside.md#歩道の草花の帯の作り1463)） |
 | 歩道の街路樹 | `ami_sidewalk_tree_<種>[_hedge]_<版>`（種は `ginkgo`・`sweetgum`・`dogwood`。`back`・`front`。歩道の車道側の縁に 1 タイル 1 本の木。`_hedge` は生け垣の上に立てる版。#825。[「作り」](docs/objects/roadside.md#歩道の街路樹の作り825)） |
-| 歩道の街灯 | `ami_sidewalk_light_<版>[_road]`（`back`・`front` は縁の低い灯、`center` は広場の灯。`_road` は道路の属性の歩道用。#1182。[「作り」](docs/objects/roadside.md#歩道の街灯の作り1182)） |
+| 歩道の街灯 | `ami_sidewalk_light_<版>[_road]`（`back`・`front` は縁の低い灯、`center` は広場の灯。`_road` は道路の属性の歩道用。#1182。[「作り」](docs/objects/roadside.md#歩道の街灯の作り1182)）。漁港の舗装に重ねる `ami_sidewalk_light_quay` は下の「岸壁の照明」の行 |
 | 石灯籠・行灯の街灯 | `ami_sidewalk_lantern_kasuga_<版>`・`ami_sidewalk_light_andon_<版>`（`back`・`front`。#1506。[「作り」](docs/objects/roadside.md#石灯籠と行灯の街灯の作り1506)） |
 | 石の欄干・丸太の柵 | `ami_wall_sidewalk_<種類>_<版>`（`stone`・`log`・`stone_andon` × `back`・`front`。#1507。[「作り」](docs/objects/roadside.md#石の欄干と丸太の柵の作り1507)） |
 | 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)）。6 車線の分離帯の真ん中に植える `ami_wall_road_median_hedge`（生け垣だけ）・`ami_wall_road_median_planter`（生け垣と木）（#1091。[「作り」](docs/objects/roadside.md#6-車線の中央分離帯の植栽の作り1091)）。街灯つきは末尾が `_light`（`ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light`。#1143。[「作り」](docs/objects/roadside.md#中央分離帯の街灯の作り1143)） |
@@ -90,6 +90,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 温泉街の橋 | `ami_sidewalk_bridge_arch`（朱塗りの反り橋。行灯つき）・`ami_sidewalk_bridge_wood`（木の小橋）と、道路用の `…_road`。2 段掘った溝に架ける橋（反り橋は 1 マス、木の小橋は 3 マスまで）。前の版の高架の way は同じ名前でアイコン無しのまま残す。#1505・#1594・ADR 0053。[「作り」](docs/objects/onsen-bridge.md) |
 | 岸壁の護岸と明るいコンクリートの舗装 | `ami_quay_stop`（直線の岸の船の停留所）・`ami_quay_straight`・`ami_quay_corner`・`ami_quay_inner`（名所の建物。公共事業者）と、歩道の舗装 `ami_sidewalk_concrete`・`…_road`。海岸の坂を天端の平らな岸壁にする。#1638・ADR 0058・0059。[「作り」](docs/objects/quay.md) |
 | 胸壁つきの岸壁と小さな灯台 | `ami_quay_wall_stop`（直線の岸の船の停留所）・`ami_quay_wall_corner`・`ami_quay_wall_inner`（名所の建物）と `ami_lighthouse_red`・`ami_lighthouse_white`（1×1 の名所の建物。公共事業者。4 向き）。防波堤の外海の側と堤の先端に置く。#1646。[「作り」](docs/objects/quay.md) |
+| 岸壁の照明 | `ami_sidewalk_light_quay`（舗装に重ねる歩道の way-object）・`ami_quay_light_stop`（直線の岸壁に柱を載せた船の停留所）。#1659・ADR 0058。[「作り」](docs/objects/quay.md#岸壁の照明1659) |
 | 消波ブロック | `ami_wave_stop`・`ami_wave_stop_left`・`ami_wave_stop_right`（直線の岸の船の停留所。左右は出角の隣に置く端の版）。#1650・ADR 0058。[「作り」](docs/objects/quay.md#消波ブロック1650) |
 | 漁港の飾り | `ami_fishing_net`・`…_net_grass`（網干し場）・`…_pots`（蛸壺と浮標）・`…_boxes`（魚箱と浮子）・`…_wooden_boat`・`…_wooden_boat_grass`（引き揚げた和船）・`…_boat`（引き揚げた漁船）・`…_banya`・`…_banya_grass`（番屋）・`…_gear_shed`・`…_gear_shed_grass`（漁具倉庫。夜の灯。#1658）。1×1 の名所の建物（公共事業者）。4 向き、夏・雪。#1643・ADR 0058。[「作り」](docs/objects/fishing.md) |
 | 歩行者の吊り橋 | `ami_sidewalk_bridge_suspension`（木の主塔の吊り橋。歩道用。長さ 7 マスまで）。#1514。[「作り」](docs/objects/suspension-bridge.md) |
@@ -665,9 +666,11 @@ python -X utf8 pack/lineup_page.py
 
 - `work/lineup_page/index.html` をブラウザで開く。種類・waytype での絞り込みと、名前での検索ができる。要るのは Pillow と numpy だけ
 - 新しい dat は、手を入れずに載る。dat の読み・種類・費用・pak の分け方は `lineup.py` と同じ物を使う
+- 「メニュー」の欄は dat の `obj`・`type`・`waytype`・`system_type`・`icon=` から決める（`menu`。pak128 の `menuconf.tab` の並びと本体の `fill_menu`）。「公共事業者だけ」は名所（`type=cur`）に付く
+- `-o` のフォルダで消すのは、前に自分で作った絵だけ（`lineup_page_files.txt` に名前を書いておく）
 - 一覧に出ない物・名前（日本語と英語）の無い物・絵の無い物があると失敗する（`--check` は確かめるだけ。`check.sh` が流す）
 - アイコンの無い物（建物・踏切・車両の一部）は、置いたときの絵を出す
-- 公開は [`addon-pages.yml`](../../.github/workflows/addon-pages.yml)。PR では作れることだけを確かめ、main に入ると GitHub Pages の `/ami/` に出す。Pages が無効の間は出す段を飛ばす。有効にするのは、リポジトリの Settings → Pages の Source を「GitHub Actions」にし、この workflow を main で手で流す（次に main へ入る変更でも流れる）
+- 公開は [`addon-pages.yml`](../../.github/workflows/addon-pages.yml)。PR では作れることだけを確かめ、main に入ると GitHub Pages の `/ami/` に出す。Pages が無効の間は出す段を飛ばす。有効にするのは、リポジトリの Settings → Pages の Source を「GitHub Actions」にし、この workflow を main で手で流す（AMI か `tools/` を変える変更が main へ入ったときにも流れる。`.md` と `docs/`・`src256/` だけの変更では流れない）
 
 ## クラウドの Claude Code での検査
 

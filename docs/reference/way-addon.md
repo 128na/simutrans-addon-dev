@@ -307,6 +307,7 @@ AMI は、在来線の高架（`ami_rail_*_elev_*`）と跨座式・懸垂式モ
 | way-object の坂の絵 | 坂のタイルは `frontimageup`・`backimageup`（2 段の坂は `…imageup2`、無ければ 1 段の `…imageup`。`f20199816`、2026-12-22）だけを使い、平らな絵に代えない。無ければ坂で何も描かれない（絵だけの話で、電化は絵と別に付く）。番号は way と同じ数字（`[3]`・`[6]`・`[9]`・`[12]`） | `obj/wayobj.h` の `get_image`、`obj/wayobj.cc` の `calc_image`・`finish_rd`、`descriptor/way_obj_desc.h`、`descriptor/writer/way_obj_writer.cc`（本体 `5505075fd`、コードの読み。2026-12-03、#506） |
 | way の版で雪・坂の手前の飾り | way は `frontimage[ribi][季節]`・`frontimageup[坂][季節]`・`frontimageup2` を持てる（way-object は雪の絵が無く、道路標識は雪の絵も坂の絵も無い）。敷石の絵は別の way のシートを指せる。曲がりや交差の向きに `frontimage` を書かなければ飾りは出ない。道を引く道具は、初期設定（`prohibit_one_tile_way`）では 1 マスの道を作らない。script の `command_x.build_way` はこの設定を渡さないので 1 マスでも敷け、UI の道具の確かめには使えない | `descriptor/writer/way_writer.cc`・`boden/wege/weg.cc` の `set_images`・`simtool.cc` の `is_single_tile_way`・`script/api/api_command.cc`（OTRP-KUTAv6 の `c0e87f65a`）。OTRPv64 のゲームで確認（2026-12-27、#1504 の参道の鳥居） |
 | way の絵と隣のタイルの way-object | 平らな地上では、way の絵は物の段より先に地面と一緒に描く（`display_obj_all` は自分のタイルの way を物の段で描かない。隣のタイルの way を物の段で描くのは、`draw_other_ways`＝坂など `draw_as_obj` のタイルか、地表でないタイルのときだけ）。そのため、way の奥の絵は、同じタイルの way-object だけでなく、隣のタイルの way-object の絵（奥・手前の両方）より下になる。行き止まりの手前の壁を way の奥の絵に置くと、同じタイルと隣のタイルの way-object の手前の側がその壁の上に出て、隣の直線・T字・十字・坂の手前の壁の切り口も暗い縦の線で出る | `boden/grund.cc` の `display_obj_all`（OTRP の fork、2026-12-01、#413）。AMI のリニアのガイドを張ったときと張らないときを同じ区間で撮り比べた（平らな地上はコードの読みと画面で、高架は画面だけで確かめた。出ていた重なりの画像は、取り込まずに閉じた [PR #415](https://github.com/128na/simutrans-addon-dev/pull/415) の「直す前」） |
+| 物の光・絵と隣のタイル | 本体は先に全部の升の地面を描き、次に升ごとに奥から手前へ、物（way・建物・way-object の奥と手前）をまとめて描く。way-object の手前の絵は手前の升の草（地面）には重なるが、手前の升の建物・舗装には隠れるので、南・東隣の建物の面に光を落とす絵は作れない | `display/simview.cc` の `display_region`、`boden/grund.cc` の `display_obj_all`（コードの読み。OTRP-KUTAv6、2026-12-28）。AMI の岸壁の照明の光が岸壁の建物で切れることをゲームの画面で見た（[#1659](https://github.com/128na/simutrans-addon-dev/issues/1659)） |
 
 ### 踏切と線路の上の飾り
 
@@ -400,6 +401,7 @@ AMI は、在来線の高架（`ami_rail_*_elev_*`）と跨座式・懸垂式モ
 - トンネルは dat の `way=` の way を中と坑口に敷く（`bauer/tunnelbauer.cc`、`bauer/wegbauer.cc`）。坑口に地上の way が先にあれば、そちらが残る。
 - スクリプトの `command_x.build_way` では 64 の way を地上にも敷ける（本体が禁じてはいない）。ゲームでの確認は、地上に敷くのでなくトンネルを掘って中の way を読む。
 - アイコンの無い way は道具が作られない（「way の絵と dat のキー」の表の「アイコンの無い道具」の行）。iss の中の way はアイコンが無い。
+- ツールバーの並びは、スクリプトの `gui.click(x, 15)` でメニューを開いて `capture_screen` で見る（`-screensize 1600x1000` で、鉄道 145・路面軌道 240・道路 275・船 305）。公共事業者への切り替えは `gui.open_dialog_tool(6)` の窓で「公共事業」の名前を押す。切り替えると「マップ編集ツール」（528）が出る。ランドマーク建設ツールは `gui.open_dialog_tool(21)` でも開ける（OTRP v64、pak128、2026-12-28、#1608）。
 - 地下表示はスクリプトの `command_x` からは切り替えられない。撮るときは、写しの menuconf の主メニューに `simple_tool[15],44,,U` を置いて `gui.click` で押した。
 
 ## 6. 側壁・基盤・バリエーションの作り
