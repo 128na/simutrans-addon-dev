@@ -1,15 +1,17 @@
-"""検証マップ（すべての物を見て回る保存データ。#1349）を、dat から自動で組んで動いているゲームに敷き、一覧を書く。起動と保存は checkmap.sh。
+"""検証マップ（すべての物を見て回る保存データ。#1349・#1600）を、dat から自動で組んで動いているゲームに敷き、一覧を書く。起動と保存は checkmap.sh。
 
     python -X utf8 ingame/checkmap.py --port 47300 --out work/checkmap/v1.11 --prev ami-v1.10
     python -X utf8 ingame/checkmap.py --plan --out work/checkmap/plan [--prev ami-v1.10]     … ゲーム無しで一覧だけ
     python -X utf8 ingame/checkmap.py --self-test
 
-置く物は dat（--dat-dir。既定 src）から拾い、種類ごとの標準の敷き方（beta_check.nut の check_*）で 1 升に 1 つ置く。棚は手で書かない。
-区画は、00 今の版で足した物・変えた物（--prev のタグの dat と参照する絵のセルを比べる）→ waytype ごと → 踏切 → 名所の建物。
-組み合わせと風景は catalog.py の REUSE の見本をそのまま流す。敷けなかった物は missing.tsv に名前と理由を書き、1 つでもあれば終了コード 1。
+置く物は dat（--dat-dir。既定 src）から拾い、dat のキーと種類から 1 升の図を決める（図は checkmap_figures.py、敷くのは checkmap_lay.nut）。棚は手で書かない。
+アイコンの無い物（前の版のために隠して残す物。踏切と名所の建物はもともと持たないので除く）は置かない。
+区画は、00 今の版で足した物・変えた物（--prev のタグの dat と参照する絵のセルを比べる）→ 公開の一覧のページと同じ順（pak → 種類 → 名前）。
+奥・中・手前の版がある物は、区画の最後に組み合わせの升を足す。組み合わせと風景は catalog.py の REUSE の見本をそのまま流す。
+敷けなかった物は missing.tsv に名前と理由を書き、1 つでもあれば終了コード 1。向きや形の一部だけが出ない物は、index.md の「出ていない形」に理由つきで残す。
 1 枚の地図に入らないときは、区画の境で 2 枚目以降の地図に分ける（#1573。見本は 1 枚目だけ）。敷くのは 1 回の起動で 1 枚（--map。checkmap.sh が
 起動し直す）で、最後の 1 枚の後に全部の地図をまとめた一覧を書く。CHECKMAP_MAX_ROWS（段の数）を指定すると 1 枚を狭めて、分ける形を試せる。
-pak256 などの別の pakset でも使えるよう、区画の割り付けの表（GROUPS・KINDS）とアドオンに固有の対（carrier_of・pier_of）はこのファイルの上の方にまとめる。
+アドオンに固有の表（運び手・橋脚・pak の見出し）はこのファイル、図の形は checkmap_figures.py（pakset に固有の名前を持たない）にある。
 """
 import argparse
 import contextlib
@@ -22,11 +24,13 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import zlib
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 INGAME = os.path.join(HERE, "ingame")
 sys.path.append(os.path.join(HERE, "blender"))
 sys.path.append(os.path.join(HERE, "pack"))
+sys.path.append(os.path.join(HERE, "checks"))
 import check_lib  # noqa: E402
 
 
@@ -39,51 +43,48 @@ def _load(name, path):
 
 
 shelf = _load("ami_ingame_catalog", os.path.join(INGAME, "catalog.py"))  # REUSE の見本・MCP の呼び出し
+figures = _load("ami_checkmap_figures", os.path.join(INGAME, "checkmap_figures.py"))
 names = shelf.names
+PATHS = list(sys.path)
+sys.path.insert(0, os.path.join(HERE, "blender"))  # この下の lineup が読む catalog は ingame でなく blender の物
+import lineup  # noqa: E402
+import build  # noqa: E402
+import check_beta  # noqa: E402
+sys.path[:] = PATHS  # 戻して catalog の名前も空ける（この後で ingame/ の道具が自分の catalog.py を読めるように。build.py も先頭に足す）
+sys.modules.pop("catalog", None)
 
-# ---- 区画の割り付け（ここだけがアドオン・pakset ごとの表）
-GROUPS = [  # (waytype, 区画の見出し)。表に無い waytype は「その他」に入る
-    ("track", "線路"), ("road", "道路"), ("tram_track", "路面軌道"), ("narrowgauge_track", "狭軌"), ("monorail_track", "モノレール"),
-    ("maglev_track", "リニア"), ("water", "運河・歩道"), ("air", "空港"), ("power", "送電線"),
-]
-KINDS = [  # (鍵, 見出し)。並びは区画の順
-    ("way", "線路・道"), ("elevated", "高架"), ("way-object", "壁・架線など"), ("bridge", "橋"), ("tunnel", "トンネル"), ("building", "建物・車庫"),
-    ("roadsign", "標識"),
-]
-LAST = [("crossing", "踏切"), ("cur", "名所の建物")]  # waytype に分けない区画
-SHAPED_KINDS = ("way", "elevated", "way-object")  # 直線 → 斜め → 直線 → 坂の 1 本で敷く種類（置けない形は index の shape に書く）
+# ---- アドオンごとの表
+PAK_TITLES = {"ami_rail": "線路", "ami_tram": "路面軌道", "ami_road": "道路", "ami_monorail": "モノレール", "ami_power": "送電線", "ami_canal": "運河",
+              "ami_maglev": "リニア", "ami_narrow": "狭軌", "ami_extra": "壁・高架の脚・歩道・踏切", "ami_scenery": "景観・空港", "ami_ropeway": "ロープウェイ",
+              "ami_rail_old": "旧位置の線路"}
+OBJ_TITLES = {"way": "線路・道", "bridge": "橋", "tunnel": "トンネル", "way-object": "壁・架線など", "crossing": "踏切", "building": "建物", "roadsign": "標識"}
+GROUP_WORDS = ("back", "center", "front")  # 奥・中・手前の版の名前の語（way・way-object）
 CHANGE_NEW, CHANGE_DAT, CHANGE_PIC = "新規", "dat 変更", "絵の変更"
+# 敷き方に無い形（index.md の「出ていない形」に、いつも書く）
+NOT_SHOWN = ["踏切の閉じた状態（列車が来ると閉じる。見本の踏切の区画で列車を走らせて見る）",
+             "トンネルの中の way・内壁は地上に出ない（地下の表示で見る。index.md の「トンネルの中の見方」）"]
+TUNNEL_VIEW = ["1. 台の外の平地（坑口と同じ高さ）にマウスを置いて Ctrl+U を押すと、その高さで切った断面の表示になる。台の中の線路・道が見える。",
+               "2. 高さは End で 1 段上げ、Home で 1 段下げる。もう一度 Ctrl+U で戻る。（U だけなら全部の地下の表示）",
+               "（キーは pak128 の menuconf.tab の割り当て。高さがカーソルの位置から決まることは本体の simtool.cc の tool_show_underground_t で確かめた。画面では確かめていない）"]
 
 # ---- 地図の上の割り付け
 SNOW_DX = shelf.SNOW_DX
 X0, Y0 = 8, 8
-CELL_W, CELL_H = 12, 7  # 1 升（way は x〜x+10・y〜y+3 に斜めと坂を入れる。隣の升との間は 1 マス。#1512 で 13 から詰めた。看板は y-1、区画の見出しは y-2）
-PER_ROW = (shelf.TEMPERATE_END - X0) // CELL_W
-Y_END = 204  # 自動の区画はここまで（下は catalog.py の REUSE の見本。y=206〜）。入りきらない段は spare_rows() へ送る
+X_END = shelf.TEMPERATE_END
+Y_END = 204  # 見本（catalog.py の REUSE。y=206〜）より上の範囲の下端
 MAP_END = 1024  # 土台の地図の南の端
-MARGIN = 4  # 見本の矩形とのすき間。看板は見本の原点より北にも立つ（sidewalk_sample.nut は y-4）
-FEW_CELLS = 100  # 全部の物が変わった版の残りの升がこれより少ないと注意を出す（新しい物は 00 と本体の区画の 2 升を使う）
+MARGIN = 4  # 見本の矩形とのすき間
+GAP = 1  # 升と升の間（タイル）
+GAP_TALL = 2  # 高い建物の区画の間（隣の屋根が重ならない）
+FEW_ROWS = 40  # 全部の物が変わった版の残りの縦がこれより少ないと注意を出す（タイル）
+BATCH = 25  # 1 回の run_squirrel で敷く升の数
 
 
-def carrier_of(item, ways):
-    """壁の版（back・center・front）は対になる基盤の版に、1 車線の帯の壁はその帯の道路に載せる。対が無ければ beta_check.nut の運び手のまま"""
-    if item["name"] in names.LANE_WALLS:
-        base = f"{names.ROAD_EXPRESSWAY.way}_lane_{names.LANE_WALLS[item['name']][0]}"
-    else:
-        m = re.match(r"ami_wall_(rail|road)(_old)?_(back|center|front)", item["name"])
-        if not m:
-            return None
-        way = {"rail": "ami_rail_ballast", "road": "ami_road_expressway"}[m[1]]
-        base = f"{way}{m[2] or ''}_base_{m[3]}"
-    return base if base in ways else None
-
-
-def pier_of(item, ways):
-    """高架の way の真下に敷く橋脚。無ければ敷かない"""
-    if item["kind"] != "elevated" or item["waytype"] not in ("track", "road"):
-        return None
-    pier = names.PIER_ROAD if item["waytype"] == "road" else names.pier_rail(old="_old" in item["name"])
-    return pier if pier in ways and pier != item["name"] else None
+def hidden(i):
+    """前の版のために隠して残す物（アイコン無し）。踏切と名所の建物はもともとアイコンを持たない"""
+    if i["obj"] not in ("way", "way-object", "bridge", "tunnel", "roadsign", "building") or i["kind"] == "cur":
+        return False
+    return not any(k.startswith("icon") for k in i["keys"])
 
 
 # ---- dat
@@ -171,80 +172,264 @@ def prev_src(tag):
     return src
 
 
-# ---- 割り付け
-def spare_rows():
-    """見本の間と下で、横一列がどの見本の矩形（catalog.py の REUSE・EXTENT）にもかからない段の原点の y（北から順）。
-    段は看板の y-2 から y+CELL_H-3 まで。降雪側は温暖側と同じ配置なので、温暖側だけで見る"""
-    spans = []
-    for name, _nut, _x, y, _ in shelf.REUSE:
-        for r in shelf._rects(shelf.EXTENT, name):
-            dy, h = (r[1], r[3]) if len(r) == 4 else (0, r[1])
-            spans.append((y + dy - MARGIN, y + dy + h + MARGIN))
-    out, y = [], Y_END + 2
-    while y + CELL_H - 2 <= MAP_END:
-        if any(y - 2 < bottom and top < y + CELL_H - 2 for top, bottom in spans):
-            y += 1
+# ---- 升の図
+def load_tables():
+    """beta_check.nut の運び手の表（敷き方の確認と同じ物を使う）"""
+    with open(os.path.join(INGAME, "beta_check.nut"), encoding="utf8") as f:
+        text = f.read()
+    tables = check_beta.parse_nut(text)[0]
+    m = re.search(r"^local SIGN_CARRIER = \{(.*?)\};", text, re.M)
+    tables["SIGN_CARRIER"] = dict(re.findall(r'(\w+)\s*=\s*"(\w+)"', m[1])) if m else {}
+    return tables
+
+
+class Context:
+    def __init__(self, items):
+        self.tables = load_tables()
+        self.items = {i["name"]: i for i in items}
+        self.ways = {i["name"] for i in items if i["obj"] == "way"}
+
+    def carrier(self, name, wt):
+        """付属の建物・停留所・標識の運び手"""
+        r = self.tables["CARRIER"][wt]
+        for owt, word, other in self.tables["OVERRIDE"]:
+            if wt == owt and word in name:
+                r = other
+        return r
+
+    def wayobj_carrier(self, item):
+        """way-object の運び手。壁の版は対になる基盤の版"""
+        name, wt = item["name"], item["waytype"]
+        base = self.tables["CARRIER"][wt] + ("_old" if "_old" in name else "")
+        for owt, word, other in self.tables["OVERRIDE"]:
+            if wt == owt and word in name:
+                base = other
+        return carrier_of(item, self.ways) or base
+
+
+def carrier_of(item, ways):
+    """壁の版（back・center・front）は対になる基盤の版に、1 車線の帯の壁はその帯の道路に載せる。対が無ければ None"""
+    if item["name"] in names.LANE_WALLS:
+        base = f"{names.ROAD_EXPRESSWAY.way}_lane_{names.LANE_WALLS[item['name']][0]}"
+    else:
+        m = re.match(r"ami_wall_(rail|road)(_old)?_(back|center|front)", item["name"])
+        if not m:
+            return None
+        way = {"rail": "ami_rail_ballast", "road": "ami_road_expressway"}[m[1]]
+        base = f"{way}{m[2] or ''}_base_{m[3]}"
+    return base if base in ways else None
+
+
+def pier_of(item, ways):
+    """高架の way の真下に敷く橋脚。無ければ敷かない"""
+    if item["kind"] != "elevated" or item["waytype"] not in ("track", "road"):
+        return None
+    pier = names.PIER_ROAD if item["waytype"] == "road" else names.pier_rail(old="_old" in item["name"])
+    return pier if pier in ways and pier != item["name"] else None
+
+
+def has_key(item, prefix):
+    return any(k.startswith(prefix) for k in item["keys"])
+
+
+def switch_differs(item):
+    """分岐の絵の 1 と 2 が違う物（同じなら固定の格子を足さない）"""
+    value = lambda a: [v for k, v in sorted(item["keys"].items()) if k.startswith(f"image[{a}]")]
+    return value("new1") != value("new2") or value("nsew1") != value("nsew2")
+
+
+def crossing_ways(item, ctx):
+    """踏切の名前から 2 本の way（beta_check.nut の check_crossing と同じ分け方）"""
+    rest = item["name"].removeprefix("ami_crossing_")
+    canal = rest.endswith("_canal")
+    cut = len(rest) - 6 if canal else rest.find("_road_")
+    if cut < 0:
+        cut = rest.find("_rail_")
+    way0 = ctx.tables["CARRIER"]["water"] if canal else "ami_" + rest[:cut]
+    other = rest[:cut] if canal else rest[cut + 1:]
+    return way0, "ami_" + ("sidewalk_road" if other == "road_sidewalk" else other)
+
+
+def figure_of(item, ctx):
+    """物 1 つの図。敷き方の無い種類は、読む所の無い図（敷けない物に数える）"""
+    name, obj, wt = item["name"], item["obj"], item["waytype"]
+    t = ctx.tables
+    if obj == "crossing":
+        way0, way1 = crossing_ways(item, ctx)
+        return figures.crossing(name, way0, way1)
+    if obj == "way":
+        under = getattr(names, "TUNNEL_ONLY_WAYS", getattr(names, "UNDERGROUND_WAYS", {}))  # 前の版のタグは名前が違う・無い
+        if name in under:
+            return figures.tunnel_inside(under[name], name, t["WT"][wt], wt == "power")
+        if wt == "power":
+            return figures.power(name)
+        wc = t["WT"][wt]
+        check = ("way", wc, item["kind"] == "elevated")
+        pier = pier_of(item, ctx.ways)
+        fig = figures.Figure()
+        figures.w7(fig, name, check, slopes=has_key(item, "imageup"), pier=pier)
+        if has_key(item, "image[new2]") and switch_differs(item):
+            figures.switch_parts(fig, name, check, wc, pier=pier)
+        if has_key(item, "diagonal[close1]"):
+            figures.close_parts(fig, name, check, pier=pier)
+        return fig
+    if obj == "way-object":
+        carrier = ctx.wayobj_carrier(item)
+        if not has_key(item, "backimage[ns]") and not has_key(item, "frontimage[ns]"):
+            fig = figures.closed_diagonal(carrier, name)  # 斜めの絵だけの版
+            at = (1, 1)
         else:
-            out.append(y)
-            y += CELL_H
-    return out
+            at = (3, 0)
+            slopes = (has_key(item, "backimageup") or has_key(item, "frontimageup")) and has_key(ctx.items[carrier], "imageup")
+            fig = figures.Figure()
+            figures.w7(fig, carrier, ("obj",), slopes=slopes, obj=name)
+        fig.check("electric", *at, name, t["WT"][wt], item["own"] == "electrified_track")
+        return fig
+    if obj == "bridge":
+        return figures.bridge(name, int(item["keys"].get("pillar_distance") or 0), has_key(item, "backimage2"))
+    if obj == "tunnel":
+        return figures.tunnel(name, has_key(item, "frontimage[nl]"))
+    if obj == "roadsign":
+        carrier = t["SIGN_CARRIER"].get(wt, t["CARRIER"][wt])
+        if item["keys"].get("is_signal") == "1" and wt == "road":  # 道路の信号機は分岐に置く。歩道の灯（is_signal=1）は腕に置く
+            return figures.sign_grid(name, carrier, t["WT"][wt])
+        return figures.sign_cross(name, carrier, t["WT"][wt], item["keys"].get("single_way") == "1")
+    if obj == "building":
+        dims = (item["keys"].get("dims") or "1,1,1").split(",")
+        w, h, layouts = (int(dims[n]) if n < len(dims) else 1 for n in range(3))
+        if item["type"] == "cur":
+            return figures.landmark(name, w, h, layouts)
+        if item["type"] == "depot":
+            return figures.depot(name, t["CARRIER"][wt])
+        if item["type"] == "stop":
+            return figures.stop(name, ctx.carrier(name, wt), layouts, wt == "air" or "ropeway" in name)
+        if item["type"] == "extension":
+            return figures.extension(name, ctx.carrier(name, wt), t["EXT_STOP"][wt], w, h)
+    return figures.Figure()
+
+
+def groups_of(items):
+    """[(物の並び)]。名前の back・center・front の語だけが違う way・way-object の組（2 つ以上）。並びは back → center → front"""
+    found = {}
+    for i in items:
+        if i["obj"] not in ("way", "way-object"):
+            continue
+        parts = i["name"].split("_")
+        hits = [n for n, p in enumerate(parts) if p in GROUP_WORDS]
+        if len(hits) != 1:
+            continue
+        word = parts[hits[0]]
+        key = (i["obj"], i["waytype"], i["system_type"], tuple(parts[:hits[0]]), tuple(parts[hits[0] + 1:]))
+        found.setdefault(key, {})[word] = i
+    return [[g[w] for w in GROUP_WORDS if w in g] for g in found.values() if len(g) >= 2]
+
+
+def group_figure(members, ctx):
+    first = members[0]
+    ids = [m["name"] for m in members]
+    if first["obj"] == "way":
+        wc = ctx.tables["WT"][first["waytype"]]
+        piers = {m["name"]: pier_of(m, ctx.ways) for m in members}
+        return figures.group(ids, True, {}, piers, wc, first["kind"] == "elevated", all(has_key(m, "imageup") for m in members))
+    carriers = {m["name"]: ctx.wayobj_carrier(m) for m in members}
+    slopes = all((has_key(m, "backimageup") or has_key(m, "frontimageup")) and has_key(ctx.items[carriers[m["name"]]], "imageup") for m in members)
+    return figures.group(ids, False, carriers, {}, "", False, slopes)
+
+
+# ---- 割り付け
+def page_key(i):
+    """公開の一覧のページ（pack/lineup_page.py）と同じ並び: pak → 種類 → 名前"""
+    pak = next((n for n, p in enumerate(build.KINDS) if build.belongs(p, i["name"])), len(build.KINDS))
+    order = lineup.OBJ_ORDER
+    return pak, order.index(i["obj"]) if i["obj"] in order else len(order), i["name"]
+
+
+def section_title(i):
+    pak = next((p[:-4] for p in build.KINDS if build.belongs(p, i["name"])), "その他")
+    return f"{PAK_TITLES.get(pak, pak)} {OBJ_TITLES.get(i['obj'], 'その他')}"
+
+
+def make_cell(members, ctx, group):
+    fig = group_figure(members, ctx) if group else figure_of(members[0], ctx)
+    return dict(members=members, fig=fig, group=group)
 
 
 def sections(items, changed):
-    """[(番号, 見出し, 鍵, 新しい段で始めるか, [物])]。00 は足した物・変えた物（下の区画にも重ねて置く）"""
+    """[(番号, 見出し, 鍵, [升])]。00 は足した物・変えた物（下の区画にも重ねて置く）。隠して残す物は置かない"""
+    shown = [i for i in items if not hidden(i)]
+    ctx = Context(items)
     out = []
-    first = sorted((i for i in items if i["name"] in changed),
+    first = sorted((i for i in shown if i["name"] in changed),
                    key=lambda i: ((CHANGE_NEW, CHANGE_DAT, CHANGE_PIC).index(changed[i["name"]]), i["name"]))
     if first:
-        out.append(("今の版で足した物・変えた物", "changed", True, first))
-    last_keys = {k for k, _ in LAST}
-    known = [w for w, _ in GROUPS]
-    rest = [i for i in items if i["kind"] not in last_keys]
-    for wt, title in GROUPS + [(None, "その他")]:
-        group = [i for i in rest if (i["waytype"] == wt if wt else i["waytype"] not in known)]
-        kinds = [k for k, _ in KINDS]
-        new_row = True
-        for kind, label in KINDS + [(None, "その他")]:
-            part = [i for i in group if (i["kind"] == kind if kind else i["kind"] not in kinds)]
-            if part:
-                out.append((f"{title} {label}", f"{wt or 'other'}:{kind or 'other'}", new_row, part))
-                new_row = False
-    for kind, title in LAST:
-        part = [i for i in items if i["kind"] == kind]
-        if part:
-            out.append((title, kind, True, part))
+        out.append(("今の版で足した物・変えた物", "changed", [make_cell([i], ctx, False) for i in first]))
+    by_section = {}
+    for i in sorted(shown, key=page_key):
+        by_section.setdefault((section_title(i), page_key(i)[:2]), []).append(i)
+    for (title, key), part in by_section.items():
+        cells_ = [make_cell([i], ctx, False) for i in part]
+        cells_ += [make_cell(g, ctx, True) for g in groups_of(part)]
+        out.append((title, f"{key[0]}:{key[1]}", cells_))
     return [(f"{n:02d}" if first else f"{n + 1:02d}", *s) for n, s in enumerate(out)]
 
 
-def row_ys():
-    """1 枚の地図の、段の番号 → 原点の y"""
-    ys = [Y0 + n * CELL_H for n in range((Y_END - Y0) // CELL_H)] + spare_rows()
-    return ys[:int(os.environ.get("CHECKMAP_MAX_ROWS") or len(ys))]
+def free_spans():
+    """升を置ける縦の範囲 [(上, 下)]。見本の矩形（catalog.py の REUSE・EXTENT）にかからない所（降雪側は温暖側と同じ配置）"""
+    taken = []
+    for name, _nut, _x, y, _ in shelf.REUSE:
+        for r in shelf._rects(shelf.EXTENT, name):
+            dy, h = (r[1], r[3]) if len(r) == 4 else (0, r[1])
+            taken.append((y + dy - MARGIN, y + dy + h + MARGIN))
+    out, top = [(Y0, Y_END)], Y_END + 2
+    for a, b in sorted(taken):
+        if a > top:
+            out.append((top, a))
+        top = max(top, b)
+    if top < MAP_END:
+        out.append((top, MAP_END))
+    return out
 
 
-def capacity():
-    """1 枚の地図に入る升の数"""
-    return PER_ROW * len(row_ys())
+def layout(secs):
+    """1 枚の地図の行（物ごと。組の升は同じ x・y の行が並ぶ）。区画は続けて詰め（00 の区画の後だけ段を改める）、段の高さは一番高い升。入らなければ ValueError"""
+    spans = free_spans()
+    limit = int(os.environ.get("CHECKMAP_MAX_ROWS") or 0)
+    rows, state = [], dict(span=0, y=spans[0][0], x=X0, h=0, shelves=1, changed=False)
 
+    def new_shelf(gap):
+        if state["h"]:
+            state["y"] += state["h"] + gap
+            state["shelves"] += 1
+        state["x"], state["h"] = X0, 0
 
-def layout(secs, compact=False):
-    """1 枚の地図の [{section, title, key, no, x, y, header, item}]。x・y は温暖側の升の原点。
-    区画ごとに段を改めると入らないときは、改めずに詰めて組み直す（compact。全部の物が変わった版。#1463）"""
-    rows, col, row = [], 0, 0
-    ys = row_ys()
-    for no_sec, title, key, new_row, part in secs:
-        if new_row and col and not compact:
-            row, col = row + 1, 0
-        for n, item in enumerate(part):
-            if col >= PER_ROW:
-                row, col = row + 1, 0
-            if row >= len(ys):
-                if not compact:
-                    return layout(secs, True)
-                raise ValueError(f"区画の段が {len(ys)} 段に収まらない")
-            rows.append(dict(section=no_sec, title=title, key=key, no=f"{no_sec}-{n + 1:02d}", x=X0 + col * CELL_W, y=ys[row],
-                             header=n == 0, item=item))
-            col += 1
+    for no_sec, title, key, cells_ in secs:
+        tall = any(c["members"][0]["obj"] == "building" for c in cells_)
+        gap = GAP_TALL if tall else GAP
+        if state["changed"] and key != "changed":
+            new_shelf(GAP_TALL)
+        state["changed"] = key == "changed"
+        n_single = n_group = 0
+        for c in cells_:
+            w, h = c["fig"].w, c["fig"].h
+            if state["x"] + w > X_END:
+                new_shelf(gap)
+            while state["y"] + h > spans[state["span"]][1]:
+                if state["span"] + 1 >= len(spans):
+                    raise ValueError("升が 1 枚の地図に収まらない")
+                state.update(span=state["span"] + 1, y=spans[state["span"] + 1][0], x=X0, h=0)
+            if limit and state["shelves"] > limit:
+                raise ValueError(f"段が {limit} 段に収まらない")
+            if c["group"]:
+                n_group += 1
+                no = f"{no_sec}-G{n_group:02d}"
+            else:
+                n_single += 1
+                no = f"{no_sec}-{n_single:02d}"
+            for m, item in enumerate(c["members"]):
+                rows.append(dict(section=no_sec, title=title, key=key, no=no, x=state["x"], y=state["y"], w=w, h=h, item=item,
+                                 cell=c, header=(n_single == 1 and n_group == 0 and m == 0)))
+            state["x"] += w + gap
+            state["h"] = max(state["h"], h)
     return rows
 
 
@@ -262,8 +447,7 @@ def split_maps(secs):
             try:
                 layout([sec])
             except ValueError:
-                raise ValueError(f"区画「{sec[1]}」の {len(sec[4])} 升が 1 枚の地図（{capacity()} 升）に入らない。"
-                                 "区画を分けるか CELL_W・CELL_H を詰める")
+                raise ValueError(f"区画「{sec[1]}」の {len(sec[3])} 升が 1 枚の地図に入らない。区画を分けるか升を詰める")
             groups.append([])
         groups[-1].append(sec)
     return [layout(g) for g in groups]
@@ -272,9 +456,9 @@ def split_maps(secs):
 def plan(items, changed):
     """全部の地図の行。map は 1 から始まる地図の番号"""
     rows = [dict(r, map=k) for k, part in enumerate(split_maps(sections(items, changed)), 1) for r in part]
-    main = {r["item"]["name"]: r["no"] for r in rows if r["key"] != "changed"}
+    main = {r["item"]["name"]: r["no"] for r in rows if r["key"] != "changed" and not r["cell"]["group"]}
     for r in rows:
-        r["main_no"] = main[r["item"]["name"]] if r["key"] == "changed" else ""  # 00 の行に本体の区画の番号を添える
+        r["main_no"] = main.get(r["item"]["name"], "") if r["key"] == "changed" else ""  # 00 の行に本体の区画の番号を添える
     return rows
 
 
@@ -282,60 +466,91 @@ def map_count(rows):
     return max(r["map"] for r in rows)
 
 
+def cells_of(rows):
+    """升ごとに 1 行（敷く順）"""
+    seen, out = set(), []
+    for r in rows:
+        if (r["map"], r["no"]) not in seen:
+            seen.add((r["map"], r["no"]))
+            out.append(r)
+    return out
+
+
 def usage(rows):
-    """地図ごとの使った升・上限・残り"""
-    cap, maps = capacity(), map_count(rows)
-    used = [sum(r["map"] == k for r in rows) for k in range(1, maps + 1)]
-    return "・".join((f"地図 {k}: " if maps > 1 else "") + f"升 {n} / 上限 {cap}（残り {cap - n}）" for k, n in enumerate(used, 1))
+    """地図ごとの升の数・使った縦の下端・残り"""
+    maps, out = map_count(rows), []
+    for k in range(1, maps + 1):
+        part = [r for r in rows if r["map"] == k]
+        bottom = max(r["y"] + r["h"] for r in part)
+        out.append((f"地図 {k}: " if maps > 1 else "") + f"升 {len(cells_of(part))}・下端 y={bottom}（残り {free_height(bottom)} タイル）")
+    return "・".join(out)
+
+
+def free_height(bottom):
+    """下端より下の、置ける縦の残り"""
+    return sum(max(0, b - max(a, bottom)) for a, b in free_spans())
 
 
 # ---- ゲーム
-def nut_code(rows, ja, dx, ways):
-    """beta_check.nut の ITEMS・UNDERGROUND・CARRIER_OF・PIER_OF・LABELS を差し替えた squirrel"""
-    q = lambda s: json.dumps(s, ensure_ascii=False)
-    lines, carriers, piers, labels = [], {}, {}, []
-    for r in rows:
-        i = r["item"]
-        x, y = r["x"] + dx, r["y"]
-        lines.append(f"[{q(i['name'])},{q(i['obj'])},{q(i['waytype'])},{i['system_type']},{q(i['type'])},{q(i['own'])},{x},{y}]")
-        c, p = carrier_of(i, ways), pier_of(i, ways)
-        if c:
-            carriers[i["name"]] = c
-        if p:
-            piers[i["name"]] = p
-        no = r["no"] + (f"（{r['main_no']}）" if r["main_no"] else "")
-        labels.append(f"[{x},{y - 1},{q(no + ' ' + ja.get(i['name'], i['name']))}]")
-        if r["header"]:
-            labels.append(f"[{x},{y - 2},{q('== ' + r['section'] + ' ' + r['title'] + ' ==')}]")
-    table = lambda d: "{" + ", ".join(f"[{q(k)}] = {q(v)}" for k, v in d.items()) + "}"
-    under = {w: t for w, t in names.TUNNEL_ONLY_WAYS.items()}
-    repl = {"ITEMS": "[" + ",\n".join(lines) + "]", "UNDERGROUND": table(under), "CARRIER_OF": table(carriers), "PIER_OF": table(piers),
-            "LABELS": "[" + ",\n".join(labels) + "]", "SHAPED": "true"}
-    with open(os.path.join(INGAME, "beta_check.nut"), encoding="utf8") as f:
+def to_nut(v):
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, str):
+        return v if v.startswith(("wt_", "slope.")) else json.dumps(v, ensure_ascii=False)
+    if isinstance(v, (list, tuple)):
+        return "[" + ",".join(to_nut(x) for x in v) + "]"
+    return str(v)
+
+
+def nut_code(cells_, dx):
+    """checkmap_lay.nut の CELLS を差し替えた squirrel。cells_ は [(番号, 行)]"""
+    body = "[" + ",\n".join(to_nut([n, r["x"] + dx, r["y"], r["cell"]["fig"].cmds, r["cell"]["fig"].checks]) for n, r in cells_) + "]"
+    with open(os.path.join(INGAME, "checkmap_lay.nut"), encoding="utf8") as f:
         src = f.read()
-    for k, v in repl.items():
-        src, n = re.subn(rf"^local {k} = .*$", lambda _: f"local {k} = {v};", src, count=1, flags=re.M)
-        if n != 1:
-            raise ValueError(f"beta_check.nut に local {k} の行が無い")
+    src, n = re.subn(r"^local CELLS = .*$", lambda _: f"local CELLS = {body};", src, count=1, flags=re.M)
+    if n != 1:
+        raise ValueError("checkmap_lay.nut に local CELLS の行が無い")
     return shelf.compact(src)
 
 
-def parse_result(out):
-    """run_squirrel の返り値から ({名前または看板の文字: 理由}, {名前: 欠けた形})。返りが読めなければ例外"""
+def parse_result(out, cells=None):
+    """run_squirrel の返り値から [(升の番号, 物の名前, 読めた数, 読む数, 理由)]。返りが読めなければ例外"""
     body = json.loads(out).get("result")
-    if not isinstance(body, str) or not body.startswith(("ok ", "ng ")):
+    if not isinstance(body, str) or not body.startswith("ok "):
         raise ValueError(f"ゲームの返事を読めない: {out[:600]}")
-    ng, shape = {}, {}
+    if cells is not None and body.splitlines()[0] != f"ok {cells} cells":
+        raise ValueError(f"敷いた升の数が違う（送ったのは {cells}）: {out[:600]}")
+    found = []
+    lines = []
     for line in body.splitlines()[1:]:
-        s = re.match(r"^SHAPE (\S+): ([^|]*)\|(.*)$", line)
-        if s:
-            shape[s[1]] = (s[2], s[3])
-            continue
-        m = re.match(r"^NG (.*) \(([^()]*)\): (.*)$", line)
+        if line.startswith("C ") or not lines:
+            lines.append(line)
+        else:
+            lines[-1] += " " + line  # ゲームの理由の文は改行を含むことがある
+    for line in lines:
+        m = re.match(r"^C (\d+) (\S+) (\d+)/(\d+)\|(.*)$", line)
         if not m:
-            raise ValueError(f"NG の行を読めない: {line}")
-        ng.setdefault(m[1], m[3])
-    return ng, shape
+            raise ValueError(f"升の行を読めない: {line}")
+        found.append((int(m[1]), m[2], int(m[3]), int(m[4]), m[5]))
+    return found
+
+
+def judge(found, ng, shapes, side):
+    """読めなかった所を、敷けなかった物（1 つも読めない）と一部だけの物（出ていない形）に分けて足す"""
+    for _no, name, ok, total, why in found:
+        name, _, strict = name.partition("#")  # 架線の電化と高架の下の橋脚は、一部でも失敗
+        if ok == 0 or strict:
+            ng.setdefault((side, name), why)
+        else:
+            shapes.setdefault(name, (f"一部（{ok}/{total}）", why))
+
+
+def unchecked(rows):
+    """読む所の無い物（敷き方が無い）。敷いても何も読めないので、置けなかった物にする"""
+    return sorted({m["name"] for r in cells_of(rows) for m in r["cell"]["members"]
+                   if not any(c[3] == m["name"] for c in r["cell"]["fig"].checks)})
 
 
 def missing_crossings(items, log):
@@ -360,178 +575,246 @@ def write_lists(out, rows, ja, changed, ng, conditions, shapes):
         with open(os.path.join(out, fname), "w", encoding="utf8", newline="\n") as f:
             f.write("\n".join(lines) + "\n")
 
-    def shape_of(i):
-        """(欠けた形, 理由)。地下の way はトンネルの中の直線にしか敷かない"""
-        if i["name"] in names.TUNNEL_ONLY_WAYS:
-            return "直線だけ", "地下の way（トンネルの中に敷く）"
-        if i["kind"] not in SHAPED_KINDS:
-            return "", ""
-        return shapes.get(i["name"], ("直線・斜め・坂", ""))
-
-    maps = map_count(rows)  # 1 枚のときは、地図の列を足さない（前の版の一覧と同じ形）
-    head = "section\tno\tmain_no\tname\tname_ja\tx\ty\tsnow_x\tshape\tshape_reason\tchange\tstatus" + ("\tmap" if maps > 1 else "")
+    maps = map_count(rows)  # 1 枚のときは、地図の列を足さない
+    head = "section\tno\tmain_no\tname\tname_ja\tx\ty\tsnow_x\tshape\tshape_reason\tchange\tstatus\tw\th" + ("\tmap" if maps > 1 else "")
     put("index.tsv", [head] + ["\t".join(str(v) for v in (
         r["title"], r["no"], r["main_no"], r["item"]["name"], ja.get(r["item"]["name"], ""), r["x"], r["y"], r["x"] + SNOW_DX,
-        *shape_of(r["item"]), changed.get(r["item"]["name"], ""), "ng" if r["item"]["name"] in bad else "ok",
+        *shapes.get(r["item"]["name"], ("", "")), changed.get(r["item"]["name"], ""), "ng" if r["item"]["name"] in bad else "ok", r["w"], r["h"],
         *([r["map"]] if maps > 1 else []))) for r in rows])
     kinds = {r["item"]["name"]: r["item"]["kind"] for r in rows}
     kinds.update({n: "見本" for n in bad if n.startswith("見本 ")})
     put("missing.tsv", ["name\tname_ja\tkind\treason"] + [
         f"{n}\t{ja.get(n, '')}\t{kinds.get(n, 'label')}\t{' / '.join(why)}" for n, why in sorted(bad.items())])
-    md = ["# 検証マップ", "", "## 開くのに要るもの", ""] + [f"- {c}" for c in conditions]
+    put("index.md", index_md(rows, ja, shapes, bad, conditions, maps))
+    return len(bad)
+
+
+def index_md(rows, ja, shapes, bad, conditions, maps):
     col = lambda v: f" {v} |" if maps > 1 else ""
-    md += ["", "## 区画（温暖側の座標。降雪側は x+%d）" % SNOW_DX, "", "| 区画 | 見出し | 物の数 | 始まり (x, y) |" + col("地図"),
+    cell_rows = {}
+    for r in rows:
+        cell_rows.setdefault((r["map"], r["no"]), []).append(r)
+    md = ["# 検証マップ", "", "## 開くのに要るもの", ""] + [f"- {c}" for c in conditions]
+    md += ["", f"## 区画（温暖側の座標。降雪側は x+{SNOW_DX}）", "", "| 区画 | 見出し | 升の数 | 始まり (x, y) |" + col("地図"),
            "|---|---|---|---|" + ("---|" if maps > 1 else "")]
     for r in rows:
         if r["header"]:
-            count = sum(1 for s in rows if s["section"] == r["section"])
+            count = len({s["no"] for s in rows if s["section"] == r["section"]})
             md.append(f"| {r['section']} | {r['title']} | {count} | ({r['x']}, {r['y']}) |" + col(r["map"]))
     md.append(f"| - | 組み合わせ・風景（見本） | {len(shelf.REUSE)} 区画 | y={shelf.REUSE[0][3]}〜 |" + col(1))
     for name, _nut, x, y, _ in shelf.REUSE:
         md.append(f"| - | {name} | | ({x}, {y}) |" + col(1))
+    md += ["", "## 升の図", "",
+           "- 線路・道: 外の輪（曲がりと、坂 1 段・2 段と端）の中に、8 角形と十字（斜め 4 向き・T 字 4 向き・十字）。分岐の絵がある物は下に固定 1・2 の格子、近い斜めの絵がある物はさらに 2 つ。",
+           "- 組（番号に G）: 奥・中・手前の版を、同心の輪で組み合わせる。",
+           "- 橋: 東西と南北に 2 本ずつ（片端が坂の上）。高さ 2 の絵がある橋は 1 本足す。トンネル: 台の四方の坑口（並列の絵がある物は 3 本並びも）。",
+           "- 車庫・停留所・付属の建物・名所の建物: 向きと置き方を全部。標識・信号機: 道の 4 本の腕（信号機は格子）。"]
+    md += ["", "## トンネルの中の見方", ""] + TUNNEL_VIEW
+    md += ["", f"## 出ていない形: {len(shapes)} 物と常に出ないもの", ""] + [f"- {t}" for t in NOT_SHOWN]
+    md += [f"- {n}（{ja.get(n, '')}）: {form}。{why}" for n, (form, why) in sorted(shapes.items())]
     md += ["", f"## 置けなかった物: {len(bad)}", ""] + [f"- {n}（{ja.get(n, '')}）: {' / '.join(w)}" for n, w in sorted(bad.items())]
-    put("index.md", md)
-    return len(bad)
+    md += ["", "## 一覧（公開のページと同じ順。座標は温暖側の升の左上）"]
+    section = None
+    for key, part in cell_rows.items():
+        r = part[0]
+        if r["section"] != section:
+            section = r["section"]
+            md += ["", f"### {section} {r['title']}", "", "| 番号 | 日本語の名前 | 種類 | 座標 (x, y) | 大きさ |" + col("地図"),
+                   "|---|---|---|---|---|" + ("---|" if maps > 1 else "")]
+        label = " + ".join(ja.get(p["item"]["name"], p["item"]["name"]) for p in part)
+        kind = "組（奥・中・手前）" if r["cell"]["group"] else kind_of(r["item"])
+        md.append(f"| {r['no']} | {label} | {kind} | ({r['x']}, {r['y']}) | {r['w']}×{r['h']} |" + col(r["map"]))
+    return md
+
+
+def kind_of(item):
+    """遊ぶ人向けの種類の名前（公開のページと同じ）。名前の表に無い物は obj"""
+    try:
+        return lineup.kind_label(item["keys"])
+    except (KeyError, ValueError):
+        return item["obj"]
 
 
 def self_test():
     errors = []
 
-    def item(name, obj="way", waytype="track", st=0, typ=""):
+    def item(name, obj="way", waytype="track", st=0, typ="", keys=None):
         kind = "elevated" if obj == "way" and st == 1 and waytype != "air" else ("cur" if typ == "cur" else obj)
-        return dict(name=name, obj=obj, waytype=waytype, system_type=st, type=typ, own="", kind=kind, keys={})
+        return dict(name=name, obj=obj, waytype=waytype, system_type=st, type=typ, own="", kind=kind,
+                    keys=keys if keys is not None else {"icon": "x", "name": name, "obj": obj})
 
-    items = [item("a"), item("e", st=1), item("w", "way-object"), item("z", waytype="space"), item("x", "crossing", ""),
-             item("new_kind", "factory")]
-    rows = plan(items, {"w": CHANGE_NEW})
-    got = [r["item"]["name"] for r in rows]
-    if sorted(got) != sorted([i["name"] for i in items] + ["w"]):
-        errors.append(f"全部の物が置かれない（知らない waytype・obj も置く）: {got}")
-    if rows[0]["item"]["name"] != "w" or rows[0]["section"] != "00":
-        errors.append("変えた物が先頭の区画に無い")
-    if len({(r["x"], r["y"]) for r in rows}) != len(rows):
-        errors.append("升が重なる")
-    if plan(items, {})[0]["section"] != "01":
-        errors.append("変えた物が無いときの番号が 01 でない")
+    real = read_items(os.path.join(HERE, "src"))
+    errors += self_test_real(real)
+    errors += self_test_figures()
+    ctx = Context(real)
+    cmds = lambda n: figure_of(ctx.items[n], ctx).cmds
+    ops = lambda n: {c[0] for c in cmds(n)}
+    elev = cmds("ami_rail_ballast_elev_back")
+    if not any(c[0] == "W" and c[5] == names.pier_rail(old=False) for c in elev):
+        errors.append("高架に橋脚を敷かない")
+    if "PIN" not in ops("ami_rail_ballast") or "S" not in ops("ami_rail_ballast"):
+        errors.append("分岐の固定か坂が無い")
+    if not groups_of(list(ctx.items.values())):
+        errors.append("組の升が無い")
+    ng = {}
+    judge([(0, "p#pier", 3, 4, "r")], ng, {}, "温暖")
+    if ng != {("温暖", "p"): "r"}:
+        errors.append("橋脚が一部だけ敷けないときに失敗にしない")
+    empty = [dict(map=1, no="01-01", cell=dict(members=[dict(name="e")], fig=figures.Figure()))]
+    if unchecked(empty) != ["e"]:
+        errors.append("読む所の無い物を失敗にしない")
     try:
-        plan([item(f"i{n}") for n in range(capacity() + 1)], {})
-        errors.append("1 つの区画が 1 枚に入らない数でも止まらない")
+        parse_result(json.dumps({"result": "ok 1 cells\n"}), 2)
+        errors.append("升の数の違う返事で止まらない")
     except ValueError:
         pass
-    errors += self_test_overflow()
+    a = item("ami_rail_ballast")
+    w = item("w", "way-object")
+    rows = plan([a, item("e", st=1), w, item("h", keys={})], {"w": CHANGE_NEW})
+    got = [r["item"]["name"] for r in rows]
+    if sorted(got) != sorted(["ami_rail_ballast", "e", "w", "w"]):
+        errors.append(f"置く物が違う（隠して残す物は置かない）: {got}")
+    if rows[0]["item"]["name"] != "w" or rows[0]["section"] != "00":
+        errors.append("変えた物が先頭の区画に無い")
+    if overlaps(rows):
+        errors.append("升が重なる")
+    if plan([a], {})[0]["section"] != "01":
+        errors.append("変えた物が無いときの番号が 01 でない")
     errors += self_test_split()
     errors += self_test_run()
-    ng = parse_result(json.dumps({"result": "ng 2 items\nNG a (way): desc missing\nSHAPE b: 直線だけ|build_way 4: x\n"}))
-    if ng != ({"a": "desc missing"}, {"b": ("直線だけ", "build_way 4: x")}):
-        errors.append(f"NG の読みが違う: {ng}")
+    found = parse_result(json.dumps({"result": "ok 2 cells\nC 3 b 1/4|way -: x\ny\n"}))
+    if found != [(3, "b", 1, 4, "way -: x y")]:
+        errors.append(f"升の読みが違う: {found}")
     for bad_out in ('{"error": "x"}', json.dumps({"result": "Call function failed"})):
         try:
             parse_result(bad_out)
             errors.append(f"読めない返事で止まらない: {bad_out}")
         except ValueError:
             pass
-    code = nut_code(plan([item("ami_wall_rail_center", "way-object")], {}), {}, SNOW_DX, {"ami_rail_ballast_base_center"})
-    if 'CARRIER_OF = {["ami_wall_rail_center"] = "ami_rail_ballast_base_center"}' not in code or f"{X0 + SNOW_DX},{Y0}]" not in code:
+    ng, shapes = {}, {}
+    judge([(0, "a", 0, 4, "r"), (1, "b", 1, 4, "s")], ng, shapes, "温暖")
+    if ng != {("温暖", "a"): "r"} or shapes != {"b": ("一部（1/4）", "s")}:
+        errors.append("敷けなかった物と一部の物の分け方が違う")
+    ctx = Context(real)
+    code = nut_code([(0, dict(x=X0, y=Y0, cell=make_cell([ctx.items["ami_wall_rail_center"]], ctx, False)))], SNOW_DX)
+    if '"ami_rail_ballast_base_center"' not in code or f"[0,{X0 + SNOW_DX},{Y0}," not in code or "wt_rail" not in code or '"wt_rail"' in code:
         errors.append("squirrel の差し替えが違う")
-    if 'local SHAPED = true;' not in code:
-        errors.append("斜めと坂の形が有効になっていない")
-    ways = {"ami_rail_ballast_old_base_back", "ami_road_expressway_lane_front", "ami_pier_road", "ami_road_general_elev"}
-    for name, want in (("ami_wall_rail_old_back", "ami_rail_ballast_old_base_back"), ("ami_wall_road_lane_front", "ami_road_expressway_lane_front")):
-        if carrier_of(item(name, "way-object"), ways) != want:
-            errors.append(f"{name} の載せ先が違う: {carrier_of(item(name, 'way-object'), ways)}")
-    if pier_of(item("ami_road_general_elev", waytype="road", st=1), ways) != "ami_pier_road":
-        errors.append("高架に橋脚が付かない")
     errors += self_test_dat()
     with tempfile.TemporaryDirectory() as d:
         if rows[0]["main_no"] != next(r["no"] for r in rows[1:] if r["item"]["name"] == "w"):
             errors.append("00 の行の本体の番号が違う")
-        if write_lists(d, rows, {}, {}, {("温暖", "a"): "desc missing"}, ["c"], {"e": ("直線だけ", "理由")}) != 1:
+        if write_lists(d, rows, {}, {}, {("温暖", "e"): "desc missing"}, ["c"], {"w": ("一部（1/4）", "理由")}) != 1:
             errors.append("置けなかった物の数が違う")
         with open(os.path.join(d, "missing.tsv"), encoding="utf8") as f:
-            if "a\t\tway\t温暖: desc missing" not in f.read():
+            if "e\t\televated\t温暖: desc missing" not in f.read():
                 errors.append("missing.tsv の行が違う")
         with open(os.path.join(d, "index.tsv"), encoding="utf8") as f:
-            if "\te\t\t" not in (text := f.read()) or "直線だけ" not in text:
+            if "一部（1/4）" not in f.read():
                 errors.append("index.tsv に欠けた形が無い")
+        with open(os.path.join(d, "index.md"), encoding="utf8") as f:
+            text = f.read()
+            if "## 出ていない形" not in text or "## 一覧" not in text:
+                errors.append("index.md に一覧と出ていない形が無い")
     if errors:
         sys.exit("[checkmap] self-test 失敗: " + " / ".join(errors))
     print("[checkmap] self-test ok")
 
 
-def self_test_overflow():
-    """src の dat の全部の物が変わった版でも入る。空き段は地図に収まり、見本にかからない（#1417）。
-    定数を変えた退行も拾うよう、地図の端 1024・段の範囲 y-2〜y+5・すき間 4 は数値で書く"""
-    items = read_items(os.path.join(HERE, "src"))
+def overlaps(rows):
+    """升どうしが同じタイルに重なるか（すき間 1 タイル以上）"""
+    seen = {}
+    for r in cells_of(rows):
+        for x in range(r["x"], r["x"] + r["w"] + 1):
+            for y in range(r["y"], r["y"] + r["h"] + 1):
+                if seen.setdefault((r["map"], x, y), r["no"]) != r["no"]:
+                    return True
+    return False
+
+
+def self_test_real(items):
+    """src の dat の全部の物（と全部の物が変わった版）が、升が重ならず、地図の中で見本にかからずに置ける"""
     errors = []
-    try:
-        for label, src in (("今の数", items), ("100 物増やした数", more_items(items, 100))):
-            rows = plan(src, {i["name"]: CHANGE_NEW for i in src})
-            errors += check_maps(src, rows, label)
-            report(f"全部の物が変わった版（{label} {len(src)} 物）", rows)
-        rows = plan(items, {i["name"]: CHANGE_NEW for i in items})
-    except ValueError as e:
-        return [f"全部の物が変わった版が入らない: {e}"]
-    spare = spare_rows()
-    if any(y - 2 < 204 or y + 5 > 1024 for y in spare) or any(b - a < 7 for a, b in zip(spare, spare[1:])):
-        errors.append(f"空き段が地図の外に出る・重なる: {spare}")
-    for name, _nut, _x, y, _ in shelf.REUSE:
-        for r in shelf._rects(shelf.EXTENT, name):
-            dy, h = (r[1], r[3]) if len(r) == 4 else (0, r[1])
-            if any(s - 2 < y + dy + h + 4 and y + dy - 4 < s + 5 for s in spare):
-                errors.append(f"空き段が見本 {name} にかかる")
-                break
-    many = [dict(rows[0]["item"], name=f"i{n}") for n in range(PER_ROW * 30)]  # 上の区画の 28 段を超える数
-    got = [r["y"] for r in plan(many, {})]
-    if got != sorted(got) or sorted(set(got))[-2:] != spare[:2]:
-        errors.append("溢れた段が空き段へ北から順に入らない")
-    return errors
-
-
-def more_items(items, n):
-    """区画の割合を保ったまま n 物を増やした並び（自己テスト用）"""
-    return items + [dict(items[k * len(items) // n], name=f"more{k}") for k in range(n)]
-
-
-def check_maps(items, rows, label):
-    """全部の物が 00 と本体の区画に 1 つずつ置かれ、区画が地図をまたがず、升が地図の中で重ならない"""
-    errors = []
-    names_ = sorted(i["name"] for i in items)
-    for key in (True, False):
-        if sorted(r["item"]["name"] for r in rows if (r["key"] == "changed") == key) != names_:
+    shown = [i for i in items if not hidden(i)]
+    for label, changed in (("今の版", {}), ("全部の物が変わった版", {i["name"]: CHANGE_NEW for i in items})):
+        try:
+            rows = plan(items, changed)
+        except (ValueError, KeyError) as e:
+            return [f"{label}が置けない: {e!r}"]
+        names_ = sorted(i["name"] for i in shown)
+        if sorted(r["item"]["name"] for r in rows if r["key"] != "changed" and not r["cell"]["group"]) != names_:
             errors.append(f"{label}: 置かれない物・重なる物がある")
-    if len({(r["map"], r["x"], r["y"]) for r in rows}) != len(rows):
-        errors.append(f"{label}: 升が重なる")
-    if len({(r["section"], r["map"]) for r in rows}) != len({r["section"] for r in rows}):
-        errors.append(f"{label}: 区画が 2 枚の地図にまたがる")
-    if any(sum(r["map"] == k for r in rows) > capacity() for k in range(1, map_count(rows) + 1)):
-        errors.append(f"{label}: 1 枚の上限を超える")
+        if overlaps(rows):
+            errors.append(f"{label}: 升が重なる")
+        if len({(r["section"], r["map"]) for r in rows}) != len({r["section"] for r in rows}):
+            errors.append(f"{label}: 区画が 2 枚の地図にまたがる")
+        spans = free_spans()
+        if any(not any(a <= r["y"] and r["y"] + r["h"] <= b for a, b in spans) for r in rows) or any(r["x"] + r["w"] > X_END for r in rows):
+            errors.append(f"{label}: 升が置ける範囲の外")
+        if any(not r["cell"]["fig"].checks for r in rows):
+            errors.append(f"{label}: 読む所の無い升がある（敷き方が無い）")
+        report(f"{label}（{len(shown)} 物）", rows)
+    pages = [r["item"]["name"] for r in plan(items, {}) if not r["cell"]["group"]]
+    if pages != [o["name"] for p in build.KINDS for o in lineup.pak_objs(p[:-4]) if o["name"] in {i["name"] for i in shown}]:
+        errors.append("地図の並びが公開のページの並びと違う")
     return errors
+
+
+FIGURE_CRC = {'w7': 3434984212, 'w7_pier': 3478817605, 'w7_flat': 4080505906, 'switch': 636866197, 'close': 3609172364, 'diagonal': 2386754063,
+              'group_way': 3081349205, 'group_obj': 1798596628, 'bridge': 431863082, 'bridge2': 1518204891, 'tunnel': 1696702949, 'tunnel3': 1178043994,
+              'sign': 1789193022, 'turn': 2038549309}
+
+
+def self_test_figures():
+    """代表の図の命令と読む所（名前は仮の物）。図を変えたら、ゲームで敷いて確かめてから値を直す"""
+    def w7(*a):
+        fig = figures.Figure()
+        figures.w7(fig, *a)
+        return fig
+
+    def with_base(add):
+        fig = figures.Figure()
+        add(fig)
+        return fig
+
+    check = ("way", "wt_rail", False)
+    made = {
+        "w7": w7("a", check), "w7_pier": w7("a", check, True, "p"), "w7_flat": w7("a", check, False),
+        "switch": with_base(lambda f: figures.switch_parts(f, "a", check, "wt_rail")),
+        "close": with_base(lambda f: figures.close_parts(f, "a", check)),
+        "diagonal": figures.closed_diagonal("c", "o"),
+        "group_way": figures.group(["b", "c", "f"], True, {}, {"b": "p"}, "wt_rail", True, True),
+        "group_obj": figures.group(["b", "f"], False, {"b": "x", "f": "y"}, {}, "", False, False),
+        "bridge": figures.bridge("a", 2, False), "bridge2": figures.bridge("a", 2, True),
+        "tunnel": figures.tunnel("a", False), "tunnel3": figures.tunnel("a", True),
+        "sign": figures.sign_cross("a", "c", "wt_road", False), "turn": figures.sign_cross("a", "c", "wt_road", True),
+    }
+    got = {k: zlib.crc32(repr((f.cmds, f.checks, f.w, f.h)).encode()) for k, f in made.items()}
+    if got != FIGURE_CRC:
+        return [f"図の命令・読む所が変わった: {', '.join(k for k in got if got[k] != FIGURE_CRC.get(k))}（{got}）"]
+    return []
 
 
 def self_test_split():
     """1 枚に入らない数は区画の境で分かれ、1 枚に入る数は分けない"""
     errors = []
-    half = capacity() // 2 + 1
-    items = [dict(name=f"{w}{n}", obj="way", waytype=w, system_type=0, type="", own="", kind="way", keys={})
-             for w in ("track", "road") for n in range(half)]
-    rows = plan(items, {})
-    if [sorted({r["item"]["waytype"] for r in rows if r["map"] == k}) for k in range(1, map_count(rows) + 1)] != [["track"], ["road"]]:
-        errors.append("区画の境で 2 枚に分かれない")
-    if map_count(plan(items[:capacity()], {})) != 1:
-        errors.append("ちょうど 1 枚に入る数で分かれる")
-    changed = plan(items[:half], {i["name"]: CHANGE_NEW for i in items[:half]})
-    if map_count(changed) != 2 or any(r["main_no"] == "" for r in changed if r["key"] == "changed"):
-        errors.append("地図をまたぐ 00 の区画に、本体の区画の番号が無い")
-    with tempfile.TemporaryDirectory() as d:
-        write_lists(d, rows, {}, {}, {}, [], {})
-        with open(os.path.join(d, "index.tsv"), encoding="utf8") as f:
-            lines = f.read().splitlines()
-        if not lines[0].endswith("\tmap") or not lines[-1].endswith("\t2"):
-            errors.append("分けたときの index.tsv に地図の番号が無い")
-        write_lists(d, plan(items[:1], {}), {}, {}, {}, [], {})
-        with open(os.path.join(d, "index.tsv"), encoding="utf8") as f:
-            if not f.readline().endswith("\tstatus\n"):
-                errors.append("1 枚のときの index.tsv の列が変わった")
+    items = [dict(name=f"ami_{w}_{n}", obj="way", waytype=wt, system_type=0, type="", own="", kind="way", keys={"icon": "x"})
+             for w, wt in (("rail", "track"), ("road", "road")) for n in range(40)]
+    env = os.environ.get("CHECKMAP_MAX_ROWS")
+    os.environ["CHECKMAP_MAX_ROWS"] = "1"
+    try:
+        rows = plan(items, {})
+        if map_count(rows) != 2:
+            errors.append("区画の境で 2 枚に分かれない")
+        with tempfile.TemporaryDirectory() as d:
+            write_lists(d, rows, {}, {}, {}, [], {})
+            with open(os.path.join(d, "index.tsv"), encoding="utf8") as f:
+                lines = f.read().splitlines()
+            if not lines[0].endswith("\tmap") or not lines[-1].endswith("\t2"):
+                errors.append("分けたときの index.tsv に地図の番号が無い")
+    finally:
+        os.environ.pop("CHECKMAP_MAX_ROWS", None)
+        if env is not None:
+            os.environ["CHECKMAP_MAX_ROWS"] = env
     return errors
 
 
@@ -543,36 +826,40 @@ def self_test_run():
         if code == "sample":
             samples.append(code)
             return "ok"
-        laid.append([r["item"]["name"] for r in code])
-        found.setdefault((len(laid) - 1) // 2, code[0]["item"]["name"])  # 地図ごとに 1 物を置けなかったことにする
-        return json.dumps({"result": f"ng 1\nNG {code[0]['item']['name']} (way): x\n"})
+        laid.append([r["item"]["name"] for _, r in code])
+        name = code[0][1]["item"]["name"]
+        found.setdefault(code[0][1]["map"], name)  # 地図ごとに 1 物を置けなかったことにする
+        return json.dumps({"result": f"ok {len(code)} cells\nC 0 {name} 0/1|x\n"})
 
     fakes = dict(load_client=lambda: None, run_squirrel=run_squirrel, reuse_code=lambda *_: "sample", reuse_ok=lambda _: True)
     saved = {k: getattr(shelf, k) for k in fakes}
-    real = {k: globals()[k] for k in ("nut_code", "missing_crossings")}
+    real = {k: globals()[k] for k in ("nut_code", "missing_crossings", "read_items")}
     env = os.environ.get("CHECKMAP_MAX_ROWS")
     errors = []
     try:
         for k, v in fakes.items():
             setattr(shelf, k, v)
-        globals().update(nut_code=lambda rows, *_: rows, missing_crossings=lambda *_: [])
-        os.environ["CHECKMAP_MAX_ROWS"] = "10"
+        real_items = [i for i in real["read_items"](os.path.join(HERE, "src")) if i["name"].startswith(("ami_rail_", "ami_road_"))]
+        globals().update(nut_code=lambda cells_, *_: cells_, missing_crossings=lambda *_: [], read_items=lambda *_: real_items)
+        os.environ["CHECKMAP_MAX_ROWS"] = "1"
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            count = map_count(plan(real_items, {}))
+            if count < 2:
+                return ["1 枚に入らない試しの数が作れない"]
             run = lambda k: main(["--port", "1", "--log", "x", "--out", d, "--map", str(k)])
             if run(1) != 0 or os.path.exists(os.path.join(d, "index.tsv")):
                 errors.append("途中の地図で一覧を書く・失敗にする")
             first = len(samples)
-            if run(2) != 1:
+            for k in range(2, count + 1):
+                last = run(k)
+            if last != 1:
                 errors.append("前の地図で置けなかった物があるのに終了コードが 0")
             with open(os.path.join(d, "missing.tsv"), encoding="utf8") as f:
                 missing = f.read()
-            names_ = [i["name"] for i in read_items(os.path.join(HERE, "src"))]
         if first != 2 * len(shelf.REUSE) or len(samples) != first:
             errors.append("見本を 1 枚目だけに敷いていない")
-        if len(laid) != 4 or sorted(laid[0] + laid[2]) != sorted(names_):
-            errors.append("地図ごとの升を敷いていない")
-        if len(set(found.values())) != 2 or any(f"\n{n}\t" not in missing for n in found.values()):
-            errors.append("置けなかった物が 2 枚の合計でない")
+        if any(f"\n{n}\t" not in missing for n in found.values()):
+            errors.append("置けなかった物が全部の地図の合計でない")
     finally:
         for k, v in saved.items():
             setattr(shelf, k, v)
@@ -584,14 +871,11 @@ def self_test_run():
 
 
 def report(label, rows):
-    """使った升・上限・残り。残りが少ないときは注意（終了コードは変えない）"""
+    """升の数・残り。残りが少ないときは注意（終了コードは変えない）"""
     print(f"[checkmap] {label}: 地図 {map_count(rows)} 枚。{usage(rows)}")
-    cap = capacity()
-    biggest = max(sum(s["section"] == r["section"] for s in rows) for r in rows if r["header"])
-    if map_count(rows) == 1 and cap - len(rows) < FEW_CELLS:
-        print(f"[checkmap] !!! 注意: 残り {cap - len(rows)} 升（新しい物は約 {(cap - len(rows)) // 2} 個）で、検証マップが 2 枚に分かれる")
-    if cap - biggest < FEW_CELLS:
-        print(f"[checkmap] !!! 注意: 一番大きい区画が {biggest} 升。1 枚の上限 {cap} 升を超えると作れない")
+    left = free_height(max(r["y"] + r["h"] for r in rows if r["map"] == map_count(rows)))
+    if map_count(rows) == 1 and left < FEW_ROWS:
+        print(f"[checkmap] !!! 注意: 残りの縦 {left} タイルで、検証マップが 2 枚に分かれる")
 
 
 def self_test_dat():
@@ -649,7 +933,6 @@ def main(argv=None):
         return 0
     if not a.out or (not a.plan and (a.port is None or not a.log)):
         ap.error("--out と、--plan か --port と --log が要る")
-    import lineup
     ja = lineup.ja_names()
     dat_dir = os.path.abspath(a.dat_dir)
     items = read_items(dat_dir)
@@ -658,8 +941,7 @@ def main(argv=None):
     changed = changes(items, dat_dir, prev_src(a.prev)) if a.prev else {}
     rows = plan(items, changed)
     maps, k = map_count(rows), a.map or 1
-    ways = {i["name"] for i in items if i["obj"] == "way"}
-    ng, shapes = {}, {}
+    ng, shapes = {("", n): "敷き方が無い（読む所の無い図）" for n in unchecked(rows)}, {}
     if not a.plan:
         if maps > 1 and a.map is None:
             sys.exit(f"[checkmap] 地図が {maps} 枚に分かれる版。--map で 1 枚ずつ敷く（ingame/checkmap.sh）")
@@ -674,18 +956,17 @@ def main(argv=None):
             with open(state(n), encoding="utf8") as f:
                 before = json.load(f)
             ng.update({(side, name): why for side, name, why in before["ng"]})
-            shapes.update(before["shapes"])
-        part = [r for r in rows if r["map"] == k]
+            shapes.update({n_: tuple(v) for n_, v in before["shapes"].items()})
+        part = cells_of([r for r in rows if r["map"] == k])
         for name in missing_crossings(items, a.log):
             ng[("", name)] = "踏切がログに登録されていない（pak に無い）"
         client = shelf.load_client()
         for side, dx in (("温暖", 0), ("降雪", SNOW_DX)):
-            out = shelf.run_squirrel(client, a.port, nut_code(part, ja, dx, ways), 900)
-            found, short = parse_result(out)
-            shapes.update(short)
-            for name, why in found.items():
-                ng[(side, name)] = why
-            print(f"[checkmap] {side}側: {len(part)} 升を敷いた（地図 {k} / {maps}）", flush=True)
+            for at in range(0, len(part), BATCH):
+                batch = list(enumerate(part[at:at + BATCH], at))
+                out = shelf.run_squirrel(client, a.port, nut_code(batch, dx), 900)
+                judge(parse_result(out, len(batch)), ng, shapes, side)
+                print(f"[checkmap] {side}側: {at + len(batch)} / {len(part)} 升（地図 {k} / {maps}）", flush=True)
             for name, nut, x, y, repl in shelf.REUSE if k == 1 else []:
                 out = shelf.run_squirrel(client, a.port, shelf.reuse_code(nut, x, y, side == "降雪", repl), 600)
                 if not shelf.reuse_ok(out):
@@ -702,8 +983,8 @@ def main(argv=None):
     report("今の版", rows)
     count = {k: sum(1 for v in changed.values() if v == k) for k in (CHANGE_NEW, CHANGE_DAT, CHANGE_PIC)}
     if shapes:
-        print(f"[checkmap] 坂・斜めに敷けず形が欠けた物 {len(shapes)}（理由は index.tsv の shape_reason）")
-    print(f"[checkmap] 物 {len(items)}（{', '.join(f'{k} {v}' for k, v in count.items())}）・置けなかった物 {bad}。一覧: {a.out}")
+        print(f"[checkmap] 一部の形が出ない物 {len(shapes)}（理由は index.tsv の shape_reason と index.md）")
+    print(f"[checkmap] 物 {len(items)}（隠して残す {sum(hidden(i) for i in items)}。{', '.join(f'{k} {v}' for k, v in count.items())}）・置けなかった物 {bad}。一覧: {a.out}")
     return 1 if bad else 0
 
 

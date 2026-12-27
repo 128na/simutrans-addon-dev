@@ -33,7 +33,6 @@ import state_shot  # noqa: E402  つないだままの MCP（Session）と飛ぶ
 CHUNK = {1: 10, 2: 5}
 ZOOM = {1: 3, 2: 0}  # gui.set_zoom の番号（本体 display/simgraph16.cc の zoom_num・zoom_den。3 が等倍、0 が 2 倍）
 SEASONS = {"summer": 0, "snow": catalog.SNOW_DX}
-WIDE = ("線路・道", "高架", "壁・架線")  # 直線 → 斜め → 坂の 1 本で敷く区画（ingame/beta_check.nut の PATH。升は 12x4）
 
 
 def read_index(path):
@@ -42,9 +41,8 @@ def read_index(path):
 
 
 def item_rect(row):
-    """index.tsv の 1 行が敷かれる範囲 (x, y, 幅, 高さ)。看板（y-1）も入れる"""
-    wide = any(w in row["section"] for w in WIDE) or row["section"] == "今の版で足した物・変えた物"
-    return int(row["x"]), int(row["y"]) - 1, 12 if wide else 8, 5 if wide else 4
+    """index.tsv の 1 行の升の範囲 (x, y, 幅, 高さ)"""
+    return int(row["x"]), int(row["y"]), int(row["w"]), int(row["h"])
 
 
 def sample_rects(name):
@@ -64,9 +62,15 @@ def resolve(pick, rows):
     out = [(n, sample_rects(n), 1) for n, *_ in catalog.REUSE if fnmatch.fnmatchcase(n, pick)]
     items = [r for r in rows if fnmatch.fnmatchcase(r["name"], pick) or r["no"] == pick]
     main = [r for r in items if not r["main_no"]] or items  # 00 の区画の重なりは撮らない
-    if not main:
-        main = [r for r in rows if pick in r["section"]]
-    out += [(r["name"], [item_rect(r)], int(r.get("map") or 1)) for r in main]
+    if not main:  # 見出しは「pak 種類」。pak の見出しに指定の語が入る（「…・踏切」「景観・空港」）ので、種類の一致を先に見る
+        main = [r for r in rows if pick in (r["section"], r["section"].split(" ", 1)[-1])] or [r for r in rows if pick in r["section"]]
+    seen = set()
+    for r in main:
+        label = f"{r['name']}_{r['no']}" if "-G" in r["no"] else r["name"]  # 組の升は物の単独の升と別に撮る
+        spot = (tuple(item_rect(r)), int(r.get("map") or 1))
+        if spot not in seen:  # 組の升は物ごとの行が同じ升
+            seen.add(spot)
+            out.append((label, [spot[0]], spot[1]))
     return out
 
 
@@ -125,22 +129,28 @@ def capture(shots, port, out, wait):
 
 
 def self_test():
-    rows = [dict(section="踏切", no="36-01", main_no="", name="ami_crossing_a", x="8", y="127"),
-            dict(section="線路 高架", no="02-01", main_no="", name="ami_rail_elev", x="20", y="36"),
-            dict(section="今の版で足した物・変えた物", no="00-01", main_no="02-01", name="ami_rail_elev", x="8", y="8")]
+    rows = [dict(section="踏切", no="36-01", main_no="", name="ami_crossing_a", x="8", y="127", w="8", h="4"),
+            dict(section="線路 高架", no="02-01", main_no="", name="ami_rail_elev", x="20", y="36", w="12", h="5"),
+            dict(section="今の版で足した物・変えた物", no="00-01", main_no="02-01", name="ami_rail_elev", x="8", y="8", w="12", h="5")]
     errors = []
-    if [r for _, r, _ in resolve("ami_rail_elev", rows)] != [[(20, 35, 12, 5)]]:
+    if [r for _, r, _ in resolve("ami_rail_elev", rows)] != [[(20, 36, 12, 5)]]:
         errors.append("名前の指定が本体の区画を引かない")
     if resolve("踏切", rows)[0][0] != "ami_crossing_a":
         errors.append("区画の見出しで引けない")
     if [n for n, *_ in resolve("viaduct", rows)] != ["viaduct"]:
         errors.append("見本の区画を引けない")
+    group = rows + [dict(section="線路 線路・道", no="01-G01", main_no="", name=n, x="40", y="8", w="10", h="10") for n in ("ami_rail_elev", "b")]
+    if [l for l, *_ in resolve("ami_rail_elev", group)] != ["ami_rail_elev", "ami_rail_elev_01-G01"] or len(resolve("01-G01", group)) != 1:
+        errors.append("組の升を撮れない・同じ升を何枚も撮る")
+    pages = [dict(section=f"壁・踏切 {o}", no=f"0{n}-01", main_no="", name=f"x{n}", x="8", y=str(8 + 20 * n), w="4", h="4") for n, o in enumerate(("踏切", "壁"))]
+    if [l for l, *_ in resolve("踏切", pages)] != ["x0"]:
+        errors.append("種類の見出しの指定が pak の見出しに当たる")
     got = plan(["ami_crossing_a"], rows, ["summer", "snow"], [1, 2], False)
-    if len(got) != 2 * (1 + 2) or got[0][1:] != (12, 128, 3, 1) or got[1][1:] != (10, 128, 0, 1):
+    if len(got) != 2 * (1 + 2) or got[0][1:] != (12, 129, 3, 1) or got[1][1:] != (10, 129, 0, 1):
         errors.append(f"撮る場所が違う: {got[:3]}")
     if not any(x == 12 + catalog.SNOW_DX for _, x, *_ in got):
         errors.append("降雪側の x がずれていない")
-    split = rows + [dict(section="駅", no="40-01", main_no="", name="ami_station_b", x="8", y="8", map="2")]
+    split = rows + [dict(section="駅", no="40-01", main_no="", name="ami_station_b", x="8", y="8", w="8", h="4", map="2")]
     got = plan(["ami_station_b", "viaduct", "ami_crossing_a"], split, ["summer"], [1], False)
     if sorted({n for *_, n in got}) != [1, 2] or {n for name, *_, n in got if name.startswith("ami_station_b")} != {2}:
         errors.append("2 枚目の地図の物の地図の番号が違う")

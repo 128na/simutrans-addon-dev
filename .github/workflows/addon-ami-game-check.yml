@@ -69,11 +69,11 @@ jobs:
             addons/ami/pack
 
       # Linux で流す道具が無い前のタグ（v1.11 まで）には、流す道具だけをこの workflow の版から足す。敷く物と beta_check の台本は変えない。
-      # ただし release_check.py と checkmap.py（検証マップの敷き方）は、この workflow の版の物になる（前のタグの checkmap.py はメモリが足りずに落ちる）
+      # ただし release_check.py と checkmap.py・checkmap_figures.py・checkmap_lay.nut（検証マップの敷き方）は、この workflow の版の物になる（前のタグの checkmap.py はメモリが足りずに落ちる）
       - name: 前のタグに Linux で流す道具を足す
         run: |
           if grep -q '^game_linux()' "$AMI/ingame/game_lib.sh"; then echo "タグの道具をそのまま使う"; exit 0; fi
-          for f in ci.env setup-cloud-game.sh pack/release_check.py ingame/game_lib.sh ingame/mcp_client.sh ingame/checkmap.py ingame/maps; do
+          for f in ci.env setup-cloud-game.sh pack/release_check.py ingame/game_lib.sh ingame/mcp_client.sh ingame/checkmap.py ingame/checkmap_figures.py ingame/checkmap_lay.nut ingame/maps; do
             rm -rf "${AMI:?}/$f"
             cp -r "runner/addons/ami/$f" "$AMI/$f"
           done

@@ -14,8 +14,8 @@
 //   踏切（crossing）: 東西の way を (x)-(x+5) に、南北の way を (x+2, y-1)-(x+2, y+1) に敷き、(x+2) のタイルで両方の way が crossing かを見る（水路の踏切は way の 1 本が CARRIER の water）
 //   地下の way（UNDERGROUND の物）: 地上には敷かず、その way のトンネルをトンネルの列で掘り、坑口から 2 つ先のタイルの way の名前を読む
 //   トンネル: 別の列（原点 (OX + TUNNEL_DX, OY)。TUNNEL_ROW タイルずつ南へ）で、(3)-(5) を 2 段上げて両端を 2 段の坂にし、(2) から掘る。(2) の坑口のトンネルの名前を読む
-// 検証マップ（ingame/checkmap.py。#1349）も同じ敷き方を使う。ITEMS の行に 7・8 番目（x, y）があればその場所に敷き、x>=512（降雪側の台地）は高さを足す。
-// CARRIER_OF（way-object の名前 → 運び手）・PIER_OF（高架の way → 真下の橋脚）・LABELS（[x, y, 文字] の看板）は checkmap.py が差し替える。
+// 検証マップは #1600 から ingame/checkmap_lay.nut で敷き、この台本を使わない（PIER_OF・LABELS・SHAPED は差し替える所が無い）。ITEMS の行に 7・8 番目（x, y）があればその場所に敷き、x>=512（降雪側の台地）は高さを足す。
+// CARRIER_OF（way-object の名前 → 運び手）・PIER_OF（高架の way → 真下の橋脚）・LABELS（[x, y, 文字] の看板）。
 // way の行が 1 列に収まらないときは、東（COL_DX）へ列を増やす（flat_512_left_v64 は 512 タイル四方。1 列は MAX_Y まで。#177）。
 // 返り値の先頭が ok なら全部敷けた。NG の行に名前と理由が続く。
 local ITEMS = [];
