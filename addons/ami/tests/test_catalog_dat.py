@@ -23,8 +23,8 @@ VARIANTS = ("single", "back", "center", "front")
 # 壁の単独の名前（基盤の版を描くと一緒に書かれ、render.py の描く対象ではない）
 WALL_SINGLES = {"ami_wall_rail_single", "ami_wall_rail_back", "ami_wall_rail_center", "ami_wall_rail_front",
                 "ami_wall_rail_old_single", "ami_wall_rail_old_back", "ami_wall_rail_old_center", "ami_wall_rail_old_front"}
-OBJS = {"way", "way-object", "bridge", "tunnel", "crossing", "building", "roadsign"}
-WAYTYPES = {"road", "track", "tram_track", "monorail_track", "maglev_track", "narrowgauge_track", "water", "air"}
+OBJS = {"way", "way-object", "bridge", "tunnel", "crossing", "building", "roadsign", "vehicle"}
+WAYTYPES = {"road", "track", "tram_track", "monorail_track", "maglev_track", "narrowgauge_track", "water", "air", "power"}
 # obj ごとに、無いと値の検査が素通りするキー（building・roadsign は cost だけ。roadsign の cost は cr 単位）
 REQUIRED = {
     "way": ("waytype", "cost", "maintenance", "topspeed", "system_type", "intro_year"),
@@ -34,6 +34,7 @@ REQUIRED = {
     "crossing": ("waytype[0]", "waytype[1]", "speed[0]", "speed[1]", "intro_year"),
     "building": ("type", "cost", "intro_year"),
     "roadsign": ("waytype", "cost", "intro_year"),
+    "vehicle": ("waytype", "cost", "speed", "intro_year"),
 }
 
 
@@ -456,6 +457,8 @@ class DatTest(unittest.TestCase):
         under = {catalog.TRUSS_BRIDGE: catalog.RAIL_BALLAST.way}
         seen = collections.Counter()
         for name, dat in self.dats.items():
+            if dat.get("waytype") == "power":  # 送電線の橋・坑口（#1523）の値は ADR 0055。tests/test_power_lines.py が見る
+                continue
             if dat["obj"] == "bridge":
                 self.assert_costs(name, under.get(name, name[:-len("_bridge")]), 2)
             elif dat["obj"] == "tunnel":

@@ -122,7 +122,7 @@ class RenderHookTest(unittest.TestCase):
         np.testing.assert_array_equal(calls[-1][2], g.level_steps(sheet[..., :3]))
 
     def test_portals_are_listed_and_keep_bluish_pixels(self):
-        portals = {n for n in self.render.SHEETS if n.endswith("_tunnel")}
+        portals = {n for n in self.render.SHEETS if n.endswith("_tunnel")} - {self.render.catalog.POWER_TUNNEL}  # 送電線の坑口は別の作り（#1523）
         self.assertEqual(portals, set(self.render.PORTAL_SHEETS))
         self.assertLessEqual(portals, set(self.render.LEVEL_GREYS))
         R = self.render.R

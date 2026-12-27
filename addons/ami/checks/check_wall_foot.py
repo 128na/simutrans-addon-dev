@@ -13,6 +13,7 @@ ami_maglev_tube_*）は自分の image の上に、
 高架（夏だけ）の上に重ね（車線の壁は車線の道路の上。夏だけ。雪の車線の白い縁は雪の地面と見分けられない）、手前の絵の列ごとの一番下の画素の
 1 つ下に、壁と ROAD_CONTRAST 以上違う下の絵の画素があり、そこから FRINGE_DEPTH px 以内で下の絵が切れる（外側の縁）列を数え、ROAD_MIN_COLUMNS 列以上なら
 失敗にする。back_divider は手前の側が壁でなく分離帯の縁石とガードレールで、直した後も縁がのぞくので見ない（back_planter は植え込みが隠すので見る）。
+山道のガードレールと落石防護柵（ami_wall_road_guardrail_*・rockfall_*。#1511）も、道路の壁と同じ数え方で裾を見る（行き止まりの角は見ない）。
 道路の行き止まりの角（#1306）: 画面の左右の角で端の壁と側壁が出会う升（CORNERS）は、奥の絵と手前の絵を重ね、角の CORNER_WIDTH 列（壁が下の絵を
 全部隠すはずの所）で、壁の外に路面の黒（WALL_LUM 未満）か雪の白（SNOW_LUM 以上）がある列を数え、pak128 の 1 列ぶんでもあれば失敗にする（back_divider も見る）。
 見ていない物: 端の壁を 2px 下げていること（1px に戻しても通る。高架の行き止まりは上のとおり除く）、坂（frontimageup・frontimageup2）、
@@ -35,6 +36,8 @@ VALUE = re.compile(r"([a-z0-9_]+)\.(\d+)\.(\d+),(-?\d+),(-?\d+)")
 WALL = re.compile(r"ami_wall_rail_(old_)?(single|back|center|front)(_catenary)?$")
 BRIGHT_WALL, BRIGHT_BELOW = 10, 20  # 明るさ（RGB の平均）の差
 ROAD_WALL = re.compile(r"ami_wall_road_(single(_arc|_ell)?|(front|center)(_divider|_planter)?(_light)?|back(_planter(_light)?)?|lane_(front|back))$")
+# 山道のガードレールと落石防護柵（#1511）。裾だけを見る。角は見ない: 行き止まりは道を塞がず端の支柱で止めるので、角の柱が無い
+ROAD_GUARD = re.compile(r"ami_wall_road_((guardrail_(single(_arc|_ell)?|back|front))|(rockfall(_guardrail)?_(back|front)))$")
 ROAD_BACK_DIVIDER = re.compile(r"ami_wall_road_(back_divider(_light)?)$")  # 角だけを見る
 ROAD_CONTRAST = 30
 FRINGE_DEPTH = 3  # 壁の下にのぞく縁の太さの上限（pak128 の px）。これより下まで下の絵が続く所は、内側の路面とみなして数えない
@@ -126,7 +129,7 @@ def pairs(objs):
     by_name = {o["name"]: o for o in objs}
     for o in objs:
         m = WALL.match(o["name"])
-        r = ROAD_WALL.match(o["name"])
+        r = ROAD_WALL.match(o["name"]) or ROAD_GUARD.match(o["name"])
         count = fringe_columns if r else bright_columns
         if r:
             unders = road_unders(by_name, r[1])
