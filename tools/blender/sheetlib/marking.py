@@ -1594,7 +1594,7 @@ def _color_cross(plan, snow=False):
 
 
 def _color_tee(m):
-    """色の舗装の T字（欠ける向き m。#313・#1522）: 十字と同じく白線の内側を 3 つの口まで全面塗り、口の外は直線の帯。本線の中央線は下の一般道路の
+    """色の舗装の T字（欠ける向き m。#313・#1522・#1586）: 枝の側は白線の内側を 3 つの口まで全面塗り、枝の無い側の車線は直線の帯のまま通す。口の外は直線の帯。本線の中央線は下の一般道路の
     線が見える。枝の口の点線（中心から EDGE_LINE、太さ MARKING_TEE_MOUTH_DASH）は、下の線を避けて塗ると脇に路面の暗い 1px が残るので、
     点の下まで塗って、同じ位置に点を描き直す。雪の絵の外の縁は _color_edge"""
     opp = {"n": "s", "s": "n", "e": "w", "w": "e"}[m]
@@ -1603,7 +1603,7 @@ def _color_tee(m):
     def draw(plan, snow=False):
         (W, c), q, D = _color_edge(snow), PAVE_MOUTH, _DIRS[opp]
         quad = lambda x0, x1, y0, y1: [_along(D, x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-        plan.pave_poly(quad(-W, -PAVE_LINE_GAP, -q, q))  # 枝の無い側の車線
+        plan.pave_poly(quad(-MARKING_PAVE_IN, -MARKING_COLOR_IN, -q, q))  # 枝の無い側の車線は直線の帯と同じ幅（#1586）
         plan.pave_poly(quad(PAVE_LINE_GAP, W, -q, q))    # 枝の側の車線
         plan.pave_poly(quad(W, q, -W, W))                # 枝の口
         for s in (1, -1):
