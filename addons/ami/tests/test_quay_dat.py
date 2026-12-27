@@ -171,11 +171,24 @@ class QuayEndDat(unittest.TestCase):
 
     def test_corner_is_drawn_in_front(self):
         # 角の升の分は手前の絵（高さに数えない）。行 2・3 が夏・雪
+        for folder, offset in (("src", "-64,-32"), ("src256", "-128,-64")):
+            for name in ENDS:
+                text = read(folder, name)
+                for layout in range(4):
+                    for season in (0, 1):
+                        self.assertIn(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{offset}\n", text, folder)
+
+    def test_corner_art_is_on_the_corner_side(self):
+        # 陸から海を向いて、版の名前の側にある角へ張り出す。向きは水が南・東・北・西の順
+        sides = {"left": ("右下", "右上", "左上", "左下"), "right": ("左上", "左下", "右下", "右上")}
         for name in ENDS:
-            text = read("src", name)
-            for layout in range(4):
-                for season in (0, 1):
-                    self.assertIn(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},-64,-32\n", text)
+            sheet = np.asarray(Image.open(os.path.join(ADDON, "src", name + ".png")).convert("RGB"))
+            for row in (2, 3):
+                for layout, want in enumerate(sides[name.rsplit("_", 1)[1]]):
+                    cell = sheet[row * 256:(row + 1) * 256, layout * 256:(layout + 1) * 256]
+                    y, x = np.nonzero((cell != (231, 255, 255)).any(axis=2))
+                    got = ("右" if x.mean() > 128 else "左") + ("下" if y.mean() > 115 else "上")
+                    self.assertEqual(got, want, f"{name} row {row} layout {layout}")
 
     def test_packed_into_the_scenery_pak(self):
         import build
