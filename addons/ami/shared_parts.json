@@ -1,6 +1,6 @@
 {
  "site_snow": {
-  "digest": "34752fa1290a",
+  "digest": "6e8c01f1981a",
   "users": [
    "ami_canal_depot",
    "ami_chozuya_red",
@@ -26,7 +26,7 @@
   ]
  },
  "roof": {
-  "digest": "9be1b9201e5a",
+  "digest": "413a83e9afc9",
   "users": [
    "ami_footbath_gable",
    "ami_onsen_wellhouse",
@@ -53,7 +53,7 @@
   ]
  },
  "deck_track": {
-  "digest": "1a0f2a971bf2",
+  "digest": "4a50c6108a35",
   "users": [
    "ami_crossing_canal_rail",
    "ami_rail_turntable"

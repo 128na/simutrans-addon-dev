@@ -3,15 +3,13 @@
 import math
 import random
 
-import shared_parts
 from mathutils import Vector
 from sheetlib import station_parts as SP
-from sheetlib.depot_model import LIT, box, cyl, ex_x, ex_y, fbox, flat, mottled
+from sheetlib.depot_model import LIT, SNOW_OPEN, box, cyl, ex_x, ex_y, fbox, flat, mottled
 from sheetlib.station_house import shell_x
 from wa_parts import Builder
 
 SNOW = flat("sh_snow", (0.86, 0.90, 0.96), 0.9)                         # 屋根・縁の雪（色は depot_model の SNOW と同じ。わずかに発光させ、日陰の流れが灰色に沈むのを抑える）
-SNOW_GROUND = flat("sh_snow_ground", shared_parts.SITE_SNOW["shrine"], 0.9)          # 踏まれていない敷地の雪
 SNOW_BAND = flat("sh_snow_band", (0.80, 0.845, 0.915), 0.9)
 # ---------------------------------------------------------------- 色（線形の RGB）
 GRAVEL = mottled("sh_gravel", (0.50, 0.485, 0.44), 0.13, 3.0, 0.08)        # 玉砂利（明るい灰）
@@ -48,8 +46,8 @@ ROPE = flat("sh_rope", (0.72, 0.54, 0.23), 0.9)
 PAPER = flat("sh_paper", (0.92, 0.92, 0.90), 0.9)
 # 自分で少し光る材質（日陰の面が沈みすぎないように）→ 強さ
 SP.EMIT.update({RED: 0.10, PLASTER: 0.10, WOOD: 0.06, WOOD_LT: 0.08, GOLD: 0.15, PAPER: 0.12, ROPE: 0.10, COPPER: 0.04, COPPER_LO: 0.04, WATER_HI: 0.10,
-                # 雪: 敷地は、日なたがゲームの雪の地面（tools/blender/turf_grain.py の GROUND の平均 228・228・241）にそろう強さ
-                SNOW: 0.08, SNOW_BAND: 0.08, SNOW_GROUND: 0.21, PATH_SNOW: 0.21})
+                # 雪: 参道の雪は、敷地の雪（depot_model.SNOW_OPEN）と同じ強さにする
+                SNOW: 0.08, SNOW_BAND: 0.08, PATH_SNOW: 0.21})
 
 
 class Precinct(Builder):
@@ -193,9 +191,9 @@ def katsuogi(k, xs, y, z, mat, tip, half=0.62, r=0.19):
 def precinct(k, path=1.15, y_end=-2.0, pave=None):
     """玉砂利の敷地と、正面へ続く敷石の参道。pave = 参道のほかに敷石にする (x0, x1, y0, y1) の並び"""
     snow = k.snow
-    k.ground(SNOW_GROUND if snow else GRAVEL, box(-5, 5, -5, 5, -0.13, -0.01))
+    k.ground(SNOW_OPEN if snow else GRAVEL, box(-5, 5, -5, 5, -0.13, -0.01))
     for q in ((-5, 5, -5, -4.72), (-5, 5, 4.72, 5), (-5, -4.72, -5, 5), (4.72, 5, -5, 5)):      # 敷地の縁石
-        k.ground(SNOW_GROUND if snow else CURB, box(*q, -0.13, 0.0))
+        k.ground(SNOW_OPEN if snow else CURB, box(*q, -0.13, 0.0))
     for x0, x1, y0, y1 in [(-path, path, -5, y_end)] + list(pave or []):
         k.ground(PATH_SNOW if snow else PAVE, box(x0, x1, y0, y1, -0.05, 0.03))
         if snow:

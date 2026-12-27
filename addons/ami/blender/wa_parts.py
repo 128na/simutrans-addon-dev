@@ -364,7 +364,7 @@ class Builder:
 
     # ---- 庭
     def yard(self, mat, x0=-5, x1=5):
-        self.ground(P.SNOW_GROUND if self.snow else mat, box(x0, x1, -5, 5, M.UNDER, -0.01))
+        self.ground(P.SNOW_OPEN if self.snow else mat, box(x0, x1, -5, 5, M.UNDER, -0.01))
 
     def patch(self, mat, x0, x1, y0, y1, z=0.02):
         """地面の色の違う所（雪では出さない）"""

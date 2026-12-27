@@ -15,26 +15,24 @@ import os
 
 # ---- 敷地の地面の雪（線形の RGB）
 SITE_SNOW = {
-    "shrine": (0.85, 0.85, 0.97),      # 神社の、踏まれていない敷地
-    "onsen": (0.79, 0.815, 0.885),     # 温泉と足湯の敷地
-    "trodden": (0.70, 0.75, 0.82),     # 車庫・駅舎・旅館・索道の、踏まれた庭
+    "open": (0.85, 0.85, 0.97),        # 踏まれていない敷地（神社・温泉・旅館・駅舎・索道）。隣の雪の地面に溶け込む色
+    "trodden": (0.70, 0.75, 0.82),     # 車庫の、踏まれた庭
 }
+SITE_SNOW_OPEN_EMIT = 0.21             # open の発光。日なたがゲームの雪の地面（turf_grain.py の GROUND の平均 228・228・241）にそろう強さ
 
-# ---- 駅舎・上屋と停留所の屋根
+# ---- 駅舎・上屋の屋根（停留所も同じ値で描く）
 STATION_KAWARA = {"face": (0.150, 0.170, 0.200), "rib": (0.090, 0.103, 0.125), "cap": (0.255, 0.275, 0.305)}
 STATION_FOLDED = {"face": (0.21, 0.222, 0.24), "rib": (0.34, 0.355, 0.375)}                      # 折板の平屋根（#1451）
 STATION_SKYLIGHT = {"face": (0.42, 0.44, 0.46), "rib": (0.33, 0.35, 0.37), "edge": (0.20, 0.215, 0.235),   # 明かり取りの屋根（#1451）
                     "glass": (0.80, 0.90, 0.95), "glass_snow": (0.36, 0.47, 0.56)}
-SHELTER_KAWARA = {"face": (0.20, 0.225, 0.26), "rib": (0.075, 0.087, 0.108), "cap": (0.36, 0.38, 0.41)}
-SHELTER_FLAT = {"face": (0.50, 0.53, 0.55), "rib": (0.33, 0.355, 0.375)}                         # 停留所の平屋根の面と継ぎ目
 
 # ---- 線路（地上の道床）と、桁・床の板の上の線路
 TRACK = {"rail_side": (0.30, 0.19, 0.15), "snow_bed": (0.945, 0.945, 1.0)}   # レールの腹・雪をかぶった道床
 DECK = {
     "sleeper": (0.16, 0.11, 0.07),          # まくらぎ（木）
-    "sleeper_snow": (0.80, 0.84, 0.90),     # 雪をかぶったまくらぎ（水路の踏切）
+    "sleeper_snow": TRACK["snow_bed"],      # 雪をかぶったまくらぎ（隣の道床の雪と同じ。#1418）
     "rail_head": (0.92, 0.91, 0.88),        # レールの頭
-    "rail_side": (0.25, 0.18, 0.13),        # レールの腹（さび）
+    "rail_side": TRACK["rail_side"],        # レールの腹（さび。地上の線路と同じ）
     "turntable_snow": TRACK["snow_bed"],    # 転車台・遷車台の雪（隣の道床の雪と同じ。#1418）
 }
 
@@ -46,8 +44,8 @@ _BUILDING = [f"station_{r}" for r in ("sk_roof", "sk_rib", "sk_edge", "sk_glass"
 _SHELTER = [f"depot_shelter_{n}" for n in ("kawara", "kawara_rib", "kawara_cap", "roof_a", "seam_a")]
 _DECK = [f"{p}_{n}" for p in ("canal_crossing", "turntable") for n in ("sleeper", "sleeper_snow", "rail_side")]
 PARTS = {
-    "site_snow": ((SITE_SNOW,), ["depot_sh_snow_ground", "depot_onsen_snow_ground", "depot_snow_ground"]),
-    "roof": ((STATION_KAWARA, STATION_FOLDED, STATION_SKYLIGHT, SHELTER_KAWARA, SHELTER_FLAT), _STATION + _BUILDING + _SHELTER),
+    "site_snow": ((SITE_SNOW, SITE_SNOW_OPEN_EMIT), ["depot_snow_open", "depot_snow_ground"]),
+    "roof": ((STATION_KAWARA, STATION_FOLDED, STATION_SKYLIGHT), _STATION + _BUILDING + _SHELTER),
     "deck_track": ((DECK,), _DECK + ["canal_crossing_rail", "turntable_rail", "turntable_snow"]),
 }
 LIST_NAME = "shared_parts.json"
