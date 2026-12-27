@@ -391,7 +391,7 @@ def deck_elevator_sheet(sheet, kind):
             name = f"{base}_l{layout}_{'snow' if snow else 'summer'}"
             floor = V._floor_only(name + "_floor", obs)
             ids = V._ground_ids(obs, path)
-            edge = V._fit_ground(path, ids, snow, layout)
+            edge, _ = V._fit_ground(path, ids, snow, layout)
             if layout in DECK_ELEVATOR_LIT_LAYOUTS:
                 lights[(DECK_ELEVATOR_LIGHT_ROW + row, layout)] = V._spill_layer(k, ids, layout, path, snow, edge)
             _level(path, ids[0])

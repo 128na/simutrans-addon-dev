@@ -17,6 +17,7 @@ SIDEWALK_DY = 64 * SCALE                           # 歩道の升は、建物の
 PAVING_ROLES = ("brick", "brick_b", "brick_joint")  # 舗装の役。雪の地面は snow_ground
 FLOOR_Z = 0.1                                      # 舗装とみなす高さの上限（世界の座標。自転車に積もる雪などは含めない）
 SHADOW_MIN, SHADOW_NONE = 0.6, 0.97                # 影の濃さの下限と、影が無いとみなす明るさの比
+BRIGHT = 500                                       # 敷石でない明るさ（RGB の和。日なたの敷石は約 420）
 
 
 def _material(brick, snow):
@@ -97,6 +98,7 @@ def lay(im, mask, src_dir, brick, snow, floor, corners, filled, under, raise_bac
     raise_back なら、敷地の奥の辺の舗装を歩道と同じ高さまで（2〜3px）上へ伸ばす（外形が決まっている絵は伸ばさない）。戻り値は置き換えた画素"""
     brick, snow = (pave | filled & (im[..., :3] == rgb).all(-1) for pave, rgb in zip((brick, snow), under))
     solid = im[..., 3] > 0
+    brick = brick & (im[..., :3].astype(int).sum(-1) < BRIGHT)   # 雪や壁の色の画素（敷石の板の側面が番号の絵にだけ出る所）は敷石にしない
     for y, x in zip(*np.nonzero(filled)):                # 真上の舗装の色を写して埋めた画素も舗装（上から順に引き継ぐ）
         if y and not (brick[y, x] or snow[y, x]) and (im[y, x] == im[y - 1, x]).all():
             brick[y, x], snow[y, x] = brick[y - 1, x], snow[y - 1, x]

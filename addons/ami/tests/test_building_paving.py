@@ -4,8 +4,12 @@
 同じ画素の数を数える。歩道のシートを描き直したのに建物を描き直していない、建物が別の色の舗装に戻った、の 2 つで数が落ちる。
 落ちたら、render_after.py の SIDEWALK_PAVED の建物を全部描き直す（render_parallel.py。表の数は、描き直した絵の数の 6 割）。
 歩道の升を描き直したときは、描き直した後で下の SIDEWALK_SHA256 も書き換える（数が落ちない小さな違いも拾う）。
+
+舗装が屋根・壁・物に乗る誤りは数では落ちないので、舗装してよい所（data/paving_floor/ のマスク）の外は、舗装する前の絵と同じ画素（透け具合を含む）かを
+指紋で確かめる。建物の形を描き直して落ちたら、make_paving_floor.py で作り直す（舗装なしの絵が要る。下見の画像を目で見てから）。
 """
 import hashlib
+import json
 import os
 import re
 import sys
@@ -20,6 +24,8 @@ sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 import render_after  # noqa: E402
 
 SIDEWALK = "ami_sidewalk_tile"
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+HASHES = os.path.join(DATA, "paving_outside.json")
 CELL = 256
 TRANSPARENT = (231, 255, 255)
 ROWS = (3, 7)          # 歩道の全つながりの升（image[nsew]）の行: 夏と雪
@@ -28,37 +34,52 @@ COL = 9
 SIDEWALK_SHA256 = "fe70ea66e1a0ae6d7b63d5f3cc4c3841a8717adcab25c9a4ce9bb576d1291919"
 # 升ごとの下限は、描き直した絵の歩道と同じ画素の数の 6 割（200 画素未満の升は見ない）。旧版の絵はどの升も下限に届かない
 LEAST = {   # 絵ごとの (夏の行, 雪の行)。列（升）ごとの下限で、0 は舗装がほとんど見えない升
-    "ami_viaduct_shop_a": ([0, 0, 0, 0, 1270, 1281, 801, 1248, 0],
-                           [0, 0, 0, 0, 1267, 1228, 434, 1228, 0]),
-    "ami_viaduct_shop_b": ([0, 0, 0, 0, 1273, 1276, 729, 1248, 0],
-                           [0, 0, 0, 0, 1267, 1228, 435, 1228, 0]),
-    "ami_viaduct_gate": ([0, 0, 0, 0, 1267, 1274, 850, 1248, 0],
-                         [0, 0, 0, 0, 1267, 1228, 500, 1228, 0]),
-    "ami_viaduct_bicycle": ([264, 310, 264, 310, 1272, 1396, 1096, 1249, 0],
-                            [213, 237, 213, 237, 1267, 1380, 693, 1228, 0]),
-    "ami_viaduct_bicycle_open": ([1119, 1061, 1119, 1061, 1765, 1743, 1682, 1767, 0],
-                                 [1052, 982, 1052, 982, 1729, 1761, 1617, 1770, 0]),
+    "ami_viaduct_shop_a": ([0, 0, 0, 0, 1270, 1281, 0, 1248, 0],
+                           [0, 0, 0, 0, 1267, 1228, 0, 1228, 0]),
+    "ami_viaduct_shop_b": ([0, 0, 0, 0, 1273, 1276, 0, 1248, 0],
+                           [0, 0, 0, 0, 1267, 1228, 0, 1228, 0]),
+    "ami_viaduct_gate": ([0, 0, 0, 0, 1267, 1274, 0, 1248, 0],
+                         [0, 0, 0, 0, 1267, 1228, 0, 1228, 0]),
+    "ami_viaduct_bicycle": ([263, 309, 263, 309, 1272, 1396, 227, 1249, 0],
+                            [232, 258, 232, 258, 1267, 1394, 191, 1228, 0]),
+    "ami_viaduct_bicycle_open": ([1112, 1060, 1112, 1060, 1765, 1741, 1674, 1767, 0],
+                                 [1052, 982, 1052, 982, 1729, 1761, 1588, 1770, 0]),
     "ami_deck_elevator_glass": ([1330, 1195, 943, 1187],
                                 [1302, 1140, 882, 1127]),
     "ami_deck_elevator_wall": ([1383, 1242, 964, 1224],
                                [1349, 1193, 910, 1170]),
-    "ami_rail_station_block": ([0, 0, 647, 589, 0, 0, 194, 261, 0, 0, 198, 237, 0, 0, 261, 234, 0],
+    "ami_rail_station_block": ([0, 0, 647, 587, 0, 0, 194, 261, 0, 0, 198, 237, 0, 0, 261, 234, 0],
                                [0, 0, 377, 265, 0, 0, 199, 236, 0, 0, 198, 206, 0, 0, 227, 206, 0]),
     "ami_rail_station_colonnade": ([468, 357, 277, 362, 0],
                                    [241, 317, 245, 326, 0]),
-    "ami_rail_station_glass": ([361, 562, 0, 234, 195, 237, 0, 256, 0],
+    "ami_rail_station_glass": ([358, 559, 0, 231, 193, 237, 0, 256, 0],
                                [360, 271, 0, 202, 198, 211, 0, 200, 0]),
-    "ami_rail_station_slab": ([588, 564, 430, 495, 0, 0, 0, 288, 208, 161, 189, 249, 0, 0, 0, 298, 0],
+    "ami_rail_station_slab": ([586, 564, 430, 491, 0, 0, 0, 286, 208, 161, 189, 249, 0, 0, 0, 298, 0],
                               [336, 306, 150, 371, 0, 0, 0, 239, 210, 167, 190, 223, 0, 0, 0, 253, 0]),
-    "ami_rail_station_tower": ([436, 492, 0, 259, 168, 213, 0, 227, 0],
+    "ami_rail_station_tower": ([429, 492, 0, 258, 168, 213, 0, 226, 0],
                                [238, 206, 0, 229, 170, 184, 0, 196, 0]),
-    "ami_rail_station_vault": ([409, 439, 0, 285, 202, 244, 0, 292, 0],
+    "ami_rail_station_vault": ([409, 435, 0, 285, 199, 241, 0, 292, 0],
                                [277, 269, 0, 253, 202, 216, 0, 258, 0]),
 }
 
 
 def sheet(name):
     return np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGB"))
+
+
+def mask_path(name):
+    return os.path.join(DATA, "paving_floor", name + ".png")
+
+
+def outside_sha(im, mask):
+    """舗装してよい所を黒く塗ったシートの指紋"""
+    out = im.copy()
+    out[mask] = 0
+    return hashlib.sha256(out.tobytes()).hexdigest()
+
+
+def rgba(name):
+    return np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
 
 
 def laid(row):
@@ -98,6 +119,16 @@ class BuildingPavingTest(unittest.TestCase):
                     for c, low in enumerate(least[season]):
                         count = int(((im[season * CELL:(season + 1) * CELL, c * CELL:(c + 1) * CELL] == field).all(-1) & own).sum())
                         self.assertGreaterEqual(count, low, f"列 {c}")
+
+    def test_pixels_outside_the_floor_are_unchanged(self):
+        with open(HASHES, encoding="utf-8") as f:
+            hashes = json.load(f)
+        self.assertEqual(set(hashes), set(LEAST))
+        for name, expected in hashes.items():
+            with self.subTest(name=name):
+                mask = np.array(Image.open(mask_path(name)).convert("1"))
+                self.assertEqual(outside_sha(rgba(name), mask), expected,
+                                 "舗装してよい所の外の画素が変わった（屋根・壁・物に舗装が乗った、または絵の形が変わった）")
 
 
 if __name__ == "__main__":
