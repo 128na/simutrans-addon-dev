@@ -72,7 +72,7 @@ foreach (o in ORIGINS) {
     if (lt.len()) {
       local c = lt[lt.len() - 1];
       tr("truck schedule", @() (c.change_schedule(pl, schedule_x(wt_road, [schedule_entry_x(g(5, -4), 100, 0), schedule_entry_x(g(-3, -4), 0, 0)])), null));
-      q.start_convoy(pl, c);
+      if (!q.start_convoy(pl, c) || c.is_in_depot()) report += "トラックの出発=[failed]\n";  // 出庫しなくても true が返る
     }
     // 漁船: 岸壁に着ける
     local s = depot_x(OX - 2, OY + 9, tile(-2, 9).z);
@@ -82,7 +82,7 @@ foreach (o in ORIGINS) {
     if (lb.len()) {
       local c = lb[lb.len() - 1];
       tr("boat schedule", @() (c.change_schedule(pl, schedule_x(wt_water, [schedule_entry_x(g(7, 1), 100, 0), schedule_entry_x(g(3, 10), 0, 0)])), null));
-      s.start_convoy(pl, c);
+      if (!s.start_convoy(pl, c) || c.is_in_depot()) report += "船の出発=[failed]\n";  // 出庫しなくても true が返る
     }
   } catch (e) { report += "OX=" + OX + " 例外 " + e + "\n"; }
 }
