@@ -31,6 +31,7 @@ class SelectTest(unittest.TestCase):
             (["addons/ami/blender/quay.py"], [T + "test_module_refs.py"], ["ruff"]),
             (["addons/ami/checks/check_icon_cards.txt"], ["tools/ci/test_doc_lists.py"], ["check_icon_cards", "release"]),  # PR 1661: 字を足して icons.md の表が漏れた
             (["tools/blender/sheetlib/new_part.py"], ["tools/ci/test_doc_lists.py"], []),
+            (["addons/ami/src/ami_x.dat"], ["tools/ci/test_doc_lists.py"], []),  # PR 1668: 物を足して README の名前の表が漏れた
             (["addons/ami/docs/objects/roadside.md"], ["tools/ci/test_doc_lists.py"], ["md_links"]),
         )
         for files, tests, checks in cases:
