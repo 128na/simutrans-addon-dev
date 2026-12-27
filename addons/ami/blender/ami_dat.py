@@ -1389,7 +1389,7 @@ def sidewalk_wall_dat_text(name, sheet, values=None, kind="歩道の柵", road=F
 
 def apron_light_dat_text(name):
     """駐機場の照明塔（#1694）の way-object の dat（waytype=air・own_waytype=air。電化ではない）。どのつながり方でも同じ 1 枚の奥の絵。
-    topspeed は道を遅くしない 1000（本体の obj/wayobj.cc の electrify_way は、air では way-object より速い道の速度を下げる）"""
+    道の速さは縛らない（架線でないため）。topspeed は way-object どうしの置き換えに使われる"""
     out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。駐機場の照明塔（空港の道に重ねる way-object）。シートは blender/render.py が描く（apron_light.py）",
                        name, SIDEWALK_LIGHT_LOW_VALUES, "air", "air", name)
     out += [f"backimage[{key}]={name}.0.2,{OFFSET}" for key in ("-", "n", "s", "e", "w", "ns", "ew", "ne", "nw", "se", "sw", "nse", "new", "nsw", "sew", "nsew")]
