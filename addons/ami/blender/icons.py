@@ -210,7 +210,7 @@ def cell_rgba(sheet, r, c):
         clear |= x[..., 3] < 1
     if sheet in (*catalog.ROPEWAY_TOWERS, *catalog.ROPEWAY_MASTS, *catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):  # 支柱の影と駅の口の夜の灯り（半透明）は、不透明にすると塊になるので外す（#1513）
         clear |= x[..., 3] < 1
-    if sheet in catalog.ROAD_WEARS and catalog.ROAD_WEARS[sheet].see_through:  # 淡い汚れの面は、不透明に書くカーソルで黒い塊になるので外す（#1674）
+    if sheet in catalog.ROAD_WEARS and catalog.ROAD_WEARS[sheet].see_through:  # 薄いひびと縁の線は、不透明に書くカーソルで塊になるので外す（#1674）
         clear |= x[..., 3] < 0.3
     x[clear, 3] = 0
     if sheet in (*catalog.RAIL_CANOPIES, catalog.QUAY_LIGHT_STOP) or (sheet in catalog.ROAD_WEARS and catalog.ROAD_WEARS[sheet].see_through):  # 床の光（#1419）と半透明のひび（#1674）は本体と同じ濃さで重ねる（不透明にすると黒い塊になる）

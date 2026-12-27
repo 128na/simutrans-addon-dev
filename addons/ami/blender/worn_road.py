@@ -309,7 +309,7 @@ def paint_cracks(out, ref, kind, arg, slope, snowy, k, name):
     inside = own & (dist < REACH)
     if kind == "end":
         inside &= {"n": y > -END_REACH, "s": y < END_REACH, "e": x > -END_REACH, "w": x < END_REACH}[arg]
-    grit, soft, soft2 = GRIT(x, y), SOFT(x, y), SOFT2(x, y)
+    grit, soft2 = GRIT(x, y), SOFT2(x, y)
     scale = 1.0
     if snowy:
         fade = snow_fade(lum, own, dist)

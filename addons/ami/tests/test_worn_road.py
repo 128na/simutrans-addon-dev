@@ -1,6 +1,6 @@
-"""傷んだ路面（#1517）のひびが、道の外と路肩の雪の上に出ないこと（#1607）。
+"""傷んだ路面（#1517）のひびが、道の外と路肩の雪の上に出ないこと（#1607）。どの道路にも重ねるひび（#1674）の決まり。
 
-見るのは草の無い 2 枚（草の版のひびは同じ作り）。下地は一般道路のシートで、ひびは暗い画素。
+傷んだ路面で見るのは草の無い 2 枚（草の版のひびは同じ作り）。下地は一般道路のシートで、ひびは暗い画素。
 """
 import os
 import sys
@@ -18,6 +18,8 @@ ASPHALT = 52    # 一般道路の舗装の明るさの上限
 SNOW = 90       # これより明るい下地は雪とそのぼかし
 SHEETS = ("ami_mark_worn_light", "ami_mark_worn_heavy")
 SEE_THROUGH = ("ami_mark_cracks_light", "ami_mark_cracks_heavy")
+CRACK_REACH = 2.5       # どの道路にも重ねるひびを置く、道の中心からの距離（pak128 の細い道の半幅より内）
+CRACK_END_REACH = 2.0   # 行き止まりで、道のつながらない側へ出てよい距離
 
 
 def load_worn_road():
@@ -107,19 +109,48 @@ class WornRoadTest(unittest.TestCase):
         colors = {(0, 0, 0), self.worn.GLINT}
         for name in SEE_THROUGH:
             out = self.generated(name)
-            for (row, col), (kind, _, _) in self.worn.JOBS.items():
+            for (row, col), (kind, arg, slope) in self.worn.JOBS.items():
+                if (row, col) in ((0, 0), (0, 1)):
+                    continue                                           # アイコンとカーソルは icons.py が描く
+                x, y = self.worn.ground(slope)
                 for snowy in (False, True):
                     pic = cell(out, row + rows * snowy, col)
                     on = (pic[..., :3] != self.key).any(-1)
+                    if not snowy:
+                        self.assertTrue(on.any(), f"{name} {(row, col)} {kind}: 夏の絵に何も描いていない")
                     where = f"{name} {(row, col)} {kind} snowy={snowy}"
-                    if (row, col) == (0, 0) or (row, col) == (0, 1):
-                        continue                                       # アイコンとカーソルは icons.py が描く
                     if snowy and kind == "single":
                         self.assertFalse(on.any(), where)
                         continue
                     self.assertTrue((pic[on][:, 3] < 255).all(), where)
                     self.assertLessEqual({tuple(c) for c in pic[on][:, :3].tolist()}, colors, where)
-                    self.assertFalse((on & (self.far((row, col)) >= self.worn.REACH)).any(), where)
+                    self.assertFalse((on & (self.far((row, col)) >= CRACK_REACH)).any(), where)
+                    if kind == "end":
+                        beyond = {"n": y <= -CRACK_END_REACH, "s": y >= CRACK_END_REACH, "e": x <= -CRACK_END_REACH, "w": x >= CRACK_END_REACH}[arg]
+                        self.assertFalse((on & beyond).any(), where)
+
+    def test_see_through_cracks_fade_on_snow(self):
+        """雪の絵は夏の半分より薄く、路肩の雪の際には描かない"""
+        rows = self.worn.N.SNOW_ROWS
+        level = lambda pic, on: (31 - (255 - pic[..., 3][on] - 3) // 8).max()
+        for name in SEE_THROUGH:
+            out = self.generated(name)
+            for (row, col), (kind, _, _) in self.worn.JOBS.items():
+                if kind == "single" or (row, col) in ((0, 0), (0, 1)):
+                    continue
+                summer, winter = cell(out, row, col), cell(out, row + rows, col)
+                on = (winter[..., :3] != self.key).any(-1)
+                if not on.any():
+                    continue
+                where = f"{name} {(row, col)} {kind}"
+                self.assertLessEqual(level(winter, on), level(summer, (summer[..., :3] != self.key).any(-1)) // 2 + 1, where)
+                base = cell(self.ref, row + rows, col)
+                snow = (base != self.key).any(-1) & (base.mean(-1) > SNOW) & (self.far((row, col)) > 1.5)
+                near = snow.copy()
+                for dy in range(-1, 2):
+                    for dx in range(-3, 4):
+                        near |= np.roll(snow, (dy, dx), (0, 1))
+                self.assertFalse((on & near).any(), f"{where}: ひびが雪の際に出る")
 
     def test_committed_sheets_match_the_current_code(self):
         """worn_road.py を直して描き直し忘れると落ちる。アイコンとカーソルは icons.py が描くので比べない"""
