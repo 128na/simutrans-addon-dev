@@ -32,6 +32,35 @@ class TollgateLightSheets(unittest.TestCase):
                 for row in FRONT_ROWS:
                     self.assertEqual(glow(a, row), 0, f"手前の絵（行 {row}）に光がある")
 
+    def test_arrows_are_as_white_in_every_direction(self):
+        # 矢印が屋根の影を受ける材質に戻ると、影に入る向きの矢印が暗くなる（#1583）
+        for name in NAMES:
+            a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"), int)
+            for row, white in zip(BACK_ROWS, ((208, 210, 210), (216, 218, 220))):
+                for col in (0, 1):
+                    with self.subTest(name, row=row, col=col):
+                        part = a[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL]
+                        hit = (np.abs(part[..., :3] - white).max(-1) <= 2) & (part[..., 3] == 255)
+                        self.assertGreaterEqual(int(hit.sum()), 100, "矢印 2 本分の白が無い")
+
+    def test_sign_frame_glows_and_etc_keeps_its_height(self):
+        # 札の縁の発光色（夜に地の色を見分ける）と、ETC の字の高さ 9px（上の 1 行が欠けたことがある。#1583）
+        for name in NAMES:
+            a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
+            light = (0x01, 0xDD, 0x01) if "staffed" in name else (0x01, 0x01, 0xFF)
+            for row in FRONT_ROWS:
+                with self.subTest(name, row=row):
+                    part = a[row * CELL:(row + 1) * CELL, :2 * CELL]
+                    frame = (part[..., :3] == light).all(-1) & (part[..., 3] > 0) & (part[..., 3] < 255)
+                    self.assertGreater(int(frame.sum()), 0, "札の縁に発光色が無い")
+                    if "etc" in name:
+                        text = (part[..., :3] == 0xC9).all(-1) & (part[..., 3] == 255)
+                        for col in (0, 1):
+                            cell = text[:, col * CELL:(col + 1) * CELL]
+                            if cell.any():
+                                runs = [max(map(len, "".join("#" if v else " " for v in cell[:, x]).split())) for x in np.nonzero(cell.any(0))[0]]
+                                self.assertEqual(max(runs), 9, "ETC の字の高さが違う")
+
     def test_reverse_differs_from_same(self):
         # 逆向きの反転が抜けると、描き直したときに今の版と同じ絵になる（#1500）
         for booth in ("staffed", "etc"):

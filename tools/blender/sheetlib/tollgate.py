@@ -112,7 +112,7 @@ def mat(climate):
         "paint": paint_material(climate),
         "cap": M("tg_cap", (0.46, 0.47, 0.46), 0.8),
         "lamp_g": M("tg_lamp_g", (0.02, 0.55, 0.12), 0.3, 0.0, 0.0, "light_green"),   # 信号灯
-        "sign_white": M("tg_sign_white", (0.74, 0.74, 0.74), 0.5, 0.0, 0.0, "grey4"),   # 札の字と上の帯。夜も暗くならない灰で、灯った看板に見せる
+        "sign_white": M("tg_sign_white", (0.74, 0.74, 0.74), 0.5, 0.0, 0.0, "grey4"),   # 札の字。夜も暗くならない灰で、灯った看板に見せる
     }
 
 
@@ -159,7 +159,7 @@ def prism_yz(r, name, pts, x0, x1, m):
 _FONTS = {}
 
 
-def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m, xs=1.0):
+def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m):
     """札の面に貼る文字（立体）。face が -1 なら -y の面（-y 側から読める）、+1 なら +y の面。文字の中心は (cx, y, cz)"""
     cu = bpy.data.curves.new(name, "FONT")
     cu.body = body
@@ -184,7 +184,7 @@ def text_mesh(r, name, body, font_path, size, cx, cz, y, face, thick, m, xs=1.0)
     verts = []
     for p in pts:
         # 文字は x-y 平面（上が +y、厚みが z）。立てて x-z 平面にし、面の向きに合わせる
-        lx, lz, ly = p.x * xs, p.y, p.z   # 立てる: 元の y が上（z）、元の z が奥行き（y）
+        lx, lz, ly = p.x, p.y, p.z   # 立てる: 元の y が上（z）、元の z が奥行き（y）
         if face > 0:
             lx = -lx
         verts.append(r._p(cx + lx, y + face * (ly + 0.0), cz + lz))
@@ -219,7 +219,7 @@ def plate(r, cx, face, color, label, m):
     y, z0 = face * (ROOF_Y + PLATE_OUT), PLATE_Z0
     bh = PLATE_BACK_TOP - z0 if face > 0 else h
     r.box("plate", cx, y, z0 + bh / 2, w, 0.14, bh, m[color])
-    if face > 0:   # 奥（+y）を向く札の面はカメラから見えないので、上の帯と字は置かない（置くと屋根の縁の外に 1px の点になって出た。#1245）
+    if face > 0:   # 奥（+y）を向く札の面はカメラから見えないので、字は置かない（置くと屋根の縁の外に 1px の点になって出た。#1245）
         return
     if label != "ETC":   # 有人の字は、描いた後に sign_faces がドットで置く
         return
@@ -456,7 +456,7 @@ def sign_face(back, front, layout, lane, color, label):
         c = ground
         if (i, j) in text:
             c = SIGN_WHITE
-        elif label == "ETC" and 2 < i < w - 2 and 2 < j < h - 1 and drawn[y, x, 3]:   # ETC の字は Blender の絵のまま残す
+        elif label == "ETC" and 2 < i < w - 2 and 1 < j < h - 1 and drawn[y, x, 3]:   # ETC の字は Blender の絵のまま残す
             c = drawn[y, x, :3]
         front[y, x] = (*c, 255)
     light = C.SPECIAL[SIGN_LIGHT[color]][0]
