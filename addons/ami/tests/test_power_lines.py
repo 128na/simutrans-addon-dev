@@ -18,14 +18,14 @@ _WIRES = {"diagonal[nw]": ("wires", "ns"), "diagonal[sw]": ("wires", "ew"), "dia
 _SLOPES = {"12": ("ns", "n"), "9": ("ew", "w"), "3": ("ns", "s"), "6": ("ew", "e")}
 
 
-def cells():
-    """power.py は Blender（bpy）が要るので、読み込まずに CELLS の式だけを読む"""
-    with open(os.path.join(_BLENDER, "power.py"), encoding="utf-8") as f:
+def cells(module="power.py", name="CELLS"):
+    """描く側は Blender（bpy）が要るので、読み込まずに表の式だけを読む"""
+    with open(os.path.join(_BLENDER, module), encoding="utf-8") as f:
         tree = ast.parse(f.read())
     for node in tree.body:
-        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "CELLS":
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == name:
             return ast.literal_eval(node.value)
-    raise AssertionError("power.py に CELLS が無い")
+    raise AssertionError(f"{module} に {name} が無い")
 
 
 def expected(key):
@@ -54,6 +54,68 @@ class PowerLineCellTest(unittest.TestCase):
         self.assertTrue(all(s > 999 for s in speeds.values()), speeds)
         self.assertLess(speeds["66"], speeds["275"])
         self.assertLess(speeds["275"], speeds["500"])
+
+
+def dat(text):
+    return dict(line.split("=", 1) for line in text.replace("\r", "").split("\n") if "=" in line and not line.startswith("#"))
+
+
+class PowerSpanTest(unittest.TestCase):
+    """橋・坑口・洞道（#1523）。本体が見る値と、絵のキーの揃い方"""
+    def setUp(self):
+        self.bridge, self.tunnel, self.under = (dat(f()) for f in (ami_dat.power_bridge_dat_text, ami_dat.power_tunnel_dat_text, ami_dat.power_under_dat_text))
+
+    def test_values_follow_the_adr(self):
+        for d, cost, upkeep in ((self.bridge, "60000", "30"), (self.tunnel, "90000", "710"), (self.under, "90000", "710")):
+            self.assertEqual((d["waytype"], d["cost"], d["maintenance"], d["intro_year"]), ("power", cost, upkeep, "1952"), d["name"])
+
+    def test_underground_does_not_replace_the_pakset_tunnel(self):
+        # 地下の変電所の道具は、維持費の最も低い送電線のトンネルを選ぶ。pak128 の PowerTunnel（700）より大きくする
+        self.assertGreater(int(self.tunnel["maintenance"]), 700)
+
+    def test_bridge_ends_become_the_275kv_line(self):
+        # 線の無い所へ架けたとき、本体は topspeed がこの値以下で一番速い線を端に敷く。275kV の線になる値にする
+        limit = int(self.bridge["topspeed"])
+        speeds = {n: ami_dat.POWER_LINE_VALUES[k]["topspeed"] for n, k in catalog.POWER_LINES.items()}
+        self.assertEqual(max((s, n) for n, s in speeds.items() if s <= limit)[1], "ami_power_275")
+
+    def test_bridge_back_keys_repeat_the_front(self):
+        # 本体は 2 段の坂の絵を持つかを奥の絵の有無で決める。奥が空だと、2 段の坂で脚が地面に届かない 1 段の絵になる
+        fronts = {k[len("front"):]: v for k, v in self.bridge.items() if k.startswith("front") and not k.startswith(("frontpillar", "frontimage2"))}
+        self.assertEqual(fronts, {k[len("back"):]: v for k, v in self.bridge.items() if k.startswith("back")})
+        ends = {f"{kind}{two}[{d}][{s}]" for kind in ("start", "ramp") for two in ("", "2") for d in "nsew" for s in (0, 1)}
+        self.assertEqual(set(fronts), ends | {f"image[{a}][{s}]" for a in ("ns", "ew") for s in (0, 1)})
+        self.assertEqual(len({fronts[k] for k in ends}), len(ends))
+
+    def test_under_way_is_not_offered_as_a_tool(self):
+        self.assertEqual(self.tunnel["way"], self.under["name"])
+        self.assertEqual(self.under["system_type"], str(catalog.UNDERGROUND_SYSTEM_TYPE))
+        self.assertTrue({"icon", "cursor"} <= set(self.under))  # 無いと本体の一覧に登録されない
+
+    def test_under_has_every_direction_and_slope(self):
+        dirs = {"-", *"nsew", "ns", "ew", "ne", "nw", "se", "sw", "nse", "nsw", "new", "sew", "nsew"}
+        self.assertEqual({k for k in self.under if k.startswith("image[") and k.endswith("[0]")}, {f"image[{d}][0]" for d in dirs})
+        self.assertEqual({k for k in self.under if k.startswith("imageup")}, {f"imageup{t}[{n}][{s}]" for t in ("", "2") for n in _SLOPES for s in (0, 1)})
+
+    def test_under_keys_point_to_cells_with_the_same_exits(self):
+        table = cells("power_portal.py", "UNDER_CELLS")
+        for key, r, c in ami_dat.POWER_UNDER_KEYS:
+            kind, exits = key[:-1].split("[")
+            # 本体の diagonal[nw]・[ne] は南北、[sw]・[se] は東西の直線。端と無しは、向きの軸の直線の絵を使う
+            want = ("ns" if exits in ("nw", "ne") else "ew") if kind == "diagonal" else exits.strip("-") or "ns"
+            if len(want) == 1:
+                want = "ns" if want in "ns" else "ew"
+            self.assertEqual(set(table[r, c]), set(want), key)
+
+    def test_portal_and_bridge_keys_point_to_their_cells(self):
+        for snow in (0, 1):
+            for c, d in enumerate("nwse"):  # 坑口のシートは列 = 坂の高い側、行 = 夏・雪（tunnel_sheet）
+                self.assertEqual(self.tunnel[f"frontimage[{d}][{snow}]"].split(",")[0], f"ami_power_275_tunnel.{snow}.{c}")
+            for row, kind in enumerate(("start", "ramp")):  # 橋のシートは行 0 = 坂の端・1 = 平地の端、雪は +2（bridge_sheet）
+                for lev, two in enumerate(("", "2")):
+                    for i, d in enumerate("nsew"):
+                        self.assertEqual(self.bridge[f"front{kind}{two}[{d}][{snow}]"].split(",")[0],
+                                         f"ami_power_275_bridge.{2 * snow + row}.{2 + 4 * lev + i}")
 
 
 if __name__ == "__main__":

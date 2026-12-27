@@ -95,6 +95,7 @@ import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-o
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
 import onsen  # noqa: E402  足湯・源泉のやぐら・湯けむり（#1509）
 import power  # noqa: E402  高圧の送電線（#1523）
+import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import ryokan  # noqa: E402  和風の旅館（#1508）
@@ -1937,6 +1938,9 @@ for _name, (_kind, _cost) in catalog.SHRINE_BUILDINGS.items():
 # 高圧の送電線（#1523）: 名前ごとに 1 枚（power.py。8 列 × 夏 4 行・雪 4 行）
 for _name, _key in catalog.POWER_LINES.items():
     SHEETS[_name] = (lambda n, k: lambda: power.sheet(n, k))(_name, _key)
+SHEETS[catalog.POWER_BRIDGE] = lambda: power.bridge_sheet(catalog.POWER_BRIDGE)  # 川や谷を越える径間
+SHEETS[catalog.POWER_TUNNEL] = lambda: power_portal.tunnel_sheet(catalog.POWER_TUNNEL)  # 地下への坑口
+SHEETS[catalog.POWER_UNDER] = lambda: power_portal.under_sheet(catalog.POWER_UNDER)  # 洞道
 
 # 足湯・源泉のやぐら・湯けむり（#1509）: 名前ごとに 1 枚（onsen.py。列 = 向き 4 つ、行 = 夏・雪の奥の絵と、夏・雪の湯気 8 コマ）
 for _name, (_kind, _cost) in catalog.ONSEN_BUILDINGS.items():
@@ -2195,6 +2199,7 @@ for _n, _k in zip(catalog.ROPEWAY_GONDOLAS, ("tram", "cabin")):
 # 自分の絵に掛けるときは、シートの名前をここに足す
 # 坑口（#1215）は躯体のコンクリートだけをそろえる。青みのある画素（雪・舗装・道床）は、外の地面と way がそろえていない絵なので、
 # 掛けると坑口の升だけ色が変わって見える（上面の雪が青い斑になった）
+# 送電線の坑口（#1523）は入れない: 作りも色も別で、掛けるとコンクリートの色が決めた色から外れる
 PORTAL_SHEETS = (*(_t.tunnel for _t in catalog.ALL_TRACKS), *(_r.tunnel for _r in catalog.ROADS), *catalog.UNDERGROUND_WAYS.values(),
                  *catalog.MAGLEV_TUNNELS, catalog.MONORAIL_TUNNEL, catalog.NARROW_TUNNEL)
 DEPOT_SHEETS = tuple(_d.name for _d in catalog.DEPOTS if _d.name in SHEETS)  # 車庫（#1231）

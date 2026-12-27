@@ -144,7 +144,7 @@ def describe(d):
         info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
         info["speed"] = d["topspeed"]
         # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号
-        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS else "elev" if "_elev_" in name else None
+        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS or name == catalog.POWER_UNDER else "elev" if "_elev_" in name else None
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
         if name == catalog.RAIL_DOUBLE:
             info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK
@@ -152,10 +152,12 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = CASCADE_MARK
         if name == catalog.TRUSS_BRIDGE:  # 同じ速さの桁の橋と、右下の字で見分ける（#1329）
             info["icon_mark"] = info["plate_mark"] = TRUSS_MARK
-        if name in catalog.POWER_LINES:  # 送電線は、topspeed（1000 + 電圧）でなく電圧を出す
-            info["speed"] = catalog.POWER_LINES[name].rstrip("pr")
+        if name in catalog.POWER_KV:  # 送電線は、topspeed（1000 + 電圧）でなく電圧を出す
+            info["speed"] = catalog.POWER_KV[name]
         if catalog.POWER_LINES.get(name) in POWER_MARKS:
             info["icon_mark"] = info["plate_mark"] = POWER_MARKS[catalog.POWER_LINES[name]]
+        if name == catalog.POWER_UNDER:  # 坑口（ami_power_275_tunnel）と絵も記号も同じになるので、右下の字で見分ける
+            info["icon_mark"] = UNDER_MARK
         # 1 車線の高速道路（#1127）: 版の字だけだと基盤つきの高速道路と同じになるので、車線の数を続ける（カーソルの札にも足す）
         if name in catalog.LANE_ROADS:
             info["lane_mark"] = LANE_MARK

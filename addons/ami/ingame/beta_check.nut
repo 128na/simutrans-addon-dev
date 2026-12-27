@@ -22,7 +22,7 @@ local ITEMS = [];
 local OX = 20, OY = 20, ROW = 4;
 local MAX_Y = 500, COL_DX = 12;
 local TUNNEL_DX = 40, TUNNEL_ROW = 8;
-local UNDERGROUND = {};  // 地下の way の名前 → 中に敷くトンネルの名前（beta_check.sh が catalog.UNDERGROUND_WAYS に書き換える。#477）
+local UNDERGROUND = {};  // 地下の way の名前 → 中に敷くトンネルの名前（beta_check.sh が catalog.TUNNEL_ONLY_WAYS に書き換える。#477・#1523）
 // 付属の建物（extension）を建てる前に置く停留所。付属の建物は自分の駅の隣にしか建たない。extension の waytype を足したらここにも足す（check_beta.py が CI で落とす）
 local EXT_STOP = {air = "AirStop_AirportBlg", track = "ami_rail_platform", monorail_track = "ami_ropeway_base"};
 local ELEV_UP = 2;  // 高架の床の高さ（段。pak128 の既定）
@@ -318,6 +318,7 @@ function check_underground_way(n, wt, x, y) {
   if (r != null) return r;
   local t = square_x(x + 4, y).get_tile_at_height(gz(x + 4));
   if (t == null) return "no tile in tunnel";
+  if (wt == "power") return t.find_object(mo_powerline) != null ? null : "no powerline in tunnel";  // 洞道（#1523）。powerline_x は desc を読めない
   local got = name_of(t.get_way(WT[wt]));
   return got == n ? null : "tile has " + got;
 }

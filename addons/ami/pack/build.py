@@ -6,7 +6,7 @@ src/ の dat から、全部入りのまとめ（dist/ami.pak）と、種類別�
     dist/ami_road.pak   道路（ami_road_*。多車線と交差点の路面表示 ami_mark_*、停車枠の停留所 ami_stop_* も入る）
     dist/ami_monorail.pak モノレール（ami_monorail*。跨座式の way・高架・トンネル、懸垂式の way・高架、電化と車庫 ami_monorail_depot）
     dist/ami_maglev.pak   リニア（ami_maglev*。超電導・常電導・チューブ式の way・高架・トンネル、ガイド・チューブと車庫 ami_maglev_depot）
-    dist/ami_power.pak    高圧の送電線（ami_power_*。地上の 5 種。#1523）
+    dist/ami_power.pak    高圧の送電線（ami_power_*。地上の 5 種・橋・地下。#1523）
     dist/ami_canal.pak    運河（ami_canal*。景観の運河と船の車庫 ami_canal_depot、谷川の way ami_ravine_*（#1512）。水面がマスいっぱいの ami_canal は配らない。#680・#1138）
     dist/ami_narrow.pak   狭軌（ami_narrow_*。地上の 30・60、60 のトンネルと車庫 ami_narrow_depot。#370）
     dist/ami_ropeway.pak ロープウェイ（ami_ropeway_*。索・支柱・駅・駅舎・ゴンドラ。#1513）。全部入りの ami.pak には入らない

@@ -458,6 +458,11 @@ ONSEN_FRAME_MS = 200      # 1 コマの時間
 POWER_LINES = {f"{PREFIX}power_{k}": k for k in ("66p", "66", "275", "500", "500r")}
 # 2 段の上り坂（北・西が高い）のマスは、500kV の地線がセルの上端を 4px はみ出て切れるので、絵を下げて置き、dat の位置合わせで戻す。(行, 列) → px（128）
 POWER_LINE_LOWER = {(3, 4): 8, (3, 5): 8}
+# 送電線の橋（川や谷を越える径間）・トンネル（地下への坑口）・その中の洞道の way（#1523。ADR 0055）。どれも 275kV の 1 種。
+# 洞道の way は道具を持たない（アイコンが無い。pak128 の PowerConduits と同じ）。トンネルの道具で掘る。UNDERGROUND_WAYS は線路・道路の並びの表なので入れない（検証用の敷き方の表は下の TUNNEL_ONLY_WAYS）
+POWER_BRIDGE, POWER_TUNNEL, POWER_UNDER = (f"{PREFIX}power_275_{k}" for k in ("bridge", "tunnel", "under"))
+TUNNEL_ONLY_WAYS = {**UNDERGROUND_WAYS, POWER_UNDER: POWER_TUNNEL}  # 地上に敷かず、トンネルを掘って確かめる way → そのトンネル（ingame の beta_check・checkmap）
+POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275"}  # 名前 → 電圧（アイコンの数字）
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -785,6 +790,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("footbath_", NameKind("road", "足湯", speed=False)),  # 足湯（#1509）
     ("onsen_", NameKind("road", "温泉の物", speed=False)),  # 源泉のやぐら・湯けむり（#1509）
     ("power_66p$", NameKind("power", "送電線（鋼管柱）")),  # #1523。左上の数字は電圧（icon_info）
+    ("power_275_bridge$", NameKind("power", "送電線の橋（長い径間）")),
+    ("power_275_tunnel$", NameKind("power", "地中送電線の坑口")),
+    ("power_275_under$", NameKind("power", "地中送電線の洞道")),
     ("power_", NameKind("power", "送電線")),
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）

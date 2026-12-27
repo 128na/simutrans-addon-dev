@@ -850,6 +850,67 @@ def power_line_dat_text(name):
     return NL.join(out) + NL
 
 
+# 送電線の橋・坑口・洞道（#1523。ADR 0055）。topspeed は 275kV の線と同じ 1275: 線の無い所へ橋を架けたとき、本体は「橋の topspeed を超えない
+# 一番速い線」を端に敷くので（bauer/brueckenbauer.cc）、275kV の線になる。pak128 の橋・トンネル（999）の道具が選ぶ線は変わらない
+# 地下の維持費は 700（pak128 の PowerTunnel）より大きくする: 地下に変電所を建てると、本体は維持費の最も低い送電線のトンネルを選ぶ（simtool.cc）
+POWER_SPAN_VALUES = {"bridge": dict(intro_year=1952, cost=60000, maintenance=30, topspeed=1275),
+                     "under": dict(intro_year=1952, cost=90000, maintenance=710, topspeed=1275)}
+# 橋の dat のキー（頭の front を除く）→ シートの (行, 列)。夏の行に 2 を足すと雪（power.py の bridge_sheet）
+POWER_BRIDGE_KEYS = (("image[ns]", 0, 0), ("image[ew]", 0, 1), *(
+    (f"{kind}{two}[{d}]", row, 2 + 4 * k + i) for kind, row in (("start", 0), ("ramp", 1)) for k, two in enumerate(("", "2")) for i, d in enumerate("nsew")))
+# 洞道の dat のキー → シートの (行, 列)。地下は雪が積もらないので、平らなマスは雪のキーも同じセル
+POWER_UNDER_KEYS = tuple((f"{key}[{idx}]", 0, c) for c, keys in enumerate((
+    ("image:-", "image:n", "image:s", "image:ns", "diagonal:nw", "diagonal:ne"), ("image:e", "image:w", "image:ew", "diagonal:sw", "diagonal:se"))) for key, idx in
+    (k.split(":") for k in keys)) + tuple((f"image[{d}]", r, c) for r, c, d in (
+        (0, 2, "ne"), (0, 3, "nw"), (0, 4, "se"), (0, 5, "sw"), (0, 6, "nse"), (0, 7, "new"), (1, 0, "nsw"), (1, 1, "sew"), (1, 2, "nsew")))
+# 坂の絵: 坑口を取り壊した跡に洞道の way が地上の坂に残ることがあるので、275kV の鉄塔を入れておく（本体の bauer/tunnelbauer.cc）。行 2 = 夏・3 = 雪
+POWER_UNDER_SLOPES = tuple((f"imageup{two}[{idx}]", 2, 4 * k + i) for k, two in enumerate(("", "2")) for i, idx in enumerate(("12", "9", "3", "6")))
+
+
+def _power_head(name, obj, what, v, after):
+    return _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く", obj, name, v["intro_year"], after=[*_way_values(dict(v, waytype="power")), *after])
+
+
+def power_bridge_dat_text():
+    """送電線の橋の dat。送電線の橋の奥の絵は地図に出ない（本体は 1 本目の way に渡すが、送電線は way ではない）ので、絵は手前の絵。
+    奥のキーにも同じセルを書く: 本体は、2 段の坂の絵（start2）を持つかを奥の絵の有無で決める（descriptor/bridge_desc.cc の get_start）"""
+    name, s = catalog.POWER_BRIDGE, sheet_settings.SCALE
+    off = f"{-64 * s},{-96 * s}"
+    out = _power_head(name, "bridge", "川や谷を越える送電線（power.py）", POWER_SPAN_VALUES["bridge"],
+                      ["pillar_distance=0", "max_length=0", f"icon=> {name}.1.0", f"cursor={name}.1.1,{off}"])
+    for snow in (0, 1):
+        out += [f"{side}{key}[{snow}]={name}.{r + 2 * snow}.{c},{off}" for key, r, c in POWER_BRIDGE_KEYS for side in ("back", "front")]
+        # makeobj が無いと警告するキー。橋脚は立てない（pillar_distance=0）ので空のセル、高い橋の途中（image2）は奥を書かないので使われない
+        out += [f"frontpillar{two}[{d}][{snow}]={name}.3.0,{off}" for two in ("", "2") for d in "sw"]
+        out += [f"frontimage2[{axis}][{snow}]={name}.{2 * snow}.{c},{off}" for c, axis in enumerate(("ns", "ew"))]
+    return NL.join(out) + NL
+
+
+def power_tunnel_dat_text():
+    """地下への坑口の dat。車両が通らないので、絵は手前の絵 1 枚（奥は空のセル）。列は坂の高い側 n・w・s・e、行は夏・雪"""
+    name, s = catalog.POWER_TUNNEL, sheet_settings.SCALE
+    off = f"{-64 * s},{-96 * s}"
+    out = _power_head(name, "tunnel", "地中の送電線の坑口（power_portal.py）", POWER_SPAN_VALUES["under"],
+                      [f"way={catalog.POWER_UNDER}", f"icon=> {name}.2.0", f"cursor={name}.2.1,{off}"])
+    for snow in (0, 1):
+        for c, d in enumerate("nwse"):
+            out += [f"backimage[{d}][{snow}]={name}.2.2,{off}", f"frontimage[{d}][{snow}]={name}.{snow}.{c},{off}"]
+    return NL.join(out) + NL
+
+
+def power_under_dat_text():
+    """洞道の way の dat。ほかの地下の way と同じくアイコン・カーソルを持つ（持たない way は本体の一覧に登録されない）。
+    system_type が地下なので、道具の窓にも、本体が pak128 の橋・トンネルの線を選ぶとき（weg_search の type_flat）の候補にも入らない"""
+    name, s = catalog.POWER_UNDER, sheet_settings.SCALE
+    off = f"{-64 * s},{-96 * s}"
+    out = _power_head(name, "way", "地中の送電線の洞道（power_portal.py）", POWER_SPAN_VALUES["under"],
+                      [f"system_type={catalog.UNDERGROUND_SYSTEM_TYPE}", f"icon=> {name}.1.3", f"cursor={name}.1.4,{off}"])
+    for snow in (0, 1):
+        out += [f"{key}[{snow}]={name}.{r}.{c},{off}" for key, r, c in POWER_UNDER_KEYS]
+        out += [f"{key}[{snow}]={name}.{r + snow}.{c},{off}" for key, r, c in POWER_UNDER_SLOPES]
+    return NL.join(out) + NL
+
+
 def onsen_dat_text(name):
     """湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）の dat。シートの列は向き、行は 夏の奥・雪の奥・夏の湯気（手前の絵のコマ 0〜7）・雪の湯気（同）。
     onsen.py。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1837,6 +1898,9 @@ def write_all():
         put(name, onsen_dat_text(name))
     for name in catalog.POWER_LINES:
         put(name, power_line_dat_text(name))
+    put(catalog.POWER_BRIDGE, power_bridge_dat_text())
+    put(catalog.POWER_TUNNEL, power_tunnel_dat_text())
+    put(catalog.POWER_UNDER, power_under_dat_text())
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:
