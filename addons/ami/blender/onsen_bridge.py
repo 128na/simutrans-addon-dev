@@ -524,11 +524,11 @@ def steps(a):
     return lv - np.isin(lv, (8, 16, 24))
 
 
-def shade(img, lay, under, wide_front=None, curved=False, soft_ends=True):
+def shade(img, lay, under, wide_front=None, curved=False):
     """水と奥の岸の壁に落ちる影と、桁の下の暗がりを、橋に沿って変わらない 1 本の帯で img の透明な所に置く。
     薄くする前の濃さは手前の桁の下端の線から下への長さだけで決め、own の帯で切るので、続けて架けても境で切れず、岸の壁の上でも同じ帯が続く。
     under = 手前の桁の外の面の (横の位置, 下端の高さ)。wide_front = 道路用の手前の絵の暗がり（桁の線からの濃さの表）
-    soft_ends = マスの端へ向けて薄くする（taper）。続けて架かる橋（curved でない）では、壁の上で薄くした分を奥のマスの絵が補う:
+    影はマスの端へ向けて薄くする（taper）。続けて架かる橋（curved でない）では、壁の上で薄くした分を奥のマスの絵が補う:
     手前の岸の線より手前に置くので、橋が続けば手前のマスの影に重なって元の濃さになり、続かなければ、後から描かれる手前の岸の地面に隠れる"""
     yy, xx = (np.mgrid[0:N, 0:N] + 0.5) / core.SCALE
     p = (xx - N / core.SCALE / 2) / 6.4 * (1 if lay == 0 else -1)
@@ -553,18 +553,17 @@ def shade(img, lay, under, wide_front=None, curved=False, soft_ends=True):
     ground, deck, col = own(lay, 1), own(lay), (xx if lay == 0 else N / core.SCALE - xx) - N / core.SCALE / 2
     band = (ground & deck) | (ground & ~deck & (col < 64)) | (deck & ~ground & (col >= 0))
     where = band & ((v >= 0) | (own(lay) & (v > (-30 if curved else -8)))) & (img[..., 3] == 0) & (a >= 8)
-    if soft_ends:
-        strip, wall = taper(lay, v, x, wide_front)
-        base = np.ceil((np.floor(a) - 7) / 8).clip(0)      # 本体の段（unshade の level と同じ丸め）
-        level = lambda k: np.where(k < 1, steps(base / 32 * k), base).astype(int)
-        own_lv, full = level(strip * wall), level(strip)
-        a = np.where(strip * wall < 1, np.where(own_lv > 0, 7 + 8 * own_lv, 0), a)
-        if not curved:
-            rest = np.where(where, steps(1 - (1 - full / 32) / (1 - own_lv / 32)), 0)
-            rest = np.roll(rest, (32 * core.SCALE, (-64 if lay == 0 else 64) * core.SCALE), (0, 1))
-            add = (rest > 0) & (img[..., 3] == 0) & ~where
-            img[add] = np.dstack([np.zeros((N, N, 3)), 7 + 8 * rest]).astype(np.uint8)[add]
-        where &= a >= 8
+    strip, wall = taper(lay, v, x, wide_front)
+    base = np.ceil((np.floor(a) - 7) / 8).clip(0)      # 本体の段（unshade の level と同じ丸め）
+    level = lambda k: np.where(k < 1, steps(base / 32 * k), base).astype(int)
+    own_lv, full = level(strip * wall), level(strip)
+    a = np.where(strip * wall < 1, np.where(own_lv > 0, 7 + 8 * own_lv, 0), a)
+    if not curved:
+        rest = np.where(where, steps(1 - (1 - full / 32) / (1 - own_lv / 32)), 0)
+        rest = np.roll(rest, (32 * core.SCALE, (-64 if lay == 0 else 64) * core.SCALE), (0, 1))
+        add = (rest > 0) & (img[..., 3] == 0) & ~where
+        img[add] = np.dstack([np.zeros((N, N, 3)), 7 + 8 * rest]).astype(np.uint8)[add]
+    where &= a >= 8
     img[where] = np.dstack([np.zeros((N, N, 3)), a]).astype(np.uint8)[where]
 
 
@@ -628,7 +627,7 @@ def classes(name, obs, groups):
 
 
 def cell(name, kind, lay, snow, dims, end=None):
-    """([奥の絵, 手前の絵], 影をマスの端で薄くする前の同じ 2 枚)。end = 橋の端の (深さ, 上りの高さ)"""
+    """[奥の絵, 手前の絵]。end = 橋の端の (深さ, 上りの高さ)"""
     core.clear_models()
     m = Model(lay, snow, dims, end)
     (END_KINDS if end else KINDS)[kind](m)
@@ -644,7 +643,7 @@ def cell(name, kind, lay, snow, dims, end=None):
         if tag == "h":
             ob.visible_shadow = ob.visible_diffuse = ob.visible_glossy = False
         obs.append((ob, tag))
-    out, plain = [], []
+    out = []
     for front in (False, True):
         for ob, tag in obs:
             ob.visible_camera = tag == "h" or is_front(tag, lay) == front
@@ -671,20 +670,18 @@ def cell(name, kind, lay, snow, dims, end=None):
                 img[hit, :3] = (img[..., :3] * dim[..., None])[hit].astype(np.uint8)
             if not front and (kind == "wood" or lay % 2 == 0):    # 反り橋の東西の端は、影が台の裏に隠れる
                 shade_end(img, m, m.wide and kind == "wood")
-        plain.append(img.copy())
         if not end and (m.wide or not front):
-            for im, soft_ends in ((img, True), (plain[-1], False)):
-                shade(im, lay, m.under, GLOOM if front else None, not m.chain, soft_ends)
+            shade(img, lay, m.under, GLOOM if front else None, not m.chain)
         out.append(img)
     if m.chain:           # 隣のマスが描く桁と柱に、このマスの影と脚を重ねない（境の柱の根元に黒い点が出る）。drawn は手前の絵の、切る前の覆い
-        for back, near in (out, plain):
-            mine = near[..., 3] == 255
-            back[drawn & ~mine & (below(m) >= 16 / H * m.under[1])] = 0       # 床の縁より下だけ（床まで消すと、岸につながる所で穴になる）
-            near[drawn & ~mine] = 0
-            back[drawn & (back[..., 3] < 255)] = 0
-    for img in out + plain:
+        back, near = out
+        mine = near[..., 3] == 255
+        back[drawn & ~mine & (below(m) >= 16 / H * m.under[1])] = 0       # 床の縁より下だけ（床まで消すと、岸につながる所で穴になる）
+        near[drawn & ~mine] = 0
+        back[drawn & (back[..., 3] < 255)] = 0
+    for img in out:
         img[img[..., 3] == 0] = (*core.TRANSPARENT, 255)
-    return out, plain
+    return out
 
 
 def columns():
@@ -699,7 +696,8 @@ def columns():
 def unshade(out, bands, cols, half):
     """奥の端（岸が北・西）の絵に、手前の橋のマスが後から重ねる影の帯の分を見込む。帯は岸の壁に落ちる影なので、端の絵の上では余分になる。
     端の影は帯の分だけ薄くし（2 重に暗くなる四角が出ない）、台の側面と脚は帯の分だけ明るくしておく（帯の形に黒く抜けて、穴に見えない）。
-    bands = (90 度の回数, 雪, 手前) → 橋のマスの絵。影をマスの端で薄くする前の物を使う（端の絵は #1633 で変えていない）"""
+    bands = (90 度の回数, 雪, 手前) → 橋のマスの絵。シートに描く物そのもの（影をマスの端で薄くした後）を渡す: 薄くする前の影で
+    見込むと、重ならない影の分まで明るくして、道路用の脚と石の台が昼に白く飛んだ（#1671）"""
     px = lambda v: int(round(v * core.SCALE))
     p = ((np.mgrid[0:N, 0:N][1] + 0.5) / core.SCALE - N / core.SCALE / 2) / 6.4
     empty = lambda img: np.all(img[..., :3] == core.TRANSPARENT[:3], axis=2)
@@ -737,9 +735,9 @@ def sheet(name, kind, road=False):
     bands = {}
     for c, (label, turn, end) in cols.items():
         for snow in (0, 1):
-            imgs, plain = cell(f"{name}_{label}", kind, turn, bool(snow), ROAD if road else WALK, end)
+            imgs = cell(f"{name}_{label}", kind, turn, bool(snow), ROAD if road else WALK, end)
             if not end:
-                bands.update({(turn, snow, front): img for front, img in enumerate(plain)})
+                bands.update({(turn, snow, front): img for front, img in enumerate(imgs)})
             for front, img in enumerate(imgs):
                 r = 2 * snow + front
                 out[r * N:(r + 1) * N, c * N:(c + 1) * N] = img
