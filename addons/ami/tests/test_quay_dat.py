@@ -60,6 +60,26 @@ class QuayDat(unittest.TestCase):
             self.assertTrue(build.belongs("ami_scenery.pak", name), name)
 
 
+WAVES = ("ami_wave_stop", "ami_wave_stop_left", "ami_wave_stop_right")
+
+
+class WaveDat(unittest.TestCase):
+    """消波ブロック（#1650）は、費用・容量・向きの並びが岸壁の停留所の版と同じ"""
+
+    def test_same_as_the_quay_stop(self):
+        def body(folder, name):
+            return [line for line in read(folder, name).splitlines() if not line.startswith("#")]
+
+        for folder in ("src", "src256"):
+            for name in WAVES:
+                self.assertEqual(body(folder, name), [line.replace(STOP, name) for line in body(folder, STOP)], f"{folder}/{name}")
+
+    def test_packed_into_the_scenery_pak(self):
+        import build
+        for name in WAVES:
+            self.assertTrue(build.belongs("ami_scenery.pak", name), name)
+
+
 def quay_rules():
     """quay.py の向きの表と behind() だけを取り出す（quay.py は bpy を読むので import しない）"""
     with open(os.path.join(ADDON, "blender", "quay.py"), encoding="utf-8") as f:

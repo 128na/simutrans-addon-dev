@@ -128,6 +128,8 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = WEEDS_MARKS[catalog.SIDEWALK_WEEDS[name]]
         elif name in catalog.SIDEWALK_ROADS or name in catalog.ONSEN_BRIDGE_ROADS:
             info["icon_mark"] = info["plate_mark"] = ROAD_WALK_MARK
+        elif catalog.WAVE_STOPS.get(name) in ("left", "right"):  # 消波ブロックの端の版（#1650）。右下の 左・右 は陸から海を向いて
+            info["icon_mark"] = info["plate_mark"] = {"left": "左", "right": "右"}[catalog.WAVE_STOPS[name]]
         elif name == catalog.RAIL_FOOTBRIDGE_REVERSE or name in catalog.TOLLGATES_REVERSE:
             info["icon_mark"] = info["plate_mark"] = REVERSE_MARK
         elif name in CANOPY_MARKS:

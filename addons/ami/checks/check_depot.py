@@ -64,7 +64,9 @@ FRONT_EDGE_PLATFORMS = {"ami_rail_platform", *CANOPIES}
 # 右の端の 1 列（x=128）へ出る。駅舎は、庭の木の枝先が箱の斜めの辺を越える（ゲームの画面で、隣のタイルとの重なりに欠けは無かった）
 # 料金所は、屋根を隣のタイルの料金所とつなぐため横へ約 2px 重ねる（#1353。sheetlib/tollgate.py の LAP）。奥の端の延ばした分が箱の斜めの辺の外へ出る
 # 胸壁つきの岸壁の停留所は、胸壁の端がタイルの左右の角の外へ 1〜2 列出る（#1646。続く胸壁の上に重なる所で、ゲームの画面で欠けは無かった）
+# 消波ブロックの停留所は、ブロックが水の側へ張り出し、端の版は出角の角の升まで覆う（#1650。wave_blocks.py。ゲームの画面で、貨物船と隣の升との重なりに欠けは無かった）
 OVERHANG = {**{n: 4 for n in CANOPIES}, "ami_rail_station": 26, "ami_quay_wall_stop": 9,
+            "ami_wave_stop": 280, "ami_wave_stop_left": 2100, "ami_wave_stop_right": 1900,
             **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same", "same_reverse")}}
 # 決まった配置だけ、もっと出てよい物（名前 → (配置の始め, 終わり, 上限)。#1354）: 画面の縦の斜め（16〜31）の上屋は、角の三角のマスの屋根が、ホームの外の縁の
 # 上を通ってタイルの左右の角の外へ出る（夏 60〜75・雪 61〜79 画素。ゲームの画面で、隣の列車・駅舎・ホームとの重なりに欠けは無かった）
