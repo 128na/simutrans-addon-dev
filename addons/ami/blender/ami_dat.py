@@ -821,6 +821,19 @@ def quay_stop_dat_text(name):
     return NL.join(out + _quay_images(name)) + NL
 
 
+def lighthouse_dat_text(name):
+    """港の小さな灯台（#1646）の dat。1x1 で、シートの列は layout（扉の向き）、行は 夏の奥・雪の奥・夏の灯（手前の絵・半透明）・雪の灯
+    （breakwater.py）。費用は岸壁の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。港の小さな灯台。シートは blender/render.py が描く（breakwater.py）", "building", name, QUAY_INTRO_YEAR, before=["type=cur"],
+                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1", QUAY_CLIMATES,
+                       f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
+    for layout in range(4):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
+            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{OFFSET}")
+    return NL.join(out) + NL
+
+
 def ryokan_dat_text(name):
     """和風の旅館（#1508。ADR 0053）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
     行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（ryokan.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -2070,6 +2083,11 @@ def write_all():
     for name in catalog.QUAY_BUILDINGS:
         put(name, quay_dat_text(name))
     put(catalog.QUAY_STOP, quay_stop_dat_text(catalog.QUAY_STOP))
+    for name in catalog.QUAY_WALL_BUILDINGS:
+        put(name, quay_dat_text(name))
+    put(catalog.QUAY_WALL_STOP, quay_stop_dat_text(catalog.QUAY_WALL_STOP))
+    for name in catalog.LIGHTHOUSES:
+        put(name, lighthouse_dat_text(name))
     for name in catalog.FISHING_BUILDINGS:
         put(name, fishing_dat_text(name))
     for name in catalog.RYOKAN_BUILDINGS:

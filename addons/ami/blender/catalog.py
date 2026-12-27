@@ -514,6 +514,11 @@ QUAY_BUILDINGS = {f"{PREFIX}quay_{_k}": _k for _k in ("straight", "corner", "inn
 QUAY_STOP = f"{PREFIX}quay_stop"
 QUAY_LAYOUTS = 4
 QUAY_PAVING = sidewalk("concrete")
+# 胸壁つきの岸壁（#1646。絵は breakwater.py）: 外海の側に置く、水際に波返しを立てた版。直線は船の停留所の版だけで、建物の版は出角と入り隅
+QUAY_WALL_BUILDINGS = {f"{PREFIX}quay_wall_{_k}": _k for _k in ("corner", "inner")}
+QUAY_WALL_STOP = f"{PREFIX}quay_wall_stop"
+# 堤の先端の小さな灯台（#1646。名所の建物 1x1、4 向き）。名前 → breakwater.py の塗り
+LIGHTHOUSES = {f"{PREFIX}lighthouse_{_p}": _p for _p in ("red", "white")}
 # 漁港の飾り（#1643。ADR 0058）: 絵は fishing.py。1×1 の名所の建物で 4 向き。名前 → (fishing.py の作り, 足元)。
 # 足元は pave（明るいコンクリートの舗装の絵。舗装の上に置く）か grass（透かし。草の上に置く）
 FISHING_BUILDINGS = {f"{PREFIX}fishing_{_n}": _v for _n, _v in {
@@ -831,7 +836,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
     ("quay_stop$", NameKind("canal", "岸壁の護岸（船の停留所）", speed=False, icon="quay_stop", mark="岸")),  # #1638
+    ("quay_wall_stop$", NameKind("canal", "胸壁つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="波")),  # #1646
     ("quay_", NameKind("canal", "岸壁の護岸", speed=False)),
+    ("lighthouse_", NameKind("canal", "小さな灯台", speed=False)),  # #1646
     ("fishing_", NameKind("canal", "漁港の飾り", speed=False)),  # #1643
     ("ryokan_", NameKind("road", "旅館", speed=False)),  # 和風の旅館（#1508）
     ("shrine_", NameKind("road", "社殿", speed=False)),  # 山の小さな神社の社殿（#1510）
