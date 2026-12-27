@@ -61,6 +61,15 @@ class MarkingGrain(unittest.TestCase):
             self.assertLessEqual({"wear0", "wear1"}, {p.name for p in parts if p.group == "body"})
         self.assertEqual(render.MARKING_BOUNDARY_W, render.R.LINE_W, "本線との境の破線が車道の白線と違う幅")
 
+    def test_local_road_has_weaker_wear_with_the_same_average(self):
+        """生活道路の走行跡は一般道路の LOCAL_WEAR 倍で、車線の地は弱めた分だけ明るくして画面の平均をそろえる（#1598）"""
+        render = self.render
+        self.assertLess(render.LOCAL_WEAR, 1.0)
+        self.assertEqual(render.WEAR_SCALE, {"local": render.LOCAL_WEAR})
+        local, trunk = render.ROAD_SURF["local"], render.ROAD_SURF["trunk"]
+        self.assertAlmostEqual(local["lane"] + render.LOCAL_WEAR * render.WEAR_FILL, trunk["lane"] + render.WEAR_FILL)
+        self.assertEqual(local["shoulder"], trunk["shoulder"])
+
     def test_every_road_and_marking_sheet_gets_the_grain(self):
         render = self.render
         roads = [n for n in render.SHEETS if any(n.startswith(r.way) for r in self.catalog.ROADS)]
