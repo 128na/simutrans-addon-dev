@@ -15,6 +15,7 @@ STATION_TYPES = ("stop", "depot", "extension")
 WAYTYPE_BY_HEAD = {
     "ami_air_": "air",
     "ami_canal_": "water",
+    "ami_ground_": "air",
     "ami_hangar_": "air",
     "ami_runway_": "air",
     "ami_maglev_": "maglev_track",
