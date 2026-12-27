@@ -132,15 +132,17 @@ def _inside(poly):
     return np.logical_and.reduce([sign * ((b[0] - a[0]) * (yy - a[1]) - (b[1] - a[1]) * (xx - a[0])) >= 0 for a, b in edges])
 
 
-def _shadow(parts):
-    """地面に落ちる影の画素"""
+def _shadow(parts, slope=None):
+    """地面（slope があれば坂の面。タイルの外は辺の高さのまま）に落ちる影の画素"""
     out = np.zeros((C.CELL, C.CELL), bool)
     k = SHADOW_LEN / -LIGHT.z
+    clamp = lambda t: max(-core.TILE / 2, min(core.TILE / 2, t))
+    z = lambda x, y: SL.Z0 + (slope(clamp(x), clamp(y)) if slope else 0.0)
     for _mat, (verts, _faces) in parts:
         pts = [(v.x + LIGHT.x * v.z * k, v.y + LIGHT.y * v.z * k) for v in verts]
         hull = [pts[i] for i in geometry.convex_hull_2d(pts)]
         if len(hull) >= 3:
-            out |= _inside([(C.CELL / 2 + (x + y) * ML.KX, C.CELL / 2 + (x - y) * ML.KY - SL.Z0 * ML.KZ) for x, y in hull])
+            out |= _inside([(C.CELL / 2 + (x + y) * ML.KX, C.CELL / 2 + (x - y) * ML.KY - z(x, y) * ML.KZ) for x, y in hull])
     for _ in range(2):                     # 部品ごとの形を重ねた縁の 1px の歯をならす（3×3 の過半数）
         q = np.pad(out, 1).astype(int)
         out = sum(q[dy:dy + C.CELL, dx:dx + C.CELL] for dy in range(3) for dx in range(3)) >= 5

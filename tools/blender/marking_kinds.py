@@ -101,10 +101,11 @@ KINDS = {
     "merge_main": Kind("expwy", _ARM4, (0, 7), "[n]", "合", True),
     "merge_ramp": Kind("expwy", _ARM4, (0, 7), "[n]", "流", True),
     # 本線の列だけの分岐・合流（#795。SIS と同じ作り）: 部品は組（EXPWY_PARTS）ごとに 1 本。セルは組から導く（_part_cells）
-    # 路面の色と黄色の中央線（#313）: 直線・坂・行き止まり（直線と同じ絵）。色の舗装は十字・1 タイル・T字も
-    "paving_red": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "赤", False),
-    "paving_blue": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "青", False),
-    "paving_green": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "緑", False),
+    # 路面の色と黄色の中央線（#313）: 直線・坂・行き止まり（直線と同じ絵）。色の舗装は十字・1 タイル・T字も。
+    # 色の舗装の雪の絵は、十字・1 タイル・T字だけが夏と違う（下の道路の路側の雪のまだらを隠さない。#1522）
+    "paving_red": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "赤", True),
+    "paving_blue": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "青", True),
+    "paving_green": Kind("color", _LANE_BENT | TEES | {SINGLE, CROSS}, (0, 2), "[ns]", "緑", True),
     "paving_red_striped": Kind("color", _LANE_BENT, (0, 2), "[ns]", "縞", False),
     "center_yellow": Kind("color", _LANE_BENT, (0, 2), "[ns]", "黄", False),
     # 車道の外（路肩と、曲がり・斜め・T字・十字の角の三角）の歩道の見た目の舗装（#1477）: 車道の形の全部を持つ。雪の絵は歩道と同じ雪の板。

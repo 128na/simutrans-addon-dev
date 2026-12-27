@@ -1052,6 +1052,10 @@ SIDEWALK_HEDGE_VALUES = dict(cost=1500, maintenance=30, intro_year=1900, topspee
 SIDEWALK_FLOWER_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=1000, maintenance=0)
 # 石灯籠・行灯の街灯（#1506）の dat の説明に使う呼び名。値は低い街灯と同じ
 WA_LAMP_KINDS = {"kasuga": "石灯籠", "andon": "行灯の街灯"}
+# 和風の歩道の柵（#1507）: 種類 → (dat の説明に使う呼び名, 値)。石の欄干は歩道の柵と同じ値、行灯つきは柵つきの電柱と同じ値
+# （速さが上なので、石の欄干の上に Ctrl を押さずに重ねると行灯つきに置き換わる）
+WA_RAILS = {"stone": ("石の欄干", SIDEWALK_WALL_VALUES), "log": ("丸太の柵", dict(SIDEWALK_WALL_VALUES, cost=2000, maintenance=40)),
+            "stone_andon": ("石の欄干と行灯", SIDEWALK_WALL_POLE_VALUES)}
 # 歩道の街灯（#1182）: 低い灯の費用・維持費は、中央分離帯の街灯が灯柱 1 本に足す分（LIGHT_COST・LIGHT_MAINTENANCE。電柱と同じ値）。
 # 3 灯で背の高い広場の灯は、生け垣・街路樹と同じ値。速さと登場年は、柵・電柱・生け垣・街路樹と同じ（重ねても、先に置いた方が残る）
 SIDEWALK_LIGHT_LOW_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=LIGHT_COST, maintenance=LIGHT_MAINTENANCE)
@@ -1101,13 +1105,13 @@ ONSEN_BRIDGE_RIBI = {**{k: 0 for k in ("-", "n", "s", "ns", "ne", "nw", "se", "s
 
 
 def onsen_bridge_dat_text(name, base):
-    """温泉街の橋の way の dat（system_type=1）。絵の行は base（歩道用）のシート、アイコンとカーソルは自分の名前のシート"""
+    """温泉街の橋の way の dat（system_type=1）。値は base（歩道用）と同じ。絵・アイコン・カーソルは自分の名前のシート"""
     road = name in catalog.ONSEN_BRIDGE_ROADS
     v = ONSEN_BRIDGE_VALUES[catalog.ONSEN_BRIDGES[base]]
     v = dict(v, waytype="road", topspeed=ONSEN_BRIDGE_ROAD_SPEED) if road else v
-    out = _head(f"# AMI: {name}（CC BY 4.0）。温泉街の橋の高架の way（{'道路' if road else '歩道'}用。絵は {base} のシート）。シートは blender/render.py が描く",
+    out = _head(f"# AMI: {name}（CC BY 4.0）。温泉街の橋の高架の way（{'道路' if road else '歩道'}用。絵は {name} のシート）。シートは blender/render.py が描く",
                 "way", name, v["intro_year"], after=[*_way_values(v), "system_type=1", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
-    out += [f"{key}[{ribi}][{season}]={base}.{2 * season + front}.{ONSEN_BRIDGE_COLUMN + axis},{OFFSET}"
+    out += [f"{key}[{ribi}][{season}]={name}.{2 * season + front}.{ONSEN_BRIDGE_COLUMN + axis},{OFFSET}"
             for season in (0, 1) for front, key in enumerate(("image", "frontimage")) for ribi, axis in ONSEN_BRIDGE_RIBI.items()]
     return NL.join(out) + NL
 
@@ -1770,6 +1774,8 @@ def write_all():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_VALUES[variant], f"歩道の街灯（{variant}）"))
     for name, (kind, version) in catalog.SIDEWALK_WA_LAMPS.items():  # 石灯籠・行灯の街灯（#1506）: 値は歩道の低い街灯と同じ
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_LOW_VALUES, f"歩道の{WA_LAMP_KINDS[kind]}（{version}）"))
+    for name, (kind, version) in catalog.SIDEWALK_WA_RAILS.items():
+        put(name, sidewalk_wall_dat_text(name, name, WA_RAILS[kind][1], f"歩道の{WA_RAILS[kind][0]}（{version}）"))
     for name, base in catalog.SIDEWALK_LIGHT_ROADS.items():
         put(name, sidewalk_wall_dat_text(name, base, SIDEWALK_LIGHT_VALUES[catalog.SIDEWALK_LIGHTS[base]],
                                          f"道路の属性の歩道の街灯（{catalog.SIDEWALK_LIGHTS[base]}）", road=True))

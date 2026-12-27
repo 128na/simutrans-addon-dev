@@ -39,7 +39,8 @@ class MarkingGrain(unittest.TestCase):
                     lo, hi = colors(kw[key])
                     self.assertEqual(lo, hi, f"{key} の材質に模様がある")
                 tag = "expwy" if name in self.catalog.MARKINGS_EXPWY else "trunk"
-                skin = render._road_surf_skin(tag)
+                # 直線の道路の材質と比べる（junction=True の wear2 は交差点の中だけの段。#1522）
+                skin = render._road_surf_skin(tag, junction=False)
                 if kind.startswith(("paving_", "center_")):  # アスファルトの板を持たない（帯を重ねると、色の十字の中が灰色になる）
                     self.assertIsNone(kw["road"])
                     continue

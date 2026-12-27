@@ -48,7 +48,7 @@ _after(catalog.POWER_TUNNEL, catalog.POWER_UNDER)  # 地中の送電線の坑口
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
 for _n in catalog.SIDEWALK_TORII:  # 参道の鳥居（#1504）のアイコンは、歩道の敷石のシートも読む
     _after(_n, catalog.SIDEWALK)
-for _n, _b in {**catalog.SIDEWALK_ROADS, **catalog.ONSEN_BRIDGE_ROADS}.items():  # 道路の属性の歩道のアイコンは、元の歩道のシートから作る（#1180）
+for _n, _b in catalog.SIDEWALK_ROADS.items():  # 道路の属性の歩道のアイコンは、元の歩道のシートから作る（#1180）
     _after(_n, _b)
 for _r in catalog.ROADS:  # 雪の絵の端は線路の雪の絵へなじませるので、線路のシートも読む（#1348）
     AFTER[catalog.crossing_sheet(_r)] = (_r.way, catalog.RAIL_BALLAST.way)
