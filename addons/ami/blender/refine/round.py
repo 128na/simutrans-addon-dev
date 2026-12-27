@@ -158,8 +158,8 @@ FAMILIES = {
     # 景観の運河の閘門（坂のセル。#1169）: ami_canal_scenic の 1 枚。平らなセルは変えない
     "canal_lock": {"dats": ("ami_canal_scenic",), "targets": ("ami_canal_scenic",), "module": "round_null"},
     # 大型の駐機場と 3×3 の格納庫（#1057）: 駐機場・格納庫の建物・口の升の車庫の 3 物（#1046）
-    "airport_large": {"dats": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"),
-                      "targets": ("ami_air_stop_large", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_null"},
+    "airport_large": {"dats": ("ami_air_stop_large", "ami_air_stop_large_bridge", "ami_hangar_3x3", "ami_hangar_3x3_bay"),
+                      "targets": ("ami_air_stop_large", "ami_air_stop_large_bridge", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_null"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:

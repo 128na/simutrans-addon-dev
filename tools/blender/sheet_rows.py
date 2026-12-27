@@ -111,6 +111,13 @@ AIR_STAND_LAYOUTS = 4
 AIR_STAND_SNOW_ROW = 1
 AIR_STAND_ICON_CELL = (0, AIR_STAND_LAYOUTS)
 AIR_STAND_CURSOR_CELL = (1, AIR_STAND_LAYOUTS)
+
+# 地方空港の付属の建物（#1692。ターミナル・管制塔・搭乗待合）: 列 = 向き（layout 0〜3。駐機場の側が南・東・北・西）、行 0 = 夏・行 1 = 雪（奥の絵だけ）。
+# 列 4 の行 0・1 がアイコン・カーソル
+AIR_BUILDING_LAYOUTS = 4
+AIR_BUILDING_ROWS = 2
+AIR_BUILDING_ICON_CELL = (0, AIR_BUILDING_LAYOUTS)
+AIR_BUILDING_CURSOR_CELL = (1, AIR_BUILDING_LAYOUTS)
 # 3×3 の格納庫の建物（type=extension。AMI の ami_hangar_3x3。#1046）: 列 = 向き * 3 + x、行 = y が奥の絵・HANGAR_FRONT_ROW + y が手前の絵。
 # 雪は HANGAR_SNOW_ROWS 下。口の升（HANGAR_MOUTH）は絵を持たない（本体はそこに建物を建てず、車庫 ami_hangar_3x3_bay を置く）。列 12 の行 0・1 がアイコン・カーソル
 # 車庫の ami_hangar_3x3_bay は、車庫と同じ並び（DEPOT_*）で、絵は口の升の 1 升分

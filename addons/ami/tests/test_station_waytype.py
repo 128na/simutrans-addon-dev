@@ -14,6 +14,8 @@ STATION_TYPES = ("stop", "depot", "extension")
 # 名前の頭 -> waytype。路面電車のホーム・車庫は tram_track（pak128 の路面軌道のメニューに並ぶ）
 WAYTYPE_BY_HEAD = {
     "ami_air_": "air",
+    "ami_airport_": "air",
+    "ami_control_tower": "air",
     "ami_canal_": "water",
     "ami_ground_": "air",
     "ami_hangar_": "air",
