@@ -355,7 +355,7 @@ python -X utf8 pack/build.py                                                    
 - `src/`（dat とシート）はコミットする。`dist/` と `work/` はコミットしない
 - 配る zip は `python -X utf8 pack/release.py --version <版> --paks <pak>...`（`work/release/ami-<版>.zip`。`--paks` は `dist/` の pak の名前を拡張子なしで並べる）。中身は `pak128/` の pak と、`release/readme.txt`（遊ぶ人向けの説明。`{version}` を版の名前に置き換える）・`release/license.txt`（CC BY 4.0 と帰属）・`ami_lineup.txt`（選んだ pak に入る物の一覧。`lineup.py` が `src/` の dat と `build.py` の `KINDS` から作る。列は名前・日本語の名前（`ja_ami.tab` から。#1047）・種類・最高速度・購入費・維持費・登場年。`python -X utf8 pack/lineup.py --format html` で同じ一覧を HTML でも出せる）・`release/text/` の訳のファイル（`pak128/text/` に入れる。#122）・`release/guide/` の置き方の画像（zip の `guide/`。`first.png`（はじめての敷き方。#1497）の撮り直しは `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/first_guide.sh`。ほかの撮り直しは `ingame/guide.sh`。名前を並べて渡すとその画像だけを撮り直す（例 `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/guide.sh lane4 roundabout`）。#544）。全部入りの `ami` と種類別を同時に選ぶと止まる（同じ物を二重に読む）。readme の元に固定の版名（`v1.0`・`ami-v1.0.zip`・`beta.3` など。本体の版の `v63.3` は版名にしない）が書いてあっても止まる（版ごとの変更は Release の説明に書き、readme には `{version}` だけを書く。`check.sh` も `release.py --check` で `release/readme*.txt` を確かめる。#345）。`--extract` で `work/release/ami-<版>/` にも展開する
   - **版の配り方**（[#1368](https://github.com/128na/simutrans-addon-dev/issues/1368)）:
-    1. `changes/` の行を[まとめて](#版の変更の行changes)、配るコミットに版のタグ（`ami-v<番号>`）を付けて push する。`.github/workflows/addon-ami-release.yml` が、主と旧描画位置の zip を組んで照合し、2 つを添えた**下書き**の Release を作る（説明は「【要編集】」と SHA-256 だけ）。組み立てか照合が落ちたときと、同じタグの Release がもうあるときは作らない。ゲームの検査（下の項）が全部合格すると、その検査が作った検証マップの `ami-v<番号>-checkmap.zip`（保存データ・`index.md`・`index.tsv`）も下書きに添える（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）。添わなかったときは、CI の artifact の `ami-game-check` の `v<番号>/checkmap/`、または手元の検査（`--only checkmap`）の `work/release/check/v<番号>/checkmap/` の 3 つを zip にして `gh release upload ami-v<番号> ami-v<番号>-checkmap.zip` で添える。組み直すときと、下書きを作る途中で落ちて半端な下書きが残ったときは、下書きを手で消してから workflow を流し直す
+    1. `changes/` の行を[まとめて](#版の変更の行changes)、配るコミットに版のタグ（`ami-v<番号>`）を付けて push する。`.github/workflows/addon-ami-release.yml` が、主と旧描画位置の zip を組んで照合し、2 つを添えた**下書き**の Release を作る（説明は「【要編集】」と SHA-256 だけ）。組み立てか照合が落ちたときと、同じタグの Release がもうあるときは作らない。ゲームの検査（下の項）が全部合格すると、その検査が作った検証マップの `ami-v<番号>-checkmap.zip`（保存データ・`index.md`・`index.tsv`）も下書きに添える（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）。添わなかったときは、CI の artifact の `ami-game-check` の `v<番号>/checkmap/`、または手元の検査（`--only checkmap`）の `work/release/check/v<番号>/checkmap/` の保存データ（`_map2.sve` などがあれば全部）・`index.md`・`index.tsv` を zip にして `gh release upload ami-v<番号> ami-v<番号>-checkmap.zip` で添える。組み直すときと、下書きを作る途中で落ちて半端な下書きが残ったときは、下書きを手で消してから workflow を流し直す
     2. タグを持ち出した作業ツリーで、下書きの zip を取り、その zip のまま確かめる。取った zip の SHA-256（道具の出力の `[check] SHA-256` の 2 行）が、下書きの説明の値と同じかも見る
 
        ```bash
@@ -708,9 +708,9 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   `GAME_DIR=<検証用のフォルダ> PORT=47300 VERSION=v1.12 PREV=ami-v1.11 bash ingame/checkmap.sh`
   `pack/release_check.py` の `checkmap` の段も同じ物を、配る zip の pak で作る。出力は `work/checkmap/<版>/`（release_check では `work/release/check/<版>/checkmap/`）。**`GAME_DIR` の `save/` には置かない**。
 - 出力:
-  - `ami_checkmap_<版の . を _ にした名前>.sve`（名前に点があると、本体は後ろを拡張子と取って読めない）
+  - `ami_checkmap_<版の . を _ にした名前>.sve`（名前に点があると、本体は後ろを拡張子と取って読めない）。2 枚目以降があれば、後ろに `_map2`・`_map3` を付けた物
   - `index.md`: 開くのに要るもの（exe・pakset・アドオン。旧描画位置の `ami_rail_old.pak` は `ami-<版>-old.zip` に入っていることも書く）、区画の表、置けなかった物
-  - `index.tsv`: `section`・`no`・`main_no`（00 の行の、本体の区画の番号）・`name`・`name_ja`・`x`・`y`・`snow_x`・`shape`・`change`・`status`
+  - `index.tsv`: `section`・`no`・`main_no`（00 の行の、本体の区画の番号）・`name`・`name_ja`・`x`・`y`・`snow_x`・`shape`・`change`・`status`。地図が 2 枚以上のときだけ、最後に `map`（地図の番号）
   - `missing.tsv`: `name`・`name_ja`・`kind`・`reason`。**1 つでもあれば終了コード 1**（保存データと一覧は残る）
 - 地図の並び（温暖側。降雪側は同じ配置を x+512）:
   - `00`: 今の版で足した物・変えた物（新規・dat 変更・絵の変更）。`PREV` のタグの `src/` と、dat の中身と参照する絵のセルの画素を比べる。下の区画にも重ねて置く
@@ -718,6 +718,11 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   - y=206 から下: 組み合わせと風景の見本（[`ingame/catalog.py`](ingame/catalog.py) の `REUSE`）
   - 上の区画が y=204 までに入りきらない版（多くの物を描き直した版）は、続きの段を見本の間と下の空いた段（どの見本の矩形にもかからない横一列。`checkmap.py` の `spare_rows`）へ北から送る。区画の番号と順は変わらず、座標は `index.tsv` で引く（区画が途中から続きの段に移っても、見出しの看板は先頭だけ）。`REUSE`・`EXTENT` を足す・直すと空き段も変わる（[#1417](https://github.com/128na/simutrans-addon-dev/issues/1417)）
   - 区画の見出しと物の番号・日本語の名前は看板で置く（看板の一覧の画面から飛べる）
+- 1 枚の地図に入らないとき（[#1573](https://github.com/128na/simutrans-addon-dev/issues/1573)）: 区画の順のまま、区画の境で 2 枚目以降の地図に分ける。1 枚に入る版は、今までと同じ 1 枚・同じ名前・同じ配置
+  - 2 枚目以降も同じ土台に同じ座標の並びで敷く。組み合わせと風景の見本は 1 枚目だけ。`index.md`・`index.tsv`・`missing.tsv` は全部の地図をまとめた 1 つで、置けなかった物の数も合計
+  - `checkmap.sh` と `checkmap_shot.sh` は、地図ごとにゲームを起動し直す。撮影は、撮る物がある地図だけを開く
+  - 1 枚に入る升は 1271（31 段 x 41 升。2026-12-27、592 物。`--self-test` が出す）。今の版で足した物・変えた物は 00 と本体の区画の 2 升を使う。`--plan`・`--self-test`・`checkmap.sh` は使った升・上限・残りを出し、1 枚の残りが 100 升を切ると注意を出す（`--plan`・`checkmap.sh` は今の版の升、`--self-test` は全部の物が変わった版の升で見る）。1 つの区画が 1 枚に入らないときだけ止まる
+  - 分ける形を試すときは、段の数を `CHECKMAP_MAX_ROWS` で狭める（例: `CHECKMAP_MAX_ROWS=10`。配る版の検査では使わない）
 - 敷き方: 物は dat から拾い、[`ingame/beta_check.nut`](ingame/beta_check.nut) の種類ごとの敷き方で 1 升に 1 つ置く。**棚は書かないので、物を足しても直す所は無い**（新しい obj・waytype を足すときは `beta_check.nut` の敷き方が要る。`check_beta.py` が見る）。
   - way・高架・壁と架線などの way-object は「直線 → 斜め → 直線 → 坂 1 段 → 端」の 1 本。高架は橋脚も同じ形に敷く。版（back・center・front）の壁は対になる基盤に載せる。
   - 坂に敷けない物は坂の手前まで（`shape` が「直線と斜め」）、斜めにも敷けない物は直線だけ（「直線だけ」）。`missing` には入れない。
