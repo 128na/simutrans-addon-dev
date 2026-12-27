@@ -197,12 +197,13 @@ def _spec_objects(prefix, items, snow, make_geo):
     return [mesh_object(f"{prefix}_{spec[0]}", *merge(geos), make_material(spec, spec[0])) for spec, geos in groups.items()]
 
 
-def _stand_objects(side, snow):
-    """駐機場の 1 升の立体（ゲート・搭乗橋）"""
+def _stand_objects(side, snow, shift=0.0, ghost=False):
+    """駐機場の 1 升の立体（ゲート・搭乗橋）。shift は、辺に沿ってずらす量（升）。ghost なら、影だけを落とす（隣の升に描く物の影）"""
     obs = []
     edge_u = side in ("s", "n")  # 線が南北なら、ゲートは西の辺（c は u）。東西なら北の辺（c は v）
 
     def box(c0, c1, a0, a1, z0, z1):
+        a0, a1 = a0 + shift, a1 + shift
         return _ubox(c0, c1, a0, a1, z0, z1) if edge_u else _ubox(a0, a1, c0, c1, z0, z1)
 
     parts = {}
@@ -222,7 +223,54 @@ def _stand_objects(side, snow):
     for role, geos in parts.items():
         obs.append(mesh_object("airport_" + role, *merge(geos), _large_mat(role, snow)))
     obs += _spec_objects("airport_gate", BRIDGE_BELLOWS, snow, lambda g: box(g[0], g[1], g[2], g[3], g[4] * M, g[5] * M))
+    if ghost:
+        for ob in obs:
+            ob["shadow_only"] = True
+            ob.visible_camera = False
     return obs
+
+
+# 固定橋（#1692）: ゲート（GATE_PARTS）から、つながる辺と反対の升の辺を越えて、隣の升の搭乗待合（airport_terminal.py）まで。断面は搭乗橋と同じ高さ
+# 固定橋つきでは、蛇腹の先を 737-800・CRJ900 の前の扉に合わせる。本体（vehicle/simvehicle.cc の vehicle_t::hop の check_for_finish）は、
+# 機首が北・西なら升の真ん中、南・東なら升の出口の辺で機体を止める。pak128 の絵で測ると、機首は升の中心から前へ 0.50〜0.56 升（北・西）・
+# 0.98〜1.12 升（南・東）、扉はその約 0.17 升後ろ。だから機首が北・西の向き（つながる辺が s・e）だけ、ゲートを升の奥の辺まで寄せる。
+# 南・東の向きは、扉が隣の升の中に来て、その升の建物の絵が機体の後に描かれるので合わせられない（ゲートは固定橋の無い版と同じ所）
+DOOR_SHIFT = {"s": -0.30, "e": -0.30, "n": 0.0, "w": 0.0}
+FIXED_BRIDGE_C = (0.05, 0.13)      # 奥の辺からの距離（升）
+FIXED_BRIDGE_GLASS_M = (3.35, 3.95)  # 両脇の窓の帯の下と上（m）
+FIXED_BRIDGE_PAD = 0.006           # 升の境の先へ延ばす量（升）
+FIXED_BRIDGE_SHADOW = 0.35         # 隣の升の続きの橋が落とす影のために、境の先へ置く、映さない橋の長さ（升）
+
+
+def fixed_bridge_objects(side, snow, lounge=None):
+    """固定橋の立体。side は駐機場のつながる辺。lounge が無ければ駐機場の升の分（ゲート → 境）、あれば隣の待合の升の分
+    （境 → 駐機場の側の辺から lounge 升の所の待合の壁。脚を 1 本足す）。屋根はゲートの屋根と同じ灰。境の両側で同じ断面・材質なので 1 本に見える"""
+    edge_u = side in ("s", "n")
+    c0, c1 = FIXED_BRIDGE_C
+    a0, a1 = (a + DOOR_SHIFT[side] for a in GATE_PARTS[0][2:4])
+    ahead = side in ("s", "e")         # つながる辺が座標（u・v）の大きい側か。待合は反対の側
+    if lounge is None:
+        span, over = ((-FIXED_BRIDGE_PAD, a0 + 0.01), (-FIXED_BRIDGE_SHADOW, 0)) if ahead else ((a1 - 0.01, 1 + FIXED_BRIDGE_PAD), (1, 1 + FIXED_BRIDGE_SHADOW))
+    else:
+        span, over = ((1 - lounge - 0.02, 1 + FIXED_BRIDGE_PAD), (1, 1 + FIXED_BRIDGE_SHADOW)) if ahead else ((-FIXED_BRIDGE_PAD, lounge + 0.02), (-FIXED_BRIDGE_SHADOW, 0))
+
+    def box(c0, c1, a0, a1, z0, z1):
+        return _ubox(c0, c1, a0, a1, z0 * M, z1 * M) if edge_u else _ubox(a0, a1, c0, c1, z0 * M, z1 * M)
+
+    z0, z1 = GATE_PARTS[1][4:6]
+    roof = z1 - ROOF_SLAB_M
+    parts = {
+        "bridge": [box(c0, c1, *span, z0, roof)], "bridge_roof": [box(c0, c1, *span, roof, z1)],
+        "glass": [box(c - 0.003, c + 0.003, *span, *FIXED_BRIDGE_GLASS_M) for c in (c0, c1)],
+    }
+    if lounge is not None:
+        at = 1 - lounge * 0.42 if ahead else lounge * 0.42
+        parts["leg"] = [box(c0 + 0.015, c1 - 0.015, at - 0.012, at + 0.012, 0, z0)]
+    obs = [mesh_object("airport_fixed_" + role, *merge(geos), _large_mat("gate_roof" if role == "bridge_roof" else role, snow)) for role, geos in parts.items()]
+    ghost = mesh_object("airport_fixed_shadow", *box(c0, c1, *over, z0, z1), _large_mat("bridge", snow))
+    ghost["shadow_only"] = True
+    ghost.visible_camera = False
+    return obs + [ghost]
 
 
 def _empty_cell(base):
@@ -268,8 +316,8 @@ def _fill_floor_edge(path, x, y):
     save_rgba(path, im)
 
 
-def airport_stand_sheet(sheet):
-    """大型の駐機場（停留所）のシート。列 = 向き 0〜3、行 0 = 夏・行 AIR_STAND_SNOW_ROW = 雪。アイコン・カーソルのセルは空（AMI の blender/icons.py が書く）"""
+def airport_stand_sheet(sheet, bridge=False):
+    """大型の駐機場（停留所）のシート。bridge なら、ゲートから隣の升の搭乗待合への固定橋を足した版（#1692）。列 = 向き 0〜3、行 0 = 夏・行 AIR_STAND_SNOW_ROW = 雪。アイコン・カーソルのセルは空（AMI の blender/icons.py が書く）"""
     base = os.path.basename(sheet)[:-4]
     with named_materials(None):
         set_anchor(GROUND_CY + BUILDING_DROP)
@@ -281,7 +329,9 @@ def airport_stand_sheet(sheet):
                 clear_models()
                 colour = stand_colour(side)
                 plates = _build(colour, 0)
-                _stand_objects(side, snow)
+                _stand_objects(side, snow, DOOR_SHIFT[side] if bridge else 0.0)
+                if bridge:
+                    fixed_bridge_objects(side, snow)
                 path = _render_on_pavement(f"{base}_{'snow_' if snow else ''}r{layout}", plates, colour_face(colour), snow,
                                            GROUND_CY + BUILDING_DROP, shadow=True, paint_drop=ROAD_CY - GROUND_CY)
                 im = load_rgba8(path).copy()

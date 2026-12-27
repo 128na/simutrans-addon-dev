@@ -1,0 +1,577 @@
+"""地方空港の建物（AMI。#1692）のシート: 旅客ターミナルのビル 6 物・管制塔・搭乗待合と固定橋。どれも 1 升・4 向きで、奥の絵だけ。
+
+モデルは駐機場の側を -y（南）に置いて作り、向き（layout）の回しは頂点に焼く（0 = 駐機場が南・1 = 東・2 = 北・3 = 西。大型の駐機場の向きと同じ）。
+搭乗待合だけは、固定橋がいつも西（向き 0・2）か北（向き 1・3）の辺に来るように、向き 1・2 を左右に裏返す（mirrored）。
+部品（窓の面・入口・植え込みなど）は station_building.py、固定橋は airport_large.py（駐機場の側の固定橋と同じ形と材質）を使う。
+
+寸法は m で決め、M を掛けて単位にする（1 升 = 26.4m = 10）。ターミナルのビルは、どれも 4 面を仕上げて単独で建つ。隣り合わせると x = ±5 で面が続く:
+階の線・軒の線・屋根の筋をそろえ、側面を PAD だけ延ばす（隣が後から描かれて、端の面を隠す）。角の棟（corner）は 18m 角で、西（-x）の隣は駐機場が南の列、
+南（-y）の隣は駐機場が西の列（駐機場を内に抱く L 字）。地面は、道の側（y > WALK_Y）が歩道 ami_sidewalk_tile の画素、残りがエプロンの舗装（どちらも隣の way と目地が続く）。
+
+シートの並び（tools/blender/sheet_rows.py の AIR_BUILDING_*）: 列 = 向き 0〜3、行 0 = 夏・行 1 = 雪。右端の列はアイコン・カーソル（ここでは空けておく）。
+
+夜: 窓は間ごとに 3 段（ROOMS）。明るい部屋（win。夜は黄）・うす暗い部屋（at_dim。昼も夜も同じ灰で、夜の壁より少し明るい）・灯らない間（st_pane）。
+入口・軒の灯・壁の灯は特殊色の白。地面の画素は特殊色にしない（影の舗装を夜も暗くならない灰にすると、夜に四角い明るい面に見える。#1692）。
+"""
+import math
+import os
+
+import bpy
+import numpy as np
+
+from sheet_rows import AIR_BUILDING_CURSOR_CELL, AIR_BUILDING_ICON_CELL, AIR_BUILDING_LAYOUTS, AIR_BUILDING_ROWS
+
+from . import airport as A, airport_large as L, sheetlib as _s, station_building as SB, tile_paving, viaduct as V
+from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, render_cell, save_empty_cell, save_rgba
+from .core import CELL, SCALE, SRC, clear_models, make_material, mesh_object, set_anchor
+from .depot import ALPHA_KEEP, BUILDING_DROP, building_ground
+from .depot_model import _prism
+from .station_building import UX, UY, entrance, planter, post
+from .station_parts import asked
+
+M = L.M                            # 1m（単位）
+E = 5.0                            # 升の辺の半分
+PAD = 0.06                         # 隣の部品へ延ばす量
+FRONT = 4.85                       # 駐機場の側の壁（-y）。枠と帯は、ここから升の辺まで
+BACK_Y = -E + 18 * M               # 建物の奥行き 18m
+BACK = BACK_Y - 0.12               # 道の側の壁（+y）
+WALK_Y = BACK_Y                    # ここから道の側の地面は歩道
+Z1, Z2, ZT = 5.0 * M, 9.5 * M, 10.0 * M      # 1 階の上・屋根の面・立ち上がりの上
+V.MATS["at_dim"] = ("#6b6b6b", 0.2, "grey1")      # うす暗い部屋の窓（夜も同じ灰）
+SB.TONES.update({
+    "at_wall": ("#dddcd6", 0.24), "at_panel": ("#c3c5c4", 0.22), "at_joint": ("#b3b4b1", 0.22), "at_plinth": ("#85888a", 0.16),
+    "at_roof": ("#a6b1bc", 0.0), "at_rib": ("#c0cbd6", 0.0), "at_metal": ("#8d959d", 0.16), "at_shutter": ("#a3a9ae", 0.18), "at_shutter_d": ("#81888e", 0.18),
+    "at_deck": ("#b08d66", 0.12), "at_deck_d": ("#8f6f4e", 0.12), "at_rail": ("#b7cbd2", 0.34),
+    "at_solar": ("#2f4566", 0.16), "at_solar_l": ("#7f93ab", 0.16), "at_cab": ("#47636f", 0.22), "at_cab_l": ("#8fb0bd", 0.32), "at_mast": ("#c9cdd0", 0.3), "at_rim": ("#aeb4c0", 0.25),      # at_rim = 雪の屋根と白い立ち上がりの境の影
+})
+
+
+class Kit(SB.Kit):
+    """mirror なら左右（x）を裏返して足す"""
+
+    def __init__(self, layout, snow, mirror=False):
+        super().__init__(layout, (1, 1), snow)
+        self.mirror = mirror
+
+    def box(self, role, x0, x1, y0, y1, z0, z1):
+        if self.mirror:
+            x0, x1 = -x1, -x0
+        super().box(role, x0, x1, y0, y1, z0, z1)
+
+
+# ---------------------------------------------------------------- 部品
+ROOMS = {"w": "win", "d": "at_dim", "o": "st_pane"}      # 窓の間の種類 → 役
+
+
+def curtain(k, side, plane, u0, u1, z0, z1, n, rows=(), sky=None, rooms="w", w=0.17):
+    """桟で n 間に割ったガラス。rooms は間ごとの ROOMS の字（足りなければくり返す。rows で段に割るときは、下の段からの並び）。
+    sky から上は空を映す段。ガラスと空の段は重ねない（重ねると、上の辺に下のガラスの色が点で出る）"""
+    step = (u1 - u0) / n
+    cuts = [z0, *rows, z1]
+    for f, (a, b) in enumerate(zip(cuts, cuts[1:])):
+        plan = rooms if isinstance(rooms, str) else rooms[f]
+        top = min(b, sky) if sky else b
+        for i in range(n):
+            k.face(ROOMS[plan[i % len(plan)]], side, plane, u0 + i * step, u0 + (i + 1) * step, a, top, 0.03)
+    if sky:
+        k.face("st_sky", side, plane, u0, u1, sky, z1, 0.03)
+    for i in range(n + 1):
+        u = u0 + step * i
+        k.face("st_frame", side, plane, max(u0, u - w / 2), min(u1, u + w / 2), z0, z1, 0.11)
+    for z in rows:
+        k.face("st_frame", side, plane, u0, u1, z - 0.07, z + 0.07, 0.10)
+
+
+def wall_lamps(k, side, plane, us, z):
+    """壁の灯（2px）。昼は白い壁に紛れ、夜に光る"""
+    for u in us:
+        k.face("lamp", side, plane, u - 0.17, u + 0.17, z - 0.21, z, 0.10)
+
+
+def near_end(k):
+    """長い辺の両端（e・w）のうち、画面の手前に来る方"""
+    return "e" if k.layout in (0, 3) else "w"
+
+
+def rim(k, x0, x1, y0, y1, z, h, t, sides):
+    """雪の屋根と立ち上がりの境の影の線（無いと、屋根と縁が 1 枚の白に見える）"""
+    if k.snow:
+        w = 0.16
+        for s, a in (("s", (x0, x1, y0 + t, y0 + t + w)), ("n", (x0, x1, y1 - t - w, y1 - t)), ("w", (x0 + t, x0 + t + w, y0, y1)), ("e", (x1 - t - w, x1 - t, y0, y1))):
+            if s in sides:
+                k.box("at_rim", *a, z, h)
+
+
+def roof(k, x0, x1, y0, y1, z, top, sides="sn", ribs=9, t=0.2, edge=False):
+    """金物の平らな屋根。sides の辺だけに白い立ち上がりを付ける（隣のビルへ続く辺には付けない）。edge なら、筋を升の境（±5）にも置く: 単独では屋根の端の縁に、並べると続きの筋に見える"""
+    k.box("at_roof", x0, x1, y0, y1, z - 0.1, z)
+    if k.snow:
+        k.box("roof_snow", x0, x1, y0 + t, y1 - t, z, z + 0.1)
+    for x in [-E + 2 * E * i / ribs for i in range(ribs + 1)] if edge else [x0 + (x1 - x0) * (i + 0.5) / ribs for i in range(ribs)]:
+        if not x0 - 0.01 <= x <= x1 + 0.01:
+            continue
+        k.box("roof_snow_rib" if k.snow else "at_rib", x - 0.085, x + 0.085, y0 + t, y1 - t, z, z + (0.11 if k.snow else 0.02))
+    for s, a in (("s", (x0, x1, y0, y0 + t)), ("n", (x0, x1, y1 - t, y1)), ("w", (x0, x0 + t, y0, y1)), ("e", (x1 - t, x1, y0, y1))):
+        if s in sides:
+            k.box("st_white", *a, z - 0.12, top)
+    rim(k, x0, x1, y0, y1, z, z + 0.13, t, sides)
+
+
+def eave(k, side, plane, u0, u1, z1, d, th=0.3):
+    """隣へ続く庇（上の面の高さが z1）: 白い縁・灰の上面・軒の灯"""
+    k.face("st_white", side, plane, u0, u1, z1 - th, z1 - 0.03, d)
+    k.face("st_canopy_snow" if k.snow else "at_roof", side, plane, u0, u1, z1 - 0.06, z1, d - 0.16)
+    k.face("dim", side, plane, u0, u1, z1 - th - 0.12, z1 - th, d - 0.04, back=0.2 - d)
+
+
+def shutter(k, side, plane, u, w, z1):
+    """荷さばきのシャッター: 白い枠・横の筋"""
+    k.face("st_white", side, plane, u - w / 2 - 0.16, u + w / 2 + 0.16, 0, z1 + 0.16, 0.05)
+    k.face("at_shutter", side, plane, u - w / 2, u + w / 2, 0, z1, 0.08)
+    for i in range(1, 4):
+        z = z1 * i / 4
+        k.face("at_shutter_d", side, plane, u - w / 2, u + w / 2, z - 0.06, z + 0.06, 0.09)
+
+
+def ground_floor(k, side, plane, x0=-E, x1=E):
+    """1 階の壁と腰"""
+    k.face("at_wall", side, plane, x0 - PAD, x1 + PAD, 0, Z1, 0.0)
+    k.face("at_plinth", side, plane, x0 - PAD, x1 + PAD, 0, 0.2, 0.06)
+
+
+def end_wall(k, side, z1, upper=True):
+    """列の端の面（単独・隣が低い棟・渡り廊下のときに見える。同じ高さの隣は、これを隠す）: 1・2 階の窓、通用口、パネルの目地。u は奥行き（駐機場の側が負）"""
+    k.face("at_plinth", side, E, -FRONT, BACK, 0, 0.2, PAD + 0.02)
+    k.face("at_joint", side, E, -0.62, -0.5, 0.2, z1, PAD + 0.015)
+    k.face("st_white", side, E, -FRONT, BACK, Z1 - 0.18, Z1, PAD + 0.02)
+    curtain(k, side, E + PAD, -4.1, -1.1, 0.55, 1.42, 3, sky=1.16, rooms="dwd")
+    k.face("st_dark", side, E + PAD, 0.22, 0.88, 0, 1.02, 0.03)
+    k.face("at_metal", side, E + PAD, 0.30, 0.80, 0, 0.94, 0.05)
+    wall_lamps(k, side, E + PAD, (0.55,), 1.42)
+    if upper:
+        curtain(k, side, E + PAD, -4.1, -1.1, Z1 + 0.22, Z2 - 0.38, 3, sky=Z2 - 0.68, rooms="wwo")
+        curtain(k, side, E + PAD, -0.05, 1.1, Z1 + 0.42, Z2 - 0.48, 1, sky=Z2 - 0.74, rooms="d")
+
+
+def end_walls(k, z1, upper=True):
+    for side in "ew":
+        end_wall(k, side, z1, upper)
+    if upper:                                          # 屋根の端の白い縁（手前の端だけ。奥の端に付けると、隣の屋根の上に線が出る）
+        a, b = (E, E + 0.12) if near_end(k) == "e" else (-E - 0.12, -E)
+        k.box("st_white", a, b, -FRONT, BACK, Z2 - 0.3, Z2 + 0.03)
+
+
+def units(k, items, z):
+    SB.units(k, items, z)
+
+
+def apron_lights(k):
+    """駐機場の側の、1 階の帯の下の灯の線（昼は帯の影に見え、夜にほんのり光る）"""
+    k.face("dim", "s", FRONT, -4.7, 4.7, Z1 - 0.35, Z1 - 0.2, 0.15)      # 帯（出 0.13）より出す。引くと、上から見て帯に隠れる
+
+
+def louvre_yard(k, x0, x1, y0, y1, z):
+    """目隠しの羽板で囲った空調機の置き場（内は暗く、上の口から機械が見える）"""
+    h, t = 0.72, 0.12
+    k.box("at_roof" if not k.snow else "roof_snow", x0, x1, y0, y1, z, z + 0.12)
+    units(k, [(x0 + (x1 - x0) * (i + 0.5) / 3, (y0 + y1) / 2, 0.95, y1 - y0 - 0.75, 0.55) for i in range(3)], z + 0.1)
+    for a in ((x0, x1, y0, y0 + t), (x0, x1, y1 - t, y1), (x0, x0 + t, y0, y1), (x1 - t, x1, y0, y1)):
+        k.box("at_metal", *a, z, z + h)
+        k.box("cap" if k.snow else "at_panel", *a, z + h - 0.12, z + h + (0.04 if k.snow else 0))
+
+
+def vents(k, xs, y, z):
+    """換気筒の列"""
+    for x in xs:
+        k.box("at_metal", x - 0.13, x + 0.13, y - 0.13, y + 0.13, z, z + 0.42)
+        k.box("cap" if k.snow else "at_panel", x - 0.22, x + 0.22, y - 0.22, y + 0.22, z + 0.42, z + 0.54)
+
+
+def penthouse(k, x0, x1, y0, y1, z, h):
+    """屋上へ出る階段の塔屋: 白い壁・灰の屋根・扉と小窓"""
+    k.box("at_wall", x0, x1, y0, y1, z - 0.05, z + h)
+    for side, plane, u in (("s", -y0, (x0 + x1) / 2), ("e", x1, (y0 + y1) / 2), ("n", y1, (x0 + x1) / 2), ("w", -x0, (y0 + y1) / 2)):
+        if side in "sn":
+            k.face("at_metal", side, plane, u - 0.32, u + 0.32, z + 0.05, z + 0.8, 0.04)
+        else:
+            k.face("at_dim", side, plane, u - 0.45, u + 0.45, z + 0.45, z + 0.78, 0.04)
+    k.box("st_white", x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, z + h, z + h + 0.16)
+    k.box("roof_snow" if k.snow else "at_roof", x0 + 0.04, x1 - 0.04, y0 + 0.04, y1 - 0.04, z + h + 0.1, z + h + (0.24 if k.snow else 0.19))
+
+
+def body(k):
+    """10m のビルの芯と、上下の帯（隣と続く）"""
+    k.box("at_wall", -E - PAD, E + PAD, -FRONT + 0.02, BACK - 0.02, 0, Z2 - 0.05)
+    for side, plane in (("s", FRONT), ("n", BACK)):
+        ground_floor(k, side, plane)
+        k.face("at_wall", side, plane, -E - PAD, E + PAD, Z1, Z2, 0.0)
+        k.face("st_white", side, plane, -E - PAD, E + PAD, Z2 - 0.34, ZT, 0.13)
+    k.face("st_white", "s", FRONT, -E - PAD, E + PAD, Z1 - 0.2, Z1 + 0.06, 0.13)
+    end_walls(k, Z2 - 0.3)
+    roof(k, -E - PAD, E + PAD, -E + 0.02, BACK + 0.12, Z2, ZT, edge=True)
+
+
+# ---------------------------------------------------------------- ターミナル
+def build_annex(k):
+    """別館: 2 階は升の端から端までの横長のガラス。屋上は明かり取りと空調機"""
+    body(k)
+    curtain(k, "s", FRONT, -E, E, Z1 + 0.22, Z2 - 0.34, 9, sky=Z2 - 0.68, rooms="wwoodwwdw")
+    for x in (-10 / 3, 10 / 3):
+        shutter(k, "s", FRONT, x, 2.0, 1.16)
+    apron_lights(k)
+    curtain(k, "s", FRONT, -1.45, 1.45, 0.62, 1.32, 3, sky=1.12, rooms="dwo")
+    curtain(k, "n", BACK, -E, E, Z1 + 0.42, Z2 - 0.42, 9, sky=Z2 - 0.70, rooms="dowwdoowd")
+    curtain(k, "n", BACK, -4.6, 4.6, 0.2, 1.42, 7, sky=1.14, rooms="wwwdwwo")
+    eave(k, "n", BACK, -E - PAD, E + PAD, Z1, 2 * M + 0.12)
+    louvre_yard(k, -4.1, -0.1, -2.6, -0.3, Z2)
+    SB.skylights(k, 1.4, 4.0, -3.6, -2.8, Z2, 2)
+    SB.skylights(k, 1.4, 4.0, -1.7, -0.9, Z2, 2)
+    vents(k, (0.9, 1.9, 2.9, 3.9), 0.75, Z2)
+    planter(k, -3.6, -0.8, 4.1, 4.75, 3)
+    planter(k, 0.8, 3.6, 4.1, 4.75, 11)
+
+
+def build_annex_solar(k):
+    """別館の屋上違い: 2 階の窓を白い柱型で 3 つに割り、壁の板をはさむ。屋上は太陽光の板"""
+    body(k)
+    for side, plane, z0 in (("s", FRONT, Z1 + 0.22), ("n", BACK, Z1 + 0.42)):
+        for i, x in enumerate((-10 / 3, 0, 10 / 3)):
+            curtain(k, side, plane, x - 1.2, x + 1.2, z0, Z2 - 0.40, 2, sky=Z2 - 0.70, rooms=("ww", "do", "wd")[i] if side == "s" else ("od", "ww", "dd")[i])
+        for x in (-E, -E / 3, E / 3, E):
+            a, b = max(x - 0.44, -E - PAD), min(x + 0.44, E + PAD)
+            k.face("at_panel", side, plane, a, b, Z1 + 0.06, Z2 - 0.34, 0.05)
+    shutter(k, "s", FRONT, -10 / 3, 2.0, 1.16)
+    apron_lights(k)
+    curtain(k, "s", FRONT, -1.2, 4.55, 0.2, 1.36, 5, sky=1.08, rooms="wwdow")
+    curtain(k, "n", BACK, -4.6, 0.6, 0.2, 1.42, 4, sky=1.14, rooms="wdww")
+    entrance(k, "n", BACK, 1.7, 4.0, 1.2, 1, head=0.34)
+    eave(k, "n", BACK, -E - PAD, E + PAD, Z1, 2 * M + 0.12)
+    for y in (-4.1, -2.75, -1.4):
+        for x in (-4.3, -1.3, 1.7):
+            k.slope("at_solar_l", x, x + 2.6, y, Z2 + 0.08, y + 0.95, Z2 + 0.30, 0.06)
+            k.slope("roof_snow" if k.snow else "at_solar", x + 0.1, x + 2.5, y + 0.1, Z2 + 0.13, y + 0.87, Z2 + 0.31, 0.04)
+    units(k, ((-3.4, 0.75, 1.5, 0.9, 0.45), (3.3, 0.75, 1.5, 0.9, 0.45)), Z2)
+    planter(k, -4.2, -0.6, 4.1, 4.75, 21)
+
+
+def build_main(k):
+    """本館: 両面に白い門形の枠の吹き抜けのガラス、道の側に車寄せの庇、屋上に吹き抜けの明かり取り（越屋根）"""
+    body(k)
+    g = 3.2
+    for side, plane in (("s", FRONT), ("n", BACK)):
+        for a, b in ((-E, -g - 0.3), (g + 0.3, E)):
+            curtain(k, side, plane, a, b, Z1 + 0.22, Z2 - 0.34, 1, sky=Z2 - 0.68, rooms="d" if a < 0 else "w")
+        curtain(k, side, plane, -g, g, 0.18, Z2 - 0.18, 6, rows=(Z1 - 0.05, (Z1 + Z2) / 2 + 0.1), sky=Z2 - 0.62, rooms=("w", "wwdwww", "wdwwdw"))
+        for a, b in ((-g - 0.32, -g), (g, g + 0.32)):
+            k.face("st_white", side, plane, a, b, 0, ZT, 0.15)
+        k.face("st_white", side, plane, -g - 0.32, g + 0.32, Z2 - 0.2, ZT, 0.15)
+        for x in (-4.25, 4.25):
+            curtain(k, side, plane, x - 0.5, x + 0.5, 0.2, 1.4, 1, sky=1.1, rooms="w" if x < 0 else "d")
+    entrance(k, "s", FRONT, -1.0, 1.0, 1.1, 1, head=0.32)
+    entrance(k, "n", BACK, -2.1, 2.1, 1.12, 2, head=0.32)
+    # 車寄せの庇: 出 4m・上の面の高さ 4m
+    y1, z = BACK_Y + 4 * M, 4 * M
+    k.box("st_white", -4.3, 4.3, BACK, y1, z - 0.26, z - 0.03)
+    k.box("st_canopy_snow" if k.snow else "at_roof", -4.14, 4.14, BACK, y1 - 0.16, z - 0.06, z + (0.08 if k.snow else 0))
+    for i in range(7):
+        x = -3.6 + 1.2 * i
+        k.box("roof_snow_rib" if k.snow else "at_rib", x - 0.08, x + 0.08, BACK + 0.1, y1 - 0.2, z, z + (0.09 if k.snow else 0.02))
+    k.box("dim", -4.1, 4.1, y1 - 0.2, y1 - 0.04, z - 0.37, z - 0.26)
+    for x in (-4.0, -2.6, 2.6, 4.0):
+        post(k, x, y1 - 0.24, z - 0.2, 0.28)
+    # 越屋根: 吹き抜けの上の、横から光の入る低い屋根（上端 11.8m）
+    zm = Z2 + 2.3 * M
+    k.box("at_wall", -2.7, 2.7, -3.3, 0.1, Z2 - 0.05, zm - 0.2)
+    for side, plane, a, b in (("s", 3.3, -2.7, 2.7), ("n", 0.1, -2.7, 2.7), ("e", 2.7, -3.3, 0.1), ("w", 2.7, -3.3, 0.1)):
+        curtain(k, side, plane, a + 0.1, b - 0.1, Z2 + 0.24, zm - 0.22, 7 if side in "sn" else 4, rooms="wdwwdww")
+    roof(k, -2.85, 2.85, -3.45, 0.25, zm - 0.08, zm, sides="snew", ribs=5)
+    for x in (-3.9, 3.9):
+        units(k, ((x, -3.2, 1.2, 1.2, 0.5), (x, 0.1, 1.2, 1.2, 0.5)), Z2)
+    planter(k, -4.7, -3.2, 4.15, 4.75, 5)
+    planter(k, 3.2, 4.7, 4.15, 4.75, 9)
+
+
+def build_deck(k):
+    """低い棟: 1 階の上が展望デッキ（木の床・手すり・望遠鏡・日よけ）。左右対称"""
+    k.box("at_wall", -E - PAD, E + PAD, -FRONT + 0.02, BACK - 0.02, 0, Z1 - 0.05)
+    for side, plane in (("s", FRONT), ("n", BACK)):
+        ground_floor(k, side, plane)
+        k.face("st_white", side, plane, -E - PAD, E + PAD, Z1 - 0.2, Z1 + 0.06, 0.13)
+    end_walls(k, Z1 - 0.18, upper=False)
+    apron_lights(k)
+    curtain(k, "s", FRONT, -4.4, 4.4, 0.2, 1.42, 8, sky=1.12, rooms="wwdoodww")
+    curtain(k, "n", BACK, -4.6, -1.5, 0.2, 1.42, 3, sky=1.14, rooms="dww")
+    curtain(k, "n", BACK, 1.5, 4.6, 0.2, 1.42, 3, sky=1.14, rooms="wwd")
+    entrance(k, "n", BACK, -0.9, 0.9, 1.2, 1, head=0.34)
+    eave(k, "n", BACK, -E - PAD, E + PAD, Z1, 2 * M + 0.12)
+    # デッキ
+    x0, x1, y0, y1, h = -E, E, -E + 0.02, BACK, Z1 + 1.1 * M
+    k.box("roof_snow" if k.snow else "at_roof", x0, x1, y0, y1, Z1 - 0.1, Z1)
+    k.box("roof_snow" if k.snow else "at_deck", x0 + 0.15, x1 - 0.15, y0 + 0.15, 0.1, Z1, Z1 + 0.03)
+    if not k.snow:
+        for i in range(1, 6):
+            y = y0 + 0.15 + 4.95 * i / 6
+            k.box("at_deck_d", x0 + 0.15, x1 - 0.15, y - 0.06, y + 0.06, Z1 + 0.02, Z1 + 0.04)
+    for a in ((x0, x1, y0, y0 + 0.12), (x0, x1, y1 - 0.12, y1), (x0, x0 + 0.12, y0, y1), (x1 - 0.12, x1, y0, y1)):
+        k.box("at_rail", *a, Z1, h - 0.13)
+        k.box("st_white", *a, h - 0.13, h)
+    for x in (-2.9, 2.9):
+        k.box("at_metal", x - 0.08, x + 0.08, -4.42, -4.26, Z1, Z1 + 0.42)      # 望遠鏡
+        k.box("st_dark", x - 0.15, x + 0.15, -4.6, -4.1, Z1 + 0.42, Z1 + 0.62)
+        if k.snow:
+            k.box("cap", x - 0.15, x + 0.15, -4.6, -4.1, Z1 + 0.62, Z1 + 0.72)
+        k.box("cap" if k.snow else "st_white", x - 0.8, x + 0.8, -2.5, -2.2, Z1 + 0.15, Z1 + 0.27)   # 長椅子
+        units(k, ((x + math.copysign(0.7, x), 0.95, 1.4, 0.9, 0.45),), Z1)
+    t = Z1 + 2.6 * M                                                            # 日よけ
+    for x in (-1.6, 1.6):
+        for y in (-0.9, 1.1):
+            k.box("st_white", x - 0.09, x + 0.09, y - 0.09, y + 0.09, Z1, t)
+    k.box("st_white", -1.95, 1.95, -1.25, 1.4, t, t + 0.16)
+    k.box("roof_snow" if k.snow else "at_roof", -1.8, 1.8, -1.1, 1.25, t + 0.15, t + (0.26 if k.snow else 0.18))
+    k.box("dim", -1.7, 1.7, -1.2, -1.0, t - 0.12, t)                          # 日よけの軒下の灯
+    planter(k, -4.2, -1.9, 4.1, 4.75, 31)
+    planter(k, 1.9, 4.2, 4.1, 4.75, 37)
+
+
+def build_corner(k):
+    """角の棟: 18m 角の 2 階建て。西（-x）と南（-y）の面が隣の列の端とそろい、北と東が道の側（庇と歩道）"""
+    lo, hi = -E - PAD, BACK
+    k.box("at_wall", lo, hi - 0.02, lo, hi - 0.02, 0, Z2 - 0.05)
+    for side in "ne":
+        k.face("at_wall", side, BACK, lo, hi, 0, Z2, 0.0)
+        k.face("at_plinth", side, BACK, lo, hi, 0, 0.2, 0.06)
+        k.face("st_white", side, BACK, lo, hi + 0.13, Z2 - 0.34, ZT, 0.13)
+        curtain(k, side, BACK, -E, 1.3, Z1 + 0.42, Z2 - 0.42, 6, sky=Z2 - 0.70, rooms="wdwwod" if side == "n" else "dwwodw")
+        curtain(k, side, BACK, -4.6, -1.3, 0.2, 1.42, 3, sky=1.14, rooms="wwd")
+        entrance(k, side, BACK, -0.75, 1.05, 1.2, 1, head=0.34)
+        eave(k, side, BACK, lo, BACK + 2 * M + 0.12, Z1, 2 * M + 0.12)
+    for side in "sw":
+        end_wall(k, side, Z2 - 0.3)
+        if side in ("s", "sw", "w", "")[k.layout]:                             # 画面の手前に来る端の、屋根の白い縁（end_walls と同じ）
+            a = (-FRONT, BACK, -E - 0.12, -E) if side == "s" else (-E - 0.12, -E, -FRONT, BACK)
+            k.box("st_white", *a, Z2 - 0.3, Z2 + 0.03)
+    roof(k, lo, BACK + 0.12, lo, BACK + 0.12, Z2, ZT, sides="ne", edge=True)
+    penthouse(k, -1.7, 0.7, -1.5, 0.7, Z2, 1.05)
+    k.box("st_unit_d", -4.1, -2.5, -1.2, 0.4, Z2, Z2 + 0.14)                    # 受水槽
+    k.box("at_panel", -4.0, -2.6, -1.1, 0.3, Z2 + 0.14, Z2 + 0.85)
+    k.box("at_joint", -4.02, -2.58, -1.12, 0.32, Z2 + 0.46, Z2 + 0.52)
+    k.box("roof_snow" if k.snow else "at_roof", -4.0, -2.6, -1.1, 0.3, Z2 + 0.85, Z2 + (0.97 if k.snow else 0.88))
+    units(k, ((-3.2, -3.4, 1.7, 1.2, 0.5), (-0.6, -3.4, 1.7, 1.2, 0.5)), Z2)
+    planter(k, -4.2, -1.4, 4.1, 4.75, 41)
+    for y in (-3.8, -2.4):                                                     # 東の植え込みは、短い物を縦に並べる
+        planter(k, 4.1, 4.75, y - 0.33, y + 0.33, 43 + round(y))
+
+
+CORRIDOR = -2.55, -0.65             # 渡り廊下の幅（奥行きの向き。5m）
+
+
+def build_corridor(k):
+    """渡り廊下: 2 階だけの細い棟。階の線と軒の線は隣のビルと同じ。下は柱だけで通れる"""
+    y0, y1 = CORRIDOR
+    x0, x1 = -E - PAD, E + PAD
+    k.box("at_wall", x0, x1, y0, y1, Z1 - 0.18, Z2 - 0.05)
+    for side, plane in (("s", -y0), ("n", y1)):
+        k.face("st_white", side, plane, x0, x1, Z1 - 0.2, Z1 + 0.06, 0.1)
+        k.face("st_white", side, plane, x0, x1, Z2 - 0.34, ZT, 0.1)
+        curtain(k, side, plane, -E, E, Z1 + 0.22, Z2 - 0.34, 9, sky=Z2 - 0.68, rooms="wdwwdwwdw")
+        k.face("dim", side, plane, -4.6, 4.6, Z1 - 0.3, Z1 - 0.2, -0.05, back=-0.25)
+    for side in "ew":                                                          # 端の窓（単独か、隣が低い棟のとき）
+        k.face("st_white", side, E, y0, y1, Z1 - 0.2, Z1 + 0.06, PAD + 0.02)
+        curtain(k, side, E + PAD, y0 + 0.25, y1 - 0.25, Z1 + 0.22, Z2 - 0.38, 2, sky=Z2 - 0.68, rooms="d")
+    roof(k, x0, x1, y0 - 0.1, y1 + 0.1, Z2, ZT, edge=True)
+    a, b = (E, E + 0.12) if near_end(k) == "e" else (-E - 0.12, -E)
+    k.box("st_white", a, b, y0, y1, Z2 - 0.3, Z2 + 0.03)
+    for x in (-3.3, 3.3):
+        for y in (y0 + 0.22, y1 - 0.22):
+            post(k, x, y, Z1 - 0.18, 0.3)
+        k.box("at_metal", x - 0.12, x + 0.12, y0, y1, Z1 - 0.36, Z1 - 0.18)
+
+
+# ---------------------------------------------------------------- 管制塔
+def _octagon(apothem, z):
+    r = apothem / math.cos(math.pi / 8)
+    return [(r * math.cos(math.pi / 8 + math.pi / 4 * i), r * math.sin(math.pi / 8 + math.pi / 4 * i), z) for i in range(8)]
+
+
+def _octa(k, role, a0, z0, a1, z1):
+    k.add(role, _prism(_octagon(a0, z0), _octagon(a1, z1)))
+
+
+def build_tower(k, shaft=20):
+    """事務所（2 階 8m）・6m 角の胴（上端 shaft m）・八角の管制室（4m）と屋根（1m）"""
+    h, zo, zs = 6 * M, 8 * M, shaft * M
+    zm = zo / 2
+    k.box("at_wall", -h, h, -h, h, 0, zo - 0.15)
+    for side in "snew":
+        k.face("at_plinth", side, h, -h, h, 0, 0.2, 0.06)
+        k.face("st_white", side, h, -h - 0.1, h + 0.1, zm - 0.08, zm + 0.12, 0.1)
+        curtain(k, side, h, -h + 0.3, h - 0.3, zm + 0.38, zo - 0.34, 4, sky=zo - 0.6, rooms="dwwo" if side in "sn" else "oddw")
+        if side != "n":
+            curtain(k, side, h, -h + 0.3, h - 0.3, 0.5, zm - 0.2, 4, sky=zm - 0.44, rooms="wdod" if side == "s" else "ddwo")
+    curtain(k, "n", h, 0.75, h - 0.3, 0.5, zm - 0.2, 1, sky=zm - 0.44)
+    entrance(k, "n", h, -1.6, 0.2, 1.1, 1, head=0.32)
+    k.face("st_white", "n", h, -2.0, 0.6, 1.24, 1.42, 0.75)
+    if k.snow:
+        k.face("st_canopy_snow", "n", h, -1.95, 0.55, 1.42, 1.52, 0.7)
+    roof(k, -h - 0.1, h + 0.1, -h - 0.1, h + 0.1, zo - 0.14, zo, sides="snew", ribs=5)
+    units(k, ((-1.72, -0.2, 0.8, 1.4, 0.4),), zo - 0.14)
+    # 胴: 縦に通る窓と、薄い目地
+    s = 3 * M
+    k.box("at_wall", -s, s, -s, s, zo - 0.2, zs)
+    n = round((shaft - 8) / 3.5)
+    for side in "snew":
+        for i in range(1, n):
+            z = zo + (zs - zo) * i / n
+            k.face("at_joint", side, s, -s, s, z - 0.06, z + 0.06, 0.01)
+        k.face("st_frame", side, s, -0.38, 0.38, zo + 0.2, zs - 0.35, 0.03)
+        for i in range(n):                                        # 階段の窓: 階ごとに灯る・うす暗いを替える
+            a, b = (zo + 0.3 + (zs - zo - 0.75) * (i + d) / n for d in (0, 1))
+            k.face("win" if i % 3 == 1 else "at_dim", side, s, -0.24, 0.24, a + (0.07 if i else 0), b - 0.07, 0.05)
+    # 管制室: 開いた台・外へ傾くガラス・張り出した屋根
+    z4, zr = zs + 4 * M, zs + 5 * M
+    a = 4.5 * M
+    _octa(k, "at_panel", s + 0.05, zs - 0.4, a - 0.12, zs)
+    _octa(k, "st_white", a, zs, a, zs + 0.38)
+    _octa(k, "at_cab", a - 0.30, zs + 0.38, a - 0.06, z4)
+    _octa(k, "at_cab_l", a - 0.125, zs + 1.02, a - 0.03, z4)
+    for i in range(8):                                            # 計器の明かり: ガラスの下に、面ごとに短い青の線（夜もうす暗い室内に、青だけ残る）
+        t = math.pi / 4 * i
+        ca, sa, q = math.cos(t), math.sin(t), a - 0.19
+        k.add("glass", _prism(*[[(ca * d - sa * u, sa * d + ca * u, z) for d, u in ((q, -0.42), (q + 0.05, -0.42), (q + 0.05, 0.42), (q, 0.42))] for z in (zs + 0.66, zs + 0.83)]))
+    lo, hi = _octagon(a - 0.28, zs + 0.38), _octagon(a - 0.03, z4)
+    for p, q in zip(lo, hi):                                      # 角の細い桟
+        w = 0.055
+        k.add("st_frame", _prism([(p[0] + dx * w, p[1] + dy * w, p[2]) for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+                                 [(q[0] + dx * w, q[1] + dy * w, q[2]) for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]))
+    _octa(k, "st_white", a + 0.02, z4, a + 0.02, z4 + 0.17)
+    _octa(k, "roof_snow" if k.snow else "at_roof", a - 0.12, z4 + 0.17, 0.62, zr)
+    # アンテナ（3m まで）と航空障害灯
+    k.box("at_mast", -0.08, 0.08, -0.08, 0.08, zr - 0.1, zr + 2.7 * M)
+    k.box("at_mast", -0.42, 0.42, -0.06, 0.06, zr + 0.5, zr + 0.6)
+    k.box("red_lamp", -0.1, 0.1, -0.1, 0.1, zr + 2.7 * M - 0.12, zr + 2.7 * M + 0.1)
+    k.box("st_stone", -E, E, WALK_Y - 0.09, WALK_Y + 0.09, 0, 0.1)      # エプロンと歩道の境の縁石
+    planter(k, 1.2, 4.4, 3.3, 3.95, 7)
+    planter(k, -4.4, -2.6, 3.3, 3.95, 13)
+
+
+# ---------------------------------------------------------------- 搭乗待合
+LOUNGE_X1, LOUNGE_Y0, LOUNGE_H = -E + 14 * M, E - 12 * M, 7 * M
+
+
+def build_lounge(k):
+    """待合: 1 階は荷さばき、2 階は駐機場を向いた大きなガラス。固定橋の側（-x）とターミナルの側（+y）の辺に寄せる。橋は _draw が足す"""
+    x0, x1, y0, y1, h = -E + 0.1, LOUNGE_X1 - 0.12, LOUNGE_Y0 + 0.12, E - 0.1, LOUNGE_H
+    zf = 3.0 * M
+    k.box("at_wall", x0, x1, y0, y1, 0, h - 0.2)
+    faces = (("s", -y0, x0, x1), ("n", y1, x0, x1), ("e", x1, y0, y1), ("w", -x0, y0, y1))
+    for i, (side, plane, a, b) in enumerate(faces):
+        k.face("at_plinth", side, plane, a, b, 0, 0.18, 0.05)
+        k.face("st_white", side, plane, a, b, zf - 0.1, zf + 0.12, 0.09)
+        k.face("st_white", side, plane, a, b, h - 0.36, h - 0.02, 0.09)
+        curtain(k, side, plane, a + 0.12, b - 0.12, zf + 0.12, h - 0.36, 5 if side in "sn" else 4, sky=h - 0.62, rooms=("wwdwo", "dowwd", "wwdw", "odww")[i])
+    shutter(k, "s", -y0, -0.75, 1.3, 0.86)
+    for u in (y0 + 1.1, y0 + 3.1):
+        for side, plane in (("e", x1), ("w", -x0)):
+            curtain(k, side, plane, u - 0.55, u + 0.55, 0.42, 0.9, 1, rooms="d" if u < y0 + 2 else "w")
+    curtain(k, "n", y1, x0 + 0.5, x1 - 0.5, 0.42, 0.9, 4, rooms="dwod")
+    wall_lamps(k, "s", -y0, (-0.75,), zf - 0.13)
+    roof(k, x0 - 0.08, x1 + 0.08, y0 - 0.08, y1 + 0.08, h - 0.14, h, sides="snew", ribs=6)
+    units(k, ((-3.3, 3.3, 1.5, 1.1, 0.42), (-1.2, 3.3, 1.5, 1.1, 0.42)), h - 0.14)
+
+
+BUILDERS = {
+    "main": build_main, "annex": build_annex, "annex_solar": build_annex_solar, "deck": build_deck, "corner": build_corner, "corridor": build_corridor,
+    "tower": build_tower, "lounge": build_lounge,
+}
+# ---------------------------------------------------------------- 描く
+def _model_xy(layout):
+    """画素 → その地面の点の、モデルの (x, y)。駐機場の側が y の負"""
+    yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
+    s, q = (xx - CELL / 2) / UX, (yy - (GROUND_CY + BUILDING_DROP)) / UY
+    x, y = (s + q) / 2, (s - q) / 2
+    for _ in range(layout):
+        x, y = y, -x
+    return x, y
+
+
+def _ground(name, plates, solids, layout, snow, walk, corner=False):
+    """升の地面（歩道とエプロンの舗装。立体の影つき）の RGB と、影の画素。walk が真なら、道の側を歩道にする"""
+    for ob in solids:
+        ob.visible_camera = False
+    lum = load_rgba8(render_cell(name + "_plate")).astype(float)
+    for ob in solids:
+        ob.visible_camera = not ob.get("shadow_only")
+    face, cy = A.colour_face(lambda _r, u, v: A.apron_colour(u, v)), ROAD_CY + BUILDING_DROP
+    rgb = A._face_rgb(face, snow, cy)
+    on, lum = lum[..., 3] > 128, lum[..., :3].mean(-1)
+    dark = on & (lum < 0.80 * np.percentile(lum[on], 95))
+    rgb[dark] = A._shade(rgb[dark])
+    rgb = A._grained(rgb, face, snow, cy, cy)
+    if walk:
+        tiles = tile_paving.field((CELL, CELL), SRC, "snow" if snow else "brick", (0, 0))[0].astype(float)
+        tiles[dark] *= (0.76, 0.79, 0.85) if snow else A.SHADOW_K
+        x, y = _model_xy(layout)
+        at = (np.maximum(x, y) if corner else y) > WALK_Y
+        rgb[at] = tiles[at]
+    return rgb, dark
+
+
+def _crisp_mask(name, path):
+    """特殊色の番号の絵を、縁をぼかさずに描き直す（ぼかすと、窓と軒の灯の境に別の特殊色の点が出る）"""
+    sc = bpy.context.scene
+    saved = sc.render.filter_size, sc.eevee.taa_render_samples
+    sc.render.filter_size, sc.eevee.taa_render_samples = 0.01, 1
+    crisp = render_cell(name + "_crisp")
+    sc.render.filter_size, sc.eevee.taa_render_samples = saved
+    if os.path.exists(crisp[:-4] + "_mask.png"):
+        soft, mask = load_rgba8(path[:-4] + "_mask.png"), load_rgba8(crisp[:-4] + "_mask.png").copy()
+        mask[soft[..., 3] < 150] = 0                       # 半分ほどしか覆わない縁の画素は、描いた色のままにする
+        save_rgba(path[:-4] + "_mask.png", mask)
+
+
+def _draw(name, kind, layout, snow):
+    """1 つの向き・季節の絵を描き、パスを返す（特殊色の番号の絵は render_cell が _mask.png に書く）"""
+    clear_models()
+    lounge = kind == "lounge"
+    mirror = lounge and layout in (1, 2)
+    k = Kit(layout, snow, mirror=mirror)
+    BUILDERS[kind](k)
+    solids = k.objects()
+    if lounge:
+        solids += L.fixed_bridge_objects(L.STAND_SIDES[layout], snow, lounge=(LOUNGE_Y0 + E) / (2 * E))
+        if layout in (0, 1):                           # 駐機場の升の奥の辺に寄せたゲートの影
+            solids += L._stand_objects(L.STAND_SIDES[layout], snow, 1 + L.DOOR_SHIFT[L.STAND_SIDES[layout]], ghost=True)
+    w = E + 0.5                                        # 影を見る板。升より広くして、升の縁の画素まで影を拾う（色は _ground が塗る）
+    plates = [mesh_object("airport_plate", [(-w, -w, A.PLANE_Z), (w, -w, A.PLANE_Z), (w, w, A.PLANE_Z), (-w, w, A.PLANE_Z)], [(0, 1, 2, 3)], make_material(A._PLATE_MAT))]
+    rgb, _ = _ground(name, plates, solids, layout, snow, not lounge, kind == "corner")
+    for ob in plates:
+        ob.visible_camera = False
+    path = render_cell(name)
+    top = load_rgba8(path).copy()
+    if not lounge:
+        _crisp_mask(name, path)
+        # 待合は、駐機場の絵と固定橋の色をそろえるため、段をそろえない（駐機場の絵もそろえていない）
+        SB._level(top, np.zeros(top.shape[:2], bool))
+    a = top[..., 3:] / 255.0
+    ground = building_ground()
+    im = np.dstack([np.rint(top[..., :3] * a + rgb * (1 - a)), np.full((CELL, CELL), 255)]).astype(np.uint8)
+    out = top.copy()
+    cut_alpha(out, ALPHA_KEEP if lounge else 128)
+    im = np.where(ground[..., None], im, out)
+    mask = SB._read_mask(path)
+    im[:, :CELL // 2 - 64 * SCALE] = 0                 # 升の幅の外は出さない
+    im[:, CELL // 2 + 64 * SCALE:] = 0
+    mask[im[..., 3] == 0] = 0
+    save_rgba(path[:-4] + "_mask.png", mask)
+    save_rgba(path, im)
+    return path
+
+
+def airport_terminal_sheet(sheet, kind):
+    """空港の建物のシート（kind は BUILDERS のキー）"""
+    set_anchor(GROUND_CY + BUILDING_DROP)
+    base = os.path.basename(sheet)[:-4]
+    layouts, seasons = asked(AIR_BUILDING_LAYOUTS)
+    cells = {(int(snow), layout): _draw(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow) for snow in seasons for layout in layouts}
+    cells[AIR_BUILDING_ICON_CELL] = cells[AIR_BUILDING_CURSOR_CELL] = save_empty_cell(_s.WORK, base)
+    make_sheet(cells, AIR_BUILDING_ROWS, AIR_BUILDING_LAYOUTS + 1, sheet)

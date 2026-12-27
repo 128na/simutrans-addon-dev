@@ -11,5 +11,12 @@
  "ami_viaduct_bicycle_open": "d6c8a6dffe57156594bcb76409d2eb755e051953744dccb66f18322727000713",
  "ami_viaduct_gate": "13597a0d24a70745c6821cfd474533b54273d47456f3f304a41122b7dba475bb",
  "ami_viaduct_shop_a": "6a42ae2a7320b1e6e8ab67b99dfb64471b0daf0fb66460d2435374e9632bf5ac",
- "ami_viaduct_shop_b": "411d8dc654f67e5d62c16d4fa5df7b02f7bf9326203a75626d54b77c96ea9aae"
+ "ami_viaduct_shop_b": "411d8dc654f67e5d62c16d4fa5df7b02f7bf9326203a75626d54b77c96ea9aae",
+ "ami_airport_terminal_main": "3d3a9cdbd2da9fdd59f0d6d25210984199f75e4959c692695b6daf8f92f3c6ef",
+ "ami_airport_terminal_annex": "95a154671b7d48f6c82d6ad5286cf9c698ca0941744665581e93662771f84acd",
+ "ami_airport_terminal_annex_solar": "dbf4fd412bd978381666b11c4792521addf5afab03c88b197e8b2fa73c2242ab",
+ "ami_airport_terminal_deck": "2eeb1f9a26d668fb03dc5065092aff6d45a6dd530ee0fe68ea009d90c3c339ef",
+ "ami_airport_terminal_corner": "07444e7bc49161749932e96db9705bca7957847fca819e42b0eb16b90b17567a",
+ "ami_airport_terminal_corridor": "2da79262f33e288b2748488302bf9087d8027dd8522abf4a0e2dc2d08b9d9d2c",
+ "ami_control_tower": "1d2a41c8093a6d656bad06edbc8ffbf106b0d8967612dab6f3706bd393b57b35"
 }
