@@ -1121,6 +1121,10 @@ ROAD_SURF = {"trunk": dict(lane=34.0, shoulder=44.0), "expwy": dict(lane=27.5, s
 _WEAR_TRACKS = (((0.50, 1.36), (2.04, 2.90)), 8.0), (((0.66, 1.21), (2.19, 2.74)), 16.0)
 WEAR_FILL = (0.72 * 8.0 + 1.10 * 16.0) / RP.EDGE_LINE  # ≈ 6.93。進捗管理が画面で腕の平均と同じ明るさと確かめた案の値（帯の幅からの厳密な平均は約 6.7。#1395）
 ROAD_WEAR = {"wear0": _WEAR_TRACKS[0], "wear1": _WEAR_TRACKS[1], "wear2": (((0.0, 0.01),), WEAR_FILL)}
+# 生活道路の走行跡は、幹線の明るくする量の LOCAL_WEAR 倍（#1598）。車線の地は、跡を弱めた分だけ明るくして、画面の平均を幹線・一般道路とそろえる
+LOCAL_WEAR = 0.6
+ROAD_SURF["local"] = dict(ROAD_SURF["trunk"], lane=ROAD_SURF["trunk"]["lane"] + (1 - LOCAL_WEAR) * WEAR_FILL)
+WEAR_SCALE = {"local": LOCAL_WEAR}  # 走行跡の明るさの差の倍率（無い路面は 1）
 
 
 # 交差点の車の動線（#1522。road_parts の junction_wear_parts）: 十字の中の地（oil）と、直進の跡の薄まる途中の段（wear2）の、車線の地からの明るさの差
@@ -1135,20 +1139,18 @@ def _surf_rgb(tone):
 
 def _surf_mat(tag, key):
     """路面の材質（粒の無い無地）。key は lane・shoulder か、ROAD_WEAR の名前"""
-    rgb = _surf_rgb(ROAD_SURF[tag]["lane"] + ROAD_WEAR[key][1] if key in ROAD_WEAR else ROAD_SURF[tag][key])
+    rgb = _surf_rgb(ROAD_SURF[tag]["lane"] + ROAD_WEAR[key][1] * WEAR_SCALE.get(tag, 1.0) if key in ROAD_WEAR else ROAD_SURF[tag][key])
     return lambda: R.noisy_material(f"ami_surf_{tag}_{key}", rgb, rgb, rough=0.9, spec=0.0)
 
 
-def _road_parts(road):
+def _road_parts():
     """道路の描き分けに足す部品: 路肩の帯と、走行跡の帯"""
     spans = {n: spans for n, (spans, _) in ROAD_WEAR.items()}
-    if road is catalog.ROAD_LOCAL:  # 生活道路は直線に跡が無いので、交差点の中も無地（#665）
-        return RP.shoulder_parts() + RP.wear_band_parts(spans, turns_only=True)
     return RP.shoulder_parts() + RP.junction_wear_parts({n: spans[n] for n in ("wear0", "wear1")})
 
 
 def _junction_mat(tag, name):
-    rgb = _surf_rgb(max(SURF_TONES[0][0], ROAD_SURF[tag]["lane"] + JUNCTION_TONES[name]))
+    rgb = _surf_rgb(max(SURF_TONES[0][0], ROAD_SURF[tag]["lane"] + JUNCTION_TONES[name] * WEAR_SCALE.get(tag, 1.0)))
     return lambda: R.noisy_material(f"ami_surf_{tag}_junction_{name}", rgb, rgb, rough=0.9, spec=0.0)
 
 
@@ -1192,9 +1194,9 @@ SIDEWALK_PAVING = lambda: R.brick_material("ami_sidewalk_paving", (0.30, 0.295, 
 
 _ROAD_LOOK = {"mat_skin": ROAD_MAT_SKIN, "snow_skin": AMI_ROAD_SNOW_SKIN}
 ROAD_SETTINGS = {
-    # 生活道路は走行跡を分岐の曲がりにしか描かないので、車線の地を、跡を均した明るさ（wear2）にして、一般道路と平均をそろえる（#665・#1395）
+    # 生活道路は交通が少ないので、走行跡を幹線・一般道路より弱く描く（#1598。"local"）
     catalog.ROAD_LOCAL.key: dict(_ROAD_LOOK, label="40", style="road", center=None,
-                                 skin=dict(_road_surf_skin("trunk", junction=False), asphalt=_surf_mat("trunk", "wear2"))),
+                                 skin=_road_surf_skin("local")),
     catalog.ROAD_GENERAL.key: dict(_ROAD_LOOK, label="120", style="road", center="solid",
                                    skin=_road_surf_skin("trunk")),
     # 幹線道路（#257）: 高速道路と同じ断面・斜めの直線のカーブ（switch_diag）。中央線は破線（直線 4・斜め 3。pak128 標準の高速と同じ割り方。高速道路は dash_wide でもっと広い）、路面は街路と高速道路の中間の明るさ
@@ -1207,7 +1209,7 @@ ROAD_SETTINGS = {
 # 壁・基盤・高架・橋・トンネルはこの辞書を写して作るので、写した側は curve=None に戻す（カーブのセルを斜めの形で描く版は curve_cells）
 for _r in catalog.ROADS:
     R.ROAD_PROFILES[_r.key] = dict({"sheet": _r.way, "prefix": _r.way + "_", "groups": ("body", "marking", "weathering", "shoulder"),
-                                    "parts": _road_parts(_r),
+                                    "parts": _road_parts(),
                                     "expressway": True, "switches": True, "switch_ruts": True, "ex_switches": True,
                                     "priority_cross": True, "open_cross": True, "corner_arcs": True,
                                     "drive_left": DRIVE_LEFT, "curve": catalog.ROAD_CURVE_SHAPES.get(_r.key)}, **ROAD_SETTINGS[_r.key])
