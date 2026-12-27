@@ -326,6 +326,7 @@ ami_sidewalk_brick road sidewalk 歩 - - - 歩
 ami_sidewalk_brick_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_bridge_arch road sidewalk 橋 - elev - 橋
 ami_sidewalk_bridge_arch_road road sidewalk 橋 - elev 道 橋道
+ami_sidewalk_bridge_suspension road bridge 1 - bridge - 1
 ami_sidewalk_bridge_wood road sidewalk 橋 - elev - 橋
 ami_sidewalk_bridge_wood_road road sidewalk 橋 - elev 道 橋道
 ami_sidewalk_elev road sidewalk 歩 - elev - 歩

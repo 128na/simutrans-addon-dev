@@ -459,7 +459,10 @@ class DatTest(unittest.TestCase):
         for name, dat in self.dats.items():
             if dat.get("waytype") == "power":  # 送電線の橋・坑口（#1523）の値は ADR 0055。tests/test_power_lines.py が見る
                 continue
-            if dat["obj"] == "bridge":
+            if name == catalog.SUSPENSION_BRIDGE:  # 歩道用の水の橋は way の倍でなく、issue #1514 の値
+                self.assertEqual((self.num(name, "cost"), self.num(name, "maintenance"), self.num(name, "max_length")), (4000, 80, 6))
+                self.assertEqual(dat["waytype"], "water")
+            elif dat["obj"] == "bridge":
                 self.assert_costs(name, under.get(name, name[:-len("_bridge")]), 2)
             elif dat["obj"] == "tunnel":
                 self.assertEqual(dat["way"], inner.get(name, name[:-len("_tunnel")]), name)
