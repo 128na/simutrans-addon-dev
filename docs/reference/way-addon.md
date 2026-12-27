@@ -381,6 +381,7 @@ AMI は、在来線の高架（`ami_rail_*_elev_*`）と跨座式・懸垂式モ
 |---|---|---|
 | 値と向き | 画面の「車両オフセット量」は -63〜63。「モード:絶対値」を切ると、進行方向に対して負が左側通行、正が右側通行になる（1 マス複線は -13 / 13）。`.dat` のキーは無く、敷くときに道具で指定する | `gui/overtaking_mode.cc`・`gui/way_edit.cc` の `set_limits`、ゲームで左右の地図を見た |
 | スクリプトの引数 | `build_way`・`build_road` の `vehicle_offset` は内部の値で、画面の値の 2 倍に方式の 1 ビット（絶対値なら +1）を足した物。画面の 13 は 26。橋・トンネルの道具はこの引数を読まないので、スクリプトでは寄せを入れられない | `boden/wege/weg.h` の `get_vehicle_offset`、`script/api/api_command.cc` |
+| 敷き直し | 同じマスに way を敷き直す（別の way へ置き換える・1 マスだけ敷く）と、寄せは元の値を引き継がず、道具の設定の値になる。曲がりのマスを斜めを閉じる設定（スクリプトの `build_road` の既定 `allow_closed_diagonal=true`）で 1 マスだけ敷くと、2 本の way に分かれる | `bauer/wegbauer.cc` の `build_way`（置き換えでも `set_vehicle_offset` を呼ぶ）。ロープウェイの支柱の敷き直しで見た（OTRP v64、2026-12-28、#1675） |
 | 同時の予約 | 1 マスを対向の 2 列車が同時に予約できるのは、寄せが 0 でなく、方式が絶対値でなく、way の向きが 2 方向のマスだけで、分岐・行き止まりは 1 列車。向き 4 方向（十字）のマスは寄せと別の決まりで、触れない 2 つの曲がり（北西と南東、北東と南西）を通る 2 列車は同時に予約できる（`ribi_t::are_disjoint_bends`。コードの読みで、ゲームでは未確認） | `boden/wege/schiene.h` の `can_co_reserve_offset` |
 | 保存 | way の `rdwr` で 1 バイト書く（OTRP の版 52 以上）。XML で保存して読み直すと残った。zstd など他の保存形式も同じ `rdwr` を通る | `boden/wege/weg.cc`、`addons/ami/ingame/double_track/s_drive_side.nut` |
 | 近い斜めと 2 列車 | 並べて敷いた斜めの分け合うマスが十字 1 本になると、同じ斜めの線の対向の列車は同時に通れない。2 本の way になる敷き方は、下の「1 タイルに 2 本の way・斜め」の表 | `boden/wege/schiene.h`、`bauer/wegbauer.cc` |

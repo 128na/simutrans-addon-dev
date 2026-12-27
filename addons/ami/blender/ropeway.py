@@ -260,31 +260,56 @@ def _corner(im, k):
 JUNCTIONS = {18: ((0,), 1), 19: ((0,), 3), 20: ((1,), 2), 21: ((1,), 0), 22: ((0, 1), None)}
 
 
-def cable_sheet(name):
+def draw_ropes(c, col):
+    """索の列 col（0〜22。並びは cable と同じ）の索を c に引く。端の滑車は引かない。索の way・索の way-object・支柱の way が同じ画素になる"""
+    if col < 2:
+        _through(c, col)
+    elif col < 6:           # 端: 滑車まで
+        k = col - 2
+        for u in (-M.U, M.U):
+            rope(c, turn((u, -5, M.ZR), k), turn((u, M.WHEEL_Y, M.ZR), k))
+    elif col < 14:          # 坂
+        steps, k = 1 + (col - 6) // 4, (col - 6) % 4
+        for u in (-M.U, M.U):
+            rope(c, turn((u, -5, M.ZR), k), turn((u, 5, M.ZR + steps * core.H), k))
+    elif col < 18:          # 角・斜め
+        _corner(c, col - 14)
+    else:                   # 分かれ道
+        straight, branch = JUNCTIONS[col]
+        for u in (-M.U, M.U) if branch is not None else ():
+            rope(c, turn((u, -5, M.ZR), branch), turn((u, -M.U, M.ZR), branch))
+        for k in straight:
+            _through(c, k)
+
+
+def cable_cells(name):
+    """索の way のセル {(行, 列): 絵}"""
     cells = {}
     with Stage(name) as st:
         ends = st.render([(M.way_end(bool(row)), 90 * k, lambda t: True) for row in range(2) for k in range(4)])
     for row in range(2):
-        for k in (0, 1):
-            _through(cells.setdefault((row, k), blank()), k)
         for k in range(4):
-            c = cells[row, 2 + k] = ends[4 * row + k]
-            for u in (-M.U, M.U):
-                rope(c, turn((u, -5, M.ZR), k), turn((u, M.WHEEL_Y, M.ZR), k))
-                for steps in (1, 2):
-                    rope(cells.setdefault((row, 2 + 4 * steps + k), blank()), turn((u, -5, M.ZR), k), turn((u, 5, M.ZR + steps * core.H), k))
-            _corner(cells.setdefault((row, 14 + k), blank()), k)
-        for col, (straight, branch) in JUNCTIONS.items():
-            c = cells[row, col] = blank()
-            for u in (-M.U, M.U) if branch is not None else ():
-                rope(c, turn((u, -5, M.ZR), branch), turn((u, -M.U, M.ZR), branch))
-            for k in straight:
-                _through(c, k)
-    write(name, 2, 25, cells)
+            cells[row, 2 + k] = ends[4 * row + k]
+        for col in range(23):
+            draw_ropes(cells.setdefault((row, col), blank()), col)
+    return cells
+
+
+def cable_sheet(name):
+    write(name, 2, 25, cable_cells(name))
+
+
+def rope_sheet(name):
+    """索の way-object（ゴンドラの上に重ねる）。手前の絵だけで、列は cable と同じ。23 アイコン・24 カーソル"""
+    cells = {}
+    for col in range(23):
+        draw_ropes(cells.setdefault((0, col), blank()), col)
+    write(name, 1, 25, cells)
 
 
 # ---------------------------------------------------------------- 支柱・ゴンドラ
-def tower_sheet(name, kind):
+def tower_cells(name, kind):
+    """支柱のセル {(行, 列): 絵}。行 0 奥・1 手前。列は tower_* の並び"""
     todo = [(0, 0, 0), (1, 90, 0)] + [(2 + 4 * s + k, 90 * k, s + 1) for s in (0, 1) for k in range(4)] + [(10, 45, 0), (11, -45, 0)]
     jobs, where = [], []
     for col, rot, steps in todo:
@@ -303,7 +328,45 @@ def tower_sheet(name, kind):
     for (m, rot, _), (row, _c, steps), im in zip(jobs, where, cells):
         if row == 0:
             ground_shadow(im, m, rot, steps * core.H / 10, steps * core.H / 2)
-    write(name, 2, 14, {(r, c): im for (r, c, _), im in zip(where, cells)})
+    return {(r, c): im for (r, c, _), im in zip(where, cells)}
+
+
+def tower_sheet(name, kind):
+    write(name, 2, 14, tower_cells(name, kind))
+
+
+# 角・斜めの索の列（14 sw・15 nw・16 ne・17 se）に立てる斜めの支柱: (支柱の列, 索の真ん中へのずれ（pak128 の画素）)。
+# ずれは ami_dat.py の ROPEWAY_TOWER_DIAG の描画位置と -64,-64 の差
+MAST_DIAG = {14: (10, (-32, 0)), 15: (11, (0, -16)), 16: (10, (32, 0)), 17: (11, (0, 16))}
+
+
+def _moved(im, dx, dy):
+    """絵を (dx, dy) 画素ずらす。セルの外へ出る画素があれば落とす"""
+    out = blank()
+    ys, xs = np.nonzero(im[..., 3])
+    ty, tx = ys + dy, xs + dx
+    if len(ys) and (ty.min() < 0 or tx.min() < 0 or ty.max() >= CELL or tx.max() >= CELL):
+        raise SystemExit("[ropeway] ずらした支柱がセルの外に出る")
+    out[ty, tx] = im[ys, xs]
+    return out
+
+
+def mast_sheet(name, kind):
+    """支柱を way にしたもの（1 マスごとに敷き直せる）。行 0 奥（image）・1 手前（frontimage）・2 雪の端、列は cable と同じ。
+    索は支柱の絵の上に焼き込む（索の way-object を重ね忘れても線が切れない）。支柱の無い形（端・分かれ道）は索の way の絵そのまま"""
+    tower, cable = tower_cells(name, kind), cable_cells(name)
+    cells = {}
+    for col in range(23):
+        if col in (0, 1) or 6 <= col < 14 or col in MAST_DIAG:
+            src, (dx, dy) = MAST_DIAG.get(col, (col if col < 2 else col - 4, (0, 0)))
+            back = cells[0, col] = _moved(tower[0, src], dx * S, dy * S)
+            cells[1, col] = _moved(tower[1, src], dx * S, dy * S)
+            draw_ropes(back, col)
+        else:
+            cells[0, col] = cable[0, col]
+            if col < 6:
+                cells[2, col] = cable[1, col]
+    write(name, 3, 25, cells)
 
 
 def gondola_sheet(name, kind):

@@ -1,4 +1,4 @@
-# AMI: ami_ropeway_tower_truss（CC BY 4.0）。ロープウェイの支柱（2 マスなぞって 1 本立てる飾り。電化はしない）。シートは blender/render.py が描く（ropeway.py）
+# AMI: ami_ropeway_tower_truss（CC BY 4.0）。旧い支柱（way-object）。道具には出さず、前の版で立てた物の絵に使う（今は支柱の way を使う。#1675）。シートは blender/render.py が描く（ropeway.py）
 obj=way-object
 name=ami_ropeway_tower_truss
 copyright=AMI (CC BY 4.0)
@@ -11,8 +11,6 @@ own_waytype=monorail_track
 cost=8000
 maintenance=150
 topspeed=999
-icon=> ami_ropeway_tower_truss.0.12
-cursor=ami_ropeway_tower_truss.0.13,-64,-72
 backimage[-]=ami_ropeway_tower_truss.0.0,-64,-64
 frontimage[-]=ami_ropeway_tower_truss.1.0,-64,-64
 backimage[ns]=ami_ropeway_tower_truss.0.0,-64,-64

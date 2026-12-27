@@ -1283,10 +1283,16 @@ ami_power_substation_2x2
 Large substation yard\n\n(AMI)
 ami_ropeway_cable
 Ropeway cable (AMI)
-ami_ropeway_tower_tube
+ami_ropeway_mast_tube
 Ropeway tower, tubular (AMI)
-ami_ropeway_tower_truss
+ami_ropeway_mast_truss
 Ropeway tower, lattice (AMI)
+ami_ropeway_rope
+Ropeway cable over the gondola (AMI)
+ami_ropeway_tower_tube
+Ropeway tower, tubular, old (AMI)
+ami_ropeway_tower_truss
+Ropeway tower, lattice, old (AMI)
 ami_ropeway_base
 Ropeway base station\n\n(AMI)
 ami_ropeway_summit
