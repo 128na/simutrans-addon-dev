@@ -29,7 +29,7 @@ Linux でゲームを動かす段を流す（#1369。.github/workflows/addon-ami
 渡す。起動の違いは ingame/game_lib.sh が OS で分ける。段ごとのゲームのログは <段>.simu/ に残し、数えない表示（EXPECTED）の件数を結果に添える。
 
 手元と CI の比べ: 段の結果を、決まった順のテキストで work/release/check/<版>/compare/ に出す（どの OS でも同じ形。diff -r で比べる）。
-  stages.tsv（段・合否・敷けた物の数）、save.tsv・save-old.tsv（物の名前・前の版で敷いた数・開き直した数）、index.tsv・missing.tsv（検証マップ）
+  stages.tsv（段・合否・敷けた物の数）、save.tsv・save-old.tsv（物の名前〔車両と送電線の電線の升の行もある〕・前の版で敷いた数・開き直した数）、index.tsv・missing.tsv（検証マップ）
 ゲームの 5 段を全部流す回は、始めに compare/ を消す。一部だけの回（--only）の合否は stages-only.tsv に出し、stages.tsv は上書きしない。
 
 CI が配る zip を組む（.github/workflows/addon-ami-release.yml）: --pack は組む段と照合の段だけを流す。--prev は渡さない（前の版の zip を取る prepare の段を流さないので）。
