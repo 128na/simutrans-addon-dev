@@ -80,7 +80,7 @@ def _render():
     out = os.path.join(WORK_DIR, step)
     S.SRC = os.path.join(out, "src")
     for m in (K, C, S):  # 一時ファイルも段ごとに分ける（同じ対象を別の段で同時に描くため）
-        m.WORK = os.path.join(out, "tmp")
+        m.WORK = K.cell_dir(os.path.join(out, "tmp"))
     os.makedirs(K.WORK, exist_ok=True)
 
     for t in TARGETS:  # 描き分けの mat_skin（render.py の TRACK_MAT_SKIN）を段の表に置き換える（track_sheet が描くあいだだけ入れる）
