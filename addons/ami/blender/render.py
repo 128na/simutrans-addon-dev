@@ -806,7 +806,7 @@ R.TRACK_PROFILES[f"{TRAM_KEY}_catenary"] = dict(
 
 # 壁の無い地上の線路の架線（#1499。ADR 0054。部品は sheetlib の catenary_ground）: 在来線の通常の版の経路・基準面に、柱と腕、線路の架線の線だけを
 # 描く（wall_only）。線の部品と高さは架線つきの壁と同じ。柱つきは片持ちの奥・手前と、門型の奥・中・手前の版で、柱なし（WIRE_CATENARY）は線だけ
-_GROUND_CATS = {**{_n: catenary_ground.ground_fills(_v) for _v, _n in catalog.POLE_CATENARY.items()},
+_GROUND_CATS = {**{_n: catenary_ground.ground_fills(_v) for _t in (catalog.POLE_CATENARY, catalog.WOODPOLE_CATENARY) for _v, _n in _t.items()},
                 **{_n: catenary_ground.ground_fills(_v, "gate") for _v, _n in catalog.GATE_CATENARY.items()}, catalog.WIRE_CATENARY: ()}
 _GROUND_BASE = R.TRACK_PROFILES[catalog.RAIL_BALLAST.key]
 for _n, _fills in _GROUND_CATS.items():
@@ -814,6 +814,10 @@ for _n, _fills in _GROUND_CATS.items():
         _GROUND_BASE, sheet=f"{_n}_work", wall_sheet=_n, wall_only=True, snow=False, groups=_GROUND_BASE["groups"] + ("catenary",),
         close=False,  # way-object には近い斜めの絵のキーが無い（makeobj の way_obj_writer）
         cell_fills=_fills, rise=R.CAT_RISE, wall_label=CATENARY_LABEL)
+# 木柱の版（#1535）: 部品は片持ちと同じで、柱の材質だけを替える。色は源泉のやぐらの、雨ざらしで灰色がかった焦げ茶
+_WOOD_POLE = ("cat_ground_wood", *onsen.GREY_WOOD_DK[2:4])
+for _n in catalog.WOODPOLE_CATENARY.values():
+    R.TRACK_PROFILES[_n]["skin"] = dict(R.TRACK_PROFILES[_n].get("skin", {}), cat_pole_ground=_WOOD_POLE)
 
 # 近い斜めの分け合うタイル用の架線つきの壁（ami_wall_rail_twin_catenary）の絵。壁だけの twin と同じく、nw・sw の線は back、ne・se の線は
 # front の版の斜めのセルを使う。斜めの梁だけを短くした（CAT_BEAM_REACH_TWIN。分け合うタイルの隣の線の外の壁からはみ出さない）。

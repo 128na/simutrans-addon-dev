@@ -126,6 +126,9 @@ TRUSS_CATENARY = f"{PREFIX}wall_rail_truss_catenary"
 # 柱なし（線だけ）は踏切や高架の分かれ目で柱つきから張り替える物。旧描画位置の版は無い
 POLE_CATENARY = {_v: f"{PREFIX}wall_rail_pole_{_v}_catenary" for _v in ("back", "front")}
 POLE_TWIN_CATENARY = f"{PREFIX}wall_rail_pole_twin_catenary"
+# 片持ちの、柱だけを木にした版（#1535）。値と形はコンクリートの版と同じ。門型と柱なしの木の版は作らない
+WOODPOLE_CATENARY = {_v: f"{PREFIX}wall_rail_woodpole_{_v}_catenary" for _v in ("back", "front")}
+WOODPOLE_TWIN_CATENARY = f"{PREFIX}wall_rail_woodpole_twin_catenary"
 WIRE_CATENARY = f"{PREFIX}wall_rail_wire_catenary"
 # 門型（梁で線路をまたぐ）の奥・中（梁だけ）・手前の版と、近い斜め用の twin。複線で奥と手前を並べると 1 本の門になる
 GATE_CATENARY = {_v: f"{PREFIX}wall_rail_gate_{_v}_catenary" for _v in ("back", "center", "front")}
@@ -855,7 +858,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk_pole_", NameKind("road", "電柱", speed=False, mark="柱")),  # 歩道の電柱（#120）
     ("sidewalk_hedge_", NameKind("road", "歩道の生け垣", speed=False, mark="緑")),  # #693
     ("sidewalk_flowers_", NameKind("road", "歩道の草花", speed=False, mark="緑")),  # #1463
-    ("sidewalk_tree_", NameKind("road", "歩道の街路樹", speed=False, mark="緑")),  # #825（「木」の字は icon_font.bdf に無いので生け垣と同じ「緑」）
+    ("sidewalk_tree_", NameKind("road", "歩道の街路樹", speed=False, mark="緑")),  # #825（生け垣と同じ「緑」）
     ("sidewalk_light_.*_road$", NameKind("road", "歩道の街灯（道路用）", speed=False, mark="灯")),  # #1182
     ("sidewalk_light_", NameKind("road", "歩道の街灯", speed=False, mark="灯")),  # #1182
     ("sidewalk_lantern_", NameKind("road", "歩道の石灯籠", speed=False, mark="灯")),  # #1506
@@ -881,6 +884,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_", NameKind("road", "{wt}の壁")),
     ("wall_rail_truss_catenary$", NameKind("rail", "鉄橋の架線", mark="橋")),  # #1329
     ("wall_rail_pole_", NameKind("rail", "線路の架線柱", mark="柱")),  # #1499
+    ("wall_rail_woodpole_", NameKind("rail", "線路の架線の木柱", mark="木")),  # #1535
     ("wall_rail_gate_", NameKind("rail", "線路の架線柱（門型）", mark="門")),  # #1499
     ("wall_rail_wire_", NameKind("rail", "線路の架線（柱なし）", mark="線")),  # #1499
     ("wall_rail_", NameKind("rail", "{wt}の壁")),
