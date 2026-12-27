@@ -2,25 +2,32 @@
 
 見るのは草の無い 2 枚（草の版のひびは同じ作り）。下地は一般道路のシートで、ひびは暗い画素。
 """
+import os
 import sys
 import unittest
 from unittest import mock
 
 import numpy as np
+from PIL import Image
 
-from test_sidewalk_weeds import ROUNDING_PIXELS, STUBS, TOOLS, sheet, specials
+from test_sidewalk_weeds import AMI, ROUNDING_PIXELS, STUBS, TOOLS, sheet, specials
 
 CELL = 256
 DARK = 56       # ひびと、その下の縁の明るさの上限（worn_road.LIP）
 ASPHALT = 52    # 一般道路の舗装の明るさの上限
 SNOW = 90       # これより明るい下地は雪とそのぼかし
 SHEETS = ("ami_mark_worn_light", "ami_mark_worn_heavy")
+SEE_THROUGH = ("ami_mark_cracks_light", "ami_mark_cracks_heavy")
 
 
 def load_worn_road():
     with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in STUBS}), mock.patch.object(sys, "path", [TOOLS] + sys.path):
         import worn_road
     return worn_road
+
+
+def rgba(name):
+    return np.array(Image.open(os.path.join(AMI, "src", name + ".png")).convert("RGBA")).astype(int)
 
 
 def cell(img, row, col):
@@ -42,7 +49,8 @@ class WornRoadTest(unittest.TestCase):
         if name not in self.drawn:
             wear = self.catalog.ROAD_WEARS[name]
             ref = self.ref.astype(np.uint8)
-            self.drawn[name] = self.worn.make_sheet(wear.wear, wear.weeds, ref, specials())[..., :3].astype(int)
+            out = self.worn.make_sheet(wear.wear, wear.weeds, ref, specials(), wear.see_through)
+            self.drawn[name] = out[..., :4 if wear.see_through else 3].astype(int)
         return self.drawn[name]
 
     def far(self, pos):
@@ -93,11 +101,32 @@ class WornRoadTest(unittest.TestCase):
                     inside = (base != self.key).any(-1) & ((base.mean(-1) <= ASPHALT) | (self.far((row, col)) < 2.5))
                     self.assertEqual(int((on & ~inside).sum()), 0, f"{name} {source} 道={(row, col)}")
 
+    def test_see_through_cracks_are_translucent_and_stay_near_the_center(self):
+        """どの道路にも重ねる版（#1674）は、黒と灰の半透明だけを、道の中心から REACH の内に描く。雪の 1 マスの絵は空"""
+        rows = self.worn.N.SNOW_ROWS
+        colors = {(0, 0, 0), self.worn.GLINT}
+        for name in SEE_THROUGH:
+            out = self.generated(name)
+            for (row, col), (kind, _, _) in self.worn.JOBS.items():
+                for snowy in (False, True):
+                    pic = cell(out, row + rows * snowy, col)
+                    on = (pic[..., :3] != self.key).any(-1)
+                    where = f"{name} {(row, col)} {kind} snowy={snowy}"
+                    if (row, col) == (0, 0) or (row, col) == (0, 1):
+                        continue                                       # アイコンとカーソルは icons.py が描く
+                    if snowy and kind == "single":
+                        self.assertFalse(on.any(), where)
+                        continue
+                    self.assertTrue((pic[on][:, 3] < 255).all(), where)
+                    self.assertLessEqual({tuple(c) for c in pic[on][:, :3].tolist()}, colors, where)
+                    self.assertFalse((on & (self.far((row, col)) >= self.worn.REACH)).any(), where)
+
     def test_committed_sheets_match_the_current_code(self):
         """worn_road.py を直して描き直し忘れると落ちる。アイコンとカーソルは icons.py が描くので比べない"""
         for name in self.catalog.ROAD_WEARS:
             out = self.generated(name)
-            diff = (out != sheet(name)).any(-1)
+            committed = rgba(name) if name in SEE_THROUGH else sheet(name)
+            diff = (out != committed).any(-1)
             diff[:CELL, :2 * CELL] = False
             self.assertLessEqual(int(diff.sum()), ROUNDING_PIXELS, f"{name}: 描き直すと画素が変わる")
 

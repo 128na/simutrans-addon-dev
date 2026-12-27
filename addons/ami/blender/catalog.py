@@ -306,15 +306,18 @@ MARKINGS_ELEV = dict(MARKINGS_EXPWY)  # 床の側面と側壁を描く（手前�
 MARK_LABELS = {_n: marking_kinds.KINDS[_k].label for _n, _k in MARKINGS.items()}
 # 傷んだ路面と路肩の草（#1517）: 一般道路に重ねる、路面表示と同じ路面軌道の道具の way。絵は worn_road.py が一般道路のシート（ROAD_WEAR_SOURCE）を
 # 下地に塗る。MARKINGS（marking_kinds の種類。sheetlib の marking.py が描く）には入れない。
-# 名前 → (傷み = worn_road.WEAR のキーか None, 草 = worn_road.WEEDS のキーか None, アイコンの左上の字, 右下の字か None)。
+# 名前 → (傷み = worn_road.WEAR のキーか None, 草 = worn_road.WEEDS のキーか None, アイコンの左上の字, 右下の字か None, 半透明か)。
+# 半透明の物（ひび。#1674）は路面を描かず、どの道路にも重ねられる（傷み = worn_road.CRACKS のキー）。
 # セルは一般道路と同じ並び（ami_dat.py の IMAGES の全部。分岐の絵も自分のセル）で、どの物も同じ。雪の絵は ROAD_WEAR_SNOW_ROWS 行下
-RoadWear = namedtuple("RoadWear", "wear weeds label mark")
+RoadWear = namedtuple("RoadWear", "wear weeds label mark see_through", defaults=(False,))
 ROAD_WEARS = {
     f"{PREFIX}mark_worn_light": RoadWear("light", None, "傷", "軽"),
     f"{PREFIX}mark_worn_heavy": RoadWear("heavy", None, "傷", "重"),
     f"{PREFIX}mark_worn_weeds_light": RoadWear("light", "sparse", "傷草", "軽"),
     f"{PREFIX}mark_worn_weeds_heavy": RoadWear("heavy", "dense", "傷草", "重"),
     f"{PREFIX}mark_weeds": RoadWear(None, "sparse", "草", None),
+    f"{PREFIX}mark_cracks_light": RoadWear("light", None, "裂", "軽", True),
+    f"{PREFIX}mark_cracks_heavy": RoadWear("heavy", None, "裂", "重", True),
 }
 ROAD_WEAR_SOURCE = ROAD_GENERAL.way  # 塗りの下地を読むシート。アイコンの絵の下にも敷く
 ROAD_WEAR_SNOW_ROWS = 4

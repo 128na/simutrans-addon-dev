@@ -1500,7 +1500,7 @@ for _name, _style in catalog.STREETS.items():
 def _road_wear_sheet(name, wear):
     import worn_road  # numpy で模様を作るので、描くときに読む（_street_sheet と同じ理由）
     ref = R.load_rgba8(R.sheet_path(catalog.ROAD_WEAR_SOURCE + ".png"))
-    R.save_rgba(R.sheet_path(name + ".png"), worn_road.make_sheet(wear.wear, wear.weeds, ref, set(R.SPECIAL_COLORS)))
+    R.save_rgba(R.sheet_path(name + ".png"), worn_road.make_sheet(wear.wear, wear.weeds, ref, set(R.SPECIAL_COLORS), wear.see_through))
 
 
 for _name, _wear in catalog.ROAD_WEARS.items():
