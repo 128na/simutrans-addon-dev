@@ -44,10 +44,12 @@ WEEDS = {
 SNOW_WEEDS = 0.38              # 雪の絵の株の数（夏との比）
 
 # 半透明のひび: WEAR と同じ long・short・cross。main・hair・lip・short_lip は濃さの段（n/32）。
-# 淡い汚れの面は置かない（段の粗い面が、灰の道で点々の模様に見えた）
+# 淡い汚れの面は置かない（段の粗い面が、灰の道で点々の模様に見えた）。
+# 重い版に横切るひび（cross）と枝（branch）は置かない（くの字の頭と横棒がつながり、路面表示の矢印に見えた）。
+# 短いひびの横の位置（lanes）は、長いひびから離す（重なると三角の形になる。3.5 は描かない）。長いひびのうねり（wave）も小さくする（くの字に曲がると矢印に見える）
 CRACKS = {
     "light": dict(long=(-0.62,), short=3, cross=0, main=13, hair=10, lip=7, short_lip=0),
-    "heavy": dict(long=(-0.70, 1.90), short=8, cross=2, main=17, hair=13, lip=19, short_lip=14),
+    "heavy": dict(long=(-0.70, 1.60), short=8, cross=0, branch=0, wave=0.09, lanes=(-2.15, 3.5, 0.45, -1.45, 1.05, 3.5, 2.4, 3.5), main=13, hair=10, lip=19, short_lip=14),
 }
 REACH = 2.5                       # 半透明の物を置く、道の中心からの距離
 END_REACH = 2.0                   # 行き止まりで、道のつながらない側へ出る距離（土の道・里道の端は丸い）
@@ -157,8 +159,8 @@ def crack_lines(kind, arg, k, name):
         if not through:
             t = t[8:-8]
         wave = sum(r.uniform(0.4, 1) / h ** 0.8 * np.sin(2 * np.pi * (h * t / 10 + r.random())) for h in (2, 3, 5, 7, 11))
-        out.append((t, v0 + 0.20 * wave))
-    lanes = np.array((-2.5, 2.3, 0.85, -1.75, 1.6, -2.95, 2.95, -1.2))
+        out.append((t, v0 + k.get("wave", 0.20) * wave))
+    lanes = np.array(k.get("lanes", (-2.5, 2.3, 0.85, -1.75, 1.6, -2.95, 2.95, -1.2)))
     r.shuffle(lanes)
     n = k["short"]
     slots = r.permutation(n)
@@ -167,7 +169,7 @@ def crack_lines(kind, arg, k, name):
         t = np.linspace(max(-4.7, mid - size / 2), min(4.7, mid + size / 2), max(4, int(size / 0.4)))
         v = lanes[i] + r.uniform(-0.15, 0.15) + np.cumsum(r.uniform(-0.09, 0.09, len(t))) + r.uniform(-0.05, 0.05) * (t - mid)
         out.append((t, v))
-        if r.random() < 0.35:                                  # 斜めに分かれる枝
+        if r.random() < k.get("branch", 0.35):                 # 斜めに分かれる枝
             j, s = r.integers(1, len(t) - 1), r.choice((-1, 1))
             bt = t[j] + r.choice((-1, 1)) * np.linspace(0, r.uniform(0.8, 1.4), 4)
             out.append((bt, v[j] + s * np.linspace(0, r.uniform(0.3, 0.5), 4) + np.r_[0, r.uniform(-0.06, 0.06, 3)]))
