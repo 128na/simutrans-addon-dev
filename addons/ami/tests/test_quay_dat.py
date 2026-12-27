@@ -3,6 +3,7 @@
 期待は実装から導かず、決まりで書く: シートの列は向き（水が南・東・北・西の順、角は南東・北東・北西・南西）、行は 0 夏・1 雪。
 停留所の版は荷を扱わず容量も持たない（enables_* を書かない・capacity=0）。icon・cursor が無いと、置いたときにゲームが落ちる。
 """
+import ast
 import os
 import re
 import sys
@@ -46,6 +47,31 @@ class QuayDat(unittest.TestCase):
         import build
         for name in (*BUILDINGS, STOP):
             self.assertTrue(build.belongs("ami_scenery.pak", name), name)
+
+
+def quay_rules():
+    """quay.py の向きの表と behind() だけを取り出す（quay.py は bpy を読むので import しない）"""
+    with open(os.path.join(ADDON, "blender", "quay.py"), encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    keep = [n for n in tree.body if (isinstance(n, ast.FunctionDef) and n.name == "behind")
+            or (isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "SIDES" for t in n.targets))]
+    ns = {}
+    exec(compile(ast.Module(body=keep, type_ignores=[]), "quay.py", "exec"), ns)
+    return ns
+
+
+class QuayLayout(unittest.TestCase):
+    def test_back_neighbors(self):
+        # layout ごとの奥の辺（W・N）の後ろ: None は水、"" は舗装、ほかは護岸でその水の側
+        want = {
+            "straight": [("S", ""), ("", "E"), ("N", None), (None, "W")],
+            "corner": [("S", "E"), ("N", None), (None, None), (None, "W")],
+            "inner": [("", ""), ("", "E"), ("N", "W"), ("S", "")],
+        }
+        ns = quay_rules()
+        for kind, rows in want.items():
+            got = [ns["behind"](kind, sides) for sides in ns["SIDES"][kind]]
+            self.assertEqual([(g["W"], g["N"]) for g in got], rows, kind)
 
 
 if __name__ == "__main__":
