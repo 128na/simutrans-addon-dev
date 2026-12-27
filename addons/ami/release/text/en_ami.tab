@@ -1218,7 +1218,7 @@ Quay wall (inner corner)\n\n(AMI)
 ami_quay_stop
 Quay wall (straight, ship stop)\n\n(AMI. Quay wall for straight shores where ships stop. Use the quay walls of the landmark tool for corners and for shores without ships. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset. Build the ship stop first, then add this tile by tile next to it: all tiles join 1 station with 1 name sign. Each tile widens the catchment area. A corner or building quay wall on the near side of a ship stop hides that end of the moored ship: the lower right neighbor on shores facing lower left, the lower left neighbor on shores facing lower right. Do not put a ship stop next to a corner)
 ami_quay_light_stop
-Lit quay wall (straight, ship stop)\n\n(AMI. Straight quay wall with a floodlight mast. At night the top and the edge of the quay are dimly lit. Use it instead of the plain quay stop every 3 or 4 tiles. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset)
+Lit quay wall (straight, ship stop)\n\n(AMI. Straight quay wall with a floodlight mast. At night the top and the edge of the quay are dimly lit. Use it instead of the plain quay stop every 3 or 4 tiles. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset. Do not put it next to a corner)
 ami_quay_wall_corner
 Quay wall with parapet (outer corner)\n\n(AMI)
 ami_quay_wall_inner
