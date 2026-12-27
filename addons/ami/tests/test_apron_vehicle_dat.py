@@ -36,6 +36,8 @@ class ApronVehicleDat(unittest.TestCase):
             text = read(name)
             for line in ("type=extension", "waytype=air", "dims=1,1,4", "noconstruction=1", "needs_ground=1"):
                 self.assertIn(line + "\n", text, name)
+            for line in (f"icon=> {name}.0.4", f"cursor={name}.1.4,"):
+                self.assertIn("\n" + line, text, name)
         text = read(FIRE)
         for line in ("type=cur", "dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1"):
             self.assertIn(line + "\n", text, FIRE)
@@ -48,6 +50,21 @@ class ApronVehicleDat(unittest.TestCase):
             for season in (0, 1):
                 got = {d for d in range(4) if (a[season * 256:(season + 1) * 256, d * 256:(d + 1) * 256] == LAMP).all(-1).any()}
                 self.assertEqual(got, want, f"{name} 季節 {season}")
+
+    def test_ground_is_the_apron(self):
+        """足元はエプロンの十字のセル（列 9。夏は行 3・雪は行 7）そのもの。エプロンを描き直したら、この物も描き直す。
+        物と影に隠れない分の下限（車は 7 割、建物と消防車が覆う消防車庫は 0.8 割）で見る"""
+        with Image.open(os.path.join(ADDON, "src", "ami_apron.png")) as f:
+            apron = np.array(f.convert("RGB"))
+        for name in (*VEHICLES, FIRE):
+            with Image.open(os.path.join(ADDON, "src", name + ".png")) as f:
+                a = np.array(f.convert("RGB"))
+            for season, row in ((0, 3), (1, 7)):
+                ground = apron[row * 256:(row + 1) * 256, 9 * 256:10 * 256]
+                on = (ground != (231, 255, 255)).any(-1)
+                for d in range(4):
+                    same = (a[season * 256:(season + 1) * 256, d * 256:(d + 1) * 256] == ground).all(-1) & on
+                    self.assertGreater(same.sum() / on.sum(), 0.08 if name == FIRE else 0.7, f"{name} 向き {d} 季節 {season}")
 
     def test_packed_into_the_scenery_pak(self):
         import build

@@ -705,6 +705,8 @@ def needed_sheets(d, info, dats):
     """物が使うシート: (書くシートの組 (icon, cursor), アイコンの絵のシート, 読む・書くシートの全部)"""
     isheet, csheet = ref(d["icon"])[0], ref(d["cursor"])[0]
     pkey_sheets = set().union(*(key_sheets(sd, sk) for sd, sk in icon_source(d, info, dats)))
+    if info["kind"] == "ground_vehicle":  # エプロンを抜くのに、エプロンのシートも読む（icon_picture）
+        pkey_sheets |= key_sheets(dats[catalog.PREFIX + "apron"], ["image[nsew][0]"])
     ckeys = picture_keys(d, info["kind"], True)
     return (isheet, csheet), pkey_sheets, {isheet, csheet} | pkey_sheets | key_sheets(d, ckeys)
 
