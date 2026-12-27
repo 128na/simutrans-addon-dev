@@ -385,6 +385,9 @@ chk_lineup() {
 }
 run "物の一覧が全部の dat から作れるか、種類別の pak で全部を覆うか（lineup.py --check）" chk_lineup
 
+run "一覧のページが全部の dat から作れるか（出ない物・名前や絵の無い物が無いか。lineup_page.py --check。#1601）" \
+  "$PY" -X utf8 "$AMI/pack/lineup_page.py" --check
+
 chk_checkmap() {
   selftest "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
   "$PY" -X utf8 "$AMI/ingame/checkmap.py" --self-test
