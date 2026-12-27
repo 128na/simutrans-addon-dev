@@ -19,7 +19,7 @@ STUBS = ("bpy", "bmesh", "mathutils", "mathutils.geometry", "mathutils.bvhtree",
 sys.path.insert(0, os.path.join(AMI, "blender"))
 
 # 草の版を描いたときの敷石の歩道のシートの画素の指紋。敷石の歩道を描き直したら、草の版も描き直してから書き換える
-BASE_SHA256 = "b7eee70972d8bd4b8b429d18541a504df150c597ef731007a86326bd55a2e22b"
+BASE_SHA256 = "717aacdec0b101a412f96b615f415e318ac801b75142dad832c5ab4f7de0285a"
 # 描き直しの比べで許す画素の数。縁の丸めは計算の環境で変わる（2026-12-27、CI の Linux と手元の Windows で少ない版が 20 画素違った）
 ROUNDING_PIXELS = 100
 
