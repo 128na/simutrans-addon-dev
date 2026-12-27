@@ -698,6 +698,11 @@ ROPEWAY_HALL = f"{PREFIX}ropeway_hall"  # 駅舎（extension）
 ROPEWAY_GONDOLAS = (f"{PREFIX}ropeway_tram", f"{PREFIX}ropeway_cabin")  # 交走式・循環式のゴンドラ（AMI で車両を持つのはこれだけ）
 
 
+# 新交通（#1702。1 マス複線の軽い高架）。pak は ami_guideway.pak だけで、高架駅（#1703）がそろうまで配らない（build.py の UNRELEASED）
+GUIDEWAY_WAY = f"{PREFIX}guideway_way"  # 高架の way（中央の 1 本柱つき）
+GUIDEWAY_NOPILLAR = f"{PREFIX}guideway_nopillar"  # 柱なし（交差点の上などに敷き分ける）
+GUIDEWAY_CAR = f"{PREFIX}guideway_car"  # 車両（長さ 8。自由に連結できる）
+
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
           Depot("canal", "water"), Depot("maglev", "maglev_track"),  # リニア（#371）
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
@@ -842,7 +847,8 @@ ELEVATED_WAYS = frozenset(ELEVATED_WAYS)
 # ユーザーが撮り比べで決めた）。ほかの高架・地上の way・橋には書かない（書かないと切る）。決まりは docs/reference/way-addon.md の「床の下の切り取り」
 NO_CLIP_BELOW_WAYS = frozenset([_t.elev(_v) for _t in ALL_TRACKS for _v in VARIANTS]
                                + list(MONORAIL_ELEVS) + list(MONORAIL_SUSPENDED_ELEVS)
-                               + [_n for _w in MAGLEV_BEAMS for _n in MAGLEV_BEAM_ELEVS[_w]])
+                               + [_n for _w in MAGLEV_BEAMS for _n in MAGLEV_BEAM_ELEVS[_w]]
+                               + [GUIDEWAY_WAY, GUIDEWAY_NOPILLAR])  # 新交通の高架も桁が細い（#1702）
 FRONT_WAYS = frozenset(FRONT_WAYS)
 
 # ---------------------------------------------------------------- 名前から引く種類（#751）
@@ -906,6 +912,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tram_platform_curve$", NameKind("tram", "{wt}の曲線のプラットホーム", speed=False, icon="platform", mark="曲")),  # #1092
     ("tram_platform$", NameKind("tram", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
     ("tram_catenary$", NameKind("tram", "路面軌道の架線")),  # #376。道具は線路の way-object の一覧に出る（本体が tram_track を track として読む）
+    ("guideway_way$", NameKind("monorail", "新交通の軌道")),
+    ("guideway_nopillar$", NameKind("monorail", "新交通の軌道（柱なし）")),
+    ("guideway_car$", NameKind("monorail", "新交通の車両", speed=False)),
     ("tram", NameKind("tram")),
     ("road_expressway", NameKind("expwy")),
     ("road_pole_", NameKind("road", "道路の電柱", mark="柱")),  # #662（電化はしない）

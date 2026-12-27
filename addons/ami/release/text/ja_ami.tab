@@ -1335,6 +1335,12 @@ ami_ropeway_summit
 ロープウェイ山頂駅\n\n（AMI）
 ami_ropeway_hall
 ロープウェイ駅舎\n\n（AMI）
+ami_guideway_way
+新交通の軌道（AMI）
+ami_guideway_nopillar
+新交通の軌道（柱なし）（AMI）
+ami_guideway_car
+新交通の車両（AMI）
 ami_ropeway_tram
 ロープウェイのゴンドラ（大型）（AMI）
 ami_ropeway_cabin

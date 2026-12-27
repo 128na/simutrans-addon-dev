@@ -30,7 +30,8 @@ import numpy as np
 from PIL import Image
 
 import lineup
-from build import KINDS, OLD_PAK
+from build import KINDS as BUILD_KINDS, OLD_PAK, UNRELEASED, belongs
+KINDS = tuple(k for k in BUILD_KINDS if k not in UNRELEASED)  # 一覧に出す pak（配らない pak は出さない。#1702）
 from check_lib import CELL, DONOR_DAT, is_hidden_way
 
 HERE = lineup.HERE
@@ -415,7 +416,7 @@ def verify(src, out):
     with open(os.path.join(out, "index.html"), encoding="utf8") as f:
         page = f.read()
     shown = [html.unescape(n) for n in re.findall(r'<tr id="([^"]*)"', page)]
-    want = dat_names(src)
+    want = [n for n in dat_names(src) if not any(belongs(p, n) for p in UNRELEASED)]  # 配らない pak の物は一覧に出さない（#1702）
     errors = [f"{n}: dat にあるが、一覧に出ない" for n in sorted(set(want) - set(shown))]
     errors += [f"{n}: 一覧にあるが、dat に無い" for n in sorted(set(shown) - set(want))]
     errors += [f"{n}: 一覧に {c} 回出る" for n, c in sorted(collections.Counter(shown).items()) if c > 1]
