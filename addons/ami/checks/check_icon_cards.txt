@@ -21,6 +21,7 @@ ami_airport_terminal_corridor air station 廊 - - - 廊
 ami_airport_terminal_deck air station 展 - - - 展
 ami_airport_terminal_main air station 本 - - - 本
 ami_apron air way 15 - - - 15
+ami_apron_light air wall 灯 - - - 灯
 ami_apron_line air way 17 - - - 17
 ami_canal_depot canal depot 庫 - - - 庫
 ami_canal_scenic canal way 60 - - - 60
@@ -66,6 +67,8 @@ ami_mark_bypass_nw tram marking 北西 - - - 北西
 ami_mark_bypass_se tram marking 南東 - - - 南東
 ami_mark_bypass_sw tram marking 南西 - - - 南西
 ami_mark_center_yellow tram marking 黄 - - - 黄
+ami_mark_cracks_heavy tram marking 裂 - - 重 裂重
+ami_mark_cracks_light tram marking 裂 - - 軽 裂軽
 ami_mark_expwy_a tram marking 甲 - elev - 甲
 ami_mark_expwy_b tram marking 乙 - elev - 乙
 ami_mark_expwy_c tram marking 丁 - elev - 丁

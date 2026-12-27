@@ -106,6 +106,10 @@ function hangar() {
   tr("overrun", @() command_x.build_station(pl, g(35, 11), building_desc_x("ami_runway_overrun"), 8));
   tr("lights", @() command_x.build_station(pl, g(39, 12), building_desc_x("ami_runway_approach_lights"), 8));
 }
+// 駐機場の照明塔（#1694）: 駐機場の真ん中と、その間と両脇のエプロン
+function lights() {
+  foreach (q in [[10, 2], [14, 2], [8, 4], [12, 4], [20, 4]]) obj("ami_apron_light", q[0], q[1], q[0], q[1]);
+}
 function parking() {
   // ターミナルの正面（北側）の駐車場と、その間の通路
   way(CO, 8, -4, 16, -4);
@@ -150,7 +154,7 @@ function verify() {
   foreach (q in [[12, -1], [7, 0], [8, 0], [16, 0], [16, 2], [17, 0], [18, 0], [10, 1], [14, 1], [10, 2], [14, 2], [18, 1], [3, 2], [36, 10]]) { local h = tile(q[0], q[1]).get_halt(); checks += "[駅] " + q[0] + "," + q[1] + " " + (h == null ? "無し" : "id=" + h.id + " " + h.get_name()) + "\n"; }
   foreach (q in [[7, 0], [8, 0], [16, 0], [16, 2], [17, 0], [18, 0], [10, 1], [14, 1], [10, 2], [14, 2], [18, 1]]) { local a = tile(q[0], q[1]).get_halt(); if (h == null || a == null || a.id != h.id) report += "駅が分かれた " + q[0] + "," + q[1] + "\n"; }
 }
-local STEPS = [["city", city], ["land", land], ["roads", roads], ["airfield", airfield], ["terminal", terminal], ["hangar", hangar], ["parking", parking], ["garden", garden], ["green", green], ["planes", planes], ["verify", verify]];
+local STEPS = [["city", city], ["land", land], ["roads", roads], ["airfield", airfield], ["terminal", terminal], ["hangar", hangar], ["lights", lights], ["parking", parking], ["garden", garden], ["green", green], ["planes", planes], ["verify", verify]];
 foreach (q in STEPS) if (STAGE == "" || STAGE == q[0]) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;

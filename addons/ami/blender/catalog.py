@@ -306,15 +306,18 @@ MARKINGS_ELEV = dict(MARKINGS_EXPWY)  # 床の側面と側壁を描く（手前�
 MARK_LABELS = {_n: marking_kinds.KINDS[_k].label for _n, _k in MARKINGS.items()}
 # 傷んだ路面と路肩の草（#1517）: 一般道路に重ねる、路面表示と同じ路面軌道の道具の way。絵は worn_road.py が一般道路のシート（ROAD_WEAR_SOURCE）を
 # 下地に塗る。MARKINGS（marking_kinds の種類。sheetlib の marking.py が描く）には入れない。
-# 名前 → (傷み = worn_road.WEAR のキーか None, 草 = worn_road.WEEDS のキーか None, アイコンの左上の字, 右下の字か None)。
+# 名前 → (傷み = worn_road.WEAR のキーか None, 草 = worn_road.WEEDS のキーか None, アイコンの左上の字, 右下の字か None, 半透明か)。
+# 半透明の物（ひび。#1674）は路面を描かず、どの道路にも重ねられる（傷み = worn_road.CRACKS のキー）。
 # セルは一般道路と同じ並び（ami_dat.py の IMAGES の全部。分岐の絵も自分のセル）で、どの物も同じ。雪の絵は ROAD_WEAR_SNOW_ROWS 行下
-RoadWear = namedtuple("RoadWear", "wear weeds label mark")
+RoadWear = namedtuple("RoadWear", "wear weeds label mark see_through", defaults=(False,))
 ROAD_WEARS = {
     f"{PREFIX}mark_worn_light": RoadWear("light", None, "傷", "軽"),
     f"{PREFIX}mark_worn_heavy": RoadWear("heavy", None, "傷", "重"),
     f"{PREFIX}mark_worn_weeds_light": RoadWear("light", "sparse", "傷草", "軽"),
     f"{PREFIX}mark_worn_weeds_heavy": RoadWear("heavy", "dense", "傷草", "重"),
     f"{PREFIX}mark_weeds": RoadWear(None, "sparse", "草", None),
+    f"{PREFIX}mark_cracks_light": RoadWear("light", None, "裂", "軽", True),
+    f"{PREFIX}mark_cracks_heavy": RoadWear("heavy", None, "裂", "重", True),
 }
 ROAD_WEAR_SOURCE = ROAD_GENERAL.way  # 塗りの下地を読むシート。アイコンの絵の下にも敷く
 ROAD_WEAR_SNOW_ROWS = 4
@@ -589,6 +592,8 @@ SIDEWALK_TREES = {f"{SIDEWALK}_tree_{_k}_{_v}": (_v, _k) for _k in SIDEWALK_TREE
 SIDEWALK_LIGHTS = {f"{SIDEWALK}_light_{_v}": _v for _v in ("back", "front", "center")}
 # 岸壁の照明の舗装の版（#1659）: 歩道の way-object（水路）で、どのセルもマスの真ん中に同じ 1 本。描くのは blender/quay_lights.py
 QUAY_LIGHT = f"{SIDEWALK}_light_quay"
+# 駐機場の照明塔（#1694）: 空港の道（waytype=air）に重ねる way-object。どのつながり方でも同じ、升の奥の角の 1 本。描くのは blender/apron_light.py
+APRON_LIGHT = f"{PREFIX}apron_light"
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯。低い街灯と同じ辺に立てる。名前 → (形, 版)。描くのは blender/wa_lamps.py
 SIDEWALK_WA_LAMPS = {f"{SIDEWALK}_{_n}_{_v}": (_k, _v) for _n, _k in (("lantern_kasuga", "kasuga"), ("light_andon", "andon")) for _v in ("back", "front")}
 # 和風の歩道の柵（#1507）: 石の欄干・丸太の柵・石の欄干と行灯。歩道の柵と同じ辺に立てる。名前 → (種類, 版)。描くのは blender/wa_railings.py
@@ -686,7 +691,7 @@ DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "ro
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
 # 昼の絵のアイコン・カーソル（icons.py の cell_rgba）で夜の光（半透明の灯り）を抜くシート（光を持つ物の全部ではない）:
 # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset((DECK_LAMP, QUAY_LIGHT)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
+NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
 # 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
 DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
                     "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
@@ -912,6 +917,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("pier_road", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="脚", elev=True)),
     # 空港の way（ADR 0025・#689・#829）: 大型の誘導路・路肩・曲がりの外側の路肩の端・エプロン。waytype は air。アイコンの地はマゼンタ。一覧の速度の欄は空ける
     ("taxiway_", NameKind("air", "空港の道", speed=False, mark="空")),
+    ("apron_light$", NameKind("air", "駐機場の照明塔", speed=False, mark="灯")),  # #1694
     ("apron", NameKind("air", "空港の道", speed=False, mark="空")),  # エプロン 2 種（#829）
     ("runway_overrun", NameKind("air", "空港の建物", speed=False, icon="airport_overrun")),  # 滑走路の端の建物 2 種（#831）
     ("runway_approach_lights", NameKind("air", "空港の建物", speed=False, icon="airport_lights")),
@@ -1019,6 +1025,7 @@ _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_lar
 _AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。pak256 は自分の版を作る）"
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
                    **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_TERMINALS), _AIRPORT_BUILDING_256),
+                   APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
                    **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）"),
                    **dict.fromkeys(SIDEWALK_WEEDS, "草の大きさを 128 の画素で書いている（#1517。256 は描いていない）")}
 

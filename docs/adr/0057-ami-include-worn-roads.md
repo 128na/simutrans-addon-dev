@@ -1,6 +1,6 @@
 # ADR: AMI の範囲に傷んだ路面と路肩の草・草の生えた歩道を入れる
 
-> ステータス: Accepted (2026-12-27)
+> ステータス: Accepted (2026-12-27)。追記（2026-12-28、[#1674](https://github.com/128na/simutrans-addon-dev/issues/1674)、進捗管理の決定）: どの道路にも重ねられる半透明の「路面のひび」の 2 物（軽い・重い。値と置き方は傷んだ路面と同じ）を足す。下の 5 物は名前も絵も残し、傷んだ路面の 4 物の表示名に「（一般道路用）」を足す。半透明の版に描き直す案は、黒い一般道路の上で離れるとほとんど見えず、敷いた人の道から傷みが消えて見えるので採らない
 > 由来: [#1517](https://github.com/128na/simutrans-addon-dev/issues/1517)（版の管理は [#1548](https://github.com/128na/simutrans-addon-dev/issues/1548)）・[下見の記録](../records/2026-12-27_ami-worn-roads-ideas.md)
 
 ## 背景と問題

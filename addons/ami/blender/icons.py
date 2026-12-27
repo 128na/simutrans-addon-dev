@@ -210,8 +210,10 @@ def cell_rgba(sheet, r, c):
         clear |= x[..., 3] < 1
     if sheet in (*catalog.ROPEWAY_TOWERS, *catalog.ROPEWAY_MASTS, *catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):  # 支柱の影と駅の口の夜の灯り（半透明）は、不透明にすると塊になるので外す（#1513）
         clear |= x[..., 3] < 1
+    if sheet in catalog.ROAD_WEARS and catalog.ROAD_WEARS[sheet].see_through:  # 薄いひびと縁の線は、不透明に書くカーソルで塊になるので外す（#1674）
+        clear |= x[..., 3] < 0.3
     x[clear, 3] = 0
-    if sheet in (*catalog.RAIL_CANOPIES, catalog.QUAY_LIGHT_STOP):  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）
+    if sheet in (*catalog.RAIL_CANOPIES, catalog.QUAY_LIGHT_STOP) or (sheet in catalog.ROAD_WEARS and catalog.ROAD_WEARS[sheet].see_through):  # 床の光（#1419）と半透明のひび（#1674）は本体と同じ濃さで重ねる（不透明にすると黒い塊になる）
         x[~clear, 3] = np.where(x[~clear, 3] < 1, (31 - np.round(255 - x[~clear, 3] * 255) // 8) / 32, 1)
         return x
     # 半透明のガラス（チューブのカバー。#443）も不透明として重ねる（アイコン・カーソルは 32 画素の小さな絵で、半透明のままだと
@@ -561,6 +563,8 @@ def icon_picture(d, info, dats):
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     big = layers(d, keys, extend=True)
+    if info["name"] == catalog.APRON_LIGHT:  # 照明塔（#1694）は、左上の「灯」に灯の列が隠れないように、右へ 5px 寄せる
+        return np.roll(down(center_crop(big, 2 * ICON * SCALE), 2 * SCALE), 5, axis=1)  # 切り出しは中身を中心にするので、縮めた後でずらす
     if info["name"] == catalog.TRUSS_BRIDGE:  # 鉄橋（#1329）は背が高く、1/2 だと骨組みの一部しか入らず橋に見えないので、1/4 に縮める
         return down(center_crop(big, 4 * ICON * SCALE), 4 * SCALE)
     if info["name"] == catalog.SIDEWALK_STAIRS_BRIDGE:  # 歩道橋（#1596）も、1/2 だと段の横縞しか入らないので、階段 1 つの全体を 1/4 で見せる

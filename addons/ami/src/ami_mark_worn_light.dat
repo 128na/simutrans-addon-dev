@@ -1,4 +1,4 @@
-# AMI: ami_mark_worn_light（CC BY 4.0）。一般道路に重ねて敷く傷んだ路面・路肩の草の way（#1517）。シートは blender/render.py が描く（worn_road.py）
+# AMI: ami_mark_worn_light（CC BY 4.0）。道路に重ねて敷く傷んだ路面・路肩の草・ひびの way（#1517・#1674）。シートは blender/render.py が描く（worn_road.py）
 obj=way
 name=ami_mark_worn_light
 copyright=AMI (CC BY 4.0)

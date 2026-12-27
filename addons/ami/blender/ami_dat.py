@@ -1095,7 +1095,7 @@ ROAD_WEEDS_VALUES = dict(ROAD_WEAR_VALUES, cost=500)
 def road_wear_dat_text(name):
     """傷んだ路面と路肩の草の dat。セルは一般道路と同じ並び（IMAGES の全部）で、雪の絵（[1]）は catalog.ROAD_WEAR_SNOW_ROWS 行下"""
     v = ROAD_WEAR_VALUES if catalog.ROAD_WEARS[name].wear else ROAD_WEEDS_VALUES
-    out = _head(f"# AMI: {name}（CC BY 4.0）。一般道路に重ねて敷く傷んだ路面・路肩の草の way（#1517）。シートは blender/render.py が描く（worn_road.py）",
+    out = _head(f"# AMI: {name}（CC BY 4.0）。道路に重ねて敷く傷んだ路面・路肩の草・ひびの way（#1517・#1674）。シートは blender/render.py が描く（worn_road.py）",
                 "way", name, v["intro_year"],
                 after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
     for season in (0, 1):
@@ -1384,6 +1384,15 @@ def sidewalk_wall_dat_text(name, sheet, values=None, kind="歩道の柵", road=F
         if key not in SIDEWALK_WALL_KEYS or idx in SWITCH_IDX:
             continue
         out += _back_front(key, idx, sheet, row, col)
+    return NL.join(out) + NL
+
+
+def apron_light_dat_text(name):
+    """駐機場の照明塔（#1694）の way-object の dat（waytype=air・own_waytype=air。電化ではない）。どのつながり方でも同じ 1 枚の奥の絵。
+    道の速さは縛らない（架線でないため）。topspeed は way-object どうしの置き換えに使われる"""
+    out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。駐機場の照明塔（空港の道に重ねる way-object）。シートは blender/render.py が描く（apron_light.py）",
+                       name, SIDEWALK_LIGHT_LOW_VALUES, "air", "air", name)
+    out += [f"backimage[{key}]={name}.0.2,{OFFSET}" for key in ("-", "n", "s", "e", "w", "ns", "ew", "ne", "nw", "se", "sw", "nse", "new", "nsw", "sew", "nsew")]
     return NL.join(out) + NL
 
 
@@ -2114,6 +2123,7 @@ def write_all():
     for name, variant in catalog.SIDEWALK_LIGHTS.items():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_VALUES[variant], f"歩道の街灯（{variant}）"))
     put(catalog.QUAY_LIGHT, sidewalk_wall_dat_text(catalog.QUAY_LIGHT, catalog.QUAY_LIGHT, SIDEWALK_LIGHT_LOW_VALUES, "岸壁の照明（舗装の版）"))
+    put(catalog.APRON_LIGHT, apron_light_dat_text(catalog.APRON_LIGHT))
     for name, (kind, version) in catalog.SIDEWALK_WA_LAMPS.items():  # 石灯籠・行灯の街灯（#1506）: 値は歩道の低い街灯と同じ
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_LOW_VALUES, f"歩道の{WA_LAMP_KINDS[kind]}（{version}）"))
     for name, (kind, version) in catalog.SIDEWALK_WA_RAILS.items():
