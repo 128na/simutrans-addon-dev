@@ -59,9 +59,10 @@ def dat_blocks(path):
 
 
 def is_hidden_way(keys):
-    """道具の一覧に出ない道（前の版の温泉街の橋の道。icon が無い。#1594）か。アイコンの付け忘れを飛ばさないよう、名前で見分ける。keys はキーが小文字の {キー: 値}。
+    """道具の一覧に出ない道（前の版の温泉街の橋の道。icon が無い。#1594）か。ほかの道のアイコンの付け忘れを飛ばさないよう名前も見て、
+    版を配る前の比べで前の版の dat（アイコンのある道）を飛ばさないよう icon も見る。keys はキーが小文字の {キー: 値}。
     新しく敷けないので、敷いて確かめる道具と、遊ぶ人向けの一覧は飛ばす"""
-    return keys.get("obj") == "way" and keys.get("name", "").startswith("ami_sidewalk_bridge_")
+    return keys.get("obj") == "way" and "icon" not in keys and keys.get("name", "").startswith("ami_sidewalk_bridge_")
 
 
 def read_dats(src):

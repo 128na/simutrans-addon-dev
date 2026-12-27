@@ -408,7 +408,7 @@ def pick_units(all_objs, shard, only):
         i, n = shard
         picked = set(units[(i - 1) * len(units) // n:i * len(units) // n])
     if only:
-        by_name = {o["name"]: unit_of(o) for o in all_objs}
+        by_name = {o["name"]: unit_of(o) for o in all_objs if not is_hidden_way(o["keys"])}  # 隠した道は同じ名前の橋の単位を上書きしない（#1594）
         want = set()
         for name in only:
             if name in units:
@@ -460,7 +460,7 @@ def collect(src, shard=None, only=None, cross=False, defer=False):
     filtered = picked is not None
     cross = cross or not filtered
     read_all = cross and not defer  # 全部のアイコンを読んで比べるのは、この流し自身が全体の検査を見るとき
-    unit_by_name = {o["name"]: unit_of(o) for o in all_objs}
+    unit_by_name = {o["name"]: unit_of(o) for o in all_objs if not is_hidden_way(o["keys"])}  # pick_units と同じ
     errors = []
 
     def base_of(name):

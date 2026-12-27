@@ -14,6 +14,8 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pack"))
+for folder in ("blender", "checks"):
+    sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", folder))
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 BRIDGE_LINE = re.compile(r"^(back|front)(image2?|start2?|ramp2?)\[([nswe]+)\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-32$", re.M)
@@ -106,6 +108,23 @@ class OnsenBridgeDat(unittest.TestCase):
                     px = rgba[row * size:(row + 1) * size, column * size:(column + 1) * size]
                     drawn = (px[..., 3] > 0) & ~(px[..., :3] == (231, 255, 255)).all(-1)
                     self.assertTrue(drawn.any(), (name, row, column))
+
+    def test_only_the_bridge_way_without_icon_is_skipped(self):
+        """前の版の dat（アイコンのある高架の道）は、版を配る前の保存データの比べで敷くので飛ばさない。ほかの道のアイコンの付け忘れも飛ばさない"""
+        from check_lib import is_hidden_way
+        for name, *_ in names():
+            self.assertTrue(is_hidden_way({"obj": "way", "name": name}), name)
+            self.assertFalse(is_hidden_way({"obj": "way", "name": name, "icon": "> " + name + ".0.0"}), name)
+            self.assertFalse(is_hidden_way({"obj": "bridge", "name": name}), name)
+        self.assertFalse(is_hidden_way({"obj": "way", "name": "ami_sidewalk"}))
+
+    def test_icon_check_picks_the_bridge_not_the_hidden_way(self):
+        """check_icons.py の --only が、同じ名前の道でなく橋の dat を検査の単位にする（道は何も検査しないので、素通りする）"""
+        import check_icons
+        from check_lib import read_dats
+        objs = read_dats(SRC)
+        for name, *_ in names():
+            self.assertEqual(check_icons.pick_units(objs, None, [name]), {name}, name)
 
     def test_packed_into_the_extra_pak(self):
         import build
