@@ -81,15 +81,19 @@ def hole():
 
 
 class Model:
-    """部品の置き場。座標は向き 0 の形で書き、turn（90 度単位、反時計回り）で回す"""
-    def __init__(self, turn, snow):
-        self.turn, self.snow, self.jobs, self.ghosts = turn, snow, [], []
+    """部品の置き場。座標は向き 0 の形で書き、turn（90 度単位、反時計回り）で回す。slope = (高い側の向き, 段) なら、その坂の地面に沿って傾ける"""
+    def __init__(self, turn, snow, slope=None):
+        self.turn, self.snow, self.slope, self.jobs, self.ghosts = turn, snow, slope, [], []
         self.cv = K.Canvas()
 
     def at(self, p):
         x, y, z = p
         for _ in range(self.turn):
             x, y = -y, x
+        if self.slope:                       # 低い側の辺が z=0、高い側の辺が段の高さ。壁の面は垂直のまま上下にずらす
+            d, lev = self.slope
+            dx, dy = ARMS[d]
+            z += lev * K.H * (x * dx + y * dy + 5) / 10
         return np.array([x, y, z], float)
 
     def mesh(self, verts, faces, m):
@@ -228,14 +232,14 @@ def under(m, exits):
                 m.tube(q[1], q[2], 0.17, PHASES[i])
 
 
-def draw(name, turn, snow, build):
+def draw(name, turn, snow, build, slope=None):
     """1 マスを描いて 256px の RGB を返す"""
     clear_models()
     scene = bpy.context.scene
     set_anchor(K.CY * SCALE)
     keep = scene.render.resolution_x, scene.render.resolution_y
     scene.render.resolution_x = scene.render.resolution_y = K.CELL
-    m = Model(turn, snow)
+    m = Model(turn, snow, slope)
     build(m)
     scene.render.filepath = os.path.join(R.WORK, f"{name}.png")
     bpy.ops.render.render(write_still=True)
@@ -268,10 +272,11 @@ UNDER_CELLS = {(0, 0): "ns", (0, 1): "ew", (0, 2): "ne", (0, 3): "nw", (0, 4): "
 
 
 def under_sheet(name):
-    """行 0・1 = 洞道、行 2・3 = 坂の鉄塔（夏・雪。列 = 1 段の高い側 n・w・s・e、2 段の n・w・s・e。坑口を取り壊した跡に残る線の絵）"""
+    """行 0・1 = 洞道、行 2・3 = 坂の洞道（列 = 1 段の高い側 n・w・s・e、2 段の n・w・s・e）。地下に雪は無いので、行 3 は行 2 と同じ絵"""
     cells = {rc: draw(f"{name}_{exits}", 0, False, lambda m, exits=exits: under(m, exits)) for rc, exits in UNDER_CELLS.items()}
-    for snow in (0, 1):
-        for lev in (1, 2):
-            for i, d in enumerate("nwse"):
-                cells[2 + snow, 4 * lev - 4 + i] = K.cell_image(K.K275, "mast", "ns" if d in "ns" else "ew", (d, lev), bool(snow))
+    for lev in (1, 2):
+        for i, d in enumerate("nwse"):
+            exits = "ns" if d in "ns" else "ew"
+            im = draw(f"{name}_{exits}_up{d}{lev}", 0, False, lambda m: under(m, exits), (d, lev))
+            cells[2, 4 * lev - 4 + i] = cells[3, 4 * lev - 4 + i] = im
     K.save_cells(name, cells, 4, 8)

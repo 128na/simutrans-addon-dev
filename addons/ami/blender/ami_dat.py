@@ -937,7 +937,7 @@ POWER_UNDER_KEYS = tuple((f"{key}[{idx}]", 0, c) for c, keys in enumerate((
     ("image:-", "image:n", "image:s", "image:ns", "diagonal:nw", "diagonal:ne"), ("image:e", "image:w", "image:ew", "diagonal:sw", "diagonal:se"))) for key, idx in
     (k.split(":") for k in keys)) + tuple((f"image[{d}]", r, c) for r, c, d in (
         (0, 2, "ne"), (0, 3, "nw"), (0, 4, "se"), (0, 5, "sw"), (0, 6, "nse"), (0, 7, "new"), (1, 0, "nsw"), (1, 1, "sew"), (1, 2, "nsew")))
-# 坂の絵: 坑口を取り壊した跡に洞道の way が地上の坂に残ることがあるので、275kV の鉄塔を入れておく（本体の bauer/tunnelbauer.cc）。行 2 = 夏・3 = 雪
+# 坂の絵: 地下の坂の洞道（#1672）。坑口を取り壊した跡の地上の坂にも同じ絵が出る（本体は坂の絵を傾きと雪だけで選ぶ）。行 2 = 夏・3 = 雪（同じ絵）
 POWER_UNDER_SLOPES = tuple((f"imageup{two}[{idx}]", 2, 4 * k + i) for k, two in enumerate(("", "2")) for i, idx in enumerate(("12", "9", "3", "6")))
 
 
