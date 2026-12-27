@@ -38,6 +38,19 @@ REQUIRED = {
 }
 
 
+class RoadWearDatTest(unittest.TestCase):
+    def test_values_and_snow_rows(self):
+        """傷んだ路面と路肩の草（#1517）: 維持費 0、草だけは半分の値段、雪の絵は ROAD_WEAR_SNOW_ROWS 行下"""
+        for name, wear in catalog.ROAD_WEARS.items():
+            lines = dict(l.split("=", 1) for l in ami_dat.road_wear_dat_text(name).splitlines() if "=" in l)
+            self.assertEqual("1000" if wear.wear else "500", lines["cost"], name)
+            self.assertEqual("0", lines["maintenance"], name)
+            key, idx, row, col = ami_dat.IMAGES[0]
+            for season in (0, 1):
+                want = f"{name}.{row + season * catalog.ROAD_WEAR_SNOW_ROWS}.{col},"
+                self.assertTrue(lines[f"{key}{idx}[{season}]"].startswith(want), name)
+
+
 class CatalogNameTest(unittest.TestCase):
     def test_track_and_road_names(self):
         t = catalog.Track("rail_ballast")
