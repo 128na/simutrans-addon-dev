@@ -1353,3 +1353,11 @@ ami_wave_stop_left
 Wave-dissipating blocks (left end facing the sea, ship stop)\n\n(AMI. Place next to an outer corner, where the corner is on your left as you face the sea from land. It covers the half of the corner tile nearer to this tile)
 ami_wave_stop_right
 Wave-dissipating blocks (right end facing the sea, ship stop)\n\n(AMI. Place next to an outer corner, where the corner is on your right as you face the sea from land. It covers the half of the corner tile nearer to this tile)
+ami_ground_stairs
+Passenger stair truck\n\n(AMI. Station extension: build next to a station. Hold Ctrl while picking the tool to choose the direction. It paints its own apron, so remove any apron from the tile first. It cannot share a tile with the apron light mast. The corner tiles around a large stand are a good spot, clear of the wings.)
+ami_ground_carts
+Baggage cart train\n\n(AMI. Station extension: build next to a station. Hold Ctrl while picking the tool to choose the direction. It paints its own apron, so remove any apron from the tile first. It cannot share a tile with the apron light mast. The corner tiles around a large stand are a good spot, clear of the wings.)
+ami_ground_fuel
+Fuel and ground power trucks\n\n(AMI. Station extension: build next to a station. Hold Ctrl while picking the tool to choose the direction. It paints its own apron, so remove any apron from the tile first. It cannot share a tile with the apron light mast. The corner tiles around a large stand are a good spot, clear of the wings.)
+ami_fire_station
+Fire station\n\n(AMI)
