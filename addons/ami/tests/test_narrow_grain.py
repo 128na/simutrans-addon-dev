@@ -31,6 +31,27 @@ class NarrowGrain(unittest.TestCase):
                     moved = self.flat(style, (BOX[0] + dy, BOX[1] + dy, BOX[2] + dx, BOX[3] + dx))
                     np.testing.assert_allclose(moved, base)
 
+    def test_grain_fades_at_the_road_edge_but_not_at_the_tile_edge(self):
+        rgb = np.full((128, 128, 3), 130.0)
+        keep = np.zeros((128, 128), bool)
+        keep[:, 32:96] = True                   # 道は 32〜95 列
+        own = np.zeros((128, 128), bool)
+        own[:, 32:] = True                      # 左は持ち分の外（隣のマス）、右は持ち分の中の道の外
+        for style in N.STYLES:
+            with self.subTest(style=style):
+                got = N.grain(style, rgb, keep, own, BOX)[..., 0] - 130.0
+                full = self.flat(style, BOX)[..., 0] - 130.0
+                np.testing.assert_allclose(got[:, 32:34], full[:, 32:34])          # タイルの辺は弱めない
+                np.testing.assert_allclose(got[:, 95], full[:, 95] * N.CORE_FADE ** 2)
+                np.testing.assert_allclose(got[:, 94], full[:, 94] * N.CORE_FADE)
+
+    def test_summer_cells_get_grain(self):
+        own = np.ones((128, 128), bool)
+        for style in N.STYLES:
+            with self.subTest(style=style), mock.patch.object(N, "grain", wraps=N.grain) as grain:
+                N.paint(style, "straight", "ns", None, False, BOX, own)
+                grain.assert_called_once()
+
     def test_snow_cells_get_no_grain(self):
         own = np.ones((128, 128), bool)
         for style in N.STYLES:
