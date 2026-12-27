@@ -12,11 +12,20 @@
 色 road 96,132,196 40,64,120
 色 tram 214,160,0 140,92,0
 ami_air_stop_large air airport_stand - - - - -
+ami_air_stop_large_bridge air airport_stand 橋 - - - 橋
+ami_airport_lounge air station 待 - - - 待
+ami_airport_terminal_annex air station 別 - - - 別
+ami_airport_terminal_annex_solar air station 陽 - - - 陽
+ami_airport_terminal_corner air station 角 - - - 角
+ami_airport_terminal_corridor air station 廊 - - - 廊
+ami_airport_terminal_deck air station 展 - - - 展
+ami_airport_terminal_main air station 本 - - - 本
 ami_apron air way 15 - - - 15
 ami_apron_light air wall 灯 - - - 灯
 ami_apron_line air way 17 - - - 17
 ami_canal_depot canal depot 庫 - - - 庫
 ami_canal_scenic canal way 60 - - - 60
+ami_control_tower air station 塔 - - - 塔
 ami_embankment_back tram embankment 盛 - - 後 盛後
 ami_embankment_back_closed tram embankment 盛 - - 閉 盛
 ami_embankment_back_pyramid tram embankment 盛 - - 錐 盛

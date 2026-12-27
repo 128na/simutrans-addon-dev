@@ -1143,6 +1143,24 @@ ami_hangar_3x3
 3×3 の格納庫（建物。駅の隣に置く）（AMI）
 ami_hangar_3x3_bay
 3×3 の格納庫（車庫。建物の口のマスに置く）（AMI）
+ami_air_stop_large_bridge
+大型の駐機場・固定橋つき（隣に搭乗待合を建てないとターミナルが駅につながりません）（AMI）
+ami_airport_terminal_main
+空港ターミナル（本館。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_terminal_annex
+空港ターミナル（別館。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_terminal_annex_solar
+空港ターミナル（別館・太陽光。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_terminal_deck
+空港ターミナル（展望デッキ。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_terminal_corner
+空港ターミナル（角の棟。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_terminal_corridor
+空港ターミナル（渡り廊下。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_control_tower
+管制塔（向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_lounge
+空港の搭乗待合と固定橋（固定橋つきの駐機場の隣。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_stop_rotary_bus
 停留所・ロータリーのバス停車枠（AMI）
 ami_stop_rotary_taxi

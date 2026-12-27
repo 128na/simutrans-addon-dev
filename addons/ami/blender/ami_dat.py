@@ -330,7 +330,7 @@ TUNNELS[catalog.NARROW_TUNNEL] = (catalog.NARROW_BALLAST, catalog.NARROW_TUNNEL)
 TUNNELS.update({_n: (_w, _n) for _w, _n in catalog.UNDERGROUND_WAYS.items()})  # 地下の way（#477）のトンネル。中の way はその way
 
 
-def _head(comment, obj, name, intro_year, before=(), after=()):
+def _head(comment, obj, name, intro_year, before=(), after=(), intro_month=1):
     """dat の頭の行（どの dat も共通の並び）: 注記・obj・name・copyright → before → 登場年・退役年 → after。
     before は登場年の前に置くキー（building の type・waytype など）、after は退役年の後のキー（waytype・値・icon・cursor など）。
     before・after に分けるのは、dat のキーの並びを前と変えないため（並びが変わると、比べで差分が出る）"""
@@ -341,7 +341,7 @@ def _head(comment, obj, name, intro_year, before=(), after=()):
         "copyright=AMI (CC BY 4.0)",
         *before,
         f"intro_year={intro_year}",
-        "intro_month=1",
+        f"intro_month={intro_month}",
         "retire_year=2999",
         "retire_month=1",
         *after,
@@ -1130,6 +1130,18 @@ def road_wall_clear_dat_text(name):
     return NL.join(out) + NL
 
 
+# 道具の列の後ろへ回す路面表示（#1677。特別な場面だけで使う部品）: 種類 → 登場月。列は「速さ → 登場年月 → 名前」の順（本体の bauer/wegbauer.cc の
+# compare_ways）で、路面表示はどれも速さ 1・1900 年なので、登場月だけで後ろへ回せる。2 = T 字の役割と閉じた側、3 = 左折バイパス（仲間でまとまるように分ける）
+MARKING_LATE = {
+    **{k: 2 for k in ("junction2_ts", "junction2_tb", "junction4_in_t", "junction4_out_ts", "junction4_e",
+                      "junction6_in_t", "junction6_in_tb", "junction6_m_tb", "junction6_e",
+                      "junction6_cl_n", "junction6_cl_e", "junction6_cl_s", "junction6_cl_w")},
+    **{k: 3 for k in ("bypass_a", "bypass_b", *marking_kinds.BYPASS_SINGLE,
+                      "junction4_in_bp", "junction4_out_bp", "junction6_in_bp", "junction6_out_bp")},
+}
+assert set(MARKING_LATE) <= set(marking_kinds.KINDS), "MARKING_LATE に無い種類がある（#1677）"
+
+
 def marking_dat_text(name, kind):
     """路面表示の way の dat。曲がりは曲がりのセル（斜めの絵は、曲がりと斜めを持つ種類だけ。#564）、分岐の絵は T字・十字のセル（PIER_SWITCH）。
     雪の絵（[1]）は夏と同じセル（車道は除雪した想定で、路面・白線は夏と同じ。路肩の雪は下の道路の絵。ADR 0012）。
@@ -1140,7 +1152,7 @@ def marking_dat_text(name, kind):
     front = name in catalog.MARKINGS_ELEV
     snow_rows = sheet_rows.way_snow_rows(True) if front else MARKING_ROWS
     out = _head(f"# AMI: {name}（CC BY 4.0）。道路に重ねて敷く路面表示（白線と路面）の way。種類は {kind}。シートは blender/render.py が描く",
-                "way", name, v["intro_year"],
+                "way", name, v["intro_year"], intro_month=MARKING_LATE.get(kind, 1),
                 after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
@@ -1717,6 +1729,12 @@ def fire_station_dat_text(name):
 # 車庫は level を書かない（cost_depot_air 1250000・maintenance_building 1800）。額は本体の読みとゲームで確かめた値（進捗管理から）
 LARGE_AIRPORT_VALUES = {"stand": dict(level=4), "hangar": dict(level=1), "bay": dict()}
 LARGE_AIRPORT_INTRO_YEAR = 1900
+# 地方空港の付属の建物（#1692）。cost・maintenance は書かない（大型の駐機場と同じ。本体が level と simuconf.tab から決める）。
+# 旅客の容量は level × 32（本館・角の棟 128・別館 96・展望デッキ・待合 64・渡り廊下・管制塔 32）
+AIRPORT_TERMINAL_LEVELS = {"main": 4, "annex": 3, "annex_solar": 3, "deck": 2, "corner": 4, "corridor": 1, "tower": 1, "lounge": 2}
+AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹き抜けと車寄せ）", "annex": "旅客ターミナルの別館", "annex_solar": "旅客ターミナルの別館（屋上に太陽光の板）",
+                          "deck": "旅客ターミナルの低い棟（展望デッキ）", "corner": "旅客ターミナルの角の棟（L 字に曲げる所）", "corridor": "旅客ターミナルの渡り廊下",
+                          "tower": "管制塔と事務所", "lounge": "搭乗待合と固定橋"}
 
 
 # 駅前ロータリーの停留所（#1181）。上屋の無い、停車枠の絵だけの道路の停留所。48 配置（OTRP）で曲がりにも建つ: 0〜15 が直線（偶数が南北）、
@@ -1761,6 +1779,23 @@ def airport_stand_dat_text(name):
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。大型の駐機場（停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport_large.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", LARGE_AIRPORT_VALUES["stand"], f"1,1,{sheet_rows.AIR_STAND_LAYOUTS}",
                          sheet_rows.AIR_STAND_ICON_CELL, sheet_rows.AIR_STAND_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
+
+
+def airport_stand_bridge_dat_text(name):
+    cells = [("backimage", layout, 0, 0, season, (season * sheet_rows.AIR_STAND_SNOW_ROW, layout))
+             for season in (0, 1) for layout in range(sheet_rows.AIR_STAND_LAYOUTS)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。固定橋つきの大型の駐機場（停留所。ゲートから升の辺まで固定橋を延ばし、隣の搭乗待合につなぐ）。シートは blender/render.py が描く（sheetlib の airport_large.py）",
+                         name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", LARGE_AIRPORT_VALUES["stand"], f"1,1,{sheet_rows.AIR_STAND_LAYOUTS}",
+                         sheet_rows.AIR_STAND_ICON_CELL, sheet_rows.AIR_STAND_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
+
+
+def airport_terminal_dat_text(name):
+    kind = catalog.AIRPORT_TERMINALS[name]
+    cells = [("backimage", layout, 0, 0, season, (season, layout))
+             for season in (0, 1) for layout in range(sheet_rows.AIR_BUILDING_LAYOUTS)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{AIRPORT_TERMINAL_WORDS[kind]}。空港の駅の隣に建てる付属の建物。シートは blender/render.py が描く（sheetlib の airport_terminal.py）",
+                         name, LARGE_AIRPORT_INTRO_YEAR, "extension", "air", dict(level=AIRPORT_TERMINAL_LEVELS[kind]), f"1,1,{sheet_rows.AIR_BUILDING_LAYOUTS}",
+                         sheet_rows.AIR_BUILDING_ICON_CELL, sheet_rows.AIR_BUILDING_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
 
 def airport_hangar_dat_text(name):
@@ -2261,6 +2296,9 @@ def write_all():
     put(catalog.AIRPORT_STAND, airport_stand_dat_text(catalog.AIRPORT_STAND))
     put(catalog.AIRPORT_HANGAR, airport_hangar_dat_text(catalog.AIRPORT_HANGAR))
     put(catalog.AIRPORT_HANGAR_BAY, airport_hangar_bay_dat_text(catalog.AIRPORT_HANGAR_BAY))
+    put(catalog.AIRPORT_STAND_BRIDGE, airport_stand_bridge_dat_text(catalog.AIRPORT_STAND_BRIDGE))
+    for name in catalog.AIRPORT_TERMINALS:
+        put(name, airport_terminal_dat_text(name))
     for name in catalog.TOLLGATES:
         put(name, tollgate_dat_text(name))
     put(catalog.RAIL_TURNTABLE, turntable_dat_text(catalog.RAIL_TURNTABLE))

@@ -912,7 +912,7 @@ def _render_on_pavement(name, plates, face, snow, cy, lamps=(), shadow=False, wa
         ob.visible_camera = False
     ground = load_rgba8(render_cell(name + "_plate")).astype(float)
     for ob in solids:
-        ob.visible_camera = True
+        ob.visible_camera = not ob.get("shadow_only")   # 隣の升の物の影だけを落とす物（固定橋。#1692）
     for ob in plates:
         ob.visible_camera = False
     path = render_cell(name)

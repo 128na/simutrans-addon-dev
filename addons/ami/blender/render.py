@@ -1779,6 +1779,9 @@ for _n, _k in catalog.AIRPORT_BUILDINGS.items():  # 滑走路の端の建物（#
     SHEETS[_n] = (lambda n, k: lambda: R.airport_building_sheet(R.sheet_path(n + ".png"), k))(_n, _k)
 # 大型の駐機場（停留所）と 3×3 の格納庫（建物と口の升の車庫。#1046。sheetlib の airport_large.py）
 SHEETS[catalog.AIRPORT_STAND] = lambda: R.airport_stand_sheet(R.sheet_path(catalog.AIRPORT_STAND + ".png"))
+SHEETS[catalog.AIRPORT_STAND_BRIDGE] = lambda: R.airport_stand_sheet(R.sheet_path(catalog.AIRPORT_STAND_BRIDGE + ".png"), bridge=True)   # 固定橋つき（#1692）
+for _n, _k in catalog.AIRPORT_TERMINALS.items():  # 地方空港の建物: ターミナル・管制塔・搭乗待合（#1692。sheetlib の airport_terminal.py）
+    SHEETS[_n] = (lambda n, k: lambda: R.airport_terminal_sheet(R.sheet_path(n + ".png"), k))(_n, _k)
 SHEETS[catalog.AIRPORT_HANGAR] = lambda: R.airport_hangar_sheet(R.sheet_path(catalog.AIRPORT_HANGAR + ".png"))
 SHEETS[catalog.AIRPORT_HANGAR_BAY] = lambda: R.airport_hangar_bay_sheet(R.sheet_path(catalog.AIRPORT_HANGAR_BAY + ".png"))
 for _name, _frame in catalog.ROTARY_STOPS.items():  # 駅前ロータリーの停留所（#1181）

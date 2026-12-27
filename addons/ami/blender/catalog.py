@@ -400,6 +400,13 @@ AIRPORT_STAND = f"{PREFIX}air_stop_large"
 AIRPORT_HANGAR = f"{PREFIX}hangar_3x3"
 AIRPORT_HANGAR_BAY = f"{PREFIX}hangar_3x3_bay"
 AIRPORT_LARGE_BUILDINGS = (AIRPORT_STAND, AIRPORT_HANGAR, AIRPORT_HANGAR_BAY)
+# 地方空港の建物（#1692。ADR 0060）: 固定橋つきの大型の駐機場（停留所）と、旅客ターミナル・管制塔・搭乗待合（付属の建物）。
+# 名前 → 描く種類（sheetlib の airport_terminal.py）。固定橋つきの駐機場は airport_large.py
+AIRPORT_STAND_BRIDGE = f"{PREFIX}air_stop_large_bridge"
+AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport_terminal_annex": "annex",
+                     f"{PREFIX}airport_terminal_annex_solar": "annex_solar", f"{PREFIX}airport_terminal_deck": "deck",
+                     f"{PREFIX}airport_terminal_corner": "corner", f"{PREFIX}airport_terminal_corridor": "corridor",
+                     f"{PREFIX}control_tower": "tower", f"{PREFIX}airport_lounge": "lounge"}
 # 駅前ロータリーの停留所（#1181。停車枠の絵だけのバス停。OTRP の 48 配置で曲がりにも建つ）: 名前 → 枠の種類
 ROTARY_STOPS = {f"{PREFIX}stop_rotary_bus": "bus", f"{PREFIX}stop_rotary_taxi": "taxi"}
 # 屋根つきのバス停・タクシー乗り場（#1454）: 名前 → (上屋の形, 標柱の種類)。形は sheetlib の shelter_stop.py の DESIGNS のキー
@@ -938,6 +945,16 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("stop_shelter_[a-z]+_bus$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="バ")),
     ("stop_shelter_[a-z]+_taxi$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="タ")),
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
+    ("air_stop_large_bridge$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="橋")),  # #1692
+    # 地方空港の建物（#1692）。左上の字で見分ける
+    ("airport_terminal_main$", NameKind("air", "空港の建物", speed=False, icon="station", mark="本")),
+    ("airport_terminal_annex$", NameKind("air", "空港の建物", speed=False, icon="station", mark="別")),
+    ("airport_terminal_annex_solar$", NameKind("air", "空港の建物", speed=False, icon="station", mark="陽")),
+    ("airport_terminal_deck$", NameKind("air", "空港の建物", speed=False, icon="station", mark="展")),
+    ("airport_terminal_corner$", NameKind("air", "空港の建物", speed=False, icon="station", mark="角")),
+    ("airport_terminal_corridor$", NameKind("air", "空港の建物", speed=False, icon="station", mark="廊")),
+    ("control_tower$", NameKind("air", "空港の建物", speed=False, icon="station", mark="塔")),
+    ("airport_lounge$", NameKind("air", "空港の建物", speed=False, icon="station", mark="待")),
     ("hangar_3x3_bay$", NameKind("air", "空港の車庫", speed=False, icon="airport_hangar", mark="庫")),  # アイコンは建物と同じ 3×3 の全体（icons.py）
     ("hangar_3x3$", NameKind("air", "空港の建物", speed=False, icon="airport_hangar")),
     # 料金所（ADR 0026・#690）: 道路の停留所の作りの建物。アイコンは道路の色で、左上は「料」。一覧の速度の欄は空ける
@@ -1020,7 +1037,9 @@ def name_kind(name):
 # 分岐の追加画像の提供用の dat（ex_donors）は物ではなく、ami_dat.py が別に書く。物を入れるときは、その物を指す dat（ex_donors・twin の壁・踏切）が 256 に残らないかも確かめる
 _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay。pak256 の docs/airport.md）があり、"
                       "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
+_AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。pak256 は自分の版を作る）"
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
+                   **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_TERMINALS), _AIRPORT_BUILDING_256),
                    APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
                    **dict.fromkeys((*GROUND_VEHICLES, FIRE_STATION), "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1693）"),
                    **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）"),
