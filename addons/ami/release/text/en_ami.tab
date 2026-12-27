@@ -1305,3 +1305,9 @@ ami_fishing_wooden_boat_grass
 Beached wooden boat (grass)\n\n(AMI)
 ami_fishing_boat
 Beached fishing boat\n\n(AMI)
+ami_wave_stop
+Wave-dissipating blocks (ship stop)\n\n(AMI. For straight one-level coast slopes. Adjacent tiles join 1 station. Use the left and right end versions next to an outer corner, and this version next to a quay wall. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset)
+ami_wave_stop_left
+Wave-dissipating blocks (left end facing the sea, ship stop)\n\n(AMI. Place next to an outer corner. It covers the left half of the corner tile, left as seen from land facing the sea)
+ami_wave_stop_right
+Wave-dissipating blocks (right end facing the sea, ship stop)\n\n(AMI. Place next to an outer corner. It covers the right half of the corner tile, right as seen from land facing the sea)

@@ -75,6 +75,7 @@ BG_BORROW = {
     "ami_embankment_back_pyramid": "tram_track",  # 同上
     "ami_pier_road": "road",  # 道路の下に立てる橋脚なので道路の色（#25）
     "ami_pier_road_elev": "road",  # 高架属性の橋脚（#661）は waytype が track だが、道路の高架を支える物なので道路の色（線路用の版は track のまま）
+    **{_n: "water" for _n in ("ami_wave_stop", "ami_wave_stop_left", "ami_wave_stop_right")},  # 消波ブロックの停留所（#1650）。理由は護岸の停留所と同じ
     "ami_quay_stop": "water",  # 船の停留所（type=harbour）は dat に waytype を書かないが、船のメニューに並ぶので水路の色（#1638）
     "ami_rail_turntable": "track",  # 転車台は iss と同じく road の way だが、線路につなぐ物なので線路の色（#314）
     "ami_sidewalk": "road",  # 歩道は water の way だが、道路の脇に敷く物なので道路の色（#25）

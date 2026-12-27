@@ -59,6 +59,7 @@
     src/ami_ropeway_<物>.png         ロープウェイの索・支柱・ゴンドラ・駅（ropeway.py・ropeway_models.py。#1513）
     src/ami_fishing_<物>.png         漁港の飾り（網干し場・漁具・引き揚げた船。4 向き、夏・雪。fishing.py。#1643）
     src/ami_quay_<形>.png            岸壁の護岸（straight・corner・inner の建物と、stop の船の停留所。水の側 4 向き、夏・雪。quay.py。#1638）
+    src/ami_wave_stop*.png           消波ブロックの船の停留所（真っすぐと、出角の隣の left・right。並びは ami_quay_stop と同じ。wave_blocks.py。#1650）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
@@ -107,6 +108,7 @@ import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import fishing  # noqa: E402  漁港の飾り（#1643）
 import market  # noqa: E402  漁港の荷さばき場（#1645）
 import quay  # noqa: E402  岸壁の護岸と明るいコンクリートの舗装（#1638）
+import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
@@ -1817,6 +1819,8 @@ for _pv in catalog.SIDEWALK_PAVINGS:
 # 明るいコンクリートの舗装（#1638）は、護岸の天端との境を消すために縁石と雪の縁の材質も替える。護岸の建物の版は、舗装と停留所の版のシートを読む（render_after.py）
 SHEETS[catalog.QUAY_PAVING] = lambda: quay.paving_sheet(catalog.QUAY_PAVING, SIDEWALK_LABEL, ROAD_SNOW, SIDEWALK_SNOW_SLOPE)
 SHEETS[catalog.QUAY_STOP] = lambda: quay.sheet(catalog.QUAY_STOP, "stop", ROAD_SNOW)
+for _name, _version in catalog.WAVE_STOPS.items():
+    SHEETS[_name] = (lambda n, v: lambda: wave_blocks.sheet(n, v, ROAD_SNOW))(_name, _version)
 for _name, _kind in catalog.QUAY_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: quay.sheet(n, k, ROAD_SNOW, catalog.QUAY_PAVING, catalog.QUAY_STOP))(_name, _kind)
 for _name, _v in catalog.FISHING_BUILDINGS.items():
