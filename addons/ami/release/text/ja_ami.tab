@@ -227,6 +227,16 @@ ami_maglev_tube_single
 チューブ式リニア（単線）（AMI）
 ami_maglev_tube_tunnel
 チューブ式リニアのトンネル（AMI）
+ami_mark_worn_light
+傷んだ路面（軽い）（AMI。一般道路に重ねる）
+ami_mark_worn_heavy
+傷んだ路面（重い）（AMI。一般道路に重ねる）
+ami_mark_worn_weeds_light
+傷んだ路面と路肩の草（軽い）（AMI。一般道路に重ねる）
+ami_mark_worn_weeds_heavy
+傷んだ路面と路肩の草（重い）（AMI。一般道路に重ねる）
+ami_mark_weeds
+路肩の草（AMI。一般道路に重ねる）
 ami_mark_center_yellow
 路面表示・黄色の中央線（AMI）
 ami_mark_verge
