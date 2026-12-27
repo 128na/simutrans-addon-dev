@@ -46,6 +46,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0054](../../docs/adr/0054-ami-add-ground-catenary-poles.md): 壁の無い地上の線路の架線（柱つき・柱なし）を足す
 - [ADR 0056](../../docs/adr/0056-ami-ropeway-separate-pak-with-gondolas.md): ロープウェイは別の pak にし、車両はゴンドラだけを入れる
 - [ADR 0057](../../docs/adr/0057-ami-include-worn-roads.md): 一般道路に重ねる傷んだ路面と路肩の草を足す
+- [ADR 0058](../../docs/adr/0058-ami-include-harbor-items.md): 港・漁港の景観の物（護岸・舗装・網干し場など）を範囲に入れる
 
 ## 目的と中身
 
