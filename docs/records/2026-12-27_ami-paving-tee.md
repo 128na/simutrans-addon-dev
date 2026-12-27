@@ -9,6 +9,7 @@
 ## 画像（OTRPv64、`flat_1024_left_3.sve`、等倍）
 
 - T 字の 4 向き・十字・坂: [昼](2026-12-27_ami-paving-tee/day.png)・[雪](2026-12-27_ami-paving-tee/snow.png)・[夜](2026-12-27_ami-paving-tee/night.png)
+- [4 車線の交差点（景観交差点の形）の中](2026-12-27_ami-paving-tee/junction.png): T 字の形は枝の無い側が直線に、十字の形は前と同じ全面塗り
 - [斜め](2026-12-27_ami-paving-tee/diagonal.png)
 - [青・緑・赤の縞（左が直す前）](2026-12-27_ami-paving-tee/colors.png)
 - [幹線・高速・生活道路に重ねた赤（直した後だけ）](2026-12-27_ami-paving-tee/roads.png)
