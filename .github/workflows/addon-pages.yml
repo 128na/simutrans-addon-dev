@@ -28,6 +28,11 @@ on:
 permissions:
   contents: read
 
+# main の回は 1 本ずつ順に流す（待てるのは 1 本で、それより古い待ちは取り消される）。遅れた古い回が、新しいページを上書きしない。PR の回は待たせない
+concurrency:
+  group: addon-pages-${{ github.event_name == 'pull_request' && github.run_id || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,15 +40,17 @@ jobs:
     outputs:
       deploy: ${{ steps.pages.outputs.deploy }}
     steps:
-      # 文書の画像は使わないので取らない（addon-ami.yml と同じ）
+      # ページを作るのに要る物だけを取る（リポジトリの大半は文書の画像。全部取ると、10 分の時間切れになる回があった）
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/addons/ami/docs/**/*.png
-            !/addons/ami/docs/**/*.jpg
+            /tools/
+            /addons/ami/
+            !/addons/ami/docs/
+            !/addons/ami/rounds/
+            !/addons/ami/src256/
 
       - name: 道具の版を読む
         run: grep -E '^[A-Z0-9_]+=' addons/ami/ci.env >> "$GITHUB_ENV"
@@ -86,9 +93,6 @@ jobs:
     permissions:
       pages: write
       id-token: write
-    concurrency:
-      group: addon-pages-deploy
-      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
