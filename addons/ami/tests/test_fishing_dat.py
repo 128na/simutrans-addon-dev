@@ -15,7 +15,7 @@ ADDON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ADDON, "pack"))
 
 LINE = re.compile(r"^backimage\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),(-?\d+),(-?\d+)$", re.M)
-NAMES = tuple("ami_fishing_" + n for n in ("net", "net_grass", "pots", "boxes", "wooden_boat", "wooden_boat_grass", "boat", "banya", "banya_grass", "gear_shed", "gear_shed_grass"))
+NAMES = tuple("ami_fishing_" + n for n in ("net", "net_grass", "pots", "boxes", "wooden_boat", "wooden_boat_grass", "boat", "banya", "banya_grass", "gear_shed", "gear_shed_grass", "kei_truck", "forklift"))
 LENS = (0x57, 0x65, 0x6F)   # 本体が夜に黄に光らせる色（window_dark）
 
 

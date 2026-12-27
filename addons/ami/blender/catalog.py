@@ -542,9 +542,15 @@ WAVE_STOPS = {f"{PREFIX}wave_stop": "mid", f"{PREFIX}wave_stop_left": "left", f"
 FISHING_BUILDINGS = {f"{PREFIX}fishing_{_n}": _v for _n, _v in {
     "net": ("net_a", "pave"), "net_grass": ("net_a", "grass"), "pots": ("gear_b", "pave"), "boxes": ("gear_a", "pave"),
     "wooden_boat": ("boat_a", "pave"), "wooden_boat_grass": ("boat_a", "grass"), "boat": ("boat_c", "pave"),
+    # 軽トラックとフォークリフト（#1691）: 絵は harbor_work.py
+    "kei_truck": ("kei_truck", "pave"), "forklift": ("forklift", "pave"),
     # 番屋と漁具倉庫（#1658）: 絵は fishing_sheds.py。夜は窓が灯る
     "banya": ("banya", "pave"), "banya_grass": ("banya", "grass"), "gear_shed": ("gear_shed", "pave"), "gear_shed_grass": ("gear_shed", "grass")}.items()}
 FISHING_LAYOUTS = 4
+# 荷と客を扱う岸壁の停留所の版（#1691）。絵は harbor_work.py
+QUAY_CARGO_STOP = f"{PREFIX}quay_cargo_stop"
+# 小さな漁船が横付けしている岸壁の停留所の版（#1691）。水の升に建物は建てられないので、停留所の絵を海へ張り出す。値は岸壁の停留所の版と同じ
+QUAY_BOAT_STOP = f"{PREFIX}quay_boat_stop"
 # 歩道の way の全部（地上の種類と高架）。dat・シート・アイコンの決まりは同じ
 SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS) + (SIDEWALK_ELEV,)
 # 参道の鳥居（#1504）: 敷石の歩道の way の版で、鳥居を手前の絵に持つ。絵は blender/torii.py、敷石は ami_sidewalk のシートを指す。名前 → 材
@@ -867,6 +873,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
     ("quay_stop(_left|_right)?$", NameKind("canal", "岸壁の護岸（船の停留所）", speed=False, icon="quay_stop", mark="岸")),  # #1638
     ("quay_light_stop$", NameKind("canal", "灯つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="灯")),  # #1659
+    ("quay_cargo_stop$", NameKind("canal", "荷役の岸壁（船の停留所）", speed=False, icon="quay_stop", mark="荷")),  # #1691
+    ("quay_boat_stop$", NameKind("canal", "漁船の着いた岸壁（船の停留所）", speed=False, icon="quay_stop", mark="船")),  # #1691
     ("quay_wall_stop(_left|_right)?$", NameKind("canal", "胸壁つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="波")),  # #1646
     ("quay_", NameKind("canal", "岸壁の護岸", speed=False)),
     ("lighthouse_", NameKind("canal", "小さな灯台", speed=False)),  # #1646
