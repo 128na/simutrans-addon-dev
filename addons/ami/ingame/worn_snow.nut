@@ -4,8 +4,8 @@
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> NUT=ingame/worn_snow.nut bash ingame/game.sh
 // 返り値: 敷けなかった物。敷けたかは「置けなかった=0」で見る。
 //
-// 区画（原点から）: 直線 東西 y=0 / 南北 x=12、曲がり (15..19,0..5)、T 字 (23,3)、十字 (30,3)、行き止まり (35,0..3)、
-// 斜め y=10..16、坂 y=21、1 マスだけ y=26（東西の道）・x=20（南北の道）・斜めの道 (24..30, 25..)、生活道路 y=32
+// 区画（原点から）: 直線 東西 y=0 / 南北 x=12、曲がり (15..20,0..5)、T 字 (23,3)、十字 (30,3)、行き止まり (36,0..3)、
+// 斜め y=10..16、坂 y=21、1 マスだけ y=26（東西の道）・x=20（南北の道）・斜めの道 (24..30, 22..28)・十字 (34,25)・曲がり (40,26)、生活道路 y=32
 local OX = 200;
 local OY = 100;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
@@ -43,12 +43,13 @@ stair(10, 10, 6, "ami_mark_worn_weeds_heavy");
 for (local y = 19; y <= 23; y++) for (local x = 5; x <= 7; x++) for (local k = 0; k < 2; k++) tr("丘", @() command_x.set_slope(pub, g(x, y), slope.all_up_slope));
 for (local y = 19; y <= 23; y++) { tr("坂", @() command_x.set_slope(pub, g(4, y), 24)); tr("坂", @() command_x.set_slope(pub, g(8, y), 56)); }
 both(1, 21, 11, 21);
-// 1 マスだけ: 東西の道・南北の道・斜めの道・十字・行き止まりに 1 マス重ねる
+// 1 マスだけ: 東西の道・南北の道・斜めの道・十字・曲がりに 1 マス重ねる
 way("ami_road_general", 0, 26, 12, 26); way("ami_mark_worn_heavy", 2, 26, 2, 26); way("ami_mark_worn_heavy", 6, 26, 6, 26);
 way("ami_mark_worn_weeds_heavy", 9, 26, 9, 26);
 way("ami_road_general", 20, 20, 20, 30); way("ami_mark_worn_heavy", 20, 23, 20, 23); way("ami_mark_worn_weeds_heavy", 20, 27, 20, 27);
 stair(24, 22, 6, null); way("ami_mark_worn_heavy", 26, 25, 26, 25); way("ami_mark_worn_heavy", 28, 26, 28, 26);
 way("ami_road_general", 34, 22, 34, 28); way("ami_road_general", 31, 25, 37, 25); way("ami_mark_worn_heavy", 34, 25, 34, 25);
+way("ami_road_general", 40, 22, 40, 26); way("ami_road_general", 40, 26, 44, 26); way("ami_mark_worn_heavy", 40, 26, 40, 26);
 // 生活道路（40 km/h）に重ねた雪の確かめ
 both(0, 32, 9, 32, "ami_mark_worn_heavy", "ami_road_local");
 gui.close_all_windows();
