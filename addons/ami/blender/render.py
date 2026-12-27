@@ -2270,8 +2270,10 @@ SHEETS[catalog.SUSPENSION_BRIDGE] = lambda: suspension_bridge.sheet(catalog.SUSP
 SHEETS[catalog.SIDEWALK_STAIRS_BRIDGE] = lambda: sidewalk_stairs_bridge.sheet(catalog.SIDEWALK_STAIRS_BRIDGE, SIDEWALK_DECK_LOOK)
 # 斜面を登るロープウェイ（#1513）: 索・支柱・駅・ゴンドラ（ropeway.py。並びはそのファイルの先頭）
 SHEETS[catalog.ROPEWAY_CABLE] = lambda: ropeway.cable_sheet(catalog.ROPEWAY_CABLE)
-for _n, _k in zip(catalog.ROPEWAY_TOWERS, ("tube", "truss")):
+SHEETS[catalog.ROPEWAY_ROPE] = lambda: ropeway.rope_sheet(catalog.ROPEWAY_ROPE)
+for _n, _m, _k in zip(catalog.ROPEWAY_TOWERS, catalog.ROPEWAY_MASTS, ("tube", "truss")):
     SHEETS[_n] = (lambda n, k: lambda: ropeway.tower_sheet(n, k))(_n, _k)
+    SHEETS[_m] = (lambda n, k: lambda: ropeway.mast_sheet(n, k))(_m, _k)
 for _n, _k in zip((*catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL), ("base_station", "summit_station", "base_hall")):
     SHEETS[_n] = (lambda n, k: lambda: ropeway.station_sheet(n, k))(_n, _k)
 for _n, _k in zip(catalog.ROPEWAY_GONDOLAS, ("tram", "cabin")):

@@ -208,7 +208,7 @@ def cell_rgba(sheet, r, c):
         clear |= x[..., 3] < 1
     if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIDEWALK_TORII or sheet in catalog.SIGN_TORII or sheet in catalog.SIDEWALK_WA_LAMPS or sheet in catalog.SIDEWALK_WA_RAILS:  # 小物・鳥居・石灯籠と行灯（#1506）・和風の柵（#1507）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
         clear |= x[..., 3] < 1
-    if sheet in (*catalog.ROPEWAY_TOWERS, *catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):  # 支柱の影と駅の口の夜の灯り（半透明）は、不透明にすると塊になるので外す（#1513）
+    if sheet in (*catalog.ROPEWAY_TOWERS, *catalog.ROPEWAY_MASTS, *catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):  # 支柱の影と駅の口の夜の灯り（半透明）は、不透明にすると塊になるので外す（#1513）
         clear |= x[..., 3] < 1
     x[clear, 3] = 0
     if sheet in (*catalog.RAIL_CANOPIES, catalog.QUAY_LIGHT_STOP):  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）

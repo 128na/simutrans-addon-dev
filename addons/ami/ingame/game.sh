@@ -6,6 +6,7 @@
 #   GAME_DIR=<検証用のフォルダ> PORT=47300 NUT=ingame/sidewalk_struct.nut bash ingame/game.sh   … 起動して NUT を流す
 #   PORT=47300 NUT=<見本> bash ingame/game.sh RUN                                         … 動いているゲームに NUT を流す
 #   PORT=47300 OUT=work/x SPOTS="名前:x:y 名前:x:y" bash ingame/game.sh CAPTURE             … 等倍（ZOOM）で場所ごとに撮る
+#     ZOOM は gui.set_zoom の番号（3 が等倍。小さいほど寄り、4 からは縮小）。開いた道具の窓を撮るときは、CAPTURE は移動で窓が閉じるので、mcp の --capture を直に使う
 #   PORT=47300 bash ingame/game.sh STOP                                                    … 閉じて写しを消す
 # SPOTS の x:y は地図の絶対のタイル座標（NUT の原点 OX・OY からの相対ではない。原点から (dx, dy) の所は OX+dx:OY+dy）。
 # OX を渡して敷いた場所（SNOW=1 も）を撮るときは、SPOTS の x もずらした後の値にする

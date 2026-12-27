@@ -89,7 +89,9 @@ function ropeway() {
   tr("山麓の駅", @() command_x.build_station(pl, g(18, 12), building_desc_x("ami_ropeway_base")));
   tr("展望台の駅", @() command_x.build_station(pl, g(18, -8), building_desc_x("ami_ropeway_summit")));
   stop("ami_ropeway_hall", 19, 12);
-  foreach (y in [10, 5, 0, -2, -4, -6]) obj("ami_ropeway_tower_tube", 18, y, 18, y);
+  local M = way_desc_x("ami_ropeway_mast_tube"), ONE = {vehicle_offset = -32, allow_closed_diagonal = false};
+  foreach (y in [10, 5, 0, -2, -4, -6]) tr("支柱 " + y, @() command_x.build_road(pl, g(18, y), g(18, y), M, true, ONE));
+  tr("重ねる索", @() command_x.build_wayobj(pl, g(18, 12), g(18, -8), wayobj_desc_x("ami_ropeway_rope")));
   foreach (q in [["ami_grove_deep", 19, -8], ["ami_grove_bright", 17, -6], ["ami_grove_deep", 20, -6]]) house(q[0], q[1], q[2], (q[1] + 8) % 4);
   local d = building_desc_x.get_building_list(building_desc_x.depot);
   local dep = null; foreach (b in d) if (b.get_name() == "ami_monorail_depot") dep = b;

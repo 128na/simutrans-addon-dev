@@ -666,7 +666,9 @@ class Depot:
 
 # 斜面を登るロープウェイ（#1513。ADR 0056）。pak は ami_ropeway.pak だけ（全部入りの ami.pak には入れない。build.py の belongs）
 ROPEWAY_CABLE = f"{PREFIX}ropeway_cable"  # 索の way（monorail_track の地上。車両オフセット量で 1 マス複線）
-ROPEWAY_TOWERS = (f"{PREFIX}ropeway_tower_tube", f"{PREFIX}ropeway_tower_truss")  # 支柱の way-object（鋼管・鉄塔）
+ROPEWAY_TOWERS = (f"{PREFIX}ropeway_tower_tube", f"{PREFIX}ropeway_tower_truss")  # 旧い支柱の way-object（鋼管・鉄塔）。道具には出さない（#1675）
+ROPEWAY_MASTS = (f"{PREFIX}ropeway_mast_tube", f"{PREFIX}ropeway_mast_truss")  # 支柱の way（鋼管・鉄塔。索の way を支柱のマスだけ敷き直す。#1675）
+ROPEWAY_ROPE = f"{PREFIX}ropeway_rope"  # 索の way-object（ゴンドラの上に重ねる。#1675）
 ROPEWAY_STATIONS = (f"{PREFIX}ropeway_base", f"{PREFIX}ropeway_summit")  # 山麓・山頂の駅（stop）
 ROPEWAY_HALL = f"{PREFIX}ropeway_hall"  # 駅舎（extension）
 ROPEWAY_GONDOLAS = (f"{PREFIX}ropeway_tram", f"{PREFIX}ropeway_cabin")  # 交走式・循環式のゴンドラ（AMI で車両を持つのはこれだけ）
@@ -869,6 +871,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # ロープウェイ（#1513）: 地の色はモノレール。駅と駅舎は下の行
     ("ropeway_cable$", NameKind("monorail", "ロープウェイの索")),
     ("ropeway_tower_", NameKind("monorail", "ロープウェイの支柱", speed=False, mark="柱")),
+    ("ropeway_mast_", NameKind("monorail", "ロープウェイの支柱")),
+    ("ropeway_rope$", NameKind("monorail", "ロープウェイの索（重ねる）", speed=False, mark="重")),
     ("ropeway_(tram|cabin)$", NameKind("monorail", "ロープウェイのゴンドラ")),
     ("ropeway_hall$", NameKind("monorail", "ロープウェイの駅舎", speed=False, icon="station", mark="舎")),
     ("ropeway_", NameKind("monorail", "ロープウェイの駅", speed=False, icon="station", mark="駅")),
