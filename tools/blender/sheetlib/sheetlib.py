@@ -45,6 +45,7 @@ from .core import (  # noqa: F401
     TRACK_PROFILES,
     TRANSPARENT,
     WORK,
+    shared_dir,
     apply_slope,
     arc,
     boolean,
@@ -3252,14 +3253,14 @@ def run_targets(sheets, default_targets):
     targets = run_checks.render_targets(sys.argv, sheets, default_targets)
     if LAYOUT:
         import shutil
-        dbg = os.path.join(WORK, "layout")
+        dbg = os.path.join(shared_dir(WORK), "layout")
         os.makedirs(dbg, exist_ok=True)
         for f in os.listdir(SRC):
             if f.endswith(".dat"):
                 shutil.copy(os.path.join(SRC, f), dbg)
         SRC = dbg
     elif ONLY:
-        SRC = os.path.join(WORK, "only")
+        SRC = os.path.join(shared_dir(WORK), "only")
     os.makedirs(WORK, exist_ok=True)
     os.makedirs(SRC, exist_ok=True)
     setup_scene()

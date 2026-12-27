@@ -84,7 +84,8 @@ AMI の動作検証は `flat_1024_left_3.sve`（検証用のフォルダ `addon_
 #### 8.2.4 描画（シート・sheetlib・測る道具）
 
 - blender-poc の坂の測り方（`slope_measure.py`）: このアドオンのレールは「赤 − 青」の大きい行で探す。赤みの強いさび色を道床に塗ると、さびをレールと取り違えて寄りが最大 1px ずれた。汚れの色の赤みは抑える（2026-11-15）
-- 描画: セルごとの生の絵は `work/<シート>_<セル>.png` に書かれ、レイアウト検証用モード（`SHEET_LAYOUT=1`）でも同じ名前になる。同じシートの通常の描画と同時に動かすと、互いのセルを取り込んだシートができた（AMI の在来線、2026-11-17）。順に動かす
+- 描画: 途中のセル・マスクの置き場は、`render_parallel.py` の回が `work/c/<対象>/`、直に流す `render.py` が `work/`（256 は `work256/`）。セルの名前は対象をまたいで同じ物があり（行灯の灯 `wa_lamp_andon` は灯と柵の 4 対象が描く）、同じ置き場だと、片方がマスクを消して描き直す間にもう片方が読んで失敗する（4 本を同時に 60 回ずつ描くと 240 回中 14 回。2026-12-27、Windows、#1631）。一時の置き場を替える入口は `tools/blender/cell_dirs.py` の `cell_dir` を通し、出力（`work/layout`・`work/only`）は分けない
+- 描画: セルごとの生の絵は `<途中の置き場>/<シート>_<セル>.png` に書かれ、レイアウト検証用モード（`SHEET_LAYOUT=1`）でも同じ名前になる。同じシートの通常の描画と同時に動かすと、互いのセルを取り込んだシートができた（AMI の在来線、2026-11-17）。順に動かす
 - 描画: 雪のような明るい青みの色は、まだらや発光で明るい粒が透明色（231,255,255）に近づき、`sheet_audit.py` の透明色に近い画素（near_key）の候補になる。雪の色は赤を緑より上にして透明色から離す（AMI の道路の雪は 0.88・0.86・0.97。0.86・0.86・0.97 では歩道のセルに候補が 3 つ出た。`docs/records/2026-11-20_ami-road-refine-round3.md`、2026-11-20）
 - 描画（Python）: `sheetlib/__init__.py` は部品の関数を、モジュールと同じ名前で出す（`monorail_parts` など）。`import sheetlib.monorail_parts as MP` はモジュールでなく関数を返し、`MP._M_MONO_BEAM = ...` は黙って関数の属性になる。モジュールは `sys.modules["sheetlib.monorail_parts"]` から引く（2026-11-22、#154。[記録](../records/2026-11-22_ami-monorail-weathering.md)）
 - 描画（Python）: モジュールを分けて関数や定数を移したとき（空港の大型の駐機場・格納庫を `airport.py` から `airport_large.py` へ移した #1079 など）、`sheetlib.airport` に旧名を読ませる口を残しても、移した名前の差し替え（ラウンドの `apply` が `sys.modules["sheetlib.airport"]` 越しに値や関数を書き換える、`mock.patch.object(airport, 名前)`）は効かない。`airport_large.py` のコードは自分のモジュールの名前を読み、エラーも出ない。差し替えるときは、その名前を今持つモジュール（`sys.modules["sheetlib.airport_large"]`）を引く（2026-12-21、#1079 の reviewer の指摘）

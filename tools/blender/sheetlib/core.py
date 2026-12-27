@@ -12,6 +12,7 @@ import numpy as np
 from mathutils import Vector
 
 import shared_parts
+from cell_dirs import cell_dir, shared_dir
 import sheet_dims
 import sheet_settings
 from .layout_colors import layout_rgb
@@ -20,7 +21,8 @@ from .layout_colors import layout_rgb
 ROOT = os.getcwd()  # アドオンのディレクトリ（入口はそこで動かす）
 
 # pak128 以外の大きさ（sheet_settings.SUFFIX が空でない）は、出力先を分ける（work256・src256）。pak128 の絵・途中のセルと混ざらず、同時に描いても名前がぶつからない
-WORK = os.path.join(ROOT, "work" + sheet_settings.SUFFIX)
+# 途中のセル・マスクは対象ごとのフォルダに書く（cell_dirs.py。#1631）
+WORK = cell_dir(os.path.join(ROOT, "work" + sheet_settings.SUFFIX))
 
 SRC = os.path.join(ROOT, "src" + sheet_settings.SUFFIX)
 

@@ -1,5 +1,6 @@
 """render_parallel.py が、呼ぶ場所の違い（#512）と Blender の場所が無いことを、何も書く前に止めること。Blender は使わない。"""
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,6 +81,91 @@ class RenderParallelPlaceTest(unittest.TestCase):
             self.assertEqual(r.returncode, 1, r.stderr.decode(errors="replace"))
             self.assertEqual(r.stdout, b"")
             self.assertEqual(os.listdir(d), ["blender"])
+
+    def test_targets_drawn_together_do_not_share_intermediate_files(self):
+        """2 つの対象が同じ名前の途中の絵（行灯の灯のマスクなど）を扱っても、ぶつからない（#1631）。
+        Blender の代わりの子が、「a が書く → b が消して描き直す → a が読む」の順を待ち合わせて起こす"""
+        child = """import os, sys, time
+sys.path.insert(0, "tools")
+import cell_dirs
+
+def wait(name):
+    end = time.time() + 30
+    while not os.path.exists(name):
+        if time.time() > end:
+            raise SystemExit("timeout: " + name)
+        time.sleep(0.05)
+
+def mark(name):
+    open(name, "w").close()
+
+folder = cell_dirs.cell_dir("work")
+os.makedirs(folder, exist_ok=True)
+mask = os.path.join(folder, "wa_lamp_andon_mask.png")
+if sys.argv[-1] == "a":
+    mark(mask)
+    mark("a_wrote")
+    wait("b_removed")
+    try:
+        open(mask).close()
+    finally:
+        mark("a_read")
+else:
+    wait("a_wrote")
+    if os.path.exists(mask):
+        os.remove(mask)
+    mark("b_removed")
+    wait("a_read")
+    mark(mask)
+"""
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "blender"))
+            open(os.path.join(d, "blender", "render.py"), "w").close()
+            # 道具は写しを流す（印の鍵がアドオンからの相対パスを作るので、Windows で一時フォルダと別のドライブにあると止まる）
+            tools = os.path.join(d, "tools")
+            shutil.copytree(os.path.dirname(SCRIPT), tools, ignore=shutil.ignore_patterns("__pycache__"))
+            script = os.path.join(d, "child.py")
+            with open(script, "w", encoding="utf8") as f:
+                f.write(child)
+            if os.name == "nt":
+                fake = os.path.join(d, "fake.cmd")
+                with open(fake, "w", encoding="mbcs") as f:
+                    f.write(f'@"{sys.executable}" -X utf8 "{script}" %*\n')
+            else:
+                fake = os.path.join(d, "fake.sh")
+                with open(fake, "w", encoding="utf8") as f:
+                    f.write(f'#!/bin/sh\nexec "{sys.executable}" -X utf8 "{script}" "$@"\n')
+                os.chmod(fake, 0o755)
+            env = dict(os.environ, SHEET_GAME_COLORS="0")
+            env.pop("SHEET_CELL_SUB", None)
+            cmd = [sys.executable, "-X", "utf8", os.path.join(tools, "render_parallel.py"), "--blender", fake, "--slot-dir", os.path.join(d, "slots"),
+                   "--slots", "2", "--jobs", "2", "a", "b"]
+            r = subprocess.run(cmd, cwd=d, env=env, capture_output=True, timeout=90)
+            logs = ""
+            for t in ("a", "b"):
+                path = os.path.join(d, "work", f"render_{t}.log")
+                if os.path.exists(path):
+                    with open(path, encoding="utf8", errors="replace") as f:
+                        logs += f.read()
+            self.assertEqual(r.returncode, 0, (r.stdout + r.stderr).decode("utf-8", errors="replace") + logs)
+
+    def test_cell_dir_is_per_target_and_outputs_stay_shared(self):
+        base = os.path.join("x", "work")
+        driver = ("import sys; sys.path.insert(0, sys.argv[1]); import cell_dirs; d = cell_dirs.cell_dir(sys.argv[2]);"
+                  "print(d); print(cell_dirs.shared_dir(d))")
+        for sub, want in (("a", os.path.join(base, "c", "a")), ("", base)):
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", driver, os.path.dirname(SCRIPT), base],
+                               env=dict(os.environ, SHEET_CELL_SUB=sub), capture_output=True, timeout=60)
+            self.assertEqual(r.stdout.decode("utf-8").splitlines(), [want, base], r.stderr.decode(errors="replace"))
+
+    def test_sheetlib_uses_the_per_target_folder(self):
+        """sheetlib は bpy が要るので読み込まず、置き場を決める行を字で確かめる（#1631）"""
+        for name, lines in (("core.py", ["WORK = cell_dir(os.path.join(ROOT,"]),
+                            ("sheetlib.py", ['os.path.join(shared_dir(WORK), "layout")', 'os.path.join(shared_dir(WORK), "only")'])):
+            with open(os.path.join(os.path.dirname(SCRIPT), "sheetlib", name), encoding="utf8") as f:
+                text = f.read()
+            for line in lines:
+                self.assertIn(line, text)
 
 
 if __name__ == "__main__":
