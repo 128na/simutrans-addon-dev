@@ -15,7 +15,7 @@ from sheet_rows import EMBANKMENT_BUILDING_LAYOUT_COUNT, embankment_building_cel
 
 from . import sheetlib as _s
 from .cells import CELL, GROUND_CY, SCALE, _ground_mask, cut_alpha, load_rgba8, make_sheet, render_cell, save_rgba, spread_rows
-from .core import H, TILE, WORK, clear_models, material, mesh_object, named_materials, set_anchor
+from .core import H, TILE, clear_models, material, mesh_object, named_materials, set_anchor
 from .embankment_parts import EMBANKMENT_MAT, align_lattice, clip_poly, paved_top
 from .road_parts import _M_CURB
 
@@ -170,7 +170,7 @@ def _cell(cname, layout, foot, snow=False):
     if snow:
         keep[:, :CELL // 4] = False
     cut_alpha(img, 250, keep)
-    path = os.path.join(WORK, cname + "_full.png")
+    path = os.path.join(_s.WORK, cname + "_full.png")  # 一時の置き場を替える入口（round.py）に付いていく
     save_rgba(path, img)
     return path
 

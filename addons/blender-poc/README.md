@@ -359,7 +359,7 @@ Simutrans の特殊色は 31 色（本体 `descriptor/image.cc` の `rgbtab`）�
 ### 意図して特殊色を入れる
 
 - 材質に `special="<SPECIAL の名前>"` を付ける（例: `material("band", (0.35, 0.35, 0.35), special="player1")`）
-- `render_cell` は特殊色の材質がある場面だけ、もう1枚「マスク」を描く（`work/<名前>_mask.png`）。
+- `render_cell` は特殊色の材質がある場面だけ、もう1枚「マスク」を描く（`work/<名前>_mask.png`。`render_parallel.py` の回は `work/c/<対象>/`）。
   特殊色の材質は種類ごとの番号の赤で発光させ、それ以外の材質は holdout にする。手前の物に隠れた所はマスクに出ない
 - `make_sheet` は 1) 偶然の特殊色をずらす 2) マスクで半分以上覆われた画素を特殊色にする、の順に行う。
   縁の半端な画素は普通の色のまま残す（縁が特殊色だと会社の色を変えたときに輪郭がにじむため）
@@ -655,7 +655,7 @@ Rail_100 の平地（奥）→ こちらの坂の継ぎ目で、`seam_judge.py` 
 | `bpoc_track_wall` | `src/track_wall.*`・`ingame/wall.nut` | 側壁（後に `bpoc_track_wall_single`・`src/track_wall_single.*` に改名） |
 | `bpoc_track_bridge` | `src/track_bridge.*`・`ingame/bridge.nut` | 橋（床版・欄干・橋脚） |
 
-描くのは `blender/render.py -- track_trial`・`track_wall`・`track_bridge`・`icons`（アイコンの見本 `work/icon_gallery.png`）。
+描くのは `blender/render.py -- track_trial`・`track_wall`・`track_bridge`・`icons`（アイコンの見本 `work/icon_gallery.png`。`render_parallel.py` で描くと `work/c/icons/`）。
 pak に入れるときの `makeobj` の引数は、上の「ビルド」の行を見る（この節の時点では `track_trial.dat track_wall.dat track_bridge.dat` を足していた。`track_wall` は後に `track_wall_single` に改名）。
 
 部品の持ち方（`render.py`）:

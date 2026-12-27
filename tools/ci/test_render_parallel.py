@@ -149,6 +149,24 @@ else:
                         logs += f.read()
             self.assertEqual(r.returncode, 0, (r.stdout + r.stderr).decode("utf-8", errors="replace") + logs)
 
+    def test_cell_dir_is_per_target_and_outputs_stay_shared(self):
+        base = os.path.join("x", "work")
+        driver = ("import sys; sys.path.insert(0, sys.argv[1]); import cell_dirs; d = cell_dirs.cell_dir(sys.argv[2]);"
+                  "print(d); print(cell_dirs.shared_dir(d))")
+        for sub, want in (("a", os.path.join(base, "c", "a")), ("", base)):
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", driver, os.path.dirname(SCRIPT), base],
+                               env=dict(os.environ, SHEET_CELL_SUB=sub), capture_output=True, timeout=60)
+            self.assertEqual(r.stdout.decode("utf-8").splitlines(), [want, base], r.stderr.decode(errors="replace"))
+
+    def test_sheetlib_uses_the_per_target_folder(self):
+        """sheetlib は bpy が要るので読み込まず、置き場を決める行を字で確かめる（#1631）"""
+        for name, lines in (("core.py", ["WORK = cell_dir(os.path.join(ROOT,"]),
+                            ("sheetlib.py", ['os.path.join(shared_dir(WORK), "layout")', 'os.path.join(shared_dir(WORK), "only")'])):
+            with open(os.path.join(os.path.dirname(SCRIPT), "sheetlib", name), encoding="utf8") as f:
+                text = f.read()
+            for line in lines:
+                self.assertIn(line, text)
+
 
 if __name__ == "__main__":
     unittest.main()

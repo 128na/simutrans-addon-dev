@@ -14,6 +14,12 @@ WORK = os.path.join(ROOT, "work")
 CELL = 256
 
 
+def cell_path(name):
+    """途中のセル name.png のうち新しい方。render.py を直に流すと work/、render_parallel.py で描くと work/c/track/（#1631）"""
+    found = [p for p in (os.path.join(WORK, name + ".png"), os.path.join(WORK, "c", "track", name + ".png")) if os.path.exists(p)]
+    return max(found, key=os.path.getmtime) if found else os.path.join(WORK, name + ".png")
+
+
 def load(path):
     img = bpy.data.images.load(path, check_existing=False)
     w, h = img.size
@@ -42,7 +48,7 @@ iss = load(iss_path)
 
 print("== 基準: タイル菱形（期待値 x64-191, y96-159 / 坂は上端が16px上）")
 for name in ("check_tile_flat", "check_tile_up12"):
-    print(f"  {name:16s} {bbox(load(os.path.join(WORK, name + '.png')))}")
+    print(f"  {name:16s} {bbox(load(cell_path(name)))}")
 
 def centroid(cell):
     mask = cell[..., 3] >= 25
@@ -73,7 +79,7 @@ pairs = {
 }
 ng = 0
 for (r, c), name in pairs.items():
-    mine = load(os.path.join(WORK, f"track_{name}.png"))
+    mine = load(cell_path(f"track_{name}"))
     ref = cell_of(iss, r, c)
     (mx, my), (rx, ry) = centroid(mine), centroid(ref)
     d = ((mx - rx) ** 2 + (my - ry) ** 2) ** 0.5
