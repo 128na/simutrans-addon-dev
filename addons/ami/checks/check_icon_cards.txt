@@ -160,6 +160,8 @@ ami_power_500 power way 500 - - - 500
 ami_power_500r power way 500 - - 赤 500赤
 ami_power_66 power way 66 - - - 66
 ami_power_66p power way 66 - - 柱 66柱
+ami_quay_boat_stop canal quay_stop 船 - - - 船
+ami_quay_cargo_stop canal quay_stop 荷 - - - 荷
 ami_quay_light_stop canal quay_stop 灯 - - - 灯
 ami_quay_stop canal quay_stop 岸 - - - 岸
 ami_quay_stop_left canal quay_stop 岸 - - 左 岸左

@@ -325,7 +325,7 @@ class DatTest(unittest.TestCase):
                 required = REQUIRED[dat["obj"]]
                 if dat.get("type") in ("depot", "stop", "harbour"):  # 車庫・操車場・船の停留所は維持費も省かない（盛土の建物は持たない）
                     required += ("maintenance",)
-                if dat.get("name") in catalog.AIRPORT_LARGE_BUILDINGS or dat.get("name") in (catalog.AIRPORT_STAND_BRIDGE, *catalog.AIRPORT_TERMINALS, *catalog.ROTARY_STOPS, *catalog.SHELTER_STOPS):  # 大型の駐機場と 3×3 の格納庫（#1046）、地方空港の建物（#1692）、ロータリーの停留所（#1181）、屋根つきの停留所（#1454）は、費用・維持費を書かず本体が level から決める
+                if dat.get("name") in catalog.AIRPORT_LARGE_BUILDINGS or dat.get("name") in (catalog.AIRPORT_STAND_BRIDGE, *catalog.AIRPORT_TERMINALS, *catalog.ROTARY_STOPS, *catalog.SHELTER_STOPS, catalog.QUAY_CARGO_STOP):  # 大型の駐機場と 3×3 の格納庫（#1046）、地方空港の建物（#1692）、ロータリーの停留所（#1181）、屋根つきの停留所（#1454）、荷役の岸壁（#1691）は、費用・維持費を書かず本体が level から決める
                     self.assertEqual([k for k in ("cost", "maintenance") if k in dat], [], "費用・維持費を書いている")
                     required = tuple(k for k in required if k not in ("cost", "maintenance"))
                 self.assertEqual([k for k in required if k not in dat], [], "要るキーが無い")
@@ -336,7 +336,7 @@ class DatTest(unittest.TestCase):
                     self.assertIn(dat["system_type"], ("0", "1", "64"))
                 # 歩道の草花の帯（#1463。ユーザーの決定）と傷んだ路面・路肩の草（#1517）は維持費なし。岸壁の護岸の停留所の版も維持費なし（#1638。消波ブロックの停留所 #1650 も同じ。
                 # 荷を扱わない飾りで何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる）
-                upkeep = 0 if dat.get("name") in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP, catalog.QUAY_LIGHT_STOP, *catalog.WAVE_STOPS, *catalog.QUAY_END_STOPS) else 1
+                upkeep = 0 if dat.get("name") in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP, catalog.QUAY_LIGHT_STOP, catalog.QUAY_BOAT_STOP, *catalog.WAVE_STOPS, *catalog.QUAY_END_STOPS) else 1
                 for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
                                        ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:
