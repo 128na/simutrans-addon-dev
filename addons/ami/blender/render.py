@@ -2215,6 +2215,10 @@ for _n, _k in catalog.PLAZA_ITEMS.items():
 for _n, _k in catalog.SIDEWALK_TORII.items():
     SHEETS[_n] = (lambda n, k: lambda: torii.sheet(n, k))(_n, _k)
 
+# 鳥居の標識（ami_sign_torii_<材>[_road]。#1595。torii.py）
+for _n, (_k, _r) in catalog.SIGN_TORII.items():
+    SHEETS[_n] = (lambda n, k, r: lambda: torii.sign_sheet(n, k, r))(_n, _k, _r)
+
 # 温泉街の橋（ami_sidewalk_bridge_<形>。#1505。onsen_bridge.py）。道路用は床の広い別の絵（#1564）
 for _n, _k in catalog.ONSEN_BRIDGES.items():
     SHEETS[_n] = (lambda n, k: lambda: onsen_bridge.sheet(n, k))(_n, _k)

@@ -56,7 +56,8 @@ function hill(isns, n, x0, y0) {
 function sando() {
   foreach (x in [40, 41, 42]) way(SW, x, 2, x, 9);
   obj(KA + "front", 40, 2, 40, 9); obj(KA + "back", 42, 2, 42, 9);
-  way("ami_sidewalk_torii_red", 41, 6, 41, 7);       // 鳥居は歩道の way。参道の途中に敷き直す
+  local TS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) TS[d.get_name()] <- d;
+  foreach (y in [6, 7]) tr("torii " + y, @() command_x.build_sign_at(pl, g(41, y), TS.ami_sign_torii_red));
   house("ami_shrine_wood", 41, 1, 0); house("ami_chozuya_wood", 40, 1, 0);
 }
 // 温泉街: 東西の車道の両脇に行灯、その外に旅館

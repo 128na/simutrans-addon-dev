@@ -17,6 +17,7 @@ function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
 function top(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
 function house(n, x, y, rot) { report += r(n + " " + x + "," + y, command_x(tool_build_house).work(pub, coord3d(OX + x, OY + y, top(x, y).z), "1" + rot + n)); }
 local sw = way_desc_x("ami_sidewalk");
+local TS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) TS[d.get_name()] <- d;
 
 foreach (p in [{x0 = 0, v = "wood", torii = "wood"}, {x0 = 12, v = "red", torii = "red"}]) {
   local x0 = p.x0;
@@ -30,9 +31,10 @@ foreach (p in [{x0 = 0, v = "wood", torii = "wood"}, {x0 = 12, v = "red", torii 
         }
   local px = x0 + 5;
   report += r("path", command_x.build_way(pl, c(px, 14), c(px, 4, 2), sw, true));
-  local t = way_desc_x("ami_sidewalk_torii_" + p.torii);
-  report += r("torii", command_x.build_way(pl, c(px, 14), c(px, 9), t, true));
-  report += r("paving", command_x.build_way(pl, c(px, 13), c(px, 10), sw, true));
+  // 平らな参道は標識、石段（y=7）は歩道の way の版（標識は坂で柱が割れる。#1595）
+  foreach (y in [14, 9]) report += r("torii " + y, command_x.build_sign_at(pl, c(px, y), TS["ami_sign_torii_" + p.torii]));
+  local q = top(px, 7), qc = coord3d(q.x, q.y, q.z);
+  report += r("torii step", command_x.build_way(pl, qc, qc, way_desc_x("ami_sidewalk_torii_" + p.torii), true));
   house("ami_shrine_" + p.v, px, 3, 0);
   house("ami_chozuya_" + p.v, px - 2, 5, 1);
   local groves = ["ami_grove_deep", "ami_grove_bright"];
