@@ -1876,9 +1876,14 @@ def depot_floor_keys(kind, src):
 # セルの中のタイルの中心は (128, 159) で、描画位置は -64,-64（pak128。大きさに合わせて掛ける）
 ROPEWAY_OFFSET = f"{-64 * sheet_settings.SCALE},{-64 * sheet_settings.SCALE}"
 # 値（dat の値は 1/100 cr）。索は懸垂式モノレール（30000・600）の 2/3。駅は AMI の駅（STATION_STOP_VALUES）と同じ、駅舎は駅舎（STATION_HOUSE_VALUES）と同じ。
-# 支柱は 2 マスなぞって 1 本立てる（2 マス分の費用がかかる）ので、1 マスは半分の値にする。3〜4 マスに 1 本で、AMI の電化（CATENARY_VALUES の 4000・100）と桁がそろう
+# 旧い支柱（way-object）は 2 マスなぞって 1 本立てたので、1 マスは半分の値だった。支柱の way は 1 マスで 1 本なので、索の way にこの 1 マス分を足す。AMI の電化（CATENARY_VALUES の 4000・100）と桁がそろう
 ROPEWAY_CABLE_VALUES = dict(waytype="monorail_track", speed=45, cost=20000, maintenance=300, intro_year=1900)
 ROPEWAY_TOWER_VALUES = dict(cost=8000, maintenance=150, intro_year=1900, topspeed=999)
+# 支柱の way（#1675）は、索の way に支柱 1 マス分の値を足す。敷き直すと支柱の費用がかかる
+ROPEWAY_MAST_VALUES = dict(ROPEWAY_CABLE_VALUES, cost=ROPEWAY_CABLE_VALUES["cost"] + ROPEWAY_TOWER_VALUES["cost"],
+                           maintenance=ROPEWAY_CABLE_VALUES["maintenance"] + ROPEWAY_TOWER_VALUES["maintenance"])
+# 索の way-object（#1675）は、安い。最高速度は旧い支柱（999）より上にして、なぞるだけで旧い支柱と置き換わる（本体は速い物だけが置き換える）
+ROPEWAY_ROPE_VALUES = dict(cost=1000, maintenance=10, intro_year=1900, topspeed=1000)
 ROPEWAY_VEHICLES = {  # 名前: (車両の長さ, 最高速度, 定員, 価格, 走行費（1 km あたり）)
     catalog.ROPEWAY_GONDOLAS[0]: (8, 36, 101, 4500000, 90),  # 交走式
     catalog.ROPEWAY_GONDOLAS[1]: (4, 20, 8, 600000, 15)}  # 循環式
@@ -1895,26 +1900,53 @@ ROPEWAY_TOWER_DIAG = {"[sw]": (10, (-96, -64)), "[ne]": (10, (-32, -64)), "[nw]"
 
 
 def ropeway_way_dat_text(name):
-    out = _head(f"# AMI: {name}（CC BY 4.0）。ロープウェイの索（車両オフセット量で 1 マス複線にする）。シートは blender/render.py が描く（ropeway.py）",
-                "way", name, ROPEWAY_CABLE_VALUES["intro_year"],
-                after=[*_way_values(ROPEWAY_CABLE_VALUES, topspeed=ROPEWAY_CABLE_VALUES["speed"]), "system_type=0", "draw_as_ding=1",
+    """索の way と、支柱の way（catalog.ROPEWAY_MASTS）。支柱の way は、支柱の手前の絵（シートの行 1）を持ち、雪の端だけが行 2"""
+    mast = name in catalog.ROPEWAY_MASTS
+    values = ROPEWAY_MAST_VALUES if mast else ROPEWAY_CABLE_VALUES
+    what = "ロープウェイの支柱（索の way を支柱のマスだけ敷き直す）" if mast else "ロープウェイの索（車両オフセット量で 1 マス複線にする）"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（ropeway.py）",
+                "way", name, values["intro_year"],
+                after=[*_way_values(values, topspeed=values["speed"]), "system_type=0", "draw_as_ding=1",
                        f"icon=> {name}.{_cell(ROPEWAY_WAY_ICON)}", f"cursor={name}.{_cell(ROPEWAY_WAY_CURSOR)},{ROPEWAY_OFFSET}"])
     for season in (0, 1):
+        def lines(key, idx, col):
+            row = (2 if season and 2 <= col < 6 else 0) if mast else season
+            got = [f"{key}{idx}[{season}]={name}.{row}.{col},{ROPEWAY_OFFSET}"]
+            if mast and (col < 2 or 6 <= col < 18):  # 支柱の手前の脚。端と分かれ道は支柱が無い
+                got.append(f"front{key}{idx}[{season}]={name}.1.{col},{ROPEWAY_OFFSET}")
+            return got
         for idx, col in ROPEWAY_WAY_COLS.items():
-            out.append(f"image{idx}[{season}]={name}.{season}.{col},{ROPEWAY_OFFSET}")
+            out += lines("image", idx, col)
         for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
-            out.append(f"diagonal{idx}[{season}]={name}.{season}.{ROPEWAY_WAY_COLS[idx]},{ROPEWAY_OFFSET}")
+            out += lines("diagonal", idx, ROPEWAY_WAY_COLS[idx])
         for i, idx in enumerate(ROPEWAY_SLOPES):
-            out.append(f"imageup{idx}[{season}]={name}.{season}.{6 + i},{ROPEWAY_OFFSET}")
-            out.append(f"imageup2{idx}[{season}]={name}.{season}.{10 + i},{ROPEWAY_OFFSET}")
+            out += lines("imageup", idx, 6 + i)
+            out += lines("imageup2", idx, 10 + i)
+    return NL.join(out) + NL
+
+
+def ropeway_rope_dat_text(name):
+    out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。ロープウェイの索をゴンドラの上に重ねる飾り（手前の絵だけ。電化はしない）。シートは blender/render.py が描く（ropeway.py）",
+                       name, ROPEWAY_ROPE_VALUES, "monorail_track", "monorail_track", name,
+                       icon=_cell(ROPEWAY_WAY_ICON), cursor=_cell(ROPEWAY_WAY_CURSOR))
+    out = [f"cursor={name}.{_cell(ROPEWAY_WAY_CURSOR)},{ROPEWAY_OFFSET}" if line.startswith("cursor=") else line for line in out]
+
+    def pair(key, idx, col):
+        return [f"back{key}{idx}=-", f"front{key}{idx}={name}.0.{col},{ROPEWAY_OFFSET}"]
+
+    for idx, col in ROPEWAY_WAY_COLS.items():
+        out += pair("image", idx, col)
+    for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
+        out += pair("diagonal", idx, ROPEWAY_WAY_COLS[idx])
+    for i, idx in enumerate(ROPEWAY_SLOPES):
+        out += pair("imageup", idx, 6 + i) + pair("imageup2", idx, 10 + i)
     return NL.join(out) + NL
 
 
 def ropeway_tower_dat_text(name):
-    out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。ロープウェイの支柱（2 マスなぞって 1 本立てる飾り。電化はしない）。シートは blender/render.py が描く（ropeway.py）",
-                       name, ROPEWAY_TOWER_VALUES, "monorail_track", "monorail_track", name,
-                       icon=_cell(ROPEWAY_TOWER_ICON), cursor=_cell(ROPEWAY_TOWER_CURSOR))
-    out = [f"cursor={name}.{_cell(ROPEWAY_TOWER_CURSOR)},{ROPEWAY_OFFSET}" if line.startswith("cursor=") else line for line in out]  # 絵と同じ描画位置
+    out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。旧い支柱（way-object）。道具には出さず、前の版で立てた物の絵に使う（今は支柱の way を使う。#1675）。シートは blender/render.py が描く（ropeway.py）",
+                       name, ROPEWAY_TOWER_VALUES, "monorail_track", "monorail_track", name)
+    out = [line for line in out if not line.startswith(("icon=", "cursor="))]  # アイコンとカーソルが無い物は道具に出ない
     scale = sheet_settings.SCALE
 
     def pair(key, idx, col, offset=None):
@@ -2181,7 +2213,9 @@ def write_all():
     for name in catalog.TOLLGATES:
         put(name, tollgate_dat_text(name))
     put(catalog.RAIL_TURNTABLE, turntable_dat_text(catalog.RAIL_TURNTABLE))
-    put(catalog.ROPEWAY_CABLE, ropeway_way_dat_text(catalog.ROPEWAY_CABLE))  # ロープウェイ（#1513）
+    for name in (catalog.ROPEWAY_CABLE, *catalog.ROPEWAY_MASTS):  # ロープウェイ（#1513・#1675）
+        put(name, ropeway_way_dat_text(name))
+    put(catalog.ROPEWAY_ROPE, ropeway_rope_dat_text(catalog.ROPEWAY_ROPE))
     for name in catalog.ROPEWAY_TOWERS:
         put(name, ropeway_tower_dat_text(name))
     for name in (*catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):

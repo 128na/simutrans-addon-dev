@@ -319,9 +319,10 @@ ami_road_trunk_tunnel road tunnel 240 - tunnel - 240
 ami_ropeway_base monorail station 駅 - - - 駅
 ami_ropeway_cable monorail way 45 - - - 45
 ami_ropeway_hall monorail station 舎 - - - 舎
+ami_ropeway_mast_truss monorail way 45 - - - 45
+ami_ropeway_mast_tube monorail way 45 - - - 45
+ami_ropeway_rope monorail wall 重 - - - 重
 ami_ropeway_summit monorail station 駅 - - - 駅
-ami_ropeway_tower_truss monorail wall 柱 - - - 柱
-ami_ropeway_tower_tube monorail wall 柱 - - - 柱
 ami_runway_approach_lights air airport_lights - - - - -
 ami_runway_large air way 100 - - - 100
 ami_runway_overrun air airport_overrun - - - - -

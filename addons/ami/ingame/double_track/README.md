@@ -21,7 +21,7 @@ OTRP の車両の寄せ（way の `vehicle_offset`）で 1 マスに 2 本の線
 
 通行の向きは地図の保存データの設定で、動いているゲームからは変えられない。右側通行の地図は次のように作る。
 
-1. 検証用の写しの `config/simuconf.tab` に `saveformat = xml` を足して起動する（検証用のフォルダには書かない）。
+1. 検証用の写しの `config/simuconf.tab` に `saveformat = xml` を足して起動する（検証用のフォルダには書かない）。`ingame/game.sh` の写しでは、`pak128/config/simuconf.tab` にも足し、`NO_SETTINGS=1` で起動しないと XML にならなかった（足した 2 つの写しは `EXTRA_PAKS="<手元の写し>=../../config/simuconf.tab <手元の写し>=../../pak128/config/simuconf.tab"` で上書きできる。OTRP v64、2026-12-28、#1675）。保存したファイルは bzip2 で包まれる。
 2. 寄せ +13 の線（y=40）と -13 の線（y=48）を x=20〜40 に敷き、`world.save_game(名前)` で保存する。
 3. 保存した XML の設定で、経済の係数（`<i16>`・`<i32>` の 10 組）の直後の `<bool>` が左側通行の値。`true` を `false` に書き換えた写しを作る。
 4. その写しを `-load` して `s_drive_side.nut` を流す。先頭に `left=false` と出る。寄せが残っていれば、列車は 2 本の線路に分かれて走る。線路の情報窓にも値が出る。
