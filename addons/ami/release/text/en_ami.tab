@@ -1185,3 +1185,11 @@ ami_power_500
 Power line 500 kV (AMI)
 ami_power_500r
 Power line 500 kV (red and white) (AMI)
+ami_ravine_fall
+Mountain stream (waterfall) (AMI)
+ami_ravine_cascade
+Mountain stream (cascade) (AMI)
+ami_rock_cliff
+Rock cliff\n\n(AMI)
+ami_rock_field
+Boulders\n\n(AMI)

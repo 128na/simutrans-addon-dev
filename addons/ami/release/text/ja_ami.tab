@@ -1185,3 +1185,11 @@ ami_power_500
 送電線 500kV（AMI）
 ami_power_500r
 送電線 500kV（赤白）（AMI）
+ami_ravine_fall
+谷川（滝）（AMI）
+ami_ravine_cascade
+谷川（段の滝）（AMI）
+ami_rock_cliff
+岩壁\n\n（AMI）
+ami_rock_field
+岩場\n\n（AMI）
