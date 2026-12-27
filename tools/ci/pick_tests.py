@@ -39,8 +39,9 @@ CODE_DIRS = (AMI, "tools")  # import をたどる範囲
 SRC = f"{AMI}/src/*"
 DATS = (f"{AMI}/src/*.dat", f"{AMI}/src256/*", f"{AMI}/blender/*.py")  # ami_dat の出力と dat を読む検査が見る物
 SHEETS = (SRC,)
+SHEETS256 = (f"{AMI}/src256/*",)
 
-# 検査: 名前 -> (当たるパターン, コマンドの列, 検査のスクリプトを変えたときに足す自己テストの引数があるか)
+# 検査: 名前 -> (当たるパターン, コマンドの列, 前に自己テスト（--self-test）も流すか。check.sh と同じ)
 # コマンドの最初が検査のスクリプト（import をたどる起点。{ami} は addons/ami）
 CHECKS = {
     "check_cells": (SHEETS + (f"{AMI}/src/*.dat", f"{AMI}/checks/check_cells.allow.txt"), ["{ami}/checks/check_cells.py"], True),
@@ -69,10 +70,13 @@ CHECKS = {
     "dat_lint_extra（src256/）": ((f"{AMI}/src256/*.dat", "tools/dat_lint_extra/*"), ["tools/dat_lint_extra/dat_lint_extra.py", "{ami}/src256"], False),
     "lineup": (DATS, ["{ami}/pack/lineup.py", "--check"], True),
     "lineup_page": (DATS, ["{ami}/pack/lineup_page.py", "--check"], False),
-    "release": (DATS + (f"{AMI}/release/*",), ["{ami}/pack/release.py", "--check"], True),
+    "release": (DATS + (f"{AMI}/release/*", f"{AMI}/checks/check_icon_cards.txt"), ["{ami}/pack/release.py", "--check"], True),
     "changelog": ((f"{AMI}/changes/*",), ["{ami}/pack/changelog.py", "--version", "v0.0", "--check"], False),
     "icons_config": ((), ["{ami}/blender/icons_config.py"], False),
-    "checkmap": ((f"{AMI}/ingame/checkmap*", f"{AMI}/ingame/catalog.py"), ["{ami}/ingame/checkmap.py", "--self-test"], False),
+    "checkmap": (DATS + (f"{AMI}/ingame/checkmap*", f"{AMI}/ingame/catalog.py"), ["{ami}/ingame/checkmap.py", "--self-test"], False),
+    "checkmap --plan": (DATS + (f"{AMI}/ingame/checkmap*", f"{AMI}/ingame/catalog.py"),
+                        ["{ami}/ingame/checkmap.py", "--plan", "--out", "{ami}/work/checkmap/plan"], False),
+    "check_lib": ((), ["{ami}/blender/check_lib.py", "--self-test"], False),
     "catalog（ingame）": ((), ["{ami}/ingame/catalog.py", "--self-test"], False),
     "checkmap_shot": ((), ["{ami}/ingame/checkmap_shot.py", "--self-test"], False),
     "shoot": ((), ["{ami}/ingame/shoot.py", "--self-test"], False),
@@ -81,6 +85,11 @@ CHECKS = {
     "screen_cells": ((), ["tools/blender/screen_cells.py", "--self-test"], False),
     "md_links": (("*.md", "addons/*/docs/*", "docs/*"), ["tools/ci/check_md_links.py"], False),
 }
+# check.sh が SHEET_PAK_SIZE=256 でもう一度流す検査（src256/ を見る。絵の無い物は飛ばす）
+SIZE256 = "（256）"
+for _name in ("check_icons", "check_cells", "check_snow_edge", "check_curve_join", "check_wall_foot", "check_wall_corner", "check_deck_edge"):
+    CHECKS[_name + SIZE256] = (SHEETS256, CHECKS[_name][1], False)
+
 # 1・2 で拾えないテスト（パターン -> テスト）
 TABLE = (
     ((f"{AMI}/blender/*.py", "tools/blender/*.py"), f"{AMI}/tests/test_module_refs.py"),
@@ -113,9 +122,13 @@ def changed_files(base):
     return sorted({n for n in names if n})
 
 
+PARENS = re.compile(r"(\bimport[ \t]*)\(((?:#[^\n]*\n|[^)#])*)\)")  # 複数行の from x import (…)
+
+
 def imports(text, modules):
     """text が import する名前（モジュールの stem）。文字列の中のコードも数える"""
     found = set()
+    text = PARENS.sub(lambda m: m[1] + " ".join(re.sub(r"#[^\n]*", "", m[2]).split()), text)
     for src, names, plain in IMPORT.findall(text):
         if src:
             parts = [n.split()[0] for n in names.split(",") if n.strip()]
@@ -197,6 +210,9 @@ def select(files, repo=None):
         for patterns, test in TABLE:
             if test in repo.text and any(fnmatch.fnmatch(f, p) for p in patterns):
                 pick(tests, test, f"表: {name}", f)
+    gone = [f for f in files if not (ROOT / f).exists()]
+    if gone:  # 消した・移したファイルは、md のリンク先が切れる（テストが無いことは別に知らせるので hit には入れない）
+        checks.setdefault("md_links", f"消した: {Path(gone[0]).name}")
     if files:
         for t in ALWAYS:
             tests.setdefault(t, "いつも")
@@ -229,14 +245,16 @@ def command_of(check, files):
     patterns, command, has_selftest = CHECKS[check]
     command = [c.format(ami=AMI) for c in command]
     full = [sys.executable, "-X", "utf8", *command]
-    if has_selftest and command[0] in files:
+    if has_selftest:
         return [[sys.executable, "-X", "utf8", command[0], "--self-test"], full]
     return [full]
 
 
 def run_check(check, files):
     start = time.time()
-    env = {k: v for k, v in os.environ.items() if k != "CHECK_SKIP_MISSING"}
+    env = {k: v for k, v in os.environ.items() if k not in ("CHECK_SKIP_MISSING", "SHEET_PAK_SIZE")}
+    if check.endswith(SIZE256):
+        env.update(SHEET_PAK_SIZE="256", CHECK_SKIP_MISSING="1")
     out, ok = "", True
     for command in command_of(check, files):
         try:
