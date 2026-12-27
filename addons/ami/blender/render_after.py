@@ -34,6 +34,9 @@ for _t, (_base, _v) in catalog.ROAD_MEDIAN_LIGHTS.items():
     _after(_t, _base, *(("ami_wall_road_back",) if _v == "front" else ()))
 for _old in ("", "old_"):
     _after(f"ami_wall_rail_{_old}twin_catenary_back", f"ami_wall_rail_{_old}twin_catenary_front")
+# 地上の線路の架線（#1499・#1535）: 柱つきの奥の版は、手前の版のシートを読む（#1614）
+for _names in (catalog.POLE_CATENARY, catalog.WOODPOLE_CATENARY, catalog.GATE_CATENARY):
+    _after(_names["back"], _names["front"])
 # 盛土の閉じた版・四角錐の版のアイコンは元の盛土のシートを、車両の停止位置の信号機は信号機のシートを読む
 for _t, _base in {**catalog.EMBANKMENTS_CLOSED, **catalog.EMBANKMENTS_PYRAMID}.items():
     _after(_t, _base)
