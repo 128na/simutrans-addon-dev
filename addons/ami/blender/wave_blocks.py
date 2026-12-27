@@ -32,6 +32,9 @@ UNDER_TONE = 0.58           # 隙間に見える下の段のブロックの明�
 GAP = (54, 56, 56)          # ブロックの無い隙間の奥
 LINE = 0.70                 # ブロックどうしの境の線の明るさ
 FAN_LOW = 8.6               # 角の下の段の、天端の角からの距離の上限
+SNOW_ROWS = (1.0, 0.55, 0.05)       # 雪の濃さ: 壁ぎわ・中・水際の列（間は直線でつなぐ）。水際は波をかぶるので、ほとんど載せない
+SNOW_LOW = 0.45             # 下の段の雪の、上の段に対する割合
+SNOW_Z = (1.20, 2.15)       # 雪が載り始める高さと、載りきる高さ
 TOUCH = 0.04                # 天端へ食い込んでよい量
 
 
@@ -131,9 +134,18 @@ def place(block, side, g, shape):
     return Vector((x, y, z)), best
 
 
+def snow_amount(block, g, key):
+    """1 個の雪の濃さ（0〜1）。天端から離れるほど薄く、1 個ずつ少し変える"""
+    t, d = max(0.0, g * block[0] - HALF) if g else 0.0, block[1]
+    k = (math.hypot(t, d) - D0) / (D1 - D0)
+    base = float(np.interp(k, np.linspace(0, 1, ROWS), SNOW_ROWS))
+    return base * random.Random(f"snow{key}").uniform(0.75, 1.0) * (1.0 if block[7] else SNOW_LOW)
+
+
 # ---------------------------------------------------------------- 材質
 def block_material(snow):
-    """乾いた灰から水際の濡れた濃い灰へ。物の色（ob.color）で 1 個ずつ変える: R 雪の量、G・B 模様のずれ、A 明るさ"""
+    """乾いた灰から水際の濡れた濃い灰へ。物の色（ob.color）で 1 個ずつ変える: RGB 模様のずれ、A 明るさ。
+    雪の濃さは物の番号（pass_index。百分率）で渡す"""
     name = "ami_wave_block" + ("_snow" if snow else "")
     m = bpy.data.materials.get(name)
     if m:
@@ -198,11 +210,14 @@ def block_material(snow):
     if not snow:
         L.new(col.outputs[0], bsdf.inputs["Base Color"])
         return m
-    # 雪: 上を向いた面だけ。水際の濡れた所には積もらない
-    sep = N.new("ShaderNodeSeparateColor")
-    L.new(info.outputs["Color"], sep.inputs[0])
-    up = ramp01(math_node("ADD", nor.outputs["Z"], math_node("MULTIPLY", math_node("SUBTRACT", blot, 0.5), 0.35)), 0.66, 0.84)
-    amount = math_node("MULTIPLY", math_node("MULTIPLY", up, ramp01(pos.outputs["Z"], 0.35, 0.95)), sep.outputs["Red"])
+    # 雪: 上を向いた面の、天端に近い高い所だけに、まだらに載せる。腕が丸ごと白くなると、並べたときに同じ形のくり返しに見える
+    fine = N.new("ShaderNodeTexNoise")
+    L.new(at.outputs[0], fine.inputs["Vector"])
+    fine.inputs["Scale"].default_value, fine.inputs["Detail"].default_value = 2.4, 2.0
+    ragged = math_node("SUBTRACT", fine.outputs[0], 0.5)
+    up = ramp01(math_node("ADD", nor.outputs["Z"], math_node("MULTIPLY", ragged, 1.1)), 0.62, 0.90)
+    high = ramp01(math_node("ADD", pos.outputs["Z"], math_node("MULTIPLY", ragged, 1.2)), *SNOW_Z)
+    amount = math_node("MULTIPLY", math_node("MULTIPLY", up, high), math_node("DIVIDE", info.outputs["Object Index"], 100.0))
     src = snow.node_tree.nodes
     pair = [q.color for q in next(n for n in src if n.type == "VALTORGB").color_ramp.elements]
     white = tuple((pair[0][i] + pair[-1][i]) / 2 for i in range(3))
@@ -322,7 +337,9 @@ def draw_cell(name, layout, g, season, snow_material):
             c = c + off
             if not own and max(abs(c.x), abs(c.y)) > HALF + (2.4 if g == 0 else 10) + ARM:
                 continue
-            objs.append((_add_block(c, vs, faces, smooth, b, mat, f"{s}{sg}{i}"), k))
+            ob = _add_block(c, vs, faces, smooth, b, mat, f"{s}{sg}{i}")
+            ob.pass_index = round(100 * snow_amount(b, sg, f"{s}{sg}{i}"))
+            objs.append((ob, k))
             depth_of[k], own_ids[k], upper[k] = c.x - c.y + c.z * 0.8, own, b[7]
             k += 1
     keep = scene.eevee.taa_render_samples, scene.render.filter_size, scene.render.dither_intensity
