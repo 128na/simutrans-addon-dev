@@ -143,7 +143,7 @@ function boats() {
     q.append_vehicle(pl, convoy_x(0), d);
     local l = q.get_convoy_list(), c = l[l.len() - 1];
     if (!c.change_schedule(pl, schedule_x(wt_water, [schedule_entry_x(g(x, 2), 100, 0), schedule_entry_x(g(3, 16 + i), 0, 0)]))) report += "船の予定=[failed]\n";
-    if (!q.start_convoy(pl, c)) report += "船の出発=[failed]\n";
+    if (!q.start_convoy(pl, c) || c.is_in_depot()) report += "船の出発=[failed]\n";  // 出庫しなくても true が返るので、車庫に残っていないかも見る
     checks += "[船] id=" + c.id + "\n";
   }
 }
