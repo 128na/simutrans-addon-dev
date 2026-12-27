@@ -83,6 +83,7 @@ TRACK_PROFILE_KEYS = frozenset("""
     spill
     starts
     switches
+    switch_wires_all
     tall_pad
     track_parts
     wall_icon_keep

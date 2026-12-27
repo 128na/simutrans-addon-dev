@@ -1762,7 +1762,10 @@ def _track_sheet(profile="new"):
                 # 分岐の絵: 走行面（rail の基準面の部品）と、架線の線（まとまり catenary: トロリ線・ちょう架線・ドロッパ）だけを分岐の経路で作る
                 # （線路の無い向きの上に線が残らないように。1・2 の絵も、分岐の追加画像〔ex_switches のセル〕も同じ。AMI #1565）。
                 # 柱・梁（catenary_support）は通り抜ける直線にだけ作る（cell_grp と下の _through_paths）
-                on_rails = lambda p: p.datum == "rail" or p.group == "catenary"
+                # prof["switch_wires_all"]（無くてよい）: 1・2 の分岐の絵の架線の線を、T字・十字と同じに全部の経路へ張る（AMI #1614。
+                # dat がこのセルを指さない物で、配っている絵と同じに描くため。分岐の追加画像のセルは走行面の経路のまま）
+                wires_all = prof.get("switch_wires_all") and not name.startswith(("y_", "three"))
+                on_rails = lambda p: p.datum == "rail" or (p.group == "catenary" and not wires_all)
                 # 道床の層（bed_fills の部品）も走行面の経路（直線 + 斜め）の肩の幅だけに敷く。線路の無い向きには敷かず、
                 # 経路の間のすき間も埋めない（凸包の埋めは T字・十字・分岐の絵 1・2 の外の通常のセルだけ。#676）
                 on_bed = lambda p: p.name in bed_fills and p.group == "body"
