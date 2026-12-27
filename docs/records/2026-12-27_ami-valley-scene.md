@@ -12,7 +12,7 @@
 
 - 場面 [`valley_scene.nut`](../../addons/ami/ingame/valley_scene.nut): 谷川の滝と岩場、谷を渡る歩行者の吊り橋、ロープウェイ、つづら折りの道とガードレール・落石防護柵、275kV の橋と地下・500kV・66kV の送電線と変電設備、傷んだ旧道と路肩の草、木柱の架線の単線と駅・踏切。置けた数は温暖 3949・降雪 4133、置けなかった物は 0。
 - 組み合わせ [`valley_combos.nut`](../../addons/ami/ingame/valley_combos.nut): 送電線×架線・ロープウェイ・電柱・高架、ガードレール×傷んだ路面・草・電柱・街灯、木柱の分岐・踏切・1 マス、谷川の滝×道路。置けた数は 574、置けなかった物は 0。
-- 撮り直しは [`valley_shots.sh`](../../addons/ami/ingame/valley_shots.sh) の 1 コマンド（昼と夜、温暖と降雪、等倍と 2 倍）。v1.18 の直しが全部入った後に、公開前の撮り直しをする（画像は今の物）。
+- 撮り直しは [`valley_shots.sh`](../../addons/ami/ingame/valley_shots.sh) の 1 コマンド（昼と夜、温暖と降雪、等倍と 2 倍）。画像は #1606・#1607 の直しの前の物。
 
 ![昼の谷](2026-12-27_ami-valley-scene/a_day.png)
 

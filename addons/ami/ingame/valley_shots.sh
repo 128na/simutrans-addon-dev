@@ -15,7 +15,10 @@ export PORT GAME_DIR EXTRA_PAKS="dist/ami_ropeway.pak=ami_ropeway.pak" GAME_ARGS
 printf 'debug.set_game_speed(30); return 1;\n' > work/1589/fast.nut
 printf 'debug.set_game_speed(1); return 1;\n' > work/1589/slow.nut
 printf 'return world.get_time().month;\n' > work/1589/month.nut
+case "$WHAT" in scene|combos|all) ;; *) echo "[shots] 引数は scene・combos・all" >&2; exit 1 ;; esac
 g() { bash -o igncr ingame/game.sh "$@"; }
+running=0
+trap '[ "$running" = 1 ] && g STOP' EXIT
 
 # 原点からの相対の位置。温暖側の原点は NUT の OX・OY、降雪側は x+512
 declare -A SCENE=( [all]="16:8" [valley]="11:3" [fall]="11:-3" [village]="5:19" [pass]="30:0" [bridges]="12:13" [ropeway]="18:2" )
@@ -26,8 +29,12 @@ run() {
   declare -n spots=$5
   nut=ingame/valley_$what.nut
   if [ "$daytag" = night ]; then export DAYNIGHT_LEVEL=4; else unset DAYNIGHT_LEVEL; fi
+  running=1
   NUT=$nut g > "$OUT/$what-$daytag.log" 2>&1 || { echo "[shots] 起動か敷設に失敗: $OUT/$what-$daytag.log" >&2; return 1; }
   SNOW=1 NUT=$nut g RUN >> "$OUT/$what-$daytag.log" 2>&1
+  # game.sh は敷けなくても終了コード 0 なので、返り値で確かめる（温暖と降雪の 2 回分）
+  local ok='"result":"ok'; [ "$what" = combos ] && ok='置けなかった=0'
+  [ "$(grep -c "$ok" "$OUT/$what-$daytag.log")" = 2 ] || { echo "[shots] 敷けなかった物がある: $OUT/$what-$daytag.log" >&2; return 1; }
   NUT=work/1589/fast.nut g RUN > /dev/null
   local m=""
   for _ in $(seq 1 60); do
@@ -35,6 +42,7 @@ run() {
     [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] && break
     sleep 3
   done
+  [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] || echo "[shots] 夏にならないまま撮る（month=$m）" >&2
   NUT=work/1589/slow.nut g RUN > /dev/null
   sleep 90
   local s zoom season dx spot x y
@@ -48,6 +56,7 @@ run() {
     done
   done
   g STOP
+  running=0
 }
 
 for t in ${TIMES:-day night}; do
