@@ -379,7 +379,7 @@ python -X utf8 pack/build.py                                                    
   - **ゲームを動かす検査を CI で流す**（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)。`.github/workflows/addon-ami-game-check.yml`）: `beta`・`beta-old`・`save`・`save-old`・`checkmap` の 5 段を、Linux の OTRP（Xvfb の仮想の画面）で流す
     - 流れるのは、手で押したとき（GitHub の Actions の画面の「Run workflow」に、公開済みの版（例 `v1.10`）を入れる。前の版は、空なら 1 つ前の公開済みの版）と、版のタグを push したとき（組んだ zip で流す）だけ。PR ごと・main への push ごとには流さない
     - 時間は約 4 分半（v1.10、2026-12-25）。本体と pak128 はキャッシュし、無いときは用意に約 2 分足される
-    - 敷く物と台本はその版のタグの物を使う。Linux で流す道具の無いタグ（v1.11 まで）には、流す道具だけを workflow の版から足す（`release_check.py` と検証マップの敷き方の `checkmap.py` も workflow の版になる）。流せるのは `checkmap.sh` がある v1.10 以降
+    - 敷く物と台本はその版のタグの物を使う。Linux で流す道具の無いタグ（v1.11 まで）には、流す道具だけを workflow の版から足す（`release_check.py` と検証マップの敷き方の `checkmap.py`・`checkmap_figures.py`・`checkmap_lay.nut` も workflow の版になる）。流せるのは `checkmap.sh` がある v1.10 以降
     - 本体と pak128 は `ci.env` の `CHECK_SIM`・`CHECK_PAK128_URL`（pak128 2.10.3）。撮影用の物（2.8.1）とは別。古い組では、検証マップの日本語の札が化け、駅の見本の列車が出庫できずに `checkmap` が落ちた
     - 結果は artifact の `ami-game-check`（`result.txt`・段のログ・ゲームのログ `<段>.simu/`・検証マップの保存データと一覧）。踏切の `way/ground missing` は合否で数えず、件数だけを結果に出す
     - 手元との比べ: 手元の `work/release/check/<版>/compare/` と artifact の同じフォルダを `diff -r` で比べる（段ごとの合否と敷けた物の数・物の名前ごとの数・`index.tsv`・`missing.tsv`。どちらも同じ順で出る）
@@ -733,29 +733,34 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   `pack/release_check.py` の `checkmap` の段も同じ物を、配る zip の pak で作る。出力は `work/checkmap/<版>/`（release_check では `work/release/check/<版>/checkmap/`）。**`GAME_DIR` の `save/` には置かない**。
 - 出力:
   - `ami_checkmap_<版の . を _ にした名前>.sve`（名前に点があると、本体は後ろを拡張子と取って読めない）。2 枚目以降があれば、後ろに `_map2`・`_map3` を付けた物
-  - `index.md`: 開くのに要るもの（exe・pakset・アドオン。旧描画位置の `ami_rail_old.pak` は `ami-<版>-old.zip` に入っていることも書く）、区画の表、置けなかった物
-  - `index.tsv`: `section`・`no`・`main_no`（00 の行の、本体の区画の番号）・`name`・`name_ja`・`x`・`y`・`snow_x`・`shape`・`change`・`status`。地図が 2 枚以上のときだけ、最後に `map`（地図の番号）
+  - `index.md`: 開くのに要るもの（exe・pakset・アドオン。旧描画位置の `ami_rail_old.pak` は `ami-<版>-old.zip` に入っていることも書く）、区画の表、升の図、トンネルの中の見方、出ていない形、置けなかった物、遊ぶ人向けの一覧（公開のページと同じ順の日本語の名前・種類・座標・大きさ）
+  - `index.tsv`: `section`・`no`・`main_no`（00 の行の、本体の区画の番号）・`name`・`name_ja`・`x`・`y`・`snow_x`・`shape`・`shape_reason`・`change`・`status`・`w`・`h`（升の大きさ）。組の升は物ごとに 1 行（同じ `x`・`y`）。地図が 2 枚以上のときだけ、最後に `map`（地図の番号）
   - `missing.tsv`: `name`・`name_ja`・`kind`・`reason`。**1 つでもあれば終了コード 1**（保存データと一覧は残る）
-- 地図の並び（温暖側。降雪側は同じ配置を x+512）:
+- 地図の並び（温暖側。降雪側は同じ配置を x+512）。看板は置かない（座標は `index.tsv`・`index.md` で引く。#1600）:
   - `00`: 今の版で足した物・変えた物（新規・dat 変更・絵の変更）。`PREV` のタグの `src/` と、dat の中身と参照する絵のセルの画素を比べる。下の区画にも重ねて置く
-  - 続けて waytype ごと（線路・道路・路面軌道・狭軌・モノレール・リニア・運河と歩道・空港）の 線路と道・高架・壁や架線・橋・トンネル・建物と車庫・標識、踏切、名所の建物
+  - 続けて公開の一覧のページ（`pack/lineup_page.py`）と同じ順: pak → 種類（線路・道、橋、トンネル、壁や架線、踏切、建物、標識）→ 名前。区画は続けて詰め、段の高さは一番高い升
   - y=206 から下: 組み合わせと風景の見本（[`ingame/catalog.py`](ingame/catalog.py) の `REUSE`）
-  - 上の区画が y=204 までに入りきらない版（多くの物を描き直した版）は、続きの段を見本の間と下の空いた段（どの見本の矩形にもかからない横一列。`checkmap.py` の `spare_rows`）へ北から送る。区画の番号と順は変わらず、座標は `index.tsv` で引く（区画が途中から続きの段に移っても、見出しの看板は先頭だけ）。`REUSE`・`EXTENT` を足す・直すと空き段も変わる（[#1417](https://github.com/128na/simutrans-addon-dev/issues/1417)）
-  - 区画の見出しと物の番号・日本語の名前は看板で置く（看板の一覧の画面から飛べる）
-- 1 枚の地図に入らないとき（[#1573](https://github.com/128na/simutrans-addon-dev/issues/1573)）: 区画の順のまま、区画の境で 2 枚目以降の地図に分ける。1 枚に入る版は、今までと同じ 1 枚・同じ名前・同じ配置
+  - 上の範囲（y=204 まで）に入りきらない版は、見本の間と下の空いた範囲（`checkmap.py` の `free_spans`）へ北から送る。`REUSE`・`EXTENT` を足す・直すと空きも変わる（[#1417](https://github.com/128na/simutrans-addon-dev/issues/1417)）
+- 升の図（dat のキーと種類から決める。形は [`ingame/checkmap_figures.py`](ingame/checkmap_figures.py)、敷いて読むのは `ingame/checkmap_lay.nut`）:
+  - 線路・道: 外の輪（曲がり・坂 1 段と 2 段・末端）の中に 8 角形と十字（斜め 4 向き・T 字 4 向き・十字）。坂の絵が無い物は平らだけ。分岐の絵が 2 通りある物は固定 1・2 の格子、近い斜めの絵がある物はさらに 2 つを下に足す。地下の way はトンネル 1 本の中に敷く
+  - 壁・架線: 対になる基盤の版などの運び手に、way と同じ形で重ねる。斜めの絵だけの版は、2 本の階段が分け合う形を 2 つ。電化・非電化も読む
+  - 組（番号に G）: 名前の `back`・`center`・`front` だけが違う物を、2〜3 本の同心の輪に組む（way は東西の辺を先に、way-object は南北の辺を先に敷く。[`way-addon.md`](../../docs/reference/way-addon.md) の複線の直角のカーブの版）
+  - 橋: 東西と南北に 2 本ずつ（片端が坂の上）。高さ 2 の絵（`backimage2`）がある橋は 1 本足す。トンネル: 台の四方の坑口（並列の絵がある物は 3 本並びも。1 本は東西に貫通させる）。踏切: 2 本の way を 2 通り
+  - 車庫・停留所・付属の建物・名所の建物: 向きと置き方を全部。信号機は格子、標識は十字の 4 本の腕（向きを持つ物は 2 本の腕に 2 回置いて向きを変える）。送電線は離して置く
+  - アイコンの無い物（前の版のために隠して残す物）は置かない
+- 敷けたかは升ごとに、図の命令を流した後にマスを読んで見る。**1 つも読めない物は `missing.tsv`（失敗）**、一部だけ読めない物は `shape`・`index.md` の「出ていない形」に理由つきで残す。
+- 1 枚の地図に入らないとき（[#1573](https://github.com/128na/simutrans-addon-dev/issues/1573)）: 区画の順のまま、区画の境で 2 枚目以降の地図に分ける
   - 2 枚目以降も同じ土台に同じ座標の並びで敷く。組み合わせと風景の見本は 1 枚目だけ。`index.md`・`index.tsv`・`missing.tsv` は全部の地図をまとめた 1 つで、置けなかった物の数も合計
   - `checkmap.sh` と `checkmap_shot.sh` は、地図ごとにゲームを起動し直す。撮影は、撮る物がある地図だけを開く
-  - 1 枚に入る升は 1271（31 段 x 41 升。2026-12-27、592 物。`--self-test` が出す）。今の版で足した物・変えた物は 00 と本体の区画の 2 升を使う。`--plan`・`--self-test`・`checkmap.sh` は使った升・上限・残りを出し、1 枚の残りが 100 升を切ると注意を出す（`--plan`・`checkmap.sh` は今の版の升、`--self-test` は全部の物が変わった版の升で見る）。1 つの区画が 1 枚に入らないときだけ止まる
-  - 分ける形を試すときは、段の数を `CHECKMAP_MAX_ROWS` で狭める（例: `CHECKMAP_MAX_ROWS=10`。配る版の検査では使わない）
-- 敷き方: 物は dat から拾い、[`ingame/beta_check.nut`](ingame/beta_check.nut) の種類ごとの敷き方で 1 升に 1 つ置く。**棚は書かないので、物を足しても直す所は無い**（新しい obj・waytype を足すときは `beta_check.nut` の敷き方が要る。`check_beta.py` が見る）。
-  - way・高架・壁と架線などの way-object は「直線 → 斜め → 直線 → 坂 1 段 → 端」の 1 本。高架は橋脚も同じ形に敷く。版（back・center・front）の壁は対になる基盤に載せる。
-  - 坂に敷けない物は坂の手前まで（`shape` が「直線と斜め」）、斜めにも敷けない物は直線だけ（「直線だけ」）。`missing` には入れない。
-- `check.sh`（CI）は、ゲーム無しで全部の物が地図に入るか（`checkmap.py --plan`）と、区画の割り付け（`--self-test`。`src` の全部の物が変わった版でも入り、見本にかからないことを含む）を見る。実際に敷けるかはゲームで作るときに分かる。
-- pak256 などで同じ形にするときは、`ingame/checkmap.py` の上の方の表（`GROUPS`・`KINDS`・`LAST`・`CELL_W`）と `carrier_of`・`pier_of` に加えて、`beta_check.nut` の `CARRIER` などの表、`catalog.py` の `REUSE`、タグと保存データの名前の `ami` を合わせる。一覧の列名はアドオンに固有の語を使わない。
+  - `--plan`・`--self-test`・`checkmap.sh` は升の数と残りの縦（タイル）を出し、1 枚の残りが 40 タイルを切ると注意を出す。2026-12-27、628 物・702 升は y=161 まで（`--plan`）
+  - 分ける形を試すときは、段の数を `CHECKMAP_MAX_ROWS` で狭める（配る版の検査では使わない）
+- `check.sh`（CI）は、ゲーム無しで全部の物が地図に入るか（`checkmap.py --plan`）と、割り付け（`--self-test`。`src` の全部の物が変わった版でも置けて、升が重ならず見本にかからないこと、並びがページと同じことを含む）を見る。実際に敷けるかはゲームで作るときに分かる。
+- pak256 などで同じ形にするときは、`ingame/checkmap.py` の上の方の表（`PAK_TITLES`・`OBJ_TITLES`・`GROUP_WORDS`）と `carrier_of`・`pier_of` に加えて、`beta_check.nut` の `CARRIER` などの表、`catalog.py` の `REUSE`、タグと保存データの名前の `ami` を合わせる。`checkmap_figures.py`・`checkmap_lay.nut` は pakset に固有の名前を持たない。
+- 新しい obj を足すときは `checkmap.py` の `figure_of` に図が要る（無いと `missing.tsv` に出る）。`beta_check.nut` の敷き方も要る（`check_beta.py` が見る）。
 
 - 撮影（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）: 版の公開の前に撮る場所は、`index.tsv`（物の名前 → 升の原点）と見本の区画（`catalog.py` の `REUSE`）から引くので、座標を手で書かない。
   `GAME_DIR=<検証用のフォルダ> PORT=47200 VERSION=v1.12 bash ingame/checkmap_shot.sh station viaduct 'ami_crossing_*sidewalk*'`
-  指定は物か見本の区画の名前の glob、区画の見出しの一部（`踏切`・`空港` など）、`no`（`36-05`）。一覧は `python -X utf8 ingame/checkmap_shot.py --index <出力先>/index.tsv --list`。見本の区画の名前（`turntable` など）を指定すると区画の枠（既定 100×90 マス）の全体を撮るので、枚数の上限（`MAX_SHOTS`。既定 150）を超えることがある（`turntable` は温暖と降雪の等倍で 180 枚、`SEASONS=summer` なら 90 枚。2026-12-26）。撮る前に `--list` で名前を見るか、`python -X utf8 ingame/checkmap_shot.py --index <出力先>/index.tsv --plan --out work/shots <指定>` で枚数を見る。環境変数 `PAKS`（既定 `dist/ami_*.pak`）で pak を差し替えると、同じ地図を前の版の pak で撮って前後を比べられる。物の名前の指定は、その物を敷いた升だけを撮る。転車台の床の色や高速道路の合流のように周りと組んで見る物は、見本の区画（`turntable`・`expwy_main`・`expwy_lane`）を指定して撮る。環境変数 `SEASONS`（既定 `summer snow`）・`TIMES`（`day night`。既定 `day`）・`ZOOMS`（`1 2`。既定 `1`）。出力は `work/checkmap_shot/<版>/`。
+  指定は物か見本の区画の名前の glob、区画の見出し（`踏切`・`駅` など。見出しは「pak の名前 種類」で、種類の一致を先に見る）、`no`（`36-05`、組の升は `01-G01`。番号は `index.tsv` で引く）。組の升は、中の物の名前を指定しても撮る。一覧は `python -X utf8 ingame/checkmap_shot.py --index <出力先>/index.tsv --list`。見本の区画の名前（`turntable` など）を指定すると区画の枠（既定 100×90 マス）の全体を撮るので、枚数の上限（`MAX_SHOTS`。既定 150）を超えることがある（`turntable` は温暖と降雪の等倍で 180 枚、`SEASONS=summer` なら 90 枚。2026-12-26）。撮る前に `--list` で名前を見るか、`python -X utf8 ingame/checkmap_shot.py --index <出力先>/index.tsv --plan --out work/shots <指定>` で枚数を見る。環境変数 `PAKS`（既定 `dist/ami_*.pak`）で pak を差し替えると、同じ地図を前の版の pak で撮って前後を比べられる。物の名前の指定は、その物を敷いた升だけを撮る。転車台の床の色や高速道路の合流のように周りと組んで見る物は、見本の区画（`turntable`・`expwy_main`・`expwy_lane`）を指定して撮る。環境変数 `SEASONS`（既定 `summer snow`）・`TIMES`（`day night`。既定 `day`）・`ZOOMS`（`1 2`。既定 `1`）。出力は `work/checkmap_shot/<版>/`。
   `summer` は「雪の無い側（温暖側）を撮る」という意味で、地図の季節は冬（1 月）。季節で絵が変わる物（植え込み・木立など）の春から秋の絵は、この撮影には写らないので、[季節を変えて](../../docs/reference/script-api.md)別に撮る。
   閉じた踏切は、検証マップに列車が無いので、踏切の見本に列車を走らせて撮る: `GAME_DIR=… PORT=… VERSION=v1.12 bash ingame/checkmap_shot.sh --closed "local sidewalk" ["ballast concrete"]`（道路の種類と線路の種類で、撮りたい組だけを指定する。道路は local general trunk expressway sidewalk、線路は ballast concrete ladder slab wood。`TIMES`・`ZOOMS`・`SEASONS` は効かず、夜は `DAYNIGHT_LEVEL=4` を付ける）
 
