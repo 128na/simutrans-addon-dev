@@ -38,6 +38,19 @@ REQUIRED = {
 }
 
 
+class RoadWearDatTest(unittest.TestCase):
+    def test_values_and_snow_rows(self):
+        """傷んだ路面と路肩の草（#1517）: 維持費 0、草だけは半分の値段、雪の絵は ROAD_WEAR_SNOW_ROWS 行下"""
+        for name, wear in catalog.ROAD_WEARS.items():
+            lines = dict(l.split("=", 1) for l in ami_dat.road_wear_dat_text(name).splitlines() if "=" in l)
+            self.assertEqual("1000" if wear.wear else "500", lines["cost"], name)
+            self.assertEqual("0", lines["maintenance"], name)
+            key, idx, row, col = ami_dat.IMAGES[0]
+            for season in (0, 1):
+                want = f"{name}.{row + season * catalog.ROAD_WEAR_SNOW_ROWS}.{col},"
+                self.assertTrue(lines[f"{key}{idx}[{season}]"].startswith(want), name)
+
+
 class CatalogNameTest(unittest.TestCase):
     def test_track_and_road_names(self):
         t = catalog.Track("rail_ballast")
@@ -319,7 +332,7 @@ class DatTest(unittest.TestCase):
                         self.assertIn(dat[key], WAYTYPES | ({"electrified_track"} if key == "own_waytype" else set()), key)
                 if "system_type" in dat:
                     self.assertIn(dat["system_type"], ("0", "1", "64"))
-                upkeep = 0 if dat.get("name") in catalog.SIDEWALK_FLOWERS else 1  # 歩道の草花の帯は維持費なし（#1463。ユーザーの決定）
+                upkeep = 0 if dat.get("name") in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS) else 1  # 歩道の草花の帯（#1463。ユーザーの決定）と傷んだ路面・路肩の草（#1517）は維持費なし
                 for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
                                        ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:

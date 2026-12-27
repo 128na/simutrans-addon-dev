@@ -1472,6 +1472,17 @@ def _street_sheet(name, style):
 
 for _name, _style in catalog.STREETS.items():
     SHEETS[_name] = (lambda n, k: lambda: _street_sheet(n, k))(_name, _style)
+
+
+# 傷んだ路面と路肩の草（#1517）: 一般道路のシートを下地に、重ねる画素だけを塗る（worn_road.py）。一般道路の後に描く（render_after.py）
+def _road_wear_sheet(name, wear):
+    import worn_road  # numpy で模様を作るので、描くときに読む（_street_sheet と同じ理由）
+    ref = R.load_rgba8(R.sheet_path(catalog.ROAD_WEAR_SOURCE + ".png"))
+    R.save_rgba(R.sheet_path(name + ".png"), worn_road.make_sheet(wear.wear, wear.weeds, ref, set(R.SPECIAL_COLORS)))
+
+
+for _name, _wear in catalog.ROAD_WEARS.items():
+    SHEETS[_name] = (lambda n, w: lambda: _road_wear_sheet(n, w))(_name, _wear)
 # 見た目だけ片側 1 車線の道路（#802）: 高速道路の路面・白線の作りのまま、帯を手前（front）か奥（back）の端へ寄せる。分岐の絵は持たない
 # 1 車線の幅は通常の道路と同じ（路側線から中央の車線境界まで EDGE_LINE = 3.37。2 本の路側線の間は 3.37）。路側線の外の路肩も通常の道路と同じ（タイルの端まで 5 - 3.37 = 1.63）
 LANE_STRIP = dict(half=R.EDGE_LINE / 2 + (R.TILE / 2 - R.EDGE_LINE), edge=R.EDGE_LINE / 2)
