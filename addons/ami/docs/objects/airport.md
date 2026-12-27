@@ -56,6 +56,17 @@
 - 夜の灯り（`_lamps`）: 滑走路の路肩の縁の線に白（`#E3E3FF`）を 1 升に 2 つ（2×2px）、誘導路の黄色の線に暖色（`#4D4D4D`。昼は暗い灰。2×1px）を置く。誘導路の数は、直線とカーブの升が 2 つ、つながる辺が 1・3・4 の升（行き止まり・T 字・十字）は辺の数だけ。緑（`#01DD01`）は、昼の 1/4 以下の縮小で黄色の線を緑の点線に変えるので使わない（縮小では区画に光る色があるとその色になる。`docs/reference/pak-image-color.md`）。エプロン・誘導線付きのエプロンには灯りが無い。
 - アイコンの地の色は、空港専用のマゼンタ（`blender/icon_info.py` の `WAY_BG["air"]`）。dat の waytype `air` が、ほかの waytype の色相から 20 度以上離れる（`docs/objects/icons.md`）。左上は、ほかの way と同じく最高速度の数字（空港の道は way として扱う。`blender/icon_info.py`）。速度の札に出る 9 のために `blender/icon_font.bdf` に 9 の字を足した。
 
+## 駐機場の照明塔（#1694）
+
+`ami_apron_light` は空港の道（`waytype=air`・`own_waytype=air`）に重ねる way-object。描くのは `blender/apron_light.py`。pak128 だけに入れる。
+
+- 置けることの確かめ（2026-12-28、OTRP-KUTAv6 と v64）: `own_waytype` が `overheadlines_wt` でないので道は電化されない。`topspeed` は 1000 にする（`obj/wayobj.cc` の `electrify_way` は、air では way-object より速い道の速度を下げる）。大型の駐機場（停留所）の升にも重ねられ、光は機体の下に描かれる。
+- どのつながり方でも同じ奥の絵（`backimage`）1 枚。柱は升の奥の角で、機体はその手前に描かれる。向きは選べない。
+- 光の色は明るい灰 `grey4`（夜に暗くならない色）。黄色く光る色（`window_lit1`）は昼の舗装に薄紫の円が残った。`grey4` は昼の円がごく薄く、夜は白い。
+- 光の広さは升の縁の手前まで、濃さは最大 12 段（アルファ 96）。同じ広さで 15 段（120）にすると、昼の円が目に付いた（2026-12-28、OTRP v64 で撮った）。
+- 光は升の中だけ。升の外へ出す版は、昼に大きな円が出るので採らない。柱の無い「光だけ」の版（升いっぱいの平らな光）は、升の境に線が出たので入れない。
+- way-object は 1 升に 1 つで、pak128 の滑走路の灯などとは重ならない。
+
 ## 大型の駐機場と 3×3 の格納庫の作り（#1046）
 
 pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay`（`objects/airport/draw_airport_large.py` の `stand_*`・`hangar_*`。pak256 main の `docs/airport.md` の「大型の駐機場」「3×3 の格納庫」）を写した。駐機場の形と寸法（m）は pak256 と同じで、AMI の描画の仕組み（Blender の立体）で描き直した。描くのは `sheetlib/airport_large.py` の `airport_stand_sheet`・`airport_hangar_sheet`・`airport_hangar_bay_sheet`（#1046 の時点の絵はユーザーが見本で承認した。2026-12-21）。格納庫はその後、かまぼこ屋根に描き直した（#1222。[ADR 0037](../../../../docs/adr/0037-ami-hangar-barrel-roof.md)。2026-12-24、ユーザーから見た目の判断を任された進捗管理の判断）。pak128 だけに入れ、256 は組まない（`catalog.SCALED_EXCLUDED`。pak256 には pak256 版がある）。

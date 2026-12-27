@@ -1387,6 +1387,15 @@ def sidewalk_wall_dat_text(name, sheet, values=None, kind="歩道の柵", road=F
     return NL.join(out) + NL
 
 
+def apron_light_dat_text(name):
+    """駐機場の照明塔（#1694）の way-object の dat（waytype=air・own_waytype=air。電化ではない）。どのつながり方でも同じ 1 枚の奥の絵。
+    topspeed は道を遅くしない 1000（本体の obj/wayobj.cc の electrify_way は、air では way-object より速い道の速度を下げる）"""
+    out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。駐機場の照明塔（空港の道に重ねる way-object）。シートは blender/render.py が描く（apron_light.py）",
+                       name, SIDEWALK_LIGHT_LOW_VALUES, "air", "air", name)
+    out += [f"backimage[{key}]={name}.0.2,{OFFSET}" for key in ("-", "n", "s", "e", "w", "ns", "ew", "ne", "nw", "se", "sw", "nse", "new", "nsw", "sew", "nsew")]
+    return NL.join(out) + NL
+
+
 def road_pole_dat_text(name, sheet, side):
     """道路の電柱の way-object（#662。waytype=road・own_waytype=road。飾りで、電化はしない）の dat。side（back・front）は柱を寄せる側。
     back の版は全部の絵を奥の絵（backimage。車両より先に描かれる）、front の版は手前の絵（frontimage。車両の上）にする。
@@ -2091,6 +2100,7 @@ def write_all():
     for name, variant in catalog.SIDEWALK_LIGHTS.items():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_VALUES[variant], f"歩道の街灯（{variant}）"))
     put(catalog.QUAY_LIGHT, sidewalk_wall_dat_text(catalog.QUAY_LIGHT, catalog.QUAY_LIGHT, SIDEWALK_LIGHT_LOW_VALUES, "岸壁の照明（舗装の版）"))
+    put(catalog.APRON_LIGHT, apron_light_dat_text(catalog.APRON_LIGHT))
     for name, (kind, version) in catalog.SIDEWALK_WA_LAMPS.items():  # 石灯籠・行灯の街灯（#1506）: 値は歩道の低い街灯と同じ
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_LOW_VALUES, f"歩道の{WA_LAMP_KINDS[kind]}（{version}）"))
     for name, (kind, version) in catalog.SIDEWALK_WA_RAILS.items():
