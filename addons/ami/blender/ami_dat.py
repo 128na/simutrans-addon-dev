@@ -854,6 +854,20 @@ def shrine_dat_text(name):
     return NL.join(out) + NL
 
 
+def market_dat_text(name):
+    """漁港の荷さばき場（#1645）の dat。1x1 で、シートの列は layout（海の側が南・東・北・西）、
+    行は 夏の奥・雪の奥・夏の夜の灯（手前の絵・半透明）・雪の夜の灯（market.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。漁港の荷さばき場。シートは blender/render.py が描く（market.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={catalog.MARKET_COST}"])
+    for layout in range(4):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
+            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{OFFSET}")
+    return NL.join(out) + NL
+
+
 # 高圧の送電線の地上の 5 種（#1523。ADR 0055）。cost・maintenance は dat の値（100 が 1 cr）。
 # topspeed は 1000 + 電圧（kV）。送る量には効かず、敷き替えの順になる。本体は topspeed の最も小さい送電線を「既定の送電線」にして
 # 送電線の橋や橋を外した跡に使うので、pak128 の Powerline（999）より大きくして、既定を pak128 のままにする。アイコンの数字は電圧を出す
@@ -2062,6 +2076,8 @@ def write_all():
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:
         put(name, shrine_dat_text(name))
+    for name in catalog.MARKET_BUILDINGS:
+        put(name, market_dat_text(name))
     for name in catalog.ONSEN_BUILDINGS:
         put(name, onsen_dat_text(name))
     for name in catalog.POWER_LINES:
