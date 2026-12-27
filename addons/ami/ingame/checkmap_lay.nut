@@ -57,6 +57,10 @@ function run(c, ox, oy) {
     note("build_station " + c[1] + "," + c[2], c[4] < 0 ? command_x.build_station(pl, p, d) : command_x.build_station(pl, p, d, c[4]));
   }
   else if (op == "DP") note("build_depot", command_x.build_depot(pl, g(ox + c[1], oy + c[2]), building_desc_x(c[3])));
+  else if (op == "SEA") {  // 1 マスの海。周りの 4 マスは直線の海岸の坂になる
+    foreach (p in [[0, 0], [1, 0], [0, 1], [1, 1]]) note("grid_lower", command_x.grid_lower(pl, g(ox + c[1] + p[0], oy + c[2] + p[1])));
+    note("water", command_x(tool_change_water_height).work(pub, g(ox + c[1], oy + c[2]), "1"));
+  }
   else if (op == "HS") note("build_house", command_x(tool_build_house).work(pub, g(ox + c[1], oy + c[2]), "1" + c[4] + c[3]));
   else if (op == "SG") {
     local sd = null;

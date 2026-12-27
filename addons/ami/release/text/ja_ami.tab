@@ -817,6 +817,10 @@ ami_sidewalk_pole_back
 電柱（奥）（AMI）
 ami_sidewalk_pole_front
 電柱（手前）（AMI）
+ami_sidewalk_concrete
+歩道（明るいコンクリート）（AMI）
+ami_sidewalk_concrete_road
+歩道（明るいコンクリート・道路用）（AMI）
 ami_sidewalk_tile
 歩道（タイル）（AMI）
 ami_sidewalk_tile_road
@@ -1203,6 +1207,14 @@ ami_grove_deep
 常緑の混じる木立\n\n（AMI）
 ami_grove_open
 疎らな木立\n\n（AMI）
+ami_quay_straight
+岸壁の護岸（直線・船なし）\n\n（AMI）
+ami_quay_corner
+岸壁の護岸（出角）\n\n（AMI）
+ami_quay_inner
+岸壁の護岸（入り隅）\n\n（AMI）
+ami_quay_stop
+岸壁の護岸（直線・船の停留所）\n\n（AMI。船が停まる直線の岸に置く護岸。船の停まらない岸と角には、ランドマーク建設ツールの岸壁の護岸を使う。先に船の停留所を置き、そこから隣のマスへ順に置くと、1 つの駅にまとまり名札も 1 枚になる。駅の集客の範囲は、護岸を置いたぶん広がる。船の停留所の手前側の隣、つまり左下を向く岸では画面の右下、右下を向く岸では画面の左下の隣が角や建物の版の護岸だと、停まった船のそちら側の端が欠けて見えるので、角の隣のマスには船の停留所を置かない）
 ami_ryokan_2f
 旅館\n\n（AMI）
 ami_ryokan_3f

@@ -783,6 +783,34 @@ def parking_dat_text(name):
     return NL.join(out) + NL
 
 
+QUAY_INTRO_YEAR = 1900
+QUAY_CLIMATES = "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic"
+# 船の停留所の版の費用と維持費は、ほかの停留所と同じく level から決まる値を書く（pak128 の cost_multiply_dock 750 cr・maintenance_building 18 cr × level 1）
+QUAY_STOP_VALUES = dict(cost=75000, maintenance=1800, level=1)
+
+
+def _quay_images(name):
+    return [f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}" for layout in range(catalog.QUAY_LAYOUTS) for season in (0, 1)]
+
+
+def quay_dat_text(name):
+    """岸壁の護岸の建物の版（#1638。ADR 0059）の dat。シートの列は layout（水の側）、行は夏・雪（quay.py）。費用は盛土の建物と同じ。
+    名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。岸壁の護岸の建物。シートは blender/render.py が描く（quay.py）", "building", name, QUAY_INTRO_YEAR, before=["type=cur"],
+                after=[f"dims=1,1,{catalog.QUAY_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1", QUAY_CLIMATES,
+                       f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
+    return NL.join(out + _quay_images(name)) + NL
+
+
+def quay_stop_dat_text(name):
+    """岸壁の護岸の船の停留所の版の dat。荷を扱わず（enables_* を書かない）、容量も持たない（capacity=0。書かないと level から付く）。
+    icon・cursor が無いと、置いたときにゲームが落ちる。セルはシートの右の列"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。岸壁の護岸の、1×1 の船の停留所。シートは blender/render.py が描く（quay.py）", "building", name, QUAY_INTRO_YEAR, before=["type=harbour"],
+                after=[*(f"{k}={v}" for k, v in QUAY_STOP_VALUES.items()), "capacity=0", "noconstruction=1", f"dims=1,1,{catalog.QUAY_LAYOUTS}", QUAY_CLIMATES,
+                       f"icon=> {name}.0.{catalog.QUAY_LAYOUTS}", f"cursor={name}.1.{catalog.QUAY_LAYOUTS},{OFFSET}"])
+    return NL.join(out + _quay_images(name)) + NL
+
+
 def ryokan_dat_text(name):
     """和風の旅館（#1508。ADR 0053）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
     行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（ryokan.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -2015,6 +2043,9 @@ def write_all():
         put(name, rock_dat_text(name))
     for name in catalog.PARKING_BUILDINGS:
         put(name, parking_dat_text(name))
+    for name in catalog.QUAY_BUILDINGS:
+        put(name, quay_dat_text(name))
+    put(catalog.QUAY_STOP, quay_stop_dat_text(catalog.QUAY_STOP))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:

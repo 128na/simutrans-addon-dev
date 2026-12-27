@@ -1,0 +1,51 @@
+"""岸壁の護岸（ami_quay_*。#1638。ADR 0059）の dat の確かめ。Blender は使わない。
+
+期待は実装から導かず、決まりで書く: シートの列は向き（水が南・東・北・西の順、角は南東・北東・北西・南西）、行は 0 夏・1 雪。
+停留所の版は荷を扱わず容量も持たない（enables_* を書かない・capacity=0）。icon・cursor が無いと、置いたときにゲームが落ちる。
+"""
+import os
+import re
+import sys
+import unittest
+
+ADDON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, os.path.join(ADDON, "pack"))
+
+LINE = re.compile(r"^backimage\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),(-?\d+),(-?\d+)$", re.M)
+BUILDINGS = ("ami_quay_straight", "ami_quay_corner", "ami_quay_inner")
+STOP = "ami_quay_stop"
+
+
+def read(folder, name):
+    with open(os.path.join(ADDON, folder, name + ".dat"), encoding="utf-8") as f:
+        return f.read()
+
+
+class QuayDat(unittest.TestCase):
+    def test_images(self):
+        for folder, offset in (("src", (-64, -32)), ("src256", (-128, -64))):
+            for name in (*BUILDINGS, STOP):
+                got = {(int(m[0]), int(m[1])): (m[2], int(m[3]), int(m[4]), int(m[5]), int(m[6])) for m in LINE.findall(read(folder, name))}
+                self.assertEqual(got, {(d, s): (name, s, d, *offset) for d in range(4) for s in (0, 1)}, f"{folder}/{name}")
+
+    def test_buildings_are_plain_scenery(self):
+        for name in BUILDINGS:
+            text = read("src", name)
+            for line in ("type=cur", "dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1"):
+                self.assertIn(line + "\n", text, name)
+
+    def test_stop_takes_no_cargo_and_has_menu_pictures(self):
+        text = read("src", STOP)
+        for line in ("type=harbour", "dims=1,1,4", "level=1", "capacity=0", f"icon=> {STOP}.0.4"):
+            self.assertIn(line + "\n", text)
+        self.assertIn(f"\ncursor={STOP}.1.4,", text)
+        self.assertNotIn("enables_", text)
+
+    def test_packed_into_the_scenery_pak(self):
+        import build
+        for name in (*BUILDINGS, STOP):
+            self.assertTrue(build.belongs("ami_scenery.pak", name), name)
+
+
+if __name__ == "__main__":
+    unittest.main()

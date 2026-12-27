@@ -1,6 +1,6 @@
 // 配る pak の読み込みの確認（#91）: pak に入っている全部の物（way・way-object・橋・トンネル）を、1 つずつ道具で敷けるかを確かめる。
 // ingame/beta_check.sh が src/*.dat から ITEMS の行を作って差し替え、flat_512_left_v64 の温暖側に敷く。見た目は見ない（敷けたかと、敷いた物の名前だけ）。
-// ITEMS: [名前, obj（way・way-object・bridge・tunnel・crossing・building・roadsign）, waytype（dat の値）, system_type（way だけ。1 は高架。air の 1 は滑走路で高架ではない）, type（building だけ。depot・stop・extension・cur）, own_waytype（way-object だけ。electrified_track は電化）]
+// ITEMS: [名前, obj（way・way-object・bridge・tunnel・crossing・building・roadsign）, waytype（dat の値）, system_type（way だけ。1 は高架。air の 1 は滑走路で高架ではない）, type（building だけ。depot・stop・extension・harbour・cur）, own_waytype（way-object だけ。electrified_track は電化）]
 // 並べ方（原点 (OX, OY)。1 つの物に 1 行、ROW タイルずつ南へ）:
 //   way: (0)-(5) を東西に敷き、(2) のタイル（高架は 2 段上。air の滑走路は除く）の way の名前を読む
 //   way-object: 同じ waytype の運び手の way（CARRIER。名前で差し替える物は OVERRIDE と _old）を (0)-(5) に敷いてから重ね、(2) のタイルの way-object の名前を読む。
@@ -9,6 +9,7 @@
 //   車庫（building の depot）: 同じ waytype の運び手の way を (0)-(5) に敷き、(0) に建てる。(0) の車庫の名前を読む
 //   操車場・料金所・大型の駐機場（building の stop）: waytype の運び手（CARRIER。操車場は在来線、料金所は一般道路、駐機場は大型の誘導路）を (0)-(5) に敷き、(2) に建てる（空港の駐機場だけ、行き止まりの端の (5) に建てる。途中のマスには建たない）。建てたマスの建物の名前を読む
 //   付属の建物（building の extension。滑走路の端の建物・3×3 の格納庫・駅舎）: 運び手の way を (0,0)-(0,2) に敷き、行き止まりの (0,2) に停留所（EXT_STOP。air は空港の停留所、線路はホーム）を建てる。air は東隣の (1,0) に向き 0 で建てる（3×4 升・3×3 升が ROW 4 に収まる。格納庫の口の升 (2,2) は空く）。線路はホームの東隣の地面 (1,2) に建てる。建てたマスの建物の名前を読む
+//   船の停留所（building の harbour。岸壁の護岸 #1638）: (0,1) を 1 段下げて水にし、(0,0) を南が水の直線の坂にして建てる。(0,0) の建物の名前を読む
 //   名所の建物（building の cur。盛土の建物）: 平地の (0) に公共事業者で建てる。(0) の建物の名前を読む
 //   道路標識・歩行者デッキの灯（roadsign）: 運び手の way（道路は CARRIER。waytype が water の物は歩道に置くので SIGN_CARRIER）を (0)-(5) に敷き、(2) に置く。(2) の標識の名前を読む
 //   踏切（crossing）: 東西の way を (x)-(x+5) に、南北の way を (x+2, y-1)-(x+2, y+1) に敷き、(x+2) のタイルで両方の way が crossing かを見る（水路の踏切は way の 1 本が CARRIER の water）
@@ -276,6 +277,22 @@ function check_extension(n, wt, x, y) {
   return got == n ? null : "tile has " + got;
 }
 
+// 船の停留所（岸壁の護岸 #1638）: 直線の坂にしか建たず、その先に水の升が 1 つ要る。(0,1) の四隅の格子点を 1 段下げ、水面を 1 段上げて海にする
+function check_harbour(n, x, y) {
+  local d = building_desc_x(n);
+  if (!d.is_valid()) return "desc missing";
+  foreach (p in [[0, 1], [1, 1], [0, 2], [1, 2]]) {
+    local e = err(command_x.grid_lower(pl, g(x + p[0], y + p[1])));
+    if (e != null) return "grid_lower: " + e;
+  }
+  local e = err(command_x(tool_change_water_height).work(pub, g(x, y + 1), "1"));
+  if (e != null) return "water: " + e;
+  e = err(command_x.build_station(pl, g(x, y), d));
+  if (e != null) return "build_station: " + e;
+  local got = name_of(square_x(x, y).get_ground_tile().find_object(mo_building));
+  return got == n ? null : "tile has " + got;
+}
+
 // 名所の建物（盛土の建物。#372）: 道具の引数は "1"（気候を見ない）+ 向き（0）+ 名前。平地の (0) に建て、(0) の建物の名前を読む
 function check_cur(n, x, y) {
   local e = err(command_x(tool_build_house).work(pub, c(x, y), "10" + n));
@@ -354,6 +371,7 @@ foreach (it in ITEMS) {
       else if (obj == "building" && it[4] == "depot") r = check_depot(n, wt, ox, y);
       else if (obj == "building" && it[4] == "stop") r = check_stop(n, wt, ox, y);
       else if (obj == "building" && it[4] == "extension") r = check_extension(n, wt, ox, y);
+      else if (obj == "building" && it[4] == "harbour") r = check_harbour(n, ox, y);
       else if (obj == "building" && it[4] == "cur") r = check_cur(n, ox, y);
       else if (obj == "roadsign") r = check_sign(n, wt, ox, y);
       else if (obj == "vehicle") r = check_vehicle(n, wt, ox, y);

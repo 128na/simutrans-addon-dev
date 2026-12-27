@@ -44,7 +44,7 @@
     src/ami_wall_road_<guardrail|rockfall|rockfall_guardrail>_<版>.png  山道のガードレール・落石防護柵の way-object（並びは道路の壁と同じ。road_guards.py。#1511）
     src/ami_sign_deck_lamp.png  歩行者デッキの灯（歩道に置く信号。行 0 が直線の 4 枚、行 1・2 が斜めの 8 枚。deck_lamps.py。#1453）
     src/ami_sidewalk_flowers_<色>_<版>.png  歩道の草花の帯の way-object（低い縁石の花壇。色は pink・yellow、版は back・front。#1463）
-    src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
+    src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile・concrete。形は ami_sidewalk と同じで敷石の材質だけ違う。#119・#1638）
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
 上は主な種類の例。ほかに次の物もシートを持つ（全部の名前は `python -X utf8 tools/blender/render_parallel.py --list` か、下の SHEETS）:
@@ -57,6 +57,7 @@
     src/ami_sign_plaza_<種類>.png  歩道・広場の小物（clock・bench・board。4 向きの絵。plaza_items.py。#1456）
     src/ami_footbath_*.png・ami_onsen_*.png  足湯・源泉のやぐら・湯けむり（向き 4 つ、夏・雪の奥の絵と湯気 8 コマ。onsen.py。#1509）
     src/ami_ropeway_<物>.png         ロープウェイの索・支柱・ゴンドラ・駅（ropeway.py・ropeway_models.py。#1513）
+    src/ami_quay_<形>.png            岸壁の護岸（straight・corner・inner の建物と、stop の船の停留所。水の側 4 向き、夏・雪。quay.py。#1638）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
@@ -102,6 +103,7 @@ import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523�
 import power_yard  # noqa: E402  見た目だけの変電設備（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
+import quay  # noqa: E402  岸壁の護岸と明るいコンクリートの舗装（#1638）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
@@ -1803,11 +1805,17 @@ SIDEWALK_PAVINGS = {
                                         ramp=(0.47, 0.53)),
     "brick": _mixed_paving("brick"),
     "tile": _mixed_paving("tile"),
+    "concrete": quay.paving_material,
 }
 for _pv in catalog.SIDEWALK_PAVINGS:
     SHEETS[catalog.sidewalk(_pv)] = (lambda pv: lambda: R.sidewalk_sheet(catalog.sidewalk(pv), label=SIDEWALK_LABEL,
                                                                         paving=SIDEWALK_PAVINGS[pv], snow=ROAD_SNOW,
                                                                         snow_slope=SIDEWALK_SNOW_SLOPE, side_snow=SIDEWALK_SNOW_SIDE))(_pv)
+# 明るいコンクリートの舗装（#1638）は、護岸の天端との境を消すために縁石と雪の縁の材質も替える。護岸の建物の版は、舗装と停留所の版のシートを読む（render_after.py）
+SHEETS[catalog.QUAY_PAVING] = lambda: quay.paving_sheet(catalog.QUAY_PAVING, SIDEWALK_LABEL, ROAD_SNOW, SIDEWALK_SNOW_SLOPE)
+SHEETS[catalog.QUAY_STOP] = lambda: quay.sheet(catalog.QUAY_STOP, "stop", ROAD_SNOW)
+for _name, _kind in catalog.QUAY_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: quay.sheet(n, k, ROAD_SNOW, catalog.QUAY_PAVING, catalog.QUAY_STOP))(_name, _kind)
 # 高架の歩道（ami_sidewalk_elev）: 敷石は ami_sidewalk と同じ。板の下に、道路の高架と同じ深さの基盤と躯体（材質も道路の高架と同じ）。
 # 柱は描かない（道路用の橋脚 ami_pier_road を真下に敷く。上端は道路の高架の躯体の下面で、深さが同じなので合う）
 # 雪の坂の色は地上の歩道と同じ合わせ方。2 段の坂も斜面で、1 段より明暗が強いので、1 段と同じ明るさになる値を足す。範囲は坂の面だけの緑の値で、

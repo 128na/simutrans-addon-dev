@@ -232,7 +232,7 @@ class SidewalkRoadTest(unittest.TestCase):
 
     def test_values_and_images(self):
         dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
-        self.assertEqual(len(catalog.SIDEWALK_ROADS), 4)
+        self.assertEqual(len(catalog.SIDEWALK_ROADS), 5)
         for name, base in catalog.SIDEWALK_ROADS.items():
             road, walk = dats[name], dats[base]
             self.assertEqual((road["waytype"], road["topspeed"], road["system_type"]), ("road", "1", "0"), name)
@@ -323,7 +323,7 @@ class DatTest(unittest.TestCase):
                 self.assertEqual(dup, [], "同じキーが 2 回ある")
                 self.assertIn(dat["obj"], OBJS)
                 required = REQUIRED[dat["obj"]]
-                if dat.get("type") in ("depot", "stop"):  # 車庫・操車場は維持費も省かない（盛土の建物は持たない）
+                if dat.get("type") in ("depot", "stop", "harbour"):  # 車庫・操車場・船の停留所は維持費も省かない（盛土の建物は持たない）
                     required += ("maintenance",)
                 if dat.get("name") in catalog.AIRPORT_LARGE_BUILDINGS or dat.get("name") in (*catalog.ROTARY_STOPS, *catalog.SHELTER_STOPS):  # 大型の駐機場と 3×3 の格納庫（#1046）、ロータリーの停留所（#1181）、屋根つきの停留所（#1454）は、費用・維持費を書かず本体が level から決める
                     self.assertEqual([k for k in ("cost", "maintenance") if k in dat], [], "費用・維持費を書いている")
