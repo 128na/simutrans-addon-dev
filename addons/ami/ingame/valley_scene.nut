@@ -134,9 +134,11 @@ function old_road() {
   obj("ami_road_pole_front", -4, 21, 4, 21);
 }
 // 峠: つづら折り（傷んだ路面・ガードレール・落石よけ）。道は東の山の段丘を上る
+// つづら折りは基盤の版に柵を重ねる（ふつうの一般道路の円弧の曲がりは、柵の外に路面の角が残る。#1630）
 function pass() {
-  local RD = "ami_road_general";
-  way(RD, 22, 14, 34, 14);
+  local RD = "ami_road_general_base_single";
+  way("ami_road_general", 22, 14, 30, 14);
+  way(RD, 30, 14, 34, 14);
   local legs = [[34, 14, 34, 1], [34, 1, 27, 1], [27, 1, 27, -2], [27, -2, 33, -2], [33, -2, 33, -4], [33, -4, 27, -4], [27, -4, 27, -6], [27, -6, 33, -6], [33, -6, 33, -8], [33, -8, 30, -8]];
   foreach (p in legs) way(RD, p[0], p[1], p[2], p[3]);
   local O = "ami_wall_road_";
