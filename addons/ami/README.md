@@ -671,7 +671,7 @@ python -X utf8 pack/lineup_page.py
 ```
 
 - `work/lineup_page/index.html` をブラウザで開く。種類・waytype・pak での絞り込みと、名前での検索ができる。要るのは Pillow と numpy だけ
-- pak の絞り込みは、物の入る pak を `build.py` の `KINDS`・`belongs` で決め、`ami.pak` に入らない物には印を付ける。選択肢の日本語は `release/readme.txt` の「主な中身」の行から読む（`ami.pak` と `ami_rail_old.pak` だけは `PAK_LABELS`）
+- pak の絞り込みは、種類ごとの pak（`build.py` の `KINDS`）で分ける。配布の zip に無い全部入りの `ami.pak` は出さない。旧描画位置の pak の物には、別の zip の印を付ける。選択肢の日本語は `release/readme.txt` の「主な中身」の行から読む（`ami_rail_old.pak` だけは `PAK_LABELS`）
 - 新しい dat は、手を入れずに載る。dat の読み・種類・費用・pak の分け方は `lineup.py` と同じ物を使う
 - 「メニュー」の欄は dat の `obj`・`type`・`waytype`・`system_type`・`icon=` から決める（`menu`。pak128 の `menuconf.tab` の並びと本体の `fill_menu`）。「公共事業者だけ」は名所（`type=cur`）に付く
 - `-o` のフォルダで消すのは、前に自分で作った絵だけ（`lineup_page_files.txt` に名前を書いておく）

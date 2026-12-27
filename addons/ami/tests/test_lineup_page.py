@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pack"))
+import build  # noqa: E402
 import lineup_page as page  # noqa: E402
 
 RAIL = "obj=way\nname=ami_rail_t\nwaytype=track\ntopspeed=100\ncost=12300\nmaintenance=150\nintro_year=1900\nretire_year=2999\nicon=> s.0.1\n"
@@ -208,13 +209,13 @@ class LineupPage(unittest.TestCase):
         self.build({**JA, **COMPOSED, **extra}, {**EN, **{n: "X (AMI)" for n in (*COMPOSED, *extra)}})
         rows = self.rows()
         self.assertEqual({n: rows[n][0] for n in ("ami_rail_t", "ami_rock_t", "ami_rail_t_old", "ami_ropeway_t")}, {
-            "ami_rail_t": ["ami.pak", "ami_rail.pak"], "ami_rock_t": ["ami.pak", "ami_scenery.pak"],
+            "ami_rail_t": ["ami_rail.pak"], "ami_rock_t": ["ami_scenery.pak"],
             "ami_rail_t_old": ["ami_rail_old.pak"], "ami_ropeway_t": ["ami_ropeway.pak"]})
         for name, (paks, row) in rows.items():
-            self.assertEqual(page.APART in row, "ami.pak" not in paks, name)
+            self.assertEqual(page.APART in row, paks == ["ami_rail_old.pak"], name)
         text = self.html()
         options = dict(re.findall(r'<option value="(ami[^"]*\.pak)">([^<]*)</option>', text))
-        self.assertEqual(options["ami.pak"], "ami.pak：全部入り（4）")
+        self.assertNotIn("ami.pak", options)  # 配布の zip に無い
         self.assertEqual(options["ami_rail.pak"], "ami_rail.pak：線路（1）")
         self.assertEqual(options["ami_ropeway.pak"], "ami_ropeway.pak：ロープウェイ（1）")
         self.assertNotIn("ami_road.pak", options)  # 物の無い pak は出さない
@@ -225,7 +226,8 @@ class LineupPage(unittest.TestCase):
         self.assertIn('<select name="pak"', text)
         self.assertIn("const keys=['q','group','kind','way','pak'];", text)  # URL の ?pak= に残す
         self.assertIn("p=f.pak.value", text)
-        self.assertIn("(!p||d.p.split(' ').includes(p))", text)  # ほかの絞り込みと重ねる
+        self.assertIn("if(f[x].selectedIndex<0)f[x].value='';", text)  # ?pak=ami.pak は絞り込み無し
+        self.assertIn("(!p||d.p===p)", text)  # ほかの絞り込みと重ねる
 
     def test_every_dat_is_in_exactly_one_kind_pak(self):
         labels = page.pak_labels()
@@ -233,7 +235,7 @@ class LineupPage(unittest.TestCase):
         names = [f[:-4] for f in os.listdir(page.lineup.SRC) if f.endswith(".dat") and f != page.DONOR_DAT]
         self.assertTrue(names)
         for name in names:
-            paks = [p for p in page.KINDS if page.belongs(p, name)]
+            paks = [p for p in page.KINDS if build.belongs(p, name)]
             self.assertEqual(len(paks), 1, f"{name}: {paks}")
 
     def test_pak_without_a_label_fails(self):
