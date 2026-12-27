@@ -2,7 +2,8 @@
 
 紙の材質は light_white（昼 #E3E3FF・夜 #FFFFE3）で描く。夜がほぼ白で、石灯籠の橙とそろわないので、描き終えたシートの紙の画素の
 3 つに 2 つを window_lit1（昼 #C1B1D1・夜 #D3C380。旅館の横の窓と同じ夜の色）に置き換える。全部を置き換えると昼の紙が藤色の板に
-見えるので、1 つは light_white に残す。材質の段で混ぜないのは、特別な色の面どうしを画面で接させると境が別の色になるため
+見えるので、1 つは light_white に残す。呼ぶのは wa_parts・onsen・wa_lamps・wa_railings・onsen_bridge のシートの保存の直前。これらで描く物に light_white を足すと
+同じように置き換わる（白いままにしたい灯りは、別の呼び出しで描く）。材質の段で混ぜないのは、特別な色の面どうしを画面で接させると境が別の色になるため
 （docs/reference/pak-image-color.md）。
 """
 import numpy as np

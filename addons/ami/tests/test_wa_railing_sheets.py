@@ -13,7 +13,7 @@ from PIL import Image
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 CLEAR = (231, 255, 255)   # 透明色
 RING = (0xC1, 0xB1, 0xD1)  # 行灯の足元の光の輪
-PAPER = (0xE3, 0xE3, 0xFF)  # 行灯の紙
+PAPER = ((0xE3, 0xE3, 0xFF), (0xC1, 0xB1, 0xD1))  # 行灯の紙（描いた後に 2 色を混ぜる。#1580）
 N = 128 * 2
 VALUES = {"stone": ["3000", "60", "1000"], "log": ["2000", "40", "1000"], "stone_andon": ["4000", "80", "1010"]}
 LAYER = {"back": "backimage", "front": "frontimage"}
@@ -36,8 +36,13 @@ def solid(a):
     return (a[..., 3] == 255) & (a[..., :3] != CLEAR).any(-1)
 
 
-def count(a, color):
-    return int((a[..., :3] == color).all(-1).sum())
+def paper(a):
+    """紙の画素の数。不透明の 2 色（光の輪は半透明なので入らない）"""
+    return int(((a[..., 3] == 255) & np.logical_or.reduce([(a[..., :3] == c).all(-1) for c in PAPER])).sum())
+
+
+def ring(a):
+    return int(((a[..., :3] == RING).all(-1) & (a[..., 3] >= 1) & (a[..., 3] <= 254)).sum())
 
 
 class WaRailingTest(unittest.TestCase):
@@ -81,12 +86,12 @@ class WaRailingTest(unittest.TestCase):
     def test_lantern(self):
         for kind, version, d, sheet in self.each():
             a, back = cell(d, sheet, f"{LAYER[version]}[ns]"), cell(d, sheet, "backimage[ns]")
-            self.assertEqual(count(a, PAPER) > 20, kind == "stone_andon")
-            self.assertEqual(count(back, RING) > 0, kind == "stone_andon")
+            self.assertEqual(paper(a) > 20, kind == "stone_andon")
+            self.assertEqual(ring(back) > 0, kind == "stone_andon")
             two = cell(d, sheet, f"{LAYER[version]}[-]")   # つながりの無いマスは 2 辺に 1 本ずつ
-            self.assertEqual(count(two, PAPER), 2 * count(a, PAPER))
+            self.assertEqual(paper(two), 2 * paper(a))
             corner = cell(d, sheet, f"{LAYER[version]}[{'se' if version == 'back' else 'nw'}]")   # 曲がりの外側の角は 2 本
-            self.assertEqual(count(corner, PAPER), 2 * count(a, PAPER))
+            self.assertEqual(paper(corner), 2 * paper(a))
 
     def test_icon_has_no_black(self):
         """アイコンとカーソルに、地面の影が不透明の黒で残っていない"""
