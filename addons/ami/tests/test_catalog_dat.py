@@ -334,9 +334,9 @@ class DatTest(unittest.TestCase):
                         self.assertIn(dat[key], WAYTYPES | ({"electrified_track"} if key == "own_waytype" else set()), key)
                 if "system_type" in dat:
                     self.assertIn(dat["system_type"], ("0", "1", "64"))
-                # 歩道の草花の帯（#1463。ユーザーの決定）と傷んだ路面・路肩の草（#1517）は維持費なし。岸壁の護岸の停留所の版も維持費なし（#1638。
+                # 歩道の草花の帯（#1463。ユーザーの決定）と傷んだ路面・路肩の草（#1517）は維持費なし。岸壁の護岸の停留所の版も維持費なし（#1638。消波ブロックの停留所 #1650 も同じ。
                 # 荷を扱わない飾りで何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる）
-                upkeep = 0 if dat.get("name") in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP) else 1
+                upkeep = 0 if dat.get("name") in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP, *catalog.WAVE_STOPS) else 1
                 for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
                                        ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:
