@@ -517,6 +517,9 @@ QUAY_PAVING = sidewalk("concrete")
 # 胸壁つきの岸壁（#1646。絵は breakwater.py）: 外海の側に置く、水際に波返しを立てた版。直線は船の停留所の版だけで、建物の版は出角と入り隅
 QUAY_WALL_BUILDINGS = {f"{PREFIX}quay_wall_{_k}": _k for _k in ("corner", "inner")}
 QUAY_WALL_STOP = f"{PREFIX}quay_wall_stop"
+# 岸壁の照明（#1659。絵は quay_lights.py）: 同じ柱（鋼管と腕木に投光器 2 灯）の、舗装に張る way-object（水路。下の QUAY_LIGHT）と、
+# 真っすぐの岸に置く 1×1 の船の停留所の版（QUAY_STOP に柱を載せた物。向きの並びは同じ）
+QUAY_LIGHT_STOP = f"{PREFIX}quay_light_stop"
 # 堤の先端の小さな灯台（#1646。名所の建物 1x1、4 向き）。名前 → breakwater.py の塗り
 LIGHTHOUSES = {f"{PREFIX}lighthouse_{_p}": _p for _p in ("red", "white")}
 # 消波ブロックの船の停留所（#1650）: 絵は wave_blocks.py。向き（layout）は岸壁の停留所の版と同じ（水が南・東・北・西）。
@@ -577,6 +580,8 @@ SIDEWALK_TREES = {f"{SIDEWALK}_tree_{_k}_{_v}": (_v, _k) for _k in SIDEWALK_TREE
 # 歩道の街灯（#1182。ami_sidewalk_light_<版>）: 歩道の way-object（水路）。back・front は歩道の縁の低い灯（柵・街路樹と同じ辺の決め方）、
 # center はマスの真ん中に立つ広場の灯（3 灯）。描くのは blender/sidewalk_lights.py
 SIDEWALK_LIGHTS = {f"{SIDEWALK}_light_{_v}": _v for _v in ("back", "front", "center")}
+# 岸壁の照明の舗装の版（#1659）: 歩道の way-object（水路）で、どのセルもマスの真ん中に同じ 1 本。描くのは blender/quay_lights.py
+QUAY_LIGHT = f"{SIDEWALK}_light_quay"
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯。低い街灯と同じ辺に立てる。名前 → (形, 版)。描くのは blender/wa_lamps.py
 SIDEWALK_WA_LAMPS = {f"{SIDEWALK}_{_n}_{_v}": (_k, _v) for _n, _k in (("lantern_kasuga", "kasuga"), ("light_andon", "andon")) for _v in ("back", "front")}
 # 和風の歩道の柵（#1507）: 石の欄干・丸太の柵・石の欄干と行灯。歩道の柵と同じ辺に立てる。名前 → (種類, 版)。描くのは blender/wa_railings.py
@@ -672,7 +677,7 @@ DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "ro
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
 # 昼の絵のアイコン・カーソル（icons.py の cell_rgba）で夜の光（半透明の灯り）を抜くシート（光を持つ物の全部ではない）:
 # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset((DECK_LAMP,)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
+NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset((DECK_LAMP, QUAY_LIGHT)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
 # 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
 DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
                     "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
@@ -841,6 +846,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
     ("quay_stop$", NameKind("canal", "岸壁の護岸（船の停留所）", speed=False, icon="quay_stop", mark="岸")),  # #1638
+    ("quay_light_stop$", NameKind("canal", "灯つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="灯")),  # #1659
     ("quay_wall_stop$", NameKind("canal", "胸壁つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="波")),  # #1646
     ("quay_", NameKind("canal", "岸壁の護岸", speed=False)),
     ("lighthouse_", NameKind("canal", "小さな灯台", speed=False)),  # #1646

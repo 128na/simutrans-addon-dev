@@ -1,6 +1,6 @@
 # ADR: AMI の範囲に v1.19「港・漁港」の景観の物を足す
 
-> ステータス: Accepted (2026-12-27。進捗管理の判断)。[ADR 0015](0015-ami-scope-back-to-iss.md) の「iss にある物」と「港は作らない」に下の表の物の例外を足し、[ADR 0039](0039-ami-include-riverbed-buildings.md) の「水際の護岸は入れない」に天端が平らな岸壁の例外を足す。ほかの部分は有効のまま。見直すとした 7（番屋・漁具倉庫。夜の灯を入れる）は、物がそろった後の場面の組み直し（[#1652](https://github.com/128na/simutrans-addon-dev/issues/1652)）で範囲に入れると決めた（2026-12-27、[#1658](https://github.com/128na/simutrans-addon-dev/issues/1658)）。網・漁具・引き揚げた船があるのにしまう建物が無く、代わりの pak128 の倉庫と小屋は洋風で雪の絵も無いため
+> ステータス: Accepted (2026-12-27。進捗管理の判断)。[ADR 0015](0015-ami-scope-back-to-iss.md) の「iss にある物」と「港は作らない」に下の表の物の例外を足し、[ADR 0039](0039-ami-include-riverbed-buildings.md) の「水際の護岸は入れない」に天端が平らな岸壁の例外を足す。ほかの部分は有効のまま。見直すとした 7（番屋・漁具倉庫。夜の灯を入れる）は、物がそろった後の場面の組み直し（[#1652](https://github.com/128na/simutrans-addon-dev/issues/1652)）で範囲に入れると決めた（2026-12-27、[#1658](https://github.com/128na/simutrans-addon-dev/issues/1658)）。網・漁具・引き揚げた船があるのにしまう建物が無く、代わりの pak128 の倉庫と小屋は洋風で雪の絵も無いため。11（岸壁の照明）も範囲に入れると決めた（2026-12-28、[#1659](https://github.com/128na/simutrans-addon-dev/issues/1659)）。漁港の場面の夜は岸壁の縁と船揚場が見えず、公園の街灯は昼の形が港に合わないため。舗装に重ねる way-object の光は隣の岸壁の建物に隠れるので、柱を載せた岸壁の停留所の版も作る
 > 由来: [#1592](https://github.com/128na/simutrans-addon-dev/issues/1592)・[#1593](https://github.com/128na/simutrans-addon-dev/issues/1593)・[洗い出しの記録](../records/2026-12-27_ami-scenery-harbor.md)
 
 ## 背景と問題
