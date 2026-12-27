@@ -185,7 +185,7 @@ def _layer(cell, parts, slope, h):
 
 
 def _lower_foot(im, on):
-    """手前の基礎の裾を pak128 の 1px 下げる（道路の壁の wall_foot と同じ。#1287）。下げないと、路面の縁が黒い線で出る"""
+    """手前の基礎の裾を pak128 の 1px 下げる（線路の壁の wall_foot と同じ 1px。道路の壁は 2px。#1287）。下げないと、路面の縁が黒い線で出る"""
     for x in np.nonzero(on.any(axis=0))[0]:
         y = np.nonzero(on[:, x])[0][-1]
         im[y + 1:y + 1 + core.SCALE, x] = im[y, x]
