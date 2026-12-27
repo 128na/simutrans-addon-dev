@@ -188,6 +188,9 @@ def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None, edge_
         ob = _slab(exits.replace(high, ""), 0.0, -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
         if side:   # 段の下の斜面の板（#1578。踏面は、板の端を覆う最上段だけ _stair_treads が明るくする）
             _east_faces(ob, side)
+        # 低い側の隣へ延ばす分にも敷石を張る。本体は北へつながるマスの絵を上の辺で切るので、2 倍では境に 1px の抜けができ、
+        # 縁石の色のままだと抜けから明るい点が並んで見えた（#1581）。段の下は踏面の箱に隠れる（上面を縁石の板のすぐ上にして、踏面の縁石の上へ出ないようにする）
+        _slab(exits.replace(high, ""), CURB_W, SIDEWALK_H - PAVING_TH, SIDEWALK_H + 0.001, paving, "paving", slope)
         _stair_treads(exits, curb, paving, stair, make_material(_M_STAIR_SHADE_SNOW, "stair_shade") if snow else None, side)
         return
     ob = _slab(exits, 0.0, -drop if elevated else -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
