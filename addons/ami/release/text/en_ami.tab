@@ -1175,6 +1175,16 @@ ami_onsen_wellhouse
 Hot spring well house\n\n(AMI)
 ami_onsen_spring
 Steaming rock spring\n\n(AMI)
+ami_power_66
+Power line 66 kV (lattice tower) (AMI)
+ami_power_66p
+Power line 66 kV (steel pole) (AMI)
+ami_power_275
+Power line 275 kV (AMI)
+ami_power_500
+Power line 500 kV (AMI)
+ami_power_500r
+Power line 500 kV (red and white) (AMI)
 ami_ropeway_cable
 Ropeway cable (AMI)
 ami_ropeway_tower_tube

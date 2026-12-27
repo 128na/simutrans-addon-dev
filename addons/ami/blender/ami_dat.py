@@ -809,6 +809,40 @@ def shrine_dat_text(name):
     return NL.join(out) + NL
 
 
+# 高圧の送電線の地上の 5 種（#1523。ADR 0055）。cost・maintenance は dat の値（100 が 1 cr）。
+# topspeed は 1000 + 電圧（kV）。送る量には効かず、敷き替えの順になる。本体は topspeed の最も小さい送電線を「既定の送電線」にして
+# 送電線の橋や橋を外した跡に使うので、pak128 の Powerline（999）より大きくして、既定を pak128 のままにする。アイコンの数字は電圧を出す
+# 登場年: 66kV の鉄塔は鬼怒川水力電気の 66kV 送電（1911）、275kV は関西の 275kV の送電開始（1952）、500kV は東京電力の房総線の 500kV 運用（1973）。
+# 鋼管柱の 1970 は出どころの無い見込み。赤白は 500kV と同じ年にした
+POWER_LINE_VALUES = {
+    "66p": dict(intro_year=1970, cost=24000, maintenance=14, topspeed=1066),
+    "66": dict(intro_year=1911, cost=20000, maintenance=15, topspeed=1066),
+    "275": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1275),
+    "500": dict(intro_year=1973, cost=60000, maintenance=40, topspeed=1500),
+    "500r": dict(intro_year=1973, cost=60000, maintenance=40, topspeed=1500),
+}
+# 送電線の dat のキー → シートの (行, 列)。夏の行に 4 を足すと雪（power.py の CELLS）
+POWER_LINE_KEYS = (
+    ("image[ns]", 0, 0), ("image[ew]", 0, 1), ("diagonal[nw]", 0, 2), ("diagonal[sw]", 0, 3), ("diagonal[ne]", 0, 4),
+    ("diagonal[se]", 0, 5), ("image[-]", 0, 6), ("image[n]", 1, 0), ("image[e]", 1, 1), ("image[s]", 1, 2), ("image[w]", 1, 3),
+    ("image[ne]", 1, 4), ("image[nw]", 1, 5), ("image[se]", 1, 6), ("image[sw]", 1, 7), ("image[nse]", 2, 0), ("image[new]", 2, 1),
+    ("image[nsw]", 2, 2), ("image[sew]", 2, 3), ("image[nsew]", 2, 4), ("imageup[12]", 3, 0), ("imageup[9]", 3, 1),
+    ("imageup[3]", 3, 2), ("imageup[6]", 3, 3), ("imageup2[12]", 3, 4), ("imageup2[9]", 3, 5), ("imageup2[3]", 3, 6), ("imageup2[6]", 3, 7))
+
+
+def power_line_dat_text(name):
+    """高圧の送電線（#1523）の dat。waytype=power の way。アイコン・カーソルは icons.py が書く"""
+    v = POWER_LINE_VALUES[catalog.POWER_LINES[name]]
+    def offset(r=None, c=None):
+        return f"{-64 * sheet_settings.SCALE},{-(96 + catalog.POWER_LINE_LOWER.get((r, c), 0)) * sheet_settings.SCALE}"
+
+    out = _head(f"# AMI: {name}（CC BY 4.0）。高圧の送電線。シートは blender/render.py が描く（power.py）", "way", name, v["intro_year"],
+                after=[*_way_values(dict(v, waytype="power")), "system_type=0", f"icon=> {name}.0.7", f"cursor={name}.2.6,{offset()}"])
+    for snow in (0, 1):
+        out += [f"{key}[{snow}]={name}.{r + 4 * snow}.{c},{offset(r, c)}" for key, r, c in POWER_LINE_KEYS]
+    return NL.join(out) + NL
+
+
 def onsen_dat_text(name):
     """湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）の dat。シートの列は向き、行は 夏の奥・雪の奥・夏の湯気（手前の絵のコマ 0〜7）・雪の湯気（同）。
     onsen.py。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1792,6 +1826,8 @@ def write_all():
         put(name, shrine_dat_text(name))
     for name in catalog.ONSEN_BUILDINGS:
         put(name, onsen_dat_text(name))
+    for name in catalog.POWER_LINES:
+        put(name, power_line_dat_text(name))
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:

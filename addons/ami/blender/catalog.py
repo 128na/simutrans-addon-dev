@@ -446,6 +446,11 @@ ONSEN_BUILDINGS = {f"{PREFIX}footbath_gable": ("ashiyu_a", 15000), f"{PREFIX}foo
 ONSEN_LAYOUTS = 4
 ONSEN_FRAMES = 8          # 湯気のコマの数
 ONSEN_FRAME_MS = 200      # 1 コマの時間
+
+# 高圧の送電線の地上の 5 種（#1523。ADR 0055）: waytype=power。名前 → power.py の段階（SPECS の鍵）
+POWER_LINES = {f"{PREFIX}power_{k}": k for k in ("66p", "66", "275", "500", "500r")}
+# 2 段の上り坂（北・西が高い）のマスは、500kV の地線がセルの上端を 4px はみ出て切れるので、絵を下げて置き、dat の位置合わせで戻す。(行, 列) → px（128）
+POWER_LINE_LOWER = {(3, 4): 8, (3, 5): 8}
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -772,6 +777,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
     ("footbath_", NameKind("road", "足湯", speed=False)),  # 足湯（#1509）
     ("onsen_", NameKind("road", "温泉の物", speed=False)),  # 源泉のやぐら・湯けむり（#1509）
+    ("power_66p$", NameKind("power", "送電線（鋼管柱）")),  # #1523。左上の数字は電圧（icon_info）
+    ("power_", NameKind("power", "送電線")),
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
     # ロープウェイ（#1513）: 地の色はモノレール。駅と駅舎は下の行
