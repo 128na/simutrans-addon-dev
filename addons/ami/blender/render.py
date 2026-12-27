@@ -1705,6 +1705,9 @@ CANAL_WATER_PAK128 = ((0.045, 0.086, 0.165), (0.125, 0.185, 0.320), (0.42, 0.58)
 SHEETS[catalog.CANAL] = lambda: R.canal_sheet(catalog.CANAL, label=CANAL_LABEL, water=CANAL_WATER_PAK128)
 # 景観の運河（#161・#1138）: 閘門つきの坂。水面の色は下地の ami_canal と同じ
 SHEETS[catalog.CANAL_SCENIC] = lambda: R.canal_sheet(catalog.CANAL_SCENIC, label=CANAL_LABEL, variant="scenic", water=CANAL_WATER_PAK128)
+# 谷川の滝（#1512）: 名前ごとに 1 枚（sheetlib の ravine.py。セルの並びは景観の運河と同じで、手前の絵は無い）。水面の色は運河と同じ
+for _name, _kind in catalog.RAVINES.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.ravine_sheet(n, k, label=CANAL_LABEL, water=CANAL_WATER_PAK128))(_name, _kind)
 # 空港の way（ADR 0025・#689）: 誘導路・滑走路・エプロンとその路肩（sheetlib の airport_sheet）。絵の位置・持ち分は歩道と同じ（ROAD_CY）
 AIRPORT_LABEL = "空"  # 空港のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す）
 for _n, (_kind, _sd) in catalog.AIRPORT_WAYS.items():  # 大型の誘導路・滑走路・エプロンと路肩（名前と種類・側の表は catalog.py）
@@ -1912,6 +1915,9 @@ for _name, _kind in catalog.GREENERY_BUILDINGS.items():
 # 木立（#1462）: 種類ごとに 1 枚（sheetlib の grove.py。並びは植え込みと同じ）
 for _name, _kind in catalog.GROVE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.grove_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+# 岩の建物（#1512）: 種類ごとに 1 枚（sheetlib の ravine.py。列 = 向き 4 つ、行 = 夏・雪）
+for _name, _kind in catalog.ROCK_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.rock_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
 
 # 和風の旅館（#1508）: 名前ごとに 1 枚（ryokan.py。列 = 向き 4 つ × マス、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
