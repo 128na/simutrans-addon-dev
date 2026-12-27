@@ -822,12 +822,21 @@ def quay_stop_dat_text(name, comment=None):
     return NL.join(out + _quay_images(name)) + NL
 
 
+def _quay_front(name):
+    """停留所の手前の絵の行（シートの行 2・3 が夏・雪。列は向き）"""
+    return NL.join(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{OFFSET}"
+                   for layout in range(catalog.QUAY_LAYOUTS) for season in (0, 1)) + NL
+
+
+def quay_end_stop_dat_text(name):
+    """出角の隣に置く端の版（#1681）の dat。値は岸壁の停留所の版と同じ。角の升の分は手前の絵（quay.py の end_sheet）"""
+    return quay_stop_dat_text(name, "出角の隣に置く端の版の、1×1 の船の停留所。シートは blender/render.py が描く（quay.py の end_sheet）") + _quay_front(name)
+
+
 def quay_light_stop_dat_text(name):
     """灯つきの岸壁の船の停留所（#1659）の dat。値は岸壁の停留所の版と同じ。シートの行は 夏の奥・雪の奥・夏の灯（手前の絵・半透明）・雪の灯
     （quay_lights.py）"""
-    front = [f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{OFFSET}"
-             for layout in range(catalog.QUAY_LAYOUTS) for season in (0, 1)]
-    return quay_stop_dat_text(name, "灯つきの岸壁の、1×1 の船の停留所。シートは blender/render.py が描く（quay_lights.py）") + NL.join(front) + NL
+    return quay_stop_dat_text(name, "灯つきの岸壁の、1×1 の船の停留所。シートは blender/render.py が描く（quay_lights.py）") + _quay_front(name)
 
 
 def lighthouse_dat_text(name):
@@ -2164,6 +2173,8 @@ def write_all():
     put(catalog.QUAY_LIGHT_STOP, quay_light_stop_dat_text(catalog.QUAY_LIGHT_STOP))
     for name in catalog.LIGHTHOUSES:
         put(name, lighthouse_dat_text(name))
+    for name in catalog.QUAY_END_STOPS:  # 出角の隣の端の版（#1681）は、費用・容量・向きの並びが岸壁の停留所の版と同じ
+        put(name, quay_end_stop_dat_text(name))
     for name in catalog.WAVE_STOPS:  # 消波ブロック（#1650）は、費用・容量・向きの並びが岸壁の停留所の版と同じ
         put(name, quay_stop_dat_text(name, "消波ブロックの、1×1 の船の停留所。シートは blender/render.py が描く（wave_blocks.py）"))
     for name in catalog.FISHING_BUILDINGS:

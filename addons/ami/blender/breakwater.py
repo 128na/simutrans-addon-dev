@@ -103,6 +103,11 @@ def wall_parts(kind, sides, zt, snow):
     return obs
 
 
+def wall_end_sheet(name, version, snow):
+    """胸壁つきの岸壁の、出角の隣に置く端の版のシート（quay.end_sheet）"""
+    quay.end_sheet(name, version, snow, wall_parts)
+
+
 def wall_sheet(name, kind, snow, paving=None, stop=None):
     """胸壁つきの岸壁のシート。引数は quay.sheet と同じ。kind は stop・corner・inner。
     corner・inner は、柵を隠すために舗装（paving）と、胸壁つきの停留所の版（stop）のシートを読むので、その 2 つの後に描く"""

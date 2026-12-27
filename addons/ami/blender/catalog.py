@@ -527,6 +527,8 @@ QUAY_PAVING = sidewalk("concrete")
 # 胸壁つきの岸壁（#1646。絵は breakwater.py）: 外海の側に置く、水際に波返しを立てた版。直線は船の停留所の版だけで、建物の版は出角と入り隅
 QUAY_WALL_BUILDINGS = {f"{PREFIX}quay_wall_{_k}": _k for _k in ("corner", "inner")}
 QUAY_WALL_STOP = f"{PREFIX}quay_wall_stop"
+# 出角の隣に置く端の版（#1681）: 名前 → (元の停留所の版, 版)。角の升は空けて、絵を角の升まるごとへ張り出す。left・right は WAVE_STOPS と同じ向きの決まり
+QUAY_END_STOPS = {f"{_b}_{_v}": (_b, _v) for _b in (QUAY_STOP, QUAY_WALL_STOP) for _v in ("left", "right")}
 # 岸壁の照明（#1659。絵は quay_lights.py）: 同じ柱（鋼管と腕木に投光器 2 灯）の、舗装に張る way-object（水路。下の QUAY_LIGHT）と、
 # 真っすぐの岸に置く 1×1 の船の停留所の版（QUAY_STOP に柱を載せた物。向きの並びは同じ）
 QUAY_LIGHT_STOP = f"{PREFIX}quay_light_stop"
@@ -859,9 +861,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
-    ("quay_stop$", NameKind("canal", "岸壁の護岸（船の停留所）", speed=False, icon="quay_stop", mark="岸")),  # #1638
+    ("quay_stop(_left|_right)?$", NameKind("canal", "岸壁の護岸（船の停留所）", speed=False, icon="quay_stop", mark="岸")),  # #1638
     ("quay_light_stop$", NameKind("canal", "灯つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="灯")),  # #1659
-    ("quay_wall_stop$", NameKind("canal", "胸壁つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="波")),  # #1646
+    ("quay_wall_stop(_left|_right)?$", NameKind("canal", "胸壁つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="波")),  # #1646
     ("quay_", NameKind("canal", "岸壁の護岸", speed=False)),
     ("lighthouse_", NameKind("canal", "小さな灯台", speed=False)),  # #1646
     ("wave_stop", NameKind("canal", "消波ブロック（船の停留所）", speed=False, icon="quay_stop", mark="消")),  # #1650
