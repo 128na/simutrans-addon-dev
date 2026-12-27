@@ -148,8 +148,8 @@ class Kit:
         end = [(x + r * math.cos(w) * g, y + r * math.sin(w) * g, z + 0.09) for w, g in ((-2.3, 1.0), (-1.9, 1.25), (-1.4, 1.5), (-0.9, 1.6), (-0.5, 1.85))]
         self.tube(end, 0.085, rgb, 6)
 
-    def net(self, f, nu, nv, rgb, keep=None, r=STRAND):
-        """ひし形の目の網。f(u, v) は 0〜1 の面の座標 → 位置。nu × nv の格子の、1 つおきの点を斜めに結ぶ。keep(u, v) が偽の点は使わない"""
+    def net(self, f, nu, nv, rgb, r=STRAND):
+        """ひし形の目の網。f(u, v) は 0〜1 の面の座標 → 位置。nu × nv の格子の、1 つおきの点を斜めに結ぶ"""
         v, faces = [], []
         for i in range(nu):
             for j in range(nv + 1):
@@ -159,8 +159,6 @@ class Kit:
                     if not 0 <= j + dj <= nv:
                         continue
                     a, b = (i / nu, j / nv), ((i + 1) / nu, (j + dj) / nv)
-                    if keep and not (keep(*a) and keep(*b)):
-                        continue
                     p, q = Vector(f(*a)), Vector(f(*b))
                     d = (q - p).normalized()
                     s = d.cross(UP if abs(d.z) < 0.9 else Vector((1, 0, 0))).normalized() * r
