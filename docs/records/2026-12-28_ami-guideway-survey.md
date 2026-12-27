@@ -17,6 +17,14 @@
 - 高架の行き止まりのマスに `ami_monorail_depot` を建てて、出庫できた（地面へ下ろす台地は要らない）。
 - 道路の上の高架のマス（交差点の中を含む）に駅（`Suspended_Monorail_Bahnhof_Modern`）を建てられた。
 
+### 本体の版と、入れる値
+
+| 項目 | 内容 |
+|---|---|
+| 確かめた本体 | 検証環境の OTRP v64.1（v64.2 は確かめていない） |
+| 左側通行の地図で入れる値 | -16 |
+| 右側通行の地図で入れる値 | 16 |
+
 ### 条件: 両端の駅の手前に信号が要る
 
 信号なしでは、線全体が 1 つの区間になる。2 編成が両端の駅に 1 本ずつ居て、互いの行き先が空くのを待ったまま止まった（どちらも状態 `CAN_START`）。両方の駅の手前に信号（`Signal_Monorail`）を 1 本ずつ置くと、2 編成は往復を続けた。
@@ -99,4 +107,4 @@ bash ingame/game.sh STOP
 
 ## 結果どうしたか
 
-下見は「成り立つ」。作る範囲・案・順は進捗管理が決める（[#1676](https://github.com/128na/simutrans-addon-dev/issues/1676)）。
+下見は「成り立つ」。2026-12-28 の進捗管理の決定: 案は B（薄い床版。色は薄いコンクリートの灰、通路の手すりの黄は少し落とす。車両は特定の会社の色や形にせず、白・銀に帯 1 本）。pak は別の `ami_guideway.pak`。順は高架の way と車両（[#1702](https://github.com/128na/simutrans-addon-dev/issues/1702)）、高架駅（[#1703](https://github.com/128na/simutrans-addon-dev/issues/1703)）、雪と 256。高架の way と車両、駅がそろうまで配らない。[#1676](https://github.com/128na/simutrans-addon-dev/issues/1676) は下見として閉じる。
