@@ -66,6 +66,8 @@ FRONT_EDGE_PLATFORMS = {"ami_rail_platform", *CANOPIES}
 # 胸壁つきの岸壁の停留所は、胸壁の端がタイルの左右の角の外へ 1〜2 列出る（#1646。続く胸壁の上に重なる所で、ゲームの画面で欠けは無かった）
 # 消波ブロックの停留所は、ブロックが水の側へ張り出し、端の版は出角の角の升まで覆う（#1650。wave_blocks.py。ゲームの画面で、貨物船と隣の升との重なりに欠けは無かった）
 OVERHANG = {**{n: 4 for n in CANOPIES}, "ami_rail_station": 26, "ami_quay_wall_stop": 9,
+            # 出角の隣の端の版（#1681。quay.py の end_sheet）: 手前の絵が、隣の出角の升まるごとを覆う（角の升は空ける。ゲームの画面で欠けは無かった）
+            "ami_quay_stop_left": 5136, "ami_quay_stop_right": 5136, "ami_quay_wall_stop_left": 5232, "ami_quay_wall_stop_right": 5232,
             "ami_quay_light_stop": 12,  # 灯つきの岸壁（#1659）: 雪の灯器の上の雪が、箱の斜めの辺の外へ出る（ゲームの画面で欠けは無かった）
             "ami_wave_stop": 280, "ami_wave_stop_left": 2100, "ami_wave_stop_right": 1900,
             **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same", "same_reverse")}}

@@ -155,6 +155,34 @@ def quay_rules():
     return ns
 
 
+ENDS = tuple(f"ami_quay_{b}_{v}" for b in ("stop", "wall_stop") for v in ("left", "right"))
+
+
+class QuayEndDat(unittest.TestCase):
+    """出角の隣に置く端の版（#1681）は、費用・容量・向きの並びが岸壁の停留所の版と同じ"""
+
+    def test_same_as_the_quay_stop(self):
+        def body(folder, name):
+            return [line for line in read(folder, name).splitlines() if not line.startswith(("#", "frontimage["))]
+
+        for folder in ("src", "src256"):
+            for name in ENDS:
+                self.assertEqual(body(folder, name), [line.replace(STOP, name) for line in body(folder, STOP)], f"{folder}/{name}")
+
+    def test_corner_is_drawn_in_front(self):
+        # 角の升の分は手前の絵（高さに数えない）。行 2・3 が夏・雪
+        for name in ENDS:
+            text = read("src", name)
+            for layout in range(4):
+                for season in (0, 1):
+                    self.assertIn(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},-64,-32\n", text)
+
+    def test_packed_into_the_scenery_pak(self):
+        import build
+        for name in ENDS:
+            self.assertTrue(build.belongs("ami_scenery.pak", name), name)
+
+
 class LighthouseDat(unittest.TestCase):
     def test_plain_scenery_with_night_lamp(self):
         # 名所の建物（乗客の行き先にしない・自動で建たない）。列は向き、行 0・1 が夏・雪の奥の絵、行 2・3 が夏・雪の灯

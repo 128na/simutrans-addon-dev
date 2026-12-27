@@ -1220,7 +1220,15 @@ Quay wall (outer corner)\n\n(AMI)
 ami_quay_inner
 Quay wall (inner corner)\n\n(AMI)
 ami_quay_stop
-Quay wall (straight, ship stop)\n\n(AMI. Quay wall for straight shores. Use this stop version even where no ship stops. Use the quay walls of the landmark tool for corners. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset. Build the ship stop first, then add this tile by tile next to it: all tiles join 1 station with 1 name sign. Each tile widens the catchment area. A corner or building quay wall on the near side of a ship stop hides that end of the moored ship: the lower right neighbor on shores facing lower left, the lower left neighbor on shores facing lower right. Do not put a ship stop next to a corner)
+Quay wall (straight, ship stop)\n\n(AMI. Quay wall for straight shores. Use this stop version even where no ship stops. At an outer corner, leave the corner tile empty and put the left and right end versions on both neighbors. At inner corners use the inner quay wall of the landmark tool. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset. Build the ship stop first, then add this tile by tile next to it: all tiles join 1 station with 1 name sign. Each tile widens the catchment area. A corner or building quay wall on the near side of a ship stop hides that end of the moored ship: the lower right neighbor on shores facing lower left, the lower left neighbor on shores facing lower right. Do not put a ship stop next to a corner)
+ami_quay_stop_left
+Quay wall (left end facing the sea, ship stop)\n\n(AMI. Put it next to an outer corner: it covers the whole corner tile with concrete wall. Use it where the corner is on your left when facing the sea. Leave the corner tile empty. Place a ship stop first and then extend tile by tile to keep one station)
+ami_quay_stop_right
+Quay wall (right end facing the sea, ship stop)\n\n(AMI. Put it next to an outer corner: it covers the whole corner tile with concrete wall. Use it where the corner is on your right when facing the sea. Leave the corner tile empty. Place a ship stop first and then extend tile by tile to keep one station)
+ami_quay_wall_stop_left
+Quay wall with parapet (left end facing the sea, ship stop)\n\n(AMI. Put it next to an outer corner: it covers the whole corner tile with concrete wall. Use it where the corner is on your left when facing the sea. Leave the corner tile empty. Place a ship stop first and then extend tile by tile to keep one station)
+ami_quay_wall_stop_right
+Quay wall with parapet (right end facing the sea, ship stop)\n\n(AMI. Put it next to an outer corner: it covers the whole corner tile with concrete wall. Use it where the corner is on your right when facing the sea. Leave the corner tile empty. Place a ship stop first and then extend tile by tile to keep one station)
 ami_quay_light_stop
 Lit quay wall (straight, ship stop)\n\n(AMI. Straight quay wall with a floodlight mast. At night the top and the edge of the quay are dimly lit. Use it instead of the plain quay stop every 3 or 4 tiles. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset. Do not put it next to a corner)
 ami_quay_wall_corner
@@ -1228,7 +1236,7 @@ Quay wall with parapet (outer corner)\n\n(AMI)
 ami_quay_wall_inner
 Quay wall with parapet (inner corner)\n\n(AMI)
 ami_quay_wall_stop
-Quay wall with parapet (straight, ship stop)\n\n(AMI. Quay wall with a wave return parapet on the water edge, for the open sea side. It does not handle passengers, mail or goods by itself. Use the parapet quay walls of the landmark tool for corners. Place a ship stop first and then extend tile by tile to keep one station)
+Quay wall with parapet (straight, ship stop)\n\n(AMI. Quay wall with a wave return parapet on the water edge, for the open sea side. It does not handle passengers, mail or goods by itself. At an outer corner, leave the corner tile empty and put the parapet end versions on both neighbors. At inner corners use the inner parapet quay wall of the landmark tool. Place a ship stop first and then extend tile by tile to keep one station)
 ami_lighthouse_red
 Small harbour light (red)\n\n(AMI)
 ami_lighthouse_white
@@ -1338,7 +1346,7 @@ Gear shed\n\n(AMI)
 ami_fishing_gear_shed_grass
 Gear shed (grass)\n\n(AMI)
 ami_wave_stop
-Wave-dissipating blocks (ship stop)\n\n(AMI. For straight one-level coast slopes. Adjacent tiles join 1 station. Use the left and right end versions next to an outer corner, and this version next to a quay wall. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset)
+Wave-dissipating blocks (ship stop)\n\n(AMI. For straight one-level coast slopes. Adjacent tiles join 1 station. Use the left and right end versions next to an outer corner, and this version next to a quay wall or where the row ends on a natural shore. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset)
 ami_wave_stop_left
 Wave-dissipating blocks (left end facing the sea, ship stop)\n\n(AMI. Place next to an outer corner, where the corner is on your left as you face the sea from land. It covers the half of the corner tile nearer to this tile)
 ami_wave_stop_right

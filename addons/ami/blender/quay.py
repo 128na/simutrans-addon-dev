@@ -36,8 +36,10 @@ BOLLARD_CAP = ((0.63, 0.70), (0.53, 0.86), (0.26, 0.94))  # 係船柱に載る�
 RUBBER = (0.022, 0.022, 0.024)
 
 # 種類 → layout ごとの水の側。入り隅（inner）は、水が斜め向かいの升だけにある向き
-SIDES = {"straight": ("S", "E", "N", "W"), "corner": ("SE", "EN", "NW", "WS"), "inner": ("SE", "EN", "NW", "WS"), "stop": ("S", "E", "N", "W")}
+SIDES = {"straight": ("S", "E", "N", "W"), "corner": ("SE", "EN", "NW", "WS"), "inner": ("SE", "EN", "NW", "WS"), "stop": ("S", "E", "N", "W"), "end": ("SE", "EN", "NW", "WS")}
 PAVE_FULL = (3, 9)          # 舗装のシートの、四方へつながる升
+NEXT = {"E": (64, 32), "N": (64, -32), "W": (-64, -32), "S": (-64, 32)}  # 隣の升の、画面の上の位置（pak128 の画素）
+CLIP = 40                   # 端の版で、角の絵がセルの外へ出てよい画素の数（pak128 の数。胸壁の端が角の外へ 1〜2 列出る）
 
 
 # ---------------------------------------------------------------- 材質
@@ -207,7 +209,7 @@ def side_face(water, wall):
 def draw_cell(name, kind, layout, season, snow_material, parts=None):
     """1 つの向きのセル（RGBA。アルファは 0 か 255）。持ち分は、天端の菱形・水に面した南と東の壁・水際の物・停留所の版の横の面。
     parts(kind, 水の側, 天端の高さ, 雪の材質か None) を渡すと、水際の物をそれに替える（胸壁。breakwater.py）"""
-    dock = kind == "stop"
+    dock = kind in ("stop", "end")   # end は、端の版が張り出す出角の升（停留所と同じ高さで描く）
     sides = "" if kind == "inner" else SIDES[kind][layout]
     zt, zb = (H, 0.0) if dock else (0.0, -H)
     C.clear_models()
@@ -230,7 +232,7 @@ def draw_cell(name, kind, layout, season, snow_material, parts=None):
         obs = parts(kind, SIDES[kind][layout], zt, snow)
     else:
         obs = corner_stop(SIDES[kind][layout], zt, snow) if kind == "inner" else edge_parts(sides, zt, snow)
-    if dock:
+    if kind == "stop":
         obs = obs + [side_face(sides, wall)]
     cell = f"{name}_{layout}{'_snow' if season else ''}"
     img = R.load_rgba8(render_cell(cell)).copy()
@@ -315,6 +317,42 @@ def _cell_of(sheet, row, col):
     out = sheet[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL].copy()
     out[..., 3] = np.where((out[..., :3] == R.TRANSPARENT).all(-1), 0, 255)
     return out
+
+
+def _shift(img, dx, dy):
+    """img を (dx, dy) ずらしたセル（pak の大きさの画素）。はみ出す画素は捨てる"""
+    y, x = np.nonzero(img[..., 3])
+    ty, tx = y + dy, x + dx
+    ok = (ty >= 0) & (ty < CELL) & (tx >= 0) & (tx < CELL)
+    assert (~ok).sum() <= CLIP * SCALE * SCALE, f"セルの外へ出る画素 {(~ok).sum()}"
+    out = np.zeros_like(img)
+    out[ty[ok], tx[ok]] = img[y[ok], x[ok]]
+    return out
+
+
+def end_sheet(name, version, snow, parts=None):
+    """出角の隣に置く端の版の停留所のシート（#1681）: 直線の停留所の絵に、角の升まるごとの絵を足す。
+    version は left・right（陸から海を向いて角がある側）。並びは停留所の版と同じ。角の升には何も置かない。
+    角の升は両隣のどちらからも同じ絵で覆うので、両隣に端の版を置いても崩れない。
+    行は 夏の奥・雪の奥・夏の手前・雪の手前。角の升の分は手前の絵に置く（本体は奥の絵の上端から建物の段の数を出し、
+    手前の絵は数えない。奥の絵に入れると 3 段になって、上に高架を引けなくなる）"""
+    C.set_anchor(CY)
+    stops = SIDES["stop"]
+    out = np.zeros((4 * CELL, (len(stops) + 1) * CELL, 4), np.uint8)
+    for season in (0, 1):
+        for layout in range(len(stops)):
+            toward = stops[(layout + (1 if version == "left" else 3)) % 4]   # 角の升のある向き
+            corner = layout if version == "left" else (layout + 3) % 4
+            img = draw_cell(name, "stop", layout, season, snow, parts)
+            dx, dy = NEXT[toward]
+            add = _shift(draw_cell(name + "_corner", "end", corner, season, snow, parts), dx * SCALE, dy * SCALE)
+            # 角の升が南・東（自分より後に描く側）なら角の絵を上に、北・西なら下に重ねる
+            use = (add[..., 3] > 0) & ((toward in "SE") | (img[..., 3] == 0))
+            add[~use] = 0
+            for row, part in ((season, img), (2 + season, add)):
+                out[row * CELL:(row + 1) * CELL, layout * CELL:(layout + 1) * CELL] = part
+    rgb, _ = R.finalize(out)
+    R.save_rgb(R.sheet_path(f"{name}.png"), rgb)
 
 
 def sheet(name, kind, snow, paving=None, stop=None, parts=None):
