@@ -256,6 +256,9 @@ try:
                     failed.append(t)
                 print(f"[render] {t}: {'ok' if ok else 'FAILED'} ({time.time() - start:.0f}s)"
                       f" 待ち {waited:.0f}s 描画 {took:.0f}s CPU {'-' if cpu is None else f'{cpu:.0f}'}s", flush=True)
+                for line in text.splitlines():
+                    if line.startswith("[shared_parts]"):  # 共有の部品の一覧に無いシート（#1617）。ログの中に埋もれないように出す
+                        print(line, flush=True)
                 del running[t]
         time.sleep(1)
 finally:

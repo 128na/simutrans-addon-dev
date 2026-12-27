@@ -4,9 +4,10 @@
     python -X utf8 ../../tools/blender/part_users.py [部品]            # 一覧を出す
     python -X utf8 ../../tools/blender/part_users.py --update          # 描いた控えから一覧と値の要約を書き換える
 
---update は、値を変えた部品では、一覧の全部のシートを今の値で描き直した控え（render_parallel.py の work/render_done/128/<対象>.parts）が
-そろわないと書き換えない。部品を使うシートが増えたら足し、描き直して使わなくなったシートは外す。
-値が変わっていない部品は、描いた分だけを足し引きする。
+--update が読むのは、render_parallel.py が描き終えた対象（work/render_done/128/ に成功の印 <対象>.json がある物）の控え <対象>.parts だけ。
+値を変えた部品では、一覧と控えに出たシートの全部が今の値の控えをそろえないと書き換えない。部品を使うシートが増えたら足し、
+描き直して使わなくなったシートと、src/ の PNG が無くなったシートは外す。
+一覧と控えは pak128 の物だけを扱う。
 """
 import argparse
 import json
@@ -21,7 +22,8 @@ def read_logs(folder):
     drawn, used = set(), {}
     if os.path.isdir(folder):
         for name in sorted(os.listdir(folder)):
-            if not name.endswith(".parts"):
+            # 印は成功した対象にだけ置かれる（描き始めに消す）。落ちた対象・途中で止めた対象の控えは数えない
+            if not name.endswith(".parts") or not os.path.isfile(os.path.join(folder, name[:-len(".parts")] + ".json")):
                 continue
             with open(os.path.join(folder, name), encoding="utf8") as f:
                 for line in f:
@@ -33,8 +35,8 @@ def read_logs(folder):
     return drawn, used
 
 
-def update(listed, drawn, used):
-    """新しい一覧と、書き換えられない理由の一覧を返す"""
+def update(listed, drawn, used, exists=lambda target: True):
+    """新しい一覧と、書き換えられない理由の一覧を返す。exists(対象) が偽のシートは一覧から外す"""
     out, errors = {}, []
     for part in shared_parts.PARTS:
         now = shared_parts.digest(part)
@@ -43,8 +45,11 @@ def update(listed, drawn, used):
         fresh = {t for t, d in used.get(part, {}).items() if d == now}
         # 今の値で描き直して、この部品を使わなくなった対象は外す
         gone = {t for t in old_users & drawn if t not in used.get(part, {})}
-        users = (old_users - gone) | fresh
-        if old.get("digest") != now:
+        changed = old.get("digest") != now
+        # 値を変えたときは、一覧に足し忘れた使い手（古い値の控えがある）も描き直しを求める
+        users = (old_users - gone) | (set(used.get(part, {})) if changed else fresh)
+        users = {t for t in users if exists(t)}
+        if changed:
             missing = sorted(users - fresh)
             if missing:
                 errors.append(f"{part}: 値を変えたので、次を描き直す（今の値の控えが無い）: {' '.join(missing)}")
@@ -58,7 +63,6 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("part", nargs="?")
     ap.add_argument("--update", action="store_true")
-    ap.add_argument("--size", default="128")
     args = ap.parse_args(argv)
     addon = os.getcwd()
     listed = shared_parts.load_list(addon) or {}
@@ -67,8 +71,8 @@ def main(argv=None):
             if args.part in (None, part):
                 print(f"{part}（{len(entry['users'])}）: {' '.join(entry['users'])}")
         return 0
-    drawn, used = read_logs(os.path.join(addon, "work", "render_done", args.size))
-    out, errors = update(listed, drawn, used)
+    drawn, used = read_logs(os.path.join(addon, "work", "render_done", "128"))
+    out, errors = update(listed, drawn, used, lambda t: os.path.isfile(os.path.join(addon, "src", t + ".png")))
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1

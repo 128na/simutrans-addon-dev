@@ -479,6 +479,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 - 値を変えたら、一覧の全部を `render_parallel.py` で描き直してから `part_users.py --update` を流す。描き残しがあると書き換わらない。控えのままの値で push すると、`tests/test_shared_parts.py` が CI で落ちる。
 - 一覧に無いシートが部品を使うと、描くときに `[shared_parts]` の行で知らせる。`--update` で足す。
 - 数えるのは `render_parallel.py` で描いた物だけ（`render.py` を直に流した分と `SHEET_ONLY` は描き直しに数えない）。
+- 地上の線路の値（`TRACK`）は数えない。変えたときは線路のシートを自分で描き直す。
 - 部品に足せるのは、`core.py` の材質の関数に渡る材質の名前で引ける物。画素を直接塗る色は数えられない。
 
 ## 導入と検証
