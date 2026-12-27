@@ -1,0 +1,2 @@
+// #1676: dep_elev.nut の車庫で 1 両を作って出す（返り値 start が null なら出庫）
+local d = depot_x(38, 50, 2); d.append_vehicle(player_x(0), convoy_x(0), vehicle_desc_x("PMNV-TC-1_Turbo_Car")); local l = d.get_convoy_list(); if (l.len() == 0) return "no convoy"; local c = l[0]; c.change_schedule(player_x(0), schedule_x(wt_monorail, [schedule_entry_x(coord3d(27, 30, 2), 0, 0), schedule_entry_x(coord3d(38, 47, 2), 0, 0)])); return "start=" + d.start_convoy(player_x(0), c) + " inDepot=" + c.is_in_depot();
