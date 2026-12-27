@@ -281,7 +281,7 @@ def main(argv=None):
     slow = [(n, SLOW[n]) for n, _, _ in jobs if n in SLOW]
     if slow:
         total = sum(s for _, s in slow)
-        print(f"長い物（目安、並べて流す。合計 {total} 秒）: " + "、".join(f"{n} {s} 秒" for n, s in slow))
+        print(f"長い物（目安。ほかの描画などで負荷があると 2〜3 倍。合計 {total} 秒）: " + "、".join(f"{n} {s} 秒" for n, s in slow))
     if args.list:
         return 0
     sys.stdout.flush()
