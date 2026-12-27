@@ -563,6 +563,8 @@ def icon_picture(d, info, dats):
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     big = layers(d, keys, extend=True)
+    if info["name"] == catalog.APRON_LIGHT:  # 照明塔（#1694）は、左上の「灯」に灯の列が隠れないように、右へ 5px 寄せる
+        return np.roll(down(center_crop(big, 2 * ICON * SCALE), 2 * SCALE), 5, axis=1)  # 切り出しは中身を中心にするので、縮めた後でずらす
     if info["name"] == catalog.TRUSS_BRIDGE:  # 鉄橋（#1329）は背が高く、1/2 だと骨組みの一部しか入らず橋に見えないので、1/4 に縮める
         return down(center_crop(big, 4 * ICON * SCALE), 4 * SCALE)
     if info["name"] == catalog.SIDEWALK_STAIRS_BRIDGE:  # 歩道橋（#1596）も、1/2 だと段の横縞しか入らないので、階段 1 つの全体を 1/4 で見せる
