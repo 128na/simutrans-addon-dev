@@ -1,6 +1,6 @@
 # ADR: AMI の範囲に狭軌とリニアを入れる（ADR 0015 の「狭軌とリニアを入れない」を置き換える）
 
-> ステータス: Accepted (2026-11-27)。[ADR 0015](0015-ami-scope-back-to-iss.md) が引き継いだ「狭軌とリニアを入れない」を置き換える。0015 のほかの決定は有効
+> ステータス: Accepted (2026-11-27)。[ADR 0015](0015-ami-scope-back-to-iss.md) が引き継いだ「狭軌とリニアを入れない」を置き換える。0015 のほかの決定は有効車両を入れない決定は、[ADR 0056](0056-ami-ropeway-separate-pak-with-gondolas.md)（ゴンドラ）と [ADR 0061](0061-ami-add-guideway-transit.md)（新交通の 1 編成）が例外を足した。
 > 由来: [#370](https://github.com/128na/simutrans-addon-dev/issues/370)（狭軌）・[#371](https://github.com/128na/simutrans-addon-dev/issues/371)（リニア）・管理 [#374](https://github.com/128na/simutrans-addon-dev/issues/374)（第 6 弾）
 
 ## 背景と問題
