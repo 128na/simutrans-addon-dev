@@ -192,6 +192,10 @@
 
 水路の way を坂に敷くと、1 段・2 段の坂ともつながる。pak128 の `river_0a` は 2 段の坂の上端に小さな滝の絵が出る（東へ落ちる側を見た）。`river_10`・`river_30`・`canal_020` は坂の上端に芝（雪）の帯が出て水が切れ、AMI の `ami_canal_scenic` は水門の絵になる。坂のマスは下の台の高さにそろえてから坂の値を入れる（そろえないと空文字で断られる）。ゲームで確認（OTRPv64、2026-12-26、#1493）。
 
+AMI には、坂が滝になる水路の way がある（`ami_ravine_fall`・`ami_ravine_cascade`。[谷川の作り](../../addons/ami/docs/objects/ravine.md)）。
+
+本体が水路を自動で選ぶ所（道具の既定、水の橋・トンネルの道）は、道具の既定は、アイコンのある water の way のうち速さ 1 以下で一番速い物（無ければ一番遅い物）、水の橋・トンネルは、上限速度以下で一番速い物を取る（`bauer/wegbauer.cc` の `kanal_t::default_kanal`・`weg_search`。地図の川は simuconf の `river_type` の名前だけ。`OTRP-KUTAv6` の `c0e87f65`、2026-12-27）。飾りの水路は、速さ 1 以下の water の way（pak128 の `river_0a`、歩道）があれば、速さを 1 より大きくしておくと道具の既定にならない。
+
 ### 橋
 
 | こと | 決まり | 確かめた場所 |

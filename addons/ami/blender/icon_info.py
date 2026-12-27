@@ -40,6 +40,7 @@ TRUSS_MARK = "ト"  # 下路トラスの鉄橋（catalog.TRUSS_BRIDGE。#1329）
 MAST_MARK = {"nw": "西北", "se": "東南", "t_se": "北西", "t_nw": "南東", None: "無"}
 MAST_T_LABEL = "突"
 MAST_NONE_LABEL = "柱"
+CASCADE_MARK = "段"  # 段の滝の谷川（ami_ravine_cascade。#1512）の右下の字。滝の谷川と平らな所の絵が同じなので字で見分ける（カーソルの札にも足す）
 OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻があるときはその左）
 YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
 DEPOT_LABEL = "庫"  # 車庫のアイコンの左上の字と、カーソルの札（#112）
@@ -145,6 +146,8 @@ def describe(d):
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
         if name == catalog.RAIL_DOUBLE:
             info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK
+        if catalog.RAVINES.get(name) == "cascade":
+            info["icon_mark"] = info["plate_mark"] = CASCADE_MARK
         if name == catalog.TRUSS_BRIDGE:  # 同じ速さの桁の橋と、右下の字で見分ける（#1329）
             info["icon_mark"] = info["plate_mark"] = TRUSS_MARK
         # 1 車線の高速道路（#1127）: 版の字だけだと基盤つきの高速道路と同じになるので、車線の数を続ける（カーソルの札にも足す）

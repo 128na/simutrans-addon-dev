@@ -420,6 +420,12 @@ RIVERBED_LAYOUTS = 4
 # 種類 → 本体の季節の番号の順に並べた、シートの行。5 つなら夏・秋・冬・春・雪、2 つなら夏・雪（本体の決まり）。
 # 行は先に作った夏・雪が 0・1 で、秋・冬・春（#1471）はその下（sheetlib の riverbed.py の ROWS）
 RIVERBED_SEASON_ROWS = {"reed": (0, 2, 3, 4, 1), "gravel": (0, 1), "grass": (0, 2, 3, 4, 1)}
+# 谷川の way（#1512。waytype=water）: 名前 → 描く種類（sheetlib の ravine.py の kind）。平らな所は 2 つとも岩の岸の谷川で、坂の 1 段・2 段で滝になる。
+# セルの並びは景観の運河と同じで、斜めの絵・分岐の絵・手前の絵は持たない
+RAVINES = {f"{PREFIX}ravine_fall": "fall", f"{PREFIX}ravine_cascade": "cascade"}
+# 岩の建物（#1512）: type=cur の 1x1。名前 → 描く種類（sheetlib の ravine.py の kind）。向きは 4 つ（cliff は高い壁の側、field は石の並びの違い）
+ROCK_BUILDINGS = {f"{PREFIX}rock_cliff": "cliff", f"{PREFIX}rock_field": "field"}
+ROCK_LAYOUTS = 4
 # 送迎の駐車場とタクシー待機場（#1457。ADR 0051）: type=cur の 1x1。名前 → 描く版（sheetlib の parking.py の kind。用途_版）。
 # 4 向きは枠の向き（地図の回転で保たれる）。車の並びの違いは、向きでなく別の物で分ける
 PARKING_BUILDINGS = {f"{PREFIX}parking_{_k}": _k for _k in ("car_a", "car_b", "car_c", "car_empty", "taxi_a", "taxi_b", "taxi_empty")}
@@ -475,7 +481,7 @@ SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
 SIDEWALK_ROAD_SUFFIX = "_road"
 SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS)}
-# 温泉街の橋（#1505）: 幅の狭い川を渡る 1 マスの高架の way（system_type=1）。歩道用（水路）と、同じ絵を指す道路用。
+# 温泉街の橋（#1505）: 幅の狭い川を渡る 1 マスの高架の way（system_type=1）。歩道用（水路）と、同じ形で床の広い道路用（歩行者が欄干の内側を歩く。#1564）。
 # 絵は blender/onsen_bridge.py。名前 → 形（arch は朱塗りの反り橋と行灯、wood は木の小橋）
 ONSEN_BRIDGES = {f"{SIDEWALK}_bridge_{_k}": _k for _k in ("arch", "wood")}
 ONSEN_BRIDGE_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in ONSEN_BRIDGES}
@@ -587,6 +593,14 @@ class Depot:
     def __init__(self, kind, waytype):
         self.kind, self.waytype = kind, waytype
         self.name = f"{PREFIX}{kind}_depot"
+
+
+# 斜面を登るロープウェイ（#1513。ADR 0056）。pak は ami_ropeway.pak だけ（全部入りの ami.pak には入れない。build.py の belongs）
+ROPEWAY_CABLE = f"{PREFIX}ropeway_cable"  # 索の way（monorail_track の地上。車両オフセット量で 1 マス複線）
+ROPEWAY_TOWERS = (f"{PREFIX}ropeway_tower_tube", f"{PREFIX}ropeway_tower_truss")  # 支柱の way-object（鋼管・鉄塔）
+ROPEWAY_STATIONS = (f"{PREFIX}ropeway_base", f"{PREFIX}ropeway_summit")  # 山麓・山頂の駅（stop）
+ROPEWAY_HALL = f"{PREFIX}ropeway_hall"  # 駅舎（extension）
+ROPEWAY_GONDOLAS = (f"{PREFIX}ropeway_tram", f"{PREFIX}ropeway_cabin")  # 交走式・循環式のゴンドラ（AMI で車両を持つのはこれだけ）
 
 
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
@@ -709,6 +723,7 @@ for _v in MONORAIL_SUSPENDED_VARIANTS:  # 懸垂式（#116）: 並びは跨座�
         if _elev:
             ELEVATED_WAYS.add(_n)
 BUILT_WAYS += [CANAL, CANAL_SCENIC]  # 運河（近い斜めの絵は持つ）
+BUILT_WAYS += list(RAVINES)  # 谷川（#1512。景観の運河と同じく斜めの絵を持たない）
 # リニア（#371）: どれも近い斜めの絵を持たない。超電導は防音壁を way の絵に焼き込み、手前の側の壁を手前の絵に描く。
 # チューブ式も超電導と同じく側壁を way の絵に焼き込む（チューブは way-object）
 for _n in MAGLEV_GUIDEWAYS + MAGLEV_GUIDEWAY_ELEVS + MAGLEV_TUBES + MAGLEV_TUBE_ELEVS:
@@ -754,6 +769,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372・#1139）
     ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
     ("riverbed_", NameKind("rail", "河原の建物", speed=False)),  # 河原の葦原・丸石・草むら（#1332）
+    ("rock_", NameKind("rail", "岩の建物", speed=False)),  # 岩壁・岩場（#1512）
     ("parking_", NameKind("road", "送迎の駐車場とタクシー待機場", speed=False)),  # #1457
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
@@ -765,6 +781,12 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("onsen_", NameKind("road", "温泉の物", speed=False)),  # 源泉のやぐら・湯けむり（#1509）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
+    # ロープウェイ（#1513）: 地の色はモノレール。駅と駅舎は下の行
+    ("ropeway_cable$", NameKind("monorail", "ロープウェイの索")),
+    ("ropeway_tower_", NameKind("monorail", "ロープウェイの支柱", speed=False, mark="柱")),
+    ("ropeway_(tram|cabin)$", NameKind("monorail", "ロープウェイのゴンドラ")),
+    ("ropeway_hall$", NameKind("monorail", "ロープウェイの駅舎", speed=False, icon="station", mark="舎")),
+    ("ropeway_", NameKind("monorail", "ロープウェイの駅", speed=False, icon="station", mark="駅")),
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
     ("tram_platform_curve$", NameKind("tram", "{wt}の曲線のプラットホーム", speed=False, icon="platform", mark="曲")),  # #1092
     ("tram_platform$", NameKind("tram", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
@@ -780,6 +802,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("monorail_suspended_(elev_)?(front|center|back)$", NameKind("monorail", "懸垂式モノレール")),
     ("monorail_", NameKind("monorail")),
     ("canal", NameKind("canal")),
+    ("ravine_", NameKind("canal")),  # 谷川（#1512）。船の道なので運河と同じ地の色
     ("maglev_guide$", NameKind("maglev", "リニアのガイド（電化）")),  # 超電導のガイド（#371）
     ("maglev_tube_cover$", NameKind("maglev", "リニアのチューブ")),  # チューブ式のチューブ（#371）。電化しない
     ("maglev_", NameKind("maglev")),

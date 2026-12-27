@@ -36,6 +36,7 @@ NEEDS = {  # 敷き方（obj、building は obj と type） → waytype が要�
     "way-object": ("WT", "CARRIER"),
     "building depot": ("CARRIER", "DEPOT_OBJ"),
     "building stop": ("CARRIER",),
+    "vehicle": ("WT", "CARRIER"),  # ロープウェイのゴンドラ（#1513）
     "building extension": ("CARRIER", "EXT_STOP"),  # 滑走路の端の建物（#831）・駅舎（#1330）
 }
 
