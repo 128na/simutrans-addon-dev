@@ -46,6 +46,10 @@ GROUPS = {"way": "道（線路・道路など）", "bridge": "橋", "tunnel": "�
 MENUS = {"track": "鉄道", "road": "道路", "tram_track": "路面軌道", "water": "船", "monorail_track": "モノレール", "maglev_track": "リニア",
          "narrowgauge_track": "ナローゲージ", "air": "航空機", "power": "特別建築物"}
 NO_TOOL = "なし"
+# 本体は路面軌道の way-object と標識を、線路の物として読む（way_obj_reader.cc・roadsign_reader.cc）
+AS_TRACK = ("way-object", "roadsign")
+# pak128 の menuconf.tab に無い組み合わせ（今の dat には無い）。足したときは、メニューがあるように出さずに止める
+NOT_IN_MENU = (("bridge", "tram_track"), ("tunnel", "tram_track"), ("way-object", "power"), ("roadsign", "power"))
 PUBLIC = "公共事業者だけ"
 MADE = "lineup_page_files.txt"  # 出すフォルダに置く、自分が作った絵の名前の一覧。次に作るときは、ここにある名前だけを消す
 SPELLINGS = (("つり橋", "吊り橋"), ("吊橋", "吊り橋"))  # 検索の書き方の違い（左を右にそろえて比べる）
@@ -143,7 +147,9 @@ def menu(o):
         return "船（停留所の道具）", False
     if wt not in MENUS:
         raise ValueError(f"{o['name']}: メニューが決まらない（waytype={wt}）。lineup_page.py の menu に足す")
-    place = MENUS[wt]
+    if (obj, wt) in NOT_IN_MENU:
+        raise ValueError(f"{o['name']}: pak128 のメニューに無い組み合わせ（obj={obj} waytype={wt}）。lineup_page.py の menu を見直す")
+    place = MENUS["track" if wt == "tram_track" and obj in AS_TRACK else wt]
     if obj == "vehicle":
         return f"{place}の車庫で買う", False
     if obj == "way" and o.get("system_type") == str(lineup.catalog.UNDERGROUND_SYSTEM_TYPE):
@@ -152,8 +158,8 @@ def menu(o):
         return NO_TOOL, False
     if obj == "way":
         return place, False
-    if obj == "way-object":  # 本体は路面軌道の way-object を線路の物として読む
-        return f"{MENUS['track'] if wt == 'tram_track' else place}（重ねる道具）", False
+    if obj == "way-object":
+        return f"{place}（重ねる道具）", False
     if obj == "bridge":
         return f"{place}（橋）", False
     if obj == "tunnel":

@@ -113,6 +113,12 @@ class LineupPage(unittest.TestCase):
         cross = self.cells("ami_crossing_t")
         self.assertEqual((cross["waytype"], cross["最高速度"], cross["登場"]), ("道路×線路", "40/130 km/h", "1920 年"))
 
+    def test_headers_line_up_with_the_cells(self):
+        self.build()
+        heads = re.findall(r"<th(?: [^>]*)?>(.*?)</th>", self.html())
+        row = next(line for line in self.html().splitlines() if line.startswith('<tr id="ami_rail_t"'))
+        self.assertEqual(heads, ["絵", "名前"] + re.findall(r'<td data-l="([^"]*)"', row))
+
     def test_composed_pictures_keep_every_part(self):
         self.composed()
         self.assertEqual(self.pixels("ami_rock_front"), {RED, GREEN})  # 建物の手前
@@ -140,9 +146,15 @@ class LineupPage(unittest.TestCase):
             ({"obj": "building", "type": "depot", "waytype": "road", "icon": "x"}, "道路（車庫の道具）"),
             ({"obj": "roadsign", "waytype": "water", "is_signal": "1", "icon": "x"}, "船（信号の道具）"),
             ({"obj": "bridge", "waytype": "power", "icon": "x"}, "特別建築物（橋）"),
+            ({"obj": "tunnel", "waytype": "road", "icon": "x"}, "道路（トンネル）"),
+            ({"obj": "building", "type": "stop", "waytype": "track", "icon": "x"}, "鉄道（駅・停留所の道具）"),
+            ({"obj": "roadsign", "waytype": "road", "icon": "x"}, "道路（標識の道具）"),
+            ({"obj": "roadsign", "waytype": "tram_track", "icon": "x"}, "鉄道（標識の道具）"),
         ):
             with self.subTest(want):
                 self.assertEqual(page.menu({"name": "ami_x", **o})[0], want)
+        with self.assertRaisesRegex(ValueError, "メニューに無い組み合わせ"):
+            page.menu({"name": "ami_x", "obj": "bridge", "waytype": "tram_track", "icon": "x"})
         with self.assertRaisesRegex(ValueError, "メニューが決まらない"):
             page.menu({"name": "ami_x", "obj": "building", "type": "res", "waytype": "road", "icon": "x"})
 
@@ -151,6 +163,7 @@ class LineupPage(unittest.TestCase):
             self.assertEqual(page.norm(spelling), "吊り橋")
         self.build({**JA, "ami_rail_t": "つり橋の線路（AMI）"})
         self.assertRegex(self.html(), r'data-s="吊り橋の線路')
+        self.assertIn("norm=s=>SPELLINGS.reduce(", self.html())  # 打った語の側もそろえる
         self.assertIn('const SPELLINGS=[["つり橋", "吊り橋"], ["吊橋", "吊り橋"]];', self.html())
 
     def test_output_folder_keeps_files_it_did_not_make(self):
@@ -163,7 +176,7 @@ class LineupPage(unittest.TestCase):
         self.build({**JA, "ami_rail_new": "新しい線路（AMI）"}, {**EN, "ami_rail_new": "New track (AMI)"})
         os.remove(os.path.join(self.src, "ami_rail_new.dat"))
         with open(os.path.join(self.out, page.MADE), "a", encoding="utf8") as f:
-            f.write("../../s.png\n")
+            f.write("../../src/s.png\n")  # img/ から見た s.png
         self.build()
         self.assertEqual(sorted(os.listdir(img)), ["ami_rail_t.png", "ami_rock_t.png", "photo.png"])
         self.assertTrue(os.path.isfile(os.path.join(self.src, "s.png")))
