@@ -66,7 +66,7 @@ class Tree:
         self.running = []
 
     def start(self, *args, **env):
-        # 代役は優先度「通常」で起こす。既定の「低」は本番の Blender 用で、全コアが埋まると代役の起動が待ちの上限を超える（#1662）
+        # 代役は優先度「通常」で起こす。既定の「低」は本番の Blender 用で、全コアが「通常」の処理で埋まると代役の起動が待ちの上限を超える（#1662）
         cmd = [sys.executable, "-X", "utf8", os.path.join(self.dir, "driver.py"), self.script, os.path.join(self.dir, "stub.py"),
                "--blender", "stub-blender", "--priority", "normal", "--slot-dir", os.path.join(self.dir, "slots"), "--slots", "8", "--jobs", "8", *args]
         base = {k: v for k, v in os.environ.items() if not k.startswith(("SHEET_", "AMI_"))}
