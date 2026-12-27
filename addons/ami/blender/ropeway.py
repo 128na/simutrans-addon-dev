@@ -33,8 +33,10 @@ NAMES = list(core.SPECIAL)
 SIDES = "senw"
 BATCH = 8                       # 1 回の描画に横へ並べるセルの数（描画の時間は画素の数であまり変わらないので、まとめて描く）
 ALPHA_KEEP = 110                # この不透明度以上の輪郭の画素を残す（細い支柱が切れない値）
-ROPE = (56, 56, 64)
-ROPE_INSIDE = (144, 144, 152)   # 駅の暗い中に入った索は、明るくしないと見えない
+# 索の色。上（画面で縦の索は左）から 1px ずつの色の並びで、色の数が索の太さになる。夏と雪は同じ。
+# 明るい上の面と暗い下の面の 2px。暗い草と木の上では明るい面が、雪の上では暗い面が見える（#1633）
+ROPE = ((168, 168, 176), (56, 56, 64))
+ROPE_INSIDE = ((168, 168, 176), (96, 96, 104))                  # 駅の暗い中に入った索は、明るくしないと見えない
 SHADOW = (0, 0, 0, 87)          # 支柱の影。不透明度 87 = 本体で 11/32
 GLOW_PEAK, GLOW_SNOW = 10.0, 0.7    # 駅の中の光の、いちばん明るい所の段（31 段。濃くすると、昼に駅のゴンドラが灰色にくすむ）と、雪の絵の倍率
 GLOW_GAIN = 1.6                 # 計算した光の明るさ（0〜1）を段にする倍率
@@ -176,8 +178,8 @@ def screen(p):
     return CX + (p[0] + p[1]) * KX, CY + (p[0] - p[1]) * KY - p[2] * KZ
 
 
-def rope(im, p, q, colour=ROPE):
-    """2 点（世界の座標）の間に 1px（256 は 2px）の線を引く。半分開いた区間なので、隣のマスの線と重ならず、すき間も出ない"""
+def rope(im, p, q, look=ROPE):
+    """2 点（世界の座標）の間に線を引く。look の 1 色が 1px（256 は 2px）で、1 色目が索の高さ、2 色目からはその下（画面で縦の索は右）。半分開いた区間なので、隣のマスの線と重ならず、すき間も出ない"""
     (x0, y0), (x1, y1) = screen(p), screen(q)
     steep = abs(x1 - x0) < abs(y1 - y0)
     if steep:
@@ -186,7 +188,9 @@ def rope(im, p, q, colour=ROPE):
         x0, y0, x1, y1 = x1, y1, x0, y0
     for i in range(math.ceil(x0 - 0.5 - 1e-6), math.ceil(x1 - 0.5 - 1e-6)):
         j = int(math.floor(y0 + (y1 - y0) * (i + 0.5 - x0) / (x1 - x0) + 1e-6)) - (S - 1) // 2
-        im[(slice(i, i + 1), slice(j, j + S)) if steep else (slice(j, j + S), slice(i, i + 1))] = (*colour, 255)
+        for n, colour in enumerate(look):
+            across = slice(j + n * S, j + (n + 1) * S)
+            im[(slice(i, i + 1), across) if steep else (across, slice(i, i + 1))] = (*colour, 255)
 
 
 def ground_shadow(cell, parts, rot, slope, mid):

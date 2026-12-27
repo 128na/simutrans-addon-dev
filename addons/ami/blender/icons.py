@@ -123,7 +123,7 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[0][1][1][0][0][0]"]]
     if kind == "airport_lights":  # 同（進入灯。1 × 4 の y 1）
         return [["backimage[0][1][0][0][0][0]"]]
-    if kind == "airport_stand":  # 大型の駐機場（#1046）: 南につながる向き（layout 0）の奥の絵
+    if kind in ("airport_stand", "quay_stop"):  # 大型の駐機場（#1046）: 南につながる向き（layout 0）の奥の絵。護岸の船の停留所（#1638）は水が南の向き
         return [["backimage[0][0][0][0][0][0]"]]
     if kind == "airport_hangar":  # 3×3 の格納庫の建物と車庫（#1046）。アイコンは 3×3 の全体（hangar_picture）。カーソルは向き 0 の
         # 原点の升（建物は北の角の升。押す升。車庫は口の升）の奥と手前の絵。真ん中の升は床と屋根だけで、浮いた板に見える
@@ -549,7 +549,7 @@ def icon_picture(d, info, dats):
         n = 2 * (tiles[-1][1] + tiles[-1][2] + 2)                          # 2×1 は 1/6（192px）・2×2 は 1/8（256px）・4×1 は 1/10（320px）
         return down(center_crop(station_whole(d), n * ICON * SCALE), n * SCALE)
     if info["kind"] in ("sidewalk", "depot", "yard", "platform", "station", "footbridge", "tollgate", "turntable", "stayed", "airport_overrun", "airport_lights",
-                         "airport_stand"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
+                         "airport_stand", "quay_stop"):  # 敷石・車庫・転車台・斜張橋はタイル 1 枚なので、つなげず、タイル 1 枚を 1/4 にして菱形を見せる
         return down(center_crop(layers(d, keys), 4 * ICON * SCALE), 4 * SCALE)
     if info["kind"] == "rotary_stop":  # 停車枠は線だけなので、タイルを 1/4 にせず 1/2 で切り出す（#1181）
         return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
