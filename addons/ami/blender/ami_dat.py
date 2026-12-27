@@ -1682,6 +1682,23 @@ def airport_building_dat_text(name):
                          sheet_rows.AIRPORT_BUILDING_ICON_CELL, sheet_rows.AIRPORT_BUILDING_CURSOR_CELL, cells)
 
 
+def ground_vehicle_dat_text(name):
+    """空港の地上の作業車（#1693）: 隣の駅に建てる付属の建物。費用・維持費は滑走路の端の建物と同じ。シートの列は向き、行は夏・雪。アイコン・カーソルは列 4"""
+    n = catalog.GROUND_VEHICLE_LAYOUTS
+    cells = [("backimage", layout, 0, 0, season, (season, layout)) for season in (0, 1) for layout in range(n)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。空港の地上の作業車（{catalog.GROUND_VEHICLES[name]}。隣の駅に建てる付属の建物）。シートは blender/render.py が描く（apron_vehicles.py）",
+                         name, DEPOT_INTRO_YEAR, "extension", "air", AIRPORT_BUILDING_VALUES, f"1,1,{n}", (0, n), (1, n), cells, offset=OFFSET)
+
+
+def fire_station_dat_text(name):
+    """空港の消防車庫（#1693）: 駅と離れた所にも置ける名所の建物。費用は漁港の飾りと同じく盛土の建物の値"""
+    n = catalog.GROUND_VEHICLE_LAYOUTS
+    out = _head(f"# AMI: {name}（CC BY 4.0）。空港の消防車庫。シートは blender/render.py が描く（apron_vehicles.py）", "building", name, DEPOT_INTRO_YEAR, before=["type=cur"],
+                after=[f"dims=1,1,{n}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
+    out += [f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}" for layout in range(n) for season in (0, 1)]
+    return NL.join(out) + NL
+
+
 # 大型の駐機場と 3×3 の格納庫（#1046。ADR 0032）。形と dat の作りの元は pak256 の pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay
 # （objects/airport/air_stop_large・hangar_3x3 の yaml）。シートの並びは sheet_rows.py（AIR_STAND_*・HANGAR_*・車庫は DEPOT_*）。
 # - 駐機場: type=stop・旅客と郵便・1 升・向き 4（0 = 南につながる・1 = 東・2 = 北・3 = 西）。奥の絵だけ
@@ -2179,6 +2196,9 @@ def write_all():
         put(name, quay_stop_dat_text(name, "消波ブロックの、1×1 の船の停留所。シートは blender/render.py が描く（wave_blocks.py）"))
     for name in catalog.FISHING_BUILDINGS:
         put(name, fishing_dat_text(name))
+    for name in catalog.GROUND_VEHICLES:
+        put(name, ground_vehicle_dat_text(name))
+    put(catalog.FIRE_STATION, fire_station_dat_text(catalog.FIRE_STATION))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:

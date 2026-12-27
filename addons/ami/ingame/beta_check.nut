@@ -259,7 +259,7 @@ function check_stop(n, wt, x, y) {
 
 // 駅の付属の建物（building の extension。滑走路の端の建物 #831・駅舎 #1330）: 運び手の way（CARRIER）を (0,0)-(0,2) に敷き、行き止まりの (0,2) に
 // waytype の停留所（EXT_STOP）を建ててから建てる。建てたマスの建物の名前を読む
-//   air: 大型の建物（3×4 升など）なので、東隣の (1,0) に向き 0（南。ribi 4）で建てる
+//   air: 2 升以上の建物（3×4 升・進入灯の 1×4 など）は、東隣の (1,0) に向き 0（南。ribi 4）で建てる。1×1（空港の作業車）は停留所の東隣の (1,2) に建てる
 //   ほか（線路の駅舎）: ホームの東隣の地面 (1,2) に建てる
 function check_extension(n, wt, x, y) {
   local d = building_desc_x(n);
@@ -271,7 +271,7 @@ function check_extension(n, wt, x, y) {
   if (e != null) return "build_way: " + e;
   e = err(command_x.build_station(pl, c(x, y + 2), stop));
   if (e != null) return "build_station: " + e;
-  local by = wt == "air" ? y : y + 2;
+  local by = wt == "air" && d.get_size(0).x * d.get_size(0).y > 1 ? y : y + 2;  // 1×1 の建物（空港の作業車。#1693）は停留所の隣でないと建たない
   e = err(wt == "air" ? command_x.build_station(pl, c(x + 1, by), d, 4) : command_x.build_station(pl, c(x + 1, by), d));
   if (e != null) return "build_station(extension): " + e;
   local got = name_of(at(x + 1, by).find_object(mo_building));

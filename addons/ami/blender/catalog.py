@@ -596,6 +596,10 @@ SIDEWALK_LIGHTS = {f"{SIDEWALK}_light_{_v}": _v for _v in ("back", "front", "cen
 QUAY_LIGHT = f"{SIDEWALK}_light_quay"
 # 駐機場の照明塔（#1694）: 空港の道（waytype=air）に重ねる way-object。どのつながり方でも同じ、升の奥の角の 1 本。描くのは blender/apron_light.py
 APRON_LIGHT = f"{PREFIX}apron_light"
+# 空港の地上の作業車と消防車庫（#1693）: エプロンの地面つきの 1×1 の建物。作業車は駅の付属の建物、消防車庫は名所の建物。描くのは blender/apron_vehicles.py
+GROUND_VEHICLES = {f"{PREFIX}ground_{_n}": _w for _n, _w in (("stairs", "タラップ車"), ("carts", "手荷物の台車"), ("fuel", "給油車と電源車"))}
+FIRE_STATION = f"{PREFIX}fire_station"
+GROUND_VEHICLE_LAYOUTS = 4
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯。低い街灯と同じ辺に立てる。名前 → (形, 版)。描くのは blender/wa_lamps.py
 SIDEWALK_WA_LAMPS = {f"{SIDEWALK}_{_n}_{_v}": (_k, _v) for _n, _k in (("lantern_kasuga", "kasuga"), ("light_andon", "andon")) for _v in ("back", "front")}
 # 和風の歩道の柵（#1507）: 石の欄干・丸太の柵・石の欄干と行灯。歩道の柵と同じ辺に立てる。名前 → (種類, 版)。描くのは blender/wa_railings.py
@@ -919,6 +923,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("pier_road", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="脚", elev=True)),
     # 空港の way（ADR 0025・#689・#829）: 大型の誘導路・路肩・曲がりの外側の路肩の端・エプロン。waytype は air。アイコンの地はマゼンタ。一覧の速度の欄は空ける
     ("taxiway_", NameKind("air", "空港の道", speed=False, mark="空")),
+    ("ground_", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle")),  # #1693
+    ("fire_station$", NameKind("air", "空港の建物", speed=False)),  # #1693
     ("apron_light$", NameKind("air", "駐機場の照明塔", speed=False, mark="灯")),  # #1694
     ("apron", NameKind("air", "空港の道", speed=False, mark="空")),  # エプロン 2 種（#829）
     ("runway_overrun", NameKind("air", "空港の建物", speed=False, icon="airport_overrun")),  # 滑走路の端の建物 2 種（#831）
@@ -1028,6 +1034,7 @@ _AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
                    **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_TERMINALS), _AIRPORT_BUILDING_256),
                    APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
+                   **dict.fromkeys((*GROUND_VEHICLES, FIRE_STATION), "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1693）"),
                    **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）"),
                    **dict.fromkeys(SIDEWALK_WEEDS, "草の大きさを 128 の画素で書いている（#1517。256 は描いていない）")}
 

@@ -32,6 +32,9 @@ ami_embankment_back_pyramid tram embankment 盛 - - 錐 盛
 ami_embankment_front tram embankment 盛 - - 前 盛前
 ami_embankment_front_closed tram embankment 盛 - - 閉 盛
 ami_embankment_front_pyramid tram embankment 盛 - - 錐 盛
+ami_ground_carts air ground_vehicle - - - - -
+ami_ground_fuel air ground_vehicle - - - - -
+ami_ground_stairs air ground_vehicle - - - - -
 ami_hangar_3x3 air airport_hangar - - - - -
 ami_hangar_3x3_bay air airport_hangar 庫 - - - 庫
 ami_maglev_beam maglev way 1200 - - - 1200

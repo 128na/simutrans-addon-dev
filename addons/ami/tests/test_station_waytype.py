@@ -17,6 +17,7 @@ WAYTYPE_BY_HEAD = {
     "ami_airport_": "air",
     "ami_control_tower": "air",
     "ami_canal_": "water",
+    "ami_ground_": "air",
     "ami_hangar_": "air",
     "ami_runway_": "air",
     "ami_maglev_": "maglev_track",
