@@ -41,7 +41,7 @@ import sys
 _ADDON = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(_ADDON, "blender"))  # check_lib・catalog
 sys.path.append(os.path.join(_ADDON, "pack"))  # ex_graft
-from check_lib import CELL, CURSOR_RAISE, SCALE, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
+from check_lib import CELL, CURSOR_RAISE, SCALE, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, is_hidden_way, offset_of, read_dats, read_rows, size_error  # noqa: E402
 from ex_graft import DONOR_SUFFIX as SHARE_SUFFIX  # noqa: E402
 
 from catalog import DECK_LAMP, ONSEN_BRIDGES, PLAZA_ITEMS, SIGN_TORII, POWER_LINE_LOWER, POWER_LINES, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TORII, SIDEWALK_TREES, SIDEWALK_WA_LAMPS, SIDEWALK_WA_RAILS, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
@@ -409,7 +409,7 @@ def pick_units(all_objs, shard, only):
         i, n = shard
         picked = set(units[(i - 1) * len(units) // n:i * len(units) // n])
     if only:
-        by_name = {o["name"]: unit_of(o) for o in all_objs}
+        by_name = {o["name"]: unit_of(o) for o in all_objs if not is_hidden_way(o["keys"])}  # 隠した道は同じ名前の橋の単位を上書きしない（#1594）
         want = set()
         for name in only:
             if name in units:
@@ -461,7 +461,7 @@ def collect(src, shard=None, only=None, cross=False, defer=False):
     filtered = picked is not None
     cross = cross or not filtered
     read_all = cross and not defer  # 全部のアイコンを読んで比べるのは、この流し自身が全体の検査を見るとき
-    unit_by_name = {o["name"]: unit_of(o) for o in all_objs}
+    unit_by_name = {o["name"]: unit_of(o) for o in all_objs if not is_hidden_way(o["keys"])}  # pick_units と同じ
     errors = []
 
     def base_of(name):
@@ -486,6 +486,8 @@ def collect(src, shard=None, only=None, cross=False, defer=False):
     for o in objs:
         # 盛土の建物（type=cur。#372）は、道具でなく建物の一覧から選んで建てるので、アイコン・カーソルを持たない
         if o["obj"] in NO_TOOL_OBJS or (o["obj"] == "building" and o["keys"].get("type") == "cur"):
+            continue
+        if is_hidden_way(o["keys"]):  # 前の版の橋の道（#1594）。道具の一覧に出ないので持たない
             continue
         for key in ("icon", "cursor"):
             if key not in o["keys"]:

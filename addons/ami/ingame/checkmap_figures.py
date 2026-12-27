@@ -209,9 +209,11 @@ def group(names, ways, carriers, piers, wt, elev, slopes):
     return fig
 
 
-def bridge(name, pillar, double):
+def bridge(name, pillar, double, max_length=0):
     """東西 2 本と南北 2 本（片端が坂の上から始まる）。double なら高さ 2 の橋を 1 本足す"""
     n = max(2, pillar)
+    if max_length:  # 長さの上限が短い橋（温泉街の橋。#1594）は、上限の長さで架ける
+        n = min(n, max_length - 1)
     fig = Figure()
     fig.slope(1, 0, WEST1)
     fig.cmd("B", 1, 0, n + 2, 0, name)

@@ -25,11 +25,11 @@ import sys
 import tempfile
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
-from check_lib import DONOR_DAT, dat_blocks, dat_files  # noqa: E402
+from check_lib import DONOR_DAT, dat_blocks, dat_files, is_hidden_way  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 NUT = os.path.join(HERE, "ingame", "beta_check.nut")
-KEYS = ("obj", "name", "waytype", "type", "own_waytype", "system_type")
+KEYS = ("obj", "name", "waytype", "type", "own_waytype", "system_type", "icon")
 ELECTRIC_NAME = re.compile(r"_(catenary|power|guide)")  # way-object だけに当てる
 NEEDS = {  # 敷き方（obj、building は obj と type） → waytype が要る表
     "way": ("WT",),
@@ -56,7 +56,8 @@ def dat_items(root=HERE):
                     objs.append({})
                 if objs:
                     objs[-1][key] = value
-        result.append((os.path.basename(path), objs))
+        if not objs or not all(is_hidden_way(o) for o in objs):  # 隠した道（#1594）は beta_check.sh も敷かない
+            result.append((os.path.basename(path), objs))
     return result
 
 

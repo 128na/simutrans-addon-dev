@@ -40,7 +40,8 @@ import check_lib
 paks = [os.path.basename(p) for p in sys.argv[2:]]
 for path in check_lib.dat_files(sys.argv[1]):  # 提供用の dat は dat_files が除く
     name = os.path.basename(path)[:-4]
-    if any(build.belongs(p, name) for p in paks):
+    hidden = any(check_lib.is_hidden_way({k.lower(): v for k, v in b}) for b in check_lib.dat_blocks(path))  # 敷けない道（#1594）
+    if not hidden and any(build.belongs(p, name) for p in paks):
         print(name, end=' ')
 " "$DAT_DIR" $PAKS)" || { echo "[beta] 敷く物の一覧を作る python が失敗した"; exit 1; }
 ITEMS=$(for f in "$DAT_DIR"/*.dat; do

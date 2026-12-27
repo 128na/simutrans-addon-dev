@@ -173,7 +173,9 @@ function check_wayobj(n, wt, own, x, y) {
 function check_bridge(n, x, y) {
   local d = bridge_desc_x(n);
   if (!d.is_valid()) return "desc missing";
-  local e = err(command_x.build_bridge(pl, c(x + 1, y), c(x + 7, y), d));
+  // 長さの上限が短い橋（温泉街の橋。反り橋は 2、木の小橋は 4）は、上限の長さで架ける
+  local m = d.get_max_length(), len = m > 0 && m < 6 ? m : 6;
+  local e = err(command_x.build_bridge(pl, c(x + 1, y), c(x + 1 + len, y), d));
   if (e != null) return "build_bridge: " + e;
   local got = name_of(at(x + 1, y).find_object(mo_bridge));
   return got == n ? null : "tile has " + got;

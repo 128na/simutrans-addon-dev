@@ -174,6 +174,8 @@ def picture_keys(d, kind, for_cursor):
         # 近い斜めの分け合うタイル用（twin）は直線を持たないので、平行な 2 つの斜め（nw・se）を重ねる
         return [[f"back{k}", f"front{k}"] for k in ("image[ns]", "image[s]", "image[n]")] + \
             [["backdiagonal[nw]", "frontdiagonal[nw]", "backdiagonal[se]", "frontdiagonal[se]"]]
+    if d["obj"] == "bridge":  # 温泉街の橋（#1594）: 歩道の仲間（kind は sidewalk）で、絵のキーは橋の物
+        return [["backimage[ns][0]", "frontimage[ns][0]"]]
     return [["image[ns][0]", "frontimage[ns][0]"]]
 
 
@@ -674,6 +676,8 @@ def read_dats():
         # 大きさの違う pak の dat にはセルの位置がずれて書くので、書く前に止める（SHEET_PAK_SIZE の付け忘れ）
         if CFG and int(d.get("cell_size", CELL)) != CELL:
             raise SystemExit(f"[icon] {p}: cell_size={d['cell_size']} と今のセル {CELL} が違う。SHEET_PAK_SIZE を合わせる")
+        if "icon" not in d and "icon" in dats.get(d["name"], {}):
+            continue  # 橋と同じ名前の、アイコンの無い道（前の版の温泉街の橋。#1594）で橋を上書きしない
         dats[d["name"]] = d
     if CFG and not dats:
         raise SystemExit(f"[icon] dat が 1 つも無い。設定の root・path を確かめる: {CFG.root} / {CFG.path}")
