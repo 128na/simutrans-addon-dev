@@ -12,7 +12,7 @@ import numpy as np
 import sheetlib as R
 from mathutils import Matrix, Vector
 from sheetlib import core as C
-from sheetlib.cells import SHADOW_ALPHA, _ground_mask, render_cell, save_rgba
+from sheetlib.cells import SHADOW_ALPHA, SPECIAL, _ground_mask, render_cell, save_rgba
 
 import quay
 from catalog import FISHING_LAYOUTS as LAYOUTS
@@ -25,6 +25,7 @@ SNOW_OPEN = (0.42, 0.56)    # 上の空の開き（1 = 何も無い）がこの�
 SNOW_REACH = 2.5            # 空の開きを測る距離（単位）
 SNOW_LOW = (0.34, 0.44)     # 地面からの高さがこの間で、雪が無い所から積もる所へ変わる（船台・コロ・ロープの輪は雪の上に出た所を元の色で見せる）
 SNOW_SHADOW_ALPHA = 79      # 雪の grass の影（pak の透明度の 9 段）。SHADOW_ALPHA のままだと、舗装の版の雪の影よりずっと濃い
+LAMP = SPECIAL["window_dark"][0]   # 夜に灯る画素の色（昼は青みの灰でガラスに見え、夜は黄）
 UP = Vector((0, 0, 1))
 
 # ---------------------------------------------------------------- 色（sRGB）
@@ -501,15 +502,45 @@ def draw_cell(name, kind, foot, layout, snow=None):
     return own
 
 
+def _lamp_material(show):
+    """灯の範囲の絵の材質: 光る面か、くり抜く面"""
+    name = "ami_fishing_lamp_" + ("show" if show else "hold")
+    m = bpy.data.materials.get(name)
+    if m is None:
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        nt = m.node_tree
+        nt.nodes.clear()
+        s = nt.nodes.new("ShaderNodeEmission" if show else "ShaderNodeHoldout")
+        nt.links.new(s.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
+    return m
+
+
+def lamp_pixels(name, cell):
+    """draw_cell が描いた直後の場面から、夜に灯る面（ob["lamp"]）が見えている画素。灯の無い物は None"""
+    parts = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and not ob.hide_render]
+    if not any(ob.get("lamp") for ob in parts):
+        return None
+    for ob in parts:
+        ob.data.materials[0] = _lamp_material(bool(ob.get("lamp")))
+    return (R.load_rgba8(render_cell(name + "_lamp"))[..., 3] >= 128) & (cell[..., 3] == 255)
+
+
 def sheet(name, kind, foot, snow):
     """列 = layout（0〜3 = 正面が南・東・北・西）、行 0・1 = 夏・雪。kind は KINDS の名前、foot は足元（pave か grass）、snow は雪の材質を返す関数"""
     C.set_anchor(CY)
     out = np.zeros((2 * R.CELL, LAYOUTS * R.CELL, 4), np.uint8)
+    lit = np.zeros(out.shape[:2], bool)
     for season in (0, 1):
         for layout in range(LAYOUTS):
-            cell = draw_cell(f"{name}_{layout}{'_snow' if season else ''}", kind, foot, layout, snow() if season else None)
-            out[season * R.CELL:(season + 1) * R.CELL, layout * R.CELL:(layout + 1) * R.CELL] = cell
+            part = f"{name}_{layout}{'_snow' if season else ''}"
+            at = slice(season * R.CELL, (season + 1) * R.CELL), slice(layout * R.CELL, (layout + 1) * R.CELL)
+            out[at] = cell = draw_cell(part, kind, foot, layout, snow() if season else None)
+            lamps = lamp_pixels(part, cell)
+            if lamps is not None:
+                lit[at] = lamps
     rgb, _ = R.finalize(out)
+    rgb[lit] = LAMP                                          # finalize は特殊色をずらすので、その後に塗る
     path = R.sheet_path(f"{name}.png")
     if foot == "pave":
         R.save_rgb(path, rgb)
