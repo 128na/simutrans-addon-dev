@@ -216,6 +216,7 @@ class LineupPage(unittest.TestCase):
         text = self.html()
         options = dict(re.findall(r'<option value="(ami[^"]*\.pak)">([^<]*)</option>', text))
         self.assertNotIn("ami.pak", options)  # 配布の zip に無い
+        self.assertNotIn("ami.pak", text)
         self.assertEqual(options["ami_rail.pak"], "ami_rail.pak：線路（1）")
         self.assertEqual(options["ami_ropeway.pak"], "ami_ropeway.pak：ロープウェイ（1）")
         self.assertNotIn("ami_road.pak", options)  # 物の無い pak は出さない
