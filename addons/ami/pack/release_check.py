@@ -13,6 +13,7 @@
   beta・beta-old      zip の pak を読ませて全部の物を敷く（ingame/beta_check.sh）
   save・save-old      前の版の保存データを開いて物の数を比べる（ingame/save_compare.sh）
   checkmap  zip の pak で、すべての物を見て回る検証マップを作る（ingame/checkmap.sh。#1349）。保存データと一覧は work/release/check/<版>/checkmap/
+            （1 枚に入らない版は保存データが 2 つ以上になる。#1573）
   std       本家で起動できるか（pack/std_start.py）。--std-dir が無ければ「流していない」
 prepare・build・zip・zip-old が落ちたら、後の段は使う物が無いので流さない。ほかの段は落ちても次を流す。
 --only <段>... はその段だけを流す（前の回に作った物を使う。やり直し用。ほかの段は「流していない」）。
@@ -70,7 +71,7 @@ MAIN = [k[:-4] for k in build.KINDS if k != build.OLD_PAK]
 # 中で流す道具の動きを変える環境変数。残っていると、別の dat・pak・台本を使って「合格」になりうるので、外してから流す
 DROP_ENV = ("SHEET_PAK_SIZE", "SHEET_LAYOUT", "BUILD_SKIP_MISSING", "PAKS", "BETA_NUT", "DAT_DIR", "SAVE_AS", "COUNT_OUT", "OLD_DAT_DIR",
             "OLD_NUT", "SAVE", "SAVE_FILE", "SETTINGS", "EXE", "GAME_ARGS", "PAKSET", "PAKSET_SRC", "COPY_DIRS", "NO_SETTINGS",
-            "EXTRA_TEXTS", "DAYNIGHT_LEVEL", "GAME_KEEP", "OUT", "PREV", "BASE", "GAME_OS", "GAME_LOG_DIR")
+            "EXTRA_TEXTS", "DAYNIGHT_LEVEL", "GAME_KEEP", "OUT", "PREV", "BASE", "GAME_OS", "GAME_LOG_DIR", "CHECKMAP_MAX_ROWS")
 
 
 class StageError(Exception):
@@ -296,7 +297,8 @@ class Run:
                 if os.path.isfile(path):
                     os.makedirs(self.compare, exist_ok=True)
                     shutil.copy(path, os.path.join(self.compare, n))
-        return "・".join(x for x in (f"保存データと一覧は {out}/", note) if x)
+        saves = len(glob.glob("*.sve", root_dir=os.path.join(HERE, out)))
+        return "・".join(x for x in (f"保存データ {saves} 枚と一覧は {out}/", note) if x)
 
     def std(self):
         # 遊ぶ人は両方の zip を同じフォルダに入れることがあるので、旧描画位置の pak も一緒に読ませる

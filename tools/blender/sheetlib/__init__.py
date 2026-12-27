@@ -49,6 +49,8 @@
     greenery     公園や広場の植え込み（草花・つつじ・丸刈りと下草。5 季節。riverbed の部品を使う。#1461。greenery_sheet だけを出す）
     flowerstrip  歩道の草花の帯の way-object（低い縁石の花壇。sidewalk の生け垣と同じ並び、greenery の花。#1463。sidewalk_flower_sheet だけを出す）
     grove        郊外の広い公園の木立（雑木と下草。5 季節。greenery の部品を使う。#1462。grove_sheet だけを出す）
+    ravine_parts 谷川の滝と岩場の部品（岩・落ちる水・泡・低木・松。低木と松は grove の作りを使う。ravine が使う。#1512）
+    ravine       谷川の滝の way と岩の建物（canal の水面・持ち分を使う。#1512。ravine_sheet・rock_sheet だけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
@@ -105,6 +107,7 @@ from . import parking
 from . import greenery
 from . import flowerstrip
 from . import grove
+from . import ravine
 from . import station_canopy, station_canopy_city, station_canopy_stairs, station_house, station_bridge, station_building, station_building_large
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
@@ -153,6 +156,8 @@ globals().update({"greenery_sheet": greenery.greenery_sheet})
 globals().update({"sidewalk_flower_sheet": flowerstrip.sidewalk_flower_sheet})
 # 木立（#1462）も、grove_sheet だけを出す
 globals().update({"grove_sheet": grove.grove_sheet})
+# 谷川の滝と岩の建物（#1512）も、ravine_sheet・rock_sheet だけを出す
+globals().update({"ravine_sheet": ravine.ravine_sheet, "rock_sheet": ravine.rock_sheet})
 # 駅の上屋・駅舎・跨線橋（#1330）も、シートを描く関数だけを出す
 globals().update({"station_canopy_sheet": station_canopy.station_canopy_sheet, "station_canopy_city_sheet": station_canopy_city.station_canopy_city_sheet,
                   "station_canopy_stairs_sheet": station_canopy_stairs.station_canopy_stairs_sheet,
