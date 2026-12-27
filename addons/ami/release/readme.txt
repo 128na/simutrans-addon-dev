@@ -6,6 +6,9 @@ pak128,128Japan 用のインフラアドオン集です。
 最新リリースはGithubのReleaseに順次公開します。
 https://github.com/128na/simutrans-addon-dev/releases
 
+すべての物を絵と値つきで見て、名前や置いてあるメニューを調べられるページがあります（開発中の最新の内容なので、この版に無い物も載ります）。
+https://128na.github.io/simutrans-addon-dev/ami/
+
 ■ 注意点
 ノリと勢いでアドオンが増えたり減ったりする場合があります。
 クラッシュしなければどうということないという心持ちでご利用ください。

@@ -666,9 +666,11 @@ python -X utf8 pack/lineup_page.py
 
 - `work/lineup_page/index.html` をブラウザで開く。種類・waytype での絞り込みと、名前での検索ができる。要るのは Pillow と numpy だけ
 - 新しい dat は、手を入れずに載る。dat の読み・種類・費用・pak の分け方は `lineup.py` と同じ物を使う
+- 「メニュー」の欄は dat の `obj`・`type`・`waytype`・`system_type`・`icon=` から決める（`menu`。pak128 の `menuconf.tab` の並びと本体の `fill_menu`）。「公共事業者だけ」は名所（`type=cur`）に付く
+- `-o` のフォルダで消すのは、前に自分で作った絵だけ（`lineup_page_files.txt` に名前を書いておく）
 - 一覧に出ない物・名前（日本語と英語）の無い物・絵の無い物があると失敗する（`--check` は確かめるだけ。`check.sh` が流す）
 - アイコンの無い物（建物・踏切・車両の一部）は、置いたときの絵を出す
-- 公開は [`addon-pages.yml`](../../.github/workflows/addon-pages.yml)。PR では作れることだけを確かめ、main に入ると GitHub Pages の `/ami/` に出す。Pages が無効の間は出す段を飛ばす。有効にするのは、リポジトリの Settings → Pages の Source を「GitHub Actions」にし、この workflow を main で手で流す（次に main へ入る変更でも流れる）
+- 公開は [`addon-pages.yml`](../../.github/workflows/addon-pages.yml)。PR では作れることだけを確かめ、main に入ると GitHub Pages の `/ami/` に出す。Pages が無効の間は出す段を飛ばす。有効にするのは、リポジトリの Settings → Pages の Source を「GitHub Actions」にし、この workflow を main で手で流す（AMI か `tools/` を変える変更が main へ入ったときにも流れる。`.md` と `docs/`・`src256/` だけの変更では流れない）
 
 ## クラウドの Claude Code での検査
 
