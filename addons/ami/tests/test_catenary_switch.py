@@ -5,7 +5,9 @@
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
 """
+import glob
 import os
+import re
 import sys
 import unittest
 
@@ -20,9 +22,19 @@ NAMES = tuple(f"ami_tunnel_{k}_rail{o}_catenary" for k in ("box", "shield") for 
         "pole_back", "pole_front", "gate_back", "gate_center", "gate_front", "wire")) + ("ami_tram_catenary",)
 SHAPES = ("nse", "new", "nsw", "sew", "nsew")
 BLANK = bytes(TRANSPARENT)
+# 分岐の絵のセルの線を全部の経路に張ったままのシート（render.py の switch_wires_all。#1614）。dat が指すと、線路の無い向きに架線が出る
+KEEP_ALL_WIRES = re.compile(r"ami_wall_rail_(?:(?:old_)?twin_catenary_(?:back|front)|truss_catenary)\.[2367]\.1[0-4](?![0-9])")
 
 
 class CatenarySwitchTest(unittest.TestCase):
+    def test_no_dat_points_at_all_wire_switch_cells(self):
+        self.assertTrue(KEEP_ALL_WIRES.search("=ami_wall_rail_truss_catenary.6.10,-64,-32"))
+        found = []
+        for path in glob.glob(os.path.join(AMI, "src*", "*.dat")):
+            with open(path, encoding="utf-8") as f:
+                found += [f"{os.path.basename(path)}: {m.group()}" for m in KEEP_ALL_WIRES.finditer(f.read())]
+        self.assertEqual(found, [])
+
     def test_switch_images_only_drop_wires(self):
         objs = {o["name"]: o for o in read_dats(SRC)}
         sheets = {}
