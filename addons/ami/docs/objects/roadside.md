@@ -324,6 +324,16 @@
 - アイコン: 札の字は「緑」（`icon_font.bdf` に既にある字）。版の字は壁と同じ（前・後・中・双）
 - 描かない版・セル: 歩道の生け垣の `single`（柵の `single` と同じく、両側に生け垣を立てる版は作っていない）。雪の絵（way-object に季節の絵は無い）
 
+## 草の生えた歩道の作り（#1517）
+
+少なめ `ami_sidewalk_weeds_sparse`・多め `ami_sidewalk_weeds_dense`。灰色の敷石だけ（道路用・高架・ほかの舗装・256 は無い）。
+
+- 敷石の歩道の way の版（`obj=way`・`waytype=water`）。値は敷石の歩道と同じ。柵・街灯・花壇・街路樹の way-object はそのまま重なる（2026-12-27、ゲームで確かめた）
+- 本体が自動で敷く道には使われない。町が敷くのは道路（waytype=road）だけで、運河の道具の初期の選びは速さ 1 の水の way のどれかになる（敷石の歩道も同じ。2026-12-27、コードの読み）
+- 絵は `blender/weeds_walk.py`。敷石の歩道のシートに草を重ねる（Blender の形は作らない）。敷石の歩道を描き直したら `python -X utf8 ../../tools/blender/render_parallel.py ami_sidewalk_weeds_sparse ami_sidewalk_weeds_dense` で描き直し、アイコンは `blender/icons.py` に同じ 2 つを渡して描き直す。描き直し忘れは `tests/test_sidewalk_weeds.py` が下地の指紋（`BASE_SHA256`）で落とすので、描き直したら書き換える
+- 雪の草は枯れ草色で、数は夏の半分以下。緑は残さない
+- 絵は 1 形につき 1 枚なので、長い直線では雪の株の並びに 1 マスの繰り返しがうっすら残る
+
 ## 歩道の草花の帯の作り（#1463）
 
 歩道の車道側の縁の、低い縁石の細い花壇の way-object。物は `ami_sidewalk_flowers_<色>_<版>` の 4 つ（色は `pink`=赤紫・`yellow`=黄白、版は `back`・`front`）。範囲は [ADR 0049](../../../../docs/adr/0049-ami-include-park-greenery.md)。見本で選んだのは案 A（低い縁石の花壇。2026-12-26、ユーザー）。案 B（縁なし・下草に花）と案 C（低い草と花のまばらな帯）は選ばれなかった。

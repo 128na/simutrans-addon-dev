@@ -1486,6 +1486,15 @@ def _road_wear_sheet(name, wear):
 
 for _name, _wear in catalog.ROAD_WEARS.items():
     SHEETS[_name] = (lambda n, w: lambda: _road_wear_sheet(n, w))(_name, _wear)
+# 草の生えた歩道（#1517）: 敷石の歩道のシートに草を重ねる（weeds_walk.py）。敷石の歩道の後に描く（render_after.py）
+def _sidewalk_weeds_sheet(name, look):
+    import weeds_walk  # numpy で模様を作るので、描くときに読む
+    ref = R.load_rgba8(R.sheet_path(catalog.SIDEWALK + ".png"))
+    R.save_rgba(R.sheet_path(name + ".png"), weeds_walk.make_sheet(look, ref, set(R.SPECIAL_COLORS)))
+
+
+for _name, _look in catalog.SIDEWALK_WEEDS.items():
+    SHEETS[_name] = (lambda n, k: lambda: _sidewalk_weeds_sheet(n, k))(_name, _look)
 # 見た目だけ片側 1 車線の道路（#802）: 高速道路の路面・白線の作りのまま、帯を手前（front）か奥（back）の端へ寄せる。分岐の絵は持たない
 # 1 車線の幅は通常の道路と同じ（路側線から中央の車線境界まで EDGE_LINE = 3.37。2 本の路側線の間は 3.37）。路側線の外の路肩も通常の道路と同じ（タイルの端まで 5 - 3.37 = 1.63）
 LANE_STRIP = dict(half=R.EDGE_LINE / 2 + (R.TILE / 2 - R.EDGE_LINE), edge=R.EDGE_LINE / 2)
