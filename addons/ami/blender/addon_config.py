@@ -13,8 +13,7 @@ SHEETS[catalog.PIER_ROAD] = catalog.PIER_ROAD
 SHEETS.update({_n: _n for _n in catalog.ELEV_PIERS})
 SHEETS.update({_s: _s for _s in catalog.SIDEWALKS})
 SHEETS.update({_s: _s for _s in catalog.SIDEWALK_TORII})  # 参道の鳥居（#1504）
-SHEETS.update({_s: _s for _s in catalog.ONSEN_BRIDGES})  # 温泉街の橋（#1505）
-SHEETS.update(catalog.ONSEN_BRIDGE_ROADS)
+SHEETS.update({_s: _s for _s in (*catalog.ONSEN_BRIDGES, *catalog.ONSEN_BRIDGE_ROADS)})  # 温泉街の橋（#1505。道路用は床の広い別の絵。#1564）
 SHEETS.update(catalog.SIDEWALK_ROADS)  # 道路の属性の歩道（#1180）は元の歩道のシートを指す
 SHEETS.update({_e: _e for _e in catalog.EMBANKMENTS})
 SHEETS.update({_a: _a for _a in catalog.AIRPORTS})  # 空港の way（ADR 0025）
