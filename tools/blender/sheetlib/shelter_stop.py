@@ -38,8 +38,8 @@ FLOOR_BEVEL = 0.35       # タイルの縁を斜めに落とす幅
 VIEWS = {2: ((0, 1), False), 3: ((1, 0), False), 4: ((0, -1), True), 5: ((-1, 0), True)}   # 列 → (u の世界の向き, 手前の側か)
 ALPHA = 128              # 輪郭の画素を残す不透明度
 
-# 平屋根（flat）の屋根の (面, 継ぎ目)。値は shared_parts（駅舎・上屋の屋根と同じ所）
-FLAT_ROOF_RGB = (shared_parts.SHELTER_FLAT["face"], shared_parts.SHELTER_FLAT["rib"])
+# 平屋根（flat）の屋根の (面, 継ぎ目)。駅の折板の平屋根（#1451）と同じ値
+FLAT_ROOF_RGB = (shared_parts.STATION_FOLDED["face"], shared_parts.STATION_FOLDED["rib"])
 
 STEEL = flat("shelter_steel", (0.10, 0.105, 0.115), 0.5)
 FASCIA = flat("shelter_fascia", (0.055, 0.058, 0.065), 0.5)
@@ -52,9 +52,9 @@ LATTICE = flat("shelter_lattice", (0.30, 0.155, 0.07), 0.8)
 PLANK = flat("shelter_plank", (0.31, 0.185, 0.095), 0.9)
 PLANK_DK = flat("shelter_plank_dk", (0.17, 0.095, 0.048), 0.9)
 STONE = flat("shelter_stone", (0.36, 0.355, 0.33), 0.9)
-KAWARA = flat("shelter_kawara", shared_parts.SHELTER_KAWARA["face"], 0.6)
-KAWARA_RIB = flat("shelter_kawara_rib", shared_parts.SHELTER_KAWARA["rib"], 0.6)
-KAWARA_CAP = flat("shelter_kawara_cap", shared_parts.SHELTER_KAWARA["cap"], 0.6)
+KAWARA = flat("shelter_kawara", shared_parts.STATION_KAWARA["face"], 0.6)
+KAWARA_RIB = flat("shelter_kawara_rib", shared_parts.STATION_KAWARA["rib"], 0.6)
+KAWARA_CAP = flat("shelter_kawara_cap", shared_parts.STATION_KAWARA["cap"], 0.6)
 WHITE = flat("shelter_white", (0.85, 0.86, 0.85), 0.6)
 BLUE = flat("shelter_blue", (0.03, 0.15, 0.50), 0.6)
 AMBER = flat("shelter_amber", (0.90, 0.43, 0.015), 0.6)
