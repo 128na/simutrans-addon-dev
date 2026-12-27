@@ -1207,17 +1207,11 @@ def _walk_bridge_dat_text(name, what, v, max_length, shallow):
     out = _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く", "bridge", name, v["intro_year"],
                 after=[*_way_values(v), "pillar_distance=0", f"max_length={max_length}",
                        f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
-    keys = [(f"{kind}[{d}]", col + i) for kind, col in SUSPENSION_BRIDGE_ENDS for i, d in enumerate("nwse")]
-    out += [f"{side}{key}[{season}]={name}.{2 * season + front}.{col},{OFFSET}"
-            for season in (0, 1) for front, side in enumerate(("back", "front"))
-            for key, col in [(f"image{h}[{ribi}]", col + (0 if front or h else shallow)) for h in ("", "2") for ribi, col in SUSPENSION_BRIDGE_MIDDLE] + keys]
-    # makeobj が警告する手前のキー: 橋脚は建たない（pillar_distance=0）ので空きのセル
-    for season in (0, 1):
-        out += [f"frontpillar{h}[{d}][{season}]={name}.1.0,{OFFSET}" for h in ("", "2") for d in "sw"]
+    out += _bridge_images(name, SUSPENSION_BRIDGE_MIDDLE[0][1], lambda h, front: 0 if front or h else shallow)
     return NL.join(out) + NL
 
 
-# 歩道橋（階段。catalog.SIDEWALK_STAIRS_BRIDGE。#1596）: 値は高架の歩道（1 マス 20 cr・維持費 0.40）、中間は 6 マスまで（max_length）。
+# 歩道橋（階段。catalog.SIDEWALK_STAIRS_BRIDGE。#1596）: 値は高架の歩道（1 マス 20 cr・維持費 0.40）、長さは両端を含めて 7 マスまで（max_length=6）。
 # シートの並びは吊り橋と同じ（blender/sidewalk_stairs_bridge.py）。中間の床は高架の歩道と同じで、谷の深さで絵を変えない
 SIDEWALK_STAIRS_BRIDGE_VALUES = SIDEWALK_ELEV_VALUES
 SIDEWALK_STAIRS_BRIDGE_MAX_LENGTH = 6

@@ -6,7 +6,11 @@
 """
 import os
 import re
+import sys
 import unittest
+
+for folder in ("pack", "blender"):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", folder))
 
 NAME = "ami_sidewalk_bridge_stairs"
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
@@ -28,7 +32,13 @@ class SidewalkStairsBridgeDat(unittest.TestCase):
             self.assertEqual(re.findall(rf"^{key}=.*$", text, re.M), re.findall(rf"^{key}=.*$", elev, re.M), key)
 
     def test_images(self):
-        got = {(m[0], m[1], int(m[2])): (int(m[3]), int(m[4])) for m in LINE.findall(read(NAME))}
+        import ami_dat
+
+        for text in (read(NAME), ami_dat.stairs_bridge_dat_text(NAME)):
+            self.check_images(text)
+
+    def check_images(self, text):
+        got = {(m[0], m[1], int(m[2])): (int(m[3]), int(m[4])) for m in LINE.findall(text)}
         want = {}
         for season in (0, 1):
             for front, side in enumerate(("back", "front")):
