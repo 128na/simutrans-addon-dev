@@ -812,6 +812,14 @@ def fishing_dat_text(name):
     return NL.join(out) + NL
 
 
+def quay_cargo_stop_dat_text(name):
+    """荷と客を扱う岸壁の停留所の版（#1691）。費用・維持費は level から pak の設定で決まる"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。荷と客を扱う岸壁の船の停留所（harbor_work.py）", "building", name, QUAY_INTRO_YEAR, before=["type=harbour"],
+                after=["level=3", "enables_pax=1", "enables_post=1", "enables_ware=1", "noconstruction=1", f"dims=1,1,{catalog.QUAY_LAYOUTS}", QUAY_CLIMATES,
+                       f"icon=> {name}.0.{catalog.QUAY_LAYOUTS}", f"cursor={name}.1.{catalog.QUAY_LAYOUTS},{OFFSET}"])
+    return NL.join(out + _quay_images(name)) + NL
+
+
 def quay_stop_dat_text(name, comment=None):
     """岸壁の護岸の船の停留所の版の dat。荷を扱わず（enables_* を書かない）、容量も持たない（capacity=0。書かないと level から付く）。
     icon・cursor が無いと、置いたときにゲームが落ちる。セルはシートの右の列"""
@@ -2165,6 +2173,9 @@ def write_all():
         put(name, quay_dat_text(name))
     put(catalog.QUAY_WALL_STOP, quay_stop_dat_text(catalog.QUAY_WALL_STOP))
     put(catalog.QUAY_LIGHT_STOP, quay_light_stop_dat_text(catalog.QUAY_LIGHT_STOP))
+    for name in catalog.QUAY_CARGO_STOPS:
+        put(name, quay_cargo_stop_dat_text(name))
+    put(catalog.QUAY_BOAT_STOP, quay_stop_dat_text(catalog.QUAY_BOAT_STOP, "漁船が横付けしている岸壁の船の停留所。シートは blender/render.py が描く（harbor_work.py）"))
     for name in catalog.LIGHTHOUSES:
         put(name, lighthouse_dat_text(name))
     for name in catalog.QUAY_END_STOPS:  # 出角の隣の端の版（#1681）は、費用・容量・向きの並びが岸壁の停留所の版と同じ

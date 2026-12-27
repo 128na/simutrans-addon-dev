@@ -114,6 +114,7 @@ import fishing_sheds  # noqa: E402,F401  漁港の番屋と漁具倉庫（#1658�
 import market  # noqa: E402  漁港の荷さばき場（#1645）
 import breakwater  # noqa: E402  胸壁つきの岸壁と灯台（#1646）
 import quay  # noqa: E402  岸壁の護岸と明るいコンクリートの舗装（#1638）
+import harbor_work  # noqa: E402  荷役の岸壁・軽トラック・フォークリフト・泊まる漁船（#1691）
 import quay_lights  # noqa: E402  岸壁の照明（#1659）
 import apron_vehicles  # noqa: E402  空港の作業車と消防車庫（#1693）
 import apron_light  # noqa: E402  駐機場の照明塔（#1694）
@@ -1898,6 +1899,9 @@ for _n, _v in catalog.SIDEWALK_LIGHTS.items():
     SHEETS[_n] = (lambda n, v: lambda: sidewalk_lights.sheet(n, v))(_n, _v)
 # 岸壁の照明（#1659）: 舗装の版の way-object と、柱を載せた岸壁の停留所の版（quay_lights.py）
 SHEETS[catalog.QUAY_LIGHT] = lambda: quay_lights.sheet(catalog.QUAY_LIGHT)
+for _name in catalog.QUAY_CARGO_STOPS:
+    SHEETS[_name] = (lambda n: lambda: harbor_work.cargo_sheet(n, ROAD_SNOW))(_name)
+SHEETS[catalog.QUAY_BOAT_STOP] = lambda: harbor_work.boat_sheet(catalog.QUAY_BOAT_STOP, ROAD_SNOW)
 SHEETS[catalog.QUAY_LIGHT_STOP] = lambda: quay_lights.stop_sheet(catalog.QUAY_LIGHT_STOP, ROAD_SNOW)
 # 駐機場の照明塔（#1694。apron_light.py）
 SHEETS[catalog.APRON_LIGHT] = lambda: apron_light.sheet(catalog.APRON_LIGHT)
