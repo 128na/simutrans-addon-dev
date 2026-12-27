@@ -94,6 +94,8 @@ VALUES = {
     # 運河（#114）。値は #110 の一覧（速さは pak128 の船の最高 53 km/h が走れる値）
     "ami_canal": dict(waytype="water", speed=60, cost=25000, maintenance=500, intro_year=1900),
     "ami_canal_scenic": dict(waytype="water", speed=60, cost=25000, maintenance=500, intro_year=1900),  # 景観の運河（#161）。実用と同じ値
+    # 谷川（#1512）。景観の運河より岩の分だけ高い。速さ 20 は、谷川を船の近道にしない値
+    **{_n: dict(waytype="water", speed=20, cost=40000, maintenance=500, intro_year=1900) for _n in catalog.RAVINES},
     # 懸垂式モノレール（#116）。値は #110 の一覧（跨座式と同じ）。地上の 3 版の値（下で版ごとに写す）
     "ami_monorail_suspended": dict(waytype="monorail_track", speed=150, cost=30000, maintenance=600, intro_year=1900),
     # 狭軌（#370）。速さは iss の iss_wng_0030・iss_wng_0060 と同じ。費用・維持費は速さの順が線路・路面軌道とそろう値（#369。iss はどちらも 15000・300）
@@ -182,8 +184,8 @@ for _n in (*catalog.MAGLEV_GUIDEWAY_ELEVS, *catalog.MAGLEV_TUBE_ELEVS,
 # ---------------------------------------------------------------- 運河（#114）
 # 地上の版だけ（iss の運河と同じ。2026-11-22、ユーザーの決定）。近い斜めの絵は持つ（壁の無い way と同じ）。分岐の絵（1・2）は持たない
 # （運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は docs/reference/way-switch-images.md の 9.2）
-NO_DIAG = {catalog.CANAL_SCENIC}  # 斜めの絵（diagonal[...]）を書かない way。景観の運河（#217）は、斜めを L 字のカーブのジグザグにする（iss と同じ）
-NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.LANE_ROADS, *catalog.STREETS, catalog.RAIL_DOUBLE}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088、1 マス複線は #1103）
+NO_DIAG = {catalog.CANAL_SCENIC, *catalog.RAVINES}  # 斜めの絵（diagonal[...]）を書かない way。景観の運河（#217）と谷川（#1512）は、斜めを L 字のカーブのジグザグにする（iss と同じ）
+NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.RAVINES, *catalog.LANE_ROADS, *catalog.STREETS, catalog.RAIL_DOUBLE}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088、1 マス複線は #1103）
 
 # ---------------------------------------------------------------- 橋脚の way（#18）
 # 高架の真下の地面のタイルに敷く。waytype は tram_track（iss と同じ。ユーザーの決定、2026-11-18。docs/objects/rail.md の「高架と橋脚の作り」）。
@@ -738,6 +740,20 @@ def riverbed_dat_text(name):
     for layout in range(layouts):
         for season, row in enumerate(catalog.RIVERBED_SEASON_ROWS[catalog.RIVERBED_BUILDINGS[name]]):
             out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{row}.{layout},{OFFSET}")
+    return NL.join(out) + NL
+
+
+def rock_dat_text(name):
+    """岩の建物（#1512）の dat。シートの列は layout（向き 4 つ）、行は夏・雪。費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    v = EMBANKMENT_BUILDING_VALUES
+    layouts = catalog.ROCK_LAYOUTS
+    out = _head(f"# AMI: {name}（CC BY 4.0）。谷川の脇に置く岩の建物。シートは blender/render.py が描く（sheetlib の ravine.py）", "building", name,
+                v["intro_year"], before=["type=cur"],
+                after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
+    for layout in range(layouts):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
     return NL.join(out) + NL
 
 
@@ -1766,6 +1782,8 @@ def write_all():
         put(name, deck_elevator_dat_text(name))
     for name in catalog.RIVERBED_BUILDINGS:
         put(name, riverbed_dat_text(name))
+    for name in catalog.ROCK_BUILDINGS:
+        put(name, rock_dat_text(name))
     for name in catalog.PARKING_BUILDINGS:
         put(name, parking_dat_text(name))
     for name in catalog.RYOKAN_BUILDINGS:

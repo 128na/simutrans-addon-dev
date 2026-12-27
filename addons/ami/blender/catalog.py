@@ -413,6 +413,12 @@ RIVERBED_LAYOUTS = 4
 # 種類 → 本体の季節の番号の順に並べた、シートの行。5 つなら夏・秋・冬・春・雪、2 つなら夏・雪（本体の決まり）。
 # 行は先に作った夏・雪が 0・1 で、秋・冬・春（#1471）はその下（sheetlib の riverbed.py の ROWS）
 RIVERBED_SEASON_ROWS = {"reed": (0, 2, 3, 4, 1), "gravel": (0, 1), "grass": (0, 2, 3, 4, 1)}
+# 谷川の way（#1512。waytype=water）: 名前 → 描く種類（sheetlib の ravine.py の kind）。平らな所は 2 つとも岩の岸の谷川で、坂の 1 段・2 段で滝になる。
+# セルの並びは景観の運河と同じで、斜めの絵・分岐の絵・手前の絵は持たない
+RAVINES = {f"{PREFIX}ravine_fall": "fall", f"{PREFIX}ravine_cascade": "cascade"}
+# 岩の建物（#1512）: type=cur の 1x1。名前 → 描く種類（sheetlib の ravine.py の kind）。向きは 4 つ（cliff は高い壁の側、field は石の並びの違い）
+ROCK_BUILDINGS = {f"{PREFIX}rock_cliff": "cliff", f"{PREFIX}rock_field": "field"}
+ROCK_LAYOUTS = 4
 # 送迎の駐車場とタクシー待機場（#1457。ADR 0051）: type=cur の 1x1。名前 → 描く版（sheetlib の parking.py の kind。用途_版）。
 # 4 向きは枠の向き（地図の回転で保たれる）。車の並びの違いは、向きでなく別の物で分ける
 PARKING_BUILDINGS = {f"{PREFIX}parking_{_k}": _k for _k in ("car_a", "car_b", "car_c", "car_empty", "taxi_a", "taxi_b", "taxi_empty")}
@@ -710,6 +716,7 @@ for _v in MONORAIL_SUSPENDED_VARIANTS:  # 懸垂式（#116）: 並びは跨座�
         if _elev:
             ELEVATED_WAYS.add(_n)
 BUILT_WAYS += [CANAL, CANAL_SCENIC]  # 運河（近い斜めの絵は持つ）
+BUILT_WAYS += list(RAVINES)  # 谷川（#1512。景観の運河と同じく斜めの絵を持たない）
 # リニア（#371）: どれも近い斜めの絵を持たない。超電導は防音壁を way の絵に焼き込み、手前の側の壁を手前の絵に描く。
 # チューブ式も超電導と同じく側壁を way の絵に焼き込む（チューブは way-object）
 for _n in MAGLEV_GUIDEWAYS + MAGLEV_GUIDEWAY_ELEVS + MAGLEV_TUBES + MAGLEV_TUBE_ELEVS:
@@ -755,6 +762,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372・#1139）
     ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
     ("riverbed_", NameKind("rail", "河原の建物", speed=False)),  # 河原の葦原・丸石・草むら（#1332）
+    ("rock_", NameKind("rail", "岩の建物", speed=False)),  # 岩壁・岩場（#1512）
     ("parking_", NameKind("road", "送迎の駐車場とタクシー待機場", speed=False)),  # #1457
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
@@ -787,6 +795,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("monorail_suspended_(elev_)?(front|center|back)$", NameKind("monorail", "懸垂式モノレール")),
     ("monorail_", NameKind("monorail")),
     ("canal", NameKind("canal")),
+    ("ravine_", NameKind("canal")),  # 谷川（#1512）。船の道なので運河と同じ地の色
     ("maglev_guide$", NameKind("maglev", "リニアのガイド（電化）")),  # 超電導のガイド（#371）
     ("maglev_tube_cover$", NameKind("maglev", "リニアのチューブ")),  # チューブ式のチューブ（#371）。電化しない
     ("maglev_", NameKind("maglev")),

@@ -252,6 +252,8 @@ ami_rail_wood_elev_front rail way 120 - elev 前 120前
 ami_rail_wood_elev_single rail way 120 - elev 単 120単
 ami_rail_wood_tunnel rail tunnel 120 - tunnel - 120
 ami_rail_yard rail yard 操 - - - 操
+ami_ravine_cascade canal way 20 - - 段 20段
+ami_ravine_fall canal way 20 - - - 20
 ami_road_depot road depot 庫 - - - 庫
 ami_road_expressway expwy way 360 - - - 360
 ami_road_expressway_base_back expwy way 360 - - 後 360後
