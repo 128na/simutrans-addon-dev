@@ -46,6 +46,9 @@ EXPECTED = {
     "wall_road_median_hedge_light": ("road", "中央分離帯の生け垣と街灯", "垣"),  # #1143
     "wall_road_twin_divider_light": ("road", "中央分離帯と街灯", "分"),  # #1143
     "wall_road_back_planter_light": ("road", "中央分離帯の植栽と街灯", "緑"),  # #1143
+    "wall_road_guardrail_single_arc": ("road", "ガードレール", "柵"),  # #1511
+    "wall_road_rockfall_back": ("road", "落石防護柵", "落"),  # #1511
+    "wall_road_rockfall_guardrail_front": ("road", "落石防護柵とガードレール", "落柵"),  # #1511
     "sign_deck_lamp": ("road", "歩行者デッキの灯", "灯"),  # #1453
     "deck_elevator_glass": ("road", "歩行者デッキのエレベーター", None),  # #1453
     "sign_plaza_clock": ("road", "歩道・広場の小物", None),  # #1456

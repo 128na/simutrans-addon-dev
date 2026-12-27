@@ -33,7 +33,7 @@ import state_shot  # noqa: E402  つないだままの MCP（Session）と飛ぶ
 CHUNK = {1: 10, 2: 5}
 ZOOM = {1: 3, 2: 0}  # gui.set_zoom の番号（本体 display/simgraph16.cc の zoom_num・zoom_den。3 が等倍、0 が 2 倍）
 SEASONS = {"summer": 0, "snow": catalog.SNOW_DX}
-WIDE = ("線路・道", "高架", "壁・架線")  # 直線 → 斜め → 坂の 1 本で敷く区画（ingame/beta_check.nut の PATH。14x4）
+WIDE = ("線路・道", "高架", "壁・架線")  # 直線 → 斜め → 坂の 1 本で敷く区画（ingame/beta_check.nut の PATH。升は 12x4）
 
 
 def read_index(path):
@@ -44,7 +44,7 @@ def read_index(path):
 def item_rect(row):
     """index.tsv の 1 行が敷かれる範囲 (x, y, 幅, 高さ)。看板（y-1）も入れる"""
     wide = any(w in row["section"] for w in WIDE) or row["section"] == "今の版で足した物・変えた物"
-    return int(row["x"]), int(row["y"]) - 1, 14 if wide else 8, 5 if wide else 4
+    return int(row["x"]), int(row["y"]) - 1, 12 if wide else 8, 5 if wide else 4
 
 
 def sample_rects(name):
@@ -129,7 +129,7 @@ def self_test():
             dict(section="線路 高架", no="02-01", main_no="", name="ami_rail_elev", x="20", y="36"),
             dict(section="今の版で足した物・変えた物", no="00-01", main_no="02-01", name="ami_rail_elev", x="8", y="8")]
     errors = []
-    if [r for _, r, _ in resolve("ami_rail_elev", rows)] != [[(20, 35, 14, 5)]]:
+    if [r for _, r, _ in resolve("ami_rail_elev", rows)] != [[(20, 35, 12, 5)]]:
         errors.append("名前の指定が本体の区画を引かない")
     if resolve("踏切", rows)[0][0] != "ami_crossing_a":
         errors.append("区画の見出しで引けない")

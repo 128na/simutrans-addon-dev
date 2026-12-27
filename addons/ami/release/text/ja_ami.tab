@@ -1009,6 +1009,16 @@ ami_wall_road_front_planter
 道路の壁（手前。中央分離帯に植栽）（AMI）
 ami_wall_road_front_planter_light
 道路の壁（手前。中央分離帯に植栽と街灯）（AMI）
+ami_wall_road_guardrail_back
+ガードレール（奥）（AMI）
+ami_wall_road_guardrail_front
+ガードレール（手前）（AMI）
+ami_wall_road_guardrail_single
+ガードレール（両側）（AMI）
+ami_wall_road_guardrail_single_arc
+ガードレール（両側。円弧のカーブ。一般道路用）（AMI）
+ami_wall_road_guardrail_single_ell
+ガードレール（両側。L 字のカーブ。生活道路用）（AMI）
 ami_wall_road_lane_back
 道路の壁（1 車線の奥側用。両側に壁）（AMI）
 ami_wall_road_lane_front
@@ -1019,6 +1029,14 @@ ami_wall_road_median_hedge_light
 道路の中央分離帯の生け垣と街灯（6 車線の真ん中）（AMI）
 ami_wall_road_median_planter
 道路の中央分離帯の植栽（6 車線の真ん中）（AMI）
+ami_wall_road_rockfall_back
+落石防護柵（奥）（AMI）
+ami_wall_road_rockfall_front
+落石防護柵（手前）（AMI）
+ami_wall_road_rockfall_guardrail_back
+落石防護柵とガードレール（落石防護柵が奥）（AMI）
+ami_wall_road_rockfall_guardrail_front
+落石防護柵とガードレール（落石防護柵が手前）（AMI）
 ami_wall_road_single
 道路の壁（AMI）
 ami_wall_road_single_arc
