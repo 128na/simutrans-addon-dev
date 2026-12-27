@@ -186,9 +186,21 @@ def edge_parts(sides, zt, snow):
     return obs
 
 
+def side_face(water, wall):
+    """停留所の版の、岸に直角な手前の横の面（三角）。隣が同じ高さの護岸でない所（消波ブロック・自然の坂）で、
+    天端と坂の間が抜けて草が見えるのを塞ぐ。護岸が並ぶ所は、手前の升の天端が上に描かれるので見えない"""
+    out = HALF + 0.002
+    lo = -HALF if water in "SW" else HALF   # 水の側の端（坂の下）
+    if water in "SN":   # 東の面
+        v = [(out, -HALF, H), (out, HALF, H), (out, lo, 0.0)]
+    else:               # 南の面
+        v = [(-HALF, -out, H), (HALF, -out, H), (lo, -out, 0.0)]
+    return C.mesh_object("side", v, [(0, 1, 2)], wall)
+
+
 # ---------------------------------------------------------------- セル
 def draw_cell(name, kind, layout, season, snow_material, parts=None):
-    """1 つの向きのセル（RGBA。アルファは 0 か 255）。持ち分は、天端の菱形・水に面した南と東の壁・水際の物。
+    """1 つの向きのセル（RGBA。アルファは 0 か 255）。持ち分は、天端の菱形・水に面した南と東の壁・水際の物・停留所の版の横の面。
     parts(kind, 水の側, 天端の高さ, 雪の材質か None) を渡すと、水際の物をそれに替える（胸壁。breakwater.py）"""
     dock = kind == "stop"
     sides = "" if kind == "inner" else SIDES[kind][layout]
@@ -213,6 +225,8 @@ def draw_cell(name, kind, layout, season, snow_material, parts=None):
         obs = parts(kind, SIDES[kind][layout], zt, snow)
     else:
         obs = corner_stop(SIDES[kind][layout], zt, snow) if kind == "inner" else edge_parts(sides, zt, snow)
+    if dock:
+        obs = obs + [side_face(sides, wall)]
     cell = f"{name}_{layout}{'_snow' if season else ''}"
     img = R.load_rgba8(render_cell(cell)).copy()
     dia = _ground_mask(None, None, CY - (LIFT if dock else 0))

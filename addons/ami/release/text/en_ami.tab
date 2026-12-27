@@ -1323,3 +1323,9 @@ ami_fishing_gear_shed
 Gear shed\n\n(AMI)
 ami_fishing_gear_shed_grass
 Gear shed (grass)\n\n(AMI)
+ami_wave_stop
+Wave-dissipating blocks (ship stop)\n\n(AMI. For straight one-level coast slopes. Adjacent tiles join 1 station. Use the left and right end versions next to an outer corner, and this version next to a quay wall. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset)
+ami_wave_stop_left
+Wave-dissipating blocks (left end facing the sea, ship stop)\n\n(AMI. Place next to an outer corner, where the corner is on your left as you face the sea from land. It covers the half of the corner tile nearer to this tile)
+ami_wave_stop_right
+Wave-dissipating blocks (right end facing the sea, ship stop)\n\n(AMI. Place next to an outer corner, where the corner is on your right as you face the sea from land. It covers the half of the corner tile nearer to this tile)
