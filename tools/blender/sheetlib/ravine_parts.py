@@ -264,14 +264,16 @@ class Scene:
         self._foliage(PINE_COLS, PINE_FORM, lumps)
 
     # ---------------------------------------------------------------- 水
-    def sheet(self, u, v0, v1, z0, z1, reach=0.55, seed=0, gap=0.0, ice=0.0, back=0.45, crest=0.12):
+    def sheet(self, u, v0, v1, z0, z1, reach=0.55, seed=0, gap=0.0, ice=0.0, back=0.45, crest=0.12, hem=None):
         """落ちる水の幕。上の縁は手前へ丸く曲がる。縦の筋は 2px 以上の幅で、下ほど白い。
-        gap は岩がのぞく割合、ice は両脇が凍る幅、crest は落ち口の暗い水の帯（幕の長さに対する割合）"""
+        gap は岩がのぞく割合、ice は両脇が凍る幅、crest は落ち口の暗い水の帯（幕の長さに対する割合）、
+        hem(v) は足元を下流へ出す量（上の縁は動かさない）"""
         dv, rows = 0.15, max(6, round((z1 - z0) / 0.28))
         n = max(4, round((v1 - v0) / dv))
         side = 1.0 if self.b else 0.96
         prof = [(u + back, z1 + 0.03)] + [(u - reach * math.sqrt(k / rows), z1 + 0.02 - (z1 - z0 - 0.02) * k / rows) for k in range(rows + 1)]
-        bent = lambda uu, vv, zz: self.p(uu - 0.12 * fbm(vv, zz * 0.12, seed + 2, 1.1), vv, zz)      # 幕のうねり。隣の筋と縁を共有し、すき間を作らない
+        out = lambda vv, zz: hem(vv) * max(0.0, min(1.0, (z1 - zz) / (z1 - z0))) ** 2 if hem else 0.0
+        bent = lambda uu, vv, zz: self.p(uu - 0.12 * fbm(vv, zz * 0.12, seed + 2, 1.1) - out(vv, zz), vv, zz)      # 幕のうねり。隣の筋と縁を共有し、すき間を作らない
         for i in range(n):
             va, vb = v0 + (v1 - v0) * i / n, v0 + (v1 - v0) * (i + 1) / n
             vc = (va + vb) / 2
@@ -300,16 +302,17 @@ class Scene:
             for s, c in ((-1, ICE1), (1, ICE2)):
                 self.flat.face([self.p(u, v, z), self.p(u, v + s * w, z), self.p(u - 0.05, v, z - h)], c)
 
-    def froth(self, u, v0, v1, z, r=0.42, run=1.0):
-        """落ち口の下の、もり上がった泡。run は下流への広がり（1 で 0.8）"""
+    def froth(self, u, v0, v1, z, r=0.42, run=1.0, tongue=None):
+        """落ち口の下の、もり上がった泡。run は下流への広がり（1 で 0.8）。tongue(v)（0〜1）は、広がりと大きさを横の位置で変える"""
         n = max(3, round((v1 - v0) / (r * 0.85)))
         for row, (du, k, col) in enumerate(((0.0, 1.0, W2), (-0.38, 0.78, W1), (-0.80, 0.5, W1))):
             for i in range(n):
                 if row == 2 and self.rnd.random() < 0.35:
                     continue
                 v = v0 + (v1 - v0) * (i + 0.5 + self.rnd.uniform(-0.3, 0.3)) / n
-                rr = r * k * self.rnd.uniform(0.75, 1.2)
-                c = self.p(u + du * run + self.rnd.uniform(-0.12, 0.12), v, z)
+                q = tongue(v) if tongue else None
+                rr = r * k * self.rnd.uniform(0.75, 1.2) * (1.0 if q is None else 0.45 + 0.30 * q)
+                c = self.p(u + du * run * (1.0 if q is None else 0.7 * q) + self.rnd.uniform(-0.12, 0.12), v, z)
                 for vs, nrm in self.hull([c + Vector([self.rnd.gauss(0, 1) for _ in range(3)]).normalized() * rr for _ in range(16)]):
                     self.flat.face(vs, W1 if nrm.z > 0.35 else W2 if nrm.z > -0.1 else W3 if row else col)
 
