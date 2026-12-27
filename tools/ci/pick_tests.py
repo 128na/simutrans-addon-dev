@@ -85,7 +85,7 @@ CHECKS = {
 TABLE = (
     ((f"{AMI}/blender/*.py", "tools/blender/*.py"), f"{AMI}/tests/test_module_refs.py"),
     ((f"{AMI}/src/*", f"{AMI}/src256/*"), "tools/ci/test_render_order.py"),  # 画像の有無から描く対象を作る
-    (("*.md",), "tools/ci/test_doc_lists.py"),
+    (("*.md", f"{AMI}/checks/check_icon_cards.txt", "tools/blender/sheetlib/*.py"), "tools/ci/test_doc_lists.py"),  # 手で写した一覧（icons.md の字・sheetlib の説明）
 )
 ALWAYS = ("tools/ci/test_line_endings.py",)
 SAMPLES = ("test_pick_tests.py",)  # 見本のファイル名が中身にあるだけのテスト（中身の一致では選ばない）

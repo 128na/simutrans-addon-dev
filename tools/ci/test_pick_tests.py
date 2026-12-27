@@ -28,6 +28,8 @@ class SelectTest(unittest.TestCase):
             (["addons/ami/src/ami_lighthouse_red.png", "addons/ami/src/ami_lighthouse_red.dat"],
              ["tools/ci/test_render_order.py"], ["check_depot", "dat の書き忘れ（128）"]),
             (["addons/ami/blender/quay.py"], [T + "test_module_refs.py"], ["ruff"]),
+            (["addons/ami/checks/check_icon_cards.txt"], ["tools/ci/test_doc_lists.py"], ["check_icon_cards"]),  # PR 1661: 字を足して icons.md の表が漏れた
+            (["tools/blender/sheetlib/new_part.py"], ["tools/ci/test_doc_lists.py"], []),
             (["addons/ami/docs/objects/roadside.md"], ["tools/ci/test_doc_lists.py"], ["md_links"]),
         )
         for files, tests, checks in cases:
