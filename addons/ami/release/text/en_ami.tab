@@ -1215,6 +1215,16 @@ ami_quay_inner
 Quay wall (inner corner)\n\n(AMI)
 ami_quay_stop
 Quay wall (straight, ship stop)\n\n(AMI. Quay wall for straight shores where ships stop. Use the quay walls of the landmark tool for corners and for shores without ships. It does not handle passengers, mail or goods by itself, so join it to a ship stop of the pakset. Build the ship stop first, then add this tile by tile next to it: all tiles join 1 station with 1 name sign. Each tile widens the catchment area. A corner or building quay wall on the near side of a ship stop hides that end of the moored ship: the lower right neighbor on shores facing lower left, the lower left neighbor on shores facing lower right. Do not put a ship stop next to a corner)
+ami_quay_wall_corner
+Quay wall with parapet (outer corner)\n\n(AMI)
+ami_quay_wall_inner
+Quay wall with parapet (inner corner)\n\n(AMI)
+ami_quay_wall_stop
+Quay wall with parapet (straight, ship stop)\n\n(AMI. Quay wall with a wave return parapet on the water edge, for the open sea side. It does not handle passengers, mail or goods by itself. Use the parapet quay walls of the landmark tool for corners. Place a ship stop first and then extend tile by tile to keep one station)
+ami_lighthouse_red
+Small harbour light (red)\n\n(AMI)
+ami_lighthouse_white
+Small harbour light (white)\n\n(AMI)
 ami_ryokan_2f
 Ryokan inn\n\n(AMI)
 ami_ryokan_3f

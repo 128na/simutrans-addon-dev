@@ -13,8 +13,9 @@ ADDON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ADDON, "pack"))
 
 LINE = re.compile(r"^backimage\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),(-?\d+),(-?\d+)$", re.M)
-BUILDINGS = ("ami_quay_straight", "ami_quay_corner", "ami_quay_inner")
+BUILDINGS = ("ami_quay_straight", "ami_quay_corner", "ami_quay_inner", "ami_quay_wall_corner", "ami_quay_wall_inner")
 STOP = "ami_quay_stop"
+STOPS = (STOP, "ami_quay_wall_stop")
 
 
 def read(folder, name):
@@ -25,7 +26,7 @@ def read(folder, name):
 class QuayDat(unittest.TestCase):
     def test_images(self):
         for folder, offset in (("src", (-64, -32)), ("src256", (-128, -64))):
-            for name in (*BUILDINGS, STOP):
+            for name in (*BUILDINGS, *STOPS):
                 got = {(int(m[0]), int(m[1])): (m[2], int(m[3]), int(m[4]), int(m[5]), int(m[6])) for m in LINE.findall(read(folder, name))}
                 self.assertEqual(got, {(d, s): (name, s, d, *offset) for d in range(4) for s in (0, 1)}, f"{folder}/{name}")
 
@@ -36,16 +37,26 @@ class QuayDat(unittest.TestCase):
                 self.assertIn(line + "\n", text, name)
 
     def test_stop_takes_no_cargo_and_has_menu_pictures(self):
-        text = read("src", STOP)
+        for stop in STOPS:
+            self._check_stop(stop)
+
+    def test_wall_stop_costs_the_same_as_the_plain_stop(self):
+        def values(stop):
+            keys = ("cost=", "maintenance=", "capacity=", "level=")
+            return [line for line in read("src", stop).splitlines() if line.startswith(keys)]
+        self.assertEqual(values("ami_quay_wall_stop"), values("ami_quay_stop"))
+
+    def _check_stop(self, stop):
+        text = read("src", stop)
         # 維持費は 0: 荷を扱わない飾りで岸に沿って何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる（建物の版には掛からない）
-        for line in ("type=harbour", "dims=1,1,4", "level=1", "capacity=0", "maintenance=0", f"icon=> {STOP}.0.4"):
+        for line in ("type=harbour", "dims=1,1,4", "level=1", "capacity=0", "maintenance=0", f"icon=> {stop}.0.4"):
             self.assertIn(line + "\n", text)
-        self.assertIn(f"\ncursor={STOP}.1.4,", text)
+        self.assertIn(f"\ncursor={stop}.1.4,", text)
         self.assertNotIn("enables_", text)
 
     def test_packed_into_the_scenery_pak(self):
         import build
-        for name in (*BUILDINGS, STOP):
+        for name in (*BUILDINGS, *STOPS, "ami_lighthouse_red", "ami_lighthouse_white"):
             self.assertTrue(build.belongs("ami_scenery.pak", name), name)
 
 
@@ -58,6 +69,19 @@ def quay_rules():
     ns = {}
     exec(compile(ast.Module(body=keep, type_ignores=[]), "quay.py", "exec"), ns)
     return ns
+
+
+class LighthouseDat(unittest.TestCase):
+    def test_plain_scenery_with_night_lamp(self):
+        # 名所の建物（乗客の行き先にしない・自動で建たない）。列は向き、行 0・1 が夏・雪の奥の絵、行 2・3 が夏・雪の灯
+        for name in ("ami_lighthouse_red", "ami_lighthouse_white"):
+            text = read("src", name)
+            for line in ("type=cur", "dims=1,1,4", "passengers=0", "chance=0", "needs_ground=1"):
+                self.assertIn(line + "\n", text, name)
+            for layout in range(4):
+                for season in (0, 1):
+                    self.assertIn(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},-64,-32\n", text)
+                    self.assertIn(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},-64,-32\n", text)
 
 
 class QuayLayout(unittest.TestCase):
