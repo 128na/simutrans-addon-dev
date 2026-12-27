@@ -27,6 +27,7 @@ from sheetlib.cells import GROUND_CY, SPECIAL_NAMES, _code, apply_special, cut_a
 from sheetlib.core import CELL, SCALE, TRANSPARENT, clear_models, merge, mesh_object, recalc_normals, set_anchor
 from sheetlib.depot_model import box, cyl, ex_y, fbox, flat, mottled
 from sheetlib.vegetation import _blob_geo
+from warm_paper import warm
 
 LAYOUTS = 4                        # 向き 0 = 正面が南・1 = 東・2 = 北・3 = 西
 STOREY = 2.15                      # 2 階から上の階の高さ（約 17px）。1 階は、駅舎の軒の高さ 2.42 にそろえる
@@ -38,7 +39,7 @@ FLOOR = flat("wa_floor", (0.20, 0.115, 0.06), 0.85)
 PAPER = flat("wa_paper", (0.80, 0.76, 0.64), 0.9)          # 灯らない部屋の障子
 PAPER_SHADE = flat("wa_paper_shade", (0.95, 0.90, 0.76), 0.9)
 P.EMIT[PAPER_SHADE] = 0.10
-SHOJI = P.LAMP                                             # 灯る障子（日なたの面。昼 #E3E3FF・夜 #FFFFE3）
+SHOJI = P.LAMP                                             # 灯る障子（描いた後に warm_paper.py で夜の色を橙寄りにする）
 PAVER = mottled("wa_paver", (0.60, 0.575, 0.52), 0.07, 2.4, 0.06)          # 玄関への敷石
 PAVER_JOINT = flat("wa_paver_joint", (0.30, 0.285, 0.25), 0.9)
 GRAVEL = mottled("wa_gravel", (0.50, 0.475, 0.42), 0.06, 2.2, 0.08)
@@ -264,7 +265,7 @@ class Builder:
 
     def shoji(self, side, plane, u0, u1, z0, z1, n, lit=(), rail=True):
         """障子の並び n 枚。lit は灯る枚の番号。桟は 2px、紙は 3〜5px。
-        日陰の面の灯る枚は、下が紙・上がガラス（昼 #57656F・夜 #D3C380）。紙の色の発光色 #C1B1D1 は、昼に藤色に見えたので使わない"""
+        日陰の面の灯る枚は、下が紙・上がガラス（昼 #57656F・夜 #D3C380）。紙全体を #C1B1D1 にすると昼に藤色に見えるので、材質は #E3E3FF にし、描いた後に warm_paper.py で塗り分ける（#1580）"""
         shade = side == self.shade
         w, zm = (u1 - u0) / n, z0 + (z1 - z0) * 0.40
         self.add(SASH, fbox(side, plane, u0 - 0.14, u1 + 0.14, z0 - 0.14, z1 + 0.14, 0, 0.07))
@@ -554,5 +555,5 @@ def sheet(name, size, build):
                 for row, pic in zip((int(snow), 2 + int(snow)), pics):
                     out[row * CELL:(row + 1) * CELL, (layout * n + i) * CELL:(layout * n + i + 1) * CELL] = pic
     out[out[..., 3] == 0, :3] = TRANSPARENT
-    save_rgba(R.sheet_path(name + ".png"), out)
+    save_rgba(R.sheet_path(name + ".png"), warm(out))
     print(f"[sheet] {name}")
