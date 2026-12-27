@@ -6,15 +6,13 @@
 
 座標は経路の座標（u: 経路を横切る向き、s: 経路に沿う向き、z: 高さ）。使う側がタイルの座標に直す。
 """
+import shared_parts
+
 SLEEPER = (2.4, 0.22, 0.14)  # まくらぎ（長さ・幅・高さ）
 SLEEPER_STEP = 0.65          # まくらぎの間隔
 # 材質の色と粗さ（材質の名前は使う側が付ける: (名前, *DECK_LOOK[...])）
-DECK_LOOK = {
-    "sleeper": ((0.16, 0.11, 0.07), 0.9),       # まくらぎ（木）
-    "sleeper_snow": ((0.80, 0.84, 0.90), 0.9),  # 雪をかぶったまくらぎ
-    "rail_head": ((0.92, 0.91, 0.88), 0.4),     # レールの頭（AMI の線路の RAIL_HEAD_RGB と同じ色）
-    "rail_side": ((0.25, 0.18, 0.13), 0.6),     # レールの腹（さび）
-}
+DECK_LOOK = {name: (shared_parts.DECK[name], rough) for name, rough in
+             (("sleeper", 0.9), ("sleeper_snow", 0.9), ("rail_head", 0.4), ("rail_side", 0.6))}
 DECK_UNDER = 0.12            # レールの腹の高さ（まくらぎの上面からレールの頭の下端まで）。deck_top はレールの頭の下端から、これとまくらぎの高さだけ下
 
 

@@ -164,7 +164,7 @@ def clear(folder, target):
     """描き始める前に、印と読み書きの控えを消す。控えのパスを返す（子の環境変数 SHEET_FILE_LOG に渡す）"""
     os.makedirs(folder, exist_ok=True)
     log = os.path.join(folder, target + ".files")
-    for path in (os.path.join(folder, target + ".json"), log):
+    for path in (os.path.join(folder, target + ".json"), log, os.path.join(folder, target + ".parts")):
         if os.path.exists(path):
             os.remove(path)
     return log

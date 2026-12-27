@@ -6,6 +6,8 @@
 都市型の駅の物（#1451）の色は CITY_… にまとめる。都市型の階段の囲い・駅ビル・平屋根も、ここの値を使う:
     CITY_FOLDED_… = 折板の平屋根（ami_rail_platform_canopy_folded）    CITY_SKYLIGHT_… = 勾配と明かり取りの屋根（ami_rail_platform_canopy_skylight）
 """
+import shared_parts
+
 from .core import ONLY
 from .depot_model import LIT, SNOW, SNOW_GROUND, SNOW_LOW, _make, flat, mottled  # noqa: F401
 
@@ -19,24 +21,24 @@ SHADE_EMIT = 0.10        # CREAM_SHADE の発光の強さ。日陰の灰色が�
 WOOD = mottled("st_wood", (0.27, 0.145, 0.07), 0.10, 2.2, 0.08)
 WOOD_LT = mottled("st_wood_lt", (0.46, 0.27, 0.13), 0.08, 2.2, 0.08)
 WOOD_DK = flat("st_wood_dk", (0.125, 0.070, 0.038), 0.85)
-KAWARA = mottled("st_kawara", (0.150, 0.170, 0.200), 0.08, 1.8, 0.12)
-KAWARA_RIB = flat("st_kawara_rib", (0.090, 0.103, 0.125), 0.7)
-KAWARA_CAP = flat("st_kawara_cap", (0.255, 0.275, 0.305), 0.7)
+KAWARA = mottled("st_kawara", shared_parts.STATION_KAWARA["face"], 0.08, 1.8, 0.12)
+KAWARA_RIB = flat("st_kawara_rib", shared_parts.STATION_KAWARA["rib"], 0.7)
+KAWARA_CAP = flat("st_kawara_cap", shared_parts.STATION_KAWARA["cap"], 0.7)
 # 灯り: 昼はほぼ白（#E3E3FF）、夜は電球の白（#FFFFE3）。窓は sheetlib の LIT（昼 #57656F、夜 #D3C380）
 LAMP = flat("st_lamp", (0.85, 0.85, 0.95), 0.4, "light_white")
 # ---- 都市型（#1451）
-CITY_FOLDED_ROOF = mottled("st_city_folded_roof", (0.21, 0.222, 0.24), 0.05, 1.8, 0.08)      # 折板の谷
-CITY_FOLDED_RIB = flat("st_city_folded_rib", (0.34, 0.355, 0.375), 0.7)                      # 折板の山
+CITY_FOLDED_ROOF = mottled("st_city_folded_roof", shared_parts.STATION_FOLDED["face"], 0.05, 1.8, 0.08)      # 折板の谷
+CITY_FOLDED_RIB = flat("st_city_folded_rib", shared_parts.STATION_FOLDED["rib"], 0.7)                      # 折板の山
 CITY_FOLDED_EDGE = flat("st_city_folded_edge", (0.93, 0.94, 0.94), 0.7)                      # 軒の白い縁
 CITY_FOLDED_EDGE_SHADE = flat("st_city_folded_edge_shade", (0.93, 0.94, 0.94), 0.7)          # 日陰を向く軒（わずかに発光させ、白が灰に沈まないようにする）
 CITY_FOLDED_EDGE_SNOW = flat("st_city_folded_edge_snow", (0.40, 0.42, 0.45), 0.7)            # 雪の軒の縁（細い白は雪の地面に消える）
 CITY_FOLDED_POST = flat("st_city_folded_post", (0.36, 0.38, 0.40), 0.7)
-CITY_SKYLIGHT_ROOF = mottled("st_city_skylight_roof", (0.42, 0.44, 0.46), 0.05, 1.8, 0.08)
-CITY_SKYLIGHT_RIB = flat("st_city_skylight_rib", (0.33, 0.35, 0.37), 0.7)                    # 屋根の継ぎ目
-CITY_SKYLIGHT_EDGE = flat("st_city_skylight_edge", (0.20, 0.215, 0.235), 0.7)
+CITY_SKYLIGHT_ROOF = mottled("st_city_skylight_roof", shared_parts.STATION_SKYLIGHT["face"], 0.05, 1.8, 0.08)
+CITY_SKYLIGHT_RIB = flat("st_city_skylight_rib", shared_parts.STATION_SKYLIGHT["rib"], 0.7)                    # 屋根の継ぎ目
+CITY_SKYLIGHT_EDGE = flat("st_city_skylight_edge", shared_parts.STATION_SKYLIGHT["edge"], 0.7)
 CITY_SKYLIGHT_POST = flat("st_city_skylight_post", (0.52, 0.54, 0.56), 0.7)
-CITY_SKYLIGHT_GLASS = flat("st_city_skylight_glass", (0.80, 0.90, 0.95), 0.4)                # 明かり取り
-CITY_SKYLIGHT_GLASS_SNOW = flat("st_city_skylight_glass_snow", (0.36, 0.47, 0.56), 0.4)      # 雪が滑り落ちた明かり取り
+CITY_SKYLIGHT_GLASS = flat("st_city_skylight_glass", shared_parts.STATION_SKYLIGHT["glass"], 0.4)                # 明かり取り
+CITY_SKYLIGHT_GLASS_SNOW = flat("st_city_skylight_glass_snow", shared_parts.STATION_SKYLIGHT["glass_snow"], 0.4)      # 雪が滑り落ちた明かり取り
 EMIT = {CREAM_SHADE: SHADE_EMIT, CITY_FOLDED_EDGE_SHADE: 0.16}      # わずかに発光させる材質 → 強さ
 
 

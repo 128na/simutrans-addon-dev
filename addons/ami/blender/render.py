@@ -83,6 +83,7 @@ import ami_dat  # noqa: E402  車庫の床の way の dat（配らない運河�
 import catalog  # noqa: E402
 import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import run_checks  # noqa: E402  対象の引数の確かめ（#573）
+import shared_parts  # noqa: E402  同じ見た目の部品の値（#1617）
 import sheet_rows  # noqa: E402  行の並び（手前の絵の行など）。dat を書く ami_dat.py も同じ定義を読む（#302）
 import sheetlib as R  # noqa: E402
 from sheet_dims import UNIT_M, VALUES, dim  # noqa: E402  寸法の設定（#496。環境変数 SHEET_DIMS）
@@ -208,7 +209,7 @@ def _sleeper_rust_shape(path, k):
 SLEEPER_RGB = ((0.66, 0.65, 0.62), (0.78, 0.77, 0.74))
 # レール: 側面を暗いさび色の 1px にし（幅 0.14、高さは元の 0.30）、頭頂面に車輪で磨かれた明るい帯を載せる（ラウンド 2・3）
 RAIL_IN, RAIL_OUT, RAIL_Z1 = dim("rail.in", 0.41), dim("rail.out", 0.55), dim("rail.top", 0.30)
-RAIL_SIDE_RGB = (0.30, 0.19, 0.15)
+RAIL_SIDE_RGB = shared_parts.TRACK["rail_side"]
 RAIL_HEAD_RGB = (0.92, 0.91, 0.88)
 # まくらぎの間を、まくらぎの上面の少し下まで砕石で埋める（ラウンド 2）。汚れの帯はその上に出す
 # AMI の道床の上面の高さ（寸法の設定 rail.ballast_h。指定が無ければまくらぎの上面の少し下）
@@ -221,7 +222,7 @@ WEAR_K = {"rust0": 1.8, "rust1": 1.8, "oil": 1.0}
 BALLAST_SHOULDER = dim("rail.ballast_top_half", 1.45)
 _BALLAST_BOTTOM = dim("rail.ballast_bottom_half", 1.9)
 # 雪の絵: 積もったばかりの雪（汚れの帯もまくらぎも雪。レールだけが出る。ラウンド 6）。道床の雪は地面の雪と同じ青みで明るく（ラウンド 7）
-SNOW_BED_RGB = (0.945, 0.945, 1.0)
+SNOW_BED_RGB = shared_parts.TRACK["snow_bed"]
 
 _snow_bed = ("ami_snow_bed", SNOW_BED_RGB) + tuple(R.SNOW_SKIN["ballast"][2:])
 _wear = {}

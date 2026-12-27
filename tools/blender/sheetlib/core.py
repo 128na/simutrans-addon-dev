@@ -11,6 +11,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+import shared_parts
 import sheet_dims
 import sheet_settings
 from .layout_colors import layout_rgb
@@ -312,6 +313,7 @@ def noisy_material(name, rgb_a, rgb_b, scale=40.0, rough=0.8, emit=0.0, spec=Non
     狭めるほど 2 色に分かれて粒がはっきりする（AMI の道路の路面は 0.47〜0.53。docs/records/2026-11-20_ami-road-refine-round1.md）。
     world が真なら、ノイズの座標を世界座標（Geometry の Position）にする。偽（既定）は板ごとの座標で、粒の大きさが板の大きさで変わる
     （小さな板では粒が平均されて板全体がくすむ）。world の Scale は 1 単位あたりの値（#873。docs/reference/render-tools-quirks.md の 8.2.4）"""
+    shared_parts.note(name)
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     m = bpy.data.materials.new(name)
@@ -376,6 +378,7 @@ def tiled_concrete_material(name, rgb, amp, grain, stain=0.0, stain_scale=0.35, 
         筋も x・y はタイルの 1 辺を周期にするので、タイルの辺でつながる
       grime: 地際の汚れ。高さ（Object の z）が grime_z=(下, 上) の上から下へ行くほど暗くし、下の端で 1 − grime 倍
       grime_flat: 汚れの高さを、坂を当てる前の z にする（坂で持ち上げた側の脚が薄くならず、隣の平らなタイルの半分と同じ明るさになる。#659）"""
+    shared_parts.note(name)
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     if tint is not None:
@@ -766,6 +769,7 @@ ONLY = sheet_settings.ONLY
 def material(name, rgb, rough=0.8, metal=0.0, emit=0.0, special=None):
     """special に SPECIAL の名前を渡すと、その材質が見えている画素を特殊色にする（render_cell と make_sheet で処理）。
     プレーヤーカラーは光の当たり方で8段階のどれかを選ぶので、rgb は灰色にしておくと明暗がそのまま段階になる。"""
+    shared_parts.note(name)
     if LAYOUT:
         return layout_material(name)
     if name in _MAT_SKIN:

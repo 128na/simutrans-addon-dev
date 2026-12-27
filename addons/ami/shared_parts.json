@@ -1,0 +1,62 @@
+{
+ "site_snow": {
+  "digest": "34752fa1290a",
+  "users": [
+   "ami_canal_depot",
+   "ami_chozuya_red",
+   "ami_chozuya_wood",
+   "ami_footbath_gable",
+   "ami_footbath_pavilion",
+   "ami_maglev_depot",
+   "ami_monorail_depot",
+   "ami_narrow_depot",
+   "ami_onsen_derrick",
+   "ami_onsen_wellhouse",
+   "ami_rail_depot",
+   "ami_rail_station",
+   "ami_road_depot",
+   "ami_ropeway_hall",
+   "ami_ryokan_2f",
+   "ami_ryokan_3f",
+   "ami_ryokan_copper",
+   "ami_ryokan_garden",
+   "ami_shrine_red",
+   "ami_shrine_wood",
+   "ami_tram_depot"
+  ]
+ },
+ "roof": {
+  "digest": "9be1b9201e5a",
+  "users": [
+   "ami_footbath_gable",
+   "ami_onsen_wellhouse",
+   "ami_rail_platform_canopy_folded",
+   "ami_rail_platform_canopy_skylight",
+   "ami_rail_platform_escalator_folded",
+   "ami_rail_platform_escalator_skylight",
+   "ami_rail_platform_stairs_folded",
+   "ami_rail_platform_stairs_skylight",
+   "ami_rail_station",
+   "ami_rail_station_block",
+   "ami_rail_station_colonnade",
+   "ami_rail_station_glass",
+   "ami_rail_station_slab",
+   "ami_rail_station_tower",
+   "ami_rail_station_vault",
+   "ami_ryokan_2f",
+   "ami_ryokan_3f",
+   "ami_ryokan_garden",
+   "ami_stop_shelter_flat_bus",
+   "ami_stop_shelter_flat_taxi",
+   "ami_stop_shelter_wood_bus",
+   "ami_stop_shelter_wood_taxi"
+  ]
+ },
+ "deck_track": {
+  "digest": "1a0f2a971bf2",
+  "users": [
+   "ami_crossing_canal_rail",
+   "ami_rail_turntable"
+  ]
+ }
+}

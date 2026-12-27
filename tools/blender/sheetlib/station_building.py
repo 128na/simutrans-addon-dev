@@ -21,6 +21,7 @@ import os
 import bpy
 import level_greys
 import numpy as np
+import shared_parts
 from mathutils import Vector
 
 from sheet_rows import (STATION_BUILDING_COLS, STATION_BUILDING_LAYOUTS, STATION_BUILDING_LIGHT_ROW, STATION_BUILDING_LIT,
@@ -50,10 +51,11 @@ TONES = {
     "st_stone": ("#a9a69c", LIFT), "st_wood": ("#9a6d45", LIFT), "st_tactile": ("#cdaf45", 0.35),
     "st_path": ("#b9bfd0", 0.32),                                # 雪かきした通り道（庇の影で黒い穴に見えないように底上げする）
 }
+_SKY, _FOLDED = shared_parts.STATION_SKYLIGHT, shared_parts.STATION_FOLDED
 LINEAR = {     # 都市型の上屋（#1451）の屋根と同じ値
-    "sk_roof": ((0.42, 0.44, 0.46), 0), "sk_rib": ((0.33, 0.35, 0.37), 0), "sk_edge": ((0.20, 0.215, 0.235), 0), "sk_glass": ((0.80, 0.90, 0.95), 0),
-    "sk_glass_snow": ((0.36, 0.47, 0.56), 0),
-    "fo_roof": ((0.21, 0.222, 0.24), 0), "fo_rib": ((0.34, 0.355, 0.375), 0),
+    "sk_roof": (_SKY["face"], 0), "sk_rib": (_SKY["rib"], 0), "sk_edge": (_SKY["edge"], 0), "sk_glass": (_SKY["glass"], 0),
+    "sk_glass_snow": (_SKY["glass_snow"], 0),
+    "fo_roof": (_FOLDED["face"], 0), "fo_rib": (_FOLDED["rib"], 0),
 }
 GROUND_ROLES = (*V.GROUND_ROLES, "st_tactile", "st_path")
 # 庇の雪（#1489）: 建物の影に入る向きでも雪に見えるように、屋根の雪より色を下げて底上げを増やす（日なたの明るさはほぼ同じ）
