@@ -66,10 +66,12 @@ KINDS = {
     "ami_scenery.pak": ("ami_embankment_", "ami_sign_", "ami_stayed_", "ami_taxiway_", "ami_apron", "ami_runway_", "ami_tollgate_",
                         "ami_air_stop_", "ami_hangar_", "ami_airport_", "ami_control_tower", "ami_ground_", "ami_fire_", "ami_viaduct_", "ami_riverbed_", "ami_rock_", "ami_deck_elevator_", "ami_parking_", "ami_flowerbed_", "ami_shrubbery_", "ami_grove_", "ami_ryokan_", "ami_quay_", "ami_wave_", "ami_lighthouse_", "ami_fishing_", "ami_shrine_", "ami_chozuya_", "ami_market_", "ami_footbath_", "ami_onsen_"),  # 景観（ADR 0008。盛土 #123・道路標識 #122。盛土の建物 #372。斜張橋に見せる way #382。空港の道 #689・ADR 0025）
     "ami_ropeway.pak": ("ami_ropeway_",),  # 斜面を登るロープウェイ（#1513。ADR 0056）。全部入りの ami.pak に入れない（要らない人が外せる）
+    "ami_guideway.pak": ("ami_guideway_",),  # 新交通（#1702）。全部入りの ami.pak に入れない。高架駅（#1703）がそろうまで配らない（UNRELEASED）
     "ami_rail_old.pak": (),  # 旧描画位置の線路・壁・架線・橋脚（#26。ADR 0011）。名前の頭でなく catalog.is_old で決める（belongs）
 }
 OLD_PAK = "ami_rail_old.pak"
-SEPARATE_PAKS = (OLD_PAK, "ami_ropeway.pak")  # 全部入りの ami.pak に入れない pak
+SEPARATE_PAKS = (OLD_PAK, "ami_ropeway.pak", "ami_guideway.pak")  # 全部入りの ami.pak に入れない pak
+UNRELEASED = ("ami_guideway.pak",)  # 作るが、配る zip には入れない pak（release.py。#1702・#1703）
 
 
 def belongs(pak, name):
@@ -79,7 +81,7 @@ def belongs(pak, name):
         return catalog.is_old(name)
     if catalog.is_old(name):
         return False
-    if pak == "ami.pak" and name.startswith(KINDS["ami_ropeway.pak"]):
+    if pak == "ami.pak" and name.startswith(KINDS["ami_ropeway.pak"] + KINDS["ami_guideway.pak"]):
         return False
     if name in catalog.ROAD_POLES:  # 道路の電柱（#662）は名前の頭が道路と同じだが、歩道の電柱と同じく付属に入れる
         return pak in ("ami.pak", "ami_extra.pak")

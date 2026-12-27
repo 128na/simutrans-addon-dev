@@ -1,0 +1,349 @@
+"""新交通（ami_guideway_*。#1702）の高架の軌道と車両のシートを描く。1 マスに上下 2 本の走行路が入る。寸法は guideway_dims.py（高架駅と同じ値）。
+
+タイルの中心はセルの (128, 159) で、dat の描画位置は -64,-64（pak128 の画素。256 は倍。ロープウェイと同じ）。並び:
+    軌道  行 0 奥の絵（全部の部品を持つ）・行 1 手前の絵（手前の側壁の、床より上だけ。車両の足元に重なる）。列はロープウェイの索と同じ（ami_dat.ROPEWAY_WAY_COLS）:
+          0 ns・1 ew・2 s・3 e・4 n・5 w・6〜9 1 段の坂（北・西・南・東が上）・10〜13 2 段の坂・14 sw・15 nw・16 ne・17 se・
+          18 nse・19 nsw・20 new・21 sew・22 nsew・23 アイコン・24 カーソル
+    車両  行 0。列 0〜7 が n・w・s・e・nw・sw・se・ne
+手前を向く側壁の無い列の行 1 は空。アイコンとカーソルのセルは空けておく（icons.py が書く）。
+雪の絵は無い（夏の絵を雪にも使う）。
+
+形は南北の軌道・南の行き止まり・南西の角・南に枝の出る T 字を描いて回す。線の横の座標 u は、南北の軌道では x、角では南西の隅が負。
+"""
+import math
+
+import bpy
+import guideway_dims as D
+import ropeway
+import ropeway_models as M
+from mathutils import Vector
+from sheetlib import core
+from sheetlib.depot_model import _prism, box, flat, mottled
+
+# ---- 軌道の寸法（高架駅と共有しない物。座標は guideway_dims.py と同じ）
+RUN_W = 1.12              # 走行路の半幅
+TYRE = (0.55, 0.23)       # タイヤの跡の中心（走行路の中心から）と半幅
+GUIDE = (1.05, 0.06)      # 案内軌条の中心（同）と半幅
+WALK = 0.74               # 中央の通路の半幅
+HANDRAIL = (0.88, 0.05, 0.40)   # 手すりの中心・太さの半分・上面の高さ。太くすると黄が面に見える
+GIRDER_W = (1.7, 2.3)     # 桁の下と上の半幅。手前の床版の縁に隠れる幅
+END = 4.2                 # 行き止まりの床の端
+STOP_Y = 3.4              # 車止め
+CROSS = D.TRACK + RUN_W   # 分岐の中央の舗装の半幅
+LAP = 0.06                # 隣のマスへ重ねる長さ（継ぎ目の透け防止）
+PILLAR_R = 0.62           # 柱の半径。6 車線道路の右折車線の横の細い分離帯に立つように、足元は広げない
+STEP = core.H             # 高さ 1 段
+
+CONC = mottled("gw_conc", (0.56, 0.55, 0.515), 0.04, 2.4, 0.04)
+CAP = flat("gw_cap", (0.80, 0.79, 0.75), 0.8)
+FASCIA = mottled("gw_fascia", (0.70, 0.69, 0.65), 0.03, 2.4, 0.05)
+UNDER = flat("gw_under", (0.42, 0.41, 0.39), 0.85)
+PIER = mottled("gw_pier", (0.84, 0.825, 0.775), 0.04, 2.4, 0.06)
+RUN = flat("gw_run", (0.47, 0.465, 0.445), 0.9)
+TYRE_MARK = flat("gw_tyre", (0.365, 0.36, 0.35), 0.9)
+GUIDE_RAIL = flat("gw_guide", (0.16, 0.165, 0.175), 0.7)
+GRATE = flat("gw_grate", (0.27, 0.285, 0.28), 0.8)
+YELLOW = flat("gw_yellow", (0.72, 0.50, 0.10), 0.7)
+SEAM = flat("gw_seam", (0.36, 0.355, 0.34), 0.9)
+STOP = flat("gw_stop", (0.42, 0.10, 0.06), 0.7)
+
+# ---------------------------------------------------------------- 線と断面
+def straight(u):
+    return [(u, -5.0), (u, 5.0)]
+
+
+def across(u):
+    return [(-5.0, u), (5.0, u)]
+
+
+def corner(u):                    # 南の辺から西の辺へ
+    return [(u, -5.0), (-5.0, u)]
+
+
+def dead_end(u):
+    return [(u, -5.0), (u, END)]
+
+
+def _extend(pts, a, b):
+    """折れ線の両端を、線の向きのまま a・b だけ延ばす（向きを変えると、斜めの続きの継ぎ目に明るさの違う縦線が出る）"""
+    def out(p, q, d):
+        k = d / math.dist(p, q)
+        return p[0] + (p[0] - q[0]) * k, p[1] + (p[1] - q[1]) * k
+    return [out(pts[0], pts[1], a)] + pts[1:-1] + [out(pts[-1], pts[-2], b)]
+
+
+def sweep(line, section, a=0, b=0, span=None):
+    """断面 [(u, z)] を線 line(u) に沿って押し出す。a・b は端を延ばす長さ、span は線の途中の割合 (t0, t1) の間だけのとき"""
+    rails = []
+    for u, z in section:
+        pts = line(u)
+        if span:
+            (x0, y0), (x1, y1) = pts[0], pts[-1]
+            pts = [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t) for t in span]
+        else:
+            pts = _extend(pts, a, b)
+        rails.append([Vector((x, y, z)) for x, y in pts])
+    n, m = len(section), len(rails[0])
+    vs = [rails[i][k] for k in range(m) for i in range(n)]
+    fs = [tuple(range(n)), tuple(range(n * (m - 1), n * m))[::-1]]
+    fs += [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(m - 1) for i in range(n)]
+    return vs, fs
+
+
+def rect(u0, u1, z0, z1):
+    return [(u0, z0), (u1, z0), (u1, z1), (u0, z1)]
+
+
+# ---------------------------------------------------------------- 部品。札: b 奥の絵・w:<外向きの角度> 側壁・x 影だけ落とす物・thin 影を落とさない細い線
+def deck(m, line, a, b, tag="b"):
+    m.add(tag, CONC, sweep(line, rect(-D.HALF, D.HALF, -D.SLAB, 0), a, b))
+    lo, hi = GIRDER_W
+    m.add(tag, UNDER, sweep(line, [(-lo, -D.GIRDER), (lo, -D.GIRDER), (hi, -D.SLAB), (-hi, -D.SLAB)], a, b))
+
+
+def track(m, line, c, a, b, guides=(-1, 1)):
+    """走行路 1 本。c は中心の u"""
+    m.add("b", RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z), a, b))
+    tyres(m, line, c, a, b)
+    for s in guides:
+        u = c + s * GUIDE[0]
+        m.add("thin", GUIDE_RAIL, sweep(line, rect(u - GUIDE[1], u + GUIDE[1], 0, D.RUN_Z + 0.10), a, b))
+
+
+def tyres(m, line, c, a, b, lift=0.0):
+    for s in (-1, 1):
+        u = c + s * TYRE[0]
+        m.add("b", TYRE_MARK, sweep(line, rect(u - TYRE[1], u + TYRE[1], D.RUN_Z, D.RUN_Z + 0.015 + lift), a, b))
+
+
+def walkway(m, line, a, b):
+    """中央の低い通路: 灰の床と、両脇の細い黄の手すり"""
+    m.add("b", GRATE, sweep(line, rect(-WALK, WALK, 0, 0.10), a, b))
+    u, w, z = HANDRAIL
+    for s in (-u, u):
+        m.add("thin", YELLOW, sweep(line, rect(s - w, s + w, z - 2 * w, z), a, b))
+
+
+def wall(m, line, side, normal, a, b, joint=True, tag=None):
+    """側壁と、その外の面。side = ±1（u の向き）、normal は外向きの角度（度）。手前の絵に入るかは、回した後の向きで決まる（_is_front）"""
+    lo, hi = sorted((side * D.HALF, side * (D.HALF - D.WALL)))
+    up, down = tag or f"w:{normal}", tag or "b"
+    m.add(down, FASCIA, sweep(line, rect(lo, hi, -D.SLAB, 0), a, b))
+    m.add(up, FASCIA, sweep(line, rect(lo, hi, 0, D.WALL_TOP - 0.08), a, b))
+    m.add(up, CAP, sweep(line, rect(lo, hi, D.WALL_TOP - 0.08, D.WALL_TOP), a, b))
+    if joint:                     # 桁の継ぎ目（柱の上）
+        for t, z0, z1 in ((up, 0, D.WALL_TOP - 0.08), (down, -D.SLAB, 0)):
+            m.add(t, SEAM, sweep(line, rect(lo - 0.012, hi + 0.012, z0, z1), span=(0.494, 0.506)))
+
+
+def beyond(m, edges):
+    """隣のマスの続き（影だけを落とす。写さない）"""
+    lines = {"s": lambda u: [(u, -5 - LAP), (u, -9)], "n": lambda u: [(u, 5 + LAP), (u, 9)],
+             "w": lambda u: [(-5 - LAP, u), (-9, u)], "e": lambda u: [(5 + LAP, u), (9, u)]}
+    for e in edges:
+        for s in (-1, 1):
+            wall(m, lines[e], s, 0, 0, 0, joint=False, tag="x")
+        deck(m, lines[e], 0, 0, "x")
+
+
+def pier(m, at, ang, slope):
+    """中央の細い 1 本柱と、桁を受ける小さい頭。slope は坂の地面の傾き（柱の根元を合わせる）"""
+    n, (cx, cy), top, ground = 24, at, -D.GIRDER + 0.05, -D.GROUND_STEPS * STEP
+    turn = [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
+    m.add("b", PIER, _prism([(cx + PILLAR_R * x, cy + PILLAR_R * y, ground + PILLAR_R * y * slope) for x, y in turn],
+                            [(cx + PILLAR_R * x, cy + PILLAR_R * y, top - 0.3) for x, y in turn]))
+    c, s = math.cos(ang), math.sin(ang)
+
+    def slab(w0, w1, d, z0, z1):
+        return _prism(*[[(cx + p * c - q * s, cy + p * s + q * c, z) for p, q in ((-w, -d), (w, -d), (w, d), (-w, d))] for w, z in ((w0, z0), (w1, z1))])
+    m.add("b", PIER, slab(PILLAR_R, 1.9, 0.6, top - 0.85, top - 0.3), slab(1.9, 1.9, 0.6, top - 0.3, top))
+
+
+def corner_outside(m):
+    """角の外側の縁"""
+    wall(m, corner, 1, 45, LAP, LAP)
+
+
+def junction(m, cross):
+    """東西の軌道に南の枝（cross なら北も）。中央は平らな舗装にタイヤの跡だけを通す"""
+    arms = [("s", lambda u: [(u, -5.0), (u, -CROSS)], LAP, 0), ("w", lambda u: [(-5.0, u), (-CROSS, u)], LAP, 0), ("e", lambda u: [(CROSS, u), (5.0, u)], 0, LAP)]
+    if cross:
+        arms.append(("n", lambda u: [(u, CROSS), (u, 5.0)], 0, LAP))
+    deck(m, across, LAP, LAP)
+    for edge, arm, a, b in arms:
+        if edge in "sn":
+            deck(m, arm, a, b)
+        for c in (-D.TRACK, D.TRACK):
+            track(m, arm, c, a, b)
+        walkway(m, arm, a, b)
+    m.add("b", RUN, box(-CROSS, CROSS, -CROSS, CROSS, 0, D.RUN_Z))
+    for c in (-D.TRACK, D.TRACK):
+        tyres(m, lambda u: [(-CROSS, u), (CROSS, u)], c, 0, 0)
+        tyres(m, lambda u: [(u, -CROSS), (u, CROSS if cross else D.TRACK)], c, 0, 0, lift=0.004)
+    inner = D.HALF - D.WALL
+    for sx in (-1, 1):            # 隅の側壁
+        for sy in (-1, 1) if cross else (-1,):
+            x0, x1 = sorted((sx * 5.0, sx * inner))
+            y0, y1 = sorted((sy * 5.0, sy * D.HALF))
+            wall(m, lambda u, x0=x0, x1=x1: [(x0, u), (x1, u)], sy, 90 * sy, LAP if sx < 0 else 0, LAP if sx > 0 else 0, joint=False)
+            wall(m, lambda u, y0=y0, y1=y1: [(u, y0), (u, y1)], sx, 0 if sx > 0 else 180, LAP if sy < 0 else 0, LAP if sy > 0 else 0, joint=False)
+    if not cross:
+        u = D.TRACK + GUIDE[0]
+        m.add("thin", GUIDE_RAIL, sweep(across, rect(u - GUIDE[1], u + GUIDE[1], 0, D.RUN_Z + 0.10)))
+        wall(m, across, 1, 90, LAP, LAP)
+    beyond(m, "swen" if cross else "swe")
+
+
+def tile(col, pillar):
+    """列 col の (部品, 回す角度)"""
+    m = M.Parts()
+    slope, rot, at, ang = 0.0, 0, (0, 0), 0.0
+    if col < 2 or 6 <= col < 14:
+        rot = 90 * (col if col < 2 else (col - 6) % 4)
+        slope = 0 if col < 2 else (1 + (col - 6) // 4) * STEP / 10
+        deck(m, straight, LAP, LAP)
+        for c in (-D.TRACK, D.TRACK):
+            track(m, straight, c, LAP, LAP)
+        walkway(m, straight, LAP, LAP)
+        wall(m, straight, 1, 0, LAP, LAP)
+        wall(m, straight, -1, 180, LAP, LAP)
+        beyond(m, "sn")
+    elif col < 6:
+        rot = 90 * (col - 2)
+        deck(m, dead_end, LAP, 0)
+        for c in (-D.TRACK, D.TRACK):
+            track(m, lambda u: [(u, -5.0), (u, STOP_Y)], c, LAP, 0)
+            m.add("b", STOP, box(c - 0.7, c + 0.7, STOP_Y - 0.1, STOP_Y + 0.15, 0, 0.5))
+        walkway(m, lambda u: [(u, -5.0), (u, STOP_Y)], LAP, 0)
+        wall(m, dead_end, 1, 0, LAP, 0)
+        wall(m, dead_end, -1, 180, LAP, 0)
+        wall(m, lambda u: [(-D.HALF, u + END - D.HALF), (D.HALF, u + END - D.HALF)], 1, 90, 0, 0, joint=False)
+        beyond(m, "s")
+    elif col < 18:
+        rot = -90 * (col - 14)
+        at, ang = (-2.5, -2.5), math.radians(45)
+        deck(m, corner, LAP, LAP)
+        for c in (-D.TRACK, D.TRACK):
+            track(m, corner, c, LAP, LAP)
+        walkway(m, corner, LAP, LAP)
+        wall(m, corner, -1, 225, LAP, LAP)
+        corner_outside(m)
+        beyond(m, "sw")
+    else:
+        rot = 0 if col == 22 else 90 * ropeway.JUNCTIONS[col][1]
+        junction(m, col == 22)
+    if slope:                     # 坂: 南の辺から北の辺へ持ち上げる
+        for geos in m.parts.values():
+            for vs, _ in geos:
+                for v in vs:
+                    v.z += min(max(v.y + 5, 0), 10) * slope
+    if pillar:
+        p = M.Parts()
+        pier(p, at, ang, slope)
+        for (tag, mat), geos in p.parts.items():
+            for vs, _ in geos:
+                for v in vs:
+                    v.z += 5 * slope
+            m.add(tag, mat, *geos)
+    return m, rot
+
+
+def _is_front(tag, rot):
+    """側壁が画面の手前（南・東・南東）を向くか"""
+    return tag.startswith("w:") and math.cos(math.radians(float(tag[2:]) + rot + 45)) > 0.3
+
+
+class _Stage(ropeway.Stage):
+    """細い線の影を落とさず（影が画素より細く、点線のむらになる）、空の明るさを sky 倍にする（白い車体の日陰の側が灰色に沈まないように）"""
+
+    def __init__(self, name, sky=1.0):
+        super().__init__(name)
+        self.sky = sky
+
+    def _place(self, jobs):
+        obs = super()._place(jobs)
+        for (ob, _), tag in zip(obs, [tag for parts, _r, _w in jobs for tag, _m in parts.parts]):
+            ob.visible_shadow = tag != "thin"
+        return obs
+
+    def _render(self, jobs):
+        sky = bpy.context.scene.world.node_tree.nodes["Background"].inputs[1]
+        saved = sky.default_value
+        sky.default_value = saved * self.sky
+        try:
+            return super()._render(jobs)
+        finally:
+            sky.default_value = saved
+
+
+def way_sheet(name, pillar=True):
+    """軌道の way のシート。pillar=False は柱の無い版（交差点の上など）で、ほかは同じ絵"""
+    jobs, where = [], []
+    for col in range(23):
+        m, rot = tile(col, pillar)
+        jobs.append((m, rot, lambda t: t != "x"))         # 奥の絵は手前の側壁も持つ（2 枚の境に透けが出ない）
+        where.append((0, col))
+        if any(_is_front(t, rot) for t, _ in m.parts):
+            jobs.append((m, rot, lambda t, rot=rot: _is_front(t, rot)))
+            where.append((1, col))
+    with _Stage(name) as st:
+        ropeway.write(name, 2, 25, dict(zip(where, st.render(jobs))))
+
+
+# ---------------------------------------------------------------- 車両（+y が前。前後は同じ形で、灯だけ前が白・後ろが赤）
+WHITE = flat("gwc_white", (0.93, 0.935, 0.94), 0.45)
+SHADE = flat("gwc_shade", (0.60, 0.62, 0.64), 0.5)
+BAND = flat("gwc_band", (0.02, 0.30, 0.36), 0.5)
+SKIRT = flat("gwc_skirt", (0.13, 0.135, 0.15), 0.8)
+ROOF = flat("gwc_roof", (0.80, 0.815, 0.83), 0.6)
+UNIT = flat("gwc_unit", (0.62, 0.635, 0.65), 0.6)
+PANE = flat("gwc_pane", (0.10, 0.13, 0.155), 0.3, "window_dark")     # 側の窓（夜は黄）
+SCREEN = flat("gwc_screen", (0.06, 0.06, 0.06), 0.3, "window_lit2")  # 正面の窓（昼は暗い灰、夜は黄）
+MASK = flat("gwc_mask", (0.085, 0.085, 0.085), 0.4)     # 正面の窓の上下の黒い縁（昼は窓と続いて大きい窓に見え、夜は光らない）
+HEAD = flat("gwc_head", (0.9, 0.9, 0.95), 0.4, "light_white")
+TAIL = flat("gwc_tail", (0.75, 0.03, 0.03), 0.4, "light_red")
+CAR_LENGTH = 8            # dat の length
+CAR_W = 0.875             # 車体の半幅（0.175 マス）
+CAR_GAP = 0.26            # 連結部のすき間（1 両の長さから引く）
+CAR_SKY = 1.6             # 車両を描くときの空の明るさの倍率
+PANE_Z = (1.12, 1.76)     # 側の窓の高さ
+
+
+def car():
+    m, half, z = M.Parts(), CAR_LENGTH / 16 * 10 / 2 - CAR_GAP / 2, D.RUN_Z
+
+    def ring(k, back, h):
+        """k は幅の割合、back は正面を後ろへ倒す量"""
+        a, b, e = CAR_W * k, half - back, 0.22
+        return [(a, -b + e, z + h), (a, b - e, z + h), (a - e, b, z + h), (-a + e, b, z + h),
+                (-a, b - e, z + h), (-a, -b + e, z + h), (-a + e, -b, z + h), (a - e, -b, z + h)]
+    levels = [(0.90, 0.10, 0.20), (0.90, 0.10, 0.42), (1.0, 0, 0.42), (1.0, 0, 0.74), (1.0, 0, 0.98), (1.0, 0, PANE_Z[0]),
+              (0.99, 0.08, PANE_Z[1]), (0.97, 0.15, 2.02), (0.80, 0.32, 2.20)]
+    sides = [SKIRT, SHADE, WHITE, BAND, WHITE, PANE, WHITE, ROOF]
+    ends = [SKIRT, SHADE, WHITE, BAND, MASK, SCREEN, MASK, ROOF]
+    rings = [ring(*lv) for lv in levels]
+    for mat, geo in M.loft(rings, lambda k, i: (sides if i in (0, 4) else ends)[k]).items():
+        m.add("b", mat, geo)
+    m.add("b", ROOF, M.cap(rings[-1]))
+    lo, hi = PANE_Z
+    for s in (-1, 1):
+        def side(y0, y1, z0, z1, d):
+            x0, x1 = sorted((s * (CAR_W - 0.05), s * (CAR_W + d)))
+            return box(x0, x1, y0, y1, z + z0, z + z1)
+        for y in (-half * 0.5, half * 0.5):      # 扉: 窓の両脇に広い柱
+            m.add("b", WHITE, side(y - 0.50, y - 0.27, lo, hi + 0.04, 0.02), side(y + 0.27, y + 0.50, lo, hi + 0.04, 0.02))
+        m.add("b", WHITE, side(-0.10, 0.10, lo, hi + 0.04, 0.02), side(-half + 0.2, -half + 0.42, lo, hi + 0.04, 0.02), side(half - 0.42, half - 0.2, lo, hi + 0.04, 0.02))
+        for y, lamp in ((half, HEAD), (-half, TAIL)):
+            y0, y1 = sorted((y - math.copysign(0.05, y), y + math.copysign(0.012, y)))
+            x0, x1 = sorted((s * 0.20, s * 0.47))      # 車体の角から離す（連結部のすき間に灯が点々と見えないように）
+            m.add("lamp", lamp, box(x0, x1, y0, y1, z + 0.50, z + 0.68))
+    m.add("b", UNIT, box(-0.45, 0.45, -half * 0.55, half * 0.55, z + 2.15, z + 2.30))      # 屋根の空調
+    return m
+
+
+def car_sheet(name):
+    m = car()
+    with _Stage(name, CAR_SKY) as st:
+        # 画面で真横を向く 2 つ（sw・ne）は、灯の厚みだけが縦の線に見えるので写さない
+        cells = st.render([(m, rot, lambda t, rot=rot: t != "lamp" or rot not in (135, 315)) for rot in (0, 90, 180, 270, 45, 135, 225, 315)])
+    ropeway.write(name, 1, 8, {(0, c): im for c, im in enumerate(cells)})

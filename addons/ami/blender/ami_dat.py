@@ -2046,6 +2046,45 @@ def ropeway_vehicle_dat_text(name):
     return NL.join(out) + NL
 
 
+# 新交通（#1702）。シートの並びはロープウェイの索の way・ゴンドラと同じ（ROPEWAY_WAY_COLS・ROPEWAY_GONDOLA_DIRS）で、行 0 が奥・行 1 が手前の絵。
+# 雪の絵は持たない（雪の上でも夏の絵）。値は高架の跨座式モノレールと同じで、最高速度だけ 60
+GUIDEWAY_VALUES = dict(waytype="monorail_track", speed=60, cost=30000 * ELEV_COST_K, maintenance=600 * ELEV_COST_K, intro_year=1900)
+GUIDEWAY_CAR_VALUES = dict(length=8, speed=60, seats=60, cost=600000, running=15, weight=4)
+
+
+def guideway_way_dat_text(name):
+    values = GUIDEWAY_VALUES
+    what = "新交通の高架の軌道（柱なし。交差点の上などに敷き分ける）" if name == catalog.GUIDEWAY_NOPILLAR else "新交通の高架の軌道（車両オフセット量で 1 マス複線）"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（guideway.py）", "way", name, values["intro_year"],
+                after=[*_way_values(values, topspeed=values["speed"]), "system_type=1",
+                       *(["clip_below=0"] if name in catalog.NO_CLIP_BELOW_WAYS else []),
+                       f"icon=> {name}.{_cell(ROPEWAY_WAY_ICON)}", f"cursor={name}.{_cell(ROPEWAY_WAY_CURSOR)},{ROPEWAY_OFFSET}"])
+
+    def lines(key, idx, col):
+        got = [f"{key}{idx}[0]={name}.0.{col},{ROPEWAY_OFFSET}"]  # 季節の番号は夏の [0] だけ（雪の絵は持たない）
+        if col >= 6 and col not in (14, 16):  # 直線と端（列 0〜5）は手前の絵を使わない（高架駅の手前の柵を隠す。#1703。奥の絵が側壁も持つ）。sw・ne は空
+            got.append(f"front{key}{idx}[0]={name}.1.{col},{ROPEWAY_OFFSET}")
+        return got
+
+    for idx, col in ROPEWAY_WAY_COLS.items():
+        out += lines("image", idx, col)
+    for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
+        out += lines("diagonal", idx, ROPEWAY_WAY_COLS[idx])
+    for i, idx in enumerate(ROPEWAY_SLOPES):
+        out += lines("imageup", idx, 6 + i)
+        out += lines("imageup2", idx, 10 + i)
+    return NL.join(out) + NL
+
+
+def guideway_vehicle_dat_text(name):
+    v = GUIDEWAY_CAR_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。新交通の車両。シートは blender/render.py が描く（guideway.py）", "vehicle", name, 1900,
+                after=["waytype=monorail_track", "engine_type=battery", "freight=Passagiere", f"payload={v['seats']}", f"speed={v['speed']}",
+                       "power=200", "gear=200", f"weight={v['weight']}", f"length={v['length']}", f"cost={v['cost']}", f"runningcost={v['running']}"])
+    out += [f"emptyimage[{d}]={name}.0.{i},{ROPEWAY_OFFSET}" for i, d in enumerate(ROPEWAY_GONDOLA_DIRS)]
+    return NL.join(out) + NL
+
+
 def raise_cursor(text):
     """dat の文の cursor= の offset を check_lib.CURSOR_RAISE だけ上げる（roadsign は上げない。#1411）。書き出す直前に通すので、
     物ごとの dat の作り方は置く絵と同じ offset のままでよい"""
@@ -2289,6 +2328,9 @@ def write_all():
         put(name, ropeway_station_dat_text(name))
     for name in catalog.ROPEWAY_GONDOLAS:
         put(name, ropeway_vehicle_dat_text(name))
+    for name in (catalog.GUIDEWAY_WAY, catalog.GUIDEWAY_NOPILLAR):  # 新交通（#1702）
+        put(name, guideway_way_dat_text(name))
+    put(catalog.GUIDEWAY_CAR, guideway_vehicle_dat_text(catalog.GUIDEWAY_CAR))
     for name, key in catalog.ROADSIGNS.items():
         put(name, roadsign_dat_text(name, key))
     for name, one_way in catalog.ROADSIGN_CROSSWALKS.items():

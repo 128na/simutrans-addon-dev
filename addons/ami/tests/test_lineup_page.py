@@ -236,6 +236,8 @@ class LineupPage(unittest.TestCase):
         names = [f[:-4] for f in os.listdir(page.lineup.SRC) if f.endswith(".dat") and f != page.DONOR_DAT]
         self.assertTrue(names)
         for name in names:
+            if any(build.belongs(p, name) for p in build.UNRELEASED):  # 配らない pak の物は一覧に出さない（#1702）
+                continue
             paks = [p for p in page.KINDS if build.belongs(p, name)]
             self.assertEqual(len(paks), 1, f"{name}: {paks}")
 

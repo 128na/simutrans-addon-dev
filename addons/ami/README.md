@@ -122,6 +122,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 水路の踏切 | `ami_crossing_<線路\|道路>_canal`（例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。#117・#1056）。渡る水の道は pak128 の運河か `ami_canal_scenic` |
 | 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。道路には歩道の `road_sidewalk` も入る。#663） |
 | ロープウェイ（`ami_ropeway.pak`。全部入りの `ami.pak` には入れない） | 索（monorail の way）・支柱・山麓と山頂の駅・駅舎・ゴンドラ（#1513・ADR 0056。[作り](docs/objects/ropeway.md)。名前は `ami_ropeway_*`） |
+| 新交通（`ami_guideway.pak`。全部入りの `ami.pak` には入れない。高架駅がそろうまで配らない） | 高架の軌道（monorail の way。柱つきと柱なし）と車両（#1702・ADR 0061。[作り](docs/objects/guideway.md)。名前は `ami_guideway_*`） |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
@@ -239,6 +240,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [sidewalk-stairs-bridge.md](docs/objects/sidewalk-stairs-bridge.md) | 歩道橋（階段） |
 | [power.md](docs/objects/power.md) | 高圧の送電線、見た目だけの変電設備 |
 | [ropeway.md](docs/objects/ropeway.md) | 斜面を登るロープウェイ |
+| [guideway.md](docs/objects/guideway.md) | 1 マス複線の新交通 |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、参道の鳥居 |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
