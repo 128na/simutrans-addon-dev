@@ -46,6 +46,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0054](../../docs/adr/0054-ami-add-ground-catenary-poles.md): 壁の無い地上の線路の架線（柱つき・柱なし）を足す
 - [ADR 0056](../../docs/adr/0056-ami-ropeway-separate-pak-with-gondolas.md): ロープウェイは別の pak にし、車両はゴンドラだけを入れる
 - [ADR 0057](../../docs/adr/0057-ami-include-worn-roads.md): 一般道路に重ねる傷んだ路面と路肩の草を足す
+- [ADR 0058](../../docs/adr/0058-ami-include-harbor-items.md): 港・漁港の景観の物（護岸・舗装・網干し場など）を範囲に入れる
 
 ## 目的と中身
 
@@ -306,7 +307,7 @@ CC BY 4.0。
 | `setup-cloud-game.sh` | Linux（クラウドの Claude Code・CI）で、ゲームの画面を撮る物と、配る前の検査の物（`--check`）を用意する（「クラウドの Claude Code でゲームの画面を撮る」） |
 | `setup-cloud-render.sh` | クラウドの Claude Code で、案の見本を描く物を入れる（「クラウドの Claude Code での描画」） |
 | `checks/` | `check.sh` が回す検査の `check_*.py` と控え `check_cells.allow.txt`、手で流す重ねの総当たり `sweep_overlay.py`（「重ねの総当たり」） |
-| `pack/` | pak を組んで配る道具（`build.py`・`release.py`・`lineup.py`・`ex_graft.py`・`dat_diff.py`） |
+| `pack/` | pak を組んで配る道具（`build.py`・`release.py`・`lineup.py`・一覧のページを作る `lineup_page.py`・`ex_graft.py`・`dat_diff.py`） |
 | `blender/` | 本番の描画と dat（`render.py`・`ami_dat.py`・`catalog.py`・`icons.py` と、dat の読み `check_lib.py`） |
 | `blender/refine/` | 試しの描画（精細化のラウンド `round.py`・`round_*.py`・観点 × 案の `leaves.py`・`combine.py` と、見比べの `calib.py`・`surface_calib.py`） |
 | `ingame/` | ゲームで敷いて撮る道具（`shoot.py` も） |
@@ -630,6 +631,20 @@ python -X utf8 checks/sweep_overlay.py --self-test
 - 起動の前に毎回 `settings.xml` を消し、作業フォルダは毎回新しく作る（本体は `settings.xml` の記録で使用状況を外へ送るため）
 - **CI（Linux）**: 本体を `ci.env` の `HEADLESS_SIM`（`otrp:<128na/simutrans のコミット>`）から `tools/ci/setup-headless-sim.sh` でビルドし、`actions/cache` に載せる
 - **手元（Windows）**: 本体を MinGW でビルドして渡したときだけ動かす（渡さないと飛ばす）。本体の一時の worktree で `config.default` に `BACKEND = posix`・`OSTYPE = mingw` などを書いて PowerShell から `make`（作り方は親フォルダの `otrp-dev/dev/build.md`）、`HEADLESS_SIM_BIN=<sim.exe> HEADLESS_PAKSET=<本体の tests/simutrans-test-base.zip> bash addons/ami/check.sh`。`sim.exe` の DLL は MSYS2 を入れた場所の `mingw64/bin` から探すので、`PATH` に足しておく。ゲームの検証環境とポートは使わない
+
+## 一覧のページ
+
+AMI の全部の物を絵つきで見る静的なページを、dat・シート・訳の表から作る（[`pack/lineup_page.py`](pack/lineup_page.py)。[#1601](https://github.com/128na/simutrans-addon-dev/issues/1601)）。アドオンのディレクトリで:
+
+```bash
+python -X utf8 pack/lineup_page.py
+```
+
+- `work/lineup_page/index.html` をブラウザで開く。種類・waytype での絞り込みと、名前での検索ができる。要るのは Pillow と numpy だけ
+- 新しい dat は、手を入れずに載る。dat の読み・種類・費用・pak の分け方は `lineup.py` と同じ物を使う
+- 一覧に出ない物・名前（日本語と英語）の無い物・絵の無い物があると失敗する（`--check` は確かめるだけ。`check.sh` が流す）
+- アイコンの無い物（建物・踏切・車両の一部）は、置いたときの絵を出す
+- 公開は [`addon-pages.yml`](../../.github/workflows/addon-pages.yml)。PR では作れることだけを確かめ、main に入ると GitHub Pages の `/ami/` に出す。Pages が無効の間は出す段を飛ばす。有効にするのは、リポジトリの Settings → Pages の Source を「GitHub Actions」にし、この workflow を main で手で流す（次に main へ入る変更でも流れる）
 
 ## クラウドの Claude Code での検査
 
