@@ -227,6 +227,16 @@ ami_maglev_tube_single
 Tube maglev (single track) (AMI)
 ami_maglev_tube_tunnel
 Tube maglev tunnel (AMI)
+ami_mark_worn_light
+Worn pavement, light (AMI, lay on general roads)
+ami_mark_worn_heavy
+Worn pavement, heavy (AMI, lay on general roads)
+ami_mark_worn_weeds_light
+Worn pavement with verge weeds, light (AMI, lay on general roads)
+ami_mark_worn_weeds_heavy
+Worn pavement with verge weeds, heavy (AMI, lay on general roads)
+ami_mark_weeds
+Verge weeds (AMI, lay on general roads)
 ami_mark_center_yellow
 Road marking: yellow center line (AMI)
 ami_mark_verge

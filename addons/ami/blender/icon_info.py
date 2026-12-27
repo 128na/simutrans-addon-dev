@@ -109,9 +109,11 @@ def describe(d):
                 info["icon_mark"] = "6" + LIGHT_MARK
     elif kind.icon == "marking":  # 路面表示（#187）: 左上に catalog.MARK_LABELS の字。速度は出さない。高架版（#664）は下の帯
         info.update(kind="marking", label=catalog.MARK_LABELS[name], struct="elev" if name in catalog.MARKINGS_ELEV else None)
-        lanes = re.match(r"(?:lane|junction)([46])", catalog.MARKINGS[name])
+        lanes = re.match(r"(?:lane|junction)([46])", catalog.MARKINGS.get(name, ""))
         if lanes:  # 4・6 車線用の表示（#543）: 字が同じ物があるので、アイコンだけ右下の札に車線の数（カーソルの札には足さない）
             info["icon_mark"] = lanes.group(1)
+        if name in catalog.ROAD_WEARS and catalog.ROAD_WEARS[name].mark:  # 傷んだ路面（#1517）: 右下に傷みの重さ（カーソルの札にも足す）
+            info["icon_mark"] = info["plate_mark"] = catalog.ROAD_WEARS[name].mark
     elif kind.icon:  # 斜張橋・橋脚・歩道・転車台・盛土・絵の無い床と壁。速度は出さない
         info.update(kind=kind.icon, label=kind.mark, struct="elev" if kind.elev else None)
         if kind.icon == "embankment" and name.endswith(catalog.PYRAMID_SUFFIX):

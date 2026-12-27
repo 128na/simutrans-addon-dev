@@ -7,6 +7,7 @@
 import os
 import re
 import sys
+from collections import namedtuple
 from dataclasses import dataclass
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
@@ -303,6 +304,21 @@ MARKINGS_EXPWY = {f"{PREFIX}mark_{_k}": _k for _k in marking_kinds.EXPWY_PARTS}
 MARKINGS_ELEV = dict(MARKINGS_EXPWY)  # 床の側面と側壁を描く（手前の絵を持つ）部品
 # 路面表示のアイコンの左上の字（icons.py が書く。#187）: marking_kinds.KINDS の label
 MARK_LABELS = {_n: marking_kinds.KINDS[_k].label for _n, _k in MARKINGS.items()}
+# 傷んだ路面と路肩の草（#1517）: 一般道路に重ねる、路面表示と同じ路面軌道の道具の way。絵は worn_road.py が一般道路のシート（ROAD_WEAR_SOURCE）を
+# 下地に塗る。MARKINGS（marking_kinds の種類。sheetlib の marking.py が描く）には入れない。
+# 名前 → (傷み = worn_road.WEAR のキーか None, 草 = worn_road.WEEDS のキーか None, アイコンの左上の字, 右下の字か None)。
+# セルは一般道路と同じ並び（ami_dat.py の IMAGES の全部。分岐の絵も自分のセル）で、どの物も同じ。雪の絵は ROAD_WEAR_SNOW_ROWS 行下
+RoadWear = namedtuple("RoadWear", "wear weeds label mark")
+ROAD_WEARS = {
+    f"{PREFIX}mark_worn_light": RoadWear("light", None, "傷", "軽"),
+    f"{PREFIX}mark_worn_heavy": RoadWear("heavy", None, "傷", "重"),
+    f"{PREFIX}mark_worn_weeds_light": RoadWear("light", "sparse", "傷草", "軽"),
+    f"{PREFIX}mark_worn_weeds_heavy": RoadWear("heavy", "dense", "傷草", "重"),
+    f"{PREFIX}mark_weeds": RoadWear(None, "sparse", "草", None),
+}
+ROAD_WEAR_SOURCE = ROAD_GENERAL.way  # 塗りの下地を読むシート。アイコンの絵の下にも敷く
+ROAD_WEAR_SNOW_ROWS = 4
+MARK_LABELS.update({_n: _w.label for _n, _w in ROAD_WEARS.items()})
 WALL_ROAD = ROAD_GENERAL  # 道路の壁のシートを描く元の道路（壁の形はどの道路も同じ。断面が同じため。カーブの形の違う壁は下の arc・ell）
 # カーブの形ごとの壁（#260）: 一般道路（円弧）・生活道路（L 字）の基盤・高架は single だけなので、カーブのセルが円弧・L 字の single の壁を別に持つ。
 # 名前 → 形（ROAD_CURVE_SHAPES の値）。直線・T字・十字・坂・端の壁は ami_wall_road_single と同じ絵で、カーブのセル（行 2 の列 5〜8）だけが違う。
@@ -932,7 +948,8 @@ def name_kind(name):
 # 分岐の追加画像の提供用の dat（ex_donors）は物ではなく、ami_dat.py が別に書く。物を入れるときは、その物を指す dat（ex_donors・twin の壁・踏切）が 256 に残らないかも確かめる
 _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay。pak256 の docs/airport.md）があり、"
                       "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
-SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256}
+SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
+                   **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）")}
 
 
 def _src_names(ext):
