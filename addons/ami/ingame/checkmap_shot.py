@@ -102,6 +102,11 @@ def plan(picks, rows, seasons, scales, night):
     return out
 
 
+def on_map(shots, no):
+    """開いている地図の分だけ。no が無ければ全部"""
+    return [s for s in shots if not no or s[4] == no]
+
+
 def capture(shots, port, out, wait):
     s = state_shot.Session(catalog.load_client(), port)
     try:
@@ -139,6 +144,10 @@ def self_test():
     got = plan(["ami_station_b", "viaduct", "ami_crossing_a"], split, ["summer"], [1], False)
     if sorted({n for *_, n in got}) != [1, 2] or {n for name, *_, n in got if name.startswith("ami_station_b")} != {2}:
         errors.append("2 枚目の地図の物の地図の番号が違う")
+    if {n for name, *_, n in got if name.startswith("viaduct")} != {1}:
+        errors.append("見本の区画が 1 枚目の地図でない")
+    if {s[4] for s in on_map(got, 2)} != {2} or len(on_map(got, None)) != len(got):
+        errors.append("開いている地図の分に絞れない")
     if len(centers((0, 0, 35, 15), 1)) != 8:
         errors.append("区画の分け方が違う")
     try:
@@ -186,8 +195,7 @@ def main():
         shots = plan(a.pick, rows, seasons, scales, a.night)
     except ValueError as e:
         sys.exit(f"[checkmap_shot] {e}")
-    if a.map:
-        shots = [s for s in shots if s[4] == a.map]
+    shots = on_map(shots, a.map)
     maps = sorted({s[4] for s in shots})
     if not a.plan and not a.map and len(maps) > 1:
         sys.exit("[checkmap_shot] 2 枚以上の地図に当たる指定。--map で 1 枚ずつ撮る（ingame/checkmap_shot.sh）")

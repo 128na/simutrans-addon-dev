@@ -12,6 +12,7 @@
 pak256 などの別の pakset でも使えるよう、区画の割り付けの表（GROUPS・KINDS）とアドオンに固有の対（carrier_of・pier_of）はこのファイルの上の方にまとめる。
 """
 import argparse
+import contextlib
 import importlib.util
 import io
 import json
@@ -419,6 +420,7 @@ def self_test():
         pass
     errors += self_test_overflow()
     errors += self_test_split()
+    errors += self_test_run()
     ng = parse_result(json.dumps({"result": "ng 2 items\nNG a (way): desc missing\nSHAPE b: 直線だけ|build_way 4: x\n"}))
     if ng != ({"a": "desc missing"}, {"b": ("直線だけ", "build_way 4: x")}):
         errors.append(f"NG の読みが違う: {ng}")
@@ -533,6 +535,54 @@ def self_test_split():
     return errors
 
 
+def self_test_run():
+    """ゲームの代わりを差し込んで main を 2 枚の地図で通す。見本は 1 枚目だけ、置けなかった物は 2 枚の合計"""
+    laid, samples, found = [], [], {}
+
+    def run_squirrel(_client, _port, code, _timeout):
+        if code == "sample":
+            samples.append(code)
+            return "ok"
+        laid.append([r["item"]["name"] for r in code])
+        found.setdefault((len(laid) - 1) // 2, code[0]["item"]["name"])  # 地図ごとに 1 物を置けなかったことにする
+        return json.dumps({"result": f"ng 1\nNG {code[0]['item']['name']} (way): x\n"})
+
+    fakes = dict(load_client=lambda: None, run_squirrel=run_squirrel, reuse_code=lambda *_: "sample", reuse_ok=lambda _: True)
+    saved = {k: getattr(shelf, k) for k in fakes}
+    real = {k: globals()[k] for k in ("nut_code", "missing_crossings")}
+    env = os.environ.get("CHECKMAP_MAX_ROWS")
+    errors = []
+    try:
+        for k, v in fakes.items():
+            setattr(shelf, k, v)
+        globals().update(nut_code=lambda rows, *_: rows, missing_crossings=lambda *_: [])
+        os.environ["CHECKMAP_MAX_ROWS"] = "10"
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            run = lambda k: main(["--port", "1", "--log", "x", "--out", d, "--map", str(k)])
+            if run(1) != 0 or os.path.exists(os.path.join(d, "index.tsv")):
+                errors.append("途中の地図で一覧を書く・失敗にする")
+            first = len(samples)
+            if run(2) != 1:
+                errors.append("前の地図で置けなかった物があるのに終了コードが 0")
+            with open(os.path.join(d, "missing.tsv"), encoding="utf8") as f:
+                missing = f.read()
+            names_ = [i["name"] for i in read_items(os.path.join(HERE, "src"))]
+        if first != 2 * len(shelf.REUSE) or len(samples) != first:
+            errors.append("見本を 1 枚目だけに敷いていない")
+        if len(laid) != 4 or sorted(laid[0] + laid[2]) != sorted(names_):
+            errors.append("地図ごとの升を敷いていない")
+        if len(set(found.values())) != 2 or any(f"\n{n}\t" not in missing for n in found.values()):
+            errors.append("置けなかった物が 2 枚の合計でない")
+    finally:
+        for k, v in saved.items():
+            setattr(shelf, k, v)
+        globals().update(real)
+        os.environ.pop("CHECKMAP_MAX_ROWS", None)
+        if env is not None:
+            os.environ["CHECKMAP_MAX_ROWS"] = env
+    return errors
+
+
 def report(label, rows):
     """使った升・上限・残り。残りが少ないときは注意（終了コードは変えない）"""
     print(f"[checkmap] {label}: 地図 {map_count(rows)} 枚。{usage(rows)}")
@@ -581,7 +631,7 @@ def self_test_dat():
     return errors
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--plan", action="store_true", help="ゲーム無しで一覧だけを書く")
@@ -593,7 +643,7 @@ def main():
     ap.add_argument("--map", type=int, help="敷く地図の番号（1 から）。2 枚以上に分かれる版では要る。地図の数は <out>/maps.txt に書く")
     ap.add_argument("--save-name", help="保存データの名前（index.md に 2 枚目以降の名前を書く）")
     ap.add_argument("--condition", action="append", default=[], help="index.md の「開くのに要るもの」の行")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     if a.self_test:
         self_test()
         return 0
