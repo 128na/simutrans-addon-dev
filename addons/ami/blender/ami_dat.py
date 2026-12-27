@@ -284,7 +284,7 @@ TRAM_CATENARY_VALUES = dict(CATENARY_VALUES, topspeed=500)
 EX_WAYS = [_n for _n in BUILT if VALUES[_n]["waytype"] in ("track", "tram_track", "road") and _n not in NO_SWITCH]  # 見た目だけ 1 車線（#802）と 1 マス複線（#1103）は分岐の絵を持たない
 # 架線つきの壁の way-object（twin を除く）: トロリ線を Y字・三方分岐の走行面に合わせた絵を持つ（壁だけの版は絵が T字・十字と同じなので持たない）。
 # 本体（obj/wayobj.cc）は、way-object の 26 番の絵があると、隣のタイルの way-object の向きから way と同じ条件で ex 画像を選ぶ。
-# 分岐の絵（16 番）が無いとその処理に入らないので、1・2 の 10 枚は T字・十字と同じセルを指す
+# 分岐の絵（16 番）が無いとその処理に入らない。1・2 の 10 枚は、線を分岐の経路にだけ張ったセルを指す（#1565）
 # トンネルの内壁の way-object（#688）: 名前 → (道路か, 架線つきか, 旧描画位置か)。値は地上の壁・架線つきの壁と同じ。壁は奥の絵だけで、近い斜めの twin は無い
 TUNNEL_WALLS = {}
 for _k in catalog.TUNNEL_WALL_KINDS:
@@ -503,13 +503,13 @@ def dat_text(name, sheet, donor=False, front=None):
 
 
 def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=False, divider=False, planter=False, old=False, tram=False, tunnel=False):
-    """壁の way-object の dat。セルは way と同じ位置（分岐の絵・近い斜めは持たない。壁は通常の T字・十字と同じ）。
+    """壁の way-object の dat。セルは way と同じ位置（近い斜めは持たない。壁だけの物は分岐の絵も持たず、通常の T字・十字と同じ）。
     カーブは way と同じく斜めのセルを指す。twin は近い斜めの分け合うタイル用（斜めとカーブのキーだけ、TWIN_FROM のシートを指す）。
     catenary は架線つき（電化。own_waytype=electrified_track、値は CATENARY_VALUES。twin は TWIN_FROM_CATENARY のシート）。
     road は道路の壁（waytype=road・own_waytype=road。twin は ROAD_TWIN_FROM のシート）。divider は道路の中央分離帯つきの壁（road と一緒に
     渡す。値は DIVIDER_VALUES、twin は ROAD_DIVIDER_TWIN_FROM のシート）。
-    架線つき（twin を除く）は、分岐の追加画像（EX_WAYOBJS）のために 1・2 の 10 枚のキーも書く: 通常は T字・十字と同じセル（本体が way-object の
-    分岐の絵を選ぶ処理に入るが、絵は変わらない）、donor（提供用の物。名前 + DONOR_SUFFIX）は EX_CELLS。
+    架線つき（EX_WAYOBJS。twin を除く）は、分岐の絵の 1・2 の 10 枚のキーも書く: 線を分岐の経路にだけ張ったセル（way と同じ位置。#1565）。
+    donor（分岐の追加画像の提供用の物。名前 + DONOR_SUFFIX）は EX_CELLS。
     tram は路面軌道の架線（#376。waytype=tram_track。catenary と一緒に渡す。値は TRAM_CATENARY_VALUES、カーブは自分のセル（曲線））"""
     median = name in ROAD_MEDIAN_VALUES
     light = name in ROAD_LIGHT_VALUES  # 中央分離帯の街灯（#1143）
@@ -541,12 +541,12 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
         f"{name}{DONOR_SUFFIX if donor else ''}", v, wt, "electrified_track" if catenary else wt, sheet,
         topspeed=twin_speed if twin and not light else None, icon=icon_cell, cursor=cursor_cell)
     ex = name in EX_WAYOBJS or donor
-    cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
     for key, idx, row, col in _wayobj_images():
         if key == "image" and idx in SWITCH_IDX:
             if not ex:
                 continue
-            row, col = EX_CELLS[idx] if donor else cell[("image", PIER_SWITCH[idx])]
+            if donor:
+                row, col = EX_CELLS[idx]
         if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and name not in catalog.TUNNEL_WALL_CURVED and not catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] and not tram and not median:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
             row, col = CURVE_TO_DIAG[idx]
         src = sheet
