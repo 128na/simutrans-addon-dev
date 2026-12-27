@@ -5,8 +5,9 @@
 手前の絵は車両の後に描かれるので、手前の物は、停まった車両の窓（z 1.08〜1.8）が隠れない高さに抑える。
 座標: 1 マス = 10、マスの中心が原点、z = 0 が way の高さ（guideway_dims.py と同じ）。u = 軌道の中心からの距離、y = 軌道に沿う向き。
 形は南北で作り、東西は 90 度回す（+y の北が西に、-u が南になる）。タイルの中心はセルの (128, 159) で、dat の描画位置は -64,-64（ropeway.py と同じ）。
-シート（2 行 10 列）: 行 0 奥の絵・行 1 手前の絵。列 0〜7 が配置（dims=1,1,8。bit0 = 東西、bit1 = 南・東の端が切れる、bit2 = 北・西の端が切れる）、
-    行 0 の列 8 はアイコン（空けておく）、列 9 はカーソル（配置 0 の奥と手前を重ねた絵）。夏の絵だけ。
+シート（4 行 10 列）: 行 0 奥の絵・行 1 手前の絵・行 2 雪の奥の絵・行 3 雪の手前の絵。列 0〜7 が配置（dims=1,1,8。bit0 = 東西、bit1 = 南・東の端が切れる、bit2 = 北・西の端が切れる）、
+    行 0 の列 8 はアイコン（空けておく）、列 9 はカーソル（配置 0 の奥と手前を重ねた絵）。アイコンとカーソルは夏だけ。
+雪: 屋根・柵・小物の上に載せ、ホームの床は除雪した見え方（軌道の側の縁と柵の際にだけ残す）。屋根の縁は濃い灰のままにする（白いと雪の地面に消える）。
 夜: 屋根の下の灯具・案内板・自動販売機・手前の低い灯を、本体の夜に光る色で塗る。床に半透明の光は置かない。光は手前の絵にしか置けず
     （ropeway.py の _light）、奥のホームの床は停まった車両の陰に入るので、置くと車体の上に光が乗る。
 """
@@ -14,7 +15,8 @@ import guideway_dims as G
 import ropeway
 import ropeway_models as M
 from sheetlib import core
-from sheetlib.depot_model import box, ex_y, flat, mottled
+from sheetlib.depot_model import SNOW, SNOW_LOW, box, ex_y, flat, mottled
+from sheetlib.station_parts import CITY_FOLDED_EDGE_SNOW as ROOF_EDGE_SNOW
 
 # ---- ホーム
 LAP = 0.06                          # 隣のマスへ重ねる長さ（継ぎ目の透け防止）
@@ -60,6 +62,14 @@ LIGHT_U, LIGHT_W, LIGHT_TOP = 4.50, 0.24, 1.38      # 手前の低い灯
 BOARD_U, BOARD_HALF, BOARD_Z = 4.62, 0.62, (1.12, 2.10)     # 奥の案内板
 VEND_U, VEND_HALF, VEND_TOP = (4.28, 4.70), 0.42, 1.95      # 奥の自動販売機
 
+# ---- 雪
+CAP = 0.10                          # 柵・小物に載る雪の厚み
+ROOF_SNOW = 0.10                    # 屋根の雪の厚み
+ROOF_SNOW_LIP = 0.15                # 雪の絵の、屋根の濃い縁の幅
+DRIFT_T = 0.03                      # 床に残る雪の厚み
+DRIFT_NEAR = 0.5                    # 手前の柵の際の雪の幅の倍率（広いと、手すりのすき間の奥が白く埋まって床も手すりも読めない）
+DRIFTS = ((-5, -3.1, 0.30), (-3.1, -1.7, 0.18), (-1.7, 0.9, 0.26), (0.9, 2.2, 0.16), (2.2, 5, 0.30))     # 柵の際の雪（y の範囲と幅）
+
 # ---- 材質
 CONC = mottled("gst_conc", (0.60, 0.585, 0.54), 0.05, 2.4, 0.05)        # 軌道の床版と同じ
 FASCIA = mottled("gst_fascia", (0.74, 0.735, 0.71), 0.03, 2.4, 0.04)
@@ -89,7 +99,7 @@ class _Side:
     札は near・far（描く物）と x（隣のマスの物。描かず、影だけを落とす）"""
 
     def __init__(self, parts, s, near, south, north):
-        self.parts, self.s, self.near = parts, s, near
+        self.parts, self.s, self.near, self.snow = parts, s, near, parts.snow
         self.tag = "near" if near else "far"
         self.south, self.north = south, north
         self.lo, self.hi = -END_Y if south else -5 - LAP, END_Y if north else 5 + LAP
@@ -107,6 +117,11 @@ class _Side:
     def bar(self, mat, p, q, w, h):
         self.parts.add(self.tag, mat, M.bar((self.s * p[0], *p[1:]), (self.s * q[0], *q[1:]), w, h))
 
+    def cap(self, a, b, y0, y1, z, t=CAP):
+        """物の上に載る雪"""
+        if self.snow:
+            self.block(SNOW, a, b, y0, y1, z, z + t)
+
     def platform(self):
         under = FLOOR - PAVE_T
         self.run(CONC, _rect(PLAT_IN, G.HALF + 0.2, 0, under))
@@ -114,6 +129,12 @@ class _Side:
         self.run(PAVE, _rect(PLAT_IN, PLAT_OUT, under, FLOOR))
         self.run(EDGE, _rect(PLAT_IN - 0.01, PLAT_IN + 0.20, under - 0.02, FLOOR + 0.012))
         self.run(YELLOW, _rect(*LINE, FLOOR, FLOOR + 0.012))
+        if self.snow:                   # 除雪の残り: 軌道の側の縁と、柵の際
+            self.run(SNOW, _rect(PLAT_IN - 0.01, PLAT_IN + 0.20, FLOOR, FLOOR + DRIFT_T))
+            for y0, y1, w in DRIFTS:
+                y0, y1 = self.lo if y0 == -5 else y0, self.hi if y1 == 5 else y1
+                w *= DRIFT_NEAR if self.near else 1
+                self.block(SNOW, FENCE_U - w, FENCE_U, y0, y1, FLOOR, FLOOR + DRIFT_T)
         for y in BRACKETS:
             self.bar(BRACKET, (G.HALF + 0.02, y, 0.04 - G.SLAB), (4.80, y, 0.06), 0.22, 0.2)
         for y in JOINTS:
@@ -124,6 +145,7 @@ class _Side:
     def fence(self):
         top = FENCE_NEAR if self.near else FENCE_FAR
         self.run(FRAME, _rect(FENCE_U - 0.08, FENCE_U + 0.08, top - RAIL_T, top))
+        self.cap(FENCE_U - 0.08, FENCE_U + 0.08, self.lo, self.hi, top)
         if not self.near:
             self.run(GLASS, _rect(FENCE_U - 0.03, FENCE_U + 0.03, FLOOR, top - RAIL_T))
             for y0, y1 in self.beyond:
@@ -136,6 +158,7 @@ class _Side:
                 a, b = PLAT_IN + 0.03, FENCE_U + 0.08
                 self.block(GLASS, a, b, y - 0.03, y + 0.03, FLOOR, top - RAIL_T)
                 self.block(FRAME, a, b, y - 0.07, y + 0.07, top - RAIL_T, top)
+                self.cap(a, b, y - 0.08, y + 0.08, top)
                 for c in (a + 0.08, b - 0.08):
                     self.block(FRAME, c - 0.08, c + 0.08, y - 0.08, y + 0.08, FLOOR, top)
 
@@ -147,20 +170,26 @@ class _Side:
 
         def sheet(a, b, d0, d1):
             return [(a, under(a) + d0), (b, under(b) + d0), (b, under(b) + d1), (a, under(a) + d1)]
-        lip = (-0.03, ROOF_T + 0.02)
+        lip = (-0.03, ROOF_T + (ROOF_SNOW if self.snow else 0.02))
+        edge, w = (ROOF_EDGE_SNOW, ROOF_SNOW_LIP) if self.snow else (ROOF_EDGE, ROOF_LIP)
+        rib, top = (SNOW_LOW, ROOF_T + ROOF_SNOW) if self.snow else (ROOF_RIB, ROOF_T)
         self.run(ROOF, sheet(ROOF_IN, ROOF_OUT, 0, ROOF_T), r0, r1)
-        self.run(ROOF_EDGE, sheet(ROOF_OUT - ROOF_LIP, ROOF_OUT, *lip), r0, r1)
-        self.run(ROOF_EDGE, sheet(ROOF_IN - 0.01, ROOF_IN + ROOF_LIP, *lip), r0, r1)
+        if self.snow:
+            self.run(SNOW, sheet(ROOF_IN + w, ROOF_OUT - w, ROOF_T, top), r0, r1)
+        self.run(edge, sheet(ROOF_OUT - w, ROOF_OUT, *lip), r0, r1)
+        self.run(edge, sheet(ROOF_IN - 0.01, ROOF_IN + w, *lip), r0, r1)
         for cut, y0 in ((self.south, r0), (self.north, r1 - 0.13)):
             if cut:
-                self.run(ROOF_EDGE, sheet(ROOF_IN, ROOF_OUT, *lip), y0, y0 + 0.13)
+                self.run(edge, sheet(ROOF_IN, ROOF_OUT, *lip), y0, y0 + 0.13)
         for i in range(4):                      # 屋根の板の継ぎ目
             y = -3.75 + i * 2 * PITCH
-            self.run(ROOF_RIB, sheet(ROOF_IN + ROOF_LIP, ROOF_OUT - ROOF_LIP, ROOF_T, ROOF_T + 0.012), y - 0.09, y + 0.09)
+            self.run(rib, sheet(ROOF_IN + w, ROOF_OUT - w, top, top + 0.012), y - 0.09, y + 0.09)
         for y in POSTS:
             self.block(STEEL, POST_U - POST_W / 2, POST_U + POST_W / 2, y - POST_W / 2, y + POST_W / 2, FLOOR, ROOF_Z)
             self.bar(STEEL, (POST_U, y, ROOF_Z - 0.28), (ROOF_IN + 0.2, y, under(ROOF_IN) - 0.05), 0.12, 0.14)
             self.block(LIT, *LAMP_U, y - LAMP_HALF, y + LAMP_HALF, *LAMP_Z)
+            if self.snow:               # 灯具の下の縁。昼の灯の色は雪の地面とほぼ同じで、屋根の下の穴に見える
+                self.block(STEEL, *LAMP_U, y - LAMP_HALF, y + LAMP_HALF, LAMP_Z[0] - 0.20, LAMP_Z[0])
         for y0, y1 in self.beyond:
             self.run(ROOF, sheet(ROOF_IN, ROOF_OUT, 0, ROOF_T), y0, y1, "x")
 
@@ -169,6 +198,8 @@ class _Side:
         a, b = BENCH_U
         self.block(WOOD, a, b, y - BENCH_HALF, y + BENCH_HALF, BENCH_SEAT - 0.12, BENCH_SEAT)
         self.block(WOOD, b - 0.10, b, y - BENCH_HALF, y + BENCH_HALF, BENCH_SEAT, BENCH_BACK)
+        self.cap(a, b - 0.10, y - BENCH_HALF, y + BENCH_HALF, BENCH_SEAT, 0.06)
+        self.cap(b - 0.12, b + 0.02, y - BENCH_HALF, y + BENCH_HALF, BENCH_BACK)
         for d in (-0.5, 0.5):
             self.block(STEEL, a + 0.05, b - 0.05, y + d - 0.07, y + d + 0.07, FLOOR, BENCH_SEAT - 0.12)
 
@@ -179,6 +210,7 @@ class _Side:
             self.block(STEEL, SIGN_U - 0.05, SIGN_U + 0.05, y + d - 0.07, y + d + 0.07, FLOOR, z0)
         self.block(INK, SIGN_U - 0.07, SIGN_U + 0.07, y - SIGN_HALF, y + SIGN_HALF, z0, z1)
         self.block(FRAME, SIGN_U - 0.09, SIGN_U + 0.09, y - SIGN_HALF + 0.2, y + SIGN_HALF - 0.2, z0 + 0.12, z0 + 0.27)
+        self.cap(SIGN_U - 0.09, SIGN_U + 0.09, y - SIGN_HALF, y + SIGN_HALF, z1)
 
     def low_light(self, y):
         w = LIGHT_W / 2
@@ -190,6 +222,7 @@ class _Side:
         z0, z1 = BOARD_Z
         self.block(INK, BOARD_U - 0.06, BOARD_U + 0.06, y - BOARD_HALF, y + BOARD_HALF, z0, z1)
         self.block(LIT, BOARD_U - 0.09, BOARD_U, y - BOARD_HALF + 0.14, y + BOARD_HALF - 0.14, z0 + 0.16, z1 - 0.26)
+        self.cap(BOARD_U - 0.08, BOARD_U + 0.08, y - BOARD_HALF, y + BOARD_HALF, z1)
         for d in (-BOARD_HALF + 0.1, BOARD_HALF - 0.1):
             self.block(STEEL, BOARD_U - 0.05, BOARD_U + 0.05, y + d - 0.06, y + d + 0.06, FLOOR, z0)
 
@@ -199,12 +232,13 @@ class _Side:
         self.block(CABINET, a, b, y - VEND_HALF, y + VEND_HALF, FLOOR, VEND_TOP)
         self.block(LIT, a - 0.03, a, y - VEND_HALF + 0.12, y + VEND_HALF - 0.12, 1.35, VEND_TOP - 0.14)
         self.block(INK, a - 0.03, a, y - VEND_HALF + 0.12, y + VEND_HALF - 0.12, 0.78, 0.96)
+        self.cap(a, b, y - VEND_HALF, y + VEND_HALF, VEND_TOP)
 
 
-def _tile(layout):
+def _tile(layout, snow):
     """配置 layout の (部品, 回す角度)。南北は東（u の正）、東西は南（回す前の u の負）が手前"""
     ew, south, north = layout & 1, bool(layout & 2), bool(layout & 4)
-    m, near_s = M.Parts(), -1 if ew else 1
+    m, near_s = M.Parts(snow), -1 if ew else 1
     for s in (-1, 1):
         side = _Side(m, s, s == near_s, south, north)
         side.platform()
@@ -224,17 +258,19 @@ def _tile(layout):
 def station_sheet(name):
     if core.SCALE != 1:
         raise SystemExit("[guideway_station] pak128 の大きさだけを描く（256 は後の段）")
-    jobs, where = [], []
-    for layout in range(8):
-        parts, turn = _tile(layout)
-        for row, tag in enumerate(("far", "near")):
-            jobs.append((parts, turn, lambda t, tag=tag: t == tag))
-            where.append((row, layout))
+    cells = {}
     with ropeway.Stage(name) as st:
-        cells = dict(zip(where, st.render(jobs)))
-    for im in cells.values():
-        im[..., :3] = ropeway._even_colours(im[..., :3], False)
+        for snow in (False, True):      # 季節ごとに描く（夏の絵が雪の絵の有無で変わらない）
+            jobs, where = [], []
+            for layout in range(8):
+                parts, turn = _tile(layout, snow)
+                for row, tag in enumerate(("far", "near")):
+                    jobs.append((parts, turn, lambda t, tag=tag: t == tag))
+                    where.append((2 * snow + row, layout))
+            cells.update(zip(where, st.render(jobs)))
+    for (row, _), im in cells.items():
+        im[..., :3] = ropeway._even_colours(im[..., :3], row >= 2)
     whole, front = cells[0, 0].copy(), cells[1, 0]
     whole[front[..., 3] > 0] = front[front[..., 3] > 0]
     cells[0, 9] = whole
-    ropeway.write(name, 2, 10, cells)
+    ropeway.write(name, 4, 10, cells)
