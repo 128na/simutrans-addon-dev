@@ -91,3 +91,7 @@ if sheet_settings.SCALE == 1:
 SIDEWALK_PAVED = (*catalog.VIADUCT_BUILDINGS, *catalog.DECK_ELEVATORS, *catalog.RAIL_STATION_BUILDINGS)  # この一覧の物。検査は tests/test_building_paving.py
 for _n in SIDEWALK_PAVED:
     _after(_n, catalog.sidewalk("tile"))
+if sheet_settings.SCALE == 1:  # 空港の建物の道の側の地面も同じ（#1692。pak128 だけに描く）
+    for _n in catalog.AIRPORT_TERMINALS:
+        if catalog.AIRPORT_TERMINALS[_n] != "lounge":  # 待合の地面はエプロンだけ
+            _after(_n, catalog.sidewalk("tile"))

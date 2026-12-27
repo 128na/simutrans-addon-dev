@@ -133,6 +133,28 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 
 見本は `ingame/airport_large_sample.nut`（4 向き。格納庫の停留所は、向きごとに 3×3 の手前の辺（南か東。口の辺は除く）の真ん中の隣に置く）。前は向き 0 で 3×3 の西の隣に置き、それを回していたので、口が西の向きでは停留所が北の角の升の北の隣（画面で屋根の真裏）に回り、その縁だけが屋根の外に見えて、屋根の縁の暗い帯（約 4px）に見えた、という読み（2026-12-21、進捗管理。シートの PNG には屋根の外へ出る画素が無いことを確かめた。置き直した後の見え方は未確認）。
 
+## 地方空港の建物と固定橋つきの駐機場（#1692）
+
+ターミナルは 1 棟を割った部品でなく、1 升ずつ単独で建つビルにする（2026-12-28、ユーザー「ターミナルはいくつかのビルに分割するとレイアウトの自由度が上がりそう。屋上の文字看板は不要」）。ターミナル・管制塔・搭乗待合は、`blender/render.py` が `tools/blender/sheetlib/airport_terminal.py` で描く（`catalog.AIRPORT_TERMINALS`。範囲は [ADR 0060](../../../../docs/adr/0060-ami-include-airport-buildings.md)）。固定橋つきの駐機場は `airport_large.py` の `airport_stand_sheet(bridge=True)`。寸法は [記録](../../../../docs/records/2026-12-28_ami-scenery-airport.md) の「寸法と升の割り方」で、次の 2 点はその後の決定（2026-12-28、進捗管理）。
+
+- ターミナルの建物（奥行き 18m）は駐機場の側の辺へ寄せる（駐機場の側の余白 0、道の側 8.4m）。待合の通路が升の境でそのまま壁につながる
+- 今の `ami_air_stop_large` の絵は変えない。ゲートから升の辺まで固定橋を延ばした駐機場を別の停留所にする
+
+| 名前 | 中身 | level（容量 = level × 32） |
+|---|---|---|
+| `ami_airport_terminal_main` | 本館（入口と吹き抜け、低い明かり取りの屋根、道の側の車寄せの庇） | 4 |
+| `ami_airport_terminal_annex` | 2 階建ての別館 | 3 |
+| `ami_airport_terminal_annex_solar` | 同じ形で屋上に太陽光の板（長い並びのくり返しを崩す） | 3 |
+| `ami_airport_terminal_deck` | 1 階の上が展望デッキの低い棟 | 2 |
+| `ami_airport_terminal_corner` | 駐機場を内側に抱く L 字の角（外へ曲がる角は無い） | 4 |
+| `ami_airport_terminal_corridor` | 離した棟をつなぐ 2 階の渡り廊下（下は通れる見た目）。本館・別館・角の棟の間に置く | 1 |
+| `ami_control_tower` | 事務所と管制塔。屋根の頂 25m（20m の案はターミナルから出が小さく落とした。2026-12-28、見本） | 1 |
+| `ami_airport_lounge` | 搭乗待合と固定橋 | 2 |
+
+- 固定橋の向きの制限（2026-12-28。`addon_check` の v64 で撮影）: 固定橋の先が前の扉に合うのは、搭乗待合が駐機場の北か西（回していない画面の右上・左上）にある向き。南・東では、飛行機は升の先の辺で止まって機首が待合の升に入り、待合の升の舗装に隠れる（建物を狭めても隠れる画素数は同じだった）。地図を回すと建物の layout も飛行機の向きも回る（`gebaeude_t::rotate90`・`vehicle_base_t::rotate90`。OTRP-KUTAv6 の読み）ので、北・西に置いた物も南・東の見え方になる。待合を停留所に変える案は、飛行機の停まり先になるので採らない
+- どれも `type=extension`（`waytype=air`・1 升・向き 4。0 = 駐機場の側が南・1 = 東・2 = 北・3 = 西）、`cost`・`maintenance` は書かない（大型の駐機場と同じ）
+- 向きを選ばずに置くと、本体が隣の駅の升から向きを決める（`simtool.cc` の `tool_station_building_aux`）。東西に並べると東西向き（90 度違う向き）になる。遊ぶ人は Ctrl を押しながら道具を選んで向きを選ぶ（`tool_build_station_t::init`。2026-12-28、OTRP-KUTAv6 の読み）。スクリプトの `command_x.build_station` の向きの引数は方角（ribi。南 = layout 0、東 = 1、北 = 2、西 = 3）で、0 は自動（`script/api/api_command.cc` の `build_station_rotation`）
+
 ## 組み方
 
 pak256 の組み方と同じ順（pak256 の `docs/airport.md`）。見本は `ingame/airport_sample.nut`（曲がり 4 向き。温暖・雪）。

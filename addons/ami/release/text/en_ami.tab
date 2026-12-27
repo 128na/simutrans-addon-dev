@@ -1137,6 +1137,24 @@ ami_hangar_3x3
 3x3 hangar (building; build next to a station) (AMI)
 ami_hangar_3x3_bay
 3x3 hangar (depot; place in the open tile of the building) (AMI)
+ami_air_stop_large_bridge
+Large aircraft stand with fixed bridge (without a boarding lounge next to it, the terminal does not join the station) (AMI)
+ami_airport_terminal_main
+Airport terminal: main building (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_terminal_annex
+Airport terminal: annex (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_terminal_annex_solar
+Airport terminal: annex with solar panels (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_terminal_deck
+Airport terminal: viewing deck (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_terminal_corner
+Airport terminal: corner block (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_terminal_corridor
+Airport terminal: connecting corridor (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_control_tower
+Airport control tower (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_lounge
+Airport boarding lounge with fixed bridge (next to a stand with fixed bridge; hold Ctrl to set the direction) (AMI)
 ami_stop_rotary_bus
 Bus stop: station rotary bus bay (AMI)
 ami_stop_rotary_taxi

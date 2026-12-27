@@ -42,7 +42,8 @@ BOX_TOP = 32 * SCALE  # 奥の絵の上端の下限（同じ座標）
 # 駅ビル 3 物（#1467。4〜6 階で約 77〜106px）も同じ（上限は sheetlib/station_building_large.py の TOP_PX）
 TALL = {"ami_hangar_3x3", "ami_hangar_3x3_bay", "ami_rail_station_glass", "ami_rail_station_vault",
         "ami_rail_station_block", "ami_rail_station_slab", "ami_rail_station_tower",
-        "ami_ropeway_base", "ami_ropeway_summit", "ami_ropeway_hall"}  # ロープウェイの駅（#1513）は索の滑車を掛ける背の高い 1 つの建物で、箱を積まない
+        "ami_ropeway_base", "ami_ropeway_summit", "ami_ropeway_hall",  # ロープウェイの駅（#1513）は索の滑車を掛ける背の高い 1 つの建物で、箱を積まない
+        "ami_control_tower"}  # 地方空港の管制塔（#1692。屋根の頂 25m の 1 つの建物）も同じ
 # 線路をまたぐ橋の高さ（手前の絵の上端は y9）の 1 つの建物（#1330）は、六角形は見ず、本体が段を数える奥の絵の上端だけを見る（名前 → 上端の下限。pak128 の数）。
 # 今の上端は y22 で 2 段。これより上だと 3 段になり、docs/objects/station.md の高架の説明が合わなくなる
 # 都市の駅の建物の庇と柱（#1455）も同じ見方にする。上端は y28〜33 で 2 段。3 段になると、上に高架を引けるという説明が合わなくなる
@@ -54,7 +55,10 @@ FLAT_PAVEMENT = {"ami_runway_overrun"}
 # 車庫の色で塞ぐ。塞がないと、下の way の縁が点線で見える（#1281・256 は #1436。sheetlib/depot.py の _depot_cover_closed_edge）
 CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami_monorail_depot", "ami_canal_depot", "ami_maglev_depot", "ami_narrow_depot"}
 # 升の地面いっぱいに舗装を敷く駐機場と、庭を敷く駅舎（名前で限る）: 手前の 2 辺とも、同じ 64 画素を舗装の色で塞ぐ（#1281。sheetlib/airport_large.py の _fill_stand_ground、駅舎は sheetlib/station_house.py の _fill_ground）
-FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_rail_station"}
+FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_air_stop_large_bridge", "ami_rail_station",
+                      # 地方空港の建物（#1692。升いっぱいに舗装を敷く）
+                      *(f"ami_airport_terminal_{k}" for k in ("main", "annex", "annex_solar", "deck", "corner", "corridor")),
+                      "ami_airport_lounge"}
 # 相対式の手前のホーム（frontimage）: 手前の道路との間に地面の線が出ないよう、下の辺の同じ画素まで側面の色で塗る（#1305。sheetlib/rail_platform.py の _fill_platform_edge）
 # 上屋つきのホーム 7 物（木の上屋、都市型の折板・明かり取り（#1451）と、その階段・エスカレーター（#1452））
 CANOPIES = ("ami_rail_platform_canopy", "ami_rail_platform_canopy_folded", "ami_rail_platform_canopy_skylight",

@@ -1,5 +1,5 @@
 // 山あいの地方空港の場面（滑走路 1 本・平行誘導路・大型の駐機場 2 つと小型の 1 つ・3×3 の格納庫・ターミナル・管制塔・駐車場・バス停。#1688）。
-// AMI の物と pak128 の建物で敷く。足りない物を洗い出すための場面で、後の空港の物の見本を撮る場面にも使う。
+// AMI の物と pak128 の建物で敷く。足りない物を洗い出すための場面で、後の空港の物の見本を撮る場面にも使う。ターミナル・管制塔・搭乗待合・固定橋は #1692 の AMI の物。
 // 検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (100,400) に敷く。温暖側のほか、SNOW=1（OX=612。高さ 8 の台地）で降雪側にも敷ける。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 2400x1400" NUT=ingame/airport_regional_sample.nut bash ingame/game.sh
@@ -9,8 +9,8 @@
 // 座標（原点から。北 = y が小さい側 = 画面の右上、西 = x が小さい側 = 画面の左上）:
 //   台地と森: y=-9 より北。県道 y=-7。駅前の道は x=7 と x=17 で県道から下り、y=-1 の車寄せでつなぐ
 //   正面の駐車場 x=8..16・y=-5..-3、庭 x=19..25・y=-4..-3、バス停 (12,-1)
-//   ターミナルの列 y=0（x=7..20。管制塔 (7,0)、貨物の上屋 (19,0)、レーダー (20,0)）
-//   大型の駐機場: 真ん中 (10,2)・(14,2)。3×3 の北の真ん中の升はゲートの建物（周りの 8 升の 1 つに建物を置くと同じ駅になる）。小型の停留所 (18,1)
+//   ターミナルの列 y=0（管制塔 (7,0)、ターミナル x=8..16（本館 x=12、角の棟 x=16 と展望デッキ (16,2) の L 字）。(16,0)〜(18,0) は角の棟・渡り廊下・別館）
+//   固定橋つきの大型の駐機場: 真ん中 (10,2)・(14,2)。3×3 の北の真ん中の升は搭乗待合（これが無いとターミナルが駅につながらない）。小型の停留所 (18,1)
 //   3×3 の格納庫の隣の停留所 (3,2)、過走帯と進入灯を建てるための小型の停留所 (36,10)（(36,9)-(36,10) はどの誘導路にもつながない）
 //   タクシー乗り場 x=19..22・y=-6、その南の道 x=17..26・y=-5
 //   格納庫 x=0..2・y=1..3（口は南）。駐機場の南のエプロン y=4..5、平行誘導路 y=8、取付誘導路 x=4・x=28、滑走路 y=12（x=-4..34）、過走帯 x=35..38
@@ -56,7 +56,7 @@ function airfield() {
   way(RW, -4, 12, 34, 12);
   way(TX, 4, 8, 28, 8);
   way(TX, 4, 8, 4, 12); way(TX, 28, 8, 28, 12);
-  // 大型の駐機場の周り（北の真ん中はゲートの建物を置くので空ける）と、駐機場の南のエプロン
+  // 大型の駐機場の周り（北の真ん中は搭乗待合を置くので空ける）と、駐機場の南のエプロン
   foreach (y in [4, 5]) way(AP, 7, y, 21, y);
   foreach (cx in [10, 14]) {
     way(AP, cx - 1, 3, cx - 1, 1); way(AP, cx + 1, 1, cx + 1, 3);
@@ -67,7 +67,8 @@ function airfield() {
   // 小型の停留所へ
   way(TX, 18, 8, 18, 6); way(AL, 18, 6, 18, 1);
   // 建物の前は舗装を続ける（駐機場の間に芝の島を残さない）
-  foreach (x in [7, 8, 12, 16, 17, 19, 20, 21]) way(AP, x, 1, x, 4);
+  foreach (x in [7, 8, 12, 17, 19, 20, 21]) way(AP, x, 1, x, 4);
+  way(AP, 16, 3, 16, 4);  // (16,1)・(16,2) はターミナルの L 字の腕
   // 格納庫の口と、格納庫の隣の停留所へ
   way(TX, 4, 8, 1, 8);
   // 路肩（誘導路の升には通さない）
@@ -76,17 +77,20 @@ function airfield() {
   foreach (s in [[-4, 4], [4, 28], [28, 34]]) way("ami_runway_shoulder_ew_n", s[0], 11, s[1], 11);
   way("ami_runway_shoulder_ew_s", -4, 13, 34, 13);
 }
-local PAX = "Airport1990_Small_AirportBlg", ENT = "Airport1990_Entrance_AirportBlg", GATE = "Airport1990_Gates_AirportBlg";
+// ターミナル・管制塔・搭乗待合は AMI の物（#1692）。向きは駐機場の側の方角（ribi 4 = 南）で渡す。0 は本体の自動で、横に並べると 90 度違う向きになる
+local T = "ami_airport_terminal_", APRON_SIDE = 4;
 function terminal() {
-  // バス停（駅の 1 升目）→ ターミナルを隣へ順に延ばす
+  // バス停（駅の 1 升目）→ ターミナルを隣へ順に延ばす。本館の列の東の端は角の棟で、駐機場の側へ L 字に曲げて展望デッキで終える。
+  // その東は渡り廊下で離した別館へつなぐ
   stop("ami_stop_shelter_flat_bus", 12, -1);
-  foreach (q in [[12, ENT], [11, PAX], [13, PAX], [10, PAX], [14, PAX], [9, PAX], [15, PAX], [8, PAX], [16, PAX], [17, PAX]]) ext(q[1], q[0], 0, 0);
-  ext("Tower1990_AirportBlg", 7, 0, 0);
-  ext(PAX, 18, 0, 0);
-  ext("Airport1990_Warehouse", 19, 0, 0);
-  ext("Radar3", 20, 0, 0);
-  foreach (cx in [10, 14]) ext(GATE, cx, 1, 0);
-  foreach (cx in [10, 14]) stop("ami_air_stop_large", cx, 2);
+  foreach (q in [[12, "main"], [11, "annex_solar"], [13, "annex"], [10, "annex"], [14, "annex"], [9, "annex"], [15, "annex_solar"], [8, "annex"], [16, "corner"]]) ext(T + q[1], q[0], 0, APRON_SIDE);
+  // 角から南への腕（駐機場の側は西 = ribi 8）
+  ext(T + "annex", 16, 1, 8); ext(T + "deck", 16, 2, 8);
+  ext(T + "corridor", 17, 0, APRON_SIDE); ext(T + "annex", 18, 0, APRON_SIDE);
+  ext("ami_control_tower", 7, 0, APRON_SIDE);
+  // 搭乗待合は別館の前に置く（本館の入口を隠さない）。固定橋つきの駐機場の北の升
+  foreach (cx in [10, 14]) ext("ami_airport_lounge", cx, 1, APRON_SIDE);
+  foreach (cx in [10, 14]) stop("ami_air_stop_large_bridge", cx, 2);
   stop("AirStop_AirportBlg", 18, 1);
 }
 function hangar() {
@@ -143,8 +147,8 @@ function city() {
 }
 function verify() {
   local h = tile(12, -1).get_halt(); if (h != null) h.set_name((OX >= 512 ? "雪の" : "") + "山の空港");
-  foreach (q in [[12, -1], [11, 0], [10, 2], [14, 2], [18, 1], [3, 2], [36, 10]]) { local h = tile(q[0], q[1]).get_halt(); checks += "[駅] " + q[0] + "," + q[1] + " " + (h == null ? "無し" : "id=" + h.id + " " + h.get_name()) + "\n"; }
-  foreach (q in [[11, 0], [10, 2], [14, 2], [18, 1]]) { local a = tile(q[0], q[1]).get_halt(); if (h == null || a == null || a.id != h.id) report += "駅が分かれた " + q[0] + "," + q[1] + "\n"; }
+  foreach (q in [[12, -1], [7, 0], [8, 0], [16, 0], [16, 2], [17, 0], [18, 0], [10, 1], [14, 1], [10, 2], [14, 2], [18, 1], [3, 2], [36, 10]]) { local h = tile(q[0], q[1]).get_halt(); checks += "[駅] " + q[0] + "," + q[1] + " " + (h == null ? "無し" : "id=" + h.id + " " + h.get_name()) + "\n"; }
+  foreach (q in [[7, 0], [8, 0], [16, 0], [16, 2], [17, 0], [18, 0], [10, 1], [14, 1], [10, 2], [14, 2], [18, 1]]) { local a = tile(q[0], q[1]).get_halt(); if (h == null || a == null || a.id != h.id) report += "駅が分かれた " + q[0] + "," + q[1] + "\n"; }
 }
 local STEPS = [["city", city], ["land", land], ["roads", roads], ["airfield", airfield], ["terminal", terminal], ["hangar", hangar], ["parking", parking], ["garden", garden], ["green", green], ["planes", planes], ["verify", verify]];
 foreach (q in STEPS) if (STAGE == "" || STAGE == q[0]) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
