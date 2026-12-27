@@ -160,6 +160,65 @@ def torn(x, y, d, edge):
     return d < edge + FRAY * np.clip(SHRED(x, y) + 0.35 * TUFT(x, y), -1.2, 2.2)
 
 
+# ---------------------------------------------------------------- 画面の画素の粒（夏だけ。#1599）
+#
+# 地面の座標のむらは SUB×SUB の平均でならされるので、1px の粒は画面の座標で足す。表は (±64, ±32) px（隣のマス）で
+# くり返すので、どのマスの隣でも続き、斜め・曲がり・坂・分岐でも粒の大きさがそろう。同じ絵のマスは同じ粒になる
+
+GRAIN_N = 64                # 表の 1 辺（画面の px）
+CORE_FADE = 0.7             # 道の縁の 2px の粒の弱め（草との境に点が並ばない）
+DARK = 0.65                 # 暗い側の粒の弱め（孤立した濃い点を出さない）
+GRASS_FADE = 0.35           # 草の画素の粒の弱め
+
+
+def _white(seed):
+    a = np.random.default_rng(seed).standard_normal((GRAIN_N, GRAIN_N))
+    return (a - a.mean()) / a.std()
+
+
+def _stones(seed, count):
+    """小石: 1〜2px の明るい粒と、その右下の暗い影。値は -0.8〜1"""
+    rng = np.random.default_rng(seed)
+    t = np.zeros((GRAIN_N, GRAIN_N))
+    for _ in range(count):
+        y, x = rng.integers(0, GRAIN_N, 2)
+        w = rng.integers(1, 3)
+        t[y, (x + np.arange(w)) % GRAIN_N] = 1.0
+        t[(y + 1) % GRAIN_N, (x + w) % GRAIN_N] = -0.8
+        t[(y + 1) % GRAIN_N, (x + w - 1) % GRAIN_N] = -0.5
+    return t
+
+
+GRAIN_FINE, GRAIN_CLUMP = _white(101), _white(211)
+STONES = {"paved": _stones(307, 90), "dirt": _stones(409, 140)}
+
+
+def _grain_index(sx, sy):
+    x, y = np.floor(sx).astype(int), np.floor(sy).astype(int)
+    return (y - 32 * (x // GRAIN_N)) % GRAIN_N, x % GRAIN_N
+
+
+def grain(style, rgb, keep, own, box, scale=1):
+    """夏の色に画面の画素の粒を足す（明るさだけを動かし、RGB を同じ量にする）"""
+    fine, clump, stone = STYLES[style]["grain"]
+    t, b, l, r = box
+    sx, sy = np.meshgrid((np.arange(l, r) + 0.5) / scale, (np.arange(t, b) + 0.5) / scale)
+    j, i = _grain_index(sx, sy)
+    j2, i2 = _grain_index(sx + 2, sy + 1)
+    # 2px の塊は、ずらした 2 枚を足して角を崩す
+    g = fine * GRAIN_FINE[j, i] + clump * (GRAIN_CLUMP[j // 2 * 2, i // 2 * 2] + GRAIN_CLUMP[j2 // 2 * 2, i2 // 2 * 2]) / 1.6
+    g = g + stone * STONES[style][j, i]
+    g = np.where(g < 0, DARK * g, g)
+    g = np.where(rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2]) > 8, GRASS_FADE * g, g)
+    # 道の縁の 2px。持ち分の外は隣のマスの分なので道に数える（タイルの辺で弱めると、つなぎ目が帯になる）
+    core = keep | ~own
+    for _ in range(2):
+        q = np.pad(core, 1, constant_values=True)
+        core = core & q[:-2, 1:-1] & q[2:, 1:-1] & q[1:-1, :-2] & q[1:-1, 2:]
+        g = np.where(keep & ~core, CORE_FADE * g, g)
+    return rgb + g[..., None]
+
+
 # ---------------------------------------------------------------- 色（高さ h は日の当たり方に使う）
 
 GRASSY = (88, 132, 54)      # 路肩の短い草。まわりの草へ溶ける色
@@ -184,7 +243,7 @@ def paved(x, y, d, hub):
     road = np.empty_like(col)
     road[:] = (146, 145, 139)
     road = mix(road, (156, 155, 148), np.exp(-((d - 1.35) / 0.6) ** 2) * (1 - hub) * 0.7)   # タイヤの通る所
-    road += (1.8 * n + 1.4 * c + 1.0 * f + 1.6 * TUFT(x, y))[..., None]
+    road += (0.9 * n + 0.7 * c + 1.0 * f + 1.6 * TUFT(x, y))[..., None]    # 大きなむら n・c は弱め（長い直線でマスごとに並んで見える。#1599）
     road = mix(road, (146, 137, 115), smooth(1.75, 2.5, d + 0.16 * c) * 0.6)    # 縁に載った砂
     on = smooth(0.12, -0.12, d - PAVED_HALF - 0.09 * EDGE(x, y))
     h = 0.018 * on + (1 - on) * 0.035 * c * smooth(0, 0.6, e)
@@ -236,9 +295,10 @@ def snow(x, y, d, paths, bare, bare_amount, floor):
     return col, torn(x, y, d, verge_edge(x, y)), h
 
 
+# grain: 夏の粒の強さ (1px の雑音, 2px の塊, 小石)。#1599 で 3 案から選んだ（舗装は砂利道に見えない強さ、土はそれより強く）
 STYLES = {
-    "paved": dict(summer=paved, bare=(126, 126, 127), bare_amount=0.50, floor=0.35),
-    "dirt": dict(summer=dirt, bare=(134, 123, 105), bare_amount=0.56, floor=0.15),
+    "paved": dict(summer=paved, bare=(126, 126, 127), bare_amount=0.50, floor=0.35, grain=(3.6, 3.0, 5.0)),
+    "dirt": dict(summer=dirt, bare=(134, 123, 105), bare_amount=0.56, floor=0.15, grain=(5.3, 4.3, 10.25)),
 }
 
 
@@ -280,7 +340,7 @@ def paint(style, kind, arg, slope, snowy, box, own, scale=1):
         q = np.pad(keep, 1)
         notch = own & ~keep & ((q[1:-1, :-2] & q[1:-1, 2:]) | (q[:-2, 1:-1] & q[2:, 1:-1]))
         if not notch.any():
-            return rgb, keep
+            return rgb if snowy else grain(style, rgb, keep, own, box, scale), keep
         keep = keep | notch
 
 
