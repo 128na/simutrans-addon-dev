@@ -75,9 +75,10 @@ BG_BORROW = {
     "ami_embankment_back_pyramid": "tram_track",  # 同上
     "ami_pier_road": "road",  # 道路の下に立てる橋脚なので道路の色（#25）
     "ami_pier_road_elev": "road",  # 高架属性の橋脚（#661）は waytype が track だが、道路の高架を支える物なので道路の色（線路用の版は track のまま）
+    "ami_quay_stop": "water",  # 船の停留所（type=harbour）は dat に waytype を書かないが、船のメニューに並ぶので水路の色（#1638）
     "ami_rail_turntable": "track",  # 転車台は iss と同じく road の way だが、線路につなぐ物なので線路の色（#314）
     "ami_sidewalk": "road",  # 歩道は water の way だが、道路の脇に敷く物なので道路の色（#25）
-    **{_n: "road" for _n in ("ami_sidewalk_asphalt", "ami_sidewalk_brick", "ami_sidewalk_tile", "ami_sidewalk_elev",
+    **{_n: "road" for _n in ("ami_sidewalk_asphalt", "ami_sidewalk_brick", "ami_sidewalk_tile", "ami_sidewalk_concrete", "ami_sidewalk_elev",
                              "ami_wall_sidewalk_single", "ami_wall_sidewalk_back", "ami_wall_sidewalk_front")},  # 同上（歩道の種類・高架・柵。#119）
     **{_n: "road" for _n in ("ami_sidewalk_pole_back", "ami_sidewalk_pole_front", "ami_wall_sidewalk_back_pole",
                              "ami_wall_sidewalk_front_pole", "ami_sidewalk_hedge_back", "ami_sidewalk_hedge_front")},  # 同上（電柱と柵つきの電柱。#120）

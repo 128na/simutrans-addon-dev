@@ -232,7 +232,7 @@ class SidewalkRoadTest(unittest.TestCase):
 
     def test_values_and_images(self):
         dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
-        self.assertEqual(len(catalog.SIDEWALK_ROADS), 4)
+        self.assertEqual(len(catalog.SIDEWALK_ROADS), 5)
         for name, base in catalog.SIDEWALK_ROADS.items():
             road, walk = dats[name], dats[base]
             self.assertEqual((road["waytype"], road["topspeed"], road["system_type"]), ("road", "1", "0"), name)
@@ -323,7 +323,7 @@ class DatTest(unittest.TestCase):
                 self.assertEqual(dup, [], "同じキーが 2 回ある")
                 self.assertIn(dat["obj"], OBJS)
                 required = REQUIRED[dat["obj"]]
-                if dat.get("type") in ("depot", "stop"):  # 車庫・操車場は維持費も省かない（盛土の建物は持たない）
+                if dat.get("type") in ("depot", "stop", "harbour"):  # 車庫・操車場・船の停留所は維持費も省かない（盛土の建物は持たない）
                     required += ("maintenance",)
                 if dat.get("name") in catalog.AIRPORT_LARGE_BUILDINGS or dat.get("name") in (*catalog.ROTARY_STOPS, *catalog.SHELTER_STOPS):  # 大型の駐機場と 3×3 の格納庫（#1046）、ロータリーの停留所（#1181）、屋根つきの停留所（#1454）は、費用・維持費を書かず本体が level から決める
                     self.assertEqual([k for k in ("cost", "maintenance") if k in dat], [], "費用・維持費を書いている")
@@ -334,7 +334,9 @@ class DatTest(unittest.TestCase):
                         self.assertIn(dat[key], WAYTYPES | ({"electrified_track"} if key == "own_waytype" else set()), key)
                 if "system_type" in dat:
                     self.assertIn(dat["system_type"], ("0", "1", "64"))
-                upkeep = 0 if dat.get("name") in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS) else 1  # 歩道の草花の帯（#1463。ユーザーの決定）と傷んだ路面・路肩の草（#1517）は維持費なし
+                # 歩道の草花の帯（#1463。ユーザーの決定）と傷んだ路面・路肩の草（#1517）は維持費なし。岸壁の護岸の停留所の版も維持費なし（#1638。
+                # 荷を扱わない飾りで何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる）
+                upkeep = 0 if dat.get("name") in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.QUAY_STOP) else 1
                 for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
                                        ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:

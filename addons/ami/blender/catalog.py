@@ -490,7 +490,7 @@ POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRI
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
 # 歩道の種類（#119。ADR 0008 の ami_sidewalk_<舗装>）: 舗装の名前。ami_sidewalk（灰色の敷石）は名前を変えずに残す
-SIDEWALK_PAVINGS = ("asphalt", "brick", "tile")
+SIDEWALK_PAVINGS = ("asphalt", "brick", "tile", "concrete")  # concrete は岸壁の護岸（下の QUAY_BUILDINGS）の天端と同じ色と目地（#1638。絵は quay.py）
 SIDEWALK_ELEV = "ami_sidewalk_elev"  # 高架の歩道（system_type=1。敷石は ami_sidewalk と同じ）
 SIDEWALK_WALL_VARIANTS = ("single", "back", "front")  # 歩道の柵（way-object）の版。center は柵が無くなるので作らない
 
@@ -505,6 +505,12 @@ def sidewalk_wall(variant):
     return f"{PREFIX}wall_sidewalk_{variant}"
 
 
+# 岸壁の護岸（#1638。ADR 0059）: 絵は quay.py。向き（layout）は水の側で、真っすぐは 南・東・北・西、出角と入り隅は 南東・北東・北西・南西。
+# 建物の版（type=cur。名前 → quay.py の種類）と、真っすぐの岸に置く 1×1 の船の停留所の版（type=harbour。荷を扱わない）
+QUAY_BUILDINGS = {f"{PREFIX}quay_{_k}": _k for _k in ("straight", "corner", "inner")}
+QUAY_STOP = f"{PREFIX}quay_stop"
+QUAY_LAYOUTS = 4
+QUAY_PAVING = sidewalk("concrete")
 # 歩道の way の全部（地上の種類と高架）。dat・シート・アイコンの決まりは同じ
 SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS) + (SIDEWALK_ELEV,)
 # 参道の鳥居（#1504）: 敷石の歩道の way の版で、鳥居を手前の絵に持つ。絵は blender/torii.py、敷石は ami_sidewalk のシートを指す。名前 → 材
@@ -815,6 +821,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
+    ("quay_stop$", NameKind("canal", "岸壁の護岸（船の停留所）", speed=False, icon="quay_stop", mark="岸")),  # #1638
+    ("quay_", NameKind("canal", "岸壁の護岸", speed=False)),
     ("ryokan_", NameKind("road", "旅館", speed=False)),  # 和風の旅館（#1508）
     ("shrine_", NameKind("road", "社殿", speed=False)),  # 山の小さな神社の社殿（#1510）
     ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
