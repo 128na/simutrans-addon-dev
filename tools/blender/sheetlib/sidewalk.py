@@ -264,22 +264,26 @@ def _tone_snow_slope(path, shift, lo, hi, span=None, top_min=SNOW_TOP_MIN):
 
 
 def toned_cell(cname, name, exits, slope, is_snow, paving, snow, elevated, snow_slope=None, edge_snow=None, floor_snow=None,
-               snow_top_min=SNOW_TOP_MIN, side_snow=None):
-    """歩道 1 セルを描き、雪の絵は上面の色を合わせる。描いた PNG のパスを返す（引数は sidewalk_sheet と同じ）"""
+               snow_top_min=SNOW_TOP_MIN, side_snow=None, summer_slope=None):
+    """歩道 1 セルを描き、坂の上面の色を合わせる（雪は snow_slope、夏は summer_slope）。描いた PNG のパスを返す（引数は sidewalk_sheet と同じ）"""
     path = _cell(cname, exits, slope, is_snow, paving, snow, elevated, name, edge_snow, floor_snow, side_snow)
     if is_snow and snow_slope and name in snow_slope[2] and not _core.LAYOUT:
         shift, *span = snow_slope[2][name]
         _tone_snow_slope(path, shift, *snow_slope[:2], *(span or (None,)), snow_top_min)
+    if not is_snow and summer_slope and name in summer_slope and not _core.LAYOUT:
+        shift, span = summer_slope[name]
+        _tone_snow_slope(path, shift, 0, 255, span, span[0])
     return path
 
 
 def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, elevated=False, mat_skin=None, snow_slope=None,
-                   edge_snow=None, floor_snow=None, snow_top_min=SNOW_TOP_MIN, side_snow=None):
+                   edge_snow=None, floor_snow=None, snow_top_min=SNOW_TOP_MIN, side_snow=None, summer_slope=None):
     """歩道の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
     paving は敷石の材質（無ければ道路の歩道と同じ _M_PAVING）、snow は雪の絵の縁石・敷石の材質（無ければ _SNOW）。make_material に渡せるもの。
     elevated は高架の版（板の下に基盤と躯体）。mat_skin は基盤・躯体の材質の名前による差し替え（road_sheet の mat_skin と同じ）。
     snow_slope は雪の坂の上面の色の合わせ方 (下限の RGB, 上限の RGB, {坂の名前（up12・up2_12 など）: (足す RGB,) か (足す RGB, 坂の面とみなす緑の範囲)})。
     None なら描いたまま（#1414。_tone_snow_slope）。
+    summer_slope は夏の坂の上面の色の合わせ方 {坂の名前: (足す RGB, 坂の面とみなす緑の範囲)}。None なら描いたまま（#1660）。
     edge_snow は雪の絵の縁石の帯と立ち上がり、floor_snow は雪の絵の敷石の材質（無ければ snow）。snow_top_min は坂の上面とみなす緑の下限（#1489）。
     side_snow は地上の版の雪の絵の、東向き（画面の右下）の側面の材質（無ければ縁石と同じ。縁石の材質のままだと陰で灰色の線に見える。階段にする坂は段の下の板と、板の東の端を覆う最上段だけ。#1578）"""
     paving, snow = paving or _M_PAVING, snow or _SNOW
@@ -292,7 +296,7 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
                 if elevated and name in ELEV_END_OPEN:
                     exits = ELEV_END_OPEN[name]
                 cells[(r + dr, c)] = toned_cell(cname, name, exits, slope, is_snow, paving, snow, elevated, snow_slope, edge_snow, floor_snow,
-                                                snow_top_min, side_snow)
+                                                snow_top_min, side_snow, summer_slope)
         clear_models()
         _build("ns", None, False, paving, snow, elevated)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
