@@ -286,7 +286,8 @@ def figure_of(item, ctx):
         fig.check("electric", *at, name, t["WT"][wt], item["own"] == "electrified_track")
         return fig
     if obj == "bridge":
-        return figures.bridge(name, int(item["keys"].get("pillar_distance") or 0), has_key(item, "backimage2"))
+        return figures.bridge(name, int(item["keys"].get("pillar_distance") or 0), has_key(item, "backimage2"),
+                              int(item["keys"].get("max_length") or 0))
     if obj == "tunnel":
         return figures.tunnel(name, has_key(item, "frontimage[nl]"))
     if obj == "roadsign":
