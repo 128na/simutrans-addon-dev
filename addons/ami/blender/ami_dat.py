@@ -1876,7 +1876,7 @@ def depot_floor_keys(kind, src):
 # セルの中のタイルの中心は (128, 159) で、描画位置は -64,-64（pak128。大きさに合わせて掛ける）
 ROPEWAY_OFFSET = f"{-64 * sheet_settings.SCALE},{-64 * sheet_settings.SCALE}"
 # 値（dat の値は 1/100 cr）。索は懸垂式モノレール（30000・600）の 2/3。駅は AMI の駅（STATION_STOP_VALUES）と同じ、駅舎は駅舎（STATION_HOUSE_VALUES）と同じ。
-# 支柱は 2 マスなぞって 1 本立てる（2 マス分の費用がかかる）ので、1 マスは半分の値にする。3〜4 マスに 1 本で、AMI の電化（CATENARY_VALUES の 4000・100）と桁がそろう
+# 旧い支柱（way-object）は 2 マスなぞって 1 本立てたので、1 マスは半分の値だった。支柱の way は 1 マスで 1 本なので、索の way にこの 1 マス分を足す。AMI の電化（CATENARY_VALUES の 4000・100）と桁がそろう
 ROPEWAY_CABLE_VALUES = dict(waytype="monorail_track", speed=45, cost=20000, maintenance=300, intro_year=1900)
 ROPEWAY_TOWER_VALUES = dict(cost=8000, maintenance=150, intro_year=1900, topspeed=999)
 # 支柱の way（#1675）は、索の way に支柱 1 マス分の値を足す。敷き直すと支柱の費用がかかる

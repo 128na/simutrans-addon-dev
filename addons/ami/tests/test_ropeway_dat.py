@@ -59,16 +59,30 @@ class RopewayTest(unittest.TestCase):
             for k, v in d.items():
                 if k.startswith("back"):
                     self.assertEqual(v, "-", (src, k))
-                elif k.startswith("front"):
-                    self.assertNotEqual(v, "-", (src, k))
             cable = keys(src, "ami_ropeway_cable")
+            # 重ねる索は、索の way の夏の絵と同じキーの集まりで、同じ列（行は 0）を指す（画素は同じ関数が引く）
+            want = {}
+            for k, v in cable.items():
+                if k.endswith("][0]") and k.startswith(("image", "diagonal")):
+                    want["front" + k[:-3]] = v.replace("ami_ropeway_cable.", "ami_ropeway_rope.")
+            self.assertEqual({k: v for k, v in d.items() if k.startswith("front") and "[" in k}, want, src)
             for name in MASTS:
                 mast = keys(src, name)
-                self.assertEqual({k for k in mast if not k.startswith("front")}, set(cable), (src, name))
-                # 端と分かれ道は支柱が無いので、手前の絵も無い
-                self.assertNotIn("frontimage[s][0]", mast)
-                self.assertNotIn("frontimage[nsew][0]", mast)
-                self.assertIn("frontimage[ns][0]", mast)
+                # 索の way と同じキーと列。冬の端（列 2〜5）だけが行 2 で、ほかは行 0
+                got = {k: v for k, v in mast.items() if k.startswith(("image", "diagonal"))}
+                fronts = {}
+                for k, v in cable.items():
+                    if not k.startswith(("image", "diagonal")):
+                        continue
+                    season, col = k[-2], int(v.split(",")[0].split(".")[-1])
+                    offset = v.split(",", 1)[1]
+                    row = 2 if season == "1" and 2 <= col < 6 else 0
+                    self.assertEqual(got.pop(k), f"{name}.{row}.{col},{offset}", (src, name, k))
+                    # 手前の脚は、直線・坂・角・斜め（支柱のある形）だけ
+                    if col < 2 or 6 <= col < 18:
+                        fronts["front" + k] = f"{name}.1.{col},{offset}"
+                self.assertEqual(got, {}, (src, name))
+                self.assertEqual({k: v for k, v in mast.items() if k.startswith("front")}, fronts, (src, name))
 
     def test_values(self):
         for name, want in (("ami_ropeway_cable", dict(topspeed="45", cost="20000", maintenance="300")),

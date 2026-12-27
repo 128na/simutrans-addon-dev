@@ -871,7 +871,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # ロープウェイ（#1513）: 地の色はモノレール。駅と駅舎は下の行
     ("ropeway_cable$", NameKind("monorail", "ロープウェイの索")),
     ("ropeway_tower_", NameKind("monorail", "ロープウェイの支柱", speed=False, mark="柱")),
-    ("ropeway_mast_", NameKind("monorail", "ロープウェイの支柱", speed=False)),
+    ("ropeway_mast_", NameKind("monorail", "ロープウェイの支柱")),
     ("ropeway_rope$", NameKind("monorail", "ロープウェイの索（重ねる）", speed=False, mark="重")),
     ("ropeway_(tram|cabin)$", NameKind("monorail", "ロープウェイのゴンドラ")),
     ("ropeway_hall$", NameKind("monorail", "ロープウェイの駅舎", speed=False, icon="station", mark="舎")),
