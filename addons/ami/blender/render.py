@@ -1612,6 +1612,7 @@ for _name, _kind in catalog.MARKINGS.items():
         n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl, arrow=MARKING_ARROW_STYLE, boundary_w=MARKING_BOUNDARY_W,
         shoulder=sd, color_wear=MARKING_COLOR_WEAR,  # 色の舗装・黄色の中央線はアスファルトの板を持たない（下の道路がそのまま見える）ので、道路の帯も重ねない
         snow_slope=SIDEWALK_ELEV_SNOW_SLOPE if k in R.MARKING_VERGE_KINDS else None,
+        side_snow=SIDEWALK_SNOW_SIDE if k in R.MARKING_VERGE_KINDS else None,
         road=None if k in (*R.MARKING_COLOR_KINDS, *R.MARKING_VERGE_KINDS) else _marking_road("expwy" if n in catalog.MARKINGS_EXPWY else "trunk"),
         **dict(dict(paving=pv, line=MARKING_EXPWY_LINE if n in catalog.MARKINGS_EXPWY else MARKING_LINE_WORN, thick_line=MARKING_LINE_CHIP), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _shoulder, _deck, _wall)
 SHEETS[catalog.ROAD_WALL_CLEAR] = lambda: R.marking_floor_sheet(catalog.ROAD_WALL_CLEAR, MARKING_LABEL)  # 絵の無い道路の壁（#706。アイコンとカーソルだけ）
