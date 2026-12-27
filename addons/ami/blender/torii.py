@@ -211,12 +211,13 @@ def _render(tag, sc):
 def sign_sheet(name, kind, road):
     """鳥居の標識（#1595）のシート name を描く。列 2〜5 が image[0]〜[3]（北 = 南北の道の手前、南 = 南北の道の奥、
     西 = 東西の道の奥、東 = 東西の道の手前。obj/roadsign.cc の calc_image は 奥の絵を車両の下、手前の絵を上に描く）。
+    列 6・7 は分けない全体の絵（南北・東西）で、行き止まりの北と東の frontimage が使う（ami_dat.sign_torii_dat_text）。
     まず鳥居の全体を描き、奥の柱だけを描いた型紙と色が合う画素と、影を、奥へ分ける（重ねると全体の絵に戻る）"""
     core.set_anchor(C.ROAD_CY)
     eevee = bpy.context.scene.eevee
     samples, eevee.taa_render_samples = eevee.taa_render_samples, P.SAMPLES
     px = PX_ROAD if road else PX
-    out = np.zeros((N, (FIRST_COLUMN + 4) * N, 4), np.uint8)
+    out = np.zeros((N, (FIRST_COLUMN + 6) * N, 4), np.uint8)
     out[...] = (*core.TRANSPARENT, 255)
     for k in range(2):
         whole = _render(f"{name}_{k}", _build(kind, k, False, px))
@@ -230,6 +231,8 @@ def sign_sheet(name, kind, road):
         for c, mask in zip(columns, (back, front)):
             x = (FIRST_COLUMN + c) * N
             out[:, x:x + N][mask] = whole[mask]
+        x = (FIRST_COLUMN + 4 + k) * N
+        out[:, x:x + N][whole[..., 3] > 0] = whole[whole[..., 3] > 0]
     eevee.taa_render_samples = samples
     C.save_rgba(R.sheet_path(name + ".png"), out)
     print(f"[sheet] {name}")

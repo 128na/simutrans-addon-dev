@@ -570,7 +570,9 @@
 
 - 標識（`obj=roadsign`）にしたのは、下の道を遊ぶ人が選べるようにするため。way の版（[参道の鳥居](#参道の鳥居の作り1504)）は路面が敷石に決まる
 - way の版を残した理由: 標識は雪の絵が無く、坂では絵が割れる（2026-12-27、OTRPv64 の画面。[#1595](https://github.com/128na/simutrans-addon-dev/issues/1595)）。名前と内部名と絵は変えない（前の版で置いた物が残る）
-- 絵は `blender/torii.py` の `sign_sheet`。列 0 はアイコン、列 1 はカーソル、列 2〜5 は北・南・西・東の向き（`image[0..3]`）。`frontimage` は書かない（本体の `obj/roadsign.cc` は行き止まりで手前の絵を読むが、makeobj の `descriptor/writer/roadsign_writer.cc`〔OTRP-KUTAv6、2026-12-27〕は `image[…]` だけを書く）
+- 絵は `blender/torii.py` の `sign_sheet`。列 0 はアイコン、列 1 はカーソル、列 2〜5 は北・南・西・東の向き（`image[0..3]`。奥と手前の半分）、列 6・7 は分けない全体の絵（南北・東西）
+- `frontimage[0..3]` は行き止まりのマス（向きが 1 つ）だけで使う。本体（`obj/roadsign.cc` の `calc_image`、OTRP-KUTAv6、2026-12-27）は、向きが 1 つのとき `image[i]` しか出さないので、無いと鳥居が半分になる。`image[i]` が奥の半分の南・西は向かいの手前の半分を重ね、手前の半分の北・東は全体の絵を上に重ねる（奥の柱も車両の上に描かれる）。makeobj 60.12 は `frontimage[…]` を書く（`makeobj DUMP` で 2 つ目の絵の一覧に入る。本体のソースの `descriptor/writer/roadsign_writer.cc` は `image[…]` だけ）
+- 値段は歩道用・道路用とも way の版と同じで、朱塗り 50・石 80・素木 30 cr（`obj=roadsign` の `cost` は cr 単位）
 - 道路用は柱を路面の外の端に寄せる（`PILLAR_PX_ROAD`）。40 km/h と一般道路では車線に柱が立たず、里道と土の道では道の脇の草に立つ。笠木の高さは歩道用と同じ
 - 平らな直線と行き止まりで使う。行き止まりに置いても、向きの絵は入れ替わらない（2026-12-27、OTRPv64 の画面。歩道と 40 km/h の道）
 - 車両は鳥居の下を通り、手前の柱と笠木は車両の上に、奥の柱は車両の下に描かれる（前後に正しく重なる）。交通（速さ・通り方）は変わらない。地図の設定 `roadsign_reverse_front_back` を使うと手前と奥の向きが入れ替わる

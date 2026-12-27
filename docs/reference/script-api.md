@@ -52,10 +52,6 @@
 | `sign_x(x, y, z).get_state()` | 信号の状態（0 = 停止、1 = 進行）。列車が通る間だけ 1 になる | ゲームで確認（2026-11-25、#278。`api_map_objects.cc` の `roadsign_get_state`） |
 | `vehicle_desc_x.get_available_vehicles(wt_rail)` の機関車 | 電化が要る機関車（`v.needs_electrification()` が真）は、架線の無い線路では出庫しても動かない（`convoy.get_state()` が 0 のまま）。試しの列車は電化不要の機関車を選ぶ | ゲームで確認（2026-11-25、#278。pak128 の先頭の機関車が `aceG_Head`（電化）で、車庫から動かなかった） |
 | 地図を回したときの座標と向き | スクリプトの座標・`ribi`・坂は、地図を回しても元の向きのまま（本体が画面の側との間で変換する）。`coord_to_string(coord(0, 0))` は画面の側の座標を返すので、回した数が分かる（0 回は `0,0`、1 回は右上の端 `x,0`、2 回は `x,y`、3 回は `0,y`）。向きごとに別の物を置くスクリプトは、ここから画面の向きを出す | `script/api_param.cc` の `coordinate_transform_t`、`script/api/api_scenario.cc` の `koord_to_string_intern`（OTRP-KUTAv6、コードの読み）。ゲームで確認（2026-12-23、#1171。OTRP v64 で画面の回すボタンを押し、3 つの向きを読んだ。`addons/ami/script_tools/verify_signal.py`） |
-| Squirrel の変数の名前に `base` を使う | 予約語なので、台本の構文エラーになる | ゲームで確認（2026-12-27、OTRPv64、#1594） |
-| `command_x.build_station` の向きの引数 | ribi（`dir` の値）を渡す | ゲームで確認（同上） |
-| 同じマスに、同じ速さの way-object を重ねて建てる | 置き換わらない（前の物が残る） | ゲームで確認（同上） |
-| `command_x.build_bridge`（始点と終点）と `command_x.build_bridge_at`（端の 1 点） | `build_bridge` は Ctrl を押して架けた形で、高い橋を先に選ぶ（岸の上に坂を作って上げる）。`build_bridge_at` は道の端を 1 回押して架けた形（Ctrl なし）。橋の上の way の違いは [AMI の道路の作り](../../addons/ami/docs/objects/road.md) | 本体の `script/api/api_command.cc` の `build_bridge`（フラグ 2 = Ctrl）・`build_bridge_at`（0）、`simtool.cc` の `tool_build_bridge_t::do_work`、`bauer/brueckenbauer.cc` の `find_end_pos` の `high_bridge`（OTRP-KUTAv6 の `c0e87f65a`、コードの読み）。岸の坂はゲームで確認（2026-12-27、OTRPv64、#1594） |
 
 ## 5. 車両を止めて撮る
 
@@ -163,3 +159,12 @@
 | 降雪の台地に森を植える | 極地の気候のままでは `tool_forest` を流しても木が植わらない。植える間だけ `command_x.change_climate_at` で `cl_tundra` にし、植えた後に戻すと、木は残り雪の絵になる |
 | 種類の違う道の T 字 | 後から敷いた道の絵になる。幹線の絵を通すときは、枝の道を先に敷く |
 | 停留所の名札 | 撮影にも写る。スクリプトで消す方法は見つけていない |
+
+## 19. 敷く呼び出しと台本の決まり
+
+| 使い方 | 意味 | 確かめた場所（日付） |
+|---|---|---|
+| Squirrel の変数の名前に `base` を使う | 予約語なので、台本の構文エラーになる | ゲームで確認（2026-12-27、OTRPv64、#1594） |
+| `command_x.build_station` の向きの引数 | ribi（`dir` の値）を渡す | ゲームで確認（同上） |
+| 同じマスに、同じ速さの way-object を重ねて建てる | Ctrl を押さない建設（`command_x.build_wayobj`）では置き換わらない（前の物が残る） | ゲームで確認（同上） |
+| `command_x.build_bridge`（始点と終点）と `command_x.build_bridge_at`（端の 1 点） | `build_bridge` は Ctrl を押して架けた形で、高い橋を先に選ぶ（岸の上に坂を作って上げる）。`build_bridge_at` は道の端を 1 回押して架けた形（Ctrl なし）。橋の上の way の違いは [AMI の道路の作り](../../addons/ami/docs/objects/road.md) | 本体の `script/api/api_command.cc` の `build_bridge`（フラグ 2 = Ctrl）・`build_bridge_at`（0）、`simtool.cc` の `tool_build_bridge_t::do_work`、`bauer/brueckenbauer.cc` の `find_end_pos` の `high_bridge`（OTRP-KUTAv6 の `c0e87f65a`、コードの読み）。岸の坂はゲームで確認（2026-12-27、OTRPv64、#1594） |

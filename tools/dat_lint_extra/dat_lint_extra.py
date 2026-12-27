@@ -49,6 +49,7 @@ def _pattern_re(fmt):
 
 
 OBJ_TYPES["roadsign"]["patterns"].append("diagonal[%i]")  # 斜めの絵。キー表の後の版（本家の makeobj 60.12 で書けることを確かめた。#1453）
+OBJ_TYPES["roadsign"]["patterns"].append("frontimage[%i]")  # 手前の絵。同上（DUMP で 2 つ目の絵の一覧に入る。#1595）
 _PATTERNS = {n: [_pattern_re(f) for f in t["patterns"]] for n, t in OBJ_TYPES.items()}
 _GROUP = re.compile(r"\[([^\]]*)\]")
 _INT_READERS = ("get_int", "get_int64", "get_int_clamped")
@@ -229,7 +230,7 @@ def self_test():
         if got:
             print("self-test: %r が誤検出された: %s" % (line, got))
             bad += 1
-    got = lint("obj=roadsign\nname=t\nwaytype=water\ndiagonal[7]=a.0.0\n")
+    got = lint("obj=roadsign\nname=t\nwaytype=water\ndiagonal[7]=a.0.0\nfrontimage[3]=a.0.0\n")
     if got:
         print("self-test: roadsign の diagonal[7] が誤検出された: %s" % got)
         bad += 1

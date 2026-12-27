@@ -1754,15 +1754,21 @@ def plaza_item_dat_text(name, kind):
     return NL.join(out) + NL
 
 
+SIGN_TORII_FRONT = (4, 0, 3, 5)  # 北・南・西・東の frontimage の列（TORII_COLUMN から）
+
+
 def sign_torii_dat_text(name, material, road):
     """鳥居の標識（#1595。catalog.SIGN_TORII）。歩道用は waytype=water、道路用は road。車の動きは変えない（single_way・free_route などを付けない）。
-    image[0]〜[3] はシートの列 2〜5（奥と手前の切り分けは torii.sign_sheet）。frontimage は書かない（makeobj が読まずに捨てる）"""
+    image[0]〜[3] はシートの列 2〜5（奥と手前の切り分けは torii.sign_sheet）。値の cost は cr 単位（makeobj が 100 倍する）。
+    frontimage は、つながる向きが 1 つのマス（行き止まり）だけで使う。本体は image[i] を車両の下、frontimage[i] を上に描くので、
+    image[i] が奥の半分の南・西は向かいの手前の半分を重ね、image[i] が手前の半分の北・東は全体の絵（列 6・7）を上に重ねる"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。鳥居の標識（下の路面を選べる。{'道路' if road else '歩道'}用）。シートは blender/render.py が描く（torii.py。#1595）",
                 "roadsign", name, ROADSIGN_INTRO_YEAR, before=[f"waytype={'road' if road else 'water'}"],
-                after=[f"cost={SIDEWALK_TORII_VALUES[material]['cost']}", "offset_left=0",
+                after=[f"cost={SIDEWALK_TORII_VALUES[material]['cost'] // 100}", "offset_left=0",
                        f"icon=> {name}.0.0", f"cursor={name}.0.1,{ROADSIGN_OFFSET}"])
     for i in range(4):
-        out.append(f"image[{i}]={name}.0.{TORII_COLUMN + i},{ROADSIGN_OFFSET}")
+        out += [f"image[{i}]={name}.0.{TORII_COLUMN + i},{ROADSIGN_OFFSET}",
+                f"frontimage[{i}]={name}.0.{TORII_COLUMN + SIGN_TORII_FRONT[i]},{ROADSIGN_OFFSET}"]
     return NL.join(out) + NL
 
 
