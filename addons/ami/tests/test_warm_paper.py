@@ -45,6 +45,17 @@ class WarmPaperTest(unittest.TestCase):
         for y, x in zip(ys, xs):  # どの白の画素も、上下左右の 2 つ以上が白（点々にならない）
             self.assertGreaterEqual(int(white[y - 1, x]) + int(white[y + 1, x]) + int(white[y, x - 1]) + int(white[y, x + 1]), 2)
         self.assertFalse(white[10].any())  # 下の縁は橙
+        self.assertLess(float(ys.mean()), 6)  # 面の中心（6 行目）より上寄り
+
+    def test_each_face_gets_its_own_white(self):
+        a = np.zeros((16, 512, 4), np.uint8)
+        a[2:8, 2:8] = WHITE + (255,)      # 離れた面
+        a[2:8, 12:18] = WHITE + (255,)
+        a[2:8, 250:262] = WHITE + (255,)  # マスの境（256）をまたぐ
+        self.warm(a)
+        white = (a[..., :3] == WHITE).all(-1) & (a[..., 3] == 255)
+        for x0, x1 in ((2, 8), (12, 18), (250, 256), (256, 262)):  # 36 画素の面ごとに 12
+            self.assertEqual(int(white[:, x0:x1].sum()), 12, (x0, x1))
 
     def test_ratio(self):
         for name in SHEETS:

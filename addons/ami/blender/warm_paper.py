@@ -41,7 +41,7 @@ def _by_light(face):
 
 
 def warm(rgba):
-    """シート（高さ, 幅, RGBA）の紙の画素を書き換えて返す。形が同じ面は、どのマスでも同じ模様になる"""
+    """シート（高さ, 幅, RGBA）の紙の画素を書き換えて返す。1px の面は白が残らず橙になる"""
     paper = (rgba[..., :3] == np.array(SPECIAL["light_white"][0])).all(axis=2) & (rgba[..., 3] > 0)
     for face in _faces(paper):
         for y, x in _by_light(face)[int(len(face) * WHITE_SHARE + 0.5):]:

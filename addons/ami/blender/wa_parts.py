@@ -265,7 +265,7 @@ class Builder:
 
     def shoji(self, side, plane, u0, u1, z0, z1, n, lit=(), rail=True):
         """障子の並び n 枚。lit は灯る枚の番号。桟は 2px、紙は 3〜5px。
-        日陰の面の灯る枚は、下が紙・上がガラス（昼 #57656F・夜 #D3C380）。紙全体を #C1B1D1 にすると昼に藤色に見えるので、材質は #E3E3FF にし、描いた後に warm_paper.py で混ぜる（#1580）"""
+        日陰の面の灯る枚は、下が紙・上がガラス（昼 #57656F・夜 #D3C380）。紙全体を #C1B1D1 にすると昼に藤色に見えるので、材質は #E3E3FF にし、描いた後に warm_paper.py で塗り分ける（#1580）"""
         shade = side == self.shade
         w, zm = (u1 - u0) / n, z0 + (z1 - z0) * 0.40
         self.add(SASH, fbox(side, plane, u0 - 0.14, u1 + 0.14, z0 - 0.14, z1 + 0.14, 0, 0.07))

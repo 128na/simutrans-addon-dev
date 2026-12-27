@@ -13,7 +13,7 @@ from PIL import Image
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 CLEAR = (231, 255, 255)   # 透明色
 RING = (0xC1, 0xB1, 0xD1)  # 行灯の足元の光の輪
-PAPER = ((0xE3, 0xE3, 0xFF), (0xC1, 0xB1, 0xD1))  # 行灯の紙（描いた後に 2 色を混ぜる。#1580）
+PAPER = ((0xE3, 0xE3, 0xFF), (0xC1, 0xB1, 0xD1))  # 行灯の紙（描いた後に 2 色で塗り分ける。#1580）
 N = 128 * 2
 VALUES = {"stone": ["3000", "60", "1000"], "log": ["2000", "40", "1000"], "stone_andon": ["4000", "80", "1010"]}
 LAYER = {"back": "backimage", "front": "frontimage"}
