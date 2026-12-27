@@ -330,7 +330,7 @@
 
 - 敷石の歩道の way の版（`obj=way`・`waytype=water`）。値は敷石の歩道と同じ。柵・街灯・花壇・街路樹の way-object はそのまま重なる（2026-12-27、ゲームで確かめた）
 - 本体が自動で敷く道には使われない。町が敷くのは道路（waytype=road）だけで、運河の道具の初期の選びは速さ 1 の水の way のどれかになる（敷石の歩道も同じ。2026-12-27、コードの読み）
-- 絵は `blender/weeds_walk.py`。敷石の歩道のシートに草を重ねる（Blender の形は作らない）。敷石の歩道を描き直したら `python -X utf8 ../../tools/blender/render_parallel.py ami_sidewalk_weeds_sparse ami_sidewalk_weeds_dense` で描き直し、アイコンは `blender/icons.py` に同じ 2 つを渡して描き直す
+- 絵は `blender/weeds_walk.py`。敷石の歩道のシートに草を重ねる（Blender の形は作らない）。敷石の歩道を描き直したら `python -X utf8 ../../tools/blender/render_parallel.py ami_sidewalk_weeds_sparse ami_sidewalk_weeds_dense` で描き直し、アイコンは `blender/icons.py` に同じ 2 つを渡して描き直す。描き直し忘れは `tests/test_sidewalk_weeds.py` が下地の指紋（`BASE_SHA256`）で落とすので、描き直したら書き換える
 - 雪の草は枯れ草色で、数は夏の半分以下。緑は残さない
 - 絵は 1 形につき 1 枚なので、長い直線では雪の株の並びに 1 マスの繰り返しがうっすら残る
 

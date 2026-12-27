@@ -3,6 +3,7 @@
 値は敷石の歩道と同じ。草のシートは敷石の歩道のシートから作る（weeds_walk.py）ので、敷石の外の画素を変えず、雪の草は夏の半分以下。
 敷石の歩道を描き直したら、草の版も描き直す（`render_parallel.py ami_sidewalk_weeds_sparse ami_sidewalk_weeds_dense`）。
 """
+import hashlib
 import os
 import re
 import sys
@@ -16,6 +17,11 @@ AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 TOOLS = os.path.join(AMI, "..", "..", "tools", "blender")
 STUBS = ("bpy", "bmesh", "mathutils", "mathutils.geometry", "mathutils.bvhtree", "bpy_extras", "bpy_extras.object_utils")
 sys.path.insert(0, os.path.join(AMI, "blender"))
+
+# 草の版を描いたときの敷石の歩道のシートの画素の指紋。敷石の歩道を描き直したら、草の版も描き直してから書き換える
+BASE_SHA256 = "b7eee70972d8bd4b8b429d18541a504df150c597ef731007a86326bd55a2e22b"
+# 描き直しの比べで許す画素の数。縁の丸めは計算の環境で変わる（2026-12-27、CI の Linux と手元の Windows で少ない版が 20 画素違った）
+ROUNDING_PIXELS = 100
 
 
 def specials():
@@ -65,8 +71,13 @@ class SidewalkWeedsTest(unittest.TestCase):
         sparse, dense = (counts[f"{catalog.SIDEWALK}_weeds_{k}"] for k in ("sparse", "dense"))
         self.assertLess(sparse, dense)
 
-    def test_committed_sheets_match_the_current_sidewalk_and_code(self):
-        """敷石の歩道か weeds_walk.py を直して描き直し忘れると落ちる。アイコンとカーソルは icons.py が描くので比べない"""
+    def test_base_sidewalk_is_the_one_the_weeds_were_drawn_on(self):
+        import catalog
+        got = hashlib.sha256(sheet(catalog.SIDEWALK).astype(np.uint8).tobytes()).hexdigest()
+        self.assertEqual(got, BASE_SHA256, "敷石の歩道が変わった。草の版を描き直して BASE_SHA256 を書き換える")
+
+    def test_committed_sheets_match_the_current_code(self):
+        """weeds_walk.py を直して描き直し忘れると落ちる。アイコンとカーソルは icons.py が描くので比べない"""
         import catalog
         with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in STUBS}), mock.patch.object(sys, "path", [TOOLS] + sys.path):
             import weeds_walk
@@ -75,7 +86,7 @@ class SidewalkWeedsTest(unittest.TestCase):
             out = weeds_walk.make_sheet(look, ref, specials()).astype(int)
             diff = (out != sheet(name)).any(-1)
             diff[:256, :512] = False
-            self.assertFalse(diff.any(), f"{name}: 描き直すと {int(diff.sum())} 画素が変わる")
+            self.assertLessEqual(int(diff.sum()), ROUNDING_PIXELS, f"{name}: 描き直すと画素が変わる")
 
 
 if __name__ == "__main__":
