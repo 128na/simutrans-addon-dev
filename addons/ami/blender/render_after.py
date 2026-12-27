@@ -48,8 +48,6 @@ _after(catalog.POWER_TUNNEL, catalog.POWER_UNDER)  # 地中の送電線の坑口
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
 for _n in catalog.SIDEWALK_TORII:  # 参道の鳥居（#1504）のアイコンは、歩道の敷石のシートも読む
     _after(_n, catalog.SIDEWALK)
-for _n in catalog.SIDEWALK_WEEDS:  # 草の生えた歩道（#1517）は、敷石の歩道のシートを下地に読む
-    _after(_n, catalog.SIDEWALK)
 for _n, _b in catalog.SIDEWALK_ROADS.items():  # 道路の属性の歩道のアイコンは、元の歩道のシートから作る（#1180）
     _after(_n, _b)
 for _r in catalog.ROADS:  # 雪の絵の端は線路の雪の絵へなじませるので、線路のシートも読む（#1348）
@@ -74,6 +72,10 @@ if sheet_settings.SCALE == 1:
 if sheet_settings.SCALE == 1:
     for _n in catalog.ROAD_WEARS:
         _after(_n, catalog.ROAD_WEAR_SOURCE)
+# 草の生えた歩道（#1517）: 敷石の歩道のシートを下地に読む。これも pak128 だけに描く
+if sheet_settings.SCALE == 1:
+    for _n in catalog.SIDEWALK_WEEDS:
+        _after(_n, catalog.SIDEWALK)
 # 車庫: 戸口の奥の床に pak128 の src/ の way のシートを読む。ほかの大きさの回は src/ を書かないので待たない
 if sheet_settings.SCALE == 1:
     for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
