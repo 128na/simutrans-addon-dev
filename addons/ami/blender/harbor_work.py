@@ -1,9 +1,9 @@
-"""荷と客を扱う岸壁の停留所の版と、漁港の飾り（軽トラック・フォークリフト・岸に泊まる漁船。#1691）。
+"""荷と客を扱う岸壁の停留所の版、漁船が横付けしている岸壁の版、漁港の飾り（軽トラック・フォークリフト。#1691）。
 
-- 荷役の版は岸壁の停留所の版（quay.py）の部品に、目印を 1 つ足すだけ
+- 岸壁の 2 つの版は、停留所の版（quay.py）の部品に、魚箱の山か漁船を足す
 - 飾りは fishing.py の KINDS に足し、fishing.sheet で描く
 - 車は m で書き（+x が前。apron_vehicles.metres）、等倍で形が読めるよう実物の比より大きくする（TRUCK_K・LIFT_K）
-- 泊まる漁船は水面 z = 0 から上だけを作る（海の升では、水面より下に描いた物も見えてしまうため）
+- 漁船は、水の升に建物を建てられない（本体の square_is_free）ので、停留所の版の絵を水の側の升へ張り出して描く。水面 z = 0 から上だけを作る
 """
 import contextlib
 import math
@@ -28,7 +28,6 @@ BLUE, PALE = (74, 118, 150), (216, 216, 206)
 # 泊まる漁船。帯は緑にして、引き揚げた漁船（青の線）と見分ける
 SHIP = dict(boot=(112, 54, 46), hull=(234, 234, 226), band=(50, 122, 100), rim=(214, 216, 208), inside=(164, 174, 170), deck=(128, 150, 140),
             cabin=(230, 230, 222), glass=(40, 54, 66), roof=(196, 206, 204), hatch=(206, 202, 186), mast=(150, 152, 148))
-DAVIT, DAVIT_DK, LADDER = (188, 146, 72), (144, 110, 56), (200, 160, 82)
 
 
 # ---------------------------------------------------------------- 共通の部品
@@ -133,7 +132,7 @@ def forklift(k):
     pallet_load(k.at(2.45, 0.55, 0, 90), ((3, BLUE, None), (3, BLUE, F.ICE), (3, PALE, F.ICE), (2, BLUE, F.ICE)))
 
 
-# ---------------------------------------------------------------- 岸に泊まる漁船
+# ---------------------------------------------------------------- 岸に横付けした漁船
 SHIP_SIZE = dict(length=8.3, width=2.55, height=1.05, sheer=0.95, rake=1.15, stern=0.86)
 SHIP_Y = 5 - 0.45 - SHIP_SIZE["width"] / 2   # 船の中心線。岸の辺との間は 0.45
 # 舷の高さの割合・そこの幅の割合・その下の帯の色
@@ -226,37 +225,21 @@ F.KINDS.update(kei_truck=kei_truck, forklift=forklift, moored_boat=moored_boat)
 
 
 # ---------------------------------------------------------------- 荷役の版の目印
-def ladder(k, x):
-    """水に面した壁（-y の辺）のはしご。水面から車止めの上まで"""
-    y, top = -5 - 0.16, C.H + 0.62
-    for s in (-1, 1):
-        k.box(x + s * 0.40, y, 0.05, 0.14, 0.14, top - 0.05, LADDER)
-        k.box(x + s * 0.40, y + 0.38, top - 0.12, 0.14, 0.80, 0.12, LADDER)
-    for i in range(5):
-        k.box(x, y, 0.22 + 0.44 * i, 0.80, 0.12, 0.13, LADDER)
+# 向き（水の側が南・東・北・西）ごとの、パレットの位置と積み方。同じ岸に並べると同じ絵が続くので、向きの違う岸どうしで形を変える
+PILES = (
+    ((-2.75, -3.30), ((3, BLUE, None), (2, PALE, F.ICE), (2, CRATE, None), (1, BLUE, F.ICE))),
+    ((2.35, -3.30), ((2, BLUE, F.ICE), (3, BLUE, None), (1, PALE, F.ICE), (2, CRATE, None))),
+    ((-2.35, -3.20), ((2, CRATE, None), (3, BLUE, None), (2, BLUE, F.ICE), (1, PALE, F.ICE))),
+    ((2.75, -3.20), ((3, BLUE, None), (1, CRATE, None), (2, PALE, F.ICE), (2, BLUE, F.ICE))),
+)
 
 
-def davit(k, x, y):
-    """手動の荷揚げの柱。台・柱・水の上へ出した腕・綱と鉤"""
-    k.box(x, y, 0, 0.95, 0.95, 0.26, F.BASE)
-    k.tube([(x, y, 0.26), (x, y, 2.75)], 0.16, DAVIT, 10)
-    k.tube([(x, y + 0.45, 2.62), (x, y - 1.95, 3.05)], 0.13, DAVIT, 8)
-    k.tube([(x, y, 1.55), (x, y - 1.05, 2.82)], 0.09, DAVIT_DK, 6)
-    k.box(x, y + 0.24, 0.95, 0.46, 0.30, 0.42, IRON)                        # 手回しの巻胴
-    k.tube([(x, y - 1.85, 3.0), (x, y - 1.85, 1.75)], 0.07, IRON, 6)
-    k.box(x, y - 1.85, 1.50, 0.24, 0.24, 0.30, F.FLAG)
-
-
-def mark(variant, sides, zt, snow):
-    """荷役の版の目印（sides は水の側、zt は天端の高さ）。variant は "a" か "b" """
+def pile(sides, zt, snow):
+    """荷役の版の目印の、天端の水際に積んだ魚箱（sides は水の側、zt は天端の高さ）"""
     before = set(bpy.context.scene.objects)
-    k = F.Kit(quay.SIDES["stop"].index(sides))                              # 中の座標では、水が -y
-    if variant == "a":
-        pallet_load(k.at(-2.75, -3.30, zt), ((3, BLUE, None), (2, PALE, F.ICE), (2, CRATE, None), (1, BLUE, F.ICE)))
-    else:
-        davit(k.at(0, 0, zt), -3.2, -3.55)
-        if sides in "SE":
-            ladder(k, 0.75)
+    layout = quay.SIDES["stop"].index(sides)
+    (x, y), tiers = PILES[layout]
+    pallet_load(F.Kit(layout).at(x, y, zt), tiers)                          # 中の座標では、水が -y
     obs = [ob for ob in bpy.context.scene.objects if ob not in before]
     for ob in obs if snow else ():
         if not ob["snowless"]:
@@ -277,5 +260,5 @@ def boat_sheet(name, snow):
 
 
 def cargo_sheet(name, snow):
-    variant = "b" if name.endswith("_b") else "a"
-    quay.sheet(name, "stop", snow, parts=lambda kind, sides, zt, s: quay.edge_parts(sides, zt, s) + mark(variant, sides, zt, s))
+    """荷と客を扱う岸壁の停留所の版。岸壁の停留所の版に、魚箱の山を足す"""
+    quay.sheet(name, "stop", snow, parts=lambda kind, sides, zt, s: quay.edge_parts(sides, zt, s) + pile(sides, zt, s))

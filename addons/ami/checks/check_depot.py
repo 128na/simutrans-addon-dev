@@ -70,7 +70,9 @@ OVERHANG = {**{n: 4 for n in CANOPIES}, "ami_rail_station": 26, "ami_quay_wall_s
             # 出角の隣の端の版（#1681。quay.py の end_sheet）: 手前の絵が、隣の出角の升まるごとを覆う（角の升は空ける。ゲームの画面で欠けは無かった）
             "ami_quay_stop_left": 5136, "ami_quay_stop_right": 5136, "ami_quay_wall_stop_left": 5232, "ami_quay_wall_stop_right": 5232,
             "ami_quay_light_stop": 12,  # 灯つきの岸壁（#1659）: 雪の灯器の上の雪が、箱の斜めの辺の外へ出る（ゲームの画面で欠けは無かった）
-            "ami_wave_stop": 280, "ami_wave_stop_left": 2100, "ami_wave_stop_right": 1900,
+            "ami_wave_stop": 280,
+            "ami_quay_boat_stop": 800,  # 漁船の着いた岸壁（#1691）: 船が水の側の升へ張り出す（pak128 の数。256 は 4 倍）
+             "ami_wave_stop_left": 2100, "ami_wave_stop_right": 1900,
             **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same", "same_reverse")}}
 # 決まった配置だけ、もっと出てよい物（名前 → (配置の始め, 終わり, 上限)。#1354）: 画面の縦の斜め（16〜31）の上屋は、角の三角のマスの屋根が、ホームの外の縁の
 # 上を通ってタイルの左右の角の外へ出る（夏 60〜75・雪 61〜79 画素。ゲームの画面で、隣の列車・駅舎・ホームとの重なりに欠けは無かった）

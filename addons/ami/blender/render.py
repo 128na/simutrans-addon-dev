@@ -62,6 +62,8 @@
                                      出角の隣に置く端の版（left・right。直線の停留所の絵に角の升まるごとを足す。quay.py の end_sheet。#1681）
     src/ami_quay_wall_<形>.png       胸壁つきの岸壁（stop・corner・inner。並びは岸壁と同じ。breakwater.py。#1646）
     src/ami_lighthouse_<色>.png      小さな灯台（red・white。列 = 向き 4 つ、行 = 夏・雪の奥の絵と、夏・雪の灯。breakwater.py。#1646）
+    src/ami_quay_cargo_stop.png・ami_quay_boat_stop.png
+                                     荷と客を扱う停留所の版（魚箱の山）と、漁船が横付けした停留所の版（並びは ami_quay_stop と同じ。harbor_work.py。#1691）
     src/ami_quay_<形>.png            岸壁の護岸（straight・corner・inner の建物と、stop の船の停留所。水の側 4 向き、夏・雪。quay.py。#1638）
     src/ami_wave_stop*.png           消波ブロックの船の停留所（真っすぐと、出角の隣の left・right。並びは ami_quay_stop と同じ。wave_blocks.py。#1650）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
@@ -114,7 +116,7 @@ import fishing_sheds  # noqa: E402,F401  漁港の番屋と漁具倉庫（#1658�
 import market  # noqa: E402  漁港の荷さばき場（#1645）
 import breakwater  # noqa: E402  胸壁つきの岸壁と灯台（#1646）
 import quay  # noqa: E402  岸壁の護岸と明るいコンクリートの舗装（#1638）
-import harbor_work  # noqa: E402  荷役の岸壁・軽トラック・フォークリフト・泊まる漁船（#1691）
+import harbor_work  # noqa: E402  荷役の岸壁・漁船の着いた岸壁・軽トラック・フォークリフト（#1691）
 import quay_lights  # noqa: E402  岸壁の照明（#1659）
 import apron_vehicles  # noqa: E402  空港の作業車と消防車庫（#1693）
 import apron_light  # noqa: E402  駐機場の照明塔（#1694）
@@ -1899,8 +1901,7 @@ for _n, _v in catalog.SIDEWALK_LIGHTS.items():
     SHEETS[_n] = (lambda n, v: lambda: sidewalk_lights.sheet(n, v))(_n, _v)
 # 岸壁の照明（#1659）: 舗装の版の way-object と、柱を載せた岸壁の停留所の版（quay_lights.py）
 SHEETS[catalog.QUAY_LIGHT] = lambda: quay_lights.sheet(catalog.QUAY_LIGHT)
-for _name in catalog.QUAY_CARGO_STOPS:
-    SHEETS[_name] = (lambda n: lambda: harbor_work.cargo_sheet(n, ROAD_SNOW))(_name)
+SHEETS[catalog.QUAY_CARGO_STOP] = lambda: harbor_work.cargo_sheet(catalog.QUAY_CARGO_STOP, ROAD_SNOW)
 SHEETS[catalog.QUAY_BOAT_STOP] = lambda: harbor_work.boat_sheet(catalog.QUAY_BOAT_STOP, ROAD_SNOW)
 SHEETS[catalog.QUAY_LIGHT_STOP] = lambda: quay_lights.stop_sheet(catalog.QUAY_LIGHT_STOP, ROAD_SNOW)
 # 駐機場の照明塔（#1694。apron_light.py）

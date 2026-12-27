@@ -539,9 +539,8 @@ FISHING_BUILDINGS = {f"{PREFIX}fishing_{_n}": _v for _n, _v in {
     "kei_truck": ("kei_truck", "pave"), "forklift": ("forklift", "pave"),
     "banya": ("banya", "pave"), "banya_grass": ("banya", "grass"), "gear_shed": ("gear_shed", "pave"), "gear_shed_grass": ("gear_shed", "grass")}.items()}
 FISHING_LAYOUTS = 4
-# 荷と客を扱う岸壁の停留所の版（#1691）。絵は harbor_work.py。b は段 1 で比べる案
+# 荷と客を扱う岸壁の停留所の版（#1691）。絵は harbor_work.py
 QUAY_CARGO_STOP = f"{PREFIX}quay_cargo_stop"
-QUAY_CARGO_STOPS = (QUAY_CARGO_STOP, f"{QUAY_CARGO_STOP}_b")
 # 小さな漁船が横付けしている岸壁の停留所の版（#1691）。水の升に建物は建てられないので、停留所の絵を海へ張り出す。値は岸壁の停留所の版と同じ
 QUAY_BOAT_STOP = f"{PREFIX}quay_boat_stop"
 # 歩道の way の全部（地上の種類と高架）。dat・シート・アイコンの決まりは同じ
@@ -866,6 +865,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
     ("quay_stop(_left|_right)?$", NameKind("canal", "岸壁の護岸（船の停留所）", speed=False, icon="quay_stop", mark="岸")),  # #1638
     ("quay_light_stop$", NameKind("canal", "灯つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="灯")),  # #1659
+    ("quay_cargo_stop$", NameKind("canal", "荷役の岸壁（船の停留所）", speed=False, icon="quay_stop", mark="荷")),  # #1691
+    ("quay_boat_stop$", NameKind("canal", "漁船の着いた岸壁（船の停留所）", speed=False, icon="quay_stop", mark="船")),  # #1691
     ("quay_wall_stop(_left|_right)?$", NameKind("canal", "胸壁つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="波")),  # #1646
     ("quay_", NameKind("canal", "岸壁の護岸", speed=False)),
     ("lighthouse_", NameKind("canal", "小さな灯台", speed=False)),  # #1646
