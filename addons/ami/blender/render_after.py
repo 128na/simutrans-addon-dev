@@ -48,6 +48,8 @@ for _t, (_v, _k) in catalog.SIDEWALK_TREES.items():
     if catalog.SIDEWALK_TREE_KINDS[_k][2]:
         _after(_t, *(_n for _n, _hv in catalog.SIDEWALK_HEDGES.items() if _hv == _v))
 _after(catalog.POWER_TUNNEL, catalog.POWER_UNDER)  # 地中の送電線の坑口（#1523）のアイコンは、中の洞道のシートから作る
+for _n in catalog.QUAY_BUILDINGS:  # 護岸の建物の版（#1638）は、奥の辺の柵を隠すのに舗装と停留所の版のシートを読む
+    _after(_n, catalog.QUAY_PAVING, catalog.QUAY_STOP)
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
 for _n in catalog.SIDEWALK_TORII:  # 参道の鳥居（#1504）のアイコンは、歩道の敷石のシートも読む
     _after(_n, catalog.SIDEWALK)

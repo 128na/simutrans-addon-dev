@@ -304,6 +304,8 @@ def figure_of(item, ctx):
             return figures.depot(name, t["CARRIER"][wt])
         if item["type"] == "stop":
             return figures.stop(name, ctx.carrier(name, wt), layouts, wt == "air" or "ropeway" in name)
+        if item["type"] == "harbour":
+            return figures.harbour(name)
         if item["type"] == "extension":
             return figures.extension(name, ctx.carrier(name, wt), t["EXT_STOP"][wt], w, h)
     return figures.Figure()

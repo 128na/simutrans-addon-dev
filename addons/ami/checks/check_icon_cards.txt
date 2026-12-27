@@ -143,6 +143,7 @@ ami_power_500 power way 500 - - - 500
 ami_power_500r power way 500 - - 赤 500赤
 ami_power_66 power way 66 - - - 66
 ami_power_66p power way 66 - - 柱 66柱
+ami_quay_stop canal quay_stop 岸 - - - 岸
 ami_rail_ballast rail way 160 - - - 160
 ami_rail_ballast_base_back rail way 160 - - 後 160後
 ami_rail_ballast_base_center rail way 160 - - 中 160中
@@ -335,6 +336,8 @@ ami_sidewalk_bridge_stairs road bridge 1 - bridge - 1
 ami_sidewalk_bridge_suspension road bridge 1 - bridge - 1
 ami_sidewalk_bridge_wood road sidewalk 橋 - elev - 橋
 ami_sidewalk_bridge_wood_road road sidewalk 橋 - elev 道 橋道
+ami_sidewalk_concrete road sidewalk 歩 - - - 歩
+ami_sidewalk_concrete_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_elev road sidewalk 歩 - elev - 歩
 ami_sidewalk_flowers_pink_back road wall 緑 - - 後 緑後
 ami_sidewalk_flowers_pink_front road wall 緑 - - 前 緑前

@@ -366,6 +366,17 @@ def extension(name, carrier, stop_name, w, h):
     return fig
 
 
+def harbour(name):
+    """1×1 の船の停留所を 4 向き。1 マスの海を掘り、周りの直線の海岸の坂に建てる"""
+    fig = Figure()
+    fig.cmd("SEA", 1, 1)
+    for x, y in ((1, 0), (0, 1), (2, 1), (1, 2)):
+        fig.cmd("ST", x, y, name, -1)
+        fig.check("building", x, y, name)
+    fig.size(3, 3)
+    return fig
+
+
 def landmark(name, w, h, layouts):
     """名所の建物の全部の向き。2 段に寄せて並べる（間は 1 タイル）"""
     fig = Figure()
