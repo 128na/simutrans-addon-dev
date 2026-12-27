@@ -60,6 +60,27 @@ class QuayDat(unittest.TestCase):
             self.assertTrue(build.belongs("ami_scenery.pak", name), name)
 
 
+class QuayLightDat(unittest.TestCase):
+    """岸壁の照明（#1659）: 停留所の版は値が岸壁の停留所の版と同じで、手前の絵（夜の灯）を行 2・3 に持つ"""
+
+    STOP = "ami_quay_light_stop"
+
+    def test_stop(self):
+        keys = ("type=", "cost=", "maintenance=", "capacity=", "level=", "dims=")
+        for folder, offset in (("src", "-64,-32"), ("src256", "-128,-64")):
+            text = read(folder, self.STOP)
+            self.assertEqual([l for l in text.splitlines() if l.startswith(keys)], [l for l in read(folder, STOP).splitlines() if l.startswith(keys)])
+            for layout in range(4):
+                for season in (0, 1):
+                    self.assertIn(f"backimage[{layout}][0][0][0][0][{season}]={self.STOP}.{season}.{layout},{offset}\n", text)
+                    self.assertIn(f"frontimage[{layout}][0][0][0][0][{season}]={self.STOP}.{2 + season}.{layout},{offset}\n", text)
+
+    def test_packed(self):
+        import build
+        self.assertTrue(build.belongs("ami_scenery.pak", self.STOP))
+        self.assertTrue(build.belongs("ami_extra.pak", "ami_sidewalk_light_quay"))
+
+
 WAVES = ("ami_wave_stop", "ami_wave_stop_left", "ami_wave_stop_right")
 
 

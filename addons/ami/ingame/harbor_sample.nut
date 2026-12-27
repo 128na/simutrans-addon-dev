@@ -85,7 +85,8 @@ function quay() {
     // 空ける所: 水路、pak の停留所、斜路、消波ブロックの場所
     if (n == 0 || n == 4 || (y == 1 && (x == 2 || x == 3 || x == 4 || x == 13)) || (y == 10 && x >= 11 && x <= 14)) continue;
     local w = walled(x, y) ? "wall_" : "";
-    if (n == 2) todo.append([x, y, "ami_quay_" + w + "stop"]);
+    // 岸壁の灯（#1659）: 内港の直線の岸に 4 マスおきに、灯つきの停留所の版を置く
+    if (n == 2) todo.append([x, y, "ami_quay_" + (y == 1 && (x == 1 || x == 5 || x == 9 || x == 14) ? "light_" : w) + "stop"]);
     else if (n == 3) house("ami_quay_" + w + "corner", x, y, !c[0] ? 0 : (!c[3] ? 1 : (!c[2] ? 2 : 3)));  // 出角: 水が 南東・北東・北西・南西
     else house("ami_quay_" + w + "inner", x, y, c[2] ? 0 : (c[1] ? 1 : (c[0] ? 2 : 3)));
   }
@@ -98,11 +99,11 @@ function quay() {
     if (tile(t[0], t[1]).find_object(mo_building) == null) report += "停留所が無い " + t[0] + "," + t[1] + "\n";
   }
 }
-// 防波堤: 天端はコンクリートの舗装、先端に灯台。西の突堤の灯は公園の街灯で代える
+// 防波堤: 天端はコンクリートの舗装、先端に灯台。西の突堤の灯は岸壁の投光灯（#1659）
 function breakwater() {
   way(CO, 18, -2, 18, -1); way(CO, 18, 2, 18, 4); way(CO, 18, 6, 18, 9); way(CO, 18, 9, 10, 9);
   way(CO, -2, 0, -2, 4);
-  obj("ami_sidewalk_light_back", -2, 0, -2, 4);
+  foreach (y in [0, 4]) obj("ami_sidewalk_light_quay", -2, y, -2, y);
   house("ami_fishing_pots", 18, 0); house("ami_fishing_net", 18, 1); house("ami_fishing_boxes", 18, 5);
   house("ami_lighthouse_red", 9, 9); house("ami_lighthouse_white", -2, 5);
 }
