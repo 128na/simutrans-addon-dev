@@ -368,7 +368,7 @@ def under_rgb():
     return tuple([int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in (PAVING_UNDER["brick"], SNOW_GROUND_SCREEN))
 
 
-def _lay_paving(name, path, obs, floor, src_dir, filled, rest=None):
+def _lay_paving(name, path, obs, floor, src_dir, filled, rest=None, raise_back=True):
     """描いた絵の舗装の画素を、歩道の画素にする（tile_paving.lay。#1597）。filled は外形を埋めた画素、rest は斜めの升の建物の無い半分。
     obs の材質を差し替えるので、_ground_ids の後に呼ぶ。足元の光（_spill_layer）は置き換える前の絵の透け方で決めるので、その後に呼ぶ"""
     im, mask = load_rgba8(path).copy(), _read_mask(path)
@@ -376,7 +376,7 @@ def _lay_paving(name, path, obs, floor, src_dir, filled, rest=None):
     if rest is not None and rest.any():                  # 建物の無い半分は、床だけの絵を写してある
         b, s = tile_paving.ids(name + "_floor", obs, only=[ob for ob in obs if ob["ground"] and ob.name != "viaduct_rut"])
         brick[rest], snow[rest] = b[rest], s[rest]
-    tile_paving.lay(im, mask, src_dir, brick, snow, floor, [(0, 0)], filled, under_rgb())
+    tile_paving.lay(im, mask, src_dir, brick, snow, floor, [(0, 0)], filled, under_rgb(), raise_back)
     save_rgba(path, im)
     _save_mask(path, mask, im)
 
@@ -1459,7 +1459,7 @@ def viaduct_sheet(sheet, work, kind):
             else:
                 edge = _fit_outline(path, layout, snow, floor)
             lights[(VIADUCT_LIGHT_ROW + row, layout)] = _spill_layer(k, ids, layout, path, snow, edge)
-            _lay_paving(f"{base}_l{layout}_{'snow' if snow else 'summer'}_pave", path, obs, floor, os.path.dirname(sheet), edge, _corner_part(layout))
+            _lay_paving(f"{base}_l{layout}_{'snow' if snow else 'summer'}_pave", path, obs, floor, os.path.dirname(sheet), edge, _corner_part(layout), raise_back=False)   # 外形（#1355）の外へは出さない
     empty_path = save_empty_cell(work, base)
     for cell in (VIADUCT_ICON_CELLS[kind], VIADUCT_CURSOR_CELLS[kind]):
         cells[cell] = empty_path

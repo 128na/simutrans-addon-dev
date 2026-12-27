@@ -90,13 +90,16 @@ def field(shape, src_dir, season, corner):
     return canvas, mask
 
 
-def lay(im, mask, src_dir, brick, snow, floor, corners, filled, under):
+def lay(im, mask, src_dir, brick, snow, floor, corners, filled, under, raise_back=True):
     """絵 im（RGBA。その場で書き換える）の舗装の画素を、歩道の画素にする。mask は特殊色の番号の絵（置き換えた画素は 0）。
     brick・snow は ids の戻り値、floor は同じ物の影も建物も無い床だけの絵、corners は建物の各升の左上（画像の座標）。
     filled は描いた後に下地の色で埋めた画素、under はその色（れんが, 雪。RGB）。埋めた画素も舗装として置き換える。
-    敷地の奥の辺の舗装は、歩道と同じ高さまで（2〜3px）上へ伸ばす。戻り値は置き換えた画素"""
+    raise_back なら、敷地の奥の辺の舗装を歩道と同じ高さまで（2〜3px）上へ伸ばす（外形が決まっている絵は伸ばさない）。戻り値は置き換えた画素"""
     brick, snow = (pave | filled & (im[..., :3] == rgb).all(-1) for pave, rgb in zip((brick, snow), under))
     solid = im[..., 3] > 0
+    for y, x in zip(*np.nonzero(filled)):                # 真上の舗装の色を写して埋めた画素も舗装（上から順に引き継ぐ）
+        if y and not (brick[y, x] or snow[y, x]) and (im[y, x] == im[y - 1, x]).all():
+            brick[y, x], snow[y, x] = brick[y - 1, x], snow[y - 1, x]
     cur = im[..., :3].astype(float).sum(-1)
     base = floor[..., :3].astype(float).sum(-1)
     ratio = np.where((floor[..., 3] > 0) & (base > 0), cur / np.maximum(base, 1), 1.0)
@@ -111,7 +114,7 @@ def lay(im, mask, src_dir, brick, snow, floor, corners, filled, under):
         rgb = field(solid.shape, src_dir, season, corners[0])[0]
         out = np.round(rgb * ratio).astype(np.uint8)
         up = np.zeros_like(pave)
-        for n in range(1, 3 * SCALE + 1):
+        for n in range(1, 3 * SCALE + 1 if raise_back else 1):
             up |= np.roll(pave, -n, 0)
         up &= own & (im[..., 3] == 0)
         for n in range(3 * SCALE, 0, -1):                # 上へ伸ばす画素の影は、真下の舗装と同じ

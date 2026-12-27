@@ -628,16 +628,16 @@ def _shoot(name, obs, ident):
     ident(地面か) は、番号の絵に使う材質"""
     im = load_rgba8(render_cell(name)).copy()
     cut_alpha(im, 128)
-    sc = bpy.context.scene
-    saved = sc.render.filter_size, sc.eevee.taa_render_samples
-    sc.render.filter_size, sc.eevee.taa_render_samples = 0.01, 1
-    mask = _read_mask(render_cell(name + "_crisp")).copy()
-    for o in obs:                                        # 影の無い床だけの絵（舗装の影の濃さを見る。tile_paving.lay）
+    for o in obs:                                        # 影の無い床だけの絵（舗装の影の濃さを見る。tile_paving.lay。im と同じ設定で描く）
         o.hide_render = not o["ground"]
     floor = load_rgba8(render_cell(name + "_floor")).copy()
     cut_alpha(floor, 128)
     for o in obs:
         o.hide_render = False
+    sc = bpy.context.scene
+    saved = sc.render.filter_size, sc.eevee.taa_render_samples
+    sc.render.filter_size, sc.eevee.taa_render_samples = 0.01, 1
+    mask = _read_mask(render_cell(name + "_crisp")).copy()
     for o in obs:
         o.data.materials[0] = ident(o["ground"])
     ids = load_rgba8(render_cell(name + "_ids")).copy()

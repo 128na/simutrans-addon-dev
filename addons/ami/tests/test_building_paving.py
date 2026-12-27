@@ -26,21 +26,34 @@ ROWS = (3, 7)          # 歩道の全つながりの升（image[nsew]）の行: 
 COL = 9
 # 建物に写した歩道の升（夏と雪）の画素の指紋
 SIDEWALK_SHA256 = "fe70ea66e1a0ae6d7b63d5f3cc4c3841a8717adcab25c9a4ce9bb576d1291919"
-# シートごとの、歩道と同じ画素の数の下限（夏の絵の行, 雪の絵の行）
-LEAST = {
-    "ami_viaduct_shop_a": (5100, 4300),
-    "ami_viaduct_shop_b": (5000, 4300),
-    "ami_viaduct_gate": (5100, 4400),
-    "ami_viaduct_bicycle": (6400, 5600),
-    "ami_viaduct_bicycle_open": (12300, 11900),
-    "ami_deck_elevator_glass": (4600, 4400),
-    "ami_deck_elevator_wall": (4800, 4600),
-    "ami_rail_station_block": (2300, 1800),
-    "ami_rail_station_colonnade": (1200, 1000),
-    "ami_rail_station_glass": (1600, 1300),
-    "ami_rail_station_slab": (3100, 2300),
-    "ami_rail_station_tower": (1500, 1100),
-    "ami_rail_station_vault": (1600, 1300),
+# 升ごとの下限は、描き直した絵の歩道と同じ画素の数の 6 割（200 画素未満の升は見ない）。旧版の絵はどの升も下限に届かない
+LEAST = {   # 絵ごとの (夏の行, 雪の行)。列（升）ごとの下限で、0 は舗装がほとんど見えない升
+    "ami_viaduct_shop_a": ([0, 0, 0, 0, 1270, 1281, 801, 1248, 0],
+                           [0, 0, 0, 0, 1267, 1228, 434, 1228, 0]),
+    "ami_viaduct_shop_b": ([0, 0, 0, 0, 1273, 1276, 729, 1248, 0],
+                           [0, 0, 0, 0, 1267, 1228, 435, 1228, 0]),
+    "ami_viaduct_gate": ([0, 0, 0, 0, 1267, 1274, 850, 1248, 0],
+                         [0, 0, 0, 0, 1267, 1228, 500, 1228, 0]),
+    "ami_viaduct_bicycle": ([264, 310, 264, 310, 1272, 1396, 1096, 1249, 0],
+                            [213, 237, 213, 237, 1267, 1380, 693, 1228, 0]),
+    "ami_viaduct_bicycle_open": ([1119, 1061, 1119, 1061, 1765, 1743, 1682, 1767, 0],
+                                 [1052, 982, 1052, 982, 1729, 1761, 1617, 1770, 0]),
+    "ami_deck_elevator_glass": ([1330, 1195, 943, 1187],
+                                [1302, 1140, 882, 1127]),
+    "ami_deck_elevator_wall": ([1383, 1242, 964, 1224],
+                               [1349, 1193, 910, 1170]),
+    "ami_rail_station_block": ([0, 0, 647, 589, 0, 0, 194, 261, 0, 0, 198, 237, 0, 0, 261, 234, 0],
+                               [0, 0, 377, 265, 0, 0, 199, 236, 0, 0, 198, 206, 0, 0, 227, 206, 0]),
+    "ami_rail_station_colonnade": ([468, 357, 277, 362, 0],
+                                   [241, 317, 245, 326, 0]),
+    "ami_rail_station_glass": ([361, 562, 0, 234, 195, 237, 0, 256, 0],
+                               [360, 271, 0, 202, 198, 211, 0, 200, 0]),
+    "ami_rail_station_slab": ([588, 564, 430, 495, 0, 0, 0, 288, 208, 161, 189, 249, 0, 0, 0, 298, 0],
+                              [336, 306, 150, 371, 0, 0, 0, 239, 210, 167, 190, 223, 0, 0, 0, 253, 0]),
+    "ami_rail_station_tower": ([436, 492, 0, 259, 168, 213, 0, 227, 0],
+                               [238, 206, 0, 229, 170, 184, 0, 196, 0]),
+    "ami_rail_station_vault": ([409, 439, 0, 285, 202, 244, 0, 292, 0],
+                               [277, 269, 0, 253, 202, 216, 0, 258, 0]),
 }
 
 
@@ -82,9 +95,9 @@ class BuildingPavingTest(unittest.TestCase):
             im = sheet(name)
             for season, (field, own) in enumerate(fields):
                 with self.subTest(name=name, season=season):
-                    count = sum(int(((im[season * CELL:(season + 1) * CELL, c * CELL:(c + 1) * CELL] == field).all(-1) & own).sum())
-                                for c in range(im.shape[1] // CELL))
-                    self.assertGreaterEqual(count, least[season])
+                    for c, low in enumerate(least[season]):
+                        count = int(((im[season * CELL:(season + 1) * CELL, c * CELL:(c + 1) * CELL] == field).all(-1) & own).sum())
+                        self.assertGreaterEqual(count, low, f"列 {c}")
 
 
 if __name__ == "__main__":
