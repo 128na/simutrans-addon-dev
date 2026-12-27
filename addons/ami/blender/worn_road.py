@@ -9,6 +9,8 @@ Blender の形は作らない（numpy だけ。画像の読み書きは呼び出
 - ひび: 道に沿う細い線。直線の長いひびは周期 10（1 マス）の揺れにして、マスの境をまたいで続かせる（境ごとの切れ目を作らない）
 - 路肩の砂と縁の欠け: 外の縁ほど濃い、砂と土。雪の絵では路肩が雪なので描かない
 - 草: 白線の外の路肩だけ。株の大きさと間をふぞろいにし、帯にしない。雪の絵は、数を減らした枯れ草の茎
+- 半透明の物（#1674。catalog の see_through）は路面も白線も描かず、ひびと縁の明るい線だけを半透明で描く。どの道路にも重ねられるように、
+  道の中心から REACH 以内（pak128 の土の道の半幅が約 2.8）に収める。濃さは 32 分の段（画面の色が緑に寄らない段を選ぶ。docs/reference/pak-image-color.md）
 - 1 タイルだけの絵（[-]）は、下の道路がどの形か分からない（直線の道路に 1 マスだけ重ねると出る）ので、どの形でも合う物（車線の中のひびと、
   四隅の草）だけを描く。白線は触らない。斜め・曲がりの道に 1 マス重ねたときは、夏の絵の中央のひびが道の外へ出ることがある
 """
@@ -41,6 +43,18 @@ WEEDS = {
 }
 SNOW_WEEDS = 0.38              # 雪の絵の株の数（夏との比）
 
+# 半透明のひび: WEAR と同じ long・short・cross。main・hair・lip・short_lip は濃さの段（n/32）。
+# 淡い汚れの面は置かない（段の粗い面が、灰の道で点々の模様に見えた）。
+# 重い版に横切るひび（cross）と枝（branch）は置かない（くの字の頭と横棒がつながり、路面表示の矢印に見えた）。
+# 短いひびの横の位置（lanes）は、長いひびから離す（重なると三角の形になる。3.5 は描かない）。長いひびのうねり（wave）も小さくする（くの字に曲がると矢印に見える）
+CRACKS = {
+    "light": dict(long=(-0.62,), short=3, cross=0, main=13, hair=10, lip=7, short_lip=0),
+    "heavy": dict(long=(-0.70, 1.60), short=8, cross=0, branch=0, wave=0.09, lanes=(-2.15, 3.5, 0.45, -1.45, 1.05, 3.5, 2.4, 3.5), main=13, hair=10, lip=19, short_lip=14),
+}
+REACH = 2.5                       # 半透明の物を置く、道の中心からの距離
+END_REACH = 2.0                   # 行き止まりで、道のつながらない側へ出る距離（土の道・里道の端は丸い）
+GLINT = (160, 160, 160)           # ひびの縁の明るい線の色（RGB343 で無彩色になる値）
+SNOW_SEE = 0.5                    # 雪の絵の濃さ（夏との比）
 CRACK, HAIR, LIP = 16, 24, 56         # 続くひび・短いひび・ひびの下の縁の明るさ
 # 1 マスの絵のひびを置く範囲（地面の |X|・|Y| の上限）。直線（南北・東西）・T 字・十字の車線の中に入る大きさ
 SINGLE_BOX = 2.0
@@ -145,8 +159,8 @@ def crack_lines(kind, arg, k, name):
         if not through:
             t = t[8:-8]
         wave = sum(r.uniform(0.4, 1) / h ** 0.8 * np.sin(2 * np.pi * (h * t / 10 + r.random())) for h in (2, 3, 5, 7, 11))
-        out.append((t, v0 + 0.20 * wave))
-    lanes = np.array((-2.5, 2.3, 0.85, -1.75, 1.6, -2.95, 2.95, -1.2))
+        out.append((t, v0 + k.get("wave", 0.20) * wave))
+    lanes = np.array(k.get("lanes", (-2.5, 2.3, 0.85, -1.75, 1.6, -2.95, 2.95, -1.2)))
     r.shuffle(lanes)
     n = k["short"]
     slots = r.permutation(n)
@@ -155,7 +169,7 @@ def crack_lines(kind, arg, k, name):
         t = np.linspace(max(-4.7, mid - size / 2), min(4.7, mid + size / 2), max(4, int(size / 0.4)))
         v = lanes[i] + r.uniform(-0.15, 0.15) + np.cumsum(r.uniform(-0.09, 0.09, len(t))) + r.uniform(-0.05, 0.05) * (t - mid)
         out.append((t, v))
-        if r.random() < 0.35:                                  # 斜めに分かれる枝
+        if r.random() < k.get("branch", 0.35):                 # 斜めに分かれる枝
             j, s = r.integers(1, len(t) - 1), r.choice((-1, 1))
             bt = t[j] + r.choice((-1, 1)) * np.linspace(0, r.uniform(0.8, 1.4), 4)
             out.append((bt, v[j] + s * np.linspace(0, r.uniform(0.3, 0.5), 4) + np.r_[0, r.uniform(-0.06, 0.06, 3)]))
@@ -274,6 +288,48 @@ def paint_wear(out, ref, kind, arg, slope, snowy, k, name):
         line = rgb + (line - rgb) * fade[..., None]
     put(lip, shade)
     put(crack, line)
+
+
+# ---------------------------------------------------------------- 半透明のひび
+
+def alpha_of(level):
+    """濃さの段（32 分の level）になる PNG のアルファ。0 は透明"""
+    level = np.asarray(level)
+    return np.where(level > 0, 255 - (31 - level) * 8 - 3, 0)
+
+
+def paint_cracks(out, ref, kind, arg, slope, snowy, k, name):
+    """半透明のひびを out（RGBA）に塗る"""
+    if snowy and kind == "single":                             # 雪の曲がり・斜めの道に重ねると、どこに描いても雪に出る（#1607）
+        return
+    own = (ref[..., :3] != KEY).any(-1)
+    x, y = ground(slope)
+    lum = ref[..., :3].astype(int).mean(-1)
+    dist = road_distance(kind, arg, x, y)
+    inside = own & (dist < REACH)
+    if kind == "end":
+        inside &= {"n": y > -END_REACH, "s": y < END_REACH, "e": x > -END_REACH, "w": x < END_REACH}[arg]
+    grit, soft2 = GRIT(x, y), SOFT2(x, y)
+    scale = 1.0
+    if snowy:
+        fade = snow_fade(lum, own, dist)
+        inside &= fade > 0
+        scale = SNOW_SEE * fade
+
+    def put(sel, color, level):
+        level = np.rint(np.asarray(level) * scale * np.ones(sel.shape)).astype(int)
+        level = np.where(np.isin(level, (8, 16, 24)), level + 1, level)   # この 3 段は本体が粗い近似で混ぜる
+        sel = sel & (level > 0)
+        out[sel, :3] = color
+        out[sel, 3] = alpha_of(level)[sel]
+
+    crack, main = crack_mask(kind, arg, slope, k, name)
+    crack &= inside & (~main | (soft2 > -0.25))                # 長いひびは切れ切れにする（続けて敷くと 1 本の黒い線になる）
+    lip = shifted(crack, 1, 0) & ~crack & inside & (grit > -0.2)
+    long_lip = lip & shifted(main, 1, 0)
+    put(lip & ~long_lip, GLINT, k["short_lip"])
+    put(long_lip, GLINT, k["lip"])
+    put(crack, (0, 0, 0), np.where(main & (grit > -0.7), k["main"], k["hair"]))
 
 
 # ---------------------------------------------------------------- 草
@@ -428,13 +484,13 @@ def paint_weeds(out, ref, kind, arg, slope, snowy, k, name):
 
 # ---------------------------------------------------------------- シート
 
-def make_sheet(wear, weeds, ref, specials):
+def make_sheet(wear, weeds, ref, specials, see_through=False):
     """傷みと草のシートを描く。
 
-    wear: WEAR のキーか None（傷みなし）。weeds: WEEDS のキーか None（草なし）
+    wear: WEAR（see_through なら CRACKS）のキーか None（傷みなし）。weeds: WEEDS のキーか None（草なし）
     ref: 手本のシート（一般道路）。uint8 の (行, 列, 3 か 4)、上の行が先
     specials: 避ける色 (r, g, b) の並び
-    返り値: uint8 の (8 行, COLS 列, 4)。行 0〜3 が夏、4〜7 が雪。透ける所は KEY の色でアルファ 255。(0,0)・(0,1) は空（icons.py が書く）
+    返り値: uint8 の (8 行, COLS 列, 4)。行 0〜3 が夏、4〜7 が雪。透ける所は KEY の色でアルファ 255（半透明の物の画素はアルファ 1〜254）。(0,0)・(0,1) は空（icons.py が書く）
     """
     out = np.zeros((2 * N.SNOW_ROWS * CELL, COLS * CELL, 4), np.uint8)
     if ref.shape[0] < out.shape[0] or ref.shape[1] < out.shape[1]:
@@ -443,7 +499,9 @@ def make_sheet(wear, weeds, ref, specials):
         for (row, col), (kind, arg, slope) in JOBS.items():
             pos = (row + N.SNOW_ROWS * snowy, col)
             base, cell = N.cell_of(ref, pos), np.zeros((CELL, CELL, 4), np.uint8)
-            if wear:
+            if wear and see_through:
+                paint_cracks(cell, base, kind, arg, slope, snowy, CRACKS[wear], wear)
+            elif wear:
                 paint_wear(cell, base, kind, arg, slope, snowy, WEAR[wear], wear)
             if weeds:
                 paint_weeds(cell, base, kind, arg, slope, snowy, WEEDS[weeds], weeds)

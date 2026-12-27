@@ -1095,7 +1095,7 @@ ROAD_WEEDS_VALUES = dict(ROAD_WEAR_VALUES, cost=500)
 def road_wear_dat_text(name):
     """傷んだ路面と路肩の草の dat。セルは一般道路と同じ並び（IMAGES の全部）で、雪の絵（[1]）は catalog.ROAD_WEAR_SNOW_ROWS 行下"""
     v = ROAD_WEAR_VALUES if catalog.ROAD_WEARS[name].wear else ROAD_WEEDS_VALUES
-    out = _head(f"# AMI: {name}（CC BY 4.0）。一般道路に重ねて敷く傷んだ路面・路肩の草の way（#1517）。シートは blender/render.py が描く（worn_road.py）",
+    out = _head(f"# AMI: {name}（CC BY 4.0）。道路に重ねて敷く傷んだ路面・路肩の草・ひびの way（#1517・#1674）。シートは blender/render.py が描く（worn_road.py）",
                 "way", name, v["intro_year"],
                 after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
     for season in (0, 1):
