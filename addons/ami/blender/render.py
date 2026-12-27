@@ -103,6 +103,7 @@ import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523�
 import power_yard  # noqa: E402  見た目だけの変電設備（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
+import market  # noqa: E402  漁港の荷さばき場（#1645）
 import quay  # noqa: E402  岸壁の護岸と明るいコンクリートの舗装（#1638）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
@@ -1980,6 +1981,9 @@ for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
 # 山の小さな神社の社殿と手水舎（#1510）: 名前ごとに 1 枚（shrine.py。列 = 向き 4 つ、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _cost) in catalog.SHRINE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: shrine.sheet(n, k))(_name, _kind)
+# 漁港の荷さばき場（#1645）: 名前ごとに 1 枚（market.py。列 = 向き 4 つ、行 = 夏・雪と、夜の光の夏・雪）
+for _name, _goods in market.TARGETS.items():
+    SHEETS[_name] = (lambda n, g: lambda: market.sheet(n, g, ROAD_SNOW))(_name, _goods)
 
 # 高圧の送電線（#1523）: 名前ごとに 1 枚（power.py。8 列 × 夏 4 行・雪 4 行）
 for _name, _key in catalog.POWER_LINES.items():
