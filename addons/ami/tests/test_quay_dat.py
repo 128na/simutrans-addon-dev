@@ -18,7 +18,8 @@ sys.path.insert(0, os.path.join(ADDON, "pack"))
 LINE = re.compile(r"^backimage\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),(-?\d+),(-?\d+)$", re.M)
 BUILDINGS = ("ami_quay_straight", "ami_quay_corner", "ami_quay_inner", "ami_quay_wall_corner", "ami_quay_wall_inner")
 STOP = "ami_quay_stop"
-STOPS = (STOP, "ami_quay_wall_stop")
+STOPS = (STOP, "ami_quay_wall_stop", "ami_quay_boat_stop")
+CARGO = "ami_quay_cargo_stop"
 
 
 def read(folder, name):
@@ -29,7 +30,7 @@ def read(folder, name):
 class QuayDat(unittest.TestCase):
     def test_images(self):
         for folder, offset in (("src", (-64, -32)), ("src256", (-128, -64))):
-            for name in (*BUILDINGS, *STOPS):
+            for name in (*BUILDINGS, *STOPS, CARGO):
                 got = {(int(m[0]), int(m[1])): (m[2], int(m[3]), int(m[4]), int(m[5]), int(m[6])) for m in LINE.findall(read(folder, name))}
                 self.assertEqual(got, {(d, s): (name, s, d, *offset) for d in range(4) for s in (0, 1)}, f"{folder}/{name}")
 
@@ -42,6 +43,13 @@ class QuayDat(unittest.TestCase):
     def test_stop_takes_no_cargo_and_has_menu_pictures(self):
         for stop in STOPS:
             self._check_stop(stop)
+
+    def test_cargo_stop_takes_every_cargo_and_leaves_the_price_to_the_level(self):
+        text = read("src", CARGO)
+        for line in ("type=harbour", "dims=1,1,4", "level=3", "enables_pax=1", "enables_post=1", "enables_ware=1", f"icon=> {CARGO}.0.4"):
+            self.assertIn(line + "\n", text)
+        for key in ("cost=", "maintenance=", "capacity="):
+            self.assertNotIn("\n" + key, text)
 
     def test_wall_stop_costs_the_same_as_the_plain_stop(self):
         def values(stop):

@@ -1,4 +1,4 @@
-# AMI: ami_fishing_kei_truck（CC BY 4.0）。漁港の飾り。シートは blender/render.py が描く（fishing.py）
+# AMI: ami_fishing_kei_truck（CC BY 4.0）。漁港の飾り。シートは blender/render.py が描く（harbor_work.py）
 obj=building
 name=ami_fishing_kei_truck
 copyright=AMI (CC BY 4.0)

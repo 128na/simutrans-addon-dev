@@ -38,7 +38,7 @@ def scaled(k, x, y, s, z=0.0, turn=0.0):
 
 @contextlib.contextmanager
 def snowless():
-    """この中で作った物には雪を積もらせない（使っている車と綱。白くなると形が読めない）"""
+    """この中で作った物には雪を積もらせない（使っている車。白くなると形が読めない）"""
     before = set(bpy.context.scene.objects)
     yield
     for ob in set(bpy.context.scene.objects) - before:
@@ -213,15 +213,14 @@ def moored_boat(k):
     q.ball(-3.45, -0.62, deck + 0.28, 0.28, F.FLOAT_ORANGE)
     for tx in (-2.2, 1.2):
         tyre(q, tx, SHIP_SIZE["width"] / 2 + 0.13, 0.66)
-    with snowless():                                                        # 綱は短く、岸壁の壁の上の端へ
-        rope(q, (3.45, 0.25, 1.80), (3.95, 5 - SHIP_Y, C.H - 0.12))
-        rope(q, (-3.95, 0.90, 1.12), (-4.20, 5 - SHIP_Y, C.H - 0.12))
+    rope(q, (3.45, 0.25, 1.80), (3.95, 5 - SHIP_Y, C.H - 0.12))            # 綱は短く、岸壁の壁の上の端へ
+    rope(q, (-3.95, 0.90, 1.12), (-4.20, 5 - SHIP_Y, C.H - 0.12))
     for ob in set(bpy.context.scene.objects) - before:                      # 水に落とす影は細く（黒い影が広がらないように）
         ob.visible_shadow = bool(ob.get("cast"))
     assert min(v.co.z for ob in hull - before for v in ob.data.vertices) > -1e-4
 
 
-F.KINDS.update(kei_truck=kei_truck, forklift=forklift, moored_boat=moored_boat)
+F.KINDS.update(kei_truck=kei_truck, forklift=forklift)
 
 
 # ---------------------------------------------------------------- 荷役の版の目印
@@ -251,7 +250,7 @@ BOAT_OUT = 9.8   # moored_boat は升の北の辺の内側に置くので、水�
 
 
 def boat_sheet(name, snow):
-    """漁船が横付けしている岸壁の停留所の版。水の側の升へ船を張り出して描く"""
+    """漁船が横付けしている岸壁の停留所の版。水の側の升へ船を張り出して描く。船には雪を積もらせない（使っている船。白くなると形が読めない）"""
     def parts(kind, sides, zt, s):
         before = set(bpy.data.objects)
         moored_boat(F.Kit("SENW".index(sides)).at(0, -BOAT_OUT))

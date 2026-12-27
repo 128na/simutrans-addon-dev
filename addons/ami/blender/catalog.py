@@ -542,8 +542,9 @@ WAVE_STOPS = {f"{PREFIX}wave_stop": "mid", f"{PREFIX}wave_stop_left": "left", f"
 FISHING_BUILDINGS = {f"{PREFIX}fishing_{_n}": _v for _n, _v in {
     "net": ("net_a", "pave"), "net_grass": ("net_a", "grass"), "pots": ("gear_b", "pave"), "boxes": ("gear_a", "pave"),
     "wooden_boat": ("boat_a", "pave"), "wooden_boat_grass": ("boat_a", "grass"), "boat": ("boat_c", "pave"),
-    # 番屋と漁具倉庫（#1658）: 絵は fishing_sheds.py。夜は窓が灯る
+    # 軽トラックとフォークリフト（#1691）: 絵は harbor_work.py
     "kei_truck": ("kei_truck", "pave"), "forklift": ("forklift", "pave"),
+    # 番屋と漁具倉庫（#1658）: 絵は fishing_sheds.py。夜は窓が灯る
     "banya": ("banya", "pave"), "banya_grass": ("banya", "grass"), "gear_shed": ("gear_shed", "pave"), "gear_shed_grass": ("gear_shed", "grass")}.items()}
 FISHING_LAYOUTS = 4
 # 荷と客を扱う岸壁の停留所の版（#1691）。絵は harbor_work.py

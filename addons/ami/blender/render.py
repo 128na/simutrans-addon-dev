@@ -57,7 +57,7 @@
     src/ami_sign_plaza_<種類>.png  歩道・広場の小物（clock・bench・board。4 向きの絵。plaza_items.py。#1456）
     src/ami_footbath_*.png・ami_onsen_*.png  足湯・源泉のやぐら・湯けむり（向き 4 つ、夏・雪の奥の絵と湯気 8 コマ。onsen.py。#1509）
     src/ami_ropeway_<物>.png         ロープウェイの索・支柱・ゴンドラ・駅（ropeway.py・ropeway_models.py。#1513）
-    src/ami_fishing_<物>.png         漁港の飾り（網干し場・漁具・引き揚げた船・番屋・漁具倉庫。4 向き、夏・雪。fishing.py・fishing_sheds.py。#1643・#1658）
+    src/ami_fishing_<物>.png         漁港の飾り（網干し場・漁具・引き揚げた船・番屋・漁具倉庫・軽トラック・フォークリフト。4 向き、夏・雪。fishing.py・fishing_sheds.py・harbor_work.py。#1643・#1658・#1691）
     src/ami_quay_stop_<端>.png・ami_quay_wall_stop_<端>.png
                                      出角の隣に置く端の版（left・right。直線の停留所の絵に角の升まるごとを足す。quay.py の end_sheet。#1681）
     src/ami_quay_wall_<形>.png       胸壁つきの岸壁（stop・corner・inner。並びは岸壁と同じ。breakwater.py。#1646）

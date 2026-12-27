@@ -805,7 +805,8 @@ def quay_dat_text(name):
 
 def fishing_dat_text(name):
     """漁港の飾り（#1643。ADR 0058）の dat。シートの列は向き、行は夏・雪（fishing.py）。費用は盛土の建物と同じ"""
-    out = _head(f"# AMI: {name}（CC BY 4.0）。漁港の飾り。シートは blender/render.py が描く（fishing.py）", "building", name, QUAY_INTRO_YEAR, before=["type=cur"],
+    script = "harbor_work.py" if catalog.FISHING_BUILDINGS[name][0] in ("kei_truck", "forklift") else "fishing.py"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。漁港の飾り。シートは blender/render.py が描く（{script}）", "building", name, QUAY_INTRO_YEAR, before=["type=cur"],
                 after=[f"dims=1,1,{catalog.FISHING_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1", QUAY_CLIMATES,
                        f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
     out += [f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}" for layout in range(catalog.FISHING_LAYOUTS) for season in (0, 1)]
