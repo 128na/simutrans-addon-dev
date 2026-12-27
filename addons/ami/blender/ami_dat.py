@@ -286,7 +286,7 @@ for _k in catalog.TUNNEL_WALL_KINDS:
     for _o in (False, True):
         for _c in (False, True):
             TUNNEL_WALLS[catalog.tunnel_wall_rail(_k, _o, _c)] = (False, _c, _o)
-EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [*catalog.POLE_CATENARY.values(), *catalog.GATE_CATENARY.values(), catalog.WIRE_CATENARY, catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
+EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [*catalog.POLE_CATENARY.values(), *catalog.WOODPOLE_CATENARY.values(), *catalog.GATE_CATENARY.values(), catalog.WIRE_CATENARY, catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
 
 
 # ---------------------------------------------------------------- 橋とトンネル（#19）
@@ -1708,9 +1708,10 @@ def write_all():
             put(name, text(name, base, sheet))
     put(catalog.TRUSS_BRIDGE, truss_bridge_dat_text())
     put(catalog.TRUSS_CATENARY, truss_catenary_dat_text())
-    for name in (*catalog.POLE_CATENARY.values(), *catalog.GATE_CATENARY.values()):
+    for name in (*catalog.POLE_CATENARY.values(), *catalog.WOODPOLE_CATENARY.values(), *catalog.GATE_CATENARY.values()):
         put(name, ground_catenary_dat_text(name, POLE_CATENARY_TOPSPEED))
-    for name, variants in ((catalog.POLE_TWIN_CATENARY, catalog.POLE_CATENARY), (catalog.GATE_TWIN_CATENARY, catalog.GATE_CATENARY)):
+    for name, variants in ((catalog.POLE_TWIN_CATENARY, catalog.POLE_CATENARY), (catalog.WOODPOLE_TWIN_CATENARY, catalog.WOODPOLE_CATENARY),
+                           (catalog.GATE_TWIN_CATENARY, catalog.GATE_CATENARY)):
         put(name, pole_twin_catenary_dat_text(name, variants))
     put(catalog.WIRE_CATENARY, ground_catenary_dat_text(catalog.WIRE_CATENARY, WIRE_CATENARY_TOPSPEED))
     for name, (track, road) in catalog.CROSSINGS.items():

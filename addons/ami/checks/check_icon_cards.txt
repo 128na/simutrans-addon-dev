@@ -439,6 +439,9 @@ ami_wall_rail_truss_catenary rail catenary 橋 稲妻 - - 稲妻+橋
 ami_wall_rail_twin rail wall - - - 双 双
 ami_wall_rail_twin_catenary rail catenary - 稲妻 - 双 稲妻+双
 ami_wall_rail_wire_catenary rail catenary 線 稲妻 - - 稲妻+線
+ami_wall_rail_woodpole_back_catenary rail catenary 木 稲妻 - 後 稲妻+木後
+ami_wall_rail_woodpole_front_catenary rail catenary 木 稲妻 - 前 稲妻+木前
+ami_wall_rail_woodpole_twin_catenary rail catenary 木 稲妻 - 双 稲妻+木双
 ami_wall_road_back road wall - - - 後 後
 ami_wall_road_back_divider road wall 分 - - 後 分後
 ami_wall_road_back_divider_light road wall 分 - - 後灯 分後灯

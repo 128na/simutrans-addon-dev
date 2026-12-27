@@ -963,6 +963,12 @@ ami_wall_rail_pole_front_catenary
 Catenary poles (cantilever, front) (AMI)
 ami_wall_rail_pole_twin_catenary
 Catenary poles (cantilever, two diagonal tracks) (AMI)
+ami_wall_rail_woodpole_back_catenary
+Wooden catenary poles (cantilever, back) (AMI)
+ami_wall_rail_woodpole_front_catenary
+Wooden catenary poles (cantilever, front) (AMI)
+ami_wall_rail_woodpole_twin_catenary
+Wooden catenary poles (cantilever, two diagonal tracks) (AMI)
 ami_wall_rail_wire_catenary
 Rail catenary (no poles) (AMI)
 ami_wall_rail_gate_back_catenary

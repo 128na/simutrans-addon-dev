@@ -687,8 +687,15 @@ class DatTest(unittest.TestCase):
         for v in ("back", "center", "front"):
             self.assertEqual(speed(f"ami_wall_rail_gate_{v}_catenary"), speed("ami_wall_rail_pole_back_catenary"), v)
         self.assertEqual(speed("ami_wall_rail_gate_twin_catenary"), speed("ami_wall_rail_pole_twin_catenary"))
+        # 木柱の片持ち（#1535）は、コンクリートの片持ちと名前・シート・説明のほかは同じ dat
+        for v in ("back", "front", "twin"):
+            wood, pole = self.dats[f"ami_wall_rail_woodpole_{v}_catenary"], self.dats[f"ami_wall_rail_pole_{v}_catenary"]
+            self.assertEqual({k: x.replace("_woodpole_", "_pole_") for k, x in wood.items()}, pole, v)
+        # 本体の get_overhead_line（貨物の AI の電化など）は、名前の先頭 16 字の和 % 101 がいちばん小さい架線を選ぶ。木柱の版が先頭に来ない
+        bag = lambda name: sum(name.encode()[:16]) % 101  # noqa: E731
+        self.assertGreater(bag("ami_wall_rail_woodpole_back_catenary"), bag("ami_wall_rail_back_catenary"))
         # 分け合うタイル用は、西の線（nw・sw）が奥の版、東の線（ne・se）が手前の版のシートを借りる
-        for form in ("pole", "gate"):
+        for form in ("pole", "woodpole", "gate"):
             twin = self.dats[f"ami_wall_rail_{form}_twin_catenary"]
             for side, src in (("nw", "back"), ("sw", "back"), ("ne", "front"), ("se", "front")):
                 refs = [v for k, v in twin.items() if k.startswith(("backdiagonal", "frontdiagonal")) and k.endswith(f"[{side}]")]

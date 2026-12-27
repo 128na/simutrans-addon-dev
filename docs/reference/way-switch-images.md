@@ -48,6 +48,7 @@ T字・十字の way に、通常の絵のほかに「分岐の向きを示す�
 
 way-object（架線・壁）も、下の線路の分岐の番号を使う: 向きが線路の全部の向きと同じ T字・十字のタイルでは、線路が出している番号（16〜35。自動・予約・固定のどれでも）と同じ番号の way-object の絵を出し、空なら通常の T字・十字の絵に戻る（`obj/wayobj.cc` の `wayobj_t::get_junction_image`、`128na/simutrans` の `OTRP-KUTAv6`（`c0e87f65a`）を読んだ、2026-12-27）。条件の全部は [way-addon](way-addon.md) の 10 章の表の「分岐の絵・ex 画像」。
 在来線の枝が曲がらない T字（通常の絵）で、電車が枝へ入る経路を予約すると、線路と架線の線が一緒に分岐の絵に替わり、通った後もそのまま残ることを、AMI の架線で見た（`sim-WinGDI64-OTRPv64.exe`、2026-12-27、[記録](../records/2026-12-27_ami-catenary-switch-fix.md)）。
+AMI の超電導リニアは、way の分岐の絵 1・2 が T字・十字と画素まで同じで、ガイド（`ami_maglev_guide`）は分岐のキーを持たず、同じ T字・十字の絵を使う。床の溝もガイドの帯も両方の枝に沿うので、片側の分岐で帯が両方の枝に出るのは正しい。直さない（[#1572](https://github.com/128na/simutrans-addon-dev/issues/1572)。`addons/ami/src/` の `ami_maglev_guideway_{back,center,front,single,elev_back}` と `ami_maglev_guide` の dat とシートの画素を比べた、2026-12-27）。
 
 自動選択の版:
 
