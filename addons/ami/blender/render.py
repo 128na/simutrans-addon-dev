@@ -58,6 +58,8 @@
     src/ami_footbath_*.png・ami_onsen_*.png  足湯・源泉のやぐら・湯けむり（向き 4 つ、夏・雪の奥の絵と湯気 8 コマ。onsen.py。#1509）
     src/ami_ropeway_<物>.png         ロープウェイの索・支柱・ゴンドラ・駅（ropeway.py・ropeway_models.py。#1513）
     src/ami_fishing_<物>.png         漁港の飾り（網干し場・漁具・引き揚げた船。4 向き、夏・雪。fishing.py。#1643）
+    src/ami_quay_wall_<形>.png       胸壁つきの岸壁（stop・corner・inner。並びは岸壁と同じ。breakwater.py。#1646）
+    src/ami_lighthouse_<色>.png      小さな灯台（red・white。列 = 向き 4 つ、行 = 夏・雪の奥の絵と、夏・雪の灯。breakwater.py。#1646）
     src/ami_quay_<形>.png            岸壁の護岸（straight・corner・inner の建物と、stop の船の停留所。水の側 4 向き、夏・雪。quay.py。#1638）
     src/ami_wave_stop*.png           消波ブロックの船の停留所（真っすぐと、出角の隣の left・right。並びは ami_quay_stop と同じ。wave_blocks.py。#1650）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
@@ -107,6 +109,7 @@ import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import fishing  # noqa: E402  漁港の飾り（#1643）
 import market  # noqa: E402  漁港の荷さばき場（#1645）
+import breakwater  # noqa: E402  胸壁つきの岸壁と灯台（#1646）
 import quay  # noqa: E402  岸壁の護岸と明るいコンクリートの舗装（#1638）
 import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
 import ryokan  # noqa: E402  和風の旅館（#1508）
@@ -1989,6 +1992,12 @@ for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
 # 山の小さな神社の社殿と手水舎（#1510）: 名前ごとに 1 枚（shrine.py。列 = 向き 4 つ、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _cost) in catalog.SHRINE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: shrine.sheet(n, k))(_name, _kind)
+# 胸壁つきの岸壁と灯台（#1646。breakwater.py）。出角と入り隅は舗装と胸壁つきの停留所の版を読むので、render_after.py で後に描く
+SHEETS[catalog.QUAY_WALL_STOP] = lambda: breakwater.wall_sheet(catalog.QUAY_WALL_STOP, "stop", ROAD_SNOW)
+for _name, _kind in catalog.QUAY_WALL_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: breakwater.wall_sheet(n, k, ROAD_SNOW, catalog.QUAY_PAVING, catalog.QUAY_WALL_STOP))(_name, _kind)
+for _name, _paint in catalog.LIGHTHOUSES.items():
+    SHEETS[_name] = (lambda n, p: lambda: breakwater.tower_sheet(n, p, ROAD_SNOW))(_name, _paint)
 # 漁港の荷さばき場（#1645）: 名前ごとに 1 枚（market.py。列 = 向き 4 つ、行 = 夏・雪と、夜の光の夏・雪）
 for _name, _goods in market.TARGETS.items():
     SHEETS[_name] = (lambda n, g: lambda: market.sheet(n, g, ROAD_SNOW))(_name, _goods)

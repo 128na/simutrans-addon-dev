@@ -89,6 +89,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 公園の植え込み | `ami_flowerbed_{mix,block,tall}_{pink,yellow}`（草花）・`ami_shrubbery_azalea`（つつじ）・`ami_shrubbery_grass`（丸刈りと下草）。敷石の升を空けて建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1461・ADR 0049 |
 | 温泉街の橋 | `ami_sidewalk_bridge_arch`（朱塗りの反り橋。行灯つき）・`ami_sidewalk_bridge_wood`（木の小橋）と、道路用の `…_road`。2 段掘った溝に架ける橋（反り橋は 1 マス、木の小橋は 3 マスまで）。前の版の高架の way は同じ名前でアイコン無しのまま残す。#1505・#1594・ADR 0053。[「作り」](docs/objects/onsen-bridge.md) |
 | 岸壁の護岸と明るいコンクリートの舗装 | `ami_quay_stop`（直線の岸の船の停留所）・`ami_quay_straight`・`ami_quay_corner`・`ami_quay_inner`（名所の建物。公共事業者）と、歩道の舗装 `ami_sidewalk_concrete`・`…_road`。海岸の坂を天端の平らな岸壁にする。#1638・ADR 0058・0059。[「作り」](docs/objects/quay.md) |
+| 胸壁つきの岸壁と小さな灯台 | `ami_quay_wall_stop`（直線の岸の船の停留所）・`ami_quay_wall_corner`・`ami_quay_wall_inner`（名所の建物）と `ami_lighthouse_red`・`ami_lighthouse_white`（1×1 の名所の建物。公共事業者。4 向き）。防波堤の外海の側と堤の先端に置く。#1646。[「作り」](docs/objects/quay.md) |
 | 消波ブロック | `ami_wave_stop`・`ami_wave_stop_left`・`ami_wave_stop_right`（直線の岸の船の停留所。左右は出角の隣に置く端の版）。#1650・ADR 0058。[「作り」](docs/objects/quay.md#消波ブロック1650) |
 | 漁港の飾り | `ami_fishing_net`・`…_net_grass`（網干し場）・`…_pots`（蛸壺と浮標）・`…_boxes`（魚箱と浮子）・`…_wooden_boat`・`…_wooden_boat_grass`（引き揚げた和船）・`…_boat`（引き揚げた漁船）。1×1 の名所の建物（公共事業者）。4 向き、夏・雪。#1643・ADR 0058。[「作り」](docs/objects/fishing.md) |
 | 歩行者の吊り橋 | `ami_sidewalk_bridge_suspension`（木の主塔の吊り橋。歩道用。長さ 7 マスまで）。#1514。[「作り」](docs/objects/suspension-bridge.md) |
@@ -222,7 +223,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [onsen-bridge.md](docs/objects/onsen-bridge.md) | 温泉街の橋（朱塗りの反り橋・木の小橋） |
 | [market.md](docs/objects/market.md) | 漁港の荷さばき場 |
-| [quay.md](docs/objects/quay.md) | 岸壁の護岸と明るいコンクリートの舗装 |
+| [quay.md](docs/objects/quay.md) | 岸壁の護岸と明るいコンクリートの舗装、胸壁つきの岸壁と灯台 |
 | [fishing.md](docs/objects/fishing.md) | 漁港の飾り |
 | [suspension-bridge.md](docs/objects/suspension-bridge.md) | 歩行者の吊り橋（木の主塔） |
 | [sidewalk-stairs-bridge.md](docs/objects/sidewalk-stairs-bridge.md) | 歩道橋（階段） |
