@@ -1910,6 +1910,8 @@ def write_all():
         put(name, sidewalk_dat_text(name, name))
     for name, base in catalog.SIDEWALK_ROADS.items():
         put(name, sidewalk_dat_text(name, base))
+    for name in catalog.SIDEWALK_WEEDS:
+        put(name, sidewalk_dat_text(name, name))
     for name in catalog.AIRPORTS:
         put(name, airport_dat_text(name, name))
     for name in catalog.SIDEWALK_WALLS:

@@ -509,6 +509,8 @@ def sidewalk_wall(variant):
 SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS) + (SIDEWALK_ELEV,)
 # 参道の鳥居（#1504）: 敷石の歩道の way の版で、鳥居を手前の絵に持つ。絵は blender/torii.py、敷石は ami_sidewalk のシートを指す。名前 → 材
 SIDEWALK_TORII = {f"{SIDEWALK}_torii_{_k}": _k for _k in ("red", "stone", "wood")}
+# 草の生えた歩道（#1517）: 敷石の歩道の way の版。絵は weeds_walk.py が敷石の歩道のシートに草を重ねて描く。名前 → 草の量（weeds_walk の name）
+SIDEWALK_WEEDS = {f"{SIDEWALK}_weeds_{_k}": _k for _k in ("sparse", "dense")}
 SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
 # 道路の属性の歩道（#1180）: 地上の歩道 4 種の絵をそのまま指す道路の way。橋脚の way（tram_track）と同じマスに敷けるので、高架の下を舗装にできる。
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
@@ -881,6 +883,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk_light_", NameKind("road", "歩道の街灯", speed=False, mark="灯")),  # #1182
     ("sidewalk_lantern_", NameKind("road", "歩道の石灯籠", speed=False, mark="灯")),  # #1506
     ("sidewalk_torii_", NameKind("road", "鳥居の歩道", speed=False, icon="sidewalk", mark="鳥")),  # #1504
+    ("sidewalk_weeds_", NameKind("road", "草の生えた歩道", speed=False, icon="sidewalk", mark="草")),  # #1517（右下の少・多は icon_info.py）
     ("sidewalk_bridge_suspension$", NameKind("road", "歩行者の吊り橋", speed=False)),  # #1514
     ("sidewalk_bridge_.*_road$", NameKind("road", "道路用の温泉街の橋", speed=False, icon="sidewalk", mark="橋", elev=True)),  # #1505
     ("sidewalk_bridge_", NameKind("road", "温泉街の橋", speed=False, icon="sidewalk", mark="橋", elev=True)),
@@ -949,7 +952,8 @@ def name_kind(name):
 _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay。pak256 の docs/airport.md）があり、"
                       "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
-                   **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）")}
+                   **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）"),
+                   **dict.fromkeys(SIDEWALK_WEEDS, "草の大きさを 128 の画素で書いている（#1517。256 は描いていない）")}
 
 
 def _src_names(ext):
