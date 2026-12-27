@@ -7,6 +7,7 @@
 色 maglev 214,40,72 120,16,36
 色 monorail 168,72,200 96,32,120
 色 narrow 210,70,40 130,40,20
+色 power 112,88,208 56,40,128
 色 rail 0,196,96 0,112,56
 色 road 96,132,196 40,64,120
 色 tram 214,160,0 140,92,0
@@ -129,6 +130,14 @@ ami_pier_rail_old_elev rail pier 高 旧 elev - 高
 ami_pier_rail_old_gate rail pier 門 旧 elev - 門
 ami_pier_road road pier 脚 - elev - 脚
 ami_pier_road_elev road pier 高 - elev - 高
+ami_power_275 power way 275 - - - 275
+ami_power_275_bridge power bridge 275 - bridge - 275
+ami_power_275_tunnel power tunnel 275 - tunnel - 275
+ami_power_275_under power way 275 - tunnel 地 275
+ami_power_500 power way 500 - - - 500
+ami_power_500r power way 500 - - 赤 500赤
+ami_power_66 power way 66 - - - 66
+ami_power_66p power way 66 - - 柱 66柱
 ami_rail_ballast rail way 160 - - - 160
 ami_rail_ballast_base_back rail way 160 - - 後 160後
 ami_rail_ballast_base_center rail way 160 - - 中 160中
@@ -252,6 +261,8 @@ ami_rail_wood_elev_front rail way 120 - elev 前 120前
 ami_rail_wood_elev_single rail way 120 - elev 単 120単
 ami_rail_wood_tunnel rail tunnel 120 - tunnel - 120
 ami_rail_yard rail yard 操 - - - 操
+ami_ravine_cascade canal way 20 - - 段 20段
+ami_ravine_fall canal way 20 - - - 20
 ami_road_depot road depot 庫 - - - 庫
 ami_road_expressway expwy way 360 - - - 360
 ami_road_expressway_base_back expwy way 360 - - 後 360後
@@ -295,6 +306,12 @@ ami_road_trunk_elev_center road way 240 - elev 中 240中
 ami_road_trunk_elev_front road way 240 - elev 前 240前
 ami_road_trunk_elev_single road way 240 - elev 単 240単
 ami_road_trunk_tunnel road tunnel 240 - tunnel - 240
+ami_ropeway_base monorail station 駅 - - - 駅
+ami_ropeway_cable monorail way 45 - - - 45
+ami_ropeway_hall monorail station 舎 - - - 舎
+ami_ropeway_summit monorail station 駅 - - - 駅
+ami_ropeway_tower_truss monorail wall 柱 - - - 柱
+ami_ropeway_tower_tube monorail wall 柱 - - - 柱
 ami_runway_approach_lights air airport_lights - - - - -
 ami_runway_large air way 100 - - - 100
 ami_runway_overrun air airport_overrun - - - - -
@@ -458,11 +475,20 @@ ami_wall_road_front_divider road wall 分 - - 前 分前
 ami_wall_road_front_divider_light road wall 分 - - 前灯 分前灯
 ami_wall_road_front_planter road wall 緑 - - 前 緑前
 ami_wall_road_front_planter_light road wall 緑 - - 前灯 緑前灯
+ami_wall_road_guardrail_back road wall 柵 - - 後 柵後
+ami_wall_road_guardrail_front road wall 柵 - - 前 柵前
+ami_wall_road_guardrail_single road wall 柵 - - 単 柵単
+ami_wall_road_guardrail_single_arc road wall 柵 - arc 単 柵単
+ami_wall_road_guardrail_single_ell road wall 柵 - ell 単 柵単
 ami_wall_road_lane_back road wall 1 - - 後 1後
 ami_wall_road_lane_front road wall 1 - - 前 1前
 ami_wall_road_median_hedge road wall 垣 - - 6 垣
 ami_wall_road_median_hedge_light road wall 垣 - - 6灯 垣灯
 ami_wall_road_median_planter road wall 緑 - - 6 緑
+ami_wall_road_rockfall_back road wall 落 - - 後 落後
+ami_wall_road_rockfall_front road wall 落 - - 前 落前
+ami_wall_road_rockfall_guardrail_back road wall 落柵 - - 後 落柵後
+ami_wall_road_rockfall_guardrail_front road wall 落柵 - - 前 落柵前
 ami_wall_road_single road wall - - - 単 単
 ami_wall_road_single_arc road wall - - arc 単 単
 ami_wall_road_single_ell road wall - - ell 単 単

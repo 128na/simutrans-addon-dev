@@ -200,5 +200,7 @@ jobs:
       - name: 検証マップの zip を下書きに添える
         working-directory: check/${{ needs.pack.outputs.version }}/checkmap
         run: |
-          zip -X "$RUNNER_TEMP/ami-$VERSION-checkmap.zip" "ami_checkmap_${VERSION//./_}.sve" index.md index.tsv
+          shopt -s nullglob  # 地図が 1 枚の版には _map の保存データが無い（#1573）
+          name="ami_checkmap_${VERSION//./_}"
+          zip -X "$RUNNER_TEMP/ami-$VERSION-checkmap.zip" "$name.sve" "$name"_map*.sve index.md index.tsv
           gh release upload "$TAG" "$RUNNER_TEMP/ami-$VERSION-checkmap.zip"

@@ -2,6 +2,8 @@
 
 撮る場所は検証マップの index.tsv（物の名前 → 升の原点）と、見本の区画の表（catalog.py の REUSE・EXTENT）から引くので、座標は手で書かない。
 
+検証マップが 2 枚以上に分かれる版（index.tsv に map の列がある。#1573）は、地図ごとに起動し直して --map で撮る（checkmap_shot.sh がする）。
+
 指定（PICK。何個でも。1 つも当たらない指定があれば止まる）:
   物の名前か区画の名前の glob … ami_rail_footbridge*、station、viaduct、airport*、platform、crossing
   index.tsv の区画の見出しの一部 … 踏切、空港、高架、駅 など（見出しは `--list` で出る。00 の「今の版で足した物・変えた物」は見出しで指定する）
@@ -31,7 +33,7 @@ import state_shot  # noqa: E402  つないだままの MCP（Session）と飛ぶ
 CHUNK = {1: 10, 2: 5}
 ZOOM = {1: 3, 2: 0}  # gui.set_zoom の番号（本体 display/simgraph16.cc の zoom_num・zoom_den。3 が等倍、0 が 2 倍）
 SEASONS = {"summer": 0, "snow": catalog.SNOW_DX}
-WIDE = ("線路・道", "高架", "壁・架線")  # 直線 → 斜め → 坂の 1 本で敷く区画（ingame/beta_check.nut の PATH。14x4）
+WIDE = ("線路・道", "高架", "壁・架線")  # 直線 → 斜め → 坂の 1 本で敷く区画（ingame/beta_check.nut の PATH。升は 12x4）
 
 
 def read_index(path):
@@ -42,7 +44,7 @@ def read_index(path):
 def item_rect(row):
     """index.tsv の 1 行が敷かれる範囲 (x, y, 幅, 高さ)。看板（y-1）も入れる"""
     wide = any(w in row["section"] for w in WIDE) or row["section"] == "今の版で足した物・変えた物"
-    return int(row["x"]), int(row["y"]) - 1, 14 if wide else 8, 5 if wide else 4
+    return int(row["x"]), int(row["y"]) - 1, 12 if wide else 8, 5 if wide else 4
 
 
 def sample_rects(name):
@@ -58,13 +60,13 @@ def sample_rects(name):
 
 
 def resolve(pick, rows):
-    """指定 1 つから [(札, [矩形])]。当たらなければ空"""
-    out = [(n, sample_rects(n)) for n, *_ in catalog.REUSE if fnmatch.fnmatchcase(n, pick)]
+    """指定 1 つから [(札, [矩形], 地図の番号)]。当たらなければ空。見本の区画は 1 枚目の地図にある"""
+    out = [(n, sample_rects(n), 1) for n, *_ in catalog.REUSE if fnmatch.fnmatchcase(n, pick)]
     items = [r for r in rows if fnmatch.fnmatchcase(r["name"], pick) or r["no"] == pick]
     main = [r for r in items if not r["main_no"]] or items  # 00 の区画の重なりは撮らない
     if not main:
         main = [r for r in rows if pick in r["section"]]
-    out += [(r["name"], [item_rect(r)]) for r in main]
+    out += [(r["name"], [item_rect(r)], int(r.get("map") or 1)) for r in main]
     return out
 
 
@@ -77,33 +79,38 @@ def centers(rect, scale):
 
 
 def plan(picks, rows, seasons, scales, night):
-    """[(ファイル名, x, y, zoom の番号)]。当たらない指定があれば ValueError"""
+    """[(ファイル名, x, y, zoom の番号, 地図の番号)]。当たらない指定があれば ValueError"""
     targets, seen, missing = [], set(), []
     for p in picks:
         found = resolve(p, rows)
         if not found:
             missing.append(p)
-        for label, rects in found:
+        for label, rects, no in found:
             if label not in seen:
                 seen.add(label)
-                targets.append((label, rects))
+                targets.append((label, rects, no))
     if missing:
         raise ValueError(f"当たる物・区画が無い: {' '.join(missing)}（--list で一覧）")
     out = []
-    for label, rects in targets:
+    for label, rects, no in targets:
         for season in seasons:
             for scale in scales:
                 spots = [s for r in rects for s in centers(r, scale)]
                 for k, (x, y) in enumerate(spots):
                     name = f"{re.sub(r'[^0-9A-Za-z_-]', '_', label)}_{season}_{'night' if night else 'day'}_{scale}x_{k:02d}.png"
-                    out.append((name, x + SEASONS[season], y, ZOOM[scale]))
+                    out.append((name, x + SEASONS[season], y, ZOOM[scale], no))
     return out
+
+
+def on_map(shots, no):
+    """開いている地図の分だけ。no が無ければ全部"""
+    return [s for s in shots if not no or s[4] == no]
 
 
 def capture(shots, port, out, wait):
     s = state_shot.Session(catalog.load_client(), port)
     try:
-        for name, x, y, zoom in shots:
+        for name, x, y, zoom, _ in shots:
             path = os.path.join(out, name)
             got = s.squirrel(state_shot.jump_code(x, y, zoom))
             if "error" in got.lower() or "failed" in got.lower():  # 飛べないまま撮ると、前の場所の画面がこの名前で残る
@@ -122,17 +129,25 @@ def self_test():
             dict(section="線路 高架", no="02-01", main_no="", name="ami_rail_elev", x="20", y="36"),
             dict(section="今の版で足した物・変えた物", no="00-01", main_no="02-01", name="ami_rail_elev", x="8", y="8")]
     errors = []
-    if [r for _, r in resolve("ami_rail_elev", rows)] != [[(20, 35, 14, 5)]]:
+    if [r for _, r, _ in resolve("ami_rail_elev", rows)] != [[(20, 35, 12, 5)]]:
         errors.append("名前の指定が本体の区画を引かない")
     if resolve("踏切", rows)[0][0] != "ami_crossing_a":
         errors.append("区画の見出しで引けない")
-    if [n for n, _ in resolve("viaduct", rows)] != ["viaduct"]:
+    if [n for n, *_ in resolve("viaduct", rows)] != ["viaduct"]:
         errors.append("見本の区画を引けない")
     got = plan(["ami_crossing_a"], rows, ["summer", "snow"], [1, 2], False)
-    if len(got) != 2 * (1 + 2) or got[0][1:] != (12, 128, 3) or got[1][1:] != (10, 128, 0):
+    if len(got) != 2 * (1 + 2) or got[0][1:] != (12, 128, 3, 1) or got[1][1:] != (10, 128, 0, 1):
         errors.append(f"撮る場所が違う: {got[:3]}")
-    if not any(x == 12 + catalog.SNOW_DX for _, x, _, _ in got):
+    if not any(x == 12 + catalog.SNOW_DX for _, x, *_ in got):
         errors.append("降雪側の x がずれていない")
+    split = rows + [dict(section="駅", no="40-01", main_no="", name="ami_station_b", x="8", y="8", map="2")]
+    got = plan(["ami_station_b", "viaduct", "ami_crossing_a"], split, ["summer"], [1], False)
+    if sorted({n for *_, n in got}) != [1, 2] or {n for name, *_, n in got if name.startswith("ami_station_b")} != {2}:
+        errors.append("2 枚目の地図の物の地図の番号が違う")
+    if {n for name, *_, n in got if name.startswith("viaduct")} != {1}:
+        errors.append("見本の区画が 1 枚目の地図でない")
+    if {s[4] for s in on_map(got, 2)} != {2} or len(on_map(got, None)) != len(got):
+        errors.append("開いている地図の分に絞れない")
     if len(centers((0, 0, 35, 15), 1)) != 8:
         errors.append("区画の分け方が違う")
     try:
@@ -155,6 +170,7 @@ def main():
     ap.add_argument("--zooms", default="1", help="1（等倍）と 2（2 倍）を空白区切りで")
     ap.add_argument("--night", action="store_true", help="ファイル名の昼夜の札（明るさはゲームの起動で決まる）")
     ap.add_argument("--wait", type=float, default=0.3)
+    ap.add_argument("--map", type=int, help="開いている地図の番号。その地図の分だけを撮る（2 枚以上に当たる指定では要る）")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--plan", action="store_true")
     ap.add_argument("--self-test", action="store_true")
@@ -179,10 +195,16 @@ def main():
         shots = plan(a.pick, rows, seasons, scales, a.night)
     except ValueError as e:
         sys.exit(f"[checkmap_shot] {e}")
+    shots = on_map(shots, a.map)
+    maps = sorted({s[4] for s in shots})
+    if not a.plan and not a.map and len(maps) > 1:
+        sys.exit("[checkmap_shot] 2 枚以上の地図に当たる指定。--map で 1 枚ずつ撮る（ingame/checkmap_shot.sh）")
     print(f"[checkmap_shot] {len(shots)} 枚", flush=True)
+    print(f"[checkmap_shot] 地図 {' '.join(map(str, maps))}", flush=True)
     os.makedirs(a.out, exist_ok=True)
-    with open(os.path.join(a.out, f"shots_{'night' if a.night else 'day'}.tsv"), "w", encoding="utf8", newline="\n") as f:
-        f.write("file\tx\ty\tzoom\n" + "".join(f"{n}\t{x}\t{y}\t{z}\n" for n, x, y, z in shots))
+    suffix = f"_map{a.map}" if a.map and a.map > 1 else ""
+    with open(os.path.join(a.out, f"shots_{'night' if a.night else 'day'}{suffix}.tsv"), "w", encoding="utf8", newline="\n") as f:
+        f.write("file\tx\ty\tzoom\n" + "".join(f"{n}\t{x}\t{y}\t{z}\n" for n, x, y, z, _ in shots))
     if not a.plan:
         capture(shots, a.port, a.out, a.wait)
     return 0

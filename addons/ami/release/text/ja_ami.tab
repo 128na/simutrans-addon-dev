@@ -1015,6 +1015,16 @@ ami_wall_road_front_planter
 道路の壁（手前。中央分離帯に植栽）（AMI）
 ami_wall_road_front_planter_light
 道路の壁（手前。中央分離帯に植栽と街灯）（AMI）
+ami_wall_road_guardrail_back
+ガードレール（奥）（AMI）
+ami_wall_road_guardrail_front
+ガードレール（手前）（AMI）
+ami_wall_road_guardrail_single
+ガードレール（両側）（AMI）
+ami_wall_road_guardrail_single_arc
+ガードレール（両側。円弧のカーブ。一般道路用）（AMI）
+ami_wall_road_guardrail_single_ell
+ガードレール（両側。L 字のカーブ。生活道路用）（AMI）
 ami_wall_road_lane_back
 道路の壁（1 車線の奥側用。両側に壁）（AMI）
 ami_wall_road_lane_front
@@ -1025,6 +1035,14 @@ ami_wall_road_median_hedge_light
 道路の中央分離帯の生け垣と街灯（6 車線の真ん中）（AMI）
 ami_wall_road_median_planter
 道路の中央分離帯の植栽（6 車線の真ん中）（AMI）
+ami_wall_road_rockfall_back
+落石防護柵（奥）（AMI）
+ami_wall_road_rockfall_front
+落石防護柵（手前）（AMI）
+ami_wall_road_rockfall_guardrail_back
+落石防護柵とガードレール（落石防護柵が奥）（AMI）
+ami_wall_road_rockfall_guardrail_front
+落石防護柵とガードレール（落石防護柵が手前）（AMI）
 ami_wall_road_single
 道路の壁（AMI）
 ami_wall_road_single_arc
@@ -1181,3 +1199,47 @@ ami_onsen_wellhouse
 源泉の湯小屋\n\n（AMI）
 ami_onsen_spring
 石組みの湯口\n\n（AMI）
+ami_power_66
+送電線 66kV（鉄塔）（AMI）
+ami_power_66p
+送電線 66kV（鋼管柱）（AMI）
+ami_power_275
+送電線 275kV（AMI）
+ami_power_500
+送電線 500kV（AMI）
+ami_power_500r
+送電線 500kV（赤白）（AMI）
+ami_power_275_bridge
+送電線の橋 275kV（川や谷を越える径間）（AMI）
+ami_power_275_tunnel
+送電線の地下化 275kV（坑口と洞道）（AMI）
+ami_power_275_under
+地中送電線の洞道 275kV（AMI）
+ami_power_substation_1x1
+変電設備\n\n（AMI）
+ami_power_substation_2x2
+大きな変電設備\n\n（AMI）
+ami_ropeway_cable
+ロープウェイの索（AMI）
+ami_ropeway_tower_tube
+ロープウェイの支柱（鋼管）（AMI）
+ami_ropeway_tower_truss
+ロープウェイの支柱（鉄塔）（AMI）
+ami_ropeway_base
+ロープウェイ山麓駅\n\n（AMI）
+ami_ropeway_summit
+ロープウェイ山頂駅\n\n（AMI）
+ami_ropeway_hall
+ロープウェイ駅舎\n\n（AMI）
+ami_ropeway_tram
+ロープウェイのゴンドラ（大型）（AMI）
+ami_ropeway_cabin
+ロープウェイのゴンドラ（小型）（AMI）
+ami_ravine_fall
+谷川（滝）（AMI）
+ami_ravine_cascade
+谷川（段の滝）（AMI）
+ami_rock_cliff
+岩壁\n\n（AMI）
+ami_rock_field
+岩場\n\n（AMI）

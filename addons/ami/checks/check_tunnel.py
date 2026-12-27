@@ -14,6 +14,7 @@
 - 広い坑口の、口の面が手前を向く向きの奥の絵で、先に描かれる隣の列の地面（NEIGHBOUR）が透明（塗ると、隣の列の車両がマスの境で縦に切れる）
 - 広い坑口の道路の m の手前の絵に、中の柱の奥の側（MIDDLE）がある（無いと、奥の側の車線の車両が柱の上に描かれる）
 - 広い坑口の道路の雪の l・r の奥の絵で、隣のある側の路肩（INNER）が路面の色（雪が残ると、列の間に雪の帯が出る）
+送電線の坑口（waytype=power。#1523）は見ない: 車両が通らず、絵は手前の絵 1 枚で、奥は空のセル（blender/power_portal.py）。
 CHECK_SKIP_MISSING=1 は、シートの無い物を飛ばす。
 """
 import os
@@ -56,7 +57,7 @@ def has(mask, pt):
 
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else SRC
-    tunnels, skipped = drop_missing(src, [o for o in read_dats(src) if o["obj"] == "tunnel"])
+    tunnels, skipped = drop_missing(src, [o for o in read_dats(src) if o["obj"] == "tunnel" and o["waytype"] != "power"])
     errors, sheets, pairs = [], {}, 0
     for o in tunnels:
         want = {f"{kind}[{d}{b}][{season}]" for kind in ("frontimage", "backimage") for d in "nsew" for season in (0, 1)

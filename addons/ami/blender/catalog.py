@@ -333,6 +333,13 @@ ROAD_LIGHT_TWINS = {f"ami_wall_road_twin_{_k}_light": f"ami_wall_road_front_{_k}
 ROAD_DIVIDER_TWIN = "ami_wall_road_twin_divider"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_divider の絵）
 # 見た目だけ 1 車線の道路の壁（#1089）: 帯の道路（LANE_ROADS）に重ね、帯の両側に壁を立てる。名前 → (帯の寄せ, 残す壁の版)
 LANE_WALLS = {f"ami_wall_road_lane_{_s}": (_s, "both") for _s in LANE_SIDES}
+# 山道のガードレールと落石防護柵（#1511）: 道路の壁と同じく道路に重ね、道の縁に立てる。名前 → (奥の版の柵, 手前の版の柵, 曲がりの形)。
+# 柵の種類は guard（ガードレール）・rock（落石防護柵）。両側の版だけ、道路の壁の single と同じく曲がりの形で分ける。
+# 組み合わせの back・front は、落石防護柵（山の側）が立つ側。描くのは blender/road_guards.py
+ROAD_GUARDS = {f"ami_wall_road_guardrail_single{_s and '_' + _s}": ("guard", "guard", _s or None) for _s in ("", "arc", "ell")}
+for _n, _k in (("guardrail", "guard"), ("rockfall", "rock")):
+    ROAD_GUARDS.update({f"ami_wall_road_{_n}_back": (_k, None, None), f"ami_wall_road_{_n}_front": (None, _k, None)})
+ROAD_GUARDS.update({"ami_wall_road_rockfall_guardrail_back": ("rock", "guard", None), "ami_wall_road_rockfall_guardrail_front": ("guard", "rock", None)})
 PIER_ROAD = "ami_pier_road"  # 道路用の橋脚の way
 PIER_ROAD_ELEV = "ami_pier_road_elev"  # 高架属性の版（2 層の高架の下の段に敷く。#661）
 # 高架属性の橋脚の way（線路・旧・道路の単柱）: 名前 → 真下に敷く地上の橋脚の way
@@ -416,6 +423,12 @@ RIVERBED_LAYOUTS = 4
 # 種類 → 本体の季節の番号の順に並べた、シートの行。5 つなら夏・秋・冬・春・雪、2 つなら夏・雪（本体の決まり）。
 # 行は先に作った夏・雪が 0・1 で、秋・冬・春（#1471）はその下（sheetlib の riverbed.py の ROWS）
 RIVERBED_SEASON_ROWS = {"reed": (0, 2, 3, 4, 1), "gravel": (0, 1), "grass": (0, 2, 3, 4, 1)}
+# 谷川の way（#1512。waytype=water）: 名前 → 描く種類（sheetlib の ravine.py の kind）。平らな所は 2 つとも岩の岸の谷川で、坂の 1 段・2 段で滝になる。
+# セルの並びは景観の運河と同じで、斜めの絵・分岐の絵・手前の絵は持たない
+RAVINES = {f"{PREFIX}ravine_fall": "fall", f"{PREFIX}ravine_cascade": "cascade"}
+# 岩の建物（#1512）: type=cur の 1x1。名前 → 描く種類（sheetlib の ravine.py の kind）。向きは 4 つ（cliff は高い壁の側、field は石の並びの違い）
+ROCK_BUILDINGS = {f"{PREFIX}rock_cliff": "cliff", f"{PREFIX}rock_field": "field"}
+ROCK_LAYOUTS = 4
 # 送迎の駐車場とタクシー待機場（#1457。ADR 0051）: type=cur の 1x1。名前 → 描く版（sheetlib の parking.py の kind。用途_版）。
 # 4 向きは枠の向き（地図の回転で保たれる）。車の並びの違いは、向きでなく別の物で分ける
 PARKING_BUILDINGS = {f"{PREFIX}parking_{_k}": _k for _k in ("car_a", "car_b", "car_c", "car_empty", "taxi_a", "taxi_b", "taxi_empty")}
@@ -443,6 +456,20 @@ ONSEN_BUILDINGS = {f"{PREFIX}footbath_gable": ("ashiyu_a", 15000), f"{PREFIX}foo
 ONSEN_LAYOUTS = 4
 ONSEN_FRAMES = 8          # 湯気のコマの数
 ONSEN_FRAME_MS = 200      # 1 コマの時間
+
+# 高圧の送電線の地上の 5 種（#1523。ADR 0055）: waytype=power。名前 → power.py の段階（SPECS の鍵）
+POWER_LINES = {f"{PREFIX}power_{k}": k for k in ("66p", "66", "275", "500", "500r")}
+# 2 段の上り坂（北・西が高い）のマスは、500kV の地線がセルの上端を 4px はみ出て切れるので、絵を下げて置き、dat の位置合わせで戻す。(行, 列) → px（128）
+POWER_LINE_LOWER = {(3, 4): 8, (3, 5): 8}
+# 送電線の橋（川や谷を越える径間）・トンネル（地下への坑口）・その中の洞道の way（#1523。ADR 0055）。どれも 275kV の 1 種。
+# 洞道の way は道具を持たない（アイコンが無い。pak128 の PowerConduits と同じ）。トンネルの道具で掘る。UNDERGROUND_WAYS は線路・道路の並びの表なので入れない（検証用の敷き方の表は下の TUNNEL_ONLY_WAYS）
+POWER_BRIDGE, POWER_TUNNEL, POWER_UNDER = (f"{PREFIX}power_275_{k}" for k in ("bridge", "tunnel", "under"))
+TUNNEL_ONLY_WAYS = {**UNDERGROUND_WAYS, POWER_UNDER: POWER_TUNNEL}  # 地上に敷かず、トンネルを掘って確かめる way → そのトンネル（ingame の beta_check・checkmap）
+# 変電設備（#1523。ADR 0055）: type=cur の、見た目だけの建物。電気はつながない。名前 → (power_yard.py の kind, 1 辺のマスの数, 費用〔cost の値。本体がマスの数を掛ける〕)。
+# 向きは 4 つ（門が南・東・北・西）
+POWER_YARDS = {f"{PREFIX}power_substation_1x1": ("small", 1, 40000), f"{PREFIX}power_substation_2x2": ("large", 2, 40000)}
+POWER_YARD_LAYOUTS = 4
+POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275"}  # 名前 → 電圧（アイコンの数字）
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -585,6 +612,14 @@ class Depot:
         self.name = f"{PREFIX}{kind}_depot"
 
 
+# 斜面を登るロープウェイ（#1513。ADR 0056）。pak は ami_ropeway.pak だけ（全部入りの ami.pak には入れない。build.py の belongs）
+ROPEWAY_CABLE = f"{PREFIX}ropeway_cable"  # 索の way（monorail_track の地上。車両オフセット量で 1 マス複線）
+ROPEWAY_TOWERS = (f"{PREFIX}ropeway_tower_tube", f"{PREFIX}ropeway_tower_truss")  # 支柱の way-object（鋼管・鉄塔）
+ROPEWAY_STATIONS = (f"{PREFIX}ropeway_base", f"{PREFIX}ropeway_summit")  # 山麓・山頂の駅（stop）
+ROPEWAY_HALL = f"{PREFIX}ropeway_hall"  # 駅舎（extension）
+ROPEWAY_GONDOLAS = (f"{PREFIX}ropeway_tram", f"{PREFIX}ropeway_cabin")  # 交走式・循環式のゴンドラ（AMI で車両を持つのはこれだけ）
+
+
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
           Depot("canal", "water"), Depot("maglev", "maglev_track"),  # リニア（#371）
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
@@ -705,6 +740,7 @@ for _v in MONORAIL_SUSPENDED_VARIANTS:  # 懸垂式（#116）: 並びは跨座�
         if _elev:
             ELEVATED_WAYS.add(_n)
 BUILT_WAYS += [CANAL, CANAL_SCENIC]  # 運河（近い斜めの絵は持つ）
+BUILT_WAYS += list(RAVINES)  # 谷川（#1512。景観の運河と同じく斜めの絵を持たない）
 # リニア（#371）: どれも近い斜めの絵を持たない。超電導は防音壁を way の絵に焼き込み、手前の側の壁を手前の絵に描く。
 # チューブ式も超電導と同じく側壁を way の絵に焼き込む（チューブは way-object）
 for _n in MAGLEV_GUIDEWAYS + MAGLEV_GUIDEWAY_ELEVS + MAGLEV_TUBES + MAGLEV_TUBE_ELEVS:
@@ -750,6 +786,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("embankment_building", NameKind("tram", "盛土の建物", speed=False)),  # 盛土の建物の版（#372・#1139）
     ("embankment_", NameKind("tram", "盛土", speed=False, icon="embankment", mark="盛")),
     ("riverbed_", NameKind("rail", "河原の建物", speed=False)),  # 河原の葦原・丸石・草むら（#1332）
+    ("rock_", NameKind("rail", "岩の建物", speed=False)),  # 岩壁・岩場（#1512）
     ("parking_", NameKind("road", "送迎の駐車場とタクシー待機場", speed=False)),  # #1457
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
@@ -759,8 +796,20 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
     ("footbath_", NameKind("road", "足湯", speed=False)),  # 足湯（#1509）
     ("onsen_", NameKind("road", "温泉の物", speed=False)),  # 源泉のやぐら・湯けむり（#1509）
+    ("power_66p$", NameKind("power", "送電線（鋼管柱）")),  # #1523。左上の数字は電圧（icon_info）
+    ("power_275_bridge$", NameKind("power", "送電線の橋（長い径間）")),
+    ("power_275_tunnel$", NameKind("power", "地中送電線の坑口")),
+    ("power_275_under$", NameKind("power", "地中送電線の洞道")),
+    ("power_substation_", NameKind("power", "変電設備", speed=False)),
+    ("power_", NameKind("power", "送電線")),
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
+    # ロープウェイ（#1513）: 地の色はモノレール。駅と駅舎は下の行
+    ("ropeway_cable$", NameKind("monorail", "ロープウェイの索")),
+    ("ropeway_tower_", NameKind("monorail", "ロープウェイの支柱", speed=False, mark="柱")),
+    ("ropeway_(tram|cabin)$", NameKind("monorail", "ロープウェイのゴンドラ")),
+    ("ropeway_hall$", NameKind("monorail", "ロープウェイの駅舎", speed=False, icon="station", mark="舎")),
+    ("ropeway_", NameKind("monorail", "ロープウェイの駅", speed=False, icon="station", mark="駅")),
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
     ("tram_platform_curve$", NameKind("tram", "{wt}の曲線のプラットホーム", speed=False, icon="platform", mark="曲")),  # #1092
     ("tram_platform$", NameKind("tram", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),
@@ -776,6 +825,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("monorail_suspended_(elev_)?(front|center|back)$", NameKind("monorail", "懸垂式モノレール")),
     ("monorail_", NameKind("monorail")),
     ("canal", NameKind("canal")),
+    ("ravine_", NameKind("canal")),  # 谷川（#1512）。船の道なので運河と同じ地の色
     ("maglev_guide$", NameKind("maglev", "リニアのガイド（電化）")),  # 超電導のガイド（#371）
     ("maglev_tube_cover$", NameKind("maglev", "リニアのチューブ")),  # チューブ式のチューブ（#371）。電化しない
     ("maglev_", NameKind("maglev")),
@@ -828,6 +878,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_.*_divider$", NameKind("road", "中央分離帯", mark="分")),  # #118
     ("wall_road_.*_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #693
     ("wall_road_lane_", NameKind("road", "1 車線の{wt}の壁", mark="1")),  # 見た目だけ 1 車線の道路の壁（#1089）
+    ("wall_road_guardrail_", NameKind("road", "ガードレール", mark="柵")),  # #1511
+    ("wall_road_rockfall_guardrail_", NameKind("road", "落石防護柵とガードレール", mark="落柵")),  # #1511
+    ("wall_road_rockfall_", NameKind("road", "落石防護柵", mark="落")),  # #1511
     ("wall_road_", NameKind("road", "{wt}の壁")),
     ("wall_rail_truss_catenary$", NameKind("rail", "鉄橋の架線", mark="橋")),  # #1329
     ("wall_rail_pole_", NameKind("rail", "線路の架線柱", mark="柱")),  # #1499
