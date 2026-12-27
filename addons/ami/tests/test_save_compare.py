@@ -52,6 +52,22 @@ class OtherChecksTest(unittest.TestCase):
         self.assertTrue(failed)
         self.assertEqual(["敷いたのに数に入っていない: way ami_rail"], lines)
 
+    def test_power_and_vehicle(self):
+        before = "26:powerline@1,2,0=1;26:powerline@2,2,0=1;vehicle:ami_ropeway_tram=1;5:ami_tram=1;"
+        items = "way ami_tram tram_track\nway ami_power_66 power\nvehicle ami_ropeway_tram monorail_track\n"
+        self.assertFalse(save_compare.check_items(items, before)[0])
+        self.assertFalse(save_compare.compare(before, before)[0])
+        # 電線の 1 升・車両の 1 両が欠けると落ちる
+        for lost in ("26:powerline@2,2,0=1;", "vehicle:ami_ropeway_tram=1;"):
+            self.assertTrue(save_compare.compare(before, before.replace(lost, ""))[0])
+        # 前から数に入っていないときは check_items が落とす
+        for lost in ("26:powerline@1,2,0=1;26:powerline@2,2,0=1;", "vehicle:ami_ropeway_tram=1;"):
+            failed, lines = save_compare.check_items(items, before.replace(lost, ""))
+            self.assertTrue(failed)
+            self.assertIn("敷いたのに数に入っていない", lines[0])
+        # 送電線でない way は、電線の升があっても名前で見る
+        self.assertTrue(save_compare.check_items("way ami_rail track\n", before)[0])
+
     def test_log_warning(self):
         self.assertFalse(save_compare.check_log(self.LOG)[0])
         self.assertTrue(save_compare.check_log(self.LOG + "Warning: Unknown rail 'ami_tram'\n")[0])
