@@ -138,8 +138,9 @@ else:
                 os.chmod(fake, 0o755)
             env = dict(os.environ, SHEET_GAME_COLORS="0")
             env.pop("SHEET_CELL_SUB", None)
+            # 代役は優先度「通常」で起こす（全コアが埋まると「低」では起動が時間切れになる。#1662）
             cmd = [sys.executable, "-X", "utf8", os.path.join(tools, "render_parallel.py"), "--blender", fake, "--slot-dir", os.path.join(d, "slots"),
-                   "--slots", "2", "--jobs", "2", "a", "b"]
+                   "--priority", "normal", "--slots", "2", "--jobs", "2", "a", "b"]
             r = subprocess.run(cmd, cwd=d, env=env, capture_output=True, timeout=90)
             logs = ""
             for t in ("a", "b"):
