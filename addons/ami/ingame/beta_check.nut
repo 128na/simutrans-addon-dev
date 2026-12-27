@@ -22,7 +22,8 @@
 local ITEMS = [];
 local OX = 20, OY = 20, ROW = 4;
 local MAX_Y = 500, COL_DX = 12;
-local TUNNEL_DX = 40, TUNNEL_ROW = 8;
+// トンネルの列は way の列より東に離す。物が増えて way の列がここに届くと、橋の終点などがトンネル用に持ち上げた坂に当たる（#1666。40 では 4 列目が重なった）
+local TUNNEL_DX = 200, TUNNEL_ROW = 8;
 local UNDERGROUND = {};  // 地下の way の名前 → 中に敷くトンネルの名前（beta_check.sh が catalog.TUNNEL_ONLY_WAYS に書き換える。#477・#1523）
 // 付属の建物（extension）を建てる前に置く停留所。付属の建物は自分の駅の隣にしか建たない。extension の waytype を足したらここにも足す（check_beta.py が CI で落とす）
 local EXT_STOP = {air = "AirStop_AirportBlg", track = "ami_rail_platform", monorail_track = "ami_ropeway_base"};
