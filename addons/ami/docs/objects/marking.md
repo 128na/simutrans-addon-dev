@@ -283,6 +283,32 @@
   - 横断歩道の標識 `ami_sign_crosswalk`・`_one_way`（`roadsign.py` の `crosswalk_sign_sheet` に `thick_line` を足し、`render.py` から `MARKING_LINE_CHIP` を渡す）。縞と停止線
   - 高速道路の分かれ（`expwy_a`・`b`・`c` の分かれのセル）の本線との境の太い破線の、u=-3 で切れた切れ端
 
+## 道具の列の並びと、部品の形の空き（#1677）
+
+- **列の並び**: 道具の列は「速さ → 登場年月 → 名前」の順（本体の `bauer/wegbauer.cc` の `compare_ways`。OTRP-KUTAv6 を 2026-12-28 に読んだ）。路面表示はどれも速さ 1・1900 年なので、登場月で組を分ける。表は `blender/ami_dat.py` の `MARKING_LATE`。
+  - 1 月: 普段の部品。
+  - 2 月: T 字の役割と閉じた側（13 本）。
+  - 3 月: 左折バイパス（10 本）。
+  - **新しい部品を足すとき**: 特別な場面（T 字の腕の役割・閉じた側・左折バイパス）でしか使わない部品は `MARKING_LATE` に足す。ほかは何もしない。
+  - 同じ列の高架の線路の支柱（`ami_pier_rail*`。速さ 1・1 月）は、2 月の組の前に来る。
+  - 年代設定が有効な地図では、後ろの組は 1900 年の 2・3 月まで列に出ない（1900 年 1 月は路面軌道の道具の表示が 38 本。1930 年は全部出て、置ける。2026-12-28、OTRP v64、`addon_check`、`flat_1024_left_3.sve` の写しで年代設定を有効にして確かめた）。
+  - 前後の列: [docs/1677_menu/before_after.png](../1677_menu/before_after.png)（上が前、下が後）。
+- **形の空き**: 絵はつながる向きだけで選ぶ。交差点の部品（`junction*`）はどれも直線の向きを持たず、空きが多い。
+
+| 使っている形 | 部品 |
+|---|---|
+| 行き止まり・曲がり・T 字・十字・1 タイル | `junction2`・`junction2_t` |
+| 行き止まり・曲がり・T 字 | `junction4_in`・`junction4_out` |
+| 行き止まり・T 字 | `junction2_tb`・`junction2_ts`・`junction6_in`・`junction6_m`・`junction6_out` |
+| 曲がり・T 字 | `junction4_in_bp`・`junction4_out_bp`・`junction4_out_ts`・`junction6_in_bp`・`junction6_out_bp` |
+| T 字 | `junction4_in_t`・`junction6_in_t`・`junction6_in_tb`・`junction6_m_tb` |
+| 行き止まり・曲がり | `junction4_c`・`bypass_a`・`bypass_b` |
+| 行き止まり・十字・1 タイル | `junction6_c`・`junction6_e` |
+| 行き止まり | `junction4_e` |
+| 1 タイル | `junction6_cl_n`・`_e`・`_s`・`_w`・`bypass_sw`・`_nw`・`_ne`・`_se` |
+
+- **部品をまとめなかった理由**（2026-12-28、進捗管理の判断）: 形を変えずに相手の空きへ移せるのは `junction4_c`・`junction4_e`・`junction6_c`・`junction6_e`・`junction6_cl_*` の 8 本で、交差点の部品は 26 本から 18 本になる（T 字を 18 本が使うので、これより減らない）。減るのは道具の列の数だけで（旧い部品は保存データのために残すので pak は減らない）、手で直す人がどの部品を使うか分かりにくくなる。
+
 ## 絵の無い形に置く図（#677）
 
 路面表示は、下の道路とつながる向き（北東南西の 16 通りの平地の形と、坂）ごとに絵を選ぶ。使い道のない形（直線の物の 1 タイル・T字の物の直線など）は絵が無く、ゲームで敷くと何も表示されず、置いたことが見た目で分からなかった（25 本の way の平地の形 400 通りのうち 166 通りと、19 本の way の坂が空。実測と一覧は issue #677）。
