@@ -26,7 +26,7 @@ from mathutils import Vector
 from sheet_rows import (STATION_BUILDING_COLS, STATION_BUILDING_LAYOUTS, STATION_BUILDING_LIGHT_ROW, STATION_BUILDING_LIT,
                         STATION_BUILDING_ROWS, STATION_BUILDING_SIZES, station_building_cell, station_building_tiles)
 
-from . import viaduct as V
+from . import tile_paving, viaduct as V
 from .cells import ROAD_CY, _read_mask, apply_special, cut_alpha, dither_alpha, finalize, load_rgba8, put_glow, render_cell, save_rgba
 from .core import CELL, ONLY, PX_PER_UNIT, SCALE, TRANSPARENT, clear_models, material, merge, mesh_object, noisy_material, set_anchor
 from .depot import BUILDING_DROP, building_ground
@@ -628,6 +628,12 @@ def _shoot(name, obs, ident):
     ident(地面か) は、番号の絵に使う材質"""
     im = load_rgba8(render_cell(name)).copy()
     cut_alpha(im, 128)
+    for o in obs:                                        # 影の無い床だけの絵（舗装の影の濃さを見る。tile_paving.lay。im と同じ設定で描く）
+        o.hide_render = not o["ground"]
+    floor = load_rgba8(render_cell(name + "_floor")).copy()
+    cut_alpha(floor, 128)
+    for o in obs:
+        o.hide_render = False
     sc = bpy.context.scene
     saved = sc.render.filter_size, sc.eevee.taa_render_samples
     sc.render.filter_size, sc.eevee.taa_render_samples = 0.01, 1
@@ -636,7 +642,7 @@ def _shoot(name, obs, ident):
         o.data.materials[0] = ident(o["ground"])
     ids = load_rgba8(render_cell(name + "_ids")).copy()
     sc.render.filter_size, sc.eevee.taa_render_samples = saved
-    return im, mask, ids
+    return im, mask, ids, floor
 
 
 def _level(im, ground):
@@ -656,7 +662,7 @@ def _fit(im, mask, ground, want, snow):
     """地面を、本体の地面の菱形（want）ちょうどにする: 外へ出た舗装は消し、中で透ける画素は真上の舗装の色で埋める。埋めた画素を返す"""
     out = ~want & ground
     im[out], mask[out] = 0, 0
-    fill = V.SNOW_GROUND_SCREEN if snow else V.PAVING["brick"]
+    fill = V.SNOW_GROUND_SCREEN if snow else V.PAVING_UNDER["brick"]
     fill = [int(fill[i:i + 2], 16) for i in (1, 3, 5)] + [255]
     gap = want & (im[..., 3] == 0)
     for x in np.nonzero(want.any(0))[0]:                 # 舗装の板の側面（暗い 1 画素）は、2 つ上の舗装の色にする
@@ -691,7 +697,7 @@ def _glow(k, floor, cy):
     return dither_alpha(v * (V.SPILL_SNOW if k.snow else V.SPILL_SUMMER))
 
 
-def _draw(name, kind, layout, snow):
+def _draw(name, kind, layout, snow, src_dir):
     """1 つの向き・季節を描き、マスごとの (奥の絵, 手前の光) の RGBA を、シートの列の順に返す"""
     size = STATION_BUILDING_SIZES[kind]
     tiles = size[0]
@@ -704,7 +710,8 @@ def _draw(name, kind, layout, snow):
     if top > TOP_PX + 1e-6:
         raise ValueError(f"{name}: {role} の高さ {top:.2f}px が上限 {TOP_PX}px を超える")
     axis = layout % 2
-    im, mask, ids = _shoot(name, k.objects(), lambda ground: _id_material(ground, axis))
+    obs = k.objects()
+    im, mask, ids, floor = _shoot(name, obs, lambda ground: _id_material(ground, axis))
     seen = ids[..., 3] >= 128
     ground, plus = seen & (ids[..., 0] > 128), seen & (ids[..., 1] > 128)
     pos = centres(size, layout)
@@ -713,6 +720,7 @@ def _draw(name, kind, layout, snow):
     want = np.any(own, axis=0)
     _level(im, ground)
     gap = _fit(im, mask, ground, want, snow)
+    tile_paving.lay(im, mask, src_dir, *tile_paving.ids(name + "_pave", obs), floor, shift, gap, V.under_rgb())
     mask[im[..., 3] == 0] = 0
     # マスへ分ける: 見えている物の位置。輪郭だけの画素は隣から決める
     which = np.zeros(im.shape[:2], int)
@@ -749,7 +757,7 @@ def station_building_sheet(sheet, kind, draw=_draw):
     lit = set()
     for snow in seasons:
         for layout in layouts:
-            cells = draw(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow)
+            cells = draw(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow, os.path.dirname(sheet))
             for (x, y), (back, light) in zip(station_building_tiles(kind, layout), cells):
                 if light[..., 3].any():
                     lit.add((layout, x, y))

@@ -13,7 +13,7 @@ from mathutils import Vector
 
 from sheet_rows import STATION_BUILDING_SIZES
 
-from . import station_building as SB, viaduct as V
+from . import station_building as SB, tile_paving, viaduct as V
 from .cells import apply_special, finalize, put_glow
 from .core import CELL, ORTHO, SCALE, clear_models
 from .depot import building_ground
@@ -447,7 +447,7 @@ def _spread(which, solid):
             which[todo] = src[todo]
 
 
-def _draw(name, kind, layout, snow):
+def _draw(name, kind, layout, snow, src_dir):
     """1 つの向き・季節を描き、マスごとの (奥の絵, 手前の光) の RGBA を、シートの列の順に返す"""
     size = STATION_BUILDING_SIZES[kind]
     wx, wy = size[::-1] if layout % 2 else size
@@ -461,15 +461,17 @@ def _draw(name, kind, layout, snow):
     saved = r.resolution_x, r.resolution_y, cam.ortho_scale, cam.shift_y
     r.resolution_x = r.resolution_y = N
     cam.ortho_scale, cam.shift_y = ORTHO * N / CELL, (OY - N / 2) / N
+    pos = centres(size, layout)
+    corner = [(round((x - y) * UY) + OY - CY, round((x + y) * UX) + (N - CELL) // 2) for x, y in pos]    # マスのセルの左上
+    obs = k.objects()
     try:
-        im, mask, ids = SB._shoot(name, k.objects(), lambda ground: _id_material(ground, wx, wy))
+        im, mask, ids, floor = SB._shoot(name, obs, lambda ground: _id_material(ground, wx, wy))
+        paving_ids = tile_paving.ids(name + "_pave", obs)
     finally:
         r.resolution_x, r.resolution_y, cam.ortho_scale, cam.shift_y = saved
     seen = ids[..., 3] >= 128
     ground = seen & (ids[..., 0] > 128)
     ix, iy = (abs(ids[..., c].astype(int)[..., None] - STEPS).argmin(-1) for c in (1, 2))
-    pos = centres(size, layout)
-    corner = [(round((x - y) * UY) + OY - CY, round((x + y) * UX) + (N - CELL) // 2) for x, y in pos]    # マスのセルの左上
     own = []
     for y, x in corner:
         g = np.zeros((N, N), bool)
@@ -478,6 +480,7 @@ def _draw(name, kind, layout, snow):
     want = np.any(own, axis=0)
     SB._level(im, ground)
     gap = SB._fit(im, mask, ground, want, snow)
+    tile_paving.lay(im, mask, src_dir, *paving_ids, floor, corner, gap, V.under_rgb())
     solid = im[..., 3] > 0
     mask[~solid] = 0
     which = np.full((N, N), -1)

@@ -23,6 +23,7 @@ import numpy as np
 
 from sheet_rows import BUILDING_OFFSET, VIADUCT_CURSOR_CELLS, VIADUCT_ICON_CELLS, VIADUCT_LAYOUTS, VIADUCT_LIGHT_ROW, VIADUCT_SNOW_ROW
 
+from . import tile_paving
 from .cells import (GROUND_CY, _read_mask, _save_mask, dither_alpha, load_rgba8, make_sheet, put_glow, render_cell,
                     save_empty_cell, save_rgba, spread_rows)
 from .core import CELL, H, SCALE, TILE, TRANSPARENT, Vector, clear_models, material, merge, mesh_object, noisy_material, set_anchor
@@ -73,18 +74,19 @@ MATS = {
     "line_lit": ("#b4b4ac", 0.55, None),
 }
 # 舗装の色（日なたの画面の色）: 歩道 ami_sidewalk_tile の敷石・まぜ石・目地
-PAVING = {"brick": "#938b7b", "brick_b": "#83807a", "brick_joint": "#746d61"}
+# 舗装の下地の色。画面に出る舗装の画素は、描いた後に歩道の画素にする（tile_paving.lay。#1597）。残るのは、建物の縁の混ざりと影の濃さだけ
+PAVING_UNDER = {"brick": "#938b7b", "brick_b": "#83807a", "brick_joint": "#746d61"}
 # 屋根なしの床の雪: 歩道の雪の絵（AMI の render.py の ROAD_SNOW）と同じ材質の値と、その画面の色（_fit_ground が縁を埋める色）
 SNOW_GROUND_RGB, SNOW_GROUND_AMP, SNOW_GROUND_SCREEN = (0.88, 0.86, 0.97), 0.10, "#e0dfe9"
 # 屋根の雪（#1419）: 地面の雪（ゲームの画面で (224,224,240)〜(232,232,248)、粒あり）に近い色と粒。筋は、夏の屋根の継ぎ目の跡を 1 段だけ暗く残す
 ROOF_SNOW = {"roof_snow": (0.86, 0.86, 1.0), "roof_snow_rib": (0.75, 0.75, 0.90)}
 ROOF_SNOW_AMP = 0.08
-GROUND_ROLES = (*PAVING, "asphalt", "line", "tactile", "line_lit", "snow_ground", "snow_thin", "rut")   # 地面の役（光がこぼれる面）
+GROUND_ROLES = (*PAVING_UNDER, "asphalt", "line", "tactile", "line_lit", "snow_ground", "snow_thin", "rut")   # 地面の役（光がこぼれる面）
 
 
 def _paving_material(role):
-    """日なたで PAVING の色ちょうど、日陰で約 0.85 倍になる材質（一部を自分で光らせる。係数は、描いた舗装の明るさから出した）"""
-    c = _lin(PAVING[role])
+    """日なたで PAVING_UNDER の色ちょうど、日陰で約 0.85 倍になる材質（一部を自分で光らせる。係数は、描いた舗装の明るさから出した）"""
+    c = _lin(PAVING_UNDER[role])
     m = material(f"viaduct_{role}", tuple(v * 0.61 for v in c), rough=0.95)
     bsdf = m.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Emission Color"].default_value = (*c, 1)
@@ -163,7 +165,7 @@ class Kit:
     def objects(self):
         out = []
         for role, geos, shadow in [(*i, True) for i in self.parts.items()] + [(*i, False) for i in self.shadowless.items()]:
-            if role in PAVING:
+            if role in PAVING_UNDER:
                 mat = _paving_material(role)
             elif role == "snow_ground":
                 mat = _snow_ground_material()
@@ -361,9 +363,28 @@ def _floor_only(name, obs):
     return im
 
 
+def under_rgb():
+    """舗装の下地の色（れんが, 雪。RGB）。描いた後に埋める画素の色で、tile_paving.lay が舗装とみなす"""
+    return tuple([int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in (PAVING_UNDER["brick"], SNOW_GROUND_SCREEN))
+
+
+def _lay_paving(name, path, obs, floor, src_dir, filled, copied=None, raise_back=True):
+    """描いた絵の舗装の画素を、歩道の画素にする（tile_paving.lay。#1597）。filled は外形を埋めた画素、
+    copied は床だけの絵を写した画素（斜めの升の建物の無い半分。屋根が重なる所は含めない）。
+    obs の材質を差し替えるので、_ground_ids の後に呼ぶ。足元の光（_spill_layer）は置き換える前の絵の透け方で決めるので、その後に呼ぶ"""
+    im, mask = load_rgba8(path).copy(), _read_mask(path)
+    brick, snow = tile_paving.ids(name, obs)
+    if copied is not None and copied.any():              # 床だけの絵を写した画素は、床だけの絵の番号で決める
+        b, s = tile_paving.ids(name + "_floor", obs, only=[ob for ob in obs if ob["ground"] and ob.name != "viaduct_rut"])
+        brick[copied], snow[copied] = b[copied], s[copied]
+    tile_paving.lay(im, mask, src_dir, brick, snow, floor, [(0, 0)], filled, under_rgb(), raise_back)
+    save_rgba(path, im)
+    _save_mask(path, mask, im)
+
+
 def _fit_outline(path, layout, snow, floor=None):
     """描いた絵を外形ちょうどにする: 外は捨て、輪郭の抜けた画素は隣の色で埋める（特殊色のマスクも同じ画素を写す）。
-    地面に接する縁で埋めた画素を返す（_spill_layer が舗装として扱う）"""
+    (地面に接する縁で埋めた画素（_spill_layer が舗装として扱う）, 床だけの絵を写した画素) を返す"""
     im, mask, want = load_rgba8(path).copy(), _read_mask(path), _box_outline(layout)
     rest = _corner_part(layout) & ~want
     if rest.any():
@@ -381,12 +402,12 @@ def _fit_outline(path, layout, snow, floor=None):
         raise ValueError(f"{path}: 外形の中に埋まらない画素が残った")
     _lower_roof_edge(im, mask, layout)
     gap = rest & (im[..., 3] == 0)
-    h = SNOW_GROUND_SCREEN if snow else PAVING["brick"]
+    h = SNOW_GROUND_SCREEN if snow else PAVING_UNDER["brick"]
     im[gap] = [int(h[i:i + 2], 16) for i in (1, 3, 5)] + [255]
     filled |= gap
     save_rgba(path, im)
     _save_mask(path, mask, im)
-    return filled & ~np.roll(want, -2 * SCALE, 0)
+    return filled & ~np.roll(want, -2 * SCALE, 0), rest
 
 
 def _prism(k, role, pts, z0, z1):
@@ -1324,7 +1345,7 @@ def _fit_ground(path, ids, snow, layout, floor=None):
     """屋根なしの絵の床を、本体の地面の菱形ちょうどにする。斜めは、建物の三角の外（_corner_part）に床だけの絵（floor）を写す。
     手順: 中で透明に残る画素（輪郭の半透明を
     捨てた所）は舗装か雪の色で埋め、外へ出た床は消す（立っている物は残す）。床は升の全面に描いてから切るので、三角の長い辺に半透明の縁は出ない。
-    埋めた画素を返す（_spill_layer が舗装として扱う）。斜めは、菱形の外へ出た車輪の輪郭の、捨てられて点線になった画素を、隣の暗い画素の色で埋める"""
+    (埋めた画素（_spill_layer が舗装として扱う）, 床だけの絵を写した画素) を返す。斜めは、菱形の外へ出た車輪の輪郭の、捨てられて点線になった画素を、隣の暗い画素の色で埋める"""
     im, mask, want = load_rgba8(path).copy(), _read_mask(path), _ground_part(layout)
     if _is_diag(layout):
         src = im.copy()
@@ -1335,10 +1356,11 @@ def _fit_ground(path, ids, snow, layout, floor=None):
                 im[r, c] = near[near[:, :3].sum(1).argmin()]
     rest = _corner_part(layout)
     gap = (want | rest) & (im[..., 3] == 0)
-    h = SNOW_GROUND_SCREEN if snow else PAVING["brick"]
+    h = SNOW_GROUND_SCREEN if snow else PAVING_UNDER["brick"]
     im[gap] = [int(h[i:i + 2], 16) for i in (1, 3, 5)] + [255]
     if snow and layout == 5:
         _fade_shadow(im, want & ids[0])
+    keep = rest
     if rest.any():                                      # 建物の無い半分は影の無い床（自転車の影が点に残る）
         keep = rest & ids[0] & (floor[..., 3] > 0)          # 描画の菱形の外の下の縁は、上で舗装の色に埋めてある
         im[keep], mask[keep] = floor[keep], 0
@@ -1346,7 +1368,7 @@ def _fit_ground(path, ids, snow, layout, floor=None):
     im[out], mask[out] = 0, 0
     save_rgba(path, im)
     _save_mask(path, mask, im)
-    return gap
+    return gap, keep
 
 
 def _spill_layer(k, ids, layout, path, snow, edge):
@@ -1432,13 +1454,14 @@ def viaduct_sheet(sheet, work, kind):
             for ob in obs:
                 ob.rotation_euler.z = math.radians(90 * (layout % 4))
             path = cells[(row, layout)] = _render(f"{base}_l{layout}_{'snow' if snow else 'summer'}_b", obs)
-            floor = _floor_only(f"{base}_l{layout}_{'snow' if snow else 'summer'}_floor", obs) if _is_diag(layout) else None
+            floor = _floor_only(f"{base}_l{layout}_{'snow' if snow else 'summer'}_floor", obs)
             ids = _ground_ids(obs, path)                # obs の材質を差し替えるので、床だけの絵はこの前に描く
             if kind == "bicycle_open":
-                edge = _fit_ground(path, ids, snow, layout, floor)
+                edge, copied = _fit_ground(path, ids, snow, layout, floor)
             else:
-                edge = _fit_outline(path, layout, snow, floor)
+                edge, copied = _fit_outline(path, layout, snow, floor)
             lights[(VIADUCT_LIGHT_ROW + row, layout)] = _spill_layer(k, ids, layout, path, snow, edge)
+            _lay_paving(f"{base}_l{layout}_{'snow' if snow else 'summer'}_pave", path, obs, floor, os.path.dirname(sheet), edge, copied, raise_back=False)   # 外形（#1355）の外へは出さない
     empty_path = save_empty_cell(work, base)
     for cell in (VIADUCT_ICON_CELLS[kind], VIADUCT_CURSOR_CELLS[kind]):
         cells[cell] = empty_path
