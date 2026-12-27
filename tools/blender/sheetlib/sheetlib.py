@@ -8,6 +8,7 @@ import sys
 import bmesh
 import bpy
 import numpy as np
+import shared_parts
 from mathutils import Vector
 import run_checks
 from sheet_dims import dim
@@ -3265,6 +3266,7 @@ def run_targets(sheets, default_targets):
     print(f"[info] ortho={ORTHO:.4f} px/unit={PX_PER_UNIT:.4f} height_step={H:.4f}")
     for name, draw in sheets.items():  # 登録した順に描く（対象の指定順ではない）
         if name in targets:
+            shared_parts.begin(name, partial=bool(ONLY or LAYOUT))
             draw()
 
 

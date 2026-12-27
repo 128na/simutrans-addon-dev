@@ -24,6 +24,7 @@ import os
 
 import bpy
 import numpy as np
+import shared_parts
 from mathutils import Vector
 
 from sheet_rows import DEPOT_CURSOR_CELL, DEPOT_ICON_CELL, DEPOT_LAYOUTS, DEPOT_SNOW_ROW
@@ -144,7 +145,7 @@ def _make(spec):
 
 
 SNOW = flat("snow", (0.86, 0.90, 0.96), 0.9)
-SNOW_GROUND = flat("snow_ground", (0.70, 0.75, 0.82), 0.9)   # 踏まれた庭の雪
+SNOW_GROUND = flat("snow_ground", shared_parts.SITE_SNOW["trodden"], 0.9)   # 踏まれた庭の雪
 SNOW_LOW = flat("snow_low", (0.66, 0.73, 0.83), 0.9)         # 雪の屋根の筋
 GLASS = flat("glass", (0.055, 0.085, 0.115), 0.25)           # 灯らない窓
 SKY = flat("glass_sky", (0.20, 0.29, 0.36), 0.25)            # 窓の上の、空を映した明るい所

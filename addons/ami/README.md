@@ -471,6 +471,17 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 - 路面表示の坂の縁（#1112）: `check_slope_seam.py` が、坂の絵のある路面表示（`ami_mark_*`）を一般道路の同じ坂の絵に重ね、奥の縁の欠けを数え、1 セルで 4 画素以上なら落ちる（数え方と限界はファイルの先頭）。見るのは 128 だけ。
 - 256 のゲームでの確認: 地面は pak128 を 2 倍にした `addon_check/pak256poc/`（`-objects pak256poc/`。作り方は親の `AGENTS.md`）。`ingame/game_lib.sh` に `PAKSET=pak256poc`・`PAKSET_SRC=<pak256poc の元>`（1.6GB なので写さずジャンクションにする）を渡すと、その pak と `addons/pak256poc/` で起動する。例: `GAME_DIR=<addon_check> PAKSET=pak256poc PAKSET_SRC=<pak256 の checkout>\work\pak256poc PORT=47200 PAK=dist256/ami_road.pak NUT=ingame/road_sample.nut ROAD_NAMES=ami_road_local CLIMATES=temperate bash ingame/game.sh`。撮る・閉じるも同じスクリプト（`PAKSET`・`PAKSET_SRC` を同じ値で渡す）。
 
+### 共有の部品の値（#1617）
+
+同じ見た目の部品（敷地の地面の雪、駅舎・上屋と停留所の屋根、桁の上の線路）の色は `tools/blender/shared_parts.py` だけに置く。使うシートの一覧と値の要約は `addons/ami/shared_parts.json`（コミットする）。
+
+- 使うシートを見る（`addons/ami` で）: `python -X utf8 ../../tools/blender/part_users.py <site_snow|roof|deck_track>`
+- 値を変えたら、一覧の全部を `render_parallel.py` で描き直してから `part_users.py --update` を流す。描き残しがあると書き換わらない。控えのままの値で push すると、`tests/test_shared_parts.py` が CI で落ちる。
+- 一覧に無いシートが部品を使うと、描くときに `[shared_parts]` の行で知らせる。`--update` で足す。
+- 数えるのは `render_parallel.py` で描いた物だけ（`render.py` を直に流した分と `SHEET_ONLY` は描き直しに数えない）。
+- 地上の線路の値（`TRACK`）は数えない。変えたときは線路のシートを自分で描き直す。
+- 部品に足せるのは、`core.py` の材質の関数に渡る材質の名前で引ける物。画素を直接塗る色は数えられない。
+
 ## 導入と検証
 
 ゲームでの確認は、検証用のフォルダ（`addon_check`。親フォルダの `AGENTS.md`）の写しを OTRP（v64）で起動し、MCP のスクリプトを流す。`ingame/` のスクリプトの起動・停止は `ingame/game_lib.sh` の共通の関数で、実行ファイル・地図・設定の既定は v64（`sim-WinGDI64-OTRPv64.exe`・`flat_1024_left_3.sve`・`settings.xml.v64`）。地図は 1024 四方で、x=0〜507 が温暖（高さ 0）、x=512〜1022 が降雪の高さの台地（高さ 8）。台地は塗らなくても雪で、地形を上げ下げしても雪のまま（[`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.1）。`GAME_DIR` は必ず渡し（絶対パスを既定に持たない）、`PORT` は作業ごとに割り当てられた範囲の中を渡す。

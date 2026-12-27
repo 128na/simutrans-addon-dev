@@ -20,6 +20,7 @@ iss はカーブ・T 字の絵を持たず、敷くと見えない way が残る
 import math
 import os
 
+import shared_parts
 from mathutils import Vector
 
 from sheet_rows import WAY_SNOW_ROWS  # 雪の絵の行のずらし。dat を書く側（ami_dat.py）も同じ定義を読む
@@ -84,7 +85,7 @@ def plate_snow_material():
 
 _M_TRAV_SNOW = ("turntable_trav_snow", plate_snow_material)
 # 転車台の雪（床・まわりの輪・桁の上のまくらぎ。#1418）: 隣の線路の道床の雪と同じ色（AMI の SNOW_BED_RGB）
-TT_SNOW_RGB = (0.945, 0.945, 1.0)
+TT_SNOW_RGB = shared_parts.DECK["turntable_snow"]
 _M_TT_SNOW = ("turntable_snow", TT_SNOW_RGB, 0.9)
 
 # 材質の差し替え（turntable_sheet の skin。材質の名前（_M_* の先頭）→ 材質を返す関数）。汚し（#331）はアドオンが渡す

@@ -3,6 +3,7 @@
 import math
 import random
 
+import shared_parts
 from mathutils import Vector
 from sheetlib import station_parts as SP
 from sheetlib.depot_model import LIT, box, cyl, ex_x, ex_y, fbox, flat, mottled
@@ -10,7 +11,7 @@ from sheetlib.station_house import shell_x
 from wa_parts import Builder
 
 SNOW = flat("sh_snow", (0.86, 0.90, 0.96), 0.9)                         # 屋根・縁の雪（色は depot_model の SNOW と同じ。わずかに発光させ、日陰の流れが灰色に沈むのを抑える）
-SNOW_GROUND = flat("sh_snow_ground", (0.85, 0.85, 0.97), 0.9)          # 踏まれていない敷地の雪
+SNOW_GROUND = flat("sh_snow_ground", shared_parts.SITE_SNOW["shrine"], 0.9)          # 踏まれていない敷地の雪
 SNOW_BAND = flat("sh_snow_band", (0.80, 0.845, 0.915), 0.9)
 # ---------------------------------------------------------------- 色（線形の RGB）
 GRAVEL = mottled("sh_gravel", (0.50, 0.485, 0.44), 0.13, 3.0, 0.08)        # 玉砂利（明るい灰）

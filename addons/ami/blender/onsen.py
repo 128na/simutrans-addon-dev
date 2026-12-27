@@ -13,6 +13,7 @@ import random
 
 import bpy
 import numpy as np
+import shared_parts
 import sheetlib as R
 import wa_parts as W
 from mathutils import Vector
@@ -60,7 +61,7 @@ IRON_LT = flat("onsen_iron_lt", (0.300, 0.285, 0.275), 0.6)
 BARK_ROOF = [mottled(f"onsen_bark{i}", c, 0.08, 1.6, 0.10) for i, c in enumerate(((0.245, 0.170, 0.115), (0.285, 0.200, 0.135)))]
 BARK_EDGE = flat("onsen_bark_edge", (0.130, 0.085, 0.058), 0.9)
 TRUNK = flat("onsen_trunk", (0.105, 0.075, 0.050), 0.95)
-SNOW_GROUND = flat("onsen_snow_ground", (0.79, 0.815, 0.885), 0.9)            # 敷地の雪（ゲームの雪の地面に寄せる）
+SNOW_GROUND = flat("onsen_snow_ground", shared_parts.SITE_SNOW["onsen"], 0.9)            # 敷地の雪（ゲームの雪の地面に寄せる）
 GABLE = W.pair("onsen_gable", (0.52, 0.335, 0.18), (0.62, 0.40, 0.215))        # 妻の板壁
 
 
