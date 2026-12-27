@@ -27,6 +27,8 @@ def sources():
             stem = os.path.splitext(os.path.basename(path))[0]
             if stem == "__init__":
                 out[prefix.rstrip(".")] = path
+            elif prefix == "refine." and stem not in out:
+                out[stem] = path          # refine/ の中では素の名前で import する（import leaves as L）。AMI の同じ名前があれば前置きを残す
             else:
                 out[prefix + stem] = path
     return out
@@ -153,6 +155,7 @@ class ModuleRefsTest(unittest.TestCase):
         texts = {m: _read(p) for m, p in sources().items()}
         self.assertIn("suspension_bridge", texts)
         self.assertIn("sheetlib.core", texts)
+        self.assertIn("leaves", texts)
         self.assertEqual(missing_refs(texts), [])
 
     def test_finds_a_removed_name(self):
