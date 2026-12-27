@@ -130,7 +130,7 @@ def _slab(exits, inset, z0, z1, mat, name, slope):
     return ob
 
 
-def _stair_treads(exits, curb, paving, stair, shade=None):
+def _stair_treads(exits, curb, paving, stair, shade=None, side=None):
     """階段の踏面。坂の斜面の板（_slab）の上に、坂の向き（低い辺から高い辺）を n 段に切り、段 k（0 始まり）を高さ rise*(k+1)/n の平らな箱にして重ねる。
     斜面の板が下の面と側面（地面より SIDEWALK_FOOT 下まで）を受け持つので、段の下の面が地面から飛び出さない。
     箱は斜面の板の上面（段の低い側の高さ）から重ね、板の中へ少し食い込ませる。shade は蹴上げの面（坂の低い側を向く面）の材質（雪の絵の段の影。#1248）"""
@@ -161,11 +161,23 @@ def _stair_treads(exits, curb, paving, stair, shade=None):
                 for poly in ob.data.polygons:
                     if poly.normal.x * ax + poly.normal.y * ay < -0.9:
                         poly.material_index = 1
+            if side and ax > 0 and k == n - 1:   # 東へ上る坂の最上段は、板の東の端を覆う。同じ灰色の直線になるので明るくする（#1578）
+                _east_faces(ob, side)
 
 
-def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None, edge_snow=None, floor_snow=None):
+def _east_faces(ob, mat):
+    """ob の東向きの縦の面（画面の右下の側面。光が当たらず暗い）の材質を mat にする（雪の絵。#1578）"""
+    ob.data.materials.append(mat)
+    for poly in ob.data.polygons:
+        if poly.normal.x > 0.7 and abs(poly.normal.z) < 0.5:
+            poly.material_index = len(ob.data.materials) - 1
+
+
+def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None, edge_snow=None, floor_snow=None, side_snow=None):
     """歩道 1 タイルの形。elevated なら板の下に基盤と躯体を足す。stair は階段にする坂（_stair_of の値。elevated とは同時に使わない）。
-    edge_snow・floor_snow は、高架の版の雪の絵の縁石（上面の帯と立ち上がり）・敷石の材質（無ければ snow_mat。#1489）"""
+    edge_snow・floor_snow は、高架の版の雪の絵の縁石（上面の帯と立ち上がり）・敷石の材質（無ければ snow_mat。#1489）。
+    side_snow は地上の版の雪の絵の、東向きの側面の材質（無ければ縁石と同じ。階段にする坂は段の下の板と、板の東の端を覆う最上段だけ。#1578）"""
+    side = make_material(side_snow, "curb_side") if snow and side_snow and not elevated else None
     curb = make_material((elevated and edge_snow or snow_mat) if snow else _M_CURB, "curb")
     paving = make_material((elevated and floor_snow or snow_mat) if snow else paving_mat, "paving")
     drop = _s.ROAD_BASE_DROP
@@ -173,10 +185,14 @@ def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None, edge_
         # 斜面の板は、高い側の端をタイルの縁で止める。延ばすと板が坂のまま上へ続き、最上段の先の持ち分の余り（SIDEWALK_RISE）に
         # 縁石の色の線として覗く（高架の床との境を横切る線。#799）。低い側は隣のタイルへ続くので延ばす
         high = {(0, 1): "n", (0, -1): "s", (1, 0): "e", (-1, 0): "w"}[stair[0]]
-        _slab(exits.replace(high, ""), 0.0, -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
-        _stair_treads(exits, curb, paving, stair, make_material(_M_STAIR_SHADE_SNOW, "stair_shade") if snow else None)
+        ob = _slab(exits.replace(high, ""), 0.0, -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
+        if side:   # 段の下の斜面の板（#1578。踏面は、板の端を覆う最上段だけ _stair_treads が明るくする）
+            _east_faces(ob, side)
+        _stair_treads(exits, curb, paving, stair, make_material(_M_STAIR_SHADE_SNOW, "stair_shade") if snow else None, side)
         return
-    _slab(exits, 0.0, -drop if elevated else -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
+    ob = _slab(exits, 0.0, -drop if elevated else -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
+    if side:
+        _east_faces(ob, side)
     _slab(exits, CURB_W, SIDEWALK_H, SIDEWALK_H + PAVING_TH, paving, "paving", slope)
     if elevated:
         _slab(exits, 0.0, -drop - BASE_H, -drop, make_material(_M_BASE, "base"), "base", slope)
@@ -194,10 +210,10 @@ def _own(cname, slope, rise, lower=0):
     return m
 
 
-def _cell(cname, exits, slope, snow, paving_mat, snow_mat, elevated, base=None, edge_snow=None, floor_snow=None):
+def _cell(cname, exits, slope, snow, paving_mat, snow_mat, elevated, base=None, edge_snow=None, floor_snow=None, side_snow=None):
     clear_models()
     stair = _stair_of(base) if base and slope and not elevated else None
-    _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair, edge_snow, floor_snow)
+    _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair, edge_snow, floor_snow, side_snow)
     path = render_cell(cname)
     _own(cname, slope, SIDEWALK_RISE, SIDEWALK_ELEV_LOWER if elevated else 0)
     return path
@@ -218,13 +234,14 @@ def _tone_snow_slope(path, shift, lo, hi, span=None, top_min=SNOW_TOP_MIN):
 
 
 def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, elevated=False, mat_skin=None, snow_slope=None,
-                   edge_snow=None, floor_snow=None, snow_top_min=SNOW_TOP_MIN):
+                   edge_snow=None, floor_snow=None, snow_top_min=SNOW_TOP_MIN, side_snow=None):
     """歩道の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
     paving は敷石の材質（無ければ道路の歩道と同じ _M_PAVING）、snow は雪の絵の縁石・敷石の材質（無ければ _SNOW）。make_material に渡せるもの。
     elevated は高架の版（板の下に基盤と躯体）。mat_skin は基盤・躯体の材質の名前による差し替え（road_sheet の mat_skin と同じ）。
     snow_slope は雪の坂の上面の色の合わせ方 (下限の RGB, 上限の RGB, {坂の名前（up12・up2_12 など）: (足す RGB,) か (足す RGB, 坂の面とみなす緑の範囲)})。
     None なら描いたまま（#1414。_tone_snow_slope）。
-    edge_snow は雪の絵の縁石の帯と立ち上がり、floor_snow は雪の絵の敷石の材質（無ければ snow）。snow_top_min は坂の上面とみなす緑の下限（#1489）"""
+    edge_snow は雪の絵の縁石の帯と立ち上がり、floor_snow は雪の絵の敷石の材質（無ければ snow）。snow_top_min は坂の上面とみなす緑の下限（#1489）。
+    side_snow は地上の版の雪の絵の、東向き（画面の右下）の側面の材質（無ければ縁石と同じ。縁石の材質のままだと陰で灰色の線に見える。階段にする坂は段の下の板と、板の東の端を覆う最上段だけ。#1578）"""
     paving, snow = paving or _M_PAVING, snow or _SNOW
     with named_materials(mat_skin):
         set_anchor(ROAD_CY)  # 道路と同じ（dat のオフセット -64,-32）
@@ -234,7 +251,7 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
                 cname = f"{sheet}_{'snow_' if is_snow else ''}{name}"
                 if elevated and name in ELEV_END_OPEN:
                     exits = ELEV_END_OPEN[name]
-                cells[(r + dr, c)] = _cell(cname, exits, slope, is_snow, paving, snow, elevated, name, edge_snow, floor_snow)
+                cells[(r + dr, c)] = _cell(cname, exits, slope, is_snow, paving, snow, elevated, name, edge_snow, floor_snow, side_snow)
                 if is_snow and snow_slope and name in snow_slope[2] and not _core.LAYOUT:
                     shift, *span = snow_slope[2][name]
                     _tone_snow_slope(cells[(r + dr, c)], shift, *snow_slope[:2], *(span or (None,)), snow_top_min)

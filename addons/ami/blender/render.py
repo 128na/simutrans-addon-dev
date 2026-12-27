@@ -1183,6 +1183,9 @@ ROAD_WALL_SKIN = ROAD_MAT_SKIN | {R._M_WALL[0]: _wall_coping("ami_road_wall", RO
 ROAD_SNOW_RGB, ROAD_SNOW_AMP = (0.88, 0.86, 0.97), 0.10
 ROAD_SNOW = lambda: R.noisy_material("ami_road_snow", tuple(x * (1 - ROAD_SNOW_AMP) for x in ROAD_SNOW_RGB),
                                      tuple(min(1.0, x * (1 + ROAD_SNOW_AMP)) for x in ROAD_SNOW_RGB), scale=60.0, rough=0.9, emit=0.15)
+# 地上の歩道と路面表示の「歩道の舗装」の雪の絵の、東向き（右下）の縁石の側面（#1578）。ROAD_SNOW のままだと陰で (160,160,170) の灰色の線に見えた。
+# ゲームの昼で (200,200,216)（雪の上面 (216,216,232) より 1 段暗い。段があることは残す）
+SIDEWALK_SNOW_SIDE = ("ami_sidewalk_snow_side", (0.90, 0.90, 1.0), 0.9, 0.0, 0.42)
 AMI_ROAD_SNOW_SKIN = {"curb": ROAD_SNOW, "paving": ROAD_SNOW, "snowbank": ROAD_SNOW}
 #   歩道の敷石: 灰色の敷石と暗い目地（Brick テクスチャ。敷石が約 6 x 3px）
 SIDEWALK_PAVING = lambda: R.brick_material("ami_sidewalk_paving", (0.30, 0.295, 0.28), (0.12, 0.12, 0.115), 0.6)
@@ -1627,6 +1630,7 @@ for _name, _kind in catalog.MARKINGS.items():
         n, k, label=MARKING_LABEL, snow=ROAD_SNOW, slush=MARKING_SLUSH, deck=dk, wall=wl, arrow=MARKING_ARROW_STYLE, boundary_w=MARKING_BOUNDARY_W,
         shoulder=sd, color_wear=MARKING_COLOR_WEAR,  # 色の舗装・黄色の中央線はアスファルトの板を持たない（下の道路がそのまま見える）ので、道路の帯も重ねない
         snow_slope=SIDEWALK_ELEV_SNOW_SLOPE if k in R.MARKING_VERGE_KINDS else None,
+        side_snow=SIDEWALK_SNOW_SIDE if k in R.MARKING_VERGE_KINDS else None,
         road=None if k in (*R.MARKING_COLOR_KINDS, *R.MARKING_VERGE_KINDS) else _marking_road("expwy" if n in catalog.MARKINGS_EXPWY else "trunk"),
         **dict(dict(paving=pv, line=MARKING_EXPWY_LINE if n in catalog.MARKINGS_EXPWY else MARKING_LINE_WORN, thick_line=MARKING_LINE_CHIP), **MARKING_COLOR_ARGS.get(k, {}))))(_name, _kind, _paving, _shoulder, _deck, _wall)
 SHEETS[catalog.ROAD_WALL_CLEAR] = lambda: R.marking_floor_sheet(catalog.ROAD_WALL_CLEAR, MARKING_LABEL)  # 絵の無い道路の壁（#706。アイコンとカーソルだけ）
@@ -1755,7 +1759,7 @@ _SNOW_SLOPE_LIT, _SNOW_SLOPE_SHADE = ((-4, -4, -4),), ((6, 7, 7),)
 SIDEWALK_SNOW_SLOPE = ((216, 216, 224), (231, 231, 239),
                        {"up12": _SNOW_SLOPE_LIT, "up6": _SNOW_SLOPE_LIT, "up9": _SNOW_SLOPE_SHADE, "up3": _SNOW_SLOPE_SHADE})
 SHEETS[catalog.SIDEWALK] = lambda: R.sidewalk_sheet(catalog.SIDEWALK, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING, snow=ROAD_SNOW,
-                                                    snow_slope=SIDEWALK_SNOW_SLOPE)
+                                                    snow_slope=SIDEWALK_SNOW_SLOPE, side_snow=SIDEWALK_SNOW_SIDE)
 # 歩道の種類（ami_sidewalk_<舗装>。#119）: 形は ami_sidewalk と同じで、敷石の材質だけが違う。目地の模様の違い（やはず張りなど）は
 # 敷石が約 6 x 3px の画面では見分けられないので、色と材質で分ける（2026-11-21、#119 で作業者が決めた。ユーザーが PR で確かめる）
 #   asphalt: アスファルト舗装（道路の路面より明るい灰色のまだら） / brick: 赤れんが色のインターロッキングブロック / tile: ベージュの平板（敷石が大きい）
@@ -1787,7 +1791,7 @@ SIDEWALK_PAVINGS = {
 for _pv in catalog.SIDEWALK_PAVINGS:
     SHEETS[catalog.sidewalk(_pv)] = (lambda pv: lambda: R.sidewalk_sheet(catalog.sidewalk(pv), label=SIDEWALK_LABEL,
                                                                         paving=SIDEWALK_PAVINGS[pv], snow=ROAD_SNOW,
-                                                                        snow_slope=SIDEWALK_SNOW_SLOPE))(_pv)
+                                                                        snow_slope=SIDEWALK_SNOW_SLOPE, side_snow=SIDEWALK_SNOW_SIDE))(_pv)
 # 高架の歩道（ami_sidewalk_elev）: 敷石は ami_sidewalk と同じ。板の下に、道路の高架と同じ深さの基盤と躯体（材質も道路の高架と同じ）。
 # 柱は描かない（道路用の橋脚 ami_pier_road を真下に敷く。上端は道路の高架の躯体の下面で、深さが同じなので合う）
 # 雪の坂の色は地上の歩道と同じ合わせ方。2 段の坂も斜面で、1 段より明暗が強いので、1 段と同じ明るさになる値を足す。範囲は坂の面だけの緑の値で、
