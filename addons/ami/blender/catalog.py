@@ -516,7 +516,7 @@ SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
 SIDEWALK_ROAD_SUFFIX = "_road"
 SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS)}
-# 温泉街の橋（#1505）: 幅の狭い川を渡る 1 マスの高架の way（system_type=1）。歩道用（水路）と、同じ形で床の広い道路用（歩行者が欄干の内側を歩く。#1564）。
+# 温泉街の橋（#1505）: 幅の狭い川を渡る橋（obj=bridge。#1594。前の版の高架の way も同じ名前で残す）。歩道用（水路）と、同じ形で床の広い道路用（歩行者が欄干の内側を歩く。#1564）。
 # 絵は blender/onsen_bridge.py。名前 → 形（arch は朱塗りの反り橋と行灯、wood は木の小橋）
 ONSEN_BRIDGES = {f"{SIDEWALK}_bridge_{_k}": _k for _k in ("arch", "wood")}
 ONSEN_BRIDGE_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in ONSEN_BRIDGES}

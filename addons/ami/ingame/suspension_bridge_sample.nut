@@ -98,10 +98,9 @@ for (local y = 73; y <= 93; y++) {
 }
 tr("場面の橋", @() command_x.build_bridge(pl, g(10, 80), g(14, 80), bridge_desc_x(SB)));
 way(RV, 12, 73, 12, 93, pub);
-tr("反り橋", @() command_x.build_way(pl, g(12, 89), g(12, 89), way_desc_x("ami_sidewalk_bridge_arch"), true));
+tr("反り橋", function() { local t = command_x(tool_build_bridge); t.set_flags(0); return t.work(pl, g(11, 89), g(13, 89), "ami_sidewalk_bridge_arch"); });
 way(SW, 8, 80, 9, 80); way(SW, 9, 80, 10, 80); way(SW, 16, 80, 15, 80); way(SW, 15, 80, 14, 80);
 way(SW, 8, 80, 8, 89); way(SW, 16, 80, 16, 89); way(SW, 8, 89, 11, 89); way(SW, 16, 89, 13, 89);
-foreach (q in [[11, 12], [12, 13]]) tr("反り橋の口", @() command_x.build_way(pl, coord3d(OX + q[0], OY + 89, TOP), coord3d(OX + q[1], OY + 89, TOP), way_desc_x(SW), true));
 foreach (i, q in [["ami_ryokan_2f", 17, 82, 3], ["ami_ryokan_3f", 17, 84, 3], ["ami_ryokan_copper", 17, 86, 3], ["ami_ryokan_2f", 7, 88, 1], ["ami_ryokan_3f", 7, 86, 1]]) house(q[0], q[1], q[2], q[3]);
 for (local y = 73; y <= 86; y++) foreach (x in [11, 13]) if (y != 80) house(["ami_riverbed_gravel", "ami_riverbed_reed", "ami_riverbed_grass"][(x + y * 2) % 3], x, y, (x + y) % 4);
 function free(x, y) { local t = square_x(OX + x, OY + y).get_ground_tile(); return !t.has_ways() && t.find_object(mo_building) == null; }

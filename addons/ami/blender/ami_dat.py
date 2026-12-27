@@ -1133,26 +1133,42 @@ def sidewalk_dat_text(name, sheet):
     return NL.join(out) + NL
 
 
-# 温泉街の橋（catalog.ONSEN_BRIDGES。#1505）: 1 マスの高架の way。値は #1505 の決定。道路用は細い舗装の道（ami_road_narrow_paved）の速さ
+# 温泉街の橋（catalog.ONSEN_BRIDGES。#1505・#1594）: 橋（obj=bridge）。値は #1505 の決定。道路用は細い舗装の道（ami_road_narrow_paved）の速さ
 ONSEN_BRIDGE_VALUES = {"arch": dict(SIDEWALK_VALUES, cost=8000, maintenance=160), "wood": dict(SIDEWALK_VALUES, cost=6000, maintenance=120)}
 ONSEN_BRIDGE_ROAD_SPEED = VALUES["ami_road_narrow_paved"]["speed"]
-# シートの列（blender/onsen_bridge.py の FIRST_COLUMN から、南北・東西）。行は 夏の奥・夏の手前・雪の奥・雪の手前
+# 渡せる長さ（両端を含むマス数 - 1）。反り橋は 1 マス分の反りを描くので 1 マス専用、木の小橋は 3 マスまで（#1594）
+ONSEN_BRIDGE_MAX_LENGTH = {"arch": 2, "wood": 4}
+# シートの列（blender/onsen_bridge.py の FIRST_COLUMN から）。2 = 南北の中間・3 = 東西の中間、4〜 は端（吊り橋と同じ並び）。
+# 行は 夏の奥・夏の手前・雪の奥・雪の手前
 ONSEN_BRIDGE_COLUMN = 2
-# つながる向き → 南北（0）か東西（1）の絵。曲がり・T 字・十字の絵は無いので、消えないように南北の絵を出す
+# 前の版の高架の道（アイコン無し。置いてある橋が既定の道に化けないように残す）: つながる向き → 南北（0）か東西（1）の絵
 ONSEN_BRIDGE_RIBI = {**{k: 0 for k in ("-", "n", "s", "ns", "ne", "nw", "se", "sw", "nse", "new", "nsw", "sew", "nsew")},
                      **{k: 1 for k in ("e", "w", "ew")}}
 
 
-def onsen_bridge_dat_text(name, base):
-    """温泉街の橋の way の dat（system_type=1）。値は base（歩道用）と同じ。絵・アイコン・カーソルは自分の名前のシート"""
+def _onsen_values(name, base):
     road = name in catalog.ONSEN_BRIDGE_ROADS
     v = ONSEN_BRIDGE_VALUES[catalog.ONSEN_BRIDGES[base]]
-    v = dict(v, waytype="road", topspeed=ONSEN_BRIDGE_ROAD_SPEED) if road else v
-    out = _head(f"# AMI: {name}（CC BY 4.0）。温泉街の橋の高架の way（{'道路' if road else '歩道'}用。絵は {name} のシート）。シートは blender/render.py が描く",
-                "way", name, v["intro_year"], after=[*_way_values(v), "system_type=1", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    return (dict(v, waytype="road", topspeed=ONSEN_BRIDGE_ROAD_SPEED) if road else v), ("道路" if road else "歩道")
+
+
+def onsen_way_dat_text(name, base):
+    """前の版の高架の way（system_type=1）。アイコンとカーソルを持たない（道具の一覧に出ず、本体の既定の道にも選ばれない。#1594）"""
+    v, use = _onsen_values(name, base)
+    out = _head(f"# AMI: {name}（CC BY 4.0）。前の版の温泉街の橋の高架の way（{use}用）。置いてある橋を読むためだけの物。シートは blender/render.py が描く",
+                "way", name, v["intro_year"], after=[*_way_values(v), "system_type=1"])
     out += [f"{key}[{ribi}][{season}]={name}.{2 * season + front}.{ONSEN_BRIDGE_COLUMN + axis},{OFFSET}"
             for season in (0, 1) for front, key in enumerate(("image", "frontimage")) for ribi, axis in ONSEN_BRIDGE_RIBI.items()]
     return NL.join(out) + NL
+
+
+def onsen_bridge_dat_text(name, base):
+    """温泉街の橋（obj=bridge）の dat。絵・アイコン・カーソルは自分の名前のシート。橋脚のキーは書かない（pillar_distance=0）"""
+    v, use = _onsen_values(name, base)
+    out = _head(f"# AMI: {name}（CC BY 4.0）。温泉街の橋（{use}用）。シートは blender/render.py が描く", "bridge", name, v["intro_year"],
+                after=[*_way_values(v), "pillar_distance=0", f"max_length={ONSEN_BRIDGE_MAX_LENGTH[catalog.ONSEN_BRIDGES[base]]}",
+                       f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    return NL.join(out + _bridge_images(name, ONSEN_BRIDGE_COLUMN, lambda h, front: 0)) + NL
 
 
 # 歩行者の吊り橋（catalog.SUSPENSION_BRIDGE。#1514）: 値と長さは #1514 の決定（1 マス 4000 / 80。端の 2 マスを入れて 7 マスまで = max_length 6）。
@@ -1167,20 +1183,26 @@ SUSPENSION_BRIDGE_SHALLOW = 18  # 中間の列に足すと、1 段の谷の奥�
 SUSPENSION_BRIDGE_ENDS = (("start2", 4), ("start", 8), ("ramp2", 12), ("ramp", 16))
 
 
+def _bridge_images(name, middle, shallow):
+    """橋の絵のキー。列 middle = 南北の中間・middle+1 = 東西の中間、端は SUSPENSION_BRIDGE_ENDS の列。
+    shallow(h, front) は中間の列に足す数（h は image2 なら "2"。吊り橋だけが 1 段の谷の絵を持つ）"""
+    keys = [(f"{kind}[{d}]", col + i) for kind, col in SUSPENSION_BRIDGE_ENDS for i, d in enumerate("nwse")]
+    out = [f"{side}{key}[{season}]={name}.{2 * season + front}.{col},{OFFSET}"
+           for season in (0, 1) for front, side in enumerate(("back", "front"))
+           for key, col in [(f"image{h}[{ribi}]", middle + i + shallow(h, front)) for h in ("", "2") for i, ribi in enumerate(("ns", "ew"))] + keys]
+    # makeobj が警告する手前のキー: 橋脚は建たない（pillar_distance=0）ので空きのセル
+    for season in (0, 1):
+        out += [f"frontpillar{h}[{d}][{season}]={name}.1.0,{OFFSET}" for h in ("", "2") for d in "sw"]
+    return out
+
+
 def suspension_bridge_dat_text(name):
     """歩行者の吊り橋（obj=bridge）の dat。絵・アイコン・カーソルは自分の名前のシート。橋脚のキーは書かない（pillar_distance=0）"""
     v = SUSPENSION_BRIDGE_VALUES
     out = _head(f"# AMI: {name}（CC BY 4.0）。木の主塔の歩行者の吊り橋。シートは blender/render.py が描く", "bridge", name, v["intro_year"],
                 after=[*_way_values(v), "pillar_distance=0", f"max_length={SUSPENSION_BRIDGE_MAX_LENGTH}",
                        f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
-    keys = [(f"{kind}[{d}]", col + i) for kind, col in SUSPENSION_BRIDGE_ENDS for i, d in enumerate("nwse")]
-    out += [f"{side}{key}[{season}]={name}.{2 * season + front}.{col},{OFFSET}"
-            for season in (0, 1) for front, side in enumerate(("back", "front"))
-            for key, col in [(f"image{h}[{ribi}]", col + (0 if front or h else SUSPENSION_BRIDGE_SHALLOW)) for h in ("", "2") for ribi, col in SUSPENSION_BRIDGE_MIDDLE] + keys]
-    # makeobj が警告する手前のキー: 橋脚は建たない（pillar_distance=0）ので空きのセル
-    for season in (0, 1):
-        out += [f"frontpillar{h}[{d}][{season}]={name}.1.0,{OFFSET}" for h in ("", "2") for d in "sw"]
-    return NL.join(out) + NL
+    return NL.join(out + _bridge_images(name, SUSPENSION_BRIDGE_MIDDLE[0][1], lambda h, front: 0 if front or h else SUSPENSION_BRIDGE_SHALLOW)) + NL
 
 
 # 参道の鳥居（catalog.SIDEWALK_TORII。#1504）: 敷石の歩道の値で、費用と維持費（1 マスの cr は cost / 100）が材で違う
@@ -2050,6 +2072,7 @@ def write_all():
     put(catalog.DECK_LAMP, deck_lamp_dat_text(catalog.DECK_LAMP))
     for name, base in {**{n: n for n in catalog.ONSEN_BRIDGES}, **catalog.ONSEN_BRIDGE_ROADS}.items():
         put(name, onsen_bridge_dat_text(name, base))
+        put(name + "_way", onsen_way_dat_text(name, base))
     put(catalog.SUSPENSION_BRIDGE, suspension_bridge_dat_text(catalog.SUSPENSION_BRIDGE))
     for name, material in catalog.SIDEWALK_TORII.items():
         put(name, sidewalk_torii_dat_text(name, material))

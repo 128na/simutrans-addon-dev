@@ -21,7 +21,7 @@ import unicodedata
 
 from build import KINDS, belongs
 import catalog  # build が blender/ を import の探す先に入れる（下の check_lib も同じ）
-from check_lib import DONOR_DAT, dat_blocks, dat_files
+from check_lib import DONOR_DAT, dat_blocks, dat_files, is_hidden_way
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 SRC = os.path.join(HERE, "src")
@@ -166,7 +166,8 @@ def pak_objs(pak, src=SRC):
             o = read_dat(path)
             if "name" not in o:
                 raise ValueError(f"{path}: name が無い")
-            objs.append(o)
+            if not is_hidden_way(o):
+                objs.append(o)
     objs.sort(key=lambda o: (OBJ_ORDER.index(o["obj"]) if o.get("obj") in OBJ_ORDER else len(OBJ_ORDER), o["name"]))
     return objs
 
