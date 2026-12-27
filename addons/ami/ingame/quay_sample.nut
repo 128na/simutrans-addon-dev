@@ -1,4 +1,4 @@
-// 岸壁の護岸の見本（#1638）: 入江を掘り、岸壁の護岸と明るいコンクリートの舗装を敷いて、船を 2 隻停める。
+// 岸壁の護岸の見本（#1638）: 入江を掘り、岸壁の護岸と明るいコンクリートの舗装を敷いて、船を 2 隻停め、内側に漁港の飾り（#1643）を置く。
 // 検証用の flat_1024_left_3.sve に、温暖側 (20,20) と降雪側 (532,20)（高さ 8 の台地で雪になる）の 2 か所へ同じ並びで敷く。
 // 使い方（アドオンのディレクトリで）: GAME_DIR=<検証用のフォルダ> PORT=47500 NUT=ingame/quay_sample.nut bash ingame/game.sh
 // 返り値の先頭が ok なら全部敷けた。違えば先頭が check で、「名前 場所=[…]」が続く。
@@ -65,6 +65,21 @@ foreach (o in ORIGINS) {
     if (tile(x, y).find_object(mo_building) == null) report += "建物が無い " + (OX + x) + "," + (OY + y) + "\n";
     else if (m == 2 && (h == null || own.find(h.get_name()) == null)) report += "別の駅 " + (OX + x) + "," + (OY + y) + "\n";
   }
+  // 岸壁の内側の漁港の飾り（#1643）: 水際の列（y=-3）に船、後ろの列（y=-5）に網と漁具。舗装の版の升は空けて舗装し、草地の版は舗装の外の草の上
+  local FRONT = [["boat", 3, 0], ["boat", 4, 0], ["wooden_boat", 7, 0], ["boat", 13, 1]];
+  local BACK = [["net", 2, 0], ["net", 3, 0], ["boxes", 5, 0], ["pots", 6, 0], ["boxes", 9, 1], ["net", 11, 1]];
+  pave(-1, -4, 14, -4); pave(-1, -6, 14, -6);
+  local used = {};
+  foreach (t in FRONT) used[t[1] + ",-3"] <- 1;
+  foreach (t in BACK) used[t[1] + ",-5"] <- 1;
+  for (local x = -1; x <= 14; x++) {
+    if (!((x + ",-3") in used)) pave(x, -4, x, -2);
+    if (!((x + ",-5") in used)) pave(x, -6, x, -5);
+  }
+  foreach (t in FRONT) house("ami_fishing_" + t[0], t[1], -3, t[2]);
+  foreach (t in BACK) house("ami_fishing_" + t[0], t[1], -5, t[2]);
+  foreach (t in [["net_grass", 3, -8, 0], ["wooden_boat_grass", 6, -8, 0], ["net_grass", 8, -9, 1], ["wooden_boat_grass", 11, -8, 1]])
+    house("ami_fishing_" + t[0], t[1], t[2], t[3]);
   local d = null, q = depot_x(OX - 2, OY + 9, tile(-2, 9).z);
   foreach (v in vehicle_desc_x.get_available_vehicles(wt_water)) if (v.get_name() == "Fishing_Boat_1") d = v;
   foreach (i, x in [2, 11]) {

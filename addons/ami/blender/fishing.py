@@ -1,4 +1,4 @@
-"""漁港の飾り（1×1 の建物。網干し場・漁具の置き場・引き揚げた漁船・巻揚機。#1643）。
+"""漁港の飾り（1×1 の建物。網干し場・漁具の置き場・引き揚げた漁船。#1643）。
 
 - 座標はタイルの中心が原点、1 辺 10 単位、+x が画面の右下、-y が左下（南。手前で日なたの面）。Kit が物の座標を 90 度ずつ回すので、作りは layout 0 の向きだけで書く
 - 足元は 2 通り: 護岸の天端と同じ舗装（pave）と、地面を描かず物と影だけ（grass）。grass の影は黒の半透明（A = cells.SHADOW_ALPHA、雪は SNOW_SHADOW_ALPHA）
@@ -29,7 +29,6 @@ UP = Vector((0, 0, 1))
 
 # ---------------------------------------------------------------- 色（sRGB）
 LOG, LOG_END = (138, 108, 76), (196, 166, 122)               # 丸太と、その木口
-NET_RUST, NET_RUST_DK = (140, 70, 44), (98, 54, 40)          # 柿渋の色の網
 HUNG_TEAL, HUNG_TEAL_DK = (56, 98, 98), (42, 70, 74)          # 架けに垂らした網（広げた網より彩度を落とす）
 HUNG_RUST, HUNG_RUST_DK = (126, 78, 58), (90, 58, 46)
 HUNG_FLOAT_A, HUNG_FLOAT_B = (142, 132, 108), (164, 134, 74)  # 架けの網の浮子（点に見えないよう暗くする）
@@ -58,7 +57,6 @@ RACK_H, RACK_L, RACK_R = 1.8, 6.6, 0.12                      # 網の架けの�
 STRAND = 0.075                                               # 網の糸の半径
 MESH = 0.80                                                  # 垂らした網の目の横幅
 HUNG_FLOAT_STEP = 1.3                                        # 架けの網の浮子の間隔
-MESH_FLAT = 0.66                                             # 広げた網の目の 1 辺（糸はタイルの辺と平行。画面で横長のひし形になる）
 FISH_BOX = (1.50, 1.05, 0.46)                                # 魚箱の長さ・幅・高さ
 POT_K = 1.28                                                 # 蛸壺の大きさの倍率（1 で高さ 0.78・太さ 0.66）
 ROLLER_R = 0.17                                              # コロの半径
@@ -212,56 +210,6 @@ def net_a(k):
     rack(k, -1.9, -h, h)
     hung_net(k, -1.9, -h + 0.1, 0.35, HUNG_RUST, HUNG_RUST_DK, HUNG_FLOAT_B, spans=1, seed=2)
     k.coil(1.9, -3.1, 0.50, ROPE, 2)
-
-
-def net_heap(k, x, y, rx, ry, h, rgb, dark, seed=0):
-    """たぐって積んだ網の山。暗い芯に、網の目をかぶせる"""
-    def f(u, v, g=1.0):
-        w, q = 2 * math.pi * u, math.sin(math.pi / 2 * v)
-        lump = 1 + 0.10 * math.sin(3 * w + seed) + 0.06 * math.sin(5 * w + 2 * seed)
-        return x + math.cos(w) * rx * q * lump * g, y + math.sin(w) * ry * q * lump * g, max(0.02, h * math.cos(math.pi / 2 * v) * (1 + 0.12 * math.sin(2 * w + seed)) * g)
-    n, m = 20, 5
-    v = [f(i / n, (j + 0.02) / (m + 0.02), 0.95) for j in range(m + 1) for i in range(n)]
-    k.add(v, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m) for i in range(n)] + [tuple(range(n))], shade(dark, 0.8), smooth=True)
-    k.net(lambda u, w: f(u, 0.12 + 0.88 * w), 14, 4, shade(rgb, 1.2), r=STRAND)
-
-
-def net_b(k):
-    """地面に広げた網。縁の綱に浮子が並び、奥の端はたぐって山にしてある"""
-    sx, sy, cx, cy = 6.4, 5.0, 0.1, -0.5
-
-    def edge(w):
-        return 1 + 0.05 * math.sin(3 * w + 0.6) + 0.04 * math.sin(5 * w)
-
-    n = 2 * round((sx + sy) / 2 / MESH_FLAT)
-    span = n / 2 * MESH_FLAT * math.sqrt(2)                   # 45 度回した格子の 1 辺（斜めに結ぶ糸が x・y と平行になる）
-
-    def f(u, v):
-        a, b = (u - 0.5) * span, (v - 0.5) * span
-        x, y = cx + (a - b) / math.sqrt(2), cy + (a + b) / math.sqrt(2)
-        return x + 0.10 * math.sin(1.3 * y), y + 0.12 * math.sin(1.1 * x), 0.08 + 0.08 * max(0, math.sin(1.7 * x + 0.8 * y))
-
-    def inside(u, v):
-        x, y, _ = f(u, v)
-        a, b = (x - cx) / (sx / 2), (y - cy) / (sy / 2)
-        return (abs(a) ** 3 + abs(b) ** 3) ** (1 / 3) < edge(math.atan2(b, a)) * 1.0
-    k.net(f, n, n, NET_RUST, inside)
-    ring = []
-    for i in range(49):
-        w = 2 * math.pi * i / 48
-        q = edge(w) / (abs(math.cos(w)) ** 3 + abs(math.sin(w)) ** 3) ** (1 / 3)
-        ring.append((cx + math.cos(w) * q * sx / 2, cy + math.sin(w) * q * sy / 2, 0.10))
-    k.tube(ring, 0.10, NET_RUST_DK, 6)
-    step, run, last = 0.86, 0.0, Vector(ring[0])
-    for p in ring[1:]:                                        # 浮子は縁の綱に等しい間で並べる
-        run += (Vector(p) - last).length
-        last = Vector(p)
-        if run >= step:
-            run -= step
-            k.ball(p[0], p[1], 0.20, 0.21, FLOAT_PALE)
-    net_heap(k, -1.5, 2.3, 1.7, 0.95, 0.95, NET_RUST, NET_RUST_DK, 1)
-    for x, y, z in ((-2.2, 1.65, 0.62), (-1.3, 1.75, 0.80), (-0.5, 1.7, 0.52)):
-        k.ball(x, y, z, 0.24, FLOAT_ORANGE)
 
 
 # ---------------------------------------------------------------- 漁具
@@ -470,13 +418,7 @@ def boat_c(k):
     q.box(1.10, 0, deck, 1.10, 1.20, 0.34, c["hatch"])                      # 魚倉のふた
 
 
-def winch(k):
-    """巻揚機だけ。脇にロープの輪"""
-    winch_parts(k)
-    k.coil(-0.55, -1.75, 0.50, ROPE, 2)
-
-
-KINDS = {"net_a": net_a, "net_b": net_b, "gear_a": gear_a, "gear_b": gear_b, "boat_a": boat_a, "boat_c": boat_c, "winch": winch}
+KINDS = {"net_a": net_a, "gear_a": gear_a, "gear_b": gear_b, "boat_a": boat_a, "boat_c": boat_c}
 
 
 # ---------------------------------------------------------------- セル

@@ -21,4 +21,4 @@
 
 ## 確かめ方
 
-`ingame/fishing_sample.nut` で、温暖側と降雪側に 7 物を 4 向きずつ並べる（使い方はスクリプトの先頭）。
+`ingame/fishing_sample.nut` で、温暖側と降雪側に 7 物を 4 向きずつ並べる。漁港の場面は `ingame/quay_sample.nut`（入江と岸壁の内側に置く）。使い方はそれぞれの先頭。
