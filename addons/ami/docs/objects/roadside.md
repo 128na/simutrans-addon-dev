@@ -433,6 +433,8 @@
 - 地図を回すと、低い灯は画面の同じ側に残る（`rotate90` は向きと坂を回すだけで、版は替わらない。本体の `obj/wayobj.cc`。信号の柱と同じ）。道の向きと回す角度によって、車道側と反対側が入れ替わる。広場の灯は変わらない
 - 見本: `ingame/sidewalk_light_sample.nut`（直線・端・角・T 字・十字・広場・坂・高架）。ゲームの画面は [駅前](../1182_sidewalk_lights/station.png)・[坂と角](../1182_sidewalk_lights/slope_corner.png)・[高架](../1182_sidewalk_lights/elev_road.png)、笠の幅の比べは [brim.png](../1182_sidewalk_lights/brim.png)
 
+- way-object の光は、南・東隣の建物や舗装には届かない（本体は升ごとに奥から手前へ物をまとめて描く）。岸壁の照明（#1659）で確かめた。読んだ所は [way-addon.md](../../../../docs/reference/way-addon.md) の「物の光・絵と隣のタイル」の行。
+
 ## 石灯籠と行灯の街灯の作り（#1506）
 
 歩道の縁に立つ和風の灯。描くのは `blender/wa_lamps.py`。案は [見本の記録](../../../../docs/records/2026-12-26_ami-lanterns-railings-ideas.md)。

@@ -123,6 +123,8 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[0][1][1][0][0][0]"]]
     if kind == "airport_lights":  # 同（進入灯。1 × 4 の y 1）
         return [["backimage[0][1][0][0][0][0]"]]
+    if d["name"] == catalog.QUAY_LIGHT_STOP:  # 灯つきの岸壁（#1659）: 天端は、手前の光が重なって元の色になる（RAIL_CANOPIES と同じ）
+        return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind in ("airport_stand", "quay_stop"):  # 大型の駐機場（#1046）: 南につながる向き（layout 0）の奥の絵。護岸の船の停留所（#1638）は水が南の向き
         return [["backimage[0][0][0][0][0][0]"]]
     if kind == "airport_hangar":  # 3×3 の格納庫の建物と車庫（#1046）。アイコンは 3×3 の全体（hangar_picture）。カーソルは向き 0 の
@@ -209,7 +211,7 @@ def cell_rgba(sheet, r, c):
     if sheet in (*catalog.ROPEWAY_TOWERS, *catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):  # 支柱の影と駅の口の夜の灯り（半透明）は、不透明にすると塊になるので外す（#1513）
         clear |= x[..., 3] < 1
     x[clear, 3] = 0
-    if sheet in catalog.RAIL_CANOPIES:  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）
+    if sheet in (*catalog.RAIL_CANOPIES, catalog.QUAY_LIGHT_STOP):  # 床の光（#1419）は本体と同じ濃さで重ねる。床の色が元に戻る（picture_keys）
         x[~clear, 3] = np.where(x[~clear, 3] < 1, (31 - np.round(255 - x[~clear, 3] * 255) // 8) / 32, 1)
         return x
     # 半透明のガラス（チューブのカバー。#443）も不透明として重ねる（アイコン・カーソルは 32 画素の小さな絵で、半透明のままだと
@@ -555,7 +557,7 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
     if info["kind"] == "shelter_stop":
         return shelter_picture(layers(d, keys))
-    if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS or info["name"] in catalog.SIDEWALK_WA_LAMPS:  # 石灯籠・行灯も同じ（#1506）
+    if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS or info["name"] in catalog.SIDEWALK_WA_LAMPS or info["name"] == catalog.QUAY_LIGHT:  # 石灯籠・行灯も同じ（#1506）
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     big = layers(d, keys, extend=True)

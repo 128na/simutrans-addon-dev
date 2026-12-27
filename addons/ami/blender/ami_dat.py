@@ -822,6 +822,14 @@ def quay_stop_dat_text(name, comment=None):
     return NL.join(out + _quay_images(name)) + NL
 
 
+def quay_light_stop_dat_text(name):
+    """灯つきの岸壁の船の停留所（#1659）の dat。値は岸壁の停留所の版と同じ。シートの行は 夏の奥・雪の奥・夏の灯（手前の絵・半透明）・雪の灯
+    （quay_lights.py）"""
+    front = [f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{OFFSET}"
+             for layout in range(catalog.QUAY_LAYOUTS) for season in (0, 1)]
+    return quay_stop_dat_text(name, "灯つきの岸壁の、1×1 の船の停留所。シートは blender/render.py が描く（quay_lights.py）") + NL.join(front) + NL
+
+
 def lighthouse_dat_text(name):
     """港の小さな灯台（#1646）の dat。1x1 で、シートの列は layout（扉の向き）、行は 夏の奥・雪の奥・夏の灯（手前の絵・半透明）・雪の灯
     （breakwater.py）。費用は岸壁の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -2050,6 +2058,7 @@ def write_all():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_HEDGE_VALUES, f"歩道の街路樹（{kind}・{variant}）"))
     for name, variant in catalog.SIDEWALK_LIGHTS.items():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_VALUES[variant], f"歩道の街灯（{variant}）"))
+    put(catalog.QUAY_LIGHT, sidewalk_wall_dat_text(catalog.QUAY_LIGHT, catalog.QUAY_LIGHT, SIDEWALK_LIGHT_LOW_VALUES, "岸壁の照明（舗装の版）"))
     for name, (kind, version) in catalog.SIDEWALK_WA_LAMPS.items():  # 石灯籠・行灯の街灯（#1506）: 値は歩道の低い街灯と同じ
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_LOW_VALUES, f"歩道の{WA_LAMP_KINDS[kind]}（{version}）"))
     for name, (kind, version) in catalog.SIDEWALK_WA_RAILS.items():
@@ -2087,6 +2096,7 @@ def write_all():
     for name in catalog.QUAY_WALL_BUILDINGS:
         put(name, quay_dat_text(name))
     put(catalog.QUAY_WALL_STOP, quay_stop_dat_text(catalog.QUAY_WALL_STOP))
+    put(catalog.QUAY_LIGHT_STOP, quay_light_stop_dat_text(catalog.QUAY_LIGHT_STOP))
     for name in catalog.LIGHTHOUSES:
         put(name, lighthouse_dat_text(name))
     for name in catalog.WAVE_STOPS:  # 消波ブロック（#1650）は、費用・容量・向きの並びが岸壁の停留所の版と同じ

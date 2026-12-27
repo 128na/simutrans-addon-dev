@@ -1,5 +1,5 @@
 // 小さな漁港の町の場面（防波堤と灯台・岸壁と船の停留所・船揚場・荷さばき場と舗装のエプロン・網干し場と漁具・坂の途中の町と神社・海沿いの道と単線。#1592・#1652）。
-// AMI の v1.19 の港の物と pak128 の建物で敷く。照明の要る要らないを見る場所は残してある。消波ブロック（#1650）は
+// AMI の v1.19 の港の物と pak128 の建物で敷く。岸壁と西の突堤に岸壁の照明（#1659）を置く。消波ブロック（#1650）は
 // 東の防波堤の南の外海の側 (11..14,10) に置き、堤の先は岸壁で終える（#1660）。
 // 検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (200,300) に敷く。温暖側のほか、SNOW=1（OX=712。高さ 8 の台地）で降雪側にも敷ける。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
@@ -86,7 +86,8 @@ function quay() {
     if (n == 0 || n == 4 || (y == 1 && (x == 2 || x == 3 || x == 4 || x == 13))) continue;
     local w = walled(x, y) ? "wall_" : "";
     if (y == 10 && x >= 11 && x <= 14) { todo.append([x, y, "ami_wave_stop"]); continue; }
-    if (n == 2) todo.append([x, y, "ami_quay_" + w + "stop"]);
+    // 岸壁の灯（#1659）: 内港の直線の岸に 4 マスおきに、灯つきの停留所の版を置く
+    if (n == 2) todo.append([x, y, "ami_quay_" + (y == 1 && (x == 1 || x == 5 || x == 9 || x == 14) ? "light_" : w) + "stop"]);
     else if (n == 3) house("ami_quay_" + w + "corner", x, y, !c[0] ? 0 : (!c[3] ? 1 : (!c[2] ? 2 : 3)));  // 出角: 水が 南東・北東・北西・南西
     else house("ami_quay_" + w + "inner", x, y, c[2] ? 0 : (c[1] ? 1 : (c[0] ? 2 : 3)));
   }
@@ -99,11 +100,11 @@ function quay() {
     if (tile(t[0], t[1]).find_object(mo_building) == null) report += "停留所が無い " + t[0] + "," + t[1] + "\n";
   }
 }
-// 防波堤: 天端はコンクリートの舗装、先端に灯台。西の突堤の灯は公園の街灯で代える
+// 防波堤: 天端はコンクリートの舗装、先端に灯台。西の突堤の灯は岸壁の投光灯（#1659）
 function breakwater() {
   way(CO, 18, -2, 18, -1); way(CO, 18, 2, 18, 4); way(CO, 18, 6, 18, 9); way(CO, 18, 9, 10, 9);
   way(CO, -2, 0, -2, 4);
-  obj("ami_sidewalk_light_back", -2, 0, -2, 4);
+  foreach (y in [0, 4]) obj("ami_sidewalk_light_quay", -2, y, -2, y);
   house("ami_fishing_pots", 18, 0); house("ami_fishing_net", 18, 1); house("ami_fishing_boxes", 18, 5);
   house("ami_lighthouse_red", 9, 9); house("ami_lighthouse_white", -2, 5);
 }
