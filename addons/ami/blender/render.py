@@ -41,6 +41,7 @@
     src/ami_sidewalk_light_<版>.png  歩道の街灯の way-object（back・front は低い灯、center は広場の灯。上 4 行が奥、下 4 行が手前。sidewalk_lights.py。#1182）
     src/ami_sidewalk_lantern_kasuga_<版>.png・ami_sidewalk_light_andon_<版>.png  和風の歩道の灯の way-object（春日形の石灯籠・行灯の街灯。版は back・front。wa_lamps.py。#1506）
     src/ami_wall_sidewalk_<種類>_<版>.png  和風の歩道の柵の way-object（種類は stone・log・stone_andon、版は back・front。wa_railings.py。#1507）
+    src/ami_wall_road_<guardrail|rockfall|rockfall_guardrail>_<版>.png  山道のガードレール・落石防護柵の way-object（並びは道路の壁と同じ。road_guards.py。#1511）
     src/ami_sign_deck_lamp.png  歩行者デッキの灯（歩道に置く信号。行 0 が直線の 4 枚、行 1・2 が斜めの 8 枚。deck_lamps.py。#1453）
     src/ami_sidewalk_flowers_<色>_<版>.png  歩道の草花の帯の way-object（低い縁石の花壇。色は pink・yellow、版は back・front。#1463）
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
@@ -93,6 +94,8 @@ import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#11
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
 import onsen  # noqa: E402  足湯・源泉のやぐら・湯けむり（#1509）
+import power  # noqa: E402  高圧の送電線（#1523）
+import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import ryokan  # noqa: E402  和風の旅館（#1508）
@@ -103,6 +106,7 @@ import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import wa_lamps  # noqa: E402  和風の歩道の灯の way-object（#1506）
 import wa_railings  # noqa: E402  和風の歩道の柵の way-object（#1507）
+import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 import sheetlib.slab_parts as SP  # noqa: E402  スラブの道床の幅（狭軌との交差の雪。#1414）
 from sheetlib import elev_looks  # noqa: E402  高架の側面の段と橋脚の影（#1328）
@@ -1834,6 +1838,9 @@ for _n, (_k, _v) in catalog.SIDEWALK_WA_LAMPS.items():
 # 和風の歩道の柵（#1507）: 石の欄干・丸太の柵・石の欄干と行灯（wa_railings.py）
 for _n, (_k, _v) in catalog.SIDEWALK_WA_RAILS.items():
     SHEETS[_n] = (lambda n, k, v: lambda: wa_railings.sheet(n, k, v))(_n, _k, _v)
+# 山道のガードレールと落石防護柵（#1511）: 道路の壁と同じ並びのシート（road_guards.py）
+for _n, (_b, _f, _s) in catalog.ROAD_GUARDS.items():
+    SHEETS[_n] = (lambda n, sides, curve: lambda: road_guards.sheet(n, sides, curve))(_n, (_b, _f), _s)
 # 歩行者デッキの灯（#1453）: 柵の内側に立つ細い角柱の灯と、夜の光だまり（deck_lamps.py）
 SHEETS[catalog.DECK_LAMP] = lambda: deck_lamps.sheet(catalog.DECK_LAMP)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
@@ -1930,6 +1937,13 @@ for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
 # 山の小さな神社の社殿と手水舎（#1510）: 名前ごとに 1 枚（shrine.py。列 = 向き 4 つ、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _cost) in catalog.SHRINE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: shrine.sheet(n, k))(_name, _kind)
+
+# 高圧の送電線（#1523）: 名前ごとに 1 枚（power.py。8 列 × 夏 4 行・雪 4 行）
+for _name, _key in catalog.POWER_LINES.items():
+    SHEETS[_name] = (lambda n, k: lambda: power.sheet(n, k))(_name, _key)
+SHEETS[catalog.POWER_BRIDGE] = lambda: power.bridge_sheet(catalog.POWER_BRIDGE)  # 川や谷を越える径間
+SHEETS[catalog.POWER_TUNNEL] = lambda: power_portal.tunnel_sheet(catalog.POWER_TUNNEL)  # 地下への坑口
+SHEETS[catalog.POWER_UNDER] = lambda: power_portal.under_sheet(catalog.POWER_UNDER)  # 洞道
 
 # 足湯・源泉のやぐら・湯けむり（#1509）: 名前ごとに 1 枚（onsen.py。列 = 向き 4 つ、行 = 夏・雪の奥の絵と、夏・雪の湯気 8 コマ）
 for _name, (_kind, _cost) in catalog.ONSEN_BUILDINGS.items():
@@ -2188,6 +2202,7 @@ for _n, _k in zip(catalog.ROPEWAY_GONDOLAS, ("tram", "cabin")):
 # 自分の絵に掛けるときは、シートの名前をここに足す
 # 坑口（#1215）は躯体のコンクリートだけをそろえる。青みのある画素（雪・舗装・道床）は、外の地面と way がそろえていない絵なので、
 # 掛けると坑口の升だけ色が変わって見える（上面の雪が青い斑になった）
+# 送電線の坑口（#1523）は入れない: 作りも色も別で、掛けるとコンクリートの色が決めた色から外れる
 PORTAL_SHEETS = (*(_t.tunnel for _t in catalog.ALL_TRACKS), *(_r.tunnel for _r in catalog.ROADS), *catalog.UNDERGROUND_WAYS.values(),
                  *catalog.MAGLEV_TUNNELS, catalog.MONORAIL_TUNNEL, catalog.NARROW_TUNNEL)
 DEPOT_SHEETS = tuple(_d.name for _d in catalog.DEPOTS if _d.name in SHEETS)  # 車庫（#1231）

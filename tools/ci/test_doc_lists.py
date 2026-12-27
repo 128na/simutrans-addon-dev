@@ -41,7 +41,7 @@ def table_heads(md):
     for line in lines[start + 2:]:
         if not line.startswith("|"):
             break
-        heads |= set(re.findall(r"「(.)」", line.split("|")[2]))
+        heads |= set(re.findall(r"「(.{1,2})」", line.split("|")[2]))
     return heads
 
 

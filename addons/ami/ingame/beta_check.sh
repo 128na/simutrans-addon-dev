@@ -49,12 +49,12 @@ ITEMS=$(for f in "$DAT_DIR"/*.dat; do
     END{gsub(/\r/,"",o); gsub(/\r/,"",n); gsub(/\r/,"",w); gsub(/\r/,"",s); gsub(/\r/,"",t); gsub(/\r/,"",ow); if (s=="") s=0; printf "[\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\"],", n, o, w, s, t, ow}' "$f"
 done | sed 's/,$//')
 [ -n "$ITEMS" ] || { echo "[beta] 敷く物が 0 件（PAKS と $DAT_DIR/*.dat を確かめる: $PAKS）"; exit 1; }
-# 地下の way（#477）: 名前 → トンネルの名前（唯一の定義は blender/catalog.py の UNDERGROUND_WAYS）
+# 地下の way（#477）: 名前 → トンネルの名前（唯一の定義は blender/catalog.py の TUNNEL_ONLY_WAYS）
 UNDERGROUND=$(python -X utf8 -c "
 import sys
 sys.path.insert(0, 'blender')
 import catalog
-print(', '.join('%s = \\\"%s\\\"' % kv for kv in catalog.UNDERGROUND_WAYS.items()), end='')
+print(', '.join('%s = \\\"%s\\\"' % kv for kv in catalog.TUNNEL_ONLY_WAYS.items()), end='')
 ") || { echo "[beta] 地下の way の一覧を作る python が失敗した"; exit 1; }
 
 trap game_cleanup EXIT

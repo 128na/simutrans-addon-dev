@@ -330,6 +330,13 @@ ROAD_LIGHT_TWINS = {f"ami_wall_road_twin_{_k}_light": f"ami_wall_road_front_{_k}
 ROAD_DIVIDER_TWIN = "ami_wall_road_twin_divider"  # 近い斜めの分け合うタイル用（西の線は back の壁、東の線は front_divider の絵）
 # 見た目だけ 1 車線の道路の壁（#1089）: 帯の道路（LANE_ROADS）に重ね、帯の両側に壁を立てる。名前 → (帯の寄せ, 残す壁の版)
 LANE_WALLS = {f"ami_wall_road_lane_{_s}": (_s, "both") for _s in LANE_SIDES}
+# 山道のガードレールと落石防護柵（#1511）: 道路の壁と同じく道路に重ね、道の縁に立てる。名前 → (奥の版の柵, 手前の版の柵, 曲がりの形)。
+# 柵の種類は guard（ガードレール）・rock（落石防護柵）。両側の版だけ、道路の壁の single と同じく曲がりの形で分ける。
+# 組み合わせの back・front は、落石防護柵（山の側）が立つ側。描くのは blender/road_guards.py
+ROAD_GUARDS = {f"ami_wall_road_guardrail_single{_s and '_' + _s}": ("guard", "guard", _s or None) for _s in ("", "arc", "ell")}
+for _n, _k in (("guardrail", "guard"), ("rockfall", "rock")):
+    ROAD_GUARDS.update({f"ami_wall_road_{_n}_back": (_k, None, None), f"ami_wall_road_{_n}_front": (None, _k, None)})
+ROAD_GUARDS.update({"ami_wall_road_rockfall_guardrail_back": ("rock", "guard", None), "ami_wall_road_rockfall_guardrail_front": ("guard", "rock", None)})
 PIER_ROAD = "ami_pier_road"  # 道路用の橋脚の way
 PIER_ROAD_ELEV = "ami_pier_road_elev"  # 高架属性の版（2 層の高架の下の段に敷く。#661）
 # 高架属性の橋脚の way（線路・旧・道路の単柱）: 名前 → 真下に敷く地上の橋脚の way
@@ -446,6 +453,16 @@ ONSEN_BUILDINGS = {f"{PREFIX}footbath_gable": ("ashiyu_a", 15000), f"{PREFIX}foo
 ONSEN_LAYOUTS = 4
 ONSEN_FRAMES = 8          # 湯気のコマの数
 ONSEN_FRAME_MS = 200      # 1 コマの時間
+
+# 高圧の送電線の地上の 5 種（#1523。ADR 0055）: waytype=power。名前 → power.py の段階（SPECS の鍵）
+POWER_LINES = {f"{PREFIX}power_{k}": k for k in ("66p", "66", "275", "500", "500r")}
+# 2 段の上り坂（北・西が高い）のマスは、500kV の地線がセルの上端を 4px はみ出て切れるので、絵を下げて置き、dat の位置合わせで戻す。(行, 列) → px（128）
+POWER_LINE_LOWER = {(3, 4): 8, (3, 5): 8}
+# 送電線の橋（川や谷を越える径間）・トンネル（地下への坑口）・その中の洞道の way（#1523。ADR 0055）。どれも 275kV の 1 種。
+# 洞道の way は道具を持たない（アイコンが無い。pak128 の PowerConduits と同じ）。トンネルの道具で掘る。UNDERGROUND_WAYS は線路・道路の並びの表なので入れない（検証用の敷き方の表は下の TUNNEL_ONLY_WAYS）
+POWER_BRIDGE, POWER_TUNNEL, POWER_UNDER = (f"{PREFIX}power_275_{k}" for k in ("bridge", "tunnel", "under"))
+TUNNEL_ONLY_WAYS = {**UNDERGROUND_WAYS, POWER_UNDER: POWER_TUNNEL}  # 地上に敷かず、トンネルを掘って確かめる way → そのトンネル（ingame の beta_check・checkmap）
+POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275"}  # 名前 → 電圧（アイコンの数字）
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -772,6 +789,11 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
     ("footbath_", NameKind("road", "足湯", speed=False)),  # 足湯（#1509）
     ("onsen_", NameKind("road", "温泉の物", speed=False)),  # 源泉のやぐら・湯けむり（#1509）
+    ("power_66p$", NameKind("power", "送電線（鋼管柱）")),  # #1523。左上の数字は電圧（icon_info）
+    ("power_275_bridge$", NameKind("power", "送電線の橋（長い径間）")),
+    ("power_275_tunnel$", NameKind("power", "地中送電線の坑口")),
+    ("power_275_under$", NameKind("power", "地中送電線の洞道")),
+    ("power_", NameKind("power", "送電線")),
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
     # ロープウェイ（#1513）: 地の色はモノレール。駅と駅舎は下の行
@@ -848,6 +870,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_.*_divider$", NameKind("road", "中央分離帯", mark="分")),  # #118
     ("wall_road_.*_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #693
     ("wall_road_lane_", NameKind("road", "1 車線の{wt}の壁", mark="1")),  # 見た目だけ 1 車線の道路の壁（#1089）
+    ("wall_road_guardrail_", NameKind("road", "ガードレール", mark="柵")),  # #1511
+    ("wall_road_rockfall_guardrail_", NameKind("road", "落石防護柵とガードレール", mark="落柵")),  # #1511
+    ("wall_road_rockfall_", NameKind("road", "落石防護柵", mark="落")),  # #1511
     ("wall_road_", NameKind("road", "{wt}の壁")),
     ("wall_rail_truss_catenary$", NameKind("rail", "鉄橋の架線", mark="橋")),  # #1329
     ("wall_rail_pole_", NameKind("rail", "線路の架線柱", mark="柱")),  # #1499
