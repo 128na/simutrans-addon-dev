@@ -6,7 +6,7 @@
 //   A（南北の橋・東西の川 y=5）: x=2 反り橋（歩道）・x=4 反り橋（道路）・x=6 小橋（歩道）・x=8 小橋（道路）・x=10 今ある歩道の高架。
 //   B（東西の橋・南北の水路 x=20。y=2・4 は川、y=6・8 は運河）: y=2・4・6・8 に A の順。
 //   C（長い橋。y=13〜15 の溝）: x=2 小橋（歩道）・x=5 小橋（道路）の 3 マス。x=8 の反り橋は 1 マスまでなので架からない（試し）。
-//   D（深さ 1 段の浅い溝 y=22）: x=2 反り橋・x=6 小橋。
+//   D（深さ 1 段の浅い空堀 y=22）: x=2 反り橋・x=6 小橋。水は入れない（橋を架けた後は川が下を通れず、川を先に引くと床が 1 段上がる）。
 //   E（旅館の通りとの並び。y=36 の溝の両側）。
 //   F（Ctrl で床を上げる）: y=28 の溝。x=2 小橋・x=6 反り橋。
 //   G（車）: x=4 と x=8 の道路の橋を通る往復の車。
@@ -59,7 +59,7 @@ foreach (p in [[2, 2], [5, 3]]) {
   lay(k[1], c(x, 11), c(x, 12));
   lay(k[1], c(x, 16), c(x, 17));
 }
-report += "試し 反り橋 3 マス=[" + bridge("ami_sidewalk_bridge_arch", g(8, 12), g(8, 16)) + "]\n";
+local trial = "試し（架からない形）反り橋 3 マス: " + bridge("ami_sidewalk_bridge_arch", g(8, 12), g(8, 16)) + "\n";
 for (local y = 13; y <= 15; y++) lay(RV, g(1, y), g(10, y));
 
 // D: 深さ 1 段の浅い溝
@@ -70,7 +70,6 @@ foreach (i, x in [2, 6]) {
   lay(k[1], g(x, 19), g(x, 21));
   lay(k[1], g(x, 23), g(x, 25));
 }
-lay(RV, g(1, 22), g(8, 22));
 
 // E: 旅館の通り（橋の両岸に旅館が並ぶ）
 for (local x = 1; x <= 11; x++) dig(x, 36);
@@ -86,7 +85,7 @@ lay(RV, g(1, 36), g(11, 36));
 local houses = ["ami_ryokan_2f", "ami_ryokan_3f", "ami_ryokan_garden"];
 foreach (i, x in [1, 2, 3, 5, 6, 7, 9, 10, 11]) {
   report += r("ryokan " + x, command_x(tool_build_house).work(pub, c(x, 33), "10" + houses[i % 3]));
-  report += r("ryokan s " + x, command_x(tool_build_house).work(pub, c(x, 39), "12" + houses[(i + 1) % 3]));
+  report += r("ryokan s " + x, command_x(tool_build_house).work(pub, c(x, 39), "12" + houses[[1, 0, 2][i % 3]]));
 }
 
 // F: Ctrl で床を上げる（平らな岸から。床は 2 段上がり、両端は坂になる）
@@ -130,4 +129,4 @@ foreach (x in [4, 8]) {
 gui.close_all_windows();
 gui.set_zoom(3);
 gui.jump(c(6, 5));
-return (report.find("=[") == null ? "ok" : "check") + "\nconvoys:" + ids + "\n" + report;
+return (report.find("=[") == null ? "ok" : "check") + "\nconvoys:" + ids + "\n" + trial + report;
