@@ -219,10 +219,20 @@ class LineupPage(unittest.TestCase):
         self.assertEqual(options["ami_ropeway.pak"], "ami_ropeway.pak：ロープウェイ（1）")
         self.assertNotIn("ami_road.pak", options)  # 物の無い pak は出さない
 
+    def test_pak_select_is_wired_into_the_filter(self):
+        self.build()
+        text = self.html()
+        self.assertIn('<select name="pak"', text)
+        self.assertIn("const keys=['q','group','kind','way','pak'];", text)  # URL の ?pak= に残す
+        self.assertIn("p=f.pak.value", text)
+        self.assertIn("(!p||d.p.split(' ').includes(p))", text)  # ほかの絞り込みと重ねる
+
     def test_every_dat_is_in_exactly_one_kind_pak(self):
         labels = page.pak_labels()
         self.assertEqual({p for p in page.KINDS if p not in labels}, set())
-        for name in page.dat_names(page.lineup.SRC):
+        names = [f[:-4] for f in os.listdir(page.lineup.SRC) if f.endswith(".dat") and f != page.DONOR_DAT]
+        self.assertTrue(names)
+        for name in names:
             paks = [p for p in page.KINDS if page.belongs(p, name)]
             self.assertEqual(len(paks), 1, f"{name}: {paks}")
 
