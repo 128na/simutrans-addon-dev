@@ -797,7 +797,7 @@ def _quay_images(name):
 def quay_dat_text(name):
     """岸壁の護岸の建物の版（#1638。ADR 0059）の dat。シートの列は layout（水の側）、行は夏・雪（quay.py）。費用は盛土の建物と同じ。
     名所の道具にしか出ないのでアイコン・カーソルは持たない"""
-    out = _head(f"# AMI: {name}（CC BY 4.0）。岸壁の護岸の建物。シートは blender/render.py が描く（{"breakwater.py" if "_wall_" in name else "quay.py"}）", "building", name, QUAY_INTRO_YEAR, before=["type=cur"],
+    out = _head(f"# AMI: {name}（CC BY 4.0）。岸壁の護岸の建物。シートは blender/render.py が描く（{'breakwater.py' if '_wall_' in name else 'quay.py'}）", "building", name, QUAY_INTRO_YEAR, before=["type=cur"],
                 after=[f"dims=1,1,{catalog.QUAY_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1", QUAY_CLIMATES,
                        f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
     return NL.join(out + _quay_images(name)) + NL
