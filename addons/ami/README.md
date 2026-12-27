@@ -391,7 +391,7 @@ python -X utf8 pack/build.py                                                    
        python -X utf8 pack/release_check.py --version v<番号> --prev <前の版> --zips work/release/ci --game-dir <addon_check> --base-port <ポート> --std-dir <本家 125.0.1 のフォルダ>
        ```
 
-       `--zips` を渡すと自分では組まず、組む段と照合の段は「流していない」になる（照合は CI が済ませている）。ほかが全部合格でも終了コードは 2 なので、段ごとの合否を見る
+       `--zips` を渡すと自分では組まず、組む段と照合の段は「流していない」になる（照合は CI が済ませている）。ほかが全部合格でも終了コードは 2 なので、段ごとの合否を見る（`--only` も同じ。後ろのコマンドを `&&` でつながない）。同じコミットから手元で組んだ zip は、中のファイルが同じでも SHA-256 が CI の zip と違う（日時などの zip の情報）。比べるときは中のファイルを比べ、説明には CI の zip の値を書く
        - 同じタグの push で、CI もゲームを動かす 5 段を流す（下の「ゲームを動かす検査を CI で流す」）。下書きは CI の検査を待たずにできるので、公開の前に結果を見る。手元と CI の結果が同じだと分かるまで、手元の検査をやめない
     3. 下書きの説明を [ひな形](docs/release-notes-template.md) から書き（SHA-256 は残す）、公開する
   - **ゲームを動かす検査を CI で流す**（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)。`.github/workflows/addon-ami-game-check.yml`）: `beta`・`beta-old`・`save`・`save-old`・`checkmap` の 5 段を、Linux の OTRP（Xvfb の仮想の画面）で流す
