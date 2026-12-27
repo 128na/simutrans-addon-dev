@@ -105,7 +105,7 @@ def read_items(dat_dir):
     items = []
     for path in check_lib.dat_files(dat_dir):
         for d in dat_objects(path):
-            if "name" not in d:
+            if "name" not in d or d.get("obj") == "vehicle":  # 車両は地図に置かない（#1513）
                 continue
             obj, wt = d.get("obj", ""), d.get("waytype", "")
             st = int(d.get("system_type") or 0)

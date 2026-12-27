@@ -588,6 +588,14 @@ class Depot:
         self.name = f"{PREFIX}{kind}_depot"
 
 
+# 斜面を登るロープウェイ（#1513。ADR 0056）。pak は ami_ropeway.pak だけ（全部入りの ami.pak には入れない。build.py の belongs）
+ROPEWAY_CABLE = f"{PREFIX}ropeway_cable"  # 索の way（monorail_track の地上。車両オフセット量で 1 マス複線）
+ROPEWAY_TOWERS = (f"{PREFIX}ropeway_tower_tube", f"{PREFIX}ropeway_tower_truss")  # 支柱の way-object（鋼管・鉄塔）
+ROPEWAY_STATIONS = (f"{PREFIX}ropeway_base", f"{PREFIX}ropeway_summit")  # 山麓・山頂の駅（stop）
+ROPEWAY_HALL = f"{PREFIX}ropeway_hall"  # 駅舎（extension）
+ROPEWAY_GONDOLAS = (f"{PREFIX}ropeway_tram", f"{PREFIX}ropeway_cabin")  # 交走式・循環式のゴンドラ（AMI で車両を持つのはこれだけ）
+
+
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
           Depot("canal", "water"), Depot("maglev", "maglev_track"),  # リニア（#371）
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
@@ -766,6 +774,12 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("onsen_", NameKind("road", "温泉の物", speed=False)),  # 源泉のやぐら・湯けむり（#1509）
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
+    # ロープウェイ（#1513）: 地の色はモノレール。駅と駅舎は下の行
+    ("ropeway_cable$", NameKind("monorail", "ロープウェイの索")),
+    ("ropeway_tower_", NameKind("monorail", "ロープウェイの支柱", speed=False, mark="柱")),
+    ("ropeway_(tram|cabin)$", NameKind("monorail", "ロープウェイのゴンドラ")),
+    ("ropeway_hall$", NameKind("monorail", "ロープウェイの駅舎", speed=False, icon="station", mark="舎")),
+    ("ropeway_", NameKind("monorail", "ロープウェイの駅", speed=False, icon="station", mark="駅")),
     ("mark_", NameKind("tram", "路面表示", speed=False, icon="marking")),  # 左上の字は MARK_LABELS
     ("tram_platform_curve$", NameKind("tram", "{wt}の曲線のプラットホーム", speed=False, icon="platform", mark="曲")),  # #1092
     ("tram_platform$", NameKind("tram", "{wt}のプラットホーム", speed=False, icon="platform", mark="駅")),

@@ -153,8 +153,8 @@ def hue_diff(a, b):
 
 
 # ---------------------------------------------------------------- 検査
-# 道具が無く、アイコン・カーソルを持たない物の種類（踏切は way を交わらせると本体が置く。#111）
-NO_TOOL_OBJS = {"crossing"}
+# 道具が無く、アイコン・カーソルを持たない物の種類（踏切は way を交わらせると本体が置く。#111。車両は車庫の一覧に車両の絵が出る。#1513）
+NO_TOOL_OBJS = {"crossing", "vehicle"}
 
 
 STAMP_SUFFIX = ".icon_sources.txt"  # blender/icons.py と同じ
@@ -364,6 +364,9 @@ def check_cursor_offsets(objs, mine=lambda name: True):
         got = {}
         for k, v in o["keys"].items():
             if k not in ("icon", "cursor") and cell_of(v):
+                # ロープウェイの支柱（#1513）の斜めの絵は、索の真ん中へずらして置くので、カーソルとは比べない
+                if o["name"].startswith("ami_ropeway_tower_") and re.search(r"\[(sw|ne|nw|se)\]$", k):
+                    continue
                 off = offset_of(v)
                 # 参道の鳥居（#1504）の坂の絵は、平らな絵を 8px（frontimageup2 は 16px。pak128 の値）上げて使うので、その分を戻して比べる
                 if o["name"] in SIDEWALK_TORII and k.startswith("frontimageup"):
