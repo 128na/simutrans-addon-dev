@@ -16,6 +16,7 @@ from mathutils import Vector
 from sheetlib import cells as C
 from sheetlib import core
 from sheetlib import sidewalk as S
+from warm_paper import warm
 
 HALF = core.TILE / 2
 INSET = 0.36                                    # タイルの辺から柵の中心まで
@@ -130,5 +131,5 @@ def sheet(name, kind, version):
                 front[on] = im[on]              # 手前の辺の欄干は行灯の前
             WL.clear_around(back)
     out[out[..., 3] == 0] = (*core.TRANSPARENT, 255)
-    C.save_rgba(R.sheet_path(name + ".png"), out)
+    C.save_rgba(R.sheet_path(name + ".png"), warm(out))
     print(f"[sheet] {name}")

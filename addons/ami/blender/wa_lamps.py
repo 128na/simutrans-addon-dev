@@ -5,7 +5,7 @@
 別の物（石の欄干など）に載せるときも lamp と put・clear_around を使う。
 
 - 石灯籠の火口: 特別な色に橙が無いので 2 枚を重ねる。奥の絵に window_dark（不透明）、手前の絵に light_red（3 段の半透明）。昼は暗い灰、夜は淡い橙
-- 行灯の紙: 旅館の行灯・障子（wa_parts.SHOJI）と同じ light_white の 1 枚。昼はほぼ白、夜は明るいクリーム色
+- 行灯の紙: 旅館の行灯・障子（wa_parts.SHOJI）と同じ light_white の 1 枚。描いた後に warm_paper.py で夜の色を橙寄りにする（#1580）
 - 光の輪: いつも奥の絵。window_lit1 の半透明で、昼は雪の上でもほとんど見えない。奥の絵の灯のまわり 1px は空ける（縮小の画面では、区画に半透明の特別な色が
   あると区画の全部がその色になり、柱が途切れる）
 - 影: いつも手前の絵。奥の絵の光の輪と重なっても、両方が見える
@@ -24,6 +24,7 @@ from sheetlib import cells as C
 from sheetlib import core
 from sheetlib import sidewalk as S
 from sheetlib import station_parts as P
+from warm_paper import warm
 
 LIGHT = Vector((0.5417, 0.5417, -0.6428))  # 影の落ちる向き
 SHADOW_LEN = 0.42                          # 影の長さの倍率（広場の小物と同じ）
@@ -236,5 +237,5 @@ def sheet(name, kind, version):
             put(back, front, one, (o[0] * SL.EDGE, o[1] * SL.EDGE), slope, side in "se")
         clear_around(back)
     out[out[..., 3] == 0] = (*core.TRANSPARENT, 255)
-    C.save_rgba(R.sheet_path(name + ".png"), out)
+    C.save_rgba(R.sheet_path(name + ".png"), warm(out))
     print(f"[sheet] {name}")

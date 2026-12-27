@@ -23,6 +23,7 @@ from sheetlib.cells import GROUND_CY, SPECIAL_COLORS, save_rgba
 from sheetlib.core import CELL, PX_PER_UNIT, SCALE, TRANSPARENT, mesh_object
 from sheetlib.depot_model import box, cyl, flat, mottled
 from sheetlib.station_house import LEAVES
+from warm_paper import warm
 from sheetlib.vegetation import _blob_geo
 from wa_parts import INDIGO, KAWARA, ROCK_HI, SHOJI
 
@@ -698,5 +699,5 @@ def sheet(name, kind):
             for row, pic in zip(rows, pics):
                 out[row * CELL:(row + 1) * CELL, layout * CELL:(layout + 1) * CELL] = pic
     out[out[..., 3] == 0, :3] = TRANSPARENT
-    save_rgba(R.sheet_path(name + ".png"), out)
+    save_rgba(R.sheet_path(name + ".png"), warm(out))
     print(f"[sheet] {name}")
