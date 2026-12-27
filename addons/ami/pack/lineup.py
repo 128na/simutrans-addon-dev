@@ -35,8 +35,11 @@ WAYTYPES = {
     "monorail_track": "モノレール",
     "maglev_track": "リニア",
     "narrowgauge_track": "狭軌",
+    "air": "空港",
+    "power": "送電線",
 }
 OBJ_ORDER = ("way", "bridge", "tunnel", "way-object", "crossing", "building", "vehicle")
+MARK = re.compile(r"(?:\\n)*(?:（AMI。?([^）]*)）|\s*\(AMI[,;.]?([^)]*)\))")  # 訳の名前の印。1・2 番目は説明（日本語・英語）
 COLUMNS = ("名前", "日本語の名前", "種類", "最高速度", "購入費", "維持費", "登場年")
 NOTE = (
     "この一覧はアドオンの定義（dat）から自動で作っています。最高速度は km/h、購入費は cr、維持費は cr/月です。"
@@ -123,13 +126,20 @@ def ja_names(path=JA_TAB):
         return ja_names_from(f.read())
 
 
-def ja_names_from(text):
-    """{dat の名前: 遊ぶ人に見える日本語の名前}。訳の行は「キー」の次の行。名前の印「（AMI）」と、説明つきの印「（AMI。…）」は省く（説明は長く、一覧の列が広がる）。印を 2 行目に置いた建物の訳の改行（\\n\\n。#1496）も省く"""
+def tab_texts(text):
+    """訳の表（ja_ami.tab・en_ami.tab）→ {dat の名前: (見える名前, 説明)}。訳の行は「キー」の次の行。名前の印「（AMI）」と、説明つきの印「（AMI。…）」・「(AMI, …)」を名前から外し、
+    「…」を説明として返す（無ければ空）。印を 2 行目に置いた建物の訳の改行（\\n\\n。#1496）も省く"""
     lines = text.replace("\r\n", "\n").split("\n")[1:]
     out = {}
     for key, value in zip(lines[::2], lines[1::2]):
-        out[key] = re.sub(r"(\\n)*（AMI[^）]*）", "", value)
+        m = MARK.search(value)
+        out[key] = (MARK.sub("", value), (m[1] or m[2] or "").strip() if m else "")
     return out
+
+
+def ja_names_from(text):
+    """{dat の名前: 遊ぶ人に見える日本語の名前}。説明つきの印の説明は長く、一覧の列が広がるので省く"""
+    return {key: name for key, (name, _) in tab_texts(text).items()}
 
 
 def row(o, ja):
@@ -146,11 +156,10 @@ def row(o, ja):
     )
 
 
-def pak_rows(pak, src=SRC, ja=None):
-    """pak の名前（拡張子なし）に入る物の行。並びは種類（OBJ_ORDER）、名前の順。分岐の追加画像の提供用の dat は dat_files が除く"""
+def pak_objs(pak, src=SRC):
+    """pak の名前（拡張子なし）に入る物（read_dat の形）。並びは種類（OBJ_ORDER）、名前の順。分岐の追加画像の提供用の dat は dat_files が除く"""
     if pak != "ami" and pak + ".pak" not in KINDS:
         raise ValueError(f"知らない pak: {pak}（build.py の KINDS）")
-    ja = ja_names() if ja is None else ja
     objs = []
     for path in dat_files(src):
         if belongs(pak + ".pak", os.path.splitext(os.path.basename(path))[0]):
@@ -159,7 +168,13 @@ def pak_rows(pak, src=SRC, ja=None):
                 raise ValueError(f"{path}: name が無い")
             objs.append(o)
     objs.sort(key=lambda o: (OBJ_ORDER.index(o["obj"]) if o.get("obj") in OBJ_ORDER else len(OBJ_ORDER), o["name"]))
-    return [row(o, ja) for o in objs]
+    return objs
+
+
+def pak_rows(pak, src=SRC, ja=None):
+    """pak の名前（拡張子なし）に入る物の行（pak_objs の順）"""
+    ja = ja_names() if ja is None else ja
+    return [row(o, ja) for o in pak_objs(pak, src)]
 
 
 def check_kinds():

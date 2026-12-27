@@ -1,0 +1,97 @@
+name: addon-pages
+
+# アドオンの一覧のページを作り、main では GitHub Pages に出す（#1601）。今は AMI だけ（/ami/）。
+# PR: 作れること（全部の物が載り、名前と絵があること）だけを確かめる。
+# main への push・main で手で流したとき: Pages が有効なら出す。無効なら、作るだけで通す（出すジョブは飛ばす）。
+# 有効にするには、Settings → Pages の Source を「GitHub Actions」にして、この workflow を main で手で流す。
+# ほかのアドオンを足すときは、paths と、「ページを作る」に site/<アドオン>/ へ出す行を足し、直下の index.html を一覧へのリンクに変える。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "addons/ami/**"
+      - "tools/**"
+      - ".github/workflows/addon-pages.yml"
+      - "!**/*.md"
+      - "!addons/ami/docs/**"
+      - "!addons/ami/src256/**"
+  pull_request:
+    paths:
+      - "addons/ami/**"
+      - "tools/**"
+      - ".github/workflows/addon-pages.yml"
+      - "!**/*.md"
+      - "!addons/ami/docs/**"
+      - "!addons/ami/src256/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      deploy: ${{ steps.pages.outputs.deploy }}
+    steps:
+      # 文書の画像は使わないので取らない（addon-ami.yml と同じ）
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/addons/ami/docs/**/*.png
+            !/addons/ami/docs/**/*.jpg
+
+      - name: 道具の版を読む
+        run: grep -E '^[A-Z0-9_]+=' addons/ami/ci.env >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Pillow・numpy
+        run: pip install "Pillow==$PILLOW" "numpy==$NUMPY"
+
+      - name: ページを作る
+        run: |
+          python -X utf8 addons/ami/pack/lineup_page.py -o site/ami
+          echo '<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><title>アドオン一覧</title><meta http-equiv="refresh" content="0;url=ami/"><a href="ami/">AMI アドオン一覧</a></html>' > site/index.html
+
+      - name: Pages に出すかを決める
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deploy=false
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            deploy="$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)"
+            [ "$deploy" = true ] || echo "::notice::GitHub Pages が無効なので、作るだけで出さない"
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: steps.pages.outputs.deploy == 'true'
+        with:
+          path: site
+
+  # 書く権限はこのジョブにだけ付ける。リポジトリの中身は取らず、スクリプトも流さない
+  deploy:
+    needs: build
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: addon-pages-deploy
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment
