@@ -80,3 +80,7 @@ if sheet_settings.SCALE == 1:
 if sheet_settings.SCALE == 1:
     for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
         AFTER[_d.name] = (catalog.DEPOT_FLOOR_WAYS[_d.kind],)
+# 建物の地面の舗装は、歩道 ami_sidewalk_tile の全つながりの升の画素を写す（#1597。sheetlib の tile_paving.py）
+SIDEWALK_PAVED = (*catalog.VIADUCT_BUILDINGS, *catalog.DECK_ELEVATORS, *catalog.RAIL_STATION_BUILDINGS)  # この一覧の物。検査は tests/test_building_paving.py
+for _n in SIDEWALK_PAVED:
+    _after(_n, catalog.sidewalk("tile"))

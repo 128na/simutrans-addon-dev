@@ -388,11 +388,14 @@ def deck_elevator_sheet(sheet, kind):
             bridge(k, snow, YC + HALF)
             obs = k.objects()
             path = out[(row, layout)] = _render(f"{base}_l{layout}_{'snow' if snow else 'summer'}_b", obs)
+            name = f"{base}_l{layout}_{'snow' if snow else 'summer'}"
+            floor = V._floor_only(name + "_floor", obs)
             ids = V._ground_ids(obs, path)
-            edge = V._fit_ground(path, ids, snow, layout)
+            edge, _ = V._fit_ground(path, ids, snow, layout)
             if layout in DECK_ELEVATOR_LIT_LAYOUTS:
                 lights[(DECK_ELEVATOR_LIGHT_ROW + row, layout)] = V._spill_layer(k, ids, layout, path, snow, edge)
             _level(path, ids[0])
+            V._lay_paving(name + "_pave", path, obs, floor, os.path.dirname(sheet), edge)
     make_sheet(out, DECK_ELEVATOR_LIGHT_ROW, DECK_ELEVATOR_LAYOUTS, sheet)
     # 光だけの行を足し、アルファつきで書き直す（make_sheet は半透明を残さない）
     full = np.zeros((2 * DECK_ELEVATOR_LIGHT_ROW * CELL, DECK_ELEVATOR_LAYOUTS * CELL, 4), np.uint8)

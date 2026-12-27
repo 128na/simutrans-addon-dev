@@ -43,6 +43,7 @@
     rotary_stop  駅前ロータリーの停留所（building の type=stop・waytype=road）の停車枠のシート（名前が rotary_stop・ROTARY_STOP で始まるものだけを出す）
     shelter_stop 屋根つきのバス停・タクシー乗り場（building の type=stop・waytype=road）のシート（2 向き × 奥・手前の側 × 夏・雪。名前が shelter_stop・SHELTER_STOP で始まるものだけを出す）
     viaduct     高架の下に建てる小さい建物（店・改札口・駐輪場。#1183。viaduct_sheet だけを出す）
+    tile_paving  高架下・エレベーター棟・駅舎の地面の舗装を、歩道の升の画素にする共通の処理（#1597）
     elevator     歩行者デッキのエレベーター棟（ガラス・灰色の壁。#1453。deck_elevator_sheet だけを出す）
     riverbed     河原の建物（葦原・丸石の河原・草むら。#1332。riverbed_sheet だけを出す）
     parking      送迎の駐車場とタクシー待機場（アスファルトの枠・車・奥の縁の生け垣。#1457。parking_sheet だけを出す）
