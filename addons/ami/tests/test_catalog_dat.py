@@ -477,6 +477,9 @@ class DatTest(unittest.TestCase):
             if name == catalog.SUSPENSION_BRIDGE:  # 歩道用の水の橋は way の倍でなく、issue #1514 の値
                 self.assertEqual((self.num(name, "cost"), self.num(name, "maintenance"), self.num(name, "max_length")), (4000, 80, 6))
                 self.assertEqual(dat["waytype"], "water")
+            elif name == catalog.SIDEWALK_STAIRS_BRIDGE:  # 歩道橋（階段）は高架の歩道の値（issue #1596）
+                self.assertEqual((self.num(name, "cost"), self.num(name, "maintenance"), self.num(name, "max_length")), (2000, 40, 6))
+                self.assertEqual(dat["waytype"], "water")
             elif name in (*catalog.ONSEN_BRIDGES, *catalog.ONSEN_BRIDGE_ROADS):  # 値と長さは tests/test_onsen_bridge_dat.py が見る
                 pass
             elif dat["obj"] == "bridge":

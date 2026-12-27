@@ -18,6 +18,7 @@ SHEETS.update({_s: _s for _s in catalog.SIGN_TORII})  # 鳥居の標識（#1595�
 SHEETS.update({_s: _s for _s in catalog.SIDEWALK_WEEDS})  # 草の生えた歩道（#1517）
 SHEETS.update({_s: _s for _s in (*catalog.ONSEN_BRIDGES, *catalog.ONSEN_BRIDGE_ROADS)})  # 温泉街の橋（#1505。道路用は床の広い別の絵。#1564）
 SHEETS[catalog.SUSPENSION_BRIDGE] = catalog.SUSPENSION_BRIDGE  # 歩行者の吊り橋（#1514）
+SHEETS[catalog.SIDEWALK_STAIRS_BRIDGE] = catalog.SIDEWALK_STAIRS_BRIDGE  # 歩道橋（階段。#1596）
 SHEETS.update(catalog.SIDEWALK_ROADS)  # 道路の属性の歩道（#1180）は元の歩道のシートを指す
 SHEETS.update({_e: _e for _e in catalog.EMBANKMENTS})
 SHEETS.update({_a: _a for _a in catalog.AIRPORTS})  # 空港の way（ADR 0025）

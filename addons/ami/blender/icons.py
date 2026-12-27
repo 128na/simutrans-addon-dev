@@ -114,6 +114,8 @@ def picture_keys(d, kind, for_cursor):
             return [["backimage[n][0]", "frontimage[n][0]"]]
         return None  # アイコンは中の way の絵（下の icon_layers）
     if kind == "bridge":
+        if d["name"] == catalog.SIDEWALK_STAIRS_BRIDGE:  # 歩道橋（#1596）: 中間は高架の歩道と同じ絵なので、階段の見える端（東から西へ 2 段上る。段の明暗がいちばんはっきりする）の奥と手前を重ねる
+            return [["backramp2[w][0]", "frontramp2[w][0]"]]
         return [["backimage[ns][0]"] + (["frontimage[ns][0]"] if d["name"] in (catalog.TRUSS_BRIDGE, catalog.SUSPENSION_BRIDGE) else [])]  # 鉄橋（#1329）と吊り橋（#1514）は手前の絵も重ねる
     if kind == "tollgate":  # 料金所（#690）: 南北の道路（layout 0）の奥と手前の絵
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
@@ -200,7 +202,7 @@ def cell_rgba(sheet, r, c):
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
     if sheet in catalog.RAIL_FOOTBRIDGES:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
         clear |= x[..., 3] < 1
-    if sheet in catalog.ONSEN_BRIDGES or sheet in catalog.ONSEN_BRIDGE_ROADS or sheet == catalog.SUSPENSION_BRIDGE:  # 温泉街の橋・吊り橋の水面の影（半透明の黒）も、同じ理由で外す（#1505・#1514）
+    if sheet in catalog.ONSEN_BRIDGES or sheet in catalog.ONSEN_BRIDGE_ROADS or sheet in (catalog.SUSPENSION_BRIDGE, catalog.SIDEWALK_STAIRS_BRIDGE):  # 温泉街の橋・吊り橋の水面の影と、歩道橋の階段の下の陰（半透明の黒）も、同じ理由で外す（#1505・#1514・#1596）
         clear |= x[..., 3] < 1
     if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIDEWALK_TORII or sheet in catalog.SIGN_TORII or sheet in catalog.SIDEWALK_WA_LAMPS or sheet in catalog.SIDEWALK_WA_RAILS:  # 小物・鳥居・石灯籠と行灯（#1506）・和風の柵（#1507）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
         clear |= x[..., 3] < 1
@@ -558,6 +560,8 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     big = layers(d, keys, extend=True)
     if info["name"] == catalog.TRUSS_BRIDGE:  # 鉄橋（#1329）は背が高く、1/2 だと骨組みの一部しか入らず橋に見えないので、1/4 に縮める
+        return down(center_crop(big, 4 * ICON * SCALE), 4 * SCALE)
+    if info["name"] == catalog.SIDEWALK_STAIRS_BRIDGE:  # 歩道橋（#1596）も、1/2 だと段の横縞しか入らないので、階段 1 つの全体を 1/4 で見せる
         return down(center_crop(big, 4 * ICON * SCALE), 4 * SCALE)
     if info["kind"] == "embankment" and info["name"].startswith(f"{catalog.PREFIX}embankment_front"):
         # 盛土の手前の版は、1/2 だと法面がアイコンをほぼ覆って地の色が見えないので、1/3 に縮める（#974）
