@@ -797,7 +797,7 @@ def _quay_images(name):
 def quay_dat_text(name):
     """岸壁の護岸の建物の版（#1638。ADR 0059）の dat。シートの列は layout（水の側）、行は夏・雪（quay.py）。費用は盛土の建物と同じ。
     名所の道具にしか出ないのでアイコン・カーソルは持たない"""
-    out = _head(f"# AMI: {name}（CC BY 4.0）。岸壁の護岸の建物。シートは blender/render.py が描く（{"breakwater.py" if "_wall_" in name else "quay.py"}）", "building", name, QUAY_INTRO_YEAR, before=["type=cur"],
+    out = _head(f"# AMI: {name}（CC BY 4.0）。岸壁の護岸の建物。シートは blender/render.py が描く（{'breakwater.py' if '_wall_' in name else 'quay.py'}）", "building", name, QUAY_INTRO_YEAR, before=["type=cur"],
                 after=[f"dims=1,1,{catalog.QUAY_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1", QUAY_CLIMATES,
                        f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
     return NL.join(out + _quay_images(name)) + NL
@@ -815,7 +815,7 @@ def fishing_dat_text(name):
 def quay_stop_dat_text(name):
     """岸壁の護岸の船の停留所の版の dat。荷を扱わず（enables_* を書かない）、容量も持たない（capacity=0。書かないと level から付く）。
     icon・cursor が無いと、置いたときにゲームが落ちる。セルはシートの右の列"""
-    out = _head(f"# AMI: {name}（CC BY 4.0）。岸壁の護岸の、1×1 の船の停留所。シートは blender/render.py が描く（{"breakwater.py" if "_wall_" in name else "quay.py"}）", "building", name, QUAY_INTRO_YEAR, before=["type=harbour"],
+    out = _head(f"# AMI: {name}（CC BY 4.0）。岸壁の護岸の、1×1 の船の停留所。シートは blender/render.py が描く（{'breakwater.py' if '_wall_' in name else 'quay.py'}）", "building", name, QUAY_INTRO_YEAR, before=["type=harbour"],
                 after=[*(f"{k}={v}" for k, v in QUAY_STOP_VALUES.items()), "capacity=0", "noconstruction=1", f"dims=1,1,{catalog.QUAY_LAYOUTS}", QUAY_CLIMATES,
                        f"icon=> {name}.0.{catalog.QUAY_LAYOUTS}", f"cursor={name}.1.{catalog.QUAY_LAYOUTS},{OFFSET}"])
     return NL.join(out + _quay_images(name)) + NL
