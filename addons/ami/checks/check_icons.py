@@ -77,6 +77,8 @@ BG_BORROW = {
     "ami_pier_road_elev": "road",  # 高架属性の橋脚（#661）は waytype が track だが、道路の高架を支える物なので道路の色（線路用の版は track のまま）
     **{_n: "water" for _n in ("ami_wave_stop", "ami_wave_stop_left", "ami_wave_stop_right")},  # 消波ブロックの停留所（#1650）。理由は護岸の停留所と同じ
     "ami_quay_wall_stop": "water",
+    "ami_quay_cargo_stop": "water",  # 荷役の岸壁と漁船の着いた岸壁（#1691）。理由は護岸の停留所と同じ
+    "ami_quay_boat_stop": "water",
     **{f"ami_quay_{_b}_{_v}": "water" for _b in ("stop", "wall_stop") for _v in ("left", "right")},  # 出角の端の版（#1681）
     "ami_quay_light_stop": "water",  # 灯つきの岸壁（#1659）。理由は護岸の停留所と同じ
     "ami_quay_stop": "water",  # 船の停留所（type=harbour）は dat に waytype を書かないが、船のメニューに並ぶので水路の色（#1638）
