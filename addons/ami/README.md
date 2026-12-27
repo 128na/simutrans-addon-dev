@@ -89,6 +89,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 公園の植え込み | `ami_flowerbed_{mix,block,tall}_{pink,yellow}`（草花）・`ami_shrubbery_azalea`（つつじ）・`ami_shrubbery_grass`（丸刈りと下草）。敷石の升を空けて建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1461・ADR 0049 |
 | 温泉街の橋 | `ami_sidewalk_bridge_arch`（朱塗りの反り橋。行灯つき）・`ami_sidewalk_bridge_wood`（木の小橋）と、道路用の `…_road`。2 段掘った溝に架ける橋（反り橋は 1 マス、木の小橋は 3 マスまで）。前の版の高架の way は同じ名前でアイコン無しのまま残す。#1505・#1594・ADR 0053。[「作り」](docs/objects/onsen-bridge.md) |
 | 歩行者の吊り橋 | `ami_sidewalk_bridge_suspension`（木の主塔の吊り橋。歩道用。長さ 7 マスまで）。#1514。[「作り」](docs/objects/suspension-bridge.md) |
+| 歩道橋（階段） | `ami_sidewalk_bridge_stairs`（地上から高架の歩道へ上がる階段の橋。歩道用。長さ 7 マスまで）。#1596。[「作り」](docs/objects/sidewalk-stairs-bridge.md) |
 | 和風の旅館 | `ami_ryokan_2f`・`ami_ryokan_3f`・`ami_ryokan_copper`（1×1）・`ami_ryokan_garden`（庭のある 1×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1508・ADR 0053。[「作り」](docs/objects/ryokan.md) |
 | 湯けむり・足湯・源泉のやぐら | `ami_footbath_gable`・`ami_footbath_pavilion`（足湯）・`ami_onsen_derrick`・`ami_onsen_wellhouse`（源泉のやぐら）・`ami_onsen_spring`（湯口）。名所の建物（公共事業者）。4 向き、湯気は 8 コマで動く。#1509・ADR 0053。[「作り」](docs/objects/onsen.md) |
 | 高圧の送電線 | `ami_power_66p`（鋼管の柱）・`ami_power_66`・`ami_power_275`・`ami_power_500`・`ami_power_500r`（赤白）。橋（川や谷を越える径間）`ami_power_275_bridge`、地下 `ami_power_275_tunnel`（坑口。中の洞道は `ami_power_275_under`）。waytype は `power`。2 マスおきに鉄塔が立つ。見た目だけの変電設備 `ami_power_substation_1x1`・`ami_power_substation_2x2`（名所の建物。4 向き、雪と夜の灯の絵）。#1523・ADR 0055。[「作り」](docs/objects/power.md) |
@@ -217,6 +218,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [onsen-bridge.md](docs/objects/onsen-bridge.md) | 温泉街の橋（朱塗りの反り橋・木の小橋） |
 | [suspension-bridge.md](docs/objects/suspension-bridge.md) | 歩行者の吊り橋（木の主塔） |
+| [sidewalk-stairs-bridge.md](docs/objects/sidewalk-stairs-bridge.md) | 歩道橋（階段） |
 | [power.md](docs/objects/power.md) | 高圧の送電線、見た目だけの変電設備 |
 | [ropeway.md](docs/objects/ropeway.md) | 斜面を登るロープウェイ |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、参道の鳥居 |

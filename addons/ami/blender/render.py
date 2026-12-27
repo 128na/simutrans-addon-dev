@@ -61,6 +61,7 @@
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
+    src/ami_sidewalk_bridge_stairs.png       歩道橋（階段で高架の歩道へ上がる。中間と端 4 種、夏・雪と手前の絵。sidewalk_stairs_bridge.py。#1596）
     src/ami_sidewalk_torii_<材>.png  参道の鳥居（red・stone・wood。南北と東西の道、雪。torii.py。#1504）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
@@ -104,6 +105,7 @@ import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
+import sidewalk_stairs_bridge  # noqa: E402
 import suspension_bridge  # noqa: E402
 import torii  # noqa: E402  参道の鳥居（#1504）
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
@@ -1827,10 +1829,10 @@ SIDEWALK_ELEV_FLOOR_NAMES = ("ns", "ew", "s", "w", "n", "e", "single", "curve_sw
 SIDEWALK_DECK_SNOW_SLOPE = ((208, 208, 224), (223, 223, 239), SIDEWALK_SNOW_SLOPE[2] | {
     "up2_12": ((-9, -9, -9), (218, 255)), "up2_6": ((-9, -9, -9), (218, 255)),
     "up2_9": ((17, 18, 18), (181, 203)), "up2_3": ((17, 18, 18), (177, 203))} | {n: ((0, 0, 0),) for n in SIDEWALK_ELEV_FLOOR_NAMES})
-SHEETS[catalog.SIDEWALK_ELEV] = lambda: R.sidewalk_sheet(catalog.SIDEWALK_ELEV, label=SIDEWALK_LABEL, paving=SIDEWALK_PAVING,
-                                                         snow=ROAD_SNOW, elevated=True, mat_skin=ROAD_MAT_SKIN, edge_snow=SIDEWALK_ELEV_EDGE_SNOW,
-                                                         floor_snow=SIDEWALK_ELEV_FLOOR_SNOW, snow_top_min=188,
-                                                         snow_slope=SIDEWALK_DECK_SNOW_SLOPE)
+# 床の材質と雪の色。歩道橋（sidewalk_stairs_bridge.py）の床も同じ物で描く（#1596）
+SIDEWALK_DECK_LOOK = dict(paving=SIDEWALK_PAVING, snow=ROAD_SNOW, mat_skin=ROAD_MAT_SKIN, edge_snow=SIDEWALK_ELEV_EDGE_SNOW,
+                          floor_snow=SIDEWALK_ELEV_FLOOR_SNOW, snow_top_min=188, snow_slope=SIDEWALK_DECK_SNOW_SLOPE)
+SHEETS[catalog.SIDEWALK_ELEV] = lambda: R.sidewalk_sheet(catalog.SIDEWALK_ELEV, label=SIDEWALK_LABEL, elevated=True, **SIDEWALK_DECK_LOOK)
 # 道路の属性の歩道（ami_sidewalk*_road。#1180）: 絵は元の歩道のシートを dat が指す。自分のシートはアイコンとカーソルの置き場だけ
 for _n in catalog.SIDEWALK_ROADS:
     SHEETS[_n] = (lambda n: lambda: R.icon_only_sheet(n))(_n)
@@ -2230,6 +2232,8 @@ for _n, _b in catalog.ONSEN_BRIDGE_ROADS.items():
 
 # 歩行者の吊り橋（ami_sidewalk_bridge_suspension。#1514。suspension_bridge.py）
 SHEETS[catalog.SUSPENSION_BRIDGE] = lambda: suspension_bridge.sheet(catalog.SUSPENSION_BRIDGE)
+# 歩道橋（階段。ami_sidewalk_bridge_stairs。#1596。sidewalk_stairs_bridge.py）。床・柵は高架の歩道と同じ
+SHEETS[catalog.SIDEWALK_STAIRS_BRIDGE] = lambda: sidewalk_stairs_bridge.sheet(catalog.SIDEWALK_STAIRS_BRIDGE, SIDEWALK_DECK_LOOK)
 # 斜面を登るロープウェイ（#1513）: 索・支柱・駅・ゴンドラ（ropeway.py。並びはそのファイルの先頭）
 SHEETS[catalog.ROPEWAY_CABLE] = lambda: ropeway.cable_sheet(catalog.ROPEWAY_CABLE)
 for _n, _k in zip(catalog.ROPEWAY_TOWERS, ("tube", "truss")):

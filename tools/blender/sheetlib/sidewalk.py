@@ -115,19 +115,50 @@ def _stair_of(cname_base):
     return STAIR_AXIS[m.group(2)], (2 if m.group(1) == "up2" else 1) * H, n
 
 
-def _side_extent(exits, side, inset):
-    """辺 side（n/s/e/w）の端の座標の絶対値。つながる辺はタイルの外へ SIDEWALK_PAD 延ばし、つながらない辺は inset だけ内へ"""
+def _side_extent(exits, side, inset, ends=None):
+    """辺 side（n/s/e/w）の端の座標の絶対値。つながる辺はタイルの外へ SIDEWALK_PAD 延ばし、つながらない辺は inset だけ内へ。
+    ends（{辺: 端の位置}。タイルの中心からその辺の向きへ測る）にある辺は、その位置で止める（橋の端のマス。#1596）"""
+    if ends and side in ends:
+        return ends[side]
     half = TILE / 2
     return half + SIDEWALK_PAD if side in exits else half - inset
 
 
-def _slab(exits, inset, z0, z1, mat, name, slope):
-    w, e = -_side_extent(exits, "w", inset), _side_extent(exits, "e", inset)
-    s, n = -_side_extent(exits, "s", inset), _side_extent(exits, "n", inset)
+def bend(ob, slope):
+    """坂の高さを形に当てる。途中で折れる坂（属性 folds = ((折れる線の上の点, 線に直角な向き), …) を持つ関数。#1596）は、先に折れる線で面を切る"""
+    folds = getattr(slope, "folds", ())
+    if folds:
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        for co, no in folds:
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no)
+        bm.to_mesh(ob.data)
+        bm.free()
+    apply_slope(ob, slope)
+
+
+def _slab(exits, inset, z0, z1, mat, name, slope, ends=None):
+    w, e = -_side_extent(exits, "w", inset, ends), _side_extent(exits, "e", inset, ends)
+    s, n = -_side_extent(exits, "s", inset, ends), _side_extent(exits, "n", inset, ends)
     ob = mesh_object(name, *box((w + e) / 2, (s + n) / 2, (z0 + z1) / 2, e - w, n - s, z1 - z0), mat)
     if slope:
-        apply_slope(ob, slope)
+        bend(ob, slope)
     return ob
+
+
+def floor_slabs(exits, slope, curb, paving, z0, ends=None):
+    """歩道の床: 縁石の色の板（下端 z0）と、上に敷く敷石。縁石の板を返す"""
+    ob = _slab(exits, 0.0, z0, SIDEWALK_H, curb, "curb", slope, ends)
+    _slab(exits, CURB_W, SIDEWALK_H, SIDEWALK_H + PAVING_TH, paving, "paving", slope, ends)
+    return ob
+
+
+def elev_slabs(exits, slope, ends=None):
+    """高架の歩道の床の下の基盤と躯体"""
+    base = -_s.ROAD_BASE_DROP - BASE_H
+    _slab(exits, 0.0, base, -_s.ROAD_BASE_DROP, make_material(_M_BASE, "base"), "base", slope, ends)
+    _slab(exits, ELEV_BODY_INSET, base - ELEV_BODY_D, base, make_material(_M_ELEV_BODY, "elev_body"), "elev_body", slope, ends)
 
 
 def _stair_treads(exits, curb, paving, stair, shade=None, side=None):
@@ -180,7 +211,6 @@ def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None, edge_
     side = make_material(side_snow, "curb_side") if snow and side_snow and not elevated else None
     curb = make_material((elevated and edge_snow or snow_mat) if snow else _M_CURB, "curb")
     paving = make_material((elevated and floor_snow or snow_mat) if snow else paving_mat, "paving")
-    drop = _s.ROAD_BASE_DROP
     if stair:
         # 斜面の板は、高い側の端をタイルの縁で止める。延ばすと板が坂のまま上へ続き、最上段の先の持ち分の余り（SIDEWALK_RISE）に
         # 縁石の色の線として覗く（高架の床との境を横切る線。#799）。低い側は隣のタイルへ続くので延ばす
@@ -193,14 +223,11 @@ def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None, edge_
         _slab(exits.replace(high, ""), CURB_W, SIDEWALK_H - PAVING_TH, SIDEWALK_H + 0.001, paving, "paving", slope)
         _stair_treads(exits, curb, paving, stair, make_material(_M_STAIR_SHADE_SNOW, "stair_shade") if snow else None, side)
         return
-    ob = _slab(exits, 0.0, -drop if elevated else -SIDEWALK_FOOT, SIDEWALK_H, curb, "curb", slope)
+    ob = floor_slabs(exits, slope, curb, paving, -_s.ROAD_BASE_DROP if elevated else -SIDEWALK_FOOT)
     if side:
         _east_faces(ob, side)
-    _slab(exits, CURB_W, SIDEWALK_H, SIDEWALK_H + PAVING_TH, paving, "paving", slope)
     if elevated:
-        _slab(exits, 0.0, -drop - BASE_H, -drop, make_material(_M_BASE, "base"), "base", slope)
-        _slab(exits, ELEV_BODY_INSET, -drop - BASE_H - ELEV_BODY_D, -drop - BASE_H, make_material(_M_ELEV_BODY, "elev_body"),
-              "elev_body", slope)
+        elev_slabs(exits, slope)
 
 
 def _own(cname, slope, rise, lower=0):
@@ -236,6 +263,16 @@ def _tone_snow_slope(path, shift, lo, hi, span=None, top_min=SNOW_TOP_MIN):
     save_rgba(path, img)
 
 
+def toned_cell(cname, name, exits, slope, is_snow, paving, snow, elevated, snow_slope=None, edge_snow=None, floor_snow=None,
+               snow_top_min=SNOW_TOP_MIN, side_snow=None):
+    """歩道 1 セルを描き、雪の絵は上面の色を合わせる。描いた PNG のパスを返す（引数は sidewalk_sheet と同じ）"""
+    path = _cell(cname, exits, slope, is_snow, paving, snow, elevated, name, edge_snow, floor_snow, side_snow)
+    if is_snow and snow_slope and name in snow_slope[2] and not _core.LAYOUT:
+        shift, *span = snow_slope[2][name]
+        _tone_snow_slope(path, shift, *snow_slope[:2], *(span or (None,)), snow_top_min)
+    return path
+
+
 def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, elevated=False, mat_skin=None, snow_slope=None,
                    edge_snow=None, floor_snow=None, snow_top_min=SNOW_TOP_MIN, side_snow=None):
     """歩道の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
@@ -254,10 +291,8 @@ def sidewalk_sheet(sheet, label="S", style="road", paving=None, snow=None, eleva
                 cname = f"{sheet}_{'snow_' if is_snow else ''}{name}"
                 if elevated and name in ELEV_END_OPEN:
                     exits = ELEV_END_OPEN[name]
-                cells[(r + dr, c)] = _cell(cname, exits, slope, is_snow, paving, snow, elevated, name, edge_snow, floor_snow, side_snow)
-                if is_snow and snow_slope and name in snow_slope[2] and not _core.LAYOUT:
-                    shift, *span = snow_slope[2][name]
-                    _tone_snow_slope(cells[(r + dr, c)], shift, *snow_slope[:2], *(span or (None,)), snow_top_min)
+                cells[(r + dr, c)] = toned_cell(cname, name, exits, slope, is_snow, paving, snow, elevated, snow_slope, edge_snow, floor_snow,
+                                                snow_top_min, side_snow)
         clear_models()
         _build("ns", None, False, paving, snow, elevated)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
@@ -327,9 +362,9 @@ def fence_sides(name, variant):
     return "".join(sides)
 
 
-def _fence_edge(side, sides, mat, slope):
+def _fence_edge(side, sides, mat, slope, ends=None):
     """辺 side に沿う柵（柱と上・中の横木）を作る。辺の両端は、隣の辺にも柵があれば角で止め（角に柱を立てる）、
-    無ければタイルの外へ延ばす（隣のタイルの柵へ続く。持ち分で切る）"""
+    無ければタイルの外へ延ばす（隣のタイルの柵へ続く。持ち分で切る）。ends にある向きの端は、その位置で止める（_side_extent と同じ。#1596）"""
     half = TILE / 2
     c = half - FENCE_IN
     z0 = SIDEWALK_H + PAVING_TH
@@ -339,6 +374,8 @@ def _fence_edge(side, sides, mat, slope):
     lo_side, hi_side = ("w", "e") if along_x else ("s", "n")
     t0 = -c if lo_side in sides else -half - FENCE_PAD
     t1 = c if hi_side in sides else half + FENCE_PAD
+    if ends:
+        t0, t1 = -ends.get(lo_side, -t0), ends.get(hi_side, t1)
     obs = []
 
     def piece(name, tc, length, zc, height, thick):
@@ -357,7 +394,7 @@ def _fence_edge(side, sides, mat, slope):
         piece("fence_post", t, FENCE_POST, z0 + FENCE_H / 2, FENCE_H, FENCE_POST)
     if slope:
         for ob in obs:
-            apply_slope(ob, slope)
+            bend(ob, slope)
     return obs
 
 

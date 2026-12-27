@@ -92,6 +92,7 @@ BG_BORROW = {
     **{_n: "road" for _n in SIGN_TORII},  # 同上（鳥居の標識。#1595）
     **{_n: "road" for _n in ONSEN_BRIDGES},  # 同上（温泉街の橋の歩道用。#1505）
     "ami_sidewalk_bridge_suspension": "road",  # 同上（歩行者の吊り橋。#1514）
+    "ami_sidewalk_bridge_stairs": "road",  # 同上（歩道橋（階段）。#1596）
     "ami_sidewalk_weeds_sparse": "road", "ami_sidewalk_weeds_dense": "road",  # 同上（草の生えた歩道。#1517）
 }
 HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316、リニア 349。
