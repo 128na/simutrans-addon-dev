@@ -785,8 +785,9 @@ def parking_dat_text(name):
 
 QUAY_INTRO_YEAR = 1900
 QUAY_CLIMATES = "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic"
-# 船の停留所の版の費用と維持費は、ほかの停留所と同じく level から決まる値を書く（pak128 の cost_multiply_dock 750 cr・maintenance_building 18 cr × level 1）
-QUAY_STOP_VALUES = dict(cost=75000, maintenance=1800, level=1)
+# 船の停留所の版の費用は、ほかの停留所と同じく level から決まる値（pak128 の cost_multiply_dock 750 cr × level 1）。維持費は 0（書かないと 18 cr が掛かる）:
+# 荷を扱わない飾りで、岸に沿って何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる（建物の版には掛からない）
+QUAY_STOP_VALUES = dict(cost=75000, maintenance=0, level=1)
 
 
 def _quay_images(name):

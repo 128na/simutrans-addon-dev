@@ -36,7 +36,8 @@ class QuayDat(unittest.TestCase):
 
     def test_stop_takes_no_cargo_and_has_menu_pictures(self):
         text = read("src", STOP)
-        for line in ("type=harbour", "dims=1,1,4", "level=1", "capacity=0", f"icon=> {STOP}.0.4"):
+        # 維持費は 0: 荷を扱わない飾りで岸に沿って何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる（建物の版には掛からない）
+        for line in ("type=harbour", "dims=1,1,4", "level=1", "capacity=0", "maintenance=0", f"icon=> {STOP}.0.4"):
             self.assertIn(line + "\n", text)
         self.assertIn(f"\ncursor={STOP}.1.4,", text)
         self.assertNotIn("enables_", text)
