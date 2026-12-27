@@ -462,6 +462,10 @@ POWER_LINE_LOWER = {(3, 4): 8, (3, 5): 8}
 # 洞道の way は道具を持たない（アイコンが無い。pak128 の PowerConduits と同じ）。トンネルの道具で掘る。UNDERGROUND_WAYS は線路・道路の並びの表なので入れない（検証用の敷き方の表は下の TUNNEL_ONLY_WAYS）
 POWER_BRIDGE, POWER_TUNNEL, POWER_UNDER = (f"{PREFIX}power_275_{k}" for k in ("bridge", "tunnel", "under"))
 TUNNEL_ONLY_WAYS = {**UNDERGROUND_WAYS, POWER_UNDER: POWER_TUNNEL}  # 地上に敷かず、トンネルを掘って確かめる way → そのトンネル（ingame の beta_check・checkmap）
+# 変電設備（#1523。ADR 0055）: type=cur の、見た目だけの建物。電気はつながない。名前 → (power_yard.py の kind, 1 辺のマスの数, 費用〔cost の値。本体がマスの数を掛ける〕)。
+# 向きは 4 つ（門が南・東・北・西）
+POWER_YARDS = {f"{PREFIX}power_substation_1x1": ("small", 1, 40000), f"{PREFIX}power_substation_2x2": ("large", 2, 40000)}
+POWER_YARD_LAYOUTS = 4
 POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275"}  # 名前 → 電圧（アイコンの数字）
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
@@ -793,6 +797,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("power_275_bridge$", NameKind("power", "送電線の橋（長い径間）")),
     ("power_275_tunnel$", NameKind("power", "地中送電線の坑口")),
     ("power_275_under$", NameKind("power", "地中送電線の洞道")),
+    ("power_substation_", NameKind("power", "変電設備", speed=False)),
     ("power_", NameKind("power", "送電線")),
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）

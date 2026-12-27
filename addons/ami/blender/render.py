@@ -96,6 +96,7 @@ import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と
 import onsen  # noqa: E402  足湯・源泉のやぐら・湯けむり（#1509）
 import power  # noqa: E402  高圧の送電線（#1523）
 import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523）
+import power_yard  # noqa: E402  見た目だけの変電設備（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import ryokan  # noqa: E402  和風の旅館（#1508）
@@ -1941,6 +1942,8 @@ for _name, _key in catalog.POWER_LINES.items():
 SHEETS[catalog.POWER_BRIDGE] = lambda: power.bridge_sheet(catalog.POWER_BRIDGE)  # 川や谷を越える径間
 SHEETS[catalog.POWER_TUNNEL] = lambda: power_portal.tunnel_sheet(catalog.POWER_TUNNEL)  # 地下への坑口
 SHEETS[catalog.POWER_UNDER] = lambda: power_portal.under_sheet(catalog.POWER_UNDER)  # 洞道
+for _name, (_kind, _n, _cost) in catalog.POWER_YARDS.items():  # 変電設備（power_yard.py。列 = 向き 4 つ × マス、行 = 夏・雪と、足元の光の夏・雪）
+    SHEETS[_name] = (lambda n, k: lambda: power_yard.sheet(n, k))(_name, _kind)
 
 # 足湯・源泉のやぐら・湯けむり（#1509）: 名前ごとに 1 枚（onsen.py。列 = 向き 4 つ、行 = 夏・雪の奥の絵と、夏・雪の湯気 8 コマ）
 for _name, (_kind, _cost) in catalog.ONSEN_BUILDINGS.items():
