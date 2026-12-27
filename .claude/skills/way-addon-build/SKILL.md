@@ -72,6 +72,8 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 
 上の表と軌道の種類の項のほかに、次をそろえる。
 
+push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests.py` を流す（変えたファイルから検査を選ぶ。使い方は [AMI の README の「ビルド」](../../../addons/ami/README.md#ビルド)。#1656）。
+
 検査が止めるもの（`check.sh`。CI でも走る）:
 
 | 追従先 | 止める検査 |
@@ -82,7 +84,7 @@ description: Simutrans の way 系アドオン（AMI の線路・道路・側壁
 | 新しい waytype の車庫: `ami_dat.py` の `DEPOT_VALUES` | `ami_dat.py`（`KeyError`） |
 | 札の控え `checks/check_icon_cards.txt`（`check_icon_cards.py --update` で書き直し、差分を読む） | `check_icon_cards.py` |
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
-| アイコンの左上の新しい漢字の札: `docs/objects/icons.md` の「物 × 左上」の表の行に足す。表の左上の列は、説明の文でも 1 字を「」で囲むと札の字として読まれる。PR の前にリポジトリの直下で `python -X utf8 -m unittest discover -s tools/ci -p "test_doc_lists.py"` を流す（#1089・#1091 で CI が落ちた） | `tools/ci/test_doc_lists.py`（`md-links` の CI。`check.sh` では走らない） |
+| アイコンの左上の新しい漢字の札: `docs/objects/icons.md` の「物 × 左上」の表の行に足す。表の左上の列は、説明の文でも 1 字を「」で囲むと札の字として読まれる。上の `pick_tests.py` が選ぶ（#1089・#1091・#1650 で CI が落ちた） | `tools/ci/test_doc_lists.py`（`md-links` の CI。`check.sh` では走らない） |
 | 盛土の dat の割り当て（`ami_dat.py` の `embankment_dat_text`。`image[…]`・`diagonal[…]` のキーと、閉じた斜め用・四角錐の版の指す先）や盛土のシートの形を変えるとき: 期待するセルと形を直す（`check_embankment.py` の `check_closed`・`check_diagonals` など。#1045 で `_closed` の斜めのキーを足したときは、検査が古い決まりのまま落ちた） | `check_embankment.py` |
 | 検証マップ（`ingame/checkmap.py`）は dat から自動で敷くので、足し先は無い。風景・組み合わせを見せたいときだけ `ingame/catalog.py` の `REUSE` | `checkmap.py --plan`（`check.sh`） |
 | `ingame/catalog.py` の `REUSE` の区画（見本の nut を流す枠。1 区画は 100×90 マス）の重なり。枠より大きい区画は `EXTENT` に実寸を書く（検査が見るのは申告した矩形で、nut を直して範囲が変わったら `EXTENT` も直す） | `ingame/catalog.py --self-test`（`reuse_overlaps`。`check.sh`。#837） |
