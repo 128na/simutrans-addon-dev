@@ -29,7 +29,7 @@ class SelectTest(unittest.TestCase):
             (["addons/ami/src/ami_lighthouse_red.png", "addons/ami/src/ami_lighthouse_red.dat"],
              ["tools/ci/test_render_order.py"], ["check_depot", "dat の書き忘れ（128）"]),
             (["addons/ami/blender/quay.py"], [T + "test_module_refs.py"], ["ruff"]),
-            (["addons/ami/checks/check_icon_cards.txt"], ["tools/ci/test_doc_lists.py"], ["check_icon_cards"]),  # PR 1661: 字を足して icons.md の表が漏れた
+            (["addons/ami/checks/check_icon_cards.txt"], ["tools/ci/test_doc_lists.py"], ["check_icon_cards", "release"]),  # PR 1661: 字を足して icons.md の表が漏れた
             (["tools/blender/sheetlib/new_part.py"], ["tools/ci/test_doc_lists.py"], []),
             (["addons/ami/docs/objects/roadside.md"], ["tools/ci/test_doc_lists.py"], ["md_links"]),
         )
@@ -85,6 +85,8 @@ class SelectTest(unittest.TestCase):
             ok, _, _ = pick_tests.run_check("check_cells（256）", [])
         self.assertFalse(ok)
         self.assertEqual(run.call_args.kwargs["env"]["SHEET_PAK_SIZE"], "256")
+        self.assertEqual(run.call_args.kwargs["env"]["CHECK_SKIP_MISSING"], "1")
+        self.assertIn("check_cells（256）", self.select("addons/ami/checks/check_cells.allow.txt")[1])
 
     def test_changed_files_include_uncommitted_and_untracked(self):
         answers = {"merge-base": "abc\n", "diff": "a.py\0", "ls-files": "new.py\0"}

@@ -73,8 +73,8 @@ CHECKS = {
     "release": (DATS + (f"{AMI}/release/*", f"{AMI}/checks/check_icon_cards.txt"), ["{ami}/pack/release.py", "--check"], True),
     "changelog": ((f"{AMI}/changes/*",), ["{ami}/pack/changelog.py", "--version", "v0.0", "--check"], False),
     "icons_config": ((), ["{ami}/blender/icons_config.py"], False),
-    "checkmap": (DATS + (f"{AMI}/ingame/checkmap*", f"{AMI}/ingame/catalog.py"), ["{ami}/ingame/checkmap.py", "--self-test"], False),
-    "checkmap --plan": (DATS + (f"{AMI}/ingame/checkmap*", f"{AMI}/ingame/catalog.py"),
+    "checkmap": (DATS + (f"{AMI}/ingame/checkmap*", f"{AMI}/ingame/catalog.py", f"{AMI}/ingame/beta_check.nut"), ["{ami}/ingame/checkmap.py", "--self-test"], False),
+    "checkmap --plan": (DATS + (f"{AMI}/ingame/checkmap*", f"{AMI}/ingame/catalog.py", f"{AMI}/ingame/beta_check.nut"),
                         ["{ami}/ingame/checkmap.py", "--plan", "--out", "{ami}/work/checkmap/plan"], False),
     "check_lib": ((), ["{ami}/blender/check_lib.py", "--self-test"], False),
     "catalog（ingame）": ((), ["{ami}/ingame/catalog.py", "--self-test"], False),
@@ -89,6 +89,7 @@ CHECKS = {
 SIZE256 = "（256）"
 for _name in ("check_icons", "check_cells", "check_snow_edge", "check_curve_join", "check_wall_foot", "check_wall_corner", "check_deck_edge"):
     CHECKS[_name + SIZE256] = (SHEETS256, CHECKS[_name][1], False)
+CHECKS["check_cells" + SIZE256] = (SHEETS256 + (f"{AMI}/checks/check_cells.allow.txt",), CHECKS["check_cells"][1], False)
 
 # 1・2 で拾えないテスト（パターン -> テスト）
 TABLE = (
