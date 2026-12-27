@@ -1023,7 +1023,7 @@ def road_wear_dat_text(name):
     v = ROAD_WEAR_VALUES if catalog.ROAD_WEARS[name].wear else ROAD_WEEDS_VALUES
     out = _head(f"# AMI: {name}（CC BY 4.0）。一般道路に重ねて敷く傷んだ路面・路肩の草の way（#1517）。シートは blender/render.py が描く（worn_road.py）",
                 "way", name, v["intro_year"],
-                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,-64,-40"])
+                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
     for season in (0, 1):
         out += [f"{key}{idx}[{season}]={name}.{row + season * catalog.ROAD_WEAR_SNOW_ROWS}.{col},{OFFSET}" for key, idx, row, col in IMAGES]
     return NL.join(out) + NL
