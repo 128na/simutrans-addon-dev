@@ -1139,6 +1139,34 @@ def onsen_bridge_dat_text(name, base):
     return NL.join(out) + NL
 
 
+# 歩行者の吊り橋（catalog.SUSPENSION_BRIDGE。#1514）: 値と長さは #1514 の決定（1 マス 4000 / 80。端の 2 マスを入れて 7 マスまで = max_length 6）。
+# 速さは歩道と同じ 1。橋脚は無い（pillar_distance=0）
+SUSPENSION_BRIDGE_VALUES = dict(SIDEWALK_VALUES, cost=4000, maintenance=80)
+SUSPENSION_BRIDGE_MAX_LENGTH = 6
+# シートの並び（blender/suspension_bridge.py と同じ）: 行は 夏の奥・夏の手前・雪の奥・雪の手前。列 0・1 の行 0 はアイコンとカーソル、
+# 列 2 = 南北の中間・列 3 = 東西の中間、列 4〜 は 2 段の坂の端・1 段の坂の端・2 段の上り・1 段の上り（各 4 列。dat の向き n・w・s・e の順）
+# 列 20・21 = 谷が 1 段のときの中間の奥の絵（影の位置だけ違う）。本体は床と地面の差が 2 段以上のマスに image2、1 段に image を使う（descriptor/bridge_desc.cc の get_straight）
+SUSPENSION_BRIDGE_MIDDLE = (("ns", 2), ("ew", 3))
+SUSPENSION_BRIDGE_SHALLOW = 18  # 中間の列に足すと、1 段の谷の奥の絵の列
+SUSPENSION_BRIDGE_ENDS = (("start2", 4), ("start", 8), ("ramp2", 12), ("ramp", 16))
+
+
+def suspension_bridge_dat_text(name):
+    """歩行者の吊り橋（obj=bridge）の dat。絵・アイコン・カーソルは自分の名前のシート。橋脚のキーは書かない（pillar_distance=0）"""
+    v = SUSPENSION_BRIDGE_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。木の主塔の歩行者の吊り橋。シートは blender/render.py が描く", "bridge", name, v["intro_year"],
+                after=[*_way_values(v), "pillar_distance=0", f"max_length={SUSPENSION_BRIDGE_MAX_LENGTH}",
+                       f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    keys = [(f"{kind}[{d}]", col + i) for kind, col in SUSPENSION_BRIDGE_ENDS for i, d in enumerate("nwse")]
+    out += [f"{side}{key}[{season}]={name}.{2 * season + front}.{col},{OFFSET}"
+            for season in (0, 1) for front, side in enumerate(("back", "front"))
+            for key, col in [(f"image{h}[{ribi}]", col + (0 if front or h else SUSPENSION_BRIDGE_SHALLOW)) for h in ("", "2") for ribi, col in SUSPENSION_BRIDGE_MIDDLE] + keys]
+    # makeobj が警告する手前のキー: 橋脚は建たない（pillar_distance=0）ので空きのセル
+    for season in (0, 1):
+        out += [f"frontpillar{h}[{d}][{season}]={name}.1.0,{OFFSET}" for h in ("", "2") for d in "sw"]
+    return NL.join(out) + NL
+
+
 # 参道の鳥居（catalog.SIDEWALK_TORII。#1504）: 敷石の歩道の値で、費用と維持費（1 マスの cr は cost / 100）が材で違う
 SIDEWALK_TORII_VALUES = {"red": dict(SIDEWALK_VALUES, cost=5000, maintenance=100), "stone": dict(SIDEWALK_VALUES, cost=8000, maintenance=60),
                          "wood": dict(SIDEWALK_VALUES, cost=3000, maintenance=80)}
@@ -2002,6 +2030,7 @@ def write_all():
     put(catalog.DECK_LAMP, deck_lamp_dat_text(catalog.DECK_LAMP))
     for name, base in {**{n: n for n in catalog.ONSEN_BRIDGES}, **catalog.ONSEN_BRIDGE_ROADS}.items():
         put(name, onsen_bridge_dat_text(name, base))
+    put(catalog.SUSPENSION_BRIDGE, suspension_bridge_dat_text(catalog.SUSPENSION_BRIDGE))
     for name, material in catalog.SIDEWALK_TORII.items():
         put(name, sidewalk_torii_dat_text(name, material))
     for name, kind in catalog.PLAZA_ITEMS.items():
