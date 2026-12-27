@@ -3,13 +3,14 @@
 Blender の形は作らない（numpy だけ。画像の読み書きは呼び出し側）。セルの並び・画素と地面の対応は sheetlib の narrow_road.py と同じ。
 塗るのは傷みと草の画素だけで、残りは透明（下の道路がそのまま見える）。手本のシート（一般道路）から、白線の画素と舗装の色を読む。
 
+- 雪の絵のひびは、手本の除雪された路面の中だけに描き、雪の手前で薄くして終わらせる（#1607）。1 マスの絵のひびは夏の絵の中央の小さな範囲だけで、雪の絵には描かない
 - 薄れた白線: 白線の画素を、舗装の色へ細かいむらで近づける。1 マスに数か所の大きな切れ目を作ると、続けて敷いたときに中央線が破線に見える。
   むらは画面で数 px の細かさだけにして、線は薄いまま続かせる
 - ひび: 道に沿う細い線。直線の長いひびは周期 10（1 マス）の揺れにして、マスの境をまたいで続かせる（境ごとの切れ目を作らない）
 - 路肩の砂と縁の欠け: 外の縁ほど濃い、砂と土。雪の絵では路肩が雪なので描かない
 - 草: 白線の外の路肩だけ。株の大きさと間をふぞろいにし、帯にしない。雪の絵は、数を減らした枯れ草の茎
 - 1 タイルだけの絵（[-]）は、下の道路がどの形か分からない（直線の道路に 1 マスだけ重ねると出る）ので、どの形でも合う物（車線の中のひびと、
-  四隅の草）だけを描く。白線は触らない
+  四隅の草）だけを描く。白線は触らない。斜め・曲がりの道に 1 マス重ねたときは、夏の絵の中央のひびが道の外へ出ることがある
 """
 import zlib
 
@@ -41,6 +42,10 @@ WEEDS = {
 SNOW_WEEDS = 0.38              # 雪の絵の株の数（夏との比）
 
 CRACK, HAIR, LIP = 16, 24, 56         # 続くひび・短いひび・ひびの下の縁の明るさ
+# 1 マスの絵のひびを置く範囲（地面の |X|・|Y| の上限）。直線（南北・東西）・T 字・十字の車線の中に入る大きさ
+SINGLE_BOX = 2.0
+SNOW_EDGE = 90                        # 雪の絵の手本で、これより明るい画素（道の中心より外）は雪とそのぼかし
+FADE = (1, 3)                         # (描かない段, 濃さが戻る段)。1 段は雪の縁から縦 1px・横 3px で、2 段は描かず、次の 2 段を 1/3・2/3 にする
 PAINT = np.array((226, 224, 214))                # すり減った塗料（新しい白よりわずかに黄ばむ）
 SOIL = np.array(((92, 82, 62), (108, 98, 74), (78, 70, 54)))
 GREENS = np.array(((66, 98, 38), (76, 110, 42), (58, 88, 36), (84, 116, 46), (70, 100, 44)))
@@ -175,7 +180,10 @@ def crack_mask(kind, arg, slope, k, name):
         ways = [(kind, arg, q) for q in crack_lines(kind, arg, k, name)]
     for kd, a, (t, v) in ways:
         keep = np.abs(v) < 3.1
-        px, py = to_px(*_road_point(kd, a, t[keep], v[keep]), slope)
+        gx, gy = _road_point(kd, a, t, v)
+        if kind == "single":                                   # 下の道の形が分からないので、中央の小さな範囲だけ（#1607）
+            keep &= (np.abs(gx) <= SINGLE_BOX) & (np.abs(gy) <= SINGLE_BOX)
+        px, py = to_px(gx[keep], gy[keep], slope)
         for x0, y0, x1, y1 in zip(px[:-1], py[:-1], px[1:], py[1:]):
             n = max(1, int(np.ceil(max(abs(x1 - x0), abs(y1 - y0)))))
             f = np.arange(n + 1) / n
@@ -200,6 +208,17 @@ def pavement(rgb, plain):
         pave[ok] = shifted(rgb, j, i)[ok]
         got |= ok
     return pave, got
+
+
+def snow_fade(lum, own, far):
+    """雪の絵のひびの濃さ（0〜1）。雪（道の中心から離れた明るい画素）の縁で 0、離れるほど 1。far = 道の中心からの距離"""
+    room = ~(own & (lum > SNOW_EDGE) & (far > 1.5))
+    depth = np.zeros(lum.shape)
+    for _ in range(FADE[0] + FADE[1]):
+        for j, i in ((1, 0), (-1, 0), (0, 1), (0, -1), (0, 2), (0, -2)):
+            room = room & shifted(room, j, i)
+        depth += room
+    return np.clip((depth - FADE[0]) / FADE[1], 0, 1)
 
 
 def paint_wear(out, ref, kind, arg, slope, snowy, k, name):
@@ -236,14 +255,25 @@ def paint_wear(out, ref, kind, arg, slope, snowy, k, name):
         bite = k["bite"] * N.smooth(-0.35, 1.3, soft2 + 0.35 * soft)
         col = SOIL[np.clip(((spot + 1.4) / 0.95).astype(int), 0, 2)]
         put(own & (depth < bite) & (bite > 0.07), col.astype(float))
+    if snowy and kind == "single":                             # 雪の曲がり・斜めの道に重ねると、どこに描いても雪に出る（#1607）
+        return
     crack, main = crack_mask(kind, arg, slope, k, name)
     crack &= own & (lum <= 100)
     if snowy:
         crack &= plain
+    fade = None
+    if snowy:
+        fade = snow_fade(lum, own, road_distance(kind, arg, x, y))
+        crack &= fade > 0
     main_lip = shifted(main, 1, 0)                             # 明るい縁は続くひびだけ。短いひびに付けると、模様の並びが目立つ
     lip = shifted(crack, 1, 0) & ~crack & plain & main_lip & (grit > -0.2)
-    put(lip, np.full(ref.shape[:2] + (3,), float(LIP)))
-    put(crack, np.where(main & (grit > -0.7), CRACK, HAIR)[..., None] * np.ones(3))
+    shade = np.full(ref.shape[:2] + (3,), float(LIP))
+    line = np.where(main & (grit > -0.7), CRACK, HAIR)[..., None] * np.ones(3)
+    if fade is not None:                                       # 下の路面の色へ寄せて薄くする
+        shade = rgb + (shade - rgb) * fade[..., None]
+        line = rgb + (line - rgb) * fade[..., None]
+    put(lip, shade)
+    put(crack, line)
 
 
 # ---------------------------------------------------------------- 草

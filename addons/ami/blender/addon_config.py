@@ -14,6 +14,7 @@ SHEETS[catalog.PIER_ROAD] = catalog.PIER_ROAD
 SHEETS.update({_n: _n for _n in catalog.ELEV_PIERS})
 SHEETS.update({_s: _s for _s in catalog.SIDEWALKS})
 SHEETS.update({_s: _s for _s in catalog.SIDEWALK_TORII})  # 参道の鳥居（#1504）
+SHEETS.update({_s: _s for _s in catalog.SIGN_TORII})  # 鳥居の標識（#1595）
 SHEETS.update({_s: _s for _s in catalog.SIDEWALK_WEEDS})  # 草の生えた歩道（#1517）
 SHEETS.update({_s: _s for _s in (*catalog.ONSEN_BRIDGES, *catalog.ONSEN_BRIDGE_ROADS)})  # 温泉街の橋（#1505。道路用は床の広い別の絵。#1564）
 SHEETS[catalog.SUSPENSION_BRIDGE] = catalog.SUSPENSION_BRIDGE  # 歩行者の吊り橋（#1514）

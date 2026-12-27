@@ -742,5 +742,19 @@ class DatTest(unittest.TestCase):
                 self.assertGreater(speed(name), fastest[net(self.dats[name]["waytype"])])
 
 
+class SignToriiDatTest(unittest.TestCase):
+    """鳥居の標識（#1595）の dat。cost は cr 単位、image は列 2〜5、frontimage は行き止まりで絵が欠けないための列"""
+
+    def test_keys(self):
+        for name, road, cost in (("ami_sign_torii_red", False, "50"), ("ami_sign_torii_stone_road", True, "80")):
+            material = name.split("_")[3]
+            keys = dict(x.split("=", 1) for x in ami_dat.sign_torii_dat_text(name, material, road).splitlines() if "=" in x)
+            self.assertEqual(keys["cost"], cost)
+            self.assertEqual(keys["waytype"], "road" if road else "water")
+            column = lambda key: int(keys[key].split(",")[0].rsplit(".", 1)[1])
+            self.assertEqual([column(f"image[{i}]") for i in range(4)], [2, 3, 4, 5])
+            self.assertEqual([column(f"frontimage[{i}]") for i in range(4)], [6, 2, 5, 7])
+
+
 if __name__ == "__main__":
     unittest.main()

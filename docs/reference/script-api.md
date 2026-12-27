@@ -145,6 +145,7 @@
 |---|---|---|
 | 歩行者の出る通りを作る | 道路を引き、`command_x(tool_add_city).work(player_x(1), 位置)` で町を作り、道路の脇に `command_x(tool_build_house).work(player_x(1), 位置, "10<建物の名前>")` で住宅・商店を建てる。`debug.set_game_speed(30)` で 1〜2 分進めると、通りに数人ずつ出る | 本体の `simcity.cc`・`vehicle/pedestrian.cc`（`c0e87f65a`）。ゲームで確認（2026-12-27、OTRPv64、#1507） |
 | 歩行者のいるマスを撮る | `tile.find_object(mo_pedestrian)` でマスを探し、見つけたら `debug.set_game_speed(0)` で遅くしてから撮る | ゲームで確認（同上） |
+| 住宅の名前を指定する | スクリプトの `building_desc_x` に町の住宅の種類は無い（`city_res` は存在しない）。pak128 の名前（`RES_00_08` など）を直に `"10RES_00_08"` の形で渡す | ゲームで確認（2026-12-27、OTRPv64、#1622） |
 
 ## 18. 海と港の場面を作る
 
@@ -159,3 +160,19 @@
 | 降雪の台地に森を植える | 極地の気候のままでは `tool_forest` を流しても木が植わらない。植える間だけ `command_x.change_climate_at` で `cl_tundra` にし、植えた後に戻すと、木は残り雪の絵になる |
 | 種類の違う道の T 字 | 後から敷いた道の絵になる。幹線の絵を通すときは、枝の道を先に敷く |
 | 停留所の名札 | 撮影にも写る。スクリプトで消す方法は見つけていない |
+
+## 19. 地下の表示と、停留所の名前の確かめ
+
+| すること | 書き方・結果 | 確かめた場所 |
+|---|---|---|
+| 地下の表示に切り替える | 地下表示の道具はスクリプトに無い。`gui.open_dialog_tool(7)`（表示設定）で窓を開き、`--capture` で座標を見ながら「マップ表示設定」のタブと「地下表示モード」を `gui.click` する（日本語・704×560 の窓で (87,75) と (15,127)）。もう 1 度押すと戻る | ゲームで確認（2026-12-27、OTRPv64、#1622） |
+| 停留所の名前に景観の建物の名前を出す | 町が無い地図では、隣に建物があっても「land stop 1 stop」になる。先に `tool_add_city` で町を作る | 本体の `simhalt.cc` の `create_name`（`origin/OTRP-KUTAv6`）。ゲームで確認（同上） |
+
+## 20. 敷く呼び出しと台本の決まり
+
+| 使い方 | 意味 | 確かめた場所（日付） |
+|---|---|---|
+| Squirrel の変数の名前に `base` を使う | 予約語なので、台本の構文エラーになる | ゲームで確認（2026-12-27、OTRPv64、#1594） |
+| `command_x.build_station` の向きの引数 | ribi（`dir` の値）を渡す | ゲームで確認（同上） |
+| 同じマスに、同じ速さの way-object を重ねて建てる | Ctrl を押さない建設（`command_x.build_wayobj`）では置き換わらない（前の物が残る） | ゲームで確認（同上） |
+| `command_x.build_bridge`（始点と終点）と `command_x.build_bridge_at`（端の 1 点） | `build_bridge` は Ctrl を押して架けた形で、高い橋を先に選ぶ（岸の上に坂を作って上げる）。`build_bridge_at` は道の端を 1 回押して架けた形（Ctrl なし）。橋の上の way の違いは [AMI の道路の作り](../../addons/ami/docs/objects/road.md) | 本体の `script/api/api_command.cc` の `build_bridge`（フラグ 2 = Ctrl）・`build_bridge_at`（0）、`simtool.cc` の `tool_build_bridge_t::do_work`、`bauer/brueckenbauer.cc` の `find_end_pos` の `high_bridge`（OTRP-KUTAv6 の `c0e87f65a`、コードの読み）。岸の坂はゲームで確認（2026-12-27、OTRPv64、#1594） |
