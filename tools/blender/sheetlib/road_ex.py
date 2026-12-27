@@ -54,7 +54,8 @@ def make_arm(corner, shape, diag_ext, diag_d=None):
         c, a0, a1 = _ARC_ARGS[corner]
         path = arc(c, a0, a1)
         # 円の中心は角にある。中心に近い側（半径が小さい）が角の側の線
-        return Arm(path, EDGE_LINE, arc(c, a0, a1, radius=HALF - EDGE_LINE), arc(c, a0, a1, radius=HALF + EDGE_LINE), path)
+        return Arm(path, EDGE_LINE, arc(c, a0, a1, radius=HALF - EDGE_LINE), arc(c, a0, a1, radius=HALF + EDGE_LINE),
+                   WearPath(path, diag=None))  # None と下の "arm" は、道そのものが曲がる腕の印（WearPath.diag）
     ea, eb = SWITCH_DIAG_EDGES[corner]
     a, b = Vector(AX[ea]), Vector(AX[eb])
     pa, pb = a * HALF, b * HALF
@@ -63,7 +64,7 @@ def make_arm(corner, shape, diag_ext, diag_d=None):
     d = EDGE_LINE / math.sqrt(2) if diag_d is None else diag_d
     ends = lambda off: [pa - t * diag_ext + off, pb + t * diag_ext + off]
     return Arm(straight(pa, pb, ext=diag_ext), EDGE_LINE / math.sqrt(2), ends(nrm * d), ends(-nrm * d),
-               WearPath(straight(pa, pb, ext=diag_ext), diag=True))
+               WearPath(straight(pa, pb, ext=diag_ext), diag="arm"))
 
 
 def _dist(p, poly):
