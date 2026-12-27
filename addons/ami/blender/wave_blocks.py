@@ -36,6 +36,7 @@ SNOW_ROWS = (1.0, 0.55, 0.05)       # 雪の濃さ: 壁ぎわ・中・水際の�
 SNOW_LOW = 0.45             # 下の段の雪の、上の段に対する割合
 SNOW_Z = (1.20, 2.15)       # 雪が載り始める高さと、載りきる高さ
 TOUCH = 0.04                # 天端へ食い込んでよい量
+CRUMB = 16                  # これより小さい離れた画素のかたまりは消す（pak128 の画素数）
 
 
 # ---------------------------------------------------------------- 積み方
@@ -381,7 +382,24 @@ def draw_cell(name, layout, g, season, snow_material):
         out[spot & ~mask] = 0
     out[mask, :3] = np.clip(rgb[mask], 0, 255).astype(np.uint8)
     out[mask, 3] = 255
+    _drop_crumbs(out)
     return out
+
+
+def _drop_crumbs(cell):
+    """本体から離れた数画素のかたまり（天端の角の先に残り、隣の地面の上に浮く。#1666）を消す"""
+    left = set(zip(*(a.tolist() for a in np.nonzero(cell[..., 3]))))
+    while left:
+        stack = [left.pop()]
+        blob = []
+        while stack:
+            v, u = stack.pop()
+            blob.append((v, u))
+            near = [(v + dv, u + du) for dv in (-1, 0, 1) for du in (-1, 0, 1) if (v + dv, u + du) in left]
+            left.difference_update(near)
+            stack += near
+        if len(blob) < CRUMB * SCALE * SCALE:
+            cell[tuple(zip(*blob))] = 0
 
 
 def sheet(name, version, snow):

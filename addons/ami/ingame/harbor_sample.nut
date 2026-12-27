@@ -127,7 +127,7 @@ function station() {
   stop("ami_rail_station", 6, -4);
   stop("ami_stop_shelter_wood_bus", 4, -3);
   local S = OX >= 512 ? "雪の" : "";
-  foreach (q in [[6, -5, "漁港の駅"], [4, -3, "漁港前"], [13, 1, "漁港の岸壁"], [0, 1, "漁港の西の突堤"], [19, 0, "漁港の防波堤"]]) { local h = tile(q[0], q[1]).get_halt(); if (h == null) report += q[2] + "=[駅が無い]\n"; else h.set_name(S + q[2]); }
+  foreach (q in [[6, -5, "漁港の駅"], [4, -3, "漁港前"], [0, 1, "漁港の西の突堤"], [19, 0, "漁港の防波堤"], [13, 1, "漁港の岸壁"]]) { local h = tile(q[0], q[1]).get_halt(); if (h == null) report += q[2] + "=[駅が無い]\n"; else h.set_name(S + q[2]); }
 }
 // 参道: 石段（坂に敷いた歩道）・石の鳥居・石灯籠・社殿と手水舎。平らな所の鳥居は標識、石段の上の鳥居は歩道の way の版（標識は坂で柱が割れる。#1595）
 local TS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) TS[d.get_name()] <- d;
