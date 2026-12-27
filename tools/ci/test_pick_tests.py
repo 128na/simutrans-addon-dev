@@ -58,7 +58,7 @@ class SelectTest(unittest.TestCase):
         for _, test in pick_tests.TABLE:
             self.assertIn(test, self.repo.text)
         names = {t.rsplit("/", 1)[1] for t in self.repo.tests} | set(pick_tests.CHECKS)
-        self.assertEqual(set(pick_tests.SLOW) - names, set())
+        self.assertEqual((set(pick_tests.SLOW) | set(pick_tests.SERIAL)) - names, set())
 
     def test_failure_makes_exit_code_nonzero(self):
         with mock.patch.object(pick_tests, "run_test", return_value=(False, 0.0, "壊した")), \

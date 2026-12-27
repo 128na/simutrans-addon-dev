@@ -96,6 +96,9 @@ SLOW = {"test_worn_road.py": 40, "test_render_busy.py": 35, "test_sheet_dims_def
         "test_sidewalk_weeds.py": 12, "check_icons": 11, "test_fixed_art.py": 11, "test_median_light_sheets.py": 11,
         "test_round_leaves.py": 10}
 
+# 待ちに秒の上限があり、負荷がかかると落ちるテスト。ほかが終わってから 1 本ずつ流す（addons/ami/README.md の「ビルド」）
+SERIAL = ("test_render_busy.py", "test_game_remove.py")
+
 IMPORT = re.compile(r"\bfrom[ \t]+([\w.]+)[ \t]+import[ \t]+\(?([\w \t,]+)|\bimport[ \t]+([\w.]+(?:[ \t]+as[ \t]+\w+)?(?:[ \t]*,[ \t]*[\w.]+(?:[ \t]+as[ \t]+\w+)?)*)")
 
 
@@ -284,13 +287,20 @@ def main(argv=None):
     sys.stdout.flush()
     start = time.time()
     failed = []
+    def report(name, result):
+        ok, took, out = result
+        if not ok:
+            failed.append(name)
+            print(f"FAILED {name}（{took:.1f} 秒）\n{out}", flush=True)
+        elif took >= 10:
+            print(f"  ok {name} {took:.1f} 秒", flush=True)
+
+    together = [j for j in jobs if j[0] not in SERIAL]
     with ThreadPoolExecutor(max(1, args.jobs)) as pool:
-        for (name, _, _), (ok, took, out) in zip(jobs, pool.map(lambda j: j[2](), jobs)):
-            if not ok:
-                failed.append(name)
-                print(f"FAILED {name}（{took:.1f} 秒）\n{out}", flush=True)
-            elif took >= 10:
-                print(f"  ok {name} {took:.1f} 秒", flush=True)
+        for (name, _, _), result in zip(together, pool.map(lambda j: j[2](), together)):
+            report(name, result)
+    for name, _, job in (j for j in jobs if j[0] in SERIAL):
+        report(name, job())
     print(f"{len(jobs)} 本を {time.time() - start:.1f} 秒で流した。dat_linter・pak 作り・本体の読み込みは CI で見る")
     print(f"FAILED: {' '.join(failed)}" if failed else "OK")
     return 1 if failed else 0
