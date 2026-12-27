@@ -90,7 +90,7 @@
 
 | 使い方 | 意味 | 確かめた場所（日付） |
 |---|---|---|
-| `gui.click(1103, 16)`（画面の上の回すボタン） | 地図を 90 度回す。位置はツールバーの並びに依るので、押すたびに `coord_to_string(coord(0, 0))` で向きを確かめる（スクリプトの座標は回しても同じ場所を指す）。`command_x` では回せない（`GENERAL_TOOL` 以外は断られる） | ゲームで確認（2026-12-23、#1182。OTRP v64・1400x900 と 1600x1000）。`addons/ami/script_tools/verify_signal.py`、`script/api/api_command.cc` の `command_constructor` |
+| `gui.click(1103, 16)`（画面の上の回すボタン） | 地図を 90 度回す。位置はツールバーの並びに依るので、押すたびに `coord_to_string(coord(0, 0))` で向きを確かめる（スクリプトの座標は回しても同じ場所を指す）。`command_x` では回せない（`GENERAL_TOOL` 以外は断られる） | ゲームで確認（2026-12-23、#1182。OTRP v64・1400x900 と 1600x1000）。幅 2400 の画面では `gui.click(1104, 15)`（2026-12-27、OTRP v64）。`addons/ami/script_tools/verify_signal.py`、`script/api/api_command.cc` の `command_constructor` |
 
 ## 10. ゲームの設定値を変える（高度な設定の画面）
 

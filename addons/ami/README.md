@@ -89,6 +89,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 公園の植え込み | `ami_flowerbed_{mix,block,tall}_{pink,yellow}`（草花）・`ami_shrubbery_azalea`（つつじ）・`ami_shrubbery_grass`（丸刈りと下草）。敷石の升を空けて建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1461・ADR 0049 |
 | 温泉街の橋 | `ami_sidewalk_bridge_arch`（朱塗りの反り橋。行灯つき）・`ami_sidewalk_bridge_wood`（木の小橋）と、道路用の `…_road`。2 段掘った溝に架ける橋（反り橋は 1 マス、木の小橋は 3 マスまで）。前の版の高架の way は同じ名前でアイコン無しのまま残す。#1505・#1594・ADR 0053。[「作り」](docs/objects/onsen-bridge.md) |
 | 岸壁の護岸と明るいコンクリートの舗装 | `ami_quay_stop`（直線の岸の船の停留所）・`ami_quay_straight`・`ami_quay_corner`・`ami_quay_inner`（名所の建物。公共事業者）と、歩道の舗装 `ami_sidewalk_concrete`・`…_road`。海岸の坂を天端の平らな岸壁にする。#1638・ADR 0058・0059。[「作り」](docs/objects/quay.md) |
+| 漁港の飾り | `ami_fishing_net`・`…_net_grass`（網干し場）・`…_pots`（蛸壺と浮標）・`…_boxes`（魚箱と浮子）・`…_wooden_boat`・`…_wooden_boat_grass`（引き揚げた和船）・`…_boat`（引き揚げた漁船）。1×1 の名所の建物（公共事業者）。4 向き、夏・雪。#1643・ADR 0058。[「作り」](docs/objects/fishing.md) |
 | 歩行者の吊り橋 | `ami_sidewalk_bridge_suspension`（木の主塔の吊り橋。歩道用。長さ 7 マスまで）。#1514。[「作り」](docs/objects/suspension-bridge.md) |
 | 歩道橋（階段） | `ami_sidewalk_bridge_stairs`（地上から高架の歩道へ上がる階段の橋。歩道用。長さ 7 マスまで）。#1596。[「作り」](docs/objects/sidewalk-stairs-bridge.md) |
 | 和風の旅館 | `ami_ryokan_2f`・`ami_ryokan_3f`・`ami_ryokan_copper`（1×1）・`ami_ryokan_garden`（庭のある 1×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1508・ADR 0053。[「作り」](docs/objects/ryokan.md) |
@@ -219,6 +220,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [onsen-bridge.md](docs/objects/onsen-bridge.md) | 温泉街の橋（朱塗りの反り橋・木の小橋） |
 | [quay.md](docs/objects/quay.md) | 岸壁の護岸と明るいコンクリートの舗装 |
+| [fishing.md](docs/objects/fishing.md) | 漁港の飾り |
 | [suspension-bridge.md](docs/objects/suspension-bridge.md) | 歩行者の吊り橋（木の主塔） |
 | [sidewalk-stairs-bridge.md](docs/objects/sidewalk-stairs-bridge.md) | 歩道橋（階段） |
 | [power.md](docs/objects/power.md) | 高圧の送電線、見た目だけの変電設備 |
