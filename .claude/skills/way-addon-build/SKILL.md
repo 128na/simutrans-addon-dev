@@ -84,7 +84,8 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 | 新しい waytype の車庫: `ami_dat.py` の `DEPOT_VALUES` | `ami_dat.py`（`KeyError`） |
 | 札の控え `checks/check_icon_cards.txt`（`check_icon_cards.py --update` で書き直し、差分を読む） | `check_icon_cards.py` |
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |
-| アイコンの左上の新しい漢字の札: `docs/objects/icons.md` の「物 × 左上」の表の行に足す。表の左上の列は、説明の文でも 1 字を「」で囲むと札の字として読まれる。上の `pick_tests.py` が選ぶ（#1089・#1091・#1650 で CI が落ちた） | `tools/ci/test_doc_lists.py`（`md-links` の CI。`check.sh` では走らない） |
+| アイコンの左上の新しい漢字の札: `docs/objects/icons.md` の「物 × 左上」の表の行に足す。表の左上の列は、説明の文でも 1 字を「」で囲むと札の字として読まれる。上の `pick_tests.py` が選ぶ（#1089・#1091・#1650 で CI が落ちた）。見るのは字だけで、物の行があるかは見ない | `tools/ci/test_doc_lists.py`（`md-links` の CI。`check.sh` では走らない） |
+| `addons/ami/README.md` の「もの \| 名前」の表（dat の `name=` が、表の `…` の型のどれかに当たること。読み方は検査の先頭の説明）。型に当たる名前（今ある行の版違い・way の名前の型など）は、行を足さなくても通る。上の `pick_tests.py` が選ぶ（#1669） | `tools/ci/test_doc_lists.py`（`md-links` の CI。`check.sh` では走らない） |
 | 盛土の dat の割り当て（`ami_dat.py` の `embankment_dat_text`。`image[…]`・`diagonal[…]` のキーと、閉じた斜め用・四角錐の版の指す先）や盛土のシートの形を変えるとき: 期待するセルと形を直す（`check_embankment.py` の `check_closed`・`check_diagonals` など。#1045 で `_closed` の斜めのキーを足したときは、検査が古い決まりのまま落ちた） | `check_embankment.py` |
 | 検証マップ（`ingame/checkmap.py`）は dat から自動で敷くので、足し先は無い。風景・組み合わせを見せたいときだけ `ingame/catalog.py` の `REUSE` | `checkmap.py --plan`（`check.sh`） |
 | `ingame/catalog.py` の `REUSE` の区画（見本の nut を流す枠。1 区画は 100×90 マス）の重なり。枠より大きい区画は `EXTENT` に実寸を書く（検査が見るのは申告した矩形で、nut を直して範囲が変わったら `EXTENT` も直す） | `ingame/catalog.py --self-test`（`reuse_overlaps`。`check.sh`。#837） |
@@ -103,7 +104,6 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 - `release/readme.txt` の行の中の説明の文（pak の行そのものは上の表の `release.py --check` が止める）
 - 物の名前を手で並べているテスト（`addons/ami/tests/test_*_dat.py` の `NAMES`・`WANT`・`COSTS` など。今ある系統に物を足すときは、その系統のテストの並びにも足す。足し忘れても落ちず、新しい物が確かめられないだけになる）
 - 物ごとの文書 `docs/objects/<種類>.md`。新しい文書なら README の「物ごとの作り」の表に 1 行
-- README の名前の表（新しい名前の形のとき）
 - `lineup.py` の `WAYTYPES` と `catalog.py` の `NAME_KINDS` の `label`（種類の呼び方。名前の頭が今ある行に当たると、way-object のほかは呼び方を足し忘れても止まらない）
 
 ## 4. 確かめ方
