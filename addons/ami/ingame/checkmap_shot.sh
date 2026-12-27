@@ -4,6 +4,7 @@
 #   GAME_DIR=<検証用のフォルダ> PORT=47200 VERSION=v1.12 bash ingame/checkmap_shot.sh station viaduct 'ami_crossing_*sidewalk*'
 #   GAME_DIR=… PORT=… VERSION=v1.12 TIMES="day night" ZOOMS="1 2" SEASONS="summer snow" bash ingame/checkmap_shot.sh 空港
 #   GAME_DIR=… PORT=… bash ingame/checkmap_shot.sh --closed "local sidewalk" ["ballast concrete"]   … 閉じた踏切（道路の種類、線路の種類）
+# 検証マップが 2 枚以上に分かれる版は、撮る物がある地図ごとにゲームを起動し直す（#1573）。
 # MAPDIR（検証マップの出力先。既定 work/checkmap/$VERSION）・OUT（画像の出力先。既定 work/checkmap_shot/$VERSION）。
 # 指定の一覧は python -X utf8 ingame/checkmap_shot.py --index <MAPDIR>/index.tsv --list。GAME_DIR には書き込まない（ゲームは work/ の写しで起動して閉じる）。
 # 閉じた踏切は、検証マップでなく ingame/crossing_sample.sh の見本に列車を走らせて撮る（検証マップに列車は無い）。
@@ -51,10 +52,12 @@ PAKS=${PAKS:-$(ls dist/ami_*.pak)}
 planned=$(python -X utf8 ingame/checkmap_shot.py --index "$MAPDIR/index.tsv" --plan --out "$OUT" --seasons "${SEASONS:-summer snow}" --zooms "${ZOOMS:-1}" "$@") || exit 1
 n=$(echo "$planned" | sed -n 's/.*\[checkmap_shot\] \([0-9]*\) 枚.*/\1/p')
 [ "${n:-0}" -le "${MAX_SHOTS:-150}" ] || { echo "[checkmap_shot] $n 枚は多すぎる（指定を絞るか MAX_SHOTS を上げる）"; exit 1; }
+maps=$(echo "$planned" | tr -d '\r' | sed -n 's/.*\[checkmap_shot\] 地図 \([0-9 ]*\)$/\1/p')
+[ -n "$maps" ] || { echo "[checkmap_shot] 撮る地図が分からない"; exit 1; }
+save_of() { if [ "$1" = 1 ]; then echo "$NAME"; else echo "${NAME}_map$1"; fi; }
+for k in $maps; do [ -f "$MAPDIR/$(save_of "$k").sve" ] || { echo "[checkmap_shot] $MAPDIR に $(save_of "$k").sve が無い"; exit 1; }; done
 source "$INGAME/game_lib.sh"
 GAME_TAG=checkmap_shot
-SAVE=$NAME
-SAVE_FILE="$MAPDIR/$NAME.sve"
 COPY_DIRS="${COPY_DIRS:-config font themes text script music pak128}"
 GAME_ARGS="${GAME_ARGS:--screensize 1280x800}"
 WORK="work/checkmap_shot_game/$PORT"
@@ -65,11 +68,15 @@ code=0
 for t in ${TIMES:-day}; do
   night=
   case $t in day) unset DAYNIGHT_LEVEL ;; night) DAYNIGHT_LEVEL=4; night=--night ;; *) echo "[checkmap_shot] TIMES は day night"; exit 1 ;; esac
-  game_start $PAKS || exit 1
-  sleep 3
-  python -X utf8 ingame/checkmap_shot.py --index "$MAPDIR/index.tsv" --port "$PORT" --out "$OUT" $night \
-    --seasons "${SEASONS:-summer snow}" --zooms "${ZOOMS:-1}" "$@" || code=1
-  game_stop || code=1
+  for k in $maps; do
+    SAVE=$(save_of "$k")
+    SAVE_FILE="$MAPDIR/$SAVE.sve"
+    game_start $PAKS || exit 1
+    sleep 3
+    python -X utf8 ingame/checkmap_shot.py --index "$MAPDIR/index.tsv" --port "$PORT" --out "$OUT" $night --map "$k" \
+      --seasons "${SEASONS:-summer snow}" --zooms "${ZOOMS:-1}" "$@" || code=1
+    game_stop || code=1
+  done
 done
 echo "[checkmap_shot] 出力: $OUT"
 exit $code

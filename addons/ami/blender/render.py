@@ -41,6 +41,7 @@
     src/ami_sidewalk_light_<版>.png  歩道の街灯の way-object（back・front は低い灯、center は広場の灯。上 4 行が奥、下 4 行が手前。sidewalk_lights.py。#1182）
     src/ami_sidewalk_lantern_kasuga_<版>.png・ami_sidewalk_light_andon_<版>.png  和風の歩道の灯の way-object（春日形の石灯籠・行灯の街灯。版は back・front。wa_lamps.py。#1506）
     src/ami_wall_sidewalk_<種類>_<版>.png  和風の歩道の柵の way-object（種類は stone・log・stone_andon、版は back・front。wa_railings.py。#1507）
+    src/ami_wall_road_<guardrail|rockfall|rockfall_guardrail>_<版>.png  山道のガードレール・落石防護柵の way-object（並びは道路の壁と同じ。road_guards.py。#1511）
     src/ami_sign_deck_lamp.png  歩行者デッキの灯（歩道に置く信号。行 0 が直線の 4 枚、行 1・2 が斜めの 8 枚。deck_lamps.py。#1453）
     src/ami_sidewalk_flowers_<色>_<版>.png  歩道の草花の帯の way-object（低い縁石の花壇。色は pink・yellow、版は back・front。#1463）
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile。形は ami_sidewalk と同じで敷石の材質だけ違う。#119）
@@ -55,6 +56,7 @@
     src/ami_stop_*.png        停車枠の停留所（rotary）と、屋根つきのバス停・タクシー乗り場（shelter。#1454）
     src/ami_sign_plaza_<種類>.png  歩道・広場の小物（clock・bench・board。4 向きの絵。plaza_items.py。#1456）
     src/ami_footbath_*.png・ami_onsen_*.png  足湯・源泉のやぐら・湯けむり（向き 4 つ、夏・雪の奥の絵と湯気 8 コマ。onsen.py。#1509）
+    src/ami_ropeway_<物>.png         ロープウェイの索・支柱・ゴンドラ・駅（ropeway.py・ropeway_models.py。#1513）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
@@ -96,6 +98,7 @@ import power  # noqa: E402  高圧の送電線（#1523）
 import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523）
 import power_yard  # noqa: E402  見た目だけの変電設備（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
+import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
@@ -104,6 +107,7 @@ import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import wa_lamps  # noqa: E402  和風の歩道の灯の way-object（#1506）
 import wa_railings  # noqa: E402  和風の歩道の柵の way-object（#1507）
+import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 import sheetlib.slab_parts as SP  # noqa: E402  スラブの道床の幅（狭軌との交差の雪。#1414）
 from sheetlib import elev_looks  # noqa: E402  高架の側面の段と橋脚の影（#1328）
@@ -1708,6 +1712,9 @@ CANAL_WATER_PAK128 = ((0.045, 0.086, 0.165), (0.125, 0.185, 0.320), (0.42, 0.58)
 SHEETS[catalog.CANAL] = lambda: R.canal_sheet(catalog.CANAL, label=CANAL_LABEL, water=CANAL_WATER_PAK128)
 # 景観の運河（#161・#1138）: 閘門つきの坂。水面の色は下地の ami_canal と同じ
 SHEETS[catalog.CANAL_SCENIC] = lambda: R.canal_sheet(catalog.CANAL_SCENIC, label=CANAL_LABEL, variant="scenic", water=CANAL_WATER_PAK128)
+# 谷川の滝（#1512）: 名前ごとに 1 枚（sheetlib の ravine.py。セルの並びは景観の運河と同じで、手前の絵は無い）。水面の色は運河と同じ
+for _name, _kind in catalog.RAVINES.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.ravine_sheet(n, k, label=CANAL_LABEL, water=CANAL_WATER_PAK128))(_name, _kind)
 # 空港の way（ADR 0025・#689）: 誘導路・滑走路・エプロンとその路肩（sheetlib の airport_sheet）。絵の位置・持ち分は歩道と同じ（ROAD_CY）
 AIRPORT_LABEL = "空"  # 空港のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す）
 for _n, (_kind, _sd) in catalog.AIRPORT_WAYS.items():  # 大型の誘導路・滑走路・エプロンと路肩（名前と種類・側の表は catalog.py）
@@ -1829,6 +1836,9 @@ for _n, (_k, _v) in catalog.SIDEWALK_WA_LAMPS.items():
 # 和風の歩道の柵（#1507）: 石の欄干・丸太の柵・石の欄干と行灯（wa_railings.py）
 for _n, (_k, _v) in catalog.SIDEWALK_WA_RAILS.items():
     SHEETS[_n] = (lambda n, k, v: lambda: wa_railings.sheet(n, k, v))(_n, _k, _v)
+# 山道のガードレールと落石防護柵（#1511）: 道路の壁と同じ並びのシート（road_guards.py）
+for _n, (_b, _f, _s) in catalog.ROAD_GUARDS.items():
+    SHEETS[_n] = (lambda n, sides, curve: lambda: road_guards.sheet(n, sides, curve))(_n, (_b, _f), _s)
 # 歩行者デッキの灯（#1453）: 柵の内側に立つ細い角柱の灯と、夜の光だまり（deck_lamps.py）
 SHEETS[catalog.DECK_LAMP] = lambda: deck_lamps.sheet(catalog.DECK_LAMP)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
@@ -1915,6 +1925,9 @@ for _name, _kind in catalog.GREENERY_BUILDINGS.items():
 # 木立（#1462）: 種類ごとに 1 枚（sheetlib の grove.py。並びは植え込みと同じ）
 for _name, _kind in catalog.GROVE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.grove_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+# 岩の建物（#1512）: 種類ごとに 1 枚（sheetlib の ravine.py。列 = 向き 4 つ、行 = 夏・雪）
+for _name, _kind in catalog.ROCK_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.rock_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
 
 # 和風の旅館（#1508）: 名前ごとに 1 枚（ryokan.py。列 = 向き 4 つ × マス、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
@@ -2175,6 +2188,15 @@ for _n, _k in catalog.ONSEN_BRIDGES.items():
     SHEETS[_n] = (lambda n, k: lambda: onsen_bridge.sheet(n, k))(_n, _k)
 for _n, _b in catalog.ONSEN_BRIDGE_ROADS.items():
     SHEETS[_n] = (lambda n, k: lambda: onsen_bridge.sheet(n, k, road=True))(_n, catalog.ONSEN_BRIDGES[_b])
+
+# 斜面を登るロープウェイ（#1513）: 索・支柱・駅・ゴンドラ（ropeway.py。並びはそのファイルの先頭）
+SHEETS[catalog.ROPEWAY_CABLE] = lambda: ropeway.cable_sheet(catalog.ROPEWAY_CABLE)
+for _n, _k in zip(catalog.ROPEWAY_TOWERS, ("tube", "truss")):
+    SHEETS[_n] = (lambda n, k: lambda: ropeway.tower_sheet(n, k))(_n, _k)
+for _n, _k in zip((*catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL), ("base_station", "summit_station", "base_hall")):
+    SHEETS[_n] = (lambda n, k: lambda: ropeway.station_sheet(n, k))(_n, _k)
+for _n, _k in zip(catalog.ROPEWAY_GONDOLAS, ("tram", "cabin")):
+    SHEETS[_n] = (lambda n, k: lambda: ropeway.gondola_sheet(n, k))(_n, _k)
 
 # 描いた後に灰色の段をそろえるシート（tools/blender/level_greys.py。掛けて良くなる絵の見分けは docs/reference/pak-image-color.md）。
 # 自分の絵に掛けるときは、シートの名前をここに足す

@@ -44,6 +44,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0051](../../docs/adr/0051-ami-include-pickup-parking.md): 送迎の駐車場とタクシー待機場（名所の建物）を足す
 - [ADR 0052](../../docs/adr/0052-ami-include-large-station-buildings.md): 4〜6 階建ての大きい駅の建物 3 物を足す
 - [ADR 0054](../../docs/adr/0054-ami-add-ground-catenary-poles.md): 壁の無い地上の線路の架線（柱つき・柱なし）を足す
+- [ADR 0056](../../docs/adr/0056-ami-ropeway-separate-pak-with-gondolas.md): ロープウェイは別の pak にし、車両はゴンドラだけを入れる
 
 ## 目的と中身
 
@@ -60,7 +61,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | トンネルの内壁 | `ami_tunnel_box_*`（開削）・`ami_tunnel_shield_*`（シールド）の `_rail`・`_rail_old`（それぞれ `_catenary` も）・`_road`（`_road_arc`・`_road_ell` はカーブの形の違い）（way-object。#688。[「トンネルの内壁の作り」](docs/objects/rail.md)） |
 | 路面表示 | `ami_mark_<種類>`（`lane4`・`junction2`・`junction2_t`・`junction2_ts`・`junction2_tb`（T字路の腕の役割。#681）・`junction4_in`・`junction4_out`・`junction4_c`、4 車線の T 字路の `junction4_in_t`・`junction4_out_ts`・`junction4_e`、6 車線の T 字路の `junction6_in_t`・`junction6_in_tb`・`junction6_m_tb`・`junction6_e`（#687）、2 車線の通りの T 字の閉じた側の 1 タイル `junction6_cl_n`・`_e`・`_s`・`_w`（#832）、6 車線の `lane6_a`・`lane6_b`・`lane6_m`・`junction6_in`・`junction6_out`・`junction6_m`・`junction6_c`。一般道路に重ねる。#187・#189。[「路面表示の作り」](docs/objects/marking.md)）。4 車線どうしの十字の角の左折バイパスは、腕の口 `junction4_in_bp`・`junction4_out_bp` と斜めのマスの `bypass_a`・`bypass_b`（一般道路の斜めの階段に重ねる。#851。1 マス手前の形は、外の草地へ引かずに 1 タイルで完結する角ごとの `bypass_sw`・`nw`・`ne`・`se`。#1166。6 車線 × 4 車線・6 車線どうしの十字は、6 車線の腕の口 `junction6_in_bp`・`junction6_out_bp` を足す。手でも `ami_place_auto` でも置ける。6 車線どうしは k=2 を勧める。#1090。[「左折バイパスの作り」](docs/objects/marking.md#左折バイパスの作り851)）。高速道路の分岐・合流は、本線の列だけの 5 部品 `expwy_a`（甲）・`expwy_b`（乙）・`expwy_c`（丁）・`expwy_ramp_diverge`（出）・`expwy_ramp_merge`（入）（高速道路に重ねる。地上も高架も同じ部品。枝が 1 車線の道路のときは `expwy_lane_diverge`（出1）・`expwy_lane_merge`（入1）。地上だけ。#1093。#188・#795。[「本線の列だけの高速道路の分岐・合流の作り」](docs/objects/marking.md#本線の列だけの高速道路の分岐合流の作り795)）。路面の色は `paving_red`・`paving_blue`・`paving_green`・`paving_red_striped`、黄色の中央線は `center_yellow`（一般道路に重ねる。#313。[「路面の色と黄色の中央線の作り」](docs/objects/marking.md)）。車道の外の歩道の舗装は `verge`・`verge_asphalt`・`verge_brick`・`verge_tile`（一般道路に重ねる。#1477。[「車道の外の歩道の舗装」](docs/objects/marking.md#車道の外の歩道の舗装1477)）。ラウンドアバウトは `roundabout`（3×3 の輪の一般道路に重ねる。#372）と、東・南の辺を受け持つ 2 物目の `roundabout_b`（#672・#794。[「ラウンドアバウトの路面表示の作り」](docs/objects/marking.md)） |
 | 線路の壁 | `ami_wall_rail_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）、架線つきは `ami_wall_rail_<版>_catenary`（`center` は架線と、行き止まりの端の壁だけ）。近い斜めの分け合うタイル用に `ami_wall_rail_twin`（壁だけ。[「壁の敷き方」](docs/objects/rail.md)）と `ami_wall_rail_twin_catenary`（架線つき。[「架線の作り」](docs/objects/rail.md)）。鉄橋の中間に張る壁も柱も無い架線は `ami_wall_rail_truss_catenary` |
-| 道路の壁 | `ami_wall_road_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）。絵の無い `ami_wall_road_clear`（透明。壁の隣の、壁を置きたくないマスに置いて端の壁を隠す。#706。[「側壁と、前後の道路の壁」](docs/objects/marking.md#側壁と前後の道路の壁)）。カーブの形ごとの `single` の壁 `ami_wall_road_single_arc`（一般道路の円弧用）・`ami_wall_road_single_ell`（生活道路の L 字用。#260）。近い斜めの分け合うタイル用に `ami_wall_road_twin`（名前は確定。2026-11-19、ユーザーの決定。[「道路の壁・高架・橋脚・橋・トンネルの作り」](docs/objects/road.md)）。中央分離帯つきは `ami_wall_road_front_divider`・`ami_wall_road_center_divider`・`ami_wall_road_back_divider`・`ami_wall_road_twin_divider`（[「中央分離帯の作り」](docs/objects/roadside.md)） |
+| 道路の壁 | `ami_wall_road_<版>`（`single`・`back`・`center`・`front`。`center` は行き止まりの端の壁だけ）。絵の無い `ami_wall_road_clear`（透明。壁の隣の、壁を置きたくないマスに置いて端の壁を隠す。#706。[「側壁と、前後の道路の壁」](docs/objects/marking.md#側壁と前後の道路の壁)）。カーブの形ごとの `single` の壁 `ami_wall_road_single_arc`（一般道路の円弧用）・`ami_wall_road_single_ell`（生活道路の L 字用。#260）。近い斜めの分け合うタイル用に `ami_wall_road_twin`（名前は確定。2026-11-19、ユーザーの決定。[「道路の壁・高架・橋脚・橋・トンネルの作り」](docs/objects/road.md)）。中央分離帯つきは `ami_wall_road_front_divider`・`ami_wall_road_center_divider`・`ami_wall_road_back_divider`・`ami_wall_road_twin_divider`（[「中央分離帯の作り」](docs/objects/roadside.md)）。山道の縁のガードレールは `ami_wall_road_guardrail_<版>`（`single`・`single_arc`・`single_ell`・`back`・`front`）、落石防護柵は `ami_wall_road_rockfall_<back|front>`、組み合わせは `ami_wall_road_rockfall_guardrail_<back|front>`（#1511。[「山道のガードレールと落石防護柵」](docs/objects/road.md#山道のガードレールと落石防護柵1511)） |
 | 橋脚・歩道 | `ami_pier_rail`（門型は `ami_pier_rail_gate`、高架属性は `ami_pier_rail_elev`）・`ami_pier_road`（高架属性は `ami_pier_road_elev`）・`ami_sidewalk`。歩道の種類は `ami_sidewalk_<舗装>`（`asphalt`・`brick`・`tile`）、高架の歩道は `ami_sidewalk_elev`（#119）。橋脚の足元の舗装に使う道路の属性の版は `ami_sidewalk_road`・`ami_sidewalk_<舗装>_road`（道路のメニュー。#1180） |
 | 歩道の柵 | `ami_wall_sidewalk_<版>`（`single`・`back`・`front`。#119。名前は作業者が決めた。ユーザーが PR で確かめる） |
 | 電柱 | `ami_sidewalk_pole_<版>`（電柱だけ）・`ami_wall_sidewalk_<版>_pole`（柵つき。#120） |
@@ -94,8 +95,11 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | リニア | 超電導 `ami_maglev_guideway_<版>`（`single`・`back`・`center`・`front`。防音壁は way の絵）、高架 `ami_maglev_guideway_elev_<版>`、ガイド `ami_maglev_guide`（電化を兼ねる way-object）、トンネル `ami_maglev_guideway_tunnel`。常電導 `ami_maglev_beam`、高架 `ami_maglev_beam_elev_<版>`（`front`・`center`・`back`）、トンネル `ami_maglev_beam_tunnel`。チューブ式 `ami_maglev_tube_<版>`（超電導と同じ 4 版）、高架 `ami_maglev_tube_elev_<版>`、チューブ `ami_maglev_tube_cover`（way-object）、トンネル `ami_maglev_tube_tunnel`（[ADR 0017](../../docs/adr/0017-ami-scope-narrow-gauge-and-linear.md)。#371） |
 | 狭軌 | 30 km/h の `ami_narrow_wood`・60 km/h の `ami_narrow_ballast`、トンネル `ami_narrow_ballast_tunnel`（#370） |
 | 運河 | `ami_canal_scenic`（景観の運河。水面が地面より低く、護岸の壁が見える。閘門つきの坂。地上だけで、waytype は `water`。#161・#1138・ADR 0033。[「運河の作り」](docs/objects/canal.md)）。運河の船庫は「車庫」の行 |
+| 谷川 | `ami_ravine_fall`（滝）・`ami_ravine_cascade`（段の滝）。岩の岸の細い流れで、坂の 1 段・2 段が滝になる。waytype は `water`。#1512。[「谷川の作り」](docs/objects/ravine.md) |
+| 岩の建物 | `ami_rock_cliff`（岩壁）・`ami_rock_field`（岩場）。谷川の脇に置く名所の建物（公共事業者）。向きは 4 つ。#1512 |
 | 水路の踏切 | `ami_crossing_<線路\|道路>_canal`（例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。#117・#1056）。渡る水の道は pak128 の運河か `ami_canal_scenic` |
 | 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。#663） |
+| ロープウェイ（`ami_ropeway.pak`。全部入りの `ami.pak` には入れない） | 索（monorail の way）・支柱・山麓と山頂の駅・駅舎・ゴンドラ（#1513・ADR 0056。[作り](docs/objects/ropeway.md)。名前は `ami_ropeway_*`） |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
@@ -159,6 +163,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 線路の壁と架線 | way-object。架線つき（電化）の `single`・`back`・`center`（架線だけ）・`front` と、壁だけの `single`・`back`・`center`（行き止まりの端の壁だけ）・`front` | `ami_wall_rail_*`・`ami_wall_rail_*_catenary` |
 | 路面軌道の架線 | way-object（電化）。歩道の片側の柱と腕に、線路の架線の線（#376。橋・トンネル・高架は無い） | `ami_tram_catenary` |
 | 道路の壁 | way-object。`single`・`back`・`center`・`front`。中央分離帯つきの `front_divider`・`center_divider`・`back_divider`（#498）・`twin_divider`（#118） | `ami_wall_road_*` |
+| 山道のガードレールと落石防護柵 | way-object。道路の縁の白いガードレール（反射材つき）と、山側のロープの落石防護柵、その組み合わせ（#1511） | `ami_wall_road_guardrail_*`・`ami_wall_road_rockfall_*` |
 | 橋脚 | 高架の真下の地面に敷く、別の waytype の way。線路用（単柱と門型）と道路用。2 層の高架の下の段に立てる高架属性の版（単柱。`_elev`。下の段の高架が通るタイルには置けない。[rail.md](docs/objects/rail.md)） | `ami_pier_rail`・`ami_pier_rail_gate`・`ami_pier_road`・`ami_pier_rail_elev`・`ami_pier_road_elev` |
 | 歩道 | 道路の隣のタイルに敷く、別の waytype の way。舗装の種類と高架の版がある | `ami_sidewalk`・`ami_sidewalk_<舗装>`・`ami_sidewalk_elev`。橋脚の足元の舗装用の道路の版 `ami_sidewalk_road`・`ami_sidewalk_<舗装>_road`（#1180） |
 | 歩道の柵 | 歩道に重ねる way-object。`single`・`back`・`front` | `ami_wall_sidewalk_*` |
@@ -204,6 +209,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [onsen-bridge.md](docs/objects/onsen-bridge.md) | 温泉街の橋（朱塗りの反り橋・木の小橋） |
 | [power.md](docs/objects/power.md) | 高圧の送電線、見た目だけの変電設備 |
+| [ropeway.md](docs/objects/ropeway.md) | 斜面を登るロープウェイ |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、参道の鳥居 |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
@@ -211,6 +217,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [maglev.md](docs/objects/maglev.md) | リニア（超電導・常電導・チューブ式）とガイド・チューブ |
 | [narrow.md](docs/objects/narrow.md) | 狭軌（30・60）とそのトンネル |
 | [canal.md](docs/objects/canal.md) | 運河、景観の運河、運河の汚しと景観の運河の斜め・行き止まり（`ami_canal` は配らない。#680） |
+| [ravine.md](docs/objects/ravine.md) | 谷川（滝・段の滝）の way と岩壁・岩場 |
 | [depot.md](docs/objects/depot.md) | 車庫、操車場、転車台・遷車台 |
 | [platform.md](docs/objects/platform.md) | プラットホーム（OTRP の斜め・坂に建つ 112 配置） |
 | [station.md](docs/objects/station.md) | 駅の上屋・駅舎・跨線橋（上屋つきのホームは斜め・坂にも建つ）・都市の駅の建物 |
@@ -351,7 +358,7 @@ python -X utf8 pack/build.py                                                    
 - `src/`（dat とシート）はコミットする。`dist/` と `work/` はコミットしない
 - 配る zip は `python -X utf8 pack/release.py --version <版> --paks <pak>...`（`work/release/ami-<版>.zip`。`--paks` は `dist/` の pak の名前を拡張子なしで並べる）。中身は `pak128/` の pak と、`release/readme.txt`（遊ぶ人向けの説明。`{version}` を版の名前に置き換える）・`release/license.txt`（CC BY 4.0 と帰属）・`ami_lineup.txt`（選んだ pak に入る物の一覧。`lineup.py` が `src/` の dat と `build.py` の `KINDS` から作る。列は名前・日本語の名前（`ja_ami.tab` から。#1047）・種類・最高速度・購入費・維持費・登場年。`python -X utf8 pack/lineup.py --format html` で同じ一覧を HTML でも出せる）・`release/text/` の訳のファイル（`pak128/text/` に入れる。#122）・`release/guide/` の置き方の画像（zip の `guide/`。`first.png`（はじめての敷き方。#1497）の撮り直しは `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/first_guide.sh`。ほかの撮り直しは `ingame/guide.sh`。名前を並べて渡すとその画像だけを撮り直す（例 `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/guide.sh lane4 roundabout`）。#544）。全部入りの `ami` と種類別を同時に選ぶと止まる（同じ物を二重に読む）。readme の元に固定の版名（`v1.0`・`ami-v1.0.zip`・`beta.3` など。本体の版の `v63.3` は版名にしない）が書いてあっても止まる（版ごとの変更は Release の説明に書き、readme には `{version}` だけを書く。`check.sh` も `release.py --check` で `release/readme*.txt` を確かめる。#345）。`--extract` で `work/release/ami-<版>/` にも展開する
   - **版の配り方**（[#1368](https://github.com/128na/simutrans-addon-dev/issues/1368)）:
-    1. `changes/` の行を[まとめて](#版の変更の行changes)、配るコミットに版のタグ（`ami-v<番号>`）を付けて push する。`.github/workflows/addon-ami-release.yml` が、主と旧描画位置の zip を組んで照合し、2 つを添えた**下書き**の Release を作る（説明は「【要編集】」と SHA-256 だけ）。組み立てか照合が落ちたときと、同じタグの Release がもうあるときは作らない。ゲームの検査（下の項）が全部合格すると、その検査が作った検証マップの `ami-v<番号>-checkmap.zip`（保存データ・`index.md`・`index.tsv`）も下書きに添える（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）。添わなかったときは、CI の artifact の `ami-game-check` の `v<番号>/checkmap/`、または手元の検査（`--only checkmap`）の `work/release/check/v<番号>/checkmap/` の 3 つを zip にして `gh release upload ami-v<番号> ami-v<番号>-checkmap.zip` で添える。組み直すときと、下書きを作る途中で落ちて半端な下書きが残ったときは、下書きを手で消してから workflow を流し直す
+    1. `changes/` の行を[まとめて](#版の変更の行changes)、配るコミットに版のタグ（`ami-v<番号>`）を付けて push する。`.github/workflows/addon-ami-release.yml` が、主と旧描画位置の zip を組んで照合し、2 つを添えた**下書き**の Release を作る（説明は「【要編集】」と SHA-256 だけ）。組み立てか照合が落ちたときと、同じタグの Release がもうあるときは作らない。ゲームの検査（下の項）が全部合格すると、その検査が作った検証マップの `ami-v<番号>-checkmap.zip`（保存データ・`index.md`・`index.tsv`）も下書きに添える（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）。添わなかったときは、CI の artifact の `ami-game-check` の `v<番号>/checkmap/`、または手元の検査（`--only checkmap`）の `work/release/check/v<番号>/checkmap/` の保存データ（`_map2.sve` などがあれば全部）・`index.md`・`index.tsv` を zip にして `gh release upload ami-v<番号> ami-v<番号>-checkmap.zip` で添える。組み直すときと、下書きを作る途中で落ちて半端な下書きが残ったときは、下書きを手で消してから workflow を流し直す
     2. タグを持ち出した作業ツリーで、下書きの zip を取り、その zip のまま確かめる。取った zip の SHA-256（道具の出力の `[check] SHA-256` の 2 行）が、下書きの説明の値と同じかも見る
 
        ```bash
@@ -704,9 +711,9 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   `GAME_DIR=<検証用のフォルダ> PORT=47300 VERSION=v1.12 PREV=ami-v1.11 bash ingame/checkmap.sh`
   `pack/release_check.py` の `checkmap` の段も同じ物を、配る zip の pak で作る。出力は `work/checkmap/<版>/`（release_check では `work/release/check/<版>/checkmap/`）。**`GAME_DIR` の `save/` には置かない**。
 - 出力:
-  - `ami_checkmap_<版の . を _ にした名前>.sve`（名前に点があると、本体は後ろを拡張子と取って読めない）
+  - `ami_checkmap_<版の . を _ にした名前>.sve`（名前に点があると、本体は後ろを拡張子と取って読めない）。2 枚目以降があれば、後ろに `_map2`・`_map3` を付けた物
   - `index.md`: 開くのに要るもの（exe・pakset・アドオン。旧描画位置の `ami_rail_old.pak` は `ami-<版>-old.zip` に入っていることも書く）、区画の表、置けなかった物
-  - `index.tsv`: `section`・`no`・`main_no`（00 の行の、本体の区画の番号）・`name`・`name_ja`・`x`・`y`・`snow_x`・`shape`・`change`・`status`
+  - `index.tsv`: `section`・`no`・`main_no`（00 の行の、本体の区画の番号）・`name`・`name_ja`・`x`・`y`・`snow_x`・`shape`・`change`・`status`。地図が 2 枚以上のときだけ、最後に `map`（地図の番号）
   - `missing.tsv`: `name`・`name_ja`・`kind`・`reason`。**1 つでもあれば終了コード 1**（保存データと一覧は残る）
 - 地図の並び（温暖側。降雪側は同じ配置を x+512）:
   - `00`: 今の版で足した物・変えた物（新規・dat 変更・絵の変更）。`PREV` のタグの `src/` と、dat の中身と参照する絵のセルの画素を比べる。下の区画にも重ねて置く
@@ -714,6 +721,11 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   - y=206 から下: 組み合わせと風景の見本（[`ingame/catalog.py`](ingame/catalog.py) の `REUSE`）
   - 上の区画が y=204 までに入りきらない版（多くの物を描き直した版）は、続きの段を見本の間と下の空いた段（どの見本の矩形にもかからない横一列。`checkmap.py` の `spare_rows`）へ北から送る。区画の番号と順は変わらず、座標は `index.tsv` で引く（区画が途中から続きの段に移っても、見出しの看板は先頭だけ）。`REUSE`・`EXTENT` を足す・直すと空き段も変わる（[#1417](https://github.com/128na/simutrans-addon-dev/issues/1417)）
   - 区画の見出しと物の番号・日本語の名前は看板で置く（看板の一覧の画面から飛べる）
+- 1 枚の地図に入らないとき（[#1573](https://github.com/128na/simutrans-addon-dev/issues/1573)）: 区画の順のまま、区画の境で 2 枚目以降の地図に分ける。1 枚に入る版は、今までと同じ 1 枚・同じ名前・同じ配置
+  - 2 枚目以降も同じ土台に同じ座標の並びで敷く。組み合わせと風景の見本は 1 枚目だけ。`index.md`・`index.tsv`・`missing.tsv` は全部の地図をまとめた 1 つで、置けなかった物の数も合計
+  - `checkmap.sh` と `checkmap_shot.sh` は、地図ごとにゲームを起動し直す。撮影は、撮る物がある地図だけを開く
+  - 1 枚に入る升は 1271（31 段 x 41 升。2026-12-27、592 物。`--self-test` が出す）。今の版で足した物・変えた物は 00 と本体の区画の 2 升を使う。`--plan`・`--self-test`・`checkmap.sh` は使った升・上限・残りを出し、1 枚の残りが 100 升を切ると注意を出す（`--plan`・`checkmap.sh` は今の版の升、`--self-test` は全部の物が変わった版の升で見る）。1 つの区画が 1 枚に入らないときだけ止まる
+  - 分ける形を試すときは、段の数を `CHECKMAP_MAX_ROWS` で狭める（例: `CHECKMAP_MAX_ROWS=10`。配る版の検査では使わない）
 - 敷き方: 物は dat から拾い、[`ingame/beta_check.nut`](ingame/beta_check.nut) の種類ごとの敷き方で 1 升に 1 つ置く。**棚は書かないので、物を足しても直す所は無い**（新しい obj・waytype を足すときは `beta_check.nut` の敷き方が要る。`check_beta.py` が見る）。
   - way・高架・壁と架線などの way-object は「直線 → 斜め → 直線 → 坂 1 段 → 端」の 1 本。高架は橋脚も同じ形に敷く。版（back・center・front）の壁は対になる基盤に載せる。
   - 坂に敷けない物は坂の手前まで（`shape` が「直線と斜め」）、斜めにも敷けない物は直線だけ（「直線だけ」）。`missing` には入れない。

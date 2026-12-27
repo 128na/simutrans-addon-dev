@@ -7,9 +7,12 @@
 置く物は dat（--dat-dir。既定 src）から拾い、種類ごとの標準の敷き方（beta_check.nut の check_*）で 1 升に 1 つ置く。棚は手で書かない。
 区画は、00 今の版で足した物・変えた物（--prev のタグの dat と参照する絵のセルを比べる）→ waytype ごと → 踏切 → 名所の建物。
 組み合わせと風景は catalog.py の REUSE の見本をそのまま流す。敷けなかった物は missing.tsv に名前と理由を書き、1 つでもあれば終了コード 1。
+1 枚の地図に入らないときは、区画の境で 2 枚目以降の地図に分ける（#1573。見本は 1 枚目だけ）。敷くのは 1 回の起動で 1 枚（--map。checkmap.sh が
+起動し直す）で、最後の 1 枚の後に全部の地図をまとめた一覧を書く。CHECKMAP_MAX_ROWS（段の数）を指定すると 1 枚を狭めて、分ける形を試せる。
 pak256 などの別の pakset でも使えるよう、区画の割り付けの表（GROUPS・KINDS）とアドオンに固有の対（carrier_of・pier_of）はこのファイルの上の方にまとめる。
 """
 import argparse
+import contextlib
 import importlib.util
 import io
 import json
@@ -54,11 +57,12 @@ CHANGE_NEW, CHANGE_DAT, CHANGE_PIC = "新規", "dat 変更", "絵の変更"
 # ---- 地図の上の割り付け
 SNOW_DX = shelf.SNOW_DX
 X0, Y0 = 8, 8
-CELL_W, CELL_H = 12, 7  # 1 升（way は y〜y+3 に斜めと坂を入れる。看板は y-1、区画の見出しは y-2）。幅は beta_check.nut の COL_DX と同じ
+CELL_W, CELL_H = 12, 7  # 1 升（way は x〜x+10・y〜y+3 に斜めと坂を入れる。隣の升との間は 1 マス。#1512 で 13 から詰めた。看板は y-1、区画の見出しは y-2）
 PER_ROW = (shelf.TEMPERATE_END - X0) // CELL_W
 Y_END = 204  # 自動の区画はここまで（下は catalog.py の REUSE の見本。y=206〜）。入りきらない段は spare_rows() へ送る
 MAP_END = 1024  # 土台の地図の南の端
 MARGIN = 4  # 見本の矩形とのすき間。看板は見本の原点より北にも立つ（sidewalk_sample.nut は y-4）
+FEW_CELLS = 100  # 全部の物が変わった版の残りの升がこれより少ないと注意を出す（新しい物は 00 と本体の区画の 2 升を使う）
 
 
 def carrier_of(item, ways):
@@ -101,7 +105,7 @@ def read_items(dat_dir):
     items = []
     for path in check_lib.dat_files(dat_dir):
         for d in dat_objects(path):
-            if "name" not in d:
+            if "name" not in d or d.get("obj") == "vehicle":  # 車両は地図に置かない（#1513）
                 continue
             obj, wt = d.get("obj", ""), d.get("waytype", "")
             st = int(d.get("system_type") or 0)
@@ -212,11 +216,22 @@ def sections(items, changed):
     return [(f"{n:02d}" if first else f"{n + 1:02d}", *s) for n, s in enumerate(out)]
 
 
+def row_ys():
+    """1 枚の地図の、段の番号 → 原点の y"""
+    ys = [Y0 + n * CELL_H for n in range((Y_END - Y0) // CELL_H)] + spare_rows()
+    return ys[:int(os.environ.get("CHECKMAP_MAX_ROWS") or len(ys))]
+
+
+def capacity():
+    """1 枚の地図に入る升の数"""
+    return PER_ROW * len(row_ys())
+
+
 def layout(secs, compact=False):
-    """[{section, title, key, no, x, y, header, item}]。x・y は温暖側の升の原点。
+    """1 枚の地図の [{section, title, key, no, x, y, header, item}]。x・y は温暖側の升の原点。
     区画ごとに段を改めると入らないときは、改めずに詰めて組み直す（compact。全部の物が変わった版。#1463）"""
     rows, col, row = [], 0, 0
-    ys = [Y0 + n * CELL_H for n in range((Y_END - Y0) // CELL_H)] + spare_rows()  # 段の番号 → 原点の y
+    ys = row_ys()
     for no_sec, title, key, new_row, part in secs:
         if new_row and col and not compact:
             row, col = row + 1, 0
@@ -226,18 +241,52 @@ def layout(secs, compact=False):
             if row >= len(ys):
                 if not compact:
                     return layout(secs, True)
-                raise ValueError(f"区画の段が {len(ys)} 段に収まらない。CELL_W・CELL_H を詰めるか地図を分ける")
+                raise ValueError(f"区画の段が {len(ys)} 段に収まらない")
             rows.append(dict(section=no_sec, title=title, key=key, no=f"{no_sec}-{n + 1:02d}", x=X0 + col * CELL_W, y=ys[row],
                              header=n == 0, item=item))
             col += 1
+    return rows
+
+
+def split_maps(secs):
+    """地図ごとの行の並び。1 枚に入れば 1 枚。入らないときは区画の順のまま、区画の境で次の地図に分ける"""
+    try:
+        return [layout(secs)]
+    except ValueError:
+        pass
+    groups = [[]]
+    for sec in secs:
+        try:
+            layout(groups[-1] + [sec])
+        except ValueError:
+            try:
+                layout([sec])
+            except ValueError:
+                raise ValueError(f"区画「{sec[1]}」の {len(sec[4])} 升が 1 枚の地図（{capacity()} 升）に入らない。"
+                                 "区画を分けるか CELL_W・CELL_H を詰める")
+            groups.append([])
+        groups[-1].append(sec)
+    return [layout(g) for g in groups]
+
+
+def plan(items, changed):
+    """全部の地図の行。map は 1 から始まる地図の番号"""
+    rows = [dict(r, map=k) for k, part in enumerate(split_maps(sections(items, changed)), 1) for r in part]
     main = {r["item"]["name"]: r["no"] for r in rows if r["key"] != "changed"}
     for r in rows:
         r["main_no"] = main[r["item"]["name"]] if r["key"] == "changed" else ""  # 00 の行に本体の区画の番号を添える
     return rows
 
 
-def plan(items, changed):
-    return layout(sections(items, changed))
+def map_count(rows):
+    return max(r["map"] for r in rows)
+
+
+def usage(rows):
+    """地図ごとの使った升・上限・残り"""
+    cap, maps = capacity(), map_count(rows)
+    used = [sum(r["map"] == k for r in rows) for k in range(1, maps + 1)]
+    return "・".join((f"地図 {k}: " if maps > 1 else "") + f"升 {n} / 上限 {cap}（残り {cap - n}）" for k, n in enumerate(used, 1))
 
 
 # ---- ゲーム
@@ -319,23 +368,27 @@ def write_lists(out, rows, ja, changed, ng, conditions, shapes):
             return "", ""
         return shapes.get(i["name"], ("直線・斜め・坂", ""))
 
-    head = "section\tno\tmain_no\tname\tname_ja\tx\ty\tsnow_x\tshape\tshape_reason\tchange\tstatus"
+    maps = map_count(rows)  # 1 枚のときは、地図の列を足さない（前の版の一覧と同じ形）
+    head = "section\tno\tmain_no\tname\tname_ja\tx\ty\tsnow_x\tshape\tshape_reason\tchange\tstatus" + ("\tmap" if maps > 1 else "")
     put("index.tsv", [head] + ["\t".join(str(v) for v in (
         r["title"], r["no"], r["main_no"], r["item"]["name"], ja.get(r["item"]["name"], ""), r["x"], r["y"], r["x"] + SNOW_DX,
-        *shape_of(r["item"]), changed.get(r["item"]["name"], ""), "ng" if r["item"]["name"] in bad else "ok")) for r in rows])
+        *shape_of(r["item"]), changed.get(r["item"]["name"], ""), "ng" if r["item"]["name"] in bad else "ok",
+        *([r["map"]] if maps > 1 else []))) for r in rows])
     kinds = {r["item"]["name"]: r["item"]["kind"] for r in rows}
     kinds.update({n: "見本" for n in bad if n.startswith("見本 ")})
     put("missing.tsv", ["name\tname_ja\tkind\treason"] + [
         f"{n}\t{ja.get(n, '')}\t{kinds.get(n, 'label')}\t{' / '.join(why)}" for n, why in sorted(bad.items())])
     md = ["# 検証マップ", "", "## 開くのに要るもの", ""] + [f"- {c}" for c in conditions]
-    md += ["", "## 区画（温暖側の座標。降雪側は x+%d）" % SNOW_DX, "", "| 区画 | 見出し | 物の数 | 始まり (x, y) |", "|---|---|---|---|"]
+    col = lambda v: f" {v} |" if maps > 1 else ""
+    md += ["", "## 区画（温暖側の座標。降雪側は x+%d）" % SNOW_DX, "", "| 区画 | 見出し | 物の数 | 始まり (x, y) |" + col("地図"),
+           "|---|---|---|---|" + ("---|" if maps > 1 else "")]
     for r in rows:
         if r["header"]:
             count = sum(1 for s in rows if s["section"] == r["section"])
-            md.append(f"| {r['section']} | {r['title']} | {count} | ({r['x']}, {r['y']}) |")
-    md.append(f"| - | 組み合わせ・風景（見本） | {len(shelf.REUSE)} 区画 | y={shelf.REUSE[0][3]}〜 |")
+            md.append(f"| {r['section']} | {r['title']} | {count} | ({r['x']}, {r['y']}) |" + col(r["map"]))
+    md.append(f"| - | 組み合わせ・風景（見本） | {len(shelf.REUSE)} 区画 | y={shelf.REUSE[0][3]}〜 |" + col(1))
     for name, _nut, x, y, _ in shelf.REUSE:
-        md.append(f"| - | {name} | | ({x}, {y}) |")
+        md.append(f"| - | {name} | | ({x}, {y}) |" + col(1))
     md += ["", f"## 置けなかった物: {len(bad)}", ""] + [f"- {n}（{ja.get(n, '')}）: {' / '.join(w)}" for n, w in sorted(bad.items())]
     put("index.md", md)
     return len(bad)
@@ -361,11 +414,13 @@ def self_test():
     if plan(items, {})[0]["section"] != "01":
         errors.append("変えた物が無いときの番号が 01 でない")
     try:
-        plan([item(f"i{n}") for n in range(PER_ROW * 100)], {})
-        errors.append("地図に入らない数でも止まらない")
+        plan([item(f"i{n}") for n in range(capacity() + 1)], {})
+        errors.append("1 つの区画が 1 枚に入らない数でも止まらない")
     except ValueError:
         pass
     errors += self_test_overflow()
+    errors += self_test_split()
+    errors += self_test_run()
     ng = parse_result(json.dumps({"result": "ng 2 items\nNG a (way): desc missing\nSHAPE b: 直線だけ|build_way 4: x\n"}))
     if ng != ({"a": "desc missing"}, {"b": ("直線だけ", "build_way 4: x")}):
         errors.append(f"NG の読みが違う: {ng}")
@@ -407,11 +462,15 @@ def self_test_overflow():
     """src の dat の全部の物が変わった版でも入る。空き段は地図に収まり、見本にかからない（#1417）。
     定数を変えた退行も拾うよう、地図の端 1024・段の範囲 y-2〜y+5・すき間 4 は数値で書く"""
     items = read_items(os.path.join(HERE, "src"))
+    errors = []
     try:
+        for label, src in (("今の数", items), ("100 物増やした数", more_items(items, 100))):
+            rows = plan(src, {i["name"]: CHANGE_NEW for i in src})
+            errors += check_maps(src, rows, label)
+            report(f"全部の物が変わった版（{label} {len(src)} 物）", rows)
         rows = plan(items, {i["name"]: CHANGE_NEW for i in items})
     except ValueError as e:
         return [f"全部の物が変わった版が入らない: {e}"]
-    errors = []
     spare = spare_rows()
     if any(y - 2 < 204 or y + 5 > 1024 for y in spare) or any(b - a < 7 for a, b in zip(spare, spare[1:])):
         errors.append(f"空き段が地図の外に出る・重なる: {spare}")
@@ -426,6 +485,113 @@ def self_test_overflow():
     if got != sorted(got) or sorted(set(got))[-2:] != spare[:2]:
         errors.append("溢れた段が空き段へ北から順に入らない")
     return errors
+
+
+def more_items(items, n):
+    """区画の割合を保ったまま n 物を増やした並び（自己テスト用）"""
+    return items + [dict(items[k * len(items) // n], name=f"more{k}") for k in range(n)]
+
+
+def check_maps(items, rows, label):
+    """全部の物が 00 と本体の区画に 1 つずつ置かれ、区画が地図をまたがず、升が地図の中で重ならない"""
+    errors = []
+    names_ = sorted(i["name"] for i in items)
+    for key in (True, False):
+        if sorted(r["item"]["name"] for r in rows if (r["key"] == "changed") == key) != names_:
+            errors.append(f"{label}: 置かれない物・重なる物がある")
+    if len({(r["map"], r["x"], r["y"]) for r in rows}) != len(rows):
+        errors.append(f"{label}: 升が重なる")
+    if len({(r["section"], r["map"]) for r in rows}) != len({r["section"] for r in rows}):
+        errors.append(f"{label}: 区画が 2 枚の地図にまたがる")
+    if any(sum(r["map"] == k for r in rows) > capacity() for k in range(1, map_count(rows) + 1)):
+        errors.append(f"{label}: 1 枚の上限を超える")
+    return errors
+
+
+def self_test_split():
+    """1 枚に入らない数は区画の境で分かれ、1 枚に入る数は分けない"""
+    errors = []
+    half = capacity() // 2 + 1
+    items = [dict(name=f"{w}{n}", obj="way", waytype=w, system_type=0, type="", own="", kind="way", keys={})
+             for w in ("track", "road") for n in range(half)]
+    rows = plan(items, {})
+    if [sorted({r["item"]["waytype"] for r in rows if r["map"] == k}) for k in range(1, map_count(rows) + 1)] != [["track"], ["road"]]:
+        errors.append("区画の境で 2 枚に分かれない")
+    if map_count(plan(items[:capacity()], {})) != 1:
+        errors.append("ちょうど 1 枚に入る数で分かれる")
+    changed = plan(items[:half], {i["name"]: CHANGE_NEW for i in items[:half]})
+    if map_count(changed) != 2 or any(r["main_no"] == "" for r in changed if r["key"] == "changed"):
+        errors.append("地図をまたぐ 00 の区画に、本体の区画の番号が無い")
+    with tempfile.TemporaryDirectory() as d:
+        write_lists(d, rows, {}, {}, {}, [], {})
+        with open(os.path.join(d, "index.tsv"), encoding="utf8") as f:
+            lines = f.read().splitlines()
+        if not lines[0].endswith("\tmap") or not lines[-1].endswith("\t2"):
+            errors.append("分けたときの index.tsv に地図の番号が無い")
+        write_lists(d, plan(items[:1], {}), {}, {}, {}, [], {})
+        with open(os.path.join(d, "index.tsv"), encoding="utf8") as f:
+            if not f.readline().endswith("\tstatus\n"):
+                errors.append("1 枚のときの index.tsv の列が変わった")
+    return errors
+
+
+def self_test_run():
+    """ゲームの代わりを差し込んで main を 2 枚の地図で通す。見本は 1 枚目だけ、置けなかった物は 2 枚の合計"""
+    laid, samples, found = [], [], {}
+
+    def run_squirrel(_client, _port, code, _timeout):
+        if code == "sample":
+            samples.append(code)
+            return "ok"
+        laid.append([r["item"]["name"] for r in code])
+        found.setdefault((len(laid) - 1) // 2, code[0]["item"]["name"])  # 地図ごとに 1 物を置けなかったことにする
+        return json.dumps({"result": f"ng 1\nNG {code[0]['item']['name']} (way): x\n"})
+
+    fakes = dict(load_client=lambda: None, run_squirrel=run_squirrel, reuse_code=lambda *_: "sample", reuse_ok=lambda _: True)
+    saved = {k: getattr(shelf, k) for k in fakes}
+    real = {k: globals()[k] for k in ("nut_code", "missing_crossings")}
+    env = os.environ.get("CHECKMAP_MAX_ROWS")
+    errors = []
+    try:
+        for k, v in fakes.items():
+            setattr(shelf, k, v)
+        globals().update(nut_code=lambda rows, *_: rows, missing_crossings=lambda *_: [])
+        os.environ["CHECKMAP_MAX_ROWS"] = "10"
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            run = lambda k: main(["--port", "1", "--log", "x", "--out", d, "--map", str(k)])
+            if run(1) != 0 or os.path.exists(os.path.join(d, "index.tsv")):
+                errors.append("途中の地図で一覧を書く・失敗にする")
+            first = len(samples)
+            if run(2) != 1:
+                errors.append("前の地図で置けなかった物があるのに終了コードが 0")
+            with open(os.path.join(d, "missing.tsv"), encoding="utf8") as f:
+                missing = f.read()
+            names_ = [i["name"] for i in read_items(os.path.join(HERE, "src"))]
+        if first != 2 * len(shelf.REUSE) or len(samples) != first:
+            errors.append("見本を 1 枚目だけに敷いていない")
+        if len(laid) != 4 or sorted(laid[0] + laid[2]) != sorted(names_):
+            errors.append("地図ごとの升を敷いていない")
+        if len(set(found.values())) != 2 or any(f"\n{n}\t" not in missing for n in found.values()):
+            errors.append("置けなかった物が 2 枚の合計でない")
+    finally:
+        for k, v in saved.items():
+            setattr(shelf, k, v)
+        globals().update(real)
+        os.environ.pop("CHECKMAP_MAX_ROWS", None)
+        if env is not None:
+            os.environ["CHECKMAP_MAX_ROWS"] = env
+    return errors
+
+
+def report(label, rows):
+    """使った升・上限・残り。残りが少ないときは注意（終了コードは変えない）"""
+    print(f"[checkmap] {label}: 地図 {map_count(rows)} 枚。{usage(rows)}")
+    cap = capacity()
+    biggest = max(sum(s["section"] == r["section"] for s in rows) for r in rows if r["header"])
+    if map_count(rows) == 1 and cap - len(rows) < FEW_CELLS:
+        print(f"[checkmap] !!! 注意: 残り {cap - len(rows)} 升（新しい物は約 {(cap - len(rows)) // 2} 個）で、検証マップが 2 枚に分かれる")
+    if cap - biggest < FEW_CELLS:
+        print(f"[checkmap] !!! 注意: 一番大きい区画が {biggest} 升。1 枚の上限 {cap} 升を超えると作れない")
 
 
 def self_test_dat():
@@ -465,7 +631,7 @@ def self_test_dat():
     return errors
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--plan", action="store_true", help="ゲーム無しで一覧だけを書く")
@@ -474,8 +640,10 @@ def main():
     ap.add_argument("--prev", help="比べる前の版のタグ（例 ami-v1.10）。無ければ 00 の区画は作らない")
     ap.add_argument("--dat-dir", default=os.path.join(HERE, "src"))
     ap.add_argument("--log", help="ゲームの simu.log（-debug 3。踏切が pak にあるかを見る）。敷くときに要る")
+    ap.add_argument("--map", type=int, help="敷く地図の番号（1 から）。2 枚以上に分かれる版では要る。地図の数は <out>/maps.txt に書く")
+    ap.add_argument("--save-name", help="保存データの名前（index.md に 2 枚目以降の名前を書く）")
     ap.add_argument("--condition", action="append", default=[], help="index.md の「開くのに要るもの」の行")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     if a.self_test:
         self_test()
         return 0
@@ -489,24 +657,49 @@ def main():
         sys.exit(f"[checkmap] 置く物が 0 件: {dat_dir}")
     changed = changes(items, dat_dir, prev_src(a.prev)) if a.prev else {}
     rows = plan(items, changed)
+    maps, k = map_count(rows), a.map or 1
     ways = {i["name"] for i in items if i["obj"] == "way"}
     ng, shapes = {}, {}
     if not a.plan:
+        if maps > 1 and a.map is None:
+            sys.exit(f"[checkmap] 地図が {maps} 枚に分かれる版。--map で 1 枚ずつ敷く（ingame/checkmap.sh）")
+        if not 1 <= k <= maps:
+            sys.exit(f"[checkmap] --map {k} は無い（地図は {maps} 枚）")
+        os.makedirs(a.out, exist_ok=True)
+        if a.map:
+            with open(os.path.join(a.out, "maps.txt"), "w", encoding="utf8", newline="\n") as f:
+                f.write(f"{maps}\n")
+        state = lambda n: os.path.join(a.out, f"laid_{n}.json")
+        for n in range(1, k):  # 前の地図で置けなかった物と欠けた形を足す
+            with open(state(n), encoding="utf8") as f:
+                before = json.load(f)
+            ng.update({(side, name): why for side, name, why in before["ng"]})
+            shapes.update(before["shapes"])
+        part = [r for r in rows if r["map"] == k]
         for name in missing_crossings(items, a.log):
             ng[("", name)] = "踏切がログに登録されていない（pak に無い）"
         client = shelf.load_client()
         for side, dx in (("温暖", 0), ("降雪", SNOW_DX)):
-            out = shelf.run_squirrel(client, a.port, nut_code(rows, ja, dx, ways), 900)
+            out = shelf.run_squirrel(client, a.port, nut_code(part, ja, dx, ways), 900)
             found, short = parse_result(out)
             shapes.update(short)
             for name, why in found.items():
                 ng[(side, name)] = why
-            print(f"[checkmap] {side}側: {len(rows)} 升を敷いた", flush=True)
-            for name, nut, x, y, repl in shelf.REUSE:
+            print(f"[checkmap] {side}側: {len(part)} 升を敷いた（地図 {k} / {maps}）", flush=True)
+            for name, nut, x, y, repl in shelf.REUSE if k == 1 else []:
                 out = shelf.run_squirrel(client, a.port, shelf.reuse_code(nut, x, y, side == "降雪", repl), 600)
                 if not shelf.reuse_ok(out):
                     ng[(side, f"見本 {name}")] = out[:300].replace("\t", " ").replace("\n", " ")
-    bad = write_lists(a.out, rows, ja, changed, ng, a.condition, shapes)
+        if k < maps:
+            with open(state(k), "w", encoding="utf8", newline="\n") as f:
+                json.dump({"ng": [[*key, why] for key, why in ng.items()], "shapes": shapes}, f, ensure_ascii=False)
+            return 0
+    conditions = list(a.condition)
+    if maps > 1:
+        others = "・".join(f"{a.save_name or '<名前>'}_map{n}.sve" for n in range(2, maps + 1))
+        conditions.append(f"地図は {maps} 枚に分かれている。2 枚目以降は {others}（見本の区画は 1 枚目だけ）")
+    bad = write_lists(a.out, rows, ja, changed, ng, conditions, shapes)
+    report("今の版", rows)
     count = {k: sum(1 for v in changed.values() if v == k) for k in (CHANGE_NEW, CHANGE_DAT, CHANGE_PIC)}
     if shapes:
         print(f"[checkmap] 坂・斜めに敷けず形が欠けた物 {len(shapes)}（理由は index.tsv の shape_reason）")

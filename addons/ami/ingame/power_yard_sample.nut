@@ -11,6 +11,7 @@ local OY = 20;
 local pl = player_x(0), pub = player_x(1);
 local S = "ami_power_substation_1x1", L = "ami_power_substation_2x2";
 local report = "";
+function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }  // 降雪側の台地の高さ（game.sh が台地に敷くときに要る）
 function r(n, v) { if (v != null && v != true) report += n + "=[" + v + "]\n"; }
 function g(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
 function way(n, x0, y0, x1, y1) { r(n + " " + x0 + "," + y0, command_x.build_way(pl, g(x0, y0), g(x1, y1), way_desc_x(n), true)); }
