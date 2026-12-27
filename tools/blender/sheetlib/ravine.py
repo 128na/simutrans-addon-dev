@@ -42,6 +42,16 @@ SPLIT_REACH, SPLIT_RUN = 0.50, 0.40                             # 上の落ち�
 SPLIT_DEEP = 0.85                                               # 下の落ち口の上流に残す暗い水面の幅
 SPLIT_CREST = 0.20                                              # 下の落ち口の暗い水の帯
 SPLIT_STONES = ((0.20, -0.95, 0.34), (0.25, 0.55, 0.44))        # 暗い水面に出る石 (落ち口からの u, v, 半径)
+# 段の滝の、端の水面の泡。水面が深いので、手前へ続く隣のタイルの絵が |u| > SEAM の水面を覆う。泡が残っていると、そこで直線に切れて見えるので、手前で消す
+SEAM = TILE / 2 + WZ * math.sqrt(1.5)                           # 約 2.97（水面の深さ 13px = u で 2.03）
+SEAM_FADE = 0.5                                                 # SEAM の手前の、泡を必ず消す幅
+# 同じ所の泡の筋: (幕の幅の中の位置 0〜1, 長さの割合)。幕の足元・もり上がった泡・水面の泡を同じ筋で出し入れして、下の縁を直線にそろえない
+TONGUES = ((0.04, 0.60), (0.30, 1.0), (0.58, 0.35), (0.88, 0.95))
+TONGUE_W, TONGUE_MIN = 0.50, 0.20                               # 筋の幅の目安と、筋の間の長さの割合
+TONGUE_AWAY = 3.3                                               # 奥へ落ちる向きの、いちばん長い筋（落ち口の向こうへ先がのぞく長さ）
+TONGUE_FADE = 0.6                                               # 1 より小さいほど、白い所が短く、水面の色へ移る所が長い
+POOL_REACH = 0.25                                               # 幕の足元の出。小さくして、SEAM までに泡が薄れる長さを取る
+HEM = 0.45                                                      # 幕の足元の出入りの幅
 BANK_N, BANK_PAD = 9, 2                                         # 1 辺に並べる岸の岩の数と、隣のタイルへ延ばす数
 
 
@@ -116,6 +126,11 @@ def _stream(name, snow, pad):
 
 
 # ---------------------------------------------------------------- 滝
+def _tongues(v0, v1):
+    """段の滝の泡の筋: v → 長さの割合（TONGUE_MIN〜1）"""
+    return lambda v: max(TONGUE_MIN, *(k * smooth(1.4 - abs(v - v0 - (v1 - v0) * t) / TONGUE_W) for t, k in TONGUES))
+
+
 def _fall(kind, name, snow, pad):
     """滝の岩・落ちる水・泡・低木を置く。pad は、岸の岩を隣のタイルへ延ばすか（持ち分の中の絵だけ）"""
     n = _levels(name)
@@ -143,12 +158,13 @@ def _fall(kind, name, snow, pad):
         s.stone(u + 0.10, (v1 + 4.9) / 2, z1 + 0.02, 0.55, (4.9 - v1) / 2 + 0.1, 0.42, 0.98, 0.35, z1, clip=5.0)
         s.stone(u + 0.10, (v0 - 4.9) / 2, z1 + 0.10, 0.60, (4.9 + v0) / 2 + 0.1, 0.55, 1.0, 0.35, z1, clip=5.0)
         # 落ちる水と、足元の泡
-        reach = 0.5 if drop < 2.5 else 0.7
+        tongue = _tongues(v0, v1) if cascade and i == 0 and not (s.away and n == 2) else None      # 一番下の水面へ落ちる所（奥へ落ちる 2 段の坂では見えない）
+        reach = POOL_REACH if tongue and not s.away else 0.5 if drop < 2.5 else 0.7
         foot = u - reach
         upper = split and i > 0
         s.sheet(u, v0, v1, z0, z1, reach, 31 + 7 * i + n, 0.05 if cascade else 0.10, 0.75 if snow else 0.0,
-                **(dict(crest=SPLIT_CREST, back=LIP) if split and i == 0 else {}))
-        s.froth(foot - 0.05, v0 + 0.2, v1 - 0.2, z0, 0.44 if drop > 2.5 else 0.34 if drop > 1.5 else 0.25, SPLIT_RUN if upper else 1.0)
+                **(dict(crest=SPLIT_CREST, back=LIP) if split and i == 0 else {}), hem=tongue and (lambda v: HEM * (tongue(v) - 0.4)))
+        s.froth(foot - 0.05, v0 + 0.2, v1 - 0.2, z0, 0.44 if drop > 2.5 else 0.34 if drop > 1.5 else 0.25, SPLIT_RUN if upper else 1.0, tongue)
         if snow:
             with s.dice(s.seed * 13 + i):
                 s.icicles(foot + 0.05, v0 - 0.9, v0 + 0.05, z0 + drop * 0.80, 3, drop * 0.42)
@@ -157,11 +173,16 @@ def _fall(kind, name, snow, pad):
         vc, hw = (v0 + v1) / 2, (v1 - v0) / 2
         run = SPLIT_REACH if upper else 1.1 if i else 2.6 if cascade else 3.4
         base = -0.15 if upper else 0.10
-        s.foam(u_end, foot + 0.1, -4.4, 4.5, z0 + 0.03,
-               lambda uu, vv: 1.05 * smooth(1 - (foot - uu) / run) * smooth(1.35 - max(0, abs(vv - vc) - hw * 0.8) / 1.6) + base - 1.2 * smooth((-3.0 - uu) / 1.4), 50 + i)
+        wide = lambda vv: smooth(1.35 - max(0, abs(vv - vc) - hw * 0.8) / 1.6)
+        amount = lambda uu, vv: 1.05 * smooth(1 - (foot - uu) / run) * wide(vv) + base - 1.2 * smooth((-3.0 - uu) / 1.4)
+        if tongue:
+            far = TONGUE_AWAY if s.away else foot + SEAM
+            u_end = foot - far
+            amount = lambda uu, vv: (1.15 - 0.80 * (max(0, foot - uu) / (far * tongue(vv))) ** TONGUE_FADE + 0.3) * wide(vv) - 0.3 - (0 if s.away else 1.2 * smooth((SEAM_FADE - SEAM - uu) / SEAM_FADE))
+        s.foam(u_end, foot + 0.1, -4.4, 4.5, z0 + 0.03, amount, 50 + i)
         if upper:
             _split(s, ds[i - 1], z0)
-    _run_up(s, *ds[-1])
+    _run_up(s, *ds[-1], cascade)
     # 滝つぼの大きな石
     u, v0, v1, z0, _ = ds[0]
     s.stone(u - 2.1, v0 - 0.45, z0 + 0.15, 0.75, 0.62, 0.62, 1.02, 0.35, z0)
@@ -184,11 +205,16 @@ def _split(s, lower, z):
             s.stone(u + du, v, z + 0.14, r * 0.9, r * 1.2, r, 1.0, 0.2, z - 0.25)
 
 
-def _run_up(s, u, v0, v1, z0, z1):
-    """落ち口へ引き寄せられる上の流れ。奥へ落ちる向きでは滝の面が見えないので、白波を長く・濃くして、ふちの石を足す"""
+def _run_up(s, u, v0, v1, z0, z1, cascade):
+    """落ち口へ引き寄せられる上の流れ。奥へ落ちる向きでは滝の面が見えないので、白波を長く・濃くして、ふちの石を足す。
+    段の滝の奥へ落ちる向きは、上流の隣のタイルが覆う所（SEAM）の手前で、長さの違う筋にして消す"""
     wide = 0.3 if s.away else 0.0
     run, k = (min(3.2, 4.5 - u), 0.95) if s.away else (2.4, 0.60)
-    s.foam(u + 0.3 - wide, min(u + run, 4.4), v0 - wide, v1 + wide, z1 + 0.03, lambda uu, vv: k * smooth(1.15 - (uu - u) / run), 70, 0.22)
+    amount = lambda uu, vv: k * smooth(1.15 - (uu - u) / run)
+    if cascade and s.away:
+        tongue = _tongues(v0, v1)
+        amount = lambda uu, vv: 1.10 - 0.70 * max(0, uu - u) / ((SEAM - u) * (0.5 + 0.5 * tongue(vv))) - 1.2 * smooth((uu - SEAM + SEAM_FADE) / SEAM_FADE)
+    s.foam(u + 0.3 - wide, min(u + run, 4.4), v0 - wide, v1 + wide, z1 + 0.03, amount, 70, 0.22)
     if s.away:
         for v, r in ((v0 + 1.5, 0.42), (v1 - 1.2, 0.50)):
             s.stone(u + 0.25, v, z1 + 0.14, r, r * 1.05, r * 0.85, 1.0, 0.0, z1)
