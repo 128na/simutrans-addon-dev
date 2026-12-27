@@ -66,6 +66,9 @@ foreach (o in ORIGINS) {
   house("ami_lighthouse_red", 30, 21, 0); house("ami_lighthouse_white", 37, 21, 0);
   // 灯台の 4 向き（左から 0〜3）。上が赤、下が白
   for (local d = 0; d < 4; d++) { house("ami_lighthouse_red", 40 + 2 * d, -7, d); house("ami_lighthouse_white", 40 + 2 * d, -5, d); }
+  local towers = [[30, 21], [37, 21]];
+  for (local d = 0; d < 4; d++) { towers.append([40 + 2 * d, -7]); towers.append([40 + 2 * d, -5]); }
+  foreach (p in towers) if (tile(p[0], p[1]).find_object(mo_building) == null) report += "灯台が無い " + p[0] + "," + p[1] + "\n";
 }
 gui.close_all_windows();
 return report == "" ? "ok\n" : "check\n" + report;

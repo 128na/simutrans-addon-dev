@@ -1,4 +1,4 @@
-# AMI: ami_quay_wall_stop（CC BY 4.0）。岸壁の護岸の、1×1 の船の停留所。シートは blender/render.py が描く（quay.py）
+# AMI: ami_quay_wall_stop（CC BY 4.0）。岸壁の護岸の、1×1 の船の停留所。シートは blender/render.py が描く（breakwater.py）
 obj=building
 name=ami_quay_wall_stop
 copyright=AMI (CC BY 4.0)

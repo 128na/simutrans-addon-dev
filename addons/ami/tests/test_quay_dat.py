@@ -40,6 +40,12 @@ class QuayDat(unittest.TestCase):
         for stop in STOPS:
             self._check_stop(stop)
 
+    def test_wall_stop_costs_the_same_as_the_plain_stop(self):
+        def values(stop):
+            keys = ("cost=", "maintenance=", "capacity=", "level=")
+            return [line for line in read("src", stop).splitlines() if line.startswith(keys)]
+        self.assertEqual(values("ami_quay_wall_stop"), values("ami_quay_stop"))
+
     def _check_stop(self, stop):
         text = read("src", stop)
         # 維持費は 0: 荷を扱わない飾りで岸に沿って何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる（建物の版には掛からない）

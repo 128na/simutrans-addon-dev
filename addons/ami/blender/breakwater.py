@@ -12,6 +12,8 @@
 - 足元は岸壁の天端と同じ舗装。列 = layout（扉の向き。0 = 南、1 = 東、2 = 北、3 = 西）、行 0・1 = 夏・雪の奥の絵、行 2・3 = 夏・雪の灯（手前の絵。半透明）
 - 赤と緑の光る色は昼も夜も同じ色（本体の表）なので、そのまま塗ると昼も光って見える。灯は半透明で重ね、下のガラスの色を先に逆向きに直しておく。
   昼は重ねた後がガラスの色になり、夜は下のガラスだけが暗くなって灯の色が残る
+- 夜の灯の明るさは、昼の色の同じ成分（赤い灯なら R）を超えられない（超える濃さで重ねると、昼も赤・緑に光る）。レンズはその上限まで使ってある。
+  夜に目立たせるには、昼に明るい周り（灯器の枠・丸屋根の縁・回廊）へも照り返し GLOW を重ね、光る面を広げる
 """
 import math
 
@@ -118,7 +120,9 @@ DOOR, FRAME = (70, 86, 96), (150, 152, 150)
 PANE = (44, 56, 66)
 GLASS = (112, 134, 146)      # 灯器のガラスの昼の色
 SNOWLESS = {DOOR, PANE} | {p[1] for p in PAINTS.values()}
-LENS, RIM = 21, 14           # 灯の濃さ（31 段のうちの段。レンズとガラスの縁）。本体の計算が粗い 8・16・24 段は使わない
+LENS, RIM = 21, 14           # 灯の濃さ（31 段のうちの段。レンズと、ガラスの縁の下限）
+GLOW = (1.0, 1.0, 0.70)      # ガラスの縁・その外の 1 画素目・2 画素目の灯の濃さ（昼の色が変わらない上限に対する割合）
+COARSE = (8, 16, 24)         # 本体の計算が粗い段。使わない
 
 
 class Kit(F.Kit):
@@ -182,7 +186,7 @@ def tower(k, body, rail, light):
 
 
 def _tower_cell(cell, paint, layout, snow):
-    """1 つの向きのセル（RGBA。アルファは 0 か 255）と、ガラスの画素"""
+    """1 つの向きのセル（RGBA。アルファは 0 か 255）と、ガラスの画素、塔の画素"""
     core.clear_models()
     side = core.TILE + 2 * quay.PAD
     ground = core.mesh_object("ground", *core.box(0, 0, -0.5, side, side, 1.0), snow or quay.top_material())
@@ -205,23 +209,38 @@ def _tower_cell(cell, paint, layout, snow):
     img = np.where(dia[..., None], own * a + full * (1 - a) + 0.5, own).astype(np.uint8)
     img[..., 3] = np.where(dia | solid, 255, 0)
     code = C._code(C.MASK_NAMES.index(light))
-    return img, solid & (mask[..., 3] >= 128) & (abs(mask[..., 0].astype(int) - code) < 6)
+    return img, solid & (mask[..., 3] >= 128) & (abs(mask[..., 0].astype(int) - code) < 6), solid
 
 
-def _lamp(rgb, glass, paint):
-    """ガラスの画素 glass の下の色を直した rgb と、手前の絵のセル（RGBA）。中ほどの丸い所をレンズにする"""
+def _grow(m):
+    """画素の集まり m を上下左右に 1 画素広げる"""
+    return m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+
+
+def _lamp(rgb, glass, solid, paint):
+    """灯を重ねる画素の下の色を直した rgb と、手前の絵のセル（RGBA）、灯を重ねる画素。
+
+    ガラスの中ほどの丸い所をレンズにし、ガラスの縁と、周りの 2 画素の塔（solid）に照り返しを付ける"""
     light, lens_rgb = np.array(core.SPECIAL[PAINTS[paint][2]][0], np.float32), np.array(PAINTS[paint][3], np.float32)
-    front = np.zeros((*glass.shape, 4), np.uint8)
     ys, xs = np.nonzero(glass)
     cy, cx, ry, rx = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2, np.ptp(ys) / 2 + 0.5, np.ptp(xs) / 2 + 0.5
-    lens = ((ys - cy) / ry) ** 2 + ((xs - cx) / rx) ** 2 < 0.50
-    level = np.where(lens, LENS, RIM)
-    want = np.where(lens[:, None], lens_rgb, rgb[ys, xs].astype(np.float32))
-    a = (level / 32)[:, None]
-    rgb[ys, xs] = np.clip((want - a * light) / (1 - a), 0, 255).astype(np.uint8)
-    front[ys, xs, :3] = light.astype(np.uint8)
-    front[ys, xs, 3] = 255 - 8 * (31 - level)
-    return front
+    yy, xx = np.indices(glass.shape)
+    lens = glass & (((yy - cy) / ry) ** 2 + ((xx - cx) / rx) ** 2 < 0.50)
+    want = np.where(lens[..., None], lens_rgb, rgb.astype(np.float32))
+    # 昼の色を変えずに重ねられる濃さの上限（下の色が 0〜255 に収まる濃さ）
+    limit = 32 * np.minimum(want / light, (255 - want) / np.maximum(255 - light, 1e-3)).min(axis=-1)
+    near = _grow(glass)
+    share = np.select([glass, near & solid, _grow(near) & solid], GLOW, 0.0)
+    level = np.minimum(limit * share, 31).astype(int)
+    level = np.where(lens, LENS, np.where(glass, np.maximum(level, RIM), level))
+    level -= np.isin(level, COARSE)
+    lit = level > 0
+    a = (level / 32)[..., None]
+    front = np.zeros((*glass.shape, 4), np.uint8)
+    rgb[lit] = np.clip((want - a * light) / (1 - a), 0, 255).astype(np.uint8)[lit]
+    front[lit, :3] = light.astype(np.uint8)
+    front[lit, 3] = (255 - 8 * (31 - level))[lit]
+    return front, lit
 
 
 def tower_sheet(name, paint, snow):
@@ -232,12 +251,12 @@ def tower_sheet(name, paint, snow):
     out[..., :3] = core.TRANSPARENT
     for season in (0, 1):
         for layout in range(LAYOUTS):
-            img, glass = _tower_cell(f"{name}_{layout}{'_snow' if season else ''}", paint, layout, snow() if season else None)
+            img, glass, solid = _tower_cell(f"{name}_{layout}{'_snow' if season else ''}", paint, layout, snow() if season else None)
             rgb, _ = C.finalize(img)
-            lamp = _lamp(rgb, glass, paint)
+            lamp, lit = _lamp(rgb, glass, solid, paint)
             back, front = (out[r * n:(r + 1) * n, layout * n:(layout + 1) * n] for r in (season, season + 2))
             back[..., :3], back[..., 3] = rgb, 255
-            front[glass] = lamp[glass]
-            front[~glass, 3] = 255
+            front[lit] = lamp[lit]
+            front[~lit, 3] = 255
     C.save_rgba(R.sheet_path(name + ".png"), out)
     print(f"[sheet] {name}")
