@@ -1,14 +1,20 @@
 """温泉街の紙の灯り（#1580）の確かめ。Blender は使わず、描き終えた src/ を読む。
 
-期待は決まりで書く: 紙は light_white 1 に window_lit1 2 の割合で混ぜる（夜が石灯籠の橙に寄る）。混ぜ忘れや割合の逆を見つける。
+期待は決まりで書く: 紙は light_white 約 1 に window_lit1 約 2 の割合（夜が石灯籠の橙に寄る）。塗り忘れや割合の逆を見つける。
+白は面の中ほどにまとめ、交互の点々にしない。
 """
 import os
+import sys
 import unittest
+from unittest import mock
 
 import numpy as np
 from PIL import Image
 
-SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+SRC = os.path.join(AMI, "src")
+PATHS = [os.path.join(AMI, "blender"), os.path.join(AMI, "..", "..", "tools", "blender")]
+STUBS = ("bpy", "bmesh", "mathutils", "mathutils.geometry", "mathutils.bvhtree", "bpy_extras", "bpy_extras.object_utils")
 WHITE = (0xE3, 0xE3, 0xFF)
 LIT = (0xC1, 0xB1, 0xD1)
 SHEETS = ["ami_ryokan_2f", "ami_ryokan_3f", "ami_ryokan_copper", "ami_ryokan_garden",
@@ -22,6 +28,24 @@ def opaque(a, color):
 
 
 class WarmPaperTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in STUBS}), mock.patch.object(sys, "path", PATHS + sys.path):
+            from warm_paper import warm
+        cls.warm = staticmethod(warm)
+
+    def test_white_is_one_patch_inside_the_face(self):
+        a = np.zeros((16, 16, 4), np.uint8)
+        a[2:11, 3:9] = WHITE + (255,)
+        self.warm(a)
+        white = (a[..., :3] == WHITE).all(-1) & (a[..., 3] == 255)
+        self.assertEqual(int(white.sum()), 18)  # 54 画素の 3 分の 1
+        self.assertEqual(int(((a[..., :3] == LIT).all(-1)).sum()), 36)
+        ys, xs = np.nonzero(white)
+        for y, x in zip(ys, xs):  # どの白の画素も、上下左右の 2 つ以上が白（点々にならない）
+            self.assertGreaterEqual(int(white[y - 1, x]) + int(white[y + 1, x]) + int(white[y, x - 1]) + int(white[y, x + 1]), 2)
+        self.assertFalse(white[10].any())  # 下の縁は橙
+
     def test_ratio(self):
         for name in SHEETS:
             with self.subTest(name=name):
