@@ -57,6 +57,7 @@
     src/ami_sign_plaza_<種類>.png  歩道・広場の小物（clock・bench・board。4 向きの絵。plaza_items.py。#1456）
     src/ami_footbath_*.png・ami_onsen_*.png  足湯・源泉のやぐら・湯けむり（向き 4 つ、夏・雪の奥の絵と湯気 8 コマ。onsen.py。#1509）
     src/ami_ropeway_<物>.png         ロープウェイの索・支柱・ゴンドラ・駅（ropeway.py・ropeway_models.py。#1513）
+    src/ami_fishing_<物>.png         漁港の飾り（網干し場・漁具・引き揚げた船。4 向き、夏・雪。fishing.py。#1643）
     src/ami_quay_<形>.png            岸壁の護岸（straight・corner・inner の建物と、stop の船の停留所。水の側 4 向き、夏・雪。quay.py。#1638）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
@@ -103,6 +104,7 @@ import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523�
 import power_yard  # noqa: E402  見た目だけの変電設備（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
+import fishing  # noqa: E402  漁港の飾り（#1643）
 import quay  # noqa: E402  岸壁の護岸と明るいコンクリートの舗装（#1638）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
@@ -1816,6 +1818,8 @@ SHEETS[catalog.QUAY_PAVING] = lambda: quay.paving_sheet(catalog.QUAY_PAVING, SID
 SHEETS[catalog.QUAY_STOP] = lambda: quay.sheet(catalog.QUAY_STOP, "stop", ROAD_SNOW)
 for _name, _kind in catalog.QUAY_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: quay.sheet(n, k, ROAD_SNOW, catalog.QUAY_PAVING, catalog.QUAY_STOP))(_name, _kind)
+for _name, _v in catalog.FISHING_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, v: lambda: fishing.sheet(n, *v, ROAD_SNOW))(_name, _v)
 # 高架の歩道（ami_sidewalk_elev）: 敷石は ami_sidewalk と同じ。板の下に、道路の高架と同じ深さの基盤と躯体（材質も道路の高架と同じ）。
 # 柱は描かない（道路用の橋脚 ami_pier_road を真下に敷く。上端は道路の高架の躯体の下面で、深さが同じなので合う）
 # 雪の坂の色は地上の歩道と同じ合わせ方。2 段の坂も斜面で、1 段より明暗が強いので、1 段と同じ明るさになる値を足す。範囲は坂の面だけの緑の値で、
