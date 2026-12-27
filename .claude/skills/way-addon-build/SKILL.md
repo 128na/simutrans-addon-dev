@@ -101,6 +101,7 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 手で見るもの（忘れても止まらない）:
 
 - `release/readme.txt` の行の中の説明の文（pak の行そのものは上の表の `release.py --check` が止める）
+- 物の名前を手で並べているテスト（`addons/ami/tests/test_*_dat.py` の `NAMES`・`WANT`・`COSTS` など。今ある系統に物を足すときは、その系統のテストの並びにも足す。足し忘れても落ちず、新しい物が確かめられないだけになる）
 - 物ごとの文書 `docs/objects/<種類>.md`。新しい文書なら README の「物ごとの作り」の表に 1 行
 - README の名前の表（新しい名前の形のとき）
 - `lineup.py` の `WAYTYPES` と `catalog.py` の `NAME_KINDS` の `label`（種類の呼び方。名前の頭が今ある行に当たると、way-object のほかは呼び方を足し忘れても止まらない）
