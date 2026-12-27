@@ -302,7 +302,7 @@ CC BY 4.0。
 
 ## 必要なもの
 
-- Blender 4.5 LTS。描画の道具は、環境変数 `SHEET_BLENDER`（`blender.exe` の場所）、無ければ `PATH` の `blender` を使う（`render_parallel.py` は `--blender` でも渡せる）。どちらも無ければ止まる。ユーザーの環境変数への設定は、PowerShell で 1 回次を流し、ターミナルやアプリを開き直す（下の PowerShell の例の `$env:SHEET_BLENDER` もこれ）:
+- Blender 4.5 LTS（同梱の Python は 3.11。Blender が読むスクリプトは 3.11 で読める書き方にする。3.12 からの構文は `ruff.toml` の `target-version` で CI が落とす。2026-12-27、#1653）。描画の道具は、環境変数 `SHEET_BLENDER`（`blender.exe` の場所）、無ければ `PATH` の `blender` を使う（`render_parallel.py` は `--blender` でも渡せる）。どちらも無ければ止まる。ユーザーの環境変数への設定は、PowerShell で 1 回次を流し、ターミナルやアプリを開き直す（下の PowerShell の例の `$env:SHEET_BLENDER` もこれ）:
 
   ```powershell
   [Environment]::SetEnvironmentVariable("SHEET_BLENDER", "<blender.exe の場所>", "User")
