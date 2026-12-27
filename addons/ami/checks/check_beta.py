@@ -340,9 +340,16 @@ def self_test():
                                      ("数える範囲が読めない", "count_lib.sh", layout, "")):
         if not any(word in e for e in check_layout(many, text, count)):
             errors.append(f"見逃した: {label}")
+    # 境界の両側（481 本は 5 列で東端 x=79、数える範囲は x=192 の手前まで）と、トンネルの物を列に数えないこと
+    under = items(*[{**way, "name": f"w{i}"} for i in range(480)], {"obj": "tunnel", "name": "t"}, {**way, "name": "ami_power_275_under"})
+    for label, want, data, dx in (("way の列のすぐ東は通す", True, many, 60), ("way の列と 1 タイル重なる", False, many, 59),
+                                  ("数える範囲の端は通す", True, many, 165), ("数える範囲の端に 1 タイル入る", False, many, 166),
+                                  ("トンネルと地下の way は way の列に数えない", True, under, 48)):
+        if (not check_layout(data, layout.replace("= 150", f"= {dx}"), lib)) != want:
+            errors.append(f"列の位置の判定が違う: {label}")
     if errors:
         sys.exit("[check_beta] self-test 失敗: " + " / ".join(errors))
-    print(f"[check_beta] self-test ok（見つける {len(bad) + len(expected) + 4}）")
+    print(f"[check_beta] self-test ok（見つける {len(bad) + len(expected) + 6}）")
 
 
 def main():
