@@ -1185,6 +1185,22 @@ ami_power_500
 Power line 500 kV (AMI)
 ami_power_500r
 Power line 500 kV (red and white) (AMI)
+ami_ropeway_cable
+Ropeway cable (AMI)
+ami_ropeway_tower_tube
+Ropeway tower, tubular (AMI)
+ami_ropeway_tower_truss
+Ropeway tower, lattice (AMI)
+ami_ropeway_base
+Ropeway base station\n\n(AMI)
+ami_ropeway_summit
+Ropeway summit station\n\n(AMI)
+ami_ropeway_hall
+Ropeway station hall\n\n(AMI)
+ami_ropeway_tram
+Aerial tram cabin (AMI)
+ami_ropeway_cabin
+Gondola lift cabin (AMI)
 ami_ravine_fall
 Mountain stream (waterfall) (AMI)
 ami_ravine_cascade

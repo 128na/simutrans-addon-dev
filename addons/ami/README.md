@@ -44,6 +44,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0051](../../docs/adr/0051-ami-include-pickup-parking.md): 送迎の駐車場とタクシー待機場（名所の建物）を足す
 - [ADR 0052](../../docs/adr/0052-ami-include-large-station-buildings.md): 4〜6 階建ての大きい駅の建物 3 物を足す
 - [ADR 0054](../../docs/adr/0054-ami-add-ground-catenary-poles.md): 壁の無い地上の線路の架線（柱つき・柱なし）を足す
+- [ADR 0056](../../docs/adr/0056-ami-ropeway-separate-pak-with-gondolas.md): ロープウェイは別の pak にし、車両はゴンドラだけを入れる
 
 ## 目的と中身
 
@@ -98,6 +99,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 岩の建物 | `ami_rock_cliff`（岩壁）・`ami_rock_field`（岩場）。谷川の脇に置く名所の建物（公共事業者）。向きは 4 つ。#1512 |
 | 水路の踏切 | `ami_crossing_<線路\|道路>_canal`（例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。#117・#1056）。渡る水の道は pak128 の運河か `ami_canal_scenic` |
 | 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。#663） |
+| ロープウェイ（`ami_ropeway.pak`。全部入りの `ami.pak` には入れない） | 索（monorail の way）・支柱・山麓と山頂の駅・駅舎・ゴンドラ（#1513・ADR 0056。[作り](docs/objects/ropeway.md)。名前は `ami_ropeway_*`） |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
@@ -206,6 +208,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [onsen-bridge.md](docs/objects/onsen-bridge.md) | 温泉街の橋（朱塗りの反り橋・木の小橋） |
 | [power.md](docs/objects/power.md) | 高圧の送電線 |
+| [ropeway.md](docs/objects/ropeway.md) | 斜面を登るロープウェイ |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、参道の鳥居 |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |

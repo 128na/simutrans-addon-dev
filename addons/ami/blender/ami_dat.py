@@ -1609,6 +1609,90 @@ def depot_floor_keys(kind, src):
     return next(o for o in check_lib.read_dats(src) if o["name"] == name)["keys"]
 
 
+# 斜面を登るロープウェイ（#1513。ADR 0056）。シートの並びは blender/ropeway.py（docs/objects/ropeway.md の「作り」）。
+# セルの中のタイルの中心は (128, 159) で、描画位置は -64,-64（pak128。大きさに合わせて掛ける）
+ROPEWAY_OFFSET = f"{-64 * sheet_settings.SCALE},{-64 * sheet_settings.SCALE}"
+# 値（dat の値は 1/100 cr）。索は懸垂式モノレール（30000・600）の 2/3。駅は AMI の駅（STATION_STOP_VALUES）と同じ、駅舎は駅舎（STATION_HOUSE_VALUES）と同じ。
+# 支柱は 2 マスなぞって 1 本立てる（2 マス分の費用がかかる）ので、1 マスは半分の値にする。3〜4 マスに 1 本で、AMI の電化（CATENARY_VALUES の 4000・100）と桁がそろう
+ROPEWAY_CABLE_VALUES = dict(waytype="monorail_track", speed=45, cost=20000, maintenance=300, intro_year=1900)
+ROPEWAY_TOWER_VALUES = dict(cost=8000, maintenance=150, intro_year=1900, topspeed=999)
+ROPEWAY_VEHICLES = {  # 名前: (車両の長さ, 最高速度, 定員, 価格, 走行費（1 km あたり）)
+    catalog.ROPEWAY_GONDOLAS[0]: (8, 36, 101, 4500000, 90),  # 交走式
+    catalog.ROPEWAY_GONDOLAS[1]: (4, 20, 8, 600000, 15)}  # 循環式
+# way のシートの列。行 0 が夏、行 1 が雪。端（s・e・n・w）は索が折り返す滑車
+ROPEWAY_WAY_COLS = {"[-]": 0, "[ns]": 0, "[ew]": 1, "[s]": 2, "[e]": 3, "[n]": 4, "[w]": 5, "[sw]": 14, "[nw]": 15, "[ne]": 16, "[se]": 17,
+                    "[nse]": 18, "[nsw]": 19, "[new]": 20, "[sew]": 21, "[nsew]": 22}
+ROPEWAY_SLOPES = ("[12]", "[9]", "[3]", "[6]")  # imageup・imageup2 のキー（列 6〜9・10〜13 の順）
+ROPEWAY_WAY_ICON, ROPEWAY_WAY_CURSOR = (0, 23), (0, 24)
+ROPEWAY_TOWER_ICON, ROPEWAY_TOWER_CURSOR = (0, 12), (0, 13)
+ROPEWAY_STATION_ICON, ROPEWAY_STATION_CURSOR = (0, 4), (1, 4)
+ROPEWAY_GONDOLA_DIRS = ("n", "w", "s", "e", "nw", "sw", "se", "ne")  # 車両のシートの列 0〜7
+# 斜めの索はマスの中心を通らないので、支柱の絵は索の真ん中へずらす（pak128 の画素）: 向き -> (シートの列, 描画位置)
+ROPEWAY_TOWER_DIAG = {"[sw]": (10, (-96, -64)), "[ne]": (10, (-32, -64)), "[nw]": (11, (-64, -80)), "[se]": (11, (-64, -48))}
+
+
+def ropeway_way_dat_text(name):
+    out = _head(f"# AMI: {name}（CC BY 4.0）。ロープウェイの索（車両オフセット量で 1 マス複線にする）。シートは blender/render.py が描く（ropeway.py）",
+                "way", name, ROPEWAY_CABLE_VALUES["intro_year"],
+                after=[*_way_values(ROPEWAY_CABLE_VALUES, topspeed=ROPEWAY_CABLE_VALUES["speed"]), "system_type=0", "draw_as_ding=1",
+                       f"icon=> {name}.{_cell(ROPEWAY_WAY_ICON)}", f"cursor={name}.{_cell(ROPEWAY_WAY_CURSOR)},{ROPEWAY_OFFSET}"])
+    for season in (0, 1):
+        for idx, col in ROPEWAY_WAY_COLS.items():
+            out.append(f"image{idx}[{season}]={name}.{season}.{col},{ROPEWAY_OFFSET}")
+        for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
+            out.append(f"diagonal{idx}[{season}]={name}.{season}.{ROPEWAY_WAY_COLS[idx]},{ROPEWAY_OFFSET}")
+        for i, idx in enumerate(ROPEWAY_SLOPES):
+            out.append(f"imageup{idx}[{season}]={name}.{season}.{6 + i},{ROPEWAY_OFFSET}")
+            out.append(f"imageup2{idx}[{season}]={name}.{season}.{10 + i},{ROPEWAY_OFFSET}")
+    return NL.join(out) + NL
+
+
+def ropeway_tower_dat_text(name):
+    out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。ロープウェイの支柱（2 マスなぞって 1 本立てる飾り。電化はしない）。シートは blender/render.py が描く（ropeway.py）",
+                       name, ROPEWAY_TOWER_VALUES, "monorail_track", "monorail_track", name,
+                       icon=_cell(ROPEWAY_TOWER_ICON), cursor=_cell(ROPEWAY_TOWER_CURSOR))
+    out = [f"cursor={name}.{_cell(ROPEWAY_TOWER_CURSOR)},{ROPEWAY_OFFSET}" if line.startswith("cursor=") else line for line in out]  # 絵と同じ描画位置
+    scale = sheet_settings.SCALE
+
+    def pair(key, idx, col, offset=None):
+        off = ROPEWAY_OFFSET if offset is None else f"{offset[0] * scale},{offset[1] * scale}"
+        return [f"{side}{key}{idx}={name}.{row}.{col},{off}" for side, row in (("back", 0), ("front", 1))]
+
+    # 本体は支柱の向きを、なぞった向きだけで決める（1 マスだけ置くと [-] になり、索の向きは見ない。obj/wayobj.cc の calc_image）。
+    # 2 マスなぞると両端が逆向き（[s] と [n]、[e] と [w]）になるので、[n]・[w] を空にして、向きの合った 1 本だけを立てる
+    for idx, col in (("[-]", 0), ("[ns]", 0), ("[s]", 0), ("[ew]", 1), ("[e]", 1)):
+        out += pair("image", idx, col)
+    out += [f"{side}image{idx}=-" for idx in ("[n]", "[w]") for side in ("back", "front")]
+    for i, idx in enumerate(ROPEWAY_SLOPES):
+        out += pair("imageup", idx, 2 + i) + pair("imageup2", idx, 6 + i)
+    for idx, (col, offset) in ROPEWAY_TOWER_DIAG.items():
+        out += pair("image", idx, col, offset) + pair("diagonal", idx, col, offset)
+    return NL.join(out) + NL
+
+
+def ropeway_station_dat_text(name):
+    """駅（stop）と駅舎（extension）。シートは行 0・1 が夏の奥・手前、行 2・3 が雪の奥・手前、列 0〜3 が索の出る向き（南・東・北・西）、列 4 がアイコン・カーソル。
+    駅舎は、本体が選ぶ向き 0 で入口が南になるように列を 2 ずらす"""
+    hall = name == catalog.ROPEWAY_HALL
+    turn = 2 if hall else 0
+    cells = [(key, layout, 0, 0, season, (2 * season + front, (layout + turn) % 4))
+             for season in (0, 1) for layout in range(4) for front, key in enumerate(("backimage", "frontimage"))]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。ロープウェイの{'駅舎' if hall else '駅'}。シートは blender/render.py が描く（ropeway.py）",
+                         name, PLATFORM_INTRO_YEAR, "extension" if hall else "stop", "monorail_track",
+                         STATION_HOUSE_VALUES if hall else STATION_STOP_VALUES, "1,1,4", ROPEWAY_STATION_ICON, ROPEWAY_STATION_CURSOR,
+                         cells, enables=("enables_pax=1",), offset=ROPEWAY_OFFSET)
+
+
+def ropeway_vehicle_dat_text(name):
+    length, speed, seats, cost, running = ROPEWAY_VEHICLES[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。ロープウェイのゴンドラ。シートは blender/render.py が描く（ropeway.py）", "vehicle", name, 1900,
+                after=["waytype=monorail_track", "engine_type=battery", "freight=Passagiere", f"payload={seats}", f"speed={speed}",
+                       "power=200", "gear=200", "weight=4", f"length={length}", f"cost={cost}", f"runningcost={running}",
+                       "constraint[prev][0]=none", "constraint[next][0]=none"])
+    out += [f"emptyimage[{d}]={name}.0.{i},{ROPEWAY_OFFSET}" for i, d in enumerate(ROPEWAY_GONDOLA_DIRS)]
+    return NL.join(out) + NL
+
+
 def raise_cursor(text):
     """dat の文の cursor= の offset を check_lib.CURSOR_RAISE だけ上げる（roadsign は上げない。#1411）。書き出す直前に通すので、
     物ごとの dat の作り方は置く絵と同じ offset のままでよい"""
@@ -1806,6 +1890,13 @@ def write_all():
     for name in catalog.TOLLGATES:
         put(name, tollgate_dat_text(name))
     put(catalog.RAIL_TURNTABLE, turntable_dat_text(catalog.RAIL_TURNTABLE))
+    put(catalog.ROPEWAY_CABLE, ropeway_way_dat_text(catalog.ROPEWAY_CABLE))  # ロープウェイ（#1513）
+    for name in catalog.ROPEWAY_TOWERS:
+        put(name, ropeway_tower_dat_text(name))
+    for name in (*catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):
+        put(name, ropeway_station_dat_text(name))
+    for name in catalog.ROPEWAY_GONDOLAS:
+        put(name, ropeway_vehicle_dat_text(name))
     for name, key in catalog.ROADSIGNS.items():
         put(name, roadsign_dat_text(name, key))
     for name, one_way in catalog.ROADSIGN_CROSSWALKS.items():

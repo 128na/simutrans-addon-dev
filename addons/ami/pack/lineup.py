@@ -36,11 +36,11 @@ WAYTYPES = {
     "maglev_track": "リニア",
     "narrowgauge_track": "狭軌",
 }
-OBJ_ORDER = ("way", "bridge", "tunnel", "way-object", "crossing", "building")
+OBJ_ORDER = ("way", "bridge", "tunnel", "way-object", "crossing", "building", "vehicle")
 COLUMNS = ("名前", "日本語の名前", "種類", "最高速度", "購入費", "維持費", "登場年")
 NOTE = (
     "この一覧はアドオンの定義（dat）から自動で作っています。最高速度は km/h、購入費は cr、維持費は cr/月です。"
-    "壁・柵・電柱・橋脚・歩道・盛土・路面表示・転車台・車庫・空港の道・料金所は速度の欄を空けています。踏切の最高速度は「道路/線路」の順です。"
+    "壁・柵・電柱・橋脚・歩道・盛土・路面表示・転車台・車庫・空港の道・料金所・ロープウェイの支柱と駅は速度の欄を空けています。ゴンドラの維持費の欄は空けています（走行費は 1 km ごとに掛かります）。踏切の最高速度は「道路/線路」の順です。"
 )
 
 
@@ -115,7 +115,7 @@ def speed(o):
         return "/".join(o.get(f"speed[{i}]", "?") for i in (0, 1))
     if t in ("way-object", "building", "roadsign") or not catalog.name_kind(o.get("name", "")).speed:
         return ""
-    return o.get("topspeed", "")
+    return o.get("speed" if t == "vehicle" else "topspeed", "")
 
 
 def ja_names(path=JA_TAB):

@@ -55,6 +55,7 @@
     src/ami_stop_*.png        停車枠の停留所（rotary）と、屋根つきのバス停・タクシー乗り場（shelter。#1454）
     src/ami_sign_plaza_<種類>.png  歩道・広場の小物（clock・bench・board。4 向きの絵。plaza_items.py。#1456）
     src/ami_footbath_*.png・ami_onsen_*.png  足湯・源泉のやぐら・湯けむり（向き 4 つ、夏・雪の奥の絵と湯気 8 コマ。onsen.py。#1509）
+    src/ami_ropeway_<物>.png         ロープウェイの索・支柱・ゴンドラ・駅（ropeway.py・ropeway_models.py。#1513）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
@@ -94,6 +95,7 @@ import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と
 import onsen  # noqa: E402  足湯・源泉のやぐら・湯けむり（#1509）
 import power  # noqa: E402  高圧の送電線（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
+import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
@@ -2174,6 +2176,15 @@ for _n, _k in catalog.ONSEN_BRIDGES.items():
     SHEETS[_n] = (lambda n, k: lambda: onsen_bridge.sheet(n, k))(_n, _k)
 for _n, _b in catalog.ONSEN_BRIDGE_ROADS.items():
     SHEETS[_n] = (lambda n, k: lambda: onsen_bridge.sheet(n, k, road=True))(_n, catalog.ONSEN_BRIDGES[_b])
+
+# 斜面を登るロープウェイ（#1513）: 索・支柱・駅・ゴンドラ（ropeway.py。並びはそのファイルの先頭）
+SHEETS[catalog.ROPEWAY_CABLE] = lambda: ropeway.cable_sheet(catalog.ROPEWAY_CABLE)
+for _n, _k in zip(catalog.ROPEWAY_TOWERS, ("tube", "truss")):
+    SHEETS[_n] = (lambda n, k: lambda: ropeway.tower_sheet(n, k))(_n, _k)
+for _n, _k in zip((*catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL), ("base_station", "summit_station", "base_hall")):
+    SHEETS[_n] = (lambda n, k: lambda: ropeway.station_sheet(n, k))(_n, _k)
+for _n, _k in zip(catalog.ROPEWAY_GONDOLAS, ("tram", "cabin")):
+    SHEETS[_n] = (lambda n, k: lambda: ropeway.gondola_sheet(n, k))(_n, _k)
 
 # 描いた後に灰色の段をそろえるシート（tools/blender/level_greys.py。掛けて良くなる絵の見分けは docs/reference/pak-image-color.md）。
 # 自分の絵に掛けるときは、シートの名前をここに足す
