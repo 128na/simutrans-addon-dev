@@ -57,16 +57,17 @@ SNOW_GAP = 0.05                 # 生け垣の雪の切れ目の広さ（_hedge_
 ASPHALT = (97, 98, 101)
 PAINT = (236, 236, 231)
 KERB_TOP, KERB_TOP_SNOW = (164, 162, 154), (222, 223, 230)
-SNOW = (229, 231, 241)
+SNOW = (221, 229, 240)
 WET = 0.88                      # 雪の絵の濡れた路面の明るさ
 TEXTURE_GAIN = 1 / 0.71         # 平らな面に当たる光の分を戻して、地面の絵の色のまま出す
 
 # 雪の濃さ（0 = 路面、1 = 雪）
-SNOW_STALL = 0.10               # 枠の中（車の下・乗り降りする所）
-SNOW_EMPTY = 0.22               # 空いた枠に残る雪（足す分）
-SNOW_AISLE = 0.30               # 通路
-SNOW_RUT = 0.28                 # わだちで減る割合
-SNOW_KERB = 0.70                # 縁石の足もとへ寄せた雪
+SNOW_STALL = 0.76               # 枠の中（白線がうっすら透ける）
+SNOW_EMPTY = 0.18               # 空いた枠に積もる雪（足す分）
+SNOW_AISLE = 0.66               # 通路（車が通って薄い）
+SNOW_RUT = 0.50                 # わだちで減る割合
+SNOW_CAR = 0.62                 # 停めた車の下で減る割合
+SNOW_KERB = 0.95                # 縁石の足もとへ寄せた雪
 
 # 夜の白線の光（31 段のうち）
 GLOW_LEVEL = 11
@@ -437,19 +438,27 @@ def _lines(kind):
 
 
 def _snow_cover(kind):
-    """路面の雪の濃さ。通路は薄い雪が一様に残り、わだちはごく弱く濡れて見える"""
+    """路面の雪の濃さ。枠の中と縁石の足もとは濃く、空いた枠は特に濃い。通路は薄く、わだちと停めた車の下は路面が透ける"""
     x, y = _grid()
     wav, fine, soft = _noise(11, 4), _noise(12, 14, 5), _noise(13, 3)
     near = _smooth((y + HALF) / 1.6)                    # 通路を向かい合わせた升とは模様がつながらないので、通路の縁でむらを消す
-    aisle = _smooth((STALL_FRONT - 0.2 - y) / 1.1)
-    ruts = sum(np.exp(-((y - (STALL_FRONT - c) - 0.22 * wav * near) / 0.42) ** 2) for c in RUTS)
-    cover = SNOW_STALL + 0.03 * soft * near
-    cover = cover + aisle * (SNOW_AISLE - SNOW_STALL + (0.035 * soft + 0.03 * fine) * near) * (1 - SNOW_RUT * np.clip(ruts, 0, 1))
+    aisle = _smooth((STALL_FRONT - 0.1 + 0.16 * wav + 0.08 * fine - y) / 0.9)
+    ruts = sum(np.exp(-((y - (STALL_FRONT - c) - (0.07 * wav + 0.05 * fine) * near) / 0.34) ** 2) for c in RUTS)
+    cover = SNOW_STALL + (0.05 * soft + 0.05 * fine) * near
+    thin = (SNOW_AISLE + (0.06 * soft + 0.07 * fine) * near) * (1 - SNOW_RUT * np.clip(ruts, 0, 1))
+    cover = cover + aisle * (thin - cover)
+    for i, car in enumerate(kind.cars):                  # 車の下は雪が吹き込まず、路面と車の影が残る
+        if car:
+            s = SHAPES[car.shape]
+            cx, cy = taxi_slot(i) if kind.taxi else (STALLS[i], CAR_Y)
+            hx, hy = (s.length / 2, s.width / 2) if kind.taxi else (s.width / 2, s.length / 2)
+            d = np.hypot(np.maximum(np.abs(x - cx) - hx + 0.1, 0), np.maximum(np.abs(y - cy) - hy + 0.1, 0))
+            cover = cover * (1 - SNOW_CAR * np.exp(-(d / 0.26) ** 2))
     if kind.taxi:
         spots = [(*taxi_slot(i), 1.7, 0.75) for i, c in enumerate(kind.cars) if c is None]
     else:
         spots = [(cx, CAR_Y, 0.85, 1.7) for cx, c in zip(STALLS, kind.cars) if c is None]
-    for cx, cy, rx, ry in spots:                         # 空いた枠は、車が入っていない分だけ雪が残る
+    for cx, cy, rx, ry in spots:                         # 空いた枠は、車が入っていない分だけ雪が積もる
         d = np.maximum(np.abs(x - cx) / rx, np.abs(y - cy) / ry)
         cover = cover + SNOW_EMPTY * _smooth((1.15 + 0.12 * fine - d) / 0.5) * (0.75 + 0.35 * _noise(kind.seed + 3, 4))
     bank = _smooth((y - (3.72 + 0.10 * wav + 0.05 * fine)) / 0.34)
