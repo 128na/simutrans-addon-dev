@@ -12,6 +12,7 @@
 //   駅 (60..84, 1・2) 電車が走る東西の複線（上屋つき）/ 高架の 2 線から 4 線への分かれ目 (60..74, 7..10)。横の 1 マスは柱の無い線だけ
 //   東西の坂 複線 y=16・17（1 段）、y=21・22（2 段）、x=60〜70 / 建物の隣（高い建物）東西の複線 (76..84, 16・17)、南北の複線 (79・80, 22..30)、縦向きの斜め (62,27) から
 //   門型の 3 線（奥・中・手前）東西 (192..200, 2〜4)・南北 (204〜206, 0..9)、隣のタイルに並べた斜めの 3 線 (190,14) から南東・(190,36) から北東
+//   木柱の片持ち（#1535）とコンクリートの片持ちのつなぎ（x=86〜98）: 東西の複線 y=2・3（x=92 から東がコンクリート）、南北の複線 x=90・91（y=12 から南がコンクリート）、分け合うタイルの斜め (87,20) から南東（木柱）
 local OX = 20;
 local OY = 20;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
@@ -63,6 +64,31 @@ function name_at(x, y, z = 0) {
   return o == null ? "-" : o.get_desc().get_name();
 }
 
+// 分け合うタイルの斜めの複線: 2 本を敷いた後に twin を 1 タイルずつ、その後にもう一度 2 本を敷く（隣の向きを戻す）
+function close_pair(px, py, dy) {
+  stair(way, RAIL, px, py, 6, dy, 1); stair(way, RAIL, px + 1, py, 6, dy);
+  stair(obj, B, px, py, 6, dy, 1); stair(obj, F, px + 1, py, 6, dy);
+  for (local x = px; x <= px + 7; x++) for (local y = -1; y <= 7; y++)
+    if (square_x(OX + x, OY + py + dy * y).get_ground_tile().has_two_ways()) obj(T, x, py + dy * y, x, py + dy * y);
+  stair(obj, B, px, py, 6, dy, 1); stair(obj, F, px + 1, py, 6, dy);
+}
+
+// 木柱とコンクリートのつなぎ。線は先に全部を敷き、柱は材質ごとに引く（同じ速さなので、境のマスは先に引いた物のまま向きが足される）
+function wood_joint(x) {
+  foreach (form in ["woodpole", "pole"]) {
+    use(form);
+    local w = form == "woodpole";
+    foreach (k, v in [B, F]) {
+      if (w) { way(RAIL, x, 2 + k, x + 12, 2 + k); way(RAIL, x + 4 + k, 6, x + 4 + k, 17); }
+      obj(v, x + (w ? 0 : 5), 2 + k, x + (w ? 5 : 12), 2 + k);
+      obj(v, x + 4 + k, w ? 6 : 11, x + 4 + k, w ? 11 : 17);
+    }
+  }
+  use("woodpole");
+  close_pair(x + 1, 20, 1);
+  checks += "[check] つなぎ " + name_at(x + 5, 2) + " / " + name_at(x + 6, 2) + "\n";
+}
+
 function scene(gx) {
   // 直線
   both(B, gx, 2, gx + 8, 2); both(F, gx, 3, gx + 8, 3);
@@ -71,14 +97,7 @@ function scene(gx) {
   both(B, gx + 12, 0, gx + 12, 9); both(F, gx + 13, 0, gx + 13, 9);
   way("ami_road_general", gx + 14, 0, gx + 14, 9);
   both(B, gx + 17, 0, gx + 17, 9); both(F, gx + 19, 0, gx + 19, 9);
-  // 斜め: 分け合うタイルは 2 本を敷いた後に twin を 1 タイルずつ、その後にもう一度 2 本を敷く（隣の向きを戻す）
-  foreach (q in [[23, 1, 1], [23, 20, -1]]) {
-    stair(way, RAIL, gx + q[0], q[1], 6, q[2], 1); stair(way, RAIL, gx + q[0] + 1, q[1], 6, q[2]);
-    stair(obj, B, gx + q[0], q[1], 6, q[2], 1); stair(obj, F, gx + q[0] + 1, q[1], 6, q[2]);
-    for (local x = q[0]; x <= q[0] + 7; x++) for (local y = -1; y <= 7; y++)
-      if (square_x(OX + gx + x, OY + q[1] + q[2] * y).get_ground_tile().has_two_ways()) obj(T, gx + x, q[1] + q[2] * y, gx + x, q[1] + q[2] * y);
-    stair(obj, B, gx + q[0], q[1], 6, q[2], 1); stair(obj, F, gx + q[0] + 1, q[1], 6, q[2]);
-  }
+  foreach (q in [[23, 1, 1], [23, 20, -1]]) close_pair(gx + q[0], q[1], q[2]);
   stair(way, RAIL, gx + 36, 1, 6, 1); stair(way, RAIL, gx + 38, 1, 6, 1);
   stair(obj, B, gx + 36, 1, 6, 1); stair(obj, F, gx + 38, 1, 6, 1);
   // 曲がり
@@ -177,6 +196,7 @@ use("pole");
 scene(0);
 around(0);
 widen(60, 8);
+wood_joint(86);
 use("gate");
 scene(100);
 around(100);

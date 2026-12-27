@@ -459,7 +459,10 @@ class DatTest(unittest.TestCase):
         for name, dat in self.dats.items():
             if dat.get("waytype") == "power":  # 送電線の橋・坑口（#1523）の値は ADR 0055。tests/test_power_lines.py が見る
                 continue
-            if dat["obj"] == "bridge":
+            if name == catalog.SUSPENSION_BRIDGE:  # 歩道用の水の橋は way の倍でなく、issue #1514 の値
+                self.assertEqual((self.num(name, "cost"), self.num(name, "maintenance"), self.num(name, "max_length")), (4000, 80, 6))
+                self.assertEqual(dat["waytype"], "water")
+            elif dat["obj"] == "bridge":
                 self.assert_costs(name, under.get(name, name[:-len("_bridge")]), 2)
             elif dat["obj"] == "tunnel":
                 self.assertEqual(dat["way"], inner.get(name, name[:-len("_tunnel")]), name)
@@ -690,8 +693,19 @@ class DatTest(unittest.TestCase):
         for v in ("back", "center", "front"):
             self.assertEqual(speed(f"ami_wall_rail_gate_{v}_catenary"), speed("ami_wall_rail_pole_back_catenary"), v)
         self.assertEqual(speed("ami_wall_rail_gate_twin_catenary"), speed("ami_wall_rail_pole_twin_catenary"))
+        # 木柱の片持ち（#1535）は、コンクリートの片持ちと名前・シート・説明のほかは同じ dat
+        for v in ("back", "front", "twin"):
+            wood, pole = self.dats[f"ami_wall_rail_woodpole_{v}_catenary"], self.dats[f"ami_wall_rail_pole_{v}_catenary"]
+            self.assertEqual({k: x.replace("_woodpole_", "_pole_") for k, x in wood.items()}, pole, v)
+            if v != "twin":  # 奥・手前は自分のシートを指す（コンクリートのシートを指しても、上の比べは通る）
+                refs = [x for k, x in wood.items() if k.startswith(("backimage", "frontimage", "backdiagonal", "frontdiagonal")) and x != "-"]
+                self.assertTrue(refs and all(x.split(".")[0].lstrip("> ") == f"ami_wall_rail_woodpole_{v}_catenary" for x in refs), v)
+        # 本体の get_overhead_line（貨物の AI の電化など）は、名前の先頭 16 字の和 % 101 がいちばん小さい架線を選ぶ。木柱の版が先頭に来ない
+        bag = lambda name: sum(name.encode()[:16]) % 101  # noqa: E731
+        electrics = [n for n, d in self.dats.items() if d["obj"] == "way-object" and d.get("waytype") == "track" and d.get("own_waytype") == "electrified_track"]
+        self.assertEqual(min(electrics, key=bag), "ami_wall_rail_back_catenary")
         # 分け合うタイル用は、西の線（nw・sw）が奥の版、東の線（ne・se）が手前の版のシートを借りる
-        for form in ("pole", "gate"):
+        for form in ("pole", "woodpole", "gate"):
             twin = self.dats[f"ami_wall_rail_{form}_twin_catenary"]
             for side, src in (("nw", "back"), ("sw", "back"), ("ne", "front"), ("se", "front")):
                 refs = [v for k, v in twin.items() if k.startswith(("backdiagonal", "frontdiagonal")) and k.endswith(f"[{side}]")]

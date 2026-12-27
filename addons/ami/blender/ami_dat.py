@@ -284,7 +284,7 @@ TRAM_CATENARY_VALUES = dict(CATENARY_VALUES, topspeed=500)
 EX_WAYS = [_n for _n in BUILT if VALUES[_n]["waytype"] in ("track", "tram_track", "road") and _n not in NO_SWITCH]  # 見た目だけ 1 車線（#802）と 1 マス複線（#1103）は分岐の絵を持たない
 # 架線つきの壁の way-object（twin を除く）: トロリ線を Y字・三方分岐の走行面に合わせた絵を持つ（壁だけの版は絵が T字・十字と同じなので持たない）。
 # 本体（obj/wayobj.cc）は、way-object の 26 番の絵があると、隣のタイルの way-object の向きから way と同じ条件で ex 画像を選ぶ。
-# 分岐の絵（16 番）が無いとその処理に入らないので、1・2 の 10 枚は T字・十字と同じセルを指す
+# 分岐の絵（16 番）が無いとその処理に入らない。1・2 の 10 枚は、線を分岐の経路にだけ張ったセルを指す（#1565）
 # トンネルの内壁の way-object（#688）: 名前 → (道路か, 架線つきか, 旧描画位置か)。値は地上の壁・架線つきの壁と同じ。壁は奥の絵だけで、近い斜めの twin は無い
 TUNNEL_WALLS = {}
 for _k in catalog.TUNNEL_WALL_KINDS:
@@ -293,7 +293,7 @@ for _k in catalog.TUNNEL_WALL_KINDS:
     for _o in (False, True):
         for _c in (False, True):
             TUNNEL_WALLS[catalog.tunnel_wall_rail(_k, _o, _c)] = (False, _c, _o)
-EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [*catalog.POLE_CATENARY.values(), *catalog.GATE_CATENARY.values(), catalog.WIRE_CATENARY, catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
+EX_WAYOBJS = [n for n, (_r, c, _o) in TUNNEL_WALLS.items() if c] + list(CATENARY) + [*catalog.POLE_CATENARY.values(), *catalog.WOODPOLE_CATENARY.values(), *catalog.GATE_CATENARY.values(), catalog.WIRE_CATENARY, catalog.TRAM_CATENARY]  # 路面軌道の架線（#376）も、路面軌道の Y字・三方分岐の走行面に合わせた線を持つ
 
 
 # ---------------------------------------------------------------- 橋とトンネル（#19）
@@ -503,13 +503,13 @@ def dat_text(name, sheet, donor=False, front=None):
 
 
 def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=False, divider=False, planter=False, old=False, tram=False, tunnel=False):
-    """壁の way-object の dat。セルは way と同じ位置（分岐の絵・近い斜めは持たない。壁は通常の T字・十字と同じ）。
+    """壁の way-object の dat。セルは way と同じ位置（近い斜めは持たない。壁だけの物は分岐の絵も持たず、通常の T字・十字と同じ）。
     カーブは way と同じく斜めのセルを指す。twin は近い斜めの分け合うタイル用（斜めとカーブのキーだけ、TWIN_FROM のシートを指す）。
     catenary は架線つき（電化。own_waytype=electrified_track、値は CATENARY_VALUES。twin は TWIN_FROM_CATENARY のシート）。
     road は道路の壁（waytype=road・own_waytype=road。twin は ROAD_TWIN_FROM のシート）。divider は道路の中央分離帯つきの壁（road と一緒に
     渡す。値は DIVIDER_VALUES、twin は ROAD_DIVIDER_TWIN_FROM のシート）。
-    架線つき（twin を除く）は、分岐の追加画像（EX_WAYOBJS）のために 1・2 の 10 枚のキーも書く: 通常は T字・十字と同じセル（本体が way-object の
-    分岐の絵を選ぶ処理に入るが、絵は変わらない）、donor（提供用の物。名前 + DONOR_SUFFIX）は EX_CELLS。
+    架線つき（EX_WAYOBJS。twin を除く）は、分岐の絵の 1・2 の 10 枚のキーも書く: 線を分岐の経路にだけ張ったセル（way と同じ位置。#1565）。
+    donor（分岐の追加画像の提供用の物。名前 + DONOR_SUFFIX）は EX_CELLS。
     tram は路面軌道の架線（#376。waytype=tram_track。catenary と一緒に渡す。値は TRAM_CATENARY_VALUES、カーブは自分のセル（曲線））"""
     median = name in ROAD_MEDIAN_VALUES
     light = name in ROAD_LIGHT_VALUES  # 中央分離帯の街灯（#1143）
@@ -541,12 +541,12 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
         f"{name}{DONOR_SUFFIX if donor else ''}", v, wt, "electrified_track" if catenary else wt, sheet,
         topspeed=twin_speed if twin and not light else None, icon=icon_cell, cursor=cursor_cell)
     ex = name in EX_WAYOBJS or donor
-    cell = {(key, idx): (row, col) for key, idx, row, col in IMAGES}
     for key, idx, row, col in _wayobj_images():
         if key == "image" and idx in SWITCH_IDX:
             if not ex:
                 continue
-            row, col = EX_CELLS[idx] if donor else cell[("image", PIER_SWITCH[idx])]
+            if donor:
+                row, col = EX_CELLS[idx]
         if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and name not in catalog.TUNNEL_WALL_CURVED and not catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] and not tram and not median:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
             row, col = CURVE_TO_DIAG[idx]
         src = sheet
@@ -911,6 +911,26 @@ def power_under_dat_text():
     return NL.join(out) + NL
 
 
+# 登場の年は推定（power.md）
+POWER_YARD_INTRO_YEAR = 1950
+
+
+def power_yard_dat_text(name):
+    """変電設備（#1523。ADR 0055）の dat。見た目だけの建物で、電気はつながない。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
+    行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（power_yard.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, n, cost = catalog.POWER_YARDS[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。見た目だけの変電設備。シートは blender/render.py が描く（power_yard.py）", "building", name,
+                POWER_YARD_INTRO_YEAR, before=["type=cur"],
+                after=[f"dims={n},{n},{catalog.POWER_YARD_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(catalog.POWER_YARD_LAYOUTS):
+        for i, (y, x) in enumerate((y, x) for y in range(n) for x in range(n)):
+            for season in (0, 1):
+                out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * n * n + i},{DEPOT_OFFSET}")
+                out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{layout * n * n + i},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def onsen_dat_text(name):
     """湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）の dat。シートの列は向き、行は 夏の奥・雪の奥・夏の湯気（手前の絵のコマ 0〜7）・雪の湯気（同）。
     onsen.py。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1116,6 +1136,34 @@ def onsen_bridge_dat_text(name, base):
                 "way", name, v["intro_year"], after=[*_way_values(v), "system_type=1", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
     out += [f"{key}[{ribi}][{season}]={name}.{2 * season + front}.{ONSEN_BRIDGE_COLUMN + axis},{OFFSET}"
             for season in (0, 1) for front, key in enumerate(("image", "frontimage")) for ribi, axis in ONSEN_BRIDGE_RIBI.items()]
+    return NL.join(out) + NL
+
+
+# 歩行者の吊り橋（catalog.SUSPENSION_BRIDGE。#1514）: 値と長さは #1514 の決定（1 マス 4000 / 80。端の 2 マスを入れて 7 マスまで = max_length 6）。
+# 速さは歩道と同じ 1。橋脚は無い（pillar_distance=0）
+SUSPENSION_BRIDGE_VALUES = dict(SIDEWALK_VALUES, cost=4000, maintenance=80)
+SUSPENSION_BRIDGE_MAX_LENGTH = 6
+# シートの並び（blender/suspension_bridge.py と同じ）: 行は 夏の奥・夏の手前・雪の奥・雪の手前。列 0・1 の行 0 はアイコンとカーソル、
+# 列 2 = 南北の中間・列 3 = 東西の中間、列 4〜 は 2 段の坂の端・1 段の坂の端・2 段の上り・1 段の上り（各 4 列。dat の向き n・w・s・e の順）
+# 列 20・21 = 谷が 1 段のときの中間の奥の絵（影の位置だけ違う）。本体は床と地面の差が 2 段以上のマスに image2、1 段に image を使う（descriptor/bridge_desc.cc の get_straight）
+SUSPENSION_BRIDGE_MIDDLE = (("ns", 2), ("ew", 3))
+SUSPENSION_BRIDGE_SHALLOW = 18  # 中間の列に足すと、1 段の谷の奥の絵の列
+SUSPENSION_BRIDGE_ENDS = (("start2", 4), ("start", 8), ("ramp2", 12), ("ramp", 16))
+
+
+def suspension_bridge_dat_text(name):
+    """歩行者の吊り橋（obj=bridge）の dat。絵・アイコン・カーソルは自分の名前のシート。橋脚のキーは書かない（pillar_distance=0）"""
+    v = SUSPENSION_BRIDGE_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。木の主塔の歩行者の吊り橋。シートは blender/render.py が描く", "bridge", name, v["intro_year"],
+                after=[*_way_values(v), "pillar_distance=0", f"max_length={SUSPENSION_BRIDGE_MAX_LENGTH}",
+                       f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    keys = [(f"{kind}[{d}]", col + i) for kind, col in SUSPENSION_BRIDGE_ENDS for i, d in enumerate("nwse")]
+    out += [f"{side}{key}[{season}]={name}.{2 * season + front}.{col},{OFFSET}"
+            for season in (0, 1) for front, side in enumerate(("back", "front"))
+            for key, col in [(f"image{h}[{ribi}]", col + (0 if front or h else SUSPENSION_BRIDGE_SHALLOW)) for h in ("", "2") for ribi, col in SUSPENSION_BRIDGE_MIDDLE] + keys]
+    # makeobj が警告する手前のキー: 橋脚は建たない（pillar_distance=0）ので空きのセル
+    for season in (0, 1):
+        out += [f"frontpillar{h}[{d}][{season}]={name}.1.0,{OFFSET}" for h in ("", "2") for d in "sw"]
     return NL.join(out) + NL
 
 
@@ -1901,6 +1949,8 @@ def write_all():
     put(catalog.POWER_BRIDGE, power_bridge_dat_text())
     put(catalog.POWER_TUNNEL, power_tunnel_dat_text())
     put(catalog.POWER_UNDER, power_under_dat_text())
+    for name in catalog.POWER_YARDS:
+        put(name, power_yard_dat_text(name))
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:
@@ -1919,9 +1969,10 @@ def write_all():
             put(name, text(name, base, sheet))
     put(catalog.TRUSS_BRIDGE, truss_bridge_dat_text())
     put(catalog.TRUSS_CATENARY, truss_catenary_dat_text())
-    for name in (*catalog.POLE_CATENARY.values(), *catalog.GATE_CATENARY.values()):
+    for name in (*catalog.POLE_CATENARY.values(), *catalog.WOODPOLE_CATENARY.values(), *catalog.GATE_CATENARY.values()):
         put(name, ground_catenary_dat_text(name, POLE_CATENARY_TOPSPEED))
-    for name, variants in ((catalog.POLE_TWIN_CATENARY, catalog.POLE_CATENARY), (catalog.GATE_TWIN_CATENARY, catalog.GATE_CATENARY)):
+    for name, variants in ((catalog.POLE_TWIN_CATENARY, catalog.POLE_CATENARY), (catalog.WOODPOLE_TWIN_CATENARY, catalog.WOODPOLE_CATENARY),
+                           (catalog.GATE_TWIN_CATENARY, catalog.GATE_CATENARY)):
         put(name, pole_twin_catenary_dat_text(name, variants))
     put(catalog.WIRE_CATENARY, ground_catenary_dat_text(catalog.WIRE_CATENARY, WIRE_CATENARY_TOPSPEED))
     for name, (track, road) in catalog.CROSSINGS.items():
@@ -1979,6 +2030,7 @@ def write_all():
     put(catalog.DECK_LAMP, deck_lamp_dat_text(catalog.DECK_LAMP))
     for name, base in {**{n: n for n in catalog.ONSEN_BRIDGES}, **catalog.ONSEN_BRIDGE_ROADS}.items():
         put(name, onsen_bridge_dat_text(name, base))
+    put(catalog.SUSPENSION_BRIDGE, suspension_bridge_dat_text(catalog.SUSPENSION_BRIDGE))
     for name, material in catalog.SIDEWALK_TORII.items():
         put(name, sidewalk_torii_dat_text(name, material))
     for name, kind in catalog.PLAZA_ITEMS.items():

@@ -83,9 +83,10 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 駐車場の建物 | `ami_parking_car_a`・`ami_parking_car_b`・`ami_parking_car_c`・`ami_parking_car_empty`（送迎の駐車場。3 台・2 台・1 台・空き）・`ami_parking_taxi_a`・`ami_parking_taxi_b`・`ami_parking_taxi_empty`（タクシー待機場。4 台・3 台・空き）。名所の建物（公共事業者）。4 向きは枠の向き。#1457・ADR 0051。[「駐車場の作り」](docs/objects/parking.md) |
 | 公園の植え込み | `ami_flowerbed_{mix,block,tall}_{pink,yellow}`（草花）・`ami_shrubbery_azalea`（つつじ）・`ami_shrubbery_grass`（丸刈りと下草）。敷石の升を空けて建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1461・ADR 0049 |
 | 温泉街の橋 | `ami_sidewalk_bridge_arch`（朱塗りの反り橋。行灯つき）・`ami_sidewalk_bridge_wood`（木の小橋）と、道路用の `…_road`。2 段掘った溝に敷く高架の way。#1505・ADR 0053。[「作り」](docs/objects/onsen-bridge.md) |
+| 歩行者の吊り橋 | `ami_sidewalk_bridge_suspension`（木の主塔の吊り橋。歩道用。長さ 7 マスまで）。#1514。[「作り」](docs/objects/suspension-bridge.md) |
 | 和風の旅館 | `ami_ryokan_2f`・`ami_ryokan_3f`・`ami_ryokan_copper`（1×1）・`ami_ryokan_garden`（庭のある 1×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1508・ADR 0053。[「作り」](docs/objects/ryokan.md) |
 | 湯けむり・足湯・源泉のやぐら | `ami_footbath_gable`・`ami_footbath_pavilion`（足湯）・`ami_onsen_derrick`・`ami_onsen_wellhouse`（源泉のやぐら）・`ami_onsen_spring`（湯口）。名所の建物（公共事業者）。4 向き、湯気は 8 コマで動く。#1509・ADR 0053。[「作り」](docs/objects/onsen.md) |
-| 高圧の送電線 | `ami_power_66p`（鋼管の柱）・`ami_power_66`・`ami_power_275`・`ami_power_500`・`ami_power_500r`（赤白）。橋（川や谷を越える径間）`ami_power_275_bridge`、地下 `ami_power_275_tunnel`（坑口。中の洞道は `ami_power_275_under`）。waytype は `power`。2 マスおきに鉄塔が立つ。#1523・ADR 0055。[「作り」](docs/objects/power.md) |
+| 高圧の送電線 | `ami_power_66p`（鋼管の柱）・`ami_power_66`・`ami_power_275`・`ami_power_500`・`ami_power_500r`（赤白）。橋（川や谷を越える径間）`ami_power_275_bridge`、地下 `ami_power_275_tunnel`（坑口。中の洞道は `ami_power_275_under`）。waytype は `power`。2 マスおきに鉄塔が立つ。見た目だけの変電設備 `ami_power_substation_1x1`・`ami_power_substation_2x2`（名所の建物。4 向き、雪と夜の灯の絵）。#1523・ADR 0055。[「作り」](docs/objects/power.md) |
 | 公園の木立 | `ami_grove_{bright,deep,open}`（雑木林・常緑の混じる木立・疎らな木立）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1462・ADR 0049 |
 | 社殿と手水舎 | `ami_shrine_wood`・`ami_shrine_red`・`ami_chozuya_wood`・`ami_chozuya_red`（1×1。素木と朱塗り）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1510・ADR 0053。[「作り」](docs/objects/shrine.md) |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
@@ -208,7 +209,8 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
 | [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [onsen-bridge.md](docs/objects/onsen-bridge.md) | 温泉街の橋（朱塗りの反り橋・木の小橋） |
-| [power.md](docs/objects/power.md) | 高圧の送電線 |
+| [suspension-bridge.md](docs/objects/suspension-bridge.md) | 歩行者の吊り橋（木の主塔） |
+| [power.md](docs/objects/power.md) | 高圧の送電線、見た目だけの変電設備 |
 | [ropeway.md](docs/objects/ropeway.md) | 斜面を登るロープウェイ |
 | [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、参道の鳥居 |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
@@ -323,7 +325,7 @@ python -X utf8 pack/build.py                                                    
 ```
 
 - `render.py` の `--` の後に置けるのは対象の名前だけで、ほかの指定は環境変数で渡す。`--` を付けなければ全部を描き、後が空・名前でない引数・知らない名前は何も描かずに 0 以外で止まる（#573）。比べの道具（`sheet_diff.py`・`ingame_diff.py`・`shift_diff.py`）も、比べる画像が無い・比べた数が 0 のときは 0 以外で止まる。まとめて比べるスクリプトを書くときは、終了コードを見て、比べた組の数を出す
-- `build.py` は、全部入りのまとめ `dist/ami.pak` と、種類別の `ami_rail.pak`（線路）・`ami_tram.pak`（路面軌道）・`ami_road.pak`（道路と路面表示 `ami_mark_*`・停車枠の停留所 `ami_stop_*`）・`ami_monorail.pak`（モノレール）・`ami_canal.pak`（運河）・`ami_maglev.pak`（リニア）・`ami_narrow.pak`（狭軌）・`ami_power.pak`（送電線）・`ami_extra.pak`（付属）・`ami_scenery.pak`（景観）と、旧描画位置の物（#26）だけを集めた `ami_rail_old.pak` を作る。旧の物は `ami.pak` と種類別の pak（旧の `ami_rail_old.pak` 以外）に入らない（`build.py` の `belongs`）。dat が無い種類は作らない。makeobj の出力に警告かエラーがあれば止まる。`ami.pak` は makeobj で作らず、種類別の pak の物を dat の順に並べ直してまとめる（makeobj で作るのと同じバイト列。2026-12-24 に 128 と 256 の全 pak の sha256 が前の作り方と同じことを確かめた。どの種類にも入らない dat があるときだけ makeobj で作る。#1278）
+- `build.py` は、全部入りのまとめ `dist/ami.pak` と、種類別の `ami_rail.pak`（線路）・`ami_tram.pak`（路面軌道）・`ami_road.pak`（道路と路面表示 `ami_mark_*`・停車枠の停留所 `ami_stop_*`）・`ami_monorail.pak`（モノレール）・`ami_canal.pak`（運河）・`ami_maglev.pak`（リニア）・`ami_narrow.pak`（狭軌）・`ami_power.pak`（送電線と変電設備）・`ami_extra.pak`（付属）・`ami_scenery.pak`（景観）と、旧描画位置の物（#26）だけを集めた `ami_rail_old.pak` を作る。旧の物は `ami.pak` と種類別の pak（旧の `ami_rail_old.pak` 以外）に入らない（`build.py` の `belongs`）。dat が無い種類は作らない。makeobj の出力に警告かエラーがあれば止まる。`ami.pak` は makeobj で作らず、種類別の pak の物を dat の順に並べ直してまとめる（makeobj で作るのと同じバイト列。2026-12-24 に 128 と 256 の全 pak の sha256 が前の作り方と同じことを確かめた。どの種類にも入らない dat があるときだけ makeobj で作る。#1278）
 - `build.py` は続けて、`src/ex_donors.dat` から提供用の pak（`work/ex/donors.pak`）を作り、各 pak の線路・路面軌道・道路の way と架線つきの壁へ ex 画像を継ぎ足す（[「分岐の追加画像」](docs/objects/rail.md)）。継ぎ足した数を出し、pak ごとに名前で当たる提供用の物が全部写ったことと、継ぎ足した絵（26〜29・31〜34 番が空でなく、通常の T字・十字と違うこと、30・35 番が通常の十字と同じこと）を確かめ、違えば止まる。pak の中の ex 画像の数は `python -X utf8 pack/ex_graft.py --list dist/ami.pak` で見られる
 - シートを複数描くときは `python -X utf8 ..\..\tools\blender\render_parallel.py <対象>...`。レイアウト検証用モードは `SHEET_LAYOUT=1`（`work/layout/` に書く）
   - `addons/ami` の直下で呼ぶ（今の場所をアドオンのディレクトリとして使う）。入口（`--entry`。既定 `blender/render.py`）が今の場所に無ければ、何も書かずに 0 以外で止まる（#512）

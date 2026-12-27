@@ -60,6 +60,7 @@
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
+    src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
     src/ami_sidewalk_torii_<材>.png  参道の鳥居（red・stone・wood。南北と東西の道、雪。torii.py。#1504）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
@@ -96,11 +97,13 @@ import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と
 import onsen  # noqa: E402  足湯・源泉のやぐら・湯けむり（#1509）
 import power  # noqa: E402  高圧の送電線（#1523）
 import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523）
+import power_yard  # noqa: E402  見た目だけの変電設備（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
+import suspension_bridge  # noqa: E402
 import torii  # noqa: E402  参道の鳥居（#1504）
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
@@ -805,7 +808,7 @@ R.TRACK_PROFILES[f"{TRAM_KEY}_catenary"] = dict(
 
 # 壁の無い地上の線路の架線（#1499。ADR 0054。部品は sheetlib の catenary_ground）: 在来線の通常の版の経路・基準面に、柱と腕、線路の架線の線だけを
 # 描く（wall_only）。線の部品と高さは架線つきの壁と同じ。柱つきは片持ちの奥・手前と、門型の奥・中・手前の版で、柱なし（WIRE_CATENARY）は線だけ
-_GROUND_CATS = {**{_n: catenary_ground.ground_fills(_v) for _v, _n in catalog.POLE_CATENARY.items()},
+_GROUND_CATS = {**{_n: catenary_ground.ground_fills(_v) for _t in (catalog.POLE_CATENARY, catalog.WOODPOLE_CATENARY) for _v, _n in _t.items()},
                 **{_n: catenary_ground.ground_fills(_v, "gate") for _v, _n in catalog.GATE_CATENARY.items()}, catalog.WIRE_CATENARY: ()}
 _GROUND_BASE = R.TRACK_PROFILES[catalog.RAIL_BALLAST.key]
 for _n, _fills in _GROUND_CATS.items():
@@ -813,6 +816,10 @@ for _n, _fills in _GROUND_CATS.items():
         _GROUND_BASE, sheet=f"{_n}_work", wall_sheet=_n, wall_only=True, snow=False, groups=_GROUND_BASE["groups"] + ("catenary",),
         close=False,  # way-object には近い斜めの絵のキーが無い（makeobj の way_obj_writer）
         cell_fills=_fills, rise=R.CAT_RISE, wall_label=CATENARY_LABEL)
+# 木柱の版（#1535）: 部品は片持ちと同じで、柱の材質だけを替える。色は源泉のやぐらの、雨ざらしで灰色がかった焦げ茶
+_WOOD_POLE = ("cat_ground_wood", *onsen.GREY_WOOD_DK[2:4])
+for _n in catalog.WOODPOLE_CATENARY.values():
+    R.TRACK_PROFILES[_n]["skin"] = dict(R.TRACK_PROFILES[_n].get("skin", {}), cat_pole_ground=_WOOD_POLE)
 
 # 近い斜めの分け合うタイル用の架線つきの壁（ami_wall_rail_twin_catenary）の絵。壁だけの twin と同じく、nw・sw の線は back、ne・se の線は
 # front の版の斜めのセルを使う。斜めの梁だけを短くした（CAT_BEAM_REACH_TWIN。分け合うタイルの隣の線の外の壁からはみ出さない）。
@@ -1945,6 +1952,8 @@ for _name, _key in catalog.POWER_LINES.items():
 SHEETS[catalog.POWER_BRIDGE] = lambda: power.bridge_sheet(catalog.POWER_BRIDGE)  # 川や谷を越える径間
 SHEETS[catalog.POWER_TUNNEL] = lambda: power_portal.tunnel_sheet(catalog.POWER_TUNNEL)  # 地下への坑口
 SHEETS[catalog.POWER_UNDER] = lambda: power_portal.under_sheet(catalog.POWER_UNDER)  # 洞道
+for _name, (_kind, _n, _cost) in catalog.POWER_YARDS.items():  # 変電設備（power_yard.py。列 = 向き 4 つ × マス、行 = 夏・雪と、足元の光の夏・雪）
+    SHEETS[_name] = (lambda n, k: lambda: power_yard.sheet(n, k))(_name, _kind)
 
 # 足湯・源泉のやぐら・湯けむり（#1509）: 名前ごとに 1 枚（onsen.py。列 = 向き 4 つ、行 = 夏・雪の奥の絵と、夏・雪の湯気 8 コマ）
 for _name, (_kind, _cost) in catalog.ONSEN_BUILDINGS.items():
@@ -2190,6 +2199,8 @@ for _n, _k in catalog.ONSEN_BRIDGES.items():
 for _n, _b in catalog.ONSEN_BRIDGE_ROADS.items():
     SHEETS[_n] = (lambda n, k: lambda: onsen_bridge.sheet(n, k, road=True))(_n, catalog.ONSEN_BRIDGES[_b])
 
+# 歩行者の吊り橋（ami_sidewalk_bridge_suspension。#1514。suspension_bridge.py）
+SHEETS[catalog.SUSPENSION_BRIDGE] = lambda: suspension_bridge.sheet(catalog.SUSPENSION_BRIDGE)
 # 斜面を登るロープウェイ（#1513）: 索・支柱・駅・ゴンドラ（ropeway.py。並びはそのファイルの先頭）
 SHEETS[catalog.ROPEWAY_CABLE] = lambda: ropeway.cable_sheet(catalog.ROPEWAY_CABLE)
 for _n, _k in zip(catalog.ROPEWAY_TOWERS, ("tube", "truss")):

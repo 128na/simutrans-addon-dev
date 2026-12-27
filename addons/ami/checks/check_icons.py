@@ -90,6 +90,7 @@ BG_BORROW = {
     **{_n: "road" for _n in PLAZA_ITEMS},  # 同上（歩道・広場の小物。#1456）
     **{_n: "road" for _n in SIDEWALK_TORII},  # 同上（参道の鳥居。#1504）
     **{_n: "road" for _n in ONSEN_BRIDGES},  # 同上（温泉街の橋の歩道用。#1505）
+    "ami_sidewalk_bridge_suspension": "road",  # 同上（歩行者の吊り橋。#1514）
 }
 HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316、リニア 349。
 # 組は dat の waytype なので、道路と高速道路（どちらも road）は比べない
