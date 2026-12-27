@@ -114,10 +114,15 @@ def _paving_snow(snow):
     return m
 
 
+# 日の当たる坂の面（pak の灰 184）は、夜の段 4 で赤が 1 段上がり、平らな面（176）より赤く見える。1 段（8）下げて、面も目地も平らな面の段にそろえる（#1660）
+SLOPE_LIT = ((-8, -8, -8), (166, 255))
+SUMMER_SLOPE = {"up12": SLOPE_LIT, "up6": SLOPE_LIT}
+
+
 def paving_sheet(name, label, snow, snow_slope):
     """明るいコンクリートの舗装（歩道の way）のシート。形とセルの並びは歩道と同じ"""
     R.sidewalk_sheet(name, label=label, paving=paving_material, snow=lambda: _paving_snow(snow),
-                     mat_skin={"road_curb": lambda: paving_material(True)}, snow_slope=snow_slope)
+                     mat_skin={"road_curb": lambda: paving_material(True)}, snow_slope=snow_slope, summer_slope=SUMMER_SLOPE)
 
 
 # ---------------------------------------------------------------- 形
