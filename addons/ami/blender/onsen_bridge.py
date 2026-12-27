@@ -19,6 +19,7 @@ import sheetlib as R
 from mathutils import Vector
 from sheetlib import cells as C
 from sheetlib import core
+from warm_paper import warm
 
 N = C.CELL
 FIRST_COLUMN = 2               # 橋の絵の始まりの列（列 0・1 はアイコンとカーソル）
@@ -81,7 +82,7 @@ GAP = flat("plank_gap", (0.080, 0.057, 0.038))
 SNOW = mottled("snow", (0.93, 0.915, 0.97), 0.04, 1.1)
 SNOW_PATH = mottled("snow_path", (0.76, 0.755, 0.83), 0.05, 1.4)   # 踏まれた所
 FRAME = flat("lamp_frame", (0.050, 0.036, 0.026), 0.6)
-PAPER = flat("lamp_paper", (0.85, 0.85, 0.95), 0.4, "light_white")  # 旅館・駅舎の灯り（wa_parts.SHOJI）と同じ色: 昼 #E3E3FF・夜は黄
+PAPER = flat("lamp_paper", (0.85, 0.85, 0.95), 0.4, "light_white")  # 旅館・駅舎の灯り（wa_parts.SHOJI）と同じ材質の色。描いた後に warm_paper.py で橙寄りにする（#1580）
 SHADOW = flat("water_shadow", (0, 0, 0), 1.0, core.SHADOW_MASK)
 HOLD = ("holdout",)
 
@@ -400,5 +401,5 @@ def sheet(name, kind, road=False):
                 out[r * N:(r + 1) * N, c * N:(c + 1) * N] = img
     core.clear_models()
     eevee.taa_render_samples = samples
-    C.save_rgba(R.sheet_path(name + ".png"), out)
+    C.save_rgba(R.sheet_path(name + ".png"), warm(out))
     print(f"[sheet] {name}")
