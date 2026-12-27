@@ -58,6 +58,8 @@
     src/ami_footbath_*.png・ami_onsen_*.png  足湯・源泉のやぐら・湯けむり（向き 4 つ、夏・雪の奥の絵と湯気 8 コマ。onsen.py。#1509）
     src/ami_ropeway_<物>.png         ロープウェイの索・支柱・ゴンドラ・駅（ropeway.py・ropeway_models.py。#1513）
     src/ami_fishing_<物>.png         漁港の飾り（網干し場・漁具・引き揚げた船・番屋・漁具倉庫。4 向き、夏・雪。fishing.py・fishing_sheds.py。#1643・#1658）
+    src/ami_quay_stop_<端>.png・ami_quay_wall_stop_<端>.png
+                                     出角の隣に置く端の版（left・right。直線の停留所の絵に角の升まるごとを足す。quay.py の end_sheet。#1681）
     src/ami_quay_wall_<形>.png       胸壁つきの岸壁（stop・corner・inner。並びは岸壁と同じ。breakwater.py。#1646）
     src/ami_lighthouse_<色>.png      小さな灯台（red・white。列 = 向き 4 つ、行 = 夏・雪の奥の絵と、夏・雪の灯。breakwater.py。#1646）
     src/ami_quay_<形>.png            岸壁の護岸（straight・corner・inner の建物と、stop の船の停留所。水の側 4 向き、夏・雪。quay.py。#1638）
@@ -1825,6 +1827,9 @@ for _pv in catalog.SIDEWALK_PAVINGS:
 # 明るいコンクリートの舗装（#1638）は、護岸の天端との境を消すために縁石と雪の縁の材質も替える。護岸の建物の版は、舗装と停留所の版のシートを読む（render_after.py）
 SHEETS[catalog.QUAY_PAVING] = lambda: quay.paving_sheet(catalog.QUAY_PAVING, SIDEWALK_LABEL, ROAD_SNOW, SIDEWALK_SNOW_SLOPE)
 SHEETS[catalog.QUAY_STOP] = lambda: quay.sheet(catalog.QUAY_STOP, "stop", ROAD_SNOW)
+for _name, (_base, _version) in catalog.QUAY_END_STOPS.items():
+    _draw = quay.end_sheet if _base == catalog.QUAY_STOP else breakwater.wall_end_sheet
+    SHEETS[_name] = (lambda f, n, v: lambda: f(n, v, ROAD_SNOW))(_draw, _name, _version)
 for _name, _version in catalog.WAVE_STOPS.items():
     SHEETS[_name] = (lambda n, v: lambda: wave_blocks.sheet(n, v, ROAD_SNOW))(_name, _version)
 for _name, _kind in catalog.QUAY_BUILDINGS.items():

@@ -155,6 +155,47 @@ def quay_rules():
     return ns
 
 
+ENDS = tuple(f"ami_quay_{b}_{v}" for b in ("stop", "wall_stop") for v in ("left", "right"))
+
+
+class QuayEndDat(unittest.TestCase):
+    """出角の隣に置く端の版（#1681）は、費用・容量・向きの並びが岸壁の停留所の版と同じ"""
+
+    def test_same_as_the_quay_stop(self):
+        def body(folder, name):
+            return [line for line in read(folder, name).splitlines() if not line.startswith(("#", "frontimage["))]
+
+        for folder in ("src", "src256"):
+            for name in ENDS:
+                self.assertEqual(body(folder, name), [line.replace(STOP, name) for line in body(folder, STOP)], f"{folder}/{name}")
+
+    def test_corner_is_drawn_in_front(self):
+        # 角の升の分は手前の絵（高さに数えない）。行 2・3 が夏・雪
+        for folder, offset in (("src", "-64,-32"), ("src256", "-128,-64")):
+            for name in ENDS:
+                text = read(folder, name)
+                for layout in range(4):
+                    for season in (0, 1):
+                        self.assertIn(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{offset}\n", text, folder)
+
+    def test_corner_art_is_on_the_corner_side(self):
+        # 陸から海を向いて、版の名前の側にある角へ張り出す。向きは水が南・東・北・西の順
+        sides = {"left": ("右下", "右上", "左上", "左下"), "right": ("左上", "左下", "右下", "右上")}
+        for name in ENDS:
+            sheet = np.asarray(Image.open(os.path.join(ADDON, "src", name + ".png")).convert("RGB"))
+            for row in (2, 3):
+                for layout, want in enumerate(sides[name.rsplit("_", 1)[1]]):
+                    cell = sheet[row * 256:(row + 1) * 256, layout * 256:(layout + 1) * 256]
+                    y, x = np.nonzero((cell != (231, 255, 255)).any(axis=2))
+                    got = ("右" if x.mean() > 128 else "左") + ("下" if y.mean() > 115 else "上")
+                    self.assertEqual(got, want, f"{name} row {row} layout {layout}")
+
+    def test_packed_into_the_scenery_pak(self):
+        import build
+        for name in ENDS:
+            self.assertTrue(build.belongs("ami_scenery.pak", name), name)
+
+
 class LighthouseDat(unittest.TestCase):
     def test_plain_scenery_with_night_lamp(self):
         # 名所の建物（乗客の行き先にしない・自動で建たない）。列は向き、行 0・1 が夏・雪の奥の絵、行 2・3 が夏・雪の灯

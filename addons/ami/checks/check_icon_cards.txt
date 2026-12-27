@@ -148,7 +148,11 @@ ami_power_66 power way 66 - - - 66
 ami_power_66p power way 66 - - 柱 66柱
 ami_quay_light_stop canal quay_stop 灯 - - - 灯
 ami_quay_stop canal quay_stop 岸 - - - 岸
+ami_quay_stop_left canal quay_stop 岸 - - 左 岸左
+ami_quay_stop_right canal quay_stop 岸 - - 右 岸右
 ami_quay_wall_stop canal quay_stop 波 - - - 波
+ami_quay_wall_stop_left canal quay_stop 波 - - 左 波左
+ami_quay_wall_stop_right canal quay_stop 波 - - 右 波右
 ami_rail_ballast rail way 160 - - - 160
 ami_rail_ballast_base_back rail way 160 - - 後 160後
 ami_rail_ballast_base_center rail way 160 - - 中 160中

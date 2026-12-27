@@ -3,7 +3,7 @@
 // 使い方（アドオンのディレクトリで）: GAME_DIR=<検証用のフォルダ> PORT=47500 NUT=ingame/quay_sample.nut bash ingame/game.sh
 // 返り値の先頭が ok なら全部敷けた。違えば先頭が check で、「名前 場所=[…]」が続く。
 // 敷き方は release/readme.txt の「岸壁の護岸」のとおり: 船の停留所を先に置き、そこから隣のマスへ 1 つずつ停留所の版を置く。
-// 角は建物の版（名所の建物。公共事業者で、水のある側を向きにして置く）。
+// この見本の角は建物の版（名所の建物。公共事業者で、水のある側を向きにして置く）のまま。出角の端の版の置き方は release/readme.txt。
 local ORIGINS = [[20, 20], [532, 20]];
 local pl = player_x(0), pub = player_x(1);
 local report = "";
