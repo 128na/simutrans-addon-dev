@@ -68,6 +68,10 @@ AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = tuple(_t.way for _t in catalog.TRACK
 # pak128 だけに描く物（catalog.SCALED_EXCLUDED）なので、ほかの大きさの回には足さない
 if sheet_settings.SCALE == 1:
     _after(catalog.AIRPORT_HANGAR_BAY, catalog.AIRPORT_HANGAR)
+# 傷んだ路面と路肩の草（#1517）: 一般道路のシートを下地に塗る（アイコンも読む）。これも pak128 だけに描く
+if sheet_settings.SCALE == 1:
+    for _n in catalog.ROAD_WEARS:
+        _after(_n, catalog.ROAD_WEAR_SOURCE)
 # 車庫: 戸口の奥の床に pak128 の src/ の way のシートを読む。ほかの大きさの回は src/ を書かないので待たない
 if sheet_settings.SCALE == 1:
     for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):

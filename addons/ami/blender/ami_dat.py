@@ -1013,6 +1013,22 @@ MARKING_VALUES = dict(waytype="tram_track", cost=1000, maintenance=100, intro_ye
 MARKING_ROWS = sheet_rows.MARKING_ROWS
 
 
+# 傷んだ路面と路肩の草（catalog.ROAD_WEARS。#1517）: 一般道路に重ねる路面軌道の道具の way。維持費は無し、草だけの物は半分の値段
+ROAD_WEAR_VALUES = dict(MARKING_VALUES, maintenance=0)
+ROAD_WEEDS_VALUES = dict(ROAD_WEAR_VALUES, cost=500)
+
+
+def road_wear_dat_text(name):
+    """傷んだ路面と路肩の草の dat。セルは一般道路と同じ並び（IMAGES の全部）で、雪の絵（[1]）は catalog.ROAD_WEAR_SNOW_ROWS 行下"""
+    v = ROAD_WEAR_VALUES if catalog.ROAD_WEARS[name].wear else ROAD_WEEDS_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。一般道路に重ねて敷く傷んだ路面・路肩の草の way（#1517）。シートは blender/render.py が描く（worn_road.py）",
+                "way", name, v["intro_year"],
+                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    for season in (0, 1):
+        out += [f"{key}{idx}[{season}]={name}.{row + season * catalog.ROAD_WEAR_SNOW_ROWS}.{col},{OFFSET}" for key, idx, row, col in IMAGES]
+    return NL.join(out) + NL
+
+
 def road_wall_clear_dat_text(name):
     """絵の無い道路の壁（#706）。値は道路の壁と同じ。どの向きの絵も空（-）で、アイコンとカーソルだけを持つ"""
     v = WALL_VALUES
@@ -1926,6 +1942,8 @@ def write_all():
         put(name, embankment_dat_text(name, base, curve_sheet=name, diagonal=True))
     for name, kind in catalog.MARKINGS.items():
         put(name, marking_dat_text(name, kind))
+    for name in catalog.ROAD_WEARS:
+        put(name, road_wear_dat_text(name))
     for name in (*catalog.EMBANKMENT_BUILDINGS, *catalog.EMBANKMENT_BUILDING_SETS):
         put(name, embankment_building_dat_text(name))
     for name in catalog.VIADUCT_BUILDINGS:

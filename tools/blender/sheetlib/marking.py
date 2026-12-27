@@ -55,7 +55,7 @@ from . import core as _core
 from . import sheetlib as _s
 from .cells import ROAD_CY, _ground_mask, make_sheet, render_cell, save_own_mask, spread_rows
 from .core import H, SCALE, TILE, apply_slope, clear_models, dashes, make_material, material, mesh_object, set_anchor
-from .sidewalk import PAVING_TH, SIDEWALK_RISE, _tone_snow_slope
+from .sidewalk import PAVING_TH, SIDEWALK_RISE, _east_faces, _tone_snow_slope
 from .road_parts import (CENTER_DASHES, CENTER_DASHES_WIDE, CENTER_DASH_FRAC, CENTER_DASH_FRAC_WIDE, CURB_W, DIAG_EDGE, EDGE_CORNER_R, EDGE_LINE, LINE_TOP,
                          LINE_W, EXPWY_WALL_H, EXPWY_WALL_U, EXPWY_WALL_W, SIDEWALK_H, SNOW_LAYERS, WEAR_LAYERS, _M_CURB, _M_PAVING)
 
@@ -2295,18 +2295,19 @@ def _culled(mat):
 
 
 def marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, slush=None, accent=None, wear=None, isle=None, deck=None,
-                  wall=None, sidewalk=None, arrow=None, thick_line=None, boundary_w=None, shoulder=None, color_wear=None, road=None, snow_slope=None):
+                  wall=None, sidewalk=None, arrow=None, thick_line=None, boundary_w=None, shoulder=None, color_wear=None, road=None, snow_slope=None, side_snow=None):
     """路面表示の way のシート（_marking_sheet）。road は、板の路面を下の道路とそろえる帯（#1350）: center = 交差点の中心の材質を返す関数、
     layers = [(中央線からの (内, 外) の並び, 材質を返す関数)]（下から。走行跡の段、最後が路肩）。描き分けの 3 つ（#873。どれも無ければ今までの絵）は、描く間だけ _style に入れる:
     arrow は矢印の値（MARKING_ARROW に重ねる dict。turn_full は _Plan.arrow）、thick_line は太い線（MARKING_THICK_W を超える多角形）の材質を返す関数
     （塗料の欠け。無ければ line と同じ材質）、boundary_w は高速道路の本線との境の破線の幅（無ければ MARKING_EXPWY_BOUNDARY_W）。
     同じく shoulder は、路面が路側線の外まで覆う所に描き直す路肩の帯の材質を返す関数（#1217。無ければ描かない）、
     color_wear は色の舗装の走行跡の帯の並び（無ければ MARKING_COLOR_WEAR）、
-    snow_slope は車道の外の舗装（#1477）の雪の坂の上面の色の合わせ方（sidewalk_sheet の snow_slope と同じ。無ければ描いたまま）"""
+    snow_slope は車道の外の舗装（#1477）の雪の坂の上面の色の合わせ方（sidewalk_sheet の snow_slope と同じ。無ければ描いたまま）
+    side_snow は同じ舗装の雪の絵の、東向きの側面の材質（sidewalk_sheet の side_snow と同じ。#1578）"""
     global _style
     prev = _style
     _style = {k: v for k, v in (("arrow", arrow), ("thick", thick_line() if thick_line else None), ("boundary_w", boundary_w),
-                                 ("shoulder", shoulder() if shoulder else None), ("color_wear", color_wear), ("snow_slope", snow_slope),
+                                 ("shoulder", shoulder() if shoulder else None), ("color_wear", color_wear), ("snow_slope", snow_slope), ("side_snow", side_snow),
                                  ("road", road and dict(center=road["center"](), layers=[(sp, m()) for sp, m in road["layers"]]))) if v is not None}
     try:
         return _marking_sheet(sheet, kind, label, paving, snow, line, slush, accent, wear, isle, deck, wall, sidewalk)
@@ -2351,6 +2352,7 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
     # 雪の絵は、AMI の歩道の雪と同じく縁石も敷石も snow の材質（車線は除雪した想定で夏と同じ）
     walk = (make_material(_M_CURB), sidewalk() if sidewalk else make_material(_M_PAVING)) if kind in _BYPASS_CORNERS or kind in _BYPASS_SINGLE or kind in MARKING_VERGE_KINDS else None
     walk_snow = (snow_mat, snow_mat) if (walk and snow_mat is not None) else walk
+    verge_side = make_material(_style["side_snow"], "curb_side") if walk and _style.get("side_snow") and snow_mat is not None else None
     if wall_mat is not None and kind in marking_kinds.EXPWY_PARTS:
         # 壁の端は閉じない（道を横切る面を作らない）。端の切り口から見える壁の内側の面（裏面）は描かない。隣のタイルの壁の絵と続く所に、
         # 切り口の箱や板が重なって見えるのを避ける（#795）
@@ -2390,6 +2392,10 @@ def _marking_sheet(sheet, kind, label="M", paving=None, snow=None, line=None, sl
                       bleed=MARKING_PAVE_BLEED if (kind in MARKING_BLEED_KINDS and rc not in MARKING_TEES) else 0.0, deck=deck_mats, wall=wall_mat,
                       overflow=over or patch, open_ends=kind in marking_kinds.EXPWY_PARTS, walk=walk_snow if season else walk,
                       seam=MARKING_VERGE_SEAM if kind in MARKING_VERGE_KINDS else MARKING_BP_SEAM if kind in _BYPASS_CORNERS or kind in _BYPASS_SINGLE else 0.0, lip=MARKING_SLOPE_LIP if slope else 0.0)
+            if season and verge_side:   # 縁の舗装の板の東向きの側面（歩道と同じ。#1578）
+                for ob in list(bpy.context.scene.objects):
+                    if ob.type == "MESH" and ob.name.startswith("marking_verge_curb"):
+                        _east_faces(ob, verge_side)
             if front_wall and over and plan.over_front:
                 # テーパー・平行の、タイルの外へはみ出す路面は、手前の隣のタイルの地面に覆われる（奥の絵は地面と同じ順に描かれる）。
                 # 手前の絵にも写す。分かれのマスは、隣のランプ側の部品が覆うので写さない（ランプへ曲がる車に被らないように。#999）
