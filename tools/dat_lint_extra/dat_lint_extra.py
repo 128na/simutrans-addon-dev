@@ -49,7 +49,7 @@ def _pattern_re(fmt):
 
 
 OBJ_TYPES["roadsign"]["patterns"].append("diagonal[%i]")  # 斜めの絵。キー表の後の版（本家の makeobj 60.12 で書けることを確かめた。#1453）
-OBJ_TYPES["roadsign"]["patterns"].append("frontimage[%i]")  # 手前の絵。同上（DUMP で 2 つ目の絵の一覧に入る。#1595）
+OBJ_TYPES["roadsign"]["patterns"].append("frontimage[%i]")  # 手前の絵。同上（DUMP で image[…] とは別の手前の絵の一覧に入る。#1595）
 _PATTERNS = {n: [_pattern_re(f) for f in t["patterns"]] for n, t in OBJ_TYPES.items()}
 _GROUP = re.compile(r"\[([^\]]*)\]")
 _INT_READERS = ("get_int", "get_int64", "get_int_clamped")
