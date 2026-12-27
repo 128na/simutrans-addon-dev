@@ -534,9 +534,9 @@ beta_stops() {  # <python の代わりの中身> <出るはずの文言>
     { echo "beta_check.sh が止まらない（終了コード $rc、出るはずの文言: $2）: $out" >&2; exit 1; }
 }
 # 一覧の呼び出しだけが、一部を出して落ちる
-beta_stops 'case "$*" in *UNDERGROUND_WAYS*) ;; *) printf "ami_rail_ballast "; return 1 ;; esac' '敷く物の一覧を作る python が失敗した'
+beta_stops 'case "$*" in *TUNNEL_ONLY_WAYS*) ;; *) printf "ami_rail_ballast "; return 1 ;; esac' '敷く物の一覧を作る python が失敗した'
 beta_stops ':' '敷く物が 0 件'
-beta_stops 'case "$*" in *UNDERGROUND_WAYS*) return 1 ;; *) printf "ami_rail_ballast " ;; esac' '地下の way の一覧を作る python が失敗した'
+beta_stops 'case "$*" in *TUNNEL_ONLY_WAYS*) return 1 ;; *) printf "ami_rail_ballast " ;; esac' '地下の way の一覧を作る python が失敗した'
 }
 run "配る pak の読み込みの確認（ingame/beta_check.sh）が、敷く物の一覧を作れないとき・0 件のときに失敗にするか（python の代わりの関数で確かめる。ゲームは起動しない。#788）" chk_beta_stops
 

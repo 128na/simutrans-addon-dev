@@ -19,7 +19,8 @@ WAY_BG = {"rail": ((0, 196, 96), (0, 112, 56)), "tram": ((214, 160, 0), (140, 92
           "canal": ((0, 170, 190), (0, 96, 112)),  # 運河（#114）は青緑（色相 186）
           "maglev": ((214, 40, 72), (120, 16, 36)),  # リニア（#371）は紅（色相 349。モノレールの 285・路面軌道の 45 から 20 度以上離す）
           "narrow": ((210, 70, 40), (130, 40, 20)),  # 狭軌（#370）は赤（色相 11。路面軌道 44・モノレール 285 から 20 度以上離す。黄緑は盛土 102 に近い）
-          "air": ((200, 60, 160), (120, 30, 96))}  # 空港（#689。ADR 0025）はマゼンタ（色相 316。リニア 349・モノレール 285 から 20 度以上離す）
+          "air": ((200, 60, 160), (120, 30, 96)),  # 空港（#689。ADR 0025）はマゼンタ（色相 316。リニア 349・モノレール 285 から 20 度以上離す）
+          "power": ((112, 88, 208), (56, 40, 128))}  # 送電線（#1523）は青紫（色相 252。高速道路 230・モノレール 285 から 20 度以上離す）
 VERSION_MARK = {"single": "単", "back": "後", "center": "中", "front": "前", "twin": "双"}
 LANE_MARK = "1"  # 見た目だけ 1 車線の高速道路（#802）の版の字の後ろに付ける車線の数（アイコンの右下とカーソルの札。#1127）
 ROAD_LIGHT_MARK = "道"  # 道路の属性の歩道の街灯（#1182）の、版の字の後ろに付ける字
@@ -34,6 +35,7 @@ REVERSE_MARK = "逆"  # 逆向きの跨線橋（catalog.RAIL_FOOTBRIDGE_REVERSE�
 # 都市型の上屋つきのホーム（#1451。#1452 の階段・エスカレーターのある物も）の右下の字（折板・明かり取り）。左上は catalog の mark（屋根だけは木の上屋と同じ「屋」、階段は「階」、エスカレーターは「エ」）。カーソルの札にも足す
 CANOPY_MARKS = {catalog.RAIL_CANOPY_FOLDED: "折", catalog.RAIL_CANOPY_SKYLIGHT: "明",
                 **{n: {"folded": "折", "skylight": "明"}[r] for n, (_, r) in catalog.RAIL_STAIR_PLATFORMS.items()}}
+POWER_MARKS = {"66p": "柱", "500r": "赤"}  # 送電線（#1523）の、電圧の数字が同じ物の右下の字（鋼管の柱・赤白。段階は catalog.POWER_LINES）。カーソルの札にも足す
 TRUSS_MARK = "ト"  # 下路トラスの鉄橋（catalog.TRUSS_BRIDGE。#1329）の右下の字。カーソルの札にも足す
 # 4・6 車線向けの信号機（catalog.ROADSIGN_MAST_LIGHTS。#1144）の右下の札（柱の側 → 字）と、柱の無い物の左上の字。カーソルの札にも足す（見分けないと置く列を間違える）
 # T 字の突き当たりの物（#1167）は、左上「突」と、右下に突き当たる道が来る側（t_se は北か西、t_nw は南か東）
@@ -91,7 +93,7 @@ def describe(d):
     m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_planter|_pole)?(_light|_road)?$", name)
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
                 old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
-    info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]
+    info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]
     kind = catalog.name_kind(name)  # 地の色・字など、名前で決まる中身（知らない名前は失敗する。#751）
     info["way"] = kind.way
     if obj == "way-object" and not kind.icon:  # 電柱（ami_sidewalk_pole_<版>・柵つきの電柱 #120）などは右下に版
@@ -144,7 +146,7 @@ def describe(d):
         info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
         info["speed"] = d["topspeed"]
         # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号
-        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS else "elev" if "_elev_" in name else None
+        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS or name == catalog.POWER_UNDER else "elev" if "_elev_" in name else None
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
         if name == catalog.RAIL_DOUBLE:
             info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK
@@ -152,6 +154,12 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = CASCADE_MARK
         if name == catalog.TRUSS_BRIDGE:  # 同じ速さの桁の橋と、右下の字で見分ける（#1329）
             info["icon_mark"] = info["plate_mark"] = TRUSS_MARK
+        if name in catalog.POWER_KV:  # 送電線は、topspeed（1000 + 電圧）でなく電圧を出す
+            info["speed"] = catalog.POWER_KV[name]
+        if catalog.POWER_LINES.get(name) in POWER_MARKS:
+            info["icon_mark"] = info["plate_mark"] = POWER_MARKS[catalog.POWER_LINES[name]]
+        if name == catalog.POWER_UNDER:  # 坑口（ami_power_275_tunnel）と絵も記号も同じになるので、右下の字で見分ける
+            info["icon_mark"] = UNDER_MARK
         # 1 車線の高速道路（#1127）: 版の字だけだと基盤つきの高速道路と同じになるので、車線の数を続ける（カーソルの札にも足す）
         if name in catalog.LANE_ROADS:
             info["lane_mark"] = LANE_MARK

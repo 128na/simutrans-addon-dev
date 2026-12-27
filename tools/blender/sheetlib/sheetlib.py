@@ -1714,7 +1714,7 @@ def _track_sheet(profile="new"):
             shape = name.replace("curve_", "diag_") if diag_of and name.startswith("curve_") else name
             div = 2 if shape in ("diag_nw", "diag_se", "close1") else 1
             widths = diag_widths if shape.startswith(("diag_", "close")) else None
-            # 架線の柱・梁（catenary_support）は経路ごとには作らない（分岐・十字に経路ごとの門を作らない。トロリ線は全部の経路）。
+            # 架線の柱・梁（catenary_support）は経路ごとには作らない（分岐・十字に経路ごとの門を作らない。トロリ線は通常の絵では全部の経路、分岐の絵では走行面の経路）。
             # 分岐・十字は下で、通り抜ける直線にだけ作る
             cell_grp = grp if len(paths) == 1 else tuple(g for g in grp if g != "catenary_support")
             kw = dict(widths=widths, div=div, groups=cell_grp, ends=name in ("s", "w", "n", "e"), skin=skin)
@@ -1759,11 +1759,10 @@ def _track_sheet(profile="new"):
                     out += assemble([fill_part], pths[:1], prof["datums"], slope, **dict(kw, widths=None))
                 return out
             if rails:
-                # 分岐の絵: 走行面（rail の基準面の部品）だけを分岐の経路で作る。分岐の追加画像（ex_switches のセル）は、架線の線
-                # （まとまり catenary: トロリ線・ちょう架線・ドロッパ）も走行面の経路に張る（Y字で、無い直線の上に線が残らないように）。
-                # 柱・梁（catenary_support）は通り抜ける直線にだけ作る（cell_grp と下の _through_paths）。1・2 の分岐の絵の線は T字・十字のまま
-                ex_cell = name.startswith(("y_", "three"))
-                on_rails = lambda p: p.datum == "rail" or (ex_cell and p.group == "catenary")
+                # 分岐の絵: 走行面（rail の基準面の部品）と、架線の線（まとまり catenary: トロリ線・ちょう架線・ドロッパ）だけを分岐の経路で作る
+                # （線路の無い向きの上に線が残らないように。1・2 の絵も、分岐の追加画像〔ex_switches のセル〕も同じ。AMI #1565）。
+                # 柱・梁（catenary_support）は通り抜ける直線にだけ作る（cell_grp と下の _through_paths）
+                on_rails = lambda p: p.datum == "rail" or p.group == "catenary"
                 # 道床の層（bed_fills の部品）も走行面の経路（直線 + 斜め）の肩の幅だけに敷く。線路の無い向きには敷かず、
                 # 経路の間のすき間も埋めない（凸包の埋めは T字・十字・分岐の絵 1・2 の外の通常のセルだけ。#676）
                 on_bed = lambda p: p.name in bed_fills and p.group == "body"

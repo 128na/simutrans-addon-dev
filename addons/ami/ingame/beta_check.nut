@@ -22,7 +22,7 @@ local ITEMS = [];
 local OX = 20, OY = 20, ROW = 4;
 local MAX_Y = 500, COL_DX = 12;
 local TUNNEL_DX = 40, TUNNEL_ROW = 8;
-local UNDERGROUND = {};  // 地下の way の名前 → 中に敷くトンネルの名前（beta_check.sh が catalog.UNDERGROUND_WAYS に書き換える。#477）
+local UNDERGROUND = {};  // 地下の way の名前 → 中に敷くトンネルの名前（beta_check.sh が catalog.TUNNEL_ONLY_WAYS に書き換える。#477・#1523）
 // 付属の建物（extension）を建てる前に置く停留所。付属の建物は自分の駅の隣にしか建たない。extension の waytype を足したらここにも足す（check_beta.py が CI で落とす）
 local EXT_STOP = {air = "AirStop_AirportBlg", track = "ami_rail_platform", monorail_track = "ami_ropeway_base"};
 local ELEV_UP = 2;  // 高架の床の高さ（段。pak128 の既定）
@@ -42,7 +42,7 @@ local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_
 local OVERRIDE = [["water", "sidewalk", "ami_sidewalk"], ["monorail_track", "suspended", "ami_monorail_suspended_center"], ["maglev_track", "tube", "ami_maglev_tube_single"], ["monorail_track", "ropeway", "ami_ropeway_cable"]];
 local SIGN_CARRIER = {water = "ami_sidewalk"};  // 標識だけの運び手（水路の標識は歩道に置く小物）
 // 路面軌道（橋脚も）の way は、タイルの上では track の way として読む（本体の tram_track は track_wt の system_type 7）
-local WT = {track = wt_rail, road = wt_road, tram_track = wt_rail, water = wt_water, monorail_track = wt_monorail, maglev_track = wt_maglev, narrowgauge_track = wt_narrowgauge, air = wt_air};
+local WT = {track = wt_rail, road = wt_road, tram_track = wt_rail, water = wt_water, monorail_track = wt_monorail, maglev_track = wt_maglev, narrowgauge_track = wt_narrowgauge, air = wt_air, power = wt_power};
 local pl = player_x(0);
 local pub = player_x(1);  // 名所の建物は公共事業者で建てる
 
@@ -318,8 +318,18 @@ function check_underground_way(n, wt, x, y) {
   if (r != null) return r;
   local t = square_x(x + 4, y).get_tile_at_height(gz(x + 4));
   if (t == null) return "no tile in tunnel";
+  if (wt == "power") return t.find_object(mo_powerline) != null ? null : "no powerline in tunnel";  // 洞道（#1523）。powerline_x は desc を読めない
   local got = name_of(t.get_way(WT[wt]));
   return got == n ? null : "tile has " + got;
+}
+
+// 送電線（waytype=power）は way ではないので、敷けて (2) に電線があることだけを見る（powerline_x は desc を読めない）
+function check_power(n, x, y) {
+  local d = way_desc_x(n);
+  if (!d.is_valid()) return "desc missing";
+  local e = err(command_x.build_way(pl, c(x, y), c(x + 4, y), d, true));
+  if (e != null) return "build_way: " + e;
+  return at(x + 2, y).find_object(mo_powerline) != null ? null : "no powerline on the tile";
 }
 
 local ng = "", count = 0, row = 0, trow = 0, col = 0;
@@ -334,7 +344,8 @@ foreach (it in ITEMS) {
       if (!at_pos && OY + row * ROW + ROW > MAX_Y) { row = 0; col++; }
       local y = at_pos ? it[7] : OY + row * ROW, ox = at_pos ? it[6] : OX + col * COL_DX;
       if (!at_pos) row++;
-      if (obj == "way") r = check_way(n, wt, st, ox, y);
+      if (obj == "way" && wt == "power") r = check_power(n, ox, y);
+      else if (obj == "way") r = check_way(n, wt, st, ox, y);
       else if (obj == "way-object") r = check_wayobj(n, wt, it[5], ox, y);
       else if (obj == "bridge") r = check_bridge(n, ox, y);
       else if (obj == "crossing") r = check_crossing(n, ox, y);

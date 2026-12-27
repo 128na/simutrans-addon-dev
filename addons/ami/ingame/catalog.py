@@ -111,8 +111,9 @@ EXTENT = {
     "tram_platform": (92, 19),  # S2 の東西の線路が x=90 まで（tram_platform_sample.nut）。y は -1〜17
     "station": (35, 15),  # B の南北の線路が x=29・駅舎 x=30、A の列車が x=25 まで（station_sample.nut）。y は 0〜14
     "plaza": (29, 27),  # デッキが x=28、南北の坂が y=26 まで（plaza_sample.nut）
-    "catenary_pole": (212, 50),  # 片持ちが x=0〜84、門型が x=100〜206 と右下の街（x=208〜）。y は 0〜49（catenary_pole_sample.nut）
+    "catenary_pole": (212, 50),  # 片持ちが x=0〜84、木柱が x=86〜98、門型が x=100〜206 と右下の街（x=208〜）。y は 0〜49（catenary_pole_sample.nut）
     "platform": (109, 23),  # S2I の東西の線路が x=108 まで（platform_sample.nut の S1I・S2I）。y は 0〜22
+    "stayed": (42, 16),  # 道路の南北の手前の列が x=41、道路の東西の手前の列が y=15 まで（stayed.nut）。書かないと既定の大きさで数えて、検証マップに物が入りきらない
     "viaduct": (20, 14),
     "riverbed": (10, 6),
     "parking": (16, 8),

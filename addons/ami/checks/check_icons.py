@@ -44,7 +44,7 @@ sys.path.append(os.path.join(_ADDON, "pack"))  # ex_graft
 from check_lib import CELL, CURSOR_RAISE, SCALE, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
 from ex_graft import DONOR_SUFFIX as SHARE_SUFFIX  # noqa: E402
 
-from catalog import DECK_LAMP, ONSEN_BRIDGES, PLAZA_ITEMS, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TORII, SIDEWALK_TREES, SIDEWALK_WA_LAMPS, SIDEWALK_WA_RAILS, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
+from catalog import DECK_LAMP, ONSEN_BRIDGES, PLAZA_ITEMS, POWER_LINE_LOWER, POWER_LINES, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TORII, SIDEWALK_TREES, SIDEWALK_WA_LAMPS, SIDEWALK_WA_RAILS, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
 
 ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab も icon_width = 32）
 
@@ -90,6 +90,7 @@ BG_BORROW = {
     **{_n: "road" for _n in PLAZA_ITEMS},  # 同上（歩道・広場の小物。#1456）
     **{_n: "road" for _n in SIDEWALK_TORII},  # 同上（参道の鳥居。#1504）
     **{_n: "road" for _n in ONSEN_BRIDGES},  # 同上（温泉街の橋の歩道用。#1505）
+    "ami_sidewalk_bridge_suspension": "road",  # 同上（歩行者の吊り橋。#1514）
 }
 HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316、リニア 349。
 # 組は dat の waytype なので、道路と高速道路（どちらも road）は比べない
@@ -371,6 +372,10 @@ def check_cursor_offsets(objs, mine=lambda name: True):
                 # 参道の鳥居（#1504）の坂の絵は、平らな絵を 8px（frontimageup2 は 16px。pak128 の値）上げて使うので、その分を戻して比べる
                 if o["name"] in SIDEWALK_TORII and k.startswith("frontimageup"):
                     off = off[0], off[1] + (16 if k.startswith("frontimageup2") else 8) * SCALE
+                # 送電線（#1523）の 2 段の上り坂（北・西が高い）の絵は、セルの上端で切れないよう下げて描いてあるので、その分を戻して比べる
+                if o["name"] in POWER_LINES:
+                    _, r, c = cell_of(v)
+                    off = off[0], off[1] + POWER_LINE_LOWER.get((r % 4, c), 0) * SCALE
                 got.setdefault(off, []).append(k)
         for off, keys in sorted(got.items(), key=str):
             expected = (off or (0, 0))[0] + sx, (off or (0, 0))[1] - raised + sy
