@@ -5,6 +5,8 @@ ami_canal_depot
 運河の船庫（AMI）
 ami_apron
 エプロン（AMI）
+ami_apron_light
+駐機場の照明塔（AMI）
 ami_apron_line
 誘導線付きのエプロン（AMI）
 ami_crossing_narrow_ballast_rail_ballast

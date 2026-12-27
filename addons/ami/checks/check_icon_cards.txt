@@ -13,6 +13,7 @@
 色 tram 214,160,0 140,92,0
 ami_air_stop_large air airport_stand - - - - -
 ami_apron air way 15 - - - 15
+ami_apron_light air wall 灯 - - - 灯
 ami_apron_line air way 17 - - - 17
 ami_canal_depot canal depot 庫 - - - 庫
 ami_canal_scenic canal way 60 - - - 60
