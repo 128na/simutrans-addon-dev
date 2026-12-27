@@ -121,6 +121,8 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "airport_overrun":  # 滑走路の端の建物（#831）: 向き 0 の真ん中の升（3 × 4 の x 1・y 1）
         return [["backimage[0][1][1][0][0][0]"]]
+    if kind == "ground_vehicle":  # 空港の地上の作業車（#1693）: アイコンは車の形が出る向き 1、カーソルは向き 0
+        return [[f"backimage[{0 if for_cursor else 1}][0][0][0][0][0]"]]
     if kind == "airport_lights":  # 同（進入灯。1 × 4 の y 1）
         return [["backimage[0][1][0][0][0][0]"]]
     if d["name"] == catalog.QUAY_LIGHT_STOP:  # 灯つきの岸壁（#1659）: 天端は、手前の光が重なって元の色になる（RAIL_CANOPIES と同じ）
@@ -532,6 +534,11 @@ def icon_picture(d, info, dats):
         return hangar_picture(d, dats)
     sources = icon_source(d, info, dats)
     (d, keys), above = sources[0], sources[1:]
+    if info["kind"] == "ground_vehicle":  # 空港の地上の作業車（#1693）: 升はエプロンの地面で埋まるので、地面と同じ画素を抜き、車と影を 1/2 で見せる
+        c = layers(d, keys)
+        ground = layers(dats[catalog.PREFIX + "apron"], [["image[nsew][0]"]])
+        c[..., 3] *= (np.abs(c[..., :3] - ground[..., :3]).max(-1) > 0.02) | (ground[..., 3] == 0)
+        return down(center_crop(c, 2 * ICON * SCALE), 2 * SCALE)
     if info["kind"] == "sign" and "crosswalk" in info["name"]:  # 路面の横断歩道（#162）: 柱も板も無いので、縞の全体を 1/3 に縮める
         return crosswalk_picture(layers(d, keys))
     if info["name"] == catalog.DECK_LAMP:  # 歩行者デッキの灯（#1453）: 柱が細く、標識の 2 倍の切り取りでは何か分からないので、1 本の全体を等倍で見せる

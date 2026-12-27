@@ -115,6 +115,7 @@ import market  # noqa: E402  漁港の荷さばき場（#1645）
 import breakwater  # noqa: E402  胸壁つきの岸壁と灯台（#1646）
 import quay  # noqa: E402  岸壁の護岸と明るいコンクリートの舗装（#1638）
 import quay_lights  # noqa: E402  岸壁の照明（#1659）
+import apron_vehicles  # noqa: E402  空港の作業車と消防車庫（#1693）
 import apron_light  # noqa: E402  駐機場の照明塔（#1694）
 import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
 import ryokan  # noqa: E402  和風の旅館（#1508）
@@ -1900,6 +1901,9 @@ SHEETS[catalog.QUAY_LIGHT] = lambda: quay_lights.sheet(catalog.QUAY_LIGHT)
 SHEETS[catalog.QUAY_LIGHT_STOP] = lambda: quay_lights.stop_sheet(catalog.QUAY_LIGHT_STOP, ROAD_SNOW)
 # 駐機場の照明塔（#1694。apron_light.py）
 SHEETS[catalog.APRON_LIGHT] = lambda: apron_light.sheet(catalog.APRON_LIGHT)
+# 空港の地上の作業車と消防車庫（#1693。apron_vehicles.py）
+for _name in (*catalog.GROUND_VEHICLES, catalog.FIRE_STATION):
+    SHEETS[_name] = (lambda n: lambda: apron_vehicles.sheet(n, ROAD_SNOW))(_name)
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯（wa_lamps.py）
 for _n, (_k, _v) in catalog.SIDEWALK_WA_LAMPS.items():
     SHEETS[_n] = (lambda n, k, v: lambda: wa_lamps.sheet(n, k, v))(_n, _k, _v)
