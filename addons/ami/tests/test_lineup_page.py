@@ -197,6 +197,52 @@ class LineupPage(unittest.TestCase):
         self.fails("ami_rock_t: .*ja_ami.tab", ja={"ami_rail_t": "線路（AMI）"})
         self.fails("ami_rail_t: .*en_ami.tab", en={**EN, "ami_rail_t": "(AMI)"})
 
+    def rows(self):
+        return {m[1]: (m[2].split(), m[0]) for m in re.finditer(r'<tr id="([^"]*)"[^>]* data-p="([^"]*)".*', self.html())}
+
+    def test_pak_filter_follows_build_rules(self):
+        self.composed()
+        for name in ("ami_rail_t_old", "ami_ropeway_t"):
+            self.put(name, RAIL.replace("ami_rail_t", name))
+        extra = {"ami_rail_t_old": "旧の線路（AMI）"}
+        self.build({**JA, **COMPOSED, **extra}, {**EN, **{n: "X (AMI)" for n in (*COMPOSED, *extra)}})
+        rows = self.rows()
+        self.assertEqual({n: rows[n][0] for n in ("ami_rail_t", "ami_rock_t", "ami_rail_t_old", "ami_ropeway_t")}, {
+            "ami_rail_t": ["ami.pak", "ami_rail.pak"], "ami_rock_t": ["ami.pak", "ami_scenery.pak"],
+            "ami_rail_t_old": ["ami_rail_old.pak"], "ami_ropeway_t": ["ami_ropeway.pak"]})
+        for name, (paks, row) in rows.items():
+            self.assertEqual(page.APART in row, "ami.pak" not in paks, name)
+        text = self.html()
+        options = dict(re.findall(r'<option value="(ami[^"]*\.pak)">([^<]*)</option>', text))
+        self.assertEqual(options["ami.pak"], "ami.pak：全部入り（4）")
+        self.assertEqual(options["ami_rail.pak"], "ami_rail.pak：線路（1）")
+        self.assertEqual(options["ami_ropeway.pak"], "ami_ropeway.pak：ロープウェイ（1）")
+        self.assertNotIn("ami_road.pak", options)  # 物の無い pak は出さない
+
+    def test_pak_select_is_wired_into_the_filter(self):
+        self.build()
+        text = self.html()
+        self.assertIn('<select name="pak"', text)
+        self.assertIn("const keys=['q','group','kind','way','pak'];", text)  # URL の ?pak= に残す
+        self.assertIn("p=f.pak.value", text)
+        self.assertIn("(!p||d.p.split(' ').includes(p))", text)  # ほかの絞り込みと重ねる
+
+    def test_every_dat_is_in_exactly_one_kind_pak(self):
+        labels = page.pak_labels()
+        self.assertEqual({p for p in page.KINDS if p not in labels}, set())
+        names = [f[:-4] for f in os.listdir(page.lineup.SRC) if f.endswith(".dat") and f != page.DONOR_DAT]
+        self.assertTrue(names)
+        for name in names:
+            paks = [p for p in page.KINDS if page.belongs(p, name)]
+            self.assertEqual(len(paks), 1, f"{name}: {paks}")
+
+    def test_pak_without_a_label_fails(self):
+        readme = os.path.join(self.src, "readme.txt")
+        with open(readme, "w", encoding="utf8") as f:
+            f.write("  ami_scenery.pak  景観：盛土\n")
+        with self.assertRaisesRegex(ValueError, "ami_rail.pak: release/readme.txt"):
+            page.build(self.out, self.src, self.tab("ja", JA), self.tab("en", EN), readme)
+
     def test_objects_that_reach_no_pak_fail(self):
         self.put("ami_unknown", RAIL.replace("ami_rail_t", "ami_unknown"))
         self.fails("ami_unknown: dat にあるが、一覧に出ない")

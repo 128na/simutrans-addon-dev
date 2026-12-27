@@ -5,6 +5,7 @@
     python -X utf8 pack/lineup_page.py --check         # 一時のフォルダに作って確かめるだけ（check.sh）
 
 dat の読み・種類の名前・費用・速度・pak の分け方は lineup.py（配る zip の ami_lineup.txt を作る物）を使う。物ごとの値はここに書かない。新しい dat は、手を入れずに載る。
+pak の絞り込みの中身は build.py の KINDS・belongs から決め、選択肢の日本語（道路など）は release/readme.txt の「主な中身」の行から読む。
 作るたびに、できた index.html を読み直して、src/ の dat の物が 1 つずつ全部あるかを確かめる（verify）。次は失敗にする:
 一覧に出ない・二重に出る物、日本語か英語の名前の無い物、絵の無い（全部透明な）物、知らない obj・waytype の物。
 
@@ -29,7 +30,7 @@ import numpy as np
 from PIL import Image
 
 import lineup
-from build import KINDS
+from build import KINDS, OLD_PAK, SEPARATE_PAKS, belongs
 from check_lib import CELL, DONOR_DAT
 
 HERE = lineup.HERE
@@ -37,6 +38,10 @@ sys.path.append(os.path.join(HERE, "..", "..", "tools"))
 import zoom_preview  # noqa: E402
 
 EN_TAB = os.path.join(HERE, "release", "text", "en_ami.tab")
+README = os.path.join(HERE, "release", "readme.txt")  # 「主な中身」の「ami_xxx.pak  中身：…」（か「中身（…」）の行を、pak の選択肢の日本語にする
+FULL = "ami.pak"  # 全部入り
+PAK_LABELS = {FULL: "全部入り", OLD_PAK: "旧描画位置の線路"}  # readme.txt の「主な中身」に行の無い pak
+APART = f"{FULL} に入らない"
 TITLE = "AMI アドオン一覧"
 RASTER = 128  # pak128 の 1 タイルの幅
 NEVER = "2999"  # 引退しない（本体の既定の引退年）
@@ -54,7 +59,7 @@ PUBLIC = "公共事業者だけ"
 MADE = "lineup_page_files.txt"  # 出すフォルダに置く、自分が作った絵の名前の一覧。次に作るときは、ここにある名前だけを消す
 SPELLINGS = (("つり橋", "吊り橋"), ("吊橋", "吊り橋"))  # 検索の書き方の違い（左を右にそろえて比べる）
 CELL_REF = re.compile(r"^>?\s*([\w\-]+)\.(\d+)\.(\d+)\s*(?:,\s*(-?\d+)\s*,\s*(-?\d+))?")
-Item = collections.namedtuple("Item", "name ja en desc desc_en group kind menu public ways speed cost upkeep intro retire pak image size icon")
+Item = collections.namedtuple("Item", "name ja en desc desc_en group kind menu public ways speed cost upkeep intro retire pak full image size icon")
 
 
 # ---------------------------------------------------------------- 絵
@@ -197,7 +202,7 @@ def _make_item(o, pak, ja, en, src, img_dir):
     im, icon = picture(o, src)
     im.save(os.path.join(img_dir, name + ".png"), optimize=True)
     return Item(name, ja_name, en[name][0], ja[name][1], en[name][1], o["obj"], kind, place, public, ways, speed, cost, upkeep, intro, o.get("retire_year", ""),
-                pak, f"img/{name}.png", im.size, icon)
+                pak, belongs(FULL, name), f"img/{name}.png", im.size, icon)
 
 
 def collect(src, ja, en, img_dir):
@@ -228,7 +233,7 @@ p{margin:4px 0;color:var(--sub);max-width:75ch}
 form{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line)}
 form>div{max-width:1360px;margin:auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-width:0}
-input{flex:2 1 220px}select{flex:1 1 150px;max-width:300px}
+input{flex:2 1 220px}select{flex:1 1 150px;max-width:300px}select[name=pak]{flex-basis:300px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 output{font-variant-numeric:tabular-nums;color:var(--sub);white-space:nowrap}
 table{width:100%;border-collapse:collapse;background:var(--card)}
@@ -244,12 +249,12 @@ th{font-size:.85rem;color:var(--sub);white-space:nowrap}
 tr{scroll-margin-top:var(--bar,0px)}
 tr:target{outline:2px solid var(--accent);outline-offset:-2px}
 .kind,.menu{min-width:8em}
-.public{display:inline-block;font-size:.75rem;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:0 6px;white-space:nowrap}
+.mark{display:inline-block;font-size:.75rem;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:0 6px;white-space:nowrap}
 [hidden]{display:none!important}
 #none{padding:32px 16px;text-align:center}
 @media(max-width:820px){
 form{position:static}
-input,select{flex:1 1 100%;max-width:none}
+input,select,select[name=pak]{flex:1 1 100%;max-width:none}
 table,tbody{display:block;background:none}
 thead{display:none}
 tr{display:grid;grid-template-columns:104px 1fr 1fr;gap:2px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
@@ -265,17 +270,17 @@ td[data-l]::before{content:attr(data-l);display:block;font-size:.75rem;color:var
 # 検索は、全角と半角・大文字と小文字を分けずに、空白で区切った語を全部含む物を出す。絞り込みは URL の # の後ろではなく ? に残す（物への # のリンクと分ける）
 JS = """
 const f=document.forms[0],rows=[...document.querySelectorAll('tbody tr')],norm=s=>SPELLINGS.reduce((t,[a,b])=>t.replaceAll(a,b),s.normalize('NFKC').toLowerCase());
-const keys=['q','group','kind','way'];
+const keys=['q','group','kind','way','pak'];
 const opts=[...f.kind.options];
 function apply(save){
   const g=f.group.value;
   const chosen=f.kind.value;
   f.kind.replaceChildren(...opts.filter(o=>!o.value||!g||o.dataset.g.split(' ').includes(g)));
   f.kind.value=[...f.kind.options].some(o=>o.value===chosen)?chosen:'';
-  const words=norm(f.q.value).split(/\\s+/).filter(Boolean),k=f.kind.value,w=f.way.value;
+  const words=norm(f.q.value).split(/\\s+/).filter(Boolean),k=f.kind.value,w=f.way.value,p=f.pak.value;
   let n=0;
   for(const r of rows){
-    const d=r.dataset,ok=(!g||d.g===g)&&(!k||d.k===k)&&(!w||d.w.split(' ').includes(w))&&words.every(x=>d.s.includes(x));
+    const d=r.dataset,ok=(!g||d.g===g)&&(!k||d.k===k)&&(!w||d.w.split(' ').includes(w))&&(!p||d.p.split(' ').includes(p))&&words.every(x=>d.s.includes(x));
     r.hidden=!ok;n+=ok;
   }
   document.querySelector('output').textContent=n+' / '+rows.length+' 個';
@@ -316,10 +321,22 @@ def norm(s):
     return s
 
 
+def paks_of(i):
+    """物が入る pak。種類別の pak と、全部入りに入る物は ami.pak"""
+    return (FULL, i.pak) if i.full else (i.pak,)
+
+
+def pak_labels(path=README):
+    """pak の名前 → 日本語の中身"""
+    with open(path, encoding="utf8") as f:
+        found = dict(re.findall(r"^[ \t]+(ami_\w+\.pak)[ \t]+([^：（\n]+)[：（]", f.read(), re.M))
+    return {**found, **PAK_LABELS}
+
+
 def tr(i):
     e = html.escape
     w, h = (i.size[0] * 2, i.size[1] * 2) if i.icon else i.size  # アイコンは 2 倍に拡大する
-    data = {"g": i.group, "k": i.kind, "w": " ".join(i.ways), "s": norm(" ".join((i.ja, i.en, i.name, i.kind, i.menu, PUBLIC if i.public else "", i.desc, i.desc_en)))}
+    data = {"g": i.group, "k": i.kind, "w": " ".join(i.ways), "p": " ".join(paks_of(i)), "s": norm(" ".join((i.ja, i.en, i.name, i.kind, i.menu, PUBLIC if i.public else "", i.desc, i.desc_en)))}
     desc = f'<span class="desc">{e(i.desc)}</span>' if i.desc else ""
     en = i.en + (f" ({i.desc_en})" if i.desc_en else "")
     cells = [f'<td class="pic"><img src="{e(i.image)}" width="{w}" height="{h}" alt="" loading="lazy"{"" if i.icon else " class=art"}></td>',
@@ -329,12 +346,13 @@ def tr(i):
         ("登場", i.intro + " 年" if i.intro else "", "n"), ("引退", "なし" if i.retire == NEVER else i.retire + " 年" if i.retire else "", "n"),
         ("購入費", i.cost and i.cost + " cr", "n"), ("維持費", i.upkeep and i.upkeep + " cr/月", "n"), ("最高速度", i.speed and i.speed + " km/h", "n"), ("pak", i.pak, ""),
     ):
-        mark = f' <span class="public">{PUBLIC}</span>' if i.public and label == "メニュー" else ""
+        note = PUBLIC if i.public and label == "メニュー" else APART if not i.full and label == "pak" else ""
+        mark = f' <span class="mark">{note}</span>' if note else ""
         cells.append(f'<td data-l="{label}"{f" class={cls}" if cls else ""}>{e(value) if value else "—"}{mark}</td>')
     return f'<tr id="{e(i.name)}" ' + " ".join(f'data-{k}="{e(v)}"' for k, v in data.items()) + ">" + "".join(cells) + "</tr>"
 
 
-def render(items):
+def render(items, labels):
     e = html.escape
     groups = collections.Counter(i.group for i in items)
     kinds, kind_groups = collections.Counter(i.kind for i in items), {}
@@ -344,6 +362,12 @@ def render(items):
     group_opts = "".join(f'<option value="{g}">{e(label)}（{groups[g]}）</option>' for g, label in GROUPS.items() if groups[g])
     kind_opts = "".join(f'<option value="{e(k)}" data-g="{" ".join(sorted(kind_groups[k]))}">{e(k)}（{kinds[k]}）</option>' for k in sorted(kinds))
     way_opts = "".join(f'<option value="{w}">{w}（{ways[w]}）</option>' for w in lineup.WAYTYPES.values() if ways[w])
+    paks = collections.Counter(p for i in items for p in paks_of(i))
+    for p in paks:
+        if p not in labels:
+            raise ValueError(f"{p}: release/readme.txt の「主な中身」に行が無い（pak の絞り込みの日本語にする）")
+    pak_opts = "".join(f'<option value="{p}">{p}：{e(labels[p])}（{paks[p]}）</option>' for p in (FULL, *KINDS) if paks[p])
+    apart = "・".join(p for p in SEPARATE_PAKS if paks[p])
     head = "".join(f"<th{c}>{t}</th>" for t, c in (("絵", ""), ("名前", ""), ("種類", ""), ("メニュー", ""), ("waytype", ""), ("登場", " class=n"), ("引退", " class=n"),
                                                    ("購入費", " class=n"), ("維持費", " class=n"), ("最高速度", " class=n"), ("pak", "")))
     return f"""<!DOCTYPE html>
@@ -356,12 +380,14 @@ def render(items):
 <select name="group" aria-label="大きい種類"><option value="">すべての大きい種類</option>{group_opts}</select>
 <select name="kind" aria-label="種類"><option value="">すべての種類</option>{kind_opts}</select>
 <select name="way" aria-label="waytype"><option value="">すべての waytype</option>{way_opts}</select>
+<select name="pak" aria-label="pak ファイル"><option value="">すべての pak</option>{pak_opts}</select>
 <button type="reset">解除</button><output></output></div></form>
 <main><table><thead><tr>{head}</tr></thead><tbody>
 {chr(10).join(map(tr, items))}
 </tbody></table><p id="none" hidden>当てはまる物がありません。</p></main>
 <footer><p>waytype は、ゲームがどの道として扱うかです（歩道は船の道として作っているので「運河」になります）。踏切の最高速度は、waytype と同じ順です。「—」は、値が無いか、遊ぶときに意味を持たない値です。ロープウェイの車両は維持費の欄が「—」ですが、走行費は 1 km ごとに掛かります。</p>
 <p>メニューは、pak128 のツールバーでの場所です（pak128.Japan などでは違ったり、出なかったりする物があります）。「{PUBLIC}」の物は、公共事業者のプレイヤーに切り替えて建てます。「{NO_TOOL}」の物は、道具がありません。</p>
+<p>配布の zip には、種類ごとの pak が入っています（旧描画位置の {OLD_PAK} は -old の zip）。全部入りの {FULL} は zip に無く、自分で組むとできる pak です。{FULL} を使うときは、種類ごとの pak と一緒には置かず、「{APART}」の物（{apart}）の pak は、使うときだけ足します。</p>
 <p>種類に「（旧位置）」が付く物は、SIS など古いアドオンの線路につなぐための、レールを地面の高さに描く版です（配布は別の zip。今の版の線路とつなぐと、レールが数 px ずれて見えます）。</p>
 <p>絵はツールバーのアイコンです。アイコンの無い建物・踏切・車両は、置いたときの絵を縮めて出しています（線路どうしの平面交差は、線路の上に重なる部分だけの絵です）。色は昼の画面の色です。</p>
 <p>AMI は CC BY 4.0 で配布しています。</p></footer>
@@ -408,14 +434,14 @@ def remove_made(out, names):
         f.writelines(f"{n}\n" for n in names)
 
 
-def build(out, src=lineup.SRC, ja_tab=lineup.JA_TAB, en_tab=EN_TAB):
+def build(out, src=lineup.SRC, ja_tab=lineup.JA_TAB, en_tab=EN_TAB, readme=README):
     """out に index.html と img/ を作って確かめる。前に作った絵は消す（無くなった物の絵を残さない）"""
     img_dir = os.path.join(out, "img")
     os.makedirs(img_dir, exist_ok=True)
     remove_made(out, [o["name"] + ".png" for pak in KINDS for o in lineup.pak_objs(pak[:-4], src)])
     items = collect(src, read_tab(ja_tab), read_tab(en_tab), img_dir)
     with open(os.path.join(out, "index.html"), "w", encoding="utf8", newline="\n") as f:
-        f.write(render(items))
+        f.write(render(items, pak_labels(readme)))
     errors = verify(src, out)
     if errors:
         raise ValueError("\n  ".join(errors))
