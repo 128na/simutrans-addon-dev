@@ -741,6 +741,10 @@ ami_sidewalk_torii_stone
 鳥居の歩道（石）（AMI）
 ami_sidewalk_torii_wood
 鳥居の歩道（素木）（AMI）
+ami_sidewalk_weeds_sparse
+歩道（灰色の敷石・草少なめ）（AMI）
+ami_sidewalk_weeds_dense
+歩道（灰色の敷石・草多め）（AMI）
 ami_sidewalk_road
 歩道（灰色の敷石・道路用）（AMI）
 ami_sidewalk_asphalt

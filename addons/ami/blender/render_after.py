@@ -72,6 +72,10 @@ if sheet_settings.SCALE == 1:
 if sheet_settings.SCALE == 1:
     for _n in catalog.ROAD_WEARS:
         _after(_n, catalog.ROAD_WEAR_SOURCE)
+# 草の生えた歩道（#1517）: 敷石の歩道のシートを下地に読む。これも pak128 だけに描く
+if sheet_settings.SCALE == 1:
+    for _n in catalog.SIDEWALK_WEEDS:
+        _after(_n, catalog.SIDEWALK)
 # 車庫: 戸口の奥の床に pak128 の src/ の way のシートを読む。ほかの大きさの回は src/ を書かないので待たない
 if sheet_settings.SCALE == 1:
     for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
