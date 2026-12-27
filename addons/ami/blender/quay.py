@@ -187,8 +187,9 @@ def edge_parts(sides, zt, snow):
 
 
 # ---------------------------------------------------------------- セル
-def draw_cell(name, kind, layout, season, snow_material):
-    """1 つの向きのセル（RGBA。アルファは 0 か 255）。持ち分は、天端の菱形・水に面した南と東の壁・水際の物"""
+def draw_cell(name, kind, layout, season, snow_material, parts=None):
+    """1 つの向きのセル（RGBA。アルファは 0 か 255）。持ち分は、天端の菱形・水に面した南と東の壁・水際の物。
+    parts(kind, 水の側, 天端の高さ, 雪の材質か None) を渡すと、水際の物をそれに替える（胸壁。breakwater.py）"""
     dock = kind == "stop"
     sides = "" if kind == "inner" else SIDES[kind][layout]
     zt, zb = (H, 0.0) if dock else (0.0, -H)
@@ -208,7 +209,10 @@ def draw_cell(name, kind, layout, season, snow_material):
         a1, b0 = HALF + (0 if "E" in sides else PAD), -HALF - (0 if "S" in sides else PAD)
         ext = C.mesh_object("top_ext", [(x0, b0, zt + 0.002), (a1, b0, zt + 0.002), (a1, y1, zt + 0.002), (x0, y1, zt + 0.002)], [(0, 1, 2, 3)], top)
         ext.hide_render = True
-    obs = corner_stop(SIDES[kind][layout], zt, snow) if kind == "inner" else edge_parts(sides, zt, snow)
+    if parts:
+        obs = parts(kind, SIDES[kind][layout], zt, snow)
+    else:
+        obs = corner_stop(SIDES[kind][layout], zt, snow) if kind == "inner" else edge_parts(sides, zt, snow)
     cell = f"{name}_{layout}{'_snow' if season else ''}"
     img = R.load_rgba8(render_cell(cell)).copy()
     dia = _ground_mask(None, None, CY - (LIFT if dock else 0))
@@ -294,7 +298,7 @@ def _cell_of(sheet, row, col):
     return out
 
 
-def sheet(name, kind, snow, paving=None, stop=None):
+def sheet(name, kind, snow, paving=None, stop=None, parts=None):
     """列 = layout、行 0・1 = 夏・雪。停留所の版は、右の列の行 0・1 がアイコンとカーソル（icons.py が書く）。
     建物の版は、柵を隠すために舗装（paving）と停留所の版（stop）のシートを読むので、その 2 つの後に描く（render_after.py）"""
     C.set_anchor(CY)
@@ -304,7 +308,7 @@ def sheet(name, kind, snow, paving=None, stop=None):
         pave, stops = (R.load_rgba8(R.sheet_path(f"{n}.png")) for n in (paving, stop))
     for season in (0, 1):
         for layout, sides in enumerate(SIDES[kind]):
-            img = draw_cell(name, kind, layout, season, snow)
+            img = draw_cell(name, kind, layout, season, snow, parts)
             if kind != "stop":
                 row = PAVE_FULL[0] + season * sheet_rows.SIDEWALK_SNOW_ROWS
                 left = cover(img, kind, sides, _cell_of(pave, row, PAVE_FULL[1]), {s: _cell_of(stops, season, i) for i, s in enumerate(SIDES["stop"])})
