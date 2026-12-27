@@ -37,6 +37,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cell_dirs  # noqa: E402
 import render_busy  # noqa: E402
 import render_done  # noqa: E402
 import render_order  # noqa: E402
@@ -223,7 +224,7 @@ try:
             # --python-exit-code: ログは並んで動く別の大きさ・鍵の回と同じ名前なので、Traceback の字だけに頼らない
             cmd = [args.blender, "-b", "--factory-startup", "--python-exit-code", "1", "--python", args.entry, "--", t]
             try:
-                env = dict(os.environ, **{render_done.LOG_ENV: render_done.clear(done_dir, t)})
+                env = dict(os.environ, **{render_done.LOG_ENV: render_done.clear(done_dir, t), cell_dirs.ENV: t})  # 途中の物は対象ごと（#1631）
                 p = subprocess.Popen(cmd, cwd=HERE, env=env, stdout=log, stderr=subprocess.STDOUT, **POPEN_PRIORITY)
             except BaseException:
                 log.close()

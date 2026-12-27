@@ -233,7 +233,7 @@ def _run(n, R, render, targets):
     # 一時ファイルもラウンドごとに分ける（同じ対象を別のラウンドで同時に描くと、work/ の同じ名前の一時ファイルを取り合う）
     # R.WORK は、車庫などの建物のシートを入口（render.py）が描くときに引く
     for m in (K, C, S, R):
-        m.WORK = os.path.join(round_dir(n), "tmp" + sheet_settings.SUFFIX)
+        m.WORK = K.cell_dir(os.path.join(round_dir(n), "tmp" + sheet_settings.SUFFIX))
     os.makedirs(K.WORK, exist_ok=True)
     R.run_targets({k: v for k, v in render.SHEETS.items() if k in targets}, list(targets))
 
