@@ -4,14 +4,26 @@
 敷石の歩道を描き直したら、草の版も描き直す（`render_parallel.py ami_sidewalk_weeds_sparse ami_sidewalk_weeds_dense`）。
 """
 import os
+import re
 import sys
 import unittest
+from unittest import mock
 
 import numpy as np
 from PIL import Image
 
 AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+TOOLS = os.path.join(AMI, "..", "..", "tools", "blender")
+STUBS = ("bpy", "bmesh", "mathutils", "mathutils.geometry", "mathutils.bvhtree", "bpy_extras", "bpy_extras.object_utils")
 sys.path.insert(0, os.path.join(AMI, "blender"))
+
+
+def specials():
+    """描くときに避ける特殊色（sheetlib の core.py の SPECIAL）"""
+    with open(os.path.join(TOOLS, "sheetlib", "core.py"), encoding="utf-8") as f:
+        ns = {"_hex": lambda *v: [((x >> 16) & 255, (x >> 8) & 255, x & 255) for x in v]}
+        exec(re.search(r"(?ms)^SPECIAL = \{.*?^\}", f.read()).group(0), ns)
+    return {c for v in ns["SPECIAL"].values() for c in v}
 
 
 def sheet(name):
@@ -46,10 +58,24 @@ class SidewalkWeedsTest(unittest.TestCase):
             changed[:256, :512] = False
             self.assertFalse((changed & ~paved).any(), name)
             summer, snow = int(changed[:h].sum()), int(changed[h:].sum())
-            self.assertTrue(0 < snow < summer, (name, summer, snow))
+            self.assertTrue(0 < snow * 2 <= summer, (name, summer, snow))
+            after = out[h:][changed[h:]]
+            self.assertFalse((after[:, 1] - after[:, 0] > 12).any(), f"{name}: 雪の草に緑が残っている")
             counts[name] = summer
         sparse, dense = (counts[f"{catalog.SIDEWALK}_weeds_{k}"] for k in ("sparse", "dense"))
         self.assertLess(sparse, dense)
+
+    def test_committed_sheets_match_the_current_sidewalk_and_code(self):
+        """敷石の歩道か weeds_walk.py を直して描き直し忘れると落ちる。アイコンとカーソルは icons.py が描くので比べない"""
+        import catalog
+        with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in STUBS}), mock.patch.object(sys, "path", [TOOLS] + sys.path):
+            import weeds_walk
+        ref = sheet(catalog.SIDEWALK).astype(np.uint8)
+        for name, look in catalog.SIDEWALK_WEEDS.items():
+            out = weeds_walk.make_sheet(look, ref, specials()).astype(int)
+            diff = (out != sheet(name)).any(-1)
+            diff[:256, :512] = False
+            self.assertFalse(diff.any(), f"{name}: 描き直すと {int(diff.sum())} 画素が変わる")
 
 
 if __name__ == "__main__":

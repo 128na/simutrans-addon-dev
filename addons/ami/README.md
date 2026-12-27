@@ -79,6 +79,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 高架下の建物 | `ami_viaduct_shop_a`・`ami_viaduct_shop_b`（店）・`ami_viaduct_gate`（改札口）・`ami_viaduct_bicycle`（駐輪場）・`ami_viaduct_bicycle_open`（屋根なしの駐輪場）。AMI の高架の下の地面に建てる名所の建物（公共事業者）。8 向き。#1183・#1355・#1399・ADR 0036・0042。[「高架下の建物の作り」](docs/objects/viaduct.md) |
 | デッキのエレベーター | `ami_deck_elevator_glass`（ガラスの籠）・`ami_deck_elevator_wall`（灰色の壁）。高架の歩道の隣の地面に建てる名所の建物（公共事業者）。4 向き。ADR 0046。[「エレベーター棟の作り」](docs/objects/roadside.md#歩行者デッキのエレベーター棟の作り1453) |
 | デッキの灯 | `ami_sign_deck_lamp`。歩道（高架の歩道）の柵の内側に立つ低い灯。信号の道具（`is_signal`）で、柵と同じマスに置ける。#1453。[「灯の作り」](docs/objects/roadside.md#歩行者デッキの灯の作り1453) |
+| 草の生えた歩道 | `ami_sidewalk_weeds_<量>`（`sparse` 少なめ・`dense` 多め。敷石の歩道の way の版。#1517。[「作り」](docs/objects/roadside.md#草の生えた歩道の作り1517)） |
 | 参道の鳥居 | `ami_sidewalk_torii_<材>`（`red` 朱塗り・`stone` 石・`wood` 素木。敷石の歩道の way の版で、鳥居は手前の絵。#1504・ADR 0053。[「作り」](docs/objects/roadside.md#参道の鳥居の作り1504)） |
 | 歩道・広場の小物 | `ami_sign_plaza_clock`（時計つきの案内板）・`ami_sign_plaza_bench`（ベンチ）・`ami_sign_plaza_board`（幅の広い案内板）。歩道（water の way）に置く標識で、もう一度置くと向きが変わる。#1456・ADR 0047。[「歩道・広場の小物の作り」](docs/objects/roadside.md#歩道広場の小物の作り1456) |
 | 河原の建物 | `ami_riverbed_reed`（葦原）・`ami_riverbed_gravel`（丸石の河原）・`ami_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。葦原と草むらは春・夏・秋・冬・雪の絵（丸石は夏と雪）。#1332・#1471・ADR 0039 |
@@ -170,6 +171,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 橋脚 | 高架の真下の地面に敷く、別の waytype の way。線路用（単柱と門型）と道路用。2 層の高架の下の段に立てる高架属性の版（単柱。`_elev`。下の段の高架が通るタイルには置けない。[rail.md](docs/objects/rail.md)） | `ami_pier_rail`・`ami_pier_rail_gate`・`ami_pier_road`・`ami_pier_rail_elev`・`ami_pier_road_elev` |
 | 歩道 | 道路の隣のタイルに敷く、別の waytype の way。舗装の種類と高架の版がある | `ami_sidewalk`・`ami_sidewalk_<舗装>`・`ami_sidewalk_elev`。橋脚の足元の舗装用の道路の版 `ami_sidewalk_road`・`ami_sidewalk_<舗装>_road`（#1180） |
 | 歩道の柵 | 歩道に重ねる way-object。`single`・`back`・`front` | `ami_wall_sidewalk_*` |
+| 草の生えた歩道 | 敷石の歩道の way の版。縁石の内側と目地に草がある。少なめ・多め（#1517） | `ami_sidewalk_weeds_<量>` |
 | 参道の鳥居 | 敷石の歩道の way の版。鳥居が道をまたぐ。朱塗り・石・素木（#1504） | `ami_sidewalk_torii_<材>` |
 | 歩道の生け垣 | 歩道に重ねる way-object。車道側の縁に沿う低い生け垣。`back`・`front`（#693） | `ami_sidewalk_hedge_<版>` |
 | 歩道の草花の帯 | 歩道に重ねる way-object。車道側の縁に沿う低い縁石の細い花壇。赤紫・黄白、`back`・`front`（#1463） | `ami_sidewalk_flowers_<色>_<版>` |
