@@ -261,10 +261,9 @@ def _cap(side, g, top):
     if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(xy, xy[1:] + xy[:1])) < 0:
         xy.reverse()
     n = len(xy)
-    wall = C.tiled_concrete_material("ami_wave_wall", tuple(v * 0.97 for v in quay.TOP), quay.AMP, 3.0, joint=quay.WALL_JOINT, rough=0.9)
     cap = C.mesh_object("cap", [(x, y, z) for z in (0.0, H) for x, y in xy],
                         [tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], top)
-    cap.data.materials.append(wall)
+    cap.data.materials.append(quay.wall_material(0.0, tide=False))
     for f in cap.data.polygons:
         f.material_index = 0 if f.normal.z > 0.9 else 1
     return cap
@@ -316,7 +315,7 @@ def draw_cell(name, layout, g, season, snow_material):
     scene, world = bpy.context.scene, _world(side)
     C.clear_models()
     snow = snow_material() if season else None
-    objs = [(_cap(side, g, snow or quay.top_material()), 1)]
+    objs = [(_cap(side, g, snow or quay.top_material(name, layout, side)), 1)]
     shape, faces, smooth = tetrapod()
     mat = block_material(snow)
     # (積み方, 辺, 張り出す向き, ずらし, 自分の物か)

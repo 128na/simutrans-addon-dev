@@ -474,7 +474,7 @@ def draw_cell(name, kind, foot, layout, snow=None):
     side = C.TILE + 2 * quay.PAD
     paved = foot == "pave"
     # grass の地面は影の形を取るためだけに描くので、雪でも舗装のまま（雪の材質は発光を持ち、影が薄い）
-    ground = C.mesh_object("ground", *C.box(0, 0, -0.5, side, side, 1.0), snow if snow and paved else quay.top_material())
+    ground = C.mesh_object("ground", *C.box(0, 0, -0.5, side, side, 1.0), quay.shadow_ground() if not paved else snow or quay.top_material(kind, layout))
     bare = None if paved else R.load_rgba8(render_cell(name + "_bare")).copy()
     KINDS[kind](Kit(layout))
     parts = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob is not ground]
