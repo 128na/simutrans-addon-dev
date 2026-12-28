@@ -40,7 +40,7 @@ local flat = "";  // 坂・斜めに置けず形が欠けた物（"SHAPE 名前:
 local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_track = "ami_tram", monorail_track = "ami_monorail_straddle", water = "ami_canal_scenic", maglev_track = "ami_maglev_guideway_single", narrowgauge_track = "ami_narrow_ballast", air = "ami_taxiway_large"};
 local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail, water = mo_depot_water, maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge, air = mo_depot_air};
 // CARRIER の代わりの運び手 [waytype, way-object の名前に含む語, 運び手の way]。歩道の壁・柵は歩道（water の way）、懸垂式の電化は懸垂式の way、
-// チューブの覆いはチューブ式の way に重ねる。check_beta.py もこの表を読むので 1 行で書く
+// チューブの覆いはチューブ式の way に重ねる。停留所もこの表で引く（高架の駅は上の段に建てる）。新交通は車両の車庫まで高架に乗らないよう、語を guideway_station にする。check_beta.py もこの表を読むので 1 行で書く
 local OVERRIDE = [["water", "sidewalk", "ami_sidewalk"], ["monorail_track", "suspended", "ami_monorail_suspended_center"], ["maglev_track", "tube", "ami_maglev_tube_single"], ["monorail_track", "ropeway", "ami_ropeway_cable"], ["monorail_track", "guideway_station", "ami_guideway_way"]];
 local SIGN_CARRIER = {water = "ami_sidewalk"};  // 標識だけの運び手（水路の標識は歩道に置く小物）
 // 路面軌道（橋脚も）の way は、タイルの上では track の way として読む（本体の tram_track は track_wt の system_type 7）
