@@ -97,5 +97,5 @@ AIRPORT_PAVED = tuple(n for n, kind in catalog.AIRPORT_TERMINALS.items() if kind
 SIDEWALK_PAVED = (*catalog.VIADUCT_BUILDINGS, *catalog.DECK_ELEVATORS, *catalog.RAIL_STATION_BUILDINGS, *AIRPORT_PAVED)  # この一覧の物。検査は tests/test_building_paving.py
 for _n in SIDEWALK_PAVED:
     _after(_n, catalog.sidewalk("tile"))
-for _n in catalog.TEMPLE_BUILDINGS:  # 寺の本堂（#1716）: 足元に白砂の玉砂利のシートを敷く
+for _n in (*catalog.TEMPLE_BUILDINGS, *catalog.BELFRY_BUILDINGS):  # 寺の本堂（#1716）と鐘楼（#1719）: 足元に白砂の玉砂利のシートを敷く
     _after(_n, catalog.sidewalk("gravel_white"))

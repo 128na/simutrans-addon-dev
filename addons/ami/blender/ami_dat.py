@@ -911,6 +911,17 @@ def temple_dat_text(name):
     return NL.join(out) + NL
 
 
+def belfry_dat_text(name):
+    """寺の鐘楼（#1719。ADR 0062）の dat。1x1 で、シートの列は向き（正面が南・東・北・西）、行は 夏・雪（belfry.py）。
+    夜の灯は無いので手前の絵も無い。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。寺の鐘楼。足元は白砂（白砂の境内に置く）。シートは blender/render.py が描く（belfry.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={catalog.BELFRY_BUILDINGS[name]}"])
+    out += [f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}" for layout in range(4) for season in (0, 1)]
+    return NL.join(out) + NL
+
+
 def machiya_dat_text(name):
     """町家と、茶屋・土産物屋（#1718。ADR 0062）の dat。1x1 で、シートの列は向き（正面が南・東・北・西）、
     行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（machiya.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -2343,6 +2354,8 @@ def write_all():
         put(name, shrine_dat_text(name))
     for name in catalog.TEMPLE_BUILDINGS:
         put(name, temple_dat_text(name))
+    for name in catalog.BELFRY_BUILDINGS:
+        put(name, belfry_dat_text(name))
     for name in catalog.MACHIYA_BUILDINGS:
         put(name, machiya_dat_text(name))
     for name in catalog.MARKET_BUILDINGS:
