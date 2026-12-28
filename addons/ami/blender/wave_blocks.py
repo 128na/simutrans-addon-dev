@@ -37,6 +37,9 @@ SNOW_LOW = 0.45             # 下の段の雪の、上の段に対する割合
 SNOW_Z = (1.20, 2.15)       # 雪が載り始める高さと、載りきる高さ
 TOUCH = 0.04                # 天端へ食い込んでよい量
 CRUMB = 16                  # これより小さい離れた画素のかたまりは消す（pak128 の画素数）
+SPECK, SPECK_SCALE = 0.22, 4.0      # 骨材の粒の濃さと細かさ
+TIDE_Z, TIDE_JITTER = 0.62, 0.60     # 水際の藻の帯の上の端の高さと、ブロックごとのずれの幅（水面が z=0）
+TIDE_K = (0.52, 0.57, 0.43)          # 藻の帯の色の倍率
 
 
 # ---------------------------------------------------------------- 積み方
@@ -196,20 +199,40 @@ def block_material(snow):
     L.new(math_node("DIVIDE", z, 2.5), r.inputs[0])
     e = r.color_ramp.elements
     e[0].position, e[0].color = 0.06, (0.190, 0.198, 0.182, 1)
-    e[1].position, e[1].color = 0.78, (0.525, 0.518, 0.498, 1)
+    e[1].position, e[1].color = 0.78, (0.470, 0.464, 0.446, 1)
     mid = e.new(0.34)
-    mid.color = (0.375, 0.374, 0.355, 1)
+    mid.color = (0.350, 0.349, 0.331, 1)
     ao = N.new("ShaderNodeAmbientOcclusion")
     ao.inputs["Distance"].default_value = 1.3
     shade = math_node("ADD", 0.50, math_node("MULTIPLY", ao.outputs["AO"], 0.53))
     grain = math_node("ADD", 0.93, math_node("MULTIPLY", blot, 0.14))
     tone = math_node("MULTIPLY", math_node("MULTIPLY", shade, grain), info.outputs["Alpha"])
+    speck = N.new("ShaderNodeTexNoise")            # 骨材の粒（弱め。#1758）
+    L.new(at.outputs[0], speck.inputs["Vector"])
+    speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value = SPECK_SCALE, 1.0
+    tone = math_node("MULTIPLY", tone, math_node("ADD", 1.0 - SPECK / 2, math_node("MULTIPLY", speck.outputs[0], SPECK)))
     col = N.new("ShaderNodeVectorMath")
     col.operation = "SCALE"
     L.new(r.outputs[0], col.inputs[0])
     L.new(tone, col.inputs["Scale"])
+    # 水際の藻の帯（#1758）。上の端はブロックごとに高さをずらし、模様で少し揺らす（1 本の線にしない）
+    rnd = N.new("ShaderNodeSeparateColor")
+    L.new(info.outputs["Color"], rnd.inputs[0])
+    top = math_node("ADD", TIDE_Z, math_node("MULTIPLY", math_node("SUBTRACT", rnd.outputs[1], 0.5), TIDE_JITTER))
+    top = math_node("ADD", top, math_node("MULTIPLY", math_node("SUBTRACT", blot, 0.5), 0.5))
+    green = math_node("SUBTRACT", 1.0, ramp01(math_node("SUBTRACT", pos.outputs["Z"], top), -0.12, 0.12))
+    tide, mix_tide = N.new("ShaderNodeVectorMath"), N.new("ShaderNodeMix")
+    tide.operation = "MULTIPLY"
+    L.new(col.outputs[0], tide.inputs[0])
+    tide.inputs[1].default_value = TIDE_K
+    mix_tide.data_type = "VECTOR"
+    L.new(green, mix_tide.inputs[0])
+    L.new(col.outputs[0], mix_tide.inputs[4])
+    L.new(tide.outputs[0], mix_tide.inputs[5])
+    col = mix_tide
+    col_out = mix_tide.outputs[1]
     if not snow:
-        L.new(col.outputs[0], bsdf.inputs["Base Color"])
+        L.new(col_out, bsdf.inputs["Base Color"])
         return m
     # 雪: 上を向いた面の、天端に近い高い所だけに、まだらに載せる。腕が丸ごと白くなると、並べたときに同じ形のくり返しに見える
     fine = N.new("ShaderNodeTexNoise")
@@ -228,7 +251,7 @@ def block_material(snow):
     cover.inputs["Emission Color"].default_value = (*white, 1)
     cover.inputs["Emission Strength"].default_value = 0.15
     mix = N.new("ShaderNodeMixShader")
-    L.new(col.outputs[0], bsdf.inputs["Base Color"])
+    L.new(col_out, bsdf.inputs["Base Color"])
     L.new(amount, mix.inputs[0])
     L.new(bsdf.outputs[0], mix.inputs[1])
     L.new(cover.outputs[0], mix.inputs[2])

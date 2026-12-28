@@ -129,6 +129,7 @@ DOOR, FRAME = (70, 86, 96), (150, 152, 150)
 PANE = (44, 56, 66)
 GLASS = (112, 134, 146)      # 灯器のガラスの昼の色
 SNOWLESS = {DOOR, PANE} | {p[1] for p in PAINTS.values()}
+WEATHERED = {**{p[0]: name for name, p in PAINTS.items()}, **{c: "concrete" for c in (CONCRETE_TOP, CONCRETE, CONCRETE_LOW)}}
 LENS, RIM = 21, 14           # 灯の濃さ（31 段のうちの段。レンズと、ガラスの縁の下限）
 GLOW = (1.0, 1.0, 0.70)      # ガラスの縁・その外の 1 画素目・2 画素目の灯の濃さ（昼の色が変わらない上限に対する割合）
 COARSE = (8, 16, 24)         # 本体の計算が粗い段。使わない
@@ -144,10 +145,116 @@ class Kit(F.Kit):
         special = rgb if isinstance(rgb, str) else None
         ob = super().add(verts, faces, GLASS if special else rgb, rough, smooth)
         core.recalc_normals(ob)
+        if not special and tuple(rgb) in WEATHERED:
+            ob["weather"] = WEATHERED[tuple(rgb)]
         ob["snowless"] = bool(special) or tuple(rgb) in SNOWLESS
         if special:
             ob.data.materials[0] = core.material("ami_lighthouse_" + special, F.linear(GLASS), 0.35, special=special)
         return ob
+
+
+# ---------------------------------------------------------------- 塗装の古び（#1758）
+# 胴は回廊からの雨だれ、赤は色あせ、窓と回廊の下に 1〜2 画素の赤さび、足元と台座は汚れ。高さは塔の寸法（SCALE_K を掛ける前）
+AGE = dict(share=0.34, streak=0.30, fade=0.16, dirt=0.30)   # 筋の本数の割合・濃さ、色あせ、足元の汚れ
+RUST_RGB, RUST_K = (0.20, 0.095, 0.035), 0.75
+
+
+def weathered(mat, kind, layout):
+    """材質 mat（雪を載せた後の物でもよい）の写しに、古びを掛けた材質。kind は red・white・concrete"""
+    name = f"{mat.name}_w{kind[0]}{layout}"
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    m = mat.copy()
+    m.name = name
+    nt = m.node_tree
+    shaders = [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]
+    bsdf = next((n for n in shaders if n.name != "Principled BSDF"), shaders[0])   # 雪の材質では、元の色の方
+    base = tuple(bsdf.inputs["Base Color"].default_value)[:3]
+
+    def op(k, *args, clamp=False):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation, n.use_clamp = k, clamp
+        for v, s in zip(args, n.inputs):
+            if isinstance(v, (int, float)):
+                s.default_value = v
+            else:
+                nt.links.new(v, s)
+        return n.outputs[0]
+
+    def ramp(v, a, b):
+        return op("MULTIPLY", op("SUBTRACT", v, a), 1.0 / (b - a), clamp=True)
+
+    def noise(x, y, z):
+        v = nt.nodes.new("ShaderNodeCombineXYZ")
+        for a, s in zip((x, y, z), v.inputs):
+            if isinstance(a, (int, float)):
+                s.default_value = a
+            else:
+                nt.links.new(a, s)
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 1.0, 1.0
+        nt.links.new(v.outputs[0], n.inputs["Vector"])
+        return n.outputs["Fac"]
+
+    def mix(fac, a, b):
+        n = nt.nodes.new("ShaderNodeMix")
+        n.data_type = "VECTOR"
+        for v, s in ((fac, n.inputs[0]), (a, n.inputs[4]), (b, n.inputs[5])):
+            if isinstance(v, (int, float, tuple)):
+                s.default_value = v
+            else:
+                nt.links.new(v, s)
+        return n.outputs[1]
+
+    geo, pos = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], pos.inputs[0])
+    z = op("MULTIPLY", pos.outputs["Z"], 1.0 / SCALE_K)
+    turn = -math.radians(90 * layout)                                   # 扉の向きを南にした座標へ戻す
+    x = op("SUBTRACT", op("MULTIPLY", pos.outputs["X"], math.cos(turn)), op("MULTIPLY", pos.outputs["Y"], math.sin(turn)))
+    y = op("ADD", op("MULTIPLY", pos.outputs["X"], math.sin(turn)), op("MULTIPLY", pos.outputs["Y"], math.cos(turn)))
+    angle = op("ARCTAN2", y, x)
+    if kind == "concrete":
+        k = op("ADD", 0.86, op("MULTIPLY", noise(op("MULTIPLY", x, 4.0), op("MULTIPLY", y, 4.0), op("MULTIPLY", z, 4.0)), 0.30))
+        k = op("MULTIPLY", k, op("SUBTRACT", 1.0, op("MULTIPLY", ramp(z, 0.30, 0.02), AGE["dirt"])))
+        col = mix(1.0, base, tuple(base))
+        scale = nt.nodes.new("ShaderNodeVectorMath")
+        scale.operation = "SCALE"
+        nt.links.new(col, scale.inputs[0])
+        nt.links.new(k, scale.inputs["Scale"])
+        nt.links.new(scale.outputs[0], bsdf.inputs["Base Color"])
+        return m
+    column = op("FLOOR", op("MULTIPLY", angle, 1.0 / 0.19))             # 約 1px の筋
+    white = nt.nodes.new("ShaderNodeTexWhiteNoise")
+    white.noise_dimensions = "1D"
+    nt.links.new(op("ADD", column, 40.5), white.inputs["W"])
+    rnd = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(white.outputs["Color"], rnd.inputs[0])
+    on = op("LESS_THAN", rnd.outputs[0], AGE["share"])
+    length = op("ADD", 0.7, op("MULTIPLY", rnd.outputs[1], 2.0))
+    depth = op("SUBTRACT", 3.80, z)
+    streak = op("MULTIPLY", on, ramp(op("DIVIDE", depth, length), 1.0, 0.45))
+    streak = op("MULTIPLY", streak, op("LESS_THAN", z, 3.80))
+    k = op("SUBTRACT", 1.0, op("MULTIPLY", streak, AGE["streak"]))
+    k = op("MULTIPLY", k, op("SUBTRACT", 1.0, op("MULTIPLY", ramp(z, 1.20, 0.55), AGE["dirt"])))
+    col = mix(1.0, base, tuple(base))
+    if kind == "red":                                                   # 色あせ
+        patch = ramp(noise(op("MULTIPLY", angle, 1.6), op("MULTIPLY", z, 1.1), 7.0), 0.50, 0.66)
+        col = mix(op("MULTIPLY", patch, AGE["fade"] * 2.2), col, (0.62, 0.20, 0.15))
+    scale = nt.nodes.new("ShaderNodeVectorMath")
+    scale.operation = "SCALE"
+    nt.links.new(col, scale.inputs[0])
+    nt.links.new(k, scale.inputs["Scale"])
+    col = scale.outputs[0]
+
+    def under(top, at, half, drop):                                     # 扉の向きの座標で、角度 at の窓の下
+        d = op("ABSOLUTE", op("SUBTRACT", angle, at))
+        return op("MULTIPLY", op("MULTIPLY", op("LESS_THAN", d, half), op("LESS_THAN", z, top)), op("GREATER_THAN", z, top - drop))
+    rust = op("MAXIMUM", under(2.78, -math.pi / 2, 0.14, 0.34), under(1.93, 0.0, 0.14, 0.30))
+    rust = op("MAXIMUM", rust, op("MULTIPLY", op("LESS_THAN", rnd.outputs[2], 0.30),
+                                   op("MULTIPLY", op("LESS_THAN", z, 3.78), op("GREATER_THAN", z, 3.52))))
+    col = mix(op("MULTIPLY", rust, RUST_K), col, RUST_RGB)
+    nt.links.new(col, bsdf.inputs["Base Color"])
+    return m
 
 
 def _ring(k, z, r, thick, rgb, n=24):
@@ -205,6 +312,9 @@ def _tower_cell(cell, paint, layout, snow):
     for ob in parts if snow else ():
         if not ob["snowless"]:
             ob.data.materials[0] = F.snow_capped(ob.data.materials[0], snow)
+    for ob in parts:
+        if "weather" in ob:
+            ob.data.materials[0] = weathered(ob.data.materials[0], ob["weather"], layout)
     ground.hide_render = True
     path = C.render_cell(cell + "_own")
     own, mask = C.load_rgba8(path).copy(), C.load_rgba8(path[:-4] + "_mask.png")
