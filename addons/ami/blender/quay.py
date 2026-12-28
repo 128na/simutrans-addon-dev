@@ -15,6 +15,7 @@ from sheetlib import core as C
 from sheetlib.cells import _ground_mask, render_cell, spread_rows
 from sheetlib.sidewalk import PAVING_TH, SIDEWALK_H
 import sheet_rows
+import weathered_concrete as W
 
 SCALE, CELL, H, HALF = R.SCALE, R.CELL, C.H, C.TILE / 2
 CY = 128 * SCALE            # 天端の菱形の中心の行（建物・舗装とも dat のオフセット -64,-32）
@@ -25,9 +26,9 @@ RISER_K = (0.706, 0.717, 0.734)            # 日なたの水平な面の明る�
 SNOW_K = tuple(v + 0.15 for v in RISER_K)  # 雪の材質は発光 0.15 を持つ
 OUT = {"S": (0, -1), "E": (1, 0), "N": (0, 1), "W": (-1, 0)}
 
-# 見た目（2026-12-27、#1638 で決めた値）: 青みを抜いた明るい灰、細い目地、無地の車止め、1 マスに 1 本の黒い係船柱と防舷材
+# 見た目（2026-12-27、#1638 で決めた値）: 青みを抜いた明るい灰、無地の車止め、1 マスに 1 本の黒い係船柱と防舷材。
+# 地の色・目地・汚れは weathered_concrete.py が重ねる（#1731）。JOINT は影を取る地面だけに使う
 TOP, AMP, JOINT = (0.648, 0.640, 0.618), 0.035, (5.0, 0.15, 0.74)
-WALL_JOINT = (5.0, 0.16, 0.70)
 STOP, STOP_W = (0.55, 0.545, 0.53), 0.62
 STOP_H = {"S": 0.44, "E": 0.44, "N": 0.78, "W": 0.78}   # 奥の辺は、縁に沿って出る pak の柵（約 6px）を隠す高さ
 BOLLARD, BOLLARD_K = (0.018, 0.019, 0.022), 0.80
@@ -92,13 +93,25 @@ def _project(m):
     L.new(add.outputs[0], dst)
 
 
-def top_material():
-    return C.tiled_concrete_material("ami_quay_top", TOP, AMP, 3.0, joint=JOINT, rough=0.95)
+def top_material(name, layout=0, sides="", inner=False):
+    """天端の材質。name・layout は升の汚れの位置を決める名前と向き、sides・inner は水の側（weathered_concrete.stains）"""
+    return W.material("ami_quay_top", TOP, AMP, lambda: W.flat() * W.stains(name, layout, sides, inner), f"_{name}_{layout}", rough=0.95)
 
 
-def paving_material(curb=False):
-    """舗装（curb は縁石の帯）の材質。天端と同じ色と目地"""
-    m = C.tiled_concrete_material("ami_quay_curb" if curb else "ami_quay_pave", TOP, AMP, 3.0, joint=JOINT, rough=0.95)
+def shadow_ground():
+    """影の形を取るためだけに描く地面の材質（絵には出ない）"""
+    return C.tiled_concrete_material("ami_quay_shadow", TOP, AMP, 3.0, joint=JOINT, rough=0.95)
+
+
+def wall_material(zb, tide=True):
+    """水に面した壁の材質（夏も雪も同じ）。zb は壁の下端の高さ、tide は潮の線"""
+    return W.material("ami_quay_wall", tuple(v * 0.97 for v in TOP), AMP, lambda: W.wall(tide), f"_{zb:.2f}{'_tide' if tide else ''}", zb, rough=0.9)
+
+
+def paving_material(curb=False, name=None, layout=0):
+    """舗装（curb は縁石の帯）の材質。天端と同じ色と目地。name・layout を渡すと、升の汚れを足す（荷さばき場の床。歩道の舗装は渡さない）"""
+    m = W.material("ami_quay_curb" if curb else "ami_quay_pave", TOP, AMP, lambda: W.flat() * (W.stains(name, layout) if name else 1),
+                   f"_{name}_{layout}" if name else "", rough=0.95)
     if not m.get("quay"):
         m["quay"] = True
         _project(m)
@@ -116,8 +129,8 @@ def _paving_snow(snow):
     return m
 
 
-# 日の当たる坂の面（pak の灰 184）は、夜の段 4 で赤が 1 段上がり、平らな面（176）より赤く見える。1 段（8）下げて、面も目地も平らな面の段にそろえる（#1660）
-SLOPE_LIT = ((-8, -8, -8), (166, 255))
+# 日の当たる坂の面は平らな面より 1 段明るく、夜の段 4 で赤が 1 段上がって見える。1 段（8）下げて、面も目地も平らな面の段にそろえる（#1660）
+SLOPE_LIT = ((-8, -8, -8), (128, 255))
 SUMMER_SLOPE = {"up12": SLOPE_LIT, "up6": SLOPE_LIT}
 
 
@@ -214,10 +227,10 @@ def draw_cell(name, kind, layout, season, snow_material, parts=None):
     zt, zb = (H, 0.0) if dock else (0.0, -H)
     C.clear_models()
     snow = snow_material() if season else None
-    top = snow or top_material()
+    top = snow or top_material(name, layout, SIDES[kind][layout], kind == "inner")
     e = {s: HALF if s in sides or (dock and s in "SE") else HALF + PAD for s in "SENW"}
     x0, x1, y0, y1 = -e["W"], e["E"], -e["S"], e["N"]
-    wall = C.tiled_concrete_material(f"ami_quay_wall_{'stop' if dock else 'low'}", tuple(v * 0.97 for v in TOP), AMP, 3.0, joint=WALL_JOINT, rough=0.9)
+    wall = wall_material(zb, tide=dock)   # 建物の版の壁は石垣に隠れるので、潮の線は要らない
     block = C.mesh_object("block", *C.box((x0 + x1) / 2, (y0 + y1) / 2, (zt + zb) / 2, x1 - x0, y1 - y0, zt - zb), wall)
     block.data.materials.append(top)
     for p in block.data.polygons:
@@ -233,7 +246,7 @@ def draw_cell(name, kind, layout, season, snow_material, parts=None):
     else:
         obs = corner_stop(SIDES[kind][layout], zt, snow) if kind == "inner" else edge_parts(sides, zt, snow)
     if kind == "stop":
-        obs = obs + [side_face(sides, wall)]
+        obs = obs + [side_face(sides, wall_material(zb, tide=False))]
     cell = f"{name}_{layout}{'_snow' if season else ''}"
     img = R.load_rgba8(render_cell(cell)).copy()
     dia = _ground_mask(None, None, CY - (LIFT if dock else 0))

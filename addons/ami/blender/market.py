@@ -41,7 +41,8 @@ ROOF_TH, RIB_H = 0.12, 0.09
 SHADE_LIFT = 0.40                  # 影を薄める割合（屋根の下の荷と床が沈まないように、影なしの絵をこの割合で混ぜる。日なたの色は変わらない）
 SNOW_TH = 0.15                     # 屋根の雪の厚さ（折板の谷から。山の高さ RIB_H より厚い）
 SNOW_BACK = (0.18, 0.10, 0.15, 0.08, 0.13, 0.19, 0.11, 0.16)   # 低い側の軒から雪の縁までの離れ（山ごとのくり返し。マスの端の山は先頭と同じ）。これより広いと、奥から見たときに屋根の縁に暗い点が並ぶ
-WET, TRODDEN = (0.72, 0.75, 0.79), (0.70, 0.71, 0.73)          # 荷のまわりの床の色に掛ける倍率（夏 = 水をまいた床、雪 = 踏まれた雪）
+FLOOR_LIFT = 0.35                  # 夏の床だけ、屋根の影をさらに薄める割合（隣の舗装より少し暗いくらいにする）
+WET, TRODDEN = (0.78, 0.775, 0.76), (0.70, 0.71, 0.73)         # 荷のまわりの床の色に掛ける倍率（夏 = 水をまいた床、雪 = 踏まれた雪）
 GLOW_LEVEL, GLOW_SNOW = 10.0, 0.7  # 夜の光の、いちばん明るい所の段（31 段のうち）と、雪の絵の倍率
 LAMP_X = 0.62                      # 灯具の半分の長さ
 
@@ -369,14 +370,21 @@ def _shoot(path):
 
 
 def _color(path):
-    """色の絵。影を SHADE_LIFT だけ薄める"""
+    """色の絵と、影なしの絵。色の絵は、影を SHADE_LIFT だけ薄める"""
     img = _shoot(path + ".png")
     sun = bpy.data.lights["sun"]
     sun.use_shadow = False
     lit = _shoot(path + "_noshadow.png")
     sun.use_shadow = True
     img[..., :3] = np.rint(img[..., :3] * (1 - SHADE_LIFT) + lit[..., :3] * SHADE_LIFT)
-    return img
+    return img, lit
+
+
+def _floor_shade(img, lit, floor):
+    """床の画素 floor の影を、日なたの色のまま暗くした影に直す（空の光の青みで、隣の舗装と違う色みに見えるため。#1731）"""
+    a, b = img[floor, :3].astype(float), lit[floor, :3].astype(float)
+    k = np.minimum(a.sum(-1) / np.maximum(b.sum(-1), 1), 1)
+    img[floor, :3] = np.rint(b * (k + (1 - k) * FLOOR_LIFT)[:, None])
 
 
 def draw_cell(name, goods, layout, snow):
@@ -387,7 +395,7 @@ def draw_cell(name, goods, layout, snow):
     GOODS[goods](k)
     turn = Matrix.Rotation(layout * math.pi / 2, 4, "Z")
     e = HALF + quay.PAD
-    floor_mat = _floor_material(quay._paving_snow(snow) if snow else quay.paving_material(), k.wet, turn, TRODDEN if snow else WET)
+    floor_mat = _floor_material(quay._paving_snow(snow) if snow else quay.paving_material(name="market_" + goods, layout=layout), k.wet, turn, TRODDEN if snow else WET)
     floor = C.mesh_object("floor", *C.box(0, 0, FLOOR / 2, 2 * e, 2 * e, FLOOR), floor_mat)
     lamps, roof, inside = [], [], []
     for mat, geos in k.parts.items():
@@ -410,11 +418,13 @@ def draw_cell(name, goods, layout, snow):
         for ob in obs:
             ob.data.materials[0] = mat
     show(wide)
-    img = _color(path)
+    img, lit = _color(path)
     show(exact)
-    end = _color(path + "_end")
+    end, _ = _color(path + "_end")
     show(exact, ground=False)
     solid = _shoot(path + "_solid.png")[..., 3] >= 128
+    if not snow:
+        _floor_shade(img, lit, ~solid)
     # 小口（並びの端で見える断面）の画素
     hold = _mask_material(False)
     axis = turn.to_3x3() @ C.Vector((1, 0, 0))
