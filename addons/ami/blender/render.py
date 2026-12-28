@@ -69,11 +69,13 @@
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_temple_hall.png  町の寺の本堂（2×2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
+    src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
     src/ami_machiya_<版>.png・ami_shop_<版>.png  町家（plaster・board・low）と茶屋・土産物屋（向き 4 つ、夏・雪と足元の光。machiya.py・wa_parts.py。#1718）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
     src/ami_sidewalk_bridge_stairs.png       歩道橋（階段で高架の歩道へ上がる。中間と端 4 種、夏・雪と手前の絵。sidewalk_stairs_bridge.py。#1596）
     src/ami_sidewalk_torii_<材>.png  参道の鳥居（red・stone・wood。南北と東西の道、雪。torii.py。#1504）
+    src/ami_sidewalk_gate_<種類>_<辺>.png  築地塀に合わせた門（romon 楼門。辺は n・e・s・w。昼と雪。temple_gate.py。#1717）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
     src/ami_*_depot.png・ami_rail_yard.png・ami_rail_platform.png・ami_rail_turntable.png  車庫・ヤード・ホーム・転車台
@@ -128,6 +130,7 @@ import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650�
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import temple  # noqa: E402  町の寺の本堂（#1716）
+import belfry  # noqa: E402  寺の鐘楼（#1719）
 import machiya  # noqa: E402  町家と茶屋・土産物屋（#1718）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
 import sidewalk_stairs_bridge  # noqa: E402
@@ -138,6 +141,7 @@ import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import wa_lamps  # noqa: E402  和風の歩道の灯の way-object（#1506）
 import wa_railings  # noqa: E402  和風の歩道の柵の way-object（#1507）
 import temple_ground  # noqa: E402  寺社の玉砂利の地面（#1715）
+import temple_gate  # noqa: E402  築地塀に合わせた門の歩道（#1717）
 import temple_wall  # noqa: E402  寺社の塀の way-object（#1715）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
@@ -2035,6 +2039,9 @@ for _name, (_kind, _cost) in catalog.SHRINE_BUILDINGS.items():
 # 町の寺の本堂（#1716）: 2×2 の 1 枚（temple.py。列 = 向き × マス、行 = 夏・雪と、足元の光の夏・雪）
 for _name in catalog.TEMPLE_BUILDINGS:
     SHEETS[_name] = (lambda n: lambda: temple.sheet(n))(_name)
+# 寺の鐘楼（#1719）: 1 枚（belfry.py。列 = 向き 4 つ、行 = 夏・雪。灯が無いので足元の光の行は無い）
+for _name in catalog.BELFRY_BUILDINGS:
+    SHEETS[_name] = (lambda n: lambda: belfry.sheet(n))(_name)
 # 町家と茶屋・土産物屋（#1718）: 名前ごとに 1 枚（machiya.py。列 = 向き 4 つ、行 = 夏・雪と、足元の光の夏・雪）
 for _name, _kind in catalog.MACHIYA_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: machiya.sheet(n, k))(_name, _kind)
@@ -2294,6 +2301,10 @@ for _n, _k in catalog.PLAZA_ITEMS.items():
 # 参道の鳥居（ami_sidewalk_torii_<材>。#1504。torii.py）
 for _n, _k in catalog.SIDEWALK_TORII.items():
     SHEETS[_n] = (lambda n, k: lambda: torii.sheet(n, k))(_n, _k)
+
+# 築地塀に合わせた門（ami_sidewalk_gate_<種類>_<辺>。#1717。temple_gate.py）
+for _n, (_k, _s) in catalog.SIDEWALK_GATES.items():
+    SHEETS[_n] = (lambda n, k, s: lambda: temple_gate.sheet(n, k, s))(_n, _k, _s)
 
 # 鳥居の標識（ami_sign_torii_<材>[_road]。#1595。torii.py）
 for _n, (_k, _r) in catalog.SIGN_TORII.items():

@@ -747,6 +747,14 @@ ami_sidewalk_torii_stone
 Torii sidewalk (stone, for steps and snow) (AMI)
 ami_sidewalk_torii_wood
 Torii sidewalk (plain wood, for steps and snow) (AMI)
+ami_sidewalk_gate_romon_n
+Temple gate (north edge, back) (AMI)
+ami_sidewalk_gate_romon_e
+Temple gate (east edge, front) (AMI)
+ami_sidewalk_gate_romon_s
+Temple gate (south edge, front) (AMI)
+ami_sidewalk_gate_romon_w
+Temple gate (west edge, back) (AMI)
 ami_sign_torii_red
 Torii (vermilion, for sidewalks) (AMI)
 ami_sign_torii_stone
@@ -1291,6 +1299,8 @@ ami_chozuya_red
 Vermilion purification fountain\n\n(AMI)
 ami_temple_hall
 Temple main hall (for a white sand precinct)\n\n(AMI)
+ami_temple_belfry
+Temple bell tower (for a white sand precinct)\n\n(AMI)
 ami_machiya_plaster
 Townhouses (white plaster)\n\n(AMI)
 ami_machiya_board

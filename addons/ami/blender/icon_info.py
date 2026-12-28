@@ -28,6 +28,7 @@ LIGHT_MARK = "灯"  # 中央分離帯の街灯つきの版（#1143）の、版�
 PYRAMID_MARK = "錐"  # 角を四角錐にした盛土（ami_embankment_*_pyramid。#853）のアイコンの右下の札。閉じた斜め用の版と絵が同じなので字で見分ける（カーソルの札には足さない）
 CLOSED_MARK = "閉"  # 閉じた斜め用の盛土（ami_embankment_*_closed。#800）のアイコンの右下の札（#974。カーソルの札には足さない）
 TORII_MARKS = {"red": "朱", "stone": "石", "wood": "木"}  # 参道の鳥居（#1504）の右下の材の字（カーソルの札にも足す）
+GATE_MARKS = {"n": "北", "e": "東", "s": "南", "w": "西"}  # 築地塀に合わせた門（#1717）の右下の字: 門を立てる辺（カーソルの札にも足す）
 WEEDS_MARKS = {"sparse": "少", "dense": "多"}  # 草の生えた歩道（#1517）の右下の字
 ROAD_WALK_MARK = "道"  # 道路の属性の歩道（catalog.SIDEWALK_ROADS。#1180）のアイコンの右下の字。絵が歩道と同じなので字で見分ける（カーソルの札にも足す）
 NOPILLAR_MARK = "無"  # 柱なしの新交通の軌道（#1702）
@@ -125,6 +126,8 @@ def describe(d):
             info["icon_mark"] = CLOSED_MARK
         elif name in catalog.SIDEWALK_TORII:
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIDEWALK_TORII[name]]
+        elif name in catalog.SIDEWALK_GATES:
+            info["icon_mark"] = info["plate_mark"] = GATE_MARKS[catalog.SIDEWALK_GATES[name][1]]
         elif name in catalog.SIDEWALK_WEEDS:
             info["icon_mark"] = info["plate_mark"] = WEEDS_MARKS[catalog.SIDEWALK_WEEDS[name]]
         elif name in catalog.SIDEWALK_ROADS or name in catalog.ONSEN_BRIDGE_ROADS:

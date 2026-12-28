@@ -1,7 +1,8 @@
-"""寺の本堂（ami_temple_hall。#1716）の dat の確かめ。Blender は使わない。
+"""寺の本堂（ami_temple_hall。#1716）と鐘楼（ami_temple_belfry。#1719）の dat の確かめ。Blender は使わない。
 
 期待は実装から導かず、決まりで書く: 2x2 で向き 4 つ。シートの列は向き × 4 + マス（y・x の小さい順）、行は奥の絵が季節（0 夏・1 雪）、
 手前の絵（足元の光）が 2 + 季節。費用は 1 マス 400 cr（dat の値は 1/100 cr）。
+鐘楼は 1x1 で向き 4 つ。シートの列は向き、行は季節。夜の灯が無いので手前の絵は無い。費用は 200 cr。
 """
 import os
 import re
@@ -32,9 +33,20 @@ class TempleDat(unittest.TestCase):
         for line in ("dims=2,2,4", "cost=40000", "passengers=0", "chance=0", "type=cur"):
             self.assertIn(line + "\n", text)
 
+    def test_belfry_has_only_back_images_of_each_direction_and_season(self):
+        name = "ami_temple_belfry"
+        with open(os.path.join(SRC, name + ".dat"), encoding="utf-8") as f:
+            text = f.read()
+        got = {(m[0], *map(int, m[1:5])): (m[5], int(m[6]), int(m[7])) for m in LINE.findall(text)}
+        self.assertEqual(got, {("backimage", layout, 0, 0, season): (name, season, layout) for layout in range(4) for season in (0, 1)})
+        self.assertEqual(len(re.findall(r"^(?:back|front)image", text, re.M)), 8)
+        for line in ("dims=1,1,4", "cost=20000", "passengers=0", "chance=0", "type=cur"):
+            self.assertIn(line + "\n", text)
+
     def test_packed_into_the_scenery_pak(self):
         import build
-        self.assertTrue(build.belongs("ami_scenery.pak", "ami_temple_hall"))
+        for name in ("ami_temple_hall", "ami_temple_belfry"):
+            self.assertTrue(build.belongs("ami_scenery.pak", name), name)
 
 
 if __name__ == "__main__":

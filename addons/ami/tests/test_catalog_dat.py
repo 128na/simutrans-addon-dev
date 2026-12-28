@@ -267,6 +267,31 @@ class SidewalkToriiTest(unittest.TestCase):
             self.assertEqual({k: v for k, v in d.items() if k.startswith("frontimage")}, want, name)
 
 
+class SidewalkGateTest(unittest.TestCase):
+    """築地塀に合わせた門（#1717）: どのつながりでも同じ辺の絵、坂の高さ、歩道より速い topspeed（期待値はそのままの文字で書く）"""
+
+    def test_values_and_images(self):
+        dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
+        walk = {k: v for k, v in dats["ami_sidewalk"].items() if k.startswith("image")}
+        # 坂 3・6・9・12（南・東・西・北が高い）の 1 段の y。2 段は、平らからの上がりが 2 倍
+        slopes = {"n": (-32, -40, -40, -48), "s": (-48, -40, -40, -32), "e": (-40, -48, -32, -40), "w": (-40, -32, -48, -40)}
+        self.assertEqual(set(catalog.SIDEWALK_GATES), {f"ami_sidewalk_gate_romon_{s}" for s in slopes})
+        for side, ys in slopes.items():
+            name = f"ami_sidewalk_gate_romon_{side}"
+            d = dats[name]
+            self.assertEqual((d["waytype"], d["topspeed"], d["cost"], d["maintenance"]), ("water", "2", "20000", "200"), name)
+            self.assertGreater(int(d["topspeed"]), int(dats["ami_sidewalk"]["topspeed"]))
+            self.assertEqual({k: v for k, v in d.items() if k.startswith("image")}, walk, name)
+            want = {}
+            for season in (0, 1):
+                cell = f"{name}.0.{2 + season},-64,"
+                want.update({f"frontimage[{r}][{season}]": cell + "-32" for r in "- n s e w ns ew ne nw se sw nse new nsw sew nsew".split()})
+                for s, y in zip((3, 6, 9, 12), ys):
+                    want[f"frontimageup[{s}][{season}]"] = cell + str(y)
+                    want[f"frontimageup2[{s}][{season}]"] = cell + str(2 * y + 32)
+            self.assertEqual({k: v for k, v in d.items() if k.startswith("frontimage")}, want, name)
+
+
 class TunnelWallPackTest(unittest.TestCase):
     """トンネルの内壁（#688）が、付属の pak に入り、カーブの形ごとの版が自分のカーブのセルを指すこと"""
 

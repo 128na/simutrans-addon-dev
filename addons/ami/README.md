@@ -78,6 +78,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道の街灯 | `ami_sidewalk_light_<版>[_road]`（`back`・`front` は縁の低い灯、`center` は広場の灯。`_road` は道路の属性の歩道用。#1182。[「作り」](docs/objects/roadside.md#歩道の街灯の作り1182)）。漁港の舗装に重ねる `ami_sidewalk_light_quay` は下の「岸壁の照明」の行 |
 | 石灯籠・行灯の街灯 | `ami_sidewalk_lantern_kasuga_<版>`・`ami_sidewalk_light_andon_<版>`（`back`・`front`。#1506。[「作り」](docs/objects/roadside.md#石灯籠と行灯の街灯の作り1506)） |
 | 寺社の塀と玉砂利 | `ami_wall_sidewalk_<tsuiji\|itabei>_<back\|front>`（築地塀・板塀）、歩道の舗装 `ami_sidewalk_gravel`・`ami_sidewalk_gravel_white`（玉砂利・白砂）。#1715。[「作り」](docs/objects/roadside.md#寺社の塀と玉砂利の作り1715) |
+| 築地塀に合わせた門 | `ami_sidewalk_gate_romon_<辺>`（二層の楼門。`n`・`e`・`s`・`w` は塀のどの辺に立つか。敷石の歩道の way の版で、門は手前の絵）。#1717。[「作り」](docs/objects/roadside.md#築地塀に合わせた門の作り1717) |
 | 石の欄干・丸太の柵 | `ami_wall_sidewalk_<種類>_<版>`（`stone`・`log`・`stone_andon` × `back`・`front`。#1507。[「作り」](docs/objects/roadside.md#石の欄干と丸太の柵の作り1507)） |
 | 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)）。6 車線の分離帯の真ん中に植える `ami_wall_road_median_hedge`（生け垣だけ）・`ami_wall_road_median_planter`（生け垣と木）（#1091。[「作り」](docs/objects/roadside.md#6-車線の中央分離帯の植栽の作り1091)）。街灯つきは末尾が _light（`ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light`。#1143。[「作り」](docs/objects/roadside.md#中央分離帯の街灯の作り1143)） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
@@ -111,6 +112,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 漁港の荷さばき場 | `ami_market_fish`・`ami_market_cart`・`ami_market_empty`（1×1。魚箱・台車と台はかり・荷なし）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。同じ向きで並べると 1 棟につながる。#1645。[「作り」](docs/objects/market.md) |
 | 社殿と手水舎 | `ami_shrine_wood`・`ami_shrine_red`・`ami_chozuya_wood`・`ami_chozuya_red`（1×1。素木と朱塗り）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1510・ADR 0053。[「作り」](docs/objects/shrine.md) |
 | 寺の本堂 | `ami_temple_hall`（2×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。足元は白砂で、白砂の玉砂利の境内に置く。#1716・ADR 0062。[「作り」](docs/objects/temple.md) |
+| 寺の鐘楼 | `ami_temple_belfry`（1×1）。名所の建物（公共事業者）。4 向き、雪の絵（夜の灯は無い）。足元は白砂で、白砂の玉砂利の境内に置く。#1719・ADR 0062。[「作り」](docs/objects/temple.md#鐘楼の作り1719) |
 | 町家と茶屋・土産物屋 | `ami_machiya_{plaster,board,low}`・`ami_shop_{teahouse,souvenir}`（1×1）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。横に並べると軒がつながる。#1718・ADR 0062。[「作り」](docs/objects/machiya.md) |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
 | 屋根つきのバス停・タクシー乗り場 | `ami_stop_shelter_flat_bus`・`ami_stop_shelter_flat_taxi`・`ami_stop_shelter_vault_bus`・`ami_stop_shelter_vault_taxi`・`ami_stop_shelter_wood_bus`・`ami_stop_shelter_wood_taxi`（道路の片側だけの屋根と標柱。16 配置の直線の停留所で、回転の道具で側を選ぶ。#1454・ADR 0035。[「屋根つきの停留所の作り」](docs/objects/shelter-stop.md)） |
@@ -202,6 +204,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 歩道の街灯 | 歩道に重ねる way-object。車道側の縁に立つ低い灯（`back`・`front`）と、マスの真ん中に立つ広場の 3 灯（`center`）。夜は足元に光だまり。`_road` は道路の属性の歩道に重ねる版（#1182） | `ami_sidewalk_light_<版>[_road]` |
 | 石灯籠・行灯の街灯 | 歩道に重ねる way-object。参道・温泉街向けの低い灯。夜は火口や紙が灯る（#1506） | `ami_sidewalk_lantern_kasuga_<版>`・`ami_sidewalk_light_andon_<版>` |
 | 築地塀・板塀 | 歩道に重ねる way-object。寺社の境内の塀（`back`・`front`。#1715） | `ami_wall_sidewalk_tsuiji_<版>`・`ami_wall_sidewalk_itabei_<版>` |
+| 築地塀に合わせた門 | 敷石の歩道の way の版。升の 1 つの辺に、二層の楼門と脇の塀が立つ。立つ辺ごとに 4 つ（#1717） | `ami_sidewalk_gate_romon_<辺>` |
 | 石の欄干・丸太の柵 | 歩道に重ねる way-object。川沿い・参道・山側の道向けの柵。石の欄干には行灯つきの版がある（#1507） | `ami_wall_sidewalk_stone_<版>`・`ami_wall_sidewalk_log_<版>`・`ami_wall_sidewalk_stone_andon_<版>` |
 | 中央分離帯の植栽 | 道路に重ねる way-object。分離帯の位置に低い生け垣と街路樹（#693） | `ami_wall_road_<版>_planter` |
 | 6 車線の分離帯の植栽 | 道路に重ねる way-object。6 車線の真ん中の列の分離帯に、低い生け垣だけか、生け垣と丸い広葉樹（#1091） | `ami_wall_road_median_hedge`・`ami_wall_road_median_planter` |
@@ -235,7 +238,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [greenery.md](docs/objects/greenery.md) | 草花の植え込み・低木の寄せ植え・木立 |
 | [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
-| [temple.md](docs/objects/temple.md) | 町の寺の本堂 |
+| [temple.md](docs/objects/temple.md) | 町の寺の本堂と鐘楼 |
 | [machiya.md](docs/objects/machiya.md) | 町家と茶屋・土産物屋 |
 | [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [onsen-bridge.md](docs/objects/onsen-bridge.md) | 温泉街の橋（朱塗りの反り橋・木の小橋） |

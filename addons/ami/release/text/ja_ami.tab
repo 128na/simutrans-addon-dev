@@ -747,6 +747,14 @@ ami_sidewalk_torii_stone
 鳥居の歩道（石・石段と雪の参道用）（AMI）
 ami_sidewalk_torii_wood
 鳥居の歩道（素木・石段と雪の参道用）（AMI）
+ami_sidewalk_gate_romon_n
+楼門（北・奥）（AMI）
+ami_sidewalk_gate_romon_e
+楼門（東・手前）（AMI）
+ami_sidewalk_gate_romon_s
+楼門（南・手前）（AMI）
+ami_sidewalk_gate_romon_w
+楼門（西・奥）（AMI）
 ami_sign_torii_red
 鳥居（朱塗り・歩道用）（AMI）
 ami_sign_torii_stone
@@ -1291,6 +1299,8 @@ ami_chozuya_red
 朱塗りの手水舎\n\n（AMI）
 ami_temple_hall
 寺の本堂（白砂の境内に置く）\n\n（AMI）
+ami_temple_belfry
+寺の鐘楼（白砂の境内に置く）\n\n（AMI）
 ami_machiya_plaster
 町家（白壁）\n\n（AMI）
 ami_machiya_board
