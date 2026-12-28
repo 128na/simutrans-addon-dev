@@ -243,7 +243,7 @@ FINS = set()                       # いま描いている絵の、影を落と�
 
 
 def _no_fin_shadow(*_):
-    """棟の飾り（shrine_parts.py の fin）の影を消す。wa_parts は、地面でない物すべてに影を落とさせる"""
+    """棟の飾り（shrine_parts.py の fin）の影を消す。wa_parts も fin の影を消すようになった（#1716）ので、重なる処理"""
     for name in FINS:
         bpy.data.objects[name].visible_shadow = False
 

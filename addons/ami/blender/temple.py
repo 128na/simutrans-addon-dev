@@ -9,11 +9,12 @@
 """
 import numpy as np
 import sheetlib as R
+import temple_sand
 import wa_parts
 from shrine_parts import STONE, UNDER, grid_slab, sag
 from sheetlib import station_parts as P
 from sheetlib.cells import SPECIAL, load_rgba8, put_glow, save_rgba
-from sheetlib.core import CELL, TRANSPARENT
+from sheetlib.core import CELL, SCALE, TRANSPARENT
 from sheetlib.depot_model import LIT, _prism, box, ex_x, fbox, flat, fpoly, mottled
 from sheetlib.station_canopy import _under_glow
 from sheetlib.station_house import shell_x
@@ -372,33 +373,12 @@ def _finish(path):
 
 
 def _sand(path):
-    """足元に、歩道の白砂（#1715 の ami_sidewalk_gravel_white の十字 image[nsew]）を敷く。歩道は敷石の分（3px）高いので、手前のマスの砂が
-    奥のマスの建物の下の端にかかる。向きごとに奥のマスの建物が覆う所の砂は抜く。歩道のセルは -64,-32、建物は -64,-96 なので 64 行下げる"""
+    """足元に、歩道の白砂（#1715 の ami_sidewalk_gravel_white の十字 image[nsew]）を敷く（temple_sand.py）"""
     floor = load_rgba8(R.sheet_path(SAND_SHEET))
     out = load_rgba8(path).copy()
-    tiles = [(x, y) for y in range(SIZE[1]) for x in range(SIZE[0])]                # シートの列の順（y・x の小さい順）
     for season in (0, 1):
         cell = floor[SAND_ROWS[season] * CELL:(SAND_ROWS[season] + 1) * CELL, SAND_COL * CELL:(SAND_COL + 1) * CELL]
-        sand = np.zeros((CELL, CELL, 4), np.uint8)
-        sand[64:] = cell[:CELL - 64]
-        solid = (sand[..., 3] > 0) & (sand[..., :3] != TRANSPARENT).any(-1)
-        for layout in range(wa_parts.LAYOUTS):
-            cols = [slice((layout * len(tiles) + i) * CELL, (layout * len(tiles) + i + 1) * CELL) for i in range(len(tiles))]
-            row = slice(season * CELL, (season + 1) * CELL)
-            backs = [out[row, c].copy() for c in cols]
-            for i, (x, y) in enumerate(tiles):
-                mask = solid.copy()
-                for j, (u, v) in enumerate(tiles):
-                    if u + v >= x + y:
-                        continue
-                    dx, dy = ((u - v) - (x - y)) * 64, ((u + v) - (x + y)) * 32      # 奥のマス j のセルが、マス i のセルの中で始まる位置
-                    a = np.zeros((CELL, CELL), bool)
-                    a[max(dy, 0):CELL + min(dy, 0), max(dx, 0):CELL + min(dx, 0)] = \
-                        backs[j][max(-dy, 0):CELL - max(dy, 0), max(-dx, 0):CELL - max(dx, 0), 3] > 0
-                    mask &= ~a
-                under = mask & (backs[i][..., 3] == 0)
-                tile = out[row, cols[i]]
-                tile[under] = sand[under]
+        temple_sand.compose(out, cell, SIZE, wa_parts.LAYOUTS, season, SCALE, TRANSPARENT)
     save_rgba(path, out)
 
 
