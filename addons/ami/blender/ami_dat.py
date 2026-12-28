@@ -1326,7 +1326,7 @@ SUSPENSION_BRIDGE_VALUES = dict(SIDEWALK_VALUES, cost=4000, maintenance=80)
 SUSPENSION_BRIDGE_MAX_LENGTH = 6
 # シートの並び（blender/suspension_bridge.py と同じ）: 行は 夏の奥・夏の手前・雪の奥・雪の手前。列 0・1 の行 0 はアイコンとカーソル、
 # 列 2 = 南北の中間・列 3 = 東西の中間、列 4〜 は 2 段の坂の端・1 段の坂の端・2 段の上り・1 段の上り（各 4 列。dat の向き n・w・s・e の順）
-# 列 20・21 = 谷が 1 段のときの中間の奥の絵（影の位置だけ違う）。本体は床と地面の差が 2 段以上のマスに image2、1 段に image を使う（descriptor/bridge_desc.cc の get_straight）
+# 列 20・21 = 谷が 1 段のときの中間の奥の絵（v1.21 からは同じ絵）。本体は床と地面の差が 2 段以上のマスに image2、1 段に image を使う（descriptor/bridge_desc.cc の get_straight）
 SUSPENSION_BRIDGE_MIDDLE = (("ns", 2), ("ew", 3))
 SUSPENSION_BRIDGE_SHALLOW = 18  # 中間の列に足すと、1 段の谷の奥の絵の列
 SUSPENSION_BRIDGE_ENDS = (("start2", 4), ("start", 8), ("ramp2", 12), ("ramp", 16))

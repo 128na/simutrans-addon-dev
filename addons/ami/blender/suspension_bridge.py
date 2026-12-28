@@ -405,13 +405,19 @@ def sheet(name):
     cols = columns()
     out = np.zeros((4 * N, (max(cols) + 1) * N, 4), np.uint8)
     out[...] = (*core.TRANSPARENT, 255)
+    bands = {}
     for c, (label, args) in cols.items():
         for snow in (0, 1):
             for front, img in enumerate(cell(f"{name}_{label}_{snow}", Model(snow=bool(snow), **args))):
+                if not args.get("end"):
+                    bands[(args["turn"], snow, front)] = img
                 if front and c >= SHALLOW_COLUMN:
                     continue
                 r = 2 * snow + front
                 out[r * N:(r + 1) * N, c * N:(c + 1) * N] = img
+    # 北と西の端の絵には、手前の中間の影が後から重なる分を見込む（温泉街の橋と同じ）
+    ends = {c: (label, a["turn"], (a["depth"], a["rise"]) if a.get("end") else None) for c, (label, a) in cols.items()}
+    B.unshade(out, bands, ends, W)
     core.clear_models()
     eevee.taa_render_samples = samples
     C.save_rgba(R.sheet_path(name + ".png"), out)

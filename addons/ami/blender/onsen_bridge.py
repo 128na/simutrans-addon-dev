@@ -27,10 +27,10 @@ N = C.CELL
 FIRST_COLUMN = 2               # 橋の絵の始まりの列（列 0・1 はアイコンとカーソル）
 SAMPLES = 32
 KEEP = 112                     # これより覆われていない縁の画素は捨てる
-# 歩道の橋の影（#1729。吊り橋と歩道橋〔階段〕も同じ値）: 桁の下の縁から下への長さだけで決まる、薄れる帯。
+# 歩道の橋の影（#1729。吊り橋はこの帯を SHADE_K 倍、歩道橋〔階段〕は濃さの上限を同じにする）: 桁の下の縁から下への長さだけで決まる、薄れる帯。
 # 中間・端・坂で同じ式にして、つなぎ目で濃さが変わらず、升の端や壁の手前で消えるようにする
 SHADOW_PEAK = 112              # 桁のすぐ下の濃さ（黒の半透明）
-SHADOW_FLAT, SHADOW_FADE = 3, 22   # 濃いまま続く長さと、そこから消えるまでの長さ（px）
+SHADOW_FLAT, SHADOW_FADE = 3, 13   # 濃いまま続く長さと、そこから消えるまでの長さ（px）
 SHADOW_GROUND = 8              # 床が地面に近い所は、床と地面の間がこの px より狭くなるほど薄くする
 # 行灯の光だまり（手前の絵なので、車や人にも重なる）の半径と、いちばん明るい所の濃さ（31 段のうち）
 GLOW_R, GLOW_PEAK = 2.8, 7.0
@@ -40,7 +40,6 @@ H = core.H                     # 地面の 1 段
 DROP = 2 * H                   # 溝の深さ（2 段）
 E = core.TILE / 2              # タイルの端
 SLANT = 1.2247                 # 視線に沿って 1 下がるときの奥行きのずれ（床の端を、画面でタイルの境の線にそろえて切る）
-SUN = 0.843                    # 日の光が 1 下がるときに進む、東と北への長さ
 TOP = 0.24                     # 床の上面（歩道の敷石と同じ高さ）
 # 床の半幅と欄干の中心。歩道用は ami_road_narrow_paved の舗装の半幅 2.5 に合わせる。道路用（#1564）は、本体が歩行者を道の縁に描く
 # （足元が道の中心の線から画面で 20〜34px。自転車は 38px まで）ので、欄干をマスの縁（32px）に置く
@@ -561,14 +560,13 @@ def shade(img, lay, under, wide_front=None, low=None, chain=False, k=1.0):
     ground, deck, col = own(lay, 1), own(lay), (xx if lay == 0 else N / core.SCALE - xx) - N / core.SCALE / 2
     band = (ground & deck) | (ground & ~deck & (col < 64)) | (deck & ~ground & (col >= 0))
     where = band & (v >= -1) & (img[..., 3] == 0)
-    if not wide_front:
-        full, own_lv = steps(a / 256), steps(a * wall_taper(lay, v, x) / 256)
-        a = np.where(own_lv > 0, 7 + 8 * own_lv, 0)
-        if chain:
-            rest = np.where(where, steps(1 - (1 - full / 32) / (1 - own_lv / 32)), 0)
-            rest = np.roll(rest, (32 * core.SCALE, (-64 if lay == 0 else 64) * core.SCALE), (0, 1))
-            add = (rest > 0) & (img[..., 3] == 0) & ~where
-            img[add] = np.dstack([np.zeros((N, N, 3)), 7 + 8 * rest]).astype(np.uint8)[add]
+    full, own_lv = steps(a / 256), steps(a * wall_taper(lay, v, x) / 256)
+    a = np.where(own_lv > 0, 7 + 8 * own_lv, 0)
+    if chain:
+        rest = np.where(where, steps(1 - (1 - full / 32) / (1 - own_lv / 32)), 0)
+        rest = np.roll(rest, (32 * core.SCALE, (-64 if lay == 0 else 64) * core.SCALE), (0, 1))
+        add = (rest > 0) & (img[..., 3] == 0) & ~where
+        img[add] = np.dstack([np.zeros((N, N, 3)), 7 + 8 * rest]).astype(np.uint8)[add]
     where &= a >= 8
     img[where] = np.dstack([np.zeros((N, N, 3)), a]).astype(np.uint8)[where]
 
