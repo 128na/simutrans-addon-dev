@@ -1,4 +1,5 @@
-// 大型空港の場面（#1768。大型空港の中央棟と通路で作る、両側が駐機場の腕 2 本のターミナル）。中央棟が北の道に面し、通路が西と東へ出て南へ腕を下ろす。
+// 大型空港の場面（#1768。大型空港の中央棟と通路で作る、両側が駐機場の腕 2 本のターミナル）。中央棟が北の道に面し、搭乗棟が西と東へ出て南へ腕を下ろす。
+// 東の端と東の腕の先は、斜めの搭乗棟（東の端は画面の縦の向き、東の腕の先は横の向き）。
 // 中央棟の東には、地方空港の建物（#1692）を道の側の列に並べて、高さと色を見比べる。西は固定橋のある側・無い側（沖止めの作業車つき）の駐機場。
 // 検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (100,500) に敷く。SNOW=1（OX=612。高さ 8 の台地）で降雪側にも敷ける。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
@@ -29,10 +30,22 @@ local C = "ami_airport_concourse", T = "ami_airport_terminal_";
 function p(n, x, y, lay) { ext(C + n, x, y, L[n == "" && (x + y) % 3 == 0 ? lay + 2 : lay]); }
 // 腕の列・駐機場の真ん中・搭乗待合 [x, y]
 // 固定橋は搭乗待合が駐機場の西（誘導路は東から）の組だけにする。待合が東になる腕の西側は、固定橋の無い駐機場を南から入れる
-local STANDS = [[2, 9, false, null], [6, 5, true, 5], [6, 9, true, 5], [13, 9, false, null], [17, 5, true, 16], [17, 9, true, 16], [24, 1, true, 23]];
+local STANDS = [[2, 9, false, null], [6, 5, true, 5], [6, 9, true, 5], [17, 5, true, 16], [17, 9, true, 16]];
 local centers = {}, buildings = {};
 function occupied(x, y) { return (x + "," + y) in buildings; }
 function mark(x, y) { buildings[x + "," + y] <- true; }
+// 斜めの列: 継ぎ目（向き joint）を (x, y) に置き、(dx, dy) の向きへ直線を n 升、先端、両脇の隅の半分（docs/objects/airport.md）。
+// 直線は 2 つの向きを交互に置く。隅の半分を置かないと、棟の切り口が見える
+function diagonal(x, y, joint, n, dx, dy) {
+  local se = dx > 0;                             // 南東（直線 1・3）か南西（直線 0・2）
+  p("_diagonal_joint", x, y, joint); mark(x, y);
+  for (local i = 1; i <= n; i++) { p("_diagonal", x + dx * i, y + dy * i, (se ? 1 : 0) + (i % 2) * 2); mark(x + dx * i, y + dy * i); }
+  p("_diagonal_end", x + dx * (n + 1), y + dy * (n + 1), se ? 3 : 2); mark(x + dx * (n + 1), y + dy * (n + 1));
+  for (local k = 0; k <= n; k++) {
+    p("_diagonal_fill", x + dx * (k + 1), y + dy * k, se ? 1 : 2); mark(x + dx * (k + 1), y + dy * k);
+    p("_diagonal_fill", x + dx * k, y + dy * (k + 1), se ? 3 : 0); mark(x + dx * k, y + dy * (k + 1));
+  }
+}
 function city() {
   local n = 0; foreach (k in city_list_x()) n++;
   if (n == 0) tr("city", @() command_x(tool_add_city).work(pub, coord3d(400, 380, 0), ""));
@@ -55,10 +68,10 @@ function terminal() {
   // 中央棟の東の棟 → T → 腕 B、さらに東へ伸ばして丸い先端（先端の先に搭乗待合が付く）
   p("", 14, 1, 0); mark(14, 1);
   p("_t", 15, 1, 0); mark(15, 1);
-  for (local y = 2; y <= 11; y++) { p("", 15, y, 1); mark(15, y); }
-  p("_end", 15, 12, 3); mark(15, 12);
+  for (local y = 2; y <= 8; y++) { p("", 15, y, 1); mark(15, y); }
+  diagonal(15, 9, 3, 3, -1, 1);                  // 北の辺から南西へ（画面の横の向き）
   for (local x = 16; x <= 21; x++) { p("", x, 1, 0); mark(x, 1); }
-  p("_end", 22, 1, 0); mark(22, 1);
+  diagonal(22, 1, 0, 4, 1, 1);                   // 西の辺から南東へ（画面の縦の向き）
   // 地方空港の建物を道の側の列に並べる（高さと色の見比べ）
   foreach (q in [[14, "main"], [15, "annex_solar"], [16, "annex"], [17, "deck"]]) { ext(T + q[1], q[0], 0, L[0]); mark(q[0], 0); }
   // 搭乗待合
@@ -67,7 +80,7 @@ function terminal() {
     local rot = lx < s[0] ? 2 : 8;      // 待合の駐機場の側の向き（待合が西なら東 = 2）
     ext("ami_airport_lounge", lx, s[1], rot); mark(lx, s[1]);
   }
-  foreach (q in [[1, 8], [3, 10], [12, 8], [14, 10]]) mark(q[0], q[1]);
+  foreach (q in [[1, 8], [3, 10], [14, 4]]) mark(q[0], q[1]);
 }
 function airfield() {
   foreach (s in STANDS) centers[s[0] + "," + s[1]] <- true;
@@ -78,7 +91,7 @@ function airfield() {
   for (local y = 2; y <= 13; y++) {
     local from = null;
     for (local x = -1; x <= 32; x++) {
-      local free = x <= 31 && !occupied(x, y) && !((x + "," + y) in centers) && !((x == 10 || x == 20) && y >= 5) && !((x == 2 || x == 13) && y >= 10) && x != 26;
+      local free = x <= 31 && !occupied(x, y) && !((x + "," + y) in centers) && !((x == 10 || x == 20) && y >= 5) && !(x == 2 && y >= 10);
       if (free && from == null) from = x;
       if (!free && from != null) { way(AP, from, y, x - 1, y); from = null; }
     }
@@ -89,17 +102,15 @@ function airfield() {
   way(TX, 10, 9, 9, 9); way(AL, 9, 9, 6, 9);
   // 隠れる側は南から入る（機首が北 = 升の真ん中で止まる）
   way(TX, 2, 14, 2, 11); way(AL, 2, 11, 2, 9);
-  way(TX, 13, 14, 13, 11); way(AL, 13, 11, 13, 9);
   way(TX, 20, 5, 19, 5); way(AL, 19, 5, 17, 5);
   way(TX, 20, 9, 19, 9); way(AL, 19, 9, 17, 9);
-  way(TX, 26, 14, 26, 1); way(AL, 26, 1, 24, 1);
 }
 // 沖止めの駐機場は建物から 2 升離れるので、間の地上の作業車を先に建てて、同じ駅につなぐ（後から建てると駅が分かれる）
 function vehicle(k, x, y) { ext("ami_ground_" + k, x, y, 4); }
 function stands() {
-  vehicle("carts", 3, 10); vehicle("stairs", 14, 10);
+  vehicle("carts", 3, 10);
   foreach (s in STANDS) stop(s[2] ? "ami_air_stop_large_bridge" : "ami_air_stop_large", s[0], s[1]);
-  vehicle("stairs", 1, 8); vehicle("fuel", 12, 8);
+  vehicle("stairs", 1, 8); vehicle("fuel", 14, 4);
 }
 function verify() {
   local h = tile(11, -1).get_halt(); if (h != null) h.set_name((OX >= 512 ? "雪の" : "") + "国際空港");

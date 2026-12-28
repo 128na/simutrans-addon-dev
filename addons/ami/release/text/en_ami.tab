@@ -1189,6 +1189,14 @@ ami_airport_concourse_t
 Airport concourse: T junction (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_concourse_corner
 Airport concourse: corner (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_concourse_diagonal
+Airport concourse: diagonal (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_concourse_diagonal_fill
+Airport concourse: diagonal corner half (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_concourse_diagonal_joint
+Airport concourse: straight-to-diagonal joint (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_concourse_diagonal_end
+Airport concourse: diagonal end (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_terminal_hall
 Large airport terminal: main hall, 4x3 (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_control_tower

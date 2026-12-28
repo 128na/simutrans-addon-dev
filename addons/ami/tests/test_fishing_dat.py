@@ -1,6 +1,6 @@
 """漁港の飾り（ami_fishing_*。#1643・#1658。ADR 0058）の dat と、夜の灯の画素の確かめ。Blender は使わない。
 
-期待は実装から導かず、決まりで書く: 人を呼ばない名所の建物 1×1、4 向き、シートの列は向き、行は 0 夏・1 雪。
+期待は実装から導かず、決まりで書く: 名所の建物（旅客の値は test_visitor_passengers.py） 1×1、4 向き、シートの列は向き、行は 0 夏・1 雪。
 夜の灯: 番屋はどの向きにも灯があり、漁具倉庫は正面が手前を向く向き（0・1）にだけある。ほかの物には無い。
 """
 import os
@@ -34,7 +34,7 @@ class FishingDat(unittest.TestCase):
     def test_buildings_are_plain_scenery(self):
         for name in NAMES:
             text = read("src", name)
-            for line in ("type=cur", "dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1"):
+            for line in ("type=cur", "dims=1,1,4", "chance=0", "noconstruction=1", "needs_ground=1"):
                 self.assertIn(line + "\n", text, name)
 
     def test_night_lamps(self):

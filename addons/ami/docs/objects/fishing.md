@@ -1,6 +1,6 @@
 # 漁港の飾り（#1643・#1658・#1691）
 
-網干し場・漁具の置き場・引き揚げた船・番屋・漁具倉庫・車の、1×1 の名所の建物（公共事業者が建てる。`passengers=0`・`chance=0`）。範囲に入れた理由は [ADR 0058](../../../../docs/adr/0058-ami-include-harbor-items.md)、置く所の決まりは [way-addon.md の「建物」](../../../../docs/reference/way-addon.md)。
+網干し場・漁具の置き場・引き揚げた船・番屋・漁具倉庫・車の、1×1 の名所の建物（公共事業者が建てる。`passengers` は番屋と漁具倉庫（草地の版も）が 1、ほかは 0（[値の理由と測定](../../../../docs/records/2026-12-28_ami-visitor-passengers.md)。#1765）・`chance=0`）。範囲に入れた理由は [ADR 0058](../../../../docs/adr/0058-ami-include-harbor-items.md)、置く所の決まりは [way-addon.md の「建物」](../../../../docs/reference/way-addon.md)。
 
 ## 物
 

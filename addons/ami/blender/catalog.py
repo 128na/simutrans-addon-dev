@@ -409,7 +409,10 @@ AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport
                      f"{PREFIX}control_tower": "tower", f"{PREFIX}airport_lounge": "lounge",
                      # 大型空港の、両側が駐機場の棟（#1768。ADR 0064。sheetlib の airport_concourse.py）
                      f"{PREFIX}airport_concourse": "concourse", f"{PREFIX}airport_concourse_end": "concourse_end",
-                     f"{PREFIX}airport_concourse_t": "concourse_t", f"{PREFIX}airport_concourse_corner": "concourse_corner"}
+                     f"{PREFIX}airport_concourse_t": "concourse_t", f"{PREFIX}airport_concourse_corner": "concourse_corner",
+                     # 斜めの棟（sheetlib の airport_diagonal.py）
+                     f"{PREFIX}airport_concourse_diagonal": "concourse_diagonal", f"{PREFIX}airport_concourse_diagonal_fill": "concourse_diagonal_fill",
+                     f"{PREFIX}airport_concourse_diagonal_joint": "concourse_diagonal_joint", f"{PREFIX}airport_concourse_diagonal_end": "concourse_diagonal_end"}
 AIRPORT_HALL = f"{PREFIX}airport_terminal_hall"    # 大型空港の中央棟（4×3 升。#1768）
 # 駅前ロータリーの停留所（#1181。停車枠の絵だけのバス停。OTRP の 48 配置で曲がりにも建つ）: 名前 → 枠の種類
 ROTARY_STOPS = {f"{PREFIX}stop_rotary_bus": "bus", f"{PREFIX}stop_rotary_taxi": "taxi"}
@@ -533,6 +536,26 @@ def sidewalk(paving):
 def sidewalk_wall(variant):
     """歩道の柵の way-object の名前（ami_wall_sidewalk_<版>。build.py の ami_wall_ で付属の pak に入る）"""
     return f"{PREFIX}wall_sidewalk_{variant}"
+
+
+# 人の訪れる建物の旅客（#1765。名前は PREFIX を除いた物。ここに無い名所の建物は 0 = 行き先にならない）。値は 1 升あたりで、郵便も同じ値になる。
+# 町家は住む家で何十も並べて置くので 0。値の理由と測定は docs/records/2026-12-28_ami-visitor-passengers.md
+VISITOR_PASSENGERS = {
+    "ryokan_2f": 4, "ryokan_3f": 6, "ryokan_copper": 4, "ryokan_garden": 3,
+    "temple_hall": 2, "shrine_red": 4, "shrine_wood": 4,
+    "shop_teahouse": 3, "shop_souvenir": 3,
+    "footbath_gable": 2, "footbath_pavilion": 2, "market_fish": 2, "market_cart": 2,
+    "viaduct_shop_a": 1, "viaduct_shop_b": 1,
+    # 働く人だけ
+    "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
+    "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
+}
+
+
+def visitor_lines(name):
+    """名所の建物 name（ami_ つき）の dat の passengers。値のある建物は maintenance=0 も書く（書かないと値に応じた維持費が付く）"""
+    n = VISITOR_PASSENGERS.get(name.removeprefix(PREFIX), 0)
+    return [f"passengers={n}", "maintenance=0"] if n else ["passengers=0"]
 
 
 # 岸壁の護岸（#1638。ADR 0059）: 絵は quay.py。向き（layout）は水の側で、真っすぐは 南・東・北・西、出角と入り隅は 南東・北東・北西・南西。
@@ -1008,6 +1031,10 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("airport_concourse_end$", NameKind("air", "空港の建物", speed=False, icon="station", mark="突")),
     ("airport_concourse_t$", NameKind("air", "空港の建物", speed=False, icon="station", mark="丁")),
     ("airport_concourse_corner$", NameKind("air", "空港の建物", speed=False, icon="station", mark="曲")),
+    ("airport_concourse_diagonal$", NameKind("air", "空港の建物", speed=False, icon="station", mark="斜")),
+    ("airport_concourse_diagonal_fill$", NameKind("air", "空港の建物", speed=False, icon="station", mark="隅")),
+    ("airport_concourse_diagonal_joint$", NameKind("air", "空港の建物", speed=False, icon="station", mark="折")),
+    ("airport_concourse_diagonal_end$", NameKind("air", "空港の建物", speed=False, icon="station", mark="先")),
     ("airport_terminal_hall$", NameKind("air", "空港の建物", speed=False, icon="station", mark="中")),
     ("control_tower$", NameKind("air", "空港の建物", speed=False, icon="station", mark="塔")),
     ("airport_lounge$", NameKind("air", "空港の建物", speed=False, icon="station", mark="待")),
