@@ -1894,12 +1894,48 @@ def airport_building_dat_text(name):
                          sheet_rows.AIRPORT_BUILDING_ICON_CELL, sheet_rows.AIRPORT_BUILDING_CURSOR_CELL, cells)
 
 
+def _without_tool(name, text):
+    """catalog.MENU_HIDDEN_BUILDINGS は icon の行を落とす（cursor を落とすと、その物をスクリプトで建てる時に本体が落ちる）"""
+    if name not in catalog.MENU_HIDDEN_BUILDINGS:
+        return text
+    return "".join(l for l in text.splitlines(True) if not l.startswith("icon="))
+
+
 def ground_vehicle_dat_text(name):
     """空港の地上の作業車（#1693）: 隣の駅に建てる付属の建物。費用・維持費は滑走路の端の建物と同じ。シートの列は向き、行は夏・雪。アイコン・カーソルは列 4"""
     n = catalog.GROUND_VEHICLE_LAYOUTS
     cells = [("backimage", layout, 0, 0, season, (season, layout)) for season in (0, 1) for layout in range(n)]
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。空港の地上の作業車（{catalog.GROUND_VEHICLES[name]}。隣の駅に建てる付属の建物）。シートは blender/render.py が描く（apron_vehicles.py）",
                          name, DEPOT_INTRO_YEAR, "extension", "air", AIRPORT_BUILDING_VALUES, f"1,1,{n}", (0, n), (1, n), cells, offset=OFFSET)
+
+
+# エプロンの way に建てる停留所の版（#1795）の 16 配置。奇数は東西の way・偶数は南北の way、8 の位は「建物を回転」で変わる側。値はシートの列（付属の建物の向き）
+STOP_LAYOUTS = 16
+
+
+def stop_column(layout):
+    if layout & 1:
+        return 0 if layout & 8 else 2
+    return 1 if layout & 8 else 3
+
+
+def _stop_cells():
+    return [("backimage", layout, 0, 0, season, (season, stop_column(layout))) for season in (0, 1) for layout in range(STOP_LAYOUTS)]
+
+
+def ground_vehicle_stop_dat_text(name):
+    words = catalog.GROUND_VEHICLES[catalog.GROUND_VEHICLE_STOPS[name]]
+    n = catalog.GROUND_VEHICLE_LAYOUTS
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。空港の地上の作業車（{words}）の停留所の版。エプロンの way の上に建てる。シートは blender/render.py が描く（apron_vehicles.py）",
+                         name, DEPOT_INTRO_YEAR, "stop", "air", AIRPORT_BUILDING_VALUES, f"1,1,{STOP_LAYOUTS}", (0, n), (1, n), _stop_cells(), offset=OFFSET)
+
+
+def lounge_stop_dat_text(name):
+    # cost を書く: 書かないと、空港の停留所は付属の建物より高い倍率（pak128 の cost_multiply_airterminal 1000・cost_multiply_post 500）になる。付属の建物の版と同じ額
+    v = dict(cost=100000, level=AIRPORT_TERMINAL_LEVELS["lounge"])
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。搭乗待合と固定橋の停留所の版。エプロンの way の上に建てる。シートは blender/render.py が描く（sheetlib の airport_terminal.py）",
+                         name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", v, f"1,1,{STOP_LAYOUTS}", sheet_rows.AIR_BUILDING_ICON_CELL, sheet_rows.AIR_BUILDING_CURSOR_CELL,
+                         _stop_cells(), enables=("enables_pax=1", "enables_post=1"))
 
 
 def fire_station_dat_text(name):
@@ -2506,7 +2542,10 @@ def write_all():
     for name in catalog.FISHING_BUILDINGS:
         put(name, fishing_dat_text(name))
     for name in catalog.GROUND_VEHICLES:
-        put(name, ground_vehicle_dat_text(name))
+        put(name, _without_tool(name, ground_vehicle_dat_text(name)))
+    for name in catalog.GROUND_VEHICLE_STOPS:
+        put(name, ground_vehicle_stop_dat_text(name))
+    put(catalog.AIRPORT_LOUNGE_STOP, lounge_stop_dat_text(catalog.AIRPORT_LOUNGE_STOP))
     put(catalog.FIRE_STATION, fire_station_dat_text(catalog.FIRE_STATION))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
@@ -2613,7 +2652,7 @@ def write_all():
         word = {"right": "右", "left": "左"}[hand]
         put(name, airport_stand_bridge_dat_text(name, f"固定橋つきの大型の駐機場（停留所。機体から見て{word}の辺の隣の搭乗待合から、橋を扉へ振る）"))
     for name in catalog.AIRPORT_TERMINALS:
-        put(name, airport_terminal_dat_text(name))
+        put(name, _without_tool(name, airport_terminal_dat_text(name)))
     put(catalog.AIRPORT_HALL, airport_hall_dat_text(catalog.AIRPORT_HALL))
     for name in catalog.TOLLGATES:
         put(name, tollgate_dat_text(name))
