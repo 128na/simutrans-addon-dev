@@ -4,7 +4,7 @@
 //   PORT=<ポート> SNOW=1 NUT=ingame/farmhouse_sample.nut bash ingame/game.sh RUN        … 降雪側
 //   PORT=<ポート> OUT=work/x SPOTS="village:108:309 row:108:320 turn:108:327" bash ingame/game.sh CAPTURE   … 降雪側は x に 512 を足す
 // 座標（原点から。北 = y が小さい側 = 画面の右上、西 = x が小さい側 = 画面の左上）:
-//   線路 y=1、田 y=3..8、村 y=9..11、道 y=12、町家 y=13、5 軒並び y=20（道の上 y=21）、向き 4 つ y=27・29（道の無い所）
+//   線路 y=1、田 y=3..8、村 y=9..11、道 y=12、町家 y=13、5 軒並び y=20（道の上 y=21）、向き 4 つ y=27・30（道の無い所）
 local OX = 100;
 local OY = 300;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
