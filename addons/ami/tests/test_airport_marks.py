@@ -1,10 +1,9 @@
-"""空港の way の地面の印の置き方（tools/blender/sheetlib/airport.py の _stain_spots・_tile_edge_dist。#934・#944）と、面の塗り
-（_way_face・_noise・_lamps・_shade など。#1216）を、
-bpy を差し替えて確かめる（Blender は使わない）。
+"""空港の way の地面の印の置き方（tools/blender/sheetlib/airport.py の taxiway_colour・runway_colour・_tile_edge_dist。#934・#944・#1764）と、
+面の塗り（_way_face・_noise・_lamps・_shade など。#1216）を、bpy を差し替えて確かめる（Blender は使わない）。
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
-期待は実装から導かず、決まり（油の染みはエプロンの角と端の升だけ。直線・T 字・十字には付けない）と、
-寸法（誘導路の路肩の舗装 1/3 升、滑走路の路肩の升の滑走路の舗装 9.3/26.4 升、縁線 0.022 升）で直に書く。面の塗りは、升の境でつながることと、雪の絵に油の染みが無いことを見る。
+期待は実装から導かず、決まり（T 字・十字の線は、まっすぐと、曲がりの升と同じ弧。エプロンに染みは無い）と、
+寸法（誘導路の路肩の舗装 1/3 升、滑走路の路肩の升の滑走路の舗装 9.3/26.4 升、縁線 0.022 升）で直に書く。面の塗りは、升の境でつながることを見る。
 """
 import os
 import sys
@@ -32,8 +31,6 @@ def load():
 A = load()
 
 N, E, S, W = 1, 2, 4, 8
-ENDS_AND_CORNERS = {0, N, E, S, W, N | E, E | S, S | W, W | N}  # 単独・行き止まり・カーブ
-STRAIGHTS_AND_JUNCTIONS = {N | S, E | W, N | E | S, N | E | W, N | S | W, E | S | W, N | E | S | W}  # 直線・T 字・十字
 
 
 def paint(kind, side, r, snow):
@@ -48,62 +45,59 @@ def paint(kind, side, r, snow):
     return out
 
 
-def apron_masks(width, height):
-    """width × height の升を全部エプロンで埋めたときの、升ごとのつながり方（隣に升があればつながる）"""
-    out = {}
-    for x in range(width):
-        for y in range(height):
-            out[(x, y)] = (N if y > 0 else 0) | (S if y < height - 1 else 0) | (W if x > 0 else 0) | (E if x < width - 1 else 0)
-    return out
+class GuideLineTest(unittest.TestCase):
+    """黄色の線の形（#1764）: T 字・十字は、向かい合う辺をまっすぐ、隣り合う辺の組を曲がりの升と同じ弧でつなぐ"""
+    EDGES = {N: (0.5, 0.001), E: (0.999, 0.5), S: (0.5, 0.999), W: (0.001, 0.5)}
+    D = 0.5 / 2 ** 0.5   # 弧（角を中心に半径 0.5 升）の真ん中の点の、角からの u・v の距離
+    TURNS = {N | E: (1 - D, D), E | S: (1 - D, 1 - D), S | W: (D, 1 - D), W | N: (D, D)}
 
+    def yellow(self, r, u, v):
+        return A.taxiway_colour(r, u, v) == "yellow"
 
-class OilStainTest(unittest.TestCase):
-    def test_every_connection_is_covered(self):
-        self.assertEqual(ENDS_AND_CORNERS | STRAIGHTS_AND_JUNCTIONS, set(range(16)))
-        self.assertFalse(ENDS_AND_CORNERS & STRAIGHTS_AND_JUNCTIONS)
+    def test_junctions_turn_on_the_same_arc_as_the_curve_tile(self):
+        for r in (N | E | S, N | E | W, N | S | W, E | S | W, N | E | S | W):
+            for turn, (u, v) in self.TURNS.items():
+                with self.subTest(r=r, turn=turn):
+                    self.assertEqual(self.yellow(r, u, v), r & turn == turn)
+                    if r & turn == turn:
+                        self.assertTrue(self.yellow(turn, u, v))
 
-    def test_one_stain_only_on_ends_and_corners(self):
-        for r in ENDS_AND_CORNERS:
-            with self.subTest(r=r):
-                self.assertEqual(len(A._stain_spots(r)), 1)
-        for r in STRAIGHTS_AND_JUNCTIONS:
-            with self.subTest(r=r):
-                self.assertEqual(A._stain_spots(r), [])
-
-    def test_5x5_apron_stains_only_the_four_corners(self):
-        stained = {cell for cell, r in apron_masks(5, 5).items() if A._stain_spots(r)}
-        self.assertEqual(stained, {(0, 0), (4, 0), (0, 4), (4, 4)})
-
-    def test_corner_stains_are_placed_differently(self):
-        # 4 隅が同じ場所だと、並べたときに同じ絵の繰り返しに見える
-        spots = [A._stain_spots(r)[0][:2] for r in (N | E, E | S, S | W, W | N)]
-        for i, (u0, v0) in enumerate(spots):
-            for u1, v1 in spots[i + 1:]:
-                self.assertGreater(abs(u0 - u1) + abs(v0 - v1), 0.05)
-
-    def test_stain_is_drawn_only_in_summer(self):
-        # 芯とにじみの両方が夏の絵にあり、雪の絵には無い（除雪した舗装の上の黒い点に見えた。#1216）
-        core, halo = A.PAVE["stain"]
+    def test_junctions_reach_every_connected_edge(self):
         for r in range(16):
-            with self.subTest(r=r):
-                stain = A._way_face("apron", None, r).stain
-                self.assertEqual(set() if stain is None else set(np.unique(stain)) - {0}, {1, 2} if r in ENDS_AND_CORNERS else set())
-        summer, winter = (paint("apron", None, N | E, snow) for snow in (False, True))
-        self.assertTrue((summer == core).all(-1).any())
-        self.assertFalse((winter == core).all(-1).any())
+            for side, (u, v) in self.EDGES.items():
+                with self.subTest(r=r, side=side):
+                    self.assertEqual(self.yellow(r, u, v), bool(r & side))
+
+    def test_straight_through_only_between_opposite_edges(self):
+        self.assertTrue(self.yellow(N | E | S, 0.5, 0.5))
+        self.assertFalse(self.yellow(N | E | S, 0.7, 0.5))   # 枝には直線が無い
+        self.assertTrue(self.yellow(15, 0.7, 0.5))
+
+    def test_runway_exit_turns_and_the_dash_stays_on_top(self):
+        r = E | W | N   # 東西の滑走路から北へ出る
+        self.assertEqual(A.runway_colour(r, *self.TURNS[N | E]), "yellow")
+        self.assertEqual(A.runway_colour(r, *self.TURNS[W | N]), "yellow")
+        self.assertEqual(A.runway_colour(r, 0.5, 0.25), "asphalt")   # 前の直線の枝は無い
+        for u in np.linspace(0.201, 0.799, 40):   # 中心の破線は、弧が重なっても白のまま
+            self.assertEqual(A.runway_colour(r, u, 0.5), "white")
+
+    def test_apron_has_no_stains(self):
+        greys = {tuple(c) for c in A.PAVE["concrete"]}
+        for r in range(16):
+            for snow in (False, True):
+                with self.subTest(r=r, snow=snow):
+                    face = paint("apron", None, r, snow)
+                    other = {tuple(c) for c in face.reshape(-1, 3)} - greys
+                    self.assertEqual(other - {tuple(c) for c in A.SNOW}, set())
 
     def test_sheet_cells_cover_every_connection(self):
         self.assertEqual({A._mask_of(name) for name in A._CELLS.values()}, set(range(16)))
 
-    def test_stain_does_not_paint_over_joints_or_lines(self):
-        # 升のどこでも油の芯になるようにしても、目地と誘導線は塗らない
-        self.addCleanup(A._way_face.cache_clear)
-        for kind in ("apron", "apron_line"):
-            with self.subTest(kind=kind), mock.patch.object(A, "_stain_at", lambda r, u, v: A.OIL):
-                A._way_face.cache_clear()
-                f = A._way_face(kind, None, N | E)
-                self.assertEqual(set(f.mat.flat), {"concrete", "joint"} | ({"yellow"} if kind == "apron_line" else set()))
-                self.assertTrue(((f.stain == 2) == (f.mat == "concrete")).all())
+    def test_junction_lamps_sit_on_the_lines(self):
+        for r in range(1, 16):
+            for name, u, v, w, h in A._lamps("taxiway", None, r):
+                with self.subTest(r=r, u=u, v=v):
+                    self.assertTrue(self.yellow(r, u, v))
 
 
 class TileEdgeDistTest(unittest.TestCase):
