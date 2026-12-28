@@ -184,23 +184,31 @@ def _chozu(k, look, post, beam, tip, board):
     for x in (-hx, hx):
         for y in (-hy, hy):
             k.add(STONE, box(x - 0.36, x + 0.36, y - 0.36, y + 0.36, 0, 0.26))
-            k.add(post, box(x - 0.18, x + 0.18, y - 0.18, y + 0.18, 0.2, ph + 0.2))
-    for y in (-hy, hy):                                      # 桁と貫（先は柱の外へ出る）
-        k.add(beam, box(-hx - 0.75, hx + 0.75, y - 0.16, y + 0.16, ph, ph + 0.32))
-    for x in (-hx, hx):
-        k.add(beam, box(x - 0.15, x + 0.15, -hy - 0.42, hy + 0.42, ph + 0.02, ph + 0.30), box(x - 0.12, x + 0.12, -hy - 0.40, hy + 0.40, ph - 0.62, ph - 0.36))
-        k.add(board, ex_x([(-hy, ph + 0.28), (hy, ph + 0.28), (0, ph + 1.30)], x - 0.08, x + 0.08))
-        k.add(beam, box(x - 0.14, x + 0.14, -0.15, 0.15, ph + 0.28, ph + 1.30))
-    # 切妻の屋根
-    half, ey, z0, zr = 2.70, 2.15, 3.52, 5.00
-    prof = sag(z0, zr, 1.30)
-    for s in (-1, 1):
-        slope(k, look, -half, half, s * ey, 0, prof, 5)
-    curve = line_of(-ey, 0, prof) + line_of(ey, 0, prof)[::-1][1:]
-    for s in (-1, 1):
-        verge(k, beam, s * (half + 0.02), curve if s == k.near else [(max(-ey + 0.25, min(ey - 0.25, y)), z) for y, z in curve], 0.20, 0.44, -0.14)     # 奥の妻は先を縮める（軒の下に点でのぞく）
-        k.add(tip, fbox("e" if s > 0 else "w", half + 0.1, -0.16, 0.16, zr - 0.96, zr - 0.40, 0, 0.08))
-    ridge_box(k, look, -half + 0.05, half - 0.05, 0, zr, 0.28, 0.24, tips=tip if look is not COPPER_ROOF else None)
+            with k.no_shadow():
+                k.add(post, box(x - 0.18, x + 0.18, y - 0.18, y + 0.18, 0.2, ph + 0.2))
+            k.caster(box(x - 0.18, x + 0.18, y - 0.18, y + 0.18, 0.2, 2.5))
+    # 屋根と柱の実物の影は敷地の角からはみ出し、升の端で四角く切れる。影は、小さくして光の側へ寄せた板と短い柱に落とさせ、升の中で終わらせる（#1805）
+    sx, sy = (-c * 0.95 for c in k.lee)
+    ex, ew, cut = 2.25, 1.75, 0.5
+    k.caster(wa_parts.slab([(sx + x, sy + y) for x, y in ((-ex + cut, -ew), (ex - cut, -ew), (ex, -ew + cut), (ex, ew - cut), (ex - cut, ew), (-ex + cut, ew), (-ex, ew - cut), (-ex, -ew + cut))],
+                           lambda x, y: 3.4, 0, 0.08))
+    with k.no_shadow():
+        for y in (-hy, hy):                                      # 桁と貫（先は柱の外へ出る）
+            k.add(beam, box(-hx - 0.75, hx + 0.75, y - 0.16, y + 0.16, ph, ph + 0.32))
+        for x in (-hx, hx):
+            k.add(beam, box(x - 0.15, x + 0.15, -hy - 0.42, hy + 0.42, ph + 0.02, ph + 0.30), box(x - 0.12, x + 0.12, -hy - 0.40, hy + 0.40, ph - 0.62, ph - 0.36))
+            k.add(board, ex_x([(-hy, ph + 0.28), (hy, ph + 0.28), (0, ph + 1.30)], x - 0.08, x + 0.08))
+            k.add(beam, box(x - 0.14, x + 0.14, -0.15, 0.15, ph + 0.28, ph + 1.30))
+        # 切妻の屋根
+        half, ey, z0, zr = 2.70, 2.15, 3.52, 5.00
+        prof = sag(z0, zr, 1.30)
+        for s in (-1, 1):
+            slope(k, look, -half, half, s * ey, 0, prof, 5)
+        curve = line_of(-ey, 0, prof) + line_of(ey, 0, prof)[::-1][1:]
+        for s in (-1, 1):
+            verge(k, beam, s * (half + 0.02), curve if s == k.near else [(max(-ey + 0.25, min(ey - 0.25, y)), z) for y, z in curve], 0.20, 0.44, -0.14)     # 奥の妻は先を縮める（軒の下に点でのぞく）
+            k.add(tip, fbox("e" if s > 0 else "w", half + 0.1, -0.16, 0.16, zr - 0.96, zr - 0.40, 0, 0.08))
+        ridge_box(k, look, -half + 0.05, half - 0.05, 0, zr, 0.28, 0.24, tips=tip if look is not COPPER_ROOF else None)
     # 石の水盤: 台石・縁・水面・竹の柄杓置きと柄杓・筧
     a, b, h = 1.35, 0.80, 1.02
     k.add(STONE_DK, box(-a + 0.15, a - 0.15, -b + 0.12, b - 0.12, 0, 0.30))
@@ -223,8 +231,8 @@ def _chozu(k, look, post, beam, tip, board):
     k.add(LIT, box(-0.30, 0.30, -hy - 0.16, -hy + 0.16, ph - 1.00, ph - 0.58))
     k.spills.append((0, -hy, 1.3, 1.3, 6))
     k.spills.append((0.0, -1.2, 3.0, 3.0, 13))
-    hedge(k, -4.18, -4.1, -4.18, 4.1, 7)
-    hedge(k, -3.5, 4.18, 4.1, 4.18, 41)
+    hedge(k, -4.18, -4.1, -4.18, 4.1, 7, drift=True)
+    hedge(k, -3.5, 4.18, 4.1, 4.18, 41, drift=True)
     if snow:
         k.add(SNOW, box(-a - 0.02, -a + 0.26, -b, b, h + 0.06, h + 0.14))
 
@@ -244,12 +252,15 @@ LOOKS = {"shrine_a": LOOK, "shrine_b": LOOK, "chozu_a": LOOK._replace(block=-1.0
 
 
 FINS = set()                       # いま描いている絵の、影を落とさない物の名前
+GHOSTS = set()                     # 同じく、影だけを落とす見えない物（Precinct.caster）
 
 
 def _no_fin_shadow(*_):
-    """棟の飾り（shrine_parts.py の fin）の影を消す。wa_parts も fin の影を消すようになった（#1716）ので、重なる処理"""
+    """棟の飾り（shrine_parts.py の fin）の影を消し、影だけの部品（caster）をカメラから隠す。wa_parts も fin の影を消すようになった（#1716）ので、重なる処理"""
     for name in FINS:
         bpy.data.objects[name].visible_shadow = False
+    for name in GHOSTS:
+        bpy.data.objects[name].visible_camera = False
 
 
 def _build(kind):
@@ -258,6 +269,8 @@ def _build(kind):
         KINDS[kind](k)
         FINS.clear()
         FINS.update(f"wa_{i}" for i, (tag, _) in enumerate(m.parts) if tag == "fin")      # wa_parts._draw が付ける物の名前
+        GHOSTS.clear()
+        GHOSTS.update(f"wa_{i}" for i, (tag, _) in enumerate(m.parts) if tag == "ghost")
         return k
     return build
 

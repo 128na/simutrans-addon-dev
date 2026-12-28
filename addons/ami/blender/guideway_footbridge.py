@@ -43,7 +43,8 @@ R_END = 4.85                                    # 下り口
 FOOT_Z = 0.14
 STEPS = 14
 ROOF_REACH = 0.34                               # 階段の屋根は上の側だけ（下の段は見せる）
-SHADOW_ALPHA = 72                               # 地面の陰（黒の半透明）
+SHADOW_ALPHA = 60                               # 地面の陰（黒の半透明）。濃いと、暗い車道の上で四角い塊に見える（#1805）
+SHADOW_SOFT = 0.9                               # 陰の縁のぼかしの半幅
 
 STEEL, FRAME, FROST, PAVE, CONC, FASCIA = S.STEEL, S.FRAME, S.FROST, S.PAVE, S.CONC, S.FASCIA
 ROOF, RIB, EDGE, EDGE_SNOW, DARK, LIT = S.ROOF, S.ROOF_RIB, S.ROOF_EDGE, S.ROOF_EDGE_SNOW, S.EDGE_SHADOW, S.LIT
@@ -209,16 +210,27 @@ def _stairs(m, s, hand, ew):
 
 
 def _shadow(im, ew, rects):
-    """地面の陰: 床の真下の四角（u0, u1, y0, y1）を、絵の無い画素に置く"""
+    """地面の陰: 床の真下の四角（u0, u1, y0, y1。互いに重ならない）を、縁をぼかして、絵の無い画素に置く。
+    升の端（u = ±5）に届く辺は、隣の升の陰へ続くのでぼかさない"""
     n = core.CELL
     yy, xx = np.mgrid[0:n, 0:n] + 0.5
     a, b = (xx - n / 2) / ropeway.KX, (yy - ropeway.CY) / ropeway.KY
     x, y = (a + b) / 2, (a - b) / 2
     u, along = (y, -x) if ew else (x, y)
-    on = np.zeros(u.shape, bool)
-    for u0, u1, y0, y1 in rects:
-        on |= (u >= u0) & (u < u1) & (along >= y0) & (along <= y1)
-    im[on & (im[..., 3] == 0)] = (0, 0, 0, SHADOW_ALPHA)
+
+    def past(d):
+        t = np.clip((d + SHADOW_SOFT) / (2 * SHADOW_SOFT), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    cover = np.zeros(u.shape)
+    for u0, u1, y0, y1 in rects:                    # 四角ごとのぼかしの和（隣り合う四角の境に、明るい筋が出ない）
+        u0, u1 = (-99 if u0 <= -5 else u0), (99 if u1 >= 5 else u1)
+        cover += (past(u - u0) - past(u - u1)) * (past(along - y0) - past(along - y1))
+    own = (u >= -5) & (u < 5) & (along >= -5) & (along < 5)
+    alpha = np.rint(cover * SHADOW_ALPHA).astype(np.uint8)
+    on = own & (alpha >= 8) & (im[..., 3] == 0)      # 8 より薄い画素は makeobj が透明にする
+    im[on, :3] = 0
+    im[on, 3] = alpha[on]
 
 
 def _render(name, variants):
