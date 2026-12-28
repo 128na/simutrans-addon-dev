@@ -1,6 +1,6 @@
 """新交通（1 マス複線）の高架駅（#1703）のシートを描く。道路の真ん中の上に建つ、相対式ホームの小さな途中駅。
 
-形: 奥（画面の奥の側）のホームだけに薄い片持ちの屋根を架け、手前は屋根なしで、低い手すり・ベンチ・駅名の札だけを置く。
+形: 両側のホームに薄い片持ちの屋根を架ける（#1730）。手前は柱を 1 本にして灯具を付けず、低い手すり・ベンチ・駅名の札を置く。
 ホームの縁の可動柵は置かない（等倍では奥のホームの床と黄色い線を隠し、ただの壁に見えた）。
 手前の絵は車両の後に描かれるので、手前の物は、停まった車両の窓（z 1.24〜1.88）が隠れない高さに抑える。
 座標: 1 マス = 10、マスの中心が原点、z = 0 が way の高さ（guideway_dims.py と同じ）。u = 軌道の中心からの距離、y = 軌道に沿う向き。
@@ -39,7 +39,7 @@ FENCE_NEAR = 1.12                   # 手前の手すりの上端（板を張ら
 RAIL_T = 0.13                       # 柵の横の材の太さ（1px）
 PITCH = 1.25                        # 柵の支柱の間隔
 
-# ---- 屋根（奥だけ）
+# ---- 屋根（両側）
 ROOF_Z = G.RUN_Z + 3.24             # 屋根の下面（外の縁）
 ROOF_T = 0.12
 ROOF_RISE = 0.10                    # 内の縁の上がり
@@ -186,7 +186,7 @@ class _Side:
             level = max(1, round(f * 4))
             w = guideway.RUT_HALF + (BRAKE_HALF - guideway.RUT_HALF) * level / 4
             for u in (c + s * guideway.RUT_U for c in (-G.TRACK, G.TRACK) for s in (-1, 1)):
-                self.parts.add("far", _BRAKE_MATS[level], box(u - w, u + w, y0 - (LAP if i == 0 and not self.south else 0),
+                self.parts.add("brake", _BRAKE_MATS[level], box(u - w, u + w, y0 - (LAP if i == 0 and not self.south else 0),
                                                               y1 + (LAP if i == n - 1 and not self.north else 0), G.RUN_Z, G.RUN_Z + 0.014))
 
     def fence(self):
@@ -309,9 +309,9 @@ def _tile(layout, snow):
         side.fence()
         if side.near:                   # 途中のマスはベンチ、端のマスは駅名の札、1 マスだけの駅は両方
             if south == north:
-                side.bench(-1.4 if south else 0.0)
+                side.bench(-1.4)                 # 手前の柱（y=0）を避ける
             if south or north:
-                side.name_sign(1.4 if south and north else 0.0)
+                side.name_sign(1.4)
             side.low_light(2.9)
             side.roof()
         else:                           # 端のマスは自動販売機、ほかは案内板
@@ -330,12 +330,16 @@ def station_sheet(name):
             for layout in range(8):
                 parts, turn = _tile(layout, snow)
                 for row, tag in enumerate(("far", "near")):
-                    jobs.append((parts, turn, lambda t, tag=tag: t == tag))
+                    jobs.append((parts, turn, lambda t, tag=tag: t == tag or (tag == "far" and t == "brake")))
                     where.append((2 * snow + row, layout))
             cells.update(zip(where, st.render(jobs)))
     for (row, _), im in cells.items():
         im[..., :3] = ropeway._even_colours(im[..., :3], row >= 2)
-    whole, front = cells[0, 0].copy(), cells[1, 0]
+    with ropeway.Stage(name) as st:     # カーソル: 制動の黒ずみは軌道の無い所で宙に浮くので入れない
+        parts, turn = _tile(0, False)
+        far = st.render([(parts, turn, lambda t: t == "far")])[0]
+    far[..., :3] = ropeway._even_colours(far[..., :3], False)
+    whole, front = far, cells[1, 0]
     whole[front[..., 3] > 0] = front[front[..., 3] > 0]
     cells[0, 9] = whole
     ropeway.write(name, 4, 10, cells)

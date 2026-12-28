@@ -75,7 +75,7 @@
 | roofmat（屋根の形を含む） | 同じ | 良くなった。両側の屋根で駅らしい | 同じ | 奥と手前が同じ屋根 |
 | carroof・under | 同じ | 良くなった | 同じ | 同じ |
 
-濃淡の無い広い面の割合（`grain_check.py` の測り方。目安は 0.15 未満。2026-12-28 に描いたシートで測った。進捗管理が目安を「隣との差が 4 前後」からこの値に替えた）:
+濃淡の無い広い面の割合（進捗管理の道具 `grain_check.py`（このリポジトリには無い）の測り方。目安は 0.15 未満。2026-12-28 に描いたシートで測った。進捗管理が目安を「隣との差が 4 前後」からこの値に替えた）:
 
 | シート | 前 | 後 |
 |---|---|---|
@@ -158,4 +158,4 @@ python -X utf8 blender/refine/combine.py guideway "rut=3,guide=1,joint=1,brake=1
 
 ## 結果どうしたか
 
-選んだ組を本番の `guideway.py`・`guideway_station.py` に入れ、選ぶための描き分けと `round_guideway.py` は外した（外す前のコードは、コミット「ami: roof both guideway platforms and add refine round 1 cases (#1730)」）。選んだ値は [refine-picks.md](../reference/refine-picks.md)。
+選んだ組を本番の `guideway.py`・`guideway_station.py` に入れ、選ぶための描き分けと `round_guideway.py` は外した（外す前のコードは、この issue の PR のコミット「ami: roof both guideway platforms and add refine round 1 cases (#1730)」）。選んだ値は [refine-picks.md](../reference/refine-picks.md)。

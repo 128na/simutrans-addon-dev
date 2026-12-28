@@ -83,7 +83,7 @@ def _rut_mat(name, rgb):
 
 
 def _rut_tones(level):
-    """濃さの段 level の (ぼかしの縁, 帯, 芯) の材質。scale（交わる所）は呼ぶ側で段の代わりに薄い色を使う"""
+    """濃さの段 level の (ぼかしの縁, 帯, 芯) の材質。交わる所は段を使わず RUT_CROSS"""
     band = tuple(c - level * RUT_STEP for c in RUT_RGB)
     return (_rut_mat(f"gw_rut_soft{level}", _mix(band, RUN_RGB, 0.55)), _rut_mat(f"gw_rut{level}", band),
             _rut_mat(f"gw_rut_core{level}", tuple(c * 0.82 for c in band)))
@@ -256,14 +256,14 @@ def beyond(m, edges):
         deck(m, lines[e], 0, 0, "x")
 
 
-def pier(m, at, ang, slope):
+def pier(m, at, ang, slope, rot=0):
     """中央の細い 1 本柱と、桁を受ける小さい頭。slope は坂の地面の傾き（柱の根元を合わせる）"""
     n, (cx, cy), top, ground = 24, at, -D.GIRDER + 0.05, -D.GROUND_STEPS * STEP
     turn = [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
     m.add("b", PIER, _prism([(cx + PILLAR_R * x, cy + PILLAR_R * y, ground + PILLAR_R * y * slope) for x, y in turn],
                             [(cx + PILLAR_R * x, cy + PILLAR_R * y, top - 0.3) for x, y in turn]))
     for deg, w in ((-20, 0.07), (-52, 0.05), (-75, 0.04)):      # 頭の下の雨筋（画面の手前を向く面）
-        t = math.radians(deg)
+        t = math.radians(deg - rot)      # 升ごと rot 度回して描くので、引いておく
         px, py = cx + (PILLAR_R + 0.012) * math.cos(t), cy + (PILLAR_R + 0.012) * math.sin(t)
         m.add("b", PIER_WET, box(px - w, px + w, py - w, py + w, ground + 0.1 - deg * 0.01, top - 0.85))
     c, s = math.cos(ang), math.sin(ang)
@@ -294,7 +294,7 @@ def junction(m, cross):
     m.add("b", GROOVE, box(-CROSS, CROSS, -CROSS, edge if not cross else CROSS, 0, 0.02))
     for c in (-D.TRACK, D.TRACK):
         run(m, lambda u: [(-CROSS, u), (CROSS, u)], c, 0, 0, cross=True)
-        run(m, lambda u: [(u, -CROSS), (u, CROSS if cross else D.TRACK)], c, 0, 0, lift=0.004, cross=True)
+        run(m, lambda u: [(u, -CROSS), (u, CROSS if cross else D.TRACK)], c, 0, 0, lift=0.006, cross=True)
     grating(m, lambda u: [(-WALK, u), (WALK, u)], 0, 0)       # 走行路に囲まれた中央にも、通路の床を続ける
     if m.snow:
         m.add("b", SNOW, box(-SNOW_IN, SNOW_IN, -SNOW_IN, SNOW_IN, 0, SNOW_Z))
@@ -308,6 +308,8 @@ def junction(m, cross):
     if not cross:
         u = D.TRACK + GUIDE[0]
         m.add("thin", GUIDE_RAIL, sweep(across, rect(u - GUIDE[1], u + GUIDE[1], 0, D.RUN_Z + 0.10)))
+        m.add("thin", SHINE, sweep(across, rect(u - 0.05, u + 0.05, D.RUN_Z + 0.10, D.RUN_Z + 0.115)))
+        m.add("thin", OIL, sweep(across, rect(u - 0.21, u - 0.11, D.RUN_Z, D.RUN_Z + 0.008)))
         wall(m, across, 1, 90, LAP, LAP)
         if m.snow:
             snow_edge(m, across, 1, LAP, LAP)
@@ -365,7 +367,7 @@ def tile(col, pillar, snow=False):
                     v.z += min(max(v.y + 5, 0), 10) * slope
     if pillar:
         p = M.Parts()
-        pier(p, at, ang, slope)
+        pier(p, at, ang, slope, rot)
         for (tag, mat), geos in p.parts.items():
             for vs, _ in geos:
                 for v in vs:
