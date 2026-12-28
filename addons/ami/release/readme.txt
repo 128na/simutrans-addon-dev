@@ -591,6 +591,8 @@ OTRP v64 以降は、先に設定「prohibit one tile way」のチェックを�
   guide/cable_stayed.png   斜張橋の飾り
   guide/viaduct.png        高架下の店・改札口・駐輪場（脚・歩）
   guide/onsen.png          温泉街と参道の完成の例（反り橋・木の小橋・石段・鳥居・旅館・社殿。敷き方は下の「温泉街の橋」「参道の鳥居」）
+  guide/paddy.png          田んぼの季節の移り変わり（春・夏・秋・冬・雪）
+  guide/paddy_hasa.png     田んぼの秋のはさ掛け
 
 ■ 1 クリックで置くスクリプトツール（OTRP v64 以降）
 

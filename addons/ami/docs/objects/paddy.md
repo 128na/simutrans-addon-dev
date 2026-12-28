@@ -1,6 +1,6 @@
 # 田んぼとはさ掛けの作り（#1761）
 
-線路や道の脇の日本の田。範囲は [ADR 0063](../../../../docs/adr/0063-ami-include-countryside-items.md)。下調べは[記録](../../../../docs/records/2026-12-28_ami-scenery-countryside.md)。
+線路や道の脇の日本の田。範囲は [ADR 0063](../../../../docs/adr/0063-ami-include-countryside-items.md)。下調べは[記録](../../../../docs/records/2026-12-28_ami-scenery-countryside.md)。作った経緯は[作業の記録](../../../../docs/records/2026-12-28_ami-paddy.md)。
 
 | 名前 | 中身 |
 |---|---|
