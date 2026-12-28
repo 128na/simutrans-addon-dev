@@ -948,7 +948,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("guideway_station$", NameKind("monorail", "新交通の高架駅", speed=False, icon="platform", mark="駅")),
     ("guideway_signal$", NameKind("monorail", "新交通の信号機", speed=False, mark="信")),  # #1734
     ("guideway_footbridge$", NameKind("road", "新交通の駅の橋", speed=False, icon="guideway_footbridge", mark="橋")),  # #1766
-    ("guideway_footbridge_stairs$", NameKind("monorail", "新交通の駅の橋の階段", speed=False, icon="guideway_footbridge", mark="段")),  # #1766
+    ("guideway_footbridge_stairs$", NameKind("canal", "新交通の駅の橋の階段", speed=False, icon="guideway_footbridge", mark="段")),  # #1766
     ("tram", NameKind("tram")),
     ("road_expressway", NameKind("expwy")),
     ("road_pole_", NameKind("road", "道路の電柱", mark="柱")),  # #662（電化はしない）

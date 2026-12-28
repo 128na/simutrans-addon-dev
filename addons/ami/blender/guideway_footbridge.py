@@ -122,6 +122,7 @@ def _stairs(m, s, seen):
                 add(SNOW, a, b, y, y + 0.32, z, z + 0.05)
     for y in (-W + 0.09, W - 0.09):
         sloped(FASCIA, u_top, DECK + 0.02, u_end, FOOT_Z + 0.02, y - 0.1, y + 0.1, 0.55)
+        sloped(DARK, u_top, DECK - 0.45, u_end, FOOT_Z - 0.45, y - 0.12, y + 0.12, 0.08)      # 側の桁の下の影の線（橋と同じ）
         h = FAR_RAIL if y > 0 else NEAR_RAIL
         sloped(FRAME, u_top, DECK + h, u_end, FOOT_Z + h, y - 0.08, y + 0.08, S.RAIL_T)
         add(FRAME, u_road, u_top, y - 0.08, y + 0.08, DECK + h - S.RAIL_T, DECK + h)
@@ -152,6 +153,13 @@ def _stairs(m, s, seen):
         top = ROOF_T + S.ROOF_SNOW
         add(SNOW, u_road, u_top, -ROOF_W + lip, ROOF_W - lip, ROOF_Z + ROOF_T, ROOF_Z + top)
         sloped(SNOW, u_top, ROOF_Z + top, u_roof, z_roof + top, -ROOF_W + lip, ROOF_W - lip, S.ROOF_SNOW)
+    top = ROOF_T + (S.ROOF_SNOW if m.snow else 0)                                       # 屋根の板の継ぎ目（橋と同じ間隔）
+    for i in range(1, 4):
+        u = u_top + s * RUN * ROOF_REACH * i / 4
+        z = ROOF_Z - (DECK - FOOT_Z) * ROOF_REACH * i / 4 + top
+        add(SNOW_LOW if m.snow else RIB, u - 0.06, u + 0.06, -ROOF_W + lip, ROOF_W - lip, z, z + 0.02)
+    add(SNOW_LOW if m.snow else RIB, u_top - s * 0.45 - 0.06, u_top - s * 0.45 + 0.06, -ROOF_W + lip, ROOF_W - lip,
+        ROOF_Z + top, ROOF_Z + top + 0.012)
     for u in (u_road + s * 0.2, u_roof - s * 0.15):
         f = max(0.0, (u - u_top) * s / RUN)
         for y in (-W + 0.12, W - 0.12):
