@@ -223,6 +223,8 @@ def cell_rgba(sheet, r, c):
         clear |= x[..., 3] < 1
     if sheet in catalog.ROAD_WEARS and catalog.ROAD_WEARS[sheet].see_through:  # 薄いひびと縁の線は、不透明に書くカーソルで塊になるので外す（#1674）
         clear |= x[..., 3] < 0.3
+    if sheet in (catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):  # 駅の橋と階段の地面の陰（半透明の黒）も同じ（#1811）。黒い画素だけを除き、ほかの半透明は残す
+        clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) == 0)
     x[clear, 3] = 0
     if sheet in (*catalog.RAIL_CANOPIES, catalog.QUAY_LIGHT_STOP) or (sheet in catalog.ROAD_WEARS and catalog.ROAD_WEARS[sheet].see_through):  # 床の光（#1419）と半透明のひび（#1674）は本体と同じ濃さで重ねる（不透明にすると黒い塊になる）
         x[~clear, 3] = np.where(x[~clear, 3] < 1, (31 - np.round(255 - x[~clear, 3] * 255) // 8) / 32, 1)
