@@ -10,6 +10,7 @@ import bpy
 import shared_parts
 import shrine
 import sheetlib as R
+import wa_materials
 import wa_parts
 from sheetlib import depot_model as M
 from sheetlib import station_house as H
@@ -450,6 +451,7 @@ def souvenir(k):
 
 
 KINDS = {"plaster": plaster, "board": board, "low": low, "teahouse": teahouse, "souvenir": souvenir}
+LOOK = wa_materials.Look(tile=0.7, wall=1.0)      # 小さい屋根なので、瓦の濃淡は旅館・本堂より控えめ
 GHOSTS = set()                     # いま描いている絵の、影だけを落とす物の名前
 
 
@@ -474,7 +476,7 @@ def sheet(name, kind):
     """シート name を描く。行 = 夏の奥・雪の奥・夏の足元の光・雪の足元の光、列 = 向き（正面が南・東・北・西）"""
     bpy.app.handlers.render_pre.append(_hide_ghosts)
     try:
-        wa_parts.sheet(name, (1, 1), _build(kind))
+        wa_parts.sheet(name, (1, 1), _build(kind), LOOK)
     finally:
         bpy.app.handlers.render_pre.remove(_hide_ghosts)
     shrine._finish(R.sheet_path(name + ".png"))

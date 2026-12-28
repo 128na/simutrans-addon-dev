@@ -8,7 +8,7 @@
     k.body(…) → k.shoji・k.window・k.handrail      壁を立て、返った面の表 {側: (面の距離, u0, u1)} を使って窓を付ける
     k.irimoya・k.gable・k.skirt・k.porch           屋根
     k.spills                                       足元の光（x, y, 半径 x, 半径 y, 濃さ〔31 段〕）
-    sheet(name, size, build)                       build(model, layout) が返した Builder を 4 向き × 夏・雪で描く
+    sheet(name, size, build, look)                 build(model, layout) が返した Builder を 4 向き × 夏・雪で描く
 """
 import math
 import os
@@ -17,6 +17,7 @@ import random
 import bpy
 import numpy as np
 import sheetlib as R
+import wa_materials
 from mathutils import Vector
 from sheetlib import depot as D
 from sheetlib import depot_model as M
@@ -34,6 +35,7 @@ LAYOUTS = 4                        # 向き 0 = 正面が南・1 = 東・2 = 北
 STOREY = 2.15                      # 2 階から上の階の高さ（約 17px）。1 階は、駅舎の軒の高さ 2.42 にそろえる
 
 TIMBER = P.WOOD_DK
+KOSHI = flat("wa_koshi", *TIMBER[2:4])                      # 縁側の奥の、障子の下の腰板（柱と同じ色で、板の境を入れる）
 SASH = flat("wa_sash", (0.36, 0.205, 0.10), 0.8)
 RAIL = flat("wa_rail", (0.47, 0.285, 0.15), 0.8)          # 手すり（壁より明るい木）
 FLOOR = flat("wa_floor", (0.20, 0.115, 0.06), 0.85)
@@ -310,7 +312,8 @@ class Builder:
     def engawa(self, side, plane, u0, u1, z, out, h=0.86):
         """張り出した縁側: 床・床の縁・手すり"""
         self.add(FLOOR, fbox(side, plane, u0, u1, z - 0.10, z + 0.06, 0, out))
-        self.add(TIMBER, fbox(side, plane, u0, u1, z - 0.32, z - 0.02, out - 0.18, out), fbox(side, plane, u0 + 0.3, u1 - 0.3, z, z + 0.5, 0, 0.06))
+        self.add(TIMBER, fbox(side, plane, u0, u1, z - 0.32, z - 0.02, out - 0.18, out))
+        self.add(KOSHI, fbox(side, plane, u0 + 0.3, u1 - 0.3, z, z + 0.5, 0, 0.06))
         self.handrail(side, plane + out, u0, u1, z + 0.04, h)
 
     # ---- 玄関
@@ -481,8 +484,8 @@ def _glow(k, floor, layout, cy):
     return dither_alpha(v * (0.75 if k.snow else 1.0))
 
 
-def _draw(name, size, build, layout, snow):
-    """1 つの向き・季節を描き、マスごとの (奥の絵, 足元の光) の RGBA を、シートの列の順に返す"""
+def _draw(name, size, build, layout, snow, look=None):
+    """1 つの向き・季節を描き、マスごとの (奥の絵, 足元の光) の RGBA を、シートの列の順に返す。look は sheet と同じ"""
     tiles = size[0] * size[1]
     clear_models()
     base = GROUND_CY + D.BUILDING_DROP                    # 1 マスのときの、タイルの中心の行
@@ -494,7 +497,8 @@ def _draw(name, size, build, layout, snow):
     r.use_border, r.use_crop_to_border = True, False
     r.border_min_x, r.border_max_x = 0.5 - half / CELL, 0.5 + half / CELL
     r.border_min_y, r.border_max_y = 1 - (cy + (34 + 16 * deep) * SCALE) / CELL, 1 - (cy - 112 * SCALE) / CELL
-    m = M.Model(snow, D.DepotShape(2.0, 2.0))
+    shape = D.DepotShape(2.0, 2.0)
+    m = wa_materials.Dressed(snow, shape, look) if look else M.Model(snow, shape)
     k = build(m, layout)
     pts = [v for gs in m.parts.values() for vs, _ in gs for v in vs]
     over = max(max(abs(v[0]) - 5 * size[0], abs(v[1]) - 5 * size[1]) for v in pts)
@@ -505,6 +509,8 @@ def _draw(name, size, build, layout, snow):
             geos = [_spread(g, 5 * size[0], 5 * size[1]) for g in geos]
         ob = mesh_object(f"wa_{i}", *merge(geos), P.make(spec))
         recalc_normals(ob)
+        if look:
+            m.dress(ob, spec, geos)
         ob.visible_shadow = tag not in ("ground", "fin")      # fin = 棟の飾り
         ob.rotation_euler.z = math.radians(90 * layout)
         obs.append((ob, tag, spec[4] if spec[0] == "flat" else None))
@@ -551,15 +557,16 @@ def _draw(name, size, build, layout, snow):
     return res
 
 
-def sheet(name, size, build):
+def sheet(name, size, build, look=None):
     """建物のシート name を描く。size = 向き 0 の (横, 縦) のマス（1×1・2×1・2×2）、build(model, layout) → Builder。
+    look = 木・瓦・漆喰・石の部材ごとの色の違い（wa_materials.Look。None なら付けない）。
     列 = 向き × マス（地図の y・x の小さい順）、行 0・1 = 夏・雪の奥の絵、行 2・3 = 夏・雪の足元の光（手前の絵。半透明）"""
     n = size[0] * size[1]
     out = np.zeros((4 * CELL, LAYOUTS * n * CELL, 4), np.uint8)
     layouts, seasons = P.asked(LAYOUTS)
     for snow in seasons:
         for layout in layouts:
-            for i, pics in enumerate(_draw(f"{name}_l{layout}_{'snow' if snow else 'summer'}", size, build, layout, snow)):
+            for i, pics in enumerate(_draw(f"{name}_l{layout}_{'snow' if snow else 'summer'}", size, build, layout, snow, look)):
                 for row, pic in zip((int(snow), 2 + int(snow)), pics):
                     out[row * CELL:(row + 1) * CELL, (layout * n + i) * CELL:(layout * n + i + 1) * CELL] = pic
     out[out[..., 3] == 0, :3] = TRANSPARENT

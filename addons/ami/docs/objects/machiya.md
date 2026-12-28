@@ -35,6 +35,7 @@
 ## 絵の作り
 
 - 形は `blender/machiya.py`。描く流れとシートの並びは `blender/wa_parts.py`、仕上げは `blender/shrine.py` の `_finish`、dat は `blender/ami_dat.py` の `machiya_dat_text`
+- 木・瓦・漆喰・石の質感は `blender/wa_materials.py`（[旅館](ryokan.md#絵の作り)と同じ。#1737）。町家と店は瓦の濃淡を旅館の 7 割にする（小さい屋根では目立つ）
 - シートの列は向き、行は夏・雪の奥の絵と、夏・雪の足元の光（手前の絵・半透明）。茶屋などの正面が西の向きは足元の光が建物に隠れて空になることがあるので、`checks/check_cells.allow.txt` に載せる
 - 壁と屋根はマスの端より約 1px 外へ出す（`EX`）。`wa_parts.py` は輪郭の半透明の画素を捨てるので、端ちょうどだと隣との間に暗い線が出る
 - 瓦の筋の間隔は 1 マスの 1/12。マスの端で隣の筋と続く

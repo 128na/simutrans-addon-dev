@@ -14,6 +14,7 @@ import random
 import bpy
 import numpy as np
 import sheetlib as R
+import wa_materials
 import wa_parts as W
 from mathutils import Vector
 from sheetlib import depot as D
@@ -28,6 +29,7 @@ from sheetlib.vegetation import _blob_geo
 from wa_parts import INDIGO, KAWARA, ROCK_HI, SHOJI
 
 LAYOUTS = 4
+LOOK = wa_materials.Look(kinds=("tile", "cap"))      # 瓦だけ、旅館とそろえる（木はここの杉・檜の材質のまま）
 FRAMES = 8                    # 湯気のコマの数（catalog.ONSEN_FRAMES と同じ）
 SNOW, SNOW_LOW = P.SNOW, P.SNOW_LOW
 
@@ -691,7 +693,7 @@ def sheet(name, kind):
     for snow in seasons:
         for layout in layouts:
             tag = f"{name}_l{layout}_{'snow' if snow else 'summer'}"
-            pics = [W._draw(tag, (1, 1), build, layout, snow)[0][0]]
+            pics = [W._draw(tag, (1, 1), build, layout, snow, LOOK)[0][0]]
             spots, seen = _spots(made[-1], tag, pics[0])
             pics += [_frame(spots, seen, n / FRAMES, snow) for n in range(FRAMES)]
             rows = [int(snow)] + [2 + int(snow) * FRAMES + n for n in range(FRAMES)]
