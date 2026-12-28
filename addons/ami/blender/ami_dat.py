@@ -1660,15 +1660,18 @@ def canal_crossing_dat_text(name, way, art=None, water_speed=None):
     speed = water_speed or c["speed"]
     sheet = catalog.canal_crossing_sheet(art or way)
     out = _head(f"# AMI: {name}（CC BY 4.0）。{way.way} × {catalog.CANAL} の踏切（跳ね橋）。シートは blender/render.py が描く",
-                "crossing", name, max(w["intro_year"], c["intro_year"]),
+                "crossing", name, max(w["intro_year"], c["intro_year"], _values_of(art or way)["intro_year"]),  # 写しは絵を借りる道が出てから
                 after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={w['speed']}", "waytype[1]=water", f"speed[1]={speed}"])
     return NL.join(out + _crossing_images(sheet)) + NL
 
 
 def ditch_crossing_dat_text(name, way):
     w, c = _values_of(way), VALUES[catalog.DITCH]
+    year = max(w["intro_year"], c["intro_year"])
+    if way == catalog.ROAD_TRUNK:  # 高速道路より前に置くと、今ある水の道の踏切の絵が替わる（docs/objects/ditch.md）
+        year = max(year, VALUES[catalog.ROAD_EXPRESSWAY.way]["intro_year"])
     out = _head(f"# AMI: {name}（CC BY 4.0）。{way.way} × {catalog.DITCH} の踏切（暗渠）。シートは blender/render.py が描く",
-                "crossing", name, max(w["intro_year"], c["intro_year"]),
+                "crossing", name, year,
                 after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={w['speed']}", "waytype[1]=water", f"speed[1]={c['speed']}"])
     return NL.join(out + _crossing_images(name)) + NL
 

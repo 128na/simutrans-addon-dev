@@ -1,7 +1,8 @@
 """細い用水路の暗渠（#1802）を足しても、水の way と道・線路の踏切が今の絵のままかを、dat の値で確かめる。
 
 本体の dataobj/crossing_logic.cc の compare_crossing・get_crossing の写し（本体 c0e87f65a）で、道・線路の速さと水の速さの全部の組を、
-暗渠と運河の踏切の写しを足す前後で比べる。pak128 の水路の踏切は値をここに持つ（refs は CI に無い）。"""
+暗渠と運河の踏切の写しを足す前後で比べる。本体は時代で使える踏切を絞る（is_available）ので、登場年・引退年の区切りごとの年で比べる。
+pak128 の水路の踏切は値をここに持つ（refs は CI に無い）。"""
 import functools
 import glob
 import os
@@ -13,8 +14,10 @@ sys.path.insert(0, os.path.join(HERE, "blender"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
 import catalog  # noqa: E402
 
-# (名前, waytype[0], speed[0], speed[1])。pak128 の infrastructure/*_water_crossings の dat
-PAK128 = [("CrossingRoadWater", "road", 100, 25), ("CrossingTrackWater", "track", 160, 25)]
+# (名前, waytype[0], speed[0], speed[1], 登場年, 引退年, 絵)。pak128 の infrastructure/*_water_crossings の dat
+PAK128 = [("CrossingRoadWater", "road", 100, 25, 1900, 2999, "CrossingRoadWater"),
+          ("CrossingTrackWater", "track", 160, 25, 1900, 2999, "CrossingTrackWater")]
+CANAL_SPEED = 60  # 運河の踏切の水の側の速さ
 SPEEDS = list(range(0, 601)) + [65535]
 WATERS = [s for s in list(range(0, 201)) + [65535] if s != catalog.DITCH_SPEED]  # ちょうど同じ速さは防げない（docs/objects/ditch.md）
 
@@ -25,7 +28,8 @@ def water_crossings():
         with open(path, encoding="utf-8") as f:
             d = dict(line.split("=", 1) for line in f.read().splitlines() if "=" in line and not line.startswith("#"))
         if d.get("waytype[1]") == "water":
-            out.append((d["name"], d["waytype[0]"], int(d["speed[0]"]), int(d["speed[1]"])))
+            out.append((d["name"], d["waytype[0]"], int(d["speed[0]"]), int(d["speed[1]"]), int(d["intro_year"]),
+                        int(d.get("retire_year", 2999)), d["openimage[ns][0]"].split(".")[0]))
     return out
 
 
@@ -45,24 +49,40 @@ def select(sorted_crossings, speed, water):
     return best
 
 
-def picture(name):
-    """その踏切が指す絵の元（写しは借りた踏切の名前）"""
-    if name in catalog.CANAL_CROSSING_COPIES:
-        return catalog.canal_crossing(catalog.CANAL_CROSSING_COPIES[name][1])
-    return name
+def years(crossings):
+    """使える踏切が変わる区切りの年（いちばん早い年の前を含む）"""
+    edges = {c[4] for c in crossings} | {c[5] for c in crossings if c[5] < 2999}
+    return sorted(edges | {min(edges) - 1})
+
+
+def chosen(sorted_crossings, speed, water):
+    """(絵, 道の側の上限, 水の側の上限)。踏切が無ければ None"""
+    c = select(sorted_crossings, speed, water)
+    if c is None:
+        return None
+    # 速い水の way の水の側の上限は 62 まで上がる（docs/objects/ditch.md の残る制限）
+    cap = min(water, c[3])
+    return (c[6], min(speed, c[2]), CANAL_SPEED if water > catalog.DITCH_SPEED and cap > CANAL_SPEED else cap)
 
 
 def changed(crossings):
-    """足す前と絵が変わる (waytype, 水の速さ, 道の速さ) の並び"""
+    """足す前と絵か上限が変わる (年, waytype, 水の速さ, 道の速さ) の並び"""
     added = set(catalog.DITCH_CROSSINGS) | set(catalog.CANAL_CROSSING_COPIES)
     out = []
     for waytype in ("road", "track"):
-        after = sorted((c for c in crossings if c[1] == waytype), key=functools.cmp_to_key(compare))
-        before = [c for c in after if c[0] not in added]
-        for water in WATERS:
-            for speed in SPEEDS:
-                if picture(select(before, speed, water)[0]) != picture(select(after, speed, water)[0]):
-                    out.append((waytype, water, speed))
+        ordered = sorted((c for c in crossings if c[1] == waytype), key=functools.cmp_to_key(compare))
+        seen = set()
+        for year in years(crossings):
+            after = [c for c in ordered if c[4] <= year < c[5]]
+            before = [c for c in after if c[0] not in added]
+            key = tuple(c[0] for c in after)
+            if not before or key in seen:  # 足す前に踏切が無い年は、比べる物が無い
+                continue
+            seen.add(key)
+            for water in WATERS:
+                for speed in SPEEDS:
+                    if chosen(before, speed, water) != chosen(after, speed, water):
+                        out.append((year, waytype, water, speed))
     return out
 
 
@@ -71,6 +91,16 @@ class DitchCrossingTest(unittest.TestCase):
         names = {c[0] for c in water_crossings()}
         self.assertEqual(set(catalog.DITCH_CROSSINGS) - names, set())
         self.assertEqual(set(catalog.CANAL_CROSSING_COPIES) - names, set())
+
+    def test_ditch_picks_own_crossing(self):
+        """用水路の速さの水では、道・線路ごとに自分の暗渠の絵が選ばれる"""
+        crossings = water_crossings()
+        for name in catalog.DITCH_CROSSINGS:
+            own = next(c for c in crossings if c[0] == name)
+            ordered = sorted((c for c in crossings if c[1] == own[1] and c[4] <= 2000 < c[5]), key=functools.cmp_to_key(compare))
+            got = select(ordered, own[2], catalog.DITCH_SPEED)
+            # 同じ速さの道は 1 つの暗渠に決まる（名前の順）ので、速さと水の側が自分と同じ暗渠であることを見る
+            self.assertEqual((got[2], got[3], got[6].endswith("_ditch")), (own[2], own[3], True), name)
 
     def test_existing_crossings_unchanged(self):
         self.assertEqual(changed(water_crossings())[:5], [])
