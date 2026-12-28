@@ -483,7 +483,8 @@ def build_lounge(k):
 BUILDERS = {
     "main": build_main, "annex": build_annex, "annex_solar": build_annex_solar, "deck": build_deck, "corner": build_corner, "corridor": build_corridor,
     "tower": build_tower, "lounge": build_lounge,
-}                                  # 大型空港の棟（concourse*）は airport_concourse.py が足す
+}                                  # 大型空港の棟（concourse*）は airport_concourse.py と airport_diagonal.py が足す
+DRAWERS = {}                       # _draw と違う描き方をする種類 → 関数（斜めの棟。airport_diagonal.py が足す）
 # ---------------------------------------------------------------- 描く
 def _model_xy(layout):
     """画素 → その地面の点の、モデルの (x, y)。駐機場の側が y の負"""
@@ -580,6 +581,6 @@ def airport_terminal_sheet(sheet, kind):
     set_anchor(GROUND_CY + BUILDING_DROP)
     base = os.path.basename(sheet)[:-4]
     layouts, seasons = asked(AIR_BUILDING_LAYOUTS)
-    cells = {(int(snow), layout): _draw(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow) for snow in seasons for layout in layouts}
+    cells = {(int(snow), layout): DRAWERS.get(kind, _draw)(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow) for snow in seasons for layout in layouts}
     cells[AIR_BUILDING_ICON_CELL] = cells[AIR_BUILDING_CURSOR_CELL] = save_empty_cell(_s.WORK, base)
     make_sheet(cells, AIR_BUILDING_ROWS, AIR_BUILDING_LAYOUTS + 1, sheet)
