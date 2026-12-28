@@ -232,7 +232,7 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 
 ## 舗装を抜いた停留所版（#1795）
 
-旧の 4 物（`ami_airport_lounge`・`ami_ground_{stairs,carts,fuel}`）は、dat の `icon` を抜いて建てるメニューに出さない（`catalog.MENU_HIDDEN_BUILDINGS`。名前と絵は保存データのために残す）。`cursor` まで抜くと、スクリプトで建てた時に本体が落ちる（2026-12-29、`addon_check` の v64）。
+旧の 4 物（`ami_airport_lounge`・`ami_ground_{stairs,carts,fuel}`）は、dat の `icon` を抜いて建てるメニューに出さない（`catalog.MENU_HIDDEN_BUILDINGS`。名前と絵は保存データのために残す）。`cursor` まで抜くと、スクリプトで建てた時に本体が落ちる（2026-12-29、`addon_check` の v64）。建物を写す道具（スポイト）では、旧の物は写せない見込み（未確認。本体 `simtool.cc` の `tool_pipette_t::work` が、道具の無い駅の建物を断る読み。2026-12-29、OTRP-KUTAv6）。
 
 2026-12-29、OTRP v64（`addon_check`）。建物の升には way を重ねられないが、停留所は way の上に建つので、足元はエプロンの way の絵に任せられる。
 
