@@ -1399,12 +1399,13 @@ def sidewalk_gate_slope_y(side, slope, levels):
 
 
 def sidewalk_gate_dat_text(name, kind, side):
-    """築地塀に合わせた門の歩道の way の dat。image[…] は ami_sidewalk のシート、frontimage[…] は門のシート name"""
+    """築地塀に合わせた門の歩道の way の dat。image[…] は ami_sidewalk のシート（白砂の境内用は ami_sidewalk_gravel_white）、frontimage[…] は門のシート name"""
     v, scale = SIDEWALK_GATE_VALUES[kind], sheet_settings.SCALE
     out = _head(f"# AMI: {name}（CC BY 4.0）。築地塀に合わせた門のある敷石の歩道の way（敷石の絵は {catalog.SIDEWALK} のシート）。シートは blender/render.py が描く",
                 "way", name, v["intro_year"],
                 after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
-    out += _season_way_images(catalog.SIDEWALK, SIDEWALK_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
+    ground = catalog.sidewalk("gravel_white") if name in catalog.SIDEWALK_GATE_WHITE else catalog.SIDEWALK
+    out += _season_way_images(ground, SIDEWALK_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
     for season in (0, 1):
         cell = f"{name}.0.{GATE_COLUMN + season},{-64 * scale}"
         out += [f"frontimage[{k}][{season}]={cell},{-32 * scale}" for k in GATE_DIRECTIONS]

@@ -10,6 +10,7 @@ import bpy
 import shared_parts
 import shrine
 import sheetlib as R
+from sheetlib import core
 import wa_materials
 import wa_parts
 from sheetlib import depot_model as M
@@ -28,6 +29,7 @@ EARTH = mottled("ma_earth", (0.36, 0.315, 0.245), 0.06, 2.2, 0.08)
 KERB = mottled("ma_kerb", (0.47, 0.455, 0.42), 0.06, 2.2, 0.08)
 GOODS = tuple(flat(f"ma_goods_{i}", c, 0.9) for i, c in enumerate(((0.62, 0.46, 0.20), (0.74, 0.69, 0.56), (0.18, 0.28, 0.38), (0.52, 0.24, 0.11))))
 INSIDE = flat("ma_inside", (0.56, 0.37, 0.20), 0.9)         # 土産物屋の奥の壁
+TRACK_SNOW = flat("ma_track_snow", (0.51, 0.55, 0.60), 0.9)   # 戸口の雪かきの跡。薄い踏み跡
 P.EMIT.update({INSIDE: 0.16, **{g: 0.10 for g in GOODS}})      # 庇の影の中でも沈まないように、わずかに発光させる
 
 
@@ -119,7 +121,7 @@ def front_ground(k):
     """軒下の土と、道ぎわの石の縁。裏は壁ぎわの細い土だけ（あとは草地）。
     雪では裏庭も踏んだ雪の帯にして影を受け、壁の下端に暗い土台の線を引く（無いと、壁と物干しの脚が雪の地面から浮いて見える）"""
     if k.snow:
-        k.ground(M.SNOW_GROUND, box(-5, 5, -5, YF, M.UNDER, 0.0), box(-5, 5, YB, SNOW_YARD, M.UNDER, 0.0))
+        k.ground(M.SNOW_OPEN, box(-5, 5, -5, YF, M.UNDER, 0.0), box(-5, 5, YB, SNOW_YARD, M.UNDER, 0.0))
         k.add(wa_parts.TIMBER, fbox("n", YB, -EX, EX, 0, 0.26, 0, 0.14))
         return
     k.ground(EARTH, box(-5, 5, -5, YF, M.UNDER, 0.0), box(-5, 5, YB, YB + 0.55, M.UNDER, 0.0))
@@ -155,6 +157,10 @@ def win(k, side, plane, u, w, z0, z1, lit=False):
 def door(k, side, plane, u0, n, w, top, lit, z0=0.05, zm=0.52):
     """引き戸 n 枚。下は紙か板、灯る枚の上はガラス（昼は青みの灰、夜に灯る）。昼に白く浮かないよう、白い灯りの材質は使わない"""
     shade = side == k.shade
+    if k.snow and side == "s":                                # 正面の戸口の前だけ、雪かきをした細い跡
+        c = u0 + n * w / 2
+        core.material("depot_ma_track_snow", TRACK_SNOW[2], rough=TRACK_SNOW[3], emit=0.5)
+        k.ground(TRACK_SNOW, box(c - 0.45, c + 0.45, -5, YF, M.UNDER, 0.01))
     k.add(wa_parts.SASH, fbox(side, plane, u0 - 0.14, u0 + n * w + 0.14, z0, top + 0.14, 0, 0.07))
     for i in range(n):
         a_, b_ = u0 + w * i + 0.14, u0 + w * (i + 1) - 0.14
