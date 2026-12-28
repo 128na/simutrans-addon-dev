@@ -480,9 +480,10 @@ def build_lounge(k):
     units(k, ((-3.3, 3.3, 1.5, 1.1, 0.42), (-1.2, 3.3, 1.5, 1.1, 0.42)), h - 0.14)
 
 
+STOP_SHADOW_ALPHA, STOP_SHADOW_ALPHA_SNOW = 64, 48          # 停留所の版（lounge_stop）の地面の影の濃さ
 BUILDERS = {
     "main": build_main, "annex": build_annex, "annex_solar": build_annex_solar, "deck": build_deck, "corner": build_corner, "corridor": build_corridor,
-    "tower": build_tower, "lounge": build_lounge,
+    "tower": build_tower, "lounge": build_lounge, "lounge_stop": build_lounge,   # _stop は舗装を持たない（下のエプロンの way を見せる）
 }                                  # 大型空港の棟（concourse*）は airport_concourse.py と airport_diagonal.py が足す
 DRAWERS = {}                       # _draw と違う描き方をする種類 → 関数（斜めの棟。airport_diagonal.py が足す）
 # ---------------------------------------------------------------- 描く
@@ -544,7 +545,8 @@ def close_upper(im):
 def _draw(name, kind, layout, snow):
     """1 つの向き・季節の絵を描き、パスを返す（特殊色の番号の絵は render_cell が _mask.png に書く）"""
     clear_models()
-    lounge = kind == "lounge"
+    lounge = kind in ("lounge", "lounge_stop")
+    stop = kind == "lounge_stop"
     mirror = lounge and layout in (1, 2)
     k = Kit(layout, snow, mirror=mirror)
     BUILDERS[kind](k)
@@ -559,7 +561,7 @@ def _draw(name, kind, layout, snow):
     for q in k.ghosts:
         base = [(*k.turn(v[0], v[1]), v[2]) for v in q]
         ghosts.append(mesh_object("airport_ghost", *_prism(base, [(x, y, ZT) for x, y, _ in base]), make_material(A._PLATE_MAT)))
-    rgb, _ = _ground(name, plates, solids + ghosts, layout, snow, kind not in AIR_BUILDING_APRON_KINDS, kind == "corner", 99.5 if ghosts else 95)
+    rgb, shadow = _ground(name, plates, solids + ghosts, layout, snow, kind not in AIR_BUILDING_APRON_KINDS, kind == "corner", 99.5 if ghosts else 95)
     for ob in plates:
         ob.visible_camera = False
     for ob in ghosts:                                  # 影は地面の絵だけに要る。棟の端の面と屋根は、単独で建つときの明るさで描く
@@ -575,7 +577,12 @@ def _draw(name, kind, layout, snow):
     im = np.dstack([np.rint(top[..., :3] * a + rgb * (1 - a)), np.full((CELL, CELL), 255)]).astype(np.uint8)
     out = top.copy()
     cut_alpha(out, ALPHA_KEEP if lounge else 128)
-    im = np.where(ground[..., None], im, out)
+    if stop:                                           # 舗装は描かず、影だけを半透明で残す（下の way の舗装が暗く見える）
+        cast = shadow & ground & (out[..., 3] == 0)
+        out[cast] = (0, 0, 0, 255)                      # 濃さは airport_terminal_sheet が付ける
+        im = out
+    else:
+        im = np.where(ground[..., None], im, out)
     mask = SB._read_mask(path)
     if kind.startswith("concourse"):
         close_upper(im)
@@ -595,3 +602,10 @@ def airport_terminal_sheet(sheet, kind):
     cells = {(int(snow), layout): DRAWERS.get(kind, _draw)(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow) for snow in seasons for layout in layouts}
     cells[AIR_BUILDING_ICON_CELL] = cells[AIR_BUILDING_CURSOR_CELL] = save_empty_cell(_s.WORK, base)
     make_sheet(cells, AIR_BUILDING_ROWS, AIR_BUILDING_LAYOUTS + 1, sheet)
+    if kind == "lounge_stop":                                # シートは不透明の RGB なので、影（黒）の半透明を付けて書き直す（行 0 は夏・行 1 は雪）
+        im = load_rgba8(sheet).copy()
+        dark = (im[..., :3] == 0).all(-1)
+        for snow, alpha in enumerate((STOP_SHADOW_ALPHA, STOP_SHADOW_ALPHA_SNOW)):
+            row = slice(snow * CELL, (snow + 1) * CELL)
+            im[row, :, 3][dark[row]] = alpha
+        save_rgba(sheet, im)

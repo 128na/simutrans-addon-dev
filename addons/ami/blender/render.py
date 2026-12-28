@@ -1937,7 +1937,8 @@ SHEETS[catalog.QUAY_LIGHT_STOP] = lambda: quay_lights.stop_sheet(catalog.QUAY_LI
 # 駐機場の照明塔（#1694。apron_light.py）
 SHEETS[catalog.APRON_LIGHT] = lambda: apron_light.sheet(catalog.APRON_LIGHT)
 # 空港の地上の作業車と消防車庫（#1693。apron_vehicles.py）
-for _name in (*catalog.GROUND_VEHICLES, catalog.FIRE_STATION):
+SHEETS[catalog.AIRPORT_LOUNGE_STOP] = lambda: R.airport_terminal_sheet(R.sheet_path(catalog.AIRPORT_LOUNGE_STOP + ".png"), "lounge_stop")  # #1795
+for _name in (*catalog.GROUND_VEHICLES, *catalog.GROUND_VEHICLE_STOPS, catalog.FIRE_STATION):
     SHEETS[_name] = (lambda n: lambda: apron_vehicles.sheet(n, ROAD_SNOW))(_name)
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯（wa_lamps.py）
 for _n, (_k, _v) in catalog.SIDEWALK_WA_LAMPS.items():

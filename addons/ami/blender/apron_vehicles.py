@@ -10,6 +10,7 @@ import math
 import os
 
 import bpy
+import catalog
 import numpy as np
 import sheetlib as R
 from mathutils import Matrix
@@ -307,9 +308,11 @@ def put_fire(k):
 
 
 ITEMS = {"ami_ground_stairs": put_stairs, "ami_ground_carts": put_carts, "ami_ground_fuel": put_fuel, "ami_fire_station": put_fire}
+ITEMS.update({s: ITEMS[n] for s, n in catalog.GROUND_VEHICLE_STOPS.items()})   # 停留所の版（#1795）: 同じ車を、地面なしで描く
 # 夏の絵だけに足す物と、床の汚れ（雪の絵では、除雪したエプロンのまま）
 SUMMER_PARTS, SUMMER_FLOOR = {"ami_fire_station": station_joints}, {"ami_fire_station": station_floor}
-ICON_COLS = {"ami_ground_stairs": 1, "ami_ground_carts": 1, "ami_ground_fuel": 1, "ami_fire_station": 0}   # 右に空けておく列（icons.py が書く）
+ICON_COLS = {"ami_ground_stairs": 1, "ami_ground_carts": 1, "ami_ground_fuel": 1, "ami_fire_station": 0,   # 右に空けておく列（icons.py が書く）
+             **{s: 1 for s in catalog.GROUND_VEHICLE_STOPS}}
 
 
 # ---------------------------------------------------------------- 雪
@@ -381,16 +384,20 @@ def _ground(season):
     return rgb, (rgb != np.array(R.TRANSPARENT)).any(-1)
 
 
-def _compose(rgb, ground, item):
+def _compose(rgb, ground, item, paved=True):
     """地面に、影（半透明の黒）と物を重ねたセル"""
     solid = item[..., 3] == 255
     cast = (item[..., 3] > 0) & ~solid
     near = np.roll(cast, 1, 0) | np.roll(cast, -1, 0) | np.roll(cast, 1, 1) | np.roll(cast, -1, 1)
     cast |= near & ~F._ground_mask(None, None, F.CY)                       # 升の縁の 1 画素は draw_cell の菱形に入らないので、隣の影を延ばす
     out = np.zeros(item.shape, np.uint8)
-    out[ground, :3], out[ground, 3] = rgb[ground], 255
+    if paved:
+        out[ground, :3], out[ground, 3] = rgb[ground], 255
     dark = cast & ground & ~solid
-    out[dark, :3] = np.round(rgb[dark] * (1 - F.SHADOW_ALPHA / 255))
+    if paved:
+        out[dark, :3] = np.round(rgb[dark] * (1 - F.SHADOW_ALPHA / 255))
+    else:                                                                  # 停留所の版: 影は半透明のまま下の way に重ねる
+        out[dark] = (0, 0, 0, 255)                                         # 濃さは sheet() が付ける
     out[solid] = item[solid]
     return out
 
@@ -412,8 +419,12 @@ def sheet(name, snow):
             if lamps is not None:
                 lit[at] = lamps
             rgb, solid = ground
-            out[at] = _compose(SUMMER_FLOOR[name](layout, rgb, solid) if name in SUMMER_FLOOR and not season else rgb, solid, item)
+            out[at] = _compose(SUMMER_FLOOR[name](layout, rgb, solid) if name in SUMMER_FLOOR and not season else rgb, solid, item, name not in catalog.GROUND_VEHICLE_STOPS)
     del F.KINDS[name]
     rgb, _ = R.finalize(out)
     rgb[lit] = F.LAMP                                                      # finalize は特殊色をずらすので、その後に塗る
-    R.save_rgb(R.sheet_path(name + ".png"), rgb)
+    if name in catalog.GROUND_VEHICLE_STOPS:                              # 停留所の版: 影（黒）を半透明にして書く
+        alpha = np.where((rgb == 0).all(-1), np.where(np.arange(rgb.shape[0])[:, None] < n, F.SHADOW_ALPHA, F.SNOW_SHADOW_ALPHA), 255)
+        R.save_rgba(R.sheet_path(name + ".png"), np.dstack([rgb, alpha]).astype(np.uint8))
+    else:
+        R.save_rgb(R.sheet_path(name + ".png"), rgb)

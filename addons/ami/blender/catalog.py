@@ -671,6 +671,10 @@ APRON_LIGHT = f"{PREFIX}apron_light"
 GROUND_VEHICLES = {f"{PREFIX}ground_{_n}": _w for _n, _w in (("stairs", "タラップ車"), ("carts", "手荷物の台車"), ("fuel", "給油車と電源車"))}
 FIRE_STATION = f"{PREFIX}fire_station"
 GROUND_VEHICLE_LAYOUTS = 4
+# エプロンの way に建てる停留所の版（#1795）: 舗装を絵に持たず、下のエプロンの way を見せる。付属の建物の版は舗装が機首と翼を切るので、新しい名前で足して残す。
+# 名前 → 元の付属の建物。dat は 16 配置（ホームと同じ。blender/ami_dat.py の stop_column）
+GROUND_VEHICLE_STOPS = {f"{_n}_stop": _n for _n in GROUND_VEHICLES}
+AIRPORT_LOUNGE_STOP = f"{PREFIX}airport_lounge_stop"
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯。低い街灯と同じ辺に立てる。名前 → (形, 版)。描くのは blender/wa_lamps.py
 SIDEWALK_WA_LAMPS = {f"{SIDEWALK}_{_n}_{_v}": (_k, _v) for _n, _k in (("lantern_kasuga", "kasuga"), ("light_andon", "andon")) for _v in ("back", "front")}
 # 和風の歩道の柵（#1507）: 石の欄干・丸太の柵・石の欄干と行灯。歩道の柵と同じ辺に立てる。名前 → (種類, 版)。描くのは blender/wa_railings.py
@@ -1055,6 +1059,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("pier_road", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="脚", elev=True)),
     # 空港の way（ADR 0025・#689・#829）: 大型の誘導路・路肩・曲がりの外側の路肩の端・エプロン。waytype は air。アイコンの地はマゼンタ。一覧の速度の欄は空ける
     ("taxiway_", NameKind("air", "空港の道", speed=False, mark="空")),
+    ("ground_[a-z]+_stop$", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle", mark="駅")),  # 停留所の版（#1795）
     ("ground_", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle")),  # #1693
     ("fire_station$", NameKind("air", "空港の建物", speed=False)),  # #1693
     ("apron_light$", NameKind("air", "駐機場の照明塔", speed=False, mark="灯")),  # #1694
@@ -1092,6 +1097,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("airport_terminal_hall$", NameKind("air", "空港の建物", speed=False, icon="station", mark="中")),
     ("control_tower$", NameKind("air", "空港の建物", speed=False, icon="station", mark="塔")),
     ("airport_lounge$", NameKind("air", "空港の建物", speed=False, icon="station", mark="待")),
+    ("airport_lounge_stop$", NameKind("air", "空港の建物", speed=False, icon="station", mark="駅")),  # #1795
     ("hangar_3x3_bay$", NameKind("air", "空港の車庫", speed=False, icon="airport_hangar", mark="庫")),  # アイコンは建物と同じ 3×3 の全体（icons.py）
     ("hangar_3x3$", NameKind("air", "空港の建物", speed=False, icon="airport_hangar")),
     # 料金所（ADR 0026・#690）: 道路の停留所の作りの建物。アイコンは道路の色で、左上は「料」。一覧の速度の欄は空ける
@@ -1177,12 +1183,12 @@ _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_lar
                       "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
 _AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。pak256 は自分の版を作る）"
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
-                   **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL), _AIRPORT_BUILDING_256),
+                   **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL, AIRPORT_LOUNGE_STOP), _AIRPORT_BUILDING_256),
                    GUIDEWAY_STATION: "pak128 の大きさだけを描いた（#1703。256 の絵は後の版）",
                    GUIDEWAY_SIGNAL: "pak128 の大きさだけを描いた（#1734。256 の絵は後の版）",
                    **dict.fromkeys((GUIDEWAY_FOOTBRIDGE, *GUIDEWAY_FOOTBRIDGE_STAIRS), "pak128 の大きさだけを描いた（#1766。256 の絵は後の版）"),
                    APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
-                   **dict.fromkeys((*GROUND_VEHICLES, FIRE_STATION), "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1693）"),
+                   **dict.fromkeys((*GROUND_VEHICLES, *GROUND_VEHICLE_STOPS, FIRE_STATION), "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1693）"),
                    **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）"),
                    **dict.fromkeys(SIDEWALK_WEEDS, "草の大きさを 128 の画素で書いている（#1517。256 は描いていない）")}
 
