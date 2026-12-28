@@ -53,6 +53,10 @@
 
 `blender/guideway_footbridge.py` が描く（#1766）。敷き方は[利用者向けの説明](../player-guide.md#道路をまたぐ橋)、見本は `ingame/guideway_footbridge_sample.nut`。
 
+![6 車線の道路の中央の駅から両側の歩道へ（昼、等倍）](../1766_footbridge/scene.png)
+
+![昼・雪・夜（等倍と 2 倍）](../1766_footbridge/day_snow_night.png)
+
 - 橋と階段に分けたのは、建物の絵が自分の升の外へ大きくはみ出せないのと、道路の幅に合わせて橋を並べるため
 - 橋は道路の waytype の停留所（`type=stop`、`dims=1,1,16`）。予定に入れない車は下を通り抜ける（OTRP v64、2026-12-28）
 - 階段は歩道（waytype が water の way）の上の停留所。駅から 2 升離れるが、橋の隣なので同じ停留所になる
