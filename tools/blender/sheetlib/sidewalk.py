@@ -39,10 +39,12 @@ SIDEWALK_FOOT = 0.3      # 板の下端（地面より下。手前の辺の立�
 PAVING_TH = 0.02         # 敷石の厚み（道路の歩道の paving と同じ）
 # 2 段の坂（急坂）は階段にする（#679）。段の数は STAIR_STEPS。1 段の坂は斜面のまま（iss の歩道と同じ）。
 # 試しの案（両脇の壁・1 段の坂も階段）は、ユーザーが「階段のみ」を選んだので入れていない。
-STAIR_STEPS = {"up2": 8}
+STAIR_STEPS = {"up2": 16}
 # 高架の歩道の行き止まり（片側だけつながる）のセルは、端を閉じず直線と同じに描く（#799）。地上の坂（階段）の上端へ高架をつなぐと、
 # 坂と高架の向きがつながらず（build_way で敷くと坂は片側・高架は反対側だけ）、高架の端のタイルが行き止まりの絵になって、縁石の帯が床を横切って見えた
 ELEV_END_OPEN = {"s": "ns", "n": "ns", "w": "ew", "e": "ew"}
+# 夏の蹴上げ: 縁石の色のままだと、16 段では明るい線が強い縞になる。敷石との差を縁石の 6 割にする（#1729）
+_M_STAIR_RISER = ("sidewalk_stair_riser", (0.46, 0.455, 0.44), 0.9)
 _M_STAIR_SHADE_SNOW = ("sidewalk_stair_shade_snow", (0.70, 0.74, 0.86), 0.9)  # 雪の階段の蹴上げ（段の影。#1248）
 SNOW_TOP_MIN = 198       # 雪の坂の上面とみなす緑の下限（_tone_snow_slope。立ち上がりの線は 160 前後、いちばん暗い坂の上面は 204 前後。#1414）
 STAIR_SINK = 0.05       # 踏面の箱を斜面の板の中へ食い込ませる量
@@ -164,12 +166,12 @@ def elev_slabs(exits, slope, ends=None):
 def _stair_treads(exits, curb, paving, stair, shade=None, side=None):
     """階段の踏面。坂の斜面の板（_slab）の上に、坂の向き（低い辺から高い辺）を n 段に切り、段 k（0 始まり）を高さ rise*(k+1)/n の平らな箱にして重ねる。
     斜面の板が下の面と側面（地面より SIDEWALK_FOOT 下まで）を受け持つので、段の下の面が地面から飛び出さない。
-    箱は斜面の板の上面（段の低い側の高さ）から重ね、板の中へ少し食い込ませる。shade は蹴上げの面（坂の低い側を向く面）の材質（雪の絵の段の影。#1248）"""
+    箱は斜面の板の上面（段の低い側の高さ）から重ね、板の中へ少し食い込ませる。shade は蹴上げの面（坂の低い側を向く面）の材質（夏は _M_STAIR_RISER、雪は段の影。#1248・#1729）"""
     (ax, ay), rise, n = stair
     half = TILE / 2
     for name, mat, inset, z_lo, z_hi in (("tread", curb, 0.0, SIDEWALK_H, SIDEWALK_H), ("tread_paving", paving, CURB_W, SIDEWALK_H, SIDEWALK_H + PAVING_TH)):
         # 敷石の箱は、坂の向きの両端を PAVING_TH だけ縮める。縁石の箱の蹴上げの面と同じ平面に敷石の蹴上げの面が重なると、
-        # 2 色が重なって縞・くさび形の斑に見える（#679。縮めると、蹴上げは縁石の色だけになる）
+        # 2 色が重なって縞・くさび形の斑に見える（#679。縮めると、蹴上げは縁石の箱の面だけになる）
         shrink = PAVING_TH if name == "tread_paving" else 0.0
         w, e = -_side_extent(exits, "w", inset), _side_extent(exits, "e", inset)
         s, nn = -_side_extent(exits, "s", inset), _side_extent(exits, "n", inset)
@@ -221,7 +223,7 @@ def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None, edge_
         # 低い側の隣へ延ばす分にも敷石を張る。本体は北へつながるマスの絵を上の辺で切るので、2 倍では境に 1px の抜けができ、
         # 縁石の色のままだと抜けから明るい点が並んで見えた（#1581）。段の下は踏面の箱に隠れる（上面を縁石の板のすぐ上にして、踏面の縁石の上へ出ないようにする）
         _slab(exits.replace(high, ""), CURB_W, SIDEWALK_H - PAVING_TH, SIDEWALK_H + 0.001, paving, "paving", slope)
-        _stair_treads(exits, curb, paving, stair, make_material(_M_STAIR_SHADE_SNOW, "stair_shade") if snow else None, side)
+        _stair_treads(exits, curb, paving, stair, make_material(_M_STAIR_SHADE_SNOW, "stair_shade") if snow else make_material(_M_STAIR_RISER, "stair_riser"), side)
         return
     ob = floor_slabs(exits, slope, curb, paving, -_s.ROAD_BASE_DROP if elevated else -SIDEWALK_FOOT)
     if side:
