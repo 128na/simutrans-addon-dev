@@ -1,51 +1,75 @@
-"""農家の母屋（#1789）の形の案。名所の建物で、正面は -y。特定の家の写しにせず、家紋・屋号は描かない。茅葺きと納屋は作らない。
+"""農家の母屋（#1789）の形。名所の建物で、正面は -y。特定の家の写しにせず、家紋・屋号は描かない。茅葺きと納屋は作らない。
 
-    a1 = 入母屋の平屋（1×1）    a2 = 入母屋の平屋と広い庭先（2×1）
-    b1 = 寄棟のつし二階（1×1）  b2 = 寄棟のつし二階と広い庭先（2×1）
+    irimoya = 入母屋の瓦屋根の平屋（2×1）    tsushi = 寄棟の瓦屋根のつし二階（1×1）
 町家との違いは、四方に軒の出た 1 棟の大きく低い屋根・下屋の下の縁側・土間の大戸口・土の庭先で出す。格子と二階の窓の並びは使わない。
-敷地は土だけで、縁は不ぞろいにして升の奥の 2 辺に届かせない。道へは戸口からの踏み跡だけが出る。
-座標・材質・描く流れとシートの並びは wa_parts.py（1 マス = 10）、仕上げは shrine.py と同じ。寸法は世界の単位だけで書く（画素の値は無い）。
+敷地は土だけで、縁は不ぞろいにして升の端に届かせない。季節で変わるのは庭木と、秋だけの筵。
+座標・材質・描く流れは wa_parts.py（1 マス = 10、1 単位 = 2.64m）。シートは 5 季節を描くので、並びと仕上げはこのファイルの sheet・_finish で組む。
 """
 import math
+import os
 import random
 
+import level_greys
+import numpy as np
 import sheetlib as R
 import shrine
 import wa_materials
 import wa_parts
 from sheetlib import depot_model as M
+from sheetlib import station_building as SB
 from sheetlib import station_house as H
 from sheetlib import station_parts as P
+from sheetlib.cells import load_rgba8, save_rgba
+from sheetlib.core import CELL, SCALE, TRANSPARENT
 from sheetlib.depot_model import box, cyl, fbox, flat, mottled
+from sheetlib.vegetation import _blob_geo
 
-OUT = 0.42                         # 大屋根の軒の出（正面・裏）
-SIDE = 0.55                        # 大屋根の軒の出（妻の側）
-GEYA = 0.95                        # 下屋の出。深くすると、斜め上から縁側も大戸口も見えなくなる
-EDGE = 1.28                        # 下屋の軒の高さ
-FLOOR_Z = 0.30                     # 縁側の床
-EARTH = mottled("fa_earth", (0.36, 0.315, 0.245), 0.06, 2.2, 0.08)          # 町家の軒下・土蔵のまわりの土と同じ色
-TROD = mottled("fa_trod", (0.43, 0.38, 0.295), 0.05, 2.2, 0.06)            # 踏み固めた所（土よりわずかに明るい）
+SEASONS = ("summer", "autumn", "winter", "spring", "snow")      # シートの行（本体の並び）
+SUMMER, AUTUMN, WINTER, SPRING, SNOW = range(5)
+OUT = 0.46                         # 大屋根の軒の出（正面・裏）
+SIDE = 0.58                        # 大屋根の軒の出（妻の側）
+GEYA = 1.02                        # 下屋の出（大壁から）
+FORE = 0.46                        # 下屋の下で、縁側の障子と大戸口の面を大壁より前へ出す量。大壁の面に付けると、斜め上から見て下屋に全部隠れる
+EDGE = 1.52                        # 下屋の軒の高さ
+FLOOR_Z = 0.28                     # 縁側の床
+EARTH = mottled("fa_earth", (0.55, 0.390, 0.225), 0.06, 2.2, 0.08)         # 庭先の土。町家の軒下の土より暖かく明るい（灰色だと舗装に見える）
+TROD = mottled("fa_trod", (0.60, 0.440, 0.268), 0.05, 2.2, 0.06)            # 踏み固めた所
 TROD_SNOW = flat("fa_trod_snow", (0.74, 0.78, 0.84), 0.9)
-STRAW = mottled("fa_straw", (0.50, 0.415, 0.245), 0.05, 2.4, 0.06)         # 筵
-GRAIN = mottled("fa_grain", (0.43, 0.315, 0.165), 0.06, 2.6, 0.06)         # 筵の上の干し物
+STRAW = mottled("fa_straw", (0.66, 0.54, 0.28), 0.05, 2.4, 0.06)           # 筵
+GRAIN = mottled("fa_grain", (0.52, 0.29, 0.09), 0.06, 2.6, 0.06)           # 筵の上の干し物
 HOLE = flat("fa_hole", (0.040, 0.033, 0.030), 0.9)                         # 開いた大戸の奥
 DOOR = flat("fa_door", (0.215, 0.125, 0.068), 0.85)
-CLOTH = flat("fa_cloth", (0.62, 0.60, 0.54), 0.9)
+CLOTH = flat("fa_cloth", (0.70, 0.68, 0.62), 0.9)
 AI = flat("fa_ai", (0.060, 0.105, 0.195), 0.85)
-ENGAWA = flat("fa_engawa", (0.255, 0.145, 0.075), 0.8)                     # 縁側の床。明るい木だと、日の当たる土と紛れる
-LOG = flat("fa_log", (0.40, 0.285, 0.170), 0.9)
+ENGAWA = flat("fa_engawa", (0.36, 0.215, 0.115), 0.8)                      # 縁側の床
+PAPER = tuple(flat(f"fa_paper_{i}", (0.90, 0.84, 0.69), 0.9) for i in (0, 1))      # 縁側の障子（日なた・日陰の面）。深い軒の影の中でも明るい帯に見えるよう、わずかに発光させる
+P.EMIT.update({PAPER[0]: 0.24, PAPER[1]: 0.30})
+# 庭木の葉（暗・中・明）
+LEAVES = {SUMMER: H.LEAVES,
+          AUTUMN: tuple(flat(f"fa_leaf_autumn_{i}", c, 0.9) for i, c in enumerate(((0.075, 0.085, 0.022), (0.155, 0.150, 0.035), (0.265, 0.225, 0.055)))),
+          SPRING: tuple(flat(f"fa_leaf_spring_{i}", c, 0.9) for i, c in enumerate(((0.065, 0.165, 0.030), (0.135, 0.300, 0.050), (0.270, 0.450, 0.090))))}
+FRUIT = flat("fa_fruit", (0.86, 0.25, 0.025), 0.7)
+TWIG = flat("fa_twig", (0.150, 0.105, 0.072), 0.95)
 
 
 # ---------------------------------------------------------------- 庭先
-def _ring(cx, cy, hx, hy, seed, amp=1.0, n=72, e=2.8):
-    """縁の不ぞろいな、角の丸い形"""
-    out = []
+def _ring(cx, cy, hx, hy, seed, dent=0.0, e=3.2, n=160):
+    """角の丸い四角の輪。dent は縁を内へ不ぞろいにへこませる深さ（外へは出さないので、敷地の端に届かない）"""
+    rnd = random.Random(round(seed * 100))
+    waves = [(f, rnd.uniform(0, 2 * math.pi), a) for f, a in ((0.55, 0.9), (1.15, 1.0), (2.1, 0.75), (3.6, 0.45))]
+    total = sum(a for _, _, a in waves)
+    out, run, last = [], 0.0, None
     for i in range(n):
         t = 2 * math.pi * i / n
         c, s = math.cos(t), math.sin(t)
         q = (abs(c) ** e + abs(s) ** e) ** (-1 / e)
-        w = 1 + amp * (0.045 * math.sin(3 * t + seed) + 0.035 * math.sin(7 * t + 2 * seed) + 0.030 * math.sin(13 * t + seed) + 0.022 * math.sin(23 * t + 3 * seed))
-        out.append((cx + c * q * hx * w, cy + s * q * hy * w))
+        x, y = c * q * hx, s * q * hy
+        run += math.dist((x, y), last) if last else 0.0
+        last = (x, y)
+        d = dent * 0.5 * (1 + 1.5 * sum(a * math.sin(f * run + p) for f, p, a in waves) / total)
+        r = math.hypot(x, y)
+        k = 1 - max(0.0, d) / r
+        out.append((cx + x * k, cy + y * k))
     return out
 
 
@@ -53,61 +77,94 @@ def _sheet(ring, z=0.0):
     return M._prism([(x, y, -0.03) for x, y in ring], [(x, y, z) for x, y in ring])
 
 
-def yard(k, cx, cy, hx, hy, door, trod, seed, lim):
-    """土の庭先。縁の外に小さい土の飛びを散らして草へぼかす。door = 道へ出る踏み跡の x、trod = 踏み固めた所 (x, y, 半径 x, 半径 y)、lim = 敷地の端"""
-    ring = _ring(cx, cy, hx, hy, seed)
-    k.ground(M.SNOW_OPEN if k.snow else EARTH, _sheet(ring))
+def yard(k, hx, y0, y1, door, trod, seed, feet):
+    """土の庭先（±hx、y0〜y1）。へこんだ縁の外に土の飛びを置いて草へぼかす。door = 道へ出る踏み跡の x、trod = 踏み固めた所 (x, y, 半径 x, 半径 y)、feet = 庭木と井戸の足元（縁がへこんでも草の上に浮かないよう、土を足す）"""
+    cy, hy = (y0 + y1) / 2, (y1 - y0) / 2
+    k.ground(M.SNOW_OPEN if k.snow else EARTH, _sheet(_ring(0, cy, hx, hy, seed, 1.0)))
+    for x, y in feet:
+        k.ground(M.SNOW_OPEN if k.snow else EARTH, _sheet(_ring(x, y, 0.95, 0.90, seed + x, 0.3, 2.2, 24)))
     rnd = random.Random(round(seed * 100))
     if not k.snow:
-        for x, y in ring:
-            if rnd.random() > 0.38:
-                continue
-            f, r = rnd.uniform(1.02, 1.10), rnd.uniform(0.18, 0.36)
-            x, y = cx + (x - cx) * f, cy + (y - cy) * f
-            if abs(x) + r < lim[0] - 0.1 and abs(y) + r < lim[1] - 0.1:
-                k.ground(EARTH, _sheet(_ring(x, y, r * 1.3, r, x + y, 3, 9, 2)))
+        for x, y in _ring(0, cy, hx - 0.42, hy - 0.42, seed, 0.75, n=round(7 * (hx + hy))):
+            if rnd.random() < 0.55:
+                r = rnd.uniform(0.24, 0.36)
+                k.ground(EARTH, _sheet(_ring(x, y, r, r, x + y, 0, 2, 9)))
     mat = TROD_SNOW if k.snow else TROD
-    w = 0.34 if k.snow else 0.52                                 # 戸口から道への踏み跡
-    side = [(door + sg * w * (1 + 0.22 * math.sin(2.3 * y + sg + seed)) + 0.12 * math.sin(1.1 * y), y) for sg, ys in ((-1, range(0, 11)), (1, range(10, -1, -1))) for y in (-5 + i * 0.34 for i in ys)]
+    w = 0.32 if k.snow else 0.50                                 # 戸口から道への踏み跡。道の手前で細って消える
+    ys = [-4.78 + i * 0.3 for i in range(11)]
+    half = lambda y: w * min(1, 0.35 + (y + 4.78) * 0.9)
+    side = [(door + sg * half(y) * (1 + 0.22 * math.sin(2.3 * y + sg + seed)) + 0.12 * math.sin(1.1 * y), y) for sg, seq in ((-1, ys), (1, ys[::-1])) for y in seq]
     k.ground(mat, _sheet(side, 0.012))
     if not k.snow:
-        k.ground(mat, _sheet(_ring(*trod, seed + 1, 1.6), 0.010))
+        k.ground(mat, _sheet(_ring(*trod, seed + 1, 0.5), 0.010))
 
 
-def mat(k, x, y, w=1.15, d=0.80):
-    """干し場の筵。雪の日は出さない"""
-    if not k.snow:
+def mat(k, x, y, w=1.25, d=0.85):
+    """干し場の筵。秋だけ"""
+    if k.season == AUTUMN:
         k.add(STRAW, box(x - w / 2, x + w / 2, y - d / 2, y + d / 2, 0, 0.05))
-        k.add(GRAIN, box(x - w / 2 + 0.17, x + w / 2 - 0.17, y - d / 2 + 0.16, y + d / 2 - 0.16, 0.03, 0.08))
+        k.add(GRAIN, box(x - w / 2 + 0.19, x + w / 2 - 0.19, y - d / 2 + 0.17, y + d / 2 - 0.17, 0.03, 0.08))
 
 
-def pole(k, x0, x1, y, h=1.10):
+def pole(k, x0, x1, y, h=1.15):
     """干し竿。布は 2 枚だけ"""
-    k.add(wa_parts.RAIL, *(box(x - 0.11, x + 0.11, y - 0.11, y + 0.11, 0, h + 0.12) for x in (x0, x1)), box(x0 - 0.2, x1 + 0.2, y - 0.08, y + 0.08, h - 0.10, h + 0.06))
+    k.add(wa_parts.RAIL, *(box(x - 0.09, x + 0.09, y - 0.09, y + 0.09, 0, h + 0.12) for x in (x0, x1)), box(x0 - 0.2, x1 + 0.2, y - 0.07, y + 0.07, h - 0.08, h + 0.06))
     if k.snow:
         k.add(P.SNOW, box(x0 - 0.2, x1 + 0.2, y - 0.10, y + 0.10, h + 0.06, h + 0.17))
     else:
-        k.add(CLOTH, box(x0 + 0.25, x0 + 0.80, y - 0.05, y + 0.05, 0.42, h - 0.08))
-        k.add(AI, box(x0 + 0.95, x0 + 1.40, y - 0.05, y + 0.05, 0.55, h - 0.08))
+        k.add(CLOTH, box(x0 + 0.25, x0 + 0.85, y - 0.05, y + 0.05, 0.40, h - 0.06))
+        k.add(AI, box(x0 + 1.02, x0 + 1.50, y - 0.05, y + 0.05, 0.52, h - 0.06))
 
 
 def well(k, x, y):
-    """井戸: 石の井桁と板の蓋"""
-    k.add(H.STONE, box(x - 0.46, x + 0.46, y - 0.46, y + 0.46, 0, 0.46))
-    k.add(HOLE, box(x - 0.30, x + 0.30, y - 0.30, y + 0.30, 0.40, 0.48))
-    k.add(P.SNOW if k.snow else wa_parts.RAIL, box(x - 0.40, x + 0.06, y - 0.40, y + 0.40, 0.46, 0.55))
-
-
-def firewood(k, side, plane, u0, u1, h=0.62):
-    """壁ぎわの薪の山: 暗い面に、明るい木口の点"""
-    k.add(wa_parts.BOARD[side == k.shade], fbox(side, plane, u0, u1, 0.05, h, 0, 0.40))
-    n = max(2, round((u1 - u0) / 0.36))
-    for j in range(2):
-        for i in range(n - j):
-            u = u0 + (u1 - u0) * (i + 0.5 + 0.5 * j) / n
-            k.add(LOG, fbox(side, plane, u - 0.10, u + 0.10, 0.12 + 0.26 * j, 0.30 + 0.26 * j, 0.38, 0.44))
+    """井戸: 石の井桁と、半分だけ掛けた板の蓋"""
+    a, b = 0.46, 0.28
+    k.add(H.STONE, box(x - a, x + a, y - a, y + a, 0, 0.48))
+    k.add(HOLE, box(x - b, x + b, y - b, y + b, 0.40, 0.50))
+    k.add(P.SNOW if k.snow else wa_parts.RAIL, box(x - 0.42, x + 0.02, y - 0.40, y + 0.40, 0.48, 0.57))
     if k.snow:
-        k.add(P.SNOW, fbox(side, plane, u0, u1, h, h + 0.10, 0, 0.42))
+        k.add(P.SNOW, *(box(*q, 0.48, 0.56) for q in ((x - a, x + a, y - a, y - b), (x - a, x + a, y + b, y + a), (x + b, x + a, y - a, y + a))))
+
+
+def _limb(p, q, a, b):
+    """p から q への、先の細る枝（太さ a → b）"""
+    ring = [(math.cos(math.pi * i / 3), math.sin(math.pi * i / 3)) for i in range(6)]
+    return M._prism([(p[0] + c * a, p[1] + s * a, p[2]) for c, s in ring], [(q[0] + c * b, q[1] + s * b, q[2]) for c, s in ring])
+
+
+def tree(k, x, y, h, r, seed):
+    """庭木（柿）: 春・夏は葉、秋は色づいた葉に橙の実、冬と雪は葉を落とした枝（雪は枝の上に載る）"""
+    rnd = random.Random(seed)
+    if k.season in (WINTER, SNOW):
+        fork = h * 0.36
+        k.add(TWIG, _limb((x, y, 0), (x + 0.05, y, fork + 0.05), 0.19, 0.16), _limb((x + 0.05, y, fork), (x - 0.05, y + 0.05, h * 0.84), 0.15, 0.10))
+        for i in range(7):
+            t = 2 * math.pi * i * 0.618 + 0.4
+            z0 = fork + (h * 0.34) * i / 6
+            d = r * rnd.uniform(0.62, 0.86) * (1 - 0.05 * i)
+            m = (x + math.cos(t) * d * 0.62, y + math.sin(t) * d * 0.62, z0 + h * 0.17)
+            tip = (x + math.cos(t) * d * 1.12, y + math.sin(t) * d * 1.12, z0 + h * 0.36)
+            u = t + rnd.choice((-0.8, 0.8))
+            twig = (m[0] + math.cos(u) * d * 0.45, m[1] + math.sin(u) * d * 0.45, m[2] + h * 0.17)
+            k.add(TWIG, _limb((x, y, z0), m, 0.13, 0.115), _limb(m, tip, 0.115, 0.09), _limb(m, twig, 0.105, 0.09))
+            if k.snow:
+                k.add(P.SNOW, _blob_geo(tip[0], tip[1], tip[2] + 0.04, 0.24, 0.24, 0.13, seed + i, 0.1), _blob_geo(*m[:2], m[2] + 0.11, 0.22, 0.22, 0.11, seed + i + 9, 0.1))
+        return
+    leaf = LEAVES[k.season]
+    k.add(H.BARK, cyl(x, y, 0.19, 0, h - r, 0.15, n=8))
+    zc = h - r * 0.95
+    k.add(leaf[0], _blob_geo(x, y, zc, r * 0.84, r * 0.84, r * 0.78, seed))
+    for i in range(17):
+        t, u = 2 * math.pi * i * 0.618, -0.55 + 1.45 * (i + 0.5) / 17
+        s = math.sqrt(max(0.0, 1 - u * u))
+        lit = u + 0.45 * (-math.cos(t) - math.sin(t)) * s * 0.7
+        q = r * rnd.uniform(0.34, 0.44)
+        k.add(leaf[2 if lit > 0.52 else 1 if lit > -0.12 else 0], _blob_geo(x + math.cos(t) * s * r * 0.72, y + math.sin(t) * s * r * 0.72, zc + u * r * 0.72, q, q, q * 0.85, seed + i + 1))
+    if k.season == AUTUMN:
+        for i in range(11):                                      # 実は樹冠の表に、まわり全部へ散らす（どの向きからも 4〜6 個見える）
+            t, u = 2 * math.pi * i * 0.618 + 0.9, -0.40 + 1.05 * ((i * 5) % 11) / 10
+            s = math.sqrt(max(0.0, 1 - u * u))
+            k.add(FRUIT, _blob_geo(x + math.cos(t) * s * r * 1.06, y + math.sin(t) * s * r * 1.06, zc + u * r * 1.02, 0.15, 0.15, 0.15, i, 0.02))
 
 
 # ---------------------------------------------------------------- 屋根
@@ -138,74 +195,79 @@ def snow_caps(k, xs, yc, top):
 
 def smoke_vent(k, x0, x1, yc, top):
     """棟の煙出し: 低い板の腰に、小さい切妻の瓦"""
-    k.add(wa_parts.BOARD[0], box(x0, x1, yc - 0.42, yc + 0.42, top - 0.3, top + 0.50))
-    k.add(wa_parts.BOARD[1], fbox(k.shade, {"s": -(yc - 0.42), "n": yc + 0.42, "e": x1, "w": -x0}[k.shade], *((x0, x1) if k.shade in "sn" else (yc - 0.42, yc + 0.42)), top - 0.1, top + 0.46, 0, 0.03))
+    k.add(wa_parts.BOARD[0], box(x0, x1, yc - 0.42, yc + 0.42, top - 0.3, top + 0.42))
+    k.add(wa_parts.BOARD[1], fbox(k.shade, {"s": -(yc - 0.42), "n": yc + 0.42, "e": x1, "w": -x0}[k.shade], *((x0, x1) if k.shade in "sn" else (yc - 0.42, yc + 0.42)), top - 0.1, top + 0.40, 0, 0.03))
     for sg in (1, -1):
         ye = yc - sg * 0.74
-        k.plane([(x0 - 0.25, ye), (x1 + 0.25, ye), (x1 + 0.25, yc), (x0 - 0.25, yc)], lambda x, y: top + 0.80 - abs(y - yc) * 0.45, 1, ribs=False)
-    k.add(P.SNOW if k.snow else k.roof[2], wa_parts.beam((x0 - 0.25, yc, top + 0.80), (x1 + 0.25, yc, top + 0.80), 0.36, 0.1, 0.34))
+        k.plane([(x0 - 0.25, ye), (x1 + 0.25, ye), (x1 + 0.25, yc), (x0 - 0.25, yc)], lambda x, y: top + 0.66 - abs(y - yc) * 0.45, 1, ribs=False)
+    k.add(P.SNOW if k.snow else k.roof[2], wa_parts.beam((x0 - 0.25, yc, top + 0.66), (x1 + 0.25, yc, top + 0.66), 0.36, 0.1, 0.34))
 
 
-def geya(k, x0, x1, y0, z, rise):
-    """正面だけの下屋: 片流れの瓦。両端は細い棟で止める"""
-    ye, a, b = y0 - GEYA, x0 - 0.22, x1 + 0.22
-    f = lambda x, y: z + (y - ye) * rise / GEYA
-    k.plane([(a, ye), (b, ye), (b, y0), (a, y0)], f, 1, grid=(a + b) / 2)
+def geya(k, x0, x1, y0, z, rise, under=0.0):
+    """正面だけの下屋: 片流れの瓦。両端は細い棟で止める。under は、大屋根の軒の真下に置く影の帯の幅（壁から。大屋根と下屋が 1 枚の屋根に見えないように分ける）"""
+    ye, a, b = y0 - GEYA, x0 - 0.24, x1 + 0.24
+    k.plane([(a, ye), (b, ye), (b, y0), (a, y0)], lambda x, y: z + (y - ye) * rise / GEYA, 1, grid=(a + b) / 2)
     for x in (a + 0.16, b - 0.16):
         k.ridge((x, ye, z), (x, y0, z + rise), big=False)
     k.fascia(a, b, ye, y0, z, "sew")
+    if under:
+        k.add(HOLE, wa_parts.slab([(a + 0.36, y0 - under), (b - 0.36, y0 - under), (b - 0.36, y0), (a + 0.36, y0)], lambda x, y: z + (y - ye) * rise / GEYA, 0.10, 0.34))
 
 
 # ---------------------------------------------------------------- 壁と正面
-def front(k, x0, x1, y0, z, split, panes, lit):
-    """下屋の下: 左は縁側と障子、右（split から）は土間の大戸口。z は下屋の軒の高さ"""
-    f, i = -y0, "s" == k.shade
-    top = z + 0.12
-    k.add(wa_parts.BOARD[i], fbox("s", f, x0, x1, 0, top + 0.25, 0, 0.05))
-    # 縁側: 床と明るい縁、束石
-    e0, e1, out = x0 + 0.10, split - 0.25, GEYA - 0.25
-    k.add(wa_parts.FLOOR, fbox("s", f, e0, e1, FLOOR_Z - 0.20, FLOOR_Z, 0, out))
-    k.add(ENGAWA, fbox("s", f, e0, e1, FLOOR_Z - 0.16, FLOOR_Z + 0.04, out - 0.42, out + 0.04))
-    k.add(HOLE, fbox("s", f, e0 + 0.1, e1 - 0.1, 0, FLOOR_Z - 0.18, 0, out - 0.25))
-    k.shoji("s", f, e0 + 0.25, e1 - 0.10, FLOOR_Z + 0.06, top, panes, lit, rail=False)
-    c = (e0 + e1) / 2
-    k.add(H.STONE, fbox("s", f, c - 0.42, c + 0.42, 0, 0.16, out + 0.06, out + 0.42))            # 沓脱石
+def front(k, x0, x1, y0, z, split, panes):
+    """下屋の下: 左は縁側と障子、右（split から）は土間の大戸口。面は大壁より FORE だけ前。z は下屋の軒の高さ。
+    斜め上から見えるのは、面の下から約 0.9 まで（それより上は下屋の軒に隠れる）なので、障子と灯りはその中に置く"""
+    yf = y0 - FORE
+    f, i, top = -yf, "s" == k.shade, z + 0.06
+    k.add(wa_parts.BOARD[i], box(x0 + 0.02, x1 - 0.02, yf, y0, 0, top))
+    k.add(wa_parts.TIMBER, *(fbox("s", f, u, u + 0.24, 0, top, 0, 0.08) for u in (x0 + 0.02, split - 0.12, x1 - 0.26)))
+    # 縁側: 床・明るい縁・床下の影
+    e0, e1, out = x0 + 0.12, split - 0.14, GEYA - FORE - 0.10
+    k.add(HOLE, fbox("s", f, e0 + 0.05, e1 - 0.05, 0, FLOOR_Z - 0.06, 0, out - 0.12))
+    k.add(ENGAWA, fbox("s", f, e0, e1, FLOOR_Z - 0.10, FLOOR_Z, 0, out))
+    a, b = e0 + 0.22, e1 - 0.06
+    k.add(wa_parts.SASH, fbox("s", f, a - 0.10, b + 0.10, FLOOR_Z, top, 0, 0.05))
+    w = (b - a) / panes
+    k.add(PAPER[i], *(fbox("s", f, a + w * j + 0.08, a + w * (j + 1) - 0.08, FLOOR_Z + 0.08, top - 0.1, 0, 0.09) for j in range(panes)))
+    c = a + w * (panes // 2)
+    k.add(H.STONE, fbox("s", f, c - 0.34, c + 0.34, 0, 0.13, out + 0.04, out + 0.34))            # 沓脱石
     # 大戸口: 開いた暗い口と、片側に寄せた板の大戸
-    d0, d1 = split + 0.10, x1 - 0.42
-    m = d0 + (d1 - d0) * 0.52
-    k.add(wa_parts.SASH, fbox("s", f, d0 - 0.14, d1 + 0.14, 0, top + 0.10, 0, 0.09))
-    k.add(HOLE, fbox("s", f, d0, d1, 0.04, top, 0, 0.12))
-    k.add(M.LIT, fbox("s", f, d0 + 0.12, m - 0.10, top - 0.42, top - 0.08, 0, 0.14))             # 土間の奥の灯り
-    k.add(DOOR, fbox("s", f, m, d1, 0.06, top - 0.04, 0, 0.18))
-    k.add(wa_parts.TIMBER, *(fbox("s", f, m, d1, q, q + 0.10, 0, 0.20) for q in (0.34, 0.74)))
+    d0, d1 = split + 0.22, x1 - 0.36
+    m = d0 + (d1 - d0) * 0.60
+    k.add(HOLE, fbox("s", f, d0, d1, 0.04, top, 0, 0.06))
+    k.add(M.LIT, fbox("s", f, d0 + 0.14, m - 0.14, 0.42, 0.84, 0, 0.09))                         # 土間の奥の灯り
+    k.add(DOOR, fbox("s", f, m, d1, 0.06, top, 0, 0.13))
+    k.add(wa_parts.TIMBER, fbox("s", f, m, d1, 0.36, 0.46, 0, 0.15))
     # 下屋の柱と束石
-    for x in (x0 + 0.02, split - 0.12, x1 - 0.28):
-        k.add(wa_parts.TIMBER, box(x + 0.03, x + 0.22, y0 - GEYA + 0.12, y0 - GEYA + 0.31, 0.08, z + 0.02))
-        k.add(H.STONE, box(x - 0.06, x + 0.32, y0 - GEYA + 0.04, y0 - GEYA + 0.42, 0, 0.12))
-    k.spills += [((m + d0) / 2, y0 - 1.3, 1.5, 1.2, 8), (c, y0 - 1.4, (e1 - e0) / 2 + 0.4, 1.0, 5)]
+    ye = y0 - GEYA
+    for x in (x0 - 0.02, split - 0.10, x1 - 0.18):
+        k.add(wa_parts.TIMBER, box(x, x + 0.19, ye + 0.10, ye + 0.29, 0.08, z + 0.02))
+        k.add(H.STONE, box(x - 0.07, x + 0.26, ye + 0.03, ye + 0.36, 0, 0.10))
 
 
 def sides(k, f, waist, y0, y1, back):
-    """妻と裏の壁: 漆喰の下に板の腰。窓は少なく、小さく"""
+    """妻と裏の壁: 漆喰の下に板の腰。窓は少なく、小さく。back は裏の窓 (位置, 幅, 灯るか)"""
     k.wains(f, 0.05, waist, "enw")
-    for s in "senw":
+    for s in "enw":
         p, a, b = f[s]
         k.add(H.STONE, fbox(s, p, a, b, 0, 0.12, 0, 0.12))
     yc = (y0 + y1) / 2
     for s in "ew":
-        k.add(wa_parts.TIMBER, fbox(s, f[s][0], yc - 0.13, yc + 0.13, 0, waist + 0.6, 0, 0.09))
-    win(k, "w", f["w"][0], yc + 0.95, 0.75, 0.62, 1.04)
-    win(k, "e", f["e"][0], yc - 0.95, 0.75, 0.62, 1.04)
+        k.add(wa_parts.TIMBER, fbox(s, f[s][0], yc - 0.13, yc + 0.13, 0, waist + 0.9, 0, 0.09))
+    win(k, "w", f["w"][0], yc + 0.95, 0.75, 0.72, 1.14)
+    win(k, "e", f["e"][0], yc + 0.95, 0.75, 0.72, 1.14)
     for u, w, lit in back:
-        win(k, "n", y1, u, w, 0.62, 1.06, lit)
+        win(k, "n", y1, u, w, 0.72, 1.16, lit)
     u = back[0][0] + 1.65                                        # 勝手口
-    k.add(wa_parts.SASH, fbox("n", y1, u - 0.48, u + 0.48, 0.05, 1.14, 0, 0.11))
-    k.add(DOOR, fbox("n", y1, u - 0.34, u + 0.34, 0.08, 1.02, 0, 0.14))
+    k.add(wa_parts.SASH, fbox("n", y1, u - 0.48, u + 0.48, 0.05, 1.24, 0, 0.11))
+    k.add(DOOR, fbox("n", y1, u - 0.34, u + 0.34, 0.08, 1.12, 0, 0.14))
 
 
 def win(k, s, p, u, w, z0, z1, lit=False):
+    """小さい窓。灯らない窓は障子（ガラスの青は町家の窓に見える）"""
     k.add(wa_parts.SASH, fbox(s, p, u - w / 2 - 0.16, u + w / 2 + 0.16, z0 - 0.15, z1 + 0.15, 0, 0.12))
-    k.add(M.LIT if lit else M.SKY, fbox(s, p, u - w / 2, u + w / 2, z0, z1, 0.02, 0.15))
+    k.add(M.LIT if lit else wa_parts.PAPER, fbox(s, p, u - w / 2, u + w / 2, z0, z1, 0.02, 0.15))
     k.add(wa_parts.SASH, fbox(s, p, u - 0.09, u + 0.09, z0, z1, 0.03, 0.17))
 
 
@@ -224,104 +286,103 @@ def gables(k, x0, x1, yc, z, half, h, g):
         k.add(HOLE, M.ex_x([(yc - 0.17, z + 0.26), (yc + 0.17, z + 0.26), (yc + 0.17, z + 0.52), (yc - 0.17, z + 0.52)], *sorted((xi - sg * 0.14, xi))))
 
 
-def house_a(k, x0, x1, y0, y1, split, panes, lit, back):
-    """入母屋の平屋。大屋根の軒のすぐ下に、正面だけの下屋"""
-    z, g, s1, s2 = 1.80, 0.80, 0.36, 0.70
+def irimoya(k):
+    """入母屋の平屋。大屋根の軒のすぐ下に、正面だけの下屋。東に庭"""
+    yard(k, 9.75, -4.8, 3.75, 1.75, (-0.8, -3.2, 5.8, 1.05), 1.7, ((8.2, 0.7), (6.5, -2.9)))
+    x0, x1, y0, y1, split = -7.3, 3.1, -0.85, 3.05, 0.75
+    z, g, s1, s2 = 2.06, 0.80, 0.36, 0.74
     f = k.body(x0, x1, y0, y1, 0, z + 0.10)
-    sides(k, f, 0.42, y0, y1, back)
-    front(k, x0, x1, y0, EDGE, split, panes, lit)
-    geya(k, x0, x1, y0, EDGE, 0.26)
-    half = (y1 - y0) / 2 + OUT - g
-    gables(k, x0 - SIDE, x1 + SIDE, (y0 + y1) / 2, z + g * s1, half, half * s2, g)
-    top = k.irimoya(x0 - SIDE, x1 + SIDE, y0 - OUT, y1 + OUT, z, g, s1, s2)
-    snow_caps(k, (x0 - SIDE + g - 0.08, x1 + SIDE - g + 0.08), (y0 + y1) / 2, top)
-    return top
+    sides(k, f, 0.46, y0, y1, ((-4.8, 1.0, True), (1.4, 0.9, False)))
+    front(k, x0, x1, y0, EDGE, split, 6)
+    geya(k, x0, x1, y0, EDGE, 0.24, 0.44)
+    a, b, yc, half = x0 - SIDE, x1 + SIDE, (y0 + y1) / 2, (y1 - y0) / 2 + OUT - g
+    gables(k, a, b, yc, z + g * s1, half, half * s2, g)
+    top = k.irimoya(a, b, y0 - OUT, y1 + OUT, z, g, s1, s2)
+    snow_caps(k, (a + g - 0.08, b - g + 0.08), yc, top)
+    smoke_vent(k, -0.6, 1.0, yc, top)
+    for x, y in ((-5.2, -3.35), (-3.6, -3.5), (-2.0, -3.3)):
+        mat(k, x, y)
+    pole(k, 4.7, 6.6, -0.1)
+    well(k, 6.5, -2.9)
+    tree(k, 8.2, 0.7, 2.75, 1.10, 31)
 
 
-def house_b(k, x0, x1, y0, y1, split, panes, lit, back, g, vents):
+def tsushi(k):
     """寄棟のつし二階。下屋は正面だけ（四方に回すと、二重の屋根の寺に見える）で、その上と妻・裏に白壁を見せる"""
-    z = 2.50
+    yard(k, 4.8, -4.8, 3.7, 2.0, (0.2, -3.3, 3.0, 0.95), 2.3, ((-4.0, -1.05), (3.7, -2.75)))
+    x0, x1, y0, y1, split = -2.8, 3.3, -0.75, 2.80, 1.25
+    z = 2.70
     f = k.body(x0, x1, y0, y1, 0, z + 0.10)
-    sides(k, f, 0.55, y0, y1, back)
-    front(k, x0, x1, y0, EDGE - 0.02, split, panes, lit)
-    geya(k, x0, x1, y0, EDGE - 0.02, 0.20)
+    sides(k, f, 0.55, y0, y1, ((-1.5, 0.9, True),))
+    front(k, x0, x1, y0, EDGE, split, 3)
+    geya(k, x0, x1, y0, EDGE, 0.22)
     for q in "ewn":
         p, a, b = f[q]
-        k.add(wa_parts.TIMBER, fbox(q, p, a, b, 1.44, 1.62, 0, 0.07))
-    for u, w in vents:
-        vent(k, "s", -y0, u, w, 1.80)
-    vent(k, "n", y1, (x0 + x1) / 2, 0.8, 1.84)
-    return hip(k, x0 - SIDE, x1 + SIDE, y0 - OUT, y1 + OUT, z, 0.50, g)
+        k.add(wa_parts.TIMBER, fbox(q, p, a, b, 1.56, 1.74, 0, 0.07))
+    vent(k, "s", -y0, -0.9, 1.2, 1.94)
+    vent(k, "n", y1, 0.6, 0.8, 2.0)
+    hip(k, x0 - SIDE, x1 + SIDE, y0 - OUT, y1 + OUT, z, 0.52, 1.80)
+    mat(k, -1.7, -3.5)
+    well(k, 3.7, -2.75)
+    tree(k, -4.0, -1.05, 2.6, 0.88, 17)
 
 
-# ---------------------------------------------------------------- 4 つの案
-def a1(k):
-    yard(k, 0.1, -0.55, 4.25, 3.95, 2.1, (0.6, -3.0, 2.9, 0.95), 1.0, (5, 5))
-    house_a(k, -2.75, 3.35, -0.75, 2.95, 1.35, 5, (1, 2, 3), ((-1.7, 0.9, True), (2.2, 0.8, False)))
-    mat(k, -1.55, -3.35)
-    mat(k, -0.15, -3.45)
-    firewood(k, "e", 3.35, 0.9, 2.5)
-    H.tree(k.m, -4.05, 2.55, 2.45, 0.95, 7)
-    k.bush(-3.9, -2.5, 0.42, 0.70, 11)
-    k.bush(-3.55, -3.2, 0.34, 0.52, 15)
-
-
-def b1(k):
-    yard(k, 0.1, -0.55, 4.35, 4.0, 1.9, (0.6, -3.35, 2.8, 0.75), 2.3, (5, 5))
-    house_b(k, -2.75, 3.25, -0.75, 2.75, 1.25, 5, (1, 2, 3), ((-1.5, 0.9, True), (2.1, 0.8, False)), 1.80, ((-0.9, 1.3),))
-    mat(k, -1.6, -3.55)
-    well(k, 3.75, -3.1)
-    H.tree(k.m, -4.05, 2.7, 2.6, 0.95, 17)
-    k.bush(-3.9, -2.7, 0.42, 0.70, 21)
-    k.bush(-3.35, -3.45, 0.32, 0.50, 25)
-
-
-def _garden2(k, seed, tree):
-    """2 升の庭先の置き物: 東の庭に井戸・柿の木・干し竿、縁側の前に筵"""
-    mat(k, -5.0, -3.35)
-    mat(k, -3.5, -3.45)
-    mat(k, -2.0, -3.30)
-    pole(k, 4.9, 6.7, 1.9)
-    well(k, 5.1, -1.4)
-    H.tree(k.m, 7.5, -0.2, 2.6, 1.10, tree)
-    H.tree(k.m, -8.6, 2.6, 2.5, 0.95, tree + 40)
-    k.bush(-8.6, -2.3, 0.48, 0.80, tree + 3)
-    k.bush(-8.0, -3.1, 0.36, 0.55, tree + 7)
-    k.bush(7.9, -2.9, 0.40, 0.62, tree + 11)
-
-
-def a2(k):
-    yard(k, 0.0, -0.5, 9.0, 3.95, 1.6, (-0.6, -3.0, 5.6, 1.0), 4.1, (10, 5))
-    x0, x1, y0, y1 = -7.2, 3.0, -0.85, 3.05
-    top = house_a(k, x0, x1, y0, y1, 0.65, 8, (2, 3, 4, 5), ((-4.8, 1.0, True), (-0.4, 0.9, False), (1.6, 0.8, True)))
-    smoke_vent(k, -0.6, 1.0, (y0 + y1) / 2, top)
-    firewood(k, "e", x1, 0.9, 2.6)
-    _garden2(k, 1, 31)
-
-
-def b2(k):
-    yard(k, 0.0, -0.5, 9.0, 4.0, 1.4, (-0.6, -3.3, 5.6, 0.85), 5.2, (10, 5))
-    x0, x1, y0, y1 = -7.1, 2.9, -0.80, 2.90
-    top = house_b(k, x0, x1, y0, y1, 0.45, 7, (2, 3, 4), ((-4.6, 1.0, True), (-0.6, 0.9, False), (1.3, 0.8, True)), 2.0, ((-4.6, 1.3), (-0.9, 1.3)))
-    smoke_vent(k, -1.4, 0.0, (y0 + y1) / 2, top)
-    _garden2(k, 2, 51)
-
-
-KINDS = {"a1": (a1, (1, 1)), "a2": (a2, (2, 1)), "b1": (b1, (1, 1)), "b2": (b2, (2, 1))}      # 形と、向き 0 の (横, 縦) のマス
+KINDS = {"irimoya": irimoya, "tsushi": tsushi}
 LOOK = wa_materials.Look(tile=0.8, wall=0.6)     # 瓦は町家より広い面なので、濃淡をわずかに強める
 
 
-def _build(kind):
+# ---------------------------------------------------------------- シート
+def _build(kind, season):
     def build(m, layout):
         k = wa_parts.Builder(m, layout, wa_parts.KAWARA, wa_parts.CREAM)
-        KINDS[kind][0](k)
+        k.season = season
+        KINDS[kind](k)
         return k
     return build
 
 
-def sheet(name, kind):
-    """シート name を描く。行 = 夏の奥・雪の奥・夏の足元の光・雪の足元の光、列 = 向き（正面が南・東・北・西）× マス（y・x の小さい順）"""
-    size = KINDS[kind][1]
-    wa_parts.sheet(name, size, _build(kind), LOOK)
-    if size == (1, 1):                                           # 仕上げは 1 マスの並びだけを扱う（2 マスの旅館と同じく、2 升には掛けない）
-        shrine._finish(R.sheet_path(name + ".png"))
+def _drop_thin_earth(pic, name):
+    """庭先の縁の、上下か左右の両側が草の 1px の土（横線・縦線に見える）を消す。土の画素は、_draw が残した番号の絵から取る"""
+    ids = load_rgba8(os.path.join(R.WORK, name + "_id.png"))
+    ground = (ids[..., 3] >= 128) & (np.rint(ids[..., 0] / 12).astype(int) * 12 == M._ID["ground"])
+    for _ in range(2):
+        on = pic[..., 3] > 0
+        thin = np.logical_or.reduce([~np.roll(on, 1, ax) & ~np.roll(on, -1, ax) for ax in (0, 1)])
+        pic[ground & on & thin] = 0
+
+
+def _finish(cells, size, layout, name):
+    """ほかの建物の shrine._finish と同じ仕上げ（孤立した灯りの点を消し、灰色の段をそろえる）。
+    足元の光を持たないので、その下の地面の直しは要らない。マスを 1 枚に合わせてから掛けるので、2 マスでも継ぎ目で色が変わらない"""
+    deep = (sum(size) - 2) * 16 * SCALE
+    shift = [(round((x - y) * SB.UY) - deep, round((x + y) * SB.UX)) for x, y in SB.centres(size, layout)]      # wa_parts._draw と同じずれ
+    placed = [np.roll(c, s, (0, 1)) for c, s in zip(cells, shift)]
+    owner = [c[..., 3] > 0 for c in placed]
+    pic = np.zeros_like(placed[0])
+    for c, on in zip(placed, owner):
+        pic[on] = c[on]
+    _drop_thin_earth(pic, name)
+    rgb = pic[..., :3]
+    shrine._drop_lone_lights(rgb, pic[..., 3] > 0)
+    rgb[:] = level_greys.level_steps(rgb, tidy=True)
+    return [np.roll(np.where(on[..., None], pic, 0), (-s[0], -s[1]), (0, 1)) for on, s in zip(owner, shift)]
+
+
+def sheet(name, kind, size):
+    """シート name を描く。行 = 夏・秋・冬・春・雪、列 = 向き（正面が南・東・北・西）× マス（地図の y・x の小さい順）。
+    試し描きは SHEET_ONLY=0,1（夏だけ）に季節の名前（autumn・winter・spring・snow）を足す"""
+    n = size[0] * size[1]
+    out = np.zeros((len(SEASONS) * CELL, wa_parts.LAYOUTS * n * CELL, 4), np.uint8)
+    for season, label in enumerate(SEASONS):
+        if P.ONLY and season and label not in P.ONLY:
+            continue
+        snow = season == SNOW
+        for layout in P.asked(wa_parts.LAYOUTS)[0]:
+            shot = f"{name}_l{layout}_{label}"
+            pics = wa_parts._draw(shot, size, _build(kind, season), layout, snow, LOOK)
+            for i, pic in enumerate(_finish([cell for cell, _ in pics], size, layout, shot)):
+                x = (layout * n + i) * CELL
+                out[season * CELL:(season + 1) * CELL, x:x + CELL] = pic
+    out[out[..., 3] == 0, :3] = TRANSPARENT
+    save_rgba(R.sheet_path(name + ".png"), out)
+    print(f"[sheet] {name}")

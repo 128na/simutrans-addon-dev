@@ -28,7 +28,7 @@ class VisitorPassengersTest(unittest.TestCase):
                 found.add(name)
                 with self.subTest(src=src, name=name):
                     self.assertEqual(re.findall(r"^passengers=(\d+)$", text, re.M), [str(EXPECTED.get(name, 0))])
-                    self.assertEqual(re.findall(r"^maintenance=(\d+)$", text, re.M), ["0"] if name in EXPECTED or name in ("paddy", "paddy_end", "paddy_hasa", "dozo_namako", "dozo_yakisugi") else [])
+                    self.assertEqual(re.findall(r"^maintenance=(\d+)$", text, re.M), ["0"] if name in EXPECTED or name in ("paddy", "paddy_end", "paddy_hasa", "dozo_namako", "dozo_yakisugi", "farmhouse_irimoya", "farmhouse_tsushi") else [])
             # 消防車庫は src256 に dat が無い
             self.assertEqual(set(EXPECTED) - found, set() if src == "src" else {"fire_station"})
 
