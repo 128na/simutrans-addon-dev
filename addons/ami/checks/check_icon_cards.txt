@@ -370,6 +370,8 @@ ami_sidewalk_flowers_pink_back road wall 緑 - - 後 緑後
 ami_sidewalk_flowers_pink_front road wall 緑 - - 前 緑前
 ami_sidewalk_flowers_yellow_back road wall 緑 - - 後 緑後
 ami_sidewalk_flowers_yellow_front road wall 緑 - - 前 緑前
+ami_sidewalk_gravel road sidewalk 歩 - - - 歩
+ami_sidewalk_gravel_white road sidewalk 歩 - - - 歩
 ami_sidewalk_hedge_back road wall 緑 - - 後 緑後
 ami_sidewalk_hedge_front road wall 緑 - - 前 緑前
 ami_sidewalk_lantern_kasuga_back road wall 灯 - - 後 灯後
@@ -547,6 +549,8 @@ ami_wall_sidewalk_back road wall - - - 後 後
 ami_wall_sidewalk_back_pole road wall 柱 - - 後 柱後
 ami_wall_sidewalk_front road wall - - - 前 前
 ami_wall_sidewalk_front_pole road wall 柱 - - 前 柱前
+ami_wall_sidewalk_itabei_back road wall - - - 後 後
+ami_wall_sidewalk_itabei_front road wall - - - 前 前
 ami_wall_sidewalk_log_back road wall - - - 後 後
 ami_wall_sidewalk_log_front road wall - - - 前 前
 ami_wall_sidewalk_single road wall - - - 単 単
@@ -554,6 +558,8 @@ ami_wall_sidewalk_stone_andon_back road wall - - - 後 後
 ami_wall_sidewalk_stone_andon_front road wall - - - 前 前
 ami_wall_sidewalk_stone_back road wall - - - 後 後
 ami_wall_sidewalk_stone_front road wall - - - 前 前
+ami_wall_sidewalk_tsuiji_back road wall - - - 後 後
+ami_wall_sidewalk_tsuiji_front road wall - - - 前 前
 ami_wave_stop canal quay_stop 消 - - - 消
 ami_wave_stop_left canal quay_stop 消 - - 左 消左
 ami_wave_stop_right canal quay_stop 消 - - 右 消右

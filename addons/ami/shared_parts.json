@@ -28,6 +28,7 @@
  "roof": {
   "digest": "413a83e9afc9",
   "users": [
+   "ami_airport_terminal_annex",
    "ami_footbath_gable",
    "ami_market_cart",
    "ami_market_empty",
@@ -52,7 +53,9 @@
    "ami_stop_shelter_flat_bus",
    "ami_stop_shelter_flat_taxi",
    "ami_stop_shelter_wood_bus",
-   "ami_stop_shelter_wood_taxi"
+   "ami_stop_shelter_wood_taxi",
+   "ami_wall_sidewalk_tsuiji_back",
+   "ami_wall_sidewalk_tsuiji_front"
   ]
  },
  "deck_track": {

@@ -504,6 +504,7 @@ POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRI
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
 # 歩道の種類（#119。ADR 0008 の ami_sidewalk_<舗装>）: 舗装の名前。ami_sidewalk（灰色の敷石）は名前を変えずに残す
 SIDEWALK_PAVINGS = ("asphalt", "brick", "tile", "concrete")  # concrete は岸壁の護岸（下の QUAY_BUILDINGS）の天端と同じ色と目地（#1638。絵は quay.py）
+SIDEWALK_GROUNDS = ("gravel", "gravel_white")  # 寺社の境内の玉砂利と白砂（#1715。絵は temple_ground.py）。道路の属性の版は作らない
 SIDEWALK_ELEV = "ami_sidewalk_elev"  # 高架の歩道（system_type=1。敷石は ami_sidewalk と同じ）
 SIDEWALK_WALL_VARIANTS = ("single", "back", "front")  # 歩道の柵（way-object）の版。center は柵が無くなるので作らない
 
@@ -552,7 +553,7 @@ QUAY_CARGO_STOP = f"{PREFIX}quay_cargo_stop"
 # 小さな漁船が横付けしている岸壁の停留所の版（#1691）。水の升に建物は建てられないので、停留所の絵を海へ張り出す。値は岸壁の停留所の版と同じ
 QUAY_BOAT_STOP = f"{PREFIX}quay_boat_stop"
 # 歩道の way の全部（地上の種類と高架）。dat・シート・アイコンの決まりは同じ
-SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS) + (SIDEWALK_ELEV,)
+SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS + SIDEWALK_GROUNDS) + (SIDEWALK_ELEV,)
 # 参道の鳥居（#1504）: 敷石の歩道の way の版で、鳥居を手前の絵に持つ。絵は blender/torii.py、敷石は ami_sidewalk のシートを指す。名前 → 材
 SIDEWALK_TORII = {f"{SIDEWALK}_torii_{_k}": _k for _k in ("red", "stone", "wood")}
 # 草の生えた歩道（#1517）: 敷石の歩道の way の版。絵は weeds_walk.py が敷石の歩道のシートに草を重ねて描く。名前 → 草の量（weeds_walk の name）
@@ -610,6 +611,8 @@ GROUND_VEHICLE_LAYOUTS = 4
 SIDEWALK_WA_LAMPS = {f"{SIDEWALK}_{_n}_{_v}": (_k, _v) for _n, _k in (("lantern_kasuga", "kasuga"), ("light_andon", "andon")) for _v in ("back", "front")}
 # 和風の歩道の柵（#1507）: 石の欄干・丸太の柵・石の欄干と行灯。歩道の柵と同じ辺に立てる。名前 → (種類, 版)。描くのは blender/wa_railings.py
 SIDEWALK_WA_RAILS = {sidewalk_wall(f"{_k}_{_v}"): (_k, _v) for _k in ("stone", "log", "stone_andon") for _v in ("back", "front")}
+# 寺社の塀（#1715）: 築地塀と板塀。歩道の柵と同じ辺に立てる（曲がり角は版にかかわらず外側の 2 辺）。名前 → (種類, 版)。描くのは blender/temple_wall.py
+TEMPLE_WALLS = {sidewalk_wall(f"{_k}_{_v}"): (_k, _v) for _k in ("tsuiji", "itabei") for _v in ("back", "front")}
 # 歩行者デッキの灯（#1453）: 歩道（水路）に置く信号（roadsign）。柵・街路樹と同じマスに置けて、置く間隔を選べる。描くのは blender/deck_lamps.py。
 # DECK_LAMP_SOURCES は、光を置く床と、光を除く柵の画素を読むシート
 DECK_LAMP = f"{PREFIX}sign_deck_lamp"
