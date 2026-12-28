@@ -26,6 +26,28 @@ SUN = np.array((-0.50, 0.50, 0.71))      # 光の来る向き（u, v, 上）。�
 #       畝の数, いちばん奥の畝の芯 t, いちばん手前の畝の芯 t
 ROWS = {"leaf": (6, 0.103, 0.906), "soil": (8, 0.085, 0.918), "negi": (5, 0.130, 0.908), "tea": (5, 0.135, 0.865)}
 
+EVEN_ROWS = {"leaf": 0.098, "soil": 0.070, "negi": 0.130}      # path=2 のときの、いちばん奥の畝の芯 t（畝は升の境をまたいで等間隔）
+
+# 精細化のラウンドの案（#1786）。観点の名前 → 案の番号（soil は "12" で両方）。空なら今の絵
+#   path     1 = 通路を半分の太さの淡い草に    2 = 通路を描かず、畝を升の境でも等間隔に
+#   clump    1 = 葉物の株の大小と明るさのむら   2 = 3 列に 1 列を低く濃い緑に
+#   leafsnow 1 = 雪を畝ごとの丸い盛りに        2 = 盛りの手前の側に緑の細い帯
+#   negi     1 = 夏秋の葉を密に長く            2 = 夏秋の土を暗く、葉を明るく
+#   soil     1 = 光の側を明るく、溝を締める     2 = 藁と残りかすを散らす
+OPTIONS = {"path": 2, "clump": 2, "leafsnow": 2, "negi": 2, "soil": 1}
+
+
+def use(**options):
+    """案を切り替える。描いた絵の控えも捨てる"""
+    OPTIONS.clear()
+    OPTIONS.update(options)
+    _shade_view.cache_clear()
+    _cell.cache_clear()
+
+
+def has(name, number):
+    return str(number) in str(OPTIONS.get(name, ""))
+
 
 # ---------------------------------------------------------------- 面の部品（配列は [t, s]）
 _axis = (np.arange(N) + 0.5) / N
@@ -49,7 +71,12 @@ def rows(kind, bend):
     count, t0, t1 = ROWS[kind]
     s, t = np.meshgrid(_axis, _axis)
     pitch = (t1 - t0) / (count - 1)
+    if has("path", 2) and kind in EVEN_ROWS:
+        t0, pitch = EVEN_ROWS[kind], 1 / count
     x = (t - t0 + bend * paddy.line_noise(s, 81, 1, 2, 4) / TRUE) / pitch
+    if has("path", 2) and kind in EVEN_ROWS:
+        i = np.rint(x).astype(int)
+        return s, i % count, (x - i) * pitch * TRUE, pitch * TRUE
     i = np.clip(np.rint(x), 0, count - 1).astype(int)
     return s, i, (x - i) * pitch * TRUE, pitch * TRUE
 
@@ -109,6 +136,21 @@ LEAF = {
 }
 
 
+def heap(ds, d, season):
+    """葉物の畝に積もった雪。畝ごとの長い丸い盛りで、株の所がわずかにふくらむ。(高さ, 色)"""
+    _, _, outer, heart = LEAF[season]
+    swell = 0.5 + 0.5 * np.cos(2 * np.pi * ds * 8 / TRUE)
+    half = 5.6 * (0.95 + 0.05 * swell) + 0.20 * blur_noise(41, 5)
+    r = d / half
+    h = 4.2 * dome(r, 2.2) * (0.91 + 0.09 * swell)
+    col = mix(flat(WHITE), heart, dome(r))
+    if has("leafsnow", 2):                                 # 手前の裾にだけ、葉の縁が帯になってのぞく（雪の多い所で細る）
+        thin = 0.05 * blur_noise(42, 4) - 0.05 * swell
+        band = step(r, 0.76 - thin, 0.90 - thin) * (r < 1.0)
+        col = mix(col, outer, 0.75 * band)
+    return h, col
+
+
 def leaf(season):
     s, row, d, pitch = rows("leaf", 0.5)
     bed = 1 - step(np.abs(d), pitch * 0.30, pitch * 0.46)
@@ -117,6 +159,16 @@ def leaf(season):
     radius, high, outer, heart = LEAF[season]
     ds, dd, pick = plants(s, row, d, 8, 31, 0.5)
     size, tone, turn = radius * pick(0.86, 1.08), pick(-1, 1), pick(0, 6.28)
+    if season == SNOW and (has("leafsnow", 1) or has("leafsnow", 2)):
+        up, white = heap(ds, d, season)
+        return np.maximum(h, up), np.where((up > h)[..., None], white, col)
+    if has("clump", 1) and season != SNOW:                 # 株ごとに、株の芯の所のむらの値を使う
+        t = np.broadcast_to(_axis[:, None], s.shape)
+        wave = np.clip(paddy.waves(s - ds / TRUE, t - dd / TRUE, 43, 1, 2), -1.5, 1.5)
+        size, high, tone = size * (1 + 0.08 * wave), high * (1 + 0.12 * wave), tone + 1.2 * wave
+    if has("clump", 2) and season != SNOW:                 # 3 列に 1 列は、育ちの遅い低い畝
+        late = (row % 3 == 1) * 1.0
+        size, high, tone = size * (1 - 0.08 * late), high * (1 - 0.15 * late), tone + 0.6 - 1.8 * late
     r, a = np.hypot(ds, dd) / size, np.arctan2(dd, ds)
     rim = r * (1 + 0.09 * np.cos(5 * a + turn))            # 外の葉の波打つ縁
     on = rim < 1
@@ -141,6 +193,27 @@ SPROUT = {
 }
 
 
+def litter(h, col, season):
+    """畝の上に散った藁と、作物の残りかす。升の境をまたいで続く"""
+    rng = np.random.default_rng(45)
+    s, t = np.meshgrid(_axis, _axis)
+    pale = {SUMMER: 0.75, AUTUMN: 1.0, WINTER: 1.0, SPRING: 0.75}[season]
+    for n in range(30):                                    # 6×5 の区画に 1 つずつ。かたよりがあると、升ごとのくり返しが見える
+        s0, t0, turn = (n % 6 + rng.uniform(0, 1)) / 6, 0.05 + 0.18 * (n // 6 + rng.uniform(0, 1)), rng.normal(0, 0.45)
+        x, y = (((a - b + 0.5) % 1 - 0.5) * TRUE for a, b in ((s, s0), (t, t0)))
+        x, y = x * np.cos(turn) + y * np.sin(turn), y * np.cos(turn) - x * np.sin(turn)
+        long_, wide = rng.uniform(1.0, 3.2), rng.uniform(0.5, 0.9)
+        tone = rng.uniform(-10, 10)
+        if n % 4 == 0:                                     # 残りかすのかたまり
+            long_, wide, c = rng.uniform(1.8, 3.4), rng.uniform(1.1, 1.8), rgb(108, 98, 62)
+        else:
+            y, c = y + 0.03 * x * x, rgb(184, 165, 114)    # 少し曲がった藁
+        on = 1 - step(np.maximum(np.abs(x) - long_, 0) + np.abs(y), wide * 0.7, wide * 1.3)
+        h = h + 0.5 * on
+        col = mix(col, c + tone, 0.75 * pale * on)
+    return h, col
+
+
 def soil(season):
     s, row, d, pitch = rows("soil", 0.6)
     round_ = 0.5 + 0.5 * np.cos(2 * np.pi * d / pitch)
@@ -154,6 +227,8 @@ def soil(season):
         return h, mix(flat(WHITE), rgb(176, 168, 156), 0.45 * bare)
     h = 2.7 * round_ ** 0.8 + 0.30 * clod * (0.4 + 0.6 * round_)
     col = earth(season, round_, 0.96)
+    if has("soil", 2):
+        h, col = litter(h, col, season)
     if SPROUT[season]:
         radius, high, green, keep = SPROUT[season]
         ds, dd, pick = plants(s, row, d, 12, 32, 0.5)
@@ -179,15 +254,21 @@ NEGI = {
 def negi(season):
     s, row, d, pitch = rows("negi", 0.35)
     mound, high, spread, green, tip = NEGI[season]
+    layers, count, wet = 3, 19, 1.0
+    if season in (SUMMER, AUTUMN):
+        if has("negi", 1):
+            layers, count, high, spread = 4, 21, high * 1.10, spread * 1.25
+        if has("negi", 2):
+            wet, green, tip = 0.84, green + rgb(14, 18, 8), tip + rgb(12, 14, 8)
     bank = 1 - step(np.abs(d), pitch * 0.12, pitch * 0.44)               # 土寄せの斜面と深い溝
     h = mound * bank + 0.18 * blur_noise(26, 2.6) * (season != SNOW)
     col = earth(season, bank)
     if season != SNOW:
-        col = col * (0.93 + 0.12 * bank)[..., None]                      # 乾いて明るい畝の頭と、湿った溝
+        col = col * wet * (0.93 + 0.12 * bank)[..., None]                      # 乾いて明るい畝の頭と、湿った溝
     top = np.zeros((N, N))
     lit = np.zeros((N, N))
-    for n in range(3):                                                   # 細い葉を 3 重に。1 本ずつ高さと傾きを変える
-        ds, dd, pick = plants(s, row, d, 19, 33 + n, 0.9)
+    for n in range(layers):                                                   # 細い葉を 3 重に。1 本ずつ高さと傾きを変える
+        ds, dd, pick = plants(s, row, d, count, 33 + n if n < 3 else 47 + n, 0.9)
         dd = dd - pick(-spread, spread)
         r = np.hypot(ds / 1.15, dd / 1.05)
         there = pick(0, 1) < (0.55 if season == SNOW else 1)             # 雪の下に埋もれた葉は描かない
@@ -261,7 +342,9 @@ def lit_field(kind, season, along_u):
         block = np.maximum(block, step(over, 0.0, 0.7))
     ambient, sun = SHADE.get(season, (rgb(0.70, 0.70, 0.69), 0.34))
     low = np.clip(0.11 * (blur(h, 9) - h), 0, 0.32) * (0.4 if season == SNOW else 1)      # 溝と株の根元は、空の光も届きにくい
-    light = (ambient + (sun * np.minimum(facing, 1.35) * (1 - 0.8 * block))[..., None]) * (1 - low)[..., None]
+    if kind == "soil" and season != SNOW and has("soil", 1):
+        facing, low = np.maximum(1.04 + (facing - 1) * 1.7, 0), low * 1.6
+    light = (ambient + (sun * np.minimum(facing, 1.35 if not has("soil", 1) else 1.6) * (1 - 0.8 * block))[..., None]) * (1 - low)[..., None]
     return h, np.concatenate([col, light], axis=2)
 
 
@@ -303,10 +386,17 @@ PATH = 2.3                     # 通路の半分の幅（境の線から。px）
 
 def path(out, season, along_u):
     """畑の升の縁の、踏みならした土の通路。畝間の土とひと続きに見える色で、縁をぼかす"""
+    if has("path", 2):
+        return out
     s, t = (paddy.U, paddy.V) if along_u else (paddy.V, paddy.U)
-    d = np.abs(t - np.rint(t)) * SIDE / (PATH * (1 + 0.12 * paddy.line_noise(s, 62, 2, 9)))
+    width = PATH * (0.5 if has("path", 1) else 1)
+    d = np.abs(t - np.rint(t)) * SIDE / (width * (1 + 0.12 * paddy.line_noise(s, 62, 2, 9)))
     if season == SNOW:
         col = flat_like(rgb(226, 226, 237), out)
+    elif has("path", 1):                                                 # 踏まれて短い、土の混じる草
+        grass, dry = paddy.RIDGE[season][:2]
+        tone = 0.55 + 0.35 * paddy.line_noise(s, 64, 2, 9)
+        col = mix(flat_like(mix(grass, EARTH[season][0], np.array(0.25)), out), dry, tone)
     else:
         top, low = EARTH[season]
         col = flat_like(mix(low, top, np.array(0.62)) * 0.97, out) + (2.5 * paddy.line_noise(s, 63, 3, 11))[..., None]
