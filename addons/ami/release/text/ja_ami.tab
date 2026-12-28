@@ -1291,6 +1291,16 @@ ami_chozuya_red
 朱塗りの手水舎\n\n（AMI）
 ami_temple_hall
 寺の本堂（白砂の境内に置く）\n\n（AMI）
+ami_machiya_plaster
+町家（白壁）\n\n（AMI）
+ami_machiya_board
+町家（板壁）\n\n（AMI）
+ami_machiya_low
+町家（低い板壁）\n\n（AMI）
+ami_shop_teahouse
+茶屋\n\n（AMI）
+ami_shop_souvenir
+土産物屋\n\n（AMI）
 ami_market_fish
 荷さばき場（魚箱）\n\n（AMI）
 ami_market_cart
