@@ -701,7 +701,7 @@ ROPEWAY_HALL = f"{PREFIX}ropeway_hall"  # 駅舎（extension）
 ROPEWAY_GONDOLAS = (f"{PREFIX}ropeway_tram", f"{PREFIX}ropeway_cabin")  # 交走式・循環式のゴンドラ（AMI で車両を持つのはこれだけ）
 
 
-# 新交通（#1702。1 マス複線の軽い高架）。pak は ami_guideway.pak だけで、高架駅（#1703）がそろうまで配らない（build.py の UNRELEASED）
+# 新交通（#1702。1 マス複線の軽い高架）。pak は ami_guideway.pak だけ（全部入りの ami.pak に入れない）
 GUIDEWAY_WAY = f"{PREFIX}guideway_way"  # 高架の way（中央の 1 本柱つき）
 GUIDEWAY_NOPILLAR = f"{PREFIX}guideway_nopillar"  # 柱なし（交差点の上などに敷き分ける）
 GUIDEWAY_CAR = f"{PREFIX}guideway_car"  # 車両（長さ 8。自由に連結できる）
