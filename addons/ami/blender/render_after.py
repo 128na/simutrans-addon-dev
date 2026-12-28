@@ -59,6 +59,8 @@ for _n in catalog.QUAY_WALL_BUILDINGS:  # 胸壁つきの岸壁の建物の版�
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
 for _n in (*catalog.SIDEWALK_TORII, *catalog.SIDEWALK_GATES):  # 参道の鳥居（#1504）と築地塀の門（#1717）のアイコンは、歩道の敷石のシートも読む
     _after(_n, catalog.SIDEWALK)
+for _n in catalog.SIDEWALK_GATE_WHITE:  # 白砂の境内用の門（#1752）のアイコンは、白砂のシートも読む
+    _after(_n, catalog.sidewalk("gravel_white"))
 for _n, _b in catalog.SIDEWALK_ROADS.items():  # 道路の属性の歩道のアイコンは、元の歩道のシートから作る（#1180）
     _after(_n, _b)
 for _r in catalog.ROADS:  # 雪の絵の端は線路の雪の絵へなじませるので、線路のシートも読む（#1348）

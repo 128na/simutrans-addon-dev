@@ -755,6 +755,14 @@ ami_sidewalk_gate_romon_s
 Temple gate (south edge, front) (AMI)
 ami_sidewalk_gate_romon_w
 Temple gate (west edge, back) (AMI)
+ami_sidewalk_gate_romon_white_e
+Temple gate (for white gravel, east edge, front) (AMI)
+ami_sidewalk_gate_romon_white_n
+Temple gate (for white gravel, north edge, back) (AMI)
+ami_sidewalk_gate_romon_white_s
+Temple gate (for white gravel, south edge, front) (AMI)
+ami_sidewalk_gate_romon_white_w
+Temple gate (for white gravel, west edge, back) (AMI)
 ami_sign_torii_red
 Torii (vermilion, for sidewalks) (AMI)
 ami_sign_torii_stone

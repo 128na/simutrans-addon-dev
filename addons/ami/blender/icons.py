@@ -548,7 +548,8 @@ def icon_picture(d, info, dats):
     if info["name"] in catalog.SIDEWALK_TORII:  # 参道の鳥居（#1504）: 鳥居だけを 1/3 に縮めて見せる
         return torii_picture(layers(d, [["frontimage[ns][0]"]]))
     if info["name"] in catalog.SIDEWALK_GATES:  # 築地塀に合わせた門（#1717）: 門と脇の塀を 1/2 に縮めて見せる
-        return gate_picture(layers(d, [["frontimage[ns][0]"]]))
+        white = info["name"] in catalog.SIDEWALK_GATE_WHITE  # 白砂の境内用は、下に白砂を敷いて見分ける（#1752。札の字は同じ）
+        return gate_picture(layers(d, [["frontimage[ns][0]"]]), layers(d, [["image[ns][0]"]]) if white else None)
     if info["name"] in catalog.SIGN_TORII:  # 鳥居の標識（#1595）も同じ
         return torii_picture(layers(d, keys))
     if info["name"] in catalog.PLAZA_ITEMS:  # 歩道・広場の小物（#1456）: 等倍で、物の足元まで見せる
@@ -641,9 +642,18 @@ def torii_picture(c):
     return down(center_crop(solid, ICON * SCALE * 3), SCALE * 3)
 
 
-def gate_picture(c):
-    """築地塀に合わせた門（#1717）のアイコン。影を除いた門を 1/2 にして中央に置く（脇の塀の端は切れる）"""
+def gate_picture(c, ground=None):
+    """築地塀に合わせた門（#1717）のアイコン。影を除いた門を 1/2 にして中央に置く（脇の塀の端は切れる）。
+    ground は白砂の境内用の版（#1752）の足元の絵。門の位置は ground が無いときと同じにして、下に敷く"""
     solid = np.where((c[..., 3] > 0.9)[..., None], c, 0)
+    if ground is not None:
+        ys, xs = np.nonzero(solid[..., 3] > 0.05)
+        size = ICON * SCALE * 2
+        x0, y0 = size // 2 - (xs.min() + xs.max()) // 2, size // 2 - (ys.min() + ys.max()) // 2
+        out = np.zeros((size, size, 4), np.float32)
+        over(out, ground, x0, y0)
+        over(out, solid, x0, y0)
+        return down(out, SCALE * 2)
     return down(center_crop(solid, ICON * SCALE * 2), SCALE * 2)
 
 

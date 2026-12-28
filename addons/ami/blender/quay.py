@@ -30,6 +30,7 @@ OUT = {"S": (0, -1), "E": (1, 0), "N": (0, 1), "W": (-1, 0)}
 # 地の色・目地・汚れは weathered_concrete.py が重ねる（#1731）。JOINT は影を取る地面だけに使う
 TOP, AMP, JOINT = (0.648, 0.640, 0.618), 0.035, (5.0, 0.15, 0.74)
 STOP, STOP_W = (0.55, 0.545, 0.53), 0.62
+COPE_K = 1.06                             # 横の面の上の縁の線の明るさ（すぐ上の天端の画素の何倍か）
 STOP_H = {"S": 0.44, "E": 0.44, "N": 0.78, "W": 0.78}   # 奥の辺は、縁に沿って出る pak の柵（約 6px）を隠す高さ
 BOLLARD, BOLLARD_K = (0.018, 0.019, 0.022), 0.80
 BOLLARD_PROFILE = ((0.50, 0), (0.50, 0.10), (0.36, 0.15), (0.34, 0.40), (0.60, 0.52), (0.64, 0.66), (0.52, 0.80), (0.26, 0.86))  # (半径, 高さ)
@@ -215,7 +216,7 @@ def side_face(water, wall):
         v = [(out, -HALF, H), (out, HALF, H), (out, lo, 0.0)]
     else:               # 南の面
         v = [(-HALF, -out, H), (HALF, -out, H), (lo, -out, 0.0)]
-    return C.mesh_object("side", v, [(0, 1, 2)], wall)
+    return C.mesh_object("side", v, [(0, 2, 1)], wall)   # 面の表を外へ向ける
 
 
 # ---------------------------------------------------------------- セル
@@ -246,7 +247,7 @@ def draw_cell(name, kind, layout, season, snow_material, parts=None):
     else:
         obs = corner_stop(SIDES[kind][layout], zt, snow) if kind == "inner" else edge_parts(sides, zt, snow)
     if kind == "stop":
-        obs = obs + [side_face(sides, wall_material(zb, tide=False))]
+        obs = obs + [side_face(sides, wall_material(zb))]
     cell = f"{name}_{layout}{'_snow' if season else ''}"
     img = R.load_rgba8(render_cell(cell)).copy()
     dia = _ground_mask(None, None, CY - (LIFT if dock else 0))
@@ -267,7 +268,20 @@ def draw_cell(name, kind, layout, season, snow_material, parts=None):
         img[dia] = R.load_rgba8(render_cell(cell + "_ext"))[dia]
     keep &= img[..., 3] > 0   # 菱形の縁で覆いが半分に足りない画素も、色は描けているので残す
     img[..., 3] = np.where(keep, 255, 0)
+    if kind == "stop":
+        cope(img, dia, sides)
     return img
+
+
+def cope(img, dia, water):
+    """横の面（side_face）の上の縁に、天端の端の明るい線を 1 画素入れる。壁と読めるように（#1752）"""
+    for x in range(CELL // 2, CELL) if water in "SN" else range(CELL // 2):
+        rows = np.nonzero(dia[:, x])[0]
+        if len(rows) == 0:
+            continue
+        y = rows[-1] + 1
+        if y + 1 < CELL and img[y, x, 3] and img[y + 1, x, 3]:   # 面が 1 画素しか無い先の端には入れない
+            img[y, x, :3] = np.minimum(img[y - 1, x, :3].astype(int) * COPE_K, 255).astype(np.uint8)
 
 
 # ---------------------------------------------------------------- pak の柵を隠す
