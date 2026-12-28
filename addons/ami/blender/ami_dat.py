@@ -2309,11 +2309,11 @@ def guideway_station_dat_text(name):
 
 
 # 駅の橋（#1766）。橋は道路の升のバス停、階段は歩道（船の way）の升の停留所。16 配置: ビット 0 = way の向き、ビット 3 = 側
-# （橋は道路の両側へ同じ形なので使わない。階段は降りる向き）。値は AMI の小さいバス停（駅前ロータリー）と同じで、cost・maintenance は書かない
+# （橋は寄せる側。階段は道路の側）。値は AMI の小さいバス停（駅前ロータリー）と同じで、cost・maintenance は書かない
 def guideway_footbridge_dat_text(name):
     stairs = name in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS
-    columns = 4 if stairs else 2
-    cells = [(key, layout, 0, 0, season, (2 * season + row, (layout & 1) + (2 if stairs and layout & 8 else 0)))
+    columns = 4
+    cells = [(key, layout, 0, 0, season, (2 * season + row, (layout & 1) + (2 if layout & 8 else 0)))
              for row, key in enumerate(("backimage", "frontimage")) for layout in range(16) for season in (0, 1)]
     what = "新交通の駅の橋の階段。歩道の升に置く" if stairs else "新交通の駅の橋。道路の升に置くバス停"
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（guideway_footbridge.py）", name, 1900, "stop",
