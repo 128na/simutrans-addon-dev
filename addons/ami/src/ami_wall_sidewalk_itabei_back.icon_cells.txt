@@ -1,0 +1,3 @@
+# 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
+ami_wall_sidewalk_itabei_back cursor 0 1 0191c8aa9ac87ca68da01e0adec66d8113fa631fb62023def87df1af8c280047
+ami_wall_sidewalk_itabei_back icon 0 0 a08bbdca13a4760dbbc4400bd44e9d7ee6df9d777f442024ea460072470318ec
