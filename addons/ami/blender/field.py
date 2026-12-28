@@ -5,7 +5,9 @@
 
 - 升 1 つ分の高さと色の面を作り、画面の左からの光と影を付けてから、画面の点ごとに手前から見える所を探す。
   畝の丸み・株の頭・溝の影は、どれもこの高さから出る
-- 面は周期 1 なので、畝に沿う向きは升の境をまたいで続く。畝を横切る向きは、畦の内側に畝を収める
+- 面は周期 1 なので、畝に沿う向きは升の境をまたいで続く。畝を横切る向きは、升の縁（茶は畦、畑は土の通路）の内側に畝を収める
+- 畑の升の縁は、畝間より少し広い土の通路。田と同じ緑の畦にすると、広く敷いたときに田の色替えに見える
+- 南北の畝は、見える側が日陰になる。東西の畝と同じ明るさになるように、光の濃さを合わせる（_shade_view）
 - 高さの px は画面の縦の画素（pak128）
 """
 from functools import lru_cache
@@ -22,7 +24,7 @@ TRUE = 90.5                    # 升の 1 辺の、縮まない長さ（px）。
 RISE = 0.866                   # 高さが画面で縮む割合
 SUN = np.array((-0.50, 0.50, 0.71))      # 光の来る向き（u, v, 上）。画面の左
 #       畝の数, いちばん奥の畝の芯 t, いちばん手前の畝の芯 t
-ROWS = {"leaf": (6, 0.115, 0.895), "soil": (8, 0.095, 0.905), "negi": (5, 0.145, 0.890), "tea": (5, 0.135, 0.865)}
+ROWS = {"leaf": (6, 0.103, 0.906), "soil": (8, 0.085, 0.918), "negi": (5, 0.130, 0.908), "tea": (5, 0.135, 0.865)}
 
 
 # ---------------------------------------------------------------- 面の部品（配列は [t, s]）
@@ -80,12 +82,12 @@ def tint(col, amount, c=(1.0, 1.0, 0.8)):
 # ---------------------------------------------------------------- 畑土
 #        畝の土               溝の土
 EARTH = {
-    SUMMER: (rgb(134, 108, 80), rgb(108, 86, 64)),
-    AUTUMN: (rgb(126, 101, 76), rgb(101, 80, 61)),
-    WINTER: (rgb(146, 124, 98), rgb(120, 101, 80)),
-    SPRING: (rgb(128, 102, 77), rgb(102, 81, 61)),
+    SUMMER: (rgb(146, 128, 88), rgb(121, 105, 73)),
+    AUTUMN: (rgb(140, 122, 85), rgb(116, 100, 70)),
+    WINTER: (rgb(150, 133, 97), rgb(126, 111, 81)),
+    SPRING: (rgb(144, 125, 85), rgb(119, 102, 70)),
 }
-WHITE = rgb(231, 231, 242)
+WHITE = rgb(231, 231, 241)
 
 
 def earth(season, bed, k=1.0):
@@ -93,17 +95,17 @@ def earth(season, bed, k=1.0):
     if season == SNOW:
         return flat(WHITE)
     top, low = EARTH[season]
-    return tint(mix(flat(low), top, bed), 3.5 * blur_noise(21, 9, 0.5) + 3.0 * blur_noise(22, 3)) * k
+    return tint(mix(flat(low), top, bed), 1.8 * blur_noise(21, 9, 0.5) + 3.0 * blur_noise(22, 3)) * k
 
 
 # ---------------------------------------------------------------- 4 つの畑。どれも (高さ px, 色) を返す
 #         株の半径, 高さ, 外の葉              玉・芯
 LEAF = {
-    SUMMER: (4.9, 4.0, rgb(92, 134, 62), rgb(154, 184, 104)),
-    AUTUMN: (4.9, 4.4, rgb(96, 134, 72), rgb(178, 194, 122)),
-    WINTER: (4.3, 3.4, rgb(104, 128, 88), rgb(156, 174, 128)),
-    SPRING: (3.2, 2.4, rgb(104, 148, 62), rgb(154, 188, 92)),
-    SNOW: (4.4, 3.4, rgb(112, 134, 98), rgb(233, 235, 244)),
+    SUMMER: (6.3, 3.6, rgb(98, 140, 62), rgb(142, 176, 92)),
+    AUTUMN: (6.2, 3.9, rgb(102, 138, 72), rgb(168, 186, 114)),
+    WINTER: (5.6, 3.1, rgb(114, 131, 84), rgb(144, 157, 108)),
+    SPRING: (5.0, 2.4, rgb(122, 166, 66), rgb(160, 196, 92)),
+    SNOW: (4.7, 3.0, rgb(136, 154, 120), rgb(233, 234, 243)),
 }
 
 
@@ -113,7 +115,7 @@ def leaf(season):
     h = 1.5 * bed + 0.16 * blur_noise(23, 3) * (season != SNOW)
     col = earth(season, bed)
     radius, high, outer, heart = LEAF[season]
-    ds, dd, pick = plants(s, row, d, 9, 31, 0.55)
+    ds, dd, pick = plants(s, row, d, 8, 31, 0.5)
     size, tone, turn = radius * pick(0.86, 1.08), pick(-1, 1), pick(0, 6.28)
     r, a = np.hypot(ds, dd) / size, np.arctan2(dd, ds)
     rim = r * (1 + 0.09 * np.cos(5 * a + turn))            # 外の葉の波打つ縁
@@ -121,17 +123,20 @@ def leaf(season):
     ball = dome(r / 0.62)                                  # 巻いた玉
     body = 0.52 * dome(rim, 2.4) + 0.48 * ball
     h = np.where(on, h + high * body, h)
-    green = mix(flat(outer), heart, 0.15 + 0.85 * step(ball, 0.15, 0.95))
-    green = tint(green * (1 - 0.13 * step(np.cos(5 * a + turn), 0.1, 0.9) * step(r, 0.45, 0.8))[..., None], tone * 5)
+    if season == SNOW:                                     # 株の頭に雪が載り、縁の葉だけがのぞく
+        green = mix(flat(outer), heart, step(dome(rim) + pick(-0.04, 0.16), 0.46, 0.74))
+    else:
+        green = mix(flat(outer), heart, 0.15 + 0.85 * step(ball, 0.05, 1.0))
+    green = tint(green * (1 - 0.09 * step(np.cos(5 * a + turn), 0.1, 0.9) * step(r, 0.45, 0.8))[..., None], tone * 5)
     return h, np.where(on[..., None], green, col)
 
 
 #        芽の半径, 高さ, 色, 残す割合
 SPROUT = {
-    SUMMER: (2.3, 1.6, rgb(104, 138, 66), 0.92),
-    AUTUMN: (1.7, 0.8, rgb(142, 134, 78), 0.30),
+    SUMMER: (2.6, 1.8, rgb(106, 142, 64), 1.0),
+    AUTUMN: (1.7, 0.8, rgb(146, 140, 80), 0.30),
     WINTER: None,
-    SPRING: (1.7, 1.3, rgb(128, 162, 78), 0.88),
+    SPRING: (1.6, 1.0, rgb(142, 174, 84), 0.92),
     SNOW: None,
 }
 
@@ -146,9 +151,9 @@ def soil(season):
         spots = blur_noise(25, 2.4, 2.0)
         spots = spots - blur(spots, 16)                    # 大きな濃淡を抜く（残すと、升ごとのくり返しが見える）
         bare = step(round_, 0.72, 1.0) * step(spots / spots.std(), 0.1, 2.0)      # 畝の頭にだけ、点々と土がのぞく
-        return h, mix(flat(WHITE), rgb(140, 124, 110), 0.50 * bare)
+        return h, mix(flat(WHITE), rgb(176, 168, 156), 0.45 * bare)
     h = 2.7 * round_ ** 0.8 + 0.30 * clod * (0.4 + 0.6 * round_)
-    col = earth(season, round_, 0.80 if season != WINTER else 0.84)      # 葉物の畑より黒い土
+    col = earth(season, round_, 0.96)
     if SPROUT[season]:
         radius, high, green, keep = SPROUT[season]
         ds, dd, pick = plants(s, row, d, 12, 32, 0.5)
@@ -163,11 +168,11 @@ def soil(season):
 
 #        畝の高さ, 葉の高さ, 葉の広がり, 葉の色, 葉先の色
 NEGI = {
-    SUMMER: (1.8, 4.0, 1.1, rgb(88, 134, 90), rgb(128, 166, 112)),
-    AUTUMN: (3.0, 5.6, 1.5, rgb(80, 124, 92), rgb(124, 160, 120)),
-    WINTER: (3.6, 5.2, 1.5, rgb(86, 122, 96), rgb(156, 164, 118)),
-    SPRING: (3.2, 5.4, 1.5, rgb(92, 136, 88), rgb(134, 168, 112)),
-    SNOW: (3.2, 4.8, 1.3, rgb(92, 124, 100), rgb(190, 202, 190)),
+    SUMMER: (2.2, 4.6, 2.1, rgb(84, 132, 74), rgb(152, 188, 112)),
+    AUTUMN: (3.2, 5.6, 1.8, rgb(76, 122, 76), rgb(148, 180, 116)),
+    WINTER: (3.8, 5.2, 1.7, rgb(84, 120, 80), rgb(170, 178, 118)),
+    SPRING: (3.4, 5.4, 1.8, rgb(88, 136, 74), rgb(156, 188, 112)),
+    SNOW: (3.2, 3.9, 1.0, rgb(112, 140, 108), rgb(214, 221, 216)),
 }
 
 
@@ -177,17 +182,20 @@ def negi(season):
     bank = 1 - step(np.abs(d), pitch * 0.12, pitch * 0.44)               # 土寄せの斜面と深い溝
     h = mound * bank + 0.18 * blur_noise(26, 2.6) * (season != SNOW)
     col = earth(season, bank)
+    if season != SNOW:
+        col = col * (0.93 + 0.12 * bank)[..., None]                      # 乾いて明るい畝の頭と、湿った溝
     top = np.zeros((N, N))
     lit = np.zeros((N, N))
     for n in range(3):                                                   # 細い葉を 3 重に。1 本ずつ高さと傾きを変える
         ds, dd, pick = plants(s, row, d, 19, 33 + n, 0.9)
         dd = dd - pick(-spread, spread)
         r = np.hypot(ds / 1.15, dd / 1.05)
-        one = np.where(r < 1, high * pick(0.62, 1.0) * dome(r, 3), 0)
+        there = pick(0, 1) < (0.55 if season == SNOW else 1)             # 雪の下に埋もれた葉は描かない
+        one = np.where((r < 1) & there, high * pick(0.62, 1.0) * dome(r, 3), 0)
         lit = np.where(one > top, pick(-1, 1), lit)
         top = np.maximum(top, one)
     on = top > 0
-    blade = tint(mix(flat(green), tip, step(top / high, 0.55, 0.98) * 0.8), lit * 9)
+    blade = tint(mix(flat(green), tip, step(top / high, 0.50, 0.92) * 0.9), lit * 9)
     h, col = np.where(on, h + top, h), np.where(on[..., None], blade, col)
     if season == SPRING:                                                 # ネギ坊主
         ds, dd, pick = plants(s, row, d, 8, 37, 1.4)
@@ -204,7 +212,7 @@ TEA = {
     AUTUMN: (rgb(52, 78, 42), rgb(82, 110, 56), rgb(106, 128, 68), rgb(112, 94, 64)),
     WINTER: (rgb(58, 74, 44), rgb(90, 102, 60), rgb(114, 118, 74), rgb(168, 150, 104)),    # 間に敷いた枯れ草
     SPRING: (rgb(62, 98, 44), rgb(124, 158, 66), rgb(160, 184, 90), rgb(100, 86, 58)),
-    SNOW: (rgb(88, 110, 80), rgb(232, 234, 244), rgb(236, 237, 246), rgb(216, 220, 234)),
+    SNOW: (rgb(120, 140, 108), rgb(232, 233, 242), rgb(236, 237, 246), rgb(222, 224, 235)),
 }
 
 
@@ -219,22 +227,24 @@ def tea(season):
     h = np.where(on, 6.2 * round_ + (0.20 * tuft + 0.12 * clump) * round_, 0.0)
     col = tint(flat(gap), 5 * blur_noise(29, 3))
     if season == SNOW:
-        cover = step(round_ + 0.05 * clump + 0.05 * tuft, 0.62, 0.80)
+        ahead = 0.09 * (row == ROWS["tea"][0] - 1)                         # いちばん手前の畝は裾まで見えるので、雪を低くまで載せる
+        cover = step(round_ + ahead + 0.05 * clump + 0.05 * tuft, 0.30, 0.54)
         bush = mix(tint(flat(side), 5 * tuft), top, cover)
     else:
         bush = mix(flat(side), top, step(round_, 0.45, 0.92))
         bush = mix(bush, bud, 0.8 * step(round_, 0.7, 1.0) * step(tuft + 0.5 * clump, -0.2, 1.8))
         bush = tint(bush, 3.0 * clump)
-    bush = bush * (0.68 + 0.32 * step(round_, 0.1, 0.85))[..., None]     # 裾は葉の陰で暗い。畝の丸みがどの向きでも見える
+    under = 0.84 if season == SNOW else 0.68
+    bush = bush * (under + (1 - under) * step(round_, 0.1, 0.85))[..., None]     # 裾は葉の陰で暗い。畝の丸みがどの向きでも見える
     return h, np.where(on[..., None], bush, col)
 
 
 # ---------------------------------------------------------------- 光と影、画面への写し
-SHADE = {SNOW: (rgb(0.81, 0.81, 0.83), 0.18)}                            # (日陰の明るさ, 日なたで足す明るさ)
+SHADE = {SNOW: (rgb(0.86, 0.86, 0.868), 0.13)}                            # (日陰の明るさ, 日なたで足す明るさ)
 
 
 def lit_field(kind, season, along_u):
-    """升 1 つの (高さ, 光を付けた色)。配列は [v, u]"""
+    """升 1 つの (高さ, 色と光)。配列は [v, u]。最後の軸は、光を付ける前の色 3 つと光の強さ 3 つ"""
     h, col = globals()[kind](season)
     h = np.maximum(h, 0)
     if not along_u:
@@ -251,7 +261,8 @@ def lit_field(kind, season, along_u):
         block = np.maximum(block, step(over, 0.0, 0.7))
     ambient, sun = SHADE.get(season, (rgb(0.70, 0.70, 0.69), 0.34))
     low = np.clip(0.11 * (blur(h, 9) - h), 0, 0.32) * (0.4 if season == SNOW else 1)      # 溝と株の根元は、空の光も届きにくい
-    return h, col * (ambient + (sun * np.minimum(facing, 1.35) * (1 - 0.8 * block))[..., None]) * (1 - low)[..., None]
+    light = (ambient + (sun * np.minimum(facing, 1.35) * (1 - 0.8 * block))[..., None]) * (1 - low)[..., None]
+    return h, np.concatenate([col, light], axis=2)
 
 
 def view(h, col):
@@ -269,6 +280,43 @@ def view(h, col):
     return out, np.maximum(seen, 0)
 
 
+@lru_cache(maxsize=None)
+def _shade_view(kind, season, along_u):
+    """画面の点ごとの (光を付けた色, 高さ)。南北の畝は、升の平均の明るさが東西の畝と同じになるまで、光の濃淡を弱める"""
+    out, high = view(*lit_field(kind, season, along_u))
+    col, light = out[..., :3], out[..., 3:]
+    if along_u:
+        return col * light, high
+    inside = (paddy.U >= 0) & (paddy.U < 1) & (paddy.V >= 0) & (paddy.V < 1)
+    goal = _shade_view(kind, season, True)[0][inside].mean()
+    col_in, light_in = col[inside], light[inside]
+    lo, hi = 0.55, 1.4                                                   # 濃淡の強さ（光の強さに掛ける指数）
+    for _ in range(12):
+        p = (lo + hi) / 2
+        lo, hi = (lo, p) if (col_in * light_in ** p).mean() < goal else (p, hi)
+    return col * light ** p * (goal / (col_in * light_in ** p).mean()), high
+
+
+# ---------------------------------------------------------------- 畑の升の縁
+PATH = 2.3                     # 通路の半分の幅（境の線から。px）
+
+
+def path(out, season, along_u):
+    """畑の升の縁の、踏みならした土の通路。畝間の土とひと続きに見える色で、縁をぼかす"""
+    s, t = (paddy.U, paddy.V) if along_u else (paddy.V, paddy.U)
+    d = np.abs(t - np.rint(t)) * SIDE / (PATH * (1 + 0.12 * paddy.line_noise(s, 62, 2, 9)))
+    if season == SNOW:
+        col = flat_like(rgb(226, 226, 237), out)
+    else:
+        top, low = EARTH[season]
+        col = flat_like(mix(low, top, np.array(0.62)) * 0.97, out) + (2.5 * paddy.line_noise(s, 63, 3, 11))[..., None]
+    return mix(out, col, 1 - step(d, 0.55, 1.15))
+
+
+def flat_like(c, out):
+    return np.broadcast_to(c, out.shape).astype(float)
+
+
 def cell(kind, season, layout):
     """1 セル（RGBA。uint8）。向き 2・3 は 0・1 と同じ絵"""
     return _cell(kind, season, layout % 2)
@@ -277,10 +325,11 @@ def cell(kind, season, layout):
 @lru_cache(maxsize=None)
 def _cell(kind, season, layout):
     paddy._grid()
-    out, high = view(*lit_field(kind, season, layout % 2 == 0))
-    edged = paddy.ridges(out, season, paddy.EDGES["paddy"][layout])
-    t = paddy.V if layout % 2 == 0 else paddy.U
-    front = (high > 2.2) & (t < 0.5)                                     # 奥の畦には、いちばん奥の畝の葉が少しかぶる
+    along_u = layout % 2 == 0
+    out, high = _shade_view(kind, season, along_u)
+    edged = paddy.ridges(out, season, paddy.EDGES["paddy"][layout]) if kind == "tea" else path(out, season, along_u)
+    t = paddy.V if along_u else paddy.U
+    front = (high > 2.2) & (t < 0.5)                                     # 奥の縁には、いちばん奥の畝の葉が少しかぶる
     out = np.where(front[..., None], out, edged)
     own = paddy.own_ground()[paddy.Y0:paddy.Y1, paddy.X0:paddy.X1]
     im = np.zeros((CELL, CELL, 4), np.uint8)
