@@ -39,17 +39,14 @@ WALL_SNOW = ((0.33, 1.56), (0.30, 1.70), (-0.14, 1.73), (-0.20, 1.60))   # 上�
 FOOT = ((-0.70, 0.0), (-0.70, 0.012), (-1.04, 0.012), (-1.04, 0.0))      # 奥の辺の足元の影の線
 WALL_K = {"sea": 0.97, "top": 1.14, "edge": 0.62, "land": 0.86}         # 面の色（天端に対する倍率）
 FOOT_K, FOOT_SNOW = 0.38, (0.46, 0.48, 0.56)
-JOINT = (5.0, 0.16, 0.70)    # 雪の絵の打ち継ぎ目（間隔・幅・色の倍率）
 GRIME, GRIME_H, STREAK = 0.24, 0.75, 0.16   # 足元の汚れ（割合・高さ）と、縦の面の雨だれ
 REACH = 3.0                  # 影だけを落とす延長の長さ
 
 
-def _wall_material(face, zt, snow):
-    """胸壁の面の材質。海の側は下の岸壁の壁と続くので、雪でも夏と同じ（ほかの面は、雪の絵では風合いを重ねない）"""
+def _wall_material(face, zt):
+    """胸壁の面の材質。雪の絵でも夏と同じ（打ち継ぎ目の位置が季節で変わらない。上面の雪は WALL_SNOW が覆う）"""
     name, rgb = f"ami_breakwater_{face}_{'stop' if zt else 'low'}", tuple(v * WALL_K[face] for v in quay.TOP)
     look = dict(rough=0.92, streak=STREAK if face in ("sea", "land") else 0.0, grime=GRIME, grime_z=(zt, zt + GRIME_H))
-    if snow and face != "sea":
-        return core.tiled_concrete_material(name, rgb, quay.AMP, 3.0, joint=JOINT, **look)
     if face in ("top", "edge"):
         return W.material(name, rgb, quay.AMP, W.flat, **look)
     return W.material(name, rgb, quay.AMP, lambda: W.wall(False), zb=zt - quay.H, **look)
@@ -90,7 +87,7 @@ def _caster(side, sign, zt, mat):
 def wall_parts(kind, sides, zt, snow):
     """quay.draw_cell に渡す水際の物: 水の側 sides の胸壁"""
     names = ["sea", "top", "edge", "land"]
-    mats = [_wall_material(f, zt, snow) for f in names]
+    mats = [_wall_material(f, zt) for f in names]
     foot = [core.material("ami_breakwater_foot_snow", FOOT_SNOW, 0.95) if snow else core.material("ami_breakwater_foot", tuple(v * FOOT_K for v in quay.TOP), 0.95)]
     layers = [([(d, z) for d, z, _ in WALL], mats, [names.index(f) for _, _, f in WALL])]
     if snow:

@@ -22,7 +22,7 @@ JOINT_AT, JOINT_W, JOINT_K = 2.5, 0.18, 0.64  # 打ち継ぎ目地（1 升に縦
 ALGAE, DRY = (0.38, 0.47, 0.32), (1.46, 1.46, 1.36)   # 壁の潮の線の倍率: 濡れて藻の付いた帯と、その上の乾いた帯
 ALGAE_Z, DRY_Z = 0.46, 0.86                   # 2 つの帯の上の端（壁の下端から）
 WALL_H = 4.4                                  # 縦の面の絵の高さ（壁の下端から。岸壁の壁と胸壁が入る）
-WET = ("net", "pots", "boxes", "boat", "banya", "gear_shed", "market", "cargo")   # 名前にこの語のある升 = 水と魚を扱う
+WET = ("net", "gear_a", "gear_b", "boat", "banya", "gear_shed", "market", "cargo")   # 名前にこの語のある升 = 水と魚を扱う
 WHEELS = ("kei_truck", "forklift", "market", "cargo")                              # 車と荷のある升
 OUT = {"S": (0, -1), "E": (1, 0), "N": (0, 1), "W": (-1, 0)}
 

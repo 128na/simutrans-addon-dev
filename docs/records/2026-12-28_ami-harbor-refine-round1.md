@@ -140,4 +140,8 @@ python -X utf8 blender/refine/combine.py harbor "ground=a,joint=a,wet=a,oil=a,sa
 
 ## 結果どうしたか
 
-選んだ組を本番のコードに入れた（`blender/weathered_concrete.py`。ラウンドの版 `round_harbor.py` は消した。消す前のコミットの件名は "ami: add the harbor refine round (#1731)"）。
+選んだ組を本番のコードに入れた（`blender/weathered_concrete.py`。ラウンドの版 `round_harbor.py` は消した。消す前のコードは、#1731 の PR のコミット "ami: add the harbor refine round (#1731)" にある。main へはまとめて 1 コミットで入るので、PR の側で引く）。
+
+上の組のコマンドは、段 2 で選んでもらうために描いた組（`rust=a,dirt=a` 入り）で、`02_pick_scene_1x.png` もその組の画面。選ばれた `rust=0,dirt=0` の組は描き分けの版を作らず、本番のコードに直接入れた。
+
+PR の前のレビューで 2 つ直した（2026-12-28）: 魚箱とかごの升は名前の表（`WET`）に合わず跡が付いていなかったので、表を作りの名前（`gear_a`・`gear_b`）に直した。胸壁の雪の版の目地は古い間隔が残っていたので、夏と同じにした。

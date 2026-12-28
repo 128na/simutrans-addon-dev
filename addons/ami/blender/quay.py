@@ -93,7 +93,7 @@ def _project(m):
     L.new(add.outputs[0], dst)
 
 
-def top_material(name=None, layout=0, sides="", inner=False):
+def top_material(name, layout=0, sides="", inner=False):
     """天端の材質。name・layout は升の汚れの位置を決める名前と向き、sides・inner は水の側（weathered_concrete.stains）"""
     return W.material("ami_quay_top", TOP, AMP, lambda: W.flat() * W.stains(name, layout, sides, inner), f"_{name}_{layout}", rough=0.95)
 
