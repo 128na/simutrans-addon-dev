@@ -825,6 +825,10 @@ ami_sidewalk_pole_back
 Utility pole (back) (AMI)
 ami_sidewalk_pole_front
 Utility pole (front) (AMI)
+ami_sidewalk_gravel
+Sidewalk (grey gravel) (AMI)
+ami_sidewalk_gravel_white
+Sidewalk (white sand) (AMI)
 ami_sidewalk_concrete
 Sidewalk (light concrete) (AMI)
 ami_sidewalk_concrete_road
@@ -1119,6 +1123,10 @@ ami_wall_sidewalk_stone_andon_back
 Stone railing with paper lantern (back) (AMI)
 ami_wall_sidewalk_stone_andon_front
 Stone railing with paper lantern (front) (AMI)
+ami_wall_sidewalk_itabei_back
+Board fence (back) (AMI)
+ami_wall_sidewalk_itabei_front
+Board fence (front) (AMI)
 ami_wall_sidewalk_stone_back
 Stone railing (back) (AMI)
 ami_wall_sidewalk_stone_front
@@ -1395,3 +1403,7 @@ ami_ground_fuel
 Fuel and ground power trucks\n\n(AMI. Station extension: build next to a station. Hold Ctrl while picking the tool to choose the direction. It paints its own apron, so remove any apron from the tile first. It cannot share a tile with the apron light mast. The corner tiles around a large stand are a good spot, clear of the wings.)
 ami_fire_station
 Fire station\n\n(AMI)
+ami_wall_sidewalk_tsuiji_back
+Tsuiji earthen wall (back) (AMI)
+ami_wall_sidewalk_tsuiji_front
+Tsuiji earthen wall (front) (AMI)

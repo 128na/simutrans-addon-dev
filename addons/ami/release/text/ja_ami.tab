@@ -825,6 +825,10 @@ ami_sidewalk_pole_back
 電柱（奥）（AMI）
 ami_sidewalk_pole_front
 電柱（手前）（AMI）
+ami_sidewalk_gravel
+歩道（玉砂利）（AMI）
+ami_sidewalk_gravel_white
+歩道（白砂）（AMI）
 ami_sidewalk_concrete
 歩道（明るいコンクリート）（AMI）
 ami_sidewalk_concrete_road
@@ -1119,6 +1123,10 @@ ami_wall_sidewalk_stone_andon_back
 石の欄干と行灯（奥）（AMI）
 ami_wall_sidewalk_stone_andon_front
 石の欄干と行灯（手前）（AMI）
+ami_wall_sidewalk_itabei_back
+板塀（奥）（AMI）
+ami_wall_sidewalk_itabei_front
+板塀（手前）（AMI）
 ami_wall_sidewalk_stone_back
 石の欄干（奥）（AMI）
 ami_wall_sidewalk_stone_front
@@ -1395,3 +1403,7 @@ ami_ground_fuel
 給油車と電源車\n\n（AMI。駅の隣に置く付属の建物。向きは Ctrl を押しながら道具を選んで決める。足元はエプロンなので、先にエプロンを敷いたマスは撤去してから建てる。照明塔とは同じマスに置けない。翼の下に隠れにくい、大型の駐機場の周りの角のマスがおすすめ）
 ami_fire_station
 消防車庫\n\n（AMI）
+ami_wall_sidewalk_tsuiji_back
+築地塀（奥）（AMI）
+ami_wall_sidewalk_tsuiji_front
+築地塀（手前）（AMI）
