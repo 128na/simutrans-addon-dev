@@ -84,7 +84,7 @@ class GuidewayDatTest(unittest.TestCase):
 
     def test_footbridge_side_matches_stairs(self):
         # 地面の陰（黒の半透明）の重心が道に沿う向きのどちら側かで見る。橋は側（列 c と c^2）で反対へ寄る
-        # 階段の陰は踊り場の下が主に見える。右の階段の列 c は、側が反対の橋（列 c^2）の端に踊り場が当たり、左の階段は逆
+        # 階段の陰は踊り場の下が主に見える。右も左も、階段の列 c は側が反対の橋（列 c^2）の端に踊り場が当たる（建てた直後の階段の側は橋の反対。#1778）
         import numpy as np
         from PIL import Image
 
@@ -102,7 +102,7 @@ class GuidewayDatTest(unittest.TestCase):
         deck, right, left = (sides(name) for name in NAMES[-3:])
         self.assertEqual([deck[c ^ 2] for c in range(4)], [-x for x in deck])
         self.assertEqual(right, [deck[c ^ 2] for c in range(4)])
-        self.assertEqual(left, deck)
+        self.assertEqual(left, right)
 
     def test_footbridge_blocks_elevated_ways(self):
         # 建物の高さは奥の絵の上端で決まる。3 段（上端がセルの y16 以下）より低いと、2 段の高架を橋の中に通せる
