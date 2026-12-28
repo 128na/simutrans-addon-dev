@@ -1,6 +1,6 @@
 # 新交通の作り（#1702）
 
-日暮里・舎人ライナーのような、1 マス複線の軽い高架の新交通。軌道は monorail の高架の way で、1 マスが上下 2 本の走行路になる（車両オフセット量）。範囲と pak の分け方は [ADR 0061](../../../../docs/adr/0061-ami-add-guideway-transit.md)、案と寸法の経緯は[下見の記録](../../../../docs/records/2026-12-28_ami-guideway-survey.md)と[仮の試しの記録](../../../../docs/records/2026-12-28_ami-guideway-trial.md)。pak は `ami_guideway.pak` で、全部入りの `ami.pak` には入らない（`pack/build.py` の `KINDS`・`belongs`）。v1.20 から配る（信号機は v1.21 から）。
+日暮里・舎人ライナーのような、1 マス複線の軽い高架の新交通。軌道は monorail の高架の way で、1 マスが上下 2 本の走行路になる（車両オフセット量）。範囲と pak の分け方は [ADR 0061](../../../../docs/adr/0061-ami-add-guideway-transit.md)、案と寸法の経緯は[下見の記録](../../../../docs/records/2026-12-28_ami-guideway-survey.md)と[仮の試しの記録](../../../../docs/records/2026-12-28_ami-guideway-trial.md)。pak は `ami_guideway.pak` で、全部入りの `ami.pak` には入らない（`pack/build.py` の `KINDS`・`belongs`）。v1.20 から配る。
 
 | 名前 | 中身 |
 |---|---|
