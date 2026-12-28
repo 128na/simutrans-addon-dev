@@ -532,7 +532,7 @@ def _runway_runs(r):
 
 
 def _taxi_distance(r):
-    """誘導路の升の、黄色の線からの距離"""
+    """誘導路の升の、車輪の帯の中心（直線・カーブは黄色の線、交差点はまっすぐの中心線）からの距離"""
     if is_corner(r):
         cu, cv = _corner_at(r)
         return np.abs(np.hypot(U - cu, V - cv) - 0.5)
@@ -590,7 +590,7 @@ def _way_face(kind, side, r):
 
 
 class Paint:
-    """升の面の、色の表の番号 key と、表の中の位置 val。grain は粒を入れる面の種類（airport_grain の番号。線・目地・雪・染みは 0）、
+    """升の面の、色の表の番号 key と、表の中の位置 val。grain は粒を入れる面の種類（airport_grain の番号。線・目地・雪は 0）、
     dark はアスファルトの帯・跡の濃さ（粒の割合。縁は 0〜1 の間）"""
 
     def __init__(self):
@@ -744,7 +744,7 @@ def _grained(rgb, face, snow, cy, origin):
 
 
 def _lamps(kind, side, r):
-    """way の升の夜の灯り: [(特殊色の名前, u, v, 幅 px, 高さ px)]。滑走路の縁の線に白を 1 升に 2 つ、誘導路の黄色の線に暖色を置く（直線・カーブは 2 つ、ほかは辺の数だけ）"""
+    """way の升の夜の灯り: [(特殊色の名前, u, v, 幅 px, 高さ px)]。滑走路の縁の線に白を 1 升に 2 つ、誘導路の黄色の線に暖色を置く（直線・カーブは 2 つ、行き止まり・十字は辺の数だけ、T 字は 4 つ）"""
     a_, out = arms(r), []
     if kind == "rw_shoulder" and a_:
         ns = side[0] == "ns"

@@ -80,6 +80,19 @@ class GuideLineTest(unittest.TestCase):
         self.assertEqual(A.runway_colour(r, 0.5, 0.25), "asphalt")   # 前の直線の枝は無い
         for u in np.linspace(0.201, 0.799, 40):   # 中心の破線は、弧が重なっても白のまま
             self.assertEqual(A.runway_colour(r, u, 0.5), "white")
+        self.assertTrue(A._on_turn(r, 0.79, 0.47))   # 弧と破線が重なる点
+        self.assertEqual(A.runway_colour(r, 0.79, 0.47), "white")
+        for turn, (u, v) in self.TURNS.items():   # 十字も 4 つの弧
+            self.assertEqual(A.runway_colour(15, u, v), "yellow", turn)
+
+    def test_apron_line_keeps_the_yellow_lines_on_the_pavement(self):
+        for r in (N | E | S, 15):
+            u, v = self.TURNS[N | E]
+            self.assertEqual(A.apron_line_colour(r, u, v), "yellow")
+            self.assertNotEqual(A.apron_line_colour(r, 0.25, 0.25), "yellow")
+            colours = {tuple(c) for c in paint("apron_line", None, r, False).reshape(-1, 3)}
+            self.assertIn(A.YELLOW_PAINT, colours)
+            self.assertTrue(colours & {tuple(c) for c in A.PAVE["concrete"]})
 
     def test_apron_has_no_stains(self):
         greys = {tuple(c) for c in A.PAVE["concrete"]}
@@ -94,6 +107,7 @@ class GuideLineTest(unittest.TestCase):
         self.assertEqual({A._mask_of(name) for name in A._CELLS.values()}, set(range(16)))
 
     def test_junction_lamps_sit_on_the_lines(self):
+        self.assertEqual(len(A._lamps("taxiway", None, N | E | S)), 4)   # まっすぐの 2 辺に 1 つずつ、弧に 2 つ
         for r in range(1, 16):
             for name, u, v, w, h in A._lamps("taxiway", None, r):
                 with self.subTest(r=r, u=u, v=v):
