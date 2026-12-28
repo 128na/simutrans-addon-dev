@@ -1,10 +1,10 @@
 // AMI の新交通の駅の橋（#1766・#1794）の見本。ingame/game.sh で flat_1024_left_3.sve に流す（雪は SNOW=1 で OX が降雪の台地になる）。
 // 返り値の先頭が ok なら全部建って、橋と階段が駅と同じ停留所になった。
 // 区画。原点 (OX, OY)。
-//   A（東西の 6 車線。一般道路 y=9..11、歩道 y=8・12）: x=8 に橋と階段を両側。南の階段は回転の道具で 1 回。x=16 の歩道には柵を重ねる
-//   B（南北の 6 車線。高速道路 x=29..31、歩道 x=28・32）: y=9 に橋と階段を両側。東の階段は回転 1 回
-//   C（東西の 10 車線。道路 y=30..34、歩道 y=29・35）: x=8 に橋を 2 升ずつ並べる。外側の橋は寄る側が逆になるので回転の道具で 1 回ずつ直し、奥の階段も 1 回回す
-//   D（A と同じ 6 車線。道路 y=20..22、歩道 y=19・23）: 橋を回転の道具で反対の側へ寄せ、A と右・左を入れ替えた階段を置く
+//   A（東西の 6 車線。一般道路 y=9..11、歩道 y=8・12）: x=8 に橋と階段を両側（北は右、南は左。回さない）。x=16 の歩道には柵を重ねる
+//   B（南北の 6 車線。高速道路 x=29..31、歩道 x=28・32）: y=9 に橋と階段を両側（西は右、東は左。回さない）
+//   C（東西の 10 車線。道路 y=30..34、歩道 y=29・35）: x=8 に橋を 2 升ずつ並べる。外側の橋は寄る側が逆になるので回転の道具で 1 回ずつ直してから、階段を置く
+//   D（A と同じ 6 車線。道路 y=20..22、歩道 y=19・23）: 橋を回転の道具で反対の側へ寄せ、A と右・左を入れ替えた階段を置く（回さない）
 local OX = 100;
 local OY = 100;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
@@ -30,7 +30,6 @@ way(SW, 0, 8, 18, 8); way(SW, 0, 12, 18, 12);
 way(GW, 0, 10, 18, 10);
 foreach (x in [7, 8, 9]) station(x, 10);
 stop(FB, 8, 9); stop(FS, 8, 8); stop(FB, 8, 11); stop(FL, 8, 12);
-tr("rotate A", @() rot.work(pl, g(8, 12)));
 local fence = null;
 foreach (d in wayobj_desc_x.get_available_wayobjs(wt_water)) if (d.get_name() == "ami_wall_sidewalk_single") fence = d;
 tr("fence", @() command_x.build_wayobj(pl, g(14, 8), g(18, 8), fence));
@@ -42,15 +41,15 @@ way(SW, 28, 0, 28, 18); way(SW, 32, 0, 32, 18);
 way(GW, 30, 0, 30, 18);
 foreach (y in [8, 9, 10]) station(30, y);
 stop(FB, 29, 9); stop(FS, 28, 9); stop(FB, 31, 9); stop(FL, 32, 9);
-tr("rotate B", @() rot.work(pl, g(32, 9)));
 
 // C
 foreach (y in [30, 31, 32, 33, 34]) way("ami_road_general", 0, y, 18, y);
 way(SW, 0, 29, 18, 29); way(SW, 0, 35, 18, 35);
 way(GW, 0, 32, 18, 32);
 foreach (x in [7, 8, 9]) station(x, 32);
-stop(FB, 8, 31); stop(FB, 8, 30); stop(FS, 8, 29); stop(FB, 8, 33); stop(FB, 8, 34); stop(FL, 8, 35);
-foreach (y in [30, 34, 29]) tr("rotate C " + y, @() rot.work(pl, g(8, y)));
+stop(FB, 8, 31); stop(FB, 8, 30); stop(FB, 8, 33); stop(FB, 8, 34);
+foreach (y in [30, 34]) tr("rotate C " + y, @() rot.work(pl, g(8, y)));
+stop(FS, 8, 29); stop(FL, 8, 35);
 
 // D（A と同じ 6 車線。道路 y=20..22、歩道 y=19・23）: 橋を回転の道具で反対の側へ寄せ、A と右・左を入れ替えた階段を置く
 foreach (y in [20, 21, 22]) way("ami_road_general", 0, y, 18, y);
@@ -61,7 +60,6 @@ foreach (x in [7, 8, 9]) station(x, 21);
 stop(FB, 8, 20); stop(FB, 8, 22);
 foreach (y in [20, 22]) tr("rotate D " + y, @() rot.work(pl, g(8, y)));
 stop(FL, 8, 19); stop(FS, 8, 23);
-tr("rotate D 19", @() rot.work(pl, g(8, 19)));
 
 // 一方通行の標識を橋の両どなりと橋の升に置く（橋の升は置けなくてもよい。結果を返り値の末尾に出す）
 local oneway = null;
