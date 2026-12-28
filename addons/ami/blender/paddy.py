@@ -32,8 +32,14 @@ def _uv(x, y):
     return (a + b + 1) / 2, (b - a + 1) / 2
 
 
-_sy, _sx = np.mgrid[Y0 * SS:Y1 * SS, X0 * SS:X1 * SS]
-U, V = _uv((_sx + 0.5) / SS, (_sy + 0.5) / SS)
+U = V = None                     # 点ごとの地面の座標。numpy を差し替えて render.py を読むテストがあるので、import では作らない
+
+
+def _grid():
+    global U, V
+    if U is None:
+        sy, sx = np.mgrid[Y0 * SS:Y1 * SS, X0 * SS:X1 * SS]
+        U, V = _uv((sx + 0.5) / SS, (sy + 0.5) / SS)
 
 
 def own_ground():
@@ -240,6 +246,7 @@ GRAIN = {SUMMER: 4.0, AUTUMN: 4.5, WINTER: 4.5, SPRING: 1.2, SNOW: 1.2}      # �
 
 def cell(kind, season, layout):
     """1 セル（RGBA。uint8）"""
+    _grid()
     along_u = layout % 2 == 0
     cut = kind == "hasa" and season == AUTUMN
     out = surface(season, cut, *((U, V) if along_u else (V, U)), along_u)
