@@ -36,6 +36,19 @@ class GuidewayDatTest(unittest.TestCase):
             for key in ("[ns]", "[ew]", "[s]", "[e]", "[n]", "[w]"):
                 self.assertFalse([k for k in keys if k.startswith("frontimage" + key)], (name, key))
 
+    def test_snow_keys_match_summer(self):
+        for folder in ("src", "src256"):
+            for name in NAMES[:2]:
+                with open(os.path.join(ROOT, folder, name + ".dat"), encoding="utf8") as f:
+                    pairs = dict(line.strip().split("=", 1) for line in f if "][" in line and "=" in line)
+                summer = {k[:-3]: v for k, v in pairs.items() if k.endswith("[0]")}
+                snow = {k[:-3]: v for k, v in pairs.items() if k.endswith("[1]")}
+                self.assertTrue(summer, (folder, name))
+                self.assertEqual(set(summer), set(snow), (folder, name))
+                for key, value in summer.items():
+                    sheet, row, rest = value.split(".", 2)
+                    self.assertEqual(snow[key], f"{sheet}.{int(row) + 2}.{rest}", (folder, name, key))
+
     def test_station_cells(self):
         # 行 = 2 × 季節 + 奥か手前、列 = layout（guideway_station.py のシート）
         with open(os.path.join(ROOT, "src", "ami_guideway_station.dat"), encoding="utf8") as f:

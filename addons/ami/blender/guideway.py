@@ -1,12 +1,12 @@
 """新交通（ami_guideway_*。#1702）の高架の軌道と車両のシートを描く。1 マスに上下 2 本の走行路が入る。寸法は guideway_dims.py（高架駅と同じ値）。
 
 タイルの中心はセルの (128, 159) で、dat の描画位置は -64,-64（pak128 の画素。256 は倍。ロープウェイと同じ）。並び:
-    軌道  行 0 奥の絵（全部の部品を持つ）・行 1 手前の絵（手前の側壁の、床より上だけ。車両の足元に重なる）。列はロープウェイの索と同じ（ami_dat.ROPEWAY_WAY_COLS）:
+    軌道  行 0 夏の奥（全部の部品を持つ）・行 1 夏の手前（手前の側壁の、床より上だけ。車両の足元に重なる）・行 2 雪の奥・行 3 雪の手前。列はロープウェイの索と同じ（ami_dat.ROPEWAY_WAY_COLS）:
           0 ns・1 ew・2 s・3 e・4 n・5 w・6〜9 1 段の坂（北・西・南・東が上）・10〜13 2 段の坂・14 sw・15 nw・16 ne・17 se・
           18 nse・19 nsw・20 new・21 sew・22 nsew・23 アイコン・24 カーソル
     車両  行 0。列 0〜7 が n・w・s・e・nw・sw・se・ne
-手前を向く側壁の無い列の行 1 は空。アイコンとカーソルのセルは空けておく（icons.py が書く）。
-雪の絵は無い（夏の絵を雪にも使う）。
+手前を向く側壁の無い列の行 1・3 は空。アイコンとカーソルのセルは空けておく（icons.py が書く）。
+雪: 側壁の上・中央の通路・走行路の外の隙間・車止めに積もり、走行路は除雪して地の色が出る。車両に雪の絵は無い。
 
 形は南北の軌道・南の行き止まり・南西の角・南に枝の出る T 字を描いて回す。線の横の座標 u は、南北の軌道では x、角では南西の隅が負。
 """
@@ -21,11 +21,11 @@ from sheetlib import core
 from sheetlib.depot_model import _prism, box, flat, mottled
 
 # ---- 軌道の寸法（高架駅と共有しない物。座標は guideway_dims.py と同じ）
-RUN_W = 1.12              # 走行路の半幅
-TYRE = (0.55, 0.23)       # タイヤの跡の中心（走行路の中心から）と半幅
+RUN_W = 0.92              # 走行路の半幅。両脇に暗い溝を残す
 GUIDE = (1.05, 0.06)      # 案内軌条の中心（同）と半幅
 WALK = 0.74               # 中央の通路の半幅
-HANDRAIL = (0.88, 0.05, 0.40)   # 手すりの中心・太さの半分・上面の高さ。太くすると黄が面に見える
+SLATS = 12                # 通路の格子の横板の数（1 マス）
+HANDRAIL = (0.88, 0.05, 0.40)   # 手すりの中心・太さの半分・上面の高さ。太くすると面に見える
 GIRDER_W = (1.7, 2.3)     # 桁の下と上の半幅。手前の床版の縁に隠れる幅
 END = 4.2                 # 行き止まりの床の端
 STOP_Y = 3.4              # 車止め
@@ -34,18 +34,29 @@ LAP = 0.06                # 隣のマスへ重ねる長さ（継ぎ目の透け�
 PILLAR_R = 0.62           # 柱の半径。6 車線道路の右折車線の横の細い分離帯に立つように、足元は広げない
 STEP = core.H             # 高さ 1 段
 
+# ---- 高架駅（#1703）と共有する材質。駅が import して同じ物を使える
+RUN = mottled("gw_run", (0.66, 0.65, 0.615), 0.03, 2.0, 0.10, stain_scale=0.45)             # 走行路
+RUN_WET = mottled("gw_run_wet", (0.36, 0.36, 0.35), 0.04, 2.0, 0.16, stain_scale=0.45)      # 走行路（雪。溶けて濡れた地の色）
+GROOVE = flat("gw_groove", (0.125, 0.13, 0.135), 0.9)      # 走行路の間と外の溝
+GUIDE_RAIL = flat("gw_guide", (0.27, 0.33, 0.41), 0.6)     # 案内軌条
+GRATE = flat("gw_grate", (0.115, 0.125, 0.13), 0.8)        # 中央の通路の床
+SLAT = flat("gw_slat", (0.16, 0.172, 0.178), 0.8)          # 通路の格子の横板。床との差を大きくすると、線路の枕木に見える
+RAILING = flat("gw_railing", (0.40, 0.42, 0.44), 0.7)      # 手すり
+CAP = flat("gw_cap", (0.92, 0.91, 0.87), 0.8)              # 側壁の天端
+FASCIA = mottled("gw_fascia", (0.70, 0.69, 0.65), 0.03, 2.4, 0.06, streak=0.14, streak_scale=2.0)   # 側壁の面
+DRIP = mottled("gw_drip", (0.56, 0.55, 0.51), 0.05, 2.4, 0.06, streak=0.16, streak_scale=3.0)       # 側壁の継ぎ目の下の雨だれ
+SEAM = flat("gw_seam", (0.36, 0.355, 0.34), 0.9)           # 側壁の継ぎ目
+EDGE = flat("gw_edge", (0.47, 0.46, 0.43), 0.9)            # 床版の下の縁（水切り）の陰
+SNOW = flat("gw_snow", core.SNOW_RGB, 0.9)                 # 側壁の上・通路・溝の雪
+
+# ---- 軌道だけの材質
 CONC = mottled("gw_conc", (0.56, 0.55, 0.515), 0.04, 2.4, 0.04)
-CAP = flat("gw_cap", (0.80, 0.79, 0.75), 0.8)
-FASCIA = mottled("gw_fascia", (0.70, 0.69, 0.65), 0.03, 2.4, 0.05)
 UNDER = flat("gw_under", (0.42, 0.41, 0.39), 0.85)
-PIER = mottled("gw_pier", (0.84, 0.825, 0.775), 0.04, 2.4, 0.06)
-RUN = flat("gw_run", (0.47, 0.465, 0.445), 0.9)
-TYRE_MARK = flat("gw_tyre", (0.365, 0.36, 0.35), 0.9)
-GUIDE_RAIL = flat("gw_guide", (0.16, 0.165, 0.175), 0.7)
-GRATE = flat("gw_grate", (0.27, 0.285, 0.28), 0.8)
-YELLOW = flat("gw_yellow", (0.72, 0.50, 0.10), 0.7)
-SEAM = flat("gw_seam", (0.36, 0.355, 0.34), 0.9)
+PIER = mottled("gw_pier", (0.84, 0.825, 0.775), 0.04, 2.4, 0.08, streak=0.20, streak_scale=2.0, grime=0.22, grime_z=(-2 * core.H, -2 * core.H + 1.3))
 STOP = flat("gw_stop", (0.42, 0.10, 0.06), 0.7)
+SNOW_Z = 0.14             # 床の雪の上面。手すり（下面 0.30）と案内軌条（0.22）より低く
+SNOW_IN = 0.96            # 中央の雪の半幅（手すりの足元まで。走行路との間の溝は残す）
+SNOW_OUT = D.TRACK + GUIDE[0] + GUIDE[1]    # 外の雪の内の縁（外の案内軌条の外）
 
 # ---------------------------------------------------------------- 線と断面
 def straight(u):
@@ -101,37 +112,58 @@ def deck(m, line, a, b, tag="b"):
     m.add(tag, UNDER, sweep(line, [(-lo, -D.GIRDER), (lo, -D.GIRDER), (hi, -D.SLAB), (-hi, -D.SLAB)], a, b))
 
 
-def track(m, line, c, a, b, guides=(-1, 1)):
+def track(m, line, c, a, b):
     """走行路 1 本。c は中心の u"""
-    m.add("b", RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z), a, b))
-    tyres(m, line, c, a, b)
-    for s in guides:
+    run(m, line, c, a, b)
+    for s in (-1, 1):
         u = c + s * GUIDE[0]
         m.add("thin", GUIDE_RAIL, sweep(line, rect(u - GUIDE[1], u + GUIDE[1], 0, D.RUN_Z + 0.10), a, b))
 
 
-def tyres(m, line, c, a, b, lift=0.0):
-    for s in (-1, 1):
-        u = c + s * TYRE[0]
-        m.add("b", TYRE_MARK, sweep(line, rect(u - TYRE[1], u + TYRE[1], D.RUN_Z, D.RUN_Z + 0.015 + lift), a, b))
+def run(m, line, c, a, b, lift=0.0):
+    """走行路の明るい帯。lift は、分岐で重なる 2 本の高さをずらす量"""
+    m.add("b", RUN_WET if m.snow else RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z + lift), a, b))
+
+
+def grating(m, line, a, b):
+    """通路の床と格子の横板（雪では横板が埋まる）"""
+    m.add("b", GRATE, sweep(line, rect(-WALK, WALK, 0, 0.10), a, b))
+    if not m.snow:
+        n = max(1, round(SLATS * math.dist(line(0)[0], line(0)[-1]) / 10))
+        for i in range(n):
+            m.add("thin", SLAT, sweep(line, rect(-WALK, WALK, 0.10, 0.12), span=((i + 0.25) / n, (i + 0.75) / n)))
 
 
 def walkway(m, line, a, b):
-    """中央の低い通路: 灰の床と、両脇の細い黄の手すり"""
-    m.add("b", GRATE, sweep(line, rect(-WALK, WALK, 0, 0.10), a, b))
+    """走行路の間と外の暗い溝・中央の低い通路（格子の床）・両脇の細い手すり"""
+    edge = D.HALF - D.WALL
+    m.add("b", GROOVE, sweep(line, rect(-edge, edge, 0, 0.02), a, b))
+    grating(m, line, a, b)
     u, w, z = HANDRAIL
     for s in (-u, u):
-        m.add("thin", YELLOW, sweep(line, rect(s - w, s + w, z - 2 * w, z), a, b))
+        m.add("thin", RAILING, sweep(line, rect(s - w, s + w, z - 2 * w, z), a, b))
+    if m.snow:
+        m.add("b", SNOW, sweep(line, rect(-SNOW_IN, SNOW_IN, 0, SNOW_Z), a, b))
+        for s in (-1, 1):
+            snow_edge(m, line, s, a, b)
+
+
+def snow_edge(m, line, side, a, b):
+    """走行路と側壁の間に残る雪"""
+    m.add("b", SNOW, sweep(line, rect(*sorted((side * SNOW_OUT, side * (D.HALF - D.WALL))), 0, SNOW_Z), a, b))
 
 
 def wall(m, line, side, normal, a, b, joint=True, tag=None):
     """側壁と、その外の面。side = ±1（u の向き）、normal は外向きの角度（度）。手前の絵に入るかは、回した後の向きで決まる（_is_front）"""
     lo, hi = sorted((side * D.HALF, side * (D.HALF - D.WALL)))
     up, down = tag or f"w:{normal}", tag or "b"
-    m.add(down, FASCIA, sweep(line, rect(lo, hi, -D.SLAB, 0), a, b))
+    m.add(down, FASCIA, sweep(line, rect(lo, hi, -D.SLAB + 0.09, 0), a, b))
+    m.add(down, EDGE, sweep(line, rect(lo, hi, -D.SLAB, -D.SLAB + 0.09), a, b))
     m.add(up, FASCIA, sweep(line, rect(lo, hi, 0, D.WALL_TOP - 0.08), a, b))
-    m.add(up, CAP, sweep(line, rect(lo, hi, D.WALL_TOP - 0.08, D.WALL_TOP), a, b))
-    if joint:                     # 桁の継ぎ目（柱の上）
+    m.add(up, SNOW if m.snow else CAP, sweep(line, rect(lo, hi, D.WALL_TOP - 0.08, D.WALL_TOP), a, b))
+    if joint:                     # 桁の継ぎ目（柱の上）と、その下の雨だれ
+        for t0, t1, z0 in ((0.470, 0.494, -D.SLAB + 0.09), (0.506, 0.542, -D.SLAB + 0.09)):
+            m.add(down, DRIP, sweep(line, rect(lo - 0.006, hi + 0.006, z0, 0), span=(t0, t1)))
         for t, z0, z1 in ((up, 0, D.WALL_TOP - 0.08), (down, -D.SLAB, 0)):
             m.add(t, SEAM, sweep(line, rect(lo - 0.012, hi + 0.012, z0, z1), span=(0.494, 0.506)))
 
@@ -165,7 +197,7 @@ def corner_outside(m):
 
 
 def junction(m, cross):
-    """東西の軌道に南の枝（cross なら北も）。中央は平らな舗装にタイヤの跡だけを通す"""
+    """東西の軌道に南の枝（cross なら北も）。中央は走行路の帯だけを交わらせる"""
     arms = [("s", lambda u: [(u, -5.0), (u, -CROSS)], LAP, 0), ("w", lambda u: [(-5.0, u), (-CROSS, u)], LAP, 0), ("e", lambda u: [(CROSS, u), (5.0, u)], 0, LAP)]
     if cross:
         arms.append(("n", lambda u: [(u, CROSS), (u, 5.0)], 0, LAP))
@@ -176,11 +208,15 @@ def junction(m, cross):
         for c in (-D.TRACK, D.TRACK):
             track(m, arm, c, a, b)
         walkway(m, arm, a, b)
-    m.add("b", RUN, box(-CROSS, CROSS, -CROSS, CROSS, 0, D.RUN_Z))
+    edge = D.HALF - D.WALL
+    m.add("b", GROOVE, box(-CROSS, CROSS, -CROSS, edge if not cross else CROSS, 0, 0.02))
     for c in (-D.TRACK, D.TRACK):
-        tyres(m, lambda u: [(-CROSS, u), (CROSS, u)], c, 0, 0)
-        tyres(m, lambda u: [(u, -CROSS), (u, CROSS if cross else D.TRACK)], c, 0, 0, lift=0.004)
-    inner = D.HALF - D.WALL
+        run(m, lambda u: [(-CROSS, u), (CROSS, u)], c, 0, 0)
+        run(m, lambda u: [(u, -CROSS), (u, CROSS if cross else D.TRACK)], c, 0, 0, lift=0.004)
+    grating(m, lambda u: [(-WALK, u), (WALK, u)], 0, 0)       # 走行路に囲まれた中央にも、通路の床を続ける
+    if m.snow:
+        m.add("b", SNOW, box(-SNOW_IN, SNOW_IN, -SNOW_IN, SNOW_IN, 0, SNOW_Z))
+    inner = edge
     for sx in (-1, 1):            # 隅の側壁
         for sy in (-1, 1) if cross else (-1,):
             x0, x1 = sorted((sx * 5.0, sx * inner))
@@ -191,12 +227,14 @@ def junction(m, cross):
         u = D.TRACK + GUIDE[0]
         m.add("thin", GUIDE_RAIL, sweep(across, rect(u - GUIDE[1], u + GUIDE[1], 0, D.RUN_Z + 0.10)))
         wall(m, across, 1, 90, LAP, LAP)
+        if m.snow:
+            snow_edge(m, across, 1, LAP, LAP)
     beyond(m, "swen" if cross else "swe")
 
 
-def tile(col, pillar):
+def tile(col, pillar, snow=False):
     """列 col の (部品, 回す角度)"""
-    m = M.Parts()
+    m = M.Parts(snow)
     slope, rot, at, ang = 0.0, 0, (0, 0), 0.0
     if col < 2 or 6 <= col < 14:
         rot = 90 * (col if col < 2 else (col - 6) % 4)
@@ -214,6 +252,10 @@ def tile(col, pillar):
         for c in (-D.TRACK, D.TRACK):
             track(m, lambda u: [(u, -5.0), (u, STOP_Y)], c, LAP, 0)
             m.add("b", STOP, box(c - 0.7, c + 0.7, STOP_Y - 0.1, STOP_Y + 0.15, 0, 0.5))
+            if snow:
+                m.add("b", SNOW, box(c - 0.7, c + 0.7, STOP_Y - 0.1, STOP_Y + 0.15, 0.5, 0.6))
+        if snow:                  # 車止めの奥
+            m.add("b", SNOW, box(D.WALL - D.HALF, D.HALF - D.WALL, STOP_Y + 0.15, END - D.WALL, 0, SNOW_Z))
         walkway(m, lambda u: [(u, -5.0), (u, STOP_Y)], LAP, 0)
         wall(m, dead_end, 1, 0, LAP, 0)
         wall(m, dead_end, -1, 180, LAP, 0)
@@ -279,15 +321,16 @@ class _Stage(ropeway.Stage):
 def way_sheet(name, pillar=True):
     """軌道の way のシート。pillar=False は柱の無い版（交差点の上など）で、ほかは同じ絵"""
     jobs, where = [], []
-    for col in range(23):
-        m, rot = tile(col, pillar)
-        jobs.append((m, rot, lambda t: t != "x"))         # 奥の絵は手前の側壁も持つ（2 枚の境に透けが出ない）
-        where.append((0, col))
-        if any(_is_front(t, rot) for t, _ in m.parts):
-            jobs.append((m, rot, lambda t, rot=rot: _is_front(t, rot)))
-            where.append((1, col))
+    for snow in (False, True):
+        for col in range(23):
+            m, rot = tile(col, pillar, snow)
+            jobs.append((m, rot, lambda t: t != "x"))         # 奥の絵は手前の側壁も持つ（2 枚の境に透けが出ない）
+            where.append((2 * snow, col))
+            if any(_is_front(t, rot) for t, _ in m.parts):
+                jobs.append((m, rot, lambda t, rot=rot: _is_front(t, rot)))
+                where.append((2 * snow + 1, col))
     with _Stage(name) as st:
-        ropeway.write(name, 2, 25, dict(zip(where, st.render(jobs))))
+        ropeway.write(name, 4, 25, dict(zip(where, st.render(jobs))))
 
 
 # ---------------------------------------------------------------- 車両（+y が前。前後は同じ形で、灯だけ前が白・後ろが赤）

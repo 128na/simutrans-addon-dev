@@ -2068,7 +2068,7 @@ def ropeway_vehicle_dat_text(name):
 
 
 # 新交通（#1702）。シートの並びはロープウェイの索の way・ゴンドラと同じ（ROPEWAY_WAY_COLS・ROPEWAY_GONDOLA_DIRS）で、行 0 が奥・行 1 が手前の絵。
-# 雪の絵は持たない（雪の上でも夏の絵）。値は高架の跨座式モノレールと同じで、最高速度だけ 60
+# 雪の絵は行 2（奥）・行 3（手前）で、列は夏と同じ。値は高架の跨座式モノレールと同じで、最高速度だけ 60
 GUIDEWAY_VALUES = dict(waytype="monorail_track", speed=60, cost=30000 * ELEV_COST_K, maintenance=600 * ELEV_COST_K, intro_year=1900)
 GUIDEWAY_CAR_VALUES = dict(length=8, speed=60, seats=60, cost=600000, running=15, weight=4)
 
@@ -2081,19 +2081,20 @@ def guideway_way_dat_text(name):
                        *(["clip_below=0"] if name in catalog.NO_CLIP_BELOW_WAYS else []),
                        f"icon=> {name}.{_cell(ROPEWAY_WAY_ICON)}", f"cursor={name}.{_cell(ROPEWAY_WAY_CURSOR)},{ROPEWAY_OFFSET}"])
 
-    def lines(key, idx, col):
-        got = [f"{key}{idx}[0]={name}.0.{col},{ROPEWAY_OFFSET}"]  # 季節の番号は夏の [0] だけ（雪の絵は持たない）
-        if col >= 6 and col not in (14, 16):  # 直線と端（列 0〜5）は手前の絵を使わない（高架駅の手前の柵を隠す。#1703。奥の絵が側壁も持つ）。sw・ne は空
-            got.append(f"front{key}{idx}[0]={name}.1.{col},{ROPEWAY_OFFSET}")
-        return got
+    for season in (0, 1):
+        def lines(key, idx, col):
+            got = [f"{key}{idx}[{season}]={name}.{2 * season}.{col},{ROPEWAY_OFFSET}"]
+            if col >= 6 and col not in (14, 16):  # 直線と端（列 0〜5）は手前の絵を使わない（高架駅の手前の柵を隠す。#1703。奥の絵が側壁も持つ）。sw・ne は空
+                got.append(f"front{key}{idx}[{season}]={name}.{2 * season + 1}.{col},{ROPEWAY_OFFSET}")
+            return got
 
-    for idx, col in ROPEWAY_WAY_COLS.items():
-        out += lines("image", idx, col)
-    for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
-        out += lines("diagonal", idx, ROPEWAY_WAY_COLS[idx])
-    for i, idx in enumerate(ROPEWAY_SLOPES):
-        out += lines("imageup", idx, 6 + i)
-        out += lines("imageup2", idx, 10 + i)
+        for idx, col in ROPEWAY_WAY_COLS.items():
+            out += lines("image", idx, col)
+        for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
+            out += lines("diagonal", idx, ROPEWAY_WAY_COLS[idx])
+        for i, idx in enumerate(ROPEWAY_SLOPES):
+            out += lines("imageup", idx, 6 + i)
+            out += lines("imageup2", idx, 10 + i)
     return NL.join(out) + NL
 
 
