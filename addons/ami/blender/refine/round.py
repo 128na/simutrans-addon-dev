@@ -71,6 +71,7 @@ FAMILIES = {
     "rail_slab": {"dats": ("ami_rail_slab", "ami_rail_slab_base_*", "ami_rail_slab_elev_*", "ami_rail_slab_bridge",
                            "ami_rail_slab_tunnel", "ami_wall_rail_*", "ami_pier_rail", "ami_pier_rail_gate"),
                   "targets": ("ami_rail_slab", "ami_rail_slab_*"), "module": "round_null"},
+    "guideway": {"dats": ("ami_guideway_*",), "targets": ("ami_guideway_*",), "module": "round_guideway"},
     "tram": {"dats": ("ami_tram",), "targets": ("ami_tram",), "module": "round_null"},
     "road": {"dats": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"),
              "targets": ("ami_road_*", "ami_wall_road_*", "ami_pier_road", "ami_sidewalk"), "module": "round_null"},

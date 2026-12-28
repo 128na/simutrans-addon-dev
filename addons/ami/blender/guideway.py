@@ -41,6 +41,7 @@ GROOVE = flat("gw_groove", (0.125, 0.13, 0.135), 0.9)      # 走行路の間と�
 GUIDE_RAIL = flat("gw_guide", (0.27, 0.33, 0.41), 0.6)     # 案内軌条
 GRATE = flat("gw_grate", (0.115, 0.125, 0.13), 0.8)        # 中央の通路の床
 SLAT = flat("gw_slat", (0.16, 0.172, 0.178), 0.8)          # 通路の格子の横板。床との差を大きくすると、線路の枕木に見える
+SLAT_WEAK = flat("gw_slat_weak", (0.128, 0.138, 0.144), 0.8)     # 轍を読ませるときの、弱めた横板
 RAILING = flat("gw_railing", (0.40, 0.42, 0.44), 0.7)      # 手すり
 CAP = flat("gw_cap", (0.92, 0.91, 0.87), 0.8)              # 側壁の天端
 FASCIA = mottled("gw_fascia", (0.70, 0.69, 0.65), 0.03, 2.4, 0.06, streak=0.14, streak_scale=2.0)   # 側壁の面
@@ -54,6 +55,20 @@ CONC = mottled("gw_conc", (0.56, 0.55, 0.515), 0.04, 2.4, 0.04)
 UNDER = flat("gw_under", (0.42, 0.41, 0.39), 0.85)
 PIER = mottled("gw_pier", (0.84, 0.825, 0.775), 0.04, 2.4, 0.08, streak=0.20, streak_scale=2.0, grime=0.22, grime_z=(-2 * core.H, -2 * core.H + 1.3))
 STOP = flat("gw_stop", (0.42, 0.10, 0.06), 0.7)
+OPT = {}                  # ラウンドの描き分け（blender/refine/round_guideway.py が足す。空なら土台）
+RUT_U = 0.48              # 轍（タイヤの跡）の中心（走行路の中心から）
+RUT_DARK = mottled("gw_rut", (0.26, 0.26, 0.25), 0.03, 2.0, 0.10, stain_scale=0.45)
+RUT_HALO = mottled("gw_rut_halo", (0.44, 0.435, 0.41), 0.03, 2.0, 0.08, stain_scale=0.45)
+RUT_CORE = mottled("gw_rut_core", (0.17, 0.17, 0.165), 0.03, 2.0, 0.10, stain_scale=0.45)
+SHINE = flat("gw_guide_shine", (0.62, 0.66, 0.70), 0.5)     # 案内軌条の当たり面
+OIL = flat("gw_guide_oil", (0.09, 0.085, 0.075), 0.7)       # 案内軌条の脇の油
+JOINT = flat("gw_joint", (0.45, 0.445, 0.42), 0.9)          # 走行路の横の継ぎ目
+JOINT_DRIP = flat("gw_joint_drip", (0.55, 0.545, 0.515), 0.9)
+STREAK = flat("gw_streak", (0.38, 0.365, 0.31), 0.9)        # 側壁の水の跡
+STREAK_DARK = flat("gw_streak_dark", (0.26, 0.25, 0.22), 0.9)
+PIER_WET = flat("gw_pier_wet", (0.34, 0.325, 0.28), 0.9)
+BOGIE = flat("gwc_bogie", (0.045, 0.045, 0.05), 0.8)
+GRIME = flat("gwc_grime", (0.40, 0.375, 0.33), 0.8)
 SNOW_Z = 0.14             # 床の雪の上面。手すり（下面 0.30）と案内軌条（0.22）より低く
 SNOW_IN = 0.96            # 中央の雪の半幅（手すりの足元まで。走行路との間の溝は残す）
 SNOW_OUT = D.TRACK + GUIDE[0] + GUIDE[1]    # 外の雪の内の縁（外の案内軌条の外）
@@ -118,11 +133,37 @@ def track(m, line, c, a, b):
     for s in (-1, 1):
         u = c + s * GUIDE[0]
         m.add("thin", GUIDE_RAIL, sweep(line, rect(u - GUIDE[1], u + GUIDE[1], 0, D.RUN_Z + 0.10), a, b))
+        guide = OPT.get("guide")
+        if guide == "shine":
+            m.add("thin", SHINE, sweep(line, rect(u - 0.05, u + 0.05, D.RUN_Z + 0.10, D.RUN_Z + 0.115), a, b))
+            o = c + s * (GUIDE[0] - 0.16)
+            m.add("thin", OIL, sweep(line, rect(o - 0.08, o + 0.08, D.RUN_Z, D.RUN_Z + 0.008), a, b))
+        elif guide == "oil":
+            o = c + s * (GUIDE[0] - 0.19)
+            m.add("thin", OIL, sweep(line, rect(o - 0.11, o + 0.11, D.RUN_Z, D.RUN_Z + 0.008), a, b))
 
 
 def run(m, line, c, a, b, lift=0.0):
     """走行路の明るい帯。lift は、分岐で重なる 2 本の高さをずらす量"""
     m.add("b", RUN_WET if m.snow else RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z + lift), a, b))
+    if m.snow:
+        return
+    z = D.RUN_Z + lift
+    rut = OPT.get("rut")
+    if rut:
+        for s in (-1, 1):
+            u = c + s * RUT_U
+            layers = {"core": [(RUT_DARK, 0.24), (RUT_CORE, 0.10)]}.get(rut, [(RUT_DARK, 0.20)])
+            for i, (mat, half) in enumerate(layers):
+                m.add("b", mat, sweep(line, rect(u - half, u + half, z, z + 0.004 + 0.002 * i), a, b))
+
+
+def joint(m, c):
+    """直線の升の中ほどの、走行路の横の継ぎ目（側壁の継ぎ目と同じ位置）"""
+    z = D.RUN_Z
+    if OPT["joint"] == "drip":
+        m.add("thin", JOINT_DRIP, sweep(straight, rect(c - RUN_W, c + RUN_W, z, z + 0.008), span=(0.506, 0.555)))
+    m.add("thin", JOINT, sweep(straight, rect(c - RUN_W, c + RUN_W, z, z + 0.010), span=(0.492, 0.506)))
 
 
 def grating(m, line, a, b):
@@ -131,7 +172,7 @@ def grating(m, line, a, b):
     if not m.snow:
         n = max(1, round(SLATS * math.dist(line(0)[0], line(0)[-1]) / 10))
         for i in range(n):
-            m.add("thin", SLAT, sweep(line, rect(-WALK, WALK, 0.10, 0.12), span=((i + 0.25) / n, (i + 0.75) / n)))
+            m.add("thin", SLAT_WEAK if OPT.get("weakslat") else SLAT, sweep(line, rect(-WALK, WALK, 0.10, 0.12), span=((i + 0.25) / n, (i + 0.75) / n)))
 
 
 def walkway(m, line, a, b):
@@ -161,6 +202,14 @@ def wall(m, line, side, normal, a, b, joint=True, tag=None):
     m.add(down, EDGE, sweep(line, rect(lo, hi, -D.SLAB, -D.SLAB + 0.09), a, b))
     m.add(up, FASCIA, sweep(line, rect(lo, hi, 0, D.WALL_TOP - 0.08), a, b))
     m.add(up, SNOW if m.snow else CAP, sweep(line, rect(lo, hi, D.WALL_TOP - 0.08, D.WALL_TOP), a, b))
+    water = OPT.get("water")
+    if water and joint and not m.snow:
+        if water == "thin":
+            for t0, z0, mat in ((0.11, -D.SLAB + 0.02, STREAK), (0.29, -0.12, STREAK_DARK), (0.77, -D.SLAB + 0.02, STREAK_DARK), (0.90, -0.18, STREAK)):
+                m.add(down, mat, sweep(line, rect(lo - 0.008, hi + 0.008, z0, 0.02), span=(t0, t0 + 0.035)))
+        else:
+            m.add(down, STREAK, sweep(line, rect(lo - 0.008, hi + 0.008, -D.SLAB, -D.SLAB + 0.17)))
+            m.add(down, STREAK_DARK, sweep(line, rect(lo - 0.010, hi + 0.010, -D.SLAB, 0), span=(0.555, 0.62)))
     if joint:                     # 桁の継ぎ目（柱の上）と、その下の雨だれ
         for t0, t1, z0 in ((0.470, 0.494, -D.SLAB + 0.09), (0.506, 0.542, -D.SLAB + 0.09)):
             m.add(down, DRIP, sweep(line, rect(lo - 0.006, hi + 0.006, z0, 0), span=(t0, t1)))
@@ -184,6 +233,11 @@ def pier(m, at, ang, slope):
     turn = [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
     m.add("b", PIER, _prism([(cx + PILLAR_R * x, cy + PILLAR_R * y, ground + PILLAR_R * y * slope) for x, y in turn],
                             [(cx + PILLAR_R * x, cy + PILLAR_R * y, top - 0.3) for x, y in turn]))
+    if OPT.get("pier"):
+        for deg, w in ((-20, 0.07), (-52, 0.05), (-75, 0.04)):
+            t = math.radians(deg)
+            px, py = cx + (PILLAR_R + 0.012) * math.cos(t), cy + (PILLAR_R + 0.012) * math.sin(t)
+            m.add("b", PIER_WET, box(px - w, px + w, py - w, py + w, ground + 0.1 - deg * 0.01, top - 0.85))
     c, s = math.cos(ang), math.sin(ang)
 
     def slab(w0, w1, d, z0, z1):
@@ -242,6 +296,8 @@ def tile(col, pillar, snow=False):
         deck(m, straight, LAP, LAP)
         for c in (-D.TRACK, D.TRACK):
             track(m, straight, c, LAP, LAP)
+            if OPT.get("joint") and not snow:
+                joint(m, c)
         walkway(m, straight, LAP, LAP)
         wall(m, straight, 1, 0, LAP, LAP)
         wall(m, straight, -1, 180, LAP, LAP)
@@ -380,7 +436,27 @@ def car():
             y0, y1 = sorted((y - math.copysign(0.05, y), y + math.copysign(0.012, y)))
             x0, x1 = sorted((s * 0.20, s * 0.47))      # 車体の角から離す（連結部のすき間に灯が点々と見えないように）
             m.add("lamp", lamp, box(x0, x1, y0, y1, z + 0.50, z + 0.68))
-    m.add("b", UNIT, box(-0.45, 0.45, -half * 0.55, half * 0.55, z + 2.15, z + 2.30))      # 屋根の空調
+    roof = OPT.get("carroof")
+    if roof == "ribs":
+        m.add("b", UNIT, box(-0.55, 0.55, -half * 0.62, half * 0.62, z + 2.15, z + 2.36))
+        for y in (-half * 0.4, 0.0, half * 0.4):
+            m.add("b", SHADE, box(-0.57, 0.57, y - 0.07, y + 0.07, z + 2.15, z + 2.38))
+    elif roof == "units":
+        for y in (-half * 0.45, half * 0.45):
+            m.add("b", SHADE, box(-0.50, 0.50, y - half * 0.28, y + half * 0.28, z + 2.15, z + 2.34))
+            m.add("b", UNIT, box(-0.36, 0.36, y - half * 0.18, y + half * 0.18, z + 2.34, z + 2.38))
+    else:
+        m.add("b", UNIT, box(-0.45, 0.45, -half * 0.55, half * 0.55, z + 2.15, z + 2.30))      # 屋根の空調
+    under = OPT.get("under")
+    for s in (-1, 1):
+        x0, x1 = sorted((s * (CAR_W - 0.16), s * (CAR_W + 0.03)))
+        if under == "bogie":
+            for y in (-half * 0.62, half * 0.62):
+                m.add("b", BOGIE, box(x0, x1, y - 0.42, y + 0.42, z - 0.02, z + 0.40))
+        elif under == "grime":
+            m.add("b", GRIME, box(*sorted((s * (CAR_W - 0.05), s * (CAR_W + 0.008))), -half + 0.25, half - 0.25, z + 0.42, z + 0.54))
+            for y in (-half * 0.62, half * 0.62):
+                m.add("b", BOGIE, box(x0, x1, y - 0.35, y + 0.35, z + 0.18, z + 0.42))
     return m
 
 
