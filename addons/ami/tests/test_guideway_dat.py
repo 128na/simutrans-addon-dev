@@ -82,6 +82,27 @@ class GuidewayDatTest(unittest.TestCase):
             for key, season, row in (("backimage", 0, 0), ("frontimage", 0, 1), ("backimage", 1, 2), ("frontimage", 1, 3)):
                 self.assertIn(f".{row}.{column},", values[f"{key}[{layout}][0][0][0][0][{season}]"], (name, layout, key))
 
+    def test_footbridge_side_matches_stairs(self):
+        # 地面の陰（黒の半透明）の重心が道に沿う向きのどちら側かで見る。橋は側（列 c と c^2）で反対へ寄る
+        # 階段の陰は踊り場の下が主に見える。右の階段の列 c は、側が反対の橋（列 c^2）の端に踊り場が当たり、左の階段は逆
+        import numpy as np
+        from PIL import Image
+
+        def sides(name):
+            sheet = np.array(Image.open(os.path.join(ROOT, "src", f"{name}.png")).convert("RGBA"))
+            out = []
+            for column in range(4):
+                cell = sheet[0:256, column * 256:(column + 1) * 256]
+                rows, cols = np.nonzero((cell == (0, 0, 0, 72)).all(axis=2))
+                dx, dy = cols.mean() + 0.5 - 128, rows.mean() + 0.5 - 159
+                out.append(np.sign(-(dx + 2 * dy) if column % 2 else dx - 2 * dy))
+            return out
+
+        deck, right, left = (sides(name) for name in NAMES[-3:])
+        self.assertEqual([deck[c ^ 2] for c in range(4)], [-x for x in deck])
+        self.assertEqual(right, [deck[c ^ 2] for c in range(4)])
+        self.assertEqual(left, deck)
+
     def test_footbridge_blocks_elevated_ways(self):
         # 建物の高さは奥の絵の上端で決まる。3 段（上端がセルの y16 以下）より低いと、2 段の高架を橋の中に通せる
         from PIL import Image
