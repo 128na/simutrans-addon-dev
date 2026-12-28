@@ -1,5 +1,6 @@
 """山の小さな神社の社殿と手水舎（#1510。shrine.py）の部品: 色、反りのある屋根、敷地と参道、縁・石段・賽銭箱・しめ縄・釣灯籠・植え込み。
 座標と描く流れは wa_parts.py と同じ（タイル 1 辺 10、中心が原点、正面は -y、z は上。2px = 0.28 より細くしない）。反った屋根は、wa_parts の平らな面の屋根では作れないのでここに置く。"""
+import contextlib
 import math
 import random
 
@@ -8,6 +9,7 @@ from mathutils import Vector
 from sheetlib import station_parts as SP
 from sheetlib.depot_model import LIT, SNOW_OPEN, box, cyl, ex_x, ex_y, fbox, flat, mottled
 from sheetlib.station_house import shell_x
+from sheetlib.vegetation import _blob_geo
 from wa_parts import Builder
 
 SNOW = flat("sh_snow", (0.86, 0.90, 0.96), 0.9)                         # 屋根・縁の雪（色は depot_model の SNOW と同じ。わずかに発光させ、日陰の流れが灰色に沈むのを抑える）
@@ -55,7 +57,24 @@ class Precinct(Builder):
     def __init__(self, m, layout):
         super().__init__(m, layout, None, None)
         self.near = (1, -1, -1, 1)[layout]                  # カメラに近い側の x の符号
+        self.toward = ((1, -1), (-1, -1), (-1, 1), (1, 1))[layout]     # カメラへ向かう向き（x の符号, y の符号）
+        self.lee = ((1, 1), (1, -1), (-1, -1), (-1, 1))[layout]        # 影の落ちる向き（同じ）
+        self.tag = ""
         self.hip = None                                     # 入母屋の下の屋根（hip_skirt）の (中心の y, 軒の半分, 登る道のり)
+
+    def add(self, mat, *geos):
+        self.m.add(self.tag, mat, *geos)
+
+    @contextlib.contextmanager
+    def no_shadow(self):
+        """この中で足した部品は影を落とさない"""
+        self.tag = "fin"
+        yield
+        self.tag = ""
+
+    def caster(self, *geos):
+        """影だけを落とす見えない部品（shrine.py の _no_fin_shadow がカメラから隠す）"""
+        self.m.add("ghost", UNDER, *geos)
 
     def fin(self, mat, *geos):
         """棟の飾り（影を落とさない。落とすと、日陰の向きの屋根に黒い筋が出る。shrine.py の _no_fin_shadow）"""
@@ -237,8 +256,8 @@ def precinct(k, path=1.15, y_end=-2.0, pave=None):
             k.ground(STONE_DK, box(x, x + 0.16, y0, y1, -0.05, 0.05))
 
 
-def hedge(k, x0, y0, x1, y1, seed, h=0.95, r=0.52):
-    """端の低い植え込み: 刈り込んだ低木の列と、足元の土"""
+def hedge(k, x0, y0, x1, y1, seed, h=0.95, r=0.52, drift=False):
+    """端の低い植え込み: 刈り込んだ低木の列と、足元の土。drift = 雪の絵で、手前の面の上半分と根元にも雪を付ける"""
     n = max(1, round(math.hypot(x1 - x0, y1 - y0) / 0.78))
     a, b, c, d = min(x0, x1) - 0.52, max(x0, x1) + 0.52, min(y0, y1) - 0.52, max(y0, y1) + 0.52
     if not k.snow:
@@ -247,7 +266,12 @@ def hedge(k, x0, y0, x1, y1, seed, h=0.95, r=0.52):
         t = i / n
         rnd = random.Random(seed * 100 + i)                # 玉の列に見えないよう、大きさと位置を少しずつ変える
         j = rnd.uniform(-0.24, 0.20)
-        k.bush(x0 + (x1 - x0) * t + rnd.uniform(-0.10, 0.10), y0 + (y1 - y0) * t + rnd.uniform(-0.10, 0.10), r + j * 0.5, h * (1 + j), seed + 5 * i)
+        x, y, q, hh = x0 + (x1 - x0) * t + rnd.uniform(-0.10, 0.10), y0 + (y1 - y0) * t + rnd.uniform(-0.10, 0.10), r + j * 0.5, h * (1 + j)
+        k.bush(x, y, q, hh, seed + 5 * i)
+        if drift and k.snow:
+            dx, dy = (c * q * 0.7071 for c in k.toward)
+            k.add(SNOW, _blob_geo(x + dx * 0.34, y + dy * 0.34, hh * 0.80, q * 0.80, q * 0.80, hh * 0.28, seed + 5 * i + 3, 0.12),
+                  _blob_geo(x + dx * 0.72, y + dy * 0.72, 0.0, q * 0.95, q * 0.95, hh * 0.24, seed + 5 * i + 4, 0.06))
 
 
 # ---------------------------------------------------------------- 社殿の部品

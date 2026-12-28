@@ -137,7 +137,7 @@ def surface(season, cut, s, t, along_u):
     low = waves(s, t, 11, 1, 3)
     c, tuft = crest(t), table(s, t, 26, ROWS, 42)
     if cut:
-        return stubble(s, t, low, rgb(170, 152, 104), rgb(212, 193, 134), 0.85)
+        return stubble(s, t, low, rgb(170, 151, 86), rgb(219, 201, 129), 0.80)        # 隣の実った田と地色をそろえる（升の境に色の段を出さない。#1805）
     if season == SUMMER:
         out = mix(rgb(46, 95, 50), rgb(77, 132, 64), step(c, 0.05, 0.8))
         out = mix(out, rgb(104, 156, 82), 0.75 * step(c, 0.5, 1.0) * step(tuft, 0.35, 0.95))
@@ -205,10 +205,10 @@ def racks(out, along_u, lines):
     wood = rgb(104, 82, 58) * light
     for n, (t0, s0, s1) in enumerate(lines):             # 奥から順に
         # 地面の影: 足元と、光の反対（画面の右）の側
-        inside = step(s, s0 - 0.01, s0 + 0.03) * (1 - step(s, s1 + 0.02, s1 + 0.09))
+        inside = step(s, s0 - 0.03, s0 + 0.07) * (1 - step(s, s1 - 0.09, s1 + 0.05))      # 両端は升の中で薄れて終わる（#1805）
         d = (t - t0) * SIDE
         reach = (-9.0, 3.5) if along_u else (-3.0, 8.0)
-        out = np.where(solid[..., None], out, mix(out, rgb(88, 72, 50), 0.48 * inside * step(d, reach[0] - 2, reach[0]) * (1 - step(d, reach[1] - 2, reach[1] + 1))))
+        out = np.where(solid[..., None], out, mix(out, rgb(96, 76, 44), 0.44 * inside * step(d, reach[0] - 2, reach[0] + 2) * (1 - step(d, reach[1] - 3, reach[1] + 1))))
 
         def put(mask, col):
             nonlocal out, solid
