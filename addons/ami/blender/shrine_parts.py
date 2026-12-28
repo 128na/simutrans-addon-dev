@@ -111,7 +111,7 @@ def slope(k, look, x0, x1, ye, yr, prof, steps=6, n=1, lift=0.0):
     def face(p, _):
         c = np.interp((p[:, 1] - ye) / (yr - ye), t, length)
         return c + (hip[2] if upper else 0), p[:, 0], c + (9 if upper else 0), length[-1] - c + (9 if hip and not upper else 0)
-    with k.m.roof(face):
+    with k.m.roof_surface(face):
         _slope(k, look, x0, x1, ye, yr, prof, steps, n, lift)
 
 
@@ -152,7 +152,7 @@ def hip_skirt(k, look, cx, cy, hx, hy, ds, prof, span, up=0.22, steps=3):
         y = abs(nrm[1]) >= abs(nrm[0])
         c = np.interp(hy - abs(p[:, 1] - cy) if y else hx - abs(p[:, 0] - cx), t, length)
         return c, p[:, 0] if y else p[:, 1], c, np.full(len(p), 9.0)
-    with k.m.roof(face):
+    with k.m.roof_surface(face):
         _hip_skirt(k, look, cx, cy, hx, hy, ds, prof, span, up, steps)
 
 

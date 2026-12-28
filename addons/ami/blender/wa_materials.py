@@ -149,7 +149,7 @@ class Dressed(Model):
         self.face, self.faces = None, {}
 
     @contextlib.contextmanager
-    def roof(self, face):
+    def roof_surface(self, face):
         """この中で足した部品は、檜皮・銅板・雪の屋根の面。face(角の座標, 面の法線) → (軒から棟へ登る道のり, 横の位置, 軒から, 棟から)"""
         self.face = face
         yield

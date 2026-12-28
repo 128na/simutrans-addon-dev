@@ -30,7 +30,7 @@ from sheetlib.vegetation import _blob_geo
 from wa_parts import INDIGO, KAWARA, ROCK_HI, SHOJI
 
 LAYOUTS = 4
-# 材質の違い（wa_materials。#1737・#1747）: 旅館より小さい物なので、木の濡れと日焼けは半分。やぐらは湯気で灰色に焼けた色のまま（日焼けで動かさない）。湯口は形だけで描く
+# 材質の違い（wa_materials。#1737・#1747）: 旅館より小さい物なので、木の濡れと日焼けは半分。高いやぐら（yagura_a）は湯気で灰色に焼けた色のまま（濡れも日焼けも付けない）。湯口は形だけで描く
 LOOK = wa_materials.Look(age=0.5, grain=0.7)
 LOOKS = {"yagura_a": LOOK._replace(age=0.0), "yukemuri_a": None}
 FRAMES = 8                    # 湯気のコマの数（catalog.ONSEN_FRAMES と同じ）
@@ -105,7 +105,7 @@ class Lot(W.Builder):
         """箱。雪の版は上に雪を載せる"""
         self.add(mat, box(x0, x1, y0, y1, z0, z1))
         if self.snow and snow:
-            with self.m.roof(lambda p, _: (p[:, 0] - x0, p[:, 1], np.full(len(p), 9.0), np.full(len(p), 9.0))):
+            with self.m.roof_surface(lambda p, _: (p[:, 0] - x0, p[:, 1], np.full(len(p), 9.0), np.full(len(p), 9.0))):
                 self.add(SNOW, box(x0, x1, y0, y1, z1, z1 + snow))
 
 
@@ -258,7 +258,7 @@ def bark_hip(m, half, eave, top, courses=5, end=0.42):
         y = abs(nrm[1]) >= abs(nrm[0])
         c = np.clip((half + 0.10 - abs(p[:, 1 if y else 0])) / (half - end), 0, 1) * long
         return c, p[:, 0 if y else 1], c, long - c
-    with m.m.roof(face):
+    with m.m.roof_surface(face):
         _bark_hip(m, half, eave, top, courses, end)
     m.add(CEDAR_DK, frustum(end + 0.12, end + 0.12, top + 0.06, end + 0.05, end + 0.05, top + 0.36))
     m.add(SNOW if m.snow else CEDAR, frustum(end - 0.02, end - 0.02, top + 0.36, 0.14, 0.14, top + 0.86))
