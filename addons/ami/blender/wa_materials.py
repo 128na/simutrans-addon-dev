@@ -16,8 +16,7 @@ wa_parts で描く建物は、質感の組 Look を渡す（渡さなければ�
     瓦     1 枚ごとの小さい濃淡、1 段ごとに上が暗く下が明るい、棟の下が暗く軒先が明るい
     漆喰   軒下からの雨だれと薄い腰の汚れ。広い面（Look.wall）は、等倍で読める濃さにする
     石     目地と、石 1 つごとの濃淡
-全部を本番に入れたので、系統 wa の描き分け（blender/refine/round_wa.py と、選ばなかった案 worn・ends・lap・band・patch・line・waist・moss）は外した。
-外す前の版はコミットしていない。案の中身と評価は docs/records/2026-12-28_ami-wa-refine-round1.md。次のラウンドは、今の本番を土台にした round_wa.py を足して始める。
+経緯と案の評価は docs/records/2026-12-28_ami-wa-refine-round1.md。次のラウンドは、今の本番を土台にした round_wa.py を足して始める。
 """
 import functools
 import random

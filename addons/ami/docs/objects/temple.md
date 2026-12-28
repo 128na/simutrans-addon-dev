@@ -21,7 +21,7 @@
 ## 絵の作り
 
 - 形は `blender/temple.py`。描く流れとシートの並びは `blender/wa_parts.py`、dat は `blender/ami_dat.py` の `temple_dat_text`
-- 木・瓦・漆喰・石の質感は `blender/wa_materials.py`（[旅館](ryokan.md#絵の作り)と同じ。#1737）。鐘楼も同じ
+- 木・瓦・漆喰・石の質感は `blender/wa_materials.py`（作りは[旅館](ryokan.md#絵の作り)と同じで、濃さは建物ごと。#1737）。本堂と鐘楼は漆喰の広い面を濃くする。鐘楼は木の差を少し大きくする
 - シートの列は向き × マス（マスは地図の y・x の小さい順）、行は夏・雪の奥の絵と、夏・雪の足元の光（手前の絵・半透明）。足元の光のマスは正面の側だけなので、空のセルは `checks/check_cells.allow.txt` に載せる
 - 瓦は `wa_parts.KAWARA`（駅舎・旅館と同じ組）。寺の塀の笠も同じ組を使う
 - 壁は、軒の出が大きいと障子が隠れる。軒の高さ 7.5m、軒の出は壁から約 3m
