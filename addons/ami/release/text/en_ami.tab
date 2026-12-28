@@ -1200,7 +1200,9 @@ Airport concourse: diagonal (hold Ctrl when choosing the tool to set the directi
 ami_airport_concourse_diagonal_fill
 Airport concourse: diagonal corner half (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_concourse_diagonal_joint
-Airport concourse: straight-to-diagonal joint (hold Ctrl when choosing the tool to set the direction) (AMI)
+Airport concourse: straight-to-diagonal joint, right turn (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_concourse_diagonal_joint_left
+Airport concourse: straight-to-diagonal joint, left turn (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_concourse_diagonal_end
 Airport concourse: diagonal end (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_terminal_hall
@@ -1361,6 +1363,10 @@ ami_dozo_namako
 Storehouse (namako wall)\n\n(AMI)
 ami_dozo_yakisugi
 Storehouse (charred cedar boards)\n\n(AMI)
+ami_farmhouse_irimoya
+Farmhouse (hip-and-gable)\n\n(AMI)
+ami_farmhouse_tsushi
+Farmhouse (low loft)\n\n(AMI)
 ami_market_fish
 Fish market shed (boxes)\n\n(AMI)
 ami_market_cart

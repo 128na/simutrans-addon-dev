@@ -417,7 +417,8 @@ AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport
                      f"{PREFIX}airport_concourse_t": "concourse_t", f"{PREFIX}airport_concourse_corner": "concourse_corner",
                      # 斜めの棟（sheetlib の airport_diagonal.py）
                      f"{PREFIX}airport_concourse_diagonal": "concourse_diagonal", f"{PREFIX}airport_concourse_diagonal_fill": "concourse_diagonal_fill",
-                     f"{PREFIX}airport_concourse_diagonal_joint": "concourse_diagonal_joint", f"{PREFIX}airport_concourse_diagonal_end": "concourse_diagonal_end"}
+                     f"{PREFIX}airport_concourse_diagonal_joint": "concourse_diagonal_joint",
+                     f"{PREFIX}airport_concourse_diagonal_joint_left": "concourse_diagonal_joint_left", f"{PREFIX}airport_concourse_diagonal_end": "concourse_diagonal_end"}
 AIRPORT_HALL = f"{PREFIX}airport_terminal_hall"    # 大型空港の中央棟（4×3 升。#1768）
 # 駅前ロータリーの停留所（#1181。停車枠の絵だけのバス停。OTRP の 48 配置で曲がりにも建つ）: 名前 → 枠の種類
 ROTARY_STOPS = {f"{PREFIX}stop_rotary_bus": "bus", f"{PREFIX}stop_rotary_taxi": "taxi"}
@@ -504,6 +505,9 @@ MACHIYA_COST = 60000   # cost の値（100 が 1 cr）。素木の社殿・2 階
 # 土蔵（#1788。ADR 0063）: type=cur の 1x1。名前 → dozo.py の kind。向きは 4 つ（正面が南・東・北・西）
 DOZO_BUILDINGS = {f"{PREFIX}dozo_{_k}": _k for _k in ("namako", "yakisugi")}
 DOZO_COST = 30000   # cost の値（100 が 1 cr）
+# 農家の母屋（#1789。ADR 0065）: type=cur。名前 → (farmhouse.py の kind, 向き 0 の (横, 縦) のマス)。向きは 4 つ（正面が南・東・北・西）
+FARMHOUSE_BUILDINGS = {f"{PREFIX}farmhouse_irimoya": ("irimoya", (2, 1)), f"{PREFIX}farmhouse_tsushi": ("tsushi", (1, 1))}
+FARMHOUSE_COST = 60000   # 1 マスの費用（cost の値。100 が 1 cr）。町家と同じ
 # 漁港の荷さばき場（#1645）: type=cur の 1x1。名前 → market.py の荷の版。向きは 4 つ（海の側が南・東・北・西）。同じ絵を並べると 1 棟につながる
 MARKET_BUILDINGS = {f"{PREFIX}market_{_k}": _k for _k in ("fish", "cart", "empty")}
 MARKET_COST = 15000   # cost の値（100 が 1 cr）
@@ -961,6 +965,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("temple_", NameKind("road", "本堂", speed=False)),  # 町の寺の本堂（#1716）
     ("machiya_", NameKind("road", "町家", speed=False)),  # 町家（#1718）
     ("dozo_", NameKind("road", "土蔵", speed=False)),  # 土蔵（#1788）
+    ("farmhouse_", NameKind("road", "母屋", speed=False)),  # 農家の母屋（#1789）
     ("shop_", NameKind("road", "店", speed=False)),  # 茶屋と土産物屋（#1718）
     ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
     ("market_", NameKind("road", "荷さばき場", speed=False)),  # 漁港の荷さばき場（#1645）
@@ -1054,7 +1059,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("airport_concourse_corner$", NameKind("air", "空港の建物", speed=False, icon="station", mark="曲")),
     ("airport_concourse_diagonal$", NameKind("air", "空港の建物", speed=False, icon="station", mark="斜")),
     ("airport_concourse_diagonal_fill$", NameKind("air", "空港の建物", speed=False, icon="station", mark="隅")),
-    ("airport_concourse_diagonal_joint$", NameKind("air", "空港の建物", speed=False, icon="station", mark="折")),
+    ("airport_concourse_diagonal_joint$", NameKind("air", "空港の建物", speed=False, icon="station", mark="右")),
+    ("airport_concourse_diagonal_joint_left$", NameKind("air", "空港の建物", speed=False, icon="station", mark="左")),
     ("airport_concourse_diagonal_end$", NameKind("air", "空港の建物", speed=False, icon="station", mark="先")),
     ("airport_terminal_hall$", NameKind("air", "空港の建物", speed=False, icon="station", mark="中")),
     ("control_tower$", NameKind("air", "空港の建物", speed=False, icon="station", mark="塔")),

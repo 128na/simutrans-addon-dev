@@ -949,6 +949,23 @@ def dozo_dat_text(name):
     return NL.join(out) + NL
 
 
+def farmhouse_dat_text(name):
+    """農家の母屋（#1789。ADR 0065）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、行は季節（夏・秋・冬・春・雪の順。本体の並び。farmhouse.py）。
+    夜の明かりは窓の特別な色だけで、手前の絵は持たない。住む家なので町家と同じく passengers=0、maintenance=0"""
+    _kind, (w, h) = catalog.FARMHOUSE_BUILDINGS[name]
+    n = w * h
+    out = _head(f"# AMI: {name}（CC BY 4.0）。農家の母屋。シートは blender/render.py が描く（farmhouse.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=[f"dims={w},{h},4", "passengers=0", "maintenance=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={catalog.FARMHOUSE_COST}"])
+    for layout in range(4):
+        sw, sh = (w, h) if layout % 2 == 0 else (h, w)
+        for i, (y, x) in enumerate((y, x) for y in range(sh) for x in range(sw)):
+            for season in range(catalog.GREENERY_SEASONS):
+                out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * n + i},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def market_dat_text(name):
     """漁港の荷さばき場（#1645）の dat。1x1 で、シートの列は layout（海の側が南・東・北・西）、
     行は 夏の奥・雪の奥・夏の夜の灯（手前の絵・半透明）・雪の夜の灯（market.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -1878,7 +1895,7 @@ LARGE_AIRPORT_INTRO_YEAR = 1900
 # 旅客の容量は level × 32（本館・角の棟 128・別館 96・展望デッキ・待合 64・渡り廊下・管制塔 32）
 AIRPORT_TERMINAL_LEVELS = {"main": 4, "annex": 3, "annex_solar": 3, "deck": 2, "corner": 4, "corridor": 1, "tower": 1, "lounge": 2,
                            "concourse": 3, "concourse_end": 2, "concourse_t": 4, "concourse_corner": 4,
-                           "concourse_diagonal": 3, "concourse_diagonal_fill": 2, "concourse_diagonal_joint": 3, "concourse_diagonal_end": 2}
+                           "concourse_diagonal": 3, "concourse_diagonal_fill": 2, "concourse_diagonal_joint": 3, "concourse_diagonal_joint_left": 3, "concourse_diagonal_end": 2}
 # 大型空港の中央棟（#1768）の level。1 升ごとの値（本体は駅の升ごとに容量を足すので、12 升で本館 12 棟分）
 AIRPORT_HALL_LEVEL = 4
 AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹き抜けと車寄せ）", "annex": "旅客ターミナルの別館", "annex_solar": "旅客ターミナルの別館（屋上に太陽光の板）",
@@ -1887,7 +1904,8 @@ AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹
                           "concourse_end": "大型空港の両側が駐機場の棟（先端）", "concourse_t": "大型空港の両側が駐機場の棟（T 字）",
                           "concourse_corner": "大型空港の両側が駐機場の棟（L 字の角）",
                           "concourse_diagonal": "大型空港の斜めの棟（升の角から角へ）", "concourse_diagonal_fill": "大型空港の斜めの棟の、隣の升の隅の半分",
-                          "concourse_diagonal_joint": "大型空港のまっすぐの棟から斜めの棟への継ぎ目", "concourse_diagonal_end": "大型空港の斜めの棟（先端）"}
+                          "concourse_diagonal_joint": "大型空港のまっすぐの棟から斜めの棟への継ぎ目（右へ曲がる）",
+                          "concourse_diagonal_joint_left": "大型空港のまっすぐの棟から斜めの棟への継ぎ目（左へ曲がる）", "concourse_diagonal_end": "大型空港の斜めの棟（先端）"}
 
 
 # 駅前ロータリーの停留所（#1181）。上屋の無い、停車枠の絵だけの道路の停留所。48 配置（OTRP）で曲がりにも建つ: 0〜15 が直線（偶数が南北）、
@@ -2472,6 +2490,8 @@ def write_all():
         put(name, machiya_dat_text(name))
     for name in catalog.DOZO_BUILDINGS:
         put(name, dozo_dat_text(name))
+    for name in catalog.FARMHOUSE_BUILDINGS:
+        put(name, farmhouse_dat_text(name))
     for name in catalog.MARKET_BUILDINGS:
         put(name, market_dat_text(name))
     for name in catalog.ONSEN_BUILDINGS:
