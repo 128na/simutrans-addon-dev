@@ -715,7 +715,7 @@ ROPEWAY_GONDOLAS = (f"{PREFIX}ropeway_tram", f"{PREFIX}ropeway_cabin")  # 交走
 GUIDEWAY_WAY = f"{PREFIX}guideway_way"  # 高架の way（中央の 1 本柱つき）
 GUIDEWAY_NOPILLAR = f"{PREFIX}guideway_nopillar"  # 柱なし（交差点の上などに敷き分ける）
 GUIDEWAY_CAR = f"{PREFIX}guideway_car"  # 車両（長さ 8。自由に連結できる）
-GUIDEWAY_STATION = f"{PREFIX}guideway_station"  # 高架駅（相対式。屋根は画面の奥だけ。#1703）
+GUIDEWAY_STATION = f"{PREFIX}guideway_station"  # 高架駅（相対式。屋根は両側のホーム。#1703・#1730）
 
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
           Depot("canal", "water"), Depot("maglev", "maglev_track"),  # リニア（#371）

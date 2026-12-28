@@ -1,6 +1,6 @@
 """新交通（1 マス複線）の高架駅（#1703）のシートを描く。道路の真ん中の上に建つ、相対式ホームの小さな途中駅。
 
-形: 奥（画面の奥の側）のホームだけに薄い片持ちの屋根を架け、手前は屋根なしで、低い手すり・ベンチ・駅名の札だけを置く。
+形: 両側のホームに薄い片持ちの屋根を架ける（#1730）。手前は柱を 1 本にして灯具を付けず、低い手すり・ベンチ・駅名の札を置く。
 ホームの縁の可動柵は置かない（等倍では奥のホームの床と黄色い線を隠し、ただの壁に見えた）。
 手前の絵は車両の後に描かれるので、手前の物は、停まった車両の窓（z 1.24〜1.88）が隠れない高さに抑える。
 座標: 1 マス = 10、マスの中心が原点、z = 0 が way の高さ（guideway_dims.py と同じ）。u = 軌道の中心からの距離、y = 軌道に沿う向き。
@@ -11,6 +11,7 @@
 夜: 屋根の下の灯具・案内板・自動販売機・手前の低い灯を、本体の夜に光る色で塗る。床に半透明の光は置かない。光は手前の絵にしか置けず
     （ropeway.py の _light）、奥のホームの床は停まった車両の陰に入るので、置くと車体の上に光が乗る。
 """
+import guideway
 import guideway_dims as G
 import ropeway
 import ropeway_models as M
@@ -38,7 +39,7 @@ FENCE_NEAR = 1.12                   # 手前の手すりの上端（板を張ら
 RAIL_T = 0.13                       # 柵の横の材の太さ（1px）
 PITCH = 1.25                        # 柵の支柱の間隔
 
-# ---- 屋根（奥だけ）
+# ---- 屋根（両側）
 ROOF_Z = G.RUN_Z + 3.24             # 屋根の下面（外の縁）
 ROOF_T = 0.12
 ROOF_RISE = 0.10                    # 内の縁の上がり
@@ -46,6 +47,7 @@ ROOF_IN, ROOF_OUT = 3.52, 4.96
 ROOF_END = 4.45                     # 切れる端で屋根が止まる所
 ROOF_LIP = 0.10                     # 明るい縁の幅
 POSTS = (-2.5, 2.5)
+NEAR_POSTS = (0.0,)                 # 手前の柱は 1 本。車両の窓の真ん中を避けて、車両の境の位置
 POST_U, POST_W = 4.72, 0.17
 LAMP_U = (3.66, 3.80)               # 屋根の下の灯具
 LAMP_Z = (3.08, 3.34)
@@ -81,13 +83,23 @@ BRACKET = flat("gst_bracket", (0.42, 0.415, 0.39), 0.85)
 GLASS = flat("gst_glass", (0.36, 0.44, 0.48), 0.4)
 FRAME = flat("gst_frame", (0.84, 0.85, 0.85), 0.6)
 STEEL = flat("gst_steel", (0.60, 0.62, 0.63), 0.6)
-ROOF = flat("gst_roof", (0.53, 0.54, 0.54), 0.6)
-ROOF_RIB = flat("gst_roof_rib", (0.38, 0.39, 0.39), 0.7)
+ROOF = flat("gst_roof", (0.57, 0.62, 0.66), 0.5)           # 明るい灰の金属（少しだけ青い）。床の灰と見分ける
+ROOF_RIB = flat("gst_roof_rib", (0.41, 0.46, 0.50), 0.7)   # 折板の筋
 ROOF_EDGE = flat("gst_roof_edge", (0.92, 0.925, 0.92), 0.6)
 WOOD = flat("gst_wood", (0.52, 0.27, 0.10), 0.8)
 INK = flat("gst_ink", (0.07, 0.10, 0.14), 0.7)
 CABINET = flat("gst_cabinet", (0.70, 0.72, 0.73), 0.5)
 LIT = flat("gst_lit", (0.90, 0.90, 0.95), 0.4, "light_white")           # 昼はほぼ白、夜は灯る
+
+
+# ---- 汚しと材質（#1730）
+BRAKE_RGB, BRAKE_HALF = (0.18, 0.18, 0.17), 0.30     # 制動の黒ずみの色と半幅（轍より少し濃く太い）
+DOT = flat("gst_dot", (0.70, 0.63, 0.20), 0.8)
+TILE_SEAM = flat("gst_tile_seam", (0.24, 0.245, 0.24), 0.9)
+FROST = flat("gst_frost", (0.70, 0.80, 0.86), 0.4)
+EDGE_SHADOW = flat("gst_edge_shadow", (0.19, 0.21, 0.24), 0.8)
+_BRAKE_MATS = {level: mottled(f"gst_brake{level}", tuple(a + (b - a) * level / 4 for a, b in zip(guideway.RUT_RGB, BRAKE_RGB)),
+                              0.03, 2.0, 0.10, stain_scale=0.45) for level in range(1, 5)}
 
 
 def _rect(a, b, z0, z1):
@@ -128,7 +140,10 @@ class _Side:
         self.run(FASCIA, _rect(G.HALF + 0.1, PLAT_OUT, PLAT_BOTTOM, under))
         self.run(PAVE, _rect(PLAT_IN, PLAT_OUT, under, FLOOR))
         self.run(EDGE, _rect(PLAT_IN - 0.01, PLAT_IN + 0.20, under - 0.02, FLOOR + 0.012))
-        self.run(YELLOW, _rect(*LINE, FLOOR, FLOOR + 0.012))
+        if self.snow:
+            self.run(YELLOW, _rect(*LINE, FLOOR, FLOOR + 0.012))
+        else:
+            self.floor_marks()
         if self.snow:                   # 除雪の残り: 軌道の側の縁と、柵の際
             self.run(SNOW, _rect(PLAT_IN - 0.01, PLAT_IN + 0.20, FLOOR, FLOOR + DRIFT_T))
             for y0, y1, w in DRIFTS:
@@ -142,12 +157,51 @@ class _Side:
         for y0, y1 in self.beyond:
             self.run(CONC, _rect(PLAT_IN, PLAT_OUT, PLAT_BOTTOM, FLOOR), y0, y1, "x")
 
+    def floor_marks(self):
+        """床のタイルの目地と、点字の列"""
+        inner, outer = PLAT_IN + 0.22, PLAT_OUT - 0.05
+        y = -5 + 0.625
+        while y < 5:
+            if self.lo < y < self.hi:
+                self.block(TILE_SEAM, inner, outer, y - 0.07, y + 0.07, FLOOR, FLOOR + 0.008)
+            y += 1.25
+        self.run(TILE_SEAM, _rect(4.40, 4.46, FLOOR, FLOOR + 0.008))
+        y = -5 + 0.2
+        while y < 5:
+            if self.lo < y < self.hi - 0.25:
+                self.block(DOT, *LINE, y, y + 0.22, FLOOR, FLOOR + 0.012)
+            y += 0.45
+
+    def brake(self):
+        """駅の前後の制動の黒ずみ: 両方の走行路の轍を濃く太くする。切れる端へ向けて轍の色へ薄くする"""
+        n = 10
+        for i in range(n):
+            y0, y1 = -5 + 10 * i / n, -5 + 10 * (i + 1) / n
+            mid = (y0 + y1) / 2
+            f = 1.0
+            if self.south:
+                f = min(f, (mid + 5) / 5.0)
+            if self.north:
+                f = min(f, (5 - mid) / 5.0)
+            level = max(1, round(f * 4))
+            w = guideway.RUT_HALF + (BRAKE_HALF - guideway.RUT_HALF) * level / 4
+            for u in (c + s * guideway.RUT_U for c in (-G.TRACK, G.TRACK) for s in (-1, 1)):
+                self.parts.add("brake", _BRAKE_MATS[level], box(u - w, u + w, y0 - (LAP if i == 0 and not self.south else 0),
+                                                              y1 + (LAP if i == n - 1 and not self.north else 0), G.RUN_Z, G.RUN_Z + 0.014))
+
     def fence(self):
         top = FENCE_NEAR if self.near else FENCE_FAR
         self.run(FRAME, _rect(FENCE_U - 0.08, FENCE_U + 0.08, top - RAIL_T, top))
         self.cap(FENCE_U - 0.08, FENCE_U + 0.08, self.lo, self.hi, top)
         if not self.near:
-            self.run(GLASS, _rect(FENCE_U - 0.03, FENCE_U + 0.03, FLOOR, top - RAIL_T))
+            if not self.snow:       # 柵の板は曇りガラス
+                self.run(FROST, _rect(FENCE_U - 0.03, FENCE_U + 0.03, FLOOR, top - RAIL_T))
+                self.run(SEAM, _rect(FENCE_U - 0.04, FENCE_U + 0.04, FLOOR + 0.42, FLOOR + 0.47))
+                for i in range(16):
+                    y = -5 + (i + 0.5) * PITCH / 2
+                    self.block(FRAME, FENCE_U - 0.05, FENCE_U + 0.05, y - 0.04, y + 0.04, FLOOR, top - RAIL_T)
+            else:
+                self.run(GLASS, _rect(FENCE_U - 0.03, FENCE_U + 0.03, FLOOR, top - RAIL_T))
             for y0, y1 in self.beyond:
                 self.run(GLASS, _rect(FENCE_U - 0.07, FENCE_U + 0.07, FLOOR, top), y0, y1, "x")
         for i in range(8):
@@ -173,6 +227,7 @@ class _Side:
         lip = (-0.03, ROOF_T + (ROOF_SNOW if self.snow else 0.02))
         edge, w = (ROOF_EDGE_SNOW, ROOF_SNOW_LIP) if self.snow else (ROOF_EDGE, ROOF_LIP)
         rib, top = (SNOW_LOW, ROOF_T + ROOF_SNOW) if self.snow else (ROOF_RIB, ROOF_T)
+        ribs = 4 if self.snow else 8
         self.run(ROOF, sheet(ROOF_IN, ROOF_OUT, 0, ROOF_T), r0, r1)
         if self.snow:
             self.run(SNOW, sheet(ROOF_IN + w, ROOF_OUT - w, ROOF_T, top), r0, r1)
@@ -181,12 +236,19 @@ class _Side:
         for cut, y0 in ((self.south, r0), (self.north, r1 - 0.13)):
             if cut:
                 self.run(edge, sheet(ROOF_IN, ROOF_OUT, *lip), y0, y0 + 0.13)
-        for i in range(4):                      # 屋根の板の継ぎ目
-            y = -3.75 + i * 2 * PITCH
-            self.run(rib, sheet(ROOF_IN + w, ROOF_OUT - w, top, top + 0.012), y - 0.09, y + 0.09)
-        for y in POSTS:
+        for i in range(ribs):                   # 屋根の板の継ぎ目
+            y = -5 + (i + 0.5) * 10 / ribs
+            if r0 < y < r1:
+                half = 0.09 if ribs == 4 else 0.07
+                self.run(rib, sheet(ROOF_IN + w, ROOF_OUT - w, top, top + 0.012), y - half, y + half)
+        if not self.snow:                       # 軒先の下の細い影の線
+            self.run(EDGE_SHADOW, sheet(ROOF_OUT - 0.09, ROOF_OUT + 0.012, -0.09, -0.03), r0, r1)
+            self.run(EDGE_SHADOW, sheet(ROOF_IN - 0.022, ROOF_IN + 0.09, -0.09, -0.03), r0, r1)
+        for y in NEAR_POSTS if self.near else POSTS:
             self.block(STEEL, POST_U - POST_W / 2, POST_U + POST_W / 2, y - POST_W / 2, y + POST_W / 2, FLOOR, ROOF_Z)
             self.bar(STEEL, (POST_U, y, ROOF_Z - 0.28), (ROOF_IN + 0.2, y, under(ROOF_IN) - 0.05), 0.12, 0.14)
+            if self.near:               # 手前の灯は停まった車両の上に重なるので置かない
+                continue
             self.block(LIT, *LAMP_U, y - LAMP_HALF, y + LAMP_HALF, *LAMP_Z)
             if self.snow:               # 灯具の下の縁。昼の灯の色は雪の地面とほぼ同じで、屋根の下の穴に見える
                 self.block(STEEL, *LAMP_U, y - LAMP_HALF, y + LAMP_HALF, LAMP_Z[0] - 0.20, LAMP_Z[0])
@@ -242,13 +304,16 @@ def _tile(layout, snow):
     for s in (-1, 1):
         side = _Side(m, s, s == near_s, south, north)
         side.platform()
+        if s == -near_s and not snow:
+            side.brake()
         side.fence()
         if side.near:                   # 途中のマスはベンチ、端のマスは駅名の札、1 マスだけの駅は両方
             if south == north:
-                side.bench(-1.4 if south else 0.0)
+                side.bench(-1.4)                 # 手前の柱（y=0）を避ける
             if south or north:
-                side.name_sign(1.4 if south and north else 0.0)
+                side.name_sign(1.4)
             side.low_light(2.9)
+            side.roof()
         else:                           # 端のマスは自動販売機、ほかは案内板
             side.roof()
             side.vending(0.0) if south != north else side.board(0.0)
@@ -265,12 +330,16 @@ def station_sheet(name):
             for layout in range(8):
                 parts, turn = _tile(layout, snow)
                 for row, tag in enumerate(("far", "near")):
-                    jobs.append((parts, turn, lambda t, tag=tag: t == tag))
+                    jobs.append((parts, turn, lambda t, tag=tag: t == tag or (tag == "far" and t == "brake")))
                     where.append((2 * snow + row, layout))
             cells.update(zip(where, st.render(jobs)))
     for (row, _), im in cells.items():
         im[..., :3] = ropeway._even_colours(im[..., :3], row >= 2)
-    whole, front = cells[0, 0].copy(), cells[1, 0]
+    with ropeway.Stage(name) as st:     # カーソル: 制動の黒ずみは軌道の無い所で宙に浮くので入れない
+        parts, turn = _tile(0, False)
+        far = st.render([(parts, turn, lambda t: t == "far")])[0]
+    far[..., :3] = ropeway._even_colours(far[..., :3], False)
+    whole, front = far, cells[1, 0]
     whole[front[..., 3] > 0] = front[front[..., 3] > 0]
     cells[0, 9] = whole
     ropeway.write(name, 4, 10, cells)
