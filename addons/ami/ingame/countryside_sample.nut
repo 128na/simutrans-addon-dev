@@ -1,4 +1,4 @@
-// 里の場面（#1761・#1786。説明の画像 release/guide/paddy.png の場面）: 線路・土の道・町家・木立のまわりに田を細長く敷く。
+// 里の場面（説明の画像 release/guide/paddy.png の田の場面。#1761。冬の色を直したので #1786 で撮り直した）: 線路・土の道・町家・木立のまわりに田を細長く敷く。
 // 検証用の flat_1024_left_3.sve に敷く。温暖側は OX=160、雪は SNOW=1（x+512 の台地）。
 // 使い方（アドオンのディレクトリで）: GAME_DIR=<検証用のフォルダ> PORT=<ポート> NUT=ingame/countryside_sample.nut bash ingame/game.sh
 // 返り値の先頭が ok なら全部建った（違えば check で、建たなかった所が続く）。

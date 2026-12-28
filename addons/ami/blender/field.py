@@ -7,7 +7,7 @@
   畝の丸み・株の頭・溝の影は、どれもこの高さから出る
 - 面は周期 1 なので、畝に沿う向きは升の境をまたいで続く。畝を横切る向きは、畑は升の境をまたいで等間隔にし、茶は田と同じ畦の内側に収める
 - 畑の升の縁には通路も畦も描かない。描くと、広く敷いたときに升ごとの線が並ぶ（田と同じ緑の畦は田の色替えに、土の通路は敷物に見えた）
-- 南北の畝は、見える側が日陰になる。東西の畝と同じ明るさになるように、光の濃さを合わせる（_shade_view）
+- 南北の畝は、見える側が日陰になる。光の濃淡を弱め（下限の 0.55 乗まで）、残りの差は全体の明るさに掛けて、東西の畝と明るさをそろえる（_shade_view）
 - 高さの px は画面の縦の画素（pak128）
 """
 from functools import lru_cache
@@ -199,7 +199,7 @@ NEGI = {
 def negi(season):
     s, row, d, pitch = rows("negi", 0.35)
     mound, high, spread, green, tip = NEGI[season]
-    layers, count, wet = 3, 19, 1.0
+    count, wet = 19, 1.0
     if season in (SUMMER, AUTUMN):                         # 土を暗く、葉を明るくして、緑の列と土を分ける
         wet, green, tip = 0.84, green + rgb(14, 18, 8), tip + rgb(12, 14, 8)
     bank = 1 - step(np.abs(d), pitch * 0.12, pitch * 0.44)               # 土寄せの斜面と深い溝
@@ -209,8 +209,8 @@ def negi(season):
         col = col * wet * (0.93 + 0.12 * bank)[..., None]                      # 乾いて明るい畝の頭と、湿った溝
     top = np.zeros((N, N))
     lit = np.zeros((N, N))
-    for n in range(layers):                                                   # 細い葉を 3 重に。1 本ずつ高さと傾きを変える
-        ds, dd, pick = plants(s, row, d, count, 33 + n if n < 3 else 47 + n, 0.9)
+    for n in range(3):                                                        # 細い葉を 3 重に。1 本ずつ高さと傾きを変える
+        ds, dd, pick = plants(s, row, d, count, 33 + n, 0.9)
         dd = dd - pick(-spread, spread)
         r = np.hypot(ds / 1.15, dd / 1.05)
         there = pick(0, 1) < (0.55 if season == SNOW else 1)             # 雪の下に埋もれた葉は描かない
@@ -307,7 +307,7 @@ def view(h, col):
 
 @lru_cache(maxsize=None)
 def _shade_view(kind, season, along_u):
-    """画面の点ごとの (光を付けた色, 高さ)。南北の畝は、升の平均の明るさが東西の畝と同じになるまで、光の濃淡を弱める"""
+    """画面の点ごとの (光を付けた色, 高さ)。南北の畝は光の濃淡を弱め、全体の明るさを掛けて、升の平均の明るさを東西の畝と同じにする"""
     out, high = view(*lit_field(kind, season, along_u))
     col, light = out[..., :3], out[..., 3:]
     if along_u:

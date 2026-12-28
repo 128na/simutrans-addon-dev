@@ -30,7 +30,11 @@ for kind in ("leaf", "soil", "negi", "tea"):
         for layout in (0, 1):     # 2・3 は 0・1 と同じ向き
             opaque = field.cell(kind, season, layout)[..., 3] > 0
             fields.append([kind, season, int((own ^ opaque).sum())])
-print(json.dumps({"fields": fields, "edges": {k: list(v) for k, v in paddy.EDGES.items()}, "cells": cells, "autumn": paddy.AUTUMN}))
+looks = []
+for kind in ("leaf", "soil", "negi", "tea"):
+    ew, snow = (field.cell(kind, season, 0) for season in (0, 4))
+    looks.append([kind, bool((field.cell(kind, 0, 0) != field.cell(kind, 0, 1)).any()), float(snow[snow[..., 3] > 0][:, :3].mean() - ew[ew[..., 3] > 0][:, :3].mean())])
+print(json.dumps({"looks": looks, "fields": fields, "edges": {k: list(v) for k, v in paddy.EDGES.items()}, "cells": cells, "autumn": paddy.AUTUMN}))
 """
 
 
@@ -44,6 +48,12 @@ class PaddySheetTest(unittest.TestCase):
         for kind, season, off in self.data["fields"]:
             with self.subTest(kind=kind, season=season):
                 self.assertEqual(off, 0)
+
+    def test_field_rows_turn_and_snow_is_brighter(self):
+        for kind, turned, brighter in self.data["looks"]:
+            with self.subTest(kind=kind):
+                self.assertTrue(turned)
+                self.assertGreater(brighter, 20)
 
     def test_edges_follow_map_rotation(self):
         turn = dict(zip("wnes", "nesw"))  # 本体は地図を 1 回回すと向きを (向き + 3) % 4 にする
