@@ -590,5 +590,6 @@
 - 玉砂利（灰）と白砂は歩道の way の版（`ami_sidewalk_gravel`・`ami_sidewalk_gravel_white`。`blender/temple_ground.py`）。道路の属性の版は作らない。粒は描いた後の夏の絵に、マスをまたいで続く乱数で掛ける（同じ絵が並んでも大きなむらが並ばない）。
 - 築地塀・板塀は歩道の柵と同じ並びの way-object（`blender/temple_wall.py`。`back`・`front` だけ）。位置と寸法は `blender/temple_dims.py`（山門もここを読む）。塀の線は升の辺から 0.40 内側、全高 1.28（画面で約 10px。約 7px では柵や縁石に見えた）。
 - 曲がり角の升は、版にかかわらず外側の 2 辺を描く。`back`・`front` だけで四角い囲いの角が閉じ、`single` の版は作らない。
+- T 字はつながらない。`back`・`front` は T 字の升で版の辺だけを描くので、中の仕切りは外の塀の 1 マス手前で切れる（歩道の柵と同じ決まり。2026-12-28、ゲームで確かめた）。木と建物は歩道の way の升に置けないので（木は `bauer/tree_builder.cc` の `ist_natur()`）、切れ目は隠せない。
 - 建物は歩道の way の升には建たない（`command_x` の建物の道具が `No suitable ground!`。2026-12-28、OTRPv64）。境内の建物の足元は地面になる。
 - way-object は雪の絵が無いので、雪でも塀の絵は同じ。笠の灰で、雪の地でも形が読める。瓦は駅舎・旅館の屋根と同じ `KAWARA` の組。
