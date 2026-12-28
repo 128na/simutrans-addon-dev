@@ -18,6 +18,7 @@ import os
 import numpy as np
 
 import sheet_settings
+from country_opts import opt
 from sheet_rows import CROSSING_COLS, CROSSING_SNOW_ROW, SIDEWALK_SNOW_ROWS
 
 SCALE = sheet_settings.SCALE
@@ -66,6 +67,17 @@ FAR_MIN, NEAR_MAX = 0.004, 0.955  # 枠の外の面の範囲。手前は、口�
 HEAD_TOP, HEAD_FACE, HEAD_BACK = (186, 182, 167), (158, 154, 140), (138, 134, 121)
 SNOW_HEAD_TOP, SNOW_HEAD_FACE, SNOW_HEAD_BACK = (240, 241, 250), (170, 172, 178), (190, 194, 208)
 HOLE, SNOW_HOLE = (34, 40, 37), (56, 62, 68)
+
+TUFTS = 6                      # 片側の縁の草の株の数
+if opt("ditch"):               # 精細化の案（#1762）。水を広く、空を映した青緑にし、明るい縁石の 2 本線を苔むした暗い石にする
+    HALF_WATER, HALF_EDGE, SNOW_WATER = 0.052, 0.078, 0.74
+    STONE, STONE_JOINT, WALL = (150, 146, 124), 0.66, (66, 70, 56)
+    WATER_FAR, WATER_NEAR, GLINT = (56, 90, 88), (96, 136, 134), (182, 206, 200)
+    SNOW_FAR, SNOW_NEAR = (56, 78, 86), (88, 114, 122)
+    GLINTS = ((0.14, 0.060, 0.016, 0.85), (0.30, 0.035, -0.012, 0.45), (0.47, 0.075, 0.020, 0.75), (0.69, 0.045, -0.004, 0.55), (0.85, 0.065, 0.014, 0.80))
+    HOLE_HALF = 0.054
+if opt("ditch") == 2:          # さらに、草が石をまばらに覆う土手にする（石は途切れ途切れにのぞく）
+    BITE, BITE_SEAM, TUFTS = 0.026, 0.35, 11
 
 MID = {"n": (0.5, 0.0), "e": (1.0, 0.5), "s": (0.5, 1.0), "w": (0.0, 0.5)}
 # セル（行, 列）→ (つながる辺, 上がる向き, 坂の段数)。並びは歩道の way（sidewalk.py の _CELLS・_slopes）と同じ
@@ -161,9 +173,9 @@ def _stone_tone(s, side, seed):
     return tone
 
 
-def _tufts(d, s, side, seed, count=6):
+def _tufts(d, s, side, seed, count=None):
     """石にかぶさる草の株。かぶさっている所と、株ごとの色の番号（0〜1）を返す"""
-    on, col = np.zeros(d.shape, bool), np.zeros(d.shape)
+    on, col, count = np.zeros(d.shape, bool), np.zeros(d.shape), count or TUFTS
     for k in np.unique(side):
         rng = np.random.default_rng(seed + 31 * int(k))
         for i in range(count):
