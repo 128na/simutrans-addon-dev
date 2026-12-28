@@ -11,6 +11,7 @@
 夜: 屋根の下の灯具・案内板・自動販売機・手前の低い灯を、本体の夜に光る色で塗る。床に半透明の光は置かない。光は手前の絵にしか置けず
     （ropeway.py の _light）、奥のホームの床は停まった車両の陰に入るので、置くと車体の上に光が乗る。
 """
+import guideway
 import guideway_dims as G
 import ropeway
 import ropeway_models as M
@@ -82,8 +83,8 @@ BRACKET = flat("gst_bracket", (0.42, 0.415, 0.39), 0.85)
 GLASS = flat("gst_glass", (0.36, 0.44, 0.48), 0.4)
 FRAME = flat("gst_frame", (0.84, 0.85, 0.85), 0.6)
 STEEL = flat("gst_steel", (0.60, 0.62, 0.63), 0.6)
-ROOF = flat("gst_roof", (0.53, 0.54, 0.54), 0.6)
-ROOF_RIB = flat("gst_roof_rib", (0.38, 0.39, 0.39), 0.7)
+ROOF = flat("gst_roof", (0.57, 0.62, 0.66), 0.5)           # 明るい灰の金属（少しだけ青い）。床の灰と見分ける
+ROOF_RIB = flat("gst_roof_rib", (0.41, 0.46, 0.50), 0.7)   # 折板の筋
 ROOF_EDGE = flat("gst_roof_edge", (0.92, 0.925, 0.92), 0.6)
 WOOD = flat("gst_wood", (0.52, 0.27, 0.10), 0.8)
 INK = flat("gst_ink", (0.07, 0.10, 0.14), 0.7)
@@ -91,27 +92,14 @@ CABINET = flat("gst_cabinet", (0.70, 0.72, 0.73), 0.5)
 LIT = flat("gst_lit", (0.90, 0.90, 0.95), 0.4, "light_white")           # 昼はほぼ白、夜は灯る
 
 
-OPT = {}                            # ラウンドの描き分け（blender/refine/round_guideway.py が足す。空なら土台）
-RUT_U, BRAKE = 0.48, {"light": ((0.20, 0.20, 0.19), 0.24), "heavy": ((0.12, 0.12, 0.115), 0.30)}   # 制動の黒ずみ: 色と半幅
-_BRAKE_MATS = {}
-RUT_BASE = (0.26, 0.26, 0.25)      # 轍の色（guideway.RUT_DARK と同じ。黒ずみの端の色）
+# ---- 汚しと材質（#1730）
+BRAKE_RGB, BRAKE_HALF = (0.18, 0.18, 0.17), 0.30     # 制動の黒ずみの色と半幅（轍より少し濃く太い）
 DOT = flat("gst_dot", (0.70, 0.63, 0.20), 0.8)
 TILE_SEAM = flat("gst_tile_seam", (0.24, 0.245, 0.24), 0.9)
-TROD = flat("gst_trod", (0.28, 0.275, 0.26), 0.9)
-DRIP = flat("gst_drip", (0.34, 0.325, 0.28), 0.9)
 FROST = flat("gst_frost", (0.70, 0.80, 0.86), 0.4)
 EDGE_SHADOW = flat("gst_edge_shadow", (0.19, 0.21, 0.24), 0.8)
-
-
-def _roof_look():
-    """屋根の板・継ぎ目の色と、継ぎ目の本数、端の汚れの色"""
-    look = OPT.get("roofmat")
-    if look == "blue":
-        return (flat("gst_roof_blue", (0.45, 0.57, 0.68), 0.5), flat("gst_roof_blue_rib", (0.30, 0.40, 0.50), 0.6), 8, None)
-    if look == "silver":
-        return (flat("gst_roof_silver", (0.66, 0.69, 0.72), 0.5), flat("gst_roof_silver_rib", (0.47, 0.50, 0.53), 0.6), 6,
-                flat("gst_roof_stain", (0.50, 0.49, 0.44), 0.8))
-    return None
+_BRAKE_MATS = {level: mottled(f"gst_brake{level}", tuple(a + (b - a) * level / 4 for a, b in zip(guideway.RUT_RGB, BRAKE_RGB)),
+                              0.03, 2.0, 0.10, stain_scale=0.45) for level in range(1, 5)}
 
 
 def _rect(a, b, z0, z1):
@@ -152,23 +140,16 @@ class _Side:
         self.run(FASCIA, _rect(G.HALF + 0.1, PLAT_OUT, PLAT_BOTTOM, under))
         self.run(PAVE, _rect(PLAT_IN, PLAT_OUT, under, FLOOR))
         self.run(EDGE, _rect(PLAT_IN - 0.01, PLAT_IN + 0.20, under - 0.02, FLOOR + 0.012))
-        if OPT.get("floor") and not self.snow:
-            self.floor_marks()
-        else:
+        if self.snow:
             self.run(YELLOW, _rect(*LINE, FLOOR, FLOOR + 0.012))
+        else:
+            self.floor_marks()
         if self.snow:                   # 除雪の残り: 軌道の側の縁と、柵の際
             self.run(SNOW, _rect(PLAT_IN - 0.01, PLAT_IN + 0.20, FLOOR, FLOOR + DRIFT_T))
             for y0, y1, w in DRIFTS:
                 y0, y1 = self.lo if y0 == -5 else y0, self.hi if y1 == 5 else y1
                 w *= DRIFT_NEAR if self.near else 1
                 self.block(SNOW, FENCE_U - w, FENCE_U, y0, y1, FLOOR, FLOOR + DRIFT_T)
-        if OPT.get("wall") == "joint" and not self.snow:
-            for i in range(9):
-                y = -5 + (i + 0.5) * 10 / 9
-                if self.lo < y < self.hi:
-                    self.block(SEAM, 4.5, PLAT_OUT + 0.012, y - 0.03, y + 0.03, PLAT_BOTTOM, under)
-                    if i % 3 == 1:
-                        self.block(DRIP, 4.5, PLAT_OUT + 0.010, y + 0.06, y + 0.30, PLAT_BOTTOM, under - 0.14)
         for y in BRACKETS:
             self.bar(BRACKET, (G.HALF + 0.02, y, 0.04 - G.SLAB), (4.80, y, 0.06), 0.22, 0.2)
         for y in JOINTS:
@@ -177,30 +158,22 @@ class _Side:
             self.run(CONC, _rect(PLAT_IN, PLAT_OUT, PLAT_BOTTOM, FLOOR), y0, y1, "x")
 
     def floor_marks(self):
-        kind = OPT["floor"]
+        """床のタイルの目地と、点字の列"""
         inner, outer = PLAT_IN + 0.22, PLAT_OUT - 0.05
-        step = 1.25 if kind == "tile" else 2.5
-        y = -5 + step / 2
+        y = -5 + 0.625
         while y < 5:
             if self.lo < y < self.hi:
                 self.block(TILE_SEAM, inner, outer, y - 0.07, y + 0.07, FLOOR, FLOOR + 0.008)
-            y += step
-        if kind == "tile":
-            self.run(TILE_SEAM, _rect(4.40, 4.46, FLOOR, FLOOR + 0.008))
-            y = -5 + 0.2
-            while y < 5:          # 点字の列
-                if self.lo < y < self.hi - 0.25:
-                    self.block(DOT, *LINE, y, y + 0.22, FLOOR, FLOOR + 0.012)
-                y += 0.45
-        else:
-            self.run(YELLOW, _rect(*LINE, FLOOR, FLOOR + 0.012))
-            for y in (-2.5, 2.5):     # 乗車位置の踏み跡
-                self.block(TROD, inner - 0.2, LINE[0] - 0.02, y - 0.75, y + 0.75, FLOOR, FLOOR + 0.006)
-                self.block(TROD, LINE[1] + 0.02, 4.3, y - 0.45, y + 0.45, FLOOR, FLOOR + 0.006)
+            y += 1.25
+        self.run(TILE_SEAM, _rect(4.40, 4.46, FLOOR, FLOOR + 0.008))
+        y = -5 + 0.2
+        while y < 5:
+            if self.lo < y < self.hi - 0.25:
+                self.block(DOT, *LINE, y, y + 0.22, FLOOR, FLOOR + 0.012)
+            y += 0.45
 
     def brake(self):
-        """駅の前後の制動の黒ずみ: 走行路の轍を濃く太くする。切れる端へ向けて轍の色へ薄くする"""
-        dark, half = BRAKE[OPT["brake"]]
+        """駅の前後の制動の黒ずみ: 両方の走行路の轍を濃く太くする。切れる端へ向けて轍の色へ薄くする"""
         n = 10
         for i in range(n):
             y0, y1 = -5 + 10 * i / n, -5 + 10 * (i + 1) / n
@@ -211,21 +184,17 @@ class _Side:
             if self.north:
                 f = min(f, (5 - mid) / 5.0)
             level = max(1, round(f * 4))
-            col = tuple(RUT_BASE[k] + (dark[k] - RUT_BASE[k]) * level / 4 for k in range(3))
-            key = (OPT["brake"], level)
-            if key not in _BRAKE_MATS:
-                _BRAKE_MATS[key] = mottled(f"gst_brake_{key[0]}_{level}", col, 0.03, 2.0, 0.08, stain_scale=0.45)
-            w = 0.15 + (half - 0.15) * level / 4
-            for u in (c + s * RUT_U for c in (-G.TRACK, G.TRACK) for s in (-1, 1)):
-                self.parts.add("far", _BRAKE_MATS[key], box(u - w, u + w, y0 - (LAP if i == 0 and not self.south else 0),
-                                                           y1 + (LAP if i == n - 1 and not self.north else 0), G.RUN_Z, G.RUN_Z + 0.014))
+            w = guideway.RUT_HALF + (BRAKE_HALF - guideway.RUT_HALF) * level / 4
+            for u in (c + s * guideway.RUT_U for c in (-G.TRACK, G.TRACK) for s in (-1, 1)):
+                self.parts.add("far", _BRAKE_MATS[level], box(u - w, u + w, y0 - (LAP if i == 0 and not self.south else 0),
+                                                              y1 + (LAP if i == n - 1 and not self.north else 0), G.RUN_Z, G.RUN_Z + 0.014))
 
     def fence(self):
         top = FENCE_NEAR if self.near else FENCE_FAR
         self.run(FRAME, _rect(FENCE_U - 0.08, FENCE_U + 0.08, top - RAIL_T, top))
         self.cap(FENCE_U - 0.08, FENCE_U + 0.08, self.lo, self.hi, top)
         if not self.near:
-            if OPT.get("wall") == "frost" and not self.snow:
+            if not self.snow:       # 柵の板は曇りガラス
                 self.run(FROST, _rect(FENCE_U - 0.03, FENCE_U + 0.03, FLOOR, top - RAIL_T))
                 self.run(SEAM, _rect(FENCE_U - 0.04, FENCE_U + 0.04, FLOOR + 0.42, FLOOR + 0.47))
                 for i in range(16):
@@ -258,11 +227,8 @@ class _Side:
         lip = (-0.03, ROOF_T + (ROOF_SNOW if self.snow else 0.02))
         edge, w = (ROOF_EDGE_SNOW, ROOF_SNOW_LIP) if self.snow else (ROOF_EDGE, ROOF_LIP)
         rib, top = (SNOW_LOW, ROOF_T + ROOF_SNOW) if self.snow else (ROOF_RIB, ROOF_T)
-        look = None if self.snow else _roof_look()
-        roof, ribs, stain = ROOF, 4, None
-        if look:
-            roof, rib, ribs, stain = look
-        self.run(roof, sheet(ROOF_IN, ROOF_OUT, 0, ROOF_T), r0, r1)
+        ribs = 4 if self.snow else 8
+        self.run(ROOF, sheet(ROOF_IN, ROOF_OUT, 0, ROOF_T), r0, r1)
         if self.snow:
             self.run(SNOW, sheet(ROOF_IN + w, ROOF_OUT - w, ROOF_T, top), r0, r1)
         self.run(edge, sheet(ROOF_OUT - w, ROOF_OUT, *lip), r0, r1)
@@ -275,11 +241,7 @@ class _Side:
             if r0 < y < r1:
                 half = 0.09 if ribs == 4 else 0.07
                 self.run(rib, sheet(ROOF_IN + w, ROOF_OUT - w, top, top + 0.012), y - half, y + half)
-        if stain:                               # 軒先の汚れ
-            for y0, y1 in ((-4.7, -3.9), (-1.4, -0.9), (1.9, 3.0)):
-                if r0 < y0 and y1 < r1:
-                    self.run(stain, sheet(ROOF_OUT - w - 0.36, ROOF_OUT - w, top, top + 0.014), y0, y1)
-        if look:                                # 軒先の下の細い影の線
+        if not self.snow:                       # 軒先の下の細い影の線
             self.run(EDGE_SHADOW, sheet(ROOF_OUT - 0.09, ROOF_OUT + 0.012, -0.09, -0.03), r0, r1)
             self.run(EDGE_SHADOW, sheet(ROOF_IN - 0.022, ROOF_IN + 0.09, -0.09, -0.03), r0, r1)
         for y in NEAR_POSTS if self.near else POSTS:
@@ -342,7 +304,7 @@ def _tile(layout, snow):
     for s in (-1, 1):
         side = _Side(m, s, s == near_s, south, north)
         side.platform()
-        if s == -near_s and OPT.get("brake") and not snow:
+        if s == -near_s and not snow:
             side.brake()
         side.fence()
         if side.near:                   # 途中のマスはベンチ、端のマスは駅名の札、1 マスだけの駅は両方
