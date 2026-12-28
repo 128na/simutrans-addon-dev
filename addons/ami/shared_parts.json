@@ -35,6 +35,10 @@
   "users": [
    "ami_airport_concourse",
    "ami_airport_concourse_corner",
+   "ami_airport_concourse_diagonal",
+   "ami_airport_concourse_diagonal_end",
+   "ami_airport_concourse_diagonal_fill",
+   "ami_airport_concourse_diagonal_joint",
    "ami_airport_concourse_end",
    "ami_airport_concourse_t",
    "ami_airport_terminal_annex",

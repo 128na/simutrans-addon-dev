@@ -50,7 +50,9 @@ TALL = {"ami_hangar_3x3", "ami_hangar_3x3_bay", "ami_rail_station_glass", "ami_r
 # 線路をまたぐ橋の高さ（手前の絵の上端は y9）の 1 つの建物（#1330）は、六角形は見ず、本体が段を数える奥の絵の上端だけを見る（名前 → 上端の下限。pak128 の数）。
 # 今の上端は y22 で 2 段。これより上だと 3 段になり、docs/objects/station.md の高架の説明が合わなくなる
 # 都市の駅の建物の庇と柱（#1455）も同じ見方にする。上端は y28〜33 で 2 段。3 段になると、上に高架を引けるという説明が合わなくなる
-BACK_TOP = {"ami_rail_footbridge": 17, "ami_rail_footbridge_reverse": 17, "ami_rail_station_colonnade": 17}
+BACK_TOP = {"ami_rail_footbridge": 17, "ami_rail_footbridge_reverse": 17, "ami_rail_station_colonnade": 17,
+            # 大型空港の斜めの搭乗棟（#1768）は升の角を通るので六角形は見ない。上端 y28 は本体の段の数 (64 - 上端) / 16 の切り捨てで 2 段のまま
+            **{f"ami_airport_concourse_diagonal{k}": 28 for k in ("", "_fill", "_joint", "_end")}}
 # 地面の舗装の建物（名前で限る）: 過走帯の舗装は、空港の way（建物より 1px 下に描く）と隙間なくつなぐため、六角形の下の辺から 1px 出る（#1216）。
 # 下へ出るのは地面の舗装の縁だけで、上に積む箱と重ならない。1 の判定だけを 1px（256 は 2px）緩め、2・3 はそのまま見る
 # 空港の地上の作業車（#1693）は、エプロンの升の絵をそのまま地面に敷くので、way のエプロンと同じく下の辺から 1px 出る（blender/apron_vehicles.py）
