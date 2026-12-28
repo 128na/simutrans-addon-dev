@@ -16,8 +16,12 @@ CELL = K.CELL
 FENCE_H = 0.65                                    # 変電設備の柵（0.95）より低くして、隣に並べても二重の柵に見えにくくする
 # 敷地（x0, x1, y0, y1）。タイルの半分は 5。電線は南（y = -5）から入る形で書く。北（線と反対の側）は升の辺まで伸ばして柵を開け、
 # ケーブルの溝を通す（隣に置いた変電所へ続いて見える）。5 ちょうどにすると地面が升の外へ延びる（power_yard の ground）ので少し内側
-PAD = (-3.1, 3.1, -2.2, 4.98)
+PAD_Y = (-2.2, 4.98)
 DUCT = (-0.4, 0.3, 1.0)                           # ケーブルの溝のふた（x0, x1, 機器の側の端の y）
+# 電圧ごとの末端の寸法: half 門形の柱の x、reach 梁の上の段ごと（上から）の留め位置、pad 敷地の x の半分、
+# width 鉄構の幅、tr・bx 変圧器の倍率と x・遮断器の x
+END = {"66": dict(half=2.35, reach=(1.75, 1.2, 0.65), pad=3.1, width=0.5, tr=0.55, tx=1.3, bx=-1.55),
+       "275": dict(half=3.7, reach=(3.1, 2.2, 1.3), pad=4.3, width=0.7, tr=0.75, tx=1.9, bx=-2.4)}
 END_SIDES = {"s": 0, "e": 1, "n": 2, "w": 3}      # 電線の来る辺 → 向き（90 度ずつ反時計回り）
 
 # (行, 列): (種類, つながる辺, 坂)。位置は power.CELLS と同じ（夏が上の 4 行、雪が下の 4 行。(0, 7) はアイコン、(2, 6) はカーソル）
@@ -35,7 +39,8 @@ def spec(key):
 def _end(s, lines):
     """末端の受電設備を組む関数（power_yard.Yard に部品を置く）。lines が False なら電線の無い物（どこにもつながらないマス）"""
     def build(m):
-        x0, x1, y0, y1 = PAD
+        dim = END[s.name]
+        x0, x1, (y0, y1) = -dim["pad"], dim["pad"], PAD_Y
         m.ground(x0, x1, y0, y1, 0.02, PY.GRAVEL, 0.10, 6.0)
         for a in ((x0, x1, y0, y0 + 0.22), (x0, x0 + 0.22, y0, y1), (x1 - 0.22, x1, y0, y1)):
             m.ground(*a, 0.05, PY.KERB, 0.05)
@@ -43,13 +48,13 @@ def _end(s, lines):
         for i, y in enumerate(np.arange(dy0, y1 - 0.05, 0.8)):       # ふたは 0.8 ごとに濃淡を変えて、並べた板に見せる
             m.ground(dx0, dx1, y, min(y + 0.72, y1), 0.09, PY.KERB if i % 2 else PY.FOOTING, 0.04)
 
-        gy, half, beam = -0.6, 2.35, s.zw(0) - 0.15          # 門形の鉄構: 南北の位置・柱の x・梁の高さ
+        gy, half, beam = -0.6, dim["half"], s.zw(0) - 0.15     # 門形の鉄構: 南北の位置・柱の x・梁の高さ
         for x in (-half, half):
-            m.lattice((x, gy, 0), (x, gy, beam + 0.8), 0.5, (1, 0, 0))
+            m.lattice((x, gy, 0), (x, gy, beam + 0.8), dim["width"], (1, 0, 0))
             m.solid(x - 0.4, x + 0.4, gy - 0.4, gy + 0.4, 0, 0.22, PY.FOOTING)
-        m.lattice((-half, gy, beam), (half, gy, beam), 0.5, (0, 0, 1))
+        m.lattice((-half, gy, beam), (half, gy, beam), dim["width"], (0, 0, 1))
 
-        reach = {0: 1.75, 1: 1.2, 2: 0.65}                   # 梁の上の、段ごとの留め位置（上の段ほど外）
+        reach = dim["reach"]                                   # 梁の上の、段ごとの留め位置（上の段ほど外）
         if lines:
             for i, k in K.lines(s):
                 e = (*K.edge_point(s, "s", k, i), K.z_mast(s, i))
@@ -58,15 +63,16 @@ def _end(s, lines):
                     continue
                 a = np.array([k * reach[i], gy, beam])
                 d = np.array(e, float) - a
-                joint = a + d * (0.55 / np.linalg.norm(d))
+                joint = a + d * ((s.ins + 0.13) / np.linalg.norm(d))
                 m.string(tuple(a), tuple(joint))
                 m.line(e, tuple(joint), s.wire)
 
         # 機器: 東に小さな変圧器、西に遮断器。梁から引き下げ線
-        tops = m.transformer(1.3, 1.45, 0.55)
-        south, north = m.breaker(-1.55, 1.3)
+        tops = m.transformer(dim["tx"], 1.45, dim["tr"])
+        bx = dim["bx"]
+        south, north = m.breaker(bx, 1.3)
         for dy in (-0.95, 0.95):
-            m.solid(-2.0, -1.1, 1.3 + dy * 0.6 - 0.3, 1.3 + dy * 0.6 + 0.3, 0, 0.12, PY.FOOTING)
+            m.solid(bx - 0.45, bx + 0.45, 1.3 + dy * 0.6 - 0.3, 1.3 + dy * 0.6 + 0.3, 0, 0.12, PY.FOOTING)
         for i, top in enumerate(tops):
             m.string((reach[2 - i], gy, beam), (reach[2 - i], gy, beam - 0.55))
             m.sag((reach[2 - i], gy, beam - 0.55), top, 0.3)
@@ -74,13 +80,13 @@ def _end(s, lines):
             m.string((-reach[i], gy, beam), (-reach[i], gy, beam - 0.55))
         m.sag((-reach[1], gy, beam - 0.55), south, 0.3)
         m.sag(north, tops[0], 0.25)
-        _fence(m)
+        _fence(m, dim["pad"])
     return build
 
 
-def _fence(m):
+def _fence(m, pad):
     """敷地の低い柵。南の辺（電線の来る側）の中ほどは門の扉（明るい色）。北の辺は開ける（変電所の柵と二重にしない）"""
-    x0, x1, y0, y1 = (v - 0.12 * np.sign(v) for v in PAD)
+    x0, x1, y0, y1 = (v - 0.12 * np.sign(v) for v in (-pad, pad, *PAD_Y))
     post, rail = K.STEEL[2], K.STEEL[1]
     door_rail = K.STEEL[1] if m.snow else K.STEEL[0]
     for (ax, ay), (bx, by) in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x0, y1), (x0, y0))):

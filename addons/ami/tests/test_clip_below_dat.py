@@ -32,8 +32,8 @@ class ClipBelowDatTest(unittest.TestCase):
                     found.add(name)
                 else:
                     self.assertEqual(values, [], f"{src} {name}")
-            # 線路 9 種（新 5・旧 4）× 4 版 と、細い高架 3 種 × 3 版 と、新交通の 2 つ（#1702）と、景観用の送電線 1 つ（#1767）
-            self.assertEqual(len(found), 9 * 4 + 3 * 3 + 2 + 1, src)
+            # 線路 9 種（新 5・旧 4）× 4 版 と、細い高架 3 種 × 3 版 と、新交通の 2 つ（#1702）と、景観用の送電線 2 つ（#1767）
+            self.assertEqual(len(found), 9 * 4 + 3 * 3 + 2 + 2, src)
 
 
 if __name__ == "__main__":

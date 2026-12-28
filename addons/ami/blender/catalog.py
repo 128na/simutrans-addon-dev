@@ -507,7 +507,7 @@ TUNNEL_ONLY_WAYS = {**UNDERGROUND_WAYS, POWER_UNDER: POWER_TUNNEL}  # 地上に�
 POWER_YARDS = {f"{PREFIX}power_substation_1x1": ("small", 1, 40000), f"{PREFIX}power_substation_2x2": ("large", 2, 40000)}
 POWER_YARD_LAYOUTS = 4
 # 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way と、直線に立てる鉄塔の標識。電気はつながない。名前 → power.py の段階（SPECS の鍵）
-POWER_SCENIC = {f"{PREFIX}power_scenic_66": "66"}
+POWER_SCENIC = {f"{PREFIX}power_scenic_{_k}": _k for _k in ("66", "275")}
 POWER_SCENIC_TOWERS = {f"{_n}_tower": _k for _n, _k in POWER_SCENIC.items()}
 POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275",
             **POWER_SCENIC, **POWER_SCENIC_TOWERS}  # 名前 → 電圧（アイコンの数字）
@@ -923,6 +923,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("power_275_under$", NameKind("power", "地中送電線の洞道")),
     ("power_substation_", NameKind("power", "変電設備", speed=False)),
     ("power_scenic_66_tower$", NameKind("power", "送電線の鉄塔（景観用）", speed=False, mark="66")),  # #1767
+    ("power_scenic_275_tower$", NameKind("power", "送電線の鉄塔（景観用）", speed=False, mark="275")),
     ("power_scenic_", NameKind("power", "送電線（景観用）")),
     ("power_", NameKind("power", "送電線")),
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
