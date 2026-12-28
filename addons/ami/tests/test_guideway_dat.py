@@ -54,6 +54,15 @@ class GuidewayDatTest(unittest.TestCase):
                     sheet, row, rest = value.split(".", 2)
                     self.assertEqual(snow[key], f"{sheet}.{int(row) + 2}.{rest}", (folder, name, key))
 
+    def test_signal_dat(self):
+        # image[向き + 状態 * 4]（向きは北・南・西・東、状態 0 が停止）= シートの行が状態、列が向き
+        with open(os.path.join(ROOT, "src", "ami_guideway_signal.dat"), encoding="utf8") as f:
+            lines = f.read().splitlines()
+        for line in ("obj=roadsign", "waytype=monorail_track", "is_signal=1", "offset_left=0"):
+            self.assertIn(line, lines)
+        want = [f"image[{s * 4 + d}]=ami_guideway_signal.{s}.{d},-64,-64" for s in range(2) for d in range(4)]
+        self.assertEqual([x for x in lines if x.startswith("image[")], want)
+
     def test_station_cells(self):
         # 行 = 2 × 季節 + 奥か手前、列 = layout（guideway_station.py のシート）
         with open(os.path.join(ROOT, "src", "ami_guideway_station.dat"), encoding="utf8") as f:
