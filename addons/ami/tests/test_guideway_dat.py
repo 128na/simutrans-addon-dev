@@ -73,8 +73,8 @@ class GuidewayDatTest(unittest.TestCase):
             self.assertIn(cell, values[key], key)
 
     def test_footbridge_cells(self):
-        # 行 = 2 × 季節 + 奥か手前。橋の列 = 道の向き（layout の bit0）、階段の列 = 道の向き + 2 × 側（bit3）
-        for name, layout, column in (("", 8, 0), ("", 9, 1), ("_stairs_right", 0, 0), ("_stairs_right", 1, 1),
+        # 行 = 2 × 季節 + 奥か手前。橋も階段も、列 = 道の向き（layout の bit0）+ 2 × 側（bit3。橋は寄せる向き）
+        for name, layout, column in (("", 0, 0), ("", 1, 1), ("", 8, 2), ("", 9, 3), ("_stairs_right", 0, 0), ("_stairs_right", 1, 1),
                                      ("_stairs_right", 8, 2), ("_stairs_left", 9, 3)):
             with open(os.path.join(ROOT, "src", f"ami_guideway_footbridge{name}.dat"), encoding="utf8") as f:
                 values = dict(line.rstrip("\n").split("=", 1) for line in f if "=" in line)
@@ -88,7 +88,7 @@ class GuidewayDatTest(unittest.TestCase):
         for name in NAMES[-3:]:
             sheet = Image.open(os.path.join(ROOT, "src", f"{name}.png")).convert("RGBA")
             tops = []
-            for column in range(2 if name.endswith("footbridge") else 4):
+            for column in range(4):
                 cell = sheet.crop((column * 256, 0, (column + 1) * 256, 256))
                 tops.append(min(y for y in range(256) for x in range(256) if cell.getpixel((x, y))[3] > 0))
             self.assertLessEqual(min(tops) - 64, 16, name)

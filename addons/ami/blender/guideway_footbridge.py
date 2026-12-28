@@ -1,17 +1,16 @@
 """新交通の駅の橋（#1766）のシートを描く。6 車線の道路の中央の新交通の駅から、道路をまたいで歩道へ降りる屋根つきの橋。
 
 2 つの物（どちらも停留所で、駅と 1 つの停留所になる）:
-    橋  (ami_guideway_footbridge)        道路の升に置くバス停。道路を直角にまたぐ。車は下を通る。道路が広いときは升の数だけ並べる
+    橋  (ami_guideway_footbridge)        道路の升に置くバス停。道路を直角にまたぐ。車は下を通る。道路が広いときは升の数だけ並べる。升の片側に寄せる（#1794）
     階段(ami_guideway_footbridge_stairs_right・_left) 歩道の升に置く船の停留所（歩道は船の way）。橋の端から道と平行に歩道へ降りる（右へ・左へ）
 
 屋根・柱・柵の形と色は高架駅（guideway_station.py）にそろえ、床の高さは駅のホームの床と同じ。屋根は駅より少し低い。
 座標: 1 マス = 10、マスの中心が原点、z = 0 が地面。u = 道に直角、y = 道に沿う向き。道が南北の形で作り、東西は 90 度回す
 （+u が北になる）。画面の手前の側の柵は、どちらの向きでも y の負の側。
 階段のビット 3（停留所の「側」）: 0 は道路が北・西の隣、8 は南・東の隣。建てた直後は隣の橋の反対の側になる（本体 simtool.cc）。
-橋の升も隣の橋の反対になるので、逆向きになるのは片側だけで、どちらの側かは橋を並べた数で変わる。回転の道具で 1 回直す。
+橋の「側」も隣の反対になるので、橋を横に 2 升並べると寄る向きが交互になる。回転の道具でそろえる。
 シート（4 行）: 行 0 奥の絵・行 1 手前の絵・行 2 雪の奥の絵・行 3 雪の手前の絵。
-    橋:   列 0 南北の道・1 東西の道、列 2 の行 0 アイコン・列 3 の行 0 カーソル
-    階段: 列 0・1 がビット 3 = 0 の南北・東西、列 2・3 がビット 3 = 8 の南北・東西、列 4 アイコン・列 5 カーソル
+    橋も階段も: 列 0・1 がビット 3 = 0 の南北・東西、列 2・3 がビット 3 = 8 の南北・東西、列 4 アイコン・列 5 カーソル
 タイルの中心はセルの (128, 159) で、dat の描画位置は -64,-64（ropeway.py と同じ）。地面の陰は奥の絵に置く。
 """
 import numpy as np
@@ -35,9 +34,11 @@ ROOF_W = W + 0.16
 PILLAR = 0.17                                   # 階段の脚の半幅。橋には脚を描かない（車線の上に立つので。#1766）
 # 橋は升の中央でなく、道に沿う向きの片側（停留所の「側」= ビット 3）に寄せて渡る（在来線の跨線橋つきホームと同じ）。
 # 階段は道と平行に降りる。d = 道の側の辺からの奥行き、r = 階段を降りる向き（正が下り口の側）。橋の端の踊り場で
-# 90 度曲がれば、戻らずにそのまま降りる。橋は踊り場の側（r の負の側）へ寄っている。歩道の外側の約 8 割は空く
+# 90 度曲がれば、戻らずにそのまま降りる。橋は踊り場の側（r の負の側）へ寄っている。歩道の外側の約 7 割は空く
 SHIFT = 3.2                                     # 橋の中心を升の中央から寄せる量
 WD = 2.2                                        # 踊り場と階段の奥行き
+IN = 0.8                                        # 階段を道の側の辺から歩道の内へ寄せる量（足元が車道の縁に乗らない）
+ROAD = -S.LAP - IN                              # 踊り場の道の側の端（橋の端へ少し重ねる）。d の値
 R_END = 4.85                                    # 下り口
 FOOT_Z = 0.14
 STEPS = 14
@@ -108,7 +109,7 @@ def _stairs(m, s, hand, ew):
     run = R_END - r1
 
     def U(d):
-        return u_road + ku * d
+        return u_road + ku * (d + IN)
 
     def add(mat, d0, d1, ra, rb, z0, z1):
         m.add(_roof_tag(mat), mat, box(*sorted((U(d0), U(d1))), *sorted((ky * ra, ky * rb)), z0, z1))
@@ -138,8 +139,8 @@ def _stairs(m, s, hand, ew):
             put(SNOW, 0.08, a, b, top, top + S.CAP)
 
     # 踊り場
-    add(FASCIA, -S.LAP, WD, r0, r1, DECK - SLAB, DECK - 0.08)
-    add(PAVE, -S.LAP, WD - 0.16, r0 + 0.16, r1, DECK - 0.08, DECK)
+    add(FASCIA, ROAD, WD, r0, r1, DECK - SLAB, DECK - 0.08)
+    add(PAVE, ROAD, WD - 0.16, r0 + 0.16, r1, DECK - 0.08, DECK)
     # 段
     dr, dz = run / STEPS, (DECK - FOOT_Z) / STEPS
     for i in range(STEPS):
@@ -162,7 +163,8 @@ def _stairs(m, s, hand, ew):
         for k in range(6):
             r = r1 + run * (k + 0.5) / 6 if k < 5 else R_END - 0.08
             add(STEEL, d - 0.07, d + 0.07, r - 0.07, r + 0.07, z_at(r), z_at(r) + h - S.RAIL_T)
-    rail("r", r0 + 0.08, 0.09, WD - 0.09, -1)
+    rail("r", r0 + 0.08, 0.09 - IN, WD - 0.09, -1)
+    rail("r", r1 - 0.08, 0.09 - IN, 0.09, 1)
     rail("d", WD - 0.09, r0, r1, 1)
     # 脚（下り口の側は地面に着くので要らない）
     for d, r in ((0.3, r0 + 0.3), (WD - 0.3, r0 + 0.3), (0.3, r1 - 0.3), (WD - 0.3, r1 - 0.3)):
@@ -175,14 +177,14 @@ def _stairs(m, s, hand, ew):
     edge, lip = (EDGE_SNOW, 0.15) if m.snow else (EDGE, 0.1)
     lift = ROOF_T + (S.ROOF_SNOW if m.snow else 0.02)
     over = 0.16
-    add(ROOF, -S.LAP, WD + over, r0 - over, r1, ROOF_Z, ROOF_Z + ROOF_T)
+    add(ROOF, ROAD, WD + over, r0 - over, r1, ROOF_Z, ROOF_Z + ROOF_T)
     if m.snow:
-        add(SNOW, -S.LAP, WD + over - lip, r0 - over + lip, r1, ROOF_Z + ROOF_T, ROOF_Z + ROOF_T + S.ROOF_SNOW)
+        add(SNOW, ROAD, WD + over - lip, r0 - over + lip, r1, ROOF_Z + ROOF_T, ROOF_Z + ROOF_T + S.ROOF_SNOW)
     sloped(ROOF, r1, ROOF_Z + ROOF_T, r_roof, z_roof + ROOF_T, 0.0, WD + over, ROOF_T)
     if m.snow:
         sloped(SNOW, r1, ROOF_Z + ROOF_T + S.ROOF_SNOW, r_roof, z_roof + ROOF_T + S.ROOF_SNOW, lip, WD + over - lip, S.ROOF_SNOW)
     z0, z1 = ROOF_Z - 0.03, ROOF_Z + lift
-    add(edge, -S.LAP, WD + over, r0 - over, r0 - over + lip, z0, z1)        # 橋の先の端
+    add(edge, ROAD, WD + over, r0 - over, r0 - over + lip, z0, z1)        # 橋の先の端
     add(edge, WD + over - lip, WD + over, r0 - over, r1, z0, z1)            # 歩道の側
     sloped(edge, r1, ROOF_Z + lift, r_roof, z_roof + lift, WD + over - lip, WD + over, lift + 0.03)
     sloped(edge, r1, ROOF_Z + lift, r_roof, z_roof + lift, 0.0, lip, lift + 0.03)
@@ -190,7 +192,7 @@ def _stairs(m, s, hand, ew):
     rib, zt = (SNOW_LOW if m.snow else RIB), ROOF_Z + ROOF_T + (S.ROOF_SNOW if m.snow else 0)     # 屋根の板の継ぎ目
     for i in range(1, 3):
         r = r0 + (r1 - r0) * i / 3
-        add(rib, 0.0, WD + over - lip, r - 0.06, r + 0.06, zt, zt + 0.012)
+        add(rib, -IN, WD + over - lip, r - 0.06, r + 0.06, zt, zt + 0.012)
     for i in range(1, 3):
         r = r1 + run * ROOF_REACH * i / 3
         z = zt - (DECK - FOOT_Z) * ROOF_REACH * i / 3
@@ -275,6 +277,7 @@ def stairs_sheet(name, hand):
     for face in (0, 8):
         for ew in (False, True):
             s = _side(face, ew)                                 # 回す前の座標での道から離れる向き
-            rects = [(*sorted((-5.0 * s, -5.0 * s + s * WD)), *sorted((-s * hand * (-SHIFT - W), -s * hand * R_END)))]
+            rects = [(*sorted((-5.0 * s + s * d0, -5.0 * s + s * d1)), *sorted((-s * hand * ra, -s * hand * rb)))
+                     for d0, d1, ra, rb in ((0.0, IN + WD, -SHIFT - W, -SHIFT + W), (IN, IN + WD, -SHIFT + W, R_END))]
             variants.append((lambda m, s=s, ew=ew: _stairs(m, s, hand, ew), ew, rects))
     _write(name, _render(name, variants), 4)
