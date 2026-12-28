@@ -272,12 +272,17 @@ def _side(face, ew):
     return (1 if face == 0 else -1) * (-1 if ew else 1)
 
 
+def _shift(face, ew):
+    """橋が道に沿う向きに寄る向き（+1・-1。回す前の座標）"""
+    return -_side(face, ew)
+
+
 def deck_sheet(name):
     _check()
     variants = []
     for face in (0, 8):
         for ew in (False, True):
-            o = -_side(face, ew) * SHIFT
+            o = _shift(face, ew) * SHIFT
             variants.append((lambda m, o=o: _span(m, o), ew, ((-5.0, 5.0, o - W, o + W),)))
     _write(name, _render(name, variants), 4)
 
@@ -288,7 +293,9 @@ def stairs_sheet(name, hand):
     variants = []
     for face in (0, 8):
         for ew in (False, True):
-            s = _side(face, ew)                                 # 回す前の座標での道から離れる向き
+            # 建てた直後の階段の「側」は、初めの橋（側 0）の反対の 8。そのまま橋の踊り場の側につながる向きにする（#1778）。
+            # 右の物は道路が南・東の歩道、左の物は道路が北・西の歩道。橋を回すと、建て直した階段の側も替わる
+            s = _shift(0, ew) * hand * (1 if face == 8 else -1)   # 回す前の座標での道から離れる向き
             rects = [(*sorted((-5.0 * s + s * d0, -5.0 * s + s * d1)), *sorted((-s * hand * ra, -s * hand * rb)))
                      for d0, d1, ra, rb in ((0.0, IN + WD, -SHIFT - W, -SHIFT + W), (IN, IN + WD, -SHIFT + W, R_END))]
             variants.append((lambda m, s=s, ew=ew: _stairs(m, s, hand, ew), ew, rects))
