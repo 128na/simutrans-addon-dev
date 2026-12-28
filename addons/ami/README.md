@@ -339,7 +339,7 @@ CC BY 4.0。
 | `setup-cloud.sh` | クラウドの Claude Code で、`check.sh` が使う道具を前もって入れる（「クラウドの Claude Code での検査」） |
 | `setup-cloud-game.sh` | Linux（クラウドの Claude Code・CI）で、ゲームの画面を撮る物と、配る前の検査の物（`--check`）を用意する（「クラウドの Claude Code でゲームの画面を撮る」） |
 | `setup-cloud-render.sh` | クラウドの Claude Code で、案の見本を描く物を入れる（「クラウドの Claude Code での描画」） |
-| `checks/` | `check.sh` が回す検査の `check_*.py` と控え `check_cells.allow.txt`、手で流す重ねの総当たり `sweep_overlay.py`（「重ねの総当たり」） |
+| `checks/` | `check.sh` が回す検査の `check_*.py` と控え `check_cells.allow.txt`・のっぺりした面の一覧 `check_flat.txt`（[物差し](../../docs/reference/pak-image-color.md#広い面の濃淡の物差し)）、手で流す重ねの総当たり `sweep_overlay.py`（「重ねの総当たり」） |
 | `pack/` | pak を組んで配る道具（`build.py`・`release.py`・`lineup.py`・一覧のページを作る `lineup_page.py`・`ex_graft.py`・`dat_diff.py`） |
 | `blender/` | 本番の描画と dat（`render.py`・`ami_dat.py`・`catalog.py`・`icons.py` と、dat の読み `check_lib.py`） |
 | `blender/refine/` | 試しの描画（精細化のラウンド `round.py`・`round_*.py`・観点 × 案の `leaves.py`・`combine.py` と、見比べの `calib.py`・`surface_calib.py`） |

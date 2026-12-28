@@ -1,0 +1,35 @@
+# check_flat.py の一覧。夏の「のっぺりした面の割合」が 0.30 を超えてよいシート。
+# 書き方: <シート名（拡張子なし）> 平ら <平らでよい理由>
+#         <シート名（拡張子なし）> 直す #<issue の番号> <理由>    直して 0.30 以下になったら行を外す
+ami_fishing_boat 直す #1731 漁港の物（コンクリートの地）
+ami_fishing_boxes 直す #1731 漁港の物（コンクリートの地）
+ami_fishing_forklift 直す #1731 漁港の物（コンクリートの地）
+ami_fishing_kei_truck 直す #1731 漁港の物（コンクリートの地）
+ami_fishing_net 直す #1731 漁港の物（コンクリートの地）
+ami_fishing_pots 直す #1731 漁港の物（コンクリートの地）
+ami_fishing_wooden_boat 直す #1731 漁港の物（コンクリートの地）
+ami_quay_boat_stop 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_cargo_stop 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_corner 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_inner 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_light_stop 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_stop 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_stop_left 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_stop_right 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_straight 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_wall_corner 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_wall_inner 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_wall_stop 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_wall_stop_left 直す #1731 漁港の岸壁（コンクリートの地）
+ami_quay_wall_stop_right 直す #1731 漁港の岸壁（コンクリートの地）
+ami_lighthouse_red 直す #1731 漁港の灯台
+ami_lighthouse_white 直す #1731 漁港の灯台
+ami_ropeway_hall 直す #1731 ロープウェイの駅舎の内壁
+ami_maglev_tube_cover 平ら 滑らかな半透明のチューブの覆い
+ami_sidewalk_concrete 直す #1731 淡いコンクリートの舗装（漁港と同じ材質）
+ami_sidewalk_concrete_road 直す #1731 淡いコンクリートの舗装（漁港と同じ材質）
+ami_pier_rail 直す #1741 橋脚の壁面
+ami_pier_rail_old 直す #1741 橋脚の壁面
+ami_pier_rail_elev 直す #1741 橋脚の壁面
+ami_pier_rail_old_elev 直す #1741 橋脚の壁面
+ami_pier_road_elev 直す #1741 橋脚の壁面

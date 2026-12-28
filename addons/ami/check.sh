@@ -227,6 +227,9 @@ chk_deck_edge() {
   selftest "$PY" -X utf8 "$AMI/checks/check_deck_edge.py" --self-test &&
   "$PY" -X utf8 "$AMI/checks/check_deck_edge.py"
 }
+chk_flat() {
+  "$PY" -X utf8 "$AMI/checks/check_flat.py" --jobs "$PAR_CAP"
+}
 chk_screen() {
   selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_lines.py" --self-test &&
   selftest "$PY" -X utf8 "$ROOT/tools/blender/screen_cells.py" --self-test
@@ -248,6 +251,7 @@ par "路面表示の坂のセルの奥の縁が、1 画素おきに欠けてい�
 par "手前の壁の裾に、下の絵の縁が線でのぞかないか（行き止まりの角も。check_wall_foot.py。#1287・#1306）" chk_wall_foot
 par "片側の壁の版の分岐・十字に、角の壁が明るい縦線で立っていないか（check_wall_corner.py。#1297）" chk_wall_corner
 par "雪の道路の高架・橋を 2 本並べた境に、床の縁が点線でのぞかないか（盛土の建物の角の点も。check_deck_edge.py。#1314）" chk_deck_edge
+par "のっぺりした面（濃淡の無い広い面）の割合が、夏の絵で 0.30 を超える物が一覧に無いか（check_flat.py。check_flat.txt。#1735）" chk_flat
 par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
 par "手で写した一覧と md のリンク（tools/ci/test_doc_lists.py・check_md_links.py。#1030・#1126）" chk_docs
