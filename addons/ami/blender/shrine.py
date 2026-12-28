@@ -238,8 +238,8 @@ def chozu_b(k):
 
 
 KINDS = {"shrine_a": shrine_a, "shrine_b": shrine_b, "chozu_a": chozu_a, "chozu_b": chozu_b}
-# 白木の明るさを残す: 濡れ・日焼け・むらは付けず、板の継ぎ目・木口と、1 本ごとの小さい差だけ（#1747）。手水鉢は目地の無い 1 つの石
-LOOK = wa_materials.Look(wood=0.5, plank=0.9, wall=0.5, age=0.0, drift=0.0, grain=1.0)
+# 白木の明るさを残す: 濡れ・日焼け・むらは付けず、板の継ぎ目・木口と、1 本ごとの小さい差だけ（#1747）。朱塗りと白壁は元の材質のまま（面が小さく、雨だれは読めない）。手水鉢は目地の無い 1 つの石
+LOOK = wa_materials.Look(wood=0.5, plank=0.9, age=0.0, drift=0.0, grain=1.0)
 LOOKS = {"shrine_a": LOOK, "shrine_b": LOOK, "chozu_a": LOOK._replace(block=-1.0), "chozu_b": LOOK._replace(block=-1.0)}
 
 

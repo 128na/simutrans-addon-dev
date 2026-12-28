@@ -17,6 +17,7 @@ import sheetlib as R
 import wa_materials
 import wa_parts as W
 from mathutils import Vector
+from shrine_parts import BARK
 from sheetlib import depot as D
 from sheetlib import depot_model as M
 from sheetlib import station_parts as P
@@ -64,8 +65,6 @@ BAMBOO = mottled("onsen_bamboo", (0.50, 0.46, 0.22), 0.08, 2.0, 0.06)
 BAMBOO_DK = flat("onsen_bamboo_dk", (0.265, 0.225, 0.110), 0.8)
 IRON = flat("onsen_iron", (0.155, 0.140, 0.135), 0.6)
 IRON_LT = flat("onsen_iron_lt", (0.300, 0.285, 0.275), 0.6)
-BARK_ROOF = [mottled(f"onsen_bark{i}", c, 0.08, 1.6, 0.10) for i, c in enumerate(((0.245, 0.170, 0.115), (0.285, 0.200, 0.135)))]
-BARK_EDGE = flat("onsen_bark_edge", (0.130, 0.085, 0.058), 0.9)
 TRUNK = flat("onsen_trunk", (0.105, 0.075, 0.050), 0.95)
 GABLE = W.pair("onsen_gable", (0.52, 0.335, 0.18), (0.62, 0.40, 0.215))        # 妻の板壁
 
@@ -106,7 +105,8 @@ class Lot(W.Builder):
         """箱。雪の版は上に雪を載せる"""
         self.add(mat, box(x0, x1, y0, y1, z0, z1))
         if self.snow and snow:
-            self.add(SNOW, box(x0, x1, y0, y1, z1, z1 + snow))
+            with self.m.roof(lambda p, _: (p[:, 0] - x0, p[:, 1], np.full(len(p), 9.0), np.full(len(p), 9.0))):
+                self.add(SNOW, box(x0, x1, y0, y1, z1, z1 + snow))
 
 
 # ---------------------------------------------------------------- 形
@@ -251,17 +251,28 @@ def bamboo_fence(m, along, c, a, b, h=1.25):
 
 
 def bark_hip(m, half, eave, top, courses=5, end=0.42):
-    """木の皮（こけら）の方形屋根。段ごとに軒の線が出るように、少しずつ重ねた錐台を積む"""
+    """檜皮の方形屋根。段ごとに軒の線が出るように、少しずつ重ねた錐台を積む"""
+    long = math.hypot(half - end, top - eave)
+
+    def face(p, nrm):
+        y = abs(nrm[1]) >= abs(nrm[0])
+        c = np.clip((half + 0.10 - abs(p[:, 1 if y else 0])) / (half - end), 0, 1) * long
+        return c, p[:, 0 if y else 1], c, long - c
+    with m.m.roof(face):
+        _bark_hip(m, half, eave, top, courses, end)
+    m.add(CEDAR_DK, frustum(end + 0.12, end + 0.12, top + 0.06, end + 0.05, end + 0.05, top + 0.36))
+    m.add(SNOW if m.snow else CEDAR, frustum(end - 0.02, end - 0.02, top + 0.36, 0.14, 0.14, top + 0.86))
+
+
+def _bark_hip(m, half, eave, top, courses, end):
     if m.snow:      # 雪は段を出さず、なめらかな 1 枚（段の線は 1px の点線になる）
-        m.add(BARK_EDGE, frustum(half + 0.10, half + 0.10, eave - 0.10, half + 0.05, half + 0.05, eave + 0.12))
+        m.add(BARK, frustum(half + 0.10, half + 0.10, eave - 0.10, half + 0.05, half + 0.05, eave + 0.12))
         m.add(SNOW, frustum(half + 0.06, half + 0.06, eave + 0.12, end, end, top + 0.2))
     for k in range(0 if m.snow else courses):
         a0, a1 = (half + (end - half) * t / courses for t in (k, k + 1))
         z0, z1 = (eave + (top - eave) * t / courses for t in (k, k + 1))
-        m.add(BARK_EDGE, frustum(a0 + 0.10, a0 + 0.10, z0 - 0.04, a0 + 0.05, a0 + 0.05, z0 + 0.10))
-        m.add(BARK_ROOF[k % 2], frustum(a0 + 0.05, a0 + 0.05, z0 + 0.10, a1, a1, z1 + 0.10))
-    m.add(CEDAR_DK, frustum(end + 0.12, end + 0.12, top + 0.06, end + 0.05, end + 0.05, top + 0.36))
-    m.add(SNOW if m.snow else CEDAR, frustum(end - 0.02, end - 0.02, top + 0.36, 0.14, 0.14, top + 0.86))
+        m.add(BARK, frustum(a0 + 0.10, a0 + 0.10, z0 - 0.04, a0 + 0.05, a0 + 0.05, z0 + 0.10))
+        m.add(BARK, frustum(a0 + 0.05, a0 + 0.05, z0 + 0.10, a1, a1, z1 + 0.10))
 
 
 def noren(m, y, x0, x1, z, h=0.46, n=5):

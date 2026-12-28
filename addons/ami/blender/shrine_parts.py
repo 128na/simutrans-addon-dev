@@ -3,6 +3,7 @@
 import math
 import random
 
+import numpy as np
 from mathutils import Vector
 from sheetlib import station_parts as SP
 from sheetlib.depot_model import LIT, SNOW_OPEN, box, cyl, ex_x, ex_y, fbox, flat, mottled
@@ -10,7 +11,6 @@ from sheetlib.station_house import shell_x
 from wa_parts import Builder
 
 SNOW = flat("sh_snow", (0.86, 0.90, 0.96), 0.9)                         # 屋根・縁の雪（色は depot_model の SNOW と同じ。わずかに発光させ、日陰の流れが灰色に沈むのを抑える）
-SNOW_BAND = flat("sh_snow_band", (0.80, 0.845, 0.915), 0.9)
 # ---------------------------------------------------------------- 色（線形の RGB）
 GRAVEL = mottled("sh_gravel", (0.50, 0.485, 0.44), 0.13, 3.0, 0.08)        # 玉砂利（明るい灰）
 EARTH = mottled("sh_earth", (0.30, 0.235, 0.155), 0.10, 2.4, 0.14)         # 植え込みの下の土
@@ -31,7 +31,6 @@ WOOD_DK = flat("sh_wood_dk", (0.235, 0.145, 0.080), 0.85)
 DECK = flat("sh_deck", *WOOD_LT[2:4])                                      # 縁の床板（色は WOOD_LT と同じで、板の継ぎ目を入れる）
 UNDER = flat("sh_under", (0.055, 0.045, 0.040), 0.95)                      # 床下・軒裏の陰
 COPPER = mottled("sh_copper", (0.200, 0.405, 0.330), 0.07, 1.5, 0.12)      # 緑青
-COPPER_LO = mottled("sh_copper_lo", (0.150, 0.325, 0.265), 0.07, 1.5, 0.12)
 COPPER_DK = flat("sh_copper_dk", (0.085, 0.195, 0.165), 0.7)
 # 朱塗り（B）: 朱は鳥居の朱（#1504 の RED）と同じ値
 RED = flat("sh_red", (0.80, 0.085, 0.028), 0.55)
@@ -41,14 +40,13 @@ GREEN = flat("sh_green", (0.060, 0.215, 0.115), 0.7)                       # 連
 GOLD = flat("sh_gold", (0.78, 0.50, 0.10), 0.5)
 BLACK = flat("sh_black", (0.045, 0.045, 0.052), 0.6)
 BARK = mottled("sh_bark", (0.215, 0.135, 0.082), 0.11, 1.7, 0.16)          # 檜皮
-BARK_LO = mottled("sh_bark_lo", (0.165, 0.102, 0.062), 0.11, 1.7, 0.16)
 BARK_EDGE = flat("sh_bark_edge", (0.370, 0.245, 0.150), 0.9)               # 檜皮の軒の切り口
 ROPE = flat("sh_rope", (0.72, 0.54, 0.23), 0.9)
 PAPER = flat("sh_paper", (0.92, 0.92, 0.90), 0.9)
 # 自分で少し光る材質（日陰の面が沈みすぎないように）→ 強さ
-SP.EMIT.update({RED: 0.10, PLASTER: 0.10, WOOD: 0.06, WOOD_LT: 0.08, DECK: 0.08, GOLD: 0.15, PAPER: 0.12, ROPE: 0.10, COPPER: 0.04, COPPER_LO: 0.04, WATER_HI: 0.10,
+SP.EMIT.update({RED: 0.10, PLASTER: 0.10, WOOD: 0.06, WOOD_LT: 0.08, DECK: 0.08, GOLD: 0.15, PAPER: 0.12, ROPE: 0.10, COPPER: 0.04, WATER_HI: 0.10,
                 # 雪: 参道の雪は、敷地の雪（depot_model.SNOW_OPEN）と同じ強さにする
-                SNOW: 0.08, SNOW_BAND: 0.08, PATH_SNOW: 0.21})
+                SNOW: 0.08, PATH_SNOW: 0.21})
 
 
 class Precinct(Builder):
@@ -57,6 +55,7 @@ class Precinct(Builder):
     def __init__(self, m, layout):
         super().__init__(m, layout, None, None)
         self.near = (1, -1, -1, 1)[layout]                  # カメラに近い側の x の符号
+        self.hip = None                                     # 入母屋の下の屋根（hip_skirt）の (中心の y, 軒の半分, 登る道のり)
 
     def fin(self, mat, *geos):
         """棟の飾り（影を落とさない。落とすと、日陰の向きの屋根に黒い筋が出る。shrine.py の _no_fin_shadow）"""
@@ -81,14 +80,14 @@ def grid_slab(top, th):
 
 
 class Look:
-    """屋根の葺き方。main・low = 段ごとに替える 2 色、edge = 軒の切り口、ridge = 棟、th = 厚み"""
+    """屋根の葺き方。main = 葺き材（段は wa_materials が付ける）、edge = 軒の切り口、ridge = 棟、th = 厚み"""
 
-    def __init__(self, main, low, edge, ridge, th):
-        self.main, self.low, self.edge, self.ridge, self.th = main, low, edge, ridge, th
+    def __init__(self, main, edge, ridge, th):
+        self.main, self.edge, self.ridge, self.th = main, edge, ridge, th
 
 
-COPPER_ROOF = Look(COPPER, COPPER_LO, COPPER_DK, COPPER_DK, 0.20)
-BARK_ROOF = Look(BARK, BARK_LO, BARK_EDGE, BLACK, 0.32)
+COPPER_ROOF = Look(COPPER, COPPER_DK, COPPER_DK, 0.20)
+BARK_ROOF = Look(BARK, BARK_EDGE, BLACK, 0.32)
 
 
 def sag(z0, z1, p=1.35):
@@ -96,8 +95,27 @@ def sag(z0, z1, p=1.35):
     return lambda t: z0 + (z1 - z0) * max(0.0, t) ** p
 
 
+def _climb(prof, across, end):
+    """屋根の断面 prof(0〜end) の、軒から登る道のりの表 (媒介変数, 道のり)。across は媒介変数 1 あたりの水平の距離"""
+    t = np.linspace(0, end, 60)
+    z = np.array([prof(v) for v in t])
+    return t, np.concatenate([[0], np.cumsum(np.hypot(np.diff(t) * across, np.diff(z)))])
+
+
 def slope(k, look, x0, x1, ye, yr, prof, steps=6, n=1, lift=0.0):
-    """棟が x の向きの、一方の流れ（軒 ye から棟 yr）。葺き重ねの段を 2 色で見せ、雪では白い板を重ねる"""
+    """棟が x の向きの、一方の流れ（軒 ye から棟 yr）。雪では白い板を重ねる"""
+    hip = k.hip
+    upper = hip is not None and abs(ye - hip[0]) < hip[1] - 0.01        # 入母屋の上の屋根（下の端は軒でない）
+    t, length = _climb(prof, abs(yr - ye), 1)
+
+    def face(p, _):
+        c = np.interp((p[:, 1] - ye) / (yr - ye), t, length)
+        return c + (hip[2] if upper else 0), p[:, 0], c + (9 if upper else 0), length[-1] - c + (9 if hip and not upper else 0)
+    with k.m.roof(face):
+        _slope(k, look, x0, x1, ye, yr, prof, steps, n, lift)
+
+
+def _slope(k, look, x0, x1, ye, yr, prof, steps, n, lift):
     snow = k.snow
 
     def row(t, dz=0.0):
@@ -105,15 +123,15 @@ def slope(k, look, x0, x1, ye, yr, prof, steps=6, n=1, lift=0.0):
     for i in range(steps):
         a, b = i / steps, (i + 1) / steps
         sub = [row(a + (b - a) * k / 3) for k in range(4)]
-        k.add(look.low if i % 2 else look.main, grid_slab(sub, look.th))
+        k.add(look.main, grid_slab(sub, look.th))
     s = 1 if yr > ye else -1
     k.add(look.edge, grid_slab([[(x, ye - s * 0.05, prof(0) + lift + 0.01) for x in (x0, x1)], [(x, ye + s * 0.10, prof(0) + lift + 0.02) for x in (x0, x1)]], look.th + 0.04))
     if snow:
         q = [[(x, y, z + 0.13) for x, y, z in row(k / 12)] for k in range(13)]
         q[0] = [(x, y + s * 0.10, z) for x, y, z in q[0]]
         k.add(SNOW, grid_slab(q, 0.12))
-        for i in range(1, steps, 2):                       # 雪の下の葺き重ねの段（弱い 2 色）
-            k.add(SNOW_BAND, grid_slab([[(x, y, z + 0.15) for x, y, z in row((i + k / 3) / steps)] for k in range(4)], 0.05))
+        for i in range(1, steps, 2):                       # 雪の下の葺き重ねの段
+            k.add(SNOW, grid_slab([[(x, y, z + 0.15) for x, y, z in row((i + k / 3) / steps)] for k in range(4)], 0.05))
 
 
 def verge(k, mat, x, curve, w=0.16, drop=0.34, up=0.02):
@@ -127,6 +145,18 @@ def line_of(ye, yr, prof, n=10, lift=0.0):
 
 def hip_skirt(k, look, cx, cy, hx, hy, ds, prof, span, up=0.22, steps=3):
     """入母屋の下の屋根（四方へ流れ、隅が反り上がる輪）。hx・hy = 軒の半分、ds = 輪の奥行き、prof(d / span) が高さ"""
+    t, length = _climb(lambda d: prof(d / span), 1.0, ds)
+    k.hip = (cy, hy, length[-1])
+
+    def face(p, nrm):
+        y = abs(nrm[1]) >= abs(nrm[0])
+        c = np.interp(hy - abs(p[:, 1] - cy) if y else hx - abs(p[:, 0] - cx), t, length)
+        return c, p[:, 0] if y else p[:, 1], c, np.full(len(p), 9.0)
+    with k.m.roof(face):
+        _hip_skirt(k, look, cx, cy, hx, hy, ds, prof, span, up, steps)
+
+
+def _hip_skirt(k, look, cx, cy, hx, hy, ds, prof, span, up, steps):
     m_ = 12
 
     def pt(side, d, u):
@@ -139,7 +169,7 @@ def hip_skirt(k, look, cx, cy, hx, hy, ds, prof, span, up=0.22, steps=3):
     for side in "senw":
         for i in range(steps):
             a, b = ds * i / steps, ds * (i + 1) / steps
-            k.add(look.low if i % 2 else look.main, grid_slab([[pt(side, a + (b - a) * k / 2, u) for u in us] for k in range(3)], look.th))
+            k.add(look.main, grid_slab([[pt(side, a + (b - a) * k / 2, u) for u in us] for k in range(3)], look.th))
         e = [[pt(side, d, u) for u in us] for d in (-0.05, 0.12)]
         k.add(look.edge, grid_slab([[(x, y, z + 0.015) for x, y, z in r] for r in e], look.th + 0.04))
         if k.snow:
