@@ -142,6 +142,7 @@ import belfry  # noqa: E402  寺の鐘楼（#1719）
 import machiya  # noqa: E402  町家と茶屋・土産物屋（#1718）
 import dozo  # noqa: E402  土蔵（#1788）
 import farmhouse  # noqa: E402  農家の母屋（#1789）
+import cedar  # noqa: E402  杉林（#1800）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
 import sidewalk_stairs_bridge  # noqa: E402
 import suspension_bridge  # noqa: E402
@@ -2039,6 +2040,9 @@ for _name, _kind in catalog.GREENERY_BUILDINGS.items():
 # 木立（#1462）: 種類ごとに 1 枚（sheetlib の grove.py。並びは植え込みと同じ）
 for _name, _kind in catalog.GROVE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.grove_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+# 杉林（#1800）: 案ごとに 1 枚（cedar.py。並びは木立と同じ）
+for _name, _kind in catalog.CEDAR_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: cedar.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
 # 田んぼ（#1761）: 名前ごとに 1 枚（paddy.py。列 = 向き 4 つ、行 = 夏・秋・冬・春・雪）
 for _name, _kind in catalog.PADDY_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: paddy.sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)

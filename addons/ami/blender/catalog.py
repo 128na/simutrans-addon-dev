@@ -479,6 +479,8 @@ GREENERY_LAYOUTS = 4
 GREENERY_SEASONS = 5   # 本体の並び: 夏・秋・冬・春・雪
 # 木立（雑木と下草。#1462。ADR 0049）: type=cur の 1x1。名前 → sheetlib の grove.py の style。向き・季節の並びは植え込みと同じ
 GROVE_BUILDINGS = {f"{PREFIX}grove_{_k}": _k for _k in ("bright", "deep", "open")}
+# 杉林（#1800。名前は仮）: type=cur の 1x1。名前 → blender/cedar.py の style（a = 植林、b = 社寺林）。向き・季節の並びは木立と同じ
+CEDAR_BUILDINGS = {f"{PREFIX}cedar_{_k}": _k for _k in ("a", "b")}
 # 田んぼ（#1761。ADR 0063）: type=cur の 1x1。名前 → blender/paddy.py の kind。向き 0・2 は畦が南北の辺（田は東西に長い）、1・3 は東西の辺。
 # end は外周の 3 辺に畦がある版（向き 0・1・2・3 で閉じる辺は 西・南・東・北）。hasa は秋だけ刈った田に稲架が立つ版。行は夏・秋・冬・春・雪
 PADDY_BUILDINGS = {f"{PREFIX}paddy": "paddy", f"{PREFIX}paddy_end": "end", f"{PREFIX}paddy_hasa": "hasa"}
@@ -947,6 +949,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
+    ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("paddy", NameKind("rail", "田んぼ", speed=False)),  # 季節で替わる田んぼ（#1761）
     ("field_", NameKind("rail", "畑", speed=False)),  # 季節で替わる畑（#1786）
     ("tea_field$", NameKind("rail", "茶畑", speed=False)),  # 茶畑（#1786）
