@@ -84,7 +84,7 @@ class GuidewayDatTest(unittest.TestCase):
 
     def test_footbridge_side_matches_stairs(self):
         # 地面の陰（黒の半透明）の重心が道に沿う向きのどちら側かで見る。橋は側（列 c と c^2）で反対へ寄る
-        # 階段の陰は踊り場の下が主に見える。右も左も、階段の列 c は側が反対の橋（列 c^2）の端に踊り場が当たる（建てた直後の階段の側は橋の反対。#1778）
+        # 階段の陰は踊り場の下が主に見える。右も左も、階段の列 c は側が反対の橋（列 c^2）の端に踊り場が当たる（建てた直後の階段の側は橋の反対。#1818）
         import numpy as np
         from PIL import Image
 
