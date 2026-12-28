@@ -602,6 +602,7 @@
 二層の楼門 `ami_sidewalk_gate_romon_<辺>`（辺は `n`・`e`・`s`・`w`）。範囲は [ADR 0062](../../../../docs/adr/0062-ami-include-temple-town-items.md)。特定の寺の写しにせず、朱と扁額の字は使わない。
 
 - 鳥居の歩道と同じ、敷石の歩道の way の版。`image[…]` は `ami_sidewalk` のシートを指し、門と脇の塀を `frontimage[…]` に出す。費用 200 cr・維持費 2.00（`ami_dat.py` の `SIDEWALK_GATE_VALUES`）。
+- 白砂の境内用の版 `ami_sidewalk_gate_romon_white_<辺>`（#1752）は、`image[…]` が `ami_sidewalk_gravel_white` のシートを指す。門の絵と値は同じで、足元が敷石の四角にならない。玉砂利の境内は今の版でよい（門の前が敷石なのは自然に見える）。
 - 立てる辺ごとに 4 本の way に分ける。16 通りのつながりの全部に同じ絵を書くので、後から舗装をつないで向きが変わっても、門は消えず同じ辺に立つ（2026-12-28、OTRPv64 で 16 通り × 4 辺を敷いて確かめた。保存して読み直しても同じ）。
 - `topspeed` は歩道の 1 より速い 2。Ctrl を押さずに道を引くと、本体は速い道を残してつながる向きだけ足す（`bauer/wegbauer.cc` の `build_track`）。Ctrl を押して門の升を通すと置き換わる（ゲームで確かめた）。
 - 絵は `blender/temple_gate.py`。列 0・1 はアイコンとカーソル、列 2 が門、列 3 がその雪。外側の柱の列と脇の塀を塀の線（`temple_dims.WALL_LINE`）に置き、脇の塀は隣の升の塀の切れる端まで延ばす。

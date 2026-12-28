@@ -74,7 +74,10 @@ function airfield() {
   // 路肩（誘導路の升には通さない）
   foreach (s in [[5, 9], [11, 13], [15, 17], [19, 27]]) way("ami_taxiway_shoulder_back", s[0], 7, s[1], 7);
   way("ami_taxiway_shoulder_front", 5, 9, 27, 9);
-  foreach (s in [[-4, 4], [4, 28], [28, 34]]) way("ami_runway_shoulder_ew_n", s[0], 11, s[1], 11);
+  // 取付誘導路の両脇の路肩を先に引き、滑走路の北の路肩は取付誘導路の升を避ける（誘導路の升には通さない。#1752）
+  foreach (x in [3, 27]) way("ami_taxiway_shoulder_back", x, 9, x, 11);
+  foreach (x in [5, 29]) way("ami_taxiway_shoulder_front", x, 9, x, 11);
+  foreach (s in [[-4, 3], [5, 27], [29, 34]]) way("ami_runway_shoulder_ew_n", s[0], 11, s[1], 11);
   way("ami_runway_shoulder_ew_s", -4, 13, 34, 13);
 }
 // ターミナル・管制塔・搭乗待合は AMI の物（#1692）。向きは駐機場の側の方角（ribi 4 = 南）で渡す。0 は本体の自動で、横に並べると 90 度違う向きになる

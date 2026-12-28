@@ -275,13 +275,15 @@ class SidewalkGateTest(unittest.TestCase):
         walk = {k: v for k, v in dats["ami_sidewalk"].items() if k.startswith("image")}
         # 坂 3・6・9・12（南・東・西・北が高い）の 1 段の y。2 段は、平らからの上がりが 2 倍
         slopes = {"n": (-32, -40, -40, -48), "s": (-48, -40, -40, -32), "e": (-40, -48, -32, -40), "w": (-40, -32, -48, -40)}
-        self.assertEqual(set(catalog.SIDEWALK_GATES), {f"ami_sidewalk_gate_romon_{s}" for s in slopes})
-        for side, ys in slopes.items():
-            name = f"ami_sidewalk_gate_romon_{side}"
+        grounds = {"": walk, "_white": {k: v for k, v in dats["ami_sidewalk_gravel_white"].items() if k.startswith("image")}}
+        self.assertEqual(set(catalog.SIDEWALK_GATES), {f"ami_sidewalk_gate_romon{g}_{s}" for g in grounds for s in slopes})
+        for g, side in ((g, s) for g in grounds for s in slopes):
+            ys = slopes[side]
+            name = f"ami_sidewalk_gate_romon{g}_{side}"
             d = dats[name]
             self.assertEqual((d["waytype"], d["topspeed"], d["cost"], d["maintenance"]), ("water", "2", "20000", "200"), name)
             self.assertGreater(int(d["topspeed"]), int(dats["ami_sidewalk"]["topspeed"]))
-            self.assertEqual({k: v for k, v in d.items() if k.startswith("image")}, walk, name)
+            self.assertEqual({k: v for k, v in d.items() if k.startswith("image")}, grounds[g], name)
             want = {}
             for season in (0, 1):
                 cell = f"{name}.0.{2 + season},-64,"

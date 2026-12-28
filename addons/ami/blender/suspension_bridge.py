@@ -16,6 +16,7 @@ import bpy
 import numpy as np
 import onsen_bridge as B
 import sheetlib as R
+import wa_materials
 from mathutils import Matrix, Vector
 from onsen_bridge import box, frustum, strut
 from sheetlib import cells as C
@@ -56,8 +57,16 @@ STONES = [B.mottled(f"stone{i}", c, 0.10, 2.0) for i, c in enumerate([(0.30, 0.2
 MORTAR = B.flat("mortar", (0.105, 0.100, 0.088))
 COPING = B.mottled("coping", (0.44, 0.42, 0.37), 0.08, 1.4)
 CONC = B.mottled("conc", (0.50, 0.49, 0.455), 0.09, 0.9)
+PLANKS = [B.mottled(f"plank_grey_{i}", c, 0.08, 1.8) for i, c in enumerate(B.PLANKS["grey"])]
 GALV = B.flat("galv", (0.38, 0.395, 0.40), 0.6)
+LOG_RAIL = B.mottled("log_rail", *B.LOG[2:])            # マスをまたぐ横木・縁の桁（色は LOG・LOG_LOW と同じ。質感の付け方だけが違う）
+LOG_BEAM = B.mottled("log_beam", *B.LOG_LOW[2:])
 CASTER = B.flat("caster", (0.4, 0.4, 0.4))     # 線で引く索の、影だけを落とす形
+
+# 部材ごとの違いと古び（#1750。濃さは木造の建物と同じ。wa_materials.py）: 材質 → (材, 濃さ)。石積みは、石 1 つごとの色と目地が形にあるので付けない
+_LOOK = wa_materials.Look()
+COATS = {B.LOG: ("wood", _LOOK), B.LOG_LOW: ("wood", _LOOK), LOG_RAIL: ("beam", _LOOK), LOG_BEAM: ("beam", _LOOK),
+         COPING: ("stone", wa_materials.Look(course=9.0)), **{p: ("plank", _LOOK) for p in PLANKS}}      # 笠石は厚みが 1 段で、3 枚の目地をずらす
 
 # 線の仕上がりの色（案の絵の索の画素から）: (明るい側, 陰の側)。雪の日は白い地面から見分けるため濃い
 ROPE = {False: ((194, 196, 196), (150, 152, 153)), True: ((84, 88, 94), (60, 63, 68))}
@@ -142,9 +151,9 @@ def deck(m, y0):
         last = m.rnd.choice([j for j in range(3) if j != last])
         a, b = y0 + i * pitch, E if i == n - 1 else y0 + (i + 1) * pitch
         w = W + m.rnd.choice((0.0, 0.0, 0.05))
-        m.add("d", B.mottled(f"plank_grey_{last}", B.PLANKS["grey"][last], 0.08, 1.8),
+        m.add("d", PLANKS[last],
               m.beam(-w, w, a + (low if i == 0 else 0.045), b - (high if i == n - 1 else 0.045), 0.10, TOP))
-    m.add("d", B.LOG_LOW, *[m.beam(s * W - 0.12, s * W + 0.12, y0, E, -0.32, 0.10) for s in (-1, 1)])
+    m.add("d", LOG_BEAM, *[m.beam(s * W - 0.12, s * W + 0.12, y0, E, -0.32, 0.10) for s in (-1, 1)])
     for y in STATIONS:
         if y > y0:
             f = m.floor(y)
@@ -164,7 +173,8 @@ def rails(m):
     y0 = STATIONS[0] - 0.13 if m.is_end else -E
     for tag, s in B.SIDES:
         x = s * RAIL_X
-        m.add(tag, B.LOG, *[m.block(x, y, 0.13, 0.0, 1.16) for y in STATIONS], m.bar(x, 0.10, y0, E, 1.04, 1.24))
+        m.add(tag, B.LOG, *[m.block(x, y, 0.13, 0.0, 1.16) for y in STATIONS])
+        m.add(tag, LOG_RAIL, m.bar(x, 0.10, y0, E, 1.04, 1.24))
         m.line(tag, "rail", [(x, y, 0.685 + m.floor(y)) for y in (y0, E)], 0.05)
         if m.snow:
             m.add(tag, B.SNOW, m.bar(x, 0.13, y0, E, 1.24, 1.34))
@@ -353,6 +363,9 @@ def cell(name, m):
     for i, ((tag, spec), geos) in enumerate(m.parts.items()):
         ob = core.mesh_object(f"susp{i}", *core.merge(geos), B.make(spec))
         core.recalc_normals(ob)
+        if spec in COATS:
+            what, look = COATS[spec]
+            wa_materials.coat(ob, spec, geos, what, look, B.make, foot=lambda _x, y: m.floor(y))
         ob.rotation_euler.z = math.radians(90 * m.lay)
         if tag == "h":
             ob.visible_shadow = ob.visible_diffuse = ob.visible_glossy = False

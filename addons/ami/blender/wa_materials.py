@@ -4,6 +4,7 @@ wa_parts で描く建物は、質感の組 Look を渡す（渡さなければ�
     wa_parts.sheet(name, size, build, Look(tile=0.7))
 社殿・手水舎（shrine.py）は、白木の明るさを残すため、日焼けと濡れを付けず（age=0）、木口（grain）と板の継ぎ目を見せる。足湯・やぐら（onsen.py）は物ごとに濃さを変える（#1747）。
 自前の流れで描く塀と門（temple_wall.py・temple_gate.py）は、材質を作る関数を wall_…・member・roof_tile などで包む。
+ロープウェイの駅・吊り橋・変電設備・送電線の坑口（#1750）は、作った物を 1 つずつ coat に渡す。木・漆喰・石の濃さは建物と同じで、コンクリートはここだけの材。
 
 作り: 元の材質（station_parts・station_house・wa_parts など）を写し、元の色に倍率を掛けた「wd_…」の名前の材質を作る。
 元の材質は書き換えないので、同じ材質を使う駅舎・社殿には効かない。形も変えない（色だけ）ので、輪郭・灯る画素・特別な色はそのまま。
@@ -48,10 +49,14 @@ class Look(NamedTuple):
     drift: float = 1.0           # 長い材の緩いむら
     grain: float = 0.0           # 横に寝た材の端の、木口の暗さ
     kinds: tuple = ("wood", "board", "deck", "clean", "stave", "tile", "cap", "plaster", "stone", "bark", "cut", "copper", "ribbed", "snow")      # 質感を付ける材
+    course: float = 0.0          # 石積みの 1 段の高さ。段ごとに縦の目地をずらす（0 = 1 段の切石で、目地はどの石も同じ位置。coat だけ）
+    calm: bool = False           # 明るい木の 1 本だけが黄色く浮かないように、明るい側と赤い側の差を抑える（coat だけ）
+    top: bool = True             # コンクリートの上の面にも、むらとしみを付ける（雪が載る絵では False。coat だけ）
 
     @property
     def key(self):
-        return "_".join(f"{v * 100:.0f}" for v in self[:-1])
+        more = [f"{v:g}" for v in (self.course,) if v] + ([] if self.top else ["wall"]) + (["calm"] if self.calm else [])
+        return "_".join([f"{v * 100:.0f}" for v in self[:9]] + more)
 
 
 _KINDS = (("tile", ("st_kawara",)), ("board", ("wa_board", "wa_koshi", "sh_wood_md", "onsen_gable", "onsen_grey_deck", "onsen_vat")), ("deck", ("te_deck", "sh_deck")),
@@ -194,6 +199,15 @@ class Dressed(Model):
         ob.data.materials[0] = _material(spec, what, self.look)
 
 
+def coat(ob, spec, geos, what, look, make=P.make, solids=None, foot=None, eave=None):
+    """wa_parts を通らない物 1 つ（geos をまとめた物）の材質を、質感のある材質に替える。
+    what は木 wood・マスをまたぐ横木 beam・板張り board・1 枚ずつ形のある床板 plank・漆喰 plaster・石 stone・コンクリート concrete、
+    make は組 spec から元の材質を作る関数、foot は (x, y) → 木の柱が立つ高さ、eave は雨だれの始まる高さ（渡さなければ部品の上の端）"""
+    if not LAYOUT:
+        _attributes(ob, spec, geos, {}, solids, foot, eave)
+        ob.data.materials[0] = _material(spec, what, look, make)
+
+
 def _wall_base(p, along, solids):
     """漆喰の面 p の、見えている下の端の高さ。腰板・土台に隠れた分を除く"""
     lo, hi = p.min(0), p.max(0)
@@ -203,10 +217,11 @@ def _wall_base(p, along, solids):
     return max(lo[2], b[on, 2].max()) if on.any() else lo[2]
 
 
-def _attributes(ob, spec, geos, slope_of, solids=None):
+def _attributes(ob, spec, geos, slope_of, solids=None, foot=None, eave=None):
     """面の角ごとの値: wd_r = 乱数 3 つ / wd_s = 長手の位置・長さ・面に沿う横の位置 / wd_h = 下からの高さ・上からの深さ・地面に立つか /
     wd_t = 瓦の列・登る位置・筋か / wd_e = 軒からの距離・棟からの距離・横に寝た部材か / wd_c = 中心からの x・y と、縁に沿う位置 /
-    wd_w = 漆喰の広い面の、見えている下の端からの高さ・広い面か（solids を渡したとき） / wd_x = 横に寝た材の端の面（木口）か"""
+    wd_w = 漆喰の広い面の、見えている下の端からの高さ・広い面か（solids を渡したとき） / wd_x = 横に寝た材の端の面（木口）か。
+    foot・eave は coat の説明のとおり"""
     me = ob.data
     n = len(me.loops)
     vi = np.empty(n, int)
@@ -235,6 +250,10 @@ def _attributes(ob, spec, geos, slope_of, solids=None):
         out["e"][ls, 2] = float(ax < 2)
         out["x"][ls, 0] = float(ax < 2 and hi[ax] - lo[ax] > 0.8 and abs(poly.normal[ax]) > 0.9)
         c = (lo + hi) / 2
+        if foot is not None:
+            out["h"][ls, 2] = float(ax == 2 and lo[2] - foot(c[0], c[1]) < 0.72 and hi[2] - lo[2] > 0.7)
+        if eave is not None:
+            out["h"][ls, 1] = eave - p[:, 2]
         out["c"][ls, 0], out["c"][ls, 1] = p[:, 0] - c[0], p[:, 1] - c[1]
         out["c"][ls, 2] = (hi - lo)[0] / 2 - (hi - lo)[1] / 2
         if solids is not None and nz < 0.3 and np.ptp(p[:, along]) > WIDE and poly.area > TALL * np.ptp(p[:, along]):
@@ -422,7 +441,7 @@ def _copy(mat, name, paint):
     return mat
 
 
-def _material(spec, what, look):
+def _material(spec, what, look, make=P.make):
     def paint(n, p):
         if what == "clean":
             _clean(n, p, look)
@@ -430,17 +449,23 @@ def _material(spec, what, look):
             _wood(n, p, what, look, spec[1] == "wa_rail")
         elif what == "stave":
             _staves(n, p, look)
+        elif what == "beam":
+            _wood(n, p, what, look, False, zlib.crc32(spec[1].encode()) % 97)
+        elif what == "plank":
+            _plank(n, p, look.plank)
+        elif what == "concrete":
+            _concrete(n, p, look.top)
         elif what in ("tile", "cap"):
             _tile(n, p, what, look.tile, "_rib" in spec[1])
         elif what == "plaster":
             _plaster(n, p, look.wall)
         elif what == "stone":
-            _stone(n, p, look.block)
+            _stone(n, p, look.block, look.course)
         elif what in ("copper", "ribbed"):
             _copper(n, p, what == "ribbed", "_rib" in spec[1])
         else:
             {"bark": _bark, "cut": _bark_cut, "snow": _roof_snow}[what](n, p)
-    return _copy(P.make(spec), f"wd_{spec[1]}_{look.key}", paint)
+    return _copy(make(spec), f"wd_{spec[1]}_{look.key}", paint)
 
 
 def _world(n):
@@ -456,15 +481,24 @@ def _facing(n):
     return n.ramp(s.outputs[1], -0.3, -0.8), n.ramp(s.outputs[2], 0.4, 0.8)
 
 
-def _wood(n, p, what, look, rail):
+def _wood(n, p, what, look, rail, seed=0.0):
+    """beam は、隣のマスへ続く横木: 柱と柱の間（SPLICE）ごとに色を変え、色もむらもマスの境でつながる（180 度回したマスとも）"""
     r, s, h, e = n.attr("r"), n.attr("s"), n.attr("h"), n.attr("e")
     member = r[0]
-    if what == "wood":
+    if what == "beam":
+        q = n.hash(n.op("FLOORED_MODULO", n.op("FLOOR", n.mul(n.add(s[2], SPLICE / 2), 1 / SPLICE)), TILE / SPLICE), seed, 2.5)
+        p.shade(n.mul(n.sub(q[0], 0.5), 0.34 * look.wood))
+        p.red = n.mul(n.sub(q[1], 0.5), 0.12 * look.wood)
+        t = n.mul(s[2], 2 * np.pi / TILE)
+        p.shade(n.mul(n.sub(n.noise(n.mul(n.op("COSINE", t), 1.2), n.mul(n.op("SINE", t), 1.2), seed), 0.5), 0.62))
+    elif what == "wood":
         a, b = r[0], r[1]
         if rail and look.wood > 1:                          # 長い横木は、継いだ材ごと
             q = n.hash(n.add(n.op("FLOOR", n.mul(s[0], 1 / SPLICE)), 0.5), n.mul(r[0], 99.0), 2.5)
             long = n.more(s[1], SPLICE)
             a, b = (n.add(n.mul(v, n.sub(1.0, long)), n.mul(w, long)) for v, w in ((a, q[0]), (b, q[1])))
+        if look.calm:
+            a, b = n.op("MINIMUM", a, 0.62), n.op("MINIMUM", b, 0.5)
         p.shade(n.mul(n.sub(a, 0.5 - 0.12 * (look.wood - 1)), 0.34 * look.wood))      # 差を広げる分、全体が黒く寄らないように少し持ち上げる
         p.red = n.mul(n.sub(b, 0.5), 0.12 * look.wood)
         v = n.noise(n.mul(s[0], 0.75), n.mul(r[1], 90.0), n.mul(r[2], 90.0))
@@ -485,7 +519,7 @@ def _wood(n, p, what, look, rail):
     south, up = _facing(n)
     top = n.add(0.18, n.mul(member, 0.62))                  # 根元の濡れ
     p.shade(n.mul(n.mul(n.ramp(n.sub(h[0], top), 0.08, -0.14), h[2]), -0.24 * look.age))
-    if what == "wood":
+    if what in ("wood", "beam"):
         p.mixes.append((n.mul(n.mul(e[2], n.op("MAXIMUM", n.mul(south, 0.7), up)), 0.55 * look.age), None, 1.30))
     if look.tan:                                            # 1 階の庇より上から、少しずつ
         p.mixes.append((n.mul(n.ramp(_world(n)[2], 2.2, 7.4), look.tan), None, 1.36))
@@ -505,6 +539,14 @@ def _staves(n, p, look):
     a = n.add(n.mul(n.op("ARCTAN2", c[1], c[0]), STAVES / (2 * np.pi)), STAVES)
     p.shade(n.mul(n.sub(n.hash(n.add(n.op("FLOOR", a), 0.5), 0.5, 9.5)[0], 0.5), 0.34 * look.wood))
     p.shade(n.mul(n.less(n.op("FRACT", a), 0.24), -0.20))
+
+
+def _plank(n, p, k):
+    """1 枚ずつ形のある床板（橋に渡した板。幅の向きは y）: 明るさの差と、片側の縁の、濃さと幅のふぞろいな暗い境。板の幅が違って見える"""
+    r, c = n.attr("r"), n.attr("c")
+    p.shade(n.mul(n.sub(r[0], 0.5), 0.15 * k))
+    edge = n.sub(0.27, n.add(0.03, n.mul(r[1], 0.14)))
+    p.shade(n.mul(n.mul(n.more(c[1], edge), n.add(0.16, n.mul(r[2], 0.18))), -0.75 * k))
 
 
 def _tile(n, p, what, k, rib):
@@ -532,7 +574,8 @@ def _plaster(n, p, wall):
     cell = n.op("FLOOR", n.mul(s[2], 1 / 0.17))             # 約 1px の筋。4 本に 1 本だけ垂れる
     q = n.hash(n.add(cell, 0.5), 0.5, 7.5)
     length = n.add(0.55, n.mul(q[1], 1.0))
-    fall = n.ramp(n.op("DIVIDE", h[1], length), 1.0, 0.45)
+    below = n.more(h[1], -0.01)                             # 雨だれの始まる高さ（coat の eave）より下だけ
+    fall = n.mul(n.ramp(n.op("DIVIDE", h[1], length), 1.0, 0.45), below)
     thin = n.add(n.mul(n.mul(n.less(q[0], 0.26), fall), n.add(-0.08, n.mul(q[2], -0.07))), n.mul(n.ramp(h[0], 0.55, 0.15), -0.06))
     if not wall:
         p.shade(thin)
@@ -541,13 +584,13 @@ def _plaster(n, p, wall):
     p.shade(n.mul(thin, n.sub(1.0, w[1])))
     share = n.add(0.12, n.mul(n.ramp(n.noise(n.mul(s[2], 0.62), 4.5, 1.5), 0.44, 0.62), 0.50))
     length = n.add(0.75, n.mul(n.mul(q[1], q[1]), 1.7))
-    fall = n.ramp(n.op("DIVIDE", h[1], length), 1.0, 0.35)
+    fall = n.mul(n.ramp(n.op("DIVIDE", h[1], length), 1.0, 0.35), below)
     p.shade(n.mul(n.mul(n.mul(n.less(q[0], share), fall), n.add(-0.13, n.mul(q[2], -0.12))), n.mul(w[1], wall)))
     top = n.add(0.18, n.mul(n.noise(n.mul(s[2], 1.1), 1.5, 2.5), 0.75))
     p.mixes.append((n.mul(n.mul(n.ramp(n.sub(w[0], top), 0.22, -0.40), w[1]), 0.42 * wall), MUD, 1.0))
 
 
-def _stone(n, p, block):
+def _stone(n, p, block, course=0.0):
     r, s = n.attr("r"), n.attr("s")
     p.shade(n.mul(n.sub(r[0], 0.5), 0.08))
     if block < 0:                                           # 手水鉢: 石肌の緩いむらと、下の端の湿り
@@ -560,8 +603,14 @@ def _stone(n, p, block):
         q = n.hash(n.add(n.op("FLOOR", n.mul(s[2], 1 / block)), 0.5), n.mul(r[1], 99.0), 3.5)
         p.shade(n.mul(n.mul(n.sub(q[0], 0.5), 0.20), n.more(s[1], 1.8)))
         return
-    tone, gap, _ = n.strip(_strip("wd_blocks", 909, (0.95, 1.55), (0.13, 0.17), (0.20, 0.32), 1.0), s[2])
+    u = s[2]
     big = n.more(s[1], 1.8)
+    if course:                                              # 段と部品ごとに縦の目地をずらし、段の境に横の目地
+        v = n.mul(n.attr("h")[0], 1 / course)
+        row = n.op("FLOOR", v)
+        u = n.add(n.mul(u, 0.7), n.add(n.sub(n.mul(row, 3.7), 4.0), n.mul(r[1], 4.0)))
+        p.shade(n.mul(n.mul(n.more(row, 0.5), n.less(n.op("FRACT", v), 0.13 / course)), n.mul(big, -0.24)))
+    tone, gap, _ = n.strip(_strip("wd_blocks", 909, (0.95, 1.55), (0.13, 0.17), (0.20, 0.32), 1.0), u)
     p.shade(n.mul(n.mul(n.sub(tone, 0.5), 0.15), big))
     p.shade(n.mul(n.mul(gap, big), -1.0))
 
@@ -620,6 +669,31 @@ def _roof_snow(n, p):
     deep = n.ramp(n.noise(n.mul(t[0], 0.5), n.mul(t[1], 0.9), 2.5), 0.30, 0.62)
     k = n.mul(n.mul(n.ramp(n.op("FRACT", v), 0.50, 0.05), n.add(0.45, n.mul(deep, 0.55))), 0.70)
     p.mixes.append((n.mul(k, t[2]), SNOW_SHADE, 1.0))
+
+
+def _concrete(n, p, top):
+    """打ち放しのコンクリート（#1750。等倍で気づくくらいの弱さ）: 緩いむらと約 4px のまだら、上の端からの薄い雨だれ、地際の汚れ、広い面に型枠の継ぎ目。
+    上の面（屋上）は、むらと、水のたまった跡の薄いしみ"""
+    r, s, h, c = n.attr("r"), n.attr("s"), n.attr("h"), n.attr("c")
+    south, up = _facing(n)
+    side = n.sub(1.0, up)
+    u, z, f = s[2], _world(n)[2], n.mul(south, 7.0)
+    wall = n.add(n.mul(n.sub(n.noise(n.mul(u, 0.7), n.mul(z, 0.9), f), 0.5), 0.34),
+                 n.mul(n.sub(n.noise(n.mul(u, 2.5), n.mul(z, 2.5), n.add(f, 3.3), detail=2.0), 0.5), 0.24))
+    q = n.hash(n.add(n.op("FLOOR", n.mul(u, 1 / 0.31)), 0.5), n.mul(r[1], 99.0), 7.5)      # 筋は約 2px 幅
+    fall = n.ramp(n.op("DIVIDE", h[1], n.add(0.5, n.mul(q[1], 1.4))), 1.0, 0.3)
+    wall = n.add(wall, n.mul(n.mul(n.less(q[0], 0.28), fall), n.add(-0.05, n.mul(q[2], -0.05))))
+    rise = n.add(0.35, n.mul(n.noise(n.mul(u, 1.1), 1.5, f), 0.7))
+    wall = n.add(wall, n.mul(n.mul(n.ramp(n.sub(h[0], rise), 0.25, -0.35), h[2]), -0.11))
+    at = n.op("FRACT", n.mul(n.add(u, TILE / 8), 4 / TILE))
+    wall = n.add(wall, n.mul(n.mul(n.less(at, 0.16 * 4 / TILE), n.more(s[1], 3.0)), -0.11))
+    p.shade(n.mul(wall, side))
+    if top:
+        x, y = c[0], c[1]
+        flat = n.add(n.mul(n.sub(n.noise(n.mul(x, 0.8), n.mul(y, 0.8), 2.2), 0.5), 0.28),
+                     n.mul(n.sub(n.noise(n.mul(x, 2.5), n.mul(y, 2.5), 6.1, detail=2.0), 0.5), 0.26))
+        flat = n.add(flat, n.mul(n.ramp(n.noise(n.mul(x, 0.9), n.mul(y, 0.9), 9.4), 0.52, 0.62), -0.06))
+        p.shade(n.mul(flat, up))
 
 
 # ---------------------------------------------------------------- 塀と門（temple_wall.py・temple_gate.py）。材質を作る関数を包んで返す

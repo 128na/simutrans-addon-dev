@@ -565,7 +565,9 @@ SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS + SIDEWA
 # 参道の鳥居（#1504）: 敷石の歩道の way の版で、鳥居を手前の絵に持つ。絵は blender/torii.py、敷石は ami_sidewalk のシートを指す。名前 → 材
 SIDEWALK_TORII = {f"{SIDEWALK}_torii_{_k}": _k for _k in ("red", "stone", "wood")}
 # 築地塀に合わせた門（#1717）: 敷石の歩道の way の版で、マスの 1 つの辺に門と脇の塀を立てる。名前 → (種類, 立てる辺)。描くのは blender/temple_gate.py。名前は変えない
-SIDEWALK_GATES = {f"{SIDEWALK}_gate_{_k}_{_s}": (_k, _s) for _k in ("romon",) for _s in "nesw"}
+SIDEWALK_GATES = {f"{SIDEWALK}_gate_{_k}{_g}_{_s}": (_k, _s) for _k in ("romon",) for _g in ("", "_white") for _s in "nesw"}
+# 白砂の境内用の版（#1752）: 足元の舗装が敷石でなく白砂の玉砂利。門の絵は同じ。名前の _white は、道具の並び（最高速度・年・名前の順）で今の門のすぐ後ろになる
+SIDEWALK_GATE_WHITE = frozenset(_n for _n in SIDEWALK_GATES if "_white_" in _n)
 # 草の生えた歩道（#1517）: 敷石の歩道の way の版。絵は weeds_walk.py が敷石の歩道のシートに草を重ねて描く。名前 → 草の量（weeds_walk の name）
 SIDEWALK_WEEDS = {f"{SIDEWALK}_weeds_{_k}": _k for _k in ("sparse", "dense")}
 SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)

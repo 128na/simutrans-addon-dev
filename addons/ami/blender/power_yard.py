@@ -16,6 +16,7 @@ import numpy as np
 import power as K
 import power_portal as PP
 import sheetlib as R
+import turf_grain
 from mathutils import Vector
 from sheetlib.cells import SPECIAL, cut_alpha, dither_alpha, finalize, put_glow, save_rgba
 from sheetlib.core import ORTHO, SCALE, clear_models
@@ -219,9 +220,9 @@ class Yard(PP.Model):
 
     def house(self, x0, x1, y0, y1, h):
         """制御の建物: 平屋根、腰の帯、窓と戸"""
-        self.solid(x0, x1, y0, y1, 0, h, WALL, noise=0.03)
+        self.solid(x0, x1, y0, y1, 0, h, WALL, noise=0.03, conc=True)
         self.solid(x0 - 0.02, x1 + 0.02, y0 - 0.02, y1 + 0.02, 0, 0.45, WALL_FOOT, noise=0.04)
-        self.solid(x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, h, h + 0.22, ROOF, noise=0.02)
+        self.solid(x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, h, h + 0.22, ROOF, noise=0.02, conc=True)
         self.solid(x0 + 0.6, x0 + 1.5, y1 - 1.3, y1 - 0.5, h + 0.2, h + 0.85, (192, 192, 192), noise=0.03)
         for i in range(2):
             self.window("s", y0, x0 + 0.5 + 1.6 * i)
@@ -260,7 +261,7 @@ def large(m):
         for t, end in zip((0.8 / 3.6, 2.8 / 3.6), m.breaker(-5.4, y)):
             m.line(bus(t), end, (K.WIRE,))
     t1, t2 = m.transformer(3.6, 6.6, 1.15), m.transformer(3.6, 1.4, 1.15)
-    m.solid(0.6, 6.8, 3.75, 4.15, 0, 3.4, FIREWALL, noise=0.02, grain=2.0)       # 防火の壁
+    m.solid(0.6, 6.8, 3.75, 4.15, 0, 3.4, FIREWALL, noise=0.02, grain=2.0, conc=True)       # 防火の壁
     for top, y in zip(t2 + t1, (2.7, 3.6, 4.5, 6.2, 7.1, 8.0)):                  # 変圧器 2 台へ下ろす 3 本ずつ
         m.string((-2.6, y, 6.8), (-2.6, y, 5.9))
         m.sag((-2.6, y, 5.9), top, 0.5)
@@ -305,6 +306,33 @@ def _fit_ground(rgb, solid, ground, seen, want):
             raise ValueError("敷地の中に、埋められない透けがある")
 
 
+def _snow_ground(rgb, ground):
+    """敷地の雪を、ゲームの地面の雪と同じ色と粒（turf_grain.py）にする。影は、日なたの雪に対する明るさの割合で掛け直す。
+    日なたに近い明るさ（地面の薄い板の縁の、1 画素の線）は日なたにそろえる"""
+    table = turf_grain.turf_map("snow")
+    turf = np.tile(table, (N // table.shape[0], N // table.shape[1], 1))[ground]
+    level = rgb[ground] @ np.array([0.299, 0.587, 0.114])
+    k = level / np.percentile(level, 80)                       # 半分より多くが日なた
+    k = np.where(k > 0.85, 1.0, k)
+    out = rgb.copy()
+    out[ground] = np.clip(np.floor(turf * k[:, None] / 8 + 0.5) * 8, 0, 248).astype(np.uint8)
+    return out
+
+
+def _under(rgb, plain, alpha):
+    """足元の光の下の地面の色と、光の濃さ。濃さは、地面の雪を塗る前の色 plain で決める（夜の灯りの形を、雪の粒で変えない）。
+    その濃さで元の色に戻しきれない明るい粒は、戻せるまで 1 段ずつ暗くする"""
+    under, a = _under_glow(plain, alpha)
+    want, todo = rgb.astype(int), a > 0
+    for _ in range(4):
+        out, level = _under_glow(np.clip(want, 0, 255).astype(np.uint8), a)
+        ok = todo & (level == a)
+        under[ok] = out[ok]
+        todo &= ~ok
+        want[todo] -= 8
+    return under, a
+
+
 def draw(name, kind, turn, snow):
     """1 つの向き・季節を描き、マスごとの (奥の絵, 足元の光) の RGBA を、シートの列の順に返す"""
     build, tiles = KINDS[kind]
@@ -346,6 +374,9 @@ def draw(name, kind, turn, snow):
     _fit_ground(rgb, solid, ground, seen, want)
     rgb = level_greys.level_steps(level_greys.even_faces(rgb, ground | ~solid), tidy=True)       # 灰色の面の、色の段のまだらを取る
     rgb, _ = finalize(np.dstack([rgb, np.where(solid, 255, 0).astype(np.uint8)]))
+    plain = rgb
+    if snow:
+        rgb = _snow_ground(rgb, ground & solid)
     cv = m.cv
     ix, iy = (abs(ids[..., c].astype(int)[..., None] - STEPS).argmin(-1) for c in (1, 2))
     cv.which = np.where(solid & seen, (tiles - 1 - iy) * tiles + ix, -1)
@@ -371,7 +402,7 @@ def draw(name, kind, turn, snow):
         if mine.sum() != mine[cut].sum():
             raise ValueError(f"{name}: マス {i} の絵がセルに収まらない")
         back = np.where(mine[cut][..., None], np.dstack([cv.rgb[cut], np.full((CELL, CELL), 255, np.uint8)]), 0).astype(np.uint8)
-        under, a = _under_glow(back[..., :3], np.where(mine, alpha, 0)[cut].astype(np.uint8))      # 昼は、光の灰色が重なった後で元の色に戻る
+        under, a = _under(back[..., :3], plain[cut], np.where(mine, alpha, 0)[cut].astype(np.uint8))      # 昼は、光の灰色が重なった後で元の色に戻る
         back[..., :3][a > 0] = under[a > 0]
         light = np.zeros((CELL, CELL, 4), np.uint8)
         put_glow(light, a, a > 0)

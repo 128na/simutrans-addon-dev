@@ -17,6 +17,7 @@
 ## 絵の作り
 
 - 形・色は `blender/suspension_bridge.py`。dat は `blender/ami_dat.py` の `suspension_bridge_dat_text`
+- 木と橋台の笠石の違いは `wa_materials.coat` で付ける（#1750）
 - シートは 4 行（夏の奥・夏の手前・雪の奥・雪の手前）。列 0・1 の行 0 がアイコンとカーソル。中間の奥の絵のキーは 2 つ（`image`・`image2`。#1729 からは同じ絵）
 - 北・西の端の絵は、手前の中間の影が後から重なる分を先に薄くする（`onsen_bridge.py` の `unshade`。#1729。しないと橋と坂の境が濃くなる）
 - 影は地面へ落とさず、桁のすぐ下に沿って薄れる帯にする（`onsen_bridge.py` の `shade`・`shade_end`。#1729）。濃さは反り橋の帯の 7 割（`SHADE_K`。高い所の橋なので、同じ濃さだと地面に置いた橋に見えた）。谷の深さによらず桁に沿って一続きになる
