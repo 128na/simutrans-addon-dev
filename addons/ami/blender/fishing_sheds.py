@@ -80,7 +80,7 @@ class Shed:
         return F.shade(rgb, 1 + amp * self.rnd.choice((-1, -0.35, 0.35, 1)))
 
     def tinted(self, rgb):
-        """板 1 枚ごとの赤みの差（#1758。#1737 の木と同じ考え）。乱数の並びを変えないように、色から決める"""
+        """板の赤みの差（#1758。#1737 の木と同じ考え）。乱数の並びを変えないように色から決めるので、差は明るさの段ごと"""
         k = 1 + 0.07 * ((sum(rgb) * 7) % 5 - 2) / 2
         return tuple(max(0, min(255, round(v * f))) for v, f in zip(rgb, (k, 1.0, 1 / k)))
 
@@ -201,7 +201,7 @@ class Shed:
                     k = 1 + TILE_AMP * rnd.choice((-1, -0.4, 0.0, 0.4, 1))
                     if k != 1:
                         u = u0 + i * w
-                        self.add(F.shade(face, k), geo(u, min(u1, u + w), 0.1, 0.145, j / courses + 0.022, (j + 1) / courses - 0.022))
+                        self.add(F.shade(face, k), geo(u, min(u1, u + w), 0.1, 0.1405, j / courses + 0.022, (j + 1) / courses - 0.022))
         for _ in range(rust):                                                                      # 軒先の錆
             i = self.rnd.randrange(1, n - 1)
             self.add(mix(face, RUST, 0.42), geo(u0 + (i + 0.5) * w, u0 + (i + 1.5) * w, 0.1, 0.155, 0.0, self.rnd.uniform(0.22, 0.5)))
