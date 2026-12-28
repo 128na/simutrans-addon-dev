@@ -1,4 +1,4 @@
-"""寺の本堂（#1716）の足元に、歩道の白砂のマスを重ねる計算。Blender は使わない（tests/test_temple_sand.py が確かめる）。"""
+"""寺の本堂（#1716）と鐘楼（#1719）の足元に、歩道の白砂のマスを重ねる計算。Blender は使わない（tests/test_temple_sand.py が確かめる）。"""
 import numpy as np
 
 

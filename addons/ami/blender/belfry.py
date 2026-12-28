@@ -77,7 +77,7 @@ def _base(k):
         k.add(mat, box(-h, h, -h, h, z0, z1 - 0.01))
     for side in "senw":
         k.add(JOINT, *(fbox(side, h, u - 0.06, u + 0.06, z0, z1 - 0.01, 0, 0.02) for u in (-0.50, 0.0, 0.50)))
-    h = TIERS[-1][0]
+    h, z0, z1 = TIERS[-1]
     k.add(T.STEP_TOP, box(-h, h, -h, h, BZ - 0.01, BZ))
     y = -TIERS[0][0]
     k.add(RISER, box(-0.56, 0.56, y - 0.36, y + 0.02, 0, 0.11))
