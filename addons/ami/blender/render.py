@@ -119,6 +119,7 @@ import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import guideway  # noqa: E402  新交通（#1702）
 import guideway_station  # noqa: E402  新交通の高架駅（#1703）
 import guideway_signal  # noqa: E402  新交通の信号機（#1734）
+import guideway_footbridge  # noqa: E402  新交通の駅の橋（#1766）
 import fishing  # noqa: E402  漁港の飾り（#1643）
 import fishing_sheds  # noqa: E402,F401  漁港の番屋と漁具倉庫（#1658。fishing.KINDS に足す）
 import market  # noqa: E402  漁港の荷さばき場（#1645）
@@ -2342,6 +2343,9 @@ SHEETS[catalog.GUIDEWAY_NOPILLAR] = lambda: guideway.way_sheet(catalog.GUIDEWAY_
 SHEETS[catalog.GUIDEWAY_CAR] = lambda: guideway.car_sheet(catalog.GUIDEWAY_CAR)
 SHEETS[catalog.GUIDEWAY_STATION] = lambda: guideway_station.station_sheet(catalog.GUIDEWAY_STATION)
 SHEETS[catalog.GUIDEWAY_SIGNAL] = lambda: guideway_signal.sheet(catalog.GUIDEWAY_SIGNAL)
+SHEETS[catalog.GUIDEWAY_FOOTBRIDGE] = lambda: guideway_footbridge.deck_sheet(catalog.GUIDEWAY_FOOTBRIDGE)
+for _n, _hand in zip(catalog.GUIDEWAY_FOOTBRIDGE_STAIRS, (1, -1)):
+    SHEETS[_n] = lambda n=_n, hand=_hand: guideway_footbridge.stairs_sheet(n, hand)
 
 # 描いた後に灰色の段をそろえるシート（tools/blender/level_greys.py。掛けて良くなる絵の見分けは docs/reference/pak-image-color.md）。
 # 自分の絵に掛けるときは、シートの名前をここに足す

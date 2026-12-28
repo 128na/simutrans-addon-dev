@@ -136,6 +136,9 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[6][0][0][0][0][0]"]]
     if d["name"] == catalog.GUIDEWAY_STATION:  # 新交通の高架駅（#1703）: 南北の両端を切った形に手前の柵を重ねる
         return [["backimage[6][0][0][0][0][0]", "frontimage[6][0][0][0][0][0]"]]
+    if kind == "guideway_footbridge":  # 新交通の駅の橋（#1766）: 橋は南北にまたぐ形、階段は道が東西・ビット 3 の形（屋根と柵が斜めに見える）の奥と手前
+        layout = 9 if d["name"] in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS else 1
+        return [[f"{key}[{layout}][0][0][0][0][0]" for key in ("backimage", "frontimage")]]
     if d["name"] in catalog.RAIL_CANOPIES:  # 上屋つき（#1330）: 奥の絵の床は、手前の光が重なって元の色になる（#1419）ので、光も重ねる
         return [["backimage[6][0][0][0][0][0]", "frontimage[6][0][0][0][0][0]"]]
     if kind == "platform":  # プラットホーム（#691）: 1 タイルの南北の線路（layout 6。両端にスロープ。西の側）の奥の絵
@@ -573,6 +576,8 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
     if info["kind"] == "shelter_stop":
         return shelter_picture(layers(d, keys))
+    if info["kind"] == "guideway_footbridge":  # 升より高く長いので、1/4 で全体を見せる（#1766）
+        return down(center_crop(layers(d, keys, extend=True), 4 * ICON * SCALE), 4 * SCALE)
     if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS or info["name"] in catalog.SIDEWALK_WA_LAMPS or info["name"] == catalog.QUAY_LIGHT:  # 石灯籠・行灯も同じ（#1506）
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)

@@ -133,7 +133,7 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = WEEDS_MARKS[catalog.SIDEWALK_WEEDS[name]]
         elif name in catalog.SIDEWALK_ROADS or name in catalog.ONSEN_BRIDGE_ROADS:
             info["icon_mark"] = info["plate_mark"] = ROAD_WALK_MARK
-        elif catalog.WAVE_STOPS.get(name) in ("left", "right") or name in catalog.QUAY_END_STOPS:  # 出角の隣の端の版（#1650・#1681）。右下の 左・右 は陸から海を向いて
+        elif catalog.WAVE_STOPS.get(name) in ("left", "right") or name in catalog.QUAY_END_STOPS or name in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS:  # 出角の隣の端の版（#1650・#1681）の右下の 左・右 は陸から海を向いて。新交通の駅の橋の階段（#1766）は橋を出て降りる向き
             info["icon_mark"] = info["plate_mark"] = "左" if name.endswith("_left") else "右"
         elif name == catalog.RAIL_FOOTBRIDGE_REVERSE or name in catalog.TOLLGATES_REVERSE:
             info["icon_mark"] = info["plate_mark"] = REVERSE_MARK

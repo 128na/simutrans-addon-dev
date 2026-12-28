@@ -2241,6 +2241,19 @@ def guideway_station_dat_text(name):
                          "monorail_track", STATION_STOP_VALUES, "1,1,8", (0, 8), (0, 9), cells, enables=STATION_ENABLES, offset=ROPEWAY_OFFSET)
 
 
+# 駅の橋（#1766）。橋は道路の升のバス停、階段は歩道（船の way）の升の停留所。16 配置: ビット 0 = way の向き、ビット 3 = 側
+# （橋は道路の両側へ同じ形なので使わない。階段は降りる向き）。値は AMI の小さいバス停（駅前ロータリー）と同じで、cost・maintenance は書かない
+def guideway_footbridge_dat_text(name):
+    stairs = name in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS
+    columns = 4 if stairs else 2
+    cells = [(key, layout, 0, 0, season, (2 * season + row, (layout & 1) + (2 if stairs and layout & 8 else 0)))
+             for row, key in enumerate(("backimage", "frontimage")) for layout in range(16) for season in (0, 1)]
+    what = "新交通の駅の橋の階段。歩道の升に置く" if stairs else "新交通の駅の橋。道路の升に置くバス停"
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（guideway_footbridge.py）", name, 1900, "stop",
+                         "water" if stairs else "road", ROTARY_STOP_VALUES, "1,1,16", (0, columns), (0, columns + 1), cells,
+                         enables=("enables_pax=1", "enables_post=1"), offset=ROPEWAY_OFFSET)
+
+
 def raise_cursor(text):
     """dat の文の cursor= の offset を check_lib.CURSOR_RAISE だけ上げる（roadsign は上げない。#1411）。書き出す直前に通すので、
     物ごとの dat の作り方は置く絵と同じ offset のままでよい"""
@@ -2503,6 +2516,8 @@ def write_all():
     put(catalog.GUIDEWAY_CAR, guideway_vehicle_dat_text(catalog.GUIDEWAY_CAR))
     put(catalog.GUIDEWAY_STATION, guideway_station_dat_text(catalog.GUIDEWAY_STATION))
     put(catalog.GUIDEWAY_SIGNAL, guideway_signal_dat_text(catalog.GUIDEWAY_SIGNAL))
+    for name in (catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):
+        put(name, guideway_footbridge_dat_text(name))
     for name, key in catalog.ROADSIGNS.items():
         put(name, roadsign_dat_text(name, key))
     for name, one_way in catalog.ROADSIGN_CROSSWALKS.items():
