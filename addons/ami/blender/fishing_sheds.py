@@ -79,6 +79,11 @@ class Shed:
         """4 段の明るさのどれか"""
         return F.shade(rgb, 1 + amp * self.rnd.choice((-1, -0.35, 0.35, 1)))
 
+    def tinted(self, rgb):
+        """板の赤みの差（#1758。#1737 の木と同じ考え）。乱数の並びを変えないように色から決めるので、差は明るさの段ごと"""
+        k = 1 + 0.07 * ((sum(rgb) * 7) % 5 - 2) / 2
+        return tuple(max(0, min(255, round(v * f))) for v, f in zip(rgb, (k, 1.0, 1 / k)))
+
     # ---- 壁
     def panel(self, rgb, side, plane, pts, d0, d1):
         self.add(self.lit(rgb, side), M.fpoly(side, plane, pts, d0, d1))
@@ -99,7 +104,7 @@ class Shed:
         """縦の板壁と押縁。裾は潮で白けて、高さが板ごとに違う"""
         e = self._edges(u0, u1, step, breaks, hole)
         for a, b in zip(e, e[1:]):
-            self.strip(self.vary(rgb, 0.065), side, plane, a, b, top, -0.14, 0.0, hole=hole)
+            self.strip(self.tinted(self.vary(rgb, 0.13)), side, plane, a, b, top, -0.14, 0.0, hole=hole)
             if not (hole and hole[0] < (a + b) / 2 < hole[1]):
                 h = SILL + self.rnd.choice((0.26, 0.38, 0.52))
                 self.strip(self.vary(BOARD_SALT, 0.05), side, plane, a, b, lambda u, h=h: min(h, top(u)), -0.10, 0.015)
@@ -189,6 +194,14 @@ class Shed:
         for i in range(n):
             u = u0 + (i + 0.5) * w
             self.add(rib, geo(u - width / 2, u + width / 2, 0.05, 0.14 + high))
+        if look is ROOF_TILE and courses:                     # 瓦 1 枚ごとの濃淡（#1758。乱数は屋根の後の部品に響かない別の種）
+            rnd = random.Random(f"tile{axis}{eave}{ridge}")
+            for i in range(n):
+                for j in range(courses):
+                    k = 1 + TILE_AMP * rnd.choice((-1, -0.4, 0.0, 0.4, 1))
+                    if k != 1:
+                        u = u0 + i * w
+                        self.add(F.shade(face, k), geo(u, min(u1, u + w), 0.1, 0.1405, j / courses + 0.022, (j + 1) / courses - 0.022))
         for _ in range(rust):                                                                      # 軒先の錆
             i = self.rnd.randrange(1, n - 1)
             self.add(mix(face, RUST, 0.42), geo(u0 + (i + 0.5) * w, u0 + (i + 1.5) * w, 0.1, 0.155, 0.0, self.rnd.uniform(0.22, 0.5)))
@@ -211,6 +224,7 @@ class Shed:
 
 
 COURSE_K = 0.86                                               # 瓦の段の境の暗さ
+TILE_AMP = 0.16                                               # 瓦 1 枚ごとの明るさの幅
 # 屋根の見た目: 面・筋・筋の間隔・筋の幅・筋の高さ・板ごとの明るさの幅
 ROOF_TILE = (KAWARA, KAWARA_RIB, 0.47, 0.15, 0.045, 0.02)     # 筋は 3px おきに 1px（波板の 4px おきに 2px より細かい）
 ROOF_WAVE = (FOLDED, FOLDED_RIB, 0.625, 0.26, 0.07, 0.04)

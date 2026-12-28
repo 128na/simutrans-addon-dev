@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_wave_stop_right cursor 1 4 07b55f270d19681966a08340140f7629388e4afb406439d0225680f9f6acda6d
-ami_wave_stop_right icon 0 4 9472b980e31159fd9fd3a57c94d30a22482aaf03abe430bd54620174fff2e4c3
+ami_wave_stop_right cursor 1 4 0c3e14de9c9bc4a3576a3784576e8891aa03c210cc46c4b88074a612fc0de1c8
+ami_wave_stop_right icon 0 4 4a2f6654fb2d0886137194ced13a95fcdd74653bb8e2bd1484ea12a9fddbea4f
