@@ -63,6 +63,11 @@ foreach (p in [[8, 10, 2], [8, 9, 0], [8, 8, 0], [8, 11, 0], [8, 12, 0], [30, 9,
   local c = p[2] == 2 ? up(p[0], p[1]) : g(p[0], p[1]);
   halts += " (" + p[0] + "," + p[1] + ")=" + halt(c);
 }
+// 区画ごとに、橋と階段が駅と同じ停留所か
+foreach (i, a in [[[8, 10], [[8, 9], [8, 8], [8, 11], [8, 12]]], [[30, 9], [[29, 9], [28, 9], [31, 9], [32, 9]]], [[8, 32], [[8, 31], [8, 30], [8, 29], [8, 33], [8, 34], [8, 35]]]]) {
+  local want = halt(up(a[0][0], a[0][1]));
+  foreach (p in a[1]) if (want == "-" || halt(g(p[0], p[1])) != want) r("halt " + p[0] + "," + p[1], halt(g(p[0], p[1])) + " != " + want);
+}
 gui.close_all_windows();
 gui.set_zoom(3);
 return (report == "" ? "ok" : "check") + "\n" + report + halts + "\nsign on deck=" + ondeck;

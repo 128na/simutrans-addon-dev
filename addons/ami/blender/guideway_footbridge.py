@@ -48,10 +48,16 @@ RISER = flat("gfb_riser", (0.27, 0.275, 0.27), 0.9)
 NOSE = flat("gfb_nose", (0.72, 0.72, 0.69), 0.8)
 
 
-def _span(m, ew):
+def _roof_tag(mat):
+    """屋根は奥の絵にも置く（手前の絵が上に重なるので見た目は同じ）。本体は建物の高さを奥の絵だけから数えるので、
+    無いと 0 段になって、高架の線路や橋を橋の中に通せる（building_desc.cc の get_drawn_height。3 段 = 上端 y16）"""
+    return "roof" if mat in (ROOF, EDGE, EDGE_SNOW) else "front"
+
+
+def _span(m):
     """道路をまたぐ床・柵・屋根。橋脚は描かない（駅と階段の脚が支える見た目）"""
-    def add(mat, x0, x1, y0, y1, z0, z1, tag="front"):
-        m.add(tag, mat, box(x0, x1, y0, y1, z0, z1))
+    def add(mat, x0, x1, y0, y1, z0, z1):
+        m.add(_roof_tag(mat), mat, box(x0, x1, y0, y1, z0, z1))
 
     under = DECK - 0.08
     add(FASCIA, -END, END, -W, W, DECK - SLAB, under)
@@ -102,12 +108,12 @@ def _stairs(m, s, hand, ew):
         return u_road + ku * d
 
     def add(mat, d0, d1, r0, r1, z0, z1):
-        m.add("front", mat, box(*sorted((U(d0), U(d1))), *sorted((ky * r0, ky * r1)), z0, z1))
+        m.add(_roof_tag(mat), mat, box(*sorted((U(d0), U(d1))), *sorted((ky * r0, ky * r1)), z0, z1))
 
     def sloped(mat, ra, za, rb, zb, d0, d1, depth):
         """(ra, za) から (rb, zb) への、上の縁がその線で厚み depth の板"""
         pts = [(ky * ra, za - depth), (ky * rb, zb - depth), (ky * rb, zb), (ky * ra, za)]
-        m.add("front", mat, ex_x(pts if ky * rb > ky * ra else pts[::-1], *sorted((U(d0), U(d1)))))
+        m.add(_roof_tag(mat), mat, ex_x(pts if ky * rb > ky * ra else pts[::-1], *sorted((U(d0), U(d1)))))
 
     def z_at(r):
         return DECK + (FOOT_Z - DECK) * (r - R_TURN) / run
@@ -232,7 +238,7 @@ def _render(name, variants):
                 m = M.Parts(snow)
                 build(m)
                 for row, tag in enumerate(("back", "front")):
-                    jobs.append((m, 90 * ew, lambda t, tag=tag: t == tag))
+                    jobs.append((m, 90 * ew, lambda t, tag=tag: t in (tag, "roof")))
                     where.append((2 * snow + row, col))
             cells.update(zip(where, st.render(jobs)))
     for (row, col), im in cells.items():
@@ -258,7 +264,7 @@ def _check():
 
 def deck_sheet(name):
     _check()
-    variants = [(lambda m, ew=ew: _span(m, ew), ew, ((-5.0, 5.0, -W, W),)) for ew in (False, True)]
+    variants = [(_span, ew, ((-5.0, 5.0, -W, W),)) for ew in (False, True)]
     _write(name, _render(name, variants), 2)
 
 
