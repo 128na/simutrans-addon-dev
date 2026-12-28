@@ -13,6 +13,8 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 LINE = re.compile(r"^backimage\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-32$", re.M)
 NAMES = [f"ami_flowerbed_{s}_{c}" for s in ("mix", "block", "tall") for c in ("pink", "yellow")] + ["ami_shrubbery_azalea", "ami_shrubbery_grass"]
 NAMES += [f"ami_grove_{k}" for k in ("bright", "deep", "open")]
+PADDY = ["ami_paddy", "ami_paddy_end", "ami_paddy_hasa"]  # 田んぼ（#1761）。シートの並びと dat の形は同じ
+NAMES += PADDY
 
 
 class GreeneryDat(unittest.TestCase):
@@ -24,6 +26,13 @@ class GreeneryDat(unittest.TestCase):
             want = {(la, season): (name, season, la) for la in range(4) for season in range(5)}
             self.assertEqual(got, want, name)
             self.assertIn("dims=1,1,4\n", text)
+
+    def test_paddies_cost_no_upkeep_and_carry_nobody(self):
+        for name in PADDY:
+            with open(os.path.join(SRC, name + ".dat"), encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            for key in ("passengers=0", "maintenance=0", "chance=0"):
+                self.assertIn(key, lines, name)
 
     def test_packed_into_the_scenery_pak(self):
         import build
