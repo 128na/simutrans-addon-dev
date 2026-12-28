@@ -2107,6 +2107,14 @@ def guideway_vehicle_dat_text(name):
     return NL.join(out) + NL
 
 
+def guideway_station_dat_text(name):
+    # 行 0・1 が夏の奥・手前、行 2・3 が雪の奥・手前（guideway_station.py）。列 = layout 0〜7、列 8・9 がアイコン・カーソル
+    cells = [(key, layout, 0, 0, season, (2 * season + row, layout))
+             for season in (0, 1) for layout in range(8) for row, key in enumerate(("backimage", "frontimage"))]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。新交通の高架駅。シートは blender/render.py が描く（guideway_station.py）", name, 1900, "stop",
+                         "monorail_track", STATION_STOP_VALUES, "1,1,8", (0, 8), (0, 9), cells, enables=STATION_ENABLES, offset=ROPEWAY_OFFSET)
+
+
 def raise_cursor(text):
     """dat の文の cursor= の offset を check_lib.CURSOR_RAISE だけ上げる（roadsign は上げない。#1411）。書き出す直前に通すので、
     物ごとの dat の作り方は置く絵と同じ offset のままでよい"""
@@ -2355,6 +2363,7 @@ def write_all():
     for name in (catalog.GUIDEWAY_WAY, catalog.GUIDEWAY_NOPILLAR):  # 新交通（#1702）
         put(name, guideway_way_dat_text(name))
     put(catalog.GUIDEWAY_CAR, guideway_vehicle_dat_text(catalog.GUIDEWAY_CAR))
+    put(catalog.GUIDEWAY_STATION, guideway_station_dat_text(catalog.GUIDEWAY_STATION))
     for name, key in catalog.ROADSIGNS.items():
         put(name, roadsign_dat_text(name, key))
     for name, one_way in catalog.ROADSIGN_CROSSWALKS.items():
