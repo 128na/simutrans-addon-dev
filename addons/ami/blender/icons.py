@@ -137,7 +137,7 @@ def picture_keys(d, kind, for_cursor):
     if d["name"] == catalog.GUIDEWAY_STATION:  # 新交通の高架駅（#1703）: 南北の両端を切った形に手前の柵を重ねる
         return [["backimage[6][0][0][0][0][0]", "frontimage[6][0][0][0][0][0]"]]
     if kind == "guideway_footbridge":  # 新交通の駅の橋（#1766）: 東西の道・北へ降りる階段の形（屋根と柵が斜めに見える）の奥と手前
-        layout = 9 if d["name"] == catalog.GUIDEWAY_FOOTBRIDGE_STAIRS else 1
+        layout = 9 if d["name"] in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS else 1
         return [[f"{key}[{layout}][0][0][0][0][0]" for key in ("backimage", "frontimage")]]
     if d["name"] in catalog.RAIL_CANOPIES:  # 上屋つき（#1330）: 奥の絵の床は、手前の光が重なって元の色になる（#1419）ので、光も重ねる
         return [["backimage[6][0][0][0][0][0]", "frontimage[6][0][0][0][0][0]"]]

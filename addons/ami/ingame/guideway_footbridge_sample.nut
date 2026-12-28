@@ -9,7 +9,7 @@ local OY = 100;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1), report = "";
 local SW = "ami_sidewalk_tile", GW = "ami_guideway_way", ST = "ami_guideway_station";
-local FB = "ami_guideway_footbridge", FS = "ami_guideway_footbridge_stairs";
+local FB = "ami_guideway_footbridge", FS = "ami_guideway_footbridge_stairs_right", FL = "ami_guideway_footbridge_stairs_left";
 local TOP = gz(OX), SNOW = OX >= 512;
 function r(n, v) { if (v != null && v != "") report += n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } r(n, e); }
@@ -40,7 +40,7 @@ foreach (x in [29, 30, 31]) way("ami_road_expressway", x, 0, x, 18);
 way(SW, 28, 0, 28, 18); way(SW, 32, 0, 32, 18);
 way(GW, 30, 0, 30, 18);
 foreach (y in [8, 9, 10]) station(30, y);
-stop(FB, 29, 9); stop(FS, 28, 9); stop(FB, 31, 9); stop(FS, 32, 9);
+stop(FB, 29, 9); stop(FL, 28, 9); stop(FB, 31, 9); stop(FL, 32, 9);
 tr("rotate B", @() rot.work(pl, g(32, 9)));
 
 // C
@@ -48,7 +48,7 @@ foreach (y in [30, 31, 32, 33, 34]) way("ami_road_general", 0, y, 18, y);
 way(SW, 0, 29, 18, 29); way(SW, 0, 35, 18, 35);
 way(GW, 0, 32, 18, 32);
 foreach (x in [7, 8, 9]) station(x, 32);
-stop(FB, 8, 31); stop(FB, 8, 30); stop(FS, 8, 29); stop(FB, 8, 33); stop(FB, 8, 34); stop(FS, 8, 35);
+stop(FB, 8, 31); stop(FB, 8, 30); stop(FL, 8, 29); stop(FB, 8, 33); stop(FB, 8, 34); stop(FS, 8, 35);
 tr("rotate C", @() rot.work(pl, g(8, 29)));
 
 // 一方通行の標識を橋の両どなりと橋の升に置く（橋の升は置けなくてもよい。結果を返り値の末尾に出す）

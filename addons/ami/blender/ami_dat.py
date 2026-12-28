@@ -2244,7 +2244,7 @@ def guideway_station_dat_text(name):
 # 駅の橋（#1766）。橋は道路の升のバス停、階段は歩道（船の way）の升の停留所。16 配置: ビット 0 = way の向き、ビット 3 = 側
 # （橋は道路の両側へ同じ形なので使わない。階段は降りる向き）。値は AMI の小さいバス停（駅前ロータリー）と同じで、cost・maintenance は書かない
 def guideway_footbridge_dat_text(name):
-    stairs = name == catalog.GUIDEWAY_FOOTBRIDGE_STAIRS
+    stairs = name in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS
     columns = 4 if stairs else 2
     cells = [(key, layout, 0, 0, season, (2 * season + row, (layout & 1) + (2 if stairs and layout & 8 else 0)))
              for row, key in enumerate(("backimage", "frontimage")) for layout in range(16) for season in (0, 1)]
@@ -2516,7 +2516,7 @@ def write_all():
     put(catalog.GUIDEWAY_CAR, guideway_vehicle_dat_text(catalog.GUIDEWAY_CAR))
     put(catalog.GUIDEWAY_STATION, guideway_station_dat_text(catalog.GUIDEWAY_STATION))
     put(catalog.GUIDEWAY_SIGNAL, guideway_signal_dat_text(catalog.GUIDEWAY_SIGNAL))
-    for name in (catalog.GUIDEWAY_FOOTBRIDGE, catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):
+    for name in (catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):
         put(name, guideway_footbridge_dat_text(name))
     for name, key in catalog.ROADSIGNS.items():
         put(name, roadsign_dat_text(name, key))

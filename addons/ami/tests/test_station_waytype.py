@@ -34,7 +34,8 @@ WAYTYPE_BY_HEAD = {
 # 名前の頭の決まりから外れる物。新交通の駅の橋は道路の升のバス停、階段は歩道（船の way）の升の停留所（#1766）
 WAYTYPE_BY_NAME = {
     "ami_guideway_footbridge": "road",
-    "ami_guideway_footbridge_stairs": "water",
+    "ami_guideway_footbridge_stairs_right": "water",
+    "ami_guideway_footbridge_stairs_left": "water",
 }
 
 

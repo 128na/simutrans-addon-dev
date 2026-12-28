@@ -2344,7 +2344,8 @@ SHEETS[catalog.GUIDEWAY_CAR] = lambda: guideway.car_sheet(catalog.GUIDEWAY_CAR)
 SHEETS[catalog.GUIDEWAY_STATION] = lambda: guideway_station.station_sheet(catalog.GUIDEWAY_STATION)
 SHEETS[catalog.GUIDEWAY_SIGNAL] = lambda: guideway_signal.sheet(catalog.GUIDEWAY_SIGNAL)
 SHEETS[catalog.GUIDEWAY_FOOTBRIDGE] = lambda: guideway_footbridge.deck_sheet(catalog.GUIDEWAY_FOOTBRIDGE)
-SHEETS[catalog.GUIDEWAY_FOOTBRIDGE_STAIRS] = lambda: guideway_footbridge.stairs_sheet(catalog.GUIDEWAY_FOOTBRIDGE_STAIRS)
+for _n, _hand in zip(catalog.GUIDEWAY_FOOTBRIDGE_STAIRS, (1, -1)):
+    SHEETS[_n] = lambda n=_n, hand=_hand: guideway_footbridge.stairs_sheet(n, hand)
 
 # 描いた後に灰色の段をそろえるシート（tools/blender/level_greys.py。掛けて良くなる絵の見分けは docs/reference/pak-image-color.md）。
 # 自分の絵に掛けるときは、シートの名前をここに足す
