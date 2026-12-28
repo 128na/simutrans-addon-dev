@@ -110,10 +110,10 @@ class _Nodes:
         self.tree.links.new(self.op("ADD", b[1], shift), n.inputs["W"])
         return n.outputs["Fac"]
 
-    def noise(self, scale, z=0.0, detail=0.0):
+    def noise(self, scale, z=0.0):
         """縦の面のむら。タイルの 1 辺を周期にしたノイズ（tiled_concrete_material と同じやり方）。z は高さで変わる速さ"""
         rad = TILE / (2 * math.pi)
-        return self._noise4(self._ring(self.x, rad), self._ring(self.y, rad), scale, self.mul(self.z, z), detail)
+        return self._noise4(self._ring(self.x, rad), self._ring(self.y, rad), scale, self.mul(self.z, z))
 
     def top_noise(self, scale, shift=0.0):
         """上を向いた面のむら。画面で丸いかたまりになる（かたまりは約 6.4 / scale px）。
@@ -163,7 +163,8 @@ def formwork(rgb, panel=None, lift=None, tone=0.07, line=0.22, cloud=0.04, strea
     streak: 雨だれ (垂れ始める高さ, いちばん長い垂れ, 暗さ, 筋のある割合)。筋は 2px 幅
     foot: 地際の汚れ (下端の高さ, そこから薄れて消えるまでの高さ, 下端の暗さ)
     cap: 上の縁の帯 (帯の下端の高さ, 帯の明るさの倍率)
-    shade: 帯の下の影 (影の上端の高さ, 影の厚み, 暗さ)"""
+    shade: 帯の下の影 (影の上端の高さ, 影の厚み, 暗さ)
+    mottle: 桁と同じ細かさ（粒は約 4px）のまだらの幅（0.12 なら ±12%）。0 なら付けない"""
     def color(N):
         ks = [N.op("ADD", 1 - cloud, N.mul(N.step(N.noise(0.7, z=0.8), 0.35, 0.65), 2 * cloud))]
         if mottle:  # 桁（tiled_concrete_material の TRACK_SURFACE）と同じ細かさのまだら（#1741）
@@ -207,13 +208,13 @@ def above(z, low, high):
 # 部位ごとの値を入れた色
 def pier_color(top, head=1.06, ground=True):
     """高架の橋脚（pier_mesh と組む）。top は見える上端の高さ = 桁の下面（単位）。頭の帯 head（1.06 = 8px）を 1.08 倍に明るく、下に 1px の影と雨だれ、
-    地際 0.9（7px）に汚れ（ground が偽なら付けない。下の段の橋脚の上に立つ柱）。橋脚は隣の升と半分ずつ描くので、升の境に来る継ぎ目は付けない"""
+    地際の下 1.6（約 12px）に汚れ（ground が偽なら付けない。下の段の橋脚の上に立つ柱）。橋脚は隣の升と半分ずつ描くので、升の境に来る継ぎ目は付けない"""
     return formwork(CONCRETE_PIER, streak=(top - head - 0.19, 1.8, 0.18, 0.3), foot=(0.0, 1.6, 0.22) if ground else None,
                     cap=(top - head, 1.08), shade=(top - head, 0.14, 0.30), mottle=0.12)
 
 
 def pillar_color():
-    """橋の柱（1 段 H = 16px の絵を積み重ねる）。段の境に 1px の打ち継ぎの横線（暗さ 0.14）だけを引く。
+    """橋の柱（1 段 H = 16px の絵を積み重ねる）。段の境に 1px の打ち継ぎの横線（暗さ 0.14）と、橋脚と同じまだら（mottle）を付ける。
     縦の継ぎ目と、板ごとの明るさの差は付けない（升目になり、タイル張りに見える）"""
     return formwork(CONCRETE, lift=H, line=0.18, mottle=0.12)
 
