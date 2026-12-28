@@ -27,9 +27,11 @@ N = C.CELL
 FIRST_COLUMN = 2               # 橋の絵の始まりの列（列 0・1 はアイコンとカーソル）
 SAMPLES = 32
 KEEP = 112                     # これより覆われていない縁の画素は捨てる
-SHADOW_A = 96                  # 水と奥の岸の壁に落ちる影の濃さ（黒の半透明）
-SHADE_NEAR, SHADE_FADE = 44, 14  # 桁のすぐ下で影に足す濃さと、それが消えるまでの長さ（px）
-SOFT = 5                       # 東西の橋の影の下の縁をぼかす長さ（px）
+# 歩道の橋の影（#1729。吊り橋はこの帯を SHADE_K 倍、歩道橋〔階段〕は濃さの上限を同じにする）: 桁の下の縁から下への長さだけで決まる、薄れる帯。
+# 中間・端・坂で同じ式にして、つなぎ目で濃さが変わらず、升の端や壁の手前で消えるようにする
+SHADOW_PEAK = 112              # 桁のすぐ下の濃さ（黒の半透明）
+SHADOW_FLAT, SHADOW_FADE = 3, 13   # 濃いまま続く長さと、そこから消えるまでの長さ（px）
+SHADOW_GROUND = 8              # 床が地面に近い所は、床と地面の間がこの px より狭くなるほど薄くする
 # 行灯の光だまり（手前の絵なので、車や人にも重なる）の半径と、いちばん明るい所の濃さ（31 段のうち）
 GLOW_R, GLOW_PEAK = 2.8, 7.0
 GLOW_FADE = 1.8                # 道路用の光だまりを、橋の端へ向けて弱める長さ
@@ -38,7 +40,6 @@ H = core.H                     # 地面の 1 段
 DROP = 2 * H                   # 溝の深さ（2 段）
 E = core.TILE / 2              # タイルの端
 SLANT = 1.2247                 # 視線に沿って 1 下がるときの奥行きのずれ（床の端を、画面でタイルの境の線にそろえて切る）
-SUN = 0.843                    # 日の光が 1 下がるときに進む、東と北への長さ
 TOP = 0.24                     # 床の上面（歩道の敷石と同じ高さ）
 # 床の半幅と欄干の中心。歩道用は ami_road_narrow_paved の舗装の半幅 2.5 に合わせる。道路用（#1564）は、本体が歩行者を道の縁に描く
 # （足元が道の中心の線から画面で 20〜34px。自転車は 38px まで）ので、欄干をマスの縁（32px）に置く
@@ -159,6 +160,7 @@ class Model:
         self.chain = False         # 続けて架かる橋（木の小橋）
         self.parts = {}
         self.camber = lambda y: 0.0
+        self.low = None            # 弓形の桁の下端（橋に沿う位置 → 高さ）。影の帯が桁に沿う
         self.rnd = random.Random(1525)
 
     def add(self, tag, spec, *geos):
@@ -257,6 +259,7 @@ def arch_curve(wide):
 def arch_bridge(m):
     """朱塗りの反り橋: 反りのある床と弓形の桁（脚なし）、中央の柱に擬宝珠、四隅の親柱に行灯"""
     m.camber, low = arch_curve(m.wide)
+    m.low = low
     m.planks("warm")
     if m.snow:
         m.snow_deck(m.half - 0.12, 3.0 if m.wide else 1.35)
@@ -476,21 +479,18 @@ def below(m):
     return yy - C.ROAD_CY / core.SCALE - 3.2 * ((near - t) if m.lay % 2 == 0 else (t - near)) + 16 / H * (z + m.rise * (at + E) / (2 * E))
 
 
-def shade_end(img, m, dark):
-    """端のマスの影: 中間のマスの帯（shade）と同じ濃さを、そのマスの地面（坂か平ら）の、床の影の落ちる所に置く。
-    dark = 道路用の、桁のすぐ下の暗がりも重ねる（中間のマスでは手前の絵にある）"""
+def shade_end(img, m, dark, k=1.0):
+    """端のマスの影: 中間のマスと同じ帯（fall）を、そのマスの手前の桁の下に置く。床が地面に近い所は薄くする。
+    dark = 道路用の、桁のすぐ下の暗がりも重ねる（中間のマスでは手前の絵にある）。k = 濃さの割合"""
     l, w = on_plane(m.lay, 0.0, -m.depth, 1)
     v = below(m)
     gap = (m.depth + m.rise) * (np.clip(l, -E, E) + E) / (2 * E)       # 地面から床まで
-    a = SHADOW_A + SHADE_NEAR * np.clip(1 - v / SHADE_FADE, 0, 1)
-    if m.lay % 2 == 0:
-        a = a * ((w > -m.half) & (w < np.minimum(E, m.half + 0.3 + SUN * gap)))
-    else:
-        a = a * np.clip((w - (SUN * gap - m.half - 0.3)) * 3.2 / SOFT + 1, 0, 1) * (w < E)
+    a = k * fall(v) * np.clip(gap * 16 / H / SHADOW_GROUND, 0, 1)
     if dark:
         g = np.array(GLOOM + (0,))[np.clip(np.floor(v), 0, len(GLOOM)).astype(int)] * (np.abs(w) <= m.half)
         a = 255 - (255 - a) * (255 - g) / 255
-    where = (np.abs(l) < E) & (v >= -2) & (img[..., 3] == 0) & (a >= 8)
+    a = quantize(a)
+    where = (np.abs(l) < E) & (v >= -1) & (img[..., 3] == 0) & (a > 0)
     img[where] = np.dstack([np.zeros((N, N, 3)), a]).astype(np.uint8)[where]
 
 
@@ -502,63 +502,67 @@ def rail_span(x):
     return out
 
 
-def taper(lay, v, x, wide_front):
-    """影をマスの端へ向けて薄くする割合: (橋に沿って変わらない分, 岸の壁の上の分)。どちらも、桁の下の縁（v = 0）で 1、マスの端で 0。
-    マスの端の先は隣の川と壁の絵に隠れるので、濃いまま届くと、水面は斜めの線、壁は縦の線で切れて見える"""
-    ease = lambda far, near: (lambda t: t * t * (3 - 2 * t))(far / np.maximum(far + near, 1e-6))      # far = マスの端まで、near = 桁から（px）
-    yy, xx = (np.mgrid[0:N, 0:N] + 0.5) / core.SCALE
-    col = (xx - N / core.SCALE / 2) * (1 if lay == 0 else -1)
-    down = yy - C.ROAD_CY / core.SCALE
-    near = np.maximum(v, 0)
-    strip = np.ones((N, N))
-    if lay == 0 and not wide_front:            # lay 0 だけ、水面の影をマスの端より手前で終える（lay 1 の影は桁の少し下で終わり、道路用の手前の暗がりも短い）
-        strip = ease(np.maximum(3.2 * (2 * E - col / 6.4) + 7.84 * DROP - down, 0), near)
-    up = np.maximum(col / 2 - down, 0)          # 奥の岸の壁の、水面からの高さ（続けて架かる橋では隣のマスの水面）
-    n = np.minimum(up, np.maximum(near, col - 6.4 * (x + E)))
-    return strip, np.where(n > 0, ease(np.maximum(64 - col, 0), n), 1.0)
-
-
 def steps(a):
     """0〜1 の濃さ → 本体の 32 段。計算が粗くなる 8・16・24 段は 1 つ下げる（cells.dither_alpha と同じ）"""
     lv = np.clip(np.round(a * 32), 0, 31).astype(int)
     return lv - np.isin(lv, (8, 16, 24))
 
 
-def shade(img, lay, under, wide_front=None, curved=False):
-    """水と奥の岸の壁に落ちる影と、桁の下の暗がりを、橋に沿って変わらない 1 本の帯で img の透明な所に置く。
-    薄くする前の濃さは手前の桁の下端の線から下への長さだけで決め、own の帯で切るので、続けて架けても境で切れず、岸の壁の上でも同じ帯が続く。
-    under = 手前の桁の外の面の (横の位置, 下端の高さ)。wide_front = 道路用の手前の絵の暗がり（桁の線からの濃さの表）
-    影はマスの端へ向けて薄くする（taper）。続けて架かる橋（curved でない）では、壁の上で薄くした分を奥のマスの絵が補う:
-    手前の岸の線より手前に置くので、橋が続けば手前のマスの影に重なって元の濃さになり、続かなければ、後から描かれる手前の岸の地面に隠れる"""
+def fall(v):
+    """桁の下の縁から v px 下の影の濃さ"""
+    t = np.clip((v - SHADOW_FLAT) / SHADOW_FADE, 0, 1)
+    return SHADOW_PEAK * (1 - t * t * (3 - 2 * t))
+
+
+def quantize(a):
+    """濃さを本体の段の値にする（段 0 は透明）"""
+    lv = steps(a / 256)
+    return np.where(lv > 0, 7 + 8 * lv, 0)
+
+
+def wall_taper(lay, v, x):
+    """岸の壁の上の影を、マスの端へ向けて薄くする割合（桁の下の縁で 1、マスの端で 0）。濃いまま端まで届くと、壁で縦の線に切れ、
+    岸の縁に点が残る（#1633）"""
+    ease = lambda far, near: (lambda t: t * t * (3 - 2 * t))(far / np.maximum(far + near, 1e-6))      # far = マスの端まで、near = 桁から（px）
+    yy, xx = (np.mgrid[0:N, 0:N] + 0.5) / core.SCALE
+    col = (xx - N / core.SCALE / 2) * (1 if lay == 0 else -1)
+    up = np.maximum(col / 2 - (yy - C.ROAD_CY / core.SCALE), 0)          # 奥の岸の壁の、水面からの高さ（続けて架かる橋では隣のマスの水面）
+    n = np.minimum(up, np.maximum(np.maximum(v, 0), col - 6.4 * (x + E)))
+    return np.where(n > 0, ease(np.maximum(64 - col, 0), n), 1.0)
+
+
+def shade(img, lay, under, wide_front=None, low=None, chain=False, k=1.0):
+    """中間のマスの影（手前の桁の下の帯。fall）か、道路用の手前の絵の暗がりを、img の透明な所に置く。
+    濃さは手前の桁の下端の線から下への長さだけで決め、own の帯で切るので、続けて架けても境で切れない。
+    奥の岸の壁の上だけは端へ薄くし（wall_taper）、続けて架かる橋（chain）では、薄くした分を奥のマスの絵が補う:
+    手前の岸の線より手前に置くので、橋が続けば手前のマスの影に重なって元の濃さになり、続かなければ、後から描かれる手前の岸の地面に隠れる。
+    under = 手前の桁の外の面の (横の位置, 下端の高さ)。low = 弓形の桁の、橋に沿う位置 → 下端の高さ。
+    wide_front = 道路用の手前の絵の暗がり（桁の線からの濃さの表）。k = 濃さの割合"""
     yy, xx = (np.mgrid[0:N, 0:N] + 0.5) / core.SCALE
     p = (xx - N / core.SCALE / 2) / 6.4 * (1 if lay == 0 else -1)
-    line = lambda x, z: C.ROAD_CY / core.SCALE + 3.2 * (2 * x - p) - 7.84 * z      # 手前の側の横の位置 x・高さ z の線の、画面の縦の位置
     x, z = under
-    v = yy - line(x, z)
+    if low:                                                  # 画素の真上の桁の、橋に沿う位置は p - x
+        z = np.vectorize(low)(np.clip(p - x, -E, E))
+    v = yy - (C.ROAD_CY / core.SCALE + 3.2 * (2 * x - p) - 7.84 * z)
     if wide_front:
         # 描いた桁の下の縁から始める（弓形の桁は縁に沿う）
         solid = img[..., 3] == 255
         bottom = (N - np.argmax(solid[::-1], axis=0)) / core.SCALE
         below = np.where(solid.any(axis=0), yy - bottom, v)
-        v = np.where(v < 0, np.where(curved, below, np.minimum(v, below)), below)
+        v = np.where(v < 0, np.where(low is not None, below, np.minimum(v, below)), below)
         a = np.array(wide_front + (0,))[np.clip(np.floor(v), 0, len(wide_front)).astype(int)] * (v >= 0)
+        base = np.ceil((np.floor(a) - 7) / 8).clip(0)        # 本体の段（unshade の level と同じ丸め）
+        a = np.where(base > 0, 7 + 8 * base, 0)
     else:
-        # 影の外の縁: 南北は +x（東）へ伸びて、マスの縁まで（その先は隣の川の絵に隠れる）。東西は奥（北）へ伸びるので、桁の少し下で終わる
-        edge = line(E, -DROP) if lay == 0 else line(x + 0.3 - SUN * DROP, -DROP)
-        soft = 1e-6 if lay == 0 else SOFT
-        a = (SHADOW_A + SHADE_NEAR * np.clip(1 - v / SHADE_FADE, 0, 1)) * np.clip((edge + soft - yy) / soft, 0, 1)
-    # 桁の線より上は、弓形の桁の下の口（curved）と、岸の壁に残る数 px だけ。床の高さの帯（own の drop 0）とも重なる所に限る:
-    # 1px 上の帯だけで切ると、奥の岸の道や隣のマスの床の縁に、暗い短い線が出る
+        a = k * fall(v)
+    # 床の高さの帯（own の drop 0）とも重なる所に限る: 1px 上の帯だけで切ると、奥の岸の道や隣のマスの床の縁に、暗い短い線が出る
     # 2 つの帯の差の 1 行は、マスの幅の外（岸の壁の、橋の外）では手前のマスでなく奥のマスが持つ。手前のマスが持つと、奥の岸の縁に暗い線が橋の外まで伸びる
     ground, deck, col = own(lay, 1), own(lay), (xx if lay == 0 else N / core.SCALE - xx) - N / core.SCALE / 2
     band = (ground & deck) | (ground & ~deck & (col < 64)) | (deck & ~ground & (col >= 0))
-    where = band & ((v >= 0) | (own(lay) & (v > (-30 if curved else -8)))) & (img[..., 3] == 0) & (a >= 8)
-    strip, wall = taper(lay, v, x, wide_front)
-    base = np.ceil((np.floor(a) - 7) / 8).clip(0)      # 本体の段（unshade の level と同じ丸め）
-    level = lambda k: np.where(k < 1, steps(base / 32 * k), base).astype(int)
-    own_lv, full = level(strip * wall), level(strip)
-    a = np.where(strip * wall < 1, np.where(own_lv > 0, 7 + 8 * own_lv, 0), a)
-    if not curved:
+    where = band & (v >= -1) & (img[..., 3] == 0)
+    full, own_lv = steps(a / 256), steps(a * wall_taper(lay, v, x) / 256)
+    a = np.where(own_lv > 0, 7 + 8 * own_lv, 0)
+    if chain:
         rest = np.where(where, steps(1 - (1 - full / 32) / (1 - own_lv / 32)), 0)
         rest = np.roll(rest, (32 * core.SCALE, (-64 if lay == 0 else 64) * core.SCALE), (0, 1))
         add = (rest > 0) & (img[..., 3] == 0) & ~where
@@ -668,10 +672,10 @@ def cell(name, kind, lay, snow, dims, end=None):
                 dim = np.where(v < 0, 1, k + (1 - k) * np.clip((v - flat_px) / (fade - flat_px), 0, 1))
                 hit = solid & (v >= 0)
                 img[hit, :3] = (img[..., :3] * dim[..., None])[hit].astype(np.uint8)
-            if not front and (kind == "wood" or lay % 2 == 0):    # 反り橋の東西の端は、影が台の裏に隠れる
+            if not front:
                 shade_end(img, m, m.wide and kind == "wood")
         if not end and (m.wide or not front):
-            shade(img, lay, m.under, GLOOM if front else None, not m.chain)
+            shade(img, lay, m.under, GLOOM if front else None, m.low, m.chain)
         out.append(img)
     if m.chain:           # 隣のマスが描く桁と柱に、このマスの影と脚を重ねない（境の柱の根元に黒い点が出る）。drawn は手前の絵の、切る前の覆い
         back, near = out

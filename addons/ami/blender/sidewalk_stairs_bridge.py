@@ -15,6 +15,7 @@ import bpy
 import numpy as np
 import sheetlib as R
 from mathutils import Vector
+from onsen_bridge import SHADOW_PEAK, quantize
 from sheetlib import cells as C
 from sheetlib import core
 from sheetlib import sheetlib as L
@@ -30,25 +31,27 @@ WALK = S.SIDEWALK_H + S.PAVING_TH                 # 床の上面
 BODY = -L.ROAD_BASE_DROP - S.BASE_H - S.ELEV_BODY_D   # 躯体の下面
 Q = E - S.CURB_W                                  # 敷石の半幅
 LOW = 0.50                                        # 低い側の平らな所の長さ（点字ブロックの帯だけを置く）
-# 上がる高さの段 → (踏み段の数, 階段の長さ)。奥へ下る向きでは踏面の先だけが細く見えるので、段の間隔が画面で整数の行になる長さにする
-# （列を固定して 6.4 × 長さ − 16 × 段 行に、踏み段が並ぶ。2 段は 3 行おき、1 段は 9 行おき。2 行おきだと網目に見えた）
-FLIGHT = {2: (7, 53 / 6.4), 1: (4, 52 / 6.4)}
+# 上がる高さの段 → (踏み段の数, 階段の長さ)。列を固定して 6.4 × 長さ − 16 × 段 行に踏み段が並ぶ（2 段は 21 行、1 段は 36 行）。
+# 低い側が手前の向き（蹴上げが見える）は、実物の段に寄せて細かくする（#1729）
+FLIGHT_SEEN = {2: (14, 53 / 6.4), 1: (8, 52 / 6.4)}
+# 高い側が手前の向き（踏面の先だけが細く見える）は、段を細かくすると 2 行以下になって網目に見えるので、間隔が画面で整数の行になる段数
+# （2 段は 3 行おき、1 段は 9 行おき）
+FLIGHT_HIDDEN = {2: (7, 53 / 6.4), 1: (4, 52 / 6.4)}
 NOSE = 0.156                                      # 段鼻の滑り止めの幅（画面で 1 行）
 STRINGER = 0.42                                   # 側桁の幅（柵の柱が載る）
 LEG_Y = {2: (0.9, 3.7), 1: (3.7,)}                # 脚の位置
 LEG_X = 4.0
-SHADE = 84                                        # 階段の下の地面の陰の濃さ（低い側。高い側へ消える）
 FENCE_START = 3.75 + S.FENCE_POST / 2             # 柵の低い側の端（端の柱の外の面）
 
 STEEL = ("ami_stairs_steel", (0.60, 0.61, 0.60), 0.6)
 FOOT = ("ami_stairs_foot", (0.42, 0.42, 0.40), 0.9)
 TREAD = ("ami_stairs_tread", (0.235, 0.232, 0.222), 0.9)
-NOSING = ("ami_stairs_nosing", (0.60, 0.595, 0.57), 0.8)
+NOSING = ("ami_stairs_nosing", (0.45, 0.448, 0.43), 0.8)      # 細かい段で縞にならない明るさ（#1729）
 # 蹴上げ: 日の当たる南向きと陰になる東向きで、画面の明るさが近づくように色を変える（向きは TURN の値。奥を向く面は見えない）
 RISER = {0: ("ami_stairs_riser_s", (0.135, 0.134, 0.13), 0.9), 1: ("ami_stairs_riser_e", (0.36, 0.36, 0.35), 0.9)}
 TACTILE = ("ami_stairs_tactile", (0.62, 0.42, 0.045), 0.9)
 # 雪: 踏まれて出た滑り止めと点字ブロック（雪の上で見分けるため、夏より暗い）
-NOSING_SNOW = ("ami_stairs_nosing_snow", (0.24, 0.25, 0.28), 0.9)
+NOSING_SNOW = ("ami_stairs_nosing_snow", (0.38, 0.40, 0.46), 0.9)
 TACTILE_SNOW = ("ami_stairs_tactile_snow", (0.60, 0.45, 0.14), 0.9)
 RISER_SNOW = {0: ("ami_stairs_riser_snow_s", (0.36, 0.39, 0.49), 0.9), 1: ("ami_stairs_riser_snow_e", (0.82, 0.87, 1.0), 0.9)}
 
@@ -73,7 +76,7 @@ class End:
         away = self.turn < 2                              # 高い側（橋へ続く端）が画面の奥か
         # 奥の端は隣の絵の上に重ねない。手前の端は隣が上から描く（岸の側は、縁石の立ち上がりを見せて止める）
         self.ends = {self.low: E + (0.0 if away else 0.15), self.high: E + (0.15 if away else S.SIDEWALK_PAD)}
-        self.steps, length = FLIGHT[self.levels]
+        self.steps, length = (FLIGHT_SEEN if away else FLIGHT_HIDDEN)[self.levels]
         self.ya, self.yb = -E + LOW, -E + LOW + length
         self.pitch, self.step = length / self.steps, rise / self.steps
         self.slope = None
@@ -203,8 +206,9 @@ def shade(img, m):
     x, y = (a + b) / 2, (a - b) / 2
     along, across = m.along(x, y), (x, y)[m.turn % 2]
     side = np.clip((E - 0.2 - np.abs(across)) / 0.6, 0, 1)
-    v = SHADE * np.minimum(1.0, 1.35 * np.clip((E - along) / (2 * E), 0, 1)) * side
-    where = (np.abs(along) < E) & (np.abs(across) < E) & (img[..., 3] == 0) & (v >= 8)
+    v = SHADOW_PEAK * np.minimum(1.0, 1.35 * np.clip((E - along) / (2 * E), 0, 1)) * side
+    v = quantize(v)
+    where = (np.abs(along) < E) & (np.abs(across) < E) & (img[..., 3] == 0) & (v > 0)
     img[where] = np.dstack([np.zeros((N, N, 3)), v]).astype(np.uint8)[where]
 
 
