@@ -67,7 +67,7 @@ GAME = ("beta", "beta-old", "save", "save-old", "checkmap")  # OTRP を動かす
 EXPECTED = (("踏切の読み込みの途中の表示", r"crossing_t::finish_rd:\s*way/ground missing"),)
 PASS, FAIL, SKIP = "合格", "不合格", "流していない"
 OLD = build.OLD_PAK[:-4]
-MAIN = [k[:-4] for k in build.KINDS if k != build.OLD_PAK]
+MAIN = [k[:-4] for k in build.KINDS if k != build.OLD_PAK and k not in build.UNRELEASED]  # 配らない pak は zip に無い（#1702）
 # 中で流す道具の動きを変える環境変数。残っていると、別の dat・pak・台本を使って「合格」になりうるので、外してから流す
 DROP_ENV = ("SHEET_PAK_SIZE", "SHEET_LAYOUT", "BUILD_SKIP_MISSING", "PAKS", "BETA_NUT", "DAT_DIR", "SAVE_AS", "COUNT_OUT", "OLD_DAT_DIR",
             "OLD_NUT", "SAVE", "SAVE_FILE", "SETTINGS", "EXE", "GAME_ARGS", "PAKSET", "PAKSET_SRC", "COPY_DIRS", "NO_SETTINGS",
