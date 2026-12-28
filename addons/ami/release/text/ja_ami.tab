@@ -1169,6 +1169,10 @@ ami_hangar_3x3_bay
 3×3 の格納庫（車庫。建物の口のマスに置く）（AMI）
 ami_air_stop_large_bridge
 大型の駐機場・固定橋つき（隣に搭乗待合を建てないとターミナルが駅につながりません）（AMI）
+ami_air_stop_large_bridge_right
+大型の駐機場・機体の右に固定橋（右の隣に搭乗待合を建てる）（AMI）
+ami_air_stop_large_bridge_left
+大型の駐機場・機体の左に固定橋（左の隣に搭乗待合を建てる）（AMI）
 ami_airport_terminal_main
 空港ターミナル（本館。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_terminal_annex

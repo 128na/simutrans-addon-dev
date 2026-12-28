@@ -4,6 +4,7 @@
 airport.py の後半にあった物を、中身を変えずにここへ移した（#1079）。移した名前は `sheetlib.airport` からは読めない。
 `sheetlib` の名前（airport で始まるもの）は `sheetlib/__init__.py` が両方から出す。
 """
+import math
 import os
 
 import numpy as np
@@ -28,7 +29,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
 )
 
 from . import sheetlib as _s
-from .airport import LINE, M_PER_TILE, YELLOW, _build, _face_rgb, _floor_material, _grained, _render_on_pavement, apron_colour, colour_face, mesh_of
+from .airport import LINE, M_PER_TILE, WHITE, YELLOW, _build, _face_rgb, _floor_material, _grained, _render_on_pavement, apron_colour, colour_face, mesh_of
 from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
 from .core import (
     SNOW_RGB,
@@ -42,6 +43,7 @@ from .core import (
     merge,
     mesh_object,
     named_materials,
+    prism,
     set_anchor,
 )
 from .depot import ALPHA_KEEP, BUILDING_DROP, DEPOT_FRONT_SIDES, _depot_box, _depot_render_layer, building_ground
@@ -174,16 +176,17 @@ def _along_across(side, u, v):
     return {"s": (1 - v, u), "n": (v, u), "e": (1 - u, v), "w": (u, v)}[side]
 
 
-def stand_colour(side):
+def stand_colour(side, hand=None):
     """駐機場の地面の色の関数: エプロンの舗装に、つながる辺から升の真ん中までの誘導の黄線と、真ん中の止まる所の横の印。
-    印はどの向きも升の真ん中に描く（#1397、ユーザーの指示）。本体が北・西の向きで飛行機を止めるのは出口の辺なので、そこでは機体と印がずれる"""
+    印はどの向きも升の真ん中に描く（#1397、ユーザーの指示）。本体が北・西の向きで飛行機を止めるのは出口の辺なので、そこでは機体と印がずれる。
+    hand は横から固定橋を出す版（#1783）の橋の側で、橋の動く範囲と前輪の停止線を足す"""
     def colour(_r, u, v):
         a, c = _along_across(side, u, v)
         if abs(c - 0.5) < LINE and a < 0.5 + LINE:
             return YELLOW
         if abs(c - 0.5) < STAND_MARK_HALF and abs(a - 0.5) < LINE:
             return YELLOW
-        return apron_colour(u, v)
+        return hand and _side_bridge_mark(side, hand, u, v) or apron_colour(u, v)
     return colour
 
 
@@ -273,6 +276,127 @@ def fixed_bridge_objects(side, snow, lounge=None):
     return obs + [ghost]
 
 
+# 横から固定橋を出す駐機場（#1783）: 機首の向きから見て右・左の辺（つながる辺 → 橋の出る辺）
+SIDE_BRIDGE_EDGE = {"right": {"s": "e", "e": "n", "n": "w", "w": "s"}, "left": {"s": "w", "e": "s", "n": "e", "w": "n"}}
+
+
+# 橋の座標は (c, d): c は奥の辺（橋の出る辺が東・西なら北、南・北なら西）から、d は橋の出る辺からの距離（升）。8 通りとも同じ形を写して使う
+# pak128 の機体の絵は胴体が地面の高さにあり、橋の床は 3m 上なので、画面では橋が升の奥へ約 0.18 升（c・d とも）ずれて見える。先の位置は、
+# 737-800・CRJ-900・747-400・777-300 の絵を重ねて、画面で前の扉（機首の約 0.17 升後ろ）の胴体の脇に来る所にした。床の座標の扉とは違う
+SIDE_BRIDGE_REACH = {                # 場合 → (丸い継ぎ手の中心の d, 乗り口の先の面の真ん中 (c, d), 地面の動く範囲の扇形 (半径 升, 角度の始め, 終わり))。角度は d の向きから c の向きへ（度）
+    "near": (0.09, (0.34, 0.27), (0.29, 30, 84)),   # 機首が北・西で、橋が機体の手前（東・南の辺）
+    "far": (0.15, (0.29, 0.49), (0.28, 12, 58)),    # 機首が北・西で、橋が機体の奥（西・北の辺）。先は胴体の奥の縁の手前（737-800 で数 px、747・777 では縁に隠れる）
+    "rest": (0.13, (0.47, 0.20), (0.33, 48, 88)),   # 機首が南・東: 扉は隣の升の中で届かないので、出口の辺の側へ振って、尾翼の手前で止める
+}
+SIDE_BRIDGE_ROTUNDA = (0.058, 0.024, 2.95, 4.95)   # 継ぎ手の半径・支柱の半径（升）、胴の下と上（m）
+SIDE_BRIDGE_TUNNELS = ((0.0, 0.56, 0.032, 3.3, 4.6), (0.5, 1.0, 0.041, 3.1, 4.8))  # 伸び縮みする 2 段の筒: 継ぎ手から乗り口までの割合の始めと終わり、半幅（升）、下と上（m）
+SIDE_BRIDGE_CAB = (0.055, 0.048, 2.95, 5.0)        # 乗り口の箱の奥行き・半幅（升）、下と上（m）
+SIDE_BRIDGE_HOOD = 0.018             # 箱の先の、機体に当てる蛇腹の幌の奥行き（升）
+SIDE_BRIDGE_WHEEL_AT = 0.76          # 車輪の脚の位置（継ぎ手から乗り口までの割合）
+SIDE_BRIDGE_ZONE_LINE = 0.010        # 動く範囲の線の半分の幅（升）
+SIDE_BRIDGE_STOP = (0.33, 0.055, 0.013)            # 前輪の停止線: 升の真ん中から前への距離、横の半分の長さ、半分の幅（升）
+
+
+def _side_bridge_reach(side, hand):
+    """SIDE_BRIDGE_REACH の、この向きの組"""
+    if side not in ("s", "e"):
+        return SIDE_BRIDGE_REACH["rest"]
+    return SIDE_BRIDGE_REACH["near" if SIDE_BRIDGE_EDGE[hand][side] in ("s", "e") else "far"]
+
+
+def _side_bridge_mark(side, hand, u, v):
+    """橋の動く範囲の扇形の白い輪郭と、前輪の停止線（機首が北・西だけ。南・東は前輪が隣の升に来る）の色。無い所は None"""
+    ahead = side in ("s", "e")
+    along, across = _along_across(side, u, v)
+    at, half, thick = SIDE_BRIDGE_STOP
+    if ahead and abs(along - 0.5 - at) < thick and abs(across - 0.5) < half:
+        return YELLOW
+    d, c = _along_across(SIDE_BRIDGE_EDGE[hand][side], u, v)
+    pivot_d, _, (radius, *ends) = _side_bridge_reach(side, hand)
+    d, c = d - pivot_d, c - sum(FIXED_BRIDGE_C) / 2
+    r, angle, w = math.hypot(c, d), math.degrees(math.atan2(c, d)), SIDE_BRIDGE_ZONE_LINE
+    if abs(r - radius) < w and ends[0] <= angle <= ends[1]:
+        return WHITE
+    if r < radius and any(abs(r * math.sin(math.radians(angle - e))) < w and abs(angle - e) < 90 for e in ends):
+        return WHITE
+    return None
+
+
+def side_bridge_objects(side, snow, hand):
+    """横から出る固定橋の立体（#1783）。side は駐機場のつながる辺、hand は "right"・"left"（SIDE_BRIDGE_EDGE）。
+    橋の出る辺の境（隣の待合の固定橋と同じ断面・材質）→ 丸い継ぎ手 → 斜めの 2 段の筒 → 乗り口の箱と幌。機首が北・西なら先を扉の脇に付ける"""
+    edge = SIDE_BRIDGE_EDGE[hand][side]
+    ahead = side in ("s", "e")
+    parts = {}
+
+    def put(role, pts, z0, z1):
+        """(c, d) の多角形を z0〜z1（m）の柱にする"""
+        uv = [{"e": (1 - d, c), "w": (d, c), "s": (c, 1 - d), "n": (c, d)}[edge] for c, d in pts]
+        xy = [((u - 0.5) * TILE, (0.5 - v) * TILE) for u, v in uv]
+        if sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(xy, xy[1:] + xy[:1])) < 0:
+            xy.reverse()
+        parts.setdefault(role, []).append(prism(xy, z0 * M, z1 * M))
+
+    def disc(role, at, radius, z0, z1, n=24):
+        put(role, [(at[0] + radius * math.cos(2 * math.pi * i / n), at[1] + radius * math.sin(2 * math.pi * i / n)) for i in range(n)], z0, z1)
+
+    def frame(at, way):
+        """at から way（単位の向き）へ測る箱: t は way の向き、w は横（升）"""
+        def bar(role, t0, t1, w0, w1, z0, z1):
+            put(role, [(at[0] + way[0] * t - way[1] * w, at[1] + way[1] * t + way[0] * w) for t, w in ((t0, w0), (t1, w0), (t1, w1), (t0, w1))], z0, z1)
+        return bar
+
+    def tube(bar, t0, t1, half, z0, z1, roof, glass):
+        """屋根の板と両脇の窓の帯の付いた筒"""
+        bar("bridge", t0, t1, -half, half, z0, z1 - ROOF_SLAB_M)
+        bar(roof, t0, t1, -half, half, z1 - ROOF_SLAB_M, z1)
+        for w in (-half, half):
+            bar("glass", *glass, w - 0.003, w + 0.003, *FIXED_BRIDGE_GLASS_M)
+
+    # 境から継ぎ手まで（今の固定橋の続き）
+    z0, z1 = GATE_PARTS[1][4:6]
+    c0, c1 = FIXED_BRIDGE_C
+    pivot_d, tip, _ = _side_bridge_reach(side, hand)
+    pivot = ((c0 + c1) / 2, pivot_d)
+    span = (-FIXED_BRIDGE_PAD, pivot[1])
+    tube(frame((pivot[0], 0), (0, 1)), *span, (c1 - c0) / 2, z0, z1, "gate_roof", span)
+    # 丸い継ぎ手と支柱
+    radius, post, r0, r1 = SIDE_BRIDGE_ROTUNDA
+    disc("leg", pivot, post, 0, r0)
+    disc("bridge", pivot, radius, r0, r1 - ROOF_SLAB_M)
+    disc("gate_roof", pivot, radius, r1 - ROOF_SLAB_M, r1)
+    # 乗り口の箱: 扉に付けるときは胴体に正対し、止めておくときは筒の向きのまま
+    depth, half, b0, b1 = SIDE_BRIDGE_CAB
+    reach = math.dist(pivot, tip)
+    way = (0, 1) if ahead else tuple((b - a) / reach for a, b in zip(pivot, tip))
+    back = tuple(p - w * (SIDE_BRIDGE_HOOD + depth) for p, w in zip(tip, way))   # 箱の後ろの面の真ん中
+    cab = frame(back, way)
+    tube(cab, 0, depth, half, b0, b1, "bridge_roof", (0.012, depth - 0.008))
+    cab("bellows", depth, depth + SIDE_BRIDGE_HOOD, -half * 0.86, half * 0.86, b0 + 0.1, b1 - 0.25)
+    # 斜めの筒
+    length = math.dist(pivot, back)
+    arm = frame(pivot, tuple((b - a) / length for a, b in zip(pivot, back)))
+    for f0, f1, w, t0, t1 in SIDE_BRIDGE_TUNNELS:
+        tube(arm, f0 * length, f1 * length + (0.012 if f1 == 1 else 0), w, t0, t1, "bridge_roof", (max(f0 * length, radius), f1 * length - 0.02))
+    _, _, w, t0, t1 = SIDE_BRIDGE_TUNNELS[1]
+    for t in (length - 0.034, length - 0.012):          # 箱の手前の蛇腹の輪
+        arm("bellows", t - 0.005, t + 0.005, -w - 0.003, w + 0.003, t0 - 0.1, t1 + 0.1)
+    # 車輪の脚: 筒の両脇の柱と、下の台車
+    at = SIDE_BRIDGE_WHEEL_AT * length
+    for w in (-0.032, 0.032):
+        arm("leg", at - 0.008, at + 0.008, w - 0.007, w + 0.007, 0.5, t0)
+        arm("leg", at - 0.024, at + 0.024, w - 0.010, w + 0.010, 0, 0.95)
+    arm("leg", at - 0.008, at + 0.008, -0.032, 0.032, 0.9, 1.3)
+    obs = [mesh_object("airport_side_" + role, *merge(geos), _large_mat(role, snow)) for role, geos in parts.items()]
+    # 隣の升の続きの橋の影（fixed_bridge_objects と同じ）
+    parts.clear()
+    put("bridge", [(c0, -FIXED_BRIDGE_SHADOW), (c1, -FIXED_BRIDGE_SHADOW), (c1, 0), (c0, 0)], z0, z1)
+    ghost = mesh_object("airport_side_shadow", *merge(parts["bridge"]), _large_mat("bridge", snow))
+    ghost["shadow_only"] = True
+    ghost.visible_camera = False
+    return obs + [ghost]
+
+
 def _empty_cell(base):
     return save_empty_cell(_s.WORK, base)
 
@@ -316,7 +440,7 @@ def _fill_floor_edge(path, x, y):
     save_rgba(path, im)
 
 
-def airport_stand_sheet(sheet, bridge=False):
+def airport_stand_sheet(sheet, bridge=False, hand=None):
     """大型の駐機場（停留所）のシート。bridge なら、ゲートから隣の升の搭乗待合への固定橋を足した版（#1692）。列 = 向き 0〜3、行 0 = 夏・行 AIR_STAND_SNOW_ROW = 雪。アイコン・カーソルのセルは空（AMI の blender/icons.py が書く）"""
     base = os.path.basename(sheet)[:-4]
     with named_materials(None):
@@ -327,11 +451,14 @@ def airport_stand_sheet(sheet, bridge=False):
                 if ONLY and f"r{layout}" not in ONLY:
                     continue
                 clear_models()
-                colour = stand_colour(side)
+                colour = stand_colour(side, hand)
                 plates = _build(colour, 0)
-                _stand_objects(side, snow, DOOR_SHIFT[side] if bridge else 0.0)
-                if bridge:
-                    fixed_bridge_objects(side, snow)
+                if hand:
+                    side_bridge_objects(side, snow, hand)
+                else:
+                    _stand_objects(side, snow, DOOR_SHIFT[side] if bridge else 0.0)
+                    if bridge:
+                        fixed_bridge_objects(side, snow)
                 path = _render_on_pavement(f"{base}_{'snow_' if snow else ''}r{layout}", plates, colour_face(colour), snow,
                                            GROUND_CY + BUILDING_DROP, shadow=True, paint_drop=ROAD_CY - GROUND_CY)
                 im = load_rgba8(path).copy()
