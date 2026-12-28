@@ -55,7 +55,7 @@ sys.modules.pop("catalog", None)
 
 # ---- アドオンごとの表
 PAK_TITLES = {"ami_rail": "線路", "ami_tram": "路面軌道", "ami_road": "道路", "ami_monorail": "モノレール", "ami_power": "送電線", "ami_canal": "運河",
-              "ami_maglev": "リニア", "ami_narrow": "狭軌", "ami_extra": "壁・高架の脚・歩道・踏切", "ami_scenery": "景観・空港", "ami_ropeway": "ロープウェイ",
+              "ami_maglev": "リニア", "ami_narrow": "狭軌", "ami_extra": "壁・高架の脚・歩道・踏切", "ami_scenery": "景観・空港", "ami_ropeway": "ロープウェイ", "ami_guideway": "新交通",
               "ami_rail_old": "旧位置の線路"}
 OBJ_TITLES = {"way": "線路・道", "bridge": "橋", "tunnel": "トンネル", "way-object": "壁・架線など", "crossing": "踏切", "building": "建物", "roadsign": "標識"}
 GROUP_WORDS = ("back", "center", "front")  # 奥・中・手前の版の名前の語（way・way-object）
@@ -106,6 +106,8 @@ def read_items(dat_dir):
     items = []
     for path in check_lib.dat_files(dat_dir):
         for d in dat_objects(path):
+            if any(build.belongs(p, d.get("name", "")) for p in build.UNRELEASED):  # 配らない pak の物は zip に無い（#1702）
+                continue
             if "name" not in d or d.get("obj") == "vehicle" or check_lib.is_hidden_way(d):  # 車両は地図に置かない（#1513）。隠した道は敷けない（#1594）
                 continue
             obj, wt = d.get("obj", ""), d.get("waytype", "")

@@ -10,6 +10,7 @@ src/ の dat から、全部入りのまとめ（dist/ami.pak）と、種類別�
     dist/ami_canal.pak    運河（ami_canal*。景観の運河と船の車庫 ami_canal_depot、谷川の way ami_ravine_*（#1512）。水面がマスいっぱいの ami_canal は配らない。#680・#1138）
     dist/ami_narrow.pak   狭軌（ami_narrow_*。地上の 30・60、60 のトンネルと車庫 ami_narrow_depot。#370）
     dist/ami_ropeway.pak ロープウェイ（ami_ropeway_*。索・支柱・駅・駅舎・ゴンドラ。#1513）。全部入りの ami.pak には入らない
+    dist/ami_guideway.pak 新交通（ami_guideway_*。#1702）。全部入りの ami.pak と配る zip には入らない（UNRELEASED）
     dist/ami_extra.pak  付属（壁・橋脚・歩道・歩道の柵・踏切: ami_wall_*（歩道の柵 ami_wall_sidewalk_* と柵つきの電柱を含む）・ami_tunnel_*（トンネルの内壁）・ami_pier_*・ami_sidewalk*（電柱 ami_sidewalk_pole_* を含む）・ami_crossing_*・道路の電柱 ami_road_pole_*）
     dist/ami_scenery.pak 景観（盛土の way・建物・道路標識・斜張橋に見せる way・空港の道・料金所: ami_embankment_*・ami_sign_*・ami_stayed_*・ami_taxiway_*・ami_apron*・ami_runway_*・ami_tollgate_*・大型の駐機場と格納庫 ami_air_stop_*・ami_hangar_*・空港のターミナル・待合・管制塔 ami_airport_*・ami_control_tower・高架下の建物 ami_viaduct_*・河原の建物 ami_riverbed_*・岩の建物 ami_rock_*・草花の植え込み ami_flowerbed_*・低木の寄せ植え ami_shrubbery_*・木立 ami_grove_*・和風の旅館 ami_ryokan_*・社殿と手水舎 ami_shrine_*・ami_chozuya_*・漁港の荷さばき場 ami_market_*・港の小さな灯台 ami_lighthouse_*・足湯と温泉の物 ami_footbath_*・ami_onsen_*・歩行者デッキのエレベーター棟 ami_deck_elevator_*・送迎の駐車場とタクシー待機場 ami_parking_*。歩行者デッキの灯 ami_sign_deck_lamp も ami_sign_* に入る）
     dist/ami_rail_old.pak 旧描画位置（SIS に合う）の線路と、その壁・架線・橋脚（catalog.is_old。#26・ADR 0011）。全部入りの ami.pak と、上の種類別の pak には入らない
