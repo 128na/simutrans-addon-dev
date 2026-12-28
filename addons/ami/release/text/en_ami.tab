@@ -1,4 +1,50 @@
 §# English names of AMI objects (#396). Keys are the same as ja_ami.tab (checked by check_texts.py). The leading section sign marks UTF-8; lines starting with # are ignored. Then key and name lines alternate (no blank lines).
+ami_canal_ditch
+Irrigation ditch (AMI)
+ami_crossing_rail_ballast_ditch
+Culvert: ballasted track and ditch (AMI)
+ami_crossing_rail_ballast_canal_fast
+Drawbridge crossing: ballasted track and canal (AMI)
+ami_crossing_rail_concrete_ditch
+Culvert: resilient sleeper track and ditch (AMI)
+ami_crossing_rail_concrete_canal_fast
+Drawbridge crossing: resilient sleeper track and canal (AMI)
+ami_crossing_rail_ladder_ditch
+Culvert: floating ladder track and ditch (AMI)
+ami_crossing_rail_ladder_canal_fast
+Drawbridge crossing: floating ladder track and canal (AMI)
+ami_crossing_rail_slab_ditch
+Culvert: high-speed slab track and ditch (AMI)
+ami_crossing_rail_slab_canal_fast
+Drawbridge crossing: high-speed slab track and canal (AMI)
+ami_crossing_road_sidewalk_ditch
+Culvert: sidewalk and ditch (AMI)
+ami_crossing_road_sidewalk_canal
+Drawbridge crossing: sidewalk and canal (AMI)
+ami_crossing_road_narrow_dirt_ditch
+Culvert: dirt road and ditch (AMI)
+ami_crossing_road_narrow_dirt_canal
+Drawbridge crossing: dirt road and canal (AMI)
+ami_crossing_road_narrow_paved_ditch
+Culvert: paved lane and ditch (AMI)
+ami_crossing_road_narrow_paved_canal
+Drawbridge crossing: paved lane and canal (AMI)
+ami_crossing_road_local_ditch
+Culvert: local street and ditch (AMI)
+ami_crossing_road_general_ditch
+Culvert: general road and ditch (AMI)
+ami_crossing_road_trunk_ditch
+Culvert: trunk road and ditch (AMI)
+ami_crossing_road_trunk_canal
+Drawbridge crossing: trunk road and canal (AMI)
+ami_crossing_road_expressway_ditch
+Culvert: expressway and ditch (AMI)
+ami_crossing_road_local_canal_fast
+Drawbridge crossing: local street and canal (AMI)
+ami_crossing_road_general_canal_fast
+Drawbridge crossing: general road and canal (AMI)
+ami_crossing_road_expressway_canal_fast
+Drawbridge crossing: expressway and canal (AMI)
 ami_canal_scenic
 Scenic canal (AMI)
 ami_canal_depot

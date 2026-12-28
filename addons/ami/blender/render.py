@@ -2232,6 +2232,12 @@ SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
     catalog.CANAL_CROSSING_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), cut_edges=True,
     under_grid=True, girder_rgb=CANAL_CROSSING_GIRDER_RGB)
 
+# 細い用水路と、道・線路の下をくぐる暗渠の踏切（#1802。sheetlib の ditch.py）。踏切は道・線路の直線のセルを写すので、そのシートの後に描く
+SHEETS[catalog.DITCH] = lambda: R.ditch_sheet(catalog.DITCH)
+for _name, _way in catalog.DITCH_CROSSINGS.items():
+    SHEETS[_name] = (lambda n, w: lambda: R.ditch_crossing_sheet(n, w + ".png"))(
+        _name, catalog.SIDEWALK if _way == catalog.SIDEWALK_CROSSING_ROAD else _way.way)  # 歩道は、道路の属性の歩道も同じ歩道のシート
+
 # 別の対象のシートを読む物（上の踏切・水路の踏切と、下の車庫）は、blender/render_after.py に先に描く対象を書く（#539）
 # 車庫（#112）: 種類ごとに 1 枚。入口の寸法は sheetlib の depot.py（DEPOT_SHAPES）
 # 戸口の奥の床は、下の way の行き止まりの絵の形を抜く（#500）。抜くのに使う way は種類ごとに 1 つで、pak128 の src/ のコミット済みの dat と PNG を読む
