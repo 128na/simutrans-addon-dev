@@ -93,4 +93,4 @@ OTRP v64（`addon_check` の写し、`flat_1024_left_3`、pak128）。古い物�
 
 ## 結果どうしたか
 
-消すかどうかと、`compat.tab` を配るかは、[#1804](https://github.com/128na/simutrans-addon-dev/issues/1804) で決める。
+古い物は消さず、メニューから隠したまま残す。`compat.tab` は配らない（[#1804](https://github.com/128na/simutrans-addon-dev/issues/1804)、2026-12-29、ユーザー「どちらもおすすめで」）。
