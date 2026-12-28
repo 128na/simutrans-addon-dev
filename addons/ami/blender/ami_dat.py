@@ -937,7 +937,8 @@ def machiya_dat_text(name):
 
 
 def dozo_dat_text(name):
-    """土蔵（#1788。ADR 0063）の dat。1x1 で、シートの並びは町家と同じ（dozo.py）。人のいない蔵なので passengers=0・maintenance=0"""
+    """土蔵（#1788。ADR 0063）の dat。1x1 で、シートの並びは町家と同じ（dozo.py）。夜の明かりは付けないので手前の絵は持たない。
+    人のいない蔵なので passengers=0・maintenance=0"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。土蔵。シートは blender/render.py が描く（dozo.py）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
                 after=["dims=1,1,4", "passengers=0", "maintenance=0", "chance=0", "noconstruction=1", "needs_ground=1",
@@ -945,7 +946,6 @@ def dozo_dat_text(name):
     for layout in range(4):
         for season in (0, 1):
             out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
-            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{DEPOT_OFFSET}")
     return NL.join(out) + NL
 
 
