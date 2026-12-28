@@ -211,6 +211,8 @@ def cell_rgba(sheet, r, c):
     clear = np.all(np.abs(x[..., :3] * 255 - TRANSPARENT) < 1.5, axis=2)
     if sheet in catalog.NIGHT_LIGHT_SHEETS:  # 夜の灯りは昼の絵に要らない
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
+    if sheet == catalog.AIRPORT_LOUNGE_STOP or sheet in catalog.GROUND_VEHICLE_STOPS:  # エプロンに建てる停留所の版（#1795）の影も同じ
+        clear |= x[..., 3] < 1
     if sheet in catalog.RAIL_FOOTBRIDGES:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
         clear |= x[..., 3] < 1
     if sheet in catalog.ONSEN_BRIDGES or sheet in catalog.ONSEN_BRIDGE_ROADS or sheet in (catalog.SUSPENSION_BRIDGE, catalog.SIDEWALK_STAIRS_BRIDGE):  # 温泉街の橋・吊り橋の水面の影と、歩道橋の階段の下の陰（半透明の黒）も、同じ理由で外す（#1505・#1514・#1596）
