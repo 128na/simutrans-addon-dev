@@ -1181,6 +1181,16 @@ ami_airport_terminal_corner
 空港ターミナル（角の棟。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_terminal_corridor
 空港ターミナル（渡り廊下。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_concourse
+空港の搭乗棟（両側が駐機場・まっすぐ。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_concourse_end
+空港の搭乗棟（先端。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_concourse_t
+空港の搭乗棟（T 字。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_concourse_corner
+空港の搭乗棟（角。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_terminal_hall
+空港の大型ターミナル（中央棟 4×3。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_control_tower
 管制塔（向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_lounge
@@ -1345,6 +1355,10 @@ ami_power_scenic_275
 送電線（景観用）275kV（AMI）
 ami_power_scenic_275_tower
 送電線の鉄塔（景観用）275kV（AMI）
+ami_power_scenic_275_high
+送電線（景観用・高架越え用）275kV（AMI）
+ami_power_scenic_275_high_tower
+送電線の鉄塔（景観用・高架越え用）275kV（AMI）
 ami_power_66p
 送電線 66kV（鋼管柱）（AMI）
 ami_power_275

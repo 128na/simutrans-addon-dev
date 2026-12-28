@@ -118,6 +118,30 @@ AIR_BUILDING_LAYOUTS = 4
 AIR_BUILDING_ROWS = 2
 AIR_BUILDING_ICON_CELL = (0, AIR_BUILDING_LAYOUTS)
 AIR_BUILDING_CURSOR_CELL = (1, AIR_BUILDING_LAYOUTS)
+# 足元がエプロンの舗装だけの種類（道の側の歩道を敷かない。待合と、両側が駐機場の棟 #1768）。描く側と render_after.py が同じ定義を読む
+AIR_BUILDING_APRON_KINDS = ("lounge", "concourse", "concourse_end", "concourse_t", "concourse_corner")
+# 大型空港の中央棟（#1768。type=extension。AMI の ami_airport_terminal_hall）: AIR_HALL_SIZE = 向き 0 の (東西, 南北) の升。向き 1・3 は入れ替わる（air_hall_size）。
+# 列 = 向き * 4 + x、行 = y（夏）・AIR_HALL_SNOW_ROWS + y（雪）。x は東、y は南が正（本体の地図の向き）。奥の絵だけで、どの升にも絵がある。
+# 向き 0・2 の行 3（と雪の行 7）、向き 1・3 の x = 3 の列は、升が無いので空。列 16 の行 0・1 がアイコン・カーソル
+AIR_HALL_SIZE = (4, 3)
+AIR_HALL_LAYOUTS = 4
+AIR_HALL_SNOW_ROWS = max(AIR_HALL_SIZE)
+AIR_HALL_ROWS = 2 * AIR_HALL_SNOW_ROWS
+AIR_HALL_COLS = AIR_HALL_LAYOUTS * max(AIR_HALL_SIZE)
+AIR_HALL_ICON_CELL = (0, AIR_HALL_COLS)
+AIR_HALL_CURSOR_CELL = (1, AIR_HALL_COLS)
+
+
+def air_hall_size(layout):
+    """中央棟の、向き layout の (東西, 南北) の升の数"""
+    return AIR_HALL_SIZE[::-1] if layout % 2 else AIR_HALL_SIZE
+
+
+def air_hall_cell(layout, x, y, snow):
+    """中央棟の、向き layout の升 (x, y) の絵の (行, 列)"""
+    return int(snow) * AIR_HALL_SNOW_ROWS + y, layout * max(AIR_HALL_SIZE) + x
+
+
 # 3×3 の格納庫の建物（type=extension。AMI の ami_hangar_3x3。#1046）: 列 = 向き * 3 + x、行 = y が奥の絵・HANGAR_FRONT_ROW + y が手前の絵。
 # 雪は HANGAR_SNOW_ROWS 下。口の升（HANGAR_MOUTH）は絵を持たない（本体はそこに建物を建てず、車庫 ami_hangar_3x3_bay を置く）。列 12 の行 0・1 がアイコン・カーソル
 # 車庫の ami_hangar_3x3_bay は、車庫と同じ並び（DEPOT_*）で、絵は口の升の 1 升分

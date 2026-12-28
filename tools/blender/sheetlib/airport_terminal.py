@@ -19,7 +19,7 @@ import os
 import bpy
 import numpy as np
 
-from sheet_rows import AIR_BUILDING_CURSOR_CELL, AIR_BUILDING_ICON_CELL, AIR_BUILDING_LAYOUTS, AIR_BUILDING_ROWS
+from sheet_rows import AIR_BUILDING_APRON_KINDS, AIR_BUILDING_CURSOR_CELL, AIR_BUILDING_ICON_CELL, AIR_BUILDING_LAYOUTS, AIR_BUILDING_ROWS
 
 from . import airport as A, airport_large as L, sheetlib as _s, station_building as SB, tile_paving, viaduct as V
 from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, render_cell, save_empty_cell, save_rgba
@@ -52,6 +52,7 @@ class Kit(SB.Kit):
     def __init__(self, layout, snow, mirror=False):
         super().__init__(layout, (1, 1), snow)
         self.mirror = mirror
+        self.ghosts = []           # 地面へ影だけを落とす、隣の升へ続く棟（モデルの座標の、床の四角）。airport_concourse.py が足す
 
     def box(self, role, x0, x1, y0, y1, z0, z1):
         if self.mirror:
@@ -482,7 +483,7 @@ def build_lounge(k):
 BUILDERS = {
     "main": build_main, "annex": build_annex, "annex_solar": build_annex_solar, "deck": build_deck, "corner": build_corner, "corridor": build_corridor,
     "tower": build_tower, "lounge": build_lounge,
-}
+}                                  # 大型空港の棟（concourse*）は airport_concourse.py が足す
 # ---------------------------------------------------------------- 描く
 def _model_xy(layout):
     """画素 → その地面の点の、モデルの (x, y)。駐機場の側が y の負"""
@@ -494,8 +495,9 @@ def _model_xy(layout):
     return x, y
 
 
-def _ground(name, plates, solids, layout, snow, walk, corner=False):
-    """升の地面（歩道とエプロンの舗装。立体の影つき）の RGB と、影の画素。walk が真なら、道の側を歩道にする"""
+def _ground(name, plates, solids, layout, snow, walk, corner=False, lit=95):
+    """升の地面（歩道とエプロンの舗装。立体の影つき）の RGB と、影の画素。walk が真なら、道の側を歩道にする。
+    lit は、日なたの明るさを読む百分位（升のほとんどが影になる棟は、95 だと影の明るさを読んで影が消える）"""
     for ob in solids:
         ob.visible_camera = False
     lum = load_rgba8(render_cell(name + "_plate")).astype(float)
@@ -504,7 +506,7 @@ def _ground(name, plates, solids, layout, snow, walk, corner=False):
     face, cy = A.colour_face(lambda _r, u, v: A.apron_colour(u, v)), ROAD_CY + BUILDING_DROP
     rgb = A._face_rgb(face, snow, cy)
     on, lum = lum[..., 3] > 128, lum[..., :3].mean(-1)
-    dark = on & (lum < 0.80 * np.percentile(lum[on], 95))
+    dark = on & (lum < 0.80 * np.percentile(lum[on], lit))
     rgb[dark] = A._shade(rgb[dark])
     rgb = A._grained(rgb, face, snow, cy, cy)
     if walk:
@@ -543,9 +545,15 @@ def _draw(name, kind, layout, snow):
             solids += L._stand_objects(L.STAND_SIDES[layout], snow, 1 + L.DOOR_SHIFT[L.STAND_SIDES[layout]], ghost=True)
     w = E + 0.5                                        # 影を見る板。升より広くして、升の縁の画素まで影を拾う（色は _ground が塗る）
     plates = [mesh_object("airport_plate", [(-w, -w, A.PLANE_Z), (w, -w, A.PLANE_Z), (w, w, A.PLANE_Z), (-w, w, A.PLANE_Z)], [(0, 1, 2, 3)], make_material(A._PLATE_MAT))]
-    rgb, _ = _ground(name, plates, solids, layout, snow, not lounge, kind == "corner")
+    ghosts = []
+    for q in k.ghosts:
+        base = [(*k.turn(v[0], v[1]), v[2]) for v in q]
+        ghosts.append(mesh_object("airport_ghost", *_prism(base, [(x, y, ZT) for x, y, _ in base]), make_material(A._PLATE_MAT)))
+    rgb, _ = _ground(name, plates, solids + ghosts, layout, snow, kind not in AIR_BUILDING_APRON_KINDS, kind == "corner", 99.5 if ghosts else 95)
     for ob in plates:
         ob.visible_camera = False
+    for ob in ghosts:                                  # 影は地面の絵だけに要る。棟の端の面と屋根は、単独で建つときの明るさで描く
+        ob.hide_render = True
     path = render_cell(name)
     top = load_rgba8(path).copy()
     if not lounge:

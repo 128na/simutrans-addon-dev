@@ -29,6 +29,8 @@ HASHES = os.path.join(DATA, "paving_outside.json")
 CELL = 256
 TRANSPARENT = (231, 255, 255)
 ROWS = (3, 7)          # 歩道の全つながりの升（image[nsew]）の行: 夏と雪
+# 建物のシートで夏・雪を見る行。ふつうは 0・1。空港の中央棟（4×3 升）は歩道が手前に見える向き 2（道が南）の y = 2 の行（夏 2・雪 6）
+SEASON_ROWS = {"ami_airport_terminal_hall": (2, 6)}
 COL = 9
 # 建物に写した歩道の升（夏と雪）の画素の指紋
 SIDEWALK_SHA256 = "fe70ea66e1a0ae6d7b63d5f3cc4c3841a8717adcab25c9a4ce9bb576d1291919"
@@ -72,6 +74,8 @@ LEAST = {   # 絵ごとの (夏の行, 雪の行)。列（升）ごとの下限�
                                     [156, 0, 720, 835, 0]),
     "ami_airport_terminal_corridor": ([296, 351, 844, 711, 0],
                                       [307, 365, 845, 711, 0]),
+    "ami_airport_terminal_hall": ([0, 0, 0, 0, 0, 0, 0, 0, 426, 391, 395, 411, 0, 0, 0, 0],
+                                  [0, 0, 0, 0, 0, 0, 0, 0, 421, 389, 394, 408, 0, 0, 0, 0]),
     "ami_control_tower": ([0, 140, 455, 198, 0],
                           [0, 136, 447, 195, 0]),
 }
@@ -129,9 +133,10 @@ class BuildingPavingTest(unittest.TestCase):
         for name, least in LEAST.items():
             im = sheet(name)
             for season, (field, own) in enumerate(fields):
+                row = SEASON_ROWS.get(name, (0, 1))[season]
                 with self.subTest(name=name, season=season):
                     for c, low in enumerate(least[season]):
-                        count = int(((im[season * CELL:(season + 1) * CELL, c * CELL:(c + 1) * CELL] == field).all(-1) & own).sum())
+                        count = int(((im[row * CELL:(row + 1) * CELL, c * CELL:(c + 1) * CELL] == field).all(-1) & own).sum())
                         self.assertGreaterEqual(count, low, f"列 {c}")
 
     def test_pixels_outside_the_floor_are_unchanged(self):

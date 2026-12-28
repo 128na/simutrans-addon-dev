@@ -24,7 +24,8 @@ function r(n, v) { return v == null || v == "" ? "" : n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); }
 function tile(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
 function g(x, y) { return coord3d(OX + x, OY + y, tile(x, y).z); }
-function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true)); }
+// ctrl = 直線（Ctrl を押した引き方）。滑走路を通る誘導路は false にする（true だと滑走路の升が誘導路に替わる。docs/objects/airport.md）
+function way(n, a, b, p, q, ctrl = true) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), ctrl)); }
 function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
 function stop(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, g(x, y), building_desc_x(n))); }
 function ext(n, x, y, rot) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, g(x, y), building_desc_x(n), rot)); }
@@ -55,9 +56,10 @@ function airfield() {
   // 滑走路と路肩。取付誘導路は x=4 と x=28
   way(RW, -4, 12, 34, 12);
   way(TX, 4, 8, 28, 8);
-  way(TX, 4, 8, 4, 12); way(TX, 28, 8, 28, 12);
+  way(TX, 4, 8, 4, 12, false); way(TX, 28, 8, 28, 12, false);
   // 大型の駐機場の周り（北の真ん中は搭乗待合を置くので空ける）と、駐機場の南のエプロン
-  foreach (y in [4, 5]) way(AP, 7, y, 21, y);
+  // 誘導線付きのエプロンの列（x = 10・14・18）は、素のエプロンを横からつなぐと行き先の無い弧が出るので、空ける
+  foreach (y in [4, 5]) foreach (s in [[7, 9], [11, 13], [15, 17], [19, 21]]) way(AP, s[0], y, s[1], y);
   foreach (cx in [10, 14]) {
     way(AP, cx - 1, 2, cx - 1, 1); way(AP, cx + 1, 1, cx + 1, 2);  // 南の角は作業車を置くので空ける
     way(TX, cx, 8, cx, 6);

@@ -514,6 +514,22 @@ def station_whole(d):
     return big
 
 
+def extension_whole(d):
+    """駅の建物でない 2 マス以上の拡張（空港の中央棟。#1768）の全体。station_whole（セルの 2 倍四方）には収まらないので、升の数から広さを決める"""
+    w, h = (int(v) for v in d["dims"].split(",")[:2])
+    big = np.zeros((CELL + (w + h - 2) * 32 * SCALE, CELL + (w + h - 2) * 64 * SCALE, 4), np.float32)
+    for k, x, y in station_tiles(d):
+        over(big, cell_rgba(*ref(d[k])), (h - 1 + x - y) * 64 * SCALE, (x + y) * 32 * SCALE)
+    return big
+
+
+def fit_square(pic, unit):
+    """絵のある範囲が入る unit の整数倍の四方を切り出し、unit 四方に縮める"""
+    ys, xs = np.nonzero(pic[..., 3] > 0.05)
+    n = int(-(-(max(np.ptp(ys), np.ptp(xs)) + 1) // unit)) if len(ys) else 1
+    return down(center_crop(pic, n * unit), n)
+
+
 def station_cursor(d, cur):
     """2 マス以上の駅の建物のカーソルの絵: 全体から切り出す。幅がセルに収まらない物は縮める（sheet_rows の StationCursor）"""
     size = CELL * cur.den // cur.num
@@ -566,6 +582,8 @@ def icon_picture(d, info, dats):
         if info["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT_STOP:
             pic[..., 3] *= GHOST_ALPHA
         return pic
+    if info["kind"] == "station" and len(station_tiles(d)) > 1 and info["name"] not in catalog.RAIL_STATION_BUILDINGS:
+        return down(fit_square(extension_whole(d), ICON * SCALE), SCALE)
     if info["kind"] == "station" and len(tiles := station_tiles(d)) > 1:  # 2 マス以上の駅の建物は、全体の幅が入る大きさに縮める
         n = 2 * (tiles[-1][1] + tiles[-1][2] + 2)                          # 2×1 は 1/6（192px）・2×2 は 1/8（256px）・4×1 は 1/10（320px）
         return down(center_crop(station_whole(d), n * ICON * SCALE), n * SCALE)
@@ -811,7 +829,9 @@ def main(targets=None, own_only=False, group=None):
         icon = make_icon(info, icon_picture(d, info, dats))
         cell = np.zeros((CELL, CELL, 4), np.float32)
         cell[:ICON, :ICON] = icon
-        if info["kind"] == "station" and len(station_tiles(d)) > 1:
+        if info["kind"] == "station" and len(station_tiles(d)) > 1 and name not in catalog.RAIL_STATION_BUILDINGS:
+            cur = make_cursor(info, fit_square(extension_whole(d), CELL))
+        elif info["kind"] == "station" and len(station_tiles(d)) > 1:
             place = sheet_rows.station_building_cursor(catalog.RAIL_STATION_BUILDINGS[name])
             cur = make_cursor(info, station_cursor(d, place), place.plate * SCALE)
         else:
