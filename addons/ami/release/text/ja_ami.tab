@@ -1279,6 +1279,12 @@ ami_grove_deep
 常緑の混じる木立\n\n（AMI）
 ami_grove_open
 疎らな木立\n\n（AMI）
+ami_paddy
+田んぼ\n\n（AMI）
+ami_paddy_end
+田んぼ（端・畦が3辺）\n\n（AMI）
+ami_paddy_hasa
+田んぼ（秋のはさ掛け）\n\n（AMI）
 ami_quay_straight
 岸壁の護岸（直線・船なし）\n\n（AMI）
 ami_quay_corner

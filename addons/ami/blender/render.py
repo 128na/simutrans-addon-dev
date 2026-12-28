@@ -111,6 +111,7 @@ import median_lights  # noqa: E402  中央分離帯の街灯の way-object（#11
 import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-object（#1091）
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
 import onsen  # noqa: E402  足湯・源泉のやぐら・湯けむり（#1509）
+import paddy  # noqa: E402  季節で替わる田んぼ（#1761）
 import power  # noqa: E402  高圧の送電線（#1523）
 import power_scenic  # noqa: E402  景観用の送電線（#1767）
 import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523）
@@ -2033,6 +2034,9 @@ for _name, _kind in catalog.GREENERY_BUILDINGS.items():
 # 木立（#1462）: 種類ごとに 1 枚（sheetlib の grove.py。並びは植え込みと同じ）
 for _name, _kind in catalog.GROVE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.grove_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+# 田んぼ（#1761）: 名前ごとに 1 枚（paddy.py。列 = 向き 4 つ、行 = 夏・秋・冬・春・雪）
+for _name, _kind in catalog.PADDY_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: paddy.sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
 # 岩の建物（#1512）: 種類ごとに 1 枚（sheetlib の ravine.py。列 = 向き 4 つ、行 = 夏・雪）
 for _name, _kind in catalog.ROCK_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.rock_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
