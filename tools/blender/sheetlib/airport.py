@@ -6,7 +6,7 @@
 u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way の絵のキーと同じ（cells.exits_of）。
 
 - 大型の誘導路（taxiway）: 3 升の幅の中央の升。幅 44m のうち、中央の升の 26.4m が舗装、両脇の 8.8m ずつは路肩の升が受け持つ。
-  直線は黄色の中心線、曲がりは弧（つながる 2 辺の角を中心に半径 0.5 升の黄色の線）、T 字・十字は中心から辺へ線。
+  直線は黄色の中心線、曲がりは弧（つながる 2 辺の角を中心に半径 0.5 升の黄色の線）、T 字・十字は、向かい合う辺をまっすぐ、隣り合う辺の組を曲がりの升と同じ弧でつなぐ（滑走路の T 字の脇へ出る線も弧。#1764）。
   行き止まりと単独は丸めず、升の辺で平らに切る（ユーザーの指示 2026-12-18。pak256 は丸める）。
 - 誘導路の路肩（shoulder。side は back = 北・西の脇、front = 南・東の脇）: 舗装を中央の升の側の辺に寄せる路肩の帯（幅 8.8m）。
   内の隅（曲がり）は、つながる向きの反対の 2 辺に帯を敷き、半径 0.30 升の丸みでつなぐ。
@@ -31,7 +31,7 @@ _raster が画面の画素に写す。面の明るさは、1 升で一周する�
 夜の灯り（_lamps）: 滑走路の縁の線の上に白、誘導路の黄色の線の上に暖色、過走帯の末端の灯に赤、進入灯に白（雪の絵は、昼も夜も黄。#1420）の特殊色。
 
 精細化のラウンド 1（#934、2026-12-19。ユーザーが選んだ組「おすすめの組」）で足した物: エプロンの目地を左右に対称な幅に（JOINT_W）、
-エプロンの油の染み（_stain_at。雪の絵には描かない）、路肩の舗装に接する所の暗い縁線（EDGE_W）、誘導線を太く（LINE）、
+エプロンの油の染み（#1764 で無くした）、路肩の舗装に接する所の暗い縁線（EDGE_W）、誘導線を太く（LINE）、
 滑走路の中心の破線を太く長く（DASH_HW・DASH）。雪の路肩の 2 段のぼかしは、#1216 で路肩の雪の縁（_snow）に替えた。記録は docs/records/2026-12-19_ami-airport-refine-round1.md
 """
 import functools
@@ -152,12 +152,18 @@ def taxiway_colour(r, u, v, rim=TX_RIM):
         return YELLOW if abs(u - 0.5) < LINE else ASPHALT
     if r == E | W:
         return YELLOW if abs(v - 0.5) < LINE else ASPHALT
-    for b in a_:  # T 字・十字: 中心から、つながる辺へ線
-        t = dist_from(b, u, v)
-        c = u if b in (N, S) else v
-        if t <= 0.5 and abs(c - 0.5) < LINE:
-            return YELLOW
-    return ASPHALT
+    through = (r & (N | S) == N | S and abs(u - 0.5) < LINE) or (r & (E | W) == E | W and abs(v - 0.5) < LINE)
+    return YELLOW if through or _on_turn(r, u, v) else ASPHALT  # T 字・十字: 向かい合う辺はまっすぐ、隣り合う辺は弧（#1764）
+
+
+def _turns(r):
+    """つながる辺のうち、隣り合う 2 辺の組（曲がれる向き）の角の ribi"""
+    return [a | b for a, b in ((N, E), (E, S), (S, W), (W, N)) if r & a and r & b]
+
+
+def _on_turn(r, u, v):
+    """T 字・十字の、曲がりの升と同じ弧（角を中心に半径 0.5 升）の上の点か"""
+    return any(abs(math.hypot(u - cu, v - cv) - 0.5) < LINE for cu, cv in map(_corner_at, _turns(r)))
 
 
 def _inner_side(side, axis_ns):
@@ -280,13 +286,8 @@ def runway_colour(r, u, v):
         return WHITE  # 中心の破線
     if (through_ew or (not through_ns and r & (E | W))) and abs(v - 0.5) < DASH_HW and _dashed(u):
         return WHITE
-    for b in a_:  # 脇の誘導路へ出る黄色の線（T 字）
-        if (b in (N, S) and through_ew) or (b in (E, W) and through_ns):
-            t = dist_from(b, u, v)
-            c = u if b in (N, S) else v
-            if t < 0.5 and abs(c - 0.5) < LINE:
-                return YELLOW
-    return ASPHALT
+    # 脇の誘導路へ出る黄色の線（T 字・十字）: 滑走路の中心へ接する弧。中心の破線（上で返す）が上になる（#1764）
+    return YELLOW if len(a_) >= 3 and _on_turn(r, u, v) else ASPHALT
 
 
 def rw_shoulder_colour(axis, side, r, u, v):
@@ -332,55 +333,6 @@ def apron_colour(u, v):
         if abs(t * JOINTS - round(t * JOINTS)) / JOINTS < JOINT_W:
             return JOINT
     return CONCRETE
-
-
-OIL, OIL_HALO = "oil", "oil_halo"  # エプロンの油の染み（芯とにじみ。#934）
-# 染みは、エプロンの角・端の升（行き止まり・単独・カーブ）にだけ付ける。way の絵はつながり方ごとの 1 枚で、置いた場所を知らないので、
-# 同じつながり方の升が並ぶ所（十字の升の広がり・直線の腕・広いエプロンの縁の T 字の升）では、染みが 1 タイルおきの列や格子に並んで見える
-# （#934。十字は 5×5 の見本で、直線はゲームの撮影で並びが出た。T 字は 5×5 の縁で 3 つ並ぶ）
-
-
-def _hash(*k):
-    """整数の組 → 0〜1 の決まった値（形の乱れ。乱数の種に依らない）"""
-    h = 2166136261
-    for x in k:
-        h = ((h ^ (int(x) & 0xFFFFFFFF)) * 16777619) & 0xFFFFFFFF
-    h ^= h >> 13
-    h = (h * 0x5BD1E995) & 0xFFFFFFFF
-    h ^= h >> 15
-    return h / 0xFFFFFFFF
-
-
-def _stain_spots(r):
-    """エプロンのつながり方 r ごとの油の染み: [(u, v, 半径, 縦横比, 傾き)]。升に 1 か所、つながり方で場所を変える。
-    行き止まり・単独・カーブの升だけ（直線・T 字・十字の升には付けない。上の説明）"""
-    if not (len(arms(r)) <= 1 or is_corner(r)):
-        return []
-    n = 1
-    out = []
-    for i in range(n):
-        u = 0.18 + 0.64 * _hash(r, i, 2)
-        v = 0.18 + 0.64 * _hash(r, i, 3)
-        rad = 0.035 + 0.03 * _hash(r, i, 4)
-        out.append((u, v, rad, 0.55 + 0.4 * _hash(r, i, 5), math.pi * _hash(r, i, 6)))
-    return out
-
-
-def _stain_at(r, u, v):
-    """油の染み: OIL（芯）・OIL_HALO（にじみ）・None。縁は角度でゆらす（同じ円を繰り返さない）"""
-    best = None
-    for su, sv, rad, asp, th in _stain_spots(r):
-        du, dv = u - su, v - sv
-        x = du * math.cos(th) + dv * math.sin(th)
-        y = (-du * math.sin(th) + dv * math.cos(th)) / asp
-        ang = math.atan2(y, x)
-        rr = rad * (1 + 0.25 * math.sin(3 * ang + 7 * _hash(su * 1000)) + 0.15 * math.sin(5 * ang + 3 * _hash(sv * 1000)))
-        d = math.hypot(x, y)
-        if d < rr * 0.55:
-            return OIL
-        if d < rr:
-            best = OIL_HALO
-    return best
 
 
 EDGE_W = 0.022       # 路肩の、舗装に接する所の暗い縁線の幅（升。縦で約 1.4px。#934）
@@ -470,7 +422,6 @@ PAVE = {   # 面 → 色の並び（_pavement・_snow が番号で引く）
     "slab": [_grey(9), _grey(12), _grey(15)],
     "concrete": [_grey(18, True), _grey(21, True)],
     "shoulder": [_grey(18, True)],
-    "stain": [_grey(12), _grey(18, True)],
 }
 SNOW = [(172, 180, 196), (190, 196, 212), (206, 206, 220)]   # 陰から日なたへ。3 つ目は pak128 の雪の地面（平均 207,207,220）に合わせる
 YELLOW_PAINT, WHITE_PAINT, RED_PAINT = (228, 188, 52), (232, 232, 228), (220, 52, 44)
@@ -529,11 +480,11 @@ def _dist(where, limit):
 
 class Face:
     """1 升の面: 色の関数の答え mat、滑走路の帯の並び runs（[(中心線からの距離〔升〕, 帯の縁のゆれ)]。十字は 2 本）、誘導路の線からの距離
-    wheel（車輪の帯。無い升は None）、端の升の開いた辺からの距離 end、路肩の舗装までの距離 paved（縁線と雪の縁）、油の染み stain（0 無し・1 にじみ・2 芯）"""
+    wheel（車輪の帯。無い升は None）、端の升の開いた辺からの距離 end、路肩の舗装までの距離 paved（縁線と雪の縁）"""
 
-    def __init__(self, mat, runs=(), wheel=None, end=None, paved=None, stain=None):
+    def __init__(self, mat, runs=(), wheel=None, end=None, paved=None):
         self.mat, self.runs, self.wheel, self.end = mat, runs, wheel, end
-        self.paved, self.stain = paved, stain
+        self.paved = paved
 
 
 def colour_face(colour_fn):
@@ -581,7 +532,7 @@ def _runway_runs(r):
 
 
 def _taxi_distance(r):
-    """誘導路の升の、黄色の線からの距離"""
+    """誘導路の升の、車輪の帯の中心（直線・カーブは黄色の線、交差点はまっすぐの中心線）からの距離"""
     if is_corner(r):
         cu, cv = _corner_at(r)
         return np.abs(np.hypot(U - cu, V - cv) - 0.5)
@@ -635,16 +586,11 @@ def _way_face(kind, side, r):
             paved[j, i] = min(paved[j, i], _tile_edge_dist(kind, side, r, _C[i], _C[j]))
     if kind == "outer" and len(arms(r)) == 1:   # 曲がりの弧は升の辺に接するので、縁線の一部と雪の縁はこの升に続く
         paved = _outer_bank(side, r)
-    stain = None
-    if kind in ("apron", "apron_line") and _stain_spots(r):
-        stain = np.zeros(mat.shape, int)
-        for j, i in zip(*np.nonzero(mat == CONCRETE)):
-            stain[j, i] = {None: 0, OIL_HALO: 1, OIL: 2}[_stain_at(r, _C[i], _C[j])]
-    return Face(mat, runs, wheel, end, paved, stain)
+    return Face(mat, runs, wheel, end, paved)
 
 
 class Paint:
-    """升の面の、色の表の番号 key と、表の中の位置 val。grain は粒を入れる面の種類（airport_grain の番号。線・目地・雪・染みは 0）、
+    """升の面の、色の表の番号 key と、表の中の位置 val。grain は粒を入れる面の種類（airport_grain の番号。線・目地・雪は 0）、
     dark はアスファルトの帯・跡の濃さ（粒の割合。縁は 0〜1 の間）"""
 
     def __init__(self):
@@ -773,9 +719,6 @@ def _face_paint(face, snow):
     _pavement(p, face)
     if snow:
         _snow(p, face)
-    elif face.stain is not None:   # 油の染みは夏だけ（雪の絵では、除雪した舗装の上の小さな黒い点に見えた。#1216）
-        p.put(face.stain == 1, PAVE["stain"], 1.0)
-        p.put(face.stain == 2, PAVE["stain"], 0.0)
     return p
 
 
@@ -801,7 +744,7 @@ def _grained(rgb, face, snow, cy, origin):
 
 
 def _lamps(kind, side, r):
-    """way の升の夜の灯り: [(特殊色の名前, u, v, 幅 px, 高さ px)]。滑走路の縁の線に白を 1 升に 2 つ、誘導路の黄色の線に暖色を置く（直線・カーブは 2 つ、ほかは辺の数だけ）"""
+    """way の升の夜の灯り: [(特殊色の名前, u, v, 幅 px, 高さ px)]。滑走路の縁の線に白を 1 升に 2 つ、誘導路の黄色の線に暖色を置く（直線・カーブは 2 つ、行き止まり・十字は辺の数だけ、T 字は 4 つ）"""
     a_, out = arms(r), []
     if kind == "rw_shoulder" and a_:
         ns = side[0] == "ns"
@@ -817,7 +760,16 @@ def _lamps(kind, side, r):
             for th in (math.pi / 8, 3 * math.pi / 8):
                 out.append(("window_lit2", abs(cu - 0.5 * math.cos(th)), abs(cv - 0.5 * math.sin(th)), 2, 1))
         else:
-            out += [("window_lit2", *_at(b, 0.25, 0.5), 2, 1) for b in a_]
+            # 向かい合う辺のある腕は直線の上。枝（T 字の向かいの無い腕）は直線が無いので、2 本の弧の真ん中に置く（#1764）
+            for b in a_:
+                if len(a_) != 3 or r & OPP[b]:
+                    out.append(("window_lit2", *_at(b, 0.25, 0.5), 2, 1))
+                    continue
+                for c in _turns(r):
+                    if c & b:
+                        cu, cv = _corner_at(c)
+                        d = 0.5 * math.cos(math.pi / 4)
+                        out.append(("window_lit2", abs(cu - d), abs(cv - d), 2, 1))
     return out
 
 
