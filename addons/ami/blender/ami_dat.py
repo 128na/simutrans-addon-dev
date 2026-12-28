@@ -984,6 +984,41 @@ def power_line_dat_text(name):
     return NL.join(out) + NL
 
 
+# 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way。topspeed は 1 にする: 道具は ctrl なしなら速い way を残すので、この線を
+# 本物のモノレールの way の上に引いても置き換わらない（simtool.cc の calc_route の set_keep_existing_faster_ways）。本体の既定のモノレールの way の
+# 候補にはなるが、既定はモノレールのタブを出すかの判断にしか使われない（bauer/wegbauer.cc の set_default、gui の default_monorail）。費用と維持費は今の 66kV と同じ
+POWER_SCENIC_VALUES = {"66": dict(intro_year=1911, cost=20000, maintenance=15, topspeed=1)}
+POWER_SCENIC_TOWER_COST = {"66": 8000}
+# dat のキー → シートの (行, 列)。夏の行に 4 を足すと雪（power_scenic.py の CELLS）。斜めの列の絵は、曲がりと同じ鉄塔
+POWER_SCENIC_KEYS = tuple((k, r, c) for k, r, c in POWER_LINE_KEYS if not k.startswith("diagonal")) + tuple(
+    (f"diagonal[{d}]", 1, c) for d, c in (("ne", 4), ("nw", 5), ("se", 6), ("sw", 7)))
+
+
+def power_scenic_dat_text(name):
+    """景観用の送電線（#1767）の way の dat。高架の升は地面より上にあるので、位置合わせを 32px 下げて、地上の線と同じ高さに描く"""
+    v = POWER_SCENIC_VALUES[catalog.POWER_SCENIC[name]]
+    def offset(r=None, c=None):
+        return f"{-64 * sheet_settings.SCALE},{-(64 + catalog.POWER_LINE_LOWER.get((r, c), 0)) * sheet_settings.SCALE}"
+
+    out = _head(f"# AMI: {name}（CC BY 4.0）。景観用の送電線。シートは blender/render.py が描く（power_scenic.py）", "way", name, v["intro_year"],
+                after=[*_way_values(dict(v, waytype="monorail_track")), "system_type=1", "clip_below=0",
+                       f"icon=> {name}.0.7", f"cursor={name}.2.6,{offset()}"])
+    for snow in (0, 1):
+        out += [f"{key}[{snow}]={name}.{r + 4 * snow}.{c},{offset(r, c)}" for key, r, c in POWER_SCENIC_KEYS]
+    return NL.join(out) + NL
+
+
+def power_scenic_tower_dat_text(name):
+    """景観用の鉄塔の標識の dat。標識は image[0]=北・[1]=南・[2]=西・[3]=東で、直線のマスは 2 向きとも描くので、片方にだけ鉄塔を置く"""
+    offset = f"{-64 * sheet_settings.SCALE},{-64 * sheet_settings.SCALE}"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。景観用の送電線の鉄塔。シートは blender/render.py が描く（power_scenic.py）", "roadsign", name,
+                POWER_SCENIC_VALUES[catalog.POWER_SCENIC_TOWERS[name]]["intro_year"], before=["waytype=monorail_track"],
+                after=[f"cost={POWER_SCENIC_TOWER_COST[catalog.POWER_SCENIC_TOWERS[name]]}", "offset_left=0",
+                       f"icon=> {name}.0.2", f"cursor={name}.0.3,{offset}"])
+    out += [f"image[0]={name}.0.0,{offset}", "image[1]=-", f"image[2]={name}.0.1,{offset}", "image[3]=-"]
+    return NL.join(out) + NL
+
+
 # 送電線の橋・坑口・洞道（#1523。ADR 0055）。topspeed は 275kV の線と同じ 1275: 線の無い所へ橋を架けたとき、本体は「橋の topspeed を超えない
 # 一番速い線」を端に敷くので（bauer/brueckenbauer.cc）、275kV の線になる。pak128 の橋・トンネル（999）の道具が選ぶ線は変わらない
 # 地下の維持費は 700（pak128 の PowerTunnel）より大きくする: 地下に変電所を建てると、本体は維持費の最も低い送電線のトンネルを選ぶ（simtool.cc）
@@ -2378,6 +2413,10 @@ def write_all():
         put(name, onsen_dat_text(name))
     for name in catalog.POWER_LINES:
         put(name, power_line_dat_text(name))
+    for name in catalog.POWER_SCENIC:
+        put(name, power_scenic_dat_text(name))
+    for name in catalog.POWER_SCENIC_TOWERS:
+        put(name, power_scenic_tower_dat_text(name))
     put(catalog.POWER_BRIDGE, power_bridge_dat_text())
     put(catalog.POWER_TUNNEL, power_tunnel_dat_text())
     put(catalog.POWER_UNDER, power_under_dat_text())

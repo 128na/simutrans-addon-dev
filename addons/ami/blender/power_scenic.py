@@ -1,0 +1,138 @@
+"""景観用の送電線（#1767。ADR 0055）のシートを描く: モノレールの高架の way（電線・角の鉄塔・末端の受電設備）と、直線に立てる鉄塔の標識。
+
+鉄塔と電線は power.py の線（今の送電線と同じ形・色・太さ）。違いは 3 つ:
+  直線の way は電線だけ（鉄塔は標識で立てる）。たるみは付けない（どの直線にも標識の鉄塔を立てられるので、がいしの下と電線の高さをそろえる）
+  曲がり・T 字・十字・坂は、今の送電線と同じく way の絵に鉄塔を描く
+  行き止まりは、小さな受電設備（門形の鉄構・変圧器・遮断器・低い柵。変電設備 power_yard.py と同じ部品と色）
+電気はつながない飾り。高架の way なので、dat の位置合わせは地上の送電線の 32px 下（-64,-64）。
+"""
+from dataclasses import replace
+
+import numpy as np
+import power as K
+import power_yard as PY
+
+CELL = K.CELL
+FENCE_H = 0.65                                    # 変電設備の柵（0.95）より低くして、隣に並べても二重の柵に見えにくくする
+# 敷地（x0, x1, y0, y1）。タイルの半分は 5。電線は南（y = -5）から入る形で書く。北（線と反対の側）は升の辺まで伸ばして柵を開け、
+# ケーブルの溝を通す（隣に置いた変電所へ続いて見える）。5 ちょうどにすると地面が升の外へ延びる（power_yard の ground）ので少し内側
+PAD = (-3.1, 3.1, -2.2, 4.98)
+DUCT = (-0.4, 0.3, 1.0)                           # ケーブルの溝のふた（x0, x1, 機器の側の端の y）
+END_SIDES = {"s": 0, "e": 1, "n": 2, "w": 3}      # 電線の来る辺 → 向き（90 度ずつ反時計回り）
+
+# (行, 列): (種類, つながる辺, 坂)。位置は power.CELLS と同じ（夏が上の 4 行、雪が下の 4 行。(0, 7) はアイコン、(2, 6) はカーソル）
+CELLS = {k: v for k, v in K.CELLS.items() if v[0] == "mast" and (v[2] or len(v[1]) >= 2 and v[1] not in ("ns", "ew"))}
+CELLS.update({(0, 0): ("wires", "ns", None), (0, 1): ("wires", "ew", None), (0, 6): ("end", "", None),
+              (1, 0): ("end", "n", None), (1, 1): ("end", "e", None), (1, 2): ("end", "s", None), (1, 3): ("end", "w", None)})
+ROWS, COLS = K.ROWS, K.COLS
+
+
+def spec(key):
+    """今の送電線の寸法で、たるみだけ無くした物"""
+    return replace(K.SPECS[key], sag=0.0)
+
+
+def _end(s, lines):
+    """末端の受電設備を組む関数（power_yard.Yard に部品を置く）。lines が False なら電線の無い物（どこにもつながらないマス）"""
+    def build(m):
+        x0, x1, y0, y1 = PAD
+        m.ground(x0, x1, y0, y1, 0.02, PY.GRAVEL, 0.10, 6.0)
+        for a in ((x0, x1, y0, y0 + 0.22), (x0, x0 + 0.22, y0, y1), (x1 - 0.22, x1, y0, y1)):
+            m.ground(*a, 0.05, PY.KERB, 0.05)
+        dx0, dx1, dy0 = DUCT
+        for i, y in enumerate(np.arange(dy0, y1 - 0.05, 0.8)):       # ふたは 0.8 ごとに濃淡を変えて、並べた板に見せる
+            m.ground(dx0, dx1, y, min(y + 0.72, y1), 0.09, PY.KERB if i % 2 else PY.FOOTING, 0.04)
+
+        gy, half, beam = -0.6, 2.35, s.zw(0) - 0.15          # 門形の鉄構: 南北の位置・柱の x・梁の高さ
+        for x in (-half, half):
+            m.lattice((x, gy, 0), (x, gy, beam + 0.8), 0.5, (1, 0, 0))
+            m.solid(x - 0.4, x + 0.4, gy - 0.4, gy + 0.4, 0, 0.22, PY.FOOTING)
+        m.lattice((-half, gy, beam), (half, gy, beam), 0.5, (0, 0, 1))
+
+        reach = {0: 1.75, 1: 1.2, 2: 0.65}                   # 梁の上の、段ごとの留め位置（上の段ほど外）
+        if lines:
+            for i, k in K.lines(s):
+                e = (*K.edge_point(s, "s", k, i), K.z_mast(s, i))
+                if i is None:
+                    m.line(e, (-half, gy, beam + 0.8), (K.THIN,))
+                    continue
+                a = np.array([k * reach[i], gy, beam])
+                d = np.array(e, float) - a
+                joint = a + d * (0.55 / np.linalg.norm(d))
+                m.string(tuple(a), tuple(joint))
+                m.line(e, tuple(joint), s.wire)
+
+        # 機器: 東に小さな変圧器、西に遮断器。梁から引き下げ線
+        tops = m.transformer(1.3, 1.45, 0.55)
+        south, north = m.breaker(-1.55, 1.3)
+        for dy in (-0.95, 0.95):
+            m.solid(-2.0, -1.1, 1.3 + dy * 0.6 - 0.3, 1.3 + dy * 0.6 + 0.3, 0, 0.12, PY.FOOTING)
+        for i, top in enumerate(tops):
+            m.string((reach[2 - i], gy, beam), (reach[2 - i], gy, beam - 0.55))
+            m.sag((reach[2 - i], gy, beam - 0.55), top, 0.3)
+        for i in range(3):
+            m.string((-reach[i], gy, beam), (-reach[i], gy, beam - 0.55))
+        m.sag((-reach[1], gy, beam - 0.55), south, 0.3)
+        m.sag(north, tops[0], 0.25)
+        _fence(m)
+    return build
+
+
+def _fence(m):
+    """敷地の低い柵。南の辺（電線の来る側）の中ほどは門の扉（明るい色）。北の辺は開ける（変電所の柵と二重にしない）"""
+    x0, x1, y0, y1 = (v - 0.12 * np.sign(v) for v in PAD)
+    post, rail = K.STEEL[2], K.STEEL[1]
+    door_rail = K.STEEL[1] if m.snow else K.STEEL[0]
+    for (ax, ay), (bx, by) in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x0, y1), (x0, y0))):
+        n = max(1, int(round(np.hypot(bx - ax, by - ay) / 1.3)))
+        for i in range(n):
+            p, q = (np.array([ax + (bx - ax) * j / n, ay + (by - ay) * j / n]) for j in (i, i + 1))
+            door = ay == by == y0 and abs((p[0] + q[0]) / 2) <= 0.9
+            m.line((*p, 0.08), (*p, FENCE_H), (post,))
+            m.line((*p, FENCE_H), (*q, FENCE_H), (door_rail if door else rail,))
+            m.line((*p, 0.33), (*q, 0.33), (door_rail if door else post,))
+        m.ghost((ax, ay, FENCE_H), (bx, by, FENCE_H), 0.1)
+
+
+def end_image(name, s, side, snow):
+    """末端のマスの絵（side は電線の来る辺。"" はつながり無し）"""
+    PY.KINDS[name] = (_end(s, bool(side)), 1)
+    (back, _light), = PY.draw(name, name, END_SIDES.get(side, 0), snow, fit=False)
+    out = np.zeros((CELL, CELL, 3), np.uint8)
+    out[:] = K.CLEAR
+    out[back[..., 3] > 0] = back[..., :3][back[..., 3] > 0]
+    return out
+
+
+def cell_image(name, s, kind, exits, slope, snow, lower=0):
+    if kind == "end":
+        return end_image(name, s, exits, snow)
+    cv = K.Canvas(dy=lower)
+    if kind == "wires":
+        K.cell_wires(cv, s, exits)
+    else:
+        K.cell_mast(cv, s, exits, slope, snow)
+    return cv.rgb
+
+
+def sheet(name, key, lowered):
+    """way のシート。lowered は catalog.POWER_LINE_LOWER"""
+    s = spec(key)
+    cells = {(r, c): np.full((CELL, CELL, 3), K.CLEAR, np.uint8) for r in range(ROWS) for c in range(COLS)}
+    for (r, c), (kind, exits, slope) in CELLS.items():
+        for snow in (0, 1):
+            cells[r + 4 * snow, c] = cell_image(name, s, kind, exits, slope, bool(snow), lowered.get((r, c), 0))
+    K.save_cells(name, cells, ROWS, COLS)
+
+
+def tower_sheet(name, key):
+    """直線に立てる鉄塔の標識のシート: (0, 0) 南北の線・(0, 1) 東西の線・(0, 2) アイコン・(0, 3) カーソル（icons.py が書く）。
+    標識は雪の絵を持てないので、夏の絵だけ"""
+    s = spec(key)
+    cells = {(0, c): np.full((CELL, CELL, 3), K.CLEAR, np.uint8) for c in range(4)}
+    for c, ang in ((0, 0), (1, 90)):
+        cv = K.Canvas()
+        K.tower(cv, s, (0, 0), 0.0, (ang,))
+        K.hang(cv, s, np.zeros(3), ang)
+        cells[0, c] = cv.rgb
+    K.save_cells(name, cells, 1, 4)

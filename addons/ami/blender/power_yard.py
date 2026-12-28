@@ -333,8 +333,9 @@ def _under(rgb, plain, alpha):
     return under, a
 
 
-def draw(name, kind, turn, snow):
-    """1 つの向き・季節を描き、マスごとの (奥の絵, 足元の光) の RGBA を、シートの列の順に返す"""
+def draw(name, kind, turn, snow, fit=True):
+    """1 つの向き・季節を描き、マスごとの (奥の絵, 足元の光) の RGBA を、シートの列の順に返す。fit が False なら、地面をタイルの
+    菱形ちょうどに合わせない（敷地がタイルより小さい、景観用の送電線の末端。power_scenic.py）"""
     build, tiles = KINDS[kind]
     clear_models()
     scene = bpy.context.scene
@@ -371,7 +372,8 @@ def draw(name, kind, turn, snow):
         own.append(g)
     want = np.any(own, axis=0)
     rgb = im[..., :3].copy()
-    _fit_ground(rgb, solid, ground, seen, want)
+    if fit:
+        _fit_ground(rgb, solid, ground, seen, want)
     rgb = level_greys.level_steps(level_greys.even_faces(rgb, ground | ~solid), tidy=True)       # 灰色の面の、色の段のまだらを取る
     rgb, _ = finalize(np.dstack([rgb, np.where(solid, 255, 0).astype(np.uint8)]))
     plain = rgb

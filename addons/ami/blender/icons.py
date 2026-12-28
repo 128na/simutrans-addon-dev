@@ -184,6 +184,8 @@ def picture_keys(d, kind, for_cursor):
             [["backdiagonal[nw]", "frontdiagonal[nw]", "backdiagonal[se]", "frontdiagonal[se]"]]
     if d["obj"] == "bridge":  # 温泉街の橋（#1594）: 歩道の仲間（kind は sidewalk）で、絵のキーは橋の物
         return [["backimage[ns][0]", "frontimage[ns][0]"]]
+    if d["name"] in catalog.POWER_SCENIC:  # 景観用の送電線（#1767）: 直線は電線だけなので、末端の受電設備の絵（南から電線が来る形）
+        return [["image[s][0]"]]
     return [["image[ns][0]", "frontimage[ns][0]"]]
 
 
@@ -574,6 +576,8 @@ def icon_picture(d, info, dats):
     if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS or info["name"] in catalog.SIDEWALK_WA_LAMPS or info["name"] == catalog.QUAY_LIGHT:  # 石灯籠・行灯も同じ（#1506）
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
+    if info["name"] in catalog.POWER_SCENIC:  # 受電設備はタイル 1 枚の絵（つなげない）。敷地が入る 1/3 で見せる
+        return down(center_crop(layers(d, keys), 3 * ICON * SCALE), 3 * SCALE)
     big = layers(d, keys, extend=True)
     if info["name"] == catalog.APRON_LIGHT:  # 照明塔（#1694）は、左上の「灯」に灯の列が隠れないように、右へ 5px 寄せる
         return np.roll(down(center_crop(big, 2 * ICON * SCALE), 2 * SCALE), 5, axis=1)  # 切り出しは中身を中心にするので、縮めた後でずらす
