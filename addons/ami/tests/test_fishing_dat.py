@@ -34,7 +34,7 @@ class FishingDat(unittest.TestCase):
     def test_buildings_are_plain_scenery(self):
         for name in NAMES:
             text = read("src", name)
-            for line in ("type=cur", "dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1"):
+            for line in ("type=cur", "dims=1,1,4", "chance=0", "noconstruction=1", "needs_ground=1"):
                 self.assertIn(line + "\n", text, name)
 
     def test_night_lamps(self):

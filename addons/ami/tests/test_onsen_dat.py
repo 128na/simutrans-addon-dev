@@ -1,7 +1,7 @@
 """湯けむり・足湯・源泉のやぐら（ami_footbath_*・ami_onsen_*。#1509）の dat の確かめ。Blender は使わない。
 
 期待は実装から導かず、決まりで書く: シートの列は向き、行は 0・1 が夏・雪の奥の絵、2〜9 が夏の湯気のコマ、10〜17 が雪の湯気のコマ。
-値段は issue #1509 の決定（cost の値: 足湯 2 つとやぐら 15000、湯小屋 20000、湯口 1000。passengers=0・chance=0）。
+値段は issue #1509 の決定（cost の値: 足湯 2 つとやぐら 15000、湯小屋 20000、湯口 1000。chance=0。passengers は test_visitor_passengers.py が見る）。
 """
 import os
 import re
@@ -28,7 +28,7 @@ class OnsenDat(unittest.TestCase):
                     for phase in range(8):
                         want["frontimage", layout, phase, season] = (name, 2 + 8 * season + phase, layout)
             self.assertEqual(got, want, name)
-            for line in ("dims=1,1,4", f"cost={cost}", "animation_time=200", "passengers=0", "chance=0", "type=cur"):
+            for line in ("dims=1,1,4", f"cost={cost}", "animation_time=200", "chance=0", "type=cur"):
                 self.assertIn(line + "\n", text, name)
 
     def test_packed_into_the_scenery_pak(self):

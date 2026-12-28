@@ -30,7 +30,7 @@ class TempleDat(unittest.TestCase):
                         want["backimage", layout, y, x, season] = (name, season, col)
                         want["frontimage", layout, y, x, season] = (name, 2 + season, col)
         self.assertEqual(got, want)
-        for line in ("dims=2,2,4", "cost=40000", "passengers=0", "chance=0", "type=cur"):
+        for line in ("dims=2,2,4", "cost=40000", "chance=0", "type=cur"):
             self.assertIn(line + "\n", text)
 
     def test_belfry_has_only_back_images_of_each_direction_and_season(self):
@@ -40,7 +40,7 @@ class TempleDat(unittest.TestCase):
         got = {(m[0], *map(int, m[1:5])): (m[5], int(m[6]), int(m[7])) for m in LINE.findall(text)}
         self.assertEqual(got, {("backimage", layout, 0, 0, season): (name, season, layout) for layout in range(4) for season in (0, 1)})
         self.assertEqual(len(re.findall(r"^(?:back|front)image", text, re.M)), 8)
-        for line in ("dims=1,1,4", "cost=20000", "passengers=0", "chance=0", "type=cur"):
+        for line in ("dims=1,1,4", "cost=20000", "chance=0", "type=cur"):
             self.assertIn(line + "\n", text)
 
     def test_packed_into_the_scenery_pak(self):

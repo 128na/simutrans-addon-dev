@@ -1,0 +1,36 @@
+"""人の訪れる建物の旅客（#1765）。src/ と src256/ の type=cur の建物の passengers が、決めた値のとおり（一覧に無い物は 0）であることを見る。
+値の理由は docs/records/2026-12-28_ami-visitor-passengers.md"""
+import glob
+import os
+import re
+import unittest
+
+ADDON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+EXPECTED = {
+    "ryokan_2f": 4, "ryokan_3f": 6, "ryokan_copper": 4, "ryokan_garden": 3,
+    "temple_hall": 2, "shrine_red": 4, "shrine_wood": 4, "shop_teahouse": 3, "shop_souvenir": 3,
+    "footbath_gable": 2, "footbath_pavilion": 2, "market_fish": 2, "market_cart": 2, "viaduct_shop_a": 1, "viaduct_shop_b": 1,
+    "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
+    "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
+}
+
+
+class VisitorPassengersTest(unittest.TestCase):
+    def test_passengers(self):
+        for src in ("src", "src256"):
+            found = set()
+            for path in glob.glob(os.path.join(ADDON, src, "ami_*.dat")):
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
+                if not re.search(r"^obj=building$", text, re.M) or not re.search(r"^type=cur$", text, re.M):
+                    continue
+                name = os.path.basename(path)[len("ami_"):-len(".dat")]
+                found.add(name)
+                with self.subTest(src=src, name=name):
+                    self.assertEqual(re.findall(r"^passengers=(\d+)$", text, re.M), [str(EXPECTED.get(name, 0))])
+            if src == "src":
+                self.assertEqual(set(EXPECTED) - found, set())
+
+
+if __name__ == "__main__":
+    unittest.main()

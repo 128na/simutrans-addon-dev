@@ -531,6 +531,25 @@ def sidewalk_wall(variant):
     return f"{PREFIX}wall_sidewalk_{variant}"
 
 
+# 人の訪れる建物の旅客（#1765。名前は PREFIX を除いた物。ここに無い名所の建物は 0 = 行き先にならない）。値は 1 升あたりで、郵便も同じ値になる。
+# 町家は住む家で何十も並べて置くので 0。値の理由と測定は docs/records/2026-12-28_ami-visitor-passengers.md
+VISITOR_PASSENGERS = {
+    "ryokan_2f": 4, "ryokan_3f": 6, "ryokan_copper": 4, "ryokan_garden": 3,
+    "temple_hall": 2, "shrine_red": 4, "shrine_wood": 4,
+    "shop_teahouse": 3, "shop_souvenir": 3,
+    "footbath_gable": 2, "footbath_pavilion": 2, "market_fish": 2, "market_cart": 2,
+    "viaduct_shop_a": 1, "viaduct_shop_b": 1,
+    # 働く人だけ
+    "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
+    "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
+}
+
+
+def visitor_passengers(name):
+    """名所の建物 name（ami_ つき）の dat の passengers"""
+    return VISITOR_PASSENGERS.get(name.removeprefix(PREFIX), 0)
+
+
 # 岸壁の護岸（#1638。ADR 0059）: 絵は quay.py。向き（layout）は水の側で、真っすぐは 南・東・北・西、出角と入り隅は 南東・北東・北西・南西。
 # 建物の版（type=cur。名前 → quay.py の種類）と、真っすぐの岸に置く 1×1 の船の停留所の版（type=harbour。荷を扱わない）
 QUAY_BUILDINGS = {f"{PREFIX}quay_{_k}": _k for _k in ("straight", "corner", "inner")}

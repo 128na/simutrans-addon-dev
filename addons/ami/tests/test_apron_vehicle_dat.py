@@ -39,7 +39,7 @@ class ApronVehicleDat(unittest.TestCase):
             for line in (f"icon=> {name}.0.4", f"cursor={name}.1.4,"):
                 self.assertIn("\n" + line, text, name)
         text = read(FIRE)
-        for line in ("type=cur", "dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1"):
+        for line in ("type=cur", "dims=1,1,4", "chance=0", "noconstruction=1", "needs_ground=1"):
             self.assertIn(line + "\n", text, FIRE)
 
     def test_night_lamps(self):
