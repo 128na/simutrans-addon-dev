@@ -72,6 +72,7 @@
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
     src/ami_machiya_<版>.png・ami_shop_<版>.png  町家（plaster・board・low）と茶屋・土産物屋（向き 4 つ、夏・雪と足元の光。machiya.py・wa_parts.py。#1718）
     src/ami_dozo_<版>.png  土蔵（namako・yakisugi。向き 4 つ、夏・雪。dozo.py。#1788）
+    src/ami_cedar_<版>.png  杉林（plantation・shrine。版の違い 4 つ、夏・秋・冬・春・雪。cedar.py。#1800）
     src/ami_farmhouse_<版>.png  農家の母屋（irimoya・tsushi。向き 4 つ、夏・秋・冬・春・雪。farmhouse.py。#1789）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）

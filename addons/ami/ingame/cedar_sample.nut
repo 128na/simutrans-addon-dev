@@ -23,7 +23,7 @@ function house(n, x, y, rot) { report += r(n + " " + x + "," + y, command_x(tool
 local P = "ami_cedar_plantation", S = "ami_cedar_shrine";
 function ver(x, y) { return (x * 3 + y * 7 + x * y) % 4; }
 function cedar(n, x, y) { house(n, x, y, ver(x, y)); }
-function firs(x, y) { for (local k = 0; k < 4; k++) command_x(tool_plant_tree).work(pub, top(x, y), "11,tree083"); }
+function firs(x, y) { for (local k = 0; k < 4; k++) report += r("tree083 " + x + "," + y, command_x(tool_plant_tree).work(pub, top(x, y), "11,tree083")); }
 function raise(x0, x1, y1, n) {
   for (local y = -1; y <= y1; y++) for (local x = x0; x <= x1; x++) {
     local t = square_x(OX + x, OY + y).get_ground_tile();
