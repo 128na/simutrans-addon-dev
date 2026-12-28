@@ -11,7 +11,7 @@ import build  # noqa: E402
 import release  # noqa: E402
 import release_check  # noqa: E402
 
-NAMES = ("ami_guideway_way", "ami_guideway_nopillar", "ami_guideway_car")
+NAMES = ("ami_guideway_way", "ami_guideway_nopillar", "ami_guideway_car", "ami_guideway_station")
 
 
 class GuidewayDatTest(unittest.TestCase):
@@ -29,12 +29,21 @@ class GuidewayDatTest(unittest.TestCase):
         self.assertIn("配らない pak", str(e.exception.code))
 
     def test_straight_and_end_have_no_front(self):
-        for name in NAMES[:2]:
+        for name in NAMES[:2]:  # 軌道の 2 物
             with open(os.path.join(ROOT, "src", name + ".dat"), encoding="utf8") as f:
                 keys = [line.split("=")[0] for line in f if line.startswith("front")]
             self.assertTrue(keys, name)
             for key in ("[ns]", "[ew]", "[s]", "[e]", "[n]", "[w]"):
                 self.assertFalse([k for k in keys if k.startswith("frontimage" + key)], (name, key))
+
+    def test_station_cells(self):
+        # 行 = 2 × 季節 + 奥か手前、列 = layout（guideway_station.py のシート）
+        with open(os.path.join(ROOT, "src", "ami_guideway_station.dat"), encoding="utf8") as f:
+            values = dict(line.rstrip("\n").split("=", 1) for line in f if "=" in line)
+        self.assertEqual(values["dims"], "1,1,8")
+        for key, cell in (("backimage[3][0][0][0][0][0]", ".0.3,"), ("frontimage[3][0][0][0][0][0]", ".1.3,"),
+                          ("backimage[3][0][0][0][0][1]", ".2.3,"), ("frontimage[3][0][0][0][0][1]", ".3.3,")):
+            self.assertIn(cell, values[key], key)
 
 
 if __name__ == "__main__":
