@@ -1326,7 +1326,7 @@ SUSPENSION_BRIDGE_VALUES = dict(SIDEWALK_VALUES, cost=4000, maintenance=80)
 SUSPENSION_BRIDGE_MAX_LENGTH = 6
 # シートの並び（blender/suspension_bridge.py と同じ）: 行は 夏の奥・夏の手前・雪の奥・雪の手前。列 0・1 の行 0 はアイコンとカーソル、
 # 列 2 = 南北の中間・列 3 = 東西の中間、列 4〜 は 2 段の坂の端・1 段の坂の端・2 段の上り・1 段の上り（各 4 列。dat の向き n・w・s・e の順）
-# 列 20・21 = 谷が 1 段のときの中間の奥の絵（影の位置だけ違う）。本体は床と地面の差が 2 段以上のマスに image2、1 段に image を使う（descriptor/bridge_desc.cc の get_straight）
+# 列 20・21 = 谷が 1 段のときの中間の奥の絵（v1.21 からは同じ絵）。本体は床と地面の差が 2 段以上のマスに image2、1 段に image を使う（descriptor/bridge_desc.cc の get_straight）
 SUSPENSION_BRIDGE_MIDDLE = (("ns", 2), ("ew", 3))
 SUSPENSION_BRIDGE_SHALLOW = 18  # 中間の列に足すと、1 段の谷の奥の絵の列
 SUSPENSION_BRIDGE_ENDS = (("start2", 4), ("start", 8), ("ramp2", 12), ("ramp", 16))
@@ -1953,6 +1953,17 @@ def traffic_light_dat_text(name):
     return NL.join(out) + NL
 
 
+def guideway_signal_dat_text(name):
+    """新交通の信号機（#1734）。image[向き + 状態 * 4]（向きは北・南・西・東、状態 0 が停止）。描画位置は高架の軌道と同じ -64,-64。
+    offset_left=0 は、中央の通路に立てた絵を左右の通行でずらさないため"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。新交通の信号機。シートは blender/render.py が描く（guideway_signal.py。#1734）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=monorail_track"],
+                after=[f"cost={ROADSIGN_COST}", "is_signal=1", "offset_left=0",
+                       f"icon=> {name}.{ROADSIGN_ICON_CELL}", f"cursor={name}.{ROADSIGN_CURSOR_CELL},-64,-64"])
+    out += [f"image[{s * 4 + d}]={name}.{s}.{d},-64,-64" for s in range(2) for d in range(4)]
+    return NL.join(out) + NL
+
+
 ROADSIGN_CROSSWALK_OFFSET_LEFT = 0  # 点対称（180° 回すと重なる）の路面の絵なので、左側通行でずらさない（iss の横断歩道と同じ）
 
 
@@ -2448,6 +2459,7 @@ def write_all():
         put(name, guideway_way_dat_text(name))
     put(catalog.GUIDEWAY_CAR, guideway_vehicle_dat_text(catalog.GUIDEWAY_CAR))
     put(catalog.GUIDEWAY_STATION, guideway_station_dat_text(catalog.GUIDEWAY_STATION))
+    put(catalog.GUIDEWAY_SIGNAL, guideway_signal_dat_text(catalog.GUIDEWAY_SIGNAL))
     for name, key in catalog.ROADSIGNS.items():
         put(name, roadsign_dat_text(name, key))
     for name, one_way in catalog.ROADSIGN_CROSSWALKS.items():

@@ -2,8 +2,8 @@
 
 橋（obj=bridge）の絵で、シートは 4 行 × 22 列。行 = 夏の奥・夏の手前・雪の奥・雪の手前。列 0・1 の行 0 はアイコンとカーソル（icons.py が書く）、
 列 2・3 = 南北・東西の中間、列 4〜 は端で、2 段の坂・1 段の坂・2 段の上り・1 段の上りの各 4 列（向きは DIRS。dat は ami_dat.py の suspension_bridge_dat_text）。
-列 20・21 は、谷が 1 段のときの中間の奥の絵（影を 1 段下に落とすほかは列 2・3 と同じ。手前の絵は列 2・3 を使う）。
-床・奥の手すり・主塔の奥の柱・橋台・影が奥の絵、手前の手すりと柱・頭上の横木が手前の絵。
+列 20・21 は、谷が 1 段のときの中間の奥の絵（dat が指す。影は谷の深さで変えないので、列 2・3 と同じ絵。手前の絵は列 2・3 を使う）。
+床・奥の手すり・主塔の奥の柱・橋台・影（onsen_bridge.py と同じ桁の下の帯。#1729）が奥の絵、手前の手すりと柱・頭上の横木が手前の絵。
 
 形・寸法・色は案 A（docs/records/2026-12-26_ami-onsen-bridges-ideas.md の「歩行者の吊り橋」）で決めた物。座標と材質は温泉街の橋（onsen_bridge.py）と同じで、
 橋に沿う向きが y、横が x、上が z（タイル 1 辺 = 10、中心が原点）。端は岸（地面に接する側）を y = -5 に作り、90 度ずつ回す。
@@ -24,7 +24,6 @@ from sheetlib import core
 N = C.CELL
 FIRST_COLUMN = 2
 SHALLOW_COLUMN = 20            # 谷が 1 段のときの中間（奥の絵だけ使う）
-SHADOW_A = 56                  # 川と地面に落ちる影の濃さ。谷の深さで位置がずれるので、温泉街の橋（96）より薄い
 E = core.TILE / 2
 H = core.H
 
@@ -49,6 +48,7 @@ BOARD = 0.625                  # 床板の幅
 TUCK = 0.06                    # 手前を向く端の、下の縁を引っ込める量
 OVER = 0.08                    # 手前の隣のマスの下へ延ばす量。境の画素が両方のマスから半分ずつだと、どちらの絵でも縁として捨てられて穴が開く
 COURSE = 0.66                  # 石積みの 1 段
+SHADE_K = 0.7                  # 橋の下の影の濃さ（反り橋の帯に対する割合）。高い所の橋なので薄くする（#1729）
 PRISM = [(0, 1, 2, 3), (7, 6, 5, 4)] + [(i, i + 4, (i + 1) % 4 + 4, (i + 1) % 4) for i in range(4)]   # 四角の断面 2 つ（頂点 4 + 4）をつなぐ面
 EYE = Vector((math.sin(math.radians(60)) * math.sqrt(0.5), -math.sin(math.radians(60)) * math.sqrt(0.5), 0.5))   # カメラの方向
 
@@ -58,7 +58,6 @@ COPING = B.mottled("coping", (0.44, 0.42, 0.37), 0.08, 1.4)
 CONC = B.mottled("conc", (0.50, 0.49, 0.455), 0.09, 0.9)
 GALV = B.flat("galv", (0.38, 0.395, 0.40), 0.6)
 CASTER = B.flat("caster", (0.4, 0.4, 0.4))     # 線で引く索の、影だけを落とす形
-SHADOW = B.flat("water_shadow", (0, 0, 0), 1.0, core.SHADOW_MASK)   # 川と地面の影の面（色は描いた後に SHADOW_A で塗る）
 
 # 線の仕上がりの色（案の絵の索の画素から）: (明るい側, 陰の側)。雪の日は白い地面から見分けるため濃い
 ROPE = {False: ((194, 196, 196), (150, 152, 153)), True: ((84, 88, 94), (60, 63, 68))}
@@ -74,12 +73,12 @@ def cable_z(y):
 
 class Model(B.Model):
     """札（tag）: d = 床・橋台・脚 / l・r = -x・+x の側の手すりと柱（向きで奥か手前に分かれる） / o = 頭上の横木（手前） /
-    c = 影だけを落とす索 / s = 影 / h = 地面に隠れる所の抜き。lines = 画素で引く線 (札, 種類, 点の列)"""
+    c = 影だけを落とす索 / h = 地面に隠れる所の抜き。lines = 画素で引く線 (札, 種類, 点の列)"""
 
-    def __init__(self, turn, snow, end=False, depth=0.0, rise=0.0, drop=2 * H):
+    def __init__(self, turn, snow, end=False, depth=0.0, rise=0.0):
         super().__init__(turn, snow)
         self.is_end, self.depth, self.rise = end, depth, rise
-        self.drop = drop            # 中間のマスの影を落とす深さ
+        self.under = (W + 0.12, -0.32)      # 手前の縁の桁の外の面と下端（影の帯の始まり）
         self.slant = B.SLANT if turn < 2 else -B.SLANT      # 岸が手前か奥かで、視線の傾きが逆になる
         # 雪の下の板と笠石は、手前を向く端（y = -5・+5 のどちらか）だけ引っ込めて雪に隠す（端がそろうと、雪の縁に暗い点が並ぶ）
         self.hide = ((0.1, 0.0) if turn < 2 else (0.0, 0.1)) if snow else (0.0, 0.0)
@@ -270,28 +269,6 @@ def trestle(m):
             m.add("d", B.LOG_LOW, *[strut((s * 1.3, y, 0.55), (-s * 1.3, y, f - 0.15), 0.18) for s in (-1, 1)])
 
 
-def shadow(m):
-    """川と地面に落ちる影（日は南西から）。坂と上りの端では、そのマスの地面の面に落とす。中間のマスは谷の深さ（drop）だけ下"""
-    a = -math.radians(90 * m.lay)
-    sx, sy = B.SUN * (math.cos(a) - math.sin(a)), B.SUN * (math.cos(a) + math.sin(a))
-    half, sec = W + 0.30, []
-    for i in range(11):
-        y = -E + i
-        if not m.is_end:
-            t = z = m.drop
-        elif m.depth:
-            t = z = m.depth * (y + E) / (2 * E)
-        else:                       # 地面の y に影を落とす床の高さ
-            k = m.rise / (2 * E)
-            t, z = min(m.rise, k * (y + E) / (1 + sy * k)), 0.0
-        x0, x1 = -half + sx * t, half + sx * t
-        if m.rise:                  # 床の真下も暗くする（脚の間が、明るい空洞に見えないように）
-            x0, x1 = min(x0, -half), max(x1, half)
-        sec.append((x0, x1, y, 0.03 - z))
-    v = [Vector((x, y, z)) for x0, x1, y, z in sec for x in (x0, x1)]
-    m.add("s", SHADOW, (v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(10)]))
-
-
 def ground(m):
     """地面に隠れる所を抜く: 手前の岸と、坂のマスの地面・平らな地面"""
     if m.lay < 2:
@@ -307,7 +284,6 @@ def build(m):
     deck(m, ABUT + 0.12 if m.is_end else -E)
     rails(m)
     cables(m)
-    shadow(m)
     if m.is_end:
         masonry(m)
         tower(m)
@@ -378,7 +354,7 @@ def cell(name, m):
         ob = core.mesh_object(f"susp{i}", *core.merge(geos), B.make(spec))
         core.recalc_normals(ob)
         ob.rotation_euler.z = math.radians(90 * m.lay)
-        if tag in "sh":
+        if tag == "h":
             ob.visible_shadow = ob.visible_diffuse = ob.visible_glossy = False
         obs.append((ob, tag))
     spin = Matrix.Rotation(math.radians(90 * m.lay), 3, "Z")
@@ -392,21 +368,20 @@ def cell(name, m):
             if hide:
                 keep.append((ob, ob.data.materials[0]))
                 ob.data.materials[0] = hold
-            if ob.visible_camera and tag != "s":
+            if ob.visible_camera:
                 seen.append(ob.data)
         im, mask = B.shoot(f"{name}_{'f' if front else 'b'}", obs)
         for ob, mat in keep:
             ob.data.materials[0] = mat
         solid = im[..., 3] >= B.KEEP
         rgb, _ = C.finalize(np.dstack([im[..., :3], np.full(im.shape[:2], 255, np.uint8)]))
-        dark = np.zeros(solid.shape, bool)
-        C.apply_special(rgb, im, mask, dark)
+        C.apply_special(rgb, im, mask, np.zeros(solid.shape, bool))
         img = np.dstack([rgb, np.where(solid, 255, 0).astype(np.uint8)])
-        img[dark & solid] = 0
-        img[dark & (im[..., 3] >= 128)] = (0, 0, 0, SHADOW_A)       # 半分以上だけ。隣のマスの影と 1 画素重なると、境に濃い点が並ぶ
         geo = core.merge([([spin @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons]) for me in seen])
         from mathutils.bvhtree import BVHTree  # Blender なしの検査が render を読めるように、描くときに読む
         draw_lines(img, m, [t for t in "lr" if is_front(t, m.lay) == front], BVHTree.FromPolygons(*geo))
+        if not front:      # 影は温泉街の橋と同じ、手前の桁の下の帯。谷の深さで位置が変わらない
+            B.shade_end(img, m, False, SHADE_K) if m.is_end else B.shade(img, m.lay, m.under, chain=True, k=SHADE_K)
         img[img[..., 3] == 0] = (*core.TRANSPARENT, 255)
         out.append(img)
     return out
@@ -418,7 +393,7 @@ def columns():
     for i, (kind, depth, rise) in enumerate(ENDS):
         for j, (d, bank) in enumerate(DIRS):
             out[FIRST_COLUMN + 2 + 4 * i + j] = (f"{kind}_{d}", dict(turn=TURN[bank], end=True, depth=depth, rise=rise))
-    out.update({SHALLOW_COLUMN + lay: (("ns", "ew")[lay] + "_low", dict(turn=lay, drop=H)) for lay in (0, 1)})
+    out.update({SHALLOW_COLUMN + lay: (("ns", "ew")[lay] + "_low", dict(turn=lay)) for lay in (0, 1)})
     return out
 
 
@@ -430,13 +405,19 @@ def sheet(name):
     cols = columns()
     out = np.zeros((4 * N, (max(cols) + 1) * N, 4), np.uint8)
     out[...] = (*core.TRANSPARENT, 255)
+    bands = {}
     for c, (label, args) in cols.items():
         for snow in (0, 1):
             for front, img in enumerate(cell(f"{name}_{label}_{snow}", Model(snow=bool(snow), **args))):
+                if not args.get("end"):
+                    bands[(args["turn"], snow, front)] = img
                 if front and c >= SHALLOW_COLUMN:
                     continue
                 r = 2 * snow + front
                 out[r * N:(r + 1) * N, c * N:(c + 1) * N] = img
+    # 北と西の端の絵には、手前の中間の影が後から重なる分を見込む（温泉街の橋と同じ）
+    ends = {c: (label, a["turn"], (a["depth"], a["rise"]) if a.get("end") else None) for c, (label, a) in cols.items()}
+    B.unshade(out, bands, ends, W)
     core.clear_models()
     eevee.taa_render_samples = samples
     C.save_rgba(R.sheet_path(name + ".png"), out)
