@@ -55,7 +55,7 @@ CHECKS = {
     "check_wall_foot": (SHEETS, ["{ami}/checks/check_wall_foot.py"], True),
     "check_wall_corner": (SHEETS, ["{ami}/checks/check_wall_corner.py"], True),
     "check_deck_edge": (SHEETS, ["{ami}/checks/check_deck_edge.py"], True),
-    "check_flat": (SHEETS + (f"{AMI}/checks/check_flat.txt",), ["{ami}/checks/check_flat.py"], False),
+    "check_flat": (SHEETS + (f"{AMI}/src/*.dat", f"{AMI}/checks/check_flat.txt"), ["{ami}/checks/check_flat.py", "--base", "origin/main"], False),
     "check_crossing": (SHEETS, ["{ami}/checks/check_crossing.py"], False),
     "check_icons": (SHEETS, ["{ami}/checks/check_icons.py", "--jobs", "auto"], False),
     "check_icon_cards": (SHEETS + (f"{AMI}/checks/check_icon_cards.txt",), ["{ami}/checks/check_icon_cards.py"], True),
@@ -103,7 +103,7 @@ SAMPLES = ("test_pick_tests.py",)  # 見本のファイル名が中身にある�
 
 # 10 秒を超える物の目安（秒。2026-12-27、手元の Windows 24 コア）。始める前に出す
 SLOW = {"test_worn_road.py": 40, "test_render_busy.py": 35, "test_sheet_dims_defaults.py": 30, "test_game_remove.py": 20,
-        "check_flat": 35, "check_wall_foot": 17, "test_render_snapshot.py": 15, "test_module_refs.py": 15, "test_station_dat.py": 15,
+        "check_flat": 30, "check_wall_foot": 17, "test_render_snapshot.py": 15, "test_module_refs.py": 15, "test_station_dat.py": 15,
         "test_sidewalk_weeds.py": 12, "check_icons": 11, "test_fixed_art.py": 11, "test_median_light_sheets.py": 11,
         "test_round_leaves.py": 10}
 
