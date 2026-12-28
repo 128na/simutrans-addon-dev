@@ -57,7 +57,7 @@ for _n in catalog.QUAY_BUILDINGS:  # 護岸の建物の版（#1638）は、奥�
 for _n in catalog.QUAY_WALL_BUILDINGS:  # 胸壁つきの岸壁の建物の版（#1646）は、舗装と胸壁つきの停留所の版を読む
     _after(_n, catalog.QUAY_PAVING, catalog.QUAY_WALL_STOP)
 # 踏切: 道路の直線のセルを写す。水路の踏切（#1056）: 運河（道路の版は道路も）の直線のセルを写す
-for _n in catalog.SIDEWALK_TORII:  # 参道の鳥居（#1504）のアイコンは、歩道の敷石のシートも読む
+for _n in (*catalog.SIDEWALK_TORII, *catalog.SIDEWALK_GATES):  # 参道の鳥居（#1504）と築地塀の門（#1717）のアイコンは、歩道の敷石のシートも読む
     _after(_n, catalog.SIDEWALK)
 for _n, _b in catalog.SIDEWALK_ROADS.items():  # 道路の属性の歩道のアイコンは、元の歩道のシートから作る（#1180）
     _after(_n, _b)

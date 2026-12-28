@@ -370,6 +370,10 @@ ami_sidewalk_flowers_pink_back road wall 緑 - - 後 緑後
 ami_sidewalk_flowers_pink_front road wall 緑 - - 前 緑前
 ami_sidewalk_flowers_yellow_back road wall 緑 - - 後 緑後
 ami_sidewalk_flowers_yellow_front road wall 緑 - - 前 緑前
+ami_sidewalk_gate_romon_e road sidewalk 門 - - 東 門東
+ami_sidewalk_gate_romon_n road sidewalk 門 - - 北 門北
+ami_sidewalk_gate_romon_s road sidewalk 門 - - 南 門南
+ami_sidewalk_gate_romon_w road sidewalk 門 - - 西 門西
 ami_sidewalk_gravel road sidewalk 歩 - - - 歩
 ami_sidewalk_gravel_white road sidewalk 歩 - - - 歩
 ami_sidewalk_hedge_back road wall 緑 - - 後 緑後
