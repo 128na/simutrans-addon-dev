@@ -21,6 +21,7 @@ from mathutils import Vector
 from sheetlib import depot as D
 from sheetlib import depot_model as M
 from sheetlib import station_building as SB
+from sheetlib import station_building_large as LG
 from sheetlib import station_house as H
 from sheetlib import station_parts as P
 from sheetlib.cells import GROUND_CY, SPECIAL_NAMES, _code, apply_special, cut_alpha, dither_alpha, finalize, put_glow, save_rgba
@@ -436,8 +437,8 @@ class Builder:
 
 
 # ---------------------------------------------------------------- 描く
-def _shoot(name, obs, axis):
-    """見た目の絵・特別な色と地面の番号・マスの分け目（station_building の番号）"""
+def _shoot(name, obs, ident):
+    """見た目の絵・特別な色と地面の番号・マスの分け目（ident(地面か) が返す材質の番号）"""
     sc = bpy.context.scene
     im = M._shoot(os.path.join(R.WORK, name + ".png"))
     cut_alpha(im, D.ALPHA_KEEP)
@@ -448,7 +449,7 @@ def _shoot(name, obs, axis):
         ob.data.materials[0] = M._id_material(M._ID["ground"] if tag == "ground" else _code(SPECIAL_NAMES.index(special)) if special else 0)
     ids = M._shoot(os.path.join(R.WORK, name + "_id.png"))
     for ob, tag, _ in obs:
-        ob.data.materials[0] = SB._id_material(tag == "ground", axis)
+        ob.data.materials[0] = ident(tag == "ground")
     side = M._shoot(os.path.join(R.WORK, name + "_side.png"))
     sc.eevee.taa_render_samples, sc.render.filter_size, sun.use_shadow = *keep, True
     num = np.rint(ids[..., 0] / 12).astype(int) * 12
@@ -485,13 +486,14 @@ def _draw(name, size, build, layout, snow):
     tiles = size[0] * size[1]
     clear_models()
     base = GROUND_CY + D.BUILDING_DROP                    # 1 マスのときの、タイルの中心の行
-    cy = base - (tiles - 1) * 16 * SCALE
+    deep = sum(size) - 2                                  # 敷地の菱形が、1 マスより縦に何段（16px）大きいか
+    cy = base - deep * 16 * SCALE
     set_anchor(cy)
     r = bpy.context.scene.render                          # 建物の入る範囲だけを描く（描く時間が減る。残りは透明のまま）
-    half = (72 if tiles == 1 else 104) * SCALE
+    half = {1: 72, 2: 104}.get(tiles, 128) * SCALE
     r.use_border, r.use_crop_to_border = True, False
     r.border_min_x, r.border_max_x = 0.5 - half / CELL, 0.5 + half / CELL
-    r.border_min_y, r.border_max_y = 1 - (cy + (34 + 16 * (tiles - 1)) * SCALE) / CELL, 1 - (cy - 112 * SCALE) / CELL
+    r.border_min_y, r.border_max_y = 1 - (cy + (34 + 16 * deep) * SCALE) / CELL, 1 - (cy - 112 * SCALE) / CELL
     m = M.Model(snow, D.DepotShape(2.0, 2.0))
     k = build(m, layout)
     pts = [v for gs in m.parts.values() for vs, _ in gs for v in vs]
@@ -503,11 +505,11 @@ def _draw(name, size, build, layout, snow):
             geos = [_spread(g, 5 * size[0], 5 * size[1]) for g in geos]
         ob = mesh_object(f"wa_{i}", *merge(geos), P.make(spec))
         recalc_normals(ob)
-        ob.visible_shadow = tag != "ground"
+        ob.visible_shadow = tag not in ("ground", "fin")      # fin = 棟の飾り
         ob.rotation_euler.z = math.radians(90 * layout)
         obs.append((ob, tag, spec[4] if spec[0] == "flat" else None))
     axis = layout % 2
-    im, num, side = _shoot(name, obs, axis)
+    im, num, side = _shoot(name, obs, (lambda ground: SB._id_material(ground, axis)) if tiles < 4 else (lambda ground: LG._id_material(ground, *size)))
     r.use_border = False
     pos = SB.centres(size, layout)
     shift = [(round((x - y) * SB.UY) + cy - base, round((x + y) * SB.UX)) for x, y in pos]    # 1 マスのセルから、描いた絵の中のマスへのずれ
@@ -515,9 +517,15 @@ def _draw(name, size, build, layout, snow):
     outside = (num == M._ID["ground"]) & ~want             # 敷地を、本体の地面の菱形ちょうどにする
     im[outside], num[outside] = 0, 0
     which = np.zeros((CELL, CELL), int)
-    if tiles == 2:                                        # 見えている物の位置でマスに分ける。輪郭だけの画素は隣から決める
-        seen, plus = side[..., 3] >= 128, side[..., 1] > 128
-        which = np.where(seen, np.where(plus == (pos[0][axis] > 0), 0, 1), -1)
+    if tiles > 1:                                         # 見えている物の位置でマスに分ける。輪郭だけの画素は隣から決める
+        seen = side[..., 3] >= 128
+        if tiles == 2:
+            which = np.where(seen, np.where((side[..., 1] > 128) == (pos[0][axis] > 0), 0, 1), -1)
+        else:                                             # 2×2: 緑・青が世界座標の x・y のマスの番号
+            ix, iy = (abs(side[..., c].astype(int)[..., None] - LG.STEPS).argmin(-1) for c in (1, 2))
+            which = np.full((CELL, CELL), -1)
+            for i, (x, y) in enumerate(pos):
+                which[seen & (ix == (x > 0)) & (iy == (y > 0))] = i
         for _ in range(6 * SCALE):
             for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
                 src = np.roll(which, st, ax)
@@ -544,7 +552,7 @@ def _draw(name, size, build, layout, snow):
 
 
 def sheet(name, size, build):
-    """建物のシート name を描く。size = 向き 0 の (横, 縦) のマス（1×1 か 2×1）、build(model, layout) → Builder。
+    """建物のシート name を描く。size = 向き 0 の (横, 縦) のマス（1×1・2×1・2×2）、build(model, layout) → Builder。
     列 = 向き × マス（地図の y・x の小さい順）、行 0・1 = 夏・雪の奥の絵、行 2・3 = 夏・雪の足元の光（手前の絵。半透明）"""
     n = size[0] * size[1]
     out = np.zeros((4 * CELL, LAYOUTS * n * CELL, 4), np.uint8)

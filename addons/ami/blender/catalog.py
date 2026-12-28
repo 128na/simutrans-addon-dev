@@ -474,6 +474,9 @@ RYOKAN_LAYOUTS = 4
 # 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
 SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
                     f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
+# 町の寺の本堂（#1716。ADR 0062）: type=cur の 2x2。名前 → 1 マスの費用（cost の値。100 が 1 cr）。向きは 4 つ（正面が南・東・北・西）。
+# 足元は白砂で、#1715 の白砂の境内に置く
+TEMPLE_BUILDINGS = {f"{PREFIX}temple_hall": 40000}
 # 漁港の荷さばき場（#1645）: type=cur の 1x1。名前 → market.py の荷の版。向きは 4 つ（海の側が南・東・北・西）。同じ絵を並べると 1 棟につながる
 MARKET_BUILDINGS = {f"{PREFIX}market_{_k}": _k for _k in ("fish", "cart", "empty")}
 MARKET_COST = 15000   # cost の値（100 が 1 cr）
@@ -892,6 +895,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("fishing_", NameKind("canal", "漁港の飾り", speed=False)),  # #1643
     ("ryokan_", NameKind("road", "旅館", speed=False)),  # 和風の旅館（#1508）
     ("shrine_", NameKind("road", "社殿", speed=False)),  # 山の小さな神社の社殿（#1510）
+    ("temple_", NameKind("road", "本堂", speed=False)),  # 町の寺の本堂（#1716）
     ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
     ("market_", NameKind("road", "荷さばき場", speed=False)),  # 漁港の荷さばき場（#1645）
     ("footbath_", NameKind("road", "足湯", speed=False)),  # 足湯（#1509）

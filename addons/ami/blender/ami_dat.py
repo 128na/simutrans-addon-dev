@@ -894,6 +894,23 @@ def shrine_dat_text(name):
     return NL.join(out) + NL
 
 
+def temple_dat_text(name):
+    """町の寺の本堂（#1716。ADR 0062）の dat。2x2 で、シートの列は向き × マス（向き 4 つ、マスは y・x の小さい順）、
+    行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（temple.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。町の寺の本堂。足元は白砂（白砂の境内に置く）。シートは blender/render.py が描く（temple.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=["dims=2,2,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={catalog.TEMPLE_BUILDINGS[name]}"])
+    for layout in range(4):
+        for y in (0, 1):
+            for x in (0, 1):
+                col = layout * 4 + y * 2 + x
+                for season in (0, 1):
+                    out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{col},{DEPOT_OFFSET}")
+                    out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{col},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def market_dat_text(name):
     """漁港の荷さばき場（#1645）の dat。1x1 で、シートの列は layout（海の側が南・東・北・西）、
     行は 夏の奥・雪の奥・夏の夜の灯（手前の絵・半透明）・雪の夜の灯（market.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -2279,6 +2296,8 @@ def write_all():
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:
         put(name, shrine_dat_text(name))
+    for name in catalog.TEMPLE_BUILDINGS:
+        put(name, temple_dat_text(name))
     for name in catalog.MARKET_BUILDINGS:
         put(name, market_dat_text(name))
     for name in catalog.ONSEN_BUILDINGS:
