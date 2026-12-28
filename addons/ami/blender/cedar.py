@@ -1,12 +1,17 @@
 """杉林（#1800）のシート。1×1 の建物で、4 つの layout は向きでなく絵の版の違い。シートの並びは木立（sheetlib の grove.py）と同じ（列 = layout 0〜3、行 = 夏・秋・冬・春・雪）。
 
-    a = 植林（間伐された人工林。高さと太さがそろう）    b = 社寺林（高さがばらつき、太い古木が混じる）
+    plantation = 植林（間伐された人工林。高さと太さがそろう）
+    shrine = 社寺林（飛び抜けて高く太い古木の間に、低い杉と常緑の低木が混じる）
 
-- 升（grove.Bed）・縁の草（grove.edging）・幹（grove.limb）・雪の板は木立の部品を使い、樹冠と林の床だけをここで作る
+- 升（grove.Bed）・幹（grove.limb）・常緑の低木（grove.Tree）・雪の板は木立の部品を使い、樹冠と林の床だけをここで作る
 - 樹冠は、細い円錐の面を縦に長いノイズで出入りさせ、葉の塊（dab）で覆う。枝を高さごとに置くと段になり、樅に見える。
   明暗は、円錐の向き・出入り（へこみが暗い）・高さ（下ほど暗い）・1 本ごとの差を足して 1 つの濃さにする
-- 木の並びは版ごとの乱数で、升が隣にくり返すときの距離も入れて離す（best candidate）。形は季節で変えない（stand が覚えておく）
-- 林の床は暗い下草と杉の落ち葉。建物の下の地面は敷石なので、縁は透かさず、芝の色（grove.LAWN）へ不規則に薄れさせる
+- 植林の並びは版ごとの乱数で、升が隣にくり返すときの距離も入れて離す（best candidate）。社寺林は SHRINE に 1 本ずつ書く（乱数だと、画面で重なって 1 本の幅広い木に見える）。
+  形は季節で変えない（stand が覚えておく）
+- 雪は、梢の帽子（CAP から上）と、そこから片側へ垂れる塊、古木の枝の幅の広い塊（shelves）だけに載せ、樹冠の下の半分は暗い緑を残す。
+  面の全体にノイズで散らすと、敷き詰めたときに砂嵐のような白い点になる。色は灰青に寄せ、日かげの側と塊の縁を暗くする（真っ白だと円錐の丸みが消える）
+- 林の床は暗い下草と杉の落ち葉。建物の下の地面は敷石なので、縁は透かさず、芝の色（grove.LAWN）へ不規則に薄れさせる。
+  縁の全部を薄れさせると、敷き詰めた手前の縁で床が升ごとの菱形に分かれて見えるので、半分ほどは暗いまま升の縁まで届かせる。菱形の外へは出さない（grove.Bed）
 - 高さ 1 は 2.64m で、画面で約 7.8px。いちばん奥の木でもセルの上の縁を越えないことを stand で確かめる
 """
 import math
@@ -23,15 +28,15 @@ from sheetlib import riverbed as B
 from sheetlib.cells import GROUND_CY, make_sheet, render_cell
 from sheetlib.core import CELL, PX_PER_UNIT, SCALE, clear_models, set_anchor
 from sheetlib.greenery import SEASONS, SUN
-from sheetlib.grove import LAWN, SNOW_DIM, SNOW_LIT, limb, ramp
+from sheetlib.grove import LAWN, limb, ramp
 from sheetlib.riverbed import RIGHT, SNOW_SHADE, TOWARD, UP, fbm, mix, mul, smooth
 
 # ---------------------------------------------------------------- 色
-# 季節 → 葉の (暗, 中, 明)。冬は少し茶色み。snow は雪の下に見える葉
+# 季節 → 葉の (暗, 中, 明)。冬はほんの少し茶色み（強めると枯れて見える）。snow は雪の下に見える葉
 LEAVES = {
     "summer": ((13, 34, 24), (35, 74, 42), (94, 134, 72)),
     "autumn": ((18, 35, 24), (45, 75, 41), (106, 130, 70)),
-    "winter": ((23, 36, 25), (52, 71, 43), (108, 117, 72)),
+    "winter": ((18, 35, 25), (43, 73, 43), (101, 126, 72)),
     "spring": ((15, 38, 24), (41, 83, 42), (107, 147, 74)),
     "snow": ((20, 37, 30), (42, 66, 48), (82, 104, 78)),
 }
@@ -40,24 +45,43 @@ NEEDLES = (96, 70, 44)                                          # 床に積も�
 FLOOR = {                                                       # 林の床の (暗, 明) と、下草の色
     "summer": (((30, 52, 28), (46, 74, 34)), [(44, 78, 38), (56, 94, 42), (36, 66, 34)]),
     "autumn": (((36, 50, 28), (54, 70, 34)), [(56, 78, 38), (72, 92, 42), (46, 66, 34)]),
-    "winter": (((42, 48, 28), (62, 66, 36)), [(66, 78, 40), (84, 90, 46), (54, 66, 36)]),
+    "winter": (((36, 50, 28), (54, 70, 35)), [(55, 78, 39), (70, 92, 44), (45, 66, 35)]),
     "spring": (((32, 56, 28), (50, 82, 34)), [(52, 92, 40), (68, 110, 46), (42, 76, 36)]),
 }
 
 # ---------------------------------------------------------------- 形
 # base = 枝下の高さ（木の高さに対する割合）、taper = 梢へのすぼまり（小さいほど中ほどが太い）、rough = 面の出入り、trunk = 幹の太さ
-Form = namedtuple("Form", "base taper rough trunk")
-YOUNG, OLD = Form(0.36, 0.84, 0.34, 0.30), Form(0.31, 0.80, 0.40, 0.66)
-# 案ごとの (版ごとの [古木の数, ほかの木の数], ほかの木の高さ, 半径, 古木の高さ, 半径)
-STANDS = {
-    "a": (((0, 13), (0, 12), (0, 14), (0, 12)), (8.7, 9.5), (1.05, 1.22), None, None),
-    "b": (((1, 10), (2, 8), (1, 11), (2, 9)), (7.0, 9.4), (0.95, 1.22), (10.4, 11.1), (1.50, 1.70)),
-}
-SEED = {"a": 2300, "b": 2400}                                    # 案 → 乱数の種の始め
+# core = 中の暗い芯の太さ（面のへこみより太いと、芯が黒い点に見える）、full = 葉の塊の密度
+Form = namedtuple("Form", "base taper rough trunk core full")
+YOUNG, OLD = Form(0.36, 0.84, 0.34, 0.30, 0.52, 0.95), Form(0.27, 0.70, 0.30, 1.05, 0.38, 1.30)
+COUNTS = (13, 12, 14, 12)                                        # 植林の、版ごとの本数
+TALL, WIDE = (8.7, 9.5), (1.05, 1.22)                           # 植林の木の高さと半径
+# 社寺林の版ごとの木 (画面の右, 画面の手前, 高さ, 半径)。高さ OLD_H 以上が古木。升の縁は |右| + |手前| = 7.07
+OLD_H = 11
+SHRINE = (
+    ((-1.3, 0.3, 14.0, 2.05), (3.7, -1.0, 9.3, 1.30), (-4.6, -0.2, 7.2, 1.15), (1.5, -3.9, 8.4, 1.15), (1.7, 2.3, 5.8, 1.00), (5.3, 0.5, 5.2, 0.92), (-3.2, 2.5, 4.7, 0.92)),
+    ((-2.7, -1.5, 14.2, 2.00), (3.1, 0.9, 12.7, 1.90), (0.4, -3.4, 8.6, 1.15), (0.2, 1.9, 6.8, 1.10), (-5.1, 0.5, 5.4, 0.95), (5.6, -0.3, 6.6, 0.95), (-1.9, 3.3, 4.6, 0.90)),
+    ((1.9, -0.8, 14.3, 2.10), (-1.7, -2.4, 9.4, 1.25), (-4.1, 0.0, 7.9, 1.20), (5.0, 0.4, 7.0, 1.10), (-1.1, 1.6, 6.2, 1.05), (1.5, 3.6, 4.6, 0.90), (-2.6, 3.3, 4.2, 0.85)),
+    ((-3.2, 0.7, 13.3, 1.95), (1.5, -2.6, 13.6, 1.95), (4.3, 0.2, 8.4, 1.20), (0.2, 1.4, 7.3, 1.10), (-1.3, -4.0, 8.8, 1.15), (2.6, 2.7, 5.0, 0.95), (-1.1, 4.1, 4.3, 0.85)),
+)
+# 社寺林の版ごとの常緑の低木 (画面の右, 画面の手前, 種類, 高さ, 半径)。クスノキの色は明るく、杉の間で玉に見えるので使わない
+UNDER = (
+    ((0.1, 4.2, "kashi", 2.9, 1.25), (3.6, 1.6, "kashi", 3.4, 1.35), (-5.3, 0.9, "kashi", 2.3, 0.95)),
+    ((0.9, 4.3, "kashi", 2.7, 1.20), (-3.6, 1.8, "kashi", 3.5, 1.40), (4.9, 1.2, "kashi", 2.3, 0.95)),
+    ((3.4, 2.1, "kashi", 3.3, 1.35), (-0.5, 4.6, "kashi", 2.6, 1.15), (-4.4, 1.6, "kashi", 2.8, 1.15)),
+    ((0.8, 4.4, "kashi", 2.6, 1.15), (4.7, 1.2, "kashi", 2.9, 1.15), (-3.0, 2.9, "kashi", 3.0, 1.25)),
+)
+SEED = {"plantation": 2300, "shrine": 2400}                      # 種類 → 乱数の種の始め
 REACH = 4.35                                                    # 幹を立てる範囲（升の中心から）
 DAB = 0.125                                                     # 葉の塊の大きさ（約 1px）
-SNOW = 0.085                                                    # 雪の載る葉の割合
-Dab = namedtuple("Dab", "p size k snow")                        # 位置・大きさ・濃さ 0〜1・雪の載りやすさ
+SNOW = ((132, 149, 164), (216, 223, 235))                       # 樹冠の雪の (日かげ, 日なた)。雪の地面（228, 228, 241）より暗い灰青
+CAP = 0.74                                                      # 梢の雪の下の端（樹冠の高さに対する割合）
+Dab = namedtuple("Dab", "p size k snow lit")                    # 位置・大きさ・濃さ 0〜1・雪の厚み（0 以下は雪なし）・雪の明るさ 0〜1
+
+
+def snowy(leaf, over, lit):
+    """葉の色に雪を重ねる。塊の縁は葉が透け、中は明るい"""
+    return mix(leaf, mix(*SNOW, lit), 0.96 * smooth(0.25 + over / 0.24))
 
 
 class Cedar:
@@ -69,8 +93,8 @@ class Cedar:
         self.tone = r.uniform(-0.12, 0.12)
         self.hue = r.uniform(-1, 1)
         self.lean = RIGHT * r.uniform(-0.10, 0.10)
+        self.shelves = list(self.ledges(random.Random(seed * 733 + 5)))
         self.dabs = list(self.crown(r))
-        self.snowy = sorted(d.snow for d in self.dabs)[int(len(self.dabs) * (1 - SNOW))]
 
     def axis(self, z):
         return self.foot + self.lean * (z / self.h) + UP * z
@@ -86,7 +110,7 @@ class Cedar:
 
     def crown(self, r):
         tall = self.h - self.zb
-        count = int(math.pi * self.rad * 1.25 * tall / DAB ** 2 * 0.95)
+        count = int(math.pi * self.rad * 1.25 * tall / DAB ** 2 * self.form.full)
         for j in range(count):
             u = 1 - math.sqrt(1 - (j + 0.5) / count) if j % 5 else r.random()      # 太い下のほうほど多い。5 つに 1 つは高さによらず置き、梢を埋める
             w = j * 2.399963 + r.uniform(-0.3, 0.3)
@@ -103,22 +127,43 @@ class Cedar:
             lit = 0.5 + 0.5 * (out * 0.93 + UP * 0.36).dot(SUN)
             relief = d - self.bump(base + out * q + SUN * 0.30)
             k = 0.10 + 0.50 * smooth((lit - 0.12) / 0.80) + 0.42 * relief + 0.20 * d + 0.44 * (u - 0.42) + tone + self.tone
-            yield Dab(p, size * (1 - 0.25 * smooth((u - 0.85) / 0.15)), k, 0.55 * relief + 0.30 * d + 0.45 * u + 0.25 * (lit - 0.5) + tone * 1.5)
+            shine = smooth(0.52 - 0.62 * out.dot(RIGHT) + 0.9 * relief + 0.5 * tone)
+            yield Dab(p, size * (1 - 0.25 * smooth((u - 0.85) / 0.15)), k, self.load(base + out * q, out, u), shine)
+
+    def ledges(self, r):
+        """雪の載る枝の (高さ u, 画面の横の角度, 横の半径, 縦の半径)。1 つめは梢の帽子につなげて、片側（多くは日なたの左）へ垂らす。
+        離れた丸い塊は、敷き詰めたときに水玉に見えるので、小さい木には置かない。古木の下の 2 つは幅を広く、薄くする"""
+        u = r.uniform(0.64, 0.69)
+        yield u, r.choice((-0.60, -0.45, -0.30, 0.45)), self.radius(u) * r.uniform(0.70, 0.90), (self.h - self.zb) * r.uniform(0.075, 0.115)
+        if self.form is OLD:
+            side = r.choice((-1, 1))
+            for u, b in ((0.51, 0.50), (0.37, -0.40)):
+                yield u + r.uniform(-0.02, 0.02), side * b + r.uniform(-0.12, 0.12), self.radius(u) * r.uniform(0.80, 0.98), r.uniform(0.44, 0.54)
+
+    def load(self, p, out, u):
+        """雪の厚み。梢の帽子と枝の上の塊の、厚いほう。縁だけをなめらかなノイズで崩す"""
+        a, wave = math.atan2(out.dot(RIGHT), out.dot(TOWARD)), noise.noise(p * 1.3 + Vector((self.seed * 1.9, 7, 0)))
+        best = (u - CAP + 0.05 * math.cos(3 * a + self.seed) + 0.10 * wave) * 3.2
+        for v, b, wide, tall in self.shelves:
+            x = (a - b) * self.radius(u) / wide
+            z = ((u - v) * (self.h - self.zb) + 0.24 * x * x) / tall      # 両端が垂れる
+            best = max(best, (0.8 if v > 0.6 else 0.42) * (1 - math.hypot(x, z)) + 0.30 * wave)
+        return best
 
     def draw(self, flat, season):
         depth = smooth(0.5 + self.foot.dot(TOWARD) / 11)         # 林の奥の幹は暗い
         w, dark = self.form.trunk * (0.75 + 0.25 * self.h / 9), 0.52 + 0.46 * depth
         z = self.zb * 0.62
-        limb(flat, [self.axis(0), self.axis(0.25)], w * 1.5, w * 1.08, BARK, dark * 0.82)
+        limb(flat, [self.axis(0), self.axis(0.25)], w * 1.5, w * 1.08, BARK, dark * (0.82 if self.form is YOUNG else 0.96))
         limb(flat, [self.axis(0.25), self.axis(z)], w * 1.05, w * 0.92, BARK, dark)
-        limb(flat, [self.axis(z), self.axis(self.zb + 0.4)], w * 0.92, w * 0.84, BARK, dark * 0.74)      # 樹冠の影
+        limb(flat, [self.axis(z), self.axis(self.zb + 0.4)], w * 0.92, w * 0.84, BARK, dark * (0.74 if self.form is YOUNG else 0.88))      # 樹冠の影
         limb(flat, [self.axis(self.zb), self.axis(self.h * 0.9)], w * 0.8, w * 0.2, BARK, dark * 0.5)
         cols = LEAVES[season]
         cols = [(c[0] * (1 + 0.07 * self.hue), c[1], c[2] * (1 - 0.06 * self.hue)) for c in cols]
-        self.core(flat, mix(cols[0], cols[1], 0.12))
-        for p, size, k, snow in self.dabs:
-            if season == "snow" and snow > self.snowy:
-                flat.dab(p, size * 0.95, mix(SNOW_DIM, SNOW_LIT, smooth(k)), 1.02, 0.94, flat=0.9, lift=0.03)
+        self.core(flat, mix(cols[0], cols[1], 0.12 if self.form is YOUNG else 0.40))
+        for p, size, k, over, lit in self.dabs:
+            if season == "snow" and over > 0:                    # 少し大きく手前に置いて、間の葉をのぞかせない
+                flat.dab(p, size * 1.2, snowy(ramp(cols, k), over, lit), 1.01, 0.96, flat=0.95, lift=0.10)
             else:
                 flat.dab(p, size, ramp(cols, k), 1.10, 0.84, flat=1.15)
 
@@ -126,36 +171,75 @@ class Cedar:
         """樹冠の中の暗い芯（向こうが点々と透けない）"""
         n, us, vs = 9, (0.03, 0.18, 0.4, 0.62, 0.82, 0.97), []
         for u in us:
-            c, q = self.axis(self.zb + (self.h - self.zb) * u), self.radius(u) * 0.52
+            c, q = self.axis(self.zb + (self.h - self.zb) * u), self.radius(u) * self.form.core
             vs += [c + Vector((math.cos(2 * math.pi * i / n) * q, math.sin(2 * math.pi * i / n) * q, 0)) for i in range(n)]
         m = len(us) - 1
         flat.add(vs, [(a * n + i, a * n + (i + 1) % n, (a + 1) * n + (i + 1) % n, (a + 1) * n + i) for a in range(m) for i in range(n)] + [tuple(range(n))], [col] * len(vs))
 
 
-@lru_cache(maxsize=None)
-def stand(style, var):
-    """版の木。季節で同じ物を使う"""
-    counts, tall, wide, old_tall, old_wide = STANDS[style]
-    seed = SEED[style] + var
-    r = random.Random(seed * 977 + 1)
-    spots, trees = [], []
-    for i in range(sum(counts[var])):
-        old = i < counts[var][0]
-        h, rad = r.uniform(*(old_tall if old else tall)), r.uniform(*(old_wide if old else wide))
-        reach = REACH - (0.7 if old else 0)
+class Shrub(grove.Tree):
+    """社寺林の常緑の低木。雪だけは木立の部品の細かい粒でなく、上の面の 1 つの塊にする"""
+
+    def leaves(self, flat, season):
+        if season != "snow":
+            return super().leaves(flat, season)
+        green, self.cols["winter"] = self.cols["winter"], self.cols["snow"]
+        super().leaves(Capped(flat, self), "winter")             # 葉の並びは冬と同じ
+        self.cols["winter"] = green
+
+
+class Capped:
+    """低木の葉の塊を受けて、上の面だけを雪の色にして渡す"""
+
+    def __init__(self, flat, bush):
+        self.flat, self.bush, self.add = flat, bush, flat.add
+
+    def dab(self, p, size, col, hi, lo, flat):
+        t = self.bush
+        g = p - t.mid
+        x, y, z = g.dot(RIGHT) / t.rad, g.dot(TOWARD) / t.rad, g.z / (0.55 * (t.h - t.zb))
+        over = 0.75 * z - 0.30 * y - 0.10 * x - 0.22 + 0.35 * noise.noise(p * 1.1 + Vector((t.seed, 3, 0)))
+        if over > 0:
+            self.flat.dab(p, size * 1.12, snowy(col, over, smooth(0.62 - 0.5 * x + 0.3 * z)), 1.01, 0.96, flat=0.9, lift=0.03)
+        else:
+            self.flat.dab(p, size, col, hi, lo, flat=flat)
+
+
+def planted(var):
+    """植林の版の木 (x, y, 高さ, 半径) の並び"""
+    r, spots = random.Random((SEED["plantation"] + var) * 977 + 1), []
+    for _ in range(COUNTS[var]):
+        h, rad = r.uniform(*TALL), r.uniform(*WIDE)
 
         def gap(p):
             """ほかの木との間。隣の升に同じ版が来たときの木も数える"""
-            return min((math.hypot((p[0] - q[0] + 5) % 10 - 5, (p[1] - q[1] + 5) % 10 - 5) - (rad + s) * 0.8 for *q, s in spots), default=0)
-        x, y = max(((r.uniform(-reach, reach), r.uniform(-reach, reach)) for _ in range(14)), key=gap)      # 候補を増やしすぎると等間隔になり、格子に見える
-        spots.append((x, y, rad))
+            return min((math.hypot((p[0] - x + 5) % 10 - 5, (p[1] - y + 5) % 10 - 5) - (rad + s) * 0.8 for x, y, _, s in spots), default=0)
+        x, y = max(((r.uniform(-REACH, REACH), r.uniform(-REACH, REACH)) for _ in range(14)), key=gap)      # 候補を増やしすぎると等間隔になり、格子に見える
+        spots.append((x, y, h, rad))
+    return spots
+
+
+def at(right, toward):
+    """画面の右・手前の位置 → (x, y)"""
+    p = RIGHT * right + TOWARD * toward
+    return p.x, p.y
+
+
+@lru_cache(maxsize=None)
+def stand(style, var):
+    """版の (杉, 常緑の低木)。季節で同じ物を使う"""
+    seed, trees, under = SEED[style] + var, [], []
+    spots = planted(var) if style == "plantation" else [(*at(a, b), h, rad) for a, b, h, rad in SHRINE[var]]
+    for i, (x, y, h, rad) in enumerate(spots):
         top = GROUND_CY / SCALE + (Vector((x, y, 0)).dot(TOWARD) * 0.5 - (h + 0.3) * math.sin(math.radians(60))) * PX_PER_UNIT / SCALE
         if top < 2:
             raise ValueError(f"杉がセルの上へはみ出す: {style} {var} 高さ {h:.1f} 上端 {top:.1f}px（セル {CELL}px）")
-        trees.append(Cedar(seed * 40 + i, x, y, h, rad, OLD if old else YOUNG))
-    hs = [t.h * 2.64 for t in trees]
-    print(f"cedar {style} v{var}: {len(trees)} 本（古木 {counts[var][0]}） 高さ {min(hs):.1f}〜{max(hs):.1f} m")
-    return trees
+        trees.append(Cedar(seed * 40 + i, x, y, h, rad, OLD if h > OLD_H else YOUNG))
+    if style == "shrine":
+        under = [Shrub(seed * 40 + 20 + i, *at(a, b), kind, h, rad) for i, (a, b, kind, h, rad) in enumerate(UNDER[var])]
+    hs = [f"{t.h * 2.64:.1f}" for t in sorted(trees, key=lambda t: -t.h)]
+    print(f"cedar {style} v{var}: 杉 {len(trees)} 本（古木 {sum(t.form is OLD for t in trees)}）・低木 {len(under)} 高さ {' '.join(hs)} m")
+    return trees, under
 
 
 def canopy(trees):
@@ -170,34 +254,33 @@ def canopy(trees):
 
 
 def deep(t, x, y):
-    """林の床の濃さ 0〜1。升の縁で 0（芝の色）、中へ不規則な線で濃くなる"""
+    """林の床の濃さ 0〜1。中は濃く、升の縁では、濃いまま縁まで届く所と芝の色へ薄れる所が不規則に替わる"""
     c = t.cover(x, y)
-    return smooth(c / 0.55) * smooth((c - 0.1) / 1.3 + 1.15 * fbm(x, y, t.seed + 63, 0.45) + 0.35 * fbm(x, y, t.seed + 64, 1.4))
+    return smooth(0.47 + 0.62 * c + 0.75 * fbm(x, y, t.seed + 63, 0.55) + 0.65 * fbm(x, y, t.seed + 64, 1.5))
 
 
 def floor(t, flat, trees):
     r, shade, keep = t.rnd, canopy(trees), G.mask_keep(t)
     if t.season == "snow":
         G.snowbed(t, flat)
-        t.ground(flat, 0.01, lambda x, y: mix(G.SNOW_BED, mul(SNOW_SHADE, 0.93), shade(x, y)), lambda x, y: shade(x, y) > 0.08 and t.cover(x, y) > 0.3 and keep(x, y))
+        # 木の影は縁で薄れさせる（濃いまま升の縁で切れると、菱形が見える）
+        dim = lambda x, y: shade(x, y) * smooth((t.cover(x, y) - 0.1) / 2.2 + 0.5 * fbm(x, y, t.seed + 63, 0.5))
+        t.ground(flat, 0.01, lambda x, y: mix(G.SNOW_BED, mul(SNOW_SHADE, 0.96), dim(x, y)), lambda x, y: dim(x, y) > 0.05 and keep(x, y))
         G.straw(t, flat, 0.62, lambda x, y: 0.22 * smooth(fbm(x, y, t.seed + 3, 0.5) * 1.6 + 0.4), 0.45, inner=0.5, cap=0.2)
         return
     ground, grass = FLOOR[t.season]
 
     def color(x, y):
         c = mix(*ground, max(0, min(1, 0.5 + 0.7 * fbm(x, y, t.seed, 1.2))))
-        c = mix(c, NEEDLES, 0.72 * smooth(0.45 + 1.1 * fbm(x, y, t.seed + 8, 0.7)))
+        c = mix(c, NEEDLES, 0.72 * smooth(0.45 + 1.1 * fbm(x, y, t.seed + 8, 0.7)) * smooth((t.cover(x, y) - 0.3) / 1.6))      # 縁は下草の緑にする（土の色の縁は、まっすぐな線に見える）
         d = deep(t, x, y)
         grain = r.uniform(0.9, 1.1)
-        return mul(mix(LAWN, c, d if r.random() < 0.5 else d ** 2), (1 + (grain - 1) * (2.2 - 1.0 * d)) * (1 - 0.34 * shade(x, y) * d))
+        return mul(mix(LAWN, c, d if r.random() < 0.35 + 0.65 * smooth(t.cover(x, y) / 0.9) else 0.25 * d), (1 + (grain - 1) * (2.2 - 1.0 * d)) * (1 - 0.34 * shade(x, y) * d))
     t.ground(flat, 0.0, color, keep)
-    if t.season == "winter":
-        t.look = grove.WINTER_LOOK
-    grove.edging(t, flat, G.LEAF)
     for x, y in t.points(0.44):                                 # 下草（シダ・笹）。まだらに寄せて、落ち葉の床も見せる
         d, go, tone, seed = deep(t, x, y), r.random(), r.uniform(0.9, 1.1), r.randrange(1 << 30)
         lush = smooth(0.52 + 1.0 * fbm(x, y, t.seed + 3, 0.5))
-        if t.cover(x, y) < 0.2 or go > 0.18 + 0.72 * lush:
+        if t.cover(x, y) < 0.12 or go > 0.18 + 0.72 * lush:
             continue
         h, spread = t.room(x, y, 0.34 + 0.44 * lush * d)
         cols = [mix(LAWN, mul(c, tone * (1.12 - 0.38 * shade(x, y))), 0.2 + 0.8 * d) for c in grass]
@@ -205,15 +288,18 @@ def floor(t, flat, trees):
 
 
 def sheet(path, style):
-    """杉林のシート。style は STANDS のキー"""
+    """杉林のシート。style は SEED のキー"""
     set_anchor(GROUND_CY)
     eevee, base, cells = bpy.context.scene.eevee, os.path.basename(path)[:-4], {}
     saved, eevee.taa_render_samples = eevee.taa_render_samples, B.SAMPLES
     for row, season in enumerate(SEASONS):
         for var in range(B.LAYOUTS):
             clear_models()
-            flat, trees = G.Plants(False), stand(style, var)
-            floor(grove.Bed(SEED[style] + var, var, season), flat, trees)
+            flat, (trees, under) = G.Plants(False), stand(style, var)
+            floor(grove.Bed(SEED[style] + var, var, season), flat, trees + under)
+            for bush in under:
+                bush.wood(flat, season)
+                bush.leaves(flat, season)
             for tree in trees:
                 tree.draw(flat, season)
             flat.build("cedar")
