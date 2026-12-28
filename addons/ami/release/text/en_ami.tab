@@ -1289,6 +1289,14 @@ ami_paddy_end
 Rice paddy (end, three ridges)\n\n(AMI)
 ami_paddy_hasa
 Rice paddy (autumn drying racks)\n\n(AMI)
+ami_field_leaf
+Field (leaf vegetables)\n\n(AMI)
+ami_field_negi
+Field (leeks)\n\n(AMI)
+ami_field_soil
+Field (bare ridges)\n\n(AMI)
+ami_tea_field
+Tea garden\n\n(AMI)
 ami_quay_straight
 Quay wall (straight, no ships)\n\n(AMI)
 ami_quay_corner

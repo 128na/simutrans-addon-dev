@@ -1,4 +1,4 @@
-"""田んぼのシート（#1761。blender/paddy.py）の決まり: 地図を回したときに畦の辺が合うことと、升の地面を全部塗り、升の外に出るのは秋の稲架だけであること。
+"""田んぼ（#1761。blender/paddy.py）と畑・茶畑（#1786。blender/field.py）のシートの決まり: 地図を回したときに畦の辺が合うことと、升の地面を全部塗り、升の外に出るのは秋の稲架だけであること。
 
 paddy.py は sheetlib（bpy）を読むので、bpy を差し替えた別のプロセスで読む。"""
 import json
@@ -16,7 +16,7 @@ root = sys.argv[1]
 sys.path[:0] = [os.path.join(root, "tools", "blender"), os.path.join(root, "addons", "ami", "blender")]
 for m in ("bpy", "bmesh", "mathutils", "bpy_extras", "bpy_extras.object_utils"):
     sys.modules[m] = mock.MagicMock()
-import paddy
+import field, paddy
 own = paddy.own_ground()
 cells = []
 for kind in ("paddy", "end", "hasa"):
@@ -24,7 +24,17 @@ for kind in ("paddy", "end", "hasa"):
         for layout in range(paddy.LAYOUTS):
             opaque = paddy.cell(kind, season, layout)[..., 3] > 0
             cells.append([kind, season, int((own & ~opaque).sum()), int((opaque & ~own).sum())])
-print(json.dumps({"edges": {k: list(v) for k, v in paddy.EDGES.items()}, "cells": cells, "autumn": paddy.AUTUMN}))
+fields = []
+for kind in ("leaf", "soil", "negi", "tea"):
+    for season in (0, 4):         # 塗る画素は季節で変わらない（夏と雪だけ）
+        for layout in (0, 1):     # 2・3 は 0・1 と同じ向き
+            opaque = field.cell(kind, season, layout)[..., 3] > 0
+            fields.append([kind, season, int((own ^ opaque).sum())])
+looks = []
+for kind in ("leaf", "soil", "negi", "tea"):
+    ew, snow = (field.cell(kind, season, 0) for season in (0, 4))
+    looks.append([kind, bool((field.cell(kind, 0, 0) != field.cell(kind, 0, 1)).any()), float(snow[snow[..., 3] > 0][:, :3].mean() - ew[ew[..., 3] > 0][:, :3].mean())])
+print(json.dumps({"looks": looks, "fields": fields, "edges": {k: list(v) for k, v in paddy.EDGES.items()}, "cells": cells, "autumn": paddy.AUTUMN}))
 """
 
 
@@ -33,6 +43,17 @@ class PaddySheetTest(unittest.TestCase):
     def setUpClass(cls):
         out = subprocess.run([sys.executable, "-c", PROBE, ROOT], capture_output=True, check=True).stdout
         cls.data = json.loads(out.decode().splitlines()[-1])
+
+    def test_fields_fill_exactly_the_ground(self):
+        for kind, season, off in self.data["fields"]:
+            with self.subTest(kind=kind, season=season):
+                self.assertEqual(off, 0)
+
+    def test_field_rows_turn_and_snow_is_brighter(self):
+        for kind, turned, brighter in self.data["looks"]:
+            with self.subTest(kind=kind):
+                self.assertTrue(turned)
+                self.assertGreater(brighter, 20)
 
     def test_edges_follow_map_rotation(self):
         turn = dict(zip("wnes", "nesw"))  # 本体は地図を 1 回回すと向きを (向き + 3) % 4 にする
