@@ -1894,6 +1894,13 @@ def airport_building_dat_text(name):
                          sheet_rows.AIRPORT_BUILDING_ICON_CELL, sheet_rows.AIRPORT_BUILDING_CURSOR_CELL, cells)
 
 
+def _without_tool(name, text):
+    """catalog.MENU_HIDDEN_BUILDINGS は icon の行を落とす（cursor を落とすと、その物をスクリプトで建てる時に本体が落ちる）"""
+    if name not in catalog.MENU_HIDDEN_BUILDINGS:
+        return text
+    return "".join(l for l in text.splitlines(True) if not l.startswith("icon="))
+
+
 def ground_vehicle_dat_text(name):
     """空港の地上の作業車（#1693）: 隣の駅に建てる付属の建物。費用・維持費は滑走路の端の建物と同じ。シートの列は向き、行は夏・雪。アイコン・カーソルは列 4"""
     n = catalog.GROUND_VEHICLE_LAYOUTS
@@ -2535,7 +2542,7 @@ def write_all():
     for name in catalog.FISHING_BUILDINGS:
         put(name, fishing_dat_text(name))
     for name in catalog.GROUND_VEHICLES:
-        put(name, ground_vehicle_dat_text(name))
+        put(name, _without_tool(name, ground_vehicle_dat_text(name)))
     for name in catalog.GROUND_VEHICLE_STOPS:
         put(name, ground_vehicle_stop_dat_text(name))
     put(catalog.AIRPORT_LOUNGE_STOP, lounge_stop_dat_text(catalog.AIRPORT_LOUNGE_STOP))
@@ -2645,7 +2652,7 @@ def write_all():
         word = {"right": "右", "left": "左"}[hand]
         put(name, airport_stand_bridge_dat_text(name, f"固定橋つきの大型の駐機場（停留所。機体から見て{word}の辺の隣の搭乗待合から、橋を扉へ振る）"))
     for name in catalog.AIRPORT_TERMINALS:
-        put(name, airport_terminal_dat_text(name))
+        put(name, _without_tool(name, airport_terminal_dat_text(name)))
     put(catalog.AIRPORT_HALL, airport_hall_dat_text(catalog.AIRPORT_HALL))
     for name in catalog.TOLLGATES:
         put(name, tollgate_dat_text(name))

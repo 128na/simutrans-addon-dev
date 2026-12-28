@@ -675,6 +675,8 @@ GROUND_VEHICLE_LAYOUTS = 4
 # 名前 → 元の付属の建物。dat は 16 配置（ホームと同じ。blender/ami_dat.py の stop_column）
 GROUND_VEHICLE_STOPS = {f"{_n}_stop": _n for _n in GROUND_VEHICLES}
 AIRPORT_LOUNGE_STOP = f"{PREFIX}airport_lounge_stop"
+# 停留所の版に置き換わった付属の建物（#1795）。dat に icon を書かず、建てるメニューに出さない（本体 hausbauer.cc の register_desc）。名前・絵は保存データのために残す
+MENU_HIDDEN_BUILDINGS = (*GROUND_VEHICLES, f"{PREFIX}airport_lounge")
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯。低い街灯と同じ辺に立てる。名前 → (形, 版)。描くのは blender/wa_lamps.py
 SIDEWALK_WA_LAMPS = {f"{SIDEWALK}_{_n}_{_v}": (_k, _v) for _n, _k in (("lantern_kasuga", "kasuga"), ("light_andon", "andon")) for _v in ("back", "front")}
 # 和風の歩道の柵（#1507）: 石の欄干・丸太の柵・石の欄干と行灯。歩道の柵と同じ辺に立てる。名前 → (種類, 版)。描くのは blender/wa_railings.py

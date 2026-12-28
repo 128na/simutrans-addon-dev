@@ -15,7 +15,6 @@ noinfo=1
 noconstruction=1
 dims=1,1,4
 needs_ground=1
-icon=> ami_ground_stairs.0.4
 cursor=ami_ground_stairs.1.4,-64,-40
 backimage[0][0][0][0][0][0]=ami_ground_stairs.0.0,-64,-32
 backimage[1][0][0][0][0][0]=ami_ground_stairs.0.1,-64,-32
