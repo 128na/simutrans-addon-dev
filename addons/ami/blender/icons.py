@@ -226,7 +226,8 @@ def cell_rgba(sheet, r, c):
     ground_shadow = (catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS,  # 駅の橋と階段の地面の陰（#1811）
                      catalog.pier_rail(), catalog.pier_rail(old=True), catalog.PIER_ROAD,  # 橋脚・街路樹と生け垣・草花の帯・花壇の壁の地面の影（#1814）
                      *catalog.SIDEWALK_TREES, *catalog.SIDEWALK_HEDGES, *catalog.SIDEWALK_FLOWERS,
-                     *(f"{w}{light}" for w in catalog.ROAD_PLANTERS.values() for light in ("", "_light")))
+                     *(f"{w}{light}" for w in catalog.ROAD_PLANTERS.values() for light in ("", "_light")),
+                     *catalog.ROAD_MEDIAN_PLANTS.values(), f"{catalog.ROAD_MEDIAN_PLANTS['hedge']}_light")
     if sheet in ground_shadow:  # 影（半透明の黒）も同じ。黒い画素だけを除き、ほかの半透明と物の体は残す
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) == 0)
     x[clear, 3] = 0

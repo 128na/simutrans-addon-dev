@@ -31,7 +31,7 @@
    共有するのは <物> と <物><SHARE_SUFFIX> だけ
 
 8. 影の黒い塊: icon・cursor のセルに、真っ黒な画素の 3×3 の塊が無いか（#1811）。地面の影（半透明の黒）は、blender/icons.py の
-   cell_rgba で除き忘れると、不透明の黒い塊になる（#1456）。除くシートの条件に無い物を見つける。前からある物は SHADOW_BLOB_KNOWN
+   cell_rgba で除き忘れると、不透明の黒い塊になる（#1456）。除くシートの条件に無い物を見つける。物の体が真っ黒で残す物は SHADOW_BLOB_KNOWN
 
 意図して共有・借用するものは、下の SHARE_SUFFIX と BG_BORROW に書く。絵の offset を地面の位置より下げている物は CURSOR_IMAGE_DROP に書く。
 """
