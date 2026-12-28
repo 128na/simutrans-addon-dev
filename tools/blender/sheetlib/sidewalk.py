@@ -39,10 +39,12 @@ SIDEWALK_FOOT = 0.3      # 板の下端（地面より下。手前の辺の立�
 PAVING_TH = 0.02         # 敷石の厚み（道路の歩道の paving と同じ）
 # 2 段の坂（急坂）は階段にする（#679）。段の数は STAIR_STEPS。1 段の坂は斜面のまま（iss の歩道と同じ）。
 # 試しの案（両脇の壁・1 段の坂も階段）は、ユーザーが「階段のみ」を選んだので入れていない。
-STAIR_STEPS = {"up2": 8}
+STAIR_STEPS = {"up2": 16}
 # 高架の歩道の行き止まり（片側だけつながる）のセルは、端を閉じず直線と同じに描く（#799）。地上の坂（階段）の上端へ高架をつなぐと、
 # 坂と高架の向きがつながらず（build_way で敷くと坂は片側・高架は反対側だけ）、高架の端のタイルが行き止まりの絵になって、縁石の帯が床を横切って見えた
 ELEV_END_OPEN = {"s": "ns", "n": "ns", "w": "ew", "e": "ew"}
+# 夏の蹴上げ: 縁石の色のままだと、16 段では明るい線が強い縞になる。敷石との差を縁石の 6 割にする（#1729）
+_M_STAIR_RISER = ("sidewalk_stair_riser", (0.46, 0.455, 0.44), 0.9)
 _M_STAIR_SHADE_SNOW = ("sidewalk_stair_shade_snow", (0.70, 0.74, 0.86), 0.9)  # 雪の階段の蹴上げ（段の影。#1248）
 SNOW_TOP_MIN = 198       # 雪の坂の上面とみなす緑の下限（_tone_snow_slope。立ち上がりの線は 160 前後、いちばん暗い坂の上面は 204 前後。#1414）
 STAIR_SINK = 0.05       # 踏面の箱を斜面の板の中へ食い込ませる量
@@ -221,7 +223,7 @@ def _build(exits, slope, snow, paving_mat, snow_mat, elevated, stair=None, edge_
         # 低い側の隣へ延ばす分にも敷石を張る。本体は北へつながるマスの絵を上の辺で切るので、2 倍では境に 1px の抜けができ、
         # 縁石の色のままだと抜けから明るい点が並んで見えた（#1581）。段の下は踏面の箱に隠れる（上面を縁石の板のすぐ上にして、踏面の縁石の上へ出ないようにする）
         _slab(exits.replace(high, ""), CURB_W, SIDEWALK_H - PAVING_TH, SIDEWALK_H + 0.001, paving, "paving", slope)
-        _stair_treads(exits, curb, paving, stair, make_material(_M_STAIR_SHADE_SNOW, "stair_shade") if snow else None, side)
+        _stair_treads(exits, curb, paving, stair, make_material(_M_STAIR_SHADE_SNOW, "stair_shade") if snow else make_material(_M_STAIR_RISER, "stair_riser"), side)
         return
     ob = floor_slabs(exits, slope, curb, paving, -_s.ROAD_BASE_DROP if elevated else -SIDEWALK_FOOT)
     if side:

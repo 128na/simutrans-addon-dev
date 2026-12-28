@@ -161,7 +161,7 @@ class ModuleRefsTest(unittest.TestCase):
     def test_finds_a_removed_name(self):
         """吊り橋の誤り（使う側の定義を消して、温泉街の橋の無い名前を参照する）を、実物のソースに入れると落ちる"""
         texts = {m: _read(p) for m, p in sources().items()}
-        broken = texts["suspension_bridge"].replace('m.add("s", SHADOW,', 'm.add("s", B.SHADOW,')
+        broken = texts["suspension_bridge"].replace('TOP = B.TOP', 'TOP = B.SHADOW')
         self.assertNotEqual(broken, texts["suspension_bridge"])
         texts["suspension_bridge"] = broken
         got = missing_refs(texts)

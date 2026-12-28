@@ -16,5 +16,6 @@
 
 - 形・色は `blender/sidewalk_stairs_bridge.py`。床・基盤・躯体・柵・柱は、写しを作らず高架の歩道を描く `tools/blender/sheetlib/sidewalk.py` の関数を呼ぶ。自前は階段・側桁・点字ブロック・脚・地面の陰
 - dat は `blender/ami_dat.py` の `stairs_bridge_dat_text`。シートの並びは吊り橋と同じ（谷の浅い絵の列は無い）
-- 段は 2 段上りが 7、1 段上りが 4。4 向きとも同じ
+- 段の数は向きで変える（`FLIGHT_SEEN`・`FLIGHT_HIDDEN`。#1729）。低い側が手前の向き（蹴上げが見える）は 2 段上りが 14、1 段上りが 8。高い側が手前の向きは 7 と 4（細かくすると 1 段が 2 行以下になって網目に見える）。地上の歩道の 2 段の坂の階段は 16 段（`sheetlib/sidewalk.py` の `STAIR_STEPS`）
+- 地面の陰は、反り橋・小橋の橋の下の影と同じ濃さ（`onsen_bridge.py` の `SHADOW_PEAK`）
 - ゲーム内の見本は `ingame/sidewalk_stairs_bridge_sample.nut`
