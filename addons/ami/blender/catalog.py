@@ -950,6 +950,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("temple_belfry$", NameKind("road", "鐘楼", speed=False)),  # 寺の鐘楼（#1719）
     ("temple_", NameKind("road", "本堂", speed=False)),  # 町の寺の本堂（#1716）
     ("machiya_", NameKind("road", "町家", speed=False)),  # 町家（#1718）
+    ("dozo_", NameKind("road", "土蔵", speed=False)),  # 土蔵（#1788）
     ("shop_", NameKind("road", "店", speed=False)),  # 茶屋と土産物屋（#1718）
     ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）
     ("market_", NameKind("road", "荷さばき場", speed=False)),  # 漁港の荷さばき場（#1645）
