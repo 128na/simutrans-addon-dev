@@ -723,6 +723,8 @@ GUIDEWAY_NOPILLAR = f"{PREFIX}guideway_nopillar"  # 柱なし（交差点の上�
 GUIDEWAY_CAR = f"{PREFIX}guideway_car"  # 車両（長さ 8。自由に連結できる）
 GUIDEWAY_STATION = f"{PREFIX}guideway_station"  # 高架駅（相対式。屋根は両側のホーム。#1703・#1730）
 GUIDEWAY_SIGNAL = f"{PREFIX}guideway_signal"  # 信号機（中央の通路に立つ小さな柱。#1734）
+GUIDEWAY_FOOTBRIDGE = f"{PREFIX}guideway_footbridge"  # 駅の橋。道路の升のバス停（#1766）
+GUIDEWAY_FOOTBRIDGE_STAIRS = f"{PREFIX}guideway_footbridge_stairs"  # 駅の橋の階段。歩道の升の停留所（#1766）
 
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
           Depot("canal", "water"), Depot("maglev", "maglev_track"),  # リニア（#371）
@@ -945,6 +947,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("guideway_car$", NameKind("monorail", "新交通の車両", speed=False)),
     ("guideway_station$", NameKind("monorail", "新交通の高架駅", speed=False, icon="platform", mark="駅")),
     ("guideway_signal$", NameKind("monorail", "新交通の信号機", speed=False, mark="信")),  # #1734
+    ("guideway_footbridge$", NameKind("road", "新交通の駅の橋", speed=False, icon="guideway_footbridge", mark="橋")),  # #1766
+    ("guideway_footbridge_stairs$", NameKind("monorail", "新交通の駅の橋の階段", speed=False, icon="guideway_footbridge", mark="段")),  # #1766
     ("tram", NameKind("tram")),
     ("road_expressway", NameKind("expwy")),
     ("road_pole_", NameKind("road", "道路の電柱", mark="柱")),  # #662（電化はしない）
@@ -1083,6 +1087,7 @@ SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIR
                    **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_TERMINALS), _AIRPORT_BUILDING_256),
                    GUIDEWAY_STATION: "pak128 の大きさだけを描いた（#1703。256 の絵は後の版）",
                    GUIDEWAY_SIGNAL: "pak128 の大きさだけを描いた（#1734。256 の絵は後の版）",
+                   **dict.fromkeys((GUIDEWAY_FOOTBRIDGE, GUIDEWAY_FOOTBRIDGE_STAIRS), "pak128 の大きさだけを描いた（#1766。256 の絵は後の版）"),
                    APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
                    **dict.fromkeys((*GROUND_VEHICLES, FIRE_STATION), "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1693）"),
                    **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）"),

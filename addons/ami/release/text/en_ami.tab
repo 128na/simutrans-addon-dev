@@ -1389,6 +1389,10 @@ ami_guideway_car
 New transit car (AMI)
 ami_guideway_station
 New transit elevated station (AMI)
+ami_guideway_footbridge
+Guideway station footbridge (on the road) (AMI)
+ami_guideway_footbridge_stairs
+Guideway footbridge stairs (on the sidewalk) (AMI. Rotate once if they face the wrong way)
 ami_guideway_signal
 New transit signal (AMI)
 ami_ropeway_tram
