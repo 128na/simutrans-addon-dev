@@ -17,6 +17,7 @@ from sheetlib.depot_model import box, cyl, ex_x, fbox, flat, mottled
 
 EX = 5.16                                   # マスの端。約 1px 外へ出し、輪郭の半透明を捨てても隣とすき間が出ないようにする
 YF, YB, YR = -3.2, 2.0, -0.6                # 正面の壁・裏の壁・棟
+SNOW_YARD = 4.6                              # 雪の裏庭の帯の奥の端（板塀・物干しの外側）
 STEP = 10 / 12                              # 瓦の筋の間隔（マスの端で隣と続く）
 KAKI = flat("ma_kaki", (0.46, 0.185, 0.070), 0.85)      # 柿色
 AI = flat("ma_ai", (0.050, 0.095, 0.200), 0.85)         # 藍
@@ -113,9 +114,11 @@ def awning(k, z, out, rise, xb, tones):
 
 
 def front_ground(k):
-    """軒下の土と、道ぎわの石の縁。裏は壁ぎわの細い土だけ（あとは草地）"""
+    """軒下の土と、道ぎわの石の縁。裏は壁ぎわの細い土だけ（あとは草地）。
+    雪では裏庭も踏んだ雪の帯にして影を受け、壁の下端に暗い土台の線を引く（無いと、壁と物干しの脚が雪の地面から浮いて見える）"""
     if k.snow:
-        k.ground(M.SNOW_GROUND, box(-5, 5, -5, YF, M.UNDER, 0.0))
+        k.ground(M.SNOW_GROUND, box(-5, 5, -5, YF, M.UNDER, 0.0), box(-5, 5, YB, SNOW_YARD, M.UNDER, 0.0))
+        k.add(wa_parts.TIMBER, fbox("n", YB, -EX, EX, 0, 0.26, 0, 0.14))
         return
     k.ground(EARTH, box(-5, 5, -5, YF, M.UNDER, 0.0), box(-5, 5, YB, YB + 0.55, M.UNDER, 0.0))
     k.ground(KERB, box(-5, 5, -5, -4.62, M.UNDER, 0.03))
@@ -184,7 +187,7 @@ def lean_to(k, x0, x1, y1, z, rise, wall):
     if k.shade == "n":
         k.add(wall[1], fbox("n", y1, x0, x1, 0, z, 0, 0.03))
     k.add(wa_parts.TIMBER, *(fbox("n", y1, u, u + 0.26, 0, z, 0, 0.08) for u in (x0, x1 - 0.26)))
-    k.add(H.STONE, fbox("n", y1, x0, x1, 0, 0.14, 0, 0.10))
+    k.add(wa_parts.TIMBER if k.snow else H.STONE, fbox("n", y1, x0, x1, 0, 0.24 if k.snow else 0.14, 0, 0.10))
     k.plane([(x0 - 0.25, YB), (x1 + 0.25, YB), (x1 + 0.25, y1 + 0.35), (x0 - 0.25, y1 + 0.35)], zf, 1, STEP, 0.32, 0.0, k.far[1] < 0)
     k.add(wa_parts.TIMBER, box(x0 - 0.25, x1 + 0.25, y1 + 0.21, y1 + 0.35, z - 0.16, z + 0.02))
 
@@ -193,7 +196,10 @@ def laundry(k, x0, x1, y, h=1.35):
     """物干し: 柱 2 本と竿、布 3 枚"""
     yard_patch(k, x0 - 0.3, x1 + 0.3, y + 0.35)
     k.add(wa_parts.RAIL, *(box(x - 0.12, x + 0.12, y - 0.12, y + 0.12, 0, h + 0.15) for x in (x0, x1)), box(x0 - 0.2, x1 + 0.2, y - 0.09, y + 0.09, h - 0.12, h + 0.08))
-    if not k.snow:                                          # 雪の日は干さない
+    if k.snow:                                              # 雪の日は干さない。竿に雪、柱の根元に雪の山
+        k.add(P.SNOW, box(x0 - 0.2, x1 + 0.2, y - 0.11, y + 0.11, h + 0.08, h + 0.20))
+        k.add(P.SNOW, *(cyl(x, y, 0.36, 0, 0.20, 0.16, n=10) for x in (x0, x1)))
+    else:
         w = (x1 - x0 - 0.5) / 3
         for i, (mat, lo) in enumerate(((CLOTH, 0.45), (AI, 0.65), (CLOTH, 0.55))):
             a = x0 + 0.25 + w * i
