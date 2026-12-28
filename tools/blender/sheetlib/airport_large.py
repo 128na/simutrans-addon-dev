@@ -284,10 +284,11 @@ SIDE_BRIDGE_EDGE = {"right": {"s": "e", "e": "n", "n": "w", "w": "s"}, "left": {
 # pak128 の機体の絵は胴体が地面の高さにあり、橋の床は 3m 上なので、画面では橋が升の奥へ約 0.18 升（c・d とも）ずれて見える。先の位置は、
 # 737-800・CRJ-900・747-400・777-300 の絵を重ねて、画面で前の扉（機首の約 0.17 升後ろ）の胴体の脇に来る所にした。床の座標の扉とは違う
 SIDE_BRIDGE_REACH = {                # 場合 → (丸い継ぎ手の中心の d, 乗り口の先の面の真ん中 (c, d), 地面の動く範囲の扇形 (半径 升, 角度の始め, 終わり))。角度は d の向きから c の向きへ（度）
-    "near": (0.09, (0.34, 0.27), (0.29, 30, 84)),   # 機首が北・西で、橋が機体の手前（東・南の辺）
-    "far": (0.15, (0.29, 0.49), (0.28, 12, 58)),    # 機首が北・西で、橋が機体の奥（西・北の辺）。先は胴体の奥の縁の手前（737-800 で数 px、747・777 では縁に隠れる）
+    "near": (0.09, (0.47, 0.24), (0.29, 30, 84)),   # 機首が北・西で、橋が機体の手前（東・南の辺）。先は機首から胴体の長さの 1/5〜1/4 後ろ（扉の位置では、画面で機首に当たって見えた）
+    "far": (0.15, (0.29, 0.49), (0.28, 12, 58)),    # 機首が北・西で、橋が機体の奥（西・北の辺）。先は扉より少し尾翼寄りで、胴体の奥の縁に接するか少し隠れる
     "rest": (0.13, (0.47, 0.20), (0.33, 48, 88)),   # 機首が南・東: 扉は隣の升の中で届かないので、出口の辺の側へ振って、尾翼の手前で止める
 }
+SIDE_BRIDGE_SIDE_ENTRY = (0.0275, 0.058)            # near だけ: 筒が胴体とほぼ平行に来て、乗り口の箱の横から入る。筒の先を箱の後ろの面から進める量と、筒の先から蛇腹の輪までの距離（升）
 SIDE_BRIDGE_ROTUNDA = (0.058, 0.024, 2.95, 4.95)   # 継ぎ手の半径・支柱の半径（升）、胴の下と上（m）
 SIDE_BRIDGE_TUNNELS = ((0.0, 0.56, 0.032, 3.3, 4.6), (0.5, 1.0, 0.041, 3.1, 4.8))  # 伸び縮みする 2 段の筒: 継ぎ手から乗り口までの割合の始めと終わり、半幅（升）、下と上（m）
 SIDE_BRIDGE_CAB = (0.055, 0.048, 2.95, 5.0)        # 乗り口の箱の奥行き・半幅（升）、下と上（m）
@@ -374,12 +375,14 @@ def side_bridge_objects(side, snow, hand):
     tube(cab, 0, depth, half, b0, b1, "bridge_roof", (0.012, depth - 0.008))
     cab("bellows", depth, depth + SIDE_BRIDGE_HOOD, -half * 0.86, half * 0.86, b0 + 0.1, b1 - 0.25)
     # 斜めの筒
-    length = math.dist(pivot, back)
-    arm = frame(pivot, tuple((b - a) / length for a, b in zip(pivot, back)))
+    inset, ring = SIDE_BRIDGE_SIDE_ENTRY if ahead and edge in ("s", "e") else (0, 0.012)
+    end = tuple(p + w * inset for p, w in zip(back, way))
+    length = math.dist(pivot, end)
+    arm = frame(pivot, tuple((b - a) / length for a, b in zip(pivot, end)))
     for f0, f1, w, t0, t1 in SIDE_BRIDGE_TUNNELS:
         tube(arm, f0 * length, f1 * length + (0.012 if f1 == 1 else 0), w, t0, t1, "bridge_roof", (max(f0 * length, radius), f1 * length - 0.02))
     _, _, w, t0, t1 = SIDE_BRIDGE_TUNNELS[1]
-    for t in (length - 0.034, length - 0.012):          # 箱の手前の蛇腹の輪
+    for t in (length - ring - 0.022, length - ring):          # 箱の手前の蛇腹の輪
         arm("bellows", t - 0.005, t + 0.005, -w - 0.003, w + 0.003, t0 - 0.1, t1 + 0.1)
     # 車輪の脚: 筒の両脇の柱と、下の台車
     at = SIDE_BRIDGE_WHEEL_AT * length
