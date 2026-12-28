@@ -36,6 +36,7 @@ ami_ground_carts air ground_vehicle - - - - -
 ami_ground_fuel air ground_vehicle - - - - -
 ami_ground_stairs air ground_vehicle - - - - -
 ami_guideway_nopillar monorail way 60 - - 無 60無
+ami_guideway_station monorail platform 駅 - - - 駅
 ami_guideway_way monorail way 60 - - - 60
 ami_hangar_3x3 air airport_hangar - - - - -
 ami_hangar_3x3_bay air airport_hangar 庫 - - - 庫

@@ -18,6 +18,7 @@ WAYTYPE_BY_HEAD = {
     "ami_control_tower": "air",
     "ami_canal_": "water",
     "ami_ground_": "air",
+    "ami_guideway_": "monorail_track",
     "ami_hangar_": "air",
     "ami_runway_": "air",
     "ami_maglev_": "maglev_track",
