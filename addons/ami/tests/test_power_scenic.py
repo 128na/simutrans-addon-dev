@@ -2,10 +2,13 @@
 
     python -X utf8 -m unittest discover -s tests
 """
+import collections
 import os
 import sys
 import unittest
 from unittest import mock
+
+import numpy  # noqa: F401  下の patch.dict が後から読んだ numpy を消すと、読み直しで落ちる
 
 _BLENDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender")
 sys.path.insert(0, _BLENDER)
@@ -37,6 +40,23 @@ class PowerScenicDatTest(unittest.TestCase):
         at = -64 * sheet_settings.SCALE
         for key, cell in (("image[n][0]", "1.0"), ("image[e][0]", "1.1"), ("image[s][0]", "1.2"), ("image[w][0]", "1.3")):
             self.assertEqual(d[key].split(".", 1)[1], f"{cell},{at},{at}", key)
+
+    def test_the_high_version_keeps_the_wire_height_and_draws_the_ground_two_steps_down(self):
+        fake = {name: mock.MagicMock() for name in ("sheetlib", "sheetlib.cells", "power_yard")}
+        fake_k = mock.MagicMock()
+        fake_k.H = 2.0
+        spec_type = collections.namedtuple("S", "height arms panels base sag")
+        fake_k.SPECS = {"275": spec_type(10.0, (6.0, 7.0, 8.0), 4, 2.0, 1.0)}
+        fake["power"] = fake_k
+        with mock.patch.dict(sys.modules, fake):
+            sys.modules.pop("power_scenic", None)
+            import power_scenic
+            with mock.patch.object(power_scenic, "replace", lambda s, **kw: s._replace(**kw)):
+                plain, z0 = power_scenic.lifted("275")
+                self.assertEqual((plain.height, z0), (10.0, 0.0))
+                high, z0 = power_scenic.lifted("275high")
+                self.assertEqual(z0, -4.0)
+                self.assertEqual((high.height, high.arms, high.panels), (14.0, (10.0, 11.0, 12.0), 6))
 
     def test_the_drawing_table_puts_wires_and_ends_where_the_dat_points(self):
         # 描く側は Blender（bpy）が要るので、描画の部品を差し替えて表だけを読む
