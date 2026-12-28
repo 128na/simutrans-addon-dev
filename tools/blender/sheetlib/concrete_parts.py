@@ -21,7 +21,7 @@ import math
 
 import bpy
 
-from .core import H, SLOPE_DZ, TILE, Vector, box, make_material, merge, mesh_object
+from .core import H, SCALE, SLOPE_DZ, TILE, Vector, box, make_material, merge, mesh_object
 
 PX_U, PX_Z = 0.157, 0.128  # 画面の 1px に当たる長さ（横・高さ）
 
@@ -100,20 +100,20 @@ class _Nodes:
         t = self.mul(v, 2 * math.pi / TILE)
         return [self.mul(self.op(kind, t), rad) for kind in ("COSINE", "SINE")]
 
-    def _noise4(self, a, b, scale, shift):
+    def _noise4(self, a, b, scale, shift, detail=0.0):
         n, c = self.tree.nodes.new("ShaderNodeTexNoise"), self.tree.nodes.new("ShaderNodeCombineXYZ")
         n.noise_dimensions = "4D"
-        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, 0.0
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, detail
         for i, v in enumerate((*a, b[0])):
             self.tree.links.new(v, c.inputs[i])
         self.tree.links.new(c.outputs[0], n.inputs["Vector"])
         self.tree.links.new(self.op("ADD", b[1], shift), n.inputs["W"])
         return n.outputs["Fac"]
 
-    def noise(self, scale, z=0.0):
+    def noise(self, scale, z=0.0, detail=0.0):
         """縦の面のむら。タイルの 1 辺を周期にしたノイズ（tiled_concrete_material と同じやり方）。z は高さで変わる速さ"""
         rad = TILE / (2 * math.pi)
-        return self._noise4(self._ring(self.x, rad), self._ring(self.y, rad), scale, self.mul(self.z, z))
+        return self._noise4(self._ring(self.x, rad), self._ring(self.y, rad), scale, self.mul(self.z, z), detail)
 
     def top_noise(self, scale, shift=0.0):
         """上を向いた面のむら。画面で丸いかたまりになる（かたまりは約 6.4 / scale px）。
@@ -155,7 +155,7 @@ def grass(rgb=(0.095, 0.375, 0.045), tan=(0.17, 0.33, 0.07)):
     return color
 
 
-def formwork(rgb, panel=None, lift=None, tone=0.07, line=0.22, cloud=0.04, streak=None, foot=None, cap=None, shade=None):
+def formwork(rgb, panel=None, lift=None, tone=0.07, line=0.22, cloud=0.04, streak=None, foot=None, cap=None, shade=None, mottle=0.0):
     """打ち放しのコンクリート。引数はどれも、None ならその模様を付けない
     panel: 型枠の幅（TILE の約数。2.5 = 16px）。境に 1px の縦の継ぎ目
     lift: 型枠の高さ（H の約数。H/2 = 8px）。境に 1px の横の継ぎ目（打ち継ぎの線）
@@ -166,6 +166,10 @@ def formwork(rgb, panel=None, lift=None, tone=0.07, line=0.22, cloud=0.04, strea
     shade: 帯の下の影 (影の上端の高さ, 影の厚み, 暗さ)"""
     def color(N):
         ks = [N.op("ADD", 1 - cloud, N.mul(N.step(N.noise(0.7, z=0.8), 0.35, 0.65), 2 * cloud))]
+        if mottle:  # 桁（tiled_concrete_material の TRACK_SURFACE）と同じ細かさのまだら（#1741）
+            # 面に沿う横の座標と高さで引く（noise は y と z が 1 つの軸に足され、背の高い壁で斜めの織り目になった）
+            n = N._noise4(N._ring(N.u, TILE / (2 * math.pi)), [N.z, N.mul(N.faces_x, 7.0)], (2.5 if SCALE == 1 else 5.0) * SCALE, 0.0, detail=2.0)
+            ks.append(N.op("ADD", 1 - mottle, N.mul(N.step(n, 0.35, 0.65), 2 * mottle)))
         row = 0.0
         if lift:
             row = N.op("FLOOR", N.op("DIVIDE", N.op("ADD", N.z, 1e-3), lift))
@@ -204,14 +208,14 @@ def above(z, low, high):
 def pier_color(top, head=1.06, ground=True):
     """高架の橋脚（pier_mesh と組む）。top は見える上端の高さ = 桁の下面（単位）。頭の帯 head（1.06 = 8px）を 1.08 倍に明るく、下に 1px の影と雨だれ、
     地際 0.9（7px）に汚れ（ground が偽なら付けない。下の段の橋脚の上に立つ柱）。橋脚は隣の升と半分ずつ描くので、升の境に来る継ぎ目は付けない"""
-    return formwork(CONCRETE_PIER, streak=(top - head - 0.19, 1.8, 0.18, 0.3), foot=(0.0, 0.9, 0.22) if ground else None,
-                    cap=(top - head, 1.08), shade=(top - head, 0.14, 0.30))
+    return formwork(CONCRETE_PIER, streak=(top - head - 0.19, 1.8, 0.18, 0.3), foot=(0.0, 1.6, 0.22) if ground else None,
+                    cap=(top - head, 1.08), shade=(top - head, 0.14, 0.30), mottle=0.12)
 
 
 def pillar_color():
     """橋の柱（1 段 H = 16px の絵を積み重ねる）。段の境に 1px の打ち継ぎの横線（暗さ 0.14）だけを引く。
     縦の継ぎ目と、板ごとの明るさの差は付けない（升目になり、タイル張りに見える）"""
-    return formwork(CONCRETE, lift=H, line=0.18)
+    return formwork(CONCRETE, lift=H, line=0.18, mottle=0.12)
 
 
 def surface(name, side, top=None, rough=0.92):
