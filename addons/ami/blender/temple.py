@@ -10,6 +10,7 @@
 import numpy as np
 import sheetlib as R
 import temple_sand
+import wa_materials
 import wa_parts
 from shrine_parts import STONE, UNDER, grid_slab, sag
 from sheetlib import station_parts as P
@@ -384,6 +385,6 @@ def _sand(path):
 
 def sheet(name="ami_temple_hall", roof="irimoya", ridge_m=17.0, scale=1.35):
     """シート name を描く。行 = 夏の奥・雪の奥・夏の足元の光・雪の足元の光、列 = 向き（正面が南・東・北・西）× マス（地図の y・x の小さい順）"""
-    wa_parts.sheet(name, SIZE, build(roof, ridge_m, scale))
+    wa_parts.sheet(name, SIZE, build(roof, ridge_m, scale), wa_materials.Look(wall=1.0))
     _sand(R.sheet_path(name + ".png"))
     _finish(R.sheet_path(name + ".png"))

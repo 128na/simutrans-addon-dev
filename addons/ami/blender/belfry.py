@@ -8,6 +8,7 @@
 import sheetlib as R
 import temple as T
 import temple_sand
+import wa_materials
 import wa_parts as W
 from mathutils import Vector
 from sheetlib import station_parts as P
@@ -31,6 +32,7 @@ HX, HY = 1.44, 1.14                # 軒の半分
 HIP, SLOPE_LO, SLOPE_HI = 0.46, 0.40, 0.88                       # 入母屋の隅の幅と、下・上の勾配
 FOOT, HEAD, POST = 0.84, 0.70, 0.105                             # 柱の足元・上の位置と、太さの半分
 BELL_R, BELL_H, BELL_Z = 0.40, 1.00, BZ + 0.36
+LOOK = wa_materials.Look(wood=1.2, wall=1.0, block=0.5)      # block = _base の目地の間隔
 BELL_SHIFT = 0.40                  # 鐘を寄せる量（世界座標の x と y の両方。画面の横で約 5px）
 
 
@@ -123,7 +125,7 @@ def build(m, layout):
 
 def sheet(name):
     """シート name を描く。行 = 夏・雪、列 = 向き（正面が南・東・北・西）。歩道の白砂のシートの後に描く（render_after.py）"""
-    W.sheet(name, (1, 1), build)
+    W.sheet(name, (1, 1), build, LOOK)
     path = R.sheet_path(name + ".png")
     out, floor = load_rgba8(path)[:2 * CELL].copy(), load_rgba8(R.sheet_path(T.SAND_SHEET))      # 灯が無いので、足元の光の行は捨てる
     for season, row in enumerate(T.SAND_ROWS):
