@@ -1502,6 +1502,7 @@ def sidewalk_torii_dat_text(name, material):
 AIRPORT_VALUES = dict(waytype="air", intro_year=1900, max_weight=20)
 AIRPORT_NAME_VALUES = {
     "taxiway": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),
+    "taxiway_apron": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),   # 大型の誘導路と同じ値（#1792）
     "shoulder": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=10),
     "outer": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
     # エプロン（#829。値は pak256 の pak256_apron・pak256_apron_line）。誘導路 25 > 誘導線付き 17 > エプロン 15 > 路肩 10:
@@ -1527,7 +1528,7 @@ def airport_dat_text(name, sheet):
     """空港の way の dat（waytype=air・system_type=0）。カーブはシートのカーブのセル（行 2 の列 5〜8）。雪の絵（[1]）は SIDEWALK_SNOW_ROWS 下の行"""
     kind = catalog.AIRPORT_WAYS[name][0]
     v = AIRPORT_NAME_VALUES[kind]
-    what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "shoulder": "誘導路の路肩（絵のための別の道）",
+    what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "taxiway_apron": "エプロンの中で使う大型の誘導路（曲がりの外側はエプロンの舗装）", "shoulder": "誘導路の路肩（絵のための別の道）",
             "outer": "誘導路の曲がりの外側の路肩の端（曲がりの外側の弧に路肩をつなぐ）",
             "runway": "大型の滑走路（中央の升。system_type=1。両脇に滑走路の路肩を敷く）", "rw_shoulder": "滑走路の路肩（絵のための別の道）",
             "apron": "エプロン（コンクリートの舗装）", "apron_line": "誘導線付きのエプロン（エプロンの舗装に黄色の誘導線）"}[kind]

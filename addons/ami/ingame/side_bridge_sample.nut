@@ -13,6 +13,7 @@ function way(n, a, b, p, q, ctrl = true) { tr(n + " " + a + "," + b, @() command
 function stop(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, g(x, y), building_desc_x(n))); }
 function ext(n, x, y, rot) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, g(x, y), building_desc_x(n), rot)); }
 local TX = "ami_taxiway_large", AP = "ami_apron", RW = "ami_runway_large";
+local TXA = "ami_taxiway_large_apron";   // エプロンの中の誘導路（#1792）。草の側（滑走路との間・格納庫の前）は TX
 local C = "ami_airport_concourse";
 local R = "ami_air_stop_large_bridge_right", L = "ami_air_stop_large_bridge_left";
 way(RW, -6, 18, 34, 18);
@@ -22,18 +23,18 @@ way(TX, -5, 14, -5, 7); stop("ami_air_stop_large", -5, 7);
 tr("hangar", @() command_x.build_station(pl, g(-8, 6), building_desc_x("ami_hangar_3x3"), 4));
 way(TX, -7, 14, -7, 8);
 tr("bay", @() command_x.build_depot(pl, g(-7, 8), building_desc_x("ami_hangar_3x3_bay")));
-way(TX, 2, 14, 2, 3); way(TX, 14, 14, 14, 1); way(TX, 14, 1, 31, 1); way(TX, 14, 12, 31, 12);
+way(TXA, 2, 14, 2, 3); way(TXA, 14, 14, 14, 1); way(TXA, 14, 1, 31, 1); way(TXA, 14, 12, 31, 12);
 local STANDS = [];
 // 南北の腕（x=8）: 西は右の版、東は左の版。どちらも南から北へ入る
 foreach (y in [2, 5, 8, 11]) {
-  way(TX, 2, y + 1, 6, y + 1); way(TX, 6, y + 1, 6, y);
-  way(TX, 14, y + 1, 10, y + 1); way(TX, 10, y + 1, 10, y);
+  way(TXA, 2, y + 1, 6, y + 1); way(TXA, 6, y + 1, 6, y);
+  way(TXA, 14, y + 1, 10, y + 1); way(TXA, 10, y + 1, 10, y);
   STANDS.append([6, y, R]); STANDS.append([10, y, L]);
 }
 // 東西の腕（y=7）: 北は左の版、南は右の版。どちらも東から西へ入る
 foreach (x in [18, 21, 24, 27]) {
-  way(TX, x + 1, 1, x + 1, 5); way(TX, x + 1, 5, x, 5);
-  way(TX, x + 1, 12, x + 1, 9); way(TX, x + 1, 9, x, 9);
+  way(TXA, x + 1, 1, x + 1, 5); way(TXA, x + 1, 5, x, 5);
+  way(TXA, x + 1, 12, x + 1, 9); way(TXA, x + 1, 9, x, 9);
   STANDS.append([x, 5, L]); STANDS.append([x, 9, R]);
 }
 foreach (s in STANDS) stop(s[2], s[0], s[1]);
@@ -44,7 +45,7 @@ foreach (x in [18, 21, 24, 27]) { ext("ami_airport_lounge", x, 6, 1); ext("ami_a
 for (local x = 18; x <= 28; x++) ext(C, x, 7, 4);
 ext(C + "_end", 17, 7, 1); ext(C + "_end", 29, 7, 4);
 // 残りのエプロン
-foreach (box in [[3, 1, 13, 13], [15, 2, 31, 11]])
+foreach (box in [[1, 0, 13, 13], [15, 0, 32, 13]])   // 誘導路の曲がりの外側まで敷く（エプロン版の舗装が草地にはみ出さない）
   for (local y = box[1]; y <= box[3]; y++)
     for (local x = box[0]; x <= box[2]; x++)
       if (tile(x, y).find_object(mo_way) == null && tile(x, y).find_object(mo_building) == null) way(AP, x, y, x, y);

@@ -205,6 +205,7 @@ class AirportWayTest(unittest.TestCase):
     def test_kind_and_side(self):
         self.assertEqual(catalog.AIRPORT_WAYS, {
             "ami_taxiway_large": ("taxiway", None),
+            "ami_taxiway_large_apron": ("taxiway_apron", None),
             "ami_taxiway_shoulder_back": ("shoulder", "back"),
             "ami_taxiway_shoulder_front": ("shoulder", "front"),
             "ami_taxiway_shoulder_outer_back": ("outer", "back"),

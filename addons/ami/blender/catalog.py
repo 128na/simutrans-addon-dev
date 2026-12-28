@@ -367,6 +367,8 @@ SIDEWALK = "ami_sidewalk"  # 歩道の way（道路の隣のタイルに敷く�
 # 空港の way（air。ADR 0025・#689）: 大型の誘導路（中央の升）と、誘導路の路肩（絵のための別の道。back = 北・西の脇、front = 南・東の脇）。
 # 形と寸法の元は pak256 の大型空港（docs/objects/airport.md）
 AIRPORT_TAXIWAY = "ami_taxiway_large"
+# エプロンの中で使う版（#1792）: 曲がりの外側を草でなくエプロンの舗装にする。ほかの形は大型の誘導路と同じ絵で、値も同じ
+AIRPORT_TAXIWAY_APRON = f"{PREFIX}taxiway_large_apron"
 AIRPORT_SHOULDER_SIDES = ("back", "front")
 AIRPORT_SHOULDERS = {f"{PREFIX}taxiway_shoulder_{_s}": _s for _s in AIRPORT_SHOULDER_SIDES}
 # 曲がりの外側の路肩の端（pak256 #613）: 曲がりの升の外側の脇の 2 升に 1 升ずつ引き、外側の弧に路肩をつなぐ
@@ -385,6 +387,7 @@ AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_appr
 # AIRPORT_NAME_VALUES）も種類で引く。描く側（render.py）と dat を書く側（ami_dat.py）の両方がこの表だけを読む。ami_dat.py は表に無い名前を引くと KeyError で止まる
 AIRPORT_WAYS = {
     AIRPORT_TAXIWAY: ("taxiway", None),
+    AIRPORT_TAXIWAY_APRON: ("taxiway_apron", None),
     **{_n: ("shoulder", _s) for _n, _s in AIRPORT_SHOULDERS.items()},
     **{_n: ("outer", _s) for _n, _s in AIRPORT_OUTERS.items()},
     AIRPORT_APRON: ("apron", None),

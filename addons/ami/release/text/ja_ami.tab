@@ -925,6 +925,8 @@ ami_stayed_road_front
 斜張橋の飾り・7 マス（道路用・手前の列）（AMI）
 ami_taxiway_large
 大型の誘導路（AMI）
+ami_taxiway_large_apron
+大型の誘導路・エプロン用（AMI）
 ami_taxiway_shoulder_back
 誘導路の路肩（東西の誘導路の北側・南北の誘導路の西側）（AMI）
 ami_taxiway_shoulder_front

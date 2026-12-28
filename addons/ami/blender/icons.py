@@ -601,6 +601,8 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
     if info["name"] in catalog.POWER_SCENIC:  # 受電設備はタイル 1 枚の絵（つなげない）。敷地が入る 1/3 で見せる
         return down(center_crop(layers(d, keys), 3 * ICON * SCALE), 3 * SCALE)
+    if info["name"] == catalog.AIRPORT_TAXIWAY_APRON:  # 直線は大型の誘導路と同じ絵なので、外側がエプロンの曲がりの升を 1/4 で見せる（#1792）
+        return down(center_crop(layers(d, [["image[nw][0]"]]), 4 * ICON * SCALE), 4 * SCALE)
     big = layers(d, keys, extend=True)
     if info["name"] == catalog.APRON_LIGHT:  # 照明塔（#1694）は、左上の「灯」に灯の列が隠れないように、右へ 5px 寄せる
         return np.roll(down(center_crop(big, 2 * ICON * SCALE), 2 * SCALE), 5, axis=1)  # 切り出しは中身を中心にするので、縮めた後でずらす
