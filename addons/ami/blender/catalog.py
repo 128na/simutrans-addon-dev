@@ -473,6 +473,10 @@ GREENERY_LAYOUTS = 4
 GREENERY_SEASONS = 5   # 本体の並び: 夏・秋・冬・春・雪
 # 木立（雑木と下草。#1462。ADR 0049）: type=cur の 1x1。名前 → sheetlib の grove.py の style。向き・季節の並びは植え込みと同じ
 GROVE_BUILDINGS = {f"{PREFIX}grove_{_k}": _k for _k in ("bright", "deep", "open")}
+# 田んぼ（#1761。ADR 0063）: type=cur の 1x1。名前 → blender/paddy.py の kind。向き 0・2 は畦が南北の辺（田は東西に長い）、1・3 は東西の辺。
+# end は外周の 3 辺に畦がある版（向き 0・1・2・3 で閉じる辺は 西・南・東・北）。hasa は秋だけ刈った田に稲架が立つ版。行は夏・秋・冬・春・雪
+PADDY_BUILDINGS = {f"{PREFIX}paddy": "paddy", f"{PREFIX}paddy_end": "end", f"{PREFIX}paddy_hasa": "hasa"}
+PADDY_LAYOUTS = 4
 # 和風の旅館（#1508。ADR 0053）: type=cur の建物。名前 → (ryokan.py の kind, (向き 0 の横, 縦), 1 マスの費用〔cost の値。100 が 1 cr〕)。
 # 向きは 4 つ（正面が南・東・北・西）。2 マスの garden は向きごとに横と縦が入れ替わる
 RYOKAN_BUILDINGS = {f"{PREFIX}ryokan_2f": ("a", (1, 1), 60000), f"{PREFIX}ryokan_3f": ("b", (1, 1), 90000),
@@ -928,6 +932,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
+    ("paddy", NameKind("rail", "田んぼ", speed=False)),  # 季節で替わる田んぼ（#1761）
     ("quay_stop(_left|_right)?$", NameKind("canal", "岸壁の護岸（船の停留所）", speed=False, icon="quay_stop", mark="岸")),  # #1638
     ("quay_light_stop$", NameKind("canal", "灯つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="灯")),  # #1659
     ("quay_cargo_stop$", NameKind("canal", "荷役の岸壁（船の停留所）", speed=False, icon="quay_stop", mark="荷")),  # #1691
