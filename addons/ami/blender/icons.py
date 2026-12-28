@@ -228,8 +228,7 @@ def cell_rgba(sheet, r, c):
                      *catalog.SIDEWALK_TREES, *catalog.SIDEWALK_HEDGES, *catalog.SIDEWALK_FLOWERS,
                      *(f"{w}{light}" for w in catalog.ROAD_PLANTERS.values() for light in ("", "_light")),
                      *catalog.ROAD_MEDIAN_PLANTS.values(), f"{catalog.ROAD_MEDIAN_PLANTS['hedge']}_light",
-                     *catalog.POLE_CATENARY.values(), *catalog.WOODPOLE_CATENARY.values(), *catalog.GATE_CATENARY.values(),  # 架線柱の根元の地面の影（#1806）
-                     catalog.POLE_TWIN_CATENARY, catalog.WOODPOLE_TWIN_CATENARY, catalog.GATE_TWIN_CATENARY)
+                     *catalog.POLE_CATENARY.values(), *catalog.WOODPOLE_CATENARY.values(), *catalog.GATE_CATENARY.values())  # 架線柱の根元の地面の影（#1806）。斜め 2 本用の絵もこのシート
     if sheet in ground_shadow:  # 影（半透明の黒）も同じ。黒い画素だけを除き、ほかの半透明と物の体は残す
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) == 0)
     x[clear, 3] = 0
