@@ -156,6 +156,13 @@ def taxiway_colour(r, u, v, rim=TX_RIM):
     return YELLOW if through or _on_turn(r, u, v) else ASPHALT  # T 字・十字: 向かい合う辺はまっすぐ、隣り合う辺は弧（#1764）
 
 
+def taxiway_apron_colour(r, u, v):
+    """エプロンの中で使う誘導路（#1792）: 曲がりの舗装の弧（半径 1 升）より外と、その内側の路肩の細い縁を、エプロンの舗装にする。
+    ほかの形（直線・行き止まり・T 字・十字・単独）は升いっぱいが舗装なので、大型の誘導路と同じ絵になる"""
+    c = taxiway_colour(r, u, v)
+    return apron_colour(u, v) if c in (None, SHOULDER) else c
+
+
 def _turns(r):
     """つながる辺のうち、隣り合う 2 辺の組（曲がれる向き）の角の ribi"""
     return [a | b for a, b in ((N, E), (E, S), (S, W), (W, N)) if r & a and r & b]
@@ -372,6 +379,7 @@ KINDS = {
     "apron_line": lambda side: (lambda r, u, v: apron_line_colour(r, u, v)),
     "outer": lambda side: (lambda r, u, v: outer_colour(side, r, u, v)),
     "taxiway": lambda side: (lambda r, u, v: taxiway_colour(r, u, v)),
+    "taxiway_apron": lambda side: (lambda r, u, v: taxiway_apron_colour(r, u, v)),
     "bend": lambda side: (lambda r, u, v: taxiway_colour(r, u, v, TX_W)),   # 外側の路肩を幅いっぱいに描いた曲がりの升。シートには出さず、_bend_fill が切り出す
     "shoulder": lambda side: (lambda r, u, v: shoulder_colour(side, r, u, v)),
 }
@@ -560,7 +568,7 @@ def _bands(kind, side, r):
         ns = side[0] == "ns"
         inner = next(OPP[b] for b in arms(r) if (OPP[b] in (E, W)) == ns) if is_corner(r) else _inner_side(side[1], ns)
         return [(0.5 + dist_from(inner, U, V), _rubber_wave(side[0]))], None
-    return [], _taxi_distance(r) if kind in ("taxiway", "apron_line") else None
+    return [], _taxi_distance(r) if kind in ("taxiway", "taxiway_apron", "apron_line") else None
 
 
 def _outer_bank(side, r):
@@ -754,7 +762,7 @@ def _lamps(kind, side, r):
             m = KINDS[kind](side)(r, u, v)
             if m == WHITE or (m == ASPHALT and len(a_) == 1):   # 誘導路の口は縁の線が切れるので置かない（端の升は線の外でも置く）
                 out.append(("light_white", u, v, 2, 2))
-    if kind == "taxiway" and a_:
+    if kind in ("taxiway", "taxiway_apron") and a_:
         if is_corner(r):
             cu, cv = (1.0 if r & E else 0.0), (0.0 if r & N else 1.0)
             for th in (math.pi / 8, 3 * math.pi / 8):
