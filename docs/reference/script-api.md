@@ -80,6 +80,7 @@
 | `building_desc_x.get_building_list(building_desc_x.depot)` | 車庫だけではない。停留所・駅の建物・港も同じ一覧で返る（AMI では `ami_stop_rotary_*`・`ami_tollgate_*`・`ami_tram_platform*`・`ami_rail_yard`）。`waytype` や名前の接頭辞だけで選ぶと停留所に当たり、`build_depot` が「No depot provided」で失敗する。**車庫は名前で選ぶ**。名前を決め打ちにできないときは `d.get_type() == building_desc_x.depot` でも絞る。並びは貨物の種類・容量・レベル・名前の順なので、pak128 と AMI を入れた状態では waytype の先頭は車庫だが、pak に依る | `bauer/hausbauer.cc` の `get_list`（`depot` も `station_building` を返す）・`compare_station_desc`。ゲーム（OTRP v64、pak128 と AMI の pak）で一覧と `get_type()` を出して確認（2026-12-24、#1249） |
 | `command_x.build_depot(pl, pos, depot_desc)`（路面軌道の車庫） | 併用軌道の車庫は道路のマスに建たない（way が 2 本あるマスは「Tile not empty.」）。見本では車庫の手前のマスから道路を敷く | `simtool.cc` の `tool_build_depot_t::tool_depot_aux`（`has_two_ways()`。OTRP-KUTAv6 の f201998、コードの読み。2026-12-22）。作り方の例は `addons/ami/ingame/tram_platform_sample.nut`（#1092） |
 | `depot.start_convoy(pl, cnv)` | 後ろに連結が要る車両（`can_be_last()` が偽）は、1 両のままだと車庫から出ない。**シングルプレイでは、出庫しなくても `start_convoy` は true を返す**。最後尾になれる車両（`get_successors()` から選ぶ）まで足してから出し、直後に `cnv.is_in_depot()` が偽かを見る（出た編成は同じ呼び出しの中で車庫を離れる。行き先が 1 つだけで別の車庫のときは、そちらの車庫へ移るので真のまま） | `simdepot.cc` の `start_convoi`・`can_start_convoi`（`pruefe_alle()` が偽なら出さない）・`simconvoi.cc` の `convoi_t::pruefe_alle`・`start`、`simconvoi.h` の `in_depot`・`script/api/api_command.cc` の `param<call_tool_init>::push`（ネットワークでなければ true。OTRP-KUTAv6 の f201998、コードの読み。2026-12-22）。作り方の例は `tram_platform_sample.nut` の `start_convoy`（#1092） |
+| 高架の上で車両を走らせる | 高架の way の端に車庫を建てられるので、台地を作らずに出庫できる | ゲームで確認（OTRPv64、2026-12-28、#1767。[記録](../records/2026-12-28_ami-scenic-power-line-high.md)） |
 
 ## 8. 台地へ上る坂を作る
 
@@ -139,6 +140,8 @@
 | 呼び方 | 挙動 | 根拠 |
 |---|---|---|
 | `command_x(tool_build_way).work(pl, 始点, 終点, "<名前>,1,0,0,0,1,0,1")` | 引数の最後の `1` が高さ固定。高さは始点の高さ + 高架の段（+ 4 番目の値の段の指定）で、地面の坂に沿わない。終点は平面の位置だけが使われる。経路の地面がその高さに届くか隙間が足りないと、空文字で断られる（低い所を始点にすると起きやすい）。高い台を始点にする | 本体の `simtool.cc` の `tool_build_way_t::is_fixed_height_mode`・`calc_fixed_height` と `bauer/wegbauer.cc` の経路の探索（OTRP-KUTAv6 の c0e87f65a、コードの読み）。ゲームで確認（OTRPv64、2026-12-26、#1493。懸垂式モノレールを 22 マス渡し、車両が往復した） |
+| `command_x.build_road` などの表の引数の `height_offset` | 既定の高架の高さ（pak128 は 2 段）に足す段数。2 にすると地面から +4。道具の窓の「height offset」と同じ値 | 本体の `script/api/api_command.cc` の `height_offset` と `simtool.cc` の `calc_fixed_height`（OTRP-KUTAv6 の c0e87f65a、コードの読み）。ゲームで確認（OTRPv64、2026-12-28、#1767。[記録](../records/2026-12-28_ami-scenic-power-line-high.md)） |
+| 高架の way の上に置く標識を、画面で手で押す | 地面でなく way の高さを押す。地面を押すと「ここには信号機を設置できません」になる | ゲームで `gui.click` で確認（OTRPv64、2026-12-28、pak128 の等倍。地面の 32px 上。#1767。[記録](../records/2026-12-28_ami-scenic-power-line.md)） |
 
 ## 17. 歩行者を道に出す
 
@@ -177,6 +180,7 @@
 |---|---|---|
 | Squirrel の変数の名前に `base` を使う | 予約語なので、台本の構文エラーになる | ゲームで確認（2026-12-27、OTRPv64、#1594） |
 | `command_x.build_station` の向きの引数 | ribi（`dir` の値）を渡す | ゲームで確認（同上） |
+| `command_x.build_station` で AMI の搭乗待合（`ami_airport_lounge`）を建てる向き | 駐機場がある側の ribi を渡す（待合が駐機場の西なら東 = 2） | 台本 `addons/ami/ingame/airport_international_sample.nut`。ゲームで確認（OTRPv64、2026-12-28、#1768） |
 | 同じマスに、同じ速さの way-object を重ねて建てる | Ctrl を押さない建設（`command_x.build_wayobj`）では置き換わらない（前の物が残る） | ゲームで確認（同上） |
 | `command_x.build_bridge`（始点と終点）と `command_x.build_bridge_at`（端の 1 点） | `build_bridge` は Ctrl を押して架けた形で、高い橋を先に選ぶ（岸の上に坂を作って上げる）。`build_bridge_at` は道の端を 1 回押して架けた形（Ctrl なし）。橋の上の way の違いは [AMI の道路の作り](../../addons/ami/docs/objects/road.md) | 本体の `script/api/api_command.cc` の `build_bridge`（フラグ 2 = Ctrl）・`build_bridge_at`（0）、`simtool.cc` の `tool_build_bridge_t::do_work`、`bauer/brueckenbauer.cc` の `find_end_pos` の `high_bridge`（OTRP-KUTAv6 の `c0e87f65a`、コードの読み）。岸の坂はゲームで確認（2026-12-27、OTRPv64、#1594） |
 
