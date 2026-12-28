@@ -44,7 +44,9 @@ TALL = {"ami_hangar_3x3", "ami_hangar_3x3_bay", "ami_rail_station_glass", "ami_r
         "ami_rail_station_block", "ami_rail_station_slab", "ami_rail_station_tower",
         "ami_ropeway_base", "ami_ropeway_summit", "ami_ropeway_hall",  # ロープウェイの駅（#1513）は索の滑車を掛ける背の高い 1 つの建物で、箱を積まない
         "ami_control_tower",  # 地方空港の管制塔（#1692。屋根の頂 25m の 1 つの建物）も同じ
-        "ami_airport_terminal_hall"}  # 大型空港の中央棟（#1768。屋根の頂 22.8m の 4×3 升の 1 つの建物を升で切る）も同じ
+        "ami_airport_terminal_hall",  # 大型空港の中央棟（#1768。屋根の頂 22.8m の 4×3 升の 1 つの建物を升で切る）も同じ
+        # 新交通の駅の橋と階段（#1766）は、地面の 2 段上の床と屋根が道路をまたぐ 1 つの建物で、箱を積まない（ゲームの画面で隣との欠けは無かった）
+        "ami_guideway_footbridge", "ami_guideway_footbridge_stairs_right", "ami_guideway_footbridge_stairs_left"}
 # 線路をまたぐ橋の高さ（手前の絵の上端は y9）の 1 つの建物（#1330）は、六角形は見ず、本体が段を数える奥の絵の上端だけを見る（名前 → 上端の下限。pak128 の数）。
 # 今の上端は y22 で 2 段。これより上だと 3 段になり、docs/objects/station.md の高架の説明が合わなくなる
 # 都市の駅の建物の庇と柱（#1455）も同じ見方にする。上端は y28〜33 で 2 段。3 段になると、上に高架を引けるという説明が合わなくなる

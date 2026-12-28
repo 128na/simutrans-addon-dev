@@ -510,7 +510,11 @@ TUNNEL_ONLY_WAYS = {**UNDERGROUND_WAYS, POWER_UNDER: POWER_TUNNEL}  # 地上に�
 # 向きは 4 つ（門が南・東・北・西）
 POWER_YARDS = {f"{PREFIX}power_substation_1x1": ("small", 1, 40000), f"{PREFIX}power_substation_2x2": ("large", 2, 40000)}
 POWER_YARD_LAYOUTS = 4
-POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275"}  # 名前 → 電圧（アイコンの数字）
+# 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way と、直線に立てる鉄塔の標識。電気はつながない。名前 → power.py の段階（SPECS の鍵。高架越え用は鍵の末尾に high）
+POWER_SCENIC = {f"{PREFIX}power_scenic_{_k.replace('high', '_high')}": _k for _k in ("66", "275", "275high")}
+POWER_SCENIC_TOWERS = {f"{_n}_tower": _k for _n, _k in POWER_SCENIC.items()}
+POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275",
+            **{_n: _k.removesuffix("high") for _n, _k in {**POWER_SCENIC, **POWER_SCENIC_TOWERS}.items()}}  # 名前 → 電圧（アイコンの数字）
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -723,6 +727,9 @@ GUIDEWAY_NOPILLAR = f"{PREFIX}guideway_nopillar"  # 柱なし（交差点の上�
 GUIDEWAY_CAR = f"{PREFIX}guideway_car"  # 車両（長さ 8。自由に連結できる）
 GUIDEWAY_STATION = f"{PREFIX}guideway_station"  # 高架駅（相対式。屋根は両側のホーム。#1703・#1730）
 GUIDEWAY_SIGNAL = f"{PREFIX}guideway_signal"  # 信号機（中央の通路に立つ小さな柱。#1734）
+GUIDEWAY_FOOTBRIDGE = f"{PREFIX}guideway_footbridge"  # 駅の橋。道路の升のバス停（#1766）
+# 駅の橋の階段。歩道の升の停留所で、橋を出て右へ降りる物と左へ降りる物（#1766）
+GUIDEWAY_FOOTBRIDGE_STAIRS = (f"{PREFIX}guideway_footbridge_stairs_right", f"{PREFIX}guideway_footbridge_stairs_left")
 
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
           Depot("canal", "water"), Depot("maglev", "maglev_track"),  # リニア（#371）
@@ -922,6 +929,11 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("power_275_tunnel$", NameKind("power", "地中送電線の坑口")),
     ("power_275_under$", NameKind("power", "地中送電線の洞道")),
     ("power_substation_", NameKind("power", "変電設備", speed=False)),
+    ("power_scenic_66_tower$", NameKind("power", "送電線の鉄塔（景観用）", speed=False, mark="66")),  # #1767
+    ("power_scenic_275_tower$", NameKind("power", "送電線の鉄塔（景観用）", speed=False, mark="275")),
+    ("power_scenic_275_high_tower$", NameKind("power", "送電線の鉄塔（景観用・高架越え用）", speed=False, mark="275")),
+    ("power_scenic_275_high$", NameKind("power", "送電線（景観用・高架越え用）")),
+    ("power_scenic_", NameKind("power", "送電線（景観用）")),
     ("power_", NameKind("power", "送電線")),
     ("viaduct_", NameKind("rail", "高架下の建物", speed=False)),  # 高架の下の店・改札口・駐輪場（#1183）
     ("deck_elevator_", NameKind("road", "歩行者デッキのエレベーター", speed=False)),  # デッキの隣に建てるエレベーター棟（#1453）
@@ -942,6 +954,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("guideway_car$", NameKind("monorail", "新交通の車両", speed=False)),
     ("guideway_station$", NameKind("monorail", "新交通の高架駅", speed=False, icon="platform", mark="駅")),
     ("guideway_signal$", NameKind("monorail", "新交通の信号機", speed=False, mark="信")),  # #1734
+    ("guideway_footbridge$", NameKind("road", "新交通の駅の橋", speed=False, icon="guideway_footbridge", mark="橋")),  # #1766
+    ("guideway_footbridge_stairs_(right|left)$", NameKind("canal", "新交通の駅の橋の階段", speed=False, icon="guideway_footbridge", mark="段")),  # #1766
     ("tram", NameKind("tram")),
     ("road_expressway", NameKind("expwy")),
     ("road_pole_", NameKind("road", "道路の電柱", mark="柱")),  # #662（電化はしない）
@@ -1085,6 +1099,7 @@ SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIR
                    **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_TERMINALS, AIRPORT_HALL), _AIRPORT_BUILDING_256),
                    GUIDEWAY_STATION: "pak128 の大きさだけを描いた（#1703。256 の絵は後の版）",
                    GUIDEWAY_SIGNAL: "pak128 の大きさだけを描いた（#1734。256 の絵は後の版）",
+                   **dict.fromkeys((GUIDEWAY_FOOTBRIDGE, *GUIDEWAY_FOOTBRIDGE_STAIRS), "pak128 の大きさだけを描いた（#1766。256 の絵は後の版）"),
                    APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
                    **dict.fromkeys((*GROUND_VEHICLES, FIRE_STATION), "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1693）"),
                    **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）"),

@@ -984,6 +984,43 @@ def power_line_dat_text(name):
     return NL.join(out) + NL
 
 
+# 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way。topspeed は 1 にする: 道具は ctrl なしなら速い way を残すので、この線を
+# 本物のモノレールの way の上に引いても置き換わらない（simtool.cc の calc_route の set_keep_existing_faster_ways）。本体の既定のモノレールの way の
+# 候補にはなるが、既定はモノレールのタブを出すかの判断にしか使われない（bauer/wegbauer.cc の set_default、gui の default_monorail）。費用と維持費は今の同じ電圧の送電線と同じ
+POWER_SCENIC_VALUES = {"66": dict(intro_year=1911, cost=20000, maintenance=15, topspeed=1),
+                       "275": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1),
+                       "275high": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1)}
+POWER_SCENIC_TOWER_COST = {"66": 8000, "275": 14000, "275high": 14000}
+# dat のキー → シートの (行, 列)。夏の行に 4 を足すと雪（power_scenic.py の CELLS）。斜めの列の絵は、曲がりと同じ鉄塔
+POWER_SCENIC_KEYS = tuple((k, r, c) for k, r, c in POWER_LINE_KEYS if not k.startswith("diagonal")) + tuple(
+    (f"diagonal[{d}]", 1, c) for d, c in (("ne", 4), ("nw", 5), ("se", 6), ("sw", 7)))
+
+
+def power_scenic_dat_text(name):
+    """景観用の送電線（#1767）の way の dat。高架の升は地面より上にあるので、位置合わせを 32px 下げて、地上の線と同じ高さに描く"""
+    v = POWER_SCENIC_VALUES[catalog.POWER_SCENIC[name]]
+    def offset(r=None, c=None):
+        return f"{-64 * sheet_settings.SCALE},{-(64 + catalog.POWER_LINE_LOWER.get((r, c), 0)) * sheet_settings.SCALE}"
+
+    out = _head(f"# AMI: {name}（CC BY 4.0）。景観用の送電線。シートは blender/render.py が描く（power_scenic.py）", "way", name, v["intro_year"],
+                after=[*_way_values(dict(v, waytype="monorail_track")), "system_type=1", "clip_below=0",
+                       f"icon=> {name}.0.7", f"cursor={name}.2.6,{offset()}"])
+    for snow in (0, 1):
+        out += [f"{key}[{snow}]={name}.{r + 4 * snow}.{c},{offset(r, c)}" for key, r, c in POWER_SCENIC_KEYS]
+    return NL.join(out) + NL
+
+
+def power_scenic_tower_dat_text(name):
+    """景観用の鉄塔の標識の dat。標識は image[0]=北・[1]=南・[2]=西・[3]=東で、直線のマスは 2 向きとも描くので、片方にだけ鉄塔を置く"""
+    offset = f"{-64 * sheet_settings.SCALE},{-64 * sheet_settings.SCALE}"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。景観用の送電線の鉄塔。シートは blender/render.py が描く（power_scenic.py）", "roadsign", name,
+                POWER_SCENIC_VALUES[catalog.POWER_SCENIC_TOWERS[name]]["intro_year"], before=["waytype=monorail_track"],
+                after=[f"cost={POWER_SCENIC_TOWER_COST[catalog.POWER_SCENIC_TOWERS[name]]}", "offset_left=0",
+                       f"icon=> {name}.0.2", f"cursor={name}.0.3,{offset}"])
+    out += [f"image[0]={name}.0.0,{offset}", "image[1]=-", f"image[2]={name}.0.1,{offset}", "image[3]=-"]
+    return NL.join(out) + NL
+
+
 # 送電線の橋・坑口・洞道（#1523。ADR 0055）。topspeed は 275kV の線と同じ 1275: 線の無い所へ橋を架けたとき、本体は「橋の topspeed を超えない
 # 一番速い線」を端に敷くので（bauer/brueckenbauer.cc）、275kV の線になる。pak128 の橋・トンネル（999）の道具が選ぶ線は変わらない
 # 地下の維持費は 700（pak128 の PowerTunnel）より大きくする: 地下に変電所を建てると、本体は維持費の最も低い送電線のトンネルを選ぶ（simtool.cc）
@@ -2222,6 +2259,19 @@ def guideway_station_dat_text(name):
                          "monorail_track", STATION_STOP_VALUES, "1,1,8", (0, 8), (0, 9), cells, enables=STATION_ENABLES, offset=ROPEWAY_OFFSET)
 
 
+# 駅の橋（#1766）。橋は道路の升のバス停、階段は歩道（船の way）の升の停留所。16 配置: ビット 0 = way の向き、ビット 3 = 側
+# （橋は道路の両側へ同じ形なので使わない。階段は降りる向き）。値は AMI の小さいバス停（駅前ロータリー）と同じで、cost・maintenance は書かない
+def guideway_footbridge_dat_text(name):
+    stairs = name in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS
+    columns = 4 if stairs else 2
+    cells = [(key, layout, 0, 0, season, (2 * season + row, (layout & 1) + (2 if stairs and layout & 8 else 0)))
+             for row, key in enumerate(("backimage", "frontimage")) for layout in range(16) for season in (0, 1)]
+    what = "新交通の駅の橋の階段。歩道の升に置く" if stairs else "新交通の駅の橋。道路の升に置くバス停"
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（guideway_footbridge.py）", name, 1900, "stop",
+                         "water" if stairs else "road", ROTARY_STOP_VALUES, "1,1,16", (0, columns), (0, columns + 1), cells,
+                         enables=("enables_pax=1", "enables_post=1"), offset=ROPEWAY_OFFSET)
+
+
 def raise_cursor(text):
     """dat の文の cursor= の offset を check_lib.CURSOR_RAISE だけ上げる（roadsign は上げない。#1411）。書き出す直前に通すので、
     物ごとの dat の作り方は置く絵と同じ offset のままでよい"""
@@ -2395,6 +2445,10 @@ def write_all():
         put(name, onsen_dat_text(name))
     for name in catalog.POWER_LINES:
         put(name, power_line_dat_text(name))
+    for name in catalog.POWER_SCENIC:
+        put(name, power_scenic_dat_text(name))
+    for name in catalog.POWER_SCENIC_TOWERS:
+        put(name, power_scenic_tower_dat_text(name))
     put(catalog.POWER_BRIDGE, power_bridge_dat_text())
     put(catalog.POWER_TUNNEL, power_tunnel_dat_text())
     put(catalog.POWER_UNDER, power_under_dat_text())
@@ -2481,6 +2535,8 @@ def write_all():
     put(catalog.GUIDEWAY_CAR, guideway_vehicle_dat_text(catalog.GUIDEWAY_CAR))
     put(catalog.GUIDEWAY_STATION, guideway_station_dat_text(catalog.GUIDEWAY_STATION))
     put(catalog.GUIDEWAY_SIGNAL, guideway_signal_dat_text(catalog.GUIDEWAY_SIGNAL))
+    for name in (catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):
+        put(name, guideway_footbridge_dat_text(name))
     for name, key in catalog.ROADSIGNS.items():
         put(name, roadsign_dat_text(name, key))
     for name, one_way in catalog.ROADSIGN_CROSSWALKS.items():

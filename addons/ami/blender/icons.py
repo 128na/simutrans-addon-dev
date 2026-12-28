@@ -136,6 +136,9 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[6][0][0][0][0][0]"]]
     if d["name"] == catalog.GUIDEWAY_STATION:  # 新交通の高架駅（#1703）: 南北の両端を切った形に手前の柵を重ねる
         return [["backimage[6][0][0][0][0][0]", "frontimage[6][0][0][0][0][0]"]]
+    if kind == "guideway_footbridge":  # 新交通の駅の橋（#1766）: 橋は南北にまたぐ形、階段は道が東西・ビット 3 の形（屋根と柵が斜めに見える）の奥と手前
+        layout = 9 if d["name"] in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS else 1
+        return [[f"{key}[{layout}][0][0][0][0][0]" for key in ("backimage", "frontimage")]]
     if d["name"] in catalog.RAIL_CANOPIES:  # 上屋つき（#1330）: 奥の絵の床は、手前の光が重なって元の色になる（#1419）ので、光も重ねる
         return [["backimage[6][0][0][0][0][0]", "frontimage[6][0][0][0][0][0]"]]
     if kind == "platform":  # プラットホーム（#691）: 1 タイルの南北の線路（layout 6。両端にスロープ。西の側）の奥の絵
@@ -184,6 +187,8 @@ def picture_keys(d, kind, for_cursor):
             [["backdiagonal[nw]", "frontdiagonal[nw]", "backdiagonal[se]", "frontdiagonal[se]"]]
     if d["obj"] == "bridge":  # 温泉街の橋（#1594）: 歩道の仲間（kind は sidewalk）で、絵のキーは橋の物
         return [["backimage[ns][0]", "frontimage[ns][0]"]]
+    if d["name"] in catalog.POWER_SCENIC:  # 景観用の送電線（#1767）: 直線は電線だけなので、末端の受電設備の絵（南から電線が来る形）
+        return [["image[s][0]"]]
     return [["image[ns][0]", "frontimage[ns][0]"]]
 
 
@@ -589,9 +594,13 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
     if info["kind"] == "shelter_stop":
         return shelter_picture(layers(d, keys))
+    if info["kind"] == "guideway_footbridge":  # 升より高く長いので、1/4 で全体を見せる（#1766）
+        return down(center_crop(layers(d, keys, extend=True), 4 * ICON * SCALE), 4 * SCALE)
     if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS or info["name"] in catalog.SIDEWALK_WA_LAMPS or info["name"] == catalog.QUAY_LIGHT:  # 石灯籠・行灯も同じ（#1506）
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
+    if info["name"] in catalog.POWER_SCENIC:  # 受電設備はタイル 1 枚の絵（つなげない）。敷地が入る 1/3 で見せる
+        return down(center_crop(layers(d, keys), 3 * ICON * SCALE), 3 * SCALE)
     big = layers(d, keys, extend=True)
     if info["name"] == catalog.APRON_LIGHT:  # 照明塔（#1694）は、左上の「灯」に灯の列が隠れないように、右へ 5px 寄せる
         return np.roll(down(center_crop(big, 2 * ICON * SCALE), 2 * SCALE), 5, axis=1)  # 切り出しは中身を中心にするので、縮めた後でずらす

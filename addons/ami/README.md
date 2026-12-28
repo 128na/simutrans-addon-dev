@@ -108,7 +108,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道橋（階段） | `ami_sidewalk_bridge_stairs`（地上から高架の歩道へ上がる階段の橋。歩道用。長さ 7 マスまで）。#1596。[「作り」](docs/objects/sidewalk-stairs-bridge.md) |
 | 和風の旅館 | `ami_ryokan_2f`・`ami_ryokan_3f`・`ami_ryokan_copper`（1×1）・`ami_ryokan_garden`（庭のある 1×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1508・ADR 0053。[「作り」](docs/objects/ryokan.md) |
 | 湯けむり・足湯・源泉のやぐら | `ami_footbath_gable`・`ami_footbath_pavilion`（足湯）・`ami_onsen_derrick`・`ami_onsen_wellhouse`（源泉のやぐら）・`ami_onsen_spring`（湯口）。名所の建物（公共事業者）。4 向き、湯気は 8 コマで動く。#1509・ADR 0053。[「作り」](docs/objects/onsen.md) |
-| 高圧の送電線 | `ami_power_66p`（鋼管の柱）・`ami_power_66`・`ami_power_275`・`ami_power_500`・`ami_power_500r`（赤白）。橋（川や谷を越える径間）`ami_power_275_bridge`、地下 `ami_power_275_tunnel`（坑口。中の洞道は `ami_power_275_under`）。waytype は `power`。2 マスおきに鉄塔が立つ。見た目だけの変電設備 `ami_power_substation_1x1`・`ami_power_substation_2x2`（名所の建物。4 向き、雪と夜の灯の絵）。#1523・ADR 0055。[「作り」](docs/objects/power.md) |
+| 高圧の送電線 | `ami_power_66p`（鋼管の柱）・`ami_power_66`・`ami_power_275`・`ami_power_500`・`ami_power_500r`（赤白）。橋（川や谷を越える径間）`ami_power_275_bridge`、地下 `ami_power_275_tunnel`（坑口。中の洞道は `ami_power_275_under`）。waytype は `power`。2 マスおきに鉄塔が立つ。見た目だけの変電設備 `ami_power_substation_1x1`・`ami_power_substation_2x2`（名所の建物。4 向き、雪と夜の灯の絵）。景観用の版（電気は送らない。地上の道路・線路を越えて敷ける）は、モノレールの高架の way `ami_power_scenic_66`・`ami_power_scenic_275`・`ami_power_scenic_275_high`（高架越え用）と鉄塔の標識 `ami_power_scenic_66_tower`・`ami_power_scenic_275_tower`・`ami_power_scenic_275_high_tower`。#1523・#1767・ADR 0055。[「作り」](docs/objects/power.md) |
 | 公園の木立 | `ami_grove_{bright,deep,open}`（雑木林・常緑の混じる木立・疎らな木立）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1462・ADR 0049 |
 | 漁港の荷さばき場 | `ami_market_fish`・`ami_market_cart`・`ami_market_empty`（1×1。魚箱・台車と台はかり・荷なし）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。同じ向きで並べると 1 棟につながる。#1645。[「作り」](docs/objects/market.md) |
 | 社殿と手水舎 | `ami_shrine_wood`・`ami_shrine_red`・`ami_chozuya_wood`・`ami_chozuya_red`（1×1。素木と朱塗り）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1510・ADR 0053。[「作り」](docs/objects/shrine.md) |
@@ -128,7 +128,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 水路の踏切 | `ami_crossing_<線路\|道路>_canal`（例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。#117・#1056）。渡る水の道は pak128 の運河か `ami_canal_scenic` |
 | 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。道路には歩道の `road_sidewalk` も入る。#663） |
 | ロープウェイ（`ami_ropeway.pak`。全部入りの `ami.pak` には入れない） | 索（monorail の way）・支柱・山麓と山頂の駅・駅舎・ゴンドラ（#1513・ADR 0056。[作り](docs/objects/ropeway.md)。名前は `ami_ropeway_*`） |
-| 新交通（`ami_guideway.pak`。全部入りの `ami.pak` には入れない。v1.20 から配る） | 高架の軌道（monorail の way。柱つきと柱なし）と車両（#1702）、高架駅（`ami_guideway_station`。#1703）、信号機（`ami_guideway_signal`。#1734）。[ADR 0061](../../docs/adr/0061-ami-add-guideway-transit.md)、[作り](docs/objects/guideway.md)、名前は `ami_guideway_*` |
+| 新交通（`ami_guideway.pak`。全部入りの `ami.pak` には入れない。v1.20 から配る） | 高架の軌道（monorail の way。柱つきと柱なし）と車両（#1702）、高架駅（`ami_guideway_station`。#1703）、信号機（`ami_guideway_signal`。#1734）、駅から道路をまたいで歩道へ降りる橋と階段（`ami_guideway_footbridge`・`_stairs_right`・`_stairs_left`。#1766）。[ADR 0061](../../docs/adr/0061-ami-add-guideway-transit.md)、[作り](docs/objects/guideway.md)、名前は `ami_guideway_*` |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |

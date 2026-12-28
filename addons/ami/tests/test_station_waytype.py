@@ -31,6 +31,12 @@ WAYTYPE_BY_HEAD = {
     "ami_tollgate_": "road",
     "ami_tram_": "tram_track",
 }
+# 名前の頭の決まりから外れる物。新交通の駅の橋は道路の升のバス停、階段は歩道（船の way）の升の停留所（#1766）
+WAYTYPE_BY_NAME = {
+    "ami_guideway_footbridge": "road",
+    "ami_guideway_footbridge_stairs_right": "water",
+    "ami_guideway_footbridge_stairs_left": "water",
+}
 
 
 def station_objects(path):
@@ -57,7 +63,7 @@ class StationWaytypeTest(unittest.TestCase):
                     with self.subTest(folder=folder, name=name):
                         heads = [h for h in WAYTYPE_BY_HEAD if name.startswith(h)]
                         self.assertEqual(len(heads), 1, "名前の頭が WAYTYPE_BY_HEAD に無い")
-                        self.assertEqual(waytype, WAYTYPE_BY_HEAD[heads[0]])
+                        self.assertEqual(waytype, WAYTYPE_BY_NAME.get(name, WAYTYPE_BY_HEAD[heads[0]]))
                         used.setdefault(folder, set()).add(heads[0])
         # dat を読めていないと上の確かめが何も見ずに通るので、各フォルダで見つかることと、表の全部の行に当たる物があることも見る
         # （空港の物は src256/ に無いので、全部の行は src/ と合わせて見る）

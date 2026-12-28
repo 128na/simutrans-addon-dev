@@ -1347,6 +1347,18 @@ ami_onsen_spring
 Steaming rock spring\n\n(AMI)
 ami_power_66
 Power line 66 kV (lattice tower) (AMI)
+ami_power_scenic_66
+Scenery power line 66 kV (AMI)
+ami_power_scenic_66_tower
+Scenery power line tower 66 kV (AMI)
+ami_power_scenic_275
+Scenery power line 275 kV (AMI)
+ami_power_scenic_275_tower
+Scenery power line tower 275 kV (AMI)
+ami_power_scenic_275_high
+Scenery power line 275 kV, over elevated ways (AMI)
+ami_power_scenic_275_high_tower
+Scenery power line tower 275 kV, over elevated ways (AMI)
 ami_power_66p
 Power line 66 kV (steel pole) (AMI)
 ami_power_275
@@ -1391,6 +1403,12 @@ ami_guideway_car
 New transit car (AMI)
 ami_guideway_station
 New transit elevated station (AMI)
+ami_guideway_footbridge
+Guideway station footbridge (on the road) (AMI)
+ami_guideway_footbridge_stairs_right
+Guideway footbridge stairs, turning right (on the sidewalk) (AMI. Rotate once if they face the wrong way)
+ami_guideway_footbridge_stairs_left
+Guideway footbridge stairs, turning left (on the sidewalk) (AMI. Rotate once if they face the wrong way)
 ami_guideway_signal
 New transit signal (AMI)
 ami_ropeway_tram

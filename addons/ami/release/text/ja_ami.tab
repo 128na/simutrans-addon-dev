@@ -1347,6 +1347,18 @@ ami_onsen_spring
 石組みの湯口\n\n（AMI）
 ami_power_66
 送電線 66kV（鉄塔）（AMI）
+ami_power_scenic_66
+送電線（景観用）66kV（AMI）
+ami_power_scenic_66_tower
+送電線の鉄塔（景観用）66kV（AMI）
+ami_power_scenic_275
+送電線（景観用）275kV（AMI）
+ami_power_scenic_275_tower
+送電線の鉄塔（景観用）275kV（AMI）
+ami_power_scenic_275_high
+送電線（景観用・高架越え用）275kV（AMI）
+ami_power_scenic_275_high_tower
+送電線の鉄塔（景観用・高架越え用）275kV（AMI）
 ami_power_66p
 送電線 66kV（鋼管柱）（AMI）
 ami_power_275
@@ -1391,6 +1403,12 @@ ami_guideway_car
 新交通の車両（AMI）
 ami_guideway_station
 新交通の高架駅（AMI）
+ami_guideway_footbridge
+新交通の駅の橋（道路の上）（AMI）
+ami_guideway_footbridge_stairs_right
+新交通の駅の橋の階段（歩道の上。橋を出て右へ降りる）（AMI。向きが逆なら回転の道具で 1 回）
+ami_guideway_footbridge_stairs_left
+新交通の駅の橋の階段（歩道の上。橋を出て左へ降りる）（AMI。向きが逆なら回転の道具で 1 回）
 ami_guideway_signal
 新交通の信号機（AMI）
 ami_ropeway_tram
