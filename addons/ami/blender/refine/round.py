@@ -66,6 +66,10 @@ def _is_old(name):
 # 系統 → pak に入れる dat（src/ の名前。glob）と描く対象（render.py の SHEETS の名前。glob）。
 # pak には、見本が _round<n> の名前で引く物を全部入れる（描かなかったシートは src/ のものを写す）。
 # 在来線の壁・架線・橋脚は rail_ballast のラウンドで描いた物で、rail_slab の pak には src/ のまま入れる（スラブ軌道の見本 sample.nut が引くため）。
+HARBOR = ("ami_quay_*", "ami_wave_stop*", "ami_lighthouse_*", "ami_market_*",
+          *(f"ami_fishing_{k}" for k in ("net", "pots", "boxes", "wooden_boat", "boat", "kei_truck", "forklift", "banya", "gear_shed")),
+          "ami_sidewalk_concrete",
+          "ami_fire_station", "ami_ropeway_base", "ami_ropeway_summit", "ami_ropeway_hall")
 FAMILIES = {
     "rail_ballast": {"dats": ROUND_DATS, "targets": ROUND_TARGETS, "module": None},
     "rail_slab": {"dats": ("ami_rail_slab", "ami_rail_slab_base_*", "ami_rail_slab_elev_*", "ami_rail_slab_bridge",
@@ -160,6 +164,10 @@ FAMILIES = {
     # 大型の駐機場と 3×3 の格納庫（#1057）: 駐機場・格納庫の建物・口の升の車庫の 3 物（#1046）
     "airport_large": {"dats": ("ami_air_stop_large", "ami_air_stop_large_bridge", "ami_hangar_3x3", "ami_hangar_3x3_bay"),
                       "targets": ("ami_air_stop_large", "ami_air_stop_large_bridge", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_null"},
+    # 漁港まわり（#1731）: 岸壁と同じコンクリートの物（岸壁・胸壁・消波ブロックの停留所・灯台・漁港の飾り・荷さばき場・明るいコンクリートの舗装）と、
+    # 消防車庫、ロープウェイの駅の内壁。草の版（_grass）はコンクリートの床を持たないので入れない。
+    # 道路の属性の舗装（ami_sidewalk_concrete_road）は、舗装のシートの絵を使うので描かず、pak にだけ入れる
+    "harbor": {"dats": (*HARBOR, "ami_sidewalk_concrete_road"), "targets": HARBOR, "module": "round_harbor"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:

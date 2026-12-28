@@ -55,6 +55,9 @@ def shell(curve, a0, a1, lo, hi, along="y"):
     return ex_y(pts, a0, a1) if along == "y" else ex_x(pts, a0, a1)
 
 
+LOOK_INNER = None    # 精細化のラウンドの描き分けの口（夏だけ）: LOOK_INNER(m, 駅の種類) が、中の壁に部品を足す
+
+
 class Parts:
     """(札, 材質) ごとに形を集める。札の b・f は奥・手前の絵"""
 
@@ -325,6 +328,8 @@ def base_station(snow=False):
     m.add("face_s", NIGHTLAMP, fbox("s", F, -3.75, -3.3, 5.1, 5.45, 0.0, 0.1), fbox("s", F, 3.3, 3.75, 5.1, 5.45, 0.0, 0.1))
     _roof(m, ROOF_BROWN, ROOF_BROWN_HI, curve, -F - 0.35, 5.0)
     m.add("roof", SNOW if snow else TIMBER_HI, box(-0.24, 0.24, -F - 0.35, 5.0, 8.2, 8.48))
+    if LOOK_INNER and not snow:
+        LOOK_INNER(m, "base_station")
     return m
 
 
@@ -362,6 +367,8 @@ def summit_station(snow=False):
                                                   [(x - w, y0, zy(y0) + hi), (x + w, y0, zy(y0) + hi), (x + w, y1, zy(y1) + hi), (x - w, y1, zy(y1) + hi)])
         m.add("roof", GALV_HI, slab(-1.4, 2.6, 1.0, 0.1, 0.36))
         m.add("roof", SNOW if snow else PANE_SKY, slab(-1.1, 2.3, 0.72, 0.3, 0.42))
+    if LOOK_INNER and not snow:
+        LOOK_INNER(m, "summit_station")
     return m
 
 
@@ -393,4 +400,6 @@ def base_hall(snow=False):
     m.add("roof", SNOW if snow else TIMBER_HI, box(-0.24, 0.24, -4.95, 4.75, 6.35, 6.6))
     for x in (-3.4, 3.4):       # 入口の脇の植え込み
         m.add("n", SNOW if snow else flat("rw_shrub", (0.07, 0.17, 0.045), 0.9), box(x - 0.75, x + 0.75, Y + 0.1, Y + 0.65, 0, 0.6))
+    if LOOK_INNER and not snow:
+        LOOK_INNER(m, "base_hall")
     return m

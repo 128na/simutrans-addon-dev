@@ -22,6 +22,7 @@ EDGE = 0.35                                  # 車の外の側面と升の辺の
 VEHICLE_K = 1.2                              # 作業車の大きさの倍率（車庫と消防車は 1）
 GROUND_SHEET, GROUND_ROWS, GROUND_COL = "ami_apron.png", (3, 7), 9   # 敷くセル（十字）。行は夏・雪
 LAYOUTS = 4
+LOOK_ITEM = LOOK_FLOOR = None               # 精細化のラウンドの描き分けの口（夏だけ）: LOOK_ITEM(名前, k) は物を足し、LOOK_FLOOR(名前, layout, rgb, ground) は床の色を返す
 
 # 雪: 面の法線の z・上の空の開き・まだらのノイズの、雪が無い所から積もる所への幅
 SNOW_FACE, SNOW_OPEN = (0.93, 0.98), (0.45, 0.65)
@@ -319,13 +320,15 @@ def snow_dusted(mat, snow, look):
 
 
 # ---------------------------------------------------------------- シート
-def _kind(put, snow):
+def _kind(name, put, snow):
     """fishing.draw_cell に渡す描き方。雪の材質は、ここで物だけに重ねる（エプロンは雪でも明るさが夏と同じなので、影の濃さは夏のまま）"""
     dry = {F.paint(rgb).name for rgb in DRY}
 
     def build(k):
         before = set(bpy.context.scene.objects)
         put(k)
+        if LOOK_ITEM and not snow:
+            LOOK_ITEM(name, k)
         for ob in set(bpy.context.scene.objects) - before if snow else ():
             own, where = ob.data.materials[0], ob.get("snow", "car")
             if where != "none" and own.name not in dry:
@@ -365,12 +368,13 @@ def sheet(name, snow):
         for layout in range(LAYOUTS):
             part = f"{name}_{layout}{'_snow' if season else ''}"
             at = slice(season * n, (season + 1) * n), slice(layout * n, (layout + 1) * n)
-            F.KINDS[name] = _kind(ITEMS[name], snow() if season else None)
+            F.KINDS[name] = _kind(name, ITEMS[name], snow() if season else None)
             item = F.draw_cell(part, name, "grass", layout)
             lamps = F.lamp_pixels(part, item)
             if lamps is not None:
                 lit[at] = lamps
-            out[at] = _compose(*ground, item)
+            rgb, solid = ground
+            out[at] = _compose(LOOK_FLOOR(name, layout, rgb, solid) if LOOK_FLOOR and not season else rgb, solid, item)
     del F.KINDS[name]
     rgb, _ = R.finalize(out)
     rgb[lit] = F.LAMP                                                      # finalize は特殊色をずらすので、その後に塗る

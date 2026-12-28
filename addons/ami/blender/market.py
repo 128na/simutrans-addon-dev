@@ -387,7 +387,7 @@ def draw_cell(name, goods, layout, snow):
     GOODS[goods](k)
     turn = Matrix.Rotation(layout * math.pi / 2, 4, "Z")
     e = HALF + quay.PAD
-    floor_mat = _floor_material(quay._paving_snow(snow) if snow else quay.paving_material(), k.wet, turn, TRODDEN if snow else WET)
+    floor_mat = _floor_material(quay._paving_snow(snow) if snow else quay.paving_material(name="market_" + goods, layout=layout), k.wet, turn, TRODDEN if snow else WET)
     floor = C.mesh_object("floor", *C.box(0, 0, FLOOR / 2, 2 * e, 2 * e, FLOOR), floor_mat)
     lamps, roof, inside = [], [], []
     for mat, geos in k.parts.items():
