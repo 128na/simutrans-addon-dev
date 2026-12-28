@@ -1,4 +1,4 @@
-"""人の訪れる建物の旅客（#1765）。src/ と src256/ の type=cur の建物の passengers が、決めた値のとおり（一覧に無い物は 0）であることを見る。
+"""人の訪れる建物の旅客（#1765）。src/ と src256/ の type=cur の建物の passengers が、決めた値のとおり（一覧に無い物は 0）であることと、値のある建物に維持費が付かない（maintenance=0）ことを見る。
 値の理由は docs/records/2026-12-28_ami-visitor-passengers.md"""
 import glob
 import os
@@ -28,8 +28,9 @@ class VisitorPassengersTest(unittest.TestCase):
                 found.add(name)
                 with self.subTest(src=src, name=name):
                     self.assertEqual(re.findall(r"^passengers=(\d+)$", text, re.M), [str(EXPECTED.get(name, 0))])
-            if src == "src":
-                self.assertEqual(set(EXPECTED) - found, set())
+                    self.assertEqual(re.findall(r"^maintenance=(\d+)$", text, re.M), ["0"] if name in EXPECTED else [])
+            # 消防車庫は src256 に dat が無い
+            self.assertEqual(set(EXPECTED) - found, set() if src == "src" else {"fire_station"})
 
 
 if __name__ == "__main__":

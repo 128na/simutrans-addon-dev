@@ -549,9 +549,10 @@ VISITOR_PASSENGERS = {
 }
 
 
-def visitor_passengers(name):
-    """名所の建物 name（ami_ つき）の dat の passengers"""
-    return VISITOR_PASSENGERS.get(name.removeprefix(PREFIX), 0)
+def visitor_lines(name):
+    """名所の建物 name（ami_ つき）の dat の passengers。値のある建物は maintenance=0 も書く（書かないと値に応じた維持費が付く）"""
+    n = VISITOR_PASSENGERS.get(name.removeprefix(PREFIX), 0)
+    return [f"passengers={n}", "maintenance=0"] if n else ["passengers=0"]
 
 
 # 岸壁の護岸（#1638。ADR 0059）: 絵は quay.py。向き（layout）は水の側で、真っすぐは 南・東・北・西、出角と入り隅は 南東・北東・北西・南西。

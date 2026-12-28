@@ -37,7 +37,7 @@
 | 町家 `ami_machiya_board`・`_low`・`_plaster` | 1 | 1 | 1 | 1 | 住む人と小さい店 |
 | 働く人だけ: `ami_fishing_banya`・`_gear_shed`（`_grass` も）・`ami_fire_station`・`ami_onsen_wellhouse`・`ami_market_empty` | 1 | 1 | 1 | 1 | 消防署 `Firestation`（15）より大きく下 |
 
-0 のまま: 手水舎・鐘楼・灯台・温泉の源泉と櫓・変電所・送迎の駐車場とタクシー待機場（車と舗装だけで、客の行き先ではない）・高架下の門と駐輪場・護岸・河床・岩・花壇・植え込み・木立・漁の道具と船と車・盛土の建物・高架のエレベーター。駅・停留所として作った物と、`chance=0` は変えない。
+0 のまま: 手水舎・鐘楼・灯台・温泉の源泉と櫓・変電所・送迎の駐車場とタクシー待機場（車と舗装だけで、客の行き先ではない）・高架下の改札口と駐輪場・護岸・河床・岩・花壇・植え込み・木立・漁の道具と船と車・盛土の建物・高架のエレベーター。駅・停留所として作った物と、`chance=0` は変えない。
 
 ## ゲームで測った結果
 
@@ -65,6 +65,23 @@
 
 - 町家は 0。住む家で、何十も並べて置くので、行けない旅客の元になりやすい。茶屋・土産物屋は店なので 3 のまま。
 - 高架下の店は 1。長く並べて置く。
+
+| 建物 | 升 | 旅客 = 郵便 | 行き先の重み | 合わせた pak128 の物（値） |
+|---|---|---|---|---|
+| `ami_ryokan_2f`・`_copper` | 1 | 4 | 4 | 1 升の名所の最小 `RADIO_TOWER_0`（5）より下 |
+| `ami_ryokan_3f` | 1 | 6 | 6 | `RADIO_TOWER_0`（5）と灯台 `Lighthouse_0`（10）の間 |
+| `ami_ryokan_garden` | 2 | 3 | 12 | `MT_HOTEL_0`（10、4 升で重み 160）より下 |
+| `ami_temple_hall` | 4 | 2 | 32 | `Pagoda01`（30）と同じくらい |
+| `ami_shrine_red`・`_wood` | 1 | 4 | 4 | `Secession_Chapel`（20）より下 |
+| `ami_shop_teahouse`・`_souvenir` | 1 | 3 | 3 | `RADIO_TOWER_0`（5）より下 |
+| `ami_footbath_gable`・`_pavilion`、`ami_market_fish`・`_cart` | 1 | 2 | 2 | 同上 |
+| `ami_viaduct_shop_a`・`_b` | 1 | 1 | 1 | 同上 |
+| `ami_fishing_banya`・`_gear_shed`（`_grass` も）・`ami_fire_station`・`ami_onsen_wellhouse`・`ami_market_empty` | 1 | 1 | 1 | 消防署 `Firestation`（15）より下 |
+| ほかの名所の建物（町家を含む） | - | 0 | 0 | - |
+
+## 維持費と撤去の費用（レビューで足した）
+
+`maintenance=` を書かない名所は、makeobj が既定の印（`PRICE_MAGIC`）を入れ、維持費が `maintenance_building`（pak128 は 1800）× 値になる（`descriptor/building_desc.cc` の `get_maintenance`）。名所の道具で建てた物の持ち主は公共事業者なので、そちらに毎月付く。値 0 だった今までは 0。遊ぶ人の会社の収支は変わらないが、費用を変えないため、値のある建物の dat に `maintenance=0` を書く（作業者の判断）。撤去の費用は（値 + 1）倍のまま変えられないので、2〜7 倍になる。v64 で旅館 3 階・本堂・茶屋・番屋を建てると、`maintenance=` の無い試しの pak では公共事業者の維持費が建てるたびに増え、`maintenance=0` の pak では 0 のままだった。
 
 ## 決めた値で測った結果
 
