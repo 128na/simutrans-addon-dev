@@ -41,7 +41,7 @@ local CARRIER = {track = "ami_rail_ballast", road = "ami_road_general", tram_tra
 local DEPOT_OBJ = {track = mo_depot_rail, road = mo_depot_road, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail, water = mo_depot_water, maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge, air = mo_depot_air};
 // CARRIER の代わりの運び手 [waytype, way-object の名前に含む語, 運び手の way]。歩道の壁・柵は歩道（water の way）、懸垂式の電化は懸垂式の way、
 // チューブの覆いはチューブ式の way に重ねる。check_beta.py もこの表を読むので 1 行で書く
-local OVERRIDE = [["water", "sidewalk", "ami_sidewalk"], ["monorail_track", "suspended", "ami_monorail_suspended_center"], ["maglev_track", "tube", "ami_maglev_tube_single"], ["monorail_track", "ropeway", "ami_ropeway_cable"]];
+local OVERRIDE = [["water", "sidewalk", "ami_sidewalk"], ["monorail_track", "suspended", "ami_monorail_suspended_center"], ["maglev_track", "tube", "ami_maglev_tube_single"], ["monorail_track", "ropeway", "ami_ropeway_cable"], ["monorail_track", "guideway", "ami_guideway_way"]];
 local SIGN_CARRIER = {water = "ami_sidewalk"};  // 標識だけの運び手（水路の標識は歩道に置く小物）
 // 路面軌道（橋脚も）の way は、タイルの上では track の way として読む（本体の tram_track は track_wt の system_type 7）
 local WT = {track = wt_rail, road = wt_road, tram_track = wt_rail, water = wt_water, monorail_track = wt_monorail, maglev_track = wt_maglev, narrowgauge_track = wt_narrowgauge, air = wt_air, power = wt_power};
@@ -242,6 +242,17 @@ function check_vehicle(n, wt, x, y) {
   return q.get_convoy_list().len() == before + 1 ? null : "not bought";
 }
 
+// 停留所を建てるタイル。高架の way（新交通の高架駅。#1703）は地面より上の段にある。地面に way が無ければ上の段を探し、どこにも無ければ地面
+function stop_tile(x, y) {
+  local t0 = square_x(x, y).get_ground_tile();
+  if (t0.has_ways()) return t0;
+  for (local dz = 1; dz <= 3; dz++) {
+    local t = square_x(x, y).get_tile_at_height(t0.z + dz);
+    if (t != null && t.has_ways()) return t;
+  }
+  return t0;
+}
+
 // 操車場（#115。在来線の上に建てる駅の建物）
 function check_stop(n, wt, x, y) {
   local d = building_desc_x(n);
@@ -251,9 +262,10 @@ function check_stop(n, wt, x, y) {
   // 空港の停留所（大型の駐機場。#1046）は、誘導路の行き止まりの端にしか建たない（途中のマスは「No terminal station here!」）。ほかの停留所は途中のマス
   // ロープウェイの駅（#1513）も行き止まりの端にだけ建つ
   local sx = wt == "air" || n.find("ropeway") != null ? x + 5 : x + 2;
-  e = err(command_x.build_station(pl, c(sx, y), d));
+  local s = stop_tile(sx, y);
+  e = err(command_x.build_station(pl, coord3d(s.x, s.y, s.z), d));
   if (e != null) return "build_station: " + e;
-  local got = name_of(at(sx, y).find_object(mo_building));
+  local got = name_of(stop_tile(sx, y).find_object(mo_building));
   return got == n ? null : "tile has " + got;
 }
 
