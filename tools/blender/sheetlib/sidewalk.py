@@ -166,12 +166,12 @@ def elev_slabs(exits, slope, ends=None):
 def _stair_treads(exits, curb, paving, stair, shade=None, side=None):
     """階段の踏面。坂の斜面の板（_slab）の上に、坂の向き（低い辺から高い辺）を n 段に切り、段 k（0 始まり）を高さ rise*(k+1)/n の平らな箱にして重ねる。
     斜面の板が下の面と側面（地面より SIDEWALK_FOOT 下まで）を受け持つので、段の下の面が地面から飛び出さない。
-    箱は斜面の板の上面（段の低い側の高さ）から重ね、板の中へ少し食い込ませる。shade は蹴上げの面（坂の低い側を向く面）の材質（雪の絵の段の影。#1248）"""
+    箱は斜面の板の上面（段の低い側の高さ）から重ね、板の中へ少し食い込ませる。shade は蹴上げの面（坂の低い側を向く面）の材質（夏は _M_STAIR_RISER、雪は段の影。#1248・#1729）"""
     (ax, ay), rise, n = stair
     half = TILE / 2
     for name, mat, inset, z_lo, z_hi in (("tread", curb, 0.0, SIDEWALK_H, SIDEWALK_H), ("tread_paving", paving, CURB_W, SIDEWALK_H, SIDEWALK_H + PAVING_TH)):
         # 敷石の箱は、坂の向きの両端を PAVING_TH だけ縮める。縁石の箱の蹴上げの面と同じ平面に敷石の蹴上げの面が重なると、
-        # 2 色が重なって縞・くさび形の斑に見える（#679。縮めると、蹴上げは縁石の色だけになる）
+        # 2 色が重なって縞・くさび形の斑に見える（#679。縮めると、蹴上げは縁石の箱の面だけになる）
         shrink = PAVING_TH if name == "tread_paving" else 0.0
         w, e = -_side_extent(exits, "w", inset), _side_extent(exits, "e", inset)
         s, nn = -_side_extent(exits, "s", inset), _side_extent(exits, "n", inset)
