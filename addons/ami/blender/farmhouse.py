@@ -8,6 +8,7 @@
 import math
 import os
 import random
+import zlib
 
 import level_greys
 import numpy as np
@@ -48,6 +49,7 @@ P.EMIT.update({PAPER[0]: 0.24, PAPER[1]: 0.30})
 LEAVES = {SUMMER: H.LEAVES,
           AUTUMN: tuple(flat(f"fa_leaf_autumn_{i}", c, 0.9) for i, c in enumerate(((0.075, 0.085, 0.022), (0.155, 0.150, 0.035), (0.265, 0.225, 0.055)))),
           SPRING: tuple(flat(f"fa_leaf_spring_{i}", c, 0.9) for i, c in enumerate(((0.065, 0.165, 0.030), (0.135, 0.300, 0.050), (0.270, 0.450, 0.090))))}
+FRAY = (0.62, 0.54, 0.45, 0.36, 0.27)      # 庭先の縁の土を抜く境目（外から 1px ごと。0〜1 の乱数がこれより小さい画素を抜く。約 72・57・41・25・10%）
 FRUIT = flat("fa_fruit", (0.86, 0.25, 0.025), 0.7)
 TWIG = flat("fa_twig", (0.150, 0.105, 0.072), 0.95)
 
@@ -341,14 +343,46 @@ def _build(kind, season):
     return build
 
 
-def _drop_thin_earth(pic, name):
-    """庭先の縁の、上下か左右の両側が草の 1px の土（横線・縦線に見える）を消す。土の画素は、_draw が残した番号の絵から取る"""
+def _ground(name):
+    """土（雪の行は雪）の画素。_draw が残した番号の絵から取る"""
     ids = load_rgba8(os.path.join(R.WORK, name + "_id.png"))
-    ground = (ids[..., 3] >= 128) & (np.rint(ids[..., 0] / 12).astype(int) * 12 == M._ID["ground"])
+    return (ids[..., 3] >= 128) & (np.rint(ids[..., 0] / 12).astype(int) * 12 == M._ID["ground"])
+
+
+def _near(on):
+    """on と、その上下左右の隣の画素"""
+    return np.logical_or.reduce([on] + [np.roll(on, st, ax) for ax in (0, 1) for st in (1, -1)])
+
+
+def _drop_thin_earth(pic, name):
+    """庭先の縁の、上下か左右の両側が草の 1px の土（横線・縦線に見える）を消す"""
+    ground = _ground(name)
     for _ in range(2):
         on = pic[..., 3] > 0
         thin = np.logical_or.reduce([~np.roll(on, 1, ax) & ~np.roll(on, -1, ax) for ax in (0, 1)])
         pic[ground & on & thin] = 0
+
+
+def _fray_earth(pic, name):
+    """庭先の縁の土を、外ほど多く不規則に抜いて（透明 = 下の草が見える）、輪郭を草へぼかす。
+    日なたの土だけを抜く。落ちた影と、建物・置き物に接する土は残す。色をそろえた後に掛けるので、ほかの画素は変わらない。乱数は季節によらず同じ（季節の替わり目で縁が動かない）"""
+    on, ground = pic[..., 3] > 0, _ground(name)
+    lit = pic[..., :3].mean(-1) >= (200 if name.endswith("_snow") else 120)
+    free = ground & on & lit & ~_near(on & ~ground)
+    rng = np.random.default_rng(zlib.crc32(name.rsplit("_", 1)[0].encode()))
+    fine, soft = rng.random(on.shape), rng.random(on.shape)
+    soft = sum(np.roll(soft, (dy, dx), (0, 1)) for dy in (0, 1) for dx in (0, 1)) / 4      # 2px ほどの塊を混ぜる（1px の点だけだと網目に見える）
+    noise = 0.55 * fine + 0.45 * soft
+    cut, reached = np.zeros_like(on), ~on
+    for limit in FRAY:
+        for _ in range(SCALE):
+            ring = _near(reached) & ~reached
+            cut |= ring & free & (noise < limit)
+            reached |= ring
+    pic[cut] = 0
+    on = pic[..., 3] > 0
+    alone = free & on & ~np.roll(on, 1, 0) & ~np.roll(on, -1, 0)      # 抜いた後に残る、横に 3px 以上続く 1px の土を切る
+    pic[alone & np.roll(alone, 1, 1) & np.roll(alone, -1, 1)] = 0
 
 
 def _finish(cells, size, layout, name):
@@ -365,6 +399,7 @@ def _finish(cells, size, layout, name):
     rgb = pic[..., :3]
     shrine._drop_lone_lights(rgb, pic[..., 3] > 0)
     rgb[:] = level_greys.level_steps(rgb, tidy=True)
+    _fray_earth(pic, name)
     return [np.roll(np.where(on[..., None], pic, 0), (-s[0], -s[1]), (0, 1)) for on, s in zip(owner, shift)]
 
 
