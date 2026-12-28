@@ -52,6 +52,7 @@
     grove        郊外の広い公園の木立（雑木と下草。5 季節。greenery の部品を使う。#1462。grove_sheet だけを出す）
     ravine_parts 谷川の滝と岩場の部品（岩・落ちる水・泡・低木・松。低木と松は grove の作りを使う。ravine が使う。#1512）
     ravine       谷川の滝の way と岩の建物（canal の水面・持ち分を使う。#1512。ravine_sheet・rock_sheet だけを出す）
+    ditch        細い用水路の way と暗渠の踏切（numpy で画素を計算する。#1802。名前が ditch_ で始まり _sheet で終わるものだけを出す）
     tollgate     料金所（building の type=stop・waytype=road）のシート（2 layout × 夏・雪 × 奥・手前。名前が tollgate・TOLLGATE で始まるものだけを出す）
     rail_platform プラットホーム（building の stop。OTRP の斜め・坂に建つ 112 layout × 夏・雪。depot の描き方を使う。名前が platform・PLATFORM で始まるものだけを出す）
     tram_platform 路面電車の低床ホーム（rail_platform の描き方を寸法と曲線の形だけ変えて使う。名前が tram_platform で始まるものだけを出す）
@@ -112,6 +113,7 @@ from . import greenery
 from . import flowerstrip
 from . import grove
 from . import ravine
+from . import ditch
 from . import station_canopy, station_canopy_city, station_canopy_stairs, station_house, station_bridge, station_building, station_building_large
 from . import airport_terminal, airport_concourse, airport_diagonal
 
@@ -163,6 +165,8 @@ globals().update({"sidewalk_flower_sheet": flowerstrip.sidewalk_flower_sheet})
 globals().update({"grove_sheet": grove.grove_sheet})
 # 谷川の滝と岩の建物（#1512）も、ravine_sheet・rock_sheet だけを出す
 globals().update({"ravine_sheet": ravine.ravine_sheet, "rock_sheet": ravine.rock_sheet})
+# 細い用水路と暗渠の踏切（#1802）も、シートを描く関数だけを出す
+globals().update({"ditch_sheet": ditch.ditch_sheet, "ditch_crossing_sheet": ditch.ditch_crossing_sheet})
 # 駅の上屋・駅舎・跨線橋（#1330）も、シートを描く関数だけを出す
 globals().update({"station_canopy_sheet": station_canopy.station_canopy_sheet, "station_canopy_city_sheet": station_canopy_city.station_canopy_city_sheet,
                   "station_canopy_stairs_sheet": station_canopy_stairs.station_canopy_stairs_sheet,

@@ -30,12 +30,20 @@ TRACK_SOURCES = NARROW_RAIL_SOURCES | {"ami_narrow_ballast.png"}
 NO_COPY_SHEETS = {"ami_crossing_road_sidewalk.png", "ami_crossing_narrow_road_sidewalk.png"}
 
 
+def is_ditch(name):
+    return name.startswith("ami_crossing_") and name.endswith("_ditch.png")
+
+
 def expected_sources(name):
     """踏切のシートの名前 → 写したシートの名前の集まり。
     線路×道路: ami_crossing_road_<道路>.png → {ami_road_<道路>.png}
+    暗渠の踏切（#1802）: ami_crossing_<道路・線路>_ditch.png → 下の way のシート
     水路の踏切（#1056）: ami_crossing_canal_road_<道路>.png → {ami_canal.png, ami_road_<道路>.png}、ami_crossing_canal_rail.png → {ami_canal.png}"""
     if name == NARROW_RAIL_SHEET:
         return NARROW_RAIL_SOURCES
+    if is_ditch(name):  # 暗渠の踏切（#1802）は、下の道・線路の直線のシートだけを写す
+        way = name[len("ami_crossing_"):-len("_ditch.png")]
+        return {"ami_sidewalk.png" if way == "road_sidewalk" else f"ami_{way}.png"}
     if name.startswith("ami_crossing_canal_"):
         rest = name[len("ami_crossing_canal_"):]
         return {"ami_canal.png"} | ({"ami_" + rest} if rest.startswith("road_") else set())
@@ -69,7 +77,7 @@ def main(src):
         got = {}
         for src_sheet, r, c, _ in lines:
             got.setdefault(src_sheet, set()).add((int(r), int(c)))
-        want = {s: TRACK_CELLS if s in TRACK_SOURCES else EXPECTED_CELLS for s in sources}
+        want = {s: TRACK_CELLS if s in TRACK_SOURCES and not is_ditch(name) else EXPECTED_CELLS for s in sources}
         if got != want or len(lines) != sum(map(len, want.values())):
             errors.append(f"{name}: 控えのセルが {sorted(want.items())} でない"
                           f"（{ {k: sorted(v) for k, v in sorted(got.items())} }）。踏切のシートを全部の向きで描き直す")

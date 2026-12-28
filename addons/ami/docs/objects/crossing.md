@@ -35,6 +35,7 @@
 作るもの・見た目・名前は、2026-11-22 にユーザーが推奨案で決めた（[#117 のコメント](https://github.com/128na/simutrans-addon-dev/issues/117#issuecomment-7065997662)。見た目はユーザーが PR で確かめる）。
 
 - 線路 4 種・道路 3 種 × 運河の 7 個（`ami_crossing_<線路|道路>_canal`。例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。`blender/catalog.py` の `CANAL_CROSSINGS`）。線路×道路の踏切と同じく、本体は waytype の組と速さだけで踏切を選ぶので、way ごとに速さの合う踏切を置く。路面軌道・モノレールと運河の踏切は作らない（どの pak にも無いので、今は運河を横切れない）
+- #1802 で、細い用水路の暗渠を足しても上の 7 個の選ばれ方が変わらないように、写し（`catalog.CANAL_CROSSING_COPIES`。11 個）を足した。暗渠と写しの決まりは[細い用水路の作り](ditch.md)
 - 跳ね橋。2 枚の桁が両岸（水面の縁）を軸に、タイルの中心へ半分ずつ渡る。開いた絵（線路・道路の乗り物が通る）は桁を下ろし、閉じた絵（船が通る）は 78 度起こす。本体は `waytype[1]`（`water`）の船が来ると閉じる（`dataobj/crossing_logic.cc`）。遮断機は付けない（iss・pak128 の運河の踏切も無い）。描くのは `tools/blender/sheetlib/canal_crossing.py` の `canal_crossing_sheet`
   - 奥の絵は、線路×道路の踏切と同じくタイル全面を描き、下の way の絵を隠す。運河の直線のセル（`src/ami_canal.png` の `0.2`・`0.3`、雪は 4 行下）を下地に写し、その上に桁を描く
   - 道路: 床はタイルの幅いっぱい（運河の笠石の外の縁まで）で、床の縁の下に暗い青灰の桁、両側に鋼の灰の欄干（下の精細化のラウンド 1 の前は青灰の桁と白い欄干）。床の路面は、その道路の直線のセルを写す。絵は道路の種類ごとに 1 枚（`src/ami_crossing_canal_road_<道路>.png`）。閉じた絵では、岸（軸の外）だけ道路のセルを写す

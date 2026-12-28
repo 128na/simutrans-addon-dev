@@ -82,8 +82,8 @@ def parse_nut(text):
     m = re.search(r"^function check_crossing\(.*?^\}", code, re.M | re.S)
     body = m[0] if m else ""
     seps = re.findall(r'rest\.find\("(\w+)"\)', body)
-    if '"_canal"' in body:  # 水路の踏切（#1056）を扱う（名前の終わりの _canal で、運河の代わりの water の way を使う）
-        seps.append("_canal")
+    # 水路の踏切（#1056・#1802）を扱う（名前の終わりの語で、運河・用水路の water の way を使う）
+    seps += [s for s in WATER_SUFFIXES if f'"{s}"' in body]
     fixed = re.findall(r"\bget_way\((wt_\w+)\)", body)
     return tables, kinds, carriers, seps, fixed
 
@@ -197,13 +197,18 @@ def check_layout(items, nut, count_lib):
     return errors
 
 
+WATER_SUFFIXES = ("_canal_fast", "_canal", "_ditch")  # 水路の踏切の名前の終わり（長い物を先に）
+
+
 def check_crossing(name, seps, fixed, way_types, wt_table, sidewalk=False):
     """踏切 1 つを beta_check.nut の check_crossing と同じ分け方で見る。way_types は {way の名前: waytype}"""
     prefix = "ami_crossing_"
     rest = name[len(prefix):]
-    if name.startswith(prefix) and rest.endswith("_canal"):  # 水路の踏切: 相手の way（名前の前半）が dat にあり、beta_check.nut が扱う
-        land = "ami_" + rest[:-len("_canal")]
-        errors = [] if "_canal" in seps else [f"{name}: beta_check.nut の check_crossing が水路の踏切（_canal）を扱わない"]
+    suffix = next((s for s in WATER_SUFFIXES if rest.endswith(s)), None)
+    if name.startswith(prefix) and suffix:  # 水路の踏切: 相手の way（名前の前半）が dat にあり、beta_check.nut が扱う
+        other = rest[:-len(suffix)]
+        land = "ami_" + ("sidewalk_road" if other == "road_sidewalk" and sidewalk else other)
+        errors = [] if suffix in seps else [f"{name}: beta_check.nut の check_crossing が水路の踏切（{suffix}）を扱わない"]
         return errors + ([] if land in way_types else [f"{name}: 交わる way の dat が無い: {land}"])
     cut = next((c for c in (rest.find(s) for s in seps) if c >= 0), None)
     if not name.startswith(prefix) or cut is None:
