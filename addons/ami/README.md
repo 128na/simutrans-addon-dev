@@ -111,6 +111,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 漁港の荷さばき場 | `ami_market_fish`・`ami_market_cart`・`ami_market_empty`（1×1。魚箱・台車と台はかり・荷なし）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。同じ向きで並べると 1 棟につながる。#1645。[「作り」](docs/objects/market.md) |
 | 社殿と手水舎 | `ami_shrine_wood`・`ami_shrine_red`・`ami_chozuya_wood`・`ami_chozuya_red`（1×1。素木と朱塗り）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1510・ADR 0053。[「作り」](docs/objects/shrine.md) |
 | 寺の本堂 | `ami_temple_hall`（2×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。足元は白砂で、白砂の玉砂利の境内に置く。#1716・ADR 0062。[「作り」](docs/objects/temple.md) |
+| 町家と茶屋・土産物屋 | `ami_machiya_{plaster,board,low}`・`ami_shop_{teahouse,souvenir}`（1×1）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。横に並べると軒がつながる。#1718・ADR 0062。[「作り」](docs/objects/machiya.md) |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
 | 屋根つきのバス停・タクシー乗り場 | `ami_stop_shelter_flat_bus`・`ami_stop_shelter_flat_taxi`・`ami_stop_shelter_vault_bus`・`ami_stop_shelter_vault_taxi`・`ami_stop_shelter_wood_bus`・`ami_stop_shelter_wood_taxi`（道路の片側だけの屋根と標柱。16 配置の直線の停留所で、回転の道具で側を選ぶ。#1454・ADR 0035。[「屋根つきの停留所の作り」](docs/objects/shelter-stop.md)） |
 | 景観 | 盛土 `ami_embankment_front`・`ami_embankment_back`（ADR 0008 の `ami_embankment_<版>`）、閉じた斜め用の盛土 `ami_embankment_front_closed`・`ami_embankment_back_closed`（曲がりの水平部分を塗らない版。#800。ADR 0024）、角を四角錐にした盛土 `ami_embankment_front_pyramid`・`ami_embankment_back_pyramid`（曲がりの外の角・内の角を四角錐の形にした版。#853）、道路標識 `ami_sign_<名前>`（`min_50`・`one_way`・`speed_40`・`speed_60`・`speed_80`・`stop` の 6 種。#122）、信号機 `ami_sign_traffic_light`（#824。ADR 0028）・右側通行用の `ami_sign_traffic_light_rhd`（#890）・4・6 車線向けの `ami_sign_traffic_light_mast_nw`・`ami_sign_traffic_light_mast_se`・`ami_sign_traffic_light_stop`（左側通行だけ。#1144）と T 字の突き当たりの `ami_sign_traffic_light_mast_t_se`・`ami_sign_traffic_light_mast_t_nw`（#1167）、路面の横断歩道の標識 `ami_sign_crosswalk`・`ami_sign_crosswalk_one_way`（#162）。盛土の建物 `ami_embankment_building`（直線）・`_corner`・`_inner`（外・内の角）・`_low`（1 段の直線）・坂の脇 `_ramp_<fill\|edge\|cut>_<left\|right>`（1x2）・`_ramp1_<fill\|cut>_<left\|right>`（1 段の坂。1x1）の 4 向きの 14 物（保存データを読むために残し、一覧に出さない）と、一覧に出す 8 向きの 7 物 `ami_embankment_building_slope`・`_angle`・`_ramp1_fill`・`_ramp1_cut`・`_ramp_fill`・`_ramp_edge`・`_ramp_cut`（#372・#1139・#1174。[「盛土の建物の版の作り」](docs/objects/roadside.md)）。斜張橋に見せる飾り `ami_stayed_<rail\|road>_<front\|back>`（7 マス。#382。[「斜張橋の作り」](docs/objects/roadside.md)） |
@@ -235,6 +236,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
 | [temple.md](docs/objects/temple.md) | 町の寺の本堂 |
+| [machiya.md](docs/objects/machiya.md) | 町家と茶屋・土産物屋 |
 | [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [onsen-bridge.md](docs/objects/onsen-bridge.md) | 温泉街の橋（朱塗りの反り橋・木の小橋） |
 | [market.md](docs/objects/market.md) | 漁港の荷さばき場 |

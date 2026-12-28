@@ -911,6 +911,20 @@ def temple_dat_text(name):
     return NL.join(out) + NL
 
 
+def machiya_dat_text(name):
+    """町家と、茶屋・土産物屋（#1718。ADR 0062）の dat。1x1 で、シートの列は向き（正面が南・東・北・西）、
+    行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（machiya.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。町家と門前の店。シートは blender/render.py が描く（machiya.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={catalog.MACHIYA_COST}"])
+    for layout in range(4):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
+            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def market_dat_text(name):
     """漁港の荷さばき場（#1645）の dat。1x1 で、シートの列は layout（海の側が南・東・北・西）、
     行は 夏の奥・雪の奥・夏の夜の灯（手前の絵・半透明）・雪の夜の灯（market.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -2298,6 +2312,8 @@ def write_all():
         put(name, shrine_dat_text(name))
     for name in catalog.TEMPLE_BUILDINGS:
         put(name, temple_dat_text(name))
+    for name in catalog.MACHIYA_BUILDINGS:
+        put(name, machiya_dat_text(name))
     for name in catalog.MARKET_BUILDINGS:
         put(name, market_dat_text(name))
     for name in catalog.ONSEN_BUILDINGS:
