@@ -424,8 +424,8 @@ def _copy(mat, name, paint):
 
 def _material(spec, what, look):
     def paint(n, p):
-        if what == "clean":                                 # よく拭かれた檜: 板 1 枚ずつの差だけ（濡れ・日焼け・むらを付けない）
-            _wood(n, p, "wood", look._replace(wood=1.5 * look.wood, age=0.0, drift=0.0), False)
+        if what == "clean":
+            _clean(n, p, look)
         elif what in ("wood", "board", "deck"):
             _wood(n, p, what, look, spec[1] == "wa_rail")
         elif what == "stave":
@@ -489,6 +489,14 @@ def _wood(n, p, what, look, rail):
         p.mixes.append((n.mul(n.mul(e[2], n.op("MAXIMUM", n.mul(south, 0.7), up)), 0.55 * look.age), None, 1.30))
     if look.tan:                                            # 1 階の庇より上から、少しずつ
         p.mixes.append((n.mul(n.ramp(_world(n)[2], 2.2, 7.4), look.tan), None, 1.36))
+
+
+def _clean(n, p, look):
+    """よく拭かれた檜: 板 1 枚ずつの差だけ（濡れ・日焼け・むらを付けない）。元が明るい色なので、差は暗い側へ取る（明るい側へ振れた板は、浮いて見える）"""
+    r = n.attr("r")
+    p.shade(n.mul(n.sub(r[0], 0.83), 0.18 * look.wood))
+    p.red = n.mul(n.sub(r[1], 0.5), 0.06 * look.wood)
+    p.shade(n.mul(n.attr("x")[0], -0.20 * look.grain))      # 木口
 
 
 def _staves(n, p, look):

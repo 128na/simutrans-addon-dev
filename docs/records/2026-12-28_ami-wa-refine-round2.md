@@ -57,6 +57,7 @@ issue [#1747](https://github.com/128na/simutrans-addon-dev/issues/1747)「ami: v
 - A と選んだ案を `addons/ami/blender/wa_materials.py`・`shrine.py`・`shrine_parts.py`・`onsen.py` に入れた。描き直して変わったのは 9 枚（社殿 2・手水舎 2・足湯 2・やぐら・湯小屋・銅板の旅館）
 - 旅館の銅板は、縦の桟の暗さを元の約半分残し、横の継ぎ目を社殿の約半分に弱めた。旅館の雪は元のまま
 - 朱の社殿と手水舎の白壁の雨だれは、3 倍で並べても読めなかったので入れない
+- 切妻の足湯の奥の腰掛けは、板の乱数が上限に振れて前より約 28% 明るくなっていた（進捗管理の指摘）。拭かれた檜（`clean`）の明るさの幅を −22〜+29% から −15〜+3%、赤みを ±9% から ±3% にした。檜を使う足湯の四阿・湯小屋・やぐらの桶の縁も少し暗くなる
 - 系統 `wa` の描き分け（`blender/refine/round_wa.py`）と選ばなかった案は外した。外す前はコミット `ami: apply the wooden-building materials to the shrines, footbaths and derricks and add round 2 options (#1747)` にある
 
 ## 前後の測り（`check_flat.py`。夏 / 雪の平らな面の割合）
@@ -67,8 +68,8 @@ issue [#1747](https://github.com/128na/simutrans-addon-dev/issues/1747)「ami: v
 | ami_shrine_wood | 0.010 / 0.021 | 0.006 / 0.005 |
 | ami_chozuya_red | 0.007 / 0.297 | 0.004 / 0.262 |
 | ami_chozuya_wood | 0.005 / 0.292 | 0.004 / 0.258 |
-| ami_footbath_pavilion | 0.040 / 0.481 | 0.031 / 0.138 |
-| ami_footbath_gable | 0.031 / 0.079 | 0.022 / 0.065 |
+| ami_footbath_pavilion | 0.040 / 0.481 | 0.034 / 0.140 |
+| ami_footbath_gable | 0.031 / 0.079 | 0.023 / 0.067 |
 | ami_onsen_derrick | 0.032 / 0.125 | 0.033 / 0.136 |
 | ami_onsen_wellhouse | 0.046 / 0.091 | 0.039 / 0.083 |
 | ami_ryokan_copper | 0.027 / 0.075 | 0.028 / 0.075 |
@@ -89,7 +90,7 @@ python -X utf8 addons/ami/pack/build.py
 python -X utf8 addons/ami/checks/check_flat.py --base origin/main --values
 ```
 
-画面の前後（上が前、下が後）: [昼](../../addons/ami/docs/1747_materials/all_x1_day.png)・[雪](../../addons/ami/docs/1747_materials/all_x1_snow.png)・[夜](../../addons/ami/docs/1747_materials/all_x1_night.png)・[社殿と手水舎の 2 倍](../../addons/ami/docs/1747_materials/west_x2_day.png)
+画面の前後（上が前、下が後）: [昼](../../addons/ami/docs/1747_materials/all_x1_day.png)・[雪](../../addons/ami/docs/1747_materials/all_x1_snow.png)・[夜](../../addons/ami/docs/1747_materials/all_x1_night.png)・[社殿と手水舎の 2 倍](../../addons/ami/docs/1747_materials/west_x2_day.png)・[足湯と本堂の 2 倍](../../addons/ami/docs/1747_materials/east_x2_day.png)
 
 <!-- combine:begin 道具（combine.py）が書き直す。手で書き足さない -->
 
