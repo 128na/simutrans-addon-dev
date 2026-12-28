@@ -127,7 +127,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 水路の踏切 | `ami_crossing_<線路\|道路>_canal`（例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。#117・#1056）。渡る水の道は pak128 の運河か `ami_canal_scenic` |
 | 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。道路には歩道の `road_sidewalk` も入る。#663） |
 | ロープウェイ（`ami_ropeway.pak`。全部入りの `ami.pak` には入れない） | 索（monorail の way）・支柱・山麓と山頂の駅・駅舎・ゴンドラ（#1513・ADR 0056。[作り](docs/objects/ropeway.md)。名前は `ami_ropeway_*`） |
-| 新交通（`ami_guideway.pak`。全部入りの `ami.pak` には入れない。v1.20 から配る） | 高架の軌道（monorail の way。柱つきと柱なし）と車両（#1702）、高架駅（`ami_guideway_station`。#1703）、信号機（`ami_guideway_signal`。#1734。v1.21 から）。[ADR 0061](../../docs/adr/0061-ami-add-guideway-transit.md)、[作り](docs/objects/guideway.md)、名前は `ami_guideway_*` |
+| 新交通（`ami_guideway.pak`。全部入りの `ami.pak` には入れない。v1.20 から配る） | 高架の軌道（monorail の way。柱つきと柱なし）と車両（#1702）、高架駅（`ami_guideway_station`。#1703）、信号機（`ami_guideway_signal`。#1734）。[ADR 0061](../../docs/adr/0061-ami-add-guideway-transit.md)、[作り](docs/objects/guideway.md)、名前は `ami_guideway_*` |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
@@ -408,7 +408,7 @@ python -X utf8 pack/build.py                                                    
 
        `--zips` を渡すと自分では組まず、組む段と照合の段は「流していない」になる（照合は CI が済ませている）。ほかが全部合格でも終了コードは 2 なので、段ごとの合否を見る（`--only` も同じ。後ろのコマンドを `&&` でつながない）。同じコミットから手元で組んだ zip は、中のファイルが同じでも SHA-256 が CI の zip と違う（日時などの zip の情報）。比べるときは中のファイルを比べ、説明には CI の zip の値を書く
        - 同じタグの push で、CI もゲームを動かす 5 段を流す（下の「ゲームを動かす検査を CI で流す」）。下書きは CI の検査を待たずにできるので、公開の前に結果を見る。手元と CI の結果が同じだと分かるまで、手元の検査をやめない
-    3. 下書きの説明を [ひな形](docs/release-notes-template.md) から書き（SHA-256 は残す）、公開する
+    3. 下書きの説明を [ひな形](docs/release-notes-template.md) から書く（SHA-256 は残す）。**公開の前に、主の zip・旧描画位置の `-old.zip`・検証マップの `-checkmap.zip` の 3 つが下書きにそろったのを見る**（検証マップはゲームの検査が全部合格した後にだけ添わるので、抜けやすい）。そろってから公開する。このリポジトリはリリースの改ざん防止（immutable releases）が有効で（2026-12-28 に有効にした。`gh api repos/128na/simutrans-addon-dev/immutable-releases` が `enabled: true`）、**公開した版の zip とタグは変えられない**。zip の中身の直しは、版の番号を上げて出す。説明文の直しと、プレリリース（確認中の版）から正式版への切り替えは公開の後もできる
   - **ゲームを動かす検査を CI で流す**（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)。`.github/workflows/addon-ami-game-check.yml`）: `beta`・`beta-old`・`save`・`save-old`・`checkmap` の 5 段を、Linux の OTRP（Xvfb の仮想の画面）で流す
     - 流れるのは、手で押したとき（GitHub の Actions の画面の「Run workflow」に、公開済みの版（例 `v1.10`）を入れる。前の版は、空なら 1 つ前の公開済みの版）と、版のタグを push したとき（組んだ zip で流す）だけ。PR ごと・main への push ごとには流さない
     - 時間は約 4 分半（v1.10、2026-12-25）。本体と pak128 はキャッシュし、無いときは用意に約 2 分足される
