@@ -31,9 +31,22 @@ CELLS.update({(0, 0): ("wires", "ns", None), (0, 1): ("wires", "ew", None), (0, 
 ROWS, COLS = K.ROWS, K.COLS
 
 
+HIGH, HIGH_LIFT = "high", 2                       # 高架越え用（鍵の末尾）と、敷く高さを上げる段数
+
+
 def spec(key):
-    """今の送電線の寸法で、たるみだけ無くした物"""
-    return replace(K.SPECS[key], sag=0.0)
+    """今の送電線の寸法で、たるみだけ無くした物（高架越え用の鍵は、同じ電圧の寸法）"""
+    return replace(K.SPECS[key.removesuffix(HIGH)], sag=0.0)
+
+
+def lifted(key):
+    """(地面まで脚を伸ばした鉄塔の寸法, 地面の高さ z)。高架越え用は道具の「高さ」を 2 にして敷くので、絵の中の地面は 2 段下。
+    電線の高さ（絵の中の z）は普通の版と同じで、腕と高さを伸ばした本物の高い鉄塔を地面に立てる"""
+    s = spec(key)
+    if not key.endswith(HIGH):
+        return s, 0.0
+    up = HIGH_LIFT * K.H
+    return replace(s, height=s.height + up, arms=tuple(a + up for a in s.arms), panels=s.panels + 2, base=s.base * 1.25), -up
 
 
 def _end(s, lines):
@@ -100,45 +113,47 @@ def _fence(m, pad):
         m.ghost((ax, ay, FENCE_H), (bx, by, FENCE_H), 0.1)
 
 
-def end_image(name, s, side, snow):
-    """末端のマスの絵（side は電線の来る辺。"" はつながり無し）"""
+def end_image(name, s, side, snow, z0=0.0):
+    """末端のマスの絵（side は電線の来る辺。"" はつながり無し）。z0 は地面の高さ（高架越え用は下。s は脚を伸ばした寸法）"""
     PY.KINDS[name] = (_end(s, bool(side)), 1)
     (back, _light), = PY.draw(name, name, END_SIDES.get(side, 0), snow, fit=False)
     out = np.zeros((CELL, CELL, 3), np.uint8)
     out[:] = K.CLEAR
-    out[back[..., 3] > 0] = back[..., :3][back[..., 3] > 0]
+    down = int(round(-z0 * K.SZ))                            # 地面を下げる分だけ、絵を下へずらす
+    ys, xs = np.nonzero(back[..., 3] > 0)
+    out[ys + down, xs] = back[ys, xs, :3]
     return out
 
 
-def cell_image(name, s, kind, exits, slope, snow, lower=0):
+def cell_image(name, key, kind, exits, slope, snow, lower=0):
+    s, z0 = lifted(key)
     if kind == "end":
-        return end_image(name, s, exits, snow)
+        return end_image(name, s, exits, snow, z0)
     cv = K.Canvas(dy=lower)
     if kind == "wires":
-        K.cell_wires(cv, s, exits)
+        K.cell_wires(cv, spec(key), exits)
     else:
-        K.cell_mast(cv, s, exits, slope, snow)
+        K.cell_mast(cv, s, exits, slope, snow, z0)
     return cv.rgb
 
 
 def sheet(name, key, lowered):
     """way のシート。lowered は catalog.POWER_LINE_LOWER"""
-    s = spec(key)
     cells = {(r, c): np.full((CELL, CELL, 3), K.CLEAR, np.uint8) for r in range(ROWS) for c in range(COLS)}
     for (r, c), (kind, exits, slope) in CELLS.items():
         for snow in (0, 1):
-            cells[r + 4 * snow, c] = cell_image(name, s, kind, exits, slope, bool(snow), lowered.get((r, c), 0))
+            cells[r + 4 * snow, c] = cell_image(name, key, kind, exits, slope, bool(snow), lowered.get((r, c), 0))
     K.save_cells(name, cells, ROWS, COLS)
 
 
 def tower_sheet(name, key):
     """直線に立てる鉄塔の標識のシート: (0, 0) 南北の線・(0, 1) 東西の線・(0, 2) アイコン・(0, 3) カーソル（icons.py が書く）。
     標識は雪の絵を持てないので、夏の絵だけ"""
-    s = spec(key)
+    s, z0 = lifted(key)
     cells = {(0, c): np.full((CELL, CELL, 3), K.CLEAR, np.uint8) for c in range(4)}
     for c, ang in ((0, 0), (1, 90)):
         cv = K.Canvas()
-        K.tower(cv, s, (0, 0), 0.0, (ang,))
-        K.hang(cv, s, np.zeros(3), ang)
+        K.tower(cv, s, (0, 0), z0, (ang,))
+        K.hang(cv, s, np.array([0, 0, z0]), ang)
         cells[0, c] = cv.rgb
     K.save_cells(name, cells, 1, 4)

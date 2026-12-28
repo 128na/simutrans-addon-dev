@@ -28,7 +28,7 @@ class PowerScenicDatTest(unittest.TestCase):
         real = {k: v for k, v in ami_dat.POWER_LINE_VALUES.items()}
         for name, key in catalog.POWER_SCENIC.items():
             d = dat(ami_dat.power_scenic_dat_text(name))
-            want = real[key]
+            want = real[key.removesuffix("high")]
             self.assertEqual((d["cost"], d["maintenance"], d["intro_year"]),
                              (str(want["cost"]), str(want["maintenance"]), str(want["intro_year"])), name)
 

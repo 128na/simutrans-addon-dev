@@ -33,6 +33,7 @@ WEEDS_MARKS = {"sparse": "少", "dense": "多"}  # 草の生えた歩道（#1517
 ROAD_WALK_MARK = "道"  # 道路の属性の歩道（catalog.SIDEWALK_ROADS。#1180）のアイコンの右下の字。絵が歩道と同じなので字で見分ける（カーソルの札にも足す）
 NOPILLAR_MARK = "無"  # 柱なしの新交通の軌道（#1702）
 SCENIC_MARK = "景"  # 景観用の送電線と鉄塔（#1767）
+HIGH_MARK = "高"  # 景観用の送電線の高架越え用（#1767）
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
 DOUBLE_MARK = "複"  # 1 マス複線（catalog.RAIL_DOUBLE。#1103）のアイコンの右下の字。カーソルの札にも足す
 REVERSE_MARK = "逆"  # 逆向きの跨線橋（catalog.RAIL_FOOTBRIDGE_REVERSE。#1379）と料金所（catalog.TOLLGATES_REVERSE。#1500）の右下の字。カーソルの札にも足す
@@ -147,7 +148,7 @@ def describe(d):
         info.update(kind="sign", label=kind.mark)  # 字があるのは歩行者デッキの灯（#1453）だけ
         info["icon_mark"] = catalog.ROADSIGN_TRAFFIC_LIGHTS.get(name)  # 信号機は通行の向きの字（左・右。#890）
         if name in catalog.POWER_SCENIC_TOWERS:  # 景観用の送電線の鉄塔（#1767）: way と同じ右下の字
-            info["icon_mark"] = info["plate_mark"] = SCENIC_MARK
+            info["icon_mark"] = info["plate_mark"] = HIGH_MARK if "_scenic_275_high" in name else SCENIC_MARK
         if name in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 右下に材の字（参道の鳥居の歩道と同じ）
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIGN_TORII[name][0]]
             info["tag"] = SIGN_TAG  # 敷石の歩道の版（ami_sidewalk_torii_*）と絵が同じなので、右上に「標」
@@ -173,7 +174,7 @@ def describe(d):
         if name in catalog.POWER_KV:  # 送電線は、topspeed（1000 + 電圧）でなく電圧を出す
             info["speed"] = catalog.POWER_KV[name]
         if name in catalog.POWER_SCENIC:  # 景観用（#1767）は、今の送電線と右下の字で見分ける
-            info["icon_mark"] = info["plate_mark"] = SCENIC_MARK
+            info["icon_mark"] = info["plate_mark"] = HIGH_MARK if "_scenic_275_high" in name else SCENIC_MARK
         if catalog.POWER_LINES.get(name) in POWER_MARKS:
             info["icon_mark"] = info["plate_mark"] = POWER_MARKS[catalog.POWER_LINES[name]]
         if name == catalog.POWER_UNDER:  # 坑口（ami_power_275_tunnel）と絵も記号も同じになるので、右下の字で見分ける

@@ -1345,6 +1345,10 @@ ami_power_scenic_275
 送電線（景観用）275kV（AMI）
 ami_power_scenic_275_tower
 送電線の鉄塔（景観用）275kV（AMI）
+ami_power_scenic_275_high
+送電線（景観用・高架越え用）275kV（AMI）
+ami_power_scenic_275_high_tower
+送電線の鉄塔（景観用・高架越え用）275kV（AMI）
 ami_power_66p
 送電線 66kV（鋼管柱）（AMI）
 ami_power_275
