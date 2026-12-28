@@ -1920,10 +1920,10 @@ def airport_stand_dat_text(name):
                          sheet_rows.AIR_STAND_ICON_CELL, sheet_rows.AIR_STAND_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
 
-def airport_stand_bridge_dat_text(name):
+def airport_stand_bridge_dat_text(name, what="固定橋つきの大型の駐機場（停留所。ゲートから升の辺まで固定橋を延ばし、隣の搭乗待合につなぐ）"):
     cells = [("backimage", layout, 0, 0, season, (season * sheet_rows.AIR_STAND_SNOW_ROW, layout))
              for season in (0, 1) for layout in range(sheet_rows.AIR_STAND_LAYOUTS)]
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。固定橋つきの大型の駐機場（停留所。ゲートから升の辺まで固定橋を延ばし、隣の搭乗待合につなぐ）。シートは blender/render.py が描く（sheetlib の airport_large.py）",
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（sheetlib の airport_large.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", LARGE_AIRPORT_VALUES["stand"], f"1,1,{sheet_rows.AIR_STAND_LAYOUTS}",
                          sheet_rows.AIR_STAND_ICON_CELL, sheet_rows.AIR_STAND_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
@@ -2536,6 +2536,9 @@ def write_all():
     put(catalog.AIRPORT_HANGAR, airport_hangar_dat_text(catalog.AIRPORT_HANGAR))
     put(catalog.AIRPORT_HANGAR_BAY, airport_hangar_bay_dat_text(catalog.AIRPORT_HANGAR_BAY))
     put(catalog.AIRPORT_STAND_BRIDGE, airport_stand_bridge_dat_text(catalog.AIRPORT_STAND_BRIDGE))
+    for name, hand in catalog.AIRPORT_STAND_SIDE_BRIDGES.items():
+        word = {"right": "右", "left": "左"}[hand]
+        put(name, airport_stand_bridge_dat_text(name, f"固定橋つきの大型の駐機場（停留所。機体から見て{word}の辺の隣の搭乗待合から、橋を扉へ振る）"))
     for name in catalog.AIRPORT_TERMINALS:
         put(name, airport_terminal_dat_text(name))
     put(catalog.AIRPORT_HALL, airport_hall_dat_text(catalog.AIRPORT_HALL))

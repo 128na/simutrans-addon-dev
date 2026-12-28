@@ -1169,6 +1169,10 @@ ami_hangar_3x3_bay
 3x3 hangar (depot; place in the open tile of the building) (AMI)
 ami_air_stop_large_bridge
 Large aircraft stand with fixed bridge (without a boarding lounge next to it, the terminal does not join the station) (AMI)
+ami_air_stop_large_bridge_right
+Large aircraft stand, fixed bridge on the aircraft's right (boarding lounge next to that side) (AMI)
+ami_air_stop_large_bridge_left
+Large aircraft stand, fixed bridge on the aircraft's left (boarding lounge next to that side) (AMI)
 ami_airport_terminal_main
 Airport terminal: main building (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_terminal_annex

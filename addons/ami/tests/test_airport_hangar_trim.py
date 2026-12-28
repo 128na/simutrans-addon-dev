@@ -161,6 +161,26 @@ class StandMarkTest(unittest.TestCase):
                         self.assertEqual(colour(0, *place(a, c)) == airport.YELLOW, want)
 
 
+class SideBridgeTest(unittest.TestCase):
+    """横から固定橋を出す駐機場の橋の側は、駐機場に入る飛行機の進む向きに見た右・左（#1783）"""
+
+    # つながる辺から入ると、機首はその反対を向く。向きごとの右の辺
+    RIGHT_OF_ENTRY = {"s": "e", "e": "n", "n": "w", "w": "s"}
+    OPPOSITE = {"s": "n", "n": "s", "e": "w", "w": "e"}
+
+    def test_bridge_edge_and_zone_mark_are_on_the_named_side(self):
+        _, _, large = load_sheetlib()
+        for side, right in self.RIGHT_OF_ENTRY.items():
+            for hand, edge in (("right", right), ("left", self.OPPOSITE[right])):
+                with self.subTest(side=side, hand=hand):
+                    self.assertEqual(large.SIDE_BRIDGE_EDGE[hand][side], edge)
+                    colour = large.stand_colour(side, hand)
+                    white = [(u / 100, v / 100) for u in range(101) for v in range(101) if colour(0, u / 100, v / 100) == large.WHITE]
+                    self.assertTrue(white)
+                    # 扇形の白い輪郭は、橋の出る辺の側の半分にある
+                    self.assertTrue(all(large._along_across(edge, u, v)[0] < 0.5 for u, v in white))
+
+
 class StandSheetTest(unittest.TestCase):
     """描き終えた大型の駐機場のシート（向き 0〜3 × 夏・雪）。升は、セルの (64, 96) から 128×128（dat のオフセット -64,-96）"""
 

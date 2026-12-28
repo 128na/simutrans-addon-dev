@@ -61,7 +61,7 @@ FLAT_PAVEMENT = {"ami_runway_overrun", "ami_ground_stairs", "ami_ground_carts", 
 # 車庫の色で塞ぐ。塞がないと、下の way の縁が点線で見える（#1281・256 は #1436。sheetlib/depot.py の _depot_cover_closed_edge）
 CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami_monorail_depot", "ami_canal_depot", "ami_maglev_depot", "ami_narrow_depot"}
 # 升の地面いっぱいに舗装を敷く駐機場と、庭を敷く駅舎（名前で限る）: 手前の 2 辺とも、同じ 64 画素を舗装の色で塞ぐ（#1281。sheetlib/airport_large.py の _fill_stand_ground、駅舎は sheetlib/station_house.py の _fill_ground）
-FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_air_stop_large_bridge", "ami_rail_station",
+FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_air_stop_large_bridge", "ami_air_stop_large_bridge_right", "ami_air_stop_large_bridge_left", "ami_rail_station",
                       # 地方空港の建物（#1692。升いっぱいに舗装を敷く）
                       *(f"ami_airport_terminal_{k}" for k in ("main", "annex", "annex_solar", "deck", "corner", "corridor")),
                       "ami_airport_lounge",
