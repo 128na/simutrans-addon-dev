@@ -32,7 +32,7 @@ FAR_RAIL, NEAR_RAIL = 1.15, 0.95                # 床からの手すりの高さ
 ROOF_Z = DECK + 2.52                            # 屋根の下面（駅の屋根の下面より少し低い）
 ROOF_T = 0.12
 ROOF_W = W + 0.16
-PILLAR_U, PILLAR = 4.76, 0.17                   # 橋脚の位置（升の端。車線の中に立てない）と半幅
+PILLAR = 0.17                                   # 階段の脚の半幅。橋には脚を描かない（車線の上に立つので。#1766）
 # 階段は道と平行に降りる。d = 道の側の辺からの奥行き、r = 橋を出た人の右の向き（左へ降りる物は左右を裏返す）。
 # 橋の口から道の側の踊り場を後ろへ歩き、折り返して、踊り場の外側を降りる。歩道の外側の 6 割は人の通る幅として空ける
 WD, FD = 1.8, 1.8                               # 踊り場（通路）と階段の奥行き
@@ -49,7 +49,7 @@ NOSE = flat("gfb_nose", (0.72, 0.72, 0.69), 0.8)
 
 
 def _span(m, ew):
-    """道路をまたぐ床・柵・屋根と、両端の橋脚"""
+    """道路をまたぐ床・柵・屋根。橋脚は描かない（駅と階段の脚が支える見た目）"""
     def add(mat, x0, x1, y0, y1, z0, z1, tag="front"):
         m.add(tag, mat, box(x0, x1, y0, y1, z0, z1))
 
@@ -70,11 +70,6 @@ def _span(m, ew):
             add(SNOW, -END, END, y - 0.08, y + 0.08, top, top + S.CAP)
     if m.snow:                                                                          # 奥の柵の際に残る雪
         add(SNOW, -END, END, W - 0.42, W - 0.15, DECK, DECK + S.DRIFT_T)
-    for side in (-1, 1):                                                                # 橋脚。画面の奥の端は車両の下の絵
-        tag = "back" if side == (1 if ew else -1) else "front"
-        for y in (-W + 0.3, W - 0.3):
-            add(STEEL, side * PILLAR_U - PILLAR, side * PILLAR_U + PILLAR, y - PILLAR, y + PILLAR, 0, DECK - SLAB, tag)
-        add(STEEL, side * PILLAR_U - 0.14, side * PILLAR_U + 0.14, -W + 0.1, W - 0.1, DECK - SLAB - 0.28, DECK - SLAB, tag)
     # 屋根
     top = ROOF_Z + ROOF_T
     add(ROOF, -END, END, -ROOF_W, ROOF_W, ROOF_Z, top)
