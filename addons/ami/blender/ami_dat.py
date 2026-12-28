@@ -1152,12 +1152,12 @@ def onsen_dat_text(name):
     return NL.join(out) + NL
 
 
-def greenery_dat_text(name, what="公園や広場の植え込み", module="greenery.py"):
-    """草花の植え込み・低木の寄せ植え（#1461）と木立（#1462。ADR 0049）の dat。シートの列は layout（絵の版の違い）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
+def greenery_dat_text(name, what="公園や広場の植え込み", module="sheetlib の greenery.py"):
+    """草花の植え込み・低木の寄せ植え（#1461）・木立（#1462。ADR 0049）・杉林（#1800）の dat。シートの列は layout（絵の版の違い）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     v = EMBANKMENT_BUILDING_VALUES
     layouts = catalog.GREENERY_LAYOUTS
-    out = _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（sheetlib の {module}）", "building", name,
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（{module}）", "building", name,
                 v["intro_year"], before=["type=cur"],
                 after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
@@ -2537,7 +2537,9 @@ def write_all():
     for name in catalog.GREENERY_BUILDINGS:
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:
-        put(name, greenery_dat_text(name, "公園や広場の木立", "grove.py"))
+        put(name, greenery_dat_text(name, "公園や広場の木立", "sheetlib の grove.py"))
+    for name in catalog.CEDAR_BUILDINGS:
+        put(name, greenery_dat_text(name, "杉林", "cedar.py"))
     for name in catalog.PADDY_BUILDINGS:
         put(name, paddy_dat_text(name))
     for name in catalog.FIELD_BUILDINGS:
