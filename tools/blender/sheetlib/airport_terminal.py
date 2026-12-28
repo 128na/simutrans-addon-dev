@@ -532,6 +532,15 @@ def _crisp_mask(name, path):
         save_rgba(path[:-4] + "_mask.png", mask)
 
 
+def close_upper(im):
+    """大型空港の棟（#1768）: 升の奥の 2 辺の絵を、エプロンの絵と同じ行まで 1px 上へ延ばす。building_ground() は奥の辺がエプロンより 1px 低く、
+    そのままだと隣のエプロンとの境に、この升の草が点線に出る。建物が辺に掛かる所も写す（そこも草が出る）。地方空港の建物には掛けない（絵を変えない）"""
+    for x in range(128):
+        row, col = 96 + (95 - x // 2 if x < 64 else 64 + (x - 64) // 2), CELL // 2 - 64 + x
+        if not im[row, col, 3] and im[row + 1, col, 3] == 255:
+            im[row, col] = im[row + 1, col]
+
+
 def _draw(name, kind, layout, snow):
     """1 つの向き・季節の絵を描き、パスを返す（特殊色の番号の絵は render_cell が _mask.png に書く）"""
     clear_models()
@@ -568,6 +577,8 @@ def _draw(name, kind, layout, snow):
     cut_alpha(out, ALPHA_KEEP if lounge else 128)
     im = np.where(ground[..., None], im, out)
     mask = SB._read_mask(path)
+    if kind.startswith("concourse"):
+        close_upper(im)
     im[:, :CELL // 2 - 64 * SCALE] = 0                 # 升の幅の外は出さない
     im[:, CELL // 2 + 64 * SCALE:] = 0
     mask[im[..., 3] == 0] = 0

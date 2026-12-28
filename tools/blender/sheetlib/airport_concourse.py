@@ -534,6 +534,7 @@ def _draw_hall(name, layout, snow):
             im[over, :3], im[over, 3] = t[over, :3], 255
             im[so & ~mine] = 0                         # 別の升の物が前にある地面は空ける
             m[~mine] = 0
+            T.close_upper(im)
             p = path[:-4] + f"_{i}_{size[1] - 1 - j}.png"
             save_rgba(p, im)
             save_rgba(p[:-4] + "_mask.png", m)

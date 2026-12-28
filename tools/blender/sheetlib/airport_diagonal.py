@@ -260,6 +260,7 @@ def draw(name, kind, layout, snow):
     im[~ground] = 0
     over = mine & ~ground
     im[over, :3], im[over, 3] = top[over, :3], 255
+    T.close_upper(im)
     im[:, :CELL // 2 - 64] = 0                         # 升の幅の外は出さない
     im[:, CELL // 2 + 64:] = 0
     mask[~mine | (im[..., 3] == 0)] = 0

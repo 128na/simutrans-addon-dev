@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_airport_concourse_diagonal_fill cursor 1 4 efc02c824a8e7c77e747d43d9ab2feb53e033327f300b4d3c6bb1561cd750b50
-ami_airport_concourse_diagonal_fill icon 0 4 67af92915178d4aab396c2a52da46e327acb742d1ef8c8561252dcedeeb036c7
+ami_airport_concourse_diagonal_fill cursor 1 4 d7f093a5525bde4c545cdca006ccb4754a98313e7dbe4b015ae545d4210cdbf8
+ami_airport_concourse_diagonal_fill icon 0 4 68913a515117fba710bda2692f4f880e832085094c6942699f19e690f0809a19
