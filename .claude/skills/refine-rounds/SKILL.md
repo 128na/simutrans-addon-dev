@@ -145,6 +145,8 @@ description: できあがったアドオンの絵（way〔線路・道路と、�
 
 AMI（`addons/ami/`）は、系統（`AMI_FAMILY`。`blender/refine/round.py` の `FAMILIES`）ごとに `blender/refine/round_<系統>.py` の `LEAVES`（観点 × 案）か `ROUND_SETTINGS` と、`apply` で描き分ける。土台は今の本番の `render.py`。在来線（`rail_ballast`）は今は鍵を持たないので、回すときは `round_<系統>.py` を足す（`round.py` の冒頭）。ほかの系統も、鍵を持たない物は共有の `round_null.py` を使う（`FAMILIES` の `module`。#1076）ので、回すときは `round_<系統>.py` を足して `module` を書き換える。共有の `sheetlib` の値をモジュールごと書き換えない。
 
+`combine.py` は Blender で描く系統向け。2D で塗る地面の物の案の作り方は [AMI の畑と茶畑の作り](../../../addons/ami/docs/objects/field.md#塗りの物の案の作り方)。
+
 ### 案と選んだ組の書き方
 
 観点 × 案と選んだ組は `blender/refine/combine.py` でまとめて描く。コマンド・出力の場所・止まる条件は [AMI の README](../../../addons/ami/README.md) の「観点 × 案と選んだ組（#886）」とその下の項、`round_<系統>.py` に書く `ROUND`・`LEAVES`・`apply` の形は `addons/ami/blender/refine/leaves.py` の冒頭（見本だった `round_rail_slab.py` の `LEAVES` は #1076 で外した。main の `ca112775` にある）。コマンドは `addons/ami/` で流す。
