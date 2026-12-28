@@ -197,7 +197,7 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 
 - 夜の灯りは窓・入口・軒の灯・壁の灯だけで、地面は光らせない。影の舗装を夜も暗くならない灰（`#6B6B6B`・`#9B9B9B`）に塗ると、夜に四角い明るい面に見える（2026-12-28。`addon_check` の v64）。`tests/test_airport_night_grey.py` が、この灰の 64 画素を超えるかたまりを落とす（うす暗い窓は最大 48 画素）。
 - 固定橋の向きの制限（2026-12-28。`addon_check` の v64 で撮影）: 固定橋の先が前の扉に合うのは、搭乗待合が駐機場の北か西（回していない画面の右上・左上）にある向き。南・東では、飛行機は升の先の辺で止まって機首が待合の升に入り、待合の升の舗装に隠れる（建物を狭めても隠れる画素数は同じだった）。地図を回すと建物の layout も飛行機の向きも回る（`gebaeude_t::rotate90`・`vehicle_base_t::rotate90`。OTRP-KUTAv6 の読み）ので、北・西に置いた物も南・東の見え方になる。停留所版（`_stop`）は、飛行機の予定に選ばなければ停まり先にならない（下の「舗装を抜いた停留所版」）
-- どれも `type=extension`（`waytype=air`・1 升・向き 4。0 = 駐機場の側が南・1 = 東・2 = 北・3 = 西）、`cost`・`maintenance` は書かない（大型の駐機場と同じ）
+- 停留所版（`ami_airport_lounge_stop`。下の「舗装を抜いた停留所版」）のほかは、どれも `type=extension`（`waytype=air`・1 升・向き 4。0 = 駐機場の側が南・1 = 東・2 = 北・3 = 西）、`cost`・`maintenance` は書かない（大型の駐機場と同じ）
 - 向きを選ばずに置くと、本体が隣の駅の升から向きを決める（`simtool.cc` の `tool_station_building_aux`）。東西に並べると東西向き（90 度違う向き）になる。遊ぶ人は Ctrl を押しながら道具を選んで向きを選ぶ（`tool_build_station_t::init`。2026-12-28、OTRP-KUTAv6 の読み）。スクリプトの `command_x.build_station` の向きの引数は方角（ribi。南 = layout 0、東 = 1、北 = 2、西 = 3）で、0 は自動（`script/api/api_command.cc` の `build_station_rotation`）
 
 ## 大型空港の搭乗棟と中央棟（#1768）
@@ -232,13 +232,15 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 
 ## 舗装を抜いた停留所版（#1795）
 
+ゲームで撮った画面: [3 ゲート](../1795_ingame/day.jpg)・[夜と雪](../1795_ingame/night_snow.jpg)・[地図を回した向き](../1795_ingame/rotated.jpg)・[右・左の固定橋](../1795_ingame/side_bridges.jpg)。
+
 旧の 4 物（`ami_airport_lounge`・`ami_ground_{stairs,carts,fuel}`）は、dat の `icon` を抜いて建てるメニューに出さない（`catalog.MENU_HIDDEN_BUILDINGS`。名前と絵は保存データのために残す）。`cursor` まで抜くと、スクリプトで建てた時に本体が落ちる（2026-12-29、`addon_check` の v64）。建物を写す道具（スポイト）では、旧の物は写せない見込み（未確認。本体 `simtool.cc` の `tool_pipette_t::work` が、道具の無い駅の建物を断る読み。2026-12-29、OTRP-KUTAv6）。
 
 2026-12-29、OTRP v64（`addon_check`）。建物の升には way を重ねられないが、停留所は way の上に建つので、足元はエプロンの way の絵に任せられる。
 
 - 升はエプロンの way をまっすぐ（片側だけでもよい）つないでおく。曲がりと分かれ目の升には建たない（16 向きの停留所は直線か、つながりの無い升だけ。`simtool.cc` の `tool_station_aux`）。
 - 向き（16）は、奇数が `layout&8` で 0 か 2、偶数が `layout&8` で 1 か 3 の絵の列（`ami_dat.py` の `stop_column`）。「建物を回転」で `layout^8` になり、絵が反対の向きになる。
-- 影はアルファつきの黒（昼 64・雪 48。作業車は車両の影の値）。アイコンとカーソルからは影を外す（`icons.py`）。
+- 影はアルファつきの黒（夏 64・雪 48。作業車は車両の影の値）。アイコンとカーソルからは影を外す（`icons.py`）。
 - 飛行機は、誘導路とつながっていない待合の升へは経路が無いので入らない（12 機・2 空港の運行で確かめた）。
 - 収容数は level で決まるので拡張の版と同じ。値段の倍率は停留所と拡張で違う（`cost_multiply_airterminal` と `cost_multiply_post`）ので、待合は `cost` を明示する。
 
