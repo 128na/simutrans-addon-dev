@@ -1,10 +1,11 @@
-"""大型空港の斜めの搭乗棟（AMI。#1768。ADR 0064）: 直線・隅の半分・継ぎ目・先端。どれも 1 升・4 向きで、奥の絵だけ。
+"""大型空港の斜めの搭乗棟（AMI。#1768。ADR 0064）: 直線・隅の半分・継ぎ目（右曲がり・左曲がり）・先端。どれも 1 升・4 向きで、奥の絵だけ。
 
 升の角どうしを通る棟（幅 20m。まっすぐの棟と同じ）を、続きの升の分まで作って描き、見えている点の世界座標が自分の升に入る画素だけを残す。
 棟が横切る升は 2 種類: 角から角へ抜ける升（直線・継ぎ目・先端）と、その隣の、1 つの隅だけを棟がかすめる升（隅の半分）。
 
 向き 0 の置き方（世界の x = 東・y = 北。向き 1〜3 は、ほかの建物と同じ回し方: 南 → 東 → 北 → 西）:
     直線 = 南西の角 ↔ 北東の角、隅の半分 = 北西の隅、継ぎ目 = 西の辺 → 南東の角、先端 = 南西の角から入る（丸い先が北東）
+左曲がりの継ぎ目（#1793）は右曲がりを南北に裏返した形（向き 0 = 西の辺 → 北東の角）。形だけを裏返し、日の向きは変えない。
 画面では、向き 0・2 の直線が横の対角、1・3 が縦の対角。直線の屋上は 2 通り（0・1 = 越屋根、2・3 = 空調機の置き場と塔屋）。
 
 升の境で絵が続く決まり: 窓・板・筋・明かり取りの割りは棟の座標（a = 棟に沿う向き、0 が升の中心）で決め、1 升（2 * DL）でくり返し、180 度回しても同じにする。
@@ -217,7 +218,16 @@ def build_end(k):
     s.done()
 
 
-KINDS = {"concourse_diagonal": build_diagonal, "concourse_diagonal_fill": build_fill, "concourse_diagonal_joint": build_joint, "concourse_diagonal_end": build_end}
+def build_joint_left(k):
+    """左曲がりの継ぎ目: 右曲がりを、向きを回す前に南北（y）で裏返す"""
+    turn = k.turn
+    k.turn = lambda x, y: turn(x, -y)
+    k.flipped = True                                   # 裏返すと面の表裏が逆になるので、draw で戻す
+    build_joint(k)
+
+
+KINDS = {"concourse_diagonal": build_diagonal, "concourse_diagonal_fill": build_fill, "concourse_diagonal_joint": build_joint,
+         "concourse_diagonal_joint_left": build_joint_left, "concourse_diagonal_end": build_end}
 T.BUILDERS.update(KINDS)
 
 
@@ -228,9 +238,12 @@ def draw(name, kind, layout, snow):
     k = T.Kit(layout, snow)
     KINDS[kind](k)
     solids = k.objects()
+    if getattr(k, "flipped", False):
+        for ob in solids:
+            ob.data.flip_normals()
     w = E + 0.5
     plate = mesh_object("airport_plate", [(-w, -w, A.PLANE_Z), (w, -w, A.PLANE_Z), (w, w, A.PLANE_Z), (-w, w, A.PLANE_Z)], [(0, 1, 2, 3)], make_material(A._PLATE_MAT))
-    across = (layout + (kind == "concourse_diagonal_joint")) % 2       # 斜めの部分が画面の縦の対角
+    across = (layout + (kind == "concourse_diagonal_joint")) % 2       # 斜めの部分が画面の縦の対角（左曲がりは斜めの向きが 90 度違うので、ここには含めない）
     ghosts = []
     for q, diagonal in k.ghosts:
         base = [(*k.turn(v[0], v[1]), 0.0) for v in q]
@@ -250,7 +263,7 @@ def draw(name, kind, layout, snow):
     solid = top[..., 3] >= 128
     which = K.owners(name, solids, (3, 3), solid)      # 自分の升を真ん中にした 3×3 升の番号
     mine = which == 4
-    if kind == "concourse_diagonal_joint":             # まっすぐの棟へ続く端は、ほかの棟と同じく、隣の升へ PAD だけ出す
+    if kind.startswith("concourse_diagonal_joint"):     # まっすぐの棟へ続く端は、ほかの棟と同じく、隣の升へ PAD だけ出す
         x, y = k.turn(-1, 0)
         mine |= which == (y + 1) * 3 + x + 1
     mine &= solid
