@@ -274,7 +274,7 @@ def _side(face, ew):
 
 def _shift(face, ew):
     """橋が道に沿う向きに寄る向き（+1・-1。回す前の座標）"""
-    return -_side(face, ew)
+    return -_side(face, ew) if ew else _side(face, ew)      # 南北の道は初めに北へ寄せる（階段が手前へ降りて、橋の陰に隠れない。#1778）
 
 
 def deck_sheet(name):
