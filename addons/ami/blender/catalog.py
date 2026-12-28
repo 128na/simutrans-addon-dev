@@ -1055,7 +1055,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("airport_concourse_corner$", NameKind("air", "空港の建物", speed=False, icon="station", mark="曲")),
     ("airport_concourse_diagonal$", NameKind("air", "空港の建物", speed=False, icon="station", mark="斜")),
     ("airport_concourse_diagonal_fill$", NameKind("air", "空港の建物", speed=False, icon="station", mark="隅")),
-    ("airport_concourse_diagonal_joint$", NameKind("air", "空港の建物", speed=False, icon="station", mark="折")),
+    ("airport_concourse_diagonal_joint$", NameKind("air", "空港の建物", speed=False, icon="station", mark="右")),
     ("airport_concourse_diagonal_joint_left$", NameKind("air", "空港の建物", speed=False, icon="station", mark="左")),
     ("airport_concourse_diagonal_end$", NameKind("air", "空港の建物", speed=False, icon="station", mark="先")),
     ("airport_terminal_hall$", NameKind("air", "空港の建物", speed=False, icon="station", mark="中")),
