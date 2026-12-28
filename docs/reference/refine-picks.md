@@ -641,6 +641,20 @@ A は歩道の縁の低い灯、C は広場の灯。見本で出した形のう�
 | 車両の床下 | 台車の影 | AI の読み: 浮いて見えない | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 台車の箱 | 裾の汚れ | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
 | 柱 | 頭の下の雨筋 | AI の読み: 柱が平らに見えない | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 筋 3 本 | （1 案） | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
 
+## 木造の建物と寺社の塀（#1737）
+
+| 観点 | 選んだ案 | 理由 | ユーザーの言葉と日付 | 値 | 落とした案 | 使った物 |
+|---|---|---|---|---|---|---|
+| 木の 1 本ごとの色 | 明るさと赤みが 1 本ずつ少し違う | AI の読み: 縞にならず木の組み物に見える | 「#1737 の組は、おすすめのまま: wood=1,along=1,plank=1,age=2,tile=1,course=2,roof=1,plaster=1,stone=1」（進捗管理の判断。2026-12-28） | 本番の差は旅館 1.8 倍・鐘楼 1.2 倍（8 段きざみで 0.08 より小さい差は消える） | 灰色に枯れた木と赤黒い木 | [記録](../records/2026-12-28_ami-wa-refine-round1.md) |
+| 木の長手のむら | 緩いむら | AI の読み: ほかの木の観点と重ねてもうるさくない | 「#1737 の組は、おすすめのまま: wood=1,along=1,plank=1,age=2,tile=1,course=2,roof=1,plaster=1,stone=1」（進捗管理の判断。2026-12-28） | 長さ 1.1 より長い部材 | 両端が暗い | [記録](../records/2026-12-28_ami-wa-refine-round1.md) |
+| 板壁と縁の床板 | 幅の違う板と暗い境 | AI の読み: 等倍で縦の板張りと分かる | 「#1737 の組は、おすすめのまま: wood=1,along=1,plank=1,age=2,tile=1,course=2,roof=1,plaster=1,stone=1」（進捗管理の判断。2026-12-28） | 町家・店・旅館 | 明るい角と継ぎ目 | [記録](../records/2026-12-28_ami-wa-refine-round1.md) |
+| 根元の濡れと日焼け | 高さの違う濡れと、手すり・桁の退色 | AI の読み: 根元が自然に暗い | 「#1737 の組は、おすすめのまま: wood=1,along=1,plank=1,age=2,tile=1,course=2,roof=1,plaster=1,stone=1」（進捗管理の判断。2026-12-28） | 旅館は上の階ほど灰色に寄せる | そろった濡れの帯 | [記録](../records/2026-12-28_ami-wa-refine-round1.md) |
+| 瓦 1 枚ごとの濃淡 | 全部の瓦に小さい濃淡 | AI の読み: 面が瓦の集まりに見える | 「#1737 の組は、おすすめのまま: wood=1,along=1,plank=1,age=2,tile=1,course=2,roof=1,plaster=1,stone=1」（進捗管理の判断。2026-12-28） | 町家・店は 7 割 | 差し替えた瓦がまばらに混じる | [記録](../records/2026-12-28_ami-wa-refine-round1.md) |
+| 瓦の葺き足 | 1 段ごとに上が暗く下が明るい | AI の読み: 線を引かず段が分かる | 「#1737 の組は、おすすめのまま: wood=1,along=1,plank=1,age=2,tile=1,course=2,roof=1,plaster=1,stone=1」（進捗管理の判断。2026-12-28） | 1 枚の長さ 0.52（約 4px） | 細い線 | [記録](../records/2026-12-28_ami-wa-refine-round1.md) |
+| 棟の下と軒先 | 棟の下を暗く軒先を明るく | AI の読み: 屋根の反りが分かる | 「#1737 の組は、おすすめのまま: wood=1,along=1,plank=1,age=2,tile=1,course=2,roof=1,plaster=1,stone=1」（進捗管理の判断。2026-12-28） | なだらか | 1 段だけの帯と苔 | [記録](../records/2026-12-28_ami-wa-refine-round1.md) |
+| 漆喰の汚れ | 軒下の雨だれと薄い腰の汚れ | AI の読み: 白いまま漆喰と分かる | 「#1737 の組は、おすすめのまま: wood=1,along=1,plank=1,age=2,tile=1,course=2,roof=1,plaster=1,stone=1」（進捗管理の判断。2026-12-28） | 広い面だけ濃く（横 2.4・高さ 0.9 より大きい面） | 高さの違う汚れと淡いむら | [記録](../records/2026-12-28_ami-wa-refine-round1.md) |
+| 石 | 目地と石 1 つごとの濃淡 | AI の読み: 切石を並べた物に見える | 「#1737 の組は、おすすめのまま: wood=1,along=1,plank=1,age=2,tile=1,course=2,roof=1,plaster=1,stone=1」（進捗管理の判断。2026-12-28） | 基壇・石段・灯籠 | 欠けと苔 | [記録](../records/2026-12-28_ami-wa-refine-round1.md) |
+
 ## 車両
 
 この表に入れた行は無い。
