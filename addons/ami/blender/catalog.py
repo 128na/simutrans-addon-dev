@@ -409,7 +409,10 @@ AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport
                      f"{PREFIX}control_tower": "tower", f"{PREFIX}airport_lounge": "lounge",
                      # 大型空港の、両側が駐機場の棟（#1768。ADR 0064。sheetlib の airport_concourse.py）
                      f"{PREFIX}airport_concourse": "concourse", f"{PREFIX}airport_concourse_end": "concourse_end",
-                     f"{PREFIX}airport_concourse_t": "concourse_t", f"{PREFIX}airport_concourse_corner": "concourse_corner"}
+                     f"{PREFIX}airport_concourse_t": "concourse_t", f"{PREFIX}airport_concourse_corner": "concourse_corner",
+                     # 斜めの棟（sheetlib の airport_diagonal.py）
+                     f"{PREFIX}airport_concourse_diagonal": "concourse_diagonal", f"{PREFIX}airport_concourse_diagonal_fill": "concourse_diagonal_fill",
+                     f"{PREFIX}airport_concourse_diagonal_joint": "concourse_diagonal_joint", f"{PREFIX}airport_concourse_diagonal_end": "concourse_diagonal_end"}
 AIRPORT_HALL = f"{PREFIX}airport_terminal_hall"    # 大型空港の中央棟（4×3 升。#1768）
 # 駅前ロータリーの停留所（#1181。停車枠の絵だけのバス停。OTRP の 48 配置で曲がりにも建つ）: 名前 → 枠の種類
 ROTARY_STOPS = {f"{PREFIX}stop_rotary_bus": "bus", f"{PREFIX}stop_rotary_taxi": "taxi"}
@@ -1028,6 +1031,10 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("airport_concourse_end$", NameKind("air", "空港の建物", speed=False, icon="station", mark="突")),
     ("airport_concourse_t$", NameKind("air", "空港の建物", speed=False, icon="station", mark="丁")),
     ("airport_concourse_corner$", NameKind("air", "空港の建物", speed=False, icon="station", mark="曲")),
+    ("airport_concourse_diagonal$", NameKind("air", "空港の建物", speed=False, icon="station", mark="斜")),
+    ("airport_concourse_diagonal_fill$", NameKind("air", "空港の建物", speed=False, icon="station", mark="隅")),
+    ("airport_concourse_diagonal_joint$", NameKind("air", "空港の建物", speed=False, icon="station", mark="折")),
+    ("airport_concourse_diagonal_end$", NameKind("air", "空港の建物", speed=False, icon="station", mark="先")),
     ("airport_terminal_hall$", NameKind("air", "空港の建物", speed=False, icon="station", mark="中")),
     ("control_tower$", NameKind("air", "空港の建物", speed=False, icon="station", mark="塔")),
     ("airport_lounge$", NameKind("air", "空港の建物", speed=False, icon="station", mark="待")),

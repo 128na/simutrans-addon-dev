@@ -483,7 +483,8 @@ def build_lounge(k):
 BUILDERS = {
     "main": build_main, "annex": build_annex, "annex_solar": build_annex_solar, "deck": build_deck, "corner": build_corner, "corridor": build_corridor,
     "tower": build_tower, "lounge": build_lounge,
-}                                  # 大型空港の棟（concourse*）は airport_concourse.py が足す
+}                                  # 大型空港の棟（concourse*）は airport_concourse.py と airport_diagonal.py が足す
+DRAWERS = {}                       # _draw と違う描き方をする種類 → 関数（斜めの棟。airport_diagonal.py が足す）
 # ---------------------------------------------------------------- 描く
 def _model_xy(layout):
     """画素 → その地面の点の、モデルの (x, y)。駐機場の側が y の負"""
@@ -531,6 +532,15 @@ def _crisp_mask(name, path):
         save_rgba(path[:-4] + "_mask.png", mask)
 
 
+def close_upper(im):
+    """大型空港の棟（#1768）: 升の奥の 2 辺の絵を、エプロンの絵と同じ行まで 1px 上へ延ばす。building_ground() は奥の辺がエプロンより 1px 低く、
+    そのままだと隣のエプロンとの境に、この升の草が点線に出る。建物が辺に掛かる所も写す（そこも草が出る）。地方空港の建物には掛けない（絵を変えない）"""
+    for x in range(128):
+        row, col = 96 + (95 - x // 2 if x < 64 else 64 + (x - 64) // 2), CELL // 2 - 64 + x
+        if not im[row, col, 3] and im[row + 1, col, 3] == 255:
+            im[row, col] = im[row + 1, col]
+
+
 def _draw(name, kind, layout, snow):
     """1 つの向き・季節の絵を描き、パスを返す（特殊色の番号の絵は render_cell が _mask.png に書く）"""
     clear_models()
@@ -567,6 +577,8 @@ def _draw(name, kind, layout, snow):
     cut_alpha(out, ALPHA_KEEP if lounge else 128)
     im = np.where(ground[..., None], im, out)
     mask = SB._read_mask(path)
+    if kind.startswith("concourse"):
+        close_upper(im)
     im[:, :CELL // 2 - 64 * SCALE] = 0                 # 升の幅の外は出さない
     im[:, CELL // 2 + 64 * SCALE:] = 0
     mask[im[..., 3] == 0] = 0
@@ -580,6 +592,6 @@ def airport_terminal_sheet(sheet, kind):
     set_anchor(GROUND_CY + BUILDING_DROP)
     base = os.path.basename(sheet)[:-4]
     layouts, seasons = asked(AIR_BUILDING_LAYOUTS)
-    cells = {(int(snow), layout): _draw(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow) for snow in seasons for layout in layouts}
+    cells = {(int(snow), layout): DRAWERS.get(kind, _draw)(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow) for snow in seasons for layout in layouts}
     cells[AIR_BUILDING_ICON_CELL] = cells[AIR_BUILDING_CURSOR_CELL] = save_empty_cell(_s.WORK, base)
     make_sheet(cells, AIR_BUILDING_ROWS, AIR_BUILDING_LAYOUTS + 1, sheet)

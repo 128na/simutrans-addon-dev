@@ -1849,14 +1849,17 @@ LARGE_AIRPORT_INTRO_YEAR = 1900
 # 地方空港の付属の建物（#1692）。cost・maintenance は書かない（大型の駐機場と同じ。本体が level と simuconf.tab から決める）。
 # 旅客の容量は level × 32（本館・角の棟 128・別館 96・展望デッキ・待合 64・渡り廊下・管制塔 32）
 AIRPORT_TERMINAL_LEVELS = {"main": 4, "annex": 3, "annex_solar": 3, "deck": 2, "corner": 4, "corridor": 1, "tower": 1, "lounge": 2,
-                           "concourse": 3, "concourse_end": 2, "concourse_t": 4, "concourse_corner": 4}
+                           "concourse": 3, "concourse_end": 2, "concourse_t": 4, "concourse_corner": 4,
+                           "concourse_diagonal": 3, "concourse_diagonal_fill": 2, "concourse_diagonal_joint": 3, "concourse_diagonal_end": 2}
 # 大型空港の中央棟（#1768）の level。1 升ごとの値（本体は駅の升ごとに容量を足すので、12 升で本館 12 棟分）
 AIRPORT_HALL_LEVEL = 4
 AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹き抜けと車寄せ）", "annex": "旅客ターミナルの別館", "annex_solar": "旅客ターミナルの別館（屋上に太陽光の板）",
                           "deck": "旅客ターミナルの低い棟（展望デッキ）", "corner": "旅客ターミナルの角の棟（L 字に曲げる所）", "corridor": "旅客ターミナルの渡り廊下",
                           "tower": "管制塔と事務所", "lounge": "搭乗待合と固定橋", "concourse": "大型空港の両側が駐機場の棟（まっすぐ）",
                           "concourse_end": "大型空港の両側が駐機場の棟（先端）", "concourse_t": "大型空港の両側が駐機場の棟（T 字）",
-                          "concourse_corner": "大型空港の両側が駐機場の棟（L 字の角）"}
+                          "concourse_corner": "大型空港の両側が駐機場の棟（L 字の角）",
+                          "concourse_diagonal": "大型空港の斜めの棟（升の角から角へ）", "concourse_diagonal_fill": "大型空港の斜めの棟の、隣の升の隅の半分",
+                          "concourse_diagonal_joint": "大型空港のまっすぐの棟から斜めの棟への継ぎ目", "concourse_diagonal_end": "大型空港の斜めの棟（先端）"}
 
 
 # 駅前ロータリーの停留所（#1181）。上屋の無い、停車枠の絵だけの道路の停留所。48 配置（OTRP）で曲がりにも建つ: 0〜15 が直線（偶数が南北）、

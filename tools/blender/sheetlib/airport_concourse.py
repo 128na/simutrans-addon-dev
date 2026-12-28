@@ -150,24 +150,20 @@ def sheets(k, poly, seed):
                 k.box(role, x0c, x1c, y0c, y1c, Z2 - 0.05, Z2 + 0.008)
 
 
-def ribs(k, pts, opened):
-    """平らな屋根の筋（y に沿う。升の境 ±5 にも来る）"""
+def ribs(k, pts, opened, pitch=BAY):
+    """平らな屋根の筋（y に沿い、pitch おき。升の境 ±5 にも来る）"""
     poly, h = offset(pts, opened, -0.2), 0.11 if k.snow else 0.02
-    n = math.ceil(max(abs(x) for x, _ in poly) / BAY)
+    n = math.ceil(max(abs(x) for x, _ in poly) / pitch)
     for i in range(-n, n):
-        x = (i + 0.5) * BAY + 1e-5
+        x = (i + 0.5) * pitch + 1e-5
         hit = sorted(p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]) for p, q in zip(poly, poly[1:] + poly[:1]) if (p[0] - x) * (q[0] - x) < 0)
         for a, b in zip(hit[::2], hit[1::2]):
             if b - a > 0.1:
                 k.box("roof_snow_rib" if k.snow else "at_rib", x - 0.085, x + 0.085, a, b, Z2, Z2 + h)
 
 
-def wing(k, pts, opened, styles=None, seed=0):
-    """2 階建ての棟（多角形 pts。opened は隣へ続く辺の番号）の壁と平らな屋根。階・軒の線は地方空港の建物と同じ"""
-    n = len(pts)
-    for i in opened:                                   # 隣へ続く棟の影だけを地面に落とす（無いと、升の境で影が三角に抜ける）
-        move, size = edge_frame(pts[i], pts[(i + 1) % n])
-        k.ghosts.append([move((u, v, 0)) for u, v in ((0, -PAD), (0, -PAD - 2 * E), (size, -PAD - 2 * E), (size, -PAD))])
+def shell(k, pts, opened):
+    """2 階建ての棟の、壁の面・帯・屋根の面（窓と屋根の筋は別に足す）"""
     slab(k, "at_wall", offset(pts, opened, 0), 0, Z2 - 0.05)
     ring(k, "at_plinth", pts, opened, -0.1, 0.06, 0, 0.2)
     ring(k, "st_white", pts, opened, -0.1, 0.13, Z1 - 0.2, Z1 + 0.06)
@@ -176,7 +172,16 @@ def wing(k, pts, opened, styles=None, seed=0):
     if k.snow:
         slab(k, "roof_snow", offset(pts, opened, -0.2), Z2, Z2 + 0.1)
         ring(k, "at_rim", pts, opened, -0.36, -0.2, Z2, Z2 + 0.13)
-    else:
+
+
+def wing(k, pts, opened, styles=None, seed=0):
+    """2 階建ての棟（多角形 pts。opened は隣へ続く辺の番号）の壁と平らな屋根。階・軒の線は地方空港の建物と同じ"""
+    n = len(pts)
+    for i in opened:                                   # 隣へ続く棟の影だけを地面に落とす（無いと、升の境で影が三角に抜ける）
+        move, size = edge_frame(pts[i], pts[(i + 1) % n])
+        k.ghosts.append([move((u, v, 0)) for u, v in ((0, -PAD), (0, -PAD - 2 * E), (size, -PAD - 2 * E), (size, -PAD))])
+    shell(k, pts, opened)
+    if not k.snow:
         sheets(k, offset(pts, opened, -0.2), seed)
     ribs(k, pts, opened)
     for i in range(n):
@@ -187,8 +192,8 @@ def wing(k, pts, opened, styles=None, seed=0):
             facade(k, p0, p1, 0 if (i - 1) % n in opened else 0.24, 0 if (i + 1) % n in opened else 0.24, (styles or {}).get(i, "side"), seed + i)
 
 
-def spine(k, p0, p1, n, w=0.82):
-    """棟の中央を通る、山形のガラスの明かり取り。升の境でも続く"""
+def spine(k, p0, p1, n, w=0.82, bright=None):
+    """棟の中央を通る、山形のガラスの明かり取り。升の境でも続く。bright は空を映す明るい間の番号（無ければ 3 つおき）"""
     k.move, size = edge_frame(p0, p1)
     a, b = Z2 + 0.24, Z2 + 0.86
     k.box("st_white", 0, size, -w - 0.14, w + 0.14, Z2 - 0.02, a)
@@ -196,7 +201,7 @@ def spine(k, p0, p1, n, w=0.82):
         k.box("at_rim", 0, size, -w - 0.28, w + 0.28, Z2, Z2 + 0.13)
     k.add("sk_glass_snow" if k.snow else "st_sky", ex_x([(-w, a), (w, a), (0, b)], 0, size))
     if not k.snow:
-        for i in range(0, n, 3):                       # 空の映り込みの明るい間
+        for i in range(0, n, 3) if bright is None else bright:  # 空の映り込みの明るい間
             c0, c1 = size * i / n, size * (i + 1) / n
             k.add("st_sky_l", ex_x([(-w - 0.01, a), (w + 0.01, a), (0, b + 0.012)], c0, c1))
     for i in range(n + 1):
@@ -441,6 +446,27 @@ def _id_material(size):
     return m
 
 
+def owners(name, obs, size, solid):
+    """画素ごとの、見えている物が立つ升の番号（y * size[0] + x。x は東・y は北が正。何も無い画素は -1）。obs の材質は書き換わる"""
+    sc = bpy.context.scene
+    soft = sc.render.filter_size, sc.eevee.taa_render_samples
+    sc.render.filter_size, sc.eevee.taa_render_samples = 0.01, 1
+    mat = _id_material(size)
+    for o in obs:
+        o.data.materials[0] = mat
+    ids = load_rgba8(render_cell(name + "_ids")).copy()
+    sc.render.filter_size, sc.eevee.taa_render_samples = soft
+    v = ids[..., :3] / 255.0
+    ij = np.rint(np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4) * 8).astype(int) - 1
+    which = np.where(ids[..., 3] >= 128, ij[..., 1] * size[0] + ij[..., 0], -1)
+    for _ in range(4):                                 # 輪郭だけの画素は隣から
+        for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            src = np.roll(which, st, ax)
+            todo = (which < 0) & solid & (src >= 0)
+            which[todo] = src[todo]
+    return which
+
+
 def _tile_ground(dark, layout, snow, wx, wy):
     """中心が世界の (wx, wy) の升の地面（エプロンと、道の側の歩道。dark は影の画素）。airport_terminal._ground と同じ塗り方"""
     face, cy = A.colour_face(lambda _r, u, v: A.apron_colour(u, v)), ROAD_CY + BUILDING_DROP
@@ -487,24 +513,9 @@ def _draw_hall(name, layout, snow):
     T._crisp_mask(name, path)
     SB._level(top, np.zeros(top.shape[:2], bool))
     mask = SB._read_mask(path)
-    # どの升の物が見えているか
-    soft = sc.render.filter_size, sc.eevee.taa_render_samples
-    sc.render.filter_size, sc.eevee.taa_render_samples = 0.01, 1
-    mat = _id_material(size)
-    for o in obs:
-        o.data.materials[0] = mat
-    ids = load_rgba8(render_cell(name + "_ids")).copy()
-    sc.render.filter_size, sc.eevee.taa_render_samples = soft
-    sc.render.resolution_x, sc.render.resolution_y, cam.ortho_scale, cam.shift_y = saved
-    v = ids[..., :3] / 255.0
-    ij = np.rint(np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4) * 8).astype(int) - 1
-    which = np.where(ids[..., 3] >= 128, ij[..., 1] * size[0] + ij[..., 0], -1)
     solid = top[..., 3] >= 128
-    for _ in range(4):                                 # 輪郭だけの画素は隣から
-        for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
-            src = np.roll(which, st, ax)
-            todo = (which < 0) & solid & (src >= 0)
-            which[todo] = src[todo]
+    which = owners(name, obs, size, solid)
+    sc.render.resolution_x, sc.render.resolution_y, cam.ortho_scale, cam.shift_y = saved
     top, mask, which, dark, solid = (np.pad(q, [(CELL, CELL)] * 2 + [(0, 0)] * (q.ndim - 2)) for q in (top, mask, which, dark, solid))
     ground, out = building_ground(), {}
     for j in range(size[1]):
@@ -523,6 +534,7 @@ def _draw_hall(name, layout, snow):
             im[over, :3], im[over, 3] = t[over, :3], 255
             im[so & ~mine] = 0                         # 別の升の物が前にある地面は空ける
             m[~mine] = 0
+            T.close_upper(im)
             p = path[:-4] + f"_{i}_{size[1] - 1 - j}.png"
             save_rgba(p, im)
             save_rgba(p[:-4] + "_mask.png", m)

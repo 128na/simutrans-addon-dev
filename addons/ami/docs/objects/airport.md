@@ -213,6 +213,9 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 - 飛行機は、南・東へ向かって止まる升では出口の辺で止まり、機首が次の升の地面に隠れる（素のエプロンの way でも同じ）。北・西へ向かう升では升の真ん中で止まって全部見える。固定橋の無い駐機場は南か東の辺から入れる。固定橋つきは、待合が北か西の向き（2026-12-28、OTRP v64）。
 - 中央棟のアイコン・カーソルは、2×CELL の `station_whole` に収まらないので `icons.py` の `extension_whole` で組む。
 - 見本は `ingame/airport_international_sample.nut`。
+- 斜めの棟（`ami_airport_concourse_diagonal{,_fill,_joint,_end}`。`airport_diagonal.py`）: level は直線・継ぎ目 3、隅の半分・先端 2。幅はまっすぐの棟と同じ 20m。升の角を通るので、直線の両脇の升に隅の半分を置いて壁をつなぐ。向きと置く升の並びは [遊び方の頁](../player-guide.md#斜めの腕)。
+- 斜めの棟は屋根の縁が上端 y28（箱 2 段の y32 より 4px 上）に出る。本体の段の数は (64 − 上端) / 16 の切り捨てで 2 段のままなので、`check_depot.py` は `BACK_TOP` で上端だけを見る。
+- 縦の対角の影は、落とす高さを約 0.45 倍にして、画面の帯の太さをまっすぐの棟（南北）に合わせている（下見で太い暗い帯に見えた）。
 
 ## 組み方
 
