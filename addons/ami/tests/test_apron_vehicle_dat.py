@@ -36,11 +36,24 @@ class ApronVehicleDat(unittest.TestCase):
             text = read(name)
             for line in ("type=extension", "waytype=air", "dims=1,1,4", "noconstruction=1", "needs_ground=1"):
                 self.assertIn(line + "\n", text, name)
-            for line in (f"icon=> {name}.0.4", f"cursor={name}.1.4,"):
-                self.assertIn("\n" + line, text, name)
+            self.assertNotIn("\nicon=", text, name)   # 建てるメニューに出さない（#1795）
+            self.assertIn(f"\ncursor={name}.1.4,", text, name)   # cursor まで抜くと、スクリプトで建てた時に本体が落ちる
         text = read(FIRE)
         for line in ("type=cur", "dims=1,1,4", "chance=0", "noconstruction=1", "needs_ground=1"):
             self.assertIn(line + "\n", text, FIRE)
+
+    def test_stops(self):
+        """停留所版（#1795）: エプロンの way に建つ 16 向き。奇数は東西の way・偶数は南北の way、8 の位で反対の向き"""
+        for name in VEHICLES:
+            text = read(name + "_stop")
+            for line in ("type=stop", "waytype=air", "dims=1,1,16", "noconstruction=1"):
+                self.assertIn(line + "\n", text, name)
+            got = {(int(m[0]), int(m[1])): int(m[4]) for m in re.findall(
+                r"^backimage\[(\d+)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),", text, re.M)}
+            for layout in range(16):
+                for season in (0, 1):
+                    self.assertIn(got[layout, season], (0, 2) if layout & 1 else (1, 3), f"{name} {layout}")
+                    self.assertNotEqual(got[layout, season], got[layout ^ 8, season], f"{name} {layout}")
 
     def test_night_lamps(self):
         for name in (*VEHICLES, FIRE):
