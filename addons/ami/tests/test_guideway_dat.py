@@ -12,7 +12,8 @@ import build  # noqa: E402
 import release  # noqa: E402
 import release_check  # noqa: E402
 
-NAMES = ("ami_guideway_way", "ami_guideway_nopillar", "ami_guideway_car", "ami_guideway_station")
+NAMES = ("ami_guideway_way", "ami_guideway_nopillar", "ami_guideway_car", "ami_guideway_station",
+         "ami_guideway_signal")
 
 
 class GuidewayDatTest(unittest.TestCase):

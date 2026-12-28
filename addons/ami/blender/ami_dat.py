@@ -1953,6 +1953,17 @@ def traffic_light_dat_text(name):
     return NL.join(out) + NL
 
 
+def guideway_signal_dat_text(name):
+    """新交通の信号機（#1734）。image[向き + 状態 * 4]（向きは北・南・西・東、状態 0 が停止）。描画位置は高架の軌道と同じ -64,-64。
+    offset_left=0 は、中央の通路に立てた絵を左右の通行でずらさないため"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。新交通の信号機。シートは blender/render.py が描く（guideway_signal.py。#1734）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=monorail_track"],
+                after=[f"cost={ROADSIGN_COST}", "is_signal=1", "offset_left=0",
+                       f"icon=> {name}.{ROADSIGN_ICON_CELL}", f"cursor={name}.{ROADSIGN_CURSOR_CELL},-64,-64"])
+    out += [f"image[{s * 4 + d}]={name}.{s}.{d},-64,-64" for s in range(2) for d in range(4)]
+    return NL.join(out) + NL
+
+
 ROADSIGN_CROSSWALK_OFFSET_LEFT = 0  # 点対称（180° 回すと重なる）の路面の絵なので、左側通行でずらさない（iss の横断歩道と同じ）
 
 
@@ -2448,6 +2459,7 @@ def write_all():
         put(name, guideway_way_dat_text(name))
     put(catalog.GUIDEWAY_CAR, guideway_vehicle_dat_text(catalog.GUIDEWAY_CAR))
     put(catalog.GUIDEWAY_STATION, guideway_station_dat_text(catalog.GUIDEWAY_STATION))
+    put(catalog.GUIDEWAY_SIGNAL, guideway_signal_dat_text(catalog.GUIDEWAY_SIGNAL))
     for name, key in catalog.ROADSIGNS.items():
         put(name, roadsign_dat_text(name, key))
     for name, one_way in catalog.ROADSIGN_CROSSWALKS.items():

@@ -1373,6 +1373,8 @@ ami_guideway_car
 New transit car (AMI)
 ami_guideway_station
 New transit elevated station (AMI)
+ami_guideway_signal
+New transit signal (AMI)
 ami_ropeway_tram
 Aerial tram cabin (AMI)
 ami_ropeway_cabin
