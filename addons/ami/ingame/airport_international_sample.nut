@@ -16,7 +16,8 @@ function r(n, v) { return v == null || v == "" ? "" : n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); }
 function tile(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
 function g(x, y) { return coord3d(OX + x, OY + y, tile(x, y).z); }
-function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true)); }
+// ctrl = 直線（Ctrl を押した引き方）。滑走路につなぐ誘導路は false にする（true だと滑走路の升が誘導路に替わる。docs/objects/airport.md）
+function way(n, a, b, p, q, ctrl = true) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), ctrl)); }
 function stop(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, g(x, y), building_desc_x(n))); }
 function ext(n, x, y, rot) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, g(x, y), building_desc_x(n), rot)); }
 local TX = "ami_taxiway_large", AP = "ami_apron", AL = "ami_apron_line", RW = "ami_runway_large";
@@ -27,7 +28,8 @@ local C = "ami_airport_concourse", T = "ami_airport_terminal_";
 // 直線は、180 度回した向き（lay + 2）が同じつながりで屋上の機器と窓の並びだけ違う。3 升ごとに混ぜて、長い腕のくり返しを崩す
 function p(n, x, y, lay) { ext(C + n, x, y, L[n == "" && (x + y) % 3 == 0 ? lay + 2 : lay]); }
 // 腕の列・駐機場の真ん中・搭乗待合 [x, y]
-local STANDS = [[2, 5, true, 3], [2, 9, false, null], [6, 5, true, 5], [6, 9, true, 5], [13, 5, true, 14], [13, 9, false, null], [17, 5, true, 16], [17, 9, true, 16], [24, 1, true, 23]];
+// 固定橋は搭乗待合が駐機場の西（誘導路は東から）の組だけにする。待合が東になる腕の西側は、固定橋の無い駐機場を南から入れる
+local STANDS = [[2, 9, false, null], [6, 5, true, 5], [6, 9, true, 5], [13, 9, false, null], [17, 5, true, 16], [17, 9, true, 16], [24, 1, true, 23]];
 local centers = {}, buildings = {};
 function occupied(x, y) { return (x + "," + y) in buildings; }
 function mark(x, y) { buildings[x + "," + y] <- true; }
@@ -62,7 +64,7 @@ function terminal() {
   // 搭乗待合
   foreach (s in STANDS) if (s[2]) {
     local lx = s[3];
-    local rot = lx < s[0] ? 8 : 2;      // 待合の駐機場の側の向き
+    local rot = lx < s[0] ? 2 : 8;      // 待合の駐機場の側の向き（待合が西なら東 = 2）
     ext("ami_airport_lounge", lx, s[1], rot); mark(lx, s[1]);
   }
   foreach (q in [[1, 8], [3, 10], [12, 8], [14, 10]]) mark(q[0], q[1]);
@@ -71,28 +73,26 @@ function airfield() {
   foreach (s in STANDS) centers[s[0] + "," + s[1]] <- true;
   way(RW, -6, 18, 34, 18);
   way(TX, -8, 14, 30, 14);
-  way(TX, -2, 14, -2, 18); way(TX, 26, 14, 26, 18);
+  way(TX, -2, 14, -2, 18, false); way(TX, 26, 14, 26, 18, false);
   // エプロン（建物と駐機場の真ん中を除く）
   for (local y = 2; y <= 13; y++) {
     local from = null;
     for (local x = -1; x <= 32; x++) {
-      local free = x <= 31 && !occupied(x, y) && !((x + "," + y) in centers) && !((x == 0 || x == 10 || x == 20) && y >= 5) && !((x == 2 || x == 13) && y >= 10) && x != 24;
+      local free = x <= 31 && !occupied(x, y) && !((x + "," + y) in centers) && !((x == 10 || x == 20) && y >= 5) && !((x == 2 || x == 13) && y >= 10) && x != 26;
       if (free && from == null) from = x;
       if (!free && from != null) { way(AP, from, y, x - 1, y); from = null; }
     }
   }
   // 駐機場への取付
-  way(TX, 0, 14, 0, 5); way(TX, 10, 14, 10, 5); way(TX, 20, 14, 20, 5);
-  way(TX, 0, 5, 1, 5);  way(AL, 1, 5, 2, 5);
+  way(TX, 10, 14, 10, 5); way(TX, 20, 14, 20, 5);
   way(TX, 10, 5, 9, 5); way(AL, 9, 5, 6, 5);
   way(TX, 10, 9, 9, 9); way(AL, 9, 9, 6, 9);
-  way(TX, 10, 5, 11, 5); way(AL, 11, 5, 13, 5);
   // 隠れる側は南から入る（機首が北 = 升の真ん中で止まる）
   way(TX, 2, 14, 2, 11); way(AL, 2, 11, 2, 9);
   way(TX, 13, 14, 13, 11); way(AL, 13, 11, 13, 9);
   way(TX, 20, 5, 19, 5); way(AL, 19, 5, 17, 5);
   way(TX, 20, 9, 19, 9); way(AL, 19, 9, 17, 9);
-  way(TX, 24, 14, 24, 3); way(AL, 24, 3, 24, 1);
+  way(TX, 26, 14, 26, 1); way(AL, 26, 1, 24, 1);
 }
 // 沖止めの駐機場は建物から 2 升離れるので、間の地上の作業車を先に建てて、同じ駅につなぐ（後から建てると駅が分かれる）
 function vehicle(k, x, y) { ext("ami_ground_" + k, x, y, 4); }

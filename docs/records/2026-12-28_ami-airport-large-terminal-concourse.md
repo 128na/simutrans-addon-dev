@@ -20,4 +20,4 @@
 
 ## 結果どうしたか
 
-5 物を足し、説明（[player-guide.md](../../addons/ami/docs/player-guide.md#大型空港のターミナル)・[airport.md](../../addons/ami/docs/objects/airport.md#大型空港の通路と中央棟1768)）と見本 `ingame/airport_international_sample.nut` を書いた。
+5 物を足し、説明（[player-guide.md](../../addons/ami/docs/player-guide.md#大型空港のターミナル)・[airport.md](../../addons/ami/docs/objects/airport.md#大型空港の搭乗棟と中央棟1768)）と見本 `ingame/airport_international_sample.nut` を書いた。
