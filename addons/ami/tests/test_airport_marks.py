@@ -55,8 +55,24 @@ class ApronTaxiwayTest(unittest.TestCase):
                 apron = [A.taxiway_apron_colour(r, u, v) for u in points for v in points]
                 plain = [A.taxiway_colour(r, u, v) for u in points for v in points]
                 self.assertNotIn(None, apron)
+                self.assertNotIn(A.SHOULDER, apron)
                 if not A.is_corner(r):
                     self.assertEqual(apron, plain)
+                    continue
+                for a, p in zip(apron, plain):
+                    if p in (None, A.SHOULDER):   # 舗装の外と縁の帯は、エプロンの舗装だけ
+                        self.assertIn(a, (A.CONCRETE, A.JOINT))
+                    else:
+                        self.assertEqual(a, p)
+
+    def test_lamps_and_bands_match_the_taxiway(self):
+        for r in range(16):
+            with self.subTest(r=r):
+                self.assertEqual(A._lamps("taxiway_apron", None, r), A._lamps("taxiway", None, r))
+                runs, wheel = A._bands("taxiway_apron", None, r)
+                plain_runs, plain_wheel = A._bands("taxiway", None, r)
+                self.assertEqual(runs, plain_runs)
+                np.testing.assert_array_equal(wheel, plain_wheel)
 
 
 class GuideLineTest(unittest.TestCase):
