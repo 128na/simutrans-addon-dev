@@ -52,7 +52,7 @@ class ApronTaxiwayTest(unittest.TestCase):
         points = [(i + 0.5) / 40 for i in range(40)]
         for r in range(16):
             with self.subTest(r=r):
-                apron = [A.taxiway_apron_colour(r, u, v) for u in points for v in points]
+                apron = [A.KINDS["taxiway_apron"](None)(r, u, v) for u in points for v in points]
                 plain = [A.taxiway_colour(r, u, v) for u in points for v in points]
                 self.assertNotIn(None, apron)
                 self.assertNotIn(A.SHOULDER, apron)

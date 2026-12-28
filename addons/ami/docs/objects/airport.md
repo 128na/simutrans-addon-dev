@@ -31,7 +31,7 @@
 
 - 値（`cost`・`maintenance`・`max_weight` 20・`intro_year` 1900）は pak256 と同じ（`blender/ami_dat.py` の `AIRPORT_NAME_VALUES`。エプロン 2 種は `cost` 8000・`maintenance` 100、滑走路は `cost` 175000・`maintenance` 3000、滑走路の路肩は `cost` 20000・`maintenance` 300）。`topspeed` は 滑走路 100 > 誘導路 25 > 滑走路の路肩 20 > 誘導線付き 17 > エプロン 15 > 路肩 10 > 路肩の端 9 の順（エプロンに誘導線付きを重ねると誘導線付きに、誘導路を重ねると誘導路になり、誘導路の路肩を重ねてもエプロンが残る。pak256 の `docs/airport.md`）。路肩との順の理由は次のとおり。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（`bauer/wegbauer.cc` の `build_track`）。この順なら、路肩の端を路肩の 1 升目から引いても、その升は路肩のまま残る（Ctrl を押さずに引くとき。誘導路の升に路肩を通しても誘導路が残る）（pak256 の記録。AMI の見本 `ingame/airport_sample.nut` でも同じ順で敷く）。
 - 縮尺は AMI も 1 升 = 26.4m（`tools/blender/sheet_dims.py` の `UNIT_M` 2.64 × 10 単位）で pak256 と同じ。誘導路の舗装 44m = 中央の升 26.4m + 両脇の路肩の升 8.8m ずつ。
-- 曲がりの升（`ami_taxiway_large` の曲がりの 4 セル）の絵は、外側の弧を路肩の幅（8.8m）だけ広げてある。路肩の端を敷かない曲がり（AI の空港など）には、外側に路肩の色の縁が付く。v1.21 からは同じ速さのエプロン版があるので、AI の空港がどちらを敷くかは道の一覧の並び順で決まる（`player/ai_passenger.cc` の `weg_search(air_wt, 25, …)` と `bauer/wegbauer.cc` の `weg_search` の読み。ゲームでは確かめていない）。エプロン版になると、草地の曲がりの外側が舗装になる。
+- 曲がりの升（`ami_taxiway_large` の曲がりの 4 セル）の絵は、外側の弧を路肩の幅（8.8m）だけ広げてある。路肩の端を敷かない曲がりには、外側に路肩の色の縁が付く。AI の空港は、この曲がりを作らず（誘導路は南北と東西の直線 2 本だけ。`player/ai_passenger.cc`）、エプロン版も敷かない（`weg_search` は同じ速さなら道の一覧で先に見た物を残し、名前の先頭 16 文字が同じ 2 つは名前の順に並ぶので、今の版が先。`tpl/stringhashtable_tpl.h`・`bauer/wegbauer.cc` の読み。ゲームでは確かめていない）。
 
 ## 絵の作り
 
