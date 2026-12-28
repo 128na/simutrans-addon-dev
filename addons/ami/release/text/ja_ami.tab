@@ -1287,6 +1287,14 @@ ami_paddy_end
 田んぼ（端・畦が3辺）\n\n（AMI）
 ami_paddy_hasa
 田んぼ（秋のはさ掛け）\n\n（AMI）
+ami_field_leaf
+畑（葉物）\n\n（AMI）
+ami_field_negi
+畑（ネギ）\n\n（AMI）
+ami_field_soil
+畑（土の畝）\n\n（AMI）
+ami_tea_field
+茶畑\n\n（AMI）
 ami_quay_straight
 岸壁の護岸（直線・船なし）\n\n（AMI）
 ami_quay_corner

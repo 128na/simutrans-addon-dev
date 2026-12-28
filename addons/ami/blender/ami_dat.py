@@ -1148,11 +1148,11 @@ def greenery_dat_text(name, what="公園や広場の植え込み", module="green
     return NL.join(out) + NL
 
 
-def paddy_dat_text(name):
-    """田んぼ（#1761。ADR 0063）。シートの列は layout（畦の向き。paddy.py）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
+def paddy_dat_text(name, what="季節で替わる田んぼ", module="paddy.py"):
+    """田んぼ（#1761。ADR 0063）と、同じ並びの畑・茶畑（#1786）。シートの列は layout（畦の向き。paddy.py）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     人のいない土地なので passengers=0・chance=0・maintenance=0。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     layouts = catalog.PADDY_LAYOUTS
-    out = _head(f"# AMI: {name}（CC BY 4.0）。季節で替わる田んぼ。シートは blender/render.py が描く（paddy.py）", "building", name,
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（{module}）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
                 after=[f"dims=1,1,{layouts}", "passengers=0", "maintenance=0", "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
@@ -2493,6 +2493,8 @@ def write_all():
         put(name, greenery_dat_text(name, "公園や広場の木立", "grove.py"))
     for name in catalog.PADDY_BUILDINGS:
         put(name, paddy_dat_text(name))
+    for name in catalog.FIELD_BUILDINGS:
+        put(name, paddy_dat_text(name, "季節で替わる畑と茶畑", "field.py"))
     for name, (host, side) in catalog.STAYEDS.items():
         put(name, stayed_dat_text(name, host, side))
     # 分岐の追加画像の提供用の物（build.py が別の pak に作り、ex_graft.py で写す）。1 つの dat に --- で区切って並べる

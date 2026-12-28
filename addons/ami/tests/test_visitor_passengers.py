@@ -1,5 +1,5 @@
 """人の訪れる建物の旅客（#1765）。src/ と src256/ の type=cur の建物の passengers が、決めた値のとおり（一覧に無い物は 0）であることと、値のある建物に維持費が付かない（maintenance=0）ことを見る。
-田んぼ（#1761）と土蔵（#1788）は旅客 0 のまま維持費なし。値の理由は docs/records/2026-12-28_ami-visitor-passengers.md"""
+田んぼ（#1761）と畑・茶畑（#1786）と土蔵（#1788）は旅客 0 のまま維持費なし。値の理由は docs/records/2026-12-28_ami-visitor-passengers.md"""
 import glob
 import os
 import re
@@ -28,7 +28,7 @@ class VisitorPassengersTest(unittest.TestCase):
                 found.add(name)
                 with self.subTest(src=src, name=name):
                     self.assertEqual(re.findall(r"^passengers=(\d+)$", text, re.M), [str(EXPECTED.get(name, 0))])
-                    self.assertEqual(re.findall(r"^maintenance=(\d+)$", text, re.M), ["0"] if name in EXPECTED or name in ("paddy", "paddy_end", "paddy_hasa", "dozo_namako", "dozo_yakisugi") else [])
+                    self.assertEqual(re.findall(r"^maintenance=(\d+)$", text, re.M), ["0"] if name in EXPECTED or name in ("paddy", "paddy_end", "paddy_hasa", "field_leaf", "field_negi", "field_soil", "tea_field", "dozo_namako", "dozo_yakisugi") else [])
             # 消防車庫は src256 に dat が無い
             self.assertEqual(set(EXPECTED) - found, set() if src == "src" else {"fire_station"})
 
