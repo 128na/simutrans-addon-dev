@@ -164,8 +164,8 @@ FAMILIES = {
     # 景観の運河の閘門（坂のセル。#1169）: ami_canal_scenic の 1 枚。平らなセルは変えない
     "canal_lock": {"dats": ("ami_canal_scenic",), "targets": ("ami_canal_scenic",), "module": "round_null"},
     # 大型の駐機場と 3×3 の格納庫（#1057）: 駐機場・格納庫の建物・口の升の車庫の 3 物（#1046）
-    "airport_large": {"dats": ("ami_air_stop_large", "ami_air_stop_large_bridge", "ami_hangar_3x3", "ami_hangar_3x3_bay"),
-                      "targets": ("ami_air_stop_large", "ami_air_stop_large_bridge", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_null"},
+    "airport_large": {"dats": ("ami_air_stop_large", "ami_air_stop_large_bridge", "ami_air_stop_large_bridge_right", "ami_air_stop_large_bridge_left", "ami_hangar_3x3", "ami_hangar_3x3_bay"),
+                      "targets": ("ami_air_stop_large", "ami_air_stop_large_bridge", "ami_air_stop_large_bridge_right", "ami_air_stop_large_bridge_left", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_null"},
     # 漁港まわり（#1731）: 岸壁と同じコンクリートの物（岸壁・胸壁・消波ブロックの停留所・灯台・漁港の飾り・荷さばき場・明るいコンクリートの舗装）と、
     # 消防車庫、ロープウェイの駅の内壁。草の版（_grass）はコンクリートの床を持たないので入れない。
     # 道路の属性の舗装（ami_sidewalk_concrete_road）は、舗装のシートの絵を使うので描かず、pak にだけ入れる。

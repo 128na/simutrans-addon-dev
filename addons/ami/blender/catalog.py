@@ -403,6 +403,8 @@ AIRPORT_LARGE_BUILDINGS = (AIRPORT_STAND, AIRPORT_HANGAR, AIRPORT_HANGAR_BAY)
 # 地方空港の建物（#1692。ADR 0060）: 固定橋つきの大型の駐機場（停留所）と、旅客ターミナル・管制塔・搭乗待合（付属の建物）。
 # 名前 → 描く種類（sheetlib の airport_terminal.py）。固定橋つきの駐機場は airport_large.py
 AIRPORT_STAND_BRIDGE = f"{PREFIX}air_stop_large_bridge"
+# 横から固定橋を出す大型の駐機場（#1783）: 名前 → 橋の出る側（機首の向きから見て右・左）。待合が機体の横にある腕の側で使う
+AIRPORT_STAND_SIDE_BRIDGES = {f"{AIRPORT_STAND_BRIDGE}_right": "right", f"{AIRPORT_STAND_BRIDGE}_left": "left"}
 AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport_terminal_annex": "annex",
                      f"{PREFIX}airport_terminal_annex_solar": "annex_solar", f"{PREFIX}airport_terminal_deck": "deck",
                      f"{PREFIX}airport_terminal_corner": "corner", f"{PREFIX}airport_terminal_corridor": "corridor",
@@ -1025,6 +1027,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("stop_shelter_[a-z]+_taxi$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="タ")),
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
     ("air_stop_large_bridge$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="橋")),  # #1692
+    ("air_stop_large_bridge_right$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="右")),  # #1783
+    ("air_stop_large_bridge_left$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="左")),
     # 地方空港の建物（#1692）。左上の字で見分ける
     ("airport_terminal_main$", NameKind("air", "空港の建物", speed=False, icon="station", mark="本")),
     ("airport_terminal_annex$", NameKind("air", "空港の建物", speed=False, icon="station", mark="別")),
@@ -1128,7 +1132,7 @@ _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_lar
                       "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
 _AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。pak256 は自分の版を作る）"
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
-                   **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_TERMINALS, AIRPORT_HALL), _AIRPORT_BUILDING_256),
+                   **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL), _AIRPORT_BUILDING_256),
                    GUIDEWAY_STATION: "pak128 の大きさだけを描いた（#1703。256 の絵は後の版）",
                    GUIDEWAY_SIGNAL: "pak128 の大きさだけを描いた（#1734。256 の絵は後の版）",
                    **dict.fromkeys((GUIDEWAY_FOOTBRIDGE, *GUIDEWAY_FOOTBRIDGE_STAIRS), "pak128 の大きさだけを描いた（#1766。256 の絵は後の版）"),
