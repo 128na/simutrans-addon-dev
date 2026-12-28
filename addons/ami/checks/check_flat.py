@@ -15,7 +15,7 @@ src/ の dat の絵のキー（icon・cursor は除く）が指すセルを 1 �
 - 一覧の行に理由が無い・「直す」に issue の番号が無い・載っているシートが無いときは落ちる
 
 --base を付けると、比べる先から変わったシート（絵・dat・一覧の行）だけを測る（PR の CI と手元の早い確かめ）。
-この検査のスクリプトが変わっていれば全部を測る。付けなければ全部（main の CI）。
+この検査のスクリプトか blender/check_lib.py が変わっていれば全部を測る。付けなければ全部（main の CI）。
 しきい値の根拠と、この値で分からないことは docs/reference/pak-image-color.md の「広い面の濃淡の物差し」。
 --values は、測った全部の値を出す。
 """
@@ -32,12 +32,13 @@ from PIL import Image
 
 AMI = Path(__file__).resolve().parents[1]
 sys.path.append(str(AMI / "blender"))  # check_lib
-from check_lib import CELL, cell_of, read_dats  # noqa: E402
+from check_lib import cell_of, read_dats  # noqa: E402
 
 SRC = AMI / "src"
 LIST = Path(__file__).with_suffix(".txt")
 STOP, LOOK = 0.30, 0.15
 FACE_MIN = 1500
+CELL = 256  # src/ は pak128（check_lib.CELL は環境変数 SHEET_PAK_SIZE で変わるので使わない）
 KEY = (231, 255, 255)  # 透明色
 
 
@@ -50,7 +51,7 @@ def cells_of(src):
             cell = cell_of(value)
             if cell and key not in ("icon", "cursor"):
                 index = re.findall(r"\[([^\]]*)\]", key)
-                refs.append((cell, int(index[-1]) if len(index) >= 2 else 0))
+                refs.append((cell, int(index[-1]) if len(index) >= 2 and index[-1].isdigit() else 0))
         last = max((season for _, season in refs), default=0)
         for cell, season in refs:
             is_snow = last in (1, 4) and season == last
@@ -119,7 +120,7 @@ def changed_sheets(base, files, entries):
 
     names = git("diff", "--name-only", "--no-renames", "--relative", base, "--", ".").split()
     names += git("ls-files", "--others", "--exclude-standard").split()
-    if f"checks/{Path(__file__).name}" in names:
+    if f"checks/{Path(__file__).name}" in names or "blender/check_lib.py" in names:
         return None
     out = set()
     for name in names:
@@ -128,6 +129,11 @@ def changed_sheets(base, files, entries):
             out.add(leaf[:-4])
         elif folder == "src" and leaf.endswith(".dat"):
             out |= files.get(leaf, set())
+            if git("ls-tree", "--name-only", base, "--", name):  # 直す前の dat が指していたシートも（参照を外す・移すと割合が変わる）
+                for line in git("show", f"{base}:./{name}").splitlines():
+                    cell = cell_of(line.partition("=")[2])
+                    if cell:
+                        out.add(cell[0])
     if f"checks/{LIST.name}" in names:  # 行を足した・外した・変えたシート
         old, _ = read_list(git("show", f"{base}:./checks/{LIST.name}"))
         out |= {name for name in old.keys() | entries.keys() if old.get(name) != entries.get(name)}
@@ -141,7 +147,7 @@ def read_list(text):
         if not line.strip() or line.startswith("#"):
             continue
         m = re.fullmatch(r"(\S+)\s+(平ら(?:\s+上限\s+0\.\d+)?|直す\s+#\d+)\s+(\S.*)", line.rstrip())
-        if not m:
+        if not m or (m[2] == "平ら" and m[3].startswith("上限")):  # 上限の書き間違いを、上限の無い例外にしない
             errors.append(f"{no} 行目の書き方が違う（「<シート> 平ら [上限 <値>] <理由>」か「<シート> 直す #<issue の番号> <理由>」）: {line}")
         elif m[1] in entries:
             errors.append(f"{no} 行目: {m[1]} が 2 回載っている")
