@@ -622,6 +622,25 @@ A は歩道の縁の低い灯、C は広場の灯。見本で出した形のう�
 |---|---|---|---|---|---|---|
 | 四隅と中央の島の芝 | 描いた後に、地面の草・雪と同じ色と粒で塗る | AI の読み: 無地の芝が、粒のある地面の上の板に見えた（雪で目立った） | 「おすすめで」（直す案を選んだ。2026-12-26） | 夏の平均 (80.5,147.2,53.3)、雪 (227.7,227.7,240.8)。8 段きざみ（`flat_1024_left_3.sve` の地面を昼の等倍で測った。2026-12-26） | 材質のまだらで粒を作る（画素の細かさが出ない） | `tools/blender/turf_grain.py` |
 
+## 新交通（#1730）
+
+軌道・高架駅・車両（pak128）。
+
+| 観点 | 選んだ案 | 理由 | ユーザーの言葉と日付 | 値 | 落とした案 | 使った物 |
+|---|---|---|---|---|---|---|
+| 屋根の形 | A 両側に同じ平らな屋根。手前は柱 1 本 | 両側に屋根が欲しい（#1730） | 「屋根は A」（進捗管理の判断。2026-12-28） | 手前の柱 1 マス 1 本、灯具なし | B・C（記録に言葉なし） | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 走行路の轍 | 帯に濃い芯＋通路の縞を弱める | 走行路が道路と違って見える | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 中心 ±0.48、帯の半幅 0.20、芯 0.09、縁 0.07（モデルの単位。2026-12-28） | 黒い帯だけ、芯なし | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 案内軌条の擦れ | 当たり面の明るい線と油の線 | AI の読み: 軌条が金属に見える | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 線の半幅 0.05 | 脇の太い油の帯 | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 継ぎ目と雨だれ | 横の継ぎ目と下の雨だれ（薄く） | AI の読み: 升の区切りが出る | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 直線の升に 1 本 | 継ぎ目だけ | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 駅の制動の黒ずみ | 薄め | AI の読み: 濃いと汚れ過ぎ | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 駅の奥の絵に描く | 濃い | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 桁の側面の水の跡 | 下の縁の帯と継ぎ目の下の筋 | AI の読み: 側面の段が出る | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 下の縁 0.17 | 細い縦の筋 | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 駅の床 | タイル目と点字の列 | AI の読み: ホームらしい | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 目地 1.25 ごと | 目地と踏み跡 | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 駅の柵 | 曇りガラス風の板 | AI の読み: ホームの柵らしい | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 奥の柵に縦桟 16 | 外の面の目地と雨だれ | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 屋根の材質 | 青みの金属と折板の筋（青みは半分） | 青いと車体の帯と競う | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | RGB (0.57,0.62,0.66)、筋 8 本 | 明るい銀と軒の汚れ | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 車両の屋根 | 大きい空調と筋 | AI の読み: 屋根の白い面が締まる | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 筋 3 本 | 空調 2 つ | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 車両の床下 | 台車の影 | AI の読み: 浮いて見えない | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 台車の箱 | 裾の汚れ | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+| 柱 | 頭の下の雨筋 | AI の読み: 柱が平らに見えない | 「#1730 段 2 の答え: rut=3,guide=1,joint=2,brake=1,water=2,floor=1,wall=2,roofmat=1,carroof=1,under=1,pier=1」（進捗管理の判断。2026-12-28） | 筋 3 本 | （1 案） | [記録](../records/2026-12-28_ami-guideway-refine-round1.md) |
+
 ## 車両
 
 この表に入れた行は無い。
