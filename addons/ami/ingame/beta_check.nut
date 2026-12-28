@@ -190,12 +190,15 @@ function check_bridge(n, x, y) {
 function check_crossing(n, x, y) {
   local rest = n.slice("ami_crossing_".len());
   // 水路の踏切（#117・#1056）: ami_crossing_<線路・道路>_canal は、運河の代わりに CARRIER の water（景観の運河。waytype が water）を東西に、線路・道路を南北に横切らせる
-  local canal = rest.len() > 6 && rest.slice(rest.len() - 6) == "_canal";
-  local cut = canal ? rest.len() - 6 : rest.find("_road_");
+  // 運河の踏切の写し（_canal_fast）と用水路の暗渠（_ditch。#1802）も同じ並び。水の way だけが違う
+  local water = null, len = 0;
+  foreach (s in [["_canal_fast", CARRIER.water], ["_canal", CARRIER.water], ["_ditch", "ami_canal_ditch"]])
+    if (water == null && rest.len() > s[0].len() && rest.slice(rest.len() - s[0].len()) == s[0]) { water = s[1]; len = s[0].len(); }
+  local cut = water != null ? rest.len() - len : rest.find("_road_");
   if (cut == null) cut = rest.find("_rail_");  // 軽便の線路 × 在来の線路
   if (cut == null) return "name not ami_crossing_<way>_<road|rail>";
-  local td = way_desc_x(canal ? CARRIER.water : "ami_" + rest.slice(0, cut));
-  local other = canal ? rest.slice(0, cut) : rest.slice(cut + 1);
+  local td = way_desc_x(water != null ? water : "ami_" + rest.slice(0, cut));
+  local other = water != null ? rest.slice(0, cut) : rest.slice(cut + 1);
   if (other == "road_sidewalk") other = "sidewalk_road";  // 歩道の踏切（#1373）の名前の語は road_sidewalk で、way は道路の属性の歩道
   local rd = way_desc_x("ami_" + other);
   if (!td.is_valid() || !rd.is_valid()) return "way desc missing";

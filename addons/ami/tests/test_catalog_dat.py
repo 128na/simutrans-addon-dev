@@ -177,7 +177,11 @@ class CatalogNameTest(unittest.TestCase):
                           "ami_crossing_narrow_road_local", "ami_crossing_narrow_road_general", "ami_crossing_narrow_road_trunk",
                           "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail", "ami_crossing_road_narrow_paved",
                           "ami_crossing_road_narrow_dirt", "ami_crossing_narrow_road_narrow_paved", "ami_crossing_narrow_road_narrow_dirt",
-                          "ami_crossing_road_sidewalk", "ami_crossing_narrow_road_sidewalk"})
+                          "ami_crossing_road_sidewalk", "ami_crossing_narrow_road_sidewalk",
+                          # 暗渠の踏切（#1802）
+                          *(f"ami_crossing_{key}_ditch" for key in (
+                              "rail_ballast", "rail_concrete", "rail_ladder", "rail_slab", "road_local", "road_general",
+                              "road_trunk", "road_expressway", "road_narrow_paved", "road_narrow_dirt", "road_sidewalk"))})
 
 
 def parse_dat(text):

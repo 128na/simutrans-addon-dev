@@ -36,6 +36,7 @@ ami_apron air way 15 - - - 15
 ami_apron_light air wall 灯 - - - 灯
 ami_apron_line air way 17 - - - 17
 ami_canal_depot canal depot 庫 - - - 庫
+ami_canal_ditch canal way 61 - - - 61
 ami_canal_scenic canal way 60 - - - 60
 ami_control_tower air station 塔 - - - 塔
 ami_embankment_back tram embankment 盛 - - 後 盛後

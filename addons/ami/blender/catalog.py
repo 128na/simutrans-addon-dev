@@ -719,6 +719,30 @@ def canal_crossing_sheet(way):
 CANAL_ROADS = tuple(_r for _r in ROADS if _r is not ROAD_TRUNK)  # 水路の踏切を作る道路（幹線道路の版は #257 の範囲外）
 CANAL_CROSSINGS = {canal_crossing(_w): _w for _w in tuple(_t for _t in TRACKS if _t.crossing) + CANAL_ROADS}  # 水路の踏切の名前 → 線路か道路。7 個
 
+# 細い用水路（#1802）: 歩道・運河と同じ waytype=water の way と、道・線路の下をくぐる暗渠の踏切。
+# 本体は踏切を速さだけで選ぶので、用水路の速さ DITCH_SPEED は、ほかの water の way（最高 60）より上にする（docs/objects/ditch.md）
+DITCH = f"{PREFIX}canal_ditch"
+DITCH_SPEED = 61
+DITCH_ROADS = ROADS + STREET_ROADS + (SIDEWALK_CROSSING_ROAD,)  # 暗渠を作る道。7 個（速さがそれぞれ違う）
+DITCH_TRACKS = tuple(_t for _t in TRACKS if _t.crossing)  # 暗渠を作る線路。4 個
+
+
+def ditch_crossing(way):
+    """暗渠の踏切の名前。シートの名前も同じ（道・線路の種類ごとに 1 枚）"""
+    return f"{PREFIX}crossing_{way.key}_ditch"
+
+
+DITCH_CROSSINGS = {ditch_crossing(_w): _w for _w in DITCH_TRACKS + DITCH_ROADS}  # 暗渠の名前 → 線路か道。11 個
+# 運河の踏切の写し（#1802）: 暗渠を足すと運河の交わりまで暗渠に替わる速さの組に、今の絵を置いて防ぐ。名前 → (道か線路, 絵を借りる方, 水の速さ)
+CANAL_CROSSING_FAST_SPEED = DITCH_SPEED + 1
+CANAL_CROSSING_COPIES = {
+    # 運河の踏切の無い道の速さ（60 km/h 以下の water の way 用）
+    **{canal_crossing(_w): (_w, _as, None) for _w, _as in (
+        (SIDEWALK_CROSSING_ROAD, ROAD_LOCAL), (STREET_ROAD_DIRT, ROAD_LOCAL), (STREET_ROAD, ROAD_LOCAL), (ROAD_TRUNK, ROAD_EXPRESSWAY))},
+    # 用水路より速い water の way 用（水の速さ CANAL_CROSSING_FAST_SPEED）
+    **{f"{_n}_fast": (_w, _w, CANAL_CROSSING_FAST_SPEED) for _n, _w in CANAL_CROSSINGS.items()},
+}
+
 # AMI では配らない物（#680。2026-12-16、ユーザーの決定）。dat を作らず、pak にも入れない。
 # 残っているのは水面がマスいっぱいの運河 ami_canal だけ。景観の運河と船の車庫は #1138（2026-12-22、ADR 0033）、水路の踏切 7 個は #1056（ADR 0031）で配布に戻した。
 # ami_canal の絵（src/ami_canal.png。dat が無く、pak に入らない）は、水路の踏切の下地と車庫の床の水の色として描く（render.py の SHEETS）。
@@ -1173,6 +1197,6 @@ SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v
 SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                          + (CANAL_CROSSING_RAIL_SHEET,) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
+                          + (CANAL_CROSSING_RAIL_SHEET,) + tuple(DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
                           + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
                           + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))

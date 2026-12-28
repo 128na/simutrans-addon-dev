@@ -93,6 +93,8 @@ VALUES = {
     "ami_monorail_straddle": dict(waytype="monorail_track", speed=150, cost=30000, maintenance=600, intro_year=1900),
     # 運河（#114）。値は #110 の一覧（速さは pak128 の船の最高 53 km/h が走れる値）
     "ami_canal": dict(waytype="water", speed=60, cost=25000, maintenance=500, intro_year=1900),
+    # 細い用水路（#1802）。値は歩道の way と同じ考え方。速さは暗渠の踏切を分けるための値（catalog.DITCH_SPEED）
+    catalog.DITCH: dict(waytype="water", speed=catalog.DITCH_SPEED, cost=1000, maintenance=20, intro_year=1900),
     "ami_canal_scenic": dict(waytype="water", speed=60, cost=25000, maintenance=500, intro_year=1900),  # 景観の運河（#161）。実用と同じ値
     # 谷川（#1512）。景観の運河より岩の分だけ高い。速さ 20 は、谷川を船の近道にしない値
     **{_n: dict(waytype="water", speed=20, cost=40000, maintenance=500, intro_year=1900) for _n in catalog.RAVINES},
@@ -1363,6 +1365,15 @@ def sidewalk_dat_text(name, sheet):
     return NL.join(out) + NL
 
 
+def ditch_dat_text(name):
+    """細い用水路の way の dat（#1802）。シートの並びは歩道の way と同じ"""
+    v = VALUES[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。田のまわりの細い用水路の way。シートは blender/render.py が描く", "way", name, v["intro_year"],
+                after=[*_way_values(v, topspeed=v["speed"]), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    out += _season_way_images(name, SIDEWALK_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
+    return NL.join(out) + NL
+
+
 # 温泉街の橋（catalog.ONSEN_BRIDGES。#1505・#1594）: 橋（obj=bridge）。値は #1505 の決定。道路用は細い舗装の道（ami_road_narrow_paved）の速さ
 ONSEN_BRIDGE_VALUES = {"arch": dict(SIDEWALK_VALUES, cost=8000, maintenance=160), "wood": dict(SIDEWALK_VALUES, cost=6000, maintenance=120)}
 ONSEN_BRIDGE_ROAD_SPEED = VALUES["ami_road_narrow_paved"]["speed"]
@@ -1643,13 +1654,29 @@ def crossing_dat_text(name, track_way, road, sheet):
 # 登場年は 2 つの way の遅い方、音なし。シートの並びは線路×道路の踏切と同じ（sheetlib の canal_crossing.py）
 
 
-def canal_crossing_dat_text(name, way):
-    w, c = VALUES[way.way], VALUES[catalog.CANAL]
-    sheet = catalog.canal_crossing_sheet(way)
+def canal_crossing_dat_text(name, way, art=None, water_speed=None):
+    """art は絵を借りる道・線路（既定は way）、water_speed は水の側の速さ（既定は運河の値）。写し（catalog.CANAL_CROSSING_COPIES）で使う"""
+    w, c = _values_of(way), VALUES[catalog.CANAL]
+    speed = water_speed or c["speed"]
+    sheet = catalog.canal_crossing_sheet(art or way)
     out = _head(f"# AMI: {name}（CC BY 4.0）。{way.way} × {catalog.CANAL} の踏切（跳ね橋）。シートは blender/render.py が描く",
                 "crossing", name, max(w["intro_year"], c["intro_year"]),
-                after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={w['speed']}", "waytype[1]=water", f"speed[1]={c['speed']}"])
+                after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={w['speed']}", "waytype[1]=water", f"speed[1]={speed}"])
     return NL.join(out + _crossing_images(sheet)) + NL
+
+
+def ditch_crossing_dat_text(name, way):
+    w, c = _values_of(way), VALUES[catalog.DITCH]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{way.way} × {catalog.DITCH} の踏切（暗渠）。シートは blender/render.py が描く",
+                "crossing", name, max(w["intro_year"], c["intro_year"]),
+                after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={w['speed']}", "waytype[1]=water", f"speed[1]={c['speed']}"])
+    return NL.join(out + _crossing_images(name)) + NL
+
+
+def _values_of(way):
+    """踏切の相手の値。歩道の踏切の相手 road_sidewalk という way は無いので、道路の属性の歩道の値"""
+    return dict(SIDEWALK_ROAD_VALUES, speed=SIDEWALK_ROAD_VALUES["topspeed"]) if way == catalog.SIDEWALK_CROSSING_ROAD else VALUES[way.way]
+
 
 # ---------------------------------------------------------------- 狭軌 × 線路の交差（#663）
 # waytype[0] が線路（[ns]・[ew] は線路の向き）、waytype[1] が狭軌。本体は踏切を waytype の番号の小さい方（線路）が waytype[0] の
@@ -2547,6 +2574,11 @@ def write_all():
         put(name, narrow_rail_crossing_dat_text(name, narrow, track))
     for name, way in catalog.CANAL_CROSSINGS.items():
         put(name, canal_crossing_dat_text(name, way))
+    for name, (way, art, water_speed) in catalog.CANAL_CROSSING_COPIES.items():  # 用水路の暗渠に替わらないための写し（#1802）
+        put(name, canal_crossing_dat_text(name, way, art, water_speed))
+    for name, way in catalog.DITCH_CROSSINGS.items():  # 用水路の暗渠（#1802）
+        put(name, ditch_crossing_dat_text(name, way))
+    put(catalog.DITCH, ditch_dat_text(catalog.DITCH))
     for depot in catalog.DEPOTS:
         put(depot.name, depot_dat_text(depot))
     put(catalog.RAIL_YARD, yard_dat_text(catalog.RAIL_YARD))
