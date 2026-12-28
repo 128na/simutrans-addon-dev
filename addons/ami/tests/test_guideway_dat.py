@@ -93,7 +93,8 @@ class GuidewayDatTest(unittest.TestCase):
             out = []
             for column in range(4):
                 cell = sheet[0:256, column * 256:(column + 1) * 256]
-                rows, cols = np.nonzero((cell == (0, 0, 0, 72)).all(axis=2))
+                # 陰は縁をぼかすので、黒で半透明の画素の全部を数える
+                rows, cols = np.nonzero((cell[..., :3] == 0).all(axis=2) & (cell[..., 3] > 0) & (cell[..., 3] < 255))
                 dx, dy = cols.mean() + 0.5 - 128, rows.mean() + 0.5 - 159
                 out.append(np.sign(-(dx + 2 * dy) if column % 2 else dx - 2 * dy))
             return out
