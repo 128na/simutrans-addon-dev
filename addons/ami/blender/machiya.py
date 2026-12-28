@@ -119,7 +119,7 @@ def awning(k, z, out, rise, xb, tones):
 
 def front_ground(k):
     """軒下の土と、道ぎわの石の縁。裏は壁ぎわの細い土だけ（あとは草地）。
-    雪では裏庭も踏んだ雪の帯にして影を受け、壁の下端に暗い土台の線を引く（無いと、壁と物干しの脚が雪の地面から浮いて見える）"""
+    雪では裏庭も敷地の雪（SNOW_OPEN）を敷いて影を受け、壁の下端に暗い土台の線を引く（無いと、壁と物干しの脚が雪の地面から浮いて見える）"""
     if k.snow:
         k.ground(M.SNOW_OPEN, box(-5, 5, -5, YF, M.UNDER, 0.0), box(-5, 5, YB, SNOW_YARD, M.UNDER, 0.0))
         k.add(wa_parts.TIMBER, fbox("n", YB, -EX, EX, 0, 0.26, 0, 0.14))

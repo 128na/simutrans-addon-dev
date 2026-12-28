@@ -1,4 +1,4 @@
-# AMI: ami_sidewalk_gate_romon_white_n（CC BY 4.0）。築地塀に合わせた門のある敷石の歩道の way（敷石の絵は ami_sidewalk のシート）。シートは blender/render.py が描く
+# AMI: ami_sidewalk_gate_romon_white_n（CC BY 4.0）。築地塀に合わせた門のある白砂の玉砂利の歩道の way（白砂の玉砂利の絵は ami_sidewalk_gravel_white のシート）。シートは blender/render.py が描く
 obj=way
 name=ami_sidewalk_gate_romon_white_n
 copyright=AMI (CC BY 4.0)
