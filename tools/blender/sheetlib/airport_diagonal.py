@@ -243,7 +243,7 @@ def draw(name, kind, layout, snow):
             ob.data.flip_normals()
     w = E + 0.5
     plate = mesh_object("airport_plate", [(-w, -w, A.PLANE_Z), (w, -w, A.PLANE_Z), (w, w, A.PLANE_Z), (-w, w, A.PLANE_Z)], [(0, 1, 2, 3)], make_material(A._PLATE_MAT))
-    across = (layout + (kind == "concourse_diagonal_joint")) % 2       # 斜めの部分が画面の縦の対角
+    across = (layout + (kind == "concourse_diagonal_joint")) % 2       # 斜めの部分が画面の縦の対角（左曲がりは斜めの向きが 90 度違うので、ここには含めない）
     ghosts = []
     for q, diagonal in k.ghosts:
         base = [(*k.turn(v[0], v[1]), 0.0) for v in q]

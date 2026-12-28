@@ -215,7 +215,7 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 - 飛行機は、南・東へ向かって止まる升では出口の辺で止まり、機首が次の升へはみ出す。ただし次の升に素のエプロンの way しか無ければ覆われず、舗装込みで描いた建物があるときだけ隠れる（下の「次の升の何が機首を覆うか」）。北・西へ向かう升では升の真ん中で止まって全部見える。固定橋の無い駐機場は南か東の辺から入れる。固定橋つきは、待合が北か西の向き（2026-12-28、OTRP v64）。
 - 中央棟のアイコン・カーソルは、2×CELL の `station_whole` に収まらないので `icons.py` の `extension_whole` で組む。
 - 見本は `ingame/airport_international_sample.nut`。
-- 斜めの棟（`ami_airport_concourse_diagonal{,_fill,_joint,_end}`。`airport_diagonal.py`）: level は直線・継ぎ目 3、隅の半分・先端 2。継ぎ目は右へ曲がる版（`_joint`）と左へ曲がる版（`_joint_left`。右の版を南北に裏返した形。日の向きは変えない。#1793）の 2 物。向きの窓は 4 向きまでしか出ない（`gui/station_building_select.cc` の `min(desc->get_all_layouts(), 4)`）ので、8 向きの 1 物にしない。地図の 4 向き（昼・雪・夜）で撮った: [小さい八角形](../1793_ingame/small.jpg)・[大きい八角形](../1793_ingame/large.jpg)。幅はまっすぐの棟と同じ 20m。升の角を通るので、直線の両脇の升に隅の半分を置いて壁をつなぐ。向きと置く升の並びは [遊び方の頁](../player-guide.md#斜めの腕)。
+- 斜めの棟（`ami_airport_concourse_diagonal{,_fill,_joint,_joint_left,_end}`。`airport_diagonal.py`）: level は直線・継ぎ目 3、隅の半分・先端 2。継ぎ目は右へ曲がる版（`_joint`）と左へ曲がる版（`_joint_left`。右の版を南北に裏返した形。日の向きは変えない。#1793）の 2 物。向きの窓は 4 向きまでしか出ない（`gui/station_building_select.cc` の `min(desc->get_all_layouts(), 4)`）ので、8 向きの 1 物にしない。地図の 4 向き（昼・雪・夜）で撮った: [小さい八角形](../1793_ingame/small.jpg)・[大きい八角形](../1793_ingame/large.jpg)。幅はまっすぐの棟と同じ 20m。升の角を通るので、直線の両脇の升に隅の半分を置いて壁をつなぐ。向きと置く升の並びは [遊び方の頁](../player-guide.md#斜めの腕)。
 - 斜めの棟は屋根の縁が上端 y28（箱 2 段の y32 より 4px 上）に出る。本体の段の数は (64 − 上端) / 16 の切り捨てで 2 段のままなので、`check_depot.py` は `BACK_TOP` で上端だけを見る。
 - 縦の対角の影は、落とす高さを約 0.45 倍にして、画面の帯の太さをまっすぐの棟（南北）に合わせている（下見で太い暗い帯に見えた）。
 
