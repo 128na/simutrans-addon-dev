@@ -162,7 +162,7 @@ def canopy(season, s, t, base):
     else:
         out = mix(dark + (mid - dark) * 0.55, mid, step(c, 0.0, 0.8)) + tone[..., None] * (rgb(2, 3, 2) if summer else rgb(3, 3, 2))
         out = mix(out, tip, 0.40 * step(c, 0.3, 1.0) * step(tuft, 0.35, 0.95))
-        out = out * (1 + (0.075 if summer else 0.055) * swell(s, t, seed + 5))[..., None]      # 明るさだけを変える（色を足すと、暗い帯が茶色に寄る）
+        out = out * (1 + (0.075 if summer else 0.033) * swell(s, t, seed + 5))[..., None]      # 明るさだけを変える（色を足すと、暗い帯が茶色に寄る）
     if not summer:                                       # 畦ぎわは青みが少し残る
         edge = np.minimum(t, 1 - t) * SIDE + 1.6 * line_noise(s, 833, 2, 7)
         out = mix(out, out * rgb(0.93, 0.97, 0.84), 0.4 * (1 - step(edge, 6, 14)))
@@ -317,8 +317,8 @@ def stacks(out, along_u, _):
         inside = step(s, s0 - 0.03, s0 + 0.07) * (1 - step(s, s1 - 0.09, s1 + 0.05))
         d = (t - t0) * SIDE
         lo, hi = (-10.0, 4.5) if along_u else (-4.5, 9.0)
-        dark = 0.60 * inside * step(d, lo - 2, lo + 2) * (1 - step(d, hi - 3, hi + 1))
-        out = np.where(solid[..., None], out, mix(out, rgb(84, 66, 38), dark))
+        dark = (0.46 if kind == 1 else 0.60) * inside * step(d, lo - 2, lo + 2) * (1 - step(d, hi - 3, hi + 1))
+        out = np.where(solid[..., None], out, mix(out, rgb(104, 80, 44) if kind == 1 else rgb(84, 66, 38), dark))
 
         def put(mask, col):
             nonlocal out, solid
@@ -344,7 +344,7 @@ def stacks(out, along_u, _):
                 there[rng.integers(1, count - 1)] = False
             k = np.clip((rail - h) / (rail - foot_h), -0.3, 1.2)          # 0 = 横木、1 = 裾
             back = (b > 0.15) & (b < count - 0.15) & (h > foot_h + 2.6) & (h < rail - 0.6)
-            put(back & there[np.clip(np.floor(b).astype(int), 0, count - 1)], rgb(98, 76, 42) * light)      # 裏側の束の陰
+            put(back & there[np.clip(np.floor(b).astype(int), 0, count - 1)], (rgb(128, 99, 54) if kind == 1 else rgb(98, 76, 42)) * light)      # 裏側の束の陰（案 1 は、黒い縦じまに見えないように、わらの影の茶色）
             for i in rng.permutation(count):                    # 重なりの順も不ぞろいに
                 if not there[i]:
                     continue
@@ -355,7 +355,7 @@ def stacks(out, along_u, _):
                 body = mix(body, rgb(168, 132, 68), 0.75 * step(k, 0.45, 1.0))                     # 穂先は濃い
                 body = mix(body, rgb(232, 218, 166), 0.85 * step(h, rail - 0.8, rail + 0.8))        # 根元の切り口は白い
                 body = mix(body, rgb(120, 92, 48), 0.55 * (np.abs(h - rail + 2.6) < 0.6))           # 束ねた所
-                body = body * (1.06 - 0.30 * step(f, -0.1, 1.0) - 0.10 * step(-f, 0.6, 1.0))[..., None]   # 束の丸み（光は左から）
+                body = body * (1.06 - (0.22 if kind == 1 else 0.30) * step(f, -0.1, 1.0) - 0.10 * step(-f, 0.6, 1.0))[..., None]   # 束の丸み（光は左から）
                 put(on, (body + tone[i] * 9) * light)
     return out, solid
 

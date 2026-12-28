@@ -119,6 +119,9 @@ MANTLE = {                                                      # 林縁の低�
 Dab = namedtuple("Dab", "p size k snow lit")                    # 位置・大きさ・濃さ 0〜1・雪の厚み（0 以下は雪なし）・雪の明るさ 0〜1
 
 
+HAZE = 0.13                                                      # 案 snow=1 の、葉の面に淡くかぶる雪の上限
+
+
 def snowy(leaf, over, lit):
     """葉の色に雪を重ねる。塊の縁は葉が透け、中は明るい"""
     return mix(leaf, mix(*SNOW, lit), 0.96 * smooth(0.25 + over / 0.24))
@@ -186,8 +189,10 @@ class Cedar:
         """雪の厚み。梢の帽子と枝の上の塊の、厚いほう。縁だけをなめらかなノイズで崩す"""
         a, wave = math.atan2(out.dot(RIGHT), out.dot(TOWARD)), noise.noise(p * 1.3 + Vector((self.seed * 1.9, 7, 0)))
         kind, right, tall = opt("snow"), out.dot(RIGHT), self.h - self.zb
-        if kind == 1:                                           # うっすら: 梢の小さな帽子だけ。面には淡くかぶる（draw で薄く混ぜる）
-            return max((u - 0.82 + 0.10 * wave + 0.05 * math.cos(3 * a + self.seed)) * 2.6, 0.13 * smooth((u - 0.30 - 0.20 * right + 0.25 * wave) / 0.35))
+        if kind == 1:                                           # 梢の帽子と、枝先の小さな雪。葉の面は濃い緑のまま（ごく淡くかぶる。draw で薄く混ぜる）
+            tip = noise.noise(Vector((p.x * 1.2, p.y * 1.2, p.z * 2.0)) + Vector((self.seed * 2.3, 11, self.seed * 0.7)))      # 横に少し長い塊。縦の筋につながらない
+            return max((u - 0.72 + 0.12 * wave + 0.05 * math.cos(3 * a + self.seed)) * 3.0, (tip - 0.48 + 0.30 * (u - 0.45) - 0.12 * right) * 1.6 if u > 0.25 else 0,
+                       HAZE * smooth((u - 0.30 - 0.20 * right + 0.25 * wave) / 0.35))
         if kind == 2:                                           # たっぷり: 日なたの左の面を広く覆う三角の雪。右の面と下は葉の緑
             return (u - 0.40 - 0.24 * right - 0.05 * math.cos(3 * a + self.seed) + 0.20 * wave) * 2.4
         if kind == 3:                                           # 枝の雪: 垂れた枝に載る、弓なりの段。段の間は葉の陰
@@ -219,8 +224,8 @@ class Cedar:
         cols = [(c[0] * (1 + 0.07 * self.hue), c[1], c[2] * (1 - 0.06 * self.hue)) for c in cols]
         self.core(flat, mix(cols[0], cols[1], 0.12 if self.form is YOUNG else 0.40))
         for p, size, k, over, lit in self.dabs:
-            if season == "snow" and opt("snow") == 1 and over > 0 and over < 0.13001:
-                flat.dab(p, size, mix(ramp(cols, k), mix(*SNOW, lit), 3.4 * over), 1.10, 0.88, flat=1.15)
+            if season == "snow" and opt("snow") == 1 and 0 < over <= HAZE:
+                flat.dab(p, size, mix(ramp(cols, k), mix(*SNOW, lit), 1.1 * over), 1.10, 0.88, flat=1.15)
             elif season == "snow" and over > 0:                    # 少し大きく手前に置いて、間の葉をのぞかせない
                 flat.dab(p, size * 1.2, snowy(ramp(cols, k), over, lit), 1.01, 0.96, flat=0.95, lift=0.10)
             else:
