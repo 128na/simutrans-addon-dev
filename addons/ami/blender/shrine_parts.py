@@ -28,6 +28,7 @@ WOOD = mottled("sh_wood", (0.50, 0.335, 0.190), 0.08, 2.0, 0.10)
 WOOD_MD = mottled("sh_wood_md", (0.375, 0.240, 0.132), 0.08, 2.0, 0.10)     # 身舎の板壁（柱より 1 段暗く）
 WOOD_LT = flat("sh_wood_lt", (0.68, 0.500, 0.300), 0.8)
 WOOD_DK = flat("sh_wood_dk", (0.235, 0.145, 0.080), 0.85)
+DECK = flat("sh_deck", *WOOD_LT[2:4])                                      # 縁の床板（色は WOOD_LT と同じで、板の継ぎ目を入れる）
 UNDER = flat("sh_under", (0.055, 0.045, 0.040), 0.95)                      # 床下・軒裏の陰
 COPPER = mottled("sh_copper", (0.200, 0.405, 0.330), 0.07, 1.5, 0.12)      # 緑青
 COPPER_LO = mottled("sh_copper_lo", (0.150, 0.325, 0.265), 0.07, 1.5, 0.12)
@@ -45,7 +46,7 @@ BARK_EDGE = flat("sh_bark_edge", (0.370, 0.245, 0.150), 0.9)               # 檜
 ROPE = flat("sh_rope", (0.72, 0.54, 0.23), 0.9)
 PAPER = flat("sh_paper", (0.92, 0.92, 0.90), 0.9)
 # 自分で少し光る材質（日陰の面が沈みすぎないように）→ 強さ
-SP.EMIT.update({RED: 0.10, PLASTER: 0.10, WOOD: 0.06, WOOD_LT: 0.08, GOLD: 0.15, PAPER: 0.12, ROPE: 0.10, COPPER: 0.04, COPPER_LO: 0.04, WATER_HI: 0.10,
+SP.EMIT.update({RED: 0.10, PLASTER: 0.10, WOOD: 0.06, WOOD_LT: 0.08, DECK: 0.08, GOLD: 0.15, PAPER: 0.12, ROPE: 0.10, COPPER: 0.04, COPPER_LO: 0.04, WATER_HI: 0.10,
                 # 雪: 参道の雪は、敷地の雪（depot_model.SNOW_OPEN）と同じ強さにする
                 SNOW: 0.08, SNOW_BAND: 0.08, PATH_SNOW: 0.21})
 

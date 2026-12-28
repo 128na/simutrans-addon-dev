@@ -1,7 +1,8 @@
 """和の建物の材質の「部材ごとの違い」（#1737）: 木・板壁・瓦・漆喰・石に、1 本・1 枚ごとの小さな色の差と、古びを足す。
 
-wa_parts で描く建物は、質感の組 Look を渡す（渡さなければ元の材質のまま。社殿・手水舎〔shrine.py〕は渡さない）:
+wa_parts で描く建物は、質感の組 Look を渡す（渡さなければ元の材質のまま）:
     wa_parts.sheet(name, size, build, Look(tile=0.7))
+社殿・手水舎（shrine.py）は、白木の明るさを残すため、日焼けと濡れを付けず（age=0）、木口（grain）と板の継ぎ目を見せる。足湯・やぐら（onsen.py）は物ごとに濃さを変える（#1747）。
 自前の流れで描く塀と門（temple_wall.py・temple_gate.py）は、材質を作る関数を wall_…・member・roof_tile などで包む。
 
 作り: 元の材質（station_parts・station_house・wa_parts など）を写し、元の色に倍率を掛けた「wd_…」の名前の材質を作る。
@@ -37,17 +38,22 @@ class Look(NamedTuple):
     tile: float = 1.0            # 瓦の濃淡（1 枚ごと・段・棟の下と軒先）
     wall: float = 0.0            # 漆喰の広い面の、雨だれと腰の汚れ（0 = 小さい面と同じ薄さ）
     tan: float = 0.0             # 上の階ほど日に焼けて灰色に寄る量
-    block: float = 0.0           # 石の目地が形にある物の、目地の間隔（0 = 目地も描く）
-    kinds: tuple = ("wood", "board", "deck", "tile", "cap", "plaster", "stone")      # 質感を付ける材
+    block: float = 0.0           # 石の目地が形にある物の、目地の間隔（0 = 目地も描く。負 = 目地の無い、くり抜いた 1 つの石）
+    age: float = 1.0             # 木の、根元の濡れと日焼け
+    drift: float = 1.0           # 長い材の緩いむら
+    grain: float = 0.0           # 横に寝た材の端の、木口の暗さ
+    kinds: tuple = ("wood", "board", "deck", "clean", "stave", "tile", "cap", "plaster", "stone")      # 質感を付ける材
 
     @property
     def key(self):
-        return "_".join(f"{v * 100:.0f}" for v in self[:6])
+        return "_".join(f"{v * 100:.0f}" for v in self[:-1])
 
 
-_KINDS = (("tile", ("st_kawara",)), ("board", ("wa_board", "wa_koshi")), ("deck", ("te_deck",)), ("plaster", ("st_cream", "te_plaster", "wa_bengara", "wa_ochre")),
-          ("wood", ("st_wood_dk", "wa_sash", "wa_rail", "wa_floor", "te_deck_edge", "te_eaves")),
-          ("stone", ("ek_stone", "sh_stone", "te_stone_lt", "te_step_top", "te_step_edge", "bf_riser")))
+_KINDS = (("tile", ("st_kawara",)), ("board", ("wa_board", "wa_koshi", "sh_wood_md", "onsen_gable", "onsen_grey_deck", "onsen_vat")), ("deck", ("te_deck", "sh_deck")),
+          ("stave", ("onsen_tub",)), ("plaster", ("st_cream", "te_plaster", "wa_bengara", "wa_ochre", "sh_plaster")),
+          ("wood", ("st_wood_dk", "wa_sash", "wa_rail", "wa_floor", "te_deck_edge", "te_eaves", "sh_wood", "onsen_cedar", "onsen_grey_wood")), ("clean", ("onsen_hinoki",)),
+          ("stone", ("ek_stone", "sh_stone", "te_stone_lt", "te_step_top", "te_step_edge", "bf_riser", "onsen_granite", "onsen_rock")))
+STAVES = 18                      # 桶の側板の数（onsen.tub の円柱の面の数と同じ）
 LONG = 1.1                       # これより長い部材だけ、長手方向の濃淡を付ける（窓の桟・束には付けない）
 SPLICE = 2.5                     # 手すりの長い横木を継ぐ間隔（束 2 本ごと）
 FOOT = 0.52                      # 瓦 1 枚の、流れに沿った長さ（水平の長さ。画面で約 4px）
@@ -172,7 +178,7 @@ def _wall_base(p, along, solids):
 def _attributes(ob, spec, geos, slope_of, solids=None):
     """面の角ごとの値: wd_r = 乱数 3 つ / wd_s = 長手の位置・長さ・面に沿う横の位置 / wd_h = 下からの高さ・上からの深さ・地面に立つか /
     wd_t = 瓦の列・登る位置・筋か / wd_e = 軒からの距離・棟からの距離・横に寝た部材か / wd_c = 中心からの x・y と、縁に沿う位置 /
-    wd_w = 漆喰の広い面の、見えている下の端からの高さ・広い面か（solids を渡したとき）"""
+    wd_w = 漆喰の広い面の、見えている下の端からの高さ・広い面か（solids を渡したとき） / wd_x = 横に寝た材の端の面（木口）か"""
     me = ob.data
     n = len(me.loops)
     vi = np.empty(n, int)
@@ -181,7 +187,7 @@ def _attributes(ob, spec, geos, slope_of, solids=None):
     me.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3)
     owner = np.repeat(np.arange(len(geos)), [len(g[0]) for g in geos])
-    out = {k: np.zeros((n, 3), np.float32) for k in "rshtecw"}
+    out = {k: np.zeros((n, 3), np.float32) for k in "rshtecwx"}
     info = []
     base = 0
     for g in geos:
@@ -199,6 +205,7 @@ def _attributes(ob, spec, geos, slope_of, solids=None):
         out["s"][ls, 0], out["s"][ls, 1], out["s"][ls, 2] = p[:, ax] - lo[ax], hi[ax] - lo[ax], p[:, along]
         out["h"][ls, 0], out["h"][ls, 1], out["h"][ls, 2] = p[:, 2] - lo[2], hi[2] - p[:, 2], float(lo[2] < 0.72 and hi[2] - lo[2] > 0.7)
         out["e"][ls, 2] = float(ax < 2)
+        out["x"][ls, 0] = float(ax < 2 and hi[ax] - lo[ax] > 0.8 and abs(poly.normal[ax]) > 0.9)
         c = (lo + hi) / 2
         out["c"][ls, 0], out["c"][ls, 1] = p[:, 0] - c[0], p[:, 1] - c[1]
         out["c"][ls, 2] = (hi - lo)[0] / 2 - (hi - lo)[1] / 2
@@ -371,8 +378,12 @@ def _copy(mat, name, paint):
 
 def _material(spec, what, look):
     def paint(n, p):
-        if what in ("wood", "board", "deck"):
+        if what == "clean":                                 # よく拭かれた檜: 板 1 枚ずつの差だけ（濡れ・日焼け・むらを付けない）
+            _wood(n, p, "wood", look._replace(wood=1.5 * look.wood, age=0.0, drift=0.0), False)
+        elif what in ("wood", "board", "deck"):
             _wood(n, p, what, look, spec[1] == "wa_rail")
+        elif what == "stave":
+            _staves(n, p, look)
         elif what in ("tile", "cap"):
             _tile(n, p, what, look.tile, "_rib" in spec[1])
         elif what == "plaster":
@@ -407,7 +418,7 @@ def _wood(n, p, what, look, rail):
         p.shade(n.mul(n.sub(a, 0.5 - 0.12 * (look.wood - 1)), 0.34 * look.wood))      # 差を広げる分、全体が黒く寄らないように少し持ち上げる
         p.red = n.mul(n.sub(b, 0.5), 0.12 * look.wood)
         v = n.noise(n.mul(s[0], 0.75), n.mul(r[1], 90.0), n.mul(r[2], 90.0))
-        p.shade(n.mul(n.mul(n.sub(v, 0.5), 0.62), n.ramp(s[1], LONG - 0.3, LONG + 0.3)))
+        p.shade(n.mul(n.mul(n.sub(v, 0.5), 0.62 * look.drift), n.ramp(s[1], LONG - 0.3, LONG + 0.3)))
     else:
         c = n.attr("c")
         u = s[2]
@@ -417,15 +428,25 @@ def _wood(n, p, what, look, rail):
         tone, gap, member = n.strip(_strip("wd_planks", 1737, (0.46, 0.80), (0.10, 0.17), (0.16, 0.34), 1.0), u)
         p.shade(n.mul(n.sub(tone, 0.5), 0.15 * look.plank))
         p.shade(n.mul(gap, (-1.0 if what == "board" else -0.75) * look.plank))
+    if look.grain:
+        p.shade(n.mul(n.attr("x")[0], -0.20 * look.grain))
     if what == "deck":
         return
     south, up = _facing(n)
     top = n.add(0.18, n.mul(member, 0.62))                  # 根元の濡れ
-    p.shade(n.mul(n.mul(n.ramp(n.sub(h[0], top), 0.08, -0.14), h[2]), -0.24))
+    p.shade(n.mul(n.mul(n.ramp(n.sub(h[0], top), 0.08, -0.14), h[2]), -0.24 * look.age))
     if what == "wood":
-        p.mixes.append((n.mul(n.mul(e[2], n.op("MAXIMUM", n.mul(south, 0.7), up)), 0.55), None, 1.30))
+        p.mixes.append((n.mul(n.mul(e[2], n.op("MAXIMUM", n.mul(south, 0.7), up)), 0.55 * look.age), None, 1.30))
     if look.tan:                                            # 1 階の庇より上から、少しずつ
         p.mixes.append((n.mul(n.ramp(_world(n)[2], 2.2, 7.4), look.tan), None, 1.36))
+
+
+def _staves(n, p, look):
+    """桶の側板: 円柱の面 1 つが板 1 枚"""
+    c = n.attr("c")
+    a = n.add(n.mul(n.op("ARCTAN2", c[1], c[0]), STAVES / (2 * np.pi)), STAVES)
+    p.shade(n.mul(n.sub(n.hash(n.add(n.op("FLOOR", a), 0.5), 0.5, 9.5)[0], 0.5), 0.34 * look.wood))
+    p.shade(n.mul(n.less(n.op("FRACT", a), 0.24), -0.20))
 
 
 def _tile(n, p, what, k, rib):
@@ -471,6 +492,12 @@ def _plaster(n, p, wall):
 def _stone(n, p, block):
     r, s = n.attr("r"), n.attr("s")
     p.shade(n.mul(n.sub(r[0], 0.5), 0.08))
+    if block < 0:                                           # 手水鉢: 石肌の緩いむらと、下の端の湿り
+        h = n.attr("h")
+        v = n.noise(n.mul(s[2], 1.5), n.mul(h[0], 2.2), n.mul(r[1], 50.0))
+        p.shade(n.mul(n.sub(v, 0.5), 0.55))
+        p.shade(n.mul(n.ramp(h[0], 0.34, 0.06), -0.12))
+        return
     if block:
         q = n.hash(n.add(n.op("FLOOR", n.mul(s[2], 1 / block)), 0.5), n.mul(r[1], 99.0), 3.5)
         p.shade(n.mul(n.mul(n.sub(q[0], 0.5), 0.20), n.more(s[1], 1.8)))

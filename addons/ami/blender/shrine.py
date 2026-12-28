@@ -8,8 +8,9 @@ import bpy
 import level_greys
 import numpy as np
 import sheetlib as R
+import wa_materials
 import wa_parts
-from shrine_parts import (BAMBOO, BARK_ROOF, BLACK, COPPER_ROOF, GOLD, GREEN, PLASTER, RED, RED_DK, SNOW, STONE, STONE_DK, UNDER, WATER, WATER_HI, WOOD, WOOD_DK,
+from shrine_parts import (BAMBOO, BARK_ROOF, BLACK, COPPER_ROOF, DECK, GOLD, GREEN, PLASTER, RED, RED_DK, SNOW, STONE, STONE_DK, UNDER, WATER, WATER_HI, WOOD, WOOD_DK,
                           WOOD_LT, WOOD_MD, Precinct, chigi, hanging_lamp, hedge, hip_skirt, katsuogi, lattice, line_of, offering_box, precinct, ridge_box,
                           rope, sag, slope, steps, verge)
 from sheetlib.cells import SPECIAL, load_rgba8, put_glow, save_rgba
@@ -34,7 +35,7 @@ def shrine_a(k):
         for y in (1.2, 2.9):
             k.add(WOOD_DK, box(x - 0.15, x + 0.15, y - 0.15, y + 0.15, 0.3, fz))
     # 縁と高欄
-    k.add(WOOD_LT, box(-2.45, 2.45, -0.50, yb + 0.15, fz - 0.05, fz + 0.12))
+    k.add(DECK, box(-2.45, 2.45, -0.50, yb + 0.15, fz - 0.05, fz + 0.12))
     k.add(WOOD, box(-2.50, 2.50, -0.55, -0.40, fz - 0.22, fz + 0.06), box(2.35, 2.50, -0.5, yb + 0.15, fz - 0.22, fz + 0.06), box(-2.50, -2.35, -0.5, yb + 0.15, fz - 0.22, fz + 0.06))
     for s in (-1, 1):
         a, b = sorted((s * 2.32, s * 2.32 - s * 0.24))
@@ -104,7 +105,7 @@ def shrine_b(k):
         k.add(SNOW, box(2.55, 2.90, -0.8, 3.8, 0.42, 0.52), box(-2.90, -2.55, -0.8, 3.8, 0.42, 0.52), box(-2.9, 2.9, 3.4, 3.8, 0.42, 0.52))
     k.add(UNDER, box(-2.3, 2.3, -0.4, yb + 0.1, 0.4, fz - 0.05))
     k.add(RED_DK, box(-2.55, 2.55, -0.62, yb + 0.35, fz - 0.16, fz + 0.02))
-    k.add(WOOD_LT, box(-2.45, 2.45, -0.52, yb + 0.25, fz, fz + 0.08))
+    k.add(DECK, box(-2.45, 2.45, -0.52, yb + 0.25, fz, fz + 0.08))
     for s in (-1, 1):
         a, b = sorted((s * 2.50, s * 2.26))
         k.add(RED, box(a, b, -0.56, 0.30, fz + 0.50, fz + 0.72))
@@ -237,6 +238,9 @@ def chozu_b(k):
 
 
 KINDS = {"shrine_a": shrine_a, "shrine_b": shrine_b, "chozu_a": chozu_a, "chozu_b": chozu_b}
+# 白木の明るさを残す: 濡れ・日焼け・むらは付けず、板の継ぎ目・木口と、1 本ごとの小さい差だけ（#1747）。手水鉢は目地の無い 1 つの石
+LOOK = wa_materials.Look(wood=0.5, plank=0.9, wall=0.5, age=0.0, drift=0.0, grain=1.0)
+LOOKS = {"shrine_a": LOOK, "shrine_b": LOOK, "chozu_a": LOOK._replace(block=-1.0), "chozu_b": LOOK._replace(block=-1.0)}
 
 
 FINS = set()                       # いま描いている絵の、影を落とさない物の名前
@@ -289,7 +293,7 @@ def sheet(name, kind):
     """シート name を描く"""
     bpy.app.handlers.render_pre.append(_no_fin_shadow)
     try:
-        wa_parts.sheet(name, (1, 1), _build(kind))
+        wa_parts.sheet(name, (1, 1), _build(kind), LOOKS[kind])
     finally:
         bpy.app.handlers.render_pre.remove(_no_fin_shadow)
     _finish(R.sheet_path(name + ".png"))
