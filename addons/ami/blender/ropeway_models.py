@@ -5,7 +5,6 @@
 形・寸法・色は見本（docs/records/2026-12-26_ami-ropeway-ideas.md。#1532）で決めた物。
 """
 import math
-import os
 
 import numpy as np
 import wa_materials
@@ -251,22 +250,15 @@ def gondola(kind):
 
 
 # ---------------------------------------------------------------- 駅の質感（#1750。wa_materials.coat）
-ROOF_FADE = os.environ.get("AMI_RW_ROOF") == "1"           # 折板屋根の案 B（1 枚ごとの明るさの差と色あせ）。見比べのため、指定したときだけ
-
-
-def _dress(m, foot=0.0, eaves=None, roof=None):
+def _dress(m, foot=0.0, eaves=None):
     """駅の外側の木・漆喰・石（濃さは木造の建物と同じ）とコンクリートに、部材ごとの違いと古びを付ける。中の壁・床・雪・屋根の筋の段は変えない。
-    foot は木の柱が立つ高さ（石の上）、eaves は 札 → 雨だれの始まる高さ（梁の下）、roof は (葺いた板, 山, 筋の並ぶ軸, 筋の数, 長さ)"""
+    foot は木の柱が立つ高さ（石の上）、eaves は 札 → 雨だれの始まる高さ（梁の下）"""
     look = wa_materials.Look(wall=1.0, course=0.7)
     calm = look._replace(calm=True)                        # 明るい木（窓枠・鼻隠し・棟）
     what = {TIMBER: "wood", TIMBER_HI: "wood", TIMBER_BOARD: "board", PLASTER: "plaster", STONE: "stone", CONC: "concrete"}
     solids = []
 
     def coat(ob, tag, spec, geos):
-        if tag == "roof" and roof and ROOF_FADE and spec in roof[:2]:
-            _face, rib, axis, n, length = roof
-            pitch = 0.0 if spec == rib else (length - 0.28) / n
-            wa_materials.coat(ob, spec, geos, "fold", wa_materials.Look(fold=(axis, pitch, length)), _make)
         if spec not in what or tag == "ground" or tag.startswith("in_"):
             return
         if not solids:
@@ -384,7 +376,7 @@ def base_station(snow=False):
     m.add("roof", SNOW if snow else TIMBER_HI, box(-0.24, 0.24, -F - 0.35, 5.0, 8.2, 8.48))
     if not snow:
         _station_timbers(m)
-    _dress(m, 1.35, {"e": 4.75, "w": 4.75, "n": 5.35}, (ROOF_BROWN, ROOF_BROWN_HI, 1, 7, F + 5.35))
+    _dress(m, 1.35, {"e": 4.75, "w": 4.75, "n": 5.35})
     return m
 
 
@@ -424,7 +416,7 @@ def summit_station(snow=False):
         m.add("roof", SNOW if snow else PANE_SKY, slab(-1.1, 2.3, 0.72, 0.3, 0.42))
     if not snow:
         _station_timbers(m)
-    _dress(m, roof=(ROOF_GREEN, ROOF_GREEN_HI, 0, 8, 10.0))
+    _dress(m)
     return m
 
 
@@ -458,5 +450,5 @@ def base_hall(snow=False):
         m.add("n", SNOW if snow else flat("rw_shrub", (0.07, 0.17, 0.045), 0.9), box(x - 0.75, x + 0.75, Y + 0.1, Y + 0.65, 0, 0.6))
     if not snow:
         _hall_timbers(m)
-    _dress(m, 0.8, {"n": 3.65, "s": 3.65}, (ROOF_BROWN, ROOF_BROWN_HI, 1, 8, 9.7))
+    _dress(m, 0.8, {"n": 3.65, "s": 3.65})
     return m

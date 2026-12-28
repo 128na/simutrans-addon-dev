@@ -52,11 +52,10 @@ class Look(NamedTuple):
     course: float = 0.0          # 石積みの 1 段の高さ。段ごとに縦の目地をずらす（0 = 1 段の切石で、目地はどの石も同じ位置。coat だけ）
     calm: bool = False           # 明るい木の 1 本だけが黄色く浮かないように、明るい側と赤い側の差を抑える（coat だけ）
     top: bool = True             # コンクリートの上の面にも、むらとしみを付ける（雪が載る絵では False。coat だけ）
-    fold: tuple = ()             # 折板屋根の (筋の並ぶ軸, 1 枚の幅, 屋根の長さ)（coat だけ）
 
     @property
     def key(self):
-        more = [f"{v:g}" for v in (self.course, *self.fold) if v] + ([] if self.top else ["wall"]) + (["calm"] if self.calm else [])
+        more = [f"{v:g}" for v in (self.course,) if v] + ([] if self.top else ["wall"]) + (["calm"] if self.calm else [])
         return "_".join([f"{v * 100:.0f}" for v in self[:9]] + more)
 
 
@@ -202,7 +201,7 @@ class Dressed(Model):
 
 def coat(ob, spec, geos, what, look, make=P.make, solids=None, foot=None, eave=None):
     """wa_parts を通らない物 1 つ（geos をまとめた物）の材質を、質感のある材質に替える。
-    what は木 wood・マスをまたぐ横木 beam・板張り board・1 枚ずつ形のある床板 plank・漆喰 plaster・石 stone・コンクリート concrete・折板 fold、
+    what は木 wood・マスをまたぐ横木 beam・板張り board・1 枚ずつ形のある床板 plank・漆喰 plaster・石 stone・コンクリート concrete、
     make は組 spec から元の材質を作る関数、foot は (x, y) → 木の柱が立つ高さ、eave は雨だれの始まる高さ（渡さなければ部品の上の端）"""
     if not LAYOUT:
         _attributes(ob, spec, geos, {}, solids, foot, eave)
@@ -456,8 +455,6 @@ def _material(spec, what, look, make=P.make):
             _plank(n, p, look.plank)
         elif what == "concrete":
             _concrete(n, p, look.top)
-        elif what == "fold":
-            _fold(n, p, *look.fold)
         elif what in ("tile", "cap"):
             _tile(n, p, what, look.tile, "_rib" in spec[1])
         elif what == "plaster":
@@ -697,22 +694,6 @@ def _concrete(n, p, top):
                      n.mul(n.sub(n.noise(n.mul(x, 2.5), n.mul(y, 2.5), 6.1, detail=2.0), 0.5), 0.26))
         flat = n.add(flat, n.mul(n.ramp(n.noise(n.mul(x, 0.9), n.mul(y, 0.9), 9.4), 0.52, 0.62), -0.06))
         p.shade(n.mul(flat, up))
-
-
-def _fold(n, p, axis, pitch, length):
-    """塗装した折板屋根（#1750 の案 B）: 1 枚ごとのごく弱い明るさの差と、軒先と継ぎ目の薄い色あせ。pitch が 0 なら、継ぎ目の山 1 本"""
-    r, h, c = n.attr("r"), n.attr("h"), n.attr("c")
-    fade = n.mul(n.ramp(h[0], 1.0, 0.25), 0.8)
-    if pitch:
-        v = n.mul(n.add(c[int(axis)], length / 2), 1 / pitch)
-        p.shade(n.mul(n.sub(n.hash(n.add(n.op("FLOOR", v), 0.5), 0.5, 4.5)[0], 0.5), 0.20))
-        t = n.mul(n.op("FRACT", v), pitch)                  # 山（幅 0.28）の両脇の約 1px
-        near = n.op("MAXIMUM", n.less(t, 0.46), n.more(t, pitch - 0.18))
-        fade = n.op("MAXIMUM", fade, n.mul(near, 0.55))
-    else:
-        p.shade(n.mul(n.sub(r[0], 0.5), 0.08))
-    p.shade(n.mul(fade, 0.13))
-    p.mixes.append((n.mul(fade, 0.20), None, 1.0))
 
 
 # ---------------------------------------------------------------- 塀と門（temple_wall.py・temple_gate.py）。材質を作る関数を包んで返す
