@@ -17,6 +17,7 @@ import sheetlib as R
 import wa_materials
 import wa_parts as W
 from mathutils import Vector
+from shrine_parts import BARK
 from sheetlib import depot as D
 from sheetlib import depot_model as M
 from sheetlib import station_parts as P
@@ -29,7 +30,9 @@ from sheetlib.vegetation import _blob_geo
 from wa_parts import INDIGO, KAWARA, ROCK_HI, SHOJI
 
 LAYOUTS = 4
-LOOK = wa_materials.Look(kinds=("tile", "cap"))      # 瓦だけ、旅館とそろえる（木はここの杉・檜の材質のまま）
+# 材質の違い（wa_materials。#1737・#1747）: 旅館より小さい物なので、木の濡れと日焼けは半分。高いやぐら（yagura_a）は湯気で灰色に焼けた色のまま（濡れも日焼けも付けない）。湯口は形だけで描く
+LOOK = wa_materials.Look(age=0.5, grain=0.7)
+LOOKS = {"yagura_a": LOOK._replace(age=0.0), "yukemuri_a": None}
 FRAMES = 8                    # 湯気のコマの数（catalog.ONSEN_FRAMES と同じ）
 SNOW, SNOW_LOW = P.SNOW, P.SNOW_LOW
 
@@ -41,6 +44,9 @@ HINOKI = mottled("onsen_hinoki", (0.74, 0.53, 0.30), 0.06, 1.6, 0.06)           
 HINOKI_DK = flat("onsen_hinoki_dk", (0.42, 0.265, 0.135), 0.8)
 GREY_WOOD = mottled("onsen_grey_wood", (0.375, 0.290, 0.205), 0.10, 2.0, 0.12)     # 雨ざらしのやぐら
 GREY_WOOD_LT = mottled("onsen_grey_wood_lt", (0.640, 0.520, 0.380), 0.08, 2.0, 0.10)
+GREY_DECK = mottled("onsen_grey_deck", *GREY_WOOD_LT[2:6])                          # やぐらの足場の床板
+TUB = mottled("onsen_tub", *HINOKI[2:6])                                            # 湯桶の側板（檜。板の継ぎ目を入れる）
+VAT = mottled("onsen_vat", *HINOKI[2:6])                                            # 湯枡の板（同じ）
 GREY_WOOD_DK = flat("onsen_grey_wood_dk", (0.185, 0.135, 0.092), 0.9)
 ROCK = [mottled(f"onsen_rock{i}", c, 0.10, 1.6, 0.12) for i, c in enumerate(((0.40, 0.385, 0.36), (0.30, 0.295, 0.285), (0.50, 0.475, 0.43)))]
 ROCK_WET = [mottled(f"onsen_rock_wet{i}", c, 0.08, 1.6, 0.10) for i, c in enumerate(((0.225, 0.215, 0.20), (0.175, 0.175, 0.17), (0.285, 0.265, 0.24)))]
@@ -59,8 +65,6 @@ BAMBOO = mottled("onsen_bamboo", (0.50, 0.46, 0.22), 0.08, 2.0, 0.06)
 BAMBOO_DK = flat("onsen_bamboo_dk", (0.265, 0.225, 0.110), 0.8)
 IRON = flat("onsen_iron", (0.155, 0.140, 0.135), 0.6)
 IRON_LT = flat("onsen_iron_lt", (0.300, 0.285, 0.275), 0.6)
-BARK_ROOF = [mottled(f"onsen_bark{i}", c, 0.08, 1.6, 0.10) for i, c in enumerate(((0.245, 0.170, 0.115), (0.285, 0.200, 0.135)))]
-BARK_EDGE = flat("onsen_bark_edge", (0.130, 0.085, 0.058), 0.9)
 TRUNK = flat("onsen_trunk", (0.105, 0.075, 0.050), 0.95)
 GABLE = W.pair("onsen_gable", (0.52, 0.335, 0.18), (0.62, 0.40, 0.215))        # 妻の板壁
 
@@ -101,7 +105,8 @@ class Lot(W.Builder):
         """箱。雪の版は上に雪を載せる"""
         self.add(mat, box(x0, x1, y0, y1, z0, z1))
         if self.snow and snow:
-            self.add(SNOW, box(x0, x1, y0, y1, z1, z1 + snow))
+            with self.m.roof_surface(lambda p, _: (p[:, 0] - x0, p[:, 1], np.full(len(p), 9.0), np.full(len(p), 9.0))):
+                self.add(SNOW, box(x0, x1, y0, y1, z1, z1 + snow))
 
 
 # ---------------------------------------------------------------- 形
@@ -220,7 +225,7 @@ def andon(m, x, y, h=1.5):
 
 def tub(m, x, y, z, r, h, water=True):
     """木の湯桶（たが 2 本）。上は湯面"""
-    m.add(HINOKI, cyl(x, y, r * 0.94, z, z + h, r, n=18))
+    m.add(TUB, cyl(x, y, r * 0.94, z, z + h, r, n=wa_materials.STAVES))
     for k in (0.18, 0.66):
         m.add(CEDAR_DK, cyl(x, y, r * (0.965 + 0.05 * k), z + h * k, z + h * k + 0.2, r * (0.975 + 0.05 * k), n=18))
     if water:
@@ -246,17 +251,28 @@ def bamboo_fence(m, along, c, a, b, h=1.25):
 
 
 def bark_hip(m, half, eave, top, courses=5, end=0.42):
-    """木の皮（こけら）の方形屋根。段ごとに軒の線が出るように、少しずつ重ねた錐台を積む"""
+    """檜皮の方形屋根。段ごとに軒の線が出るように、少しずつ重ねた錐台を積む"""
+    long = math.hypot(half - end, top - eave)
+
+    def face(p, nrm):
+        y = abs(nrm[1]) >= abs(nrm[0])
+        c = np.clip((half + 0.10 - abs(p[:, 1 if y else 0])) / (half - end), 0, 1) * long
+        return c, p[:, 0 if y else 1], c, long - c
+    with m.m.roof_surface(face):
+        _bark_hip(m, half, eave, top, courses, end)
+    m.add(CEDAR_DK, frustum(end + 0.12, end + 0.12, top + 0.06, end + 0.05, end + 0.05, top + 0.36))
+    m.add(SNOW if m.snow else CEDAR, frustum(end - 0.02, end - 0.02, top + 0.36, 0.14, 0.14, top + 0.86))
+
+
+def _bark_hip(m, half, eave, top, courses, end):
     if m.snow:      # 雪は段を出さず、なめらかな 1 枚（段の線は 1px の点線になる）
-        m.add(BARK_EDGE, frustum(half + 0.10, half + 0.10, eave - 0.10, half + 0.05, half + 0.05, eave + 0.12))
+        m.add(BARK, frustum(half + 0.10, half + 0.10, eave - 0.10, half + 0.05, half + 0.05, eave + 0.12))
         m.add(SNOW, frustum(half + 0.06, half + 0.06, eave + 0.12, end, end, top + 0.2))
     for k in range(0 if m.snow else courses):
         a0, a1 = (half + (end - half) * t / courses for t in (k, k + 1))
         z0, z1 = (eave + (top - eave) * t / courses for t in (k, k + 1))
-        m.add(BARK_EDGE, frustum(a0 + 0.10, a0 + 0.10, z0 - 0.04, a0 + 0.05, a0 + 0.05, z0 + 0.10))
-        m.add(BARK_ROOF[k % 2], frustum(a0 + 0.05, a0 + 0.05, z0 + 0.10, a1, a1, z1 + 0.10))
-    m.add(CEDAR_DK, frustum(end + 0.12, end + 0.12, top + 0.06, end + 0.05, end + 0.05, top + 0.36))
-    m.add(SNOW if m.snow else CEDAR, frustum(end - 0.02, end - 0.02, top + 0.36, 0.14, 0.14, top + 0.86))
+        m.add(BARK, frustum(a0 + 0.10, a0 + 0.10, z0 - 0.04, a0 + 0.05, a0 + 0.05, z0 + 0.10))
+        m.add(BARK, frustum(a0 + 0.05, a0 + 0.05, z0 + 0.10, a1, a1, z1 + 0.10))
 
 
 def noren(m, y, x0, x1, z, h=0.46, n=5):
@@ -414,7 +430,7 @@ def yagura_a(m):
         m.add(GREY_WOOD_LT if near or (k - 1) % 4 in seen else GREY_WOOD, beam(corner(k, 0.5), corner(k, H1), 0.38, 0.38))
     # 上の足場と手すり
     t = 1.42
-    m.capped(GREY_WOOD_LT, -t, t, -t, t, 5.45, 5.68, snow=0.12)
+    m.capped(GREY_DECK, -t, t, -t, t, 5.45, 5.68, snow=0.12)
     m.add(GREY_WOOD_DK, box(-t + 0.1, t - 0.1, -t + 0.1, t - 0.1, 5.25, 5.45))
     for s in (-1, 1):
         for z in (6.34,):
@@ -482,7 +498,7 @@ def yagura_b(m):
     m.capped(GRANITE, -a - 0.06, a + 0.06, yc - a - 0.06, yc + a + 0.06, h, h + 0.16, snow=0)
     # 湯枡
     b = 1.45
-    m.add(HINOKI, box(-b, b, yc - b, yc + b, h + 0.1, h + 0.85))
+    m.add(VAT, box(-b, b, yc - b, yc + b, h + 0.1, h + 0.85))
     m.add(HINOKI_DK, box(-b + 0.1, b - 0.1, yc - b - 0.03, yc + b + 0.03, h + 0.36, h + 0.58), box(-b - 0.03, b + 0.03, yc - b + 0.1, yc + b - 0.1, h + 0.36, h + 0.58))
     m.add(WATER, box(-b + 0.3, b - 0.3, yc - b + 0.3, yc + b - 0.3, h + 0.8, h + 0.88))
     # 柱・貫・筋交い・屋根
@@ -693,7 +709,7 @@ def sheet(name, kind):
     for snow in seasons:
         for layout in layouts:
             tag = f"{name}_l{layout}_{'snow' if snow else 'summer'}"
-            pics = [W._draw(tag, (1, 1), build, layout, snow, LOOK)[0][0]]
+            pics = [W._draw(tag, (1, 1), build, layout, snow, LOOKS.get(kind, LOOK))[0][0]]
             spots, seen = _spots(made[-1], tag, pics[0])
             pics += [_frame(spots, seen, n / FRAMES, snow) for n in range(FRAMES)]
             rows = [int(snow)] + [2 + int(snow) * FRAMES + n for n in range(FRAMES)]
