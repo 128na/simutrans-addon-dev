@@ -88,7 +88,7 @@ class GuidewayDatTest(unittest.TestCase):
         import numpy as np
         from PIL import Image
 
-        def sides(name):
+        def sides(name, across=False):
             sheet = np.array(Image.open(os.path.join(ROOT, "src", f"{name}.png")).convert("RGBA"))
             out = []
             for column in range(4):
@@ -96,13 +96,17 @@ class GuidewayDatTest(unittest.TestCase):
                 # 陰は縁をぼかすので、黒で半透明の画素の全部を数える
                 rows, cols = np.nonzero((cell[..., :3] == 0).all(axis=2) & (cell[..., 3] > 0) & (cell[..., 3] < 255))
                 dx, dy = cols.mean() + 0.5 - 128, rows.mean() + 0.5 - 159
-                out.append(np.sign(-(dx + 2 * dy) if column % 2 else dx - 2 * dy))
+                along = -(dx + 2 * dy) if column % 2 else dx - 2 * dy
+                out.append(np.sign((dx - 2 * dy if column % 2 else dx + 2 * dy) if across else along))
             return out
 
         deck, right, left = (sides(name) for name in NAMES[-3:])
         self.assertEqual([deck[c ^ 2] for c in range(4)], [-x for x in deck])
         self.assertEqual(right, [deck[c ^ 2] for c in range(4)])
         self.assertEqual(left, right)
+        # 道に直角の向き（道のどちらの側へ寄るか）は右と左で逆。そろって反転すると、置く歩道の表（player-guide.md）が丸ごと逆になる
+        self.assertEqual(sides(NAMES[-2], across=True), [-1, 1, 1, -1])
+        self.assertEqual(sides(NAMES[-1], across=True), [1, -1, -1, 1])
 
     def test_footbridge_blocks_elevated_ways(self):
         # 建物の高さは奥の絵の上端で決まる。3 段（上端がセルの y16 以下）より低いと、2 段の高架を橋の中に通せる
