@@ -14,7 +14,10 @@ import power_yard as PY
 
 CELL = K.CELL
 FENCE_H = 0.65                                    # 変電設備の柵（0.95）より低くして、隣に並べても二重の柵に見えにくくする
-PAD = (-3.1, 3.1, -2.2, 3.1)                      # 敷地（x0, x1, y0, y1）。タイルの半分は 5。電線は南（y = -5）から入る形で書く
+# 敷地（x0, x1, y0, y1）。タイルの半分は 5。電線は南（y = -5）から入る形で書く。北（線と反対の側）は升の辺まで伸ばして柵を開け、
+# ケーブルの溝を通す（隣に置いた変電所へ続いて見える）。5 ちょうどにすると地面が升の外へ延びる（power_yard の ground）ので少し内側
+PAD = (-3.1, 3.1, -2.2, 4.98)
+DUCT = (-0.4, 0.3, 1.0)                           # ケーブルの溝のふた（x0, x1, 機器の側の端の y）
 END_SIDES = {"s": 0, "e": 1, "n": 2, "w": 3}      # 電線の来る辺 → 向き（90 度ずつ反時計回り）
 
 # (行, 列): (種類, つながる辺, 坂)。位置は power.CELLS と同じ（夏が上の 4 行、雪が下の 4 行。(0, 7) はアイコン、(2, 6) はカーソル）
@@ -34,8 +37,11 @@ def _end(s, lines):
     def build(m):
         x0, x1, y0, y1 = PAD
         m.ground(x0, x1, y0, y1, 0.02, PY.GRAVEL, 0.10, 6.0)
-        for a in ((x0, x1, y0, y0 + 0.22), (x0, x1, y1 - 0.22, y1), (x0, x0 + 0.22, y0, y1), (x1 - 0.22, x1, y0, y1)):
+        for a in ((x0, x1, y0, y0 + 0.22), (x0, x0 + 0.22, y0, y1), (x1 - 0.22, x1, y0, y1)):
             m.ground(*a, 0.05, PY.KERB, 0.05)
+        dx0, dx1, dy0 = DUCT
+        for i, y in enumerate(np.arange(dy0, y1 - 0.05, 0.8)):       # ふたは 0.8 ごとに濃淡を変えて、並べた板に見せる
+            m.ground(dx0, dx1, y, min(y + 0.72, y1), 0.09, PY.KERB if i % 2 else PY.FOOTING, 0.04)
 
         gy, half, beam = -0.6, 2.35, s.zw(0) - 0.15          # 門形の鉄構: 南北の位置・柱の x・梁の高さ
         for x in (-half, half):
@@ -73,11 +79,11 @@ def _end(s, lines):
 
 
 def _fence(m):
-    """敷地の低い柵。南の辺（電線の来る側）の中ほどは門の扉（明るい色）"""
+    """敷地の低い柵。南の辺（電線の来る側）の中ほどは門の扉（明るい色）。北の辺は開ける（変電所の柵と二重にしない）"""
     x0, x1, y0, y1 = (v - 0.12 * np.sign(v) for v in PAD)
     post, rail = K.STEEL[2], K.STEEL[1]
     door_rail = K.STEEL[1] if m.snow else K.STEEL[0]
-    for (ax, ay), (bx, by) in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
+    for (ax, ay), (bx, by) in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x0, y1), (x0, y0))):
         n = max(1, int(round(np.hypot(bx - ax, by - ay) / 1.3)))
         for i in range(n):
             p, q = (np.array([ax + (bx - ax) * j / n, ay + (by - ay) * j / n]) for j in (i, i + 1))
