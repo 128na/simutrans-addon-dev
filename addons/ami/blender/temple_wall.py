@@ -17,6 +17,7 @@ import numpy as np
 import sheetlib as R
 import sidewalk_lights as SL
 import temple_dims as D
+import wa_materials as M
 import wa_lamps as WL
 from mathutils import Vector
 from sheetlib import cells as C
@@ -28,6 +29,7 @@ HALF = core.TILE / 2
 LINE = HALF - D.WALL_LINE       # マスの中心から塀の線まで
 PAD = S.FENCE_PAD               # 隣の塀へ続く端で、タイルの外へ延ばす量
 RISE = 15 * core.SCALE          # 持ち分を上へ広げる行数（塀の上の端は地面から約 12.5px）
+STONES = 8                      # 1 マスの基礎の石の数
 CORNERS = ("ns", "ew")          # 出口が 2 つで曲がり角でない組
 
 
@@ -64,6 +66,7 @@ class _Run:
 
     def __init__(self, side, sides, exits):
         self.along_x, self.sign = side in "ns", 1 if side in "ne" else -1
+        self.axis = 0 if self.along_x else 1  # 塀に沿う世界の軸
         self.shaded = not self.along_x        # 画面に見えるのが日陰の東の面か
         self.kind = ["corner" if d in sides else "open" if d in exits else "end" for d in ("we" if self.along_x else "sn")]
 
@@ -110,14 +113,14 @@ def _rect(width, z0, z1):
     return [(-width / 2, z0), (width / 2, z0), (width / 2, z1), (-width / 2, z1)]
 
 
-def _roof(r, width, eave, top, count, share, hi, lo, ridge, end, ridge_w):
-    """笠: 両流れの斜面（帯で 2 色）と、軒の下の陰、棟"""
+def _roof(r, width, eave, top, count, share, hi, lo, ridge, end, ridge_w, amp, red):
+    """笠: 両流れの斜面（帯で 2 色）と、軒の下の陰、棟。amp・red は瓦・板の 1 枚ごとの明るさと赤みの差"""
     w, th, crest = width / 2, 0.055, top - 0.06
     out = [(EAVE, r.bar(width - 0.05, eave - th, eave - 0.005))]
     section = [(-w, eave - 0.025), (w, eave - 0.025), (w, eave), (0, crest), (-w, eave)]
     for t0, t1, dark in r.strips(count, share):
-        out.append((lo if dark else hi, r.prism(section, t0, t1, D.END_GAP)))
-    out.append((ridge, r.bar(ridge_w, crest - 0.05, top, gap=D.END_GAP)))
+        out.append((M.wall_strip(lo if dark else hi, r.axis, count, amp, red), r.prism(section, t0, t1, D.END_GAP)))
+    out.append((M.wall_strip(ridge, r.axis, 16, 0.12, 0.0), r.bar(ridge_w, crest - 0.05, top, gap=D.END_GAP)))
     return out + r.cover((hi, end), section, D.END_GAP) + r.cover((ridge, end), _rect(ridge_w, crest - 0.05, top), D.END_GAP)
 
 
@@ -127,16 +130,18 @@ def _ends(r, d, body):
 
 
 def _tsuiji(r, d):
-    out = [(STONE, r.bar(d.base_t, 0, d.base_h, gap=D.END_BODY - 0.04)), (PLASTER[r.shaded], r.bar(d.t, d.base_h - 0.01, d.eave_z - 0.02))]
+    out = [(M.wall_base(STONE, r.axis, STONES), r.bar(d.base_t, 0, d.base_h, gap=D.END_BODY - 0.04)),
+           (M.wall_plaster(PLASTER[r.shaded], r.axis, SL.Z0 + d.base_h), r.bar(d.t, d.base_h - 0.01, d.eave_z - 0.02))]
     out += _ends(r, d, PLASTER)
-    return out + _roof(r, d.roof_w, d.eave_z, d.h, 16, 0.55, TILE_FACE, TILE_RIB, TILE_CAP, TILE_END, 0.13)
+    return out + _roof(r, d.roof_w, d.eave_z, d.h, 16, 0.55, TILE_FACE, TILE_RIB, TILE_CAP, TILE_END, 0.13, 0.26, 0.0)
 
 
 def _itabei(r, d):
-    out = [(STONE, r.bar(d.base_t, 0, d.base_h, gap=D.END_BODY - 0.04))]
-    out += [((SEAM if dark else BOARD)[r.shaded], r.bar(d.t, d.base_h - 0.01, d.eave_z - 0.02, t0, t1)) for t0, t1, dark in r.strips(16, 0.7)]
+    out = [(M.wall_base(STONE, r.axis, STONES), r.bar(d.base_t, 0, d.base_h, gap=D.END_BODY - 0.04))]
+    board = M.wall_strip(BOARD[r.shaded], r.axis, 16, 0.34, 0.12)
+    out += [(SEAM[r.shaded] if dark else board, r.bar(d.t, d.base_h - 0.01, d.eave_z - 0.02, t0, t1)) for t0, t1, dark in r.strips(16, 0.7)]
     out += _ends(r, d, BOARD)
-    return out + _roof(r, d.roof_w, d.eave_z, d.h, 8, 0.8, CAP_HI, CAP_LO, CAP_RIDGE, CAP_END, 0.12)
+    return out + _roof(r, d.roof_w, d.eave_z, d.h, 8, 0.8, CAP_HI, CAP_LO, CAP_RIDGE, CAP_END, 0.12, 0.20, 0.06)
 
 
 KINDS = {"tsuiji": (_tsuiji, D.TSUIJI), "itabei": (_itabei, D.ITABEI)}   # 種類 → (形, 寸法)

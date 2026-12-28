@@ -15,6 +15,7 @@ import temple_dims as D
 import temple_wall as W
 import torii as T
 import wa_lamps as WL
+import wa_materials as M
 from mathutils import Vector
 from sheetlib import cells as C
 from sheetlib import core
@@ -79,6 +80,12 @@ class Gate:
                 shadow = False
 
     def box(self, mats, t0, t1, v0, v1, z0, z1, shadow=True):
+        if mats in (WOOD, WOOD_L, DECK):               # 木は 1 本ごとに色を変える
+            mats = tuple(M.member(m, *M.member_tone(t0, t1, v0, v1, z0, z1)) for m in mats)
+        elif mats is PLASTER:
+            mats = tuple(M.wall_plaster(m, a, SL.Z0 + z0) for m, a in zip(mats, (0, 1)))
+        elif mats is STONE:
+            mats = tuple(M.wall_base(m, a, 16) for m, a in zip(mats, (0, 1)))
         vs = [(t, v, z) for t in (t0, t1) for v in (v0, v1) for z in (z0, z1)]
         self.add(mats, vs, [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)], shadow)
 
@@ -142,19 +149,24 @@ class Roof:
         cover = (lambda m: SNOW) if self.snow else (lambda m: m)
         up = 0.10 if self.snow else 0.0
         put = lambda m, grid: g.slab(cover(m), [[(t, v, z + up) for t, v, z in r] for r in grid], th + up)
+
+        def tiles(m, k):
+            """瓦の 1 列（k = 列の番号）の材質"""
+            return (M.roof_tile(m[0], k, SL.Z0 + self.e, SL.Z0 + self.r, self.d, 0.5 if m is RIB else 0.0),)
         cuts = [(-self.gb, self.gb)] + ([(-self.h, -self.gb), (self.gb, self.h)] if self.hip else [])
         eps = 2e-6
+        column = lambda a, b: int(np.floor((a + b) / 2 / STEP))
         for a, b in cuts:
             inner = (a, b) == cuts[0]
             for t0, t1, m in self.bands(a, b):
                 if not inner:                      # 棟の端の境の点は、外側の式で作る
                     t0, t1 = (t0 + eps * 2 if abs(t0) < abs(t1) else t0), (t1 - eps * 2 if abs(t1) < abs(t0) else t1)
                 for s in (-1, 1):
-                    put(m, [[self.main(t, s, x) for x in xs] for t in (t0, t1)])
+                    put(tiles(m, column(t0, t1) + 50 * s), [[self.main(t, s, x) for x in xs] for t in (t0, t1)])
         if self.hip:
             for v0, v1, m in self.bands(-self.d, self.d):
                 for s in (-1, 1):
-                    put(m, [[self.end(v, s, x) for x in xs] for v in (v0, v1)])
+                    put(tiles(m, column(v0, v1) + 50 * s + 200), [[self.end(v, s, x) for x in xs] for v in (v0, v1)])
             for s in (-1, 1):                      # 妻の壁と破風、隅棟
                 lo = self.f((self.gb - self.h + self.d) / self.d)
                 w = self.gb - (self.h - self.d)
@@ -171,7 +183,7 @@ class Roof:
                 g.slab(WOOD_L, [[(t + d, v, z - 0.05) for t, v, z in pts] for d in (-0.05, 0.035)], 0.15)
                 self.rope([(t - s * 0.14, v, z) for t, v, z in pts])
         # 棟と鬼瓦
-        g.box(CAP, -self.gb, self.gb, -0.10, 0.10, self.r - 0.10, self.r + 0.17)
+        g.box(tuple(map(M.roof_cap, CAP)), -self.gb, self.gb, -0.10, 0.10, self.r - 0.10, self.r + 0.17)
         for s in (-1, 1):
             g.box(CAP, *sorted((s * (self.gb - 0.16), s * (self.gb + 0.05))), -0.13, 0.13, self.r - 0.14, self.r + 0.27)
         if self.snow:
@@ -185,7 +197,7 @@ class Roof:
         w = 0.07
         along_t = abs(pts[0][0] - pts[-1][0]) > 0.5
         d = (0, w) if along_t else (w, 0)
-        self.g.slab(CAP, [[(t + k * d[0], v + k * d[1], z + 0.10) for t, v, z in pts] for k in (-1, 1)], 0.12)
+        self.g.slab((M.roof_cap(CAP[0]),), [[(t + k * d[0], v + k * d[1], z + 0.10) for t, v, z in pts] for k in (-1, 1)], 0.12)
 
 
 def romon(g, snow):

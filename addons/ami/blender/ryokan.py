@@ -3,6 +3,7 @@
     a = 瓦の 2 階    b = 瓦の 3 階    c = 望楼の本館と離れ・庭    d = 銅板の屋根の 2 階
 部品・材質・描く流れとシートの並びは wa_parts.py。特定の旅館の写しにせず、看板に名前を入れない。
 """
+import wa_materials
 import wa_parts
 from sheetlib import station_house as H
 from sheetlib.depot_model import box, fbox
@@ -259,9 +260,10 @@ def ryokan_d(m, layout):
 
 
 
+LOOK = wa_materials.Look(wood=1.8, plank=1.5, tan=0.30)      # 欄干・柱が細かいので、木の差を強める。上の階ほど日に焼ける
 KINDS = {"a": ryokan_a, "b": ryokan_b, "c": ryokan_c, "d": ryokan_d}
 
 
 def sheet(name, kind):
     """シート name を描く"""
-    wa_parts.sheet(name, SIZES[kind], KINDS[kind])
+    wa_parts.sheet(name, SIZES[kind], KINDS[kind], LOOK)
