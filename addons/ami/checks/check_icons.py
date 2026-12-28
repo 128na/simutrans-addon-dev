@@ -31,7 +31,7 @@
    共有するのは <物> と <物><SHARE_SUFFIX> だけ
 
 8. 影の黒い塊: icon・cursor のセルに、真っ黒な画素の 3×3 の塊が無いか（#1811）。地面の影（半透明の黒）は、blender/icons.py の
-   cell_rgba で除き忘れると、不透明の黒い塊になる（#1456）。除くシートの条件に無い物を見つける。前からある物は SHADOW_BLOB_KNOWN
+   cell_rgba で除き忘れると、不透明の黒い塊になる（#1456）。除くシートの条件に無い物を見つける。物の体が真っ黒で残す物は SHADOW_BLOB_KNOWN
 
 意図して共有・借用するものは、下の SHARE_SUFFIX と BG_BORROW に書く。絵の offset を地面の位置より下げている物は CURSOR_IMAGE_DROP に書く。
 """
@@ -110,13 +110,8 @@ BG_BORROW = {
     "ami_sidewalk_bridge_stairs": "road",  # 同上（歩道橋（階段）。#1596）
     "ami_sidewalk_weeds_sparse": "road", "ami_sidewalk_weeds_dense": "road",  # 同上（草の生えた歩道。#1517）
 }
-# 影の黒い塊が前の版（v1.20）から残っている物。直したら消す。ここに足して通さない（足す前に blender/icons.py の cell_rgba の条件を直す）
-SHADOW_BLOB_KNOWN = {
-    "ami_pier_rail", "ami_pier_rail_old", "ami_pier_road",
-    *(f"ami_sidewalk_{_n}_{_s}" for _t in ("sweetgum", "dogwood", "ginkgo") for _n in (f"tree_{_t}", f"tree_{_t}_hedge") for _s in ("front", "back")),
-    "ami_sidewalk_hedge_front", "ami_sidewalk_hedge_back", "ami_sidewalk_flowers_yellow_front", "ami_sidewalk_flowers_pink_front",
-    *(f"ami_wall_road_{_s}_planter{_l}" for _s in ("front", "center", "twin") for _l in ("", "_light")),
-}
+# 影でなく物の体が真っ黒なので残す物（名前 → 理由を横に書く）。地面の影はここに足して通さず、blender/icons.py の cell_rgba の条件に足す
+SHADOW_BLOB_KNOWN = set()
 
 HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316、リニア 349。
 # 組は dat の waytype なので、道路と高速道路（どちらも road）は比べない
