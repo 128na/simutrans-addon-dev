@@ -111,6 +111,7 @@ import median_plants  # noqa: E402  6 車線の中央分離帯の植栽の way-o
 import portal_median  # noqa: E402  6 車線の広い坑口の中の分離帯と柱（#1102）
 import onsen  # noqa: E402  足湯・源泉のやぐら・湯けむり（#1509）
 import power  # noqa: E402  高圧の送電線（#1523）
+import power_scenic  # noqa: E402  景観用の送電線（#1767）
 import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523）
 import power_yard  # noqa: E402  見た目だけの変電設備（#1523）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
@@ -2059,6 +2060,10 @@ for _name, _goods in market.TARGETS.items():
 # 高圧の送電線（#1523）: 名前ごとに 1 枚（power.py。8 列 × 夏 4 行・雪 4 行）
 for _name, _key in catalog.POWER_LINES.items():
     SHEETS[_name] = (lambda n, k: lambda: power.sheet(n, k))(_name, _key)
+for _name, _key in catalog.POWER_SCENIC.items():  # 景観用の送電線（#1767。power_scenic.py。way と、同じ名前に _tower を付けた鉄塔の標識）
+    SHEETS[_name] = (lambda n, k: lambda: power_scenic.sheet(n, k, catalog.POWER_LINE_LOWER))(_name, _key)
+for _name, _key in catalog.POWER_SCENIC_TOWERS.items():
+    SHEETS[_name] = (lambda n, k: lambda: power_scenic.tower_sheet(n, k))(_name, _key)
 SHEETS[catalog.POWER_BRIDGE] = lambda: power.bridge_sheet(catalog.POWER_BRIDGE)  # 川や谷を越える径間
 SHEETS[catalog.POWER_TUNNEL] = lambda: power_portal.tunnel_sheet(catalog.POWER_TUNNEL)  # 地下への坑口
 SHEETS[catalog.POWER_UNDER] = lambda: power_portal.under_sheet(catalog.POWER_UNDER)  # 洞道
