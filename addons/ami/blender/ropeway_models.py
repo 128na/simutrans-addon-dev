@@ -6,9 +6,11 @@
 """
 import math
 
+import numpy as np
+import wa_materials
 from mathutils import Vector
 from sheetlib import core
-from sheetlib.depot_model import SNOW, SNOW_LOW, SNOW_OPEN, _prism, box, company, cyl, ex_x, ex_y, fbox, flat, fpoly, mottled
+from sheetlib.depot_model import SNOW, SNOW_LOW, SNOW_OPEN, _make, _prism, box, company, cyl, ex_x, ex_y, fbox, flat, fpoly, mottled
 
 U = 2.5          # 索の横の位置（タイルの 1/4。OTRP の車両オフセット量 16 で車両がここへ寄る）
 ZR = 4.6         # 索の高さ（36px）
@@ -28,6 +30,7 @@ PANE = flat("rw_pane", (0.30, 0.36, 0.42), 0.3, "window_dark")
 PANE_SKY = flat("rw_pane_sky", (0.24, 0.35, 0.42), 0.3)
 GLASS_LOW = flat("rw_glass_low", (0.10, 0.15, 0.19), 0.3)
 TIMBER = mottled("rw_timber", (0.17, 0.085, 0.04), 0.14, 2.2, 0.08)
+TIMBER_BOARD = (TIMBER[0], "rw_timber_board", *TIMBER[2:]) # 口の上の妻の板張り（色は TIMBER と同じ）
 TIMBER_HI = flat("rw_timber_hi", (0.27, 0.145, 0.07), 0.8)
 PLASTER = mottled("rw_plaster", (0.68, 0.64, 0.54), 0.05, 2.0, 0.08)
 STONE = mottled("rw_stone", (0.27, 0.26, 0.25), 0.18, 1.8, 0.10)
@@ -60,6 +63,8 @@ def shell(curve, a0, a1, lo, hi, along="y"):
 
 class Parts:
     """(札, 材質) ごとに形を集める。札の b・f は奥・手前の絵"""
+
+    coat = None      # (物, 札, 材質, 形) を受けて、質感のある材質に替える関数（駅だけ。_dress）
 
     def __init__(self, snow=False):
         self.snow, self.parts = snow, {}
@@ -244,6 +249,26 @@ def gondola(kind):
     return m
 
 
+# ---------------------------------------------------------------- 駅の質感（#1750。wa_materials.coat）
+def _dress(m, foot=0.0, eaves=None):
+    """駅の外側の木・漆喰・石（濃さは木造の建物と同じ）とコンクリートに、部材ごとの違いと古びを付ける。中の壁・床・雪・屋根の筋の段は変えない。
+    foot は木の柱が立つ高さ（石の上）、eaves は 札 → 雨だれの始まる高さ（梁の下）"""
+    look = wa_materials.Look(wall=1.0, course=0.7)
+    calm = look._replace(calm=True)                        # 明るい木（窓枠・鼻隠し・棟）
+    what = {TIMBER: "wood", TIMBER_HI: "wood", TIMBER_BOARD: "board", PLASTER: "plaster", STONE: "stone", CONC: "concrete"}
+    solids = []
+
+    def coat(ob, tag, spec, geos):
+        if spec not in what or tag == "ground" or tag.startswith("in_"):
+            return
+        if not solids:
+            solids.extend((np.min(vs, 0), np.max(vs, 0)) for (t, mat), gs in m.parts.items() if t in "ensw" and mat != PLASTER
+                          for vs in ([tuple(v) for v in g[0]] for g in gs))
+        wa_materials.coat(ob, spec, geos, what[spec], calm if spec == TIMBER_HI else look, _make, np.array(solids) if spec == PLASTER else None,
+                          foot=(lambda _x, _y: foot) if what[spec] == "wood" else None, eave=(eaves or {}).get(tag) if spec == PLASTER else None)
+    m.coat = coat
+
+
 # ---------------------------------------------------------------- 駅（索は南から入る。札の s・e・n・w は壁の側）
 def _roof(m, mat, hi, curve, y0, y1, along="y", step=1.25, edge=TIMBER_HI):
     snow = m.snow
@@ -341,7 +366,7 @@ def base_station(snow=False):
     # 口: 角の柱と、上の妻の板張り
     m.add("s", STONE, box(-X, -4.05, -F - 0.04, -F + 0.5, 0, 1.35), box(4.05, X, -F - 0.04, -F + 0.5, 0, 1.35))
     m.add("s", TIMBER, box(-X, -4.15, -F - 0.04, -F + 0.45, 1.35, 5.6), box(4.15, X, -F - 0.04, -F + 0.45, 1.35, 5.6))
-    m.add("s", TIMBER, fpoly("s", F, [(-X, 5.45), (X, 5.45), (X, 5.6), (0, 7.9), (-X, 5.6)], -0.3, 0))
+    m.add("s", TIMBER_BOARD, fpoly("s", F, [(-X, 5.45), (X, 5.45), (X, 5.6), (0, 7.9), (-X, 5.6)], -0.3, 0))
     m.add("s", TIMBER_HI, *(fpoly("s", F, [(u - 0.15, 5.5), (u + 0.15, 5.5), (u + 0.15, 7.75 - 0.49 * abs(u)), (u - 0.15, 7.75 - 0.49 * abs(u))], 0, 0.06)
                             for u in (-3.3, -2.2, 2.2, 3.3)))
     m.add("face_s", BOARD, fbox("s", F, -1.3, 1.3, 5.85, 6.75, 0, 0.12))
@@ -351,6 +376,7 @@ def base_station(snow=False):
     m.add("roof", SNOW if snow else TIMBER_HI, box(-0.24, 0.24, -F - 0.35, 5.0, 8.2, 8.48))
     if not snow:
         _station_timbers(m)
+    _dress(m, 1.35, {"e": 4.75, "w": 4.75, "n": 5.35})
     return m
 
 
@@ -390,6 +416,7 @@ def summit_station(snow=False):
         m.add("roof", SNOW if snow else PANE_SKY, slab(-1.1, 2.3, 0.72, 0.3, 0.42))
     if not snow:
         _station_timbers(m)
+    _dress(m)
     return m
 
 
@@ -423,4 +450,5 @@ def base_hall(snow=False):
         m.add("n", SNOW if snow else flat("rw_shrub", (0.07, 0.17, 0.045), 0.9), box(x - 0.75, x + 0.75, Y + 0.1, Y + 0.65, 0, 0.6))
     if not snow:
         _hall_timbers(m)
+    _dress(m, 0.8, {"n": 3.65, "s": 3.65})
     return m

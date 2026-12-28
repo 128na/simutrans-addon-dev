@@ -108,10 +108,13 @@ class Stage:
 
     def _place(self, jobs):
         core.clear_models()
-        obs = []
+        obs, self.plain = [], []                        # plain = (物, 質感を足す前の材質)
         for c, (parts, rot, which) in enumerate(jobs):
             for i, ((tag, spec), geos) in enumerate(parts.parts.items()):
                 ob = core.mesh_object(f"p{c}_{i}", *core.merge(geos), _make(spec))
+                self.plain.append((ob, ob.data.materials[0]))
+                if parts.coat:
+                    parts.coat(ob, tag, spec, geos)
                 ob.rotation_euler.z = math.radians(rot)
                 ob.location = self._shift(c)
                 ob.visible_camera = bool(which(tag))
@@ -127,6 +130,11 @@ class Stage:
         obs = self._place(jobs)
         sc = bpy.context.scene
         im = self.shoot("rgb")
+        plain = im
+        if any(parts.coat for parts, _, _ in jobs):     # 会社の色・灯りの段は、質感を足す前の明るさで決める（縁の画素に混ざる隣の材質で変えない）
+            for ob, base in self.plain:
+                ob.data.materials[0] = base
+            plain = self.shoot("plain")
         for ob, special in obs:
             ob.data.materials[0] = id_material(NAMES.index(special) + 1 if special else 0)
         n, f = sc.eevee.taa_render_samples, sc.render.filter_size
@@ -140,7 +148,7 @@ class Stage:
         rgb, _ = R.finalize(im)
         solid = im[..., 3] >= 128
         w = np.array([0.299, 0.587, 0.114])
-        lum = im[..., :3].astype(float) @ w
+        lum = plain[..., :3].astype(float) @ w
         for k, name in enumerate(NAMES, 1):
             sel = solid & (num == k)
             if sel.any():

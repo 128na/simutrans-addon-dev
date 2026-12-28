@@ -14,6 +14,7 @@ import bpy
 import numpy as np
 import power as K
 import sheetlib as R
+import wa_materials
 from mathutils import Vector
 from sheetlib.cells import cut_alpha, finalize
 from sheetlib.core import SCALE, clear_models, set_anchor
@@ -68,6 +69,12 @@ def mat(rgb, snow, noise=0.05, grain=3.0):
     return m
 
 
+def coat(ob, geo, snow):
+    """コンクリートの部品 1 つに、むら・薄い雨だれ・地際の汚れ・型枠の継ぎ目を付ける（#1750。wa_materials._concrete）。雪の載る上の面には付けない"""
+    m = ob.data.materials[0]
+    wa_materials.coat(ob, ("flat", m.name), [geo], "concrete", wa_materials.Look(top=not snow), lambda _spec: m)
+
+
 def hole():
     """透明に抜く材質（坂の地面に隠れる所）"""
     if HOLE in bpy.data.materials:
@@ -99,8 +106,12 @@ class Model:
     def mesh(self, verts, faces, m):
         return R.mesh_object("p", [tuple(self.at(v)) for v in verts], faces, m)
 
-    def box(self, x0, x1, y0, y1, z0, z1, rgb, noise=0.05, grain=3.0):
-        return self.mesh(*R.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0), mat(rgb, self.snow, noise, grain))
+    def box(self, x0, x1, y0, y1, z0, z1, rgb, noise=0.05, grain=3.0, conc=False):
+        geo = R.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0)
+        ob = self.mesh(*geo, mat(rgb, self.snow, noise, grain))
+        if conc:
+            coat(ob, geo, self.snow)
+        return ob
 
     def tube(self, a, b, r, rgb, n=14):
         a, b = Vector(a), Vector(b)
@@ -143,12 +154,12 @@ def riser(m):
                     [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], hole())
         ob.visible_shadow = ob.visible_diffuse = False
     for x in (-1.98, 1.98):                                                    # 掘った所の両脇の低い壁
-        m.box(x - 0.14, x + 0.14, -5.0, -3.0, -0.1, 0.85, WALL)
+        m.box(x - 0.14, x + 0.14, -5.0, -3.0, -0.1, 0.85, WALL, conc=True)
     for x0, x1 in ((-2.3, -1.2), (1.2, 2.3)):                                  # 口の両脇の壁
-        m.box(x0, x1, -3.4, 0.6, -0.2, zb, WALL, 0.07, 1.5)
-    m.box(-2.3, 2.3, -3.4, 0.6, zb - 0.7, zb, WALL, 0.07, 1.5)
-    m.box(-2.45, 2.45, -3.55, 0.7, zb, top, COPING)
-    m.box(-1.9, 1.9, -5.0, -2.4, 0.0, 0.06, FLOOR)                             # 口の前の床
+        m.box(x0, x1, -3.4, 0.6, -0.2, zb, WALL, 0.07, 1.5, conc=True)
+    m.box(-2.3, 2.3, -3.4, 0.6, zb - 0.7, zb, WALL, 0.07, 1.5, conc=True)
+    m.box(-2.45, 2.45, -3.55, 0.7, zb, top, COPING, conc=True)
+    m.box(-1.9, 1.9, -5.0, -2.4, 0.0, 0.06, FLOOR, conc=True)                             # 口の前の床
     gate_front(m, zb)
 
     def mast():
