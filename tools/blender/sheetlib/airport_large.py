@@ -118,6 +118,12 @@ _LARGE_MATS = {  # 役 → (夏の材質, 雪の材質)。色は pak256 の GATE
     "leg": (("airport_bridge_leg", _lin((40, 42, 48)), 0.6),) * 2,
     "glass": (("airport_gate_glass", _lin((87, 101, 111)), 0.4, 0.0, 0.0, "window_dark"),) * 2,   # 昼は青い灰、夜は黄（格納庫の窓と同じ。#1420）
     "bellows": (("airport_bridge_ring", (0.05, 0.055, 0.065), 0.6),) * 2,   # 搭乗橋の蛇腹の輪
+    # 横に出る固定橋（#1783 のラウンド 2）: 乗り口の白い箱、筒の太い段、鋼の脚
+    "side_cab": (("airport_side_cab", _lin((236, 238, 236)), 0.6),) * 2,
+    "side_cab_roof": (("airport_side_cab_roof", _lin((206, 210, 214)), 0.6), _SNOW_ROOF),
+    "side_step": (("airport_side_step", _lin((206, 210, 216)), 0.6),) * 2,
+    "side_step_roof": (("airport_side_step_roof", _lin((184, 190, 198)), 0.6), _SNOW_ROOF),
+    "steel": (("airport_side_steel", _lin((190, 194, 198)), 0.6),) * 2,
 }
 
 
@@ -288,12 +294,17 @@ SIDE_BRIDGE_REACH = {                # 場合 → (丸い継ぎ手の中心の d
     "far": (0.15, (0.29, 0.49), (0.28, 12, 58)),    # 機首が北・西で、橋が機体の奥（西・北の辺）。先は扉より少し尾翼寄りで、胴体の奥の縁に接するか少し隠れる
     "rest": (0.13, (0.47, 0.20), (0.33, 48, 88)),   # 機首が南・東: 扉は隣の升の中で届かないので、出口の辺の側へ振って、尾翼の手前で止める
 }
-SIDE_BRIDGE_SIDE_ENTRY = (0.0275, 0.058)            # near だけ: 筒が胴体とほぼ平行に来て、乗り口の箱の横から入る。筒の先を箱の後ろの面から進める量と、筒の先から蛇腹の輪までの距離（升）
+# 筒の先を乗り口の箱の後ろの面から進める量と、筒の先から蛇腹の輪までの距離（升）。near は、筒が胴体とほぼ平行に来て箱の横から入る
+SIDE_BRIDGE_ENTRY = {True: (0.0445, 0.058), False: (0.017, 0.012)}   # 鍵は near か
 SIDE_BRIDGE_ROTUNDA = (0.058, 0.024, 2.95, 4.95)   # 継ぎ手の半径・支柱の半径（升）、胴の下と上（m）
-SIDE_BRIDGE_TUNNELS = ((0.0, 0.56, 0.032, 3.3, 4.6), (0.5, 1.0, 0.041, 3.1, 4.8))  # 伸び縮みする 2 段の筒: 継ぎ手から乗り口までの割合の始めと終わり、半幅（升）、下と上（m）
-SIDE_BRIDGE_CAB = (0.055, 0.048, 2.95, 5.0)        # 乗り口の箱の奥行き・半幅（升）、下と上（m）
+# 伸び縮みする 2 段の筒: 継ぎ手から乗り口までの割合の始めと終わり、半幅（升）、下と上（m）、壁と屋根の役。乗り口の側を太く明るくして段を読ませる（ラウンド 2）
+SIDE_BRIDGE_TUNNELS = ((0.0, 0.56, 0.032, 3.3, 4.6, "bridge", "bridge_roof"), (0.5, 1.0, 0.050, 2.95, 5.15, "side_step", "side_step_roof"))
+SIDE_BRIDGE_STEP_RIM = 0.014         # 太い段の口の暗い縁の長さ（升）
+SIDE_BRIDGE_CAB = (0.072, 0.058, 2.8, 5.3)         # 乗り口の白い箱の奥行き・半幅（升）、下と上（m）
+SIDE_BRIDGE_CAB_GLASS_M = (3.5, 4.5)               # その窓の下と上（m）
 SIDE_BRIDGE_HOOD = 0.018             # 箱の先の、機体に当てる蛇腹の幌の奥行き（升）
 SIDE_BRIDGE_WHEEL_AT = 0.76          # 車輪の脚の位置（継ぎ手から乗り口までの割合）
+SIDE_BRIDGE_LEG = (0.05, 0.010, 0.034, 0.015)     # 門形の脚: 筒の真ん中から柱までの横の距離、柱の半分の太さ、車輪の台車の半分の長さと半分の幅（升）
 SIDE_BRIDGE_ZONE_LINE = 0.010        # 動く範囲の線の半分の幅（升）
 SIDE_BRIDGE_STOP = (0.33, 0.055, 0.013)            # 前輪の停止線: 升の真ん中から前への距離、横の半分の長さ、半分の幅（升）
 
@@ -325,7 +336,7 @@ def _side_bridge_mark(side, hand, u, v):
 
 def side_bridge_objects(side, snow, hand):
     """横から出る固定橋の立体（#1783）。side は駐機場のつながる辺、hand は "right"・"left"（SIDE_BRIDGE_EDGE）。
-    橋の出る辺の境（隣の待合の固定橋と同じ断面・材質）→ 丸い継ぎ手 → 斜めの 2 段の筒 → 乗り口の箱と幌。機首が北・西なら先を扉の脇に付ける"""
+    橋の出る辺の境（隣の待合の固定橋と同じ断面・材質）→ 丸い継ぎ手 → 斜めの 2 段の筒 → 乗り口の白い箱と幌。機首が北・西なら先を扉の脇に付ける"""
     edge = SIDE_BRIDGE_EDGE[hand][side]
     ahead = side in ("s", "e")
     parts = {}
@@ -347,12 +358,12 @@ def side_bridge_objects(side, snow, hand):
             put(role, [(at[0] + way[0] * t - way[1] * w, at[1] + way[1] * t + way[0] * w) for t, w in ((t0, w0), (t1, w0), (t1, w1), (t0, w1))], z0, z1)
         return bar
 
-    def tube(bar, t0, t1, half, z0, z1, roof, glass):
+    def tube(bar, t0, t1, half, z0, z1, wall, roof, glass, glass_m=FIXED_BRIDGE_GLASS_M):
         """屋根の板と両脇の窓の帯の付いた筒"""
-        bar("bridge", t0, t1, -half, half, z0, z1 - ROOF_SLAB_M)
+        bar(wall, t0, t1, -half, half, z0, z1 - ROOF_SLAB_M)
         bar(roof, t0, t1, -half, half, z1 - ROOF_SLAB_M, z1)
         for w in (-half, half):
-            bar("glass", *glass, w - 0.003, w + 0.003, *FIXED_BRIDGE_GLASS_M)
+            bar("glass", *glass, w - 0.003, w + 0.003, *glass_m)
 
     # 境から継ぎ手まで（今の固定橋の続き）
     z0, z1 = GATE_PARTS[1][4:6]
@@ -360,7 +371,7 @@ def side_bridge_objects(side, snow, hand):
     pivot_d, tip, _ = _side_bridge_reach(side, hand)
     pivot = ((c0 + c1) / 2, pivot_d)
     span = (-FIXED_BRIDGE_PAD, pivot[1])
-    tube(frame((pivot[0], 0), (0, 1)), *span, (c1 - c0) / 2, z0, z1, "gate_roof", span)
+    tube(frame((pivot[0], 0), (0, 1)), *span, (c1 - c0) / 2, z0, z1, "bridge", "gate_roof", span)
     # 丸い継ぎ手と支柱
     radius, post, r0, r1 = SIDE_BRIDGE_ROTUNDA
     disc("leg", pivot, post, 0, r0)
@@ -372,24 +383,29 @@ def side_bridge_objects(side, snow, hand):
     way = (0, 1) if ahead else tuple((b - a) / reach for a, b in zip(pivot, tip))
     back = tuple(p - w * (SIDE_BRIDGE_HOOD + depth) for p, w in zip(tip, way))   # 箱の後ろの面の真ん中
     cab = frame(back, way)
-    tube(cab, 0, depth, half, b0, b1, "bridge_roof", (0.012, depth - 0.008))
+    tube(cab, 0, depth, half, b0, b1, "side_cab", "side_cab_roof", (0.010, depth - 0.008), SIDE_BRIDGE_CAB_GLASS_M)
+    for w in (-half + 0.010, half - 0.010):            # 後ろの面の、筒の両脇に見える所の窓
+        cab("glass", -0.003, 0.003, w - 0.006, w + 0.006, *SIDE_BRIDGE_CAB_GLASS_M)
     cab("bellows", depth, depth + SIDE_BRIDGE_HOOD, -half * 0.86, half * 0.86, b0 + 0.1, b1 - 0.25)
     # 斜めの筒
-    inset, ring = SIDE_BRIDGE_SIDE_ENTRY if ahead and edge in ("s", "e") else (0, 0.012)
+    inset, ring = SIDE_BRIDGE_ENTRY[ahead and edge in ("s", "e")]
     end = tuple(p + w * inset for p, w in zip(back, way))
     length = math.dist(pivot, end)
     arm = frame(pivot, tuple((b - a) / length for a, b in zip(pivot, end)))
-    for f0, f1, w, t0, t1 in SIDE_BRIDGE_TUNNELS:
-        tube(arm, f0 * length, f1 * length + (0.012 if f1 == 1 else 0), w, t0, t1, "bridge_roof", (max(f0 * length, radius), f1 * length - 0.02))
-    _, _, w, t0, t1 = SIDE_BRIDGE_TUNNELS[1]
+    for f0, f1, w, t0, t1, wall, roof in SIDE_BRIDGE_TUNNELS:
+        tube(arm, f0 * length, f1 * length + (0.012 if f1 == 1 else 0), w, t0, t1, wall, roof, (max(f0 * length, radius), f1 * length - 0.02))
+    f0, _, w, t0, t1 = SIDE_BRIDGE_TUNNELS[1][:5]
+    arm("bellows", f0 * length - SIDE_BRIDGE_STEP_RIM, f0 * length, -w - 0.003, w + 0.003, t0 - 0.05, t1 + 0.05)   # 太い段の口の暗い縁
     for t in (length - ring - 0.022, length - ring):          # 箱の手前の蛇腹の輪
         arm("bellows", t - 0.005, t + 0.005, -w - 0.003, w + 0.003, t0 - 0.1, t1 + 0.1)
-    # 車輪の脚: 筒の両脇の柱と、下の台車
+    # 車輪の脚: 筒の両脇の鋼の柱と 2 本の横の梁（門形）、下の黒い台車
     at = SIDE_BRIDGE_WHEEL_AT * length
-    for w in (-0.032, 0.032):
-        arm("leg", at - 0.008, at + 0.008, w - 0.007, w + 0.007, 0.5, t0)
-        arm("leg", at - 0.024, at + 0.024, w - 0.010, w + 0.010, 0, 0.95)
-    arm("leg", at - 0.008, at + 0.008, -0.032, 0.032, 0.9, 1.3)
+    gap, post, truck, tire = SIDE_BRIDGE_LEG
+    for w in (-gap, gap):
+        arm("steel", at - post, at + post, w - post, w + post, 0.9, t1 - 0.5)
+        arm("leg", at - truck, at + truck, w - tire, w + tire, 0, 1.05)
+    for b0, b1 in ((t0 - 0.7, t0), (1.05, 1.5)):
+        arm("steel", at - post, at + post, -gap, gap, b0, b1)
     obs = [mesh_object("airport_side_" + role, *merge(geos), _large_mat(role, snow)) for role, geos in parts.items()]
     # 隣の升の続きの橋の影（fixed_bridge_objects と同じ）
     parts.clear()
