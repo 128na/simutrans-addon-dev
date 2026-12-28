@@ -1,6 +1,6 @@
 # 漁港の荷さばき場の作り（#1645）
 
-`ami_market_fish`・`ami_market_cart`・`ami_market_empty`。1×1 の名所の建物で、荷の版が違うだけで屋根・柱・床は同じ。
+`ami_market_fish`・`ami_market_cart`・`ami_market_empty`。1×1 の名所の建物で、荷の版が違うだけで屋根・柱・床は同じ。`passengers` は魚箱と台車の版が 2、荷なしが 1（[値の理由と測定](../../../../docs/records/2026-12-28_ami-visitor-passengers.md)。#1765）。
 
 ## つながりと向き
 

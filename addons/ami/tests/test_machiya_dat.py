@@ -29,7 +29,7 @@ class MachiyaDat(unittest.TestCase):
                         want["frontimage", layout, season] = (name, 2 + season, layout)
                 self.assertEqual(got, want)
                 self.assertEqual(len(re.findall(r"^(?:back|front)image", text, re.M)), len(want))
-                for line in (f"name={name}", "dims=1,1,4", "cost=60000", "passengers=0", "chance=0", "type=cur"):
+                for line in (f"name={name}", "dims=1,1,4", "cost=60000", "chance=0", "type=cur"):
                     self.assertIn(line + "\n", text)
 
     def test_packed_into_the_scenery_pak(self):

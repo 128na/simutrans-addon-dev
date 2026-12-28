@@ -707,7 +707,7 @@ def viaduct_dat_text(name):
     layouts = sheet_rows.VIADUCT_LAYOUTS[catalog.VIADUCT_BUILDINGS[name]]
     out = _head(f"# AMI: {name}（CC BY 4.0）。高架の下に建てる小さい建物。シートは blender/render.py が描く（sheetlib の viaduct.py）", "building", name,
                 v["intro_year"], before=["type=cur"],
-                after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                after=[f"dims=1,1,{layouts}", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
     for key, first_row in (("backimage", 0), ("frontimage", sheet_rows.VIADUCT_LIGHT_ROW)):
         for layout in range(layouts):
@@ -807,7 +807,7 @@ def fishing_dat_text(name):
     """漁港の飾り（#1643。ADR 0058）の dat。シートの列は向き、行は夏・雪（fishing.py）。費用は盛土の建物と同じ"""
     script = "harbor_work.py" if catalog.FISHING_BUILDINGS[name][0] in ("kei_truck", "forklift") else "fishing.py"
     out = _head(f"# AMI: {name}（CC BY 4.0）。漁港の飾り。シートは blender/render.py が描く（{script}）", "building", name, QUAY_INTRO_YEAR, before=["type=cur"],
-                after=[f"dims=1,1,{catalog.FISHING_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1", QUAY_CLIMATES,
+                after=[f"dims=1,1,{catalog.FISHING_LAYOUTS}", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1", QUAY_CLIMATES,
                        f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
     out += [f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}" for layout in range(catalog.FISHING_LAYOUTS) for season in (0, 1)]
     return NL.join(out) + NL
@@ -868,7 +868,7 @@ def ryokan_dat_text(name):
     n = w * h
     out = _head(f"# AMI: {name}（CC BY 4.0）。和風の旅館。シートは blender/render.py が描く（ryokan.py）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
-                after=[f"dims={w},{h},{catalog.RYOKAN_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                after=[f"dims={w},{h},{catalog.RYOKAN_LAYOUTS}", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
     for layout in range(catalog.RYOKAN_LAYOUTS):
         sw, sh = (w, h) if layout % 2 == 0 else (h, w)
@@ -885,7 +885,7 @@ def shrine_dat_text(name):
     _kind, cost = catalog.SHRINE_BUILDINGS[name]
     out = _head(f"# AMI: {name}（CC BY 4.0）。山の小さな神社の社殿と手水舎。シートは blender/render.py が描く（shrine.py）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
-                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                after=["dims=1,1,4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
     for layout in range(4):
         for season in (0, 1):
@@ -899,7 +899,7 @@ def temple_dat_text(name):
     行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（temple.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。町の寺の本堂。足元は白砂（白砂の境内に置く）。シートは blender/render.py が描く（temple.py）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
-                after=["dims=2,2,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                after=["dims=2,2,4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={catalog.TEMPLE_BUILDINGS[name]}"])
     for layout in range(4):
         for y in (0, 1):
@@ -927,7 +927,7 @@ def machiya_dat_text(name):
     行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（machiya.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。町家と門前の店。シートは blender/render.py が描く（machiya.py）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
-                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                after=["dims=1,1,4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={catalog.MACHIYA_COST}"])
     for layout in range(4):
         for season in (0, 1):
@@ -941,7 +941,7 @@ def market_dat_text(name):
     行は 夏の奥・雪の奥・夏の夜の灯（手前の絵・半透明）・雪の夜の灯（market.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。漁港の荷さばき場。シートは blender/render.py が描く（market.py）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
-                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                after=["dims=1,1,4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={catalog.MARKET_COST}"])
     for layout in range(4):
         for season in (0, 1):
@@ -1109,7 +1109,7 @@ def onsen_dat_text(name):
     n = catalog.ONSEN_FRAMES
     out = _head(f"# AMI: {name}（CC BY 4.0）。温泉街の湯けむりの出る物。シートは blender/render.py が描く（onsen.py）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
-                after=[f"dims=1,1,{catalog.ONSEN_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                after=[f"dims=1,1,{catalog.ONSEN_LAYOUTS}", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}",
                        f"animation_time={catalog.ONSEN_FRAME_MS}"])
     for layout in range(catalog.ONSEN_LAYOUTS):
@@ -1831,7 +1831,7 @@ def fire_station_dat_text(name):
     """空港の消防車庫（#1693）: 駅と離れた所にも置ける名所の建物。費用は漁港の飾りと同じく盛土の建物の値"""
     n = catalog.GROUND_VEHICLE_LAYOUTS
     out = _head(f"# AMI: {name}（CC BY 4.0）。空港の消防車庫。シートは blender/render.py が描く（apron_vehicles.py）", "building", name, DEPOT_INTRO_YEAR, before=["type=cur"],
-                after=[f"dims=1,1,{n}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
+                after=[f"dims=1,1,{n}", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
     out += [f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}" for layout in range(n) for season in (0, 1)]
     return NL.join(out) + NL
 

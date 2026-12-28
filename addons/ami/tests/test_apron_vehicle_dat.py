@@ -1,7 +1,7 @@
 """空港の地上の作業車と消防車庫（#1693）の dat と、夜の灯の画素の確かめ。Blender は使わない。
 
 期待は決まりで書く: 1×1・4 向き、シートの列は向き、行は 0 夏・1 雪。作業車は駅の付属の建物で夜の灯は無く、
-消防車庫は人を呼ばない名所の建物で、どの向きにも夜の灯がある。
+消防車庫は名所の建物（旅客の値は test_visitor_passengers.py）で、どの向きにも夜の灯がある。
 """
 import os
 import re
@@ -39,7 +39,7 @@ class ApronVehicleDat(unittest.TestCase):
             for line in (f"icon=> {name}.0.4", f"cursor={name}.1.4,"):
                 self.assertIn("\n" + line, text, name)
         text = read(FIRE)
-        for line in ("type=cur", "dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1"):
+        for line in ("type=cur", "dims=1,1,4", "chance=0", "noconstruction=1", "needs_ground=1"):
             self.assertIn(line + "\n", text, FIRE)
 
     def test_night_lamps(self):
