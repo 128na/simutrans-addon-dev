@@ -24,6 +24,14 @@ class PowerScenicDatTest(unittest.TestCase):
             d = dat(ami_dat.power_scenic_dat_text(name))
             self.assertEqual((d["waytype"], d["system_type"], d["clip_below"], d["topspeed"]), ("monorail_track", "1", "0", "1"))
 
+    def test_each_voltage_takes_the_values_of_the_real_line_of_that_voltage(self):
+        real = {k: v for k, v in ami_dat.POWER_LINE_VALUES.items()}
+        for name, key in catalog.POWER_SCENIC.items():
+            d = dat(ami_dat.power_scenic_dat_text(name))
+            want = real[key]
+            self.assertEqual((d["cost"], d["maintenance"], d["intro_year"]),
+                             (str(want["cost"]), str(want["maintenance"]), str(want["intro_year"])), name)
+
     def test_ends_point_to_the_end_cells_and_offsets_sit_32px_below_the_ground_line(self):
         d = dat(ami_dat.power_scenic_dat_text(next(iter(catalog.POWER_SCENIC))))
         at = -64 * sheet_settings.SCALE
