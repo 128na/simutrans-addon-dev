@@ -30,6 +30,9 @@
 7. 同じ絵のアイコン: icon の 32px の画素が同じ物が 2 つ以上ないか（#746。カーブの形ごとの壁は直線の絵が同じで、名前でしか選び分けられなかった）。
    共有するのは <物> と <物><SHARE_SUFFIX> だけ
 
+8. 影の黒い塊: icon・cursor のセルに、真っ黒な画素の 3×3 の塊が無いか（#1811）。地面の影（半透明の黒）は、blender/icons.py の
+   cell_rgba で除き忘れると、不透明の黒い塊になる（#1456）。除くシートの条件に無い物を見つける。前からある物は SHADOW_BLOB_KNOWN
+
 意図して共有・借用するものは、下の SHARE_SUFFIX と BG_BORROW に書く。絵の offset を地面の位置より下げている物は CURSOR_IMAGE_DROP に書く。
 """
 import argparse
@@ -107,6 +110,14 @@ BG_BORROW = {
     "ami_sidewalk_bridge_stairs": "road",  # 同上（歩道橋（階段）。#1596）
     "ami_sidewalk_weeds_sparse": "road", "ami_sidewalk_weeds_dense": "road",  # 同上（草の生えた歩道。#1517）
 }
+# 影の黒い塊が前の版（v1.20）から残っている物。直したら消す。ここに足して通さない（足す前に blender/icons.py の cell_rgba の条件を直す）
+SHADOW_BLOB_KNOWN = {
+    "ami_pier_rail", "ami_pier_rail_old", "ami_pier_road",
+    *(f"ami_sidewalk_{_n}_{_s}" for _t in ("sweetgum", "dogwood", "ginkgo") for _n in (f"tree_{_t}", f"tree_{_t}_hedge") for _s in ("front", "back")),
+    "ami_sidewalk_hedge_front", "ami_sidewalk_hedge_back", "ami_sidewalk_flowers_yellow_front", "ami_sidewalk_flowers_pink_front",
+    *(f"ami_wall_road_{_s}_planter{_l}" for _s in ("front", "center", "twin") for _l in ("", "_light")),
+}
+
 HUE_MIN_DIFF = 20  # waytype の違う物どうしの、背景の色相の差の下限（度）。今の値は線路 149〜150・路面軌道 44・道路 219・高速道路 230・モノレール 285、運河 186、狭軌 11、空港 316、リニア 349。
 # 組は dat の waytype なので、道路と高速道路（どちらも road）は比べない
 SATURATION_MIN = 60  # 色相を見る画素の、RGB の最大と最小の差の下限（文字の白・影・絵の灰色を除く）
@@ -126,6 +137,20 @@ def sheet_rows(path, nrows):
 def pixel(rows, x, y):
     i = x * 3
     return tuple(rows[y][i:i + 3])
+
+
+def black_blob(rows, x0, y0, size):
+    """セル（左上 x0, y0、size 四方）の、真っ黒な画素の 3×3 の塊の左上（セルの中の x, y）。無ければ None"""
+    zero = bytes(9)
+    lines = [bytes(rows[y][x0 * 3:(x0 + size) * 3]) for y in range(y0, y0 + size)]
+    for y in range(size - 2):
+        i = lines[y].find(zero)
+        while i >= 0:
+            x = (i + 2) // 3
+            if all(lines[y + j][x * 3:x * 3 + 9] == zero for j in range(3)):
+                return x, y
+            i = lines[y].find(zero, i + 1)
+    return None
 
 
 def hue(rgb):
@@ -562,6 +587,11 @@ def collect(src, shard=None, only=None, cross=False, defer=False):
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} がシート（{w}x{h}）の外")
             continue
         x0, y0 = c * CELL, r * CELL
+        if own and base_of(o["name"]) not in SHADOW_BLOB_KNOWN:  # 8. 影の黒い塊（#1811）
+            blob = black_blob(rows, x0, y0, CELL)
+            if blob:
+                errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の ({blob[0]}, {blob[1]}) に黒い塊がある。地面の影が不透明になっていれば、"
+                              f"blender/icons.py の cell_rgba の影を除く条件に足して流し直す（docs/objects/icons.md の「アイコンの規格」）")
         if key == "icon":
             if not (own or read_all):
                 continue  # 受け持たない物の行は、読んでいないことがある（同じシートの下の行を別の dat の物が指すとき）
