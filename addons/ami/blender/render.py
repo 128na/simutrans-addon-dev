@@ -2169,8 +2169,8 @@ _STREET_LOOKS = {
 WALK_CROSSING = dict(
     arm=CROSSING_ARM, lamp=CROSSING_LAMP, lamp_glow=True, flange_w=0.15, sign=CROSSING_SIGN, post_side=4.8, arm_len=4.3, gate2=(4.6, 4.45),
     walk=dict(half=4.75, kerb=(4.987, (0.60, 0.60, 0.595)), wide=1.25, foot=(1.95, 2.6), apron=(3.0, 3.45), gap=0.09, dark=(0.10, 0.10, 0.096),
-              # 雪は、歩道の雪より少し薄いだけにする（幅いっぱいなので、除雪した色だと濃い帯に見えた）。レールの間・点字ブロック・目地は下の色が残る
-              snow=(3.6, 0.80, 0.97), snow_mat=(ROAD_SNOW_RGB, 0.15), snow_bands=dict(inner=0.65, tactile=0.62, dark=0.75),
+              # 雪は、中央の人の通る帯を踏まれて下の板が半分出るくらいにする（#1806。薄いと板が雪の地面に沈み、柵が浮いて見えた）。外は歩道の雪とほぼ同じ。レールの間・点字ブロック・目地は下の色が残る
+              snow=(3.6, 0.50, 0.97), snow_mat=(ROAD_SNOW_RGB, 0.15), snow_bands=dict(inner=0.75, tactile=0.62, dark=0.75),
               bands=dict(inner=(1.1, [(0.34, 0.336, 0.325), (0.38, 0.375, 0.363)]), outer=(1.1, [(0.34, 0.336, 0.325), (0.38, 0.375, 0.363)]),
                          ramp=(2.2, [(0.40, 0.395, 0.383)]), apron=(1.1, [(0.42, 0.415, 0.402), (0.46, 0.454, 0.44)])),
               tactile=dict(far=(2.10, 2.50), near=(2.85, 3.25), half=4.6875, pitch=0.3125, rgb=((0.60, 0.44, 0.09), (0.40, 0.29, 0.06)))),
