@@ -33,10 +33,12 @@ ROOF_Z = DECK + 2.52                            # 屋根の下面（駅の屋根
 ROOF_T = 0.12
 ROOF_W = W + 0.16
 PILLAR = 0.17                                   # 階段の脚の半幅。橋には脚を描かない（車線の上に立つので。#1766）
-# 階段は道と平行に降りる。d = 道の側の辺からの奥行き、r = 橋を出た人の右の向き（左へ降りる物は左右を裏返す）。
-# 橋の口から道の側の踊り場を後ろへ歩き、折り返して、踊り場の外側を降りる。歩道の外側の 6 割は人の通る幅として空ける
-WD, FD = 1.8, 1.8                               # 踊り場（通路）と階段の奥行き
-R_BACK, R_TURN, R_END = -4.8, -3.0, 4.85        # 折り返しの奥の端・階段の上の端・下り口
+# 橋は升の中央でなく、道に沿う向きの片側（停留所の「側」= ビット 3）に寄せて渡る（在来線の跨線橋つきホームと同じ）。
+# 階段は道と平行に降りる。d = 道の側の辺からの奥行き、r = 階段を降りる向き（正が下り口の側）。橋の端の踊り場で
+# 90 度曲がれば、戻らずにそのまま降りる。橋は踊り場の側（r の負の側）へ寄っている。歩道の外側の約 8 割は空く
+SHIFT = 3.2                                     # 橋の中心を升の中央から寄せる量
+WD = 2.2                                        # 踊り場と階段の奥行き
+R_END = 4.85                                    # 下り口
 FOOT_Z = 0.14
 STEPS = 14
 ROOF_REACH = 0.34                               # 階段の屋根は上の側だけ（下の段は見せる）
@@ -54,10 +56,10 @@ def _roof_tag(mat):
     return "roof" if mat in (EDGE, EDGE_SNOW) else "front"
 
 
-def _span(m):
-    """道路をまたぐ床・柵・屋根。橋脚は描かない（駅と階段の脚が支える見た目）"""
+def _span(m, o):
+    """道路をまたぐ床・柵・屋根。橋脚は描かない（駅と階段の脚が支える見た目）。o = 道に沿う向きに寄せる量"""
     def add(mat, x0, x1, y0, y1, z0, z1):
-        m.add(_roof_tag(mat), mat, box(x0, x1, y0, y1, z0, z1))
+        m.add(_roof_tag(mat), mat, box(x0, x1, y0 + o, y1 + o, z0, z1))
 
     under = DECK - 0.08
     add(FASCIA, -END, END, -W, W, DECK - SLAB, under)
@@ -97,18 +99,19 @@ def _span(m):
 
 
 def _stairs(m, s, hand, ew):
-    """橋の端（u = -5s）の踊り場から折り返し、道と平行に降りる階段。s = 道から離れる向き、hand = 1 は右へ・-1 は左へ降りる"""
+    """橋の端（u = -5s）の踊り場で道に沿う向きへ曲がり、そのまま降りる階段。s = 道から離れる向き、
+    hand = 1 は橋を出て右へ・-1 は左へ降りる"""
     near_u = -1 if ew else 1                                            # 画面の手前を向く面の u の向き（手前の y は常に負）
     ku, ky = s, -s * hand                                               # u = u_road + ku d、y = ky r
     u_road = -5 * s
-    run = R_END - R_TURN
-    d_out = WD + FD
+    r0, r1 = -SHIFT - W, -SHIFT + W                                     # 踊り場 = 橋の端の幅
+    run = R_END - r1
 
     def U(d):
         return u_road + ku * d
 
-    def add(mat, d0, d1, r0, r1, z0, z1):
-        m.add(_roof_tag(mat), mat, box(*sorted((U(d0), U(d1))), *sorted((ky * r0, ky * r1)), z0, z1))
+    def add(mat, d0, d1, ra, rb, z0, z1):
+        m.add(_roof_tag(mat), mat, box(*sorted((U(d0), U(d1))), *sorted((ky * ra, ky * rb)), z0, z1))
 
     def sloped(mat, ra, za, rb, zb, d0, d1, depth):
         """(ra, za) から (rb, zb) への、上の縁がその線で厚み depth の板"""
@@ -116,7 +119,7 @@ def _stairs(m, s, hand, ew):
         m.add(_roof_tag(mat), mat, ex_x(pts if ky * rb > ky * ra else pts[::-1], *sorted((U(d0), U(d1)))))
 
     def z_at(r):
-        return DECK + (FOOT_Z - DECK) * (r - R_TURN) / run
+        return DECK + (FOOT_Z - DECK) * (r - r1) / run
 
     def rail(axis, at, a, b, out):
         """踊り場の柵。axis = "d" は奥行き at の辺（r が a〜b）、"r" は端 at（d が a〜b）。out = 外を向く向き（d か r の増減）"""
@@ -134,85 +137,73 @@ def _stairs(m, s, hand, ew):
         if m.snow:
             put(SNOW, 0.08, a, b, top, top + S.CAP)
 
-    # 踊り場と折り返し
-    for d0, d1, r0, r1 in ((-S.LAP, WD, R_BACK, W), (WD, d_out, R_BACK, R_TURN)):
-        add(FASCIA, d0, d1, r0, r1, DECK - SLAB, DECK - 0.08)
-        add(PAVE, max(d0, 0.0) + (0.16 if d0 < 0 else 0), d1 - (0.16 if d1 == d_out else 0), r0 + 0.16, r1 - (0.16 if d1 == WD else 0), DECK - 0.08, DECK)
-    add(PAVE, -S.LAP, 0.16, -W + 0.16, W - 0.16, DECK - 0.08, DECK)
+    # 踊り場
+    add(FASCIA, -S.LAP, WD, r0, r1, DECK - SLAB, DECK - 0.08)
+    add(PAVE, -S.LAP, WD - 0.16, r0 + 0.16, r1, DECK - 0.08, DECK)
     # 段
     dr, dz = run / STEPS, (DECK - FOOT_Z) / STEPS
     for i in range(STEPS):
-        a, b = R_TURN + dr * i, R_TURN + dr * (i + 1)
+        a, b = r1 + dr * i, r1 + dr * (i + 1)
         z = DECK - dz * (i + 1)
-        add(PAVE, WD + 0.16, d_out - 0.16, a, b, z - 0.3, z)
-        add(RISER, WD + 0.16, d_out - 0.16, a - 0.03, a + 0.09, z, z + dz)
-        add(NOSE, WD + 0.16, d_out - 0.16, a, a + 0.16, z + dz - 0.04, z + dz + 0.012)
+        add(PAVE, 0.16, WD - 0.16, a, b, z - 0.3, z)
+        add(RISER, 0.16, WD - 0.16, a - 0.03, a + 0.09, z, z + dz)
+        add(NOSE, 0.16, WD - 0.16, a, a + 0.16, z + dz - 0.04, z + dz + 0.012)
         if m.snow:                                                      # 段の両端の雪
-            for d in (WD + 0.16, d_out - 0.46):
+            for d in (0.16, WD - 0.46):
                 add(SNOW, d, d + 0.3, a, b, z, z + 0.05)
-    for d in (WD + 0.09, d_out - 0.09):
-        facing = (1 if d > WD + FD / 2 else -1) * ku == near_u
+    for d in (0.09, WD - 0.09):
+        facing = (1 if d > WD / 2 else -1) * ku == near_u
         h = NEAR_RAIL if facing else FAR_RAIL
-        sloped(FASCIA, R_TURN, DECK + 0.02, R_END, FOOT_Z + 0.02, d - 0.1, d + 0.1, 0.55)
-        sloped(DARK, R_TURN, DECK - 0.45, R_END, FOOT_Z - 0.45, d - 0.12, d + 0.12, 0.08)     # 側の桁の下の影の線（橋と同じ）
-        sloped(FRAME, R_TURN, DECK + h, R_END, FOOT_Z + h, d - 0.08, d + 0.08, S.RAIL_T)
+        sloped(FASCIA, r1, DECK + 0.02, R_END, FOOT_Z + 0.02, d - 0.1, d + 0.1, 0.55)
+        sloped(DARK, r1, DECK - 0.45, R_END, FOOT_Z - 0.45, d - 0.12, d + 0.12, 0.08)         # 側の桁の下の影の線（橋と同じ）
+        sloped(FRAME, r1, DECK + h, R_END, FOOT_Z + h, d - 0.08, d + 0.08, S.RAIL_T)
         if m.snow:
-            sloped(SNOW, R_TURN, DECK + h + S.CAP, R_END, FOOT_Z + h + S.CAP, d - 0.08, d + 0.08, S.CAP)
-        for k in range(7):
-            r = R_TURN + run * (k + 0.5) / 7 if k < 6 else R_END - 0.08
+            sloped(SNOW, r1, DECK + h + S.CAP, R_END, FOOT_Z + h + S.CAP, d - 0.08, d + 0.08, S.CAP)
+        for k in range(6):
+            r = r1 + run * (k + 0.5) / 6 if k < 5 else R_END - 0.08
             add(STEEL, d - 0.07, d + 0.07, r - 0.07, r + 0.07, z_at(r), z_at(r) + h - S.RAIL_T)
-    rail("d", 0.09, R_BACK, -W, -1)
-    rail("r", W - 0.08, 0.09, WD - 0.09, 1)
-    rail("d", WD - 0.09, R_TURN, W, 1)
-    rail("r", R_BACK + 0.08, 0.09, d_out - 0.09, -1)
-    rail("d", d_out - 0.09, R_BACK, R_TURN, 1)
+    rail("r", r0 + 0.08, 0.09, WD - 0.09, -1)
+    rail("d", WD - 0.09, r0, r1, 1)
     # 脚（下り口の側は地面に着くので要らない）
-    for d, r in ((0.3, R_BACK + 0.3), (d_out - 0.3, R_BACK + 0.3), (0.3, W - 0.3), (0.3, -W)):
+    for d, r in ((0.3, r0 + 0.3), (WD - 0.3, r0 + 0.3), (0.3, r1 - 0.3), (WD - 0.3, r1 - 0.3)):
         add(STEEL, d - PILLAR, d + PILLAR, r - PILLAR, r + PILLAR, 0, DECK - SLAB)
-    mid = R_TURN + run * 0.45
-    add(STEEL, WD + FD / 2 - 0.18, WD + FD / 2 + 0.18, mid - 0.18, mid + 0.18, 0, z_at(mid) - 0.45)
-    # 屋根: 踊り場と折り返し、階段の上の側
-    r_roof = R_TURN + run * ROOF_REACH
+    mid = r1 + run * 0.45
+    add(STEEL, WD / 2 - 0.18, WD / 2 + 0.18, mid - 0.18, mid + 0.18, 0, z_at(mid) - 0.45)
+    # 屋根: 踊り場と、階段の上の側
+    r_roof = r1 + run * ROOF_REACH
     z_roof = ROOF_Z - (DECK - FOOT_Z) * ROOF_REACH
     edge, lip = (EDGE_SNOW, 0.15) if m.snow else (EDGE, 0.1)
     lift = ROOF_T + (S.ROOF_SNOW if m.snow else 0.02)
     over = 0.16
-    flats = ((-S.LAP, WD + over, R_BACK - over, W + over), (WD + over, d_out + over, R_BACK - over, R_TURN))
-    for d0, d1, r0, r1 in flats:
-        add(ROOF, d0, d1, r0, r1, ROOF_Z, ROOF_Z + ROOF_T)
-        if m.snow:
-            add(SNOW, d0 + (lip if d0 > 0 else 0), d1 - (lip if d1 != WD + over else 0), r0 + lip, r1 - (lip if r1 > 0 else 0),
-                ROOF_Z + ROOF_T, ROOF_Z + ROOF_T + S.ROOF_SNOW)
-    sloped(ROOF, R_TURN, ROOF_Z + ROOF_T, r_roof, z_roof + ROOF_T, WD, d_out + over, ROOF_T)
+    add(ROOF, -S.LAP, WD + over, r0 - over, r1, ROOF_Z, ROOF_Z + ROOF_T)
     if m.snow:
-        sloped(SNOW, R_TURN, ROOF_Z + ROOF_T + S.ROOF_SNOW, r_roof, z_roof + ROOF_T + S.ROOF_SNOW, WD + lip, d_out + over - lip, S.ROOF_SNOW)
+        add(SNOW, -S.LAP, WD + over - lip, r0 - over + lip, r1, ROOF_Z + ROOF_T, ROOF_Z + ROOF_T + S.ROOF_SNOW)
+    sloped(ROOF, r1, ROOF_Z + ROOF_T, r_roof, z_roof + ROOF_T, 0.0, WD + over, ROOF_T)
+    if m.snow:
+        sloped(SNOW, r1, ROOF_Z + ROOF_T + S.ROOF_SNOW, r_roof, z_roof + ROOF_T + S.ROOF_SNOW, lip, WD + over - lip, S.ROOF_SNOW)
     z0, z1 = ROOF_Z - 0.03, ROOF_Z + lift
-    add(edge, -S.LAP, WD + over, W + over - lip, W + over, z0, z1)              # 橋の先の端
-    add(edge, -S.LAP, d_out + over, R_BACK - over, R_BACK - over + lip, z0, z1)  # 折り返しの端
-    add(edge, 0.0, lip, R_BACK - over, -W, z0, z1)                              # 道の側
-    add(edge, d_out + over - lip, d_out + over, R_BACK - over, R_TURN, z0, z1)
-    add(edge, WD + over - lip, WD + over, R_TURN, W + over, z0, z1)
-    sloped(edge, R_TURN, ROOF_Z + lift, r_roof, z_roof + lift, d_out + over - lip, d_out + over, lift + 0.03)
-    sloped(edge, R_TURN, ROOF_Z + lift, r_roof, z_roof + lift, WD, WD + lip, lift + 0.03)
-    add(edge, WD, d_out + over, r_roof - 0.07, r_roof + 0.07, z_roof - 0.03, z_roof + ROOF_T + 0.02)
-    rib, zt = (SNOW_LOW if m.snow else RIB), ROOF_Z + ROOF_T + (S.ROOF_SNOW if m.snow else 0)    # 屋根の板の継ぎ目
-    for i in range(1, 6):
-        r = R_BACK + (W - R_BACK) * i / 6
+    add(edge, -S.LAP, WD + over, r0 - over, r0 - over + lip, z0, z1)        # 橋の先の端
+    add(edge, WD + over - lip, WD + over, r0 - over, r1, z0, z1)            # 歩道の側
+    sloped(edge, r1, ROOF_Z + lift, r_roof, z_roof + lift, WD + over - lip, WD + over, lift + 0.03)
+    sloped(edge, r1, ROOF_Z + lift, r_roof, z_roof + lift, 0.0, lip, lift + 0.03)
+    add(edge, 0.0, WD + over, r_roof - 0.07, r_roof + 0.07, z_roof - 0.03, z_roof + ROOF_T + 0.02)
+    rib, zt = (SNOW_LOW if m.snow else RIB), ROOF_Z + ROOF_T + (S.ROOF_SNOW if m.snow else 0)     # 屋根の板の継ぎ目
+    for i in range(1, 3):
+        r = r0 + (r1 - r0) * i / 3
         add(rib, 0.0, WD + over - lip, r - 0.06, r + 0.06, zt, zt + 0.012)
     for i in range(1, 3):
-        r = R_TURN + run * ROOF_REACH * i / 3
+        r = r1 + run * ROOF_REACH * i / 3
         z = zt - (DECK - FOOT_Z) * ROOF_REACH * i / 3
-        add(rib, WD + over, d_out + over - lip, r - 0.06, r + 0.06, z, z + 0.02)
+        add(rib, 0.0, WD + over - lip, r - 0.06, r + 0.06, z, z + 0.02)
     # 屋根の柱
-    for d, r in ((0.12, R_BACK + 0.1), (d_out - 0.12, R_BACK + 0.1), (0.12, -W), (0.12, W - 0.12), (WD - 0.12, W - 0.12), (WD - 0.12, -0.9)):
+    for d, r in ((0.12, r0 + 0.1), (WD - 0.12, r0 + 0.1), (0.12, r1 - 0.12), (WD - 0.12, r1 - 0.12)):
         add(STEEL, d - 0.085, d + 0.085, r - 0.085, r + 0.085, DECK, ROOF_Z)
-    for d in (WD + 0.12, d_out - 0.12):
+    for d in (0.12, WD - 0.12):
         r = r_roof - 0.15
         add(STEEL, d - 0.085, d + 0.085, r - 0.085, r + 0.085, z_at(r), ROOF_Z - (DECK - z_at(r)))
     # 灯は手前の軒下（駅と同じ色）
-    d = WD + 0.05 if ku == near_u else 0.07
-    add(LIT, d - 0.09, d + 0.09, -2.9, -2.1, ROOF_Z - 0.34, ROOF_Z - 0.09)
-    add(LIT, d - 0.09, d + 0.09, 0.0, 0.8, ROOF_Z - 0.34, ROOF_Z - 0.09)
+    d = WD - 0.1 if ku == near_u else 0.1
+    add(LIT, d - 0.09, d + 0.09, -SHIFT - 0.4, -SHIFT + 0.4, ROOF_Z - 0.34, ROOF_Z - 0.09)
 
 
 def _shadow(im, ew, rects):
@@ -262,10 +253,19 @@ def _check():
         raise SystemExit("[guideway_footbridge] pak128 の大きさだけを描く（256 は後の段）")
 
 
+def _side(face, ew):
+    """停留所の「側」と道の向きから、回す前の座標での符号。地図を回すと本体が配置を 0→1→8→9 と送るので、世界の向きは保たれる"""
+    return (1 if face == 0 else -1) * (-1 if ew else 1)
+
+
 def deck_sheet(name):
     _check()
-    variants = [(_span, ew, ((-5.0, 5.0, -W, W),)) for ew in (False, True)]
-    _write(name, _render(name, variants), 2)
+    variants = []
+    for face in (0, 8):
+        for ew in (False, True):
+            o = -_side(face, ew) * SHIFT
+            variants.append((lambda m, o=o: _span(m, o), ew, ((-5.0, 5.0, o - W, o + W),)))
+    _write(name, _render(name, variants), 4)
 
 
 def stairs_sheet(name, hand):
@@ -274,9 +274,7 @@ def stairs_sheet(name, hand):
     variants = []
     for face in (0, 8):
         for ew in (False, True):
-            s = (1 if face == 0 else -1) * (-1 if ew else 1)    # 回す前の座標での道から離れる向き
-            rects = []
-            for d0, d1, r0, r1 in ((0.0, WD, R_BACK, W), (WD, WD + FD, R_BACK, R_END)):
-                rects.append((*sorted((-5.0 * s + s * d0, -5.0 * s + s * d1)), *sorted((-s * hand * r0, -s * hand * r1))))
+            s = _side(face, ew)                                 # 回す前の座標での道から離れる向き
+            rects = [(*sorted((-5.0 * s, -5.0 * s + s * WD)), *sorted((-s * hand * (-SHIFT - W), -s * hand * R_END)))]
             variants.append((lambda m, s=s, ew=ew: _stairs(m, s, hand, ew), ew, rects))
     _write(name, _render(name, variants), 4)
