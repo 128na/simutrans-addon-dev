@@ -24,7 +24,7 @@ ami_airport_concourse_diagonal_joint air station 右 - - - 右
 ami_airport_concourse_diagonal_joint_left air station 左 - - - 左
 ami_airport_concourse_end air station 突 - - - 突
 ami_airport_concourse_t air station 丁 - - - 丁
-ami_airport_lounge air station 待 - - - 待
+ami_airport_lounge_stop air station 駅 - - - 駅
 ami_airport_terminal_annex air station 別 - - - 別
 ami_airport_terminal_annex_solar air station 陽 - - - 陽
 ami_airport_terminal_corner air station 角 - - - 角
@@ -45,9 +45,9 @@ ami_embankment_back_pyramid tram embankment 盛 - - 錐 盛
 ami_embankment_front tram embankment 盛 - - 前 盛前
 ami_embankment_front_closed tram embankment 盛 - - 閉 盛
 ami_embankment_front_pyramid tram embankment 盛 - - 錐 盛
-ami_ground_carts air ground_vehicle - - - - -
-ami_ground_fuel air ground_vehicle - - - - -
-ami_ground_stairs air ground_vehicle - - - - -
+ami_ground_carts_stop air ground_vehicle 駅 - - - 駅
+ami_ground_fuel_stop air ground_vehicle 駅 - - - 駅
+ami_ground_stairs_stop air ground_vehicle 駅 - - - 駅
 ami_guideway_footbridge road guideway_footbridge 橋 - - - 橋
 ami_guideway_footbridge_stairs_left canal guideway_footbridge 段 - - 左 段左
 ami_guideway_footbridge_stairs_right canal guideway_footbridge 段 - - 右 段右

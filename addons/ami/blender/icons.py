@@ -211,6 +211,8 @@ def cell_rgba(sheet, r, c):
     clear = np.all(np.abs(x[..., :3] * 255 - TRANSPARENT) < 1.5, axis=2)
     if sheet in catalog.NIGHT_LIGHT_SHEETS:  # 夜の灯りは昼の絵に要らない
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
+    if sheet == catalog.AIRPORT_LOUNGE_STOP or sheet in catalog.GROUND_VEHICLE_STOPS:  # エプロンに建てる停留所の版（#1795）の影も同じ
+        clear |= x[..., 3] < 1
     if sheet in catalog.RAIL_FOOTBRIDGES:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
         clear |= x[..., 3] < 1
     if sheet in catalog.ONSEN_BRIDGES or sheet in catalog.ONSEN_BRIDGE_ROADS or sheet in (catalog.SUSPENSION_BRIDGE, catalog.SIDEWALK_STAIRS_BRIDGE):  # 温泉街の橋・吊り橋の水面の影と、歩道橋の階段の下の陰（半透明の黒）も、同じ理由で外す（#1505・#1514・#1596）
@@ -221,6 +223,13 @@ def cell_rgba(sheet, r, c):
         clear |= x[..., 3] < 1
     if sheet in catalog.ROAD_WEARS and catalog.ROAD_WEARS[sheet].see_through:  # 薄いひびと縁の線は、不透明に書くカーソルで塊になるので外す（#1674）
         clear |= x[..., 3] < 0.3
+    ground_shadow = (catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS,  # 駅の橋と階段の地面の陰（#1811）
+                     catalog.pier_rail(), catalog.pier_rail(old=True), catalog.PIER_ROAD,  # 橋脚・街路樹と生け垣・草花の帯・花壇の壁の地面の影（#1814）
+                     *catalog.SIDEWALK_TREES, *catalog.SIDEWALK_HEDGES, *catalog.SIDEWALK_FLOWERS,
+                     *(f"{w}{light}" for w in catalog.ROAD_PLANTERS.values() for light in ("", "_light")),
+                     *catalog.ROAD_MEDIAN_PLANTS.values(), f"{catalog.ROAD_MEDIAN_PLANTS['hedge']}_light")
+    if sheet in ground_shadow:  # 影（半透明の黒）も同じ。黒い画素だけを除き、ほかの半透明と物の体は残す
+        clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) == 0)
     x[clear, 3] = 0
     if sheet in (*catalog.RAIL_CANOPIES, catalog.QUAY_LIGHT_STOP) or (sheet in catalog.ROAD_WEARS and catalog.ROAD_WEARS[sheet].see_through):  # 床の光（#1419）と半透明のひび（#1674）は本体と同じ濃さで重ねる（不透明にすると黒い塊になる）
         x[~clear, 3] = np.where(x[~clear, 3] < 1, (31 - np.round(255 - x[~clear, 3] * 255) // 8) / 32, 1)
