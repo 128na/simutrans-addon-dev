@@ -7,6 +7,7 @@
 座標・材質・描く流れとシートの並びは wa_parts.py（1 マス = 10）、仕上げは shrine.py と同じ。寸法は世界の単位だけで書く（画素の値は無い）。
 """
 import bpy
+import shared_parts
 import shrine
 import sheetlib as R
 import wa_parts
@@ -274,6 +275,7 @@ def plaster(k):
     posts(k, "n", b, (xb,), 0, zw)
     for u in (-3.3, -0.7, 3.0):
         win(k, "n", b, u, 0.95, 2.36, 2.92, lit=u > 2)
+    k.roof = t[0]
     lean_to(k, -4.3, -0.6, 3.5, 1.35, 0.42, wa_parts.BOARD)
     win(k, "n", 3.5, -3.3, 0.9, 0.62, 1.06)
     door(k, "n", b, 1.6, 2, 0.70, 1.36, (1,))
@@ -460,6 +462,7 @@ def _hide_ghosts(*_):
 def _build(kind):
     def build(m, layout):
         k = wa_parts.Builder(m, layout, wa_parts.KAWARA, wa_parts.CREAM)
+        shared_parts.note("depot_st_kawara")          # tone() の瓦は材質の名前が変わるので、共有の瓦を使うことをここで控える
         KINDS[kind](k)
         GHOSTS.clear()
         GHOSTS.update(f"wa_{i}" for i, (tag, _) in enumerate(m.parts) if tag == "ghost")      # wa_parts._draw が付ける物の名前
