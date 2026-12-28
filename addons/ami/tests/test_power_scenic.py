@@ -5,11 +5,13 @@
 import os
 import sys
 import unittest
+from unittest import mock
 
 _BLENDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender")
 sys.path.insert(0, _BLENDER)
 import ami_dat  # noqa: E402
 import catalog  # noqa: E402
+import sheet_settings  # noqa: E402
 
 
 def dat(text):
@@ -17,10 +19,25 @@ def dat(text):
 
 
 class PowerScenicDatTest(unittest.TestCase):
-    def test_way_is_an_elevated_monorail_that_the_game_never_picks_over_a_real_one(self):
+    def test_way_is_an_elevated_monorail_slower_than_any_real_one(self):
         for name in catalog.POWER_SCENIC:
             d = dat(ami_dat.power_scenic_dat_text(name))
             self.assertEqual((d["waytype"], d["system_type"], d["clip_below"], d["topspeed"]), ("monorail_track", "1", "0", "1"))
+
+    def test_ends_point_to_the_end_cells_and_offsets_sit_32px_below_the_ground_line(self):
+        d = dat(ami_dat.power_scenic_dat_text(next(iter(catalog.POWER_SCENIC))))
+        at = -64 * sheet_settings.SCALE
+        for key, cell in (("image[n][0]", "1.0"), ("image[e][0]", "1.1"), ("image[s][0]", "1.2"), ("image[w][0]", "1.3")):
+            self.assertEqual(d[key].split(".", 1)[1], f"{cell},{at},{at}", key)
+
+    def test_the_drawing_table_puts_wires_and_ends_where_the_dat_points(self):
+        # 描く側は Blender（bpy）が要るので、描画の部品を差し替えて表だけを読む
+        fake = {name: mock.MagicMock() for name in ("sheetlib", "sheetlib.cells", "power_yard")}
+        with mock.patch.dict(sys.modules, fake):
+            import power_scenic
+            cells = power_scenic.CELLS
+        self.assertEqual((cells[0, 0], cells[0, 1]), (("wires", "ns", None), ("wires", "ew", None)))
+        self.assertEqual([cells[1, c][:2] for c in range(4)], [("end", side) for side in "nesw"])
 
     def test_straight_tiles_are_wires_and_diagonals_use_the_corner_towers(self):
         d = dat(ami_dat.power_scenic_dat_text(next(iter(catalog.POWER_SCENIC))))
@@ -34,6 +51,8 @@ class PowerScenicDatTest(unittest.TestCase):
             d = dat(ami_dat.power_scenic_tower_dat_text(name))
             self.assertEqual(d["waytype"], "monorail_track")
             self.assertEqual([d[f"image[{i}]"] == "-" for i in range(4)], [False, True, False, True])
+            # image[0] は南北の線の鉄塔（シートの列 0）、image[2] は東西の線の鉄塔（列 1）
+            self.assertEqual([d[f"image[{i}]"].split(",")[0].split(".", 1)[1] for i in (0, 2)], ["0.0", "0.1"])
 
 
 if __name__ == "__main__":

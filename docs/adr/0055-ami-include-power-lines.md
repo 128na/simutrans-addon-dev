@@ -48,4 +48,4 @@ AMI には、電気を送る送電線（`waytype=power`）が無く、pak128 の
 - 範囲は 66kV だけ。275kV は使ってから決める
 - 代わりに考えた案と比べは[試しの記録](../records/2026-12-28_ami-scenic-power-line-trial.md)
 
-影響: モノレールの道具に並び、モノレールの車両が走れる。`topspeed=1` にして、本体が自動で選ぶ way にならないようにする。高架の道路・線路と水面は越えられない（作り方と注意は `addons/ami/docs/objects/power.md`）。
+影響: モノレールの道具に並び、モノレールの車両が走れる。`topspeed=1` にして、本物のモノレールの way の上に引いても置き換わらないようにする。高架の道路・線路と水面は越えられない（作り方と注意は `addons/ami/docs/objects/power.md`）。

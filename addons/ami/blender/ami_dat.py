@@ -984,9 +984,9 @@ def power_line_dat_text(name):
     return NL.join(out) + NL
 
 
-# 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way。topspeed は 1 にする: 本体は、古い保存データで失われたモノレールの way を
-# 「前の速さを超えない一番速い高架の way」で置き換える（dataobj の monorail.cc・bauer/wegbauer.cc の weg_search）ので、本物の way より遅くして
-# 選ばれないようにする。費用と維持費は今の 66kV と同じ
+# 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way。topspeed は 1 にする: 道具は ctrl なしなら速い way を残すので、この線を
+# 本物のモノレールの way の上に引いても置き換わらない（simtool.cc の calc_route の set_keep_existing_faster_ways）。本体の既定のモノレールの way の
+# 候補にはなるが、既定はモノレールのタブを出すかの判断にしか使われない（bauer/wegbauer.cc の set_default、gui の default_monorail）。費用と維持費は今の 66kV と同じ
 POWER_SCENIC_VALUES = {"66": dict(intro_year=1911, cost=20000, maintenance=15, topspeed=1)}
 POWER_SCENIC_TOWER_COST = {"66": 8000}
 # dat のキー → シートの (行, 列)。夏の行に 4 を足すと雪（power_scenic.py の CELLS）。斜めの列の絵は、曲がりと同じ鉄塔
