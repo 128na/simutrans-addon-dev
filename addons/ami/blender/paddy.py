@@ -147,7 +147,7 @@ def surface(season, cut, s, t, along_u):
         out = mix(out, rgb(222, 206, 140), 0.75 * step(c, 0.4, 1.0) * step(tuft, 0.35, 0.95))
         return out + low[..., None] * rgb(1.8, 1.7, 1.0)
     if season == WINTER:
-        return stubble(s, t, low, rgb(150, 138, 100), rgb(189, 176, 130), 0.8)
+        return stubble(s, t, low, rgb(135, 124, 90), rgb(170, 158, 117), 0.8)
     if season == SPRING:
         return paddies(s, t, along_u)
     out = rgb(229, 229, 240) + low[..., None] * rgb(0.8, 0.8, 0.6)

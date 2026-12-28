@@ -82,7 +82,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 石の欄干・丸太の柵 | `ami_wall_sidewalk_<種類>_<版>`（`stone`・`log`・`stone_andon` × `back`・`front`。#1507。[「作り」](docs/objects/roadside.md#石の欄干と丸太の柵の作り1507)） |
 | 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)）。6 車線の分離帯の真ん中に植える `ami_wall_road_median_hedge`（生け垣だけ）・`ami_wall_road_median_planter`（生け垣と木）（#1091。[「作り」](docs/objects/roadside.md#6-車線の中央分離帯の植栽の作り1091)）。街灯つきは末尾が _light（`ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light`。#1143。[「作り」](docs/objects/roadside.md#中央分離帯の街灯の作り1143)） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
-| 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。大型の駐機場 `ami_air_stop_large`（停留所）と 3×3 の格納庫 `ami_hangar_3x3`（建物）・`ami_hangar_3x3_bay`（口の升の車庫。#1046。ADR 0032）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
+| 空港の道 | `ami_taxiway_large`（大型の誘導路）・`ami_taxiway_large_apron`（エプロンの中で使う版。#1792）・`ami_taxiway_shoulder_<back\|front>`（誘導路の路肩）・`ami_taxiway_shoulder_outer_<back\|front>`（曲がりの外側の路肩の端）・`ami_apron`・`ami_apron_line`（エプロン、誘導線付きのエプロン。#829）・`ami_runway_large`（大型の滑走路）・`ami_runway_shoulder_<ew_n\|ew_s\|ns_w\|ns_e>`（滑走路の路肩 4 種。#830）。waytype は `air`。滑走路の端の建物 `ami_runway_overrun`・`ami_runway_approach_lights`（過走帯・進入灯。駅の隣に建てる付属の建物。#831）。大型の駐機場 `ami_air_stop_large`（停留所）と 3×3 の格納庫 `ami_hangar_3x3`（建物）・`ami_hangar_3x3_bay`（口の升の車庫。#1046。ADR 0032）。ADR 0025・#689（[「空港の道の作り」](docs/objects/airport.md)） |
 | 地方空港の建物 | `ami_airport_terminal_{main,annex,annex_solar,deck,corner,corridor}`（旅客ターミナル）・`ami_control_tower`（管制塔）・`ami_airport_lounge`（搭乗待合と固定橋）・`ami_air_stop_large_bridge`・`ami_air_stop_large_bridge_{right,left}`（固定橋つきの大型の駐機場。停留所。右・左は機体の横へ橋を出す。#1783）。どれも pak128 だけ。[「作り」](docs/objects/airport.md)。#1692 |
 | 料金所 | `ami_tollgate_<ブース>_<車線>`（ブースは `staffed`（有人）・`etc`（ETC 専用）、車線は `opposite`（出入口 1 車線ずつ）・`same`（同じ向きの 2 車線）・`same_reverse`（同じ向きの 2 車線・逆向き）の 6 物。道路の停留所の作りで、駅になる。ADR 0026・#690。[「料金所の作り」](docs/objects/tollgate.md)） |
 | 高架下の建物 | `ami_viaduct_shop_a`・`ami_viaduct_shop_b`（店）・`ami_viaduct_gate`（改札口）・`ami_viaduct_bicycle`（駐輪場）・`ami_viaduct_bicycle_open`（屋根なしの駐輪場）。AMI の高架の下の地面に建てる名所の建物（公共事業者）。8 向き。#1183・#1355・#1399・ADR 0036・0042。[「高架下の建物の作り」](docs/objects/viaduct.md) |
@@ -111,6 +111,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 高圧の送電線 | `ami_power_66p`（鋼管の柱）・`ami_power_66`・`ami_power_275`・`ami_power_500`・`ami_power_500r`（赤白）。橋（川や谷を越える径間）`ami_power_275_bridge`、地下 `ami_power_275_tunnel`（坑口。中の洞道は `ami_power_275_under`）。waytype は `power`。2 マスおきに鉄塔が立つ。見た目だけの変電設備 `ami_power_substation_1x1`・`ami_power_substation_2x2`（名所の建物。4 向き、雪と夜の灯の絵）。景観用の版（電気は送らない。地上の道路・線路を越えて敷ける）は、モノレールの高架の way `ami_power_scenic_66`・`ami_power_scenic_275`・`ami_power_scenic_275_high`（高架越え用）と鉄塔の標識 `ami_power_scenic_66_tower`・`ami_power_scenic_275_tower`・`ami_power_scenic_275_high_tower`。#1523・#1767・ADR 0055。[「作り」](docs/objects/power.md) |
 | 公園の木立 | `ami_grove_{bright,deep,open}`（雑木林・常緑の混じる木立・疎らな木立）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1462・ADR 0049 |
 | 田んぼ | `ami_paddy`（向き 0・2 は畦が南北の辺で東西に長い田、1・3 は東西の辺）・`ami_paddy_end`（外周の端の版。3 辺に畦）・`ami_paddy_hasa`（秋は刈った田に稲架）。名所の建物（公共事業者）。絵は 5 季節で月と雪で替わる。#1761・ADR 0063・[docs/objects/paddy.md](docs/objects/paddy.md) |
+| 畑・茶畑 | `ami_field_leaf`（葉物）・`ami_field_negi`（ネギ）・`ami_field_soil`（土の畝）・`ami_tea_field`（茶畑）。名所の建物（公共事業者）。向き 0・2 は畝が東西に長い、1・3 は南北。絵は 5 季節。#1786・ADR 0063・[docs/objects/field.md](docs/objects/field.md) |
 | 漁港の荷さばき場 | `ami_market_fish`・`ami_market_cart`・`ami_market_empty`（1×1。魚箱・台車と台はかり・荷なし）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。同じ向きで並べると 1 棟につながる。#1645。[「作り」](docs/objects/market.md) |
 | 社殿と手水舎 | `ami_shrine_wood`・`ami_shrine_red`・`ami_chozuya_wood`・`ami_chozuya_red`（1×1。素木と朱塗り）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1510・ADR 0053。[「作り」](docs/objects/shrine.md) |
 | 寺の本堂 | `ami_temple_hall`（2×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。足元は白砂で、白砂の玉砂利の境内に置く。#1716・ADR 0062。[「作り」](docs/objects/temple.md) |
@@ -243,6 +244,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
 | [paddy.md](docs/objects/paddy.md) | 季節で替わる田んぼとはさ掛け |
+| [field.md](docs/objects/field.md) | 季節で替わる畑と茶畑 |
 | [temple.md](docs/objects/temple.md) | 町の寺の本堂と鐘楼 |
 | [machiya.md](docs/objects/machiya.md) | 町家と茶屋・土産物屋 |
 | [dozo.md](docs/objects/dozo.md) | 土蔵 |

@@ -45,6 +45,36 @@ def paint(kind, side, r, snow):
     return out
 
 
+class ApronTaxiwayTest(unittest.TestCase):
+    """エプロン版の誘導路（#1792）: 升に地面の見える所が無く、曲がり以外は大型の誘導路と同じ形"""
+
+    def test_fills_the_tile_and_differs_only_on_curves(self):
+        points = [(i + 0.5) / 40 for i in range(40)]
+        for r in range(16):
+            with self.subTest(r=r):
+                apron = [A.KINDS["taxiway_apron"](None)(r, u, v) for u in points for v in points]
+                plain = [A.taxiway_colour(r, u, v) for u in points for v in points]
+                self.assertNotIn(None, apron)
+                self.assertNotIn(A.SHOULDER, apron)
+                if not A.is_corner(r):
+                    self.assertEqual(apron, plain)
+                    continue
+                for a, p in zip(apron, plain):
+                    if p in (None, A.SHOULDER):   # 舗装の外と縁の帯は、エプロンの舗装だけ
+                        self.assertIn(a, (A.CONCRETE, A.JOINT))
+                    else:
+                        self.assertEqual(a, p)
+
+    def test_lamps_and_bands_match_the_taxiway(self):
+        for r in range(16):
+            with self.subTest(r=r):
+                self.assertEqual(A._lamps("taxiway_apron", None, r), A._lamps("taxiway", None, r))
+                runs, wheel = A._bands("taxiway_apron", None, r)
+                plain_runs, plain_wheel = A._bands("taxiway", None, r)
+                self.assertEqual(runs, plain_runs)
+                np.testing.assert_array_equal(wheel, plain_wheel)
+
+
 class GuideLineTest(unittest.TestCase):
     """黄色の線の形（#1764）: T 字・十字は、向かい合う辺をまっすぐ、隣り合う辺の組を曲がりの升と同じ弧でつなぐ"""
     EDGES = {N: (0.5, 0.001), E: (0.999, 0.5), S: (0.5, 0.999), W: (0.001, 0.5)}

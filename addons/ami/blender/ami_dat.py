@@ -1165,11 +1165,11 @@ def greenery_dat_text(name, what="公園や広場の植え込み", module="green
     return NL.join(out) + NL
 
 
-def paddy_dat_text(name):
-    """田んぼ（#1761。ADR 0063）。シートの列は layout（畦の向き。paddy.py）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
+def paddy_dat_text(name, what="季節で替わる田んぼ", module="paddy.py"):
+    """田んぼ（#1761。ADR 0063）と、同じ並びの畑・茶畑（#1786）。シートの列は layout（畦の向き。paddy.py）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     人のいない土地なので passengers=0・chance=0・maintenance=0。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     layouts = catalog.PADDY_LAYOUTS
-    out = _head(f"# AMI: {name}（CC BY 4.0）。季節で替わる田んぼ。シートは blender/render.py が描く（paddy.py）", "building", name,
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（{module}）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
                 after=[f"dims=1,1,{layouts}", "passengers=0", "maintenance=0", "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
@@ -1519,6 +1519,7 @@ def sidewalk_torii_dat_text(name, material):
 AIRPORT_VALUES = dict(waytype="air", intro_year=1900, max_weight=20)
 AIRPORT_NAME_VALUES = {
     "taxiway": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),
+    "taxiway_apron": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),   # 大型の誘導路と同じ値（#1792）
     "shoulder": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=10),
     "outer": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
     # エプロン（#829。値は pak256 の pak256_apron・pak256_apron_line）。誘導路 25 > 誘導線付き 17 > エプロン 15 > 路肩 10:
@@ -1544,7 +1545,7 @@ def airport_dat_text(name, sheet):
     """空港の way の dat（waytype=air・system_type=0）。カーブはシートのカーブのセル（行 2 の列 5〜8）。雪の絵（[1]）は SIDEWALK_SNOW_ROWS 下の行"""
     kind = catalog.AIRPORT_WAYS[name][0]
     v = AIRPORT_NAME_VALUES[kind]
-    what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "shoulder": "誘導路の路肩（絵のための別の道）",
+    what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "taxiway_apron": "エプロンの中で使う大型の誘導路（曲がりの外側はエプロンの舗装）", "shoulder": "誘導路の路肩（絵のための別の道）",
             "outer": "誘導路の曲がりの外側の路肩の端（曲がりの外側の弧に路肩をつなぐ）",
             "runway": "大型の滑走路（中央の升。system_type=1。両脇に滑走路の路肩を敷く）", "rw_shoulder": "滑走路の路肩（絵のための別の道）",
             "apron": "エプロン（コンクリートの舗装）", "apron_line": "誘導線付きのエプロン（エプロンの舗装に黄色の誘導線）"}[kind]
@@ -2511,6 +2512,8 @@ def write_all():
         put(name, greenery_dat_text(name, "公園や広場の木立", "grove.py"))
     for name in catalog.PADDY_BUILDINGS:
         put(name, paddy_dat_text(name))
+    for name in catalog.FIELD_BUILDINGS:
+        put(name, paddy_dat_text(name, "季節で替わる畑と茶畑", "field.py"))
     for name, (host, side) in catalog.STAYEDS.items():
         put(name, stayed_dat_text(name, host, side))
     # 分岐の追加画像の提供用の物（build.py が別の pak に作り、ex_graft.py で写す）。1 つの dat に --- で区切って並べる

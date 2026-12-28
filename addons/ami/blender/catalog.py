@@ -367,6 +367,8 @@ SIDEWALK = "ami_sidewalk"  # 歩道の way（道路の隣のタイルに敷く�
 # 空港の way（air。ADR 0025・#689）: 大型の誘導路（中央の升）と、誘導路の路肩（絵のための別の道。back = 北・西の脇、front = 南・東の脇）。
 # 形と寸法の元は pak256 の大型空港（docs/objects/airport.md）
 AIRPORT_TAXIWAY = "ami_taxiway_large"
+# エプロンの中で使う版（#1792）: 曲がりの外側を草でなくエプロンの舗装にする。ほかの形は大型の誘導路と同じ絵で、値も同じ
+AIRPORT_TAXIWAY_APRON = f"{PREFIX}taxiway_large_apron"
 AIRPORT_SHOULDER_SIDES = ("back", "front")
 AIRPORT_SHOULDERS = {f"{PREFIX}taxiway_shoulder_{_s}": _s for _s in AIRPORT_SHOULDER_SIDES}
 # 曲がりの外側の路肩の端（pak256 #613）: 曲がりの升の外側の脇の 2 升に 1 升ずつ引き、外側の弧に路肩をつなぐ
@@ -385,6 +387,7 @@ AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_appr
 # AIRPORT_NAME_VALUES）も種類で引く。描く側（render.py）と dat を書く側（ami_dat.py）の両方がこの表だけを読む。ami_dat.py は表に無い名前を引くと KeyError で止まる
 AIRPORT_WAYS = {
     AIRPORT_TAXIWAY: ("taxiway", None),
+    AIRPORT_TAXIWAY_APRON: ("taxiway_apron", None),
     **{_n: ("shoulder", _s) for _n, _s in AIRPORT_SHOULDERS.items()},
     **{_n: ("outer", _s) for _n, _s in AIRPORT_OUTERS.items()},
     AIRPORT_APRON: ("apron", None),
@@ -479,6 +482,9 @@ GROVE_BUILDINGS = {f"{PREFIX}grove_{_k}": _k for _k in ("bright", "deep", "open"
 # end は外周の 3 辺に畦がある版（向き 0・1・2・3 で閉じる辺は 西・南・東・北）。hasa は秋だけ刈った田に稲架が立つ版。行は夏・秋・冬・春・雪
 PADDY_BUILDINGS = {f"{PREFIX}paddy": "paddy", f"{PREFIX}paddy_end": "end", f"{PREFIX}paddy_hasa": "hasa"}
 PADDY_LAYOUTS = 4
+# 畑と茶畑（#1786。ADR 0063）: 田の隣に敷く type=cur の 1x1。名前 → blender/field.py の kind。向き 0・2 は畝が東西に長い、1・3 は南北。
+# 並び・季節は田んぼと同じで、端の版は無い
+FIELD_BUILDINGS = {f"{PREFIX}field_leaf": "leaf", f"{PREFIX}field_negi": "negi", f"{PREFIX}field_soil": "soil", f"{PREFIX}tea_field": "tea"}
 # 和風の旅館（#1508。ADR 0053）: type=cur の建物。名前 → (ryokan.py の kind, (向き 0 の横, 縦), 1 マスの費用〔cost の値。100 が 1 cr〕)。
 # 向きは 4 つ（正面が南・東・北・西）。2 マスの garden は向きごとに横と縦が入れ替わる
 RYOKAN_BUILDINGS = {f"{PREFIX}ryokan_2f": ("a", (1, 1), 60000), f"{PREFIX}ryokan_3f": ("b", (1, 1), 90000),
@@ -941,6 +947,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
     ("paddy", NameKind("rail", "田んぼ", speed=False)),  # 季節で替わる田んぼ（#1761）
+    ("field_", NameKind("rail", "畑", speed=False)),  # 季節で替わる畑（#1786）
+    ("tea_field$", NameKind("rail", "茶畑", speed=False)),  # 茶畑（#1786）
     ("quay_stop(_left|_right)?$", NameKind("canal", "岸壁の護岸（船の停留所）", speed=False, icon="quay_stop", mark="岸")),  # #1638
     ("quay_light_stop$", NameKind("canal", "灯つきの岸壁（船の停留所）", speed=False, icon="quay_stop", mark="灯")),  # #1659
     ("quay_cargo_stop$", NameKind("canal", "荷役の岸壁（船の停留所）", speed=False, icon="quay_stop", mark="荷")),  # #1691
