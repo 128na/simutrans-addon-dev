@@ -591,6 +591,7 @@ OTRP v64 以降は、先に設定「prohibit one tile way」のチェックを�
   guide/expwy_merge.png    高速道路の合流（丁・入。高架も同じ部品）
   guide/cable_stayed.png   斜張橋の飾り
   guide/viaduct.png        高架下の店・改札口・駐輪場（脚・歩）
+  guide/side_bridge.png    大型空港の搭乗棟の両側で固定橋を使う（右・左の版）
   guide/onsen.png          温泉街と参道の完成の例（反り橋・木の小橋・石段・鳥居・旅館・社殿。敷き方は下の「温泉街の橋」「参道の鳥居」）
 
 ■ 1 クリックで置くスクリプトツール（OTRP v64 以降）
