@@ -2,7 +2,7 @@
 
     python -X utf8 pack/release.py --version beta.<n> --paks <build.py の KINDS の種類別の pak 全部（ami_rail_old 以外）>
     旧描画位置は別の zip: --version beta.<n>-old --paks ami_rail_old --readme release/readme_old.txt --no-thumbnail
-    KINDS の pak が --paks に無いと止まる（並べ忘れ。#422）。わざと減らすときは --omit <pak>... で指定する。
+    KINDS の pak（build.py の UNRELEASED を除く）が --paks に無いと止まる（並べ忘れ。#422）。わざと減らすときは --omit <pak>... で指定する。
     release/readme.txt の「主な中身」の pak の行が KINDS と合わないときも止まる（--check・check.sh も）。256 の zip は pak の一部だけなので見ない
 
 zip（work/release/ami-<版>.zip）の中身:

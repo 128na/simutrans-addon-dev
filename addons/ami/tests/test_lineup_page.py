@@ -236,9 +236,8 @@ class LineupPage(unittest.TestCase):
         names = [f[:-4] for f in os.listdir(page.lineup.SRC) if f.endswith(".dat") and f != page.DONOR_DAT]
         self.assertTrue(names)
         for name in names:
-            if any(build.belongs(p, name) for p in build.UNRELEASED):  # 配らない pak の物は一覧に出さない（#1702）
-                continue
-            paks = [p for p in page.KINDS if build.belongs(p, name)]
+            unreleased = any(build.belongs(p, name) for p in build.UNRELEASED)  # 配らない pak の物は一覧に出さないが、pak には入る（#1702）
+            paks = [p for p in (build.KINDS if unreleased else page.KINDS) if p != "ami.pak" and build.belongs(p, name)]
             self.assertEqual(len(paks), 1, f"{name}: {paks}")
 
     def test_pak_without_a_label_fails(self):

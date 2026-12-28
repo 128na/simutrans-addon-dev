@@ -1,0 +1,41 @@
+"""新交通（ami_guideway_*。#1702）が配布に混ざらないことと、高架駅（#1703）の前提を確かめる"""
+import os
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "pack"))
+sys.path.insert(0, os.path.join(ROOT, "blender"))
+
+import build  # noqa: E402
+import release  # noqa: E402
+import release_check  # noqa: E402
+
+NAMES = ("ami_guideway_way", "ami_guideway_nopillar", "ami_guideway_car")
+
+
+class GuidewayDatTest(unittest.TestCase):
+    def test_only_its_own_pak(self):
+        for name in NAMES:
+            self.assertEqual([p for p in build.KINDS if build.belongs(p, name)], ["ami_guideway.pak"], name)
+            self.assertFalse(build.belongs("ami.pak", name), name)
+
+    def test_release_does_not_take_it(self):
+        self.assertIn("ami_guideway.pak", build.UNRELEASED)
+        self.assertNotIn("ami_guideway", release.KINDS)
+        self.assertNotIn("ami_guideway", release_check.MAIN)
+        with self.assertRaises(SystemExit) as e:
+            release.main(["--version", "selftest", "--paks", *release.MAIN_KINDS, "ami_guideway"])
+        self.assertIn("配らない pak", str(e.exception.code))
+
+    def test_straight_and_end_have_no_front(self):
+        for name in NAMES[:2]:
+            with open(os.path.join(ROOT, "src", name + ".dat"), encoding="utf8") as f:
+                keys = [line.split("=")[0] for line in f if line.startswith("front")]
+            self.assertTrue(keys, name)
+            for key in ("[ns]", "[ew]", "[s]", "[e]", "[n]", "[w]"):
+                self.assertFalse([k for k in keys if k.startswith("frontimage" + key)], (name, key))
+
+
+if __name__ == "__main__":
+    unittest.main()
