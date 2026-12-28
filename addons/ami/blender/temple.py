@@ -31,6 +31,8 @@ STONE_LT = flat("te_stone_lt", (0.70, 0.685, 0.635), 0.9)                       
 SNOW = flat("te_snow", (0.890, 0.885, 0.970), 0.9)                                 # 屋根の雪。station_parts の SNOW は、広い屋根だと地面の雪より水色に見える
 SNOW_LOW = flat("te_snow_low", (0.675, 0.690, 0.830), 0.9)                         # 雪の屋根の瓦の筋
 PATH_SNOW = flat("te_path_snow", (0.60, 0.595, 0.665), 0.95)                       # 雪かきした石段の前と台石
+STEP_TOP = flat("te_step_top", (0.50, 0.49, 0.455), 0.9)                           # 石段の踏み面。基壇より 1 段暗くして、白砂と分ける
+STEP_EDGE = flat("te_step_edge", (0.25, 0.235, 0.215), 0.9)                        # 石段の鼻先の暗い線（約 1px）
 P.EMIT.update({SNOW: 0.07, SNOW_LOW: 0.07, PATH_SNOW: 0.21})
 
 # 寸法（モデルの単位）
@@ -292,16 +294,23 @@ def _block(k, x0, x1, y0, y1, z0, z1, snow=False):
         k.add(STONE_LT, box(x0 - 0.02, x1 + 0.02, y0 - 0.02, y1 + 0.02, z1 - 0.06, z1))
 
 
+def _step(k, x0, x1, y0, y1, z1):
+    """石段の 1 段。踏み面を暗くし、手前（y0）の縁に暗い線を入れる。明るい台のままだと、白砂に溶けて平らな影に見える"""
+    k.add(STONE, box(x0, x1, y0, y1, 0, z1 - 0.03))
+    k.add(STEP_TOP, box(x0, x1, y0 + 0.14, y1, z1 - 0.06, z1))
+    k.add(STEP_EDGE, box(x0, x1, y0 - 0.02, y0 + 0.14, z1 - 0.10, z1 + 0.01))
+
+
 def _footing(k, deck):
     """石の基壇 1 段と、その正面の張り出し・縁へ上がる石段・地面の広い段。deck は縁の正面の端の y。地面の段の (y0, y1) を返す"""
     big = k.d.scale
     x, back = k.d.bx + k.d.ver + PLINTH, CY + k.d.by + k.d.ver + PLINTH
     front, wide = deck - 1.26, 1.78 * big
     _block(k, -x, x, deck - PLINTH, back, 0, PZ, True)
-    _block(k, -wide, wide, front, deck - PLINTH + 0.1, 0, PZ)
+    _step(k, -wide, wide, front, deck - PLINTH + 0.1, PZ)
     half = 1.16 * big
     for i in range(2):                                    # 基壇から縁へ 3 段で上がる（3 段目は縁）
-        _block(k, -half, half, deck - 0.80 + 0.40 * i, deck + 0.05, 0, PZ + (FZ - PZ) * (i + 1) / 3)
+        _step(k, -half, half, deck - 0.80 + 0.40 * i, deck + 0.05, PZ + (FZ - PZ) * (i + 1) / 3)
     for s in (-1, 1):                                     # 石段の両側の耳石
         a, b = sorted((s * half, s * (half + 0.28)))
         k.add(STONE_LT, ex_x([(deck - 0.90, PZ), (deck + 0.02, PZ), (deck + 0.02, FZ + 0.04), (deck - 0.90, PZ + 0.16)], a, b))
@@ -353,6 +362,7 @@ def _finish(path):
                 near = np.s_[y - 1:y + 2, c - 1:c + 2]
                 if lit[near].sum() == 1 and solid[near].all():
                     rgb[y, c] = np.median(rgb[near][~lit[near]], axis=0)
+            rgb[solid & (rgb == SPECIAL["window_dark"][0]).all(-1)] = SPECIAL["light_white"][0]      # 日陰の面の灯る格子は、昼に水色に見えるので白にする（夜も灯る）
             under, alpha = _under_glow(rgb, np.where(light[..., 3] < 255, light[..., 3], 0))
             on = alpha > 0
             rgb[on] = under[on]
