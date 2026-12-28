@@ -32,13 +32,14 @@ class BlackBlobTest(unittest.TestCase):
     def test_collect_reports_the_blob_unless_known(self):
         size = check_icons.CELL
         rows = rows_with({(x, y) for x in range(40, 43) for y in range(50, 53)}, size=size)
-        for name, reported in (("ami_new_thing", True), ("ami_pier_rail", False)):
+        for name, reported in (("ami_new_thing", True), ("ami_known_body", False)):
             obj = {"name": name, "file": "x.dat", "obj": "way", "waytype": "road", "keys": {"obj": "way", "cursor": "sheet.0.0"}}
             with mock.patch.object(check_icons, "read_dats", return_value=[obj]), \
                     mock.patch.object(check_icons, "drop_missing", return_value=([obj], 0)), \
                     mock.patch.object(check_icons, "sheet_rows", return_value=(size, size, rows)), \
                     mock.patch.object(check_icons, "size_error", return_value=None), \
-                    mock.patch.object(check_icons.os.path, "exists", return_value=True):
+                    mock.patch.object(check_icons.os.path, "exists", return_value=True), \
+                    mock.patch.object(check_icons, "SHADOW_BLOB_KNOWN", {"ami_known_body"}):
                 errors = check_icons.collect("src")["errors"]
             self.assertEqual(any("黒い塊" in e for e in errors), reported, name)
 

@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_wall_road_center_planter cursor 0 1 e7eaf403f0515e3e9939c3c2e08f08672273f87cc9a9b135ca2f9c5813ebac9c
-ami_wall_road_center_planter icon 0 0 a8651643dc494b83d16c0eab7989418244061f327b6c1c5b37c76edc378f1cad
+ami_wall_road_center_planter cursor 0 1 ea1db56120b7c3c0c4c69d3f92eb8b6ed93c4545403f1d2f923bef53c20f14e7
+ami_wall_road_center_planter icon 0 0 c5fe1b47de6a20583b92cecff90a72c1e58c42ff1f37347a074bc3b36290d44f
