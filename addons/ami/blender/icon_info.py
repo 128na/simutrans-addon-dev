@@ -30,6 +30,7 @@ CLOSED_MARK = "閉"  # 閉じた斜め用の盛土（ami_embankment_*_closed。#
 TORII_MARKS = {"red": "朱", "stone": "石", "wood": "木"}  # 参道の鳥居（#1504）の右下の材の字（カーソルの札にも足す）
 WEEDS_MARKS = {"sparse": "少", "dense": "多"}  # 草の生えた歩道（#1517）の右下の字
 ROAD_WALK_MARK = "道"  # 道路の属性の歩道（catalog.SIDEWALK_ROADS。#1180）のアイコンの右下の字。絵が歩道と同じなので字で見分ける（カーソルの札にも足す）
+NOPILLAR_MARK = "無"  # 柱なしの新交通の軌道（#1702）
 UNDER_MARK = "地"  # 地下の way（地下道・FFU）のトンネルのアイコンの右下の札（#478・#746）
 DOUBLE_MARK = "複"  # 1 マス複線（catalog.RAIL_DOUBLE。#1103）のアイコンの右下の字。カーソルの札にも足す
 REVERSE_MARK = "逆"  # 逆向きの跨線橋（catalog.RAIL_FOOTBRIDGE_REVERSE。#1379）と料金所（catalog.TOLLGATES_REVERSE。#1500）の右下の字。カーソルの札にも足す
@@ -175,6 +176,8 @@ def describe(d):
         # 地下の way のトンネル（地下道 #478、FFU #746）: 中の way と絵がほぼ同じなので、アイコンだけ右下の札に「地」（カーソルの札には足さない）
         if obj == "tunnel" and d.get("way") in catalog.UNDERGROUND_WAYS:
             info["icon_mark"] = UNDER_MARK
+    if name == catalog.GUIDEWAY_NOPILLAR:  # 柱なしの軌道（#1702）は柱つきと絵がほぼ同じなので、右下の字で見分ける
+        info["icon_mark"] = info["plate_mark"] = NOPILLAR_MARK
     return info
 
 

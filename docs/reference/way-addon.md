@@ -260,6 +260,8 @@ AMI は、在来線の高架（`ami_rail_*_elev_*`）と跨座式・懸垂式モ
 
 撮り比べの画像は [`addons/ami/docs/1207_clip/`](../../addons/ami/docs/1207_clip/) にある。[`fix.png`](../../addons/ami/docs/1207_clip/fix.png) は欠けが直る例、[`out.png`](../../addons/ami/docs/1207_clip/out.png) は床の上に出る例、[`double.png`](../../addons/ami/docs/1207_clip/double.png)（複線）と [`triple.png`](../../addons/ami/docs/1207_clip/triple.png)（3 線）は上が直す前・下が `0`、[`trees.png`](../../addons/ami/docs/1207_clip/trees.png) は大きい木の例（上が直す前・下が `0`、右の列が常電導リニア）。最初の撮り比べでは、坂の高架・重ねた高架・雪・夜・地図の 4 向きでも傾向は同じだった。後から撮った単線のほかの種類・複線・3 線・モノレールと常電導リニアの版は直線の 1 方向だけで、坂・カーブ・別の向きは見ていない。
 
+新交通の高架（`ami_guideway_*`。#1702）も、桁が薄いので書いている。こちらは撮り比べていない（2026-12-28 の時点で未確認）。
+
 対象の一覧は `addons/ami/blender/catalog.py` の `NO_CLIP_BELOW_WAYS`。ほかの種類を足すときは、撮り比べてからここに入れる。
 
 切らないと下の物が床を突き抜けて見えうる。床の下に建てられる建物の高さは、下の「建物」の表の「building の高さと高架」

@@ -7,7 +7,8 @@ import unittest
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 対象の名前の形（catalog.NO_CLIP_BELOW_WAYS を使わず、決定の言葉の範囲を名前で書いて突き合わせる）
 TARGET = re.compile(r"ami_rail_[a-z]+(_old)?_elev_(single|front|center|back)"
-                    r"|ami_(monorail_straddle|monorail_suspended|maglev_beam)_elev_(front|center|back)")
+                    r"|ami_(monorail_straddle|monorail_suspended|maglev_beam)_elev_(front|center|back)"
+                    r"|ami_guideway_(way|nopillar)")
 
 
 def _objects(src):
@@ -30,8 +31,8 @@ class ClipBelowDatTest(unittest.TestCase):
                     found.add(name)
                 else:
                     self.assertEqual(values, [], f"{src} {name}")
-            # 線路 9 種（新 5・旧 4）× 4 版 と、細い高架 3 種 × 3 版
-            self.assertEqual(len(found), 9 * 4 + 3 * 3, src)
+            # 線路 9 種（新 5・旧 4）× 4 版 と、細い高架 3 種 × 3 版 と、新交通の 2 つ（#1702）
+            self.assertEqual(len(found), 9 * 4 + 3 * 3 + 2, src)
 
 
 if __name__ == "__main__":
