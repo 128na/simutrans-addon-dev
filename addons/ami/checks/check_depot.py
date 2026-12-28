@@ -43,7 +43,8 @@ BOX_TOP = 32 * SCALE  # 奥の絵の上端の下限（同じ座標）
 TALL = {"ami_hangar_3x3", "ami_hangar_3x3_bay", "ami_rail_station_glass", "ami_rail_station_vault",
         "ami_rail_station_block", "ami_rail_station_slab", "ami_rail_station_tower",
         "ami_ropeway_base", "ami_ropeway_summit", "ami_ropeway_hall",  # ロープウェイの駅（#1513）は索の滑車を掛ける背の高い 1 つの建物で、箱を積まない
-        "ami_control_tower"}  # 地方空港の管制塔（#1692。屋根の頂 25m の 1 つの建物）も同じ
+        "ami_control_tower",  # 地方空港の管制塔（#1692。屋根の頂 25m の 1 つの建物）も同じ
+        "ami_airport_terminal_hall"}  # 大型空港の中央棟（#1768。屋根の頂 22.8m の 4×3 升の 1 つの建物を升で切る）も同じ
 # 線路をまたぐ橋の高さ（手前の絵の上端は y9）の 1 つの建物（#1330）は、六角形は見ず、本体が段を数える奥の絵の上端だけを見る（名前 → 上端の下限。pak128 の数）。
 # 今の上端は y22 で 2 段。これより上だと 3 段になり、docs/objects/station.md の高架の説明が合わなくなる
 # 都市の駅の建物の庇と柱（#1455）も同じ見方にする。上端は y28〜33 で 2 段。3 段になると、上に高架を引けるという説明が合わなくなる
@@ -59,7 +60,9 @@ CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami
 FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_air_stop_large_bridge", "ami_rail_station",
                       # 地方空港の建物（#1692。升いっぱいに舗装を敷く）
                       *(f"ami_airport_terminal_{k}" for k in ("main", "annex", "annex_solar", "deck", "corner", "corridor")),
-                      "ami_airport_lounge"}
+                      "ami_airport_lounge",
+                      # 大型空港の通路（#1768。升いっぱいに舗装を敷く）
+                      *(f"ami_airport_concourse{k}" for k in ("", "_end", "_t", "_corner"))}
 # 相対式の手前のホーム（frontimage）: 手前の道路との間に地面の線が出ないよう、下の辺の同じ画素まで側面の色で塗る（#1305。sheetlib/rail_platform.py の _fill_platform_edge）
 # 上屋つきのホーム 7 物（木の上屋、都市型の折板・明かり取り（#1451）と、その階段・エスカレーター（#1452））
 CANOPIES = ("ami_rail_platform_canopy", "ami_rail_platform_canopy_folded", "ami_rail_platform_canopy_skylight",
@@ -77,6 +80,8 @@ OVERHANG = {**{n: 4 for n in CANOPIES}, "ami_rail_station": 26, "ami_quay_wall_s
             "ami_wave_stop": 280,
             "ami_quay_boat_stop": 800,  # 漁船の着いた岸壁（#1691）: 船が水の側の升へ張り出す（pak128 の数。256 は 4 倍）
             "ami_wave_stop_left": 2100, "ami_wave_stop_right": 1900,
+            # 大型空港の通路（#1768）: 棟が升の辺いっぱいまで続くので、屋根の縁が箱の左上・右上の角の上へ出る（ゲームの画面で欠けは無かった）
+            **{f"ami_airport_concourse{k}": 53 for k in ("", "_end", "_t", "_corner")},
             **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same", "same_reverse")}}
 # 決まった配置だけ、もっと出てよい物（名前 → (配置の始め, 終わり, 上限)。#1354）: 画面の縦の斜め（16〜31）の上屋は、角の三角のマスの屋根が、ホームの外の縁の
 # 上を通ってタイルの左右の角の外へ出る（夏 60〜75・雪 61〜79 画素。ゲームの画面で、隣の列車・駅舎・ホームとの重なりに欠けは無かった）

@@ -1811,10 +1811,15 @@ LARGE_AIRPORT_VALUES = {"stand": dict(level=4), "hangar": dict(level=1), "bay": 
 LARGE_AIRPORT_INTRO_YEAR = 1900
 # 地方空港の付属の建物（#1692）。cost・maintenance は書かない（大型の駐機場と同じ。本体が level と simuconf.tab から決める）。
 # 旅客の容量は level × 32（本館・角の棟 128・別館 96・展望デッキ・待合 64・渡り廊下・管制塔 32）
-AIRPORT_TERMINAL_LEVELS = {"main": 4, "annex": 3, "annex_solar": 3, "deck": 2, "corner": 4, "corridor": 1, "tower": 1, "lounge": 2}
+AIRPORT_TERMINAL_LEVELS = {"main": 4, "annex": 3, "annex_solar": 3, "deck": 2, "corner": 4, "corridor": 1, "tower": 1, "lounge": 2,
+                           "concourse": 3, "concourse_end": 2, "concourse_t": 4, "concourse_corner": 4}
+# 大型空港の中央棟（#1768）の level。1 升ごとの値（本体は駅の升ごとに容量を足すので、12 升で本館 12 棟分）
+AIRPORT_HALL_LEVEL = 4
 AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹き抜けと車寄せ）", "annex": "旅客ターミナルの別館", "annex_solar": "旅客ターミナルの別館（屋上に太陽光の板）",
                           "deck": "旅客ターミナルの低い棟（展望デッキ）", "corner": "旅客ターミナルの角の棟（L 字に曲げる所）", "corridor": "旅客ターミナルの渡り廊下",
-                          "tower": "管制塔と事務所", "lounge": "搭乗待合と固定橋"}
+                          "tower": "管制塔と事務所", "lounge": "搭乗待合と固定橋", "concourse": "大型空港の両側が駐機場の棟（まっすぐ）",
+                          "concourse_end": "大型空港の両側が駐機場の棟（先端）", "concourse_t": "大型空港の両側が駐機場の棟（T 字）",
+                          "concourse_corner": "大型空港の両側が駐機場の棟（L 字の角）"}
 
 
 # 駅前ロータリーの停留所（#1181）。上屋の無い、停車枠の絵だけの道路の停留所。48 配置（OTRP）で曲がりにも建つ: 0〜15 が直線（偶数が南北）、
@@ -1876,6 +1881,18 @@ def airport_terminal_dat_text(name):
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。{AIRPORT_TERMINAL_WORDS[kind]}。空港の駅の隣に建てる付属の建物。シートは blender/render.py が描く（sheetlib の airport_terminal.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "extension", "air", dict(level=AIRPORT_TERMINAL_LEVELS[kind]), f"1,1,{sheet_rows.AIR_BUILDING_LAYOUTS}",
                          sheet_rows.AIR_BUILDING_ICON_CELL, sheet_rows.AIR_BUILDING_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
+
+
+def airport_hall_dat_text(name):
+    cells = []
+    for season in (0, 1):
+        for layout in range(sheet_rows.AIR_HALL_LAYOUTS):
+            w, h = sheet_rows.air_hall_size(layout)
+            cells += [("backimage", layout, y, x, season, sheet_rows.air_hall_cell(layout, x, y, season)) for y in range(h) for x in range(w)]
+    w, h = sheet_rows.AIR_HALL_SIZE
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。大型空港の中央棟（4×3 升）。空港の駅の隣に建てる付属の建物。シートは blender/render.py が描く（sheetlib の airport_concourse.py）",
+                         name, LARGE_AIRPORT_INTRO_YEAR, "extension", "air", dict(level=AIRPORT_HALL_LEVEL), f"{w},{h},{sheet_rows.AIR_HALL_LAYOUTS}",
+                         sheet_rows.AIR_HALL_ICON_CELL, sheet_rows.AIR_HALL_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
 
 def airport_hangar_dat_text(name):
@@ -2446,6 +2463,7 @@ def write_all():
     put(catalog.AIRPORT_STAND_BRIDGE, airport_stand_bridge_dat_text(catalog.AIRPORT_STAND_BRIDGE))
     for name in catalog.AIRPORT_TERMINALS:
         put(name, airport_terminal_dat_text(name))
+    put(catalog.AIRPORT_HALL, airport_hall_dat_text(catalog.AIRPORT_HALL))
     for name in catalog.TOLLGATES:
         put(name, tollgate_dat_text(name))
     put(catalog.RAIL_TURNTABLE, turntable_dat_text(catalog.RAIL_TURNTABLE))

@@ -30,8 +30,9 @@ def paved(im, name):
     """歩道の画素が下限に届く升があれば、舗装済みの絵"""
     for season, row in enumerate(T.ROWS):
         field, own = T.laid(row)
+        r = T.SEASON_ROWS.get(name, (0, 1))[season]
         for c, low in enumerate(T.LEAST[name][season]):
-            cell = im[season * T.CELL:(season + 1) * T.CELL, c * T.CELL:(c + 1) * T.CELL, :3]
+            cell = im[r * T.CELL:(r + 1) * T.CELL, c * T.CELL:(c + 1) * T.CELL, :3]
             if low and ((cell == field).all(-1) & own).sum() >= low:
                 return True
     return False

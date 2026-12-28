@@ -18,5 +18,6 @@
  "ami_airport_terminal_deck": "2eeb1f9a26d668fb03dc5065092aff6d45a6dd530ee0fe68ea009d90c3c339ef",
  "ami_airport_terminal_corner": "07444e7bc49161749932e96db9705bca7957847fca819e42b0eb16b90b17567a",
  "ami_airport_terminal_corridor": "2da79262f33e288b2748488302bf9087d8027dd8522abf4a0e2dc2d08b9d9d2c",
- "ami_control_tower": "1d2a41c8093a6d656bad06edbc8ffbf106b0d8967612dab6f3706bd393b57b35"
+ "ami_control_tower": "1d2a41c8093a6d656bad06edbc8ffbf106b0d8967612dab6f3706bd393b57b35",
+ "ami_airport_terminal_hall": "d58c312fe6c963ee9cd0d9475fce473eaa156070478edd39e376977bf8733dfc"
 }

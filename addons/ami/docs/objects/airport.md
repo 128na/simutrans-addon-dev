@@ -196,6 +196,24 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 - どれも `type=extension`（`waytype=air`・1 升・向き 4。0 = 駐機場の側が南・1 = 東・2 = 北・3 = 西）、`cost`・`maintenance` は書かない（大型の駐機場と同じ）
 - 向きを選ばずに置くと、本体が隣の駅の升から向きを決める（`simtool.cc` の `tool_station_building_aux`）。東西に並べると東西向き（90 度違う向き）になる。遊ぶ人は Ctrl を押しながら道具を選んで向きを選ぶ（`tool_build_station_t::init`。2026-12-28、OTRP-KUTAv6 の読み）。スクリプトの `command_x.build_station` の向きの引数は方角（ribi。南 = layout 0、東 = 1、北 = 2、西 = 3）で、0 は自動（`script/api/api_command.cc` の `build_station_rotation`）
 
+## 大型空港の通路と中央棟（#1768）
+
+両側が駐機場の通路（`ami_airport_concourse{,_end,_t,_corner}`。1 升）と、道に面する中央棟（`ami_airport_terminal_hall`。4×3 升）。範囲は [ADR 0064](../../../../docs/adr/0064-ami-include-large-airport-terminal.md)、経緯は [記録](../../../../docs/records/2026-12-28_ami-airport-large-terminal.md)。描くのは `tools/blender/sheetlib/airport_concourse.py`（中央棟）と `airport_terminal.py`（通路）。
+
+| 名前 | 中身 | level（1 升） |
+|---|---|---|
+| `ami_airport_concourse` | 直線。向き 0・1 と 2・3 で屋上の機器と窓の並びが違う | 3 |
+| `ami_airport_concourse_end` | 丸い端 | 2 |
+| `ami_airport_concourse_t` / `_corner` | T 字・角 | 4 |
+| `ami_airport_terminal_hall` | 中央棟（大屋根 4 連、北の道の側だけ歩道） | 4（12 升） |
+
+- 向き（layout）でつながる辺: 直線 0 = 東西・1 = 南北、端 0 = 西・1 = 南・2 = 東・3 = 北、角 0 = 西と南・1 = 南と東・2 = 東と北・3 = 北と西、T 字 0 = 東西と南。向き 1〜3 は駐機場の側の回し方（南 → 東 → 北 → 西）と同じ。
+- 足元はエプロンの舗装だけ（`sheet_rows.AIR_BUILDING_APRON_KINDS`）。中央棟の道の側は歩道 `ami_sidewalk_tile` の画素。
+- 沖止めの駐機場は建物から 2 升離れるので、間の作業車の建物を先に建てないと駅が分かれる（2026-12-28、OTRP v64 の `airport_international_sample.nut` で確かめた）。
+- 飛行機は、南・東へ向かって止まる升では出口の辺で止まり、機首が次の升の地面に隠れる（素のエプロンの way でも同じ）。北・西へ向かう升では升の真ん中で止まって全部見える。固定橋の無い駐機場は南か東の辺から入れる。固定橋つきは、待合が北か西の向き（2026-12-28、OTRP v64）。
+- 中央棟のアイコン・カーソルは、2×CELL の `station_whole` に収まらないので `icons.py` の `extension_whole` で組む。
+- 見本は `ingame/airport_international_sample.nut`。
+
 ## 組み方
 
 pak256 の組み方と同じ順（pak256 の `docs/airport.md`）。見本は `ingame/airport_sample.nut`（曲がり 4 向き。温暖・雪）。

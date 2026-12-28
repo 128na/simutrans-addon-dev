@@ -33,7 +33,12 @@
  "roof": {
   "digest": "413a83e9afc9",
   "users": [
+   "ami_airport_concourse",
+   "ami_airport_concourse_corner",
+   "ami_airport_concourse_end",
+   "ami_airport_concourse_t",
    "ami_airport_terminal_annex",
+   "ami_airport_terminal_hall",
    "ami_footbath_gable",
    "ami_machiya_board",
    "ami_machiya_low",
