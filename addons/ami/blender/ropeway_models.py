@@ -42,6 +42,9 @@ PIT = flat("rw_pit", (0.12, 0.12, 0.125), 0.9)
 SAFETY = flat("rw_safety", (0.75, 0.50, 0.06), 0.8)
 INSIDE = flat("rw_inside", (0.24, 0.20, 0.155), 0.9)
 BOARD = flat("rw_board", (0.78, 0.78, 0.74), 0.7)
+INSIDE_LOW = flat("rw_in_low", (0.15, 0.12, 0.09), 0.9)    # 駅の中の壁の腰と柱（夏の絵だけ）
+INSIDE_POST = flat("rw_in_post", (0.38, 0.30, 0.215), 0.9)
+HALL_LOW = flat("rw_hall_low", (0.36, 0.33, 0.27), 0.9)    # 駅舎の中の壁の腰
 NIGHTLAMP = flat("rw_lamp", (0.10, 0.10, 0.10), 0.4, "window_lit2")
 
 
@@ -53,9 +56,6 @@ def shell(curve, a0, a1, lo, hi, along="y"):
     """屋根の板: (横, z) の折れ線を、上へ lo〜hi ずらした間を埋めて、along の向きに押し出す"""
     pts = [(x, z + lo) for x, z in curve] + [(x, z + hi) for x, z in reversed(curve)]
     return ex_y(pts, a0, a1) if along == "y" else ex_x(pts, a0, a1)
-
-
-LOOK_INNER = None    # 精細化のラウンドの描き分けの口（夏だけ）: LOOK_INNER(m, 駅の種類) が、中の壁に部品を足す
 
 
 class Parts:
@@ -295,6 +295,27 @@ def _wall_lamps(m, side, plane):
     m.add("in_" + side, NIGHTLAMP, fbox(side, plane, u - 0.17, u + 0.17, 3.28, 3.72, -0.2, -0.02))
 
 
+def _timbered(m, walls, z0, z1, foot, low, post):
+    """中の壁を、柱 4 本と上下の梁で割り、腰（z0〜foot）を暗い色 low にする。walls は (面, 面の位置, 左右の端)。内側の面から中へ張る"""
+    for sd, plane, a, b in walls:
+        tag, w = "in_" + sd, 0.17
+        m.add(tag, low, fbox(sd, plane, a, b, z0, foot, -0.03, 0))
+        for i in range(4):
+            u = a + w + (b - a - 2 * w) * i / 3
+            m.add(tag, post, fbox(sd, plane, u - w, u + w, z0, z1, -0.08, 0))
+        m.add(tag, post, fbox(sd, plane, a, b, foot, foot + 0.28, -0.07, 0), fbox(sd, plane, a, b, z1 - 0.3, z1, -0.07, 0))
+
+
+def _station_timbers(m):
+    _timbered(m, [("e", 4.38, -MOUTH, 4.3), ("w", 4.38, -MOUTH, 4.3), ("n", 4.34, -4.3, 4.3)], 0.95, 5.6, 2.2, INSIDE_LOW, INSIDE_POST)
+
+
+def _hall_timbers(m):
+    _timbered(m, [("e", 3.9, -4.4, 3.8), ("w", 3.9, -4.4, 3.8), ("n", 3.9, -3.8, 3.8), ("s", 4.5, -3.8, 3.8)], 0.0, 3.7, 1.15, HALL_LOW, TIMBER_HI)
+    for sd, plane in (("n", 3.9), ("s", 4.5)):      # 妻の壁の三角の所の束
+        m.add("in_" + sd, TIMBER_HI, fpoly(sd, plane, [(-0.15, 3.7), (0.15, 3.7), (0.15, 5.8), (-0.15, 5.8)], -0.08, 0))
+
+
 def base_station(snow=False):
     """山麓の駅: 石の腰壁・しっくい・木の骨、茶色の切妻。1 マス"""
     m = Parts(snow)
@@ -328,8 +349,8 @@ def base_station(snow=False):
     m.add("face_s", NIGHTLAMP, fbox("s", F, -3.75, -3.3, 5.1, 5.45, 0.0, 0.1), fbox("s", F, 3.3, 3.75, 5.1, 5.45, 0.0, 0.1))
     _roof(m, ROOF_BROWN, ROOF_BROWN_HI, curve, -F - 0.35, 5.0)
     m.add("roof", SNOW if snow else TIMBER_HI, box(-0.24, 0.24, -F - 0.35, 5.0, 8.2, 8.48))
-    if LOOK_INNER and not snow:
-        LOOK_INNER(m, "base_station")
+    if not snow:
+        _station_timbers(m)
     return m
 
 
@@ -367,8 +388,8 @@ def summit_station(snow=False):
                                                   [(x - w, y0, zy(y0) + hi), (x + w, y0, zy(y0) + hi), (x + w, y1, zy(y1) + hi), (x - w, y1, zy(y1) + hi)])
         m.add("roof", GALV_HI, slab(-1.4, 2.6, 1.0, 0.1, 0.36))
         m.add("roof", SNOW if snow else PANE_SKY, slab(-1.1, 2.3, 0.72, 0.3, 0.42))
-    if LOOK_INNER and not snow:
-        LOOK_INNER(m, "summit_station")
+    if not snow:
+        _station_timbers(m)
     return m
 
 
@@ -400,6 +421,6 @@ def base_hall(snow=False):
     m.add("roof", SNOW if snow else TIMBER_HI, box(-0.24, 0.24, -4.95, 4.75, 6.35, 6.6))
     for x in (-3.4, 3.4):       # 入口の脇の植え込み
         m.add("n", SNOW if snow else flat("rw_shrub", (0.07, 0.17, 0.045), 0.9), box(x - 0.75, x + 0.75, Y + 0.1, Y + 0.65, 0, 0.6))
-    if LOOK_INNER and not snow:
-        LOOK_INNER(m, "base_hall")
+    if not snow:
+        _hall_timbers(m)
     return m

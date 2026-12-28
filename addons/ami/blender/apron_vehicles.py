@@ -16,13 +16,14 @@ from mathutils import Matrix
 from sheetlib import core as C
 
 import fishing as F
+import weathered_concrete as W
 
 M = 2.64                                     # 1 単位の m
 EDGE = 0.35                                  # 車の外の側面と升の辺の間（単位）
 VEHICLE_K = 1.2                              # 作業車の大きさの倍率（車庫と消防車は 1）
 GROUND_SHEET, GROUND_ROWS, GROUND_COL = "ami_apron.png", (3, 7), 9   # 敷くセル（十字）。行は夏・雪
 LAYOUTS = 4
-LOOK_ITEM = LOOK_FLOOR = None               # 精細化のラウンドの描き分けの口（夏だけ）: LOOK_ITEM(名前, k) は物を足し、LOOK_FLOOR(名前, layout, rgb, ground) は床の色を返す
+STATION_Y, DOORS = 4.85 - 7 / M, (0.4, 6.4)      # 消防車庫の中心の y（単位）と、シャッターの中心の x（m）
 
 # 雪: 面の法線の z・上の空の開き・まだらのノイズの、雪が無い所から積もる所への幅
 SNOW_FACE, SNOW_OPEN = (0.93, 0.98), (0.45, 0.65)
@@ -36,6 +37,7 @@ TYRE, GLASS, YELLOW, AMBER = (34, 35, 37), (44, 58, 72), (212, 170, 66), (220, 1
 STEP_LIGHT, STEP_DARK, LANDING = (226, 228, 224), (92, 98, 102), (172, 178, 181)
 RED, RED_DOOR, RED_DOOR_DK = (154, 54, 46), (138, 54, 48), (112, 46, 42)
 WALL, WALL_LOW, ROOF, ROOF_SEAM, TRIM = (222, 218, 206), (168, 166, 158), (150, 155, 156), (136, 141, 142), (236, 236, 230)
+WALL_JOINT = (169, 166, 157)                 # 車庫の壁の縦の目地
 PANE = (82, 96, 106)                         # 車庫の窓。夜に灯る窓（F.LAMP）と昼に見分けがつかない暗さ
 DOOR = (98, 112, 118)
 BAGS = ((58, 76, 112), (158, 66, 54), (92, 98, 102), (180, 144, 98), (118, 80, 56), (96, 112, 104))
@@ -214,7 +216,7 @@ def station(k):
     k.box(-6.3, 2.5, 7.0, 3.0, 2.2, 1.1, PALE)
     k.box(-6.3, 2.5, 8.1, 2.2, 1.5, 0.08, MID)
     k.box(6.4, 3.6, 7.0, 1.3, 1.3, 0.7, PALE)
-    for x in (0.4, 6.4):
+    for x in DOORS:
         k.box(x, -7.0, 0, 4.9, 0.24, 5.0, TRIM)
         k.box(x, -7.1, 0, 4.0, 0.24, 4.3, RED_DOOR)
         for i in range(1, 5):
@@ -236,6 +238,40 @@ def station(k):
     k.box(3.0, 7.0, 0, 2.3, 0.2, 2.95, TRIM)                               # 裏の通用口と小さな庇
     k.box(3.0, 7.08, 0, 1.7, 0.2, 2.65, DOOR)
     k.box(3.0, 7.4, 3.0, 2.7, 0.9, 0.2, GREY)
+
+
+def station_joints(k):
+    """壁の縦の目地。窓とシャッターに掛からない所に、壁から 2cm だけ出す"""
+    q = metres(k, 0, STATION_Y, 1)
+    w, low, over_door, top = 0.36, 0.92, 5.6, 6.48
+    for x, z in ((-9.1, low), (-3.0, low), (3.4, over_door), (9.3, low)):   # 正面
+        q.box(x, -7.0, z, w, 0.05, top - z, WALL_JOINT)
+    for x, z in ((-3.0, low), (3.0, 3.3)):                                  # 裏（右は通用口の庇の上から）
+        q.box(x, 7.0, z, w, 0.05, top - z, WALL_JOINT)
+    for s in (-1, 1):
+        for y in (-2.1, 2.1):
+            q.box(s * 10.0, y, low, 0.05, w, top - low, WALL_JOINT)
+
+
+def station_floor(layout, rgb, ground):
+    """車庫の前の床（エプロンの色 rgb）に、水の跡と、出入りするタイヤの跡を付ける"""
+    g, n = W.Grid(512), R.CELL
+    yy, xx = np.indices((n, n)) + 0.5
+    a, b = (xx - n / 2) / (6.4 * R.SCALE), (yy - F.CY) / (3.2 * R.SCALE)
+    x, y = (a + b) / 2, (a - b) / 2
+    for _ in range(layout):                                                # 置いた向き（90 度ずつ）を戻す
+        x, y = y, -x
+    at = tuple(np.clip(((v + 5) / 10 * g.n).astype(int), 0, g.n - 1) for v in (y, x))
+    wob, rub = g.noise(71, 1.7)[at], np.clip(0.8 + 0.35 * g.noise(72, 1.1)[at], 0.3, 1)
+    doors, front = [d / M for d in DOORS], STATION_Y - 7 / M
+    wet = np.maximum.reduce([1 - W.ramp(np.hypot((x - d) / 1.25, (y + 3.0) / 2.3) + 0.16 * wob, 0.75, 1.0) for d in doors])
+    wet = np.maximum(wet, 0.8 * (1 - W.ramp(np.hypot((x + 1.5) / 1.5, (y + 2.4) / 1.4) + 0.2 * wob, 0.7, 1.0)))   # 洗った水が詰所の前へ流れた所
+    run = front - y                                                        # まっすぐ出る跡と、左へ曲がって出る跡
+    paths = [x - d for d in doors] + [(x - doors[0] + 0.2 * run ** 2) / np.hypot(1, 0.4 * run)]
+    tyre = np.maximum.reduce([W.tyres(s, 0.40, 0.09, 0.2) for s in paths])
+    near = W.ramp(y, -4.85, -4.3) * (y < front + 0.1)                      # 升の辺の手前で消す
+    dv = -(14 * wet + 20 * tyre * rub) * near
+    return np.clip(np.rint(rgb + np.where(ground, dv, 0)[..., None]), 0, 255).astype(np.uint8)
 
 
 # ---------------------------------------------------------------- 置き方
@@ -263,14 +299,16 @@ def put_fuel(k):
 
 def put_fire(k):
     before = set(bpy.context.scene.objects)
-    station(metres(k, 0, 4.85 - 7 / M, 1))
+    station(metres(k, 0, STATION_Y, 1))
     for ob in set(bpy.context.scene.objects) - before:
         ob["snow"] = "roof"
-    for x in (0.4, 6.4):
+    for x in DOORS:
         fire_truck(metres(k, x / M, -4.85 + 5.0 / M, 1, -90))
 
 
 ITEMS = {"ami_ground_stairs": put_stairs, "ami_ground_carts": put_carts, "ami_ground_fuel": put_fuel, "ami_fire_station": put_fire}
+# 夏の絵だけに足す物と、床の汚れ（雪の絵では、除雪したエプロンのまま）
+SUMMER_PARTS, SUMMER_FLOOR = {"ami_fire_station": station_joints}, {"ami_fire_station": station_floor}
 ICON_COLS = {"ami_ground_stairs": 1, "ami_ground_carts": 1, "ami_ground_fuel": 1, "ami_fire_station": 0}   # 右に空けておく列（icons.py が書く）
 
 
@@ -327,8 +365,8 @@ def _kind(name, put, snow):
     def build(k):
         before = set(bpy.context.scene.objects)
         put(k)
-        if LOOK_ITEM and not snow:
-            LOOK_ITEM(name, k)
+        if name in SUMMER_PARTS and not snow:
+            SUMMER_PARTS[name](k)
         for ob in set(bpy.context.scene.objects) - before if snow else ():
             own, where = ob.data.materials[0], ob.get("snow", "car")
             if where != "none" and own.name not in dry:
@@ -374,7 +412,7 @@ def sheet(name, snow):
             if lamps is not None:
                 lit[at] = lamps
             rgb, solid = ground
-            out[at] = _compose(LOOK_FLOOR(name, layout, rgb, solid) if LOOK_FLOOR and not season else rgb, solid, item)
+            out[at] = _compose(SUMMER_FLOOR[name](layout, rgb, solid) if name in SUMMER_FLOOR and not season else rgb, solid, item)
     del F.KINDS[name]
     rgb, _ = R.finalize(out)
     rgb[lit] = F.LAMP                                                      # finalize は特殊色をずらすので、その後に塗る

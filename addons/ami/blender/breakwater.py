@@ -26,6 +26,7 @@ from sheetlib import core
 
 import fishing as F
 import quay
+import weathered_concrete as W
 
 HALF = core.TILE / 2
 
@@ -38,14 +39,20 @@ WALL_SNOW = ((0.33, 1.56), (0.30, 1.70), (-0.14, 1.73), (-0.20, 1.60))   # 上�
 FOOT = ((-0.70, 0.0), (-0.70, 0.012), (-1.04, 0.012), (-1.04, 0.0))      # 奥の辺の足元の影の線
 WALL_K = {"sea": 0.97, "top": 1.14, "edge": 0.62, "land": 0.86}         # 面の色（天端に対する倍率）
 FOOT_K, FOOT_SNOW = 0.38, (0.46, 0.48, 0.56)
-JOINT = (5.0, 0.16, 0.70)    # 打ち継ぎ目（間隔・幅・色の倍率）。天端の目地と同じ位置
+JOINT = (5.0, 0.16, 0.70)    # 雪の絵の打ち継ぎ目（間隔・幅・色の倍率）
 GRIME, GRIME_H, STREAK = 0.24, 0.75, 0.16   # 足元の汚れ（割合・高さ）と、縦の面の雨だれ
 REACH = 3.0                  # 影だけを落とす延長の長さ
 
 
-def _wall_material(face, zt, at=None):
-    return quay.concrete(f"ami_breakwater_{face}_{'stop' if zt else 'low'}", tuple(v * WALL_K[face] for v in quay.TOP), JOINT, "parapet" if at else None, at, rough=0.92,
-                         streak=STREAK if face in ("sea", "land") else 0.0, grime=GRIME, grime_z=(zt, zt + GRIME_H))
+def _wall_material(face, zt, snow):
+    """胸壁の面の材質。海の側は下の岸壁の壁と続くので、雪でも夏と同じ（ほかの面は、雪の絵では風合いを重ねない）"""
+    name, rgb = f"ami_breakwater_{face}_{'stop' if zt else 'low'}", tuple(v * WALL_K[face] for v in quay.TOP)
+    look = dict(rough=0.92, streak=STREAK if face in ("sea", "land") else 0.0, grime=GRIME, grime_z=(zt, zt + GRIME_H))
+    if snow and face != "sea":
+        return core.tiled_concrete_material(name, rgb, quay.AMP, 3.0, joint=JOINT, **look)
+    if face in ("top", "edge"):
+        return W.material(name, rgb, quay.AMP, W.flat, **look)
+    return W.material(name, rgb, quay.AMP, lambda: W.wall(False), zb=zt - quay.H, **look)
 
 
 def _prism(side, prof, t0, t1, z0):
@@ -83,7 +90,7 @@ def _caster(side, sign, zt, mat):
 def wall_parts(kind, sides, zt, snow):
     """quay.draw_cell に渡す水際の物: 水の側 sides の胸壁"""
     names = ["sea", "top", "edge", "land"]
-    mats = [_wall_material(f, zt, None if snow else dict(face=f, kind=kind, sides=sides, zb=zt - quay.H)) for f in names]
+    mats = [_wall_material(f, zt, snow) for f in names]
     foot = [core.material("ami_breakwater_foot_snow", FOOT_SNOW, 0.95) if snow else core.material("ami_breakwater_foot", tuple(v * FOOT_K for v in quay.TOP), 0.95)]
     layers = [([(d, z) for d, z, _ in WALL], mats, [names.index(f) for _, _, f in WALL])]
     if snow:
@@ -194,7 +201,7 @@ def _tower_cell(cell, paint, layout, snow):
     """1 つの向きのセル（RGBA。アルファは 0 か 255）と、ガラスの画素、塔の画素"""
     core.clear_models()
     side = core.TILE + 2 * quay.PAD
-    ground = core.mesh_object("ground", *core.box(0, 0, -0.5, side, side, 1.0), snow or quay.top_material("yard", name="lighthouse", layout=layout))
+    ground = core.mesh_object("ground", *core.box(0, 0, -0.5, side, side, 1.0), snow or quay.top_material("lighthouse", layout))
     body, rail, light, _ = PAINTS[paint]
     tower(Kit(place=Kit(layout).m @ Matrix.Scale(SCALE_K, 4)), body, rail, light)
     parts = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob is not ground]

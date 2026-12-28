@@ -15,6 +15,7 @@ from sheetlib import core as C
 from sheetlib.cells import _ground_mask, render_cell, spread_rows
 from sheetlib.sidewalk import PAVING_TH, SIDEWALK_H
 import sheet_rows
+import weathered_concrete as W
 
 SCALE, CELL, H, HALF = R.SCALE, R.CELL, C.H, C.TILE / 2
 CY = 128 * SCALE            # 天端の菱形の中心の行（建物・舗装とも dat のオフセット -64,-32）
@@ -23,12 +24,11 @@ PAD = 0.6                   # 隣へ続く辺で天端を延ばす量（菱形�
 KZ = math.sin(math.radians(60)) * C.PX_PER_UNIT / (6.4 * SCALE)  # 高さ 1 の物が、画面で地面のどれだけ奥に見えるか（x へ -KZ、y へ +KZ）
 RISER_K = (0.706, 0.717, 0.734)            # 日なたの水平な面の明るさ（反射率 1 あたり。空の色で青に寄る）
 SNOW_K = tuple(v + 0.15 for v in RISER_K)  # 雪の材質は発光 0.15 を持つ
-LOOK = None                 # 精細化のラウンドの描き分けの口（concrete の説明。None なら今の材質）
 OUT = {"S": (0, -1), "E": (1, 0), "N": (0, 1), "W": (-1, 0)}
 
-# 見た目（2026-12-27、#1638 で決めた値）: 青みを抜いた明るい灰、細い目地、無地の車止め、1 マスに 1 本の黒い係船柱と防舷材
+# 見た目（2026-12-27、#1638 で決めた値）: 青みを抜いた明るい灰、無地の車止め、1 マスに 1 本の黒い係船柱と防舷材。
+# 地の色・目地・汚れは weathered_concrete.py が重ねる（#1731）。JOINT は影を取る地面だけに使う
 TOP, AMP, JOINT = (0.648, 0.640, 0.618), 0.035, (5.0, 0.15, 0.74)
-WALL_JOINT = (5.0, 0.16, 0.70)
 STOP, STOP_W = (0.55, 0.545, 0.53), 0.62
 STOP_H = {"S": 0.44, "E": 0.44, "N": 0.78, "W": 0.78}   # 奥の辺は、縁に沿って出る pak の柵（約 6px）を隠す高さ
 BOLLARD, BOLLARD_K = (0.018, 0.019, 0.022), 0.80
@@ -38,7 +38,6 @@ RUBBER = (0.022, 0.022, 0.024)
 
 # 種類 → layout ごとの水の側。入り隅（inner）は、水が斜め向かいの升だけにある向き
 SIDES = {"straight": ("S", "E", "N", "W"), "corner": ("SE", "EN", "NW", "WS"), "inner": ("SE", "EN", "NW", "WS"), "stop": ("S", "E", "N", "W"), "end": ("SE", "EN", "NW", "WS")}
-READ = R.sheet_path         # 柵を隠すのに読むシートの場所（ラウンドで描かないシートは src/ から読めるように、口にしておく）
 PAVE_FULL = (3, 9)          # 舗装のシートの、四方へつながる升
 NEXT = {"E": (64, 32), "N": (64, -32), "W": (-64, -32), "S": (-64, 32)}  # 隣の升の、画面の上の位置（pak128 の画素）
 CLIP = 40                   # 端の版で、角の絵がセルの外へ出てよい画素の数（pak128 の数。胸壁の端が角の外へ 1〜2 列出る）
@@ -94,21 +93,25 @@ def _project(m):
     L.new(add.outputs[0], dst)
 
 
-def concrete(name, rgb, joint, part=None, at=None, **kw):
-    """岸壁のコンクリートの材質。part は描き分けの口（LOOK）に渡す面の種類（top・yard・pave・wall・side・parapet）、at は升の事情
-    （name = シート、kind、layout、sides = 水の側、zb = 壁の下端の高さなど）。part が None（雪の絵・影を取るだけの面）なら描き分けない"""
-    if LOOK and part:
-        return LOOK(name, rgb, joint, part, at or {}, **kw)
-    return C.tiled_concrete_material(name, rgb, AMP, 3.0, joint=joint, **kw)
+def top_material(name=None, layout=0, sides="", inner=False):
+    """天端の材質。name・layout は升の汚れの位置を決める名前と向き、sides・inner は水の側（weathered_concrete.stains）"""
+    return W.material("ami_quay_top", TOP, AMP, lambda: W.flat() * W.stains(name, layout, sides, inner), f"_{name}_{layout}", rough=0.95)
 
 
-def top_material(part=None, **at):
-    return concrete("ami_quay_top", TOP, JOINT, part, at, rough=0.95)
+def shadow_ground():
+    """影の形を取るためだけに描く地面の材質（絵には出ない）"""
+    return C.tiled_concrete_material("ami_quay_shadow", TOP, AMP, 3.0, joint=JOINT, rough=0.95)
 
 
-def paving_material(curb=False, **at):
-    """舗装（curb は縁石の帯）の材質。天端と同じ色と目地。at は荷さばき場の床の升の事情（歩道の舗装は渡さない）"""
-    m = concrete("ami_quay_curb" if curb else "ami_quay_pave", TOP, JOINT, "yard" if at else "pave", at, rough=0.95)
+def wall_material(zb, tide=True):
+    """水に面した壁の材質（夏も雪も同じ）。zb は壁の下端の高さ、tide は潮の線"""
+    return W.material("ami_quay_wall", tuple(v * 0.97 for v in TOP), AMP, lambda: W.wall(tide), f"_{zb:.2f}{'_tide' if tide else ''}", zb, rough=0.9)
+
+
+def paving_material(curb=False, name=None, layout=0):
+    """舗装（curb は縁石の帯）の材質。天端と同じ色と目地。name・layout を渡すと、升の汚れを足す（荷さばき場の床。歩道の舗装は渡さない）"""
+    m = W.material("ami_quay_curb" if curb else "ami_quay_pave", TOP, AMP, lambda: W.flat() * (W.stains(name, layout) if name else 1),
+                   f"_{name}_{layout}" if name else "", rough=0.95)
     if not m.get("quay"):
         m["quay"] = True
         _project(m)
@@ -126,8 +129,8 @@ def _paving_snow(snow):
     return m
 
 
-# 日の当たる坂の面（pak の灰 184）は、夜の段 4 で赤が 1 段上がり、平らな面（176）より赤く見える。1 段（8）下げて、面も目地も平らな面の段にそろえる（#1660）
-SLOPE_LIT = ((-8, -8, -8), (166, 255))
+# 日の当たる坂の面は平らな面より 1 段明るく、夜の段 4 で赤が 1 段上がって見える。1 段（8）下げて、面も目地も平らな面の段にそろえる（#1660）
+SLOPE_LIT = ((-8, -8, -8), (128, 255))
 SUMMER_SLOPE = {"up12": SLOPE_LIT, "up6": SLOPE_LIT}
 
 
@@ -224,12 +227,10 @@ def draw_cell(name, kind, layout, season, snow_material, parts=None):
     zt, zb = (H, 0.0) if dock else (0.0, -H)
     C.clear_models()
     snow = snow_material() if season else None
-    at = dict(name=name, kind=kind, layout=layout, sides=SIDES[kind][layout], zb=zb)
-    top = snow or top_material("top", **at)
+    top = snow or top_material(name, layout, SIDES[kind][layout], kind == "inner")
     e = {s: HALF if s in sides or (dock and s in "SE") else HALF + PAD for s in "SENW"}
     x0, x1, y0, y1 = -e["W"], e["E"], -e["S"], e["N"]
-    wall, side = (concrete(f"ami_quay_wall_{'stop' if dock else 'low'}", tuple(v * 0.97 for v in TOP), WALL_JOINT, None if season else part, at, rough=0.9)
-                  for part in ("wall", "side"))
+    wall = wall_material(zb, tide=dock)   # 建物の版の壁は石垣に隠れるので、潮の線は要らない
     block = C.mesh_object("block", *C.box((x0 + x1) / 2, (y0 + y1) / 2, (zt + zb) / 2, x1 - x0, y1 - y0, zt - zb), wall)
     block.data.materials.append(top)
     for p in block.data.polygons:
@@ -245,7 +246,7 @@ def draw_cell(name, kind, layout, season, snow_material, parts=None):
     else:
         obs = corner_stop(SIDES[kind][layout], zt, snow) if kind == "inner" else edge_parts(sides, zt, snow)
     if kind == "stop":
-        obs = obs + [side_face(sides, side)]
+        obs = obs + [side_face(sides, wall_material(zb, tide=False))]
     cell = f"{name}_{layout}{'_snow' if season else ''}"
     img = R.load_rgba8(render_cell(cell)).copy()
     dia = _ground_mask(None, None, CY - (LIFT if dock else 0))
@@ -374,7 +375,7 @@ def sheet(name, kind, snow, paving=None, stop=None, parts=None):
     cols = len(SIDES[kind])
     out = np.zeros((2 * CELL, (cols + (kind == "stop")) * CELL, 4), np.uint8)
     if kind != "stop":
-        pave, stops = (R.load_rgba8(READ(f"{n}.png")) for n in (paving, stop))
+        pave, stops = (R.load_rgba8(R.sheet_path(f"{n}.png")) for n in (paving, stop))
     for season in (0, 1):
         for layout, sides in enumerate(SIDES[kind]):
             img = draw_cell(name, kind, layout, season, snow, parts)

@@ -166,8 +166,10 @@ FAMILIES = {
                       "targets": ("ami_air_stop_large", "ami_air_stop_large_bridge", "ami_hangar_3x3", "ami_hangar_3x3_bay"), "module": "round_null"},
     # 漁港まわり（#1731）: 岸壁と同じコンクリートの物（岸壁・胸壁・消波ブロックの停留所・灯台・漁港の飾り・荷さばき場・明るいコンクリートの舗装）と、
     # 消防車庫、ロープウェイの駅の内壁。草の版（_grass）はコンクリートの床を持たないので入れない。
-    # 道路の属性の舗装（ami_sidewalk_concrete_road）は、舗装のシートの絵を使うので描かず、pak にだけ入れる
-    "harbor": {"dats": (*HARBOR, "ami_sidewalk_concrete_road"), "targets": HARBOR, "module": "round_harbor"},
+    # 道路の属性の舗装（ami_sidewalk_concrete_road）は、舗装のシートの絵を使うので描かず、pak にだけ入れる。
+    # ラウンド 1 で選んだ組は本番に入れた（weathered_concrete.py ほか。案は docs/records/2026-12-28_ami-harbor-refine-round1.md、
+    # 案のコードは "ami: add the harbor refine round (#1731)" のコミットの round_harbor.py）
+    "harbor": {"dats": (*HARBOR, "ami_sidewalk_concrete_road"), "targets": HARBOR, "module": "round_null"},
 }
 FAMILY = os.environ.get("AMI_FAMILY", "rail_ballast")
 if FAMILY not in FAMILIES:
