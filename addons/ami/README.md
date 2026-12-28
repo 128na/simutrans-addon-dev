@@ -408,7 +408,7 @@ python -X utf8 pack/build.py                                                    
 
        `--zips` を渡すと自分では組まず、組む段と照合の段は「流していない」になる（照合は CI が済ませている）。ほかが全部合格でも終了コードは 2 なので、段ごとの合否を見る（`--only` も同じ。後ろのコマンドを `&&` でつながない）。同じコミットから手元で組んだ zip は、中のファイルが同じでも SHA-256 が CI の zip と違う（日時などの zip の情報）。比べるときは中のファイルを比べ、説明には CI の zip の値を書く
        - 同じタグの push で、CI もゲームを動かす 5 段を流す（下の「ゲームを動かす検査を CI で流す」）。下書きは CI の検査を待たずにできるので、公開の前に結果を見る。手元と CI の結果が同じだと分かるまで、手元の検査をやめない
-    3. 下書きの説明を [ひな形](docs/release-notes-template.md) から書く（SHA-256 は残す）。**公開の前に、主の zip・旧描画位置の `-old.zip`・検証マップの `-checkmap.zip` の 3 つが下書きにそろったのを見る**（検証マップはゲームの検査が全部合格した後にだけ添わるので、抜けやすい）。そろってから公開する。このリポジトリはリリースの改ざん防止（immutable releases）が有効で（2026-12-28 に有効にした。`gh api repos/128na/simutrans-addon-dev/immutable-releases` が `enabled: true`）、**公開した版の zip とタグは変えられない**。zip の中身の直しは、版の番号を上げて出す。説明文の直しと、「確認中の版」から正式版への切り替えは公開の後もできる
+    3. 下書きの説明を [ひな形](docs/release-notes-template.md) から書く（SHA-256 は残す）。**公開の前に、主の zip・旧描画位置の `-old.zip`・検証マップの `-checkmap.zip` の 3 つが下書きにそろったのを見る**（検証マップはゲームの検査が全部合格した後にだけ添わるので、抜けやすい）。そろってから公開する。このリポジトリはリリースの改ざん防止（immutable releases）が有効で（2026-12-28 に有効にした。`gh api repos/128na/simutrans-addon-dev/immutable-releases` が `enabled: true`）、**公開した版の zip とタグは変えられない**。zip の中身の直しは、版の番号を上げて出す。説明文の直しと、プレリリース（確認中の版）から正式版への切り替えは公開の後もできる
   - **ゲームを動かす検査を CI で流す**（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)。`.github/workflows/addon-ami-game-check.yml`）: `beta`・`beta-old`・`save`・`save-old`・`checkmap` の 5 段を、Linux の OTRP（Xvfb の仮想の画面）で流す
     - 流れるのは、手で押したとき（GitHub の Actions の画面の「Run workflow」に、公開済みの版（例 `v1.10`）を入れる。前の版は、空なら 1 つ前の公開済みの版）と、版のタグを push したとき（組んだ zip で流す）だけ。PR ごと・main への push ごとには流さない
     - 時間は約 4 分半（v1.10、2026-12-25）。本体と pak128 はキャッシュし、無いときは用意に約 2 分足される
