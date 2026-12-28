@@ -36,7 +36,8 @@ ami_ground_carts air ground_vehicle - - - - -
 ami_ground_fuel air ground_vehicle - - - - -
 ami_ground_stairs air ground_vehicle - - - - -
 ami_guideway_footbridge road guideway_footbridge 橋 - - - 橋
-ami_guideway_footbridge_stairs canal guideway_footbridge 段 - - - 段
+ami_guideway_footbridge_stairs_left canal guideway_footbridge 段 - - 左 段左
+ami_guideway_footbridge_stairs_right canal guideway_footbridge 段 - - 右 段右
 ami_guideway_nopillar monorail way 60 - - 無 60無
 ami_guideway_signal monorail sign 信 - - - 信
 ami_guideway_station monorail platform 駅 - - - 駅

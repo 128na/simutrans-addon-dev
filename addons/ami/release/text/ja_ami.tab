@@ -1392,9 +1392,9 @@ ami_guideway_station
 ami_guideway_footbridge
 新交通の駅の橋（道路の上）（AMI）
 ami_guideway_footbridge_stairs_right
-新交通の駅の橋の階段（歩道の上・右へ降りる）（AMI。向きが逆なら回転の道具で 1 回）
+新交通の駅の橋の階段（歩道の上。橋を出て右へ降りる）（AMI。向きが逆なら回転の道具で 1 回）
 ami_guideway_footbridge_stairs_left
-新交通の駅の橋の階段（歩道の上・左へ降りる）（AMI。向きが逆なら回転の道具で 1 回）
+新交通の駅の橋の階段（歩道の上。橋を出て左へ降りる）（AMI。向きが逆なら回転の道具で 1 回）
 ami_guideway_signal
 新交通の信号機（AMI）
 ami_ropeway_tram
