@@ -94,6 +94,7 @@ sys.path.insert(0, os.path.join(_HERE, "..", "..", "..", "tools", "blender"))
 sys.path.insert(0, _HERE)  # Blender の --python は、スクリプトのディレクトリを探す先に入れない
 AMI_DIR = os.path.dirname(_HERE)
 import ami_dat  # noqa: E402  車庫の床の way の dat（配らない運河は dat を書かないので中身を作る）
+import close_upper  # noqa: E402  舗装の奥の辺（#1780）
 import catalog  # noqa: E402
 import check_lib  # noqa: E402  dat とセルの指定の読み方（車庫の床が下の way の絵を引く。#500）
 import run_checks  # noqa: E402  対象の引数の確かめ（#573）
@@ -2417,6 +2418,27 @@ ROAD_GRAIN_SHEETS = tuple(_n for _n in SHEETS if (_n in catalog.MARKINGS and cat
 for _n in ROAD_GRAIN_SHEETS:
     _kind = catalog.MARKINGS.get(_n, "")
     SHEETS[_n] = _road_grain(_n, SHEETS[_n], color=_kind.startswith("paving_"), turf=_kind in ("roundabout", "roundabout_b"))
+
+# 升いっぱいに舗装する建物は、奥の 2 辺を 1px 上へ延ばす（close_upper.py。#1780）。pak128 だけ
+def _close_upper(name, draw):
+    def run():
+        draw()
+        if R.LAYOUT or R.ONLY:
+            return
+        path = R.sheet_path(name + ".png")
+        rgba = R.load_rgba8(path).copy()
+        print(f"[sheet] {path} close_upper {close_upper.apply(rgba, close_upper.refs_of(name))}")
+        if (rgba[..., 3] == 255).all():
+            R.save_rgb(path, rgba[..., :3])
+        else:
+            R.save_rgba(path, rgba)
+    run.__wrapped__ = draw
+    return run
+
+
+if R.SCALE == 1:
+    for _n in close_upper.SHEETS:
+        SHEETS[_n] = _close_upper(_n, SHEETS[_n])
 
 if __name__ == "__main__":
     if R.SCALE != 1:
