@@ -2,7 +2,7 @@
 
     python -X utf8 pack/release.py --version beta.<n> --paks <build.py の KINDS の種類別の pak 全部（ami_rail_old 以外）>
     旧描画位置は別の zip: --version beta.<n>-old --paks ami_rail_old --readme release/readme_old.txt --no-thumbnail
-    KINDS の pak が --paks に無いと止まる（並べ忘れ。#422）。わざと減らすときは --omit <pak>... で指定する。
+    KINDS の pak（build.py の UNRELEASED を除く）が --paks に無いと止まる（並べ忘れ。#422）。わざと減らすときは --omit <pak>... で指定する。
     release/readme.txt の「主な中身」の pak の行が KINDS と合わないときも止まる（--check・check.sh も）。256 の zip は pak の一部だけなので見ない
 
 zip（work/release/ami-<版>.zip）の中身:
@@ -59,9 +59,9 @@ TEXTS = os.path.join(TEMPLATE, "text")
 GUIDE = os.path.join(TEMPLATE, "guide")
 GUIDE_LINE = re.compile(r"guide/(\w+\.png)")  # readme の置き方の画像の名前
 THUMBNAIL = os.path.join(HERE, "docs", "thumbnail", "thumbnail.png")
-from build import KINDS as BUILD_KINDS, OLD_PAK, SEPARATE_PAKS  # noqa: E402  配る pak の表は build.py の KINDS を引く（#422。写しを持たない）
+from build import KINDS as BUILD_KINDS, OLD_PAK, SEPARATE_PAKS, UNRELEASED  # noqa: E402  配る pak の表は build.py の KINDS を引く（#422。写しを持たない）
 
-KINDS = tuple(k[:-4] for k in BUILD_KINDS)  # pak の名前（拡張子なし）
+KINDS = tuple(k[:-4] for k in BUILD_KINDS if k not in UNRELEASED)  # 配る pak の名前（拡張子なし）。UNRELEASED は作るだけ（#1702）
 OLD = OLD_PAK[:-4]  # 旧描画位置（#26）。別の zip にするので、主の zip の並べ忘れの検査には入れない
 MAIN_KINDS = tuple(k for k in KINDS if k != OLD)
 PAK_LINE = re.compile(r"^\s+(ami_\w+)\.pak\s")  # readme の「主な中身」の pak の行
@@ -306,6 +306,9 @@ def main(argv=None):
     scaled = sheet_settings.SCALE != 1  # pak128 以外の大きさ: pak だけの zip（#266）
     if not scaled:
         check_readme(a.readme)  # pak を作り直す前に気づけるよう、pak を探すより先に見る
+    unreleased = [p for p in a.paks if p + ".pak" in UNRELEASED]
+    if unreleased:
+        sys.exit(f"[release] 配らない pak が --paks にある: {', '.join(unreleased)}（build.py の UNRELEASED。#1702）")
     if "ami" in a.paks and any(p in KINDS and p + ".pak" not in SEPARATE_PAKS for p in a.paks):  # ami に入らない pak（旧描画位置 #26・ロープウェイ #1513）は一緒に入れてよい
         sys.exit("[release] 全部入りの ami と種類別の pak を同時に入れると、同じ物を二重に読む")
     bad_omit = [p for p in a.omit if p not in MAIN_KINDS or p in a.paks]

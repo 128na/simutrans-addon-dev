@@ -1335,6 +1335,12 @@ ami_ropeway_summit
 Ropeway summit station\n\n(AMI)
 ami_ropeway_hall
 Ropeway station hall\n\n(AMI)
+ami_guideway_way
+New transit guideway (AMI)
+ami_guideway_nopillar
+New transit guideway, no pier (AMI)
+ami_guideway_car
+New transit car (AMI)
 ami_ropeway_tram
 Aerial tram cabin (AMI)
 ami_ropeway_cabin
