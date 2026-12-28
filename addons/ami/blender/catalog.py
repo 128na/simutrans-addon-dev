@@ -477,6 +477,8 @@ SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrin
 # 町の寺の本堂（#1716。ADR 0062）: type=cur の 2x2。名前 → 1 マスの費用（cost の値。100 が 1 cr）。向きは 4 つ（正面が南・東・北・西）。
 # 足元は白砂で、#1715 の白砂の境内に置く
 TEMPLE_BUILDINGS = {f"{PREFIX}temple_hall": 40000}
+# 寺の鐘楼（#1719。ADR 0062）: type=cur の 1x1。名前 → 費用（同じ単位）。向きは 4 つ（正面が南・東・北・西）。足元は本堂と同じ白砂。描くのは blender/belfry.py
+BELFRY_BUILDINGS = {f"{PREFIX}temple_belfry": 20000}
 # 町家と、茶屋・土産物屋（#1718。ADR 0062）: type=cur の 1x1。名前 → machiya.py の kind。向きは 4 つ（正面が南・東・北・西）。横に並べると軒がつながる
 MACHIYA_BUILDINGS = {**{f"{PREFIX}machiya_{_k}": _k for _k in ("plaster", "board", "low")}, **{f"{PREFIX}shop_{_k}": _k for _k in ("teahouse", "souvenir")}}
 MACHIYA_COST = 60000   # cost の値（100 が 1 cr）。素木の社殿・2 階建ての旅館と同じ
@@ -900,6 +902,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("fishing_", NameKind("canal", "漁港の飾り", speed=False)),  # #1643
     ("ryokan_", NameKind("road", "旅館", speed=False)),  # 和風の旅館（#1508）
     ("shrine_", NameKind("road", "社殿", speed=False)),  # 山の小さな神社の社殿（#1510）
+    ("temple_belfry$", NameKind("road", "鐘楼", speed=False)),  # 寺の鐘楼（#1719）
     ("temple_", NameKind("road", "本堂", speed=False)),  # 町の寺の本堂（#1716）
     ("machiya_", NameKind("road", "町家", speed=False)),  # 町家（#1718）
     ("shop_", NameKind("road", "店", speed=False)),  # 茶屋と土産物屋（#1718）
