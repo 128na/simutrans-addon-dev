@@ -1,9 +1,14 @@
 """check_flat.py（のっぺりした面の割合。#1735）が、平らに塗った絵で落ち、背景を面に数えず、一覧の書き漏れで落ちるか。"""
+import contextlib
+import io
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "checks"))
 import check_flat  # noqa: E402
@@ -56,6 +61,60 @@ class Shares(unittest.TestCase):
         a[10:40, 10:40] = GREY
         self.assertEqual(check_flat.shares(a), (None, None))
         self.assertEqual(check_flat.shares(sheet()), (None, None))
+
+
+class Thresholds(unittest.TestCase):
+    """しきい値の前後。値を変えたら、根拠（pak-image-color.md）と合わせて直す"""
+
+    def painted(self, colors, size=100):
+        """縦の 1 画素の縞で colors（明るさ）を順に塗った size 四方の面の (夏, 雪)"""
+        a = sheet()
+        for x in range(size):
+            v = colors[x % len(colors)]
+            a[10:10 + size, 10 + x] = (v, v, v, 255)
+        return check_flat.shares(a)
+
+    def test_standard_deviation(self):
+        self.assertEqual(self.painted((100, 103))[0], 1.0)  # 標準偏差 1.47
+        self.assertEqual(self.painted((100, 104))[0], 0.0)  # 1.96
+
+    def test_face_width(self):
+        self.assertEqual(self.painted((100, 160))[0], 0.0)
+        self.assertEqual(self.painted((100, 161)), (None, None))
+
+    def test_snow_border(self):
+        self.assertEqual(self.painted((189,)), (1.0, None))
+        self.assertEqual(self.painted((191,)), (None, 1.0))
+
+    def test_smallest_face(self):
+        self.assertEqual(self.painted((150,), 43)[0], 1.0)  # 窓 1521
+        self.assertIsNone(self.painted((150,), 42)[0])  # 1444
+
+    def test_stop(self):
+        self.assertEqual(check_flat.judge([("x", 0.30, None)], {})[0], [])
+        self.assertEqual(len(check_flat.judge([("x", 0.3001, None)], {})[0]), 1)
+
+
+class Main(unittest.TestCase):
+    """入口の終了コード（check.sh が見る物）"""
+
+    def run_main(self, listed):
+        with tempfile.TemporaryDirectory() as d:
+            a = sheet()
+            a[10:110, 10:110] = GREY
+            Image.fromarray(a).save(Path(d) / "x.png")
+            path = Path(d) / "check_flat.txt"
+            path.write_text(listed, encoding="utf-8")
+            with mock.patch.object(check_flat, "SRC", Path(d)), mock.patch.object(check_flat, "LIST", path), \
+                    contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO(), encoding="utf-8")):
+                return check_flat.main(["--jobs", "1"])
+
+    def test_exit_code(self):
+        self.assertEqual(self.run_main(""), 1)
+        self.assertEqual(self.run_main("x 平ら 試し\n"), 0)
+        self.assertEqual(self.run_main("x 直す #1 試し\n"), 0)
+        self.assertEqual(self.run_main("x 直す 試し\n"), 1)
+        self.assertEqual(self.run_main("x 平ら 試し\ny\n"), 1)
 
 
 class List(unittest.TestCase):

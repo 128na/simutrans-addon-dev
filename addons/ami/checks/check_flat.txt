@@ -25,7 +25,7 @@ ami_quay_wall_stop_right 直す #1731 漁港の岸壁（コンクリートの地
 ami_lighthouse_red 直す #1731 漁港の灯台
 ami_lighthouse_white 直す #1731 漁港の灯台
 ami_ropeway_hall 直す #1731 ロープウェイの駅舎の内壁
-ami_maglev_tube_cover 平ら 滑らかな半透明のチューブの覆い
+ami_maglev_tube_cover 平ら ガラス風の水色に滑らかに塗ったチューブの覆い
 ami_sidewalk_concrete 直す #1731 淡いコンクリートの舗装（漁港と同じ材質）
 ami_sidewalk_concrete_road 直す #1731 淡いコンクリートの舗装（漁港と同じ材質）
 ami_pier_rail 直す #1741 橋脚の壁面
