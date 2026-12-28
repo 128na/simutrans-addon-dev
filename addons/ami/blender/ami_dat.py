@@ -988,8 +988,9 @@ def power_line_dat_text(name):
 # 本物のモノレールの way の上に引いても置き換わらない（simtool.cc の calc_route の set_keep_existing_faster_ways）。本体の既定のモノレールの way の
 # 候補にはなるが、既定はモノレールのタブを出すかの判断にしか使われない（bauer/wegbauer.cc の set_default、gui の default_monorail）。費用と維持費は今の同じ電圧の送電線と同じ
 POWER_SCENIC_VALUES = {"66": dict(intro_year=1911, cost=20000, maintenance=15, topspeed=1),
-                       "275": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1)}
-POWER_SCENIC_TOWER_COST = {"66": 8000, "275": 14000}
+                       "275": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1),
+                       "275high": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1)}
+POWER_SCENIC_TOWER_COST = {"66": 8000, "275": 14000, "275high": 14000}
 # dat のキー → シートの (行, 列)。夏の行に 4 を足すと雪（power_scenic.py の CELLS）。斜めの列の絵は、曲がりと同じ鉄塔
 POWER_SCENIC_KEYS = tuple((k, r, c) for k, r, c in POWER_LINE_KEYS if not k.startswith("diagonal")) + tuple(
     (f"diagonal[{d}]", 1, c) for d, c in (("ne", 4), ("nw", 5), ("se", 6), ("sw", 7)))
