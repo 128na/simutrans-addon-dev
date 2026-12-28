@@ -71,6 +71,7 @@
     src/ami_temple_hall.png  町の寺の本堂（2×2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
     src/ami_machiya_<版>.png・ami_shop_<版>.png  町家（plaster・board・low）と茶屋・土産物屋（向き 4 つ、夏・雪と足元の光。machiya.py・wa_parts.py。#1718）
+    src/ami_dozo_<版>.png  土蔵（namako・yakisugi。向き 4 つ、夏・雪。dozo.py。#1788）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
     src/ami_sidewalk_bridge_stairs.png       歩道橋（階段で高架の歩道へ上がる。中間と端 4 種、夏・雪と手前の絵。sidewalk_stairs_bridge.py。#1596）
@@ -138,6 +139,7 @@ import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510�
 import temple  # noqa: E402  町の寺の本堂（#1716）
 import belfry  # noqa: E402  寺の鐘楼（#1719）
 import machiya  # noqa: E402  町家と茶屋・土産物屋（#1718）
+import dozo  # noqa: E402  土蔵（#1788）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
 import sidewalk_stairs_bridge  # noqa: E402
 import suspension_bridge  # noqa: E402
@@ -2060,6 +2062,9 @@ for _name in catalog.BELFRY_BUILDINGS:
 # 町家と茶屋・土産物屋（#1718）: 名前ごとに 1 枚（machiya.py。列 = 向き 4 つ、行 = 夏・雪と、足元の光の夏・雪）
 for _name, _kind in catalog.MACHIYA_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: machiya.sheet(n, k))(_name, _kind)
+# 土蔵（#1788）: 名前ごとに 1 枚（dozo.py。並びは町家と同じ）
+for _name, _kind in catalog.DOZO_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: dozo.sheet(n, k))(_name, _kind)
 # 胸壁つきの岸壁と灯台（#1646。breakwater.py）。出角と入り隅は舗装と胸壁つきの停留所の版を読むので、render_after.py で後に描く
 SHEETS[catalog.QUAY_WALL_STOP] = lambda: breakwater.wall_sheet(catalog.QUAY_WALL_STOP, "stop", ROAD_SNOW)
 for _name, _kind in catalog.QUAY_WALL_BUILDINGS.items():
