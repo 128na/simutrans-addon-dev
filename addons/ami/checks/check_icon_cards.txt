@@ -21,6 +21,7 @@ ami_airport_concourse_diagonal air station 斜 - - - 斜
 ami_airport_concourse_diagonal_end air station 先 - - - 先
 ami_airport_concourse_diagonal_fill air station 隅 - - - 隅
 ami_airport_concourse_diagonal_joint air station 折 - - - 折
+ami_airport_concourse_diagonal_joint_left air station 左 - - - 左
 ami_airport_concourse_end air station 突 - - - 突
 ami_airport_concourse_t air station 丁 - - - 丁
 ami_airport_lounge air station 待 - - - 待

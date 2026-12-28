@@ -1200,7 +1200,9 @@ ami_airport_concourse_diagonal
 ami_airport_concourse_diagonal_fill
 空港の搭乗棟（斜めの隅の半分。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_concourse_diagonal_joint
-空港の搭乗棟（まっすぐと斜めの継ぎ目。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+空港の搭乗棟（まっすぐと斜めの継ぎ目・右へ曲がる。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_concourse_diagonal_joint_left
+空港の搭乗棟（まっすぐと斜めの継ぎ目・左へ曲がる。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_concourse_diagonal_end
 空港の搭乗棟（斜めの先端。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_terminal_hall

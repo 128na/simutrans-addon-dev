@@ -1,4 +1,4 @@
-# AMI: ami_airport_concourse_diagonal_joint（CC BY 4.0）。大型空港のまっすぐの棟から斜めの棟への継ぎ目。空港の駅の隣に建てる付属の建物。シートは blender/render.py が描く（sheetlib の airport_terminal.py）
+# AMI: ami_airport_concourse_diagonal_joint（CC BY 4.0）。大型空港のまっすぐの棟から斜めの棟への継ぎ目（右へ曲がる）。空港の駅の隣に建てる付属の建物。シートは blender/render.py が描く（sheetlib の airport_terminal.py）
 obj=building
 name=ami_airport_concourse_diagonal_joint
 copyright=AMI (CC BY 4.0)
