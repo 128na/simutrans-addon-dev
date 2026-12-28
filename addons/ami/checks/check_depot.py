@@ -50,9 +50,9 @@ TALL = {"ami_hangar_3x3", "ami_hangar_3x3_bay", "ami_rail_station_glass", "ami_r
 # 線路をまたぐ橋の高さ（手前の絵の上端は y9）の 1 つの建物（#1330）は、六角形は見ず、本体が段を数える奥の絵の上端だけを見る（名前 → 上端の下限。pak128 の数）。
 # 今の上端は y22 で 2 段。これより上だと 3 段になり、docs/objects/station.md の高架の説明が合わなくなる
 # 都市の駅の建物の庇と柱（#1455）も同じ見方にする。上端は y28〜33 で 2 段。3 段になると、上に高架を引けるという説明が合わなくなる
-BACK_TOP = {"ami_rail_footbridge": 17, "ami_rail_footbridge_reverse": 17, "ami_rail_station_colonnade": 17,
-            # 大型空港の斜めの搭乗棟（#1768）は升の角を通るので六角形は見ない。上端 y28 は本体の段の数 (64 - 上端) / 16 の切り捨てで 2 段のまま
-            **{f"ami_airport_concourse_diagonal{k}": 28 for k in ("", "_fill", "_joint", "_end")}}
+BACK_TOP = {"ami_rail_footbridge": 17, "ami_rail_footbridge_reverse": 17, "ami_rail_station_colonnade": 17}
+# 大型空港の斜めの搭乗棟（#1768）は、屋根の縁が上端 y28 に出る。本体の段の数 (64 - 上端) / 16 の切り捨てで 2 段のまま。六角形の外の画素は OVERHANG で見る
+LOW_TOP = {f"ami_airport_concourse_diagonal{k}": 28 for k in ("", "_fill", "_joint", "_end")}
 # 地面の舗装の建物（名前で限る）: 過走帯の舗装は、空港の way（建物より 1px 下に描く）と隙間なくつなぐため、六角形の下の辺から 1px 出る（#1216）。
 # 下へ出るのは地面の舗装の縁だけで、上に積む箱と重ならない。1 の判定だけを 1px（256 は 2px）緩め、2・3 はそのまま見る
 # 空港の地上の作業車（#1693）は、エプロンの升の絵をそのまま地面に敷くので、way のエプロンと同じく下の辺から 1px 出る（blender/apron_vehicles.py）
@@ -66,6 +66,7 @@ FULL_GROUND_STANDS = {"ami_air_stop_large", "ami_air_stop_large_bridge", "ami_ra
                       *(f"ami_airport_terminal_{k}" for k in ("main", "annex", "annex_solar", "deck", "corner", "corridor")),
                       "ami_airport_lounge",
                       # 大型空港の通路（#1768。升いっぱいに舗装を敷く）
+                      *(f"ami_airport_concourse_diagonal{k}" for k in ("", "_fill", "_joint", "_end")),
                       *(f"ami_airport_concourse{k}" for k in ("", "_end", "_t", "_corner"))}
 # 相対式の手前のホーム（frontimage）: 手前の道路との間に地面の線が出ないよう、下の辺の同じ画素まで側面の色で塗る（#1305。sheetlib/rail_platform.py の _fill_platform_edge）
 # 上屋つきのホーム 7 物（木の上屋、都市型の折板・明かり取り（#1451）と、その階段・エスカレーター（#1452））
@@ -77,7 +78,8 @@ FRONT_EDGE_PLATFORMS = {"ami_rail_platform", *CANOPIES}
 # 料金所は、屋根を隣のタイルの料金所とつなぐため横へ約 2px 重ねる（#1353。sheetlib/tollgate.py の LAP）。奥の端の延ばした分が箱の斜めの辺の外へ出る
 # 胸壁つきの岸壁の停留所は、胸壁の端がタイルの左右の角の外へ 1〜2 列出る（#1646。続く胸壁の上に重なる所で、ゲームの画面で欠けは無かった）
 # 消波ブロックの停留所は、ブロックが水の側へ張り出し、端の版は出角の角の升まで覆う（#1650。wave_blocks.py。ゲームの画面で、貨物船と隣の升との重なりに欠けは無かった）
-OVERHANG = {**{n: 4 for n in CANOPIES}, "ami_rail_station": 26, "ami_quay_wall_stop": 9,
+OVERHANG = {"ami_airport_concourse_diagonal": 40, "ami_airport_concourse_diagonal_fill": 26, "ami_airport_concourse_diagonal_end": 26,
+            "ami_airport_concourse_diagonal_joint": 53, **{n: 4 for n in CANOPIES}, "ami_rail_station": 26, "ami_quay_wall_stop": 9,
             # 出角の隣の端の版（#1681。quay.py の end_sheet）: 手前の絵が、隣の出角の升まるごとを覆う（角の升は空ける。ゲームの画面で欠けは無かった）
             "ami_quay_stop_left": 5136, "ami_quay_stop_right": 5136, "ami_quay_wall_stop_left": 5232, "ami_quay_wall_stop_right": 5232,
             "ami_quay_light_stop": 12,  # 灯つきの岸壁（#1659）: 雪の灯器の上の雪が、箱の斜めの辺の外へ出る（ゲームの画面で欠けは無かった）
@@ -197,7 +199,7 @@ def main(src):
                 continue
             if out > overhang(o, key) * SCALE * SCALE:
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} に、箱の六角形の外の画素が {out} ある")
-            box_top = SLOPE_TOP if levels else BOX_TOP
+            box_top = SLOPE_TOP if levels else LOW_TOP.get(o["name"], BOX_TOP // SCALE) * SCALE
             if key.startswith("backimage[") and top is not None and top < box_top:
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上端が y{top}（y{box_top} より上。建物の高さが 2 段を超える）")
     for e in errors:

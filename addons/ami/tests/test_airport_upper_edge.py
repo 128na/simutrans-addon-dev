@@ -34,7 +34,9 @@ class UpperEdge(unittest.TestCase):
                     sheets[sheet] = read_rows(path, read_rows(path, 1)[1])[2]
                 dx, dy = offset_of(value)
                 mask = [opaque_mask(sheets[sheet][r * CELL + y - dy][c * CELL * 3:(c + 1) * CELL * 3]) for y in range(64, 97)]
-                miss = [x for x in range(128) if not mask[upper_row(x) - 64][x - dx] and mask[upper_row(x) - 63][x - dx]]
+                # 1 升の棟は端の行が全部不透明。中央棟は奥の升が透けるので、下の行がある列だけを見る
+                hall = o["name"] == "ami_airport_terminal_hall"
+                miss = [x for x in range(128) if not mask[upper_row(x) - 64][x - dx] and (not hall or mask[upper_row(x) - 63][x - dx])]
                 if miss:
                     bad.append(f"{o['name']} {key}: 列 {miss[:4]}（{len(miss)} 画素）")
                 checked += 1
