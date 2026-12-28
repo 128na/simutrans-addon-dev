@@ -49,9 +49,9 @@ NOSE = flat("gfb_nose", (0.72, 0.72, 0.69), 0.8)
 
 
 def _roof_tag(mat):
-    """屋根は奥の絵にも置く（手前の絵が上に重なるので見た目は同じ）。本体は建物の高さを奥の絵だけから数えるので、
+    """屋根の軒の縁は奥の絵にも置く（手前の絵が上に重なるので見た目は同じ）。本体は建物の高さを奥の絵だけから数えるので、
     無いと 0 段になって、高架の線路や橋を橋の中に通せる（building_desc.cc の get_drawn_height。3 段 = 上端 y16）"""
-    return "roof" if mat in (ROOF, EDGE, EDGE_SNOW) else "front"
+    return "roof" if mat in (EDGE, EDGE_SNOW) else "front"
 
 
 def _span(m):
