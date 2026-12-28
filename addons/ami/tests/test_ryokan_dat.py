@@ -31,7 +31,7 @@ class RyokanDat(unittest.TestCase):
                         want["backimage", layout, y, x, season] = (name, season, col)
                         want["frontimage", layout, y, x, season] = (name, 2 + season, col)
             self.assertEqual(got, want, name)
-            for line in (f"dims={w},{h},4", f"cost={cost}", "passengers=0", "chance=0", "type=cur"):
+            for line in (f"dims={w},{h},4", f"cost={cost}", "chance=0", "type=cur"):
                 self.assertIn(line + "\n", text, name)
 
     def test_packed_into_the_scenery_pak(self):

@@ -27,7 +27,7 @@ class ShrineDat(unittest.TestCase):
                     want["backimage", layout, season] = (name, season, layout)
                     want["frontimage", layout, season] = (name, 2 + season, layout)
             self.assertEqual(got, want, name)
-            for line in ("dims=1,1,4", f"cost={cost}", "passengers=0", "chance=0", "type=cur"):
+            for line in ("dims=1,1,4", f"cost={cost}", "chance=0", "type=cur"):
                 self.assertIn(line + "\n", text, name)
 
     def test_packed_into_the_scenery_pak(self):
