@@ -99,6 +99,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 岸壁の護岸と明るいコンクリートの舗装 | `ami_quay_stop`（直線の岸の船の停留所）・`ami_quay_stop_left`・`ami_quay_stop_right`（出角の隣に置く端の版。#1681）・`ami_quay_cargo_stop`（旅客・郵便・貨物を扱う直線の版）・`ami_quay_boat_stop`（漁船が横付けした直線の版。#1691）・`ami_quay_straight`・`ami_quay_corner`・`ami_quay_inner`（名所の建物。公共事業者）と、歩道の舗装 `ami_sidewalk_concrete`・`…_road`。海岸の坂を天端の平らな岸壁にする。#1638・ADR 0058・0059。[「作り」](docs/objects/quay.md) |
 | 胸壁つきの岸壁と小さな灯台 | `ami_quay_wall_stop`（直線の岸の船の停留所）・`ami_quay_wall_stop_left`・`ami_quay_wall_stop_right`（出角の隣に置く端の版。#1681）・`ami_quay_wall_corner`・`ami_quay_wall_inner`（名所の建物）と `ami_lighthouse_red`・`ami_lighthouse_white`（1×1 の名所の建物。公共事業者。4 向き）。防波堤の外海の側と堤の先端に置く。#1646。[「作り」](docs/objects/quay.md) |
 | 空港の作業車と消防車庫 | `ami_ground_stairs`（タラップ車）・`ami_ground_carts`（手荷物の台車）・`ami_ground_fuel`（給油車と電源車）は駅の付属の建物。`ami_fire_station`（消防車庫）は名所の建物。どれも 1×1、4 向き、夏・雪。足元はエプロン。#1693・ADR 0060。[「作り」](docs/objects/airport.md#空港の地上の作業車と消防車庫1693) |
+| 大型空港のターミナル | `ami_airport_concourse{,_end,_t,_corner}`（両側が駐機場の搭乗棟）・`ami_airport_terminal_hall`（4×3 升の中央棟）。駅の付属の建物。pak128 だけ。[「作り」](docs/objects/airport.md#大型空港の搭乗棟と中央棟1768)。#1768 |
 | 駐機場の照明塔 | `ami_apron_light`（空港の道に重ねる way-object。升の奥の角の投光器の柱と、升の中の光。#1694・ADR 0060。[「作り」](docs/objects/airport.md#駐機場の照明塔1694)） |
 | 岸壁の照明 | `ami_sidewalk_light_quay`（舗装に重ねる歩道の way-object）・`ami_quay_light_stop`（直線の岸壁に柱を載せた船の停留所）。#1659・ADR 0058。[「作り」](docs/objects/quay.md#岸壁の照明1659) |
 | 消波ブロック | `ami_wave_stop`・`ami_wave_stop_left`・`ami_wave_stop_right`（直線の岸の船の停留所。左右は出角の隣に置く端の版）。#1650・ADR 0058。[「作り」](docs/objects/quay.md#消波ブロック1650) |

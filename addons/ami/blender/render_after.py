@@ -3,6 +3,7 @@
 render.py で、描くときに別の対象のシートを読む物を足したら、ここに足す。Blender は使わない。
 """
 import catalog
+import sheet_rows
 import sheet_settings
 
 AFTER = {}
@@ -94,8 +95,8 @@ if sheet_settings.SCALE == 1:
     for _d in (d for d in catalog.DEPOTS if d.name not in catalog.NOT_DISTRIBUTED):
         AFTER[_d.name] = (catalog.DEPOT_FLOOR_WAYS[_d.kind],)
 # 建物の地面の舗装は、歩道 ami_sidewalk_tile の全つながりの升の画素を写す（#1597。sheetlib の tile_paving.py）
-# 空港の付属の建物（#1692）は道の側が歩道。待合の地面はエプロンだけなので入れない。pak128 だけに描く
-AIRPORT_PAVED = tuple(n for n, kind in catalog.AIRPORT_TERMINALS.items() if kind != "lounge") if sheet_settings.SCALE == 1 else ()
+# 空港の付属の建物（#1692）と大型空港の中央棟（#1768）は道の側が歩道。待合と両側が駐機場の棟の地面はエプロンだけなので入れない。pak128 だけに描く
+AIRPORT_PAVED = (*(n for n, kind in catalog.AIRPORT_TERMINALS.items() if kind not in sheet_rows.AIR_BUILDING_APRON_KINDS), catalog.AIRPORT_HALL) if sheet_settings.SCALE == 1 else ()
 SIDEWALK_PAVED = (*catalog.VIADUCT_BUILDINGS, *catalog.DECK_ELEVATORS, *catalog.RAIL_STATION_BUILDINGS, *AIRPORT_PAVED)  # この一覧の物。検査は tests/test_building_paving.py
 for _n in SIDEWALK_PAVED:
     _after(_n, catalog.sidewalk("tile"))

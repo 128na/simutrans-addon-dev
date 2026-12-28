@@ -13,12 +13,17 @@
 色 tram 214,160,0 140,92,0
 ami_air_stop_large air airport_stand - - - - -
 ami_air_stop_large_bridge air airport_stand 橋 - - - 橋
+ami_airport_concourse air station 直 - - - 直
+ami_airport_concourse_corner air station 曲 - - - 曲
+ami_airport_concourse_end air station 突 - - - 突
+ami_airport_concourse_t air station 丁 - - - 丁
 ami_airport_lounge air station 待 - - - 待
 ami_airport_terminal_annex air station 別 - - - 別
 ami_airport_terminal_annex_solar air station 陽 - - - 陽
 ami_airport_terminal_corner air station 角 - - - 角
 ami_airport_terminal_corridor air station 廊 - - - 廊
 ami_airport_terminal_deck air station 展 - - - 展
+ami_airport_terminal_hall air station 中 - - - 中
 ami_airport_terminal_main air station 本 - - - 本
 ami_apron air way 15 - - - 15
 ami_apron_light air wall 灯 - - - 灯
