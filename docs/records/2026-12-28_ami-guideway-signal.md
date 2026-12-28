@@ -31,3 +31,9 @@
 
 - 通行の設定を右側にした地図。車両オフセット量 +16 の軌道で撮っただけ（`offset_left=0` で左右の絵の差し替えは無い）
 - 坂。新交通の軌道は坂を作らない作り方
+
+## 画像
+
+![信号の場面](2026-12-28_ami-guideway-signal-images/signal_scenes.png)
+
+![町並みの中の新交通](2026-12-28_ami-guideway-signal-images/town.png)
