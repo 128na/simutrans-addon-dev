@@ -22,6 +22,17 @@ function way_at(x, y, wt, elev) {
   return null;
 }
 
+// 停留所を建てるタイル。高架の way（新交通の高架駅。#1703）は地面より上の段にある。地面に way が無ければ上の段を探し、どこにも無ければ地面
+function stop_tile(x, y) {
+  local t0 = square_x(x, y).get_ground_tile();
+  if (t0.has_ways()) return t0;
+  for (local dz = 1; dz <= 3; dz++) {
+    local t = square_x(x, y).get_tile_at_height(t0.z + dz);
+    if (t != null && t.has_ways()) return t;
+  }
+  return t0;
+}
+
 function run(c, ox, oy) {
   local op = c[0];
   if (op == "S") note("set_slope " + c[1] + "," + c[2], command_x.set_slope(pl, g(ox + c[1], oy + c[2]), c[3]));
@@ -53,7 +64,7 @@ function run(c, ox, oy) {
   else if (op == "ST") {
     local d = building_desc_x(c[3]);
     if (!d.is_valid()) { note("desc", "desc missing: " + c[3]); return; }
-    local p = g(ox + c[1], oy + c[2]);
+    local s = stop_tile(ox + c[1], oy + c[2]), p = coord3d(s.x, s.y, s.z);
     note("build_station " + c[1] + "," + c[2], c[4] < 0 ? command_x.build_station(pl, p, d) : command_x.build_station(pl, p, d, c[4]));
   }
   else if (op == "DP") note("build_depot", command_x.build_depot(pl, g(ox + c[1], oy + c[2]), building_desc_x(c[3])));
@@ -105,7 +116,7 @@ function read(k, ox, oy, zbase) {
     return wa.is_crossing() && wb.is_crossing() ? null : "no crossing";
   }
   if (kind == "depot" || kind == "building") {
-    local o = kind == "building" ? t.find_object(mo_building) : null;
+    local o = kind == "building" ? stop_tile(x, y).find_object(mo_building) : null;
     if (kind == "depot") foreach (m in [mo_depot_rail, mo_depot_road, mo_depot_tram, mo_depot_monorail, mo_depot_water, mo_depot_maglev, mo_depot_narrowgauge, mo_depot_air]) if (o == null) o = t.find_object(m);
     return name_of(o) == n ? null : "tile has " + name_of(o);
   }

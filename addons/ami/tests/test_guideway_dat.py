@@ -1,7 +1,8 @@
-"""新交通（ami_guideway_*。#1702）が配布に混ざらないことと、高架駅（#1703）の前提を確かめる"""
+"""新交通（ami_guideway_*。#1702）が専用の pak で配布に入ることと、高架駅（#1703）の前提を確かめる"""
 import os
 import sys
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "pack"))
@@ -20,12 +21,15 @@ class GuidewayDatTest(unittest.TestCase):
             self.assertEqual([p for p in build.KINDS if build.belongs(p, name)], ["ami_guideway.pak"], name)
             self.assertFalse(build.belongs("ami.pak", name), name)
 
-    def test_release_does_not_take_it(self):
-        self.assertIn("ami_guideway.pak", build.UNRELEASED)
-        self.assertNotIn("ami_guideway", release.KINDS)
-        self.assertNotIn("ami_guideway", release_check.MAIN)
-        with self.assertRaises(SystemExit) as e:
-            release.main(["--version", "selftest", "--paks", *release.MAIN_KINDS, "ami_guideway"])
+    def test_release_takes_it(self):
+        self.assertNotIn("ami_guideway.pak", build.UNRELEASED)
+        self.assertIn("ami_guideway", release.KINDS)
+        self.assertIn("ami_guideway", release_check.MAIN)
+
+    def test_release_stops_on_unreleased_pak(self):
+        # UNRELEASED に入れた pak を --paks に並べると止まる（次の新しい pak を外すときの仕組み）
+        with mock.patch.object(release, "UNRELEASED", ("ami_guideway.pak",)), self.assertRaises(SystemExit) as e:
+            release.main(["--version", "selftest", "--paks", "ami_guideway"])
         self.assertIn("配らない pak", str(e.exception.code))
 
     def test_straight_and_end_have_no_front(self):
