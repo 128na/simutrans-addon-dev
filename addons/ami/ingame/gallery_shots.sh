@@ -24,6 +24,10 @@ case "$THEME" in
     NUT=ingame/station_city_sample.nut; OX=200; OY=200; RECT="-30 -22 46 42"; SED='s/^local GALLERY = false;/local GALLERY = true;/; s/^local LOW = .*/local LOW = MID;/'; MUST="^local GALLERY = true; ^local LOW = MID;"
     VIEWS="overview:8:10:4 front:10:8:3 park:-8:26:3"
     CROPS="overview:0:33:2400:1346 front:500:275:1400:850 park:500:275:1400:850" ;;
+  airport)
+    NUT=ingame/airport_international_sample.nut; OX=100; OY=500; RECT="-30 -30 60 40"; SED='s/^local GALLERY = false;/local GALLERY = true;/'; MUST="^local GALLERY = true;"
+    VIEWS="overview:12:6:4 terminal:12:4:3 stands:6:8:3"
+    CROPS="overview:0:33:2400:1346 terminal:500:275:1400:850 stands:500:275:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
