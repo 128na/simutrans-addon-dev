@@ -107,27 +107,22 @@ function airfield() {
   way(TX, 20, 9, 19, 9); way(AL, 19, 9, 17, 9);
   if (GALLERY) finishing();
 }
-// 公開ページの見本: エプロンの中の誘導路はエプロン用（曲がりの草の三角を出さない）、路肩、斜めの誘導路、過走帯と進入灯、照明塔
+// 公開ページの見本: エプロンの中の誘導路はエプロン用（曲がりの草の三角を出さない）、路肩、過走帯と進入灯、照明塔
 function finishing() {
   local AX = "ami_taxiway_large_apron";
   foreach (x in [10, 20]) way(AX, x, 13, x, 5);
   way(AX, 10, 5, 9, 5); way(AX, 10, 9, 9, 9); way(AX, 2, 13, 2, 11); way(AX, 20, 5, 19, 5); way(AX, 20, 9, 19, 9);
   way(TX, -8, 14, 42, 14);   // 右の端は画面の外まで
-  // 滑走路から北東へ上がる斜めの誘導路（草地用。エプロン用は草の上で灰色の歯が出る）
-  local p = [10, 18];
-  for (local i = 0; i < 8; i++) {
-    local q = i % 2 == 0 ? [p[0] + 1, p[1]] : [p[0], p[1] - 1];
-    way(TX, p[0], p[1], q[0], q[1], false); p = q;
-  }
-  // 路肩（草の側だけ。取付と斜めの升はよける）
+  // 路肩（草の側だけ。取付の升はよける）。T 字の角の升は、横の列と縦の列の両方を角まで引いて曲がりにする
   local SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front";
-  foreach (s in [[-8, -4], [0, 8], [14, 17], [21, 22], [24, 42]]) way(SF, s[0], 15, s[1], 15);
+  foreach (s in [[-8, -3], [-1, 18], [20, 42]]) way(SF, s[0], 15, s[1], 15);
   // 平行誘導路の北の草の側と、格納庫の誘導路の両外側
-  way(SB, 22, 13, 25, 13); way(SB, 27, 13, 42, 13); way(SB, -8, 9, -8, 13); way(SB, -3, 13, -2, 13); way(SF, -4, 9, -4, 13);
-  foreach (s in [[-6, -3], [-1, 9], [13, 18]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
+  way(SB, 22, 13, 25, 13); way(SB, 27, 13, 42, 13); way(SB, -8, 9, -8, 13); way(SB, -4, 13, -2, 13); way(SF, -4, 9, -4, 13);
+  // 取付の両脇（角の升 y = 17 は、後から引く滑走路の路肩に置き換わる）
+  foreach (x in [-3, 18]) way(SB, x, 15, x, 17);
+  foreach (x in [-1, 20]) way(SF, x, 15, x, 17);
+  foreach (s in [[-6, -3], [-1, 18]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
   way("ami_runway_shoulder_ew_s", -6, 19, 20, 19);
-  foreach (x in [-3, 18]) way(SB, x, 15, x, 16);
-  foreach (x in [-1, 20]) way(SF, x, 15, x, 16);
   // 過走帯と進入灯（停留所の隣にしか建たないので、どこにもつながない 2 升の誘導路に停留所を置く）
   way(TX, 23, 15, 23, 16); stop("AirStop_AirportBlg", 23, 16);
   tr("overrun", @() command_x.build_station(pl, g(21, 17), building_desc_x("ami_runway_overrun"), 8));
@@ -136,6 +131,7 @@ function finishing() {
   // 過走帯と進入灯を建てる時だけ要った停留所と誘導路は撤去する（画像に行き止まりを残さない）
   for (local i = 0; i < 2; i++) tr("remove stub stop", @() command_x(tool_remover).work(pl, g(23, 16)));
   tr("remove stub", @() command_x(tool_remover).work(pl, g(23, 15)));
+  way(SF, 22, 15, 24, 15);   // 停留所のために敷いた誘導路の升の路肩を戻す
   way(AX, 26, 14, 26, 12);   // 消防車庫の出入りの舗装
   tr("fire", @() command_x(tool_build_house).work(pub, g(26, 11), "10ami_civic_fire_station"));
 }

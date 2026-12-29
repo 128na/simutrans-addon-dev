@@ -1496,7 +1496,7 @@ assert AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["apron_l
     > AIRPORT_NAME_VALUES["shoulder"]["topspeed"] > AIRPORT_NAME_VALUES["outer"]["topspeed"], \
     "空港の way の速さの順が崩れた（#689）"
 # 空港の way の共通の絵のキー（sheetlib の airport_sheet）。坂の絵は持たない（air の道は坂に敷けない。カーブはシートのカーブのセル）。
-# 斜めと分岐の絵は大型の誘導路だけが持つ（_taxiway_extra_images）
+# 斜めの絵は大型の誘導路と誘導路の路肩（_shoulder_extra_images）、分岐の絵は大型の誘導路だけが持つ（_taxiway_extra_images）
 AIRPORT_KEYS = ("image",)
 
 
@@ -1508,6 +1508,23 @@ def _taxiway_extra_images(sheet, kind):
                                 ("image", sheet_rows.TAXIWAY_SWITCHES)):
             out += [f"{key_name}[{key}][{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
                     for key, (row, col) in table.items()]
+    return out
+
+
+def _shoulder_extra_images(sheet, way):
+    """誘導路の路肩の斜めの絵と、T 字の手前の絵（#1865。セルは sheet_rows の TAXIWAY_DIAGONALS・SHOULDER_*）。way は catalog.AIRPORT_WAYS の (種類, 側)"""
+    fronts = {k: sheet_rows.TAXIWAY_DIAGONAL_FRONTS[k] for k in sheet_rows.SHOULDER_DIAGONAL_FRONTS[way]}
+    return [f"{key_name}[{key}][{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
+            for season in (0, 1) for key_name, table in (("diagonal", sheet_rows.TAXIWAY_DIAGONALS), ("frontdiagonal", fronts))
+            for key, (row, col) in table.items()]
+
+
+def _shoulder_front_cells(way):
+    """路肩の手前の絵（frontimage）のセル: 添字 → (行, 列, offset)。offset は、絵をセルの中で横へずらした分を戻す"""
+    shifts = sheet_rows.SHOULDER_WEDGE_SHIFTS.get(way, {})
+    out = {f"[{k}]": (*sheet_rows.SHOULDER_WEDGE_FRONT_CELLS[k], f"{-64 * sheet_settings.SCALE * (1 + shifts.get(k, 0))},{-32 * sheet_settings.SCALE}") for k in sheet_rows.SHOULDER_WEDGE_FRONTS.get(way, ())}
+    if way == ("outer", "back"):   # 曲がりの升の外側の路肩を描く手前の絵（sheetlib の airport.py の _bend_fill。#1420）
+        out.update({idx: (row + sheet_rows.AIRPORT_FRONT_ROW, col, OFFSET) for key, idx, row, col in IMAGES if key == "image" and idx in ("[n]", "[e]", "[s]", "[w]")})
     return out
 
 
@@ -1526,9 +1543,12 @@ def airport_dat_text(name, sheet):
     out += _season_way_images(sheet, AIRPORT_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
     if kind in ("taxiway", "taxiway_apron"):
         out += _taxiway_extra_images(sheet, kind)
-    if catalog.AIRPORT_WAYS[name] == ("outer", "back"):   # 曲がりの升の外側の路肩を描く手前の絵（sheetlib の airport.py の _bend_fill。#1420）
-        out += [f"frontimage{idx}[{season}]=" + (f"{sheet}.{row + sheet_rows.AIRPORT_FRONT_ROW + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
-                                                 if idx in ("[n]", "[e]", "[s]", "[w]") else "-")
+    way = catalog.AIRPORT_WAYS[name]
+    if kind in ("shoulder", "outer"):
+        out += _shoulder_extra_images(sheet, way)
+    fronts = _shoulder_front_cells(way)
+    if fronts:
+        out += [f"frontimage{idx}[{season}]=" + (f"{sheet}.{fronts[idx][0] + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{fronts[idx][1]},{fronts[idx][2]}" if idx in fronts else "-")
                 for season in (0, 1) for key, idx, row, col in IMAGES if key in AIRPORT_KEYS and idx not in SWITCH_IDX]
     return NL.join(out) + NL
 

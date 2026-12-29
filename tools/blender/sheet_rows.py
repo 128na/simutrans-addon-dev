@@ -29,6 +29,14 @@ TAXIWAY_DIAGONALS = {"sw": (2, 0), "nw": (2, 1), "ne": (2, 2), "se": (2, 3)}
 TAXIWAY_DIAGONAL_FRONTS = {"sw": (1, 0), "nw": (1, 1), "ne": (1, 2)}
 TAXIWAY_SWITCHES = {f"{_s}{_n}": (_n + 1, 10 + _i) for _n in (1, 2) for _i, _s in enumerate(("nse", "new", "nsw", "sew"))}
 TAXIWAY_COLUMNS = 14
+# 誘導路の路肩（種類, 寄せる側）の、斜めの絵と、斜めと直線の路肩がとがった角で出会う T 字の絵（#1865）。斜めのセルの位置は大型の誘導路と同じ
+# （TAXIWAY_DIAGONALS・TAXIWAY_DIAGONAL_FRONTS）。下の 2 つは、後に描かれる隣の升へはみ出すので手前の絵を持つキー
+SHOULDER_DIAGONAL_FRONTS = {("shoulder", "back"): ("sw", "nw"), ("shoulder", "front"): ("ne",),
+                            ("outer", "back"): ("nw", "ne"), ("outer", "front"): ("sw", "nw")}
+SHOULDER_WEDGE_FRONTS = {("shoulder", "back"): ("new", "nsw"), ("outer", "back"): ("new", "nsw"), ("outer", "front"): ("nse", "sew")}
+# outer の T 字の帯は 2 升先まで届いてセルの横からはみ出すので、絵を横へずらしてセルに入れ、dat の offset で戻す（升の幅の半分が 1。右が正）
+SHOULDER_WEDGE_SHIFTS = {("outer", "back"): {"new": 1, "nsw": -1}, ("outer", "front"): {"nse": 1, "sew": -1}}
+SHOULDER_WEDGE_FRONT_CELLS = {_s: (3, _i) for _i, _s in enumerate(("nse", "new", "nsw", "sew"))}   # 行 3 の空いている列
 
 
 def canal_snow_rows(has_front):
