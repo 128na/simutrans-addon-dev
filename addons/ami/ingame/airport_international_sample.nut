@@ -5,11 +5,12 @@
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 2400x1400" NUT=ingame/airport_international_sample.nut bash ingame/game.sh
 // 返り値の先頭が ok なら全部敷けた。違えば check で、「名前 場所=[本体のメッセージ]」が続く。
-// 飛行機は pak128 の 737-800 と CRJ-900 のアドオンがあるときだけ出る（無ければ「飛行機が無い」が返る）。
+// 飛行機は pak128 の 737-800 と CRJ-900（pak128 の物）があるときだけ出る（無ければ「飛行機が無い」が返る）。
 //
 // 座標は原点から（北 = y が小さい側 = 画面の右上）。建物を置く順は 中央棟 → 通路（中央棟の隣から順）→ 地方空港の建物 → 搭乗待合。駅の隣にしか建たないので、順は変えない。
 local OX = 100;
 local OY = 500;
+local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: 道を画面の外まで延ばし、周りを畑・田んぼ・林で埋める
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
@@ -91,7 +92,7 @@ function airfield() {
   for (local y = 2; y <= 13; y++) {
     local from = null;
     for (local x = -1; x <= 32; x++) {
-      local free = x <= 31 && !occupied(x, y) && !((x + "," + y) in centers) && !((x == 10 || x == 20) && y >= 5) && !(x == 2 && y >= 10);
+      local free = x <= (GALLERY ? 29 : 31) && !occupied(x, y) && !((x + "," + y) in centers) && !((x == 10 || x == 20) && y >= 5) && !(x == 2 && y >= 10);
       if (free && from == null) from = x;
       if (!free && from != null) { way(AP, from, y, x - 1, y); from = null; }
     }
@@ -137,7 +138,25 @@ function planes() {
     i++;
   }
 }
+// 空港の周り（公開ページの見本）。建物・道の無い平地だけに置く
+function house(n, x, y, rot) {
+  local t = tile(x, y);
+  if (t.get_slope() == 0 && !t.has_ways() && t.find_object(mo_building) == null && !t.is_water()) tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n));
+}
+function surround() {
+  way("ami_road_local", -40, -1, 64, -1);
+  local F = ["ami_farm_field_leaf", "ami_farm_field_negi", "ami_farm_field_soil"];
+  for (local y = -34; y <= 44; y++) for (local x = -34; x <= 58; x++) {
+    local north = y <= -3, south = y >= 21, side = x <= -10 || x >= 32;
+    if (!north && !south && !side) continue;
+    local k = ((x + 700) / 8 * 3 + (y + 700) / 6 * 5) % 7, rot = (x * 3 + y * 5 + 900) % 4;
+    if (k <= 1) house(k == 0 ? "ami_nature_grove_bright" : "ami_nature_grove_deep", x, y, rot);
+    else if (k == 2) house(F[((x + 700) / 8 + (y + 700) / 6) % 3], x, y, 0);
+    else house("ami_farm_paddy", x, y, 0);
+  }
+}
 local STEPS = [["city", city], ["roads", roads], ["terminal", terminal], ["airfield", airfield], ["stands", stands], ["hangar", hangar], ["planes", planes], ["verify", verify]];
+if (GALLERY) STEPS.append(["surround", surround]);
 foreach (q in STEPS) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return report == "" ? "ok" : "check\n" + report;

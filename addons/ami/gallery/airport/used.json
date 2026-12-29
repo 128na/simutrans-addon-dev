@@ -1,0 +1,43 @@
+{
+ "ami": [
+  "ami_air_stop_large",
+  "ami_air_stop_large_bridge",
+  "ami_airport_concourse",
+  "ami_airport_concourse_corner",
+  "ami_airport_concourse_diagonal",
+  "ami_airport_concourse_diagonal_end",
+  "ami_airport_concourse_diagonal_fill",
+  "ami_airport_concourse_diagonal_joint",
+  "ami_airport_concourse_end",
+  "ami_airport_concourse_t",
+  "ami_airport_lounge",
+  "ami_airport_terminal_annex",
+  "ami_airport_terminal_annex_solar",
+  "ami_airport_terminal_deck",
+  "ami_airport_terminal_hall",
+  "ami_airport_terminal_main",
+  "ami_apron",
+  "ami_apron_line",
+  "ami_control_tower",
+  "ami_farm_field_leaf",
+  "ami_farm_field_soil",
+  "ami_farm_paddy",
+  "ami_ground_carts",
+  "ami_ground_fuel",
+  "ami_ground_stairs",
+  "ami_hangar_3x3",
+  "ami_hangar_3x3_bay",
+  "ami_nature_grove_bright",
+  "ami_nature_grove_deep",
+  "ami_road_local",
+  "ami_runway_large",
+  "ami_stop_shelter_flat_bus",
+  "ami_taxiway_large"
+ ],
+ "pak128": [
+  "ボンバルディア CRJ-900",
+  "ボーイング 737-800"
+ ],
+ "houses": [],
+ "trees": []
+}
