@@ -14,7 +14,8 @@ from sheetlib.core import CELL, SCALE
 
 SUMMER, AUTUMN, WINTER, SPRING, SNOW = range(5)
 LAYOUTS = 4
-EDGES = {"paddy": ("ns", "we", "ns", "we"), "end": ("nsw", "wes", "nse", "wen")}
+# 畦を描く辺（向きごと）。3 文字目があれば、端の版の閉じる辺
+EDGES = {"paddy":("ns", "we", "ns", "we"), "end": ("nsw", "wes", "nse", "wen")}
 EDGES["hasa"] = EDGES["paddy"]
 SIDE = 64.0                    # 升の幅（px）
 ROWS = 16                      # 升あたりの株の列（画面で縦 4px ごと）
@@ -132,8 +133,9 @@ def paddies(s, t, along_u):
     return mix(out, rgb(74, 126, 48), 0.55 * dot * tone[row, i])
 
 
-def swell(s, t, seed, dirs=((1, 2), (2, 4), (3, 6)), power=(1.0, 0.6, 0.45)):
+def swell(s, t, seed):
     """風になびく帯（およそ -1〜1）。1 つの向きの波だけを重ねるので、升をまたいで続く帯になり、升の格子に見えない"""
+    dirs, power = ((1, 2), (2, 4), (3, 6)), (1.0, 0.6, 0.45)
     r = np.random.default_rng(seed)
     bend = 0.10 * line_noise(s, seed + 1, 1, 2, 3)
     return sum(p * np.cos(2 * np.pi * (k * s + m * t + bend * k) + r.uniform(0, 6.28)) for (k, m), p in zip(dirs, power)) / sum(power) * 1.3

@@ -183,6 +183,7 @@ class Shrub(grove.Tree):
 
     def leaves(self, flat, season):
         if self.kind == "kusu":                                  # クスノキの明るい緑は、離れて見ると玉の列になる。カシの色に寄せて、少しだけ明るくする
+            # self.cols を書き換えるので、寄せは季節を描くたびに重なる（夏 0.70、秋 0.91、冬からはほぼカシの色）。承認した絵がこの状態（#1762）
             dull = grove.COLORS["kashi"]
             self.cols = {k: [mix(a, b, 0.70) for a, b in zip(v, dull[k])] for k, v in self.cols.items()}
         if season != "snow":
@@ -265,6 +266,7 @@ def stand(style, var):
             raise ValueError(f"杉がセルの上へはみ出す: {style} {var} 高さ {h:.1f} 上端 {top:.1f}px（セル {CELL}px）")
         form = OLD if h > OLD_H else YOUNG
         if style == "plantation" and max(x, -y) > 2.6:           # 手前の 2 辺の木は、林縁の木らしく枝を地面近くまで残す
+            # YOUNG の写しは `is YOUNG` に当たらないので、幹の明るさと芯の色は古木と同じ扱いになる（承認した絵がこの状態。#1762）
             form = YOUNG._replace(base=random.Random(seed * 40 + i).uniform(0.07, 0.20), taper=0.76)
         trees.append(Cedar(seed * 40 + i, x, y, h, rad, form, *mood))
     if style == "shrine":

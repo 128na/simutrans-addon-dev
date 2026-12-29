@@ -38,7 +38,7 @@
 
 | 名前 | 中身 |
 |---|---|
-| `ami_cedar_plantation` | 植林（間伐された人工林。1 升 12〜14 本、高さ 23〜25m） |
+| `ami_cedar_plantation` | 植林（間伐された人工林。1 升 20〜22 本、高さ 17〜28m） |
 | `ami_cedar_shrine` | 社寺林（高さ 33〜38m の古木 1〜2 本と、低い杉・常緑の低木） |
 
 - 絵は `blender/cedar.py`。升・幹・低木は `sheetlib` の `grove.py`、雪の板は `greenery.py` の部品を使い、樹冠と林の床だけを `cedar.py` で作る。形・色・雪の決まりはファイルの先頭の注記
