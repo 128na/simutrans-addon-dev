@@ -167,8 +167,8 @@ def picture_keys(d, kind, for_cursor):
         return [["image[ns][0]"]]
     if kind == "sign" and d["name"] in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 奥の柱と手前の絵を重ねて 1 つの鳥居にする
         return [["image[1]", "image[0]"]]
-    if kind == "sign" and d["name"] in catalog.SIGN_GATES:  # 楼門の標識（#1822）: どの向きも同じ 1 枚
-        return [["image[0]"]]
+    if kind == "sign" and d["name"] in catalog.SIGN_GATES:  # 楼門の標識（#1822）: 南の辺の絵（手前に立つ形で、門の正面が見える）
+        return [["image[1]"]]
     if kind == "sign" and d["name"] in catalog.ROADSIGN_TRAFFIC_LIGHTS:  # 信号機（#824）: 柱 1 本の絵（番号 0。灯器の面が手前に見える）
         return [["image[0]"]]
     if kind == "sign" and d["name"] in catalog.ROADSIGN_MAST_LIGHTS:  # 4・6 車線向けの信号機（#1144）: アイコンは灯器の面が見える柱 1 本

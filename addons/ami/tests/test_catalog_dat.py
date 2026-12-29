@@ -255,13 +255,13 @@ class SignGateTest(unittest.TestCase):
 
     def test_values_and_images(self):
         dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
-        self.assertEqual(set(catalog.SIGN_GATES), {f"ami_sign_gate_romon_{s}" for s in "nesw"})
+        self.assertEqual(set(catalog.SIGN_GATES), {"ami_sign_gate_romon"})
         self.assertEqual([n for n in dats if n.startswith(("ami_sidewalk_gate_", "ami_sidewalk_torii_"))], [])
         for name in catalog.SIGN_GATES:
             d = dats[name]
-            self.assertEqual((d["obj"], d["waytype"], d["cost"], d["no_foreground"]), ("roadsign", "water", "200", "1"), name)
+            self.assertEqual((d["obj"], d["waytype"], d["cost"], d["no_foreground"], d["single_way"]), ("roadsign", "water", "200", "1", "1"), name)
             self.assertEqual({k: v for k, v in d.items() if k.startswith("image")},
-                             {f"image[{i}]": f"{name}.0.2,-64,-32" for i in range(4)}, name)
+                             {f"image[{i}]": f"{name}.0.{2 + i},-64,-32" for i in range(4)}, name)
 
 
 class TunnelWallPackTest(unittest.TestCase):
