@@ -12,6 +12,9 @@
 # OX を渡して敷いた場所（SNOW=1 も）を撮るときは、SPOTS の x もずらした後の値にする
 # OX を渡す（SNOW=1 も）NUT には、行頭の local OX = <数>; と function gz(x)（置き場の高さを返す関数）が要る。
 # 無ければ敷く前に止める（OX を使わない NUT には要らない）
+# 季節の絵を撮るときは MONTH=<1〜12>（1 = 1 月）を付ける。起動・RUN は NUT を流した後、CAPTURE は撮る前に、その月まで早送りする
+# （ingame/month_wait.py。過ぎた月なら翌年まで。MONTH_TIMEOUT 秒〔既定 900〕でならなければ失敗）。指定しなければ月は進めない。
+# 早送りの間は車両が走り、市があれば建物が建て替わり、年も変わる（README の「導入と検証」）
 # 道路の見本（road_sample.nut）は ROAD_NAMES="ami_road_expressway"・CLIMATES="snow" で種類・気候を絞れる（空白区切り。既定は全部）
 # NUT の中の行頭の「local OX = <数>;」は、OX を渡すとその値に置き換える（降雪側に同じ見本を敷くとき）
 # 降雪側は x=512 から東の台地（高さ 8。#696）。塗らなくても雪になる。SNOW=1 は OX（渡さなければ、NUT の行頭の local OX に 512 を足した値）で
@@ -65,6 +68,12 @@ script_of() {
   nut_script "$1" "${exprs[@]}"
 }
 
+[ "$MODE" = STOP ] || month_env_check || exit 1  # STOP は MONTH を読まないので、残っていても閉じる
+month_to() {
+  [ -z "${MONTH:-}" ] && return 0
+  python -X utf8 "$INGAME/month_wait.py" --port "$PORT" --month "$MONTH" --timeout "${MONTH_TIMEOUT:-900}"
+}
+
 # 絞り込みの値が不正なら、ゲームを起動する前に止める（script_of の中の exit は $(...) では効かない）
 [ -n "$NUT" ] && { script_of "$NUT" > /dev/null || exit 1; }
 
@@ -75,19 +84,23 @@ case "$MODE" in
 esac
 case "$MODE" in
   STOP) game_stop || exit 1; echo "[game] stopped"; exit 0 ;;
-  RUN) echo "$($M --run-squirrel "$(script_of "${NUT:?NUT を指定する}" | guard_nut)" --timeout 300)"; exit 0 ;;
+  RUN) echo "$($M --run-squirrel "$(script_of "${NUT:?NUT を指定する}" | guard_nut)" --timeout 300)"; month_to || exit 1; exit 0 ;;
   CAPTURE)
     OUT=${OUT:-work/game_shots}; ZOOM=${ZOOM:-3}; mkdir -p "$OUT"
+    month_to || exit 1
     for spot in ${SPOTS:?SPOTS を指定する}; do
       IFS=: read n x y <<< "$spot"
       $M --run-squirrel "$(jump_nut "$x" "$y" "$ZOOM")" > /dev/null 2>&1
       sleep "${WAIT:-1}"
       $M --capture "$OUT/$n.png" > /dev/null 2>&1 && echo "[capture] $OUT/$n.png"
     done
+    # 撮っている間に次の月へ進んでいたら失敗にする
+    [ -z "${MONTH:-}" ] || python -X utf8 "$INGAME/month_wait.py" --port "$PORT" --month "$MONTH" --check || exit 1
     exit 0 ;;
 esac
 
 PAK=${PAK:-dist/ami.pak}
 game_start "$PAK=ami.pak" ${EXTRA_PAKS:-} || exit 1
 [ -n "$NUT" ] && echo "$($M --run-squirrel "$(script_of "$NUT" | guard_nut)" --timeout 300)"
+month_to || { echo "[game] 月を進められなかった。ゲームは開いたまま（PORT=$PORT bash ingame/game.sh STOP で閉じる）" >&2; exit 1; }
 exit 0

@@ -408,6 +408,7 @@ chk_checkmap() {
   "$PY" -X utf8 "$AMI/ingame/checkmap.py" --self-test
   "$PY" -X utf8 "$AMI/ingame/checkmap.py" --plan --out "$AMI/work/checkmap/plan"
   "$PY" -X utf8 "$AMI/ingame/checkmap_shot.py" --self-test
+  selftest "$PY" -X utf8 "$AMI/ingame/month_wait.py" --self-test
 }
 run "検証マップの割り付け（全部の物が地図に入るか）と、風景の見本の区画の重なり（ingame/checkmap.py・catalog.py。#1349・#837）" chk_checkmap
 
@@ -475,7 +476,7 @@ printf 'local OX = 20;\nfunction gz(x) { return 0; }\n' > "$nutdir/gz.nut"
 game_stops() {  # <出るはずの文言> <env に渡す値>…
   local want=$1 out rc=0
   shift
-  out=$(env -u GAME_DIR -u OX -u SNOW -u ROAD_NAMES -u CLIMATES MCP_CLIENT="$AMI/check.sh" PORT=1 "$@" bash "${igncr[@]}" "$AMI/ingame/game.sh" CHECK 2>&1) || rc=$?
+  out=$(env -u GAME_DIR -u OX -u SNOW -u MONTH -u ROAD_NAMES -u CLIMATES MCP_CLIENT="$AMI/check.sh" PORT=1 "$@" bash "${igncr[@]}" "$AMI/ingame/game.sh" CHECK 2>&1) || rc=$?
   # 止める側は、文言を出すだけで先（引数の確かめ）へ進んでいないことも見る
   [ "$rc" != 0 ] && grep -qF "$want" <<< "$out" && { [[ $want == *引数は* ]] || ! grep -qF '引数は' <<< "$out"; } ||
     { echo "game.sh の nut の確かめ（$*）が違う（終了コード $rc、出るはずの文言: $want）: $out" >&2; exit 1; }
@@ -483,6 +484,12 @@ game_stops() {  # <出るはずの文言> <env に渡す値>…
 game_stops 'function gz(x)' OX=40 NUT="$nutdir/flat.nut"
 game_stops 'game.sh の引数は' NUT="$nutdir/flat.nut"
 game_stops 'game.sh の引数は' OX=40 NUT="$nutdir/gz.nut"
+# 月の指定（#1893）: 範囲外は起動の前に止め、STOP は通す。checkmap_shot.sh の --closed は MONTH を断る
+game_stops '環境変数 MONTH' MONTH=13 NUT="$nutdir/gz.nut"
+out=$(env MONTH=13 MCP_CLIENT="$AMI/check.sh" PORT=1 bash "${igncr[@]}" "$AMI/ingame/game.sh" STOP 2>&1) && grep -qF '[game] stopped' <<< "$out" ||
+  { echo "game.sh の STOP が MONTH で止まる: $out" >&2; exit 1; }
+if out=$(env MONTH=4 PORT=1 bash "${igncr[@]}" "$AMI/ingame/checkmap_shot.sh" --closed local 2>&1); then rc=0; else rc=$?; fi
+[ "$rc" != 0 ] && grep -qF -- '--closed は MONTH を使えない' <<< "$out" || { echo "checkmap_shot.sh --closed が MONTH を断らない: $out" >&2; exit 1; }
 rm -rf "$nutdir"
 }
 run "見本の nut の前処理（ingame/nut_lib.sh の nut_script と nut_ox_expr。#750）" chk_nut_script
@@ -496,6 +503,15 @@ for v in true yes 2 01 " "; do
 done
 }
 run "環境変数 SNOW の値の見張り（ingame/nut_lib.sh の snow_env_check。1・0・未指定だけ通す。#840）" chk_snow_env
+
+chk_month_env() {
+. "$AMI/ingame/nut_lib.sh"
+for v in 1 9 04 10 12 ""; do MONTH=$v month_env_check || { echo "month_env_check が MONTH=[$v] を止めた" >&2; exit 1; }; done
+for v in 0 13 -1 4.5 summer " "; do
+  if MONTH=$v month_env_check 2> /dev/null; then echo "month_env_check が MONTH=[$v] を通した" >&2; exit 1; fi
+done
+}
+run "撮る月の指定の値の見張り（ingame/nut_lib.sh の month_env_check。1〜12・未指定だけ通す。#1893）" chk_month_env
 
 chk_guard_nut() {
 . "$AMI/ingame/nut_lib.sh"

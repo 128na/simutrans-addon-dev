@@ -61,7 +61,12 @@ def used_from_log(text):
 
 
 def crossing_name(first, second):
-    """踏切（道と水路の暗渠を含む）の道 2 本の名前（狭軌・線路・道路・水路の順）→ AMI の踏切の名前。速さが道と同じ踏切を本体が選ぶ（pak128 の踏切に同じ速さの組は無い）"""
+    """踏切（道と水路の暗渠を含む）の道 2 本の名前（狭軌・線路・道路・水路の順）→ AMI の踏切の名前。速さが道と同じ踏切を本体が選ぶ（pak128 の踏切に同じ速さの組は無い）。
+    木まくらぎの線路は専用の踏切が無く（catalog.RAIL_WOOD）、速さの近い砕石の物が選ばれる。線路と歩道の踏切は、道路の属性の歩道（`_road`）なら歩行者専用踏切（水路の属性の歩道は跳ね橋になるので、ここでは名前を組み立てない）"""
+    if first == "ami_rail_wood":
+        first = "ami_rail_ballast"
+    if second.startswith("ami_sidewalk") and second.endswith("_road"):
+        second = "ami_road_sidewalk"
     if not (first.startswith(("ami_narrow_", "ami_rail_", "ami_road_")) and second.startswith(("ami_rail_", "ami_road_", "ami_canal_"))):
         raise ValueError(f"AMI の踏切の名前を組み立てられない: {first} と {second}")
     # 景観の運河の踏切は運河の名前の踏切になる（本体が選ぶ踏切の絵は canal 用だけ）

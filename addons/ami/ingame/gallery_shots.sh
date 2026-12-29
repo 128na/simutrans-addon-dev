@@ -64,6 +64,10 @@ case "$THEME" in
     NUT=ingame/highspeed_gallery_sample.nut; OX=200; OY=200; RECT="-28 -38 40 32"; AGAIN=1
     VIEWS="overview:6:-3:4 hsr:-13:0:3 embankment:14:1:3 maglev:0:-10:3"
     CROPS="overview:0:33:2400:1290 hsr:500:275:1400:850 embankment:500:275:1400:850 maglev:500:275:1400:850" ;;
+  pass)   # 2 回目の台本（AGAIN=1）で、貨物列車をトンネルの口で止めた信号機と、車を止める仮の停留所を消してから撮る
+    NUT=ingame/pass_gallery_sample.nut; OX=200; OY=200; RECT="-32 -32 36 36"
+    SCREEN=3200x1866; AGAIN=1; VIEWS="overview:2:2:3 railmouth:-9:5:3 roadmouth:6:-7:3"
+    CROPS="overview:0:44:3200:1720:2400:1290 railmouth:900:508:1400:850 roadmouth:900:508:1400:850" ;;
   yard)   # 2 回目の台本（AGAIN=1）で、列車が狙った位置に止まったかを確かめる
     NUT=ingame/yard_gallery_sample.nut; OX=200; OY=200; RECT="-44 -44 46 44"
     SCREEN=3200x1866; AGAIN=1; VIEWS="overview:-1:0:3 turntable:-5:-6:3 station:-4:2:3"
@@ -72,6 +76,14 @@ case "$THEME" in
     NUT=ingame/canal_gallery_sample.nut; OX=200; OY=200; RECT="-44 -40 40 40"
     AGAIN=1; VIEWS="overview:-3:3:4 station:9:5:3 canal:0:4:3 river:-17:0:3"
     CROPS="overview:0:33:2400:1346 station:500:275:1400:850 canal:500:275:1400:850 river:500:275:1400:850" ;;
+  suburb-road)   # 2 回目の台本（AGAIN=1）で、交差点で信号を待つ車を数える
+    NUT=ingame/suburb_road_gallery_sample.nut; OX=200; OY=200; RECT="-40 -38 40 38"
+    AGAIN=1; RETRY=40; VIEWS="overview:1:0:4 crossing:-1:1:3 shops:-14:8:3 houses:13:-11:3"
+    CROPS="overview:0:33:2400:1290 crossing:500:275:1400:850 shops:500:275:1400:850 houses:500:275:1400:850" ;;
+  grade-separation)   # 2 回目の台本（AGAIN=1）で、煙が写らないのを確かめる
+    NUT=ingame/grade_separation_gallery_sample.nut; OX=200; OY=200; RECT="-36 -36 40 36"
+    SCREEN=3200x1866; AGAIN=1; RETRY=40; VIEWS="overview:1:-2:3 elevated:6:1:3 underpass:-9:-7:3 river:17:1:3"
+    CROPS="overview:0:44:3200:1720:2400:1290 elevated:900:508:1400:850 underpass:900:508:1400:850 river:900:508:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
@@ -109,7 +121,15 @@ NUT=$W/slow.nut g RUN > /dev/null
 sleep 40
 NUT=$W/stop.nut g RUN > /dev/null
 # 時間を止めた後に台本をもう一度流すテーマ（AGAIN=1）
-[ "${AGAIN:-}" = 1 ] && { NUT=$NUT g RUN > "$W/again.log"; grep -q '"result":"ok' "$W/again.log" || { echo "[gallery] 2 回目の台本が失敗: $W/again.log" >&2; exit 1; }; }
+# RETRY を持つテーマは、check が返る間（待つ車が足りない・煙が写る、など）、時間を 5 秒進めて止め直し、もう一度流す
+if [ "${AGAIN:-}" = 1 ]; then
+  for i in $(seq 0 "${RETRY:-0}"); do
+    [ "$i" = 0 ] || { NUT=$W/slow.nut g RUN > /dev/null; sleep 5; NUT=$W/stop.nut g RUN > /dev/null; }
+    NUT=$NUT g RUN > "$W/again.log"
+    grep -q '"result":"ok' "$W/again.log" && break
+  done
+  grep -q '"result":"ok' "$W/again.log" || { echo "[gallery] 2 回目の台本が失敗: $W/again.log" >&2; exit 1; }
+fi
 # 撮れなくても game.sh は終了コード 0 なので、前の回の画像を消しておく（無ければ切り出しで失敗する）
 rm -f "$W"/*.png
 for v in $VIEWS; do
