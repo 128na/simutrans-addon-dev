@@ -12,7 +12,7 @@ cd "$INGAME/.." || exit 1
 THEME=${1:?テーマの名前を指定する}
 case "$THEME" in
   river-station)
-    NUT=ingame/station_river_sample.nut; OX=200; OY=200; RECT="-20 -16 46 28"
+    NUT=ingame/station_river_sample.nut; OX=200; OY=200; RECT="-44 -36 52 44"
     # 撮る場所「名前:x:y:倍率」（倍率は 3 が等倍、4 は縮小）と、頁に載せる切り出し「名前:左:上:幅:高さ」
     VIEWS="overview:16:6:4 station:4:6:3 bridge:22:6:3"
     CROPS="overview:0:33:2400:1346 station:600:330:1400:850 bridge:700:330:1400:850" ;;
@@ -48,8 +48,20 @@ for v in $VIEWS; do
   OUT=$W ZOOM=$z SPOTS="$n:$((OX + x)):$((OY + y))" g CAPTURE || exit 1
 done
 read x0 y0 x1 y1 <<< "$RECT"
+# 使った物は画像に写る物だけ。切り出しごとに [中心, 倍率×100, 切り出し]（倍率の番号 3 は等倍、4 は 3/4 倍）
+views=""
+for c in $CROPS; do
+  IFS=: read cn left top w h <<< "$c"
+  for v in $VIEWS; do
+    IFS=: read n x y z <<< "$v"
+    [ "$n" = "$cn" ] || continue
+    case $z in 3) f=100 ;; 4) f=75 ;; *) echo "[gallery] 倍率 $z の大きさを足していない" >&2; exit 1 ;; esac
+    views="$views[$((OX + x)), $((OY + y)), $f, $left, $top, $w, $h], "
+  done
+done
 sed -e "s/^local X0 = 0;/local X0 = $((OX + x0));/" -e "s/^local Y0 = 0;/local Y0 = $((OY + y0));/" \
-  -e "s/^local X1 = 0;/local X1 = $((OX + x1));/" -e "s/^local Y1 = 0;/local Y1 = $((OY + y1));/" ingame/gallery_used.nut > "$W/used.nut"
+  -e "s/^local X1 = 0;/local X1 = $((OX + x1));/" -e "s/^local Y1 = 0;/local Y1 = $((OY + y1));/" \
+  -e "s/^local VIEWS = \[\];/local VIEWS = [${views%, }];/" ingame/gallery_used.nut > "$W/used.nut"
 NUT=$W/used.nut g RUN > "$W/used.log" 2>&1
 python -X utf8 pack/gallery_page.py --used "$W/used.log" "$THEME" || exit 1
 python -X utf8 pack/gallery_page.py --crop "$W" "$THEME" $CROPS || exit 1
