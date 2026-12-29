@@ -52,11 +52,11 @@ def used_from_log(text):
     return {k: sorted(v) for k, v in used.items()}
 
 
-def crossing_name(rail, road):
-    """踏切の道 2 本の名前 → AMI の踏切の名前。速さが道と同じ踏切を本体が選ぶ（pak128 の踏切に同じ速さの組は無い）"""
-    if not (rail.startswith("ami_rail_") and road.startswith("ami_road_")):
-        raise ValueError(f"AMI の踏切の名前を組み立てられない: {rail} と {road}")
-    return f"ami_crossing_{rail[4:]}_{road[4:]}"
+def crossing_name(first, second):
+    """踏切（道と水路の暗渠を含む）の道 2 本の名前（線路・道路・水路の順）→ AMI の踏切の名前。速さが道と同じ踏切を本体が選ぶ（pak128 の踏切に同じ速さの組は無い）"""
+    if not (first.startswith(("ami_rail_", "ami_road_")) and second.startswith(("ami_road_", "ami_canal_"))):
+        raise ValueError(f"AMI の踏切の名前を組み立てられない: {first} と {second}")
+    return f"ami_crossing_{first[4:]}_{second[4:].replace('canal_', '')}"
 
 
 def ami_names():
@@ -88,8 +88,9 @@ def section(slug, scene, used, table):
         other.append(f"住宅と商店 {len(used['houses'])} 種")
     if used["trees"]:
         other.append(f"木 {len(used['trees'])} 種")
+    pak128 = f'<h3>使った物（pak128）</h3><ul>{"".join(f"<li>{v}</li>" for v in other)}</ul>' if other else ""
     return (f'<section id="{e(slug)}"><h2>{e(scene["title"])}</h2><p>{e(scene["text"])}</p>{figures}'
-            f'<h3>使った物（AMI）</h3><ul>{ami}</ul><h3>使った物（pak128）</h3><ul>{"".join(f"<li>{v}</li>" for v in other)}</ul></section>')
+            f'<h3>使った物（AMI）</h3><ul>{ami}</ul>{pak128}</section>')
 
 
 CSS = """:root{color-scheme:light dark}
