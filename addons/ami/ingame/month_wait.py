@@ -5,6 +5,7 @@
 過ぎた月を指定すると、翌年のその月まで進む。--timeout 秒までにならなければ、等速に戻して終了コード 1。
 
     python -X utf8 ingame/month_wait.py --port 47300 --month 4
+    python -X utf8 ingame/month_wait.py --port 47300 --month 4 --check   … 進めずに、今が 4 月かだけを見る（撮り終えた後）
     python -X utf8 ingame/month_wait.py --self-test
 """
 import argparse
@@ -68,16 +69,24 @@ def advance(s, month, timeout=900, speed=SPEED, settle=SETTLE, poll=0.2, clock=t
     return True
 
 
+def check(s, month):
+    """今が month でなければ SystemExit（撮っている間に月が変わった）"""
+    year, now = read_now(s)
+    if now != month:
+        raise SystemExit(f"[month_wait] 撮っている間に {month} 月を過ぎた（今は {year} 年 {now} 月。撮り直す）")
+
+
 def self_test():
     class Fake:
         def __init__(self, months):
-            self.months, self.speeds = list(months), []
+            self.months, self.speeds, self.log = list(months), [], []
 
         def squirrel(self, code):
             if code == NOW:
                 m = self.months.pop(0) if len(self.months) > 1 else self.months[0]
                 return f"now=1930:{m - 1}"
             self.speeds.append(int(re.search(r"\((\d+)\)", code)[1]))
+            self.log.append(("speed", self.speeds[-1]))
             return "speed=ok"
 
     errors = []
@@ -89,7 +98,8 @@ def self_test():
             return True
         return False
 
-    quiet = dict(settle=0, sleep=lambda _: None)
+    ticks = iter(range(10000))
+    quiet = dict(settle=0, sleep=lambda _: None, clock=lambda: next(ticks))  # 偽の時計で、壊れても空回りせず時間切れにする
     s = Fake([1, 2, 3, 4])
     if not advance(s, 4, **quiet) or s.speeds != [SPEED, 1]:
         errors.append(f"進め方が違う: {s.speeds}")
@@ -98,11 +108,17 @@ def self_test():
         errors.append("狙いの月なのに進める")
     s = Fake([1])
     t = iter(range(100))
-    if not fails(lambda: advance(s, 4, timeout=3, clock=lambda: next(t), **quiet)) or s.speeds != [SPEED, 1]:
+    if not fails(lambda: advance(s, 4, timeout=3, **{**quiet, "clock": lambda: next(t)})) or s.speeds != [SPEED, 1]:
         errors.append(f"時間切れで止まらない・速さを戻さない: {s.speeds}")
     s = Fake([1, 4, 5])
     if not fails(lambda: advance(s, 4, **quiet)):
         errors.append("戻す前に月を過ぎても成功にする")
+    s = Fake([1, 4])
+    advance(s, 4, poll=0.2, sleep=lambda sec: s.log.append(("sleep", sec)), clock=lambda: next(ticks))
+    if s.log[-2:] != [("speed", 1), ("sleep", SETTLE)] or SETTLE < 1:
+        errors.append(f"等速に戻した後に描き直しを待たない: {s.log}")
+    if fails(lambda: check(Fake([4]), 4)) or not fails(lambda: check(Fake([5]), 4)):
+        errors.append("撮った後の月の確かめが違う")
     for bad in ("0", "13", "-1", "4.5", "summer", ""):
         if not fails(lambda: parse_month(bad)):
             errors.append(f"範囲外の月を通す: {bad!r}")
@@ -119,6 +135,7 @@ def main():
     ap.add_argument("--month", type=parse_month, help="1〜12")
     ap.add_argument("--timeout", type=float, default=900, help="早送りを打ち切る秒数")
     ap.add_argument("--speed", type=int, default=SPEED)
+    ap.add_argument("--check", action="store_true", help="進めずに、今がその月かだけを見る")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args()
     if a.self_test:
@@ -128,7 +145,10 @@ def main():
         ap.error("--port と --month が要る")
     s = state_shot.Session(load_client(), a.port)
     try:
-        advance(s, a.month, a.timeout, a.speed)
+        if a.check:
+            check(s, a.month)
+        else:
+            advance(s, a.month, a.timeout, a.speed)
     finally:
         s.close()
     return 0

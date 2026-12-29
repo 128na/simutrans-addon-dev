@@ -68,7 +68,7 @@ script_of() {
   nut_script "$1" "${exprs[@]}"
 }
 
-month_env_check || exit 1
+[ "$MODE" = STOP ] || month_env_check || exit 1  # STOP は MONTH を読まないので、残っていても閉じる
 month_to() {
   [ -z "${MONTH:-}" ] && return 0
   python -X utf8 "$INGAME/month_wait.py" --port "$PORT" --month "$MONTH" --timeout "${MONTH_TIMEOUT:-900}"
@@ -94,11 +94,13 @@ case "$MODE" in
       sleep "${WAIT:-1}"
       $M --capture "$OUT/$n.png" > /dev/null 2>&1 && echo "[capture] $OUT/$n.png"
     done
+    # 撮っている間に次の月へ進んでいたら失敗にする
+    [ -z "${MONTH:-}" ] || python -X utf8 "$INGAME/month_wait.py" --port "$PORT" --month "$MONTH" --check || exit 1
     exit 0 ;;
 esac
 
 PAK=${PAK:-dist/ami.pak}
 game_start "$PAK=ami.pak" ${EXTRA_PAKS:-} || exit 1
 [ -n "$NUT" ] && echo "$($M --run-squirrel "$(script_of "$NUT" | guard_nut)" --timeout 300)"
-month_to || exit 1
+month_to || { echo "[game] 月を進められなかった。ゲームは開いたまま（PORT=$PORT bash ingame/game.sh STOP で閉じる）" >&2; exit 1; }
 exit 0

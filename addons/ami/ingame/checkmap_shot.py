@@ -21,6 +21,7 @@ summer は「雪の無い側」のことで、地図の月は変えない。季�
 import argparse
 import csv
 import fnmatch
+import io
 import math
 import os
 import re
@@ -134,17 +135,53 @@ def capture(shots, port, out, wait, month=None, month_timeout=900):
             time.sleep(wait)
             s.capture(path)
             print(f"[shot] {path} ({x},{y})", flush=True)
-        if month and month_wait.read_now(s)[1] != month:
-            raise SystemExit(f"[checkmap_shot] 撮っている間に {month} 月を過ぎた（指定を絞って撮り直す）")
+        if month:
+            month_wait.check(s, month)
     finally:
         s.close()
+
+
+def capture_test():
+    """偽のゲームで capture を通す: 月の指定があるときだけ早送りし、撮った後に月が変わっていたら失敗する"""
+    log = []
+
+    class Fake:
+        def __init__(self, m, port):
+            pass
+
+        def squirrel(self, code):
+            return "now=1930:4" if code == month_wait.NOW else "1"  # 0 始まりの 4 = 5 月
+
+        def capture(self, path):
+            log.append("shot")
+
+        def close(self):
+            pass
+
+    saved = state_shot.Session, catalog.load_client, month_wait.advance, sys.stdout
+    state_shot.Session, catalog.load_client = Fake, lambda: None
+    month_wait.advance = lambda s, month, timeout: log.append(f"advance{month}")
+    sys.stdout = io.StringIO()
+    try:
+        got = []
+        for month in (None, 5, 4):
+            log.clear()
+            try:
+                capture([("a.png", 1, 1, 3, 1)], 0, ".", 0, month)
+                got.append(("ok", list(log)))
+            except SystemExit:
+                got.append(("fail", list(log)))
+    finally:
+        state_shot.Session, catalog.load_client, month_wait.advance, sys.stdout = saved
+    want = [("ok", ["shot", "shot"]), ("ok", ["advance5", "shot", "shot"]), ("fail", ["advance4", "shot", "shot"])]
+    return [] if got == want else [f"capture の月の扱いが違う: {got}"]
 
 
 def self_test():
     rows = [dict(section="踏切", no="36-01", main_no="", name="ami_crossing_a", x="8", y="127", w="8", h="4"),
             dict(section="線路 高架", no="02-01", main_no="", name="ami_rail_elev", x="20", y="36", w="12", h="5"),
             dict(section="今の版で足した物・変えた物", no="00-01", main_no="02-01", name="ami_rail_elev", x="8", y="8", w="12", h="5")]
-    errors = []
+    errors = capture_test()
     if [r for _, r, _ in resolve("ami_rail_elev", rows)] != [[(20, 36, 12, 5)]]:
         errors.append("名前の指定が本体の区画を引かない")
     if resolve("踏切", rows)[0][0] != "ami_crossing_a":

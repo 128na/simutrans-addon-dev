@@ -484,6 +484,12 @@ game_stops() {  # <出るはずの文言> <env に渡す値>…
 game_stops 'function gz(x)' OX=40 NUT="$nutdir/flat.nut"
 game_stops 'game.sh の引数は' NUT="$nutdir/flat.nut"
 game_stops 'game.sh の引数は' OX=40 NUT="$nutdir/gz.nut"
+# 月の指定（#1893）: 範囲外は起動の前に止め、STOP は通す。checkmap_shot.sh の --closed は MONTH を断る
+game_stops '環境変数 MONTH' MONTH=13 NUT="$nutdir/gz.nut"
+out=$(env MONTH=13 MCP_CLIENT="$AMI/check.sh" PORT=1 bash "${igncr[@]}" "$AMI/ingame/game.sh" STOP 2>&1) && grep -qF '[game] stopped' <<< "$out" ||
+  { echo "game.sh の STOP が MONTH で止まる: $out" >&2; exit 1; }
+if out=$(env MONTH=4 PORT=1 bash "${igncr[@]}" "$AMI/ingame/checkmap_shot.sh" --closed local 2>&1); then rc=0; else rc=$?; fi
+[ "$rc" != 0 ] && grep -qF -- '--closed は MONTH を使えない' <<< "$out" || { echo "checkmap_shot.sh --closed が MONTH を断らない: $out" >&2; exit 1; }
 rm -rf "$nutdir"
 }
 run "見本の nut の前処理（ingame/nut_lib.sh の nut_script と nut_ox_expr。#750）" chk_nut_script
