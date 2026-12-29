@@ -58,6 +58,7 @@ NOT_IN_MENU = (("bridge", "tram_track"), ("tunnel", "tram_track"), ("way-object"
 PUBLIC = "公共事業者だけ"
 MADE = "lineup_page_files.txt"  # 出すフォルダに置く、自分が作った絵の名前の一覧。次に作るときは、ここにある名前だけを消す
 SPELLINGS = (("つり橋", "吊り橋"), ("吊橋", "吊り橋"))  # 検索の書き方の違い（左を右にそろえて比べる）
+DESC = re.compile(r"(?:（AMI[。]?(.*)）|\(AMI[,;.]?(.*)\))", re.S)  # 空行の後の、説明つきの印
 CELL_REF = re.compile(r"^>?\s*([\w\-]+)\.(\d+)\.(\d+)\s*(?:,\s*(-?\d+)\s*,\s*(-?\d+))?")
 Item = collections.namedtuple("Item", "name ja en desc desc_en group kind menu public ways speed cost upkeep intro retire pak image size icon")
 
@@ -128,8 +129,18 @@ def picture(o, src):
 
 # ---------------------------------------------------------------- 物
 def read_tab(path):
+    """lineup.tab_texts と同じ {dat の名前: (名前, 説明)}。空行（\\n\\n）のある訳は、その前を名前にする
+    （説明の中に閉じ括弧があると、tab_texts は説明の後ろを名前に残す。#1824）"""
     with open(path, encoding="utf8") as f:
-        return lineup.tab_texts(f.read())
+        text = f.read()
+    out = lineup.tab_texts(text)
+    lines = text.replace("\r\n", "\n").split("\n")[1:]
+    for key, value in zip(lines[::2], lines[1::2]):
+        head, sep, tail = value.partition("\\n\\n")
+        if sep and head.strip():
+            m = DESC.fullmatch(tail.strip())
+            out[key] = (lineup.MARK.sub("", head), (m[1] or m[2] or "").strip() if m else tail.strip())
+    return out
 
 
 def waytypes(o):
@@ -369,6 +380,7 @@ def render(items, labels):
 <title>{TITLE}</title><link rel="icon" href="data:,"><style>{CSS}</style></head><body>
 <header><h1>{TITLE}</h1>
 <p>Simutrans（pak128）用のインフラアドオン集 AMI（AI Marunage Infrastructure）の全部の物、{len(items)} 個です。開発中の最新の定義（dat）から自動で作っているので、配布中の版にまだ無い物も載ります。</p>
+<p><a href="gallery/">景観の見本（スクリーンショット集）</a></p>
 </header>
 <form hidden><div><input type="search" name="q" placeholder="名前で検索（例: 高架 スラブ）" aria-label="名前で検索">
 <select name="group" aria-label="大きい種類"><option value="">すべての大きい種類</option>{group_opts}</select>

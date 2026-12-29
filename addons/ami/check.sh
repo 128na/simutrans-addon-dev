@@ -396,6 +396,9 @@ run "物の一覧が全部の dat から作れるか、種類別の pak で全�
 run "一覧のページが全部の dat から作れるか（出ない物・名前や絵の無い物が無いか。lineup_page.py --check。#1601）" \
   "$PY" -X utf8 "$AMI/pack/lineup_page.py" --check
 
+run "景観の見本のページが作れるか（使った物の名前が dat にあるか。gallery_page.py --check。#1824）" \
+  "$PY" -X utf8 "$AMI/pack/gallery_page.py" --check
+
 chk_checkmap() {
   selftest "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
   "$PY" -X utf8 "$AMI/ingame/checkmap.py" --self-test
@@ -454,7 +457,7 @@ want=$'local OX = 1;\nlocal OY = -2;\nlocal P = "";\nlocal L = true;\nlocal a = 
 got=$(split_locals "$nutdir/multi.nut")
 [ "$got" = "$want" ] || { printf 'split_locals の出力が違う:\n%s\n' "$got" >&2; exit 1; }
 # game_lib.sh は、任意の変数を渡さず set -euo pipefail でも、写しの作成と後片付けが通る（ゲームは起こさない。#1255）
-mkdir -p "$nutdir/game/save" "$nutdir/game/pak128" && touch "$nutdir/game/sim-WinGDI64-OTRPv64.exe" "$nutdir/game/a.dll" "$nutdir/game/pak128/ground.pak" \
+mkdir -p "$nutdir/game/save" "$nutdir/game/pak128" && touch "$nutdir/game/sim-WinGDI64-OTRPv64_3.exe" "$nutdir/game/a.dll" "$nutdir/game/pak128/ground.pak" \
   "$nutdir/game/save/flat_1024_left_3.sve" "$nutdir/game/settings.xml.v64" "$nutdir/mcp.py"
 env -u GAME_KEEP -u DAYNIGHT_LEVEL -u PAKSET -u PAKSET_SRC -u NO_SETTINGS -u EXTRA_TEXTS -u COPY_DIRS -u SAVE -u SAVE_FILE -u SETTINGS -u EXE -u PORT \
   GAME_OS=windows MCP_CLIENT="$nutdir/mcp.py" GAME_DIR="$nutdir/game" bash -c 'set -euo pipefail; . "$1"; game_copy "$2/copy"; game_cleanup; { [ -d "$2/copy/pak128" ] || [ -d "$2/copy/addons/pak128" ]; }; game_remove "$2/copy"; [ ! -e "$2/copy" ]' \

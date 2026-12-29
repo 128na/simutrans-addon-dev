@@ -10,16 +10,17 @@
 #   game_start "dist/ami.pak=ami.pak" extra.pak …       … 写しを作って起動し、MCP が応えるまで待つ。pak は「元」か「元=入れる名前」
 #   game_stop                                           … 写しの中のゲームだけ閉じて、写しを消す（STOP=1 の呼び出しでも使う）。
 #                                                         ジャンクションが外せないときは消さずに 1（game_start も同じ。game_remove）
-# 環境変数（既定は v64 の検証。親の AGENTS.md の「Simutrans 本体の検証環境の使い分け」）:
+# 環境変数（既定は v64_3 の検証。親の AGENTS.md の「Simutrans 本体の検証環境の使い分け」）:
 #   GAME_DIR  … 必須（検証用のフォルダ。addon_check）。絶対パスは既定に書かない
-#   EXE       … 既定 sim-WinGDI64-OTRPv64.exe
+#   EXE       … 既定 sim-WinGDI64-OTRPv64_3.exe（保存形式は v64 と同じ。フォークの試し版 OTRPv64_3.exe は別の物）
 #   SAVE      … 既定 flat_1024_left_3（1024 四方・左側通行。x=0〜507 は温暖で高さ 0、x=512〜1022 は降雪の高さの台地で高さ 8、
 #                間の x=508〜511 と y=0 は坂。#696）。カタログの保存データは SAVE=ami_catalog
 #   SAVE_FILE … GAME_DIR の外の保存データを開くときの場所（写しには $SAVE.sve の名前で入る。save_compare.sh。#1107）
-#   SETTINGS  … 写しに入れる設定（GAME_DIR の中のファイル名。既定 settings.xml.v64。settings.xml は OTRPv64_3 の形で v64 は読めない）
+#   SETTINGS  … 写しに入れる設定（GAME_DIR の中のファイル名。既定 settings.xml.v64。settings.xml はフォークの試し版 OTRPv64_3.exe の形）
 #   GAME_ARGS … ゲームに足す引数（例: -screensize 2560x1400）
 #   DAYNIGHT_LEVEL … 画面の暗さ 0〜9（昼夜の切り替えは止めたまま固定する）。4 で夜（夜に光る色が点き切る）。
 #                無いときは SETTINGS の値のまま。効き方は docs/reference/render-tools-quirks.md の 8.2.2
+#   CONF_LINES … 写しの config/simuconf.tab の先頭に足す行（撮影だけの設定。例: show_names = 0）
 #   EXTRA_TEXTS … 写しの addons/pak128/text/ に入れる訳のファイル（*.tab。空白区切り）
 #   GAME_LOG… ゲームの標準出力・エラーの書き先（既定は捨てる）。相対パスは起動するときの場所から数える（game.sh などはアドオンのフォルダ）
 #   GAME_WAIT … 起動を待つ回数（2 秒おき。既定 60）
@@ -48,7 +49,7 @@ source "$_GL_DIR/mcp_client.sh" || return 1
 
 game_defaults() {
   GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する（addon_check の場所は親の AGENTS.md）}
-  if game_linux; then EXE=${EXE:-sim}; else EXE=${EXE:-sim-WinGDI64-OTRPv64.exe}; fi
+  if game_linux; then EXE=${EXE:-sim}; else EXE=${EXE:-sim-WinGDI64-OTRPv64_3.exe}; fi
   SAVE=${SAVE:-flat_1024_left_3}
   SETTINGS=${SETTINGS:-settings.xml.v64}
 }
@@ -100,6 +101,11 @@ game_copy() {
   if [ -n "${DAYNIGHT_LEVEL:-}" ]; then
     # 同じキーが 2 つあると本体は先の行を使うので、先頭に足す（docs/reference/render-tools-quirks.md の 8.2.2）
     { printf 'daynight_level = %s\n' "$DAYNIGHT_LEVEL"; cat "$dir/config/simuconf.tab"; } > "$dir/config/simuconf.tab.new" &&
+      mv -f "$dir/config/simuconf.tab.new" "$dir/config/simuconf.tab" || return 1
+  fi
+  if [ -n "${CONF_LINES:-}" ]; then
+    # 撮影だけの設定（"キー = 値" を改行で並べる。例: show_names = 0）。同じキーは先の行が効くので、先頭に足す
+    { printf '%s\n' "$CONF_LINES"; cat "$dir/config/simuconf.tab"; } > "$dir/config/simuconf.tab.new" &&
       mv -f "$dir/config/simuconf.tab.new" "$dir/config/simuconf.tab" || return 1
   fi
   src=${SAVE_FILE:-$GAME_DIR/save/$SAVE.sve}
