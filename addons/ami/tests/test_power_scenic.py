@@ -66,6 +66,9 @@ class PowerScenicDatTest(unittest.TestCase):
             cells = power_scenic.CELLS
         self.assertEqual((cells[0, 0], cells[0, 1]), (("wires", "ns", None), ("wires", "ew", None)))
         self.assertEqual([cells[1, c][:2] for c in range(4)], [("end", side) for side in "nesw"])
+        # 単独の曲がりは鉄塔つき、斜めの列の北東・北西は電線だけ（#1857）
+        self.assertEqual([cells[1, c][:2] for c in (4, 5)], [("mast", "ne"), ("mast", "nw")])
+        self.assertEqual([cells[0, c][:2] for c in (4, 5)], [("bend", "ne"), ("bend", "nw")])
 
     def test_straight_tiles_are_wires_and_every_other_diagonal_tile_has_a_tower(self):
         d = dat(ami_dat.power_scenic_dat_text(next(iter(catalog.POWER_SCENIC))))
