@@ -187,9 +187,12 @@ def build(out, gallery=GALLERY):
 def crop(src, theme, specs, gallery=GALLERY):
     for spec in specs:
         name, *box = spec.split(":")
-        x, y, w, h = map(int, box)
+        x, y, w, h, *size = map(int, box)   # size（幅:高さ）があれば縮める
         with Image.open(os.path.join(src, name + ".png")) as im:
-            im.convert("RGB").crop((x, y, x + w, y + h)).save(os.path.join(gallery, theme, name + ".webp"), lossless=True, quality=100, method=6)
+            out = im.convert("RGB").crop((x, y, x + w, y + h))
+            if size:
+                out = out.resize(tuple(size), Image.LANCZOS)
+            out.save(os.path.join(gallery, theme, name + ".webp"), lossless=True, quality=100, method=6)
 
 
 def main():

@@ -7,12 +7,13 @@ local Y0 = 0;
 local X1 = 0;
 local Y1 = 0;
 local VIEWS = [];
+local CX = 1200, CY = 700;   // 画面の中心（画面の大きさの半分）
 // マスの中心が、どれかの画像の切り出しに入るか。gui.jump は中心のマスを画面の中央に置く（pak128 の等倍は 1 マスの幅 128・高さ 1 段 16）
 function seen(x, y, z) {
   foreach (v in VIEWS) {
     local f = v[2], dx = x - v[0], dy = y - v[1], dz = z - square_x(v[0], v[1]).get_ground_tile().z;
     // 画面の絵はこの式より下に出る（等倍で約 30px、3/4 で約 40px。空港の下の端の畑と、駅の下の端の停留所で確かめた）。足さないと画面の外の物まで数える
-    local sx = 1200 + (dx - dy) * 64 * f / 100, sy = 700 + ((dx + dy) * 32 - dz * 16) * f / 100 + (f == 100 ? 30 : 40);
+    local sx = CX + (dx - dy) * 64 * f / 100, sy = CY + ((dx + dy) * 32 - dz * 16) * f / 100 + (f == 100 ? 30 : 40);
     if (sx >= v[3] && sx < v[3] + v[5] && sy >= v[4] && sy < v[4] + v[6]) return true;
   }
   return false;
