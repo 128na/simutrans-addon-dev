@@ -1486,11 +1486,13 @@ def track_own_exits(prof, name):
 DIAG_WIDTHS = {"gauge": DIAG_RAIL, "bed": DIAG_BALLAST}
 
 
-def _trim_bend_leg(ob, name, reach):
+def _trim_bend_leg(ob, name, reach, side):
     """prof["curve_bend"] の curve_sw・curve_ne の側壁から、東西の隣につながる直線の部分（辺から reach まで）を切る。back・front の版だけに使う:
     この 2 つの角では、残した壁が東西の隣では壁の無い側に来るので、直線の部分が壁の小さいかけらで残る（南北の隣とは同じ側でつながる。#1882）"""
     sg = -1 if name == "curve_sw" else 1
     ob["bend_trim"] = True  # 基盤の削りも合わせる（assemble の _beyond_prisms）
+    if side == "front":  # 角の内側の床の縁は、曲げる前の線のまま。壁と一緒に寄せると、高架で北隣の橋脚の端が縁の外に 2px のぞいた
+        ob["bend_base_out"] = reach
     ob["near_centre"] = list(_extent_centre(ob))  # 手前/奥の分け方は切る前の範囲で決める
     bm = bmesh.new()
     bm.from_mesh(ob.data)
@@ -1828,7 +1830,7 @@ def _track_sheet(profile="new"):
                 for ob in kept:  # 画面で縦向きの斜めの側壁と同じく、切り口から見える裏面を描かない（横幅の倍率では見分けられない）
                     ob["cull_back"] = True
                     if side in ("back", "front"):
-                        _trim_bend_leg(ob, name, prof["curve_bend"])
+                        _trim_bend_leg(ob, name, prof["curve_bend"], side)
             mask_slope = slope
             kb = (widths or {}).get("bed", 1.0)
             trim_end_walls(kept, paths, kb, datum_move(prof["datums"]["bed"], slope, div))

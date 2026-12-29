@@ -458,6 +458,11 @@ def _beyond_prisms(walls, paths, k, wu=None, ww=None, zr=(-2, 2), ref_move=None,
             free = [bool(w.get("bend_trim")) and abs(d.x) > abs(d.y) for d in (d0, d1)]
             if (Vector((d0.y, -d0.x)) * s).dot(d1) > 0:  # 角の内側: 外側の範囲は 1 つの凸形
                 dm = (off[2] - off[1]).normalized()
+                if w.get("bend_base_out"):  # 斜めの線を、曲げる長さだけ外（曲げない斜めの線）へ戻し、全部をその 1 本の線で削る
+                    a, b = (q + (d1 if free[0] else -d0) * w["bend_base_out"] for q in (off[1] - dm * 40, off[2] + dm * 40))
+                    n = Vector((dm.y, -dm.x)) * s * 40
+                    cut.append(prism([(q.x, q.y) for q in (a, b, b + n, a + n)], *zr))
+                    continue
                 a, b = off[1] - (dm if free[0] else d0) * 40, off[2] + (dm if free[1] else d1) * 40
                 cut.append(prism([(q.x, q.y) for q in (a, off[1], off[2], b, a + b - (off[1] + off[2]) / 2)], *zr))
             else:  # 角の外側: 3 本の線それぞれの外側の和
