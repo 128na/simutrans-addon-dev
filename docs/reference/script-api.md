@@ -27,6 +27,13 @@
 | `building.get_desc().get_name()` | 建物の `dat` の `name`（例 `ami_road_bus_stop`） | `script/api/api_map_objects.cc` の 615 行（`gebaeude_t::get_tile` を `get_desc` の名前で公開している）。ゲームで確認（2026-11-25）。`get_desc().get_desc()` は無い（「index 'get_desc' does not exist」） |
 | `building.get_name()` | 常に `Gebaeude`（建物の種類の名前）で、`dat` の名前ではない | ゲームで確認（2026-11-25） |
 
+次の 2 つの呼び出しは、エラーを返さずにゲームが落ちる。
+
+| 呼び出し | 落ちる理由と避け方 | 確かめた場所（日付） |
+|---|---|---|
+| `command_x(tool_build_house)` で駅の建物（停留所・付属の建物など。`type=stop`・`extension`・`dock`・`flat_dock`・`depot`）を建てる | 停留所・付属の建物は `command_x.build_station`、車庫は `command_x.build_depot` で建てる。名所の道具は、建てた駅の建物を駅に入れるときに、引数の市（市が無ければ NULL）を駅として読む（ゲームで確かめたのは付属の建物だけ） | 本体の `bauer/hausbauer.cc` の `hausbauer_t::build`（`station_building.is_contained` の行。OTRP-KUTAv6 の `8c980d21f`、コードの読み）。ゲームで確認（2026-12-30、OTRPv64、`flat_1024_left_3.sve`、試しの付属の建物） |
+| `cursor` も `icon` も無い駅の建物を `command_x.build_station` で建てる | 建てる道具の初期化が、絵の節の有無を確かめずに読む。試しの pak でも `cursor` か `icon` を持たせる（どちらかがあれば節ができる。`descriptor/writer/building_writer.cc`）。メニューに出さないだけなら `icon` を抜いて `cursor` は残す | 本体の `simtool.cc` の `tool_build_station_t::init`（`get_cursor()->get_image_id(0)`。同上、コードの読み）。ゲームで確認（2026-12-30、同上。`cursor` のある版は同じ場所で断りの文が返った） |
+
 `noconstruction=1` の無い建物は、建てた直後は建設中の絵になる。撮る前に時間を進める（[render-tools-quirks.md の 8.2.2](render-tools-quirks.md#822-ゲーム起動画面保存データ敷き方)）。
 
 ## 3. 3 タイルの連なりは、端から順に建てる
@@ -134,7 +141,7 @@
 
 ## 15. 月を進めて季節の絵を見る
 
-スクリプトから月を直に変える手段は無い（`tool_step_year` は年だけを進める）。`debug.set_game_speed(30)` のように速くして、`world.get_time().month`（0〜11）が狙いの月になるまで待ち、`set_game_speed(1)` に戻す。季節の絵の描き直しは少し後になるので、数秒待ってから撮る。速さを戻す前に待つと、待ちの間も速いまま先の月へ進む（下の実測の 200 倍の場合は 1 秒に約 0.4 か月で、5 秒待つと約 2 か月。例の 30 倍ならずっと小さい。この割り算は #1515 の計算で、待ちそのものは測り直していない）。200 倍では 30 秒で 12 か月進んだ（ゲームで確認。2026-12-26、#1461。OTRP v64、`flat_1024_left_3.sve`、1 か月 = 524288 ticks）。月と季節の対応は本体の `simworld.cc` の `month_to_season`（12〜3 月が冬、4〜5 月が春、6〜9 月が夏、10〜11 月が秋。コードの読み）。
+AMI の撮影では `MONTH=<1〜12>`（`ingame/month_wait.py`。使い方は [AMI の README](../../addons/ami/README.md#導入と検証)）で、下の手順をまとめて行える。スクリプトから月を直に変える手段は無い。画面の年送りの道具（`tool_step_year`）も、`command_x` は「Invalid tool called」で断る（`GENERAL_TOOL` 以外は作れない。`script/api/api_command.cc` の `command_constructor`。OTRPv64 のゲームで確認、2026-12-30）。`debug.set_game_speed(30)` のように速くして、`world.get_time().month`（0〜11）が狙いの月になるまで待ち、`set_game_speed(1)` に戻す。季節の絵の描き直しは少し後になるので、数秒待ってから撮る。速さを戻す前に待つと、待ちの間も速いまま先の月へ進む（下の実測の 200 倍の場合は 1 秒に約 0.4 か月で、5 秒待つと約 2 か月。例の 30 倍ならずっと小さい。この割り算は #1515 の計算で、待ちそのものは測り直していない）。200 倍では 30 秒で 12 か月進んだ（ゲームで確認。2026-12-26、#1461。OTRP v64、`flat_1024_left_3.sve`、1 か月 = 524288 ticks）。月と季節の対応は本体の `simworld.cc` の `month_to_season`（12〜3 月が冬、4〜5 月が春、6〜9 月が夏、10〜11 月が秋。コードの読み）。
 
 ## 16. 高架の way を高さ固定で敷く
 
@@ -179,6 +186,7 @@
 
 | 使い方 | 意味 | 確かめた場所（日付） |
 |---|---|---|
+| `command_x.build_way` の第 5 引数 `straight` | `true` は Ctrl を押したドラッグと同じ（直線で引く。Ctrl で変わる敷き替えの決まりもそのまま当たる）。`false` は Ctrl なし | 本体の `script/api/api_command.cc` の `build_way`（フラグ 2 = Ctrl）と `simtool.cc` の `tool_build_way_t::calc_route`（OTRP-KUTAv6 の `8c980d21f`、コードの読み、2026-12-30） |
 | Squirrel の変数の名前に `base` を使う | 予約語なので、台本の構文エラーになる | ゲームで確認（2026-12-27、OTRPv64、#1594） |
 | `command_x.build_station` の向きの引数 | ribi（`dir` の値）を渡す | ゲームで確認（同上） |
 | `command_x.build_station` で AMI の搭乗待合（`ami_airport_lounge`）を建てる向き | 駐機場がある側の ribi を渡す（待合が駐機場の西なら東 = 2） | 台本 `addons/ami/ingame/airport_international_sample.nut`。ゲームで確認（OTRPv64、2026-12-28、#1768） |

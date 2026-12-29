@@ -20,6 +20,14 @@ snow_env_check() {
   esac
 }
 
+# month_env_check: 環境変数 MONTH は撮る月（1〜12。ingame/month_wait.py でその月まで早送りする。#1893）か、空（月を進めない）だけ
+month_env_check() {
+  case "${MONTH:-}" in
+    "" | [1-9] | 0[1-9] | 1[0-2]) ;;
+    *) echo "環境変数 MONTH は撮る月の 1〜12: MONTH=$MONTH（別の意味で MONTH を export していないか。シェルに残っていれば unset MONTH）" >&2; return 1 ;;
+  esac
+}
+
 # nut_script <nut> [sed の式 …]: ゲームに流す形にして標準出力に出す（#750）。改行の CR・行頭の字下げ・// で始まる行・空行を除く
 # （コマンドラインで渡すので、Windows の長さの上限 32,767 文字に収める）。行単位で消すので、nut に複数行の文字列を書かない。
 # 式は字下げを除く前の行に当てる（「^local 名前 = 」は、元の nut で行頭にある行だけに当たる）。空の式は飛ばす
