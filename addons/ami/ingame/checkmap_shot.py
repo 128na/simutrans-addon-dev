@@ -10,6 +10,8 @@
   名前・見出しの番号（index.tsv の no。36-05 など）
 出力は <out>/<指定した名前>_<季節>_<day|night>_<1x|2x>_<番号>.png と、撮った画面の一覧 shots.tsv（ファイル・中心のタイル）。
 季節は summer（温暖側）と snow（降雪側。x+512）。昼夜はゲームを起動するときに決まるので、checkmap_shot.sh が起動し直す。
+summer は「雪の無い側」のことで、地図の月は変えない。季節の絵は --month 1〜12 で、撮る前にその月まで早送りして撮る
+（ingame/month_wait.py。ファイル名の末尾に _m04 が付く。撮っている間に月が変わったら失敗）。
 
     python -X utf8 ingame/checkmap_shot.py --index <index.tsv> --list
     python -X utf8 ingame/checkmap_shot.py --index <index.tsv> --port 47200 --out work/shots station viaduct
@@ -19,6 +21,7 @@
 import argparse
 import csv
 import fnmatch
+import io
 import math
 import os
 import re
@@ -27,6 +30,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import catalog  # noqa: E402  REUSE・EXTENT（見本の区画）と MCP のクライアント
+import month_wait  # noqa: E402  狙いの月まで早送り
 import state_shot  # noqa: E402  つないだままの MCP（Session）と飛ぶ命令
 
 # 1 画面（1280x800）に収める区画の一辺（タイル）。等倍はタイルの横幅 128px なので 10 四方、2 倍は 5 四方
@@ -82,7 +86,7 @@ def centers(rect, scale):
     return [(x + min(w - 1, int((i + 0.5) * w / nx)), y + min(h - 1, int((j + 0.5) * h / ny))) for j in range(ny) for i in range(nx)]
 
 
-def plan(picks, rows, seasons, scales, night):
+def plan(picks, rows, seasons, scales, night, month=None):
     """[(ファイル名, x, y, zoom の番号, 地図の番号)]。当たらない指定があれば ValueError"""
     targets, seen, missing = [], set(), []
     for p in picks:
@@ -101,9 +105,14 @@ def plan(picks, rows, seasons, scales, night):
             for scale in scales:
                 spots = [s for r in rects for s in centers(r, scale)]
                 for k, (x, y) in enumerate(spots):
-                    name = f"{re.sub(r'[^0-9A-Za-z_-]', '_', label)}_{season}_{'night' if night else 'day'}_{scale}x_{k:02d}.png"
+                    name = f"{re.sub(r'[^0-9A-Za-z_-]', '_', label)}_{season}_{'night' if night else 'day'}_{scale}x_{k:02d}{month_tag(month)}.png"
                     out.append((name, x + SEASONS[season], y, ZOOM[scale], no))
     return out
+
+
+def month_tag(month):
+    """ファイル名の末尾の月の札。月を指定しなければ無し"""
+    return f"_m{month:02d}" if month else ""
 
 
 def on_map(shots, no):
@@ -111,9 +120,11 @@ def on_map(shots, no):
     return [s for s in shots if not no or s[4] == no]
 
 
-def capture(shots, port, out, wait):
+def capture(shots, port, out, wait, month=None, month_timeout=900):
     s = state_shot.Session(catalog.load_client(), port)
     try:
+        if month:
+            month_wait.advance(s, month, month_timeout)
         for name, x, y, zoom, _ in shots:
             path = os.path.join(out, name)
             got = s.squirrel(state_shot.jump_code(x, y, zoom))
@@ -124,15 +135,53 @@ def capture(shots, port, out, wait):
             time.sleep(wait)
             s.capture(path)
             print(f"[shot] {path} ({x},{y})", flush=True)
+        if month:
+            month_wait.check(s, month)
     finally:
         s.close()
+
+
+def capture_test():
+    """偽のゲームで capture を通す: 月の指定があるときだけ早送りし、撮った後に月が変わっていたら失敗する"""
+    log = []
+
+    class Fake:
+        def __init__(self, m, port):
+            pass
+
+        def squirrel(self, code):
+            return "now=1930:4" if code == month_wait.NOW else "1"  # 0 始まりの 4 = 5 月
+
+        def capture(self, path):
+            log.append("shot")
+
+        def close(self):
+            pass
+
+    saved = state_shot.Session, catalog.load_client, month_wait.advance, sys.stdout
+    state_shot.Session, catalog.load_client = Fake, lambda: None
+    month_wait.advance = lambda s, month, timeout: log.append(f"advance{month}")
+    sys.stdout = io.StringIO()
+    try:
+        got = []
+        for month in (None, 5, 4):
+            log.clear()
+            try:
+                capture([("a.png", 1, 1, 3, 1)], 0, ".", 0, month)
+                got.append(("ok", list(log)))
+            except SystemExit:
+                got.append(("fail", list(log)))
+    finally:
+        state_shot.Session, catalog.load_client, month_wait.advance, sys.stdout = saved
+    want = [("ok", ["shot", "shot"]), ("ok", ["advance5", "shot", "shot"]), ("fail", ["advance4", "shot", "shot"])]
+    return [] if got == want else [f"capture の月の扱いが違う: {got}"]
 
 
 def self_test():
     rows = [dict(section="踏切", no="36-01", main_no="", name="ami_crossing_a", x="8", y="127", w="8", h="4"),
             dict(section="線路 高架", no="02-01", main_no="", name="ami_rail_elev", x="20", y="36", w="12", h="5"),
             dict(section="今の版で足した物・変えた物", no="00-01", main_no="02-01", name="ami_rail_elev", x="8", y="8", w="12", h="5")]
-    errors = []
+    errors = capture_test()
     if [r for _, r, _ in resolve("ami_rail_elev", rows)] != [[(20, 36, 12, 5)]]:
         errors.append("名前の指定が本体の区画を引かない")
     if resolve("踏切", rows)[0][0] != "ami_crossing_a":
@@ -158,6 +207,9 @@ def self_test():
         errors.append("見本の区画が 1 枚目の地図でない")
     if {s[4] for s in on_map(got, 2)} != {2} or len(on_map(got, None)) != len(got):
         errors.append("開いている地図の分に絞れない")
+    names = [s[0] for s in plan(["viaduct"], rows, ["summer"], [1], False, 4)]
+    if names != [s[0].replace(".png", "_m04.png") for s in plan(["viaduct"], rows, ["summer"], [1], False)]:
+        errors.append("月の札が末尾に付かない")
     if len(centers((0, 0, 35, 15), 1)) != 8:
         errors.append("区画の分け方が違う")
     try:
@@ -180,6 +232,8 @@ def main():
     ap.add_argument("--zooms", default="1", help="1（等倍）と 2（2 倍）を空白区切りで")
     ap.add_argument("--night", action="store_true", help="ファイル名の昼夜の札（明るさはゲームの起動で決まる）")
     ap.add_argument("--wait", type=float, default=0.3)
+    ap.add_argument("--month", type=month_wait.parse_month, help="撮る前にこの月（1〜12）まで早送りする。無ければ月は進めない")
+    ap.add_argument("--month-timeout", type=float, default=900)
     ap.add_argument("--map", type=int, help="開いている地図の番号。その地図の分だけを撮る（2 枚以上に当たる指定では要る）")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--plan", action="store_true")
@@ -202,7 +256,7 @@ def main():
     if set(seasons) - set(SEASONS) or set(scales) - set(ZOOM):
         ap.error(f"--seasons は {' '.join(SEASONS)}、--zooms は 1 2")
     try:
-        shots = plan(a.pick, rows, seasons, scales, a.night)
+        shots = plan(a.pick, rows, seasons, scales, a.night, a.month)
     except ValueError as e:
         sys.exit(f"[checkmap_shot] {e}")
     shots = on_map(shots, a.map)
@@ -212,11 +266,11 @@ def main():
     print(f"[checkmap_shot] {len(shots)} 枚", flush=True)
     print(f"[checkmap_shot] 地図 {' '.join(map(str, maps))}", flush=True)
     os.makedirs(a.out, exist_ok=True)
-    suffix = f"_map{a.map}" if a.map and a.map > 1 else ""
+    suffix = (f"_map{a.map}" if a.map and a.map > 1 else "") + month_tag(a.month)
     with open(os.path.join(a.out, f"shots_{'night' if a.night else 'day'}{suffix}.tsv"), "w", encoding="utf8", newline="\n") as f:
         f.write("file\tx\ty\tzoom\n" + "".join(f"{n}\t{x}\t{y}\t{z}\n" for n, x, y, z, _ in shots))
     if not a.plan:
-        capture(shots, a.port, a.out, a.wait)
+        capture(shots, a.port, a.out, a.wait, a.month, a.month_timeout)
     return 0
 
 

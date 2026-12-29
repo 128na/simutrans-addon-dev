@@ -141,7 +141,7 @@
 
 ## 15. 月を進めて季節の絵を見る
 
-スクリプトから月を直に変える手段は無い。画面の年送りの道具（`tool_step_year`）も、`command_x` は「Invalid tool called」で断る（`GENERAL_TOOL` 以外は作れない。`script/api/api_command.cc` の `command_constructor`。OTRPv64 のゲームで確認、2026-12-30）。`debug.set_game_speed(30)` のように速くして、`world.get_time().month`（0〜11）が狙いの月になるまで待ち、`set_game_speed(1)` に戻す。季節の絵の描き直しは少し後になるので、数秒待ってから撮る。速さを戻す前に待つと、待ちの間も速いまま先の月へ進む（下の実測の 200 倍の場合は 1 秒に約 0.4 か月で、5 秒待つと約 2 か月。例の 30 倍ならずっと小さい。この割り算は #1515 の計算で、待ちそのものは測り直していない）。200 倍では 30 秒で 12 か月進んだ（ゲームで確認。2026-12-26、#1461。OTRP v64、`flat_1024_left_3.sve`、1 か月 = 524288 ticks）。月と季節の対応は本体の `simworld.cc` の `month_to_season`（12〜3 月が冬、4〜5 月が春、6〜9 月が夏、10〜11 月が秋。コードの読み）。
+AMI の撮影では `MONTH=<1〜12>`（`ingame/month_wait.py`。使い方は [AMI の README](../../addons/ami/README.md#導入と検証)）で、下の手順をまとめて行える。スクリプトから月を直に変える手段は無い。画面の年送りの道具（`tool_step_year`）も、`command_x` は「Invalid tool called」で断る（`GENERAL_TOOL` 以外は作れない。`script/api/api_command.cc` の `command_constructor`。OTRPv64 のゲームで確認、2026-12-30）。`debug.set_game_speed(30)` のように速くして、`world.get_time().month`（0〜11）が狙いの月になるまで待ち、`set_game_speed(1)` に戻す。季節の絵の描き直しは少し後になるので、数秒待ってから撮る。速さを戻す前に待つと、待ちの間も速いまま先の月へ進む（下の実測の 200 倍の場合は 1 秒に約 0.4 か月で、5 秒待つと約 2 か月。例の 30 倍ならずっと小さい。この割り算は #1515 の計算で、待ちそのものは測り直していない）。200 倍では 30 秒で 12 か月進んだ（ゲームで確認。2026-12-26、#1461。OTRP v64、`flat_1024_left_3.sve`、1 か月 = 524288 ticks）。月と季節の対応は本体の `simworld.cc` の `month_to_season`（12〜3 月が冬、4〜5 月が春、6〜9 月が夏、10〜11 月が秋。コードの読み）。
 
 ## 16. 高架の way を高さ固定で敷く
 
