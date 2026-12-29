@@ -32,6 +32,10 @@ TAXIWAY_SWITCHES = {f"{_s}{_n}": (_n + 1, 10 + _i) for _n in (1, 2) for _i, _s i
 TAXIWAY_CORNER_DIAGONAL_FRONTS = {"ne": (1, 2), "se": (1, 3)}
 TAXIWAY_CORNER_SWITCH_FRONTS = {_k: (1, 4 + _i) for _i, _k in enumerate(("nse1", "new1", "nse2", "sew2"))}
 TAXIWAY_COLUMNS = 14
+# 大型の滑走路の分岐の絵のセル（置き場は誘導路と同じ）と、斜めの絵のキーが指すセル。斜めの絵は曲がりのセルのまま（見た目は変わらない）で、キーは、
+# 隣の升の形が変わったときに本体が滑走路の升の絵を選び直すためにある（weg.cc の calc_image は、斜めの絵を持つ道だけ選び直す。#1865）
+RUNWAY_SWITCHES = TAXIWAY_SWITCHES
+RUNWAY_DIAGONALS = {"sw": (2, 5), "nw": (2, 6), "ne": (2, 7), "se": (2, 8)}
 # 斜めの誘導路の路肩の道（#1865。sheetlib の airport_edge_shoulder_sheet）のうち、手前の絵を持つつながり方: (種類, 側) → dat の添字。
 # 描いた絵と違えば、描く側が止まる
 EDGE_SHOULDER_FRONTS = {

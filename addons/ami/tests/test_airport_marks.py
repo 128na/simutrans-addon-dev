@@ -80,6 +80,44 @@ class TaxiwaySwitchTest(unittest.TestCase):
                 self.assertEqual(junction(0.5, 0.5), A.YELLOW)      # まっすぐの線
 
 
+class RunwaySwitchTest(unittest.TestCase):
+    """大型の滑走路の分岐の絵（#1865）: 黄色の線は、斜めの足の側がまっすぐ、反対の側が半径 0.29 升の円弧。舗装・白い破線・タイヤの跡は T 字の絵のまま"""
+
+    MID, CASES = TaxiwaySwitchTest.MID, TaxiwaySwitchTest.CASES
+    BIT = {"n": N, "e": E, "s": S, "w": W}
+
+    def at(self, b, leg, along, up):
+        """斜めの足の辺から滑走路に沿って along 升、中心線から枝の側へ up 升の点"""
+        q, p = self.MID[leg], self.MID[b]
+        return tuple(q[i] + (0.5 - q[i]) * 2 * along + (p[i] - 0.5) * 2 * up for i in (0, 1))
+
+    def test_lines(self):
+        for key, (b, leg, _) in self.CASES.items():
+            mat = A._runway_switch_face(key).mat
+
+            def colour(along, up):
+                u, v = self.at(b, leg, along, up)
+                return mat[int(v * A.FACE_N), int(u * A.FACE_N)]
+
+            with self.subTest(key=key):
+                self.assertEqual(colour(0.10, 0.10), A.YELLOW)      # 斜めの線を、まっすぐ足の辺の真ん中まで
+                self.assertEqual(colour(0.40, 0.40), A.YELLOW)
+                self.assertEqual(colour(0.707 - 0.293, 0.293), A.YELLOW)   # 円弧（中心は足の辺から 0.707 升・中心線から 0.293 升）の、足の側の端
+                self.assertEqual(colour(0.707 - 0.207, 0.293 - 0.207), A.YELLOW)
+                self.assertEqual(colour(0.707 + 0.207, 0.293 - 0.207), A.ASPHALT)   # 円の残りは描かない
+                self.assertEqual(colour(0.853, 0.147), A.ASPHALT)   # T 字の絵の、もう一方への弧は無い
+
+    def test_only_the_lines_and_the_wheel_marks_differ_from_the_t_junction(self):
+        for key, (b, leg, _) in self.CASES.items():
+            with self.subTest(key=key):
+                r = sum(self.BIT[c] for c in key[:-1])
+                tee, face = A._way_face("runway", None, r), A._runway_switch_face(key)
+                np.testing.assert_array_equal(face.mat == A.WHITE, tee.mat == A.WHITE)
+                self.assertEqual(set(np.unique(face.mat)), {A.WHITE, A.YELLOW, A.ASPHALT})
+                self.assertIs(face.runs, tee.runs)
+                np.testing.assert_array_equal(np.isinf(face.wheel), np.isinf(tee.wheel))
+
+
 class TaxiwayDiagonalTest(unittest.TestCase):
     """大型の誘導路の斜めの絵（#1865）: 草地用は幅 1 升の舗装と黄色の線だけで、路肩は描かない。舗装の先は角の升だけ。エプロン版はエプロンの舗装を敷く"""
 

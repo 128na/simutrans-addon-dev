@@ -128,5 +128,19 @@ class PictureTest(unittest.TestCase):
         self.assertEqual(int(grey.sum()), 0)
 
 
+class RunwaySwitchPictureTest(unittest.TestCase):
+    """大型の滑走路の分岐の絵のセルは、夏も雪も、T 字のセルと輪郭が同じで、線が違う（#1865）"""
+
+    def test_same_outline_as_the_t_junction(self):
+        for season in (0, 1):
+            for key in ("nse", "new", "nsw", "sew"):
+                tee = cell("ami_runway_large", f"image[{key}][{season}]")
+                for n in (1, 2):
+                    with self.subTest(key=key, n=n, season=season):
+                        got = cell("ami_runway_large", f"image[{key}{n}][{season}]")
+                        np.testing.assert_array_equal((got != KEY).any(2), (tee != KEY).any(2))
+                        self.assertTrue((got != tee).any())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -21,7 +21,7 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
 - 滑走路の端の建物（#831。type=extension の過走帯・進入灯。`airport_building_sheet`）は、ファイルの末尾。升ごとのセル（行 = 置く向き、列 = 升の番号）で、地面の印は板、進入灯は柱・横木・灯の立体。
 - 大型の駐機場（停留所）と 3×3 の格納庫（建物と口の升の車庫。#1046・#1057）は、`airport_large.py` に分けた（#1079。中身は変えずに移した）。
 
-坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。斜めと分岐の絵は大型の誘導路 2 版だけが持つ（#1825。下の「斜めと分岐」）。
+坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。斜めの絵は大型の誘導路 2 版だけ、分岐の絵は大型の誘導路 2 版と大型の滑走路が持つ（#1825・#1865。下の「斜めと分岐」「滑走路の分岐」）。
 
 色の塗り方（#1216。「帯の舗装」）: Blender で描くのは板の輪郭（と影・立体）だけで、面の色は _pavement・_snow が升の面（FACE_N × FACE_N）で決め、
 _raster が画面の画素に写す。面の明るさは、1 升で一周するゆるい模様（_noise）と中心線からの距離だけで決めるので、升の境でつながる。
@@ -50,6 +50,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     AIRPORT_BUILDING_SNOW_ROWS,
     AIRPORT_FRONT_ROW,
     EDGE_SHOULDER_FRONTS,
+    RUNWAY_SWITCHES,
     SIDEWALK_SNOW_ROWS,
     TAXIWAY_COLUMNS,
     TAXIWAY_CORNER_DIAGONAL_FRONTS,
@@ -1044,16 +1045,20 @@ def _diagonal_cells(name, kind, key, snow):
     return back, front
 
 
+def _switch_ends(key):
+    """分岐の絵のキー（"nse1" など）→ (幹の辺 b, 斜めの足の辺 leg, もう一方の辺 branch)。weg.cc の select_switch_image と同じ決まり"""
+    back = {"n": "s", "s": "n", "e": "w", "w": "e"}
+    b = back[next(c for c in "nesw" if c not in key[:-1])]      # 本体の b（無い向きの反対）
+    n1 = FIRST_LEG[b]
+    return (b, back[n1], n1) if key[-1] == "2" else (b, n1, back[n1])
+
+
 def _switch_cells(name, kind, key, snow):
     """分岐の絵 image[key]（key は "nse1" など）の (image のセル, 手前のセル)。升の外は、枝と斜めの足の角の三角（_corner_piece）だけ（エプロン版は塗らない。
     斜めでない T 字にも同じ絵が出る。#1825・#1865）。三角の乗る升が後に描かれる向きだけ手前の絵を持つ"""
-    ribi, num = key[:-1], int(key[-1])
-    b = next(c for c in "nesw" if c not in ribi)
-    b = {"n": "s", "s": "n", "e": "w", "w": "e"}[b]      # 本体の b（無い向きの反対）
+    b, leg, branch = _switch_ends(key)
     n1 = FIRST_LEG[b]
-    s1 = {"n": "s", "s": "n", "e": "w", "w": "e"}[n1]
-    leg, branch = (s1, n1) if num == 2 else (n1, s1)
-    a, c, p, q = EDGE_MID[n1], EDGE_MID[s1], EDGE_MID[b], EDGE_MID[leg]
+    a, c, p, q = EDGE_MID[n1], EDGE_MID[leg if branch == n1 else branch], EDGE_MID[b], EDGE_MID[leg]
     corner = tuple(EDGE_MID[b][i] + EDGE_MID[branch][i] - 0.5 for i in (0, 1))
 
     def junction(u, v):
@@ -1096,6 +1101,60 @@ def _taxiway_extra_cells(sheet, kind, snow, dr, cells):
                 cells[(r + dr, c)] = front
 
 
+# ---------------------------------------------------------------- 滑走路の分岐（#1865）
+# 斜めの誘導路が滑走路から直に出る T 字の絵。黄色の線は、斜めの誘導路の線と同じ 45 度で枝の辺に入り、鈍い側はまっすぐ滑走路の中心線（枝の無い辺から 0.5 升の足の辺の真ん中）まで、
+# 鋭い側は、その線と滑走路の中心線の両方に接する円弧（半径 0.29 升）で折り返す。舗装・中心の破線・タイヤの跡・升の輪郭は T 字の絵と同じで、
+# 誘導路の車輪の帯だけ、鈍い側の線に沿わせる。隣の升は塗らない（斜めの口の路肩は、滑走路の路肩の端の物が描く）
+RUNWAY_ARC_END = math.sqrt(0.5)                          # 円弧が滑走路の中心線に接する点の、足の辺からの距離（升。まっすぐの線の長さと同じ）
+RUNWAY_ARC_R = RUNWAY_ARC_END * math.tan(math.pi / 8)    # 円弧の半径（升）
+
+
+def _runway_switch_lines(key):
+    """滑走路の分岐の絵の黄色の線までの距離の関数 (鈍い側の直線, 鋭い側の円弧)"""
+    b, leg, _ = _switch_ends(key)
+    p, q = np.array(EDGE_MID[b]), np.array(EDGE_MID[leg])
+    along, up = (0.5 - q) * 2, (p - 0.5) * 2             # 足の辺から滑走路に沿って中へ向く単位の向きと、中心線から枝へ向く単位の向き
+    end = q + along * RUNWAY_ARC_END
+    centre = end + up * RUNWAY_ARC_R
+
+    def straight(u, v):
+        return _segment_distance(u, v, p, q)
+
+    def arc(u, v):
+        x = (u - centre[0]) * along[0] + (v - centre[1]) * along[1]     # 円弧の中心から見た、滑走路に沿う向きと枝へ向く向き
+        y = (u - centre[0]) * up[0] + (v - centre[1]) * up[1]
+        turn = np.mod(-math.pi / 2 - np.arctan2(y, x), 2 * math.pi)      # 中心線の接点から、鋭い側を回る角度（135 度で枝の辺）
+        ends = np.minimum(np.hypot(u - p[0], v - p[1]), np.hypot(u - end[0], v - end[1]))
+        return np.where(turn <= 3 * math.pi / 4, np.abs(np.hypot(x, y) - RUNWAY_ARC_R), ends)
+    return straight, arc
+
+
+@functools.lru_cache(maxsize=None)
+def _runway_switch_face(key):
+    """滑走路の分岐の絵の面。T 字の升の面の、黄色の線と車輪の帯だけを替える"""
+    r = _mask_of(key[:-1])
+    tee = _way_face("runway", None, r)
+    straight, arc = _runway_switch_lines(key)
+    mat = np.where(tee.mat == YELLOW, ASPHALT, tee.mat)
+    mat[(np.minimum(straight(U, V), arc(U, V)) < LINE) & (mat != WHITE)] = YELLOW
+    wheel = np.where(np.isfinite(tee.wheel), straight(U, V), np.inf)
+    return Face(mat, tee.runs, wheel, tee.end, tee.paved)
+
+
+def _runway_switch_cells(sheet, snow, dr, cells):
+    """滑走路の分岐のセルを cells に足す。升の輪郭と持ち分は、先に描いた T 字のセルの物を使う"""
+    mark = "snow_" if snow else ""
+    for key, (row, col) in RUNWAY_SWITCHES.items():
+        tee = next((rc for rc, name in _jobs().items() if name == key[:-1]), None)
+        if tee is None or (ONLY and "switch_" + key not in ONLY):
+            continue
+        cname = f"{sheet}_{mark}switch_{key}"
+        cells[(row + dr, col)] = path = os.path.join(_s.WORK, cname + ".png")
+        save_rgba(path, load_rgba8(cells[(tee[0] + dr, tee[1])]))
+        _paint_cell(path, _runway_switch_face(key), snow, ROAD_CY)
+        _own(cname)
+
+
 def airport_sheet(sheet, kind, side=None, label="A", style="road"):
     """空港の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。奥の路肩の端は、行 AIRPORT_FRONT_ROW に手前の絵を持つ（_bend_fill）。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
     kind は "runway"（大型の滑走路）・"rw_shoulder"（滑走路の路肩。side は (axis, side) = ("ew", "back") など）・"taxiway"（大型の誘導路）・"shoulder"（誘導路の路肩。side は "back"・"front"）・"outer"・"apron"（エプロン）・"apron_line"（誘導線付きのエプロン）"""
@@ -1126,11 +1185,13 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
                 _own(cname, more)
             if kind in ("taxiway", "taxiway_apron") and not LAYOUT:
                 _taxiway_extra_cells(sheet, kind, is_snow, dr, cells)
+            if kind == "runway" and not LAYOUT:
+                _runway_switch_cells(sheet, is_snow, dr, cells)
         clear_models()
         _build(fn, N | S)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
         cells[(0, 1)] = cells[(0, 2)]
-        columns = TAXIWAY_COLUMNS if kind in ("taxiway", "taxiway_apron") else 10
+        columns = TAXIWAY_COLUMNS if kind in ("taxiway", "taxiway_apron", "runway") else 10
         make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, columns, os.path.join(_s.SRC, sheet + ".png"))
 
 
