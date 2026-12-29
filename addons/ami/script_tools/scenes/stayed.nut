@@ -53,6 +53,14 @@ function ami_ground_way(t) {
   }
   return null;
 }
+// 地面のタイルに橋脚があるか（歩道や道路が同じマスにあることがあるので、全部の way の名前を見る）
+function ami_has_pier(t) {
+  foreach (wt in [wt_road, wt_rail, wt_maglev, wt_monorail, wt_narrowgauge, wt_tram, wt_water]) {
+    local w = t.get_way(wt);
+    if (w != null && w.get_desc().get_name().find("pier") != null) return true;
+  }
+  return false;
+}
 function ami_scene(pos, keys) {
   local sz = world.get_size();
   if (pos.x < 8 || pos.y < 8 || pos.x >= sz.x - 8 || pos.y >= sz.y - 8) return "地図の端に近すぎる";
@@ -123,8 +131,8 @@ function ami_scene(pos, keys) {
   // 橋の下に前からある橋脚は、ユーザーの物なので消さない
   local piers = "";
   for (local i = 0; i < 7; i++) {
-    local p = P(i, 0), n = ami_ground_way(square_x(p[0], p[1]).get_ground_tile());
-    if (n != null && n.find("pier") != null) piers += " (" + p[0] + "," + p[1] + ")";
+    local p = P(i, 0);
+    if (ami_has_pier(square_x(p[0], p[1]).get_ground_tile())) piers += " (" + p[0] + "," + p[1] + ")";
   }
   if (piers != "") return "斜張橋を置いた。橋の下の橋脚は要らないので撤去する:" + piers;
   return null;
