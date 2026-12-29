@@ -115,13 +115,14 @@ function finishing() {
   foreach (x in [10, 20]) way(AX, x, 13, x, 5);
   way(AX, 10, 5, 9, 5); way(AX, 10, 9, 9, 9); way(AX, 2, 13, 2, 11); way(AX, 20, 5, 19, 5); way(AX, 20, 9, 19, 9);
   way(TX, -8, 14, 42, 14);   // 右の端は画面の外まで
-  // 滑走路から 2 升まっすぐ出して北東へ曲がる斜めの取付誘導路（#1865）
-  way(TX, 5, 18, 5, 16);
-  local p = [5, 16];
-  foreach (d in [[0, -1], [1, 0], [0, -1]]) { local q = [p[0] + d[0], p[1] + d[1]]; way(TX, p[0], p[1], q[0], q[1], false); p = q; }
+  // 滑走路から直に斜めに出て、平行誘導路に合流する取付誘導路（#1865）。滑走路の升を替えないように、最初の 1 升だけ Ctrl を押さない
+  way(TX, 4, 18, 4, 17, false); way(TX, 4, 17, 7, 14);
+  // その両脇の斜めの路肩。間が 3 升しかなく上側は 1 升だけなので、平行誘導路の路肩の升 (4, 15) へつなぐ（西へ延ばすと、口の鈍い角の絵が滑走路に重なる）。
+  // (4, 15) は、次に Ctrl（way の既定）で引く直線の路肩に替わり、つながりだけが残る
+  way("ami_taxiway_shoulder_diag_nw", 4, 16, 4, 15, false); way("ami_taxiway_shoulder_diag_se", 7, 16, 8, 16, false);
   // 路肩（草の側だけ。取付と斜めの升はよける）。T 字の角の升は、横の列と縦の列の両方を角まで引いて曲がりにする
   local SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front";
-  foreach (s in [[-8, -3], [-1, 4], [7, 17], [19, 42]]) way(SF, s[0], 15, s[1], 15);
+  foreach (s in [[-8, -3], [-1, 4], [8, 17], [19, 42]]) way(SF, s[0], 15, s[1], 15);
   // 平行誘導路の北の草の側と、格納庫の誘導路の両外側
   way(SB, 22, 13, 25, 13); way(SB, 27, 13, 42, 13);
   way(SB, 25, 13, 25, 12); way(SF, 27, 13, 27, 12);   // 消防署へ入る枝の両脇
@@ -129,9 +130,11 @@ function finishing() {
   // 取付の両脇（角の升 y = 17 は、後から引く滑走路の路肩に置き換わる）
   foreach (x in [-3, 17]) way(SB, x, 15, x, 17);
   foreach (x in [-1, 19]) way(SF, x, 15, x, 17);
-  way(SB, 4, 16, 4, 17); way(SF, 6, 16, 6, 17);   // 斜めの取付の根元の両脇
-  foreach (s in [[-6, -3], [-1, 4], [6, 17], [19, 20]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
+  foreach (s in [[-6, -3], [-1, 2], [7, 17], [19, 20]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
   way("ami_runway_shoulder_ew_s", -6, 19, 20, 19);
+  // 斜めの取付の路肩の端（#1865）: 合流の鋭い角と、滑走路の口の鈍い角・鋭い角。隣の路肩の升から Ctrl なしで引く
+  way("ami_taxiway_shoulder_acute_front", 4, 15, 5, 15, false);
+  way("ami_runway_shoulder_obtuse_back", 2, 17, 3, 17, false); way("ami_runway_shoulder_acute_back", 7, 17, 6, 17, false);
   // 過走帯と進入灯（停留所の隣にしか建たないので、どこにもつながない 2 升の誘導路に停留所を置く）
   way(TX, 23, 15, 23, 16); stop("AirStop_AirportBlg", 23, 16);
   tr("overrun", @() command_x.build_station(pl, g(21, 17), building_desc_x("ami_runway_overrun"), 8));
