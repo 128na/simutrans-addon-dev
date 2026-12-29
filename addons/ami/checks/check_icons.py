@@ -402,6 +402,9 @@ def check_cursor_offsets(objs, mine=lambda name: True):
                 # ロープウェイの支柱（#1513）の斜めの絵は、索の真ん中へずらして置くので、カーソルとは比べない
                 if o["name"].startswith("ami_ropeway_tower_") and re.search(r"\[(sw|ne|nw|se)\]$", k):
                     continue
+                # 誘導路の曲がりの外側の路肩の T 字の手前の絵（#1865）は、帯を升の幅の半分ずらして描き offset で戻すので、比べない
+                if o["name"].startswith("ami_taxiway_shoulder_outer_") and re.fullmatch(r"frontimage\[(nse|new|nsw|sew)\]\[\d\]", k):
+                    continue
                 off = offset_of(v)
                 # 送電線（#1523）の 2 段の上り坂（北・西が高い）の絵は、セルの上端で切れないよう下げて描いてあるので、その分を戻して比べる
                 if o["name"] in POWER_LINES or o["name"] in POWER_SCENIC:

@@ -114,7 +114,7 @@ class TaxiwayBendTest(unittest.TestCase):
                     a0, a1 = int((halves[0] & outside).sum()), int((halves[1] & outside).sum())   # 塗る画素の外の端は描いた絵の透けで決まるので、三角の中だけを比べる
                     self.assertAlmostEqual(a0, a1, delta=0.05 * a0)
 
-    def test_only_the_back_end_has_front_images(self):
+    def test_only_the_back_end_has_bend_front_images(self):
         with mock.patch.object(sys, "path", [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender")] + sys.path):
             import ami_dat
         back = ami_dat.airport_dat_text("ami_taxiway_shoulder_outer_back", "x")
@@ -122,7 +122,9 @@ class TaxiwayBendTest(unittest.TestCase):
             for arm, col in (("s", 5), ("w", 6), ("n", 7), ("e", 8)):
                 self.assertIn(f"frontimage[{arm}][{season}]=x.{row}.{col},", back)
             self.assertIn(f"frontimage[nsew][{season}]=-", back)
-        self.assertNotIn("frontimage", ami_dat.airport_dat_text("ami_taxiway_shoulder_outer_front", "x"))
+        front = ami_dat.airport_dat_text("ami_taxiway_shoulder_outer_front", "x")   # 手前の絵は T 字だけ（#1865）。曲がりには無い
+        for arm in ("s", "w", "n", "e"):
+            self.assertIn(f"frontimage[{arm}][0]=-", front)
 
 
 class StandPaintTest(unittest.TestCase):
