@@ -15,17 +15,17 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 CELL = 256
 TRANSPARENT = (231, 255, 255)
 RAMP_ROWS = (1, 3, 5, 7)   # 端の坂と坂から始まる端（夏と雪）
-LEFTOVER = 4               # 1 セルの片側で欠けてよい列（台の角）。直す前は線路 17〜18、道路 31〜32
+LEFTOVER = 12              # 1 セルの片側で欠けてよい列（台の角と柱）。直す前は線路 36〜37、道路 31〜32
 
 
 def short_columns(px, row, col):
-    """セルの左右の半分ごとに、菱形の下の縁（cell の y = 128 + d）の 1px 上で絵が終わる列を数える"""
+    """セルの左右の半分ごとに、下の縁の 1〜3px 上には絵があるのに、菱形の下の縁（cell の y = 128 + d）が抜けている列を数える"""
     short = [0, 0]
     for i in range(128):
         half = i // 64
         d = i // 2 if half == 0 else (127 - i) // 2
         x, base = col * CELL + 64 + i, row * CELL + 128 + d
-        if px[x, base] == TRANSPARENT and px[x, base - 1] != TRANSPARENT and px[x, base + 1] == TRANSPARENT:
+        if px[x, base] == TRANSPARENT and any(px[x, base - k] != TRANSPARENT for k in (1, 2, 3)) and px[x, base + 1] == TRANSPARENT:
             short[half] += 1
     return short
 

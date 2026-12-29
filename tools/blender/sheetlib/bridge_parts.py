@@ -43,7 +43,7 @@ def _outward(ob):
 
 
 def _lower_foot(ob, drop):
-    """下の面の頂点を drop だけ下げる（下を向いた面）。橋の端の坂の台は、下の面が地面の高さちょうどだと下の縁の画素が半分も覆われず、
+    """下の面の頂点を drop だけ下げる（下を向いた面）。道路の橋の端の坂の台は、下の面が地面の高さちょうどだと下の縁の画素が半分も覆われず、
     欠けて舗装に挟まれた地面の草がのぞいた（AMI #1885。壁の wall_foot〔#1287〕と同じ仕組み）。はみ出した分は持ち分（地面の菱形）が切る"""
     bm = bmesh.new()
     bm.from_mesh(ob.data)
@@ -85,10 +85,9 @@ def _sides(a, b):
     return [tuple(sorted((k * a, k * b))) for k in (-1, 1)]
 
 
-def bridge_dress(g, steel, edge, datum, name, foot=0.0, skirt=0.0):
+def bridge_dress(g, steel, edge, datum, name, foot=0.0):
     """描き分けの "bridge_dress" に渡す関数を作る
-    g: Girder。steel: 鋼の色。edge: 床の縁の横位置（壁の外の面）。datum: 床の基準面。name: 材質の名前の頭。foot: 端の坂の台の下の面を下げる高さ（_lower_foot）。
-    skirt: 端の坂の台の、橋の下を向く端の面の下にだけ垂らす裾の高さ。線路の台はタイルの内側に側面があるので、下の面を全部下げると輪郭が変わる"""
+    g: Girder。steel: 鋼の色。edge: 床の縁の横位置（壁の外の面）。datum: 床の基準面。name: 材質の名前の頭。foot: 端の坂の台の下の面を下げる高さ（_lower_foot）。"""
     shade = lambda f: tuple(min(0.95, c * f) for c in steel)
     web = C.surface(f"{name}_br_web", C.plain(shade(1.15)), rough=0.7)
     line = C.surface(f"{name}_br_line", C.plain(shade(0.30)), rough=0.7)
@@ -118,13 +117,6 @@ def bridge_dress(g, steel, edge, datum, name, foot=0.0, skirt=0.0):
         floor, back, out = low - g.bearing[1], half - g.seat, half + 2
         ring = [(back, floor), (out, floor), (out, top(half)), (half, top(half)), (back, top(back))]
         cutter = _outward(mesh_object("br_cut", *f.slab(ring, (-edge - 2, edge + 2)), block_mat()))
-        if skirt:
-            for ob in [ob for ob in obs if ob.get("pname") == "rampbody"]:
-                along = [(v.co.dot(f.d), v.co.dot(f.n) - f.side.dot(f.n), v.co.z) for v in ob.data.vertices]
-                s_end = max(a[0] for a in along)
-                ends = [a for a in along if a[0] > s_end - 0.01]
-                us, low_z = [a[1] for a in ends], min(a[2] for a in ends)
-                f.add("br_skirt", [f.bar((s_end - 0.05, s_end), (min(us), max(us)), (low_z - skirt, low_z + 0.01))], block_mat)
         for ob in obs:
             if foot and ob.get("pname") == "rampbody":
                 _lower_foot(ob, foot)
@@ -161,15 +153,15 @@ PILLAR = C.surface("bridge_pillar", C.pillar_color())  # 橋の柱の材質（1 
 RAIL_PIER, ROAD_PIER = (3.84, 1.2), (9.1, 1.6)
 
 
-def _bridge(edge, pier, datum, px_per_z, name, foot=0.0, skirt=0.0):
+def _bridge(edge, pier, datum, px_per_z, name, foot=0.0):
     g = Girder()
-    return {"bridge_dress": bridge_dress(g, C.STEEL_BLUE, edge, datum, name, foot, skirt),
+    return {"bridge_dress": bridge_dress(g, C.STEEL_BLUE, edge, datum, name, foot),
             "lower": int(g.depth * px_per_z) + 3, "pier_box": (*pier, _M_PIER)}
 
 
 def rail_bridge(edge, datum, px_per_z):
     """線路の橋の描き分けに重ねる設定。edge: 壁の外の面の横位置。datum: 床の基準面。px_per_z: 高さ 1 の画面の px"""
-    return _bridge(edge, RAIL_PIER, datum, px_per_z, "rail", skirt=H / 8)  # 線路は道路より 1px 上に描くので 2px
+    return _bridge(edge, RAIL_PIER, datum, px_per_z, "rail")
 
 
 def road_bridge(edge, datum, px_per_z):
