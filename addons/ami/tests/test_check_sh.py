@@ -145,6 +145,13 @@ class CheckShTest(unittest.TestCase):
         self.assertIn("画面を出さない本体", skipped[1])
         self.assertTrue(all("pak を作る" in x for x in skipped), out)
 
+    def test_local_lists_pak_refs_failure(self):
+        rc, out = self.run_check(fail="check_pak_refs.py", CHECK_PART="pak")
+        self.assertNotEqual(rc, 0, out)
+        failed = self.summary(out, "失敗した検査")
+        self.assertEqual(len(failed), 3, out)  # 種類別の pak・ami.pak・自己テスト
+        self.assertTrue(all("欠けと参照先" in x or "check_pak_refs.py" in x for x in failed), out)
+
     def test_local_skips_256_build_when_256_dat_is_stale(self):
         rc, out = self.run_check(fail="dat_check.py:256", CHECK_PART="pak")
         self.assertNotEqual(rc, 0, out)

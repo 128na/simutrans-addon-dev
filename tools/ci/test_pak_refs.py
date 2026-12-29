@@ -10,7 +10,9 @@ import check_pak_refs  # noqa: E402
 
 
 def node(kind, body=b"", *kids):
-    return kind + struct.pack("<HH", len(kids), len(body)) + body + b"".join(kids)
+    # 本体は大きさが 0xFFFF 以上のノードを、大きさの欄に 0xFFFF を書き、続く 4 バイトに大きさを書く
+    size = struct.pack("<H", len(body)) if len(body) < 0xFFFF else struct.pack("<HI", 0xFFFF, len(body))
+    return kind + struct.pack("<H", len(kids)) + size + body + b"".join(kids)
 
 
 def obj(kind, name, *refs):
@@ -58,6 +60,17 @@ class Check(unittest.TestCase):
             with self.assertRaises(check_pak_refs.Broken, msg=n):
                 check_pak_refs.walk(data[:n])
         self.check(["欠けている"], data[:-1])
+
+    def test_large_node(self):
+        data = pak(node(b"IMG\0", b"x" * 0x10000), WAY)
+        self.assertIn(("WAY", "w"), check_pak_refs.collect(check_pak_refs.walk(data))[0])
+        head = data.index(b"IMG\0")
+        for n in (head + 10, head + 20, len(data) - 1):  # 大きさの 4 バイトの途中・本体の途中・末尾
+            with self.assertRaises(check_pak_refs.Broken, msg=n):
+                check_pak_refs.walk(data[:n])
+
+    def test_built_in_vehicle_needs_no_target(self):
+        self.check([], pak(obj(b"VHCL", "c", (b"VHCL", "any"))), external={})
 
     def test_external_list_must_stay_current(self):
         self.check(["pak の中にある"], pak(CAR, obj(b"GOOD", "g")))

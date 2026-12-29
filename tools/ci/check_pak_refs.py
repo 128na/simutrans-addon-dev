@@ -17,6 +17,10 @@ import sys
 import tempfile
 
 
+# 本体が内蔵で持つ参照先（pak にも pakset にも無い）。車両の constraint の any（本体の descriptor/reader/obj_reader.cc）
+BUILT_IN = {("VHCL", "any")}
+
+
 class Broken(Exception):
     """pak の木が壊れている"""
 
@@ -106,7 +110,7 @@ def check(paks, external, complete=False):
             refs.setdefault(k, f"{os.path.basename(p)} の {v}")
     if bad:
         return bad  # 読めない pak があると、参照先が足りないのか区別できない
-    for k in sorted(set(refs) - defined - set(external)):
+    for k in sorted(set(refs) - defined - set(external) - BUILT_IN):
         bad.append(f"参照先の無い名前: {k[0]} {k[1]}（{refs[k]} が参照）")
     for k in sorted(set(external) & defined):
         bad.append(f"外にある物の一覧が古い（pak の中にある）: {k[0]} {k[1]}")
