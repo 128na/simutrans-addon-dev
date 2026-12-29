@@ -10,6 +10,7 @@ GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する}
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1
 THEME=${1:?テーマの名前を指定する}
+AFTER=
 case "$THEME" in
   river-station)
     NUT=ingame/station_river_sample.nut; OX=200; OY=200; RECT="-44 -36 52 44"

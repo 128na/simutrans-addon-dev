@@ -153,7 +153,7 @@ local PATHS = [-12, 12];    // 歩道から遊歩道への通路（-12 と 12 �
 function street() {
   obj("ami_wall_road_median_planter", -41, 5, 41, 5);
   obj("ami_road_pole_back", X0 + 2, -1, X1 - 2, -1); obj("ami_road_pole_back", X0 + 2, -13, X1 - 2, -13);
-  // 表通りの歩道のイチョウと生け垣: 空けるのは道の口・駅の階段・街灯・通路の升だけ（way-object のある升には街灯が建たない）
+  // 表通りの歩道のイチョウと生け垣: 道の口・駅の階段・街灯・通路の升と、下の間隔の升を空ける（way-object のある升には街灯が建たない）
   // 帯に見えないように間を空ける。町側は店の入口を塞がないように生け垣を付けない
   local north = [], south = [];
   north.extend(CROSS); north.extend(STATIONS); north.extend(LIGHTS);
@@ -212,7 +212,7 @@ function special() {
   local MID = ["COM_01_19", "COM_00_22", "COM_11_29", "COM_01_17", "COM_06_22", "COM_01_21", "COM_05_20", "COM_01_23", "COM_10_25", "COM_05_23", "COM_07_22"];
   foreach (r in [[-19, -7], [5, 17]]) foreach (y in [1, 2, 0]) for (local x = r[0]; x <= r[1]; x++) if (free(x, y)) { local k = hash(x, y, MID.len()), west = tile(x - 1, y).find_object(mo_building), north = tile(x, y - 1).find_object(mo_building); for (local t = 0; t < 3; t++) { local n = MID[k % MID.len()]; if ((west != null && west.get_desc().get_name() == n) || (north != null && north.get_desc().get_name() == n)) k++; } house(MID[k % MID.len()], x, y, 0); }
   // 表通りの店
-  foreach (q in [[-16, "ami_town_shop_teahouse"], [-10, "ami_town_shop_souvenir"], [-9, "ami_town_machiya_plaster"], [7, "ami_town_shop_teahouse"], [14, "ami_town_shop_souvenir"], [-1, "ami_town_shop_souvenir"], [0, "ami_town_shop_teahouse"]]) if (free(q[0], 2)) house(q[1], q[0], 2, 0);
+  foreach (q in [[-1, "ami_town_shop_souvenir"], [0, "ami_town_shop_teahouse"]]) if (free(q[0], 2)) house(q[1], q[0], 2, 0);
   // 町に残る田と畑のまとまり
   foreach (b in [[-18, -12, -13, -9], [8, -12, 12, -10], [22, -6, 27, -3], [-31, -6, -27, -3]])
     for (local y = b[1]; y <= b[3]; y++) for (local x = b[0]; x <= b[2]; x++) if (free(x, y))

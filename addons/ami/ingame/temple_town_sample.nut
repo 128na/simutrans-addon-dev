@@ -49,7 +49,10 @@ if (nc == 0) tr("city", @() command_x(tool_add_city).work(pub, coord3d(OX + 300,
 function free(x, y) { local t = tile(x, y); return !t.has_ways() && t.find_object(mo_building) == null; }
 
 // 道。住宅地の角と、寺の下の通り
-way(LO, -6, 12, GALLERY ? 9 : 11, 12); way(LO, 9, -2, 9, 12); way(LO, 9, 12, 9, 21); way(LO, -6, 21, 30, 21);
+// 見本は南北の道を先に 1 本で敷く（2 本に分けると、角の升に道が 2 重になって三差路がつながらない）
+if (GALLERY) { way(LO, 9, -2, 9, 21); way(LO, -6, 12, 9, 12); }
+else { way(LO, -6, 12, 11, 12); way(LO, 9, -2, 9, 12); way(LO, 9, 12, 9, 21); }
+way(LO, -6, 21, 30, 21);
 way(PA, -6, 16, 9, 16); way(PA, -1, -2, -1, 12);
 if (!GALLERY) obj("ami_road_pole_back", -6, 12, 8, 12);   // 見本では鳥居の前に電線を通さない
 obj("ami_road_pole_back", -6, 21, 8, 21); obj("ami_road_pole_back", 25, 21, 30, 21);

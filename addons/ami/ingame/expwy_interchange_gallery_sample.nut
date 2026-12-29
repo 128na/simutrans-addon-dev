@@ -21,7 +21,15 @@ function way(n, a, b, p, q) {
   for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++)
     if (!square_x(OX + x, OY + y).get_ground_tile().has_ways()) { report += "道が敷けない " + n + " " + x + "," + y + "\n"; return; }
 }
-function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
+function obj(n, a, b, p, q) {
+  tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n)));
+  // 黙って置かれないことがあるので、直線の全部の升を読み戻す
+  for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++) {
+    local found = false;   // 橋の端の坂は地面の高さが低いので、-2..0 のどこかにあればよい
+    for (local z = -2; z <= 0; z++) { local t = square_x(OX + x, OY + y).get_tile_at_height(z); if (t != null && t.find_object(mo_wayobj) != null) found = true; }
+    if (!found) { report += "置けていない " + n + " " + x + "," + y + "\n"; return; }
+  }
+}
 function house(n, x, y, rot = 0) { tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n)); }
 local signs = {};
 foreach (d in sign_desc_x.get_available_signs(wt_water)) signs[d.get_name()] <- d;
@@ -111,7 +119,7 @@ function tollgates() {
   tr("tollgate N", @() command_x.build_station(pl, g(-14, -8), e));
   tr("tollgate S", @() command_x.build_station(pl, g(-14, 9), s));
 }
-// 本線の中央分離帯: 2 列の向かい合う縁にガードレール（橋の区間には敷かない）
+// 本線の中央分離帯: 2 列の向かい合う縁にガードレール
 function median() {
   // 橋の床は地面と同じ高さ 0 なので、橋も通して 1 本で敷く
   foreach (q in [[0, "front"], [1, "back"]])

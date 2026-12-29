@@ -23,7 +23,14 @@ function way(n, a, b, p, q) {
     if (!square_x(OX + x, OY + y).get_ground_tile().has_ways()) { report += "道が敷けない " + n + " " + x + "," + y + "\n"; return; }
 }
 function one(n, x, y) { way(n, x, y, x, y); }
-function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, c(a, b), c(p, q), wayobj_desc_x(n))); }
+function obj(n, a, b, p, q) {
+  tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, c(a, b), c(p, q), wayobj_desc_x(n)));
+  // 黙って置かれないことがあるので、直線の全部の升を読み戻す
+  for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++) {
+    local t = square_x(OX + x, OY + y).get_ground_tile();
+    if (t == null || t.find_object(mo_wayobj) == null) { report += "置けていない " + n + " " + x + "," + y + "\n"; return; }
+  }
+}
 function stop(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, c(x, y), building_desc_x(n))); }
 function house(n, x, y, rot = 0) { tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, c(x, y), "1" + rot + n)); }
 function turn(x, y) { tr("rotate " + x + "," + y, @() command_x(tool_rotate_building).work(pl, c(x, y), "")); }
