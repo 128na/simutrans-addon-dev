@@ -26,7 +26,7 @@ case "$THEME" in
     CROPS="overview:0:33:2400:1346 front:500:275:1400:850 park:500:275:1400:850" ;;
   airport)
     NUT=ingame/airport_international_sample.nut; OX=100; OY=500; RECT="-30 -30 60 40"; SED='s/^local GALLERY = false;/local GALLERY = true;/'; MUST="^local GALLERY = true;"
-    VIEWS="overview:12:6:4 terminal:12:4:3 stands:6:8:3"
+    VIEWS="overview:13:8:4 terminal:12:4:3 stands:6:8:3"
     CROPS="overview:0:33:2400:1346 terminal:500:275:1400:850 stands:500:275:1400:850" ;;
   tram-town)
     NUT=ingame/tram_town_gallery_sample.nut; OX=200; OY=200; RECT="-40 -40 40 40"

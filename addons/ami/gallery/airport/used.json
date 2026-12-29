@@ -17,9 +17,12 @@
   "ami_airport_terminal_hall",
   "ami_airport_terminal_main",
   "ami_apron",
+  "ami_apron_light",
   "ami_apron_line",
+  "ami_civic_fire_station",
   "ami_control_tower",
   "ami_farm_field_leaf",
+  "ami_farm_field_negi",
   "ami_farm_field_soil",
   "ami_farm_paddy",
   "ami_ground_carts",
@@ -30,13 +33,21 @@
   "ami_nature_grove_bright",
   "ami_nature_grove_deep",
   "ami_road_local",
+  "ami_runway_approach_lights",
   "ami_runway_large",
+  "ami_runway_overrun",
+  "ami_runway_shoulder_ew_n",
+  "ami_runway_shoulder_ew_s",
   "ami_stop_shelter_flat_bus",
-  "ami_taxiway_large"
+  "ami_taxiway_large",
+  "ami_taxiway_large_apron",
+  "ami_taxiway_shoulder_back",
+  "ami_taxiway_shoulder_front"
  ],
  "pak128": [
   "ボンバルディア CRJ-900",
-  "ボーイング 737-800"
+  "ボーイング 737-800",
+  "駐機場"
  ],
  "houses": [],
  "trees": []
