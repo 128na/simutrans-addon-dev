@@ -20,7 +20,11 @@ function r(n, v) { return v == null || v == "" ? "" : n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); }
 function tile(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
 function g(x, y) { return coord3d(OX + x, OY + y, tile(x, y).z); }
-function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true)); }
+function way(n, a, b, p, q) {
+  tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true));
+  // 建物に当たると区間全体が敷けないのに成功が返るので、直線の全部のマスを読み返す
+  for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++) if (!tile(x, y).has_ways()) { report += "道が敷けない " + n + " " + x + "," + y + "\n"; return; }
+}
 function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
 function house(n, x, y, rot = 0) {
   tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n));
@@ -41,13 +45,14 @@ if (nc == 0) tr("city", @() command_x(tool_add_city).work(pub, coord3d(OX + 300,
 function free(x, y) { local t = tile(x, y); return !t.has_ways() && t.find_object(mo_building) == null; }
 
 // 道。住宅地の角と、寺の下の通り
-way(LO, -6, 12, 11, 12); way(LO, 9, -2, 9, 12); way(LO, 9, 12, 9, 21); way(LO, -6, 21, 30, 21);
+way(LO, -6, 12, GALLERY ? 9 : 11, 12); way(LO, 9, -2, 9, 12); way(LO, 9, 12, 9, 21); way(LO, -6, 21, 30, 21);
 way(PA, -6, 16, 9, 16); way(PA, -1, -2, -1, 12);
 obj("ami_road_pole_back", -6, 12, 8, 12); obj("ami_road_pole_back", -6, 21, 8, 21); obj("ami_road_pole_back", 25, 21, 30, 21);
 
 if (GALLERY) {   // 道を画面の外へ。行き止まりを作らない
   way(LO, -40, 12, -6, 12); way(LO, -40, 21, -6, 21); way(LO, 30, 21, 55, 21); way(LO, 9, -34, 9, -2); way(LO, 9, 21, 9, 45);
-  way(PA, -40, 16, -6, 16); way(PA, -1, -34, -1, -2); way(PA, 9, 10, 14, 10); way(PA, 25, 10, 55, 10); way(PA, 14, 21, 14, 45); way(PA, 25, 21, 25, 45);
+  way(PA, -40, 16, -6, 16); way(PA, -1, -34, -1, -2); way(PA, 9, 10, 14, 10); way(PA, 25, 10, 55, 10); way(PA, 14, 10, 14, 45); way(PA, 25, 10, 25, 45);
+  obj("ami_road_pole_back", -40, 12, -7, 12); obj("ami_road_pole_back", -40, 21, -7, 21); obj("ami_road_pole_back", 31, 21, 55, 21);
 }
 
 // 神社
@@ -93,7 +98,7 @@ if (GALLERY) {
   }
   way(GW, 13, 2, 13, 8); way(GW, 23, 2, 23, 8);
   local TJ = "ami_wall_sidewalk_tsuiji_";
-  obj(TJ + "back", 14, 2, 16, 2); obj(TJ + "back", 19, 2, 22, 2); obj(TJ + "back", 13, 3, 13, 8); obj(TJ + "front", 23, 3, 23, 6);
+  obj(TJ + "back", 14, 2, 16, 2); obj(TJ + "back", 19, 2, 22, 2); obj(TJ + "back", 13, 3, 13, 8); obj(TJ + "front", 23, 3, 23, 8);
   obj(TJ + "front", 13, 9, 17, 9); obj(TJ + "front", 19, 9, 23, 9);
   sign("ami_sign_gate_romon_s", 18, 9);
   obj("ami_sidewalk_lantern_kasuga_back", 18, 5, 18, 6);
