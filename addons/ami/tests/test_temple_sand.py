@@ -41,6 +41,7 @@ class TempleSand(unittest.TestCase):
         # 向き 1 の 3×2 は横 2 × 縦 3 で、3 列目が (0,1)。(0,0) の建物はそこより 32 下・64 左にずれて重なる
         sheet[196, 6 * px + 64] = WALL
         temple_sand.compose(sheet, cell, (3, 2), 4, 0, 1, (231, 255, 255))
+        self.assertEqual(tuple(sheet[164, 6 * px + 128]), SAND)          # 向き 1 の (0,0) は奥に建物が無い
         self.assertEqual(sheet[164, 8 * px + 128, 3], 0)                 # (0,1): 奥の建物の所は抜く
         self.assertEqual(tuple(sheet[164, 2 * px + 128]), SAND)          # 向き 0 の 3 列目 (2,0) には建物が無い
 
