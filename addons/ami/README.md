@@ -313,12 +313,13 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 敷き方の頁の本文に新しい物の節や行を足すときは、まだ公開していない版の物だと分かるように、節の先頭に「**v<番号> から**（v<番号> までの版にはありません）。」、行の途中に足すなら「（v<番号> から）」と書く（頁は main が読まれ、公開済みの版の利用者も開くため。見出しは変えない。#1579）。敷き方の頁の見出しへのリンクは上の形で書く（まとめるときに `#盛土` へ直る）。入れる版が変わったら、ファイルの名前を変える。版のタグを付ける前に `python -X utf8 pack/changelog.py --version v<番号>`で player-guide.md にまとめ（版の節の日付は今日。公開する日が違えば `--date`）、消えたファイルと一緒にコミットする。その版か前の版のファイルが残ったタグは、CI が止める。
 
-## 配った名前の一覧
+## 配った名前と形の一覧
 
-物の名前が変わる・消えると、前の版の保存データからその物が失われる。[checks/released_names.tsv](checks/released_names.tsv) は配った版（ベータを含む）にあった物の名前の一覧で、`check.sh` と CI の `checks/check_released_names.py` が、一覧の名前が黙って消えたら止める（[#1829](https://github.com/128na/simutrans-addon-dev/issues/1829)。名前が同じで中身が変わった物は分からない）。
+物の名前が変わる・消えると、前の版の保存データからその物が失われる。[checks/released_names.tsv](checks/released_names.tsv) は配った版（ベータを含む）にあった物の名前の一覧で、`check.sh` と CI の `checks/check_released_names.py` が、一覧の名前が黙って消えたら止める（[#1829](https://github.com/128na/simutrans-addon-dev/issues/1829)）。名前が同じでも、建物の寸法の変更、建物の向きの数の減少、道の種類（waytype・system_type など）の変更は止める（[#1844](https://github.com/128na/simutrans-addon-dev/issues/1844)。道の最高速度の変更は知らせるだけ。向きの並べ替わりや見た目の変更は分からない）。
 
 - 落ちたら、`blender/landmark_names.py`（`compat.tab` の元）の `OTHER_RENAMES` に読み替えを足す（名所の建物の改名は、下の「名所の建物の名前」の表）。読み替えずに消してよい物は、一覧の「替わる物」に `無し`、「理由」に issue か ADR の番号を書く（欄はタブ区切り）。
-- 版を出すときは、タグを付ける前にアドオンのディレクトリで `git fetch --tags` の後に `python -X utf8 checks/check_released_names.py --update --next v<番号>` を流し、一覧をコミットする（`gh` のサインインが要る。版のタグから前の 5 欄を作り直し、手元の dat を次の版として足す。行は消えない）。区分（正式版かプレリリースか）は流した時点の GitHub のリリースの印なので、後で正式版にした版は次に流したときに直る。流し忘れたタグは、下書きを作る workflow が組む前に止める（`--require-listed`）。
+- 寸法・向きの数・道の種類をわざと変えるときは、[checks/shape_changes.tsv](checks/shape_changes.tsv) に 1 行足す（落ちたときに、足す行が出る。理由に issue か ADR の番号）。
+- 版を出すときは、タグを付ける前にアドオンのディレクトリで `git fetch --tags` の後に `python -X utf8 checks/check_released_names.py --update --next v<番号>` を流し、一覧をコミットする（`gh` のサインインが要る。版のタグから前の 5 欄と「形」の欄を作り直し、手元の dat を次の版として足す。行は消えない。前の版の形と違って shape_changes.tsv に無い変更があれば、書かずに止まる）。区分（正式版かプレリリースか）は流した時点の GitHub のリリースの印なので、後で正式版にした版は次に流したときに直る。流し忘れたタグは、下書きを作る workflow が組む前に止める（`--require-listed`）。
 
 ## 遊ぶ人向けの敷き方
 
@@ -421,7 +422,7 @@ python -X utf8 pack/build.py                                                    
 - `src/`（dat とシート）はコミットする。`dist/` と `work/` はコミットしない
 - 配る zip は `python -X utf8 pack/release.py --version <版> --paks <pak>...`（`work/release/ami-<版>.zip`。`--paks` は `dist/` の pak の名前を拡張子なしで並べる）。中身は `pak128/` の pak と、`release/readme.txt`（遊ぶ人向けの説明。`{version}` を版の名前に置き換える）・`release/license.txt`（CC BY 4.0 と帰属）・`ami_lineup.txt`（選んだ pak に入る物の一覧。`lineup.py` が `src/` の dat と `build.py` の `KINDS` から作る。列は名前・日本語の名前（`ja_ami.tab` から。#1047）・種類・最高速度・購入費・維持費・登場年。`python -X utf8 pack/lineup.py --format html` で同じ一覧を HTML でも出せる）・`release/text/` の訳のファイル（`pak128/text/` に入れる。#122）・`release/guide/` の置き方の画像（zip の `guide/`。`first.png`（はじめての敷き方。#1497）の撮り直しは `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/first_guide.sh`。ほかの撮り直しは `ingame/guide.sh`。名前を並べて渡すとその画像だけを撮り直す（例 `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/guide.sh lane4 roundabout`）。#544）。全部入りの `ami` と種類別を同時に選ぶと止まる（同じ物を二重に読む）。readme の元に固定の版名（`v1.0`・`ami-v1.0.zip`・`beta.3` など。本体の版の `v63.3` は版名にしない）が書いてあっても止まる（版ごとの変更は Release の説明に書き、readme には `{version}` だけを書く。`check.sh` も `release.py --check` で `release/readme*.txt` を確かめる。#345）。`--extract` で `work/release/ami-<版>/` にも展開する
   - **版の配り方**（[#1368](https://github.com/128na/simutrans-addon-dev/issues/1368)）:
-    1. `changes/` の行を[まとめて](#版の変更の行changes)、[配った名前の一覧](#配った名前の一覧)を足し、配るコミットに版のタグ（`ami-v<番号>`）を付けて push する。`.github/workflows/addon-ami-release.yml` が、主と旧描画位置の zip を組んで照合し、2 つを添えた**下書き**の Release を作る（説明は「【要編集】」と SHA-256 だけ）。組み立てか照合が落ちたときと、同じタグの Release がもうあるときは作らない。ゲームの検査（下の項）が全部合格すると、その検査が作った検証マップの `ami-v<番号>-checkmap.zip`（保存データ・`index.md`・`index.tsv`）も下書きに添える（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）。添わなかったときは、CI の artifact の `ami-game-check` の `v<番号>/checkmap/`、または手元の検査（`--only checkmap`）の `work/release/check/v<番号>/checkmap/` の保存データ（`_map2.sve` などがあれば全部）・`index.md`・`index.tsv` を zip にして `gh release upload ami-v<番号> ami-v<番号>-checkmap.zip` で添える。組み直すときと、下書きを作る途中で落ちて半端な下書きが残ったときは、下書きを手で消してから workflow を流し直す
+    1. `changes/` の行を[まとめて](#版の変更の行changes)、[配った名前と形の一覧](#配った名前と形の一覧)を更新し、配るコミットに版のタグ（`ami-v<番号>`）を付けて push する。`.github/workflows/addon-ami-release.yml` が、主と旧描画位置の zip を組んで照合し、2 つを添えた**下書き**の Release を作る（説明は「【要編集】」と SHA-256 だけ）。組み立てか照合が落ちたときと、同じタグの Release がもうあるときは作らない。ゲームの検査（下の項）が全部合格すると、その検査が作った検証マップの `ami-v<番号>-checkmap.zip`（保存データ・`index.md`・`index.tsv`）も下書きに添える（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）。添わなかったときは、CI の artifact の `ami-game-check` の `v<番号>/checkmap/`、または手元の検査（`--only checkmap`）の `work/release/check/v<番号>/checkmap/` の保存データ（`_map2.sve` などがあれば全部）・`index.md`・`index.tsv` を zip にして `gh release upload ami-v<番号> ami-v<番号>-checkmap.zip` で添える。組み直すときと、下書きを作る途中で落ちて半端な下書きが残ったときは、下書きを手で消してから workflow を流し直す
     2. タグを持ち出した作業ツリーで、下書きの zip を取り、その zip のまま確かめる。取った zip の SHA-256（道具の出力の `[check] SHA-256` の 2 行）が、下書きの説明の値と同じかも見る
 
        ```bash
@@ -716,6 +717,13 @@ python -X utf8 pack/lineup_page.py
 - 一覧に出ない物・名前（日本語と英語）の無い物・絵の無い物があると失敗する（`--check` は確かめるだけ。`check.sh` が流す）
 - アイコンの無い物（建物・踏切・車両の一部）は、置いたときの絵を出す
 - 景観の見本の頁（`/ami/gallery/`。#1824）は [`pack/gallery_page.py`](pack/gallery_page.py) が `gallery/` のテーマから作る。テーマの画像と使った物は `ingame/gallery_shots.sh` で撮り直す（物を改名・削除すると頁を作る段で失敗する）
+  - **撮る前の確かめ**（#1866。公開する画像は細部まで見られる）: 近景を 2 倍に拡大し、升のつなぎ目を順に見る。
+    - `used.json` の `pak128` の物を 1 つずつ見る。AMI に同じ役目の物（バス停・川と滝・駐輪場・架線・柵・街灯・踏切・橋）があれば AMI の物にし、残すなら理由を言えること（車両は AMI に無い）。
+    - 道の格の違う交差点は、格の高い道の絵になること（台本では格の低い道を先に敷く）。
+    - 柵・塀・路肩・縁石が、角・坂・階段・建物の脇で切れていないこと。歩道の柵は両側に立つので、階段の上り口のマスは片側の版（`_back`・`_front`）にし、デッキの行き止まりを閉じる横の柵は出ないので、建物で受ける（`ami_wall_sidewalk_single` の端の絵を高架の歩道の上で撮って確かめた。2026-12-29、[`ingame/station_city_sample.nut`](ingame/station_city_sample.nut)）。階段の坂のマスにも柵を敷く。
+    - 踏切の架線は線だけの版（`ami_wall_rail_wire_catenary`）を先に張る（柱つきは道の上に柱が立つ。[`docs/objects/rail.md`](docs/objects/rail.md)）。
+    - 場面の大きさに合う物か（小さな町の駅に都市の屋根つき駐輪場を置かない）。
+    - 道・線路・電線の端が、画面の中で理由なく切れていないこと。
 - 公開は [`addon-pages.yml`](../../.github/workflows/addon-pages.yml)。PR では作れることだけを確かめ、main に入ると GitHub Pages の `/ami/` に出す。Pages が無効の間は出す段を飛ばす。有効にするのは、リポジトリの Settings → Pages の Source を「GitHub Actions」にし、この workflow を main で手で流す（AMI か `tools/` を変える変更が main へ入ったときにも流れる。`.md` と `docs/`・`src256/` だけの変更では流れない）
 
 ## クラウドの Claude Code での検査

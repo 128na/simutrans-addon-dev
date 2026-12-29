@@ -247,7 +247,7 @@ chk_vehicle_shot() {
 # ---- ここから checks の側（裏で並べる検査） ----
 if want checks; then
 par "catalog の名前の導き方と、ami_dat の dat の名前の一意性・値（tests/。unittest。Blender なし。#628）" chk_tests
-par "配った版の名前が dat から黙って消えていないか（check_released_names.py。released_names.tsv と compat.tab。#1829）" chk_released_names
+par "配った版の名前が dat から黙って消えていないか・寸法や道の種類が変わっていないか（check_released_names.py。released_names.tsv と compat.tab。#1829・#1844）" chk_released_names
 par "dat が指すセルが空（全部透明）でないか（check_cells.py。意図して空のものは check_cells.allow.txt。#241）" chk_cells
 par "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収まるか。check_depot.py）" chk_depot
 par "盛土の絵の形と割り当て（向き・角・T字・十字・1 タイル・坂が期待のセルと形か。check_embankment.py）" chk_embankment

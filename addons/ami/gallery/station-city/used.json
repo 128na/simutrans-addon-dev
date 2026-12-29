@@ -84,7 +84,6 @@
   "ami_stop_rotary_bus",
   "ami_stop_rotary_taxi",
   "ami_stop_shelter_flat_bus",
-  "ami_stop_shelter_vault_bus",
   "ami_stop_shelter_vault_taxi",
   "ami_stop_shelter_wood_bus",
   "ami_wall_rail_back_catenary",
@@ -92,6 +91,7 @@
   "ami_wall_rail_front_catenary",
   "ami_wall_road_median_hedge",
   "ami_wall_road_median_hedge_light",
+  "ami_wall_sidewalk_back",
   "ami_wall_sidewalk_back_pole",
   "ami_wall_sidewalk_single"
  ],

@@ -14,7 +14,7 @@
 // 座標（原点から。北 = y が小さい側 = 画面の右上、西 = x が小さい側 = 画面の左上）。山は北と西（画面の奥）、谷は南と東へ開く:
 //   北の山 y=-1..-22: 奇数の行が 2 段の坂、偶数の行が平ら（y=-2 は高さ 2、y=-4 は 4、…、y=-14 から先は 14）
 //   西の山 x=-5..-16: 同じく x=-5・-7・… が 2 段の坂
-//   谷川 y=2: 西の山の x=-11 から段々の滝（pak128 の river_0a）になって下り、x=-3..15 は通りより 2 段低い石積みの溝、x=15 で南へ曲がり y=22 まで（幅 3 の谷。両脇は河原）
+//   谷川 y=2: 西の山の x=-11 から段々の滝（ami_ravine_cascade）になって下り、x=-3..15 は通りより 2 段低い石積みの溝、x=15 で南へ曲がり y=22 まで（幅 3 の谷。両脇は河原）
 //   温泉街: 川の両岸が歩く通り（北 y=1・南 y=3。敷石の歩道。川の側の縁に、北は丸太の柵、南は石の欄干と行灯）。北の旅館 y=0 と斜面の 2 列目 y=-1、南の旅館 y=4・5 ほか (9,7)・(20,0)
 //     足湯 (2,0)・(1,4)・(7,4)、源泉のやぐら (-4,1)・湯小屋 (8,4)、湯口 (-4,0)・(-4,3)
 //   橋 y=2: 木の小橋 x=1、朱の反り橋 x=6（駅前の道の先）、車の通る木の橋 x=11。南の里道の木の橋 (14,11)-(16,11)
@@ -80,12 +80,12 @@ function valley() {
   // 鉄橋の両端は、谷へ下る坂（床を線路の高さにそろえる）
   dig(13, 8, 2); sl(13, 8, 56); dig(17, 8, 2); sl(17, 8, 24);
 }
-local RV = "river_10";
+local RV = "ami_ravine_fall";
 function river() {
   tr("river a", @() command_x.build_way(pub, g(-4, 2), g(15, 2), way_desc_x(RV), true));
-  // 山の坂は、坂の上端に滝の絵が出る川にする（river_10 は坂の上端で水が切れて見える）。後から敷いて、坂の下端 x=-4 もこの川にする
-  tr("river fall", @() command_x.build_way(pub, g(-11, 2), g(-4, 2), way_desc_x("river_0a"), true));
-  if (GALLERY) tr("river fall 2", @() command_x.build_way(pub, g(-28, 2), g(-11, 2), way_desc_x("river_0a"), true));   // 台地の川を画面の外へ
+  // 山の坂は AMI の谷川の滝（段の滝と滝を交ぜる）。後から敷いて、坂の下端 x=-4 もこの川にする
+  tr("river fall", @() command_x.build_way(pub, g(-11, 2), g(-4, 2), way_desc_x("ami_ravine_cascade"), true));
+  if (GALLERY) tr("river fall 2", @() command_x.build_way(pub, g(-28, 2), g(-11, 2), way_desc_x("ami_ravine_fall"), true));   // 台地の川を画面の外へ
   tr("river b", @() command_x.build_way(pub, g(15, 2), g(15, Y1), way_desc_x(RV), true));
 }
 local LO = "ami_road_local", PA = "ami_road_narrow_paved", SW = "ami_sidewalk_tile";

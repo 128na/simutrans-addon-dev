@@ -138,7 +138,7 @@ local BEDS = [[-6, 9, 3, 2], [-1, 9, 3, 2], [-6, 13, 3, 2], [-1, 13, 3, 2]];
 local BEDH = {};
 foreach (b in BEDS) for (local i = 0; i < b[2]; i++) for (local j = 0; j < b[3]; j++) BEDH[(b[0] + i) + "," + (b[1] + j)] <- true;
 // 駅の建物とエレベーター棟のマス、植え込みのマスは舗装しない
-local DECK_EL = [["ami_plaza_deck_elevator_glass", 19, 12, 1], ["ami_plaza_deck_elevator_wall", 19, 7, 1]];
+local DECK_EL = [["ami_plaza_deck_elevator_glass", 19, 12, 1], ["ami_plaza_deck_elevator_wall", 19, 7, 1], ["ami_plaza_deck_elevator_glass", 16, 9, 3]];
 function hole_cells() {
   local h = {};
   foreach (k, v in BH) h[k] <- true;
@@ -201,20 +201,23 @@ function items() {
 function deck() {
   // 階段は 2 段の坂に歩道を敷いた物。床（高架の歩道）とは絵だけが続く
   // デッキの下は道路用の歩道で通して敷く（橋脚と同じマスに敷けるのはこちらだけで、運河の歩道とはつながらない）
-  tr("slope 17,10", @() command_x.set_slope(pl, c(17, 10), 72)); way(SW, 17, 16, 17, 10); way(SW, 17, 6, 17, 9); way(SW, 16, 6, 16, 16);
+  tr("slope 17,10", @() command_x.set_slope(pl, c(17, 10), 72)); way(SW, 17, 16, 17, 10); way(SW, 17, 6, 17, 9); way(SW, 16, 6, 16, 8); way(SW, 16, 10, 16, 16);
   tr("slope 18,23", @() command_x.set_slope(pl, c(18, 23), 72)); way(SW, 18, 27, 18, 23);
   local h = hole_cells();
   pave(SR, 18, 6, 19, 16, h); way(SR, 17, 22, 19, 22); way(SR, 17, 22, 17, 23); way(SR, 19, 22, 19, 23);
   pave(SW, 17, 24, 19, 27); way(SW, 18, 27, 18, 23);
   way("ami_sidewalk_elev", 18, 6, 18, 22); way("ami_sidewalk_elev", 17, 9, 18, 9);
   foreach (y in [8, 10, 14, 16, 22]) way("ami_pier_road", 18, y, 18, y);
-  obj("ami_wall_sidewalk_single", 18, 6, 18, 22, 2); obj("ami_wall_sidewalk_single", 17, 9, 18, 9, 2);
+  // 17,9 は南が階段の上り口なので、柵は奥（北）の側だけにする（両側の柵だと口がふさがる。西の端は 16,9 のエレベーター棟。#1866）
+  obj("ami_wall_sidewalk_single", 18, 6, 18, 22, 2); obj("ami_wall_sidewalk_back", 17, 9, 17, 9, 2);
+  // 階段の 2 マス（坂）にも柵を敷く（#1866）
+  obj("ami_wall_sidewalk_single", 17, 10, 17, 10); obj("ami_wall_sidewalk_single", 18, 23, 18, 23);
 }
-// エレベーター棟（#1453）: デッキの東の隣に建て、渡りを西（デッキの側）に向ける。渡りが接するデッキのマスは、柵を奥の側だけにする
+// エレベーター棟（#1453）: デッキの隣に建て、渡りをデッキの側に向ける。東の隣の 2 棟は、渡りが接するデッキのマスの柵を奥の側だけにする（西の端の 1 棟は deck() の柵のまま）
 function elevators() {
   foreach (e in DECK_EL) {
     house(e[0], e[1], e[2], e[3], "0");
-    obj("ami_wall_sidewalk_back", e[1] - 1, e[2], e[1] - 1, e[2], 2);
+    if (e[3] == 1) obj("ami_wall_sidewalk_back", e[1] - 1, e[2], e[1] - 1, e[2], 2);
   }
 }
 // デッキの灯（#1453）。1 回で両側に立つ。標識は 1 マスに 1 つなので、柵の口のマスは避ける
