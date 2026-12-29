@@ -4,7 +4,7 @@
 立てる辺は歩道の柵と同じで、曲がり角のセルだけは版にかかわらず外側の 2 辺（wall_sides。囲いの 4 つの角が、back でも front でも閉じる）。
 塀の断面を辺に沿って通し、角は 45 度で切り合わせる（_Run.prism。笠が角から飛び出さない）。続く端はタイルの外へ延ばして持ち分で切り、
 続かない端は辺の手前で止める。瓦・板の間隔は 1 マスを割り切る値にして、マスをまたいでも等間隔にする。
-奥の絵には奥の辺と手前の辺の塀を一緒に描き、手前の絵には手前の辺だけを重ねる（別々に描くと、角の合わせ目に 1px の穴があく）。
+奥の絵には奥の辺と手前の辺の塀を一緒に描き、手前の絵には手前の辺（と、北の辺の左の角の帯。_over_plate）を重ねる（別々に描くと、角の合わせ目に 1px の穴があく）。
 築地塀の白壁に柱は描かない（等間隔の縦線は、等倍でガードレールの支柱に見えた）。画面に見えるのは南か東の面だけなので、東の面が見える塀
 （東西の辺）は、日陰でも白壁・板と分かるように発光を足した材質にする（_Run.shaded）。
 切れる端の切り口には、向きに合う明るさの板をかぶせる（_Run.cover。東を向く切り口が、雪の地で黒い点に見えた）。
@@ -31,6 +31,7 @@ PAD = S.FENCE_PAD               # 隣の塀へ続く端で、タイルの外へ�
 RISE = 15 * core.SCALE          # 持ち分を上へ広げる行数（塀の上の端は地面から約 12.5px）
 STONES = 8                      # 1 マスの基礎の石の数
 CORNERS = ("ns", "ew")          # 出口が 2 つで曲がり角でない組
+PLATE = 4                       # 木立・植え込みの足元の板が、升の左の角から外へはみ出す画素（128。greenery の mask_keep）
 
 
 def _flat(name, rgb, rough=0.9, emit=0.0):
@@ -177,6 +178,16 @@ def _picture(cell, runs, kind, slope):
     return im
 
 
+def _over_plate(front, north):
+    """北の辺の塀のうち、手前のマスの右の角にあたる列を手前の絵にも描く（front を書き換える）。向こうの建物（木立・植え込み）の
+    足元の板は左の角から PLATE はみ出し、手前のマスの塀の奥の絵に重なって足元に緑の点を残す。次のマスの奥の絵は、本体が道の
+    つながる西の縁で切り抜くので（boden/grund.cc の clip_way_background）、板を塗り直せない。手前の絵は切り抜かれず、建物より後に
+    描かれるので、ここに同じ画素を置く（#1876）。板の無い所の見た目は変わらない"""
+    x1 = C.CELL // 2
+    cols = slice(x1 - PLATE * core.SCALE, x1)
+    front[:, cols] = np.where(front[:, cols, 3:] == 0, north[:, cols], front[:, cols])
+
+
 def _shade(runs, kind, slope):
     """塀が内側の地面に落とす影の画素（本体と笠を、それぞれ 1 本の凸の形として落とす）。
     切れる端では短くする（端の先の地面に、離れた染みのように出る）"""
@@ -206,6 +217,8 @@ def sheet(name, kind, version):
             back[:] = _picture(f"{name}_{cname}_back", list(runs.values()), kind, slope)
         if near:
             front[:] = _picture(f"{name}_{cname}_front", near, kind, slope)
+        if "n" in sides and runs["n"].kind[0] == "open":
+            _over_plate(front, _picture(f"{name}_{cname}_north", [runs["n"]], kind, slope))
         cast = [runs[d] for d in sides if d == "w"]     # 北・東の辺の影は塀の外へ、南の辺の影は塀の後ろへ落ちる
         if cast:
             WL._put_shadow(back, _shade(cast, kind, slope) & (front[..., 3] == 0))

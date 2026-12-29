@@ -43,7 +43,7 @@ for (local y = Y0; y <= Y1; y++) for (local x = X0; x <= X1; x++) {
       // 踏切は get_desc が無いので、2 本の道の名前を返す（名前は pack/gallery_page.py が組み立てる）
       if (type == mo_crossing) {
         local names = [];
-        foreach (wt in [wt_rail, wt_road, wt_water]) { local w = t.get_way(wt); if (w != null) names.append(w.get_desc().get_name()); }
+        foreach (wt in [wt_narrowgauge, wt_rail, wt_road, wt_water]) { local w = t.get_way(wt); if (w != null) names.append(w.get_desc().get_name()); }
         add("crossing", names[0] + "+" + names[1]);
         continue;
       }
