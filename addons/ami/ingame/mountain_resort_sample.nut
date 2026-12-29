@@ -28,6 +28,7 @@
 local OX = 200;
 local OY = 200;
 local STAGE = "";
+local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: 民家を AMI の町家と土蔵にし、列車は JR の 373 系、バスは走らせず、山を雪線より低くする
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
@@ -48,7 +49,7 @@ local signs = {};
 foreach (wt in [wt_road, wt_water]) foreach (d in sign_desc_x.get_available_signs(wt)) signs[d.get_name()] <- d;
 function sign(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_sign_at(pl, g(x, y), signs[n])); }
 
-local X0 = -16, X1 = 32, Y0 = -22, Y1 = 22;
+local X0 = GALLERY ? -30 : -16, X1 = GALLERY ? 50 : 32, Y0 = GALLERY ? -38 : -22, Y1 = 22;   // 見本は台地の縁を画面の外へ出す
 function two(d) { return d <= 0 ? 0 : 2 * ((d + 1) / 2); }
 // 格子の点 (x, y) の高さ
 function height(x, y) {
@@ -59,7 +60,8 @@ function height(x, y) {
   if (x >= 20 && x <= 24) { if (y == -11 || y == -12) n = 10; if (y == -13 || y == -14) n = 12; }   // 山の宿
   // 高い所の尾根を崩す
   if (n >= 12 && y <= -14) n += ((x * 7 + 100) % 5 + (x * 3 + 90) % 4) / 3;
-  return n > w ? n : w;
+  local h = n > w ? n : w;
+  return GALLERY && h > 6 ? 6 : h;   // 高さ 7 から上は夏も雪になる（この地図の雪線）
 }
 function land() {
   for (local k = 0; k < 18; k++) for (local y = Y0; y <= Y1; y++) for (local x = X0; x <= X1; x++) {
@@ -72,7 +74,7 @@ function valley() {
   dig(-4, 2, 2); sl(-4, 2, 56);
   for (local y = 3; y <= Y1; y++) foreach (x in [14, 15, 16]) dig(x, y, 2);
   // つづら折りの下の石積み（坂のマスを平らにすると、上の段との間が崖になる）
-  foreach (y in [-3, -5, -7]) for (local x = 21; x <= 24; x++) sl(x, y, slope.flat);
+  foreach (y in (GALLERY ? [] : [-3, -5, -7])) for (local x = 21; x <= 24; x++) sl(x, y, slope.flat);
   // 降雪側の溝の底は高さ 6 で、雪線（7）より低く雪にならないので、気候を極地にして雪の絵にする
   if (OX >= 512) for (local y = 2; y <= Y1; y++) for (local x = (y == 2 ? -4 : 14); x <= 16; x++) if (y > 2 || x < 16) tr("climate " + x + "," + y, @() command_x.change_climate_at(pub, g(x, y), cl_arctic));
   // 鉄橋の両端は、谷へ下る坂（床を線路の高さにそろえる）
@@ -83,6 +85,7 @@ function river() {
   tr("river a", @() command_x.build_way(pub, g(-4, 2), g(15, 2), way_desc_x(RV), true));
   // 山の坂は、坂の上端に滝の絵が出る川にする（river_10 は坂の上端で水が切れて見える）。後から敷いて、坂の下端 x=-4 もこの川にする
   tr("river fall", @() command_x.build_way(pub, g(-11, 2), g(-4, 2), way_desc_x("river_0a"), true));
+  if (GALLERY) tr("river fall 2", @() command_x.build_way(pub, g(-28, 2), g(-11, 2), way_desc_x("river_0a"), true));   // 台地の川を画面の外へ
   tr("river b", @() command_x.build_way(pub, g(15, 2), g(15, Y1), way_desc_x(RV), true));
 }
 local LO = "ami_road_local", PA = "ami_road_narrow_paved", SW = "ami_sidewalk_tile";
@@ -99,8 +102,8 @@ function oneway(x, y, want) {
 function roads() {
   way(LO, 12, 1, 19, 1);
   local X = [19, 26];
-  way(LO, 19, 1, 19, -2);
-  for (local k = 0; k < 4; k++) { local a = X[k % 2], b = X[(k + 1) % 2], q = -2 - 2 * k; way(LO, a, q, b, q); way(LO, b, q, b, q - 2); }
+  way(LO, 19, 1, 19, GALLERY ? -10 : -2);   // 見本は山が低いので、つづら折りにせず上る
+  for (local k = 0; !GALLERY && k < 4; k++) { local a = X[k % 2], b = X[(k + 1) % 2], q = -2 - 2 * k; way(LO, a, q, b, q); way(LO, b, q, b, q - 2); }
   way(LO, 19, -10, 24, -10);
   way(PA, 11, 3, 12, 3); way(PA, 12, 3, 12, 6); way(PA, -3, 6, 12, 6);
   way(PA, -3, 6, -3, 11); way(PA, -3, 11, 13, 11); way(PA, 17, 11, 30, 11); way(PA, 19, 1, 19, 11);
@@ -185,7 +188,7 @@ local ONSEN = [
 ];
 // 町と里に残した pak128 の民家（茶色い屋根の平屋）
 local HOMES = [[11, 5], [-2, 7], [11, 7], [-1, 12], [3, 12], [8, 12], [20, 12], [25, 12], [27, 10], [20, 3], [20, 6], [23, 10]];
-function town() { foreach (q in ONSEN) house(q[0], q[1], q[2], q[3]); foreach (q in HOMES) house("RES_10_09", q[0], q[1]); }
+function town() { foreach (q in ONSEN) house(q[0], q[1], q[2], q[3]); local H = ["ami_town_machiya_low", "ami_town_machiya_board", "ami_town_dozo_yakisugi", "ami_town_dozo_namako"]; foreach (i, q in HOMES) house(GALLERY ? H[i % 4] : "RES_10_09", q[0], q[1]); }
 function garden() {
   foreach (q in [["ami_flora_shrubbery_azalea", 0, 4], ["ami_flora_shrubbery_azalea", 5, 4], ["ami_flora_shrubbery_grass", 9, 4], ["ami_nature_grove_open", -1, 5], ["ami_flora_shrubbery_grass", 1, 5], ["ami_nature_grove_bright", 3, 5], ["ami_flora_shrubbery_azalea", 4, 5], ["ami_nature_grove_open", 5, 5], ["ami_plaza_parking_car_a", 7, 5], ["ami_plaza_parking_car_c", 8, 5], ["ami_nature_grove_open", 10, 5], ["ami_flora_shrubbery_azalea", 8, 7], ["ami_nature_grove_bright", 10, 7],
     ["ami_flora_shrubbery_azalea", 11, 4], ["ami_flora_shrubbery_grass", 13, 3], ["ami_nature_grove_bright", 13, 5], ["ami_flora_shrubbery_azalea", 0, 7],
@@ -198,6 +201,16 @@ function riverbed() {
 // 山の木。検証用の地図は木を 1 本ずつ植える道具が「Trees disabled!」で断られるので、森の道具を 2x2 で使う（真ん中になる南東の 1 マスだけに植わる）。
 // 木の種類は気候で決まるので、温暖側は植える間だけツンドラ（針葉樹と、雪・紅葉の絵のある木）にして、植えた後に温帯へ戻す
 function tree(x, y) { tr("forest " + x + "," + y, @() command_x(tool_forest).work(pub, g(x - 1, y - 1), g(x, y), "")); }
+// 見本: 手前の平地の空いた草地を田と畑にする
+function fields() {
+  local F = ["ami_farm_paddy", "ami_farm_paddy", "ami_farm_field_leaf", "ami_farm_field_soil"];
+  for (local y = 5; y <= Y1; y++) for (local x = -3; x <= 40; x++) {
+    local t = square_x(OX + x, OY + y).get_ground_tile();
+    if (!free(x, y) || t.get_slope() != 0 || (x >= 13 && x <= 17)) continue;
+    local n = ((x + 60) / 6 * 5 + (y + 60) / 4 * 3) % 7;
+    if (n <= 4) house(F[n % 4], x, y);
+  }
+}
 function woods() {
   local L = [];
   for (local y = Y0 - 3; y <= Y1; y++) for (local x = X0 - 4; x <= X1 + 4; x++) {
@@ -205,7 +218,7 @@ function woods() {
     if (!hill && (y < 13 || s < 35) && !(x >= 21 && y >= 2 && y != 7 && s > 58) && !(y == 10 && x >= 10 && x <= 12 && s > 40)) continue;
     if (hill && s < 8) continue;
     // つづら折りの道の手前は、道を隠さないように減らす
-    if (x >= 18 && x <= 28 && y >= -11 && y < 0 && s < 75) continue;
+    if (!GALLERY && x >= 18 && x <= 28 && y >= -11 && y < 0 && s < 75) continue;
     // 参道の脇と境内の手前、滝の手前
     if ((x == 9 && y >= -7 && y < 0) || (x >= 10 && x <= 12 && y >= -7 && y <= -6) || (x >= 6 && x <= 7 && y >= -5 && y <= -4)) continue;
     if (x >= -11 && x < -3 && (y == 3 || y == 4)) continue;
@@ -251,16 +264,18 @@ function run(tag, wt, dp, cars, stops) {
   checks += "[車] " + tag + " id=" + cnv.id + "\n";
 }
 function cars() {
-  local d = g(34, 8), VT = ["Haru_VT98", "Haru_VT98_car"];
+  local d = g(34, 8), VT = GALLERY ? ["Haru-373"] : ["Haru_VT98", "Haru_VT98_car"];
   tr("rail depot", @() command_x.build_depot(pl, d, depot_of("ami_rail_depot")));
   run("待避", wt_rail, d, VT, [schedule_entry_x(g(5, 9), 100, 0), schedule_entry_x(g(30, 8), 0, 0)]);
   run("本線", wt_rail, d, VT, [schedule_entry_x(g(5, 8), 0, 0), schedule_entry_x(g(30, 8), 0, 0)]);
+  if (GALLERY) return;
   local e = g(24, -10);
   tr("road depot", @() command_x.build_depot(pl, e, depot_of("ami_road_depot")));
   run("バス", wt_road, e, ["S_Kroytor_Mercedes_Citaro"], [schedule_entry_x(g(3, 6), 0, 0), schedule_entry_x(g(22, -10), 0, 0)]);
 }
 function city() { local n = 0; foreach (k in city_list_x()) n++; if (n == 0) tr("city", @() command_x(tool_add_city).work(pub, coord3d(400, 300, 0), "")); }
 local STEPS = [["city", city], ["land", land], ["valley", valley], ["river", river], ["bridges", bridges], ["roads", roads], ["toll", toll], ["rail", rail], ["station", station], ["catenary", catenary], ["shrine", shrine], ["town", town], ["garden", garden], ["riverbed", riverbed], ["railings", railings], ["lamps", lamps], ["woods", woods], ["cars", cars]];
+if (GALLERY) STEPS.insert(STEPS.len() - 2, ["fields", fields]);
 foreach (q in STEPS) if (STAGE == "" || STAGE == q[0]) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;
