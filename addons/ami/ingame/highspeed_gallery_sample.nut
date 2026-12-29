@@ -156,7 +156,7 @@ function poles() {
 local PLACED = {};
 function key(x, y) { return x + "," + y; }
 // 画面に写る範囲（全景の中心 (6,-3) からの菱形）
-function shown(x, y) { local a = x - 6, b = y + 3; return a - b >= -30 && a - b <= 30 && a + b >= -34 && a + b <= 34; }
+function shown(x, y) { local a = x - 6, b = y + 3; return a - b >= -35 && a - b <= 30 && a + b >= -34 && a + b <= 34; }
 // 高架・飾り・法面・リニアの真下
 function under(x, y) {
   if ((y == 0 || y == 1) && x >= XW && x <= XE) return true;
