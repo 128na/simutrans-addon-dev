@@ -15,6 +15,7 @@
 """
 import argparse
 import contextlib
+import functools
 import importlib.util
 import io
 import json
@@ -50,6 +51,7 @@ sys.path.insert(0, os.path.join(HERE, "blender"))  # この下の lineup が読�
 import lineup  # noqa: E402
 import build  # noqa: E402
 import check_beta  # noqa: E402
+import crossing_select  # noqa: E402
 sys.path[:] = PATHS  # 戻して catalog の名前も空ける（この後で ingame/ の道具が自分の catalog.py を読めるように。build.py も先頭に足す）
 sys.modules.pop("catalog", None)
 
@@ -241,15 +243,64 @@ def switch_differs(item):
 
 
 def crossing_ways(item, ctx):
-    """踏切の名前から 2 本の way（beta_check.nut の check_crossing と同じ分け方）"""
+    """踏切の名前から 2 本の way（beta_check.nut の check_crossing と同じ分け方）。分けられない名前は ValueError"""
     rest = item["name"].removeprefix("ami_crossing_")
-    canal = rest.endswith("_canal")
-    cut = len(rest) - 6 if canal else rest.find("_road_")
-    if cut < 0:
-        cut = rest.find("_rail_")
-    way0 = ctx.tables["CARRIER"]["water"] if canal else "ami_" + rest[:cut]
-    other = rest[:cut] if canal else rest[cut + 1:]
+    suffix = next((s for s in crossing_select.WATER_SUFFIXES if rest.endswith(s)), None)
+    if suffix:  # 水路の踏切: 運河とその写し（_canal_fast）は運び手の水の way、暗渠（_ditch。#1802）は用水路
+        way0 = "ami_canal_ditch" if suffix == "_ditch" else ctx.tables["CARRIER"]["water"]
+        other = rest[:-len(suffix)]
+    else:
+        cut = rest.find("_road_")
+        if cut < 0:
+            cut = rest.find("_rail_")
+        if cut < 0:
+            raise ValueError(f"踏切の名前を道 2 本に分けられない: {item['name']}")
+        way0, other = "ami_" + rest[:cut], rest[cut + 1:]
     return way0, "ami_" + ("sidewalk_road" if other == "road_sidewalk" else other)
+
+
+def crossing_table(items):
+    """踏切の組（crossing_select の並び）。pak128 の踏切も同じ交わりの候補になる"""
+    out = list(crossing_select.PAK128)
+    for i in items:
+        if i["obj"] == "crossing":
+            k = i["keys"]
+            out.append((i["name"], k["waytype[0]"], int(k["speed[0]"]), int(k["speed[1]"]), int(k.get("intro_year", 1900)),
+                        int(k.get("retire_year", 2999)), k["waytype[1]"]))
+    return sorted(out, key=functools.cmp_to_key(crossing_select.compare))
+
+
+def chosen_crossing(item, table, ctx, year):
+    """item の交わりに本体が置く踏切の名前。year は時代設定の年（0 は時代設定なし）"""
+    # crossing_select は waytype[0] の速さから比べるので、waytype[0] の番号が小さい前提（AMI と pak128 の踏切はどれもそう）
+    speed = {ctx.items[w]["waytype"]: int(ctx.items[w]["keys"]["topspeed"]) for w in crossing_ways(item, ctx)}
+    wt0, wt1 = item["keys"]["waytype[0]"], item["keys"]["waytype[1]"]
+    usable = [c for c in table if (c[1], c[6]) == (wt0, wt1) and (year == 0 or c[4] <= year < c[5])]
+    got = crossing_select.select(usable, speed[wt0], speed[wt1])
+    return got[0] if got else None
+
+
+def fast_copies():
+    """運河の踏切の写し（_fast）→ 元の踏切。速い水の way（DITCH_SPEED + 1 以上）用で、AMI にも pak128 にも無い"""
+    copies = getattr(lineup.catalog, "CANAL_CROSSING_COPIES", {})  # 前のタグの catalog には無い（addon-ami-game-check.yml）
+    return {name: lineup.catalog.canal_crossing(way) for name, (way, _art, water_speed) in copies.items() if water_speed is not None}
+
+
+def check_chosen(items, ctx, year, ng, shapes):
+    """踏切ごとに、選ばれる名前が置こうとした名前と同じかを見る。写しは出ていない形、ほかの違いは置けなかった物"""
+    table, copies = crossing_table(items), fast_copies()
+    for item in items:
+        if item["obj"] != "crossing":
+            continue
+        got = chosen_crossing(item, table, ctx, year)
+        if got == item["name"]:
+            continue
+        name = item["name"]
+        if name in copies and got == copies[name]:
+            speed = lineup.catalog.CANAL_CROSSING_FAST_SPEED
+            shapes[name] = ("出ない", f"速さ {speed} 以上の水の way 用の写し。ここでは {got}（同じ絵）が出る")
+        else:
+            ng[("", name)] = f"この交わりには {got} が出る"
 
 
 def figure_of(item, ctx):
@@ -518,6 +569,17 @@ def nut_code(cells_, dx):
     if n != 1:
         raise ValueError("checkmap_lay.nut に local CELLS の行が無い")
     return shelf.compact(src)
+
+
+# 時代設定の年（無ければ 0。踏切は時代で使える物が絞られる）
+YEAR_NUT = "return world.use_timeline() ? world.get_time().year : 0;"
+
+
+def game_year(out):
+    year = json.loads(out).get("result")
+    if not str(year).isdigit():
+        raise ValueError(f"ゲームの年を読めない: {out[:300]}")
+    return int(year)
 
 
 def parse_result(out, cells=None):
@@ -828,6 +890,8 @@ def self_test_run():
     laid, samples, found = [], [], {}
 
     def run_squirrel(_client, _port, code, _timeout):
+        if code == YEAR_NUT:
+            return json.dumps({"result": 0})
         if code == "sample":
             samples.append(code)
             return "ok"
@@ -947,6 +1011,7 @@ def main(argv=None):
     rows = plan(items, changed)
     maps, k = map_count(rows), a.map or 1
     ng, shapes = {("", n): "敷き方が無い（読む所の無い図）" for n in unchecked(rows)}, {}
+    ctx, year = Context(items), 0
     if not a.plan:
         if maps > 1 and a.map is None:
             sys.exit(f"[checkmap] 地図が {maps} 枚に分かれる版。--map で 1 枚ずつ敷く（ingame/checkmap.sh）")
@@ -966,6 +1031,7 @@ def main(argv=None):
         for name in missing_crossings(items, a.log):
             ng[("", name)] = "踏切がログに登録されていない（pak に無い）"
         client = shelf.load_client()
+        year = game_year(shelf.run_squirrel(client, a.port, YEAR_NUT, 60))
         for side, dx in (("温暖", 0), ("降雪", SNOW_DX)):
             for at in range(0, len(part), BATCH):
                 batch = list(enumerate(part[at:at + BATCH], at))
@@ -980,6 +1046,7 @@ def main(argv=None):
             with open(state(k), "w", encoding="utf8", newline="\n") as f:
                 json.dump({"ng": [[*key, why] for key, why in ng.items()], "shapes": shapes}, f, ensure_ascii=False)
             return 0
+    check_chosen(items, ctx, year, ng, shapes)
     conditions = list(a.condition)
     if maps > 1:
         others = "・".join(f"{a.save_name or '<名前>'}_map{n}.sve" for n in range(2, maps + 1))

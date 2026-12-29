@@ -12,11 +12,12 @@ import unittest
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, "blender"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
+sys.path.insert(0, os.path.join(HERE, "checks"))
 import catalog  # noqa: E402
+from crossing_select import PAK128_WATER, compare, select  # noqa: E402
 
-# (名前, waytype[0], speed[0], speed[1], 登場年, 引退年, 絵)。pak128 の infrastructure/*_water_crossings の dat
-PAK128 = [("CrossingRoadWater", "road", 100, 25, 1900, 2999, "CrossingRoadWater"),
-          ("CrossingTrackWater", "track", 160, 25, 1900, 2999, "CrossingTrackWater")]
+# (名前, waytype[0], speed[0], speed[1], 登場年, 引退年, 絵)
+PAK128 = [c[:6] + (c[0],) for c in PAK128_WATER]
 CANAL_SPEED = 60  # 運河の踏切の水の側の速さ
 SPEEDS = list(range(0, 601)) + [65535]
 WATERS = [s for s in list(range(0, 201)) + [65535] if s != catalog.DITCH_SPEED]  # ちょうど同じ速さは防げない（docs/objects/ditch.md）
@@ -31,22 +32,6 @@ def water_crossings():
             out.append((d["name"], d["waytype[0]"], int(d["speed[0]"]), int(d["speed[1]"]), int(d["intro_year"]),
                         int(d.get("retire_year", 2999)), d["openimage[ns][0]"].split(".")[0]))
     return out
-
-
-def compare(a, b):
-    return (b[2] - a[2]) or (b[3] - a[3]) or ((a[0] > b[0]) - (a[0] < b[0]))
-
-
-def select(sorted_crossings, speed, water):
-    best = None
-    for c in sorted_crossings:
-        if best:
-            if (c[2] < speed or best[2] < c[2]) and (speed < best[2] or c[2] < best[2]):
-                continue
-            if (c[3] < water or best[3] < c[3]) and (water < best[3] or c[3] < best[3]):
-                continue
-        best = c
-    return best
 
 
 def years(crossings):

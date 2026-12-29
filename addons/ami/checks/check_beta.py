@@ -29,6 +29,7 @@ import tempfile
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
 from catalog import TUNNEL_ONLY_WAYS  # noqa: E402
 from check_lib import DONOR_DAT, dat_blocks, dat_files, is_hidden_way  # noqa: E402
+from crossing_select import WATER_SUFFIXES  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 NUT = os.path.join(HERE, "ingame", "beta_check.nut")
@@ -195,9 +196,6 @@ def check_layout(items, nut, count_lib):
     if tunnel_east >= xmax - 8:
         errors.append(f"beta_check.nut のトンネルの列（東端 x={tunnel_east}）が物を数える範囲（x<{xmax}）の端の 8 タイルより東")
     return errors
-
-
-WATER_SUFFIXES = ("_canal_fast", "_canal", "_ditch")  # 水路の踏切の名前の終わり（長い物を先に）
 
 
 def check_crossing(name, seps, fixed, way_types, wt_table, sidewalk=False):
