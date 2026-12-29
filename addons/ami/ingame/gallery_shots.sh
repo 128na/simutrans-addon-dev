@@ -60,6 +60,10 @@ case "$THEME" in
     POWERLINES='"ami_power_275", "ami_power_66"'   # 敷いた送電線の名前（スクリプトから読めない）
     SCREEN=3200x1866; AGAIN=1; VIEWS="overview:17:1:3 ropeway:17:-3:3 gorge:15:2:3"
     CROPS="overview:0:44:3200:1720:2400:1290 ropeway:1000:625:1200:728 gorge:900:508:1400:850" ;;
+  highspeed)   # 2 回目の台本（AGAIN=1）で、列車を止めた信号機を消してから撮る
+    NUT=ingame/highspeed_gallery_sample.nut; OX=200; OY=200; RECT="-28 -38 40 32"; AGAIN=1
+    VIEWS="overview:6:-3:4 hsr:-13:0:3 embankment:14:1:3 maglev:-5:-12:3"
+    CROPS="overview:0:33:2400:1290 hsr:500:275:1400:850 embankment:500:275:1400:850 maglev:500:275:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
