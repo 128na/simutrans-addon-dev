@@ -328,7 +328,8 @@ lint256() {
   if [ "${CHECK_256_FULL:-}" = "1" ]; then
     cd "$AMI/src256" && dat_linter lint --tile-size 512 .  # 256 の pak（#266）
   else
-    # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（絵の無い dat は missing-image-file で落ちる）
+    # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（建物などの絵の無い dat は missing-image-file で落ちる）。
+    # v0.3.1 は way（image[-][0] を持つ物）と vehicle の無い絵を指摘しない。128 の無い絵は check_cells.py と pak 作り（makeobj）も落とす（#1904）
     rm -rf "$AMI/work256/lint" &&
     cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py --stage-sheeted work256/lint &&
       cd "$AMI/work256/lint" && dat_linter lint --tile-size 512 .
