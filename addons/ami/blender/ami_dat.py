@@ -1024,9 +1024,9 @@ POWER_SCENIC_VALUES = {"66": dict(intro_year=1911, cost=20000, maintenance=15, t
                        "275": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1),
                        "275high": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1)}
 POWER_SCENIC_TOWER_COST = {"66": 8000, "275": 14000, "275high": 14000}
-# dat のキー → シートの (行, 列)。夏の行に 4 を足すと雪（power_scenic.py の CELLS）。斜めの列の絵は、曲がりと同じ鉄塔
+# dat のキー → シートの (行, 列)。夏の行に 4 を足すと雪（power_scenic.py の CELLS）。斜めの列の絵は、北東・北西が電線だけ（鉄塔が 1 つおき。#1857）で、単独の曲がりは鉄塔つきのまま
 POWER_SCENIC_KEYS = tuple((k, r, c) for k, r, c in POWER_LINE_KEYS if not k.startswith("diagonal")) + tuple(
-    (f"diagonal[{d}]", 1, c) for d, c in (("ne", 4), ("nw", 5), ("se", 6), ("sw", 7)))
+    (f"diagonal[{d}]", r, c) for d, r, c in (("ne", 0, 4), ("nw", 0, 5), ("se", 1, 6), ("sw", 1, 7)))
 
 
 def power_scenic_dat_text(name):

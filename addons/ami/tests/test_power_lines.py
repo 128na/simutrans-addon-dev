@@ -34,7 +34,7 @@ def expected(key):
         return kind, set(exits), None
     name, arg = key[:-1].split("[")
     if name == "image":
-        return "mast", set(arg.strip("-")), None
+        return "bend" if arg in ("ne", "nw") else "mast", set(arg.strip("-")), None
     axis, high = _SLOPES[arg]
     return "mast", set(axis), (high, 2 if name == "imageup2" else 1)
 
