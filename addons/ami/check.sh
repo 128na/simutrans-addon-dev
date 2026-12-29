@@ -2,7 +2,7 @@
 # AMI の検査を全部回す。CI（.github/workflows/addon-ami.yml）はこれを呼ぶだけなので、手元で回しても同じ検査になる。
 #   bash addons/ami/check.sh           # リポジトリのどこからでもよい（Windows は Git Bash）
 #   SKIP_BUILD=1 bash addons/ami/check.sh   # pak のビルドを飛ばす
-#   CHECK_PART=checks bash addons/ami/check.sh   # 半分だけ流す（checks: 単体テストと画素・表の検査、pak: ruff・dat・lint・pak 作り・本体での読み込み）。指定なしは全部。CI は 2 つのジョブで並べて流す（#1278）
+#   CHECK_PART=checks bash addons/ami/check.sh   # 4 つのうち 1 つだけ流す（checks: 画素・表の検査、tests: 単体テスト〔tests/〕、pak: ruff・dat の書き忘れ・pak 作り・本体での読み込み、lint: dat_linter）。指定なしは全部。CI は 4 つのジョブで並べて流す（#1278・#1878）
 #   CHECK_256_FULL=1 bash addons/ami/check.sh   # 256 のシート（src256/）を全部そろえた手元で、256 の検査を全部の物に厳しく流す（#261）
 #   MAKEOBJ_FROM_PATH=1 bash addons/ami/check.sh   # ci.env の makeobj でなく、PATH の makeobj を使う
 #   HEADLESS_SIM_BIN=<sim> HEADLESS_PAKSET=<simutrans-test-base.zip> bash addons/ami/check.sh   # 画面を出さない本体で pak を読む検査（下記）。Windows の手元はこれを渡す。渡さないと飛ばす
@@ -15,8 +15,8 @@
 set -euo pipefail
 unset CHECK_SKIP_MISSING  # 環境に残っていると、128 の検査もシートの無い物を黙って飛ばす。256 の検査の行だけで付ける
 PART="${CHECK_PART:-}"
-case "$PART" in "" | checks | pak) ;; *) echo "CHECK_PART は checks か pak（指定なしは全部）: $PART" >&2; exit 1 ;; esac
-want() { [ -z "$PART" ] || [ "$PART" = "$1" ]; }  # 今回流す側か。どの検査も checks か pak のどちらか一方に入れる
+case "$PART" in "" | checks | tests | pak | lint) ;; *) echo "CHECK_PART は checks・tests・pak・lint のどれか（指定なしは全部）: $PART" >&2; exit 1 ;; esac
+want() { [ -z "$PART" ] || [ "$PART" = "$1" ]; }  # 今回流す側か。どの検査も checks・tests・pak・lint のどれか 1 つに入れる
 
 AMI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$AMI/../.." && pwd)"
@@ -244,9 +244,12 @@ chk_screen() {
 chk_vehicle_shot() {
   selftest "$PY" -X utf8 "$AMI/ingame/vehicle_shot.py" --self-test
 }
+# ---- ここから tests の側（単体テストだけ。長いので別のジョブ。#1878） ----
+if want tests; then
+par "catalog の名前の導き方と、ami_dat の dat の名前の一意性・値（tests/。unittest。Blender なし。#628）" chk_tests
+fi
 # ---- ここから checks の側（裏で並べる検査） ----
 if want checks; then
-par "catalog の名前の導き方と、ami_dat の dat の名前の一意性・値（tests/。unittest。Blender なし。#628）" chk_tests
 par "配った版の名前が dat から黙って消えていないか・寸法や道の種類が変わっていないか（check_released_names.py。released_names.tsv と compat.tab。#1829・#1844）" chk_released_names
 par "dat が指すセルが空（全部透明）でないか（check_cells.py。意図して空のものは check_cells.allow.txt。#241）" chk_cells
 par "車庫・操車場の絵の大きさ（箱積み駅舎の箱 1 段に収まるか。check_depot.py）" chk_depot
@@ -263,6 +266,8 @@ par "のっぺりした面（濃淡の無い広い面）の割合が、夏の絵
 par "ゲームの画面の筋を拾う・描いたコマを数える道具の自己の確かめ（tools/blender/screen_lines.py・screen_cells.py --self-test。#428）" chk_screen
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
 par "手で写した一覧と md のリンク（tools/ci/test_doc_lists.py・check_md_links.py。#1030・#1126）" chk_docs
+fi
+if want tests || want checks; then
 par_start
 fi
 
@@ -303,17 +308,22 @@ dat256="256 の dat の書き忘れ（SHEET_PAK_SIZE=256 の blender/ami_dat.py 
 run "$dat256" chk_dat src256 256 "SHEET_PAK_SIZE=256 の blender/ami_dat.py の出力と src256/ の dat が違う。ami_dat.py を実行し、出た dat をコミットする" "src256/ の dat の書き忘れを確かめられなかった（ami_dat.py が落ちた）"
 dat256_rc=$TRY_RC
 
-step "道具を用意する（makeobj: $MAKEOBJ、dat_linter: $DAT_LINTER）"
-bash "$ROOT/tools/ci/setup-dat-linter.sh" "$DAT_LINTER" "$TOOLS_DIR/dat_linter"
-export PATH="$TOOLS_DIR/dat_linter:$PATH"
+step "道具を用意する（makeobj: $MAKEOBJ）"
 if [ -z "${MAKEOBJ_FROM_PATH:-}" ] && [ -z "${SKIP_BUILD:-}" ]; then
   spec_dir="$TOOLS_DIR/makeobj/${MAKEOBJ//[:\/]/_}"
   bash "$ROOT/tools/ci/setup-makeobj.sh" "$MAKEOBJ" "$spec_dir"
   export PATH="$spec_dir:$PATH"
 fi
+fi
+
+# ---- ここから lint の側（dat_linter。長いので別のジョブ。#1878） ----
+if want lint; then
+step "道具を用意する（dat_linter: $DAT_LINTER）"
+bash "$ROOT/tools/ci/setup-dat-linter.sh" "$DAT_LINTER" "$TOOLS_DIR/dat_linter"
+export PATH="$TOOLS_DIR/dat_linter:$PATH"
 
 # dat_linter は 1 本ずつ見るので遅い（並べる前は 128 が CI で約 140 秒、手元で約 90 秒。並べた後の手元は約 45〜65 秒。2026-12-23、#1158）。128 と 256 を裏で流し、出力はファイルに
-# 溜めて組みの後にまとめて出す（#961）。前の方で始めるのは、後の Python の検査と組みの両方に重ねるため。
+# 溜めて後でまとめて出す（#961）。指定なしの実行では、前の方で始めて後の Python の検査と組みの両方に重ねる。
 # 128 は dat を 1 本ずつ別のプロセスに渡して並べる。dat_linter は 1 本の dat（とその絵）だけを見るので、何を落とすかは変わらない
 # （v0.3.1 の commands/lint.rs で確かめた。版を上げるときは見直す）。違うのは、まとめの行「Total: …」が出ないことと、複数の dat の指摘の順
 lint128() { cd "$AMI/src" && { printf '%s\0' *.dat | xargs -0 -n 1 -P "$PAR_CAP" dat_linter lint --tile-size 256 || return 1; }; }
@@ -637,7 +647,7 @@ fi
 
 # 手元では、ここで落ちていても先へ進む（落ちた名前は failures に入っている）
 par_report || [ -z "${GITHUB_ACTIONS:-}" ]
-if want pak; then lint_report || [ -z "${GITHUB_ACTIONS:-}" ]; fi
+if want lint; then lint_report || [ -z "${GITHUB_ACTIONS:-}" ]; fi
 
 refs="配る pak の欠けと参照先の無い名前（ゲームを使わない。tools/ci/check_pak_refs.py。#1843）"
 if [ -n "${SKIP_BUILD:-}" ] || ! want pak; then

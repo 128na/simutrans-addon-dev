@@ -510,7 +510,7 @@ $env:SHEET_LAYOUT = "1"; & $env:SHEET_BLENDER -b --factory-startup --python-exit
 ```bash
 bash addons/ami/check.sh                 # ruff・dat の書き忘れ・dat_linter・pak のビルド・画面を出さない本体での pak の読み込み（Windows の手元は要 HEADLESS_SIM_BIN と HEADLESS_PAKSET）
 SKIP_BUILD=1 bash addons/ami/check.sh    # pak のビルドを飛ばす
-CHECK_PART=checks bash addons/ami/check.sh   # AMI の半分（checks か pak。CI は 2 つのジョブで並べる。#1278）
+CHECK_PART=checks bash addons/ami/check.sh   # AMI の一部だけ（checks・tests・pak・lint。CI は 4 つのジョブで並べる。#1278・#1878）
 bash addons/blender-poc/check.sh         # ruff だけ
 ```
 
@@ -522,7 +522,7 @@ bash addons/blender-poc/check.sh         # ruff だけ
 - `ci/run_tests.py [--jobs N] <テストのフォルダ>`: フォルダ直下の `test_*.py` を 1 本ずつ別のプロセスの `unittest` で、並べて流す（`addons/ami/check.sh` が `addons/ami/tests` に使う。#1278）。ほかのテストの `sys.path` や読み込んだモジュールは残らないので、テストは 1 本だけで読み込めるように書く
 - `ci/setup-makeobj.sh <指定> <置き場所>`: makeobj を用意する。`upstream:<tag>` は本家のリリースの配布物（Linux 版か Windows 版。gh で取れないときは、Linux に限り環境変数 `MAKEOBJ_FALLBACK_URL` の zip を curl で取る）、`otrp:<ref>` は OTRP の fork を `<ref>` で取り出して makeobj だけをビルドする（Linux だけ）。キャッシュのキーに指定を使うので、`<ref>` はタグかコミットにする
 - `ci/touch-skipped.sh`: sparse-checkout で取らなかった画像の場所に空のファイルを置く（`docs-lint.yml`・`md-links.yml` が、画像を取らずに、リンク先の有無や画像の有無を見るため。#1278）。`check_md_links.py` は、取っていないファイルも git の一覧にあれば在ると数える
-- CI（`.github/workflows/addon-ami.yml`）は、pak の側のジョブで、上の 3 本が置く道具を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）
+- CI（`.github/workflows/addon-ami.yml`）は、pak の側のジョブで、makeobj と画面を出さない本体を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）。`dat_linter` は lint の側のジョブが毎回取る（数秒。#1878）
 - `ci/setup-headless-sim.sh otrp:<ref> <置き場所>`: 画面を出さない OTRP 本体（Makefile の `BACKEND=posix`）を Linux でビルドして `sim` と pakset（本体の `tests/simutrans-test-base.zip`）を置く（CI 用。#236）。Windows の手元は MinGW で作った本体を `HEADLESS_SIM_BIN` に、本体の `tests/simutrans-test-base.zip` を `HEADLESS_PAKSET` に渡す（`addons/ami/README.md`）
 - `ci/check_pak_load.py --sim <sim> --pakset <zip> <pak>...`: その本体に pak を読ませ、出力の文字列（FATAL・ERROR・重複・使用状況の送信など）と、渡した pak ごとの「読んだ」行で判定する。`--self-test <pak>` で判定の自己確認（疑似の本体と壊した pak）。`--makeobj <makeobj>` を渡すと、scenario（`ci/pak_names_scenario/`）で、`makeobj list` の way・way-object・tunnel・bridge・roadsign・building・vehicle の名前を 1 つずつ本体に引く（引けなければ失敗。crossing は比べない）。引けるのに道具の一覧に出ない物は `--hidden <一覧>`（種類・名前・理由のタブ区切り）に無ければ失敗、一覧が古くなっても失敗（`--hidden-complete` は、pak に無くなった行も失敗にする）。pak に無いのに道具の一覧に出る名前も失敗（#245・#1843）。`pak_names_scenario/empty-16x16.sve` は、`128na/simutrans` の `0ef69091f` の `tests/automated-tests/empty-16x16.sve` の写し（Simutrans 本体と同じ Artistic License）。毎回 `settings.xml` を消す
 - `ci/check_pak_refs.py --external <一覧> <pak>...`: ゲームも本体も使わずに pak のノードの木を読み、末尾の欠け・余りと、参照（XREF）の相手が一緒に置く pak にも `--external` の一覧（種類・名前・理由のタブ区切り。pakset にある物）にも無いときに失敗する。`--external-complete` は、一覧の行がどこからも参照されなければ失敗する。`--self-test <pak>` は壊した pak で失敗することの確かめ（#1843）
