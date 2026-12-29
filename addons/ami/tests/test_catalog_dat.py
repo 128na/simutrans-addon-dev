@@ -251,10 +251,11 @@ class SidewalkRoadTest(unittest.TestCase):
 
 
 class SignGateTest(unittest.TestCase):
-    """楼門の標識（#1822）: 歩道用の 4 辺。どの向きも同じ 1 枚で、道の版の門と鳥居は無い（期待値はそのままの文字で書く）"""
+    """楼門の標識（#1822）: 歩道用の 4 辺。辺ごとの 4 枚で、道の版の門と鳥居は無い（期待値はそのままの文字で書く）"""
 
     def test_values_and_images(self):
         dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
+        self.assertEqual(catalog.GATE_SIDES, "nswe")   # image[0..3] の辺（本体の calc_image の順）。シートの列もこの順（temple_gate.py）
         self.assertEqual(set(catalog.SIGN_GATES), {"ami_sign_gate_romon"})
         self.assertEqual([n for n in dats if n.startswith(("ami_sidewalk_gate_", "ami_sidewalk_torii_"))], [])
         for name in catalog.SIGN_GATES:
