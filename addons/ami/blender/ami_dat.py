@@ -582,16 +582,15 @@ def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=No
     """モノレールの電化の way-object の dat。シートは way-object の並び（奥の絵 0〜3 行・手前の絵 WALL_FRONT_ROW 下）で、
     セルは跨座式の way と同じ位置。カーブは斜めのセル（跨座式と同じ）。モノレール用は分岐の絵（image[nse1] など）も持ち、下の way の桁の分岐の絵にレールを合わせる
     （本体の get_junction_image。#1150）。近い斜めは持たない。
-    リニアのガイドとチューブ（#371）も同じ並びで、waytype・values・kind（注記の物の説明）・own_waytype を渡す"""
+    リニアのガイドとチューブ（#371）も同じ並びで、waytype・values・kind（注記の物の説明）・own_waytype を渡す。カーブは自分のカーブのセルを指す
+    （辺から直線で入って折れる形が、斜めのセルと違う。render.py の MAG_CURVE_BEND。#1882）"""
     v = values or MONORAIL_POWER_VALUES
     kind = kind or ("懸垂式モノレールの電化（桁の下面の給電レールと碍子）" if suspended else "跨座式モノレールの電化（桁の側面の給電レールと碍子）")
     out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。{kind}の way-object。シートは blender/render.py が描く", name, v, waytype, own_waytype, name)
     for key, idx, row, col in _wayobj_images():
         if key == "image" and idx in SWITCH_IDX and waytype != "monorail_track":  # リニアのガイドとチューブは持たない
             continue
-        # 試し（#1882。render.py の MAG_CORNER）: リニアのガイドとチューブも、カーブは自分のカーブのセルを指す
-        own_curve = waytype == "maglev_track" and os.environ.get("MAG_CORNER")
-        if key == "image" and idx in CURVE_TO_DIAG and not own_curve:
+        if key == "image" and idx in CURVE_TO_DIAG and waytype != "maglev_track":
             row, col = CURVE_TO_DIAG[idx]
         lines = _back_front(key, idx, name, row, col)
         if not suspended and idx in MONO_POWER_EMPTY_BACK:  # リニアは上で分岐のキーを飛ばしている

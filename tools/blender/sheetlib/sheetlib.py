@@ -1486,6 +1486,20 @@ def track_own_exits(prof, name):
 DIAG_WIDTHS = {"gauge": DIAG_RAIL, "bed": DIAG_BALLAST}
 
 
+def _trim_bend_leg(ob, name, reach):
+    """prof["curve_bend"] の curve_sw・curve_ne の側壁から、東西の隣につながる直線の部分（辺から reach まで）を切る。back・front の版だけに使う:
+    この 2 つの角では、残した壁が東西の隣では壁の無い側に来るので、直線の部分が壁の小さいかけらで残る（南北の隣とは同じ側でつながる。#1882）"""
+    sg = -1 if name == "curve_sw" else 1
+    ob["bend_trim"] = True  # 基盤の削りも合わせる（assemble の _beyond_prisms）
+    ob["near_centre"] = list(_extent_centre(ob))  # 手前/奥の分け方は切る前の範囲で決める
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(sg * (TILE / 2 - reach) + ob["mv"][0], 0, 0),
+                           plane_no=(sg, 0, 0), clear_outer=True)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 def _curve_end_stubs(prof, parts, side, slope, skin):
     """prof["curve_end_stubs"]（無くてよい。壁の延長の長さ）: curve_sw のセルに、西の辺でつながる隣の直線（東西）の壁を
     少し延ばして足す（AMI のリニア。#418）。隣の直線・行き止まりのセルは壁の東の端の切り口（壁の中の暗い面）がカメラを向き、
@@ -1813,6 +1827,8 @@ def _track_sheet(profile="new"):
             if prof.get("curve_bend") and name in ("curve_sw", "curve_ne") and prof.get("cull_diag_wall_ends"):
                 for ob in kept:  # 画面で縦向きの斜めの側壁と同じく、切り口から見える裏面を描かない（横幅の倍率では見分けられない）
                     ob["cull_back"] = True
+                    if side in ("back", "front"):
+                        _trim_bend_leg(ob, name, prof["curve_bend"])
             mask_slope = slope
             kb = (widths or {}).get("bed", 1.0)
             trim_end_walls(kept, paths, kb, datum_move(prof["datums"]["bed"], slope, div))
