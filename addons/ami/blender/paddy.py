@@ -5,11 +5,10 @@
 
 - 地面の座標は (u, v)。u が東、v が南で、升の中が 0〜1。模様はどれも周期 1 の関数なので、升の境をまたいで続く
 - 塗る画素は本体の地面の画素（own_ground）とちょうど同じ。隣の升と重ならず、すき間も無い。稲架だけが奥の升の上へ出る
-- 畦は升の境の線を中心に描き、升ごとに片側の半分を持つ。境の線の外へ少し出る細かい点も畦の色にする（外周に田の色のギザギザを出さない）
+- 畦は升の境の線を中心に描き、升ごとに片側の半分を持つ（端の版の閉じる辺だけは、1 本分の幅を升の中に描く）。境の線の外へ少し出る細かい点も畦の色にする（外周に田の色のギザギザを出さない）
 - 長さの px は pak128 の画面の縦の画素。升の幅（u か v の 1）が 64px。pak256 は同じ形を 2 倍の細かさで塗る
 """
 import numpy as np
-from country_opts import opt
 from sheetlib.cells import GROUND_CY, _column_mask, _ground_mask_at, finalize, save_rgb
 from sheetlib.core import CELL, SCALE
 
@@ -133,7 +132,6 @@ def paddies(s, t, along_u):
     return mix(out, rgb(74, 126, 48), 0.55 * dot * tone[row, i])
 
 
-# ---------------------------------------------------------------- 精細化の案（#1762。country_opts.py）
 def swell(s, t, seed, dirs=((1, 2), (2, 4), (3, 6)), power=(1.0, 0.6, 0.45)):
     """風になびく帯（およそ -1〜1）。1 つの向きの波だけを重ねるので、升をまたいで続く帯になり、升の格子に見えない"""
     r = np.random.default_rng(seed)
@@ -141,60 +139,50 @@ def swell(s, t, seed, dirs=((1, 2), (2, 4), (3, 6)), power=(1.0, 0.6, 0.45)):
     return sum(p * np.cos(2 * np.pi * (k * s + m * t + bend * k) + r.uniform(0, 6.28)) for (k, m), p in zip(dirs, power)) / sum(power) * 1.3
 
 
-def uneven(s, t, seed):
+def uneven(t, seed):
     """間隔と明るさの不ぞろいな株の列。(列の芯 1〜列の間 0, 列ごとの明るさ -1〜1)。
-    ばらつきは列を横切る向き（t）だけに付ける。列に沿って切れ目を入れると、升ごとに同じ虫食いの模様がくり返した"""
+    ばらつきは列を横切る向き（t）だけに付ける。列に沿って切れ目を入れると、升ごとに同じ虫食いの模様がくり返す"""
     r = np.random.default_rng(seed)
     tt = t + 0.42 / ROWS * line_noise(t, seed + 1, 1, 6, 7)
     return crest(tt), r.uniform(-1, 1, ROWS)[np.floor(tt * ROWS).astype(int) % ROWS]
 
 
-def canopy(season, s, t, base):
-    """夏と秋の稲の面の案。1 = 列を残して間隔・明るさ・深さを不ぞろいにする、2 = 列は淡く残し、風になびく穂や葉の帯が田をまたぐ。平均の色は今の絵にそろえる"""
-    summer = season == SUMMER
-    kind, seed = opt("rows" if summer else "autumn"), 810 if summer else 830
-    c, tone = uneven(s, t, seed)
-    dark, mid, tip = (rgb(48, 98, 51), rgb(76, 131, 64), rgb(102, 154, 81)) if summer else (rgb(164, 144, 80), rgb(198, 178, 105), rgb(221, 205, 139))
-    tuft = table(s, t, 26, ROWS, 42)
-    if kind == 1:
-        out = mix(dark, mid, step(c, 0.0, 0.8)) + tone[..., None] * (rgb(6, 8, 5) if summer else rgb(9, 9, 6))
-        out = mix(out, tip, 0.65 * step(c, 0.4, 1.0) * step(tuft, 0.35, 0.95))
-    else:
-        out = mix(dark + (mid - dark) * 0.55, mid, step(c, 0.0, 0.8)) + tone[..., None] * (rgb(2, 3, 2) if summer else rgb(3, 3, 2))
-        out = mix(out, tip, 0.40 * step(c, 0.3, 1.0) * step(tuft, 0.35, 0.95))
-        out = out * (1 + (0.075 if summer else 0.033) * swell(s, t, seed + 5))[..., None]      # 明るさだけを変える（色を足すと、暗い帯が茶色に寄る）
-    if not summer:                                       # 畦ぎわは青みが少し残る
+#        乱数の種, 列の間, 列の芯, 葉先・穂, 列ごとの色の差, 帯の強さ
+RICE = {
+    SUMMER: (810, rgb(48, 98, 51), rgb(76, 131, 64), rgb(102, 154, 81), rgb(2, 3, 2), 0.075),
+    AUTUMN: (830, rgb(164, 144, 80), rgb(198, 178, 105), rgb(221, 205, 139), rgb(3, 3, 2), 0.033),
+}
+# 面の全体に足す色。面の平均の色を、隣の草地・刈った田・畑と合わせて決めた色に置く（平均は点の細かさでわずかに変わるので、128 と 256 で別に測った）
+LIFT = {SUMMER: rgb(-0.14792516, 3.41863040, 2.92112575), AUTUMN: rgb(-3.39296876, -4.69758191, -0.07808606)} if SCALE == 1 else {
+    SUMMER: rgb(-0.15221445, 3.41277777, 2.91724907), AUTUMN: rgb(-3.39252865, -4.69509149, -0.08267659)}
+
+
+def rice(season, s, t):
+    """夏と秋の稲の面。株の列は淡く残し、風になびく帯が田をまたぐ。
+    列をはっきり描くと、等倍で布の目に見える。帯は明るさだけを変える（色を足すと、暗い帯が茶色に寄る）。秋の帯は強めると木目に見える"""
+    seed, dark, mid, tip, vary, wind = RICE[season]
+    c, tone = uneven(t, seed)
+    out = mix(dark + (mid - dark) * 0.55, mid, step(c, 0.0, 0.8)) + tone[..., None] * vary
+    out = mix(out, tip, 0.40 * step(c, 0.3, 1.0) * step(table(s, t, 26, ROWS, 42), 0.35, 0.95))
+    out = out * (1 + wind * swell(s, t, seed + 5))[..., None]
+    if season == AUTUMN:                                 # 畦ぎわは青みが少し残る
         edge = np.minimum(t, 1 - t) * SIDE + 1.6 * line_noise(s, 833, 2, 7)
         out = mix(out, out * rgb(0.93, 0.97, 0.84), 0.4 * (1 - step(edge, 6, 14)))
-    return out + (base - out).mean((0, 1))
+    return out + LIFT[season]
 
 
 def surface(season, cut, s, t, along_u):
-    """田の面。夏と秋の稲は、案（#1762）があれば塗り替える"""
-    out = plain(season, cut, s, t, along_u)
-    if not cut and (season == SUMMER and opt("rows") or season == AUTUMN and opt("autumn")):
-        out = canopy(season, s, t, out)
-    return out
-
-
-def plain(season, cut, s, t, along_u):
-    """s = 株の列に沿う向き、t = 列を横切る向き"""
+    """田の面。s = 株の列に沿う向き、t = 列を横切る向き"""
     low = waves(s, t, 11, 1, 3)
-    c, tuft = crest(t), table(s, t, 26, ROWS, 42)
     if cut:
         return stubble(s, t, low, rgb(170, 151, 86), rgb(219, 201, 129), 0.80)        # 隣の実った田と地色をそろえる（升の境に色の段を出さない。#1805）
-    if season == SUMMER:
-        out = mix(rgb(46, 95, 50), rgb(77, 132, 64), step(c, 0.05, 0.8))
-        out = mix(out, rgb(104, 156, 82), 0.75 * step(c, 0.5, 1.0) * step(tuft, 0.35, 0.95))
-        return (out + low[..., None] * rgb(1.6, 2.0, 1.2)) * 1.1             # 草地より暗く沈まない明るさ
-    if season == AUTUMN:
-        out = mix(rgb(163, 144, 80), rgb(199, 179, 106), step(c, 0.0, 0.75))
-        out = mix(out, rgb(222, 206, 140), 0.75 * step(c, 0.4, 1.0) * step(tuft, 0.35, 0.95))
-        return out + low[..., None] * rgb(1.8, 1.7, 1.0)
+    if season in RICE:
+        return rice(season, s, t)
     if season == WINTER:
         return stubble(s, t, low, rgb(135, 124, 90), rgb(170, 158, 117), 0.8)
     if season == SPRING:
         return paddies(s, t, along_u)
+    c = crest(t)
     out = rgb(229, 229, 240) + low[..., None] * rgb(0.8, 0.8, 0.6)
     out = mix(out, rgb(212, 215, 230), 0.55 * step(1 - c, 0.45, 1.0))        # 列の間のくぼみ
     return mix(out, rgb(176, 168, 158), 0.32 * step(c, 0.6, 1.0) * step(table(s, t, 12, ROWS, 43), 0.5, 0.9))
@@ -220,7 +208,7 @@ def ridges(out, season, edges):
     for k, e in enumerate(edges):
         ns = e in "ns"
         s, d = (U, V - (e == "s")) if ns else (V, U - (e == "e"))
-        if opt("ridge") == 1 and k == 2:                 # 閉じる辺: 畦の芯を升の内側へずらし、1 本分の幅を升の中に描く
+        if k == 2:                                       # 端の版の閉じる辺: 隣が田でないので、畦の芯を升の内側へずらし、1 本分の幅を升の中に描く
             d = d + (-1 if e in "nw" else 1) * 0.88 * HALF_WIDTH / SIDE
         q = np.abs(d) * SIDE / (HALF_WIDTH * (1 + 0.13 * line_noise(s, 61 + ns, 2, 9)))
         hit = q < near
@@ -236,38 +224,27 @@ def ridges(out, season, edges):
     return mix(out, top, 1 - step(near, 0.48, 0.66))
 
 
-def outside(edges):
-    """升の外へ出る畦の点（案 ridge=2）"""
-    w = 0.92 * HALF_WIDTH / SIDE
-    on = np.zeros(U.shape, bool)
-    for e in edges:
-        a, b = (V, U) if e in "ns" else (U, V)
-        lo = -w if ("w" if e in "ns" else "n") in edges else 0.0
-        hi = 1 + w if ("e" if e in "ns" else "s") in edges else 1.0
-        on |= ((a > -w) & (a <= 0) if e in "nw" else (a >= 1) & (a < 1 + w)) & (b >= lo) & (b <= hi)
-    return on
-
-
 # ---------------------------------------------------------------- 稲架
 RACK_H = 17.0                  # 横木の高さ（px）
+RACK_FOOT = 2.6                # 稲束の裾の高さ（px）
 LEAN = 0.22                    # 稲束の裾の開き（高さ 1 に対して）
-#        (列の位置 t, 始まり s, 終わり s)
-RACKS = (((0.40, 0.09, 0.91), (0.84, 0.09, 0.91)),) * LAYOUTS
+RACKS = ((0.40, 0.09, 0.91), (0.84, 0.09, 0.91))      # (列の位置 t, 始まり s, 終わり s)
 
 
-def racks(out, along_u, lines):
+def racks(out, along_u):
     """稲架（脚・横木・掛けた稲束・短い影）を重ねる。返り値は (色, 稲架の点か)。
-    画面で h px 上の点は、地面の座標では u・v とも h / SIDE だけ奥に見える。それを逆に解いて、面のどこが見えるかを点ごとに出す"""
+    画面で h px 上の点は、地面の座標では u・v とも h / SIDE だけ奥に見える。それを逆に解いて、面のどこが見えるかを点ごとに出す。
+    束を 1 つずつ見せる（すき間なく並べると、黄色い板塀に見える）: 根元（上）は束ねて細く、穂先（下）は開き、裾は不ぞろい。束の間はわらの影の茶色で、黒くすると縦じまに見える"""
     s, t = (U, V) if along_u else (V, U)
     solid = np.zeros(s.shape, bool)
     light = 1.0 if along_u else 0.90                     # 南の面は明るく、東の面は少し暗い
-    wood = rgb(104, 82, 58) * light
-    for n, (t0, s0, s1) in enumerate(lines):             # 奥から順に
+    wood = rgb(92, 72, 50) * light
+    for n, (t0, s0, s1) in enumerate(RACKS):             # 奥から順に
         # 地面の影: 足元と、光の反対（画面の右）の側
         inside = step(s, s0 - 0.03, s0 + 0.07) * (1 - step(s, s1 - 0.09, s1 + 0.05))      # 両端は升の中で薄れて終わる（#1805）
         d = (t - t0) * SIDE
-        reach = (-9.0, 3.5) if along_u else (-3.0, 8.0)
-        out = np.where(solid[..., None], out, mix(out, rgb(96, 76, 44), 0.44 * inside * step(d, reach[0] - 2, reach[0] + 2) * (1 - step(d, reach[1] - 3, reach[1] + 1))))
+        lo, hi = (-10.0, 4.5) if along_u else (-4.5, 9.0)
+        out = np.where(solid[..., None], out, mix(out, rgb(104, 80, 44), 0.46 * inside * step(d, lo - 2, lo + 2) * (1 - step(d, hi - 3, hi + 1))))
 
         def put(mask, col):
             nonlocal out, solid
@@ -275,88 +252,31 @@ def racks(out, along_u, lines):
             solid = solid | mask
         up = (t0 - t) * SIDE                             # 列の真上の面での高さ
         x = s + up / SIDE
-        for i, at in enumerate((s0 + 0.015, (s0 + s1) / 2, s1 - 0.015)):     # 脚: 根元が開いて、横木の上で交わる
+        for at in (s0 + 0.012, s1 - 0.012, (s0 + s1) / 2):      # 脚: 根元が開いて、横木の上で交わる
             for sign in (-1, 1):
                 foot = at + sign * (RACK_H - up) * 0.17 / SIDE
-                put((np.abs(x - foot) * SIDE < 0.62) & (up > -0.5) & (up < RACK_H + 3.0), wood * (1.0 if sign > 0 else 0.82))
-        put((x > s0 - 0.035) & (x < s1 + 0.035) & (np.abs(up - RACK_H) < 0.75), wood * 1.12)
+                put((np.abs(x - foot) * SIDE < 0.62) & (up > -0.5) & (up < RACK_H + 3.4), wood * (1.0 if sign > 0 else 0.8))
+        put((x > s0 - 0.04) & (x < s1 + 0.04) & (np.abs(up - RACK_H) < 0.75), wood * 1.1)
         # 稲束: 横木から手前へ少し開いて垂れる面
         h = ((t0 - t) * SIDE + LEAN * RACK_H) / (1 + LEAN)
         x = s + h / SIDE
-        count = int(round((s1 - s0 - 0.05) * SIDE / 4.6))
+        count = int(round((s1 - s0 - 0.05) * SIDE / 6.4))
         b = (x - s0 - 0.025) / (s1 - s0 - 0.05) * count
-        i = np.clip(np.floor(b).astype(int), 0, count - 1)
-        f = b - np.floor(b)
-        rng = np.random.default_rng(500 + n)
-        tone, hem = rng.uniform(-1, 1, count)[i], rng.uniform(3.0, 4.6, count)[i]
-        round_ = 1 - (2 * f - 1) ** 2                    # 束の丸み
-        col = mix(rgb(176, 146, 78), rgb(228, 204, 130), 0.25 + 0.75 * step(round_ + 0.25 * (0.5 - f), 0.1, 0.9))
-        col = mix(col, rgb(150, 122, 64), 0.55 * (1 - step(h, hem, hem + 4.5)))                  # 裾は暗い
-        col = mix(col, rgb(142, 112, 58), 0.65 * (np.abs(h - RACK_H + 3.4) < 0.6))               # 束ねた所
-        col = mix(col, rgb(240, 222, 158), 0.8 * step(h, RACK_H - 1.8, RACK_H - 0.6))            # 横木に掛かる頭
-        col = (col + tone[..., None] * 7) * light
-        put((b > 0) & (b < count) & (h > hem + 1.3 * (1 - round_)) & (h < RACK_H + 0.9 * round_), col)
-    return out, solid
-
-
-# 案（#1762）の列: (列の位置 t, 始まり s, 終わり s)
-STACK_LINES = {1: ((0.40, 0.09, 0.91), (0.84, 0.09, 0.91)), 2: ((0.38, 0.05, 0.60), (0.84, 0.36, 0.95)), 3: ((0.40, 0.09, 0.91), (0.84, 0.09, 0.91))}
-
-
-def stacks(out, along_u, _):
-    """稲架の案。束を 1 つずつ見せる: 根元（上）は束ねて細く、穂先（下）は開き、束の間に暗いすき間、裾は不ぞろい。
-    1 = 2 列、2 = 長さと位置を互い違いにした 2 列（束の抜けた所がある）、3 = 横木が 2 段"""
-    kind = opt("hasa")
-    s, t = (U, V) if along_u else (V, U)
-    solid = np.zeros(s.shape, bool)
-    light = 1.0 if along_u else 0.90
-    wood = rgb(92, 72, 50) * light
-    tiers = ((9.6, 1.2), (18.6, 10.4)) if kind == 3 else ((RACK_H, 2.6),)      # (横木の高さ, 裾の高さ) を下の段から
-    top_h = tiers[-1][0]
-    for n, (t0, s0, s1) in enumerate(STACK_LINES[kind]):
-        inside = step(s, s0 - 0.03, s0 + 0.07) * (1 - step(s, s1 - 0.09, s1 + 0.05))
-        d = (t - t0) * SIDE
-        lo, hi = (-10.0, 4.5) if along_u else (-4.5, 9.0)
-        dark = (0.46 if kind == 1 else 0.60) * inside * step(d, lo - 2, lo + 2) * (1 - step(d, hi - 3, hi + 1))
-        out = np.where(solid[..., None], out, mix(out, rgb(104, 80, 44) if kind == 1 else rgb(84, 66, 38), dark))
-
-        def put(mask, col):
-            nonlocal out, solid
-            out = np.where(mask[..., None], col, out)
-            solid = solid | mask
-        up = (t0 - t) * SIDE
-        x = s + up / SIDE
-        posts = [s0 + 0.012, s1 - 0.012] + ([(s0 + s1) / 2] if s1 - s0 > 0.6 else [])
-        for at in posts:
-            for sign in (-1, 1):
-                foot = at + sign * (top_h - up) * 0.17 / SIDE
-                put((np.abs(x - foot) * SIDE < 0.62) & (up > -0.5) & (up < top_h + 3.4), wood * (1.0 if sign > 0 else 0.8))
-        for m, (rail, foot_h) in enumerate(tiers):
-            put((x > s0 - 0.04) & (x < s1 + 0.04) & (np.abs(up - rail) < 0.75), wood * 1.1)
-            h = ((t0 - t) * SIDE + LEAN * rail) / (1 + LEAN)
-            x2 = s + h / SIDE
-            count = int(round((s1 - s0 - 0.05) * SIDE / 6.4))
-            b = (x2 - s0 - 0.025) / (s1 - s0 - 0.05) * count
-            rng = np.random.default_rng(900 + 10 * n + m)
-            tone, warm = rng.uniform(-1, 1, count), rng.uniform(0, 1, count)
-            hem, lean, there = rng.uniform(-1.2, 3.4, count) + foot_h, rng.uniform(-0.10, 0.10, count), np.ones(count, bool)
-            if kind == 2:
-                there[rng.integers(1, count - 1)] = False
-            k = np.clip((rail - h) / (rail - foot_h), -0.3, 1.2)          # 0 = 横木、1 = 裾
-            back = (b > 0.15) & (b < count - 0.15) & (h > foot_h + 2.6) & (h < rail - 0.6)
-            put(back & there[np.clip(np.floor(b).astype(int), 0, count - 1)], (rgb(128, 99, 54) if kind == 1 else rgb(98, 76, 42)) * light)      # 裏側の束の陰（案 1 は、黒い縦じまに見えないように、わらの影の茶色）
-            for i in rng.permutation(count):                    # 重なりの順も不ぞろいに
-                if not there[i]:
-                    continue
-                f = (b - i - 0.5 - lean[i] * k) / (0.36 + 0.17 * step(k, 0.1, 0.9))      # -1〜1
-                strand = 0.9 * np.cos(9 * f + 5 * tone[i]) + 0.5 * np.cos(17 * f + 9 * warm[i])      # 穂先のほつれ
-                on = (np.abs(f) < 1) & (h > hem[i] + 1.6 * f * f + strand * 0.7) & (h < rail + 2.0 - 1.1 * f * f)
-                body = mix(np.broadcast_to(rgb(200, 184, 120), s.shape + (3,)), rgb(214, 180, 98), np.full(s.shape, warm[i]))
-                body = mix(body, rgb(168, 132, 68), 0.75 * step(k, 0.45, 1.0))                     # 穂先は濃い
-                body = mix(body, rgb(232, 218, 166), 0.85 * step(h, rail - 0.8, rail + 0.8))        # 根元の切り口は白い
-                body = mix(body, rgb(120, 92, 48), 0.55 * (np.abs(h - rail + 2.6) < 0.6))           # 束ねた所
-                body = body * (1.06 - (0.22 if kind == 1 else 0.30) * step(f, -0.1, 1.0) - 0.10 * step(-f, 0.6, 1.0))[..., None]   # 束の丸み（光は左から）
-                put(on, (body + tone[i] * 9) * light)
+        rng = np.random.default_rng(900 + 10 * n)
+        tone, warm = rng.uniform(-1, 1, count), rng.uniform(0, 1, count)
+        hem, lean = rng.uniform(-1.2, 3.4, count) + RACK_FOOT, rng.uniform(-0.10, 0.10, count)
+        k = np.clip((RACK_H - h) / (RACK_H - RACK_FOOT), -0.3, 1.2)      # 0 = 横木、1 = 裾
+        put((b > 0.15) & (b < count - 0.15) & (h > RACK_FOOT + 2.6) & (h < RACK_H - 0.6), rgb(128, 99, 54) * light)      # 裏側の束の陰
+        for i in rng.permutation(count):                 # 重なりの順も不ぞろいに
+            f = (b - i - 0.5 - lean[i] * k) / (0.36 + 0.17 * step(k, 0.1, 0.9))      # 束の中の位置 -1〜1
+            strand = 0.9 * np.cos(9 * f + 5 * tone[i]) + 0.5 * np.cos(17 * f + 9 * warm[i])      # 穂先のほつれ
+            on = (np.abs(f) < 1) & (h > hem[i] + 1.6 * f * f + strand * 0.7) & (h < RACK_H + 2.0 - 1.1 * f * f)
+            body = mix(np.broadcast_to(rgb(200, 184, 120), s.shape + (3,)), rgb(214, 180, 98), np.full(s.shape, warm[i]))
+            body = mix(body, rgb(168, 132, 68), 0.75 * step(k, 0.45, 1.0))                       # 穂先は濃い
+            body = mix(body, rgb(232, 218, 166), 0.85 * step(h, RACK_H - 0.8, RACK_H + 0.8))     # 根元の切り口は白い
+            body = mix(body, rgb(120, 92, 48), 0.55 * (np.abs(h - RACK_H + 2.6) < 0.6))          # 束ねた所
+            body = body * (1.06 - 0.22 * step(f, -0.1, 1.0) - 0.10 * step(-f, 0.6, 1.0))[..., None]      # 束の丸み（光は左から）
+            put(on, (body + tone[i] * 9) * light)
     return out, solid
 
 
@@ -372,12 +292,8 @@ def cell(kind, season, layout):
     out = surface(season, cut, *((U, V) if along_u else (V, U)), along_u)
     out = ridges(out, season, EDGES[kind][layout])
     solid = np.zeros(U.shape, bool)
-    if opt("ridge") == 2:                                # 畦の外側の半分を、升の外へ描く
-        solid = outside(EDGES[kind][layout])
     if cut:
-        spill = solid
-        out, solid = (stacks if opt("hasa") else racks)(out, along_u, RACKS[layout])
-        solid = solid | spill
+        out, solid = racks(out, along_u)
     own = own_ground()[Y0:Y1, X0:X1]
     cover = _pixels(solid.astype(float))
     col = _pixels(out)

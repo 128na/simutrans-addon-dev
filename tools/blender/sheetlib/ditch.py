@@ -18,7 +18,6 @@ import os
 import numpy as np
 
 import sheet_settings
-from country_opts import opt
 from sheet_rows import CROSSING_COLS, CROSSING_SNOW_ROW, SIDEWALK_SNOW_ROWS
 
 SCALE = sheet_settings.SCALE
@@ -27,9 +26,9 @@ SUB = 6 if SCALE == 1 else 4   # 1 画素を分ける数
 WINDOW = (60, 196, 56, 168)    # 計算する範囲（左・右・上・下。pak128 の画素。菱形と、急坂で上がる 32px・口のはみ出しが入る）
 
 # ---------------------------------------------------------------- 寸法（升 1 辺 = 1。26.4m。高さは pak128 の画素）
-HALF_WATER = 0.040             # 水の半幅（約 2.1m）
-HALF_EDGE = 0.072              # 石積みの縁を含めた半幅（約 3.8m）
-SNOW_WATER = 0.62              # 雪の絵の水の幅の割合
+HALF_WATER = 0.052             # 水の半幅（水の幅は約 2.7m）
+HALF_EDGE = 0.078              # 石積みの縁を含めた半幅（縁を含めた幅は約 4.1m）
+SNOW_WATER = 0.74              # 雪の絵の水の幅の割合
 DEPTH = 1.1                    # 地面から水面まで
 CHORD_K = 1.12                 # 角の升（辺の中点どうしを斜めに結ぶ）の幅の割り引き。直線の升との段と、斜めに続くときの太さの間を取る
 SPILL = 0.02                   # 升の外へ余分に描く幅（画面で約 1px）
@@ -39,45 +38,34 @@ STONES = 12                    # 1 升の縁の石の数
 SEAM = 0.05                    # 升の辺の近くで、草の縁を決まった幅へ戻す長さ
 
 # 色（sRGB）
-STONE = (164, 159, 142)
-STONE_JOINT = 0.74             # 目地の明るさ
-WALL = (84, 84, 70)            # 奥の壁（影）
-WATER_FAR = (52, 80, 71)       # 奥の壁ぎわの水
-WATER_NEAR = (78, 112, 100)    # 手前の水
-GLINT = (160, 186, 172)       # 水の光
+STONE = (150, 146, 124)        # 苔むした暗い石。明るくすると、縁の 2 本線が舗装の道に見える（#1762）
+STONE_JOINT = 0.66             # 目地の明るさ
+WALL = (66, 70, 56)            # 奥の壁（影）
+WATER_FAR = (56, 90, 88)       # 奥の壁ぎわの水（空を映した青緑）
+WATER_NEAR = (96, 136, 134)    # 手前の水
+GLINT = (182, 206, 200)       # 水の光
 FOAM = (150, 170, 160)         # 坂の水の段
 GRASS = ((62, 118, 42), (74, 136, 46), (90, 146, 54), (104, 146, 62))
 SNOW = (229, 230, 243)
 SNOW_SHADE = (196, 201, 220)   # 雪の縁の内側の陰
 SNOW_WALL = (112, 118, 128)
 SNOW_STONE = (174, 174, 176)   # 雪からのぞく石
-SNOW_FAR, SNOW_NEAR = (66, 82, 90), (92, 110, 118)
+SNOW_FAR, SNOW_NEAR = (56, 78, 86), (88, 114, 122)
 EARTH = (118, 104, 70)         # 道と口の間の土
 # 水の光の筋: (沿う位置, 長さの半分, 中心からのずれ, 濃さ)
-GLINTS = ((0.17, 0.080, 0.010, 0.80), (0.40, 0.055, -0.010, 0.50), (0.63, 0.095, 0.014, 0.70), (0.86, 0.050, 0.000, 0.55))
+GLINTS = ((0.14, 0.060, 0.016, 0.85), (0.30, 0.035, -0.012, 0.45), (0.47, 0.075, 0.020, 0.75), (0.69, 0.045, -0.004, 0.55), (0.85, 0.065, 0.014, 0.80))
 
 # 暗渠の口
 HEAD_HALF = 0.090              # 枠の半幅
 HEAD_T = 0.034                 # 枠の天端の奥行き
 HEAD_Z = 2.0                   # 枠の天端の高さ
-HOLE_HALF = 0.046              # 口の半幅
+HOLE_HALF = 0.054              # 口の半幅
 HOLE_Z = (-2.4, 0.7)           # 口の下端と上端の高さ
 STRIP = 0.028                  # 道と枠の間の草と土の帯
 FAR_MIN, NEAR_MAX = 0.004, 0.955  # 枠の外の面の範囲。手前は、口が升の中に入る所まで（升の外は、後から描く隣の用水路の絵に隠れる）
 HEAD_TOP, HEAD_FACE, HEAD_BACK = (186, 182, 167), (158, 154, 140), (138, 134, 121)
 SNOW_HEAD_TOP, SNOW_HEAD_FACE, SNOW_HEAD_BACK = (240, 241, 250), (170, 172, 178), (190, 194, 208)
 HOLE, SNOW_HOLE = (34, 40, 37), (56, 62, 68)
-
-TUFTS = 6                      # 片側の縁の草の株の数
-if opt("ditch"):               # 精細化の案（#1762）。水を広く、空を映した青緑にし、明るい縁石の 2 本線を苔むした暗い石にする
-    HALF_WATER, HALF_EDGE, SNOW_WATER = 0.052, 0.078, 0.74
-    STONE, STONE_JOINT, WALL = (150, 146, 124), 0.66, (66, 70, 56)
-    WATER_FAR, WATER_NEAR, GLINT = (56, 90, 88), (96, 136, 134), (182, 206, 200)
-    SNOW_FAR, SNOW_NEAR = (56, 78, 86), (88, 114, 122)
-    GLINTS = ((0.14, 0.060, 0.016, 0.85), (0.30, 0.035, -0.012, 0.45), (0.47, 0.075, 0.020, 0.75), (0.69, 0.045, -0.004, 0.55), (0.85, 0.065, 0.014, 0.80))
-    HOLE_HALF = 0.054
-if opt("ditch") == 2:          # さらに、草が石をまばらに覆う土手にする（石は途切れ途切れにのぞく）
-    BITE, BITE_SEAM, TUFTS = 0.026, 0.35, 11
 
 MID = {"n": (0.5, 0.0), "e": (1.0, 0.5), "s": (0.5, 1.0), "w": (0.0, 0.5)}
 # セル（行, 列）→ (つながる辺, 上がる向き, 坂の段数)。並びは歩道の way（sidewalk.py の _CELLS・_slopes）と同じ
@@ -173,9 +161,9 @@ def _stone_tone(s, side, seed):
     return tone
 
 
-def _tufts(d, s, side, seed, count=None):
+def _tufts(d, s, side, seed, count=6):
     """石にかぶさる草の株。かぶさっている所と、株ごとの色の番号（0〜1）を返す"""
-    on, col, count = np.zeros(d.shape, bool), np.zeros(d.shape), count or TUFTS
+    on, col = np.zeros(d.shape, bool), np.zeros(d.shape)
     for k in np.unique(side):
         rng = np.random.default_rng(seed + 31 * int(k))
         for i in range(count):
