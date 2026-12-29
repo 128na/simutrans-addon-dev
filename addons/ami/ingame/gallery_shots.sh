@@ -10,6 +10,7 @@ GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する}
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1
 THEME=${1:?テーマの名前を指定する}
+AFTER=
 case "$THEME" in
   river-station)
     NUT=ingame/station_river_sample.nut; OX=200; OY=200; RECT="-44 -36 52 44"
@@ -51,6 +52,7 @@ case "$THEME" in
     CROPS="overview:0:44:3200:1720:2400:1290 town:900:508:1400:850 shrine:900:508:1400:850" ;;   # 下の端に記録のお知らせの帯が出るので短くする
   bay-town)   # 新交通は全部入りの ami.pak に入らないので足す
     NUT=ingame/bay_town_sample.nut; OX=200; OY=300; RECT="-44 -42 44 34"; export EXTRA_PAKS="dist/ami_guideway.pak"
+    AFTER=ingame/bay_town_after.nut
     VIEWS="overview:-1:5:4 station:-12:4:3 shore:8:10:3"
     CROPS="overview:0:33:2400:1346 station:500:275:1400:850 shore:500:275:1400:850" ;;
   valley)   # ロープウェイは全部入りの ami.pak に入らないので足す。2 回目の台本（AGAIN=1）で、ゴンドラを止めた信号機を消してから撮る
@@ -92,6 +94,8 @@ for _ in $(seq 1 90); do
   [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] && break
   sleep 2
 done
+# 夏まで進む間に市が建て替えた所を戻す（テーマが AFTER を持つとき）
+if [ -n "${AFTER:-}" ]; then NUT=$AFTER g RUN > "$W/after.log" 2>&1; grep -q '"result":"ok' "$W/after.log" || { echo "[gallery] 建て直しに失敗: $W/after.log" >&2; exit 1; }; fi
 NUT=$W/slow.nut g RUN > /dev/null
 [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] || { echo "[gallery] 夏にならない（month=$m）" >&2; exit 1; }
 sleep 40

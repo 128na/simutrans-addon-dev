@@ -623,6 +623,23 @@ fi
 par_report || [ -z "${GITHUB_ACTIONS:-}" ]
 if want pak; then lint_report || [ -z "${GITHUB_ACTIONS:-}" ]; fi
 
+refs="配る pak の欠けと参照先の無い名前（ゲームを使わない。tools/ci/check_pak_refs.py。#1843）"
+if [ -n "${SKIP_BUILD:-}" ] || ! want pak; then
+  :
+elif [ -n "$pak128_failed" ]; then
+  step "$refs"
+  skip "$refs" "$pak128_failed"
+else
+  step "$refs"
+  # 種類別の pak は一緒に置く組（参照が全部そろうので --external-complete）。ami.pak は単独で読む
+  pr=("$PY" -X utf8 "$ROOT/tools/ci/check_pak_refs.py" --external "$AMI/checks/pak_external.tab")
+  kinds=(); for f in "$AMI"/dist/ami_*.pak; do kinds+=("$f"); done
+  try "欠けと参照先（種類別の pak）" "${pr[@]}" --external-complete "${kinds[@]}"
+  try "欠けと参照先（ami.pak）" "${pr[@]}" "$AMI/dist/ami.pak"
+  # 壊した pak（末尾の欠け・半分・空・余り・参照先の名前の違い）で失敗することの確かめ
+  try "check_pak_refs.py の自己テスト" selftest "${pr[@]}" --self-test "$AMI/dist/ami_ropeway.pak"
+fi
+
 headless="画面を出さない本体で配る pak を読む（tools/ci/check_pak_load.py。#236）"
 if [ -n "${SKIP_BUILD:-}" ] || ! want pak; then
   :

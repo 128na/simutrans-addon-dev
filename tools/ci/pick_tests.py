@@ -6,7 +6,7 @@
     オプション: --base <比べる先>（既定 origin/main）、--jobs <並べる本数>
 
 手元の早い気付きのための道具で、CI の代わりにしない。CI は check.sh と各 workflow で全部を流す。
-dat_linter・pak 作り・本体での読み込み（check_pak_load.py）と、check.sh の中に直に書いた sh の検査は、ここでは流さない。
+dat_linter・pak 作り・本体での読み込み（check_pak_load.py）・作った pak の欠けと参照先（check_pak_refs.py）と、check.sh の中に直に書いた sh の検査は、ここでは流さない。
 1 つでも落ちたら終了コード 1。
 
 選び方（下から順に直す。検査を足したときは CHECKS に 1 行足す。テストは足すだけで選ばれる）:

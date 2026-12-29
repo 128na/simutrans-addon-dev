@@ -16,11 +16,23 @@ local report = "";
 function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); return e; }
 function g(x, y) { return coord3d(OX + x, OY + y, square_x(OX + x, OY + y).get_ground_tile().z); }
-function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true)); }
-function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
+function way(n, a, b, p, q) {
+  tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true));
+  for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++)
+    if (!square_x(OX + x, OY + y).get_ground_tile().has_ways()) { report += "道が敷けない " + n + " " + x + "," + y + "\n"; return; }
+}
+function obj(n, a, b, p, q) {
+  tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n)));
+  // 黙って置かれないことがあるので、直線の全部の升を読み戻す
+  for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++) {
+    local found = false;   // 橋の端の坂は地面の高さが低いので、-2..0 のどこかにあればよい
+    for (local z = -2; z <= 0; z++) { local t = square_x(OX + x, OY + y).get_tile_at_height(z); if (t != null && t.find_object(mo_wayobj) != null) found = true; }
+    if (!found) { report += "置けていない " + n + " " + x + "," + y + "\n"; return; }
+  }
+}
 function house(n, x, y, rot = 0) { tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n)); }
 local signs = {};
-foreach (d in sign_desc_x.get_available_signs(wt_road)) signs[d.get_name()] <- d;
+foreach (d in sign_desc_x.get_available_signs(wt_water)) signs[d.get_name()] <- d;
 function sign(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_sign_at(pl, g(x, y), signs[n])); }
 function free(x, y) {
   local t = square_x(OX + x, OY + y).get_ground_tile();
@@ -33,6 +45,10 @@ local GROVE = ["ami_nature_grove_deep", "ami_nature_grove_bright", "ami_nature_g
 local FIELD = ["ami_farm_field_leaf", "ami_farm_field_negi", "ami_farm_field_soil"];
 local HOUSE = ["ami_town_machiya_plaster", "ami_town_machiya_board", "ami_farm_farmhouse_tsushi", "ami_town_machiya_low", "ami_town_dozo_namako", "ami_town_machiya_plaster"];
 local Y0 = -34, Y1 = 34;
+// 場所ごとに決まる、くり返しの目立たない数
+function hash(x, y, n) { local v = (x + 101) * 7919 + (y + 89) * 104729 + (x + 101) * (y + 89) * 31; return (v % 100003 / 7) % n; }
+// 町並みの 1 升。ところどころ木立を混ぜて、同じ組の並びを崩す
+function home(x, y, rot) { if (hash(x, y, 7) == 0) put(GROVE[hash(y, x, 4)], x, y, hash(x, y, 4)); else put(HOUSE[hash(x, y, HOUSE.len())], x, y, rot); }
 
 // ---- 地形: 切通し（格子の点 x=-9..-6）と川（x=9..17）を 2 段下げる
 function land() {
@@ -103,10 +119,11 @@ function tollgates() {
   tr("tollgate N", @() command_x.build_station(pl, g(-14, -8), e));
   tr("tollgate S", @() command_x.build_station(pl, g(-14, 9), s));
 }
-function signs_() {
-  sign("ami_sign_speed_80", -17, 0); sign("ami_sign_speed_80", 4, 1);
-  sign("ami_sign_min_50", 4, 0); sign("ami_sign_min_50", -19, 1);
-  sign("ami_sign_speed_40", -18, -5); sign("ami_sign_speed_40", -18, 6);
+// 本線の中央分離帯: 2 列の向かい合う縁にガードレール
+function median() {
+  // 橋の床は地面と同じ高さ 0 なので、橋も通して 1 本で敷く
+  foreach (q in [[0, "front"], [1, "back"]])
+    obj("ami_wall_road_guardrail_" + q[1], -37, q[0], 33, q[0]);
 }
 // ---- 町と田園
 // 切通しの底の幹線道路へ、町の側の坂を下りてつなぐ（ランプの向かいで十字路になる）
@@ -126,11 +143,15 @@ function village() {
 }
 function scenery() {
   // 町並み: 道の両側に町家・農家・土蔵。それ以外は田畑と木立
-  foreach (q in [[-19, 0], [-17, 2], [-9, 0], [-7, 2], [-4, 0], [-2, 2], [3, 0], [5, 2], [8, 0], [10, 2], [14, 0], [16, 2]]) {
+  // 社の参道: 手前の生活道路（y=-8）の脇から玉砂利の道と鳥居
+  way("ami_sidewalk_gravel", 1, -12, 1, -9);
+  sign("ami_sign_torii_wood", 1, -11);
+  // 高速の脇の 2 升（y=-3..4）には家を建てない
+  foreach (q in [[-19, 0], [-17, 2], [-9, 0], [-7, 2], [-4, 0], [5, 2], [8, 0], [10, 2], [14, 0], [16, 2]]) {
     local y = q[0];
-    foreach (p in [[-2, 6], [20, 34]]) for (local x = p[0]; x <= p[1]; x++) put(HOUSE[((x * 3 + y) % HOUSE.len() + HOUSE.len()) % HOUSE.len()], x, y, q[1]);
+    foreach (p in [[-2, 6], [20, 34]]) for (local x = p[0]; x <= p[1]; x++) if (!(y == -9 && x >= 0 && x <= 2)) home(x, y, q[1]);   // 参道の口は空ける
   }
-  foreach (x in [-5, -3, 21, 23]) for (local y = -16; y <= 34; y++) put(HOUSE[((x + y * 5) % HOUSE.len() + HOUSE.len()) % HOUSE.len()], x, y, (x == -5 || x == 21) ? 3 : 1);
+  foreach (x in [-5, -3, 21, 23]) for (local y = -16; y <= 34; y++) if (y < -3 || y > 4) home(x, y, (x == -5 || x == 21) ? 3 : 1);
   // 町の中の鎮守の森と社
   put("ami_temple_shrine_red", 1, -14, 0); put("ami_temple_chozuya_red", 1, -13, 0);
   // 社の手前は空けて、建物が隠れないようにする
@@ -179,7 +200,7 @@ function cars() {
 }
 local nc = 0; foreach (k in city_list_x()) nc++;
 if (nc == 0) report += r("city", command_x(tool_add_city).work(pub, coord3d(400, 300, 0), ""));
-foreach (q in [["land", land], ["river", river], ["expressway", expressway], ["ramps", ramps], ["marks", marks], ["tollgates", tollgates], ["village", village], ["signs", signs_], ["scenery", scenery], ["cars", cars]]) {
+foreach (q in [["land", land], ["river", river], ["expressway", expressway], ["ramps", ramps], ["marks", marks], ["tollgates", tollgates], ["median", median], ["village", village], ["scenery", scenery], ["cars", cars]]) {
   try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; }
 }
 gui.close_all_windows();
