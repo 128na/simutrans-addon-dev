@@ -93,7 +93,7 @@ NUT=$W/slow.nut g RUN > /dev/null
 sleep 40
 NUT=$W/stop.nut g RUN > /dev/null
 # 時間を止めた後に台本をもう一度流すテーマ（AGAIN=1）
-[ "${AGAIN:-}" = 1 ] && { NUT=$NUT g RUN | grep -q '"result":"ok' || { echo "[gallery] 2 回目の台本が失敗" >&2; exit 1; }; }
+[ "${AGAIN:-}" = 1 ] && { NUT=$NUT g RUN > "$W/again.log"; grep -q '"result":"ok' "$W/again.log" || { echo "[gallery] 2 回目の台本が失敗: $W/again.log" >&2; exit 1; }; }
 # 撮れなくても game.sh は終了コード 0 なので、前の回の画像を消しておく（無ければ切り出しで失敗する）
 rm -f "$W"/*.png
 for v in $VIEWS; do

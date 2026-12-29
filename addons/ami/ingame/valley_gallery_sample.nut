@@ -15,7 +15,7 @@ local OX = 200;
 local OY = 200;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
-local report = "", checks = "";
+local report = "";
 local made = 0, failed = 0;
 function r(n, v) { if (v == null || v == true) { made++; return; } failed++; report += n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } r(n, e); }
@@ -129,6 +129,7 @@ function roads() {
   foreach (p in LEGS) way(RD, p[0], p[1], p[2], p[3]);
 }
 // ---- 送電線と変電所
+// 線の種類を変えたら、gallery_shots.sh の valley の POWERLINES も直す（使った物の集計は名前を script から読めない）
 function power() {
   house("ami_civic_power_substation_2x2", 22, 8, 3);
   way("ami_power_275", 23, 7, 23, -32);
