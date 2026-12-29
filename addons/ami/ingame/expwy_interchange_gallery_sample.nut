@@ -139,7 +139,7 @@ function expressway() {
     foreach (p in [[9, 8], [16, 17]]) tr("川の高架のつなぎ " + p[0], @() command_x.build_way(pl, coord3d(OX + p[0], OY + y, 0), g(p[1], y), way_desc_x(X), true));
   }
   foreach (x in [-42, 34]) way(X, x, 0, x, 1);
-  // 橋の手前の地上は基盤の版（壁の外を削った版）
+  // 川の手前の地上は基盤の版（壁の外を削った版）
   way("ami_road_expressway_base_back", 2, 0, 6, 0); way("ami_road_expressway_base_front", 2, 1, 6, 1);
   // 橋脚（道の上は空ける）
   for (local x = -17; x <= -4; x++) foreach (y in [0, 1]) if (x != -8) way("ami_pier_road", x, y, x, y);
