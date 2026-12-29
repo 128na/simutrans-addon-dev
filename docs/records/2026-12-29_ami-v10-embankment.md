@@ -51,4 +51,4 @@ v1.0 のタグから組んだ pak で敷いて保存し、今の main の pak �
 
 ## 結果どうしたか
 
-直し方は [#1839](https://github.com/128na/simutrans-addon-dev/issues/1839) で決める。
+[#1839](https://github.com/128na/simutrans-addon-dev/issues/1839) で、物は直さず説明に書くだけにすると決めた（盛土は景観の物で、撤去して敷き直せば直る）。zip の `ami_readme.txt`（`addons/ami/release/readme.txt` の「前の版からの入れ替え」）と、v1.21 のリリースの説明の下書きに書いた。ベータ版（`ami-beta.2`〜`ami-beta.7`）の盛土は、dat の `waytype`・`system_type`・絵の位置が v1.0 と同じなので同じ扱いにした（ベータ版の pak で敷いて開くことは試していない）。
