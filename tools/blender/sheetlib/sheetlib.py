@@ -902,9 +902,9 @@ def _road_sheet(style="street"):
             (3, 7): ("nsw", [sn, straight(O, W)], jobs[(3, 7)][2], None),
             (3, 8): ("sew", [we, straight(O, S)], jobs[(3, 8)][2], None),
         })
-        if wall_sheet:
-            # 壁を way-object に分ける版の分岐の絵も、元の T字・十字と同じ経路（枝つき）で壁・基盤・躯体を作る（白線だけが違う）。
-            # 本線だけの経路にすると、枝の口に壁があるものとして床と躯体が削られる。blender-poc の壁の版は分岐の絵を持たない
+        if wall_sheet or prof.get("bake_walls"):
+            # 壁を way-object に分ける版と、壁を焼き込む版（bake_walls。#1832）の分岐の絵も、元の T字・十字と同じ経路（枝つき）で壁・基盤・躯体を作る（白線だけが違う）。
+            # 本線だけの経路にすると、枝の口に壁があるものとして床と躯体が削られ、焼き込む版では枝の口に壁が立つ。blender-poc の壁の版は分岐の絵を持たない
             tee_paths = {"nse": [sn, straight(O, E)], "new": [we, straight(O, N)], "nsw": [sn, straight(O, W)],
                          "sew": [we, straight(O, S)], "nsew": [sn, we]}
             for pos_, job in list(jobs.items()):
@@ -1204,7 +1204,9 @@ def _road_sheet(style="street"):
                 _heal_snow_edge(cells[(pos[0] + row0, pos[1])])
             if (prof.get("elevated") or prof.get("bridge")) and "snow" in grp:
                 deck = cells[(pos[0] + row0, pos[1])]
-                save_rgba(deck, _heal_deck_edge(load_rgba8(deck), load_rgba8(deck[:-4] + "_own.png")[..., 0] >= 128, _near_closed(name)))
+                # 壁を焼き込む版（bake_walls）は render_layers が重ねた <名前>_full.png を返し、持ち分マスクは重ねる前の本体の物を読む（#1832）
+                own = deck.removesuffix(".png").removesuffix("_full") + "_own.png"
+                save_rgba(deck, _heal_deck_edge(load_rgba8(deck), load_rgba8(own)[..., 0] >= 128, _near_closed(name)))
 
         def strip_diag_lines(name, path):
             """帯の道路の斜めの、2 本の路側線の横位置（経路から）。画面で横向き（nw・se）は、中心からの距離を画素の行の中心に寄せて 1 行に収める。
