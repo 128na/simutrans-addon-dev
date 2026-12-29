@@ -67,7 +67,7 @@ class LandmarkNames(unittest.TestCase):
         self.assertEqual([n for n in released if L.new_name(n) not in names], [])
 
     def test_compat_tab(self):
-        self.assertEqual(compat_pairs(L.compat_tab()), list({**L.RENAMES, **L.REPLACED_WAYS}.items()))
+        self.assertEqual(compat_pairs(L.compat_tab()), list(L.compat_pairs().items()))
 
     def test_compat_tab_format(self):
         """形が崩れると本体は後の組がずれて読み、遊ぶ人の更新の道具は AMI の pak も入れずに止まる"""
@@ -86,7 +86,7 @@ class LandmarkNames(unittest.TestCase):
     def test_old_names_are_gone_from_every_dat(self):
         """本体は、古い名前の物がどの種類でも pak にあると読み替えない。ある物を古い名前に書くと、その物まで読み替える"""
         for folder in ("src", "src256"):
-            self.assertEqual(sorted(({*L.RENAMES, *L.REPLACED_WAYS}) & dat_names(folder)), [], folder)
+            self.assertEqual(sorted(set(L.compat_pairs()) & dat_names(folder)), [], folder)
 
     def test_replaced_ways_end_in_a_way_that_stays(self):
         self.assertEqual(sorted(L.REPLACED_WAYS), sorted(

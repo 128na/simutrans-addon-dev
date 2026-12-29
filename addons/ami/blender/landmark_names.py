@@ -132,6 +132,9 @@ REPLACED_WAYS = {
     **{f"ami_sidewalk_gate_romon_white_{d}": "ami_sidewalk_gravel_white" for d in "nesw"},
 }
 
+# 名所の建物と道の版の外で、配った名前を変えた・消した物 → 読み替え先（同じ種類。#1829）。compat.tab にだけ入れる
+OTHER_RENAMES = {}
+
 _DRAWN = {new: old for old, new in RENAMES.items()}
 
 
@@ -151,7 +154,12 @@ def group(name):
     return parts[1] if len(parts) == 3 and parts[1] in GROUPS else None
 
 
+def compat_pairs():
+    """compat.tab に書く 古い名前 → 新しい名前"""
+    return {**RENAMES, **REPLACED_WAYS, **OTHER_RENAMES}
+
+
 def compat_tab():
     """compat.tab の中身（1 組は 2 行。古い名前、新しい名前）。ASCII だけ・BOM なし。空行は 1 つで後の組が全部ずれるので置かない。
     # の注記を置くなら組と組の間だけ（dataobj/translator.cc の load_language_file_body）"""
-    return "".join(f"{old}\n{new}\n" for old, new in (*RENAMES.items(), *REPLACED_WAYS.items()))
+    return "".join(f"{old}\n{new}\n" for old, new in compat_pairs().items())

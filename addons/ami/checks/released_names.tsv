@@ -14,7 +14,7 @@ bridge	ami_rail_wood_bridge	ami-v1.0	正式版
 bridge	ami_road_expressway_bridge	ami-beta.1	正式版			
 bridge	ami_road_general_bridge	ami-beta.1	正式版			
 bridge	ami_road_local_bridge	ami-beta.1	正式版			
-bridge	ami_road_trunk_bridge	ami-256-alpha.1	正式版			
+bridge	ami_road_trunk_bridge	ami-beta.4	正式版			
 bridge	ami_sidewalk_bridge_arch	ami-v1.18	正式版			
 bridge	ami_sidewalk_bridge_arch_road	ami-v1.18	正式版			
 bridge	ami_sidewalk_bridge_stairs	ami-v1.19	正式版			
@@ -223,7 +223,7 @@ crossing	ami_crossing_rail_ballast_road_local	ami-beta.2	正式版
 crossing	ami_crossing_rail_ballast_road_narrow_dirt	ami-v1.10	正式版			
 crossing	ami_crossing_rail_ballast_road_narrow_paved	ami-v1.10	正式版			
 crossing	ami_crossing_rail_ballast_road_sidewalk	ami-v1.12	正式版			
-crossing	ami_crossing_rail_ballast_road_trunk	ami-256-alpha.1	正式版			
+crossing	ami_crossing_rail_ballast_road_trunk	ami-beta.4	正式版			
 crossing	ami_crossing_rail_concrete_canal	ami-beta.2	正式版			
 crossing	ami_crossing_rail_concrete_road_expressway	ami-beta.2	正式版			
 crossing	ami_crossing_rail_concrete_road_general	ami-beta.2	正式版			
@@ -231,7 +231,7 @@ crossing	ami_crossing_rail_concrete_road_local	ami-beta.2	正式版
 crossing	ami_crossing_rail_concrete_road_narrow_dirt	ami-v1.10	正式版			
 crossing	ami_crossing_rail_concrete_road_narrow_paved	ami-v1.10	正式版			
 crossing	ami_crossing_rail_concrete_road_sidewalk	ami-v1.12	正式版			
-crossing	ami_crossing_rail_concrete_road_trunk	ami-256-alpha.1	正式版			
+crossing	ami_crossing_rail_concrete_road_trunk	ami-beta.4	正式版			
 crossing	ami_crossing_rail_ladder_canal	ami-beta.2	正式版			
 crossing	ami_crossing_rail_ladder_road_expressway	ami-beta.2	正式版			
 crossing	ami_crossing_rail_ladder_road_general	ami-beta.2	正式版			
@@ -239,7 +239,7 @@ crossing	ami_crossing_rail_ladder_road_local	ami-beta.2	正式版
 crossing	ami_crossing_rail_ladder_road_narrow_dirt	ami-v1.10	正式版			
 crossing	ami_crossing_rail_ladder_road_narrow_paved	ami-v1.10	正式版			
 crossing	ami_crossing_rail_ladder_road_sidewalk	ami-v1.12	正式版			
-crossing	ami_crossing_rail_ladder_road_trunk	ami-256-alpha.1	正式版			
+crossing	ami_crossing_rail_ladder_road_trunk	ami-beta.4	正式版			
 crossing	ami_crossing_rail_slab_canal	ami-beta.2	正式版			
 crossing	ami_crossing_rail_slab_road_expressway	ami-beta.2	正式版			
 crossing	ami_crossing_rail_slab_road_general	ami-beta.2	正式版			
@@ -247,7 +247,7 @@ crossing	ami_crossing_rail_slab_road_local	ami-beta.2	正式版
 crossing	ami_crossing_rail_slab_road_narrow_dirt	ami-v1.10	正式版			
 crossing	ami_crossing_rail_slab_road_narrow_paved	ami-v1.10	正式版			
 crossing	ami_crossing_rail_slab_road_sidewalk	ami-v1.12	正式版			
-crossing	ami_crossing_rail_slab_road_trunk	ami-256-alpha.1	正式版			
+crossing	ami_crossing_rail_slab_road_trunk	ami-beta.4	正式版			
 crossing	ami_crossing_road_expressway_canal	ami-beta.2	正式版			
 crossing	ami_crossing_road_general_canal	ami-beta.2	正式版			
 crossing	ami_crossing_road_local_canal	ami-beta.2	正式版			
@@ -298,7 +298,7 @@ tunnel	ami_road_expressway_under_tunnel	ami-v1.0	正式版
 tunnel	ami_road_general_tunnel	ami-beta.1	正式版			
 tunnel	ami_road_general_under_tunnel	ami-v1.0	正式版			
 tunnel	ami_road_local_tunnel	ami-beta.1	正式版			
-tunnel	ami_road_trunk_tunnel	ami-256-alpha.1	正式版			
+tunnel	ami_road_trunk_tunnel	ami-beta.4	正式版			
 vehicle	ami_guideway_car	ami-v1.20	プレリリース			
 vehicle	ami_ropeway_cabin	ami-v1.18	正式版			
 vehicle	ami_ropeway_tram	ami-v1.18	正式版			
@@ -539,13 +539,13 @@ way	ami_road_expressway_lane_back	ami-v1.2	正式版
 way	ami_road_expressway_lane_front	ami-v1.2	正式版			
 way	ami_road_expressway_under	ami-v1.0	正式版			
 way	ami_road_general	ami-beta.1	正式版			
-way	ami_road_general_base_back	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
-way	ami_road_general_base_center	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
-way	ami_road_general_base_front	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_base_back	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_base_center	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_base_front	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
 way	ami_road_general_base_single	ami-beta.1	正式版			
-way	ami_road_general_elev_back	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
-way	ami_road_general_elev_center	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
-way	ami_road_general_elev_front	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_elev_back	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_elev_center	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_elev_front	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
 way	ami_road_general_elev_single	ami-beta.1	正式版			
 way	ami_road_general_lane1	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
 way	ami_road_general_lane2	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
@@ -556,25 +556,25 @@ way	ami_road_general_lane6	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0
 way	ami_road_general_lane7	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
 way	ami_road_general_under	ami-v1.0	正式版			
 way	ami_road_local	ami-beta.1	正式版			
-way	ami_road_local_base_back	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
-way	ami_road_local_base_center	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
-way	ami_road_local_base_front	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_base_back	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_base_center	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_base_front	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
 way	ami_road_local_base_single	ami-beta.1	正式版			
-way	ami_road_local_elev_back	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
-way	ami_road_local_elev_center	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
-way	ami_road_local_elev_front	ami-beta.1	プレリリース	ami-256-alpha.1	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_elev_back	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_elev_center	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_elev_front	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
 way	ami_road_local_elev_single	ami-beta.1	正式版			
 way	ami_road_narrow_dirt	ami-v1.10	正式版			
 way	ami_road_narrow_paved	ami-v1.10	正式版			
-way	ami_road_trunk	ami-256-alpha.1	正式版			
-way	ami_road_trunk_base_back	ami-256-alpha.1	正式版			
-way	ami_road_trunk_base_center	ami-256-alpha.1	正式版			
-way	ami_road_trunk_base_front	ami-256-alpha.1	正式版			
-way	ami_road_trunk_base_single	ami-256-alpha.1	正式版			
-way	ami_road_trunk_elev_back	ami-256-alpha.1	正式版			
-way	ami_road_trunk_elev_center	ami-256-alpha.1	正式版			
-way	ami_road_trunk_elev_front	ami-256-alpha.1	正式版			
-way	ami_road_trunk_elev_single	ami-256-alpha.1	正式版			
+way	ami_road_trunk	ami-beta.4	正式版			
+way	ami_road_trunk_base_back	ami-beta.4	正式版			
+way	ami_road_trunk_base_center	ami-beta.4	正式版			
+way	ami_road_trunk_base_front	ami-beta.4	正式版			
+way	ami_road_trunk_base_single	ami-beta.4	正式版			
+way	ami_road_trunk_elev_back	ami-beta.4	正式版			
+way	ami_road_trunk_elev_center	ami-beta.4	正式版			
+way	ami_road_trunk_elev_front	ami-beta.4	正式版			
+way	ami_road_trunk_elev_single	ami-beta.4	正式版			
 way	ami_ropeway_cable	ami-v1.18	正式版			
 way	ami_ropeway_mast_truss	ami-v1.20	プレリリース			
 way	ami_ropeway_mast_tube	ami-v1.20	プレリリース			
@@ -739,8 +739,8 @@ way-object	ami_wall_road_rockfall_front	ami-v1.18	正式版
 way-object	ami_wall_road_rockfall_guardrail_back	ami-v1.18	正式版			
 way-object	ami_wall_road_rockfall_guardrail_front	ami-v1.18	正式版			
 way-object	ami_wall_road_single	ami-beta.1	正式版			
-way-object	ami_wall_road_single_arc	ami-256-alpha.1	正式版			
-way-object	ami_wall_road_single_ell	ami-256-alpha.1	正式版			
+way-object	ami_wall_road_single_arc	ami-beta.4	正式版			
+way-object	ami_wall_road_single_ell	ami-beta.4	正式版			
 way-object	ami_wall_road_twin	ami-beta.1	正式版			
 way-object	ami_wall_road_twin_divider	ami-beta.2	正式版			
 way-object	ami_wall_road_twin_divider_light	ami-v1.7	正式版			

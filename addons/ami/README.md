@@ -317,8 +317,8 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 
 物の名前が変わる・消えると、前の版の保存データからその物が失われる。[checks/released_names.tsv](checks/released_names.tsv) は配った版（ベータを含む）にあった物の名前の一覧で、`check.sh` と CI の `checks/check_released_names.py` が、一覧の名前が黙って消えたら止める（[#1829](https://github.com/128na/simutrans-addon-dev/issues/1829)。名前が同じで中身が変わった物は分からない）。
 
-- 落ちたら、`blender/landmark_names.py`（`compat.tab` の元）に読み替えを足す。読み替えずに消してよい物は、一覧の「替わる物」に `無し`、「理由」に issue か ADR の番号を書く（欄はタブ区切り）。
-- 版を出すときは、タグを付ける前にアドオンのディレクトリで `git fetch --tags` の後に `python -X utf8 checks/check_released_names.py --update --next v<番号>` を流し、一覧をコミットする（`gh` のサインインが要る。版のタグから前の 5 欄を作り直し、手元の dat を次の版として足す。行は消えない）。区分（正式版かプレリリースか）は流した時点の GitHub のリリースの印なので、後で正式版にした版は次に流したときに直る。
+- 落ちたら、`blender/landmark_names.py`（`compat.tab` の元）の `OTHER_RENAMES` に読み替えを足す（名所の建物の改名は、下の「名所の建物の名前」の表）。読み替えずに消してよい物は、一覧の「替わる物」に `無し`、「理由」に issue か ADR の番号を書く（欄はタブ区切り）。
+- 版を出すときは、タグを付ける前にアドオンのディレクトリで `git fetch --tags` の後に `python -X utf8 checks/check_released_names.py --update --next v<番号>` を流し、一覧をコミットする（`gh` のサインインが要る。版のタグから前の 5 欄を作り直し、手元の dat を次の版として足す。行は消えない）。区分（正式版かプレリリースか）は流した時点の GitHub のリリースの印なので、後で正式版にした版は次に流したときに直る。流し忘れたタグは、下書きを作る workflow が組む前に止める（`--require-listed`）。
 
 ## 遊ぶ人向けの敷き方
 

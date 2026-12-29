@@ -7,7 +7,7 @@
 一覧の欄（タブ区切り。# の行は注記）: 種類（dat の obj）・名前・最初の版・区分・消えた版・替わる物・理由。
 前の 5 欄は --update が版のタグから作る（手で直さない）。後の 2 欄は手で書き、--update は残す。行は消さない。
 一覧の名前が今の dat に（同じ種類で）無いときは、次のどちらかが要る:
-  - compat.tab（blender/landmark_names.py）で、今の dat にある同じ種類の物へ読み替える
+  - compat.tab（blender/landmark_names.py。名所と道の版の外は OTHER_RENAMES）で、今の dat にある同じ種類の物へ読み替える
   - 読み替えずに消してよい物は、替わる物に「無し」、理由に issue か ADR の番号を書く
 名前が同じで中身が変わった物は、この検査では分からない。
 """
@@ -82,7 +82,7 @@ def problems(rows, current, compat):
             if target not in ("", new):
                 out.append(f"{obj} {name}: 一覧の替わる物 {target} が compat.tab の {new} と違う")
         elif target != NONE or not REASON.search(reason):
-            out.append(f"{obj} {name}: 配った名前が dat から消えている。blender/landmark_names.py で読み替えるか、"
+            out.append(f"{obj} {name}: 配った名前が dat から消えている。blender/landmark_names.py の OTHER_RENAMES で読み替えるか、"
                        f"{os.path.basename(LIST)} の替わる物に「{NONE}」、理由に issue か ADR の番号を書く")
     return out
 
@@ -92,9 +92,9 @@ def git(*args, data=None):
     return subprocess.run(["git", "-C", AMI, *args], input=data, capture_output=True, check=True).stdout
 
 
-def tag_names(tag):
+def tag_names(tag, folders=("src", "src256")):
     """タグの src/・src256/ の dat の {(obj, 名前)}"""
-    listed = git("ls-tree", "-r", "--full-tree", tag, "addons/ami/src", "addons/ami/src256").decode("utf8").splitlines()
+    listed = git("ls-tree", "-r", "--full-tree", tag, *("addons/ami/" + f for f in folders)).decode("utf8").splitlines()
     ids = [l.split()[2] for l in listed if l.endswith(".dat") and not l.endswith("/" + check_lib.DONOR_DAT)]
     out = git("cat-file", "--batch", data="".join(i + "\n" for i in ids).encode())
     names, pos = set(), 0
@@ -143,9 +143,16 @@ def update(next_version):
     if missing:
         sys.exit(f"手元に無いタグがある（git fetch --tags を流す）: {' '.join(missing)}")
     tags.sort(key=lambda t: int(git("log", "-1", "--format=%ct", t)))
-    versions = [(t, tag_names(t)) for t in tags]
+    # 256 px の試し版（ami-256-*）は物の一部だけを配ったので、版の並びに入れない（入れると、ほかの物がそこで消えたことになる）
+    versions = [(t, tag_names(t)) for t in tags if not t.startswith("ami-256-")]
+    known = set().union(*(n for _, n in versions))
+    for t in tags:
+        if t.startswith("ami-256-") and (extra := tag_names(t, ("src256",)) - known):
+            sys.exit(f"{t} にだけある名前がある（--update を直す）: {sorted(extra)}")
     if next_version:
-        tag = "ami-" + next_version.removeprefix("ami-")
+        if not re.fullmatch(r"v\d+(\.\d+)+", next_version):
+            sys.exit(f"--next は v1.21 の形で渡す: {next_version}")
+        tag = "ami-" + next_version
         if tag in tags:
             sys.exit(f"タグ {tag} はもうある（--next は、まだタグの無い次の版に使う）")
         versions.append((tag, current_names()))
@@ -158,10 +165,16 @@ def update(next_version):
     print(f"[released_names] {len(versions)} の版から {len(rows)} 行を書いた")
 
 
+def unlisted(rows, current):
+    """dat にあって一覧に無い物（版を出すときは、全部が一覧に要る）"""
+    return sorted(current - {(r[0], r[1]) for r in rows})
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--update", action="store_true", help="版のタグから一覧を作り直す")
     ap.add_argument("--next", help="まだタグの無い次の版（v1.21 など）として、手元の dat も足す（--update と使う）")
+    ap.add_argument("--require-listed", action="store_true", help="dat の名前が全部一覧にあることも確かめる（版のタグの workflow）")
     args = ap.parse_args()
     if args.next and not args.update:
         ap.error("--next は --update と使う")
@@ -169,7 +182,11 @@ def main():
         update(args.next)
     with open(LIST, encoding="utf-8") as f:
         rows = read_list(f.read())
-    found = problems(rows, current_names(), {**landmark_names.RENAMES, **landmark_names.REPLACED_WAYS})
+    current = current_names()
+    found = problems(rows, current, landmark_names.compat_pairs())
+    if args.require_listed:
+        found += [f"{obj} {name}: 一覧に無い（タグを付ける前に --update --next v<番号> を流してコミットする）"
+                  for obj, name in unlisted(rows, current)]
     for line in found:
         print(line)
     print(f"[released_names] 配った名前 {len(rows)} 個、問題 {len(found)} 件")

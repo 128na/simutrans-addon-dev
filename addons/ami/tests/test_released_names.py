@@ -1,7 +1,11 @@
 """配った名前の検査（checks/check_released_names.py。#1829）が、名前が消えると落ち、読み替えか「消してよい物」に足すと通ること。"""
+import contextlib
+import io
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "checks"))
@@ -53,11 +57,65 @@ class Real(unittest.TestCase):
     def test_removing_one_current_name_fails(self):
         with open(C.LIST, encoding="utf-8") as f:
             rows = C.read_list(f.read())
-        compat = {**C.landmark_names.RENAMES, **C.landmark_names.REPLACED_WAYS}
+        compat = C.landmark_names.compat_pairs()
         now = C.current_names()
         self.assertEqual(C.problems(rows, now, compat), [])
         key = next((r[0], r[1]) for r in rows if (r[0], r[1]) in now)
         self.assertTrue(C.problems(rows, now - {key}, compat))
+
+
+class Command(unittest.TestCase):
+    """main() の終了コードと --update（git と gh は差し替える）"""
+
+    def run_main(self, text, *args, current=NOW, tags=None, published=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "list.tsv")
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
+            tags = tags or {}
+
+            def git(*a, data=None):
+                return ("\n".join(tags) if a[0] == "tag" else str(list(tags).index(a[-1]))).encode()
+
+            with mock.patch.object(C, "LIST", path), mock.patch.object(C.landmark_names, "compat_pairs", dict), mock.patch.object(C, "current_names", lambda: current), \
+                    mock.patch.object(C, "git", git), mock.patch.object(C, "releases", lambda: published or {}), \
+                    mock.patch.object(C, "tag_names", lambda t, folders=(): tags[t]), \
+                    mock.patch.object(sys, "argv", ["x", *args]), contextlib.redirect_stdout(io.StringIO()):
+                try:
+                    C.main()
+                except SystemExit as e:
+                    code = e.code
+            with open(path, encoding="utf-8") as f:
+                return code, f.read()
+
+    def test_exit_code(self):
+        self.assertEqual(self.run_main("\t".join(row("a")) + "\n")[0], 0)
+        self.assertEqual(self.run_main("\t".join(row("gone")) + "\n")[0], 1)
+
+    def test_require_listed(self):
+        text = "\t".join(row("a")) + "\n"
+        self.assertEqual(self.run_main(text, "--require-listed", current={("way", "a")})[0], 0)
+        self.assertEqual(self.run_main(text, "--require-listed")[0], 1)
+
+    def test_update(self):
+        tags = {"ami-v1.0": {("way", "a")}, "ami-256-alpha.1": {("way", "a")}, "ami-v1.2": {("way", "a"), ("way", "b")}}
+        code, text = self.run_main("# 注記\n", "--update", "--next", "v1.3", current={("way", "a"), ("way", "b"), ("way", "new")},
+                                   tags=tags, published={"ami-v1.0": False, "ami-v1.2": True})
+        self.assertEqual(code, 0)
+        self.assertEqual(text.split("\n"), [
+            "# 注記",
+            "\t".join(["way", "a", "ami-v1.0", C.FORMAL, "", "", ""]),
+            "\t".join(["way", "b", "ami-v1.2", C.PRE, "", "", ""]),
+            "\t".join(["way", "new", "ami-v1.3", C.PRE, "", "", ""]), ""])
+
+    def test_update_stops(self):
+        tags = {"ami-v1.0": {("way", "a")}}
+        for args, published in ((("--update",), {"ami-v9.9": False}), (("--update", "--next", "v1.0"), {}),
+                                (("--update", "--next", "1.3"), {})):
+            with self.subTest(args=args, published=published):
+                code, text = self.run_main("# 注記\n", *args, tags=tags, published=published)
+                self.assertTrue(code)
+                self.assertEqual(text, "# 注記\n")
 
 
 class Merge(unittest.TestCase):
