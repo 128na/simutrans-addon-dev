@@ -45,6 +45,8 @@ SHEETS256 = (f"{AMI}/src256/*",)
 # コマンドの最初が検査のスクリプト（import をたどる起点。{ami} は addons/ami）
 CHECKS = {
     "check_cells": (SHEETS + (f"{AMI}/src/*.dat", f"{AMI}/checks/check_cells.allow.txt"), ["{ami}/checks/check_cells.py"], True),
+    "check_released_names": ((f"{AMI}/src/*.dat", f"{AMI}/blender/landmark_names.py", f"{AMI}/checks/released_names.tsv"),
+                             ["{ami}/checks/check_released_names.py"], False),
     "check_depot": (SHEETS, ["{ami}/checks/check_depot.py"], False),
     "check_embankment": (SHEETS, ["{ami}/checks/check_embankment.py"], False),
     "check_planter_seam": (SHEETS, ["{ami}/checks/check_planter_seam.py"], False),
