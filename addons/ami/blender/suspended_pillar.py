@@ -3,7 +3,7 @@
 地上の懸垂式は、坂と丘の手前のマスで、後ろの地面の絵が奥の柱と梁（坂では桁の上面も）を塗りつぶす。way-object は後から描かれるので、
 重ねて描き直せば戻る。絵は描かずに、way のシートから作る（平らなマスで way の絵と画素まで同じになる）:
 - 柱と梁は、center の奥の絵のうち front の奥の絵（桁だけ）と違う画素。桁の端の残りの小さな点は落とす
-- 坂の行と平らな直線（南北・東西）は、center の奥の絵をそのまま使う（桁の上面も戻る。丘の頂上の平らなマスで桁が切れるため）
+- 坂の行と平らな直線（南北・東西）は、center の奥の絵をそのまま使う（桁の上面も戻る。丘の頂上の平らなマスで桁が切れるため）。平らな直線は、桁の端も手前の隣に重なる分を抜く（隣がカーブだと欠片が出る）
 - どの行も、手前の隣のタイルの桁が隠す柱の画素は抜く（way-object は全部の way の後に描かれるので、抜かないと柱の足が隣の桁に載る）
 - 給電＋柱は、柱のシートの上に給電の way-object のシートを重ねる
 雪の絵は無い（way-object に季節の絵が無い）。手前の絵は、給電＋柱の給電の分だけ。
@@ -76,7 +76,12 @@ def pillar(center, front):
                     # 手前の隣は平らな直線の桁とみなす（front の 0 行の ns・ew のセル）
                     near = _opaque(flat_beam[:, along * cell:(along + 1) * cell])
                     hidden |= _shifted(near, ox, dy - step * UP_STEPS.get((row, col), 0))
-            keep = (_opaque(src) & ~(post & hidden)) if row == SLOPE_ROW or (row, col) in ((0, 2), (0, 3)) else (post & ~hidden)
+            if row == SLOPE_ROW:
+                keep = _opaque(src) & ~(post & hidden)
+            elif (row, col) in ((0, 2), (0, 3)):
+                keep = _opaque(src) & ~hidden  # 桁の端も手前の隣の上に描かない（隣がカーブだと欠片が出る）
+            else:
+                keep = post & ~hidden
             out[box][keep] = src[keep]
     return out
 

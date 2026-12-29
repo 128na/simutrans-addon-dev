@@ -68,7 +68,7 @@
 ## 懸垂式の坂の柱（#1831）
 
 - 物: way-object の `ami_monorail_suspended_pillar`（`own_waytype=monorail_track`。電化しない）と `ami_monorail_suspended_power_pillar`（`own_waytype=electrified_track`。給電を兼ねる）。地上の線路は、奥の地面や建物が後から描かれて奥の柱と梁が消える（[way-addon.md](../../../../docs/reference/way-addon.md) の描画順）。way-object はその後に描かれるので、消える分を描き足せる
-- 絵: 描画せず、地上の way のシートから組み立てる（`blender/suspended_pillar.py`）。柱と梁は「中」と「前」のシートの差分。坂の絵は桁の上の面も含める（直線の平らな絵にも含める。丘の頂上の平らなマスで桁が切れるため）。南と東の隣のマスの桁に重なる分は抜く（way-object は隣の way より後に描かれる）。シートは夏の 8 行だけ（way-object は季節の絵を持てない）
+- 絵: 描画せず、地上の way のシートから組み立てる（`blender/suspended_pillar.py`）。柱と梁は「中」と「前」のシートの差分。坂の絵は桁の上の面も含める（直線の平らな絵にも含める。丘の頂上の平らなマスで桁が切れるため）。南と東の隣のマスの桁に重なる分は抜く（way-object は隣の way より後に描かれる。平らな直線は、桁の端も抜く）。「前」の版も坂と丘の頂上で桁の上の面が欠けるが、この柱を張ると戻る（奥の柱が増える。2026-12-30、v64_3、pak128 で確かめた）。シートは夏の 8 行だけ（way-object は季節の絵を持てない）
 - 「前」の版の絵は作らない（柱は手前にあって消えない）
 - 最高速度: 柱は給電の 1 下（給電をドラッグすると置き換わって電化する）、電化と柱は 1 上（給電の上を張り替えられる）。本体は、同じか遅い way-object を Ctrl を押さないと置き換えない（`obj/wayobj.cc` の `extend_wayobj`、`simtool.cc` の way-object の道具。v64_3 で、敷いて張り重ねて確かめた）
 - 確認画像: `docs/1831_suspended_wayobj/prod_*.png`（左が前、右が後。2026-12-30、v64_3、pak128。`prod_256.png` は 256 の後だけ）
