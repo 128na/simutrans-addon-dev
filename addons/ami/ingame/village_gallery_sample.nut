@@ -24,11 +24,12 @@ function city() {
 local RD = "ami_road_narrow_paved", DIRT = "ami_road_narrow_dirt", DITCH = "ami_canal_ditch";
 function roads() {
   way(DITCH, -44, 5, 44, 5);           // 用水路（道は暗渠でまたぐ）
-  way(RD, -44, 0, 44, 0);              // 集落の道
-  way(RD, -6, -11, -6, 44); way(RD, -6, -11, 44, -11);   // 林の下を回る道から田の中へ
+  // 土の道を先に敷く。交差点のマスは、後から敷く里道（格の高い道）の絵になる
   way(DIRT, 14, -14, 14, 44);
   way(DIRT, -44, 17, 44, 17);
   way(DIRT, -20, 0, -20, 44);
+  way(RD, -44, 0, 44, 0);              // 集落の道
+  way(RD, -6, -11, -6, 44); way(RD, -6, -11, 44, -11);   // 林の下を回る道から田の中へ
 }
 // 家は道の北側に、母屋と土蔵と畑の組で寄せて建てる
 function homes() {
