@@ -28,10 +28,12 @@ class GalleryPage(unittest.TestCase):
         self.assertEqual(gallery.used_from_log(ditch)["ami"], ["ami_crossing_road_narrow_paved_ditch"])
         narrow = json.dumps({"result": "ok;crossing|ami_narrow_wood+ami_rail_ballast||1;"})
         self.assertEqual(gallery.used_from_log(narrow)["ami"], ["ami_crossing_narrow_wood_rail_ballast"])
+        walk = json.dumps({"result": "ok;crossing|ami_rail_wood+ami_sidewalk_tile_road||1;"})
+        self.assertEqual(gallery.used_from_log(walk)["ami"], ["ami_crossing_rail_ballast_road_sidewalk"])
         # 景観の運河の跳ね橋は、運河の踏切の名前になる
         scenic = json.dumps({"result": "ok;crossing|ami_road_local+ami_canal_scenic||1;"})
         self.assertEqual(gallery.used_from_log(scenic)["ami"], ["ami_crossing_road_local_canal"])
-        for bad in ("crossing|rail_x+ami_road_local||1;", "unknown|type7||1;"):
+        for bad in ("crossing|rail_x+ami_road_local||1;", "crossing|ami_rail_wood+ami_sidewalk_tile||1;", "unknown|type7||1;"):
             with self.assertRaises(ValueError):
                 gallery.used_from_log(json.dumps({"result": "ok;" + bad}))
 

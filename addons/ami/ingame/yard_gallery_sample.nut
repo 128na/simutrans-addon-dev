@@ -156,8 +156,8 @@ function plaza() {
   foreach (q in [["ami_town_shop_teahouse", -5, 2], ["ami_town_machiya_low", -6, 2], ["ami_flora_shrubbery_azalea", -7, 2], ["ami_town_machiya_board", -8, 2], ["ami_town_dozo_namako", -9, 2]]) house(q[0], q[1], q[2], 0);
   house("ami_plaza_parking_taxi_b", 3, 3); house("ami_plaza_parking_car_a", 4, 3);
   house("ami_plaza_viaduct_bicycle_open", 3, 2); house("ami_flora_shrubbery_azalea", 4, 2, 1);
-  // 電柱。踏切・交差点・バス停のマスは空ける
-  foreach (q in [[-44, -10], [-8, -2], [1, 10], [12, 46]]) obj("ami_road_pole_back", q[0], 4, q[1], 4);
+  // 電柱。踏切と本線を渡る道との交差点は空ける。三差路とバス停のマス（x=-1・0）は通して張り、駅前で電線が切れないようにする
+  foreach (q in [[-44, -10], [-8, 10], [12, 46]]) obj("ami_road_pole_back", q[0], 4, q[1], 4);
 }
 
 // ---- 車庫と列車
