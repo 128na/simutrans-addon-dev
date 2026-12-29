@@ -45,7 +45,7 @@
      ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。起動の前に、そのポートが空くまで待つ（#606。
      前の回のゲームが閉じきる前に次の回を流しても「ポート使用中」で止まらない）。待っても空かないときは、使っているプロセスを出して止まる。
 最後に、各手順の時刻と撮った画像の場所を出す（PR に書く流した記録の元）。ゲームのログは work/shoot_<ポート>.log。
-Windows では、この道具が強制終了されても（道具の Python だけでも、子ごとでも）、撮影の bash とゲームは一緒に止まる
+Windows では、この道具が強制終了されても（道具の Python だけでも、子ごとでも）、描画・組み・撮影の bash・ゲームは一緒に止まる
 （起こす物を「閉じたら中を止める」Job に入れる。#1900）。EXIT の後始末は走らないので、写し work/parallel/<ポート>/ は残り、次の回が消してから作り直す。
 Linux では何もしない。
 見本の nut が check（敷けていないか期待と違う物がある）を返したら、撮り終えた後にその行を出して終了コード 1 で終わる（#487）。
@@ -111,7 +111,7 @@ def run(cmd, env, timeout, log, cwd=HERE):
         try:
             return p.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
-            # 子のゲームも道連れに止める（bash だけ止めても、EXIT のトラップが走らずゲームが残る）。自分が起こした木だけ
+            # 自分が起こした木を止める。起動役が先に終わったゲームは木に入らないが、この道具が終わるときに Job が止める（#1900）
             if os.name == "nt":
                 subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, env=dict(os.environ, MSYS_NO_PATHCONV="1"))
             else:
