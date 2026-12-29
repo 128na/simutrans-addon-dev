@@ -142,12 +142,11 @@ function station() {
   local S = OX >= 512 ? "雪の" : "";
   foreach (q in [[6, -5, "漁港の駅"], [4, -3, "漁港前"], [0, 1, "漁港の西の突堤"], [13, 1, "漁港の岸壁"]]) { local h = tile(q[0], q[1]).get_halt(); if (h == null) report += q[2] + "=[駅が無い]\n"; else h.set_name(S + q[2]); }
 }
-// 参道: 石段（坂に敷いた歩道）・石の鳥居・石灯籠・社殿と手水舎。平らな所の鳥居は標識、石段の上の鳥居は歩道の way の版（標識は坂で柱が割れる。#1595）
+// 参道: 石段（坂に敷いた歩道）・石の鳥居・石灯籠・社殿と手水舎。鳥居は平らな所の標識だけ（標識は坂で柱が割れるので、石段には置かない。#1595・#1822）
 local TS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) TS[d.get_name()] <- d;
 function shrine() {
   way(ST, 17, -6, 17, -15); way(ST, 16, -15, 18, -15);
   foreach (y in [-7, -13]) tr("torii " + y, @() command_x.build_sign_at(pl, g(17, y), TS.ami_sign_torii_stone));
-  way("ami_sidewalk_torii_stone", 17, -11, 17, -11);
   house("ami_shrine_wood", 17, -16); house("ami_chozuya_wood", 15, -15, 1);
   foreach (q in [["front", -9], ["back", -10], ["front", -12]]) obj("ami_sidewalk_lantern_kasuga_" + q[0], 17, q[1], 17, q[1]);
   foreach (q in [["ami_grove_deep", 15, -16, 1], ["ami_grove_bright", 16, -16, 0], ["ami_grove_deep", 18, -16, 1], ["ami_grove_deep", 19, -16, 0], ["ami_grove_bright", 19, -15, 2], ["ami_grove_deep", 16, -14, 0], ["ami_grove_open", 18, -14, 3], ["ami_grove_deep", 18, -11, 2], ["ami_grove_bright", 16, -11, 1], ["ami_grove_open", 18, -8, 1], ["ami_shrubbery_azalea", 16, -8, 1]]) house(q[0], q[1], q[2], q[3]);

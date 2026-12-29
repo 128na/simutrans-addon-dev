@@ -78,7 +78,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道の街灯 | `ami_sidewalk_light_<版>[_road]`（`back`・`front` は縁の低い灯、`center` は広場の灯。`_road` は道路の属性の歩道用。#1182。[「作り」](docs/objects/roadside.md#歩道の街灯の作り1182)）。漁港の舗装に重ねる `ami_sidewalk_light_quay` は下の「岸壁の照明」の行 |
 | 石灯籠・行灯の街灯 | `ami_sidewalk_lantern_kasuga_<版>`・`ami_sidewalk_light_andon_<版>`（`back`・`front`。#1506。[「作り」](docs/objects/roadside.md#石灯籠と行灯の街灯の作り1506)） |
 | 寺社の塀と玉砂利 | `ami_wall_sidewalk_<tsuiji\|itabei>_<back\|front>`（築地塀・板塀）、歩道の舗装 `ami_sidewalk_gravel`・`ami_sidewalk_gravel_white`（玉砂利・白砂）。#1715。[「作り」](docs/objects/roadside.md#寺社の塀と玉砂利の作り1715) |
-| 築地塀に合わせた門 | `ami_sidewalk_gate_romon_<辺>`（二層の楼門。`n`・`e`・`s`・`w` は塀のどの辺に立つか。敷石の歩道の way の版で、門は手前の絵）。#1717。白砂の境内用は `ami_sidewalk_gate_romon_white_<辺>`（#1752）。[「作り」](docs/objects/roadside.md#築地塀に合わせた門の作り1717) |
+| 築地塀に合わせた門 | `ami_sign_gate_romon_<辺>`（二層の楼門の標識。`n`・`e`・`s`・`w` は塀のどの辺に立つか。歩道に置き、下の舗装は選べる）。#1822。[「作り」](docs/objects/roadside.md#楼門の標識の作り1822) |
 | 石の欄干・丸太の柵 | `ami_wall_sidewalk_<種類>_<版>`（`stone`・`log`・`stone_andon` × `back`・`front`。#1507。[「作り」](docs/objects/roadside.md#石の欄干と丸太の柵の作り1507)） |
 | 歩道の生け垣・中央分離帯の植栽 | `ami_sidewalk_hedge_<版>`（`back`・`front`。歩道の車道側の縁の生け垣）、`ami_wall_road_<版>_planter`（`front`・`center`・`back`・`twin`。分離帯の縁石・ガードレールの代わりに生け垣と街路樹。#693。[「作り」](docs/objects/roadside.md#歩道の生け垣と中央分離帯の植栽の作り693)）。6 車線の分離帯の真ん中に植える `ami_wall_road_median_hedge`（生け垣だけ）・`ami_wall_road_median_planter`（生け垣と木）（#1091。[「作り」](docs/objects/roadside.md#6-車線の中央分離帯の植栽の作り1091)）。街灯つきは末尾が _light（`ami_wall_road_<版>_divider_light`・`ami_wall_road_<版>_planter_light`・`ami_wall_road_median_hedge_light`。#1143。[「作り」](docs/objects/roadside.md#中央分離帯の街灯の作り1143)） |
 | 道路の電柱 | `ami_road_pole_<版>`（`back`・`front`。道路の way-object で、電化はしない。#662） |
@@ -89,8 +89,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | デッキのエレベーター | `ami_deck_elevator_glass`（ガラスの籠）・`ami_deck_elevator_wall`（灰色の壁）。高架の歩道の隣の地面に建てる名所の建物（公共事業者）。4 向き。ADR 0046。[「エレベーター棟の作り」](docs/objects/roadside.md#歩行者デッキのエレベーター棟の作り1453) |
 | デッキの灯 | `ami_sign_deck_lamp`。歩道（高架の歩道）の柵の内側に立つ低い灯。信号の道具（`is_signal`）で、柵と同じマスに置ける。#1453。[「灯の作り」](docs/objects/roadside.md#歩行者デッキの灯の作り1453) |
 | 草の生えた歩道 | `ami_sidewalk_weeds_<量>`（`sparse` 少なめ・`dense` 多め。敷石の歩道の way の版。#1517。[「作り」](docs/objects/roadside.md#草の生えた歩道の作り1517)） |
-| 参道の鳥居 | `ami_sidewalk_torii_<材>`（`red` 朱塗り・`stone` 石・`wood` 素木。敷石の歩道の way の版で、鳥居は手前の絵。石段と雪の参道用。#1504・ADR 0053。[「作り」](docs/objects/roadside.md#参道の鳥居の作り1504)） |
-| 鳥居の標識 | `ami_sign_torii_<材>`（歩道用。水の道に置く）・`ami_sign_torii_<材>_road`（道路用。道路に置く）。敷いた道の上に立つので下の路面を選べる。#1595。[「作り」](docs/objects/roadside.md#鳥居の標識の作り1595) |
+| 鳥居の標識 | `ami_sign_torii_<材>`（歩道用。水の道に置く）・`ami_sign_torii_<材>_road`（道路用。道路に置く）。材は `red` 朱塗り・`stone` 石・`wood` 素木。敷いた道の上に立つので下の路面を選べる。#1595。[「作り」](docs/objects/roadside.md#鳥居の標識の作り1595) |
 | 歩道・広場の小物 | `ami_sign_plaza_clock`（時計つきの案内板）・`ami_sign_plaza_bench`（ベンチ）・`ami_sign_plaza_board`（幅の広い案内板）。歩道（water の way）に置く標識で、もう一度置くと向きが変わる。#1456・ADR 0047。[「歩道・広場の小物の作り」](docs/objects/roadside.md#歩道広場の小物の作り1456) |
 | 河原の建物 | `ami_riverbed_reed`（葦原）・`ami_riverbed_gravel`（丸石の河原）・`ami_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。葦原と草むらは春・夏・秋・冬・雪の絵（丸石は夏と雪）。#1332・#1471・ADR 0039 |
 | 駐車場の建物 | `ami_parking_car_a`・`ami_parking_car_b`・`ami_parking_car_c`・`ami_parking_car_empty`（送迎の駐車場。3 台・2 台・1 台・空き）・`ami_parking_taxi_a`・`ami_parking_taxi_b`・`ami_parking_taxi_empty`（タクシー待機場。4 台・3 台・空き）。名所の建物（公共事業者）。4 向きは枠の向き。#1457・ADR 0051。[「駐車場の作り」](docs/objects/parking.md) |
@@ -204,15 +203,14 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 歩道 | 道路の隣のタイルに敷く、別の waytype の way。舗装の種類と高架の版がある | `ami_sidewalk`・`ami_sidewalk_<舗装>`・`ami_sidewalk_elev`。橋脚の足元の舗装用の道路の版 `ami_sidewalk_road`・`ami_sidewalk_<舗装>_road`（#1180） |
 | 歩道の柵 | 歩道に重ねる way-object。`single`・`back`・`front` | `ami_wall_sidewalk_*` |
 | 草の生えた歩道 | 敷石の歩道の way の版。縁石の内側と目地に草がある。少なめ・多め（#1517） | `ami_sidewalk_weeds_<量>` |
-| 参道の鳥居 | 敷石の歩道の way の版。鳥居が道をまたぐ。朱塗り・石・素木。石段と雪の参道用（#1504） | `ami_sidewalk_torii_<材>` |
-| 鳥居の標識 | 歩道・道路に重ねる標識。下の路面を選べる。朱塗り・石・素木の歩道用と道路用（#1595） | `ami_sign_torii_<材>`・`ami_sign_torii_<材>_road` |
+| 鳥居の標識 | 歩道・道路に重ねる標識。下の路面を選べる。朱塗り（`red`）・石（`stone`）・素木（`wood`）の歩道用と道路用（#1595） | `ami_sign_torii_<材>`・`ami_sign_torii_<材>_road` |
 | 歩道の生け垣 | 歩道に重ねる way-object。車道側の縁に沿う低い生け垣。`back`・`front`（#693） | `ami_sidewalk_hedge_<版>` |
 | 歩道の草花の帯 | 歩道に重ねる way-object。車道側の縁に沿う低い縁石の細い花壇。赤紫・黄白、`back`・`front`（#1463） | `ami_sidewalk_flowers_<色>_<版>` |
 | 歩道の街路樹 | 歩道に重ねる way-object。車道側の縁に立つ木（イチョウ・モミジバフウ・ハナミズキ。夏の姿）。`back`・`front`、木だけと生け垣つき（#825） | `ami_sidewalk_tree_<種>[_hedge]_<版>` |
 | 歩道の街灯 | 歩道に重ねる way-object。車道側の縁に立つ低い灯（`back`・`front`）と、マスの真ん中に立つ広場の 3 灯（`center`）。夜は足元に光だまり。`_road` は道路の属性の歩道に重ねる版（#1182） | `ami_sidewalk_light_<版>[_road]` |
 | 石灯籠・行灯の街灯 | 歩道に重ねる way-object。参道・温泉街向けの低い灯。夜は火口や紙が灯る（#1506） | `ami_sidewalk_lantern_kasuga_<版>`・`ami_sidewalk_light_andon_<版>` |
 | 築地塀・板塀 | 歩道に重ねる way-object。寺社の境内の塀（`back`・`front`。#1715） | `ami_wall_sidewalk_tsuiji_<版>`・`ami_wall_sidewalk_itabei_<版>` |
-| 築地塀に合わせた門 | 敷石の歩道の way の版。升の 1 つの辺に、二層の楼門と脇の塀が立つ。立つ辺ごとに 4 つ（#1717）。白砂の境内用がもう 4 つ（#1752） | `ami_sidewalk_gate_romon_<辺>`・`ami_sidewalk_gate_romon_white_<辺>` |
+| 築地塀に合わせた門 | 歩道に置く標識。升の 1 つの辺に、二層の楼門と脇の塀が立つ。立つ辺ごとに 4 つ（`n`・`e`・`s`・`w`。#1822） | `ami_sign_gate_romon_<辺>` |
 | 石の欄干・丸太の柵 | 歩道に重ねる way-object。川沿い・参道・山側の道向けの柵。石の欄干には行灯つきの版がある（#1507） | `ami_wall_sidewalk_stone_<版>`・`ami_wall_sidewalk_log_<版>`・`ami_wall_sidewalk_stone_andon_<版>` |
 | 中央分離帯の植栽 | 道路に重ねる way-object。分離帯の位置に低い生け垣と街路樹（#693） | `ami_wall_road_<版>_planter` |
 | 6 車線の分離帯の植栽 | 道路に重ねる way-object。6 車線の真ん中の列の分離帯に、低い生け垣だけか、生け垣と丸い広葉樹（#1091） | `ami_wall_road_median_hedge`・`ami_wall_road_median_planter` |

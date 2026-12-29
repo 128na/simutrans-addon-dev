@@ -77,8 +77,7 @@
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
     src/ami_sidewalk_bridge_stairs.png       歩道橋（階段で高架の歩道へ上がる。中間と端 4 種、夏・雪と手前の絵。sidewalk_stairs_bridge.py。#1596）
-    src/ami_sidewalk_torii_<材>.png  参道の鳥居（red・stone・wood。南北と東西の道、雪。torii.py。#1504）
-    src/ami_sidewalk_gate_<種類>_<辺>.png  築地塀に合わせた門（romon 楼門。辺は n・e・s・w。昼と雪。temple_gate.py。#1717）
+    src/ami_sign_gate_romon_<辺>.png        楼門の標識（辺は n・e・s・w。temple_gate.py。#1822）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
     src/ami_*_depot.png・ami_rail_yard.png・ami_rail_platform.png・ami_rail_turntable.png  車庫・ヤード・ホーム・転車台
@@ -147,13 +146,13 @@ import cedar  # noqa: E402  杉林（#1800）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
 import sidewalk_stairs_bridge  # noqa: E402
 import suspension_bridge  # noqa: E402
-import torii  # noqa: E402  参道の鳥居（#1504）
+import torii  # noqa: E402  鳥居の標識（#1595）
 import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import wa_lamps  # noqa: E402  和風の歩道の灯の way-object（#1506）
 import wa_railings  # noqa: E402  和風の歩道の柵の way-object（#1507）
 import temple_ground  # noqa: E402  寺社の玉砂利の地面（#1715）
-import temple_gate  # noqa: E402  築地塀に合わせた門の歩道（#1717）
+import temple_gate  # noqa: E402  楼門の標識（#1822）
 import temple_wall  # noqa: E402  寺社の塀の way-object（#1715）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
@@ -2339,14 +2338,9 @@ for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
 # 歩道・広場の小物（ami_sign_plaza_<種類>。#1456）: 時計つきの案内板・ベンチ・幅の広い案内板（plaza_items.py）
 for _n, _k in catalog.PLAZA_ITEMS.items():
     SHEETS[_n] = (lambda n, k: lambda: plaza_items.sheet(n, k))(_n, _k)
-# 参道の鳥居（ami_sidewalk_torii_<材>。#1504。torii.py）
-for _n, _k in catalog.SIDEWALK_TORII.items():
-    SHEETS[_n] = (lambda n, k: lambda: torii.sheet(n, k))(_n, _k)
-
-# 築地塀に合わせた門（ami_sidewalk_gate_<種類>_<辺>。#1717。temple_gate.py）
-for _n, (_k, _s) in catalog.SIDEWALK_GATES.items():
-    SHEETS[_n] = (lambda n, k, s: lambda: temple_gate.sheet(n, k, s))(_n, _k, _s)
-
+# 楼門の標識（ami_sign_gate_romon_<辺>。#1822。temple_gate.py）
+for _n, _s in catalog.SIGN_GATES.items():
+    SHEETS[_n] = (lambda n, s: lambda: temple_gate.sheet(n, s))(_n, _s)
 # 鳥居の標識（ami_sign_torii_<材>[_road]。#1595。torii.py）
 for _n, (_k, _r) in catalog.SIGN_TORII.items():
     SHEETS[_n] = (lambda n, k, r: lambda: torii.sign_sheet(n, k, r))(_n, _k, _r)
