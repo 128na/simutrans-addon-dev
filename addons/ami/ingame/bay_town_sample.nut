@@ -1,11 +1,11 @@
 // 新交通のある臨海の町の場面（公開ページの景観の見本。#1824）。海沿いの 6 車線の中央を高架の新交通が走り、
-// 駅の橋と階段で両側の歩道へ下りる。海側は石の欄干の遊歩道と岸壁、北は路地と町並み、奥は雑木林。
+// 駅の橋と階段で両側の歩道へ下りる。海側は遊歩道と石の欄干と岸壁、北は路地と町並み、奥は雑木林。
 // AMI と pak128 の物だけで敷く。検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (200,300)。
 // 新交通は ami.pak に入らないので、dist/ami_guideway.pak も要る（ingame/gallery_shots.sh の bay-town が足す）。
 // 返り値の先頭が ok なら全部敷けた。違えば check で、「名前 場所=[本体のメッセージ]」が続く。
 //
 // 座標（原点から。北 = y が小さい側 = 画面の右上）:
-//   海 y>=13。岸壁 y=12（x=-4 から東。西は石の欄干の草の岸）、防波堤 x=15..16 から西へ y=16..17。遊歩道 y=10..11、植え込み y=8・9
+//   海 y>=13。岸壁 y=12（画面の外まで）、石の欄干 y=11、防波堤 x=15..16 から西へ y=16..17。遊歩道 y=10..11、植え込み y=8・9
 //   歩道 y=3・7、道路 y=4..6、新交通 y=5（駅 x=-14..-12 と x=10..12。車庫は画面の外の x=±42）
 //   町の道 y=-1・-7・-13、南北の道 x=-32・-21・-6・3・19・30（x=3 は雑木林を抜けて奥へ）
 //   雑木林 y<=-14
@@ -19,8 +19,12 @@ function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } r
 function tile(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
 function g(x, y) { return coord3d(OX + x, OY + y, tile(x, y).z); }
 function up(x, y) { return coord3d(OX + x, OY + y, gz(OX + x) + 2); }
-function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true)); }
-function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
+// 本体が黙って置かない物があるので、敷いた後に升を読み戻す
+function has(x, y, n) { foreach (o in tile(x, y).get_objects()) { try { if (o.get_desc().get_name() == n) return true; } catch (e) {} } return false; }
+function check(n, a, b, p, q) { for (local y = b; y <= q; y++) for (local x = a; x <= p; x++) if (!has(x, y, n)) report += "置けていない " + n + " " + x + "," + y + "\n"; }
+// a,b は p,q より小さい側（直線）
+function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true)); check(n, a, b, p, q); }
+function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); check(n, a, b, p, q); }
 function stop(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, g(x, y), building_desc_x(n))); }
 function house(n, x, y, rot = 0) {
   tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n));
@@ -52,7 +56,7 @@ function corners(x, y) { return [sea(x, y), sea(x + 1, y), sea(x + 1, y + 1), se
 // 岸壁: 船着き場の直線の岸と、防波堤の周り
 function quay() {
   local todo = [];
-  for (local y = 12; y <= 17; y++) for (local x = -4; x <= (y == 12 ? 26 : 17); x++) {
+  for (local y = 12; y <= 17; y++) for (local x = (y == 12 ? -30 : -4); x <= (y == 12 ? 26 : 17); x++) {
     local c = corners(x, y), n = c.filter(@(i, v) v).len();
     if (n == 0 || n == 4) continue;
     // 出角の石垣を出さないため、防波堤の角の升は空けて両隣を端の版にする（harbor_sample.nut と同じ。#1681）
@@ -61,7 +65,7 @@ function quay() {
     if ((x == 6 && y == 17) || (x == 16 && y == 16)) { todo.append([x, y, "ami_quay_stop_right"]); continue; }
     if (x == 15 && y == 17) { todo.append([x, y, "ami_quay_stop_left"]); continue; }
     if (n == 2) {
-      local name = x == 5 ? "ami_quay_stop" : (y == 12 && (x == -2 || x == 3 || x == 8 || x == 20) ? "ami_quay_light_stop" : "ami_quay_stop");
+      local name = x == 5 ? "ami_quay_stop" : (y == 12 && (x == -22 || x == -16 || x == -10 || x == -2 || x == 3 || x == 8 || x == 20) ? "ami_quay_light_stop" : "ami_quay_stop");
       if (y >= 17 && x <= 13 && x >= 7) name = "ami_wave_stop";
       todo.append([x, y, name]);
     }
@@ -79,7 +83,7 @@ function quay() {
   }
 }
 function breakwater() {
-  way("ami_sidewalk_concrete", 15, 12, 15, 16); way("ami_sidewalk_concrete", 15, 16, 7, 16);
+  way("ami_sidewalk_concrete", 15, 12, 15, 16); way("ami_sidewalk_concrete", 7, 16, 15, 16);
   house("ami_port_lighthouse_red", 6, 16);
   obj("ami_sidewalk_light_quay", 10, 16, 10, 16);
 }
@@ -101,12 +105,9 @@ function roads() {
   for (local y = 4; y <= 6; y++) way(ROAD, X0, y, X1, y);
   parts(X0 + 2, X1 - 2, @(a, b) way(SW, a, 3, b, 3));
   way(SW, X0 + 2, 7, X1 - 2, 7);
-  way(SW, -20, -4, -7, -4);    // 板塀の路地
   // 路面表示。丁字路のマスは空ける
   parts(X0, X1, @(a, b) way("ami_mark_lane6_b", a, 4, b, 4));
   way("ami_mark_lane6_m", X0, 5, X1, 5); way("ami_mark_lane6_a", X0, 6, X1, 6);
-  // 歩道橋（階段）で南北の道をまたぐ
-  tr("bridge 3", @() command_x.build_bridge(pl, g(2, 3), g(4, 3), bridge_desc_x("ami_sidewalk_bridge_stairs")));
 }
 
 // ---- 新交通
@@ -138,18 +139,29 @@ function trains() {
 }
 
 // ---- 道路の小物
+// skip の升を抜いて、東西の線を区切る
+function runs(x0, x1, skip, f) {
+  local s = null;
+  for (local x = x0; x <= x1 + 1; x++) {
+    local ok = x <= x1 && skip.find(x) == null;
+    if (ok && s == null) s = x;
+    if (!ok && s != null) { f(s, x - 1); s = null; }
+  }
+}
+local LIGHTS = [-28, -18, -8, 0, 7, 16, 24];    // 北の歩道の街灯
+local PATHS = [-12, -1, 12];    // 歩道から遊歩道への通路（-12 と 12 は駅の階段の隣）
 function street() {
   obj("ami_wall_road_median_planter", -41, 5, 41, 5);
   obj("ami_road_pole_back", X0 + 2, -1, X1 - 2, -1); obj("ami_road_pole_back", X0 + 2, -13, X1 - 2, -13);
-  // 板塀の路地
-  obj("ami_wall_sidewalk_itabei_back", -20, -4, -7, -4);
-  // 表通りの歩道: 駅の前後は空け、街灯とイチョウと生け垣
-  foreach (q in [[-31, -22], [-19, -16], [-10, -7], [-4, -2], [0, 1], [5, 8], [14, 18], [21, 29]]) {
-    obj("ami_sidewalk_tree_ginkgo_hedge_back", q[0], 3, q[1], 3);
-    obj("ami_sidewalk_tree_ginkgo_hedge_front", q[0], 7, q[1], 7);
-  }
-  foreach (x in [-28, -18, -8, 0, 7, 16, 24]) obj("ami_sidewalk_light_center", x, 3, x, 3);
-  foreach (x in CROSS) { sign("ami_sign_crosswalk", g(x, 1)); sign("ami_sign_stop", g(x, 2)); }
+  // 表通りの歩道のイチョウと生け垣: 空けるのは道の口・駅の階段・街灯・通路の升だけ（way-object のある升には街灯が建たない）
+  local north = [], south = [];
+  north.extend(CROSS); north.extend(STATIONS); north.extend(LIGHTS);
+  south.extend(STATIONS); south.extend(PATHS);
+  runs(X0 + 2, X1 - 2, north, @(a, b) obj("ami_sidewalk_tree_ginkgo_hedge_back", a, 3, b, 3));
+  runs(X0 + 2, X1 - 2, south, @(a, b) obj("ami_sidewalk_tree_ginkgo_hedge_front", a, 7, b, 7));
+  foreach (x in LIGHTS) obj("ami_sidewalk_light_center", x, 3, x, 3);
+  // 脇道の口は、歩道の続きの升に横断歩道
+  foreach (x in CROSS) { sign("ami_sign_crosswalk", g(x, 3)); sign("ami_sign_stop", g(x, 2)); }
   foreach (x in [-26, -2, 23]) sign("ami_sign_speed_60", g(x, 4));
 }
 
@@ -158,11 +170,11 @@ function promenade() {
   local X = 26;
   way(BR, -X, 10, X, 10); way(BR, -X, 11, X, 11);
   for (local x = -X; x <= X; x++) way(BR, x, 10, x, 11);
-  foreach (x in [-13, 11, -1]) way(BR, x, 7, x, 10);
-  obj("ami_wall_sidewalk_stone_front", -X, 11, -5, 11);    // 東は岸壁が画面の外まで続く
+  foreach (x in PATHS) way(BR, x, 7, x, 10);
+  obj("ami_wall_sidewalk_stone_front", -X, 11, X, 11);
   for (local x = -X + 2; x < X; x += 6) obj("ami_sidewalk_light_center", x, 10, x, 10);
   foreach (x in [-23, -19, -15, -9, -5, 1, 7, 13, 19, 23]) sign("ami_sign_plaza_bench", g(x, 10));
-  sign("ami_sign_plaza_clock", g(-11, 10)); sign("ami_sign_plaza_board", g(9, 10)); sign("ami_sign_plaza_board", g(-12, 10));
+  sign("ami_sign_plaza_clock", g(-11, 10)); sign("ami_sign_plaza_board", g(9, 10)); sign("ami_sign_plaza_board", g(-13, 10));
   // 植え込み（y=8・9）。花の帯・低木・木立を区切って混ぜる
   local F = ["ami_flora_flowerbed_mix_pink", "ami_flora_flowerbed_block_yellow", "ami_flora_shrubbery_azalea", "ami_flora_flowerbed_mix_yellow", "ami_flora_shrubbery_grass", "ami_flora_flowerbed_tall_pink"];
   local T = ["ami_nature_grove_open", "ami_nature_grove_bright", "ami_flora_shrubbery_azalea", "ami_flora_shrubbery_grass", "ami_nature_grove_open"];
@@ -176,14 +188,12 @@ function promenade() {
     if (y >= 11) { if (hash(x, y, 3) != 0) house("ami_nature_rock_field", x, y, hash(x, y, 4)); }
     else house(hash(x, y, 3) == 0 ? "ami_nature_grove_open" : "ami_nature_grove_bright", x, y, hash(y, x, 4));
   }
-  foreach (q in [[-24, 12], [-21, 12], [-20, 12], [-14, 12], [-8, 12], [-7, 12], [21, 12], [24, 12]]) if (tile(q[0], q[1]).get_slope() == 0) house("ami_nature_rock_field", q[0], q[1], hash(q[0], q[1], 4));
 }
 
 // ---- 町
-// 落ち着いた色の家だけにする（pak128 は石と青灰色の 3 種。赤と黄の壁の家は使わない）
-local HS = ["ami_town_machiya_low", "RES_10_09", "ami_town_machiya_board", "RES_06_04", "ami_town_machiya_plaster", "ami_town_dozo_yakisugi", "ami_town_machiya_low", "RES_07_09", "ami_town_machiya_board", "ami_town_dozo_namako"];
-local FARM = ["ami_farm_farmhouse_tsushi"];
-local GARDEN = ["ami_flora_shrubbery_grass", "ami_nature_grove_open", "ami_farm_field_soil", "ami_flora_shrubbery_azalea", "ami_farm_field_leaf", "ami_nature_grove_bright", "ami_plaza_parking_car_a", "ami_farm_field_negi"];
+// 家は AMI の町家・土蔵・農家だけ（pak128 の民家は洋風に見えるので使わない）
+local HS = ["ami_town_machiya_low", "ami_farm_farmhouse_tsushi", "ami_town_machiya_board", "ami_town_dozo_yakisugi", "ami_town_machiya_plaster", "ami_town_machiya_low", "ami_farm_farmhouse_irimoya", "ami_town_machiya_board", "ami_town_dozo_namako", "ami_farm_farmhouse_tsushi", "ami_town_machiya_plaster"];
+local GARDEN = ["ami_flora_shrubbery_grass", "ami_nature_grove_open", "ami_farm_field_soil", "ami_flora_shrubbery_azalea", "ami_farm_field_leaf", "ami_nature_grove_bright", "ami_plaza_parking_car_a", "ami_farm_field_negi", "ami_flora_flowerbed_mix_yellow", "ami_farm_tea_field", "ami_plaza_parking_car_b", "ami_nature_grove_deep"];
 function special() {
   // 駅前の駐車場（東の駅の北）と、町なかの小さな公園
   foreach (i, n in ["car_a", "car_empty", "car_c", "car_b", "car_empty"]) { house("ami_plaza_parking_" + n, 8 + i, 1, 2); house("ami_plaza_parking_" + ["car_b", "car_a", "car_empty", "car_c", "car_a"][i], 8 + i, 0, 0); }
@@ -212,9 +222,11 @@ function town() {
       if (dice < 3) { house(GARDEN[hash(y, x, GARDEN.len())], x, y, hash(x, y, 2)); continue; }
     }
     local rot = tile(x, y + 1).has_ways() ? 0 : tile(x, y - 1).has_ways() ? 2 : hash(x, y, 4);
-    if ((x < -24 || x > 24) && hash(x, y, 7) == 0) { house(FARM[0], x, y, rot); continue; }
     kn += 1 + hash(x, y, 3);
-    house(HS[kn % HS.len()], x, y, rot);
+    local n = HS[kn % HS.len()];
+    // 入母屋の農家は東西に 2 升。取れない所はつし二階にする
+    if (n == "ami_farm_farmhouse_irimoya" && !((rot == 0 || rot == 2) && x + 1 < X1 && free(x + 1, y))) n = "ami_farm_farmhouse_tsushi";
+    house(n, x, y, rot);
   }
 }
 function woods() {
