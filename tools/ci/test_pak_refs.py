@@ -53,8 +53,11 @@ class Check(unittest.TestCase):
 
     def test_every_truncation_fails(self):
         data = pak(WAY, TUNNEL, CAR)
+        check_pak_refs.walk(data)
         for n in range(len(data)):
-            self.check(["欠けている"], data[:n])
+            with self.assertRaises(check_pak_refs.Broken, msg=n):
+                check_pak_refs.walk(data[:n])
+        self.check(["欠けている"], data[:-1])
 
     def test_external_list_must_stay_current(self):
         self.check(["pak の中にある"], pak(CAR, obj(b"GOOD", "g")))
