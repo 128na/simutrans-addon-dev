@@ -149,20 +149,24 @@ function runs(x0, x1, skip, f) {
   }
 }
 local LIGHTS = [-28, -18, -8, 0, 7, 16, 24];    // 北の歩道の街灯
-local PATHS = [-12, -1, 12];    // 歩道から遊歩道への通路（-12 と 12 は駅の階段の隣）
+local PATHS = [-12, 12];    // 歩道から遊歩道への通路（-12 と 12 は駅の階段の隣）
 function street() {
   obj("ami_wall_road_median_planter", -41, 5, 41, 5);
   obj("ami_road_pole_back", X0 + 2, -1, X1 - 2, -1); obj("ami_road_pole_back", X0 + 2, -13, X1 - 2, -13);
-  // 表通りの歩道のイチョウと生け垣: 空けるのは道の口・駅の階段・街灯・通路の升だけ（way-object のある升には街灯が建たない）
+  // 表通りの歩道のイチョウと生け垣: 道の口・駅の階段・街灯・通路の升と、下の間隔の升を空ける（way-object のある升には街灯が建たない）
+  // 帯に見えないように間を空ける。町側は店の入口を塞がないように生け垣を付けない
   local north = [], south = [];
   north.extend(CROSS); north.extend(STATIONS); north.extend(LIGHTS);
   south.extend(STATIONS); south.extend(PATHS);
-  runs(X0 + 2, X1 - 2, north, @(a, b) obj("ami_sidewalk_tree_ginkgo_hedge_back", a, 3, b, 3));
+  for (local x = X0 + 2; x <= X1 - 2; x++) {
+    if ((x + 100) % 5 >= 3) north.append(x);
+    if ((x + 100) % 8 >= 6) south.append(x);
+  }
+  runs(X0 + 2, X1 - 2, north, @(a, b) obj("ami_sidewalk_tree_ginkgo_back", a, 3, b, 3));
   runs(X0 + 2, X1 - 2, south, @(a, b) obj("ami_sidewalk_tree_ginkgo_hedge_front", a, 7, b, 7));
   foreach (x in LIGHTS) obj("ami_sidewalk_light_center", x, 3, x, 3);
   // 脇道の口は、歩道の続きの升に横断歩道
   foreach (x in CROSS) { sign("ami_sign_crosswalk", g(x, 3)); sign("ami_sign_stop", g(x, 2)); }
-  foreach (x in [-26, -2, 23]) sign("ami_sign_speed_60", g(x, 4));
 }
 
 // ---- 海沿いの公園と遊歩道
@@ -171,7 +175,8 @@ function promenade() {
   way(BR, -X, 10, X, 10); way(BR, -X, 11, X, 11);
   for (local x = -X; x <= X; x++) way(BR, x, 10, x, 11);
   foreach (x in PATHS) way(BR, x, 7, x, 10);
-  obj("ami_wall_sidewalk_stone_front", -X, 11, X, 11);
+  // 防波堤へ下りる口（x=15）は欄干を切ってつなぐ
+  obj("ami_wall_sidewalk_stone_front", -X, 11, 14, 11); obj("ami_wall_sidewalk_stone_front", 16, 11, X, 11);
   for (local x = -X + 2; x < X; x += 6) obj("ami_sidewalk_light_center", x, 10, x, 10);
   foreach (x in [-23, -19, -15, -9, -5, 1, 7, 13, 19, 23]) sign("ami_sign_plaza_bench", g(x, 10));
   sign("ami_sign_plaza_clock", g(-11, 10)); sign("ami_sign_plaza_board", g(9, 10)); sign("ami_sign_plaza_board", g(-13, 10));
@@ -197,11 +202,17 @@ local GARDEN = ["ami_flora_shrubbery_grass", "ami_nature_grove_open", "ami_farm_
 function special() {
   // 駅前の駐車場（東の駅の北）と、町なかの小さな公園
   foreach (i, n in ["car_a", "car_empty", "car_c", "car_b", "car_empty"]) { house("ami_plaza_parking_" + n, 8 + i, 1, 2); house("ami_plaza_parking_" + ["car_b", "car_a", "car_empty", "car_c", "car_a"][i], 8 + i, 0, 0); }
-  way(BR, -4, -4, 1, -4); way(BR, -2, -6, -2, -2);
+  way(BR, -5, -4, 2, -4); way(BR, -2, -6, -2, -2);   // 両端は公園の脇の道まで
   foreach (q in [[-4, -6, "ami_nature_grove_deep"], [-3, -6, "ami_nature_grove_bright"], [-1, -6, "ami_nature_grove_open"], [0, -6, "ami_nature_grove_deep"], [1, -6, "ami_nature_grove_bright"], [-4, -5, "ami_nature_grove_bright"], [-3, -5, "ami_flora_shrubbery_azalea"], [-1, -5, "ami_flora_flowerbed_mix_pink"], [1, -5, "ami_nature_grove_open"], [-4, -3, "ami_nature_grove_open"], [-3, -3, "ami_flora_flowerbed_block_yellow"], [-1, -3, "ami_flora_shrubbery_grass"], [1, -3, "ami_flora_shrubbery_azalea"], [-4, -2, "ami_nature_grove_bright"], [1, -2, "ami_nature_grove_open"]]) house(q[2], q[0], q[1], hash(q[0], q[1], 4));
   sign("ami_sign_plaza_clock", g(-3, -4)); sign("ami_sign_plaza_bench", g(-1, -4)); sign("ami_sign_plaza_bench", g(0, -4));
+  // 公園の残りの升は木立と植え込み（町の家を建てない）
+  for (local y = -6; y <= -2; y++) for (local x = -5; x <= 2; x++)
+    if (free(x, y)) house(["ami_nature_grove_bright", "ami_flora_shrubbery_azalea", "ami_nature_grove_open", "ami_flora_shrubbery_grass"][hash(x, y, 4)], x, y, hash(y, x, 4));
+  // 駅の周りは今の時代の商店とビル（pak128。AMI に町の中層の建物は無い）
+  local MID = ["COM_01_19", "COM_00_22", "COM_11_29", "COM_01_17", "COM_06_22", "COM_01_21", "COM_05_20", "COM_01_23", "COM_10_25", "COM_05_23", "COM_07_22"];
+  foreach (r in [[-19, -7], [5, 17]]) foreach (y in [1, 2, 0]) for (local x = r[0]; x <= r[1]; x++) if (free(x, y)) { local k = hash(x, y, MID.len()), west = tile(x - 1, y).find_object(mo_building), north = tile(x, y - 1).find_object(mo_building); for (local t = 0; t < 3; t++) { local n = MID[k % MID.len()]; if ((west != null && west.get_desc().get_name() == n) || (north != null && north.get_desc().get_name() == n)) k++; } house(MID[k % MID.len()], x, y, 0); }
   // 表通りの店
-  foreach (q in [[-16, "ami_town_shop_teahouse"], [-10, "ami_town_shop_souvenir"], [-9, "ami_town_machiya_plaster"], [7, "ami_town_shop_teahouse"], [14, "ami_town_shop_souvenir"], [-1, "ami_town_shop_souvenir"], [0, "ami_town_shop_teahouse"]]) if (free(q[0], 2)) house(q[1], q[0], 2, 0);
+  foreach (q in [[-1, "ami_town_shop_souvenir"], [0, "ami_town_shop_teahouse"]]) if (free(q[0], 2)) house(q[1], q[0], 2, 0);
   // 町に残る田と畑のまとまり
   foreach (b in [[-18, -12, -13, -9], [8, -12, 12, -10], [22, -6, 27, -3], [-31, -6, -27, -3]])
     for (local y = b[1]; y <= b[3]; y++) for (local x = b[0]; x <= b[2]; x++) if (free(x, y))
@@ -237,9 +248,9 @@ function woods() {
 function city() {
   local n = 0; foreach (k in city_list_x()) n++;
   if (n == 0) tr("city", @() command_x(tool_add_city).work(pub, coord3d(400, 380, 0), ""));
+  foreach (k in city_list_x()) k.set_citygrowth_enabled(false);   // 駅前の商店で市が育つと、pak128 の家と道が勝手に建つ
 }
-function fishery() { tr("fish", @() command_x(tool_build_factory).work(pub, g(-6, 18), "10100,fish_swarm")); }
-local STEPS = [["city", city], ["land", land], ["roads", roads], ["guideway", guideway], ["quay", quay], ["breakwater", breakwater], ["special", special], ["street", street], ["promenade", promenade], ["town", town], ["woods", woods], ["trains", trains], ["fishery", fishery]];
+local STEPS = [["city", city], ["land", land], ["roads", roads], ["guideway", guideway], ["quay", quay], ["breakwater", breakwater], ["special", special], ["street", street], ["promenade", promenade], ["town", town], ["woods", woods], ["trains", trains]];
 foreach (q in STEPS) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report);
