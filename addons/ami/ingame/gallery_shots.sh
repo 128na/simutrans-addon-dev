@@ -16,6 +16,10 @@ case "$THEME" in
     # 撮る場所「名前:x:y:倍率」（倍率は 3 が等倍、4 は縮小）と、頁に載せる切り出し「名前:左:上:幅:高さ」
     VIEWS="overview:16:6:4 station:4:6:3 bridge:22:6:3"
     CROPS="overview:0:33:2400:1346 station:600:330:1400:850 bridge:700:330:1400:850" ;;
+  village)
+    NUT=ingame/village_gallery_sample.nut; OX=200; OY=200; RECT="-44 -44 44 44"
+    VIEWS="overview:-6:-2:4 homes:-6:-2:3 tea:9:-4:3"
+    CROPS="overview:0:33:2400:1346 homes:500:275:1400:850 tea:500:275:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
