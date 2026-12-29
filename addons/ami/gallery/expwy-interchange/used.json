@@ -31,6 +31,9 @@
   "ami_sidewalk_gravel",
   "ami_sign_min_50",
   "ami_sign_torii_wood",
+  "ami_sign_traffic_light_mast_nw",
+  "ami_sign_traffic_light_mast_se",
+  "ami_sign_traffic_light_stop",
   "ami_stayed_road_back",
   "ami_stayed_road_front",
   "ami_temple_chozuya_red",
@@ -42,6 +45,7 @@
   "ami_town_machiya_low",
   "ami_town_machiya_plaster",
   "ami_wall_road_back",
+  "ami_wall_road_clear",
   "ami_wall_road_front",
   "ami_wall_road_guardrail_back",
   "ami_wall_road_guardrail_front"

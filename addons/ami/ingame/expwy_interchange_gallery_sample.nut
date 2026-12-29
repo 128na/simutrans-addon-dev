@@ -168,14 +168,26 @@ function tollgates() {
 function median() {
   foreach (q in [[0, "front"], [1, "back"]]) {
     obj("ami_wall_road_guardrail_" + q[1], -32, q[0], -29, q[0]);
-    obj("ami_wall_road_guardrail_" + q[1], -3, q[0], 33, q[0]);
+    obj("ami_wall_road_guardrail_" + q[1], -2, q[0], 33, q[0]);
   }
   foreach (q in [[0, "back"], [1, "front"]]) {
     local z = square_x(OX - 16, OY + q[0]).get_tile_at_height(2);
     if (z == null) { report += "高架が無い " + q[0] + "\n"; continue; }
     tr("高架の壁 " + q[0], @() command_x.build_wayobj(pl, coord3d(OX - 17, OY + q[0], 2), coord3d(OX - 4, OY + q[0], 2), wayobj_desc_x("ami_wall_road_" + q[1])));
   }
-  sign_road("ami_sign_min_50", -31, 1);
+  // 高架の端の壁（道を横切る蓋）は、隣の升へ透明の壁を通して消す
+  foreach (p in [[-18, -17], [-4, -3]]) foreach (y in [0, 1])
+    tr("透明の壁 " + p[0] + "," + y, @() command_x.build_wayobj(pl, coord3d(OX + p[0], OY + y, 2), coord3d(OX + p[1], OY + y, 2), wayobj_desc_x("ami_wall_road_clear")));
+  // 最低速度は入口のランプの南北の区間に立てる（東西の区間や本線では、裏面が本線の上に重なって見える）
+  sign_road("ami_sign_min_50", -22, 5);
+}
+// 幹線道路とランプの交差点 2 か所の信号機（置き方は ingame/suburb_road_gallery_sample.nut）
+function signals() {
+  local NW = "ami_sign_traffic_light_mast_nw", SE = "ami_sign_traffic_light_mast_se";
+  foreach (y in [-8, 9]) {
+    sign_road(NW, -8, y - 1); sign_road(NW, -7, y); sign_road(SE, -8, y + 1); sign_road(SE, -9, y);
+    sign_road("ami_sign_traffic_light_stop", -8, y);
+  }
 }
 // ---- 町と田園
 function village() {
@@ -195,11 +207,13 @@ function scenery() {
   // 高速の脇の 2 升（y=-3..4）には家を建てない
   foreach (q in [[-19, 0], [-17, 2], [-9, 0], [-7, 2], [-4, 0], [5, 2], [8, 0], [10, 2], [14, 0], [16, 2]]) {
     local y = q[0];
-    foreach (p in [[-16, -10], [-2, 6], [20, 34]]) for (local x = p[0]; x <= p[1]; x++) if (!(y == -9 && x >= 0 && x <= 2)) home(x, y, q[1]);   // 参道の口は空ける
+    foreach (p in [[-2, 6], [20, 34]]) for (local x = p[0]; x <= p[1]; x++) if (!(y == -9 && x >= 0 && x <= 2)) home(x, y, q[1]);   // 参道の口は空ける
   }
   foreach (x in [-5, -3, 21, 23]) for (local y = -16; y <= 34; y++) if (y < -3 || y > 4) home(x, y, (x == -5 || x == 21) ? 3 : 1);
   // 西の丘は雑木林（トンネルの上も）
   for (local y = Y0; y <= Y1; y++) for (local x = -38; x <= -34; x++) put(GROVE[hash(x, y, 4)], x, y, hash(y, x, 4));
+  // くぐる幹線道路の両脇の家（ランプに面した升と本線の脇は空ける）
+  foreach (x in [-9, -7]) for (local y = -30; y <= 34; y++) if ((y < -11 || y > -5) && (y < -3 || y > 4) && (y < 6 || y > 12)) home(x, y, x == -9 ? 1 : 3);
   // 町の中の鎮守の森と社
   put("ami_temple_shrine_red", 1, -14, 0); put("ami_temple_chozuya_red", 1, -13, 0);
   // 社の手前は空けて、建物が隠れないようにする
@@ -249,7 +263,7 @@ function cars() {
 }
 local nc = 0; foreach (k in city_list_x()) nc++;
 if (nc == 0) report += r("city", command_x(tool_add_city).work(pub, coord3d(400, 300, 0), ""));
-foreach (q in [["land", land], ["river", river], ["expressway", expressway], ["ramps", ramps], ["marks", marks], ["tollgates", tollgates], ["median", median], ["village", village], ["scenery", scenery], ["cars", cars]]) {
+foreach (q in [["land", land], ["river", river], ["expressway", expressway], ["ramps", ramps], ["marks", marks], ["tollgates", tollgates], ["median", median], ["village", village], ["signals", signals], ["scenery", scenery], ["cars", cars]]) {
   try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; }
 }
 gui.close_all_windows();
