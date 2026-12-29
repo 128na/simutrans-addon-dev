@@ -8,7 +8,7 @@
 //   高速道路は東西の 2 列。y=0 が東行き、y=1 が西行き。画面の外の両端でつないで周回にする（左側通行で逆走しないように）
 //   丘 x=-39..-33（本線はトンネル。口は x=-33）
 //   出入り口 x=-28..-26: 東行きは北へ分かれ（出口）、西行きは南から合流（入口）。ランプは料金所（y=-8・y=9）を通って幹線道路へ
-//   高架 x=-16..-5: 両端は本線の列だけの盛土（x=-20..-17・-4..-1）で上り下りする。下を幹線道路（x=-8）が南北にくぐる
+//   高架 x=-17..-4: 両端は本線の列だけの盛土（x=-20..-18・-3..-1）で上り下りする。下を幹線道路（x=-8）が南北にくぐる
 //   町: 生活道路（y=-8）と一般道路（y=9）が川を渡り、幹線道路のランプの向かいへつながる
 //   川 x=9..16（2 段下げて水を張る）。x=10..16 に斜張橋の飾り
 local OX = 200;
@@ -28,7 +28,7 @@ function obj(n, a, b, p, q) {
   tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n)));
   // 黙って置かれないことがあるので、直線の全部の升を読み戻す
   for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++) {
-    local found = false;   // 橋の端の坂は地面の高さが低いので、-2..0 のどこかにあればよい
+    local found = false;   // 橋の端の坂は地面の高さが低いので、-2..2 のどこかにあればよい
     for (local z = -2; z <= 2; z++) { local t = square_x(OX + x, OY + y).get_tile_at_height(z); if (t != null && t.find_object(mo_wayobj) != null) found = true; }
     if (!found) { report += "置けていない " + n + " " + x + "," + y + "\n"; return; }
   }
@@ -71,7 +71,7 @@ if (square_x(OX + 2, OY + 0).get_ground_tile().has_ways()) {
     local p = c.get_pos(), x = p.x - OX, y = p.y - OY;
     if (c.is_in_depot() || x < -30 || x > 24 || y < -12 || y > 12) continue;
     if ((y == 0 || y == 1) && x >= -16 && x <= -5 && p.z > square_x(p.x, p.y).get_ground_tile().z) seen.elev++;
-    else if ((y == 0 || y == 1) && x >= 2) seen.main++;
+    else if ((y == 0 || y == 1) && x >= 2 && x <= 18) seen.main++;   // 画像に写る範囲
     else if (x == -8) seen.trunk++;
     else if (x <= -9 && y != 0 && y != 1) seen.ramp++;
   }
@@ -80,7 +80,7 @@ if (square_x(OX + 2, OY + 0).get_ground_tile().has_ways()) {
   return (smoke == 0 && bad2 == "" ? "ok\n" : "check\n") + "[煙] " + smoke + " [写らない]" + bad2 + " [台数] 本線=" + seen.main + " 高架=" + seen.elev + " ランプ=" + seen.ramp + " 幹線=" + seen.trunk;
 }
 
-// ---- 地形: 丘・高架の両端の盛土（格子の点 x=-9..-6）と川（x=9..17）を 2 段下げる
+// ---- 地形: 丘（格子の点 x=-39..-33）と高架の両端の盛土（x=-19..-17・-3..-1）を 2 段上げ、川（x=9..17）を 2 段下げる
 function raise(x, y) { tr("raise " + x + "," + y, @() command_x.grid_raise(pl, g(x, y))); }
 function land() {
   foreach (k in [0, 1]) {
@@ -90,7 +90,7 @@ function land() {
     foreach (x in [9, 10, 11, 12, 13, 14, 15, 16, 17])
       for (local y = Y0; y <= Y1; y++) tr("grid " + x + "," + y, @() command_x.grid_lower(pl, g(x, y)));
   }
-  // 盛土の高架の側は垂直の壁にする（高架の way は、同じ高さの垂直の段の地面の way とだけつながる。docs/reference/way-addon.md）
+  // 盛土の高架の側は垂直の壁にする（高架の way は、同じ高さの垂直の段の地面の way とつながる。docs/reference/way-addon.md）
   foreach (x in [-17, -4]) foreach (y in [0, 1]) tr("flat " + x + "," + y, @() command_x.set_slope(pl, g(x, y), 0));
 }
 // 斜張橋の飾り（ingame/stayed.nut と同じ敷き方。川の底で坂を作って敷き、平らに戻すと、橋の床の高さに飾りが残る）
@@ -130,7 +130,8 @@ function expressway() {
     foreach (p in [[-17, -18], [-4, -3]]) tr("高架のつなぎ " + p[0], @() command_x.build_way(pl, coord3d(OX + p[0], OY + y, 2), g(p[1], y), way_desc_x(X), true));
     way(X, -3, y, 7, y); way(X, 18, y, 34, y);
     local br = bridge_desc_x("ami_road_expressway_bridge");
-    foreach (p in [[8, 7, 17, 18]]) {
+    {
+      local p = [8, 7, 17, 18];
       tr("stub X", @() command_x.build_way(pl, g(p[1], y), coord3d(OX + p[0], OY + y, -2), way_desc_x(X), true));
       tr("stub X", @() command_x.build_way(pl, g(p[3], y), coord3d(OX + p[2], OY + y, -2), way_desc_x(X), true));
       tr("bridge X " + p[0], @() command_x.build_bridge_at(pl, coord3d(OX + p[0], OY + y, -2), br));
@@ -144,7 +145,7 @@ function expressway() {
 }
 // ---- 幹線道路と出入り口の 1 車線のランプ（幹線道路は後で敷いて交差点を幹線の絵にする）
 function ramps() {
-  // 出口（東行きから北へ）。東西の脚を先、南北の脚を後に敷く（docs/objects/road.md の帯の道路）
+  // 出口（東行きから北へ）。東西の脚を先、南北の脚を後に敷く（docs/objects/road.md の「見た目だけ 1 車線の高速道路」#802）
   way(LANEB, -25, -1, -22, -1); way(LANEB, -22, -8, -8, -8); way(LANEB, -22, -1, -22, -8);
   // 入口（南から西行きへ）
   way(LANEF, -22, 9, -8, 9); way(LANEF, -25, 2, -22, 2); way(LANEB, -22, 9, -22, 2);
@@ -164,7 +165,8 @@ function tollgates() {
   tr("tollgate N", @() command_x.build_station(pl, g(-14, -8), e));
   tr("tollgate S", @() command_x.build_station(pl, g(-14, 9), s));
 }
-// 本線の中央分離帯: 2 列の向かい合う縁にガードレール。高架は高架の壁
+// 本線の中央分離帯: 分岐・合流の区間（x=-28..-18）は空け、その外の地上にガードレール。高架は外側の壁だけ（端の蓋は透明の壁で消す）。
+// 最低速度の標識もここで置く
 function median() {
   foreach (q in [[0, "front"], [1, "back"]]) {
     obj("ami_wall_road_guardrail_" + q[1], -32, q[0], -29, q[0]);
@@ -178,6 +180,10 @@ function median() {
   // 高架の端の壁（道を横切る蓋）は、隣の升へ透明の壁を通して消す
   foreach (p in [[-18, -17], [-4, -3]]) foreach (y in [0, 1])
     tr("透明の壁 " + p[0] + "," + y, @() command_x.build_wayobj(pl, coord3d(OX + p[0], OY + y, 2), coord3d(OX + p[1], OY + y, 2), wayobj_desc_x("ami_wall_road_clear")));
+  foreach (p in [[-18, 0], [-17, 0], [-4, 0], [-3, 1]]) {
+    local t = square_x(OX + p[0], OY + p[1]).get_tile_at_height(2);
+    if (t == null || t.find_object(mo_wayobj) == null) report += "高架の壁が無い " + p[0] + "," + p[1] + "\n";
+  }
   // 最低速度は入口のランプの南北の区間に立てる（東西の区間や本線では、裏面が本線の上に重なって見える）
   sign_road("ami_sign_min_50", -22, 5);
 }
@@ -187,6 +193,7 @@ function signals() {
   foreach (y in [-8, 9]) {
     sign_road(NW, -8, y - 1); sign_road(NW, -7, y); sign_road(SE, -8, y + 1); sign_road(SE, -9, y);
     sign_road("ami_sign_traffic_light_stop", -8, y);
+    foreach (p in [[-8, y - 1], [-7, y], [-8, y + 1], [-9, y]]) if (square_x(OX + p[0], OY + p[1]).get_ground_tile().find_object(mo_roadsign) == null && square_x(OX + p[0], OY + p[1]).get_ground_tile().find_object(mo_signal) == null) report += "信号が無い " + p[0] + "," + p[1] + "\n";
   }
 }
 // ---- 町と田園
