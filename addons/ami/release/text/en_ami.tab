@@ -789,6 +789,14 @@ ami_sidewalk
 Sidewalk (gray paving stones) (AMI)
 ami_sign_gate_romon
 Temple gate (for sidewalks, place again to move to the opposite edge) (AMI)
+ami_sign_taxiway_tee_left
+Taxiway corner, diagonal junction, left (sharp corner on the left facing the junction) (AMI)
+ami_sign_taxiway_tee_right
+Taxiway corner, diagonal junction, right (sharp corner on the right facing the junction) (AMI)
+ami_sign_taxiway_bend_back
+Taxiway corner, 45-degree bend, back (outside is north or west) (AMI)
+ami_sign_taxiway_bend_front
+Taxiway corner, 45-degree bend, front (outside is south or east) (AMI)
 ami_sign_torii_red
 Torii (vermilion, for sidewalks) (AMI)
 ami_sign_torii_stone

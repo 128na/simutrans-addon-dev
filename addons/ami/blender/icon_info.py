@@ -144,6 +144,8 @@ def describe(d):
         info["icon_mark"] = catalog.ROADSIGN_TRAFFIC_LIGHTS.get(name)  # 信号機は通行の向きの字（左・右。#890）
         if name in catalog.POWER_SCENIC_TOWERS:  # 景観用の送電線の鉄塔（#1767）: way と同じ右下の字
             info["icon_mark"] = info["plate_mark"] = HIGH_MARK if "_scenic_275_high" in name else SCENIC_MARK
+        if name.endswith(("_tee_left", "_tee_right")) and name in catalog.SIGN_TAXIWAYS:  # 誘導路の角（#1865）: T 字へ向かって鋭い角のある側。曲がりの版は、路肩と同じ 後・前
+            info["icon_mark"] = info["plate_mark"] = "左" if name.endswith("_left") else "右"
         if name in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 右下に材の字
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIGN_TORII[name][0]]
             info["tag"] = SIGN_TAG  # 道の版の鳥居（#1822 で消した）と見分けていた頃からの字

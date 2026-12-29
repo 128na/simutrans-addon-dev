@@ -167,6 +167,8 @@ def picture_keys(d, kind, for_cursor):
         return [["image[ns][0]"]]
     if kind == "sign" and d["name"] in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 奥の柱と手前の絵を重ねて 1 つの鳥居にする
         return [["image[1]", "image[0]"]]
+    if kind == "sign" and d["name"] in catalog.SIGN_TAXIWAYS:  # 誘導路の角の部品（#1865）: 東西の直線の絵（アイコンは taxiway_corner_picture が角の絵に重ねる）
+        return [["image[2]"]]
     if kind == "sign" and d["name"] in catalog.SIGN_GATES:  # 楼門の標識（#1822）: 南の辺の絵（手前に立つ形で、門の正面が見える）
         return [["image[1]"]]
     if kind == "sign" and d["name"] in catalog.ROADSIGN_TRAFFIC_LIGHTS:  # 信号機（#824）: 柱 1 本の絵（番号 0。灯器の面が手前に見える）
@@ -468,6 +470,10 @@ def icon_source(d, info, dats):
     if d["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT_STOP:  # 柱の無い信号機（#1144）: 自分の絵が無いので、信号機の絵を薄く出す（icon_picture）
         light = dats[catalog.ROADSIGN_TRAFFIC_LIGHT]
         return [(light, picture_keys(light, "sign", False))]
+    if d["name"] in catalog.SIGN_TAXIWAYS:  # 誘導路の角の部品（#1865）: 置く角の誘導路・路肩と、部品（taxiway_corner_picture が並べる）
+        scene, _, part = TAXIWAY_CORNERS[catalog.SIGN_TAXIWAYS[d["name"]]]
+        names = dict.fromkeys(n for _x, _y, n, _k in scene)
+        return [(dats[n], [[k for _x, _y, m, key in scene if m == n for k in (key, "front" + key)]]) for n in names] + [(d, [[part]])]
     own = (d, picture_keys(d, info["kind"], False))
     if not CFG and d["name"] in catalog.ROAD_WEARS:  # 傷みと草の画素だけの絵なので、敷く先の道路の上に重ねる（#1517）
         road = dats[catalog.ROAD_WEAR_SOURCE]
@@ -510,6 +516,54 @@ def hangar_picture(d, dats):
             if s == side and k in dat:
                 over(big, cell_rgba(*ref(dat[k])), CELL + (x - y) * 64 * SCALE, CELL // 2 + (x + y) * 32 * SCALE)
     return down(center_crop(big, 4 * HANGAR_N * ICON * SCALE), 4 * HANGAR_N * SCALE)
+
+
+# 誘導路の角の部品（#1865）のアイコンに描く角: 部品 → (升の並び [(x, y, way, 絵のキー)], 部品の升, 部品の絵のキー)。升は画面の奥から順でなくてよい
+_TX, _TX_BACK, _TX_FRONT = catalog.AIRPORT_TAXIWAY, *catalog.AIRPORT_SHOULDERS
+TAXIWAY_CORNERS = {
+    "tee_left": ([(-2, 0, _TX, "image[ew][0]"), (-1, 0, _TX, "image[ew][0]"), (0, 0, _TX, "image[new1][0]"), (1, 0, _TX, "image[ew][0]"),
+                  (0, -1, _TX, "diagonal[sw][0]"), (-1, -1, _TX, "diagonal[ne][0]"), (-1, -2, _TX, "diagonal[sw][0]"), (-2, -2, _TX, "diagonal[ne][0]"),
+                  (-2, -1, _TX_BACK, "image[ew][0]"), (1, -1, _TX_BACK, "image[ew][0]"), *((x, 1, _TX_FRONT, "image[ew][0]") for x in (-2, -1, 0, 1))],
+                 (-1, 0), "image[2]"),
+    "bend_back": ([(-2, 0, _TX, "image[ew][0]"), (-1, 0, _TX, "image[ew][0]"), (0, 0, _TX, "image[ew][0]"), (1, 0, _TX, "diagonal[sw][0]"),
+                   (1, 1, _TX, "diagonal[ne][0]"), (2, 1, _TX, "diagonal[sw][0]"), (2, 2, _TX, "diagonal[ne][0]"),
+                   *((x, y, n, "image[ew][0]") for x in (-2, -1, 0) for y, n in ((-1, _TX_BACK), (1, _TX_FRONT)))],
+                  (0, 0), "image[2]"),
+    "bend_front": ([(-2, 0, _TX, "image[ew][0]"), (-1, 0, _TX, "image[ew][0]"), (0, 0, _TX, "image[ew][0]"), (1, 0, _TX, "diagonal[nw][0]"),
+                    (1, -1, _TX, "diagonal[se][0]"), (2, -1, _TX, "diagonal[nw][0]"), (2, -2, _TX, "diagonal[se][0]"),
+                    *((x, y, n, "image[ew][0]") for x in (-2, -1, 0) for y, n in ((-1, _TX_BACK), (1, _TX_FRONT)))],
+                   (0, 0), "image[2]"),
+}
+# 右は、左を画面の左右に裏返した形（x と y を入れ替え、北と西・東と南を入れ替える）
+TAXIWAY_CORNERS["tee_right"] = (
+    [(y, x, n, {"image[ew][0]": "image[ns][0]", "image[new1][0]": "image[nsw1][0]", "diagonal[sw][0]": "diagonal[ne][0]", "diagonal[ne][0]": "diagonal[sw][0]"}[k])
+     for x, y, n, k in TAXIWAY_CORNERS["tee_left"][0]], (0, -1), "image[0]")
+TAXIWAY_CORNER_TINT = np.array((255, 122, 40), np.float32) / 255   # 部品の色（アイコンだけ。舗装と同じ色では見えないので塗る）
+TAXIWAY_CORNER_SHRINK = 8
+
+
+def taxiway_corner_picture(d, dats):
+    """誘導路の角の部品（#1865）のアイコン: 置く角を 1/8 に縮め、部品が塗る所をだいだい色にする。ゲームと同じく、奥の絵・部品・手前の絵の順に重ねる"""
+    scene, (px, py), part = TAXIWAY_CORNERS[catalog.SIGN_TAXIWAYS[d["name"]]]
+    n = 8 * CELL // 2
+    big = np.zeros((n, n, 4), np.float32)
+
+    def put(cell, x, y):
+        over(big, cell, n // 2 - CELL // 2 + (x - y) * 64 * SCALE, n // 2 - CELL // 2 + (x + y) * 32 * SCALE)
+
+    scene = sorted(scene, key=lambda t: (t[0] + t[1], t[0]))
+    for x, y, name, key in scene:
+        put(cell_rgba(*ref(dats[name][key])), x, y)
+    tint = cell_rgba(*ref(d[part])).copy()
+    tint[..., :3] = TAXIWAY_CORNER_TINT
+    put(tint, px, py)
+    for x, y, name, key in scene:
+        if "front" + key in dats[name]:
+            put(cell_rgba(*ref(dats[name]["front" + key])), x, y)
+    size = TAXIWAY_CORNER_SHRINK * ICON * SCALE
+    out = np.zeros((size, size, 4), np.float32)
+    over(out, big, size // 2 - n // 2 - (px - py) * 64 * SCALE, size // 2 - n // 2 - (px + py) * 32 * SCALE)
+    return down(out, TAXIWAY_CORNER_SHRINK * SCALE)
 
 
 def station_tiles(d):
@@ -567,6 +621,8 @@ def cell_digest(sheet, r, c):
 def icon_picture(d, info, dats):
     if info["kind"] == "airport_hangar":
         return hangar_picture(d, dats)
+    if info["name"] in catalog.SIGN_TAXIWAYS:
+        return taxiway_corner_picture(d, dats)
     sources = icon_source(d, info, dats)
     (d, keys), above = sources[0], sources[1:]
     if info["kind"] == "ground_vehicle":  # 空港の地上の作業車（#1693）: 升はエプロンの地面で埋まるので、地面と同じ画素を抜き、車と影を 1/2 で見せる

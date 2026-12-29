@@ -789,6 +789,14 @@ ami_sidewalk
 歩道（灰色の敷石）（AMI）
 ami_sign_gate_romon
 楼門（歩道用・もう一度押すと反対の辺）（AMI）
+ami_sign_taxiway_tee_left
+誘導路の角・斜めの T 字・左（T 字へ向かって左が鋭い角）（AMI）
+ami_sign_taxiway_tee_right
+誘導路の角・斜めの T 字・右（T 字へ向かって右が鋭い角）（AMI）
+ami_sign_taxiway_bend_back
+誘導路の角・45 度の曲がり・奥（外側が北か西）（AMI）
+ami_sign_taxiway_bend_front
+誘導路の角・45 度の曲がり・手前（外側が南か東）（AMI）
 ami_sign_torii_red
 鳥居（朱塗り・歩道用）（AMI）
 ami_sign_torii_stone

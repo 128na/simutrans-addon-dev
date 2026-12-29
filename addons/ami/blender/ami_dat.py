@@ -1502,11 +1502,14 @@ AIRPORT_KEYS = ("image",)
 
 
 def _taxiway_extra_images(sheet, kind):
-    """大型の誘導路の斜めと分岐の絵（#1825。セルは sheet_rows の TAXIWAY_*）。分岐は手前の絵を持たない"""
+    """大型の誘導路の斜めと分岐の絵（#1825。セルは sheet_rows の TAXIWAY_*）。草地用は、帯の舗装の先の三角（#1865）のために、南東の斜めと分岐の 4 つにも手前の絵を持つ"""
+    corner = kind == "taxiway"
+    diagonal_fronts = {**sheet_rows.TAXIWAY_DIAGONAL_FRONTS, **(sheet_rows.TAXIWAY_CORNER_DIAGONAL_FRONTS if corner else {})}
     out = []
     for season in (0, 1):
-        for key_name, table in (("diagonal", sheet_rows.TAXIWAY_DIAGONALS), ("frontdiagonal", sheet_rows.TAXIWAY_DIAGONAL_FRONTS),
-                                ("image", sheet_rows.TAXIWAY_SWITCHES)):
+        for key_name, table in (("diagonal", sheet_rows.TAXIWAY_DIAGONALS), ("frontdiagonal", diagonal_fronts),
+                                ("image", sheet_rows.TAXIWAY_SWITCHES),
+                                ("frontimage", sheet_rows.TAXIWAY_CORNER_SWITCH_FRONTS if corner else {})):
             out += [f"{key_name}[{key}][{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
                     for key, (row, col) in table.items()]
     return out
@@ -2174,6 +2177,20 @@ def sign_gate_dat_text(name):
     return NL.join(out) + NL
 
 
+TAXIWAY_PART_COST = 100   # cr（roadsign の cost は cr 単位）。誘導路の路肩 1 升（cost=10000）と、ゲームの表示の額が同じ
+
+
+def sign_taxiway_dat_text(name):
+    """誘導路の角の部品（#1865。catalog.SIGN_TAXIWAYS）。image[0]・[1] は南北、[2]・[3] は東西の直線の升の絵。no_foreground=1 で、
+    2 方向につながる升でも絵を 1 枚だけ、車両より下に描く。標識は季節の絵を持てないので、雪の時も夏の絵のまま"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。斜めの大型の誘導路の角の部品（直線の誘導路の升に置く標識）。シートは blender/render.py が描く（sheetlib の airport.py。#1865）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=air"],
+                after=[f"cost={TAXIWAY_PART_COST}", "offset_left=0", "no_foreground=1",
+                       f"icon=> {name}.0.0", f"cursor={name}.0.1,{ROADSIGN_OFFSET}"])
+    out += [f"image[{i}]={name}.0.{sheet_rows.TAXIWAY_PART_COLUMN + i // 2},{ROADSIGN_OFFSET}" for i in range(4)]
+    return NL.join(out) + NL
+
+
 def depot_floor_keys(kind, src):
     """車庫の床の抜き形に使う way の dat のキー（render.py の _depot_floor_way。#500）。配らない way（catalog.NOT_DISTRIBUTED の
     ami_canal）は dat が src に無いので、同じ中身を作って読む（#1138）"""
@@ -2660,6 +2677,8 @@ def write_all():
     put(catalog.SIDEWALK_STAIRS_BRIDGE, stairs_bridge_dat_text(catalog.SIDEWALK_STAIRS_BRIDGE))
     for name, kind in catalog.PLAZA_ITEMS.items():
         put(name, plaza_item_dat_text(name, kind))
+    for name in catalog.SIGN_TAXIWAYS:
+        put(name, sign_taxiway_dat_text(name))
     for name in catalog.SIGN_GATES:
         put(name, sign_gate_dat_text(name))
     for name, (material, road) in catalog.SIGN_TORII.items():

@@ -440,6 +440,10 @@ ami_sign_speed_40 road sign - - - - -
 ami_sign_speed_60 road sign - - - - -
 ami_sign_speed_80 road sign - - - - -
 ami_sign_stop road sign - - - - -
+ami_sign_taxiway_bend_back air sign 曲 - - 後 曲後
+ami_sign_taxiway_bend_front air sign 曲 - - 前 曲前
+ami_sign_taxiway_tee_left air sign 丁 - - 左 丁左
+ami_sign_taxiway_tee_right air sign 丁 - - 右 丁右
 ami_sign_torii_red road sign 鳥 標 - 朱 鳥朱
 ami_sign_torii_red_road road sign 鳥 標 - 朱 鳥朱
 ami_sign_torii_stone road sign 鳥 標 - 石 鳥石

@@ -80,6 +80,9 @@ AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = tuple(_t.way for _t in catalog.TRACK
 # pak128 だけに描く物（catalog.SCALED_EXCLUDED）なので、ほかの大きさの回には足さない
 if sheet_settings.SCALE == 1:
     _after(catalog.AIRPORT_HANGAR_BAY, catalog.AIRPORT_HANGAR)
+# 誘導路の角の部品（#1865）のアイコン: 置く角の誘導路と路肩を下に敷く
+for _n in catalog.SIGN_TAXIWAYS:
+    _after(_n, catalog.AIRPORT_TAXIWAY, *catalog.AIRPORT_SHOULDERS)
 # 傷んだ路面と路肩の草（#1517）: 一般道路のシートを下地に塗る（アイコンも読む）。これも pak128 だけに描く
 if sheet_settings.SCALE == 1:
     for _n in catalog.ROAD_WEARS:

@@ -24,11 +24,15 @@ AIRPORT_FRONT_ROW = 1      # 空港の奥の路肩の端（outer の back）の�
 
 
 # 大型の誘導路の斜めと分岐の絵のセル（行, 列。夏の絵。雪は SIDEWALK_SNOW_ROWS 下。#1825）。列は way の並び（ami_dat.py の IMAGES）と同じ。
-# 手前の絵（frontdiagonal・frontimage）は、空いている行 0・1 に置く。se の斜めは後に描かれる隣の升へはみ出さないので、手前の絵が無い
+# 手前の絵（frontdiagonal・frontimage）は、空いている行 1 に置く。CORNER の付く 2 つは、帯の舗装の先の三角が後に描かれる升に乗る向き（北東・南東）で、
+# 草地用だけが持つ（#1865。エプロン版の se の斜めと分岐は、手前の絵が無い）
 TAXIWAY_DIAGONALS = {"sw": (2, 0), "nw": (2, 1), "ne": (2, 2), "se": (2, 3)}
 TAXIWAY_DIAGONAL_FRONTS = {"sw": (1, 0), "nw": (1, 1), "ne": (1, 2)}
 TAXIWAY_SWITCHES = {f"{_s}{_n}": (_n + 1, 10 + _i) for _n in (1, 2) for _i, _s in enumerate(("nse", "new", "nsw", "sew"))}
+TAXIWAY_CORNER_DIAGONAL_FRONTS = {"se": (1, 3)}
+TAXIWAY_CORNER_SWITCH_FRONTS = {_k: (1, 4 + _i) for _i, _k in enumerate(("nse1", "new1", "nse2", "sew2"))}
 TAXIWAY_COLUMNS = 14
+TAXIWAY_PART_COLUMN = 2    # 誘導路の角の部品（標識。#1865）の、最初の絵の列（列 0・1 はアイコンとカーソル）。南北の直線・東西の直線の順
 
 
 def canal_snow_rows(has_front):
