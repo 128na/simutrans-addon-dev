@@ -488,6 +488,11 @@ game_stops 'game.sh の引数は' OX=40 NUT="$nutdir/gz.nut"
 game_stops '環境変数 MONTH' MONTH=13 NUT="$nutdir/gz.nut"
 out=$(env MONTH=13 MCP_CLIENT="$AMI/check.sh" PORT=1 bash "${igncr[@]}" "$AMI/ingame/game.sh" STOP 2>&1) && grep -qF '[game] stopped' <<< "$out" ||
   { echo "game.sh の STOP が MONTH で止まる: $out" >&2; exit 1; }
+# 風景集と谷の撮影（#1901）も、範囲外の MONTH は何も作る前に止める
+for s in gallery_shots.sh valley_shots.sh; do
+  if out=$(env MONTH=13 GAME_DIR="$nutdir" PORT=1 bash "${igncr[@]}" "$AMI/ingame/$s" village 2>&1); then rc=0; else rc=$?; fi
+  [ "$rc" != 0 ] && grep -qF '環境変数 MONTH' <<< "$out" || { echo "$s が MONTH=13 を断らない（終了コード $rc）: $out" >&2; exit 1; }
+done
 if out=$(env MONTH=4 PORT=1 bash "${igncr[@]}" "$AMI/ingame/checkmap_shot.sh" --closed local 2>&1); then rc=0; else rc=$?; fi
 [ "$rc" != 0 ] && grep -qF -- '--closed は MONTH を使えない' <<< "$out" || { echo "checkmap_shot.sh --closed が MONTH を断らない: $out" >&2; exit 1; }
 rm -rf "$nutdir"
