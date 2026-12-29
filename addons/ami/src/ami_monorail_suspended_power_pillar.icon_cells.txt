@@ -1,3 +1,3 @@
 # 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
-ami_monorail_suspended_power_pillar cursor 0 1 e12ddd0418b4638849afdeced3c1c29892ad0ccc72bb4951d097d108a0309a77
-ami_monorail_suspended_power_pillar icon 0 0 2acc36207362f13ae65ebab67e507891809e35e9811f5020eed96d2c9bacaad1
+ami_monorail_suspended_power_pillar cursor 0 1 ec6f36b50a6f383c92c5265fc284766989c1e640c360d22d174037f4861957f1
+ami_monorail_suspended_power_pillar icon 0 0 fc5daf7e8c1a8b51de117812cb1537eb974bfdbe554d981c3407f77b1987ed8d
