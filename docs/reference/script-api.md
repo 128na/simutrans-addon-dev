@@ -197,5 +197,5 @@
 | 物 | 挙動 | 根拠 |
 |---|---|---|
 | 絞り込みの欄に打った語 | Enter を押すか、ほかの窓へ移ったときに一覧に効く。内部の名前と訳した名前の部分一致で、大文字と小文字を区別しない。文字を打つ口はスクリプトに無い | `gui/components/gui_textinput.cc`（`call_listeners`）、`gui/curiosity_edit.cc`、`gui/infra_edit.cc` の `is_name_ok`、`script/api/api_gui.cc`（手元の OTRP、コードの読み。2026-12-29、#1830） |
-| 欄がある窓と版 | 名所の建物（`dialog_tool[21]`）は OTRP v63_3 から。way（37）・wayobj（38）・駅（39）・標識（40）は v64 から。本家の trunk の `curiosity_edit`・`way_builder_frame` には無い | タグ `v63_3`・`v64`〜`v64_3` のソース（teamhimeh/simutrans）と simutrans/simutrans の master（コードの読み。2026-12-29、#1830） |
-| pak128 の `menuconf.tab` で開ける窓 | 名所の建物は地図の編集ツール。way の窓は F7（`dialog_tool[37]=38,F7`。アイコンが無くツールバーに出ない）。wayobj・駅・標識の窓は割り当てが無い | pak128 の `menuconf.tab`（コードの読み。ツールバーにボタンが無いことはゲームの画面で確認、F7 はキーを送らないので未実機。2026-12-29、#1830） |
+| 欄がある窓と版 | 名所の建物（`dialog_tool[21]`）の欄は遅くとも OTRP v62_5_2 から。way（37）・wayobj（38）・駅（39）・標識（40）の窓は v63_4 から。本家の trunk の `curiosity_edit`・`way_builder_frame` には無い | タグ `v62_5_2`・`v63_3`・`v63_4`・`v64`〜`v64_3` のソース（teamhimeh/simutrans）と simutrans/simutrans の master（コードの読み。2026-12-29、#1830） |
+| pak128 の `menuconf.tab` で開ける窓 | 名所の建物は地図の編集ツール。way の窓はメインのツールバーの王冠のボタン（`toolbar[0][22]=dialog_tool[37]`）。`dialog_tool[37]=38,F7` の行は、同じキーの先の行が勝つので読まれず、F7 は効かない。wayobj・駅・標識の窓は割り当てが無い | pak128 の `menuconf.tab` と `dataobj/tabfile.cc` の `tabfileobj_t::put`（F7 はコードの読み）。王冠のボタンで開くことはゲームで確認（`gui.click`。2026-12-29、#1830。`addon_check` の v64_3） |
