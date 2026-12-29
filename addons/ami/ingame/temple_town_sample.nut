@@ -51,12 +51,13 @@ function free(x, y) { local t = tile(x, y); return !t.has_ways() && t.find_objec
 // 道。住宅地の角と、寺の下の通り
 way(LO, -6, 12, GALLERY ? 9 : 11, 12); way(LO, 9, -2, 9, 12); way(LO, 9, 12, 9, 21); way(LO, -6, 21, 30, 21);
 way(PA, -6, 16, 9, 16); way(PA, -1, -2, -1, 12);
-obj("ami_road_pole_back", -6, 12, 8, 12); obj("ami_road_pole_back", -6, 21, 8, 21); obj("ami_road_pole_back", 25, 21, 30, 21);
+if (!GALLERY) obj("ami_road_pole_back", -6, 12, 8, 12);   // 見本では鳥居の前に電線を通さない
+obj("ami_road_pole_back", -6, 21, 8, 21); obj("ami_road_pole_back", 25, 21, 30, 21);
 
 if (GALLERY) {   // 道を画面の外へ。行き止まりを作らない
   way(LO, -40, 12, -6, 12); way(LO, -40, 21, -6, 21); way(LO, 30, 21, 55, 21); way(LO, 9, -34, 9, -2); way(LO, 9, 21, 9, 45);
   way(PA, -40, 16, -6, 16); way(PA, -1, -34, -1, -2); way(PA, 9, 10, 14, 10); way(PA, 25, 10, 55, 10); way(PA, 14, 10, 14, 45); way(PA, 25, 10, 25, 45);
-  obj("ami_road_pole_back", -40, 12, -7, 12); obj("ami_road_pole_back", -40, 21, -7, 21); obj("ami_road_pole_back", 31, 21, 55, 21);
+  obj("ami_road_pole_back", -40, 21, -7, 21); obj("ami_road_pole_back", 31, 21, 55, 21);
   obj("ami_road_pole_back", 8, 21, 25, 21);
 }
 
@@ -79,7 +80,7 @@ house("ami_flora_flowerbed_mix_pink", 8, 9, 0);
 
 // 住宅地
 local homes = ["RES_13_12", "RES_00_14", "RES_01_10", "RES_06_12", "RES_00_20", "RES_05_12"];
-if (GALLERY) homes = ["ami_town_machiya_low", "ami_town_machiya_board", "ami_town_machiya_plaster", "ami_town_dozo_yakisugi", "ami_town_machiya_board", "ami_town_dozo_namako"];
+if (GALLERY) homes = ["ami_town_machiya_low", "ami_town_machiya_board", "ami_town_machiya_plaster", "ami_town_dozo_yakisugi", "ami_town_machiya_board", "ami_town_machiya_low"];
 local k = 0;
 foreach (q in [[-5, 2], [-4, 2], [-3, 3], [-5, 4], [-3, 5], [-4, 7], [-3, 8], [-5, 9], [-4, 11], [-3, 11],
                [0, 3], [0, 5], [0, 7], [0, 9], [0, 11],
@@ -150,6 +151,8 @@ if (GALLERY) {
   west = ["ami_town_shop_souvenir", "ami_town_machiya_board", "ami_town_shop_teahouse", "ami_town_machiya_plaster", "ami_town_shop_souvenir", "ami_town_machiya_low", "ami_town_shop_teahouse", "ami_town_dozo_namako", "ami_town_machiya_board", "ami_town_shop_souvenir"];
   east = ["ami_town_machiya_plaster", "ami_town_shop_teahouse", "ami_town_machiya_low", "ami_town_shop_souvenir", "ami_town_machiya_board", "ami_town_shop_teahouse", "ami_town_machiya_plaster", "ami_town_shop_souvenir", "ami_town_dozo_yakisugi", "ami_town_shop_teahouse"];
 }
+// 見本では、門の手前の両脇は低い植え込みにする（店の屋根で楼門が隠れる）
+if (GALLERY) { west[0] = "ami_flora_shrubbery_azalea"; east[0] = "ami_flora_shrubbery_azalea"; }
 foreach (i, n in west) house(n, 17, 10 + i, 1);
 foreach (i, n in east) house(n, 19, 10 + i, 3);
 obj("ami_sidewalk_light_andon_back", 18, 11, 18, 12); obj("ami_sidewalk_light_andon_front", 18, 15, 18, 16); obj("ami_sidewalk_light_andon_back", 18, 19, 18, 19);

@@ -32,7 +32,11 @@ function r(n, v) { return v == null || v == "" ? "" : n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); }
 function tile(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
 function g(x, y) { return coord3d(OX + x, OY + y, tile(x, y).z); }
-function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true)); }
+function way(n, a, b, p, q) {
+  tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true));
+  for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++)
+    if (!square_x(OX + x, OY + y).get_ground_tile().has_ways()) { report += "道が敷けない " + n + " " + x + "," + y + "\n"; return; }
+}
 function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
 function stop(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, g(x, y), building_desc_x(n))); }
 function house(n, x, y, rot = 0) {
@@ -63,13 +67,18 @@ local LO = "ami_road_local", PA = "ami_road_narrow_paved", ST = "ami_sidewalk", 
 function rail() { way("ami_rail_ballast", X0 + 2, -5, X1 - 2, -5); }
 function roads() {
   // 港の道と町の道は、生活道路とつながる角のマスを生活道路の絵にするため、先に敷く
-  way(PA, -3, -1, 1, -1); way(PA, -3, -1, -3, -3); way(PA, 1, -1, 1, -3); way(PA, 14, -1, 14, -3);
+  way(PA, -3, -1, 1, -1); way(PA, -3, -1, -3, -3); way(PA, 1, -1, 1, -3); if (!GALLERY) way(PA, 14, -1, 14, -3);
   way(PA, -12, -6, GALLERY ? 15 : 16, -6); way(PA, -12, -9, 15, -9); way(PA, 8, -9, 8, -12); way(PA, -12, -12, 15, -12);
   if (GALLERY) { way(PA, -12, -3, -12, -12); way(PA, 15, -6, 15, -12); }
+  // 見本の坂の町へ上る道は里道にする（生活道路だと、町の中で黒い舗装が切れ端に見える）。海沿いの道より先に敷く
+  if (GALLERY) { way(PA, 1, -3, 1, -9); way(PA, 14, -3, 14, -6); }   // 荷さばき場への口は yard() でエプロンを道の脇まで延ばす
   way(LO, X0 + 2, -3, X1 - 2, -3);
-  way(LO, 1, -3, 1, -9); way(LO, 14, -3, 14, -6);
-  obj("ami_road_pole_back", -16, -3, 0, -3); obj("ami_road_pole_back", 2, -3, 13, -3); obj("ami_road_pole_back", 15, -3, 30, -3);
-  obj("ami_wall_road_guardrail_front", X0 + 2, -3, -6, -3); obj("ami_wall_road_guardrail_front", 23, -3, X1 - 2, -3);
+  if (!GALLERY) { way(LO, 1, -3, 1, -9); way(LO, 14, -3, 14, -6); }
+  if (GALLERY) obj("ami_road_pole_back", X0 + 2, -3, X1 - 2, -3);   // 電線は交差点も通して端まで（ガードレールは端だけになるので置かない）
+  else {
+    obj("ami_road_pole_back", -16, -3, 0, -3); obj("ami_road_pole_back", 2, -3, 13, -3); obj("ami_road_pole_back", 15, -3, 30, -3);
+    obj("ami_wall_road_guardrail_front", X0 + 2, -3, -6, -3); obj("ami_wall_road_guardrail_front", 23, -3, X1 - 2, -3);
+  }
 }
 // 岸の坂の海の格子の点（北西・北東・南東・南西の順）
 function corners(x, y) { return [sea(x, y), sea(x + 1, y), sea(x + 1, y + 1), sea(x, y + 1)]; }
@@ -130,6 +139,7 @@ function yard() {
   way(CO, 5, 0, 7, 0); way(CO, 9, 0, 14, 0); way(CO, 5, -2, 5, 0); way(CO, 13, -1, 13, 0);
   if (GALLERY) way(CO, 3, 0, 5, 0);   // 造船所を置かない分のエプロン
   way(CO, 3, 0, 3, -2); way(CO, 3, -1, 5, -1);
+  if (GALLERY) way(CO, 14, -2, 14, 0);
   foreach (i, k in ["fish", "cart", "empty", "fish", "cart"]) house("ami_port_market_" + k, 6 + i, -1);
   house("ami_port_fishing_kei_truck", 8, 0, 3); house("ami_plaza_parking_car_empty", 8, -2); house("ami_port_fishing_kei_truck", 9, -2, 1); house("ami_plaza_parking_car_empty", 10, -2);
   house("ami_port_fishing_forklift", 11, -1);
@@ -152,6 +162,7 @@ function station() {
 local TS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) TS[d.get_name()] <- d;
 function shrine() {
   way(ST, 17, -6, 17, -15); way(ST, 16, -15, 18, -15);
+  if (GALLERY) way(ST, 15, -6, 17, -6);   // 参道の口を町の里道につなぐ
   foreach (y in [-7, -13]) tr("torii " + y, @() command_x.build_sign_at(pl, g(17, y), TS.ami_sign_torii_stone));
   house("ami_temple_shrine_wood", 17, -16); house("ami_temple_chozuya_wood", 15, -15, 1);
   foreach (q in [["front", -9], ["back", -10], ["front", -12]]) obj("ami_sidewalk_lantern_kasuga_" + q[0], 17, q[1], 17, q[1]);
@@ -196,7 +207,7 @@ function green() {
   wood(-14, -17, 7, 3); wood(-6, -17, 8, 3); wood(4, -17, 8, 3);
   if (snow) climate(was);
 }
-function fishery() { works("fish_swarm", 3, 14); works("fish_swarm", 16, 15); }
+function fishery() { if (GALLERY) return; works("fish_swarm", 3, 14); works("fish_swarm", 16, 15); }
 function depot_of(n) { foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == n) return d; return null; }
 // 船: 漁船（pak128）を車庫から出し、満載まで待たせて岸壁に着ける。停留所と海がつながっている確かめを兼ねる
 function boats() {

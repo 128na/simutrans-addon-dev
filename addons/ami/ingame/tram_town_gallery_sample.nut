@@ -17,7 +17,11 @@ local report = "", checks = "";
 function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); return e; }
 function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
-function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, c(a, b), c(p, q), way_desc_x(n), true)); }
+function way(n, a, b, p, q) {
+  tr(n + " " + a + "," + b, @() command_x.build_way(pl, c(a, b), c(p, q), way_desc_x(n), true));
+  for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++)
+    if (!square_x(OX + x, OY + y).get_ground_tile().has_ways()) { report += "道が敷けない " + n + " " + x + "," + y + "\n"; return; }
+}
 function one(n, x, y) { way(n, x, y, x, y); }
 function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, c(a, b), c(p, q), wayobj_desc_x(n))); }
 function stop(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, c(x, y), building_desc_x(n))); }
@@ -153,7 +157,20 @@ local MID = ["COM_01_19", "COM_00_22", "COM_11_29", "COM_01_17", "COM_06_22", "C
 local kt = 0;
 local GARDEN = ["ami_flora_shrubbery_azalea", "ami_flora_shrubbery_grass", "ami_nature_grove_bright", "ami_flora_flowerbed_mix_yellow", "ami_nature_grove_open", "ami_flora_flowerbed_block_pink"];
 // pak128 の商店とビル。隣り合うマスが同じ建物にならないように、場所で選ぶ
-function shop(x, y, L, rot = 0) { if (free(x, y)) house(L[((x * 3 + y * 7) % L.len() + L.len()) % L.len()], x, y, rot); }
+// 周りの 2 升までに同じ建物があれば、次の物にする
+function near(x, y, n) {
+  for (local j = y - 2; j <= y + 2; j++) for (local i = x - 2; i <= x + 2; i++) {
+    local b = square_x(OX + i, OY + j).get_ground_tile().find_object(mo_building);
+    if (b != null && b.get_desc().get_name() == n) return true;
+  }
+  return false;
+}
+function shop(x, y, L, rot = 0) {
+  if (!free(x, y)) return;
+  local k = (((x + 101) * 7919 + (y + 89) * 104729 + (x + 101) * (y + 89) * 31) % 100003) / 7;
+  for (local t = 0; t < L.len(); t++) if (!near(x, y, L[(k + t) % L.len()])) { k += t; break; }
+  house(L[k % L.len()], x, y, rot);
+}
 // 古い町並み: 道の上の石畳の軌道の両側に町家が正面を向け、裏の里道を挟んでもう 1 列
 function oldtown() {
   foreach (y in [-8, -18]) way(RD, -34, y, 18, y);
@@ -163,7 +180,6 @@ function oldtown() {
     foreach (q in [[-8, 3], [-4, 1], [-11, 3], [-1, 1]]) put(TOWN[((y * 7 - q[0] * 3 + 200) % TOWN.len())], q[0], y, q[1]);
   }
   for (local y = -15; y <= -10; y++) for (local x = -16; x <= -12; x++) put("ami_nature_cedar_shrine", x, y, (x + y + 80) % 4);
-  put("ami_temple_main_hall", 2, -14, 0); put("ami_temple_belfry", 5, -13, 0); put("ami_temple_chozuya_wood", 2, -12, 0);
 }
 // 街区の奥: 商店に駐車場と緑を混ぜる（地方の街の密度にする）
 function block(x0, y0, x1, y1) {
