@@ -31,7 +31,7 @@ local BACK = -34;            // 奥の口（x・y とも）
 local HOLD = -8;             // 貨物列車を止める信号機の x
 local BUS_Y = -6;            // 口の先で車を止める、仮の停留所の y
 
-// ---- 2 回目: 列車の場所を確かめて、信号機を消す
+// ---- 2 回目: 列車の場所を確かめて、信号機と仮の停留所を消し、防護柵をつなぐ
 if (tile(HOLD, RY).has_ways()) {
   local at = "", freight = false, local_train = false;
   foreach (c in world.get_convoy_list()) {
@@ -244,28 +244,33 @@ function rocks() {
   foreach (q in [[-11, RY], [DX - 1, DY - 1], [DX, DY - 1], [DX + 1, DY - 1]]) put("ami_nature_cedar_plantation", q[0], q[1], rnd(q[0], q[1]) % 4);
 }
 
-// ---- 木。木を 1 本ずつ植える道具（tool_plant_tree）は、この地図では公共事業者でも "Trees disabled!" になるので、森の道具（2x2 で南東の 1 マスに植わる）で植える。
-// 森の道具は種類を選べないので、緑でない木（だいだい色の針葉樹 091、幹の白い 080・082）と、枯れた樹齢の木が出たら抜いて植え直す
-local CONIFER = ["tree083", "tree100", "tree110"], BROAD = ["tree040", "tree041", "tree042", "tree061", "tree062", "tree063", "tree090"], SHRUB = ["tree071", "tree050"];
+// ---- 木。game.sh の RUN は台本をプレイヤー 0 で流す（work() に pub を渡しても使われない）ので、木の分布が「無し」のこの地図では
+// 木を 1 本ずつ植える道具が "Trees disabled!" になる。森の道具（2x2 で南東の 1 マスに植わる）で植える。
+// 森の道具は種類を選べないので、緑でない木（だいだい色の針葉樹 091、幹の白い 080・082）と、枯れた樹齢の木が出たら、升の木をまとめて抜いて植え直す
+local CONIFER = ["tree083", "tree100", "tree110"], BROAD = ["tree040", "tree041", "tree042", "tree061", "tree062", "tree063", "tree090"];
 // 樹齢 480 か月を超えると枯れ色か枝だけの絵になるので避ける
-function tree(x, y, names, low_age = 64) {
-  local set = CONIFER.find(names[0]) != null ? CONIFER : SHRUB.find(names[0]) != null ? SHRUB : BROAD;
+function tree_count(x, y, set) {   // 条件に合わない木が 1 本でもあれば -1
+  local count = 0;
+  foreach (o in tile(x, y).get_objects()) if (o.get_type() == mo_tree) {
+    if (set.find(o.get_desc().get_name()) == null || o.get_age() < 64 || o.get_age() > 480) return -1;
+    count++;
+  }
+  return count;
+}
+function tree(x, y, names) {
+  local set = CONIFER.find(names[0]) != null ? CONIFER : BROAD;
   local was = square_x(OX + x, OY + y).get_climate();
-  for (local i = 0; i < 400; i++) {
-    local count = 0, ok = true;
-    foreach (o in tile(x, y).get_objects()) if (o.get_type() == mo_tree) {
-      count++;
-      if (set.find(o.get_desc().get_name()) == null || o.get_age() < low_age || o.get_age() > 480) ok = false;
-    }
-    if (!ok) { command_x(tool_remover).work(pub, g(x, y)); continue; }
-    if (count >= names.len()) { made++; break; }
+  for (local i = 0; i < 2000; i++) {
+    local n = tree_count(x, y, set);
+    if (n >= names.len()) break;
+    if (n < 0) { command_x(tool_remover).work(pub, g(x, y)); continue; }
     // 針葉樹の 100・110 は岩場の気候、083 と広葉樹は温帯の気候に出る
     local cl = set == CONIFER && i % 3 != 2 ? cl_rocky : cl_temperate;
     command_x.change_climate_at(pub, g(x, y), cl);
     command_x(tool_forest).work(pub, g(x - 1, y - 1), g(x, y), "");
-    if (i == 399) bad("木が植わらない " + names[0] + " " + x + "," + y);
   }
   command_x.change_climate_at(pub, g(x, y), was);
+  if (tree_count(x, y, set) >= 1) made++; else bad("木が植わらない " + names[0] + " " + x + "," + y);
 }
 // 斜面の 1 マス。濃淡の濃い所は針葉樹、薄い所は広葉樹を主にして、多くは 2 本植える
 function slope_trees(x, y) {
@@ -277,14 +282,14 @@ function slope_trees(x, y) {
 // 手前に高い木があると、口・列車・道路・駅が隠れる所
 function low(x, y) {
   if (x == 6 && y >= -8 && y <= 2 || x == 7 && y >= -7 && y <= 2) return true;   // 道路の手前
-  if (x >= -10 && x <= -6 && y >= 5 && y <= 7 && !(x == -10 && y > 5)) return true;   // 線路の口の手前（口のすぐ南の坂 (-10,5) は茂みだけ）
+  if (x >= -10 && x <= -6 && y >= 5 && y <= 7 && !(x == -10 && y > 5)) return true;   // 線路の口の手前（口のすぐ南の坂 (-10,5) の扱いも同じ）
   return y >= 2 && y <= 6 && x > -9;                                              // 線路の両脇
 }
 function woods() {
   for (local y = -32; y <= 34; y++) for (local x = -32; x <= 34; x++) {
     if (!shown(x, y) || !empty(x, y)) continue;
     local t = tile(x, y), k = rnd(x, y), v = dense(x, y), rot = rnd(x + 1, y + 2) % 4;
-    if (t.get_slope() != 0) { if (low(x, y)) tree(x, y, [SHRUB[k % SHRUB.len()]], 64); else slope_trees(x, y); continue; }
+    if (t.get_slope() != 0) { if (!low(x, y)) slope_trees(x, y); continue; }
     if (t.z == 0) continue;   // 裾から下は country()
     if (k > 95) house("ami_nature_rock_field", x, y, rot);
     else if (v > 50) house("ami_nature_cedar_plantation", x, y, rot);
