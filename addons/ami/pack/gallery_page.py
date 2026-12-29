@@ -88,8 +88,9 @@ def section(slug, scene, used, table):
         other.append(f"住宅と商店 {len(used['houses'])} 種")
     if used["trees"]:
         other.append(f"木 {len(used['trees'])} 種")
+    pak128 = f'<h3>使った物（pak128）</h3><ul>{"".join(f"<li>{v}</li>" for v in other)}</ul>' if other else ""
     return (f'<section id="{e(slug)}"><h2>{e(scene["title"])}</h2><p>{e(scene["text"])}</p>{figures}'
-            f'<h3>使った物（AMI）</h3><ul>{ami}</ul><h3>使った物（pak128）</h3><ul>{"".join(f"<li>{v}</li>" for v in other)}</ul></section>')
+            f'<h3>使った物（AMI）</h3><ul>{ami}</ul>{pak128}</section>')
 
 
 CSS = """:root{color-scheme:light dark}

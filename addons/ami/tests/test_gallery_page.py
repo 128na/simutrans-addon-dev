@@ -20,6 +20,8 @@ class GalleryPage(unittest.TestCase):
     def test_crossing_and_unreadable(self):
         log = json.dumps({"result": "ok;crossing|ami_rail_ballast+ami_road_narrow_dirt||2;"})
         self.assertEqual(gallery.used_from_log(log)["ami"], ["ami_crossing_rail_ballast_road_narrow_dirt"])
+        ditch = json.dumps({"result": "ok;crossing|ami_road_narrow_paved+ami_canal_ditch||1;"})
+        self.assertEqual(gallery.used_from_log(ditch)["ami"], ["ami_crossing_road_narrow_paved_ditch"])
         for bad in ("crossing|rail_x+ami_road_local||1;", "unknown|type7||1;"):
             with self.assertRaises(ValueError):
                 gallery.used_from_log(json.dumps({"result": "ok;" + bad}))
