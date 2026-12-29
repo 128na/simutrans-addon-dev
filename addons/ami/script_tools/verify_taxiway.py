@@ -102,8 +102,8 @@ class Game:
         self.tool = v.strip(open(path, encoding="utf-8").read())
         self.ok = True
 
-    def run(self, code, ox, oy, span=20):
-        r = v.mcp(self.tool + "\n" + HELP + code + f"return dump({ox - 3}, {oy - 3}, {ox + span}, {oy + span});")
+    def run(self, code, ox, oy, span=20, north=3):
+        r = v.mcp(self.tool + "\n" + HELP + code + f"return dump({ox - 3}, {oy - north}, {ox + span}, {oy + span});")
         out = {}
         for item in r.split(";"):
             if item:
@@ -290,7 +290,7 @@ def stage_runway(g):
         b = [(28, 0), (28, -1), (27, -1), (27, -2), (26, -2), (26, -3), (25, -3), (25, -4)]
         code += "".join(lay(LARGE, ox, oy, pts) for pts in a) + lay(LARGE, ox, oy, b)
         clicks = [(8, -3), (26, -2)]
-        got = g.run(code + click([clicks[i] for i in order], ox, oy), ox, oy, 40)
+        got = g.run(code + click([clicks[i] for i in order], ox, oy), ox, oy, 40, 9)
         res.append(got)
         missing = []
         for (x, y), (n, r) in got.items():
@@ -301,9 +301,14 @@ def stage_runway(g):
                 if eff & axis:
                     missing += [(x, y, d) for d in sides if not eff & d and (x + D[d][0], y + D[d][1]) not in got]
         g.check(f"runway {k}: 脇の抜け", missing)
-        left = g.run(click(clicks, ox, oy, 2) + click(clicks, ox, oy, 2), ox, oy, 40)
+        left = g.run(click(clicks, ox, oy, 2) + click(clicks, ox, oy, 2), ox, oy, 40, 9)
         g.check(f"runway {k}: Ctrl で外れる", [(p, n) for p, (n, r) in left.items() if is_shoulder(n)])
     g.check("runway: 押す順を入れ替えても同じ", diff(res[0], res[1]))
+    # つながらない 2 本の誘導路が 1 升あけて並ぶ所は、片方を押せば間の升にも路肩がある
+    ox, oy = 420, 800
+    code = lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + lay(LARGE, ox, oy, [(8, 0), (8, -6)]) + lay(LARGE, ox, oy, [(10, 0), (10, -6)])
+    got = g.run(code + click([(8, -3)], ox, oy), ox, oy, 24, 9)
+    g.check("runway: 1 升あけた誘導路の間", [y for y in range(-5, -1) if (9, y) not in got])
 
 
 def rot_shape(cells, k):

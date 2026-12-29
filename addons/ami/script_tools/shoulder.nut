@@ -20,6 +20,8 @@ AMI_RUNWAY <- "ami_runway_large";
 function ami_k(x, y) { return (x + 8192) * 16384 + (y + 8192); }
 function ami_x(k) { return k / 16384 - 8192; }
 function ami_y(k) { return (k % 16384) - 8192; }
+// 知らせの文の座標（地図を回した状態では、画面の側の座標）
+function ami_at(k) { return "(" + coord_to_string(coord(ami_x(k), ami_y(k))) + ")"; }
 ami_D <- [1, 2, 4, 8];   // 北・東・南・西
 ami_DK <- { [1] = -1, [2] = 16384, [4] = 1, [8] = -16384 };   // その向きの隣の升の鍵の差
 ami_N8 <- [-16385, -16384, -16383, -1, 0, 1, 16383, 16384, 16385];   // 周りの 8 升と自分
@@ -428,7 +430,7 @@ function work(pl, pos, keys) {
     }
     ami_c = {};
     local next = ami_far.len() > 0 ? ami_rest(p0, true) : null;
-    if (next != null) return "続きがあります。(" + ami_x(next) + "," + ami_y(next) + ") の誘導路を、Ctrl を押してクリックする";
+    if (next != null && next != p0) return "続きがあります。" + ami_at(next) + " の誘導路を、Ctrl を押してクリックする";
     return n == 0 ? "外す路肩が無い" : null;
   }
   local skip = {}, nskip = 0, why = "", rwskip = 0;
@@ -444,7 +446,7 @@ function work(pl, pos, keys) {
       skip[q] <- true;
       nskip++;
       if (q in ami_rwside) rwskip++;
-      if (nskip <= 3) why += "\n(" + ami_x(q) + "," + ami_y(q) + "): " + bad;
+      if (nskip <= 3) why += "\n" + ami_at(q) + ": " + bad;
     }
   }
   // 1. 形に合わない路肩を外す: 目標に無い升の誘導路の路肩（対象の誘導路の周り 8 升。対象でない誘導路にも接する升は残す）と、要らないつながりのある升
@@ -481,7 +483,7 @@ function work(pl, pos, keys) {
       local a = ami_cell(q), c = ami_cell(b);
       if ((a.r & d) != 0 && (c.r & ami_opp(d)) != 0) continue;
       local e = command_x.build_way(pl, coord3d(a.t.x, a.t.y, a.t.z), coord3d(c.t.x, c.t.y, c.t.z), desc[v[0]], true);
-      if (e != null) { fail++; if (fail <= 3) why += "\n(" + ami_x(q) + "," + ami_y(q) + "): " + e; }
+      if (e != null) { fail++; if (fail <= 3) why += "\n" + ami_at(q) + ": " + e; }
       delete ami_c[q];
       delete ami_c[b];
     }
@@ -494,13 +496,13 @@ function work(pl, pos, keys) {
     if (c.n == null || c.n == AMI_SH[v[0]]) continue;
     local p = coord3d(c.t.x, c.t.y, c.t.z);
     local e = command_x.build_road(pl, p, p, desc[v[0]], true, { allow_closed_diagonal = false });
-    if (e != null) { fail++; if (fail <= 3) why += "\n(" + ami_x(q) + "," + ami_y(q) + "): " + e; }
+    if (e != null) { fail++; if (fail <= 3) why += "\n" + ami_at(q) + ": " + e; }
   }
   local rest = null;
   if (ami_far.len() > 0) {
     ami_c = {};
     local next = ami_rest(p0, false);
-    if (next != null) rest = "続きがあります。(" + ami_x(next) + "," + ami_y(next) + ") の誘導路をクリックする";
+    if (next != null && next != p0) rest = "続きがあります。" + ami_at(next) + " の誘導路をクリックする";
   }
   if (nskip == 0 && fail == 0) return rest;
   return (rest == null ? "" : rest + "\n") + "敷けなかった所がある（飛ばした升 " + nskip + " 個・失敗 " + fail + " 回。敷けた所は残っている）:" + why + (rwskip > 0 ? "\n滑走路の脇で飛ばした所は、路肩が切れて端の白い縞が出る" : "");
