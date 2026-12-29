@@ -31,7 +31,6 @@
   "ami_road_narrow_dirt",
   "ami_road_narrow_paved",
   "ami_road_pole_back",
-  "ami_sidewalk_bridge_stairs",
   "ami_sidewalk_gravel",
   "ami_sidewalk_tile",
   "ami_sidewalk_tile_road",
@@ -59,9 +58,13 @@
  ],
  "houses": [],
  "trees": [
-  "tree080",
-  "tree082",
-  "tree091",
+  "tree040",
+  "tree041",
+  "tree042",
+  "tree061",
+  "tree062",
+  "tree063",
+  "tree090",
   "tree100",
   "tree110"
  ]

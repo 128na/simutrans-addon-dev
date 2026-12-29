@@ -188,8 +188,7 @@
 | 道の升に歩道（水路の waytype）を重ねて敷く | 踏切になる。AMI の道どうしでない踏切は、`pack/gallery_page.py` が名前を組み立てられず失敗する | ゲームで確認（2026-12-29、#1866。高速の IC の参道） |
 | 市の建物を置いた後に月を進める | `city_x.set_citygrowth_enabled(false)` を呼んでも、置いた商店が pak128 の住宅に、道が市の道に変わることがある（原因は確かめていない）。撮る前に建て直す | ゲームで確認（2026-12-29、OTRPv64、#1866。`ingame/bay_town_after.nut` が 15 升を直した） |
 | 1 行に複数の呼び出しがある行の途中に `//` コメントを足す | コメントは行末まで効くので、後ろの呼び出しが黙って消える（返り値は `ok` のまま）。コメントは独立した行に書く | `addons/ami/ingame/` の台本で起きた（2026-12-29、#1849 の前の作業。この行では再現させていない） |
-
-| `command_x(tool_plant_tree)` で、公共事業者でないプレイヤーが木を 1 本植える | 木の分布が「無し」の設定の地図では「Trees disabled!」が返って植わらない（公共事業者は植えられる）。ほかの植え方は、名所の建物の木立（`ami_nature_grove_*`・`ami_nature_cedar_plantation`）か、森の道具（`tool_forest`）を 2×2 で使う形（南東の 1 マスだけに植わる） | 本体の `simtool.cc`（`NOTICE_NO_TREES`、`TREE_DIST_NONE` かつ公共事業者でない）と `tests/automated-tests/tests/test_trees.nut`（コードの読み。2026-12-29、#1849）。森の道具の形はゲームで確認（同日。`ingame/valley_gallery_sample.nut` の `tree()`） |
+| `command_x(tool_plant_tree)` で木を 1 本植える | 木の分布が「無し」の設定の地図では「Trees disabled!」が返って植わらない。本体のソースは公共事業者なら植えられる作りだが、`addon_check` の v64 では `player_x(1)` でも同じ結果だった。ほかの植え方は、名所の建物の木立（`ami_nature_grove_*`・`ami_nature_cedar_plantation`）か、森の道具（`tool_forest`）を 2×2 で使う形（南東の 1 マスだけに植わる。種類は選べないので、要らない種類は抜いて植え直す） | ゲームで確認（`flat_1024_left_3.sve`、2026-12-29、#1849。`ingame/pass_gallery_sample.nut` の `tree()`）。ソースは `simtool.cc` の `NOTICE_NO_TREES`（コードの読み） |
 | `depot_x.append_vehicle` で車両を足す | 要る車両（蒸気機関車の炭水車など）が自動で付き、足した数より両数が増えることがある | ゲームで確認（2026-12-29、#1849。`yard_gallery_sample.nut` の `JNR_D51`） |
 
 ## 21. 地図の物を数えるときに漏れる物
