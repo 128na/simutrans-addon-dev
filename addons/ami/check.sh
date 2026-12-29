@@ -267,9 +267,7 @@ par "ゲームの画面の筋を拾う・描いたコマを数える道具の自
 par "車両が決まったタイルに来た瞬間に撮る道具の自己の確かめ（ingame/vehicle_shot.py --self-test。#428）" chk_vehicle_shot
 par "手で写した一覧と md のリンク（tools/ci/test_doc_lists.py・check_md_links.py。#1030・#1126）" chk_docs
 fi
-if want tests || want checks; then
-par_start
-fi
+par_start  # 登録が無い側（pak・lint）では何もしない。条件を付けないのは、側の条件の書き忘れで単体テストが黙って流れないことを防ぐため
 
 # ---- ここから pak の側 ----
 if want pak; then
