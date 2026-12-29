@@ -9,7 +9,10 @@
 - 探す語: その物の日本語の名前と、「（」の前の部分（同じ語で始まる物が全部新しいときだけ）。古い物の長い名前の中の一部は数えない
 - 断りがあるとみなす所: 同じ行か、その節（上の節を含む）の最初の文に、--since より後の「v<番号> から」がある
 
-出るのは候補で、合否ではない（終了コードは 0）。古い物と同じ語で呼んでいる物と、名前の出ない変化（置き方が変わったなど）は出ない。
+出るのは候補で、合否ではない（終了コードは 0）。次の抜けは出ないので、人が読む:
+- 古い物と同じ名前の新しい物と、名前の出ない変化（置き方が変わったなど）
+- 訳の名前を略した書き方（「中央棟」「搭乗棟の直線」など）
+- 同じ行か、節・上の節の最初の文に別の断りがある所（どの物の断りかは見分けない）
 """
 import argparse
 import os
@@ -71,7 +74,9 @@ def unmarked(text, all_terms, new_terms, since):
         if not m:
             continue
         intro = next((x for x in lines[i + 1:] if x.strip() and not x.lstrip().startswith(("!", "|"))), "")
-        heads[i] = (len(m[1]), m[2].strip(), not intro.startswith("#") and marked(intro, since))
+        # 段落の 2 文目より後と、見出し・箇条書きの断りは、節の全体には効かせない
+        first = "" if re.match(r"\s*(#|[-*] |\d+\. )", intro) else intro.split("。")[0]
+        heads[i] = (len(m[1]), m[2].strip(), marked(first, since))
     out, stack = [], []
     for i, line in enumerate(lines):
         if i in heads:

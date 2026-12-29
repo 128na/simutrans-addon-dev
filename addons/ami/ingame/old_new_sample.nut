@@ -1,5 +1,6 @@
 // 版の前の見比べ（#1845）。次の版で足した建物を、前の版までにある同じ種類の物と 1 画面に並べる。手順は README の「版の配り方」。
 // 版ごとに ROWS を書き換える（コミットしなくてよい）。1 行が 1 組で、[新しい物..., 古い物...] の順に西（画面の左上）から並ぶ。
+// 古い物は、同じ種類のうちなるべく早い版の物にする。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py の後）:
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 1600x1000" NUT=ingame/old_new_sample.nut bash ingame/game.sh
 //   PORT=<ポート> OUT=work/x SPOTS="row0:106:301 row1:106:307 row2:106:313" bash ingame/game.sh CAPTURE
@@ -8,7 +9,7 @@ local ROWS = [
   // 町並みの建物
   ["ami_town_dozo_namako", "ami_town_dozo_yakisugi", "ami_town_machiya_plaster", "ami_town_machiya_board", "ami_town_shop_souvenir"],
   // 瓦屋根の大きな建物
-  ["ami_farm_farmhouse_irimoya", "ami_farm_farmhouse_tsushi", "ami_onsen_ryokan_2f", "ami_temple_main_hall"],
+  ["ami_farm_farmhouse_irimoya", "ami_farm_farmhouse_tsushi", "ami_temple_main_hall", "ami_onsen_ryokan_2f"],
   // 木の塊
   ["ami_nature_cedar_plantation", "ami_nature_cedar_shrine", "ami_nature_grove_deep", "ami_nature_grove_bright"],
 ];
