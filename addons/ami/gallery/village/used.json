@@ -1,0 +1,28 @@
+{
+ "ami": [
+  "ami_canal_ditch",
+  "ami_cedar_plantation",
+  "ami_cedar_shrine",
+  "ami_crossing_road_narrow_dirt_ditch",
+  "ami_crossing_road_narrow_paved_ditch",
+  "ami_dozo_namako",
+  "ami_dozo_yakisugi",
+  "ami_farmhouse_irimoya",
+  "ami_farmhouse_tsushi",
+  "ami_field_leaf",
+  "ami_field_negi",
+  "ami_field_soil",
+  "ami_grove_bright",
+  "ami_grove_deep",
+  "ami_machiya_low",
+  "ami_paddy",
+  "ami_paddy_end",
+  "ami_road_narrow_dirt",
+  "ami_road_narrow_paved",
+  "ami_shop_teahouse",
+  "ami_tea_field"
+ ],
+ "pak128": [],
+ "houses": [],
+ "trees": []
+}

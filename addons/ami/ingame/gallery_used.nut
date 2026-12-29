@@ -35,7 +35,12 @@ for (local y = Y0; y <= Y1; y++) for (local x = X0; x <= X1; x++) {
       if (type == 20) continue;   // 橋脚（obj_t::pillar）。橋の一部で、橋の床の名前で数える
       local name = null;
       // 踏切は get_desc が無いので、2 本の道の名前を返す（名前は pack/gallery_page.py が組み立てる）
-      if (type == mo_crossing) { add("crossing", t.get_way(wt_rail).get_desc().get_name() + "+" + t.get_way(wt_road).get_desc().get_name()); continue; }
+      if (type == mo_crossing) {
+        local names = [];
+        foreach (wt in [wt_rail, wt_road, wt_water]) { local w = t.get_way(wt); if (w != null) names.append(w.get_desc().get_name()); }
+        add("crossing", names[0] + "+" + names[1]);
+        continue;
+      }
       // 名前の読めない物は黙って落とさず返し、pack/gallery_page.py で失敗にする
       try { name = o.get_desc().get_name(); } catch (e) { add("unknown", "type" + type); continue; }
       add(type == mo_tree ? "tree" : "obj", name);
