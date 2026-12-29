@@ -142,6 +142,17 @@ def auto_text(trim):
     return "".join(out)
 
 
+# 絞り込める窓（架線など・停留所・標識）を開くツール（#1851）。何も置かず、地図も押さない
+WINDOWS = dict(name="ami_open_windows", title="AMI 架線・停留所・標識の窓を開く（名前で絞り込める）",
+               tip="選ぶと、架線など・停留所と駅の建物・標識と信号の 3 つの窓が重なって開く。地図は押さない。下の窓は、上の窓の題の帯をドラッグしてずらすと出る")
+
+
+def windows_text():
+    head = f"// {WINDOWS['title']}（AMI。#1851）。{WINDOWS['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/windows.nut を直す\n"
+    with open(os.path.join(HERE, "windows.nut"), encoding="utf-8") as f:
+        return head + f.read()
+
+
 def area_of(t, trim):
     """カーソルの枠（面積 area と、クリックしたタイルの枠の中の位置 offset）"""
     x0, x1, y0, y1 = t["bbox"](trim)
@@ -172,7 +183,7 @@ def main():
     ap.add_argument("--all", action="store_true", help="配らない単体のツールも作る（verify.py の基準用）")
     args = ap.parse_args()
     if os.path.isdir(args.out):
-        if any(not n.startswith("ami_place_") for n in os.listdir(args.out)):
+        if any(not n.startswith(("ami_place_", "ami_open_")) for n in os.listdir(args.out)):
             sys.exit(f"[script_tools] {args.out} に、このツールが作ったもの以外が入っているので消さない")
         shutil.rmtree(args.out)
     tools = shipped_tools(args.all)
@@ -196,7 +207,13 @@ def main():
         f.write(signal_text(args.trim))
     with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"title={SIGNAL['title']}\ntooltip={SIGNAL['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
-    print(f"[script_tools] {len(tools) + 2} 個を {args.out} に書いた（trim={args.trim}）")
+    d = os.path.join(args.out, WINDOWS["name"])
+    os.makedirs(d)
+    with open(os.path.join(d, "tool.nut"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(windows_text())
+    with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"title={WINDOWS['title']}\ntooltip={WINDOWS['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
+    print(f"[script_tools] {len(tools) + 3} 個を {args.out} に書いた（trim={args.trim}）")
 
 
 if __name__ == "__main__":

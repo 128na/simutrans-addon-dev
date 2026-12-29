@@ -50,13 +50,19 @@ class ScriptToolsTest(unittest.TestCase):
             self.assertIn("function work(", nut)
             self.assertIn("ami_rules <-", nut)
 
+    def test_windows_tool(self):
+        """窓を開くツール（#1851）は、架線など（38）・停留所（39）・標識（40）を開き、道具を替えない"""
+        nut = build.windows_text()
+        self.assertIn("[38, 39, 40]", nut)
+        self.assertIn("return false", nut)
+
     def test_names_unique(self):
         self.assertEqual(len({t["name"] for t in build.TOOLS}), len(build.TOOLS))
 
     def test_readme_lists_tools(self):
         with open(os.path.join(ADDON, "release", "readme.txt"), encoding="utf-8") as f:
             text = f.read()
-        for name in [t["name"] for t in build.shipped_tools()] + [build.AUTO["name"], build.SIGNAL["name"]]:
+        for name in [t["name"] for t in build.shipped_tools()] + [build.AUTO["name"], build.SIGNAL["name"], build.WINDOWS["name"]]:
             self.assertIn(name, text, f"readme に {name} が無い")
         for t in build.TOOLS:
             if t["name"] not in build.SHIPPED:
@@ -69,7 +75,7 @@ class ScriptToolsTest(unittest.TestCase):
                 build.main()
             finally:
                 sys.argv = old
-            self.assertEqual(sorted(os.listdir(d)), sorted([t["name"] for t in build.shipped_tools()] + [build.AUTO["name"], build.SIGNAL["name"]]))
+            self.assertEqual(sorted(os.listdir(d)), sorted([t["name"] for t in build.shipped_tools()] + [build.AUTO["name"], build.SIGNAL["name"], build.WINDOWS["name"]]))
             for n in os.listdir(d):
                 for f in ("tool.nut", "description.tab"):
                     self.assertTrue(os.path.isfile(os.path.join(d, n, f)), f"{n}/{f}")
