@@ -1,0 +1,35 @@
+"""景観の見本の頁（pack/gallery_page.py。#1824）の確かめ。本物の gallery/ と dat の全部は check.sh の gallery_page.py --check が見る。"""
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pack"))
+import gallery_page as gallery  # noqa: E402
+import lineup_page  # noqa: E402
+
+
+class GalleryPage(unittest.TestCase):
+    def test_used_from_log(self):
+        log = json.dumps({"result": "ok;obj|ami_road_local||3;obj|RES_01_05||1;tree|tree020||4;obj|canal_020|運河|1;vehicle|X||1;"})
+        self.assertEqual(gallery.used_from_log(log), {"ami": ["ami_road_local"], "pak128": ["X", "運河"], "houses": ["RES_01_05"], "trees": ["tree020"]})
+        with self.assertRaises(ValueError):
+            gallery.used_from_log(json.dumps({"result": "check\n"}))
+
+    def test_versions_are_one_card_and_missing_name_fails(self):
+        table = {"ami_a": ("護岸（直線）", "building"), "ami_b": ("護岸（入り隅）", "building"), "ami_c": ("番屋（木）", "building"), "ami_d": ("護岸（橋）", "bridge")}
+        self.assertEqual(gallery.groups(["ami_a", "ami_b", "ami_c", "ami_d"], table), [("番屋（木）", "ami_c"), ("護岸（橋）", "ami_d"), ("護岸 2 種", "ami_a")])
+        with self.assertRaisesRegex(ValueError, "ami_renamed"):
+            gallery.groups(["ami_renamed"], table)
+
+    def test_name_is_before_the_blank_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "ja.tab")
+            with open(path, "w", encoding="utf8") as f:
+                f.write("§\nami_q\n護岸（直線）\\n\\n（AMI。出角（でかど）は空ける。置き方の注意）\n")
+            self.assertEqual(lineup_page.read_tab(path)["ami_q"], ("護岸（直線）", "出角（でかど）は空ける。置き方の注意"))
+
+
+if __name__ == "__main__":
+    unittest.main()

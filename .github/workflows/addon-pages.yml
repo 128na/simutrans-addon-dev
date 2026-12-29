@@ -65,6 +65,7 @@ jobs:
       - name: ページを作る
         run: |
           python -X utf8 addons/ami/pack/lineup_page.py -o site/ami
+          python -X utf8 addons/ami/pack/gallery_page.py -o site/ami/gallery
           echo '<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><title>アドオン一覧</title><meta http-equiv="refresh" content="0;url=ami/"><a href="ami/">AMI アドオン一覧</a></html>' > site/index.html
 
       - name: Pages に出すかを決める

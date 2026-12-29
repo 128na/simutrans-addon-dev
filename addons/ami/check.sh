@@ -396,6 +396,9 @@ run "物の一覧が全部の dat から作れるか、種類別の pak で全�
 run "一覧のページが全部の dat から作れるか（出ない物・名前や絵の無い物が無いか。lineup_page.py --check。#1601）" \
   "$PY" -X utf8 "$AMI/pack/lineup_page.py" --check
 
+run "景観の見本のページが作れるか（使った物の名前が dat にあるか。gallery_page.py --check。#1824）" \
+  "$PY" -X utf8 "$AMI/pack/gallery_page.py" --check
+
 chk_checkmap() {
   selftest "$PY" -X utf8 "$AMI/ingame/catalog.py" --self-test
   "$PY" -X utf8 "$AMI/ingame/checkmap.py" --self-test
