@@ -34,12 +34,14 @@ if (tile(0, 1).has_ways()) {
   foreach (c in world.get_convoy_list()) {
     local p = c.get_pos(), x = p.x - OX, y = p.y - OY;
     if (c.is_in_depot()) continue;
-    if (p.z > tile(x, y).z) {
+    // 列車と道の車は編成の道の種類で分ける（地下道の車は線路の下や幹線の升を通るので、座標では分けられない）
+    if (c.get_vehicles()[0].get_waytype() == wt_rail) {
+      if ((y == -9 || y == -8) && x >= -14 && x <= 16) seen.rail++;
+    } else if (p.z > tile(x, y).z) {
       if (y < -14 || y > 12) continue;
       if (x == 6 || x == 7) seen.e6++; else if (x == -16) seen.e16++; else if (x == 14) seen.e14++;
-    } else if ((y == -9 || y == -8) && x >= -14 && x <= 16) seen.rail++;
-    else if ((y == 1 || y == 2) && x >= -14 && x <= 16) seen.trunk++;
-    else if (x == -10 && (y >= -14 && y <= -11 || y >= -6 && y <= -2)) seen.under++;   // 掘り下げの中の見える所
+    } else if (p.z == tile(x, y).z && (y == 1 || y == 2) && x >= -14 && x <= 16) seen.trunk++;
+    else if (x == -10 && (y >= -14 && y <= -11 || y >= -6 && y <= -3)) seen.under++;   // 掘り下げの中の見える所
   }
   local bad2 = "";
   foreach (k in ["e6", "e16", "e14", "trunk", "under", "rail"]) if (seen[k] == 0) bad2 += " " + k;
@@ -100,7 +102,7 @@ function rail() {
   obj("ami_wall_rail_front_catenary", -19, -8, X1 + 2, -8);
 }
 
-// ---- 道。格の低い道を先に敷き、交差点を格の高い道の絵にする
+// ---- 道。幹線の後に敷き、交差点の両脇の幹線を敷き直して格の高い道の絵にする
 function streets() {
   // 町の中の生活道路。行き止まりを作らず、端は画面の外か別の道に突き当てる
   foreach (y in [-16, -23]) way(L, -13, y, 17, y);
