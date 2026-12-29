@@ -209,6 +209,9 @@ def base_names(sim, pakset, timeout):
     return _base_cache[key]
 
 
+HIDDEN_WAY_PREFIXES = []  # --hidden-way で渡す名前の頭。アイコンを持たせず一覧に出さない道（橋と同じ名前でない物。AMI の道の版の鳥居 #1822）
+
+
 def compare_names(lines, expected, base):
     """pak の名前（expected。makeobj list）と本体に登録された名前を比べて、失敗の理由の一覧を返す"""
     got, timeline = parse_names(lines)
@@ -220,6 +223,7 @@ def compare_names(lines, expected, base):
         bad.append("年表（timeline）が有効（intro_year が先の物が一覧に出ず、比べられない）")
     # 同じ名前の橋がある way は、道具の一覧に出さないためにアイコンを持たせない道（前の版の保存データの橋を読むための物。#1594）
     hidden = {("way", n) for t, n in expected if t == "bridge"}
+    hidden |= {(t, n) for t, n in expected if t == "way" and n.startswith(tuple(HIDDEN_WAY_PREFIXES))}
     for t, n in sorted(expected - got - hidden):
         bad.append(f"pak にあるが登録されていない: {t} {n}" + ("（アイコンの無い way は一覧に出ない）" if t == "way" else ""))
     for t, n in sorted(got - base - expected):
@@ -413,9 +417,11 @@ def main():
     ap.add_argument("--pakset", required=True, help="本体の tests/simutrans-test-base.zip")
     ap.add_argument("--timeout", type=float, default=90)
     ap.add_argument("--makeobj", help="makeobj（渡すと、登録された名前の一覧を makeobj list と比べる。#245）")
+    ap.add_argument("--hidden-way", action="append", default=[], help="一覧に出ない道の名前の頭（アイコンの無い way。繰り返せる）")
     ap.add_argument("--self-test", action="store_true", help="壊した pak で失敗することを確かめる（pak は 1 本）")
     ap.add_argument("paks", nargs="+")
     a = ap.parse_args()
+    HIDDEN_WAY_PREFIXES.extend(a.hidden_way)
     for p in a.paks:
         if not os.path.isfile(p):
             sys.exit(f"[pak-load] pak が無い: {p}")
