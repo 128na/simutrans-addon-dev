@@ -589,7 +589,9 @@ def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=No
     for key, idx, row, col in _wayobj_images():
         if key == "image" and idx in SWITCH_IDX and waytype != "monorail_track":  # リニアのガイドとチューブは持たない
             continue
-        if key == "image" and idx in CURVE_TO_DIAG:
+        # 試し（#1882。render.py の MAG_CORNER）: リニアのガイドとチューブも、カーブは自分のカーブのセルを指す
+        own_curve = waytype == "maglev_track" and os.environ.get("MAG_CORNER")
+        if key == "image" and idx in CURVE_TO_DIAG and not own_curve:
             row, col = CURVE_TO_DIAG[idx]
         lines = _back_front(key, idx, name, row, col)
         if not suspended and idx in MONO_POWER_EMPTY_BACK:  # リニアは上で分岐のキーを飛ばしている

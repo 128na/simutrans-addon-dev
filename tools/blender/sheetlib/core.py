@@ -46,6 +46,7 @@ TRACK_PROFILE_KEYS = frozenset("""
     cell_fills
     close
     cull_diag_wall_ends
+    curve_bend
     curve_cells
     curve_end_stubs
     cy
@@ -838,8 +839,24 @@ class MiterPath(list):
     90° の角では横幅が 1/√2 に細る。L 字の道路（AMI の生活道路のカーブ。#259）のように、角を直角に折りたい経路だけ、これで渡す"""
 
 
+class EdgeBendPath(MiterPath):
+    """カーブのセルの折れ線: 辺から直線で入り、45 度の斜めを通って、もう一方の辺へ直線で出る 4 点（外, 折れ点, 折れ点, 外。#1882）。
+    断面はどの点でもタイルの辺に平行に置く。直線の部分は直線のセルと同じ幅、斜めの部分は斜めのセルと同じ幅（DIAG_BALLAST）になり、
+    折れ点で段が出ない"""
+
+
+def edge_bend(a, b, reach):
+    """辺の中点 a・b（タイルの中心から）をつなぐ EdgeBendPath。reach は辺から折れ点までの長さ"""
+    a, b = Vector(a), Vector(b)
+    da, db = a.normalized(), b.normalized()
+    return EdgeBendPath([a + da * PATH_EXT, a - da * reach, b - db * reach, b + db * PATH_EXT])
+
+
 def _miter_normal(path, i):
     """MiterPath の頂点 i の断面の横向き（単位ベクトル）と、横幅の倍率（角の外側で 1/cos(折れ角の半分)）"""
+    if isinstance(path, EdgeBendPath):
+        t = (path[1] - path[0] if i < 2 else path[3] - path[2]).normalized()
+        return Vector((t.y, -t.x, 0)), 1.0
     ns = []
     if i > 0:
         t = (path[i] - path[i - 1]).normalized()

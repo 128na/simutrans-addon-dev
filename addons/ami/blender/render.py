@@ -1059,6 +1059,12 @@ _MAG_GUIDEWAY = {"spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True, "label":
                  "rise": R.MAG_WALL_RISE, "mat_skin": dict(TRACK_MAT_SKIN, **{R._M_WALL[0]: MAG_WALL_MAT}), "ex_switches": False,
                  "end_from_edge": END_FROM_EDGE,  # 行き止まりの手前/奥をタイルの中心から測る（線路と同じ）
                  "wall_foot": 1}  # 手前の壁の裾に基盤がのぞくのを隠す（#1287。線路の基盤の版と同じ）
+# 試し（#1882）: 環境変数 MAG_CORNER=bend でカーブのセルを、辺から直線で入って折れる形にする（sheetlib の curve_bend）。未指定は今の絵。
+# 0.46875 は画面で 3px。基準面の下げ（bed 2px = 0.3125）で折れ点が辺の外へ出ず、隣の壁の余り（TALL_PAD 0.15）も覆い、縦向きの角の壁の
+# 天端（幅 1.4px）が画素の列に載る位置が斜めのセルと同じになる長さ（0.5 では位相がずれて天端の明るい列が消えた）
+MAG_CORNER = {"": {}, "bend": {"curve_bend": 0.46875}}[os.environ.get("MAG_CORNER", "")]
+if MAG_CORNER:
+    _MAG_GUIDEWAY = {k: v for k, v in _MAG_GUIDEWAY.items() if k != "curve_end_stubs"} | MAG_CORNER  # 直線の部分が隣の壁の端を覆う
 # チューブ式: 床と側壁の高さのほかは超電導と同じ。側壁は線路の側壁と同じ高さなので、線路の _EDGE_WALLS をそのまま使う
 _MAG_TUBE = dict(_MAG_GUIDEWAY, track_parts=R.tube_track_parts(MAG_FLOOR_FINE, TUBE_GROOVE_MAT, TUBE_CURB_MAT), replace=_EDGE_WALLS,
                  rise=R.WALL_RISE, mat_skin=TRACK_MAT_SKIN | _TUBE_WALL_SKIN,
@@ -1076,7 +1082,7 @@ R.TRACK_PROFILES[MAGLEV_TUNNEL_KEY] = dict(_MAG_GUIDEWAY, sheet=catalog.MAGLEV_G
 R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)] = {
     "sheet": catalog.MAGLEV_GUIDE, "label": "E", "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": False, "groups": ("body",),
     "track_parts": R.guide_parts(MAG_GUIDE_MAT, MAG_COIL_PLATES), "front_row": sheet_rows.WALL_FRONT_ROW, "rise": R.GUIDE_RISE,
-    "diag_curves": True, "close": False, "ex_switches": False,
+    "diag_curves": True, "close": False, "ex_switches": False, **MAG_CORNER,
     # 0.5 は経路を動かさない値（始点はタイルの中心のまま）。指定があると行き止まりの手前/奥をタイルの中心から測る。側壁は端の壁まで
     # 延ばすので（track_parts の _to_end_wall。#684）、無いと経路の中ほどから測って、w・n の行き止まりの奥の側壁が手前の絵に入る
     "end_from_edge": 0.5}

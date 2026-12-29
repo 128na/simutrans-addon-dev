@@ -24,6 +24,7 @@ from sheet_rows import (  # 行の並びの唯一の定義（dat を書く側も
 from .core import (  # noqa: F401
     ALPHA_THRESHOLD,
     _extent_centre,
+    edge_bend,
     CELL,
     CLIP_PAD,
     LAYOUT,
@@ -1666,10 +1667,15 @@ def _track_sheet(profile="new"):
         # 斜めのセルとの違いは、基盤の壁の無い側を削らないことだけ（_diag_open_cut は近い斜めの分け合うタイル用）。
         # 複線の直角の曲がりでは、内側の線のカーブのタイルの外側半分が、外側の線の直線の基盤とつながる（削ると草の三角が残った）
         fresh = {"curve_sw": (S, W), "curve_nw": (N, W), "curve_ne": (N, E), "curve_se": (S, E)}
-        keep_curves = prof.get("curve_cells") or prof.get("diag_curve_cells")
+        keep_curves = prof.get("curve_cells") or prof.get("diag_curve_cells") or prof.get("curve_bend")
         jobs = {k: ((v[0], [straight(*fresh[v[0]], ext=2.5)], v[2]) if v[0].startswith("curve_") else
                     (v[0], swap(v[1]), v[2], *[swap(r) for r in v[3:]]) if prof.get("diag_curves") else v)
                 for k, v in jobs.items() if keep_curves or not v[0].startswith("curve_")}
+        # prof["curve_bend"]（無くてよい。辺から折れ点までの長さ）: カーブのセルを、辺から直線で入って 45 度に折れる形（edge_bend）にする。
+        # 基準面の下げ（bed 2px）で直線は辺を横切る点が辺に沿って動くが、画面で縦向きの斜め（sw・ne）は自分の線の上を滑るだけで動かず、
+        # 直線のセルとの継ぎ目に左右逆向きの 2px の段が出た。直線の部分は隣の直線のセルと同じ点を通る（#1882）
+        if prof.get("curve_bend"):
+            jobs = {k: (v[0], [edge_bend(*fresh[v[0]], prof["curve_bend"])], v[2]) if v[0] in fresh else v for k, v in jobs.items()}
         diag_of = {id(p): n for n, p in diag_paths.values()}
     if "only" in prof:
         jobs = {k: v for k, v in jobs.items() if v[0] in prof["only"]}
@@ -1713,7 +1719,7 @@ def _track_sheet(profile="new"):
             clear_models()
             # 画面で横向きの斜め（nw・se）は下げ幅を半分にする（datum_move の div）。斜めは横幅も細くする。
             # diag_curves のカーブのセル（curve_cells）は斜めのセルと同じ形
-            shape = name.replace("curve_", "diag_") if diag_of and name.startswith("curve_") else name
+            shape = name.replace("curve_", "diag_") if diag_of and name.startswith("curve_") and not prof.get("curve_bend") else name
             div = 2 if shape in ("diag_nw", "diag_se", "close1") else 1
             widths = diag_widths if shape.startswith(("diag_", "close")) else None
             # 架線の柱・梁（catenary_support）は経路ごとには作らない（分岐・十字に経路ごとの門を作らない。トロリ線は通常の絵では全部の経路、分岐の絵では走行面の経路）。
@@ -1804,6 +1810,9 @@ def _track_sheet(profile="new"):
                 for ob in [ob for ob in obs if ob.name.startswith("pier")]:
                     obs.remove(ob)
                     bpy.data.objects.remove(ob, do_unlink=True)
+            if prof.get("curve_bend") and name in ("curve_sw", "curve_ne") and prof.get("cull_diag_wall_ends"):
+                for ob in kept:  # 画面で縦向きの斜めの側壁と同じく、切り口から見える裏面を描かない（横幅の倍率では見分けられない）
+                    ob["cull_back"] = True
             mask_slope = slope
             kb = (widths or {}).get("bed", 1.0)
             trim_end_walls(kept, paths, kb, datum_move(prof["datums"]["bed"], slope, div))
