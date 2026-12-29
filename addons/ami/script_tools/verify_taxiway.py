@@ -12,6 +12,8 @@
 - turn: 場面を 90・180・270 度回して敷き、クリックした結果の形（升の位置とつながる向き）が、回した表と同じ（奥・手前は向きで入れ替わるので役の種類だけ比べる）。
 - remove: Ctrl を押したクリックで、路肩が全部外れ、誘導路は残る。
 - cap: 上限（150 升）を超える長い誘導路（まっすぐと 45 度の階段）を、離れた升を何回かクリックして敷いた結果が、上限を外した道具の 1 回と同じ。
+- runway: 口が両側にある・滑走路の端に口がある・滑走路が十字に交わる・つながらない 2 本の誘導路の場面で、滑走路のまっすぐの升の両脇に全部路肩があり、
+  2 本を押す順を入れ替えても同じで、Ctrl のクリックで路肩が全部外れる。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
 違いがあれば終了コード 1。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
@@ -34,7 +36,7 @@ P = "ami_taxiway_shoulder_"
 RUNWAY_PLAIN = tuple("ami_runway_shoulder_" + s for s in ("ew_n", "ew_s", "ns_w", "ns_e"))
 SCENE_07_EXTRA = {(2, 11), (2, 12), (3, 11), (3, 12)}   # 場面の端で手本だけが路肩を 1 升延ばす所
 SKIP = {25}
-STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "size"]
+STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "size"]
 
 HELP = '''function g(x, y) { return coord3d(x, y, square_x(x, y).get_ground_tile().z); }
 function lay(n, x0, y0, x1, y1, c) { local e = command_x.build_way(player_x(0), g(x0, y0), g(x1, y1), way_desc_x(n), c == 1); if (e != null) print("lay " + n + " " + x0 + "," + y0 + " " + e); }
@@ -270,6 +272,33 @@ def stage_cap(g):
     g.check("cap（分けて敷いた結果と 1 回）", diff(res[0], res[1]))
 
 
+def stage_runway(g):
+    def lay(n, ox, oy, pts):
+        return "".join(f'lay("{n}", {ox + a}, {oy + b}, {ox + c}, {oy + d}, 0);\n' for (a, b), (c, d) in zip(pts, pts[1:]))
+    res = []
+    for k, order in enumerate(((0, 1), (1, 0))):
+        ox, oy = 300 + 60 * k, 800
+        code = lay("ami_runway_large", ox, oy, [(0, 0), (34, 0)]) + lay("ami_runway_large", ox, oy, [(18, -8), (18, 8)])
+        # A: x=8 の両側の直角の口と、南側の端（x=0）の口。B: 北側の、滑走路から直に斜めの口
+        a = [[(8, 0), (8, -6)], [(8, 0), (8, 6)], [(0, 0), (0, 5)]]
+        b = [(28, 0), (28, -1), (27, -1), (27, -2), (26, -2), (26, -3), (25, -3), (25, -4)]
+        code += "".join(lay(LARGE, ox, oy, pts) for pts in a) + lay(LARGE, ox, oy, b)
+        clicks = [(8, -3), (26, -2)]
+        got = g.run(code + click([clicks[i] for i in order], ox, oy), ox, oy, 40)
+        res.append(got)
+        missing = []
+        for (x, y), (n, r) in got.items():
+            if "runway_large" not in n:
+                continue
+            for axis, sides in ((E | W, (N, S)), (N | S, (E, W))):
+                if r & axis == axis:
+                    missing += [(x, y, d) for d in sides if (x + D[d][0], y + D[d][1]) not in got]
+        g.check(f"runway {k}: 脇の抜け", missing)
+        left = g.run(click(clicks, ox, oy, 2) + click(clicks, ox, oy, 2), ox, oy, 40)
+        g.check(f"runway {k}: Ctrl で外れる", [(p, n) for p, (n, r) in left.items() if is_shoulder(n)])
+    g.check("runway: 押す順を入れ替えても同じ", diff(res[0], res[1]))
+
+
 def stage_size(g):
     """まっすぐと 45 度を含む長い 1 本の誘導路（直線の列を 20 升おきに折り返す）"""
     for k, n in enumerate((50, 200, 500)):
@@ -312,6 +341,8 @@ def main():
             stage_turn(g, sc)
         if "cap" in stages:
             stage_cap(g)
+        if "runway" in stages:
+            stage_runway(g)
         if "size" in stages:
             stage_size(g)
     finally:
