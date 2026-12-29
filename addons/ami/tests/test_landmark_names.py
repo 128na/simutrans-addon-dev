@@ -76,7 +76,22 @@ class LandmarkNames(unittest.TestCase):
                 compat_pairs(bad)
         self.assertEqual(compat_pairs("# x\na\nb\n# y\nc\nd\n"), [("a", "b"), ("c", "d")])
 
+    def test_new_names_add_only_the_group(self):
+        for old, new in L.RENAMES.items():
+            old = old.replace("ami_embankment_", "ami_embank_", 1)
+            tail = old[len("ami_"):]
+            group = L.group(new)
+            self.assertEqual(new, f"ami_{group}_{tail.removeprefix(group + '_')}", old)
+
+    def test_old_names_are_gone_from_every_dat(self):
+        """本体は、古い名前の物がどの種類でも pak にあると読み替えない。ある物を古い名前に書くと、その物まで読み替える"""
+        for folder in ("src", "src256"):
+            self.assertEqual(sorted(({*L.RENAMES, *L.REPLACED_WAYS}) & dat_names(folder)), [], folder)
+
     def test_replaced_ways_end_in_a_way_that_stays(self):
+        self.assertEqual(sorted(L.REPLACED_WAYS), sorted(
+            [f"ami_sidewalk_gate_romon_{d}" for d in "nesw"] + [f"ami_sidewalk_gate_romon_white_{d}" for d in "nesw"]
+            + [f"ami_sidewalk_torii_{c}" for c in ("red", "stone", "wood")]))  # #1822 で消した 11 物
         names = dat_names("src")
         self.assertEqual(sorted(set(L.REPLACED_WAYS.values()) - names), [])
 
