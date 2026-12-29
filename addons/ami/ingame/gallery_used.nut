@@ -11,7 +11,8 @@ local VIEWS = [];
 function seen(x, y, z) {
   foreach (v in VIEWS) {
     local f = v[2], dx = x - v[0], dy = y - v[1], dz = z - square_x(v[0], v[1]).get_ground_tile().z;
-    local sx = 1200 + (dx - dy) * 64 * f / 100, sy = 700 + ((dx + dy) * 32 - dz * 16) * f / 100;
+    // 画面の絵はこの式より下に出る（等倍で約 30px、3/4 で約 40px。空港の下の端の畑と、駅の下の端の停留所で確かめた）。足さないと画面の外の物まで数える
+    local sx = 1200 + (dx - dy) * 64 * f / 100, sy = 700 + ((dx + dy) * 32 - dz * 16) * f / 100 + (f == 100 ? 30 : 40);
     if (sx >= v[3] && sx < v[3] + v[5] && sy >= v[4] && sy < v[4] + v[6]) return true;
   }
   return false;
@@ -31,7 +32,7 @@ for (local y = Y0; y <= Y1; y++) for (local x = X0; x <= X1; x++) {
     if (t == null || !t.is_valid() || !seen(x, y, z)) continue;
     foreach (o in t.get_objects()) {
       local type = o.get_type();
-      if (type >= 64 && type < 96) continue;   // 動く物（歩行者・車・船・飛行機。obj_t の車両の予約の範囲）。車両は下で編成から数える
+      if (type >= 64 && type < 82) continue;   // 動く物（歩行者・車・船・飛行機。obj_t の車両の予約の範囲）。車両は下で編成から数える
       if (type == 20) continue;   // 橋脚（obj_t::pillar）。橋の一部で、橋の床の名前で数える
       local name = null;
       // 踏切は get_desc が無いので、2 本の道の名前を返す（名前は pack/gallery_page.py が組み立てる）
