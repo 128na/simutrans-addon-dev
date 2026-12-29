@@ -241,14 +241,19 @@ def switch_differs(item):
 
 
 def crossing_ways(item, ctx):
-    """踏切の名前から 2 本の way（beta_check.nut の check_crossing と同じ分け方）"""
+    """踏切の名前から 2 本の way（beta_check.nut の check_crossing と同じ分け方）。分けられない名前は ValueError"""
     rest = item["name"].removeprefix("ami_crossing_")
-    canal = rest.endswith("_canal")
-    cut = len(rest) - 6 if canal else rest.find("_road_")
-    if cut < 0:
-        cut = rest.find("_rail_")
-    way0 = ctx.tables["CARRIER"]["water"] if canal else "ami_" + rest[:cut]
-    other = rest[:cut] if canal else rest[cut + 1:]
+    suffix = next((s for s in check_beta.WATER_SUFFIXES if rest.endswith(s)), None)
+    if suffix:  # 水路の踏切: 運河とその写し（_canal_fast）は運び手の水の way、暗渠（_ditch。#1802）は用水路
+        way0 = "ami_canal_ditch" if suffix == "_ditch" else ctx.tables["CARRIER"]["water"]
+        other = rest[:-len(suffix)]
+    else:
+        cut = rest.find("_road_")
+        if cut < 0:
+            cut = rest.find("_rail_")
+        if cut < 0:
+            raise ValueError(f"踏切の名前を道 2 本に分けられない: {item['name']}")
+        way0, other = "ami_" + rest[:cut], rest[cut + 1:]
     return way0, "ami_" + ("sidewalk_road" if other == "road_sidewalk" else other)
 
 
