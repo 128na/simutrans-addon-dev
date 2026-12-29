@@ -45,6 +45,9 @@
      ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。起動の前に、そのポートが空くまで待つ（#606。
      前の回のゲームが閉じきる前に次の回を流しても「ポート使用中」で止まらない）。待っても空かないときは、使っているプロセスを出して止まる。
 最後に、各手順の時刻と撮った画像の場所を出す（PR に書く流した記録の元）。ゲームのログは work/shoot_<ポート>.log。
+Windows では、この道具が強制終了されても（道具の Python だけでも、子ごとでも）、撮影の bash とゲームは一緒に止まる
+（起こす物を「閉じたら中を止める」Job に入れる。#1900）。EXIT の後始末は走らないので、写し work/parallel/<ポート>/ は残り、次の回が消してから作り直す。
+Linux では何もしない。
 見本の nut が check（敷けていないか期待と違う物がある）を返したら、撮り終えた後にその行を出して終了コード 1 で終わる（#487）。
 ng など ok・check で始まらない返り値は、撮る前に「撮影が失敗」で止まる。
 """
@@ -67,6 +70,7 @@ CODE_DIRS = (os.path.join(REPO, "tools", "blender"), os.path.join(HERE, "blender
 sys.path[:0] = [os.path.join(HERE, "blender"), os.path.join(REPO, "tools", "blender")]
 import catalog  # noqa: E402  踏切の組（Blender なしで読める）
 import icon_info  # noqa: E402  アイコンの札の字の確かめ（描く前。#896）
+import render_slots  # noqa: E402  親と一緒に子を止める Job（#1900）
 from donor_dat import DONOR_DAT  # noqa: E402
 import mcp_result  # noqa: E402  見本の報告の読み方（このスクリプトと同じ ingame/）
 # 重なる下の way（対象の名前 glob → 名前）。ラウンドアバウトは一般道路の上に重ねる（ingame/scenic_sample.nut）
@@ -668,6 +672,9 @@ def main():
         ignore = ignore_code_set(a.ignore_code, a.family)
     except ValueError as e:
         ap.error(f"--ignore-code {e}")
+    # この道具が強制終了されても、起こした bash とゲームを残さない（起動役が先に終わったゲームも Job には入っている）。ほかの OS では何もしない
+    if not render_slots.kill_children_with_parent() and os.name == "nt":
+        say("警告: Job に入れられない。この道具を強制終了すると、ゲームが残りうる")
     src = "src" if a.size == 128 else "src256"
     dist = "dist" if a.size == 128 else "dist256"
     out = a.out or f"work/shoot{a.size}"

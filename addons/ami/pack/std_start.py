@@ -6,6 +6,7 @@
 （読むだけ）にして、addons/pak128/ には渡した pak だけを入れる。-set_workdir で写しを使う。
 ウィンドウは最小化・非アクティブで起動する（ingame/launch_min.py と同じ指定。最前面を奪わない）。--wait 秒の間落ちず、ログに FATAL ERROR が無く、
 addons の pak を読んで起動の画面まで進んでいれば 0、それ以外は 1。起動したゲームは必ず終了し、写しは消す（ジャンクションを先に外す）。
+この道具が強制終了されても、ゲームは一緒に止まる（「閉じたら中を止める」Job に入れる。#1900）。写しは残り、次の回が消してから作る。
 """
 import argparse
 import ctypes
@@ -15,6 +16,9 @@ import shutil
 import subprocess
 import sys
 import time
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
+import render_slots  # noqa: E402  親と一緒に子を止める Job（#1900）
 
 SW_SHOWMINNOACTIVE = 7  # 最小化して、アクティブにしない
 # 写さずにジャンクションにするフォルダ（本家の中身を読むだけ）
@@ -147,6 +151,8 @@ def main(argv=None):
             sys.exit(f"[std_start] pak が無い: {p}")
     if not os.path.isfile(os.path.join(a.game_dir, a.exe)):
         sys.exit(f"[std_start] 本家の実行ファイルが無い: {os.path.join(a.game_dir, a.exe)}")
+    if not render_slots.kill_children_with_parent():
+        print("[std_start] 警告: Job に入れられない。この道具を強制終了すると、ゲームが残りうる")
     ok, message = check(a.game_dir, a.paks, a.work, a.wait, a.exe)
     print(f"[std_start] {'ok' if ok else 'NG'}: {message}")
     sys.exit(0 if ok else 1)
