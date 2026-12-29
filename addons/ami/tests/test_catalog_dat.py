@@ -261,6 +261,7 @@ class SidewalkToriiTest(unittest.TestCase):
         for name, (cost, maintenance) in values.items():
             d = dats[name]
             self.assertEqual((d["waytype"], d["topspeed"], d["cost"], d["maintenance"]), ("water", "1", cost, maintenance), name)
+            self.assertEqual({k for k in ("icon", "cursor") if k in d}, set(), name)  # 道具の一覧に出さない（#1822）
             self.assertEqual({k: v for k, v in d.items() if k.startswith("image")}, walk, name)
             want = {}
             for season, ns, ew in ((0, 2, 3), (1, 4, 5)):

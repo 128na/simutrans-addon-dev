@@ -161,9 +161,8 @@ function shrine() {
   // 鳥居の道の敷石は ami_sidewalk なので、参道はそれにそろえる
   local ST = "ami_sidewalk";
   way(ST, 8, 0, 8, -6); way(ST, 7, -6, 9, -6); way(SW, 8, 1, 8, 0); way(ST, 8, 0, 8, -1);
-  // 平らな所の鳥居は標識、石段の上は歩道の way の版（標識は坂で柱が割れる。#1595）
+  // 鳥居は平らな所の標識だけ（標識は坂で柱が割れるので、石段には置かない。#1595・#1822）
   foreach (y in [0, -4]) sign("ami_sign_torii_red", 8, y);
-  way("ami_sidewalk_torii_red", 8, -3, 8, -3);
   house("ami_shrine_red", 8, -7); house("ami_chozuya_red", 6, -6, 1);
   foreach (q in [["ami_grove_deep", 6, -7, 1], ["ami_grove_bright", 7, -7, 0], ["ami_grove_bright", 9, -7, 1], ["ami_grove_deep", 10, -7, 0], ["ami_shrubbery_azalea", 10, -6, 0]]) house(q[0], q[1], q[2], q[3]);
   foreach (q in [["front", 8, -1], ["back", 8, -2], ["front", 8, -3], ["back", 8, -5], ["front", 7, -6], ["front", 9, -6]]) obj("ami_sidewalk_lantern_kasuga_" + q[0], q[1], q[2], q[1], q[2]);

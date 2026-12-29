@@ -31,10 +31,8 @@ foreach (p in [{x0 = 0, v = "wood", torii = "wood"}, {x0 = 12, v = "red", torii 
         }
   local px = x0 + 5;
   report += r("path", command_x.build_way(pl, c(px, 14), c(px, 4, 2), sw, true));
-  // 平らな参道は標識、石段（y=7）は歩道の way の版（標識は坂で柱が割れる。#1595）
+  // 鳥居は平らな参道の標識だけ（標識は坂で柱が割れるので、石段（y=7）には置かない。#1595・#1822）
   foreach (y in [14, 9]) report += r("torii " + y, command_x.build_sign_at(pl, c(px, y), TS["ami_sign_torii_" + p.torii]));
-  local q = top(px, 7), qc = coord3d(q.x, q.y, q.z);
-  report += r("torii step", command_x.build_way(pl, qc, qc, way_desc_x("ami_sidewalk_torii_" + p.torii), true));
   house("ami_shrine_" + p.v, px, 3, 0);
   house("ami_chozuya_" + p.v, px - 2, 5, 1);
   local groves = ["ami_grove_deep", "ami_grove_bright"];

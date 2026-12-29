@@ -151,7 +151,7 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = HIGH_MARK if "_scenic_275_high" in name else SCENIC_MARK
         if name in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 右下に材の字（参道の鳥居の歩道と同じ）
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIGN_TORII[name][0]]
-            info["tag"] = SIGN_TAG  # 敷石の歩道の版（ami_sidewalk_torii_*）と絵が同じなので、右上に「標」
+            info["tag"] = SIGN_TAG  # 道の版の鳥居（ami_sidewalk_torii_*。今は一覧に出さない。#1822）と絵が同じだった頃からの字
         if name in catalog.ROADSIGN_MAST_LIGHTS:  # 4・6 車線向けの信号機（#1144）: 柱の立つ側。柱の無い物は左上「柱」と右下「無」（カーソルの札にも出す）
             side = catalog.ROADSIGN_MAST_LIGHTS[name]
             info["icon_mark"] = info["plate_mark"] = MAST_MARK[side]

@@ -788,11 +788,11 @@ ami_road_trunk_tunnel
 ami_sidewalk
 歩道（灰色の敷石）（AMI）
 ami_sidewalk_torii_red
-鳥居の歩道（朱塗り・石段と雪の参道用）（AMI）
+鳥居の歩道（朱塗り・旧）（AMI）
 ami_sidewalk_torii_stone
-鳥居の歩道（石・石段と雪の参道用）（AMI）
+鳥居の歩道（石・旧）（AMI）
 ami_sidewalk_torii_wood
-鳥居の歩道（素木・石段と雪の参道用）（AMI）
+鳥居の歩道（素木・旧）（AMI）
 ami_sidewalk_gate_romon_n
 楼門（北・奥）（AMI）
 ami_sidewalk_gate_romon_e
