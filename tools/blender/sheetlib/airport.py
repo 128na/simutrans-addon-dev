@@ -946,7 +946,6 @@ FIRST_LEG = {"e": "n", "w": "s", "n": "e", "s": "w"}     # T 字の無い向き�
 DIAGONAL_OUT = {"ne": ((-1, 0), (0, 1)), "sw": ((1, 0), (0, -1)), "nw": ((1, 0), (0, 1)), "se": ((-1, 0), (0, -1))}
 HALF_BAND = 0.5 + TX_W
 MOUTH = (0.47, HALF_BAND + 0.04)   # 枝の口で塗る、斜めの中心線からの距離の範囲
-DOT_W = 0.04                       # 点線を隠すために塗る、路肩の升の側の幅（升）
 
 
 def _diagonal_signed(key, u, v):
@@ -1067,13 +1066,6 @@ def _switch_cells(name, kind, key, snow):
     def mouth_piece():
         return _piece(step, mouth, snow, wheel=lambda u, v: np.abs((v if across_v else u) % 1 - 0.5))
 
-    def dots(tile, edge):
-        def colour(u, v):
-            if (math.floor(u), math.floor(v)) != tile or not stripe(u, v, 0.5, HALF_BAND):
-                return None
-            return SHOULDER if abs((v if across_v else u) - edge) <= DOT_W else None
-        return _piece(tile, colour, snow)
-
     mid = 0.5 * math.cos(math.pi / 4)
     lamps = [("window_lit2", a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, 2, 1) for t in (0.25, 0.75)]
     lamps.append(("window_lit2", (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 2, 1))
@@ -1081,14 +1073,7 @@ def _switch_cells(name, kind, key, snow):
     apron = kind == "taxiway_apron"   # エプロン版は斜めの路肩の帯が無いので、口を塗らない
     base = [_piece((0, 0), junction, snow, wheel=lambda u, v: np.minimum(_segment_distance(u, v, a, c), _segment_distance(u, v, p, q)))]
     back = _compose(name, base + ([] if apron else [mouth_piece()]), lamps)
-    front = []
-    if not apron:
-        if branch in "se":
-            front = [mouth_piece()]
-        else:
-            for side, edge in ((-1, 0), (1, 1)):   # 枝の道の両脇の路肩の升
-                tile = (step[0], side) if across_v else (side, step[1])
-                front.append(dots(tile, edge))
+    front = [mouth_piece()] if not apron and branch in "se" else []
     return back, _compose(name + "_front", front)
 
 
