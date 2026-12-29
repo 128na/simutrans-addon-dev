@@ -183,13 +183,14 @@
 | `command_x.build_station` で AMI の搭乗待合（`ami_airport_lounge`）を建てる向き | 駐機場がある側の ribi を渡す（待合が駐機場の西なら東 = 2） | 台本 `addons/ami/ingame/airport_international_sample.nut`。ゲームで確認（OTRPv64、2026-12-28、#1768） |
 | 同じマスに、同じ速さの way-object を重ねて建てる | Ctrl を押さない建設（`command_x.build_wayobj`）では置き換わらない（前の物が残る） | ゲームで確認（同上） |
 | `command_x.build_bridge`（始点と終点）と `command_x.build_bridge_at`（端の 1 点） | `build_bridge` は Ctrl を押して架けた形で、高い橋を先に選ぶ（岸の上に坂を作って上げる）。`build_bridge_at` は道の端を 1 回押して架けた形（Ctrl なし）。橋の上の way の違いは [AMI の道路の作り](../../addons/ami/docs/objects/road.md) | 本体の `script/api/api_command.cc` の `build_bridge`（フラグ 2 = Ctrl）・`build_bridge_at`（0）、`simtool.cc` の `tool_build_bridge_t::do_work`、`bauer/brueckenbauer.cc` の `find_end_pos` の `high_bridge`（OTRP-KUTAv6 の `c0e87f65a`、コードの読み）。岸の坂はゲームで確認（2026-12-27、OTRPv64、#1594） |
+| 1 行に複数の呼び出しがある行の途中に `//` コメントを足す | コメントは行末まで効くので、後ろの呼び出しが黙って消える（返り値は `ok` のまま）。コメントは行頭の行に書く | `addons/ami/ingame/` の台本で起きた（2026-12-29、#1849 の前の作業。この行では再現させていない） |
 
 ## 21. 地図の物を数えるときに漏れる物
 
 | 物 | 挙動と数え方 | 根拠 |
 |---|---|---|
 | 車庫の中の編成の車両 | タイルの物にならないので、`tile_x::get_objects` を回しても出ない。`world.get_convoy_list()` の編成の `get_vehicles()`（`vehicle_desc_x` の並び）で名前を読む。保存して開き直した後も出る | 本体の `simdepot.cc` の `append_vehicle`（タイルに置かない。OTRP-KUTAv6 の c0e87f65a）。`addons/ami/ingame/save_compare.sh` を v1.18 → v1.18.1 の pak で流し、ロープウェイの車両 2 両が前後で出た（2026-12-27、#1637） |
-| 送電線の電線（`powerline_x`） | `get_desc` が無く、`get_name` はどの種類も「Leitung」。種類は script から読めないので、升の位置で数える。開くときに pak に名前の無い送電線は、ログに「Unknown powerline <名前> replaced by <名前>」の警告が出て、代わりの送電線になる | `obj/leitung2.h` の `get_name`、`obj/leitung2.cc` の `leitung_t::rdwr`、`script/api/api_map_objects.cc`（OTRP-KUTAv6 の c0e87f65a、コードの読み。2026-12-27、#1637） |
+| 送電線の電線（`powerline_x`） | `get_desc` が無く、`get_name` はどの種類も「Leitung」。種類は script から読めないので、升の位置で数える。公開ページの「使った物」（`addons/ami/ingame/gallery_used.nut`）では、テーマが敷いた名前を `gallery_shots.sh` の `POWERLINES` で渡す（2026-12-29、#1849）。開くときに pak に名前の無い送電線は、ログに「Unknown powerline <名前> replaced by <名前>」の警告が出て、代わりの送電線になる | `obj/leitung2.h` の `get_name`、`obj/leitung2.cc` の `leitung_t::rdwr`、`script/api/api_map_objects.cc`（OTRP-KUTAv6 の c0e87f65a、コードの読み。2026-12-27、#1637） |
 | 踏切（`mo_crossing`）と橋脚（`get_type()` が 20） | `get_desc` が無い。踏切の名前は、同じマスの 2 本の way の名前から組み立てる（`addons/ami/pack/gallery_page.py` の `crossing_name`。AMI の道どうし（水路の暗渠は `get_way(wt_water)`）のときだけ）。橋脚は橋の床の desc で数える | ゲームで確認（2026-12-29、#1824。`addon_check` の v64） |
 
 ## 22. 建設の窓の名前の絞り込みと、メニューからの開き方

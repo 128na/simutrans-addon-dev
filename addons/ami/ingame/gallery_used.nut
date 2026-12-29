@@ -1,4 +1,4 @@
-// 公開ページの景観の見本（#1824）の「使った物」を、敷いた地図の範囲から集める（ingame/gallery_shots.sh が次の 5 行を置き換えて流す）。
+// 公開ページの景観の見本（#1824）の「使った物」を、敷いた地図の範囲から集める（ingame/gallery_shots.sh が次の行を置き換えて流す）。
 // 頁の画像に写っている物だけを数える。VIEWS は画像ごとの [中心の x, y, 倍率×100, 切り出しの左, 上, 幅, 高さ]。画面は 2400x1400。
 // 返り値は "ok;<種類>|<dat の名前>|<画面の名前>|<数>;..."。画面の名前は pak128 の物の表示に使う（住宅・商店と木は頁で数だけにするので空）。
 // 歩行者と自家用車は数えない。車両は world の編成の一覧から数える。
@@ -7,6 +7,7 @@ local Y0 = 0;
 local X1 = 0;
 local Y1 = 0;
 local VIEWS = [];
+local POWERLINES = [];
 local CX = 1200, CY = 700;   // 画面の中心（画面の大きさの半分）
 // マスの中心が、どれかの画像の切り出しに入るか。gui.jump は中心のマスを画面の中央に置く（pak128 の等倍は 1 マスの幅 128・高さ 1 段 16）
 function seen(x, y, z) {
@@ -46,6 +47,8 @@ for (local y = Y0; y <= Y1; y++) for (local x = X0; x <= X1; x++) {
         add("crossing", names[0] + "+" + names[1]);
         continue;
       }
+      // 送電線はスクリプトから desc を引けない（powerline_x に get_desc が無い）ので、テーマが敷いた名前（POWERLINES）を、画像に 1 本でも写れば数える
+      if (type == mo_powerline && POWERLINES.len() > 0) { foreach (p in POWERLINES) add("obj", p); continue; }
       // 名前の読めない物は黙って落とさず返し、pack/gallery_page.py で失敗にする
       try { name = o.get_desc().get_name(); } catch (e) { add("unknown", "type" + type); continue; }
       add(type == mo_tree ? "tree" : "obj", name);
