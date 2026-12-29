@@ -114,6 +114,15 @@ class TaxiwayBendTest(unittest.TestCase):
                     a0, a1 = int((halves[0] & outside).sum()), int((halves[1] & outside).sum())   # 塗る画素の外の端は描いた絵の透けで決まるので、三角の中だけを比べる
                     self.assertAlmostEqual(a0, a1, delta=0.05 * a0)
 
+    def test_shoulder_wedge_offsets(self):
+        """T 字の手前の絵は、外側の路肩では升の幅の半分ずらして描き、offset で戻す（#1865）"""
+        with mock.patch.object(sys, "path", [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender")] + sys.path):
+            import ami_dat
+        for side, arm, col, x in (("back", "new", 1, -128), ("back", "nsw", 2, 0), ("front", "nse", 0, -128), ("front", "sew", 3, 0)):
+            with mock.patch.object(ami_dat.sheet_settings, "SCALE", 1):
+                text = ami_dat.airport_dat_text(f"ami_taxiway_shoulder_outer_{side}", "x")
+            self.assertIn(f"frontimage[{arm}][0]=x.3.{col},{x},-32", text)
+
     def test_only_the_back_end_has_bend_front_images(self):
         with mock.patch.object(sys, "path", [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender")] + sys.path):
             import ami_dat
