@@ -1,7 +1,8 @@
 // 斜張橋に見せる way（ami_stayed_*）を、高架の本線の両脇に 7 タイル分置く。手本は ingame/stayed.nut（地形を凹凸にして敷き、平らに戻す）。
 // クリックしたタイルの、地面より上に way（種類・名前は問わない。道路なら道路の飾り、それ以外は線路の飾り）が無ければ、何も無い地面とみなして、
-// 高架の本線（キーなしで線路の東西、Shift で道路、Ctrl で南北）と橋脚を 7 タイル（橋と同じ長さ）敷いてから飾る。クリックしたタイルが、7 タイルの真ん中（本線の真ん中）。
-// ある場合は、その本線（7 タイルが同じ向き・同じ種類で続くこと）の両脇に飾るだけで、本線は敷かない。
+// 高架の本線（キーなしで線路の東西、Shift で道路、Ctrl で南北）を 7 タイル（橋と同じ長さ）敷いてから飾る。橋脚は敷かない（斜張橋は桁を吊る橋。#1907）。
+// クリックしたタイルが、7 タイルの真ん中（本線の真ん中）。
+// ある場合は、その本線（7 タイルが同じ向き・同じ種類で続くこと）の両脇に飾るだけで、本線は敷かない。橋の下に橋脚があれば、消さずに撤去を案内する。
 // 置く前に、両脇 2 列ずつ（本線の列を除く）と、前後 1 タイルが平らな空き地であることを確かめる。
 // 地形は、置く間だけ上げて、置いたあとに平らに戻す。戻りきらなかった所があれば、その座標を返す。
 // 土台の段と坂は、手本（stayed.nut）・tools/blender/sheet_rows.py の STAYED_BASES と対
@@ -91,14 +92,12 @@ function ami_scene(pos, keys) {
     if (fresh && l == 0 && ami_ground_way(t) != null) return "道や線路がある（" + p[0] + "," + p[1] + "）。何も無い地面か、高架の本線の上をクリックする";
   }
   if (fresh) {
-    // 本線と橋脚を地面の高さで敷く（高架の way は、本体が高架の高さに載せる）
-    local hd = way_desc_x(rail ? "ami_rail_ballast_elev_single" : "ami_road_general_elev_single"), pd = way_desc_x(rail ? "ami_pier_rail" : "ami_pier_road");
-    if (!hd.is_valid() || !pd.is_valid()) return "AMI の pak に高架の本線か橋脚が入っていない";
+    // 本線を地面の高さで敷く（高架の way は、本体が高架の高さに載せる）
+    local hd = way_desc_x(rail ? "ami_rail_ballast_elev_single" : "ami_road_general_elev_single");
+    if (!hd.is_valid()) return "AMI の pak に高架の本線が入っていない";
     local a = P(0, 0), b = P(6, 0);
     local r1 = command_x.build_way(ami_pl, coord3d(a[0], a[1], gz0), coord3d(b[0], b[1], gz0), hd, true);
     if (r1 != null) return "高架の本線を敷けなかった: " + r1;
-    local r2 = command_x.build_way(ami_pl, coord3d(a[0], a[1], gz0), coord3d(b[0], b[1], gz0), pd, true);
-    if (r2 != null) return "橋脚を置けなかった（本線は敷いてある）: " + r2;
     for (local h = 1; h <= 12 && hw == null; h++) { hz = gz0 + h; hw = ami_host_at(pos.x, pos.y, hz); }
     if (hw == null) return "高架の本線を敷いたが、見つけられなかった";
     w = hw[0];
@@ -121,5 +120,12 @@ function ami_scene(pos, keys) {
   }
   if (bad != "") return "地面が平らに戻りきらなかった所がある:" + bad + "。地形ツールで平らにする" + (e == "" ? "" : "。途中の失敗:" + e);
   if (e != "") return "置けなかった所がある:" + e;
+  // 橋の下に前からある橋脚は、ユーザーの物なので消さない
+  local piers = "";
+  for (local i = 0; i < 7; i++) {
+    local p = P(i, 0), n = ami_ground_way(square_x(p[0], p[1]).get_ground_tile());
+    if (n != null && n.find("pier") != null) piers += " (" + p[0] + "," + p[1] + ")";
+  }
+  if (piers != "") return "斜張橋を置いた。橋の下の橋脚は要らないので撤去する:" + piers;
   return null;
 }

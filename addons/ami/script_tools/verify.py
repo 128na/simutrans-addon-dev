@@ -213,10 +213,21 @@ def run_stayed(name, c, k):
     pier = "ami_pier_rail" if "rail" in wname else "ami_pier_road"
     m = c.get("long", 0)
     ex, ey = (m if a[1] == b[1] else 0), (m if a[0] == b[0] else 0)
-    base = "".join(f'command_x.build_way(player_x(0), coord3d({a[0] + dx - ex}, {a[1] + dy - ey}, 0), coord3d({b[0] + dx + ex}, {b[1] + dy + ey}, 0), way_desc_x("{n}"), true);\n' for n in (wname, pier))
+    def way(n, p, q):
+        return f'command_x.build_way(player_x(0), coord3d({p[0]}, {p[1]}, 0), coord3d({q[0]}, {q[1]}, 0), way_desc_x("{n}"), true);\n'
+
+    # 手本は橋の前後に 3 マスの高架（橋脚つき）を持つ。橋の下の 7 マスには橋脚が無い（#1907）
+    ux, uy = (1, 0) if a[1] == b[1] else (0, 1)
+    p0, p1 = (a[0] + dx - ex, a[1] + dy - ey), (b[0] + dx + ex, b[1] + dy + ey)
+    q0, q1 = (a[0] + dx - 3 * ux, a[1] + dy - 3 * uy), (b[0] + dx + 3 * ux, b[1] + dy + 3 * uy)
+    piers = way(pier, q0, (a[0] + dx - ux, a[1] + dy - uy)) + way(pier, (b[0] + dx + ux, b[1] + dy + uy), q1)
+    after = ""
     if not c.get("fresh"):
-        mcp(base + 'return "ok";')
-    code = strip(tool) + "\n" + DUMP_S + f"local r = work(player_x(0), coord3d({bx}, {by}, {c['bz']}), {c['keys']});\nreturn (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_s({bx - 5}, {by - 5}, 11, 11);"
+        mcp(way(wname, p0 if m else q0, p1 if m else q1) + ("" if m else piers) + 'return "ok";')
+    else:
+        # 前後の高架は、ツールが 7 マスを敷いた後に足す（先に敷くと、前後の 1 マスに way があると言って置かない）
+        after = way(wname, q0, (a[0] + dx, a[1] + dy)) + way(wname, (b[0] + dx, b[1] + dy), q1) + piers
+    code = strip(tool) + "\n" + DUMP_S + f"local r = work(player_x(0), coord3d({bx}, {by}, {c['bz']}), {c['keys']});\n{after}return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_s({bx - 5}, {by - 5}, 11, 11);"
     got = mcp(code)
     head, _, dump = got.partition("\n")
     diff = [f"  手本 {r}  /  ツール {g}" for r, g in zip(ref.strip().split("\n"), dump.strip().split("\n")) if r != g]
