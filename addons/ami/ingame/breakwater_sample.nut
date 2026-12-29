@@ -53,19 +53,19 @@ foreach (o in ORIGINS) {
     if (n == 0 || n == 4) continue;
     local w = walled(x, y, n) ? "wall_" : "";
     if (n == 2) stop("ami_quay_" + w + "stop", x, y);
-    else if (n == 3) house("ami_quay_" + w + "corner", x, y, !nw ? 0 : (!sw ? 1 : (!se ? 2 : 3)));
-    else house("ami_quay_" + w + "inner", x, y, se ? 0 : (ne ? 1 : (nw ? 2 : 3)));
+    else if (n == 3) house("ami_port_quay_" + w + "corner", x, y, !nw ? 0 : (!sw ? 1 : (!se ? 2 : 3)));
+    else house("ami_port_quay_" + w + "inner", x, y, se ? 0 : (ne ? 1 : (nw ? 2 : 3)));
     if (tile(x, y).find_object(mo_building) == null) report += "建物が無い " + x + "," + y + "\n";
   }
-  house("ami_lighthouse_red", 5, 8, 0); house("ami_lighthouse_white", 14, 8, 0);
-  foreach (t in [["ami_lighthouse_red", 5], ["ami_lighthouse_white", 14]]) {
+  house("ami_port_lighthouse_red", 5, 8, 0); house("ami_port_lighthouse_white", 14, 8, 0);
+  foreach (t in [["ami_port_lighthouse_red", 5], ["ami_port_lighthouse_white", 14]]) {
     local b = tile(t[1], 8).find_object(mo_building);
     if (b == null || b.get_desc().get_name() != t[0]) report += "灯台が無い " + t[0] + "\n";
   }
   // 港の口: 向かい合う堤の先端に赤と白
-  house("ami_lighthouse_red", 30, 21, 0); house("ami_lighthouse_white", 37, 21, 0);
+  house("ami_port_lighthouse_red", 30, 21, 0); house("ami_port_lighthouse_white", 37, 21, 0);
   // 灯台の 4 向き（左から 0〜3）。上が赤、下が白
-  for (local d = 0; d < 4; d++) { house("ami_lighthouse_red", 40 + 2 * d, -7, d); house("ami_lighthouse_white", 40 + 2 * d, -5, d); }
+  for (local d = 0; d < 4; d++) { house("ami_port_lighthouse_red", 40 + 2 * d, -7, d); house("ami_port_lighthouse_white", 40 + 2 * d, -5, d); }
   local towers = [[30, 21], [37, 21]];
   for (local d = 0; d < 4; d++) { towers.append([40 + 2 * d, -7]); towers.append([40 + 2 * d, -5]); }
   foreach (p in towers) if (tile(p[0], p[1]).find_object(mo_building) == null) report += "灯台が無い " + p[0] + "," + p[1] + "\n";

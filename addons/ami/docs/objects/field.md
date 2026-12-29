@@ -4,10 +4,10 @@
 
 | 名前 | 中身 |
 |---|---|
-| `ami_field_leaf` | 葉物の畑。太い畝に丸い株、3 列に 1 列は育ちの遅い低い畝 |
-| `ami_field_negi` | ネギ畑。高い畝と深い溝、春はネギ坊主 |
-| `ami_field_soil` | 土の畝の畑。春・夏・秋は小さい芽 |
-| `ami_tea_field` | 茶畑。丸く刈り込んだ畝。両側に田と同じ畦 |
+| `ami_farm_field_leaf` | 葉物の畑。太い畝に丸い株、3 列に 1 列は育ちの遅い低い畝 |
+| `ami_farm_field_negi` | ネギ畑。高い畝と深い溝、春はネギ坊主 |
+| `ami_farm_field_soil` | 土の畝の畑。春・夏・秋は小さい芽 |
+| `ami_farm_tea_field` | 茶畑。丸く刈り込んだ畝。両側に田と同じ畦 |
 
 - すべて 1×1、`type=cur`・`passengers=0`・`chance=0`・`maintenance=0`。端の版は無い
 - 向き 0・2 は畝が東西に長い、1・3 は南北。向き 2・3 は 0・1 と同じ絵

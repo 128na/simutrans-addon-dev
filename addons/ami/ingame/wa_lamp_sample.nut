@@ -58,11 +58,11 @@ function sando() {
   obj(KA + "front", 40, 2, 40, 9); obj(KA + "back", 42, 2, 42, 9);
   local TS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) TS[d.get_name()] <- d;
   foreach (y in [6, 7]) tr("torii " + y, @() command_x.build_sign_at(pl, g(41, y), TS.ami_sign_torii_red));
-  house("ami_shrine_wood", 41, 1, 0); house("ami_chozuya_wood", 40, 1, 0);
+  house("ami_temple_shrine_wood", 41, 1, 0); house("ami_temple_chozuya_wood", 40, 1, 0);
 }
 // 温泉街: 東西の車道の両脇に行灯、その外に旅館
 function onsen() {
-  local IN = ["ami_ryokan_2f", "ami_ryokan_3f", "ami_ryokan_garden", "ami_ryokan_copper"];
+  local IN = ["ami_onsen_ryokan_2f", "ami_onsen_ryokan_3f", "ami_onsen_ryokan_garden", "ami_onsen_ryokan_copper"];
   way(SW, 34, 14, 46, 14); way(GEN, 34, 15, 46, 15); way(SW, 34, 16, 46, 16);
   obj(AN + "front", 34, 14, 46, 14); obj(AN + "back", 34, 16, 46, 16);
   for (local x = 35; x <= 45; x += 2) { house(IN[(x / 2) % 4], x, 13, 0); house(IN[(x / 2 + 2) % 4], x, 17, 2); }

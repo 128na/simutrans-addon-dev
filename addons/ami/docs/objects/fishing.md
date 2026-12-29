@@ -6,15 +6,15 @@
 
 | 名前 | 作り（`fishing.py`） | 足元 |
 |---|---|---|
-| `ami_fishing_net` / `…_net_grass` | 網干し場（丸太の架けに網を垂らす。`net_a`） | 舗装 / 草地 |
-| `ami_fishing_pots` | 蛸壺と浮標（`gear_b`） | 舗装 |
-| `ami_fishing_boxes` | 魚箱の山と浮子（`gear_a`） | 舗装 |
-| `ami_fishing_wooden_boat` / `…_wooden_boat_grass` | 引き揚げた木の和船と巻揚機（`boat_a`） | 舗装 / 草地 |
-| `ami_fishing_boat` | 引き揚げた沿岸の漁船（白い船体に青の線。`boat_c`） | 舗装 |
-| `ami_fishing_kei_truck` | 白い軽トラック。荷台に青い箱 1 個と、後ろに空き箱 2 段（`harbor_work.py`。#1691） | 舗装 |
-| `ami_fishing_forklift` | くすんだ橙のフォークリフトと、魚箱を積んだパレット（`harbor_work.py`。#1691） | 舗装 |
-| `ami_fishing_banya` / `…_banya_grass` | 番屋（焼けた板壁と瓦の切妻。`fishing_sheds.py`。#1658） | 舗装 / 草地 |
-| `ami_fishing_gear_shed` / `…_gear_shed_grass` | 漁具倉庫（あせた青緑の波板の片流れ、奥に網と浮子。`fishing_sheds.py`。#1658） | 舗装 / 草地 |
+| `ami_port_fishing_net` / `…_net_grass` | 網干し場（丸太の架けに網を垂らす。`net_a`） | 舗装 / 草地 |
+| `ami_port_fishing_pots` | 蛸壺と浮標（`gear_b`） | 舗装 |
+| `ami_port_fishing_boxes` | 魚箱の山と浮子（`gear_a`） | 舗装 |
+| `ami_port_fishing_wooden_boat` / `…_wooden_boat_grass` | 引き揚げた木の和船と巻揚機（`boat_a`） | 舗装 / 草地 |
+| `ami_port_fishing_boat` | 引き揚げた沿岸の漁船（白い船体に青の線。`boat_c`） | 舗装 |
+| `ami_port_fishing_kei_truck` | 白い軽トラック。荷台に青い箱 1 個と、後ろに空き箱 2 段（`harbor_work.py`。#1691） | 舗装 |
+| `ami_port_fishing_forklift` | くすんだ橙のフォークリフトと、魚箱を積んだパレット（`harbor_work.py`。#1691） | 舗装 |
+| `ami_port_fishing_banya` / `…_banya_grass` | 番屋（焼けた板壁と瓦の切妻。`fishing_sheds.py`。#1658） | 舗装 / 草地 |
+| `ami_port_fishing_gear_shed` / `…_gear_shed_grass` | 漁具倉庫（あせた青緑の波板の片流れ、奥に網と浮子。`fishing_sheds.py`。#1658） | 舗装 / 草地 |
 
 ## 作り方と決めたこと
 

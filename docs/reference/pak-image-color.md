@@ -126,7 +126,7 @@ AMI の今の値（2026-12-25、シート全体の不透明の画素、アイコ
 | 地面の道路（粒を入れた後。#1350） | `ami_road_trunk_elev_single` | 61% |
 | 空港の舗装（粒を入れた後。#1375） | `ami_apron`・`ami_taxiway_large`・`ami_runway_large`・`ami_air_stop_large` | 26・40・41・36%（粒を入れる前は 14・8・15・28%） |
 | 高架の躯体・橋脚・壁 | `ami_rail_concrete_elev_center`・`ami_pier_road_elev`・`ami_wall_rail_center_catenary` | 40・34・50% |
-| 建物 | `ami_viaduct_shop_a`・`ami_hangar_3x3`（かまぼこ屋根） | 59・35% |
+| 建物 | `ami_plaza_viaduct_shop_a`・`ami_hangar_3x3`（かまぼこ屋根） | 59・35% |
 | 法面・ホーム・バラスト・歩道 | `ami_embankment_front`・`ami_rail_platform`・`ami_rail_ballast`・`ami_sidewalk_tile` | 79・54・62・68% |
 
 空港の舗装の目安と値（2026-12-25、#1375。直線か十字のセルの、その面の画素だけを `game_colors.py` の `differ` で数えた。夏 / 雪）:

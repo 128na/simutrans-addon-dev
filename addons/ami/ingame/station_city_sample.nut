@@ -105,7 +105,7 @@ function marks() {
 }
 // 高架下の建物（y=5。向き 0 = 南）
 local U = {};
-foreach (q in [["ami_viaduct_gate", 8, 10], ["ami_viaduct_shop_a", 2, 6, 12, 16, 18, -6, 28, 31], ["ami_viaduct_shop_b", 3, 5, 13, 15, -7, 29, 32], ["ami_viaduct_bicycle", 0, -1, 22, 23], ["ami_viaduct_bicycle_open", -3, -4, 25, 26]])
+foreach (q in [["ami_plaza_viaduct_gate", 8, 10], ["ami_plaza_viaduct_shop_a", 2, 6, 12, 16, 18, -6, 28, 31], ["ami_plaza_viaduct_shop_b", 3, 5, 13, 15, -7, 29, 32], ["ami_plaza_viaduct_bicycle", 0, -1, 22, 23], ["ami_plaza_viaduct_bicycle_open", -3, -4, 25, 26]])
   for (local i = 1; i < q.len(); i++) U[q[i]] <- q[0];
 function piers() {
   for (local y = 0; y <= 5; y++) for (local x = -25; x <= 36; x++) {
@@ -128,7 +128,7 @@ local BH = {};
 foreach (p in PARK_LOT) { BH[p[0] + ",-2"] <- true; BH[p[0] + ",-1"] <- true; }
 foreach (b in BUILDINGS) for (local i = 0; i < b[3]; i++) for (local j = 0; j < b[4]; j++) BH[(b[1] + i) + "," + (b[2] + j)] <- true;
 function stationhouses() {
-  foreach (p in PARK_LOT) { house("ami_parking_" + p[1], p[0], -2, 0, "0"); house("ami_parking_" + p[1], p[0], -1, 2, "0"); }
+  foreach (p in PARK_LOT) { house("ami_plaza_parking_" + p[1], p[0], -2, 0, "0"); house("ami_plaza_parking_" + p[1], p[0], -1, 2, "0"); }
   foreach (b in BUILDINGS) tr(b[0] + " " + b[1] + "," + b[2], @() command_x.build_station(pl, c(b[1], b[2]), building_desc_x(b[0])));
 }
 // 植え込みの区画（#1461）。西の広場の 4 つの花壇。[左上 x, y, 幅, 高さ]
@@ -136,7 +136,7 @@ local BEDS = [[-6, 9, 3, 2], [-1, 9, 3, 2], [-6, 13, 3, 2], [-1, 13, 3, 2]];
 local BEDH = {};
 foreach (b in BEDS) for (local i = 0; i < b[2]; i++) for (local j = 0; j < b[3]; j++) BEDH[(b[0] + i) + "," + (b[1] + j)] <- true;
 // 駅の建物とエレベーター棟のマス、植え込みのマスは舗装しない
-local DECK_EL = [["ami_deck_elevator_glass", 19, 12, 1], ["ami_deck_elevator_wall", 19, 7, 1]];
+local DECK_EL = [["ami_plaza_deck_elevator_glass", 19, 12, 1], ["ami_plaza_deck_elevator_wall", 19, 7, 1]];
 function hole_cells() {
   local h = {};
   foreach (k, v in BH) h[k] <- true;
@@ -160,11 +160,11 @@ function walks() {
 }
 // 植え込み: 手前と奥は草花、中はつつじと低木。向きを混ぜて、くり返しを目立たなくする
 function beds() {
-  local F = ["ami_flowerbed_mix_pink", "ami_flowerbed_block_yellow", "ami_flowerbed_mix_yellow", "ami_flowerbed_block_pink", "ami_flowerbed_tall_pink", "ami_flowerbed_tall_yellow"];
+  local F = ["ami_flora_flowerbed_mix_pink", "ami_flora_flowerbed_block_yellow", "ami_flora_flowerbed_mix_yellow", "ami_flora_flowerbed_block_pink", "ami_flora_flowerbed_tall_pink", "ami_flora_flowerbed_tall_yellow"];
   local n = 0;
   foreach (i, b in BEDS) for (local y = b[1]; y < b[1] + b[3]; y++) for (local x = b[0]; x < b[0] + b[2]; x++) {
     local k = n++;
-    local name = (x == b[0] + 1) ? (i % 2 == 0 ? "ami_shrubbery_azalea" : "ami_shrubbery_grass") : F[(x + 7 + y * 2 + i) % F.len()];
+    local name = (x == b[0] + 1) ? (i % 2 == 0 ? "ami_flora_shrubbery_azalea" : "ami_flora_shrubbery_grass") : F[(x + 7 + y * 2 + i) % F.len()];
     house(name, x, y, (x + y * 3 + 8) % 4, "0");
   }
 }
@@ -175,11 +175,11 @@ function plaza() {
   // 中の島: 西は植え込み、東は送迎の駐車場（奥の行）とタクシー待機場（手前の行）
   local CAR = ["car_a", "car_b", "car_c", "car_empty"], TAXI = ["taxi_a", "taxi_b", "taxi_a", "taxi_empty"];
   for (local i = 0; i < 4; i++) {
-    house("ami_parking_" + CAR[i], 10 + i, 10, 0, "0");
-    house("ami_parking_" + TAXI[i], 10 + i, 11, 2, "0");
+    house("ami_plaza_parking_" + CAR[i], 10 + i, 10, 0, "0");
+    house("ami_plaza_parking_" + TAXI[i], 10 + i, 11, 2, "0");
   }
-  house("ami_flowerbed_mix_yellow", 6, 10, 1, "0"); house("ami_shrubbery_grass", 7, 10, 2, "0");
-  house("ami_shrubbery_azalea", 6, 11, 0, "0"); house("ami_flowerbed_block_pink", 7, 11, 3, "0");
+  house("ami_flora_flowerbed_mix_yellow", 6, 10, 1, "0"); house("ami_flora_shrubbery_grass", 7, 10, 2, "0");
+  house("ami_flora_shrubbery_azalea", 6, 11, 0, "0"); house("ami_flora_flowerbed_block_pink", 7, 11, 3, "0");
   foreach (x in [8, 9]) way(SW, x, 9, x, 12);
   foreach (y in [10, 11]) way(SW, 8, y, 9, y);
 }
@@ -269,9 +269,9 @@ function park() {
   local x0 = -20, x1 = -3, y0 = 23, y1 = 37;
   way(SB, x0, PARK_PATHS_Y, x1 + 3, PARK_PATHS_Y);
   way(SB, PARK_PATHS_X, y0 - 1, PARK_PATHS_X, y1);
-  local GB = "ami_grove_bright", GD = "ami_grove_deep", GO = "ami_grove_open";
+  local GB = "ami_nature_grove_bright", GD = "ami_nature_grove_deep", GO = "ami_nature_grove_open";
   local lawn = [[-18, 25, -15, 27], [-8, 33, -5, 35]];
-  local SHRUB = ["ami_shrubbery_azalea", "ami_shrubbery_grass", "ami_flowerbed_mix_pink", "ami_flowerbed_tall_yellow"];
+  local SHRUB = ["ami_flora_shrubbery_azalea", "ami_flora_shrubbery_grass", "ami_flora_flowerbed_mix_pink", "ami_flora_flowerbed_tall_yellow"];
   for (local y = y0; y <= y1; y++) for (local x = x0; x <= x1; x++) {
     if (x == PARK_PATHS_X || y == PARK_PATHS_Y) continue;
     local open = false;
@@ -281,7 +281,7 @@ function park() {
     local rot = (x * 3 + y * 5 + 400) % 4;
     local lawnrim = false;
     foreach (l in lawn) if (x >= l[0] - 1 && y >= l[1] - 1 && x <= l[2] + 1 && y <= l[3] + 1) lawnrim = true;
-    if (open) { if ((x + y) % 5 == 0) house("ami_riverbed_grass", x, y, rot, "0"); continue; }
+    if (open) { if ((x + y) % 5 == 0) house("ami_nature_riverbed_grass", x, y, rot, "0"); continue; }
     // 園路の手前の側（x・y が大きい側）は低い植え込みだけにして、ベンチや案内板を木で隠さない
     if (near) { local k = (x * 7 + y * 11 + 800) % 6, front = x == PARK_PATHS_X + 1 || y == PARK_PATHS_Y + 1; house(front ? SHRUB[k % 4] : k < 4 ? SHRUB[k] : GO, x, y, rot, "0"); continue; }
     house(edge ? GD : lawnrim ? GO : GB, x, y, rot, "0");

@@ -67,7 +67,7 @@ class VerifyZip(unittest.TestCase):
             self.assertIn("照合 ok", self.run_main(args + ["--verify"]))
         with zipfile.ZipFile(os.path.join(self.tmp, "ami-t.zip")) as z:
             names = z.namelist()
-            expected = ["pak128/ami_rail.pak", "pak128/ami_road.pak", "ami_readme.txt", "ami_license.txt", "ami_lineup.txt"]
+            expected = ["pak128/ami_rail.pak", "pak128/ami_road.pak", "pak128/compat.tab", "pak128/compat_ami.tab", "ami_readme.txt", "ami_license.txt", "ami_lineup.txt"]
             expected += ["pak128/text/" + t for t in sorted(os.listdir(release.TEXTS))]
             expected += ["thumbnail.png"] + ["guide/" + os.path.basename(g) for g in release.guide_files()]
             self.assertEqual(names, expected + ["pak128/tool/x/tool.nut"])

@@ -65,19 +65,19 @@ function walks() {
   way("ami_sidewalk_tile", 4, 6, 4, 7); way("ami_sidewalk_tile", 2, 6, 2, 7);
 }
 function yard() {
-  house("ami_viaduct_bicycle", 5, 6); house("ami_machiya_board", 1, 6, 0);
+  house("ami_plaza_viaduct_bicycle", 5, 6); house("ami_town_machiya_board", 1, 6, 0);
   stop("small_classic_bus_stop", 3, 8);
 }
 // 町の家は AMI の町家・土蔵・農家（pak128 の洋風の家は日本の町に見えないので置かない。#1824）。向きは 0 が正面南、2 が正面北
-local MACHIYA = ["ami_machiya_plaster", "ami_machiya_board", "ami_machiya_low"];
-local FIELD = ["ami_field_leaf", "ami_field_negi", "ami_field_soil"];
+local MACHIYA = ["ami_town_machiya_plaster", "ami_town_machiya_board", "ami_town_machiya_low"];
+local FIELD = ["ami_farm_field_leaf", "ami_farm_field_negi", "ami_farm_field_soil"];
 // 通りに面した列。ところどころを土蔵・畑・木立にして、同じ屋根が並び続けないようにする
 function row(y, x0, x1, rot) {
   for (local x = x0; x <= x1; x++) {
     if (x == -3 || x == 9) continue;
     local k = (x * 7 + y * 11 + 500) % 13;
-    if (k == 0) house("ami_grove_bright", x, y, (x + y + 40) % 4);
-    else if (k == 1) house(x % 2 == 0 ? "ami_dozo_namako" : "ami_dozo_yakisugi", x, y, rot);
+    if (k == 0) house("ami_nature_grove_bright", x, y, (x + y + 40) % 4);
+    else if (k == 1) house(x % 2 == 0 ? "ami_town_dozo_namako" : "ami_town_dozo_yakisugi", x, y, rot);
     else if (k == 2) house(FIELD[(x + y + 60) % 3], x, y, 0);
     else house(MACHIYA[(x * 5 + y * 2 + 300) % 3], x, y, rot);
   }
@@ -88,25 +88,25 @@ function backs(y, x0, x1) {
     if (x == -3 || x == 9) continue;
     local k = (x * 5 + y * 7 + 500) % 9;
     if (k < 4) house(FIELD[(x / 2 + y + 60) % 3], x, y, 0);
-    else if (k < 6) house("ami_grove_bright", x, y, (x + y + 40) % 4);
-    else if (k == 6) house(x % 2 == 0 ? "ami_dozo_namako" : "ami_dozo_yakisugi", x, y, 0);
-    else if (k == 7) house("ami_farmhouse_tsushi", x, y, 0);
+    else if (k < 6) house("ami_nature_grove_bright", x, y, (x + y + 40) % 4);
+    else if (k == 6) house(x % 2 == 0 ? "ami_town_dozo_namako" : "ami_town_dozo_yakisugi", x, y, 0);
+    else if (k == 7) house("ami_farm_farmhouse_tsushi", x, y, 0);
   }
 }
 function town() {
   // 駅前の店
-  house("ami_shop_teahouse", -1, 7, 0); house("ami_shop_souvenir", 1, 9, 2); house("ami_shop_teahouse", 5, 9, 2); house("ami_shop_souvenir", 8, 9, 2);
-  foreach (x in [-2, 3, 7]) house("ami_machiya_plaster", x, 9, 2);
+  house("ami_town_shop_teahouse", -1, 7, 0); house("ami_town_shop_souvenir", 1, 9, 2); house("ami_town_shop_teahouse", 5, 9, 2); house("ami_town_shop_souvenir", 8, 9, 2);
+  foreach (x in [-2, 3, 7]) house("ami_town_machiya_plaster", x, 9, 2);
   row(7, -20, -4, 0); row(9, -20, -4, 2); row(12, -20, 8, 0); row(14, -20, 8, 2);
   backs(6, -20, -6); backs(10, -20, 8); backs(11, -20, 8); backs(15, -20, 14); backs(17, -20, 8);
   // 踏切の東の家と、川向こうの駅のまわり
   foreach (q in [[10, 7, 0], [10, 6, 0], [10, 2, 0], [8, 2, 0], [32, 2, 0], [32, 1, 0], [34, 6, 2], [32, 10, 0], [34, 16, 2], [32, -12, 0], [34, 2, 0], [34, 3, 0]])
     house(MACHIYA[(q[0] + q[1] + 300) % 3], q[0], q[1], q[2]);
-  house("ami_farmhouse_irimoya", 34, -13, 0); house("ami_farmhouse_irimoya", 34, 17, 0);
+  house("ami_farm_farmhouse_irimoya", 34, -13, 0); house("ami_farm_farmhouse_irimoya", 34, 17, 0);
 }
 // 木立は AMI の雑木林（pak128 の木は枯れ木のように見える種類が混じる。#1824）。空いた平地だけに置く（坂では土台の石垣が出る）
 function wood(x, y, w, h) {
-  local G = ["ami_grove_bright", "ami_grove_deep", "ami_grove_open"];
+  local G = ["ami_nature_grove_bright", "ami_nature_grove_deep", "ami_nature_grove_open"];
   for (local j = y; j < y + h; j++) for (local i = x; i < x + w; i++) {
     local t = square_x(OX + i, OY + j).get_ground_tile();
     if (t.get_slope() == 0 && !t.has_ways() && t.find_object(mo_building) == null && !t.is_water()) house(G[(i * 3 + j * 5 + 600) % 3], i, j, (i + j + 80) % 4);
@@ -127,20 +127,20 @@ function free(x, y) {
 }
 function paddy(x, y) {
   local b = square_x(OX + x, OY + y).get_ground_tile().find_object(mo_building);
-  return b != null && b.get_desc().get_name().find("ami_paddy") == 0;
+  return b != null && b.get_desc().get_name().find("ami_farm_paddy") == 0;
 }
 function fill(x0, x1, y0, y1) {
-  local F = ["ami_field_leaf", "ami_field_negi", "ami_field_soil"];
+  local F = ["ami_farm_field_leaf", "ami_farm_field_negi", "ami_farm_field_soil"];
   for (local y = y0; y <= y1; y++) for (local x = x0; x <= x1; x++) {
     if (!free(x, y)) continue;
     local bx = (x + 70) / 7, by = (y + 70) / 5, kind = (bx * 3 + by * 5) % 8;
     if (kind <= 4) {   // 田んぼ。区画の中で続く所の両端は、畦が 3 辺の版にする
       local w = x > x0 && (x + 69) / 7 == bx && paddy(x - 1, y), e = x < x1 && (x + 71) / 7 == bx && free(x + 1, y);
-      house(w && e ? "ami_paddy" : "ami_paddy_end", x, y, w ? 2 : 0);
+      house(w && e ? "ami_farm_paddy" : "ami_farm_paddy_end", x, y, w ? 2 : 0);
     }
     else if (kind == 5) house(F[(by + x / 3 + 70) % 3], x, y, 0);
-    else if (kind == 6) house((x * 3 + y + 300) % 11 == 0 ? "ami_farmhouse_tsushi" : (x + y * 5 + 500) % 13 == 0 ? "ami_dozo_yakisugi" : F[(by + x / 2 + 70) % 3], x, y, 0);
-    else house((x * x * 3 + y * 7 + x * y + 9000) % 11 == 0 ? "ami_farmhouse_tsushi" : "ami_grove_bright", x, y, (x + y + 80) % 4);
+    else if (kind == 6) house((x * 3 + y + 300) % 11 == 0 ? "ami_farm_farmhouse_tsushi" : (x + y * 5 + 500) % 13 == 0 ? "ami_town_dozo_yakisugi" : F[(by + x / 2 + 70) % 3], x, y, 0);
+    else house((x * x * 3 + y * 7 + x * y + 9000) % 11 == 0 ? "ami_farm_farmhouse_tsushi" : "ami_nature_grove_bright", x, y, (x + y + 80) % 4);
   }
 }
 function fields() {
@@ -171,7 +171,7 @@ function station() {
 }
 // 河原（河川敷の平らなマス）。隣と違う向き（絵の版）を置く。水際の坂には建てない
 function riverbed() {
-  local K = { a = "ami_riverbed_reed", s = "ami_riverbed_gravel", k = "ami_riverbed_grass" };
+  local K = { a = "ami_nature_riverbed_reed", s = "ami_nature_riverbed_gravel", k = "ami_nature_riverbed_grass" };
   local M = [[19, "kk.aassk.ssaakk.aas.kkaassk.kaassk.aakkss.kk"], [25, "ssaasssaassssaasssssaassssaassssaasssaasssaass"], [26, "kkaakk.kkaak.kkkssskk.aakkk.kaakk.kkaakk.kkaa"]];
   foreach (m in M) for (local y = Y0; y <= Y1; y++) {
     local i = (y - Y0) % m[1].len(), c = m[1].slice(i, i + 1);

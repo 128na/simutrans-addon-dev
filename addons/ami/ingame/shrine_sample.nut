@@ -33,14 +33,14 @@ foreach (p in [{x0 = 0, v = "wood", torii = "wood"}, {x0 = 12, v = "red", torii 
   report += r("path", command_x.build_way(pl, c(px, 14), c(px, 4, 2), sw, true));
   // 鳥居は平らな参道の標識だけ（標識は坂で柱が割れるので、石段（y=7）には置かない。#1595・#1822）
   foreach (y in [14, 9]) report += r("torii " + y, command_x.build_sign_at(pl, c(px, y), TS["ami_sign_torii_" + p.torii]));
-  house("ami_shrine_" + p.v, px, 3, 0);
-  house("ami_chozuya_" + p.v, px - 2, 5, 1);
-  local groves = ["ami_grove_deep", "ami_grove_bright"];
+  house("ami_temple_shrine_" + p.v, px, 3, 0);
+  house("ami_temple_chozuya_" + p.v, px - 2, 5, 1);
+  local groves = ["ami_nature_grove_deep", "ami_nature_grove_bright"];
   foreach (i, q in [[2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [2, 3], [2, 4], [8, 3], [8, 4], [8, 5], [8, 6], [2, 6], [3, 9], [3, 11], [7, 10], [7, 12]])
     house(groves[i % 2], x0 + q[0], q[1], i % 4 > 1 ? 1 : 0);
 }
 
-foreach (i, n in ["ami_shrine_wood", "ami_shrine_red", "ami_chozuya_wood", "ami_chozuya_red"])
+foreach (i, n in ["ami_temple_shrine_wood", "ami_temple_shrine_red", "ami_temple_chozuya_wood", "ami_temple_chozuya_red"])
   for (local rot = 0; rot < 4; rot++) house(n, 2 + 2 * rot, 18 + 2 * i, rot);
 
 gui.jump(c(5, 5, 2));

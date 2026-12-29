@@ -17,11 +17,11 @@ function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 function house(n, x, y, rot) { report += r(n + " " + x + "," + y, command_x(tool_build_house).work(pub, coord3d(OX + x, OY + y, square_x(OX + x, OY + y).get_ground_tile().z), "1" + rot + n)); }
 function road(x0, y0, x1, y1) { report += r("road", command_x.build_way(pl, c(x0, y0), c(x1, y1), way_desc_x("ami_road_local"), true)); }
-local RA = "ami_ryokan_2f";
-local RB = "ami_ryokan_3f";
-local RD = "ami_ryokan_copper";
-local FG = "ami_footbath_gable";
-local FP = "ami_footbath_pavilion";
+local RA = "ami_onsen_ryokan_2f";
+local RB = "ami_onsen_ryokan_3f";
+local RD = "ami_onsen_ryokan_copper";
+local FG = "ami_onsen_footbath_gable";
+local FP = "ami_onsen_footbath_pavilion";
 local DE = "ami_onsen_derrick";
 local WH = "ami_onsen_wellhouse";
 local SP = "ami_onsen_spring";

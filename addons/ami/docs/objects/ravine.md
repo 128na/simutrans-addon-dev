@@ -6,8 +6,8 @@
 |---|---|---|
 | 谷川（滝） | `ami_ravine_fall` | 坂の落ち口が 1 つ |
 | 谷川（段の滝） | `ami_ravine_cascade` | 1 段の坂で 2 つ、2 段の坂で 3 つに分けて落ちる |
-| 岩壁 | `ami_rock_cliff` | 片側が高い岩の壁と松。向き 4 つ |
-| 岩場 | `ami_rock_field` | 低い大石と低木。向き 0〜3 は並びの違い |
+| 岩壁 | `ami_nature_rock_cliff` | 片側が高い岩の壁と松。向き 4 つ |
+| 岩場 | `ami_nature_rock_field` | 低い大石と低木。向き 0〜3 は並びの違い |
 
 ## way
 

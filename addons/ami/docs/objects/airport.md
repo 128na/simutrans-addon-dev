@@ -80,7 +80,7 @@
 | `ami_ground_carts` | 手荷物の台車 3 両と牽引車 | 同上 |
 | `ami_ground_fuel` | 給油車と電源車 | 同上 |
 | `ami_ground_{stairs,carts,fuel}_stop` | 上の 3 つの停留所版。舗装を描かず、車と薄い影だけ（#1795） | `type=stop`・`waytype=air`・16 向き |
-| `ami_fire_station` | 消防車庫（20×14m・高さ 7m）と化学消防車 2 台 | `type=cur`（`passengers=1`。働く人だけが来る。#1765） |
+| `ami_civic_fire_station` | 消防車庫（20×14m・高さ 7m）と化学消防車 2 台 | `type=cur`（`passengers=1`。働く人だけが来る。#1765） |
 
 - どれも 1×1・4 向き・夏と雪。作業車は実寸の 1.2 倍で、升の片側の辺に寄せ（向き 0・1 は奥の辺、2・3 は手前の辺）、真ん中を空ける。車庫と消防車は等倍。
 - way-object にしなかった理由: way-object は 1 升に 1 つなので照明塔と重ねられず、雪の絵も持てない。建物は駅につながり、向きを選べて、雪の絵を持てる。

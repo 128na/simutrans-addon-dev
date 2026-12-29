@@ -20,7 +20,7 @@ local report = "";
 function r(n, v) { return v == null || v == "" ? "" : n + "=[" + v + "]\n"; }
 function top(x, y) { local t = square_x(OX + x, OY + y).get_ground_tile(); return coord3d(OX + x, OY + y, t.z); }
 function house(n, x, y, rot) { report += r(n + " " + x + "," + y, command_x(tool_build_house).work(pub, top(x, y), "1" + rot + n)); }
-local P = "ami_cedar_plantation", S = "ami_cedar_shrine";
+local P = "ami_nature_cedar_plantation", S = "ami_nature_cedar_shrine";
 function ver(x, y) { return (x * 3 + y * 7 + x * y) % 4; }
 function cedar(n, x, y) { house(n, x, y, ver(x, y)); }
 function firs(x, y) { for (local k = 0; k < 4; k++) report += r("tree083 " + x + "," + y, command_x(tool_plant_tree).work(pub, top(x, y), "11,tree083")); }
@@ -46,8 +46,8 @@ for (local y = 0; y <= 7; y++) for (local x = 27; x <= 40; x++) {
 }
 
 // C
-house("ami_shrine_wood", 33, 18, 0);
-house("ami_chozuya_wood", 31, 18, 1);
+house("ami_temple_shrine_wood", 33, 18, 0);
+house("ami_temple_chozuya_wood", 31, 18, 1);
 for (local y = 12; y <= 19; y++) for (local x = 27; x <= 40; x++) {
   if (y >= 17 && x >= 30 && x <= 36) continue;
   cedar(S, x, y);
@@ -55,13 +55,13 @@ for (local y = 12; y <= 19; y++) for (local x = 27; x <= 40; x++) {
 
 // D
 for (local y = 26; y <= 30; y++) for (local x = 0; x < 20; x++) cedar(y == 30 && x % 4 == 1 ? S : P, x, y);
-house("ami_farmhouse_irimoya", 2, 31, 0);
-house("ami_dozo_yakisugi", 5, 31, 0);
-house("ami_farmhouse_tsushi", 8, 31, 0);
-house("ami_dozo_namako", 10, 31, 0);
-house("ami_farmhouse_irimoya", 13, 31, 0);
-house("ami_dozo_yakisugi", 16, 31, 1);
-for (local y = 33; y <= 37; y++) for (local x = 0; x < 20; x++) house("ami_paddy", x, y, 0);
+house("ami_farm_farmhouse_irimoya", 2, 31, 0);
+house("ami_town_dozo_yakisugi", 5, 31, 0);
+house("ami_farm_farmhouse_tsushi", 8, 31, 0);
+house("ami_town_dozo_namako", 10, 31, 0);
+house("ami_farm_farmhouse_irimoya", 13, 31, 0);
+house("ami_town_dozo_yakisugi", 16, 31, 1);
+for (local y = 33; y <= 37; y++) for (local x = 0; x < 20; x++) house("ami_farm_paddy", x, y, 0);
 
 // E: 高架を杉林の中（y=29）と手前（y=34）に通す
 for (local y = 26; y <= 32; y++) for (local x = 27; x <= 40; x++) if (y != 29) cedar(P, x, y);

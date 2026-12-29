@@ -22,27 +22,27 @@ function house(n, x, y, rot = 0) {
   local b = tile(x, y).find_object(mo_building);
   if (b == null || b.get_desc().get_name() != n) report += "建物が違う " + n + " " + x + "," + y + "\n";
 }
-local NA = "ami_dozo_namako", YS = "ami_dozo_yakisugi";
+local NA = "ami_town_dozo_namako", YS = "ami_town_dozo_yakisugi";
 local RO = "ami_road_local";
 
 way("ami_rail_ballast", -3, 1, 20, 1);
 way(RO, -3, 12, 20, 12);
 for (local x = 0; x <= 14; x++) {
-  for (local y = 3; y <= 8; y++) house("ami_paddy", x, y, 0);
-  for (local y = 13; y <= 16; y++) house("ami_paddy", x, y, 0);
+  for (local y = 3; y <= 8; y++) house("ami_farm_paddy", x, y, 0);
+  for (local y = 13; y <= 16; y++) house("ami_farm_paddy", x, y, 0);
 }
 
 // 農家の集まり。町家を母屋に見立て、蔵を裏に置く
-house("ami_machiya_low", 3, 11, 0);    house(NA, 3, 10, 0);
-house("ami_machiya_board", 6, 11, 0);  house(YS, 5, 10, 0);
-house("ami_machiya_plaster", 9, 11, 0); house(YS, 10, 11, 1);
-house("ami_machiya_low", 12, 11, 0);   house(NA, 13, 10, 0);
+house("ami_town_machiya_low", 3, 11, 0);    house(NA, 3, 10, 0);
+house("ami_town_machiya_board", 6, 11, 0);  house(YS, 5, 10, 0);
+house("ami_town_machiya_plaster", 9, 11, 0); house(YS, 10, 11, 1);
+house("ami_town_machiya_low", 12, 11, 0);   house(NA, 13, 10, 0);
 foreach (i, q in [[0, 9], [1, 9], [2, 9], [4, 9], [6, 9], [7, 9], [8, 9], [11, 9], [12, 9], [14, 9], [0, 10], [1, 11], [7, 10], [14, 11]])
-  house(["ami_grove_deep", "ami_grove_bright", "ami_grove_open"][i % 3], q[0], q[1], i % 4);
+  house(["ami_nature_grove_deep", "ami_nature_grove_bright", "ami_nature_grove_open"][i % 3], q[0], q[1], i % 4);
 
 // 町並みの裏の蔵
 way(RO, -3, 22, 20, 22);
-foreach (i, n in ["ami_machiya_plaster", "ami_machiya_board", "ami_machiya_low", "ami_shop_souvenir", "ami_machiya_plaster", "ami_machiya_board"])
+foreach (i, n in ["ami_town_machiya_plaster", "ami_town_machiya_board", "ami_town_machiya_low", "ami_town_shop_souvenir", "ami_town_machiya_plaster", "ami_town_machiya_board"])
   house(n, 4 + i, 21, 0);
 house(NA, 5, 20, 0); house(NA, 8, 20, 0);
 

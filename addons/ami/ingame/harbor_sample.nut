@@ -101,8 +101,8 @@ function quay() {
     if ((y == 1 && x == 15) || (x == -3 && y == 3)) { todo.append([x, y, "ami_quay_boat_stop"]); continue; }
     // 岸壁の灯（#1659）: 内港の直線の岸に 4 マスおきに、灯つきの停留所の版を置く
     if (n == 2) todo.append([x, y, "ami_quay_" + (y == 1 && (x == 1 || x == 5 || x == 9 || x == 14) ? "light_" : w) + "stop"]);
-    else if (n == 3) house("ami_quay_" + w + "corner", x, y, !c[0] ? 0 : (!c[3] ? 1 : (!c[2] ? 2 : 3)));  // 出角: 水が 南東・北東・北西・南西
-    else house("ami_quay_" + w + "inner", x, y, c[2] ? 0 : (c[1] ? 1 : (c[0] ? 2 : 3)));
+    else if (n == 3) house("ami_port_quay_" + w + "corner", x, y, !c[0] ? 0 : (!c[3] ? 1 : (!c[2] ? 2 : 3)));  // 出角: 水が 南東・北東・北西・南西
+    else house("ami_port_quay_" + w + "inner", x, y, c[2] ? 0 : (c[1] ? 1 : (c[0] ? 2 : 3)));
   }
   while (todo.len() > 0) {
     local hit = null;
@@ -118,21 +118,21 @@ function breakwater() {
   way(CO, 18, -2, 18, -1); way(CO, 18, 2, 18, 4); way(CO, 18, 6, 18, 9); way(CO, 18, 9, 10, 9);
   way(CO, -2, 0, -2, 4);
   foreach (y in [0, 4]) obj("ami_sidewalk_light_quay", -2, y, -2, y);
-  house("ami_fishing_pots", 18, 0); house("ami_fishing_net", 18, 1); house("ami_fishing_boxes", 18, 5);
-  house("ami_lighthouse_red", 9, 9); house("ami_lighthouse_white", -2, 5);
+  house("ami_port_fishing_pots", 18, 0); house("ami_port_fishing_net", 18, 1); house("ami_port_fishing_boxes", 18, 5);
+  house("ami_port_lighthouse_red", 9, 9); house("ami_port_lighthouse_white", -2, 5);
 }
 // 荷さばき場と舗装のエプロン、漁具と引き揚げた船。建物は舗装を敷かないマスに建てる
 function yard() {
   way(CO, 5, 0, 7, 0); way(CO, 9, 0, 14, 0); way(CO, 5, -2, 5, 0); way(CO, 13, -1, 13, 0);
   way(CO, 3, 0, 3, -2); way(CO, 3, -1, 5, -1);
-  foreach (i, k in ["fish", "cart", "empty", "fish", "cart"]) house("ami_market_" + k, 6 + i, -1);
-  house("ami_fishing_kei_truck", 8, 0, 3); house("ami_parking_car_empty", 8, -2); house("ami_fishing_kei_truck", 9, -2, 1); house("ami_parking_car_empty", 10, -2);
-  house("ami_fishing_forklift", 11, -1);
+  foreach (i, k in ["fish", "cart", "empty", "fish", "cart"]) house("ami_port_market_" + k, 6 + i, -1);
+  house("ami_port_fishing_kei_truck", 8, 0, 3); house("ami_plaza_parking_car_empty", 8, -2); house("ami_port_fishing_kei_truck", 9, -2, 1); house("ami_plaza_parking_car_empty", 10, -2);
+  house("ami_port_fishing_forklift", 11, -1);
   // 番屋と漁具倉庫（#1658）
-  house("ami_fishing_gear_shed", 12, -1); house("ami_fishing_banya", 4, -2);
-  house("ami_fishing_boat", 2, -1, 1); house("ami_fishing_boat", 0, 0, 1); house("ami_fishing_wooden_boat", 1, 0, 1);
-  house("ami_fishing_net", 15, 0); house("ami_fishing_pots", 16, 0);
-  house("ami_fishing_net_grass", -2, -2); house("ami_fishing_net_grass", -1, -2); house("ami_fishing_wooden_boat_grass", -4, 0, 1);
+  house("ami_port_fishing_gear_shed", 12, -1); house("ami_port_fishing_banya", 4, -2);
+  house("ami_port_fishing_boat", 2, -1, 1); house("ami_port_fishing_boat", 0, 0, 1); house("ami_port_fishing_wooden_boat", 1, 0, 1);
+  house("ami_port_fishing_net", 15, 0); house("ami_port_fishing_pots", 16, 0);
+  house("ami_port_fishing_net_grass", -2, -2); house("ami_port_fishing_net_grass", -1, -2); house("ami_port_fishing_wooden_boat_grass", -4, 0, 1);
   works("old_fish_cannery", 15, -2);
 }
 function station() {
@@ -147,9 +147,9 @@ local TS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) TS[d.get
 function shrine() {
   way(ST, 17, -6, 17, -15); way(ST, 16, -15, 18, -15);
   foreach (y in [-7, -13]) tr("torii " + y, @() command_x.build_sign_at(pl, g(17, y), TS.ami_sign_torii_stone));
-  house("ami_shrine_wood", 17, -16); house("ami_chozuya_wood", 15, -15, 1);
+  house("ami_temple_shrine_wood", 17, -16); house("ami_temple_chozuya_wood", 15, -15, 1);
   foreach (q in [["front", -9], ["back", -10], ["front", -12]]) obj("ami_sidewalk_lantern_kasuga_" + q[0], 17, q[1], 17, q[1]);
-  foreach (q in [["ami_grove_deep", 15, -16, 1], ["ami_grove_bright", 16, -16, 0], ["ami_grove_deep", 18, -16, 1], ["ami_grove_deep", 19, -16, 0], ["ami_grove_bright", 19, -15, 2], ["ami_grove_deep", 16, -14, 0], ["ami_grove_open", 18, -14, 3], ["ami_grove_deep", 18, -11, 2], ["ami_grove_bright", 16, -11, 1], ["ami_grove_open", 18, -8, 1], ["ami_shrubbery_azalea", 16, -8, 1]]) house(q[0], q[1], q[2], q[3]);
+  foreach (q in [["ami_nature_grove_deep", 15, -16, 1], ["ami_nature_grove_bright", 16, -16, 0], ["ami_nature_grove_deep", 18, -16, 1], ["ami_nature_grove_deep", 19, -16, 0], ["ami_nature_grove_bright", 19, -15, 2], ["ami_nature_grove_deep", 16, -14, 0], ["ami_nature_grove_open", 18, -14, 3], ["ami_nature_grove_deep", 18, -11, 2], ["ami_nature_grove_bright", 16, -11, 1], ["ami_nature_grove_open", 18, -8, 1], ["ami_flora_shrubbery_azalea", 16, -8, 1]]) house(q[0], q[1], q[2], q[3]);
 }
 // 町の家。[名前, 向きの数]。黒・灰・茶の屋根の低い物
 local HS = [["RES_10_09", 4], ["RES_06_04", 4], ["RES_11_09", 4], ["RES_01_10", 4], ["RES_07_09", 4], ["RES_10_09", 4], ["RES_07_04", 4], ["RES_08_06", 4], ["RES_01_05", 4], ["RES_01_03", 4]];
