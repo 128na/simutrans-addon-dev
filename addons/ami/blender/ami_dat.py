@@ -566,7 +566,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
 MONORAIL_POWER_VALUES = dict(CATENARY_VALUES)
 # 懸垂式の柱（#1831）。本体の GUI は、同じか遅い way-object を Ctrl を押さないと置き換えない（wayobj_t::extend_wayobj）。
 # 給電（1100）のドラッグで非電化の柱が電化に変わるように柱は 1 下げ、給電の上を給電＋柱で張り替えられるように給電＋柱は 1 上げる
-MONORAIL_PILLAR_VALUES = dict(MONORAIL_POWER_VALUES, topspeed=MONORAIL_POWER_VALUES["topspeed"] - 1, cost=1000, maintenance=0)
+MONORAIL_PILLAR_VALUES = dict(MONORAIL_POWER_VALUES, topspeed=MONORAIL_POWER_VALUES["topspeed"] - 1, cost=1000, maintenance=1)
 MONORAIL_POWER_PILLAR_VALUES = dict(MONORAIL_POWER_VALUES, topspeed=MONORAIL_POWER_VALUES["topspeed"] + 1)
 # リニアのガイド（ami_maglev_guide。#371）: waytype=maglev_track・own_waytype=electrified_track（iss の linear_guide と同じく電化を兼ねる）。
 # 値は架線と同じ費用・維持費（ユーザーの判断 75）。topspeed は電化した編成の速さを縛るので、way（1200 km/h）より大きくする

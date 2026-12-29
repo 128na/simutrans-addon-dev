@@ -157,7 +157,9 @@ ami_monorail_suspended_elev_back monorail way 150 - elev 後 150後
 ami_monorail_suspended_elev_center monorail way 150 - elev 中 150中
 ami_monorail_suspended_elev_front monorail way 150 - elev 前 150前
 ami_monorail_suspended_front monorail way 150 - - 前 150前
+ami_monorail_suspended_pillar monorail wall 柱 - - - 柱
 ami_monorail_suspended_power monorail catenary - 稲妻 - - 稲妻
+ami_monorail_suspended_power_pillar monorail catenary 柱 稲妻 - - 稲妻+柱
 ami_narrow_ballast narrow way 60 - - - 60
 ami_narrow_ballast_tunnel narrow tunnel 60 - tunnel - 60
 ami_narrow_depot narrow depot 庫 - - - 庫
