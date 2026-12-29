@@ -2163,12 +2163,13 @@ def sign_torii_dat_text(name, material, road):
 
 
 def sign_gate_dat_text(name):
-    """楼門の標識（#1822。catalog.SIGN_GATES）。歩道用（waytype=water）。どの向きも同じ 1 枚を出し、no_foreground=1 で 2 枚重ねない（影が濃くなる）"""
-    out = _head(f"# AMI: {name}（CC BY 4.0）。楼門の標識（歩道に置き、下の路面を選べる）。シートは blender/render.py が描く（temple_gate.py。#1822）",
+    """楼門の標識（#1822・#1859。catalog.SIGN_GATES）。歩道用（waytype=water）。single_way=1 で 1 方向の標識にし、もう一度押すと反対の辺へ移る。
+    image[0..3] は 北・南・西・東の辺の絵。no_foreground=1 で 2 枚重ねない（T 字・十字で 2 方向になっても門は 1 つ）"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。楼門の標識（歩道に置き、下の路面を選べる。もう一度押すと反対の辺）。シートは blender/render.py が描く（temple_gate.py。#1822）",
                 "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=water"],
-                after=[f"cost={GATE_SIGN_COST}", "offset_left=0", "no_foreground=1",
+                after=[f"cost={GATE_SIGN_COST}", "offset_left=0", "no_foreground=1", "single_way=1",
                        f"icon=> {name}.0.0", f"cursor={name}.0.1,{ROADSIGN_OFFSET}"])
-    out += [f"image[{i}]={name}.0.{GATE_COLUMN},{ROADSIGN_OFFSET}" for i in range(4)]
+    out += [f"image[{i}]={name}.0.{GATE_COLUMN + i},{ROADSIGN_OFFSET}" for i in range(len(catalog.GATE_SIDES))]
     return NL.join(out) + NL
 
 
