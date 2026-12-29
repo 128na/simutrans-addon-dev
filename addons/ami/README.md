@@ -689,12 +689,20 @@ python -X utf8 checks/sweep_overlay.py --self-test
 - 前に見て「変えない」と決めた形は `checks/sweep_overlay.allow.tsv` に理由を付けて足し、直したら行を消す。行に当たった物と場面は丸ごと拾わないので、範囲は絞る
 - **拾えない物**: 同じ 1 枚の絵の中の色の崩れ・孤立した画素、長さ 14px 未満（か 8 画素未満）の欠け、細い線（架線・柱）の間、下の層との色の差が小さい所。車庫（口の向きと下の way の組を画面で見る）、車両、信号・標識、建物どうしの隣り合わせ、分岐の絵（`diagonal[close]`・分岐の追加画像）も見ない。地下表示の背景も再現しない。中央分離帯の 4 車線は 2 マスの組でなく同じマスに奥の壁を重ねる。斜め・坂のホームは見ない。踏切は夏だけ見る（dat の `[1]` は雪でなくアニメの 2 こま目）
 
+## pak の欠けと参照先の検査（#1843）
+
+`check.sh` が pak を作った後、ゲームも本体も使わずに pak を読む（`tools/ci/check_pak_refs.py`。所要は 1 秒ほど。手元の Windows でも動く）。
+
+- ノードの木がファイルの終わりでちょうど終わらなければ失敗にする（末尾の 1 バイトの欠けや、後ろの余り）
+- 参照（トンネルの `way=`、車両の貨物など）の相手が、一緒に置く pak に無ければ失敗にする。pak の外（pakset）にある相手は [`checks/pak_external.tab`](checks/pak_external.tab) に `<種類><タブ><名前><タブ><理由>` を足す。行が要らなくなったら失敗にする
+- `--self-test` で、末尾の欠け・半分・空・余り・参照先の名前の違いが失敗することを毎回確かめる
+
 ## 画面を出さない本体での読み込みの検査（#236）
 
 `check.sh` の最後（pak を作った後）で、画面を出さない OTRP 本体（Makefile の `BACKEND=posix`）に配る pak を読ませ、出力の文字列で失敗を見つける（`tools/ci/check_pak_load.py`。調査と判定の表は記録 [2026-11-24_headless-pak-load](../../docs/records/2026-11-24_headless-pak-load.md)）。
 
 - 種類別の pak（`dist/ami_*.pak`）を全部一緒に読み、全部入りの `ami.pak` は単独で読む（一緒に置くと名前が重複する）。pakset は本体の `tests/simutrans-test-base.zip`。所要は 1 回 3〜5 秒
-- 失敗にするのは、`FATAL ERROR`（参照切れ・ROOT の大きさ）・`ERROR:` で始まる行（空・壊れたファイルなど。画面がないことを知らせる `modal_dialogue` の行は除く）・`skipping unknown`・`is overlaid`・`Reading addon object data failed`・`sent query:`（使用状況の送信）など。時間切れ・合図なしの終了（異常終了）・渡した pak ごとの「読んだ」行が無いとき・使用状況を送らない印（`statistics log is not send.`）が無いときも失敗にする。見つけられない物（絵の画素・必須の絵の書き忘れなど）は記録の表のとおり（半分で切れた pak は、下の名前の一覧の比較が見つける）。見た目とつなぎ目は `addon_check` のゲームで見る
+- 失敗にするのは、`FATAL ERROR`（参照切れ・ROOT の大きさ）・`ERROR:` で始まる行（空・壊れたファイルなど。画面がないことを知らせる `modal_dialogue` の行は除く）・`skipping unknown`・`is overlaid`・`Reading addon object data failed`・`sent query:`（使用状況の送信）など。時間切れ・合図なしの終了（異常終了）・渡した pak ごとの「読んだ」行が無いとき・使用状況を送らない印（`statistics log is not send.`）が無いときも失敗にする。見つけられない物（絵の画素・必須の絵の書き忘れなど）は記録の表のとおり（半分で切れた pak は下の名前の比較と上の欠けの検査が、末尾が数バイト欠けた pak は欠けの検査が見つける）。見た目とつなぎ目は `addon_check` のゲームで見る
 - 検査の自己確認として、車両を持つ `ami_ropeway.pak` から壊した pak を作り、空・ROOT の大きさ・参照切れ・名前の重複・登録されない物・半分で切れた pak・余る物・名前の違い・車両の欠けのそれぞれで失敗することを、疑似の本体でのハング・すぐ終了・異常終了・合図なしの判定と合わせて毎回確かめる（`--self-test`）
 - **名前の比較（#245・#1843）**: `--makeobj makeobj` を渡すと、scenario（`tools/ci/pak_names_scenario/`）で、`makeobj list` の way・way-object・tunnel・bridge・roadsign・building・vehicle の名前を 1 つずつ本体に引く（`way_desc_x(名前).is_valid()` など）。引けない名前は「登録されていない」で失敗にする。出力に何も出さずに物を捨てる壊れ方（半分で切れた pak など）を見つける。crossing は本体に API が無いので比べない。道具の一覧に出す building は駅系と名所だけなので、ほかの building を足して「一覧に出ない」と出たら、直すのは scenario の側。調査は記録 [2026-11-24_pak-names-compare](../../docs/records/2026-11-24_pak-names-compare.md)
   - 引けるのに道具の一覧（`get_available_*` など）に出ない物（アイコンの無い way など）も失敗にする。わざと出さない物は [`checks/pak_hidden.tab`](checks/pak_hidden.tab) に `<種類><タブ><名前><タブ><理由>` を足す。一覧の物が道具の一覧に出るようになった・pak から無くなったときも失敗にする
