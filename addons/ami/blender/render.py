@@ -77,7 +77,7 @@
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
     src/ami_sidewalk_bridge_stairs.png       歩道橋（階段で高架の歩道へ上がる。中間と端 4 種、夏・雪と手前の絵。sidewalk_stairs_bridge.py。#1596）
-    src/ami_sign_gate_romon_<辺>.png        楼門の標識（辺は n・e・s・w。temple_gate.py。#1822）
+    src/ami_sign_gate_romon.png             楼門の標識（4 辺の絵を 1 枚のシートに。temple_gate.py。#1822・#1859）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
     src/ami_*_depot.png・ami_rail_yard.png・ami_rail_platform.png・ami_rail_turntable.png  車庫・ヤード・ホーム・転車台
@@ -2338,9 +2338,9 @@ for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
 # 歩道・広場の小物（ami_sign_plaza_<種類>。#1456）: 時計つきの案内板・ベンチ・幅の広い案内板（plaza_items.py）
 for _n, _k in catalog.PLAZA_ITEMS.items():
     SHEETS[_n] = (lambda n, k: lambda: plaza_items.sheet(n, k))(_n, _k)
-# 楼門の標識（ami_sign_gate_romon_<辺>。#1822。temple_gate.py）
-for _n, _s in catalog.SIGN_GATES.items():
-    SHEETS[_n] = (lambda n, s: lambda: temple_gate.sheet(n, s))(_n, _s)
+# 楼門の標識（ami_sign_gate_romon。#1822・#1859。temple_gate.py）
+for _n in catalog.SIGN_GATES:
+    SHEETS[_n] = (lambda n: lambda: temple_gate.sheet(n))(_n)
 # 鳥居の標識（ami_sign_torii_<材>[_road]。#1595。torii.py）
 for _n, (_k, _r) in catalog.SIGN_TORII.items():
     SHEETS[_n] = (lambda n, k, r: lambda: torii.sign_sheet(n, k, r))(_n, _k, _r)

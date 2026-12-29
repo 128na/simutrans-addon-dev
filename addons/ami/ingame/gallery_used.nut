@@ -35,6 +35,7 @@ for (local y = Y0; y <= Y1; y++) for (local x = X0; x <= X1; x++) {
     foreach (o in t.get_objects()) {
       local type = o.get_type();
       if (type >= 64 && type < 82) continue;   // 動く物（歩行者・車・船・飛行機。obj_t の車両の予約の範囲）。車両は下で編成から数える
+      if (type >= 3 && type <= 5) continue;   // 煙（wolke。車の排気）
       if (type == 20) continue;   // 橋脚（obj_t::pillar）。橋の一部で、橋の床の名前で数える
       if (deck && type == mo_way) continue;   // 橋の床に自動で入る道は描かれない（橋の速度から本体が選ぶ）
       local name = null;
