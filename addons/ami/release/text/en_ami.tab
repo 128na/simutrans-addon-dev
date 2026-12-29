@@ -961,6 +961,18 @@ ami_taxiway_shoulder_back
 Taxiway shoulder (north or west side) (AMI)
 ami_taxiway_shoulder_front
 Taxiway shoulder (south or east side) (AMI)
+ami_taxiway_shoulder_diag_nw
+Diagonal taxiway shoulder (upper side of a taxiway running across on screen) (AMI)
+ami_taxiway_shoulder_diag_ne
+Diagonal taxiway shoulder (right side of a taxiway running up-down on screen) (AMI)
+ami_taxiway_shoulder_diag_se
+Diagonal taxiway shoulder (lower side of a taxiway running across on screen) (AMI)
+ami_taxiway_shoulder_diag_sw
+Diagonal taxiway shoulder (left side of a taxiway running up-down on screen) (AMI)
+ami_taxiway_shoulder_acute_back
+Taxiway shoulder end at diagonal junction, sharp corner (north or west side) (AMI)
+ami_taxiway_shoulder_acute_front
+Taxiway shoulder end at diagonal junction, sharp corner (south or east side) (AMI)
 ami_taxiway_shoulder_outer_back
 Taxiway shoulder end at bend, outside (north or west side) (AMI)
 ami_taxiway_shoulder_outer_front
@@ -1189,6 +1201,14 @@ ami_runway_shoulder_ns_w
 Runway shoulder, west of N-S runway (AMI)
 ami_runway_shoulder_ns_e
 Runway shoulder, east of N-S runway (AMI)
+ami_runway_shoulder_acute_back
+Runway shoulder end at direct diagonal exit, sharp corner (north or west side) (AMI)
+ami_runway_shoulder_obtuse_back
+Runway shoulder end at direct diagonal exit, blunt corner (north or west side) (AMI)
+ami_runway_shoulder_acute_front
+Runway shoulder end at direct diagonal exit, sharp corner (south or east side) (AMI)
+ami_runway_shoulder_obtuse_front
+Runway shoulder end at direct diagonal exit, blunt corner (south or east side) (AMI)
 ami_runway_overrun
 Runway end (overrun; build next to a station) (AMI)
 ami_runway_approach_lights

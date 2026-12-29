@@ -191,7 +191,67 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[ns][0]", "frontimage[ns][0]"]]
     if d["name"] in catalog.POWER_SCENIC:  # 景観用の送電線（#1767）: 直線は電線だけなので、末端の受電設備の絵（南から電線が来る形）
         return [["image[s][0]"]]
+    if d["name"] in catalog.AIRPORT_EDGE_SHOULDERS:  # 斜めの誘導路の路肩（#1865）: 斜めの途中の升、端の 1 升の物はアイコンと同じ升
+        return [[f"{part}image[{edge_shoulder_scene(d['name'])[1]}][0]" for part in ("", "front")]]
     return [["image[ns][0]", "frontimage[ns][0]"]]
+
+
+# 斜めの誘導路の路肩の道（#1865）のアイコン: 誘導路・滑走路と隣の路肩を薄く敷き、その道が描く路肩をだいだい色にする（舗装と同じ灰色では、どこを描く物か分からない）
+EDGE_SHOULDER_TINT = np.array((255, 122, 40), np.float32) / 255
+EDGE_SHOULDER_FADE = 0.65     # 薄く敷く絵の濃さ
+EDGE_SHOULDER_SHRINK = 5
+
+
+def edge_shoulder_scene(name):
+    """（薄く敷く升 [(x, y, way, 絵のキー)], この道の絵のつながり方, この道を置く升）。端の 1 升の物は、東西の直線の誘導路（滑走路）の升から斜めが出る形で、原点の升に置く"""
+    kind, side = catalog.AIRPORT_EDGE_SHOULDERS[name]
+    taxi = catalog.AIRPORT_TAXIWAY
+    if kind == "diag":
+        first, second, at = {"nw": (("se", 0, 0), ("nw", 1, 0), (0, -1)), "se": (("se", 0, 0), ("nw", 1, 0), (1, 1)),
+                             "ne": (("ne", 0, 0), ("sw", 1, 0), (1, -1)), "sw": (("ne", 0, 0), ("sw", 1, 0), (0, 1))}[side]
+        step = -1 if side in ("nw", "se") else 1
+        under = [(x + k, y + step * k, taxi, f"diagonal[{r}][0]") for k in range(-4, 5) for r, x, y in (first, second)]
+        return under, side, [(at[0] + k, at[1] + step * k) for k in range(-4, 5)]
+    v = 1 if side == "back" else -1                      # 直線の誘導路のある側（奥の路肩の升から見て南）
+    obtuse, runway = kind == "rw_obtuse", kind.startswith("rw_")
+    line = catalog.AIRPORT_RUNWAY if runway else taxi
+    near, far = ((f"{catalog.PREFIX}runway_shoulder_ew_n", f"{catalog.PREFIX}runway_shoulder_ew_s") if runway else tuple(catalog.AIRPORT_SHOULDERS))[::v]
+    fork = 1 if obtuse else -2                           # 斜めの出る升
+    out, back = ("se", "nw") if v == 1 else ("ne", "sw")
+    under = [(x, v, line, "image[ew][0]" if x != fork else ("image[new][0]" if v == 1 else "image[sew][0]") if runway else "image[new1][0]" if v == 1 else "image[sew2][0]")
+             for x in range(-6, 7)]
+    under += [(x, 2 * v, far, "image[ew][0]") for x in range(-6, 7)]
+    under += [(x, 0, near, "image[ew][0]") for x in (range(-6, 0) if obtuse else range(1, 7))]
+    for k in range(5):
+        under += [(fork + k, -v * k, taxi, f"diagonal[{out}][0]"), (fork + k + 1, -v * k, taxi, f"diagonal[{back}][0]")]
+    return under, "w" if obtuse else "e", [(0, 0)]
+
+
+def edge_shoulder_picture(d, dats):
+    under, key, cells = edge_shoulder_scene(d["name"])
+    n = 6 * CELL
+    big = np.zeros((n, n, 4), np.float32)
+
+    def put_all(items, tint=False):
+        for x, y, dat, k in items:
+            if k in dat:
+                c = cell_rgba(*ref(dat[k])).copy()
+                if tint:                                 # 舗装（路肩より暗い）は薄いままにする
+                    c[..., 3] *= c[..., :3].max(-1) > 0.43
+                    c[..., :3] = EDGE_SHOULDER_TINT
+                over(big, c, n // 2 - CELL // 2 + (x - y) * 64 * SCALE, n // 2 - CELL // 2 + (x + y) * 32 * SCALE)
+
+    under = sorted(under, key=lambda t: (t[0] + t[1], t[0]))
+    for part in ("", "front"):
+        put_all([(x, y, dats[way], part + k) for x, y, way, k in under] + [(x, y, d, f"{part}image[{key}][0]") for x, y in cells])
+    big[..., 3] *= EDGE_SHOULDER_FADE
+    for part in ("", "front"):
+        put_all([(x, y, d, f"{part}image[{key}][0]") for x, y in cells], tint=True)
+    size = EDGE_SHOULDER_SHRINK * ICON * SCALE
+    x, y = cells[len(cells) // 2]
+    out = np.zeros((size, size, 4), np.float32)
+    over(out, big, size // 2 - n // 2 - (x - y) * 64 * SCALE, size // 2 - n // 2 - (x + y) * 32 * SCALE)
+    return down(out, EDGE_SHOULDER_SHRINK * SCALE)
 
 
 # ---------------------------------------------------------------- 画像
@@ -469,6 +529,9 @@ def icon_source(d, info, dats):
         light = dats[catalog.ROADSIGN_TRAFFIC_LIGHT]
         return [(light, picture_keys(light, "sign", False))]
     own = (d, picture_keys(d, info["kind"], False))
+    if d["name"] in catalog.AIRPORT_EDGE_SHOULDERS:  # 斜めの誘導路の路肩（#1865）: 薄く敷く誘導路・滑走路・路肩と自分（edge_shoulder_picture が並べる）
+        under = edge_shoulder_scene(d["name"])[0]
+        return [(dats[n], [[p + k for _x, _y, m, k in under if m == n for p in ("", "front")]]) for n in dict.fromkeys(t[2] for t in under)] + [own]
     if not CFG and d["name"] in catalog.ROAD_WEARS:  # 傷みと草の画素だけの絵なので、敷く先の道路の上に重ねる（#1517）
         road = dats[catalog.ROAD_WEAR_SOURCE]
         return [(road, picture_keys(road, "way", False)), own]
@@ -567,6 +630,8 @@ def cell_digest(sheet, r, c):
 def icon_picture(d, info, dats):
     if info["kind"] == "airport_hangar":
         return hangar_picture(d, dats)
+    if info["name"] in catalog.AIRPORT_EDGE_SHOULDERS:
+        return edge_shoulder_picture(d, dats)
     sources = icon_source(d, info, dats)
     (d, keys), above = sources[0], sources[1:]
     if info["kind"] == "ground_vehicle":  # 空港の地上の作業車（#1693）: 升はエプロンの地面で埋まるので、地面と同じ画素を抜き、車と影を 1/2 で見せる
