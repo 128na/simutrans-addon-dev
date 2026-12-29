@@ -23,6 +23,15 @@ SIDEWALK_SNOW_ROWS = 4     # 歩道の雪の行
 AIRPORT_FRONT_ROW = 1      # 空港の奥の路肩の端（outer の back）の、奥の絵から手前の絵までの行のずらし（つながる向きが 1 つのセルだけ。#1420）
 
 
+# 大型の誘導路の斜めと分岐の絵のセル（行, 列。夏の絵。雪は SIDEWALK_SNOW_ROWS 下。#1825）。列は way の並び（ami_dat.py の IMAGES）と同じ。
+# 手前の絵（frontdiagonal・frontimage）は、空いている行 0・1 に置く。se の斜めは後に描かれる隣の升へはみ出さないので、手前の絵が無い
+TAXIWAY_DIAGONALS = {"sw": (2, 0), "nw": (2, 1), "ne": (2, 2), "se": (2, 3)}
+TAXIWAY_DIAGONAL_FRONTS = {"sw": (1, 0), "nw": (1, 1), "ne": (1, 2)}
+TAXIWAY_SWITCHES = {f"{_s}{_n}": (_n + 1, 10 + _i) for _n in (1, 2) for _i, _s in enumerate(("nse", "new", "nsw", "sew"))}
+TAXIWAY_SWITCH_FRONTS = {f"{_s}{_n}": (2 - _n, 10 + _i) for _n in (1, 2) for _i, _s in enumerate(("nse", "new", "nsw", "sew"))}
+TAXIWAY_COLUMNS = 14
+
+
 def canal_snow_rows(has_front):
     """運河のシートの、夏の絵から雪の絵までの行のずらし（閘門に手前の絵がある景観の運河は、手前の絵を持つ way の並び）"""
     return WAY_FRONT_SNOW_ROWS if has_front else CANAL_SNOW_ROWS
