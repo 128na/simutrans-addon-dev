@@ -49,6 +49,10 @@ case "$THEME" in
     # 縮小の表示（倍率 4）は木の影の網目がつぶれて黒い丸になるので、大きい画面の等倍で撮って 3/4 に縮める（切り出しの 5・6 番目が縮めた後の大きさ）
     SCREEN=3200x1866; VIEWS="overview:8:0:3 town:4:2:3 shrine:10:-4:3"
     CROPS="overview:0:44:3200:1720:2400:1290 town:900:508:1400:850 shrine:900:508:1400:850" ;;   # 下の端に記録のお知らせの帯が出るので短くする
+  bay-town)   # 新交通は全部入りの ami.pak に入らないので足す
+    NUT=ingame/bay_town_sample.nut; OX=200; OY=300; RECT="-44 -42 44 34"; export EXTRA_PAKS="dist/ami_guideway.pak"
+    VIEWS="overview:-1:5:4 station:-12:4:3 shore:8:10:3"
+    CROPS="overview:0:33:2400:1346 station:500:275:1400:850 shore:500:275:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
