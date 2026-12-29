@@ -317,6 +317,14 @@ class DatTest(unittest.TestCase):
             self.assertEqual((self.num(name, "topspeed"), self.num(name, "intro_year")),
                              (self.num(base, "topspeed"), self.num(base, "intro_year")))
 
+    def test_maglev_guide_curves_use_own_cells(self):
+        """ガイドとチューブのカーブは、斜めのセルでなく自分のカーブのセルを指す（#1882）"""
+        for name in ("ami_maglev_guide", "ami_maglev_tube_cover"):
+            for key, row in (("backimage", 2), ("frontimage", 6)):   # 手前の絵は奥の 4 行下
+                for k, col in (("sw", 5), ("nw", 6), ("ne", 7), ("se", 8)):
+                    with self.subTest(name=name, key=key, dir=k):
+                        self.assertEqual(self.dats[name][f"{key}[{k}]"].split(",")[0], f"{name}.{row}.{col}")
+
     def test_names_are_unique(self):
         # put() は同じ名前を黙って上書きするので、check.sh の dat の比べでは分からない
         dup = [n for n, c in collections.Counter(n for n, _ in self.puts).items() if c > 1]

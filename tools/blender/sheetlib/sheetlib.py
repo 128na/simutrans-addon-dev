@@ -1695,7 +1695,7 @@ def _track_sheet(profile="new"):
     # 壁の添字（pi）・分岐の通り道の削り（corridor）・基盤の削り（_beyond_prisms）が全部の経路で合う
     diag_of = {}
     # prof["diag_curve_cells"]（無くてよい）: カーブのセルだけを斜めの直線にし、T字・十字・分岐の絵のカーブは弧のままにする
-    # （AMI のリニアの way。重ねるガイド・チューブは diag_curves で、カーブは斜めの絵。弧の壁は切り口の面が縦の線で出た。#418）
+    # （AMI のリニアの way。重ねるガイド・チューブは diag_curves で、カーブは斜めの形が元。弧の壁は切り口の面が縦の線で出た。#418）
     if prof.get("diag_curves") or prof.get("diag_curve_cells"):
         diag_paths = {id(arc_sw): ("diag_sw", straight(S, W, ext=2.5)), id(arc_nw): ("diag_nw", straight(N, W, ext=2.5)),
                       id(arc_ne): ("diag_ne", straight(N, E, ext=2.5)), id(arc_se): ("diag_se", straight(S, E, ext=2.5))}
