@@ -614,12 +614,6 @@ QUAY_CARGO_STOP = f"{PREFIX}quay_cargo_stop"
 QUAY_BOAT_STOP = f"{PREFIX}quay_boat_stop"
 # 歩道の way の全部（地上の種類と高架）。dat・シート・アイコンの決まりは同じ
 SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS + SIDEWALK_GROUNDS) + (SIDEWALK_ELEV,)
-# 参道の鳥居（#1504）: 敷石の歩道の way の版で、鳥居を手前の絵に持つ。絵は blender/torii.py、敷石は ami_sidewalk のシートを指す。名前 → 材
-SIDEWALK_TORII = {f"{SIDEWALK}_torii_{_k}": _k for _k in ("red", "stone", "wood")}
-# 築地塀に合わせた門（#1717）: 敷石の歩道の way の版で、マスの 1 つの辺に門と脇の塀を立てる。名前 → (種類, 立てる辺)。描くのは blender/temple_gate.py。名前は変えない
-SIDEWALK_GATES = {f"{SIDEWALK}_gate_{_k}{_g}_{_s}": (_k, _s) for _k in ("romon",) for _g in ("", "_white") for _s in "nesw"}
-# 白砂の境内用の版（#1752）: 足元の舗装が敷石でなく白砂の玉砂利。門の絵は同じ。名前の _white は、道具の並び（最高速度・年・名前の順）で今の門のすぐ後ろになる
-SIDEWALK_GATE_WHITE = frozenset(_n for _n in SIDEWALK_GATES if "_white_" in _n)
 # 草の生えた歩道（#1517）: 敷石の歩道の way の版。絵は weeds_walk.py が敷石の歩道のシートに草を重ねて描く。名前 → 草の量（weeds_walk の name）
 SIDEWALK_WEEDS = {f"{SIDEWALK}_weeds_{_k}": _k for _k in ("sparse", "dense")}
 SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
@@ -810,7 +804,7 @@ DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "ro
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
 # 昼の絵のアイコン・カーソル（icons.py の cell_rgba）で夜の光（半透明の灯り）を抜くシート（光を持つ物の全部ではない）:
 # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES) | frozenset(SIDEWALK_GATES)
+NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
 # 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
 DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
                     "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
@@ -871,6 +865,9 @@ ROADSIGN_MAST_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT_MAST_NW: "nw", ROADSIGN_TRAFFIC_L
 PLAZA_ITEMS = {f"{PREFIX}sign_plaza_{_k}": _k for _k in ("clock", "bench", "board")}
 # 鳥居の標識（#1595）: 下の路面を選べる版。歩道用（waytype=water）と、柱の間を広げた道路用（road）。絵は blender/torii.py。名前 → (材, 道路用か)
 SIGN_TORII = {f"{PREFIX}sign_torii_{_k}{_s}": (_k, bool(_s)) for _s in ("", "_road") for _k in ("red", "stone", "wood")}
+# 楼門の標識（#1822）: 歩道（waytype=water）に置き、下の路面を選べる。升の 1 つの辺に二層の楼門と脇の塀が立つ。描くのは blender/temple_gate.py。名前 → 立てる辺
+SIGN_GATES = {f"{PREFIX}sign_gate_romon_{_s}": _s for _s in "nesw"}
+NIGHT_LIGHT_SHEETS |= frozenset(SIGN_GATES)
 # カーブを斜めの絵で表すシート（pak128 標準の線路と同じ。dat の image[sw]・[nw]・[ne]・[se] が diagonal と同じセルを指す）。
 # 唯一の定義。dat を書く ami_dat.py（DIAG_CURVES）と、判定・比較の道具が読む addon_config.py（DIAG_CURVE_SHEETS）がここから引く（#227。別々に書いて片方を直し忘れた）
 # 基盤の版・高架の版（線路・道路）はカーブを斜めの形の別のセル（基盤の壁の無い側を削らない）に描くので、ここには入れない。render.py の diag_curves と同じにする
@@ -1111,8 +1108,6 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk_light_.*_road$", NameKind("road", "歩道の街灯（道路用）", speed=False, mark="灯")),  # #1182
     ("sidewalk_light_", NameKind("road", "歩道の街灯", speed=False, mark="灯")),  # #1182
     ("sidewalk_lantern_", NameKind("road", "歩道の石灯籠", speed=False, mark="灯")),  # #1506
-    ("sidewalk_torii_", NameKind("road", "鳥居の歩道", speed=False, icon="sidewalk", mark="鳥")),  # #1504
-    ("sidewalk_gate_", NameKind("road", "築地塀の門", speed=False, icon="sidewalk", mark="門")),  # #1717（右下の北・東・南・西は icon_info.py）
     ("sidewalk_weeds_", NameKind("road", "草の生えた歩道", speed=False, icon="sidewalk", mark="草")),  # #1517（右下の少・多は icon_info.py）
     ("sidewalk_bridge_suspension$", NameKind("road", "歩行者の吊り橋", speed=False)),  # #1514
     ("sidewalk_bridge_stairs$", NameKind("road", "歩道橋（階段）", speed=False)),  # #1596
@@ -1162,6 +1157,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_", NameKind("rail")),
     ("sign_deck_lamp$", NameKind("road", "歩行者デッキの灯", speed=False, mark="灯")),  # #1453
     ("sign_plaza_", NameKind("road", "歩道・広場の小物", speed=False)),  # 時計・ベンチ・案内板（#1456）
+    ("sign_gate_", NameKind("road", "楼門の標識", speed=False, mark="門")),  # #1822（右下の北・東・南・西は icon_info.py）
     ("sign_torii_", NameKind("road", "鳥居の標識", speed=False, mark="鳥")),  # #1595
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない

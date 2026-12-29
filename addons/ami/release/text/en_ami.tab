@@ -787,28 +787,14 @@ ami_road_trunk_tunnel
 Trunk road tunnel (AMI)
 ami_sidewalk
 Sidewalk (gray paving stones) (AMI)
-ami_sidewalk_torii_red
-Torii sidewalk (vermilion, for steps and snow) (AMI)
-ami_sidewalk_torii_stone
-Torii sidewalk (stone, for steps and snow) (AMI)
-ami_sidewalk_torii_wood
-Torii sidewalk (plain wood, for steps and snow) (AMI)
-ami_sidewalk_gate_romon_n
-Temple gate (north edge, back) (AMI)
-ami_sidewalk_gate_romon_e
-Temple gate (east edge, front) (AMI)
-ami_sidewalk_gate_romon_s
-Temple gate (south edge, front) (AMI)
-ami_sidewalk_gate_romon_w
-Temple gate (west edge, back) (AMI)
-ami_sidewalk_gate_romon_white_e
-Temple gate (for white gravel, east edge, front) (AMI)
-ami_sidewalk_gate_romon_white_n
-Temple gate (for white gravel, north edge, back) (AMI)
-ami_sidewalk_gate_romon_white_s
-Temple gate (for white gravel, south edge, front) (AMI)
-ami_sidewalk_gate_romon_white_w
-Temple gate (for white gravel, west edge, back) (AMI)
+ami_sign_gate_romon_n
+Temple gate (north edge, back, for sidewalks) (AMI)
+ami_sign_gate_romon_e
+Temple gate (east edge, front, for sidewalks) (AMI)
+ami_sign_gate_romon_s
+Temple gate (south edge, front, for sidewalks) (AMI)
+ami_sign_gate_romon_w
+Temple gate (west edge, back, for sidewalks) (AMI)
 ami_sign_torii_red
 Torii (vermilion, for sidewalks) (AMI)
 ami_sign_torii_stone

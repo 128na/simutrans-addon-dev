@@ -27,8 +27,8 @@ ROAD_LIGHT_MARK = "道"  # 道路の属性の歩道の街灯（#1182）の、版
 LIGHT_MARK = "灯"  # 中央分離帯の街灯つきの版（#1143）の、版の字（6 車線用は車線の数）の後ろに付ける字（版の無い物もカーソルの札に足す）
 PYRAMID_MARK = "錐"  # 角を四角錐にした盛土（ami_embankment_*_pyramid。#853）のアイコンの右下の札。閉じた斜め用の版と絵が同じなので字で見分ける（カーソルの札には足さない）
 CLOSED_MARK = "閉"  # 閉じた斜め用の盛土（ami_embankment_*_closed。#800）のアイコンの右下の札（#974。カーソルの札には足さない）
-TORII_MARKS = {"red": "朱", "stone": "石", "wood": "木"}  # 参道の鳥居（#1504）の右下の材の字（カーソルの札にも足す）
-GATE_MARKS = {"n": "北", "e": "東", "s": "南", "w": "西"}  # 築地塀に合わせた門（#1717）の右下の字: 門を立てる辺（カーソルの札にも足す）
+TORII_MARKS = {"red": "朱", "stone": "石", "wood": "木"}  # 鳥居の標識（#1595）の右下の材の字（カーソルの札にも足す）
+GATE_MARKS = {"n": "北", "e": "東", "s": "南", "w": "西"}  # 楼門の標識（#1822）の右下の字: 門を立てる辺（カーソルの札にも足す）
 WEEDS_MARKS = {"sparse": "少", "dense": "多"}  # 草の生えた歩道（#1517）の右下の字
 ROAD_WALK_MARK = "道"  # 道路の属性の歩道（catalog.SIDEWALK_ROADS。#1180）のアイコンの右下の字。絵が歩道と同じなので字で見分ける（カーソルの札にも足す）
 NOPILLAR_MARK = "無"  # 柱なしの新交通の軌道（#1702）
@@ -126,10 +126,6 @@ def describe(d):
             info["icon_mark"] = PYRAMID_MARK
         elif kind.icon == "embankment" and name.endswith(catalog.CLOSED_SUFFIX):
             info["icon_mark"] = CLOSED_MARK
-        elif name in catalog.SIDEWALK_TORII:
-            info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIDEWALK_TORII[name]]
-        elif name in catalog.SIDEWALK_GATES:
-            info["icon_mark"] = info["plate_mark"] = GATE_MARKS[catalog.SIDEWALK_GATES[name][1]]
         elif name in catalog.SIDEWALK_WEEDS:
             info["icon_mark"] = info["plate_mark"] = WEEDS_MARKS[catalog.SIDEWALK_WEEDS[name]]
         elif name in catalog.SIDEWALK_ROADS or name in catalog.ONSEN_BRIDGE_ROADS:
@@ -149,9 +145,11 @@ def describe(d):
         info["icon_mark"] = catalog.ROADSIGN_TRAFFIC_LIGHTS.get(name)  # 信号機は通行の向きの字（左・右。#890）
         if name in catalog.POWER_SCENIC_TOWERS:  # 景観用の送電線の鉄塔（#1767）: way と同じ右下の字
             info["icon_mark"] = info["plate_mark"] = HIGH_MARK if "_scenic_275_high" in name else SCENIC_MARK
-        if name in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 右下に材の字（参道の鳥居の歩道と同じ）
+        if name in catalog.SIGN_GATES:  # 楼門の標識（#1822）: 右下に門を立てる辺
+            info["icon_mark"] = info["plate_mark"] = GATE_MARKS[catalog.SIGN_GATES[name]]
+        if name in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 右下に材の字
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIGN_TORII[name][0]]
-            info["tag"] = SIGN_TAG  # 敷石の歩道の版（ami_sidewalk_torii_*）と絵が同じなので、右上に「標」
+            info["tag"] = SIGN_TAG  # 道の版の鳥居（#1822 で消した）と見分けていた頃からの字
         if name in catalog.ROADSIGN_MAST_LIGHTS:  # 4・6 車線向けの信号機（#1144）: 柱の立つ側。柱の無い物は左上「柱」と右下「無」（カーソルの札にも出す）
             side = catalog.ROADSIGN_MAST_LIGHTS[name]
             info["icon_mark"] = info["plate_mark"] = MAST_MARK[side]
