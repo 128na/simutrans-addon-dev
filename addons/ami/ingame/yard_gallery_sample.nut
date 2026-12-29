@@ -157,7 +157,7 @@ function plaza() {
   house("ami_plaza_parking_taxi_b", 3, 3); house("ami_plaza_parking_car_a", 4, 3);
   house("ami_plaza_viaduct_bicycle_open", 3, 2); house("ami_flora_shrubbery_azalea", 4, 2, 1);
   // 電柱。踏切・交差点・バス停のマスは空ける
-  foreach (q in [[-44, -10], [-8, -2], [1, 10], [12, 46]]) obj("ami_road_pole_front", q[0], 4, q[1], 4);
+  foreach (q in [[-44, -10], [-8, -2], [1, 10], [12, 46]]) obj("ami_road_pole_back", q[0], 4, q[1], 4);
 }
 
 // ---- 車庫と列車
@@ -252,8 +252,7 @@ function trackside() {
     if (y == -9 && x < 2) { house(k < 60 ? "ami_nature_grove_bright" : "ami_nature_grove_open", x, y, k % 4); continue; }
     if (y == -10) continue;
     if (y <= -2 && x >= 11 + y) { house(FIELD[(x + y + 20) / 3 % 3], x, y); continue; }   // 渡り線の東は、背の低い畑
-    if (k < 45) house("ami_flora_shrubbery_grass", x, y, k % 4);
-    else if (k > 93 && y != -5) house("ami_flora_shrubbery_azalea", x, y, k % 4);
+    if (k < 12) house("ami_flora_shrubbery_grass", x, y, k % 4);
   }
 }
 // ---- 小川の河原と岸
