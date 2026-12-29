@@ -1,12 +1,12 @@
 """誘導路の路肩を敷くツール ami_place_taxiway_shoulder（#1899）を、ゲームで確かめる。
 
 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
-    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,size] [--shots]
+    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,maprot,size]
 
 基準は見本 ingame/airport_diagonal_sample.nut の表（遊ぶ人と同じドラッグで敷いた結果）。場面ごとに誘導路と滑走路だけを敷き、誘導路を 1 回クリックして、
 路肩の升の道の名前とつながる向きを表と比べる。
 - diff: 25 番（路肩を敷かない場面）を除く全部の場面。07 番は、場面の端で誘導路が切れる所で手本が路肩を 1 升先へ延ばすので、その 4 升だけ違ってよい。
-  滑走路のまっすぐの路肩（ami_runway_shoulder_ew/ns）は、口の周りだけをツールが敷くので、表にあってツールに無い升と、向きが表より少ない升は許す。
+  滑走路の脇も表と 1 升ずつ同じ（口のある滑走路は全長を敷くので）。
 - repeat: もう 2 回、違う升をクリックしても表と変わらない。
 - add: 誘導路を半分だけ敷いてクリックし、残りを足してもう一度クリックした結果が、最初から全部敷いて 1 回のときと同じ。
 - turn: 場面を 90・180・270 度回して敷き、クリックした結果の形（升の位置とつながる向き）が、回した表と同じ（奥・手前は向きで入れ替わるので役の種類だけ比べる）。
@@ -14,6 +14,7 @@
 - cap: 上限（150 升）を超える長い誘導路（まっすぐと 45 度の階段）を、離れた升を何回かクリックして敷いた結果が、上限を外した道具の 1 回と同じ。
 - runway: 口が両側にある・滑走路の端に口がある・滑走路が十字に交わる・つながらない 2 本の誘導路の場面で、滑走路のまっすぐの升の両脇に全部路肩があり、
   2 本を押す順を入れ替えても同じで、Ctrl のクリックで路肩が全部外れる。
+- maprot: 地図を 90・180・270 度回した状態で敷いてクリックした結果が、回した向きの場面を回していない地図に敷いた結果と、名前まで同じ。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
 違いがあれば終了コード 1。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
@@ -36,7 +37,7 @@ P = "ami_taxiway_shoulder_"
 RUNWAY_PLAIN = tuple("ami_runway_shoulder_" + s for s in ("ew_n", "ew_s", "ns_w", "ns_e"))
 SCENE_07_EXTRA = {(2, 11), (2, 12), (3, 11), (3, 12)}   # 場面の端で手本だけが路肩を 1 升延ばす所
 SKIP = {25}
-STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "size"]
+STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "maprot", "size"]
 
 HELP = '''function g(x, y) { return coord3d(x, y, square_x(x, y).get_ground_tile().z); }
 function lay(n, x0, y0, x1, y1, c) { local e = command_x.build_way(player_x(0), g(x0, y0), g(x1, y1), way_desc_x(n), c == 1); if (e != null) print("lay " + n + " " + x0 + "," + y0 + " " + e); }
@@ -122,8 +123,6 @@ def diff(want, got, allow=()):
         if p in allow:
             continue
         w, g = want.get(p), got.get(p)
-        if w and w[0] in RUNWAY_PLAIN and (g is None or (g[0] == w[0] and g[1] & w[1] == g[1])):
-            continue
         if w != g:
             bad.append((p, w, g))
     return bad
@@ -261,14 +260,21 @@ def stage_cap(g):
         assert tool != g.tool or not whole
         keep, g.tool = g.tool, tool
         if whole:
-            clicks = [rel[0]]
-        else:   # 終わり・始め・真ん中の順に、100 升ごと
-            idx = list(range(0, len(rel), 100)) + [len(rel) - 1]
-            clicks = [rel[i] for i in idx[::-1][:1] + idx[:-1:2] + idx[1:-1:2]]
-        got = g.run(code + click(clicks, ox, oy), ox, oy, 40)
+            got = g.run(code + click([rel[0]], ox, oy), ox, oy, 40)
+            n = 1
+        else:   # 知らせの座標を、無くなるまで順にクリックする
+            g.run(code, ox, oy)
+            at, n = (ox, oy), 0
+            while at and n < 20:
+                msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({at[0]}, {at[1]}, square_x({at[0]}, {at[1]}).get_ground_tile().z), 0); return r == null ? \"\" : r;", 600)
+                n += 1
+                m = re.search(r"\((\d+),(\d+)\)", msg) if "続きがあります" in msg else None
+                at = (int(m[1]), int(m[2])) if m else None
+            g.check("cap: 知らせをたどると終わる", [] if at is None else [at])
+            got = g.run("", ox, oy, 40)
         g.tool = keep
         res.append(got)
-        print(f"[verify-taxiway] cap: 誘導路 {len(rel)} 升、クリック {len(clicks)} 回、路肩 {sum(is_shoulder(n) for n, r in got.values())} 升", flush=True)
+        print(f"[verify-taxiway] cap: 誘導路 {len(rel)} 升、クリック {n} 回、路肩 {sum(is_shoulder(n) for n, r in got.values())} 升", flush=True)
     g.check("cap（分けて敷いた結果と 1 回）", diff(res[0], res[1]))
 
 
@@ -290,13 +296,42 @@ def stage_runway(g):
         for (x, y), (n, r) in got.items():
             if "runway_large" not in n:
                 continue
+            eff = sum(d for d in D if r & d and "runway_large" in got.get((x + D[d][0], y + D[d][1]), ("",))[0])
             for axis, sides in ((E | W, (N, S)), (N | S, (E, W))):
-                if r & axis == axis:
-                    missing += [(x, y, d) for d in sides if (x + D[d][0], y + D[d][1]) not in got]
+                if eff & axis:
+                    missing += [(x, y, d) for d in sides if not eff & d and (x + D[d][0], y + D[d][1]) not in got]
         g.check(f"runway {k}: 脇の抜け", missing)
         left = g.run(click(clicks, ox, oy, 2) + click(clicks, ox, oy, 2), ox, oy, 40)
         g.check(f"runway {k}: Ctrl で外れる", [(p, n) for p, (n, r) in left.items() if is_shoulder(n)])
     g.check("runway: 押す順を入れ替えても同じ", diff(res[0], res[1]))
+
+
+def rot_shape(cells, k):
+    for _ in range(k):
+        cells = {rot_p(p): (n, rot_r(r)) for p, (n, r) in cells.items()}
+    return cells
+
+
+def stage_maprot(g, sc):
+    pick = [i for i in (0, 4, 8, 12, 13, 17, 19, 22) if i not in SKIP]
+    base = {}
+    for k in range(1, 4):
+        for j, i in enumerate(pick):
+            ox, oy = 40 + 20 * j, 620 + 20 * (k - 1)
+            cells = rot_shape(sc[i][3], k)
+            got = g.run(edges_code(cells, ox, oy) + click(clicks_of(cells), ox, oy), ox, oy, 15)   # 隣の場面を入れない
+            base[i, k] = got
+    for r in (1, 2, 3):
+        v.mcp("gui.click(1103, 16); return 1;")   # 画面の上の、地図を回すボタン（1400x900）
+        x, y = (int(a) for a in v.mcp("return coord_to_string(coord(0, 0));").strip().split(","))
+        seen = (0 if y == 0 else 3) if x == 0 else (1 if y == 0 else 2)
+        g.check(f"maprot: 地図を回した（{r * 90} 度）", [] if seen == r else [seen])
+        for j, i in enumerate(pick):
+            ox, oy = 40 + 20 * j, 720 + 20 * (r - 1)
+            cells = sc[i][3]
+            got = g.run(edges_code(cells, ox, oy) + click(clicks_of(cells), ox, oy), ox, oy, 15)
+            g.check(f"maprot {i:02d} {r * 90}", diff(base[i, r], rot_shape(got, r)))
+    v.mcp("gui.click(1103, 16); return 1;")
 
 
 def stage_size(g):
@@ -343,6 +378,8 @@ def main():
             stage_cap(g)
         if "runway" in stages:
             stage_runway(g)
+        if "maprot" in stages:
+            stage_maprot(g, sc)
         if "size" in stages:
             stage_size(g)
     finally:
