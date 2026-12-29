@@ -36,6 +36,20 @@ class GalleryPage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ami_renamed"):
             gallery.groups(["ami_renamed"], table)
 
+    def test_coverage(self):
+        table = {"ami_a": ("護岸（直線）", "building"), "ami_b": ("護岸（入り隅）", "building"), "ami_c": ("番屋", "building"),
+                 "ami_crossing_x_road_local": ("踏切 X", "crossing"), "ami_crossing_y_road_trunk": ("踏切 Y", "crossing"),
+                 "ami_road_local_under": ("生活道路（地下用）", "way"), "ami_tunnel_shield_rail": ("内壁（丸）", "way-object")}
+        names = ["ami_a", "ami_b", "ami_c", "ami_crossing_x_road_local", "ami_crossing_y_road_trunk", "ami_road_local_under", "ami_tunnel_shield_rail"]
+        rows, excluded = gallery.coverage({"ami_b", "ami_crossing_y_road_trunk"}, table, [("ami_x.pak", names), ("ami_rail_old.pak", ["ami_a"])])
+        self.assertEqual(rows, [("ami_x.pak", 2, 3, [("番屋", "building", ["ami_c"])])])
+        self.assertEqual(sorted(sum((n for _, n in excluded), [])), ["ami_a", "ami_road_local_under", "ami_tunnel_shield_rail"])
+
+    def test_card_key(self):
+        table = {n: ("踏切", "crossing") for n in ("ami_crossing_rail_slab_canal_fast", "ami_crossing_narrow_ballast_rail_slab", "ami_crossing_rail_slab_road_local")}
+        table["ami_e"] = ("高速線（スラブ軌道）の高架（奥）", "way")
+        self.assertEqual([gallery.card_key(n, table)[0] for n in table], ["運河の踏切", "線路どうしの交差", "道路の踏切", "高速線の高架"])
+
     def test_name_is_before_the_blank_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "ja.tab")
