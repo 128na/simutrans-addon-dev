@@ -57,6 +57,13 @@
   - 懸垂式の車両を止めて前後で撮った画像（#568、2026-12-09、128、zoom 3、左が前・右が後）: `docs/susp568_vehicle_straight.png`（地上の直線）・`susp568_vehicle_nw.png`（nw のカーブ）・`susp568_vehicle_se.png`（se のカーブ）・`susp568_vehicle_stair.png`（階段）・`susp568_vehicle_elev.png`（高架の直線）・`susp568_vehicle_power.png`（電化区間）。どの場所も車両の屋根は桁の欠片に覆われず、吊り下がりも前後で同じ位置。nw のカーブだけ、角の欠片が手前の絵に移って集電装置の先を隠す。階段と ne・sw のカーブ中心は、代用の車両（yoshi_wup1950）が斜めの絵を持たず車両が描かれないため、屋根との重なりは未確認
   - 車両は、ユーザーが渡した Higashiyama_1A を、ゲームの写しの中にだけ入れて走らせた（リポジトリには入れていない）。この車両は電車（`engine_type=electric`）で、電化した way しか走れない。pak128 にはモノレールを電化する物が無いので、下の「モノレールの電化の作り」の物を足した。見本の輪に懸垂式用の電化（`ami_monorail_suspended_power`）を張ると、Higashiyama_1A が車庫を出て輪を回った（2026-11-22、温暖側と降雪側。試験用の電化の物は入れずに確かめた。`docs/susp116_power_vehicle.png`）。電化の物を足す前は、配らない見えない試験用の電化の way-object を写しの中にだけ入れて走らせた。比べるために、pak128 の懸垂式の way（`Schwebebahn_p_ground`）の輪に、Higashiyama_1A と電化の要らない pak128 の懸垂式の車両（`yoshi_wup1950`）を走らせた（`yoshi_wup1950` を AMI の懸垂式で走らせては見ていない）。高架の上は、直線の走行だけを後で見た（`docs/1137_monorail_end/vehicle.jpg`。曲がりと坂は見ていない）
 
+### 町の中で使うときの確かめ（#1849 の風景）
+
+2026-12-29、OTRPv64、`flat_1024_left_3.sve`。台本は `ingame/canal_gallery_sample.nut`。
+
+- 景観の運河の水の升の真上には、高架の懸垂式（`…_suspended_elev_center`）を敷けなかった（本体のメッセージは空）。運河の隣の列と、格子点を下げて水にした川の上には敷ける（柱が水面に立つ）。
+- pak128 の懸垂式の駅 `Suspended_Monorail_Bahnhof_Modern` は、高架の跨座式の升の上にも建つ（屋根つきのホームに見える）。跨座式の駅は pak128 にも AMI にも無い（AMI の高架駅 `ami_guideway_station` は新交通用で、この場面では使っていない。跨座式の高架に建つかは確かめていない）。
+
 ## モノレールの電化の作り（#116）
 
 電車のモノレール（Higashiyama_1A など）を走らせるための way-object。pak128 にモノレールを電化する物が無いので足した。透明にせず、電化したタイルが目で分かる軽い装飾にした。物の数と形は、2026-11-22 に進捗管理がユーザーの答え（「81 おすすめで」）を受けて案 1（方式ごとに 1 つ、計 2 つ）で決めた（[#116](https://github.com/128na/simutrans-addon-dev/issues/116)）。
