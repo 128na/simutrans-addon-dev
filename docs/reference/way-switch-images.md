@@ -98,7 +98,7 @@ T字のカーブの向きは、blender-poc の見本（`ingame/switch_auto.nut`�
   - AMI の道路（`addons/ami`）で確かめた: 固定の道具 `tool_set_switch_image` は `"" + wt_road + ",1"` で `image[…2]`、`",2"` で `image[…1]` になる（2026-11-19、`OTRPv64_3.exe`。固定の道具は v64 から本体にある）。
 - 線路の渡り線（隣り合う平行の 2 本を、向かい合う T字どうしで 1 タイルつなぐ形）: 信号の無いときの自動選択は、両方の T字とも通常の T字の絵になる。列車が渡る経路を予約すると、2 タイルとも分岐の絵に変わり、通った後もその絵のまま残る（約 1 秒おきに 100 回読んだ間）。iss（`iss_wtg_0240_back`・`front`）と AMI（在来線の通常の版・基盤の版）で同じだった（`OTRPv64_3.exe`、2026-11-21、[記録](../records/2026-11-21_ami-curve-switch-variants-study.md)）
 - スクリプトでの癖: 固定の道具の効き目は、同じ `run_squirrel` の呼び出しの中では `get_image_id()` に出ず、次の呼び出し（約 2 秒後）で出た（呼び出しを分けたことか、時間が経ったことかは分けていない）。渡り線を `build_way` で敷くと両端のタイルがその way に置き換わるので、線をそれぞれの way で敷き直す（つながりは残る。同じ記録）
-- 斜めの絵（`diagonal`）は ribi と雪だけで選ばれ、本線の隣の階段の端の升も途中の升も同じ絵になる（`check_diagonal`。本線の升は T字で分岐の絵）。斜めの帯を升の外へはみ出して描く物は、端だけで帯を切れない（AMI の大型の誘導路は、端の角を標識の部品で塗る。[空港の作り](../../addons/ami/docs/objects/airport.md#斜めと分岐1825)。`boden/wege/weg.cc`、OTRP `OTRP-KUTAv6`、2026-12-29、#1865）
+- 斜めの絵（`diagonal`）は ribi と雪だけで選ばれ、本線の隣の階段の端の升も途中の升も同じ絵になる（`check_diagonal`。本線の升は T字で分岐の絵）。斜めの帯を升の外へはみ出して描く物は、端だけで帯を切れない（AMI の大型の誘導路は、路肩を脇の升の別の道に分けた。[空港の作り](../../addons/ami/docs/objects/airport.md#斜めと分岐1825)。`boden/wege/weg.cc`、OTRP `OTRP-KUTAv6`、2026-12-29、#1865）
 - 確かめ方: ゲームで T字を作り、タイルを開いて選択肢を順に選ぶ。スクリプトなら `command_x(tool_set_switch_image).work(pl, pos, "" + wt_rail + ",1")` で選び、`way_x(...).get_image_id()` で絵が変わることを見る（OTRP 本体の自動テスト `test_switch_image_override.nut`）。
 
 ### 9.4 ex 画像が自動で選ばれる線路の形

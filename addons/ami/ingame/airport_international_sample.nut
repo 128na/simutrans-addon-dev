@@ -115,16 +115,10 @@ function finishing() {
   foreach (x in [10, 20]) way(AX, x, 13, x, 5);
   way(AX, 10, 5, 9, 5); way(AX, 10, 9, 9, 9); way(AX, 2, 13, 2, 11); way(AX, 20, 5, 19, 5); way(AX, 20, 9, 19, 9);
   way(TX, -8, 14, 42, 14);   // 右の端は画面の外まで
-  // 滑走路から 2 升まっすぐ出して北東へ曲がる斜めの取付誘導路（#1865）。曲がりの升と、平行誘導路の合流の手前に角の部品を置く
+  // 滑走路から 2 升まっすぐ出して北東へ曲がる斜めの取付誘導路（#1865）
   way(TX, 5, 18, 5, 16);
   local p = [5, 16];
   foreach (d in [[0, -1], [1, 0], [0, -1]]) { local q = [p[0] + d[0], p[1] + d[1]]; way(TX, p[0], p[1], q[0], q[1], false); p = q; }
-  foreach (s in [["ami_sign_taxiway_bend_back", 5, 16], ["ami_sign_taxiway_tee_left", 5, 14]]) {
-    local d = null;
-    foreach (v in sign_desc_x.get_available_signs(wt_air)) if (v.get_name() == s[0]) d = v;
-    if (d == null) report += "部品が無い=[" + s[0] + "]\n";
-    else tr(s[0], @() command_x.build_sign_at(pl, g(s[1], s[2]), d));
-  }
   // 路肩（草の側だけ。取付と斜めの升はよける）。T 字の角の升は、横の列と縦の列の両方を角まで引いて曲がりにする
   local SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front";
   foreach (s in [[-8, -3], [-1, 4], [7, 17], [19, 42]]) way(SF, s[0], 15, s[1], 15);

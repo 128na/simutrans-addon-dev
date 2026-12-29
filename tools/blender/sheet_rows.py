@@ -32,7 +32,6 @@ TAXIWAY_SWITCHES = {f"{_s}{_n}": (_n + 1, 10 + _i) for _n in (1, 2) for _i, _s i
 TAXIWAY_CORNER_DIAGONAL_FRONTS = {"ne": (1, 2), "se": (1, 3)}
 TAXIWAY_CORNER_SWITCH_FRONTS = {_k: (1, 4 + _i) for _i, _k in enumerate(("nse1", "new1", "nse2", "sew2"))}
 TAXIWAY_COLUMNS = 14
-TAXIWAY_PART_COLUMN = 2    # 誘導路の角の部品（標識。#1865）の、最初の絵の列（列 0・1 はアイコンとカーソル）。南北の直線・東西の直線の順
 # 斜めの誘導路の路肩の道（#1865。sheetlib の airport_edge_shoulder_sheet）のうち、手前の絵を持つつながり方: (種類, 側) → dat の添字。
 # 描いた絵と違えば、描く側が止まる
 EDGE_SHOULDER_FRONTS = {

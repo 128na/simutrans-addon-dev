@@ -878,9 +878,6 @@ SIGN_TORII = {f"{PREFIX}sign_torii_{_k}{_s}": (_k, bool(_s)) for _s in ("", "_ro
 SIGN_GATES = (f"{PREFIX}sign_gate_romon",)
 GATE_SIDES = "nswe"  # 立てる辺。image[0]〜[3]（本体の calc_image の 北・南・西・東）の順で、シートの列もこの順
 NIGHT_LIGHT_SHEETS |= frozenset(SIGN_GATES)
-# 誘導路の角の部品（#1865）: 斜めの大型の誘導路の角の路肩と舗装を塗る標識（waytype=air）。直線の誘導路の升に置く。絵は sheetlib の airport.py の
-# airport_taxiway_part_sheet。名前 → 部品（角の形と、T 字へ向かって左・右か、画面の奥・手前）
-SIGN_TAXIWAYS = {f"{PREFIX}sign_taxiway_{_k}": _k for _k in ("tee_left", "tee_right", "bend_back", "bend_front")}
 # カーブを斜めの絵で表すシート（pak128 標準の線路と同じ。dat の image[sw]・[nw]・[ne]・[se] が diagonal と同じセルを指す）。
 # 唯一の定義。dat を書く ami_dat.py（DIAG_CURVES）と、判定・比較の道具が読む addon_config.py（DIAG_CURVE_SHEETS）がここから引く（#227。別々に書いて片方を直し忘れた）
 # 基盤の版・高架の版（線路・道路）はカーブを斜めの形の別のセル（基盤の壁の無い側を削らない）に描くので、ここには入れない。render.py の diag_curves と同じにする
@@ -1170,8 +1167,6 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_", NameKind("rail")),
     ("sign_deck_lamp$", NameKind("road", "歩行者デッキの灯", speed=False, mark="灯")),  # #1453
     ("sign_plaza_", NameKind("road", "歩道・広場の小物", speed=False)),  # 時計・ベンチ・案内板（#1456）
-    ("sign_taxiway_tee_", NameKind("air", "誘導路の角（斜めの T 字）", speed=False, mark="丁")),  # #1865
-    ("sign_taxiway_bend_", NameKind("air", "誘導路の角（45 度の曲がり）", speed=False, mark="曲")),  # #1865
     ("sign_gate_", NameKind("road", "楼門の標識", speed=False, mark="門")),  # #1822
     ("sign_torii_", NameKind("road", "鳥居の標識", speed=False, mark="鳥")),  # #1595
     ("sign_", NameKind("road")),  # 道路標識（#122）

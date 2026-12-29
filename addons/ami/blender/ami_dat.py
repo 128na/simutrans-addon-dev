@@ -2205,20 +2205,6 @@ def sign_gate_dat_text(name):
     return NL.join(out) + NL
 
 
-TAXIWAY_PART_COST = 100   # cr（roadsign の cost は cr 単位）。誘導路の路肩 1 升（cost=10000）と、ゲームの表示の額が同じ
-
-
-def sign_taxiway_dat_text(name):
-    """誘導路の角の部品（#1865。catalog.SIGN_TAXIWAYS）。image[0]・[1] は南北、[2]・[3] は東西の直線の升の絵。no_foreground=1 で、
-    2 方向につながる升でも絵を 1 枚だけ、車両より下に描く。標識は季節の絵を持てないので、雪の時も夏の絵のまま"""
-    out = _head(f"# AMI: {name}（CC BY 4.0）。斜めの大型の誘導路の角の部品（直線の誘導路の升に置く標識）。シートは blender/render.py が描く（sheetlib の airport.py。#1865）",
-                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=air"],
-                after=[f"cost={TAXIWAY_PART_COST}", "offset_left=0", "no_foreground=1",
-                       f"icon=> {name}.0.0", f"cursor={name}.0.1,{ROADSIGN_OFFSET}"])
-    out += [f"image[{i}]={name}.0.{sheet_rows.TAXIWAY_PART_COLUMN + i // 2},{ROADSIGN_OFFSET}" for i in range(4)]
-    return NL.join(out) + NL
-
-
 def depot_floor_keys(kind, src):
     """車庫の床の抜き形に使う way の dat のキー（render.py の _depot_floor_way。#500）。配らない way（catalog.NOT_DISTRIBUTED の
     ami_canal）は dat が src に無いので、同じ中身を作って読む（#1138）"""
@@ -2494,6 +2480,8 @@ def write_all():
         put(name, sidewalk_dat_text(name, name))
     for name in catalog.AIRPORTS:
         put(name, airport_dat_text(name, name))
+    for name in catalog.AIRPORT_EDGE_SHOULDERS:
+        put(name, airport_edge_shoulder_dat_text(name))
     for name in catalog.SIDEWALK_WALLS:
         put(name, sidewalk_wall_dat_text(name, name))
     for name, (variant, fence) in catalog.SIDEWALK_POLES.items():
@@ -2705,8 +2693,6 @@ def write_all():
     put(catalog.SIDEWALK_STAIRS_BRIDGE, stairs_bridge_dat_text(catalog.SIDEWALK_STAIRS_BRIDGE))
     for name, kind in catalog.PLAZA_ITEMS.items():
         put(name, plaza_item_dat_text(name, kind))
-    for name in catalog.SIGN_TAXIWAYS:
-        put(name, sign_taxiway_dat_text(name))
     for name in catalog.SIGN_GATES:
         put(name, sign_gate_dat_text(name))
     for name, (material, road) in catalog.SIGN_TORII.items():

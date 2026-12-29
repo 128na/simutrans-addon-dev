@@ -56,7 +56,6 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     TAXIWAY_CORNER_SWITCH_FRONTS,
     TAXIWAY_DIAGONAL_FRONTS,
     TAXIWAY_DIAGONALS,
-    TAXIWAY_PART_COLUMN,
     TAXIWAY_SWITCHES,
     WAY_FRONT_ROW,
     WAY_FRONT_SNOW_ROWS,
@@ -1332,66 +1331,6 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
     cells[(0, 0)] = empty
     cells[(0, 1)] = cells[(0, 2)] if kind != "diag" else cells[(0, 9)]
     make_sheet(cells, 2 * WAY_FRONT_SNOW_ROWS, 10, os.path.join(_s.SRC, sheet + ".png"))
-
-
-# ---------------------------------------------------------------- 誘導路の角の部品（標識。#1865）
-# 斜めの大型の誘導路の角に置く roadsign（waytype=air）。どれも直線の誘導路の升に置き、車両より下に描かれる。色と粒は、直線の誘導路と
-# 誘導路の路肩の絵と画素まで同じになる（同じ面の塗り方を、升 1 つ分ずらして形で切り抜く）。標識の絵は季節を持たないので夏の絵だけ
-PART_STRIP = 0.40          # 舗装の帯の深さ（升。両脇の辺から）。黄色の線（0.474 から）と灯りに届かない
-PART_MITRE = 0.24          # 45 度の曲がりで、舗装の縁どうしが交わる点（升の端から先へ。升）
-TAXIWAY_PARTS = ("tee_left", "tee_right", "bend_back", "bend_front")
-
-
-def _part_sides(part, axis_ns):
-    """部品 part が塗る、升の脇の側"""
-    if part.startswith("tee"):
-        return (E, W) if axis_ns else (N, S)
-    return ((W, E) if axis_ns else (N, S))[part == "bend_front"],
-
-
-def _part_shape(part, side, u, v):
-    """部品 part が、升の side の辺の外で路肩を塗る所か。(u, v) は部品の升を原点にした座標"""
-    d = -dist_from(side, u, v)                             # 辺から外へ
-    if d <= 0:
-        return False
-    if part.startswith("tee"):
-        # 鋭い角のある端（左は side の辺を外から見て時計回りの端）の、升の外の隅の三角。もう一方の側の三角は直線の路肩と重なって見えない
-        t = {N: 1 - u, E: 1 - v, S: u, W: v}[side]
-        t = t if part == "tee_left" else 1 - t
-        return t > -0.03 and d + t < TX_W
-    c = u if side in (N, S) else v
-    past = max(-c, c - 1)                                  # 升の端から先へ（両端に描く。曲がりでない端は直線の路肩と重なって見えない）
-    return -0.02 < past <= max(d + 0.015, PART_MITRE - d) and d < TX_W + 0.008
-
-
-def _part_pieces(part, axis_ns):
-    """部品 part の、直線の向き（axis_ns なら南北）の絵の重ね（下から）"""
-    out = []
-    r = N | S if axis_ns else E | W
-    along = (0, 1) if axis_ns else (1, 0)
-    for side in _part_sides(part, axis_ns):
-        off = {N: (0, -1), S: (0, 1), W: (-1, 0), E: (1, 0)}[side]
-        for k in (-1, 0, 1):
-            tile = (off[0] + k * along[0], off[1] + k * along[1])
-
-            def shoulder(u, v, tile=tile, side=side):
-                inside = (math.floor(u), math.floor(v)) == tile
-                return SHOULDER if inside and _part_shape(part, side, u, v) else None
-            out.append(_piece(tile, shoulder, False, paved=lambda u, v, side=side: np.maximum(-dist_from(side, u, v), 0)))
-    if part.startswith("tee"):
-        def strip(u, v):
-            c = u if axis_ns else v
-            return ASPHALT if min(c, 1 - c) < PART_STRIP and 0 <= u < 1 and 0 <= v < 1 else None
-        out.append(_piece((0, 0), strip, False, wheel=lambda u, v: _taxi_distance(r)))
-    return out
-
-
-def airport_taxiway_part_sheet(sheet, part):
-    """誘導路の角の部品のシート（行 0。アイコン・カーソル、南北の直線、東西の直線の絵）"""
-    cells = {(0, 0): save_empty_cell(_s.WORK, sheet + "_icon"), (0, 1): save_empty_cell(_s.WORK, sheet + "_cursor")}
-    for i, axis_ns in enumerate((True, False)):
-        cells[(0, TAXIWAY_PART_COLUMN + i)] = _compose(f"{sheet}_{'ns' if axis_ns else 'ew'}", _part_pieces(part, axis_ns))
-    make_sheet(cells, 1, TAXIWAY_PART_COLUMN + 2, os.path.join(_s.SRC, sheet + ".png"))
 
 
 # ---------------------------------------------------------------------------------------------------------------

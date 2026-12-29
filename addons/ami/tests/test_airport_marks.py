@@ -81,11 +81,10 @@ class TaxiwaySwitchTest(unittest.TestCase):
 
 
 class TaxiwayDiagonalTest(unittest.TestCase):
-    """大型の誘導路の斜めの絵（#1865）: 帯は舗装の半分 0.5 升の外に路肩 8.8m（1 升 26.4m）まで。隣の升へは近い半分だけ、舗装の先は角の升だけ。エプロン版の路肩の代わりはエプロン"""
+    """大型の誘導路の斜めの絵（#1865）: 草地用は幅 1 升の舗装と黄色の線だけで、路肩は描かない。舗装の先は角の升だけ。エプロン版はエプロンの舗装を敷く"""
 
-    OUT = {"ne": ((-1, 0), (0, 1)), "sw": ((1, 0), (0, -1)), "nw": ((1, 0), (0, 1)), "se": ((-1, 0), (0, -1))}   # つながらない 2 つの隣の升
-    CORNER = {"ne": (1, -1), "sw": (-1, 1), "nw": (-1, -1), "se": (1, 1)}                                         # つながる 2 辺の角の斜め向かい
-    LATER = {"ne": {(0, 1), (1, -1)}, "sw": {(1, 0)}, "nw": {(1, 0), (0, 1)}, "se": {(1, 1)}}                     # 地面が後に描かれ、手前の絵が要る升
+    CORNER = {"ne": (1, -1), "sw": (-1, 1), "nw": (-1, -1), "se": (1, 1)}   # つながる 2 辺の角の斜め向かい
+    IN_FRONT = {"ne", "se"}                                                 # 角の升の地面が後に描かれ、手前の絵が要る向き
 
     def cells(self, key, kind="taxiway"):
         with mock.patch.object(A, "_piece", lambda tile, colour, *a, **k: (tile, colour)), \
@@ -93,45 +92,36 @@ class TaxiwayDiagonalTest(unittest.TestCase):
             back, front = A._diagonal_cells("x", kind, key, False)
         return dict(back), dict(front or ())
 
-    def test_shoulder_is_8_8_m_wide(self):
+    def test_pavement_is_one_tile_wide_and_has_no_shoulder(self):
         colour = self.cells("ne")[0][(0, 0)]
 
         def at(metres):   # 中心線（u - v = 0.5）から直角に metres だけ離れた点
             d = metres / 26.4 / 2 ** 0.5
             return colour(0.75 - d, 0.25 + d)
 
+        self.assertEqual(at(0), A.YELLOW)
         self.assertEqual(at(13.2 - 0.3), A.ASPHALT)
-        self.assertEqual(at(13.2 + 0.9), A.SHOULDER)
-        self.assertEqual(at(13.2 + 4.0), A.SHOULDER)   # 3.5m に細くしていない
-        self.assertAlmostEqual(A.HALF_BAND, (13.2 + 8.8) / 26.4, places=6)
+        self.assertIsNone(at(13.2 + 0.3))
+        grid = [(i + 0.5) / 40 for i in range(40)]
+        for key in self.CORNER:
+            back, front = self.cells(key)
+            for tile, colour in {**back, **front}.items():
+                with self.subTest(key=key, tile=tile):
+                    self.assertNotIn(A.SHOULDER, {colour(tile[0] + a, tile[1] + b) for a in grid for b in grid})
 
-    def test_tiles_and_drawing_order(self):
-        for key in self.OUT:
+    def test_only_the_small_corner_leaves_the_tile(self):
+        grid = [(i + 0.5) / 40 for i in range(40)]
+        for key, tile in self.CORNER.items():
             with self.subTest(key=key):
                 back, front = self.cells(key)
-                self.assertEqual(set(front), self.LATER[key])
-                self.assertEqual(set(back) | set(front), {(0, 0), self.CORNER[key], *self.OUT[key]})
-
-    def test_neighbour_shoulder_is_the_near_half_and_the_corner_has_the_pavement(self):
-        grid = [(i + 0.5) / 40 for i in range(40)]
-        for key, out in self.OUT.items():
-            back, front = self.cells(key)
-            cells = {**back, **front}
-            for tile in out:
-                with self.subTest(key=key, tile=tile):
-                    colour = cells[tile]
-                    drawn = [(a, b) for a in grid for b in grid if colour(tile[0] + a, tile[1] + b)]
-                    self.assertEqual({colour(tile[0] + a, tile[1] + b) for a, b in drawn}, {A.SHOULDER})   # 舗装は塗らない
-                    depth = [(a if tile[0] > 0 else 1 - a) if tile[0] else (b if tile[1] > 0 else 1 - b) for a, b in drawn]
-                    self.assertLess(max(depth), 0.5)   # この物の升に近い半分だけ（全部を描くと 0.65 升まで届く）
-            tile = self.CORNER[key]
-            colours = [cells[tile](tile[0] + a, tile[1] + b) for a in grid for b in grid]
-            with self.subTest(key=key, tile=tile):
-                self.assertIn(A.ASPHALT, colours)
-                self.assertLess(sum(c is not None for c in colours) / len(colours), 0.05)   # 小さい三角だけ（1 辺 0.21 升と縁の線）
+                self.assertEqual(set(back) | set(front), {(0, 0), tile})
+                self.assertEqual(set(front), {tile} if key in self.IN_FRONT else set())
+                colours = [{**back, **front}[tile](tile[0] + a, tile[1] + b) for a in grid for b in grid]
+                self.assertEqual(set(colours), {None, A.ASPHALT})
+                self.assertLess(sum(c is not None for c in colours) / len(colours), 0.05)   # 1 辺 0.21 升の三角
 
     def test_apron_kind_has_no_corner(self):
-        for key in self.OUT:
+        for key in self.CORNER:
             back, front = self.cells(key, "taxiway_apron")
             with self.subTest(key=key):
                 self.assertNotIn(self.CORNER[key], {**back, **front})

@@ -77,7 +77,7 @@
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
     src/ami_sidewalk_bridge_stairs.png       歩道橋（階段で高架の歩道へ上がる。中間と端 4 種、夏・雪と手前の絵。sidewalk_stairs_bridge.py。#1596）
-    src/ami_sign_taxiway_<部品>.png  斜めの大型の誘導路の角の部品（標識。tee_left・tee_right・bend_back・bend_front。南北と東西の直線の絵。sheetlib の airport.py。#1865）
+    src/ami_taxiway_shoulder_{diag,acute}_<側>.png・src/ami_runway_shoulder_{acute,obtuse}_<側>.png  斜めの誘導路の路肩の道（夏・雪と手前の絵。sheetlib の airport.py。#1865）
     src/ami_sign_gate_romon.png             楼門の標識（4 辺の絵を 1 枚のシートに。temple_gate.py。#1822・#1859）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
@@ -1801,8 +1801,6 @@ for _n, (_kind, _sd) in catalog.AIRPORT_WAYS.items():  # 大型の誘導路・�
     SHEETS[_n] = (lambda n, k, sd: lambda: R.airport_sheet(n, k, sd, label=AIRPORT_LABEL))(_n, _kind, _sd)
 for _n, (_kind, _sd) in catalog.AIRPORT_EDGE_SHOULDERS.items():  # 斜めの誘導路の路肩の道（#1865）
     SHEETS[_n] = (lambda n, k, sd: lambda: R.airport_edge_shoulder_sheet(n, k, sd))(_n, _kind, _sd)
-for _n, _k in catalog.SIGN_TAXIWAYS.items():  # 斜めの誘導路の角の部品（標識。#1865）
-    SHEETS[_n] = (lambda n, k: lambda: R.airport_taxiway_part_sheet(n, k))(_n, _k)
 for _n, _k in catalog.AIRPORT_BUILDINGS.items():  # 滑走路の端の建物（#831。type=extension。sheetlib の airport.py の airport_building_sheet）
     SHEETS[_n] = (lambda n, k: lambda: R.airport_building_sheet(R.sheet_path(n + ".png"), k))(_n, _k)
 # 大型の駐機場（停留所）と 3×3 の格納庫（建物と口の升の車庫。#1046。sheetlib の airport_large.py）
