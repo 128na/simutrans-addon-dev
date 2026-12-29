@@ -72,6 +72,10 @@ case "$THEME" in
     NUT=ingame/yard_gallery_sample.nut; OX=200; OY=200; RECT="-44 -44 46 44"
     SCREEN=3200x1866; AGAIN=1; VIEWS="overview:-1:0:3 turntable:-5:-6:3 station:-4:2:3"
     CROPS="overview:0:44:3200:1720:2400:1290 turntable:900:508:1400:850 station:900:508:1400:850" ;;
+  canal-town)   # 2 回目の台本（AGAIN=1）で、乗り物を止めた信号機を消し、市が建て替えた所を戻してから撮る
+    NUT=ingame/canal_gallery_sample.nut; OX=200; OY=200; RECT="-44 -40 40 40"
+    AGAIN=1; VIEWS="overview:-3:3:4 station:9:5:3 canal:0:4:3 river:-17:0:3"
+    CROPS="overview:0:33:2400:1346 station:500:275:1400:850 canal:500:275:1400:850 river:500:275:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"

@@ -69,6 +69,9 @@ def crossing_name(first, second):
         second = "ami_road_sidewalk"
     if not (first.startswith(("ami_narrow_", "ami_rail_", "ami_road_")) and second.startswith(("ami_rail_", "ami_road_", "ami_canal_"))):
         raise ValueError(f"AMI の踏切の名前を組み立てられない: {first} と {second}")
+    # 景観の運河の踏切は運河の名前の踏切になる（本体が選ぶ踏切の絵は canal 用だけ）
+    if second == "ami_canal_scenic":
+        second = "ami_canal"
     return f"ami_crossing_{first[4:]}_{second[4:].replace('canal_', '')}"
 
 
