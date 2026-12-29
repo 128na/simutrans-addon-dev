@@ -73,6 +73,24 @@ class TaxiwaySwitchTest(unittest.TestCase):
                 self.assertEqual(junction(0.5, 0.5), A.YELLOW)      # まっすぐの線
 
 
+class TaxiwayDiagonalTest(unittest.TestCase):
+    """大型の誘導路の斜めの絵（#1865）: 帯は舗装の半分 0.5 升の外に路肩 3.5m（1 升 26.4m）まで。エプロン版の路肩の代わりはエプロン"""
+
+    def test_shoulder_is_3_5_m_wide(self):
+        with mock.patch.object(A, "_piece", lambda tile, colour, *a, **k: (tile, colour)), \
+                mock.patch.object(A, "_compose", lambda name, pieces, lamps=(): pieces):
+            back, _front = A._diagonal_cells("x", "taxiway", "ne", False)
+        colour = dict(back)[(0, 0)]
+
+        def at(metres):   # 中心線（u - v = 0.5）から直角に metres だけ離れた点
+            d = metres / 26.4 / 2 ** 0.5
+            return colour(0.75 - d, 0.25 + d)
+
+        self.assertEqual(at(13.2 - 0.3), A.ASPHALT)
+        self.assertEqual(at(13.2 + 3.5 - 0.3), A.SHOULDER)
+        self.assertIsNone(at(13.2 + 3.5 + 0.3))
+
+
 class ApronTaxiwayTest(unittest.TestCase):
     """エプロン版の誘導路（#1792）: 升に地面の見える所が無く、曲がり以外は大型の誘導路と同じ形"""
 

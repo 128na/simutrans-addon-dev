@@ -99,6 +99,7 @@ RW_IN = 9.3 / 26.4  # 路肩の升に入る滑走路の舗装の幅（45m − 26
 RW_W = 16.8 / 26.4  # 滑走路の路肩の升の舗装の幅（60m − 26.4m の半分。升）
 TX_RIM = 0.05     # 曲がりの升に残す、外側の弧に沿う路肩の細い縁（升。#1420）
 TX_W = 8.8 / 26.4  # 誘導路の路肩の升に入る舗装の幅（誘導路の舗装 44m − 26.4m の半分。升）
+TX_DIAG_W = 3.5 / 26.4  # 斜めの帯の路肩の幅（升）。直線の路肩（TX_W）より細くして、口に残る帯の先が黄色の線に届かないようにする（#1865）
 FILLET = 0.30       # 内の隅の丸みの半径（升）
 THRESH_W = 1.8 / 26.4  # 末端の横断帯の縞の幅と間（升。45m の滑走路は 12 本。#1351）
 THRESH_N = 6           # 中心線の片側の本数
@@ -494,9 +495,9 @@ class Face:
     """1 升の面: 色の関数の答え mat、滑走路の帯の並び runs（[(中心線からの距離〔升〕, 帯の縁のゆれ)]。十字は 2 本）、誘導路の線からの距離
     wheel（車輪の帯。無い升は None）、端の升の開いた辺からの距離 end、路肩の舗装までの距離 paved（縁線と雪の縁）"""
 
-    def __init__(self, mat, runs=(), wheel=None, end=None, paved=None):
+    def __init__(self, mat, runs=(), wheel=None, end=None, paved=None, bank=None):
         self.mat, self.runs, self.wheel, self.end = mat, runs, wheel, end
-        self.paved = paved
+        self.paved, self.bank = paved, bank   # bank: 雪の縁の位置（無ければ BANK_AT）
 
 
 def colour_face(colour_fn):
@@ -627,6 +628,7 @@ WHEEL_SOFT = 0.028         # 車輪の帯の縁で、粒の割合が替わる幅
 RUBBER_SOFT = 0.25         # タイヤの跡の縁で、粒の割合が替わる範囲（_rubber の値の 0.5 からの幅）
 JOINT_SNOW_W = 0.0125      # エプロンの目地に残る雪の幅の半分（升）
 BANK_AT = 0.115            # 路肩の雪の縁の位置（舗装からの距離。升）
+DIAG_BANK_AT = BANK_AT * TX_DIAG_W / TX_W   # 斜めの路肩は細いので、雪の縁も同じ割合で舗装に寄せる（寄せないと雪が残らない。#1865）
 BANK_WAVE = 0.022          # 雪の縁のゆれ（升。標準偏差）。模様の波の長さは 0.6 升より長い成分だけ（1 升に 1〜2 山。#1216）
 BANK_RIM = 0.028           # 雪の縁の陰の幅（升）
 
@@ -675,7 +677,7 @@ def _snow(p, f):
     """除雪した舗装に残る雪: 路肩の外寄りと、エプロンの目地"""
     m = f.mat
     if f.paved is not None:
-        edge = f.paved - BANK_AT - BANK_WAVE * _noise(21, 0.6, 0.6)   # 0 より大きい所が雪
+        edge = f.paved - (BANK_AT if f.bank is None else f.bank) - BANK_WAVE * _noise(21, 0.6, 0.6)   # 0 より大きい所が雪
         p.put((m == SHOULDER) & (edge > 0), SNOW, np.where(edge < BANK_RIM, 0.0, 2.0))
     p.put(np.isin(m, (CONCRETE, JOINT)) & (_joint_distance() < JOINT_SNOW_W), SNOW, 0.0)
     p.put(m == LIGHT_BASE, PAVE["slab"], 1.0)                        # 雪の地面の上で読めるように暗く
@@ -932,7 +934,7 @@ def _own(cname, more=None):
 
 
 # ---------------------------------------------------------------- 斜めと分岐（大型の誘導路。#1825）
-# 斜め（diagonal）は、3 升の幅の帯（舗装の半分 0.5 升と路肩 TX_W）を中央の升が描く。升の外は、つながらない 2 つの隣の升へはみ出して描く
+# 斜め（diagonal）は、3 升の幅の帯（舗装の半分 0.5 升と路肩 TX_DIAG_W）を中央の升が描く。升の外は、つながらない 2 つの隣の升へはみ出して描く
 # （先に描かれる升へは image、後に描かれる升へは frontdiagonal）。路肩の物は斜めの所には敷かない。
 # T 字の switch の絵は、まっすぐの線と、斜めの足の弦と、枝から斜めへの弧を自分の升にだけ描き、手前の絵は持たない。斜めでない T 字で
 # 枝が次の升で曲がる形にも同じ絵が出るので、隣の升は塗らない（枝の口には斜めの路肩の帯が残る）。
@@ -941,7 +943,6 @@ EDGE_MID = {"n": (0.5, 0.0), "e": (1.0, 0.5), "s": (0.5, 1.0), "w": (0.0, 0.5)}
 FIRST_LEG = {"e": "n", "w": "s", "n": "e", "s": "w"}     # T 字の無い向きの反対 → 本体の n1（weg.cc の select_switch_image）
 # 斜めの帯がはみ出す、つながらない 2 つの隣の升
 DIAGONAL_OUT = {"ne": ((-1, 0), (0, 1)), "sw": ((1, 0), (0, -1)), "nw": ((1, 0), (0, 1)), "se": ((-1, 0), (0, -1))}
-TX_DIAG_W = 3.5 / 26.4  # 斜めの帯の路肩の幅（升）。直線の路肩（TX_W）より細くして、口に残る帯の先が黄色の線に届かないようにする（#1865）
 HALF_BAND = 0.5 + TX_DIAG_W
 
 
@@ -956,14 +957,14 @@ def _segment_distance(u, v, a, b):
     return np.hypot(u - a[0] - t * dx, v - a[1] - t * dy)
 
 
-def _piece(offset, colour, snow, wheel=None, paved=None):
+def _piece(offset, colour, snow, wheel=None, paved=None, bank=None):
     """升 offset の分の絵（RGBA。セルの大きさ）。colour(u, v)・wheel(u, v)・paved(u, v) の u・v は、この物の升を原点にした座標"""
     du, dv = offset
     u, v = U + du, V + dv
     mat = np.array([[colour(a + du, b + dv) or "" for a in _C] for b in _C])
     if not (mat != "").any():
         return None
-    face = Face(mat, wheel=None if wheel is None else wheel(u, v), paved=None if paved is None else paved(u, v))
+    face = Face(mat, wheel=None if wheel is None else wheel(u, v), paved=None if paved is None else paved(u, v), bank=bank)
     rgb = _grained(_face_rgb(face, snow, ROAD_CY), face, snow, ROAD_CY, ROAD_CY)
     a, b = _screen_uv(ROAD_CY)
     # 持ち分の縁の画素は、中心が菱形のわずかに外へ出る。升の中へ寄せて色を聞く（聞かないと、升の境に 1px おきの穴が並び、下の絵が点線に出た）
@@ -1016,7 +1017,7 @@ def _diagonal_cells(name, kind, key, snow):
 
     def piece(tile):
         return _piece(tile, band(tile), snow, wheel=lambda u, v: np.abs(_diagonal_signed(key, u, v)),
-                      paved=lambda u, v: np.maximum(np.abs(_diagonal_signed(key, u, v)) - 0.5, 0))
+                      paved=lambda u, v: np.maximum(np.abs(_diagonal_signed(key, u, v)) - 0.5, 0), bank=DIAG_BANK_AT)
 
     out = DIAGONAL_OUT[key]
     a, b = (EDGE_MID[c] for c in key)
