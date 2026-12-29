@@ -31,6 +31,10 @@ class CompareNames(unittest.TestCase):
         for missing in (WAY, ("vehicle", "v"), ("tunnel", "t")):
             self.check(["登録されていない"], [missing], hidden=HIDDEN)
 
+    def test_same_name_of_another_type_does_not_count(self):
+        bridge = ("bridge", WAY[1])
+        self.check(["登録されていない: way"], [WAY, bridge], has=[bridge], listed=[bridge])
+
     def test_unlisted_object_needs_a_hidden_entry(self):
         self.check(["道具の一覧に出ない"], [WAY], has=[WAY])
         self.check([], [WAY], has=[WAY], hidden=HIDDEN)

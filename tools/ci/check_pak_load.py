@@ -17,7 +17,7 @@
   --hidden の一覧（<種類><タブ><名前><タブ><理由>）に無ければ失敗。一覧に書いた物が一覧に出るようになったら失敗（--hidden-complete では、pak に無くなっても失敗）。
   pak に無いのに一覧に出る名前（余る。pakset だけで起動した一覧を引いて求める）も失敗。比べない種類: crossing など（本体に API が無い。件数だけ出す）。
 - --self-test: 判定そのもの（疑似の本体でハング・すぐ終了・異常終了・合図なし・使用状況の送信）と、元の pak から壊した pak（空・ROOT の大きさ・参照切れ・名前の重複）で、
-  失敗することと、元の pak で通ることを確かめる。--makeobj も渡すと、名前の一覧の比較も確かめる（ROOT の子を 1 つ削った pak・半分で切った pak は、出力に何も出ないが一覧の比較で失敗する）。
+  失敗することと、元の pak で通ることを確かめる。--makeobj も渡すと、名前の一覧の比較も確かめる（way-object や車両を 1 つ削った pak・半分で切った pak・名前を 1 文字変えた pak は、出力に何も出ないが名前の比較で失敗する。pak は way-object と車両を持つ物にする）。
 """
 import argparse
 import json
@@ -410,7 +410,7 @@ def rename_object(data, name):
 # 自己確認で、失敗の理由に含まれるはずの文字列（別の理由で失敗していても通らないように）
 WANT_MSG = {"空のファイル": "unexpected end of file", "ROOT の大きさ": "ROOT must have size 0", "参照切れ（xref）": "cannot resolve",
             "名前の重複（同じ pak を 2 本）": "is overlaid",
-            "登録されない物が 1 つ（ROOT の最後の物を削る）": "pak にあるが登録されていない",
+            "登録されない物が 1 つ（最後の way-object を削る）": "pak にあるが登録されていない: way-object",
             "半分で切れた pak": "pak にあるが登録されていない",
             "余る物が 1 つ（makeobj list の側が 1 つ少ない）": "pak に無いのに登録されている",
             "名前の違い（物の名前を 1 文字変える）": "pak にあるが登録されていない",
@@ -432,7 +432,7 @@ def self_test(sim, pakset, src, timeout, makeobj=None):
                  ("名前の重複（同じ pak を 2 本）", [(base, raw), (stem + "_copy" + ext, raw)], False)]
         if makeobj:
             # 読み込みの出力には何も出ない壊れ方。名前の一覧の比較だけが見つける
-            cases += [("登録されない物が 1 つ（ROOT の最後の物を削る）", [(base, drop_last_object(raw))], False),
+            cases += [("登録されない物が 1 つ（最後の way-object を削る）", [(base, drop_last_object(raw, b"WYOB"))], False),
                       ("半分で切れた pak", [(base, raw[:len(raw) // 2])], False)]
             # 逆向き: 本体に登録される名前が makeobj list に無い（余る）。一覧の元を 1 つ少ない pak にして、元の pak を読む
             few = os.path.join(work, "few")
@@ -441,9 +441,9 @@ def self_test(sim, pakset, src, timeout, makeobj=None):
                 f.write(drop_last_object(raw))
             cases += [("余る物が 1 つ（makeobj list の側が 1 つ少ない）", [(base, raw)], False, few + os.sep + base)]
             names = sorted(makeobj_names(makeobj, [src])[0], key=lambda x: (x[0] != "vehicle", x))
-            cases += [("名前の違い（物の名前を 1 文字変える）", [(base, rename_object(raw, names[0][1]))], False)]
-            if names[0][0] == "vehicle":
-                cases += [("車両が 1 つ欠ける", [(base, drop_last_object(raw, b"VHCL"))], False)]
+            assert names[0][0] == "vehicle", "--self-test の pak は車両を持つ物にする"
+            cases += [("名前の違い（物の名前を 1 文字変える）", [(base, rename_object(raw, names[0][1]))], False),
+                      ("車両が 1 つ欠ける", [(base, drop_last_object(raw, b"VHCL"))], False)]
         for name, files, want_pass, *expected in cases:
             d = os.path.join(work, str(len(os.listdir(work))))
             os.makedirs(d)

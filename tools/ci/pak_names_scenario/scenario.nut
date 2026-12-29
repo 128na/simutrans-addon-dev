@@ -1,6 +1,6 @@
 // 登録された物の名前を出すだけの scenario（tools/ci/check_pak_load.py が使う。#245・#1843）。
 // check_pak_load.py は、このファイルの前に `expected <- [["<種類>", "<名前>"], ...]` を足して起動する。
-// 出力は、名前を 1 つずつ本体に引けたら「PAKHAS <種類> <名前>」、道具の一覧に出る物は「PAKNAMES <種類> <名前>」の行。種類は makeobj list の種類名（way・way-object・tunnel・bridge・roadsign・building）。
+// 出力は、名前を 1 つずつ本体に引けたら「PAKHAS <種類> <名前>」、道具の一覧に出る物は「PAKNAMES <種類> <名前>」の行。種類は makeobj list の種類名（way・way-object・tunnel・bridge・roadsign・building・vehicle）。
 // 年表（timeline）が有効かを「PAKNAMES timeline <on|off>」の行で出す（年表が有効だと一覧が絞られるので、check_pak_load.py が有効なら失敗にするのに使う）。最後に「PAKNAMES done」を出す（check_pak_load.py が終わりの合図に使う）。地図 empty-16x16.sve は、128na/simutrans の 0ef69091f の tests/automated-tests/empty-16x16.sve の写し（Simutrans 本体と同じ Artistic License）。
 map.file = "empty-16x16.sve"
 scenario.short_description = "pak names"
