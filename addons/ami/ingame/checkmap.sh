@@ -34,8 +34,9 @@ rm -f "$OUT/$NAME.sve" "$OUT/$NAME"_map*.sve "$OUT/index.md" "$OUT/index.tsv" "$
 # 旧描画位置の pak だけは別の zip（ami-<版>-old.zip）で配る。無いまま開くと旧の線路が別の線路に置き換わる
 OLD_NOTE=
 case " $PAKS " in *ami_rail_old.pak*) OLD_NOTE="ami_rail_old.pak は ami-${VERSION}-old.zip に入っている（ami-${VERSION}.zip だけで開くと、旧描画位置の線路が別の線路に置き換わる）" ;; esac
+game_defaults  # EXE を渡さないときの既定を、下の index.md に書く（game_start より前）
 EXE_NOTE=$EXE  # CI の下書きに添える index.md（#1346）に、Linux の実行ファイル名を出さない
-game_linux && EXE_NOTE="OTRP の v64（sim-WinGDI64-OTRPv64.exe など）"
+game_linux && EXE_NOTE="OTRP の v64 系（sim-WinGDI64-OTRPv64_3.exe など）"
 k=1
 maps=1
 code=0
@@ -48,7 +49,7 @@ while [ "$k" -le "$maps" ]; do
   sleep 3
   python -X utf8 ingame/checkmap.py --port "$PORT" --out "$OUT" ${PREV:+--prev "$PREV"} --dat-dir "${DAT_DIR:-src}" --log "$WORK/simu.log" \
     --map "$k" --save-name "$NAME" \
-    --condition "実行ファイル: ${EXE_NOTE}（保存形式は v64。OTRPv64_3.exe は読めない）" \
+    --condition "実行ファイル: ${EXE_NOTE}（保存形式は v64。フォークの試し版 OTRPv64_3.exe は読めない）" \
     --condition "pakset: pak128" \
     --condition "アドオン: AMI の pak だけ（$(for p in $PAKS; do basename "$p"; done | tr '\n' ' ')）を addons/pak128/ に入れる。ほかのアドオンは入れない" \
     ${OLD_NOTE:+--condition "$OLD_NOTE"} \
