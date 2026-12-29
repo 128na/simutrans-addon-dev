@@ -20,6 +20,10 @@ case "$THEME" in
     NUT=ingame/village_gallery_sample.nut; OX=200; OY=200; RECT="-44 -44 44 44"
     VIEWS="overview:-6:-2:4 homes:-6:-2:3 tea:9:-4:3"
     CROPS="overview:0:33:2400:1346 homes:500:275:1400:850 tea:500:275:1400:850" ;;
+  station-city)   # 赤い屋根の洋風の建物（LOW）は使わず、バスは走らせない
+    NUT=ingame/station_city_sample.nut; OX=200; OY=200; RECT="-30 -22 46 42"; SED='s/^local GALLERY = false;/local GALLERY = true;/; s/^local LOW = .*/local LOW = MID;/'; MUST="^local GALLERY = true; ^local LOW = MID;"
+    VIEWS="overview:8:10:4 front:10:8:3 park:-8:26:3"
+    CROPS="overview:0:33:2400:1346 front:500:275:1400:850 park:500:275:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
@@ -28,6 +32,13 @@ g() { bash -o igncr ingame/game.sh "$@"; }
 running=0
 trap '[ "$running" = 1 ] && [ "${KEEP:-}" != 1 ] && g STOP' EXIT
 running=1
+# 台本の一部を変えて流すテーマ（SED）は写しを作る
+if [ -n "${SED:-}" ]; then sed -e "$SED" "$NUT" > "$W/scene.nut" || exit 1
+  # sed は一致が無くても成功するので、置き換わったかを見る
+  IFS=';' read -ra must <<< "$MUST"
+  for m in "${must[@]}"; do grep -q "${m# }" "$W/scene.nut" || { echo "[gallery] 台本の置き換えが外れた: $m" >&2; exit 1; }; done
+  NUT=$W/scene.nut
+fi
 NUT=$NUT g > "$W/lay.log" 2>&1 || { echo "[gallery] 起動に失敗: $W/lay.log" >&2; exit 1; }
 # game.sh は敷けなくても終了コード 0 なので、返り値で確かめる
 grep -q '"result":"ok' "$W/lay.log" || { echo "[gallery] 敷けなかった物がある: $W/lay.log" >&2; exit 1; }
