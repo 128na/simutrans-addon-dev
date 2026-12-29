@@ -87,7 +87,7 @@ function airfield() {
   foreach (s in STANDS) centers[s[0] + "," + s[1]] <- true;
   way(RW, -6, 18, GALLERY ? 20 : 34, 18);
   way(TX, -8, 14, 30, 14);
-  way(TX, -2, 14, -2, 18, false); way(TX, GALLERY ? 19 : 26, 14, GALLERY ? 19 : 26, 18, false);
+  way(TX, -2, 14, -2, 18, false); way(TX, GALLERY ? 18 : 26, 14, GALLERY ? 18 : 26, 18, false);
   // エプロン（建物と駐機場の真ん中を除く）
   for (local y = 2; y <= 13; y++) {
     local from = null;
@@ -117,15 +117,15 @@ function finishing() {
   way(TX, -8, 14, 42, 14);   // 右の端は画面の外まで
   // 路肩（草の側だけ。取付の升はよける）。T 字の角の升は、横の列と縦の列の両方を角まで引いて曲がりにする
   local SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front";
-  foreach (s in [[-8, -3], [-1, 18], [20, 42]]) way(SF, s[0], 15, s[1], 15);
+  foreach (s in [[-8, -3], [-1, 17], [19, 42]]) way(SF, s[0], 15, s[1], 15);
   // 平行誘導路の北の草の側と、格納庫の誘導路の両外側
   way(SB, 22, 13, 25, 13); way(SB, 27, 13, 42, 13);
   way(SB, 25, 13, 25, 12); way(SF, 27, 13, 27, 12);   // 消防署へ入る枝の両脇
   way(SB, -8, 9, -8, 13); way(SB, -4, 13, -2, 13); way(SF, -4, 9, -4, 13);
-  // 取付の両脇（角の升 y = 17 は、後から引く滑走路の路肩に置き換わる。滑走路の端 x = 20 の角だけは誘導路の路肩が残る）
-  foreach (x in [-3, 18]) way(SB, x, 15, x, 17);
-  foreach (x in [-1, 20]) way(SF, x, 15, x, 17);
-  foreach (s in [[-6, -3], [-1, 18]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
+  // 取付の両脇（角の升 y = 17 は、後から引く滑走路の路肩に置き換わる）
+  foreach (x in [-3, 17]) way(SB, x, 15, x, 17);
+  foreach (x in [-1, 19]) way(SF, x, 15, x, 17);
+  foreach (s in [[-6, -3], [-1, 17], [19, 20]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
   way("ami_runway_shoulder_ew_s", -6, 19, 20, 19);
   // 過走帯と進入灯（停留所の隣にしか建たないので、どこにもつながない 2 升の誘導路に停留所を置く）
   way(TX, 23, 15, 23, 16); stop("AirStop_AirportBlg", 23, 16);
