@@ -1,7 +1,7 @@
 """参道の鳥居（#1504。catalog.SIDEWALK_TORII）のシートを描く: 朱塗りの明神系 red・石の明神 stone・素木の神明系 wood。
 
 歩道の way（waytype=water）の版で、敷石は ami_sidewalk のシートを指し、鳥居は frontimage（手前の絵）に出す（dat は ami_dat.py の
-sidewalk_torii_dat_text）。シートは行 0 の列 0 がアイコン、列 1 がカーソル（icons.py が書く）、列 2〜5 が鳥居:
+sidewalk_torii_dat_text）。way の版は道具の一覧に出さないのでアイコン・カーソルは無い（列 0・1 は空。#1822）。列 2〜5 が鳥居:
 南北の道、東西の道、南北の道の雪、東西の道の雪。坂の絵は平らな絵を上へずらして使う（dat のオフセット）。
 local の座標は plaza_items と同じ（x = 道を横切る向き、−y = 正面、z = 敷石の上面から）。特定の神社の写しにせず、扁額に字は入れない。
 """
@@ -23,7 +23,7 @@ PX = PILLAR_PX / KX
 PILLAR_PX_ROAD = 25.5      # 道路用の標識（#1595）の柱の横のずれ。40 km/h の道の路側線（±3.4）の外に立つ
 PX_ROAD = PILLAR_PX_ROAD / KX
 SIGN_STRETCH = 0.78       # 柱の間を広げた分のうち、笠木の端を延ばす割合（端がマス（±5）からはみ出さない長さ）
-FIRST_COLUMN = 2          # 鳥居の絵の始まりの列（列 0・1 はアイコンとカーソル）
+FIRST_COLUMN = 2          # 鳥居の絵の始まりの列
 BLOB_MIN = 28             # これより小さい半透明の切れ端（影）は消す（1 倍の px 数）
 
 

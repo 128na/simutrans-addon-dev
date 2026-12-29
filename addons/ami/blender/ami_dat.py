@@ -1509,11 +1509,11 @@ def sidewalk_gate_dat_text(name, kind, side):
 
 
 def sidewalk_torii_dat_text(name, material):
-    """参道の鳥居の歩道の way の dat。image[…] は ami_sidewalk のシート、frontimage[…] は鳥居のシート name"""
+    """参道の鳥居の歩道の way の dat。image[…] は ami_sidewalk のシート、frontimage[…] は鳥居のシート name。
+    アイコンとカーソルを持たない（道具の一覧に出さず、置いてある鳥居を読むためだけに残す。#1822。新しく置くのは鳥居の標識）"""
     v = SIDEWALK_TORII_VALUES[material]
     out = _head(f"# AMI: {name}（CC BY 4.0）。鳥居のある敷石の歩道の way（敷石の絵は {catalog.SIDEWALK} のシート）。シートは blender/render.py が描く",
-                "way", name, v["intro_year"],
-                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+                "way", name, v["intro_year"], after=[*_way_values(v), "system_type=0"])
     out += _season_way_images(catalog.SIDEWALK, SIDEWALK_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
     for season in (0, 1):
         for n, (ribis, slopes) in enumerate(TORII_DIRECTIONS):
