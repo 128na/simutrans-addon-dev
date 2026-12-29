@@ -1,0 +1,39 @@
+{
+ "ami": [
+  "ami_farm_farmhouse_tsushi",
+  "ami_farm_field_leaf",
+  "ami_farm_field_negi",
+  "ami_farm_field_soil",
+  "ami_farm_paddy",
+  "ami_mark_expwy_a",
+  "ami_mark_expwy_b",
+  "ami_mark_expwy_ramp_diverge",
+  "ami_mark_expwy_ramp_merge",
+  "ami_nature_grove_bright",
+  "ami_nature_grove_deep",
+  "ami_nature_grove_open",
+  "ami_road_expressway",
+  "ami_road_expressway_bridge",
+  "ami_road_general",
+  "ami_road_local",
+  "ami_road_trunk",
+  "ami_sign_speed_40",
+  "ami_stayed_road_back",
+  "ami_stayed_road_front",
+  "ami_tollgate_etc_opposite",
+  "ami_tollgate_staffed_opposite",
+  "ami_town_dozo_namako",
+  "ami_town_machiya_board",
+  "ami_town_machiya_low",
+  "ami_town_machiya_plaster"
+ ],
+ "pak128": [
+  "PMNV 混載トラック",
+  "PMNV 混載トレーラー",
+  "ぺガソ 6038 都市間バス",
+  "イカルス 280",
+  "イカルス 280 (連節後部ユニット)"
+ ],
+ "houses": [],
+ "trees": []
+}
