@@ -375,6 +375,7 @@ AMI は、在来線の高架（`ami_rail_*_elev_*`）と跨座式・懸垂式モ
 - 付属の建物を停留所に読み替えても、駅のつながりは保たれ、撤去でき、落ちない。way の無い升の停留所になり、地面は建物の絵だけになる。維持費は読み替え先の物の値になる（#1795 の停留所は同じ値なので変わらなかった）。
 - 読み替えが無いと、AMI の建物と way-object は消える（名前に `TrainStop`・`electri`・`power` などを含む物や市内建築は、別の物に置き換わる）。way は同じ waytype の既定の物になる（この確かめの pak では、歩道用の橋の way〔waytype は water〕が AMI の歩道、道路用が pak128 の `Road_050`）。
 - 滑走路・誘導路・エプロン（`boden/wege/runway.cc`）は読み替えを呼ばない（コードの読み）。
+- AMI は名所の建物の改名で `compat.tab` を配る（[ADR 0066](../adr/0066-ami-landmark-group-names-compat-tab.md)。表は `addons/ami/blender/landmark_names.py`、2026-12-29、#1823）。
 
 ### 地面の物（`ground_obj`。2026-12-25、#1332）
 

@@ -42,7 +42,8 @@ import ex_graft
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 sys.path.insert(0, os.path.join(HERE, "blender"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
-import catalog  # noqa: E402
+import catalog
+import landmark_names  # noqa: E402  名所の建物の名前の対応表（#1823）
 import dat_check  # noqa: E402
 from donor_dat import DONOR_DAT as EX_DONORS  # noqa: E402  分岐の追加画像の提供用の dat の名前
 import sheet_settings  # noqa: E402  pak の大きさ（SHEET_PAK_SIZE。既定は pak128）
@@ -78,6 +79,7 @@ UNRELEASED = ()  # 作るが、配る zip には入れない pak（release.py。
 def belongs(pak, name):
     """物 name（dat の名前）が pak に入るか。旧描画位置の物（catalog.is_old）は ami_rail_old.pak だけに入り、全部入りの ami.pak と
     種類別の pak（名前の頭 KINDS）には入らない。pak は拡張子付き（ami.pak は全部入り）"""
+    name = landmark_names.drawn_name(name)  # 名所の建物は、群の語の無い名前（dat のファイル名）で pak を決める（#1823）
     if pak == OLD_PAK:
         return catalog.is_old(name)
     if catalog.is_old(name):
@@ -182,6 +184,8 @@ def main():
     if not LAYOUT:
         stop_on_stale_dat()
     os.makedirs(DIST, exist_ok=True)
+    with open(os.path.join(DIST, "compat.tab"), "w", encoding="ascii", newline="") as f:
+        f.write(landmark_names.compat_tab())  # CI の成果物 ami-pak に入れる（配る zip の分は release.py が作る。#1823）
     dats = sorted(glob.glob(os.path.join(SRC, "ami_*.dat")))
     if os.environ.get("BUILD_SKIP_MISSING"):
         # 256 の PNG は dat と生活道路だけをコミットする（#261）ので、CI は絵のある物だけを組む。全部のシートを描いた手元では付けない

@@ -82,7 +82,7 @@ foreach (i, k in [KINDS[0], KINDS[2]]) {
   lay(SW, c(x, 37), c(x, 38));
 }
 lay(RV, g(1, 36), g(11, 36));
-local houses = ["ami_ryokan_2f", "ami_ryokan_3f", "ami_ryokan_garden"];
+local houses = ["ami_onsen_ryokan_2f", "ami_onsen_ryokan_3f", "ami_onsen_ryokan_garden"];
 foreach (i, x in [1, 2, 3, 5, 6, 7, 9, 10, 11]) {
   report += r("ryokan " + x, command_x(tool_build_house).work(pub, c(x, 33), "10" + houses[i % 3]));
   report += r("ryokan s " + x, command_x(tool_build_house).work(pub, c(x, 39), "12" + houses[[1, 0, 2][i % 3]]));

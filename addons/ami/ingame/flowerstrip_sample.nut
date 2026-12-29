@@ -69,7 +69,7 @@ foreach (n, x in { [1] = 42, [2] = 48 }) {
 // 隣
 way(G, 0, 36, 17, 36); way(SW, 0, 35, 17, 35); way(SW, 0, 37, 17, 37);
 foreach (q in [[N, H + "front", 35], [B, H + "back", 37]]) { obj(q[0], 0, q[2], 5, q[2]); obj(q[1], 6, q[2], 10, q[2]); obj(q[0], 11, q[2], 17, q[2]); }
-local Q = ["ami_flowerbed_mix_pink", "ami_flowerbed_block_pink", "ami_shrubbery_azalea", "ami_shrubbery_grass", "ami_flowerbed_mix_yellow", "ami_shrubbery_azalea"];
+local Q = ["ami_flora_flowerbed_mix_pink", "ami_flora_flowerbed_block_pink", "ami_flora_shrubbery_azalea", "ami_flora_shrubbery_grass", "ami_flora_flowerbed_mix_yellow", "ami_flora_shrubbery_azalea"];
 for (local x = 0; x < 18; x++) { house(Q[x / 3], x, 34, x % 4); house(Q[x / 3], x, 38, (x + 1) % 4); }
 // 通り
 way(G, 24, 36, 46, 36); way(SW, 24, 35, 46, 35); way(SW, 24, 37, 46, 37);

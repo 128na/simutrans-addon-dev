@@ -60,6 +60,7 @@ GUIDE = os.path.join(TEMPLATE, "guide")
 GUIDE_LINE = re.compile(r"guide/(\w+\.png)")  # readme の置き方の画像の名前
 THUMBNAIL = os.path.join(HERE, "docs", "thumbnail", "thumbnail.png")
 from build import KINDS as BUILD_KINDS, OLD_PAK, SEPARATE_PAKS, UNRELEASED  # noqa: E402  配る pak の表は build.py の KINDS を引く（#422。写しを持たない）
+import landmark_names  # noqa: E402  名所の建物の名前の対応表（#1823。build.py が blender/ を path に足す）
 
 KINDS = tuple(k[:-4] for k in BUILD_KINDS if k not in UNRELEASED)  # 配る pak の名前（拡張子なし）。UNRELEASED は作るだけ（#1702）
 OLD = OLD_PAK[:-4]  # 旧描画位置（#26）。別の zip にするので、主の zip の並べ忘れの検査には入れない
@@ -331,7 +332,7 @@ def main(argv=None):
     name =f"ami-{sheet_settings.PAK_SIZE}-{a.version}" if scaled else f"ami-{a.version}"
     os.makedirs(OUT, exist_ok=True)
     zpath = os.path.join(OUT, name + ".zip")
-    entries = [(os.path.basename(path), path) for path in paks] if scaled else full_entries(a, paks)
+    entries = [(os.path.basename(path), path) for path in paks] + compat_entries(a.paks, "") if scaled else full_entries(a, paks)
     if a.verify is not None:
         verify(a.verify or zpath, entries, a.prev)
         return
@@ -412,6 +413,14 @@ def crlf_bom(text):
     return ("\ufeff" + text.replace("\r\n", "\n").replace("\n", "\r\n")).encode("utf8")
 
 
+def compat_entries(paks, folder):
+    """名所の建物の古い名前を読み替える compat.tab と、書き足し用の写し compat_ami.tab（ゲームは読まない。#1823）。旧描画位置だけの zip には要らない"""
+    if all(p == OLD for p in paks):
+        return []
+    data = landmark_names.compat_tab().encode("ascii")
+    return [(folder + n, data) for n in ("compat.tab", "compat_ami.tab")]
+
+
 def full_entries(a, paks):
     """pak128 の配る zip の中身（pak・readme・許諾・一覧・訳・サムネイルなど）を、(zip の中の名前, 元のファイルのパスかバイト列) の並びで返す"""
     with open(a.readme, encoding="utf8") as f:
@@ -421,6 +430,7 @@ def full_entries(a, paks):
     except ValueError as err:
         sys.exit(f"[release] 一覧を作れない: {err}")
     entries = [("pak128/" + os.path.basename(path), path) for path in paks]
+    entries += compat_entries(a.paks, "pak128/")
     entries.append(("ami_readme.txt", crlf_bom(readme)))
     with open(os.path.join(TEMPLATE, "license.txt"), encoding="utf8") as f:
         entries.append(("ami_license.txt", crlf_bom(f.read())))

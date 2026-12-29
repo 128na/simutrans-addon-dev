@@ -52,7 +52,8 @@ import sys
 import numpy as np
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
-import catalog  # noqa: E402
+import catalog
+import landmark_names  # noqa: E402  名所の建物の名前の対応表（#1823）  # noqa: E402
 from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, fmt, offset_of, read_dats, read_rows, size_error  # noqa: E402
 
 # 画素で書いた値は、pak128 の値に SCALE（pak の大きさの倍率。256 は 2）を掛ける（#261）。形の座標は pak128 の 128px で書き、expected が SCALE 倍に写す
@@ -869,7 +870,8 @@ def main(src):
     pair = [sheets.get(f"ami_embankment_{side}") for side in SIDES]
     if SCALE == 1 and all(p is not None for p in pair):
         check_far_curb(*pair, errors)
-    buildings = {o["name"]: o for o in read_dats(src) if o["name"].startswith(BUILDING_PREFIX) and o["obj"] == "building"}
+    buildings = {landmark_names.drawn_name(o["name"]): o for o in read_dats(src)  # 一覧に出す 7 物は群の語を付けた名前（#1823）
+                 if landmark_names.drawn_name(o["name"]).startswith(BUILDING_PREFIX) and o["obj"] == "building"}
     built = check_buildings(buildings, src, sheets, cache, errors)
     for e in errors:
         print(e)

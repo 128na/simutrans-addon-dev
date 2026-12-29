@@ -1,6 +1,6 @@
 # AMI: ami_power_substation_2x2（CC BY 4.0）。見た目だけの変電設備。シートは blender/render.py が描く（power_yard.py）
 obj=building
-name=ami_power_substation_2x2
+name=ami_civic_power_substation_2x2
 copyright=AMI (CC BY 4.0)
 type=cur
 intro_year=1950

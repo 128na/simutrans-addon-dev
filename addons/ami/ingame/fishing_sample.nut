@@ -20,7 +20,7 @@ foreach (o in ORIGINS) {
   foreach (i, n in PAVED) rows.append([n, i * 2]);
   foreach (i, n in GRASS) rows.append([n, 20 + i * 2]);
   foreach (r in rows) for (local d = 0; d < 4; d++) {
-    local n = "ami_fishing_" + r[0], x = d * 2, y = r[1];
+    local n = "ami_port_fishing_" + r[0], x = d * 2, y = r[1];
     tr(n + " " + (OX + x) + "," + (OY + y), @() command_x(tool_build_house).work(pub, g(x, y), "1" + d + n));
   }
 }

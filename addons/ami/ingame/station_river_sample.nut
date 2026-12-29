@@ -65,7 +65,7 @@ function walks() {
   way("ami_sidewalk_tile", 4, 6, 4, 7); way("ami_sidewalk_tile", 2, 6, 2, 7);
 }
 function yard() {
-  house("ami_viaduct_bicycle", 5, 6); house("COM_05_02", 1, 6);
+  house("ami_plaza_viaduct_bicycle", 5, 6); house("COM_05_02", 1, 6);
   stop("small_classic_bus_stop", 3, 8);
 }
 // 町の家。[名前, 向きの数]。瓦の色に近い黒・灰・茶の屋根の低い物を選んだ
@@ -126,7 +126,7 @@ function station() {
 }
 // 河原（河川敷の平らなマス）。隣と違う向き（絵の版）を置く。水際の坂には建てない
 function riverbed() {
-  local K = { a = "ami_riverbed_reed", s = "ami_riverbed_gravel", k = "ami_riverbed_grass" };
+  local K = { a = "ami_nature_riverbed_reed", s = "ami_nature_riverbed_gravel", k = "ami_nature_riverbed_grass" };
   local M = [[19, "kk.aassk.ssaakk.aas.kkaassk.kaassk.aakkss.kk"], [25, "ssaasssaassssaasssssaassssaassssaasssaasssaass"], [26, "kkaakk.kkaak.kkkssskk.aakkk.kaakk.kkaakk.kkaa"]];
   foreach (m in M) for (local y = Y0; y <= Y1; y++) {
     local i = (y - Y0) % m[1].len(), c = m[1].slice(i, i + 1);

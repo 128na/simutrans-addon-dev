@@ -17,9 +17,9 @@ function lay(n, w, x0, y0, x1, y1) { report += r(n, command_x.build_way(pub, c(x
 // 東西に長い田の帯。両端は端の版（向き 0 は西、2 は東の辺を閉じる）
 function strip(x0, x1, y0, rows) {
   for (local y = y0; y < y0 + rows; y++) {
-    house("ami_paddy_end", x0, y, 0);
-    for (local x = x0 + 1; x < x1; x++) house("ami_paddy", x, y, 0);
-    house("ami_paddy_end", x1, y, 2);
+    house("ami_farm_paddy_end", x0, y, 0);
+    for (local x = x0 + 1; x < x1; x++) house("ami_farm_paddy", x, y, 0);
+    house("ami_farm_paddy_end", x1, y, 2);
   }
 }
 local rail = way(wt_narrowgauge, "ami_narrow_wood");
@@ -37,10 +37,10 @@ strip(20, 31, 1, 2);
 strip(20, 31, 6, 2);
 strip(21, 31, 9, 3);
 strip(20, 31, -12, 3);
-foreach (h in [["ami_machiya_plaster", 20, -2, 0], ["ami_machiya_board", 21, -2, 0], ["ami_machiya_low", 21, -3, 1], ["ami_machiya_board", 24, -2, 0],
-               ["ami_machiya_plaster", 25, -2, 0], ["ami_shop_teahouse", 27, -2, 0], ["ami_machiya_low", 28, -2, 0], ["ami_machiya_plaster", 28, -3, 1],
-               ["ami_machiya_board", 27, -4, 3], ["ami_machiya_low", 29, -5, 0], ["ami_grove_bright", 19, -6, 0], ["ami_grove_bright", 20, -6, 1],
-               ["ami_grove_bright", 30, -3, 2], ["ami_grove_bright", 30, -2, 3], ["ami_grove_bright", 31, -3, 0]])
+foreach (h in [["ami_town_machiya_plaster", 20, -2, 0], ["ami_town_machiya_board", 21, -2, 0], ["ami_town_machiya_low", 21, -3, 1], ["ami_town_machiya_board", 24, -2, 0],
+               ["ami_town_machiya_plaster", 25, -2, 0], ["ami_town_shop_teahouse", 27, -2, 0], ["ami_town_machiya_low", 28, -2, 0], ["ami_town_machiya_plaster", 28, -3, 1],
+               ["ami_town_machiya_board", 27, -4, 3], ["ami_town_machiya_low", 29, -5, 0], ["ami_nature_grove_bright", 19, -6, 0], ["ami_nature_grove_bright", 20, -6, 1],
+               ["ami_nature_grove_bright", 30, -3, 2], ["ami_nature_grove_bright", 30, -2, 3], ["ami_nature_grove_bright", 31, -3, 0]])
   house(h[0], h[1], h[2], h[3]);
 gui.close_all_windows();
 return report == "" ? "ok" : "check\n" + report;

@@ -122,13 +122,13 @@ function lights() {
 function parking() {
   // ターミナルの正面（北側）の駐車場と、その間の通路
   way(CO, 8, -4, 16, -4);
-  local cars = ["ami_parking_car_a", "ami_parking_car_empty", "ami_parking_car_b", "ami_parking_car_c", "ami_parking_car_empty"];
+  local cars = ["ami_plaza_parking_car_a", "ami_plaza_parking_car_empty", "ami_plaza_parking_car_b", "ami_plaza_parking_car_c", "ami_plaza_parking_car_empty"];
   local k = 0;
   foreach (y in [-5, -3]) for (local x = 8; x <= 16; x++) if (free(x, y)) house(cars[k++ % cars.len()], x, y);
-  foreach (x in [19, 20, 21, 22]) house("ami_parking_taxi_" + (x % 2 == 0 ? "a" : "empty"), x, -6);
+  foreach (x in [19, 20, 21, 22]) house("ami_plaza_parking_taxi_" + (x % 2 == 0 ? "a" : "empty"), x, -6);
 }
 function garden() {
-  foreach (y in [-4, -3]) for (local x = 19; x <= 25; x++) if (free(x, y)) house(y == -3 ? "ami_shrubbery_grass" : "ami_grove_open", x, y);
+  foreach (y in [-4, -3]) for (local x = 19; x <= 25; x++) if (free(x, y)) house(y == -3 ? "ami_flora_shrubbery_grass" : "ami_nature_grove_open", x, y);
 }
 function wood(x, y, w, h) { tr("forest " + x + "," + y, @() command_x(tool_forest).work(pub, g(x, y), g(x + w - 1, y + h - 1), "")); }
 function climate(c) { for (local y = -30; y <= -9; y++) for (local x = X0; x <= X1; x++) { local a = x, b = y; tr("climate", @() command_x.change_climate_at(pub, g(a, b), c)); } }

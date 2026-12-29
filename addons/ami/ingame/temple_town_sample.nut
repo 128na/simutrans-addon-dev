@@ -31,7 +31,7 @@ local TS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) TS[d.get
 function sign(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_sign_at(pl, g(x, y), TS[n])); }
 
 local LO = "ami_road_local", PA = "ami_road_narrow_paved", ST = "ami_sidewalk";
-local GD = "ami_grove_deep", GB = "ami_grove_bright", GO = "ami_grove_open";
+local GD = "ami_nature_grove_deep", GB = "ami_nature_grove_bright", GO = "ami_nature_grove_open";
 
 // pak128 の住宅は都市の建物で、市が無いと建たない。場面から離れた所に市を置く
 local nc = 0; foreach (c in city_list_x()) nc++;
@@ -48,13 +48,13 @@ sign("ami_sign_torii_stone", 5, 11);
 sign("ami_sign_torii_wood", 5, 8);
 obj("ami_sidewalk_lantern_kasuga_back", 5, 5, 5, 6);
 obj("ami_sidewalk_lantern_kasuga_front", 5, 9, 5, 10);
-house("ami_shrine_wood", 5, 3, 0);
-house("ami_chozuya_wood", 3, 6, 1);
+house("ami_temple_shrine_wood", 5, 3, 0);
+house("ami_temple_chozuya_wood", 3, 6, 1);
 foreach (i, q in [[2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [2, 3], [3, 3], [7, 3], [8, 3], [2, 4], [3, 4], [8, 4], [7, 5], [8, 5], [2, 5], [2, 6], [8, 6], [7, 7], [8, 7], [2, 7]])
   house(i % 3 == 0 ? GB : GD, q[0], q[1], i % 4);
 foreach (q in [[2, 8], [3, 9], [7, 9], [8, 8]]) house(GO, q[0], q[1], (q[0] + q[1]) % 4);
-foreach (q in [[2, 11], [3, 11], [4, 11], [6, 11], [7, 11], [8, 11]]) house("ami_shrubbery_azalea", q[0], q[1], q[0] % 4);
-house("ami_flowerbed_mix_pink", 8, 9, 0);
+foreach (q in [[2, 11], [3, 11], [4, 11], [6, 11], [7, 11], [8, 11]]) house("ami_flora_shrubbery_azalea", q[0], q[1], q[0] % 4);
+house("ami_flora_flowerbed_mix_pink", 8, 9, 0);
 
 // 住宅地
 local homes = ["RES_13_12", "RES_00_14", "RES_01_10", "RES_06_12", "RES_00_20", "RES_05_12"];
@@ -72,10 +72,10 @@ way(ST, 18, 9, 18, 20);
 way(ST, 14, 7, 18, 7);
 obj("ami_wall_sidewalk_stone_front", 13, 9, 17, 9); obj("ami_wall_sidewalk_stone_front", 19, 9, 23, 9);
 obj("ami_sidewalk_lantern_kasuga_back", 18, 5, 18, 6);
-house("ami_ryokan_copper", 18, 3, 0);      // 本堂の代わり
-house("ami_chozuya_red", 14, 6, 0);        // 鐘楼の代わり
+house("ami_onsen_ryokan_copper", 18, 3, 0);      // 本堂の代わり
+house("ami_temple_chozuya_red", 14, 6, 0);        // 鐘楼の代わり
 house("Pagoda01", 22, 3, 0);
-house("ami_chozuya_wood", 16, 8, 1);
+house("ami_temple_chozuya_wood", 16, 8, 1);
 house("RES_13_12", 21, 6, 0);              // 庫裏の代わり
 foreach (i, q in [[12, 1], [13, 1], [14, 1], [15, 1], [16, 1], [17, 1], [18, 1], [19, 1], [20, 1], [21, 1], [22, 1], [23, 1], [24, 1],
                   [12, 2], [13, 2], [14, 2], [20, 2], [24, 2], [12, 3], [13, 3], [24, 3], [12, 4], [24, 4], [12, 5], [24, 5], [12, 6], [24, 6], [12, 7], [24, 7], [12, 8], [24, 8]])
@@ -83,8 +83,8 @@ foreach (i, q in [[12, 1], [13, 1], [14, 1], [15, 1], [16, 1], [17, 1], [18, 1],
 house(GO, 15, 3, 0); house(GO, 21, 3, 1); house(GO, 23, 7, 2);
 
 // 門前の通り。西の側は東向き、東の側は西向き
-local west = ["ami_ryokan_2f", "ami_market_cart", "ami_fishing_banya", "RES_13_12", "ami_ryokan_3f", "ami_fishing_gear_shed", "ami_market_empty", "ami_ryokan_2f", "RES_13_12", "ami_fishing_banya"];
-local east = ["ami_fishing_gear_shed", "RES_13_12", "ami_ryokan_2f", "ami_market_empty", "ami_fishing_banya", "ami_market_cart", "RES_13_12", "ami_fishing_banya", "ami_ryokan_2f", "ami_fishing_gear_shed"];
+local west = ["ami_onsen_ryokan_2f", "ami_port_market_cart", "ami_port_fishing_banya", "RES_13_12", "ami_onsen_ryokan_3f", "ami_port_fishing_gear_shed", "ami_port_market_empty", "ami_onsen_ryokan_2f", "RES_13_12", "ami_port_fishing_banya"];
+local east = ["ami_port_fishing_gear_shed", "RES_13_12", "ami_onsen_ryokan_2f", "ami_port_market_empty", "ami_port_fishing_banya", "ami_port_market_cart", "RES_13_12", "ami_port_fishing_banya", "ami_onsen_ryokan_2f", "ami_port_fishing_gear_shed"];
 foreach (i, n in west) house(n, 17, 10 + i, 1);
 foreach (i, n in east) house(n, 19, 10 + i, 3);
 obj("ami_sidewalk_light_andon_back", 18, 11, 18, 12); obj("ami_sidewalk_light_andon_front", 18, 15, 18, 16); obj("ami_sidewalk_light_andon_back", 18, 19, 18, 19);

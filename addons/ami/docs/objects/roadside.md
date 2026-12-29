@@ -88,7 +88,7 @@
 
 盛土の way と同じ楔を、地面に建てる建物にした物。手本は iss の `../refs/iss/src/util/embankment/building*.dat`。決めた理由は [ADR 0018](../../../../docs/adr/0018-ami-scenic-aids.md)。
 
-- 物: 4 向きの 14 物（v1.6 と同じ名前・向き。絵は上の平らな部分だけ #1172 で変えた。`climates=hidden` で一覧に出さず、保存データを読むために pak に残す）と、一覧に出す 8 向きの 7 物（`ami_embankment_building_slope`・`_angle`・`_ramp1_fill`・`_ramp1_cut`・`_ramp_fill`・`_ramp_edge`・`_ramp_cut`。14 物のシートを指し、向き 0〜3 に 1 種類、4〜7 にもう 1 種類。#1174。[ADR 0034](../../../../docs/adr/0034-ami-embankment-building-8-layouts.md)）。どれも `type=cur`・1x1 か 1x2・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`・費用 1000・登場 1900。`ami_scenery.pak`
+- 物: 4 向きの 14 物（v1.6 と同じ名前・向き。絵は上の平らな部分だけ #1172 で変えた。`climates=hidden` で一覧に出さず、保存データを読むために pak に残す）と、一覧に出す 8 向きの 7 物（`ami_embank_building_slope`・`_angle`・`_ramp1_fill`・`_ramp1_cut`・`_ramp_fill`・`_ramp_edge`・`_ramp_cut`。14 物のシートを指し、向き 0〜3 に 1 種類、4〜7 にもう 1 種類。#1174。[ADR 0034](../../../../docs/adr/0034-ami-embankment-building-8-layouts.md)）。どれも `type=cur`・1x1 か 1x2・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`・費用 1000・登場 1900。`ami_scenery.pak`
 - 坂の脇と角の部品（#1139。2026-12-23、ユーザーが 12 物を選んだ）: 大きさと向きの数のほかの dat の値は上と同じ。費用は 1 マスあたりで、本体が広さを掛ける（`simtool.cc` の `tool_build_house_t`）ので、1x2 は 2 マスぶん。置くマスの地面は、どれも平らで坂の下の高さ
 
   | 名前（`ami_embankment_building_` の後） | 大きさ | 使う所 |
@@ -523,7 +523,7 @@
 
 ## 歩行者デッキのエレベーター棟の作り（#1453）
 
-高架の歩道（`ami_sidewalk_elev`）の隣の地面に建てる 1 マスの建物。`ami_deck_elevator_glass`（ガラスの籠）と `ami_deck_elevator_wall`（灰色の壁）。範囲は [ADR 0046](../../../../docs/adr/0046-ami-include-deck-elevator.md)。
+高架の歩道（`ami_sidewalk_elev`）の隣の地面に建てる 1 マスの建物。`ami_plaza_deck_elevator_glass`（ガラスの籠）と `ami_plaza_deck_elevator_wall`（灰色の壁）。範囲は [ADR 0046](../../../../docs/adr/0046-ami-include-deck-elevator.md)。
 
 - 絵は `tools/blender/sheetlib/elevator.py`。扉の口をデッキの床（地面から 2 段）に合わせ、隣のマスの境まで渡りの床を描く。地上の扉も付ける。向きは 4 つ（0 は扉が南、1 は東、2 は北、3 は西）。屋根と柱の灰色は `elevator.py` の 1 か所にまとめる
 - `type=cur`・`passengers=0`・`chance=0`・`noconstruction=1`・`needs_ground=1`。費用は 1 マス 10 cr（高架下の建物と同じ）。維持費なし

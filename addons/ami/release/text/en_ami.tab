@@ -175,20 +175,20 @@ ami_embankment_back_closed
 Embankment (back, for closed diagonals) (AMI)
 ami_embankment_back_pyramid
 Embankment (back, pyramid corners) (AMI)
-ami_embankment_building_slope
-Embankment building (slope / 1-level slope)\n\n(AMI)
-ami_embankment_building_angle
-Embankment building (corner / inner corner)\n\n(AMI)
-ami_embankment_building_ramp1_fill
-Embankment (1-level ramp, low side, left / right)\n\n(AMI)
-ami_embankment_building_ramp1_cut
-Embankment (1-level ramp, high side, left / right)\n\n(AMI)
-ami_embankment_building_ramp_fill
-Embankment (2-level ramp, low side, left / right)\n\n(AMI)
-ami_embankment_building_ramp_edge
-Embankment (2-level ramp, plateau edge, left / right)\n\n(AMI)
-ami_embankment_building_ramp_cut
-Embankment (2-level ramp, high side, left / right)\n\n(AMI)
+ami_embank_building_slope
+Embankment building (slope / 1-level slope)\n\n(AMI, embank)
+ami_embank_building_angle
+Embankment building (corner / inner corner)\n\n(AMI, embank)
+ami_embank_building_ramp1_fill
+Embankment (1-level ramp, low side, left / right)\n\n(AMI, embank)
+ami_embank_building_ramp1_cut
+Embankment (1-level ramp, high side, left / right)\n\n(AMI, embank)
+ami_embank_building_ramp_fill
+Embankment (2-level ramp, low side, left / right)\n\n(AMI, embank)
+ami_embank_building_ramp_edge
+Embankment (2-level ramp, plateau edge, left / right)\n\n(AMI, embank)
+ami_embank_building_ramp_cut
+Embankment (2-level ramp, high side, left / right)\n\n(AMI, embank)
 ami_embankment_building
 Embankment building (slope)\n\n(AMI)
 ami_embankment_building_corner
@@ -1275,86 +1275,86 @@ ami_stop_shelter_wood_bus
 Bus stop: shelter, wooden (AMI)
 ami_stop_shelter_wood_taxi
 Bus stop: taxi shelter, wooden (AMI)
-ami_viaduct_shop_a
-Shops under viaduct (greengrocer and general store)\n\n(AMI)
-ami_viaduct_shop_b
-Shops under viaduct (eatery and shuttered shop)\n\n(AMI)
-ami_viaduct_gate
-Ticket gate under viaduct\n\n(AMI)
-ami_viaduct_bicycle
-Bicycle parking under viaduct\n\n(AMI)
-ami_viaduct_bicycle_open
-Bicycle parking under viaduct (open-air)\n\n(AMI)
-ami_deck_elevator_glass
-Pedestrian deck elevator (glass)\n\n(AMI)
-ami_deck_elevator_wall
-Pedestrian deck elevator (grey walls)\n\n(AMI)
-ami_riverbed_reed
-Riverbed reeds\n\n(AMI)
-ami_riverbed_gravel
-Riverbed pebbles\n\n(AMI)
-ami_riverbed_grass
-Riverbed grass\n\n(AMI)
-ami_parking_car_a
-Pick-up car park (3 cars)\n\n(AMI)
-ami_parking_car_b
-Pick-up car park (2 cars)\n\n(AMI)
-ami_parking_car_c
-Pick-up car park (1 car)\n\n(AMI)
-ami_parking_car_empty
-Pick-up car park (empty)\n\n(AMI)
-ami_parking_taxi_a
-Taxi waiting area (4 taxis)\n\n(AMI)
-ami_parking_taxi_b
-Taxi waiting area (3 taxis)\n\n(AMI)
-ami_parking_taxi_empty
-Taxi waiting area (empty)\n\n(AMI)
-ami_flowerbed_mix_pink
-Flower bed (wild mix, pink)\n\n(AMI)
-ami_flowerbed_mix_yellow
-Flower bed (wild mix, yellow)\n\n(AMI)
-ami_flowerbed_block_pink
-Flower bed (colour blocks, pink)\n\n(AMI)
-ami_flowerbed_block_yellow
-Flower bed (colour blocks, yellow)\n\n(AMI)
-ami_flowerbed_tall_pink
-Flower bed (tall flowers, pink)\n\n(AMI)
-ami_flowerbed_tall_yellow
-Flower bed (tall flowers, yellow)\n\n(AMI)
-ami_shrubbery_azalea
-Azalea shrubs\n\n(AMI)
-ami_shrubbery_grass
-Shrubs and ground cover\n\n(AMI)
-ami_grove_bright
-Bright coppice grove\n\n(AMI)
-ami_grove_deep
-Mixed evergreen grove\n\n(AMI)
-ami_grove_open
-Open grove\n\n(AMI)
-ami_cedar_plantation
-Cedar plantation\n\n(AMI)
-ami_cedar_shrine
-Shrine cedar grove\n\n(AMI)
-ami_paddy
-Rice paddy\n\n(AMI)
-ami_paddy_end
-Rice paddy (end, three ridges)\n\n(AMI)
-ami_paddy_hasa
-Rice paddy (autumn drying racks)\n\n(AMI)
-ami_field_leaf
-Field (leaf vegetables)\n\n(AMI)
-ami_field_negi
-Field (leeks)\n\n(AMI)
-ami_field_soil
-Field (bare ridges)\n\n(AMI)
-ami_tea_field
-Tea garden\n\n(AMI)
-ami_quay_straight
-Quay wall (straight, no ships)\n\n(AMI)
-ami_quay_corner
-Quay wall (outer corner)\n\n(AMI)
-ami_quay_inner
-Quay wall (inner corner)\n\n(AMI)
+ami_plaza_viaduct_shop_a
+Shops under viaduct (greengrocer and general store)\n\n(AMI, plaza)
+ami_plaza_viaduct_shop_b
+Shops under viaduct (eatery and shuttered shop)\n\n(AMI, plaza)
+ami_plaza_viaduct_gate
+Ticket gate under viaduct\n\n(AMI, plaza)
+ami_plaza_viaduct_bicycle
+Bicycle parking under viaduct\n\n(AMI, plaza)
+ami_plaza_viaduct_bicycle_open
+Bicycle parking under viaduct (open-air)\n\n(AMI, plaza)
+ami_plaza_deck_elevator_glass
+Pedestrian deck elevator (glass)\n\n(AMI, plaza)
+ami_plaza_deck_elevator_wall
+Pedestrian deck elevator (grey walls)\n\n(AMI, plaza)
+ami_nature_riverbed_reed
+Riverbed reeds\n\n(AMI, nature)
+ami_nature_riverbed_gravel
+Riverbed pebbles\n\n(AMI, nature)
+ami_nature_riverbed_grass
+Riverbed grass\n\n(AMI, nature)
+ami_plaza_parking_car_a
+Pick-up car park (3 cars)\n\n(AMI, plaza)
+ami_plaza_parking_car_b
+Pick-up car park (2 cars)\n\n(AMI, plaza)
+ami_plaza_parking_car_c
+Pick-up car park (1 car)\n\n(AMI, plaza)
+ami_plaza_parking_car_empty
+Pick-up car park (empty)\n\n(AMI, plaza)
+ami_plaza_parking_taxi_a
+Taxi waiting area (4 taxis)\n\n(AMI, plaza)
+ami_plaza_parking_taxi_b
+Taxi waiting area (3 taxis)\n\n(AMI, plaza)
+ami_plaza_parking_taxi_empty
+Taxi waiting area (empty)\n\n(AMI, plaza)
+ami_flora_flowerbed_mix_pink
+Flower bed (wild mix, pink)\n\n(AMI, flora)
+ami_flora_flowerbed_mix_yellow
+Flower bed (wild mix, yellow)\n\n(AMI, flora)
+ami_flora_flowerbed_block_pink
+Flower bed (colour blocks, pink)\n\n(AMI, flora)
+ami_flora_flowerbed_block_yellow
+Flower bed (colour blocks, yellow)\n\n(AMI, flora)
+ami_flora_flowerbed_tall_pink
+Flower bed (tall flowers, pink)\n\n(AMI, flora)
+ami_flora_flowerbed_tall_yellow
+Flower bed (tall flowers, yellow)\n\n(AMI, flora)
+ami_flora_shrubbery_azalea
+Azalea shrubs\n\n(AMI, flora)
+ami_flora_shrubbery_grass
+Shrubs and ground cover\n\n(AMI, flora)
+ami_nature_grove_bright
+Bright coppice grove\n\n(AMI, nature)
+ami_nature_grove_deep
+Mixed evergreen grove\n\n(AMI, nature)
+ami_nature_grove_open
+Open grove\n\n(AMI, nature)
+ami_nature_cedar_plantation
+Cedar plantation\n\n(AMI, nature)
+ami_nature_cedar_shrine
+Shrine cedar grove\n\n(AMI, nature)
+ami_farm_paddy
+Rice paddy\n\n(AMI, farm)
+ami_farm_paddy_end
+Rice paddy (end, three ridges)\n\n(AMI, farm)
+ami_farm_paddy_hasa
+Rice paddy (autumn drying racks)\n\n(AMI, farm)
+ami_farm_field_leaf
+Field (leaf vegetables)\n\n(AMI, farm)
+ami_farm_field_negi
+Field (leeks)\n\n(AMI, farm)
+ami_farm_field_soil
+Field (bare ridges)\n\n(AMI, farm)
+ami_farm_tea_field
+Tea garden\n\n(AMI, farm)
+ami_port_quay_straight
+Quay wall (straight, no ships)\n\n(AMI, port)
+ami_port_quay_corner
+Quay wall (outer corner)\n\n(AMI, port)
+ami_port_quay_inner
+Quay wall (inner corner)\n\n(AMI, port)
 ami_quay_stop
 Quay wall (straight, ship stop)\n\n(AMI. Quay wall for straight shores. Use this stop version even where no ship stops. At an outer corner, leave the corner tile empty and put the left and right end versions on both neighbors. At inner corners use the inner quay wall of the landmark tool. It does not handle passengers, mail or goods by itself, so join it to a cargo quay or a ship stop of the pakset. Build the cargo quay or ship stop first, then add this tile by tile next to it: all tiles join 1 station with 1 name sign. Each tile widens the catchment area. A corner or building quay wall on the near side of a ship stop hides that end of the moored ship: the lower right neighbor on shores facing lower left, the lower left neighbor on shores facing lower right. Do not put a ship stop next to a corner)
 ami_quay_stop_left
@@ -1371,70 +1371,70 @@ ami_quay_boat_stop
 Quay with moored fishing boat (ship stop)\n\n(AMI. Straight quay with a fishing boat tied up. It handles no passengers or goods. The painted boat sticks out into the water tile, so keep it away from ship routes and from the cargo quay. Next to an inner corner the end of the boat is hidden, so avoid that too. Join it to a cargo quay or a ship stop of the pakset)
 ami_quay_light_stop
 Lit quay wall (straight, ship stop)\n\n(AMI. Straight quay wall with a floodlight mast. At night the top and the edge of the quay are dimly lit. Use it instead of the plain quay stop every 3 or 4 tiles. It does not handle passengers, mail or goods by itself, so join it to a cargo quay or a ship stop of the pakset. Do not put it next to a corner)
-ami_quay_wall_corner
-Quay wall with parapet (outer corner)\n\n(AMI)
-ami_quay_wall_inner
-Quay wall with parapet (inner corner)\n\n(AMI)
+ami_port_quay_wall_corner
+Quay wall with parapet (outer corner)\n\n(AMI, port)
+ami_port_quay_wall_inner
+Quay wall with parapet (inner corner)\n\n(AMI, port)
 ami_quay_wall_stop
 Quay wall with parapet (straight, ship stop)\n\n(AMI. Quay wall with a wave return parapet on the water edge, for the open sea side. It does not handle passengers, mail or goods by itself. At an outer corner, leave the corner tile empty and put the parapet end versions on both neighbors. At inner corners use the inner parapet quay wall of the landmark tool. Place a cargo quay or ship stop first and then extend tile by tile to keep one station)
-ami_lighthouse_red
-Small harbour light (red)\n\n(AMI)
-ami_lighthouse_white
-Small harbour light (white)\n\n(AMI)
-ami_ryokan_2f
-Ryokan inn\n\n(AMI)
-ami_ryokan_3f
-Three-story ryokan inn\n\n(AMI)
-ami_ryokan_garden
-Ryokan inn with garden\n\n(AMI)
-ami_ryokan_copper
-Copper-roofed ryokan inn\n\n(AMI)
-ami_shrine_wood
-Small shrine\n\n(AMI)
-ami_shrine_red
-Small vermilion shrine\n\n(AMI)
-ami_chozuya_wood
-Purification fountain\n\n(AMI)
-ami_chozuya_red
-Vermilion purification fountain\n\n(AMI)
+ami_port_lighthouse_red
+Small harbour light (red)\n\n(AMI, port)
+ami_port_lighthouse_white
+Small harbour light (white)\n\n(AMI, port)
+ami_onsen_ryokan_2f
+Ryokan inn\n\n(AMI, onsen)
+ami_onsen_ryokan_3f
+Three-story ryokan inn\n\n(AMI, onsen)
+ami_onsen_ryokan_garden
+Ryokan inn with garden\n\n(AMI, onsen)
+ami_onsen_ryokan_copper
+Copper-roofed ryokan inn\n\n(AMI, onsen)
+ami_temple_shrine_wood
+Small shrine\n\n(AMI, temple)
+ami_temple_shrine_red
+Small vermilion shrine\n\n(AMI, temple)
+ami_temple_chozuya_wood
+Purification fountain\n\n(AMI, temple)
+ami_temple_chozuya_red
+Vermilion purification fountain\n\n(AMI, temple)
 ami_temple_hall
-Temple main hall (for a white sand precinct)\n\n(AMI)
+Temple main hall (for a white sand precinct)\n\n(AMI, temple)
 ami_temple_belfry
-Temple bell tower (for a white sand precinct)\n\n(AMI)
-ami_machiya_plaster
-Townhouses (white plaster)\n\n(AMI)
-ami_machiya_board
-Townhouses (wooden walls)\n\n(AMI)
-ami_machiya_low
-Townhouses (low, wooden walls)\n\n(AMI)
-ami_shop_teahouse
-Teahouse\n\n(AMI)
-ami_shop_souvenir
-Souvenir shop\n\n(AMI)
-ami_dozo_namako
-Storehouse (namako wall)\n\n(AMI)
-ami_dozo_yakisugi
-Storehouse (charred cedar boards)\n\n(AMI)
-ami_farmhouse_irimoya
-Farmhouse (hip-and-gable)\n\n(AMI)
-ami_farmhouse_tsushi
-Farmhouse (low loft)\n\n(AMI)
-ami_market_fish
-Fish market shed (boxes)\n\n(AMI)
-ami_market_cart
-Fish market shed (cart and scale)\n\n(AMI)
-ami_market_empty
-Fish market shed (empty)\n\n(AMI)
-ami_footbath_gable
-Footbath\n\n(AMI)
-ami_footbath_pavilion
-Pavilion footbath\n\n(AMI)
+Temple bell tower (for a white sand precinct)\n\n(AMI, temple)
+ami_town_machiya_plaster
+Townhouses (white plaster)\n\n(AMI, town)
+ami_town_machiya_board
+Townhouses (wooden walls)\n\n(AMI, town)
+ami_town_machiya_low
+Townhouses (low, wooden walls)\n\n(AMI, town)
+ami_town_shop_teahouse
+Teahouse\n\n(AMI, town)
+ami_town_shop_souvenir
+Souvenir shop\n\n(AMI, town)
+ami_town_dozo_namako
+Storehouse (namako wall)\n\n(AMI, town)
+ami_town_dozo_yakisugi
+Storehouse (charred cedar boards)\n\n(AMI, town)
+ami_farm_farmhouse_irimoya
+Farmhouse (hip-and-gable)\n\n(AMI, farm)
+ami_farm_farmhouse_tsushi
+Farmhouse (low loft)\n\n(AMI, farm)
+ami_port_market_fish
+Fish market shed (boxes)\n\n(AMI, port)
+ami_port_market_cart
+Fish market shed (cart and scale)\n\n(AMI, port)
+ami_port_market_empty
+Fish market shed (empty)\n\n(AMI, port)
+ami_onsen_footbath_gable
+Footbath\n\n(AMI, onsen)
+ami_onsen_footbath_pavilion
+Pavilion footbath\n\n(AMI, onsen)
 ami_onsen_derrick
-Hot spring derrick\n\n(AMI)
+Hot spring derrick\n\n(AMI, onsen)
 ami_onsen_wellhouse
-Hot spring well house\n\n(AMI)
+Hot spring well house\n\n(AMI, onsen)
 ami_onsen_spring
-Steaming rock spring\n\n(AMI)
+Steaming rock spring\n\n(AMI, onsen)
 ami_power_66
 Power line 66 kV (lattice tower) (AMI)
 ami_power_scenic_66
@@ -1463,10 +1463,10 @@ ami_power_275_tunnel
 Underground power line 275 kV (AMI)
 ami_power_275_under
 Power cable tunnel 275 kV (AMI)
-ami_power_substation_1x1
-Substation yard\n\n(AMI)
-ami_power_substation_2x2
-Large substation yard\n\n(AMI)
+ami_civic_power_substation_1x1
+Substation yard\n\n(AMI, civic)
+ami_civic_power_substation_2x2
+Large substation yard\n\n(AMI, civic)
 ami_ropeway_cable
 Ropeway cable (AMI)
 ami_ropeway_mast_tube
@@ -1509,36 +1509,36 @@ ami_ravine_fall
 Mountain stream (waterfall) (AMI)
 ami_ravine_cascade
 Mountain stream (cascade) (AMI)
-ami_rock_cliff
-Rock cliff\n\n(AMI)
-ami_rock_field
-Boulders\n\n(AMI)
-ami_fishing_net
-Net drying rack\n\n(AMI)
-ami_fishing_net_grass
-Net drying rack (grass)\n\n(AMI)
-ami_fishing_pots
-Octopus pots and marker buoys\n\n(AMI)
-ami_fishing_boxes
-Fish boxes and floats\n\n(AMI)
-ami_fishing_wooden_boat
-Beached wooden boat\n\n(AMI)
-ami_fishing_wooden_boat_grass
-Beached wooden boat (grass)\n\n(AMI)
-ami_fishing_kei_truck
-Kei truck\n\n(AMI)
-ami_fishing_forklift
-Forklift\n\n(AMI)
-ami_fishing_boat
-Beached fishing boat\n\n(AMI)
-ami_fishing_banya
-Fishermen's hut\n\n(AMI)
-ami_fishing_banya_grass
-Fishermen's hut (grass)\n\n(AMI)
-ami_fishing_gear_shed
-Gear shed\n\n(AMI)
-ami_fishing_gear_shed_grass
-Gear shed (grass)\n\n(AMI)
+ami_nature_rock_cliff
+Rock cliff\n\n(AMI, nature)
+ami_nature_rock_field
+Boulders\n\n(AMI, nature)
+ami_port_fishing_net
+Net drying rack\n\n(AMI, port)
+ami_port_fishing_net_grass
+Net drying rack (grass)\n\n(AMI, port)
+ami_port_fishing_pots
+Octopus pots and marker buoys\n\n(AMI, port)
+ami_port_fishing_boxes
+Fish boxes and floats\n\n(AMI, port)
+ami_port_fishing_wooden_boat
+Beached wooden boat\n\n(AMI, port)
+ami_port_fishing_wooden_boat_grass
+Beached wooden boat (grass)\n\n(AMI, port)
+ami_port_fishing_kei_truck
+Kei truck\n\n(AMI, port)
+ami_port_fishing_forklift
+Forklift\n\n(AMI, port)
+ami_port_fishing_boat
+Beached fishing boat\n\n(AMI, port)
+ami_port_fishing_banya
+Fishermen's hut\n\n(AMI, port)
+ami_port_fishing_banya_grass
+Fishermen's hut (grass)\n\n(AMI, port)
+ami_port_fishing_gear_shed
+Gear shed\n\n(AMI, port)
+ami_port_fishing_gear_shed_grass
+Gear shed (grass)\n\n(AMI, port)
 ami_wave_stop
 Wave-dissipating blocks (ship stop)\n\n(AMI. For straight one-level coast slopes. Adjacent tiles join 1 station. Use the left and right end versions next to an outer corner, and this version next to a quay wall or where the row ends on a natural shore. It does not handle passengers, mail or goods by itself, so join it to a cargo quay or a ship stop of the pakset)
 ami_wave_stop_left
@@ -1557,8 +1557,8 @@ ami_ground_fuel
 Fuel and ground power trucks\n\n(AMI. Station extension: build next to a station. Hold Ctrl while picking the tool to choose the direction. It paints its own apron, so remove any apron from the tile first. It cannot share a tile with the apron light mast. The corner tiles around a large stand are a good spot, clear of the wings.)
 ami_ground_fuel_stop
 Fuel truck and ground power unit\n\n(AMI. A stop built on an apron tile that is connected to its neighbours. Place it around a large stand. Use Rotate building to move the vehicles to the other side. Do not pick it as a stop in an aircraft schedule.)
-ami_fire_station
-Fire station\n\n(AMI)
+ami_civic_fire_station
+Fire station\n\n(AMI, civic)
 ami_wall_sidewalk_tsuiji_back
 Tsuiji earthen wall (back) (AMI)
 ami_wall_sidewalk_tsuiji_front

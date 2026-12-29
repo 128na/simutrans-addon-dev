@@ -4,10 +4,10 @@
 
 | 名前 | 中身 | 費用 |
 |---|---|---|
-| `ami_shrine_wood` | 流造の社殿。素木、緑青の銅板の屋根、千木と鰹木 | 600 cr |
-| `ami_shrine_red` | 入母屋造の社殿。朱塗りの柱と白い壁、檜皮の屋根、石段と高欄 | 800 cr |
-| `ami_chozuya_wood` | 手水舎。素木の四本柱に銅板の切妻 | 150 cr |
-| `ami_chozuya_red` | 手水舎。朱塗りの四本柱に檜皮の切妻 | 200 cr |
+| `ami_temple_shrine_wood` | 流造の社殿。素木、緑青の銅板の屋根、千木と鰹木 | 600 cr |
+| `ami_temple_shrine_red` | 入母屋造の社殿。朱塗りの柱と白い壁、檜皮の屋根、石段と高欄 | 800 cr |
+| `ami_temple_chozuya_wood` | 手水舎。素木の四本柱に銅板の切妻 | 150 cr |
+| `ami_temple_chozuya_red` | 手水舎。朱塗りの四本柱に檜皮の切妻 | 200 cr |
 
 - 1×1 の名所の建物（`type=cur`・`passengers` は社殿が 4、手水舎が 0（[値の理由と測定](../../../../docs/records/2026-12-28_ami-visitor-passengers.md)。#1765）・`chance=0`。維持費は書かず、ほかの名所の建物と同じく本体の既定）。向きは 4 つ（正面が南・東・北・西）
 - 雪の絵がある。夜は灯籠と足元の光が灯る
