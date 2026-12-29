@@ -31,6 +31,7 @@ PAD = S.FENCE_PAD               # 隣の塀へ続く端で、タイルの外へ�
 RISE = 15 * core.SCALE          # 持ち分を上へ広げる行数（塀の上の端は地面から約 12.5px）
 STONES = 8                      # 1 マスの基礎の石の数
 CORNERS = ("ns", "ew")          # 出口が 2 つで曲がり角でない組
+PLATE = 4                       # 木立・植え込みの足元の板が、升の左の角から外へはみ出す画素（128。greenery の mask_keep）
 
 
 def _flat(name, rgb, rough=0.9, emit=0.0):
@@ -177,6 +178,15 @@ def _picture(cell, runs, kind, slope):
     return im
 
 
+def _over_plate(front, north):
+    """北の辺の塀のうち、手前のマスの右の角にあたる列を手前の絵にも描く（front を書き換える）。向こうの建物（木立・植え込み）の
+    足元の板は左の角から PLATE はみ出し、手前のマスの塀の奥の絵に重なって足元に緑の点を残す。本体は建物を全部の奥の絵より後に描くので、
+    次のマスの手前の絵で塗り直す（#1876）。塀の画素は奥の絵と同じなので、板の無い所の見た目は変わらない"""
+    x1 = C.CELL // 2
+    cols = slice(x1 - PLATE * core.SCALE, x1)
+    front[:, cols] = np.where(front[:, cols, 3:] == 0, north[:, cols], front[:, cols])
+
+
 def _shade(runs, kind, slope):
     """塀が内側の地面に落とす影の画素（本体と笠を、それぞれ 1 本の凸の形として落とす）。
     切れる端では短くする（端の先の地面に、離れた染みのように出る）"""
@@ -206,6 +216,8 @@ def sheet(name, kind, version):
             back[:] = _picture(f"{name}_{cname}_back", list(runs.values()), kind, slope)
         if near:
             front[:] = _picture(f"{name}_{cname}_front", near, kind, slope)
+        if "n" in sides and runs["n"].kind[0] == "open":
+            _over_plate(front, _picture(f"{name}_{cname}_north", [runs["n"]], kind, slope))
         cast = [runs[d] for d in sides if d == "w"]     # 北・東の辺の影は塀の外へ、南の辺の影は塀の後ろへ落ちる
         if cast:
             WL._put_shadow(back, _shade(cast, kind, slope) & (front[..., 3] == 0))
