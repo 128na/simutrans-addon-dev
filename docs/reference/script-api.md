@@ -120,6 +120,9 @@
 |---|---|---|
 | `tool_build_way` で 1 升だけの道 | 始点と終点が同じだと敷けない（空文字が返る）。2 升敷いて、1 升を `command_x(tool_remove_way).work(pl, c, c, "" + wt_air)` で撤去する（`wt_air` は滑走路の例。道の種類に合わせる） | ゲームで確認（滑走路。2026-12-24。[pak256 の game-check.md](https://github.com/128-bit-net/pak256/blob/56e706c01c04e27cef9555d3a62b850112c69ffc/docs/game-check.md)） |
 | 根のテーブルに置いた変数 | 次の `run_squirrel` に残らない（使うと `Call function failed`）。編成は番号を返して控え、次の呼び出しで `world.get_convoy_list()` から番号で探す | 同上 |
+| 空の way（`wt_air`）を 1 升だけ別の道に敷き直す | `command_x.build_way(pl, a, a, desc, true)` は、まっすぐの升の向きは残るが、曲がり・T 字の升の向きが消える。曲がりは `command_x.build_road(pl, a, a, desc, true, {allow_closed_diagonal=false})` で向きが残る（T 字は欠ける）。`tool_build_way` の 1 升は何もしない | ゲームで確認（2026-12-30、OTRP v64。`ami_place_taxiway_shoulder`） |
+| 1 升の道の撤去 `command_x(tool_remove_way).work(pl, c, c, "" + wt_air)` | 隣の升のその向きのつながりも消える。向きが 0 の升は撤去できないことがあった | ゲームで確認（2026-12-30、OTRP v64） |
+| 道の上に別の道を敷く | 下の道の向き（ribi）が新しい道の升に残る | ゲームで確認（2026-12-30、OTRP v64） |
 
 ## 12. 引退した車両
 
