@@ -885,8 +885,7 @@ DIAG_CURVE_WAYS = {_t.way for _t in ALL_TRACKS} | {_r.way for _r in ROADS if _r.
 DIAG_CURVE_WAYS |= {MONORAIL, *MONORAIL_ELEVS}  # 跨座式モノレールは高架の版もカーブを斜めの絵（#113。手本の iss の跨座式の dat と同じ）
 DIAG_CURVE_WAYS.add(CANAL)  # 運河もカーブは斜めの絵（#114）
 DIAG_CURVE_WAYS |= {*MONORAIL_SUSPENDEDS, *MONORAIL_SUSPENDED_ELEVS}  # 懸垂式（#116）も跨座式と同じ
-# リニアの常電導（#371）も跨座式と同じ（iss の dat と同じ）。超電導・チューブ式は線路の基盤の版と同じくカーブのセルを斜めの形で描く
-DIAG_CURVE_WAYS |= {_n for _w in MAGLEV_BEAMS for _n in (_w, *MAGLEV_BEAM_ELEVS[_w])}
+# リニア（#371）は入れない。超電導・チューブ式・常電導とも、カーブは自分のカーブのセル（辺から直線で入って折れる形。render.py の MAG_CURVE_BEND。#1882）
 # 地下の way（#477・#478）も斜めの絵。ただし地下の道路は元の道路のカーブの形（一般道路は円弧）
 DIAG_CURVE_WAYS |= {_w for _w in UNDERGROUND_WAYS if _w not in UNDERGROUND_ROADS or UNDERGROUND_ROADS[_w].key not in ROAD_CURVE_SHAPES}
 DIAG_CURVE_WAYS.add(RAIL_DOUBLE)  # 1 マス複線（#1103）も在来線と同じ

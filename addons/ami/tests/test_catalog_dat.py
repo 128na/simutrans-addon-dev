@@ -325,6 +325,14 @@ class DatTest(unittest.TestCase):
                     with self.subTest(name=name, key=key, dir=k):
                         self.assertEqual(self.dats[name][f"{key}[{k}]"].split(",")[0], f"{name}.{row}.{col}")
 
+    def test_maglev_beam_curves_use_own_cells(self):
+        """常電導の桁のカーブも自分のカーブのセルを指す（重ねるガイドと同じ所で折れる。#1882）。雪の絵は 4 行下"""
+        for name in ("ami_maglev_beam", "ami_maglev_beam_elev_front", "ami_maglev_beam_elev_center", "ami_maglev_beam_elev_back"):
+            for season, row in ((0, 2), (1, 6)):
+                for k, col in (("sw", 5), ("nw", 6), ("ne", 7), ("se", 8)):
+                    with self.subTest(name=name, season=season, dir=k):
+                        self.assertEqual(self.dats[name][f"image[{k}][{season}]"].split(",")[0], f"{name}.{row}.{col}")
+
     def test_names_are_unique(self):
         # put() は同じ名前を黙って上書きするので、check.sh の dat の比べでは分からない
         dup = [n for n, c in collections.Counter(n for n, _ in self.puts).items() if c > 1]
