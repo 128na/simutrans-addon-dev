@@ -63,9 +63,6 @@ function house(n, x, y, rot = 0) {
 }
 function sl(x, y, v) { tr("slope " + x + "," + y, @() command_x.set_slope(pl, g(x, y), v)); }
 function bridge(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_bridge(pl, g(a, b), g(p, q), bridge_desc_x(n))); }
-local signs = {};
-foreach (d in sign_desc_x.get_available_signs(wt_water)) signs[d.get_name()] <- d;
-function sign(n, x, y) { tr(n + " " + x + "," + y, @() command_x.build_sign_at(pl, g(x, y), signs[n])); }
 function empty(x, y) { local t = tile(x, y); return !t.has_ways() && t.find_object(mo_building) == null && !t.is_water(); }
 function free(x, y) { return empty(x, y) && tile(x, y).get_slope() == 0; }
 function put(n, x, y, rot = 0) { if (free(x, y)) house(n, x, y, rot); }
