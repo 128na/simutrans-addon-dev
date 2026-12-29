@@ -115,9 +115,19 @@ function finishing() {
   foreach (x in [10, 20]) way(AX, x, 13, x, 5);
   way(AX, 10, 5, 9, 5); way(AX, 10, 9, 9, 9); way(AX, 2, 13, 2, 11); way(AX, 20, 5, 19, 5); way(AX, 20, 9, 19, 9);
   way(TX, -8, 14, 42, 14);   // 右の端は画面の外まで
-  // 路肩（草の側だけ。取付の升はよける）。T 字の角の升は、横の列と縦の列の両方を角まで引いて曲がりにする
+  // 滑走路から 2 升まっすぐ出して北東へ曲がる斜めの取付誘導路（#1865）。曲がりの升と、平行誘導路の合流の手前に角の部品を置く
+  way(TX, 5, 18, 5, 16);
+  local p = [5, 16];
+  foreach (d in [[0, -1], [1, 0], [0, -1]]) { local q = [p[0] + d[0], p[1] + d[1]]; way(TX, p[0], p[1], q[0], q[1], false); p = q; }
+  foreach (s in [["ami_sign_taxiway_bend_back", 5, 16], ["ami_sign_taxiway_tee_left", 5, 14]]) {
+    local d = null;
+    foreach (v in sign_desc_x.get_available_signs(wt_air)) if (v.get_name() == s[0]) d = v;
+    if (d == null) report += "部品が無い=[" + s[0] + "]\n";
+    else tr(s[0], @() command_x.build_sign_at(pl, g(s[1], s[2]), d));
+  }
+  // 路肩（草の側だけ。取付と斜めの升はよける）。T 字の角の升は、横の列と縦の列の両方を角まで引いて曲がりにする
   local SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front";
-  foreach (s in [[-8, -3], [-1, 17], [19, 42]]) way(SF, s[0], 15, s[1], 15);
+  foreach (s in [[-8, -3], [-1, 4], [7, 17], [19, 42]]) way(SF, s[0], 15, s[1], 15);
   // 平行誘導路の北の草の側と、格納庫の誘導路の両外側
   way(SB, 22, 13, 25, 13); way(SB, 27, 13, 42, 13);
   way(SB, 25, 13, 25, 12); way(SF, 27, 13, 27, 12);   // 消防署へ入る枝の両脇
@@ -125,7 +135,8 @@ function finishing() {
   // 取付の両脇（角の升 y = 17 は、後から引く滑走路の路肩に置き換わる）
   foreach (x in [-3, 17]) way(SB, x, 15, x, 17);
   foreach (x in [-1, 19]) way(SF, x, 15, x, 17);
-  foreach (s in [[-6, -3], [-1, 17], [19, 20]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
+  way(SB, 4, 16, 4, 17); way(SF, 6, 16, 6, 17);   // 斜めの取付の根元の両脇
+  foreach (s in [[-6, -3], [-1, 4], [6, 17], [19, 20]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
   way("ami_runway_shoulder_ew_s", -6, 19, 20, 19);
   // 過走帯と進入灯（停留所の隣にしか建たないので、どこにもつながない 2 升の誘導路に停留所を置く）
   way(TX, 23, 15, 23, 16); stop("AirStop_AirportBlg", 23, 16);
