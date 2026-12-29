@@ -31,7 +31,7 @@ for (local y = Y0; y <= Y1; y++) for (local x = X0; x <= X1; x++) {
     if (t == null || !t.is_valid() || !seen(x, y, z)) continue;
     foreach (o in t.get_objects()) {
       local type = o.get_type();
-      if (type == mo_pedestrian || type == mo_city_car || type == mo_car || type == mo_train || type == mo_ship) continue;
+      if (type >= 64 && type < 96) continue;   // 動く物（歩行者・車・船・飛行機。obj_t の車両の予約の範囲）。車両は下で編成から数える
       if (type == 20) continue;   // 橋脚（obj_t::pillar）。橋の一部で、橋の床の名前で数える
       local name = null;
       // 踏切は get_desc が無いので、2 本の道の名前を返す（名前は pack/gallery_page.py が組み立てる）

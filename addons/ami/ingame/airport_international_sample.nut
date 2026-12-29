@@ -10,6 +10,7 @@
 // 座標は原点から（北 = y が小さい側 = 画面の右上）。建物を置く順は 中央棟 → 通路（中央棟の隣から順）→ 地方空港の建物 → 搭乗待合。駅の隣にしか建たないので、順は変えない。
 local OX = 100;
 local OY = 500;
+local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: 道を画面の外まで延ばし、周りを畑・田んぼ・林で埋める
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
@@ -137,7 +138,25 @@ function planes() {
     i++;
   }
 }
+// 空港の周り（公開ページの見本）。建物・道の無い平地だけに置く
+function house(n, x, y, rot) {
+  local t = tile(x, y);
+  if (t.get_slope() == 0 && !t.has_ways() && t.find_object(mo_building) == null && !t.is_water()) tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n));
+}
+function surround() {
+  way("ami_road_local", -40, -1, 64, -1);
+  local F = ["ami_farm_field_leaf", "ami_farm_field_negi", "ami_farm_field_soil"];
+  for (local y = -34; y <= 44; y++) for (local x = -34; x <= 58; x++) {
+    local north = y <= -3, south = y >= 21, side = x <= -10 || x >= 34;
+    if (!north && !south && !side) continue;
+    local k = ((x + 700) / 8 * 3 + (y + 700) / 6 * 5) % 7, rot = (x * 3 + y * 5 + 900) % 4;
+    if (k <= 1) house(k == 0 ? "ami_nature_grove_bright" : "ami_nature_grove_deep", x, y, rot);
+    else if (k == 2) house(F[((x + 700) / 8 + (y + 700) / 6) % 3], x, y, 0);
+    else house("ami_farm_paddy", x, y, 0);
+  }
+}
 local STEPS = [["city", city], ["roads", roads], ["terminal", terminal], ["airfield", airfield], ["stands", stands], ["hangar", hangar], ["planes", planes], ["verify", verify]];
+if (GALLERY) STEPS.append(["surround", surround]);
 foreach (q in STEPS) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return report == "" ? "ok" : "check\n" + report;
