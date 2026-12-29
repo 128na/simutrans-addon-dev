@@ -8,8 +8,9 @@
 //     x=..1 高架、x=4..10 斜張橋（飾りは y=-1 と y=2）、x=11..14 高架、x=16.. 盛土（法面は y=-1 と y=2。x=15 は盛土の始まりの法面で、橋台の代わり）。盛土の東の端は画面の外
 //   川: 堤防は x=2..12 の内側。外の坂 x=2・12、天端（1 段の高さ）x=3・11 と、所により x=4・10 にも広げる。水面は田畑と同じ高さ 0。
 //     斜張橋の主塔の脚は床の 2 段下までなので、水面に届く
-//   リニア: チューブ式の複線の高架。西から y=-11・-10 を来て、x=-4・-3 で北へ曲がる。チューブは x=-5 までと y=-17 から北。曲がり角の前後だけ軌道が見える
-//   道: 生活道路 y=-4・2・9 と x=-12、里道 x=-24・0・14（0 と 14 は堤防の脇）・y=-18・15（川の東は y=-9・5・18）。高架とリニアの下をくぐる
+//   リニア: チューブ式の複線の高架。y=-11・-10 を東西に、画面の外まで真っすぐ通す（x=-44..46）。チューブは x=-7 までと x=1 から東で、
+//     間の道 x=0 と家並みの脇だけ軌道が見える。口はどちらも橋脚の上。川は 2 本目の斜張橋で渡る（飾りは y=-12 と y=-9、x=4..10）
+//   道: 生活道路 y=-4・2・9 と x=-12、里道 x=-24・0・14（0 と 14 は堤防の脇）・y=-18・15（川の東は y=-15・-6・5・18）。高架とリニアの下をくぐる
 //   列車: 東行きは x=-11、西行きは x=15 の信号機で止まる（先の列車が画面の外の駅で満員を待ち、線路をふさぐ）
 local OX = 200;
 local OY = 200;
@@ -62,8 +63,8 @@ function dense(x, y) {
 local Y0 = -36, Y1 = 34;          // 道と川の南北の端（画面の外）
 local XW = -42, XE = 44;          // 高速鉄道の端（車庫）
 local EMB = 16;                   // 盛土の西の端
-local MY = [-11, -10], MX = [-4, -3], MW = -44, MN = -40;   // リニアの列（奥・手前）と端
-local TUBE = -5, TUBE_N = -17;    // チューブを重ねる範囲（東西は x=TUBE まで、南北は y=TUBE_N から北）
+local MY = [-11, -10], MW = -44, ME = 46;   // リニアの列（奥・手前）と東西の端（画面の外）
+local TUBE_W = -7, TUBE_E = 1;    // チューブを重ねる範囲（x=TUBE_W までと、x=TUBE_E から東）
 
 // ---- 線路とリニア。地面が平らなうちに敷き、川と堤防は後から作る
 function hsr() {
@@ -75,10 +76,9 @@ function hsr() {
 function maglev() {
   foreach (i, v in ["back", "front"]) {
     local n = "ami_maglev_tube_elev_" + v;
-    way(n, MW, MY[i], MX[i], MY[i]);
-    way(n, MX[i], MY[i], MX[i], MN);
-    obj("ami_maglev_tube_cover", MW, MY[i], TUBE, MY[i], UP);
-    obj("ami_maglev_tube_cover", MX[i], TUBE_N, MX[i], MN, UP);
+    way(n, MW, MY[i], ME, MY[i]);
+    obj("ami_maglev_tube_cover", MW, MY[i], TUBE_W, MY[i], UP);
+    obj("ami_maglev_tube_cover", TUBE_E, MY[i], ME, MY[i], UP);
   }
 }
 // 斜張橋の飾り（ingame/stayed.nut と同じ敷き方。地面を凹凸にして敷き、平らに戻す）
@@ -92,7 +92,7 @@ function stayed(n, x, y) {
     else for (local k = BASE[i]; k > 0; k--) tr("飾りの台を戻す " + (x + i) + "," + y, @() command_x.set_slope(pl, g(x + i, y), slope.all_down_slope));
   }
 }
-function bridge() { stayed("ami_stayed_rail_back", 4, -1); stayed("ami_stayed_rail_front", 4, 2); }
+function bridge() { foreach (y in [0, MY[0]]) { stayed("ami_stayed_rail_back", 4, y - 1); stayed("ami_stayed_rail_front", 4, y + 2); } }
 function embankment() { way("ami_embankment_back", EMB, -1, XE, -1); way("ami_embankment_front", EMB, 2, XE, 2); }
 // 盛土の中と始まり。高架の床の縁と法面の上端のすき間から下の地面が見えるので、手前の列の真下にも同じ材質の法面を建てて埋める。
 // 始まりは、両脇の角の法面で受ける（角の建物の向きは高い角: 3 = 北東・2 = 南東）
@@ -104,7 +104,7 @@ function abutment() {
 }
 // 堤防の天端の幅（マス）。橋の近くは 1、ほかは 5 マスごとに 1 か 2 に変えて、岸を出入りさせる
 function wide(side, y) {
-  if (y <= Y0 || y >= Y1 || (y >= -5 && y <= 6)) return 1;
+  if (y <= Y0 || y >= Y1 || (y >= -14 && y <= 6)) return 1;
   return RT[95][(y + 48) / 5 + side * 30] < 50 ? 1 : 2;
 }
 // 堤防（格子の点を 1 段上げる）で囲ってから水を張る。囲いが切れていると地図の平地が全部水になるので、先に確かめる
@@ -128,27 +128,23 @@ local N = "ami_road_narrow_paved", L = "ami_road_local";
 function roads() {
   foreach (x in [-24, 0, 14]) way(N, x, Y0, x, Y1);
   foreach (y in [-18, 15]) way(N, -44, y, 0, y);
-  foreach (y in [-9, 5, 18]) way(N, 14, y, 44, y);
+  foreach (y in [-15, -6, 5, 18]) way(N, 14, y, 44, y);
   way(L, -12, Y0, -12, Y1);
   foreach (y in [-4, 2, 9]) way(L, -44, y, 0, y);
   way(L, 14, 9, 44, 9);
 }
-// 橋脚は 3 マスおき。道のマス（x=-24・-12・0・14、y=-18）には立たない並び。川と堤防の坂、盛土の始まりには立てない
-function pier_x(x) { return x == 1 || x == 13 || (x < 0 && (x + 1) % 3 == 0); }
-function pier_y(y) { return (y + 1) % 3 == 0; }
+// 橋脚は 3 マスおき。道のマス（x=-24・-12・0・14）には立たない並び。川と堤防の坂、盛土の始まりには立てない（川は斜張橋で x=1 から 13 まで渡す）
+function pier_x(x) { return x == 1 || (x >= 13 && (x - 1) % 3 == 0) || (x < 0 && (x + 1) % 3 == 0); }
 function piers() {
   local P = "ami_pier_rail";
-  for (local x = XW; x <= 15; x++) if (pier_x(x)) foreach (y in [0, 1]) way(P, x, y, x, y);
-  foreach (i in [0, 1]) {
-    for (local x = MW; x < MX[i]; x++) if (pier_x(x)) way(P, x, MY[i], x, MY[i]);
-    for (local y = MN; y < MY[i] - 1; y++) if (pier_y(y)) way(P, MX[i], y, MX[i], y);
-  }
+  for (local x = XW; x < EMB - 1; x++) if (pier_x(x)) foreach (y in [0, 1]) way(P, x, y, x, y);
+  for (local x = MW; x <= ME; x++) if (pier_x(x)) foreach (y in MY) way(P, x, y, x, y);
 }
-// 電柱。突き当たりでは道に沿って曲げて、画面の外まで電線を続ける
+// 電柱。突き当たりでは道に沿って曲げて、画面の外まで電線を続ける。y=-4 の列だけは、リニアの下へ入らないように町の端で終える
 function poles() {
   local E = "ami_road_pole_back";
   obj(E, -44, 9, 0, 9, 0); obj(E, 0, 9, 0, Y1, 0);
-  obj(E, -44, -4, 0, -4, 0); obj(E, 0, -4, 0, Y0, 0);
+  obj(E, -44, -4, 0, -4, 0);
   obj(E, 44, 9, 14, 9, 0); obj(E, 14, 9, 14, Y1, 0);
 }
 
@@ -161,8 +157,8 @@ function shown(x, y) { local a = x - 6, b = y + 3; return a - b >= -35 && a - b 
 function under(x, y) {
   if ((y == 0 || y == 1) && x >= XW && x <= XE) return true;
   if ((y == -1 || y == 2) && ((x >= 4 && x <= 10) || x >= EMB)) return true;
-  foreach (i in [0, 1]) if ((y == MY[i] && x <= MX[i]) || (x == MX[i] && y <= MY[i])) return true;
-  return false;
+  if ((y == MY[0] - 1 || y == MY[1] + 1) && x >= 4 && x <= 10) return true;
+  return y == MY[0] || y == MY[1];
 }
 function free(x, y) {
   local t = tile(x, y);
@@ -199,9 +195,7 @@ local SHRUB = ["ami_flora_shrubbery_grass", "ami_flora_shrubbery_azalea"];
 local GRASS = ["ami_nature_riverbed_grass", "ami_flora_shrubbery_grass", "ami_nature_riverbed_grass"];
 // 手前に高い木があると列車・リニア・橋が隠れる所
 function low(x, y) {
-  if (y >= -3 && y <= 8) return true;
-  if (x <= 0 && y >= -9 && y <= -5) return true;
-  if (x >= -2 && x <= 1 && y <= -9) return true;
+  if (y >= -9 && y <= 8) return true;
   return x >= 11 && x <= 13 && y >= -4 && y <= 14;
 }
 // 川の東の集落。盛土の手前の足元に家並みを置く
@@ -233,12 +227,14 @@ function town() {
   foreach (q in [[-19, -5], [19, 8]]) PLACED[key(q[0], q[1])] <- "ami_farm_farmhouse_irimoya";
   // 東西の道の両側。家並みは x=-23..-1、その西と川の東は農家がまばらに
   foreach (q in [[3, 2], [8, 0], [10, 2], [14, 0], [16, 2], [-5, 0], [-3, 2], [-17, 2], [-19, 0]])
-    for (local x = -40; x <= -1; x++) lot(x, q[0], q[1], x >= -23 ? (q[0] == 3 || q[0] == 8 || q[0] == 10 || q[0] == -5 ? 80 : 55) : 22);
-  foreach (q in [[4, 0], [6, 2], [8, 0], [10, 2], [-10, 0], [-8, 2]]) for (local x = 15; x <= 40; x++) lot(x, q[0], q[1], hamlet(x, q[0]) ? 62 : 24);
+    for (local x = -40; x <= -1; x++) lot(x, q[0], q[1], x >= -23 ? (q[0] == 3 || q[0] == 8 || q[0] == 10 || q[0] == -5 || q[0] == -3 ? 80 : 55) : 22);
+  foreach (q in [[4, 0], [6, 2], [8, 0], [10, 2], [-7, 0], [-5, 2], [-16, 0], [-14, 2]]) for (local x = 15; x <= 40; x++) lot(x, q[0], q[1], hamlet(x, q[0]) ? 62 : 30);
   // 南北の生活道路の両側
   for (local y = -30; y <= 30; y++) if (y < -12 || y > 3) { lot(-13, y, 1, 65); lot(-11, y, 3, 65); }
+  // 里道 x=0 の西側。リニアの軌道が見える所の両脇の家（線路のすぐ手前の y=-9・-8 は空けて、軌道を隠さない）
+  for (local y = -30; y <= -6; y++) if (y < -12 || y > -8) lot(-1, y, 1, y > -18 ? 65 : 40);
 }
-// 生活道路 x=-12 の隣のマス。草の置物の葉が舗装にはみ出すので、高架の下では何も置かない
+// 生活道路 x=-12 の隣のマス。草の置物の葉が舗装にはみ出すので、高架の下では草を置かない
 function edge(x) { return x == -13 || x == -11; }
 // 高架の下: 家並みの所は月極めの駐車場（道に向けて手前の列だけ）、ほかは草地
 function below() {
@@ -248,16 +244,16 @@ function below() {
     if (y == 1 && ((x >= -11 && x <= -2) || (x >= -20 && x <= -14))) put(CAR[n++ % 4], x, y, 0);
     else if (!edge(x)) put(GRASS[rnd(x, y) % 3], x, y, rnd(y, x) % 4);
   }
-  for (local y = -34; y <= -10; y++) for (local x = -30; x <= -3; x++)
-    if (under(x, y) && shown(x, y) && free(x, y) && !edge(x)) put(GRASS[rnd(x, y) % 3], x, y, rnd(y, x) % 4);
+  foreach (y in MY) for (local x = -33; x <= 40; x++)
+    if (shown(x, y) && (x < 2 || x > 12) && free(x, y) && !edge(x)) put(GRASS[rnd(x, y) % 3], x, y, rnd(y, x) % 4);
 }
 // 堤防の天端に葦と草、橋から離れた所は木立も。pak128 の木は枯れ木に見える種類が混じり、縮めると影が黒くつぶれるので使わない
 local BANK = ["ami_nature_riverbed_reed", "ami_nature_riverbed_grass", "ami_flora_shrubbery_grass", "ami_nature_riverbed_reed", "ami_nature_riverbed_grass"];
 function banks() {
   for (local y = -34; y <= 30; y++) foreach (x in [3, 4, 10, 11]) {
     local k = rnd(x, y);
-    if (!shown(x, y) || (y >= -1 && y <= 2)) continue;
-    if ((y < -6 || y > 8) && dense(x, y) > 45 && k < 60) put(k % 3 == 0 ? "ami_nature_grove_open" : "ami_nature_grove_bright", x, y, rnd(y, x) % 4);
+    if (!shown(x, y) || (y >= -1 && y <= 2) || (y >= MY[0] - 1 && y <= MY[1] + 1)) continue;
+    if ((y < -13 || y > 8) && dense(x, y) > 45 && k < 60) put(k % 3 == 0 ? "ami_nature_grove_open" : "ami_nature_grove_bright", x, y, rnd(y, x) % 4);
     else put(BANK[k % 5], x, y, rnd(y, x) % 4);
   }
 }
@@ -272,7 +268,7 @@ function scenery() {
     local k = rnd(x, y), b = block(x, y);
     if (!(b in CELLS)) { CELLS[b] <- 0; WOODS[b] <- 0; }
     // 高架のすぐ脇と、堤防・盛土の足元は草地と植え込み
-    if (y == -1 || y == -2 || (y == 2 && x > 0) || (y == 3 && x > 13) || x == 1 || x == 13) { put(k % 5 == 0 || edge(x) || (y == 3 && k % 2 == 0) ? SHRUB[1] : GRASS[k % 3], x, y, rnd(y, x) % 4); continue; }
+    if (y == -1 || (y == -2 && x > 13) || (y == 2 && x > 0) || (y == 3 && x > 13) || x == 1 || x == 13) { put(k % 5 == 0 || edge(x) || (y == 3 && k % 2 == 0) ? SHRUB[1] : GRASS[k % 3], x, y, rnd(y, x) % 4); continue; }
     if (!low(x, y) && dense(x, y) > 56 && k < 88) { put(GR[k % 4], x, y, rnd(y, x) % 4); WOODS[b]++; continue; }
     FREE[key(x, y)] <- true; CELLS[b]++;
   }
@@ -317,7 +313,7 @@ function run(tag, at, p, q) {
       depo.append_vehicle(pl, cnv == null ? convoy_x(0) : cnv, d);
       if (cnv == null) { local l = depo.get_convoy_list(); cnv = l[l.len() - 1]; }
     }
-    if (cnv.get_vehicles().len() < 6) bad(tag + " " + k + "=[" + cnv.get_vehicles().len() + " 両]");
+    if (cnv.get_vehicles().len() != 8) bad(tag + " " + k + "=[" + cnv.get_vehicles().len() + " 両]");
     if (!cnv.change_schedule(pl, schedule_x(wt_rail, [schedule_entry_x(p, 100, 0), schedule_entry_x(q, 0, 0)]))) bad(tag + " " + k + "=[予定を入れられない]");
     if (!depo.start_convoy(pl, cnv) || cnv.is_in_depot()) bad(tag + " " + k + "=[出庫できない]");
     checks += "[車] " + tag + " " + k + " id=" + cnv.id + " " + cnv.get_vehicles().len() + " 両\n";
@@ -349,22 +345,20 @@ function verify() {
       if (!over(x, i)) bad("壁と架線が無い " + x + "," + i);
     }
     local n = "ami_maglev_tube_elev_" + v;
-    for (local x = MW + 1; x < MX[i]; x++) {
+    for (local x = MW + 1; x < ME; x++) {
       expect(x, MY[i], UP, wt_maglev, n, 10);
-      if (over(x, MY[i]) != (x <= TUBE)) bad("チューブの範囲が違う " + x + "," + MY[i]);
+      if (over(x, MY[i]) != (x <= TUBE_W || x >= TUBE_E)) bad("チューブの範囲が違う " + x + "," + MY[i]);
+      if (pier_x(x) && !tile(x, MY[i]).has_ways()) bad("橋脚が無い " + x + "," + MY[i]);
     }
-    for (local y = MN + 1; y < MY[i]; y++) if (over(MX[i], y) != (y <= TUBE_N)) bad("チューブの範囲が違う " + MX[i] + "," + y);
-    expect(MX[i], MY[i], UP, wt_maglev, n, 9);
-    for (local y = MN + 1; y < MY[i]; y++) expect(MX[i], y, UP, wt_maglev, n, 5);
     for (local x = EMB; x <= XE; x++) expect(x, i == 0 ? -1 : 2, UP, wt_monorail, "ami_embankment_" + v, x > EMB && x < XE ? 10 : null);
     // 斜張橋の主塔のマス（地面から 4 段）と両端（3 段）
-    foreach (q in [[4, 3], [7, 4], [10, 3]]) expect(q[0], i == 0 ? -1 : 2, q[1], wt_maglev, "ami_stayed_rail_" + v, null);
+    foreach (y in [0, MY[0]]) foreach (q in [[4, 3], [7, 4], [10, 3]]) expect(q[0], i == 0 ? y - 1 : y + 2, q[1], wt_maglev, "ami_stayed_rail_" + v, null);
   }
   for (local y = Y0 + 1; y < Y1 - 1; y++) foreach (x in [6, 7, 8]) if (!tile(x, y).is_water()) bad("水が無い " + x + "," + y);
   foreach (q in [[0, 20], [14, 20], [-24, 20], [-30, 12], [16, 14]]) if (tile(q[0], q[1]).is_water()) bad("水があふれた " + q[0] + "," + q[1]);
   for (local x = EMB - 1; x <= 34; x++) if (tile(x, 1).find_object(mo_building) == null) bad("盛土の中の法面が無い " + x + ",1");
   // 高架とリニアの下をくぐる道、道の交差点の格
-  foreach (q in [[-12, 0, L, 5], [-12, 1, L, 5], [-24, 0, N, 5], [0, 0, N, 5], [14, 1, N, 5], [-12, -10, L, 5], [-12, -11, L, 5], [-24, -10, N, 5], [-3, -18, N, 10], [-4, -18, N, 10],
+  foreach (q in [[-12, 0, L, 5], [-12, 1, L, 5], [-24, 0, N, 5], [0, 0, N, 5], [14, 1, N, 5], [-12, -10, L, 5], [-12, -11, L, 5], [-24, -10, N, 5], [0, -10, N, 5], [0, -11, N, 5], [14, -10, N, 5], [14, -11, N, 5], [14, -6, N, 7], [14, -15, N, 7],
                  [-12, 2, L, 15], [-12, -4, L, 15], [-12, 9, L, 15], [-24, 2, L, 15], [0, 2, L, 13], [0, 9, L, 13], [14, 9, L, 7], [14, 5, N, 7]])
     expect(q[0], q[1], 0, wt_road, q[2], q[3]);
 }
