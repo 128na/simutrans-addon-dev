@@ -107,7 +107,8 @@ def catenary_track(name):
     if name.startswith(("ami_wall_rail_", "ami_tunnel_")) and name.endswith("_catenary") and not name.endswith("_twin_catenary"):
         return "ami_rail_ballast_old" if is_old(name) else "ami_rail_ballast"
     return {"ami_tram_catenary": "ami_tram", "ami_monorail_power": "ami_monorail_straddle",
-            "ami_monorail_suspended_power": "ami_monorail_suspended_center", "ami_maglev_guide": "ami_maglev_beam"}.get(name)
+            "ami_monorail_suspended_power": "ami_monorail_suspended_center", "ami_monorail_suspended_pillar": "ami_monorail_suspended_center",
+            "ami_monorail_suspended_power_pillar": "ami_monorail_suspended_center", "ami_maglev_guide": "ami_maglev_beam"}.get(name)
 
 
 def is_old(name):
@@ -193,6 +194,8 @@ MONORAIL_SUSPENDED_ELEVS = tuple(monorail_suspended(_v, True) for _v in MONORAIL
 # モノレールの電化の way-object（own_waytype=electrified_track。#116）: 電車のモノレールの車両を走らせる。方式ごとに 2 つ
 # （2026-11-22、進捗管理の決定）。名前 → 懸垂式用か（絵の作りは sheetlib の monorail_parts の power_*）
 MONORAIL_POWERS = {f"{PREFIX}monorail_power": False, f"{PREFIX}monorail_suspended_power": True}
+# 懸垂式の柱の way-object（#1831）: 値は給電を持つか。坂と丘の手前で消える奥の柱と梁を描き足す。給電＋柱の名前は電化を兼ねる
+MONORAIL_PILLARS = {f"{PREFIX}monorail_suspended_pillar": False, f"{PREFIX}monorail_suspended_power_pillar": True}
 
 # リニア（1200 km/h、maglev_track。#371。範囲は ADR 0017）。iss のリニア 3 種を、形で名前を付けて作る（2026-11-26、ユーザーの判断 75・案 a）。
 # 橋・留置線は作らない。トンネルの中の way は地上の way（超電導は center の版）。docs/objects/maglev.md の「リニアの作り」
@@ -1041,6 +1044,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("road_pole_", NameKind("road", "道路の電柱", mark="柱")),  # #662（電化はしない）
     ("road_", NameKind("road")),
     # モノレールの電化（#116）。見た目が合うのは、それぞれの方式の way の上
+    ("monorail_suspended_pillar$", NameKind("monorail", "懸垂式モノレールの柱（坂用）", mark="柱")),
+    ("monorail_suspended_power_pillar$", NameKind("monorail", "モノレールの電化と柱（懸垂式の坂用）", mark="柱")),
     ("monorail_suspended_power$", NameKind("monorail", "モノレールの電化（懸垂式用）")),
     ("monorail_power$", NameKind("monorail", "モノレールの電化（跨座式用）")),
     # 跨座式と見分ける（#116）。way だけ（懸垂式のトンネル・車庫などは、下の monorail_ の行で obj から呼ぶ）

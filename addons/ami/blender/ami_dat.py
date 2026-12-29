@@ -564,6 +564,10 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
 # モノレールの電化の way-object（#116）: waytype=monorail_track・own_waytype=electrified_track。値は線路の架線つきの壁（CATENARY_VALUES）と同じ（#110 の一覧に無い）。
 # topspeed は電化した編成の速さを縛る（本体の max_wayobj_speed）ので、モノレール（150 km/h）より大きい
 MONORAIL_POWER_VALUES = dict(CATENARY_VALUES)
+# 懸垂式の柱（#1831）。給電＋柱の最高速度を 1 上げるのは、給電の way-object の上をドラッグして張り替えられるようにするため
+# （本体は、同じか遅い way-object は Ctrl を押さないと置き換えない。wayobj_t::extend_wayobj）
+MONORAIL_PILLAR_VALUES = dict(MONORAIL_POWER_VALUES, cost=1000, maintenance=0)
+MONORAIL_POWER_PILLAR_VALUES = dict(MONORAIL_POWER_VALUES, topspeed=MONORAIL_POWER_VALUES["topspeed"] + 1)
 # リニアのガイド（ami_maglev_guide。#371）: waytype=maglev_track・own_waytype=electrified_track（iss の linear_guide と同じく電化を兼ねる）。
 # 値は架線と同じ費用・維持費（ユーザーの判断 75）。topspeed は電化した編成の速さを縛るので、way（1200 km/h）より大きくする
 MAGLEV_GUIDE_VALUES = dict(CATENARY_VALUES, topspeed=1300)
@@ -578,7 +582,7 @@ MAGLEV_TUBE_COVER_VALUES = dict(cost=MAGLEV_VALUES["cost"] * 4, maintenance=MAGL
 MONO_POWER_EMPTY_BACK = {"[new2]", "[nsw2]", "[nsew2]"}
 
 
-def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=None, kind=None, own_waytype="electrified_track"):
+def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=None, kind=None, own_waytype="electrified_track", front=True):
     """モノレールの電化の way-object の dat。シートは way-object の並び（奥の絵 0〜3 行・手前の絵 WALL_FRONT_ROW 下）で、
     セルは跨座式の way と同じ位置。カーブは斜めのセル（跨座式と同じ）。モノレール用は分岐の絵（image[nse1] など）も持ち、下の way の桁の分岐の絵にレールを合わせる
     （本体の get_junction_image。#1150）。近い斜めは持たない。
@@ -594,7 +598,7 @@ def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=No
         lines = _back_front(key, idx, name, row, col)
         if not suspended and idx in MONO_POWER_EMPTY_BACK:  # リニアは上で分岐のキーを飛ばしている
             lines[0] = lines[1].replace("front", "back", 1)
-        out += lines
+        out += lines if front else lines[:1]  # front が偽: 手前の絵が全部空の物（懸垂式の柱）は、手前のキーを書かない
     return NL.join(out) + NL
 
 
@@ -2413,6 +2417,11 @@ def write_all():
         put(name, wall_dat_text(name, name, road=road, catenary=cat, old=old, tunnel=True))
     for name, suspended in catalog.MONORAIL_POWERS.items():
         put(name, monorail_power_dat_text(name, suspended))
+    for name, power in catalog.MONORAIL_PILLARS.items():
+        put(name, monorail_power_dat_text(
+            name, True, values=MONORAIL_POWER_PILLAR_VALUES if power else MONORAIL_PILLAR_VALUES,
+            kind="懸垂式モノレールの柱と梁（坂と丘の手前で消える分を描き足す" + ("。給電を兼ねる" if power else "") + "）",
+            own_waytype="electrified_track" if power else "monorail_track", front=power))
     put(catalog.MAGLEV_GUIDE, monorail_power_dat_text(catalog.MAGLEV_GUIDE, False, "maglev_track", MAGLEV_GUIDE_VALUES,
                                                       "超電導リニアのガイド（U 字の側壁とコイル。電化を兼ねる）"))
     put(catalog.MAGLEV_TUBE_COVER, monorail_power_dat_text(catalog.MAGLEV_TUBE_COVER, False, "maglev_track", MAGLEV_TUBE_COVER_VALUES,
