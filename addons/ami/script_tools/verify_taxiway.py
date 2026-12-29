@@ -250,6 +250,11 @@ def snake(x0, y0, rows):
     return code, cells
 
 
+def lay(n, ox, oy, pts):
+    """点の列を順につないで敷くコード"""
+    return "".join(f'lay("{n}", {ox + a}, {oy + b}, {ox + c}, {oy + d}, 0);\n' for (a, b), (c, d) in zip(pts, pts[1:]))
+
+
 def stage_cap(g):
     res = []
     for k, whole in enumerate((True, False)):
@@ -276,11 +281,18 @@ def stage_cap(g):
         res.append(got)
         print(f"[verify-taxiway] cap: 誘導路 {len(rel)} 升、クリック {n} 回、路肩 {sum(is_shoulder(n) for n, r in got.values())} 升", flush=True)
     g.check("cap（分けて敷いた結果と 1 回）", diff(res[0], res[1]))
+    # 続きの座標は、建物があって敷けない升の脇を指さない
+    ox, oy = 200, 700
+    keep, g.tool = g.tool, g.tool.replace("AMI_CAP <- 150;", "AMI_CAP <- 20;")
+    build = "".join(f'command_x(tool_build_house).work(player_x(1), g({ox + x}, {oy - 1}), "10ami_civic_fire_station");\n' for x in (10, 11))
+    g.run(lay(LARGE, ox, oy, [(0, 0), (50, 0)]) + build, ox, oy)
+    msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({ox}, {oy}, square_x({ox}, {oy}).get_ground_tile().z), 0); return (square_x({ox + 10}, {oy - 1}).get_ground_tile().find_object(mo_building) == null ? \"建物なし \" : \"\") + (r == null ? \"\" : r);", 600)
+    m = re.search(r"続きがあります。\((\d+),(\d+)\)", msg)
+    g.check("cap: 建物の脇は続きにしない", [] if m and int(m[1]) >= ox + 18 and "建物なし" not in msg else [msg])
+    g.tool = keep
 
 
 def stage_runway(g):
-    def lay(n, ox, oy, pts):
-        return "".join(f'lay("{n}", {ox + a}, {oy + b}, {ox + c}, {oy + d}, 0);\n' for (a, b), (c, d) in zip(pts, pts[1:]))
     res = []
     for k, order in enumerate(((0, 1), (1, 0))):
         ox, oy = 300 + 60 * k, 800
