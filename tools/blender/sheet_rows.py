@@ -41,7 +41,7 @@ RUNWAY_DIAGONALS = {"sw": (2, 5), "nw": (2, 6), "ne": (2, 7), "se": (2, 8)}
 EDGE_SHOULDER_FRONTS = {
     ("diag", "nw"): ("ns", "ew", "s", "w", "n", "e", "-", "sw", "nw", "ne", "nse", "new", "nsw", "sew", "nsew"),
     ("diag", "ne"): ("w",), ("diag", "sw"): ("n",),
-    **{(_k, _s): ("n", "w") for _k in ("acute", "rw_acute") for _s in ("back", "front")}, ("rw_obtuse", "back"): ("n", "w"),
+    **{(_k, _s): ("n", "w") for _k in ("acute", "rw_acute", "rw_obtuse") for _s in ("back", "front")},
 }
 
 

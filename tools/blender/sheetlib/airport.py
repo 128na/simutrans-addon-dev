@@ -1290,16 +1290,19 @@ def _edge_parts(role, s, at=(0, 0)):
     out = []
     for tile, half, taxi in tiles:
         t = _tile_from_base(s, tile)
+        trim = False
         if taxi:
             holder = next(d for d in ARMS if _STEP[d] == (-t[0], -t[1]))        # 誘導路の升から見た、受け持ちの路肩の升の向き
             corner = _dirs_from_base(s, N | W if tile in ((1, 0), (0, 1)) else S | E)
             if half is not None and corner in _LAST_SIDE:
                 if holder != _LAST_SIDE[corner]:
-                    continue
+                    if role != "rw_obtuse":
+                        continue
+                    trim = True      # 角を受け持つ diag の升は滑走路の縁を知らず、縁の内側まで路肩を塗る。そこだけを手前の絵で舗装と縁の線に戻す
                 half = None
         real = (at[0] + t[0], at[1] + t[1])
 
-        def colour(u, v, real=real, tile=tile, half=half, outside_only=taxi or at != (0, 0)):
+        def colour(u, v, real=real, tile=tile, half=half, trim=trim, outside_only=taxi or at != (0, 0)):
             if (math.floor(u), math.floor(v)) != real:
                 return None
             x, y = base(u, v)
@@ -1309,6 +1312,8 @@ def _edge_parts(role, s, at=(0, 0)):
                 return None          # 0 ちょうども除く（升の辺に寄せて聞いた画素だけが路肩になり、面に色が無く黒く出た）
             if at != (0, 0) and b >= TX_W:
                 return None          # 隣の直線の路肩の升には、斜めの側だけを重ねる
+            if trim and a >= 0:
+                return None
             if straight == "rw" and -0.045 <= a < -0.015 and b >= 0:
                 return WHITE         # 滑走路の縁の線（口の幅だけ切れる）
             if min(a, b) < 0:

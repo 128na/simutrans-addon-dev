@@ -127,6 +127,21 @@ class PictureTest(unittest.TestCase):
         grey = on & (a.max(2) >= 112) & (np.ptp(a.astype(int), 2) < 25)
         self.assertEqual(int(grey.sum()), 0)
 
+    def test_runway_obtuse_corner_is_cut_along_the_edge_line(self):
+        """滑走路の縁の内側へ diag の端の升が塗る路肩を、滑走路の路肩の端の手前の絵が舗装と縁の線に戻す（#1865）"""
+        def grey(a):     # 路肩の地の色と粒（白線の縁の混ざった灰色は数えない）
+            return (a == (150, 148, 146)).all(2) | (a == (142, 140, 138)).all(2)
+        name = "ami_runway_shoulder_obtuse_front"
+        for key, side, end in (("w", "sw", "s"), ("n", "ne", "e")):
+            for season in (0, 1):
+                with self.subTest(key=key, season=season):
+                    before = compose([(1, 1, f"ami_taxiway_shoulder_diag_{side}", f"image[{end}][{season}]")])[0]
+                    after, on = compose([(0, 0, name, f"frontimage[{key}][{season}]")])
+                    self.assertTrue((on & grey(before)).any())           # 塗り替える所に路肩がある
+                    self.assertFalse((on & grey(after)).any())           # 路肩の色は描かない
+                    self.assertTrue((after[on].min(1) >= 200).any())     # 縁の線が続く
+                    self.assertLess(int(on.sum()), 100)                  # 飛行機より後に描かれるので、広げない
+
 
 class RunwaySwitchPictureTest(unittest.TestCase):
     """大型の滑走路の分岐の絵のセルは、夏も雪も、T 字のセルと輪郭が同じで、線が違う（#1865）"""
