@@ -30,51 +30,51 @@ lay("ami_canal_ditch", -2, -1, 21, -1);
 
 // 杉林
 for (local y = -9; y <= -2; y++) {
-  for (local x = 0; x <= 9; x++) house("ami_cedar_plantation", x, y, (x * 3 + y * y) % 4);
-  for (local x = 10; x <= 14; x++) if (x != 10) house("ami_cedar_shrine", x, y, (x + y * y) % 4);
-  for (local x = 15; x <= 17; x++) house(["ami_grove_bright", "ami_grove_deep", "ami_grove_open"][(x * 7 + y * y) % 3], x, y, (x + y * y) % 4);
+  for (local x = 0; x <= 9; x++) house("ami_nature_cedar_plantation", x, y, (x * 3 + y * y) % 4);
+  for (local x = 10; x <= 14; x++) if (x != 10) house("ami_nature_cedar_shrine", x, y, (x + y * y) % 4);
+  for (local x = 15; x <= 17; x++) house(["ami_nature_grove_bright", "ami_nature_grove_deep", "ami_nature_grove_open"][(x * 7 + y * y) % 3], x, y, (x + y * y) % 4);
 }
 
 // 田 10×10 とはさ掛け
 for (local y = 0; y <= 9; y++) {
-  house("ami_paddy_end", 0, y, 0);
-  for (local x = 1; x <= 8; x++) house("ami_paddy", x, y, 0);
-  house("ami_paddy_end", 9, y, 2);
+  house("ami_farm_paddy_end", 0, y, 0);
+  for (local x = 1; x <= 8; x++) house("ami_farm_paddy", x, y, 0);
+  house("ami_farm_paddy_end", 9, y, 2);
 }
 for (local y = 11; y <= 13; y++) {
-  house("ami_paddy_end", 0, y, 0);
-  for (local x = 1; x <= 8; x++) house("ami_paddy_hasa", x, y, 0);
-  house("ami_paddy_end", 9, y, 2);
+  house("ami_farm_paddy_end", 0, y, 0);
+  for (local x = 1; x <= 8; x++) house("ami_farm_paddy_hasa", x, y, 0);
+  house("ami_farm_paddy_end", 9, y, 2);
 }
 
 // 畑と茶畑（5×5 ずつ）
 for (local y = 0; y <= 4; y++) {
-  for (local x = 11; x <= 15; x++) house("ami_field_leaf", x, y, 0);
-  for (local x = 16; x <= 20; x++) house("ami_field_negi", x, y, 0);
+  for (local x = 11; x <= 15; x++) house("ami_farm_field_leaf", x, y, 0);
+  for (local x = 16; x <= 20; x++) house("ami_farm_field_negi", x, y, 0);
 }
 for (local y = 5; y <= 9; y++) {
-  for (local x = 11; x <= 15; x++) house("ami_field_soil", x, y, 0);
-  for (local x = 16; x <= 20; x++) house("ami_tea_field", x, y, 0);
+  for (local x = 11; x <= 15; x++) house("ami_farm_field_soil", x, y, 0);
+  for (local x = 16; x <= 20; x++) house("ami_farm_tea_field", x, y, 0);
 }
 
 // 村: 母屋・土蔵と、町家・旅館の隣
-house("ami_farmhouse_irimoya", 1, 16, 0);
-house("ami_dozo_namako", 4, 16, 0);
-house("ami_dozo_yakisugi", 5, 16, 0);
-house("ami_farmhouse_tsushi", 6, 16, 0);
-house("ami_machiya_plaster", 8, 16, 0);
-house("ami_dozo_namako", 9, 16, 0);
-house("ami_machiya_board", 10, 16, 0);
-house("ami_ryokan_2f", 12, 16, 0);
-house("ami_machiya_low", 15, 16, 0);
-house("ami_dozo_yakisugi", 16, 16, 0);
+house("ami_farm_farmhouse_irimoya", 1, 16, 0);
+house("ami_town_dozo_namako", 4, 16, 0);
+house("ami_town_dozo_yakisugi", 5, 16, 0);
+house("ami_farm_farmhouse_tsushi", 6, 16, 0);
+house("ami_town_machiya_plaster", 8, 16, 0);
+house("ami_town_dozo_namako", 9, 16, 0);
+house("ami_town_machiya_board", 10, 16, 0);
+house("ami_onsen_ryokan_2f", 12, 16, 0);
+house("ami_town_machiya_low", 15, 16, 0);
+house("ami_town_dozo_yakisugi", 16, 16, 0);
 foreach (i, q in [[0, 16], [3, 17], [7, 17], [11, 17], [14, 16], [17, 16], [18, 17]])
-  house(["ami_grove_deep", "ami_grove_bright", "ami_grove_open"][i % 3], q[0], q[1], i % 4);
+  house(["ami_nature_grove_deep", "ami_nature_grove_bright", "ami_nature_grove_open"][i % 3], q[0], q[1], i % 4);
 // 町家と同じ並びの向き違い（南の道の手前）
-house("ami_machiya_plaster", 4, 19, 2);
-house("ami_dozo_namako", 5, 19, 2);
-house("ami_machiya_low", 6, 19, 2);
-house("ami_farmhouse_tsushi", 8, 19, 2);
-house("ami_ryokan_copper", 10, 19, 2);
+house("ami_town_machiya_plaster", 4, 19, 2);
+house("ami_town_dozo_namako", 5, 19, 2);
+house("ami_town_machiya_low", 6, 19, 2);
+house("ami_farm_farmhouse_tsushi", 8, 19, 2);
+house("ami_onsen_ryokan_copper", 10, 19, 2);
 gui.close_all_windows();
 return report == "" ? "ok" : "check\n" + report;

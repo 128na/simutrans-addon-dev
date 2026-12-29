@@ -13,7 +13,7 @@ function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 // "0" は気候と高さを確かめる指定。続く数字が向き
 function house(n, x, y, rot) { report += r(n + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "0" + rot + n)); }
-local N = ["ami_grove_bright", "ami_grove_deep", "ami_grove_open"];
+local N = ["ami_nature_grove_bright", "ami_nature_grove_deep", "ami_nature_grove_open"];
 local mix = [0, 2, 1, 3, 1, 0, 2, 3, 1];
 foreach (i, n in N) {
   for (local l = 0; l < 4; l++) house(n, l * 3, i * 3, l);

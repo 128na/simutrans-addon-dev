@@ -26,7 +26,7 @@ foreach (ox0 in [20, 532]) {
   tr("water2", @() command_x(tool_change_water_height).work(pub, g(3, 3), "1"));
   for (local x = 0; x <= 13; x++) { local n = (x <= 1 || x >= 12) ? Q : W; stop(n, x, -1); stop(n, x, 12); }
   for (local y = 0; y <= 11; y++) { local n = (y <= 1 || y >= 10) ? Q : W; stop(n, -1, y); stop(n, 14, y); }
-  foreach (c in [[-1, -1, 0], [-1, 12, 1], [14, 12, 2], [14, -1, 3]]) house("ami_quay_inner", c[0], c[1], c[2]);
+  foreach (c in [[-1, -1, 0], [-1, 12, 1], [14, 12, 2], [14, -1, 3]]) house("ami_port_quay_inner", c[0], c[1], c[2]);
 }
 gui.close_all_windows();
 return report == "" ? "ok" : "check " + report;

@@ -28,6 +28,7 @@ import re
 import sys
 
 import catalog
+import landmark_names
 import src_lock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
@@ -339,7 +340,7 @@ def _head(comment, obj, name, intro_year, before=(), after=(), intro_month=1):
     return [
         comment,
         f"obj={obj}",
-        f"name={name}",
+        f"name={landmark_names.new_name(name)}",  # 名所の建物は群の語を付けた名前（#1823）。シートの名前は name のまま
         "copyright=AMI (CC BY 4.0)",
         *before,
         f"intro_year={intro_year}",

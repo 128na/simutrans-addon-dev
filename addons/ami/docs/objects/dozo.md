@@ -4,8 +4,8 @@
 
 | 名前 | 中身 |
 |---|---|
-| `ami_dozo_namako` | 腰が海鼠壁（町・豪農の蔵） |
-| `ami_dozo_yakisugi` | 腰が焼杉の縦板（農家の蔵） |
+| `ami_town_dozo_namako` | 腰が海鼠壁（町・豪農の蔵） |
+| `ami_town_dozo_yakisugi` | 腰が焼杉の縦板（農家の蔵） |
 
 - 1×1 の名所の建物（`type=cur`・`passengers=0`・`maintenance=0`・`chance=0`）。費用は 300 cr。向きは 4 つ（正面が南・東・北・西）
 - 雪の絵がある。夜の明かりは無く、手前の絵（`frontimage`）は持たない。シートの足元の光の行は空

@@ -37,9 +37,9 @@ way("ami_power_275", 0, 8, 16, 8);
 way("ami_power_500", 0, 11, 16, 11);
 way("ami_power_500r", 0, 14, 16, 14);
 way("Powerline", 0, 17, 16, 17);
-house("ami_ryokan_2f", 2, 3); house("ami_ryokan_3f", 2, 7); house("ami_ryokan_copper", 5, 9); house("ami_viaduct_shop_a", 8, 6); house("ami_viaduct_shop_b", 12, 13);
-house("ami_grove_deep", 1, 9); house("ami_grove_bright", 2, 9); house("ami_grove_deep", 1, 12); house("ami_grove_open", 2, 13);
-house("ami_grove_deep", 8, 3); house("ami_grove_bright", 8, 9); house("ami_grove_deep", 9, 9); house("ami_grove_bright", 11, 3); house("ami_grove_deep", 3, 10);
+house("ami_onsen_ryokan_2f", 2, 3); house("ami_onsen_ryokan_3f", 2, 7); house("ami_onsen_ryokan_copper", 5, 9); house("ami_plaza_viaduct_shop_a", 8, 6); house("ami_plaza_viaduct_shop_b", 12, 13);
+house("ami_nature_grove_deep", 1, 9); house("ami_nature_grove_bright", 2, 9); house("ami_nature_grove_deep", 1, 12); house("ami_nature_grove_open", 2, 13);
+house("ami_nature_grove_deep", 8, 3); house("ami_nature_grove_bright", 8, 9); house("ami_nature_grove_deep", 9, 9); house("ami_nature_grove_bright", 11, 3); house("ami_nature_grove_deep", 3, 10);
 
 // 形: 南北の直線と、途中の T 字・十字、曲がり、端
 way("ami_power_275", 20, 0, 20, 14);

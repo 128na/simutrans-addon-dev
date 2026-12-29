@@ -58,11 +58,11 @@ foreach (x in [38, 39, 40]) way(SW, x, 15, x, 22);
 obj(KINDS[0] + "back", 38, 15, 38, 22); obj(KINDS[0] + "front", 40, 15, 40, 22);
 local TS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) TS[d.get_name()] <- d;
 foreach (y in [19, 20]) tr("torii " + y, @() command_x.build_sign_at(pl, g(39, y), TS.ami_sign_torii_red));
-house("ami_shrine_wood", 39, 14, 0); house("ami_chozuya_wood", 38, 14, 0);
+house("ami_temple_shrine_wood", 39, 14, 0); house("ami_temple_chozuya_wood", 38, 14, 0);
 // 温泉街: 北から旅館・歩道・車道・川沿いの歩道（川の側に欄干と行灯）・川・向こう岸の歩道（丸太の柵）・旅館
 way(SW, 44, 15, 56, 15); way(GEN, 44, 16, 56, 16); lay(SW, KINDS[2] + "front", [[44, 17], [56, 17]]);
 way("ami_canal_scenic", 44, 18, 56, 18); lay(SW, KINDS[1] + "back", [[44, 19], [56, 19]]);
-local IN = ["ami_ryokan_2f", "ami_ryokan_3f", "ami_ryokan_garden", "ami_ryokan_copper"];
+local IN = ["ami_onsen_ryokan_2f", "ami_onsen_ryokan_3f", "ami_onsen_ryokan_garden", "ami_onsen_ryokan_copper"];
 for (local x = 45; x <= 55; x += 2) { house(IN[(x / 2) % 4], x, 14, 0); house(IN[(x / 2 + 2) % 4], x, 20, 2); }
 // 温泉街の橋（#1505）の両岸。2 段掘った溝に橋を敷き、下に川を通す。t は川に沿う向き、u は川からの離れ
 foreach (ns in [false, true]) {

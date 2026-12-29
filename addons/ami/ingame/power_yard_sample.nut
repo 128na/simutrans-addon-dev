@@ -9,7 +9,7 @@
 local OX = 20;
 local OY = 20;
 local pl = player_x(0), pub = player_x(1);
-local S = "ami_power_substation_1x1", L = "ami_power_substation_2x2";
+local S = "ami_civic_power_substation_1x1", L = "ami_civic_power_substation_2x2";
 local report = "";
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }  // 降雪側の台地の高さ（game.sh が台地に敷くときに要る）
 function r(n, v) { if (v != null && v != true) report += n + "=[" + v + "]\n"; }
@@ -40,8 +40,8 @@ way("ami_road_local", 6, 12, 6, 22);
 house(L, 3, 14, 0); house(S, 7, 15, 0); house(S, 5, 17, 2);
 house(L, 8, 17, 2);
 foreach (i, n in ["RES_10_09", "RES_07_10", "COM_05_02", "COM_05_06"]) house(n, [1, 2, 9, 11][i], [15, 17, 15, 17][i]);
-house("ami_ryokan_2f", 8, 15); house("ami_ryokan_3f", 4, 17, 2); house("ami_grove_deep", 2, 14); house("ami_grove_bright", 2, 15); house("ami_grove_deep", 10, 18); house("ami_grove_open", 3, 18);
-house("ami_grove_deep", 3, 13); house("ami_grove_bright", 4, 13); house("ami_viaduct_shop_a", 10, 15);
+house("ami_onsen_ryokan_2f", 8, 15); house("ami_onsen_ryokan_3f", 4, 17, 2); house("ami_nature_grove_deep", 2, 14); house("ami_nature_grove_bright", 2, 15); house("ami_nature_grove_deep", 10, 18); house("ami_nature_grove_open", 3, 18);
+house("ami_nature_grove_deep", 3, 13); house("ami_nature_grove_bright", 4, 13); house("ami_plaza_viaduct_shop_a", 10, 15);
 
 // 坂のマス
 local slopes = "";

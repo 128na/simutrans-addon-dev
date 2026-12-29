@@ -17,6 +17,7 @@ from unittest import mock
 AMI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(AMI, "blender"))  # ingame/catalog.py ではなく、こちらの catalog を読む
 import ami_dat  # noqa: E402
+import landmark_names  # noqa: E402
 import catalog  # noqa: E402
 
 VARIANTS = ("single", "back", "center", "front")
@@ -307,7 +308,7 @@ class DatTest(unittest.TestCase):
         names = [d["name"] for d, _ in self.objects if not (d["obj"] == "way" and f"{d['name']}_way" in old)]
         self.assertEqual([n for n, c in collections.Counter(names).items() if c > 1], [], "name= が重複している")
         for name, dat in self.dats.items():
-            self.assertEqual(dat["name"], name.removesuffix("_way") if name in old else name)
+            self.assertEqual(dat["name"], name.removesuffix("_way") if name in old else landmark_names.new_name(name))  # 名所の建物は群の語を付けた名前（#1823）
             self.assertTrue(name.startswith("ami_"), name)
         for dat in self.donors:
             self.assertTrue(dat["name"].endswith(ami_dat.DONOR_SUFFIX), dat["name"])
@@ -315,16 +316,17 @@ class DatTest(unittest.TestCase):
 
     def test_keys_and_values(self):
         for dat, dup in self.objects:
+            name = landmark_names.drawn_name(dat.get("name"))  # catalog の表は描く側の名前で引く（#1823）
             with self.subTest(name=dat.get("name")):
                 self.assertEqual(dup, [], "同じキーが 2 回ある")
                 self.assertIn(dat["obj"], OBJS)
                 required = REQUIRED[dat["obj"]]
                 if dat.get("type") in ("depot", "stop", "harbour"):  # 車庫・操車場・船の停留所は維持費も省かない（盛土の建物は持たない）
                     required += ("maintenance",)
-                if dat.get("name") in catalog.AIRPORT_LARGE_BUILDINGS or dat.get("name") in (catalog.AIRPORT_STAND_BRIDGE, *catalog.AIRPORT_STAND_SIDE_BRIDGES, *catalog.AIRPORT_TERMINALS, catalog.AIRPORT_HALL, *catalog.ROTARY_STOPS, *catalog.SHELTER_STOPS, catalog.QUAY_CARGO_STOP, catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):  # 大型の駐機場と 3×3 の格納庫（#1046）、地方空港の建物（#1692）、ロータリーの停留所（#1181）、屋根つきの停留所（#1454）、荷役の岸壁（#1691）、新交通の駅の橋と階段（#1766）は、費用・維持費を書かず本体が level から決める
+                if name in catalog.AIRPORT_LARGE_BUILDINGS or name in (catalog.AIRPORT_STAND_BRIDGE, *catalog.AIRPORT_STAND_SIDE_BRIDGES, *catalog.AIRPORT_TERMINALS, catalog.AIRPORT_HALL, *catalog.ROTARY_STOPS, *catalog.SHELTER_STOPS, catalog.QUAY_CARGO_STOP, catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):  # 大型の駐機場と 3×3 の格納庫（#1046）、地方空港の建物（#1692）、ロータリーの停留所（#1181）、屋根つきの停留所（#1454）、荷役の岸壁（#1691）、新交通の駅の橋と階段（#1766）は、費用・維持費を書かず本体が level から決める
                     self.assertEqual([k for k in ("cost", "maintenance") if k in dat], [], "費用・維持費を書いている")
                     required = tuple(k for k in required if k not in ("cost", "maintenance"))
-                if dat.get("name") == catalog.AIRPORT_LOUNGE_STOP:  # 値段は拡張の版にそろえて書き、維持費は本体が level から決める（#1795）
+                if name == catalog.AIRPORT_LOUNGE_STOP:  # 値段は拡張の版にそろえて書き、維持費は本体が level から決める（#1795）
                     self.assertNotIn("maintenance", dat)
                     required = tuple(k for k in required if k != "maintenance")
                 self.assertEqual([k for k in required if k not in dat], [], "要るキーが無い")
@@ -336,7 +338,7 @@ class DatTest(unittest.TestCase):
                 # 歩道の草花の帯（#1463。ユーザーの決定）と傷んだ路面・路肩の草（#1517）は維持費なし。岸壁の護岸の停留所の版も維持費なし（#1638。消波ブロックの停留所 #1650 も同じ。
                 # 荷を扱わない飾りで何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる）
                 # 旅客の付く名所の建物（#1765）も維持費なし（旅客を付ける前と同じ）。田んぼ（#1761）と畑・茶畑（#1786）は何百マスも敷くので維持費なし。土蔵（#1788）と農家の母屋（#1789。町家と同じく旅客 0）も維持費なし
-                upkeep = 0 if dat.get("name") in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP, catalog.QUAY_LIGHT_STOP, catalog.QUAY_BOAT_STOP, *catalog.WAVE_STOPS, *catalog.QUAY_END_STOPS, *catalog.PADDY_BUILDINGS, *catalog.FIELD_BUILDINGS, *catalog.DOZO_BUILDINGS, *catalog.FARMHOUSE_BUILDINGS, *(catalog.PREFIX + n for n in catalog.VISITOR_PASSENGERS)) else 1
+                upkeep = 0 if name in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP, catalog.QUAY_LIGHT_STOP, catalog.QUAY_BOAT_STOP, *catalog.WAVE_STOPS, *catalog.QUAY_END_STOPS, *catalog.PADDY_BUILDINGS, *catalog.FIELD_BUILDINGS, *catalog.DOZO_BUILDINGS, *catalog.FARMHOUSE_BUILDINGS, *(catalog.PREFIX + n for n in catalog.VISITOR_PASSENGERS)) else 1
                 for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
                                        ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:

@@ -16,7 +16,7 @@ local report = "";
 function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 // "0" は気候と高さを確かめる指定。続く数字が向き
-function house(n, x, y, rot) { report += r(n + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "0" + rot + "ami_parking_" + n)); }
+function house(n, x, y, rot) { report += r(n + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "0" + rot + "ami_plaza_parking_" + n)); }
 function way(n, x0, y0, x1, y1) { report += r(n + " " + x0 + "," + y0, command_x.build_way(pl, c(x0, y0), c(x1, y1), way_desc_x(n), true)); }
 local CAR = ["car_a", "car_b", "car_empty", "car_c", "car_b", "car_a", "car_c", "car_b"];
 local TAXI = ["taxi_a", "taxi_a", "taxi_b", "taxi_empty", "taxi_b", "taxi_a", "taxi_b", "taxi_empty"];

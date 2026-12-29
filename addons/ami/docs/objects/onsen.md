@@ -4,8 +4,8 @@
 
 | 名前 | 中身 | 費用 |
 |---|---|---|
-| `ami_footbath_gable` | 瓦の切妻の足湯。石の湯船、檜の腰掛け、藍の暖簾と提灯 | 150 cr |
-| `ami_footbath_pavilion` | 木の皮の方形屋根の四阿の足湯。四方から腰掛ける | 150 cr |
+| `ami_onsen_footbath_gable` | 瓦の切妻の足湯。石の湯船、檜の腰掛け、藍の暖簾と提灯 | 150 cr |
+| `ami_onsen_footbath_pavilion` | 木の皮の方形屋根の四阿の足湯。四方から腰掛ける | 150 cr |
 | `ami_onsen_derrick` | 高い木組みの源泉のやぐら。はしごと湯を受ける桶 | 150 cr |
 | `ami_onsen_wellhouse` | 石垣の上の湯小屋ふうのやぐら。湯気抜きの小屋根と木の樋 | 200 cr |
 | `ami_onsen_spring` | 岩で囲んだ湯口。敷地の全面は塗らず、湯口のまわりの砂利と石畳だけを描くので、草や雪の上にそのまま置ける | 10 cr |
