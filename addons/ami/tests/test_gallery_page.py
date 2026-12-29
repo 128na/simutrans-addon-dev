@@ -17,6 +17,10 @@ class GalleryPage(unittest.TestCase):
         with self.assertRaises(ValueError):
             gallery.used_from_log(json.dumps({"result": "check\n"}))
 
+    def test_long_pak128_name_is_the_first_line(self):
+        log = json.dumps({"result": "ok;obj|Pagoda01|寺院\n\n長い説明|1;"})
+        self.assertEqual(gallery.used_from_log(log)["pak128"], ["寺院"])
+
     def test_crossing_and_unreadable(self):
         log = json.dumps({"result": "ok;crossing|ami_rail_ballast+ami_road_narrow_dirt||2;"})
         self.assertEqual(gallery.used_from_log(log)["ami"], ["ami_crossing_rail_ballast_road_narrow_dirt"])

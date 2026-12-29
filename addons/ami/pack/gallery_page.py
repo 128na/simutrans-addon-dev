@@ -56,7 +56,7 @@ def used_from_log(text):
         elif name.startswith(HOUSES):
             used["houses"].add(name)
         else:
-            used["pak128"].add(shown.strip() or name)
+            used["pak128"].add(shown.strip().split("\n")[0] or name)   # 説明つきの名前は 1 行目だけ
     return {k: sorted(v) for k, v in used.items()}
 
 
