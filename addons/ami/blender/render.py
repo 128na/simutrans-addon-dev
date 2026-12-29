@@ -1799,6 +1799,8 @@ for _name, _kind in catalog.RAVINES.items():
 AIRPORT_LABEL = "空"  # 空港のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す）
 for _n, (_kind, _sd) in catalog.AIRPORT_WAYS.items():  # 大型の誘導路・滑走路・エプロンと路肩（名前と種類・側の表は catalog.py）
     SHEETS[_n] = (lambda n, k, sd: lambda: R.airport_sheet(n, k, sd, label=AIRPORT_LABEL))(_n, _kind, _sd)
+for _n, (_kind, _sd) in catalog.AIRPORT_EDGE_SHOULDERS.items():  # 斜めの誘導路の路肩の道（#1865）
+    SHEETS[_n] = (lambda n, k, sd: lambda: R.airport_edge_shoulder_sheet(n, k, sd))(_n, _kind, _sd)
 for _n, _k in catalog.SIGN_TAXIWAYS.items():  # 斜めの誘導路の角の部品（標識。#1865）
     SHEETS[_n] = (lambda n, k: lambda: R.airport_taxiway_part_sheet(n, k))(_n, _k)
 for _n, _k in catalog.AIRPORT_BUILDINGS.items():  # 滑走路の端の建物（#831。type=extension。sheetlib の airport.py の airport_building_sheet）
